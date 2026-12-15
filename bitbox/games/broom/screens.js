@@ -273,7 +273,7 @@ function letterCv(si, st) {
     D.text('DISTRICT ' + (si + 1), 18, 30, BP.wd1, { s: 2 });
     big(st.name, 18, 54, { s: 2, fill: [BP.hat2, BP.hat1], sh: BP.cream2, sd: 1 });
     D.text('DELIVERIES', 18, 92, BP.wd2); D.text(String(st.deliveries || 0), 120, 92, BP.red);
-    D.text('TIME', 18, 106, BP.wd2); D.text(st.time + ' SEC', 120, 106, BP.red);
+    D.text('CHECK POINTS', 18, 106, BP.wd2); D.text(String((st.cps || [3, 6]).length), 120, 106, BP.red);
     D.text('FLY LOW. MIND THE LINES.', 18, 128, BP.wd3);
     D.text('PECHKA, APPRENTICE', 18, 150, BP.hat2);
   } finally { D.use(o); }
@@ -323,7 +323,7 @@ const LROWS = T => [
   ['PERFECT', 'x ' + T.p, BP.gd2, 'star'], ['GOOD', 'x ' + T.g, BP.mg1], ['OK', 'x ' + T.o, BP.st4], ['MISSED', 'x ' + T.m, T.m ? BP.red : BP.st3],
   ['RINGS', T.rings + '/' + T.ringMax, BP.mg1],
   ['ALL DELIVERED', T.all ? '+10000' : '----', T.all ? BP.red : BP.st3], ['NO DAMAGE', T.flawless ? '+5000' : '----', T.flawless ? BP.red : BP.st3], ['EVERY RING', T.rings === T.ringMax ? '+5000' : '----', T.rings === T.ringMax ? BP.red : BP.st3],
-  ['TIME LEFT ' + T.sec + ' SEC', '+' + T.timeB, T.timeB ? BP.red : BP.st3],
+  T.last ? ['TIME LEFT ' + T.sec + ' SEC', '+' + T.timeB, T.timeB ? BP.red : BP.st3] : ['TIME CARRIED ON', T.sec + ' SEC', BP.hat2],
 ];
 G.clearSfx = function (t) { const S = this.S; if (!S.tally) return; if (t >= 50 && t < 50 + 9 * 18 && (t - 50) % 18 === 0) Chip.sfx('tick'); if (t === 246) Chip.sfx('stamp'); };
 G.drawClear = function () {
@@ -359,7 +359,7 @@ G.drawClear = function () {
     const st = F.stamp(word, BP.red, 190, 60);
     g.save(); g.translate(x + w - 110, y + 150); g.rotate(-0.22); g.scale(s, s); g.globalAlpha = Math.min(1, k * 2); g.drawImage(st, -95, -30); g.restore();
   }
-  // where the night goes next (the clock is not carried over: it was paid as the TIME LEFT bonus)
+  // where the night goes next (the time left goes with her: a race against the clock to the end)
   const nx = !S.tut && window.BroomWorld.STAGES[(S.si || 0) + 1];
   if (t > 120 && nx) D.text('NEXT: ' + nx.name, 320, 438, BP.st6, { a: 'c', sh: BP.ink });
   if (t > 150 && blink(t)) D.text('PUSH A', 320, 456, BP.gd2, { a: 'c', sh: BP.ink });
@@ -554,7 +554,7 @@ G.drawCast = function () {
   } else {
     big('ON THE ROUTE', 320, 20, BIG('mg', 4, { a: 'c', ital: 3 }));
     const lv = this.level(), PR = lv.props;
-    const items = [['RING', '+0.5 SEC  MAGIC', PR.ring], ['GOLD RING', '+1 SEC  CHAIN', PR.gring], ['PARCEL', 'THROW: B', PR.parcel], ['BALLOON', 'POP 500', PR.balloon[0]], ['CROW', 'AVOID', PR.crow[0]], ['BELL', 'AVOID', PR.bell], ['FIREWORK', 'AVOID THE BURST', PR.firework], ['LETTER', 'DELIVER HERE', PR.sigil]];
+    const items = [['CHECK POINT', 'EXTEND TIME', PR.cpgate], ['MAGIC STAR', 'MAGIC BACK', PR.mstar], ['RING', 'MAGIC  CHAIN', PR.ring], ['GOLD RING', '1000  MAGIC', PR.gring], ['CROW', 'AVOID', PR.crow[0]], ['BELL', 'AVOID', PR.bell], ['FIREWORK', 'AVOID THE BURST', PR.firework], ['LETTER', 'DELIVER HERE', PR.sigil]];
     items.forEach(([nm, note, sp], i) => {
       const k = outB(k01(pt, 6 + i * 12, 24 + i * 12)); if (k <= 0 || !sp) return;
       const col = i & 1, row = i >> 1, x = 60 + col * 300, y = 90 + row * 92;
