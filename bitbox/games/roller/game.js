@@ -132,6 +132,13 @@ const G = {
   hi(gm) { return this.scores(gm)[0].s; },
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'arcade' ? 1 : 0 }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any stage, any round; the ending
+  dbg: {
+    stages() { return STAGES.map(s => s.name); }, rounds: 9, hold: { lives: 'lives', time: 'time' },
+    jump(i, o) { const S = this.S; S.stage = i; if (o.round) S.round = o.round; this.loadStage(true); },
+    invOf(S) { return S; },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(true); S.mode = 'ending'; S.t = 0; Chip.stop(); Chip.play('ending'); } }],
+  },
   newGame(gm) {
     gm = gm === 'arcade' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);

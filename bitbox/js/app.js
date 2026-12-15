@@ -24,6 +24,7 @@ function setGame(g) {
   BB.useSprites(g.id);
 }
 let svc = null;   // the TEST MODE while it is on (js/service.js; enterTest below)
+let dbgM = null;   // the DEBUG MENU while it is open (js/debug.js, F3; openDbg below)
 let dirtyScr = true;   // the screen must be drawn again even if the game has not stepped (present() below)
 setGame(game);
 
@@ -395,6 +396,7 @@ function present() {
     const k = BB.u(game);
     if (svc) BB.lowUI(lg, k, () => svc.draw(D.g)); else if (boot) BB.lowUI(lg, k, () => boot.draw(D.g));
     else { game.draw(lg); if (window.BBSvc && BBSvc.ovOn()) BB.lowUI(lg, k, (w, h) => BBSvc.overlay(game, w, h), true); }   // (CREDIT / INSERT COIN with coins on)
+    if (dbgOn()) { BB.lowUI(lg, k, () => BBDbg.hud(game, D.g), true); if (dbgM) BB.lowUI(lg, k, () => dbgM.draw(D.g), true); }   // (the DEBUG MENU over the still game, INFO in the corner)
   }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
@@ -445,7 +447,7 @@ function presentAhead() {
   for (const m of AHEAD_MUTE) { sv[m] = Chip[m]; Chip[m] = () => {}; }
   BB.save = () => {}; g.onStart = g.onEnd = g.onTut = () => {}; BB.ahead = true;
   let ok = true;
-  try { Object.assign(g, c); g.step(); } catch (err) { ok = false; }
+  try { Object.assign(g, c); const dg = dbgOn(); if (dg) BBDbg.pre(g); g.step(); if (dg) BBDbg.post(g); } catch (err) { ok = false; }
   BB.ahead = false; for (const m of AHEAD_MUTE) Chip[m] = sv[m]; BB.save = bs; [g.onStart, g.onEnd, g.onTut] = cb;
   if (ok) present();   // (with the copy)
   Object.assign(g, keep);
@@ -565,7 +567,7 @@ function hint() {
   if (window.BBLib) placeSw();
   const coinOn = !!(window.BBSvc && !BBSvc.free() && view === 'play' && !svc && !libOn && (!game.playing() || (game.S && game.S.mode === 'continue')));
   $('btnCoin').hidden = !(coinOn && isTouch());
-  const show = !game.playing() && !ovKind && !libOn && !boot && !svc;
+  const show = !game.playing() && !ovKind && !libOn && !boot && !svc && !dbgM;
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   { el.textContent = ''; const g = document.createElement('b'); g.className = 'go'; g.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart').replace(/\bA\b/, padKeys().J) : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J); el.appendChild(g); }
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
@@ -575,6 +577,7 @@ function hint() {
   if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
   if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); el.appendChild(m); }   // the game list
   if (coinOn && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : '5'; m.append(k, ' ' + T('coinIn')); el.prepend(m); }
+  if (!isTouch() && dbgOn()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F3'; m.append(k, ' DEBUG'); el.appendChild(m); }   // (a game still being made: js/debug.js)
   if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
   el.style.bottom = hb + 'px';
@@ -798,6 +801,31 @@ function stepKeys() {
   return true;   // nothing else moves while a slot listens
 }
 
+/* ---------------- the DEBUG MENU (js/debug.js) ---------------- */
+// F3 in a game still being made (games.js pre / alpha / dev, or ?debug=1): the menu over the game's screen, the game
+// standing still under it. From the hall it steps up to the screen first. A run started in it (a stage chosen) goes
+// through start() below: the hall set for play as START would
+const dbgOn = () => !!(window.BBDbg && BBDbg.enabled(game));
+function openDbg() {
+  if (dbgM) { closeDbg(); return; }
+  if (!dbgOn() || svc || switching || (has3d && Cab.busy())) return;
+  if (window.BBLib && BBLib.on) BBLib.close(true);
+  if (ovKind) closeOv();
+  if (boot) { boot = null; game.S = game.attractState(); }
+  if (has3d && view !== 'play') { booted.add(game.id); approach(false); }
+  paused = false; Chip.pause(true); IN.clear();
+  dbgM = BBDbg.make(game, {
+    start(fn) {
+      boot = null; wantOP = false; Chip.release(); Chip.stop(); runSid = null;
+      fn();
+      if (game.onStart) game.onStart();
+      setView('play'); hint();
+    },
+  });
+  dirtyScr = true; hint();
+}
+function closeDbg() { dbgM = null; Chip.pause(false); IN.clear(); dirtyScr = true; hint(); }
+
 /* ---------------- the TEST MODE (js/service.js) ---------------- */
 // the TEST switch: F2, or TEST MODE in the settings. It takes the screen over (in front of it); a run being played ends
 // first (asking about a save, as quitting does). EXIT restarts the cabinet: the boot logo, then the title
@@ -880,7 +908,7 @@ function startFromAttract() {
 }
 // Esc at the title (in front of the screen) steps back to the hall instead of starting (core.js maps Esc to START)
 addEventListener('keydown', e => {
-  if (e.code !== 'Escape' || !has3d || view !== 'play' || game.playing() || ovKind || svc || Cab.busy()) return;
+  if (e.code !== 'Escape' || !has3d || view !== 'play' || game.playing() || ovKind || svc || dbgM || Cab.busy()) return;
   e.preventDefault(); e.stopImmediatePropagation(); toAttract();
 }, { capture: true });
 function toAttract() { resume(); boot = null; game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show'); }
@@ -1291,11 +1319,18 @@ function loop(now) {
     th = STEP * 0.75;
   }
   let n = 0;
-  if (ovKind) { stepOv(); IN.endStep(); }
+  if (window.BBDbg && BBDbg.takeOpen()) openDbg();
+  if (dbgM) {   // the DEBUG MENU: the game stands still under it
+    const r = dbgM.step(); IN.endStep(); dirtyScr = true;
+    if (r === 'close') closeDbg();
+  }
+  else if (ovKind) { stepOv(); IN.endStep(); }
   else if (libOn) { BBLib.step(IN); IN.endStep(); if (!game.playing()) { acc += dt; while (acc >= th && n < 4) { acc -= STEP; n++; game.step(); } if (n === 4) acc = 0; } }   // (the attract loop runs on: the card of the game in front shows it)
   else if (!paused) {
-    acc += dt;
-    while (acc >= th && n < 4) {
+    // GAME SPEED (the DEBUG MENU): ×1/4 … ×4 while a run is played; STOP holds it, F4 steps one frame
+    const dsp = dbgOn() && game.playing() ? BBDbg.speed : 1;
+    if (dsp === 0) { acc = BBDbg.takeStep() ? th : 0; } else acc += dt * dsp;
+    while (acc >= th && n < (dsp > 1 ? 8 : 4)) {
       acc -= STEP; n++;
       if (svc) {   // the TEST MODE runs in place of the game; F2 again on its menu leaves (as the switch flipped back)
         if (svc.step() === 'exit' || (IN.p('test') && svc.page === 'main')) exitTest();
@@ -1319,17 +1354,20 @@ function loop(now) {
       }
       else if ((IN.p('st') || IN.p('sel')) && !(game.noPause || ['entry', 'select', 'continue', 'opening', 'ending', 'eserve', 'etear']).includes(game.S.mode)) { pauseMenu(); IN.endStep(); break; }
       BBSvc.gate(game);   // (CONTINUE? with no credit: YES waits for a coin)
+      if (dbgOn()) BBDbg.pre(game);
       game.step();
+      if (dbgOn()) BBDbg.post(game);
       // the bookkeeping, and the credits spent on a start or a continue. With coins a tutorial is played once for its credit
       // and then the cabinet goes back to its title (こあ2 2026-12-15「コインオペでもチュートリアルは一回はみられるように（み終わったら終わり）」)
       if (BBSvc.track(game, 1) === 'tutOver') { Chip.release(); Chip.stop(); game.S = game.attractState(); Chip.play('title'); if (game.onEnd) game.onEnd(); }
       IN.endStep();
     }
-    if (n === 4) acc = 0;
+    if (n >= 4) acc = 0;
     vol();
   } else IN.endStep();
   // in front of the screen: drawn when the game stepped. In the hall the game is seen only as the cabinet's tube, so it
   // is drawn only for the frames the 3D view draws (30 a second; 60 while the camera moves)
+  if (dbgOn()) BBDbg.tick();
   const due = libOn ? n > 0 : has3d && view !== 'play' || (has3d && Cab.busy()) ? Cab.due(now) : n > 0 || dirtyScr;
   if (due) { if (n > 0 && aheadOn()) presentAhead(); else present(); }
   if (libOn) { if (!document.hidden) BBLib.tick(dt); }

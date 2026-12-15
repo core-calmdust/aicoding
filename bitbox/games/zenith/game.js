@@ -73,6 +73,13 @@ const G = {
   mem() { const r = BB.load(); const z = r.zenith || {}; return { rel: Object.assign({ kai: 0, sera: 0, doc: 0, pico: 0, apex: -1, volt: 0 }, z.rel || {}), races: z.races || 0, best: z.best || {}, ghost: z.ghost || null }; },
   saveMem(m) { const r = BB.load(); r.zenith = m; BB.save(r); },
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; const m = r.zenith && r.zenith.mach; this.S = { mode: 'select', t: 0, step: 0, sel: ['novice', 'standard', 'master'].indexOf(g) >= 0 ? ['novice', 'standard', 'master'].indexOf(g) : 1, ta: 0, msel: Math.max(0, PLAYABLE.indexOf(m)) }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): the course from the grid, in any class (the machine last chosen)
+  dbg: {
+    stages() { return TK.COURSES.map(c => c.name || 'NEON SKYLINE'); }, modes: ['novice', 'standard', 'master'], inv: false, hold: {},
+    cur() { return 0; },
+    go(i, o) { const r = BB.load(), m = r.zenith && r.zenith.mach; this.newGame(o.mode, PLAYABLE.includes(m) ? m : PLAYABLE[0], 0); },
+    jump() { this.startRace(); },
+  },
   newGame(gm, mach, ta) {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm;
     r.zenith = r.zenith || {}; r.zenith.mach = mach; BB.save(r);
