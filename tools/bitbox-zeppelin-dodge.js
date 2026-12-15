@@ -121,13 +121,17 @@ const FULL = ([botSrc, gm, seed, round, power]) => {
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/bitbox/index.html?g=zeppelin`;
   const browser = await chromium.launch(); const jobs = [];
   if (args.includes('--full')) {
-    for (let n = 0; n < runs; n++) jobs.push((async () => {
+    // (8 pages at a time; --summary: only the totals — how many cleared with no miss, and where the misses fell)
+    const one = async n => {
       const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
       await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
-      const r = await p.evaluate(FULL, [BOT.toString(), gm, n + 1, round, power]); await p.close();
-      return `${gm} run ${n + 1}: ${r.res}  misses ${r.miss}  (${r.min} min)\n    ` + r.log.join('\n    ');
-    })());
-    for (const line of await Promise.all(jobs)) console.log(line);
+      const r = await p.evaluate(FULL, [BOT.toString(), gm, n + 1, round, power]); await p.close(); return r;
+    };
+    const res = []; let next = 0; await Promise.all(Array.from({ length: Math.min(8, runs) }, async () => { while (next < runs) { const n = next++; res[n] = await one(n); } }));
+    if (!args.includes('--summary')) res.forEach((r, n) => console.log(`${gm} run ${n + 1}: ${r.res}  misses ${r.miss}  (${r.min} min)\n    ` + r.log.join('\n    ')));
+    const at = {}; for (const r of res) for (const l of r.log) { const m = l.match(/miss at (\S+ \S+)/); if (m) at[m[1]] = (at[m[1]] || 0) + 1; }
+    console.log(`${gm} round ${round} P${power}: ${runs} runs — clear ${res.filter(r => r.res === 'ALL CLEAR').length}, no-miss clear ${res.filter(r => r.res === 'ALL CLEAR' && !r.miss).length}, game over ${res.filter(r => /GAME OVER/.test(r.res)).length}`);
+    console.log('  misses by place: ' + Object.entries(at).sort().map(([k, v]) => k + ' ' + v).join(', '));
     await browser.close(); srv.close(); return;
   }
   for (const s of stages.length ? stages : [0, 1, 2, 3, 4]) for (const m of modes) for (let n = 0; n < runs; n++) jobs.push((async () => {
