@@ -170,6 +170,12 @@ const G = {
   MODES: ['normal', 'gen', 'daily'],   // STORY, NORMAL, DAILY (EASY and ARCADE were taken off the select, 2026-12-13)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 2 + Math.floor(n / 4)); },
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? this.MODES.length : Math.max(0, this.MODES.indexOf(g)) }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any depth, any round; the ending
+  dbg: {
+    stages() { return STAGES.map(s => s.name); }, rounds: 9, hold: { lives: 'hearts' },
+    jump(i, o) { const S = this.S; S.tut = null; S.stage = i; S.beaconT = 0; if (o.round) S.round = o.round; this.loadStage(true); },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(true); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('story'); } }],
+  },
   newGame(gm) {
     gm = gm === 'gen' || gm === 'daily' ? gm : 'normal';
     // NORMAL draws a layout of every stage for this game; DAILY draws today's (UTC), the same for everyone, and its seed too

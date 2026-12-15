@@ -67,6 +67,12 @@ const G = {
 
   /* ---------------- a new run ---------------- */
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; const k = ['easy', 'normal', 'hard'].indexOf(g); this.S = { mode: 'select', t: 0, sel: k < 0 ? 1 : k }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any slope; the ending
+  dbg: {
+    stages() { return W.STAGES.map(s => s.name); },
+    jump(i) { const S = this.S; S.tut = null; S.si = i; this.startStage(true); },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.si = W.STAGES.length - 1; this.startStage(true); S.mode = 'ending'; S.t = 0; Chip.stop(); Chip.play('ending'); } }],
+  },
   newGame(gm) {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const M = MODES[gm];

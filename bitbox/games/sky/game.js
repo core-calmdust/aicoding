@@ -69,6 +69,13 @@ const G = {
 
   /* ---------------- a new run ---------------- */
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; const i = ['easy', 'normal', 'hard'].indexOf(g); this.S = { mode: 'select', t: 0, sel: i < 0 ? 1 : i }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any isle; the ending. INFINITE LIVES: a lost ball comes back
+  dbg: {
+    stages() { return R.THEMES.map(s => s.name); }, inv: false, cheats: ['lives'],
+    cheat(S, set) { if (set.lives) S.lives = Math.max(S.lives, (S.ballNo || 1) + 2); },
+    jump(i) { const S = this.S; S.tut = null; S.si = i; this.startIsle(); },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.si = GOALS.length - 1; this.startIsle(); S.mode = 'ending'; S.t = 0; Chip.stop(); Chip.play('ending'); } }],
+  },
   newGame(gm) {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const M = MODES[gm];
