@@ -1,0 +1,93 @@
+; GHOST TRAIN (SFC) — HDMA: per-line scroll of the sky/far (BG3) and mid (BG2) bands, the layers shown on the HUD
+; lines, the backdrop colour per line (the sky's bands), and the flashlight's window and light colour.
+; Tables are built by the game in the set it is not showing (hd_set) and handed over by NMI.
+
+HD_BG3 = 1
+HD_BG2 = 2
+HD_TM = 3
+HD_BACK = 4
+HD_WIN = 5
+HD_COL = 6
+HD_WIN2 = 7
+
+
+; channel setup (once): modes and target registers
+HdmaInit:
+  AI16
+  A8
+  lda #$03                  ; BG3 scroll: HOFS, HOFS, VOFS, VOFS
+  sta $4310
+  lda #<BG3HOFS
+  sta $4311
+  lda #$03
+  sta $4320
+  lda #<BG2HOFS
+  sta $4321
+  lda #$00                  ; TM
+  sta $4330
+  lda #<TM
+  sta $4331
+  lda #$03                  ; backdrop: CGADD, CGADD, CGDATA, CGDATA
+  sta $4340
+  lda #<CGADD
+  sta $4341
+  lda #$01                  ; window 1 left, right
+  sta $4350
+  lda #<WH0
+  sta $4351
+  lda #$02                  ; COLDATA twice
+  sta $4360
+  lda #<COLDATA
+  sta $4361
+  lda #$01                  ; window 2 left, right
+  sta $4370
+  lda #<WH2
+  sta $4371
+  lda #^hd_bg3
+  sta $4314
+  sta $4324
+  sta $4334
+  sta $4344
+  sta $4354
+  sta $4364
+  sta $4374
+  A16
+  rtl
+
+; NMI: point the channels at the set just built and enable them
+HdmaSwap:
+  .a8
+  .i16
+  A16
+  lda hd_show
+  clc
+  adc #.loword(hd_bg3)
+  sta $4312
+  lda hd_show
+  clc
+  adc #.loword(hd_bg2)
+  sta $4322
+  lda hd_show
+  clc
+  adc #.loword(hd_tm)
+  sta $4332
+  lda hd_show
+  clc
+  adc #.loword(hd_back)
+  sta $4342
+  lda hd_show
+  clc
+  adc #.loword(hd_win)
+  sta $4352
+  lda hd_show
+  clc
+  adc #.loword(hd_col)
+  sta $4362
+  lda hd_show
+  clc
+  adc #.loword(hd_win2)
+  sta $4372
+  A8
+  lda hdma_on
+  sta HDMAEN
+  rts

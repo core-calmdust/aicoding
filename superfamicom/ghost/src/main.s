@@ -1,0 +1,13 @@
+; GHOST TRAIN (Super Famicom) — claude/sfc-ghost-spec.md
+; One assembly unit: this file includes the others. Code runs in the FastROM banks $80-$83 with the data bank at $80
+; (low RAM, the I/O registers and bank $80's ROM by absolute addresses; other ROM banks through long addresses).
+; Every routine is called with JSL and returns with RTL, in 16-bit A and X unless it says otherwise.
+.include "macros.inc"
+.include "vars.inc"
+.export Reset, NmiVec, IrqVec, EmptyVec
+
+.segment "CODE"
+.include "sys.s"
+.include "layer.s"
+.include "hdma.s"
+.include "game.s"
