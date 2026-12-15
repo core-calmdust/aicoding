@@ -83,6 +83,7 @@ T.add('fr', {
 "dtPos": "Position",
 "dtEndPos": "Fin",
 "dtLenL": "Durée",
+"dtRegion": "Longueur de la région",
 "dtPitch": "Hauteur",
 "dtDelta": "Écart",
 "dtVal": "Valeur",
@@ -176,7 +177,7 @@ T.add('fr', {
 "chips": "Puces d’extension",
 "chipOff": "(désactivée)",
 "mute": "Muet",
-"solo": "Solo",
+"solo": "Solo (plusieurs à la fois ; Alt+clic : cette piste seule)",
 "insts": "Instruments",
 "addInst": "Ajouter un instrument",
 "dupInst": "Dupliquer",
@@ -542,5 +543,5 @@ T.add('fr', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Nouvelle région (la sélection)",
-"helpReg": "<b>Régions</b> : glissez au crayon sur un endroit vide pour une nouvelle région. Un clic sur une région la prend entière ; glissez aussitôt pour la déplacer. Les ciseaux la coupent en deux à la mesure cliquée, la colle la joint à la suivante. Un clic à la gomme efface la région et ses notes."
+"helpReg": "<b>Régions</b> : glissez au crayon sur un endroit vide pour une nouvelle région. Un clic sur une région la prend entière ; glissez aussitôt pour la déplacer. Les ciseaux la coupent en deux à la mesure cliquée, la colle la joint à la suivante. Un clic à la gomme efface la région et ses notes. Faites glisser son bord gauche ou droit pour l’allonger ou la raccourcir (les notes laissées dehors sont supprimées)."
 });

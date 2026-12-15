@@ -47,7 +47,7 @@ class Mixer {
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
     const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
-    so.onclick = e => { if (e.shiftKey || e.ctrlKey) { S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); } else { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } A.sendMute(); A.refreshTracks(); this.build(); };
+    so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
     st.append(nm, body, num, btns);
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };

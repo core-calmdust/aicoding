@@ -122,6 +122,47 @@ class Arrange {
     const ch = this.rows()[r]; if (!ch) return null; const song = this.app.song(), SS = this.secs();
     return this.regions(song, ch.id, Math.max(this.nBars(), b + 1), new Set(SS.map(q => q.at))).list.find(q => b >= q.a && b < q.e) || null;
   }
+  /* the edge of a region near (x, y) on the rows, dragged to make the region longer or shorter (not on an echo row):
+     { r, Rg, side: 'a' | 'e', lo, hi } with lo..hi the bars it may go to (up to the regions beside it) */
+  regEdge(x, y) {
+    if (this.mini || x < HEAD || y < this.top()) return null;
+    const R = this.rows(), r = this.yr(y), ch = R[r]; if (!ch || y >= this.ry(r) + this.rh()) return null;
+    const song = this.app.song(), tr = song.tracks[ch.id]; if (tr && tr.echo && tr.echo.src) return null;
+    const list = this.regions(song, ch.id, this.nBars() + 1, new Set(this.secs().map(q => q.at))).list.slice().sort((p, q) => p.a - q.a);
+    let best = null, bd = 7;
+    for (let i = 0; i < list.length; i++) {
+      const Rg = list[i], xa = this.tx(this.barAt(Rg.a)), xe = this.tx(this.barAt(Rg.e)), m = Math.min(6, (xe - xa) / 4);
+      // on a line two regions share, the side the pointer is on picks the region
+      const da = Math.abs(x - xa) + (x < xa ? 1 : 0), de = Math.abs(x - xe) + (x > xe ? 1 : 0);
+      if (x >= xa - 3 && x <= xa + m && da < bd) { bd = da; best = { r, Rg, side: 'a', lo: i ? list[i - 1].e : 0, hi: Rg.e - 1 }; }
+      if (x <= xe + 3 && x >= xe - m && de < bd) { bd = de; best = { r, Rg, side: 'e', lo: Rg.a + 1, hi: i < list.length - 1 ? list[i + 1].a : Infinity }; }
+    }
+    return best;
+  }
+  // a region edge drag: to bar b (the bar line nearest the pointer), kept within its room
+  edgeTo(D, b) { b = Math.max(D.lo, Math.min(D.hi, b)); if (b !== D.to) { D.to = b; D.moved = true; } }
+  // the bar line nearest frame t
+  barNearT(t) { const s = this.app.song(); return Math.max(0, Math.round(this.app.tm().step(Math.max(0, t)) / s.bar)); }
+  /* the region the roll shows alone (regionFocus): its edge `side` as regEdge gives it, for a drag in the roll */
+  focusEdge(side) {
+    if (!this.regionFocus()) return null; const q = this.sel, R = this.rows(), ch = R[q.r0], song = this.app.song(), tr = song.tracks[ch.id];
+    if (tr && tr.echo && tr.echo.src) return null;
+    const list = this.regions(song, ch.id, Math.max(this.nBars(), q.b1) + 1, new Set(this.secs().map(s => s.at))).list.slice().sort((p, o) => p.a - o.a), i = list.findIndex(o => o.a === q.b0 && o.e === q.b1); if (i < 0) return null;
+    const Rg = list[i];
+    return side === 'a' ? { r: q.r0, Rg, side, lo: i ? list[i - 1].e : 0, hi: Rg.e - 1 } : { r: q.r0, Rg, side, lo: Rg.a + 1, hi: i < list.length - 1 ? list[i + 1].a : Infinity };
+  }
+  // the edge under the pointer, lit
+  setHedge(RE) {
+    const q = RE ? { r: RE.r, x: this.tx(this.barAt(RE.side === 'a' ? RE.Rg.a : RE.Rg.e)) } : null, o = this.hedge;
+    if ((q && o && q.r === o.r && q.x === o.x) || (!q && !o)) return; this.hedge = q; this.app.roll.dirty = true;
+  }
+  // the tag beside a region edge drag (the arrangement's or the roll's)
+  edgeTag(D, a2, e2, cv, x, y) {
+    const A = this.app, R = this.rows(), d = D.side === 'a' ? D.to - D.Rg.a : D.to - D.Rg.e, bars = n => n + '.0.0';
+    A.tag({ title: T('dtRegion'), color: R[D.r] ? ROWC[CS.CH.indexOf(R[D.r]) % ROWC.length] : '#5ee0c0', cv, x, y, rows: [
+      [T('dtPos'), A.fmtPos(this.barAt(a2))], [T('dtEndPos'), A.fmtPos(this.barAt(e2))], [T('dtLenL'), bars(e2 - a2)], [T('dtDelta'), (d > 0 ? '+' : d < 0 ? '−' : '±') + bars(Math.abs(d)), true]] });
+  }
+  edgeSpan(D) { return D.side === 'a' ? [D.to, D.Rg.e] : [D.Rg.a, D.to]; }
   regions(song, id, nb, cuts) {
     const tr = song.tracks[id] || { notes: [] }, echo = !!(tr.echo && tr.echo.src), N = echo ? CS.trackNotes(song, id) : tr.notes, out = [];
     const has = new Uint8Array(nb + 2), took = new Uint8Array(nb + 2);
@@ -255,6 +296,13 @@ class Arrange {
     if (this.drag && this.drag.type === 'zoom') { const D = this.drag; g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(Math.min(D.x0, D.x1) + .5, Math.min(D.y0, D.y1) + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
     // a region being drawn
     const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
+    // a region edge being dragged: the region's new size, and the tag
+    if (DN && DN.type === 'edge' && !mini && R[DN.r]) {
+      const [a2, e2] = this.edgeSpan(DN), x0 = this.tx(this.barAt(a2)), x1 = this.tx(this.barAt(e2)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length];
+      g.fillStyle = rgba(col, .22); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]);
+      const xe = DN.side === 'a' ? x0 : x1; g.fillStyle = '#fff'; g.fillRect(Math.round(xe) - 1, y, 2, rh); g.lineWidth = 1;
+      this.edgeTag(DN, a2, e2, this.cv, xe, y + rh);
+    } else if (!this.drag && !mini && this.hedge) { const q = this.hedge; g.fillStyle = '#fff'; g.fillRect(Math.round(q.x) - 1, this.ry(q.r) + 1, 2, rh - 2); }
     // the selection, and where a drag would put it
     const B = this.block();
     if (B && !mini) {
@@ -424,7 +472,7 @@ class Arrange {
     if (this.app.ring) this.app.ring.attach(cv, e => this.ringHere(e), e => this.ctxMenu(e));
     cv.addEventListener('contextrestored', () => { this.app.roll.dirty = true; });
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
-    cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointercancel', e => this.up(e));
+    cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointerleave', () => this.setHedge(null)); cv.addEventListener('pointercancel', e => this.up(e));
     cv.addEventListener('dblclick', e => this.dbl(e));
     cv.addEventListener('wheel', e => {
       e.preventDefault(); const x = e.offsetX;
@@ -481,6 +529,9 @@ class Arrange {
     // a region away (with its notes); a press on a region picks it whole and drags it
     // (the right button opens the ring of tools, toolring.js; its middle is this place's menu, ctxMenu)
     const tool = e.button === 0 ? A.S.toolL : null, Rg = this.regionAt(r, b), inS = this.inSel(r, b);
+    // a region's left or right edge (select tool or pen): drag to lengthen or shorten it
+    const RE = (tool === 'select' || tool === 'draw') && !e.shiftKey ? this.regEdge(x, y) : null;
+    if (RE) { this.setSel({ r0: RE.r, r1: RE.r, b0: RE.Rg.a, b1: RE.Rg.e, ar: RE.r, ab: RE.Rg.a }); A.pickChannel(R[RE.r].id); this.drag = Object.assign({ type: 'edge', to: RE.side === 'a' ? RE.Rg.a : RE.Rg.e, moved: false }, RE); this.cv.style.cursor = 'ew-resize'; A.roll.dirty = true; return; }
     if (tool === 'zoom') { this.drag = { type: 'zoom', x0: x, y0: y, x1: x, y1: y, out: e.altKey }; return; }
     if (tool === 'scissors') { const c = this.barNear(x); if (Rg && c > Rg.a && c < Rg.e && R[r]) A.regSplit(R[r].id, Rg, c); return; }
     if (tool === 'glue') { if (Rg && R[r]) A.regGlue(R[r].id, Rg); return; }
@@ -497,6 +548,7 @@ class Arrange {
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
     if (D && D.type === 'tempoH') { this.setTH(D.h0 + y - D.y0); return; }
+    if (!D && this.hedge && (x < HEAD || y < this.top() || this.mini)) this.setHedge(null);
     if (!D && this.tEdge(x, y)) { if (this.hflag || this.htempo != null) { this.hflag = null; this.htempo = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'row-resize'; return; }
     if (!D && !this.mini && y < this.top()) {
       const f = this.flagAt(x, y), TP = !f && this.tempoAt(x, y), hf = f ? f.k : null, ht = TP ? TP.c.k : null;
@@ -508,11 +560,12 @@ class Arrange {
     if (D && D.type === 'tempo') { this.tempoDrag(D, x, y, e.altKey); return; }
     if (!D) { this.hcut = null; const tl = this.app.S.toolL, AT0 = this.autoAt(x, y);
       if (!(AT0 && (['draw', 'erase', 'curve', 'select'].includes(tl) || this.ae.hit(AT0.V, x, y))) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
-        if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
+        this.setHedge(null); if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
         this.cv.style.cursor = tl === 'velocity' ? 'default' : window.StudioRing.cursor(tl); this.app.roll.dirty = true; return;
       }
-      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); const tl2 = this.app.S.toolL, onPt = !!this.ae.hover; this.cv.style.cursor = onPt ? o.cursor : (tl2 === 'select' && !AT.near) || !['draw', 'erase', 'curve', 'select'].includes(tl2) ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
+      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); const tl2 = this.app.S.toolL, onPt = !!this.ae.hover; this.cv.style.cursor = onPt ? o.cursor : (tl2 === 'select' && !AT.near) || !['draw', 'erase', 'curve', 'select'].includes(tl2) ? 'default' : o.cursor; const RE2 = !onPt && tl2 === 'select' && !AT.near ? this.regEdge(x, y) : null; this.setHedge(RE2); if (RE2) this.cv.style.cursor = 'ew-resize'; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } const RE = (tl === 'select' || tl === 'draw') && !AT ? this.regEdge(x, y) : null; this.setHedge(RE); this.cv.style.cursor = RE ? 'ew-resize' : 'default'; } return; }
     if (D.type === 'auto') { if (this.ae.move(null, e, x, y)) this.app.roll.dirty = true; return; }
+    if (D.type === 'edge') { this.edgeTo(D, this.barNear(x)); this.app.roll.dirty = true; return; }
     if (D.type === 'zoom') { D.x1 = x; D.y1 = y; this.app.roll.dirty = true; return; }
     if (D.type === 'nav') { this.go(this.xt(x), true); return; }
     if (D.type === 'seek') { this.app.seek(Math.max(0, this.app.snapT(this.xt(x), true))); return; }
@@ -535,6 +588,7 @@ class Arrange {
     if (D.type === 'tempoH') { try { localStorage.setItem('chipstudio-tempoh', String(this.tH)); } catch (e) {} return; }
     if (D.type === 'tempo') { A.commit(); if (D.moved) { A.touched(); A.refreshAll(); } A.roll.dirty = true; return; }
     if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }
+    if (D.type === 'edge') { this.edgeUp(D); return; }
     if (D.type === 'sec') {
       const q = this.secs()[D.k]; if (!q) return;
       if (!D.moved) { this.setSel({ r0: 0, r1: R.length - 1, b0: q.at, b1: q.end, ar: 0, ab: q.at }); this.go(this.barAt(q.at)); }
@@ -548,6 +602,13 @@ class Arrange {
       if (D.keep) { /* the region was picked on the press */ } else if (Rg) this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a }); else this.setSel({ r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b });
       if (R[r]) A.pickChannel(R[r].id); this.go(this.barAt(b));
     } else if (D.type === 'move' && (D.dr || D.db)) A.arrMove(D.dr, D.db, D.copy);
+    A.roll.dirty = true;
+  }
+  // the edge let go: the region made that long, and picked (the roll then shows it alone)
+  edgeUp(D, roll) {
+    const A = this.app, R = this.rows(), [a2, e2] = this.edgeSpan(D);
+    if (D.moved && R[D.r]) { A.regResize(R[D.r].id, D.Rg, a2, e2); this.setSel({ r0: D.r, r1: D.r, b0: a2, b1: e2, ar: D.r, ab: a2 }); }
+    else if (!roll) this.go(this.barAt(D.Rg.a));
     A.roll.dirty = true;
   }
   // a tempo drag: a change's handle along (to the beat, Alt: the 16th), between its neighbours; a step up or down

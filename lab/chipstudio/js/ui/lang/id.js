@@ -83,6 +83,7 @@ T.add('id', {
 "dtPos": "Posisi",
 "dtEndPos": "Akhir",
 "dtLenL": "Panjang",
+"dtRegion": "Panjang region",
 "dtPitch": "Nada",
 "dtDelta": "Selisih",
 "dtVal": "Nilai",
@@ -176,7 +177,7 @@ T.add('id', {
 "chips": "Chip ekspansi",
 "chipOff": "(mati)",
 "mute": "Bisukan",
-"solo": "Solo",
+"solo": "Solo (berapa pun; Alt+klik: hanya trek ini)",
 "insts": "Instrumen",
 "addInst": "Tambah instrumen",
 "dupInst": "Gandakan",
@@ -542,5 +543,5 @@ T.add('id', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Region baru (pilihan)",
-"helpReg": "<b>Region</b>: seret dengan pena di tempat kosong untuk region baru. Klik region untuk memilihnya utuh, langsung seret untuk memindahkannya. Gunting memotongnya jadi dua di birama yang diklik, lem menyambungnya ke region berikutnya. Klik dengan penghapus menghapus region beserta notnya."
+"helpReg": "<b>Region</b>: seret dengan pena di tempat kosong untuk region baru. Klik region untuk memilihnya utuh, langsung seret untuk memindahkannya. Gunting memotongnya jadi dua di birama yang diklik, lem menyambungnya ke region berikutnya. Klik dengan penghapus menghapus region beserta notnya. Seret tepi kiri atau kanannya untuk memperpanjang atau memperpendek (not yang tertinggal di luar dihapus)."
 });

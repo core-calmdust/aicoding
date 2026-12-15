@@ -83,6 +83,7 @@ T.add('tr', {
 "dtPos": "Konum",
 "dtEndPos": "Son",
 "dtLenL": "Uzunluk",
+"dtRegion": "Bölge uzunluğu",
 "dtPitch": "Perde",
 "dtDelta": "Fark",
 "dtVal": "Değer",
@@ -176,7 +177,7 @@ T.add('tr', {
 "chips": "Genişletme çipleri",
 "chipOff": "(kapalı)",
 "mute": "Sustur",
-"solo": "Solo",
+"solo": "Solo (istediğiniz kadar; Alt+tık: yalnızca bu parça)",
 "insts": "Enstrümanlar",
 "addInst": "Enstrüman ekle",
 "dupInst": "Çoğalt",
@@ -542,5 +543,5 @@ T.add('tr', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Yeni bölge (seçim)",
-"helpReg": "<b>Bölgeler</b>: kalemle boş bir yeri sürükleyince yeni bölge olur. Bölgeye tıklamak onu bütünüyle seçer, hemen sürükleyince taşınır. Makas bölgeyi tıklanan ölçüde ikiye keser, yapıştırıcı sonrakine bağlar. Silgiyle tıklamak bölgeyi notalarıyla siler."
+"helpReg": "<b>Bölgeler</b>: kalemle boş bir yeri sürükleyince yeni bölge olur. Bölgeye tıklamak onu bütünüyle seçer, hemen sürükleyince taşınır. Makas bölgeyi tıklanan ölçüde ikiye keser, yapıştırıcı sonrakine bağlar. Silgiyle tıklamak bölgeyi notalarıyla siler. Sol veya sağ kenarını sürükleyerek uzatın ya da kısaltın (dışarıda kalan notalar silinir)."
 });
