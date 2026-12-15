@@ -5,14 +5,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-// the tools a mouse button can hold (the left and the right each its own)
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
-const TOOLS = {
-  select: '<path d="M5 3l14 8-6 2-2 6z"/>',
-  draw: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
-  erase: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/><path d="M9 11l5 5"/>'
-};
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -28,12 +22,16 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', toolR: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
+    // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
+    this.ring = new window.StudioRing(this);
+    try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'));
-    try { const t = JSON.parse(localStorage.getItem('chipstudio-tools') || 'null'); if (t && TOOLS[t[0]] && TOOLS[t[1]]) { this.S.toolL = t[0]; this.S.toolR = t[1]; } } catch (e) {}
+    this.zhere = null;   // the box the pointer was last over (the keys' zoom works there)
+    addEventListener('pointermove', e => { this.mouseAt = [e.clientX, e.clientY]; const b = e.target && e.target.closest && e.target.closest('.ovw,.rollw,.lanew,.trkw'); if (b) this.zhere = b; }, { passive: true });
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
     // files dropped anywhere on the page (dropFile picks the importer by the file's kind)
@@ -259,6 +257,24 @@ class App {
   /* ---------- regions drawn by hand (song.regions; CS.arr) ---------- */
   regAdd(id, at, n) { this.begin(); CS.arr.regAdd(this.song(), id, at, n); this.lenTo(this.arr.barAt(at + n)); this.commit(); this.roll.dirty = true; }
   // the region and its notes gone
+  /* the scissors on a region: it becomes two at bar c (both drawn by hand, so the cut stays); a linked place leaves its
+     link first; a note that rings across the cut is cut too */
+  regSplit(id, Rg, c) {
+    const song = this.song(), tc = this.arr.barAt(c); this.begin();
+    if (Rg.L) { const k = Rg.L.at.findIndex(t => this.arr.barOf(t) === Rg.a); if (k >= 0) CS.links.unlink(song, Rg.L, k); }
+    CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.addRegs(song, id, [{ at: Rg.a, n: c - Rg.a }, { at: c, n: Rg.e - c }], 0);
+    const tr = this.track(id), add = [];
+    for (const m of tr.notes) if (m.t < tc && m.t + m.d > tc && m.t >= this.arr.barAt(Rg.a)) { const k = CS.clone(m); k.t = tc; k.d = m.t + m.d - tc; m.d = tc - m.t; if (k.fx) { delete k.fx.port; delete k.fx.ns; delete k.fx.nss; if (!Object.keys(k.fx).length) delete k.fx; } add.push(k); }
+    if (add.length) { tr.notes.push(...add); this.sortTrack(tr); }
+    this.commit(); this.touched(); this.roll.dirty = true;
+  }
+  // the glue on a region: it and the next region of its row become one (linked places leave their links)
+  regGlue(id, Rg) {
+    const song = this.song(), A = this.arr, nb = Math.max(A.nBars(), Rg.e + 1), list = A.regions(song, id, nb + 64, new Set(A.secs().map(q => q.at))).list.filter(q => q.a >= Rg.e).sort((p, q) => p.a - q.a), nx = list[0];
+    if (!nx) return; this.begin();
+    for (const q of [Rg, nx]) if (q.L) { const k = q.L.at.findIndex(t => A.barOf(t) === q.a); if (k >= 0) CS.links.unlink(song, q.L, k); }
+    CS.arr.regAdd(song, id, Rg.a, nx.e - Rg.a); this.commit(); this.touched(); this.roll.dirty = true;
+  }
   regErase(id, a, e) { this.begin(); CS.arr.clear(this.song(), [id], this.arr.barAt(a), this.arr.barAt(e)); this.arrDone(null); }
   regFromSel() { const B = this.arrBlock(); if (!B) return; this.begin(); for (const id of B.ids) CS.arr.regAdd(this.song(), id, B.b0, B.b1 - B.b0); this.lenTo(this.arr.barAt(B.b1)); this.commit(); this.roll.dirty = true; }
   // the song long enough to hold frame e (to the bar; inside an undo step)
@@ -428,7 +444,7 @@ class App {
     if (S.view !== 'mixer') this.editView = S.view;
     try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
     const tk = S.view === 'tracker', mx = S.view === 'mixer', rl = S.view === 'roll';
-    $('.rollw').hidden = !rl; $('.lanew').hidden = !rl; $('.lanesp').hidden = !rl; $('.trkw').hidden = !tk; $('.mixw').hidden = !mx; $('.rollonly').hidden = !rl; $('.trkonly').hidden = !tk;
+    $('.rollw').hidden = !rl; $('.lanew').hidden = !rl; $('.lanesp').hidden = !rl; $('.trkw').hidden = !tk; $('.mixw').hidden = !mx; $('.trkonly').hidden = !tk; $('#ebar').classList.toggle('mx', mx); $('#ebar').classList.toggle('tk', tk);
     if (mx) { this.mix.build(); this.trkUI(); this.ui(); this.roll.dirty = true; return; }
     if (was === 'mixer' && !first) { first = true; if (rl) this.roll.resize(); }
     if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, T2.tr(first ? 0 : Math.max(S.pos, this.roll.sx)))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
@@ -458,20 +474,69 @@ class App {
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#btnMix').onclick = () => this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer');
     $('#btnArr').onclick = () => this.arrFold(!S.arrOpen);
-    // a tool for each mouse button: a click on its button steps through select, pen, eraser
-    // the lane under the roll: velocity or the volume automation
+    // the lane under the roll: velocity or one of the automation lines
     $('#laneSel').onchange = () => this.setLane($('#laneSel').value);
-    for (const [b, k] of [['#toolL', 'toolL'], ['#toolR', 'toolR']]) $(b).onclick = () => { const o = Object.keys(TOOLS); this.setTool(k, o[(o.indexOf(S[k]) + 1) % o.length]); };
+    // the edit bar's tool button opens the ring of tools under it
+    $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; };
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
-    $('#btnSong').onclick = () => this.songDialog();
+    $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
+    this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpReg') + '<br>' + T('helpSec')), [[T('close')]]);
-    const ls = $('#langSel'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
-    ls.onchange = () => { const l = ls.value; T.set(l).then(() => { this.applyLang(); this.trkUI(); this.refreshAll(); }).catch(() => { ls.value = T.lang(); }); };
-    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);
+    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear')) m.hidden = true; }, true);
+  }
+  help() { this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpReg') + '<br>' + T('helpSec') + '<br>' + T('helpRing')), [[T('close')]]); }
+  setLang(l) { return T.set(l).then(() => { this.applyLang(); this.trkUI(); this.toolUI(true); this.refreshAll(); }).catch(() => {}); }
+  // the gear: the song's settings, the keys, the language, the help, back to the site
+  gearMenu(btn) {
+    const m = $('#menu'); if (!m.hidden && m.dataset.k === 'gear') { m.hidden = true; return; }
+    m.innerHTML = ''; m.dataset.k = 'gear';
+    const item = (k, fn) => { const b = h('button', 'row', '<span>' + T(k) + '</span>'); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); return b; };
+    item('songSet', () => this.songDialog()).querySelector('span').textContent += '…';
+    item('keysSet', () => this.keyDialog()).querySelector('span').textContent += '…';
+    m.append(h('hr'));
+    const lr = h('label', 'row lang'); const ls = h('select'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
+    ls.onchange = () => { m.hidden = true; this.setLang(ls.value); }; lr.append(h('span', '', T('lang')), ls); m.append(lr);
+    item('help', () => this.help());
+    m.append(h('hr'));
+    item('backHome', () => { location.href = '../../'; });
+    m.hidden = false; const r = btn.getBoundingClientRect(), w = m.getBoundingClientRect().width;
+    m.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  }
+  /* ---------- the LCD: where the song is, its tempo and bars ---------- */
+  // the tempo at frame t (the tempo map's change before it; a groove counts at its average)
+  tempoAt(t) {
+    const s = this.song(), st = this.tm().step(Math.max(0, t || 0)), L = CS.tempoSegs(s); let g = L[0];
+    for (const c of L) if (c.at <= st) g = c;
+    const f = g.groove ? g.groove.reduce((a, b) => a + b, 0) / g.groove.length : g.t16;
+    return CS.FPS * 60 / (4 * f);
+  }
+  lcdUI() {
+    const tp = $('#lcdTempo'), sg = $('#lcdSig');
+    tp.onclick = () => this.songDialog(); sg.onclick = () => this.songDialog();
+    // the wheel over the tempo: a frame a 16th faster or slower (over the bar: a 16th more or less), as one undo step
+    const wheel = (el, f) => el.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) < 1) return; const now = Date.now(); if (this.lcdWT && now - this.lcdWT < 90) return; this.lcdWT = now; f(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    wheel(tp, d => { const s = this.song(); if (s.groove || (s.tempo && s.tempo.length)) { this.songDialog(); return; } const v = Math.max(1, Math.min(30, s.t16 - d)); if (v === s.t16) return; this.retime(() => { s.t16 = v; }); });
+    wheel(sg, d => { const s = this.song(), v = Math.max(2, Math.min(64, s.bar + d)); if (v === s.bar) return; this.begin(); s.bar = v; this.commit(); this.touched(); this.refreshAll(); });
+  }
+  // the tempo changed with the notes kept in their place in the beat (as the song dialog does by default)
+  // (the notes, the automation points, the linked places, the loop and the end all keep their 16th)
+  retime(f) {
+    const s = this.song(), old = CS.TM(s), st = t => old.step(t), pos = [], pts = [], lk = [];
+    for (const id in s.tracks) {
+      const tr = s.tracks[id]; for (const n of tr.notes) pos.push([n, st(n.t), st(n.t + n.d)]);
+      if (tr.auto) for (const k in tr.auto) for (const q of tr.auto[k] || []) pts.push([q, st(q[0])]);
+    }
+    for (const L of s.links || []) lk.push([L, L.at.map(st), st(L.at[0] + L.len) - st(L.at[0])]);
+    const lenS = st(s.len), loopS = s.loop >= 0 ? st(s.loop) : -1;
+    this.begin(); f(); const tm = CS.TM(s);
+    for (const [n, a, b] of pos) { n.t = tm.at(a); n.d = Math.max(1, tm.at(b) - n.t); }
+    for (const [q, a] of pts) q[0] = tm.at(a);
+    for (const [L, at, w] of lk) { L.at = at.map(x => tm.at(x)); L.len = Math.max(1, tm.at(at[0] + w) - L.at[0]); const tr = s.tracks[L.ch]; if (tr) L.sig = CS.links.sig(CS.links.inReg(tr, L.at[0], L.len), L.at[0], L.len); }
+    s.len = tm.at(lenS); if (loopS >= 0) s.loop = tm.at(loopS);
+    this.commit(); this.touched(); this.refreshAll();
   }
   applyLang() {
     document.documentElement.lang = T.lang();
@@ -512,7 +577,12 @@ class App {
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
-  posUI() { const t = Math.round(this.playPos()); $('#posBar').textContent = this.fmtPos(t); $('#posTime').textContent = this.fmtTime(t); }
+  posUI() {
+    const t = Math.round(this.playPos()), s = this.song(); $('#posBar').textContent = this.fmtPos(t); $('#posTime').textContent = this.fmtTime(t);
+    const b = this.tempoAt(t), bs = b >= 100 ? b.toFixed(1) : b.toFixed(2); if ($('#bpmOut').textContent !== bs) $('#bpmOut').textContent = bs;
+    const sig = s.bar % 4 === 0 ? s.bar / 4 + '/4' : s.bar + '/16'; if ($('#sigOut').textContent !== sig) $('#sigOut').textContent = sig;
+    const sub = T('t16S', { n: s.t16 }); if ($('#sigSub').textContent !== sub) $('#sigSub').textContent = sub;
+  }
   refreshSongs() {
     const sel = $('#songSel'); sel.innerHTML = '';
     this.P.songs.forEach((s, k) => { const o = h('option', '', s.name); o.value = k; sel.append(o); });
@@ -586,14 +656,13 @@ class App {
     stg.append(h('span', '', T('stage')), ss);
     B.append(gh, rq, stg);
   }
-  setTool(k, t) { this.S[k] = t; try { localStorage.setItem('chipstudio-tools', JSON.stringify([this.S.toolL, this.S.toolR])); } catch (e) {} this.ui(); this.roll.dirty = true; }
-  toolUI() {
-    for (const [b, k, side] of [['#toolL', 'toolL', 'L'], ['#toolR', 'toolR', 'R']]) {
-      const e = $(b), t = this.S[k]; if (e.dataset.t === t && e.dataset.lang === T.lang()) continue; e.dataset.t = t; e.dataset.lang = T.lang();
-      const mouse = `<svg viewBox="0 0 24 24" class="mouse"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M6 10h12"/><path class="hl" d="${side === 'L' ? 'M12 3.4a5.6 5.6 0 0 0-5.6 5.6V10H12z' : 'M12 3.4a5.6 5.6 0 0 1 5.6 5.6V10H12z'}"/></svg>`;
-      e.innerHTML = mouse + `<svg viewBox="0 0 24 24">${TOOLS[t]}</svg>`;
-      e.title = T(side === 'L' ? 'toolL' : 'toolR', { t: T(t === 'erase' ? 'erase' : t) });
-    }
+  setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
+  // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)
+  toolUI(force) {
+    const b = $('#btnTool'), t = this.S.toolL; if (!force && b.dataset.t === t && b.dataset.lang === T.lang()) return; b.dataset.t = t; b.dataset.lang = T.lang();
+    b.querySelector('.ti').innerHTML = window.StudioRing.ICON[t]; $('#toolName').textContent = T('tool_' + t);
+    const k = window.StudioKeys.keysOf('tool_' + t)[0];
+    b.title = T('tool_' + t + 'H') + (k ? ' (' + window.StudioKeys.label(k) + ')' : '') + '\n' + T('toolPick');
   }
   // double-click a channel's name: type a name of its own for this song (empty: back to PU1 …)
   renameTrack(c, nm) {
@@ -697,7 +766,7 @@ class App {
     const r = btn.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px'; m.hidden = false;
   }
   dialog(title, body, buttons) {
-    const D = $('#dlg'), C = D.querySelector('.card'); C.innerHTML = '';
+    const D = $('#dlg'), C = D.querySelector('.card'); C.innerHTML = ''; C.className = 'card';
     C.append(h('h3', '', title), body);
     const bar = h('div', 'btns');
     for (const [lab, fn, primary] of buttons || [[T('close')]]) { const b = h('button', 'tb' + (primary ? ' go' : ''), lab); b.onclick = () => { if (fn && fn() === false) return; D.hidden = true; }; bar.append(b); }
@@ -1104,38 +1173,118 @@ class App {
     document.addEventListener('keyup', e => { if (this.trk && this.trk.prevCode === e.code) { this.trk.prevCode = null; this.preview(null); } if (PCKEYS[e.code] != null) this.midi.noteOff(PCKEYS[e.code]); });
     window.addEventListener('blur', () => { if (this.midi) this.midi.allOff(); });
     document.addEventListener('keydown', e => {
-      const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
-      const S = this.S, mod = e.ctrlKey || e.metaKey, sel = [...S.sel];
-      // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
+      const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea' || (this.keyGrab && !$('#dlg').hidden)) return;
+      const S = this.S, mod = e.ctrlKey || e.metaKey;
       if (this.arr && this.arr.key(e)) return;
       if (S.view === 'tracker' && !this.recording && this.trk.key(e)) return;
+      // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)
       if (this.recArmed && !mod && !e.altKey && PCKEYS[e.code] != null) { e.preventDefault(); if (!e.repeat) this.midi.noteOn(PCKEYS[e.code], S.vel); return; }
-      if (e.code === 'Space') { e.preventDefault(); this.toggle(); return; }
-      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
-      if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); return; }
-      if (mod && e.key.toLowerCase() === 'l') { e.preventDefault(); e.shiftKey ? this.unlink() : this.linkDup(); return; }
-      if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return; }
-      if (mod && (e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'x')) {
-        if (!sel.length) return; e.preventDefault(); const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
-        if (e.key.toLowerCase() === 'x') { this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); }
+      const a = window.StudioKeys.find(e); if (!a) return;
+      if (this.act(a, e) !== false) e.preventDefault();
+    });
+  }
+  // what a key of the key map does (keys.js) in the roll and everywhere else (the arrangement does its own first);
+  // false: nothing done, the key goes on to the browser
+  act(a, e) {
+    const S = this.S, sel = [...S.sel];
+    if (a.startsWith('tool_')) { this.setTool('toolL', a.slice(5)); return; }
+    switch (a) {
+      case 'play': this.toggle(); return;
+      case 'home': $('#btnHome').click(); return;
+      case 'rec': this.recToggle(); return;
+      case 'metro': this.setMetro(!S.metro); return;
+      case 'follow': S.follow = !S.follow; this.ui(); return;
+      case 'undo': this.undo(); return;
+      case 'redo': this.redo(); return;
+      case 'link': this.linkDup(); return;
+      case 'unlink': this.unlink(); return;
+      case 'selAll': S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return;
+      case 'copy': case 'cut': {
+        if (!sel.length) return false; const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
+        if (a === 'cut') { this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); }
         return;
       }
-      if (mod && e.key.toLowerCase() === 'v') {
-        if (!this.clip || this.roll.echo()) return; e.preventDefault(); const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
+      case 'paste': case 'pasteLink': {
+        if (!this.clip || this.roll.echo()) return false; const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
         const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && this.S.laneMode !== 'vel' && this.S.view === 'roll' && this.roll.autoSelOf().size) { e.preventDefault(); this.roll.autoDelete(); return; }
-      if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!sel.length) return; e.preventDefault(); this.transpose((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1)); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }
-      if (e.key === 'Escape') { S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return; }
-      if (e.key === 'Home') { $('#btnHome').click(); return; }
-      if (!mod && e.key.toLowerCase() === 'b') { this.setTool('toolL', 'draw'); return; }
-      if (!mod && e.key.toLowerCase() === 'v') { this.setTool('toolL', 'select'); return; }
-      if (!mod && e.key.toLowerCase() === 'e') { this.setTool('toolL', 'erase'); return; }
-      if (!mod && e.key.toLowerCase() === 'q') { if (sel.length) this.quantize(); return; }
-    });
+      case 'dup': {
+        if (!sel.length) return false; const t0 = Math.min(...sel.map(n => n.t)), t1 = Math.max(...sel.map(n => n.t + n.d)), w = this.roll.snap(t1 + this.grid(t1) - 1) - this.roll.snap(t0) || t1 - t0;
+        this.begin(); const add = sel.map(n => Object.assign(CS.clone(n), { t: n.t + w })); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
+      }
+      case 'del':
+        if (S.laneMode !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.roll.autoDelete(); return; }
+        if (!sel.length) return false; this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return;
+      case 'quant': if (!sel.length) return false; this.quantize(); return;
+      case 'desel': S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return;
+      case 'up': case 'down': case 'upX': case 'downX':
+        if (!sel.length) return false; this.transpose((a[0] === 'u' ? 1 : -1) * (a.endsWith('X') ? 12 : 1)); return;
+      case 'left': case 'right': case 'leftX': case 'rightX': {
+        if (!sel.length) return false; const g = a.endsWith('X') ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = a.startsWith('left') ? -g : g;
+        if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return;
+      }
+      case 'zoomXIn': return this.zoomBy('h', 1);
+      case 'zoomXOut': return this.zoomBy('h', -1);
+      case 'zoomYIn': return this.zoomBy('v', 1);
+      case 'zoomYOut': return this.zoomBy('v', -1);
+      case 'viewArr': this.arrFold(!S.arrOpen); return;
+      case 'viewTrk': this.setView(S.view === 'tracker' ? 'roll' : 'tracker'); return;
+      case 'viewMix': this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer'); return;
+      case 'ring': { const p = this.mouseAt || [innerWidth / 2, innerHeight / 2]; this.ring.show(p[0], p[1]); return; }
+    }
+    return false;
+  }
+  /* the keys' zoom (⌘/Ctrl + arrows): the box the pointer is over (else the one with the focus, else the editor
+     below), moved along its zoom slider as a step of the wheel over it would */
+  zoomBy(dir, s) {
+    const S = this.S, box = this.zhere, A = this.arr, R = this.roll, K = this.trk;
+    let z = null;
+    const pick = b => b && (b.classList.contains('ovw') ? (S.arrOpen && A && !A.mini ? A.zoom : null) : b.classList.contains('trkw') ? (S.view === 'tracker' ? K.zoom : null) : (b.classList.contains('rollw') || b.classList.contains('lanew')) && S.view === 'roll' ? R.zoom : null);
+    z = pick(box) || (document.activeElement && document.activeElement.id === 'ov' ? pick($('.ovw')) : null) || (S.view === 'tracker' ? K.zoom : S.view === 'roll' ? R.zoom : S.arrOpen ? A.zoom : null);
+    const ax = z && z[dir]; if (!ax) return false;
+    ax.put(ax.pos() + s * 0.06); R.dirty = true;
+  }
+  /* ---------- the key map's dialog ---------- */
+  // each action with its keys: click a key's box and press the new one (Backspace in the box: none); a key already
+  // given to another action moves here
+  keyDialog() {
+    const K = window.StudioKeys, body = h('div', 'keys'), groups = {}, nm = a => T(a.startsWith('tool_') ? a : 'k_' + a);
+    const draw = () => {
+      body.innerHTML = '';
+      const order = ['trans', 'edit', 'move', 'view', 'tool'];
+      for (const gk of order) {
+        const sec = h('div', 'kgrp'); sec.append(h('h4', '', T('kg_' + gk))); groups[gk] = sec; body.append(sec);
+      }
+      for (const a of K.ACTIONS) {
+        const r = h('div', 'kyr' + (K.changed(a) ? ' chg' : '')); r.append(h('span', 'kn', nm(a)));
+        const ks = K.keysOf(a);
+        for (let i = 0; i < 2; i++) {
+          const b = h('button', 'kb' + (ks[i] ? '' : ' none'), ks[i] ? K.label(ks[i]) : '＋'); 
+          b.onclick = () => grab(b, a, i); r.append(b);
+        }
+        groups[K.GROUP[a]].append(r);
+      }
+    };
+    const grab = (b, a, i) => {
+      body.querySelectorAll('.kb.wait').forEach(x => x.classList.remove('wait'));
+      b.classList.add('wait'); b.textContent = T('keyPress'); this.keyGrab = true;
+      const on = e => {
+        if ($('#dlg').hidden || !b.isConnected) { done(); return; }   // (the dialog closed while waiting)
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') { done(); draw(); return; }
+        const list = K.keysOf(a);
+        if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && list[i]) { list.splice(i, 1); K.set(a, list); done(); draw(); return; }
+        const c = K.combo(e); if (!c) return;
+        const was = K.owner(c); list[i] = c; K.set(a, list.filter((x, j) => x && (j === i || x !== c)));
+        done(); draw(); if (was && was !== a) this.toast(T('keyMoved', { k: K.label(c), a: nm(was) }), 2600);
+      };
+      const done = () => { removeEventListener('keydown', on, true); this.keyGrab = false; };
+      addEventListener('keydown', on, true);
+    };
+    draw();
+    this.dialog(T('keysSet'), body, [[T('keysReset'), () => { if (!confirm(T('keysReset') + '?')) return false; K.reset(); draw(); this.toolUI(true); return false; }], [T('close'), () => { this.keyGrab = false; this.toolUI(true); }, true]]);
+    const C = $('#dlg').querySelector('.card'); C.classList.add('wide'); const q = h('i', 'hq', '?'); q.title = T('keysH'); C.querySelector('h3').append(q);
   }
 }
 const PCKEYS = {};

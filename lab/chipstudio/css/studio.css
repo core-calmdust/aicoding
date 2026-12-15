@@ -361,10 +361,10 @@ canvas.taps{height:24px;margin-top:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#1b2633;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:17px;max-width:min(640px,92vw);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 :lang(ja) .tb,:lang(ja) .mini,:lang(ja) .lab,:lang(ja) .bh b,:lang(ja) .chip,:lang(ja) .dlg h3{letter-spacing:0}
 @media (max-width:1560px){#scope{display:none}#top{gap:8px}.grp+.grp{padding-left:8px}}
-@media (max-width:1800px){.mini>span{display:none}}
+@media (max-width:1100px){.ebar .mini>span{display:none}}
 /* narrower screens: the panels get thinner, then the side panel goes under the roll */
-@media (max-width:1440px){.mini.vel input{width:64px}#btnFile>span{display:none}#songSel{max-width:100px}#top{gap:6px}.grp{gap:4px}.grp+.grp{padding-left:6px}}
-@media (max-width:1280px){:root{--side:330px;--trk:190px}.mini.vel input{width:52px}#top .ib{width:32px}#top .ib.big{width:38px}}
+@media (max-width:1440px){.ebar .mini.vel input{width:64px}#btnFile>span{display:none}#songSel{max-width:120px}#top{gap:6px}.grp{gap:4px}.grp+.grp{padding-left:6px}}
+@media (max-width:1280px){:root{--side:330px;--trk:190px}.lcd .opts select{max-width:84px}#top .ib{width:32px}#top .ib.big{width:38px}}
 @media (max-width:980px){#main{flex-wrap:wrap}.split.v{display:none}#side{width:100%;height:42vh;border-left:0;border-top:1px solid var(--line);flex-direction:row;overflow-x:auto}#side .box{min-width:300px;overflow-y:auto}#editor{height:calc(58vh - 52px)}}
 
 .tchg{display:flex;flex-direction:column;gap:6px;min-width:0}.trow{display:grid;grid-template-columns:auto 56px auto 52px auto 1fr 26px;gap:6px;align-items:center;font-size:16px;color:var(--mu)}.trow input{min-width:0}.ib.xs{width:26px;height:26px;border-radius:7px;font-size:18.5px}
@@ -485,3 +485,57 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .arrauto{position:absolute;left:3px;top:21px;z-index:4;width:74px;height:21px;padding:0 14px 0 5px;border-radius:5px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;appearance:none;-webkit-appearance:none;color:var(--mu);font:700 11.5px var(--ui);cursor:pointer}
 .arrauto.on{color:#10141a}.arrauto.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.arrauto.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.arrauto.lm-mod{background-color:#c792ff;border-color:#c792ff}.arrauto.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}
 .arrauto option{color:#e8edf3;background:#0c1118}.arrauto[hidden]{display:none}
+
+/* the LCD in the header: where the song is, its tempo and bar, and the playing / recording settings */
+.lcd{display:flex;align-items:stretch;flex:none;height:46px;border-radius:10px;background:#0a0e14;border:1px solid var(--line2);box-shadow:inset 0 1px 6px rgba(0,0,0,.5);overflow:hidden}
+.lcd .lc{display:flex;flex-direction:column;justify-content:center;padding:0 11px;border:0;background:none;line-height:1.12;min-width:0}
+.lcd .lc+.lc{border-left:1px solid var(--line)}
+.lcd .pos b{font-family:var(--mono);font-size:19.5px;color:var(--ac);width:10.4ch;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.lcd .pos small{font-family:var(--mono);font-size:13.5px;color:var(--mu);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lcd .num{align-items:flex-start;cursor:pointer;color:var(--tx)}
+.lcd .num:hover{background:rgba(255,255,255,.05)}
+.lcd .num b{font-family:var(--mono);font-size:18.5px;color:#e9f0f7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lcd .num small{font-size:12.5px;color:var(--mu);white-space:nowrap;letter-spacing:.04em}
+.lcd #lcdTempo b{min-width:5.2ch}
+.lcd .opts{gap:3px;padding:0 8px}
+.lcd .lr{display:flex;gap:3px;align-items:center}
+.lcd .ib.s2{width:24px;height:19px;border-radius:5px}.lcd .ib.s2 svg{width:14px;height:14px}
+.lcd .ib.midi .dot{right:2px;top:2px;width:5px;height:5px}
+.lcd select{height:19px;padding:0 3px;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:#d6dde7;font:600 12.5px var(--ui);max-width:120px}
+:lang(ja) .lcd select{letter-spacing:0}
+#btnGear svg{width:20px;height:20px}
+.pop .row.lang{cursor:default}.pop .row.lang:hover{background:none}.pop .row.lang select{margin-left:auto;height:32px}
+/* the edit bar on the editor's side: the tool, the grid, the velocity, undo / redo */
+.ebar{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 8px;background:var(--p1);border-bottom:1px solid var(--line)}
+.ebar .ib{width:32px;height:30px;border-radius:8px}
+.ebar .mini{font-size:14.5px}.ebar .mini select{height:30px}
+.ebar .mini.vel input{width:90px;accent-color:var(--ac)}.ebar .mini.vel b{font-family:var(--mono);color:var(--tx);min-width:26px;font-size:15px}
+.ebar.mx>:not(.sp):not(#btnUndo):not(#btnRedo){visibility:hidden}
+.ebar .ib.tsel{width:auto;padding:0 6px 0 8px;gap:6px;display:inline-flex;border-color:rgba(94,224,192,.45);color:var(--ac);background:rgba(94,224,192,.08)}
+.ebar .ib.tsel span{font-size:14.5px;color:var(--tx);white-space:nowrap}
+.ebar .ib.tsel .cv{width:13px;height:13px;color:var(--mu)}
+.ebar .sp{flex:1}
+/* the ring of tools: eight around the pointer, the place's menu in the middle */
+.tring{position:fixed;z-index:60;width:0;height:0;pointer-events:none}
+.tring::before{content:"";position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(10,14,20,.0) 0 25px,rgba(13,18,26,.94) 26px 89px,transparent 90px);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.tring .tr{position:absolute;width:52px;height:46px;margin:-23px 0 0 -26px;border-radius:10px;border:0;background:none;color:#c9d2de;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;pointer-events:auto;padding:0}
+.tring .tr svg{width:20px;height:20px}
+.tring .tr span{font-size:11.5px;line-height:1;white-space:nowrap;color:var(--mu)}
+.tring .tr.cur{color:var(--ac)}.tring .tr.cur span{color:var(--ac)}
+.tring .tr.hot,.tring .tr:hover{background:rgba(94,224,192,.18);color:#fff}.tring .tr.hot span,.tring .tr:hover span{color:#fff}
+.tring .trm{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:#161c26;color:var(--mu);display:grid;place-items:center;cursor:pointer;pointer-events:auto;padding:0}
+.tring .trm svg{fill:currentColor;stroke:none}
+.tring .trm:hover{color:#fff;border-color:var(--ac)}
+.tring .trm.off{background:#10151d;cursor:default;border-color:var(--line)}
+/* the key map's dialog */
+.dlg .card.wide{width:min(920px,100%)}
+.ebar.tk .tsel{display:none}
+.dlg .card h3 .hq{display:inline-grid;margin-left:8px;vertical-align:middle}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:4px 22px}
+.kgrp h4{margin:10px 0 4px;font-size:14.5px;letter-spacing:.08em;color:var(--mu);font-weight:600}
+.kyr{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:15.5px}
+.kyr .kn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kyr.chg .kn{color:var(--ac)}
+.kb{width:116px;height:27px;flex:none;border-radius:6px;border:1px solid var(--line2);background:#0c1118;color:#e6ebf2;font:600 13.5px var(--mono);cursor:pointer;white-space:nowrap;overflow:hidden}
+.kb.none{color:#5c6878}.kb:hover{border-color:rgba(255,255,255,.3)}
+.kb.wait{border-color:var(--ac);color:var(--ac);animation:recb 1s steps(2) infinite;font-family:var(--ui)}

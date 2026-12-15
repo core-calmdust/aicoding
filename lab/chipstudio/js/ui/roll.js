@@ -254,7 +254,9 @@ class Roll {
     const D = this.drag;
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
     // hover cursor (pen)
-    if (this.hover && !D && (S.toolL === 'draw' || S.toolR === 'draw')) { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
+    if (this.hover && !D && S.toolL === 'scissors' && this.hover.n) { const h = this.hover, x = Math.round(this.tx(h.t)) + .5, y = this.ry(R0row(this, h.n)); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x, y + this.zy + 3); g.stroke(); g.setLineDash([]); }
+    if (D && D.type === 'zoom') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
+    if (this.hover && !D && S.toolL === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
     // playhead
     const pos = this.app.playPos();
     if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
@@ -415,12 +417,12 @@ class Roll {
   }
   autoDown(e) {
     const x = e.offsetX, y = e.offsetY, S = this.S; if (x < KEYW) return;
-    const tool = e.button === 2 ? S.toolR : e.button === 0 ? S.toolL : null; if (!tool) return;
+    let tool = e.button === 0 ? S.toolL : null; if (!tool) return; if (!['select', 'draw', 'erase', 'curve'].includes(tool)) tool = 'select';
     this.lane.setPointerCapture(e.pointerId); this.ae.down(this.laneV(), e, tool, x, y); this.dirty = true;
   }
   autoMove(e) {
     const x = e.offsetX, y = e.offsetY, V = this.laneV();
-    if (!this.ae.drag) { const o = this.ae.over(V, x, y, this.S.toolL); this.lane.style.cursor = x <= KEYW ? 'default' : o.cursor; if (o.changed) this.dirty = true; return; }
+    if (!this.ae.drag) { const tl = this.S.toolL, o = this.ae.over(V, x, y, ['select', 'draw', 'erase', 'curve'].includes(tl) ? tl : 'select'); this.lane.style.cursor = x <= KEYW ? 'default' : o.cursor; if (o.changed) this.dirty = true; return; }
     if (this.ae.move(V, e, x, y)) this.dirty = true;
   }
   autoUp() { if (this.ae.up()) this.dirty = true; }
@@ -429,6 +431,8 @@ class Roll {
     const cv = this.cv, lane = this.lane;
     cv.addEventListener('contextmenu', e => e.preventDefault()); lane.addEventListener('contextmenu', e => e.preventDefault());
     for (const c of [cv, lane]) c.addEventListener('contextrestored', () => { this.dirty = true; });
+    // a right press on the notes or the lane opens the ring of tools (toolring.js)
+    if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > KEYW && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > KEYW); }
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
@@ -466,8 +470,16 @@ class Roll {
     if (this.echo()) { A.toast(T('echoLocked'), 2600); return; }
     const t = this.xt(x), r = this.yr(y), R = this.rows(); if (r < 0 || r >= R.n) return;
     const n = this.noteAt(x, y);
-    // each mouse button has its own tool (S.toolL / S.toolR: select, pen, eraser)
-    const tool = e.button === 2 ? S.toolR : e.button === 0 ? S.toolL : null; if (!tool) return;
+    // the left button works with the tool picked (S.toolL; the right one opens the ring of tools, toolring.js)
+    let tool = e.button === 0 ? S.toolL : null; if (!tool) return;
+    if (tool === 'curve') tool = 'select';   // (the curve tool bends automation lines; on notes it selects)
+    if (tool === 'zoom') { this.drag = { type: 'zoom', x0: x, y0: y, x1: x, y1: y, out: e.altKey }; return; }
+    if (tool === 'scissors') { if (n) this.cutNotes(n, this.snap(t, true)); return; }
+    if (tool === 'glue') { if (n) this.glueNotes(n); return; }
+    if (tool === 'velocity') {
+      if (!n) return; if (!S.sel.has(n)) { S.sel.clear(); S.sel.add(n); A.onSel(); }
+      A.begin(); this.drag = { type: 'velo', y0: y, lead: n, base: [...S.sel].map(m => [m, m.v]) }; A.preview(n.p, true, n.v); this.dirty = true; return;
+    }
     if (tool === 'erase') { A.begin(); this.drag = { type: 'erase' }; if (n) A.removeNotes([n]); return; }
     const ed = !e.shiftKey ? this.edgeAt(x, y) : null;
     if (ed) { this.startResize(ed, t); return; }
@@ -487,6 +499,39 @@ class Roll {
     this.drag = { type: 'create', n: nn, t0 }; A.preview(p, true, nn.v);
     this.dirty = true;
   }
+  /* ---------- scissors, glue, the zoom tool ---------- */
+  // a note cut at t (the grid): both halves keep its pitch, velocity and instrument; picked notes the cut crosses are cut too
+  cutNotes(n, t) {
+    const S = this.S, A = this.app, list = S.sel.has(n) ? [...S.sel] : [n], hit = list.filter(m => m.t < t && m.t + m.d > t);
+    if (!hit.length) return; A.begin(); const add = [];
+    for (const m of hit) { const c = CS.clone(m); c.t = t; c.d = m.t + m.d - t; m.d = t - m.t; if (c.fx) { delete c.fx.port; delete c.fx.ns; delete c.fx.nss; if (!Object.keys(c.fx).length) delete c.fx; } add.push(c); }
+    const tr = A.track(); tr.notes.push(...add); A.sortTrack(tr); S.sel.clear(); for (const m of hit) S.sel.add(m); for (const c of add) S.sel.add(c);
+    A.commit(); A.onSel(); A.touched(); this.dirty = true;
+  }
+  // a note joined to the next note of its pitch (picked notes: each run of the same pitch joined into one)
+  glueNotes(n) {
+    const S = this.S, A = this.app, N = this.notes().slice().sort((a, b) => a.t - b.t), gone = new Set();
+    const groups = [];
+    if (S.sel.has(n) && S.sel.size > 1) { const by = new Map(); for (const m of N) if (S.sel.has(m)) { if (!by.has(m.p)) by.set(m.p, []); by.get(m.p).push(m); } for (const g of by.values()) if (g.length > 1) groups.push(g); }
+    else { const nx = N.find(m => m !== n && m.p === n.p && m.t > n.t); if (nx) groups.push([n, nx]); }
+    if (!groups.length) return; A.begin();
+    for (const g of groups) { const a = g[0], e = Math.max(...g.map(m => m.t + m.d)); a.d = e - a.t; for (const m of g.slice(1)) gone.add(m); }
+    A.removeNotes([...gone]); S.sel.clear(); for (const g of groups) S.sel.add(g[0]); A.commit(); A.onSel(); this.dirty = true;
+  }
+  // the zoom tool: a box fills the roll with what it holds; a click zooms in on the place (Alt: out)
+  zoomTo(D) {
+    const W = this.cv._w, H = this.cv._h, w = Math.abs(D.x1 - D.x0), h = Math.abs(D.y1 - D.y0);
+    if (w < 6 && h < 6) {
+      const t = this.xt(D.x0), r = (D.y0 - RULER) / this.zy + this.sy, f = D.out ? 1 / 1.6 : 1.6;
+      this.zx = Math.max(0.15, Math.min(40, this.zx * f)); this.sx = t - (D.x0 - KEYW) / this.zx;
+      if (!this.drumMode || !this.drumMode()) { this.zy = Math.max(6, Math.min(32, this.zy * f)); this.sy = r - (D.y0 - RULER) / this.zy; }
+    } else {
+      const ta = this.xt(Math.min(D.x0, D.x1)), tb = this.xt(Math.max(D.x0, D.x1)), ra = (Math.min(D.y0, D.y1) - RULER) / this.zy + this.sy, rb = (Math.max(D.y0, D.y1) - RULER) / this.zy + this.sy;
+      if (w >= 6) { this.zx = Math.max(0.15, Math.min(40, (W - KEYW) / Math.max(1, tb - ta))); this.sx = ta; }
+      if (h >= 6) { this.zy = Math.max(6, Math.min(32, (H - RULER) / Math.max(1, rb - ra))); this.sy = ra; }
+    }
+    this.clampScroll(); this.dirty = true; this.app.onView();
+  }
   startMove(n, x, y, e) {
     const S = this.S, A = this.app;
     if (!S.sel.has(n)) { if (!e.shiftKey && !e.ctrlKey) S.sel.clear(); S.sel.add(n); } else if (e.ctrlKey && !e.altKey) {}
@@ -499,7 +544,7 @@ class Roll {
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : this.S.toolL === 'draw' ? 'crosshair' : this.S.toolL === 'erase' ? 'not-allowed' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
@@ -528,6 +573,8 @@ class Roll {
       A.onSel();
     }
     else if (D.type === 'erase') { const n = this.noteAt(x, y); if (n) A.removeNotes([n]); }
+    else if (D.type === 'zoom') { D.x1 = x; D.y1 = y; }
+    else if (D.type === 'velo') { const dv = Math.round((D.y0 - y) / 2); D.dv = dv; for (const [m, v0] of D.base) m.v = Math.max(1, Math.min(127, v0 + dv)); A.touched(); if (A.panel) A.panel.refresh(['note']); }
     else if (D.type === 'place') {
       D.b = Math.max(0, this.snap(D.a + (t - D.t0), true)); D.copy = e.ctrlKey || e.metaKey || e.altKey;
       D.ok = CS.links.free(A.song(), D.L.ch, D.b, D.L.len, D.copy ? null : { L: D.L, k: D.k });
@@ -542,6 +589,8 @@ class Roll {
     else if (D.type === 'move' && D.pen && !D.moved && !D.copy) { A.preview(null); this.S.sel.delete(D.lead); A.removeNotes([D.lead]); A.commit(); A.onSel(); }
     else if (D.type === 'move' || D.type === 'resize' || D.type === 'lresize') { A.preview(null); if (D.type === 'lresize') A.sortTrack(A.track()); A.commit(); }
     else if (D.type === 'erase') A.commit();
+    else if (D.type === 'velo') { A.preview(null); A.commit(); }
+    else if (D.type === 'zoom') this.zoomTo(D);
     else if (D.type === 'loop' || D.type === 'end') A.commitSong();
     else if (D.type === 'place' && D.b != null && D.b !== D.a) A.movePlace(D.L, D.k, D.b, D.copy);
     this.dirty = true;
@@ -582,6 +631,7 @@ class Roll {
   laneUp() { if (this.ae.drag) return this.autoUp(); if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); if (this.app.panel) this.app.panel.refresh(['note']); this.dirty = true; } }
 }
 
+function R0row(roll, n) { return roll.rows().row(n.p); }
 function roundRect(g, x, y, w, h, r) { if (!(w > 0) || !(h > 0)) { g.beginPath(); return; } r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 window.StudioRoll = Roll; window.ROLL_KEYW = KEYW; window.ROLL_LINKC = LINKC;
 })();
