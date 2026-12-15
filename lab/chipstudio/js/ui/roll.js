@@ -7,6 +7,9 @@
 (function () {
 'use strict';
 const KEYW = 72, RULER = 26;
+// the lane under the roll keeps a wider head (its line's picker, settings and scale, in a larger type) over the
+// run-up before bar 1: the time axis is the roll's
+const LANEW = 124;
 const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
 // a lane name cut to the key column's width, with an ellipsis
 function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -27,7 +30,7 @@ class Roll {
     // the zoom sliders in the roll's corner: frames across about the middle, rows down about the middle
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => 0.15, max: () => 40, reset: () => this.app.fitView(),
-        set: v => { const w = this.cv._w - KEYW, c = this.sx + w / 2 / this.zx; this.zx = v; this.sx = c - w / 2 / this.zx; this.clampScroll(); this.drawNow(); } },
+        set: v => { const w = this.cv._w - this.kw(), c = this.sx + w / 2 / this.zx; this.zx = v; this.sx = c - w / 2 / this.zx; this.clampScroll(); this.drawNow(); } },
       v: { get: () => this.zy, min: () => 6, max: () => 32, reset: () => { this.setZy(13); },
         set: v => this.setZy(v) }
     });
@@ -86,11 +89,13 @@ class Roll {
   }
   setZy(v) { const h = this.cv._h - RULER, c = this.sy + h / 2 / this.zy; this.zy = v; this.sy = c - h / 2 / this.zy; this.clampScroll(); this.drawNow(); }
   drumZy() { const k = this.kind(); if (k !== 'noise' && k !== 'dpcm') return this.zy; return Math.max(this.zy, Math.min(34, (this.cv._h - RULER) / this.rows().n)); }
-  tx(t) { return KEYW + (t - this.sx) * this.zx; }
+  // noise / DPCM rows are named, not keyed: their column is as wide as the lane's head
+  kw() { const k = this.kind(); return k === 'noise' || k === 'dpcm' ? LANEW : KEYW; }
+  tx(t) { return this.kw() + (t - this.sx) * this.zx; }
   // the tempo map before the top: the first beat's length carried back
   stepX(tm, t) { return t >= 0 ? tm.step(t) : t * 4 / (tm.at(4) - tm.at(0)); }
   atX(tm, x) { return x >= 0 ? tm.at(x) : Math.round(x * (tm.at(4) - tm.at(0)) / 4); }
-  xt(x) { return (x - KEYW) / this.zx + this.sx; }
+  xt(x) { return (x - this.kw()) / this.zx + this.sx; }
   ry(r) { return RULER + (r - this.sy) * this.drumZy(); }
   yr(y) { return Math.floor((y - RULER) / this.drumZy() + this.sy); }
   clampScroll() {
@@ -101,7 +106,7 @@ class Roll {
     const R = this.rows(), vis = (this.cv._h - RULER) / this.drumZy();
     this.sy = Math.max(0, Math.min(Math.max(0, R.n - vis), this.sy));
     const song = this.app.song(); const maxT = Math.max(song.len, 1) + 64 * CS.TM(song).len(song.len);
-    this.sx = Math.max(-this.preT(), Math.min(Math.max(0, maxT - (this.cv._w - KEYW) / this.zx), this.sx));
+    this.sx = Math.max(-this.preT(), Math.min(Math.max(0, maxT - (this.cv._w - this.kw()) / this.zx), this.sx));
   }
   // bar 0: one bar before the song's top, the run-up a recording counts in over (nothing is written there)
   preT() { const s = this.app.song(), tm = CS.TM(s); return Math.round(s.bar * (tm.at(4) - tm.at(0)) / 4); }
@@ -161,20 +166,20 @@ class Roll {
     // row bands
     for (let r = r0; r <= r1; r++) {
       const y = this.ry(r);
-      g.fillStyle = R.black(r) ? '#0f141b' : '#141a23'; g.fillRect(KEYW, y, W - KEYW, zy);
-      if (R.n === 128 && (127 - r) % 12 === 0) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(KEYW, y + zy - 1, W - KEYW, 1); }
-      else { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(KEYW, y + zy - 1, W - KEYW, 1); }
+      g.fillStyle = R.black(r) ? '#0f141b' : '#141a23'; g.fillRect(this.kw(), y, W - this.kw(), zy);
+      if (R.n === 128 && (127 - r) % 12 === 0) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(this.kw(), y + zy - 1, W - this.kw(), 1); }
+      else { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(this.kw(), y + zy - 1, W - this.kw(), 1); }
     }
     // bar 0, before the top: shaded (the recording's run-up)
-    { const x0 = this.tx(0); if (x0 > KEYW) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(KEYW, RULER, x0 - KEYW, H); g.fillStyle = 'rgba(255,93,93,.5)'; g.fillRect(Math.round(x0) - 1, RULER, 1.5, H); } }
+    { const x0 = this.tx(0); if (x0 > this.kw()) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(this.kw(), RULER, x0 - this.kw(), H); g.fillStyle = 'rgba(255,93,93,.5)'; g.fillRect(Math.round(x0) - 1, RULER, 1.5, H); } }
     // beyond the song's end
-    const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(KEYW, xe), RULER, W - xe, H); }
+    const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(this.kw(), xe), RULER, W - xe, H); }
     // a region picked alone: the rest of the channel shaded
-    { const f = this.focus(); if (f) { const xa = Math.max(KEYW, this.tx(f.a)), xb = Math.min(W, this.tx(f.e)); g.fillStyle = 'rgba(0,0,0,.34)'; if (xa > KEYW) g.fillRect(KEYW, RULER, xa - KEYW, H); if (xb < W) g.fillRect(Math.max(KEYW, xb), RULER, W - Math.max(KEYW, xb), H); } }
+    { const f = this.focus(); if (f) { const xa = Math.max(this.kw(), this.tx(f.a)), xb = Math.min(W, this.tx(f.e)); g.fillStyle = 'rgba(0,0,0,.34)'; if (xa > this.kw()) g.fillRect(this.kw(), RULER, xa - this.kw(), H); if (xb < W) g.fillRect(Math.max(this.kw(), xb), RULER, W - Math.max(this.kw(), xb), H); } }
     // grid: frames → 16ths → beats → bars
     // grid lines from the tempo map: a 16th's place moves with tempo changes and grooves
-    const tm = this.app.tm(), gsn = this.app.gs(), t16 = tm.len(Math.max(0, this.xt(KEYW))), bar = song.bar * t16;
-    const tA = this.xt(KEYW), tB = this.xt(W);
+    const tm = this.app.tm(), gsn = this.app.gs(), t16 = tm.len(Math.max(0, this.xt(this.kw()))), bar = song.bar * t16;
+    const tA = this.xt(this.kw()), tB = this.xt(W);
     const lineAt = (unit, col) => {   // unit: 16ths (0: every frame)
       g.strokeStyle = col; g.beginPath();
       if (!unit) { if (this.zx < 4) return; for (let t = Math.ceil(tA); t <= tB; t++) { const x = Math.round(this.tx(t)) + 0.5; g.moveTo(x, RULER); g.lineTo(x, H); } }
@@ -187,16 +192,16 @@ class Roll {
     // tempo changes: a mark on the ruler's line
     const tch = (song.tempo || []).filter(c => c && c.at > 0);
     // loop region marker
-    if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW && xl <= W) { g.fillStyle = 'rgba(94,224,192,.5)'; g.fillRect(Math.round(xl), RULER, 1.5, H); } }
+    if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= this.kw() && xl <= W) { g.fillStyle = 'rgba(94,224,192,.5)'; g.fillRect(Math.round(xl), RULER, 1.5, H); } }
     // linked patterns of this channel: a faint band over each place
     const links = this.echo() ? [] : (song.links || []).filter(L => L.ch === ch.id);
     for (const L of links) for (const a of L.at) {
-      const x0 = Math.max(KEYW, this.tx(a)), x1 = Math.min(W, this.tx(a + L.len)); if (x1 <= x0) continue;
+      const x0 = Math.max(this.kw(), this.tx(a)), x1 = Math.min(W, this.tx(a + L.len)); if (x1 <= x0) continue;
       const col = LINKC[L.id % LINKC.length]; g.fillStyle = rgba(col, .05); g.fillRect(x0, RULER, x1 - x0, H - RULER);
-      g.fillStyle = rgba(col, .45); if (this.tx(a) >= KEYW) g.fillRect(Math.round(this.tx(a)), RULER, 1, H - RULER); if (this.tx(a + L.len) <= W) g.fillRect(Math.round(this.tx(a + L.len)) - 1, RULER, 1, H - RULER);
+      g.fillStyle = rgba(col, .45); if (this.tx(a) >= this.kw()) g.fillRect(Math.round(this.tx(a)), RULER, 1, H - RULER); if (this.tx(a + L.len) <= W) g.fillRect(Math.round(this.tx(a + L.len)) - 1, RULER, 1, H - RULER);
     }
     // ghost notes of the other channels
-    const cl = (x) => Math.max(KEYW, x);
+    const cl = (x) => Math.max(this.kw(), x);
     if (S.ghost && R.n === 128) {
       for (const c2 of this.app.channels()) {
         if (c2.id === ch.id || c2.kind === 'noise' || c2.kind === 'dpcm') continue;
@@ -238,24 +243,24 @@ class Roll {
     for (const L of links) L.at.forEach((a, k) => {
       const col = LINKC[L.id % LINKC.length], D = this.drag, live = D && D.type === 'place' && D.L === L && D.k === k && D.b != null && D.b !== a;
       const lab = CS.links.name(L) + ' ' + (k + 1) + '/' + L.at.length, tw = g.measureText(lab).width + 14;
-      const x = this.tx(a), y = RULER + 3; if (x + tw < KEYW || x > W) return;
+      const x = this.tx(a), y = RULER + 3; if (x + tw < this.kw() || x > W) return;
       g.globalAlpha = live && !D.copy ? 0.35 : 1;
-      g.fillStyle = rgba(col, .9); roundRect(g, Math.max(KEYW + 1, x + 2), y, tw, 15, 4); g.fill();
-      g.fillStyle = '#0b0f15'; g.fillText(lab, Math.max(KEYW + 1, x + 2) + 7, y + 8); g.globalAlpha = 1;
-      this.tags.push({ x: Math.max(KEYW + 1, x + 2), y, w: tw, h: 15, L, k });
+      g.fillStyle = rgba(col, .9); roundRect(g, Math.max(this.kw() + 1, x + 2), y, tw, 15, 4); g.fill();
+      g.fillStyle = '#0b0f15'; g.fillText(lab, Math.max(this.kw() + 1, x + 2) + 7, y + 8); g.globalAlpha = 1;
+      this.tags.push({ x: Math.max(this.kw() + 1, x + 2), y, w: tw, h: 15, L, k });
       if (live) {   // where it goes
         const bx0 = this.tx(D.b), bx1 = this.tx(D.b + L.len);
-        g.fillStyle = rgba(col, D.ok ? .14 : .06); g.fillRect(Math.max(KEYW, bx0), RULER, Math.max(0, bx1 - Math.max(KEYW, bx0)), H - RULER);
-        g.strokeStyle = D.ok ? col : '#ff7a6b'; g.setLineDash([5, 4]); g.strokeRect(Math.max(KEYW, bx0) + .5, RULER + .5, Math.max(0, bx1 - Math.max(KEYW, bx0)) - 1, H - RULER - 1); g.setLineDash([]);
-        g.fillStyle = rgba(col, .9); roundRect(g, Math.max(KEYW + 1, bx0 + 2), y, tw, 15, 4); g.fill(); g.fillStyle = '#0b0f15'; g.fillText((D.copy ? '+ ' : '') + CS.links.name(L), Math.max(KEYW + 1, bx0 + 2) + 7, y + 8);
+        g.fillStyle = rgba(col, D.ok ? .14 : .06); g.fillRect(Math.max(this.kw(), bx0), RULER, Math.max(0, bx1 - Math.max(this.kw(), bx0)), H - RULER);
+        g.strokeStyle = D.ok ? col : '#ff7a6b'; g.setLineDash([5, 4]); g.strokeRect(Math.max(this.kw(), bx0) + .5, RULER + .5, Math.max(0, bx1 - Math.max(this.kw(), bx0)) - 1, H - RULER - 1); g.setLineDash([]);
+        g.fillStyle = rgba(col, .9); roundRect(g, Math.max(this.kw() + 1, bx0 + 2), y, tw, 15, 4); g.fill(); g.fillStyle = '#0b0f15'; g.fillText((D.copy ? '+ ' : '') + CS.links.name(L), Math.max(this.kw() + 1, bx0 + 2) + 7, y + 8);
       }
     });
     if (echo) {   // which part this channel repeats
       const tx = T('echoFrom', { s: CS.trackName(song, CS.CH.find(c => c.id === echo.src) || { id: echo.src, short: echo.src }) });
       g.font = '700 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
-      g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, KEYW + 8, RULER + 8, tw, 22, 6); g.fill();
-      g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, KEYW + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
-      g.fillStyle = '#e6ebf2'; g.textBaseline = 'middle'; g.fillText(tx, KEYW + 17, RULER + 19.5);
+      g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, this.kw() + 8, RULER + 8, tw, 22, 6); g.fill();
+      g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, this.kw() + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
+      g.fillStyle = '#e6ebf2'; g.textBaseline = 'middle'; g.fillText(tx, this.kw() + 17, RULER + 19.5);
     }
     // the drawing in progress
     const D = this.drag;
@@ -275,7 +280,7 @@ class Roll {
         } else if (D.type === 'create') { title = T('dtNew'); rows.push([T('dtPos'), A.fmtPos(lead.t)], [T('dtPitch'), pn(lead.p)], [T('dtLenL'), A.fmtLen(lead.t, lead.d)]); }
         else { end = D.type === 'resize'; title = T(end ? 'dtLen' : 'dtStart') + (n > 1 ? ' ×' + n : ''); rows.push(end ? [T('dtEndPos'), A.fmtPos(lead.t + lead.d)] : [T('dtPos'), A.fmtPos(lead.t)], [T('dtLenL'), A.fmtLen(lead.t, lead.d), true], [T('dtPitch'), pn(lead.p)]); }
         const x = end ? this.tx(lead.t + lead.d) : this.tx(lead.t), y = this.ry(R0row(this, lead)) + this.zy;
-        A.tag({ title, color: (A.P.insts[lead.i] && A.P.insts[lead.i].color) || '#5ee0c0', rows, cv: this.cv, x: Math.max(KEYW, Math.min(W, x)), y });
+        A.tag({ title, color: (A.P.insts[lead.i] && A.P.insts[lead.i].color) || '#5ee0c0', rows, cv: this.cv, x: Math.max(this.kw(), Math.min(W, x)), y });
       }
     }
     // hover cursor (pen)
@@ -284,39 +289,39 @@ class Roll {
     if (this.hover && !D && S.toolL === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
     // playhead
     const pos = this.app.playPos();
-    if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
+    if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= this.kw() && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
     // keyboard
-    g.fillStyle = '#0a0d12'; g.fillRect(0, RULER, KEYW, H - RULER);
+    g.fillStyle = '#0a0d12'; g.fillRect(0, RULER, this.kw(), H - RULER);
     const lit = this.app.litPitch();
-    if (R.n === 128) { g.fillStyle = '#d9dee6'; g.fillRect(0, RULER, KEYW - 1, H - RULER); }
+    if (R.n === 128) { g.fillStyle = '#d9dee6'; g.fillRect(0, RULER, this.kw() - 1, H - RULER); }
     for (let r = r0; r <= r1; r++) {
       const y = this.ry(r), p = R.pitch(r);
       if (R.n === 128) {
         const b = isBlack(p), on = lit === p;
-        if (!b) { g.fillStyle = on ? '#5ee0c0' : '#d9dee6'; g.fillRect(0, y, KEYW - 1, zy); if (((p % 12) === 0 || (p % 12) === 5)) { g.fillStyle = '#9aa2ad'; g.fillRect(0, y + zy - 1, KEYW - 1, 1); } }
-        else { g.fillStyle = on ? '#5ee0c0' : '#1a1f28'; g.fillRect(0, y, KEYW * 0.6, zy); g.fillStyle = '#b9c0ca'; g.fillRect(KEYW * 0.6, y + zy / 2, KEYW * 0.4 - 1, 1); }
-        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 12px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
+        if (!b) { g.fillStyle = on ? '#5ee0c0' : '#d9dee6'; g.fillRect(0, y, this.kw() - 1, zy); if (((p % 12) === 0 || (p % 12) === 5)) { g.fillStyle = '#9aa2ad'; g.fillRect(0, y + zy - 1, this.kw() - 1, 1); } }
+        else { g.fillStyle = on ? '#5ee0c0' : '#1a1f28'; g.fillRect(0, y, this.kw() * 0.6, zy); g.fillStyle = '#b9c0ca'; g.fillRect(this.kw() * 0.6, y + zy / 2, this.kw() * 0.4 - 1, 1); }
+        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 12px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), this.kw() - 26, y + zy / 2); } }
       } else {
-        g.fillStyle = lit === p ? '#5ee0c0' : r % 2 ? '#141922' : '#1a202a'; g.fillRect(0, y, KEYW, zy - 1);
-        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 13px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
+        g.fillStyle = lit === p ? '#5ee0c0' : r % 2 ? '#141922' : '#1a202a'; g.fillRect(0, y, this.kw(), zy - 1);
+        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 14px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), this.kw() - 12), 6, y + zy / 2);
       }
     }
-    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, RULER, 1, H);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.kw() - 1, RULER, 1, H);
     // ruler
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, RULER - 1, W, 1);
     g.font = '600 14px Outfit, system-ui'; g.fillStyle = '#8b97a8';
     const bstep = bar * this.zx < 34 ? (bar * this.zx < 12 ? 8 : 4) : 1;
     for (let b = Math.max(-1, Math.floor(this.stepX(tm, tA) / song.bar)); this.atX(tm, b * song.bar) <= tB; b++) {
-      const x = this.tx(this.atX(tm, b * song.bar)); if (x < KEYW - 2) continue;
+      const x = this.tx(this.atX(tm, b * song.bar)); if (x < this.kw() - 2) continue;
       g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(Math.round(x), b % bstep ? 16 : 8, 1, RULER - (b % bstep ? 16 : 8));
       if (b % bstep === 0) { g.fillStyle = '#9aa6b8'; g.fillText(String(b + 1), x + 4, 10); }
     }
-    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 12px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 14px Outfit, system-ui'; }
-    if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
-    { const xl = this.tx(song.len); if (xl >= KEYW - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
-    if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
-    g.fillStyle = '#10151d'; g.fillRect(0, 0, KEYW, RULER);
-    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(fitText(g, CS.trackName(song, ch), KEYW - 12), 8, RULER / 2);
+    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < this.kw() || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 12px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 14px Outfit, system-ui'; }
+    if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= this.kw() - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
+    { const xl = this.tx(song.len); if (xl >= this.kw() - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
+    if (pos != null) { const x = this.tx(pos); if (x >= this.kw()) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
+    g.fillStyle = '#10151d'; g.fillRect(0, 0, this.kw(), RULER);
+    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(fitText(g, CS.trackName(song, ch), this.kw() - 12), 8, RULER / 2);
   }
   // the arp offsets a note group plays, frame by frame over its length (macro release is not followed: the editor's look)
   arpFrames(L, chord, d) {
@@ -341,7 +346,7 @@ class Roll {
       const d = gr.reduce((a, b) => Math.max(a, b.d), 0), x0 = this.tx(n.t), col = I.color;
       if (gr.length > 1) {   // the chord's bracket
         const ya = this.ry(R.row(gr[gr.length - 1].p)) + 2, yb = this.ry(R.row(n.p)) + zy - 2;
-        if (x0 - 4 >= KEYW) { g.fillStyle = shade(col, 0.35); g.fillRect(Math.round(x0) - 4, ya, 2, yb - ya); g.fillRect(Math.round(x0) - 4, ya, 4, 2); g.fillRect(Math.round(x0) - 4, yb - 2, 4, 2); }
+        if (x0 - 4 >= this.kw()) { g.fillStyle = shade(col, 0.35); g.fillRect(Math.round(x0) - 4, ya, 2, yb - ya); g.fillRect(Math.round(x0) - 4, ya, 4, 2); g.fillRect(Math.round(x0) - 4, yb - 2, 4, 2); }
       }
       const A = this.arpFrames(L, gr.length > 1 ? gr.map(m => m.p - n.p) : null, d); if (!A) continue;
       // chord tones the instrument's looping arp adds: faint outlines on their rows
@@ -357,9 +362,9 @@ class Roll {
         const step = this.zx * (gr.length > 1 ? Math.max(1, L.cspd || 1) : 1);
         g.strokeStyle = step < 4 ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.75)'; g.lineWidth = 1.25; g.beginPath(); let started = false;
         for (let f = 0; f < d; f++) {
-          const xa = this.tx(n.t + f), xb = this.tx(n.t + f + 1); if (xb < KEYW) continue; if (xa > this.cv._w) break;
+          const xa = this.tx(n.t + f), xb = this.tx(n.t + f + 1); if (xb < this.kw()) continue; if (xa > this.cv._w) break;
           const y = this.ry(R.row(n.p + A.off[f])) + zy / 2;
-          if (!started) { g.moveTo(Math.max(KEYW, xa), y); started = true; } else g.lineTo(xa, y);
+          if (!started) { g.moveTo(Math.max(this.kw(), xa), y); started = true; } else g.lineTo(xa, y);
           g.lineTo(xb, y);
         }
         g.stroke(); g.lineWidth = 1;
@@ -384,32 +389,32 @@ class Roll {
       Ls.forEach((L, k) => {
         const a = L.from, b = k + 1 < Ls.length ? Ls[k + 1].from - 1 : 127;
         const y0 = vy(b + 0.5), y1 = vy(a - 0.5);
-        g.fillStyle = rgba(I.color, k === this.S.layer ? 0.1 : 0.045); g.fillRect(KEYW, y0, W - KEYW, y1 - y0);
-        if (k > 0) { g.strokeStyle = rgba(I.color, .55); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(KEYW, Math.round(y1) + .5); g.lineTo(W, Math.round(y1) + .5); g.stroke(); g.setLineDash([]); }
+        g.fillStyle = rgba(I.color, k === this.S.layer ? 0.1 : 0.045); g.fillRect(LANEW, y0, W - LANEW, y1 - y0);
+        if (k > 0) { g.strokeStyle = rgba(I.color, .55); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(LANEW, Math.round(y1) + .5); g.lineTo(W, Math.round(y1) + .5); g.stroke(); g.setLineDash([]); }
       });
     }
-    const song = this.app.song(), tA = this.xt(KEYW), tB = this.xt(W);
+    const song = this.app.song(), tA = this.xt(LANEW), tB = this.xt(W);
     const sel = this.S.sel;
     for (const n of this.visible(this.notes(), tA, tB)) {
       const J = P.insts[n.i]; const col = J ? J.color : '#999', li = J ? CS.layerOf(J, n.v) : 0, nl = J ? J.layers.length : 1;
-      const x = this.tx(n.t); if (x < KEYW - 2) continue;
+      const x = this.tx(n.t); if (x < LANEW - 2) continue;
       const k = nl > 1 ? -0.35 + 0.7 * li / (nl - 1) : 0;
       const y = vy(n.v), on = sel.has(n);
       g.fillStyle = on ? '#fff' : shade(col, k); g.fillRect(Math.round(x), y, Math.max(2, Math.min(6, n.d * this.zx - 1)), bot - y);
       g.beginPath(); g.arc(x + 1.5, y, 3, 0, Math.PI * 2); g.fill();
     }
     // the layer names, at the keyboard's place
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
-    g.font = '600 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, LANEW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(LANEW - 1, 0, 1, H);
+    g.font = '600 14px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
     if (I) I.layers.forEach((L, k) => {
       const a = L.from, b = k + 1 < I.layers.length ? I.layers[k + 1].from - 1 : 127;
       const nl = I.layers.length, sh = nl > 1 ? -0.35 + 0.7 * k / (nl - 1) : 0;
       const y0 = vy(b + 0.5), y1 = vy(a - 0.5);
       g.fillStyle = shade(I.color, sh); g.fillRect(4, y0 + 1, 3, Math.max(2, y1 - y0 - 2));
-      const ym = Math.max((y0 + y1) / 2, Math.min(y1 - 7, 32));   // (below the lane's mode buttons)
-      if (y1 - y0 > 11 && ym > 26) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 8), 10, ym); }
+      const ym = Math.max((y0 + y1) / 2, Math.min(y1 - 8, 44));   // (below the lane's mode buttons)
+      if (y1 - y0 > 13 && ym > 36) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 12), 12, ym); }
     });
-    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
     if (this.drag && this.drag.type === 'vel' && this.drag.rel) { const D = this.drag, x = this.tx(D.held.t), y = vy(D.held.v); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = D.held.v + ((D.dv || 0) ? '  (' + (D.dv > 0 ? '+' : '') + D.dv + ')' : ''), lx = Math.min(W - 100, x + 8), ly = Math.max(18, y - 4), tw = g.measureText(tx).width; g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 15, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
@@ -417,37 +422,37 @@ class Roll {
   autoOn() { return this.S.laneMode !== 'vel'; }
   laneV() {
     const A = this.app, k = this.S.laneMode, H = this.lane._h, G = window.StudioAutoEdit.geom(k, 8, H - 6), song = A.song();
-    return Object.assign({ id: this.S.ch, k, track: () => A.track(), tx: t => this.tx(t), xt: x => this.xt(x), x0: KEYW, x1: this.lane._w, len: song.len, snap: t => this.snap(t, true) }, G);
+    return Object.assign({ id: this.S.ch, k, track: () => A.track(), tx: t => this.tx(t), xt: x => this.xt(x), x0: LANEW, x1: this.lane._w, len: song.len, snap: t => this.snap(t, true) }, G);
   }
   autoSelOf() { return this.ae.selOf(this.laneV()); }
   autoDelete() { const r = this.ae.del(this.laneV()); this.dirty = true; return r; }
   drawAuto() {
     const g = this.lg, c = this.lane, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
-    const song = this.app.song(), tA = this.xt(KEYW), tB = this.xt(W), V = this.laneV(), AE = window.StudioAutoEdit;
+    const song = this.app.song(), tA = this.xt(LANEW), tB = this.xt(W), V = this.laneV(), AE = window.StudioAutoEdit;
     // the notes' velocities, faint, so the line is drawn against the music
     const P2 = this.app.proj(), bot = H - 6, vy = v => bot - v / 127 * (bot - 8);
-    for (const n of this.visible(this.notes(), tA, tB)) { const J = P2.insts[n.i], x = this.tx(n.t); if (x < KEYW - 2) continue; g.fillStyle = rgba(J ? J.color : '#999', .11); g.fillRect(Math.round(x), vy(n.v), Math.max(2, Math.min(n.d * this.zx, 1e4)), bot - vy(n.v)); }
+    for (const n of this.visible(this.notes(), tA, tB)) { const J = P2.insts[n.i], x = this.tx(n.t); if (x < LANEW - 2) continue; g.fillStyle = rgba(J ? J.color : '#999', .11); g.fillRect(Math.round(x), vy(n.v), Math.max(2, Math.min(n.d * this.zx, 1e4)), bot - vy(n.v)); }
     // past the end: darker
-    const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.max(KEYW, xe), 0, W - Math.max(KEYW, xe), H); }
-    this.ae.draw(V, { g, x0: KEYW, x1: W, top: 8, bot, fill: true, points: true, scale: true });
+    const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.max(LANEW, xe), 0, W - Math.max(LANEW, xe), H); }
+    this.ae.draw(V, { g, x0: LANEW, x1: W, top: 8, bot, fill: true, points: true, scale: true });
     // the scale's numbers at the keyboard's place
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
-    g.font = '600 11.5px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, LANEW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(LANEW - 1, 0, 1, H);
+    g.font = '600 14px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
     const Lk = AE.look(V.k), marks = Lk.marks.filter((v, i) => H >= 90 || v === Lk.main || i === 0 || i === Lk.marks.length - 1);
-    const cb = V.k === 'mod' || V.k === 'pb' ? 72 : 30;   // (under the picker and its settings)
-    for (const v of marks) { const y = V.y(v); if (y < cb) continue; g.fillStyle = v === Lk.main ? '#d6dde7' : '#6f7b8c'; g.fillText(this.ae.label(V, v), KEYW - 6, Math.max(7, Math.min(H - 7, y))); }
+    const cb = V.k === 'mod' || V.k === 'pb' ? 96 : 40;   // (under the picker and its settings)
+    for (const v of marks) { const y = V.y(v); if (y < cb) continue; g.fillStyle = v === Lk.main ? '#d6dde7' : '#6f7b8c'; g.fillText(this.ae.label(V, v), LANEW - 6, Math.max(7, Math.min(H - 7, y))); }
     g.textAlign = 'left';
-    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
   }
   autoDown(e) {
-    const x = e.offsetX, y = e.offsetY, S = this.S; if (x < KEYW) return;
+    const x = e.offsetX, y = e.offsetY, S = this.S; if (x < LANEW) return;
     let tool = e.button === 0 || window.StudioKeys.ctrlClick(e) ? S.toolL : null; if (!tool) return; if (!['select', 'draw', 'erase', 'curve'].includes(tool)) tool = 'select';
     this.lane.setPointerCapture(e.pointerId); this.ae.down(this.laneV(), e, tool, x, y); this.dirty = true;
   }
   autoMove(e) {
     const x = e.offsetX, y = e.offsetY, V = this.laneV();
-    if (!this.ae.drag) { const tl = this.S.toolL, o = this.ae.over(V, x, y, ['select', 'draw', 'erase', 'curve'].includes(tl) ? tl : 'select'); this.lane.style.cursor = x <= KEYW ? 'default' : o.cursor; if (o.changed) this.dirty = true; return; }
+    if (!this.ae.drag) { const tl = this.S.toolL, o = this.ae.over(V, x, y, ['select', 'draw', 'erase', 'curve'].includes(tl) ? tl : 'select'); this.lane.style.cursor = x <= LANEW ? 'default' : o.cursor; if (o.changed) this.dirty = true; return; }
     if (this.ae.move(V, e, x, y)) this.dirty = true;
   }
   autoUp() { if (this.ae.up()) this.dirty = true; }
@@ -457,16 +462,16 @@ class Roll {
     cv.addEventListener('contextmenu', e => e.preventDefault()); lane.addEventListener('contextmenu', e => e.preventDefault());
     for (const c of [cv, lane]) c.addEventListener('contextrestored', () => { this.dirty = true; });
     // a right press on the notes or the lane opens the ring of tools (toolring.js)
-    if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > KEYW && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > KEYW); }
+    if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > this.kw() && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > LANEW); }
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
     // the volume line, by a double-click: on a point it takes it away, anywhere else it puts one there (on the grid)
-    lane.addEventListener('dblclick', e => { if (!this.autoOn() || e.offsetX < KEYW) return; this.ae.dbl(this.laneV(), e.offsetX, e.offsetY, e); this.dirty = true; });
+    lane.addEventListener('dblclick', e => { if (!this.autoOn() || e.offsetX < LANEW) return; this.ae.dbl(this.laneV(), e.offsetX, e.offsetY, e); this.dirty = true; });
     lane.addEventListener('pointerleave', () => { if (this.ae.hover) { this.ae.hover = null; this.dirty = true; } });
     const wheel = e => {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) { const x = e.offsetX, t = this.xt(x); this.zx = Math.max(0.15, Math.min(40, this.zx * Math.exp(-e.deltaY * 0.0022))); this.sx = t - (x - KEYW) / this.zx; }
+      if (e.ctrlKey || e.metaKey) { const x = e.offsetX, t = this.xt(x); this.zx = Math.max(0.15, Math.min(40, this.zx * Math.exp(-e.deltaY * 0.0022))); this.sx = t - (x - this.kw()) / this.zx; }
       else if (e.altKey) { const y = e.offsetY, r = (y - RULER) / this.zy + this.sy; this.zy = Math.max(6, Math.min(32, this.zy * Math.exp(-e.deltaY * 0.002))); this.sy = r - (y - RULER) / this.zy; }
       else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) this.sx += (e.deltaX || e.deltaY) / this.zx;
       else this.sy += e.deltaY / this.drumZy() * 0.6;
@@ -491,7 +496,7 @@ class Roll {
       const s = A.song(), a = tg.L.at[tg.k]; S.sel = new Set(CS.links.inReg(s.tracks[tg.L.ch], a, tg.L.len)); A.onSel();
       this.drag = { type: 'place', L: tg.L, k: tg.k, a, t0: this.xt(x), copy: e.ctrlKey || e.metaKey || e.altKey, b: null, ok: true }; this.dirty = true; return;
     }
-    if (x < KEYW) { const p = this.rows().pitch(this.yr(y)); this.drag = { type: 'key', p }; A.preview(p, true); return; }
+    if (x < this.kw()) { const p = this.rows().pitch(this.yr(y)); this.drag = { type: 'key', p }; A.preview(p, true); return; }
     if (this.echo()) { A.toast(T('echoLocked'), 2600); return; }
     const t = this.xt(x), r = this.yr(y), R = this.rows(); if (r < 0 || r >= R.n) return;
     const n = this.noteAt(x, y);
@@ -548,11 +553,11 @@ class Roll {
     const W = this.cv._w, H = this.cv._h, w = Math.abs(D.x1 - D.x0), h = Math.abs(D.y1 - D.y0);
     if (w < 6 && h < 6) {
       const t = this.xt(D.x0), r = (D.y0 - RULER) / this.zy + this.sy, f = D.out ? 1 / 1.6 : 1.6;
-      this.zx = Math.max(0.15, Math.min(40, this.zx * f)); this.sx = t - (D.x0 - KEYW) / this.zx;
+      this.zx = Math.max(0.15, Math.min(40, this.zx * f)); this.sx = t - (D.x0 - this.kw()) / this.zx;
       if (!this.drumMode || !this.drumMode()) { this.zy = Math.max(6, Math.min(32, this.zy * f)); this.sy = r - (D.y0 - RULER) / this.zy; }
     } else {
       const ta = this.xt(Math.min(D.x0, D.x1)), tb = this.xt(Math.max(D.x0, D.x1)), ra = (Math.min(D.y0, D.y1) - RULER) / this.zy + this.sy, rb = (Math.max(D.y0, D.y1) - RULER) / this.zy + this.sy;
-      if (w >= 6) { this.zx = Math.max(0.15, Math.min(40, (W - KEYW) / Math.max(1, tb - ta))); this.sx = ta; }
+      if (w >= 6) { this.zx = Math.max(0.15, Math.min(40, (W - this.kw()) / Math.max(1, tb - ta))); this.sx = ta; }
       if (h >= 6) { this.zy = Math.max(6, Math.min(32, (H - RULER) / Math.max(1, rb - ra))); this.sy = ra; }
     }
     this.clampScroll(); this.dirty = true; this.app.onView();
@@ -569,7 +574,7 @@ class Roll {
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > this.kw() && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
@@ -623,7 +628,7 @@ class Roll {
   laneY(y) { const H = this.lane._h, top = 8, bot = H - 6; return Math.max(0, Math.min(127, Math.round((bot - y) / (bot - top) * 127))); }
   laneDown(e) {
     if (this.autoOn()) return this.autoDown(e);
-    const x = e.offsetX, y = e.offsetY; if (x < KEYW || this.echo()) return;
+    const x = e.offsetX, y = e.offsetY; if (x < LANEW || this.echo()) return;
     this.lane.setPointerCapture(e.pointerId); this.app.begin();
     // a bar of the selected notes grabbed: all the selected notes go up and down together, each from its own velocity
     // (a click on it changes nothing); anywhere else the drag draws the velocities as before
@@ -634,7 +639,7 @@ class Roll {
   }
   laneMove(e) {
     if (this.autoOn() || this.ae.drag) return this.autoMove(e);
-    const D = this.drag; if (!D || D.type !== 'vel') { if (!D && this.S.sel.size > 1) { const x = e.offsetX, sel = this.S.sel; this.lane.style.cursor = x > KEYW && this.notes().some(n => sel.has(n) && Math.abs(this.tx(n.t) + 1.5 - x) <= 5) ? 'ns-resize' : 'default'; } return; }
+    const D = this.drag; if (!D || D.type !== 'vel') { if (!D && this.S.sel.size > 1) { const x = e.offsetX, sel = this.S.sel; this.lane.style.cursor = x > LANEW && this.notes().some(n => sel.has(n) && Math.abs(this.tx(n.t) + 1.5 - x) <= 5) ? 'ns-resize' : 'default'; } return; }
     const x = e.offsetX, y = e.offsetY, S = this.S;
     if (D.rel) {
       const dv = this.laneY(y) - this.laneY(D.y0); D.dv = dv;
