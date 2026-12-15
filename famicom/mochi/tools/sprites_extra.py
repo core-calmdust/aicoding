@@ -173,23 +173,22 @@ PY_CHEER = [
     '...1111.1111....',
 ]
 
-# the stage clear's banzai (こあ2 2026-12-14「手を下げたまま動かしてるように見える」→「元々の腕を大きさを変えずに上向きに」):
-# PY_CHEER's face with its little arms (2 white dots each, as before) turned up and out beside the cheeks. 16 wide like
-# every Pyon frame (the arcade's is 20: here the tips sit on the edge). One frame (the CHR has one bank left): the game
-# hops her on it (draw.s draw_pyon).
+# the stage clear's banzai (こあ2 2026-12-15「うさぎの手なので丸とかでいい」): PY_CHEER's face with a small round paw raised at
+# each top corner of the head (in front of it), no arm, 16 wide like every Pyon frame. One frame (the CHR has no more
+# room): the game hops her on it (draw.s draw_pyon).
 PY_BANZAI = [
     '.....11...11....',
     '....1771.1771...',
     '....17s1.17s1...',
-    '....17s1.17s1...',
-    '...1111111111...',
-    '..177777777771..',
-    '.17771777771771.',
+    '.11.17s1.17s111.',
+    '1771111111111771',
+    '1761777777771671',
+    '.11771777771711.',
     '.17717177717171.',
-    '11ss77777777ss11',
-    '7177771777177717',
-    '1717777111777171',
-    '.1.1pppppmp1..1.',
+    '.1ss77777777ss1.',
+    '.17777177717771.',
+    '..177771117771..',
+    '...1pppppmp1....',
     '..1q6777777t1...',
     '...1677777771...',
     '..11771.1771....',

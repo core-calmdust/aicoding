@@ -137,7 +137,7 @@ const scale = (s, k) => { const o = img(s.w * k, s.h * k); for (let y = 0; y < o
 for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['py_blink', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) addF(k + '_x' + n, scale(spr(k), n), 0, 0, 0.5);
 addF('py_cheer1_x2', scale(spr('py_cheer1'), 2), 0, 0, 0.5);   // the title: hands up with Kurobane's blink
 // the stage clear's banzai on the scroll (py_cheer's colours only: weighed next to nothing, so the palettes are fitted as before)
-for (const k of ['py_banzai0', 'py_banzai1']) addF(k + '_x2', scale(spr(k), 2), 0, 0, 0.001);
+for (const k of ['py_banzai0', 'py_banzai1']) { addF(k + '_x2', scale(spr(k), 2), 0, 0, 0.001); FR.find(f => f.name === k).w = 0.001; }   // (the 1× too, on the moon)
 const ROT = ['py_ouch', 'tanuki_ball', 'wisp0', 'tanuki_s0', 'crow0', 'kasa0', 'daruma0', 'daruma_side', 'daruma_back'];
 for (const k of ROT) for (let r = 1; r < 8; r++) addF(k + '@' + r, rotate(spr(k), r * Math.PI / 8, 24), -4, -4, 1);
 // clouds (each theme's colours), springs, the mallet's kine on its handle
