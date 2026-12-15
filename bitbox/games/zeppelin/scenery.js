@@ -587,7 +587,7 @@ function mastMark(cam, f) {
 /* ---- STORM FRONT: the lighthouse rock, a ship going down in flames, the eye of the storm ---- */
 function rockArt(lit) {
   const c = lit ? ['3', '4', '5', '6'] : ['0', '1', '2', '3'];
-  return strip('lm-rock' + lit, 120, 190, () => {
+  return strip('lm-rock' + lit, 120, 190 + LH.off, g => { g.translate(0, LH.off);   // (room above the crown for the tower)
     // a sea stack: a flat crown, sheer sides that flare out at the foot, lit from the left by the lightning; strata cracks
     for (let x = 4; x < 116; x++) {
       const u = (x - 58) / 54, au = Math.abs(u); if (au > 1) continue;
@@ -598,20 +598,68 @@ function rockArt(lit) {
         D.px(x, y, d < 1 ? c[3] : d < 3 && sh < 0.2 ? c[2] : crack ? c[0] : sh < -0.45 ? (dith(x, y, (sh + 0.75) * 2.5) ? c[1] : c[2]) : sh < 0.25 ? c[1] : dith(x, y, (sh - 0.25) * 2) ? c[0] : c[1]);
       }
     }
-    // the keeper's lighthouse on the crown of the rock: squat stone tower, the lamp room, the gallery
-    for (let y = 0; y < 34; y++) { const w = Math.round(9 - y * 0.08); D.rect(56 - w, 64 - y, w * 2 + 1, 1, c[2]); D.rect(56 - w, 64 - y, 2, 1, c[3]); D.rect(56 + w - 2, 64 - y, 3, 1, c[1]); }
-    for (let k = 0; k < 3; k++) D.rect(53, 40 + k * 8, 3, 4, lit ? 'm' : 'n');
-    D.rect(46, 29, 21, 2, c[0]); D.rect(50, 20, 13, 9, c[0]); D.rect(51, 21, 11, 7, 'l'); for (let i = 0; i < 5; i++) D.rect(49 + i, 19 - i, 15 - i * 2, 1, c[0]); D.rect(55, 12, 2, 3, c[0]);
-    D.rect(66, 58, 12, 7, c[1]); for (let i = 0; i < 4; i++) D.rect(65 + i, 57 - i, 14 - i * 2, 1, c[0]); D.px(70, 61, 'n');
+    // the lighthouse (こあ2 2026-12-16「灯台のグラフィックをリアルな感じに」): a tall tapering masonry tower in two red bands,
+    // rounded by the light from the left (the lightning) and dark on the right, with its stone courses, slit windows on a
+    // spiral, the door; the gallery with its railing; the lantern (drawn live, LH) under a dome with a vent ball and the rod.
+    // Beside it the keeper's cottage, its window lit and its chimney.
+    const T = lit ? ['6', '5', '4', '3'] : ['4', '3', '2', '1'], R = lit ? ['p', 'q', 'r', 'f'] : ['q', 'r', 'f', '0'], cx = LH.x;
+    const tone = (x, y, u, cols) => { const v = 0.15 + u * 0.55 + (y & 1 ? 0 : 0.02); const i = v < 0 ? 0 : v > 0.99 ? 3 : v * 4; const f = i - (i | 0); return cols[Math.min(3, (i | 0) + (dith(x, y, f) ? 1 : 0))]; };
+    for (let y = LH.top; y < 66; y++) {
+      const a = (y - LH.top) / (66 - LH.top), r = 4.6 + a * 4.4, band = (y >= 27 && y < 34) || (y >= 45 && y < 52);
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const u = (x - cx) / r; if (Math.abs(u) > 1) continue;
+        let c = tone(x, y, u + 0.18, band ? R : T);
+        if (Math.abs(u) > 0.86) c = (band ? R : T)[3];
+        if ((y - LH.top) % 4 === 3 && Math.abs(u) < 0.8 && dith(x, y, 0.5)) c = (band ? R : T)[Math.min(3, (band ? R : T).indexOf(c) + 1)];   // the courses
+        D.px(x, y, c);
+      }
+    }
+    // slit windows up a spiral, one lit by the stair lamp; the door at the foot
+    for (const [wy, wu] of [[22, -0.2], [41, 0.25], [52, -0.35]]) { const r = 4.6 + (wy - LH.top) / (66 - LH.top) * 4.4, wx = Math.round(cx + wu * r); D.rect(wx, wy, 2, 4, '0'); if (wy === 41) { D.px(wx, wy + 1, 'n'); D.px(wx, wy + 2, 'o'); } D.px(wx, wy - 1, T[0]); }
+    D.rect(cx - 2, 59, 5, 7, '0'); D.rect(cx - 1, 60, 3, 6, 'e'); D.px(cx - 1, 60, 'd'); D.rect(cx - 3, 58, 7, 1, T[1]);
+    // the gallery: a deck wider than the tower, its edge catching the light, railing posts and the top rail
+    D.rect(cx - 8, LH.top - 1, 17, 2, T[2]); D.rect(cx - 8, LH.top - 1, 17, 1, T[1]); D.rect(cx - 7, LH.top + 1, 15, 1, '0');
+    for (let x = cx - 8; x <= cx + 8; x += 2) D.rect(x, LH.top - 5, 1, 4, x < cx ? T[2] : T[3]);
+    D.rect(cx - 8, LH.top - 5, 17, 1, T[2]);
+    // the dome over the lantern, the vent ball, the lightning rod
+    for (let i = 0; i < 4; i++) { const w = [5, 5, 4, 2][i]; for (let x = -w; x <= w; x++) D.px(cx + x, LH.ly - 6 - i, x < -1 ? T[2] : x < 2 ? T[3] : '0'); }
+    D.rect(cx - 1, LH.ly - 12, 3, 2, T[3]); D.px(cx - 1, LH.ly - 12, T[1]); D.rect(cx, LH.ly - 17, 1, 5, '0'); D.px(cx, LH.ly - 18, T[2]);
+    // the keeper's cottage against the foot of the tower: stone walls, a pitched slate roof, the chimney, a lit window
+    D.rect(66, 57, 14, 9, T[2]); D.rect(66, 57, 3, 9, T[1]); D.rect(77, 57, 3, 9, T[3]);
+    for (let i = 0; i < 6; i++) D.rect(64 + i, 56 - i, 18 - i * 2, 1, i ? '1' : '0'); D.rect(65, 56, 16, 1, T[3]);
+    D.rect(76, 47, 3, 6, T[3]); D.rect(76, 47, 1, 6, T[2]); D.rect(75, 46, 5, 1, '0');
+    D.rect(70, 59, 4, 4, '0'); D.rect(71, 60, 2, 2, 'm'); D.px(71, 60, 'l'); D.px(72, 61, 'n');
   });
 }
+// the lantern: where it stands on the rock (strip coordinates) — the tower's top (gallery) and the lamp
+const LH = { x: 56, top: 15, ly: 9, off: 18 };
 function rockMark(cam, f, S) {
   const sx = at(144, 0.45, 120, cam); if (sx == null) return;
-  const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188;
-  // the beam goes round: a long blade that sweeps out, thins as it turns away, and comes back from the other side
-  const ph = f / 52, s = Math.cos(ph), L = Math.round(170 * Math.abs(s)), lx = sx + 56, ly = sy + 24;
-  if (Math.sin(ph) > -0.6) for (let i = 4; i < L; i++) { const hw = 1.5 + i * 0.09; for (let k = -hw; k <= hw; k++) { const x = lx + Math.sign(s) * i, y = Math.round(ly + k + i * 0.04); if (dith(x, y, 0.5 * (1 - i / (L + 1)) * (1 - Math.abs(k) / (hw + 1) * 0.5))) D.px(x, y, '6'); } }
+  const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188 - LH.off;
+  // the light goes round: s is the beam's sideways reach, c whether it faces us (c > 0) or turns away behind the tower
+  const ph = f / 52, s = Math.cos(ph), c = Math.sin(ph), lx = sx + LH.x, ly = sy + LH.off + LH.ly, face = Math.max(0, c) ** 3;
   D.g.drawImage(rockArt(lit), sx, sy);
+  // the beam: a cone of light from the lens, widening and fading with distance, brightest along its axis; foreshortened as it
+  // swings toward us, hidden behind the tower when it points away
+  if (c > -0.55) {
+    const L = Math.round(30 + 200 * Math.abs(s)), dir = Math.sign(s) || 1, bb = pix('lhbeam', W, PH), k0 = 0.58 - 0.25 * Math.max(0, -c);   // (soft: a beam seen through the rain)
+    for (let i = 3; i < L; i++) {
+      const hw = 1.2 + i * (0.11 + 0.1 * (1 - Math.abs(s))), a = k0 * (1 - i / L) ** 0.8, x = lx + dir * i;
+      if (x < -2 || x > W + 2) continue;
+      for (let k = -Math.ceil(hw); k <= hw; k++) {
+        const e = Math.abs(k) / (hw + 0.5), v = a * (1 - e * e), y = Math.round(ly + k + i * 0.035);
+        if (v > 0.42 && dith(x, y, (v - 0.42) * 3)) bb.px(x, y, 'D'); else if (dith(x, y, Math.min(1, v * 1.5))) bb.px(x, y, v > 0.28 ? 'E' : v > 0.12 ? '6' : '5');
+      }
+    }
+    bb.put(0, 0);
+  }
+  // the glow round the lantern, a great flare when the light looks straight at us
+  const gr = 5 + face * 13;
+  for (let y = -gr; y <= gr; y++) for (let x = -gr * 1.6; x <= gr * 1.6; x++) { const d = Math.hypot(x / 1.6, y) / gr; if (d < 1 && dith(lx + x, ly + y, (1 - d) * (0.35 + 0.55 * face))) D.px(lx + x, ly + y, d < 0.45 ? 'E' : '6'); }
+  if (face > 0.25) { const w = Math.round(face * 34); for (let x = -w; x <= w; x++) if (dith(lx + x, ly, 1 - Math.abs(x) / (w + 1))) D.px(lx + x, ly, 'D'); }
+  // the lantern room: the lamp behind the glazing, the astragals over it
+  D.rect(lx - 4, ly - 5, 9, 8, face > 0.4 ? 'D' : 'l'); D.rect(lx - 2, ly - 3, 5, 4, face > 0.1 ? '7' : 'D');
+  for (const dx of [-4, -1, 2, 4]) D.rect(lx + dx, ly - 5, 1, 8, '0'); D.rect(lx - 4, ly - 1, 9, 1, '0'); D.rect(lx - 5, ly + 3, 11, 1, '0');
   // the cloud breaking on the rock
   for (let j = 0; j < 6; j++) { const a = (f * 0.7 + j * 13) % 60; puff(sx + 20 + j * 16 + Math.sin(j) * 6, PH - 46 - a * 0.5, 3 + a / 12, lit ? '5' : '3', lit ? '6' : '4', a / 60); }
 }
@@ -687,20 +735,18 @@ function burnFrame(k) {
       const T = heat * 0.8 * (nz * nz * 2.4 + 0.05) - 0.06;   // squared: the noise tears the sheet of fire into separate tongues
       if (T > 0.14) {   // the flame: white-yellow at the root, then yellow, orange, a deep red at the tips (dithered steps)
         const f = T + (b - 0.5) * 0.12;
-        P(px, py, f > 1.45 ? 'l' : f > 1.0 ? 'm' : f > 0.62 ? 'n' : f > 0.34 ? 'o' : 'r');
+        // (far off in the rain (こあ2 2026-12-16「遠景にある感じで」): no white heat, the yellow only in the heart of it, and the
+        // thin outer flame let through the dark in a checker so it melts into the night instead of a hard cut-out)
+        if (f < 0.3 && dith(px, py, 0.5)) continue;
+        P(px, py, f > 1.6 ? 'm' : f > 1.05 ? 'n' : f > 0.6 ? 'o' : f > 0.3 ? 'r' : 'f');
       } else if (T > 0.02 && heat > 0.1 && b < (T - 0.02) * 5) P(px, py, '1');   // soot at the tips, thinning out
       else if (BURN_MASK.at(x, y)) {   // the firelight on the hull: strongest by the break, flickering
         const L = glow * (1.1 * Math.exp(-Math.hypot(x - 85, (y - cyAt(85)) * 1.3) / 16) + 0.5 * Math.exp(-Math.hypot(Math.max(0, x - 96), (y - (cyAt(x) - hhAt(x))) * 2) / 22) * (x > 92 && x < 150 ? 1 : 0)) + (nz - 0.5) * 0.25;
         const g = L + (b - 0.5) * 0.3;
-        if (g > 0.85) P(px, py, 'd'); else if (g > 0.5) P(px, py, 'e'); else if (g > 0.24) P(px, py, 'f');
+        if (g > 0.9) P(px, py, 'e'); else if (g > 0.4) P(px, py, 'f');
       }
     }
   });
-}
-// the girders at the break, against the fire
-function burnGirders(sx, sy) {
-  const { cyAt, hhAt } = burnHull();
-  for (let x = 79; x < 92; x += 3) { const cy = cyAt(x), hh = hhAt(x); ln(sx + x, sy + cy - hh, sx + x + 2, sy + cy - hh * 0.2, '1'); ln(sx + x + 1, sy + cy + hh * 0.3, sx + x - 1, sy + cy + hh, '0'); }
 }
 function burnMark(cam, f) {
   const X = 739, sx = at(X, 0.4, 200, cam); if (sx == null) return;
@@ -709,7 +755,6 @@ function burnMark(cam, f) {
   for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
   D.g.drawImage(c, sx, sy);
   D.g.drawImage(burnFrame(((f >> 1) % BURN_N)), sx + BURN_O[0], sy + BURN_O[1]);
-  burnGirders(sx, sy);
   // sparks: carried up and back on the heat, cooling from yellow to red as they go
   for (let i = 0; i < 12; i++) { const a = (f * (0.9 + hsh(i, 5) * 0.6) + i * 23) % 70, x0 = 78 + hsh(i, 6) * 40; if (a > 60 - hsh(i, 7) * 25) continue; D.px(sx + x0 + a * 0.5 + Math.sin(a / 6 + i) * 2, sy + 18 - a * 0.9 + (x0 - 78) * 0.2, a < 15 ? 'm' : a < 35 ? 'n' : 'o'); }
   // burning scraps falling away from the break
