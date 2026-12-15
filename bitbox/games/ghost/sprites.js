@@ -382,6 +382,164 @@ put('bal_lit', `
 ..1.1.1.1...
 ............`);
 
+/* ---------------- the newer faces (こあ 2026-12-15「ステージごとにギミックや敵キャラを新たに」) ---------------- */
+// SPLASHY — a lake ghost that leaps out of the water: a teal droplet body, a fin on its head, a curled tail (12×12)
+put('splash0', `
+.....11.....
+....1yy1....
+...1yxxy1...
+..1yxxxxy1..
+.1yx07x07y1.
+.1xx00x00x1.
+1yxxxxxxxxy1
+1yx7xqqx7xy1
+1zyxxqqxxyz1
+.1zyyxxyyz1.
+..11zzzz11..
+....1zz1....`);
+put('splash1', `
+.....11.....
+....1yy1....
+...1yxxy1...
+..1yxxxxy1..
+.1yx07x07y1.
+.1xx00x00x1.
+1yxxxxxxxxy1
+1yx7x11x7xy1
+1zyxxxxxxyz1
+.1zyyxxyyz1.
+..11zzzz11..
+...1zz1.....`);
+put('splash_lit', `
+.....11.....
+....1xx1....
+...1x77x1...
+..1x7777x1..
+.1x707707x1.
+.1x700700x1.
+1x77777777x1
+1x777007777x
+1yx770077xy1
+.1yxx77xxy1.
+..11yyyy11..
+....1yy1....`.replace(/^(.{12}).*$/gm, '$1'));
+// THE SITTER — a portrait ghost that leaves its gilt frame: a pale noble with a powdered wig, a lace ruff, a monocle (16×16)
+put('frame0', `
+....11111111....
+...1E77E77E71...
+..1E7777777771..
+..17E777777E71..
+.1E77711177771..
+.17771001700771.
+.17771001701771.
+.17777117777771.
+.177s7711777s71.
+.1777771qq77761.
+..17777777777761
+..1DE7D7E7DE7D1.
+.1E7DE7D7ED7E71.
+.16777777777661.
+.1667667667661..
+.1.1661.1661.1..`);
+put('frame1', `
+....11111111....
+...1E77E77E71...
+..1E7777777771..
+..17E777777E71..
+.1E77711177771..
+.17771001700771.
+.17771001701771.
+.17777117777771.
+.177s7711777s71.
+.17777711177761.
+..17777777777761
+..1DE7D7E7DE7D1.
+.1E7DE7D7ED7E71.
+.16777777777661.
+..166766766661..
+..1.1661.1661.1.`);
+put('frame_lit', `
+....11111111....
+...1E77E77E71...
+..1E7777777771..
+..17E777777E71..
+.1E70077770071..
+.17707707707071.
+.17700777700771.
+.17777777777771.
+.177s7700777s71.
+.17777700777761.
+..17777777777761
+..1DE7D7E7DE7D1.
+.1E7DE7D7ED7E71.
+.16777777777661.
+.1667667667661..
+.1.1661.1661.1..`);
+// DANGLER — an attic spider ghost on its thread: a round violet body with a skull mark, eight legs, glowing eyes (12×12)
+put('spider0', `
+.....11.....
+....1661....
+1..166661..1
+.1.1w66w1.1.
+..1ww11ww1..
+11.1pw1p1.11
+..1wwwwww1..
+.1.1swws1.1.
+1..1wssw1..1
+..1.1ww1.1..
+.1...11...1.
+............`);
+put('spider1', `
+.....11.....
+....1661....
+...166661...
+11.1w66w1.11
+..1ww11ww1..
+.1.1pw1p1.1.
+1.1wwwwww1.1
+...1swws1...
+.1.1wssw1.1.
+1.1.1ww1.1.1
+............
+............`);
+put('spider_lit', `
+.....11.....
+....1ss1....
+1..1ssss1..1
+.1.1tsst1.1.
+..1tt00tt1..
+11.10t10t.11
+..1tttttt1..
+.1.1sttS1.1.
+1..1tsst1..1
+..1.1tt1.1..
+.1...11...1.
+............`.replace(/S/g, 's'));
+
+// COMET — a shooting-star ghost that streaks across the sky: a five-point star with a face (10×10; the tail is drawn by the game)
+put('comet0', `
+....11....
+....1l1...
+...1ll1...
+1111lll111
+1llm0l0ml1
+.1lmlllm1.
+..1lmqml1.
+..1ml1lm1.
+.1m1..1m1.
+.11....11.`);
+put('comet_lit', `
+....11....
+....1l1...
+...17l1...
+11117l7111
+1l7m0l0m71
+.17m7l7m1.
+..1lm0ml1.
+..1ml1lm1.
+.1m1..1m1.
+.11....11.`);
+
 /* ---------------- pick-ups ---------------- */
 put('ticket', `
 11111111
