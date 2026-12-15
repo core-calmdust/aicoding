@@ -6,6 +6,7 @@
    A note rings until the next note or its cut, as in a tracker. */
 (function () {
 'use strict';
+function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
 const NOTE = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 const hx = (v, n) => Math.max(0, v | 0).toString(16).toUpperCase().padStart(n, '0').slice(-n);
 const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', KeyS: 'S', Numpad0: '0', Numpad3: '3', Numpad4: '4',
@@ -222,7 +223,7 @@ class Tracker {
       const X = L[k].x; if (X > W || X + C2.w < this.GUT) return; const on = k === this.ci, col = A.chipColor(C2.ch.chip);
       if (on) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, 0, C2.w, this.HDR - 1); }
       g.fillStyle = col; g.fillRect(X + 4, 6, 3, this.HDR - 12);
-      g.fillStyle = on ? '#fff' : '#aeb8c6'; g.fillText(C2.ch.short + (C2.echo ? '  ECHO' : ''), X + 12, this.HDR / 2);
+      g.fillStyle = on ? '#fff' : '#aeb8c6'; g.fillText(fitText(g, CS.trackName(A.song(), C2.ch) + (C2.echo ? '  ECHO' : ''), C2.w - 16), X + 12, this.HDR / 2);
       const muted = this.S.solo.size ? !this.S.solo.has(C2.ch.id) : this.S.mute.has(C2.ch.id);
       if (muted) { g.fillStyle = 'rgba(13,17,23,.55)'; g.fillRect(X, this.HDR, C2.w, H - this.HDR); }
     });
