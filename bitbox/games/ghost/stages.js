@@ -128,7 +128,12 @@ function c7() {
     [1560, 'sheet', 160], [1700, 'sheet', 110], [1900, 'balloon', 0, { dx: 20 }], [2150, 'pop', 150, { n: 5 }], [2420, 'sheet', 130],
     [2600, 'imp', 0], [2880, 'peek', 120], [3150, 'imp', 0, { route: 'down' }], [3300, 'sheet', 100], [3480, 'balloon', 0, { dx: -10 }],
     [3700, 'pop', 140, { n: 5 }], [3950, 'sheet', 150], [4100, 'sheet', 110], [4250, 'imp', 0], [4500, 'pop', 120, { n: 4 }], [4750, 'sheet', 140],
+    [1340, 'splash', 0],
+    [2400, 'splash', 0, { h: 70 }],
+    [3330, 'splash', 0],
+    [4200, 'splash', 0, { h: 56 }],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 300;
   return o;
 }
@@ -160,7 +165,12 @@ function c8() {
     [1750, 'imp', 0, { route: 'down' }], [1900, 'sheet', 60], [2050, 'balloon', 0, { dx: 10 }], [2300, 'pop', 80, { n: 5 }],
     [2600, 'imp', 0], [2800, 'sheet', 40], [2950, 'peek', 70], [3200, 'pop', 140, { n: 4 }], [3450, 'peek', 60], [3650, 'sheet', 90],
     [3800, 'balloon', 0, { dx: -20 }], [4050, 'pop', 70, { n: 5 }], [4300, 'imp', 0], [4500, 'sheet', 50], [4650, 'peek', 80],
+    [1350, 'cog', 0],
+    [2700, 'cog', 0],
+    [3550, 'cog', 0],
+    [4400, 'cog', 0],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 280;
   return o;
 }
@@ -236,7 +246,12 @@ function c11() {
     [1600, 'peek', 60], [1800, 'pop', 72, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
     [2700, 'pop', 76, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
     [3900, 'sheet', 50], [4350, 'sheet', 90], [4400, 'imp', 0], [4550, 'pop', 60, { n: 4 }],
+    [1250, 'comet', 40],
+    [2350, 'comet', 30, { dy: 0.5 }],
+    [3300, 'comet', 50],
+    [4200, 'comet', 34, { dy: 0.55 }],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 300;
   return o;
 }
@@ -266,7 +281,12 @@ function c12() {
     [1600, 'pop', 60, { n: 5 }], [1850, 'balloon', 0, { dx: 10 }], [2050, 'sheet', 100], [2250, 'peek', 80], [2500, 'pop', 66, { n: 5 }],
     [2750, 'sheet', 60], [3000, 'balloon', 0], [3250, 'pop', 70, { n: 5 }], [3500, 'sheet', 30], [3700, 'peek', 60], [3850, 'imp', 0], [3950, 'sheet', 50],
     [4150, 'pop', 60, { n: 5 }], [4400, 'balloon', 0, { dx: -20 }], [4600, 'sheet', 70],
+    [1300, 'shell', 0],
+    [2350, 'shell', 0],
+    [3350, 'shell', 0],
+    [4300, 'shell', 0],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 280;
   return o;
 }
@@ -295,7 +315,13 @@ function c14() {
     [1700, 'imp', 0], [1800, 'peek', 60], [2000, 'balloon', 0], [2250, 'pop', 60, { n: 5 }], [2500, 'peek', 70],
     [2750, 'sheet', 40], [3200, 'peek', 50], [3450, 'pop', 60, { n: 5 }], [3700, 'balloon', 0, { dx: 10 }], [3950, 'sheet', 70],
     [4200, 'peek', 60], [4300, 'imp', 0], [4450, 'pop', 50, { n: 4 }],
+    [750, 'hand', 0],
+    [1650, 'hand', 0],
+    [2550, 'hand', 0],
+    [3550, 'hand', 0],
+    [4300, 'hand', 0, { dx: 20 }],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 260;
   return o;
 }
@@ -324,7 +350,12 @@ function c15() {
     [1650, 'peek', 60], [1900, 'pop', 60, { n: 5 }], [2150, 'sheet', 80], [2400, 'imp', 0], [2600, 'balloon', 0, { dx: 10 }],
     [2850, 'peek', 70], [3100, 'pop', 60, { n: 5 }], [3350, 'sheet', 50], [3850, 'peek', 60], [4100, 'pop', 50, { n: 5 }],
     [4130, 'imp', 0], [4350, 'sheet', 60], [4600, 'balloon', 0],
+    [1000, 'frame', 70],
+    [2000, 'frame', 60],
+    [3000, 'frame', 74],
+    [4000, 'frame', 64],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.H = 260;
   return o;
 }
@@ -351,7 +382,12 @@ function c16() {
     [430, 'sheet', 60], [660, 'peek', 60], [900, 'pop', 60, { n: 4 }], [1150, 'balloon', 0], [1400, 'peek', 70],
     [1650, 'sheet', 50], [1900, 'pop', 60, { n: 5 }], [2150, 'peek', 60], [2250, 'imp', 0], [2600, 'sheet', 60],
     [2850, 'balloon', 0], [3100, 'peek', 80], [3350, 'pop', 74, { n: 5 }], [3720, 'imp', 0], [3800, 'sheet', 60],
+    [860, 'spider', 0],
+    [1900, 'spider', 0, { ph: 40 }],
+    [2700, 'spider', 0, { ph: 80 }],
+    [3300, 'spider', 0, { ph: 20 }],
   ];
+  o.waves.sort((p, q) => p[0] - q[0]);
   o.dark = true; o.attic = true;
   return o;
 }
@@ -474,7 +510,7 @@ function finish(o, def) {
   // Bolton with no rail under its spot never appears, so it is left out
   L.gi0 = []; let n = 0;
   for (const w of L.waves || []) {
-    const c = w[1] === 'pop' ? ((w[3] && w[3].n) || 4) : w[1] === 'imp' ? (top(w[0] + 40) != null ? 1 : 0) : w[1] === 'bal' ? 0 : 1;
+    const c = w[1] === 'pop' ? ((w[3] && w[3].n) || 4) : w[1] === 'imp' ? (top(w[0] + 40) != null ? 1 : 0) : ['bal', 'cog', 'shell', 'hand'].includes(w[1]) ? 0 : 1;   // (hazards are not ghosts)
     L.gi0.push(c ? n : null); n += c;
   }
   L.total = n;
@@ -491,22 +527,23 @@ const DEFS = [
 // ---- the sixteen stages (こあ 2026-12-15「16面くらいの構成で」): four floors of MOONLIGHT MANOR, four stages each, the
 // fourth one a boss, with the manor map between stages (ST.MAP16). The game plays these; DEFS above is the first
 // five-stage run, kept as the list the sixteen were built from.
+// nw: the new face the stage brings, shown on a NEW! plate under the stage card the first time in (game.js NWF)
 const DEFS16 = [
   { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60, q: 'ALL ABOARD! CATCH THEM ALL!' },
   { make: c6, name: 'CAROUSEL CIRCLE', theme: 'carousel', music: 'st1', par: 65, q: 'ROUND AND ROUND THEY GO!' },
   { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60, q: 'NOTHING IS WHAT IT SEEMS...' },
   { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60, q: 'THE SHOW MUST GO ON!' },
-  { make: c7, name: 'SWAN LAKE', theme: 'lake', music: 'st2', par: 60, q: 'SOMETHING STIRS IN THE WATER...' },
+  { make: c7, name: 'SWAN LAKE', theme: 'lake', music: 'st2', par: 60, q: 'SOMETHING STIRS IN THE WATER...', nw: 'splash' },
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
-  { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!' },
+  { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!', nw: 'cog' },
   { make: c9, name: 'THE BELFRY', theme: 'belfry', music: 'st3', par: 80, q: 'THE CLOCK STRIKES MIDNIGHT!' },
   { make: c10, name: 'FERRIS WHEEL', theme: 'ferris', music: 'st1', par: 70, q: 'HOLD ON TIGHT UP HERE!' },
-  { make: c11, name: 'STAR COASTER', theme: 'stars', music: 'st2', par: 65, q: 'RIDE AMONG THE STARS!' },
-  { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!' },
+  { make: c11, name: 'STAR COASTER', theme: 'stars', music: 'st2', par: 65, q: 'RIDE AMONG THE STARS!', nw: 'comet' },
+  { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!', nw: 'shell' },
   { make: c13, name: 'STORM CLOUDS', theme: 'storm', music: 'st4', par: 80, q: 'HERE COMES THE STORM!' },
-  { make: c14, name: 'THE GRAVEYARD', theme: 'grave', music: 'st2', par: 70, q: 'REST IN PEACE? NOT TONIGHT!' },
-  { make: c15, name: 'MANOR HALLS', theme: 'halls', music: 'st5', par: 62, q: 'THEY ARE WATCHING YOU...' },
-  { make: c16, name: 'THE ATTIC', theme: 'attic', music: 'st4', par: 55, q: 'WHAT WAS THAT NOISE UPSTAIRS?' },
+  { make: c14, name: 'THE GRAVEYARD', theme: 'grave', music: 'st2', par: 70, q: 'REST IN PEACE? NOT TONIGHT!', nw: 'hand' },
+  { make: c15, name: 'MANOR HALLS', theme: 'halls', music: 'st5', par: 62, q: 'THEY ARE WATCHING YOU...', nw: 'frame' },
+  { make: c16, name: 'THE ATTIC', theme: 'attic', music: 'st4', par: 55, q: 'WHAT WAS THAT NOISE UPSTAIRS?', nw: 'spider' },
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },
 ];
 const MAP16 = { boss: [3, 7, 11, 15] };

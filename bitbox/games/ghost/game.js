@@ -23,6 +23,11 @@ const GH = {
   imp: { cap: 20, pts: 300, r: 6, spr: 'imp' },
   peek: { cap: 12, pts: 500, r: 7, spr: 'peek' },
   bal: { cap: 10, pts: 300, r: 6, spr: 'bal' },
+  // the newer faces, one or two to a stage from the 2nd floor on (こあ 2026-12-15「ステージごとにギミックや敵キャラを新たに」)
+  splash: { cap: 10, pts: 300, r: 6, spr: 'splash' },   // SPLASHY: leaps out of the lake in an arc (SWAN LAKE)
+  comet: { cap: 6, pts: 800, r: 5, spr: 'comet' },      // COMET: streaks across the sky, fast (STAR COASTER)
+  frame: { cap: 12, pts: 400, r: 7, spr: 'frame' },     // THE SITTER: leaves its portrait and swoops (MANOR HALLS)
+  spider: { cap: 8, pts: 300, r: 5, spr: 'spider' },    // DANGLER: yo-yos down on its thread over the rail (THE ATTIC)
   orb: { cap: 4, pts: 50, r: 4 },
 };
 const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
@@ -49,6 +54,11 @@ const JA = {
     'ここは高いぞ、しっかりつかまれ！', '星の中を走りぬけろ！', '今夜は花火にうってつけ！', '嵐がやってくる！',
     'おやすみ？今夜はそうはいかない！', 'だれかに見られている…', '上の階で物音がした…', '屋敷が目を覚ました！'],
   again: 'もう一度！',
+  nw: { splash: ['スプラッシー', '湖から跳びだすおばけ。', '波紋が見えたら要注意！'], cog: ['転がる歯車', 'レールを転がってくる。', 'ジャンプか、ライトで止めろ！'],
+    comet: ['コメット', '星空をかけるすばやいおばけ。', 'つかまえれば800点！'], shell: ['花火の火の粉', '火の粉がレールに降ってくる。', 'ライトで消してしまえ！'],
+    hand: ['墓の手', 'レールの下から手がのびる。', 'ジャンプか、照らして沈めろ！'], frame: ['シッター', '額縁からとびだすおばけ。', '目が赤く光ったら来るぞ！'],
+    spider: ['ダングラー', '糸でおりてくるクモ。', '下を通るときは気をつけて！'] },
+  more: '他にもまだ見ぬおばけが…！？',
   bonus: 'ライトが切れる前につかまえろ！',
   keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
   cast: { STELLA: 'ステラ', FUWARIN: 'フワリン', POPCORN: 'ポップコーン', BOLTON: 'ボルトン', PEEKABOO: 'ピーカブー', BALLOON: 'バルーン', 'MR. MIDNIGHT': 'ミスター・ミッドナイト' },
@@ -66,6 +76,16 @@ const JA = {
   ],
 };
 /* /JA */
+/* the NEW! plate under the stage card, the first time a stage with a new face is ridden (stages.js nw): name, two lines */
+const NWF = {
+  splash: ['SPLASHY', 'LEAPS OUT OF THE LAKE.', 'WATCH FOR THE RIPPLES!', 'x'],
+  cog: ['ROLLING COGS', 'THEY ROLL DOWN THE RAIL.', 'JUMP THEM OR LIGHT THEM!', 'n'],
+  comet: ['COMET', 'A FAST GHOST OF THE STARS.', 'CATCH IT FOR 800!', 'm'],
+  shell: ['FIREWORKS', 'EMBERS RAIN ON THE RAIL.', 'LIGHT THEM AWAY!', 'p'],
+  hand: ['GRAVE HANDS', 'THEY CLAW UP FROM BELOW.', 'JUMP, OR LIGHT TO SINK THEM!', 'C'],
+  frame: ['THE SITTER', 'IT LEAVES ITS PORTRAIT', 'WHEN ITS EYES GLOW RED!', 'p'],
+  spider: ['DANGLER', 'A SPIDER ON A THREAD.', 'DO NOT RIDE UNDER IT!', 's'],
+};
 const INTRO_Q = ['ALL ABOARD! CATCH THEM ALL!', 'NOTHING IS WHAT IT SEEMS...', 'THE SHOW MUST GO ON!', 'KEEP THE LIGHT ON!', 'THE MANOR IS AWAKE!'];
 
 /* ================= backgrounds ================= */
@@ -741,7 +761,7 @@ const G = {
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
     S.gh = []; S.fx = []; S.pops = []; S.shots = [];
-    S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++;
+    S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
     if (S.boss && !S.boss.dead) this.bossReset();
   },
@@ -764,7 +784,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
     this.stepFx();
-    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130) { S.mode = 'play'; S.t = 0; if (!S.tut) Chip.play(this.def().music); } return; }
+    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130 + this.nwE()) { S.mode = 'play'; S.t = 0; if (!S.tut) Chip.play(this.def().music); } return; }
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepPlay();
@@ -807,6 +827,9 @@ const G = {
     if (S.tchainT > 0) S.tchainT--;
     // ghost waves
     while (S.wi < L.waves.length && L.waves[S.wi][0] < S.cam.x + 340) { this.spawnWave(L.waves[S.wi], L.gi0 && L.gi0[S.wi]); S.wi++; }
+    // stage hazards waiting for a fair moment: a cog rolled down the rail (CLOCKWORK HALL), a firework shell (FIREWORK PIER)
+    if (S.cogQ > 0) { const c = this.cogLaunch(); if (c) { S.shots.push(c); S.cogQ--; S.cogQt = 0; Chip.sfx('toss'); } else if (++S.cogQt > 240) S.cogQ = 0; }
+    if (S.shellQ > 0) { const c = this.shellLaunch(); if (c) { S.shots.push(c); S.shellQ--; S.shellQt = 0; Chip.sfx('spit'); } else if (++S.shellQt > 240) S.shellQ = 0; }
     if (S.gm === 'arcade' && !S.boss && !S.bonusRun && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
     // the boss
     if (L.boss && !S.boss && C.x >= L.bossX) this.bossStart();
@@ -846,6 +869,13 @@ const G = {
     else if (k === 'pop') { const n = (o && o.n) || 4; S.pack = (S.pack || 0) + 1; for (let i = 0; i < n; i++) S.gh.push({ k, x: ex + i * 16, y, by: y, t: -i * 8, cap: 0, i, pack: S.pack, n, sp }); }
     else if (k === 'peek') S.gh.push({ k, x: ex, y, t: 0, cap: 0, sp });
     else if (k === 'bal') { }
+    else if (k === 'splash') { const sx = S.cam.x + 250 + ((o && o.dx) || 0); let ry = null; for (const r of L.rails) if (sx >= r.x0 && sx < r.x1) { const yy = Ph.yAt(r, sx); if (ry == null || yy > ry) ry = yy; } if (ry == null) ry = cy + 160; S.gh.push({ k, x: sx, y: ry + 40, by: ry + 40, peak: ry - ((o && o.h) || 62), st: 'wait', t: 0, cap: 0, sp }); }
+    else if (k === 'comet') S.gh.push({ k, x: S.cam.x + 340, y, by: y, t: 0, cap: 0, sp, vx: -2.1 * sp, vy: ((o && o.dy) || 0.45) * sp });
+    else if (k === 'frame') { const fx = S.cam.x + 290 + ((o && o.dx) || 0); S.gh.push({ k, x: fx, y, fx, fy: y, st: 'frame', t: 0, cap: 0, sp }); }
+    else if (k === 'spider') { const sx = S.cam.x + 300 + ((o && o.dx) || 0), rb = Ph.railBelow(L, sx, cy - 40), ry = rb ? rb.y : cy + 160; S.gh.push({ k, x: sx, y: cy - 8, ty: cy - 30, ry, st: 'drop', t: 0, cap: 0, sp, ph: (o && o.ph) || 0 }); }
+    else if (k === 'cog') { S.cogQ = (S.cogQ || 0) + 1; S.cogQt = 0; }
+    else if (k === 'shell') { S.shellQ = (S.shellQ || 0) + 1; S.shellQt = 0; }
+    else if (k === 'hand') { const hx = S.cam.x + 290 + ((o && o.dx) || 0), rb = Ph.railBelow(L, hx, cy - 40); if (rb && !L.marks.some(m => m.k === 'gap' && m.x + m.w > hx - 50 && m.x < hx + 50)) S.shots.push({ k: 'hand', x: hx, y: rb.y, t: 0, cap: 0, ph: hx % 3 }); }
     else if (k === 'balloon') { const sx = 210 + ((o && o.dx) || 0); S.gh.push({ k: 'bal', x: S.cam.x + sx, sx, y: cy - 30, t: 0, cap: 0, st: 'down', sp }); }
     else if (k === 'imp') {
       const ix = x + 40, pick = (o && o.route === 'down') ? (a, b) => b > a : (a, b) => b < a;
@@ -875,6 +905,7 @@ const G = {
       g.t++;
       const D0 = GH[g.k];
       if (g.st === 'caught') { const o = this.lamp(); g.x += (o.x - g.x) * 0.25; g.y += (o.y - g.y) * 0.25; g.ct++; if (g.ct > 14) g.gone = 1; continue; }
+      if (g.k === 'splash' && g.st === 'wait') { if (g.t >= 70 || (g.t >= 24 && g.x - C.x <= ((C.vx || 0) + 0.55) * Math.sqrt(2 * (g.y - g.peak) / 0.1))) { g.st = 'air'; if (C.rail >= 0) g.peak = Math.min(g.peak, C.y - (g.by - 40 - g.peak)); /* (over the cart's own rail when it rides a higher one) */ g.vy = -Math.sqrt(2 * 0.1 * (g.y - g.peak)); const tu = -g.vy / 0.1; g.vx = Math.max(-2, Math.min(0.4, (C.x + 2 + (C.vx || 0) * tu - g.x) / tu)); /* (aimed to top out right over the cart as it rides on, so it comes down behind it: light it, or keep riding; braking under it is what gets the cart hit) */ Chip.sfx('boing'); this.sparks(g.x, g.y - 30, 8, 'x'); } continue; }   // (under the water: the ripples warn of it)
       const gy = g.k === 'imp' ? g.y - 6 : g.y, lit = on && this.inBeam(g.x, gy, D0.r);
       g.lit = lit;
       if (lit) {
@@ -898,6 +929,21 @@ const G = {
       } else if (g.k === 'bal') {
         if (g.st === 'down') { g.x = S.cam.x + g.sx; g.y += 1.1 * sp; const rb = Ph.railBelow(L, g.x, g.y); const floor = rb ? rb.y - 26 : S.cam.y + 150; if (g.y >= floor) { g.st = 'float'; g.by = g.y; } }
         else { g.x -= 0.35 * sp; g.y = g.by + Math.sin(g.t / 22) * 5; }
+      } else if (g.k === 'splash') {
+        g.x += g.vx; g.y += g.vy; g.vy += 0.1; if (g.vy > 0 && g.y > g.by - 30) { g.gone = 1; this.sparks(g.x, g.y, 8, 'x'); }
+      } else if (g.k === 'comet') {
+        g.x += g.vx; g.y += g.vy; if (g.x < S.cam.x - 30 || g.y > S.cam.y + PH + 20) g.gone = 1;
+      } else if (g.k === 'frame') {
+        // waits in its frame (eyes glowing) for 50 frames, then sweeps out in a long dip that stays clear of the cart's
+        // roof (rail − 44 at the bottom; shallower near a broken rail, where the cart may be jumping), then away up
+        if (g.st === 'frame') { if (g.t >= 50) { g.st = 'fly'; g.t2 = 0; g.y0 = g.y; const bx = g.x - 40 * 1.05 * sp, rb = Ph.railBelow(L, bx, g.y); let yd = rb ? rb.y - 44 : g.y + 40; const cp = this.cartPath(90); if (L.marks.some(m => m.k === 'gap' && m.x + m.w > bx - 70 && m.x < bx + 70) || cp.slice(10, 90).some(p => !p || p.air) || L.marks.some(m => m.k === 'gap' && cp.slice(10, 90).some(p => p && m.x + m.w > p.x - 40 && m.x < p.x + 40))) yd = g.y + (yd - g.y) * 0.35; g.yd = Math.max(g.y, yd); Chip.sfx('spit'); } }
+        else { g.t2++; g.x -= 1.05 * sp; const q = g.t2 / 80; g.y = q < 1 ? g.y0 + (g.yd - g.y0) * Math.sin(Math.PI * q) : g.y0 - (g.t2 - 80) * 0.4; if (Math.abs(g.x - C.x) < 44) g.y = Math.min(g.y, C.y - 40); /* (it never swoops into a cart that jumps up at it: it keeps over the roof) */ }
+      } else if (g.k === 'spider') {
+        // drops on its thread to its perch high over the rail, then yo-yos: down to the rail (the cart must not be under
+        // it then: brake, or light it and it freezes), up again; a cycle of 140 frames
+        const hy = g.ry - 62, lo = g.ry - 13;
+        if (g.st === 'drop') { g.y = Math.min(hy, g.y + 2); if (g.y >= hy) { g.st = 'yo'; g.t0 = g.t - g.ph; } }
+        else { const c = (g.t - g.t0) % 140; g.y = c < 50 ? hy + Math.sin(c / 8) * 2 : c < 68 ? hy + (lo - hy) * ((c - 50) / 18) ** 2 : c < 104 ? lo : lo + (hy - lo) * ((c - 104) / 36); }
       } else if (g.k === 'imp') {
         if (g.st === 'sit') { if (g.x - C.x < 150) { g.st = 'hop'; g.vy = -2.6; Chip.sfx('boing'); } }
         else { g.x -= 0.7 * sp; g.vy += 0.18; g.y += g.vy; this.impLand(g); }
@@ -946,6 +992,30 @@ const G = {
         if (on && this.inBeam(b.x, b.y - H / 2, W / 2 + 3)) { b.cap++; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (b.cap >= need) { b.gone = 1; this.addScore(b.kind === 'robe' ? 500 : 200, b.x, b.y - H - 6); this.sparks(b.x, b.y - H / 2, b.kind === 'robe' ? 18 : 10, 'F'); Chip.sfx('glass'); continue; } }
         if (b.land && !S.C.inv && S.mode === 'play') { const c = this.cartBox(); if (c.x1 > b.x - W / 2 && c.x0 < b.x + W / 2 && c.y1 > b.y - H && c.y0 < b.y) { this.die('ghost'); return; } }
         if (b.x < S.cam.x - 40) b.gone = 1;
+        continue;
+      }
+      if (b.k === 'hand') {
+        // a hand bursts up through the rail: cracks and a green glow for 50 frames, up from 52 to 118 (jump it, brake, or
+        // light it 8 frames and it sinks back), down by 126
+        if (on && b.t > 30 && b.t < 118 && this.inBeam(b.x, b.y - 8, 7)) { b.cap++; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (b.cap >= (this.easy() ? 4 : 8)) { b.t = 118; this.addScore(200, b.x, b.y - 20); this.sparks(b.x, b.y - 8, 8, 'C'); Chip.sfx('fizz'); } }
+        if (b.t === 50) { Chip.sfx('thud'); S.shake = Math.max(S.shake, 3); this.sparks(b.x, b.y - 2, 6, '9'); }
+        if (b.t >= 52 && b.t <= 118 && !S.C.inv && S.mode === 'play') { const c = this.cartBox(), hh = Math.min(16, (b.t - 50) * 3); if (c.x1 > b.x - 5 && c.x0 < b.x + 5 && c.y1 > b.y - hh && c.y0 < b.y) { this.die('ghost'); return; } }
+        if (b.t > 126 || b.x < S.cam.x - 30) b.gone = 1;
+        continue;
+      }
+      if (b.k === 'shell') {
+        if (b.t <= 40) b.y = b.y0 + (b.by - b.y0) * (1 - (1 - b.t / 40) ** 2);
+        if (b.t === 40) { S.flash = 3; Chip.sfx('thud'); this.sparks(b.x, b.by, 16, b.c);
+          for (let i = 0; i < 7; i++) S.shots.push({ k: 'ember', x: b.x, y: b.by, vx: (i - 3) * 0.16 + (rng(S) - 0.5) * 0.06, vy: -0.55 + rng(S) * 0.1, t: 0, c: b.c }); }
+        if (b.t > 150 || b.x < S.cam.x - 30) b.gone = 1;
+        continue;
+      }
+      if (b.k === 'ember') {
+        if (on && this.inBeam(b.x, b.y, 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (this.easy() ? 2 : 3)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 4, b.c); Chip.sfx('fizz'); continue; } }
+        b.x += b.vx; b.vy = Math.min(0.8, b.vy + 0.022); b.y += b.vy;
+        const rb = Ph.railBelow(this.L, b.x, b.y - 2); if (rb && b.y >= rb.y - 1) { b.gone = 1; this.sparks(b.x, rb.y - 1, 3, b.c); continue; }
+        if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 2)) { this.die('ghost'); return; }
+        if (b.y > S.cam.y + PH + 20 || b.x < S.cam.x - 30) b.gone = 1;
         continue;
       }
       if (b.k === 'cog') {
@@ -1145,8 +1215,24 @@ const G = {
       let ok = true;
       for (let k = Math.max(0, t - 30); k <= Math.min(path.length - 1, t + 12) && ok; k++) { const p = path[k]; if (p.air || gaps.some(m => m.x + m.w > p.x - 28 && m.x < p.x + 28)) ok = false; }
       if (!ok || gaps.some(m => m.x + m.w > meet - 20 && m.x < sx + 10)) continue;
+      if (S.gh.some(g => g.k === 'imp' && g.st !== 'caught' && Math.abs(g.x - meet) < 120)) continue;   // (not where a bolton is hopping in too: two jumps at once)
       const rb = Ph.railBelow(L, sx, S.cam.y - 40); if (!rb) continue;
       return { k: 'cog', x: sx, y: rb.y, vx: -COG, vy: 0, g: 0, t: 0, rot: 0 };
+    }
+    return null;
+  },
+  // a firework shell: it rises from the sea at the spot where the cart would be ~130 frames on if it just rode, bursts at
+  // frame 40 and lets its embers drift down over ~90 px of rail, reaching it around frame 125-140. Riding on, the cart
+  // meets them; braking lets them land first, full speed is past before they come down (or light them away). The spot
+  // needs whole rail from 30 frames before to 20 after (no jump to share), else not now.
+  shellLaunch() {
+    const S = this.S, L = this.L, path = this.cartPath(170), gaps = L.marks.filter(m => m.k === 'gap');
+    for (let T = 130; T <= 160; T += 5) {
+      let ok = !!path[T + 20];
+      for (let k = T - 30; k <= T + 20 && ok; k++) { const p = path[k]; if (!p || p.air || gaps.some(m => m.x + m.w > p.x - 40 && m.x < p.x + 40)) ok = false; }
+      if (!ok) continue;
+      const q = path[T], rb = Ph.railBelow(L, q.x, q.y - 4); if (!rb) continue;
+      return { k: 'shell', x: q.x, y: S.cam.y + PH + 10, y0: S.cam.y + PH + 10, ry: rb.y, by: rb.y - 84, t: 0, c: 'pmxC'[S.frame % 4] };
     }
     return null;
   },
@@ -1503,6 +1589,8 @@ const G = {
   },
   par() { return Math.round(ST.DEFS[this.S.stage].par * (Ph.K.CRUISE / ((this.L && this.L.cruise) || Ph.K.CRUISE))); },   // seconds (EASY rides slower)
   clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
+  // the extra frames the stage card stays up for its NEW! plate: the first ride of the stage in the first round only
+  nwE() { const S = this.S, d = this.def(); return !S.tut && !S.bonusRun && S.round === 1 && !S.miss && d && d.nw && NWF[d.nw] ? 84 : 0; },
   def() { return this.S.tut || this.S.bonusRun ? this.L : ST.DEFS[this.S.stage]; },
   ja() { return this.lang === 'ja' && window.GhostJP; },
   // a line of mixed text: kanji/kana as 16×16 glyphs, ASCII in the 8×8 arcade font (centred in the 16px row)
@@ -2047,8 +2135,24 @@ const G = {
       if (!gh.lit && !shimmer) { if ((gh.t >> 2) & 1) { R(g, x - 3, y - 2, 1, 2, 'x'); R(g, x + 2, y - 2, 1, 2, 'x'); } return; }
       if (!gh.lit) { g.globalAlpha = 0.45; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
     }
+    if (gh.k === 'splash' && gh.st === 'wait') {
+      // under the water: rings spreading on the surface over it, bubbles, two eyes glinting up through the water
+      const wy = y - 34, k = gh.t;
+      for (let r = 0; r < 3; r++) { const rr = ((k + r * 15) % 45) / 45 * 14 + 2; fill(g, r === 0 ? 'x' : 'y'); for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2; if (a % 2) g.fillRect(Math.round(x + Math.cos(t) * rr), Math.round(wy + Math.sin(t) * rr * 0.3), 1, 1); } }
+      if ((k >> 2) & 1) { R(g, x - 3, wy + 3, 1, 1, 'B'); R(g, x + 2, wy + 3, 1, 1, 'B'); } if (k % 9 < 3) R(g, x + ((k * 7) % 9) - 4, wy - (k % 9), 1, 1, 'x');
+      if (k > 10 && (k >> 2) & 1) D.text('!', x - 3, wy - 16, 'x');
+      return;
+    }
+    if (gh.k === 'frame') {
+      // its portrait: a gilt frame on the wall (dark canvas once it has left it)
+      const px = Math.round(gh.fx - S.cam.x), py = Math.round(gh.fy - S.cam.y);
+      g.drawImage(this.baked('sitterFrame', 26, 30, 13, 15, (h, cx, cy) => { R(h, cx - 13, cy - 15, 26, 30, '1'); R(h, cx - 12, cy - 14, 24, 28, 'n'); R(h, cx - 12, cy - 14, 24, 1, 'l'); R(h, cx - 12, cy - 14, 1, 28, 'm'); R(h, cx + 11, cy - 14, 1, 28, 'F'); R(h, cx - 12, cy + 13, 24, 1, 'F'); for (let i = 0; i < 6; i++) { R(h, cx - 10 + i * 4, cy - 14, 2, 1, 'm'); R(h, cx - 10 + i * 4, cy + 13, 2, 1, 'n'); } R(h, cx - 9, cy - 11, 18, 22, '1'); R(h, cx - 8, cy - 10, 16, 20, 'r'); dither(h, cx - 8, cy - 10, 16, 20, 'f', 0); R(h, cx - 2, cy - 17, 4, 3, 'm'); }), px - 13, py - 15);
+      if (gh.st === 'frame' && !gh.lit) { if ((gh.t >> 3) & 1 || gh.t > 34) { R(g, px - 4, py - 3, 2, 2, 'p'); R(g, px + 2, py - 3, 2, 2, 'p'); } if (gh.t > 34 && (gh.t >> 2) & 1) D.text('!', px - 3, py - 26, 'p'); return; }
+    }
+    if (gh.k === 'spider') { const ty = Math.round(gh.ty - S.cam.y); fill(g, '8'); for (let yy = Math.max(-4, ty); yy < y - 5; yy += 2) g.fillRect(Math.round(x), yy, 1, 1); }
+    if (gh.k === 'comet') { for (let i = 1; i < 9; i++) { const tx = Math.round(x - gh.vx * i * 2.2), ty = Math.round(y - gh.vy * i * 2.2); R(g, tx - (i < 4 ? 1 : 0), ty, i < 4 ? 3 : 2, i < 6 ? 2 : 1, i < 3 ? 'l' : i < 6 ? 'm' : 'n'); } }
     if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
-    const w = gh.k === 'pop' ? 4 : gh.k === 'imp' || gh.k === 'bal' ? 6 : 8;
+    const w = gh.k === 'pop' ? 4 : gh.k === 'comet' ? 5 : gh.k === 'imp' || gh.k === 'bal' || gh.k === 'splash' || gh.k === 'spider' ? 6 : 8;
     if (gh.lit) D.spr('glow', x - 7, y - 7, { a: 0.35, tint: 'l' });
     D.spr(D0.spr + (gh.lit ? '_lit' : f && BB.SPR[D0.spr + '1'] ? '1' : '0'),   /* bal has one frame */ x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
     // the capture ring fills round a ghost in the light
@@ -2065,6 +2169,30 @@ const G = {
   drawShot(g, b) {
     const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0 && b.k !== 'ball') return;
     if (b.k === 'cell') { const k = (S.frame >> 3) & 1; line(g, x, y - 14, x - 6, y - 6, '8'); line(g, x, y - 14, x + 6, y - 6, '8'); disc(g, x, y - 16, 6, k ? '7' : 'D'); D.spr('battery', x - 4, y - 6); return; }
+    if (b.k === 'hand') {
+      // cracks in the ground and a green glow, then a bony hand clawing up (lit: it glows hot and shrinks back)
+      const t = b.t, xr = Math.round(x), yr = Math.round(y), hot = b.cap > 0 && (S.frame & 2);
+      if (t < 126) { const k = Math.min(1, t / 30); fill(g, '1'); for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(xr + i, yr - 1 + (i & 1), 1, 1); R(g, xr - 2, yr - 3, 1, 2, '1'); R(g, xr + 3, yr - 2, 1, 1, '1'); }
+      if (t < 52) { if ((t >> 2) & 1) { dither(g, xr - 6, yr - 8, 13, 7, 'C', t >> 2); } if (t > 26 && (t >> 2) & 1) D.text('!', xr - 3, yr - 22, 'C'); return; }
+      const hh = Math.min(16, (t - 50) * 3, Math.max(0, (126 - t) * 2)), c0 = hot ? 'l' : 'B', c1 = hot ? 'm' : 'C';
+      if (hh <= 0) return;
+      g.save(); g.beginPath(); g.rect(xr - 10, yr - 30, 20, 30); g.clip();
+      const by = yr - hh, wv = Math.round(Math.sin(S.frame / 5 + b.ph) * 1);
+      R(g, xr - 3, by + 7, 7, hh, '1'); R(g, xr - 2, by + 7, 5, hh, c1); R(g, xr - 2, by + 7, 1, hh, c0);
+      R(g, xr - 5, by + 1, 11, 8, '1'); R(g, xr - 4, by + 2, 9, 6, c0); R(g, xr - 4, by + 6, 9, 2, c1);
+      for (let i = 0; i < 4; i++) { const fx = xr - 4 + i * 3 + (i === 0 ? wv : 0); R(g, fx - 0, by - 4 + (i === 0 || i === 3 ? 2 : 0), 2, 6, '1'); R(g, fx, by - 3 + (i === 0 || i === 3 ? 2 : 0), 1, 4, c0); }
+      R(g, xr + 5, by + 3, 3, 2, '1'); R(g, xr + 5, by + 3, 2, 1, c0);
+      g.restore(); return;
+    }
+    if (b.k === 'shell') {
+      // the rocket's trail up from the sea, a warning ring of dots on the rail under where it will burst
+      const tx = Math.round(x), ry = Math.round(b.ry - S.cam.y), on = (S.frame >> 2) & 1;
+      if (b.t < 140) { fill(g, on ? 'p' : 'n'); for (let i = -44; i <= 44; i += 4) g.fillRect(tx + i, ry - 2, 2, 1); R(g, tx - 45, ry - 5, 1, 4, on ? 'p' : 'n'); R(g, tx + 45, ry - 5, 1, 4, on ? 'p' : 'n'); }
+      if (b.t <= 40) { for (let i = 0; i < 10; i++) R(g, tx + (i & 1), Math.round(y) + i * 3, 1, 2, i < 3 ? 'l' : i < 6 ? 'n' : 'o'); disc(g, tx, Math.round(y), 2, '7'); }
+      else if (b.t < 52) { const r = (b.t - 40) * 2; fill(g, b.c); for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; g.fillRect(Math.round(tx + Math.cos(t) * r), Math.round(b.by - S.cam.y + Math.sin(t) * r), 2, 2); } }
+      return;
+    }
+    if (b.k === 'ember') { const xr = Math.round(x), yr = Math.round(y), k = (S.frame + (b.vx * 100 | 0)) & 3; R(g, xr - 1, yr - 1, 3, 3, b.cap ? '7' : b.c); R(g, xr, yr, 1, 1, '7'); if (k < 2) { R(g, xr, yr - 3, 1, 2, b.c); } R(g, xr - Math.round(b.vx * 4), yr - 4, 1, 1, 'l'); return; }
     if (b.k === 'furn') {
       // where it will land: a blinking cross of warning on the rail and a "!" over it, until it is down
       if (!b.land) { const tx = Math.round(b.tx - S.cam.x), ty = Math.round(b.ty - S.cam.y), on = (S.frame >> 2) & 1, W2 = b.kind === 'robe' ? 10 : 8;
@@ -2454,9 +2582,9 @@ const G = {
   // drops on its chains with chasing bulbs round the edge and the stage number in light-bulb letters that switch on one by
   // one, a ghost peeks out from behind it, and a ride ticket (ADMIT ONE, the stage's name) slides in under it
   drawIntro() {
-    const S = this.S, def = this.def(), t = S.t, K = BBCard, again = !S.bonusRun && (S.miss || S.t0);
-    if (t > 110) return;
-    const out = K.inn(K.k(t, 94, 110)), drop = K.out(K.k(t, 0, 18));
+    const S = this.S, def = this.def(), t = S.t, K = BBCard, again = !S.bonusRun && (S.miss || S.t0), E = this.nwE();
+    if (t > 110 + E) return;
+    const out = K.inn(K.k(t, 94 + E, 110 + E)), drop = K.out(K.k(t, 0, 18));
     const head = S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + K.num(S);
     const lit = { s: 3, bulb: 2.8, fill: ['l'], hi: 'D', ol: 'n' }, dim = { s: 3, bulb: 2.8, fill: ['e'], ol: 'f' }, hot = { s: 3, bulb: 2.8, fill: ['D'], ol: 'l' };
     const tw = K.w(head, lit), pw = tw + 40, px = 160 - (pw >> 1), ph = 44;
@@ -2506,6 +2634,62 @@ const G = {
       const blink = t < 52 && (t >> 1) & 1;
       const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16; D.rect(160 - (qw >> 1), y - 5, qw, 17, '1'); K.dith(160 - (qw >> 1) - 4, y - 5, 4, 17, '1', 8); K.dith(160 + (qw >> 1), y - 5, 4, 17, '1', 8);
       if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }
+    }
+    if (E && t > 96) this.nwPlate(def.nw, t - 96, py + ph + (this.ja() ? 50 : 54), out);
+  },
+  // the NEW! plate: a gilt-edged board that swings up from below the ticket with the new face acting in a little window
+  // (its real drawing, at work: the ripples and the leap, the cog rolling, the embers falling...), its name and how to deal with it
+  nwPlate(k, t, y0, out) {
+    const S = this.S, K = BBCard, g = D.g, ja = this.ja(), N = NWF[k], J = ja ? JA.nw[k] : N;
+    const tw = ja ? Math.max(this.jw(J[1]), this.jw(J[2]), this.jw(J[0]) + 40) : Math.max(D.tw(J[1]), D.tw(J[2]), D.tw(J[0]) + 40), pw = tw + 62, ph = ja ? 61 : 42;
+    const px = Math.max(14, 160 - (pw >> 1)), py = Math.round(y0 + (1 - K.back(K.k(t, 0, 16))) * 120 + out * 140);
+    // the board: shadow, gold edge, dark plum panel with a faint diagonal weave
+    D.rect(px + 3, py + 3, pw, ph, '1'); D.rect(px, py, pw, ph, 'n'); D.rect(px + 1, py + 1, pw - 2, 1, 'l'); D.rect(px + 1, py + ph - 2, pw - 2, 1, 'F');
+    D.rect(px + 2, py + 2, pw - 4, ph - 4, '1'); D.rect(px + 3, py + 3, pw - 6, ph - 6, 'I'); fill(g, 'H'); for (let y = py + 4; y < py + ph - 4; y++) for (let x = px + 4 + ((y * 3) % 6); x < px + pw - 4; x += 6) g.fillRect(x, y, 1, 1);
+    for (const [cx, cy] of [[px + 4, py + 4], [px + pw - 5, py + 4], [px + 4, py + ph - 5], [px + pw - 5, py + ph - 5]]) { R(g, cx - 1, cy - 1, 3, 3, 'F'); R(g, cx, cy, 1, 1, 'l'); }   // the screws
+    // the window the new face plays in
+    const wx = px + 8, wy = py + 6, ww = 44, wh = ph - 12;
+    D.rect(wx - 1, wy - 1, ww + 2, wh + 2, 'F'); D.rect(wx, wy, ww, wh, '0');
+    g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); this.nwActor(k, t, wx, wy, ww, wh); g.restore();
+    D.rect(wx, wy, ww, 1, '2');
+    // the words
+    const tx = wx + ww + 8, c = N[3];
+    if (ja) { this.jtext(J[0], tx, py + 5, c); this.jtext(J[1], tx, py + 23, '7'); this.jtext(J[2], tx, py + 40, 'E'); }
+    else { D.text(J[0], tx, py + 7, c); D.text(J[1], tx, py + 19, '7'); D.text(J[2], tx, py + 29, 'E'); }
+    // the NEW! tag, pinned on at the top left at an angle, blinking
+    const nx = px - 10, ny = py - 9, on = t < 20 ? (t >> 1) & 1 : (t >> 4) % 4 !== 3;
+    g.save(); g.translate(nx + 18, ny + 7); g.rotate(-0.16); R(g, -18, -7, 36, 14, '1'); R(g, -17, -6, 34, 12, on ? 'q' : 'r'); R(g, -17, -6, 34, 1, 's'); R(g, -17, 5, 34, 1, 'r');
+    g.restore(); D.text('NEW!', nx + 18, ny + 2, on ? 'D' : 'E', { a: 'c', sh: '1' });
+  },
+  // the new face at work inside the plate's window (its own drawing from the ride: drawGhost / drawShot on a stand-in)
+  nwActor(k, t, wx, wy, ww, wh) {
+    const S = this.S, g = D.g, cx = S.cam.x, cy = S.cam.y, ry = wy + wh - 6, at = (x, y) => [cx + x, cy + y];
+    const rail = (col) => { R(g, wx, ry, ww, 2, col || '9'); R(g, wx, ry + 2, ww, 1, '1'); for (let x = wx + ((t >> 1) % 6); x < wx + ww; x += 6) R(g, x, ry + 3, 2, 3, '2'); };
+    const lt = t % 120;
+    if (k === 'splash') {
+      R(g, wx, ry + 1, ww, wh, 'A'); for (let x = wx; x < wx + ww; x += 3) R(g, x, ry + 1 + ((x + t) >> 2 & 1), 2, 1, 'B'); rail();
+      const T = lt % 80; if (T < 30) this.drawGhost(g, { k: 'splash', st: 'wait', t: T + 12, x: cx + wx + 28, y: cy + ry + 34, sp: 1 });
+      else { const q = (T - 30) / 50, [x, y] = at(wx + 34 - q * 22, ry + 2 - Math.sin(q * Math.PI) * 26); this.drawGhost(g, { k: 'splash', st: 'air', t: T, x, y, sp: 1 }); }
+    } else if (k === 'cog') {
+      rail('n'); const x = wx + ww + 10 - (lt * 0.6) % (ww + 20); this.drawShot(g, { k: 'cog', x: cx + x, y: cy + ry, rot: -lt * 0.6 / 7, t: 1 });
+    } else if (k === 'comet') {
+      for (let i = 0; i < 9; i++) R(g, wx + (i * 17) % ww, wy + (i * 11) % (wh - 8), 1, 1, i % 3 ? '6' : '7');
+      const q = (lt % 60) / 60, [x, y] = at(wx + ww + 8 - q * (ww + 20), wy + 6 + q * 16); this.drawGhost(g, { k: 'comet', t: lt, x, y, vx: -2.1, vy: 0.5 });
+    } else if (k === 'shell') {
+      R(g, wx, ry + 1, ww, wh, 'z'); rail('8'); const T = lt % 90, bx = wx + 24, by = wy + 8;
+      if (T < 20) this.drawShot(g, { k: 'shell', x: cx + bx, y: cy + ry - (ry - by) * (T / 20), by: cy + by, ry: cy + ry, t: T * 2, c: 'p' });
+      else { if (T < 26) { fill(g, 'D'); for (let a = 0; a < 12; a++) g.fillRect(Math.round(bx + Math.cos(a) * (T - 18) * 2), Math.round(by + Math.sin(a) * (T - 18) * 2), 1, 1); }
+        for (let i = 0; i < 5; i++) { const u = T - 20, x = bx + (i - 2) * 0.3 * u, y = by - 0.5 * u + 0.011 * u * u; if (y < ry - 1) this.drawShot(g, { k: 'ember', x: cx + x, y: cy + y, vx: (i - 2) * 0.3, t: u, c: 'pmxC'[i % 4] }); } }
+    } else if (k === 'hand') {
+      rail(); this.drawShot(g, { k: 'hand', x: cx + wx + 22, y: cy + ry, t: 20 + (lt % 110), cap: 0, ph: 0 });
+    } else if (k === 'frame') {
+      R(g, wx, wy, ww, wh, 'e'); for (let x = wx + 3; x < wx + ww; x += 8) R(g, x, wy, 1, wh, 'c'); rail('F');
+      const T = lt % 100, fx = wx + 30, fy = wy + 15;
+      if (T < 50) this.drawGhost(g, { k: 'frame', st: 'frame', t: T, fx: cx + fx, fy: cy + fy, x: cx + fx, y: cy + fy, sp: 1 });
+      else { const q = (T - 50) / 50; this.drawGhost(g, { k: 'frame', st: 'fly', t: T, fx: cx + fx, fy: cy + fy, x: cx + fx - q * 36, y: cy + fy + Math.sin(q * Math.PI) * 12, sp: 1 }); }
+    } else if (k === 'spider') {
+      R(g, wx, wy, ww, wh, '2'); rail('d'); const c = lt % 70, y = c < 25 ? wy + 8 : c < 34 ? wy + 8 + (ry - 14 - wy) * ((c - 25) / 9) ** 2 : c < 52 ? ry - 6 : ry - 6 - (ry - 14 - wy) * ((c - 52) / 18);
+      this.drawGhost(g, { k: 'spider', st: 'yo', t: lt, x: cx + wx + 22, y: cy + y, ty: cy + wy - 4, sp: 1 });
     }
   },
 
@@ -2876,7 +3060,10 @@ const G = {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });
       const rows = [['lumi', 'STELLA', 'GHOST CATCHER - B = LIGHT', 'm', 0], ['sheet0', 'FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['pop0', 'POPCORN', 'FLIES IN A FLOCK - ALL 1000', 'l', 100], ['imp0', 'BOLTON', 'HOPS ON RAILS - LIGHT OR JUMP', 'C', 300], ['peek0', 'PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['bal0', 'BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
-      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 34 + i * 28, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 5, 4, 'u'); R(g, 46, y - 7, 1, 1, 's'); line(g, 48, y - 1, 48, y + 2, '8'); } D.spr(r[0], 40 + w - (r[0] === 'lumi' ? 4 : 0), y + w - (r[0] === 'lumi' ? 2 : 0)); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 33 + i * 25, w = r[0] === 'pop0' ? 4 : r[0] === 'imp0' || r[0] === 'bal0' ? 2 : 0; if (r[0] === 'bal0') { disc(g, 48, y - 5, 4, 'u'); R(g, 46, y - 7, 1, 1, 's'); line(g, 48, y - 1, 48, y + 2, '8'); } D.spr(r[0], 40 + w - (r[0] === 'lumi' ? 4 : 0), y + w - (r[0] === 'lumi' ? 2 : 0)); if (this.ja()) this.jtext(JA.cast[r[1]], 76, y - 6, r[3]); else D.text(r[1], 76, y + 1, r[3]); D.text(r[2], 76, y + 11, '8'); if (r[4]) D.text(String(r[4]), 304, y + 1, '7', { a: 'r' }); });
+      // and the faces still to come, only as shadows (こあ 2026-12-15「他にもまだみぬ敵が！？みたいな感じで省略しても良い」)
+      if (t > 200) { ['splash0', 'frame0', 'spider0'].forEach((k, i) => { const bob = Math.round(Math.sin(t / 14 + i * 2) * 1.5); D.spr(k, 34 + i * 18, 182 + bob, { tint: '3' }); if (((t >> 4) + i) % 3 === 0) D.text('?', 44 + i * 18, 178 + bob, 'x', { sh: '1' }); });
+        if (this.ja()) this.jtext(JA.more, 96, 182, 'x'); else D.text('AND MORE YET UNSEEN...!?', 96, 186, 'x'); }
       if (t > 220) { D.text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }); D.text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }); }
     } else {
       this.nightBack(t);
