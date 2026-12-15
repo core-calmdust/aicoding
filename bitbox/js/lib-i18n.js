@@ -24,6 +24,7 @@ for (const l in UI) if (window.BB_I18N && BB_I18N[l]) Object.assign(BB_I18N[l], 
 const GENRE = {
   mochi: 'PLATFORM', ghost: 'RIDE ACTION', sonar: 'SUB SHOOTER', roller: 'SKATE ACTION', shadow: 'SHADOW PUZZLE ACTION', fizz: 'RUN & GUN',
   zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN',
+  snow: 'GUN SHOOTER',
 };
 const BLURB = {
   mochi: {
@@ -217,6 +218,22 @@ const BLURB = {
     id: 'Pemandu sungai Rio dan burung beonya Kiki menuruni jeram hutan dengan rakit. Tiap batang kayu adalah nyawa — lolos dari banjir bandang di belakang.',
     hi: 'नदी-गाइड रियो और उसका तोता किकी बेड़े पर जंगल की तेज़ धारा में उतरते हैं। हर लट्ठा एक जान है — पीछे आती बाढ़ से आगे निकलिए।',
     ar: 'المرشدة ريو وببغاؤها كيكي ينحدران بطوف في منحدرات الأدغال. كل جذع حياة — اسبق السيل الجارف الذي يلاحقك.',
+  },
+  snow: {
+    ja: '雪だるま軍団が村に攻めてくる！ ミトンは雪の壁を盾に、照準でねらって雪玉を投げる。長押しで大玉、かがんで雪玉づくりと壁の修理。5つの前線と5体のボスに挑むガンシューティング。',
+    en: 'The Snowman Army is marching on the village! Mitten holds the snow wall: aim, throw, hold for a big one, duck to pack snowballs and mend the wall. Five fronts and five bosses in a gun shooter.',
+    zh: '雪人军团向村庄进攻！米顿以雪墙为掩护，瞄准投出雪球。长按做大雪球，蹲下捏雪球、修补墙壁。挑战5条战线和5个头目的光枪射击游戏。',
+    'zh-TW': '雪人軍團向村莊進攻！米頓以雪牆為掩護，瞄準投出雪球。長按做大雪球，蹲下捏雪球、修補牆壁。挑戰5條戰線和5個頭目的光槍射擊遊戲。',
+    ko: '눈사람 군단이 마을로 쳐들어온다! 미튼은 눈벽을 방패 삼아 조준해서 눈덩이를 던진다. 길게 누르면 큰 눈덩이, 숙여서 눈덩이 만들기와 벽 수리. 5개의 전선과 5명의 보스에 도전하는 건 슈팅.',
+    es: '¡El Ejército de Nieve marcha sobre el pueblo! Mitten defiende el muro: apunta, lanza, mantén para una bola gigante y agáchate para hacer bolas y reparar el muro. Cinco frentes y cinco jefes en un juego de pistola.',
+    fr: 'L’Armée des Neiges marche sur le village ! Mitten tient le mur : vise, lance, maintiens pour une grosse boule, baisse-toi pour faire des boules et réparer le mur. Cinq fronts et cinq boss dans un jeu de tir au pistolet.',
+    pt: 'O Exército de Neve marcha sobre a vila! Mitten defende o muro: mire, lance, segure para uma bola gigante e abaixe-se para fazer bolas e consertar o muro. Cinco frentes e cinco chefes num jogo de pistola.',
+    de: 'Die Schneemann-Armee marschiert aufs Dorf zu! Mitten hält die Schneemauer: zielen, werfen, halten für einen Riesenball, ducken zum Bällemachen und Mauerflicken. Fünf Fronten und fünf Bosse in einem Lightgun-Shooter.',
+    ru: 'Армия Снеговиков идёт на деревню! Миттен держит снежную стену: целься, бросай, держи для большого кома, пригибайся, чтобы лепить снежки и чинить стену. Пять фронтов и пять боссов в тире с пистолетом.',
+    tr: 'Kardan Adam Ordusu köye yürüyor! Mitten kar duvarını tutuyor: nişan al, fırlat, dev top için basılı tut, eğilip kartopu yap ve duvarı onar. Beş cephe ve beş patronlu bir tabanca atış oyunu.',
+    id: 'Pasukan Manusia Salju menyerbu desa! Mitten menjaga tembok salju: bidik, lempar, tahan untuk bola raksasa, merunduk untuk membuat bola dan memperbaiki tembok. Lima front dan lima bos dalam game tembak pistol.',
+    hi: 'स्नोमैन सेना गाँव पर चढ़ आई! मिटन बर्फ़ की दीवार के पीछे से निशाना लगाकर गोले फेंकती है। दबाए रखो तो बड़ा गोला, झुककर गोले बनाओ और दीवार ठीक करो। पाँच मोर्चे और पाँच बॉस वाला गन शूटर।',
+    ar: 'جيش رجال الثلج يزحف نحو القرية! تحمي ميتن الجدار الثلجي: صوّب وارمِ، واضغط مطولًا لكرة عملاقة، وانحنِ لتصنع الكرات وترمّم الجدار. خمس جبهات وخمسة زعماء في لعبة تصويب بالمسدس.',
   },
 };
 window.BB_LIB = { GENRE, BLURB };

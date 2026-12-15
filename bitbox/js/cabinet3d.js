@@ -55,6 +55,7 @@ const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 // where an alpha's sticker sits on the sides: its height, how far forward of the back and how high above the plinth (units)
 const ALPHA_SIDE = { h: 0.72, z: 2.55, y: 1.3 };
 const THEMES = {
+  snow: { body: '#e9f1ff', trim: '#e2343f', ink: '#14214a', ball: '#ffc42e' },     // packed-snow white, scarf red
   mochi: { body: '#f3ead6', trim: '#e23a55', ink: '#2a1a3a', ball: '#e23a55' },    // rice-cake cream, crimson lacquer
   ghost: { body: '#16131d', trim: '#7cf0a8', ink: '#0b0a10', ball: '#7cf0a8' },    // midnight black, ghost-light green
   sonar: { body: '#14397c', trim: '#ffc22e', ink: '#0a1830', ball: '#ffc22e' },    // deep-sea navy, buoy yellow
@@ -528,7 +529,10 @@ function build(main, lod = 0) {
 
   /* ---- control panel ---- */
   const cpLen = Math.hypot(C.cpz - C.cpBack, bot - C.cpTop), cpAng = Math.atan2(bot - C.cpTop, C.cpz - C.cpBack);
-  const L = art.layoutPanel || { stick: [-2.05, 0.05], a: [1.2, 0.14], b: [1.85, -0.1], start: [-0.1, -0.42] };
+  // a gun cabinet (games.js gun: SNOWBALL FRONT): the toy blaster lies in its holster where the lever would stand, its
+  // trigger is A; the one big button on the right is B, START between them
+  const GUN = !!art.gun;
+  const L = art.layoutPanel || (GUN ? { stick: [-1.3, -0.12], a: null, b: [1.45, 0.04], start: [0.05, -0.42] } : { stick: [-2.05, 0.05], a: [1.2, 0.14], b: [1.85, -0.1], start: [-0.1, -0.42] });
   const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); }, { lod: LOD_SMALL });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [ink, ink, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), ink, ink, ink]);
@@ -548,7 +552,36 @@ function build(main, lod = 0) {
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4 * MM, 4 * MM, 36 * MM, 14), chrome); shaft.position.y = 19 * MM;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(17.5 * MM, 28, 16), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 46.5 * MM;
   stick.add(washer, shaft, ball); Cab._stick = stick;
-  onPanel(L.stick[0], L.stick[1], stick);
+  if (!GUN) onPanel(L.stick[0], L.stick[1], stick);
+  else {
+    // the blaster (mm, its own frame: barrel along -z, its top +y), laid on its side in a black moulded cradle, the
+    // cable running from the butt of the grip into the panel
+    const gm = (c, r = 0.32) => mat({ color: c, roughness: r, envMapIntensity: 1 });
+    const gRed = gm(0xe2343f), gYel = gm(0xffc42e, 0.28), gBlu = gm(0x3b6fe0, 0.4), gInk = mat({ color: 0x15131c, roughness: 0.55 }), gCrd = mat({ color: 0x1c2a5c, roughness: 0.5 });
+    const mesh = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x * MM, y * MM, z * MM); o.rotation.set(rx, ry, rz); return o; };
+    const cyl = (r0, r1, len, seg = 28) => new THREE.CylinderGeometry(r0 * MM, r1 * MM, len * MM, seg);
+    const rbox = (w, h, d, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: d - 6, bevelEnabled: true, bevelThickness: 3, bevelSize: 3, bevelSegments: 3, curveSegments: 6 }); geo.translate(0, 0, -(d - 6) / 2); geo.scale(MM, MM, MM); return geo; };
+    const gun = new THREE.Group();
+    gun.add(mesh(cyl(21, 23, 200), gRed, 0, 0, -50, Math.PI / 2));                 // the barrel
+    gun.add(mesh(cyl(27, 27, 18), gYel, 0, 0, -152, Math.PI / 2));                 // the muzzle ring
+    gun.add(mesh(new THREE.TorusGeometry(19 * MM, 4 * MM, 10, 28), gInk, 0, 0, -161));   // and its dark mouth
+    gun.add(mesh(cyl(31, 31, 52, 6), gYel, 0, 10, -14, Math.PI / 2));            // the drum (hexagonal)
+    gun.add(mesh(rbox(46, 60, 84, 12), gRed, 0, -6, 66, 0, Math.PI / 2 * 0));       // the receiver
+    const grip = mesh(rbox(40, 108, 46, 14), gBlu, 0, -72, 82, -0.32); gun.add(grip);
+    gun.add(mesh(new THREE.BoxGeometry(8 * MM, 24 * MM, 10 * MM), gYel, 0, -40, 40, -0.2));   // the trigger
+    gun.add(mesh(new THREE.TorusGeometry(20 * MM, 4 * MM, 8, 24, Math.PI), gBlu, 0, -38, 38, 0, Math.PI / 2, Math.PI));   // its guard
+    gun.add(mesh(new THREE.SphereGeometry(9 * MM, 16, 10), gYel, 0, 32, 70));        // the sight
+    const cable = new THREE.CatmullRomCurve3([[0, -128, 104], [0, -150, 150], [0, -140, 210], [0, -110, 250]].map(([x, y, z]) => new THREE.Vector3(x * MM, y * MM, z * MM)));
+    gun.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 24, 5 * MM, 8), gInk));
+    gun.rotation.z = Math.PI / 2;                                                 // on its side: its top to the cabinet's middle
+    gun.position.set(-38 * MM, 36 * MM, -14 * MM);
+    const holster = new THREE.Group();
+    holster.add(mesh(rbox(200, 320, 12, 26), gCrd, 0, 6, 0, -Math.PI / 2));           // the cradle's floor
+    for (const sx of [-1, 1]) holster.add(mesh(rbox(16, 290, 30, 7), gCrd, sx * 92, 15, -6, -Math.PI / 2));   // its two walls
+    holster.add(gun); holster.scale.setScalar(0.82); Cab._stick = holster;   // a toy of about 27 cm
+    onPanel(L.stick[0], L.stick[1], holster);
+  }
   // buttons: Sanwa OBSF-30 — the snap-in body's flange and the plunger in the same coloured plastic; a low φ33 flange
   // rounded over to a φ26 mouth, the φ24 plunger standing 3.5 mm proud of it, its rim rounded and its face a shallow dish
   const BEZEL = [[16.5, 0], [16.5, 0.5], [16.2, 1.6], [15.4, 2.3], [14.2, 2.6], [13.2, 2.4], [13, 1.4], [12.4, 1.2]];
@@ -557,7 +590,9 @@ function build(main, lod = 0) {
     const gq = new THREE.Group(), m = mat({ color, roughness: 0.24, envMapIntensity: 1.1 });
     gq.add(new THREE.Mesh(lathe(BEZEL), m), new THREE.Mesh(lathe(PLUNGER), m)); return gq;
   };
-  onPanel(L.a[0], L.a[1], btn(0xffc81e)); onPanel(L.b[0], L.b[1], btn(0x22b8e8));
+  if (L.a) onPanel(L.a[0], L.a[1], btn(0xffc81e));
+  if (GUN) { const big = btn(0x3b6fe0); big.scale.setScalar(2.3); onPanel(L.b[0], L.b[1], big); }   // the big DUCK button (φ76)
+  else onPanel(L.b[0], L.b[1], btn(0x22b8e8));
   // 1P START: a lit push button in the manner of a coin door's reject button (こあ 2026-12-12「スタートボタンもデザイン性
   // 高く、赤黒白系」): a square housing of matte black plastic, chamfered, and set down inside its window a red lit face with
   // white lettering between double rules
