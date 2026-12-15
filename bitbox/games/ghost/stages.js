@@ -170,6 +170,29 @@ const DEFS = [
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55 },
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
 ];
+// ---- the sixteen stages (こあ 2026-12-15「16面くらいの構成で」): four floors of MOONLIGHT MANOR, four stages each, the
+// fourth one a boss. Still being built: only with ?gt16 in the address (ST.MAP16). Stages not drawn yet stand in with
+// an existing course (their make) until theirs is ready.
+const DEFS16 = [
+  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60 },
+  { make: c1, name: 'CAROUSEL CIRCLE', theme: 'midway', music: 'st1', par: 60 },
+  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60 },
+  { make: c2, name: 'SWAN LAKE', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c2, name: 'CLOCKWORK FUNHOUSE', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c3, name: 'TOY FACTORY', theme: 'circus', music: 'st3', par: 60 },
+  { make: c1, name: 'FERRIS WHEEL', theme: 'midway', music: 'st1', par: 60 },
+  { make: c1, name: 'STARLIGHT COASTER', theme: 'midway', music: 'st1', par: 60 },
+  { make: c2, name: 'FIREWORK PIER', theme: 'midway', music: 'st2', par: 60 },
+  { make: c3, name: 'SKY STAGE', theme: 'circus', music: 'st3', par: 60 },
+  { make: c5, name: 'GRAVEYARD GARDEN', theme: 'manor', music: 'st5', par: 80 },
+  { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
+  { make: c4, name: 'THE ATTIC', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
+];
+const MAP16 = typeof location !== 'undefined' && /[?&]gt16\b/.test(location.search || '') ? { boss: [3, 7, 11, 15] } : null;
+if (MAP16) DEFS.splice(0, DEFS.length, ...DEFS16);
 function build(i) { const d = DEFS[i]; return finish(d.make(), { name: d.name, theme: d.theme, music: d.music, n: i }); }
 
 /* ---------------- the tutorial: ten short lessons on real track (claude/bitbox-ghost-spec.md §12) ----------------
@@ -225,5 +248,5 @@ function buildTut(i) { const d = TUT[i]; return finish(d.make(), { name: 'TUTORI
 // full speed and brake all ×1.1 on the 2nd loop, ×1.2 from the 3rd. tools/bitbox-ghost-reach.js drives every loop's speed.
 function roundScale(round) { return round >= 3 ? 1.2 : round === 2 ? 1.1 : 1; }
 function setSpeeds(L, round, easy) { const K = root.GhostPhys.K, s = easy ? 1 : roundScale(round); L.cruise = (easy ? 1.45 : K.CRUISE) * s; L.fast = K.FAST * s; L.slow = K.SLOW * s; return L; }
-root.GhostStages = { DEFS, build, count: DEFS.length, TUT, buildTut, buildBonus, roundScale, setSpeeds };
+root.GhostStages = { DEFS, DEFS16, MAP16, build, count: DEFS.length, TUT, buildTut, buildBonus, roundScale, setSpeeds };
 })(typeof window !== 'undefined' ? window : globalThis);

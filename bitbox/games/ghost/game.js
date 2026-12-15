@@ -271,6 +271,7 @@ const G = {
     if (S.mode === 'entry') return this.stepEntry();
     if (S.mode === 'select') return this.stepSelect();
     if (S.mode === 'continue') return this.stepContinue();
+    if (S.mode === 'map') { S.frame++; if (S.t === 40 && S.stage > 0) Chip.sfx('battery'); if (S.t > 70 && S.t < 150 && S.t % 10 === 0) Chip.sfx('tick'); if (S.t === 150) Chip.sfx('cp'); if (S.t > 330 || (S.t > 40 && (IN.p('a') || IN.p('st')))) this.loadStage(true); return; }
     if (S.mode === 'opening' || S.mode === 'ending') return this.stepStory();
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
@@ -707,7 +708,9 @@ const G = {
     if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
       if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; this.loadStage(true); return; }
       if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
-      S.stage++; this.loadStage(true);
+      S.stage++;
+      if (ST.MAP16) { S.mode = 'map'; S.t = 0; return; }   // the manor map first, then the next stage
+      this.loadStage(true);
     }
   },
   /* ---------------- the story ---------------- */
@@ -778,6 +781,7 @@ const G = {
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
     if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
+    if (S.mode === 'map') return this.drawMap(D.g, S.stage, S.t);
     if (S.mode === 'gameover' && S.fin) return this.drawTheEnd();
     D.clear('0');
     const sh = S.shake ? [(S.frame * 7 % 5) - 2, (S.frame * 3 % 5) - 2] : [0, 0];
@@ -1381,7 +1385,7 @@ const G = {
     }
     // the line under it
     if (t > 46 && t < 96) {
-      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() ? JA.intro[S.stage] : INTRO_Q[S.stage]);
+      const y = py + ph + 58, q = S.bonusRun ? (this.ja() ? JA.bonus : 'CATCH THEM BEFORE THE LIGHT RUNS OUT!') : again ? (this.ja() ? JA.again : 'TRY AGAIN!') : (this.ja() && JA.intro[S.stage] && !ST.MAP16 ? JA.intro[S.stage] : ST.DEFS[S.stage].q || INTRO_Q[S.stage] || INTRO_Q[0]);
       const blink = t < 52 && (t >> 1) & 1;
       const qw = (this.ja() ? this.jw(q) : D.tw(q)) + 16; D.rect(160 - (qw >> 1), y - 5, qw, 17, '1'); K.dith(160 - (qw >> 1) - 4, y - 5, 4, 17, '1', 8); K.dith(160 + (qw >> 1), y - 5, 4, 17, '1', 8);
       if (!blink) { if (this.ja()) this.jtext(q, 160, y - 4, 'm', { a: 'c' }); else D.text(q, 160, y, 'm', { a: 'c' }); }
@@ -1762,6 +1766,125 @@ const G = {
       const bd = S.board || 'normal';
       D.text('BEST 10', 160, 8, 'x', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : bd === 'easy' ? 'C' : 'm', { a: 'c' });
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
+    }
+  },
+  /* ---------------- the manor map between stages (こあ 2026-12-15「ステージマップみたいなのを見せる（屋敷を模した物）」) ----
+     MOONLIGHT MANOR seen from the front: four floors of four windows, one window for each stage. The ghost train climbs
+     the manor on a rail along the ledges (1F left→right, 2F right→left, …, a stair of track up the side between floors).
+     A cleared window glows and its ghosts are home again; the stage just cleared lights up as its ghosts fly in, then
+     the cart rides on to the next window. A skips. (ST.MAP16: only with the sixteen stages) */
+  mapWin(i) {   // the window of stage i (0-15): its centre and its ledge
+    const fl = i >> 2, k = i & 3, col = fl & 1 ? 3 - k : k;
+    return { x: 82 + col * 52, y: 186 - fl * 34, ly: 199 - fl * 34, fl, col };
+  },
+  // the cart's way from stage a's window to stage b's (along the ledge, up the stair of track at the side)
+  mapPath(a, b) {
+    const pts = []; for (let i = a; i <= b; i++) { const w = this.mapWin(i); pts.push([w.x, w.ly]); if (i < b && (i & 3) === 3) { const sx = (w.fl & 1) ? 44 : 276; pts.push([sx, w.ly], [sx, w.ly - 34]); } }
+    let len = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); len += l; }
+    return { pts, seg, len, at(k) { let d = k * len; for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const f = seg[i] ? Math.min(1, d / seg[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; } d -= seg[i]; } return pts[pts.length - 1]; } };
+  },
+  // the still parts, baked once: sky, moon, hill, the house, its ledges, the stairs of track, the plaques
+  bakeMap() {
+    const [c, g] = canvas(SW, SH);
+    skyBands(g, 240, ['0', 'I', 'I', 'H']); stars(g, 150, 70, 21); moon(g, 40, 38, 14);
+    // far trees and the hill
+    for (let x = 0; x < 320; x += 6) { const h = 14 + hsh(x, 5) * 16; R(g, x, 206 - h, 7, h, '1'); disc(g, x + 3, 206 - h, 4, '1'); }
+    R(g, 0, 204, 320, 36, 'k'); dither(g, 0, 204, 320, 2, 'j', 0);
+    for (let x = 4; x < 320; x += 9) R(g, x, 206 + (x % 3), 1, 1, 'j');
+    // the house: body with boards
+    R(g, 54, 64, 212, 143, '1'); R(g, 56, 66, 208, 140, 'v');
+    for (let y = 68; y < 206; y += 3) R(g, 56, y, 208, 1, 'H');
+    for (let fl = 0; fl < 4; fl++) { const y = 206 - fl * 34; dither(g, 56, y - 6, 208, 4, 'I', fl); }
+    // ledges (the track runs on them) with little posts
+    for (let fl = 0; fl < 4; fl++) { const y = 199 - fl * 34; R(g, 50, y + 1, 220, 3, '1'); R(g, 50, y + 1, 220, 1, 'e'); for (let x = 54; x < 268; x += 12) R(g, x, y + 4, 2, 4, '1'); R(g, 50, y - 1, 220, 2, '9'); R(g, 50, y - 1, 220, 1, '8'); }
+    // the stairs of track up the sides: 1F→2F on the right, 2F→3F on the left, 3F→4F on the right
+    for (let fl = 0; fl < 3; fl++) { const sx = fl & 1 ? 44 : 276, y = 199 - fl * 34; R(g, sx - 2, y - 34, 4, 36, '1'); R(g, sx - 1, y - 33, 2, 34, '9'); for (let k = 0; k < 34; k += 4) R(g, sx - 3, y - k, 6, 1, 'e'); R(g, (fl & 1) ? sx : 266, y - 1, 10, 2, '9'); R(g, (fl & 1) ? sx : 266, y - 35, 10, 2, '9'); }
+    // roof: a mansard with slates, two gables, chimneys, the tower in the middle
+    poly(g, [[46, 66], [70, 40], [250, 40], [274, 66]], '1'); poly(g, [[50, 64], [72, 42], [248, 42], [270, 64]], '2');
+    for (let y = 45; y < 64; y += 4) for (let x = 60 + ((y >> 2) & 1) * 4; x < 262; x += 8) { const l = 72 - (y - 42) * 1.05, r = 248 + (y - 42) * 1.05; if (x > l && x + 6 < r) R(g, x, y, 6, 1, '3'); }
+    for (const gx of [92, 228]) { poly(g, [[gx - 16, 46], [gx, 26], [gx + 16, 46]], '1'); poly(g, [[gx - 13, 45], [gx, 29], [gx + 13, 45]], 'H'); disc(g, gx, 39, 4, '1'); disc(g, gx, 39, 3, 'I'); R(g, gx - 1, 26, 2, 3, '1'); }
+    for (const cx of [72, 248]) { R(g, cx - 4, 24, 9, 20, '1'); R(g, cx - 3, 25, 7, 19, 'e'); R(g, cx - 5, 22, 11, 3, '1'); for (let y = 28; y < 44; y += 4) R(g, cx - 3, y, 7, 1, 'f'); }
+    // the tower: a narrow body, a clock, a spire with a weathervane
+    R(g, 142, 14, 36, 54, '1'); R(g, 144, 16, 32, 52, 'v'); for (let y = 18; y < 66; y += 3) R(g, 144, y, 32, 1, 'H');
+    poly(g, [[138, 16], [160, -6], [182, 16]], '1'); poly(g, [[141, 15], [160, -3], [179, 15]], '2');
+    R(g, 159, -8, 2, 6, '1'); R(g, 156, -6, 8, 1, '8');
+    disc(g, 160, 34, 11, '1'); disc(g, 160, 34, 9, 'E'); disc(g, 160, 34, 8, 'D');
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; R(g, 160 + Math.cos(a) * 7, 34 + Math.sin(a) * 7, 1, 1, '1'); }
+    // the front door at the bottom middle (the station: the train starts and ends here)
+    R(g, 150, 176, 20, 30, '1'); R(g, 152, 178, 16, 28, 'e'); R(g, 159, 178, 2, 28, 'f'); disc(g, 160, 178, 8, '1'); disc(g, 160, 178, 6, 'e'); R(g, 165, 192, 2, 2, 'm');
+    // plaques under the windows with the stage numbers
+    const prev = D.use(g);
+    for (let i = 0; i < 16; i++) { const w = this.mapWin(i), px = w.x + 19; R(g, px - 7, w.y - 1, 14, 9, '1'); R(g, px - 6, w.y, 12, 7, 'F'); R(g, px - 6, w.y, 12, 1, 'E'); D.text(String(i + 1), px + 1, w.y + 1, 'D', { a: 'c' }); }
+    // ivy up the left corner and over the door
+    for (let k = 0; k < 90; k++) { const y = 206 - k * 1.4, x = 58 + Math.sin(k / 5) * 3 + hsh(k, 8) * 3; R(g, x, y, 2, 2, hsh(k, 9) < 0.5 ? 'i' : 'j'); }
+    for (let k = 0; k < 24; k++) { const a = k / 23 * Math.PI; R(g, 160 + Math.cos(a) * 11, 178 - Math.sin(a) * 11, 2, 2, k & 1 ? 'i' : 'j'); }
+    D.use(prev);
+    // an iron fence along the bottom and two graves
+    for (let x = 0; x < 320; x += 5) { R(g, x, 214, 1, 14, '1'); R(g, x - 1, 213, 3, 1, '1'); } R(g, 0, 218, 320, 1, '1'); R(g, 0, 225, 320, 1, '1');
+    for (const gx of [22, 296]) { R(g, gx - 5, 196, 10, 12, '1'); disc(g, gx, 196, 5, '1'); R(g, gx - 4, 196, 8, 11, '9'); disc(g, gx, 196, 4, '9'); R(g, gx - 1, 194, 2, 6, '1'); R(g, gx - 3, 196, 6, 1, '1'); }
+    return c;
+  },
+  drawMapWin(g, i, st, t) {
+    // st: 0 not yet, 1 the next stage (the ghosts are in there), 2 home again (lit)
+    const w = this.mapWin(i), x = w.x, y = w.y, boss = ST.MAP16 && ST.MAP16.boss.includes(i);
+    R(g, x - 11, y - 14, 22, 28, boss ? 'q' : '1'); disc(g, x, y - 8, 11, boss ? 'q' : '1');
+    R(g, x - 9, y - 8, 18, 20, '1'); disc(g, x, y - 8, 9, '1');
+    const glass = (c) => { R(g, x - 8, y - 8, 16, 19, c); disc(g, x, y - 8, 8, c); };
+    if (st === 2) {
+      // warm light, drawn curtains, a ghost at home
+      for (let k = 2; k >= 1; k--) { fill(g, 'n'); for (let dy = -22; dy <= 22; dy++) for (let dx = -18; dx <= 18; dx++) if (((dx + dy) & 1) === 0 && Math.hypot(dx, (dy + 2) * 0.8) < 14 + k * 4 && Math.hypot(dx, (dy + 2) * 0.8) >= 12 + k * 4 - 4 && Math.abs(dx) > 10) g.fillRect(x + dx, y + dy, 1, 1); }
+      glass('m'); R(g, x - 8, y + 3, 16, 8, 'n'); disc(g, x, y - 8, 6, 'l'); R(g, x - 6, y - 8, 12, 8, 'l');
+      R(g, x - 8, y - 12, 3, 23, 'q'); R(g, x + 5, y - 12, 3, 23, 'q'); R(g, x - 8, y - 12, 1, 23, 'r'); R(g, x + 7, y - 12, 1, 23, 'r');
+      const b = (t >> 4) & 1;
+      disc(g, x, y - 1 + b, 4, '7'); R(g, x - 4, y - 1 + b, 9, 6, '7'); R(g, x - 4, y + 5 + b, 2, 1, 'l'); R(g, x, y + 5 + b, 2, 1, 'l'); R(g, x + 3, y + 5 + b, 2, 1, 'l');
+      R(g, x - 2, y - 1 + b, 1, 1, '1'); R(g, x + 2, y - 1 + b, 1, 1, '1'); R(g, x - 1, y + 1 + b, 3, 1, 't');
+      R(g, x - 1, y + 11, 2, 1, '1'); R(g, x - 9, y + 11, 18, 2, 'E');
+    } else {
+      glass('I'); dither(g, x - 8, y - 4, 16, 14, '2', i);
+      R(g, x - 1, y - 16, 2, 28, '1'); R(g, x - 8, y + 1, 16, 2, '1');
+      if (st === 1) {
+        // the ghosts of the next stage peek out
+        const on = (t >> 3) & 1; glass(on ? 'u' : 'v'); dither(g, x - 8, y - 4, 16, 14, 'H', i);
+        R(g, x - 1, y - 16, 2, 28, '1'); R(g, x - 8, y + 1, 16, 2, '1');
+        for (const [ex, ey] of [[-5, -6], [3, 5], [4, -9]]) if (((t + ex * 7) % 50) > 6) { R(g, x + ex, y + ey, 1, 2, 'x'); R(g, x + ex + 2, y + ey, 1, 2, 'x'); }
+      }
+      R(g, x - 9, y + 11, 18, 2, '9');
+    }
+    if (boss && st !== 2) { // a crest over a boss's window: a red star
+      const c = st === 1 && (t >> 3) & 1 ? 'm' : 'p'; poly(g, [[x, y - 24], [x + 2, y - 20], [x + 6, y - 20], [x + 3, y - 17], [x + 4, y - 13], [x, y - 15], [x - 4, y - 13], [x - 3, y - 17], [x - 6, y - 20], [x - 2, y - 20]], c);
+    }
+  },
+  // the map screen: done = stages cleared this loop (the window done-1 lights up now), t = frames shown
+  drawMap(g, done, t) {
+    if (!this._map) this._map = this.bakeMap();
+    g.drawImage(this._map, 0, 0);
+    // bats wheel round the tower
+    for (let k = 0; k < 4; k++) { const a = t / 40 + k * 1.6, bx = 160 + Math.cos(a) * (40 + k * 9), by = 20 + Math.sin(a * 1.3) * 10 + k * 3, f = ((t >> 2) + k) & 1; R(g, bx - 1, by, 3, 2, '1'); R(g, bx - 4, by - (f ? 2 : 0), 3, 1, '1'); R(g, bx + 2, by - (f ? 2 : 0), 3, 1, '1'); }
+    const lightAt = 40, rideA = 70, rideB = 150, just = done - 1;
+    for (let i = 0; i < 16; i++) {
+      const st = i < just || (i === just && t >= lightAt) ? 2 : i === done && t >= rideB ? 1 : (i === done && done === 0) ? 1 : 0;
+      this.drawMapWin(g, i, st, t);
+    }
+    // the ghosts of the stage just cleared fly home into their window, with a flash as it lights
+    if (just >= 0 && t < lightAt + 10) {
+      const w = this.mapWin(just);
+      for (let k = 0; k < 6; k++) { const f = Math.max(0, Math.min(1, (t - k * 4) / 30)); if (f <= 0 || f >= 1) continue; const sx = 160 + (k - 2.5) * 24, sy = 250, px = sx + (w.x - sx) * f, py = sy + (w.y - sy) * f - Math.sin(f * Math.PI) * 30; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', px - 4, py - 4, { s: 0.5 }); }
+      if (t >= lightAt && t < lightAt + 10) { g.globalAlpha = 1 - (t - lightAt) / 10; disc(g, w.x, w.y - 2, 16, 'l'); g.globalAlpha = 1; }
+    }
+    // the cart: rides from the window just cleared to the next one
+    const from = Math.max(0, just), to = Math.min(15, done), P = this.mapPath(from, to);
+    const k = done === 0 ? 1 : Math.max(0, Math.min(1, (t - rideA) / (rideB - rideA))), e = k * k * (3 - 2 * k), [cx, cy] = P.at(e);
+    const bob = k > 0 && k < 1 ? ((t >> 2) & 1) : 0;
+    R(g, cx - 6, cy - 6 - bob, 12, 5, '1'); R(g, cx - 5, cy - 5 - bob, 10, 3, 'q'); R(g, cx - 5, cy - 5 - bob, 10, 1, 'p');
+    R(g, cx - 4, cy - 1 - bob, 2, 2, '1'); R(g, cx + 2, cy - 1 - bob, 2, 2, '1');
+    R(g, cx - 2, cy - 10 - bob, 5, 4, '1'); R(g, cx - 1, cy - 9 - bob, 3, 3, 'G'); R(g, cx - 2, cy - 11 - bob, 6, 2, 'm'); R(g, cx - 4, cy - 9 - bob, 2, 3, 'd');
+    if (this.S.lit !== undefined && k >= 1 && (t >> 4) & 1) { g.globalAlpha = 0.5; fill(g, 'l'); g.beginPath(); g.moveTo(cx + 3, cy - 8); g.lineTo(cx + 18, cy - 13); g.lineTo(cx + 18, cy - 3); g.fill(); g.globalAlpha = 1; }
+    // the titles
+    D.text('MOONLIGHT MANOR', 160, 2, 'm', { a: 'c' });
+    if (this.S.round > 1) D.text('ROUND ' + this.S.round, 300, 2, 'x', { a: 'r' });
+    if (t >= (done ? rideB : 10)) {
+      const d = ST.DEFS[Math.min(done, ST.count - 1)], fl = ['1F', '2F', '3F', '4F'][done >> 2];
+      R(g, 40, 228, 240, 12, '1'); D.text(fl + '  STAGE ' + (done + 1) + '  ' + d.name, 160, 230, (t >> 4) & 1 ? 'l' : '7', { a: 'c' });
     }
   },
   drawStory() {
