@@ -9,7 +9,9 @@
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 // [action, default keys, group]
 const ACTIONS = [
-  ['play', ['Space'], 'trans'], ['home', ['Home'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['follow', ['KeyF'], 'trans'],
+  ['play', ['Space'], 'trans'], ['home', ['Home', 'KeyW'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['follow', ['KeyF'], 'trans'],
+  ['barPrev', ['Comma'], 'trans'], ['barNext', ['Period'], 'trans'],
+  ['solo', ['KeyS'], 'track'], ['mute', ['KeyM'], 'track'],
   ['undo', ['Mod+KeyZ'], 'edit'], ['redo', ['Mod+Shift+KeyZ', 'Mod+KeyY'], 'edit'],
   ['copy', ['Mod+KeyC'], 'edit'], ['cut', ['Mod+KeyX'], 'edit'], ['paste', ['Mod+KeyV'], 'edit'], ['pasteLink', ['Mod+Shift+KeyV'], 'edit'],
   ['dup', ['Mod+KeyD'], 'edit'], ['link', ['Mod+KeyL'], 'edit'], ['unlink', ['Mod+Shift+KeyL'], 'edit'],
