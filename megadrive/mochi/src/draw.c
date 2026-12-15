@@ -675,8 +675,8 @@ static __attribute__((noinline)) void draw_clear(void) {   /* (not inlined: each
   /* the sprites: their tiles up under the shadow (the play's sprites are no longer drawn), Pyon's frames ahead */
   if (t == 30) { spr_reserve_end(BT_CL_NSPR); vdp_dma_vram(CL_SV * 32, BT_CL_SPR, 24 * 16); }
   else if (t == 31) vdp_dma_vram((CL_SV + 24) * 32, BT_CL_SPR + 24 * 8, (BT_CL_NSPR - 24) * 16);
-  else if (t == 34) spr_preload(F_PY_STAND_X2); else if (t == 35) spr_preload(F_PY_CHEER_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
-  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, BT_CL_PYX - 2, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);
+  else if (t == 34) spr_preload(F_PY_BANZAI1_X2); else if (t == 35) spr_preload(F_PY_BANZAI0_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
+  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_BANZAI0_X2 : F_PY_BANZAI1_X2, BT_CL_PYX - 6, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);   /* banzai (20 wide: 2 px left at ×2) */
   /* the PAID seal's sparkles, the stamp coming down on this stage's debt, the debts paid (red) */
   if (S.clearT && t >= S.clearT + 6 && t < S.clearT + 30) {
     const s8 *p = BT_CL_SPK + (u16)mulu16(S.stage, 480) + (u16)mulu16(t - S.clearT - 6, 20);
@@ -1353,7 +1353,7 @@ static void draw_player(s16 wx) {
     }
     if (S.fanT == 0 && P->st != ST_LAD && P->st != ST_POLE && (S.pow > 120 || ((S.frame >> 2) & 1))) spr_frame(F_FAN_ICO, x - (P->face > 0 ? 11 : -3), y - 15, 0);
   }
-  if (S.mode == M_CLEAR) f = ((S.t >> 4) & 1) ? F_PY_CHEER : F_PY_STAND;
+  if (S.mode == M_CLEAR) { u8 up = (S.t >> 4) & 1; spr_frame(up ? F_PY_BANZAI0 : F_PY_BANZAI1, x - 10, y - 16 - up, fl); return; }   /* banzai on the moon (20 wide) */
   else if (P->st == ST_LAD || P->st == ST_POLE) f = F_PY_CLIMB0 + (udiv16((u16)PX(P->y), 6) & 1);   /* (on a ladder y >= 0) */
   else if (S.fanT > 0) f = F_PY_FAN;
   else if (P->st == ST_AIR) f = P->vy < 0 ? F_PY_JUMP : F_PY_FALL;

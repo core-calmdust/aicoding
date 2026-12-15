@@ -73,7 +73,7 @@ class Bank:
         return bytes(b) + bytes(1024 - len(b))
 
 # name -> (group, palettes allowed, origin x, origin y)   origin = offset of the sprite's top-left from the actor's anchor
-PY = ['py_stand', 'py_blink', 'py_run0', 'py_run1', 'py_run2', 'py_run3', 'py_jump', 'py_fall', 'py_fan', 'py_ouch', 'py_cheer', 'py_climb0', 'py_climb1']
+PY = ['py_stand', 'py_blink', 'py_run0', 'py_run1', 'py_run2', 'py_run3', 'py_jump', 'py_fall', 'py_fan', 'py_ouch', 'py_cheer', 'py_climb0', 'py_climb1', 'py_banzai']   # (py_banzai: the stage clear, 12-14)
 TG = ['tg_idle0', 'tg_idle1', 'tg_throw', 'tg_angry', 'tg_fly0', 'tg_fly1']
 ITEMS = ['kaki', 'momo', 'taiyaki', 'sakura', 'carrot']
 R4_SHARED = ['fan_ico'] + ['meter%d' % n for n in range(1, 4)] + ['wind0', 'wind1'] + ['burst%d' % f for f in range(3)] + ['pop%d' % i for i in range(len(sprites_extra.POP_CELLS))]

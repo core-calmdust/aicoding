@@ -110,7 +110,7 @@ void bt_clear(void) {
     spr_frame(nod && ((t >> 3) & 1) ? F_CD_KING1 : F_CD_KING0, x1 - 46, BT_CL_KINGY, 0);
     spr_frame(F_BT_CL_SK0 + (t < 56 ? 0 : t - 56 > 24 ? 24 : t - 56), x0 - 20, 0, 0);
     { s16 hop = (t >> 4) & 1 ? bob(t, 8344, 3) : 0; if (hop > 0) hop = -hop;
-      spr_frame((t >> 4) & 1 ? F_PY_CHEER_X2 : F_PY_STAND_X2, x0 + 14, BT_CL_PYY + hop, 0); }
+      spr_frame((t >> 4) & 1 ? F_PY_BANZAI0_X2 : F_PY_BANZAI1_X2, x0 + 10, BT_CL_PYY + hop, 0); }   /* banzai (20 wide: 2 px left at ×2) */
   }
   for (i = 0; i < 6; i++) { s16 j = (s16)t - (36 + i * 3); if (j <= 0) continue; if (j > 14) j = 14;
     if (hw >= 140) spr_frame(F_BT_CL_G0 + i, BT_CL_X0 + i * 24, BT_CL_LY + CD_DROP[j], 0);   /* (open: nothing to cut) */
