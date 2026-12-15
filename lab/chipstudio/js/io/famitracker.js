@@ -379,6 +379,7 @@ function exportText(proj) {
     const cell = (c, r) => grid[c][r] || (grid[c][r] = { n: '...', i: -1, v: -1, fx: [] });
     IDS.forEach((id, c) => {
       const ch = chOf(id), kind = ch.kind; if (!CS.chipOn(proj, ch.chip)) return;
+      if (CS.mixOf(s, id) <= 0) return;   // (a fader at 0: the channel is silent)
       const groups = CS.chordGroups(CS.trackNotes(s, id), kind === 'dpcm').filter(g => g[0].t < s.len);
       const sticky = { arp: 0, vib: 0, port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 };
       groups.forEach((g, gi) => {
@@ -406,7 +407,7 @@ function exportText(proj) {
           C.i = instId(n.i, li, ch);
           if (kind === 'noise') C.n = hex(15 - (n.p & 15), 1) + '-#';
           else { if (n.p < 12 || n.p > 107) { warn.add('range'); C.n = '...'; C.i = -1; return; } C.n = NOTE[n.p % 12] + (Math.floor(n.p / 12) - 1); }
-          const vol = CS.noteVol(false, L, top); C.v = vol;
+          const vol = CS.mixVol(CS.noteVol(false, L, top), CS.mixOf(s, id)); C.v = vol;
           // the tracker's sticky effects: set when they change, cleared when the next note goes without
           let arp = 0; if (g.length > 1) { const o = g.map(m => (kind === 'noise' ? n.p - m.p : m.p - n.p)).filter(x => x > 0).sort((a, b) => a - b); if (o.length > 2 || o.some(x => x > 15)) warn.add('chord'); arp = ((o[0] || 0) << 4) | (o[1] || 0); }
           if (arp !== sticky.arp) { C.fx.push('0' + hex(arp, 2)); sticky.arp = arp; }

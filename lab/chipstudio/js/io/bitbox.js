@@ -115,7 +115,7 @@ function exportGame(proj, opts) {
     if (s.loop < 0) def.loop = false;
     const lines = {}, hasL = {};
     for (const id of ORDER) {
-      const tn = CS.trackNotes(s, id); if (!tn.length) continue;
+      const tn = CS.trackNotes(s, id); if (!tn.length || CS.mixOf(s, id) <= 0) continue;
       // one note a tick: notes that start together are a chord (its lowest note, the arpeggio in the instrument)
       const ns = CS.chordGroups(tn, id === 'DPCM').filter(g => g[0].t < s.len).map(g => {
         if (g.length === 1) return g[0];
@@ -132,7 +132,7 @@ function exportGame(proj, opts) {
         const I = proj.insts[n.i]; const li = I ? CS.layerOf(I, n.v) : 0; const L = I ? I.layers[li] : {};
         const fx = n.fx || {};
         if (I) { const nm = instName(n.i, li, n.chord && id !== 'DPCM' ? n.chord : null); if (cur.i !== nm) { mml += ' @' + nm; cur.i = nm; } }
-        const vol = CS.noteVol(id === 'DPCM', L, n);
+        const vol = CS.mixVol(CS.noteVol(id === 'DPCM', L, n), CS.mixOf(s, id));
         if (cur.v !== vol) { mml += ' v' + vol; cur.v = vol; }
         if ((fx.vd || 0) !== cur.vd || (fx.vs || 0) !== cur.vs) { mml += ' ~' + (fx.vd || 0) + ',' + (fx.vs || 0); cur.vd = fx.vd || 0; cur.vs = fx.vs || 0; }
         if ((fx.port || 0) !== cur.port) { mml += ' p' + (fx.port || 0); cur.port = fx.port || 0; }

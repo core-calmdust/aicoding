@@ -108,13 +108,13 @@ function compile(proj, song) {
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
   const ch = {};
   for (const c of CH) {
-    const notes = CS.trackNotes(song, c.id); if (!notes.length) { ch[c.id] = []; continue; }
+    const notes = CS.trackNotes(song, c.id), fader = CS.mixOf(song, c.id); if (!notes.length || fader <= 0) { ch[c.id] = []; continue; }
     const ev = [];
     // notes that start on the same tick form a chord: one event on the lowest note, the others as offsets (CS.chordOf)
     for (const g of CS.chordGroups(notes, c.kind === 'dpcm')) {
       const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);
       const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, top.v) : 0, L = inst ? inst.layers[li] : null;
-      const vol = CS.noteVol(c.kind === 'dpcm', L, top);
+      const vol = CS.noteVol(c.kind === 'dpcm', L, top) * fader;   // (the mixer's fader: a finer step than 0-15 here)
       const fx = n.fx || {};
       ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null, CS.fxMore(fx, c.kind)]);
     }
@@ -140,6 +140,16 @@ CS.fxMore = function (fx, kind) {
   if (o && o.nss && !o.ns) delete o.nss;
   return o;
 };
+// the mixer: a channel's fader (track.mix, % — 100 as written, 0 silent, up to 150), applied where the notes become the
+// chip's volume, so the NSF, the ROM and every export play the same balance. The triangle and DPCM have no volume:
+// for them it is on or off.
+CS.MIX_MAX = 150;
+CS.mixOf = function (song, id) {
+  const tr = song && song.tracks && song.tracks[id], m = tr && tr.mix != null ? Math.max(0, Math.min(CS.MIX_MAX, tr.mix)) / 100 : 1;
+  const c = CH.find(x => x.id === id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (m > 0 ? 1 : 0) : m;
+};
+// the 0-15 a fader leaves of a note's volume, where a whole number is wanted (the tracker's column, BITBOX's v)
+CS.mixVol = (vol, g) => (g === 1 || vol <= 0 ? vol : g <= 0 ? 0 : Math.max(1, Math.min(15, Math.round(vol * g))));
 // a note's volume 0-15: the velocity through the layer's curve, then an echo's fade (n.ea)
 CS.noteVol = function (dpcm, L, n) {
   if (dpcm) return 15;
@@ -271,8 +281,8 @@ class Voice {
       this.iv = nx;
     }
     let vol = this.vol;
-    if (x && x.vsl) { vol = Math.max(0, Math.min(15, this.vol + Math.trunc(this.vacc / 8))); this.vacc = Math.max(-128, Math.min(128, this.vacc + x.vsl)); }
-    const out = iv > 0 && vol > 0 ? Math.max(1, Math.ceil(iv * vol / 15)) : 0;
+    if (x && x.vsl) { vol = Math.max(0, Math.min(Math.max(15, this.vol), this.vol + Math.trunc(this.vacc / 8))); this.vacc = Math.max(-128, Math.min(128, this.vacc + x.vsl)); }
+    const out = iv > 0 && vol > 0 ? Math.min(15, Math.max(1, Math.ceil(iv * vol / 15 - 1e-9))) : 0;
     let arp = 0;
     if (inst.arp) { const [val, nx] = seq(inst.arp, this.ia, this.rel); arp = val; this.ia = nx; }
     if (this.cseq) { arp += this.cseq[Math.floor(this.cAge / (inst.cspd || 1)) % this.cseq.length]; this.cAge++; }
