@@ -501,7 +501,7 @@ static void step_shots(u8 on) {
 }
 
 /* ---- the stage hazards that wait for a fair moment (game.js cogLaunch, shellLaunch) ---- */
-static Shot *cog_launch(void) {
+Shot *cog_launch(void) {
   fx sx = S.camx + FXI(SW + 8), ry; u8 t, k, ok, gi; Shot *b;
   if (!path_get(1, PO_COG, 150, NULL)) return NULL;
   for (t = 50; t < 140 && t < cpaths_n[1]; t++) {

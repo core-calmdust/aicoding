@@ -7,6 +7,8 @@
 #include "gfx.h"
 #include "layer.h"
 
+static s8 sin_step(u16 a, u8 n) { return (s8)FRND(FMULI(fsinx(a), n)); }   /* round(sin a · n) */
+
 enum { BS_ENTER, BS_CLOSED, BS_OPEN, BS_DRIFT, BS_CHARGE, BS_SWING, BS_CHIME, BS_WIN, BS_DOOR };
 #define B (&S.boss)
 
@@ -117,6 +119,33 @@ static void step_ring(void) {
   }
 }
 
+
+/* ---------------- KING CUCKOO ---------------- */
+static void clock_bob(fx *x, fx *y) {   /* the pendulum's bob (the pivot 52 under it, the rod 50) */
+  u16 a = (u16)FINT(FMULI(B->pa, 10430));
+  *x = S.camx + B->sx + FMULI(fsinx(a), 50); *y = S.camy + B->sy + FXI(52) + FMULI(fcosx(a), 50);
+}
+static void step_clock(void) {
+  u8 fa = fast(), hard = !easy(); fx csy = S.C.y - S.camy, tx = FXI(196), ty = csy - FXI(124), bx, by;
+  if (ty < FXI(24)) ty = FXI(24);
+  ty += FMULI(fsinx((u16)(B->t * PER(46))), 4);
+  if (B->st != BS_CHIME) { B->ph += fa ? 683 : 546; B->pa = fmul(fsinx((u16)B->ph), fa ? FX(0.95) : FX(0.8)); }   /* (2π / 96, / 120) */
+  else B->pa = fmul(B->pa, FX(0.9));
+  if (B->st == BS_ENTER) { B->sx += fmul(tx - B->sx, FX(0.04)); B->sy = ty; if (B->t > 90) { B->st = BS_SWING; B->t = 0; } return; }
+  B->sx += fmul(tx + FMULI(fsinx((u16)(B->t * PER(80))), 14) - B->sx, FX(0.05)); B->sy += fmul(ty - B->sy, FX(0.08));
+  clock_bob(&bx, &by);
+  if (B->st == BS_SWING) {
+    if (in_beam(bx, by, FXI(9))) hit_on(bx + fmul(rngf(), FXI(12)) - FXI(6), by, 0, FX(1.4));
+    if (B->hp <= 0) { boss_die(bx, by); return; }
+    if (!(B->t % 60)) snd_sfx(SFX_TICK);
+    if (B->t > (fa ? 200 : 250)) { B->st = BS_CHIME; B->t = 0; B->cog = fa && hard ? 3 : 2; B->cogT = 0; snd_sfx(SFX_HAT); }
+  } else if (B->st == BS_CHIME) {
+    if (B->t == 12) { snd_sfx(SFX_CAPE); pop_add(POP_CUCKOO, S.camx + B->sx - FXI(4), S.camy + B->sy - FXI(20), 50, 'l'); }
+    if (B->t > 24 && B->cog > 0 && B->t - B->cogT > 26) { if (cog_launch()) { B->cog--; B->cogT = B->t; snd_sfx(SFX_TOSS); } }
+    if (B->t > 24 + 26 * 3 + 40 || (B->cog == 0 && B->t - B->cogT > 30)) { B->st = BS_SWING; B->t = 0; B->cyc++; B->cog = 0; }
+  }
+}
+
 /* ---------------- the step ---------------- */
 void boss_step(void) {
   const Cart *C = &S.C;
@@ -129,6 +158,7 @@ void boss_step(void) {
   if (B->dead) { if (++B->t2 == 150 && S.mode == M_PLAY) snd_play(SONG_OF(L->music)); return; }
   switch (B->k) {
   case BS_RING: step_ring(); break;
+  case BS_CLOCK: step_clock(); break;
   default: break;
   }
 }
@@ -172,11 +202,49 @@ static void draw_ring(void) {
   spr_frame(F_MN_BODY + umod32_16(udiv32_16((u32)f * 4244, 10000), 24), x, y, 0);
   spr_frame(F_MN_AURA + umod32_16(udiv32_16((u32)f * 8, 145), 8), x, y, 0);
 }
+static u8 txpal(u8 c) { u8 i; for (i = 0; TXC[i]; i++) if (TXC[i] == c) return TXPAL0 + i; return TXPAL0; }
+/* where to shine: a blinking arrow (and LIGHT IT! the first time round) at the weak point, while it is not being lit */
+static void light_it(s16 tx, s16 ty, s16 dy) {
+  if (B->dead || B->hit || !((S.frame >> 3) & 1) || S.mode != M_PLAY) return;
+  if (dy != 99) spr_frame_pal(F_POPW + POP_LIGHTIT - 1, tx - 12, ty + dy, 0, txpal('m'));
+  spr_frame(F_LARROW, tx, ty, 0);
+}
+static void draw_clock(void) {
+  s16 x = FRND(B->sx), y = FRND(B->sy) + VY0, f = S.frame, X, k, bx, by;
+  u8 chime = B->st == BS_CHIME, fl = B->hit && (f & 2), live = B->st == BS_SWING && !B->dead, out = 0;
+  u16 a = (u16)FINT(FMULI(B->pa, 10430));
+  bx = x + FRND(FMULI(fsinx(a), 50)); by = y + 52 + FRND(FMULI(fcosx(a), 50));
+  if (!B->dead) boss_bar(1, fdiv(B->hp, B->max));
+  if (live && !B->hit) light_it(bx - 13, by, B->cyc == 0 ? 12 : 99);
+  if (fade_hide()) return;
+  X = x + (chime ? sin_step((u16)(f * PER(2)), 1) : 0);
+  /* the dial's hands, the dial */
+  k = (s16)((u32)(u16)(f * (chime ? PER(3) : PER(12)) + 1024) >> 11); spr_frame(F_CK_MH + (k & 31), X, y + 31, 0);
+  k = (s16)((u32)(u16)(f * PER(70) + 1024) >> 11); spr_frame(F_CK_HH + (k & 31), X, y + 31, 0);
+  spr_frame(F_CK_DIAL + ((fast() || chime) ? 1 : 0) + (fl ? 2 : 0), X, y + 31, 0);
+  /* the door, the cuckoo out of it on the hour */
+  if (chime) { s16 o = (B->t - 8) * 2, o2 = (24 + 26 * 3 + 40 - B->t) * 2; if (o2 < o) o = o2; if (o > 14) o = 14; out = o > 0 ? o : 0; }
+  spr_frame(F_CK_DOOR + (out ? out - 1 + ((f >> 2) & 1) : 0), X, y, 0);
+  /* the dancers on the balcony */
+  { u16 tw = (u16)(f * (chime ? PER(6) : PER(40))); u8 s;
+    for (s = 0; s < 2; s++) spr_frame(F_CK_DNC, X + (s ? 17 : -17) + sin_step(tw + (s ? 32768U : 0), 6), y + 50, 0); }
+  if (((f >> 3) % 5) == 0) spr_frame(F_CK_TW, X, y, 0);
+  spr_frame(F_CK_HOUSE + (fl ? 1 : 0), X - 0, y, 0);
+  /* the pendulum: the bob, its glow, the rod */
+  spr_frame(F_CK_BOB + (fl ? 1 : 0) + (live ? 2 : 0) + (B->hit ? 4 : 0), bx, by, 0);
+  if (live) { s16 s = fsin((u16)(f * PER(6))); spr_frame(F_CK_BGLOW + (s < -8192 ? 0 : s < 0 ? 1 : s < 8192 ? 2 : 3), bx, by, 0); }
+  { s32 q = FINT(FMULI(B->pa, 40) + FX(0.5)) + 40; if (q < 0) q = 0; if (q > 80) q = 80; spr_frame(F_CK_ROD + q, x, y + 52, 0); }
+  /* the weights, the glow round it */
+  spr_frame(F_CK_WT + 3 + sin_step((u16)(f * PER(30)), 3), x, y, 0);
+  spr_frame(F_CK_WT + 10 + sin_step((u16)(f * PER(30) + 20861U), 3), x, y, 0);
+  spr_frame(F_CK_RING + ((f >> 3) & 1), x, y, 0);
+}
 void boss_draw(void) {
   if (B->waitLap) return;
   if (B->dead && B->t2 > 90) return;
   switch (B->k) {
   case BS_RING: draw_ring(); break;
+  case BS_CLOCK: draw_clock(); break;
   default: break;
   }
 }

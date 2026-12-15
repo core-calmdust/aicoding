@@ -147,6 +147,7 @@ void boss_start(void);
 void boss_reset(void);
 void boss_step(void);
 void boss_shift(fx dx);
+Shot *cog_launch(void);
 Ghost *gh_new(u8 k);
 /* front.c: the screens around the play */
 void step_attract(void);

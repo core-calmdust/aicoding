@@ -216,6 +216,35 @@ function pageCaptures(which) {
     'pmx'.split('').forEach((c, k) => cap(`mn_ball_${k}`, 16, 16, -8, -8, g => { disc(g, 0, 0, 3, '1'); disc(g, 0, 0, 2, c); R(g, -1, -1, 1, 1, '7'); }));
     ['m', 'l'].forEach((c, k) => cap(`mn_bglow_${k}`, 16, 16, -8, -8, g => disc(g, 0, 0, 5, c)));
     for (const k of [0, 1]) cap(`mn_wind_${k}`, 16, 16, -8, -8, g => { disc(g, 0, 0, 7, '1'); disc(g, 0, 0, 6, k ? 'q' : 'p'); R(g, -1, -4, 3, 5, '7'); R(g, -1, 2, 3, 2, '7'); });
+    // ---- KING CUCKOO: the dotted glow round it (2), each weight on its chain at each of its 7 heights, the pendulum's rod
+    // (81 angles, from the pivot), the bob's glow (4 breaths) and the bob (lit, live, hit), the house (lit or not), the
+    // crown's twinkle, a dancer, the door with the cuckoo out 0..14 (its beak open or shut), the dial (angry or not, lit
+    // or not; its hands are drawn on it: 32 angles each)
+    const CK = meth('drawCuckoo');
+    const ckRing = mk(CK, '    ', ['a ghostly glow round it']), ckWt = mk(CK, '    ', ['the weights on their chains']);
+    const ckDoor = mk(CK, '    ', ["the cuckoo's door"], 'const X = x;');
+    const CKD = meth('drawCuckoo'); CKD.body = CKD.body.replace(/\n\s*const ma = f \/ \(chime[^\n]*/, () => '');
+    if (CKD.body === CK.body) throw new Error('boss: the dial hands');
+    const ckDial = mk(CKD, '    ', ['the dial'], 'const X = x;');
+    const BC = o => Object.assign({ st: 'swing', t: 0, hp: 100, max: 100, sx: 0, sy: 0, pa: 0, hit: 0, dead: 0 }, o);
+    for (const k of [0, 1]) cap(`ck_ring_${k}`, 96, 80, -48, -8, g => ckRing.call(T({ frame: k * 8 }), g, 0, 0, BC({}), 0));
+    [[-15, 0], [15, 2]].forEach(([dx, ph], j) => { for (let o = -3; o <= 3; o++) {
+      let f = 0; while (Math.round(Math.sin(f / 30 + ph) * 3) !== o) f++;
+      cap(`ck_wt_${j * 7 + o + 3}`, 16, 56, dx - 8, 48, g => ckWt.call(T({ frame: f }), g, 0, 0, BC({}), 0));
+    } });
+    for (let k = 0; k <= 80; k++) { const pa = (k - 40) * 0.025; cap(`ck_rod_${k}`, 112, 64, -56, -4, g => { const bx = Math.round(Math.sin(pa) * 50), by = Math.round(Math.cos(pa) * 50); line(g, 0, 0, bx, by, '1', 2); line(g, 0, 0, bx, by, 'F'); }); }
+    [-1, -1 / 3, 1 / 3, 1].forEach((v, k) => cap(`ck_bglow_${k}`, 64, 64, -32, -32, g => { glow(g, 0, 0, 24 + v * 2, 'm', 0.5); glow(g, 0, 0, 14, 'l', 0.45); }));
+    for (let st = 0; st < 8; st++) { const fl = st & 1, live = st & 2, hit = st & 4; cap(`ck_bob_${st}`, 32, 32, -16, -16, g => {
+      disc(g, 0, 0, 9, '1'); disc(g, 0, 0, 8, fl ? '7' : live ? 'm' : 'F'); disc(g, -2, -2, 4, fl ? '7' : live ? 'l' : 'n'); disc(g, 2, 3, 3, live ? 'n' : 'f');
+      if (hit) { R(g, -4, -1, 3, 1, '1'); R(g, 2, -1, 3, 1, '1'); R(g, -1, 3, 3, 1, '1'); }
+      else { R(g, -4, -2, 2, 3, '1'); R(g, 2, -2, 2, 3, '1'); R(g, -1, 2, 3, 3, '1'); R(g, 0, 3, 1, 1, live ? 'q' : 'e'); } }); }
+    for (const fl of [0, 1]) cap(`ck_house_${fl}`, 128, 112, -64, -36, g => g.drawImage(G.baked(fl ? 'cuckooF' : 'cuckoo', 120, 104, 60, 34, (h, cx, cy) => G.cuckooHouse(h, cx, cy, fl)), -60, -34));
+    cap('ck_tw', 16, 16, -8, -36, g => { R(g, -1, -30, 3, 1, '7'); R(g, 0, -31, 1, 3, '7'); });
+    cap('ck_dnc', 16, 16, -8, -12, g => { R(g, -2, -7, 5, 6, '1'); R(g, -1, -7, 3, 5, '7'); R(g, -2, -2, 5, 1, '6'); R(g, -1, -5, 1, 1, '1'); R(g, 1, -5, 1, 1, '1'); R(g, -1, -1, 3, 1, '9'); });
+    for (let out = 0; out <= 14; out += 2) for (const op of [0, 1]) { if (!out && op) continue;
+      cap(`ck_door_${out ? out - 1 + op : 0}`, 48, 24, -40, -8, g => ckDoor.call(T({ frame: op * 4 }), g, 0, 0, BC(out ? { st: 'chime', t: 8 + out / 2 } : {}), 0)); }
+    for (let k = 0; k < 4; k++) cap(`ck_dial_${k}`, 32, 32, -16, -16, g => ckDial.call(T({ frame: 0 }), g, 0, -31, BC(k & 1 ? { hp: 10 } : {}), k >> 1));
+    for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; cap(`ck_mh_${k}`, 32, 32, -16, -16, g => { line(g, 0, 0, Math.cos(a) * 9, Math.sin(a) * 9, '1'); R(g, 0, 0, 1, 1, 'n'); }); cap(`ck_hh_${k}`, 32, 32, -16, -16, g => line(g, 0, 0, Math.cos(a) * 6, Math.sin(a) * 6, '1', 2)); }
   }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
