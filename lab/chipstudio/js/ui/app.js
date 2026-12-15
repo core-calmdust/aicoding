@@ -248,6 +248,34 @@ class App {
     if (this.S.pos > s.len) this.S.pos = 0;
     this.arrDone(dir > 0 ? B : { r0: B.r0, r1: B.r1, b0: B.b0, b1: B.b0 + 1, ar: B.r0, ab: B.b0 });
   }
+  /* ---------- sections (song.sections; CS.arr) ---------- */
+  secEdit(fn) { this.begin(); const s = this.song(); if (!Array.isArray(s.sections)) s.sections = []; fn(s); CS.arr.secClean(s); this.commit(); this.roll.dirty = true; }
+  secSet(k, o) { this.secEdit(s => { const S = CS.arr.secs(s, this.arr.nBars())[k]; if (S) Object.assign(s.sections[S.k], o); }); }
+  // a section from bar b (to b1: the one after starts there again), named and coloured after the ones there are
+  secAdd(b, b1) {
+    this.secEdit(s => {
+      const nb = this.arr.nBars(), cur = CS.arr.secAt(s, b, nb), used = s.sections.length;
+      s.sections = s.sections.filter(x => !(x.at > b && b1 != null && x.at < b1));
+      if (b1 != null && b1 < nb && !s.sections.some(x => x.at === b1)) { const back = cur || CS.arr.secAt(s, b1, nb); if (back) s.sections.push({ at: b1, name: back.name, color: back.color }); }
+      const ex = s.sections.find(x => x.at === b); if (ex) return;
+      s.sections.push({ at: b, name: T('secNames')[Math.min(used, T('secNames').length - 1)] || 'A', color: used % 10 });
+    });
+  }
+  // bars: the section's bars go too (in every channel), else only its mark (the bars join the one before)
+  secDel(k, bars) {
+    const nb = this.arr.nBars(), S = CS.arr.secs(this.song(), nb)[k]; if (!S) return;
+    if (!bars) { this.secEdit(s => { s.sections.splice(S.k, 1); }); return; }
+    this.begin(); CS.arr.bars(this.song(), S.at, -(S.end - S.at)); if (this.S.pos > this.song().len) this.S.pos = 0; this.arrDone({ r0: 0, r1: 0, b0: S.at, b1: S.at + 1, ar: 0, ab: S.at });
+  }
+  // a section to bar `to` (copy: a copy goes there); the song makes room, so nothing is written over
+  secMove(k, to, copy) {
+    const s = this.song(), nb = this.arr.nBars(), ids = Object.keys(s.tracks), S = CS.arr.secs(s, nb)[k]; if (!S) return;
+    const clip = CS.arr.grab(s, ids, this.arr.barAt(S.at), this.arr.barAt(S.end)), opt = this.arrInsts(clip, ids);
+    this.begin(); const at = CS.arr.secMove(s, k, to, copy, nb, ids, opt);
+    if (at === false) { this.pend = null; return; }
+    const n = this.channels().length; this.arrDone({ r0: 0, r1: n - 1, b0: at, b1: at + (S.end - S.at), ar: 0, ab: at });
+  }
+  secAuto() { this.secEdit(s => { s.sections = CS.arr.autoSections(s, null, T('secNames')[0]); }); this.toast(T('secAutoDone', { n: this.song().sections.length }), 2000); }
   /* ---------- notes ---------- */
   sortTrack(tr) { tr.notes.sort((a, b) => a.t - b.t || a.p - b.p); }
   addNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.touched(); return n; }
@@ -423,7 +451,7 @@ class App {
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnSong').onclick = () => this.songDialog();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr')), [[T('close')]]);
+    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpSec')), [[T('close')]]);
     const ls = $('#langSel'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
     ls.onchange = () => { const l = ls.value; T.set(l).then(() => { this.applyLang(); this.trkUI(); this.refreshAll(); }).catch(() => { ls.value = T.lang(); }); };
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);

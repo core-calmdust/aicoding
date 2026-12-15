@@ -397,5 +397,19 @@ T.add('es', {
 "arrLinkPart": "{n} pistas enlazadas, {m} pegadas normal (otro canal, etc.)",
 "arrCopied": "Copiadas {r} pistas × {b} compases",
 "arrNoClip": "Copia primero en el arreglo",
-"helpArr": "<b>Arreglo</b> (vista superior): todas las pistas × compases. Arrastra para elegir un bloque (Mayús lo amplía), arrástralo para moverlo, con Ctrl / Alt para copiar. Menú del clic derecho o Ctrl+C/X/V (Ctrl+Mayús+V pega enlazado), Ctrl+D duplicar detrás, Ctrl+L duplicar enlazado detrás, Supr borra, insertar / eliminar compases. Un clic lleva la pista y el compás a la vista de abajo, doble clic selecciona las notas del compás. Clic en un nombre para toda la fila. La franja numerada fija la reproducción, Ctrl+rueda amplía (doble clic en la franja: toda la canción). Arrastra la línea de debajo para cambiar el tamaño libremente."
+"helpArr": "<b>Arreglo</b> (vista superior): todas las pistas × compases. Arrastra para elegir un bloque (Mayús lo amplía), arrástralo para moverlo, con Ctrl / Alt para copiar. Menú del clic derecho o Ctrl+C/X/V (Ctrl+Mayús+V pega enlazado), Ctrl+D duplicar detrás, Ctrl+L duplicar enlazado detrás, Supr borra, insertar / eliminar compases. Un clic lleva la pista y el compás a la vista de abajo, doble clic selecciona las notas del compás. Clic en un nombre para toda la fila. La franja numerada fija la reproducción, Ctrl+rueda amplía (doble clic en la franja: toda la canción). Arrastra la línea de debajo para cambiar el tamaño libremente.",
+"secNames": ["Intro", "Estrofa", "Pre-estribillo", "Estribillo", "Interludio", "Puente", "Solo", "Outro", "Bucle"],
+"secHint": "Clic derecho o doble clic para añadir una sección",
+"secLane": "Secciones",
+"secAdd": "Añadir una sección aquí",
+"secFromSel": "Convertir la selección en sección",
+"secRename": "Renombrar…",
+"secColor": "Color",
+"secDup": "Duplicar detrás",
+"secSelect": "Seleccionar esta sección",
+"secDelMark": "Quitar solo la marca (unir a la anterior)",
+"secDelBars": "Eliminar con sus compases (todas las pistas)",
+"secAuto": "Buscar secciones automáticamente",
+"secAutoDone": "Dividido en {n} secciones",
+"helpSec": "<b>Secciones</b> (la franja bajo los números de compás): intro, estribillo, etc. Al principio se detectan de la canción. Arrastra una a otro compás para moverla (la canción hace sitio, no se sobrescribe nada), con Ctrl / Alt para copiar. Clic selecciona la sección entera, doble clic la renombra, clic derecho para nombres, color, duplicar, eliminar."
 });

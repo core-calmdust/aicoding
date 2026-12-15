@@ -108,5 +108,30 @@ function song() {
   for (const id in t.tracks) for (const n of t.tracks[id].notes) if (n.t < BAR * 4 && n.t + n.d > BAR * 4) n.d = BAR * 4 - n.t;
   ok.push(['the pasted song plays as the same song made by hand', J(CS.songFrames(p, s).out) === J(CS.songFrames(q, t).out)]);
 }
+// sections: guessed, moved with bars, a section moved and copied
+{
+  const p = CS.newProject(), s = p.songs[0]; s.t16 = 6; s.bar = 16; s.len = BAR * 16; s.loop = BAR * 2;
+  const ph = (b, root) => { for (let i = 0; i < 4; i++) s.tracks.P1.notes.push({ t: (b + i) * BAR, d: 48, p: root + i, v: 100, i: 0 }); };
+  s.tracks.P1 = { notes: [{ t: 0, d: 90, p: 50, v: 100, i: 0 }, { t: BAR, d: 90, p: 52, v: 100, i: 0 }] };
+  ph(2, 60); ph(6, 60); ph(10, 70); ph(14, 60);   // intro 2 bars, then X X Y X in 4-bar phrases
+  const A2 = A.autoSections(s, null, 'Intro');
+  ok.push(['auto: Intro, then the repeats one section, the other part its own (' + A2.map(x => x.at + x.name).join(' ') + ')', J(A2.map(x => [x.at, x.name])) === J([[0, 'Intro'], [2, 'A'], [10, 'B'], [14, 'A']])]);
+  s.sections = A2; A.bars(s, 6, 2);
+  ok.push(['bars in: the marks after move', J(s.sections.map(x => x.at)) === J([0, 2, 12, 16])]);
+  A.bars(s, 6, -2);
+  ok.push(['and out again', J(s.sections.map(x => x.at)) === J([0, 2, 10, 14])]);
+  // move B (bars 10–14) before A (to bar 2): the song keeps its length, B's notes now at 2, A's after
+  const nb = 16, ids = Object.keys(s.tracks), Bn = rel(s, 'P1', BAR * 10, BAR * 14), An = rel(s, 'P1', BAR * 2, BAR * 10);
+  const at = A.secMove(s, 2, 2, false, nb, ids);
+  ok.push(['section moved to bar 3: B then A, same length (' + s.sections.map(x => x.at + x.name).join(' ') + ')', at === 2 && rel(s, 'P1', BAR * 2, BAR * 6) === Bn && rel(s, 'P1', BAR * 6, BAR * 14) === An && s.len === BAR * 16 && J(s.sections.map(x => x.name)) === J(['Intro', 'B', 'A', 'A'])]);
+  // copy the intro to the end
+  const In = rel(s, 'P1', 0, BAR * 2), at2 = A.secMove(s, 0, 16, true, 16, ids);
+  ok.push(['section copied after the end: song 2 bars longer', at2 === 16 && rel(s, 'P1', BAR * 16, BAR * 18) === In && s.len === BAR * 18 && s.sections[s.sections.length - 1].name === 'Intro']);
+  // move the last section to the top: no stray mark left
+  const nb2 = 18, n0 = s.sections.length; A.secMove(s, n0 - 1, 0, false, nb2, ids);
+  ok.push(['last section to the top: marks ' + s.sections.map(x => x.at + x.name).join(' '), s.sections.length === n0 && s.sections[0].name === 'Intro' && s.sections.every(x => x.at < 18) && s.len === BAR * 18]);
+  const N = CS.normalize({ songs: [{ name: 'x', tracks: {}, sections: [{ at: 4, name: 'b' }, { at: 0, name: 'a', color: 2 }, { at: 4, name: 'dup' }, { at: -1 }, null] }] }).songs[0].sections;
+  ok.push(['normalize: sorted, one per bar, bad ones gone', J(N.map(x => [x.at, x.name])) === J([[0, 'a'], [4, 'b']])]);
+}
 let bad = 0; for (const [k, v] of ok) { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + k); }
 console.log(bad ? bad + ' failed' : 'all ok'); process.exit(bad ? 1 : 0);

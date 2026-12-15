@@ -397,5 +397,19 @@ T.add('tr', {
 "arrLinkPart": "{n} parti bağlantılı, {m} normal yapıştırıldı (başka kanal vb.)",
 "arrCopied": "{r} parti × {b} ölçü kopyalandı",
 "arrNoClip": "Önce aranjmanda kopyalayın",
-"helpArr": "<b>Aranjman</b> (üst görünüm): tüm partiler × ölçüler. Sürükleyerek blok seçin (Shift genişletir), bloğu sürükleyerek taşıyın, Ctrl / Alt ile kopyalayın. Sağ tık menüsü veya Ctrl+C/X/V (Ctrl+Shift+V bağlantılı yapıştırır), Ctrl+D arkasına çoğalt, Ctrl+L bağlantılı çoğalt, Delete temizler, ölçü ekle / sil. Tıklama o partiyi ve ölçüyü alttaki görünüme getirir, çift tıklama ölçünün notalarını seçer. İsme tıklamak tüm satırı seçer. Numaralı şerit çalma konumunu belirler, Ctrl+tekerlek yakınlaştırır (şeride çift tık: tüm şarkı). Alttaki çizgiyi sürükleyerek boyutu serbestçe değiştirin."
+"helpArr": "<b>Aranjman</b> (üst görünüm): tüm partiler × ölçüler. Sürükleyerek blok seçin (Shift genişletir), bloğu sürükleyerek taşıyın, Ctrl / Alt ile kopyalayın. Sağ tık menüsü veya Ctrl+C/X/V (Ctrl+Shift+V bağlantılı yapıştırır), Ctrl+D arkasına çoğalt, Ctrl+L bağlantılı çoğalt, Delete temizler, ölçü ekle / sil. Tıklama o partiyi ve ölçüyü alttaki görünüme getirir, çift tıklama ölçünün notalarını seçer. İsme tıklamak tüm satırı seçer. Numaralı şerit çalma konumunu belirler, Ctrl+tekerlek yakınlaştırır (şeride çift tık: tüm şarkı). Alttaki çizgiyi sürükleyerek boyutu serbestçe değiştirin.",
+"secNames": ["Giriş", "Kıta", "Ön nakarat", "Nakarat", "Ara bölüm", "Köprü", "Solo", "Çıkış", "Döngü"],
+"secHint": "Bölüm eklemek için sağ tık veya çift tık",
+"secLane": "Bölümler",
+"secAdd": "Buraya bölüm ekle",
+"secFromSel": "Seçimi bölüm yap",
+"secRename": "Yeniden adlandır…",
+"secColor": "Renk",
+"secDup": "Arkasına çoğalt",
+"secSelect": "Bu bölümü seç",
+"secDelMark": "Yalnızca işareti kaldır (öncekine kat)",
+"secDelBars": "Ölçüleriyle sil (tüm partiler)",
+"secAuto": "Bölümleri otomatik bul",
+"secAutoDone": "{n} bölüme ayrıldı",
+"helpSec": "<b>Bölümler</b> (ölçü numaralarının altındaki şerit): giriş, nakarat vb. Başta şarkıdan otomatik bulunur. Başka bir ölçüye sürükleyerek taşıyın (şarkı yer açar, hiçbir şeyin üzerine yazılmaz), Ctrl / Alt ile kopyalayın. Tıklama tüm bölümü seçer, çift tıklama yeniden adlandırır, sağ tık ad, renk, çoğaltma, silme için."
 });

@@ -397,5 +397,19 @@ T.add('id', {
 "arrLinkPart": "{n} part tertaut, {m} ditempel biasa (kanal lain dsb.)",
 "arrCopied": "Disalin {r} part × {b} birama",
 "arrNoClip": "Salin dulu di aransemen",
-"helpArr": "<b>Aransemen</b> (tampilan atas): semua part × birama. Seret untuk memilih blok (Shift memperluas), seret blok untuk memindah, dengan Ctrl / Alt untuk menyalin. Menu klik kanan atau Ctrl+C/X/V (Ctrl+Shift+V tempel tertaut), Ctrl+D gandakan di belakang, Ctrl+L gandakan tertaut, Delete menghapus isi, sisipkan / hapus birama. Klik membawa part dan birama itu ke tampilan bawah, klik ganda memilih not birama itu. Klik nama untuk seluruh baris. Strip angka mengatur posisi putar, Ctrl+roda zoom (klik ganda strip: seluruh lagu). Seret garis di bawahnya untuk mengubah ukuran sesuka hati."
+"helpArr": "<b>Aransemen</b> (tampilan atas): semua part × birama. Seret untuk memilih blok (Shift memperluas), seret blok untuk memindah, dengan Ctrl / Alt untuk menyalin. Menu klik kanan atau Ctrl+C/X/V (Ctrl+Shift+V tempel tertaut), Ctrl+D gandakan di belakang, Ctrl+L gandakan tertaut, Delete menghapus isi, sisipkan / hapus birama. Klik membawa part dan birama itu ke tampilan bawah, klik ganda memilih not birama itu. Klik nama untuk seluruh baris. Strip angka mengatur posisi putar, Ctrl+roda zoom (klik ganda strip: seluruh lagu). Seret garis di bawahnya untuk mengubah ukuran sesuka hati.",
+"secNames": ["Intro", "Verse", "Pre-chorus", "Chorus", "Interlude", "Bridge", "Solo", "Outro", "Loop"],
+"secHint": "Klik kanan atau klik ganda untuk menambah bagian",
+"secLane": "Bagian",
+"secAdd": "Tambah bagian di sini",
+"secFromSel": "Jadikan pilihan sebuah bagian",
+"secRename": "Ganti nama…",
+"secColor": "Warna",
+"secDup": "Gandakan di belakang",
+"secSelect": "Pilih bagian ini",
+"secDelMark": "Hapus tandanya saja (gabung dengan sebelumnya)",
+"secDelBars": "Hapus beserta biramanya (semua part)",
+"secAuto": "Cari bagian otomatis",
+"secAutoDone": "Dibagi menjadi {n} bagian",
+"helpSec": "<b>Bagian</b> (strip di bawah nomor birama): intro, chorus, dan sebagainya. Awalnya dicari otomatis dari lagu. Seret ke birama lain untuk memindah (lagu memberi ruang, tidak ada yang tertimpa), dengan Ctrl / Alt untuk menyalin. Klik memilih seluruh bagian, klik ganda mengganti nama, klik kanan untuk nama, warna, gandakan, hapus."
 });

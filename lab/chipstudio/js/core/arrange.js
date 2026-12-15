@@ -15,6 +15,7 @@ const tone = k => (k === 'noise' || k === 'dpcm' ? k : 'tone');
 const chOf = id => CS.CH.find(c => c.id === id);
 const sortN = tr => tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
 const echoes = (song, id) => { const tr = song.tracks[id]; return !!(tr && tr.echo && tr.echo.src); };
+const opt8 = nb => (nb >= 32 ? 8 : nb >= 12 ? 4 : nb >= 4 ? 2 : 1);
 const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 // a place leaves its link; links left with one place go at the end (tidy), so a move can put places back first
 function drop(song, L, a) { L.at = L.at.filter(x => x !== a); }
@@ -123,6 +124,7 @@ const ARR = {
       }
       T = T.filter(c => c.at > 0); if (T.length) song.tempo = T; else delete song.tempo;
     }
+    if (Array.isArray(song.sections)) ARR.secShift(song, b, n);
     const nw = CS.TM(song);
     const map = t => nw.at(old.step(t) + n * bar);           // a frame at or after the edge, in the new song
     // places: cut by the edge (or inside what goes) → out of their link; after it → moved
@@ -139,11 +141,93 @@ const ARR = {
       }
       sortN(tr);
     }
-    const lenF = map(song.len);
+    const edge = n > 0 ? a : e, lenF = song.len >= edge ? map(song.len) : Math.min(song.len, a);
     if (song.loop >= 0) song.loop = song.loop >= (n > 0 ? a : e) ? map(song.loop) : song.loop >= a ? a : song.loop;
     song.len = Math.max(nw.at(bar), lenF);
     if (song.loop >= song.len) song.loop = 0;
     tidy(song);
+  },
+  /* ---------- sections: named spans of bars (song.sections = [{ at: bar, name, color }], each to the next) ---------- */
+  secClean(song) {
+    if (!Array.isArray(song.sections)) return;
+    const seen = new Set();
+    song.sections = song.sections.filter(x => x && Number.isFinite(x.at) && x.at >= 0).map(x => ({ at: Math.round(x.at), name: String(x.name == null ? '' : x.name).slice(0, 40), color: Math.max(0, Math.round(+x.color || 0)) }))
+      .sort((p, q) => p.at - q.at).filter(x => !seen.has(x.at) && seen.add(x.at));
+  },
+  // the sections with their ends (bars): [{ at, end, name, color, k }]
+  secs(song, nBars) { const S = (song.sections || []).filter(x => x.at < nBars); return S.map((x, k) => ({ at: x.at, end: k + 1 < S.length ? S[k + 1].at : Math.max(x.at + 1, nBars), name: x.name, color: x.color, k })); },
+  secAt(song, b, nBars) { return ARR.secs(song, nBars).find(x => b >= x.at && b < x.end) || null; },
+  // bars put in (n > 0) or taken out (n < 0) at bar b: the marks after move; one inside what goes comes back at the cut
+  secShift(song, b, n) {
+    let S = song.sections;
+    if (n > 0) S.forEach(x => { if (x.at >= b) x.at += n; });
+    else {
+      const e = b - n, inside = S.filter(x => x.at >= b && x.at < e), last = inside[inside.length - 1];
+      S = S.filter(x => !(x.at >= b && x.at < e)); S.forEach(x => { if (x.at >= e) x.at += n; });
+      if (last && !S.some(x => x.at === b)) S.push(Object.assign({}, last, { at: b }));
+      song.sections = S;
+    }
+    ARR.secClean(song);
+  },
+  /* a section moved (copy: a copy put) so it starts at bar `to`: the song is cut there and the bars go in, everything
+     after moves on (as dragging a section in an arrangement track). ids: the channels (all the song's). Whole linked
+     places inside keep their links when moved. */
+  secMove(song, k, to, copy, nBars, ids, opt) {
+    const S = ARR.secs(song, nBars)[k]; if (!S) return false;
+    const w = S.end - S.at; if (!copy && to >= S.at && to <= S.end) return false;
+    const bar = song.bar; to = Math.max(0, Math.min(to, nBars));
+    ARR.bars(song, to, w);                                   // room at `to`
+    const src = to <= S.at ? S.at + w : S.at, tm = CS.TM(song);
+    const a = tm.at(src * bar), e = tm.at((src + w) * bar), at = tm.at(to * bar);
+    if (copy) ARR.paste(song, ARR.grab(song, ids, a, e), ids, at, opt);
+    else ARR.move(song, ids, a, e, ids, at, false, opt);
+    const mark = { at: to, name: S.name, color: S.color };
+    if (!copy) { song.sections = (song.sections || []).filter(x => x.at !== src); ARR.bars(song, src, -w); }
+    const fin = !copy && src < to ? to - w : to; mark.at = fin;
+    song.sections = (song.sections || []).filter(x => x.at !== fin); song.sections.push(mark); ARR.secClean(song);
+    return fin;
+  },
+  /* sections guessed from the notes: the song in phrases (4 bars; a new one at the loop point), phrases that sound
+     alike (Jaccard of their notes ≥ 0.5) share a letter, a phrase always followed by the same other is one with it,
+     and the runs of one letter are the sections. → [{ at, name, color }] */
+  autoSections(song, ids, intro) {
+    const tm = CS.TM(song), bar = song.bar, nb = Math.max(1, Math.ceil(tm.step(song.len) / bar - 1e-9));
+    ids = ids || Object.keys(song.tracks);
+    const lb = song.loop > 0 ? Math.round(tm.step(song.loop) / bar) : 0;
+    // a short piece (a jingle): one section, and the part before the loop as the intro
+    if (nb < 8) return lb > 0 && lb < nb ? [{ at: 0, name: intro || 'A', color: 0 }, { at: lb, name: intro ? 'A' : 'B', color: 1 }] : [{ at: 0, name: 'A', color: 0 }];
+    const P = opt8(nb), starts = [];
+    for (let b = 0; b < nb;) { starts.push(b); const nx = b + P; b = lb > b && lb < nx ? lb : nx; }
+    const sig = (b0, b1) => { const set = new Set(), a = tm.at(b0 * bar), e = tm.at(b1 * bar); for (const id of ids) { const tr = song.tracks[id]; if (!tr || !tr.notes || (tr.echo && tr.echo.src)) continue; for (const n of tr.notes) if (n.t >= a && n.t < e) set.add(id + ':' + (n.t - a) + ':' + n.p); } return set; };
+    const sim = (x, y) => { if (!x.size && !y.size) return 1; let c = 0; for (const v of x) if (y.has(v)) c++; return c / (x.size + y.size - c); };
+    const ph = starts.map((b, k) => ({ at: b, end: k + 1 < starts.length ? starts[k + 1] : nb })), reps = [];
+    for (const q of ph) { q.sig = sig(q.at, q.end); const w = q.end - q.at; let L = reps.findIndex(r => (r.end - r.at === w ? sim(r.sig, q.sig) : r.end - r.at > w && q.end === nb && q.sig.size ? sim(sig(r.at, r.at + w), q.sig) : 0) >= 0.5); if (L < 0) { L = reps.length; reps.push(q); } q.L = L; }
+    // a letter always followed by the same other letter (and that one always preceded by it) is one phrase with it
+    let it = ph.map(q => ({ at: q.at, end: q.end, L: q.L }));
+    for (let guard = 0; guard < 64; guard++) {
+      let hit = null;
+      for (const x of new Set(it.map(q => q.L))) {
+        const ix = []; it.forEach((q, i) => { if (q.L === x) ix.push(i); }); if (ix.length < 2) continue;
+        const y = it[ix[0] + 1] && it[ix[0] + 1].L; if (y == null || y === x) continue;
+        if (ix.some(i => !it[i + 1] || it[i + 1].L !== y)) continue;
+        if (it.some((q, i) => q.L === y && (i === 0 || it[i - 1].L !== x))) continue;
+        hit = [x, y]; break;
+      }
+      if (!hit) break;
+      const out = []; for (let i = 0; i < it.length; i++) { const q = it[i]; if (q.L === hit[0]) { out.push({ at: q.at, end: it[i + 1].end, L: q.L }); i++; } else out.push(q); }
+      it = out;
+    }
+    // runs of one letter are a section; letters by first appearance
+    const order = [], out = [];
+    for (const q of it) {
+      if (!order.includes(q.L)) order.push(q.L);
+      const last = out[out.length - 1]; if (last && last.L === q.L && !(lb && q.at === lb)) continue;
+      out.push({ at: q.at, L: q.L });
+    }
+    // the part before the loop point, heard once, is the intro (when a name is given); the letters go on from A after it
+    const isIntro = intro && lb > 0 && out.length > 1 && out[0].at === 0 && out[1].at === lb && it.filter(q => q.L === out[0].L).length === 1;
+    if (isIntro) order.splice(order.indexOf(out[0].L), 1);
+    return out.map((q, i) => { if (isIntro && i === 0) return { at: 0, name: intro, color: 0 }; const k = order.indexOf(q.L); return { at: q.at, name: String.fromCharCode(65 + (k % 26)) + (k >= 26 ? Math.floor(k / 26) : ''), color: k + (isIntro ? 1 : 0) }; });
   },
 };
 CS.arr = ARR;
