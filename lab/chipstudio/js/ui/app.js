@@ -5,6 +5,12 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+// the tools a mouse button can hold (the left and the right each its own)
+const TOOLS = {
+  select: '<path d="M5 3l14 8-6 2-2 6z"/>',
+  draw: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  erase: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/><path d="M9 11l5 5"/>'
+};
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -20,13 +26,14 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), tool: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', toolR: 'draw', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'), $('#ov'));
-    try { if (localStorage.getItem('chipstudio-view') === 'tracker') this.S.view = 'tracker'; } catch (e) {}
-    this.trk = new window.StudioTracker(this, $('#trk'));
+    try { const t = JSON.parse(localStorage.getItem('chipstudio-tools') || 'null'); if (t && TOOLS[t[0]] && TOOLS[t[1]]) { this.S.toolL = t[0]; this.S.toolR = t[1]; } } catch (e) {}
+    try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
+    this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
     try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
     if (!this.S.recMode) this.S.recMode = 'live';
@@ -300,10 +307,13 @@ class App {
   /* ---------- the tracker view ---------- */
   // the tracker and the piano roll show the same notes: switching keeps the place (the cursor row <-> the play position)
   setView(v, first) {
-    const S = this.S, T2 = this.trk; S.view = v === 'tracker' ? 'tracker' : 'roll';
+    const S = this.S, T2 = this.trk, was = S.view; S.view = v === 'tracker' || v === 'mixer' ? v : 'roll';
+    if (S.view !== 'mixer') this.editView = S.view;
     try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
-    const tk = S.view === 'tracker';
-    $('.rollw').hidden = tk; $('.lanew').hidden = tk; $('.lanesp').hidden = tk; $('.trkw').hidden = !tk; $('.rollonly').hidden = tk; $('.trkonly').hidden = !tk;
+    const tk = S.view === 'tracker', mx = S.view === 'mixer', rl = S.view === 'roll';
+    $('.rollw').hidden = !rl; $('.lanew').hidden = !rl; $('.lanesp').hidden = !rl; $('.trkw').hidden = !tk; $('.mixw').hidden = !mx; $('.rollonly').hidden = !rl; $('.trkonly').hidden = !tk;
+    if (mx) { this.mix.build(); this.trkUI(); this.ui(); this.roll.dirty = true; return; }
+    if (was === 'mixer' && !first) { first = true; if (rl) this.roll.resize(); }
     if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, T2.tr(first ? 0 : Math.max(S.pos, this.roll.sx)))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
     else if (!first) { this.roll.resize(); const t = T2.rt(T2.row), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
     this.trkUI(); this.ui(); this.roll.dirty = true;
@@ -329,8 +339,9 @@ class App {
     { const rm = $('#recMode'); for (const [v, k] of [['live', 'recLive'], ['step', 'recStep']]) { const o = document.createElement('option'); o.value = v; o.dataset.i18n = k; o.textContent = T(k); rm.append(o); } rm.value = this.S.recMode; rm.onchange = () => { this.setRecMode(rm.value); rm.blur(); }; }
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
-    $('#toolDraw').onclick = () => { S.tool = 'draw'; this.ui(); };
-    $('#toolSel').onclick = () => { S.tool = 'select'; this.ui(); };
+    $('#btnMix').onclick = () => this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer');
+    // a tool for each mouse button: a click on its button steps through select, pen, eraser
+    for (const [b, k] of [['#toolL', 'toolL'], ['#toolR', 'toolR']]) $(b).onclick = () => { const o = Object.keys(TOOLS); this.setTool(k, o[(o.indexOf(S[k]) + 1) % o.length]); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; };
@@ -352,7 +363,7 @@ class App {
     const S = this.S;
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
-    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#toolDraw').setAttribute('aria-pressed', S.tool === 'draw'); $('#toolSel').setAttribute('aria-pressed', S.tool === 'select');
+    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
@@ -419,7 +430,7 @@ class App {
       const mt = h('i', 'mt'); mt.dataset.ch = c.id;
       const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
       row.append(osc, mt, nm, cnt, m, so);
-      row.onclick = () => { if (S.ch === c.id) return; S.ch = c.id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); this.roll.dirty = true; };
+      row.onclick = () => this.pickChannel(c.id);
       B.append(row);
     }
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
@@ -428,8 +439,19 @@ class App {
     stg.append(h('span', '', T('stage')), ss);
     B.append(gh, rq, stg);
   }
+  setTool(k, t) { this.S[k] = t; try { localStorage.setItem('chipstudio-tools', JSON.stringify([this.S.toolL, this.S.toolR])); } catch (e) {} this.ui(); this.roll.dirty = true; }
+  toolUI() {
+    for (const [b, k, side] of [['#toolL', 'toolL', 'L'], ['#toolR', 'toolR', 'R']]) {
+      const e = $(b), t = this.S[k]; if (e.dataset.t === t && e.dataset.lang === T.lang()) continue; e.dataset.t = t; e.dataset.lang = T.lang();
+      const mouse = `<svg viewBox="0 0 24 24" class="mouse"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M6 10h12"/><path class="hl" d="${side === 'L' ? 'M12 3.4a5.6 5.6 0 0 0-5.6 5.6V10H12z' : 'M12 3.4a5.6 5.6 0 0 1 5.6 5.6V10H12z'}"/></svg>`;
+      e.innerHTML = mouse + `<svg viewBox="0 0 24 24">${TOOLS[t]}</svg>`;
+      e.title = T(side === 'L' ? 'toolL' : 'toolR', { t: T(t === 'erase' ? 'erase' : t) });
+    }
+  }
+  pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); this.roll.dirty = true; }
   meters(st) {
     if (!st) return;
+    if (this.S.view === 'mixer') this.mix.meters(st);
     document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
     this.oscs(st);
   }
@@ -890,8 +912,9 @@ class App {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }
       if (e.key === 'Escape') { S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return; }
       if (e.key === 'Home') { $('#btnHome').click(); return; }
-      if (!mod && e.key.toLowerCase() === 'b') { S.tool = 'draw'; this.ui(); return; }
-      if (!mod && e.key.toLowerCase() === 'v') { S.tool = 'select'; this.ui(); return; }
+      if (!mod && e.key.toLowerCase() === 'b') { this.setTool('toolL', 'draw'); return; }
+      if (!mod && e.key.toLowerCase() === 'v') { this.setTool('toolL', 'select'); return; }
+      if (!mod && e.key.toLowerCase() === 'e') { this.setTool('toolL', 'erase'); return; }
       if (!mod && e.key.toLowerCase() === 'q') { if (sel.length) this.quantize(); return; }
     });
   }

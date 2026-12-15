@@ -239,7 +239,7 @@ class Roll {
     const D = this.drag;
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
     // hover cursor (pen)
-    if (this.hover && !D && S.tool === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
+    if (this.hover && !D && (S.toolL === 'draw' || S.toolR === 'draw')) { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
     // playhead
     const pos = this.app.playPos();
     if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
@@ -428,18 +428,19 @@ class Roll {
     if (this.echo()) { A.toast(T('echoLocked'), 2600); return; }
     const t = this.xt(x), r = this.yr(y), R = this.rows(); if (r < 0 || r >= R.n) return;
     const n = this.noteAt(x, y);
-    const erase = e.button === 2 || (S.tool === 'draw' && e.button === 0 && e.altKey && false);
-    if (erase) { A.begin(); this.drag = { type: 'erase' }; if (n) A.removeNotes([n]); return; }
-    const ed = e.button === 0 && !e.shiftKey ? this.edgeAt(x, y) : null;
+    // each mouse button has its own tool (S.toolL / S.toolR: select, pen, eraser)
+    const tool = e.button === 2 ? S.toolR : e.button === 0 ? S.toolL : null; if (!tool) return;
+    if (tool === 'erase') { A.begin(); this.drag = { type: 'erase' }; if (n) A.removeNotes([n]); return; }
+    const ed = !e.shiftKey ? this.edgeAt(x, y) : null;
     if (ed) { this.startResize(ed, t); return; }
-    if (S.tool === 'select' || e.shiftKey && !n) {
+    if (tool === 'select' || e.shiftKey && !n) {
       if (n) { this.startMove(n, x, y, e); return; }
       if (!e.shiftKey && !e.ctrlKey) S.sel.clear();
       this.drag = { type: 'rubber', x0: x, y0: y, x1: x, y1: y, base: new Set(S.sel) }; A.onSel(); this.dirty = true; return;
     }
-    // pen
+    // pen: on a note, a drag moves it and a click without moving takes it away
     if (n) {
-      this.startMove(n, x, y, e); return;
+      this.startMove(n, x, y, e); this.drag.pen = true; return;
     }
     const t0 = Math.max(0, this.snap(t)), p = R.pitch(r);
     A.ensureInst(); A.begin();
@@ -452,14 +453,15 @@ class Roll {
     const S = this.S, A = this.app;
     if (!S.sel.has(n)) { if (!e.shiftKey && !e.ctrlKey) S.sel.clear(); S.sel.add(n); } else if (e.ctrlKey && !e.altKey) {}
     A.begin();
-    if (e.ctrlKey || e.metaKey) { const copies = A.duplicateNotes([...S.sel]); S.sel.clear(); copies.forEach(c => S.sel.add(c)); n = copies[0] || n; }
-    this.drag = { type: 'move', base: [...S.sel].map(m => [m, m.t, m.p]), t0: this.xt(x), r0: this.yr(y), lead: n, lp: n.p };
+    const copy = e.ctrlKey || e.metaKey;
+    if (copy) { const copies = A.duplicateNotes([...S.sel]); S.sel.clear(); copies.forEach(c => S.sel.add(c)); n = copies[0] || n; }
+    this.drag = { copy, type: 'move', base: [...S.sel].map(m => [m, m.t, m.p]), t0: this.xt(x), r0: this.yr(y), lead: n, lp: n.p };
     A.onSel(); A.preview(n.p, true, n.v); this.dirty = true;
   }
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : this.S.tool === 'draw' ? 'crosshair' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > KEYW && y > RULER) { const r = this.yr(y); this.hover = { t: Math.max(0, this.snap(this.xt(x))), r }; const n = this.noteAt(x, y); this.cv.style.cursor = this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : this.S.toolL === 'draw' ? 'crosshair' : this.S.toolL === 'erase' ? 'not-allowed' : 'default'; } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
@@ -477,6 +479,7 @@ class Roll {
       const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1]; const dr = this.yr(y) - D.r0;
       let minT = Infinity; for (const [, t0] of D.base) minT = Math.min(minT, t0); if (minT + dt < 0) dt = -minT;
       for (const [m, t0, p0] of D.base) { m.t = t0 + dt; const r = Math.max(0, Math.min(R.n - 1, R.row(p0) + dr)); m.p = R.pitch(r); }
+      if (dt || dr) D.moved = true;
       if (D.lead.p !== D.lp) { D.lp = D.lead.p; A.preview(D.lead.p, true, D.lead.v); }
       A.touched();
     }
@@ -498,6 +501,7 @@ class Roll {
     if (!D) return;
     if (D.type === 'key') A.preview(null);
     if (D.type === 'create') { this.S.len = D.n.d; A.preview(null); A.commit(); A.syncLen(); }
+    else if (D.type === 'move' && D.pen && !D.moved && !D.copy) { A.preview(null); this.S.sel.delete(D.lead); A.removeNotes([D.lead]); A.commit(); A.onSel(); }
     else if (D.type === 'move' || D.type === 'resize' || D.type === 'lresize') { A.preview(null); if (D.type === 'lresize') A.sortTrack(A.track()); A.commit(); }
     else if (D.type === 'erase') A.commit();
     else if (D.type === 'loop' || D.type === 'end') A.commitSong();
