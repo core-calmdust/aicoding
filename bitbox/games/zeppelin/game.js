@@ -569,9 +569,9 @@ const G = {
       case 'hor': for (let i = 0; i < (opt || 2); i++) mk('hornet', wx + 10 + i * 34, -14 - i * 6, { st: 'in', delay: i * 24 }); return;
       case 'gyro': mk('gyro', wx, y, { hx: opt || 230, st: 'in' }); return;
       case 'kite': mk('kite', wx, y); return;
-      case 'flak': mk('flak', wx, SC.groundY(this.def()) - 5, { cd: 70 }); return;
+      case 'flak': mk('flak', wx, SC.groundY(this.def()) - 5, { cd: S.stage >= 2 && !S.tut ? 22 : 70 }); return;   // stages 3–5 open fire sooner
       case 'rock': for (let i = 0; i < (opt || 3); i++) mk('rock', wx + i * 26, y + (i % 2 ? 16 : -16), { ph: i * 1.3 }); return;
-      case 'corv': mk('corv', wx + 30, y, { cd: 80 }); return;
+      case 'corv': mk('corv', wx + 30, y, { cd: S.stage >= 2 && !S.tut ? 26 : 80 }); return;
       case 'carr': mk('carr', wx + 10, y, { item: opt || 'P' }); return;
       case 'man': S.men.push({ x: S.cam + 200 + (S.si * 37) % 90, y: -22, vx: 0, vy: 0.32, t: 0, fall: 0 }); return;
       case 'bolt': S.bolts.push({ sx: opt || 200, t: 0 }); Chip.sfx('charge'); return;
@@ -581,6 +581,9 @@ const G = {
     const S = this.S, P = S.P, px = S.cam + P.x, fm = this.fireMul(); e.t++;
     if (e.flash > 0) e.flash--;
     const sx = e.x - S.cam, on = sx > 8 && sx < SW - 8;
+    // stages 3–5 open fire sooner (こあ2 2026-12-15「3〜5面：敵の弾の撃ち始めがもっと早くて良い（先に殲滅したら弾があまり出ない）」):
+    // the first shot comes a few frames after the enemy shows on the screen, not after its timer from the spawn point
+    const early = S.stage >= 2 && !S.tut; if (on) e.ot = (e.ot || 0) + 1;
     switch (e.k) {
       case 'gnat': {
         if (e.path === 'wave') { e.vx = -1.25; e.vy = Math.cos(e.t / 16 + e.ph) * 1.2; }
@@ -590,7 +593,7 @@ const G = {
         } else if (e.path === 'swoop') { e.vx = -0.9; e.vy = e.y < e.ty ? 1.6 : Math.max(0, e.vy - 0.08); if (e.y >= e.ty) e.vx = -1.7; }
         else if (e.path === 'behind') { e.vx = 2.3; e.vy = Math.sin(e.t / 20 + e.ph) * 0.5; }
         e.x += e.vx + (e.path === 'behind' ? 0 : SCROLL * 0.2); e.y += e.vy;
-        if (e.shoot && on && e.t > 40 && (e.shot || 0) < (S.stage >= 3 && !S.tut ? 2 : 1) + (this.loopN() >= 2 ? 1 : 0) && e.t - (e.lastShot || -99) > 60 && Math.abs(sx - P.x) > 70 && rng(S) < 0.03 / fm) { e.shot = (e.shot || 0) + 1; e.lastShot = e.t; if (this.loopN() >= 2 && S.stage < 2) this.spread(e.x, e.y, 2, 0.2, 'ebul', 1); else this.aimed(e.x, e.y, 'ebul', 1); }   // the 2nd round: a pair in the early stages (the later ones already fire hard)
+        if (e.shoot && on && (early ? e.ot > 10 : e.t > 40) && (e.shot || 0) < (S.stage >= 3 && !S.tut ? 2 : 1) + (this.loopN() >= 2 ? 1 : 0) && e.t - (e.lastShot || -99) > 60 && Math.abs(sx - P.x) > 70 && rng(S) < (early && !e.shot ? 0.1 : 0.03) / fm) { e.shot = (e.shot || 0) + 1; e.lastShot = e.t; if (this.loopN() >= 2 && S.stage < 2) this.spread(e.x, e.y, 2, 0.2, 'ebul', 1); else this.aimed(e.x, e.y, 'ebul', 1); }   // the 2nd round: a pair in the early stages (the later ones already fire hard)
         break;
       }
       case 'hornet': {
@@ -602,10 +605,13 @@ const G = {
         break;
       }
       case 'gyro': {
-        if (e.st === 'in') { const tx = S.cam + e.hx; e.x += (tx - e.x) * 0.03 - 0.4; if (Math.abs(tx - e.x) < 4) { e.st = 'hold'; e.ht = 0; } }
+        if (e.st === 'in') {
+          const tx = S.cam + e.hx; e.x += (tx - e.x) * 0.03 - 0.4; if (Math.abs(tx - e.x) < 4) { e.st = 'hold'; e.ht = 0; }
+          if (early && e.ot === 20) { this.spread(e.x - 6, e.y + 2, this.loopN() >= 2 ? 4 : 3, 0.28, 'ebulB', 1); Chip.sfx('pop'); }   // a volley on its way in
+        }
         else if (e.st === 'hold') {
           e.x += SCROLL; e.ht++; e.y = e.y0 + Math.sin(e.ht / 30) * 6;
-          const per = Math.round(80 * fm); if (e.ht % per === Math.min(40, per - 1) && on) { this.spread(e.x - 6, e.y + 2, this.loopN() >= 4 ? 5 : this.loopN() >= 2 ? 4 : 3, this.loopN() >= 2 ? 0.25 : 0.28, 'ebulB', 1); Chip.sfx('pop'); }
+          const per = Math.round(80 * fm); if (e.ht % per === Math.min(early ? 14 : 40, per - 1) && on) { this.spread(e.x - 6, e.y + 2, this.loopN() >= 4 ? 5 : this.loopN() >= 2 ? 4 : 3, this.loopN() >= 2 ? 0.25 : 0.28, 'ebulB', 1); Chip.sfx('pop'); }
           if (e.ht > 330) e.st = 'out';
         } else { e.vy -= 0.03; e.y += e.vy; e.x += SCROLL + 0.5; }
         e.rot = (e.rot || 0) + 0.6;
@@ -620,7 +626,7 @@ const G = {
       case 'rock': {
         e.vx = -1.5; const ty = P.y + Math.sin(e.t / 14 + e.ph) * 30; e.vy += clamp(ty - e.y, -1, 1) * 0.05; e.vy = clamp(e.vy, -1.4, 1.4) * 0.98;
         e.x += e.vx; e.y += e.vy; e.face = -1;
-        if (on && e.t === 46 && sx > P.x + 40) this.aimed(e.x - 4, e.y, 'ebul', 1.1);
+        if (on && (early ? e.ot === 12 : e.t === 46) && sx > P.x + 40) this.aimed(e.x - 4, e.y, 'ebul', 1.1);
         if (e.t % 3 === 0) S.fx.push({ k: 'smoke', x: e.x + 6, y: e.y + 6, vx: 0.4, vy: 0.3, t: 14, c: '8' });
         break;
       }
@@ -725,7 +731,7 @@ const G = {
   stepHazards(play) {
     const S = this.S, P = S.P, def = this.def();
     for (const w of S.warn) {
-      w.t++;
+      w.t++; if (w.t === 36) Chip.sfx('alert');   // the second call, as they close
       if (w.t === 70) { for (let i = 0; i < 4; i++) S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'gnat', x: S.cam - 24 - i * 22, y: w.y + (i % 2 ? 10 : -10), vx: 2.3, vy: 0, hp: 1, t: 0, face: 1, y0: w.y, flash: 0, path: 'behind', ph: i, behind: 1, shoot: i === 1 }); w.done = 1; }
     }
     S.warn = S.warn.filter(w => !w.done);
@@ -1045,11 +1051,44 @@ const G = {
     const P = S.P;
     if ((P.anchor || (TWIN.mode === 'stick' && IN.aim2 != null)) && S.mode === 'play') { for (let r = 16; r < 120; r += 6) { const x = P.x + Math.cos(P.aim) * r, y = P.y + Math.sin(P.aim) * r; if (((r / 6) + (f >> 2)) & 1) D.px(x, y, 'l'); } const tx = P.x + Math.cos(P.aim) * 124, ty = P.y + Math.sin(P.aim) * 124; ring(tx, ty, 4, 'l', 2); D.px(tx, ty, 'm'); }
     // warnings: planes coming from behind
-    for (const w of S.warn) if ((w.t >> 2) & 1) { D.rect(2, w.y - 6, 16, 12, '0'); D.frame(2, w.y - 6, 16, 12, 'p'); D.text('→', 6, w.y - 3, 'l', { sh: false }); }
+    for (const w of S.warn) this.drawWarn(w);
     for (const p of S.pops) D.text(p.n, p.x - cam, p.y - 8, p.c, { a: 'c' });
     if (S.flash) for (let y = 0; y < PH; y += 2) D.rect(0, y, SW, 1, '7');
     if (S.storm > 0 && S.storm > 5) for (let y = 0; y < PH; y += 3) D.rect(0, y, SW, 1, '6');
     if (S.boss && S.boss.st !== 'enter') { const B = S.boss; D.rect(110, 2, 100, 4, '1'); D.rect(110, 2, Math.ceil(100 * B.hp / B.max), 4, B.hp < B.max * 0.3 ? 'p' : 'n'); D.frame(109, 1, 102, 6, '9'); }
+  },
+  // planes coming from behind (こあ2 2026-12-15「敵が後ろから来る時のWARNINGをもっとかっこよく」): a hazard-striped WARNING plate slides
+  // in at the left edge on the lane they will fly along, the lane is marked out with dashes, chevrons stream down it the way
+  // they will come, the edge of the screen glows red, and in the last frames it all turns white-hot as they burst in
+  drawWarn(w) {
+    const t = w.t, y = Math.round(w.y), hot = t >= 58, bl = (t >> 2) & 1, k = Math.min(1, t / 9), e = 1 - (1 - k) * (1 - k) * (1 - k);
+    // the red glow at the edge, beating
+    const gl = bl || hot ? ['p', 'q', 'r'] : ['q', 'r', '1'];
+    for (let i = 0; i < 3; i++) D.rect(i, y - 22 + i * 3, 1, 44 - i * 6, gl[i]);
+    // the lane: dashes above and below that run the way the planes will, unrolling out of the plate
+    const lx = Math.min(SW, 80 + Math.max(0, t - 4) * 8);
+    for (const dy of [-15, 14]) for (let x = ((t * 3) % 12) - 12; x < lx; x += 12) D.rect(x, y + dy, 6, 1, hot ? '7' : bl ? 'p' : 'q');
+    // chevrons streaming right, a bright wave running through them
+    if (t > 4) for (let i = 0; i < 9; i++) {
+      const cx = 84 + i * 12 + ((t * 2) % 12); if (cx > lx) break;
+      const ph = (i * 3 - (t >> 1)) & 7, c = hot ? (ph < 4 ? '7' : 'l') : ph === 0 ? 'l' : ph < 2 ? 'p' : ph < 4 ? 'q' : 'r';
+      D.g.drawImage(this.warnArt('v' + c), cx, y - 6);
+    }
+    // the plate: black, a red frame, yellow-and-black hazard stripes top and bottom, the word, and the arrow
+    const px = Math.round(-80 + e * 82), W = 78, H = 24, top = y - 12;
+    D.rect(px, top, W, H, '0'); D.frame(px, top, W, H, hot && bl ? '7' : 'p'); D.frame(px + 1, top + 1, W - 2, H - 2, 'r');
+    const st = this.warnArt('s'), so = 5 - ((t >> 1) % 6); for (const sy of [top + 2, top + H - 5]) D.g.drawImage(st, so, 0, W - 4, 3, px + 2, sy, W - 4, 3);
+    D.text('WARNING', px + 4, top + 8, hot ? (bl ? '7' : 'l') : bl ? 'p' : 'q', { sh: false });
+    D.text('→', px + W - 14, top + 8, bl || hot ? 'l' : 'm', { sh: false });
+  },
+  // the warning's pieces, drawn once: a chevron in each colour ('v' + colour, 9×13) and the hazard stripe ('s', 84×3)
+  warnArt(k) {
+    const M = this._wa || (this._wa = {}); if (M[k]) return M[k];
+    const prev = D.use(null);
+    if (k === 's') { const cv = BB.cv(84, 3); D.use(cv.getContext('2d')); D.rect(0, 0, 84, 3, '1'); for (let x = 0; x < 84; x += 6) for (let r = 0; r < 3; r++) D.rect(x + 2 - r, r, 3, 1, 'm'); M[k] = cv; }
+    else { const c = k.slice(1), cv = BB.cv(9, 13); D.use(cv.getContext('2d')); D.rect(0, 0, 3, 1, '1'); D.rect(0, 12, 3, 1, '1');
+      for (let j = 0; j < 6; j++) { D.rect(j, 1 + j, 3, 1, c); D.rect(j, 11 - j, 3, 1, c); D.px(j + 3, 1 + j, '1'); D.px(j + 3, 11 - j, '1'); } M[k] = cv; }
+    D.use(prev); return M[k];
   },
   /* ---- the ALBATROSS (drawn into its own canvas, so it can heel over when it goes down) ---- */
   drawShip() {
