@@ -119,6 +119,7 @@ Object.assign(G, {
     D.text('SCORE ' + D.num(S.score, 7), 160, 78, CREAM, { a: 'c' });
     S.name.forEach((ch, i) => { const x = 124 + i * 36, on = S.ni === i; D.rect(x - 12, 104, 24, 30, on ? '#3a1822' : '#1a0c14'); D.frame(x - 12, 104, 24, 30, on && (S.t >> 3) % 2 ? BRASS : '#8a7a9a'); D.text(ch, x, 112, on ? BRASS : CREAM, { a: 'c', s: 2 }); });
     D.text('↑↓ LETTER  A NEXT  B BACK', 160, 160, DUSK, { a: 'c' });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
 
   /* ---------------- the stage card ---------------- */

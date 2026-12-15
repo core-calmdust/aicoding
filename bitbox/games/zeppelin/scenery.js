@@ -22,15 +22,16 @@ function pix(key, w, h) {
   let b = PIXB[key]; if (b && b.w === w && b.h === h) return b;
   const c = BB.cv(w, h); const g = c.getContext('2d'), im = g.createImageData(w, h);
   b = PIXB[key] = { w, h, c, g, im, u: new Uint32Array(im.data.buffer), x0: w, y0: h, x1: -1, y1: -1,
-    px(x, y, col) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; this.u[y * w + x] = pcol(col); if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; },
+    px(x, y, col, a) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return; this.u[y * w + x] = a == null ? pcol(col) : ((pcol(col) & 0xffffff) | (Math.max(0, Math.min(255, Math.round(a * 255))) << 24)) >>> 0; /* (a: see-through, 0–1) */ if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; },
     rect(x, y, rw, rh, col) {
       x = Math.round(x); y = Math.round(y); let xe = x + Math.round(rw), ye = y + Math.round(rh); if (x < 0) x = 0; if (y < 0) y = 0; if (xe > w) xe = w; if (ye > h) ye = h; if (xe <= x || ye <= y) return;
       const v = pcol(col); for (let yy = y; yy < ye; yy++) this.u.fill(v, yy * w + x, yy * w + xe);
       if (x < this.x0) this.x0 = x; if (xe - 1 > this.x1) this.x1 = xe - 1; if (y < this.y0) this.y0 = y; if (ye - 1 > this.y1) this.y1 = ye - 1;
     },
-    put(ox, oy) {
+    put(ox, oy, op) {   // (op: a composite operation for the stamp, 'screen' for light)
       if (this.x1 < 0) return; const dw = this.x1 - this.x0 + 1, dh = this.y1 - this.y0 + 1;
-      this.g.putImageData(this.im, 0, 0, this.x0, this.y0, dw, dh); D.g.drawImage(this.c, this.x0, this.y0, dw, dh, ox + this.x0, oy + this.y0, dw, dh);
+      this.g.putImageData(this.im, 0, 0, this.x0, this.y0, dw, dh);
+      if (op) { D.g.save(); D.g.globalCompositeOperation = op; } D.g.drawImage(this.c, this.x0, this.y0, dw, dh, ox + this.x0, oy + this.y0, dw, dh); if (op) D.g.restore();
       for (let yy = this.y0; yy <= this.y1; yy++) this.u.fill(0, yy * w + this.x0, yy * w + this.x1 + 1);
       this.x0 = w; this.y0 = h; this.x1 = this.y1 = -1;
     },
@@ -39,6 +40,21 @@ function pix(key, w, h) {
 }
 // a palette colour at an opacity, for the canvas gradients of light (translucency: bitbox-spec §2)
 const rgba = (c, a) => { const r = BB.RGB[c]; return `rgba(${r[0]},${r[1]},${r[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
+// translucent light (bitbox-spec §2), added over what is behind with 'screen' and set back after: a glow (radial; stops
+// [offset, colour, alpha], sx stretches it sideways) and a beam (a cone from x0,y0 at angle a, len long, half width h0 at the
+// lamp and h0 + len·spread at the end; layers [width factor, alpha, colour], each fading along its length; k scales them all)
+function zGlow(cx, cy, r, stops, sx) {
+  if (r < 1) return; const g = D.g; g.save(); g.globalCompositeOperation = 'screen'; g.translate(cx, cy); if (sx) g.scale(sx, 1);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [o, c, a] of stops) gr.addColorStop(o, rgba(c, a)); g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
+}
+function zCone(x0, y0, a, len, h0, spread, layers, k) {
+  if (len < 2 || k <= 0) return; const g = D.g; g.save(); g.globalCompositeOperation = 'screen'; g.translate(x0, y0); g.rotate(a);
+  for (const [wk, ak, col] of layers) { const h1 = (h0 + len * spread) * wk, hs = h0 * wk + 0.4, gr = g.createLinearGradient(0, 0, len, 0);
+    gr.addColorStop(0, rgba(col, k * ak * 1.7)); gr.addColorStop(0.35, rgba(col, k * ak)); gr.addColorStop(1, rgba(col, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, -hs); g.lineTo(len, -h1); g.lineTo(len, h1); g.lineTo(0, hs); g.closePath(); g.fill(); }
+  g.restore();
+}
+const BEAM_SOFT = [[1.35, 0.07, '5'], [1.1, 0.08, '5'], [0.85, 0.1, 'E'], [0.62, 0.12, 'E'], [0.42, 0.16, 'D'], [0.24, 0.2, 'D'], [0.1, 0.3, '7']];
 const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dith = (x, y, k) => k * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5;   // k 0..1: is this pixel the second colour?
@@ -125,7 +141,8 @@ function sunsetBack(cam, f, S, t) {
     D.rect(sx - w, yy, w * 2 + 1, 1, dy < -r * 0.55 ? 'l' : dy < r * 0.2 ? 'l' : 'm');
     if (dy > -r * 0.55 && w > 3) { D.px(sx - w, yy, 'm'); D.px(sx + w, yy, 'm'); }
   }
-  for (let k = 0; k < 3; k++) { const rr = r + 6 + k * 7; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, x = sx + Math.cos(a) * rr, y = sy + Math.sin(a) * rr; if (y < 160 && ((i + k + (f >> 4)) % (3 + k)) === 0) D.px(x, y, k ? 'n' : 'm'); } }
+  // its halo in the evening haze (translucent, こあ2 2026-12-16「半透明を使うとバエそうな部分に」; was rings of dots), breathing a little
+  { const b = 1 + 0.04 * Math.sin(f / 50); zGlow(sx, sy, (r + 90) * b, [[0.25, 'l', 0.7], [0.42, 'l', 0.38], [0.65, 'm', 0.16], [1, 'n', 0]], 1.3); }
   // far: long flat cloud banks crossing the sun, and the enemy fleet as a silhouette on the horizon
   tile(strip('sun-far', 960, 120, () => {
     for (let i = 0; i < 16; i++) { const x = hsh(i, 1) * 960, y = 40 + hsh(i, 2) * 70, w = 60 + hsh(i, 3) * 140; for (let k = 0; k < 4; k++) D.rect(x + k * 6, y + k, w - k * 12, 2, k < 2 ? 'u' : 'v'); D.rect(x + 4, y - 1, w - 30, 1, 't'); }
@@ -286,8 +303,9 @@ function canyonBack(cam, f, S, t) {
   g.drawImage(skyAt(['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85], [0, 0.3, 0.56, 0.8, 0.94], t), 0, 0);
   // the sun low in the dust: a pale disc in a dithered halo, banded by the haze
   g.drawImage(strip('cy-sun', 120, 90, () => {
-    for (let y = 0; y < 90; y++) for (let x = 0; x < 120; x++) { const d = Math.hypot(x - 60, y - 52); if (d < 20) D.px(x, y, ((y - 33) % 7 === 0 && y > 50) ? 'm' : d > 18 ? 'm' : 'l'); else if (d < 44 && dith(x, y, 1 - (d - 20) / 24)) D.px(x, y, d < 30 ? 'G' : 'n'); }
+    for (let y = 0; y < 90; y++) for (let x = 0; x < 120; x++) { const d = Math.hypot(x - 60, y - 52); if (d < 20) D.px(x, y, ((y - 33) % 7 === 0 && y > 50) ? 'm' : d > 18 ? 'm' : 'l'); }
   }), 196 - Math.round(t * 30), 36);
+  zGlow(256 - Math.round(t * 30), 88, 62, [[0.28, 'l', 0.45], [0.45, 'G', 0.3], [0.7, 'n', 0.12], [1, 'c', 0]], 1.2);   // its halo in the dust (translucent)
   // high cloud in streaks, lit from below
   tile(strip('cy-streak', 640, 46, () => {
     for (let i = 0; i < 14; i++) { const x = hsh(i, 81) * 640, y = 4 + hsh(i, 82) * 36, w = 40 + hsh(i, 83) * 110; for (let k = 0; k < w; k++) { const a = k / w, th = Math.sin(a * Math.PI); if (dith(x + k, y, th * 0.9)) D.px(x + k, y, 'c'); if (th > 0.5 && dith(x + k, y + 1, (th - 0.5) * 1.6)) D.px(x + k, y + 1, 'G'); } }
@@ -407,16 +425,12 @@ function nightBeams(cam, f) {
   }
   return out;
 }
+// (translucent cones since 2026-12-16 (bitbox-spec §2): the cloud and the ships show through, a haze round the lamp)
+const SEARCH_L = [[1.3, 0.06, '4'], [1, 0.08, '5'], [0.7, 0.1, '6'], [0.42, 0.13, '6'], [0.2, 0.18, '7']];
 function drawBeams(beams, f) {
-  const bb = pix('beam', W, PH);
   for (const b of beams) {
-    for (let r = 8; r < 260; r += 1) {
-      const hw = Math.tan(b.w) * r, cx = b.x + Math.cos(b.a) * r, cy = b.y + Math.sin(b.a) * r, nx = -Math.sin(b.a), ny = Math.cos(b.a);
-      if (cy < -4) break;
-      const dens = 0.42 * (1 - r / 260);
-      for (let k = -hw; k <= hw; k += 1) { const x = Math.round(cx + nx * k), y = Math.round(cy + ny * k); if (y >= 0 && y < PH && x >= 0 && x < W && BAYER[(y & 3) * 4 + (x & 3)] < dens * 16 * (1 - Math.abs(k) / (hw + 1) * 0.6)) bb.px(x, y, '6'); }
-    }
-    bb.put(0, 0);
+    zCone(b.x, b.y, b.a, 260, 2, Math.tan(b.w), SEARCH_L, 0.9);
+    zGlow(b.x, b.y, 16, [[0, '7', 0.55], [0.35, '6', 0.25], [1, '5', 0]], 1.6);
     ell(b.x, b.y, 4, 2, '7');
   }
 }
@@ -435,9 +449,10 @@ function stratoBack(cam, f, S, t) {
   const ab = pix('aurora', W, 112);
   for (let k = 0; k < 2; k++) for (let x = 0; x < W; x += 1) {
     const y0 = 30 + k * 22 + Math.sin((x + cam * 0.05) / 40 + f / 160 + k) * 10 + Math.sin(x / 13 + f / 70) * 2, h = 14 + Math.sin(x / 27 + f / 90) * 6;
-    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (BAYER[((y0 + y | 0) & 3) * 4 + (x & 3)] < dens * 16) ab.px(x, y0 + y, y < 2 ? 'B' : 'C'); }
+    // (see-through, 2026-12-16: each dot's opacity instead of a dither, the stars showing through; laid on with 'screen')
+    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (dens > 0.02) ab.px(x, y0 + y, y < 2 ? 'B' : 'C', Math.min(0.85, dens * 1.3)); }
   }
-  ab.put(0, 0);
+  ab.put(0, 0, 'screen');
   // the curve of the earth: a thin bright rim, the blue below, clouds on it scrolling slowly
   marks('strato', 0, cam, f, S);
   // (the earth itself changes only with how low it has sunk: drawn once for each step of that)
@@ -560,7 +575,7 @@ function isleMark(cam, f) {
   D.g.drawImage(isleArt(), sx, sy);
   // the lamp turns: a beam that swings out to one side and back
   const ph = f / 44, s = Math.sin(ph), L = Math.round(52 * Math.abs(s)), lx = sx + 96, ly = sy + 34 - 41;
-  if (Math.cos(ph) > -0.3) for (let i = 2; i < L; i++) { const hw = 1 + i * 0.13; for (let k = -hw; k <= hw; k++) { const x = lx + Math.sign(s) * i, y = Math.round(ly + k); if (dith(x, y, 0.55 * (1 - i / (L + 1)))) D.px(x, y, 'l'); } }
+  if (Math.cos(ph) > -0.3) { zCone(lx, ly, s >= 0 ? 0 : Math.PI, L, 1, 0.13, BEAM_SOFT, 0.75); zGlow(lx, ly, 6 + 4 * Math.max(0, Math.cos(ph)), [[0, 'D', 0.7], [1, 'm', 0]], 1.4); }   // (translucent: bitbox-spec §2)
   // gulls about the island
   for (let i = 0; i < 4; i++) { const a = f / (60 + i * 9) + i * 1.7, x = sx + 72 + Math.cos(a) * (44 + i * 7), y = sy + 14 + Math.sin(a) * 9 + i * 3, w = ((f >> 3) + i) & 1; D.px(x - 1, y - w, 'v'); D.px(x, y, 'v'); D.px(x + 1, y - w, 'v'); }
 }
@@ -869,6 +884,7 @@ function fieldMark(cam, f) {
   D.g.drawImage(fieldArt(), sx, sy);
   // the flame: a tongue that leans with the wind and flickers
   for (let i = 0; i < 9; i++) { const h = 3 + ((f * 3 + i * 7) % 5), x = sx + 180 - i * 0.6 - Math.round(Math.sin(f / 5 + i) * 1.2), y = sy + 29 - i * 1.6; D.rect(x - 2 + (i >> 2), y - h * 0.3, Math.max(1, 5 - (i >> 1)), 2, i < 3 ? 'l' : i < 6 ? 'm' : 'n'); }
+  { const k = 0.85 + 0.15 * Math.sin(f / 4) + 0.08 * Math.sin(f / 1.7); zGlow(sx + 179, sy + 22, 22 * k, [[0, 'l', 0.5 * k], [0.35, 'n', 0.25 * k], [1, 'o', 0]]); }   // its glow (translucent)
   // the pump jacks nod
   for (const [px, ph] of [[8, 0], [74, 1.8], [140, 3.1]]) {
     const a = Math.sin(f / 24 + ph) * 0.28, x = sx + px, y = sy + 92, ex = Math.cos(a) * 12, ey = Math.sin(a) * 12;
@@ -1107,6 +1123,6 @@ window.ZepScenery = {
   LOOP_PAL,
   groundY(def) { return def.theme === 'canyon' ? GROUND : PH - 20; },
   beams(def, cam, f) { return def.theme === 'night' ? nightBeams(cam, f) : []; },
-  ell, cumulus, vgrad, tile, strip, dith, hsh,
+  ell, cumulus, vgrad, tile, strip, dith, hsh, zGlow, zCone,
 };
 })();

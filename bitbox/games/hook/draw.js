@@ -456,6 +456,7 @@ Object.assign(G, {
     for (let i = 0; i < 3; i++) { const x = 96 + i * 20, on = i === S.ni; D.text(S.name[i], x, 150, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 168, 14, 2, on ? 'm' : '9'); }
     D.text('UP/DOWN SELECT', 120, 200, '8', { a: 'c' }); D.text('A NEXT   B BACK', 120, 212, '8', { a: 'c' }); D.text('START = DONE', 120, 224, '8', { a: 'c' });
     D.spr('ruby', 114, 250);
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   /* ---- story ---- */
   drawStory() {

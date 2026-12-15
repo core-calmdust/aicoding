@@ -573,7 +573,7 @@ const G = {
     if (IN.p('st')) { Chip.sfx('select'); return this.commitEntry(); }
     if (IN.p('a')) { Chip.sfx('select'); S.ni++; if (S.ni >= 3) return this.commitEntry(); }
     if (IN.p('b') && S.ni > 0) { S.ni--; Chip.sfx('move'); }
-    if (S.t > 3600) this.commitEntry();
+    if (BBSel.entryTick(S)) this.commitEntry();   // 20 s, then the name as it stands (js/modesel.js)
   },
   commitEntry() {
     const S = this.S, r = BB.load(); r.scores = r.scores || {};
@@ -1765,12 +1765,13 @@ const G = {
   },
   drawEntry() {
     const S = this.S, t = S.t; D.clear('0'); this.bubblesBg(t);
-    D.text('CONGRATULATIONS!', 160, 30, 'C', { a: 'c', s: 2 });
+    D.text('CONGRATULATIONS!', 160, 38, 'C', { a: 'c', s: 2 });
     D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
     D.text('SCORE ' + D.num(S.score), 160, 84, 'x', { a: 'c' });
     for (let i = 0; i < 3; i++) { const x = 136 + i * 20, on = i === S.ni; D.text(S.name[i], x, 116, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 134, 14, 2, on ? 'm' : '9'); }
     D.text('↑↓ SELECT   A NEXT   B BACK', 160, 164, '8', { a: 'c' }); D.text('START = DONE', 160, 176, '8', { a: 'c' });
     D.spr('pip_cheer', 152, 190); D.spr('can_hot', 160, 186);
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   // ---- save support: a save resumes the stage from its last checkpoint ----
   snapshot() { const S = this.S; return JSON.parse(JSON.stringify({ stage: S.stage, round: S.round, score: S.score, lives: S.lives, nextLife: S.nextLife, seed: S.seed, sid: S.sid, gm: S.gm, cont: S.cont, conts: S.conts, fz: S.fz, taken: S.taken, chk: S.chk, crates: S.crates, fizzed: S.fizzed, hp: S.hp, frame: S.frame })); },
