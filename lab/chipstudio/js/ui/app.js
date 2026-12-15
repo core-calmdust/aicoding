@@ -410,6 +410,26 @@ class App {
   recTouched() { this.sendSong(); this.roll.dirty = true; }
   toggle() { if (this.playing) this.stop(); else this.play(); }
   seek(t) { this.S.pos = t; if (this.playing) this.play(t); this.ui(); this.roll.dirty = true; }
+  // , and . : the play position to the start of the bar before / after (from a bar's start: the whole bar), brought
+  // into the editor when it leaves it
+  barStep(d) {
+    const s = this.song(), tm = this.tm(), b = tm.step(Math.max(0, this.playPos() || 0)) / s.bar;
+    const k = Math.max(0, d < 0 ? Math.ceil(b - 1e-6) - 1 : Math.floor(b + 1e-6) + 1), t = tm.at(k * s.bar);
+    this.seek(t);
+    if (this.S.view !== 'mixer' && this.arr) { const R = this.roll, tk = this.S.view === 'tracker' && this.trk; if (tk || t < R.sx || t > R.xt(R.cv._w) - 4 / R.zx) this.arr.go(t); }
+    if (this.arr) this.arr.follow(t);
+  }
+  // S / M: the solo / mute of the channel being edited (added to the others: the button on the track is the one that
+  // solos it alone)
+  toggleMS(a) {
+    const S = this.S, id = S.ch, set = a === 'solo' ? S.solo : S.mute; set.has(id) ? set.delete(id) : set.add(id);
+    this.sendMute(); this.refreshTracks(); if (S.view === 'mixer' && this.mix) this.mix.build(); this.roll.dirty = true;
+  }
+  // ↑ / ↓ with no note picked: the channel above / below
+  chanStep(d) {
+    const R = this.channels(), k = R.findIndex(c => c.id === this.S.ch), n = R[Math.max(0, Math.min(R.length - 1, k + d))];
+    if (!n || n.id === this.S.ch) return; this.pickChannel(n.id); if (this.arr) this.arr.showRow(R.indexOf(n));
+  }
   onPos(d) {
     if (!this.playing) return;
     if (!d.playing) { this.playing = false; this.ui(); return; }
@@ -523,7 +543,10 @@ class App {
   }
   // the tempo changed with the notes kept in their place in the beat (as the song dialog does by default)
   // (the notes, the automation points, the linked places, the loop and the end all keep their 16th)
-  retime(f) {
+  retime(f) { const put = this.retimeKeep(); this.begin(); f(); put(); this.commit(); this.touched(); this.refreshAll(); }
+  // where everything is in 16ths now; the function returned puts it back there on the tempo map as it is then (the
+  // tempo timeline calls it on every step of a drag)
+  retimeKeep() {
     const s = this.song(), old = CS.TM(s), st = t => old.step(t), pos = [], pts = [], lk = [];
     for (const id in s.tracks) {
       const tr = s.tracks[id]; for (const n of tr.notes) pos.push([n, st(n.t), st(n.t + n.d)]);
@@ -531,12 +554,13 @@ class App {
     }
     for (const L of s.links || []) lk.push([L, L.at.map(st), st(L.at[0] + L.len) - st(L.at[0])]);
     const lenS = st(s.len), loopS = s.loop >= 0 ? st(s.loop) : -1;
-    this.begin(); f(); const tm = CS.TM(s);
+    return () => {
+    const tm = CS.TM(s);
     for (const [n, a, b] of pos) { n.t = tm.at(a); n.d = Math.max(1, tm.at(b) - n.t); }
     for (const [q, a] of pts) q[0] = tm.at(a);
     for (const [L, at, w] of lk) { L.at = at.map(x => tm.at(x)); L.len = Math.max(1, tm.at(at[0] + w) - L.at[0]); const tr = s.tracks[L.ch]; if (tr) L.sig = CS.links.sig(CS.links.inReg(tr, L.at[0], L.len), L.at[0], L.len); }
     s.len = tm.at(lenS); if (loopS >= 0) s.loop = tm.at(loopS);
-    this.commit(); this.touched(); this.refreshAll();
+    };
   }
   applyLang() {
     document.documentElement.lang = T.lang();
@@ -1170,6 +1194,15 @@ class App {
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
   keys() {
+    // a sideways swipe (trackpad) that nothing here can scroll further is stopped, so that it never becomes the
+    // browser's back / forward (the CSS overscroll-behavior does it in Chrome; this is for the others)
+    document.addEventListener('wheel', e => {
+      const dx = e.deltaX; if (!dx || Math.abs(dx) <= Math.abs(e.deltaY) || e.defaultPrevented) return;
+      for (let el = e.target; el && el !== document.documentElement; el = el.parentElement) {
+        if (el.scrollWidth > el.clientWidth + 1) { const st = getComputedStyle(el).overflowX; if ((st === 'auto' || st === 'scroll') && (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return; }
+      }
+      e.preventDefault();
+    }, { passive: false });
     document.addEventListener('keyup', e => { if (this.trk && this.trk.prevCode === e.code) { this.trk.prevCode = null; this.preview(null); } if (PCKEYS[e.code] != null) this.midi.noteOff(PCKEYS[e.code]); });
     window.addEventListener('blur', () => { if (this.midi) this.midi.allOff(); });
     document.addEventListener('keydown', e => {
@@ -1192,6 +1225,8 @@ class App {
       case 'play': this.toggle(); return;
       case 'home': $('#btnHome').click(); return;
       case 'rec': this.recToggle(); return;
+      case 'barPrev': case 'barNext': this.barStep(a === 'barNext' ? 1 : -1); return;
+      case 'solo': case 'mute': this.toggleMS(a); return;
       case 'metro': this.setMetro(!S.metro); return;
       case 'follow': S.follow = !S.follow; this.ui(); return;
       case 'undo': this.undo(); return;
@@ -1218,7 +1253,9 @@ class App {
         if (!sel.length) return false; this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return;
       case 'quant': if (!sel.length) return false; this.quantize(); return;
       case 'desel': S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return;
-      case 'up': case 'down': case 'upX': case 'downX':
+      case 'up': case 'down': if (!sel.length) { this.chanStep(a === 'up' ? -1 : 1); return; }
+      // falls through: the notes picked go up or down
+      case 'upX': case 'downX':
         if (!sel.length) return false; this.transpose((a[0] === 'u' ? 1 : -1) * (a.endsWith('X') ? 12 : 1)); return;
       case 'left': case 'right': case 'leftX': case 'rightX': {
         if (!sel.length) return false; const g = a.endsWith('X') ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = a.startsWith('left') ? -g : g;
@@ -1252,7 +1289,7 @@ class App {
     const K = window.StudioKeys, body = h('div', 'keys'), groups = {}, nm = a => T(a.startsWith('tool_') ? a : 'k_' + a);
     const draw = () => {
       body.innerHTML = '';
-      const order = ['trans', 'edit', 'move', 'view', 'tool'];
+      const order = ['trans', 'track', 'edit', 'move', 'view', 'tool'];
       for (const gk of order) {
         const sec = h('div', 'kgrp'); sec.append(h('h4', '', T('kg_' + gk))); groups[gk] = sec; body.append(sec);
       }

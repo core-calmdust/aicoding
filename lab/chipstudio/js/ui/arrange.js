@@ -7,10 +7,14 @@
    (also as linked copies), duplicated, moved (drag; Ctrl / Alt: a copy) or cleared, and bars put in or taken out of
    the whole song; the edits themselves are CS.arr (js/core/arrange.js), through the App (undo). A click picks the
    channel and brings its bar into the editor; the ruler moves the play position. Folded (the toolbar button) it is a
-   thin overview of the song. */
+   thin overview of the song.
+   Under the ruler two timelines: the markers (the sections, with the loop point and the end as flags dragged to
+   another bar; Alt: a beat) and the tempo (song.tempo as a stepped line: a change's handle dragged along moves it, a
+   step dragged up or down makes it faster or slower a frame a 16th at a time, a double-click puts a change in or takes
+   one out; the notes keep their place in the beat, App.retimeKeep). */
 (function () {
 'use strict';
-const HEAD = 80, RULER = 20, SECT = 23;
+const HEAD = 80, RULER = 20, SECT = 23, TEMPO = 24;
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -71,7 +75,7 @@ class Arrange {
   }
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
-  top() { return this.mini ? 0 : RULER + SECT; }
+  top() { return this.mini ? 0 : RULER + SECT + TEMPO; }
   rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(96, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
   // the channel list on the left takes the rows' height (one line when they are low, the compact fader when tall)
   trackRows(rh) {
@@ -147,6 +151,8 @@ class Arrange {
     return { r0, r1, b0: q.b0, b1: Math.max(q.b0 + 1, q.b1), ids: R.slice(r0, r1 + 1).map(c => c.id), a: this.barAt(q.b0), e: this.barAt(Math.max(q.b0 + 1, q.b1)) };
   }
   setSel(q) { this.sel = q; this.app.roll.dirty = true; }
+  // the rows scrolled so that row r is in sight
+  showRow(r) { const rh = this.rh(), av = this.cv._h - this.top() - 1, y = r * rh; if (y < this.sy) this.sy = y; else if (y + rh > this.sy + av) this.sy = y + rh - av; this.clamp(); this.app.roll.dirty = true; }
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
@@ -249,7 +255,7 @@ class Arrange {
     if (song.loop >= 0) { const x = this.tx(song.loop); g.fillStyle = 'rgba(94,224,192,.45)'; g.fillRect(Math.round(x), top, 1.5, H - top); }
     const pos = A.playPos(); if (pos != null && pos >= 0) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(this.tx(pos)), 0, 1.5, H); }
     g.restore();
-    if (!mini) this.drawSecs(g, W, SS, xe);
+    if (!mini) { this.drawSecs(g, W, SS, xe); this.drawFlags(g, W); this.drawTempo(g, W); }
     // the ruler: bar numbers (counted from 1), the end and the loop marks
     if (!mini) {
       g.fillStyle = '#0d1117'; g.fillRect(HEAD, 0, W - HEAD, RULER); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, RULER - 1, W - HEAD, 1);
@@ -268,6 +274,8 @@ class Arrange {
     if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
     g.fillStyle = '#6f7b8c'; g.font = '600 11.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
     this.pickerUI();
+    g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, TEMPO); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + TEMPO - 1, HEAD - 1, 1);
+    g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + TEMPO / 2 + .5);
     g.save(); g.beginPath(); g.rect(0, top, HEAD, H - top); g.clip();
     g.font = '600 ' + Math.min(11.5, rh * 0.62).toFixed(1) + 'px Outfit, system-ui'; g.textBaseline = 'middle';
     R.forEach((ch, k) => {
@@ -302,6 +310,89 @@ class Arrange {
     g.restore();
     if (D && D.type === 'sec' && D.moved && D.to != null) { const x = Math.round(this.tx(this.barAt(D.to))); g.fillStyle = D.copy ? 'rgba(255,209,102,.8)' : 'rgba(94,224,192,.8)'; g.fillRect(x - 1, y + SECT, 2, this.cv._h - y - SECT); }
   }
+  /* ---------- the marker timeline's flags: the loop point and the end ---------- */
+  // [{ k: 'loop' | 'end', t, x }] where they are drawn (the loop only when the song loops)
+  flags() {
+    const s = this.app.song(), F = [{ k: 'end', t: s.len, x: this.tx(s.len) }];
+    if (s.loop >= 0) F.unshift({ k: 'loop', t: s.loop, x: this.tx(s.loop) });
+    return F;
+  }
+  // the flag under (x, y) in the marker strip (or the loop's mark on the ruler)
+  flagAt(x, y) {
+    if (this.mini || x < HEAD) return null;
+    const inStrip = y >= RULER && y < RULER + SECT, onRuler = y < RULER && y < 12;
+    if (!inStrip && !onRuler) return null;
+    let best = null, bd = 1e9;
+    for (const f of this.flags()) {
+      if (onRuler && f.k !== 'loop') continue;
+      const w = this.flagW(f), a = f.k === 'end' ? f.x - w - 2 : f.x - 3, b = f.k === 'end' ? f.x + 3 : f.x + w + 2;
+      const inTab = x >= a && x <= b && (onRuler || y < RULER + 13), near = Math.abs(x - f.x) <= 4;
+      if (!inTab && !near) continue; const d = Math.abs(x - f.x); if (d < bd) { bd = d; best = f; }
+    }
+    return best;
+  }
+  flagW(f) { const g = this.g; g.font = '700 10px Outfit, system-ui'; return g.measureText(f.k === 'loop' ? 'LOOP' : 'END').width + 13; }
+  drawFlags(g, W) {
+    const y = RULER, D = this.drag;
+    g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, SECT); g.clip();
+    for (const f of this.flags()) {
+      const x = Math.round(f.x), col = f.k === 'loop' ? '#5ee0c0' : '#ff8f80', w = this.flagW(f), hot = (this.hflag === f.k) || (D && D.type === 'flag' && D.k === f.k);
+      if (x < HEAD - w || x > W + w) continue;
+      g.fillStyle = col; g.fillRect(x - (f.k === 'end' ? 1 : 0), y, 2, SECT);
+      const tx0 = f.k === 'end' ? x - w : x; g.fillStyle = hot ? '#fff' : col; rr(g, tx0, y + 1, w, 12, f.k === 'end' ? [3, 0, 0, 3] : [0, 3, 3, 0]); g.fill(); g.strokeStyle = 'rgba(10,13,18,.85)'; rr(g, tx0 - .5, y + .5, w + 1, 13, f.k === 'end' ? [3, 0, 0, 3] : [0, 3, 3, 0]); g.stroke();
+      g.fillStyle = '#10141a'; g.font = '700 10px Outfit, system-ui'; g.textBaseline = 'middle';
+      if (f.k === 'loop') { g.beginPath(); g.arc(tx0 + 6, y + 7, 2.6, Math.PI * 0.25, Math.PI * 1.9); g.strokeStyle = '#10141a'; g.lineWidth = 1.3; g.stroke(); g.lineWidth = 1; g.fillText('LOOP', tx0 + 11, y + 7.5); }
+      else { g.fillRect(tx0 + 4, y + 4, 4, 6); g.fillText('END', tx0 + 10, y + 7.5); }
+    }
+    g.restore();
+  }
+  // a flag dragged: to the nearest bar (Alt: beat); the loop stays before the end, the end a bar at least
+  flagTo(D, x, alt) {
+    const A = this.app, s = A.song(), tm = A.tm(), q = alt ? 4 : s.bar, st = Math.max(0, Math.round(tm.step(Math.max(0, this.xt(x))) / q) * q);
+    if (D.k === 'loop') { const t = tm.at(st); s.loop = Math.max(0, Math.min(t, tm.at(Math.ceil(tm.step(s.len) / q - 1e-9) * q - q), s.len - 1)); }
+    else { const lo = Math.max(q, s.loop >= 0 ? Math.floor(tm.step(s.loop) / q + 1e-9) * q + q : q); s.len = Math.max(tm.at(lo), tm.at(Math.max(st, lo))); }
+    A.touched(); A.roll.dirty = true; A.posUI();
+  }
+  /* ---------- the tempo timeline ---------- */
+  // the tempo's steps: { k (0: the song's own, then song.tempo's), at (16th), t (frame), bpm, groove }
+  tSegs() {
+    const A = this.app, s = A.song(), tm = A.tm();
+    return CS.tempoSegs(s).map((c, k) => { const f = c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16; return { k, at: c.at, t: tm.at(c.at), bpm: CS.FPS * 60 / (4 * f), groove: c.groove, t16: c.t16 }; });
+  }
+  tY(bpm, L) {
+    const y0 = RULER + SECT + 6, y1 = RULER + SECT + TEMPO - 6; let lo = Infinity, hi = -Infinity; for (const c of L) { lo = Math.min(lo, c.bpm); hi = Math.max(hi, c.bpm); }
+    if (hi - lo < 1e-6) return (y0 + y1) / 2; const a = Math.log(lo), b = Math.log(hi); return y1 - (Math.log(bpm) - a) / (b - a) * (y1 - y0);
+  }
+  // what is under (x, y) in the tempo strip: a change's handle (not the song's own start) or a step
+  tempoAt(x, y) {
+    if (this.mini || x < HEAD || y < RULER + SECT || y >= RULER + SECT + TEMPO) return null;
+    const L = this.tSegs(); let h = null, bd = 6;
+    for (const c of L) { if (!c.k) continue; const d = Math.abs(this.tx(c.t) - x); if (d <= bd) { bd = d; h = c; } }
+    if (h) return { kind: 'at', c: h, L };
+    const t = this.xt(x); let c = L[0]; for (const q of L) if (q.t <= t) c = q;
+    return { kind: 'val', c, L };
+  }
+  drawTempo(g, W) {
+    const A = this.app, s = A.song(), y = RULER + SECT, L = this.tSegs(), D = this.drag, xe = this.tx(s.len);
+    g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, TEMPO); g.clip();
+    g.fillStyle = '#0b0f14'; g.fillRect(HEAD, y, W - HEAD, TEMPO); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, y + TEMPO - 1, W - HEAD, 1); g.fillRect(HEAD, y, W - HEAD, 1);
+    if (xe < W) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(Math.max(HEAD, xe), y, W - Math.max(HEAD, xe), TEMPO); }
+    const AC = '#f2c14e', hk = this.htempo, act = D && D.type === 'tempo' ? D.k : null;
+    // the area under the line, then the line
+    const xs = L.map(c => this.tx(c.t)), ys = L.map(c => this.tY(c.bpm, L));
+    g.beginPath(); g.moveTo(HEAD, y + TEMPO); L.forEach((c, i) => { const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W; g.lineTo(x0, ys[i]); g.lineTo(x1, ys[i]); }); g.lineTo(W, y + TEMPO); g.closePath(); g.fillStyle = 'rgba(242,193,78,.10)'; g.fill();
+    g.strokeStyle = AC; g.lineWidth = 1.5; g.beginPath();
+    L.forEach((c, i) => { const x0 = Math.max(HEAD - 2, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W; if (i) g.lineTo(x0, ys[i]); else g.moveTo(x0, ys[i]); g.lineTo(x1, ys[i]); }); g.stroke(); g.lineWidth = 1;
+    // a label on each step that has room, a handle on each change
+    g.font = '600 11px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
+    L.forEach((c, i) => {
+      const x0 = Math.max(HEAD, xs[i]), x1 = i + 1 < L.length ? xs[i + 1] : W, on = hk === c.k || act === c.k;
+      const txt = (c.groove ? '≈' : '') + (c.bpm >= 100 ? c.bpm.toFixed(1) : c.bpm.toFixed(2)), tw = g.measureText(txt).width;
+      if (x1 - x0 > tw + 12 || on) { const ly = Math.max(y + 8, Math.min(y + TEMPO - 8, ys[i] + (ys[i] > y + TEMPO / 2 ? -7 : 7))); g.fillStyle = 'rgba(11,15,20,.8)'; g.fillRect(x0 + 5, ly - 6, tw + 4, 12); g.fillStyle = on ? '#fff' : '#e9d9a8'; g.fillText(txt, x0 + 7, ly + .5); }
+      if (c.k) { const x = Math.round(xs[i]); g.fillStyle = on ? '#fff' : AC; g.beginPath(); g.moveTo(x, ys[i] - 4.5); g.lineTo(x + 4.5, ys[i]); g.lineTo(x, ys[i] + 4.5); g.lineTo(x - 4.5, ys[i]); g.closePath(); g.fill(); }
+    });
+    g.restore();
+  }
   /* ---------- input ---------- */
   bind() {
     const cv = this.cv;
@@ -330,6 +421,14 @@ class Arrange {
     const x = e.offsetX, y = e.offsetY, A = this.app; A.ensureAudio(); this.cv.focus({ preventScroll: true });
     this.cv.setPointerCapture(e.pointerId);
     if (this.mini) { this.drag = { type: 'nav' }; this.go(this.xt(x), true); return; }
+    const FL = e.button === 0 ? this.flagAt(x, y) : null;
+    if (FL) { A.begin(); this.drag = { type: 'flag', k: FL.k }; this.hflag = FL.k; this.cv.style.cursor = 'ew-resize'; A.roll.dirty = true; return; }
+    if (y >= RULER + SECT && y < RULER + SECT + TEMPO) {
+      const TP = this.tempoAt(x, y); if (!TP || e.button !== 0) return;
+      const s = A.song(), c = TP.c; A.begin();
+      this.drag = { type: 'tempo', kind: TP.kind, k: c.k, x0: x, y0: y, moved: false, put: A.retimeKeep(), at0: c.at, t160: Math.max(1, Math.min(30, Math.round(c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16))), tempo0: CS.clone(s.tempo || []), base0: { t16: s.t16, groove: s.groove ? s.groove.slice() : null } };
+      this.htempo = c.k; A.roll.dirty = true; return;
+    }
     if (y < RULER && x >= HEAD) { if (e.button !== 0) return; this.drag = { type: 'seek' }; A.seek(Math.max(0, A.snapT(this.xt(x), true))); return; }
     if (y < RULER + SECT) {
       if (x < HEAD) { if (e.button === 2) this.secMenu(null, this.barOf(this.xt(HEAD)), e.clientX, e.clientY); return; }
@@ -373,6 +472,14 @@ class Arrange {
   pick(r, b) { const D = this.drag; this.setSel({ r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab }); }
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
+    if (!D && !this.mini && y < this.top()) {
+      const f = this.flagAt(x, y), TP = !f && this.tempoAt(x, y), hf = f ? f.k : null, ht = TP ? TP.c.k : null;
+      if (hf !== this.hflag || ht !== this.htempo) { this.hflag = hf; this.htempo = ht; this.app.roll.dirty = true; }
+      this.cv.style.cursor = f || (TP && TP.kind === 'at') ? 'ew-resize' : TP ? 'ns-resize' : 'default'; this.hcut = null; return;
+    }
+    if (!D && (this.hflag || this.htempo != null)) { this.hflag = null; this.htempo = null; this.app.roll.dirty = true; }
+    if (D && D.type === 'flag') { this.flagTo(D, x, e.altKey); return; }
+    if (D && D.type === 'tempo') { this.tempoDrag(D, x, y, e.altKey); return; }
     if (!D) { this.hcut = null; const tl = this.app.S.toolL, AT0 = this.autoAt(x, y);
       if (!(AT0 && (['draw', 'erase', 'curve', 'select'].includes(tl) || this.ae.hit(AT0.V, x, y))) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
         if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
@@ -398,6 +505,8 @@ class Arrange {
     const D = this.drag; this.drag = null; if (!D) return;
     const A = this.app, R = this.rows();
     if (D.type === 'auto') { this.ae.up(); A.roll.dirty = true; return; }
+    if (D.type === 'flag') { A.commit(); A.touched(); A.refreshAll(); return; }
+    if (D.type === 'tempo') { A.commit(); if (D.moved) { A.touched(); A.refreshAll(); } A.roll.dirty = true; return; }
     if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }
     if (D.type === 'sec') {
       const q = this.secs()[D.k]; if (!q) return;
@@ -413,6 +522,38 @@ class Arrange {
       if (R[r]) A.pickChannel(R[r].id); this.go(this.barAt(b));
     } else if (D.type === 'move' && (D.dr || D.db)) A.arrMove(D.dr, D.db, D.copy);
     A.roll.dirty = true;
+  }
+  // a tempo drag: a change's handle along (to the beat, Alt: the 16th), between its neighbours; a step up or down
+  // (8 px a frame a 16th; a groove becomes its average first)
+  tempoDrag(D, x, y, alt) {
+    const A = this.app, s = A.song();
+    if (!D.moved && Math.abs(x - D.x0) < 3 && Math.abs(y - D.y0) < 3) return; D.moved = true;
+    s.tempo = CS.clone(D.tempo0); if (!s.tempo.length) delete s.tempo; s.t16 = D.base0.t16; if (D.base0.groove) s.groove = D.base0.groove.slice(); else delete s.groove;
+    const tm0 = CS.TM(s);
+    if (D.kind === 'at') {
+      const q = alt ? 1 : 4, L = CS.tempoSegs(s), ch = s.tempo.find(c => Math.round(c.at) === D.at0);
+      const prev = L.filter(c => c.at < D.at0).pop(), next = L.find(c => c.at > D.at0);
+      let at = Math.round(tm0.step(Math.max(0, this.xt(x))) / q) * q; at = Math.max(prev ? prev.at + 1 : 1, Math.min(next ? next.at - 1 : Infinity, at));
+      if (ch) ch.at = at;
+    } else {
+      const v = Math.max(1, Math.min(30, D.t160 + Math.round((y - D.y0) / 8)));
+      if (D.k === 0) { s.t16 = v; delete s.groove; }
+      else { const ch = s.tempo.find(c => Math.round(c.at) === D.at0); if (ch) { ch.t16 = v; delete ch.groove; } }
+    }
+    D.put(); A.touched(); A.posUI(); A.roll.dirty = true;
+  }
+  // a double-click on the tempo strip: on a change's handle it goes, elsewhere a change comes in at the beat (Alt: the
+  // 16th) with the tempo there
+  tempoDbl(x, y, alt) {
+    const A = this.app, s = A.song(), TP = this.tempoAt(x, y); if (!TP) return;
+    const put = A.retimeKeep(); A.begin();
+    if (TP.kind === 'at') s.tempo = (s.tempo || []).filter(c => Math.round(c.at) !== TP.c.at);
+    else {
+      const tm = A.tm(), q = alt ? 1 : 4, at = Math.round(tm.step(Math.max(0, this.xt(x))) / q) * q; if (at <= 0 || CS.tempoSegs(s).some(c => c.at === at)) { A.commit(); return; }
+      const c = TP.c; (s.tempo || (s.tempo = [])).push(c.groove ? { at, groove: c.groove.slice() } : { at, t16: c.t16 }); s.tempo.sort((a, b) => a.at - b.at);
+    }
+    if (s.tempo && !s.tempo.length) delete s.tempo;
+    put(); A.commit(); A.touched(); A.refreshAll();
   }
   // the zoom tool: a box shows its bars (and rows) across the window; a click zooms in on the place (Alt: out)
   zoomTo(D) {
@@ -431,6 +572,7 @@ class Arrange {
   ringHere(e) { return !this.mini && e.offsetX >= HEAD && e.offsetY >= this.top(); }
   // a double-click: the cell's notes selected in the editor (the mixer gives way to it)
   dbl(e) {
+    if (!this.mini && e.offsetY >= RULER + SECT && e.offsetY < RULER + SECT + TEMPO && e.offsetX >= HEAD) { this.tempoDbl(e.offsetX, e.offsetY, e.altKey); return; }
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
     if (this.mini || e.offsetX < HEAD || e.offsetY < RULER) { if (e.offsetY < RULER && !this.mini) { this.fit = true; this.app.roll.dirty = true; } return; }
     const AT = this.autoAt(e.offsetX, e.offsetY); if (AT) { this.ae.dbl(AT.V, e.offsetX, e.offsetY, e); this.app.roll.dirty = true; return; }
@@ -469,6 +611,10 @@ class Arrange {
       hr();
     } else item(T('secAdd'), () => A.secAdd(b));
     item(T('secAuto'), () => A.secAuto());
+    // the loop point: here (at the bar pressed), or none
+    { const s = A.song(), loopSet = v => { A.begin(); s.loop = v; A.commit(); A.touched(); A.refreshAll(); }; hr();
+      if (this.barAt(b) < s.len) item(T('loopHere'), () => loopSet(this.barAt(b)));
+      if (s.loop >= 0) item(T('loopOff'), () => loopSet(-1)); }
     m.hidden = false; const r = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, cx)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, cy)) + 'px';
   }
