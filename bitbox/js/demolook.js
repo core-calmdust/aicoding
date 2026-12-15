@@ -172,6 +172,22 @@ const looks = {
       K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
     }
   },
+  // BROOM EXPRESS (640×480, drawn here at 320×240 and doubled) — an airmail band: cream paper edged with red and blue
+  // stripes, DEMONSTRATION in violet ink; PUSH START on a little postage stamp with a gold crescent
+  broom(w, h, t) {
+    const st = { s: 2, fill: ['w', 'u'], sh: 'E', sd: 1 }, tw = K.w(WORD, st), bw = tw + 28, bh = 26, x = (w - bw) >> 1, y = 30;
+    put(bake('broom-band', bw, bh, () => {
+      R(0, 0, bw, bh, '1'); R(1, 1, bw - 2, bh - 2, 'D');
+      for (let xx = 1; xx < bw - 1; xx += 8) { R(xx, 1, 4, 2, 'p'); R(xx + 4, 1, 4, 2, 'z'); R(xx, bh - 3, 4, 2, 'z'); R(xx + 4, bh - 3, 4, 2, 'p'); }
+      R(5, 9, 6, 1, 'E'); R(bw - 11, 9, 6, 1, 'E'); R(5, 16, 6, 1, 'E'); R(bw - 11, 16, 6, 1, 'E');
+    }), x, y);
+    K.big(WORD, w / 2, y + 6, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['m', 'n'], sh: '1', sd: 1 }, pw = K.w(PUSH, ps), py = h - 26, sx = (w - pw) / 2 - 10;
+      put(bake('broom-stamp', pw + 22, 16, (W2, H2) => { R(0, 0, W2, H2, 'D'); for (let xx = 1; xx < W2; xx += 3) { D.px(xx, 0, '0'); D.px(xx, H2 - 1, '0'); } R(2, 2, W2 - 4, H2 - 4, 'I'); R(4, 5, 4, 5, 'l'); R(5, 5, 3, 4, 'I'); }), sx, py - 4);
+      K.big(PUSH, w / 2 + 5, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
   // CONVOY KING (TATE) — a green highway guide sign on a steel gantry over the road, white reflective letters and border;
   // PUSH START on a yellow-and-black hazard board
   convoy(w, h, t) {
