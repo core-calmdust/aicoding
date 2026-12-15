@@ -1,6 +1,6 @@
 /* ZENITH — sound (claude/zenith-spec.md §8): all made with Web Audio, nothing to download.
    The engine is two detuned saws and a sub through a filter that opens with speed; the boost adds a roar and a whine;
-   riding a trail adds a low swell of wind (SIPHON); nothing that lasts sits in the 1-3 kHz band, where it grates. The music is a synthwave score played by a small sequencer (bass, arp,
+   running on living ground adds a low swell of wind; nothing that lasts sits in the 1-3 kHz band, where it grates. The music is a synthwave score played by a small sequencer (bass, arp,
    lead, pad, drums), 128 bpm in A minor for the race, slower and wide for the title. */
 let ctx = null, master, sfxBus, musBus, engBus, noiseBuf = null, comp;
 export const AU = { on: true, ready: false };
@@ -53,7 +53,7 @@ function buildEngine() {
   const roar = ctx.createBufferSource(); roar.buffer = noiseBuf; roar.loop = true; const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 900; const rg = ctx.createGain(); rg.gain.value = 0;
   roar.connect(rf).connect(rg).connect(engBus);
   const wh = ctx.createOscillator(); wh.type = 'sine'; const wg = ctx.createGain(); wg.gain.value = 0; wh.connect(wg).connect(engBus);
-  // riding a light trail: a soft low swell of wind (no high tones: it can last a whole race in the pack)
+  // running on living ground: a soft low swell of wind (no high tones: it can last a whole lap)
   const sw = ctx.createBufferSource(); sw.buffer = noiseBuf; sw.loop = true; const sf = ctx.createBiquadFilter(); sf.type = 'lowpass'; sf.frequency.value = 420; sf.Q.value = 0.5; const sgn = ctx.createGain(); sgn.gain.value = 0;
   sw.connect(sf).connect(sgn).connect(engBus);
   for (const o of [o1, o2, sub, air, roar, wh, sw]) o.start();
@@ -96,7 +96,7 @@ export function sfx(name, a) {
     case 'explode': noise(t, 1.4, sfxBus, a ? 0.7 : 0.25, 'lowpass', 2400, 80); osc('sine', 70, t, 1.0, sfxBus, a ? 0.6 : 0.2, 0.002, 25); break;
     case 'lap': [76, 83].forEach((n, i) => osc('square', NOTE(n), t + i * 0.1, 0.25, sfxBus, 0.08)); break;
     case 'final': [76, 81, 88].forEach((n, i) => osc('square', NOTE(n), t + i * 0.1, 0.35, sfxBus, 0.09)); break;
-    case 'siphon': [76, 80, 83, 88].forEach((n, i) => osc('sine', NOTE(n), t + i * 0.05, 0.25, sfxBus, 0.05)); break;
+    case 'siphon': case 'bloom': [72, 76, 79, 84].forEach((n, i) => osc('sine', NOTE(n), t + i * 0.06, 0.3, sfxBus, 0.045)); break;
     case 'pit': osc('sine', 523, t, 0.1, sfxBus, 0.04); break;
     case 'tick': osc('sine', 440, t, 0.06, sfxBus, 0.06); break;
     case 'talk': [84, 79].forEach((n, i) => osc('triangle', NOTE(n), t + i * 0.06, 0.08, sfxBus, 0.06)); break;

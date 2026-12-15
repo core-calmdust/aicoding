@@ -42,9 +42,9 @@ async function main() {
     }, { layers, W, H, SS, dx, dy });
     const on = (k, x, y, t = 0.5) => x >= 0 && y >= 0 && x < W && y < H && cov[k][y * W + x] >= t;
     const grid = () => Array.from({ length: H }, () => new Array(W).fill('.'));
-    // the pill: cream inside the rim, the rim in ink ('1'). A dot half covered by the rim's outer edge is rim
+    // the pill: white inside the rim ('7'; こあ2 2026-12-15「白ベースに」, cream 'D' before), the rim in ink ('1'). A dot half covered by the rim's outer edge is rim
     const pill = grid();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) pill[y][x] = on('inner', x, y) ? 'D' : on('outer', x, y, 0.42) ? '1' : '.';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) pill[y][x] = on('inner', x, y) ? '7' : on('outer', x, y, 0.42) ? '1' : '.';
     // the letters (ink) and the dot (pink 'p'), each a part of its own
     const part = (k, ch, t) => { const g = grid(); let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(k, x, y, t)) { g[y][x] = ch; n++; } return n ? crop(g) : null; };
     const letters = P.letters.map((_, i) => part('L' + i, '1', 0.45));

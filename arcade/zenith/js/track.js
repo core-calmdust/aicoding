@@ -3,20 +3,20 @@
    radius TR (its floor is the road, the whole inside can be driven). The play runs on (z along, x across) like any
    racing game on a ribbon; the 3D frame of every segment (where it is, which way is forward / right / up, the bank)
    is built here once, and the renderer and the camera read it. Nothing here changes while a race runs. */
-export const K = { RW: 8, TR: 9, CARW: 2.4, CARL: 4.2, BLEND: 26 };
+export const K = { RW: 11, TR: 9, CARW: 2.4, CARL: 4.2, BLEND: 26 };
 export const F_PIT = 1, F_DASH = 2, F_JUMP = 4, F_LINE = 8, F_TUBE_DASH = 16;
 
-// one lap of NEON SKYLINE: a highway high over a city of light. c = the turn over the section in degrees (right +),
-// h = the climb, tube = a glass tube between the towers. Parts of a section: at = segment from its start, n = how long,
+// one lap of SUNSET VALE: a road over the hills of a valley that starts bare (wires only) and blooms as it is raced.
+// c = the turn over the section in degrees (right +), h = the climb, tube = a tunnel of vines (the whole inside drivable). Parts of a section: at = segment from its start, n = how long,
 // x0..x1 = across the road (-1 left … 1 right).
-const NEON_SKYLINE = {
-  id: 'skyline', name: 'NEON SKYLINE', y0: 40,
+const SUNSET_VALE = {
+  id: 'vale', name: 'SUNSET VALE', y0: 40,
   sec: [
-    { n: 420, c: 0, h: 0, pit: [60, 300, 0.42, 1], line: 30, stand: 1, arch: [130, 230, 330] },
+    { n: 420, c: 0, h: 0, pit: [60, 300, 0.42, 1], line: 30, arch: [130, 230, 330] },
     { n: 260, c: 90, h: 6 },
     { n: 120, c: 0, h: 10, sign: 'crest' },
-    { n: 220, c: 0, h: -34, sign: 'dive', city: 1 },
-    { n: 300, c: 150, h: 8, chev: 1, city: 1 },
+    { n: 220, c: 0, h: -34, sign: 'dive' },
+    { n: 300, c: 150, h: 8, chev: 1 },
     { n: 200, c: 0, h: 0, dash: [[40, 6, -0.25, 0.25], [120, 6, -0.85, -0.35], [150, 6, 0.35, 0.85]], arch: [10, 90, 170] },
     { n: 160, c: -45, h: 8, chev: 1 },
     { n: 160, c: 60, h: -8, chev: 1 },
@@ -26,7 +26,7 @@ const NEON_SKYLINE = {
     { n: 240, c: 90, h: 0, tube: 1 },
     { n: 200, c: -30, h: 6, tube: 1, dashT: [150, 8] },
     { n: 160, c: 0, h: 0, jump: [96, 5, -0.5, 0.5], arch: [20, 60] },
-    { n: 360, c: 120, h: -12, chev: 1, city: 1 },
+    { n: 360, c: 120, h: -12, chev: 1 },
     { n: 120, c: 0, h: 7, sign: 'wave' }, { n: 120, c: 0, h: -7 }, { n: 120, c: 0, h: 7 }, { n: 120, c: 0, h: -7 },
     { n: 220, c: -60, h: 10, chev: 1 },
     { n: 240, c: 60, h: 0, chev: 1 },
@@ -64,18 +64,11 @@ function build(def) {
     fl(s.pit, F_PIT); fl(s.dash, F_DASH); fl(s.jump, F_JUMP);
     if (s.dashT) for (let j = s.dashT[0]; j < s.dashT[0] + s.dashT[1]; j++) { FL[i0 + j] |= F_TUBE_DASH; FX0[i0 + j] = -0.3; FX1[i0 + j] = 0.3; }
     if (s.line != null) { FL[i0 + s.line] |= F_LINE; put(i0 + s.line, { k: 'gate' }); }
-    // the scenery: posts along both sides, chevrons on the outside of a corner, signs, the towers of the city
+    // the markers: chevrons on the outside of a corner, signs, arches (the valley itself is drawn by world.js)
     if (!s.tube) {
       if (s.chev && s.c) for (let j = Math.floor(n * 0.2); j < n * 0.85; j += 12) put(i0 + j, { k: 'chev', x: s.c > 0 ? -1 : 1 });
-      for (let j = 30; j < n; j += 60) put(i0 + j, { k: 'pylon' });
       if (s.sign) put(i0 + 6, { k: 'sign', s: s.sign, x: si % 2 ? 1 : -1 });
-      if (s.stand) for (let j = 90; j < 300; j += 30) put(i0 + j, { k: 'screen', x: -1, f: (j / 30) & 1 });
       if (s.arch) for (const j of s.arch) put(i0 + j, { k: 'arch' });
-      for (let j = 20; j < n; j += s.city ? 22 : 40) {
-        const side = ((j * 7 + si) % 3) - 1 || 1;
-        put(i0 + j, { k: 'tower', x: side * (3.2 + ((j * 13 + si * 5) % 11) * 0.9), h: 30 + ((j * 31 + si * 11) % 70), v: (j + si) % 4 });
-      }
-      for (let j = 17; j < n; j += 53) put(i0 + j, { k: 'crystal', x: (((j * 17 + si * 3) % 2) ? 1 : -1) * (2.2 + ((j * 11) % 7) * 0.5), v: (j + si) % 3 });
       if (s.dash) for (const d of (Array.isArray(s.dash[0]) ? s.dash : [s.dash])) put(i0 + d[0], { k: 'dasharch', x: (d[2] + d[3]) / 2, w: (d[3] - d[2]) / 2 });
     } else {
       for (let j = 6; j < n; j += 20) put(i0 + j, { k: 'tring' });
@@ -129,7 +122,7 @@ function build(def) {
     box: [x0, x1, z0, z1], ylo: y0, yhi: y1, startLine: FL.indexOf(F_LINE) };
 }
 
-export const COURSES = [build(NEON_SKYLINE)];
+export const COURSES = [build(SUNSET_VALE)];
 export const wrap = (z, N) => ((z % N) + N) % N;
 export const yAt = (tk, z) => { const N = tk.N; z = wrap(z, N); const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[(i + 1) % N] - tk.Y[i]) * f; };
 

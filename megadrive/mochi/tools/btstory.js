@@ -141,6 +141,9 @@ module.exports = function (X) {
   // (o: bw, bh, the parts' size in cells; pal: [letters, hardware palette], one palette for all of it instead of P2 / P3)
   const cutL = (cv, x0, y0, L) => { let any = false; for (let y = 0; y < 8 && !any; y++) for (let x = 0; x < 8; x++) if (cv.get(x0 + x, y0 + y) != null) { any = true; break; }
     if (!any) return null; const w = []; for (let y = 0; y < 8; y++) { let v = 0; for (let x = 0; x < 8; x++) { const l = cv.get(x0 + x, y0 + y); v = (v << 4) | (l == null ? 0 : near(l, L)[0]); } w.push(v >>> 0); } return w; };
+  // (a sprite in P3 keeps to its colours 1..13: under the shadow 14 and 15 are the shadow / highlight operators, not
+  //  colours — they showed the dimmed play through Kurobane's eyes and nose on CONTINUE)
+  const SLS = [SL[0], SL[1].map((l, i) => i >= 14 ? null : l)];
   const sframe = (name, w, h, ox, oy, fn, blk, o) => {
     o = o || {}; const BW = o.bw || blk || 4, BH = o.bh || blk || 4;
     const cv = new FCanvas(w, h), prev = D.use(cv.ctx); try { fn(cv.ctx); } finally { D.use(prev); }
@@ -152,8 +155,8 @@ module.exports = function (X) {
         const pw = Math.min(BW, tw - c), ph = Math.min(BH, th - r); let any = false;
         for (let y = 0; y < ph * 8 && !any; y++) for (let x = 0; x < pw * 8; x++) if (cv.get(x0 + c * 8 + x, y0 + r * 8 + y) != null) { any = true; break; }
         if (!any) continue;
-        let best = 0, be = 1e18; if (!o.pal) for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ph * 8; y++) for (let x = 0; x < pw * 8; x++) { const l = cv.get(x0 + c * 8 + x, y0 + r * 8 + y); if (l != null) e += near(l, SL[p])[1]; } if (e < be) { be = e; best = p; } }
-        const t = []; for (let cx = 0; cx < pw; cx++) for (let cy = 0; cy < ph; cy++) t.push((o.pal ? cutL(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, o.pal[0]) : cutCell(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, best)) || [0, 0, 0, 0, 0, 0, 0, 0]);
+        let best = 0, be = 1e18; if (!o.pal) for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ph * 8; y++) for (let x = 0; x < pw * 8; x++) { const l = cv.get(x0 + c * 8 + x, y0 + r * 8 + y); if (l != null) e += near(l, SLS[p])[1]; } if (e < be) { be = e; best = p; } }
+        const t = []; for (let cx = 0; cx < pw; cx++) for (let cy = 0; cy < ph; cy++) t.push((o.pal ? cutL(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, o.pal[0]) : cutL(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, SLS[best])) || [0, 0, 0, 0, 0, 0, 0, 0]);
         f.parts.push({ dx: x0 - ox + c * 8, dy: y0 - oy + r * 8, w: pw, h: ph, pal: best, hw: o.pal ? o.pal[1] : 2 + best, lo: !!o.lo, t });
         f.tiles += pw * ph;
       }

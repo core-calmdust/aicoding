@@ -490,11 +490,11 @@ static void step_clear(void) {
 }
 /* the sounds of the scenes between stages (こあ2 2026-12-13「PAIDのスタンプを押すときなどに効果音が欲しい」): on the frames the
    arcade's screens.js animates them (its game.js introSfx / crushSfx / overSfx), the same on the Mega Drive and the NEOGEO */
-static void intro_sfx(u16 t) {   /* the stage card: Kurobane swoops in and pulls the notice open, the King's seal (T 44..50), it rolls up, he flies off */
+static void intro_sfx(u16 t) {   /* the stage card: Kurobane swoops in and pulls the notice open, it rolls up, he flies off
+                                    (the King's seal lands silently: the stamp sound is the PAID seal's alone, こあ2 2026-12-15) */
   if (S.tut) return;
   if (t == 2 || t == 140) snd_sfx(SFX_WHOOSH);
   else if (t == 20 || t == 132) snd_sfx(SFX_SCROLL);
-  else if (t == 66) snd_sfx(SFX_STAMP);
 }
 static void crush_sfx(u16 u) {   /* the avalanche: the alarm, the bills pouring down, the PAST DUE notice landing on top */
   if (u == 24) snd_sfx(SFX_WARN);

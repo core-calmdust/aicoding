@@ -24,6 +24,10 @@ const PW = gfxc.match(/PAL_SPR\[32\] = \{([^}]*)\}/)[1].split(',').map(Number);
 const SL = [0, 1].map(p => PW.slice(p * 16, p * 16 + 16).map((w, i) => i === 0 ? null : Object.keys(A.PAL).find(l => PO.mdWord(l) === w)));
 const near = (l, s) => { const i = s.indexOf(l); if (i > 0) return [i, 0]; let b = 1, bd = 1e9; for (let k = 1; k < 16; k++) { if (!s[k]) continue; const d = PO.dist(l, s[k]); if (d < bd) { bd = d; b = k; } } return [b, bd]; };
 
+// a sprite's palette: under the shadow (the screens between stages dim the play with the VDP's shadow mode, draw.c bg_dim)
+// a sprite pixel of P3's colours 14 and 15 is not a colour but the shadow / highlight operator (it showed the dimmed play
+// through Kurobane's eyes and nose on CONTINUE), so a sprite in P3 keeps to colours 1..13
+const SPRP = (L, hw) => hw === 3 ? L.map((l, i) => i >= 14 ? null : l) : L;
 /* ---------------- tiles ---------------- */
 const tiles = [], tkey = new Map();
 let PALS = SL;   // the palettes (as letters by index) cells are cut in: P2 and P3, or a screen's own P3 (THE END: all four)
@@ -263,9 +267,9 @@ const CL_RODT = CL_ROD.map(cx => { for (let t = 91; ; t++) if (CL.sorX + 98 * K.
 // sparkles' two colours, the paid debts' red boxes (2 × 2), the stamp's dither (2 × 2, four of them make the square)
 const CL_SPR = (() => {
   const tiles = [], at = {};
-  const bestPal = cv => { let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } } return best; };
+  const bestPal = cv => { let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const l = cv.get(x, y); if (l != null) e += near(l, SPRP(PALS[p], PBASE + p))[1]; } if (e < be) { be = e; best = p; } } return best; };
   const add = (name, cw, ch, draw) => { const cv = pic(draw), p = bestPal(cv); at[name] = { at: tiles.length, pal: PBASE + p };
-    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[p])[0]); } w.push(v >>> 0); } tiles.push(w); } };
+    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, SPRP(PALS[p], PBASE + p))[0]); } w.push(v >>> 0); } tiles.push(w); } };
   ['s', 'D', 'g'].forEach((c, j) => add('soul' + j, 2, 2, () => { K.disc(5, 5, 4, CL_INK); K.disc(5, 5, 3, c); D.px(4, 3, '7'); D.px(4, 5, '1'); D.px(6, 5, '1'); }));
   add('dot1', 1, 1, () => K.disc(2, 2, 1, '6')); add('dot2', 1, 1, () => K.disc(2, 2, 2, '5'));
   add('sparkm', 1, 1, () => D.rect(0, 0, 2, 2, 'm')); add('sparkl', 1, 1, () => D.rect(0, 0, 2, 2, 'l'));
@@ -417,9 +421,9 @@ for (let t = 0; t <= 150; t++) {
 const IN_YK = ['tanuki0', 'wisp0', 'crow0', 'kasa0', 'oni0', 'daruma0'];
 const IN_SPR = (() => {
   const tiles = [], at = {};
-  const add = (name, cw, ch, draw) => { const cv = pic(draw); let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ch * 8; y++) for (let x = 0; x < cw * 8; x++) { const l = cv.get(x, y); if (l != null) e += near(l, PALS[p])[1]; } if (e < be) { be = e; best = p; } }
+  const add = (name, cw, ch, draw) => { const cv = pic(draw); let best = 0, be = 1e18; for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ch * 8; y++) for (let x = 0; x < cw * 8; x++) { const l = cv.get(x, y); if (l != null) e += near(l, SPRP(PALS[p], PBASE + p))[1]; } if (e < be) { be = e; best = p; } }
     at[name] = { at: tiles.length, pal: PBASE + best };
-    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, PALS[best])[0]); } w.push(v >>> 0); } tiles.push(w); } };
+    for (let x = 0; x < cw; x++) for (let y = 0; y < ch; y++) { const w = []; for (let r = 0; r < 8; r++) { let v = 0; for (let c = 0; c < 8; c++) { const l = cv.get(x * 8 + c, y * 8 + r); v = (v << 4) | (l == null ? 0 : near(l, SPRP(PALS[best], PBASE + best))[0]); } w.push(v >>> 0); } tiles.push(w); } };
   IN_YK.forEach((sp, i) => add('mug' + i, 3, 3, () => {
     const mx = 0, my = 1, gg = D.g; D.rect(mx + 1, my + 1, 18, 18, 'E'); D.rect(mx, my, 18, 18, 'F'); D.rect(mx + 1, my + 1, 16, 16, '9');
     const c = A.BB.sprCanvas(sp), big = c.width > 16;

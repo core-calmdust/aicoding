@@ -133,6 +133,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 絵は `node megadrive/mochi/tools/between.js` が game.js の描画を mdart.js で動かして `data/between.c/.h` にする（プレビューは /tmp/mdt/bt_*.png）。アーケード版の K.dim（パターン塗り）は FCanvas に無いので 4×4 のベイヤー表で代える。タイルの参照は `番号 | (PBASE + パレット) << 13`（ハードのパレット番号そのもの）。
 - しくみ：
   - プレイ中の画面に重ねる3つ（CLEAR・CONTINUE・GAME OVER）は「プラン」：時刻ごとに、どのタイルを VT_TEXT + 枠へ送り、どのセルにどの語（`0x8000|pal<<13|枠`、0＝planeA_shadow に戻す）を書くかを between.js が前もって並べ（`pl_run`）、変わる部分（数字・札・線香・帳簿の文字など）は領域ごとのキャンバスに事前に段階を付けて描いておく（`bt_play`）。背景のプレイ画面は `bg_dim`（パレットを表で暗く、深いところはシャドウ/ハイライト、その間はプレイのスプライトを出さない）。
+  - シャドウの間はスプライトの P3 の14・15番が色でなくシャドウ/ハイライトの指示になるので、幕間のスプライト（between.js の CL_SPR・IN_SPR、btstory.js の sframe）は P3 なら1〜13番の色だけで切る（SPRP / SLS）。以前は CONTINUE のクロバネの目と鼻（白・桃）がそこに入って、暗いプレイ画面が透けて見えていた（こあ2 2026-12-15「くろべえの顔がおかしくなってる」）。
   - THE END（S.fin のゲームオーバー）は全面：最初のフレーム（表示オフ）で 224 タイルの夜空と plane B のマップを送り、星のまたたき・餅つきの杵は「前の状態との差分の連なり」（`BT_EN_STARS/POUND`、map_queue_n）だけ書く。巻物はプラン（`BT_THEEND_PL`）、SCORE はキャンバス。雲4つ・花びら18枚・ぴょんはスプライト。4本のパレットをすべて使う（P0/P1 はメニュー用、P2/P3 はスプライト用）。
 - GAME OVER の雲（こあ 2026-12-12「雲をリアルな感じの雲に」→ 2026-12-13 物語版）：bitbox の scenery.js nightCloud（#6258）を btstory.js がタイルにする。'1' は実機で赤紫に見えるので雲には使わない。以前の `tools/clouds.js` は消した。
 - 予算（ここを超えると処理落ちする）：1フレームで使えるのは約190ライン（V割り込みの DMA とマップ転送・音・game_vblank の分を引く）。Vブランクの DMA は約2.5KB／フレームまで（超えると表示期間に CPU が止まる）。マップのキュー（MQ_N 96 件・MQ_WORDS 1200 語）が満ちると map_queue が途中で wait_vblank して遅れる。cv_text は1文字約13ライン：文字は静かなフレームに数文字ずつ隠れたキャンバスへ先に描き、`cv_upload(予算)` でタイルを先送りし、見せるフレームはマップだけにする。`cv_flushb` は行単位で予算まで送る（行の途中で止めると、マップと色が合わないセルが出た）。スプライトの新しいコマは `spr_preload` で前もって VRAM へ（空き探しで約60ライン）。`spr_reserve(n)` はプールの先頭 n セルを取っておく（THE END の雲）。
@@ -141,6 +142,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 - 確認（2026-12-12）：CLEAR（ボーナス3000）・CONTINUE・GAME OVER・THE END とも遅れなし（開く1フレームと、CLEAR の曲の開始 snd_play の1フレームは main と同じ）。プレイ中は main と同じ（状態ハッシュ・飾りを止めた VBTEST の sprite hash が一致）。計測ビルド `BTPROF=1`（各フレームの区間ごとのラインを big_ram に記録、src の `#ifdef BTPROF`）。
 - 確認（2026-12-13 物語版）：面の開始（英語・日本語、1〜5面、2周目以降）・CLEAR（1・3・5面）・CONTINUE（NO・YES）・GAME OVER・THE END とも遅れなし。残るのは面の読み込み（カードの始まりの静かな約25フレーム、以前から）、THE END を開く1フレーム、CONTINUE の YES から READY! へ戻る1フレーム（スプライトのキャッシュを空にした直後に全部を読み直す、以前は2フレーム）。プレイ中（3面 2400 フレーム）は main 185 回 → 176 回。GIF：/mnt/project-files/megadrive-between/story/。検査ドライバ（コミットなし）は mdcore を Node で回し S.mode・S.t を書き換える（intro は mode 9 になった所から、stage・round・ja を指定）。
 - タイトル画面のツキミ（こあ2 2026-12-13、手は同じ長さで上下だけ）：クロバネのまばたき（(t >> 4) & 1）と同じ拍で F_PY_CHEER1_X2（両手を2ドット上げた絵、32×32）と F_PY_CHEER_X2 を切り替え。gfx.js は py_cheer1 の1倍フレームを作らない（X2_ONLY）。スプライトパレットは不変。NEOGEO 版も同じ（ngart.js）。
+- ステージクリアのツキミ（こあ2 2026-12-14、腕を元の大きさのまま上向きに）：巻物の上は F_PY_BANZAI0_X2／F_PY_BANZAI1_X2（t 34・35 に先読み、BT_CL_PYX - 6）、月の上は F_PY_BANZAI0／1（x - 10、高い方で1px上）。gfx.js の _x2 は重み 0.001（色合わせを変えない）。
 
 ## 6. タイムオーバーで1機失う（こあ2 2026-12-13「タイムオーバーで一機失う」）
 - 規則はアーケード版（bitbox-spec の BONUS）と同じ：残り1000で HURRY!（鬼火）、0で「TIME OVER」を出してミス、次の機は TIME 2000、HUD の BONUS は TIME、TIME の残りはクリア時に0。game.c（NEOGEO版と共有）の S.tmode。step_dying では「BONUS が0のまま＝タイムオーバー」（タイマー以外で0にならない）とみなすので、フラグは tmode だけ。TIME OVER の字は draw_pops が M_DYING かつ BONUS 0 の間に出す（Pop の字は7字まで）。HUD の見出しは h_tm が変わったときだけ書き直す。
@@ -149,7 +151,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 - 効果音はアーケード版 music.js の SFX（判子 stamp・GAME OVER の判 slam・YES の PAID! paid・そろばん bead・筆 brush・巻物 scroll・請求書をはじく flick・雪崩 flutter・燃える burn・王の HA laugh・クロバネの羽音 whoosh・花火 launch/boom）を tools/music.js がそのまま取り込む。団子の後ろに足したので SFX_* の番号は前のまま（snd.h、NEOGEO の snd.h も同じ並び）。
 - 判子の重さ（こあ2 2026-12-13「ハンコの音、もっと重量感ある感じが良い」）：stamp・slam・paid の胴は楽器 sthump（1オクターブ以上沈んで約0.5秒鳴り残る低い胴）、stamp は1フレーム遅れて1オクターブ下を重ね、ノイズは短い割れ音のあと srumble（机が低く鳴って消える）。PSG は約109Hz より下を出せないので、メガドラ・NEOGEOでは下の声はそこで止まる。ファミコン版は使わない楽器のシーケンスを曲バンクの共通部分に入れない（build-music.js USED）。
-- 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。NEOGEO は同じ game.c。
+- 鳴らす所は game.c の intro_sfx・crush_sfx・over_sfx と step_clear／step_continue（アーケードの game.js と同じフレーム）。オープニングの肉球の判も stamp。面開始の巻物カードの王の判子は音なし（こあ2 2026-12-15、判子の音は PAID の判だけ）。NEOGEO は同じ game.c。
 - 重さ：効果音の鳴り始めが幕間の重いフレームに重なると1コマ落ちる。CLEAR の巻物は開き始め（t=24）でなく t=26、王の HA は1声（B。GAME OVER の判 slam が A とノイズだけなので重ならない）、HA の拍は割り算でなく比較で決める。サイトのコアで幕間ごとの落ちたコマ数（S.t が進まなかったフレーム）を main と比べ、CLEAR・CONTINUE（NO/YES）・THE END は同じ、直行の GAME OVER だけ 470 フレーム中 2→3。
 
 ## 8. モード選択（難易度選択、こあ2 2026-12-13「コンソール版：難易度選択をアーケード基準に容量的に可能であったら」）
