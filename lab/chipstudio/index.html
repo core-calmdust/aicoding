@@ -11,8 +11,8 @@
 <link href="../../shared/fonts/gf-outfit-wght-400-500-600-700.css?v=1" rel="stylesheet">
 <link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet">
 <link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="css/studio.css?v=18">
-<script>window.CS_V = 9;</script>
+<link rel="stylesheet" href="css/studio.css?v=19">
+<script>window.CS_V = 10;</script>
 </head>
 <body>
 <div id="app">
@@ -36,8 +36,8 @@
     </div>
     <div class="grp tools">
       <button class="ib tog" id="btnView" data-i18n-title="viewTrk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M9.5 4v16M15 4v16M4 9h16M4 14h16"/></svg></button>
-      <span class="rollonly"><button class="ib tog" id="toolDraw" data-i18n-title="draw" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button>
-      <button class="ib tog" id="toolSel" data-i18n-title="select" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg></button></span>
+      <button class="ib tog" id="btnMix" data-i18n-title="viewMix" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.5" y="12" width="5" height="3" rx="1"/><rect x="9.5" y="7" width="5" height="3" rx="1"/><rect x="15.5" y="14" width="5" height="3" rx="1"/></svg></button>
+      <span class="rollonly"><button class="ib mtool" id="toolL"></button><button class="ib mtool" id="toolR"></button></span>
       <span class="trkonly" hidden><label class="mini"><select id="octSel" data-i18n-title="oct"></select></label><label class="mini"><select id="stepSel" data-i18n-title="step"></select></label><i class="hq" id="trkHelp">?</i></span>
       <label class="mini"><span data-i18n="snap">グリッド</span><select id="snapSel"></select></label>
       <label class="mini vel"><span data-i18n="vel">ベロシティ</span><input id="velIn" type="range" min="1" max="127" value="100"><b id="velOut">100</b></label>
@@ -62,6 +62,7 @@
       <div class="split h lanesp" data-var="--lane" data-dir="-1" data-min="40" data-max="420" data-def="118"></div>
       <div class="lanew"><canvas id="lane"></canvas></div>
       <div class="trkw" hidden><canvas id="trk" tabindex="0"></canvas></div>
+      <div class="mixw" hidden></div>
     </section>
     <div class="split v" data-var="--side" data-dir="-1" data-min="260" data-max="680" data-def="340"></div>
     <aside id="side"></aside>
@@ -70,8 +71,8 @@
 <div id="menu" class="pop" hidden></div>
 <div id="dlg" class="dlg" hidden><div class="card"></div></div>
 <div id="toast" hidden></div>
-<script src="js/ui/i18n.js?v=22"></script>
-<script>window.CS_LANG_V = 3; if (!T.has(T.need())) document.write('<script src="' + T.src(T.need()) + '"><\/script>');</script>
+<script src="js/ui/i18n.js?v=23"></script>
+<script>window.CS_LANG_V = 4; if (!T.has(T.need())) document.write('<script src="' + T.src(T.need()) + '"><\/script>');</script>
 <script src="js/core/blip.js?v=2"></script>
 <script src="js/core/apu.js?v=3"></script>
 <script src="js/core/vrc6.js?v=2"></script>
@@ -80,12 +81,12 @@
 <script src="js/core/mmc5.js?v=3"></script>
 <script src="js/core/n163.js?v=3"></script>
 <script src="js/core/s5b.js?v=3"></script>
-<script src="js/core/engine.js?v=7"></script>
+<script src="js/core/engine.js?v=8"></script>
 <script src="js/core/dmc.js?v=2"></script>
 <script src="js/core/render.js?v=3"></script>
 <script src="js/core/model.js?v=7"></script>
-<script src="js/io/bitbox.js?v=5"></script>
-<script src="js/io/famitracker.js?v=7"></script>
+<script src="js/io/bitbox.js?v=6"></script>
+<script src="js/io/famitracker.js?v=8"></script>
 <script src="js/io/ftm.js?v=2"></script>
 <script src="js/io/fti.js?v=2"></script>
 <script src="js/io/smf.js?v=3"></script>
@@ -98,14 +99,15 @@
 <script src="js/io/wav.js?v=3"></script>
 <script src="js/io/mux.js?v=2"></script>
 <script src="js/ui/audio.js?v=3"></script>
-<script src="js/ui/roll.js?v=12"></script>
+<script src="js/ui/roll.js?v=13"></script>
 <script src="js/ui/tracker.js?v=9"></script>
+<script src="js/ui/mixer.js?v=1"></script>
 <script src="js/ui/samples.js?v=2"></script>
 <script src="js/ui/inst.js?v=12"></script>
 <script src="js/ui/midi.js?v=10"></script>
 <script src="js/ui/split.js?v=2"></script>
 <script src="js/ui/video.js?v=2"></script>
-<script src="js/ui/app.js?v=19"></script>
+<script src="js/ui/app.js?v=20"></script>
 <script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>

@@ -131,3 +131,10 @@
   - DPCM はサンプルの中身ごとに1つ（同じ中身の速さ違いは別サンプルだがメモリは共有、`CS.dmcLayout`）。ドライバが途中で止めたサンプルは fx.dcut。
 - fx.dcut（DPCM）：ノートの終わりでサンプルを止める（$4015 の DMC ビットを落とす）。無ければ従来どおり最後まで鳴る。FamiTracker の DPCM の ---／Sxx と相互変換、トラッカー表示も --- を出す。ノートの設定パネルにチェック。
 - 検査 `node tools/nsfintest.js`：自作の NSF（BITBOX 2作・拡張音源 VRC7/FDS/MMC5/N163/5B・VRC6+VRC7）を読み込み→本作で鳴らし直し→同じ方法で読み戻し、チャンネルごと・コマごとに 鳴る/音量/高さ/デューティ を比べる（97% 未満で FAIL）。`node tools/nsfintest.js 曲.nsf [n]` で任意のファイルの一致率。FamiTracker 製の実曲 2本でほぼ 100%。
+
+## ミキサーとマウスボタンごとのツール（12-15）
+
+- ミキサー（ツールバーのフェーダー印、もう一度で元の画面。js/ui/mixer.js）：ON の音源のチャンネルごとにメーター・フェーダー・M/S。フェーダーは song.tracks[id].mix（%、無ければ 100、0〜CS.MIX_MAX=150）で、曲ごと。
+- フェーダーは音色マクロ×ベロシティで決まる音量（0〜15）に掛ける（`CS.mixOf`、compile の vol は小数のまま、出力で 15 頭打ち）。なので NSF・ROM・WAV・動画・BITBOX（v 値）・FamiTracker（音量列）すべて同じ釣り合い。0 はそのチャンネルを書き出さない。三角波・DPCM は音量レジスタがないので ON/OFF だけ。
+- ピアノロールのツールは左ボタン・右ボタンに別々（S.toolL / S.toolR：select / draw / erase、既定 左＝選択・右＝ペン、localStorage 'chipstudio-tools'）。ペンでノートをクリックだけすると消す。B / V / E は左ボタンのツール。
+- 検査 tools/mixtest.js。
