@@ -56,7 +56,7 @@ function newProject() {
   ] };
   const nBell = { kind: 'n163', name: 'N163 bell', color: CS.COLORS[11], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[8, 12, 15, 15, 13, 10, 8, 6, 9, 12, 13, 11, 7, 3, 1, 0, 1, 3, 6, 9, 10, 8, 5, 2, 2, 4, 7, 8, 7, 5, 4, 5]] })] };
   const buzz = { kind: 'ay', name: '5B buzz bass', color: CS.COLORS[2], layers: [layer({ ay: 4, env: 10, envX: 0, vol: M([15]) }), layer({ from: 100, name: 'Square', ay: 1, vol: M([15, 13, 12, 11, 11, 10]) })] };
-  return { v: 1, title: 'Untitled', author: '', copyright: '', chips: { VRC6: true }, insts: [lead, chord, bass, kick, snare, hat, vrc, saw, flute, fmBass, fdsLead, nBell, buzz], samples: [], songs: [newSong('song1')] };
+  return { v: 1, av: 2, title: 'Untitled', author: '', copyright: '', chips: { VRC6: true }, insts: [lead, chord, bass, kick, snare, hat, vrc, saw, flute, fmBass, fdsLead, nBell, buzz], samples: [], songs: [newSong('song1')] };
 }
 CS.newProject = newProject;
 
@@ -121,7 +121,10 @@ function fixKinds(p) {
 }
 CS.fixKinds = fixKinds;
 function normalize(p) {
-  p = Object.assign(newProject(), p || {}); p.chips = p.chips || {};
+  // automation before av 2 had one line, track.auto.vol, a gain that left the fader alone: now that is expression
+  const av1 = !(p && p.av >= 2);
+  p = Object.assign(newProject(), p || {}); p.chips = p.chips || {}; p.av = 2;
+  if (av1) for (const s of p.songs || []) for (const id in s.tracks || {}) { const A = s.tracks[id].auto; if (A && A.vol && !A.exp) { A.exp = A.vol; delete A.vol; } }
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
   for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); for (const id in s.tracks) { CS.autoClean(s.tracks[id]); CS.setTrackName(s.tracks[id], s.tracks[id].name); } if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } }

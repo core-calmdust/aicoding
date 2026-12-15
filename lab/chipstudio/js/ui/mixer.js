@@ -15,7 +15,15 @@ const fromY = y => (y <= 2 / 3 ? (y / (2 / 3)) * UNITY : UNITY + ((y - 2 / 3) / 
 class Mixer {
   constructor(app) { this.app = app; this.el = document.querySelector('.mixw'); this.lv = {}; this.strips = {}; }
   onOff(c) { return c.kind === 'tri' || c.kind === 'dpcm'; }
-  val(id) { const tr = this.app.song().tracks[id]; return tr && tr.mix != null ? tr.mix : UNITY; }
+  // the fader's value: where the channel has a volume line, the line at the play position (the fader follows it)
+  val(id) { const A = this.app, s = A.song(); if (CS.autoPts(s, id, 'vol')) { const p = A.playPos(); return CS.faderAt(s, id, p != null ? p : A.S.pos || 0); } const tr = s.tracks[id]; return tr && tr.mix != null ? tr.mix : UNITY; }
+  auto(id) { return !!CS.autoPts(this.app.song(), id, 'vol'); }
+  // a fader moved: track.mix; with a volume line, the whole line moves up or down by as much (a trim)
+  put(id, v) {
+    const A = this.app, tr = A.track(id), P = CS.autoPts(A.song(), id, 'vol');
+    if (P) { const d = v - this.val(id); if (d) { for (const q of P) q[1] = Math.max(0, Math.min(CS.MIX_MAX, Math.round((q[1] + d) * 10) / 10)); } return; }
+    if (v === UNITY) delete tr.mix; else tr.mix = v;
+  }
   build() {
     const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {};
     const box = h('div', 'mxs');
@@ -42,12 +50,12 @@ class Mixer {
     so.onclick = e => { if (e.shiftKey || e.ctrlKey) { S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); } else { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
     st.append(nm, body, num, btns);
-    const show = v => { knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
+    const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
-    this.strips[c.id] = { st, meter, show };
+    this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
     // dragging: one undo step for the whole move, the sound follows as it goes
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
-    const set = (v, live) => { const tr = A.track(c.id); if (v === UNITY) delete tr.mix; else tr.mix = v; show(v); A.sendSong(); if (!live) A.save(); };
+    const set = (v, live) => { this.put(c.id, v); show(this.val(c.id)); A.sendSong(); A.roll.dirty = true; if (!live) A.save(); };
     fd.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
       fd.onpointermove = ev => set(at(ev), true);
@@ -63,10 +71,10 @@ class Mixer {
   mini(c) {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
-    const show = v => { knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
-    show(this.val(c.id));
+    const show = v => { box.classList.toggle('auto', this.auto(c.id)); knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
+    show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show;
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
-    const set = (v, live) => { const tr = A.track(c.id); if (v === UNITY) delete tr.mix; else tr.mix = v; show(v); A.sendSong(); if (this.strips[c.id]) this.strips[c.id].show(v); if (!live) A.save(); };
+    const set = (v, live) => { this.put(c.id, v); const w = this.val(c.id); show(w); A.sendSong(); A.roll.dirty = true; if (this.strips[c.id]) this.strips[c.id].show(w); if (!live) A.save(); };
     box.onclick = e => e.stopPropagation();
     fd.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
@@ -79,6 +87,8 @@ class Mixer {
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); }
+  // while playing, the faders of channels with a volume line follow it
+  follow() { const s = this.app.song(); for (const id in this.strips) if (CS.autoPts(s, id, 'vol')) this.strips[id].show(this.val(id)); for (const id in this.minis || {}) if (CS.autoPts(s, id, 'vol')) this.minis[id](this.val(id)); }
   // the meters, from the state the worklet sends: what the channel plays now (its 0-15 level), falling back slowly
   meters(st) {
     for (const id in this.strips) {

@@ -32,32 +32,47 @@ function cutRegs(song, id, b0, b1) {
 }
 const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 // a place leaves its link; links left with one place go at the end (tidy), so a move can put places back first
-/* the volume automation (track.auto.vol, CS.autoAt) of a block: its points from the block's start, with the values at
-   its two edges so the line is the same wherever it lands; null where the channel has none (a flat 100 %) */
-function autoGrab(song, id, a, e) {
-  let P = CS.autoPts(song, id); if (!P) return null; P = CS.autoCut(CS.autoCut(P, a), e - 1);
+/* the automation (track.auto[k], CS.AUTO_KEYS) of a block: each line's points from the block's start, with the values
+   at its two edges so the line is the same wherever it lands; null where the channel has none */
+function autoGrab1(P, a, e) {
+  P = CS.autoCut(CS.autoCut(P, a), e - 1);
   const s0 = P.find(q => q[0] === a), out = [s0 && s0[2] ? [0, s0[1], s0[2]] : [0, CS.autoAt(P, a)]]; for (const q of P) if (q[0] > a && q[0] < e - 1) out.push(q[2] ? [q[0] - a, q[1], q[2]] : [q[0] - a, q[1]]);
   if (e - 1 > a) out.push([e - 1 - a, CS.autoAt(P, e - 1)]); return out;
 }
-// [at, at + len) of a channel's automation replaced by pts (from autoGrab; null: back to 100 %); the line outside stays
-function autoPut(song, id, at, len, pts) {
-  const tr = song.tracks[id]; if (!tr) return; let P = CS.autoPts(song, id); if (!P && !pts) return;
-  if (P) P = CS.autoCut(CS.autoCut(P, at - 1), at + len);
-  const e = at + len, out = [];
-  if (P) { for (const q of P) if (q[0] < at - 1) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1)]); }
-  if (pts) for (const q of pts) out.push(q[2] ? [q[0] + at, q[1], q[2]] : [q[0] + at, q[1]]); else out.push([at, 100], [e - 1, 100]);
-  const qe = P && P.find(q => q[0] === e); out.push(qe ? qe.slice() : [e, P ? CS.autoAt(P, e) : 100]); if (P) for (const q of P) if (q[0] > e) out.push(q);
-  (tr.auto || (tr.auto = {})).vol = out; CS.autoClean(tr); autoTrim(tr);
+function autoGrab(song, id, a, e) {
+  let o = null; for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, id, k); if (P) (o || (o = {}))[k] = autoGrab1(P, a, e); } return o;
 }
-// points that change nothing (the middle of three on one straight line) taken out; a line flat at 100 % is none
-function autoTrim(tr) {
-  const P = tr.auto && tr.auto.vol; if (!P) return;
-  const out = []; for (let k = 0; k < P.length; k++) {
-    const A = out[out.length - 1], B = P[k], C = P[k + 1];
-    if (A && C && !A[2] && !B[2] && Math.abs(A[1] + (C[1] - A[1]) * (B[0] - A[0]) / (C[0] - A[0]) - B[1]) < 0.05) continue;
-    out.push(B);
+// [at, at + len) of a channel's automation replaced by the block's lines (from autoGrab; a line it lacks: back to the
+// line's resting value, as if never drawn); the lines outside stay
+function autoPut(song, id, at, len, grab) {
+  const tr = song.tracks[id]; if (!tr) return; if (Array.isArray(grab)) grab = { exp: grab };
+  for (const k of CS.AUTO_KEYS) {
+    let P = CS.autoPts(song, id, k); const pts = grab && grab[k]; if (!P && !pts) continue;
+    const def = CS.autoDef(k, tr);
+    if (P) P = CS.autoCut(CS.autoCut(P, at - 1), at + len);
+    const e = at + len, out = [];
+    if (P) { for (const q of P) if (q[0] < at - 1) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1, def)]); }
+    if (pts) for (const q of pts) out.push(q[2] ? [q[0] + at, q[1], q[2]] : [q[0] + at, q[1]]); else out.push([at, def], [e - 1, def]);
+    const qe = P && P.find(q => q[0] === e); out.push(qe ? qe.slice() : [e, P ? CS.autoAt(P, e, def) : def]); if (P) for (const q of P) if (q[0] > e) out.push(q);
+    (tr.auto || (tr.auto = {}))[k] = out;
   }
-  if (out.every(q => q[1] === 100)) { delete tr.auto.vol; if (!Object.keys(tr.auto).length) delete tr.auto; } else tr.auto.vol = out;
+  CS.autoClean(tr); autoTrim(tr);
+}
+// points that change nothing (the middle of three on one straight line) taken out; a line flat at its resting value
+// (100 % for the volume's own fader value and expression, 0 for modulation and bend) is none
+function autoTrim(tr) {
+  if (!tr.auto) return;
+  for (const k of Object.keys(tr.auto)) {
+    const P = tr.auto[k]; if (!P) continue;
+    const out = []; for (let i = 0; i < P.length; i++) {
+      const A = out[out.length - 1], B = P[i], C = P[i + 1];
+      if (A && C && !A[2] && !B[2] && Math.abs(A[1] + (C[1] - A[1]) * (B[0] - A[0]) / (C[0] - A[0]) - B[1]) < 0.05) continue;
+      out.push(B);
+    }
+    const def = CS.autoDef(k, tr);
+    if (out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;
+  }
+  if (!Object.keys(tr.auto).length) delete tr.auto;
 }
 CS.autoTrim = autoTrim;
 function drop(song, L, a) { L.at = L.at.filter(x => x !== a); }
@@ -186,13 +201,17 @@ const ARR = {
     // the automation: the line after the edge moves with it; what is put in holds the value at the edge, what is
     // taken out jumps to the value at its end
     for (const id in song.tracks) {
-      const tr = song.tracks[id]; let P = CS.autoPts(song, id); if (!P) continue; P = n > 0 ? CS.autoCut(P, a) : CS.autoCut(CS.autoCut(P, a - 1), e);
-      const vA = CS.autoAt(P, a), vE = CS.autoAt(P, e), out = [];
-      for (const q of P) if (q[0] < a) out.push(q);
-      const mv = q => (q[2] ? [map(q[0]), q[1], q[2]] : [map(q[0]), q[1]]);
-      if (n > 0) { out.push([a, vA]); for (const q of P) if (q[0] >= a) out.push(mv(q)); }
-      else { if (a > 0) out.push([a - 1, CS.autoAt(P, a - 1)]); const qe = P.find(q => q[0] === e); out.push(qe && qe[2] ? [a, vE, qe[2]] : [a, vE]); for (const q of P) if (q[0] > e) out.push(mv(q)); }
-      tr.auto.vol = out; CS.autoClean(tr); autoTrim(tr);
+      const tr = song.tracks[id]; if (!tr.auto) continue;
+      for (const k of CS.AUTO_KEYS) {
+        let P = CS.autoPts(song, id, k); if (!P) continue; P = n > 0 ? CS.autoCut(P, a) : CS.autoCut(CS.autoCut(P, a - 1), e);
+        const vA = CS.autoAt(P, a), vE = CS.autoAt(P, e), out = [];
+        for (const q of P) if (q[0] < a) out.push(q);
+        const mv = q => (q[2] ? [map(q[0]), q[1], q[2]] : [map(q[0]), q[1]]);
+        if (n > 0) { out.push([a, vA]); for (const q of P) if (q[0] >= a) out.push(mv(q)); }
+        else { if (a > 0) out.push([a - 1, CS.autoAt(P, a - 1)]); const qe = P.find(q => q[0] === e); out.push(qe && qe[2] ? [a, vE, qe[2]] : [a, vE]); for (const q of P) if (q[0] > e) out.push(mv(q)); }
+        tr.auto[k] = out;
+      }
+      CS.autoClean(tr); autoTrim(tr);
     }
     for (const id in song.tracks) {
       const tr = song.tracks[id]; if (!tr.notes) continue;
