@@ -84,6 +84,7 @@ T.add('ko', {
 "dtEndPos": "끝",
 "dtLenL": "길이",
 "dtRegion": "리전 길이",
+"nsfAscii": "NSF의 제목·작곡자·저작권은 영숫자(ASCII)만 저장됩니다(다른 문자는 ?가 됩니다). 남기려면 형식을 NSFe로 하세요(곡마다의 이름도 들어갑니다).",
 "dtPitch": "음높이",
 "dtDelta": "이동량",
 "dtVal": "값",

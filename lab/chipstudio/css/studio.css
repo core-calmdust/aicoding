@@ -355,6 +355,7 @@ canvas.taps{height:24px;margin-top:6px}
 .form .note{font-style:normal;font-size:16px;color:var(--ac);margin-left:180px}
 .vbar{height:6px;border-radius:3px;background:var(--p3);overflow:hidden;margin:10px 0 0}.vbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac));transition:width .2s}
 .romrow{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:1.4em}.romst{font-size:16px;color:var(--ac);flex:1}.romst.bad{color:var(--warn)}
+.nsfw{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--warn)}.nsfw[hidden]{display:none}
 .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px;max-height:220px;overflow-y:auto;border-top:1px solid var(--line);padding-top:6px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--p1);cursor:pointer;text-align:left}

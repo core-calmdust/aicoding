@@ -84,6 +84,7 @@ T.add('pt', {
 "dtEndPos": "Fim",
 "dtLenL": "Duração",
 "dtRegion": "Duração da região",
+"nsfAscii": "O NSF só guarda ASCII no título, autor e copyright (outros caracteres viram ?). Escolha NSFe para mantê-los (ele também guarda o nome de cada música).",
 "dtPitch": "Altura",
 "dtDelta": "Diferença",
 "dtVal": "Valor",

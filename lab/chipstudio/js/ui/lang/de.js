@@ -84,6 +84,7 @@ T.add('de', {
 "dtEndPos": "Ende",
 "dtLenL": "Länge",
 "dtRegion": "Regionslänge",
+"nsfAscii": "NSF speichert Titel, Autor und Copyright nur in ASCII (andere Zeichen werden zu ?). Mit NSFe bleiben sie erhalten (dort auch der Name jedes Stücks).",
 "dtPitch": "Tonhöhe",
 "dtDelta": "Differenz",
 "dtVal": "Wert",

@@ -84,6 +84,7 @@ T.add('zh', {
 "dtEndPos": "结尾",
 "dtLenL": "长度",
 "dtRegion": "区域长度",
+"nsfAscii": "NSF 的标题、作者、版权只能存英文数字（其他字符会变成 ?）。要保留请把格式改为 NSFe（也会写入每首曲子的名称）。",
 "dtPitch": "音高",
 "dtDelta": "移动量",
 "dtVal": "值",

@@ -84,6 +84,7 @@ T.add('tr', {
 "dtEndPos": "Son",
 "dtLenL": "Uzunluk",
 "dtRegion": "Bölge uzunluğu",
+"nsfAscii": "NSF başlık, yazar ve telif alanlarında yalnızca ASCII tutar (diğer karakterler ? olur). Korumak için NSFe seçin (her parçanın adı da yazılır).",
 "dtPitch": "Perde",
 "dtDelta": "Fark",
 "dtVal": "Değer",

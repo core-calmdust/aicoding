@@ -180,7 +180,7 @@ function encode(proj, list) {
     st.push(0xFE);
     for (const b of st) data.push(b);
     starts.push(base); loops.push(base + loopOff);
-    info.push({ name: s.name, secs: F.len / CS.FPS, bytes: st.length, loop: F.loop });
+    info.push({ name: CS.songTitle(s), secs: F.len / CS.FPS, bytes: st.length, loop: F.loop });
   }
   return { data, addrs, starts, loops, info };
 }
@@ -200,7 +200,7 @@ function build(proj, opts) {
   tracks.forEach((t, k) => t.forEach((b, j) => { code[0xE00 + k * 6 + j] = b; }));
   const nb = Math.ceil(data.length / 0x1000);
   if (DB + nb > 255) throw new Error('the songs are too long for one NSF');
-  const hdr = new Uint8Array(128), str = (s, o) => { const t = String(s || '').replace(/[^\x20-\x7E]/g, '?').slice(0, 31); for (let i = 0; i < t.length; i++) hdr[o + i] = t.charCodeAt(i); };
+  const hdr = new Uint8Array(128), str = (s, o) => { const t = String(s || '').normalize('NFKC').replace(/[^\x20-\x7E]/g, '?').slice(0, 31); for (let i = 0; i < t.length; i++) hdr[o + i] = t.charCodeAt(i); };
   [0x4E, 0x45, 0x53, 0x4D, 0x1A].forEach((b, i) => { hdr[i] = b; }); hdr[5] = 1; hdr[6] = list.length; hdr[7] = 1;
   const w16 = (o, v) => { hdr[o] = v & 255; hdr[o + 1] = v >> 8; };
   w16(8, 0x8000); w16(10, asm.sym.init); w16(12, asm.sym.play);
