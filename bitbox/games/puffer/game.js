@@ -95,6 +95,11 @@ const G = {
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 1 + Math.floor(n / 3)); },
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
   airMax(gm) { return gm === 'easy' ? 5 : gm === 'arcade' ? 3 : 4; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any stage
+  dbg: {
+    stages() { return STAGES.map(s => s.name); },
+    jump(i) { this.S.stage = i; this.loadStage(); },
+  },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);

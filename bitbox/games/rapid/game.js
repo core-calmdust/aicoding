@@ -152,6 +152,12 @@ const G = {
   hi(gm) { return this.scores(gm)[0].s; },
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(3, 2 + Math.floor(n / 3)); },   // (no spare rafts: one more than before, 2026-12-15)
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY], fresh = !(r.plays && r.plays[RECKEY]) && !(r.tut && r.tut[RECKEY]); this.S = { mode: 'select', t: 0, sel: fresh ? 3 : g === 'easy' ? 0 : g === 'arcade' ? 2 : 1 }; },
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any river, any round; the ending
+  dbg: {
+    stages() { return STAGES.map(s => s.name); }, rounds: 9, hold: { lives: 'R.logs' }, invOf(S) { return S.R; },
+    jump(i, o) { const S = this.S; S.tut = null; S.stage = i; if (o.round) S.round = o.round; this.loadStage(); },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('story'); } }],
+  },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);

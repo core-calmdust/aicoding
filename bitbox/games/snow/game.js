@@ -86,6 +86,12 @@ const G = {
   selectMode() { const r = BB.load(), g = r.gm && r.gm[RECKEY]; this.S = { mode: 'select', t: 0, sel: g === 'arcade' ? 2 : g === 'easy' ? 0 : 1 }; },
 
   /* ---------------- a new run ---------------- */
+  // the DEBUG MENU (js/debug.js, F3 in a build still being made): any stage; the ending
+  dbg: {
+    stages() { return STAGES.map(s => s.name); }, hold: { lives: 'hearts' }, invOf(S) { return S; },
+    jump(i) { const S = this.S; S.tut = null; S.stage = i; this.loadStage(true); },
+    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(true); S.mode = 'ending'; S.t = 0; Chip.stop(); Chip.play('ending'); } }],
+  },
   newGame(gm) {
     gm = ['easy', 'arcade'].includes(gm) ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
