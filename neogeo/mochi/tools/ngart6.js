@@ -213,6 +213,13 @@ module.exports = function (X) {
 
   /* ---- the hint, the dim ---- */
   for (const nud of [0, 1]) piece('ms_hint' + nud, () => SL.hint(W / 2, HINT_Y, 'E', nud << 4, 'A / START = GO', 'f'), 40, HINT_Y - 2, 240, 12, 0, 0);
+  /* ---- the clock (bitbox/js/modesel.js SEL.clock; the test mode's SELECT TIME, こあ2 2026-12-15「難易度選択に時限を設けて」):
+     the box with TIME (red over the last 5 s), the two digits and the bar that runs down, each a frame ---- */
+  const CKW = 37, CKH = 30, CKX = W - CKW - 4, CKY = 8, CKC = CKX + Math.floor(CKW / 2) + 1;
+  def('MS_CKX', CKX); def('MS_CKY', CKY); def('MS_CKBW', CKW - 6); def('MS_CKD', CKC - D.tw('00', 2) / 2);
+  for (const [k, c] of [['', '6'], ['_r', 'p']]) piece('ms_clk' + k, () => { SL.box(CKX, CKY, CKW, CKH, '0', '3', '1', '1'); D.text('TIME', CKC, CKY + 3, c, { a: 'c', sh: false }); }, CKX - 2, CKY - 2, CKW + 4, CKH + 4, 0, 0);
+  for (const c of ['m', 'p']) for (let d = 0; d < 10; d++) piece(`ms_clkd_${c}${d}`, () => D.text(String(d), 100, 100, c, { s: 2, sh: '1' }), 98, 98, 20, 20, 100, 100);
+  for (const c of ['n', 'q']) for (let w = 1; w <= CKW - 6; w++) piece(`ms_clkb_${c}${w}`, () => D.rect(CKX + 3, CKY + CKH - 3, w, 1, c), CKX + 3, CKY + CKH - 3, CKW - 6, 1, 0, 0);
   for (let lv = 1; lv <= 16; lv++) N.addFrame('ms_dim' + lv, draw(0, () => K.dim(16, 240, '0', lv), 16, 240), 0, 0);
   arr('u8', 'MS_DIM', range(0, GOLEN).map(g => Math.round(16 * Kk(g, 26, 48))));
   console.log('mode select: backdrop', NK, 'pictures, tiles', N.ctiles.length - T0);

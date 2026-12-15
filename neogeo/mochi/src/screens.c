@@ -15,14 +15,18 @@ void full_screen(void) {
   screen_kind = SK_FULL;
 }
 /* 60 stars at the browser's places, each dark one 16-frame step in seven (behind everything: draw them last) */
+/* (their places and twinkles worked out once: three divisions a star every frame cost the title most of a frame) */
+static s16 st_x[60], st_y[60]; static u8 st_k[60], st_ok;
 static void stars(s16 dy, u16 t) {
-  u8 i, ph = (u8)((t >> 4) % 7);
-  for (i = 0; i < 60; i++) { s16 x = (s16)((i * 97 + 13) % 320), y = (s16)((i * 61 + 7) % 240) + dy; u8 k = (u8)((ph + i) % 7);
-    if (k && y >= 0 && y < 224) spr_frame(i % 3 ? F_DOT0_3 : F_DOT0_5, x, y, 0); }
+  u8 i, ph = (u8)umod32_16(t >> 4, 7);
+  if (!st_ok) { for (i = 0; i < 60; i++) { st_x[i] = (s16)((i * 97 + 13) % 320); st_y[i] = (s16)((i * 61 + 7) % 240); st_k[i] = i % 7; } st_ok = 1; }
+  for (i = 0; i < 60; i++) { s16 y = st_y[i] + dy; u8 k = ph + st_k[i]; if (k >= 7) k -= 7;
+    if (k && y >= 0 && y < 224) spr_frame(i % 3 ? F_DOT0_3 : F_DOT0_5, st_x[i], y, 0); }
 }
 /* ---- title / cast / scores ---- */
 static u8 board_turn, title_ja = 0xFF;
-void scr_title_enter(void) { S.mode = M_TITLE; S.t = 0; S.tut = 0; S.bon = 0; S.paused = 0; full_screen(); title_ja = 0xFF; snd_stop(); snd_play(MU_TITLE); }
+u8 svc_coinop(void), svc_credits(void), svc_flash(void), svc_quiet(void);
+void scr_title_enter(void) { S.mode = M_TITLE; S.t = 0; S.tut = 0; S.bon = 0; S.paused = 0; full_screen(); title_ja = 0xFF; snd_stop(); if (!svc_quiet()) snd_play(MU_TITLE); }   /* (DEMO SOUND OFF: silent, svc.c) */
 void scr_attract_step(void) {
   u16 len = S.mode == M_TITLE ? 600 : 420;
   if (pad_p & B_ST) { snd_sfx(SFX_SELECT); scr_select_enter(); return; }
@@ -46,7 +50,12 @@ void scr_attract_draw(void) {
   if (S.mode == M_TITLE) {
     char b[48]; u8 n = 0; const char *s;
     if (title_ja != S.ja) { title_ja = S.ja; bg_show(NG_PIC[S.ja ? PIC_TITLE_JA : PIC_TITLE_EN], 1); }
-    if ((t >> 5) % 2 == 0) spr_frame(F_M_PUSH, 0, 0, 0);
+    /* PUSH START, or INSERT COIN in coin play without a credit (faster when START was refused); FREE PLAY or CREDIT nn
+       bottom right (the arcade's BB.startTxt / coinTxt) */
+    if (svc_coinop() && !svc_credits()) { if (((t >> (svc_flash() ? 3 : 5)) & 1) == 0) spr_text("INSERT COIN", 160, 178 + FDY, TP_m_, 1, 1, 1); }
+    else if ((t >> 5) % 2 == 0) spr_frame(F_M_PUSH, 0, 0, 0);
+    if (svc_coinop()) { char c[12] = "CREDIT "; u8 k = svc_credits(); c[7] = '0' + k / 10; c[8] = '0' + k % 10; c[9] = 0; spr_text(c, 312, 222 + FDY, TP_C9, 2, 1, 0); }
+    else spr_text("FREE PLAY", 312, 222 + FDY, TP_C9, 2, 1, 0);
     s = "NORMAL "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_NORMAL)[0].s, b + n, 6); while (b[n]) n++; s = "  ARCADE "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_ARCADE)[0].s, b + n, 6);
     spr_text(b, 160, 196 + FDY, TP_x_, 1, 1, 1);
     /* Tsukimi's hands go up and down with Kurobane's blink (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
@@ -93,7 +102,7 @@ static void commit_entry(void) {
   R = sav_scores(S.gm); S.hlrank = 0xFF;
   for (i = 0; i < 10; i++) if (R[i].s == S.score && R[i].n[0] == S.name[0] && R[i].n[1] == S.name[1] && R[i].n[2] == S.name[2]) { S.hlrank = i; break; }
   S.board = S.gm; S.mode = M_SCORES; S.t = 0;
-  snd_play(MU_TITLE);
+  if (svc_quiet()) snd_stop(); else snd_play(MU_TITLE);
 }
 void scr_entry_step(void) {
   u8 n = sizeof AL - 1, k = al_ix(S.name[S.ni]);

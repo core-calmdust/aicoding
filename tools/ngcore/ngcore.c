@@ -16,16 +16,16 @@ static uint32_t vbuf[LSPC_WIDTH * LSPC_SCANLINES];
 static uint32_t rgba[LSPC_WIDTH * 224];
 static int16_t abuf[4096];
 static size_t asamps;
-static unsigned pad[2] = { 0xff, 0xff }, stat = 0x0f;
+static unsigned pad[2] = { 0xff, 0xff }, stat = 0x0f, stat_a = 0x1f, systype = 0xc0;
 static uint8_t *bios, *rom;
 static size_t biossz, romsz;
 
 static void nolog(int l, const char *f, ...) { (void)l; (void)f; }
 static void cb_audio(size_t n) { asamps = n >> 1; }
 static unsigned in_js(unsigned p) { return pad[p & 1]; }
-static unsigned in_stat_a(void) { return 0x07; }
+static unsigned in_stat_a(void) { return stat_a; }   /* coins and service, active low (ng_set_input) */
 static unsigned in_stat_b(void) { return stat & 0x0f; }   /* a memory card in, not write-protected (the game keeps its records there) */
-static unsigned in_sys(void) { return 0xc0; }
+static unsigned in_sys(void) { return systype; }      /* bit 7: the test button (active low) */
 static unsigned in_dip(void) { return 0xff; }
 
 EXPORT uint8_t *ng_alloc(size_t n) { return malloc(n); }
@@ -58,9 +58,16 @@ EXPORT int ng_load(uint8_t *biosz, size_t bsz, uint8_t *neo, size_t nsz) {
     geo_reset(1);
     return 1;
 }
-/* bits (1 = pressed): up 1 down 2 left 4 right 8 A 16 B 32 C 64 D 128 START 256 SELECT 512 */
+/* bits (1 = pressed): up 1 down 2 left 4 right 8 A 16 B 32 C 64 D 128 START 256 SELECT 512, and on player 1 the
+   cabinet's own (the game's own test mode and coins, こあ2 2026-12-15): COIN 1024 on REG_STATUS_A bit 3 (an MVS's coin
+   slot 3: nullbios watches slots 1 and 2 and resets to the title on a coin there), SERVICE 2048 on bit 2, TEST 4096 on
+   REG_SYSTYPE bit 7, as on an MVS board */
 EXPORT void ng_set_input(int p, unsigned m) {
     pad[p & 1] = ~m & 0xff;
+    if (!p) {
+        stat_a = 0x1f & ~((m & 1024 ? 8 : 0) | (m & 2048 ? 4 : 0));
+        systype = m & 4096 ? 0x40 : 0xc0;
+    }
     unsigned s = stat;
     unsigned st = p ? 0x04 : 0x01, se = p ? 0x08 : 0x02;
     if (m & 256) s &= ~st; else s |= st;

@@ -216,3 +216,17 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - main.c が game_init の前に boot_run を呼ぶ（STAGETEST・TESTPLAN_ON・HELLO・AMBTEST・PERF・NOBOOT のビルドでは呼ばない）。C ROM は +261 タイル、遅れ0。
 - 2周目以降の玉座・破るの台詞（こあ2 2026-12-14）：ngart3.js の ST_RV に場面 7（玉座）・8（破る）を足し、story.c rv_scene が S.round>1 で選ぶ。
 - 3周目以降（こあ2 2026-12-14 B案「強がりがはげる」）：ST_RV に場面 9（玉座）・10（破る）、rv_scene が S.round>2 で選ぶ。1面の一言は CD_RV_ROUND3_EN2 / CD_RV_ROUND3_JA（ov.c card_quote）。
+
+## 10. テストモード・ソフトDIP・コイン（こあ2 2026-12-15「本物のACっぽくランク調整などをいじれるDIPメニュー…NEOGEOとかでもコインオペ用のコイン数チェックとかボタン入力テストとかランクをいじれるように」「サウンドテストも」「コインオペでもチュートリアルは一回はみられるように」「難易度選択に時限」「アーケードモードだけという選択肢も」）
+
+- BITBOX ARCADE のテストモード（bitbox-spec §1、`bitbox/js/service.js`）と同じ項目を ROM の中に持つ（`src/svc.c`）。画面は fix 層の文字だけ（MVS の BIOS 画面ふう、英語）。TEST ボタンで入り、TEST か EXIT で出ると基板を起動し直す（起動ロゴ→タイトル）。
+- メニュー：INPUT TEST（1P/2P のレバー・A〜D・START・SELECT、押した回数、COIN・SERVICE・TEST。1P START 長押し1.5秒で戻る）、SOUND TEST（BGM 14曲・SE 46個を番号と名前で、A 再生・B 停止）、COLOR TEST（赤緑青白の32段）、MONITOR TEST（クロスハッチ・ドット・白赤緑青黒）、GAME SETTINGS、COIN SETTINGS、BOOKKEEPING、DATA CLEAR（ブックキーピング／ハイスコア／すべて工場出荷、NO/YES の確認つき）。
+- GAME SETTINGS：DIFFICULTY は LEVEL-1〜8（工場出荷 LEVEL-4 NORMAL、ランプ8個と PACE ×0.77〜×1.31）。妖怪の速さ（game.c の spd・oniHaste）に 1＋0.08×(レベル−4) を掛ける（アーケードの BB.rk(S, .08) と同じ）。LIVES 2〜5、EXTEND（STANDARD 20000/50000/90000/+50000、EARLY ×0.5、LATE ×2、NONE）、GAME MODE（SELECT／EASY・NORMAL・ARCADE ONLY：選択画面はその札が自動で決まる）、CONTINUE（AS THE MODE／UNLIMITED＝9のまま減らない／3 TIMES／NONE。ARCADE ONLY＋AS THE MODE は続けられない旨を赤で出す）、SELECT TIME（20／10／30秒／NONE）。
+- COIN SETTINGS：FREE PLAY か 1C1C・1C2C・1C3C・2C1C・2C3C・3C1C・4C1C、DEMO SOUND（OFF でタイトル・キャスト・BEST 10 が無音、選択画面で曲が始まる）。
+- 共有の game.c への差し込みは `DIP_PACE`・`DIP_LIVES`・`DIP_CONT`・`DIP_EXT`・`DIP_PAY`・`DIP_CONT_USE` のマクロと `#ifdef NG_DIP`（NEOGEO の md.h が定義）だけ。メガドラ版はマクロが元の式になり、ROM はバイト単位で変わらない（確認済み）。
+- コイン：クレジット（最大9）は RAM だけ。コイン制ではタイトルの START が1クレジット使う（なければ INSERT COIN が速く点滅して受けない）、CONTINUE の YES も1クレジット（なければ INSERT COIN、YES は効かない）。タイトル右下は FREE PLAY／CREDIT nn（以前は絵に焼き込み、今は文字）。コイン制では SELECT もコイン（スマホにはコイン口がない）。チュートリアルも1クレジットで1回、終わるとタイトルへ（end_tutorial）。
+- 難易度選択の時計（select.c）：アーケードの SEL.clock と同じ箱・TIME・2桁・減っていく線（tools/ngart6.js が ms_clk・ms_clkd_*・ms_clkb_* を書く）。残り5秒は赤で毎秒 SFX_TICK、0 でカーソルのモードに決まる（決定演出の間は 00 のまま）。
+- カードの $720 に設定とブックキーピング（'DIP1'、検算つき。COINS・SERVICE CREDITS・GAMES PLAYED とモード別・CONTINUES・TUTORIALS・PLAY TIME・LONGEST・AVERAGE）。スコアは $600（save.c）。
+- 入力：サイトのコア（tools/ngcore/ngcore.c）が 1P のビット 1024＝COIN を REG_STATUS_A bit 3（MVS のコイン口3）、2048＝SERVICE を bit 2、4096＝TEST を REG_SYSTYPE bit 7 に出す。コイン口1・2（bit 0・1）は nullbios の credits.c が見ていて、コインで基板をタイトルへソフトリセットしてしまうので使わない。コアを作り直しても今までの ROM の画面・音は全コマ一致（確認済み）。
+- サイト（arcade/retro/）：NEOGEO のキー 5＝COIN、9＝SERVICE、F2＝TEST。games.js の `test: true` のソフトはメニューに「テストモード」（TEST を数フレーム押す）、操作表に COIN・SERVICE・TEST。
+- タイトルの処理落ち（星60個の位置を毎フレーム割り算で出していて、主ループが約250ライン）を、位置を最初に1回だけ計算するよう直した（約125ライン、落ちなし）。

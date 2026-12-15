@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const png = require('../../../megadrive/mochi/tools/png.js');
 module.exports = function write(X) {
-  const { N, levelOut, hudData, HUD_FONT, GLYPHS, fontIdx, FONT_CHARS, STP, FP, WIND } = X;
+  const { N, levelOut, hudData, HUD_FONT, TEST_FIX, GLYPHS, fontIdx, FONT_CHARS, STP, FP, WIND } = X;
   const OUT = path.join(__dirname, '../data'), BUILD = path.join(__dirname, '../build'), PREV = '/tmp/ngt';
   const cbin = N.encodeC(), sbin = N.encodeS();
   fs.writeFileSync(path.join(BUILD, 'c.bin'), cbin); fs.writeFileSync(path.join(BUILD, 's.bin'), sbin);
@@ -67,6 +67,8 @@ module.exports = function write(X) {
   // HUD
   c += `const u16 HUD_FONT[2][64] = {${HUD_FONT.map(r => '{' + r.join(',') + '}').join(',')}};\n`;
   h += 'extern const u16 HUD_FONT[2][64];\n';
+  c += `const u16 TEST_FIX[${TEST_FIX.length}] = {${TEST_FIX.join(',')}};\n`;
+  h += `extern const u16 TEST_FIX[${TEST_FIX.length}];   /* the test mode's fix tiles: solid 1..15, the hatch's edges ×16, its dot, a box, a lamp (tools/ngart.js) */\n#define TF_SOLID(k) TEST_FIX[(k) - 1]\n#define TF_EDGE(e) TEST_FIX[15 + (e)]\n#define TF_DOT TEST_FIX[31]\n#define TF_BOX TEST_FIX[32]\n#define TF_LAMP TEST_FIX[33]\n`;
   h += Object.entries(FP).map(([k, v]) => `#define FP_${k} ${v}`).join('\n') + '\n';
   h += 'typedef struct { u8 cell; u8 n; u16 w0; const u8 *st; } HudCell;   /* cell = row*40+col; st: (element, stride lo, stride hi) × n */\n';
   h += 'typedef struct { const HudCell *cells; u8 ncell; const u16 *words; u8 nel; const u8 *ecells; const u16 *eoff; } HudLayout;\n';

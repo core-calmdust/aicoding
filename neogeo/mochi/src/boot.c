@@ -21,6 +21,7 @@ void boot_run(void) {
     const u16 *e = BOOT_DL + BOOT_DLO[t] * 4, *ee = BOOT_DL + BOOT_DLO[t + 1] * 4;
     u16 nl = t >= 150 ? 1 + ((t - 150) >> 2) : 0;
     pad_read();
+    { extern void svc_poll(void), svc_gate(void); svc_poll(); svc_gate(); }   /* (a coin in now counts) */
     if (t >= 6 && (pad_p & (B_A | B_B | B_C | B_ST))) break;
     spr_begin();
     for (; e < ee; e += 4) spr_frame_pal(e[0], (s16)e[1], (s16)e[2], 0, (u8)e[3]);

@@ -19,9 +19,19 @@ u16 rnd16(void) { return (u16)(rnd32(&S.seed) >> 8); }
 #define RNDF() ((s32)rnd16())            /* 0..65535 = 0..1 */
 #define CH(p) ((p) < 32768)              /* rng() < 0.5 */
 
+/* the NEOGEO's soft DIP (neogeo/mochi/src/svc.c, its md.h defines NG_DIP; こあ2 2026-12-15, as the arcade's test mode):
+   the rank scales the yokai's pace, and the lives, extends and continues are set there. The Mega Drive has none. */
+#ifndef NG_DIP
+#define DIP_PACE(v) (v)
+#define DIP_LIVES 3
+#define DIP_CONT(c) (c)
+#define DIP_EXT(n) (n)
+#define DIP_PAY() 1
+#define DIP_CONT_USE() (S.cont--)
+#endif
 /* ---- helpers ---- */
-static s32 spd(void) { if (S.gm == GM_EASY) return 184; { s32 v = 256 + (S.round - 1) * 72; return v > 538 ? 538 : v; } }
-static s32 oniHaste(void) { return S.gm == GM_EASY ? 205 : 256 + (S.round - 1) * 51; }
+static s32 spd(void) { if (S.gm == GM_EASY) return DIP_PACE(184); { s32 v = 256 + (S.round - 1) * 72; return DIP_PACE(v > 538 ? 538 : v); } }
+static s32 oniHaste(void) { return DIP_PACE(S.gm == GM_EASY ? 205 : 256 + (S.round - 1) * 51); }
 s16 powT(void) { return S.gm == GM_EASY ? POW_T * 3 / 2 : POW_T; }
 static s16 hasted(s32 n) { return (s16)((n * 256 + oniHaste() / 2) / oniHaste()); }
 /* decimal digits: divu.w (one instruction) while the quotient fits 16 bits, the library division above that */
@@ -47,7 +57,7 @@ static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
 static void add_score(u32 n, s32 x, s32 y, u8 col) {
   S.score += n;
   if (x != -1) { char b[8]; utoa(n, b, 1); pop(x, y, b, col, 50); }
-  if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : S.nextLife == 50000 ? 40000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
+  if (S.score >= DIP_EXT(S.nextLife)) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : S.nextLife == 50000 ? 40000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
 }
 static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) take the slots after it without rescanning */
 u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */
@@ -136,8 +146,8 @@ void load_stage(u8 fresh) {
 void new_game(u8 gm) {
   sav_add_play(gm);
   memset(&S.got, 0, sizeof S.got);
-  S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = 20000; S.gm = gm; S.tut = 0; S.bon = 0;
-  S.cont = gm == GM_ARCADE ? 0 : gm == GM_EASY ? 2 : (u8)MIN(2, 1 + sav_plays() / 3); S.conts = 0; S.frame = 0;
+  S.stage = 0; S.round = 1; S.score = 0; S.lives = DIP_LIVES; S.nextLife = 20000; S.gm = gm; S.tut = 0; S.bon = 0;
+  S.cont = DIP_CONT(gm == GM_ARCADE ? 0 : gm == GM_EASY ? 2 : (u8)MIN(2, 1 + sav_plays() / 3)); S.conts = 0; S.frame = 0;
   S.mode = M_OPENING; S.t = 0; S.sp = 0;
 #ifdef STAGETEST
   S.round = STAGETEST / 10;   /* test builds: STAGETEST=rs starts round r, stage s+1 (story.c) */
@@ -456,7 +466,12 @@ static void step_tut(u8 left) {
   if (S.tut_ok) S.inv = MAX(S.inv, 2);
   if (S.tut_ok && ++S.tut_okT > 75) { S.tut_i++; load_stage(1); }
 }
-static void end_tutorial(u8 done) { if (done) sav_set_tut(); scr_select_enter(); if (done) S.sel = 1; snd_stop(); snd_play(MU_TITLE); }
+static void end_tutorial(u8 done) {
+  if (done) sav_set_tut();
+#ifdef NG_DIP
+  if (svc_coinop()) { scr_title_enter(); return; }   /* coin-op: the tutorial is one credit's play, seen once (こあ2 2026-12-15) */
+#endif
+  scr_select_enter(); if (done) S.sel = 1; snd_stop(); snd_play(MU_TITLE); }
 
 /* ---- step ---- */
 static void step_dying(void) {
@@ -534,7 +549,7 @@ static void step_continue(void) {
   }
   if (S.t > 20 && (pad_p & (B_LF | B_RT | B_UP | B_DN))) { S.cs ^= 1; snd_sfx(SFX_MOVE); }
   if (S.t > 30 && (pad_p & (B_B | B_C | B_ST))) {
-    if (S.cs == 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cyes = 0; S.cend = S.t; snd_sfx(SFX_COIN); return; }
+    if (S.cs == 0) { if (!DIP_PAY()) return; DIP_CONT_USE(); S.conts++; S.lives = DIP_LIVES; S.score = 0; S.nextLife = 20000; S.cyes = 0; S.cend = S.t; snd_sfx(SFX_COIN); return; }
     snd_sfx(SFX_SELECT); S.cont = 0; S.crush = 0; S.cend = S.t; snd_stop(); snd_sfx(SFX_THROW); return;
   }
   /* countdown over: the incense is out (こあ2 2026-12-13「線香が落ち切ったら上から大量の請求書が降ってきて潰される」) */

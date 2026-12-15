@@ -248,7 +248,7 @@ module.exports = function (X) {
       for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) { const o = (y * L.w + x) * 4; if (L.d[o + 3] < 128) continue; const l = HEX[hex(L.d[o], L.d[o + 1], L.d[o + 2])]; if (l) D.px(lx + x, ly + y, l); }
       D.text('DANGO COLLECTOR', 160, 82, 'm', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      // (FREE PLAY or CREDIT nn: src/screens.c writes it, the coins being the test mode's, svc.c)
       D.text(lang === 'ja' ? '← JP →' : '← EN →', 8, 222, '9', { sh: false });
     });
     pics.push(picOf(im)); titlePic[lang] = pics.length - 1;

@@ -16,6 +16,11 @@ void game_num(u32 v, char *o, u8 pad);
 
 static u8 ms_go, ms_moved, ms_old, ms_bgk;
 static u16 ms_selT;
+/* the test mode's GAME MODE and SELECT TIME (svc.c, こあ2 2026-12-15): one mode only goes straight to its confirm; the
+   clock runs down from 20 s, ticking over the last 5, and at 0 the mode the cursor is on is taken (as the arcade's
+   bitbox/js/modesel.js) */
+u8 svc_fixed_mode(void); u16 svc_sel_frames(void);
+static u8 ms_fixed, ms_forced; static u16 ms_lim, ms_clk;
 
 /* round(sin(idx) × a) for the bobs and sways (BT_SIN: Q14, 1024 a turn) */
 static s16 sn(u16 idx, s16 a) { return (s16)(((s32)BT_SIN[idx & 1023] * a + 8192) >> 14); }
@@ -24,7 +29,11 @@ void scr_select_enter(void) {
   u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut();
   if (screen_kind != SK_FULL) full_screen();
   S.mode = M_SELECT; S.t = 0; S.sel = fresh ? 3 : g == GM_EASY ? 0 : g == GM_ARCADE ? 2 : 1;
-  ms_go = 0; ms_moved = 0; ms_old = S.sel; ms_bgk = 0;
+  ms_go = 0; ms_moved = 0; ms_bgk = 0;
+  ms_lim = svc_sel_frames(); ms_clk = 0; ms_forced = 0; ms_fixed = svc_fixed_mode();
+  if (ms_fixed) { S.sel = ms_fixed - 1; ms_go = 1; }
+  ms_old = S.sel;
+  if (!snd_playing()) snd_play(MU_TITLE);   /* (DEMO SOUND OFF left the title silent: the music starts here) */
   bg_show(NG_PIC[MS_BG0], 1);
 }
 void scr_select_step(void) {
@@ -37,6 +46,11 @@ void scr_select_step(void) {
       new_game(S.sel == 0 ? GM_EASY : S.sel == 2 ? GM_ARCADE : GM_NORMAL);
     }
     return;
+  }
+  if (ms_lim) {
+    u16 left = ++ms_clk < ms_lim ? ms_lim - ms_clk : 0;
+    if (left && left <= 300 && umod32_16(left, 60) == 0) snd_sfx(SFX_TICK);
+    if (!left) { ms_go = 1; ms_forced = 1; snd_sfx(SFX_SELECT); return; }
   }
   if (pad_p & (B_UP | B_LF)) S.sel = (S.sel + 3) & 3;
   if (pad_p & (B_DN | B_RT)) S.sel = (S.sel + 1) & 3;
@@ -87,6 +101,14 @@ void scr_select_draw(void) {
   /* the stars' twinkle and the veranda's grass: the backdrop picture of (t >> 3) mod 23 */
   if (t && !(t & 7)) { if (++ms_bgk >= MS_NK) ms_bgk = 0; bg_show(NG_PIC[MS_BG0 + ms_bgk], 1); }
   spr_begin();
+  /* the clock, in front of it all (it stays at 0 while the confirm plays after the time ran out) */
+  if (ms_lim && !ms_fixed && (!go || ms_forced)) {
+    u16 f = ms_clk < ms_lim ? ms_lim - ms_clk : 0, sec = udiv16(f + 59, 60); u8 last = sec <= 5, sh = last && f && umod32_16(f, 60) > 50;
+    u16 d0 = (last ? F_MS_CLKD_P0 : F_MS_CLKD_M0);
+    P(d0 + udiv16(sec, 10), MS_CKD + sh, MS_CKY + 12); P(d0 + umod32_16(sec, 10), MS_CKD + 16 + sh, MS_CKY + 12);
+    if (f) { u16 w = udiv16((u32)(MS_CKBW * 2) * f + ms_lim, ms_lim * 2); if (w) P((last ? F_MS_CLKB_Q1 : F_MS_CLKB_N1) + w - 1, 0, 0); }
+    P(last ? F_MS_CLK_R : F_MS_CLK, 0, 0);
+  }
   /* the fade into the stage card, the hint, the title */
   if (go && MS_DIM[go]) { u16 f = F_MS_DIM1 + MS_DIM[go] - 1; u8 c; for (c = 0; c < 20; c++) spr_frame(f, c * 16, 0, 0); }
   if (!go) P(F_MS_HINT0 + ((t >> 4) & 1), 0, 0);
