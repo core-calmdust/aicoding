@@ -168,10 +168,10 @@ extern const u32 BT_EN_SPR[];
 #define BT_EN_PYY 68
 #define BT_R_INAE 1, 10, 38, 4
 #define BT_R_INAJ 1, 10, 38, 5
-#define BT_R_INB 27, 4, 9, 6
+#define BT_R_INB 27, 4, 4, 6
 #define BT_IN_FROM 44
 #define BT_IN_UNTIL 132
-#define BT_IN_POOL 252
+#define BT_IN_POOL 282
 #define BT_IN_CY 3
 #define BT_IN_CH_EN 19
 #define BT_IN_CH_JA 21

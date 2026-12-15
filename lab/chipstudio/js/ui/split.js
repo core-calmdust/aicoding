@@ -1,6 +1,7 @@
 /* BIT8YTE — the dividers between the boxes: drag one to make the box beside it larger or smaller (the channel list,
    the instrument panel, the overview, the velocity lane, the instrument list). Each divider says the CSS variable it
-   sets, the side its box is on (data-dir 1: before it, -1: after it) and the limits; a double-click puts it back.
+   sets, the side its box is on (data-dir 1: before it, -1: after it) and the limits (data-keep: the space the boxes
+   that stretch must keep, so the arrangement can take all the rest and no more); a double-click puts it back.
    The sizes are kept between visits. */
 (function () {
 'use strict';
@@ -19,7 +20,13 @@ function hook(el) {
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); document.body.classList.add(horiz ? 'resizing-h' : 'resizing-v');
     const b = boxOf(el), r = b.getBoundingClientRect(), s0 = horiz ? r.height : r.width, p0 = horiz ? e.clientY : e.clientX;
-    const mv = ev => { const d = ((horiz ? ev.clientY : ev.clientX) - p0) * dir, px = Math.round(Math.max(lo, Math.min(hi, s0 + d))); saved[v] = px; put(v, px); };
+    let top = hi;
+    if (el.dataset.keep) {   // the parent's size less the fixed boxes beside and what the stretching ones keep
+      const P = el.parentElement, pr = P.getBoundingClientRect(); let fixed = 0;
+      for (const c of P.children) { if (c === b || c.hidden) continue; const cs = getComputedStyle(c); if (cs.display === 'none' || parseFloat(cs.flexGrow) > 0) continue; const q = c.getBoundingClientRect(); fixed += horiz ? q.height : q.width; }
+      top = Math.max(lo, Math.min(hi, (horiz ? pr.height : pr.width) - fixed - (+el.dataset.keep)));
+    }
+    const mv = ev => { const d = ((horiz ? ev.clientY : ev.clientX) - p0) * dir, px = Math.round(Math.max(lo, Math.min(top, s0 + d))); saved[v] = px; put(v, px); };
     const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('on'); document.body.classList.remove('resizing-h', 'resizing-v'); store(); };
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   });
