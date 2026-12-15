@@ -62,11 +62,18 @@ GameStart:
   tax
   jsr (.loword(MODES),x)
   ; the picture
+  jsr PopStep
+  jsr FxStep
   jsl StageScroll
   jsl OamBegin
+  jsr HudSprites
+  jsr PopDraw
+  jsr FxDraw
   jsl DrawCart
   jsl BeamBuild
   jsl GhostDraw
+  jsr ItemsDraw
+  jsr CpDraw
   jsl HudUpdate
   jsl OamEnd
   inc frame
@@ -96,7 +103,16 @@ StageBegin:
   jsl StageLoad
   jsl SprLoad
   jsl GhostLoad
+  jsl ThingsLoad
   jsl HudInit
+  ldx #0
+@gg: stz got_g,x
+  inx
+  inx
+  cpx #GOT_MAX
+  bne @gg
+  stz uniq
+  stz tier_f
   ldx #0
 @g: stz it_got,x
   inx
@@ -126,6 +142,7 @@ SpawnAt:
   .a16
   .i16
   stz it_i0
+  jsl ThingsClear
   lda cpi
   jsl CartSpawn
   ; ghosts gone; the waves from cp + 260 on
@@ -195,6 +212,7 @@ StepPlay:
   beq :+
   stz chain                  ; a new press of the light starts a new chain
 : jsl CartStep
+  jsr CartFx
   lda c_inv
   beq :+
   dec c_inv
@@ -258,6 +276,14 @@ CpStep:
   lda t0
   sta cp_x
   inc cpi
+  lda c_y
+  jsr Asr6s
+  sec
+  sbc #70
+  tay
+  ldx cp_x
+  lda #PK_CHECK
+  jmp PopAdd
 @d: rts
 
 ; items: |x − C.x| < 14 and C.y − 34 < y < C.y + 4 (they are in x order: it_i0 is the first not yet left behind)
@@ -327,6 +353,14 @@ ItemStep:
   A16
   phx
   phy
+  lda [items_p],y
+  sta ig_x
+  iny
+  iny
+  lda [items_p],y
+  sta ig_y
+  dey
+  dey
   iny
   iny
   iny
@@ -348,11 +382,14 @@ ItemStep:
 ItemGet:
   .a16
   cmp #0
-  bne :+
+  bne @nt
   inc tickets
-  rts
-: cmp #1
-  bne :+
+  lda #3
+  sta t0
+  lda #SC_S
+  bra @sp
+@nt: cmp #1
+  bne @pts
   lda bat
   clc
   adc #35*256
@@ -360,13 +397,41 @@ ItemGet:
   bcc @b
   lda #BAT_FULL
 @b: sta bat
-  rts
-: cmp #2
+  lda ig_y
+  sec
+  sbc #8
+  tay
+  ldx ig_x
+  lda #PK_POWER
+  jsr PopAdd
+  lda #10
+  sta t0
+  lda #SC_H
+  bra @sp
+@pts: ldy #$1000
+  cmp #2
   bne :+
-  lda #$0500
-  jmp AddScore
-: lda #$1000
-  jmp AddScore
+  ldy #$0500
+: lda #PK_NUMG
+  sta sp_k
+  lda ig_y
+  sec
+  sbc #10
+  sta t0
+  tya
+  ldy t0
+  ldx ig_x
+  jsr AddScoreAt
+  lda #10
+  sta t0
+  lda #SC_M
+@sp: ldx ig_x
+  ldy ig_y
+  jmp Sparks
+.segment "BSS"
+ig_x: .res 2
+ig_y: .res 2
+.segment "CODE"
 
 ; Die: A = why (die)
 Die:

@@ -23,6 +23,7 @@ const GROUPS = {
         for (const f of ['0', '1', '_lit']) if (BB.SPR[k + f]) out.push({ key: k + f, draw: () => BB.D.spr(k + f, -w, -w + dy) });
         for (const s of [0.75, 0.5, 0.3]) out.push({ key: k + '_c' + s, draw: () => BB.D.spr(k + '_lit', -8 * s, -8 * s, { s }) }); }
       return out; })()`,
+  life: `[{ key: 'life', draw: () => BB.D.spr('life', 0, 0) }]`,
   items: `[['ticket', -4, -3], ['ticket1', -4, -3], ['battery', -4, -6], ['candy', -6, -6], ['apple', -5, -6]].map(([n, x, y]) => ({ key: n, draw: () => BB.D.spr(n, x, y) }))`,
 };
 

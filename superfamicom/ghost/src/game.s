@@ -135,9 +135,9 @@ StageScroll:
   sec
   sbc world_x0
   sta sh_bg1h
-  lda cam_y+2
+  lda cam_y+2               ; (a BG shows row VOFS + 1 on the first line: every VOFS here is one less than the row)
   sec
-  sbc #16
+  sbc #17
   sta sh_bg1v
   jsl HdmaBuild
   rtl
@@ -175,7 +175,7 @@ HdmaBuild:
   A16
   lda #256
   sta f:hd_bg3+1,x
-  lda #0
+  lda #$FFFF
   sta f:hd_bg3+3,x
   ; sky: lines 16 .. 81 (66 lines), VOFS -16
   A8
@@ -185,6 +185,7 @@ HdmaBuild:
   lda #0
   sta f:hd_bg3+6,x
   lda hv_sky
+  dec a
   sta f:hd_bg3+8,x
   ; far: lines 82 .. 214 (133 = 100 + 33): HOFS = cam×0.15, VOFS: map row 12 = strip row 10 → strip y 80 on screen line 16+80-14
   lda cam_x+2
@@ -198,6 +199,7 @@ HdmaBuild:
   lda t0
   sta f:hd_bg3+11,x
   lda hv_far
+  dec a
   sta f:hd_bg3+13,x
   A8
   lda #33
@@ -206,6 +208,7 @@ HdmaBuild:
   lda t0
   sta f:hd_bg3+16,x
   lda hv_far
+  dec a
   sta f:hd_bg3+18,x
   ; HUD bottom
   A8
@@ -214,7 +217,7 @@ HdmaBuild:
   A16
   lda #256
   sta f:hd_bg3+21,x
-  lda #.loword(16 - 216)
+  lda #.loword(16 - 216 - 1)
   sta f:hd_bg3+23,x
   A8
   lda #0
@@ -226,6 +229,7 @@ HdmaBuild:
   jsr MulF
   sta sh_bg2h
   lda hv_mid
+  dec a
   sta sh_bg2v
   ldx hd_set
   ; --- the bottom HUD row's colours (BG3 palettes 6-7), written on lines 200-204

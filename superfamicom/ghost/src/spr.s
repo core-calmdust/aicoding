@@ -10,7 +10,7 @@ spr_tile: .res 2          ; first tile of its double row
 spr_attr: .res 2          ; OAM attribute byte (priority, palette base, no flips) in the high byte
 .segment "CODE"
 
-OBJ_TOP = 16              ; world line 0 on screen
+OBJ_TOP = 16              ; world line 0 on screen (sprites are in screen rows; the BGs' VOFS are one less)
 
 ; start a frame's sprite list
 OamBegin:

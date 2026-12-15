@@ -104,8 +104,10 @@ for (const s of list) {
 // the stage table
 const tb = Buffer.alloc(16 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
-for (const g of ['stella', 'cart', 'arm', 'ghosts', 'items']) {
+let stellaPals = null;
+for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   const r = SP.packGroup(SP.load(g)), G = g.toUpperCase();
+  if (g === 'stella') stellaPals = r.palKeys;
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
   const fa = r.frames.map(f => rom.put(f));
@@ -139,13 +141,23 @@ for (const k in SP.PAL) rom.sym('C_' + k, C.c15(...SP.PAL[k]));
     if (!bits) continue; for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) if (bits[r * 7 + c] === '#') f[gi * 8 + r] |= 0x80 >> c;
   }
   rom.sym('FONT7', rom.put(f)); }
+// the small things (tools/misc.js): sprite palettes 6-7, the 8×8 tiles (TL_<name> = tile in MISC_SM), the font's
+// maps (TXT_A/B/D: ASCII − 32 → tile, $FF none), the items' frames, the checkpoint's frames (pennant 0-21, plates 22-24)
+const MI = require('./misc');
+{ const M = MI.build(stellaPals); rom.sym('LIFE_PAL', M.small.lifePal);
+  rom.sym('MISC_PAL', rom.put(M.pal));
+  rom.sym('MISC_SM', rom.put(Buffer.concat(M.small.tiles))); rom.sym('MISC_SMN', M.small.tiles.length);
+  for (const n in M.small.names) rom.sym('TL_' + n.replace(/[^A-Za-z0-9]/g, c => '_' + c.charCodeAt(0)), M.small.names[n]);
+  for (const s in M.small.maps) rom.sym('TXT_' + s, rom.put(M.small.maps[s]));
+  for (const [nm, r] of [['ITEMS', M.items], ['CP', M.cp]]) { const fa = r.frames.map(f => rom.put(f)); rom.sym('SPR_' + nm, rom.put(Buffer.concat(fa.map(w24)))); console.log('misc', nm, r.frames.length, 'frames, max pieces', r.maxPieces); }
+  console.log('small tiles', M.small.tiles.length); }
 // the capture ring (game.js drawGhost: n of 24 dots at radius 8 / 9 / 10 / 12, clockwise from the top): a 16×16 piece per
 // radius, quadrant (top-right, bottom-right, bottom-left, top-left; its top-left at the ring's centre + RING_O) and fill 1..6
-{ const pl = Buffer.alloc(32); pl.writeUInt16LE(C.c15(...SP.PAL.x), 2); rom.sym('RING_PAL', rom.put(pl));
+{ const XI = MI.idx7('x');
   const O = [[0, -15], [0, 0], [-15, 0], [-15, -15]], out = [];
   [8, 9, 10, 12].forEach(rr => O.forEach(([ox, oy], q) => { for (let m = 1; m <= 6; m++) {
     const px = new Set(); for (let i = q * 6; i < q * 6 + m; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2, x = Math.round(Math.cos(a) * rr) - ox, y = Math.round(Math.sin(a) * rr) - oy; if (x < 0 || y < 0 || x > 15 || y > 15) throw new Error('ring dot'); px.add(x + ',' + y); }
-    const b = Buffer.alloc(128), tile = (x0, y0, o) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (px.has((x0 + x) + ',' + (y0 + y))) b[o + y * 2] |= 0x80 >> x; };
+    const b = Buffer.alloc(128), tile = (x0, y0, o) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (px.has((x0 + x) + ',' + (y0 + y))) for (let bp = 0; bp < 4; bp++) if (XI >> bp & 1) b[o + (bp >> 1) * 16 + y * 2 + (bp & 1)] |= 0x80 >> x; };
     tile(0, 0, 0); tile(8, 0, 32); tile(0, 8, 64); tile(8, 8, 96); out.push(b); } }));
   rom.sym('RING_PCS', rom.put(Buffer.concat(out))); }
 // the ghosts' frames (tools/sprites.js 'ghosts': per face 0, 1, lit, caught ×0.75 / 0.5 / 0.3) and their numbers
@@ -153,6 +165,8 @@ for (const k in SP.PAL) rom.sym('C_' + k, C.c15(...SP.PAL[k]));
   ['sheet', 'pop', 'imp', 'peek', 'bal', 'splash', 'comet', 'frame', 'spider'].forEach((k, i) => { const f = n => G.indexOf(k + n); const f1 = f('1') >= 0 ? f('1') : f('0'); [f('0'), f1, f('_lit'), f('_c0.75'), f('_c0.5'), f('_c0.3')].forEach((v, j) => t[i * 6 + j] = v); });
   rom.sym('TAB_GFR', rom.put(t)); }
 // sine × 256, 256 steps a turn (signed words)
+// round(sin × 1.5), 256 steps a turn (the items' bob)
+{ const b = Buffer.alloc(256); for (let i = 0; i < 256; i++) b.writeInt8(Math.round(Math.sin(i / 256 * Math.PI * 2) * 1.5), i); rom.sym('TAB_BOB', rom.put(b)); }
 const sn = Buffer.alloc(512); for (let i = 0; i < 256; i++) sn.writeInt16LE(Math.round(Math.sin(i / 256 * Math.PI * 2) * 256), i * 2);
 rom.sym('TAB_SIN', rom.put(sn));
 // the beam's edges per shape: cos/sin of aim − half and aim + half (× 127), and the reach (len) in pixels

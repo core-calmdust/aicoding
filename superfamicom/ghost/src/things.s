@@ -1,0 +1,1172 @@
+; GHOST TRAIN (SFC) — the small things: items, checkpoints, the pop-up words and points, sparks, the HUD's sprites
+; (game.js drawWorld's items / drawCP, stepFx, sparks, the pops, drawHud's lives / ticket / speed / route).
+; Sprite palettes 6-7 (tools/misc.js): small 8×8 tiles from OT_SM, the checkpoint's frames sent into OT_CP as they change.
+
+OT_CP = 288                  ; the checkpoint: pennant pieces 0-3, plate pieces 4-7
+OT_SM = 320                  ; MISC_SM's 8×8 tiles
+A_P6 = $3C00                 ; priority 3, palette 6
+A_P7 = $3E00
+MAXPOP = 10
+MAXFX = 32
+; pop kinds
+PK_GOTCHA = 0
+PK_CHECK = 1
+PK_POWER = 2
+PK_ALL = 3
+PK_1UP = 4
+PK_SPEED = 5
+PK_NUM = 6                   ; points, white
+PK_NUMG = 7                  ; points, gold
+; spark colours
+SC_8 = 0
+SC_M = 1
+SC_S = 2
+SC_H = 3
+SC_L = 4
+SC_X = 5
+
+.segment "BSS"
+it_tile: .res 6              ; the battery, candy, apple frames in the pool
+cp_pen: .res 2               ; the frames now in OT_CP ($FFFF none)
+cp_pl: .res 2
+pop_k: .res MAXPOP*2
+pop_t: .res MAXPOP*2
+pop_x: .res MAXPOP*2
+pop_y: .res MAXPOP*2
+pop_yf: .res MAXPOP*2
+pop_v: .res MAXPOP*2         ; points (BCD, 4 digits) / unused
+pop_v2: .res MAXPOP*2        ; the points' upper digits
+fx_t: .res MAXFX*2
+fx_x: .res MAXFX*2
+fx_xf: .res MAXFX*2
+fx_y: .res MAXFX*2
+fx_yf: .res MAXFX*2
+fx_vx: .res MAXFX*2
+fx_vy: .res MAXFX*2
+fx_c: .res MAXFX*2
+fx_ang: .res 2               ; frame × 40.74 (8.8): the sparks' turn (game.js: + S.frame radians)
+shake: .res 2
+.segment "CODE"
+
+; ---- stage start (forced blank, after GhostLoad has filled the pool) ----
+ThingsLoad:
+  AI16
+  lda #^MISC_SM
+  sta t7
+  lda #$80
+  sta t6
+  lda #VR_OBJ + OT_SM*16
+  ldx #.loword(MISC_SM)
+  ldy #MISC_SMN*32
+  jsl VqPush
+  jsl VqFlush
+  stz gl_f
+@i: lda gl_f
+  ldx #.loword(SPR_ITEMS)
+  ldy #^SPR_ITEMS
+  sty t7
+  jsl FramePtr
+  jsr StaticPut
+  pha
+  lda gl_f
+  asl
+  tax
+  pla
+  sta it_tile,x
+  jsl VqFlush
+  inc gl_f
+  lda gl_f
+  cmp #3
+  bne @i
+  lda #$FFFF
+  sta cp_pen
+  sta cp_pl
+  jmp ThingsClear
+; no pops, no sparks (a new life)
+ThingsClear:
+  AI16
+  ldx #0
+: stz pop_t,x
+  inx
+  inx
+  cpx #MAXPOP*2
+  bne :-
+  ldx #0
+: stz fx_t,x
+  inx
+  inx
+  cpx #MAXFX*2
+  bne :-
+  stz shake
+  rtl
+
+; ---- the pops ----
+; PopAdd: A = kind, X = world x, Y = world y; t0/t1 = points (BCD, low/high word) for PK_NUM(G)
+PopAdd:
+  .a16
+  .i16
+  sta t2
+  stx t3
+  sty t4
+  ; a free slot, else the one closest to its end
+  ldx #0
+  ldy #0
+  lda #$7FFF
+  sta t5
+@f: lda pop_t,x
+  beq @got
+  cmp t5
+  bcs :+
+  sta t5
+  txy
+: inx
+  inx
+  cpx #MAXPOP*2
+  bne @f
+  tyx
+@got: lda t2
+  sta pop_k,x
+  lda t3
+  sta pop_x,x
+  lda t4
+  sta pop_y,x
+  stz pop_yf,x
+  lda t0
+  sta pop_v,x
+  lda t1
+  sta pop_v2,x
+  ldy t2
+  lda POP_T,y
+  and #$FF
+  sta pop_t,x
+  rts
+POP_T: .byte 40, 60, 60, 70, 80, 150, 50, 50
+
+; points pop: A = kind (PK_NUM / PK_NUMG), X, Y as PopAdd, t0/t1 the points
+; the step: count down, rise 0.4 a frame for the first part
+PopStep:
+  .a16
+  .i16
+  lda tier_f
+  beq :+
+  dec tier_f
+: ldx #0
+@p: lda pop_t,x
+  beq @n
+  dec pop_t,x
+  cmp #26
+  bcc @n
+  lda pop_yf,x
+  sec
+  sbc #102
+  sta pop_yf,x
+  bpl @n
+  and #$FF
+  sta pop_yf,x
+  dec pop_y,x
+@n: inx
+  inx
+  cpx #MAXPOP*2
+  bne @p
+  rts
+
+; the words: string, then the font set (0 A, 1 B, 2 D) and the attribute
+POP_S: .word .loword(PS_GOTCHA), .loword(PS_CHECK), .loword(PS_POWER), .loword(PS_ALL), .loword(PS_1UP), .loword(PS_SPEED), 0, 0
+POP_SET: .word .loword(TXT_B), .loword(TXT_B), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A)
+POP_ATTR: .word A_P6, A_P7, A_P6, A_P7, A_P7, A_P7, A_P6, A_P7
+PS_GOTCHA: .byte "GOTCHA!", 0
+PS_CHECK: .byte "CHECK!", 0
+PS_POWER: .byte "POWER!", 0
+PS_ALL: .byte "ALL CAUGHT!", 0
+PS_1UP: .byte "1UP!", 0
+PS_SPEED: .byte "SPEED UP!", 0
+
+PopDraw:
+  .a16
+  .i16
+  ldx #0
+@p: lda pop_t,x
+  bne :+
+  jmp @n
+: phx
+  lda pop_k,x
+  asl
+  tay
+  lda POP_SET,y
+  sta p1                     ; the font map (bank of TXT_A)
+  lda #^TXT_A
+  sta p1+2
+  lda POP_ATTR,y
+  sta pd_attr
+  lda POP_S,y
+  bne @str
+  ; points: the BCD digits without leading zeros
+  lda pop_v2,x
+  sta pd_v+2
+  lda pop_v,x
+  sta pd_v
+  jsr BcdToPd
+  bra @have
+@str: sta p0
+  lda #^PS_GOTCHA
+  sta p0+2
+  ldy #0
+: lda [p0],y
+  and #$FF
+  A8
+  sta pd_s,y
+  A16
+  beq :+
+  iny
+  bra :-
+: sty pd_n
+@have:
+  ; centred: x0 = x − cam − (n × 8 − 1) / 2, y = y − cam − 8
+  plx
+  phx
+  lda pd_n
+  asl
+  asl
+  asl
+  dec a
+  lsr
+  eor #$FFFF
+  sec
+  adc pop_x,x
+  sec
+  sbc cam_x+2
+  sta pd_x
+  lda pop_y,x
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP-8
+  sta t1
+  ldy #0
+@c: cpy pd_n
+  beq @e
+  lda pd_s,y
+  and #$FF
+  cmp #' '
+  beq @sp
+  sec
+  sbc #32
+  phy
+  tay
+  lda [p1],y
+  ply
+  and #$FF
+  clc
+  adc #OT_SM
+  ora pd_attr
+  sta t2
+  lda pd_x
+  sta t0
+  stz t3
+  phy
+  jsr SprPut
+  ply
+@sp: lda pd_x
+  clc
+  adc #8
+  sta pd_x
+  iny
+  bra @c
+@e: plx
+@n: inx
+  inx
+  cpx #MAXPOP*2
+  beq :+
+  jmp @p
+: rts
+.segment "BSS"
+pd_s: .res 16
+pd_n: .res 2
+pd_x: .res 2
+pd_attr: .res 2
+pd_v: .res 4
+.segment "CODE"
+; pd_v (BCD) → pd_s digits, no leading zeros
+BcdToPd:
+  .a16
+  .i16
+  stz pd_n0
+  ldx #0                     ; output
+  ldy #0                     ; nibble from the top (8)
+@d: tya
+  lsr
+  eor #3
+  tax
+  lda pd_v,x
+  ldx pd_n0
+  and #$FF
+  sta t5
+  tya
+  and #1
+  bne :+
+  lda t5
+  lsr
+  lsr
+  lsr
+  lsr
+  bra @g
+: lda t5
+  and #$0F
+@g: cpx #0
+  bne @put
+  cmp #0
+  bne @put
+  cpy #7
+  bne @nx
+@put: clc
+  adc #'0'
+  A8
+  sta pd_s,x
+  A16
+  inx
+@nx: stx pd_n0
+  iny
+  cpy #8
+  bne @d
+  stx pd_n
+  stz pd_n0
+  rts
+.segment "BSS"
+pd_n0: .res 2
+.segment "CODE"
+
+; ---- sparks (game.js sparks): A = colour, X = world x, Y = world y, t0 = how many ----
+Sparks:
+  .a16
+  .i16
+  sta sp_c
+  stx sp_x
+  sty sp_y
+  lda t0
+  sta sp_n
+  stz sp_i
+@s: lda sp_i
+  cmp sp_n
+  bne :+
+  rts
+: ; a free slot
+  ldx #0
+: lda fx_t,x
+  beq :+
+  inx
+  inx
+  cpx #MAXFX*2
+  bne :-
+  rts
+: ; the angle: i / n of a turn, plus the frame's
+  lda sp_i
+  xba
+  phx
+  ldx sp_n
+  jsr Div16
+  plx
+  clc
+  adc fx_ang+1
+  and #$FF
+  sta t1
+  ; vx = cos × 1.3, vy = sin × 1.3 − 0.5 (8.8)
+  clc
+  adc #64
+  and #$FF
+  asl
+  phx
+  tax
+  lda f:TAB_SIN,x
+  plx
+  jsr Mul13
+  sta fx_vx,x
+  lda t1
+  asl
+  phx
+  tax
+  lda f:TAB_SIN,x
+  plx
+  jsr Mul13
+  sec
+  sbc #128
+  sta fx_vy,x
+  lda sp_x
+  sta fx_x,x
+  lda sp_y
+  sta fx_y,x
+  lda #128
+  sta fx_xf,x
+  sta fx_yf,x
+  lda sp_c
+  sta fx_c,x
+  ; t = 18 + (i % 3) × 4
+  lda sp_i
+  phx
+  ldx #3
+  jsr DivU8
+  txa
+  plx
+  asl
+  asl
+  clc
+  adc #18
+  sta fx_t,x
+  inc sp_i
+  jmp @s
+; A (sin × 256) × 1.3 → 8.8
+Mul13:
+  .a16
+  phx
+  ldx #333
+  jsr MulS16
+  plx
+  rts
+.segment "BSS"
+sp_c: .res 2
+sp_x: .res 2
+sp_y: .res 2
+sp_n: .res 2
+sp_i: .res 2
+.segment "CODE"
+
+; the sparks fly and fall (+0.06 a frame), and the frame's turn moves on
+FxStep:
+  .a16
+  .i16
+  lda fx_ang
+  clc
+  adc #10430                 ; 40.74 × 256
+  sta fx_ang
+  ldx #0
+@f: lda fx_t,x
+  beq @n
+  dec fx_t,x
+  lda fx_xf,x
+  clc
+  adc fx_vx,x
+  jsr @carry
+  clc
+  adc fx_x,x
+  sta fx_x,x
+  lda fx_yf,x
+  clc
+  adc fx_vy,x
+  jsr @carryy
+  clc
+  adc fx_y,x
+  sta fx_y,x
+  lda fx_vy,x
+  clc
+  adc #15
+  sta fx_vy,x
+@n: inx
+  inx
+  cpx #MAXFX*2
+  bne @f
+  rts
+; A = frac + v: keeps the low byte in fx_xf, returns the whole pixels (signed)
+@carry:
+  pha
+  and #$FF
+  sta fx_xf,x
+  pla
+  jmp Asr8s
+@carryy:
+  pha
+  and #$FF
+  sta fx_yf,x
+  pla
+  jmp Asr8s
+
+; tile + attribute of a spark's colour (and '7' when it fades: t ≤ 8)
+FX_TILE: .word OT_SM+TL_dot8|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dots|A_P7, OT_SM+TL_dot4|A_P6, OT_SM+TL_dotl|A_P7, OT_SM+TL_dot2|A_P6
+FxDraw:
+  .a16
+  .i16
+  ldx #0
+@f: lda fx_t,x
+  beq @n
+  cmp #9
+  bcs :+
+  lda #OT_SM+TL_dot3|A_P6
+  bra @t
+: lda fx_c,x
+  asl
+  tay
+  lda FX_TILE,y
+@t: sta t2
+  lda fx_x,x
+  sec
+  sbc cam_x+2
+  sta t0
+  lda fx_y,x
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  sta t1
+  stz t3
+  jsr SprPut
+@n: inx
+  inx
+  cpx #MAXFX*2
+  bne @f
+  rts
+
+; ---- items (drawWorld): bobbing, the tickets turning ----
+ItemsDraw:
+  .a16
+  .i16
+  ldx it_i0
+  txa
+  asl
+  sta t0
+  asl
+  adc t0
+  inc a
+  inc a
+  tay
+@i: txa
+  cmp [items_p]
+  bcc :+
+  rts
+: lda [items_p],y
+  sec
+  sbc cam_x+2
+  cmp #256+16
+  bmi :+
+  rts
+: sta id_x
+  cmp #.loword(-16)
+  bpl @in
+  jmp @n
+@in:
+  lda it_got,x
+  and #$FF
+  beq @live
+  jmp @n
+@live:
+  phx
+  phy
+  ; bob: round(sin((frame + i × 7) / 10) × 1.5)
+  iny
+  iny
+  lda [items_p],y
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  sta id_y
+  iny
+  iny
+  iny
+  lda [items_p],y            ; its phase
+  and #$FF
+  clc
+  adc it_ang+1
+  and #$FF
+  tax
+  lda f:TAB_BOB,x
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
+: clc
+  adc id_y
+  sta id_y
+  dey
+  lda [items_p],y            ; kind
+  and #$FF
+  bne @f
+  ; a ticket: 8×8, turning every 16 frames
+  lda 3,s                    ; the item's number (pushed X)
+  sta t0
+  lda frame
+  lsr
+  lsr
+  lsr
+  lsr
+  clc
+  adc t0
+  and #1
+  beq :+
+  lda #OT_SM+TL_ticket|A_P6
+  bra :++
+: lda #OT_SM+TL_ticket1|A_P6
+: sta t2
+  lda id_x
+  sec
+  sbc #4
+  sta t0
+  lda id_y
+  sec
+  sbc #3
+  sta t1
+  stz t3
+  jsr SprPut
+  bra @d
+@f: dec a
+  asl
+  tax
+  lda it_tile,x
+  sta spr_tile
+  txa
+  lsr
+  ldx #.loword(SPR_ITEMS)
+  ldy #^SPR_ITEMS
+  sty t7
+  jsl FramePtr
+  lda id_x
+  sta spr_x
+  lda id_y
+  sta spr_y
+  lda #A_P6
+  sta spr_attr
+  jsl DrawFrame
+@d: ply
+  plx
+@n: inx
+  tya
+  clc
+  adc #6
+  tay
+  jmp @i
+.segment "BSS"
+id_x: .res 2
+id_y: .res 2
+it_ang: .res 2               ; frame × 4.074 (8.8)
+.segment "CODE"
+
+; ---- checkpoints (drawCP): the pole, its knob, the pennant waving, the plate ----
+CpDraw:
+  .a16
+  .i16
+  lda it_ang
+  clc
+  adc #1043
+  sta it_ang
+  ldy #1
+  stz cd_i
+@c: lda [cps_p]
+  and #$FF
+  cmp cd_i
+  bne :+
+  rts
+: lda [cps_p],y
+  sec
+  sbc cam_x+2
+  cmp #.loword(-30)
+  bmi @n
+  cmp #256+30
+  bpl @n
+  sta cd_x
+  iny
+  iny
+  lda [cps_p],y
+  dey
+  dey
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  sta cd_y
+  phy
+  jsr CpOne
+  ply
+  rts                        ; (one at a time: they are far apart)
+@n: iny
+  iny
+  iny
+  iny
+  inc cd_i
+  bra @c
+.segment "BSS"
+cd_i: .res 2
+cd_x: .res 2
+cd_y: .res 2
+cd_d: .res 2
+.segment "CODE"
+CpOne:
+  .a16
+  .i16
+  stz cd_d
+  lda cpi
+  cmp cd_i
+  beq :+
+  bcc :+
+  inc cd_d                   ; passed
+: ; the knob (C or m) at x − 1, top − 4; top = y − 52
+  lda cd_x
+  dec a
+  sta t0
+  lda cd_y
+  sec
+  sbc #56
+  sta t1
+  lda cd_d
+  beq :+
+  lda #OT_SM+TL_knobd|A_P7
+  bra :++
+: lda #OT_SM+TL_knobu|A_P7
+: sta t2
+  stz t3
+  jsr SprPut
+  ; the pennant: phase (frame % 44) / 4, sent when it changes
+  lda frame
+  ldx #44
+  jsr Div16
+  txa
+  lsr
+  lsr
+  ldx cd_d
+  beq :+
+  clc
+  adc #11
+: cmp cp_pen
+  beq :+
+  sta cp_pen
+  ldx #.loword(SPR_CP)
+  ldy #^SPR_CP
+  sty t7
+  jsl FramePtr
+  lda #OT_CP
+  jsl FrameUpload
+: lda cp_pen
+  ldx #.loword(SPR_CP)
+  ldy #^SPR_CP
+  sty t7
+  jsl FramePtr
+  lda cd_x
+  sta spr_x
+  lda cd_y
+  sec
+  sbc #52
+  sta spr_y
+  lda #OT_CP
+  sta spr_tile
+  lda #A_P6
+  sta spr_attr
+  jsl DrawFrame
+  ; the plate: CHECK in l / m every 16 frames, or C once passed
+  lda cd_d
+  beq :+
+  lda #24
+  bra @pl
+: lda frame
+  lsr
+  lsr
+  lsr
+  lsr
+  and #1
+  eor #1
+  clc
+  adc #22
+@pl: cmp cp_pl
+  beq :+
+  sta cp_pl
+  ldx #.loword(SPR_CP)
+  ldy #^SPR_CP
+  sty t7
+  jsl FramePtr
+  lda #OT_CP+8
+  jsl FrameUpload
+: lda cp_pl
+  ldx #.loword(SPR_CP)
+  ldy #^SPR_CP
+  sty t7
+  jsl FramePtr
+  lda cd_x
+  sta spr_x
+  lda cd_y
+  sec
+  sbc #30
+  sta spr_y
+  lda #OT_CP+8
+  sta spr_tile
+  lda #A_P6
+  sta spr_attr
+  jsl DrawFrame
+  ; the pole: 49 lines from top (7 tiles, the last overlapping), and its foot
+  lda cd_y
+  sec
+  sbc #52
+  sta cd_t
+  ldy #0
+@pole: lda cd_x
+  sta t0
+  tya
+  asl
+  asl
+  asl
+  cmp #48
+  bcc :+
+  lda #41
+: clc
+  adc cd_t
+  sta t1
+  lda #OT_SM+TL_pole|A_P6
+  sta t2
+  stz t3
+  phy
+  jsr SprPut
+  ply
+  iny
+  cpy #7
+  bne @pole
+  lda cd_y
+  sec
+  sbc #3
+  sta t1
+  lda cd_x
+  sec
+  sbc #5
+  sta t0
+  lda #OT_SM+TL_footl|A_P6
+  sta t2
+  stz t3
+  jsr SprPut
+  lda cd_x
+  clc
+  adc #3
+  sta t0
+  lda #OT_SM+TL_footr|A_P6
+  sta t2
+  jmp SprPut
+.segment "BSS"
+cd_t: .res 2
+.segment "CODE"
+
+; ---- the HUD's sprites: lives (top), the ticket, the speed, the route (bottom) ----
+HudSprites:
+  .a16
+  .i16
+  ; lives − 1 icons, up to 5, at 36 + 9i
+  lda lives
+  dec a
+  beq @tk
+  bmi @tk
+  cmp #6
+  bcc :+
+  lda #5
+: sta t5
+  lda #HUD_LVX
+  sta t4
+@lv: lda t4
+  sta t0
+  stz t1
+  lda #OT_SM+TL_life|$3000|(LIFE_PAL<<9)
+  sta t2
+  stz t3
+  jsr SprPut
+  lda t4
+  clc
+  adc #9
+  sta t4
+  dec t5
+  bne @lv
+@tk: lda #HUD_TKX
+  sta t0
+  lda #218
+  sta t1
+  lda #OT_SM+TL_ticket|A_P6
+  sta t2
+  stz t3
+  jsr SprPut
+  ; speed: n = round((vx − 0.6) × 2), 1-5; lit p (4+) or x, else '2'
+  lda c_vx
+  sec
+  sbc #154
+  asl
+  clc
+  adc #128
+  jsr Asr8s
+  cmp #1
+  bpl :+
+  lda #1
+: cmp #6
+  bmi :+
+  lda #5
+: sta t5
+  ldy #OT_SM+TL_arrx|A_P7
+  cmp #4
+  bcc :+
+  ldy #OT_SM+TL_arrp|A_P7
+: sty t6
+  lda #HUD_SPX
+  sta t4
+  ldx #0
+@ar: lda t4
+  sta t0
+  lda #217
+  sta t1
+  lda t6
+  cpx t5
+  bcc :+
+  lda #OT_SM+TL_arr2|A_P7
+: sta t2
+  stz t3
+  phx
+  jsr SprPut
+  plx
+  lda t4
+  clc
+  adc #7
+  sta t4
+  inx
+  cpx #5
+  bne @ar
+  ; the route: a line of '3', the marker at 22 × x / goal
+  ldx #0
+@rl: txa
+  asl
+  asl
+  asl
+  clc
+  adc #HUD_PRX
+  sta t0
+  lda #218
+  sta t1
+  lda #OT_SM+TL_rail|A_P7
+  sta t2
+  stz t3
+  phx
+  jsr SprPut
+  plx
+  inx
+  cpx #3
+  bne @rl
+  lda st_goal
+  beq @d
+  ldx #22
+  jsr DivU8
+  tax
+  beq @d
+  lda c_x+1
+  bpl :+
+  lda #0
+: jsr Div16
+  cmp #23
+  bcc :+
+  lda #22
+: clc
+  adc #HUD_PRX
+  sta t0
+  lda #218
+  sta t1
+  lda #OT_SM+TL_mark|A_P7
+  sta t2
+  stz t3
+  jsr SprPut
+@d: rts
+
+; ---- the events' effects ----
+GOT_MAX = 128                ; ghosts a stage can number (S.gotG)
+.segment "BSS"
+got_g: .res GOT_MAX
+cg_x: .res 2                 ; the caught ghost (whole pixels)
+cg_y: .res 2
+sp_k: .res 2                 ; AddScoreAt's pop: PK_NUM / PK_NUMG
+tier_k: .res 2               ; the last ghost-count tier reached (tierFx)
+tier_f: .res 2               ; its plaque's frames left
+tc_m: .res 2
+.segment "CODE"
+
+; AddScoreAt: A = points (BCD word), X / Y = where its pop shows (world), sp_k its colour (addScore(n, x, y, c))
+AddScoreAt:
+  .a16
+  .i16
+  sta t0
+  stz t1
+  jsr AddScore
+  lda sp_k
+  jmp PopAdd
+
+; the extra lives: 20000, 100000, then every 100000 (BCD)
+LifeCheck:
+  .a16
+  lda score+2
+  cmp next_life+2
+  bcc @r
+  bne @y
+  lda score
+  cmp next_life
+  bcc @r
+@y: inc lives
+  lda #$0010
+  ldy next_life+2
+  cpy #$0002
+  bne :+
+  lda #$0008
+: sed
+  clc
+  adc next_life+2
+  sta next_life+2
+  cld
+  phx
+  phy
+  lda t0
+  pha
+  lda t1
+  pha
+  lda t2
+  pha
+  lda t3
+  pha
+  lda t4
+  pha
+  lda t5
+  pha
+  lda cam_x+2
+  clc
+  adc #124
+  tax
+  lda cam_y+2
+  clc
+  adc #80
+  tay
+  lda #PK_1UP
+  jsr PopAdd
+  pla
+  sta t5
+  pla
+  sta t4
+  pla
+  sta t3
+  pla
+  sta t2
+  pla
+  sta t1
+  pla
+  sta t0
+  ply
+  plx
+@r: rts
+
+; after a catch (X = the ghost, cg_x / cg_y where): a pop pack all caught, a new ghost for the tiers, the sparks
+CatchMore:
+  .a16
+  .i16
+  lda g_k,x
+  cmp #GK_POP
+  bne @np
+  lda g_pk,x
+  asl
+  tay
+  lda pk_c,y
+  inc a
+  sta pk_c,y
+  cmp g_pn,x
+  bne @np
+  phx
+  lda #PK_NUMG
+  sta sp_k
+  lda cg_y
+  sec
+  sbc #34
+  tay
+  ldx cg_x
+  lda #$1000
+  jsr AddScoreAt
+  lda cg_y
+  sec
+  sbc #44
+  tay
+  ldx cg_x
+  lda #PK_ALL
+  jsr PopAdd
+  plx
+@np: lda g_gi,x
+  cmp #GOT_MAX
+  bcs @sp
+  tay
+  lda got_g,y
+  and #$FF
+  bne @sp
+  A8
+  lda #1
+  sta got_g,y
+  A16
+  inc uniq
+  jsr TierCheck
+@sp: lda #10
+  sta t0
+  lda #SC_L
+  ldx cg_x
+  ldy cg_y
+  jmp Sparks
+
+; a tier reached: the first k with max(1, ceil(total × (k + 1) / 5)) = uniq
+TierCheck:
+  .a16
+  .i16
+  ldy #0
+  lda st_total
+  sta tc_m
+@k: lda tc_m
+  clc
+  adc #4
+  ldx #5
+  jsr DivU8
+  cmp #0
+  bne :+
+  lda #1
+: cmp uniq
+  beq @hit
+  lda tc_m
+  clc
+  adc st_total
+  sta tc_m
+  iny
+  cpy #5
+  bne @k
+  rts
+@hit: sty tier_k
+  lda #120
+  sta tier_f
+  lda #24
+  sta t0
+  lda #SC_M
+  ldx cg_x
+  ldy cg_y
+  jmp Sparks
+
+; the cart's jump and landing (game.js stepCart events)
+CartFx:
+  .a16
+  .i16
+  lda c_y
+  jsr Asr6s
+  sta cf_y
+  lda c_ev
+  and #EV_JUMP
+  beq :+
+  lda #4
+  sta t0
+  lda c_x+1
+  sec
+  sbc #10
+  tax
+  ldy cf_y
+  lda #SC_8
+  jsr Sparks
+: lda c_ev
+  and #EV_LAND
+  beq @r
+  lda #5
+  sta t0
+  lda c_x+1
+  sec
+  sbc #6
+  tax
+  ldy cf_y
+  lda #SC_M
+  jsr Sparks
+  lda shake
+  cmp #2
+  bcs @r
+  lda #2
+  sta shake
+@r: rts
+.segment "BSS"
+cf_y: .res 2
+.segment "CODE"

@@ -49,7 +49,7 @@ function course(st, put) {
   // items: x, y, kind (sorted by x as stages.js makes them)
   const items = st.items.slice().map((it, i) => Object.assign({ i }, it));
   const ib = Buffer.alloc(2 + items.length * 6); ib.writeUInt16LE(items.length, 0);
-  items.forEach((it, i) => { ib.writeUInt16LE(s16(it.x), 2 + i * 6); ib.writeUInt16LE(s16(it.y), 4 + i * 6); ib[6 + i * 6] = ITEMS[it.k]; });
+  items.forEach((it, i) => { ib.writeUInt16LE(s16(it.x), 2 + i * 6); ib.writeUInt16LE(s16(it.y), 4 + i * 6); ib[6 + i * 6] = ITEMS[it.k]; ib[7 + i * 6] = Math.floor(it.i * 7 * 1043 / 256) & 255; });   // + the bob's phase (game.js: sin((frame + i × 7) / 10))
   // waves: x, kind, y, a (n / dx / h / dy×256 / route), flags (fix, ph), ghost number (gi0) — 10 bytes
   const wb = Buffer.alloc(2 + st.waves.length * 10); wb.writeUInt16LE(st.waves.length, 0);
   st.waves.forEach((w, i) => {

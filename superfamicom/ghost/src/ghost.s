@@ -35,6 +35,10 @@ g_ct: .res MAXG*2
 g_lit: .res MAXG*2
 g_gi: .res MAXG*2
 g_fix: .res MAXG*2
+g_pk: .res MAXG*2            ; a pop's pack (0-7) and how many in it
+g_pn: .res MAXG*2
+pk_id: .res 2
+pk_c: .res 16                ; caught in each pack
 wi: .res 2                ; the next wave
 chain: .res 2
 caught: .res 2
@@ -607,6 +611,13 @@ SpPop:
   jsr WaveA
   sta t4                     ; n
   stz t3                     ; i
+  lda pk_id
+  inc a
+  and #7
+  sta pk_id
+  asl
+  tax
+  stz pk_c,x
 @l: jsr GFree
   bcs @d
   lda t3
@@ -635,6 +646,10 @@ SpPop:
   adc t3
   sta g_gi,x
 : stz g_ang,x
+  lda pk_id
+  sta g_pk,x
+  lda t4
+  sta g_pn,x
   inc t3
   lda t3
   cmp t4
@@ -1000,7 +1015,15 @@ GhostStep:
   adc g_y,x
   sta g_y,x
   jsr ImpLand
-: jmp @hit
+: lda g_k,x                  ; a balloon coming down stops in the light
+  cmp #GK_BAL
+  bne :+
+  lda g_st,x
+  cmp #GST_DOWN
+  bne :+
+  lda #GST_MOVE
+  sta g_st,x
+: jmp @next                  ; frozen in the light: it cannot hit
 @dark:
   lda g_cap,x
   beq :+
@@ -1305,8 +1328,34 @@ Catch:
   sta t0
   dey
   bne @m
-@a: lda t0
-  jsr AddScore
+@a: phx
+  lda g_x,x
+  sta cg_x
+  lda g_y,x
+  jsr Asr6s
+  sta cg_y
+  ; the points (gold from ×4 on), GOTCHA! above
+  lda #PK_NUM
+  ldy chain
+  cpy #2
+  bcc :+
+  lda #PK_NUMG
+: sta sp_k
+  lda cg_y
+  sec
+  sbc #12
+  tay
+  ldx cg_x
+  lda t0
+  jsr AddScoreAt
+  lda cg_y
+  sec
+  sbc #22
+  tay
+  ldx cg_x
+  lda #PK_GOTCHA
+  jsr PopAdd
+  plx
   inc chain
   ; the battery +4
   lda bat
@@ -1317,6 +1366,9 @@ Catch:
   lda #BAT_FULL
 : sta bat
   inc caught
+  phx
+  jsr CatchMore
+  plx
   rts
 
 ; AddScore: A = points (BCD)
@@ -1330,7 +1382,7 @@ AddScore:
   adc #0
   sta score+2
   cld
-  rts
+  jmp LifeCheck
 
 ; ---- drawing ----
 GhostDraw:

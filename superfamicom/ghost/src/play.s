@@ -48,17 +48,11 @@ SprLoad:
   ldx #.loword(SPR_GHOSTS_PAL)
   ldy #64
   jsl DmaCgram
-  lda #^SPR_ITEMS_PAL
+  lda #^MISC_PAL
   sta t7
   lda #224
-  ldx #.loword(SPR_ITEMS_PAL)
-  ldy #32
-  jsl DmaCgram
-  lda #^RING_PAL
-  sta t7
-  lda #240
-  ldx #.loword(RING_PAL)
-  ldy #32
+  ldx #.loword(MISC_PAL)
+  ldy #64
   jsl DmaCgram
   lda #$FFFF
   sta f_stella

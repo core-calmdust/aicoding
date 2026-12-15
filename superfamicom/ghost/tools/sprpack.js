@@ -18,6 +18,7 @@ function packGroup(frames, opts) {
   // snap to the game palette and collect the colours
   const used = new Map();
   const pix = frames.map(f => {
+    if (f.px) { f.px.forEach(k => { if (k) used.set(k, (used.get(k) || 0) + 1); }); return f.px; }   // already palette keys
     const d = Buffer.from(f.b64, 'base64'), p = new Array(f.w * f.h).fill(null);
     for (let i = 0; i < f.w * f.h; i++) if (d[i * 4 + 3] >= 128) { const k = snap(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); p[i] = k; used.set(k, (used.get(k) || 0) + 1); }
     return p;
@@ -26,7 +27,8 @@ function packGroup(frames, opts) {
   // beside them in a piece; a piece takes the palette that holds all its colours, or is drawn twice (A part, B part)
   const keys = [...used.keys()].sort((a, b) => used.get(b) - used.get(a));
   let pals = [keys.slice(0, 15)];
-  const rest = keys.slice(15);
+  const rest = opts.pals ? [] : keys.slice(15);
+  if (opts.pals) { pals = opts.pals; for (const k of keys) if (!pals.some(pl => pl.includes(k))) throw new Error('colour ' + k + ' in no palette'); }
   if (rest.length) {
     if (rest.length > 15) throw new Error('sprite group has ' + keys.length + ' colours: ' + keys.join(''));
     const co = new Map();
@@ -64,7 +66,7 @@ function packGroup(frames, opts) {
     }
     return Buffer.concat(parts);
   });
-  return { pal, frames: out, maxPieces: Math.max(...out.map(b => b[0])) };
+  return { pal, palKeys: pals, idxs, frames: out, maxPieces: Math.max(...out.map(b => b[0])) };
 }
 module.exports = { load, packGroup, PAL, snap };
 if (require.main === module) for (const g of process.argv.slice(2)) { const r = packGroup(load(g)); console.log(g, 'palettes', r.pal.map(p => p.length), 'frames', r.frames.length, 'max pieces', r.maxPieces, 'bytes', r.frames.reduce((a, b) => a + b.length, 0)); }
