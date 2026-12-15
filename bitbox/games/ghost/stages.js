@@ -31,7 +31,7 @@ function c1() {
   const o = t.done();
   o.waves = [
     [420, 'sheet', 70], [700, 'sheet', 40], [900, 'sheet', 90], [1150, 'pop', 60, { n: 3 }],
-    [1500, 'sheet', 50], [1640, 'sheet', 96], [1900, 'pop', 40, { n: 4 }], [2300, 'sheet', 60], [2420, 'sheet', 30],
+    [1500, 'sheet', 50], [1640, 'sheet', 96], [1900, 'pop', 62, { n: 4 }], [2300, 'sheet', 60], [2420, 'sheet', 30],
     [2700, 'pop', 70, { n: 4 }], [3000, 'sheet', 40], [3100, 'sheet', 100], [3300, 'imp', 0], [3600, 'pop', 50, { n: 5 }],
     [3900, 'sheet', 60], [4000, 'sheet', 30], [4300, 'pop', 80, { n: 4 }], [4550, 'sheet', 40], [4700, 'sheet', 90],
   ];
@@ -62,9 +62,9 @@ function c2() {
   const o = t.done();
   o.waves = [
     [450, 'sheet', 110], [760, 'pop', 100, { n: 4 }], [1000, 'peek', 70], [1160, 'imp', 0, { route: 'down' }],
-    [1700, 'sheet', 100], [1850, 'sheet', 130], [2100, 'imp', 0], [2300, 'pop', 80, { n: 5 }], [2580, 'peek', 90],
+    [1700, 'sheet', 100], [1850, 'sheet', 130], [2100, 'imp', 0], [2300, 'pop', 96, { n: 5 }], [2580, 'peek', 90],
     [2850, 'sheet', 110], [3300, 'imp', 0], [3500, 'peek', 120],
-    [3700, 'pop', 100, { n: 4 }], [4100, 'imp', 0], [4260, 'sheet', 90], [4420, 'peek', 60], [4620, 'sheet', 120],
+    [3700, 'pop', 132, { n: 4 }], [4100, 'imp', 0], [4260, 'sheet', 90], [4420, 'peek', 60], [4620, 'sheet', 120],
   ];
   o.H = 300;
   return o;
@@ -156,9 +156,9 @@ function c8() {
     .flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [430, 'sheet', 80], [620, 'pop', 70, { n: 4 }], [900, 'imp', 0], [1100, 'sheet', 50], [1250, 'peek', 90], [1450, 'pop', 60, { n: 5 }],
+    [430, 'sheet', 80], [620, 'pop', 70, { n: 4 }], [900, 'imp', 0], [1100, 'sheet', 50], [1250, 'peek', 90], [1450, 'pop', 76, { n: 5 }],
     [1750, 'imp', 0, { route: 'down' }], [1900, 'sheet', 60], [2050, 'balloon', 0, { dx: 10 }], [2300, 'pop', 80, { n: 5 }],
-    [2600, 'imp', 0], [2800, 'sheet', 40], [2950, 'peek', 70], [3200, 'pop', 60, { n: 4 }], [3450, 'peek', 60], [3650, 'sheet', 90],
+    [2600, 'imp', 0], [2800, 'sheet', 40], [2950, 'peek', 70], [3200, 'pop', 140, { n: 4 }], [3450, 'peek', 60], [3650, 'sheet', 90],
     [3800, 'balloon', 0, { dx: -20 }], [4050, 'pop', 70, { n: 5 }], [4300, 'imp', 0], [4500, 'sheet', 50], [4650, 'peek', 80],
   ];
   o.H = 280;
@@ -182,7 +182,7 @@ function c9() {
   const o = t.done();
   o.waves = [
     [450, 'sheet', 70], [650, 'pop', 60, { n: 4 }], [1100, 'peek', 60], [1300, 'imp', 0], [1350, 'sheet', 40],
-    [1600, 'pop', 70, { n: 5 }], [1850, 'balloon', 0], [2100, 'sheet', 60], [2180, 'imp', 0], [2600, 'peek', 80], [2850, 'pop', 50, { n: 4 }],
+    [1600, 'pop', 70, { n: 5 }], [1850, 'balloon', 0], [2100, 'sheet', 60], [2180, 'imp', 0], [2600, 'peek', 80], [2850, 'pop', 70, { n: 4 }],
   ];
   o.boss = 'clock';
   return o;
@@ -233,8 +233,8 @@ function c11() {
   const o = t.done();
   o.waves = [
     [430, 'sheet', 80], [640, 'pop', 60, { n: 5 }], [900, 'balloon', 0, { dx: 20 }], [1150, 'sheet', 40], [1350, 'imp', 0],
-    [1600, 'peek', 60], [1800, 'pop', 50, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
-    [2700, 'pop', 60, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
+    [1600, 'peek', 60], [1800, 'pop', 72, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
+    [2700, 'pop', 76, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
     [3900, 'sheet', 50], [4350, 'sheet', 90], [4400, 'imp', 0], [4550, 'pop', 60, { n: 4 }],
   ];
   o.H = 300;
@@ -263,7 +263,7 @@ function c12() {
   const o = t.done();
   o.waves = [
     [430, 'sheet', 70], [640, 'pop', 60, { n: 5 }], [900, 'sheet', 40], [1150, 'peek', 70], [1400, 'imp', 0],
-    [1600, 'pop', 60, { n: 5 }], [1850, 'balloon', 0, { dx: 10 }], [2050, 'sheet', 100], [2250, 'peek', 80], [2500, 'pop', 50, { n: 5 }],
+    [1600, 'pop', 60, { n: 5 }], [1850, 'balloon', 0, { dx: 10 }], [2050, 'sheet', 100], [2250, 'peek', 80], [2500, 'pop', 66, { n: 5 }],
     [2750, 'sheet', 60], [3000, 'balloon', 0], [3250, 'pop', 70, { n: 5 }], [3500, 'sheet', 30], [3700, 'peek', 60], [3850, 'imp', 0], [3950, 'sheet', 50],
     [4150, 'pop', 60, { n: 5 }], [4400, 'balloon', 0, { dx: -20 }], [4600, 'sheet', 70],
   ];
@@ -350,7 +350,7 @@ function c16() {
   o.waves = [
     [430, 'sheet', 60], [660, 'peek', 60], [900, 'pop', 60, { n: 4 }], [1150, 'balloon', 0], [1400, 'peek', 70],
     [1650, 'sheet', 50], [1900, 'pop', 60, { n: 5 }], [2150, 'peek', 60], [2250, 'imp', 0], [2600, 'sheet', 60],
-    [2850, 'balloon', 0], [3100, 'peek', 80], [3350, 'pop', 50, { n: 5 }], [3720, 'imp', 0], [3800, 'sheet', 60],
+    [2850, 'balloon', 0], [3100, 'peek', 80], [3350, 'pop', 74, { n: 5 }], [3720, 'imp', 0], [3800, 'sheet', 60],
   ];
   o.dark = true; o.attic = true;
   return o;
@@ -372,7 +372,7 @@ function c13() {
   t.flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [450, 'sheet', 60], [650, 'balloon', 0], [900, 'pop', 60, { n: 5 }], [1150, 'peek', 60], [1400, 'sheet', 40],
+    [450, 'sheet', 60], [650, 'balloon', 0], [900, 'pop', 78, { n: 5 }], [1150, 'peek', 60], [1400, 'sheet', 40],
     [1650, 'pop', 70, { n: 5 }], [1900, 'balloon', 0, { dx: 20 }], [2150, 'sheet', 60], [2400, 'peek', 80], [2650, 'pop', 50, { n: 4 }],
   ];
   o.boss = 'storm';
@@ -470,6 +470,14 @@ function finish(o, def) {
     else if (m.k === 'boss') { L.bossX = m.x; L.lap = m.lap; }
   }
   L.x1 = Math.max(...L.rails.map(r => r.x1));
+  // the stage's ghosts, numbered in wave order for the ★ count (game.js GTIERS): gi0[w] is wave w's first ghost; a
+  // Bolton with no rail under its spot never appears, so it is left out
+  L.gi0 = []; let n = 0;
+  for (const w of L.waves || []) {
+    const c = w[1] === 'pop' ? ((w[3] && w[3].n) || 4) : w[1] === 'imp' ? (top(w[0] + 40) != null ? 1 : 0) : w[1] === 'bal' ? 0 : 1;
+    L.gi0.push(c ? n : null); n += c;
+  }
+  L.total = n;
   return L;
 }
 // par: the stage's par time in seconds for the time bonus (about cruise speed all the way; full speed is ~2/3 of it)
@@ -549,7 +557,6 @@ function bonus() {
   ];
   for (let i = 0; i < 12; i++) w.push(...F[i % F.length](260 + i * 230));
   o.waves = w.sort((a, b) => a[0] - b[0]);
-  o.total = w.reduce((n, v) => n + (v[1] === 'pop' ? v[3].n : 1), 0);
   return o;
 }
 function buildBonus() { return finish(bonus(), { name: 'GHOST PARADE', theme: 'midway', music: 'ending', n: 0, bonus: 1 }); }
