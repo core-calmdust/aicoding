@@ -1,5 +1,7 @@
 /* BIT8YTE — Português (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('pt', {
+"viewSide": "Mostrar / recolher o painel de instrumentos",
+"k_viewSide": "Painel de instrumentos",
 "tool_select": "Selecionar",
 "tool_draw": "Lápis",
 "tool_erase": "Borracha",

@@ -1,5 +1,7 @@
 /* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
+"viewSide": "Mostrar / plegar el panel de instrumentos",
+"k_viewSide": "Panel de instrumentos",
 "tool_select": "Seleccionar",
 "tool_draw": "Lápiz",
 "tool_erase": "Borrador",

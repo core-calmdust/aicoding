@@ -1,5 +1,7 @@
 /* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
+"viewSide": "Enstrüman panelini göster / katla",
+"k_viewSide": "Enstrüman paneli",
 "tool_select": "Seçim",
 "tool_draw": "Kalem",
 "tool_erase": "Silgi",

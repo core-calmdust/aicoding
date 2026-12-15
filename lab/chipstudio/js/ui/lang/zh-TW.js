@@ -1,5 +1,7 @@
 /* BIT8YTE — 繁體中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh-TW', {
+"viewSide": "顯示／收合音色面板",
+"k_viewSide": "音色面板",
 "tool_select": "選取",
 "tool_draw": "鉛筆",
 "tool_erase": "橡皮擦",

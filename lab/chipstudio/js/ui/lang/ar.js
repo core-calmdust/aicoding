@@ -1,5 +1,7 @@
 /* BIT8YTE — العربية (js/ui/i18n.js T.add; missing words fall back to English; layout stays LTR like the piano roll) */
 T.add('ar', {
+"viewSide": "إظهار / طي لوحة الآلات",
+"k_viewSide": "لوحة الآلات",
 "tool_select": "تحديد",
 "tool_draw": "قلم",
 "tool_erase": "ممحاة",

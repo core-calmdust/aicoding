@@ -1,5 +1,7 @@
 /* BIT8YTE — Русский (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ru', {
+"viewSide": "Показать / свернуть панель инструментов-тембров",
+"k_viewSide": "Панель тембров",
 "tool_select": "Выбор",
 "tool_draw": "Карандаш",
 "tool_erase": "Ластик",

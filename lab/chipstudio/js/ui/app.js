@@ -518,6 +518,7 @@ class App {
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
     $('#btnMix').onclick = () => this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer');
     $('#btnArr').onclick = () => this.arrFold(!S.arrOpen);
+    $('#btnSide').onclick = () => this.sideFold(); addEventListener('studio-layout', () => this.ui());
     // the lane under the roll: velocity or one of the automation lines
     $('#laneSel').onchange = () => this.setLane($('#laneSel').value);
     // the edit bar's tool button opens the ring of tools under it
@@ -549,6 +550,8 @@ class App {
     m.hidden = false; const r = btn.getBoundingClientRect(), w = m.getBoundingClientRect().width;
     m.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   }
+  // the instrument panel on the right shown or folded away (as dragging its divider right down does)
+  sideFold(on) { window.StudioSplit.toggle($('#sideSplit'), on); this.ui(); dispatchEvent(new Event('resize')); }
   /* ---------- the LCD: where the song is, its tempo and bars ---------- */
   // the tempo at frame t (the tempo map's change before it; a groove counts at its average)
   tempoAt(t) {
@@ -629,7 +632,7 @@ class App {
     this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
-    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); this.toolUI();
+    $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); $('#btnSide').setAttribute('aria-pressed', !window.StudioSplit.folded($('#sideSplit'))); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
   }
@@ -1302,6 +1305,7 @@ class App {
       case 'viewArr': this.arrFold(!S.arrOpen); return;
       case 'viewTrk': this.setView(S.view === 'tracker' ? 'roll' : 'tracker'); return;
       case 'autoView': this.autoToggle(); return;
+      case 'viewSide': this.sideFold(); return;
       case 'viewMix': this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer'); return;
       case 'ring': { const p = this.mouseAt || [innerWidth / 2, innerHeight / 2]; this.ring.show(p[0], p[1]); return; }
     }
