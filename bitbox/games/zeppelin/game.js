@@ -1676,7 +1676,7 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0'); this.skyBg(t);
     D.text('SELECT MODE', 160, 14, 'm', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'CALM SKIES - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'CONTINUE x ' + this.contStock(), '2ND ROUND FIRE'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
+    const rows = [['EASY', 'CONTINUE x 2', 'CALM SKIES - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'CONTINUE x ' + this.contStock(), 'FOR EXPERTS'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
     rows.forEach((r, i) => {
       const y = 36 + i * 44, on = S.sel === i;
       D.rect(44, y, 232, 40, on ? 'e' : '0'); D.frame(44, y, 232, 40, on ? 'n' : '9');

@@ -19,7 +19,7 @@ let TUTN = 0;
 const ROWS = g => [
   { key: 'easy', board: 'easy', name: 'EASY', tag: 'EASY', ic: 'heart', l1: 'CALM SKIES', l2: 'ONE ROUND ONLY', lv: 1, cont: 2 },
   { key: 'normal', board: 'normal', name: 'NORMAL', tag: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET HARDER', lv: 2, cont: g.contStock() },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: '2ND ROUND FIRE', l2: 'FOR EXPERTS', lv: 3, cont: g.contStock() },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: 'FOR EXPERTS', l2: 'HARDEST SKIES', lv: 3, cont: g.contStock() },
   { key: 'tut', name: 'TRAINING', tag: 'TRAIN', ic: 'book', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN BY PLAYING', lv: 0 },
 ];
 
