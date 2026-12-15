@@ -310,8 +310,12 @@ Object.assign(G, {
     // the hull guns: a three-round burst along the line; once both flak towers are down, a fan from the deck instead
     // (not both at once: こあ 2026-12-12「3-3ボス：もう少し回避できる要素があると良い」)
     if (!(this.part('flakA').dead && this.part('flakB').dead) && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 50)) for (let i = 0; i < 3; i++) setTimeout0(this, 6 * i, () => this.aimed(gun.x - 14, gun.y - 6, 'ebul', 1.05));
-    if (this.part('flakA').dead && this.part('flakB').dead && B.t % Math.round(110 * fm) === phz(Math.round(110 * fm), 20)) { this.spread(gun.x, gun.y - 10, 4, 0.34, 'ebulB', 0.95); Chip.sfx('pop'); }
-    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, this.loopN() >= 2 ? 11 : 8, 'shard', 0.95, 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
+    // (こあ2 2026-12-16「AC2周目（実質3周目）は3ボスがかなりきつい」: the fan no longer comes while the big gun is charging or its shell is
+    // still flying — the shards of the burst and a fan on top of them were the most of what hit — and from the 2nd round on it is
+    // a little rarer, since that round's burst already throws more shards)
+    const fanP = Math.round((this.loopN() >= 2 ? 135 : 110) * fm);
+    if (this.part('flakA').dead && this.part('flakB').dead && B.t % fanP === phz(fanP, 20) && !(B.charge > 0) && !S.eb.some(b => b.k === 'big')) { this.spread(gun.x, gun.y - 10, 4, 0.34, 'ebulB', 0.95); Chip.sfx('pop'); }
+    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, this.loopN() >= 3 ? 10 : this.loopN() >= 2 ? 9 : 8, 'shard', 0.95, 0.1); /* (was 11 from the 2nd round: wider gaps to slip through) */ S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
     this.tick();
   },
   l_goliath(B, cam) {
