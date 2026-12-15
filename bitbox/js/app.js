@@ -666,7 +666,7 @@ $('home').addEventListener('click', e => {
 
 /* ---------------- game flow ---------------- */
 // START first shows the mode select on the screen (NORMAL with continues / ARCADE without); the run begins when one is picked
-function startNew() { Chip.sfx('coin'); game.selectMode(); runSid = null; setView('play'); }
+function startNew() { Chip.sfx('coin'); game.selectMode(); runSid = null; if (game.skipSelect) game.skipSelect(); setView('play'); }
 function hookRun(g) { g.onStart = () => { runSid = game.S.sid; }; g.onEnd = onEnd; }
 let runSid = null;
 function startFromAttract() {
