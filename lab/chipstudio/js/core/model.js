@@ -124,7 +124,7 @@ function normalize(p) {
   p = Object.assign(newProject(), p || {}); p.chips = p.chips || {};
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
-  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); if (CS.arr) CS.arr.secClean(s); }
+  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } }
   fixKinds(p);
   return p;
 }

@@ -133,5 +133,18 @@ function song() {
   const N = CS.normalize({ songs: [{ name: 'x', tracks: {}, sections: [{ at: 4, name: 'b' }, { at: 0, name: 'a', color: 2 }, { at: 4, name: 'dup' }, { at: -1 }, null] }] }).songs[0].sections;
   ok.push(['normalize: sorted, one per bar, bad ones gone', J(N.map(x => [x.at, x.name])) === J([[0, 'a'], [4, 'b']])]);
 }
+// regions drawn by hand: kept empty, moved, copied, cut, with bars in and out
+{
+  const { s } = song(); A.regAdd(s, 'V1', 2, 2); A.regAdd(s, 'V1', 3, 2);
+  ok.push(['a region drawn; overlapping ones join', J(s.regions) === J([{ ch: 'V1', at: 2, n: 3 }])]);
+  A.move(s, ['V1'], BAR * 2, BAR * 5, ['V2'], BAR * 4);
+  ok.push(['moved with the block to another channel', J(s.regions) === J([{ ch: 'V2', at: 4, n: 3 }])]);
+  A.paste(s, A.grab(s, ['V2'], BAR * 4, BAR * 7), ['V2'], BAR * 8);
+  ok.push(['copied (an empty block keeps its region)', J(s.regions.map(R => R.at)) === J([4, 8])]);
+  A.clear(s, ['V2'], BAR * 5, BAR * 6);
+  ok.push(['a clear cuts it in two', J(s.regions.filter(R => R.at < 8).map(R => [R.at, R.n])) === J([[4, 1], [6, 1]])]);
+  A.bars(s, 0, 2); ok.push(['bars in before: it moves', s.regions[0].at === 6]);
+  A.bars(s, 6, -1); ok.push(['its bar out: gone, the rest moves back', J(s.regions.map(R => [R.at, R.n])) === J([[7, 1], [9, 3]])]);
+}
 let bad = 0; for (const [k, v] of ok) { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + k); }
 console.log(bad ? bad + ' failed' : 'all ok'); process.exit(bad ? 1 : 0);

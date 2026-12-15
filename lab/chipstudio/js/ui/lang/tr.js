@@ -412,5 +412,7 @@ T.add('tr', {
 "secAuto": "Bölümleri otomatik bul",
 "secAutoDone": "{n} bölüme ayrıldı",
 "helpSec": "<b>Bölümler</b> (ölçü numaralarının altındaki şerit): giriş, nakarat vb. Başta şarkıdan otomatik bulunur. Başka bir ölçüye sürükleyerek taşıyın (şarkı yer açar, hiçbir şeyin üzerine yazılmaz), Ctrl / Alt ile kopyalayın. Tıklama tüm bölümü seçer, çift tıklama yeniden adlandırır, sağ tık ad, renk, çoğaltma, silme için.",
-"gripHelp": "Genişlik ve yüksekliği ayarlamak için köşeyi sürükleyin (yan paneli sonuna kadar itince katlanır, çift tık sıfırlar)"
+"gripHelp": "Genişlik ve yüksekliği ayarlamak için köşeyi sürükleyin (yan paneli sonuna kadar itince katlanır, çift tık sıfırlar)",
+"regNew": "Yeni bölge (seçim)",
+"helpReg": "<b>Bölgeler</b>: kalem düğmesiyle (başta sağ tık) boş bir yerde sürükleyince yeni bölge. Bölgeye tıklamak onu bütün seçer, hemen sürükleyince taşır. Silgiyle tıklamak bölgeyi ve notalarını siler."
 });

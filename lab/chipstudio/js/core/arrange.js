@@ -16,6 +16,20 @@ const chOf = id => CS.CH.find(c => c.id === id);
 const sortN = tr => tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
 const echoes = (song, id) => { const tr = song.tracks[id]; return !!(tr && tr.echo && tr.echo.src); };
 const opt8 = nb => (nb >= 32 ? 8 : nb >= 12 ? 4 : nb >= 4 ? 2 : 1);
+// a frame on a bar line → the bar
+const barOfT = (song, t) => Math.round(CS.TM(song).step(t) / song.bar);
+// the regions drawn by hand (song.regions = [{ ch, at: bar, n: bars }]): kept even when empty, so a phrase has a place
+// before its notes. [b0, b1) of a channel cut out of them (what is left either side stays)
+function cutRegs(song, id, b0, b1) {
+  if (!song.regions) return;
+  const out = [];
+  for (const R of song.regions) {
+    if (R.ch !== id || R.at >= b1 || R.at + R.n <= b0) { out.push(R); continue; }
+    if (R.at < b0) out.push({ ch: id, at: R.at, n: b0 - R.at });
+    if (R.at + R.n > b1) out.push({ ch: id, at: b1, n: R.at + R.n - b1 });
+  }
+  song.regions = out;
+}
 const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 // a place leaves its link; links left with one place go at the end (tidy), so a move can put places back first
 function drop(song, L, a) { L.at = L.at.filter(x => x !== a); }
@@ -31,13 +45,17 @@ const ARR = {
     return { len: e - a, src: { a, e, ids: ids.slice() }, rows: ids.map(id => {
       const ch = chOf(id), tr = song.tracks[id], notes = !tr || echoes(song, id) ? [] : tr.notes.filter(n => n.t >= a && n.t < e)
         .map(n => Object.assign(CS.clone(n), { t: n.t - a, d: Math.max(1, Math.min(n.d, e - n.t)) }));
-      return { id, kind: ch ? ch.kind : '', notes };
-    }) };
+      const b0 = barOfT(song, a), b1 = barOfT(song, e);
+      const regs = (song.regions || []).filter(R => R.ch === id && R.at < b1 && R.at + R.n > b0).map(R => ({ at: Math.max(R.at, b0) - b0, n: Math.min(R.at + R.n, b1) - Math.max(R.at, b0) }));
+      return { id, kind: ch ? ch.kind : '', notes, regs };
+    }), bars: barOfT(song, e) - barOfT(song, a) };
   },
   // empty [a, e) of the channels (their places there leave their links). Returns the number of notes taken away.
   clear(song, ids, a, e, keepTidy) {
     let n = 0;
+    const b0 = barOfT(song, a), b1 = barOfT(song, e);
     for (const id of ids) {
+      cutRegs(song, id, b0, b1);
       if (echoes(song, id) || !song.tracks[id]) continue;
       for (const [L, x] of touching(song, id, a, e)) drop(song, L, x);
       const tr = song.tracks[id], before = tr.notes.length;
@@ -53,12 +71,12 @@ const ARR = {
   paste(song, clip, ids, at, opt) {
     opt = opt || {}; const out = [], e = at + clip.len; let skip = 0;
     clip.rows.forEach((r, k) => {
-      const id = ids[k]; if (!r.notes.length) { if (id && ARR.fits(r.id, id) && !echoes(song, id)) ARR.clear(song, [id], at, e, true); return; }
+      const id = ids[k]; if (!r.notes.length) { if (id && ARR.fits(r.id, id) && !echoes(song, id)) { ARR.clear(song, [id], at, e, true); ARR.addRegs(song, id, r.regs, barOfT(song, at)); } return; }
       if (!id || !ARR.fits(r.id, id) || echoes(song, id)) { skip++; return; }
       ARR.clear(song, [id], at, e, true);
       const tr = trk(song, id), ch = chOf(id);
       const add = r.notes.map(n => { const c = Object.assign(CS.clone(n), { t: n.t + at }); if (opt.inst) c.i = opt.inst(c, ch); return c; });
-      tr.notes.push(...add); sortN(tr); out.push(...add);
+      tr.notes.push(...add); sortN(tr); out.push(...add); ARR.addRegs(song, id, r.regs, barOfT(song, at));
     });
     if (!opt.keepTidy) tidy(song);
     return { notes: out, skip };
@@ -125,6 +143,11 @@ const ARR = {
       T = T.filter(c => c.at > 0); if (T.length) song.tempo = T; else delete song.tempo;
     }
     if (Array.isArray(song.sections)) ARR.secShift(song, b, n);
+    if (song.regions) {
+      if (n < 0) for (const id of new Set(song.regions.map(R => R.ch))) cutRegs(song, id, b, b - n);
+      for (const R of song.regions) { if (R.at >= (n > 0 ? b : b - n)) R.at += n; else if (n > 0 && R.at < b && R.at + R.n > b) R.n += n; }
+      ARR.regClean(song);
+    }
     const nw = CS.TM(song);
     const map = t => nw.at(old.step(t) + n * bar);           // a frame at or after the edge, in the new song
     // places: cut by the edge (or inside what goes) → out of their link; after it → moved
@@ -146,6 +169,20 @@ const ARR = {
     song.len = Math.max(nw.at(bar), lenF);
     if (song.loop >= song.len) song.loop = 0;
     tidy(song);
+  },
+  /* ---------- regions drawn by hand ---------- */
+  addRegs(song, id, regs, at) { if (!regs || !regs.length) return; const L = song.regions || (song.regions = []); for (const R of regs) L.push({ ch: id, at: R.at + at, n: R.n }); ARR.regClean(song); },
+  // a region of n bars from bar `at` in a channel (joined with ones it touches)
+  regAdd(song, id, at, n) { ARR.addRegs(song, id, [{ at: 0, n: Math.max(1, n) }], Math.max(0, at)); },
+  regCut(song, id, b0, b1) { cutRegs(song, id, b0, b1); ARR.regClean(song); },
+  // sorted, whole bars, overlapping or touching ones of a channel joined
+  regClean(song) {
+    if (!Array.isArray(song.regions)) { delete song.regions; return; }
+    const by = {};
+    for (const R of song.regions) { if (!R || typeof R.ch !== 'string' || !(R.n >= 1) || !(R.at >= 0)) continue; (by[R.ch] = by[R.ch] || []).push({ ch: R.ch, at: Math.round(R.at), n: Math.max(1, Math.round(R.n)) }); }
+    const out = [];
+    for (const ch in by) { by[ch].sort((p, q) => p.at - q.at); for (const R of by[ch]) { const l = out[out.length - 1]; if (l && l.ch === ch && R.at < l.at + l.n) l.n = Math.max(l.n, R.at + R.n - l.at); else out.push(R); } }
+    if (out.length) song.regions = out; else delete song.regions;
   },
   /* ---------- sections: named spans of bars (song.sections = [{ at: bar, name, color }], each to the next) ---------- */
   secClean(song) {

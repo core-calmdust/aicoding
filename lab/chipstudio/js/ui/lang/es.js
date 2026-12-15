@@ -412,5 +412,7 @@ T.add('es', {
 "secAuto": "Buscar secciones automáticamente",
 "secAutoDone": "Dividido en {n} secciones",
 "helpSec": "<b>Secciones</b> (la franja bajo los números de compás): intro, estribillo, etc. Al principio se detectan de la canción. Arrastra una a otro compás para moverla (la canción hace sitio, no se sobrescribe nada), con Ctrl / Alt para copiar. Clic selecciona la sección entera, doble clic la renombra, clic derecho para nombres, color, duplicar, eliminar.",
-"gripHelp": "Arrastra la esquina para ajustar ancho y alto (empuja un panel lateral hasta el final para plegarlo, doble clic para restablecer)"
+"gripHelp": "Arrastra la esquina para ajustar ancho y alto (empuja un panel lateral hasta el final para plegarlo, doble clic para restablecer)",
+"regNew": "Nueva región (la selección)",
+"helpReg": "<b>Regiones</b>: con el botón del lápiz (al principio clic derecho), arrastra en un sitio vacío para una región nueva. Clic en una región la toma entera, arrástrala enseguida para moverla. Clic con la goma borra la región y sus notas."
 });

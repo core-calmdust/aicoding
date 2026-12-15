@@ -412,5 +412,7 @@ T.add('pt', {
 "secAuto": "Encontrar seções automaticamente",
 "secAutoDone": "Dividido em {n} seções",
 "helpSec": "<b>Seções</b> (a faixa sob os números de compasso): intro, refrão etc. No início são detectadas da música. Arraste uma para outro compasso para movê-la (a música abre espaço, nada é sobrescrito), com Ctrl / Alt para copiar. Clique seleciona a seção toda, duplo clique renomeia, clique direito para nomes, cor, duplicar, excluir.",
-"gripHelp": "Arraste o canto para ajustar largura e altura (empurre um painel lateral até o fim para recolhê-lo, duplo clique para redefinir)"
+"gripHelp": "Arraste o canto para ajustar largura e altura (empurre um painel lateral até o fim para recolhê-lo, duplo clique para redefinir)",
+"regNew": "Nova região (a seleção)",
+"helpReg": "<b>Regiões</b>: com o botão do lápis (no início, clique direito), arraste num lugar vazio para uma nova região. Clique numa região para pegá-la inteira, arraste em seguida para movê-la. Clique com a borracha para apagar a região e suas notas."
 });

@@ -248,6 +248,13 @@ class App {
     if (this.S.pos > s.len) this.S.pos = 0;
     this.arrDone(dir > 0 ? B : { r0: B.r0, r1: B.r1, b0: B.b0, b1: B.b0 + 1, ar: B.r0, ab: B.b0 });
   }
+  /* ---------- regions drawn by hand (song.regions; CS.arr) ---------- */
+  regAdd(id, at, n) { this.begin(); CS.arr.regAdd(this.song(), id, at, n); this.lenTo(this.arr.barAt(at + n)); this.commit(); this.roll.dirty = true; }
+  // the region and its notes gone
+  regErase(id, a, e) { this.begin(); CS.arr.clear(this.song(), [id], this.arr.barAt(a), this.arr.barAt(e)); this.arrDone(null); }
+  regFromSel() { const B = this.arrBlock(); if (!B) return; this.begin(); for (const id of B.ids) CS.arr.regAdd(this.song(), id, B.b0, B.b1 - B.b0); this.lenTo(this.arr.barAt(B.b1)); this.commit(); this.roll.dirty = true; }
+  // the song long enough to hold frame e (to the bar; inside an undo step)
+  lenTo(e) { const s = this.song(), tm = this.tm(); if (e > s.len) s.len = tm.at(Math.ceil(tm.step(e) / s.bar - 1e-9) * s.bar); }
   /* ---------- sections (song.sections; CS.arr) ---------- */
   secEdit(fn) { this.begin(); const s = this.song(); if (!Array.isArray(s.sections)) s.sections = []; fn(s); CS.arr.secClean(s); this.commit(); this.roll.dirty = true; }
   secSet(k, o) { this.secEdit(s => { const S = CS.arr.secs(s, this.arr.nBars())[k]; if (S) Object.assign(s.sections[S.k], o); }); }
@@ -302,7 +309,7 @@ class App {
       for (const n of [...this.S.sel]) if (!out.includes(n) && id === this.S.ch) this.S.sel.delete(n);
     }
   }
-  syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
+  syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
   quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
   transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'dpcm' ? this.P.samples.length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
@@ -451,7 +458,7 @@ class App {
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnSong').onclick = () => this.songDialog();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpSec')), [[T('close')]]);
+    $('#btnHelp').onclick = () => this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpReg') + '<br>' + T('helpSec')), [[T('close')]]);
     const ls = $('#langSel'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
     ls.onchange = () => { const l = ls.value; T.set(l).then(() => { this.applyLang(); this.trkUI(); this.refreshAll(); }).catch(() => { ls.value = T.lang(); }); };
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile')) m.hidden = true; }, true);

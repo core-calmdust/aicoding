@@ -51,10 +51,16 @@ class Arrange {
   barNear(x) { const s = this.app.song(), st = this.app.tm().step(Math.max(0, this.xt(x))) / s.bar; return Math.max(0, Math.round(st)); }
   /* a channel's regions: [{ a, e (bars), L (a link, or null) }]. Linked places first (as they are); the rest are runs of
      bars with notes, cut at the sections and at two empty bars or more. */
+  // the region under bar b of row r (or null)
+  regionAt(r, b) {
+    const ch = this.rows()[r]; if (!ch) return null; const song = this.app.song(), SS = this.secs();
+    return this.regions(song, ch.id, Math.max(this.nBars(), b + 1), new Set(SS.map(q => q.at))).list.find(q => b >= q.a && b < q.e) || null;
+  }
   regions(song, id, nb, cuts) {
     const tr = song.tracks[id] || { notes: [] }, echo = !!(tr.echo && tr.echo.src), N = echo ? CS.trackNotes(song, id) : tr.notes, out = [];
     const has = new Uint8Array(nb + 2), took = new Uint8Array(nb + 2);
     for (const n of N) { const b = this.barOf(n.t); if (b <= nb) has[b] = 1; }
+    for (const R of song.regions || []) if (R.ch === id) { out.push({ a: R.at, e: R.at + R.n, L: null, hand: true }); for (let b = R.at; b < R.at + R.n && b <= nb; b++) took[b] = 1; }
     if (!echo) for (const L of song.links || []) if (L.ch === id) for (const t of L.at) {
       const a = this.barOf(t), e = Math.max(a + 1, Math.ceil(this.app.tm().step(t + L.len) / song.bar - 1e-6));
       out.push({ a, e, L }); for (let b = a; b < e && b <= nb; b++) took[b] = 1;
@@ -125,7 +131,7 @@ class Arrange {
     g.textBaseline = 'top';
     for (let k = 0; k < R.length; k++) {
       const ch = R[k], y = this.ry(k); if (y > H || y + rh < top) continue;
-      const { list, N, echo } = this.regions(song, ch.id, Math.max(nb, bB), cuts); if (!N.length) continue;
+      const { list, N, echo } = this.regions(song, ch.id, Math.max(nb, bB), cuts); if (!list.length) continue;
       const col = ROWC[CS.CH.indexOf(ch) % ROWC.length], muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id);
       let lo = 127, hi = 0; for (const n of N) { if (n.p < lo) lo = n.p; if (n.p > hi) hi = n.p; }
       const span = Math.max(1, hi - lo), head = !mini && rh >= 22 ? 10 : 0, y0 = y + (mini ? 0 : 1), h0 = rh - (mini ? 0 : 2);
@@ -165,6 +171,8 @@ class Arrange {
       if (k >= 0 && !mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, Math.round(this.ry(k)) + .5, Math.max(3, x1 - x0), rh - 1); }
       else if (mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1); }
     }
+    // a region being drawn
+    const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
     // the selection, and where a drag would put it
     const B = this.block();
     if (B && !mini) {
@@ -278,8 +286,14 @@ class Arrange {
       if (e.button === 2) this.menu(e.clientX, e.clientY);
       return;
     }
-    if (e.button === 2) { if (!this.inSel(r, b)) this.setSel({ r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b }); this.menu(e.clientX, e.clientY); return; }
+    // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
+    // a region away (with its notes); a press on a region picks it whole and drags it
+    const tool = e.button === 2 ? A.S.toolR : e.button === 0 ? A.S.toolL : null, Rg = this.regionAt(r, b), inS = this.inSel(r, b);
+    if (tool === 'draw' && !Rg && !inS && R[r]) { this.drag = { type: 'newreg', r, b0: b, b: b }; A.roll.dirty = true; return; }
+    if (tool === 'erase' && e.button === 0) { if (Rg) A.regErase(R[r].id, Rg.a, Rg.e); return; }
+    if (e.button === 2) { if (!inS) this.setSel(Rg ? { r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a } : { r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b }); this.menu(e.clientX, e.clientY); return; }
     if (e.button !== 0) return;
+    if (Rg && !inS && !e.shiftKey) { this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a }); A.pickChannel(R[r].id); this.drag = { type: 'move', r, b, dr: 0, db: 0, moved: false, copy: e.ctrlKey || e.metaKey || e.altKey, keep: true }; return; }
     if (this.inSel(r, b) && !e.shiftKey) { this.drag = { type: 'move', r, b, dr: 0, db: 0, moved: false, copy: e.ctrlKey || e.metaKey || e.altKey }; return; }
     if (e.shiftKey && this.sel) { const q = this.sel; this.drag = { type: 'sel', ar: q.ar != null ? q.ar : q.r0, ab: q.ab != null ? q.ab : q.b0, r, b, moved: true }; this.pick(r, b); return; }
     this.drag = { type: 'sel', ar: r, ab: b, r, b, moved: false }; this.pick(r, b);
@@ -291,6 +305,7 @@ class Arrange {
     if (D.type === 'seek') { this.app.seek(Math.max(0, this.app.snapT(this.xt(x), true))); return; }
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
     const { r, b } = this.cell(x, y);
+    if (D.type === 'newreg') { D.b = Math.max(0, b); this.app.roll.dirty = true; return; }
     if (D.type === 'sel') { if (r !== D.r || b !== D.b) { D.moved = true; D.r = r; D.b = b; } this.pick(r, b); return; }
     if (D.type === 'move') {
       const q = this.block(), n = this.rows().length; if (!q) return;
@@ -308,9 +323,11 @@ class Arrange {
       else if (D.to != null) A.secMove(D.k, D.to, D.copy);
       A.roll.dirty = true; return;
     }
+    if (D.type === 'newreg') { const b0 = Math.min(D.b0, D.b), b1 = Math.max(D.b0, D.b) + 1; A.regAdd(R[D.r].id, b0, b1 - b0); this.setSel({ r0: D.r, r1: D.r, b0, b1, ar: D.r, ab: b0 }); A.pickChannel(R[D.r].id); this.go(this.barAt(b0)); A.roll.dirty = true; return; }
     if ((D.type === 'sel' && !D.moved) || (D.type === 'move' && !D.moved)) {
-      // a click: the channel, its bar in the editor (and the block made that one cell)
-      const r = D.r, b = D.b; this.setSel({ r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b });
+      // a click: the channel, its bar in the editor (and the block made that region, or that one cell)
+      const r = D.r, b = D.b, Rg = this.regionAt(r, b);
+      if (D.keep) { /* the region was picked on the press */ } else if (Rg) this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a }); else this.setSel({ r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b });
       if (R[r]) A.pickChannel(R[r].id); this.go(this.barAt(b));
     } else if (D.type === 'move' && (D.dr || D.db)) A.arrMove(D.dr, D.db, D.copy);
     A.roll.dirty = true;
@@ -332,7 +349,7 @@ class Arrange {
     item('arrPaste', () => A.arrPaste(false), 'Ctrl+V', clip); item('arrPasteLink', () => A.arrPaste(true), 'Ctrl+Shift+V', clip);
     hr(); item('arrDup', () => A.arrDup(false), 'Ctrl+D'); item('arrDupLink', () => A.arrDup(true), 'Ctrl+L'); item('arrDel', () => A.arrClear(), 'Delete');
     hr(); item('arrIns', () => A.arrBars(1)); item('arrRem', () => A.arrBars(-1));
-    hr(); item('secFromSel', () => { const B = this.block(); if (B) A.secAdd(B.b0, B.b1); }); item('arrAll', () => this.selAll(), 'Ctrl+A');
+    hr(); item('regNew', () => A.regFromSel()); item('secFromSel', () => { const B = this.block(); if (B) A.secAdd(B.b0, B.b1); }); item('arrAll', () => this.selAll(), 'Ctrl+A');
     m.hidden = false; const r = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, cx)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, cy)) + 'px';
   }
