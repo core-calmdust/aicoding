@@ -300,7 +300,14 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
     case 'belframe': blit(PR.belframe, x, hor - (gy + o.y + 0.3 - C.y) * s, s, tag, fa); return;
     case 'keep': { blit(PR.keep, x, yb, s, tag, fa); glows.push({ x: x, y: yb - 9.5 * s, r: 3 * s, col: BP.win3, a: 0.6, k: tag }); return; }
     case 'banner': blit(PR.banner, x, yb, s, tag, fa); return;
-    case 'gate': { blit(PR.gate, x, yb, s, tag, fa); for (const sd of [-1, 1]) glows.push({ x: x + sd * 6.8 * s, y: yb - 10.4 * s, r: 1.6 * s, col: BP.lamp, a: 0.9, k: tag }); glows.push({ x, y: yb - 9 * s, r: 7 * s, col: BP.gd2, a: 0.25 + 0.1 * Math.sin(t * 0.1), k: tag }); return; }
+    case 'mstar': {
+      if (S && S.sgot && S.sgot[o.id]) return;
+      const yy = hor - (gy + o.y + Math.sin(t * 0.09 + o.id) * 0.12 - C.y) * s, pul = 1 + 0.1 * Math.sin(t * 0.25 + o.id * 2);
+      blit(PR.mstar, x, yy, s * pul, tag, fa);
+      glows.push({ x, y: yy, r: 1.3 * s, col: BP.mg2, a: 0.7, k: tag });
+      return;
+    }
+    case 'gate': { blit(o.cp ? PR.cpgate : PR.gate, x, yb, s, tag, fa); for (const sd of [-1, 1]) glows.push({ x: x + sd * 6.8 * s, y: yb - 10.4 * s, r: 1.6 * s, col: BP.lamp, a: 0.9, k: tag }); glows.push({ x, y: yb - 9 * s, r: 7 * s, col: BP.gd2, a: 0.25 + 0.1 * Math.sin(t * 0.1), k: tag }); return; }
   }
 }
 // ---- one thing in the air (from game.js, binned per segment) ----
