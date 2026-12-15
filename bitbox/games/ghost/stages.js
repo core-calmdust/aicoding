@@ -300,6 +300,62 @@ function c14() {
   return o;
 }
 
+/* ---------------- 14 (16-stage run). MANOR HALLS ----------------
+   Inside the manor at last: down the long gallery under the portraits, up and down the grand stairs (steps of
+   ramp), over holes where the floor has fallen through, and a fork between the gallery and the servants' way below. */
+function c15() {
+  const t = new Track(-240, 156);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .gap(44).flat(64).ramp(48, -16).flat(32).ramp(48, -16).flat(32).ramp(48, -16).flat(96).mark('bat', { dx: -40, h: 24 })
+    .gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(80).ramp(48, 16).flat(32).ramp(48, 16).flat(32).ramp(48, 16).flat(64)
+    .gap(40).flat(56).gap(40).flat(56).gap(44, -6).mark('tk', { n: 3, sp: 14, h: 24, dx: -36 }).flat(128).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.ramp(128, -64).flat(80).gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(64).hill(160, 28).flat(64).gap(44).flat(96).ramp(128, 64).flat(104),
+          b => b.ramp(96, 40).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(40).flat(72).gap(40).flat(72).mark('candy', { dx: -30, h: 40 }).gap(40).flat(64).dip(128, 20).flat(56).ramp(96, -40).flat(148))
+    .flat(64).mark('cp')
+    .waves(3, 96, 20).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(80).mark('bat', { dx: -50, h: 24 })
+    .ramp(48, -16).flat(32).ramp(48, -16).flat(32).ramp(48, -16).flat(32).ramp(48, -16).flat(64).gap(48, 10).flat(64)
+    .dip(192, 36).flat(56).gap(44).flat(56).gap(44).flat(56).gap(44).mark('apple', { dx: -70, h: 50 }).flat(112)
+    .ramp(160, 48).flat(64).gap(56, 6).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 60], [660, 'peek', 70], [900, 'pop', 60, { n: 5 }], [1150, 'balloon', 0], [1400, 'sheet', 40],
+    [1650, 'peek', 60], [1900, 'pop', 60, { n: 5 }], [2150, 'sheet', 80], [2400, 'imp', 0], [2600, 'balloon', 0, { dx: 10 }],
+    [2850, 'peek', 70], [3100, 'pop', 60, { n: 5 }], [3350, 'sheet', 50], [3850, 'peek', 60], [4100, 'pop', 50, { n: 5 }],
+    [4130, 'imp', 0], [4350, 'sheet', 60], [4600, 'balloon', 0],
+  ];
+  o.H = 260;
+  return o;
+}
+
+/* ---------------- 15 (16-stage run). THE ATTIC (dark) ----------------
+   The top of the manor, in the dark: only the headlamp, the round windows' moonlight and the lightning outside (game.js
+   atticFlash / drawDark) show the way. Short runs between the rafters, the gap lamps blinking, and a fork where the
+   lower way creeps along the joists among the lumber. */
+function c16() {
+  const t = new Track(-240, 150);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .gap(40).flat(72).hill(160, 30).flat(48).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(96).mark('bat', { dx: -50, h: 24 })
+    .dip(176, 30).flat(56).gap(40).flat(64).gap(40).flat(112).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.ramp(128, -48).flat(96).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(80).waves(1, 128, 18).flat(64).ramp(128, 48).flat(96),
+          b => b.ramp(96, 36).flat(72).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).flat(72).gap(36).flat(72).mark('candy', { dx: -30, h: 40 }).gap(36).flat(72).ramp(96, -36).flat(176))
+    .flat(64).mark('cp')
+    .hill(208, 44).flat(56).gap(48, 6).mark('arc', { n: 5, w: 48, h: 40 }).flat(96).mark('bat', { dx: -50, h: 24 })
+    .waves(2, 112, 18).flat(56).gap(44).flat(64).gap(44).flat(64).gap(44).mark('apple', { dx: -70, h: 56 }).flat(112)
+    .dip(192, 32).flat(64).gap(52, 6).mark('arc', { n: 5, w: 52, h: 44 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 60], [660, 'peek', 60], [900, 'pop', 60, { n: 4 }], [1150, 'balloon', 0], [1400, 'peek', 70],
+    [1650, 'sheet', 50], [1900, 'pop', 60, { n: 5 }], [2150, 'peek', 60], [2250, 'imp', 0], [2600, 'sheet', 60],
+    [2850, 'balloon', 0], [3100, 'peek', 80], [3350, 'pop', 50, { n: 5 }], [3720, 'imp', 0], [3800, 'sheet', 60],
+  ];
+  o.dark = true; o.attic = true;
+  return o;
+}
+
 /* ---------------- 12 (16-stage run). STORM CLOUDS (boss: THUNDERHEAD) ----------------
    Up into the storm: a run through rain and racing cloud, then the boss loop with long runs of whole rail where the
    lightning can be dodged by changing pace (game.js stormCall). */
@@ -440,8 +496,8 @@ const DEFS16 = [
   { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!' },
   { make: c13, name: 'STORM CLOUDS', theme: 'storm', music: 'st4', par: 80, q: 'HERE COMES THE STORM!' },
   { make: c14, name: 'THE GRAVEYARD', theme: 'grave', music: 'st2', par: 70, q: 'REST IN PEACE? NOT TONIGHT!' },
-  { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
-  { make: c4, name: 'THE ATTIC', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c15, name: 'MANOR HALLS', theme: 'halls', music: 'st5', par: 62, q: 'THEY ARE WATCHING YOU...' },
+  { make: c16, name: 'THE ATTIC', theme: 'attic', music: 'st4', par: 55, q: 'WHAT WAS THAT NOISE UPSTAIRS?' },
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },
 ];
 const MAP16 = typeof location !== 'undefined' && /[?&]gt16\b/.test(location.search || '') ? { boss: [3, 7, 11, 15] } : null;

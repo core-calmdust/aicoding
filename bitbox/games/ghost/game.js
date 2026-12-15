@@ -175,6 +175,8 @@ const THEMES = {
   belfry: { sky: ['0', '1', 'I', 'H'], ground: ['1', '0'], post: ['2', '1'], rail: ['m', 'l', 'n'], tie: '1', far: '1', mid: '2' },
   clock: { sky: ['0', 'f', 'f', 'e'], ground: ['f', '0'], post: ['f', 'e'], rail: ['m', 'l', 'n'], tie: '1', far: 'e', mid: '1' },
   grave: { sky: ['0', '1', 'k', 'j'], ground: ['k', 'j'], post: ['1', '2'], rail: ['8', '7', '9'], tie: 'f', far: 'k', mid: '1' },
+  halls: { sky: ['0', '1', 'r', 'f'], ground: ['f', 'e'], post: ['f', 'e'], rail: ['8', '7', '9'], tie: '1', far: 'f', mid: '1' },
+  attic: { sky: ['0', '1', 'f', 'f'], ground: ['f', '1'], post: ['f', 'e'], rail: ['8', '7', '9'], tie: '1', far: 'f', mid: '1' },
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
 };
 // baked layers: sky (fixed), and three parallax strips 640 wide that repeat
@@ -222,6 +224,22 @@ function bakeTheme(th) {
     stars(sg, 120, 60, 31); moon(sg, 232, 58, 19);
     fill(sg, 'j'); for (let dy = -46; dy <= 46; dy++) for (let dx = -46; dx <= 46; dx++) { const d = Math.hypot(dx, dy); if (d > 36 && d < 46 && ((dx + dy) & 1) === 0 && ((dx >> 1) + (dy >> 1)) % 3 === 0) sg.fillRect(232 + dx, 58 + dy, 1, 1); }
     for (const [x0, y0, w] of [[150, 52, 150], [196, 66, 120], [40, 34, 90], [250, 44, 70]]) { R(sg, x0, y0, w, 2, '1'); R(sg, x0 + 12, y0 - 1, w - 30, 1, '1'); R(sg, x0 + 8, y0 + 2, w - 20, 1, 'k'); for (let i = 0; i < w; i += 3) if (Math.abs(x0 + i - 232) < 22 && Math.abs(y0 - 58) < 20) R(sg, x0 + i, y0 - 1, 2, 1, '9'); }
+  }
+  if (th === 'halls') { // the long gallery's far wall: dark red damask between gilt-edged pilasters, a carved cornice, the wainscot below
+    R(sg, 0, 0, 320, 240, '1');
+    for (let y = 14; y < 176; y++) for (let x = 0; x < 320; x++) { const u = x % 20, v = (y - 14) % 28, d = Math.abs(u - 10) / 10 + Math.abs(v - 14) / 14, m = Math.abs(Math.sin(u / 20 * Math.PI * 2) * 5 - (v - 14) * 0.4);
+      if ((d > 0.55 && d < 0.75) || (d < 0.28 && m < 2.2)) { if ((x + y) & 1) R(sg, x, y, 1, 1, 'r'); } else if (((x + y) & 1) === 0 && ((x >> 1) + y) % 3 === 0) R(sg, x, y, 1, 1, 'r'); }
+    for (let x = 0; x < 320; x += 80) { R(sg, x, 14, 10, 162, 'f'); R(sg, x + 1, 14, 1, 162, 'F'); R(sg, x + 8, 14, 1, 162, 'e'); for (let y = 26; y < 170; y += 24) R(sg, x + 3, y, 4, 8, 'e'); }
+    R(sg, 0, 0, 320, 10, 'f'); R(sg, 0, 10, 320, 2, 'F'); R(sg, 0, 12, 320, 2, 'e'); for (let x = 2; x < 320; x += 6) R(sg, x, 6, 3, 4, 'e'); R(sg, 0, 4, 320, 1, 'e');
+    R(sg, 0, 176, 320, 64, 'f'); R(sg, 0, 176, 320, 2, 'F'); R(sg, 0, 180, 320, 1, 'e'); for (let x = 6; x < 320; x += 40) { R(sg, x, 186, 30, 40, 'e'); R(sg, x + 1, 187, 28, 38, 'f'); R(sg, x + 1, 187, 28, 1, 'F'); }
+  }
+  if (th === 'attic') { // under the roof: rafters rising to the ridge beam, the boards between them, the purlins across
+    R(sg, 0, 0, 320, 240, '1');
+    for (let x = 0; x < 320; x += 4) for (let y = 0; y < 240; y++) if (hsh(x, y >> 3) < 0.5 && (y & 1)) R(sg, x, y, 1, 1, 'f');
+    for (let x = 0; x < 320; x += 4) R(sg, x, 0, 1, 240, '0');
+    for (let i = -4; i < 10; i++) { const x0 = i * 48; line(sg, x0, 240, x0 + 90, 0, '0', 6); line(sg, x0 + 1, 240, x0 + 91, 0, 'e', 3); line(sg, x0 + 1, 240, x0 + 91, 0, 'F', 1); }
+    for (const y of [40, 110]) { R(sg, 0, y, 320, 8, '0'); R(sg, 0, y + 1, 320, 5, 'e'); R(sg, 0, y + 1, 320, 1, 'F'); }
+    R(sg, 0, 0, 320, 10, '0'); R(sg, 0, 2, 320, 5, 'e'); R(sg, 0, 2, 320, 1, 'F');
   }
   if (th === 'ferris') { // high over the park: a violet night with a glow low down from the lights below, a crescent moon
     stars(sg, 150, 170, 47); crescent(sg, 70, 46, 12, 5, -3, 'D'); for (let k = 2; k >= 1; k--) { fill(sg, k === 2 ? '2' : '3'); for (let dy = -22; dy <= 22; dy++) for (let dx = -22; dx <= 22; dx++) { const d = Math.hypot(dx, dy); if (d > 13 + (k - 1) * 4 && d < 13 + k * 5 && ((dx + dy) & 1) === 0 && Math.hypot(dx - 5, dy + 3) > 12) sg.fillRect(70 + dx, 46 + dy, 1, 1); } }
@@ -435,6 +453,64 @@ function bakeTheme(th) {
     mausoleum(mg, 60); willow(mg, 300); fence(mg, 150, 250); fence(mg, 380, 470);
     yew(mg, 140, 9); yew(mg, 262, 8); yew(mg, 486, 10); lamp(mg, 30); lamp(mg, 360); lamp(mg, 600);
     [[160, 0], [184, 1], [206, 3], [232, 2], [394, 1], [414, 0], [440, 3], [500, 2], [520, 0], [548, 1], [576, 3], [620, 0]].forEach(([x, k]) => stone(mg, x, k));
+  } else if (th === 'halls') {
+    // far: tall arched windows down the gallery, the moon and the night garden through the panes, red velvet curtains
+    // drawn back with gold tassels
+    const win = (g, x) => { const y0 = 52, w = 44, h = 110; R(g, x - 4, y0 - 4, w + 8, h + 8, '1'); R(g, x - 3, y0 - 3, w + 6, h + 6, 'F'); fill(g, 'F'); g.beginPath(); g.arc(x + w / 2, y0, w / 2 + 3, Math.PI, 0); g.fill(); fill(g, '1'); g.beginPath(); g.arc(x + w / 2, y0, w / 2 + 4, Math.PI, 0); g.lineWidth = 1; g.strokeStyle = PAL['1']; g.stroke();
+      fill(g, 'I'); g.beginPath(); g.arc(x + w / 2, y0, w / 2, Math.PI, 0); g.fill(); R(g, x, y0, w, h, 'I'); for (let yy = y0 + 40; yy < y0 + h; yy++) R(g, x, yy, w, 1, yy > y0 + 80 ? 'k' : (yy & 1) ? 'H' : 'I');
+      disc(g, x + 30, y0 + 4, 7, 'E'); disc(g, x + 29, y0 + 3, 6, 'D'); for (let i = 0; i < 12; i++) R(g, x + 3 + (i * 37) % (w - 6), y0 - 14 + (i * 23) % 40, 1, 1, '5');
+      for (let xx = x; xx < x + w; xx += 3) { const t = Math.sin(xx / 7) * 4; R(g, xx, Math.round(y0 + 84 + t), 3, h - 84 - Math.round(t), '0'); }
+      R(g, x + w / 2 - 1, y0 - w / 2, 2, h + w / 2, '1'); for (let yy = y0 + 4; yy < y0 + h; yy += 22) R(g, x, yy, w, 2, '1'); R(g, x + w / 4 - 1, y0, 1, h, '1'); R(g, x + w * 3 / 4, y0, 1, h, '1');
+      R(g, x - 6, y0 + h + 2, w + 12, 4, 'F'); R(g, x - 6, y0 + h + 2, w + 12, 1, 'E');
+      for (const [cx0, d] of [[x - 6, 1], [x + w + 6, -1]]) { for (let yy = y0 - 26; yy < y0 + h + 6; yy++) { const tie = y0 + 70, pull = yy < tie ? (yy - y0 + 26) / (tie - y0 + 26) : 1 - (yy - tie) / 60, wd = Math.round(8 + pull * 10); for (let k = 0; k < wd; k++) R(g, cx0 + d * k - (d < 0 ? 1 : 0), yy, 1, 1, (k + (yy >> 3)) % 4 === 0 ? 'r' : k === wd - 1 ? '1' : 'q'); }
+        R(g, cx0 + d * 10 - 3, y0 + 68, 6, 4, 'm'); R(g, cx0 + d * 10 - 1, y0 + 72, 2, 8, 'n'); }
+      R(g, x - 14, y0 - 30, w + 28, 5, 'F'); R(g, x - 14, y0 - 30, w + 28, 1, 'l'); disc(g, x - 14, y0 - 28, 3, 'm'); disc(g, x + w + 14, y0 - 28, 3, 'm'); };
+    for (const x of [60, 220, 380, 540]) win(fg, x);
+    // mid: portraits in heavy gilt frames (their eyes are drawn live, and follow the cart), suits of armour with
+    // halberds, marble busts on pedestals, side tables with candelabra, and a red runner down the gallery floor
+    R(mg, 0, 214, 640, 26, 'r'); R(mg, 0, 214, 640, 2, 'm'); R(mg, 0, 218, 640, 1, 'n'); for (let x = 0; x < 640; x += 8) R(mg, x + 2, 222, 4, 1, 'q');
+    const frame = (g, x, y, w, h) => { R(g, x - 5, y - 5, w + 10, h + 10, '1'); R(g, x - 4, y - 4, w + 8, h + 8, 'n'); R(g, x - 3, y - 3, w + 6, h + 6, 'm'); R(g, x - 2, y - 2, w + 4, h + 4, 'F'); R(g, x - 4, y - 4, w + 8, 1, 'l'); R(g, x - 4, y - 4, 1, h + 8, 'l');
+      for (let i = 0; i < w + 8; i += 4) { R(g, x - 4 + i, y - 4, 2, 1, 'n'); R(g, x - 4 + i, y + h + 3, 2, 1, 'n'); } for (const [cx0, cy0] of [[x - 4, y - 4], [x + w + 3, y - 4], [x - 4, y + h + 3], [x + w + 3, y + h + 3]]) disc(g, cx0, cy0, 2, 'm'); R(g, x, y, w, h, '1'); };
+    const lady = (g, x, y) => { frame(g, x, y, 34, 44); R(g, x, y, 34, 44, 'A'); dither(g, x, y, 34, 44, '1', 0); disc(g, x + 17, y + 6, 10, 'f'); disc(g, x + 17, y + 2, 7, 'e'); R(g, x + 9, y + 36, 16, 8, 'u'); poly(g, [[x + 6, y + 44], [x + 11, y + 32], [x + 23, y + 32], [x + 28, y + 44]], 'u'); R(g, x + 14, y + 26, 6, 7, 'b'); disc(g, x + 17, y + 18, 7, 'b'); R(g, x + 10, y + 12, 14, 4, 'f'); R(g, x + 10, y + 12, 3, 12, 'f'); R(g, x + 21, y + 12, 3, 12, 'f'); R(g, x + 15, y + 24, 4, 1, 'q'); R(g, x + 13, y + 32, 8, 1, 'D'); for (let i = 0; i < 4; i++) R(g, x + 13 + i * 2, y + 33, 1, 1, 'D'); };
+    const lord = (g, x, y) => { frame(g, x, y, 34, 44); R(g, x, y, 34, 44, 'j'); dither(g, x, y, 34, 44, '1', 1); poly(g, [[x + 2, y + 44], [x + 8, y + 30], [x + 26, y + 30], [x + 32, y + 44]], '1'); R(g, x + 14, y + 30, 6, 14, 'D'); R(g, x + 16, y + 32, 2, 8, 'q'); disc(g, x + 17, y + 18, 8, 'b'); R(g, x + 9, y + 9, 16, 5, '9'); R(g, x + 9, y + 9, 3, 10, '9'); R(g, x + 22, y + 9, 3, 10, '9'); R(g, x + 12, y + 23, 10, 2, '8'); R(g, x + 10, y + 22, 3, 2, '8'); R(g, x + 21, y + 22, 3, 2, '8'); R(g, x + 15, y + 26, 4, 1, 'd'); R(g, x + 11, y + 14, 4, 1, '9'); R(g, x + 19, y + 14, 4, 1, '9'); };
+    const elder = (g, x, y) => { frame(g, x, y, 30, 38); R(g, x, y, 30, 38, 'f'); dither(g, x, y, 30, 38, '1', 0); poly(g, [[x + 1, y + 38], [x + 6, y + 27], [x + 24, y + 27], [x + 29, y + 38]], 'v'); disc(g, x + 15, y + 16, 8, 'a'); R(g, x + 8, y + 18, 14, 8, 'E'); R(g, x + 10, y + 26, 10, 4, 'E'); R(g, x + 9, y + 8, 12, 3, 'E'); R(g, x + 13, y + 21, 4, 1, 'e'); };
+    const hound = (g, x, y) => { frame(g, x, y, 40, 30); R(g, x, y, 40, 30, 'k'); dither(g, x, y, 40, 30, '1', 1); R(g, x + 6, y + 14, 22, 10, 'F'); R(g, x + 8, y + 24, 3, 6, 'F'); R(g, x + 22, y + 24, 3, 6, 'F'); R(g, x + 26, y + 8, 10, 9, 'F'); R(g, x + 34, y + 12, 5, 4, 'F'); R(g, x + 26, y + 7, 3, 8, 'e'); R(g, x + 38, y + 13, 1, 1, '0'); R(g, x + 3, y + 12, 4, 2, 'F'); };
+    const armour = (g, x) => { const y = 214; R(g, x - 8, y - 6, 18, 6, '1'); R(g, x - 7, y - 5, 16, 4, 'F'); R(g, x - 4, y - 30, 3, 24, '9'); R(g, x + 2, y - 30, 3, 24, '9'); R(g, x - 4, y - 30, 1, 24, '8'); R(g, x - 5, y - 8, 4, 2, '8'); R(g, x + 2, y - 8, 4, 2, '8');
+      poly(g, [[x - 7, y - 30], [x - 8, y - 50], [x + 9, y - 50], [x + 8, y - 30]], '9'); R(g, x - 6, y - 50, 3, 20, '8'); R(g, x - 7, y - 34, 16, 3, '8'); R(g, x - 12, y - 52, 6, 6, '9'); R(g, x + 7, y - 52, 6, 6, '9'); R(g, x - 12, y - 52, 6, 1, 'E'); R(g, x - 12, y - 46, 3, 14, '9'); R(g, x + 10, y - 46, 3, 14, '9');
+      disc(g, x, y - 58, 6, '9'); R(g, x - 6, y - 58, 13, 6, '9'); R(g, x - 4, y - 59, 9, 2, '1'); R(g, x - 3, y - 60, 7, 1, '1'); R(g, x - 5, y - 62, 3, 3, '8'); R(g, x - 1, y - 66, 3, 4, 'q'); R(g, x, y - 69, 2, 3, 'q');
+      R(g, x + 12, y - 92, 2, 92, 'F'); poly(g, [[x + 13, y - 100], [x + 10, y - 92], [x + 16, y - 92]], '8'); poly(g, [[x + 14, y - 90], [x + 22, y - 86], [x + 14, y - 80]], '8'); R(g, x + 9, y - 88, 3, 4, '8'); };
+    const bust = (g, x) => { const y = 214; R(g, x - 6, y - 40, 12, 40, '8'); R(g, x - 6, y - 40, 3, 40, 'E'); R(g, x - 8, y - 42, 16, 3, 'E'); R(g, x - 8, y - 3, 16, 3, 'E'); poly(g, [[x - 9, y - 42], [x - 6, y - 50], [x + 6, y - 50], [x + 9, y - 42]], 'E'); disc(g, x, y - 56, 6, 'E'); R(g, x - 6, y - 56, 3, 6, 'D'); R(g, x - 3, y - 57, 2, 1, '8'); R(g, x + 2, y - 57, 2, 1, '8'); R(g, x - 5, y - 63, 10, 3, '8'); };
+    const table = (g, x) => { const y = 214; R(g, x - 16, y - 30, 32, 4, '1'); R(g, x - 15, y - 29, 30, 2, 'e'); R(g, x - 15, y - 29, 30, 1, 'F'); for (const lx of [x - 13, x + 11]) { R(g, lx, y - 26, 2, 26, 'f'); R(g, lx - 1, y - 2, 4, 2, 'F'); } R(g, x - 14, y - 26, 28, 5, 'f');
+      R(g, x - 1, y - 48, 2, 18, 'n'); R(g, x - 4, y - 32, 8, 2, 'm'); for (const dx of [-8, 0, 8]) { R(g, x + dx - 1, y - 52 + (dx ? 4 : 0), 3, 3, 'm'); R(g, x + dx, y - 58 + (dx ? 4 : 0), 1, 6, 'D'); } R(g, x - 8, y - 46, 16, 2, 'n'); };
+    lady(mg, 40, 112); lord(mg, 210, 112); elder(mg, 420, 116); hound(mg, 540, 120);
+    armour(mg, 130); armour(mg, 330); bust(mg, 480); bust(mg, 610); table(mg, 270); table(mg, 590); table(mg, 30);
+  } else if (th === 'attic') {
+    // far: round windows in the gable ends, the storm outside them, and the clutter piled under the eaves in silhouette
+    // (trunks, stacked chairs, a dressmaker's dummy, a cradle); the windows' light is opened in the dark (drawDark)
+    const rwin = (g, x, y) => { disc(g, x, y, 22, '0'); disc(g, x, y, 20, 'F'); disc(g, x, y, 18, '1'); disc(g, x, y, 16, 'A'); for (let yy = -16; yy <= 16; yy++) if (yy > 2) { const w = Math.floor(Math.sqrt(256 - yy * yy)); R(g, x - w, y + yy, w * 2 + 1, 1, yy > 9 ? 'k' : '2'); }
+      disc(g, x - 6, y - 6, 5, 'E'); disc(g, x - 7, y - 7, 4, 'D'); R(g, x - 16, y - 1, 33, 2, '1'); R(g, x - 1, y - 16, 2, 33, '1'); for (let a = 0; a < 8; a++) line(g, x, y, x + Math.cos(a * 0.785) * 16, y + Math.sin(a * 0.785) * 16, '1'); disc(g, x, y, 3, '1');
+      for (let i = 0; i < 9; i++) line(g, x - 12 + i * 3, y - 12 + (i * 7) % 8, x - 14 + i * 3, y - 6 + (i * 7) % 8, '5'); };
+    rwin(fg, 120, 80); rwin(fg, 440, 80);
+    const pile = (g, x, h) => { for (let i = 0; i < 3; i++) { const w = 30 - i * 6, y = 214 - (i + 1) * h; R(g, x - w / 2 + i * 3, y, w, h, '0'); R(g, x - w / 2 + i * 3, y, w, 1, 'f'); R(g, x - w / 2 + i * 3 + 2, y + 3, 2, 2, 'F'); } };
+    pile(fg, 40, 10); pile(fg, 260, 12); pile(fg, 560, 9);
+    for (const x of [190, 360]) { R(fg, x, 160, 2, 54, '0'); R(fg, x + 14, 160, 2, 54, '0'); R(fg, x, 186, 16, 3, '0'); R(fg, x, 160, 16, 2, '0'); R(fg, x + 2, 144, 2, 18, '0'); R(fg, x + 12, 144, 2, 18, '0'); R(fg, x + 2, 144, 12, 2, '0'); R(fg, x + 3, 132, 2, 14, '0'); R(fg, x + 11, 132, 2, 14, '0'); }
+    { const x = 500; R(fg, x - 1, 170, 2, 44, '0'); R(fg, x - 6, 212, 12, 2, '0'); poly(fg, [[x - 8, 170], [x - 10, 150], [x - 6, 130], [x + 6, 130], [x + 10, 150], [x + 8, 170]], '0'); disc(fg, x, 128, 4, '0'); }
+    // mid: the attic's lumber, under dust sheets and cobwebs: sheeted chairs and a sheeted wardrobe, a rocking horse
+    // (drawn live: it rocks), a dressmaker's dummy with a dress pinned on it, a birdcage, old trunks with straps, a
+    // stack of framed canvases, and a broom
+    R(mg, 0, 214, 640, 26, 'e'); for (let x = 0; x < 640; x += 12) { R(mg, x, 214, 1, 26, 'f'); R(mg, x + 4, 216 + (x * 7) % 18, 2, 1, 'F'); } R(mg, 0, 214, 640, 1, 'F');
+    const sheet = (g, x, w, h) => { const y = 214; poly(g, [[x - 2, y], [x, y - h + 6], [x + 6, y - h], [x + w - 6, y - h], [x + w, y - h + 6], [x + w + 2, y]], '9'); R(g, x + 2, y - h + 2, 3, h - 4, '8'); for (let i = 0; i < 4; i++) line(g, x + 8 + i * (w - 16) / 3, y - h + 6, x + 4 + i * (w - 8) / 3, y, i & 1 ? '8' : '1');
+      for (let i = 0; i < w + 4; i += 4) R(g, x - 2 + i, y - 2 + ((i >> 2) & 1), 3, 2, '1'); R(g, x + 6, y - h, w - 12, 1, 'E'); };
+    const dummy = (g, x) => { const y = 214; R(g, x - 1, y - 40, 2, 40, 'f'); R(g, x - 8, y - 2, 16, 2, 'f'); poly(g, [[x - 7, y - 40], [x - 9, y - 58], [x - 6, y - 70], [x + 6, y - 70], [x + 9, y - 58], [x + 7, y - 40]], 'F'); disc(g, x, y - 73, 3, 'f');
+      poly(g, [[x - 6, y - 62], [x + 6, y - 62], [x + 14, y - 26], [x - 14, y - 26]], 'v'); R(g, x - 6, y - 62, 12, 3, 'u'); for (let i = 0; i < 5; i++) R(g, x - 12 + i * 6, y - 30, 2, 4, 'u'); R(g, x - 4, y - 50, 1, 20, 'H'); R(g, x + 4, y - 48, 1, 18, 'H'); };
+    const trunk = (g, x, w) => { const y = 214; R(g, x, y - 20, w, 20, '1'); R(g, x + 1, y - 19, w - 2, 18, 'e'); fill(g, 'e'); g.beginPath(); g.ellipse(x + w / 2, y - 20, w / 2, 6, 0, Math.PI, 0); g.fill(); R(g, x + 1, y - 20, w - 2, 1, 'F'); for (const sx of [x + 6, x + w - 9]) R(g, sx, y - 25, 3, 25, 'f'); R(g, x + w / 2 - 2, y - 14, 4, 4, 'm'); R(g, x, y - 10, w, 1, 'f'); };
+    const cage = (g, x) => { const y = 154; R(g, x, y - 30, 1, 30, '9'); disc(g, x, y + 2, 2, '9'); for (let i = -8; i <= 8; i += 3) { line(g, x, y + 2, x + i, y + 10, '9'); R(g, x + i, y + 10, 1, 18, '9'); } R(g, x - 9, y + 28, 19, 2, '9'); R(g, x - 4, y + 18, 9, 1, 'F'); };
+    const canv = (g, x) => { for (let i = 0; i < 4; i++) { const w = 26 - i * 2, h = 34 - i * 3, xx = x + i * 5; R(g, xx, 214 - h, w, h, i & 1 ? 'F' : 'e'); R(g, xx + 2, 214 - h + 2, w - 4, h - 4, ['A', 'j', 'r', 'H'][i]); R(g, xx + 2, 214 - h + 2, w - 4, 1, '1'); } };
+    const broom = (g, x) => { line(g, x, 214 - 6, x + 18, 214 - 70, 'F', 2); poly(g, [[x - 6, 214], [x - 2, 200], [x + 4, 202], [x + 6, 214]], 'n'); for (let i = 0; i < 5; i++) R(g, x - 4 + i * 2, 204, 1, 10, 'e'); };
+    sheet(mg, 20, 40, 40); sheet(mg, 140, 30, 64); sheet(mg, 330, 56, 30); sheet(mg, 470, 34, 44); dummy(mg, 110); dummy(mg, 610); trunk(mg, 200, 40); trunk(mg, 410, 34); trunk(mg, 540, 46); cage(mg, 260); cage(mg, 520); canv(mg, 280); broom(mg, 395);
+    // cobwebs in the corners where the rafters meet the purlin
+    const web = (g, x, y, r) => { for (let a = 0; a < 5; a++) line(g, x, y, x + Math.cos(a * 0.39) * r, y + Math.sin(a * 0.39) * r, '8'); for (let k = 1; k <= 3; k++) for (let a = 0; a < 4; a++) line(g, x + Math.cos(a * 0.39) * r * k / 3.4, y + Math.sin(a * 0.39) * r * k / 3.4, x + Math.cos((a + 1) * 0.39) * r * k / 3.4, y + Math.sin((a + 1) * 0.39) * r * k / 3.4, '9'); };
+    for (const x of [50, 230, 430, 600]) web(mg, x, 108, 22);
   } else if (th === 'manor') {
     // the hill with the manor far off, dead trees and graves
     for (let x = 0; x < 640; x++) { const y = 150 - Math.round(Math.sin(x / 640 * Math.PI * 2) * 18 + Math.sin(x / 101) * 4); R(fg, x, y, 1, 240 - y, '1'); }
@@ -1370,6 +1446,19 @@ const G = {
       for (const yy of [y - 46, y - 24, y - 4]) { const x0 = Math.min(hx, hx + w); g.fillRect(x0, yy, Math.abs(w) + 1, 2); }
       R(g, hx + Math.round(w * 0.5) - 3, y - 36, 7, 7, '0'); R(g, hx + Math.round(w * 0.5) - 2, y - 35, 5, 5, '1'); R(g, hx + Math.round(w * 0.5), y - 33, 1, 1, '9'); }
   },
+  // lightning outside the attic windows: a double flash every so often, as a level 0..3 (3 = brightest), from the frame
+  // count alone (nothing is stepped: drawn the same in the run-ahead)
+  atticFlash() { const t = this.S.frame % 420; return t < 4 ? 3 : t < 8 ? 1 : t > 14 && t < 18 ? 2 : t >= 18 && t < 26 ? 1 : 0; },
+  // the rocking horse: dappled grey on red rockers, a mane of string, rocking by angle a
+  drawRockHorse(g, x, y, a) {
+    g.save(); g.translate(x, y - 4); g.rotate(a);
+    fill(g, 'q'); g.beginPath(); g.ellipse(0, -6, 30, 10, 0, 0.15, Math.PI - 0.15); g.lineWidth = 3; g.strokeStyle = PAL['q']; g.stroke(); g.lineWidth = 1; g.strokeStyle = PAL['r']; g.beginPath(); g.ellipse(0, -4, 30, 10, 0, 0.2, Math.PI - 0.2); g.stroke();
+    for (const lx of [-16, -10, 10, 16]) R(g, lx - 1, -24, 3, 18, '8');
+    R(g, -18, -34, 36, 12, '1'); R(g, -17, -33, 34, 10, 'E'); for (let i = 0; i < 7; i++) R(g, -14 + i * 5, -31 + (i & 1) * 3, 2, 2, '9');
+    poly(g, [[12, -32], [20, -48], [26, -50], [30, -44], [24, -40], [20, -30]], 'E'); R(g, 25, -47, 2, 2, '0'); R(g, 28, -43, 2, 1, '9'); for (let i = 0; i < 6; i++) R(g, 16 + i, -48 + i * 3, 2, 3, 'F');
+    R(g, -24, -32, 7, 2, 'F'); R(g, -26, -30, 3, 6, 'F'); R(g, -6, -36, 12, 3, 'q'); R(g, -4, -38, 8, 2, 'n');
+    g.restore();
+  },
   drawBigWheel(g, x, y) {
     const R0 = 104, f = this.S.frame, a0 = f / 900;
     if (x < -R0 - 30 || x > SW + R0 + 30) return;
@@ -1524,6 +1613,30 @@ const G = {
         disc(g, Math.round(wx), Math.round(wy), fl ? 3 : 2, 'i'); disc(g, Math.round(wx), Math.round(wy) - 1, 2, 'C'); R(g, Math.round(wx), Math.round(wy) - (fl ? 4 : 3), 1, 2, 'B'); R(g, Math.round(wx), Math.round(wy) - 1, 1, 1, '7'); }
       for (let k = 0; k < 3; k++) { const per = 520 + k * 130, t = (f + k * 190) % per, x = SW + 20 - t * 0.9, y = 40 + k * 14 + Math.sin(t / 30 + k) * 4 - Math.round(S.cam.y * 0.05); if (x < -20) continue; const up = ((f >> 3) + k) & 1;
         R(g, Math.round(x) - 2, Math.round(y), 5, 2, '0'); R(g, Math.round(x) - 4, Math.round(y), 2, 1, '0'); line(g, Math.round(x), Math.round(y), Math.round(x) + 3, Math.round(y) + (up ? -4 : 3), '0'); line(g, Math.round(x), Math.round(y), Math.round(x) - 2, Math.round(y) + (up ? -4 : 3), '0'); R(g, Math.round(x) + 3, Math.round(y), 2, 1, '0'); }
+    } else if (th === 'halls') {
+      // moonlight falls through the windows in long shafts with dust turning in it, the candles flicker, and the eyes
+      // in the portraits follow the cart down the gallery
+      const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15), mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35);
+      g.globalAlpha = 0.16; fill(g, '6'); for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; for (let yy = 0; yy < 120; yy += 2) { const y = 60 + fy + yy, sh = yy * 0.9; g.fillRect(Math.round(x0 + 4 + sh), y, 36, 2); } } g.globalAlpha = 1;
+      fill(g, '6'); for (let i = 0; i < 24; i++) { const base = fo + (i % 2) * 640, wx = [60, 220, 380, 540][i % 4], yy = (i * 29 + (f >> 1)) % 120, x = base + wx + 8 + yy * 0.9 + (i * 13) % 28 + Math.sin(f / 40 + i) * 2, y = 60 + fy + yy; if (x > -2 && x < SW + 2 && ((f >> 4) + i) % 3) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
+      for (const base of [mo, mo + 640]) for (const tx of [270, 590, 30]) { const x = base + tx; if (x < -20 || x > SW + 20) continue; for (const dx of [-8, 0, 8]) { const y = 214 - 58 + (dx ? 4 : 0) + my, k = (f + dx * 3 + tx) % 11 < 5; R(g, x + dx, y - 3, 1, 3, k ? 'n' : 'm'); R(g, x + dx, y - 2, 1, 2, 'l'); if (k) R(g, x + dx + (dx < 0 ? -1 : 1) * 0, y - 4, 1, 1, 'n');
+        g.globalAlpha = 0.12; disc(g, x + dx, y - 2, 6, 'l'); g.globalAlpha = 1; } }
+      const ccx = S.C.x - cx, ccy = S.C.y - S.cam.y - 14;
+      for (const base of [mo, mo + 640]) for (const [px, py, sep] of [[40 + 13, 112 + 18, 8], [210 + 13, 112 + 17, 8], [420 + 11, 116 + 15, 8], [540 + 30, 120 + 11, 0]]) { const x = base + px, y = py + my; if (x < -20 || x > SW + 20) continue;
+        const dx = Math.max(-1, Math.min(1, Math.round((ccx - x) / 50))), dy = Math.max(0, Math.min(1, Math.round((ccy - y) / 60)));
+        for (const ex of sep ? [0, sep] : [0]) { R(g, x + ex - 1, y, 3, 2, 'D'); R(g, x + ex + dx, y + dy, 1, 1, '0'); } }
+    } else if (th === 'attic') {
+      // the storm beats on the round windows (rain streaming down the glass, a flash now and then: the flash lights
+      // the whole attic for a moment, drawDark), dust turns in the moonlight under them, the rocking horse rocks on its
+      // own, and a spider lets itself down on its thread
+      const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15), mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), fl = this.atticFlash();
+      for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -40 || x > SW + 40) continue;
+        if (fl) { disc(g, x, y, 16, fl > 2 ? '7' : '6'); R(g, x - 16, y - 1, 33, 2, '1'); R(g, x - 1, y - 16, 2, 33, '1'); }
+        fill(g, '5'); for (let i = 0; i < 10; i++) { const rx = x - 14 + (i * 7) % 28, ry = y - 14 + ((f * 2 + i * 13) % 28); if ((rx - x) ** 2 + (ry - y) ** 2 < 196) g.fillRect(rx, ry, 1, 3); }
+        g.globalAlpha = 0.14; fill(g, '6'); for (let yy = 0; yy < 110; yy += 2) g.fillRect(Math.round(x - 14 - yy * 0.35), y + 16 + yy, 28 + Math.round(yy * 0.4), 2); g.globalAlpha = 1;
+        fill(g, '6'); for (let i = 0; i < 10; i++) { const yy = (i * 23 + (f >> 1)) % 110, dx = (i * 11) % 28 + Math.sin(f / 30 + i) * 3; if (((f >> 4) + i) % 3) g.fillRect(Math.round(x - 14 - yy * 0.35 + dx), y + 16 + yy, 1, 1); } }
+      for (const base of [mo, mo + 640]) { const x = base + 300, y = 214 + my; if (x > -40 && x < SW + 40) this.drawRockHorse(g, x, y, Math.sin(f / 22) * 0.22); }
+      for (const base of [mo, mo + 640]) for (const [sx, ph] of [[70, 0], [450, 90]]) { const x = base + sx, t = (f + ph) % 360, d = t < 180 ? t / 180 : 1 - (t - 180) / 180, y0 = 110 + my, y = y0 + Math.round(d * 60); if (x < -10 || x > SW + 10) continue; R(g, x, y0, 1, y - y0, '9'); R(g, x - 2, y, 5, 3, '0'); R(g, x - 1, y - 1, 3, 1, '0'); for (const lx of [-4, -3, 3, 4]) R(g, x + lx, y + ((f >> 3) + lx & 1), 1, 2, '0'); R(g, x - 1, y + 1, 1, 1, 'p'); R(g, x + 1, y + 1, 1, 1, 'p'); }
     } else if (th === 'manor') { // rain and the odd flash of lightning
       if (f % 400 < 6 && (f % 400) % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
       for (let i = 0; i < 40; i++) { const x = (i * 83 + f * 3) % 340 - 10, y = (i * 47 + f * 7) % 230 - 10; R(g, x, y, 1, 4, '4'); }
@@ -1695,10 +1808,14 @@ const G = {
     const S = this.S, cx = S.cam.x, cy = S.cam.y, L = this.L;
     if (!this._dk) this._dk = canvas(SW, PH);
     const [c, d] = this._dk;
-    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = 0.86; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
+    // (the attic: a lightning flash outside thins the dark for a moment, all over)
+    const afl = L.attic ? this.atticFlash() : 0;
+    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = [0.86, 0.6, 0.35, 0.1][afl]; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
     d.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { d.globalAlpha = a; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
     const C = S.C;
+    // the attic's round windows, and the moonlight falling from them in a slanting shaft
+    if (L.attic) { const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15); for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -90 || x > SW + 60) continue; hole(x, y, 22, 0.8); d.globalAlpha = 0.4; d.beginPath(); d.moveTo(x - 14, y + 12); d.lineTo(x + 14, y + 12); d.lineTo(x + 14 - 110 * 0.35 + 44, y + 126); d.lineTo(x - 14 - 110 * 0.35, y + 126); d.closePath(); d.fill(); } }
     hole(C.x - cx, C.y - cy - 14, 20, 0.85);
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
     if (this.beamOn()) { const bf = this.beamField(); d.globalAlpha = 1; if (bf.w && bf.h) d.drawImage(this._hc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); }
