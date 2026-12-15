@@ -88,6 +88,39 @@ body.fs.showtop #top{transform:none}
 .card .err{color:var(--pink);text-align:center;margin:10px 0 0}
 @media (hover:hover) and (pointer:fine) and (min-width:760px){.card{width:min(540px,calc(100vw - 40px));padding:26px 26px}.card h2{font-size:28px}.card .mi{font-size:19px;padding:14px}.card .keys{font-size:15px}}
 html[dir=rtl] .card{direction:rtl}
+/* a touch screen held sideways or turned (app.js lsp / placeTop, as BITBOX ARCADE): the bar folds away, its icons stand in two
+   short columns at the left and right edges, the screen takes the whole height, the controls sit low in the margins */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+body.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
+body.lsp{--hdr:0px}
+body.lsp #top{bottom:0;height:auto;padding:0;background:none;border:0;pointer-events:none}
+body.lsp #top>*{pointer-events:auto}
+body.lsp #top .brand,body.lsp #top .ttl,body.lsp #top .sp{display:none}
+body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.74)}
+body.lsp #top #btnRot,body.lsp #top #btnHelp,body.lsp #top #btnSave{left:calc(var(--sl) + 8px)}
+body.lsp #top #btnPause,body.lsp #top #btnOpt,body.lsp #top .home{right:calc(var(--sr) + 8px)}
+body.lsp .pop{top:8px;right:calc(var(--sr) + 52px);max-height:calc(100% - 16px);overflow:auto}
+body.lsp .card{max-height:calc(100% - 16px)}
+body.lsp #pad,body.rot.lsp #pad{align-items:flex-end;padding:0 calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px)}
+body.lsp #pad .btns{gap:12px}
+body.lsp #pad .pb.c2{margin-bottom:22px}
+/* SELECT / START: up the left margin, over the stick's place, under the icons */
+body.lsp #pad .smalls{position:absolute;left:calc(var(--sl) + 8px);bottom:calc(var(--dp) + 20px);flex-direction:column;gap:10px}
+body.lsp #pad.half .smalls{bottom:4px}
+body.lsp #pad .sb{min-width:58px;padding:0 8px;font-size:11px}
+#pad.over .dpad,#pad.over .pb,#pad.over .sb{opacity:.6}
+#pad.over .pb.on{opacity:.85}
+#pad.pghost .dpad,#pad.pghost .pb{opacity:1}
+#pad.pghost .dpad{background:rgba(20,15,45,.18);box-shadow:inset 0 0 0 2px rgba(220,210,255,.42)}
+#pad.pghost .dpad i{opacity:.4}
+#pad.pghost .dpad b{background:rgba(255,90,120,.28);box-shadow:inset 0 0 0 2px rgba(255,140,160,.6)}
+#pad.pghost .pb{background:rgba(10,6,25,.16);text-shadow:0 1px 2px #000;color:#efeaff}
+#pad.pghost .pb.c1{color:#7fe3f7;box-shadow:inset 0 0 0 2.5px rgba(46,196,230,.75)}
+#pad.pghost .pb.c2{color:#ffd23f;box-shadow:inset 0 0 0 2.5px rgba(255,210,63,.75)}
+#pad.pghost .pb.c3{color:#ff8fa3;box-shadow:inset 0 0 0 2.5px rgba(255,77,109,.75)}
+#pad.pghost .pb.on{transform:none;background:rgba(255,255,255,.22)}
+#pad.pghost .pb small{font-size:10px}
+#pad.pghost .sb{background:rgba(10,6,25,.5)}
 /* turned sideways (app.js applyRot): the phone's top edge is on the left */
 body.rot{position:fixed;top:0;left:0;overflow:hidden;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
 body.rot #top{padding-left:max(10px,env(safe-area-inset-top));padding-right:max(10px,env(safe-area-inset-bottom))}
