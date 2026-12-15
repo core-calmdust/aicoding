@@ -115,8 +115,11 @@ Object.assign(G, {
   // yet full power still wins faster: guns × bite on a boss ≈ 1.7 at P1, 2.3 at P2, 2.5–3 at P3 (the spread)
   pRank() { const p = this.S.power; return this.S.tut || p >= 3 ? 0 : p === 2 ? 1 : 2; },
   // (こあ「ランク調整は道中もした方が良い」) on the way the planes take the same deeper bite, a little less of it
-  pBite(road) { return (road ? [1, 1.1, 1.45] : [1, 1.15, 1.7])[this.pRank()]; },
-  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * [1, 1.05, 1.12][this.pRank()] * [1, 1.08, 1.16][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.25, 1.1, 1.1, 1.1, 1.1][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」)
+  // …but from the 2nd round on (and on ARCADE, which plays as the 2nd) only 0.4 of it (こあ2 2026-12-16「2、3周目のランク、Pが
+  // 少ない時に効き過ぎ（ACモードも）」「弱くなりすぎてる」): a ship that has lost its guns there should still be in a real fight
+  rkMul(a) { return 1 + (a[this.pRank()] - 1) * (this.loopN() >= 2 ? 0.4 : 1); },
+  pBite(road) { return this.rkMul(road ? [1, 1.1, 1.45] : [1, 1.15, 1.7]); },
+  fm() { const S = this.S; return BOSS_FM[S.stage] / (1 + 0.07 * this.lv()) * (S.gm === 'arcade' ? 0.92 : 1) * (this.loopN() >= 2 ? 0.85 : 1) * (S.boss.hp < S.boss.max * 0.4 ? 0.85 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.04, 1.08][this.arcEase()] * (S.gm === 'arcade' && !S.tut && S.round === 1 ? [1.25, 1.1, 1.1, 1.1, 1.1][S.stage] : 1) / BB.rk(S, 0.07); },   // ARCADE's 1st round: a little less (こあ2 2026-12-15「全体的にもう少し球数を抑えて」)
   shootAt(x, y, k, spd) { this.aimed(x, y, k, spd); },
 
   /* ======================= 1 THUNDERHEAD: the armoured cruiser ======================= */
@@ -484,8 +487,12 @@ Object.assign(G, {
       //   1 TRIDENT — three sight lines, then streams down all three at once (sit in a gap, and change gap as they close)
       //   2 STARSHELL — three slow shells lobbed in a fan that burst into rings of shards at the ship's distance
       // and between them the deck guns along the keel drop a short fan, so the wait is never empty.
-      const ram = this.part('ram'), per = Math.round(200 * fm), mv = ((B.t / per) | 0) % 3, ax = S.cam + P.x - ram.x, aim = Math.atan2(P.y - ram.y, ax);
-      if (cyc === 6) {
+      // One move at a time: the next starts only after the last has fired its last shell and a rest (shorter as the fire rate
+      // rises) has passed — never on a clock, which at the later rounds' pace began a move over one still running
+      const ram = this.part('ram'), per = Math.round(200 * fm), ax = S.cam + P.x - ram.x, aim = Math.atan2(P.y - ram.y, ax);
+      const idle = !(B.ramT > 0) && !(B.ramS > 0); if (idle) B.ramW = (B.ramW == null ? 30 : B.ramW) - 1;
+      if (idle && B.ramW <= 0) {
+        const mv = (B.ramN = (B.ramN || 0) + 1) % 3; B.ramW = Math.max(24, Math.round(per * 0.4));
         B.ramMv = mv; B.ramA = aim; B.ramT = mv === 1 ? 46 : 40; Chip.sfx('charge');
         B.ramAs = mv === 1 ? [aim - 0.42, aim, aim + 0.42] : mv === 2 ? [aim - 0.42, aim, aim + 0.42] : [aim];
       }
@@ -493,9 +500,9 @@ Object.assign(G, {
       if (B.ramS > 0) {
         B.ramS--; const v = 2.6 * this.bulletV(), shot = (a, sp) => S.eb.push({ x: ram.x, y: ram.y, vx: Math.cos(a) * v * (sp || 1), vy: Math.sin(a) * v * (sp || 1), k: 'big', t: 0 });
         if (B.ramMv === 0) { B.ramA += clamp(H.angDiff(B.ramA, aim), -0.007, 0.007); B.ramAs = [B.ramA]; if (B.ramS % 4 === 0) { shot(B.ramA); Chip.sfx('flak'); } }
-        else if (B.ramMv === 1) { if (B.ramS % 5 === 0) { for (const a of B.ramAs) shot(a); Chip.sfx('flak'); } }
+        else if (B.ramMv === 1) { if (B.ramS % 5 === 0) { for (const a of B.ramAs || []) shot(a); Chip.sfx('flak'); } }
         else if (B.ramS % 10 === 0) {   // one lobbed shell at a time, left of the fan to right; each bursts a little short of where the ship was, so the ring can be read
-          const a = B.ramAs[2 - B.ramS / 10], d = Math.hypot(ax, P.y - ram.y), sp = 0.55;
+          const a = (B.ramAs || [B.ramA, B.ramA, B.ramA])[2 - B.ramS / 10], d = Math.hypot(ax, P.y - ram.y), sp = 0.55;
           S.eb.push({ x: ram.x, y: ram.y, vx: Math.cos(a) * v * sp, vy: Math.sin(a) * v * sp, k: 'big', t: 0, burstAt: Math.round(clamp(d - 44, 50, 200) / (v * sp)) }); Chip.sfx('flak');
         }
         if (B.ramS === 0) { B.ramAs = null; B.keelT = 16; }

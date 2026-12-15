@@ -320,11 +320,11 @@ const G = {
   arcQ() { const S = this.S; if (S.gm !== 'arcade' || S.tut || S.round !== 1 || (S.boss && !S.bossDone)) return 1;
     const q = ARC_Q[S.stage]; return S.stage === 0 ? q * Math.min(1, ARC_OPEN[0] + (1 - ARC_OPEN[0]) * S.cam / ARC_OPEN[1]) : q; },   // the rounds add new patterns (loopN), so the pace climbs less
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
-  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]) * [1, 0.96, 0.92][this.arcEase()] * BB.rk(S, 0.05); },   // (× the operator's DIP rank, core.js BB.rk — not pRank, the run's own)
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]) * [1, 0.98, 0.96][this.arcEase()] * BB.rk(S, 0.05); },   // (× the operator's DIP rank, core.js BB.rk — not pRank, the run's own)
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
   loopN() { const S = this.S; return S.tut ? 1 : this.dRound(); },
-  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()] * [1, 1.12, 1.25][this.arcEase()] / (0.4 + 0.6 * this.arcQ()) / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.06, 1.12][this.arcEase()] / (0.4 + 0.6 * this.arcQ()) / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
@@ -694,7 +694,7 @@ const G = {
     // the return fire of the later rounds: a slow shot at the ship as it falls (half the small ones in the 2nd round, all of them
     // from the 3rd, a three-way from the 4th); never from close by, never at the edge where it could not be seen coming
     const L = this.loopN(), sx0 = e.x - S.cam;
-    if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.7 : LOOP_RET) * [1, 0.8, 0.6][this.arcEase()] * this.arcQ())) {
+    if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.7 : LOOP_RET) * [1, 0.9, 0.8][this.arcEase()] * this.arcQ())) {
       if (L >= 4) this.spread(e.x, e.y, 3, 0.3, 'ebul', 0.6); else this.aimed(e.x, e.y, 'ebul', 0.62);
     }
     if (e.k === 'kite') { this.radial(e.x, e.y + 22, 8, 'shard', 0.9, 0.2); S.fx.push({ k: 'flash', x: e.x, y: e.y + 22, t: 12, r: 16 }); }

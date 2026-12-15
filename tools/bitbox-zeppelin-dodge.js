@@ -98,16 +98,16 @@ const RUN = ([stage, mode, road, botSrc, gm, round, power]) => {
 
 // --full: the whole game from 1-1 as a player would (no topping up, the power as it is earned, crates and airmen picked up):
 // misses and the hull left at each stage clear, and where it ended
-const FULL = ([botSrc, gm, seed]) => {
+const FULL = ([botSrc, gm, seed, round, power]) => {
   const G = ZepGame, IN = BB.IN; window.__stop = true; Math.random = (() => { let x = seed * 2654435761 >>> 0 || 1; return () => ((x ^= x << 13, x ^= x >>> 17, x ^= x << 5) >>> 0) / 4294967296; })();
-  G.newGame(gm); G.loadStage(true);
+  G.newGame(gm); G.S.round = round; if (power > 1) G.S.power = power; G.loadStage(true);
   const bot = eval('(' + botSrc + ')')('full'), log = []; let f = 0, miss = 0, sm = 0;   // (S.miss counts the stage's only)
   for (; f < 60 * 60 * 25; f++) {
     const S = G.S;
     if (S.mode === 'play') { const K = bot(f); for (const k of ['u', 'd', 'l', 'r', 'a']) { if (K[k]) { if (!IN.held[k]) IN.press[k] = true; IN.held[k] = 8; } else IN.held[k] = 0; } }
     else for (const k of ['u', 'd', 'l', 'r', 'a']) IN.held[k] = 0;
     if (S.mode === 'clear' && S.t === 150) { log.push(`${S.round}-${S.stage + 1} clear  miss ${sm}  hull ${Math.round(S.hull)}  P${S.power}  crew ${S.crew}`); sm = 0; }
-    if (S.mode === 'ending') return { res: 'ALL CLEAR', miss, log, min: +(f / 3600).toFixed(1) };
+    if (S.mode === 'ending' || S.round > round) return { res: 'ALL CLEAR', miss, log, min: +(f / 3600).toFixed(1) };
     if (S.mode === 'continue' || S.mode === 'gameover') return { res: `GAME OVER at ${S.round}-${S.stage + 1}`, miss, log, min: +(f / 3600).toFixed(1) };
     if (S.mode === 'dying' && S.t === 1) { miss++; sm++; } if (S.mode === 'dying' && S.t === 1) log.push(`  miss at ${S.round}-${S.stage + 1} ${S.boss && !S.bossDone ? 'boss' : 'stage'}`);
     G.step(); IN.endStep();
@@ -124,7 +124,7 @@ const FULL = ([botSrc, gm, seed]) => {
     for (let n = 0; n < runs; n++) jobs.push((async () => {
       const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
       await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
-      const r = await p.evaluate(FULL, [BOT.toString(), gm, n + 1]); await p.close();
+      const r = await p.evaluate(FULL, [BOT.toString(), gm, n + 1, round, power]); await p.close();
       return `${gm} run ${n + 1}: ${r.res}  misses ${r.miss}  (${r.min} min)\n    ` + r.log.join('\n    ');
     })());
     for (const line of await Promise.all(jobs)) console.log(line);
