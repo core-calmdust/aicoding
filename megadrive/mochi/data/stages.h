@@ -8,7 +8,7 @@ typedef struct { const s16 *ops; const char *name; u8 theme, music; u16 bonus, t
 #define N_TUT 10
 #define N_STAGEDEFS 16
 #define BONUS_TOP 196
-#define BONUS_TIME 1800
+#define BONUS_TIME 1440
 #define N_BONUS_DANGO 38
 #define TH_BAMBOO 0
 #define TH_SHRINE 1
