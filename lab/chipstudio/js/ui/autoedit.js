@@ -3,7 +3,8 @@
      { id, k, track() (the channel's track, made if it has none), tx(t) / xt(x), y(v) / v(y) (CS.AUTO[k]'s range),
        x0 / x1 (the drawn span), top / bot, len (the song's end), snap(t) }
    Tools: select (a point: pick and drag, Shift adds; a segment: bend it; elsewhere a box), draw (freehand; Shift: a
-   straight line), erase, curve (bend a segment wherever it is grabbed). A double-click puts a point in or takes one
+   straight line), erase, curve (bend a segment wherever it is grabbed). A point pressed with any tool is dragged as
+   the select tool drags it (the eraser takes it away if it is let go without moving). A double-click puts a point in or takes one
    out. The undo steps and the sound go through the app (begin / commit / touched). */
 (function (G) {
 'use strict';
@@ -90,12 +91,18 @@ class AutoEdit {
   // the pointer over the line with no button: what it is over, and the cursor that says what a press does
   over(V, x, y, tool) {
     const h = this.hit(V, x, y); const ch = h !== this.hover; this.hover = h;
-    const cur = h ? (tool === 'select' ? 'grab' : 'default') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') ? 'ns-resize' : tool === 'draw' ? 'crosshair' : tool === 'erase' ? 'cell' : 'default';
+    const cur = h ? (this.drag && this.drag.mode === 'move' ? 'grabbing' : 'grab') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') ? 'ns-resize' : tool === 'draw' ? 'crosshair' : tool === 'erase' ? 'cell' : 'default';
     return { changed: ch, cursor: cur };
   }
   down(V, e, tool, x, y) {
     const A = this.app, tAt = xx => Math.max(0, Math.min(V.len, Math.round(V.xt(xx))));
     this.V = V; const sel = this.selOf(V), hit = this.hit(V, x, y);
+    // a point under the pointer is dragged whatever the tool (only the select tool's Shift adds to the picks); the
+    // eraser's press that does not move takes it away
+    if (hit && tool !== 'select') {
+      if (!sel.has(hit)) { sel.clear(); sel.add(hit); }
+      A.begin(); this.drag = { mode: 'move', pt: hit, x0: x, y0: y, orig: [...sel].map(q => [q, q[0], q[1]]), tap: tool === 'erase' }; return true;
+    }
     if (tool === 'curve') {
       const seg = this.seg(V, x, y, false); if (!seg) { this.drag = { mode: 'none' }; return true; }
       A.begin(); const P = this.pts(V), nx = P[P.indexOf(seg) + 1]; this.drag = { mode: 'bend', seg, c0: seg[2] || 0, y0: y, up: nx[1] >= seg[1] }; return true;
@@ -122,6 +129,7 @@ class AutoEdit {
     const D = this.drag, A = this.app; if (!D) return false; V = this.V || V;
     const tAt = xx => Math.max(0, Math.min(V.len, Math.round(V.xt(xx)))), tr = V.track();
     if (D.mode === 'move') {
+      if (!D.moved && Math.hypot(x - D.x0, y - D.y0) < 3) return true; D.moved = true;
       // the picks move together: by the grid (Alt: free) for the one held, within the points around them
       const P = tr.auto[V.k], sel = this.sel, held = D.orig.find(o => o[0] === D.pt), R = CS.AUTO[V.k];
       let dt = Math.round((e.altKey ? V.xt(x) - V.xt(D.x0) + held[1] : V.snap(V.xt(x) - V.xt(D.x0) + held[1])) - held[1]);
@@ -160,6 +168,7 @@ class AutoEdit {
   up() {
     const D = this.drag, V = this.V; this.drag = null; if (!D) return false;
     if (D.mode === 'none' || D.mode === 'band') return true;
+    if (D.mode === 'move' && D.tap && !D.moved) { this.remove(V, q => q !== D.pt); this.sel.delete(D.pt); this.hover = null; }
     this.tidy(V); this.app.commit(); this.app.touched(); return true;
   }
   /* the line drawn in a box: o = { g, x0, x1, top, bot, fill (the area under it), points (its handles), scale (marks
