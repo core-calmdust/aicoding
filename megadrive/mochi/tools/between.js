@@ -366,7 +366,8 @@ function introPic(t, o) {   // o: { ja, st: the stage (0..4) whose number, seal 
       const k = K.k(T, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);
       if (k < 1) D.rect(sx + 3, sy + 3, sz, sz, 'E');
       D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 2, sy + 2, sz - 4, sz - 4, 'D'); D.px(sx, sy, 'D'); D.px(sx + sz - 1, sy + sz - 1, 'D'); D.px(sx + sz - 1, sy + 3, 'p'); D.px(sx + 4, sy + sz - 1, 'p');
-      if (k >= 1) { if (o.st >= 0) D.text(String(o.st + 1), 275, by + 3, 'D', { a: 'c', s: 2, sh: false }); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
+      if (k >= 1) { g.kingCrest(274, by + 10); D.rect(sx + 5, sy + 6, 1, 3, 'p');   // (the King's crest, not the number: the arcade's game.js kingCrest)
+        D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
     }
     if (T > 34 && o.st >= 0) {
       const name = A.STAGES[o.st].name, ry = by + 28, w = D.tw(name) + 28, k = K.out(K.k(T, 34, 46)), rw = Math.round(w * k), rx = 160 - (rw >> 1);

@@ -171,7 +171,8 @@ module.exports = function (X) {
     const by = BY, k = K.k(t, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);
     if (k < 1) D.rect(sx + 3, sy + 3, sz, sz, 'E');
     D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 2, sy + 2, sz - 4, sz - 4, 'D'); D.px(sx, sy, 'D'); D.px(sx + sz - 1, sy + sz - 1, 'D'); D.px(sx + sz - 1, sy + 3, 'p'); D.px(sx + 4, sy + sz - 1, 'p');
-    if (k >= 1) { D.text(String(st + 1), 275, by + 3, 'D', { a: 'c', s: 2, sh: false }); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); } });
+    if (k >= 1) { game('en').kingCrest(274, by + 10); D.rect(sx + 5, sy + 6, 1, 3, 'p');   // (the King's crest, not the number: the arcade's game.js kingCrest)
+      D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); } });
   for (let st = 0; st < 5; st++) for (let t = 35; t <= 46; t++) scr(`cd_rib${st}_${t}`, CB, () => {
     const name = A.STAGES[st].name, ry = BY + 28, w = D.tw(name) + 28, k = K.out(K.k(t, 34, 46)), rw = Math.round(w * k), rx = 160 - (rw >> 1);
     D.rect(rx, ry, rw, 13, 'H'); D.rect(rx, ry + 1, rw, 1, 'm'); D.rect(rx, ry + 11, rw, 1, 'm');

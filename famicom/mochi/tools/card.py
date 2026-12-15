@@ -37,6 +37,9 @@ ROUND_EN = 'ROUND #: I FOUND|MORE DEBTORS.'
 ROUND_JA = '#周目：|借り手を増やしたぞ。'   # the round number in the 8 px digits (half width)
 ROUND3_EN = 'ROUND #: TH-THIS|TIME FOR SURE...'   # round 3 on (game.js ROUND_Q, JA.round3): his bluster peels away; its first line as long as round 2's (the same number cell)
 ROUND3_JA = '#周目：|こ、今度こそ逃がさぬぞ…'
+# the Mochi King's crest in his seal (bitbox/games/mochi/game.js KING_CREST): the daidai, two cakes, the stand
+KING_CREST = ['........WW.....', '......WWW......', '.....WWWWW.....', '......WWW......', '...............', '....WWWWWWW....', '...WW.....WW...', '...WWWWWWWWW...',
+              '...............', '.WWWWWWWWWWWWW.', 'WW...........WW', 'WW...........WW', '.WWWWWWWWWWWWW.', '...............', 'WWWWWWWWWWWWWWW', '.W....WWW....W.']
 ROUND_ROW = 8              # ROUND n (rounds 2+), written by the ROM in the font
 
 def k_(t, a, b): return min(1.0, max(0.0, (t - a) / (b - a)))
@@ -148,11 +151,10 @@ class Card:
         c[sy + 2:sy + sz - 2, sx + 2] = 0; c[sy + 2:sy + sz - 2, sx + sz - 3] = 0
         c[sy, sx] = 0; c[sy + sz - 1, sx + sz - 1] = 0
         c[sy + 3, sx + sz - 1] = 3; c[sy + sz - 1, sx + 4] = 3
-        if digit:
-            f = bgart.FONT[str(self.stage + 1)]
-            for r in range(7):
-                for q in range(7):
-                    if f[r * 7 + q] == '#': c[sy + 5 + r * 2:sy + 7 + r * 2, sx + 5 + q * 2:sx + 7 + q * 2] = 0
+        if digit:   # (the King's crest, not the stage's number: the arcade's game.js KING_CREST, こあ2 2026-12-15)
+            for j, row in enumerate(KING_CREST):
+                for i, ch in enumerate(row):
+                    if ch == 'W': c[sy + 4 + j, sx + 5 + i] = 0
             c[sy + 6:sy + 9, sx + 5] = 3; c[sy + sz - 9, sx + sz - 7:sx + sz - 5] = 3
 
     def ribbon(self, c, frac):
@@ -398,7 +400,10 @@ def pack(cards):
     for cd in cards:
         ids = list(A) + list(B[cd.ja]); ids += [BLANK] * (128 - len(ids))
         c = list(C[gk(cd)])
-        own = sorted(cd.tiles - set(ids) - set(c))
+        # (the round number's digit tiles first: the round-2 and round-3+ cards share card.inc's digit tables, so where
+        # some of them spill into the card's own bank they must sit at the same places in both)
+        dig = set(digit_tiles(False)) | set(digit_glyphs()) | set(digit_tiles(True)) if cd.rnd else set()
+        own = sorted(cd.tiles - set(ids) - set(c), key=lambda t: (t not in dig, t))
         assert len(own) <= 64, (cd.name, len(own), len(c), len(cd.tiles))
         ids += c + [BLANK] * (64 - len(c)) + own + [BLANK] * (64 - len(own))
         first = {}
