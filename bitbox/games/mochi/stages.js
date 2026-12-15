@@ -137,7 +137,7 @@ const STAGES = [
 // she sinks in and the next bounce goes one step higher (4 steps), miss the timing and it sinks back a step, hold DOWN for
 // the smallest. No enemies and no lives lost: fall into a pot of zenzai between the mochi or run out of time and it ends.
 const BONUS = {
-  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 1800,
+  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 1440,
   start: [20, 24], perch: [18, 6], build: [],
   top: 196,                                                   // the resting top of the mochi cushions
   pads: [[8, 72, 'D', 'E'], [132, 188, 's', 't'], [248, 312, 'g', 'h']],   // x from, x to, colour, shade: plain, sakura, yomogi
