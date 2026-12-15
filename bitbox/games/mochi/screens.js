@@ -131,8 +131,9 @@ const SCR = {
     const paid = S.clearT ? K.k(t, S.clearT, S.clearT + 6) : 0;
     if (t > 40) {
       // Tsukimi hops with the stage's skewer, both hands up; the King nods (and grins once it is paid)
-      const hop = (t >> 4) & 1 ? -Math.abs(Math.round(Math.sin(t / 5) * 3)) : 0;
-      D.spr((t >> 4) & 1 ? 'py_banzai0' : 'py_banzai1', x0 + 10, y0 + 62 + hop, { s: 2 });   // banzai: hands up high on the hop, a little lower between (20 wide, so 2 px left)
+      // the paws pump (low, up, highest, up; 8 frames each) and she hops a little as they come up highest
+      const bz = (t >> 3) & 3, hop = -Math.round(Math.max(0, Math.sin(((t % 32) - 12) / 16 * Math.PI)) * 3);
+      D.spr('py_banzai' + bz, x0 + 12, y0 + 62 + hop, { s: 2 });
       this.skewer(x0 + 52, y0 + 80, K.k(t, 56, 80), 2);
       D.spr((t > 60 && t < 140) || (paid >= 1 && t < S.clearT + 60) ? ((t >> 3) & 1 ? 'king1' : 'king0') : 'king0', x1 - 46, y0 + 18);
     }

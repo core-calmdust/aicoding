@@ -225,6 +225,7 @@ function drawBackdrop(g, L, theme, stageNo, gf, live) {
 const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const AMB_LANTERNS = { moon: [[194, 140], [270, 140]] };
 const SC = window.MochiScenery;
+const S_READY_SEED = 5;
 const AMB_WINDOWS = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]];
 /* translucent light (claude/bitbox-spec.md §2; こあ 2026-12-16「半透明を使うとバエそうな部分に半透明を入れて」): soft radial glows
    and cones in palette colours, added over what is behind them ('screen') so that lamps, the moon, fire and souls read as
@@ -1308,7 +1309,7 @@ const G = {
     if (S.tut) this.drawTutCap();
     // banners
     if (S.mode === 'intro') this.drawIntro();
-    if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
+    if (S.mode === 'ready' && !S.tut) this.drawReady(S.t);
     if (S.mode === 'clear' && S.tut) { if (S.t > 30) this.banner('TUTORIAL CLEAR!', 'm', -16); if (S.t > 90) D.text('NOW PICK A MODE AND PLAY!', 160, 136, '7', { a: 'c' }); }
     else if (S.mode === 'clear') this.drawClear();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
@@ -1326,6 +1327,19 @@ const G = {
       D.text(r[0], 84, y + 5, on ? 'm' : '8', { s: 2 }); D.text(r[1], 84, y + 21, on ? 'x' : '9'); D.text(r[2], 84, y + 29, on ? '7' : '9');
     });
     D.text('A / START = GO', 160, 212, '8', { a: 'c' });
+  },
+  /* READY! in the game's own dress (こあ 2026-12-16「READYのポップアップをもっとゲームのデザインに即したものに」): the King's
+     paper scroll — the same paper, red bands and gold-capped rollers as STAGE CLEAR — unrolls from the middle, READY! drops in
+     letter by letter in the gold lettering of CLEAR!, the King's round seal stamps GO in the corner, and the scroll rolls up
+     again as play starts. Smooth on every frame (no blinking, spec §2); the ready phase is 70 frames (step: S.t > 70). */
+  drawReady(t) {
+    const K = BBCard, g = D.g, open = K.out(K.k(t, 0, 12)) * (1 - K.inn(K.k(t, 60, 70))), hw = Math.round(110 * open), y0 = 84, y1 = 140;
+    if (hw < 3) return;
+    const x0 = 160 - hw, x1 = 160 + hw;
+    this.scrollPaper(x0, x1, y0, y1, S_READY_SEED);
+    K.big('READY!', 152, y0 + 18, { s: 3, fill: ['l', 'l', 'm', 'm', 'n', 'n', 'o'], hi: 'D', ol: 'f', ol2: 'e', sh: 'E', sd: 2, a: 'c', fx: i => { const k = K.k(t, 6 + i * 3, 18 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 14 }; } });
+    if (t >= 34) this.sealRound(x1 - 22, y0 + 28, 11, ['GO'], K.k(t, 34, 40), 0.22);
+    g.restore(); this.scrollRollers(x0, x1, y0, y1);
   },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 24; D.rect(160 - w / 2, 104 + (dy || 0), w, 26, '0'); D.frame(160 - w / 2, 104 + (dy || 0), w, 26, c); D.text(txt, 160, 110 + (dy || 0), c, { a: 'c', s: 2 }); },
   drawDynTiles() {
@@ -1411,7 +1425,7 @@ const G = {
     const S = this.S, P = S.P; if (P.inv && (S.frame & 2)) return;
     let name = 'py_stand';
     if (S.mode === 'dying') { D.spr('py_ouch', P.x - 8, P.y - 16, { rot: S.t > 40 ? S.t * 0.25 : 0 }); return; }
-    if (S.mode === 'clear') { D.spr((S.t >> 4) & 1 ? 'py_banzai0' : 'py_banzai1', P.x - 10, P.y - 16 - ((S.t >> 4) & 1), { flip: P.face < 0 }); return; }   // banzai on the moon (20 wide)
+    if (S.mode === 'clear') { const bz = (S.t >> 3) & 3; D.spr('py_banzai' + bz, P.x - 8, P.y - 16 - (bz === 2 ? 1 : 0), { flip: P.face < 0 }); return; }   // banzai on the moon: the paws pump (16 wide), a little hop at the top
     else if (P.st === 'lad' || P.st === 'pole') name = 'py_climb' + ((Math.floor(P.y / 6)) & 1);
     else if (P.fanT > 0) name = 'py_fan';
     else if (P.st === 'air') name = P.vy < 0 ? 'py_jump' : 'py_fall';
