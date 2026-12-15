@@ -26,6 +26,7 @@ const GENRE = {
   zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN',
   broom: 'FLIGHT DELIVERY',
   snow: 'GUN SHOOTER',
+  cart: 'MINE CART RUN',
 };
 const BLURB = {
   mochi: {
@@ -155,6 +156,22 @@ const BLURB = {
     id: 'Penyihir magang Pechka terbang rendah dengan sapu di atas kota pada malam sebelum Festival Lampion: cincin menambah waktu, paket dilempar ke jendela yang suratnya bersinar.',
     hi: 'नौसिखिया डाकिया चुड़ैल पेच्का लालटेन उत्सव से पहले की रात झाड़ू पर शहर के ऊपर नीचे उड़ती है: छल्ले समय देते हैं, और पार्सल उन खिड़कियों में जाते हैं जहाँ चिट्ठी चमकती है।',
     ar: 'الساحرة المتدربة بيتشكا تطير بمكنستها منخفضة فوق المدينة ليلة مهرجان الفوانيس: الحلقات تمنح الوقت، والطرود تُرمى نحو النوافذ التي تتوهج فيها رسالة.',
+  },
+  cart: {
+    ja: '大地震の夜、くずれゆく鉱山をノラがトロッコ7号で下る。体をかたむけて宝石を取り、くずれる線路を跳び、分かれ道を選ぶ擬似3D。',
+    en: 'On the night of the great quake, Nora rides cart No. 7 down a collapsing mine: lean for the gems, jump the crumbling rails and pick your own way at every fork.',
+    zh: '大地震之夜，诺拉驾驶7号矿车冲下正在崩塌的矿山。倾身拿宝石，跳过崩落的铁轨，在岔路自己选路。伪3D。',
+    'zh-TW': '大地震之夜，諾拉駕駛7號礦車衝下正在崩塌的礦山。傾身拿寶石，跳過崩落的鐵軌，在岔路自己選路。偽3D。',
+    ko: '대지진의 밤, 노라가 7호 광차를 타고 무너지는 광산을 내려간다. 몸을 기울여 보석을 줍고, 무너지는 선로를 뛰어넘고, 갈림길을 직접 고르는 유사 3D.',
+    es: 'La noche del gran terremoto, Nora baja en la vagoneta n.º 7 por una mina que se derrumba: inclínate por las gemas, salta los raíles que se hunden y elige tu camino en cada desvío.',
+    fr: 'La nuit du grand séisme, Nora dévale une mine qui s’effondre dans le wagonnet n° 7 : penche-toi pour les gemmes, saute les rails qui s’écroulent et choisis ta voie à chaque aiguillage.',
+    pt: 'Na noite do grande terremoto, Nora desce de vagonete nº 7 por uma mina que desaba: incline-se pelas gemas, salte os trilhos que caem e escolha seu caminho em cada desvio.',
+    de: 'In der Nacht des großen Bebens fährt Nora mit Lore Nr. 7 durch ein einstürzendes Bergwerk: Lehn dich nach den Edelsteinen, spring über bröckelnde Gleise und wähl an jeder Weiche deinen Weg.',
+    ru: 'В ночь великого землетрясения Нора мчится на вагонетке № 7 вниз по рушащейся шахте: наклоняйся за самоцветами, перепрыгивай обвалы рельсов и сама выбирай путь на развилках.',
+    tr: 'Büyük depremin gecesi Nora, 7 numaralı vagonla çöken madene iner: mücevherler için eğil, çöken rayların üstünden atla, her makasta yolunu kendin seç.',
+    id: 'Pada malam gempa besar, Nora meluncur dengan lori No. 7 menuruni tambang yang runtuh: condongkan badan untuk permata, lompati rel yang ambruk, dan pilih jalanmu di setiap percabangan.',
+    hi: 'बड़े भूकंप की रात, नोरा गाड़ी नंबर 7 में ढहती खदान में नीचे उतरती है: रत्नों के लिए झुको, टूटती पटरियों पर कूदो और हर कांटे पर अपना रास्ता चुनो।',
+    ar: 'في ليلة الزلزال الكبير، تنحدر نورا بعربة المنجم رقم 7 في منجم ينهار: مِل لالتقاط الجواهر، واقفز فوق القضبان المتهاوية، واختر طريقك عند كل تفرّع.',
   },
   tatan: {
     ja: 'ぺったんたん！の続編。ツキミがつたを登り降りして、ジャングルのアスレチックを渡りながら団子を取り立てる。',
