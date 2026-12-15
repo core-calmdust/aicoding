@@ -22,16 +22,16 @@ function sea(kind) {
   const cols = kind === 'deep' ? ['A', 'I', '1', '1'] : kind === 'top' ? ['y', 'z', 'A', 'I'] : ['y', 'z', 'A', 'I'];
   for (let y = 0; y < SH; y += 8) {
     const f = y / SH * (cols.length - 1), i = Math.min(cols.length - 1, Math.floor(f)), j = Math.min(cols.length - 1, i + 1);
-    D.rect(0, y, SW, 8, cols[i]); if (j !== i) K.dith(0, y, SW, 8, cols[j], (f - i) * 16);
+    D.rect(0, y, SW, 8, cols[i]); if (j !== i) K.alpha(f - i, () => D.rect(0, y, SW, 8, cols[j]));
   }
   if (kind !== 'deep') {
     // light rays from above, slanting
-    for (let r = 0; r < 6; r++) { const x0 = 20 + r * 42; for (let y = 0; y < 220; y += 2) K.dith(x0 + y * 0.25, y, 12 - y / 30, 2, 'x', Math.max(0, 5 - y / 50)); }
+    for (let r = 0; r < 6; r++) { const x0 = 20 + r * 42; for (let y = 0; y < 220; y += 2) K.alpha(Math.max(0, 5 - y / 50) / 16, () => D.rect(x0 + y * 0.25, y, 12 - y / 30, 2, 'x')); }
   }
   // the sea floor: dark rock humps, sand, sponges and kelp
   const fy = kind === 'deep' ? 280 : 286;
   for (let x = 0; x < SW; x += 2) { const h = 10 + Math.round(6 * Math.sin(x / 23) + 4 * Math.sin(x / 9 + 1)); D.rect(x, fy - h, 2, SH - fy + h, '2'); D.px(x, fy - h, '3'); }
-  D.rect(0, fy + 6, SW, SH - fy - 6, 'F'); K.dith(0, fy + 6, SW, 4, 'E', 6); for (let i = 0; i < 40; i++) D.px((i * 53) % SW, fy + 9 + (i * 7) % (SH - fy - 10), i % 3 ? 'E' : 'd');
+  D.rect(0, fy + 6, SW, SH - fy - 6, 'F'); K.alpha(6 / 16, () => D.rect(0, fy + 6, SW, 4, 'E')); for (let i = 0; i < 40; i++) D.px((i * 53) % SW, fy + 9 + (i * 7) % (SH - fy - 10), i % 3 ? 'E' : 'd');
   for (let i = 0; i < 7; i++) { const x = 12 + i * 34 + (i * 13) % 9, h = 30 + (i * 17) % 40; for (let y = 0; y < h; y++) D.px(x + Math.round(Math.sin(y / 6 + i) * 2), fy - y, y % 5 ? 'i' : 'h'); }
   for (let i = 0; i < 5; i++) { const x = 30 + i * 46, c2 = ['t', 'u', 'C', 'w', 'n'][i]; for (let k = 0; k < 3; k++) D.rect(x + k * 3, fy - 4 - ((i + k) % 3) * 2, 2, 6 + ((i + k) % 3) * 2, c2); }
   D.use(prev); return (BACKS[kind] = c);
@@ -138,7 +138,7 @@ Object.assign(G, {
     if (t >= 156) {
       const k = t - 156;
       for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, d = 10 + K.out(Math.min(1, k / 20)) * 40; if (k < 24) K.alpha(1 - k / 24, () => D.px(120 + Math.cos(a) * d, 120 + Math.sin(a) * d, '7')); }
-      K.dim(SW, SH, '1', 6, 96, 156);
+      K.alpha(6 / 16, () => D.rect(0, 96, SW, 60, '1'));
       K.big('STAGE ' + (S.stage + 1), 120, 102, Object.assign(BIGT(2, ['D', 'x', 'y']), { fx: i => { const kk = K.k(k, i * 2, i * 2 + 8); return { dy: -(1 - K.bounce(kk)) * 10 }; } }));
       K.alpha(K.k(k, 10, 24), () => D.text(def.name, 120, 126, 'l', { a: 'c', sh: '1' }));
       if (k > 30) K.pop('RISE!', 120, 146, 'm', k - 30, 0, { s: 2, squash: 1 });
@@ -149,7 +149,7 @@ Object.assign(G, {
   /* ---------------- stage clear: the seahorse keeps the score ---------------- */
   drawClear() {
     const S = this.S, t = S.t, b = S.bonus || { pearls: 0, air: 0, time: 0 };
-    K.dim(SW, SH, '1', Math.round(6 * K.k(t, 0, 30)));
+    K.alpha(6 / 16 * K.k(t, 0, 30), () => D.rect(0, 0, SW, SH, '1'));
     K.big('STAGE CLEAR!', 120, 54, Object.assign(BIGT(2), { fx: i => { const kk = K.k(t, i * 3, i * 3 + 12); return kk <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(kk)) * 16 }; } }));
     const k = K.out(K.k(t, 30, 60)); if (k <= 0) return;
     const py = 96 + Math.round((1 - k) * 220);
@@ -220,7 +220,7 @@ Object.assign(G, {
   drawTheEnd() {
     const S = this.S, t = S.t, g = D.g, wl = 120;
     // the sky and the sun above the waterline, the sea below
-    for (let y = 0; y < wl; y += 8) { const f = y / wl; D.rect(0, y, SW, 8, f < 0.5 ? 'x' : 'B'); if (f > 0.4 && f < 0.6) K.dith(0, y, SW, 8, 'B', (f - 0.4) * 80); }
+    for (let y = 0; y < wl; y += 8) { const f = y / wl; D.rect(0, y, SW, 8, f < 0.5 ? 'x' : 'B'); if (f > 0.4 && f < 0.6) K.alpha((f - 0.4) * 5, () => D.rect(0, y, SW, 8, 'B')); }
     K.disc(190, 40, 16, 'l'); K.alpha(0.4, () => K.disc(190, 40, 22, 'l'));
     for (let i = 0; i < 4; i++) { const x = ((i * 70 + t * 0.2) % 300) - 30; D.rect(x, 20 + i * 12, 30, 4, 'D'); D.rect(x + 6, 16 + i * 12, 16, 4, 'D'); }
     g.drawImage(sea('top'), 0, wl, SW, SH - wl);

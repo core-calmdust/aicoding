@@ -29,8 +29,8 @@ function back() {
   if (BACK) return BACK;
   const c = BB.cv(SW, SH), prev = D.use(c.getContext('2d'));
   const cols = ['z', 'A', 'I', '1'];
-  for (let y = 0; y < SH; y += 8) { const f = y / SH * 3, i = Math.min(3, Math.floor(f)), j = Math.min(3, i + 1); D.rect(0, y, SW, 8, cols[i]); if (j !== i) K.dith(0, y, SW, 8, cols[j], (f - i) * 16); }
-  for (let r = 0; r < 5; r++) { const x0 = 10 + r * 50; for (let y = 0; y < 160; y += 2) K.dith(x0 + y * 0.3, y, 10, 2, 'x', Math.max(0, 4 - y / 40)); }
+  for (let y = 0; y < SH; y += 8) { const f = y / SH * 3, i = Math.min(3, Math.floor(f)), j = Math.min(3, i + 1); D.rect(0, y, SW, 8, cols[i]); if (j !== i) K.alpha(f - i, () => D.rect(0, y, SW, 8, cols[j])); }
+  for (let r = 0; r < 5; r++) { const x0 = 10 + r * 50; for (let y = 0; y < 160; y += 2) K.alpha(Math.max(0, 4 - y / 40) / 16, () => D.rect(x0 + y * 0.3, y, 10, 2, 'x')); }
   // the trench walls either side
   for (let y = 0; y < SH; y += 2) { const l = 6 + Math.round(4 * Math.sin(y / 17) + 3 * Math.sin(y / 7)), r = 8 + Math.round(4 * Math.sin(y / 13 + 2)); D.rect(0, y, l, 2, '2'); D.px(l, y, '3'); D.rect(SW - r, y, r, 2, '2'); D.px(SW - r - 1, y, '3'); }
   for (let i = 0; i < 30; i++) D.px((i * 67) % 240, (i * 131) % 320, i % 3 ? '9' : '6');
@@ -41,7 +41,7 @@ function back() {
 function dive(i, t, g) {
   const x0 = BX, y0 = BY, fy = y0 + BH - 10, cx = x0 + BW / 2;
   const deep = i === 2, cols = deep ? ['I', '1'] : i === 1 ? ['A', 'I'] : ['y', 'z'];
-  for (let y = 0; y < BH; y += 8) { D.rect(x0, y0 + y, BW, 8, cols[0]); K.dith(x0, y0 + y, BW, 8, cols[1], y / BH * 16); }
+  for (let y = 0; y < BH; y += 8) { D.rect(x0, y0 + y, BW, 8, cols[0]); K.alpha(y / BH, () => D.rect(x0, y0 + y, BW, 8, cols[1])); }
   for (let x = 0; x < BW; x += 2) { const h = 4 + Math.round(3 * Math.sin((x + i * 30) / 11)); D.rect(x0 + x, fy - h, 2, BH - (fy - y0) + h, '2'); D.px(x0 + x, fy - h, '3'); }
   for (let k = 0; k < 4; k++) { const sx = x0 + 20 + k * 52, h = 16 + (k * 7) % 12; for (let y = 0; y < h; y++) D.px(sx + Math.round(Math.sin(y / 5 + t / 30 + k) * 2), fy - 4 - y, y % 4 ? 'i' : 'h'); }
   if (i === 0) {
@@ -109,7 +109,7 @@ SL.install(G, {
         gg.save(); gg.translate(x + CW / 2, y + h / 2); gg.scale(sc, sc); gg.translate(-(x + CW / 2), -(y + h / 2));
         // a lit ledge: the rock face, sand along its top, coral growing up from it
         SL.box(x, y, CW, h, 'A', 'z', '1', '1');
-        K.dith(x, y + h - 14, CW, 14, '2', 8);
+        K.alpha(0.5, () => D.rect(x, y + h - 14, CW, 14, '2'));
         D.rect(x, y, CW, 3, 'E'); D.rect(x, y, CW, 1, 'D');
         for (let k = 0; k < 6; k++) { const cx = x + 8 + k * 30, c = ['t', 'C', 'u', 'w', 'n', 't'][k], hh = 3 + (k % 3); D.rect(cx, y - hh, 2, hh, c); D.px(cx - 1, y - hh, c); D.px(cx + 2, y - hh + 1, c); }
         K.big(r.name, x + 8, y + 8, Object.assign(NAME(2), { sp: -2 }));
@@ -134,7 +134,7 @@ SL.install(G, {
       if (gf < 14) K.pop('PUFF!', px + 22, py - 18, 'm', gf, 14);
       for (let k = 0; k < 14; k++) { const q = K.k(gf, 16 + k * 2, 50 + k * 2); if (q > 0 && q < 1) K.alpha(1 - q, () => K.ring(px - 6 + (k % 5) * 3, py + 20 + q * 60 - k * 4, 1 + (k % 3), 'x')); }
       if (gf > 22) K.big('RISE!', SW / 2, 108, Object.assign({ s: 4, fill: ['D', 'x', 'y'], ol: '1', ow: 2, sh: '0', sd: 2, a: 'c' }, { fx: i => { const k = K.k(gf - 22, i * 2, i * 2 + 8); return k <= 0 ? { hide: 1 } : k < 1 ? { dy: (1 - K.bounce(k)) * 24 } : null; } }));   // each letter bobs up from below, as she does
-      if (gf > 48) K.dim(SW, SH, '1', Math.round(16 * K.k(gf, 48, 64)));
+      if (gf > 48) K.alpha(K.k(gf, 48, 64), () => D.rect(0, 0, SW, SH, '1'));
     } else SL.hint(SW / 2, SH - 12, 'l', t, 'A / START = GO', '1');
   },
 });
