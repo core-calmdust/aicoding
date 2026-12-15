@@ -2,7 +2,7 @@
 ; column's slots are consecutive tiles). Each world tile goes as it is (tile_copy), with the track's overlay over it
 ; (tile_comp), with posts all down it (tile_post), or both (merge_group, in C, lays the posts into the overlay first).
 ;   mcol: the column's map words (tile | palette << 12); cl_ovr0: the overlay's first row group;
-;   gpm/gp0/gfull: per overlay row group, the posts' pixels, their entry-15 pixels, 1 = the posts cover all 8 rows
+;   gpm/gp0/gfull/gov: per overlay row group, the posts' pixels, their entry-15 pixels, 1 = the posts cover all 8 rows, 1 = an over-span in it
 .section .zp.bss,"aw",@nobits
 .global cl_r, cl_end, cl_ovr0
 cl_r: .zero 1
@@ -73,6 +73,28 @@ cells:
   jsr tile_post
   bra 9f
 4:
+  ; posts all down it (none over) and more: the posts under the overlay as the tile is made
+  lda gfull,x
+  beq 5f
+  lda gp0,x
+  sta fx_p0
+  stz rowhit,x
+  lda gov,x
+  pha
+  txa
+  asl
+  asl
+  asl
+  sta fx_y
+  pla
+  bne 6f
+  jsr tile_cpost
+  bra 9f
+6:
+  ; (an over-span: posts on one x grid, so the under ones there are the same pixels)
+  jsr tile_cover
+  bra 9f
+5:
   ; posts and more: lay the posts in (under), then the overlay
   lda cl_g
   jsr merge_group

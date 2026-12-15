@@ -16,6 +16,9 @@ blk_len: .zero 2
 .global fx_pm, fx_p0
 fx_pm: .zero 1
 fx_p0: .zero 1
+fx_t: .zero 1
+fx_u: .zero 1
+fx_v: .zero 1
 
 .section .data.fast,"aw",@progbits
 .global tile_copy
@@ -153,6 +156,235 @@ p_c0:
 p_c1:
   stz $FFFF,x
 p_c2:
+  stz $FFFF,x
+  dex
+  bpl 3b
+  rts
+
+
+; tile_cpost: tile_comp with posts all down the tile under the overlay: fx_pm (their pixels), fx_p0 (of them entry 15)
+.global tile_cpost
+tile_cpost:
+  lda #<om
+  clc
+  adc fx_y
+  sta q_om1+1
+  sta q_om2+1
+  sta q_om3+1
+  lda #>om
+  adc #0
+  sta q_om1+2
+  sta q_om2+2
+  sta q_om3+2
+  lda #<o0
+  clc
+  adc fx_y
+  sta q_o0+1
+  sta q_c0+1
+  lda #>o0
+  adc #0
+  sta q_o0+2
+  sta q_c0+2
+  lda #<o1
+  clc
+  adc fx_y
+  sta q_o1+1
+  sta q_c1+1
+  lda #>o1
+  adc #0
+  sta q_o1+2
+  sta q_c1+2
+  lda #<o2
+  clc
+  adc fx_y
+  sta q_o2+1
+  sta q_c2+1
+  lda #>o2
+  adc #0
+  sta q_o2+2
+  sta q_c2+2
+  ldx #0
+  ldy #0
+1:
+q_om1:
+  lda $FFFF,x
+  sta fx_t
+  eor #$FF
+  and fx_pm
+  sta fx_u              ; the posts' pixels showing
+  ora fx_t
+  eor #$FF
+  sta fx_m              ; ~(overlay | posts)
+  lda fx_u
+  and fx_p0
+  sta fx_v
+  lda (fx_src),y
+  and fx_m
+q_o0:
+  ora $FFFF,x
+  ora fx_v
+  sta $0002
+  iny
+  lda (fx_src),y
+  and fx_m
+q_o1:
+  ora $FFFF,x
+  ora fx_u
+  sta $0003
+  iny
+  inx
+  cpx #8
+  bne 1b
+  ldx #0
+2:
+q_om2:
+  lda $FFFF,x
+  sta fx_t
+  eor #$FF
+  and fx_pm
+  sta fx_u
+  ora fx_t
+  sta fx_v              ; overlay | posts
+  eor #$FF
+  sta fx_m
+  lda (fx_src),y
+  and fx_m
+q_o2:
+  ora $FFFF,x
+  ora fx_u
+  sta $0002
+  iny
+  lda (fx_src),y
+  ora fx_v
+  sta $0003
+  iny
+  inx
+  cpx #8
+  bne 2b
+  ldx #7
+3:
+q_om3:
+  stz $FFFF,x
+q_c0:
+  stz $FFFF,x
+q_c1:
+  stz $FFFF,x
+q_c2:
+  stz $FFFF,x
+  dex
+  bpl 3b
+  rts
+
+
+; tile_cover: tile_comp with posts all down the tile over the overlay (a later rail's posts): fx_pm, fx_p0
+.global tile_cover
+tile_cover:
+  lda #<om
+  clc
+  adc fx_y
+  sta r_om1+1
+  sta r_om2+1
+  sta r_om3+1
+  lda #>om
+  adc #0
+  sta r_om1+2
+  sta r_om2+2
+  sta r_om3+2
+  lda #<o0
+  clc
+  adc fx_y
+  sta r_o0+1
+  sta r_c0+1
+  lda #>o0
+  adc #0
+  sta r_o0+2
+  sta r_c0+2
+  lda #<o1
+  clc
+  adc fx_y
+  sta r_o1+1
+  sta r_c1+1
+  lda #>o1
+  adc #0
+  sta r_o1+2
+  sta r_c1+2
+  lda #<o2
+  clc
+  adc fx_y
+  sta r_o2+1
+  sta r_c2+1
+  lda #>o2
+  adc #0
+  sta r_o2+2
+  sta r_c2+2
+  lda fx_pm
+  eor #$FF
+  sta fx_u              ; ~posts
+  ldx #0
+  ldy #0
+1:
+r_om1:
+  lda $FFFF,x
+  ora fx_pm
+  eor #$FF
+  sta fx_m              ; ~(overlay | posts)
+  lda (fx_src),y
+  and fx_m
+  sta fx_t
+r_o0:
+  lda $FFFF,x
+  and fx_u
+  ora fx_t
+  ora fx_p0
+  sta $0002
+  iny
+  lda (fx_src),y
+  and fx_m
+  sta fx_t
+r_o1:
+  lda $FFFF,x
+  and fx_u
+  ora fx_t
+  ora fx_pm
+  sta $0003
+  iny
+  inx
+  cpx #8
+  bne 1b
+  ldx #0
+2:
+r_om2:
+  lda $FFFF,x
+  ora fx_pm
+  sta fx_v
+  eor #$FF
+  sta fx_m
+  lda (fx_src),y
+  and fx_m
+  sta fx_t
+r_o2:
+  lda $FFFF,x
+  and fx_u
+  ora fx_t
+  ora fx_pm
+  sta $0002
+  iny
+  lda (fx_src),y
+  ora fx_v
+  sta $0003
+  iny
+  inx
+  cpx #8
+  bne 2b
+  ldx #7
+3:
+r_om3:
+  stz $FFFF,x
+r_c0:
+  stz $FFFF,x
+r_c1:
+  stz $FFFF,x
+r_c2:
   stz $FFFF,x
   dex
   bpl 3b

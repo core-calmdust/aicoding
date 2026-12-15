@@ -8,6 +8,7 @@
 .global pf_i0, pf_i1, pf_bb, pf_b15
 .global lv, lva, lvb, ldy, ldya, ldyb, lbit, ln, lodd, lkmax, lbase, llimL, llimB
 ly: .zero 2
+pend_ly: .zero 2
 lyA: .zero 2
 lyB: .zero 2
 .global rc_ys, rc_n, rc_bit, rc_lim, rc_base
@@ -32,6 +33,8 @@ lbase: .zero 2          ; the overlay row of y = 0 (-yb), signed
 llimL: .zero 1          ; ledger rows: index < llimL
 llimB: .zero 1          ; brace rows: index < llimB
 lk: .zero 1
+pend_n: .zero 1
+pend_b: .zero 1
 lb: .zero 1
 sq_p: .zero 1
 sq_lim: .zero 1
@@ -246,7 +249,7 @@ ledger_col:
   beq 8f
   jmp 1b
 8:
-  rts
+  jmp pend_flush
 
 ; the rows of one i: ly (and lyA, lyB when lodd) are world rows; + lbase, then plot their k rows in the window
 lr_plot:
@@ -277,9 +280,31 @@ lr_plot:
   ldx lbit
   lda BITS,x
   sta lb
-  lda #<ly
-  ldx llimL
-  jsr seq
+  ; the ledger: pixels in a row with the same first row go as one (pend_*), the run flushed when the row changes
+  lda pend_n
+  beq 2f
+  lda ly
+  cmp pend_ly
+  bne 3f
+  lda ly+1
+  cmp pend_ly+1
+  bne 3f
+  lda lb
+  ora pend_b
+  sta pend_b
+  bra 4f
+3:
+  jsr pend_flush
+2:
+  lda ly
+  sta pend_ly
+  lda ly+1
+  sta pend_ly+1
+  lda lb
+  sta pend_b
+  lda #1
+  sta pend_n
+4:
   lda lodd
   beq 7f
   lda #<lyA
@@ -289,6 +314,23 @@ lr_plot:
   ldx llimB
   jsr seq
 7:
+  rts
+
+; plot the pending ledger run (if any)
+pend_flush:
+  lda pend_n
+  beq 9f
+  stz pend_n
+  lda lb
+  pha
+  lda pend_b
+  sta lb
+  lda #<pend_ly
+  ldx llimL
+  jsr seq
+  pla
+  sta lb
+9:
   rts
 
 ; plot the rows y, y+28, ... (lkmax of them) of the 16-bit row at zp address A that fall in 0 .. X-1 (entry 15, bit lb)
