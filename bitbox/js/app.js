@@ -51,7 +51,10 @@ const ls = $('langSel'); BB_LANGS.forEach(([v, n]) => { const o = document.creat
 ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setItem('aicoding-lang', lang); } catch (e) {} applyLang(); });
 
 /* ---------------- settings ---------------- */
-const rec = BB.load(); const SET = Object.assign({ snd: true, crt: true, glow: true, ahead: false }, rec.set || {});
+// run-ahead is on from the start (こあ2 2026-12-15, like CONSOLE's): a setting saved before then (no aheadV) kept the old
+// default's off with the others, so its ahead is dropped once; a choice made after that is kept
+const rec = BB.load(); const SET0 = Object.assign({}, rec.set || {}); if (!SET0.aheadV) delete SET0.ahead;
+const SET = Object.assign({ snd: true, crt: true, glow: true, ahead: true }, SET0, { aheadV: 1 });
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
   dirtyScr = true;
