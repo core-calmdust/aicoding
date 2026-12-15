@@ -1,5 +1,7 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"viewSide": "Instrumentenleiste zeigen / einklappen",
+"k_viewSide": "Instrumentenleiste",
 "tool_select": "Auswahl",
 "tool_draw": "Stift",
 "tool_erase": "Radierer",

@@ -1,5 +1,7 @@
 /* BIT8YTE — Français (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('fr', {
+"viewSide": "Afficher / replier le panneau des instruments",
+"k_viewSide": "Panneau des instruments",
 "tool_select": "Sélection",
 "tool_draw": "Crayon",
 "tool_erase": "Gomme",

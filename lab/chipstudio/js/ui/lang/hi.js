@@ -1,5 +1,7 @@
 /* BIT8YTE — हिन्दी (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('hi', {
+"viewSide": "वाद्य पैनल दिखाएँ / समेटें",
+"k_viewSide": "वाद्य पैनल",
 "tool_select": "चयन",
 "tool_draw": "पेन",
 "tool_erase": "रबड़",

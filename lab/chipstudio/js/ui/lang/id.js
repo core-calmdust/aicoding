@@ -1,5 +1,7 @@
 /* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
+"viewSide": "Tampilkan / lipat panel instrumen",
+"k_viewSide": "Panel instrumen",
 "tool_select": "Pilih",
 "tool_draw": "Pena",
 "tool_erase": "Penghapus",

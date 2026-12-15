@@ -1,5 +1,7 @@
 /* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
+"viewSide": "음색 패널 보기·접기",
+"k_viewSide": "음색 패널",
 "tool_select": "선택",
 "tool_draw": "펜",
 "tool_erase": "지우개",
