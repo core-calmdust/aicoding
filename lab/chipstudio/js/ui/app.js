@@ -1082,6 +1082,7 @@ class App {
         const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && this.S.laneMode === 'vol' && this.S.view === 'roll' && this.roll.autoSelOf().size) { e.preventDefault(); this.roll.autoDelete(); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!sel.length) return; e.preventDefault(); this.transpose((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1)); return; }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }

@@ -421,7 +421,7 @@ T.add('id', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Gambar velocity (kekuatan tiap not)",
-"laneVolH": "Otomasi volume: garis yang menaikkan atau menurunkan volume (gambar dengan pena, klik dengan alat pilih untuk titik, klik ganda untuk menghapus; 100% = apa adanya)",
+"laneVolH": "Otomasi volume: garis menaikkan atau menurunkan volume (100% = apa adanya). Gambar dengan pena. Dengan alat pilih, pilih titik lalu seret (Shift menambah, seret kotak untuk beberapa), seret garis di antara dua titik ke atas atau bawah untuk melengkungkannya, klik ganda menaruh atau menghapus titik, Delete menghapus yang dipilih",
 "regNew": "Region baru (pilihan)",
 "helpReg": "<b>Region</b>: dengan tombol pena (awalnya klik kanan), seret di tempat kosong untuk region baru. Klik region untuk memilihnya utuh, langsung seret untuk memindahkannya. Klik dengan penghapus untuk menghapus region beserta notnya."
 });

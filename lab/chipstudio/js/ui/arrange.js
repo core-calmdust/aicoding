@@ -183,8 +183,8 @@ class Arrange {
       // the volume automation, a thin line over the row (as in the lane: 0 at the bottom, 150 % at the top)
       const AP = !mini && rh >= 14 ? CS.autoPts(song, ch.id) : null;
       if (AP) {
-        const ay = v => y0 + h0 - 2 - v / CS.AUTO_MAX * (h0 - 4), xs = [HEAD, ...AP.map(q => this.tx(q[0])), W], vs = [CS.autoAt(AP, tA), ...AP.map(q => q[1]), CS.autoAt(AP, tB)];
-        g.beginPath(); g.moveTo(xs[0], ay(vs[0])); for (let j = 1; j < xs.length; j++) g.lineTo(Math.max(HEAD, Math.min(W, xs[j])), ay(vs[j]));
+        const ay = v => y0 + h0 - 2 - v / CS.AUTO_MAX * (h0 - 4);
+        g.beginPath(); g.moveTo(HEAD, ay(CS.autoAt(AP, tA))); window.ROLL_AUTOPATH(AP, tA, tB, (t, v) => g.lineTo(Math.max(HEAD, Math.min(W, this.tx(t))), ay(v)), 3 / this.zx); g.lineTo(W, ay(CS.autoAt(AP, tB)));
         g.strokeStyle = 'rgba(242,193,78,.85)'; g.lineWidth = 1.25; g.stroke(); g.lineWidth = 1;
       }
       g.globalAlpha = 1;

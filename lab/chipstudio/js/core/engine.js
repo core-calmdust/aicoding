@@ -121,7 +121,7 @@ function compile(proj, song) {
     ev.sort((a, b) => a[0] - b[0]);
     ch[c.id] = ev;
   }
-  const auto = {}; for (const c of CH) { const P = CS.autoPts(song, c.id); if (P && ch[c.id].length) auto[c.id] = P.map(q => [q[0], q[1]]); }
+  const auto = {}; for (const c of CH) { const P = CS.autoPts(song, c.id); if (P && ch[c.id].length) auto[c.id] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto };
 }
 CS.compile = compile;
@@ -158,15 +158,27 @@ CS.autoPts = function (song, id) { const tr = song && song.tracks && song.tracks
 CS.autoAt = function (P, t) {
   if (!P || !P.length) return 100; if (t <= P[0][0]) return P[0][1]; const n = P.length; if (t >= P[n - 1][0]) return P[n - 1][1];
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; }
-  const a = P[lo], b = P[hi]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+  const a = P[lo], b = P[hi]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * CS.autoBend((t - a[0]) / (b[0] - a[0]), a[2] || 0);
+};
+/* a segment's curve: the point that starts it may carry a bend c (-1..1, third value of the point). 0 is a straight
+   line; above 0 the change comes late (slow, then fast), below 0 early (fast, then slow) */
+CS.autoBend = (u, c) => (!c ? u : c > 0 ? Math.pow(u, 1 + 4 * c) : 1 - Math.pow(1 - u, 1 - 4 * c));
+/* the line with a point at t: a straight segment just gets one; a curved one becomes short straight pieces (every
+   2 ticks), so it keeps its shape when it is cut there (the arrangement's block edits) */
+CS.autoCut = function (P, t) {
+  if (!P || !P.length || t <= P[0][0] || t >= P[P.length - 1][0] || P.some(q => q[0] === t)) return P;
+  const k = P.findIndex(q => q[0] > t) - 1, a = P[k], b = P[k + 1], out = P.slice(0, k);
+  if (!a[2]) out.push(a, [t, CS.autoAt(P, t)]);
+  else { out.push([a[0], a[1]]); for (let x = a[0] + 2; x < b[0]; x += 2) out.push([x, Math.round(CS.autoAt(P, x) * 10) / 10]); if (!out.some(q => q[0] === t)) out.push([t, CS.autoAt(P, t)]); out.sort((p, q) => p[0] - q[0]); }
+  return out.concat(P.slice(k + 1));
 };
 // the fader and the automation together at a tick, as a gain (where one number a note is wanted: BITBOX, the tracker)
 CS.gainAt = function (song, id, t) { const m = CS.mixOf(song, id), P = CS.autoPts(song, id); if (!P || m <= 0) return m; const g = CS.autoAt(P, t) / 100; const c = CH.find(x => x.id === id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (g > 0 ? m : 0) : m * g; };
 // a channel's automation cleaned: points sorted, ticks whole and >= 0, values 0-150, one point a tick (the last kept)
 CS.autoClean = function (tr) {
   if (!tr || !tr.auto) return; const P = Array.isArray(tr.auto.vol) ? tr.auto.vol : [];
-  const by = new Map(); for (const q of P) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; by.set(Math.max(0, Math.round(q[0])), Math.max(0, Math.min(CS.AUTO_MAX, Math.round(q[1] * 10) / 10))); }
-  const out = [...by.entries()].sort((a, b) => a[0] - b[0]);
+  const by = new Map(); for (const q of P) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; const c = isFinite(q[2]) ? Math.max(-1, Math.min(1, Math.round(q[2] * 100) / 100)) : 0; by.set(Math.max(0, Math.round(q[0])), c ? [Math.max(0, Math.min(CS.AUTO_MAX, Math.round(q[1] * 10) / 10)), c] : [Math.max(0, Math.min(CS.AUTO_MAX, Math.round(q[1] * 10) / 10))]); }
+  const out = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, ...v]);
   if (out.length) tr.auto.vol = out; else delete tr.auto.vol;
   if (!Object.keys(tr.auto).length) delete tr.auto;
 };
