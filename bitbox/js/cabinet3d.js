@@ -700,7 +700,7 @@ const Cab = {
     build(true); built[o.id] = cab; liveId = o.id; this.ok = true; this.resize();
     this.arrive();
     // the logo is a decal of its own: no sheet needs painting again when it arrives
-    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=5';
+    LOGO.onload = () => { logoReady(); dirty = true; }; LOGO.src = (o.logo || 'logo.svg') + '?v=6';
     return true;
   },
   // art changed (language, a font or an image arrived): paint every printed part again

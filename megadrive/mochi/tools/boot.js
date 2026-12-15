@@ -3,7 +3,7 @@
 // Drive's own means. The dots are the arcade's (bitbox/js/bootart.js, size L); the tune is song MU_LOGO (bitbox/js/bootsnd.js).
 //   node megadrive/mochi/tools/boot.js   -> megadrive/mochi/data/bootlogo.c, bootlogo.h (src/boot.c plays it)
 // How the moves are made here:
-//  - the cream pill is plane B (cells laid on the screen's grid); while it grows its right end is plane A (the pill's own
+//  - the white pill is plane B (cells laid on the screen's grid); while it grows its right end is plane A (the pill's own
 //    right cap) slid by the horizontal scroll, the cells of plane B under it opened column by column
 //  - the cube, the letters and the dot are sprites; the cube's squash on landing is drawn ahead (BOOT_CUBE: 7 sizes), its trail
 //    is the same cells in a dark palette; once everything has landed plane B takes the whole mark (BOOT_FULL) and the sprites go

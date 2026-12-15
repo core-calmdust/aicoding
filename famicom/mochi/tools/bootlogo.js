@@ -8,7 +8,7 @@
 //   build/boot-chr.json  the tiles, 64 to a CHR bank (up to 4: windows 0-3, BG and 8×8 sprites both from $0000;
 //                      tools/build-chr.py allocates them, CHR_BOOT0-3)
 // How the moves are made here:
-//  - the cream pill is the BACKDROP colour (index 0) and the screen around it solid tiles of index 3 (black): so the
+//  - the white pill (cream before 2026-12-15) is the BACKDROP colour (index 0) and the screen around it solid tiles of index 3 (black): so the
 //    letters' cells (ink on cream) are their own sprites too (cream is a sprite's clear), and a letter can jump up as a
 //    sprite and drop into the background where it lands (the arcade's pop-up), with no tiles of its own
 //  - the pill grows 8 dots a step (its right cap is the same cells wherever it is); the cube (two palettes of sprites)
@@ -43,7 +43,7 @@ const ramp = (c, k, list) => { const w = rgbOf(c).map(v => v * k), lum = q => 0.
 const lighter = (base, lit) => { const a = nes(base), b = nes(lit); return a !== b ? b : a >= 0x30 ? 0x30 : a + 0x10; };
 const BLK = 0x0F;
 const C = {
-  cream: nes('D'), ink: nes('1'), inkLit: 0x12,   // (lit ink: the arcade's '3', #3d3a7a — $12 is its very hue; the nearest by distance, $2D, is grey)
+  cream: nes('7'), ink: nes('1'), inkLit: 0x12,   // (lit ink: the arcade's '3', #3d3a7a — $12 is its very hue; the nearest by distance, $2D, is grey)
   m: nes('m'), p: nes('p'), q: nes('q'), y: nes('y'), z: nes('z'), w: nes('7'),
   mL: nes('m'),   // (lit, the top face would go white and vanish into the cream: it keeps its yellow)
    pL: lighter('p', 's'), qL: lighter('q', 't'), yL: lighter('y', 'x'), zL: lighter('z', 'y'),
@@ -64,7 +64,7 @@ tileOf(new Array(64).fill(3));   // tile 0: solid black (index 3) — the screen
 
 // ---- the mark's parts as index maps (0 clear unless said)
 const rows = p => p.rows.map(r => [...r]);
-const PILL = rows(A.pill).map(r => r.map(c => c === '1' ? 1 : c === 'D' ? 0 : 3));   // 0 cream (backdrop), 1 rim, 3 outside
+const PILL = rows(A.pill).map(r => r.map(c => c === '1' ? 1 : c === '7' ? 0 : 3));   // 0 white (backdrop), 1 rim, 3 outside
 const PW = PILL[0].length, PH = PILL.length, CAP = Math.ceil(A.h / 2) + 2;
 const LET = A.letters.map(l => ({ x: l.x, y: l.y, px: rows(l).map(r => r.map(c => c === '1' ? 1 : 0)) }));
 const CUBE = rows(A.cube), CW = CUBE[0].length, CH = CUBE.length;
