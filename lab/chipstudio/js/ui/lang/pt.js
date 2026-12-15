@@ -414,6 +414,7 @@ T.add('pt', {
 "helpSec": "<b>Seções</b> (a faixa sob os números de compasso): intro, refrão etc. No início são detectadas da música. Arraste uma para outro compasso para movê-la (a música abre espaço, nada é sobrescrito), com Ctrl / Alt para copiar. Clique seleciona a seção toda, duplo clique renomeia, clique direito para nomes, cor, duplicar, excluir.",
 "zoomH": "Zoom horizontal (arraste ou use a roda, duplo clique para redefinir)",
 "zoomV": "Zoom vertical (arraste ou use a roda, duplo clique para redefinir)",
+"trkRename": "Clique duplo para nomear a parte (vazio: volta ao nome do canal)",
 "layDragHint": "Arraste para o mapa de articulação para usar este instrumento como camada",
 "layReplace": "Substituir {z} por este instrumento",
 "layAbove": "Nova camada a partir da velocity {v}",

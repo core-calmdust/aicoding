@@ -414,6 +414,7 @@ T.add('fr', {
 "helpSec": "<b>Sections</b> (la bande sous les numéros de mesure) : intro, refrain, etc. Au départ elles sont trouvées dans le morceau. Glissez-en une vers une autre mesure pour la déplacer (le morceau fait de la place, rien n'est écrasé), avec Ctrl / Alt pour copier. Clic : toute la section, double-clic : renommer, clic droit : noms, couleur, dupliquer, supprimer.",
 "zoomH": "Zoom horizontal (glisser ou molette, double-clic pour réinitialiser)",
 "zoomV": "Zoom vertical (glisser ou molette, double-clic pour réinitialiser)",
+"trkRename": "Double-clic pour nommer la partie (vide : nom du canal)",
 "layDragHint": "Glissez sur la carte d’articulation pour superposer cet instrument",
 "layReplace": "Remplacer {z} par cet instrument",
 "layAbove": "Nouvelle couche à partir de la vélocité {v}",
