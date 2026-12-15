@@ -784,6 +784,17 @@ const G = {
       b.t++;
       if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
+      if (b.k === 'furn') {
+        // in the air it follows its throw; once down it sits on the rail. Light it to smash it; touch it and the cart
+        // is wrecked (a jump must clear it)
+        const W = b.kind === 'robe' ? 16 : 12, H = b.kind === 'robe' ? 24 : 12, need = b.kind === 'robe' ? (this.easy() ? 10 : 18) : (this.easy() ? 5 : 10);
+        if (!b.land) { b.x += b.vx; b.vy += b.g; b.y += b.vy; b.rot += b.kind === 'robe' ? 0.12 : 0.25; if (b.t >= b.T) { b.land = 1; b.x = b.tx; b.y = b.ty; b.rot = 0; b.bump = 6; S.shake = Math.max(S.shake, 4); Chip.sfx('thud'); this.sparks(b.x, b.y - 2, 6, '9'); } }
+        else if (b.bump > 0) b.bump--;
+        if (on && this.inBeam(b.x, b.y - H / 2, W / 2 + 3)) { b.cap++; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (b.cap >= need) { b.gone = 1; this.addScore(b.kind === 'robe' ? 500 : 200, b.x, b.y - H - 6); this.sparks(b.x, b.y - H / 2, b.kind === 'robe' ? 18 : 10, 'F'); Chip.sfx('glass'); continue; } }
+        if (b.land && !S.C.inv && S.mode === 'play') { const c = this.cartBox(); if (c.x1 > b.x - W / 2 && c.x0 < b.x + W / 2 && c.y1 > b.y - H && c.y0 < b.y) { this.die('ghost'); return; } }
+        if (b.x < S.cam.x - 40) b.gone = 1;
+        continue;
+      }
       if (b.k === 'cog') {
         if (on && this.inBeam(b.x, b.y - 9, 9)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (this.easy() ? 3 : 6)) { b.gone = 1; this.addScore(100, b.x, b.y - 16); this.sparks(b.x, b.y - 7, 8, 'n'); Chip.sfx('fizz'); continue; } }
         b.x += b.vx; b.rot += b.vx / 7;
@@ -809,15 +820,14 @@ const G = {
       ? { k: 'clock', st: 'enter', t: 0, hp: this.easy() ? 260 : 360, max: this.easy() ? 260 : 360, sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
       ? { k: 'ring', st: 'enter', t: 0, hp: this.easy() ? 100 : 115, max: this.easy() ? 100 : 115, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
-      : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
+      : { k: 'manor', st: 'enter', t: 0, hp: 3, max: 3, core: 120, coreMax: 120, wx: S.cam.x - 140, sx: -140, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
   },
   bossReset() {
     const B = this.S.boss;
     if (B.k === 'ring' || B.k === 'clock' || B.k === 'storm') { B.st = 'enter'; B.t = 0; B.sx = 360; B.strikes = []; }
-    else if (B.st === 'chase') { B.t = 0; B.wx = this.S.cam.x - 180; }
-    else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; }
+    else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; B.fpend = 0; B.fw = 0; }
     B.waitLap = true;
   },
   stepBoss() {
@@ -982,40 +992,44 @@ const G = {
     }
     return null;
   },
+  /* THE MANOR (the last boss, stage 5 of the short run and 16 of the 16-stage run). (こあ 2026-12-15「5ボスのRUNなどは
+     全然緊張感ない、もっと面白いボスに」) The house overtakes the cart with a leap and runs on ahead of it down the track,
+     opening its windows one at a time (light the ghost in the open one until the glass shatters), and as it runs it
+     throws its furniture back onto the rail in front of the cart: chairs, to be jumped (a held jump) or smashed with
+     the light; and once a window is broken, wardrobes, too tall for anything but a well-timed full jump, so better
+     burnt away with the light before the cart gets there, which takes the light off the window. Each piece is marked
+     where it will land, lands well before the cart arrives, and only ever on whole rail with no broken rail near it
+     before or after (furnLaunch). With the three windows gone it turns at bay and the eye in its door opens. */
   stepManor(B) {
     const S = this.S, C = S.C, my = C.y - S.cam.y - 92;
-    B.my = B.my == null ? my : B.my + (my - B.my) * (B.st === 'chase' ? 0.15 : 0.05);
-    if (B.st === 'chase') {
-      // rolls along behind the cart, a little faster than cruise: hold → to stay ahead
-      const sp = 1.72 * (this.L.cruise / Ph.K.CRUISE) * (this.easy() ? 0.94 / (1.45 / Ph.K.CRUISE) : 1) + (B.t > 600 ? 0.1 : 0);   // (keeps pace with the loop's cruise)
-      B.wx += sp; B.wx = Math.max(B.wx, S.cam.x - 72);
-      B.sx = B.wx - S.cam.x; B.sy = 0;
-      // (こあ 2026-12-15「5ボスはジャンプと絡むと回避がほぼ不可能な攻撃が出てくる」) every attack of the manor waits
-      // until the cart has whole rail ahead for as long as the attack takes to arrive: dodging or lighting it never
-      // has to share a jump (as Mr. Midnight's balls, stepRing)
-      if (B.t % 150 === 75) B.pend = 1;
-      if (B.pend && B.t % 150 < 140 && this.clearAhead(110, { r: 1 })) { B.pend = 0; for (let i = 0; i < 2; i++) S.shots.push({ k: 'orb', x: B.wx + 40, y: C.y - 100, vx: 2.2 + i * 0.6, vy: -1.2, g: 0.05, t: 0 }); Chip.sfx('spit'); }
-      if (B.t % 150 === 140) B.pend = 0;
-      if (B.t % 40 === 0) Chip.sfx('chomp');
-      if (!C.inv && B.wx + 84 > C.x - 14 && S.mode === 'play') { this.die('ghost'); return; }
-      if (B.t > (this.easy() ? 780 : 960)) { B.st = 'leap'; B.t = 0; B.lx = B.sx; Chip.sfx('roar'); }
-    } else if (B.st === 'leap') {
-      const k = Math.min(1, B.t / 70); B.sx = B.lx + (142 - B.lx) * k; B.sy = -Math.sin(k * Math.PI) * 90; B.wx = S.cam.x + B.sx;
-      if (B.t >= 70) { B.st = 'win'; B.t = 0; S.shake = 14; Chip.sfx('thud'); }
-    } else if (B.st === 'win' || B.st === 'door') {
-      B.sx += ((B.st === 'door' ? 124 : 142) + Math.sin(B.t / 50) * (B.st === 'door' ? 4 : 8) - B.sx) * 0.05; B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;   // (in the door the eye comes within reach of a weak light)
+    B.my = B.my == null ? my : B.my + (my - B.my) * 0.05;
+    if (B.st === 'enter') {
+      // it comes up from behind and leaps clean over the cart, to land on the track ahead
+      const k = Math.min(1, B.t / 110), e = k * k * (3 - 2 * k); B.sx = -140 + (146 + 140) * e; B.sy = -Math.sin(k * Math.PI) * 76; B.wx = S.cam.x + B.sx;
+      if (B.t === 50) Chip.sfx('roar');
+      if (B.t >= 110) { B.st = 'win'; B.t = 0; S.shake = 14; Chip.sfx('thud'); }
+      return;
+    }
+    if (B.st === 'win' || B.st === 'door') {
+      B.sx += ((B.st === 'door' ? 124 : 146) + Math.sin(B.t / 50) * (B.st === 'door' ? 4 : 10) - B.sx) * 0.05; B.sy = B.st === 'door' ? Math.sin(B.t / 23) * 3 : -Math.abs(Math.sin(B.t / 7)) * 3; B.wx = S.cam.x + B.sx;   // (in the door the eye comes within reach of a weak light)
       const hx = S.cam.x + B.sx, hy = S.cam.y + this.manorY();
       if (B.st === 'win') {
         // the windows open one at a time: light the ghost face in an open one until it shatters
-        if (B.wo < 0 && B.t % 70 === 30) { const left = [0, 1, 2].filter(i => B.win[i]); B.wo = left[(B.t / 70 | 0) % left.length]; B.open = 0; Chip.sfx('creak'); }
+        if (B.wo < 0 && B.t % 70 === 30 && B.t >= (B.next || 0)) { const left = [0, 1, 2].filter(i => B.win[i]); B.wo = left[(B.t / 70 | 0) % left.length]; B.open = 0; Chip.sfx('creak'); }
         if (B.wo >= 0) {
           B.open++;
           const w = this.manorWin(B.wo), wx = hx + w.x, wy = hy + w.y;
           if (B.open > 12 && this.inBeam(wx, wy, 10)) { B.wcap[B.wo] += this.easy() ? 1.4 : 1; B.hit = 3; if (S.frame % 6 === 0) Chip.sfx('bosshit'); }
-          if (B.wcap[B.wo] >= 40) { B.win[B.wo] = 0; this.sparks(wx, wy, 16, '6'); Chip.sfx('glass'); this.addScore(2000, wx, wy - 10, 'm'); B.wo = -1; B.hp--; S.shake = 8; if (B.hp <= 0) { B.st = 'door'; B.t = 0; Chip.sfx('roar'); } }
-          else if ((B.open === 40 || B.open === 80) && this.clearAhead(90)) { S.gh.push({ k: 'sheet', x: wx, y: wy, by: wy, t: 0, ph: 0, cap: 0, sp: this.spd() * 1.4 }); Chip.sfx('spit'); }
-          else if (B.open > 120) { B.wo = -1; }
+          if (B.wcap[B.wo] >= 75) { B.next = B.t + 90; B.win[B.wo] = 0; this.sparks(wx, wy, 16, '6'); Chip.sfx('glass'); this.addScore(2000, wx, wy - 10, 'm'); B.wo = -1; B.hp--; S.shake = 8; if (B.hp <= 0) { B.st = 'door'; B.t = 0; Chip.sfx('roar'); } }
+          else if (B.open === 60 && this.clearAhead(90)) { S.gh.push({ k: 'sheet', x: wx, y: wy, by: wy, t: 0, ph: 0, cap: 0, sp: this.spd() * 1.4 }); Chip.sfx('spit'); }
+          else if (B.open > 160) { B.wo = -1; }
         }
+        // the furniture: a throw every THROW frames (sooner as the windows go); the house winds up (FW frames: it
+        // rears back, its door gapes), then throws the piece when furnLaunch finds a fair place for it
+        const broke = 3 - B.hp, THROW = [170, 140, 120][broke], FW = 20;
+        if (B.t % THROW === THROW - 40) B.fpend = 1;
+        if (B.fpend && !B.fw && B.t % 3 === 0) { const kind = broke > 0 && !this.easy() && B.fn % 3 === 2 ? 'robe' : 'chair', p = this.furnLaunch(kind, FW); if (p) { B.fpend = 0; B.fw = FW; B.fq = p; Chip.sfx('creak'); } }
+        if (B.fw > 0 && --B.fw === 0) { const p = B.fq, hx = S.cam.x + B.sx + 48, hy = S.cam.y + this.manorY() + 40; p.x = hx; p.y = hy; p.vx = (p.tx - hx) / p.T; p.vy = (p.ty - hy - 0.5 * p.g * p.T * p.T) / p.T; S.shots.push(p); B.fq = null; B.fn++; Chip.sfx('toss'); }
       } else {
         // the door: a great eye at the heart of the house
         const open = B.t > 40;
@@ -1033,6 +1047,25 @@ const G = {
         if (B.core <= 0) return this.bossDie(B, hx + 48, hy + 60);
       }
     }
+  },
+  // a piece of furniture for the house to throw after `wait` frames: it lands FL frames after the throw, on the rail at
+  // the spot the cart reaches about T frames from now at its present pace (it must land at least 50px in front of the
+  // cart). Only where the rail is whole for 80px before the spot and 50px after, the cart is on the rail for 40 frames
+  // before it gets there, and no other piece lies within 90px. null if there is no such spot now.
+  furnLaunch(kind, wait) {
+    const S = this.S, L = this.L, B = S.boss, FL = 44, path = this.cartPath(170), gaps = L.marks.filter(m => m.k === 'gap');
+    const hx = S.cam.x + B.sx + 48, hy = S.cam.y + this.manorY() + 40;
+    for (const T of [100, 90, 112, 82, 124, 136]) {
+      const q = path[T]; if (!q) continue;
+      const x = Math.round(q.x + 34), land = path[wait + FL]; if (!land || x - land.x < 70) continue;
+      if (gaps.some(m => m.x + m.w > x - 80 && m.x < x + 50)) continue;
+      let ok = true; for (let k = Math.max(0, T - 40); k <= T + 8 && ok; k++) if (!path[k] || path[k].air) ok = false; if (!ok) continue;
+      if (S.shots.some(b => b.k === 'furn' && Math.abs(b.tx - x) < 90)) continue;
+      const rb = Ph.railBelow(L, x, S.cam.y - 60); if (!rb) continue;
+      const tt = FL, y0 = hy, vx = (x - hx) / tt, g = 0.12, vy = (rb.y - y0 - 0.5 * g * tt * tt) / tt;
+      return { k: 'furn', kind, x: hx, y: y0, vx, vy, g, t: 0, T: FL, tx: x, ty: rb.y, land: 0, cap: 0, rot: 0 };
+    }
+    return null;
   },
   manorY() { const B = this.S.boss; return Math.round((B && B.my != null ? B.my : 30) + (B ? B.sy : 0)); },
   manorWin(i) { return [{ x: 20, y: 34 }, { x: 76, y: 34 }, { x: 48, y: 14 }][i]; },
@@ -1845,9 +1878,28 @@ const G = {
     // the capture ring fills round a ghost in the light
     if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
   },
+  // the manor's furniture, drawn once: a high-backed dining chair, and a tall wardrobe with carved doors; hot = being lit
+  furnCanvas(kind, hot) {
+    const key = kind + (hot ? 'h' : ''), FC = this._furnC || (this._furnC = {}); if (FC[key]) return FC[key];
+    const robe = kind === 'robe', [c, g] = canvas(robe ? 18 : 14, robe ? 26 : 22), o = hot ? 'n' : '0', w = hot ? 'm' : 'd', d = hot ? 'n' : 'e', l = hot ? 'l' : 'c';
+    if (robe) { R(g, 0, 2, 18, 24, o); R(g, 1, 3, 16, 22, w); R(g, 0, 0, 18, 3, o); R(g, 1, 1, 16, 1, l); R(g, 8, 4, 2, 20, o); for (const x of [2, 10]) { R(g, x + 1, 6, 4, 7, d); R(g, x + 1, 15, 4, 7, d); R(g, x + 1, 6, 4, 1, l); R(g, x + 1, 15, 4, 1, l); } R(g, 6, 13, 1, 2, 'm'); R(g, 11, 13, 1, 2, 'm'); R(g, 1, 24, 2, 2, o); R(g, 15, 24, 2, 2, o); }
+    else { R(g, 1, 0, 3, 22, o); R(g, 2, 1, 1, 20, l); R(g, 1, 0, 9, 3, o); R(g, 2, 1, 7, 1, w); R(g, 3, 4, 2, 6, w); R(g, 6, 4, 2, 6, w); R(g, 1, 11, 13, 3, o); R(g, 2, 11, 11, 1, l); R(g, 2, 12, 11, 1, 'q'); R(g, 11, 14, 2, 8, o); R(g, 2, 14, 2, 8, o); R(g, 3, 17, 9, 1, o); }
+    return FC[key] = c;
+  },
   drawShot(g, b) {
     const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0 && b.k !== 'ball') return;
     if (b.k === 'cell') { const k = (S.frame >> 3) & 1; line(g, x, y - 14, x - 6, y - 6, '8'); line(g, x, y - 14, x + 6, y - 6, '8'); disc(g, x, y - 16, 6, k ? '7' : 'D'); D.spr('battery', x - 4, y - 6); return; }
+    if (b.k === 'furn') {
+      // where it will land: a blinking cross of warning on the rail and a "!" over it, until it is down
+      if (!b.land) { const tx = Math.round(b.tx - S.cam.x), ty = Math.round(b.ty - S.cam.y), on = (S.frame >> 2) & 1, W2 = b.kind === 'robe' ? 10 : 8;
+        fill(g, on ? 'p' : 'q'); for (let i = -W2; i <= W2; i += 2) g.fillRect(tx + i, ty - 2, 1, 1); R(g, tx - W2 - 1, ty - 4, 1, 4, on ? 'p' : 'q'); R(g, tx + W2 + 1, ty - 4, 1, 4, on ? 'p' : 'q');
+        R(g, tx - 1, ty - 26, 3, 10, on ? 'p' : 'l'); R(g, tx - 1, ty - 13, 3, 3, on ? 'p' : 'l'); }
+      const im = this.furnCanvas(b.kind, b.cap > 0 && (S.frame & 2));
+      g.save(); g.translate(Math.round(x), Math.round(y) - (b.land ? 0 : im.height / 2) + (b.bump ? -Math.round(Math.sin(b.bump / 6 * Math.PI) * 3) : 0)); if (!b.land) g.rotate(b.rot);
+      g.drawImage(im, -Math.round(im.width / 2), b.land ? -im.height : -Math.round(im.height / 2)); g.restore();
+      if (b.cap > 0) { const need = b.kind === 'robe' ? (this.easy() ? 10 : 18) : (this.easy() ? 5 : 10), w = 14; R(g, x - w / 2, y - im.height - 6, w, 2, '1'); R(g, x - w / 2, y - im.height - 6, Math.round(w * b.cap / need), 2, 'l'); }
+      return;
+    }
     if (b.k === 'cog') { const GC = this._cogC || (this._cogC = []), i = ((Math.floor(-b.rot * 8 / (Math.PI * 2 / 4)) % 8) + 8) % 8, im = GC[i] || (GC[i] = gearCanvas(8, 8, 4, i / 8 * Math.PI * 2 / 4, ['1', 'm', 'l', 'n'])); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - 9 - im.height / 2)); if (b.cap) { R(g, x - 5, y - 20, 10, 2, '1'); R(g, x - 5, y - 20, Math.round(10 * b.cap / (this.easy() ? 3 : 6)), 2, 'l'); } return; }
     if (b.k === 'ball') {
       // where it will come down: a blinking target on the track
@@ -1897,34 +1949,43 @@ const G = {
     } else {
       const x = Math.round(B.sx), y = this.manorY(), h = 96, fx = B.dead ? Math.min(1, B.t2 / 80) : 0;
       if (B.dead) { g.globalAlpha = 1 - fx; }
-      const wob = B.st === 'chase' ? Math.sin(S.frame / 4) * 1.5 : 0;
+      const run = B.st === 'win' || B.st === 'enter', wob = run ? Math.sin(S.frame / 4) * 1.5 : 0;
       // the house: purple boards, a crooked roof, three windows, the door-mouth
       R(g, x + 4, y + 26 + fx * 30, 88, h - 34, '1'); R(g, x + 6, y + 28 + fx * 30, 84, h - 38, fl ? 'w' : 'v');
       for (let k = 0; k < 10; k++) R(g, x + 6, y + 32 + k * 7 + fx * 30, 84, 1, 'H');
       fill(g, '1'); g.beginPath(); g.moveTo(x - 4, y + 30); g.lineTo(x + 48, y - 8 + wob); g.lineTo(x + 100, y + 30); g.fill();
       fill(g, '2'); g.beginPath(); g.moveTo(x + 2, y + 28); g.lineTo(x + 48, y - 4 + wob); g.lineTo(x + 94, y + 28); g.fill();
-      R(g, x + 66, y - 2, 8, 20, '1'); R(g, x + 67, y - 1, 6, 18, 'e');
+      // shingles in rows on the roof, a lit ridge, the siding lit down its left side and shadowed down its right
+      fill(g, '1'); for (let r = 0; r < 4; r++) { const yy = y + 2 + r * 7 + wob * (1 - r / 4), half = 12 + r * 11; for (let xx = -half; xx < half; xx += 5) g.fillRect(x + 48 + xx + (r & 1) * 2, Math.round(yy), 3, 1); }
+      line(g, x + 2, y + 28, x + 48, y - 4 + wob, '3'); line(g, x + 48, y - 4 + wob, x + 94, y + 28, '1');
+      R(g, x + 6, y + 28 + fx * 30, 2, h - 38, fl ? '7' : 'w'); R(g, x + 86, y + 28 + fx * 30, 4, h - 38, 'H');
+      R(g, x + 66, y - 2, 8, 20, '1'); R(g, x + 67, y - 1, 6, 18, 'e'); R(g, x + 65, y - 4, 10, 3, '1'); R(g, x + 66, y - 3, 8, 1, 'F');
+      // smoke from the chimney, thicker while it runs
+      if (!B.dead) for (let k = 0; k < 4; k++) { const t = (S.frame + k * 12) % 48, r = 2 + (t >> 4) + (run ? 1 : 0); g.globalAlpha = 0.6 - t / 96; disc(g, x + 70 - t * (run ? 0.9 : 0.3), y - 6 - t * 0.5, r, '9'); } g.globalAlpha = B.dead ? 1 - fx : 1;
+      const open0 = i => B.wo === i && B.st === 'win';
       for (let i = 0; i < 3; i++) {
         const w = this.manorWin(i), wx = x + w.x, wy = y + w.y;
-        R(g, wx - 9, wy - 9, 18, 18, '1');
+        R(g, wx - 9, wy - 9, 18, 18, '1'); if (i < 2) for (const sd of [-15, 10]) { R(g, wx + sd, wy - 9, 5, 18, '1'); R(g, wx + sd + 1, wy - 8, 3, 16, open0(i) ? 'u' : 'H'); for (let k = 0; k < 4; k++) R(g, wx + sd + 1, wy - 6 + k * 4, 3, 1, '1'); }
         if (!B.win[i]) { R(g, wx - 8, wy - 8, 16, 16, '0'); line(g, wx - 8, wy - 8, wx + 2, wy + 4, '6'); line(g, wx + 7, wy - 8, wx - 1, wy + 7, '6'); continue; }
         const open = B.wo === i && B.st === 'win';
         R(g, wx - 8, wy - 8, 16, 16, open ? 'l' : 'I');
-        if (open) { D.spr('sheet_lit', wx - 8, wy - 8, { tint: B.hit ? 'l' : null }); const k = B.wcap[i] / 40; R(g, wx - 8, wy + 10, 16, 2, '1'); R(g, wx - 8, wy + 10, 16 * k, 2, 'x'); }
+        if (open) { D.spr('sheet_lit', wx - 8, wy - 8, { tint: B.hit ? 'l' : null }); const k = B.wcap[i] / 75; R(g, wx - 8, wy + 10, 16, 2, '1'); R(g, wx - 8, wy + 10, 16 * k, 2, 'x'); }
         else { R(g, wx - 8, wy - 1, 16, 2, '1'); R(g, wx - 1, wy - 8, 2, 16, '1'); R(g, wx - 7, wy - 7, 6, 6, (S.frame >> 4) % 3 === i ? 'm' : 'n'); }
       }
       // the door: a mouth with teeth in the chase, an eye in the end
       const dx = x + 38, dy = y + 54;
-      R(g, dx - 2, dy - 2, 24, 40, '1');
+      R(g, dx - 2, dy - 2, 24, 40, '1'); poly(g, [[dx - 8, dy - 2], [dx + 10, dy - 10], [dx + 28, dy - 2]], '1'); poly(g, [[dx - 5, dy - 3], [dx + 10, dy - 8], [dx + 25, dy - 3]], '2'); R(g, dx - 6, dy - 2, 2, 36, '1'); R(g, dx + 24, dy - 2, 2, 36, '1');
       if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0'); const r = 9; if (B.dwind > 0 && (S.frame >> 2) & 1) disc(g, dx + 10, dy + 16, r + 2, 'p'); disc(g, dx + 10, dy + 16, r, '7'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 5, fl ? 'l' : 'q'); disc(g, dx + 10 + Math.sign(S.C.x - (S.cam.x + dx)) * 2, dy + 17, 2, '0'); }
       else {
-        const m = B.st === 'chase' ? Math.abs(Math.sin(S.frame / 9)) * 12 : 2;
+        // the door is a mouth: it gapes as the house winds up a throw, with the piece of furniture showing in it
+        const m = B.fw > 0 ? Math.min(16, (20 - B.fw) * 2 + 4) : B.st === 'enter' ? 10 : 2 + Math.abs(Math.sin(S.frame / 11)) * 3;
         R(g, dx, dy, 20, 36, 'e'); R(g, dx, dy + 14 - m / 2, 20, m + 4, '0');
+        if (B.fw > 0 && B.fq) { const im = this.furnCanvas(B.fq.kind); g.drawImage(im, dx + 10 - (im.width >> 1), dy + 16 - (im.height >> 1) + Math.round(B.fw / 3)); }
         for (let k = 0; k < 4; k++) { R(g, dx + 1 + k * 5, dy + 14 - m / 2, 3, 3, '7'); R(g, dx + 1 + k * 5, dy + 15 + m / 2, 3, 3, '7'); }
-        if (B.st === 'chase') { disc(g, x + 20, y + 34, 5, 'q'); disc(g, x + 76, y + 34, 5, 'q'); }
       }
-      // wheels
-      for (const wx of [x + 18, x + 78]) { const a = S.frame / 5; disc(g, wx, y + h - 6, 9, '1'); disc(g, wx, y + h - 6, 7, '9'); for (let k = 0; k < 4; k++) line(g, wx, y + h - 6, wx + Math.cos(a + k * 1.57) * 6, y + h - 6 + Math.sin(a + k * 1.57) * 6, '8'); }
+      // wheels, and while it runs, sparks and dust thrown up behind them
+      for (const wx of [x + 18, x + 78]) { const a = S.frame / (run ? 3 : 5); disc(g, wx, y + h - 6, 9, '1'); disc(g, wx, y + h - 6, 7, '9'); for (let k = 0; k < 4; k++) line(g, wx, y + h - 6, wx + Math.cos(a + k * 1.57) * 6, y + h - 6 + Math.sin(a + k * 1.57) * 6, '8');
+        if (run && !B.dead) for (let k = 0; k < 3; k++) { const t = (S.frame + k * 5 + wx) % 15; R(g, wx - 10 - t, y + h - 4 - (t >> 2), 1, 1, t < 5 ? 'l' : '9'); } }
       g.globalAlpha = 1;
       // where to shine (こあ 2026-12-15「奥の部屋にどうやって攻撃すればいいのかわからない」): a blinking arrow and LIGHT IT!
       // at the open window or the eye in the door, while it is not being lit
@@ -1940,8 +2001,7 @@ const G = {
         }
       }
       if (!B.dead) {
-        if (B.st === 'chase') { const k = 1 - Math.min(1, B.t / (this.easy() ? 780 : 960)); this.bossBar('RUN!', k, 'p'); if ((S.frame >> 4) & 1) D.text('→→ SPEED UP', 250, 30, 'p', { a: 'c' }); }
-        else if (B.st === 'door') this.bossBar('THE MANOR', B.core / B.coreMax);
+        if (B.st === 'door') this.bossBar('THE MANOR', B.core / B.coreMax);
         else this.bossBar('THE MANOR', B.hp / B.max);
       }
     }
