@@ -16,3 +16,4 @@
 .include "spr.s"
 .include "cart.s"
 .include "play.s"
+.include "beam.s"

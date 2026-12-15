@@ -42,6 +42,13 @@ VideoInit:
   sta OBSEL
   lda #$17                  ; BG1 BG2 BG3 OBJ
   sta TM
+  ; the flashlight: colour math (add the fixed colour) only inside window 1
+  lda #$20
+  sta WOBJSEL
+  lda #$10
+  sta CGWSEL
+  lda #$37
+  sta CGADSUB
   stz TS
   A16
   rtl
@@ -250,7 +257,7 @@ HdmaBuild:
   A16
   ; --- backdrop: the sky's colour per line (line 16 + y), black on the HUD lines
   jsr BackBuild
-  lda #(1<<HD_BG3)|(1<<HD_BG2)|(1<<HD_TM)|(1<<HD_BACK)
+  lda #(1<<HD_BG3)|(1<<HD_BG2)|(1<<HD_TM)|(1<<HD_BACK)|(1<<HD_WIN)|(1<<HD_COL)
   sta hdma_on
   rtl
 

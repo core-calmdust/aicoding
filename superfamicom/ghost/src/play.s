@@ -42,10 +42,12 @@ GameStart:
   sta in_new
   jsl CartStep
   jsl Light
+  jsl BatStep
   jsl CamStep
   jsl StageScroll
   jsl OamBegin
   jsl DrawCart
+  jsl BeamBuild
   jsl OamEnd
   inc frame
   jsl WaitFrame
@@ -79,6 +81,8 @@ SprLoad:
   lda #.loword(-20)
   sta aim
   stz lit
+  lda #BAT_FULL
+  sta bat
   rtl
 
 ; the flashlight's aim follows ↑ / ↓ (0.12 rad a frame); the light is on while its button is held
@@ -112,6 +116,8 @@ Light:
   stz lit
   lda in_bits
   and #PAD_LIGHT
+  beq :+
+  lda bat
   beq :+
   inc lit
 : rtl

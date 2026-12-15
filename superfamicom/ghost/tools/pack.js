@@ -3,7 +3,7 @@
 // Per stage: the layers (tools/layers.js) as streamed columns, the palettes, the backdrop line colours, and the course.
 const fs = require('fs'), path = require('path');
 const C = require('./conv'), L = require('./layers'), { Rom, w16, w24 } = require('./rom');
-const { course } = require('./course'), SP = require('./sprpack');
+const { course } = require('./course'), SP = require('./sprpack'), BM = require('./beam');
 const B = path.join(__dirname, '../build');
 const rom = new Rom(0x84);
 const only = process.argv[2] != null ? [+process.argv[2]] : null;
@@ -115,6 +115,13 @@ const angA = Buffer.alloc(128); for (let i = 0; i < 128; i++) angA.writeInt8(Mat
 rom.sym('TAB_ANGA', rom.put(angA));
 const arm = Buffer.alloc(23 * 2); for (let k = -11; k <= 11; k++) { const a = k * 0.09, c = Math.cos(a), s = Math.sin(a); arm.writeInt8(Math.round(2 * c + 8 * s), (k + 11) * 2); arm.writeInt8(Math.round(2 * s - 8 * c) - 7, (k + 11) * 2 + 1); }
 rom.sym('TAB_ARM', rom.put(arm));
+// --- the flashlight: its shapes (tools/beam.js), the lamp's place per aim step, the flicker
+const bsh = BM.shapes().map(b => rom.put(b));
+rom.sym('BEAM_IDX', rom.put(Buffer.concat(bsh.map(w24))));
+const lamp = Buffer.alloc(BM.NAIM * 2); for (let i = 0; i < BM.NAIM; i++) { const a = BM.A0 + i * BM.DA; lamp.writeInt8(Math.round(3 + Math.cos(a) * 10), i * 2); lamp.writeInt8(Math.round(-18 + Math.sin(a) * 10), i * 2 + 1); }
+rom.sym('TAB_LAMP', rom.put(lamp));
+const fl = Buffer.alloc(256); for (let f = 0; f < 256; f++) fl[f] = Math.round(32 * (0.96 + 0.03 * Math.sin(f * 0.23) * Math.sin(f * 0.071 + 1) + 0.015 * Math.sin(f * 1.7)));
+rom.sym('TAB_FLICK', rom.put(fl));
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));

@@ -33,6 +33,10 @@ OamEnd:
   asl
   asl
   tax
+  lda oam_prev
+  asl
+  asl
+  sta t0
   A8
   lda #240
 @l: sta oam+1,x
@@ -40,16 +44,9 @@ OamEnd:
   inx
   inx
   inx
-  cpx #512
-  bcs @d8
-  A16
-  txa
-  lsr
-  lsr
-  cmp oam_prev
-  A8
+  cpx t0
   bcc @l
-@d8: A16
+  A16
 @d: lda oam_n
   sta oam_prev
   rtl
