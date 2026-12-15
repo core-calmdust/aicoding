@@ -12,7 +12,7 @@ const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', Ke
   KeyA: 'A', KeyP: 'P', KeyQ: 'Q', KeyR: 'R', KeyH: 'H', KeyI: 'I', KeyY: 'Y', KeyZ: 'Z', KeyX: 'X' };
 // the tracker letter -> the note's effect it sets (CS.fxFits says which channels can play it)
 const FX_FIELD = { A: 'vsl', P: 'fine', Q: 'ns', R: 'ns', H: 'sw', I: 'sw', Y: 'doff', Z: 'dz', X: 'rtg' };
-const GUT = 58, HDR = 27, RH = 20, PAD = 8;
+const PAD = 8;
 // the piano on the PC keys (as trackers have it): Z row the octave, Q row the octave above
 const PIANO = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period', 'Semicolon', 'Slash'].forEach((c, k) => { PIANO[c] = k; });
@@ -25,18 +25,37 @@ class Tracker {
     this.row = 0; this.ci = 0; this.col = 0; this.top = 0; this.left = 0; this.pend = null; this.blk = null; this.anchor = null; this.clip = null;
     let o = {}; try { o = JSON.parse(localStorage.getItem('chipstudio-trk') || '{}') || {}; } catch (e) {}
     this.oct = o.oct != null ? o.oct : 4; this.step = o.step != null ? o.step : 1;
-    this.font = '500 16px "JetBrains Mono", ui-monospace, monospace'; this.cw = 7.2;
+    // the sizes the zoom sliders set: the letters (across) and the rows (down), kept between visits
+    let z = {}; try { z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}') || {}; } catch (e) {}
+    this.fs = z.tf > 0 ? z.tf : 16; this.zrh = z.trh > 0 ? z.trh : 20; this.cw = 7.2; this.sizes();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
+    this.zoom = window.StudioZoom.attach(cv.parentElement, {
+      h: { get: () => this.fs, min: () => 11, max: () => 28, reset: () => this.setZoom(16, null), set: v => this.setZoom(v, null) },
+      v: { get: () => this.RH, min: () => 14, max: () => 48, reset: () => this.setZoom(null, 20), set: v => this.setZoom(null, v) }
+    });
     this.bind(); this.resize();
   }
   get S() { return this.app.S; }
+  // the font, the row height (never below the letters), the header and the row numbers' gutter, from the zoom
+  sizes() {
+    this.font = '500 ' + Math.round(this.fs * 2) / 2 + 'px "JetBrains Mono", ui-monospace, monospace';
+    this.g.font = this.font; this.cw = this.g.measureText('0').width || this.fs * 0.6;
+    this.RH = Math.round(Math.max(this.zrh, this.fs * 1.15)); this.HDR = Math.max(27, Math.round(this.fs + 11)); this.GUT = Math.max(58, Math.round(this.cw * 4 + 14));
+  }
+  setZoom(fs, rh) {
+    const mid = this.top + this.visRows() / 2;
+    if (fs != null) this.fs = Math.max(11, Math.min(28, fs)); if (rh != null) this.zrh = Math.max(14, Math.min(48, rh));
+    this.sizes(); this.top = Math.max(0, Math.round(mid - this.visRows() / 2));
+    try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); z.tf = Math.round(this.fs * 10) / 10; z.trh = Math.round(this.zrh * 10) / 10; localStorage.setItem('chipstudio-zoom', JSON.stringify(z)); } catch (e) {}
+    this.app.roll.drawNow();
+  }
   keep() { try { localStorage.setItem('chipstudio-trk', JSON.stringify({ oct: this.oct, step: this.step })); } catch (e) {} }
   resize() {
     const c = this.cv, d = devicePixelRatio || 1, r = c.parentElement.getBoundingClientRect();
     const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
     if (c._w === w && c._h === h && c.width === Math.round(w * d)) return;
     c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * d); c.height = Math.round(h * d); c._w = w; c._h = h;
-    this.g.font = this.font; this.cw = this.g.measureText('0').width || 7.2;
+    this.sizes();
     if (this.app.roll) this.app.roll.drawNow();
   }
   /* ---------- the model, as rows ---------- */
@@ -101,20 +120,20 @@ class Tracker {
   // the group sounding at a frame (the one started last at or before it, while it lasts)
   playing(C, t) { let e = null; for (const g of C.gs) { if (g[0].t > t) break; e = g; } if (!e) return null; const d = e.reduce((a, b) => Math.max(a, b.d), 0); return e[0].t + d > t ? e : null; }
   /* ---------- geometry ---------- */
-  layout(B) { let x = GUT - this.left; return B.map(C => { const r = { x, w: C.w }; x += C.w; return r; }); }
+  layout(B) { let x = this.GUT - this.left; return B.map(C => { const r = { x, w: C.w }; x += C.w; return r; }); }
   colX(C, col) {   // the character a column starts at, and its width in characters
     if (col === 0) return [0, 3]; if (col <= 2) return [3 + col, 1]; if (col <= 4) return [4 + col, 1];
     const k = Math.floor((col - 5) / 3), j = (col - 5) % 3; return [10 + 4 * k + j, 1];
   }
   nCols(C) { return 5 + 3 * C.nfx; }
-  visRows() { return Math.max(1, Math.floor((this.cv._h - HDR) / RH)); }
+  visRows() { return Math.max(1, Math.floor((this.cv._h - this.HDR) / this.RH)); }
   scrollTo() {
     const v = this.visRows(), m = Math.min(4, Math.floor(v / 4));
     if (this.row < this.top + m) this.top = this.row - m; if (this.row > this.top + v - 1 - m) this.top = this.row - v + 1 + m;
     this.top = Math.max(0, Math.min(Math.max(0, this.nRows() + 8 - v), this.top));
     const B = this.B || this.build(), L = this.layout(B), c = L[this.ci]; if (!c) return;
     const W = this.cv._w;
-    if (c.x < GUT) this.left -= GUT - c.x; else if (c.x + c.w > W) this.left += c.x + c.w - W;
+    if (c.x < this.GUT) this.left -= this.GUT - c.x; else if (c.x + c.w > W) this.left += c.x + c.w - W;
     this.left = Math.max(0, this.left);
   }
   scrollToT(t) { const v = this.visRows(); this.top = Math.max(0, this.tr(t) - Math.floor(v / 2)); this.app.roll.dirty = true; }
@@ -123,6 +142,7 @@ class Tracker {
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     const moved = this.syncCh();
+    if (this.zoom) this.zoom.sync();
     const A = this.app, s = A.song(), P = A.proj(); let B = this.B = this.build(), L = this.layout(B); const cw = this.cw;
     if (moved) { this.scrollTo(); L = this.layout(B); }
     this.row = Math.min(this.row, this.nRows() - 1);
@@ -132,30 +152,30 @@ class Tracker {
     if (A.playing && this.S.follow) { this.top = Math.max(0, prow - Math.floor(vis / 2)); }
     g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);
     g.font = this.font; g.textBaseline = 'middle';
-    const ry = r => HDR + (r - this.top) * RH;
+    const ry = r => this.HDR + (r - this.top) * this.RH;
     // rows: bars and beats lit, the play row, the cursor row, the block
     for (let i = 0; i < vis; i++) {
       const r = this.top + i, y = ry(r); if (y > H) break;
-      if (r >= n) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(GUT, y, W - GUT, RH); continue; }
-      if (RI[i].first) { g.fillStyle = 'rgba(255,255,255,.075)'; g.fillRect(GUT, y, W - GUT, RH); }
-      else if (RI[i].beat) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(GUT, y, W - GUT, RH); }
+      if (r >= n) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(this.GUT, y, W - this.GUT, this.RH); continue; }
+      if (RI[i].first) { g.fillStyle = 'rgba(255,255,255,.075)'; g.fillRect(this.GUT, y, W - this.GUT, this.RH); }
+      else if (RI[i].beat) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(this.GUT, y, W - this.GUT, this.RH); }
     }
-    if (prow >= this.top && prow < this.top + vis) { g.fillStyle = A.playing ? 'rgba(94,224,192,.2)' : 'rgba(94,224,192,.07)'; g.fillRect(GUT, ry(prow), W - GUT, RH); }
-    g.fillStyle = 'rgba(120,170,255,.09)'; g.fillRect(GUT, ry(this.row), W - GUT, RH);
+    if (prow >= this.top && prow < this.top + vis) { g.fillStyle = A.playing ? 'rgba(94,224,192,.2)' : 'rgba(94,224,192,.07)'; g.fillRect(this.GUT, ry(prow), W - this.GUT, this.RH); }
+    g.fillStyle = 'rgba(120,170,255,.09)'; g.fillRect(this.GUT, ry(this.row), W - this.GUT, this.RH);
     const bk = this.block();
-    if (bk) { const x0 = L[bk.c0].x, x1 = L[bk.c1].x + L[bk.c1].w; g.fillStyle = 'rgba(110,150,255,.2)'; g.fillRect(x0, ry(bk.r0), x1 - x0, (bk.r1 - bk.r0 + 1) * RH); }
+    if (bk) { const x0 = L[bk.c0].x, x1 = L[bk.c1].x + L[bk.c1].w; g.fillStyle = 'rgba(110,150,255,.2)'; g.fillRect(x0, ry(bk.r0), x1 - x0, (bk.r1 - bk.r0 + 1) * this.RH); }
     // the channels
     B.forEach((C, k) => {
-      const X = L[k].x; if (X > W || X + C.w < GUT) return;
+      const X = L[k].x; if (X > W || X + C.w < this.GUT) return;
       const col = A.chipColor(C.ch.chip), dim = C.echo ? 0.5 : 1;
       g.globalAlpha = dim;
       for (let i = 0; i < vis; i++) {
-        const r = this.top + i, y = ry(r) + RH / 2 + 0.5; if (r >= n || y > H + RH) break;
+        const r = this.top + i, y = ry(r) + this.RH / 2 + 0.5; if (r >= n || y > H + this.RH) break;
         const st = C.starts.get(r), en = C.ends.get(r), x0 = X + PAD;
         const txt = (s2, ch, color) => { g.fillStyle = color; g.fillText(s2, x0 + ch * cw, y); };
         // a note ringing through the row: a thin bar in its instrument's colour
         const sg = st ? st.g : this.playingRow(C, r);
-        if (sg) { const I = P.insts[sg[0].i]; g.fillStyle = CSColor.rgba(I ? I.color : '#999', st ? .9 : .35); g.fillRect(X + 2, ry(r) + (st ? 2 : 0), 2, RH - (st ? 2 : 0)); }
+        if (sg) { const I = P.insts[sg[0].i]; g.fillStyle = CSColor.rgba(I ? I.color : '#999', st ? .9 : .35); g.fillRect(X + 2, ry(r) + (st ? 2 : 0), 2, this.RH - (st ? 2 : 0)); }
         if (st) {
           const nn = st.g[0], I = P.insts[nn.i];
           txt(this.noteText(C.ch, nn.p), 0, st.crowd ? '#ff9a6b' : '#e8edf3');
@@ -176,47 +196,47 @@ class Tracker {
         }
       }
       g.globalAlpha = 1;
-      g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X + C.w - 1, HDR, 1, H - HDR);
+      g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X + C.w - 1, this.HDR, 1, H - this.HDR);
     });
     // linked patterns: a bar down the column's right edge over each place, its name on the first row
     for (const Lk of s.links || []) {
       const k = B.findIndex(C2 => C2.ch.id === Lk.ch && !C2.echo); if (k < 0) continue;
       const X = L[k].x + B[k].w - 4, col = (window.ROLL_LINKC || ['#ffd166'])[Lk.id % (window.ROLL_LINKC || [0]).length];
       Lk.at.forEach((a, j) => {
-        const r0 = this.tr(a), r1 = this.tr(a + Lk.len) - 1, y0 = Math.max(HDR, ry(r0)), y1 = Math.min(H, ry(r1) + RH); if (y1 <= y0) return;
+        const r0 = this.tr(a), r1 = this.tr(a + Lk.len) - 1, y0 = Math.max(this.HDR, ry(r0)), y1 = Math.min(H, ry(r1) + this.RH); if (y1 <= y0) return;
         g.fillStyle = CSColor.rgba(col, .75); g.fillRect(X, y0 + 1, 2.5, y1 - y0 - 2);
-        if (r0 >= this.top) { g.font = '700 12px Outfit, system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(CS.links.name(Lk) + (j + 1), X - 2, ry(r0) + RH / 2 + 0.5); g.textAlign = 'left'; g.font = this.font; }
+        if (r0 >= this.top) { g.font = '700 12px Outfit, system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(CS.links.name(Lk) + (j + 1), X - 2, ry(r0) + this.RH / 2 + 0.5); g.textAlign = 'left'; g.font = this.font; }
       });
     }
     // the cursor
     const C = B[this.ci];
     if (C && this.row >= this.top && this.row < this.top + vis) {
       const [ch, w] = this.colX(C, this.col), x = L[this.ci].x + PAD + ch * cw - 1;
-      g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.2; g.strokeRect(Math.round(x) + .5, ry(this.row) + .5, Math.round(w * cw + 2), RH - 1);
-      g.fillStyle = 'rgba(94,224,192,.16)'; g.fillRect(x, ry(this.row), w * cw + 2, RH);
+      g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.2; g.strokeRect(Math.round(x) + .5, ry(this.row) + .5, Math.round(w * cw + 2), this.RH - 1);
+      g.fillStyle = 'rgba(94,224,192,.16)'; g.fillRect(x, ry(this.row), w * cw + 2, this.RH);
     }
     // the header: channel names
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, HDR); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, HDR - 1, W, 1);
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, this.HDR); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, this.HDR - 1, W, 1);
     g.font = '600 14px Outfit, "Zen Kaku Gothic New", system-ui';
     B.forEach((C2, k) => {
-      const X = L[k].x; if (X > W || X + C2.w < GUT) return; const on = k === this.ci, col = A.chipColor(C2.ch.chip);
-      if (on) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, 0, C2.w, HDR - 1); }
-      g.fillStyle = col; g.fillRect(X + 4, 6, 3, HDR - 12);
-      g.fillStyle = on ? '#fff' : '#aeb8c6'; g.fillText(C2.ch.short + (C2.echo ? '  ECHO' : ''), X + 12, HDR / 2);
+      const X = L[k].x; if (X > W || X + C2.w < this.GUT) return; const on = k === this.ci, col = A.chipColor(C2.ch.chip);
+      if (on) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, 0, C2.w, this.HDR - 1); }
+      g.fillStyle = col; g.fillRect(X + 4, 6, 3, this.HDR - 12);
+      g.fillStyle = on ? '#fff' : '#aeb8c6'; g.fillText(C2.ch.short + (C2.echo ? '  ECHO' : ''), X + 12, this.HDR / 2);
       const muted = this.S.solo.size ? !this.S.solo.has(C2.ch.id) : this.S.mute.has(C2.ch.id);
-      if (muted) { g.fillStyle = 'rgba(13,17,23,.55)'; g.fillRect(X, HDR, C2.w, H - HDR); }
+      if (muted) { g.fillStyle = 'rgba(13,17,23,.55)'; g.fillRect(X, this.HDR, C2.w, H - this.HDR); }
     });
     // the row numbers: the bar at its first row, else the row inside the bar (hex, as trackers count)
-    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, GUT, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(GUT - 1, 0, 1, H);
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, this.GUT, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.GUT - 1, 0, 1, H);
     g.font = this.font; const lr = s.loop >= 0 ? this.tr(s.loop) : -1;
     for (let i = 0; i < vis; i++) {
-      const r = this.top + i, y = ry(r) + RH / 2 + .5; if (r >= n + 8 || y > H + RH) break;
+      const r = this.top + i, y = ry(r) + this.RH / 2 + .5; if (r >= n + 8 || y > H + this.RH) break;
       const ri = RI[i] || this.rowInfo(r), first = ri.first;
       g.fillStyle = r >= n ? '#2a313b' : r === this.row ? '#5ee0c0' : first ? '#e8edf3' : ri.beat ? '#a7b1bf' : '#5d6878';
       g.fillText(first ? String(ri.bar).padStart(3, ' ') : '  ' + hx(ri.idx, 2).slice(-2), 4, y);
-      if (r === lr) { g.fillStyle = '#5ee0c0'; g.fillRect(GUT - 4, ry(r) + 2, 2, RH - 4); }
+      if (r === lr) { g.fillStyle = '#5ee0c0'; g.fillRect(this.GUT - 4, ry(r) + 2, 2, this.RH - 4); }
     }
-    g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, HDR / 2);
+    g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, this.HDR / 2);
   }
   playingRow(C, r) { return this.playing(C, this.rt(r)); }
   noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
@@ -467,12 +487,12 @@ class Tracker {
   }
   hit(e) {
     const x = e.offsetX, y = e.offsetY, B = this.B || this.build(), L = this.layout(B);
-    const row = Math.floor((y - HDR) / RH) + this.top;
+    const row = Math.floor((y - this.HDR) / this.RH) + this.top;
     const ci = L.findIndex(c => x >= c.x && x < c.x + c.w); if (ci < 0) return null;
     const ch = (x - L[ci].x - PAD) / this.cw; let col = 0;
     if (ch >= 3.5 && ch < 6.5) col = ch < 5 ? 1 : 2; else if (ch >= 6.5 && ch < 9.5) col = ch < 8 ? 3 : 4;
     else if (ch >= 9.5) { const k = Math.min(B[ci].nfx - 1, Math.floor((ch - 9.5) / 4)), j = Math.max(0, Math.min(2, Math.floor(ch - 10 - 4 * k))); col = 5 + 3 * k + j; }
-    return { row: Math.max(0, Math.min(this.nRows() - 1, row)), ci, col, hdr: y < HDR };
+    return { row: Math.max(0, Math.min(this.nRows() - 1, row)), ci, col, hdr: y < this.HDR };
   }
   bind() {
     const cv = this.cv;

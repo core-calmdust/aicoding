@@ -71,7 +71,7 @@ class Panel {
     });
     if (!shown) ul.append(h('div', 'iempty', T('noInstFam')));
     B.append(ul);
-    const grip = h('div', 'split h'); Object.assign(grip.dataset, { var: '--ilist', dir: '1', min: '60', max: '720', def: '190' }); const cg = h('i', 'grip l', '<svg viewBox="0 0 14 14"><path d="M2 3l9 9M2 7.5L6.5 12M2 11.5l.5.5"/></svg>'); Object.assign(cg.dataset, { w: '--side', h: '--ilist' }); grip.append(cg); B.append(grip); if (window.StudioSplit) window.StudioSplit.hook(grip);
+    const grip = h('div', 'split h'); Object.assign(grip.dataset, { var: '--ilist', dir: '1', min: '60', max: '720', def: '190' }); B.append(grip); if (window.StudioSplit) window.StudioSplit.hook(grip);
     const cur = ul.querySelector('.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   }
   ftiIn(bytes, fname) {

@@ -23,8 +23,15 @@ class Arrange {
   constructor(app, cv) {
     this.app = app; this.cv = cv; this.g = cv.getContext('2d');
     this.fit = true; this.zx = 1; this.sx = 0; this.sy = 0; this.sel = null; this.drag = null;
+    // a row's height set by the vertical zoom (null: the rows share the height there is), kept between visits
+    this.zrh = null; try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); if (z.arr > 0) this.zrh = z.arr; } catch (e) {}
     this.bind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
+    this.zoom = window.StudioZoom.attach(cv.parentElement, {
+      h: { get: () => this.zx, min: () => this.fitZ(), max: () => 4, reset: () => { this.fit = true; this.draw(); },
+        set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
+      v: { get: () => this.rh(), min: () => 12, max: () => 60, reset: () => this.setRh(null), set: v => this.setRh(v) }
+    });
     this.resize();
   }
   get S() { return this.app.S; }
@@ -39,7 +46,12 @@ class Arrange {
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
   top() { return this.mini ? 0 : RULER + SECT; }
-  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : Math.max(14, Math.min(36, av / n)); }
+  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(60, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
+  setRh(v) {
+    const top = this.top(), h = this.cv._h - top, c = (this.sy + h / 2) / this.rh(); this.zrh = v;
+    this.sy = c * this.rh() - h / 2; this.clamp(); this.draw();
+    try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); if (v) z.arr = Math.round(v * 10) / 10; else delete z.arr; localStorage.setItem('chipstudio-zoom', JSON.stringify(z)); } catch (e) {}
+  }
   // the song's sections (guessed from the notes the first time a song is shown without any)
   secs() {
     const song = this.app.song();
@@ -105,7 +117,7 @@ class Arrange {
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
-    this.clamp();
+    this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();

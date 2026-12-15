@@ -24,6 +24,13 @@ class Roll {
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     new ResizeObserver(() => this.resize()).observe(lane.parentElement);
     this.resize();
+    // the zoom sliders in the roll's corner: frames across about the middle, rows down about the middle
+    this.zoom = window.StudioZoom.attach(cv.parentElement, {
+      h: { get: () => this.zx, min: () => 0.15, max: () => 40, reset: () => this.app.fitView(),
+        set: v => { const w = this.cv._w - KEYW, c = this.sx + w / 2 / this.zx; this.zx = v; this.sx = c - w / 2 / this.zx; this.clampScroll(); this.drawNow(); } },
+      v: { get: () => this.zy, min: () => 6, max: () => 32, reset: () => { this.setZy(13); },
+        set: v => this.setZy(v) }
+    });
     // the loop always goes on: a drawing that throws once must not leave the roll blank and dead (the error is shown
     // in the console and the next change draws again)
     // in the console and drawn on the roll). A canvas whose GPU memory the browser took back (a lost context: blank,
@@ -77,6 +84,7 @@ class Roll {
     if (k === 'dpcm') { const S = this.app.proj().samples; const n = Math.max(1, S.length); return { n, pitch: r => r, row: p => p, label: r => S[r] ? S[r].name : '—', black: r => r % 2 === 1 }; }
     return { n: 128, pitch: r => 127 - r, row: p => 127 - p, label: r => { const p = 127 - r; return p % 12 === 0 ? CS.noteName(p) : ''; }, black: r => isBlack(127 - r) };
   }
+  setZy(v) { const h = this.cv._h - RULER, c = this.sy + h / 2 / this.zy; this.zy = v; this.sy = c - h / 2 / this.zy; this.clampScroll(); this.drawNow(); }
   drumZy() { const k = this.kind(); if (k !== 'noise' && k !== 'dpcm') return this.zy; return Math.max(this.zy, Math.min(34, (this.cv._h - RULER) / this.rows().n)); }
   tx(t) { return KEYW + (t - this.sx) * this.zx; }
   // the tempo map before the top: the first beat's length carried back
@@ -140,6 +148,7 @@ class Roll {
   }
   drawRoll() {
     if (![this.sx, this.zx, this.sy, this.zy].every(v => isFinite(v))) this.clampScroll();
+    if (this.zoom) this.zoom.sync();
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     const S = this.S, song = this.app.song(), R = this.rows(), zy = this.drumZy(), ch = this.app.chan();
     g.fillStyle = '#0d1117'; g.fillRect(0, 0, W, H);

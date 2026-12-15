@@ -3,8 +3,7 @@
    sets, the side its box is on (data-dir 1: before it, -1: after it) and the limits (data-keep: the space the boxes
    that stretch must keep, so the arrangement can take all the rest and no more; data-fold: dragged narrower than this
    the box folds away, and is dragged out again from the same divider); a double-click puts it back.
-   A corner grip (.grip) sizes a window by its corner: data-w / data-h name the dividers' variables it moves (data-ws /
-   data-hs: +1 when the pointer going right / down makes it larger, -1 the other way). The sizes are kept between visits. */
+   The sizes are kept between visits. */
 (function () {
 'use strict';
 const KEY = 'chipstudio-layout';
@@ -14,7 +13,6 @@ const put = (v, px) => { if (px == null) root.style.removeProperty(v); else root
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
 // the box a divider sizes: its neighbour on the data-dir side
 const boxOf = el => (+el.dataset.dir > 0 ? el.previousElementSibling : el.nextElementSibling);
-const splitOf = v => document.querySelector('.split[data-var="' + v + '"]');
 // a folded box is out of the layout; its variable is 0
 function fold(el, on) { const b = boxOf(el); if (b) b.classList.toggle('folded', !!on); el.classList.toggle('folded', !!on); }
 // a divider's size now and its limits (keep: as much as the stretching boxes leave)
@@ -48,24 +46,12 @@ function hook(el) {
   if (el.__split) return; el.__split = true;
   const v = el.dataset.var, dir = +el.dataset.dir || 1;
   if (saved[v] === 0 && el.dataset.fold) fold(el, true);
-  el.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('.grip')) return; drag(e, el, [[lim(el), dir]], el.classList.contains('h') ? 'h' : 'v'); });
-  el.addEventListener('dblclick', e => { if (e.target.closest('.grip')) return; delete saved[v]; put(v, null); fold(el, false); store(); });
+  el.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag(e, el, [[lim(el), dir]], el.classList.contains('h') ? 'h' : 'v'); });
+  el.addEventListener('dblclick', e => { delete saved[v]; put(v, null); fold(el, false); store(); });
   el.title = el.title || (window.T ? window.T('splitH') : '');
-  el.querySelectorAll('.grip').forEach(grip);
-}
-// a corner grip: both of its dividers at once
-function grip(g) {
-  if (g.__grip) return; g.__grip = true;
-  g.title = g.title || (window.T ? window.T('gripHelp') : '');
-  g.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return; const Ls = [];
-    for (const [k, ks] of [['w', 'ws'], ['h', 'hs']]) { const v = g.dataset[k]; if (!v) continue; const sp = splitOf(v); if (!sp || sp.hidden || sp.offsetParent === null && !sp.classList.contains('folded')) continue; Ls.push([lim(sp), (+g.dataset[ks] || 1) * (+sp.dataset.dir || 1)]); }
-    if (Ls.length) drag(e, g, Ls, Ls.length > 1 ? 'hv' : Ls[0][0].horiz ? 'h' : 'v');
-  });
-  g.addEventListener('dblclick', e => { e.stopPropagation(); for (const k of ['w', 'h']) { const v = g.dataset[k]; if (!v) continue; delete saved[v]; put(v, null); const sp = splitOf(v); if (sp) fold(sp, false); } store(); });
 }
 for (const v in saved) if (typeof saved[v] === 'number') put(v, saved[v]);
-const Split = { hook, grip, scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); (rootEl || document).querySelectorAll('.grip').forEach(grip); } };
+const Split = { hook, scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); } };
 window.StudioSplit = Split;
 document.addEventListener('DOMContentLoaded', () => Split.scan());
 if (document.readyState !== 'loading') Split.scan();
