@@ -2447,16 +2447,24 @@ hot_daruma:
   bcs @ne
   ; hit
   sty t10
-  lda e_type,y
-  cmp #A_ONI
+  lda e_type,y              ; the oni and the kasa-obake can't be beaten: a hot daruma only stuns them
+  cmp #A_ONI                ; (こあ2 2026-12-15「からかさおばけもアオベエと同じく倒せない敵に」)
+  beq @hstun
+  cmp #A_KASA
   bne @ko
+@hstun:
   ldx t10
   lda e_st,x
   cmp #ES_STUN
   beq :+
   cmp #ES_FALL
   beq :+
-  lda #170
+  lda #170                  ; the oni 170 frames, the kasa-obake 200 (as the gust)
+  ldy e_type,x
+  cpy #A_KASA
+  bne @hs
+  lda #200
+@hs:
   jsr stun
 : ldx t9
   jsr turn
@@ -2470,11 +2478,14 @@ hot_daruma:
 @ne:
   iny
   cpy #NA
-  bne @e
+  beq @nd
+  jmp @e                    ; (past a branch's reach since the kasa-obake joined the oni here)
 @nd:
   inx
   cpx #NA
-  bne @d
+  beq @dr
+  jmp @d
+@dr:
   rts
 
 ; ---------------- jumping over them scores ----------------
@@ -2622,7 +2633,12 @@ contact:
   bcs @n
   lda e_st,x
   cmp #ES_STUN
-  beq @kick
+  bne @nst
+  lda e_type,x              ; a stunned kasa-obake is harmless but can't be kicked, like the oni
+  cmp #A_KASA
+  beq @n
+  bne @kick
+@nst:
   lda e_hot,x
   bne @kick
   lda #1
