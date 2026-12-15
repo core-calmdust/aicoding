@@ -178,7 +178,7 @@ BETA（2026-12-12 こあ「BITBOXはBETAにしてNeoRetro Arcadesの一番先頭
   - 設定は localStorage bitbox-rot に残る。端末が実際に横向きのときは回さず、ボタンも隠す。
 
 - デバッグモード（こあ2 2026-12-16「全ゲーム：デバッグモードを追加してください（任意のステージからプレー可能とか）開発中はF3キーで入れるように」）：`js/debug.js`（window.BBDbg）。F3 でゲーム画面の上に DEBUG MENU（テストモードと同じ 7×7 の字・見出しの3色帯、ゲームは止まる。F3・B・Esc で閉じる。ホールで押すと画面の前まで寄ってから開く）。
-  - 使えるのは「開発中」の作品だけ：games.js の行に `pre`・`alpha`・`dev` のどれかが付いている作品（正式版にして印を外すと自動で無効）。`?debug=1` か localStorage `bitbox-debug`=`1` で全作品（正式版も）有効、`?debug=0`／`'0'` で全部無効。有効な作品はタイトル画面の案内に「F3 DEBUG」が出る。
+  - 切り替えは `js/debug.js` の `const BETA` の1か所（こあ2 2026-12-16「正式版でも機能させてOKです（BitBOX本体のベータを外した時に取り除きます）」）：BITBOX 本体が BETA（ヘッダーのロゴ横の BETA 表示）の間は `true` で全作品（正式版も）F3 が効く。BETA 表示を外すときに `false` にする（またはメニューごと取り除く）。`false` のときは games.js の行に `pre`・`alpha`・`dev` のどれかが付いている作品だけ。`?debug=1` か localStorage `bitbox-debug`=`1` で全作品（正式版も）有効、`?debug=0`／`'0'` で全部無効。有効な作品はタイトル画面の案内に「F3 DEBUG」が出る。
   - 項目：STAGE SELECT（モード・周回を選んで任意のステージから新しく始める）、遊んでいる最中は GO TO（スコア・残機はそのままで別のステージへ）・RESTART STAGE、INFINITE LIVES・FREEZE TIMER（ゲームごとに INFINITE AIR／BATTERY／HULL／WATER）・INVINCIBLE（ゲームの「ミス直後の無敵」を毎フレーム立てて戻すので点滅しない）、GAME SPEED（STOP・×1/4・×1/2・×1・×2・×4。STOP 中は F4 で1フレーム進む。F4 を押すと STOP になる）、INFO DISPLAY（左上に FPS・mode・ステージ・フレーム）、ゲームごとの追加（BONUS STAGE・ENDING など）。チートと INFO は localStorage `bitbox-debug-set` に残る（速さは残さない）。ここから始めた回は S.dbg=1。
   - ゲーム側：game.js に `dbg: { stages(), rounds, jump(i, o), go(i, o), cur(S), hold, timeWord, invOf(S), inv: false, cheats, cheat(S, set), extra }`（書き方は debug.js 冒頭）。既定は `newGame(mode)` → `S.stage = i; loadStage(true)`（`startStage` の作品は `S.si = i; startStage()`）。新作も必ず `dbg` を入れ、全ステージ・追加項目が起動することを確かめる。
 
