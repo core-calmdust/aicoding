@@ -188,6 +188,89 @@ function c9() {
   return o;
 }
 
+/* ---------------- 9 (16-stage run). FERRIS WHEEL ----------------
+   High over the park, past the giant wheel: the track rides tall trestles in long climbs and plunges, the gaps open on
+   the night far below, and balloons drift up from the park. */
+function c10() {
+  const t = new Track(-240, 160);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .ramp(160, -48).flat(48).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(80).ramp(160, 48).flat(64)
+    .hill(256, 64).mark('bat', { dx: -128, h: 82 }).flat(48).gap(48, 10).flat(96)
+    .waves(3, 104, 22).flat(64).gap(44).flat(56).gap(44).flat(112).mark('cp')
+    .ramp(192, -64).flat(64).mark('tk', { n: 5, sp: 14, h: 20, dx: -64 }).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).dip(176, 30).flat(48).ramp(192, 64).flat(80)
+    .gap(40).flat(48).gap(40).flat(48).gap(40).mark('candy', { dx: -20, h: 50 }).flat(144).mark('bat', { dx: -60, h: 24 })
+    .hill(288, 72).flat(48).dip(224, 48).flat(64).mark('cp')
+    .waves(2, 128, 26).flat(64).gap(52, -8).mark('arc', { n: 5, w: 52, h: 46 }).flat(80).ramp(128, -40).flat(48).gap(48).flat(48).ramp(128, 40).flat(96)
+    .gap(44).flat(56).gap(44).mark('apple', { dx: -60, h: 60 }).flat(112).hill(192, 40).flat(64).gap(56, 6).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 60], [600, 'balloon', 0, { dx: 10 }], [820, 'pop', 60, { n: 4 }], [1100, 'sheet', 80], [1300, 'balloon', 0, { dx: -20 }], [1450, 'imp', 0],
+    [1500, 'sheet', 40], [1650, 'peek', 70], [1900, 'pop', 50, { n: 5 }], [2150, 'balloon', 0, { dx: 30 }], [2400, 'sheet', 60],
+    [2600, 'imp', 0], [2900, 'pop', 70, { n: 5 }], [3150, 'balloon', 0], [3350, 'peek', 50], [3500, 'imp', 0], [3600, 'sheet', 40], [3800, 'balloon', 0, { dx: 20 }],
+    [4050, 'pop', 60, { n: 5 }], [4300, 'sheet', 60], [4500, 'sheet', 70], [4700, 'balloon', 0, { dx: -10 }],
+  ];
+  return o;
+}
+
+/* ---------------- 10 (16-stage run). STAR COASTER ----------------
+   A coaster across the sky above the clouds: the biggest drops and airtime hills of the run, long jumps over the cloud
+   sea with tickets strung in arcs like constellations, and a fork: the high road among the stars or the low road
+   skimming the clouds. */
+function c11() {
+  const t = new Track(-240, 170);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .hill(288, 76).mark('arc', { n: 7, w: 160, h: 70, dx: -80 }).flat(48).gap(52, 10).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
+    .dip(256, 60).flat(48).waves(3, 112, 26).flat(64).gap(48).flat(56).gap(48).mark('bat', { dx: -24, h: 50 }).flat(112).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.flat(96).waves(2, 112, 16).gap(40).flat(96).dip(160, 22).flat(112),
+          b => b.ramp(144, -96).flat(32).mark('tk', { n: 6, sp: 14, h: 20 }).gap(56).mark('arc', { n: 6, w: 56, h: 50 }).flat(48).hill(128, 30).gap(48).mark('candy', { dx: -24, h: 46 }).flat(32).ramp(144, 96).flat(96))
+    .flat(64).mark('cp')
+    .hill(320, 84).flat(48).dip(288, 64).flat(48).gap(52, -4).mark('arc', { n: 6, w: 52, h: 48 }).flat(96).mark('bat', { dx: -48, h: 24 })
+    .waves(4, 96, 22).flat(64).gap(44).flat(48).gap(44).flat(48).gap(44).mark('apple', { dx: -40, h: 60 }).flat(128)
+    .hill(256, 64).flat(48).gap(60, 6).mark('arc', { n: 6, w: 60, h: 52 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 80], [640, 'pop', 60, { n: 5 }], [900, 'balloon', 0, { dx: 20 }], [1150, 'sheet', 40], [1350, 'imp', 0],
+    [1600, 'peek', 60], [1800, 'pop', 50, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
+    [2700, 'pop', 60, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
+    [3900, 'sheet', 50], [4350, 'sheet', 90], [4400, 'imp', 0], [4550, 'pop', 60, { n: 4 }],
+  ];
+  o.H = 300;
+  return o;
+}
+
+/* ---------------- 11 (16-stage run). FIREWORK PIER ----------------
+   Out along the pier while the fireworks go up over the bay: a long boardwalk with broken planks in quick runs, the
+   track ducking under the arcade roofs and climbing over them, and a fork: out over the water on the low pier (more
+   gaps, the tickets) or along the arcade roofs. */
+function c12() {
+  const t = new Track(-240, 160);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .gap(40).mark('arc', { n: 4, w: 40, h: 34 }).flat(64).gap(40).flat(64).gap(40).flat(128)
+    .hill(208, 44).flat(48).dip(192, 40).flat(48).gap(48, 8).mark('arc', { n: 5, w: 48, h: 40 }).flat(112).mark('bat', { dx: -56, h: 24 })
+    .waves(3, 96, 18).flat(64).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.flat(112).hill(160, 30).flat(64).gap(44).flat(112).dip(160, 24).flat(80),
+          b => b.ramp(128, -80).flat(32).mark('tk', { n: 6, sp: 14, h: 20 }).gap(40).flat(40).gap(40).flat(40).gap(40).mark('candy', { dx: -20, h: 44 }).flat(40).gap(44).flat(56).ramp(128, 80).flat(104))
+    .flat(64).mark('cp')
+    .gap(44).flat(48).gap(44).flat(48).gap(44).flat(48).gap(44).mark('tk', { n: 3, sp: 14, h: 24, dx: -40 }).flat(128).mark('bat', { dx: -60, h: 24 })
+    .hill(256, 60).flat(48).ramp(128, -36).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).ramp(128, 36).flat(64)
+    .waves(2, 128, 24).flat(64).gap(48).flat(56).gap(48, -6).mark('apple', { dx: -60, h: 50 }).flat(112)
+    .dip(192, 40).flat(64).gap(56, 8).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 70], [640, 'pop', 60, { n: 5 }], [900, 'sheet', 40], [1150, 'peek', 70], [1400, 'imp', 0],
+    [1600, 'pop', 60, { n: 5 }], [1850, 'balloon', 0, { dx: 10 }], [2050, 'sheet', 100], [2250, 'peek', 80], [2500, 'pop', 50, { n: 5 }],
+    [2750, 'sheet', 60], [3000, 'balloon', 0], [3250, 'pop', 70, { n: 5 }], [3500, 'sheet', 30], [3700, 'peek', 60], [3850, 'imp', 0], [3950, 'sheet', 50],
+    [4150, 'pop', 60, { n: 5 }], [4400, 'balloon', 0, { dx: -20 }], [4600, 'sheet', 70],
+  ];
+  o.H = 280;
+  return o;
+}
+
 /* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
 function c3() {
   const t = new Track(-240, 128);
@@ -300,9 +383,9 @@ const DEFS16 = [
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
   { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!' },
   { make: c9, name: 'THE BELFRY', theme: 'belfry', music: 'st3', par: 80, q: 'THE CLOCK STRIKES MIDNIGHT!' },
-  { make: c1, name: 'FERRIS WHEEL', theme: 'midway', music: 'st1', par: 60 },
-  { make: c1, name: 'STARLIGHT COASTER', theme: 'midway', music: 'st1', par: 60 },
-  { make: c2, name: 'FIREWORK PIER', theme: 'midway', music: 'st2', par: 60 },
+  { make: c10, name: 'FERRIS WHEEL', theme: 'ferris', music: 'st1', par: 70, q: 'HOLD ON TIGHT UP HERE!' },
+  { make: c11, name: 'STAR COASTER', theme: 'stars', music: 'st2', par: 65, q: 'RIDE AMONG THE STARS!' },
+  { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!' },
   { make: c3, name: 'SKY STAGE', theme: 'circus', music: 'st3', par: 60 },
   { make: c5, name: 'GRAVEYARD GARDEN', theme: 'manor', music: 'st5', par: 80 },
   { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
