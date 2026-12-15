@@ -221,15 +221,15 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     Chip.stop(); Chip.play('story');
     if (this.onStart) this.onStart();
   },
   // per-mode and per-round tuning
   easy() { return this.S.gm === 'easy'; },
-  spd() { return this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2); },
+  spd() { return (this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)
   capMul() { return this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.15; },
-  drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1); },
+  drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1) * BB.rk(this.S, 0.06); },
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); this.L.cruise = this.easy() ? 1.45 : Ph.K.CRUISE;
@@ -258,7 +258,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
@@ -667,7 +667,7 @@ const G = {
     if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t % 60 === 1) Chip.sfx('tick');
     if (IN.p('a') || IN.p('st')) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
       return this.gameOver();
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
@@ -1537,7 +1537,7 @@ const G = {
     K.big(String(n), cx + 1, cy - 14 - Math.round(pop * 3), Object.assign(ns, { a: 'c' }));
     // counter, tickets
     D.rect(bx, by + 84, bw, 6, 'F'); D.rect(bx, by + 84, bw, 1, 'E'); D.rect(bx, by + 90, bw, 1, 'f');
-    D.text('CREDIT ' + S.cont, 160, by + 98, 'm', { a: 'c', sh: 'f' });
+    D.text('CREDIT ' + BB.contN(S), 160, by + 98, 'm', { a: 'c', sh: 'f' });
     [['YES', 120], ['NO', 200]].forEach(([w, x], i) => {
       const on = cs === i, lift = on ? 3 + Math.round(Math.sin(t / 6)) : 0, tx = x - 26, ty = by + 116 - lift;
       this.ticketCard(tx, ty, 52, 22, 14, { paper: on ? 'D' : 'E', ink: on ? 'q' : '9', ink2: on ? 's' : 'E' });
@@ -1717,10 +1717,10 @@ const G = {
       for (let i = 0; i < 3; i++) { const gx = (kx + 60 + i * 26) % 420 - 50, gy = 170 + Math.sin(t / 15 + i) * 8; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', gx, gy - i * 10); }
       if (!this.dotLogo()) R(g, 40, 14, 240, 84, '0');
       this.logo(160, 22);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 120, 'm', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 138, 'x', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 226, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 226, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 226, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       this.nightBack(t);
       D.text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 });

@@ -335,3 +335,8 @@ body.libSheet .vsw{visibility:hidden}   /* the showcase rises over the switch (a
 #lib.ls .ldAct button{height:42px;font-size:14px;padding:0 14px}
 #lib.ls .ldX{display:grid;place-items:center;position:absolute;z-index:3;right:max(12px,var(--sr));top:12px;width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:var(--cream);box-shadow:0 3px 0 var(--ink);cursor:pointer}
 #lib.ls .ldX svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+/* the coin slot on a touch screen while coins are asked for (TEST MODE → COIN SETTINGS, js/service.js) */
+#btnCoin{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top,0px));z-index:6;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:12px;border:2px solid #3a2a12;background:linear-gradient(#2a2233,#16101e);color:#ffd23f;font:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;box-shadow:0 3px 0 #000;touch-action:manipulation}
+#btnCoin i{width:6px;height:22px;border-radius:3px;background:#000;box-shadow:0 0 0 2px #8a6a2a,0 0 8px 2px rgba(255,150,40,.75)}
+#btnCoin:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+body.rot #btnCoin{top:64px}

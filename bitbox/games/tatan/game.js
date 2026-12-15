@@ -262,7 +262,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 };
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 }; BB.dipRun(S, this.id);   // the operator's DIP settings (core.js)
     this.S = S; this.loadStage(true);
     S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('story');
   },
@@ -311,11 +311,11 @@ const G = {
     if (wait) { e.st0 = e.st; e.st = 'wait'; }
     return e;
   },
-  spd() { return this.S.gm === 'easy' ? 0.65 : Math.min(1.8, 0.85 + (this.S.round - 1) * 0.2); },   // gentler than the first game (こあ 2026-12-12「難易度が上がりすぎ」)
+  spd() { return (this.S.gm === 'easy' ? 0.65 : Math.min(1.8, 0.85 + (this.S.round - 1) * 0.2)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)   // gentler than the first game (こあ 2026-12-12「難易度が上がりすぎ」)
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
   },
   water() { return this.def().water || 999; },
 
@@ -679,7 +679,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.resetActors(); S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1082,7 +1082,7 @@ const G = {
       this.namePlank(x, ry + 3, ry + 12 + (on ? 2 : 0), w, on ? 'l' : '8', sw);
       if (on && (t >> 3) & 1) D.text('>', x - 26 + sw, ry + 17, 'l', { sh: 'f' });
     });
-    D.text('CREDIT ' + S.cont, 278, 222, 'g', { a: 'c', sh: 'k' });
+    D.text('CREDIT ' + BB.contN(S), 278, 222, 'g', { a: 'c', sh: 'k' });
     g.restore();
   },
   // ---- the story pieces of CONTINUE? / GAME OVER ----
@@ -1375,10 +1375,10 @@ const G = {
       D.spr('py_climb' + ((t >> 4) & 1), 92, 140 - ((t >> 2) % 40));
       D.spr('tg_idle' + ((t >> 4) & 1), 210, 116, { s: 2, flip: true });
       for (let i = 0; i < 5; i++) D.spr('dango_p', 128 + i * 14, 140 + ((i + (t >> 3)) % 2));
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 178, 'm', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 178, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 196, 'x', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
       const rows = [['py_hang0', 'TSUKIMI', 'THE MOON RABBIT - CLIMBS ANYTHING', 'x'], ['tg_idle0', 'KUROBANE', 'THE MOCHI KING\'S BAILIFF', 'p'], ['wisp_b0', 'YURARIN', 'HITODAMA - RIDES THE VINES', 'y'], ['tanuki0', 'PONTAN', 'TANUKI - ROLLS AT YOU', 'c'], ['spider0', 'BURARIN', 'SPIDER - UP AND DOWN ITS THREAD', 'w'], ['oni0', 'AOBEE', 'ONI - TOO BIG TO JUMP OVER', 'x']];

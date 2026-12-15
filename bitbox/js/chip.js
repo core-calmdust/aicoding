@@ -418,6 +418,15 @@ const Chip = {
   // makes no sound would wait in the worklet and come out late, when the context runs again
   sfx(name) { const s = this.sfxs[name]; if (s && this.live()) this.post({ type: 'sfx', sfx: s, pri: s.pri }); },
   setVol(m, s) { this.musVol = m; this.sfxVol = s; this.post({ type: 'vol', m, s }); },
+  // the SOUND TEST's oscilloscope (js/service.js): an analyser fed from the chip's output (a branch: what is heard is
+  // unchanged). Made on first use, and again for a new context (Fresh.rebuild hands the sound to one after the page was away)
+  scope() {
+    const c = this.ctx, n = this.node; if (!c || !n) return null;
+    if (!this._sc || this._sc.ctx !== c || this._sc.node !== n) {
+      try { const an = c.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; n.connect(an); this._sc = { ctx: c, node: n, an, wave: new Uint8Array(an.fftSize), freq: new Uint8Array(an.frequencyBinCount) }; } catch (e) { return null; }
+    }
+    return this._sc;
+  },
   compileSong, compileLine, compileDrums, SAMPLES, CH, fresh: Fresh, studio: studioMusic,
 };
 window.Chip = Chip;

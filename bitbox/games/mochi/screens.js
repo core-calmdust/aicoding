@@ -253,7 +253,7 @@ const SCR = {
       const throwing = te >= 60 && te % 60 < 10, bob = Math.round(Math.sin(t / 9) * 2);
       D.spr(throwing ? 'tg_throw' : ((t >> 3) & 1 ? 'tg_fly0' : 'tg_fly1'), KX, KY + bob - (1 - k) * 60, { s: 2, flip: true });
     } else this.bailiff(u, false);
-    if (u == null && yes == null) D.text('CREDIT ' + S.cont, 160, 214, 'm', { a: 'c', sh: 'f' });
+    if (u == null && yes == null) D.text('CREDIT ' + BB.contN(S), 160, 214, 'm', { a: 'c', sh: 'f' });
     if (shk) g.restore();
   },
   // the floor the continue / game over scene stands on: dark boards
