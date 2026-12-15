@@ -115,7 +115,7 @@ function exportGame(proj, opts) {
     if (s.loop < 0) def.loop = false;
     const lines = {}, hasL = {};
     for (const id of ORDER) {
-      const tn = CS.trackNotes(s, id); if (!tn.length || CS.mixOf(s, id) <= 0) continue;
+      const tn = CS.trackNotes(s, id); if (!tn.length || (CS.mixOf(s, id) <= 0 && !CS.autoPts(s, id, 'vol'))) continue;
       // one note a tick: notes that start together are a chord (its lowest note, the arpeggio in the instrument)
       const ns = CS.chordGroups(tn, id === 'DPCM').filter(g => g[0].t < s.len).map(g => {
         if (g.length === 1) return g[0];
