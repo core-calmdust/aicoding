@@ -108,20 +108,29 @@ function compile(proj, song) {
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
   const ch = {};
   for (const c of CH) {
-    const notes = CS.trackNotes(song, c.id), fader = CS.mixOf(song, c.id); if (!notes.length || fader <= 0) { ch[c.id] = []; continue; }
+    const notes = CS.trackNotes(song, c.id), va = CS.autoPts(song, c.id, 'vol'), fader = va ? 1 : CS.mixOf(song, c.id); if (!notes.length || fader <= 0) { ch[c.id] = []; continue; }
     const ev = [];
     // notes that start on the same tick form a chord: one event on the lowest note, the others as offsets (CS.chordOf)
     for (const g of CS.chordGroups(notes, c.kind === 'dpcm')) {
       const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);
       const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, top.v) : 0, L = inst ? inst.layers[li] : null;
-      const vol = CS.noteVol(c.kind === 'dpcm', L, top) * fader;   // (the mixer's fader: a finer step than 0-15 here)
+      const vol = CS.noteVol(c.kind === 'dpcm', L, top) * fader;   // (the mixer's fader: a finer step than 0-15 here; with volume automation it moves frame by frame instead)
       const fx = n.fx || {};
       ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null, CS.fxMore(fx, c.kind)]);
     }
     ev.sort((a, b) => a[0] - b[0]);
     ch[c.id] = ev;
   }
-  const auto = {}; for (const c of CH) { const P = CS.autoPts(song, c.id); if (P && ch[c.id].length) auto[c.id] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
+  // the automation lines a channel plays (CS.AUTO_KEYS), with its modulation and pitch bend settings
+  const auto = {};
+  for (const c of CH) {
+    if (!ch[c.id].length) continue; const tr = song.tracks[c.id]; let o = null;
+    for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, c.id, k); if (P) (o || (o = {}))[k] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
+    if (o && o.vol && (c.kind === 'tri' || c.kind === 'dpcm')) o.vol = o.vol.map(q => [q[0], q[1] > 0 ? 100 : 0]);
+    if (o && o.mod) { o.mr = CS.modRate(tr); o.md = CS.modDepth(tr); }
+    if (o && o.pb) { o.pr = CS.pbRange(tr); o.ps = !!(tr && tr.pbs); }
+    if (o) auto[c.id] = o;
+  }
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto };
 }
 CS.compile = compile;
@@ -154,9 +163,24 @@ CS.mixOf = function (song, id) {
    the points, the first value before the first point, the last after the last. The triangle and DPCM have no volume:
    above 0 they play, at 0 they are silent (a DPCM sample starting there is not played). */
 CS.AUTO_MAX = 150;
-CS.autoPts = function (song, id) { const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto.vol; return P && P.length ? P : null; };
-CS.autoAt = function (P, t) {
-  if (!P || !P.length) return 100; if (t <= P[0][0]) return P[0][1]; const n = P.length; if (t >= P[n - 1][0]) return P[n - 1][1];
+/* The lines a channel can draw (track.auto[k]):
+   vol  the channel's volume, the mixer's fader moving over time (% like track.mix; while it has a line the fader
+        follows it and the line, not the fader, sets the level),
+   exp  expression, a gain on top of the fader that leaves the fader alone (100 as written),
+   mod  modulation 0-127: a vibrato whose depth goes with it (track.modR its speed, track.modD the depth in semitones
+        at 127),
+   pb   pitch bend -100..100 % of the bend range (track.pbr semitones, 1-24); track.pbs bends in whole semitones (steps). */
+CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb'];
+CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 } };
+CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : 0);
+CS.modRate = tr => (tr && tr.modR > 0 ? Math.min(32, tr.modR) : 6);
+CS.modDepth = tr => (tr && tr.modD > 0 ? Math.min(2, tr.modD) : 0.5);
+CS.pbRange = tr => (tr && tr.pbr > 0 ? Math.min(24, Math.round(tr.pbr)) : 2);
+// a bend value (-100..100) on the range's whole semitones, where the bend goes in steps
+CS.pbSnap = (v, range) => Math.round(v / 100 * range) / range * 100;
+CS.autoPts = function (song, id, k) { const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto[k || 'exp']; return P && P.length ? P : null; };
+CS.autoAt = function (P, t, def) {
+  if (!P || !P.length) return def == null ? 100 : def; if (t <= P[0][0]) return P[0][1]; const n = P.length; if (t >= P[n - 1][0]) return P[n - 1][1];
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; }
   const a = P[lo], b = P[hi]; return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * CS.autoBend((t - a[0]) / (b[0] - a[0]), a[2] || 0);
 };
@@ -173,13 +197,28 @@ CS.autoCut = function (P, t) {
   return out.concat(P.slice(k + 1));
 };
 // the fader and the automation together at a tick, as a gain (where one number a note is wanted: BITBOX, the tracker)
-CS.gainAt = function (song, id, t) { const m = CS.mixOf(song, id), P = CS.autoPts(song, id); if (!P || m <= 0) return m; const g = CS.autoAt(P, t) / 100; const c = CH.find(x => x.id === id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (g > 0 ? m : 0) : m * g; };
+CS.gainAt = function (song, id, t) {
+  const V = CS.autoPts(song, id, 'vol'), m = V ? Math.max(0, Math.min(CS.MIX_MAX, CS.autoAt(V, t))) / 100 : CS.mixOf(song, id), P = CS.autoPts(song, id, 'exp');
+  const c = CH.find(x => x.id === id), oo = c && (c.kind === 'tri' || c.kind === 'dpcm'); if (oo && V) return m > 0 ? 1 : 0;
+  if (!P || m <= 0) return m; const g = CS.autoAt(P, t) / 100; return oo ? (g > 0 ? m : 0) : m * g;
+};
+// the fader at a tick: its volume line where it has one, else track.mix (%)
+CS.faderAt = function (song, id, t) { const V = CS.autoPts(song, id, 'vol'); if (V) return Math.max(0, Math.min(CS.MIX_MAX, CS.autoAt(V, t))); const tr = song && song.tracks[id]; return tr && tr.mix != null ? tr.mix : 100; };
 // a channel's automation cleaned: points sorted, ticks whole and >= 0, values 0-150, one point a tick (the last kept)
 CS.autoClean = function (tr) {
-  if (!tr || !tr.auto) return; const P = Array.isArray(tr.auto.vol) ? tr.auto.vol : [];
-  const by = new Map(); for (const q of P) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; const c = isFinite(q[2]) ? Math.max(-1, Math.min(1, Math.round(q[2] * 100) / 100)) : 0; by.set(Math.max(0, Math.round(q[0])), c ? [Math.max(0, Math.min(CS.AUTO_MAX, Math.round(q[1] * 10) / 10)), c] : [Math.max(0, Math.min(CS.AUTO_MAX, Math.round(q[1] * 10) / 10))]); }
-  const out = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, ...v]);
-  if (out.length) tr.auto.vol = out; else delete tr.auto.vol;
+  if (!tr) return;
+  if (tr.modR != null) { const r = Math.round(+tr.modR); if (r > 0 && r !== 6) tr.modR = Math.min(32, r); else delete tr.modR; }
+  if (tr.modD != null) { const d = Math.round(+tr.modD * 100) / 100; if (d > 0 && d !== 0.5) tr.modD = Math.min(2, d); else delete tr.modD; }
+  if (tr.pbr != null) { const r = Math.round(+tr.pbr); if (r > 0 && r !== 2) tr.pbr = Math.min(24, r); else delete tr.pbr; }
+  if (tr.pbs != null) { if (tr.pbs) tr.pbs = true; else delete tr.pbs; }
+  if (!tr.auto) return;
+  for (const k in tr.auto) {
+    const R = CS.AUTO[k]; if (!R) { delete tr.auto[k]; continue; } const P = Array.isArray(tr.auto[k]) ? tr.auto[k] : [];
+    const val = v => Math.max(R.lo, Math.min(R.hi, Math.round(v * 10) / 10));
+    const by = new Map(); for (const q of P) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; const c = isFinite(q[2]) ? Math.max(-1, Math.min(1, Math.round(q[2] * 100) / 100)) : 0; by.set(Math.max(0, Math.round(q[0])), c ? [val(q[1]), c] : [val(q[1])]); }
+    const out = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, ...v]);
+    if (out.length) tr.auto[k] = out; else delete tr.auto[k];
+  }
   if (!Object.keys(tr.auto).length) delete tr.auto;
 };
 // the 0-15 a fader leaves of a note's volume, where a whole number is wanted (the tracker's column, BITBOX's v)
@@ -262,7 +301,7 @@ class Voice {
     // expansion chips
     this.key = false; this.retrig = false; this.blk = -1; this.fnum = 0; this.patch = 1; this.custPend = false;
     this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
-    this.cseq = null; this.cAge = 0; this.ag = 1;
+    this.cseq = null; this.cAge = 0; this.ag = 1; this.bend = 0; this.modD = 0; this.modS = 0; this.modP = 0;
     this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
   }
   trigger(n, insts) {
@@ -337,8 +376,10 @@ class Voice {
     }
     let vib = 0;
     if (this.vibD > 0) { this.vibP += this.vibS / 64; vib = Math.sin(this.vibP * 2 * Math.PI) * this.vibD / 16; }
-    if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch) + arp)); this.outVol = out; return; }
-    const f = mtof(this.pitch + arp + this.pacc / 16 + vib + (x && x.fine ? x.fine / 16 : 0));
+    // the channel's modulation (a vibrato its automation sets the depth of) and pitch bend
+    if (this.modD > 0) { this.modP += this.modS / 64; vib += Math.sin(this.modP * 2 * Math.PI) * this.modD; } else this.modP = 0;
+    if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch + this.bend) + arp)); this.outVol = out; return; }
+    const f = mtof(this.pitch + arp + this.pacc / 16 + vib + this.bend + (x && x.fine ? x.fine / 16 : 0));
     this.fHz = f;
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
     else if (k === 'saw') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (14 * f) - 1)));
@@ -468,7 +509,11 @@ class Sequencer {
       }
       if (this.playing) for (const id in s.ch) {
         const ev = s.ch[id]; let p = this.ptr[id] || 0; const v = this.voices[id], A = s.auto && s.auto[id];
-        v.ag = A && (!this.live[id] || this.live[id] === 'off') ? CS.autoAt(A, this.tick) / 100 : 1;
+        if (A && (!this.live[id] || this.live[id] === 'off')) {
+          const tk = this.tick; v.ag = (A.vol ? Math.max(0, CS.autoAt(A.vol, tk)) / 100 : 1) * (A.exp ? CS.autoAt(A.exp, tk) / 100 : 1);
+          let b = A.pb ? CS.autoAt(A.pb, tk, 0) / 100 * A.pr : 0; if (A.ps) b = Math.round(b); v.bend = b;
+          v.modD = A.mod ? CS.autoAt(A.mod, tk, 0) / 127 * A.md : 0; v.modS = A.mr || 6;
+        } else { v.ag = 1; v.bend = 0; v.modD = 0; }
         while (p < ev.length && ev[p][0] <= this.tick) {
           if (!this.live[id] || this.live[id] === 'off') { if (ev[p][1] < 0) v.release(); else if (v.kind === 'dpcm' && v.ag <= 0) { /* automation at 0: the sample is not played */ } else { v.trigger(ev[p], s.insts); if (v.kind === 'dpcm') trig.push(v); } }
           p++;
@@ -476,7 +521,7 @@ class Sequencer {
         this.ptr[id] = p;
       }
     }
-    if (!this.playing || !s) for (const id in this.voices) this.voices[id].ag = 1;
+    if (!this.playing || !s) for (const id in this.voices) { const v = this.voices[id]; v.ag = 1; v.bend = 0; v.modD = 0; }
     if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
     for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
     // DPCM: a cut stops the sample, a trigger restarts it

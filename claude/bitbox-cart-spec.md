@@ -48,3 +48,11 @@ title・story・select・st0〜st4・rush・train・intro・clear・timeup・con
 - 時間の検査は S.demo=true（autopilot）で5坑を通し、駅ごとの残りと持ち越しを見る（RUSH あり／なし）。
 
 - チュートリアルの字（js/tutfont）：CART RUSH の文で足りない字・語だけを既存ファイルに足した（ja 7字・zh 10・zh-TW 11・ko 5・hi 23語・ar 25語。既存の字は変えない。hi/ar は既存の語を描き直して縦位置を一致させてから足す）。app.js の TF 番号は 6。
+
+## 8. 筐体の印刷物（cab/）
+
+- cab/art.js（window.CART_ART、SVG）：トロッコ7号に乗って迫るノラ（体をかたむけ、ヘルメットの灯り・ランタン・車輪の火花・縁のピコ）、立ちのノラ（腰に手／つるはしを掲げる／手をふる）、ランタンを掲げるボルトじい、ピコ（とまる／飛んで歌う）、宝石4種・金塊・懐中時計、岩・低い梁・線路の穴・コウモリ・火の玉・つらら、分かれ道の標識（宝石と時計の絵だけで言語に依らない）、金のヘルメット、つるはし、レバーとボタン。インクの縁取り・ベタ塗り＋1段の影・ハイライトの絵本調。グラデーションは rg() が DEFS に積み、svg() がその絵の defs に入れる。
+- cab/cabinet.js（window.CART_CAB）：坑道ポスター。ランタンの灯る木組みの坑道（tunnel：遠近の枠・線路と枕木）、崩れる天井（collapse）、車輪の火花（sparks、半透明の光は可：bitbox-spec §2）、パネルはリベット留めのトロッコの鋼板に測量図の羊皮紙、見出しは真鍮の銘板、値段は鉱夫の真鍮のピットタグ、BOLT MINE EST. 1898 の紋章。ロゴはタイトル画面に合わせて金の「CART」（リベット付き）と赤熱の「RUSH!」、下にレールの弧。
+- 左カード：ロゴ・DOWN THE BOLT MINE・坑道の絵・キャッチ（黄黒の危険帯）・あそびかた3つ・操作（レバーの3役を1行に）・RUSH のヒント・ボルトじいとピコ・1プレイ ¥100。右カード：夜番の3人・線路にあるもの8つ・得点（宝石・金塊・チェーン×5・SMASH/BIG AIR/DRIFT 300・ダイヤ全部10000・ノーミス5000・最後の坑の残り1秒100・12万点ごと+10秒）。長い言語は FS で本文を縮める。
+- フォント：`python3 tools/bitbox-cabfont.py DelaGothicOne-Regular.ttf MPLUSRounded1c-ExtraBold.ttf cart`（TTF は raw.githubusercontent.com/google/fonts、pip の fonttools・brotli）。中・韓・ヒンディー・アラビアは端末のフォント。
+- 下見：cab/_cab.html?l=ja&v=cards|big|other。

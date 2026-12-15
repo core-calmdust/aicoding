@@ -6,6 +6,8 @@
 const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // the tools a mouse button can hold (the left and the right each its own)
+// what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
+const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
 const TOOLS = {
   select: '<path d="M5 3l14 8-6 2-2 6z"/>',
   draw: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
@@ -39,7 +41,7 @@ class App {
     addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dropping'); });
     addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
     addEventListener('drop', e => { document.body.classList.remove('dropping'); if (!hasFiles(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) this.dropFile(f); });
-    this.S.laneMode = 'vel'; try { if (localStorage.getItem('chipstudio-lane') === 'vol') this.S.laneMode = 'vol'; } catch (e) {}
+    this.S.laneMode = 'vel'; try { const m = localStorage.getItem('chipstudio-lane'); if (LANES.includes(m)) this.S.laneMode = m; } catch (e) {}
     try { this.S.arrOpen = localStorage.getItem('chipstudio-arr') !== '0'; } catch (e) { this.S.arrOpen = true; }
     this.arrFold(this.S.arrOpen, true); this.arr = new window.StudioArrange(this, $('#ov')); this.aclip = null;
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
@@ -458,7 +460,7 @@ class App {
     $('#btnArr').onclick = () => this.arrFold(!S.arrOpen);
     // a tool for each mouse button: a click on its button steps through select, pen, eraser
     // the lane under the roll: velocity or the volume automation
-    document.querySelectorAll('.lmode button').forEach(b => { b.onclick = () => { S.laneMode = b.dataset.m; try { localStorage.setItem('chipstudio-lane', S.laneMode); } catch (e) {} this.roll.autoHover = null; this.ui(); this.roll.dirty = true; }; });
+    $('#laneSel').onchange = () => this.setLane($('#laneSel').value);
     for (const [b, k] of [['#toolL', 'toolL'], ['#toolR', 'toolR']]) $(b).onclick = () => { const o = Object.keys(TOOLS); this.setTool(k, o[(o.indexOf(S[k]) + 1) % o.length]); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
@@ -477,9 +479,33 @@ class App {
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
   }
+  setLane(m) { if (!LANES.includes(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
+  // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
+  laneUI() {
+    const S = this.S, sel = $('#laneSel'), k = S.laneMode, tr = this.song().tracks[S.ch], o = $('#laneOpt');
+    const key = k + '|' + T.lang() + '|' + S.ch + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '');
+    if (sel.dataset.key === key) return; sel.dataset.key = key;
+    if (sel.options.length !== LANES.length || sel.dataset.lang !== T.lang()) { sel.innerHTML = ''; for (const m of LANES) { const op = h('option', '', T('lane' + m[0].toUpperCase() + m.slice(1))); op.value = m; sel.append(op); } sel.dataset.lang = T.lang(); }
+    sel.value = k; sel.title = T('laneSel') + '\n' + T('lane' + k[0].toUpperCase() + k.slice(1) + 'H') + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
+    sel.className = 'lm-' + k; o.innerHTML = '';
+    const pick = (label, title, vals, cur, fmt, set) => {
+      const w = h('label', 'lo'); w.title = title; const s2 = h('select'); for (const v of vals) { const op = h('option', '', fmt(v)); op.value = v; s2.append(op); } s2.value = cur;
+      s2.onchange = () => { this.begin(); set(+s2.value); CS.autoClean(this.track()); this.commit(); this.touched(); this.laneUI(); };
+      w.append(h('span', '', label), s2); o.append(w);
+    };
+    if (k === 'mod') {
+      pick(T('modRateS'), T('modRate'), [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32], CS.modRate(tr), v => String(v), v => { this.track().modR = v; });
+      pick(T('modDepthS'), T('modDepth'), [0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2], CS.modDepth(tr), v => String(v), v => { this.track().modD = v; });
+    } else if (k === 'pb') {
+      pick('±', T('pbRange'), [1, 2, 3, 4, 5, 7, 12, 24], CS.pbRange(tr), v => String(v), v => { this.track().pbr = v; });
+      const b = h('button', 'lo st' + (tr && tr.pbs ? ' on' : ''), T('pbStepS')); b.title = T('pbStep'); b.setAttribute('aria-pressed', !!(tr && tr.pbs));
+      b.onclick = () => { this.begin(); const t2 = this.track(); t2.pbs = !t2.pbs; CS.autoClean(t2); this.commit(); this.touched(); this.laneUI(); };
+      o.append(b);
+    }
+  }
   ui() {
     const S = this.S;
-    document.querySelectorAll('.lmode button').forEach(b => { const on = b.dataset.m === S.laneMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); this.toolUI();
@@ -587,6 +613,7 @@ class App {
   meters(st) {
     if (!st) return;
     if (this.S.view === 'mixer') this.mix.meters(st);
+    if (this.playing) this.mix.follow();
     document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
     this.oscs(st);
   }
@@ -1098,7 +1125,7 @@ class App {
         const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && this.S.laneMode === 'vol' && this.S.view === 'roll' && this.roll.autoSelOf().size) { e.preventDefault(); this.roll.autoDelete(); return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && this.S.laneMode !== 'vel' && this.S.view === 'roll' && this.roll.autoSelOf().size) { e.preventDefault(); this.roll.autoDelete(); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { if (!sel.length) return; e.preventDefault(); this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return; }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (!sel.length) return; e.preventDefault(); this.transpose((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 12 : 1)); return; }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (!sel.length) return; e.preventDefault(); const g = e.shiftKey ? 1 : this.grid(Math.min(...sel.map(n => n.t))), k = e.key === 'ArrowLeft' ? -g : g; if (Math.min(...sel.map(n => n.t)) + k < 0) return; this.editNotes(() => sel.forEach(n => { n.t += k; })); return; }

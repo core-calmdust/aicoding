@@ -64,7 +64,10 @@ function read(buf) {
       if (e.st == null) continue;
       const P = part(e.ch);
       if (e.st === 0xC0 && P.program < 0) P.program = e.a;
-      if (e.st === 0xB0 && (e.a === 7 || e.a === 11)) P.cc.push([e.tick, e.a, e.b]);
+      if (e.st === 0xB0 && (e.a === 7 || e.a === 11 || e.a === 1)) P.cc.push([e.tick, e.a, e.b]);
+      if (e.st === 0xB0 && (e.a === 101 || e.a === 100)) P.rpn = Object.assign(P.rpn || {}, { [e.a === 101 ? 'hi' : 'lo']: e.b });
+      if (e.st === 0xB0 && e.a === 6 && P.rpn && P.rpn.hi === 0 && P.rpn.lo === 0) P.pbr = e.b;   // RPN 0: the bend range
+      if (e.st === 0xE0) (P.pb || (P.pb = [])).push([e.tick, ((e.b << 7) | e.a) - 8192]);
       const off = e.st === 0x80 || (e.st === 0x90 && e.b === 0);
       if (e.st === 0x90 && e.b > 0) { const k = P.on.get(e.a) || []; k.push({ tick: e.tick, v: e.b }); P.on.set(e.a, k); }
       else if (off) { const k = P.on.get(e.a); if (k && k.length) { const s = k.shift(); P.notes.push({ tick: s.tick, dur: Math.max(1, e.tick - s.tick), p: e.a, v: s.v }); } }
@@ -191,18 +194,28 @@ function toSong(M, proj, map, insts, name, opts) {
       tr.notes.push({ t, d: Math.max(1, e - t), p, v: Math.max(1, Math.min(127, n.v)), i });
     }
     tr.notes.sort((a, b) => a.t - b.t || a.p - b.p);
-    // the part's volume (CC 7) and expression (CC 11) become the volume automation: 7 at 100 and 11 at 127 are 100 %,
-    // each change a step (a sweep of many small changes is a line of steps); a part that never moves them has none
-    if (P.cc && P.cc.length && !(tr.auto && tr.auto.vol) && kind !== 'dpcm') {
-      let c7 = 100, c11 = 127, prev = 100; const pts = [];
-      for (const [tk, num, val] of P.cc.slice().sort((a, b) => a[0] - b[0])) {
-        if (num === 7) c7 = val; else c11 = val;
-        const g = Math.min(CS.AUTO_MAX, Math.round(c7 * c11 / 127 * 10) / 10), t = Math.round(TM().at(tk / q));
-        if (g === prev) continue;
-        while (pts.length && pts[pts.length - 1][0] >= t) pts.pop();
-        if (t > 0) pts.push([t - 1, prev]); pts.push([t, g]); prev = g;
+    // the part's volume (CC 7), expression (CC 11), modulation (CC 1) and pitch bend become the channel's lines: CC 7
+    // at 100 is the fader as written (100 %), CC 11 at 127 is 100 %, the bend in % of its range (RPN 0, else 2
+    // semitones); each change a step (a sweep of many small changes is a line of steps); what never moves makes none
+    if (kind !== 'dpcm' && (P.cc && P.cc.length || P.pb && P.pb.length) && !tr.auto) {
+      const line = (list, f, rest) => {
+        let prev = rest; const pts = [];
+        for (const [tk, val] of list) {
+          const g = f(val), t = Math.round(TM().at(tk / q)); if (g === prev) continue;
+          while (pts.length && pts[pts.length - 1][0] >= t) pts.pop();
+          if (t > 0) pts.push([t - 1, prev]); pts.push([t, g]); prev = g;
+        }
+        return pts.length ? pts : null;
+      };
+      const cc = n => (P.cc || []).filter(c => c[1] === n).sort((a, b) => a[0] - b[0]).map(c => [c[0], c[2]]), A = {};
+      const v = line(cc(7), x => Math.min(CS.MIX_MAX, x), 100); if (v) A.vol = v;
+      const x = line(cc(11), x => Math.round(x / 127 * 1000) / 10, 100); if (x) A.exp = x;
+      if (kind !== 'noise') {
+        const m = line(cc(1), x => x, 0); if (m) A.mod = m;
+        if (P.pbr > 0) tr.pbr = Math.min(24, P.pbr);
+        const b = line((P.pb || []).slice().sort((a, b) => a[0] - b[0]), x => Math.round(x / 8192 * 1000) / 10, 0); if (b) A.pb = b;
       }
-      if (pts.length) (tr.auto = {}).vol = pts;
+      if (Object.keys(A).length) tr.auto = A;
     }
   }
   return { song, warn: [...warn] };
@@ -246,12 +259,20 @@ function write(proj, song) {
     layers.forEach((Lr, li) => {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
-    // the fader and the volume automation as the channel's volume (CC 7, 100 = as written): at the start, at each
-    // point, and along a slope every 2 frames, where the value changes
+    // the fader (and its volume line) as the channel's volume (CC 7, 100 = as written), expression as CC 11 (127 =
+    // 100 %), modulation as CC 1, the bend as pitch bend (with its range as RPN 0): at the start, at each point, and
+    // along a slope every 2 frames, where the value changes
     if (!drum) {
-      const P = CS.autoPts(song, c.id), cc = t => Math.max(0, Math.min(127, Math.round(CS.gainAt(song, c.id, t) * 100)));
-      const ts = new Set([0]); if (P) { for (let k = 0; k < P.length; k++) { ts.add(P[k][0]); if (k + 1 < P.length && P[k + 1][1] !== P[k][1]) for (let t = P[k][0] + 2; t < P[k + 1][0]; t += 2) ts.add(t); } }
-      let last = -1; for (const t of [...ts].filter(t => t < song.len).sort((a, b) => a - b)) { const v = cc(t); if (v !== last && !(last < 0 && v === 100)) ev.push([tick(t), 1, [0xB0 | lch, 7, v]]); last = v; }
+      const tr = song.tracks[c.id], tsOf = P => { const ts = new Set([0]); if (P) for (let k = 0; k < P.length; k++) { ts.add(P[k][0]); if (k + 1 < P.length && (P[k + 1][1] !== P[k][1])) for (let t = P[k][0] + 2; t < P[k + 1][0]; t += 2) ts.add(t); } return [...ts].filter(t => t < song.len).sort((a, b) => a - b); };
+      const out = (P, val, rest, put) => { let last = rest; for (const t of tsOf(P)) { const v = val(t); if (v !== last) put(t, v); last = v; } };
+      const V = CS.autoPts(song, c.id, 'vol'); out(V, t => Math.max(0, Math.min(127, Math.round(CS.faderAt(song, c.id, t)))), 100, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 7, v]]));
+      const X = CS.autoPts(song, c.id, 'exp'); if (X) out(X, t => Math.max(0, Math.min(127, Math.round(CS.autoAt(X, t) / 100 * 127))), 127, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 11, v]]));
+      const M = CS.autoPts(song, c.id, 'mod'); if (M) out(M, t => Math.max(0, Math.min(127, Math.round(CS.autoAt(M, t, 0)))), 0, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 1, v]]));
+      const B = CS.autoPts(song, c.id, 'pb');
+      if (B) {
+        const r = CS.pbRange(tr); ev.push([0, 1, [0xB0 | lch, 101, 0]], [0, 1, [0xB0 | lch, 100, 0]], [0, 1, [0xB0 | lch, 6, r]], [0, 1, [0xB0 | lch, 38, 0]]);
+        out(B, t => { let v = CS.autoAt(B, t, 0); if (tr && tr.pbs) v = CS.pbSnap(v, r); return Math.max(0, Math.min(16383, 8192 + Math.round(v / 100 * 8192))); }, 8192, (t, v) => ev.push([tick(t), 1, [0xE0 | lch, v & 127, v >> 7]]));
+      }
     }
     for (const { n } of Lr) {
       let key = n.p;

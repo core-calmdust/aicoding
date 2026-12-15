@@ -251,8 +251,8 @@ function importD(D) {
           }
           const at = time + delay;
           s.dpcm = kind === 'dpcm';
-          // a volume column change inside a held note: the volume automation (a step, from the note's own volume)
-          const auto = (t, g) => { const tr = song.tracks[id], A = tr.auto || (tr.auto = {}), P = A.vol || (A.vol = []); const t0 = Math.max(0, Math.round(t)); if (P.length && P[P.length - 1][0] >= t0 - 1) P.length = P.filter(q => q[0] < t0 - 1).length; P.push([Math.max(0, t0 - 1), s.ag], [t0, g]); s.ag = g; };
+          // a volume column change inside a held note: the expression line (a step, from the note's own volume)
+          const auto = (t, g) => { const tr = song.tracks[id], A = tr.auto || (tr.auto = {}), P = A.exp || (A.exp = []); const t0 = Math.max(0, Math.round(t)); if (P.length && P[P.length - 1][0] >= t0 - 1) P.length = P.filter(q => q[0] < t0 - 1).length; P.push([Math.max(0, t0 - 1), s.ag], [t0, g]); s.ag = g; };
           if (volMid >= 0) { if (s.nv > 0 && kind !== 'tri') { const g = Math.round(volMid / s.nv * 100); if (g > CS.AUTO_MAX) notes.volMid++; const g2 = Math.min(CS.AUTO_MAX, g); if (g2 !== (s.ag != null ? s.ag : 100)) auto(at, g2); } else if (kind !== 'tri') notes.volMid++; }
           if (nt === '---' || (nt === '===' && s.cur && s.cur[0]._rel)) close(s, at, nt === '---');
           else if (nt && nt !== '...' && nt !== '===') {
@@ -383,7 +383,7 @@ function exportText(proj) {
     const cell = (c, r) => grid[c][r] || (grid[c][r] = { n: '...', i: -1, v: -1, fx: [] });
     IDS.forEach((id, c) => {
       const ch = chOf(id), kind = ch.kind; if (!CS.chipOn(proj, ch.chip)) return;
-      if (CS.mixOf(s, id) <= 0) return;   // (a fader at 0: the channel is silent)
+      if (CS.mixOf(s, id) <= 0 && !CS.autoPts(s, id, 'vol')) return;   // (a fader at 0: the channel is silent)
       const groups = CS.chordGroups(CS.trackNotes(s, id), kind === 'dpcm').filter(g => g[0].t < s.len);
       const sticky = { arp: 0, vib: 0, port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 };
       groups.forEach((g, gi) => {
@@ -438,8 +438,8 @@ function exportText(proj) {
               else { const E = cell(c, er); if (E.n === '...') { if (eo) E.fx.push((rel ? 'L' : 'S') + hex(eo, 2)); else E.n = rel ? '===' : '---'; } }
             }
           }
-          // the volume automation: while the note is held, the volume column follows the line on the rows it changes
-          if (CS.autoPts(s, id)) {
+          // the volume and expression lines: while the note is held, the volume column follows them on the rows it changes
+          if (CS.autoPts(s, id, 'exp') || CS.autoPts(s, id, 'vol')) {
             const nv = CS.noteVol(false, L, top), last = Math.min(rows - 1, RO(Math.min(next, n.t + d) - 1)); let pv = vol;
             for (let rr = r + 1; rr <= last; rr++) { const E = grid[c][rr]; if (E && (E.n !== '...' || E.v >= 0)) break; const v2 = CS.mixVol(nv, CS.gainAt(s, id, RS(rr))); if (v2 !== pv) { cell(c, rr).v = v2; pv = v2; } }
           }

@@ -17,7 +17,7 @@ const ROWS = g => [
   { key: 'easy', board: 'easy', name: 'EASY', tag: 'DAY SHIFT', l1: 'MORE TIME ON THE FUSE', l2: 'PICO CALLS EVERY HAZARD', lv: 1, cont: g.MODES.easy.cont, met: ['cu1', 'cu2', 'cu3'], ink: 'cu1' },
   { key: 'normal', board: 'normal', name: 'NORMAL', tag: 'NIGHT SHIFT', l1: 'THE FULL RUN TO THE LODE', l2: 'FIVE SHAFTS', lv: 2, cont: g.MODES.normal.cont, met: ['gd0', 'gd1', 'gd2'], ink: 'gd0' },
   { key: 'hard', board: 'hard', name: 'HARD', tag: 'DEEP SHIFT', l1: 'LESS TIME, NO HINTS', l2: 'FOR OLD HANDS', lv: 3, cont: g.MODES.hard.cont, met: ['fe1', 'fe3', 'fe5'], ink: 'rd1' },
-  { key: 'tut', name: 'TRAINING', tag: 'PRACTICE', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN THE RAILS BY RIDING', lv: 0, met: ['em0', 'em1', 'em2'], ink: 'em0' },
+  { key: 'tut', name: 'TRAINING', short: 'LESSON', tag: 'PRACTICE', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN THE RAILS BY RIDING', lv: 0, met: ['em0', 'em1', 'em2'], ink: 'em0' },
 ];
 // a brass tally tag, baked once per mode, lit or dark: a round-topped plate with the hook hole, the number punched in
 const SC = new Map();
@@ -40,7 +40,7 @@ function tagCv(i, r, lit) {
   if (r.key === 'tut') { for (const sd of [-1, 1]) H.line(g, [cx + sd * 6, cy + 20, cx + sd * 14, cy - 18], 'fe4', 3); for (let k = 0; k < 4; k++) H.rect(g, cx - 18 + k, cy + 14 - k * 9, 36 - k * 2, 3, 'wd3'); H.star(g, cx, cy - 22, 6, 'gd3'); }
   const o = D.use(g);
   try {
-    D.text(r.name, w / 2, 118, BP[r.ink], { a: 'c', s: 2 });
+    D.text(r.short || r.name, w / 2, 118, BP[r.ink], { a: 'c', s: 2 });   // (the tag is 104 dots inside: TRAINING would run off it)
     D.text(r.tag, w / 2, 140, BP[r.ink], { a: 'c' });
     D.text(r.lv ? 'NO.' + String(r.lv * 7).padStart(2, '0') : 'NO.00', w / 2, 154, BP[m0], { a: 'c' });
   } finally { D.use(o); }

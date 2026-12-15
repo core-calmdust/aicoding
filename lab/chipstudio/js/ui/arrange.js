@@ -27,6 +27,9 @@ class Arrange {
     this.zrh = null; try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); if (z.arr > 0) this.zrh = z.arr; } catch (e) {}
     this.bind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
+    // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
+    this.ae = new window.StudioAutoEdit(app); this.ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this.ak = k; } catch (e) {}
+    this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ(), max: () => 4, reset: () => { this.fit = true; this.draw(); },
         set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
@@ -42,6 +45,29 @@ class Arrange {
     const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
     if (!(c._w === w && c._h === h && c.width === Math.round(w * d) && c.height === Math.round(h * d))) { c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * d); c.height = Math.round(h * d); c._w = w; c._h = h; }
     try { this.draw(); } catch (e) { console.error('BIT8YTE arrange:', e); }
+  }
+  /* ---------- automation on the tracks ---------- */
+  autoPicker() {
+    const s = document.createElement('select'); s.className = 'arrauto';
+    s.onchange = () => { this.ak = s.value || null; try { localStorage.setItem('chipstudio-arrauto', this.ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; };
+    s.onpointerdown = e => e.stopPropagation(); return s;
+  }
+  pickerUI() {
+    const s = this.akSel; if (!s) return; const lang = T.lang();
+    if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
+    s.value = this.ak || ''; s.className = 'arrauto' + (this.ak ? ' on lm-' + this.ak : ''); s.hidden = this.mini;
+    s.title = T('arrAutoH') + (this.ak ? '\n\n' + T('lane' + this.ak[0].toUpperCase() + this.ak.slice(1) + 'H') + '\n' + T('laneEditH') : '');
+  }
+  // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time
+  rowV(r) {
+    const ch = this.rows()[r]; if (!ch || !this.ak) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
+    return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4));
+  }
+  // the line under (x, y) when the tracks show automation and the rows are tall enough to edit it: [view, near it]
+  autoAt(x, y) {
+    if (!this.ak || this.mini || this.rh() < 14 || x < HEAD || y < this.top()) return null;
+    const r = this.yr(y), V = this.rowV(r); if (!V) return null;
+    return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y)) };
   }
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
@@ -127,6 +153,7 @@ class Arrange {
     this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
     this.trackRows(mini ? null : rh);
+    if (this.akSel) this.akSel.hidden = mini;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();
     g.save(); g.beginPath(); g.rect(HEAD, top, W - HEAD, H - top); g.clip();
@@ -180,14 +207,16 @@ class Arrange {
           g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
         }
       }
-      // the volume automation, a thin line over the row (as in the lane: 0 at the bottom, 150 % at the top)
-      const AP = !mini && rh >= 14 ? CS.autoPts(song, ch.id) : null;
-      if (AP) {
-        const ay = v => y0 + h0 - 2 - v / CS.AUTO_MAX * (h0 - 4);
-        g.beginPath(); g.moveTo(HEAD, ay(CS.autoAt(AP, tA))); window.ROLL_AUTOPATH(AP, tA, tB, (t, v) => g.lineTo(Math.max(HEAD, Math.min(W, this.tx(t))), ay(v)), 3 / this.zx); g.lineTo(W, ay(CS.autoAt(AP, tB)));
-        g.strokeStyle = 'rgba(242,193,78,.85)'; g.lineWidth = 1.25; g.stroke(); g.lineWidth = 1;
-      }
       g.globalAlpha = 1;
+    }
+    // the automation picked at the top left, over every row: a veil on the regions, then the line (points when the
+    // rows are tall enough to edit it)
+    if (this.ak && !mini && rh >= 12) {
+      for (let k = 0; k < R.length; k++) {
+        const y = this.ry(k); if (y > H || y + rh < top) continue; const V = this.rowV(k);
+        g.fillStyle = 'rgba(8,11,16,.42)'; g.fillRect(HEAD, y + 1, W - HEAD, rh - 2);
+        this.ae.draw(V, { g, x0: HEAD, x1: W, top: V.top, bot: V.bot, fill: rh >= 22, points: rh >= 14, scale: false, dim: false });
+      }
     }
     // what the editor shows
     const TK = S.view === 'tracker' && A.trk, RL = A.roll;
@@ -235,7 +264,7 @@ class Arrange {
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, HEAD, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD - 1, 0, 1, H);
     if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
     g.fillStyle = '#6f7b8c'; g.font = '600 11.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
-    g.fillStyle = '#8d99aa'; g.font = '700 11.5px Outfit, system-ui'; g.fillText(fitText(g, T('secLane'), HEAD - 10), 6, RULER + SECT / 2);
+    this.pickerUI();
     g.save(); g.beginPath(); g.rect(0, top, HEAD, H - top); g.clip();
     g.font = '600 ' + Math.min(11.5, rh * 0.62).toFixed(1) + 'px Outfit, system-ui'; g.textBaseline = 'middle';
     R.forEach((ch, k) => {
@@ -313,6 +342,13 @@ class Arrange {
       if (e.button === 2) this.menu(e.clientX, e.clientY);
       return;
     }
+    // automation on the tracks: the pen, eraser and curve work the line; the select tool takes a point or a segment
+    // near the pointer (elsewhere it works the regions as usual)
+    const AT = this.autoAt(x, y);
+    if (AT && (e.button === 0 || e.button === 2)) {
+      const tool = e.button === 2 ? A.S.toolR : A.S.toolL;
+      if (tool !== 'select' || AT.near) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
+    }
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it
     const tool = e.button === 2 ? A.S.toolR : e.button === 0 ? A.S.toolL : null, Rg = this.regionAt(r, b), inS = this.inSel(r, b);
@@ -327,7 +363,9 @@ class Arrange {
   }
   pick(r, b) { const D = this.drag; this.setSel({ r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab }); }
   move(e) {
-    const D = this.drag; if (!D) return; const x = e.offsetX, y = e.offsetY;
+    const D = this.drag, x = e.offsetX, y = e.offsetY;
+    if (!D) { const AT = this.autoAt(x, y); if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); this.cv.style.cursor = this.app.S.toolL === 'select' && !AT.near ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
+    if (D.type === 'auto') { if (this.ae.move(null, e, x, y)) this.app.roll.dirty = true; return; }
     if (D.type === 'nav') { this.go(this.xt(x), true); return; }
     if (D.type === 'seek') { this.app.seek(Math.max(0, this.app.snapT(this.xt(x), true))); return; }
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
@@ -344,6 +382,7 @@ class Arrange {
   up(e) {
     const D = this.drag; this.drag = null; if (!D) return;
     const A = this.app, R = this.rows();
+    if (D.type === 'auto') { this.ae.up(); A.roll.dirty = true; return; }
     if (D.type === 'sec') {
       const q = this.secs()[D.k]; if (!q) return;
       if (!D.moved) { this.setSel({ r0: 0, r1: R.length - 1, b0: q.at, b1: q.end, ar: 0, ab: q.at }); this.go(this.barAt(q.at)); }
@@ -363,6 +402,7 @@ class Arrange {
   dbl(e) {
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
     if (this.mini || e.offsetX < HEAD || e.offsetY < RULER) { if (e.offsetY < RULER && !this.mini) { this.fit = true; this.app.roll.dirty = true; } return; }
+    const AT = this.autoAt(e.offsetX, e.offsetY); if (AT) { this.ae.dbl(AT.V, e.offsetX, e.offsetY, e); this.app.roll.dirty = true; return; }
     const A = this.app, { r, b } = this.cell(e.offsetX, e.offsetY), ch = this.rows()[r]; if (!ch) return;
     if (A.S.view === 'mixer') A.setView(A.editView || 'roll');
     A.pickChannel(ch.id); const a = this.barAt(b), z = this.barAt(b + 1);
@@ -425,6 +465,7 @@ class Arrange {
     if (mod && k === 'd') { e.preventDefault(); A.arrDup(false); return true; }
     if (mod && k === 'l') { e.preventDefault(); A.arrDup(true); return true; }
     if (mod && k === 'a') { e.preventDefault(); this.selAll(); return true; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && this.ak && this.ae.sel.size && this.ae.V) { e.preventDefault(); this.ae.del(this.ae.V); A.roll.dirty = true; return true; }
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); A.arrClear(); return true; }
     if (e.key === 'Escape') { this.setSel(null); return false; }
     if (!mod && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && this.sel) {

@@ -75,7 +75,7 @@ Object.assign(G, {
     const parts = PARTS[k].map(([id, r, hp, need, core]) => ({ id, r, hp: Math.round(hp * mul), max: Math.round(hp * mul), need, core: !!core, x: 0, y: 0, dead: 0, flash: 0 }));
     S.boss = { k, boss: 1, sx: 420, sy: 90, t: 0, st: 'enter', parts, body: [], flash: 0, hp: 1, max: 1, x: 0, y: 0 };
     this.bossSum();
-    Chip.stop(); Chip.play('warning'); S.warnT = 150;
+    Chip.stop(); Chip.play('warning'); S.warnT = 150; S.shake = Math.max(S.shake || 0, 10);   // (the WARNING lands with a jolt)
   },
   bossSum() { const B = this.S.boss; B.hp = B.parts.reduce((a, p) => a + Math.max(0, p.hp), 0); B.max = B.parts.reduce((a, p) => a + p.max, 0); },
   part(id) { return this.S.boss.parts.find(p => p.id === id); },
