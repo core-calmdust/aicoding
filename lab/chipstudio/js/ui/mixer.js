@@ -25,7 +25,7 @@ class Mixer {
     if (v === UNITY) delete tr.mix; else tr.mix = v;
   }
   build() {
-    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {};
+    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {};
     const box = h('div', 'mxs');
     let grp = null, chip = null;
     for (const c of CS.CH) {
@@ -72,7 +72,7 @@ class Mixer {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
     const show = v => { box.classList.toggle('auto', this.auto(c.id)); knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
-    show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show;
+    show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show; if (this.fv) delete this.fv['m' + c.id];
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
     const set = (v, live) => { this.put(c.id, v); const w = this.val(c.id); show(w); A.sendSong(); A.roll.dirty = true; if (this.strips[c.id]) this.strips[c.id].show(w); if (!live) A.save(); };
     box.onclick = e => e.stopPropagation();
@@ -87,8 +87,14 @@ class Mixer {
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); }
-  // while playing, the faders of channels with a volume line follow it
-  follow() { const s = this.app.song(); for (const id in this.strips) if (CS.autoPts(s, id, 'vol')) this.strips[id].show(this.val(id)); for (const id in this.minis || {}) if (CS.autoPts(s, id, 'vol')) this.minis[id](this.val(id)); }
+  // the faders of channels with a volume line follow it (to the play position, playing or not); a channel whose line
+  // was just taken away goes back to its own level. Only a changed value touches the page.
+  follow() {
+    const s = this.app.song(), seen = this.fv || (this.fv = {});
+    const go = (id, fn, key) => { const a = !!CS.autoPts(s, id, 'vol'), v = this.val(id), k = (a ? 'a' : 'm') + Math.round(v * 10); if (seen[key] === k) return; seen[key] = k; fn(v); };
+    for (const id in this.strips) go(id, this.strips[id].show, 's' + id);
+    for (const id in this.minis || {}) go(id, this.minis[id], 'm' + id);
+  }
   // the meters, from the state the worklet sends: what the channel plays now (its 0-15 level), falling back slowly
   meters(st) {
     for (const id in this.strips) {

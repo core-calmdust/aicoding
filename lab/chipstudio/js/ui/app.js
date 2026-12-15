@@ -139,7 +139,7 @@ class App {
   beginInst() { this.begin('insts'); }
   commitInst() { this.commit(); }
   instTouched() { this.sendSong(); this.roll.dirty = true; }
-  touched() { this.syncLinks(); this.sendSong(); this.roll.dirty = true; }
+  touched() { this.syncLinks(); this.sendSong(); this.roll.dirty = true; if (this.mix) this.mix.follow(); }
   /* ---------- linked patterns (CS.links): one phrase in several places of a channel ---------- */
   syncLinks() { const s = this.song(); return !!(s.links && CS.links.sync(s, this.S.sel)); }
   // the place that holds the selection (all of it), or the one at the play position
@@ -611,6 +611,9 @@ class App {
   }
   posUI() {
     const t = Math.round(this.playPos()), s = this.song(); $('#posBar').textContent = this.fmtPos(t); $('#posTime').textContent = this.fmtTime(t);
+    // the faders of channels with a volume line stand where the line is at the play position (playing or not: a seek,
+    // a bar step and an edit of the line move them too)
+    if (this.mix) this.mix.follow();
     const b = this.tempoAt(t), bs = b >= 100 ? b.toFixed(1) : b.toFixed(2); if ($('#bpmOut').textContent !== bs) $('#bpmOut').textContent = bs;
     const sig = s.bar % 4 === 0 ? s.bar / 4 + '/4' : s.bar + '/16'; if ($('#sigOut').textContent !== sig) $('#sigOut').textContent = sig;
     const sub = T('t16S', { n: s.t16 }); if ($('#sigSub').textContent !== sub) $('#sigSub').textContent = sub;
@@ -714,7 +717,6 @@ class App {
   meters(st) {
     if (!st) return;
     if (this.S.view === 'mixer') this.mix.meters(st);
-    if (this.playing) this.mix.follow();
     document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
     this.oscs(st);
   }
