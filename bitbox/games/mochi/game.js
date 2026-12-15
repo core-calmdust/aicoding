@@ -226,6 +226,32 @@ const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 
 const AMB_LANTERNS = { moon: [[194, 140], [270, 140]] };
 const SC = window.MochiScenery;
 const AMB_WINDOWS = [[44, 68], [56, 68], [68, 68], [38, 102], [50, 102], [62, 102], [74, 102], [54, 44]];
+/* translucent light (claude/bitbox-spec.md §2; こあ 2026-12-16「半透明を使うとバエそうな部分に半透明を入れて」): soft radial glows
+   and cones in palette colours, added over what is behind them ('screen') so that lamps, the moon, fire and souls read as
+   light instead of flat discs; always save()/restore(). Browser only: the Mega Drive / NEOGEO tools run this code against a
+   fake canvas with no gradients (megadrive/mochi/tools/mdart.js), so there soft() is false, the light is left out and the
+   dims and shadows fall back to their old ordered dither. */
+const soft = g => typeof g.createRadialGradient === 'function';
+const rgba = (c, a) => { const v = BB.RGB[c]; return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + Math.max(0, Math.min(1, a)) + ')'; };
+// stops: [[position 0..1, colour, alpha], ...]
+function light(g, x, y, r, stops, op) {
+  if (!(r > 0) || !soft(g)) return;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r); for (const [p, c, a] of stops) gr.addColorStop(p, rgba(c, a));
+  g.save(); g.globalAlpha = 1; g.globalCompositeOperation = op || 'screen'; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
+}
+// a beam falling from (x, y0) to y1: w0 wide at the top, w1 at the bottom, fading toward its foot; four nested cones, so it
+// is brightest along its middle and its edges are soft (a single cone shows a hard edge)
+function cone(g, x, y0, y1, w0, w1, c, a, dx) {
+  if (!soft(g)) return; const ex = x + (dx || 0);
+  g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'screen';
+  for (const [wk, ak] of [[1, 0.3], [0.76, 0.26], [0.52, 0.24], [0.3, 0.28]]) {
+    const gr = g.createLinearGradient(0, y0, 0, y1), q = a * ak; gr.addColorStop(0, rgba(c, q)); gr.addColorStop(0.55, rgba(c, q * 0.5)); gr.addColorStop(1, rgba(c, 0));
+    const h0 = w0 * wk / 2, h1 = w1 * wk / 2; g.fillStyle = gr;
+    g.beginPath(); g.moveTo(x - h0, y0); g.lineTo(x + h0, y0); g.lineTo(ex + h1, y1); g.lineTo(ex - h1, y1); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+window.MochiLight = { light, cone, rgba, soft };
 function drawAmbient(g, theme, f) {
   const A = a => { g.globalAlpha = a; }, wrap = (v, m) => ((v % m) + m) % m;
   const disc = (cx, cy, r, c) => { g.fillStyle = BB.PAL[c]; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
@@ -252,33 +278,34 @@ function drawAmbient(g, theme, f) {
       if (vy > 0 && ((f + i * 17) >> 4) & 1) g.fillRect(x + 1, y, 1, 1); else if (vy > 0) g.fillRect(x, y + 1, 1, 1);   // a leaf or petal turning over
     }
   };
-  const glow = (x, y, r, c, a) => { A(a); disc(x, y, r, c); };
   const flick = i => 0.6 + 0.25 * Math.sin(f / 7 + i * 2.1) + 0.15 * Math.sin(f / 2.9 + i * 5.3);
   if (theme === 'bamboo') {
+    light(g, 262, 40, 74, [[0.33, '6', 0.4], [0.46, '5', 0.2], [0.72, '4', 0.07], [1, '3', 0]]);   // the moon's halo, behind the stalks
     twinkle(10, 130, 1);
     // the grove in three depths, each bending in the same wind a beat later; mist between the depths
     SC.bamboo(g, f, 0); drift(138, 6, 0.05, '3', 0.16, 2); SC.bamboo(g, f, 1); drift(176, 8, 0.11, '3', 0.2, 3); SC.bamboo(g, f, 2);
     for (let i = 0; i < 5; i++) {   // fireflies wandering low among the stalks, glowing on and off
       const x = Math.round(wrap(hsh(i, 4) * 320 + Math.sin(f / (90 + i * 13) + i) * 30 + f * 0.04, 320)), y = Math.round(150 + hsh(i, 5) * 50 + Math.sin(f / (47 + i * 7) + i * 2) * 12);
       const on = Math.max(0, Math.sin(f / (40 + i * 9) + i * 1.7)); if (on <= 0.05) continue;
-      glow(x, y, 2, 'l', 0.12 * on); A(0.8 * on); D.px(x, y, 'l');
+      light(g, x + 0.5, y + 0.5, 8, [[0, 'l', 0.6 * on], [0.35, 'g', 0.22 * on], [1, 'h', 0]]); A(0.9 * on); D.px(x, y, 'l');
     }
     motes(6, 6, ['i', 'h'], 0.22, 10, 0.7, -4, 224);
     SC.gustLeaves(g, f);
   } else if (theme === 'shrine') {
+    light(g, 60, 36, 58, [[0.3, '6', 0.4], [0.44, '5', 0.18], [0.72, '4', 0.06], [1, '3', 0]]);   // the moon's halo
     twinkle(10, 120, 7);
     drift(26, 5, 0.05, '3', 0.35, 8, 2);   // thin cloud passing over the moon
     for (let i = 0; i < 7; i++) {   // moonlight glinting on the waves
       const row = 150 + (hsh(i, 9) * 9 | 0) * 8, x = Math.round(wrap(hsh(i, 10) * 320 + f * 0.15, 330)) - 5, a = Math.max(0, Math.sin(f / 50 + i * 2.3));
       A(0.45 * a); D.rect(x, row + 2, 3, 1, '4');
     }
-    for (const [i, x] of [[0, 30], [1, 286]]) { const k = flick(i); glow(x + 6, 182, 9, 'm', 0.07 * k); A(0.45 * k); D.rect(x + 3, 181, 6, 2, 'l'); }
+    for (const [i, x] of [[0, 30], [1, 286]]) { const k = flick(i); light(g, x + 6, 182, 30, [[0, 'l', 0.7 * k], [0.2, 'm', 0.38 * k], [0.55, 'n', 0.12 * k], [1, 'o', 0]]); A(0.45 * k); D.rect(x + 3, 181, 6, 2, 'l'); }   // the stone lanterns' flames
     SC.sakura(g, f);
     motes(7, 11, ['s', 't'], 0.25, 12, 0.65, -4, 224);
   } else if (theme === 'workshop') {
     SC.mill(g, f);
     SC.lanterns(g, f);
-    for (let i = 0; i < 5; i++) { const [x, y] = SC.lanternAt(i, f), k = flick(i); glow(x, y, 12, 'm', 0.06 * k); glow(x, y, 7, 'l', 0.07 * k); }
+    for (let i = 0; i < 5; i++) { const [x, y] = SC.lanternAt(i, f), k = flick(i); cone(g, x, y + 6, y + 80, 12, 64, 'n', 0.2 * k); light(g, x, y, 44, [[0, 'l', 0.65 * k], [0.2, 'm', 0.36 * k], [0.5, 'n', 0.12 * k], [1, 'o', 0]]); }   // the paper lanterns: a warm halo, light falling to the floor
     motes(12, 12, ['E', 'D'], -0.08, 18, 0.35, 10, 220);   // dust in the lantern light
     for (let i = 0; i < 3; i++) {   // steam drifting up from the floor
       const t = wrap(f * 0.25 + i * 40, 120), x = 60 + i * 100 + Math.round(Math.sin((f + i * 40) / 30) * 4), y = 214 - t, a = 0.18 * Math.min(1, t / 20) * (1 - t / 120);
@@ -286,9 +313,10 @@ function drawAmbient(g, theme, f) {
     }
   } else if (theme === 'castle') {
     SC.castleSky(g, f);
+    light(g, 214, 160, 110, [[0.3, 'n', 0.16], [0.5, 'o', 0.13], [0.75, 'q', 0.06], [1, 'r', 0]]);   // the low sun's glow in the smoky air, over the far hills (kept soft: 4面 was once too glaring)
     drift(44, 5, 0.06, 'v', 0.22, 13); drift(92, 6, 0.13, 'r', 0.2, 14);
     SC.streamer(g, f);
-    AMB_WINDOWS.forEach(([x, y], i) => { const k = flick(i); A(0.35 * k); D.rect(x + 1, y + 1, 2, 4, 'o'); });
+    AMB_WINDOWS.forEach(([x, y], i) => { const k = flick(i); A(0.35 * k); D.rect(x + 1, y + 1, 2, 4, 'o'); A(1); light(g, x + 2, y + 3, 11, [[0, 'm', 0.45 * k], [0.35, 'o', 0.18 * k], [1, 'r', 0]]); });   // every window burning
     motes(16, 15, ['o', 'q', 'n'], -0.3, 8, 0.8, 30, 214);   // embers rising out of the town
     for (let i = 0; i < 2; i++) {   // crows crossing the sky, slowly
       const x = Math.round(wrap(f * (0.18 + i * 0.07) + i * 170, 360)) - 20, y = 34 + i * 22 + Math.round(Math.sin(f / 60 + i) * 4), up = ((f >> 3) + i) & 1;
@@ -296,12 +324,14 @@ function drawAmbient(g, theme, f) {
     }
   } else if (theme === 'moon') {
     twinkle(16, 180, 17);
+    light(g, 58, 44, 40, [[0.55, 'x', 0.34], [0.66, 'y', 0.15], [1, 'A', 0]]);   // the Earth's thin blue air, lit by the sun
     SC.earth(g, f); SC.hoppers(g, f);
     const sp = wrap(f, 720); if (sp < 26) {   // a shooting star every 12 seconds, faint and short
       const n = (f / 720 | 0), x0 = 120 + (hsh(n, 18) * 160 | 0), y0 = 10 + (hsh(n, 19) * 40 | 0), k = sp / 26;
       for (let j = 0; j < 8; j++) { A(0.7 * (1 - j / 8) * (1 - k * 0.6)); D.px(Math.round(x0 - sp * 3 + j * 2), Math.round(y0 + sp * 1.5 - j), j ? '6' : '7'); }
     }
-    AMB_LANTERNS.moon.forEach(([x, y], i) => { glow(x, y, 7, 'q', 0.12 * flick(i)); });
+    AMB_LANTERNS.moon.forEach(([x, y], i) => { light(g, x, y, 20, [[0, 's', 0.6 * flick(i)], [0.3, 'p', 0.26 * flick(i)], [1, 'q', 0]]); });
+    light(g, 230, 65, 16, [[0, 'l', 0.45 * flick(3)], [0.4, 'm', 0.15], [1, 'n', 0]]);   // the King's window
     drift(196, 3, 0.04, '8', 0.18, 20, 2);   // moon dust drifting along the surface
   } else if (theme === 'night') {
     twinkle(14, 200, 21);
@@ -1235,10 +1265,10 @@ const G = {
     L.dango.forEach((d, i) => { if (!d.got) { const bob = Math.sin((S.frame + i * 9) / 14) > 0.6 ? 1 : 0; D.spr('dango_p', d.x - 4, d.y - 16 + bob); } });
     if (S.item) { if (S.item.t > 120 || (S.item.t >> 3) % 2) D.spr(ITEMS[S.item.kind], S.item.x - 8, S.item.y - 16); }
     // fan pickups: a glowing uchiwa that bobs over its floor
-    L.fans.forEach((f, i) => { if (S.fanGot && S.fanGot[i]) return; const b = Math.round(Math.sin((S.frame + i * 40) / 12) * 2); D.spr('glow', f.x - 8, f.y - 20 + b, { a: 0.35 + 0.25 * Math.sin(S.frame / 7) }); D.spr('fan', f.x - 8, f.y - 18 + b); });
+    L.fans.forEach((f, i) => { if (S.fanGot && S.fanGot[i]) return; const b = Math.round(Math.sin((S.frame + i * 40) / 12) * 2); const pk = 0.75 + 0.25 * Math.sin(S.frame / 7); light(D.g, f.x, f.y - 11 + b, 20, [[0, 'l', 0.5 * pk], [0.4, 'm', 0.18 * pk], [1, 'n', 0]]); D.spr('glow', f.x - 8, f.y - 20 + b, { a: 0.35 + 0.25 * Math.sin(S.frame / 7) }); D.spr('fan', f.x - 8, f.y - 18 + b); });
     // tengu + moon
     if (!S.tut || this.def().goal === 'moon') this.drawTengu();
-    if (S.moon) { const k = S.moon.t; D.spr('glow', S.moon.x, S.moon.y, { a: 0.5 + 0.5 * Math.sin(k / 6) }); D.spr('moon', S.moon.x, S.moon.y + (k < 30 ? -30 + k : Math.round(Math.sin(k / 10) * 2))); }
+    if (S.moon) { const k = S.moon.t, my = S.moon.y + (k < 30 ? -30 + k : Math.round(Math.sin(k / 10) * 2)); light(D.g, S.moon.x + 8, my + 8, 30, [[0, 'l', 0.42], [0.3, 'm', 0.18 + 0.06 * Math.sin(k / 6)], [0.7, 'n', 0.05], [1, 'o', 0]]); D.spr('glow', S.moon.x, S.moon.y, { a: 0.5 + 0.5 * Math.sin(k / 6) }); D.spr('moon', S.moon.x, S.moon.y + (k < 30 ? -30 + k : Math.round(Math.sin(k / 10) * 2))); }
     // clouds
     for (const c of L.clouds) this.drawCloud(c);
     // actors — drawn again one screen to each side so that they slide through the wrap at the edges
@@ -1250,6 +1280,7 @@ const G = {
       this.drawPlayer();
       if (wx) ctx.translate(-wx, 0);
     }
+    if (S.onibi && !(S.onibi.stun > 0)) light(D.g, S.onibi.x, S.onibi.y, 20, [[0, 'l', 0.4], [0.3, 'n', 0.18 + 0.05 * Math.sin(S.frame / 3)], [1, 'o', 0]]);
     if (S.onibi) D.spr('onibi' + ((S.frame >> 3) & 1), S.onibi.x - 8, S.onibi.y - 8, { a: S.onibi.stun > 0 ? 0.5 : 1 });
     // particles & pops
     for (const f of S.fx) {
@@ -1335,6 +1366,8 @@ const G = {
     let name, flip = e.dir < 0, x = e.x - 8, y = e.y - 16, a = 1;
     // walking ones show their side and face where they go; on ladders, stunned or crouching they face us
     const side = e.st === 'walk' || e.st === 'fall';
+    // Yurarin is a hitodama: a cold blue glow goes with it, breathing (translucent light, spec §2)
+    if (e.type === 'wisp' && e.st !== 'spawn') { const k = 0.8 + 0.2 * Math.sin(e.t / 7); light(D.g, e.x, e.y - 8, 24, [[0, 'x', 0.5 * k], [0.3, 'y', 0.24 * k], [0.65, 'z', 0.08 * k], [1, 'A', 0]]); }
     if (e.type === 'oni') {
       const ox = e.x - 12, oy = e.y - 32, nm = side ? 'oni_s' + ((e.t >> 4) & 1) : e.st === 'climb' ? 'oni_b' + ((e.t >> 4) & 1) : 'oni0';
       if (e.st === 'spawn') { if ((e.t >> 2) & 1) D.spr(nm, ox, oy, { a: 0.5 }); return; }
@@ -1419,7 +1452,7 @@ const G = {
     const S = this.S, def = STAGES[S.stage], t = S.t, ja = this.ja(), K = BBCard, g = D.g;
     // Kurobane the bailiff swoops in, takes the right roller in his talons and pulls the notice open (こあ2 2026-12-13「演出をよりリッチに」)
     const y0 = 44, y1 = ja ? 198 : 182, open = K.out(K.k(t, 18, 38)) * (1 - K.inn(K.k(t, 132, 150))), hw = Math.round(148 * open);
-    K.dim(SW, SH, '1', 9 * K.k(t, 0, 12) * (1 - K.k(t, 134, 150)), OY, SH);
+    { const lv = 9 * K.k(t, 0, 12) * (1 - K.k(t, 134, 150)); if (!soft(D.g)) K.dim(SW, SH, '1', lv, OY, SH); else if (lv > 0) { D.g.save(); D.g.globalAlpha = lv / 16; D.rect(0, OY, SW, SH - OY, '1'); D.g.restore(); } }   // the dim, translucent (spec §2)
     const tengu = () => {
       // in: from the top right to the closed scroll's top; then he rides the roller out and sits on its cap; out: away to the top left
       let x, y, fly = true;
@@ -1603,8 +1636,10 @@ const G = {
   /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに」): Tsukimi tiptoes through the moon
      palace to the king's own mochi and bites it; the hall goes red and the king crashes down on her; his debtors' souls float
      up as dango over the village below; the contract unrolls, Kurobane holds the ink, and her paw comes down on it ---- */
-  palace(t, red) {
-    const C = BBCard;
+  // shade: the hall's darkness as a translucent veil over the walls (0 none), drawn before the lantern light so the lamps
+  // still glow through it; moon: the full moon looking in at the top (the bite)
+  palace(t, red, shade, moon) {
+    const C = BBCard, g = D.g;
     D.rect(0, 0, 320, 150, red ? 'r' : '1'); C.dith(0, 0, 320, 150, red ? 'q' : '2', 4, 0);
     for (let i = 0; i < 5; i++) { const x = 8 + i * 72; D.rect(x, 10, 14, 140, red ? 'q' : '3'); D.rect(x + 2, 10, 3, 140, red ? 'p' : '4'); D.rect(x - 3, 10, 20, 6, 'e'); D.rect(x - 3, 140, 20, 10, 'e'); }
     D.rect(0, 0, 320, 10, 'f'); D.rect(0, 8, 320, 2, 'e');
@@ -1615,6 +1650,18 @@ const G = {
     const lc = this._lan[key], sm = D.g.imageSmoothingEnabled; D.g.imageSmoothingEnabled = true;
     for (let i = 0; i < 4; i++) { const x = 44 + i * 72, a = Math.sin(t / 30 + i) * 0.09; D.g.save(); D.g.translate(x + 0.5, 10); D.g.rotate(a); D.g.drawImage(lc, -9.5, 0); D.g.restore(); }
     D.g.imageSmoothingEnabled = sm;
+    if (moon) {   // the moon at the top, its cold light falling across the hall onto the King's mochi (translucent, spec §2)
+      C.disc(160, -10, 60, '4');
+      if (!soft(g)) C.dith(0, 0, 320, 150, '0', 3, 0); else if (shade) { g.save(); g.globalAlpha = shade; D.rect(0, 0, 320, 150, '0'); g.restore(); }
+      light(g, 160, -10, 120, [[0.46, '6', 0.3], [0.56, '5', 0.14], [0.8, '4', 0.04], [1, '3', 0]]);
+      cone(g, 166, -10, 150, 64, 150, '5', 0.5, 56); cone(g, 170, -10, 150, 30, 76, '6', 0.36, 54);
+    } else if (shade && !soft(g)) C.dith(0, 0, 320, 150, '0', 6, 0);
+    else if (shade) { g.save(); g.globalAlpha = shade; D.rect(0, 0, 320, 150, '0'); g.restore(); }
+    // the lanterns' own light on the walls: warm in the night, a hot pink when the hall goes red; it flickers a little
+    for (let i = 0; i < 4; i++) {
+      const x = 44 + i * 72, a = Math.sin(t / 30 + i) * 0.09, lx = x + 0.5 - Math.sin(a) * 20, ly = 10 + Math.cos(a) * 20, k = (0.85 + 0.1 * Math.sin(t / 5 + i * 2.3) + 0.05 * Math.sin(t / 2.1 + i)) * (moon ? 0.85 : 1);
+      light(g, lx, ly, 46, red ? [[0, 's', 0.55 * k], [0.22, 't', 0.28 * k], [0.55, 'p', 0.09 * k], [1, 'q', 0]] : [[0, 'l', 0.5 * k], [0.22, 'n', 0.26 * k], [0.55, 'o', 0.08 * k], [1, 'q', 0]]);
+    }
     D.rect(0, 150, 320, 18, 'f'); for (let x = 0; x < 320; x += 24) D.rect(x, 150, 1, 18, 'e');
   },
   openArt(sc, t) {
@@ -1623,8 +1670,7 @@ const G = {
     const C = BBCard, g = D.g, kf = (t >> 4) & 1;
     if (sc === 'bite') {
       // the palace hall by moonlight; Tsukimi tiptoes in to the giant mochi on its stand, looks about, and CHOMP
-      this.palace(t, false);
-      C.disc(160, -10, 60, '4'); C.dith(0, 0, 320, 150, '0', 3, 0);
+      this.palace(t, false, 0.3, true);
       D.rect(190, 136, 60, 14, 'e'); D.rect(186, 132, 68, 5, 'd'); D.rect(196, 140, 6, 10, 'f'); D.rect(238, 140, 6, 10, 'f');
       // the mochi wobbles when bitten
       const wob = t >= 90 ? C.swing(t - 90, 14, 24) : 0;
@@ -1666,7 +1712,7 @@ const G = {
       // the king's grin fills the sky; below, the village of yokai — and their souls rise up as dango and drift into his palm
       D.rect(0, 0, 320, 150, '1');
       for (let i = 0; i < 40; i++) C.alpha(C.pulse(t + i * 23, 90 + (i % 5) * 17, 0.2), () => D.px((i * 97 + 13) % 320, (i * 61 + 7) % 90, i % 6 ? '2' : '3'));
-      C.disc(250, 40, 30, 'r'); C.disc(250, 40, 26, 'q');
+      light(g, 250, 40, 70, [[0.38, 'p', 0.3], [0.5, 'q', 0.16], [0.75, 'r', 0.06], [1, 'r', 0]]); C.disc(250, 40, 30, 'r'); C.disc(250, 40, 26, 'q');
       C.zspr('king' + kf, 186, 2 + Math.sin(t / 28) * 2, 2);
       for (let i = 0; i < 6; i++) { const x = i * 56 - 4, h = 16 + (i * 7) % 8; D.rect(x, 150 - h, 44, h, '2'); for (let k = 0; k < 54; k++) D.rect(x - 5 + k, 150 - h - Math.round(Math.min(k, 54 - k) * 0.3), 1, Math.round(Math.min(k, 54 - k) * 0.3) + 1, '2'); D.rect(x + 16, 150 - h + 5, 5, 5, 'm'); }
       const yk = ['tanuki0', 'wisp0', 'kasa0', 'oni0', 'daruma0'];
@@ -1674,7 +1720,7 @@ const G = {
       yk.forEach((n, i) => { const x = 20 + i * 52, bob = C.bob(t, 40, 2, i * 0.23); D.spr(n, x, (n === 'oni0' ? 118 : 134) - bob); });
       for (let i = 0; i < 5; i++) {
         const q = ((t + i * 30) % 150) / 150, sx = 28 + i * 52, ex = 214, ey = 52, x = sx + (ex - sx) * q, y = 128 - q * 76 - Math.sin(q * Math.PI) * 30 + Math.sin(q * 12 + i) * 2;
-        if (t > i * 20) { const a = Math.min(1, q * 8, (1 - q) * 6); C.alpha(a, () => { D.spr('glow', x - 6, y - 6, { a: 0.4 }); C.zspr('dango_p', x - 4, y - 8, 1); }); }
+        if (t > i * 20) { const a = Math.min(1, q * 8, (1 - q) * 6); C.alpha(a, () => { light(g, x, y - 2, 14, [[0, 'D', 0.4 * a], [0.35, 's', 0.16 * a], [1, 't', 0]]); D.spr('glow', x - 6, y - 6, { a: 0.4 }); C.zspr('dango_p', x - 4, y - 8, 1); }); }   // the souls glow as they rise
       }
       if (t > 60) C.pop('HEH HEH HEH', 218, 76 + C.bob(t, 32, 2), 'p', t - 60, 0, { sh: '1', squash: 1 });
       D.rect(0, 150, 320, 18, '1');
@@ -1683,7 +1729,7 @@ const G = {
     if (sc === 'sign') {
       // the contract unrolls down from the king's hand; Kurobane offers the ink pad; Tsukimi gulps and — STAMP — her paw goes down; then she sobs
       // (こあ2 2026-12-14「笑えない状況なので」: py_sad, a 1 px sob every 28 frames, not the old happy hop)
-      this.palace(t, true); C.dith(0, 0, 320, 150, '0', 6, 0);
+      this.palace(t, true, 0.34);
       const un = C.out(C.k(t, 0, 30)), ch = Math.round(36 * 2 * un);
       g.save(); g.beginPath(); g.rect(124, 70, 96, ch); g.clip(); D.spr('contract', 124, 70, { s: 2 }); g.restore();
       D.rect(120, 64, 104, 8, 'c'); D.rect(120, 64, 104, 2, 'G'); D.rect(120, 70 + ch - 2, 104, 6, 'c');
@@ -1709,6 +1755,7 @@ const G = {
     const red = sc !== 'bite', mx = 160, my = 70;
     const opening = sc === 'bite' || sc === 'king' || sc === 'deal' || sc === 'sign';
     if (!opening) {
+      light(g, mx, my, 100, red ? [[0.48, 'p', 0.26], [0.56, 'q', 0.14], [0.78, 'r', 0.05], [1, 'r', 0]] : [[0.48, '6', 0.26], [0.56, '5', 0.14], [1, '3', 0]]);   // the moon's halo
       g.fillStyle = BB.PAL[red ? 'r' : '4']; g.beginPath(); g.arc(mx, my, 52, 0, 7); g.fill();
       g.fillStyle = BB.PAL[red ? 'q' : '6']; g.beginPath(); g.arc(mx, my, 48, 0, 7); g.fill();
       D.rect(0, 150, 320, 18, '1');
