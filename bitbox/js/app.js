@@ -574,14 +574,16 @@ function hint() {
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   { el.textContent = ''; const g = document.createElement('b'); g.className = 'go'; g.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart').replace(/\bA\b/, padKeys().J) : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J); el.appendChild(g); }
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
+  // the key hints stand side by side in one row under the start line (こあ 2026-12-16「コンパクトに」; the debug key is not named)
+  const row = document.createElement('div'); row.className = 'keys';
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
-  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
-  if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
-  if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); el.appendChild(m); }   // the game list
-  if (coinOn && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : '5'; m.append(k, ' ' + T('coinIn')); el.prepend(m); }
-  if (!isTouch() && dbgOn()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F3'; m.append(k, ' DEBUG'); el.appendChild(m); }   // (a game still being made: js/debug.js)
-  if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
+  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); row.appendChild(m); }
+  if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); row.appendChild(m); }
+  if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); row.appendChild(m); }   // the game list
+  if (coinOn && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : '5'; m.append(k, ' ' + T('coinIn')); row.prepend(m); }
+  if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); row.appendChild(m); }
+  if (row.childNodes.length) el.appendChild(row);
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
   el.style.bottom = hb + 'px';
   $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
