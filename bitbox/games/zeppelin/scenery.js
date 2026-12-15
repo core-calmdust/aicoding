@@ -445,12 +445,18 @@ function stratoBack(cam, f, S, t) {
   g.drawImage(skyAt(['0', '0', 'I', 'H', 'v', 'u', 't'], [0, 0.25, 0.45, 0.6, 0.72, 0.8, 0.86], [0, 0.42, 0.6, 0.72, 0.82, 0.88, 0.93], t), 0, 0);
   tile(stars('sx-stars', 160, 120, ['6', '7', '5', '4']), cam * 0.015, 0);
   if (t > 0.3) { const n = 40 + Math.round(Math.min(1, (t - 0.3) / 0.6) * 8) * 20; tile(stars('sx-stars2-' + n, n, 150, ['4', '5', '6']), cam * 0.01 + 200, 0); }
-  // the aurora: two ribbons that ripple slowly
+  // the aurora: two curtains that ripple slowly (こあ2 2026-12-16「5面のオーロラがおとなしくなってしまった」): a bright green lower
+  // hem, folds of rays standing up out of it that brighten and fade as they drift along, green going to violet at the top.
+  // See-through (bitbox-spec §2): each dot's opacity, the stars showing through, laid on with 'screen'
   const ab = pix('aurora', W, 112);
-  for (let k = 0; k < 2; k++) for (let x = 0; x < W; x += 1) {
-    const y0 = 30 + k * 22 + Math.sin((x + cam * 0.05) / 40 + f / 160 + k) * 10 + Math.sin(x / 13 + f / 70) * 2, h = 14 + Math.sin(x / 27 + f / 90) * 6;
-    // (see-through, 2026-12-16: each dot's opacity instead of a dither, the stars showing through; laid on with 'screen')
-    for (let y = 0; y < h; y++) { const dens = (1 - y / h) * (0.5 - k * 0.15) * (0.55 + t * 0.75); if (dens > 0.02) ab.px(x, y0 + y, y < 2 ? 'B' : 'C', Math.min(0.85, dens * 1.3)); }
+  for (let k = 1; k >= 0; k--) for (let x = 0; x < W; x += 1) {
+    const xx = x + cam * 0.05, base = 44 + k * 24 + Math.sin(xx / 40 + f / 160 + k) * 10 + Math.sin(x / 13 + f / 70) * 2;
+    const ray = Math.max(0, 0.5 + 0.5 * Math.sin(xx * 0.43 + f / 11 + k * 2) * Math.sin(xx * 0.13 - f / 23 + k)), fold = 0.5 + 0.5 * Math.sin(xx / 9 + f / 40);
+    const H = (16 + Math.sin(x / 27 + f / 90) * 6) * (0.55 + 0.9 * ray), amp = (0.85 - k * 0.25) * (0.6 + t * 0.6) * (0.55 + 0.45 * fold);
+    for (let d = -2; d < H; d++) {
+      const q = Math.max(0, d) / H, a = (d < 0 ? 0.35 : Math.pow(1 - q, 1.2)) * amp * (0.6 + 0.6 * ray);
+      if (a > 0.02) ab.px(x, base - d, d < 2 ? 'B' : q < 0.5 ? 'C' : q < 0.75 ? 'y' : 'w', Math.min(1, a * (q > 0.5 ? 0.8 : 1.15)));
+    }
   }
   ab.put(0, 0, 'screen');
   // the curve of the earth: a thin bright rim, the blue below, clouds on it scrolling slowly

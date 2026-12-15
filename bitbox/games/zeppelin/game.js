@@ -1037,7 +1037,7 @@ const G = {
     if (S.tut) this.drawTutCap();
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
-    if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(BOSSNAME[this.def().boss] + ' APPROACHING', 160, 126, 'p', { a: 'c' }); }
+    if (S.warnT > 0) this.drawBossWarn();
     if (S.mode === 'clear') this.drawTally();
     if (S.mode === 'gameover' && S.fin) this.drawTheEnd();
     else if (S.mode === 'gameover') this.drawOver();
@@ -1090,6 +1090,45 @@ const G = {
     { const g = D.g, a = (S.flash ? 0.3 : 0) + (S.storm > 5 ? 0.12 + 0.05 * (S.storm - 5) : 0);
       if (a > 0) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(0.6, a); D.rect(0, 0, SW, PH, S.flash ? '7' : '6'); g.restore(); } }
     if (S.boss && S.boss.st !== 'enter') { const B = S.boss; D.rect(110, 2, 100, 4, '1'); D.rect(110, 2, Math.ceil(100 * B.hp / B.max), 4, B.hp < B.max * 0.3 ? 'p' : 'n'); D.frame(109, 1, 102, 6, '9'); }
+  },
+  // the boss's WARNING (こあ2 2026-12-16「グラフィック的に物足りなく…もっとヤバいのがクル！といった感じに」; was a blinking banner):
+  // over its 150 frames the sky goes red with the siren's beat, the edges darken to blood, a scan bar sweeps down, two
+  // hazard tapes slam across from either side, the great WARNING crashes in big and white and shudders in red and cyan
+  // on each beat, the boss's name types out under it with the range closing to nothing, and it all pulls away at the end
+  drawBossWarn() {
+    const S = this.S, g = D.g, t = 150 - S.warnT, out = Math.max(0, (t - 130) / 20), k = 1 - out * out, beat = (t % 30) / 30, pul = (1 - beat) * (1 - beat);
+    const e = 1 - Math.pow(1 - Math.min(1, t / 12), 3), R = BB.RGB;
+    g.save();
+    // the red alarm over the whole sky, beating; the edges darker
+    g.globalAlpha = 0.25 * k; D.rect(0, 0, SW, PH, '0'); g.globalAlpha = (0.12 + 0.24 * pul) * k; D.rect(0, 0, SW, PH, 'q'); g.globalAlpha = 1;
+    const vg = g.createRadialGradient(160, 120, 70, 160, 120, 210), r = R.r; vg.addColorStop(0, `rgba(${r[0]},${r[1]},${r[2]},0)`); vg.addColorStop(1, `rgba(${r[0]},${r[1]},${r[2]},${(0.5 + 0.3 * pul) * k})`); g.fillStyle = vg; g.fillRect(0, 0, SW, PH);
+    // a scan bar running down the screen
+    { const sy = (t * 4) % (PH + 60) - 30, p = R.p, sg = g.createLinearGradient(0, sy - 18, 0, sy + 4); sg.addColorStop(0, `rgba(${p[0]},${p[1]},${p[2]},0)`); sg.addColorStop(1, `rgba(${p[0]},${p[1]},${p[2]},${0.35 * k})`);
+      g.globalCompositeOperation = 'screen'; g.fillStyle = sg; g.fillRect(0, sy - 18, SW, 22); g.globalCompositeOperation = 'source-over'; D.rect(0, sy + 3, SW, 1, 'p'); }
+    // the hazard tapes: across from the left above, from the right below, their stripes running opposite ways
+    const tape = this._tape || (this._tape = (() => { const c = BB.cv(16, 10), x = c.getContext('2d'); for (let yy = 0; yy < 10; yy++) for (let xx = 0; xx < 16; xx++) { x.fillStyle = BB.PAL[((xx + yy) >> 3) & 1 ? '0' : 'm']; x.fillRect(xx, yy, 1, 1); } return g.createPattern(c, 'repeat'); })());
+    const tw = Math.round(SW * e * k);
+    for (const [ty, dir] of [[56, 1], [154, -1]]) {
+      const x0 = dir > 0 ? 0 : SW - tw; if (tw <= 0) continue;
+      D.rect(x0, ty - 2, tw, 14, '0'); g.save(); g.beginPath(); g.rect(x0, ty, tw, 10); g.clip(); g.translate(((t * 2 * dir) % 16) - 16, ty); g.fillStyle = tape; g.fillRect(x0 - 16 + 16, 0, tw + 32, 10); g.restore();
+      D.rect(x0, ty - 2, tw, 1, 'p'); D.rect(x0, ty + 11, tw, 1, 'p');
+    }
+    // WARNING: crashes in big (scale 7 → 4) with a white flash, then shudders in red and cyan on the beat
+    if (t > 3) {
+      const sc = t < 6 ? 7 : t < 9 ? 6 : t < 12 ? 5 : 4, y = 104 - sc * 4 - (sc - 4) * 2, j = pul > 0.55 ? Math.round((Math.sin(t * 7.3) + 1) * 1.5) + 1 : 0;
+      g.globalAlpha = k;
+      if (j) { g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.7 * k; D.text('WARNING', 160 - j, y, 'p', { a: 'c', s: sc, sh: false }); D.text('WARNING', 160 + j, y + (t & 1), 'y', { a: 'c', s: sc, sh: false }); g.globalCompositeOperation = 'source-over'; g.globalAlpha = k; }
+      D.text('WARNING', 160, y, t < 10 || pul > 0.7 ? '7' : 'p', { a: 'c', s: sc, sh: '0' });
+      // the name, typed out; the range closing
+      if (t > 18) {
+        const nm = BOSSNAME[this.def().boss], n = Math.min(nm.length, Math.floor((t - 18) / 2));
+        D.text(nm.slice(0, n) + (n < nm.length && (t >> 1) & 1 ? '_' : ''), 160, 124, 'l', { a: 'c', s: 2 });
+        if (n >= nm.length) { D.text('APPROACHING', 22, 142, (t >> 3) & 1 ? 'p' : 'q', {}); D.text('RANGE ' + String(Math.max(0, Math.round((128 - t) * 24))).padStart(4, '0') + 'M', 298, 142, 'l', { a: 'r' }); }
+      }
+      g.globalAlpha = 1;
+    }
+    if (t < 6) { g.globalAlpha = (1 - t / 6) * 0.7; D.rect(0, 0, SW, PH, '7'); }
+    g.restore();
   },
   // planes coming from behind (こあ2 2026-12-15「敵が後ろから来る時のWARNINGをもっとかっこよく」): a hazard-striped WARNING plate slides
   // in at the left edge on the lane they will fly along, the lane is marked out with dashes, chevrons stream down it the way
