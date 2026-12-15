@@ -159,7 +159,7 @@ function applyRot() {
   $('btnRot').hidden = innerWidth > innerHeight;   // only a phone held upright needs it
 }
 $('btnRot').onclick = e => { e.stopPropagation(); rotOn = !rotOn; try { localStorage.setItem('bitbox-rot', rotOn ? '1' : '0'); } catch (err) {} relayout(); };
-function relayout() { applyRot(); if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); if (window.BBLib && BBLib.fit) BBLib.fit(); }
+function relayout() { if (ovKind) fitOv(); applyRot(); if (has3d) Cab.resize(); placeScreen(); hint(); tutCap(); if (window.BBLib && BBLib.fit) BBLib.fit(); }
 applyRot();
 
 /* ---------------- screens ---------------- */
@@ -605,11 +605,21 @@ function overlay(kind, title, items, body, onPick, o = {}) {
   const ov = $('ov'); ov.hidden = false;
   const top = [], rest = [];
   items.forEach((it, i) => { if (it.at === 'top') top.push(MI(it, i)); else if (it.at !== 'body') rest.push(MI(it, i)); });
-  ov.innerHTML = `<div class="card${o.cls ? ' ' + o.cls : ''}">${o.head || ''}<div class="cin">${title ? `<h2>${title}</h2>` : ''}${top.length ? `<div class="mtop">${top.join('')}</div>` : ''}${body || ''}${rest.length ? `<div class="mis n${rest.length}">${rest.join('')}</div>` : ''}</div></div>`;
+  ov.innerHTML = `<div class="card${o.cls ? ' ' + o.cls : ''}${rest.length >= 6 ? ' wide' : ''}">${o.head || ''}<div class="cin">${title ? `<h2>${title}</h2>` : ''}${top.length ? `<div class="mtop">${top.join('')}</div>` : ''}${body || ''}${rest.length ? `<div class="mis n${rest.length}">${rest.join('')}</div>` : ''}</div></div>`;
   ov.querySelectorAll('.mi').forEach(b => b.onclick = e => { e.stopPropagation(); ovSel = +b.dataset.i; pickOv(ovSel); });
   ov.onclick = e => { if (e.target === ov && kind !== 'cont') closeOv('back'); };
   if (o.paint) o.paint(ov);
-  markOv(!!o.keep); hint(); tutCap();
+  fitOv(); markOv(!!o.keep); hint(); tutCap();
+  if (document.fonts) document.fonts.ready.then(() => { if (ovKind === kind) fitOv(); });   // (the label font may arrive late)
+}
+// a tile's label stays on one line in every language (こあ2 2026-12-16「設定＝折り返さないようにしたい」): too long for its tile,
+// the row's labels all step down together to the size the longest one needs (not below 10px)
+function fitOv() {
+  const lbs = [...$('ov').querySelectorAll('.mis .mi.tile .lb')]; if (!lbs.length) return;
+  for (const l of lbs) l.style.fontSize = '';
+  let k = 1;
+  for (const l of lbs) if (l.clientWidth && l.scrollWidth > l.clientWidth + 0.5) k = Math.min(k, l.clientWidth / l.scrollWidth);
+  if (k < 1) { const f = parseFloat(getComputedStyle(lbs[0]).fontSize); const px = Math.max(10, Math.floor(f * k * 10 - 1) / 10) + 'px'; for (const l of lbs) l.style.fontSize = px; }
 }
 function markOv(scroll) {
   const kb = IN.last !== 'touch';
