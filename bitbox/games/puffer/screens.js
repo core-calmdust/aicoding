@@ -250,6 +250,7 @@ Object.assign(G, {
     });
     this.drawPopo(84 + S.ni * 36, 186 + K.bob(t, 60, 2), 0.5, 1, { fin: t });
     D.text('↑↓ LETTER  A NEXT  B BACK', 120, 232, '6', { a: 'c', sh: '1' });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
 });
 })();

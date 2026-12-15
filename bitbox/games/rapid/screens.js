@@ -534,6 +534,7 @@ Object.assign(G, {
     for (let i = 0; i < 3; i++) { const x = 84 + i * 28, on = i === S.ni; this.plank(x - 2, 136, 26, 32, 40 + i); K.big(S.name[i], x + 11, 142, sty(on && (t >> 3) & 1 ? GOLD : WOOD, { s: 2, a: 'c' })); if (on) D.rect(x, 172, 22, 2, (t >> 3) & 1 ? 'q' : 'e'); }
     D.text('↑↓ LETTER  A NEXT', 120, 184, 'e', { a: 'c', sh: false }); D.text('B BACK  START DONE', 120, 196, 'e', { a: 'c', sh: false });
     const jy = Math.abs(Math.sin(t / 10)) * 6; this.sprAt('rio_cheer', 104, 230 - jy, 2); this.sprAt('kiki_side', 150, 236 + Math.sin(t / 7) * 4, 2, { flip: true });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
 
   /* ---------------- the logo ----------------
