@@ -1,8 +1,8 @@
-/* ZENITH — the words of the menus and the help (ja / en for the prototype; the racing callouts stay English).
+/* BLOOMLINE (arcade/zenith) — the words of the menus and the help (ja / en for the prototype; the racing callouts stay English).
    Add a language: copy the en block, translate, and add its <option> in index.html. */
 export const I18N = {
   ja: {
-    title: 'ZENITH', sub: 'ハイパーソニック・グランプリ', pressStart: 'PRESS ENTER / TAP',
+    title: 'BLOOMLINE', sub: '走った跡に、世界が芽吹く', pressStart: 'PRESS ENTER / TAP',
     menu: { gp: 'GRAND PRIX', ta: 'TIME ATTACK', how: 'HOW TO PLAY', rec: 'RECORDS' },
     menuD: { gp: '20台で3周。3位以内でクリア', ta: 'ひとりで3周。ベストのゴーストと走る', how: '操作とルール', rec: 'ベストタイム' },
     cls: 'CLASS', clsN: { novice: 'NOVICE', standard: 'STANDARD', master: 'MASTER' },
@@ -18,19 +18,22 @@ export const I18N = {
     how: [
       ['走る', 'アクセル Z / Space（パッド A・RT）。←→ で曲がる（パッドはスティックでアナログ）。↓ でエアブレーキ。'],
       ['BOOST ＝ SHIELD を燃やす', 'X / Shift（パッド B・RB）を押している間ずっと加速。燃えるのは SHIELD。残りが少ないほど強く加速する（REDLINE）。0 で何かに当たると爆発。'],
-      ['回復する3つの方法', '① 前の車の光の尾に乗る（SIPHON）② 谷を全開で通る荷重（CHARGE）③ スタート直線のピンクの PIT。'],
+      ['走った跡が芽吹く', 'はじめは線だけの世界。マシンが通った所に面が張られ、1秒半ほどで草と花が育つ。芽吹いた地面は速く、よくグリップし、SHIELD が戻る。'],
+      ['自分の緑（GROWTH）', '自分が育てた緑が一番よく効く（花が自分の色）。他の車の緑（WILD）は半分。1周目に自分の道を描き、2周目からそれに乗る。緑は1分ほどで枯れて線に戻る。'],
+      ['BOOST は焼く', 'BOOST 中は地面を焼いて灰（ASH）にする。灰は遅く、しばらく何も育たない。後ろのライバルの道を焼くこともできるが、自分の帰り道も焼ける。'],
+      ['ほかの回復', '谷を全開で通る荷重（CHARGE）と、スタート直線の泉（PIT）でも SHIELD が戻る。'],
       ['起伏', '谷ではグリップが上がり、頂上では軽くなる。速すぎると飛ぶ。'],
       ['体当たり', '←← / →→ をすばやく2回（Q / E、パッド LB でも）。名前のあるライバルは当てられたことも、引っぱってもらったことも覚えている。'],
-      ['チューブ', 'ガラスの筒の中は壁も天井も走れる。遅いと床へ落ちる。'],
+      ['トンネル', 'ツタのトンネルの中は壁も天井も走れる（ここも芽吹く）。遅いと床へ落ちる。'],
     ],
-    hint1: 'ハンドル ←→ ・ アクセル Z ・ BOOST X（SHIELD を燃やす）', hint2: '光の尾に乗ると SHIELD が戻る',
+    hint1: 'ハンドル ←→ ・ アクセル Z ・ BOOST X（SHIELD を燃やす）', hint2: '芽吹いた緑の上で SHIELD が戻る（自分の緑が一番）',
     touchHint: '左半分をスライドでハンドル ・ 右の BOOST で加速',
     rotate: '横向きにして遊んでください',
     controls1: 'PAUSE: P / FULLSCREEN: F', controls2: 'STEER: ← → · ACCEL: Z · BOOST: X · BRAKE: ↓ · SIDE ATTACK: ←← / →→',
-    footer: 'BOOST は SHIELD を燃やす。光の尾・谷・PIT で回復', proto: 'PROTOTYPE',
+    footer: 'BOOST は SHIELD を燃やし地面を焼く。芽吹いた緑・谷・泉で回復', proto: 'PROTOTYPE',
   },
   en: {
-    title: 'ZENITH', sub: 'HYPERSONIC GRAND PRIX', pressStart: 'PRESS ENTER / TAP',
+    title: 'BLOOMLINE', sub: 'THE WORLD BLOOMS WHERE YOU RACE', pressStart: 'PRESS ENTER / TAP',
     menu: { gp: 'GRAND PRIX', ta: 'TIME ATTACK', how: 'HOW TO PLAY', rec: 'RECORDS' },
     menuD: { gp: 'Twenty machines, three laps. Top three to clear', ta: 'Three laps alone, against the ghost of your best', how: 'Controls and rules', rec: 'Best times' },
     cls: 'CLASS', clsN: { novice: 'NOVICE', standard: 'STANDARD', master: 'MASTER' },
@@ -46,16 +49,19 @@ export const I18N = {
     how: [
       ['Drive', 'Accel Z / Space (pad A or RT). Steer ← → (the pad stick is analog). Air brake ↓.'],
       ['BOOST burns your SHIELD', 'Hold X / Shift (pad B or RB) as long as you like. It burns the SHIELD, and the emptier it is the harder it pulls (REDLINE). At zero, one more knock wrecks you.'],
-      ['Three ways back', '1 ride the light trail of a machine ahead (SIPHON) 2 take a valley flat out (CHARGE) 3 the pink PIT on the main straight.'],
+      ['Your trail blooms', 'The world starts as bare wire. Where a machine passes, faces fill in and grass and flowers grow in about a second and a half. Living ground is fast, grips, and gives SHIELD back.'],
+      ['Your own green (GROWTH)', 'What you grew works best (its flowers are your colour); other machines\' green (WILD) gives half. Draw your line on lap one, ride it after. Green withers back to wire in about a minute.'],
+      ['BOOST scorches', 'While you boost, the ground under you burns to ASH: slow, and nothing grows there for a while. Burn a rival\'s road behind you, but you burn your own way home too.'],
+      ['Other ways back', 'A valley taken flat out (CHARGE) and the spring on the main straight (PIT) also bring SHIELD back.'],
       ['Hills', 'Valleys press you down: more grip. Crests lighten you; too fast and you fly.'],
       ['Side attack', 'Double-tap ←← / →→ (or Q / E, pad LB). The named rivals remember who hit them, and who towed them.'],
-      ['The tube', 'Inside the glass tube you can drive the walls and the roof. Too slow and you slide to the floor.'],
+      ['The tunnel', 'Inside the tunnel of vines you can drive the walls and the roof (they bloom too). Too slow and you slide to the floor.'],
     ],
-    hint1: 'Steer ← →  ·  Accel Z  ·  BOOST X (burns your SHIELD)', hint2: 'Ride a light trail to win SHIELD back',
+    hint1: 'Steer ← →  ·  Accel Z  ·  BOOST X (burns your SHIELD)', hint2: 'Living green gives SHIELD back (your own the most)',
     touchHint: 'Slide the left half to steer  ·  BOOST on the right',
     rotate: 'Turn your phone sideways to play',
     controls1: 'PAUSE: P / FULLSCREEN: F', controls2: 'STEER: ← → · ACCEL: Z · BOOST: X · BRAKE: ↓ · SIDE ATTACK: ←← / →→',
-    footer: 'BOOST burns your SHIELD. Trails, valleys and the PIT bring it back', proto: 'PROTOTYPE',
+    footer: 'BOOST burns your SHIELD and scorches the ground. Green, valleys and the spring bring it back', proto: 'PROTOTYPE',
   },
 };
 export let LANG = 'ja';

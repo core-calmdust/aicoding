@@ -1,5 +1,5 @@
-/* ZENITH — what is drawn over the 3D: the racing HUD and every menu (claude/zenith-spec.md §6).
-   COMET OUTBURST+'s thin interface carried on: Jura, hairlines, slanted panels, cyan with magenta accents.
+/* BLOOMLINE (arcade/zenith) — what is drawn over the 3D: the racing HUD and every menu (claude/zenith-spec.md §6).
+   COMET OUTBURST+'s thin interface carried on: Jura, hairlines, slanted panels; mint with blossom and gold accents.
    Everything is laid out on a 1600×900 page and scaled to the canvas. */
 import { K } from 'zen/track';
 import { LAPS, KMH, MACH, PLAYABLE, PILOT_NAME, SCH_OF } from 'zen/sim';
@@ -7,7 +7,7 @@ import { SCHEMES } from 'zen/cars';
 import { T } from 'zen/i18n';
 
 export const VW = 1600, VH = 900;
-const CY = '#2ae6ff', MG = '#ff2a9e', VI = '#8a4dff', WH = '#eafcff', GO = '#ffc03a', RD = '#ff3a4a';
+const CY = '#8ff4d0', MG = '#ffa3b8', VI = '#b49cff', WH = '#f6fff0', GO = '#ffd27a', RD = '#ff5a4a';
 const F = (w, s) => `${w} ${s}px Jura, 'M PLUS 1', sans-serif`;
 // Japanese lines are set in M PLUS 1 throughout (its Latin, digits and arrows are the size of the kana; Jura's would look small beside them)
 const JP = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
@@ -30,10 +30,10 @@ function panel(g, x, y, w, h, o) {
   o = o || {}; const sk = o.sk == null ? 14 : o.sk;
   g.beginPath(); g.moveTo(x + sk, y); g.lineTo(x + w, y); g.lineTo(x + w - sk, y + h); g.lineTo(x, y + h); g.closePath();
   g.fillStyle = o.fill || 'rgba(8,2,26,0.55)'; g.fill();
-  g.strokeStyle = o.line || 'rgba(42,230,255,0.55)'; g.lineWidth = o.lw || 1.2; g.stroke();
+  g.strokeStyle = o.line || 'rgba(143,244,208,0.55)'; g.lineWidth = o.lw || 1.2; g.stroke();
   if (o.tick !== false) { g.strokeStyle = o.tc || CY; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + sk, y); g.lineTo(x + sk + 26, y); g.stroke(); }
 }
-function bar(g, x, y, w, h, k, col) { g.fillStyle = 'rgba(42,230,255,0.12)'; g.fillRect(x, y, w, h); g.fillStyle = col || CY; g.fillRect(x, y, w * Math.max(0, Math.min(1, k)), h); }
+function bar(g, x, y, w, h, k, col) { g.fillStyle = 'rgba(143,244,208,0.12)'; g.fillRect(x, y, w, h); g.fillStyle = col || CY; g.fillRect(x, y, w * Math.max(0, Math.min(1, k)), h); }
 
 /* ---------------- the race HUD ---------------- */
 export function drawHUD(g, race, tk, o) {
@@ -111,7 +111,7 @@ function shieldBar(g, P, S, t) {
   panel(g, x - 40, y - 46, w + 80, 96, { tc: k < 0.25 ? RD : P.burn ? MG : CY, line: k < 0.25 ? 'rgba(255,58,74,0.6)' : undefined });
   // the label: what the shield is doing now
   let lab = 'SHIELD', lc = CY;
-  if (P.chgK === 'trail') { lab = 'SIPHON'; lc = '#7ef0ff'; } else if (P.chgK === 'load') { lab = 'CHARGE'; lc = '#7ef0a0'; } else if (P.chgK === 'pit') { lab = 'PIT'; lc = MG; }
+  if (P.chgK === 'bloom') { lab = 'GROWTH'; lc = '#9dff8a'; } else if (P.chgK === 'wild') { lab = 'WILD'; lc = '#d8ffa0'; } else if (P.chgK === 'load') { lab = 'CHARGE'; lc = '#7ef0a0'; } else if (P.chgK === 'pit') { lab = 'PIT'; lc = MG; }
   else if (P.burn) { lab = k < 0.3 ? 'REDLINE' : 'BURN'; lc = k < 0.3 ? RD : MG; }
   else if (sh <= 0) { lab = 'NO SHIELD'; lc = RD; }
   const blink = (lab === 'NO SHIELD' || lab === 'REDLINE') ? 0.55 + 0.45 * Math.sin(t * 0.4) : 1;
@@ -124,12 +124,12 @@ function shieldBar(g, P, S, t) {
     const on = (i + 1) / n <= k + 1e-6, part = !on && i / n < k;
     const q = i / (n - 1);
     // cyan → violet → magenta → (low) red
-    let col = q < 0.5 ? mixc([42, 230, 255], [138, 77, 255], q * 2) : mixc([138, 77, 255], [255, 42, 158], (q - 0.5) * 2);
+    let col = q < 0.5 ? mixc([143, 244, 208], [138, 77, 255], q * 2) : mixc([138, 77, 255], [255, 42, 158], (q - 0.5) * 2);
     if (k < 0.25) col = [255, 58, 74];
     const xx = x + i * cw, sk = 8;
     g.beginPath(); g.moveTo(xx + sk, y); g.lineTo(xx + cw - 2 + sk, y); g.lineTo(xx + cw - 2, y + h); g.lineTo(xx, y + h); g.closePath();
     if (on || part) { g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${part ? 0.45 : P.burn ? 0.75 + 0.25 * Math.sin(t * 0.6 + i * 0.4) : 0.95})`; g.shadowColor = `rgb(${col})`; g.shadowBlur = 10; g.fill(); g.shadowBlur = 0; }
-    else { g.strokeStyle = 'rgba(42,230,255,0.18)'; g.lineWidth = 1; g.stroke(); }
+    else { g.strokeStyle = 'rgba(143,244,208,0.18)'; g.lineWidth = 1; g.stroke(); }
   }
   // the refill flows in as a bright edge
   if (P.chg > 0) { g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x + w * k - 2, y - 3, 3, h + 6); }
@@ -146,7 +146,7 @@ function minimap(g, race, tk, x, y, size, t) {
   const f = mapCache.f;
   panel(g, x - 10, y - 14, size + 36, size + 28, { sk: 10, tc: VI });
   g.lineJoin = 'round';
-  for (const [w, c] of [[6, 'rgba(138,77,255,0.25)'], [1.6, 'rgba(42,230,255,0.85)']]) {
+  for (const [w, c] of [[6, 'rgba(138,77,255,0.25)'], [1.6, 'rgba(143,244,208,0.85)']]) {
     g.beginPath(); for (let i = 0; i <= tk.N; i += 8) { const [px, py] = f(i % tk.N); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath();
     g.strokeStyle = c; g.lineWidth = w; g.stroke();
   }
@@ -192,21 +192,21 @@ export function menuList(g, items, sel, x, y, o) {
   o = o || {}; const boxes = [], w = o.w || 520, h = o.h || 64, gap = o.gap || 14;
   items.forEach((it, k) => {
     const yy = y + k * (h + gap), on = k === sel;
-    panel(g, x, yy, w, h, { fill: on ? 'rgba(42,230,255,0.16)' : 'rgba(8,2,26,0.5)', line: on ? 'rgba(42,230,255,0.95)' : 'rgba(42,230,255,0.3)', tc: on ? MG : CY, lw: on ? 1.6 : 1 });
+    panel(g, x, yy, w, h, { fill: on ? 'rgba(143,244,208,0.16)' : 'rgba(8,2,26,0.5)', line: on ? 'rgba(143,244,208,0.95)' : 'rgba(143,244,208,0.3)', tc: on ? MG : CY, lw: on ? 1.6 : 1 });
     txt(g, it.label, x + 40, yy + h / 2 + 10, { s: o.s || 28, w: on ? 600 : 400, sp: 5, glow: on ? CY : null, c: on ? WH : 'rgba(234,252,255,0.75)' });
-    if (it.right) txt(g, it.right, x + w - 40, yy + h / 2 + 9, { s: 22, w: 500, a: 'right', c: on ? CY : 'rgba(42,230,255,0.6)' });
+    if (it.right) txt(g, it.right, x + w - 40, yy + h / 2 + 9, { s: 22, w: 500, a: 'right', c: on ? CY : 'rgba(143,244,208,0.6)' });
     boxes.push({ x, y: yy, w, h, k });
   });
   if (items[sel] && items[sel].desc) txt(g, items[sel].desc, x + 10, y + items.length * (h + gap) + 30, { s: 22, w: 500, c: 'rgba(234,252,255,0.8)' });
   return boxes;
 }
 export function logo(g, x, y, s, t) {
-  // ZENITH: wide thin letters, a chrome gradient, a cyan hairline under it and a magenta glow
+  // BLOOMLINE: wide thin letters, white into leaf green into the dusk's gold, a mint hairline under it, a warm glow
   g.save();
-  g.font = F(300, 150 * s); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = (46 * s) + 'px';
-  const gr = g.createLinearGradient(0, y - 130 * s, 0, y + 10 * s); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#d8f6ff'); gr.addColorStop(0.52, '#8a4dff'); gr.addColorStop(1, '#ff2a9e');
-  g.shadowColor = MG; g.shadowBlur = 40 * s; g.fillStyle = gr; g.fillText('ZENITH', x + 23 * s, y);
-  g.shadowBlur = 0; g.lineWidth = 1.2; g.strokeStyle = 'rgba(234,252,255,0.6)'; g.strokeText('ZENITH', x + 23 * s, y);
+  g.font = F(300, 124 * s); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = (30 * s) + 'px';
+  const gr = g.createLinearGradient(0, y - 110 * s, 0, y + 10 * s); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.48, '#e8ffe0'); gr.addColorStop(0.5, '#9ae07a'); gr.addColorStop(1, '#ffc890');
+  g.shadowColor = 'rgba(255,170,120,0.9)'; g.shadowBlur = 40 * s; g.fillStyle = gr; g.fillText('BLOOMLINE', x + 15 * s, y);
+  g.shadowBlur = 0; g.lineWidth = 1.2; g.strokeStyle = 'rgba(246,255,240,0.6)'; g.strokeText('BLOOMLINE', x + 15 * s, y);
   g.restore(); g.letterSpacing = '0px';
   const sweep = (t * 6) % 900;
   g.strokeStyle = CY; g.lineWidth = 1.5; g.shadowColor = CY; g.shadowBlur = 14;
@@ -218,7 +218,7 @@ export function statBars(g, st, x, y) {
   const L = T().st;
   st.forEach((v, k) => {
     txt(g, L[k], x, y + k * 40, { s: 16, w: 600, c: CY, sp: 4 });
-    for (let i = 0; i < 5; i++) { g.fillStyle = i < v ? (i >= 4 ? MG : CY) : 'rgba(42,230,255,0.15)'; g.beginPath(); g.moveTo(x + 130 + i * 44 + 8, y + k * 40 - 18); g.lineTo(x + 130 + i * 44 + 40, y + k * 40 - 18); g.lineTo(x + 130 + i * 44 + 32, y + k * 40 - 2); g.lineTo(x + 130 + i * 44, y + k * 40 - 2); g.closePath(); g.fill(); }
+    for (let i = 0; i < 5; i++) { g.fillStyle = i < v ? (i >= 4 ? MG : CY) : 'rgba(143,244,208,0.15)'; g.beginPath(); g.moveTo(x + 130 + i * 44 + 8, y + k * 40 - 18); g.lineTo(x + 130 + i * 44 + 40, y + k * 40 - 18); g.lineTo(x + 130 + i * 44 + 32, y + k * 40 - 2); g.lineTo(x + 130 + i * 44, y + k * 40 - 2); g.closePath(); g.fill(); }
   });
 }
 export { txt, panel, CY, MG, VI, WH, GO, RD, ORD };
