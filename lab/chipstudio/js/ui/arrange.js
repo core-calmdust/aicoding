@@ -227,6 +227,9 @@ class Arrange {
       if (k >= 0 && !mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, Math.round(this.ry(k)) + .5, Math.max(3, x1 - x0), rh - 1); }
       else if (mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1); }
     }
+    // the scissors' cut, the zoom tool's box
+    if (this.hcut && !this.drag && !mini) { const x = Math.round(this.tx(this.barAt(this.hcut.c))) + .5, y = this.ry(this.hcut.r); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rh); g.stroke(); g.setLineDash([]); }
+    if (this.drag && this.drag.type === 'zoom') { const D = this.drag; g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(Math.min(D.x0, D.x1) + .5, Math.min(D.y0, D.y1) + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
     // a region being drawn
     const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
     // the selection, and where a drag would put it
@@ -303,6 +306,8 @@ class Arrange {
   bind() {
     const cv = this.cv;
     cv.addEventListener('contextmenu', e => e.preventDefault());
+    // a right press on the rows opens the ring of tools; its middle is the region menu
+    if (this.app.ring) this.app.ring.attach(cv, e => this.ringHere(e), e => this.ctxMenu(e));
     cv.addEventListener('contextrestored', () => { this.app.roll.dirty = true; });
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
     cv.addEventListener('pointerup', e => this.up(e)); cv.addEventListener('pointercancel', e => this.up(e));
@@ -345,13 +350,17 @@ class Arrange {
     // automation on the tracks: the pen, eraser and curve work the line; the select tool takes a point or a segment
     // near the pointer (elsewhere it works the regions as usual)
     const AT = this.autoAt(x, y);
-    if (AT && (e.button === 0 || e.button === 2)) {
-      const tool = e.button === 2 ? A.S.toolR : A.S.toolL;
-      if (tool !== 'select' || AT.near) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
+    if (AT && e.button === 0) {
+      const tool = A.S.toolL;
+      if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
     }
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it
-    const tool = e.button === 2 ? A.S.toolR : e.button === 0 ? A.S.toolL : null, Rg = this.regionAt(r, b), inS = this.inSel(r, b);
+    // (the right button opens the ring of tools, toolring.js; its middle is this place's menu, ctxMenu)
+    const tool = e.button === 0 ? A.S.toolL : null, Rg = this.regionAt(r, b), inS = this.inSel(r, b);
+    if (tool === 'zoom') { this.drag = { type: 'zoom', x0: x, y0: y, x1: x, y1: y, out: e.altKey }; return; }
+    if (tool === 'scissors') { const c = this.barNear(x); if (Rg && c > Rg.a && c < Rg.e && R[r]) A.regSplit(R[r].id, Rg, c); return; }
+    if (tool === 'glue') { if (Rg && R[r]) A.regGlue(R[r].id, Rg); return; }
     if (tool === 'draw' && !Rg && !inS && R[r]) { this.drag = { type: 'newreg', r, b0: b, b: b }; A.roll.dirty = true; return; }
     if (tool === 'erase' && e.button === 0) { if (Rg) A.regErase(R[r].id, Rg.a, Rg.e); return; }
     if (e.button === 2) { if (!inS) this.setSel(Rg ? { r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a } : { r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b }); this.menu(e.clientX, e.clientY); return; }
@@ -364,8 +373,14 @@ class Arrange {
   pick(r, b) { const D = this.drag; this.setSel({ r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab }); }
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
-    if (!D) { const AT = this.autoAt(x, y); if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); this.cv.style.cursor = this.app.S.toolL === 'select' && !AT.near ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
+    if (!D) { this.hcut = null; const tl = this.app.S.toolL, AT0 = this.autoAt(x, y);
+      if (!(AT0 && ['draw', 'erase', 'curve', 'select'].includes(tl)) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
+        if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
+        this.cv.style.cursor = tl === 'velocity' ? 'default' : window.StudioRing.cursor(tl); this.app.roll.dirty = true; return;
+      }
+      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); this.cv.style.cursor = this.app.S.toolL === 'select' && !AT.near ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
     if (D.type === 'auto') { if (this.ae.move(null, e, x, y)) this.app.roll.dirty = true; return; }
+    if (D.type === 'zoom') { D.x1 = x; D.y1 = y; this.app.roll.dirty = true; return; }
     if (D.type === 'nav') { this.go(this.xt(x), true); return; }
     if (D.type === 'seek') { this.app.seek(Math.max(0, this.app.snapT(this.xt(x), true))); return; }
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
@@ -383,6 +398,7 @@ class Arrange {
     const D = this.drag; this.drag = null; if (!D) return;
     const A = this.app, R = this.rows();
     if (D.type === 'auto') { this.ae.up(); A.roll.dirty = true; return; }
+    if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }
     if (D.type === 'sec') {
       const q = this.secs()[D.k]; if (!q) return;
       if (!D.moved) { this.setSel({ r0: 0, r1: R.length - 1, b0: q.at, b1: q.end, ar: 0, ab: q.at }); this.go(this.barAt(q.at)); }
@@ -398,6 +414,21 @@ class Arrange {
     } else if (D.type === 'move' && (D.dr || D.db)) A.arrMove(D.dr, D.db, D.copy);
     A.roll.dirty = true;
   }
+  // the zoom tool: a box shows its bars (and rows) across the window; a click zooms in on the place (Alt: out)
+  zoomTo(D) {
+    const w = Math.abs(D.x1 - D.x0), h = Math.abs(D.y1 - D.y0), W = this.cv._w;
+    if (w < 6 && h < 6) { const t = this.xt(Math.max(HEAD, D.x0)); this.fit = false; this.zx = this.zx * (D.out ? 1 / 1.6 : 1.6); this.clamp(); this.sx = t - (Math.max(HEAD, D.x0) - HEAD) / this.zx; this.clamp(); return; }
+    if (w >= 6) { const ta = this.xt(Math.max(HEAD, Math.min(D.x0, D.x1))), tb = this.xt(Math.max(D.x0, D.x1)); this.fit = false; this.zx = (W - HEAD) / Math.max(1, tb - ta); this.clamp(); this.sx = ta; this.clamp(); }
+    if (h >= 12) { const r0 = this.yr(Math.min(D.y0, D.y1)), r1 = this.yr(Math.max(D.y0, D.y1)), n = Math.max(1, r1 - r0 + 1), av = this.cv._h - this.top() - 1; this.setRh(Math.max(12, Math.min(96, av / n))); this.sy = r0 * this.rh(); this.clamp(); }
+  }
+  // the ring's middle: the menu of the block under the pointer (the region there picked first, as a right click did)
+  ctxMenu(e) {
+    const x = e.offsetX, y = e.offsetY, R = this.rows(), { r, b } = this.cell(x, y), Rg = this.regionAt(r, b);
+    if (!this.inSel(r, b)) this.setSel(Rg ? { r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a } : { r0: r, r1: r, b0: b, b1: b + 1, ar: r, ab: b });
+    if (R[r]) this.app.pickChannel(R[r].id); this.menu(e.clientX, e.clientY);
+  }
+  // where the ring opens on a right press: the rows (not the names, the ruler or the section strip)
+  ringHere(e) { return !this.mini && e.offsetX >= HEAD && e.offsetY >= this.top(); }
   // a double-click: the cell's notes selected in the editor (the mixer gives way to it)
   dbl(e) {
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
@@ -456,23 +487,27 @@ class Arrange {
   selAll() { const n = this.rows().length; this.setSel({ r0: 0, r1: n - 1, b0: 0, b1: this.nBars(), ar: 0, ab: 0 }); }
   focused() { return document.activeElement === this.cv; }
   // the keys while the arrangement has the focus (true: taken)
+  // a key press while the arrangement has the focus: the key map's action (keys.js) done on the regions
   key(e) {
     if (!this.focused()) return false;
-    const A = this.app, mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-    if (mod && k === 'c') { e.preventDefault(); A.arrCopy(false); return true; }
-    if (mod && k === 'x') { e.preventDefault(); A.arrCopy(true); return true; }
-    if (mod && k === 'v') { e.preventDefault(); A.arrPaste(e.shiftKey || e.altKey); return true; }
-    if (mod && k === 'd') { e.preventDefault(); A.arrDup(false); return true; }
-    if (mod && k === 'l') { e.preventDefault(); A.arrDup(true); return true; }
-    if (mod && k === 'a') { e.preventDefault(); this.selAll(); return true; }
-    if ((e.key === 'Delete' || e.key === 'Backspace') && this.ak && this.ae.sel.size && this.ae.V) { e.preventDefault(); this.ae.del(this.ae.V); A.roll.dirty = true; return true; }
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); A.arrClear(); return true; }
-    if (e.key === 'Escape') { this.setSel(null); return false; }
-    if (!mod && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && this.sel) {
-      e.preventDefault(); const q = Object.assign({}, this.sel), n = this.rows().length, dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-      if (e.shiftKey) { q.b1 = Math.max(q.b0 + 1, q.b1 + dx); q.r1 = Math.max(q.r0, Math.min(n - 1, q.r1 + dy)); }
+    const A = this.app, a = window.StudioKeys.find(e);
+    if (!a) return false;
+    const go = f => { e.preventDefault(); f(); return true; };
+    if (a === 'copy') return go(() => A.arrCopy(false));
+    if (a === 'cut') return go(() => A.arrCopy(true));
+    if (a === 'paste' || a === 'pasteLink') return go(() => A.arrPaste(a === 'pasteLink'));
+    if (a === 'dup') return go(() => A.arrDup(false));
+    if (a === 'link') return go(() => A.arrDup(true));
+    if (a === 'selAll') return go(() => this.selAll());
+    if (a === 'del' && this.ak && this.ae.sel.size && this.ae.V) return go(() => { this.ae.del(this.ae.V); A.roll.dirty = true; });
+    if (a === 'del') return go(() => A.arrClear());
+    if (a === 'desel') { this.setSel(null); return false; }
+    const dir = { left: [-1, 0, 0], right: [1, 0, 0], up: [0, -1, 0], down: [0, 1, 0], leftX: [-1, 0, 1], rightX: [1, 0, 1], upX: [0, -1, 1], downX: [0, 1, 1] }[a];
+    if (dir && this.sel) {
+      e.preventDefault(); const q = Object.assign({}, this.sel), n = this.rows().length, [dx, dy, wide] = dir;
+      if (wide) { q.b1 = Math.max(q.b0 + 1, q.b1 + dx); q.r1 = Math.max(q.r0, Math.min(n - 1, q.r1 + dy)); }
       else { const w = q.b1 - q.b0, hgt = q.r1 - q.r0; q.b0 = Math.max(0, q.b0 + dx); q.b1 = q.b0 + w; q.r0 = Math.max(0, Math.min(n - 1 - hgt, q.r0 + dy)); q.r1 = q.r0 + hgt; }
-      q.ar = q.r0; q.ab = q.b0; this.setSel(q); const R = this.rows(); if (dy && !e.shiftKey && R[q.r0]) A.pickChannel(R[q.r0].id); if (dx) this.go(this.barAt(q.b0));
+      q.ar = q.r0; q.ab = q.b0; this.setSel(q); const R = this.rows(); if (dy && !wide && R[q.r0]) A.pickChannel(R[q.r0].id); if (dx) this.go(this.barAt(q.b0));
       return true;
     }
     return false;
