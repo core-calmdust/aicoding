@@ -37,7 +37,7 @@ const G = {
   padR: 'a', padL: 'b',   // RB / RT are the right flipper, LB / LT the left (core.js pollPad)
   // Z / left Shift the left flipper, / and right Shift (and Space, A) the right one; ↓ (or holding the right flipper) pulls
   // the plunger, ↑ nudges
-  keys: { KeyZ: 'b', ShiftLeft: 'b', ShiftRight: 'a', Slash: 'a', KeyX: 'b' },
+  keys: { Space: 'a', KeyZ: 'b', ShiftLeft: 'b', ShiftRight: 'a', Slash: 'a', KeyX: 'b' },
   padLabels: { a: 'skRight', b: 'skLeft' },
   get cab() { return window.SKY_CAB || null; },
   logoAt: [320, 92],
