@@ -593,17 +593,95 @@ function burnArt() {
     for (let i = 0; i < 10; i++) D.rect(4 + i, H.cyAt(14) - H.hhAt(14) - 12 + i, 3, 12 - i, '1');
   });
 }
+// the fire on the burning ship (こあ2 2026-12-16「オレンジ色に爆発しているグラフィックをよりリアルな燃えている感じに」): no more
+// round blobs — flames that rise out of the broken back and run along the top of the envelope, each tongue torn by noise
+// that climbs as it burns, white-yellow at the root, orange, a dark red at the tips that turns to soot; they lean back with
+// the wind (as the smoke does), and the hull around the break takes their flickering light. The fire is worked out in
+// BURN_N frames that loop (the noise is tiled in y and climbs exactly one tile in a loop), one frame a canvas the first time
+// it is needed (in ship coordinates from BURN_O); the sparks are drawn live.
+const BURN_N = 40, BURN_O = [54, -40], BURN_W = 110, BURN_H = 116, BURN_TILE = 6;
+let BURN_E = null, BURN_MASK = null;   // (BURN_HEAT below)
+const burnHull = () => { const cx = 102, rx = 94, cyAt = x => 40 + (x - cx) * 0.2, hhAt = x => { const u = (x - cx) / rx; return Math.abs(u) > 1 ? 0 : Math.round(18 * Math.pow(1 - u * u, 0.42)); }; return { cyAt, hhAt }; };
+function burnEmitters() {
+  if (BURN_E) return BURN_E;
+  const { cyAt, hhAt } = burnHull(), E = [];
+  // the break: the girders burn from the keel up, the fiercest of it
+  for (let x = 79; x <= 91; x += 2) { const cy = cyAt(x), hh = hhAt(x); for (const k of [0.55, 0.1, -0.35, -0.8]) E.push({ x, y: cy - hh * k, s: 0.42, w: 3.2, h: 30 + (0.55 - k) * 12 }); }
+  // the torn edges of the envelope either side of it
+  for (const x of [74, 77, 93, 96]) E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: 0.75, w: 3, h: 26 });
+  // the fire running aft along the top of the envelope, lower and patchier as it goes
+  for (let x = 99; x <= 146; x += 3) { const a = (x - 99) / 47; E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: (0.85 - a * 0.5) * (0.75 + 0.5 * hsh(x, 31)), w: 2.4, h: 22 - a * 12 }); }
+  // and forward of it a little, where it has only just caught
+  for (let x = 62; x <= 71; x += 3) E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: 0.35 + 0.25 * hsh(x, 32), w: 2, h: 10 });
+  return (BURN_E = E);
+}
+// value noise on a lattice that wraps every `py` cells in y (so the climbing flames loop)
+const wnoise = (x, y, py, sd) => {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => hsh(a * 131 + (((b % py) + py) % py) * 977, sd);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+};
+// how hot each pixel of the fire's box burns, still (the sway of a frame shifts where it is read): the emitters' flames, each
+// a narrowing column that leans back with the wind and dies away with height. Worked out once.
+let BURN_HEAT = null;
+function burnHeat() {
+  if (BURN_HEAT) return BURN_HEAT;
+  const E = burnEmitters(), [ox, oy] = BURN_O, H = new Float32Array(BURN_W * BURN_H);
+  for (let py = 0; py < BURN_H; py++) for (let px = 0; px < BURN_W; px++) {
+    const x = px + ox, y = py + oy; let heat = 0;
+    for (const e of E) {
+      const up = e.y - y; if (up < -3 || up > e.h * 1.5) continue;
+      const a = Math.max(0, up) / e.h, dx = x - e.x - 0.42 * Math.max(0, up), w = e.w * (1 + a * 0.25);
+      if (Math.abs(dx) > w * 3) continue;
+      heat += e.s * Math.exp(-(dx * dx) / (w * w)) * (up < 0 ? 1 + up / 3 : Math.max(0, 1 - a) ** 0.9);
+    }
+    H[py * BURN_W + px] = heat;
+  }
+  return (BURN_HEAT = H);
+}
+function burnFrame(k) {
+  return imgStrip('lm-burnf' + k, BURN_W, BURN_H, P => {
+    const [ox, oy] = BURN_O, ph = k / BURN_N, { cyAt, hhAt } = burnHull();
+    // the hull's pixels, for the firelight (the ship's own canvas)
+    if (!BURN_MASK) { const c = burnArt(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; BURN_MASK = { w: c.width, h: c.height, a: x => 0 }; BURN_MASK.at = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && d[(y * c.width + x) * 4 + 3] > 0; }
+    const HEAT = burnHeat(), glow = 0.8 + 0.2 * Math.sin(ph * Math.PI * 2 * 3) + 0.12 * Math.sin(ph * Math.PI * 2 * 7 + 1);
+    for (let py = 0; py < BURN_H; py++) for (let px = 0; px < BURN_W; px++) {
+      const x = px + ox, y = py + oy, b = BAYER[(py & 3) * 4 + (px & 3)] / 16;
+      // turbulence (stretched upward, so it tears into tongues): two octaves climbing through their tiles once a loop, and a sideways sway that grows with height
+      const n1 = wnoise(x * 0.27, y * 0.1 + ph * BURN_TILE, BURN_TILE, 41), n2 = wnoise(x * 0.55 + 7, y * 0.21 + ph * BURN_TILE * 2, BURN_TILE * 2, 43);
+      const sway = (wnoise(x * 0.05 + 3, y * 0.07 + ph * BURN_TILE, BURN_TILE, 47) - 0.5) * 9, nz = n1 * 0.65 + n2 * 0.35;
+      const hx = Math.round(px - sway * 0.55), heat = hx < 0 || hx >= BURN_W ? 0 : HEAT[py * BURN_W + hx];
+      const T = heat * 0.8 * (nz * nz * 2.4 + 0.05) - 0.06;   // squared: the noise tears the sheet of fire into separate tongues
+      if (T > 0.14) {   // the flame: white-yellow at the root, then yellow, orange, a deep red at the tips (dithered steps)
+        const f = T + (b - 0.5) * 0.12;
+        P(px, py, f > 1.45 ? 'l' : f > 1.0 ? 'm' : f > 0.62 ? 'n' : f > 0.34 ? 'o' : 'r');
+      } else if (T > 0.02 && heat > 0.1 && b < (T - 0.02) * 5) P(px, py, '1');   // soot at the tips, thinning out
+      else if (BURN_MASK.at(x, y)) {   // the firelight on the hull: strongest by the break, flickering
+        const L = glow * (1.1 * Math.exp(-Math.hypot(x - 85, (y - cyAt(85)) * 1.3) / 16) + 0.5 * Math.exp(-Math.hypot(Math.max(0, x - 96), (y - (cyAt(x) - hhAt(x))) * 2) / 22) * (x > 92 && x < 150 ? 1 : 0)) + (nz - 0.5) * 0.25;
+        const g = L + (b - 0.5) * 0.3;
+        if (g > 0.85) P(px, py, 'd'); else if (g > 0.5) P(px, py, 'e'); else if (g > 0.24) P(px, py, 'f');
+      }
+    }
+  });
+}
+// the girders at the break, against the fire
+function burnGirders(sx, sy) {
+  const { cyAt, hhAt } = burnHull();
+  for (let x = 79; x < 92; x += 3) { const cy = cyAt(x), hh = hhAt(x); ln(sx + x, sy + cy - hh, sx + x + 2, sy + cy - hh * 0.2, '1'); ln(sx + x + 1, sy + cy + hh * 0.3, sx + x - 1, sy + cy + hh, '0'); }
+}
 function burnMark(cam, f) {
   const X = 739, sx = at(X, 0.4, 200, cam); if (sx == null) return;
   const sy = Math.round(18 + (cam - X) * 0.085), c = burnArt();
   // the smoke goes up behind it in a column, bent back by the wind
   for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
   D.g.drawImage(c, sx, sy);
-  // the fire at the break and along the back, flickering
-  for (let i = 0; i < 14; i++) { const x = sx + 76 + (hsh(i, 1) * 22 | 0), y = sy + 26 + (hsh(i, 2) * 34 | 0), r = 1 + ((f >> 2) + i) % 3; ell(x, y, r, r + 1, i % 3 ? 'o' : 'n'); if (((f >> 1) + i) % 4 === 0) D.px(x, y - r - 1, 'm'); }
-  for (let i = 0; i < 6; i++) { const x = sx + 120 + i * 12, y = sy + 52 + i * 2 - ((f >> 2) + i) % 4; D.px(x, y, 'o'); D.px(x, y - 1, 'n'); }
-  // embers falling away
-  for (let i = 0; i < 8; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 40 ? 'n' : 'o'); }
+  D.g.drawImage(burnFrame(((f >> 1) % BURN_N)), sx + BURN_O[0], sy + BURN_O[1]);
+  burnGirders(sx, sy);
+  // sparks: carried up and back on the heat, cooling from yellow to red as they go
+  for (let i = 0; i < 12; i++) { const a = (f * (0.9 + hsh(i, 5) * 0.6) + i * 23) % 70, x0 = 78 + hsh(i, 6) * 40; if (a > 60 - hsh(i, 7) * 25) continue; D.px(sx + x0 + a * 0.5 + Math.sin(a / 6 + i) * 2, sy + 18 - a * 0.9 + (x0 - 78) * 0.2, a < 15 ? 'm' : a < 35 ? 'n' : 'o'); }
+  // burning scraps falling away from the break
+  for (let i = 0; i < 6; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 30 ? 'n' : a < 55 ? 'o' : 'r'); }
 }
 function eyeMark(cam, f) {
   const sx = at(1484, 0.3, 200, cam); if (sx == null) return;
