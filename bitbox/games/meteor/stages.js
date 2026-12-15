@@ -90,7 +90,7 @@ const CLOCK = [   // (2026-12-15: the autopilot rides a wave in 60–70 s with e
   { start: 31, gates: [[0.3, 23], [0.62, 23]], v: 0.33 },
   { start: 29, gates: [[0.3, 21], [0.62, 21]], v: 0.34 },
   { start: 29, gates: [[0.3, 20], [0.62, 20]], v: 0.35 },
-  { start: 40, gates: [[0.35, 35]], v: 0.35 },
+  { start: 44, gates: [[0.35, 35]], v: 0.35 },   // 40 → 44 (2026-12-15, the easier lever)
 ];
 
 /* ---------------- the furniture ----------------

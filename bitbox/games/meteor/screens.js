@@ -11,6 +11,8 @@ const { D, IN } = BB;
 const R = window.MeteorRender, A = window.MeteorActor, Mo = window.MeteorModels, ST = window.MeteorStages, T = window.MeteorTube;
 const SW = 640, SH = 480, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const sgn = v => v < 0 ? -1 : v > 0 ? 1 : 0;
+const wrapA = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const ease = q => { q = clamp(q, 0, 1); return 1 - (1 - q) ** 3; };
 const back = q => { q = clamp(q, 0, 1); const c = 1.70158; return 1 + (c + 1) * (q - 1) ** 3 + c * (q - 1) ** 2; };
 
@@ -284,8 +286,46 @@ function tutBox(ctx) {
     if (S.tut.ok) D.text('OK!', 300, y + h + 3, (S.t >> 2) & 1 ? '#ffe14d' : '#ffffff', { a: 'r', sh: '#000000' });
   }, true);
 }
+// the wall gauge: the wave seen end-on (gravity down), its lips, and where Nova is on it — the camera turns with her, so
+// this is what shows how high up the wall she is and how near the lip (2026-12-15, こあ「かなりわかりづらい」)
+function pipeGauge(ctx) {
+  const S = G.S, P = S.P; if (!P || !G.C) return;
+  const lip = T.lipAt(G.C, P.s), barrel = lip > 3.0, cx = 58, cy = 340, R = 34, t = S.t;
+  const at = a => [cx + Math.sin(a) * R, cy + Math.cos(a) * R];
+  ctx.save();
+  ctx.fillStyle = 'rgba(6,4,30,0.55)'; ctx.beginPath(); ctx.arc(cx, cy, R + 12, 0, TAU); ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = barrel ? '#7ef6ff' : '#b98cff';
+  ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = -(barrel ? Math.PI : lip) + i / 40 * 2 * (barrel ? Math.PI : lip), [x, y] = at(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  if (!barrel) for (const sg of [-1, 1]) { const [x, y] = at(sg * lip), near = !P.air && sgn(wrapA(P.a)) === sg && Math.abs(wrapA(P.a)) > lip - 0.5; ctx.fillStyle = near && (t >> 2) & 1 ? '#ffffff' : '#ff6fb5'; ctx.beginPath(); ctx.arc(x, y, near ? 6 : 4, 0, TAU); ctx.fill(); }
+  const x = cx + P.x * R, y = cy - P.y * R;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.wipe ? '#ff4d6d' : '#ff4d9d'; ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill();
+  ctx.restore();
+  D.text(barrel ? 'BARREL' : P.air ? 'AIR!' : 'WALL', cx, cy + R + 16, P.air ? '#ffe14d' : '#7ef6ff', { a: 'c', s: 1, sh: '#0a1030' });
+}
+// TRAINING: what to press right now, under Nova (the lesson's line at the top says why)
+function coach() {
+  const S = G.S, P = S.P, Tt = S.tut; if (!P || !Tt) return null;
+  const goal = window.MeteorTutorial[Tt.i].goal, k = (G.tutKeys && G.tutKeys()) || { J: 'Z', F: 'X' };
+  if (Tt.ok) return null;
+  if (P.wipe) return P.why === 'crooked' ? ['LET GO SOONER TO LAND STRAIGHT', '#ff6d8a'] : ['WIPEOUT! KEEP GOING', '#ff6d8a'];
+  if (goal === 'boost') return P.boostT > 0 ? ['SMASH THE ROCKS!', '#ffe14d'] : ['PRESS ' + k.F + ' FOR METEOR BOOST!', '#ffe14d'];
+  if (goal === 'gates') return ['GATES ' + Math.min(2, Tt.gates) + '/2   KEEP RIDING!', '#7ef6ff'];
+  const pre = '';
+  if (!P.air) return [pre + 'HOLD ← OR →  UP THE WALL', '#7ef6ff'];
+  if (goal === 'air') return ['YOU ARE FLYING!', '#ffe14d'];
+  if (goal === 'grab') return P.grab > 0.4 ? ['GRAB!  HOLD IT...', '#ffe14d'] : ['HOLD ' + k.J + ' TO GRAB', '#ffe14d'];
+  if (goal === 'flip') { const q = Math.abs(P.pit - (P.pit0 || 0)) / TAU; return q >= 0.25 ? ['LET GO! IT FLIPS ROUND', (t => (t >> 2) & 1 ? '#ffffff' : '#ffe14d')(S.t)] : ['HOLD ↑ OR ↓ TO FLIP', '#ffe14d']; }
+  const q = Math.abs(P.yaw - (P.yaw0 || 0)) / Math.PI;
+  return q >= 0.3 ? [pre + 'LET GO TO LAND!', (S.t >> 2) & 1 ? '#ffffff' : '#ffe14d'] : [pre + 'HOLD ← OR → TO SPIN', '#ffe14d'];
+}
 const hud0 = G.drawHud;
-G.drawHud = function (ctx) { hud0.call(this, ctx); if (this.S.tut && (this.S.mode === 'play' || this.S.mode === 'ready')) tutBox(ctx); };
+G.drawHud = function (ctx) {
+  hud0.call(this, ctx);
+  const m = this.S.mode; if (m !== 'play' && m !== 'ready') return;
+  if (!this.S.att) pipeGauge(ctx);
+  if (this.S.tut) { tutBox(ctx); const c = m === 'play' && coach(); if (c) D.text(c[0], SW / 2, 392, c[1], { a: 'c', s: 2, sh: '#0a1030' }); const Tt = this.S.tut; if (m === 'play' && !Tt.ok && window.MeteorTutorial[Tt.i].goal === 'combo') D.text('TRICKS ' + Math.min(3, this.S.combo.n) + '/3', SW / 2, 366, '#ff9af0', { a: 'c', s: 2, sh: '#0a1030' }); }
+};
 
 /* ---------------- WAVE CLEAR ---------------- */
 G.drawClear = function (ctx) {
