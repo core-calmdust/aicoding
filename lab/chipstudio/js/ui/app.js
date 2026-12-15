@@ -568,13 +568,13 @@ class App {
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
   }
-  // F3: the automation shown or put away at once, in the lane under the roll and on the arrangement's tracks (shown
-  // again as it was: the last line each showed, else volume)
+  // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
+  // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
   autoToggle() {
-    const S = this.S, ar = this.arr, on = S.laneMode !== 'vel' || !!(ar && ar.ak);
-    if (on) { if (S.laneMode !== 'vel') this.autoLast = S.laneMode; if (ar && ar.ak) this.arrLast = ar.ak; this.setLane('vel'); if (ar) ar.setAk(null); }
-    else { this.setLane(this.autoLast || 'vol'); if (ar) ar.setAk(this.arrLast || this.autoLast || 'vol'); }
-    this.toast(T(on ? 'autoOff' : 'autoOn'), 1200);
+    const S = this.S, tr = this.song().tracks[S.ch], has = LANES.filter(k => k !== 'vel' && tr && tr.auto && tr.auto[k] && tr.auto[k].length);
+    const list = ['vel'].concat(has.length ? has : ['vol']), m = list[(list.indexOf(S.laneMode) + 1) % list.length];
+    this.setLane(m); if (this.arr) this.arr.setAk(m === 'vel' ? null : m);
+    this.toast(T('lane' + m[0].toUpperCase() + m.slice(1)), 1000);
   }
   setLane(m) { if (!LANES.includes(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
   // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
