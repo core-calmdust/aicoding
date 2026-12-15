@@ -19,7 +19,7 @@ let TUTN = 0;
 const ROWS = g => [
   { key: 'easy', board: 'easy', name: 'EASY', tag: 'EASY', ic: 'heart', l1: 'CONTINUE x 2', l2: 'CALM SKIES 1 ROUND', lv: 1 },
   { key: 'normal', board: 'normal', name: 'NORMAL', tag: 'NORMAL', ic: 'heart', l1: 'CONTINUE x ' + g.contStock(), l2: 'CONTINUES GROW TO 2', lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: 'NO CONTINUE', l2: 'MORE ENEMIES', lv: 3 },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', tag: 'ARCADE', ic: 'skull', l1: 'CONTINUE x ' + g.contStock(), l2: '2ND ROUND FIRE', lv: 3 },
   { key: 'tut', name: 'TRAINING', tag: 'TRAIN', ic: 'book', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN BY PLAYING', lv: 0 },
 ];
 

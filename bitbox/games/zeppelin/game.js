@@ -272,6 +272,7 @@ const G = {
   get cab() { return window.ZEP_CAB || null; },   // cab/cabinet.js loads after this file
 
   /* ---------------- records ---------------- */
+  arcadeCont: true,   // ARCADE continues as NORMAL does (こあ2 2026-12-15; the test mode's warning, service.js)
   boardKey(gm) { return gm === 'arcade' ? RECKEY + '-arcade' : gm === 'easy' ? RECKEY + '-easy' : RECKEY; },
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'VRA', s: 60000 }, { n: 'ALB', s: 50000 }, { n: 'IRN', s: 40000 }, { n: 'ZEP', s: 30000 }, { n: 'SKY', s: 25000 }, { n: 'GNT', s: 20000 }, { n: 'HRN', s: 15000 }, { n: 'GYR', s: 10000 }, { n: 'BIT', s: 5000 }, { n: 'BOX', s: 2000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
@@ -282,7 +283,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 100000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, crew: CREW_START, hull: HULL_MAX, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
     Chip.stop(); Chip.play('story');
   },
@@ -304,13 +305,18 @@ const G = {
   // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step;
   // then (こあ 2026-12-12「EASYの難易度を今の2周目と同じで良い（つまりNORMALなどはあげて）」) everything one round and a half up again:
   // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
-  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * ((S.round || 1) - 1); },   // the rounds add new patterns (loopN), so the pace climbs less
+  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * (this.dRound() - 1); },
+  // the round the enemies play at: ARCADE starts at the 2nd round's (こあ2 2026-12-15「アーケードモードは、コンティニューはOKにして、
+  // 難易度を2周目相当（Pが揃ってない序盤だけやや下げる、ステージの色は1周目）」). The scenery keeps S.round (its colours)
+  dRound() { const S = this.S; return (S.round || 1) + (S.gm === 'arcade' ? 1 : 0); },
+  // …and its first two stages ease off a little while the guns are not at full power (on top of pRank, all modes)
+  arcEase() { const S = this.S; return S.gm === 'arcade' && !S.tut && S.round === 1 && S.stage <= 1 ? this.pRank() : 0; },   // the rounds add new patterns (loopN), so the pace climbs less
   // a boss's patterns are built to be dodged: the level speeds its shells up only a little (the rest goes into its armour)
-  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]) * BB.rk(S, 0.05); },   // (× the operator's DIP rank, core.js BB.rk — not pRank, the run's own)
+  bulletV() { const S = this.S, boss = S.boss && !S.bossDone; return (1 + (boss ? 0.05 : 0.15) * this.lv()) * (S.gm === 'arcade' ? (boss ? 1.05 : 1.1) : 1) * (boss || S.tut ? 1 : STAGE_BV[S.stage]) * [1, 0.96, 0.92][this.arcEase()] * BB.rk(S, 0.05); },   // (× the operator's DIP rank, core.js BB.rk — not pRank, the run's own)
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
-  loopN() { const S = this.S; return S.tut ? 1 : (S.round || 1); },
-  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()] / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
+  loopN() { const S = this.S; return S.tut ? 1 : this.dRound(); },
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * [1, 1.05, 1.12][this.pRank()] * [1, 1.12, 1.25][this.arcEase()] / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
@@ -678,7 +684,7 @@ const G = {
     // the return fire of the later rounds: a slow shot at the ship as it falls (half the small ones in the 2nd round, all of them
     // from the 3rd, a three-way from the 4th); never from close by, never at the edge where it could not be seen coming
     const L = this.loopN(), sx0 = e.x - S.cam;
-    if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.7 : LOOP_RET))) {
+    if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.7 : LOOP_RET) * [1, 0.8, 0.6][this.arcEase()])) {
       if (L >= 4) this.spread(e.x, e.y, 3, 0.3, 'ebul', 0.6); else this.aimed(e.x, e.y, 'ebul', 0.62);
     }
     if (e.k === 'kite') { this.radial(e.x, e.y + 22, 8, 'shard', 0.9, 0.2); S.fx.push({ k: 'flash', x: e.x, y: e.y + 22, t: 12, r: 16 }); }
@@ -1660,7 +1666,7 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0'); this.skyBg(t);
     D.text('SELECT MODE', 160, 14, 'm', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'CALM SKIES - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', 'MORE ENEMIES'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
+    const rows = [['EASY', 'CONTINUE x 2', 'CALM SKIES - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'CONTINUE x ' + this.contStock(), '2ND ROUND FIRE'], ['TRAINING', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
     rows.forEach((r, i) => {
       const y = 36 + i * 44, on = S.sel === i;
       D.rect(44, y, 232, 40, on ? 'e' : '0'); D.frame(44, y, 232, 40, on ? 'n' : '9');

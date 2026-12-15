@@ -63,44 +63,44 @@ put('hornet', `
 .........111..............`);
 
 /* ---------------- WHIRLIGIG: an autogyro gunship (22×16). The rotor is drawn by the game ----------------
-   (こあ2 2026-12-15「銀色の球を撃ってくるやつはもっと飛行機的な前の見た目の方が」: the shape of the #6458 model — a cream pod
-   with a glazed nose and the pilot behind it, a red nose band, a tail boom out to a red fin with a white band and its
-   tailplane, a gun pod under the stub wing, skids on struts — drawn by hand at the old size) */
+   (a riveted cream hull with its shadowed belly, a glazed cabin with a glint, the red nose, the engine cowl and its
+   exhaust at the back, skids on struts) */
 put('gyro', `
 .........111..........
 ..........19..........
 .........1991.........
-......11111111.....111
-.....1D77DDDDE1...1pq1
-....1D7DDDDDDEE1..1pq1
-...1qqDDDDDDDEEE1.1771
-..1x7qqDDDDDDDEEE11qr1
-.1x7dzqDEDDEDEEEF999r1
-.1xyzAqEEEEEEEEF888qr1
-.1yzA1qFEEFEEEF9111q1.
-..111qFFFFFFFF91...11.
-....1121222221F1......
-....1.181..181........
-....1..1....1.........
-..19999999999991......`);
+......1111111111......
+.....1D77DDDDDDD11....
+....1D77D11111DDE81...
+...1DDDD1x7xy1DE898...
+..1sqDDD1yzzy1E89E91..
+.1spqqDDD1111EEE9E9111
+19rqqqqEDEEDEEEF9F91E1
+1999rq9FFFEFFFEFF991E1
+19919999999999999911..
+.1111111111111111111..
+....91........91......
+....181......181......
+...11111....11111.....`);
 
 /* ---------------- KITE MINE: a barrage balloon (22×14) with a mine on its cable (9×9) ----------------
-   (the gores of the envelope picked out in seams, the sun on its shoulder, the tail fins, the rigging lines under it;
-   the mine's horns and the red arming light) */
+   (こあ2 2026-12-15「銀色の気球はもっと飛行機的な前の見た目の方がしっくり」: the shape of the #6458 model at the old size — a long
+   silver envelope lit from above, a riveted nose cap, a red band and the squall's roundel, three inflated fins splayed at the
+   tail with red tips, the rigging gathered down to the cable; the mine's horns and the red arming light) */
 put('kite', `
-.....1111111111.......
-...11777766888811.....
-..1777666888qrp881.11.
-.17766688888qrp888191.
-177666888888qrp888E91.
-176668777888qrq889E91.
-176688717888qrq88911E1
-166888777888qrq89911E1
-18888888888qrq99991E91
-.1888888888qrq9999119.
-..199999999r99999911..
-...11111111111111111..
-.......1..1..1........
+................11111.
+.....11111111..16666q1
+...117qq776661166666q1
+..1677qq7666688988881.
+.18677qq666689899811..
+199676qq6777899991....
+188866qq8717999991....
+199888qq87779999991...
+.18888rr9999686699911.
+..1199rr999996666999r1
+....1111111111888899r1
+......1...1...1888q11.
+........1.1.1..1111...
 ..........111.........`);
 put('mine', `
 ....1....
