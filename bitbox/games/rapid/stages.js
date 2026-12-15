@@ -204,12 +204,16 @@ const tut = [];
 /* ---------------- the flood clock (こあ2 2026-12-13) ----------------
    Three villages on every river, each with its alarm bell hung across the water (cps: where, in final y). Ringing one
    (passing under it) wins the time for the next stretch: tl[i] seconds for the stretch that starts at bell i (tl[0]
-   from the start). The times come from tools/bitbox-rapid-check.js: the four-log autopilot's ride ×1.3 at the least. */
-STAGE1.cps = [1500, 3000, 4500]; STAGE1.tl = [22, 18, 20, 19];
-STAGE2.cps = [1600, 3150, 4450]; STAGE2.tl = [23, 21, 19, 24];
-STAGE3.cps = [1270, 2680, 3930]; STAGE3.tl = [16, 15, 14, 15];
-STAGE4.cps = [1520, 3050, 4580]; STAGE4.tl = [24, 22, 20, 21];
-STAGE5.cps = [1260, 2520, 3780]; STAGE5.tl = [18, 18, 18, 19];
+   from the start). The times come from tools/bitbox-rapid-check.js: the four-log autopilot's ride ×1.2–1.45 (about
+   ×1.27; the first stretch from the dock a second more). こあ2 2026-12-15「時間制限があまり機能してない（ゆるい）ので、
+   ある程度飛ばさないと時間制限に弾かれる調整の方がいい」: at ×1.65 the carried-over time made the clock harmless after
+   the first bell. Now (the real game, an MPC bot with the enemies): paddling on all the way leaves 9–18 s at the end
+   (the least on the way 4–6 s), easing off a quarter of the time leaves 0–4 s at the tightest, half the time is the flood. */
+STAGE1.cps = [1500, 3000, 4500]; STAGE1.tl = [18, 13, 15, 14];
+STAGE2.cps = [1600, 3150, 4450]; STAGE2.tl = [20, 16, 15, 19];
+STAGE3.cps = [1270, 2680, 3930]; STAGE3.tl = [13, 11, 10, 11];
+STAGE4.cps = [1520, 3050, 4580]; STAGE4.tl = [20, 17, 15, 16];
+STAGE5.cps = [1260, 2520, 3780]; STAGE5.tl = [15, 13, 14, 14];
 
 // training 7: the flood clock — two bells, the clock running (tl), ring both
 { const t = writer({ key: 'tt7', theme: 'jungle', music: 'st1', len: 1100, start: [120, 40], finish: 1000, goal: 'bells' });
