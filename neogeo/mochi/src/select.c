@@ -19,19 +19,21 @@ static u16 ms_selT;
 /* the test mode's GAME MODE and SELECT TIME (svc.c, こあ2 2026-12-15): one mode only goes straight to its confirm; the
    clock runs down from 20 s, ticking over the last 5, and at 0 the mode the cursor is on is taken (as the arcade's
    bitbox/js/modesel.js) */
-u8 svc_fixed_mode(void); u16 svc_sel_frames(void);
+u8 svc_fixed_mode(void); u16 svc_sel_frames(void); extern u8 svc_skip;
 static u8 ms_fixed, ms_forced; static u16 ms_lim, ms_clk;
 
 /* round(sin(idx) × a) for the bobs and sways (BT_SIN: Q14, 1024 a turn) */
 static s16 sn(u16 idx, s16 a) { return (s16)(((s32)BT_SIN[idx & 1023] * a + 8192) >> 14); }
 
 void scr_select_enter(void) {
-  u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut();
+  u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut(), fx = svc_fixed_mode();
+  /* GAME MODE fixed (ARCADE ONLY …): the select is not shown at all, START goes straight into that mode's run
+     (こあ2 2026-12-15「アーケードオンリーとかにした場合は難易度選択画面をスキップしてよい」) */
+  if (fx) { S.sel = fx - 1; svc_skip = 1; new_game(fx == 1 ? GM_EASY : fx == 3 ? GM_ARCADE : GM_NORMAL); return; }
   if (screen_kind != SK_FULL) full_screen();
   S.mode = M_SELECT; S.t = 0; S.sel = fresh ? 3 : g == GM_EASY ? 0 : g == GM_ARCADE ? 2 : 1;
   ms_go = 0; ms_moved = 0; ms_bgk = 0;
-  ms_lim = svc_sel_frames(); ms_clk = 0; ms_forced = 0; ms_fixed = svc_fixed_mode();
-  if (ms_fixed) { S.sel = ms_fixed - 1; ms_go = 1; }
+  ms_lim = svc_sel_frames(); ms_clk = 0; ms_forced = 0; ms_fixed = 0;
   ms_old = S.sel;
   if (!snd_playing()) snd_play(MU_TITLE);   /* (DEMO SOUND OFF left the title silent: the music starts here) */
   bg_show(NG_PIC[MS_BG0], 1);
