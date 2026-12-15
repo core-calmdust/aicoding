@@ -106,7 +106,6 @@ body.lsp #pad .btns{gap:12px}
 body.lsp #pad .pb.c2{margin-bottom:22px}
 /* SELECT / START: up the left margin, over the stick's place, under the icons */
 body.lsp #pad .smalls{position:absolute;left:calc(var(--sl) + 8px);bottom:calc(var(--dp) + 20px);flex-direction:column;gap:10px}
-body.lsp #pad.half .smalls{bottom:4px}
 body.lsp #pad .sb{min-width:58px;padding:0 8px;font-size:11px}
 #pad.over .dpad,#pad.over .pb,#pad.over .sb{opacity:.6}
 #pad.over .pb.on{opacity:.85}
