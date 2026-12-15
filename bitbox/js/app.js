@@ -561,6 +561,7 @@ function setView(v, instant) {
 }
 function hint() {
   const el = $('startHint');
+  document.body.classList.toggle('ingame', inGame() && !libOn);
   if (window.BBLib) placeSw();
   const coinOn = !!(window.BBSvc && !BBSvc.free() && view === 'play' && !svc && !libOn && (!game.playing() || (game.S && game.S.mode === 'continue')));
   $('btnCoin').hidden = !(coinOn && isTouch());
@@ -824,11 +825,30 @@ function askQuit(yes, no) {
   const old = GameSave.get(SAVE);
   GameSave.ask({ lang, over: old && old.sid !== game.S.sid }).then(k => { if (k === 'save') { doSave(); yes(); } else if (k === 'quit') yes(); else if (no) no(); });
 }
-$('home').addEventListener('click', e => {
-  if (!game.playing() || !game.canSave()) return;
-  e.preventDefault(); paused = true; Chip.pause(true);
-  askQuit(() => { location.href = $('home').href; }, () => resume());
-});
+/* the home button and the BITBOX logo in the header (こあ2 2026-12-16「ホームボタン・BITBOXロゴを押すとゲーム一覧に戻るように
+   （筐体から飛んだ人は筐体に、一覧画面からの人は一覧画面に）」): from a game (in front of its screen, playing, paused, the TEST
+   MODE) they step back to the game list the player came from: the row of cabinets, or the list view when the game was
+   started from there (origin, set as the screen is approached). A run that can be saved asks first, as quitting does.
+   In the hall / list itself the home button keeps going to the site's top, and the logo does nothing */
+let origin = 'hall';
+function inGame() { return !!svc || (has3d ? view === 'play' : game.playing() || !!(game.S && game.S.mode === 'select')); }
+function goHall() {
+  if (ovKind) closeOv();
+  if (svc) { svc = null; IN.clear(); }
+  const lib = origin === 'lib' && LIST.length > 1;
+  resume(); boot = null; game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show', lib);
+  Chip.sfx('select');
+  if (lib && !BBLib.on) BBLib.open();
+}
+function homeKey(e) {
+  if (!inGame() || (window.BBLib && BBLib.on)) return false;
+  e.preventDefault();
+  if ((has3d && Cab.busy()) || switching) return true;
+  if (game.playing() && game.canSave()) { if (ovKind) closeOv(); paused = true; Chip.pause(true); askQuit(goHall, () => resume()); return true; }
+  goHall(); return true;
+}
+$('home').addEventListener('click', homeKey);
+{ const b = document.querySelector('#top .brand'); if (b) b.addEventListener('click', homeKey); }   // (no focus: Enter is START)
 
 /* ---------------- game flow ---------------- */
 // START first shows the mode select on the screen (NORMAL with continues / ARCADE without); the run begins when one is picked
@@ -867,7 +887,8 @@ function bootFor(g) {
 function endBoot() { boot = null; game.S = game.attractState(); dirtyScr = true; if (!game.playing()) Chip.play('title'); hint(); }
 // from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)
 let wantOP = false;
-function approach() {
+function approach(viaLib) {
+  origin = viaLib ? 'lib' : 'hall';
   game.S = game.attractState(); Chip.stop(); Chip.sfx('select'); const b = bootFor(game); setView('play');
   if (has3d) wantOP = true; else if (b) boot.go(); else Chip.play('title');
 }
@@ -1176,7 +1197,7 @@ function bind(g) {
   markRow(); loadNear();
   applyLang(false); placeScreen(); hint(); tutCap();
   if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) { if (bootFor(g)) boot.go(); else Chip.play('title'); } }
-  else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
+  else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(true); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
   playAfter = null;
 }
 // a press while walking is kept and taken as soon as the walk arrives (so quick presses walk on without a pause)
@@ -1191,7 +1212,7 @@ function markRow() {
 let libOn = false, playAfter = null;
 function libPick(id, play) {
   BBLib.close(false);
-  if (id === game.id) { if (play && view === 'show' && !(has3d && Cab.busy())) approach(); else Chip.sfx('select'); return; }
+  if (id === game.id) { if (play && view === 'show' && !(has3d && Cab.busy())) approach(true); else Chip.sfx('select'); return; }
   playAfter = play ? id : null;
   const i = LIST.findIndex(e => e.id === id), d = i - gi;
   goGame(id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0);
