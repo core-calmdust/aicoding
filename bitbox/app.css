@@ -86,7 +86,7 @@ body.nocrt #disp{filter:none}
 body.lsp .dpad.aim small{display:none}   /* sideways there is no room under the stick (the ? panel names it) */
 /* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
 #startHint small{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.03em;color:#66646f;text-align:center;animation:none}
-#startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:9px 24px 10px;border-radius:22px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#ffffff;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);color:#1d140c;font-size:17px;font-weight:700;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
+#startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:7px 18px 8px;border-radius:18px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#ffffff;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);color:#1d140c;font-size:17px;font-weight:700;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
 #startHint b.go{display:block;text-align:center;font-weight:700;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 
@@ -99,6 +99,8 @@ body.rot{position:fixed;top:0;left:0;transform-origin:0 0;transform:translateX(1
 kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1.5px solid #1d140c;border-bottom-width:3px;font:inherit;font-weight:700;font-size:.85em;line-height:1.35;text-align:center;color:#1d140c;background:#ffffff}
 .pop .row kbd{margin-left:6px}
 #startHint small.fk{color:#66646f}
+#startHint .keys{display:flex;justify-content:center;align-items:center;gap:4px 14px;margin-top:5px}
+#startHint .keys small.fk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:11.5px}
 /* more than one game: the header's list, and ◀ ▶ beside the cabinet in the hall (spec §1) */
 .pop .gm{justify-content:flex-start;gap:10px}.pop .gm b{font-weight:700;letter-spacing:.04em}.pop .gm small{margin-left:auto;opacity:.55;font-size:12px}
 .pop .gm[aria-current=true]{background:rgba(255,210,63,.12);color:var(--yel)}
