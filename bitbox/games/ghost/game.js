@@ -15,7 +15,8 @@ const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
 // a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
 const EXT1 = 50000, EXTN = 200000;
-const TK_ALL = 5000;   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
+const TK_ALL = 5000;
+const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
 const PAL = BB.PAL;
@@ -1644,6 +1645,13 @@ const G = {
     if (tiers.length) rows.push(['GHOST BONUS', 1, tiers.reduce((a, t) => a + t[1], 0), tiers.length]);
     if (this.allTk()) rows.push(['ALL TICKETS', 1, TK_ALL]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
+    // over par: every second past it takes 100 back from the bonus (こあ 2026-12-16「パーを超えるとボーナスから減点するようにしたい」),
+    // never more than the tally adds, so a slow ride still keeps its score. The line goes in after the time line's place.
+    const over = sec - this.par();
+    if (over > 0 && !S.bonusRun && !S.tut) {
+      const pos = rows.reduce((a, r) => a + r[1] * r[2], 0), pen = Math.min(over * TIME_OVER, pos);
+      if (pen > 0) rows.splice(3, 0, ['TIME OVER', over, -TIME_OVER, pen]);
+    }
     return { rows, i: 0, sh: 0 };
   },
   stepClear() {
@@ -1651,7 +1659,7 @@ const G = {
     if (S.tut) { Ph.step(S.C, {}, this.L); this.stepCam(); if (S.t > 260 || (S.t > 90 && IN.p('a'))) this.endTutorial(true); return; }
     // the cart rolls on through the station gate
     Ph.step(S.C, {}, this.L); this.stepCam();
-    if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[1] * r[2]); T.i++; Chip.sfx('tally'); }
+    if (S.t > 90 && T.i < T.rows.length && S.t % 24 === 0) { const r = T.rows[T.i]; this.addScore(r[0] === 'TIME OVER' ? -r[3] : r[1] * r[2]); T.i++; Chip.sfx('tally'); }
     if (S.t > 90 + 24 * T.rows.length + 120 || (S.t > 120 && T.i >= T.rows.length && IN.p('a'))) {
       if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; this.loadStage(true); return; }
       if (S.stage + 1 >= ST.count) { S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); return; }
@@ -1765,13 +1773,14 @@ const G = {
     const gy = Math.round(L.H - cy);
     R(g, 0, gy, SW, 40, T.ground[0]); R(g, 0, gy, SW, 1, T.ground[1]);
     for (let x = -((cx | 0) % 16); x < SW; x += 16) R(g, x, gy + 3, 8, 1, T.ground[1]);
+    // the station, behind the rails
+    if (L.goal) this.drawGate(g, L.goal - cx, cy);
     // rails, ties, trestles
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
     for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { glow(g, lx + 1, y - 24, 14, 'p', 0.55); R(g, lx + 1, y - 25, 1, 1, '7'); } }
     for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
     L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
-    if (L.goal) this.drawGate(g, L.goal - cx, cy);
     // items
     L.items.forEach((it, i) => {
       if (S.got[i]) return; const x = it.x - cx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
@@ -2209,13 +2218,86 @@ const G = {
     const py = y - 30; R(g, x - 21, py, 44, 11, '0'); R(g, x - 20, py + 1, 42, 9, done ? 'j' : 'r');
     D.text('CHECK', x + 1, py + 2, done ? 'C' : (f >> 4) & 1 ? 'l' : 'm', { a: 'c' });
   },
+  // the station (こあ 2026-12-16「ステーションをもっと立派な感じに」): the park's grand terminus. A brick station hall with lit
+  // arched windows and a great doorway, a stone platform, cast-iron columns with lace brackets holding a striped scalloped
+  // canopy, a gold-trimmed pediment with the clock at midnight and a pennant on its finial, bulbs chasing round the
+  // pediment and the STATION board, lanterns and bunting between the columns, benches. Drawn behind the rails.
   drawGate(g, x, cy) {
-    if (x < -80 || x > SW + 80) return;
-    const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = (rb ? rb.y : 150) - cy, S = this.S;
-    R(g, x - 40, y - 70, 6, 70, '1'); R(g, x + 34, y - 70, 6, 70, '1'); R(g, x - 39, y - 70, 4, 70, 'q'); R(g, x + 35, y - 70, 4, 70, 'q');
-    R(g, x - 46, y - 84, 92, 18, '1'); R(g, x - 45, y - 83, 90, 16, 'v');
-    for (let i = 0; i < 12; i++) { const on = (i + (S.frame >> 3)) % 3 === 0; R(g, x - 44 + i * 8, y - 86, 3, 3, on ? 'l' : 'n'); }
-    D.text('STATION', x, y - 79, 'm', { a: 'c' });
+    if (x < -130 || x > SW + 130) return;
+    const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = Math.round((rb ? rb.y : 150) - cy), S = this.S, f = S.frame;
+    x = Math.round(x);
+    const PT = y - 14, BM = y - 76;                       // platform top, canopy beam
+    // the hall behind: brick courses with offset joints, a stone cornice, a darker plinth
+    R(g, x - 96, BM - 2, 192, PT - BM + 2, 'H');
+    for (let yy = BM + 2; yy < PT - 12; yy += 4) { R(g, x - 96, yy, 192, 1, 'I'); for (let xx = x - 96 + ((yy >> 2) & 1) * 4; xx < x + 96; xx += 8) R(g, xx, yy - 3, 1, 3, 'I'); }
+    R(g, x - 96, PT - 12, 192, 12, 'I'); R(g, x - 96, PT - 12, 192, 1, 'v');
+    // arched windows, lit from inside (a warm glow spills out, curtains drawn half)
+    for (const wx of [-80, -58, 58, 80]) {
+      const X = x + wx, top = BM + 12;
+      R(g, X - 7, top + 3, 14, 24, '1'); disc(g, X, top + 3, 7, '1');
+      R(g, X - 5, top + 3, 10, 22, 'n'); disc(g, X, top + 3, 5, 'n'); R(g, X - 5, top + 13, 10, 12, 'm');
+      R(g, X - 1, top - 2, 1, 27, '1'); R(g, X - 5, top + 9, 10, 1, '1');   // mullions
+      R(g, X - 5, top + 3, 2, 18, 'q'); R(g, X + 3, top + 3, 2, 18, 'q');   // the curtains
+      R(g, X - 8, top + 26, 16, 2, 'E');                                    // the sill
+      glow(g, X, top + 12, 16, 'n', 0.32);
+    }
+    // the great doorway: a stone arch with a keystone, a fanlight and open doors onto a warm hall
+    { const top = BM + 14; R(g, x - 15, top, 30, PT - top, 'E'); disc(g, x, top, 15, 'E'); R(g, x - 12, top, 24, PT - top, '1'); disc(g, x, top, 12, '1');
+      R(g, x - 9, top + 6, 18, PT - top - 6, 'm'); disc(g, x, top + 3, 8, 'n'); for (let k = -2; k <= 2; k++) R(g, x + k * 3, top - 4 + Math.abs(k), 1, 7 - Math.abs(k), '1');
+      R(g, x - 9, top + 6, 4, PT - top - 6, 'e'); R(g, x + 5, top + 6, 4, PT - top - 6, 'e'); R(g, x - 2, top - 15, 4, 5, 'D');
+      glow(g, x, PT - 10, 22, 'm', 0.35); }
+    // the platform: a cream coping with the yellow edge line, stone blocks below, steps at the ends
+    R(g, x - 104, PT, 208, 3, 'E'); R(g, x - 104, PT, 208, 1, 'D');
+    for (let xx = x - 102; xx < x + 102; xx += 6) R(g, xx, PT + 1, 3, 1, 'm');
+    R(g, x - 104, PT + 3, 208, 8, '9'); R(g, x - 104, PT + 3, 208, 1, '8');
+    for (let xx = x - 104; xx < x + 104; xx += 13) R(g, xx, PT + 4, 1, 7, '2');
+    R(g, x - 104, PT + 7, 208, 1, '2');
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) R(g, x + s * (104 + k * 4) - (s < 0 ? 4 : 0), PT + 3 + k * 3, 4, 11 - k * 3, k & 1 ? '8' : '9');
+    // benches
+    for (const bx of [-64, 32]) { const X = x + bx; R(g, X, PT - 7, 30, 2, 'd'); R(g, X, PT - 12, 30, 2, 'd'); R(g, X + 2, PT - 5, 2, 5, '1'); R(g, X + 26, PT - 5, 2, 5, '1'); R(g, X, PT - 13, 30, 1, 'c'); }
+    // cast-iron columns: base, fluted shaft, capital, lace brackets (quarter rings of dots) under the beam
+    const cols = [-92, -46, 46, 92];
+    for (const cx0 of cols) {
+      const X = x + cx0;
+      R(g, X - 4, PT - 4, 8, 4, 'A'); R(g, X - 3, PT - 5, 6, 1, 'z');
+      R(g, X - 2, BM + 6, 4, PT - BM - 10, 'A'); R(g, X - 1, BM + 6, 1, PT - BM - 10, 'z'); R(g, X + 1, BM + 6, 1, PT - BM - 10, '1');
+      R(g, X - 4, BM + 3, 8, 3, 'A'); R(g, X - 3, BM + 3, 6, 1, 'y');
+      for (const s of [-1, 1]) { if ((cx0 === -92 && s < 0) || (cx0 === 92 && s > 0)) continue;
+        for (let a = 0; a <= 8; a++) { const t = a / 8 * Math.PI / 2; R(g, X + s * Math.round(2 + 12 - Math.cos(t) * 12), BM + 1 + Math.round(12 - Math.sin(t) * 12), 1, 1, 'z'); }
+        for (let k = 1; k < 4; k++) R(g, X + s * (3 + k * 3), BM + 1 + Math.round(k * 1.5), 1, 1, 'y'); }
+    }
+    // the beam and the striped, scalloped canopy (red and cream), its roof sloping back
+    R(g, x - 108, BM - 14, 216, 10, 'r'); for (let xx = x - 108; xx < x + 108; xx += 4) R(g, xx, BM - 14, 1, 10, 'f');
+    R(g, x - 110, BM - 16, 220, 2, 'q');
+    for (let i = 0; i < 36; i++) { const X = x - 108 + i * 6, c = i & 1 ? 'D' : 'q'; R(g, X, BM - 4, 6, 5, c); disc(g, X + 3, BM + 1, 2, c); R(g, X, BM - 4, 6, 1, i & 1 ? '7' : 'p'); }
+    R(g, x - 108, BM - 5, 216, 1, '1');
+    // the pediment: a gold-edged gable with the clock (midnight) and a finial pennant
+    const PB = BM - 16, AP = PB - 34;
+    for (let k = 0; k <= 34; k++) { const w = Math.round(48 * (1 - k / 34)); R(g, x - w, PB - k, w * 2, 1, k < 2 ? 'm' : 'v'); R(g, x - w - 1, PB - k, 2, 1, 'm'); R(g, x + w - 1, PB - k, 2, 1, 'm'); }
+    for (let k = 4; k < 30; k += 6) { const w = Math.round(48 * (1 - k / 34)); R(g, x - w + 3, PB - k, 1, 1, 'u'); R(g, x + w - 4, PB - k, 1, 1, 'u'); }
+    // bulbs chasing up both edges of the gable
+    for (let i = 0; i < 9; i++) { const k = 3 + i * 3.6, w = Math.round(48 * (1 - k / 34)) + 2, on = (i + (f >> 3)) % 3 !== 0;
+      for (const s of [-1, 1]) { R(g, x + s * w - 1, PB - k - 2, 2, 2, on ? 'l' : 'n'); if (on) glow(g, x + s * w, PB - k - 1, 4, 'l', 0.4); } }
+    { const CY = PB - 14; glow(g, x, CY, 18, 'l', 0.3); disc(g, x, CY, 10, 'm'); disc(g, x, CY, 9, 'F'); disc(g, x, CY, 8, 'D');
+      for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2; R(g, x + Math.round(Math.sin(a) * 6.5), CY - Math.round(Math.cos(a) * 6.5), 1, 1, h % 3 ? '9' : '1'); }
+      R(g, x, CY - 6, 1, 6, '1'); R(g, x - 1, CY - 4, 1, 4, '1'); disc(g, x, CY, 1, 'q'); }
+    R(g, x, AP - 14, 1, 14, '9'); disc(g, x, AP - 1, 2, 'm');
+    for (let c = 0; c < 12; c++) { const dy = Math.round(Math.sin(c / 3 - f / 6) * 1.5 * c / 12); R(g, x + 1 + c, AP - 14 + dy, 1, 6 - (c >> 2), c > 9 ? 'q' : 'p'); }
+    // bunting and lanterns between the columns
+    for (let i = 0; i < cols.length - 1; i++) {
+      const a = x + cols[i], b = x + cols[i + 1];
+      for (let k = 1; k < 12; k++) { const q = k / 12, bx = a + (b - a) * q, by = BM + 4 + Math.sin(q * Math.PI) * 9; R(g, bx, by, 1, 1, '8');
+        if (k % 2) { const c = ['p', 'm', 'x', 'C'][(k >> 1) % 4]; R(g, bx - 1, by + 1, 3, 1, c); R(g, bx, by + 2, 1, 2, c); } }
+      if (i === 1) continue;   // (the STATION board hangs between the middle pair)
+      const lx = (a + b) >> 1, ly = BM + 22 + Math.round(Math.sin(f / 30 + i) * 0.5);
+      R(g, lx, BM + 1, 1, ly - BM - 1, '9'); R(g, lx - 2, ly, 5, 1, '1'); R(g, lx - 2, ly + 1, 5, 6, 'l'); R(g, lx - 1, ly + 2, 3, 4, '7'); R(g, lx - 2, ly + 7, 5, 1, '1');
+      glow(g, lx, ly + 4, 14 + Math.sin(f / 9 + i) * 1.5, 'l', 0.5);
+    }
+    // the STATION board, hung on two chains from the beam, its border of chasing bulbs
+    { const by = BM + 10; R(g, x - 30, BM + 1, 1, 9, '9'); R(g, x + 29, BM + 1, 1, 9, '9');
+      R(g, x - 40, by, 80, 16, '1'); R(g, x - 39, by + 1, 78, 14, 'm'); R(g, x - 37, by + 3, 74, 10, 'r');
+      for (let i = 0; i < 19; i++) { const on = (i + (f >> 3)) % 3 === 0, bx = x - 38 + i * 4; R(g, bx, by + 1, 2, 1, on ? '7' : 'n'); R(g, bx, by + 14, 2, 1, (i + (f >> 3)) % 3 === 1 ? '7' : 'n'); }
+      D.text('STATION', x, by + 4, (f >> 5) & 1 ? 'l' : 'm', { a: 'c' }); glow(g, x, by + 8, 30, 'm', 0.18); }
   },
   drawCart(g) {
     const S = this.S, C = S.C, cx = S.cam.x, cy = S.cam.y, x = C.x - cx, y = C.y - cy;
@@ -3015,8 +3097,8 @@ const G = {
       if (!done) return;
       if (r[0] === 'GHOST BONUS') for (let k = 0; k < GTIERS.length; k++) D.text('★', lx + 96 + k * 8, yy, k < r[3] ? 'n' : 'E', { sh: false });
       else if (r[0] === 'ALL TICKETS') D.text(S.tickets + '/' + this.L.tkMax, rx - 48, yy, 'F', { a: 'r', sh: false });
-      else if (!stamp) D.text(r[1] + ' x ' + r[2], rx - 48, yy, 'F', { a: 'r', sh: false });
-      D.text(String(r[1] * r[2]), rx, yy, 'q', { a: 'r', sh: false });
+      else if (!stamp) D.text(r[1] + ' x ' + Math.abs(r[2]), rx - 48, yy, 'F', { a: 'r', sh: false });
+      D.text(r[0] === 'TIME OVER' ? '-' + r[3] : String(r[1] * r[2]), rx, yy, r[0] === 'TIME OVER' ? 'A' : 'q', { a: 'r', sh: false });
     });
     // the rubber stamp, slammed on askew once the last line is in
     const st = rows.find(r => r[0] === 'NO MISS' || r[0] === 'PERFECT!'), tEnd = 90 + 24 * rows.length + 10;
