@@ -465,3 +465,9 @@ canvas.taps{height:24px;margin-top:6px}
 .zm:hover .zt b,.zm.on .zt b{background:var(--ac)}
 .ovw.mini .zm{display:none}
 @media (max-height:520px){.zmv{display:none}}
+
+/* a file being dragged over the page (app.js dropFile) */
+body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(--ac);border-radius:14px;background:rgba(94,224,192,.06);pointer-events:none;z-index:100}
+/* the BITBOX import dialog: a music.js from a file, above the games */
+.bbfile{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line2)}
+.bbfile small{color:var(--mu);font-size:13px}
