@@ -131,6 +131,17 @@ const SEL = {
     D.text(String(sec).padStart(2, '0'), cx + sh, y + (small ? 2 : 12), last ? 'p' : 'm', { a: 'c', s: 2, sh: '1' });
     if (f > 0) D.rect(x + 3, y + bh - 3, Math.round((bw - 6) * f / S.selLim), 1, last ? 'q' : 'n');
   },
+  // the name entry's time (こあ 2026-12-16「名前のクレジットを入れるのも20秒の時限制に」): 20 s on the same clock as the
+  // select, ticking over the last 5; at 0 the name is taken as it stands. Every game's entry starts with S.t = 0 and its
+  // step() counts S.t up before stepEntry(): stepEntry ends with `if (BBSel.entryTick(S)) this.commitEntry();`, drawEntry
+  // with `BBSel.entryClock(this);` (where the select's clock goes: G.selOpts clockSmall / clockAt, or o; a 640×480 board's
+  // clock is drawn at 320×240 and doubled, as its select's is)
+  ENTRY: 20 * 60,
+  entryTick(S) { const left = SEL.ENTRY - S.t; if (left > 0 && left <= 300 && left % 60 === 0) Chip.sfx('tick'); return left <= 0; },
+  entryClock(G, o) {
+    const S = G.S, st = { selLim: SEL.ENTRY, selClk: Math.min(S.t, SEL.ENTRY) }, opt = o || G.selOpts || {}, k = BB.u(G);
+    if (k > 1) BB.lowUI(D.g, k, w => SEL.clock(w, st, opt), true); else SEL.clock(G.w, st, opt);
+  },
   // number with leading zeros
   num(n, d) { return D.num(n, d || 6); },
 };

@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const { D, IN } = BB;
 // the game played now, and what follows from it (set again by bind() when another game is switched in)
 let game = BB.GAMES.find(g => g.id === window.BB_GAME) || BB.GAMES[0];
-let AR, PADL, SAVE, twinOn = false, halfOn = false, halfAOn = false;   // twinOn: the aim stick stands in place of B (twinCheck)
+let AR, PADL, SAVE, twinOn = false, halfOn = false, halfAOn = false, flipWas = false;   // twinOn: the aim stick stands in place of B (twinCheck)
 const I18N0 = {}; for (const l in BB_I18N) I18N0[l] = Object.assign({}, BB_I18N[l]);   // the hall's own words
 function setGame(g) {
   game = g; AR = g.w / g.h;   // 4:3 (yoko) or 3:4 (tate)
@@ -1048,6 +1048,14 @@ function guideSet(want) {
   dpad.querySelector('b').style.transform = n ? `translate(calc(-50% + ${(x / n * k).toFixed(1)}px), calc(-50% + ${(y / n * k).toFixed(1)}px))` : '';
   dpad.classList.toggle('act', !!want);
 }
+// a flipper game (game.flipTouch(), SKY PINBALL): the left half is the left flipper and the right half (jzone) the right one,
+// held while the finger stays down; a quick slide up on either half nudges the table (u, a tap of a few frames)
+const flipOn = () => halfOn && !!(game.flipTouch && game.flipTouch());
+let nudgeT = 0, flipY = new Map();
+function flipSlide(e) { const y0 = flipY.get(e.pointerId); if (y0 == null) return; const y = toL(e.clientX, e.clientY)[1]; if (y0 - y > 26) { flipY.set(e.pointerId, -1e9); IN.down('u', 4); nudgeT = 6; } else if (y > y0) flipY.set(e.pointerId, y); }
+mz.addEventListener('pointerdown', e => { if (!flipOn()) return; e.preventDefault(); e.stopImmediatePropagation(); IN.last = 'touch'; flipY.set(e.pointerId, toL(e.clientX, e.clientY)[1]); IN.down('l', 4); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); });
+mz.addEventListener('pointermove', e => { if (flipOn() && flipY.has(e.pointerId)) { e.stopImmediatePropagation(); flipSlide(e); } });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (!flipY.has(e.pointerId) || !jzIds) return; flipY.delete(e.pointerId); e.stopImmediatePropagation(); if (![...flipY.keys()].some(k => !jzIds.has(k))) { IN.up('l', 4); mz.classList.remove('act'); } });
 mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); if (twinOn) levAt(dpad, e.clientX, e.clientY); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
 mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
@@ -1061,13 +1069,16 @@ function jzClear() { jzIds.clear(); IN.up('a', 4); jz.classList.remove('act'); }
 jz.addEventListener('pointerdown', e => {
   e.preventDefault(); IN.last = 'touch'; if (jzIds.size) IN.up('a', 4);
   jzIds.set(e.pointerId, 1); IN.down('a', 4); jz.setPointerCapture(e.pointerId); jzRing(e); jz.classList.add('act');
+  if (flipOn()) flipY.set(e.pointerId, toL(e.clientX, e.clientY)[1]);
 });
+jz.addEventListener('pointermove', e => { if (flipOn() && flipY.has(e.pointerId)) flipSlide(e); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) jz.addEventListener(ev, e => {
-  if (!jzIds.delete(e.pointerId)) return; if (!jzIds.size) { IN.up('a', 4); jz.classList.remove('act'); }
+  flipY.delete(e.pointerId); if (!jzIds.delete(e.pointerId)) return; if (!jzIds.size) { IN.up('a', 4); jz.classList.remove('act'); }
 });
 // checked every display frame (a compare, no layout unless it flips): the stick shows only while the game wants it
 function twinCheck() {
   mzTick();
+  if (nudgeT && !--nudgeT) IN.up('u', 4);
   if (apFireUp && !--apFireUp) IN.up('a', 4);
   if (apPend && apId !== null && performance.now() - apT0 >= AP_HOLD) apSet(apLast[0], apLast[1]);   // held still: it aims now
   const ok = isTouch() && !ovKind && !paused, on = ok && !!(game.twinTouch && game.twinTouch());
@@ -1076,7 +1087,9 @@ function twinCheck() {
   // A comes back (see-through, like B) where the game says so: outside the action (the opening's pages, menus — こあ2
   // 2026-12-15「オープニングの文字送りなどでAボタンが消えるとわかりにくくなります」), so it is plain what to press; the right half still takes it
   const showA = half && !!(game.halfA && game.halfA());
-  if (on === twinOn && half === halfOn && showA === halfAOn) return;
+  const flip = half && !!(game.flipTouch && game.flipTouch());
+  if (on === twinOn && half === halfOn && showA === halfAOn && flip === flipWas) return;
+  flipWas = flip;
   halfAOn = showA;
   // twin: A and B give way to the left half (mzone, moves) and the right half (azone, aims; a double tap is A).
   // half: A gives way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
@@ -1087,6 +1100,7 @@ function twinCheck() {
   // 操作レバーが無いのが初見の人からすると違和感ありあり」; guideSet). The twin's left half stays bare (こあ2「レバーなし」)
   // twin: both sticks drawn (see-through at rest, under the finger while held: levAt), the right half aims (azone)
   pB.hidden = on; $('dpad').hidden = false; dpad.classList.toggle('guide', half || on); apad.classList.toggle('guide', on); az.hidden = !on; mz.classList.toggle('lev', on);
+  if (flip) { $('dpad').hidden = true; pB.hidden = true; }   // a flipper game: the halves are the flippers, nothing drawn over them
   if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
   if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
   if (mzOn && dpId !== null) { dpId = null; dpClear(); }
@@ -1267,7 +1281,7 @@ const STEP = 1000 / 60;
 let acc = 0, last = performance.now(), wasBusy = false, avgDt = STEP, seenDt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  BB.pollPad(game.padR); twinCheck();
+  BB.pollPad(game.padR, game.padL); twinCheck();
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (dt > 2 && dt < 40) { avgDt += (dt - avgDt) * 0.1; seenDt++; }
   const per = Math.max(1, Math.round(STEP / avgDt)), fr = STEP / per;

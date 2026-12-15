@@ -86,6 +86,10 @@ void scr_attract_draw(void) {
 /* ---- mode select: select.c ---- */
 
 /* ---- name entry ---- */
+/* 20 s to enter it, on the mode select's clock (select.c ms_clock), ticking over the last 5; at 0 the name is taken as it
+   stands (the arcade's js/modesel.js entryTick, こあ 2026-12-16) */
+#define ENTRY_T (20 * 60)
+void ms_clock(u16 f, u16 lim);
 static const char AL[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-\001\002";
 void after_game(void) {
   ScoreRow *R = sav_scores(S.gm);
@@ -113,11 +117,13 @@ void scr_entry_step(void) {
   if (pad_p & B_ST) { snd_sfx(SFX_SELECT); commit_entry(); return; }
   if (pad_p & (B_B | B_C)) { snd_sfx(SFX_SELECT); S.ni++; if (S.ni >= 3) { commit_entry(); return; } }
   if ((pad_p & B_A) && S.ni > 0) { S.ni--; snd_sfx(SFX_MOVE); }
-  if (S.t > 3600) commit_entry();
+  if (S.t >= ENTRY_T) { commit_entry(); return; }
+  { u16 left = ENTRY_T - S.t; if (left <= 300 && umod32_16(left, 60) == 0) snd_sfx(SFX_TICK); }
 }
 void scr_entry_draw(void) {
   u8 i; char b[16] = "SCORE ";
   spr_begin();
+  ms_clock(S.t < ENTRY_T ? ENTRY_T - S.t : 0, ENTRY_T);
   for (i = 0; i < 3; i++) { s16 x = 136 + i * 20; u8 on = i == S.ni; char c[2]; c[0] = S.name[i]; c[1] = 0;
     spr_text(c, x, 116 + FDY, on && ((S.t >> 3) & 1) ? TP_m_ : TP_C7, 0, 2, 1); spr_frame(on ? F_M_BAR_M : F_M_BAR_9, x, 134 + FDY, 0); }
   game_num(S.score, b + 6, 6); spr_text(b, 160, 84 + FDY, TP_x_, 1, 1, 1);
