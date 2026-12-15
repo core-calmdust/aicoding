@@ -348,11 +348,11 @@ class Arrange {
       return;
     }
     // automation on the tracks: the pen, eraser and curve work the line; the select tool takes a point or a segment
-    // near the pointer (elsewhere it works the regions as usual)
+    // near the pointer (elsewhere it works the regions as usual); a point is dragged with any tool
     const AT = this.autoAt(x, y);
     if (AT && e.button === 0) {
       const tool = A.S.toolL;
-      if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
+      if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near) || this.ae.hit(AT.V, x, y)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
     }
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it
@@ -374,11 +374,11 @@ class Arrange {
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
     if (!D) { this.hcut = null; const tl = this.app.S.toolL, AT0 = this.autoAt(x, y);
-      if (!(AT0 && ['draw', 'erase', 'curve', 'select'].includes(tl)) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
+      if (!(AT0 && (['draw', 'erase', 'curve', 'select'].includes(tl) || this.ae.hit(AT0.V, x, y))) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
         if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
         this.cv.style.cursor = tl === 'velocity' ? 'default' : window.StudioRing.cursor(tl); this.app.roll.dirty = true; return;
       }
-      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); this.cv.style.cursor = this.app.S.toolL === 'select' && !AT.near ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
+      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); const tl2 = this.app.S.toolL, onPt = !!this.ae.hover; this.cv.style.cursor = onPt ? o.cursor : (tl2 === 'select' && !AT.near) || !['draw', 'erase', 'curve', 'select'].includes(tl2) ? 'default' : o.cursor; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } this.cv.style.cursor = 'default'; } return; }
     if (D.type === 'auto') { if (this.ae.move(null, e, x, y)) this.app.roll.dirty = true; return; }
     if (D.type === 'zoom') { D.x1 = x; D.y1 = y; this.app.roll.dirty = true; return; }
     if (D.type === 'nav') { this.go(this.xt(x), true); return; }

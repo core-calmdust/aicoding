@@ -57,6 +57,13 @@ void scr_attract_draw(void) {
     else if ((t >> 5) % 2 == 0) spr_frame(F_M_PUSH, 0, 0, 0);
     if (svc_coinop()) { char c[12] = "CREDIT "; u8 k = svc_credits(); c[7] = '0' + k / 10; c[8] = '0' + k % 10; c[9] = 0; spr_text(c, 312, 222 + FDY, TP_C9, 2, 1, 0); }
     else spr_text("FREE PLAY", 312, 222 + FDY, TP_C9, 2, 1, 0);
+    /* the rank over it when the DIP is off NORMAL, as the arcade's titles (core.js rankLine; こあ2 2026-12-16「ランクを変えた時に
+       タイトル画面にランクが表示されるように（AC、ネオジオ）」) */
+    if (svc_diff() != 3) {
+      static const char *const RN[8] = { "EASIEST", "EASIER", "EASY", "NORMAL", "HARD", "HARDER", "VERY HARD", "HARDEST" };
+      char r[24] = "RANK "; u8 k = 5; const char *q = RN[svc_diff() & 7]; r[k++] = '1' + (svc_diff() & 7); r[k++] = ' '; while (*q) r[k++] = *q++; r[k] = 0;
+      spr_text(r, 312, 212 + FDY, TP_C9, 2, 1, 0);
+    }
     s = "NORMAL "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_NORMAL)[0].s, b + n, 6); while (b[n]) n++; s = "  ARCADE "; while (*s) b[n++] = *s++; game_num(sav_scores(GM_ARCADE)[0].s, b + n, 6);
     spr_text(b, 160, 196 + FDY, TP_x_, 1, 1, 1);
     /* Tsukimi's hands go up and down with Kurobane's blink (the same beat, (t >> 4) & 1; こあ2 2026-12-13) */
