@@ -478,12 +478,30 @@ Object.assign(G, {
       ['p1', 'p2', 'p3', 'p4'].forEach((id, i) => { const p = this.part(id); if (!p.dead && (B.t + i * 16) % Math.round(110 * fm) === 0) { if (this.loopN() >= 2) this.spread(p.x, p.y + 4, 2, 0.32, 'ebul', 1.1); else this.aimed(p.x, p.y + 4, 'ebul', 1.1); this.S.fx.push({ k: 'muz', x: p.x, y: p.y + 4, t: 4, a: Math.PI / 2 }); } });
       if (cyc === 60) { this.radial(S.cam + B.sx + 80, B.sy + 30, 12, 'ebulB', 0.8, B.t * 0.05); Chip.sfx('pop'); }
     } else if (phase === 2) {
-      // the bow ram-cannon: a sight line, then a stream of heavy shells down it
-      const ram = this.part('ram');
-      if (cyc === 10) { B.ramA = Math.atan2(P.y - ram.y, S.cam + P.x - ram.x); B.ramT = 60; Chip.sfx('charge'); }
-      if (B.ramT > 0) { B.ramT--; if (B.ramT === 0) B.ramS = 24; }
-      if (B.ramS > 0) { B.ramS--; if (B.ramS % 4 === 0) { const v = 2.6 * this.bulletV(); S.eb.push({ x: ram.x, y: ram.y, vx: Math.cos(B.ramA) * v, vy: Math.sin(B.ramA) * v, k: 'big', t: 0 }); Chip.sfx('flak'); } }
-      if (cyc === 120) { this.spread(ram.x, ram.y, 5, 0.25, 'ebul', 1); }
+      // the bow ram-cannon (こあ2 2026-12-16「ラスボスのこの攻撃フェイズがヌルすぎるので、もっと面白く」, all modes): it was one
+      // stream down a sight line and a long wait. Now three moves in turn, each read from its sight lines before it fires:
+      //   0 SWEEP   — a stream of heavy shells that keeps turning after the ship (slower than the ship can fly: keep moving)
+      //   1 TRIDENT — three sight lines, then streams down all three at once (sit in a gap, and change gap as they close)
+      //   2 STARSHELL — three slow shells lobbed in a fan that burst into rings of shards at the ship's distance
+      // and between them the deck guns along the keel drop a short fan, so the wait is never empty.
+      const ram = this.part('ram'), per = Math.round(200 * fm), mv = ((B.t / per) | 0) % 3, ax = S.cam + P.x - ram.x, aim = Math.atan2(P.y - ram.y, ax);
+      if (cyc === 6) {
+        B.ramMv = mv; B.ramA = aim; B.ramT = mv === 1 ? 46 : 40; Chip.sfx('charge');
+        B.ramAs = mv === 1 ? [aim - 0.42, aim, aim + 0.42] : mv === 2 ? [aim - 0.42, aim, aim + 0.42] : [aim];
+      }
+      if (B.ramT > 0) { B.ramT--; if (B.ramT === 0) B.ramS = B.ramMv === 0 ? 36 : B.ramMv === 1 ? 25 : 21; }
+      if (B.ramS > 0) {
+        B.ramS--; const v = 2.6 * this.bulletV(), shot = (a, sp) => S.eb.push({ x: ram.x, y: ram.y, vx: Math.cos(a) * v * (sp || 1), vy: Math.sin(a) * v * (sp || 1), k: 'big', t: 0 });
+        if (B.ramMv === 0) { B.ramA += clamp(H.angDiff(B.ramA, aim), -0.007, 0.007); B.ramAs = [B.ramA]; if (B.ramS % 4 === 0) { shot(B.ramA); Chip.sfx('flak'); } }
+        else if (B.ramMv === 1) { if (B.ramS % 5 === 0) { for (const a of B.ramAs) shot(a); Chip.sfx('flak'); } }
+        else if (B.ramS % 10 === 0) {   // one lobbed shell at a time, left of the fan to right; each bursts a little short of where the ship was, so the ring can be read
+          const a = B.ramAs[2 - B.ramS / 10], d = Math.hypot(ax, P.y - ram.y), sp = 0.55;
+          S.eb.push({ x: ram.x, y: ram.y, vx: Math.cos(a) * v * sp, vy: Math.sin(a) * v * sp, k: 'big', t: 0, burstAt: Math.round(clamp(d - 44, 50, 200) / (v * sp)) }); Chip.sfx('flak');
+        }
+        if (B.ramS === 0) { B.ramAs = null; B.keelT = 16; }
+      }
+      // the keel guns: a short fan from under the hull once the cannon has done (never on top of a stream)
+      if (B.keelT > 0 && --B.keelT === 0) { this.spread(S.cam + B.sx + 40, B.sy + 30, B.ramMv === 2 ? 3 : 4, 0.3, 'ebulB', 0.95); Chip.sfx('pop'); }
     } else {
       // the core: lowered out of the hull on its struts, open, desperate
       const c = this.part('core'); if ((B.drop || 0) < 1) { if (!B.drop) Chip.sfx('charge'); B.drop = Math.min(1, (B.drop || 0) + 1 / 70); }
@@ -494,6 +512,8 @@ Object.assign(G, {
       if (q === Math.round(per * 0.42)) { S.bolts.push({ sx: clamp(P.x, 30, 290), t: 0 }); Chip.sfx('charge'); }
       if (q === Math.round(per * 0.75)) this.spread(c.x, c.y, this.loopN() >= 3 ? 5 : 3, this.loopN() >= 3 ? 0.26 : 0.3, 'ebul', 1);   // the 3rd round on: a five-way
     }
+    // the starshells burst (still after the ram has fallen, for those in flight)
+    for (const b of S.eb) if (b.k === 'big' && b.burstAt && b.t >= b.burstAt) { b.dead = 1; this.radial(b.x, b.y, this.loopN() >= 2 ? 10 : 8, 'shard', 0.85, b.t * 0.1); S.fx.push({ k: 'flash', x: b.x, y: b.y, t: 12, r: 18 }); Chip.sfx('burst'); }
     this.tick();
   },
   l_crown(B, cam) {
@@ -556,7 +576,8 @@ Object.assign(G, {
     for (let k = 0; k < 30; k++) D.rect(x - 110 - k, y - 10 + k * 0.3, 4, 20 - k * 0.6, C(k < 4 ? '9' : k % 8 === 6 ? 'm' : k % 8 === 7 ? 'F' : k & 1 ? '8' : '6'));
     line(x - 140, y + 0, x - 112, y - 9, C('7')); for (let k = 0; k < 6; k++) D.px(x - 108 + k * 5, y - 7, C('6'));
     if (!ram.dead) { disc(x - 98, y + 4, 12, '0'); disc(x - 98, y + 4, 11, this.pc(ram, this.vuln(ram) ? 'd' : '2')); disc(x - 98, y + 4, 6, this.pc(ram, this.vuln(ram) ? (B.ramT > 0 ? ((f >> 1) & 1 ? 'l' : 'p') : 'o') : '9')); }
-    if (B.ramT > 0 && (f >> 1) & 1) for (let r = 16; r < 260; r += 5) D.px(x - 98 + Math.cos(B.ramA) * r, y + 4 + Math.sin(B.ramA) * r, 'p');
+    // the sight lines: blinking while it charges; for the sweep, a steady line that turns with the stream
+    if (!ram.dead && B.ramAs && ((B.ramT > 0 && (f >> 1) & 1) || (B.ramS > 0 && B.ramMv === 0))) for (const a of B.ramAs) for (let r = 16; r < (B.ramMv === 2 ? 120 : 260); r += 5) D.px(x - 98 + Math.cos(a) * r, y + 4 + Math.sin(a) * r, B.ramS > 0 ? 'q' : 'p');
     // the core: the reactor gondola hung under the crown, shuttered until the ram is gone
     const core = this.part('core'), cx = x + 230, cy = Math.round(y + 8 + 24 * (B.drop || 0));
     if (B.drop) for (const dx of [-14, 14]) { line(cx + dx, y + 18, cx + dx * 0.6, cy - 8, '0', 4); line(cx + dx, y + 18, cx + dx * 0.6, cy - 8, C('9'), 2); }
