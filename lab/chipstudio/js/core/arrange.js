@@ -35,17 +35,18 @@ const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 /* the volume automation (track.auto.vol, CS.autoAt) of a block: its points from the block's start, with the values at
    its two edges so the line is the same wherever it lands; null where the channel has none (a flat 100 %) */
 function autoGrab(song, id, a, e) {
-  const P = CS.autoPts(song, id); if (!P) return null;
-  const out = [[0, CS.autoAt(P, a)]]; for (const q of P) if (q[0] > a && q[0] < e - 1) out.push([q[0] - a, q[1]]);
+  let P = CS.autoPts(song, id); if (!P) return null; P = CS.autoCut(CS.autoCut(P, a), e - 1);
+  const s0 = P.find(q => q[0] === a), out = [s0 && s0[2] ? [0, s0[1], s0[2]] : [0, CS.autoAt(P, a)]]; for (const q of P) if (q[0] > a && q[0] < e - 1) out.push(q[2] ? [q[0] - a, q[1], q[2]] : [q[0] - a, q[1]]);
   if (e - 1 > a) out.push([e - 1 - a, CS.autoAt(P, e - 1)]); return out;
 }
 // [at, at + len) of a channel's automation replaced by pts (from autoGrab; null: back to 100 %); the line outside stays
 function autoPut(song, id, at, len, pts) {
-  const tr = song.tracks[id]; if (!tr) return; const P = CS.autoPts(song, id); if (!P && !pts) return;
+  const tr = song.tracks[id]; if (!tr) return; let P = CS.autoPts(song, id); if (!P && !pts) return;
+  if (P) P = CS.autoCut(CS.autoCut(P, at - 1), at + len);
   const e = at + len, out = [];
-  if (P) { for (const q of P) if (q[0] < at) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1)]); }
-  if (pts) for (const q of pts) out.push([q[0] + at, q[1]]); else out.push([at, 100], [e - 1, 100]);
-  out.push([e, P ? CS.autoAt(P, e) : 100]); if (P) for (const q of P) if (q[0] > e) out.push(q);
+  if (P) { for (const q of P) if (q[0] < at - 1) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1)]); }
+  if (pts) for (const q of pts) out.push(q[2] ? [q[0] + at, q[1], q[2]] : [q[0] + at, q[1]]); else out.push([at, 100], [e - 1, 100]);
+  const qe = P && P.find(q => q[0] === e); out.push(qe ? qe.slice() : [e, P ? CS.autoAt(P, e) : 100]); if (P) for (const q of P) if (q[0] > e) out.push(q);
   (tr.auto || (tr.auto = {})).vol = out; CS.autoClean(tr); autoTrim(tr);
 }
 // points that change nothing (the middle of three on one straight line) taken out; a line flat at 100 % is none
@@ -53,7 +54,7 @@ function autoTrim(tr) {
   const P = tr.auto && tr.auto.vol; if (!P) return;
   const out = []; for (let k = 0; k < P.length; k++) {
     const A = out[out.length - 1], B = P[k], C = P[k + 1];
-    if (A && C && Math.abs(A[1] + (C[1] - A[1]) * (B[0] - A[0]) / (C[0] - A[0]) - B[1]) < 0.05) continue;
+    if (A && C && !A[2] && !B[2] && Math.abs(A[1] + (C[1] - A[1]) * (B[0] - A[0]) / (C[0] - A[0]) - B[1]) < 0.05) continue;
     out.push(B);
   }
   if (out.every(q => q[1] === 100)) { delete tr.auto.vol; if (!Object.keys(tr.auto).length) delete tr.auto; } else tr.auto.vol = out;
@@ -185,11 +186,12 @@ const ARR = {
     // the automation: the line after the edge moves with it; what is put in holds the value at the edge, what is
     // taken out jumps to the value at its end
     for (const id in song.tracks) {
-      const tr = song.tracks[id], P = CS.autoPts(song, id); if (!P) continue;
+      const tr = song.tracks[id]; let P = CS.autoPts(song, id); if (!P) continue; P = n > 0 ? CS.autoCut(P, a) : CS.autoCut(CS.autoCut(P, a - 1), e);
       const vA = CS.autoAt(P, a), vE = CS.autoAt(P, e), out = [];
       for (const q of P) if (q[0] < a) out.push(q);
-      if (n > 0) { out.push([a, vA]); for (const q of P) if (q[0] >= a) out.push([map(q[0]), q[1]]); }
-      else { if (a > 0) out.push([a - 1, CS.autoAt(P, a - 1)]); out.push([a, vE]); for (const q of P) if (q[0] > e) out.push([map(q[0]), q[1]]); }
+      const mv = q => (q[2] ? [map(q[0]), q[1], q[2]] : [map(q[0]), q[1]]);
+      if (n > 0) { out.push([a, vA]); for (const q of P) if (q[0] >= a) out.push(mv(q)); }
+      else { if (a > 0) out.push([a - 1, CS.autoAt(P, a - 1)]); const qe = P.find(q => q[0] === e); out.push(qe && qe[2] ? [a, vE, qe[2]] : [a, vE]); for (const q of P) if (q[0] > e) out.push(mv(q)); }
       tr.auto.vol = out; CS.autoClean(tr); autoTrim(tr);
     }
     for (const id in song.tracks) {

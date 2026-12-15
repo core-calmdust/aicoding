@@ -421,7 +421,7 @@ T.add('de', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Velocity zeichnen (Anschlagstärke jeder Note)",
-"laneVolH": "Lautstärke-Automation: eine Linie, die die Lautstärke hebt oder senkt (mit dem Stift zeichnen, mit Auswahl klicken für einen Punkt, Doppelklick entfernt; 100 % = wie geschrieben)",
+"laneVolH": "Lautstärke-Automation: eine Linie hebt oder senkt die Lautstärke (100 % = wie geschrieben). Mit dem Stift zeichnen. Mit Auswahl Punkte wählen und ziehen (Shift fügt hinzu, Rahmen wählt mehrere), die Linie zwischen zwei Punkten hoch oder runter ziehen biegt sie, Doppelklick setzt oder entfernt einen Punkt, Entf löscht die gewählten",
 "regNew": "Neue Region (Auswahl)",
 "helpReg": "<b>Regionen</b>: Mit der Stift-Taste (anfangs Rechtsklick) auf einer leeren Stelle ziehen erzeugt eine neue Region. Klick auf eine Region wählt sie ganz, gleich weiterziehen verschiebt sie. Mit dem Radierer klicken löscht Region und Noten."
 });

@@ -421,7 +421,7 @@ T.add('es', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Dibujar velocidades (fuerza de cada nota)",
-"laneVolH": "Automatización de volumen: una línea que sube o baja el volumen (dibuja con el lápiz, clic con selección para un punto, doble clic para quitarlo; 100 % = tal cual)",
+"laneVolH": "Automatización de volumen: una línea sube o baja el volumen (100 % = tal cual). Dibuja con el lápiz. Con selección, elige puntos y arrástralos (Shift añade, un recuadro elige varios), arrastra la línea entre dos puntos arriba o abajo para curvarla, doble clic pone o quita un punto, Supr borra los elegidos",
 "regNew": "Nueva región (la selección)",
 "helpReg": "<b>Regiones</b>: con el botón del lápiz (al principio clic derecho), arrastra en un sitio vacío para una región nueva. Clic en una región la toma entera, arrástrala enseguida para moverla. Clic con la goma borra la región y sus notas."
 });

@@ -421,7 +421,7 @@ T.add('fr', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Dessiner les vélocités (force de chaque note)",
-"laneVolH": "Automation du volume : une ligne qui monte ou baisse le volume (dessinez au crayon, cliquez avec la sélection pour un point, double-clic pour l’enlever ; 100 % = tel qu’écrit)",
+"laneVolH": "Automation du volume : une ligne monte ou baisse le volume (100 % = tel qu’écrit). Dessinez au crayon. Avec la sélection, choisissez des points et déplacez-les (Maj ajoute, un cadre en choisit plusieurs), tirez la ligne entre deux points vers le haut ou le bas pour la courber, double-clic pose ou retire un point, Suppr efface les points choisis",
 "regNew": "Nouvelle région (la sélection)",
 "helpReg": "<b>Régions</b> : avec le bouton du crayon (clic droit au départ), glissez sur un endroit vide pour une nouvelle région. Cliquez une région pour la prendre entière, glissez aussitôt pour la déplacer. Un clic avec la gomme supprime la région et ses notes."
 });

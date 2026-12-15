@@ -48,6 +48,20 @@ ok.push([`MIDI out: CC 7 follows the line (${part.cc.length} changes)`, part.cc.
   ok.push(['a bar put in at the start: the line moves a bar', near(CS.autoAt(q.tracks.P1.auto.vol, bar + 45), before)]);
   CS.arr.bars(q, 0, -1); ok.push(['… and taken out again: back', near(CS.autoAt(q.tracks.P1.auto.vol, 45), before)]);
 }
+// curves: a point's third value bends the segment it starts
+{
+  const C = [[0, 0, 0.6], [100, 100]], L = [[0, 0], [100, 100]];
+  ok.push([`a bend: late rise above 0 (${CS.autoAt(C, 50).toFixed(1)} at the middle), early below 0`, CS.autoAt(C, 50) < 20 && CS.autoAt([[0, 0, -0.6], [100, 100]], 50) > 80 && near(CS.autoAt(C, 100), 100) && near(CS.autoAt(L, 50), 50)]);
+  const q = CS.clone(s); q.len = 768; q.tracks.P1.auto = { vol: [[0, 100, 0.7], [180, 0]] };
+  ok.push(['compile keeps the bend', JSON.stringify(CS.compile(p, q).auto.P1[0]) === '[0,100,0.7]']);
+  const bar = CS.TM(q).at(q.bar), want = t => CS.autoAt(q.tracks.P1.auto.vol, t), w = [10, 40, 80].map(want);
+  const clip = CS.arr.grab(q, ['P1'], 0, bar); CS.arr.paste(q, clip, ['P1'], bar * 2);
+  const got = [10, 40, 80].map(t => CS.autoAt(q.tracks.P1.auto.vol, bar * 2 + t));
+  ok.push([`a curved block pasted keeps its shape (${w.map(x => x.toFixed(1))} → ${got.map(x => x.toFixed(1))})`, got.every((x, i) => Math.abs(x - w[i]) < 1.5)]);
+  ok.push(['… and the original is untouched', [10, 40, 80].every((t, i) => Math.abs(CS.autoAt(q.tracks.P1.auto.vol, t) - w[i]) < 1.5)]);
+  const n = CS.normalize((() => { const z = CS.clone(p); z.songs[0].tracks.P1.auto = { vol: [[0, 50, 3], [10, 60, 0]] }; return z; })()).songs[0].tracks.P1.auto.vol;
+  ok.push([`normalize: the bend kept within -1..1, 0 dropped (${JSON.stringify(n)})`, JSON.stringify(n) === '[[0,50,1],[10,60]]']);
+}
 // a project saved and loaded keeps it; junk is cleaned
 { const q = CS.clone(p); q.songs[0].tracks.P1.auto = { vol: [[5, 200], [2.4, -3], ['x', 1], [5, 40]] }; const n = CS.normalize(q).songs[0].tracks.P1.auto.vol; ok.push([`normalize: sorted, whole ticks, 0-150, one a tick (${JSON.stringify(n)})`, JSON.stringify(n) === '[[2,0],[5,40]]']); }
 let fail = 0; for (const [n, v] of ok) { if (!v) fail++; console.log(v ? 'ok  ' : 'FAIL', n); }

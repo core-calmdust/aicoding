@@ -403,17 +403,17 @@ class Roll {
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.max(KEYW, xe), 0, W - Math.max(KEYW, xe), H); }
     g.save(); g.beginPath(); g.rect(KEYW, 0, W - KEYW, H); g.clip();
     if (P) {
-      const xs = [KEYW, ...P.map(q => this.tx(q[0])), W], vs = [CS.autoAt(P, tA), ...P.map(q => q[1]), CS.autoAt(P, tB)];
-      g.beginPath(); g.moveTo(KEYW, this.autoY(vs[0])); for (let k = 1; k < xs.length; k++) g.lineTo(xs[k], this.autoY(vs[k]));
-      g.lineTo(W, bot); g.lineTo(KEYW, bot); g.closePath(); g.fillStyle = rgba(AC, .1); g.fill();
-      g.beginPath(); g.moveTo(KEYW, this.autoY(vs[0])); for (let k = 1; k < xs.length; k++) g.lineTo(xs[k], this.autoY(vs[k])); g.strokeStyle = AC; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
-      const hv = this.autoHover, dg = this.drag && this.drag.type === 'auto' ? this.drag.pt : null;
-      if (this.zx * 4 > 3 || P.length < 400) P.forEach(q => { const x = this.tx(q[0]); if (x < KEYW - 4 || x > W + 4) return; const y = this.autoY(q[1]), on = q === hv || q === dg; g.fillStyle = on ? '#fff' : AC; g.fillRect(Math.round(x) - (on ? 3 : 2), Math.round(y) - (on ? 3 : 2), on ? 6 : 4, on ? 6 : 4); });
+      const path = () => { g.beginPath(); g.moveTo(KEYW, this.autoY(CS.autoAt(P, tA))); autoPath(P, tA, tB, (t, v) => g.lineTo(Math.max(KEYW, Math.min(W, this.tx(t))), this.autoY(v)), 3 / this.zx); g.lineTo(W, this.autoY(CS.autoAt(P, tB))); };
+      path(); g.lineTo(W, bot); g.lineTo(KEYW, bot); g.closePath(); g.fillStyle = rgba(AC, .1); g.fill();
+      path(); g.strokeStyle = AC; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+      const hv = this.autoHover, dg = this.drag && this.drag.type === 'auto' ? this.drag.pt : null, sel = this.autoSelOf();
+      if (this.zx * 4 > 3 || P.length < 400) P.forEach(q => { const x = this.tx(q[0]); if (x < KEYW - 4 || x > W + 4) return; const y = this.autoY(q[1]), on = q === hv || q === dg, pk = sel.has(q); g.fillStyle = on || pk ? '#fff' : AC; const r = on || pk ? 3 : 2; g.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2, r * 2); if (pk) { g.strokeStyle = AC; g.strokeRect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9); } });
       if (hv || dg) { const q = dg || hv, x = this.tx(q[0]), y = this.autoY(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; g.fillStyle = '#fff'; g.fillText(Math.round(q[1]) + '%', Math.min(W - 40, x + 6), Math.max(16, y - 4)); }
     } else {
       const y = Math.round(this.autoY(100)) + .5; g.strokeStyle = rgba(AC, .45); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(KEYW, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]);
     }
     g.restore();
+    if (this.drag && this.drag.type === 'auto' && this.drag.mode === 'band') { const D = this.drag; g.fillStyle = 'rgba(242,193,78,.1)'; g.strokeStyle = 'rgba(242,193,78,.8)'; g.fillRect(Math.min(D.x0, D.x1), Math.min(D.y0, D.y1), Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(Math.min(D.x0, D.x1) + .5, Math.min(D.y0, D.y1) + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
     if (this.drag && this.drag.type === 'auto' && this.drag.line) { const D = this.drag; g.strokeStyle = '#fff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); g.setLineDash([]); }
     // the scale's numbers at the keyboard's place
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
@@ -423,6 +423,12 @@ class Roll {
     const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
   }
   autoHit(x, y) { const P = this.autoPts(); if (!P) return null; let best = null, bd = 7; for (const q of P) { const dx = Math.abs(this.tx(q[0]) - x); if (dx > 7) continue; const dd = Math.hypot(dx, this.autoY(q[1]) - y); if (dd < bd) { bd = dd; best = q; } } return best; }
+  // the segment whose line passes near (x, y): its starting point (the one that carries the bend)
+  autoSeg(x, y) {
+    const P = this.autoPts(); if (!P || P.length < 2) return null; const t = this.xt(x);
+    const k = P.findIndex(q => q[0] > t) - 1; if (k < 0 || k + 1 >= P.length) return null;
+    return Math.abs(this.autoY(CS.autoAt(P, t)) - y) <= 6 ? P[k] : null;
+  }
   // the points the drawing makes: what was between `a` and `b` goes, then `pts` go in (a channel with none starts at 100)
   autoSet(a, b, pts) {
     const tr = this.app.track(), A = tr.auto || (tr.auto = {}); let P = A.vol && A.vol.length ? A.vol : [[0, 100]];
@@ -430,20 +436,39 @@ class Roll {
     P = P.filter(q => q[0] < lo || q[0] > hi).concat(pts.map(q => [q[0], q[1]])); P.sort((p, q) => p[0] - q[0]);
     A.vol = P; return P;
   }
+  // the line cleaned (autoClean / autoTrim make new points): the picks follow by their ticks
+  autoTidy() {
+    const tr = this.app.track(); if (!tr.auto) return; const ts = new Set([...(this.autoSel || [])].map(q => q[0]));
+    CS.autoClean(tr); CS.autoTrim(tr); const P = this.autoPts(); this.autoSel = new Set(P ? P.filter(q => ts.has(q[0])) : []);
+  }
+  autoSelOf() { const P = this.autoPts(); if (!this.autoSel || !P) return (this.autoSel = new Set()); for (const q of [...this.autoSel]) if (!P.includes(q)) this.autoSel.delete(q); return this.autoSel; }
+  // the selected points taken away (Delete / Backspace while the lane shows the volume line)
+  autoDelete() {
+    const sel = this.autoSelOf(), tr = this.app.track(); if (!sel.size || !tr.auto || !tr.auto.vol) return false;
+    this.app.begin(); tr.auto.vol = tr.auto.vol.filter(q => !sel.has(q)); sel.clear(); if (!tr.auto.vol.length) delete tr.auto.vol; CS.autoClean(tr); CS.autoTrim(tr);
+    this.app.commit(); this.app.touched(); return true;
+  }
   autoDown(e) {
     const x = e.offsetX, y = e.offsetY, S = this.S, A = this.app; if (x < KEYW) return;
     const tool = e.button === 2 ? S.toolR : e.button === 0 ? S.toolL : null; if (!tool) return;
     const song = A.song(), tAt = xx => Math.max(0, Math.min(song.len, Math.round(this.xt(xx))));
-    this.lane.setPointerCapture(e.pointerId); A.begin();
-    const hit = this.autoHit(x, y);
+    this.lane.setPointerCapture(e.pointerId);
+    const sel = this.autoSelOf(), hit = this.autoHit(x, y);
+    if (tool === 'select') {
+      // a point: picked (Shift adds to the picks) and the picks dragged together; the line between two points: bent;
+      // anywhere else: a box that picks the points in it. A point is put in only by a double-click.
+      if (hit) {
+        if (e.shiftKey) { if (sel.has(hit)) sel.delete(hit); else sel.add(hit); } else if (!sel.has(hit)) { sel.clear(); sel.add(hit); }
+        if (!sel.has(hit)) { this.drag = { type: 'auto', mode: 'none' }; this.dirty = true; return; }
+        A.begin(); this.drag = { type: 'auto', mode: 'move', pt: hit, x0: x, y0: y, orig: [...sel].map(q => [q, q[0], q[1]]) }; this.dirty = true; return;
+      }
+      const seg = this.autoSeg(x, y);
+      if (seg) { A.begin(); const P = this.autoPts(), nx = P[P.indexOf(seg) + 1]; this.drag = { type: 'auto', mode: 'bend', seg, c0: seg[2] || 0, y0: y, up: nx[1] >= seg[1] }; return; }
+      if (!e.shiftKey) sel.clear();
+      this.drag = { type: 'auto', mode: 'band', x0: x, y0: y, x1: x, y1: y, keep: new Set(sel) }; this.dirty = true; return;
+    }
+    A.begin();
     if (tool === 'erase') { this.drag = { type: 'auto', mode: 'erase', x0: x }; this.autoMove(e); return; }
-    if (tool === 'select' && hit) {
-      this.drag = { type: 'auto', mode: 'move', pt: hit }; return;
-    }
-    if (tool === 'select') {   // a click on the lane puts a point there (on the grid), and it can be dragged at once
-      const t = Math.max(0, Math.min(song.len, Math.round(this.snap(this.xt(x), true)))), q = [t, this.autoV(y)];
-      this.autoSet(t, t, [q]); this.drag = { type: 'auto', mode: 'move', pt: q }; A.touched(); return;
-    }
     // the pen: a line drawn freehand (Shift: a straight line from where it started)
     const t0 = tAt(x), v0 = this.autoV(y);
     this.drag = { type: 'auto', mode: 'draw', line: e.shiftKey, x0: x, y0: y, x1: x, y1: y, t0, v0, lt: t0, lx: x };
@@ -451,13 +476,37 @@ class Roll {
   }
   autoMove(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY, A = this.app;
-    if (!D) { if (this.S.laneMode === 'vol') { const h = this.autoHit(x, y); if (h !== this.autoHover) { this.autoHover = h; this.dirty = true; } this.lane.style.cursor = h ? 'grab' : x > KEYW ? (this.S.toolL === 'draw' ? 'crosshair' : 'default') : 'default'; } return; }
+    if (!D) {
+      if (this.S.laneMode !== 'vol') return;
+      const h = this.autoHit(x, y); if (h !== this.autoHover) { this.autoHover = h; this.dirty = true; }
+      const sel = this.S.toolL === 'select';
+      this.lane.style.cursor = x <= KEYW ? 'default' : h ? (sel ? 'grab' : 'default') : sel && this.autoSeg(x, y) ? 'ns-resize' : this.S.toolL === 'draw' ? 'crosshair' : 'default';
+      return;
+    }
     if (D.type !== 'auto') return;
     const song = A.song(), tAt = xx => Math.max(0, Math.min(song.len, Math.round(this.xt(xx)))), tr = A.track();
     if (D.mode === 'move') {
-      const P = tr.auto.vol, k = P.indexOf(D.pt); if (k < 0) return;
-      const lo = k > 0 ? P[k - 1][0] + 1 : 0, hi = k + 1 < P.length ? P[k + 1][0] - 1 : song.len;
-      D.pt[0] = Math.max(lo, Math.min(hi, Math.round(e.altKey ? this.xt(x) : this.snap(this.xt(x), true)))); D.pt[1] = this.autoV(y);
+      // the picks move together: by the grid (Alt: free) for the one held, within the points around them
+      const P = tr.auto.vol, sel = this.autoSelOf(), held = D.orig.find(o => o[0] === D.pt);
+      let dt = Math.round((e.altKey ? this.xt(x) - this.xt(D.x0) + held[1] : this.snap(this.xt(x) - this.xt(D.x0) + held[1], true)) - held[1]);
+      const dv = this.autoV(y) - this.autoV(D.y0);
+      let lo = -Infinity, hi = Infinity;
+      for (const [q, t0] of D.orig) {
+        const k = P.indexOf(q); let j = k - 1; while (j >= 0 && sel.has(P[j])) j--; let m = k + 1; while (m < P.length && sel.has(P[m])) m++;
+        lo = Math.max(lo, (j >= 0 ? P[j][0] + 1 : 0) - t0); hi = Math.min(hi, (m < P.length ? P[m][0] - 1 : song.len) - t0);
+      }
+      dt = Math.max(lo, Math.min(hi, dt));
+      for (const [q, t0, v0] of D.orig) { q[0] = t0 + dt; q[1] = Math.max(0, Math.min(CS.AUTO_MAX, v0 + dv)); }
+      P.sort((a, b) => a[0] - b[0]);
+    } else if (D.mode === 'bend') {
+      const c = Math.max(-1, Math.min(1, D.c0 + (y - D.y0) / 70 * (D.up ? 1 : -1)));
+      if (Math.abs(c) < 0.03) D.seg.length = 2; else D.seg[2] = Math.round(c * 100) / 100;
+    } else if (D.mode === 'band') {
+      D.x1 = x; D.y1 = y; const sel = this.autoSelOf(), P = this.autoPts() || [];
+      const xa = Math.min(D.x0, x), xb = Math.max(D.x0, x), ya = Math.min(D.y0, y), yb = Math.max(D.y0, y);
+      sel.clear(); for (const q of D.keep) sel.add(q);
+      for (const q of P) { const qx = this.tx(q[0]), qy = this.autoY(q[1]); if (qx >= xa && qx <= xb && qy >= ya && qy <= yb) sel.add(q); }
+      this.dirty = true; return;
     } else if (D.mode === 'erase') {
       const a = this.xt(Math.min(D.x0, x) - 4), b = this.xt(Math.max(D.x0, x) + 4);
       if (tr.auto && tr.auto.vol) { tr.auto.vol = tr.auto.vol.filter(q => q[0] < a || q[0] > b); if (!tr.auto.vol.length) delete tr.auto.vol; }
@@ -473,8 +522,8 @@ class Roll {
   }
   autoUp() {
     const D = this.drag; if (!D || D.type !== 'auto') return; this.drag = null;
-    const tr = this.app.track(); if (tr.auto) { CS.autoClean(tr); CS.autoTrim(tr); }
-    this.app.commit(); this.app.touched(); this.dirty = true;
+    if (D.mode === 'none' || D.mode === 'band') { this.dirty = true; return; }
+    this.autoTidy(); this.app.commit(); this.app.touched(); this.dirty = true;
   }
   /* ---------- input ---------- */
   bind() {
@@ -484,8 +533,13 @@ class Roll {
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
-    // a double-click on a point of the volume line takes it away
-    lane.addEventListener('dblclick', e => { if (this.S.laneMode !== 'vol') return; const h = this.autoHit(e.offsetX, e.offsetY); if (!h) return; const tr = this.app.track(); this.app.begin(); tr.auto.vol = tr.auto.vol.filter(q => q !== h); if (!tr.auto.vol.length) delete tr.auto.vol; CS.autoClean(tr); CS.autoTrim(tr); this.autoHover = null; this.app.commit(); this.app.touched(); });
+    // the volume line, by a double-click: on a point it takes it away, anywhere else it puts one there (on the grid)
+    lane.addEventListener('dblclick', e => {
+      if (this.S.laneMode !== 'vol' || e.offsetX < KEYW) return; const tr = this.app.track(), h = this.autoHit(e.offsetX, e.offsetY); this.app.begin();
+      if (h) { tr.auto.vol = tr.auto.vol.filter(q => q !== h); if (!tr.auto.vol.length) delete tr.auto.vol; this.autoSelOf().delete(h); }
+      else { const song = this.app.song(), t = Math.max(0, Math.min(song.len, Math.round(e.altKey ? this.xt(e.offsetX) : this.snap(this.xt(e.offsetX), true)))), q = [t, this.autoV(e.offsetY)]; this.autoSet(t, t, [q]); const sel = this.autoSelOf(); sel.clear(); sel.add(q); }
+      this.autoTidy(); this.autoHover = null; this.app.commit(); this.app.touched();
+    });
     lane.addEventListener('pointerleave', () => { if (this.autoHover) { this.autoHover = null; this.dirty = true; } });
     const wheel = e => {
       e.preventDefault();
@@ -500,6 +554,7 @@ class Roll {
   pt(e) { return { x: e.offsetX, y: e.offsetY }; }
   down(e) {
     const { x, y } = this.pt(e), S = this.S, A = this.app;
+    if (this.autoSel && this.autoSel.size) { this.autoSel.clear(); this.dirty = true; }
     this.cv.setPointerCapture(e.pointerId); A.ensureAudio();
     if (y < RULER) {   // the ruler: loop marker, end marker, or the play position
       const song = A.song(), xl = this.tx(song.loop), xe = this.tx(song.len);
@@ -623,6 +678,17 @@ class Roll {
   }
   laneUp() { if (this.drag && this.drag.type === 'auto') return this.autoUp(); if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
 }
+// the volume line from tA to tB as (tick, value) steps: the points, and a curved segment in pieces `step` ticks long
+function autoPath(P, tA, tB, fn, step) {
+  step = Math.max(0.5, step || 1);
+  for (let k = 0; k < P.length; k++) {
+    const a = P[k], b = P[k + 1];
+    if (b && b[0] < tA) continue; if (a[0] > tB) { fn(a[0], a[1]); break; }
+    fn(a[0], a[1]);
+    if (b && a[2]) for (let t = Math.max(a[0], tA) + step; t < Math.min(b[0], tB + step); t += step) fn(t, a[1] + (b[1] - a[1]) * CS.autoBend((t - a[0]) / (b[0] - a[0]), a[2]));
+  }
+}
+window.ROLL_AUTOPATH = autoPath;
 function roundRect(g, x, y, w, h, r) { if (!(w > 0) || !(h > 0)) { g.beginPath(); return; } r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 window.StudioRoll = Roll; window.ROLL_KEYW = KEYW; window.ROLL_LINKC = LINKC;
 })();

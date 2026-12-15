@@ -421,7 +421,7 @@ T.add('pt', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Desenhar velocidades (força de cada nota)",
-"laneVolH": "Automação de volume: uma linha que sobe ou desce o volume (desenhe com o lápis, clique com a seleção para um ponto, duplo clique para remover; 100% = como escrito)",
+"laneVolH": "Automação de volume: uma linha sobe ou desce o volume (100% = como escrito). Desenhe com o lápis. Com a seleção, escolha pontos e arraste (Shift adiciona, uma caixa escolhe vários), arraste a linha entre dois pontos para cima ou para baixo para curvá-la, duplo clique põe ou tira um ponto, Delete remove os escolhidos",
 "regNew": "Nova região (a seleção)",
 "helpReg": "<b>Regiões</b>: com o botão do lápis (no início, clique direito), arraste num lugar vazio para uma nova região. Clique numa região para pegá-la inteira, arraste em seguida para movê-la. Clique com a borracha para apagar a região e suas notas."
 });

@@ -421,7 +421,7 @@ T.add('tr', {
 "laneVel": "VEL",
 "laneVol": "VOL",
 "laneVelH": "Velocity çiz (her notanın gücü)",
-"laneVolH": "Ses otomasyonu: sesi göreli olarak yükselten ya da alçaltan bir çizgi (kalemle çizin, seçimle tıklayınca nokta, çift tık siler; %100 = yazıldığı gibi)",
+"laneVolH": "Ses otomasyonu: çizgi sesi göreli olarak yükseltir ya da alçaltır (%100 = yazıldığı gibi). Kalemle çizin. Seçimle noktaları seçip sürükleyin (Shift ekler, kutu çizerek birden çok), iki nokta arasındaki çizgiyi yukarı ya da aşağı sürükleyerek eğin, çift tık nokta koyar ya da siler, Delete seçilenleri siler",
 "regNew": "Yeni bölge (seçim)",
 "helpReg": "<b>Bölgeler</b>: kalem düğmesiyle (başta sağ tık) boş bir yerde sürükleyince yeni bölge. Bölgeye tıklamak onu bütün seçer, hemen sürükleyince taşır. Silgiyle tıklamak bölgeyi ve notalarını siler."
 });
