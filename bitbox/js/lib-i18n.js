@@ -29,6 +29,7 @@ const GENRE = {
   penguin: 'BELLY-SLIDE RACE',
   cart: 'MINE CART RUN',
   sky: 'PINBALL',
+  pancake: 'STACK & SERVE',
 };
 const BLURB = {
   mochi: {
@@ -158,6 +159,22 @@ const BLURB = {
     id: 'Penguin Pino kesiangan: kini longsoran salju mengejarnya meluncur tengkurap menuruni Ngarai Es. Ikan untuk melesat, celah es dilompati, garis finisnya laut.',
     hi: 'पेंगुइन पीनो देर तक सोता रहा: अब हिमस्खलन उसे पेट के बल बर्फ़ की घाटी में नीचे दौड़ाता है। मछली से छलांग, दरारें कूदो, मंज़िल समुद्र है।',
     ar: 'نام البطريق بينو أكثر من اللازم، والآن يطارده انهيار ثلجي وهو ينزلق على بطنه في الوادي الجليدي. السمك للاندفاع، والشقوق تُقفز، وخط النهاية هو البحر.',
+  },
+  pancake: {
+    ja: 'ローラースケートのウェイトレス、ポムが、飛んでくるパンケーキをお皿で受けて積み上げる。かたむく塔をすべって立て直し、注文の高さでお出しする擬似3D。',
+    en: 'Pom the roller-skating waitress catches flying pancakes on her plate and stacks them high. Skate the way the tower leans to save it, then serve it at the height ordered.',
+    zh: '穿溜冰鞋的女服务员波姆用盘子接住飞来的松饼，越叠越高。朝倾斜的方向滑行扶正松饼塔，叠到订单的高度就上菜。伪3D。',
+    'zh-TW': '穿溜冰鞋的女服務生波姆用盤子接住飛來的鬆餅，越疊越高。朝傾斜的方向滑行扶正鬆餅塔，疊到訂單的高度就上菜。偽3D。',
+    ko: '롤러스케이트 웨이트리스 폼이 날아오는 팬케이크를 접시로 받아 높이 쌓는다. 기우는 탑을 미끄러져 바로 세우고, 주문한 높이에서 서빙하는 유사 3D.',
+    es: 'Pom, la camarera en patines, atrapa panqueques voladores en su plato y los apila bien alto. Patina hacia donde se inclina la torre para salvarla y sírvela a la altura pedida.',
+    fr: 'Pom, serveuse en patins, attrape les crêpes volantes sur son assiette et les empile toujours plus haut. Patine du côté où la tour penche pour la sauver, puis sers-la à la hauteur commandée.',
+    pt: 'Pom, a garçonete de patins, pega panquecas voadoras no prato e as empilha bem alto. Patine para o lado em que a torre inclina para salvá-la e sirva na altura pedida.',
+    de: 'Rollschuh-Kellnerin Pom fängt fliegende Pfannkuchen mit dem Teller und stapelt sie hoch. Roll dorthin, wohin der Turm kippt, um ihn zu retten, und serviere ihn in der bestellten Höhe.',
+    ru: 'Официантка на роликах Пом ловит летящие блины тарелкой и складывает башню повыше. Катись в сторону крена, чтобы спасти башню, и подай её нужной высоты.',
+    tr: 'Patenli garson Pom, uçan krepleri tabağıyla yakalayıp yükseğe dizer. Kule hangi yöne eğilirse oraya kayarak onu kurtar ve sipariş yüksekliğinde servis et.',
+    id: 'Pom si pelayan bersepatu roda menangkap panekuk terbang dengan piringnya dan menumpuknya tinggi. Meluncurlah ke arah menara miring untuk menyelamatkannya, lalu sajikan setinggi pesanan.',
+    hi: 'रोलर स्केट वाली वेट्रेस पॉम उड़ते पैनकेक प्लेट पर पकड़कर ऊँची मीनार बनाती है। मीनार जिधर झुके उधर स्केट करके उसे बचाओ, और ऑर्डर जितनी ऊँची होने पर परोसो।',
+    ar: 'بوم، النادلة على الزلاجات، تلتقط الفطائر الطائرة بطبقها وتكدّسها عاليًا. انزلق نحو جهة ميل البرج لتنقذه، ثم قدّمه بالارتفاع المطلوب.',
   },
   broom: {
     ja: '見習い配達魔女ペチカが、ランタン祭りの前の夜の町をほうきで低く飛ぶ。光る輪で時間をかせぎ、手紙の光る窓へ小包を投げる擬似3D。',

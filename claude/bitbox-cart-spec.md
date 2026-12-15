@@ -46,3 +46,5 @@ title・story・select・st0〜st4・rush・train・intro・clear・timeup・con
 
 - `node --check` 全ファイル、`node tools/bitbox-music-check.js cart`、Playwright で ?g=cart を開き（ctx.route で http://t.local/）、BBX.game の newGame / startStage / 各 mode を 640×480 キャンバスに draw して全画面を撮る。分かれ道は壁の前後（i0+24〜34）を細かく撮って、カメラが壁に向かないこと。
 - 時間の検査は S.demo=true（autopilot）で5坑を通し、駅ごとの残りと持ち越しを見る（RUSH あり／なし）。
+
+- チュートリアルの字（js/tutfont）：CART RUSH の文で足りない字・語だけを既存ファイルに足した（ja 7字・zh 10・zh-TW 11・ko 5・hi 23語・ar 25語。既存の字は変えない。hi/ar は既存の語を描き直して縦位置を一致させてから足す）。app.js の TF 番号は 6。
