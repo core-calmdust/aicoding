@@ -153,6 +153,19 @@ const KINDS = {
     sg.addColorStop(0, BP.sn0); sg.addColorStop(0.5, BP.sn1); sg.addColorStop(1, BP.sn0);
     g.fillStyle = sg; g.fillRect(0, 0, TW, TH);
     for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? BP.sn2 : BP.sn0; g.fillRect(rnd() * TW, rnd() * TH, 2 + rnd() * 6, 1); }
+    // drifts: soft mounds with a moonlit crest and a blue lee, wind ripples between them
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * TW, y = rnd() * TH, w = 30 + rnd() * 70, h = 8 + rnd() * 10;
+      if (Math.abs(x - X(0)) < 4.8 * TPU) continue;
+      g.fillStyle = BP.sn0; g.beginPath(); g.ellipse(x + 3, y + 3, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn1; g.beginPath(); g.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn2; g.beginPath(); g.ellipse(x - w * 0.1, y - h * 0.15, w * 0.34, h * 0.26, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn3; g.fillRect(x - w * 0.3, y - h * 0.38, w * 0.4, 1);
+    }
+    for (let i = 0; i < 160; i++) { const x = rnd() * TW, y = rnd() * TH; if (Math.abs(x - X(0)) < 4.8 * TPU) continue; g.fillStyle = BP.sn0; for (let k = 0; k < 3; k++) g.fillRect(x + k * 2, y + k * 3, 10 + rnd() * 8, 1); }
+    // dry grass through the snow, and a hare's tracks wandering across
+    for (let i = 0; i < 60; i++) { const x = rnd() * TW, y = rnd() * TH; if (Math.abs(x - X(0)) < 4.8 * TPU) continue; g.fillStyle = rnd() < 0.5 ? BP.wd2 : BP.gr1; for (let k = 0; k < 4; k++) g.fillRect(x + k * 2, y - k % 2 * 2, 1, 3 + (k & 1)); }
+    { let x = X(-9), y = 0; for (let k = 0; k < 40; k++) { x += (rnd() - 0.3) * 18; y += 7; g.fillStyle = BP.sn0; g.fillRect(x, y, 2, 3); g.fillRect(x + 4, y + 1, 2, 3); g.fillRect(x + 2, y - 4, 2, 2); } }
     // the lane, trodden blue-grey, two cart ruts
     g.fillStyle = BP.sn0; g.fillRect(X(-4), 0, 8 * TPU, TH);
     for (let i = 0; i < 300; i++) { g.fillStyle = rnd() < 0.6 ? BP.sn1 : BP.st3; g.fillRect(X(-4) + rnd() * 8 * TPU, rnd() * TH, 3, 1); }
@@ -193,31 +206,31 @@ function cobblesBand(g, a, b, rnd, th) {
 const STAGES = [
   { key: 'harbor', name: 'HARBOR LIGHTS', snow: 0, moon: [470, 70, 44], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'tl1', 'rf2'], cob: ['st2', 'st3', 'st1'], walls: ['wm2', 'wm3', 'st3', 'wm1', 'st4', 'tl2'], trim: 'cream' },
-    time: 62, deliveries: 6, skyline: 'harbor',
+    time: 41, deliveries: 6, skyline: 'harbor', extra: ['washing', 'crows', 'washing'],
     route: [[70, 0, 0, 'canal', 'start'], [180, 0.5, 0, 'canal', 'rings'], [150, -0.7, 0, 'street', 'deliver'], [160, 0, 0, 'harbor', 'harbor'],
       [180, 0.9, 0, 'harbor', 'deliver'], [140, -0.4, 0, 'street', 'lines'], [170, 0.6, 0, 'canal', 'bridges'], [160, -0.8, 0, 'street', 'deliver'],
       [150, 0, 0, 'harbor', 'rings'], [120, 0, 0, 'harbor', 'goal']] },
   { key: 'market', name: 'LANTERN MARKET', snow: 0, moon: [180, 80, 40], sky: ['sky0', 'sky1', 'sky3', 'sky4', 'glow2'],
     th: { roof: ['rf0', 'tl1', 'rf1', 'tl2'], cob: ['wm1', 'wm2', 'st2'], walls: ['wm3', 'wm4', 'tl3', 'scf0', 'wm2', 'gd1'], trim: 'cream' },
-    time: 60, deliveries: 7, skyline: 'market',
+    time: 43, deliveries: 7, skyline: 'market', extra: ['lanterns', 'balloon', 'washing'],
     route: [[70, 0, 0, 'market', 'start'], [170, -0.6, 0, 'market', 'lanterns'], [160, 0.8, 2, 'market', 'deliver'], [150, 0, -2, 'street', 'balloons'],
       [170, -1.0, 0, 'market', 'deliver'], [150, 0.7, 0, 'canal', 'bridges'], [170, 0, 0, 'market', 'lanterns'], [170, -0.6, 0, 'market', 'deliver'],
       [140, 0.4, 0, 'street', 'rings'], [120, 0, 0, 'market', 'goal']] },
   { key: 'clock', name: 'CLOCKWORK SQUARE', snow: 0, moon: [300, 60, 52], sky: ['sky0', 'sky1', 'sky2', 'sky4', 'glow1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'rf3'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'wm2', 'st2', 'wm3', 'wd3'], trim: 'st6' },
-    time: 60, deliveries: 8, skyline: 'clock',
+    time: 49, deliveries: 8, skyline: 'clock', extra: ['crows', 'washing', 'crows'],
     route: [[70, 0, 0, 'street', 'start'], [160, 1.0, 4, 'street', 'crows'], [160, -1.1, 4, 'street', 'deliver'], [150, 0, 0, 'plaza', 'bells'],
       [170, 0.9, -3, 'street', 'deliver'], [150, -0.9, -3, 'canal', 'bridges'], [160, 1.2, 0, 'street', 'crows'], [160, 0, 0, 'plaza', 'deliver'],
       [170, -0.8, 2, 'street', 'deliver'], [130, 0, 0, 'plaza', 'goal']] },
   { key: 'snow', name: 'SNOWY HILLS', snow: 1, moon: [520, 74, 46], sky: ['sky0', 'sky1', 'sky2', 'sky3', 'sky5'],
     th: { roof: ['sn1', 'sn2', 'sn1', 'sn3'], cob: ['sn1', 'sn2', 'sn0'], walls: ['wd2', 'wd3', 'wm2', 'st3', 'wd1', 'tl2'], trim: 'sn3' },
-    time: 64, deliveries: 7, skyline: 'snow',
+    time: 44, deliveries: 7, skyline: 'snow', extra: ['pine', 'gust', 'crows', 'pine'],
     route: [[70, 0, 0, 'snow', 'start'], [180, 0.7, 8, 'meadow', 'gusts'], [170, -0.9, -6, 'snow', 'deliver'], [170, 0.5, 10, 'meadow', 'rings'],
       [180, -0.6, -12, 'snow', 'deliver'], [160, 1.0, 6, 'meadow', 'gusts'], [170, -0.8, -6, 'snow', 'deliver'], [160, 0.3, 4, 'meadow', 'pines'],
       [150, 0, -4, 'snow', 'deliver'], [120, 0, 0, 'snow', 'goal']] },
   { key: 'castle', name: 'MOONLIT CASTLE', snow: 0, moon: [330, 90, 64], sky: ['sky0', 'sky0', 'sky1', 'sky2', 'hat1'],
     th: { roof: ['rf0', 'rf1', 'rf2', 'st1'], cob: ['st1', 'st2', 'st3'], walls: ['st3', 'st4', 'st2', 'st5', 'wm2', 'st3'], trim: 'gd2' },
-    time: 58, deliveries: 8, skyline: 'castle',
+    time: 45, deliveries: 8, skyline: 'castle', extra: ['firework', 'crows', 'firework'],
     route: [[70, 0, 0, 'street', 'start'], [170, -0.7, 2, 'street', 'deliver'], [160, 0.9, 0, 'castle', 'fireworks'], [170, 0, 3, 'castle', 'gates'],
       [170, -1.0, 0, 'street', 'deliver'], [160, 0.8, 4, 'castle', 'fireworks'], [170, -0.5, 0, 'castle', 'gates'], [160, 0.6, 3, 'street', 'deliver'],
       [160, 0, 2, 'castle', 'finale'], [140, 0, 0, 'castle', 'goal']] },
@@ -282,13 +295,34 @@ function build(si, train) {
       if (!ha || (kind === 'harbor' && sd < 0)) { i += 3; continue; }
       if (kind === 'snow' || kind === 'meadow') {   // cottages and pines, scattered
         if (rnd() < 0.45) put(i, { k: 'pine', x: sd * (10 + rnd() * 14), y: 0, v: (rnd() * 3) | 0 });
-        if (kind === 'snow' && rnd() < 0.16) put(i, { k: 'house', x: sd * (ha + rnd() * 3), y: 0, v: (rnd() * 8) | 0, sd });
+        if (kind === 'snow' && rnd() < 0.28) put(i, { k: 'house', x: sd * (ha + rnd() * 3), y: 0, v: (rnd() * 8) | 0, sd });
         i += 4 + (rnd() * 6 | 0); continue;
       }
       const v = (rnd() * 12) | 0;
       put(i, { k: 'house', x: sd * (ha + rnd() * 0.6), y: 0, v, sd });
       if (rnd() < 0.8) put(i + 2, { k: 'house', x: sd * (ha + 7 + rnd() * 2), y: 0, v: (rnd() * 12) | 0, sd, back: 1 });
       i += 6;
+    }
+  }
+  // ---- the small things by the way (outside the flying room, a generator of their own so the course stays as it was) ----
+  { const r2 = rndOf(5000 + si * 31), out = (kind, sd, d) => sd * (BOUND[kind] + d);
+    for (let i = 6; i < N - 4; i++) {
+      const kind = KIND[i];
+      if (kind === 'street' || kind === 'market' || kind === 'canal') {
+        if (i % 7 === 3 && r2() < 0.55) { const sd = r2() < 0.5 ? -1 : 1, q = r2(); put(i, { k: q < 0.35 ? 'barrel' : q < 0.55 ? 'crates' : 'planter', v: q > 0.8 ? 1 : 0, x: out(kind, sd, 1.1 + r2() * 0.5), y: 0 }); }
+      } else if (kind === 'plaza') {
+        if (i % 12 === 0) for (const sd of [-1, 1]) put(i, { k: (i / 12) % 5 === 2 ? 'fountain' : (i / 12) & 1 ? 'bench' : 'planter', v: 1, x: out(kind, sd, 1.4), y: 0 });
+      } else if (kind === 'harbor') {
+        if (i % 9 === 4 && r2() < 0.7) put(i, { k: r2() < 0.5 ? 'barrel' : 'crates', x: out(kind, 1, 0.8 + r2() * 0.6), y: 0 });
+        if (i % 14 === 7) put(i, { k: 'buoy', x: -(BOUND.harbor + 1.2 + r2() * 4), y: 0, ph: r2() * 6 });
+        if (i % 37 === 11) put(i, { k: 'boat', x: -(BOUND.harbor + 4 + r2() * 6), y: 0, v: (r2() * 2) | 0 });
+      } else if (kind === 'snow' || kind === 'meadow') {
+        if (i % 6 === 0) for (const sd of [-1, 1]) put(i, { k: 'post', x: out(kind, sd, 0.7), y: 0 });
+        if (i % 23 === 9 && r2() < 0.7) put(i, { k: r2() < 0.55 ? 'snowman' : 'woodpile', x: out(kind, r2() < 0.5 ? -1 : 1, 2 + r2() * 3), y: 0 });
+      } else if (kind === 'castle') {
+        if (i % 10 === 0) { const sd = (i / 10) & 1 ? 1 : -1; put(i, (i / 10) % 4 === 1 ? { k: 'statue', x: sd * 7.0, y: 0 } : { k: 'flagpole', v: (i / 10) % 3 === 0 ? 1 : 0, x: sd * 6.8, y: 0 }); }
+        if (i % 5 === 2) put(i, { k: 'floatlamp', v: (r2() * 3) | 0, x: (r2() < 0.5 ? -1 : 1) * (BOUND.castle + 1 + r2() * 12), y: 0, ph: r2() * 6 });
+      }
     }
   }
   // ---- the sections' events ----
@@ -309,6 +343,19 @@ function build(si, train) {
       for (let j = i - 3; j <= i + 3; j++) if (OBJ[j]) OBJ[j] = OBJ[j].filter(o => !(o.k === 'house' && !o.tgt && !o.back && Math.sign(o.x) === sd));
     };
     const line = (i0, n0, x0, x1, y0, y1, gap, gold) => { for (let j = 0; j < n0; j++) ring(i0 + j * gap, x0 + (x1 - x0) * j / Math.max(1, n0 - 1), y0 + (y1 - y0) * j / Math.max(1, n0 - 1), gold && j === n0 - 1); };
+    // extra obstacles between the rings and the houses (こあ 2026-12-15「障害物が少ない」): what the district has,
+    // where the street allows it; never on a house (the targets clear 8 either side) nor on a ring line
+    const H = {
+      washing: i => { if (!/street|canal|market/.test(KIND[i])) return H.crows(i); const hh = 2.4 + rnd() * 2.2; put(i, { k: 'washing', x: 0, y: hh, w: bw + 2.4 }); tk.haz.push({ i, k: 'washing', y: hh, w: bw + 2.4 }); },
+      lanterns: i => { const hh = 3.2 + rnd() * 1.6, gap = Math.round((rnd() * 2 - 1) * (bw - 1.6) * 2) / 2; put(i, { k: 'lanterns', x: 0, y: hh, w: bw + 2.4, gap }); tk.haz.push({ i, k: 'lanterns', y: hh, w: bw + 2.4, gap }); },
+      crows: i => tk.haz.push({ i, k: 'crows', x: (rnd() * 2 - 1) * bw * 0.5, y: 2.2 + rnd() * 3.6, n: 4 + ((rnd() * 3) | 0) }),
+      balloon: i => tk.haz.push({ i, k: 'balloon', x: (rnd() * 2 - 1) * bw * 0.6, y: 1 + rnd() * 4.4, v: (rnd() * 3) | 0 }),
+      pine: i => { const x = (rnd() * 2 - 1) * Math.min(bw - 1, 7); put(i, { k: 'pine', x, y: 0, v: (rnd() * 3) | 0, big: 1 }); tk.haz.push({ i, k: 'pine', x }); },
+      firework: i => tk.haz.push({ i, k: 'firework', x: (rnd() * 2 - 1) * Math.min(bw - 1, 5), y: 4 }),
+      gust: i => tk.haz.push({ i, k: 'gust', dir: rnd() < 0.5 ? 1 : -1, len: 34 }),
+    };
+    const near = i => tk.tgts.some(T0 => Math.abs(T0.i - i) < 9) || tk.rings.some(r => Math.abs(r.i - i) < 3);
+    const extras = (spots) => { const kinds = st.extra || ['crows']; spots.forEach(i => { if (i < a + 8 || i > b - 8 || near(i)) return; H[kinds[(rnd() * kinds.length) | 0]](i); }); };
     if (ev === 'start') { put(a + 30, { k: 'banner', x: 0, y: 0, txt: st.name }); return; }
     if (ev === 'goal') { put(a + 20, { k: 'gate', x: 0, y: 0 }); tk.goal = a + 20; return; }
     if (ev === 'free') return;
@@ -318,6 +365,7 @@ function build(si, train) {
       line(a + 20, 6, -bw * 0.6, bw * 0.6, 2, 2, 7);
       line(a + 75, 5, bw * 0.5, -bw * 0.3, 1.2, 6.5, 8, true);
       if (ev === 'harbor') { put(a + 60, { k: 'boat', x: -7, y: 0 }); put(a + 120, { k: 'boat', x: -12, y: 0, v: 1 }); put(a + 140, { k: 'lighthouse', x: -22, y: 0 }); line(a + 125, 4, -3, -6, 3, 1.2, 7); }
+      extras(ev === 'harbor' ? [a + 64, a + 116] : [a + 64, a + 118, a + 140]);
       return;
     }
     if (ev === 'deliver') {
@@ -332,6 +380,7 @@ function build(si, train) {
         // a few rings leading to the right side and height
         line(i - 34, 3, 0, sd * bw * 0.55, 2.5, 4.4, 8);
       });
+      extras([a + 12, a + Math.round(n * 0.36), a + Math.round(n * 0.64), b - 12]);
       return;
     }
     if (ev === 'lines') {   // washing lines across the street: over or under

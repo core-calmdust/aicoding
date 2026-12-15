@@ -20,7 +20,8 @@ const T = {
   STEER: 0.15, SACC: 0.020,                // sideways: top speed, how fast it gets there
   CLIMB: 0.10, CACC: 0.014,                // up and down
   ALT0: 0.55, ALT1: 9.6, LOW: 1.35,        // lowest, highest, "low flight" under this
-  MP_USE: 0.55, MP_GAIN: 0.07,             // magic: used a frame while boosting, regained a frame when not
+  MP_COST: 34, DASH: 66, MP_GAIN: 0.03,     // magic: a press of A spends MP_COST on a dash of DASH frames (こあ 2026-12-15:
+                                           // one press, a fixed share of the meter; it was held down); regained a frame
   CAM_BACK: 4.0, CAM_UP: 1.35, F: 380,
   RING_R: 1.08, LOCK_FAR: 40, PERFECT: [4.5, 13], GOOD: 24,   // lock-on: segments ahead
   HIT_T: 46,
@@ -30,7 +31,7 @@ const MODES = {
   normal: { time: 1.0, cont: 3, lock: 1.0, haz: 1.0 },
   hard: { time: 0.86, cont: 1, lock: 0.9, haz: 1.2 },
 };
-const GRADE = { P: { pts: 3000, sec: 3, word: 'PERFECT!', col: BP.gd3 }, G: { pts: 1500, sec: 2, word: 'GOOD!', col: BP.mg2 }, O: { pts: 700, sec: 1, word: 'OK', col: BP.st6 } };
+const GRADE = { P: { pts: 3000, sec: 2, word: 'PERFECT!', col: BP.gd3 }, G: { pts: 1500, sec: 1, word: 'GOOD!', col: BP.mg2 }, O: { pts: 700, sec: 0, word: 'OK', col: BP.st6 } };
 
 const G = {
   id: 'broom', name: 'BROOM EXPRESS', screen: 'yoko', w: SW, h: SH, color: '#9358cc',
@@ -78,9 +79,9 @@ const G = {
   startStage(again) {
     const S = this.S, lv = this.level(true), st = lv.tk.st, M = MODES[S.gm] || MODES.normal;
     const add = Math.round(st.time * 60 * M.time / BB.rk(S, 0.06));
-    S.time = again ? add : (S.time || 0) + add;
+    S.time = add;   // each district on its own clock (こあ 2026-12-15「タイムに余裕がありすぎ」: what was left used to carry over); what is left is paid as a bonus
     S.mode = 'intro'; S.t = 0;
-    S.P = { z: 6, x: 0, alt: 2.2, vx: 0, va: 0, v: 0.2, bank: 0, pv: 0, mp: 60, boost: 0, hitT: 0, spin: 0, throwT: 0, chain: 0, lowT: 0, inv: 0, wall: 0 };
+    S.P = { z: 6, x: 0, alt: 2.2, vx: 0, va: 0, v: 0.2, bank: 0, pv: 0, mp: 68, boost: 0, dashT: 0, hitT: 0, spin: 0, throwT: 0, chain: 0, lowT: 0, inv: 0, wall: 0 };
     S.parcels = lv.tk.tgts.length + (S.spare || 3);
     S.got = []; S.tdone = []; S.pcl = []; S.fx = []; S.msg = []; S.pop = []; S.fw = []; S.hz = []; S.ringN = 0; S.ringMax = lv.tk.rings.length;
     S.hits = 0; S.lowSc = 0; S.lock = null; S.stT = 0; S.tick = -1;
@@ -155,12 +156,20 @@ const G = {
     if (P.hitT > 0) P.hitT--;
     if (P.inv > 0) P.inv--;
     // ---- speed ----
-    const boosting = !hover && !stun && hold('a') && P.mp > 1;
-    if (boosting) { P.mp = Math.max(0, P.mp - T.MP_USE); if (!P.boost) Chip.sfx('boost'); P.boost = Math.min(1, P.boost + 0.08); }
+    if (stun || hover) P.dashT = 0;
+    else if (press('a')) {
+      if (P.mp >= T.MP_COST) {
+        // a dash: a third of the meter at once, a kick of speed and a burst of sparks
+        P.mp -= T.MP_COST; P.dashT = T.DASH; P.dashN = (P.dashN || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.07); Chip.sfx('boost');
+        for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; this.fx({ k: 'star', rel: 1, x: Math.cos(a) * 10, y: 30 + Math.sin(a) * 6, vx: Math.cos(a) * 4, vy: Math.sin(a) * 2 + 1, life: 20, c: k & 1 ? BP.pk2 : BP.mg3 }); }
+      } else if (!P.dashT) { Chip.sfx('empty'); this.say('NO MAGIC', BP.mg2, 0, 330); }
+    }
+    const boosting = P.dashT > 0;
+    if (boosting) { P.dashT--; P.boost = Math.min(1, P.boost + 0.12); }
     else { P.mp = Math.min(100, P.mp + T.MP_GAIN); P.boost = Math.max(0, P.boost - 0.05); }
     const low = P.alt < T.LOW;
     const vt = hover ? 0.03 : stun ? T.V0 * 0.45 : (boosting ? T.VB : T.V0) + (low ? T.VLOW : 0);
-    P.v += (vt - P.v) * (vt > P.v ? 0.03 : 0.06);
+    P.v += (vt - P.v) * (vt > P.v ? (boosting ? 0.07 : 0.03) : 0.05);
     // ---- steering ----
     let sx = (hold('r') ? 1 : 0) - (hold('l') ? 1 : 0), sy = (hold('u') ? 1 : 0) - (hold('d') ? 1 : 0);
     if (!ai && IN.ax != null && IN.ax !== 0 && Math.abs(IN.ax) > Math.abs(sx)) sx = IN.ax;
@@ -232,11 +241,11 @@ const G = {
         S.got[id] = 1; S.ringN++;
         P.chain = Math.min(P.chain + 1, 20);
         const mul = Math.min(10, P.chain), pts = (r.gold ? 1000 : 100) * mul;
-        S.score += pts; P.mp = Math.min(100, P.mp + (r.gold ? 30 : 9)); S.time += r.gold ? 120 : 45;
+        S.score += pts; P.mp = Math.min(100, P.mp + (r.gold ? 30 : 9)); S.time += r.gold ? 60 : 30;
         Chip.sfx(r.gold ? 'gold' : 'ring');
         this.ringBurst(r.gold);
         if (P.chain >= 2) this.say('RING X' + P.chain, r.gold ? BP.gd3 : BP.mg2, 0, 360);
-        if (r.gold) this.say('+2 SEC', BP.gd3, 0, 330);
+        if (r.gold) this.say('+1 SEC', BP.gd3, 0, 330);
       } else if (d < 3.2) { if (P.chain >= 3) this.say('CHAIN LOST', BP.st4, 0, 360); P.chain = 0; }
     }
   },
@@ -302,7 +311,7 @@ const G = {
     S.tdone[id] = { g, t: S.t };
     S.score += Gd.pts; S.time += Gd.sec * 60;
     Chip.sfx(g === 'P' ? 'perfect' : 'deliver');
-    this.say(Gd.word, Gd.col, 2, 170); this.say('+' + Gd.sec + ' SEC', Gd.col, 0, 140);
+    this.say(Gd.word, Gd.col, 2, 170); if (Gd.sec) this.say('+' + Gd.sec + ' SEC', Gd.col, 0, 140);
     if (g === 'P') { S.P.look = 70; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; this.fx({ k: 'star', x: 320 + Math.cos(a) * 20, y: 150 + Math.sin(a) * 20, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, life: 30, c: k & 1 ? BP.gd3 : BP.pk2 }); } }
   },
 
@@ -400,7 +409,8 @@ const G = {
     let p = 0, g = 0, o = 0, m = 0;
     tk.tgts.forEach((_, id) => { const d = S.tdone[id]; if (!d || d.g === 'M') m++; else if (d.g === 'P') p++; else if (d.g === 'G') g++; else o++; });
     const all = m === 0, flawless = S.hits === 0;
-    S.tally = { p, g, o, m, rings: S.ringN, ringMax: S.ringMax, all, flawless, time: S.time, bonus: (all ? 10000 : 0) + (flawless ? 5000 : 0) + (S.ringN === S.ringMax ? 5000 : 0) };
+    const sec = Math.floor(Math.max(0, S.time) / 60), timeB = S.tut ? 0 : sec * 100;
+    S.tally = { p, g, o, m, rings: S.ringN, ringMax: S.ringMax, all, flawless, time: S.time, sec, timeB, bonus: (all ? 10000 : 0) + (flawless ? 5000 : 0) + (S.ringN === S.ringMax ? 5000 : 0) + timeB };
     S.score += S.tally.bonus;
     S.mode = 'clear'; S.t = 0; S.P.hitT = 0;
     Chip.stop(); Chip.play('clear');
@@ -519,7 +529,7 @@ const G = {
     const bw = tk.BW[this.seg(P.z)] - 0.8; tx = clamp(tx, -bw, bw);
     const lead = 0.6;
     o.r = tx > P.x + lead * 0.4; o.l = tx < P.x - lead * 0.4; o.u = ta > P.alt + 0.25; o.d = ta < P.alt - 0.25;
-    o.a = P.mp > 40 && Math.abs(tk.C[this.seg(P.z)]) < 0.003 && !tg;
+    o.pa = P.mp >= T.MP_COST && !P.dashT && Math.abs(tk.C[this.seg(P.z)]) < 0.003 && !tg;
     const L = this.lockOf(); o.pb = !!(L && L.g === 'P');
     return o;
   },
@@ -683,8 +693,11 @@ const G = {
       D.text('MAGIC', x, y - 12, P.mp > 99 ? BP.mg3 : BP.mg2, { sh: BP.ink });
       D.rect(x - 2, y - 2, w + 4, 12, BP.ink); D.rect(x, y, w, 8, BP.mg0);
       const f = Math.round(w * P.mp / 100); D.rect(x, y, f, 8, P.boost > 0.1 ? BP.pk1 : BP.mg1); D.rect(x, y, f, 2, BP.mg3);
-      for (let k = 1; k < 5; k++) D.rect(x + k * w / 5, y, 1, 8, BP.ink);
-      if (P.mp > 40 && !P.boost && (t >> 5) % 3 === 0 && !demo) D.text('BOOST OK', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
+      // the meter in dashes: a notch at each MP_COST, a lit star over each dash that is ready
+      const nd = Math.floor(P.mp / T.MP_COST);
+      for (let k = 1; k * T.MP_COST < 100; k++) D.rect(x + Math.round(k * T.MP_COST / 100 * w) - 1, y - 2, 2, 12, BP.ink);
+      for (let k = 0; k < Math.floor(100 / T.MP_COST); k++) { const sx = x + Math.round((k + 0.5) * T.MP_COST / 100 * w); D.rect(sx - 3, y - 9, 6, 5, BP.ink); D.rect(sx - 2, y - 8, 4, 3, k < nd ? ((t >> 3) % 2 && k === nd - 1 ? BP.gd3 : BP.gd2) : BP.mg0); }
+      if (nd > 0 && !P.boost && (t >> 5) % 3 === 0 && !demo) D.text('DASH OK', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
       // altitude, a little column with the hat
       const ax = 626, ay0 = 300, ay1 = 412;
       D.rect(ax - 1, ay0 - 1, 6, ay1 - ay0 + 2, BP.ink); D.rect(ax, ay0, 4, ay1 - ay0, BP.st1);

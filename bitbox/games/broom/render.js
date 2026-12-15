@@ -19,65 +19,12 @@ function init() {
   cvs = A.cv(BW, BH); ctxB = cvs.getContext('2d'); img = ctxB.createImageData(BW, BH); u32 = new Uint32Array(img.data.buffer); kb = new Uint16Array(BW * BH);
 }
 
-/* ---------------- the sky panorama (per district) ---------------- */
+/* ---------------- the sky panorama (per district, sky.js) ---------------- */
 const PW = 2388, PH = 700, PHOR = 470;   // 2π·f wide: turning the route turns the sky at the same rate as the ground
-let pano = null, panoKey = '';
+let pano = null, panoKey = '', LIVE = null;
 function buildSky(st, si) {
   const key = st.key; if (panoKey === key) return; panoKey = key;
-  const c = A.cv(PW, PH), g = c.getContext('2d'), rnd = A.rndOf(900 + si * 17);
-  const sk = st.sky.map(k => BP[k]);
-  const gr = g.createLinearGradient(0, 0, 0, PHOR);
-  gr.addColorStop(0, sk[0]); gr.addColorStop(0.35, sk[1]); gr.addColorStop(0.65, sk[2]); gr.addColorStop(0.88, sk[3]); gr.addColorStop(1, sk[4]);
-  g.fillStyle = gr; g.fillRect(0, 0, PW, PHOR + 2);
-  // dither the gradient into bands so it reads as a palette sky (16-step bands, ordered dots between)
-  const im = g.getImageData(0, 0, PW, PHOR), d = im.data, BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  for (let y = 0; y < PHOR; y++) for (let x = 0; x < PW; x++) { const o = (y * PW + x) * 4, th = (BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 10; for (let q = 0; q < 3; q++) d[o + q] = Math.max(0, Math.min(255, Math.round((d[o + q] + th) / 10) * 10)); }
-  g.putImageData(im, 0, 0);
-  // a milky band and stars
-  for (let i = 0; i < 1400; i++) { const x = rnd() * PW, y = rnd() * PHOR * 0.92, b = rnd(); g.fillStyle = b < 0.08 ? BP.star : b < 0.4 ? BP.star2 : BP.sky4; g.fillRect(x | 0, y | 0, b < 0.04 ? 2 : 1, b < 0.04 ? 2 : 1); }
-  for (let i = 0; i < 60; i++) { const x = rnd() * PW, y = rnd() * PHOR * 0.7; g.fillStyle = BP.star; g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5); }
-  // wisps of cloud lit by the moon
-  for (let i = 0; i < 26; i++) {
-    const x = rnd() * PW, y = 80 + rnd() * (PHOR - 220), w = 120 + rnd() * 260;
-    for (let k = 0; k < 6; k++) { g.fillStyle = k < 2 ? BP.sky3 : k < 4 ? BP.sky4 : BP.sky5; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x + k * w / 7, y + Math.sin(k) * 4, w / 4, 6 + rnd() * 5, 0, 0, Math.PI * 2); g.fill(); }
-    g.globalAlpha = 1; g.fillStyle = BP.st5; g.fillRect(x, y - 5, w * 0.7, 1);
-  }
-  // the moon (and its halo)
-  const [mx, my, mr] = st.moon, cy = PHOR - my * 4.2;
-  for (let k = 6; k >= 1; k--) { g.globalAlpha = 0.06; g.fillStyle = BP.moon; g.beginPath(); g.arc(mx, cy, mr * (1 + k * 0.45), 0, Math.PI * 2); g.fill(); }
-  g.globalAlpha = 1; g.fillStyle = BP.moon2; g.beginPath(); g.arc(mx, cy, mr, 0, Math.PI * 2); g.fill();
-  g.fillStyle = BP.moon; g.beginPath(); g.arc(mx - mr * 0.12, cy - mr * 0.1, mr * 0.9, 0, Math.PI * 2); g.fill();
-  for (let k = 0; k < 9; k++) { const a = rnd() * 6.28, r = rnd() * mr * 0.7; g.fillStyle = BP.moon2; g.beginPath(); g.arc(mx + Math.cos(a) * r, cy + Math.sin(a) * r, 2 + rnd() * mr * 0.16, 0, Math.PI * 2); g.fill(); }
-  // the far skyline round the horizon (silhouettes with lit windows): roofs and spires, a castle, hills under snow
-  const sil = st.skyline;
-  const hill = (base, amp, col, seed) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, PH); for (let x = 0; x <= PW; x += 8) g.lineTo(x, base - amp * (0.5 + 0.5 * Math.sin(x / PW * Math.PI * 2 * 3 + seed) * Math.sin(x / PW * Math.PI * 2 * 5 + seed * 2))); g.lineTo(PW, PH); g.closePath(); g.fill(); };
-  hill(PHOR - 30, sil === 'snow' ? 90 : 40, sil === 'snow' ? BP.sn0 : BP.sky2, 1.3);
-  if (sil === 'snow') { hill(PHOR - 8, 46, BP.sn1, 2.1); }
-  g.fillStyle = BP.sky1;
-  const bl = sil === 'snow' ? 14 : 70;
-  for (let x = 0; x < PW;) {
-    const w = 14 + rnd() * 30, h = (sil === 'snow' ? 6 : 16) + rnd() * bl * 0.6;
-    g.fillStyle = BP.sky1; g.fillRect(x, PHOR - h, w, h + 2);
-    if (rnd() < 0.5) { g.beginPath(); g.moveTo(x, PHOR - h); g.lineTo(x + w / 2, PHOR - h - w * 0.6); g.lineTo(x + w, PHOR - h); g.fill(); }
-    if (rnd() < 0.07 && sil !== 'snow') { g.fillRect(x + w / 2 - 3, PHOR - h - 70, 6, 70); g.beginPath(); g.moveTo(x + w / 2 - 6, PHOR - h - 70); g.lineTo(x + w / 2, PHOR - h - 100); g.lineTo(x + w / 2 + 6, PHOR - h - 70); g.fill(); }
-    for (let k = 0; k < h / 7; k++) if (rnd() < 0.35) { g.fillStyle = rnd() < 0.8 ? BP.win1 : BP.win2; g.fillRect(x + 2 + rnd() * (w - 4), PHOR - h + 3 + k * 7, 2, 2); }
-    x += w + (sil === 'snow' ? 40 + rnd() * 120 : rnd() * 4);
-  }
-  if (sil === 'castle' || sil === 'clock') {   // the castle / the clock tower far away (they are ahead at the start)
-    const x0 = sil === 'castle' ? 1180 : 1150;
-    g.fillStyle = BP.sky1;
-    if (sil === 'castle') {
-      g.fillRect(x0, PHOR - 130, 220, 130); for (let k = 0; k < 5; k++) { g.fillRect(x0 - 20 + k * 60, PHOR - 200 - (k % 2) * 50, 34, 200); g.beginPath(); g.moveTo(x0 - 26 + k * 60, PHOR - 200 - (k % 2) * 50); g.lineTo(x0 - 3 + k * 60, PHOR - 270 - (k % 2) * 50); g.lineTo(x0 + 20 + k * 60, PHOR - 200 - (k % 2) * 50); g.fill(); }
-      for (let k = 0; k < 40; k++) { g.fillStyle = BP.win2; g.fillRect(x0 + rnd() * 220, PHOR - 30 - rnd() * 200, 3, 4); }
-    } else { g.fillRect(x0, PHOR - 260, 50, 260); g.beginPath(); g.moveTo(x0 - 6, PHOR - 260); g.lineTo(x0 + 25, PHOR - 320); g.lineTo(x0 + 56, PHOR - 260); g.fill(); g.fillStyle = BP.moon; g.beginPath(); g.arc(x0 + 25, PHOR - 220, 16, 0, 6.3); g.fill(); g.fillStyle = BP.ink; g.fillRect(x0 + 24, PHOR - 232, 2, 12); g.fillRect(x0 + 25, PHOR - 221, 9, 2); }
-  }
-  if (sil === 'harbor') { g.fillStyle = BP.sky1; g.fillRect(260, PHOR - 120, 16, 120); g.fillStyle = BP.win3; g.fillRect(260, PHOR - 128, 16, 8); }
-  // below the horizon: the haze of the far town (never seen unless the ground ends)
-  const hz = g.createLinearGradient(0, PHOR - 2, 0, PH); hz.addColorStop(0, sk[4]); hz.addColorStop(1, sk[2]);
-  g.fillStyle = hz; g.globalAlpha = 1; g.fillRect(0, PHOR, PW, PH - PHOR);
-  const pd = g.getImageData(0, 0, PW, PH).data;
-  pano = new Uint32Array(PW * PH);
-  for (let i = 0; i < PW * PH; i++) pano[i] = (255 << 24 | pd[i * 4 + 2] << 16 | pd[i * 4 + 1] << 8 | pd[i * 4]) >>> 0;
+  const r = window.BroomSky.build(st, si); pano = r.pano; LIVE = r.live;
 }
 
 /* ---------------- glow sprites (soft, laid with 'lighter') ---------------- */
@@ -243,12 +190,57 @@ function sky(C, hor, t) {
     for (let x = 0; x < BW; x++) {
       if (u32[o + x] > 1) continue;
       let px = off + x - CX + PW; px %= PW;
-      u32[o + x] = pano[pr + px];
+      u32[o + x] = pano[pr + px]; kb[o + x] = 0;
     }
   }
   // twinkle: a few stars brighten for a moment (cheap: a handful a frame)
   let s = (t * 2654435761) >>> 0;
   for (let n = 0; n < 6; n++) { s = (s * 1103515245 + 12345) >>> 0; const x = s % BW; s = (s * 1103515245 + 12345) >>> 0; const y = s % Math.max(1, (hor - 40) | 0); const q = y * BW + x; if (y > 0 && u32[q] && !kb[q] && x > 1 && x < BW - 2) { u32[q] = 0xffffffff; u32[q - 1] = u32[q + 1] = 0xffd6c4b9; u32[q - BW] = u32[q + BW] = 0xffd6c4b9; } }
+  liveSky(off, hor, t);
+}
+// ---- what moves in the sky (sky.js live): its places are in the panorama, put on the screen with the heading ----
+const SKYK = 65000;   // the glows' depth tag: behind everything drawn
+const sxOf = (px, off) => { let x = px - off + CX; x = ((x % PW) + PW) % PW; if (x > BW + 200) x -= PW; return x; };
+function skyDot(x, y, v) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW || y >= BH) return; const q = y * BW + x; if (kb[q]) return; u32[q] = v; }
+function skyAdd(x, y, r, g, b) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW || y >= BH) return; const q = y * BW + x; if (kb[q]) return; const v = u32[q]; u32[q] = (255 << 24 | Math.min(255, ((v >>> 16) & 255) + b) << 16 | Math.min(255, ((v >>> 8) & 255) + g) << 8 | Math.min(255, (v & 255) + r)) >>> 0; }
+function liveSky(off, hor, t) {
+  const L = LIVE; if (!L) return;
+  const dy = hor - PHOR;
+  for (const m of L.lamps) { const x = sxOf(m.x, off); if (x < -m.r || x > BW + m.r) continue; glows.push({ x, y: m.y + dy, r: m.r, col: m.col, a: m.a || 0.5, k: SKYK }); }
+  // the island lighthouse: its lamp flares as the beam swings round, the beam a wedge of light over the sea
+  for (const b of L.beams) {
+    const x = sxOf(b.x, off), y = b.y + dy; if (x < -400 || x > BW + 400) continue;
+    const a = t * 0.025, ca = Math.cos(a), sa = Math.sin(a), len = 260 * Math.abs(sa) + 30, dir = sa > 0 ? 1 : -1;
+    glows.push({ x, y, r: 6 + 22 * Math.max(0, ca), col: BP.win4, a: 0.95, k: SKYK });
+    if (ca < 0.9) for (let k = 2; k < len; k += 1) { const yy = y + k * 0.06 * (1 - Math.abs(sa)), hw = 1 + k * 0.07, fade = (1 - k / len) * 38 | 0; for (let q = -hw; q <= hw; q += 1) skyAdd(x + dir * k, yy + q, fade, fade, fade * 0.8); }
+  }
+  // sky lanterns, let go from the market, rising and swaying
+  for (const n of L.lanterns) {
+    let y = n.y - t * n.v; y = PHOR - 40 - ((((PHOR - 40 - y) % 400) + 400) % 400);
+    const x = sxOf(n.x + Math.sin(t * 0.01 + n.w) * 6, off), yy = y + dy; if (x < 0 || x >= BW || yy < 0) continue;
+    const fl = (Math.sin(t * 0.3 + n.w * 5) > 0.7) ? 0xff8ae0ff : 0xff3ab2ff;
+    for (let q = 0; q < n.s + 1; q++) { skyDot(x, yy + q, fl); if (n.s > 1) skyDot(x + 1, yy + q, 0xff3ab2ff); }
+    skyDot(x, yy + n.s + 1, 0xff1e76c8);
+    if (n.s > 1) glows.push({ x: x + 1, y: yy + 1, r: 5, col: BP.lamp2, a: 0.5, k: SKYK });
+  }
+  // fireworks over the castle: a burst every so often, its sparks falling and fading
+  for (const f of L.fireworks) {
+    for (let n = 0; n < 3; n++) {
+      const per = 150, ph = t + n * 53, cyc = Math.floor(ph / per), u = ph % per; if (u > 90) continue;
+      let h = Math.imul(cyc * 3 + n, 2654435761) >>> 0; const rr = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296;
+      const px = f.x0 + rr() * (f.x1 - f.x0), py = f.y0 + rr() * (f.y1 - f.y0), x = sxOf(px, off), y = py + dy; if (x < -80 || x > BW + 80) continue;
+      const cols = [[255, 120, 170], [120, 230, 255], [255, 220, 120], [190, 140, 255]], c = cols[(rr() * 4) | 0];
+      if (u < 20) { const yy = y + (20 - u) * 6; for (let q = 0; q < 4; q++) skyAdd(x, yy + q * 2, 120, 100, 60); continue; }
+      const e = (u - 20) / 70, R = 46 * Math.sqrt(e), fall = e * e * 26, fade = Math.max(0, 1 - e);
+      if (u < 26) glows.push({ x, y, r: 40, col: BP.win4, a: 0.6, k: SKYK });
+      const nn = 28;
+      for (let k = 0; k < nn; k++) { const a = k / nn * Math.PI * 2 + cyc, sx = x + Math.cos(a) * R, sy = y + Math.sin(a) * R + fall; for (let q = 0; q < 3; q++) { const tr = q * 0.12, f2 = fade * (1 - q * 0.3); skyAdd(sx - Math.cos(a) * R * tr, sy - Math.sin(a) * R * tr - q, c[0] * f2, c[1] * f2, c[2] * f2); } }
+    }
+  }
+  // a shooting star now and then
+  { const per = 420, u = t % per, cyc = (t / per) | 0; if (u < 26) { let h = Math.imul(cyc + 7, 2654435761) >>> 0; const rr = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296;
+    const x0 = rr() * BW, y0 = 20 + rr() * Math.max(10, hor - 200), vx = (rr() < 0.5 ? -1 : 1) * 9, vy = 3.5;
+    for (let k = 0; k < 18; k++) { const p = u - k * 0.6; if (p < 0) break; const f2 = (1 - k / 18) * (u > 18 ? (26 - u) / 8 : 1); skyAdd(x0 + vx * p, y0 + vy * p, 255 * f2, 245 * f2, 220 * f2); } } }
 }
 // ---- one standing thing ----
 function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
@@ -299,6 +291,12 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
     case 'boat': { const bob = Math.sin(t * 0.04 + i) * 0.08 * s; blit(PR.boat[o.v || 0], x, yb + bob, s, tag, fa); glows.push({ x, y: yb - 5.3 * s + bob, r: 0.9 * s, col: BP.lamp, a: 0.6, k: tag }); return; }
     case 'lighthouse': { blit(PR.lighthouse, x, yb, s, tag, fa); const a = (t * 0.03) % (Math.PI * 2); glows.push({ x, y: yb - 19.6 * s, r: (2.5 + 2 * Math.max(0, Math.cos(a))) * s, col: BP.win3, a: 0.9, k: tag }); return; }
     case 'tower': blit(PR.tower, x, yb, s, tag, fa); return;
+    case 'barrel': case 'crates': case 'bench': case 'snowman': case 'post': case 'woodpile': case 'statue': blit(PR[o.k], x, yb, s, tag, fa); return;
+    case 'planter': blit(PR.planter[o.v || 0], x, yb, s, tag, fa); return;
+    case 'flagpole': blit(PR.flagpole[o.v || 0], x, yb, s, tag, fa); return;
+    case 'fountain': blit(PR.fountain, x, yb, s, tag, fa); glows.push({ x, y: yb - 1.4 * s, r: 2.2 * s, col: BP.mg2, a: 0.25, k: tag }); return;
+    case 'buoy': { const bob = Math.sin(t * 0.05 + o.ph) * 0.1 * s; blit(PR.buoy, x, yb + bob, s, tag, fa); if (((t + o.ph * 20) % 90) < 45) glows.push({ x, y: yb - 1.68 * s + bob, r: 0.9 * s + 3, col: BP.gd2, a: 0.8, k: tag }); return; }
+    case 'floatlamp': { const bob = Math.sin(t * 0.04 + o.ph) * 0.06 * s; blit(PR.floatlamp[o.v], x, yb + bob, s, tag, fa); glows.push({ x, y: yb - 0.45 * s + bob, r: 0.9 * s + 2, col: o.v === 1 ? BP.lamp : o.v === 2 ? BP.pk2 : BP.lamp2, a: 0.7, k: tag }); glows.push({ x, y: yb + 0.3 * s, r: 0.6 * s + 1, col: BP.lamp2, a: 0.35, k: tag }); return; }
     case 'belframe': blit(PR.belframe, x, hor - (gy + o.y + 0.3 - C.y) * s, s, tag, fa); return;
     case 'keep': { blit(PR.keep, x, yb, s, tag, fa); glows.push({ x: x, y: yb - 9.5 * s, r: 3 * s, col: BP.win3, a: 0.6, k: tag }); return; }
     case 'banner': blit(PR.banner, x, yb, s, tag, fa); return;
