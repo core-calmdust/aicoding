@@ -383,6 +383,7 @@ class Roll {
       if (y1 - y0 > 11 && ym > 26) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 8), 10, ym); }
     });
     const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    if (this.drag && this.drag.type === 'vel' && this.drag.rel) { const D = this.drag, x = this.tx(D.held.t), y = vy(D.held.v); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = D.held.v + ((D.dv || 0) ? '  (' + (D.dv > 0 ? '+' : '') + D.dv + ')' : ''), lx = Math.min(W - 100, x + 8), ly = Math.max(18, y - 4), tw = g.measureText(tx).width; g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 15, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
   /* ---------- the volume automation in the lane (track.auto.vol: [[tick, %]], 0-150, 100 as written) ---------- */
@@ -657,13 +658,22 @@ class Roll {
     if (this.S.laneMode === 'vol') return this.autoDown(e);
     const x = e.offsetX, y = e.offsetY; if (x < KEYW || this.echo()) return;
     this.lane.setPointerCapture(e.pointerId); this.app.begin();
+    // a bar of the selected notes grabbed: all the selected notes go up and down together, each from its own velocity
+    // (a click on it changes nothing); anywhere else the drag draws the velocities as before
+    const sel = this.S.sel, held = sel.size > 1 && !e.shiftKey ? this.notes().find(n => sel.has(n) && Math.abs(this.tx(n.t) + 1.5 - x) <= 5) : null;
+    if (held) { this.drag = { type: 'vel', rel: true, y0: y, held, orig: [...sel].map(n => [n, n.v]) }; this.dirty = true; return; }
     this.drag = { type: 'vel', x0: x, y0: y, x1: x, y1: y, line: e.shiftKey };
     this.laneMove(e);
   }
   laneMove(e) {
     if (this.S.laneMode === 'vol' || (this.drag && this.drag.type === 'auto')) return this.autoMove(e);
-    const D = this.drag; if (!D || D.type !== 'vel') return;
+    const D = this.drag; if (!D || D.type !== 'vel') { if (!D && this.S.sel.size > 1) { const x = e.offsetX, sel = this.S.sel; this.lane.style.cursor = x > KEYW && this.notes().some(n => sel.has(n) && Math.abs(this.tx(n.t) + 1.5 - x) <= 5) ? 'ns-resize' : 'default'; } return; }
     const x = e.offsetX, y = e.offsetY, S = this.S;
+    if (D.rel) {
+      const dv = this.laneY(y) - this.laneY(D.y0); D.dv = dv;
+      for (const [n, v] of D.orig) n.v = Math.max(1, Math.min(127, v + dv));
+      this.app.touched(); this.dirty = true; return;
+    }
     const from = D.line ? D.x0 : (D.px != null ? D.px : x), to = x;
     const fy = D.line ? D.y0 : (D.py != null ? D.py : y);
     D.x1 = x; D.y1 = y;
@@ -676,7 +686,7 @@ class Roll {
     }
     D.px = x; D.py = y; this.app.touched(); this.dirty = true;
   }
-  laneUp() { if (this.drag && this.drag.type === 'auto') return this.autoUp(); if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
+  laneUp() { if (this.drag && this.drag.type === 'auto') return this.autoUp(); if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); if (this.app.panel) this.app.panel.refresh(['note']); this.dirty = true; } }
 }
 // the volume line from tA to tB as (tick, value) steps: the points, and a curved segment in pieces `step` ticks long
 function autoPath(P, tA, tB, fn, step) {
