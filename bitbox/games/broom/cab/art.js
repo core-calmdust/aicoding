@@ -313,5 +313,27 @@ function badge() {
     + `<path d="${star(60, 56, 52, 0, 0.5)}" fill="#ffc83a" ${sw(4.5)}/><path d="${star(60, 56, 38, 0, 0.5)}" fill="#ffe27a"/><path d="M60 34A20 20 0 1 0 74 70A16 16 0 1 1 60 34Z" fill="#2a3a8a" ${sw(2.6)}/>`);
 }
 
-window.BROOM_ART = { pechka, susu, owl, parcel: parcelPic, letter, window: window_, ring, balloon, crow, bell, firework, washing, lantern, moon, lever, button, badge, star };
+/* ---------------- a magic star (MAGIC back) and the CHECK POINT gate (more time) ---------------- */
+function mstar() {
+  const [d1, glow] = rg([[0.3, '#7ef0ff', 0.7], [1, '#7ef0ff', 0]]);
+  return svg(120, 120, `<circle cx="60" cy="62" r="58" fill="${glow}"/>`
+    + shaded(star(60, 64, 44, 0, 0.5), '#4ae0f0', '#1a8ab0', 'M60 0L120 0L120 120L60 120Z', { w: 4.5 })
+    + `<path d="${star(56, 60, 22, 0, 0.5)}" fill="#ff9ccb"/><ellipse cx="46" cy="46" rx="6" ry="8" fill="#fff"/>`
+    + twinkle(100, 20, 9, '#e0fcff') + twinkle(18, 96, 7, '#e0fcff'));
+}
+const DOT5 = { C: '01110100011000010000100000100001110', H: '10001100011000111111100011000110001', E: '11111100001000011110100001000011111', K: '10001100101010011000101001001010001',
+  P: '11110100011000111110100001000010000', O: '01110100011000110001100011000101110', I: '01110001000010000100001000010001110', N: '10001110011010110011100011000110001', T: '11111001000010000100001000010000100' };
+function cpgate() {
+  const b = [];
+  for (const x of [22, 198]) b.push(shaded(`M${x - 9} 62L${x + 9} 62L${x + 9} 196L${x - 9} 196Z`, '#8a8ab0', '#5a5a80', `M${x + 2} 50L${x + 20} 50L${x + 20} 200L${x + 2} 200Z`), `<circle cx="${x}" cy="52" r="12" fill="#ffd96a" ${sw(3.5)}/>`);
+  b.push(`<path d="M18 88A92 80 0 0 1 202 88" fill="none" stroke="${OL}" stroke-width="16"/><path d="M18 88A92 80 0 0 1 202 88" fill="none" stroke="#d8902a" stroke-width="10"/><path d="M18 88A92 80 0 0 1 202 88" fill="none" stroke="#ffcf4a" stroke-width="4"/>`);
+  for (let k = 0; k <= 8; k++) { const a = Math.PI * (1 + k / 8); b.push(`<path d="${star(110 + Math.cos(a) * 92, 88 + Math.sin(a) * 80, 8)}" fill="#fff19a" ${sw(2.2)}/>`); }
+  b.push(`<path d="M68 30L68 46M152 30L152 46" stroke="${OL}" stroke-width="3"/>`, shaded('M40 44L180 44L180 76L40 76Z', '#1f7a78', '#13504f', 'M40 66L180 66L180 80L40 80Z', { w: 4 }));
+  const txt = 'CHECK POINT', d = 2.4, w = txt.length * 6 * d - d; let x = 110 - w / 2;
+  for (const ch of txt) { const f = DOT5[ch]; if (f) for (let k = 0; k < 35; k++) if (f[k] === '1') b.push(`<rect x="${(x + (k % 5) * d).toFixed(1)}" y="${(51.6 + ((k / 5) | 0) * d).toFixed(1)}" width="${d}" height="${d}" fill="#fff19a"/>`); x += 6 * d; }
+  b.push(twinkle(110, 128, 12), twinkle(70, 150, 7), twinkle(150, 146, 8));
+  return svg(220, 200, b.join(''));
+}
+
+window.BROOM_ART = { pechka, susu, owl, parcel: parcelPic, letter, window: window_, ring, balloon, crow, bell, firework, washing, lantern, moon, lever, button, badge, star, mstar, cpgate };
 })();
