@@ -69,10 +69,12 @@ $('optGlow').onclick = () => { SET.glow = !SET.glow; saveSet(); applySet(); };
 $('optAhead').onclick = () => { SET.ahead = !SET.ahead; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 $('optTest').onclick = () => { $('optPop').hidden = true; enterTest(); };
-// the music's volume: off with the sound setting, and while the attract runs with DEMO SOUND OFF (SW2, js/service.js)
+// the music's volume: off with the sound setting, and while the attract runs with DEMO SOUND OFF (SW2, js/service.js) and
+// no credit is in (a credit wakes the cabinet: see coinWake)
 let demoMute = null;
+const demoQuiet = () => !!(window.BBSvc && BBSvc.demoOff() && !svc && !game.playing() && view === 'play' && (BBSvc.free() || BBSvc.credits < 1));
 function vol() {
-  const m = !!(window.BBSvc && BBSvc.demoOff() && !svc && !game.playing() && view === 'play');
+  const m = demoQuiet();
   if (m === demoMute) return; demoMute = m;
   Chip.setVol(SET.snd && !m ? 0.9 : 0, SET.snd ? 0.9 : 0);
 }
@@ -653,8 +655,16 @@ function exitTest() {
   if (bootFor(game)) boot.go(); else Chip.play('title');
   dirtyScr = true; hint(); vol();
 }
+// A coin (or SERVICE) dropped into a silent attract (DEMO SOUND OFF): the cabinet goes back to its title and the title song
+// starts from its top, as the board wakes on a credit, rather than unmuting the loop wherever it had got to (こあ2 2026-12-15
+// 「DIPで待機中サウンドをOFFにしてる時…コインを入れたらタイトル曲が最初からなるように」)
+function coinWake(f) {
+  const was = demoQuiet(); f();
+  if (!was || demoQuiet() || boot || wantOP || (has3d && Cab.busy())) return;
+  Chip.release(); Chip.stop(); game.S = game.attractState(); Chip.play('title'); dirtyScr = true; vol();
+}
 // the coin slot on a touch screen (shown while coins are asked for)
-$('btnCoin').onclick = e => { e.stopPropagation(); if (window.BBSvc && !svc) { BBSvc.coin(game.id); dirtyScr = true; hint(); } };
+$('btnCoin').onclick = e => { e.stopPropagation(); if (window.BBSvc && !svc) { coinWake(() => BBSvc.coin(game.id)); dirtyScr = true; hint(); } };
 function doSave() { if (!game.canSave()) return false; GameSave.put(SAVE, { sid: game.S.sid, S: game.snapshot() }); return true; }
 function askQuit(yes, no) {
   if (!game.canSave()) { yes(); return; }
@@ -1069,9 +1079,9 @@ function loop(now) {
       }
       if (IN.p('test') && !boot) { IN.endStep(); enterTest(); break; }
       // the operator's keys: 5 a coin, 9 SERVICE (a credit for nothing); with coins on, a pad's SELECT is the coin too
-      if (IN.p('coin')) { BBSvc.coin(game.id); hint(); }
-      if (IN.p('svc')) { BBSvc.service(); hint(); }
-      if (IN.p('sel') && !BBSvc.free() && view === 'play' && (!game.playing() || game.S.mode === 'continue')) { IN.press.sel = false; BBSvc.coin(game.id); hint(); }
+      if (IN.p('coin')) { coinWake(() => BBSvc.coin(game.id)); hint(); }
+      if (IN.p('svc')) { coinWake(() => BBSvc.service()); hint(); }
+      if (IN.p('sel') && !BBSvc.free() && view === 'play' && (!game.playing() || game.S.mode === 'continue')) { IN.press.sel = false; coinWake(() => BBSvc.coin(game.id)); hint(); }
       if (boot) {   // the boot logo runs in place of the game (any button skips it); it waits while the camera moves
         if (boot.running && !boot.step(IN.p('a') || IN.p('b') || IN.p('st') || IN.p('sel'))) endBoot();
         IN.endStep(); continue;
