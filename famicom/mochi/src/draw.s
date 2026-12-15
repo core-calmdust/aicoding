@@ -5,10 +5,11 @@ dr_rot:   .res 1
 dr_dir:   .res 1           ; +1 / -1 ($FF): the units' order this frame
 dr_i:     .res 1
 dr_n:     .res 1
+dr_pyh:   .res 1           ; Pyon's height over her feet: 16, or 18 on the stage clear's hop
 
 .segment "GAME"
-py_meta_lo: .byte <ms_py_stand, <ms_py_blink, <ms_py_run0, <ms_py_run1, <ms_py_run2, <ms_py_run3, <ms_py_jump, <ms_py_fall, <ms_py_fan, <ms_py_ouch, <ms_py_cheer, <ms_py_climb0, <ms_py_climb1
-py_meta_hi: .byte >ms_py_stand, >ms_py_blink, >ms_py_run0, >ms_py_run1, >ms_py_run2, >ms_py_run3, >ms_py_jump, >ms_py_fall, >ms_py_fan, >ms_py_ouch, >ms_py_cheer, >ms_py_climb0, >ms_py_climb1
+py_meta_lo: .byte <ms_py_stand, <ms_py_blink, <ms_py_run0, <ms_py_run1, <ms_py_run2, <ms_py_run3, <ms_py_jump, <ms_py_fall, <ms_py_fan, <ms_py_ouch, <ms_py_cheer, <ms_py_climb0, <ms_py_climb1, <ms_py_banzai
+py_meta_hi: .byte >ms_py_stand, >ms_py_blink, >ms_py_run0, >ms_py_run1, >ms_py_run2, >ms_py_run3, >ms_py_jump, >ms_py_fall, >ms_py_fan, >ms_py_ouch, >ms_py_cheer, >ms_py_climb0, >ms_py_climb1, >ms_py_banzai
 tg_meta_lo: .byte <ms_tg_idle0, <ms_tg_idle1, <ms_tg_throw, <ms_tg_angry, <ms_tg_fly0, <ms_tg_fly1
 tg_meta_hi: .byte >ms_tg_idle0, >ms_tg_idle1, >ms_tg_throw, >ms_tg_angry, >ms_tg_fly0, >ms_tg_fly1
 it_meta_lo: .byte <ms_kaki, <ms_momo, <ms_taiyaki, <ms_sakura, <ms_carrot
@@ -50,6 +51,8 @@ draw_pyon:
   sta ms_pri
   lda #$ff
   sta ms_pal
+  lda #16
+  sta dr_pyh
   lda p_inv
   beq :+
   lda g_frame
@@ -82,11 +85,12 @@ draw_pyon:
 @nd:
   cmp #M_CLEAR
   bne @play
-  ldx #PYF_STAND
+  ldx #PYF_BANZAI           ; the stage clear: both arms up, hopping 2 px every other 16 frames (the arcade's banzai)
   lda g_t
   and #16
   beq @set
-  ldx #PYF_CHEER
+  lda #18
+  sta dr_pyh
   jmp @set
 @play:
   lda p_st
@@ -165,7 +169,7 @@ draw_pyon:
   sta ms_x
   lda p_y+1
   sec
-  sbc #16
+  sbc dr_pyh
   sta ms_y
   lda #0
   sbc #0

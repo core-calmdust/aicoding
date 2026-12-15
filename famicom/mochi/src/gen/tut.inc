@@ -4,7 +4,7 @@
 tbg1_pal:
   .byte $0F, $25, $30, $2A, $0F, $0A, $1A, $2A, $0F, $0B, $0A, $1A, $0F, $27, $30, $16
 tbg1_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 40, 40, 40, 40, 40, 40, 40, 41
+  .byte 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 41, 41, 41, 41, 41, 41, 41, 42
 tbg1_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -60,7 +60,7 @@ tbg1_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg2_pal:
   .byte $0F, $25, $30, $2A, $0F, $0A, $1A, $2A, $0F, $0B, $0A, $1A, $0F, $27, $30, $16
 tbg2_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 40, 40, 40, 40, 40, 40, 40, 41
+  .byte 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 41, 41, 41, 41, 41, 41, 41, 42
 tbg2_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -116,7 +116,7 @@ tbg2_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg3_pal:
   .byte $0F, $25, $30, $2A, $0F, $0A, $1A, $2A, $0F, $0B, $0A, $1A, $0F, $27, $30, $16
 tbg3_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 40, 40, 40, 40, 40, 40, 40, 41
+  .byte 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 41, 41, 41, 41, 41, 41, 41, 42
 tbg3_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -172,7 +172,7 @@ tbg3_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg4_pal:
   .byte $0F, $25, $30, $2A, $0F, $06, $16, $27, $0F, $00, $16, $06, $0F, $00, $30, $16
 tbg4_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 40, 40, 40, 40, 40, 40, 40, 40, 52
+  .byte 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 41, 41, 41, 41, 41, 41, 41, 41, 53
 tbg4_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -229,7 +229,7 @@ tbg4_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg5_pal:
   .byte $0F, $25, $30, $2A, $0F, $06, $16, $27, $0F, $00, $16, $06, $0F, $00, $30, $16
 tbg5_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 40, 40, 40, 40, 40, 40, 40, 40, 52
+  .byte 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 41, 41, 41, 41, 41, 41, 41, 41, 53
 tbg5_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -285,7 +285,7 @@ tbg5_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg6_pal:
   .byte $0F, $25, $30, $2A, $0F, $06, $16, $27, $0F, $00, $16, $06, $0F, $00, $30, $16
 tbg6_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 40, 40, 40, 40, 40, 40, 40, 40, 52
+  .byte 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 41, 41, 41, 41, 41, 41, 41, 41, 53
 tbg6_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -341,7 +341,7 @@ tbg6_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg7_pal:
   .byte $07, $25, $30, $2A, $07, $0F, $17, $38, $07, $0F, $17, $27, $07, $0F, $30, $16
 tbg7_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 63, 64, 64, 65, 65, 66, 66, 67
+  .byte 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 64, 65, 65, 66, 66, 67, 67, 68
 tbg7_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -397,7 +397,7 @@ tbg7_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg8_pal:
   .byte $07, $25, $30, $2A, $07, $0F, $17, $38, $07, $0F, $17, $27, $07, $0F, $30, $16
 tbg8_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 63, 64, 64, 65, 65, 66, 66, 67
+  .byte 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 64, 65, 65, 66, 66, 67, 67, 68
 tbg8_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -453,7 +453,7 @@ tbg8_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg9_pal:
   .byte $0F, $25, $30, $2A, $0F, $08, $18, $28, $0F, $08, $18, $16, $0F, $00, $30, $16
 tbg9_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 40, 40, 40, 40, 40, 40, 40, 40, 78
+  .byte 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 41, 41, 41, 41, 41, 41, 41, 41, 79
 tbg9_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -509,7 +509,7 @@ tbg9_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo,
 tbg10_pal:
   .byte $0F, $25, $30, $2A, $0F, $00, $28, $30, $0F, $00, $10, $30, $0F, $00, $30, $16
 tbg10_banks:   ; R0, R1, 8 x R2 (dango bob), 8 x R3 (conveyor phase x glass, the play field), R3 of the HUD
-  .byte 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 40, 89, 40, 89, 40, 89, 40, 89, 90
+  .byte 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 41, 90, 41, 90, 41, 90, 41, 90, 91
 tbg10_nt:
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
   .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
@@ -601,7 +601,7 @@ tbg10_alt:   ; n, then per entry: kind (0 spring, 1 mortar), cells, NT hi, NT lo
 capr_tab: .byte 3, 9, 9, 9, 9, 9, 11, 9, 11, 11, 11   ; per g_tut: the first split (the band under the caption; 3: the HUD only)
 lvl_bank: .byte 3, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 9, 9, 9, 9, 9   ; per level id: the bank of its background
 .segment "TUT"
-cap_bk_ja: .byte 94, 96, 98, 94, 97, 98, 94, 95, 98, 94, 97, 98, 94, 97, 98, 94, 98, 100, 94, 96, 99, 94, 97, 99, 94, 96, 98, 94, 95, 96
+cap_bk_ja: .byte 95, 97, 99, 95, 98, 99, 95, 96, 99, 95, 98, 99, 95, 98, 99, 95, 99, 101, 95, 97, 100, 95, 98, 100, 95, 97, 99, 95, 96, 97
 cap_lo_ja: .byte <cap1_ja, <cap2_ja, <cap3_ja, <cap4_ja, <cap5_ja, <cap6_ja, <cap7_ja, <cap8_ja, <cap9_ja, <cap10_ja
 cap_hi_ja: .byte >cap1_ja, >cap2_ja, >cap3_ja, >cap4_ja, >cap5_ja, >cap6_ja, >cap7_ja, >cap8_ja, >cap9_ja, >cap10_ja
 cap1_ja:   ; screen row, column, n, tiles
@@ -672,7 +672,7 @@ fin_ja:
   .byte 6, 5, 22, 85, 158, 0, 0, 82, 83, 56, 57, 116, 117, 152, 0, 31, 32, 113, 114, 149, 71, 7, 8, 126, 0
   .byte 7, 5, 22, 159, 86, 90, 91, 157, 84, 58, 59, 118, 188, 153, 154, 33, 34, 115, 187, 45, 150, 9, 10, 127, 0
   .byte $FF
-cap_bk_en: .byte 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100, 94, 99, 100
+cap_bk_en: .byte 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101, 95, 100, 101
 cap_lo_en: .byte <cap1_en, <cap2_en, <cap3_en, <cap4_en, <cap5_en, <cap6_en, <cap7_en, <cap8_en, <cap9_en, <cap10_en
 cap_hi_en: .byte >cap1_en, >cap2_en, >cap3_en, >cap4_en, >cap5_en, >cap6_en, >cap7_en, >cap8_en, >cap9_en, >cap10_en
 cap1_en:   ; screen row, column, n, tiles
