@@ -1069,6 +1069,10 @@ const G = {
     for (const h of S.hv) if (!h.wait) { D.rect(h.x - cam - 2, h.y - 2, 5, 5, '1'); D.rect(h.x - cam - 1, h.y - 1, 3, 3, (f >> 1) & 1 ? 'l' : 'm'); D.px(h.x - cam - h.vx * 0.6, h.y - h.vy * 0.6, 'n'); }
     for (const fx of S.fx) if (fx.k !== 'wreck' && fx.k !== 'fall') this.drawFx(fx, cam);
     for (const b of S.eb) this.drawBullet(b, cam);
+    // the bolt: a see-through glow round it in the wet air, then the stroke itself
+    for (const b of S.bolts) if (b.t >= 70 && b.t < 84 && b.path) { const g = D.g, k = 1 - (b.t - 70) / 14; g.save(); g.globalCompositeOperation = 'screen'; g.lineJoin = 'round';
+      for (const [lw, c, a] of [[22, '4', 0.18], [12, 'x', 0.22], [6, '6', 0.35]]) { g.strokeStyle = BB.PAL[c]; g.globalAlpha = a * k; g.lineWidth = lw; g.beginPath(); b.path.forEach(([x, y], i) => i ? g.lineTo(x + 0.5, y) : g.moveTo(x + 0.5, y)); g.stroke(); }
+      g.restore(); }
     for (const b of S.bolts) if (b.t >= 70 && b.t < 84 && b.path) { for (let i = 1; i < b.path.length; i++) { line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], '7', 3); line(b.path[i - 1][0], b.path[i - 1][1], b.path[i][0], b.path[i][1], b.t & 2 ? 'x' : '6'); } }
     SC.front(def, cam, f, this.camR);
     // the turrets' sight while anchored
@@ -1077,8 +1081,9 @@ const G = {
     // warnings: planes coming from behind
     for (const w of S.warn) this.drawWarn(w);
     for (const p of S.pops) D.text(p.n, p.x - cam, p.y - 8, p.c, { a: 'c' });
-    if (S.flash) for (let y = 0; y < PH; y += 2) D.rect(0, y, SW, 1, '7');
-    if (S.storm > 0 && S.storm > 5) for (let y = 0; y < PH; y += 3) D.rect(0, y, SW, 1, '6');
+    // the white of a broadside and the lightning over the sky: see-through flashes over everything (bitbox-spec §2; were lines)
+    { const g = D.g, a = (S.flash ? 0.3 : 0) + (S.storm > 5 ? 0.12 + 0.05 * (S.storm - 5) : 0);
+      if (a > 0) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(0.6, a); D.rect(0, 0, SW, PH, S.flash ? '7' : '6'); g.restore(); } }
     if (S.boss && S.boss.st !== 'enter') { const B = S.boss; D.rect(110, 2, 100, 4, '1'); D.rect(110, 2, Math.ceil(100 * B.hp / B.max), 4, B.hp < B.max * 0.3 ? 'p' : 'n'); D.frame(109, 1, 102, 6, '9'); }
   },
   // planes coming from behind (こあ2 2026-12-15「敵が後ろから来る時のWARNINGをもっとかっこよく」): a hazard-striped WARNING plate slides
@@ -1345,7 +1350,9 @@ const G = {
       case 'shock': { const k = 1 - fx.t / fx.L, r = fx.r * (1 - (1 - k) * (1 - k)); ring(x, y, r, k < 0.4 ? '7' : k < 0.7 ? '6' : '8', k < 0.5 ? 1 : 2); break; }
       case 'smoke': { const r = fx.t > 20 ? 1 : fx.t > 10 ? 2 : 3; ell(x, y, r, r, fx.t > 10 ? fx.c : (fx.c === '1' ? '2' : '8')); break; }
       case 'fire': D.px(x, y, fx.t > 10 ? 'l' : fx.t > 5 ? 'n' : 'o'); D.px(x, y - 1, fx.t > 8 ? 'm' : 'o'); break;
-      case 'flash': { const r = fx.r * (1 - fx.t / 18); disc(x, y, Math.max(1, Math.round(r * 0.6)), fx.t > 8 ? '7' : 'l'); ring(x, y, r, fx.t > 6 ? 'm' : 'o', 1); break; }
+      case 'flash': { const r = fx.r * (1 - fx.t / 18), k = Math.min(1, fx.t / 8);
+        SC.zGlow(x, y, fx.r * 2.4 * (1.1 - k * 0.3), [[0, 'l', 0.55 * k], [0.35, 'n', 0.3 * k], [1, 'o', 0]]);   // the blast lights the air round it (translucent)
+        disc(x, y, Math.max(1, Math.round(r * 0.6)), fx.t > 8 ? '7' : 'l'); ring(x, y, r, fx.t > 6 ? 'm' : 'o', 1); break; }
       case 'hitF': if (fx.t > 4) { disc(x, y, 3, '7'); } else ring(x, y, 4, 'n', 1); break;
       case 'muz': { const a = fx.a; D.px(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 'l'); if (fx.t > 2) { disc(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2, '7'); } break; }
       case 'muzB': disc(x + Math.cos(fx.a) * 3, y + Math.sin(fx.a) * 3, fx.t > 3 ? 4 : 2, fx.t > 3 ? '7' : 'l'); ring(x, y, 8 - fx.t, 'n', 2); break;
