@@ -155,7 +155,7 @@ Object.assign(G, {
     if (!kB.dead && cyc === 70) for (let i = 0; i < 3; i++) setTimeout0(this, 7 * i, () => !kB.dead && keel(kB));
     if (!top.dead && B.t % Math.round(190 * fm) === phz(Math.round(190 * fm), 100)) { this.spread(top.x - 10, top.y - 2, 5, 0.22, 'ebulB', 0.95); if (L >= 3) setTimeout0(this, 22, () => !top.dead && this.spread(top.x - 10, top.y - 2, 4, 0.22, 'ebulB', 0.95)); Chip.sfx('pop'); }
     // the mine racks: three kite mines dropped behind the ship's path (they float, then burst when shot)
-    if (B.t % Math.round(520 * fm) === phz(Math.round(520 * fm), 300)) { for (let i = 0; i < 3; i++) this.S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'kite', x: S.cam + B.sx - 40 - i * 34, y: 40 + i * 50, vx: 0, vy: 0, hp: 3, t: 0, face: -1, y0: 40 + i * 50, flash: 0 }); Chip.sfx('drop'); }
+    if (B.t % Math.round(520 * fm) === phz(Math.round(520 * fm), 300)) { for (let i = 0; i < 3; i++) this.S.en.push({ id: (S.eid = (S.eid || 0) + 1), k: 'kite', x: S.cam + B.sx - 40 - i * 34, y: 40 + i * 50, vx: 0, vy: 0, hp: 3, t: 0, face: -1, y0: 40 + i * 50, flash: 0, rise: 80 + i * 12, riseN: 80 + i * 12 }); Chip.sfx('drop'); }
     // GNATs launched to come round behind the ALBATROSS
     if (B.t % Math.round(700 * fm) === phz(Math.round(700 * fm), 450)) { S.warn.push({ y: S.P.y < 106 ? 160 : 50, t: 0 }); Chip.sfx('alert'); }
     if (top.dead && kA.dead && kB.dead && B.t % Math.round(70 * fm) === 0) { this.spread(br.x - 10, br.y, 3, 0.3, 'ebul', 1.1); Chip.sfx('pop'); }
