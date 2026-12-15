@@ -61,6 +61,7 @@ const G = {
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0 }; },
   playing() { const m = this.S && this.S.mode; return !!m && !['title', 'cast', 'scores', 'demo', 'howto'].includes(m); },
+  noPause: ['entry', 'select', 'continue', 'story', 'intro', 'ending'],   // START advances the story there instead of pausing
   canSave() { const m = this.S && this.S.mode; return !this.S.tut && !this.S.demo && (m === 'play' || m === 'intro'); },
   snapshot() { return JSON.parse(JSON.stringify(this.S)); },
   restore(S) { this.S = S; this.lv = null; this.level(); },
@@ -92,7 +93,7 @@ const G = {
     S.P = { x: s0.x, y: s0.y, a: s0.a, vx: 0, vy: 0, sp: 0, sv: 0, dashT: 0, hitT: 0, drift: 0, mp: 68, rev: 0, dashN: 0, bump: 0, sk: 0 };
     S.done = 0; S.quota = st.quota; S.ride = null; S.board = null; S.alight = null; S.wait = []; S.spawnT = 0;
     S.fx = []; S.msg = []; S.crash = 0; S.perfect = 0; S.tips = 0; S.fares = 0; S.near = {}; S.stT = 0; S.tick = -1; S.shake = 0;
-    S.cam = { x: s0.x - Math.cos(s0.a) * T.CAM_BACK, y: s0.y - Math.sin(s0.a) * T.CAM_BACK, a: s0.a, h: T.EYE, hor: T.HOR, roll: 0, shx: 0, shy: 0 };
+    S.cam = { x: s0.x - Math.cos(s0.a) * T.CAM_BACK, y: s0.y - Math.sin(s0.a) * T.CAM_BACK, a: s0.a, h: T.EYE, hor: T.HOR, roll: 0, near: 0, shx: 0, shy: 0 };
     S.wisp = { x: s0.x + Math.cos(s0.a) * 3, y: s0.y + Math.sin(s0.a) * 3, z: 0.9 };
     // the traffic and the things in the way
     S.cars = []; S.hz = [];
@@ -191,7 +192,8 @@ const G = {
     let vf = P.vx * ca + P.vy * sa, vl = -P.vx * sa + P.vy * ca;
     if (frozen) { vf *= 0.85; vl *= 0.7; }
     else {
-      const top = P.hitT > 0 ? T.VMAX * 0.45 : P.dashT > 0 ? T.VDASH : T.VMAX;
+      let top = P.hitT > 0 ? T.VMAX * 0.45 : P.dashT > 0 ? T.VDASH : T.VMAX;
+      if (S.tut && S.tut.i < 3 && !P.dashT) top *= S.tut.i === 0 ? 0.6 : 0.78;   // the first lessons: a gentler cab
       if (brake) {
         if (vf > 0.006) vf = Math.max(0, vf - T.BRAKE);
         else { P.rev = 1; vf = Math.max(-T.REV, vf - 0.0026); }
@@ -219,6 +221,10 @@ const G = {
     l2 *= drifting ? T.DRIFT_GRIP : T.GRIP;
     P.vx = c2 * f2 - s2 * l2; P.vy = s2 * f2 + c2 * l2;
     if (drifting && spd > 0.06) { P.mp = Math.min(100, P.mp + T.SP_DRIFT); if ((S.t & 3) === 0) this.fx({ k: 'smoke', wx: P.x - c2 * 0.45, wy: P.y - s2 * 0.45, life: 34 }); if (!P.sk) { Chip.sfx('skid'); P.sk = 1; } } else P.sk = 0;
+    // never left inside a wall (a knock from a road block can push it there): out to the nearest free spot
+    if (!TW.free(Tn, P.x, P.y, T.R)) {
+      out: for (let r = 0.1; r <= 1.2; r += 0.1) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, qx = P.x + Math.cos(a) * r, qy = P.y + Math.sin(a) * r; if (TW.free(Tn, qx, qy, T.R)) { P.x = qx; P.y = qy; break out; } }
+    }
     // move, against the walls
     const nx = P.x + P.vx, ny = P.y + P.vy;
     if (TW.free(Tn, nx, ny, T.R)) { P.x = nx; P.y = ny; }
@@ -368,7 +374,7 @@ const G = {
         const ax = e.h ? 0.8 : 0.3, ay = e.h ? 0.3 : 0.8;
         if (Math.abs(P.x - h.x) < ax + T.R && Math.abs(P.y - h.y) < ay + T.R && h.hit <= 0) {
           if (P.dashT > 0) { h.hit = 30; S.score += 200; this.pop('+200', h.x, h.y, TP.gh3); Chip.sfx('phase'); }
-          else { const sp0 = Math.hypot(P.vx, P.vy); P.x -= P.vx * 2; P.y -= P.vy * 2; P.vx *= -0.3; P.vy *= -0.3; h.hit = 30; if (sp0 > 0.03) this.crash('haz'); }
+          else { const sp0 = Math.hypot(P.vx, P.vy), bx = P.x - P.vx * 2, by = P.y - P.vy * 2; if (TW.free(Tn, bx, by, T.R)) { P.x = bx; P.y = by; } P.vx *= -0.3; P.vy *= -0.3; h.hit = 30; if (sp0 > 0.03) this.crash('haz'); }
         }
         continue;
       }
@@ -520,7 +526,11 @@ const G = {
     let back = T.CAM_BACK + (P.dashT > 0 ? 0.25 : 0);
     // pulled in where a wall is behind the cab
     let cx = P.x - Math.cos(C.a) * back, cy = P.y - Math.sin(C.a) * back;
-    for (let k = 0; k < 8 && !TW.free(Tn, cx, cy, 0.12); k++) { back *= 0.78; cx = P.x - Math.cos(C.a) * back; cy = P.y - Math.sin(C.a) * back; }
+    // a wall behind the cab: the camera keeps its distance (the cab stays in view) and the walls nearer than the first
+    // free point on the way to the cab are not drawn
+    let near = 0;
+    if (!TW.free(Tn, cx, cy, 0.12)) { near = back; for (let k = 1; k <= 20; k++) { const b = back * (1 - k / 20); if (TW.free(Tn, P.x - Math.cos(C.a) * b, P.y - Math.sin(C.a) * b, 0.12)) { near = (back - b) * 1.0 + 0.05; break; } } }
+    C.near += (near - (C.near || 0)) * (near > (C.near || 0) ? 1 : 0.2);
     C.x = cx; C.y = cy; C.back = back;
     C.h = T.EYE;
     C.roll += (clamp(-P.sv * spd * 3.2, -0.06, 0.06) - C.roll) * 0.12;
@@ -632,7 +642,7 @@ const G = {
     let vt = T.VMAX;
     if (bend > 0.5) vt = 0.085; if (Math.abs(err) > 0.9) vt = 0.05;
     if (dist >= 0 && dist <= 4) vt = Math.min(vt, 0.02 + dTg * 0.03);
-    if (dTg < 0.6) vt = 0;
+    if (dTg < 0.28) vt = 0;
     // a car close ahead: slow
     for (const c of S.cars) { const rx = c.x - P.x, ry = c.y - P.y, al = rx * Math.cos(P.a) + ry * Math.sin(P.a), ac = Math.abs(-rx * Math.sin(P.a) + ry * Math.cos(P.a)); if (al > 0 && al < 1.6 && ac < 0.5 && P.dashT <= 0) vt = Math.min(vt, 0.03); }
     o.b = spd > vt + 0.008;
@@ -816,7 +826,7 @@ const G = {
       K().big(String(sec).padStart(2, '0'), cx + wob, 24, { s: 4, fill: low ? [TP.rd4, TP.rd3] : [TP.gh4, TP.gh3, TP.gh2], ol: TP.ink, ow: 2, sh: TP.ink, sd: 2, a: 'c' });
     }
     // the souls brought home: a row of little ghosts
-    {
+    if (!S.tut) {
       const n = S.quota, x0 = 624 - n * 22;
       D.text('SOULS', 624, 12, TP.gh3, { a: 'r', sh: TP.ink });
       for (let k = 0; k < n; k++) { const on = k < S.done; this.soul(ctx, x0 + k * 22, 26, on, t + k * 7); }
@@ -839,10 +849,28 @@ const G = {
       D.text(String(kmh).padStart(3, ' '), x + 184, y - 12, TP.white, { s: 2, a: 'r', sh: TP.ink }); D.text('KM/H', x + 188, y - 4, TP.st5, { sh: TP.ink });
     }
     this.drawMap(ctx);
+    // closing in on a pillar: a gauge of how near its middle the cab is (stop in the gold for a PERFECT STOP)
+    if (!demo && !S.board && !S.alight) {
+      const tg = this.target(), d = tg ? Math.hypot(tg.x - P.x, tg.y - P.y) : 9, FAR = 2.6;
+      if (d < FAR) {
+        const x0 = 200, w = 240, y = S.tut ? 222 : 112, px = v => x0 + Math.round(w * (1 - v / FAR)), cx = px(d);
+        D.rect(x0 - 2, y - 2, w + 4, 12, TP.ink); D.rect(x0, y, w, 8, TP.st1);
+        D.rect(px(T.STOP_R), y, px(0) - px(T.STOP_R), 8, TP.gh1); D.rect(px(T.PERFECT_R), y, px(0) - px(T.PERFECT_R), 8, TP.gd2);
+        D.rect(px(T.PERFECT_R), y, px(0) - px(T.PERFECT_R), 2, TP.gd3);
+        D.rect(cx - 4, y - 7, 9, 5, TP.ink); D.rect(cx - 3, y - 6, 7, 3, TP.white); D.rect(cx - 1, y - 3, 3, 14, TP.ink); D.rect(cx, y - 3, 1, 13, TP.white);
+        const inP = d < T.PERFECT_R, inS = d < T.STOP_R;
+        if (!inP || (t >> 2) & 1) D.text(inP ? 'STOP NOW!' : inS ? 'STOP HERE' : 'SLOW DOWN', 320, y + 14, inP ? TP.gd3 : inS ? TP.gh3 : TP.cream, { a: 'c', sh: TP.ink });
+      }
+    }
     // the next turn
     if (S.turn && !S.board && !S.alight && (t >> 3) % 4 !== 0) {
-      const txt = S.turn === 2 ? 'TURN BACK' : S.turn > 0 ? 'TURN RIGHT ▶' : '◀ TURN LEFT';
-      D.text(txt, 320, 74, TP.wisp || '#ffd25a', { a: 'c', s: 2, sh: TP.ink });
+      const txt = S.turn === 2 ? 'TURN BACK' : S.turn > 0 ? 'TURN RIGHT' : 'TURN LEFT', col = TP.wisp || '#ffd25a', hw = txt.length * 8;
+      D.text(txt, 320, 74, col, { a: 'c', s: 2, sh: TP.ink });
+      if (S.turn !== 2) {   // a drawn arrowhead on the side to turn to (the font has none)
+        const d = S.turn > 0 ? 1 : -1, ax = 320 + d * (hw + 16);
+        for (let k = 0; k < 8; k++) { const xx = ax + d * (k - 4) * 2 - (d < 0 ? 1 : 0), hh = 16 - k * 2; D.rect(xx - 1, 74 + 8 - hh / 2 - 1, 4, hh + 2, TP.ink); }
+        for (let k = 0; k < 8; k++) { const xx = ax + d * (k - 4) * 2, hh = 14 - k * 2; if (hh > 0) D.rect(xx, 74 + 8 - hh / 2, 2, hh, col); }
+      }
     }
     for (const m of S.msg) {
       const k = m.t / m.life, a = m.t < 6 ? m.t / 6 : k > 0.8 ? (1 - k) / 0.2 : 1, rise = m.size ? 0 : k * 24;
@@ -865,11 +893,11 @@ const G = {
   },
   drawFare(ctx, demo) {
     const S = this.S, Tn = this.level().T, t = S.t;
-    const x = 12, y = 64, w = 212, h = 64;
+    const x = 12, y = S.tut ? 194 : 64, w = 212, h = 64;   // (under the lesson's box in the driving school)
     if (!S.ride && !S.board) {
       if (S.alight || demo) return;
       if ((t >> 5) % 4 === 3) return;
-      D.text(S.wait.length ? 'FOLLOW HINOKO TO A FARE' : 'LOOKING FOR FARES…', 320, 452, TP.gh3, { a: 'c', sh: TP.ink });
+      D.text(S.wait.length ? 'FOLLOW HINOKO TO A FARE' : 'LOOKING FOR FARES…', 364, 452, TP.gh3, { a: 'c', sh: TP.ink });
       return;
     }
     D.rect(x, y, w, h, TP.ink); D.rect(x + 2, y + 2, w - 4, h - 4, TP.vi0); D.rect(x + 2, y + 2, w - 4, 2, TP.vi2);

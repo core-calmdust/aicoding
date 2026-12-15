@@ -202,7 +202,7 @@ G.drawFin = function (t) {
   sparkles(t, 250, 130, 140, 110, 5, 9, TP.gd3);
   if (t > 50) {
     D.text('FINAL SCORE', 320, 260, TP.gd2, { a: 'c', s: 2, sh: TP.ink });
-    big(String(S.score || 0).padStart(8, '0'), 320, 284, BIG('cream', 3, { a: 'c' }));
+    big(String(S.score || 0).padStart(8, '0'), 320, 288, BIG('cream', 3, { a: 'c' }));
     D.text('CONTINUES ' + (S.conts || 0) + '   MODE ' + String(S.gm || 'normal').toUpperCase(), 320, 322, TP.st6, { a: 'c', sh: TP.ink });
   }
   if (t > 90) {
@@ -425,11 +425,16 @@ G.drawTitle = function () {
   const kl = outB(k01(t, 10, 40)), L = logoCv();
   g.drawImage(L, 20, 13 - Math.round((1 - kl) * 230));
   if (t > 40) {
-    if (this.lang === 'ja' && window.TaxiJP) { const j = jcan(this.tr('txTitle'), TP.cream); g.imageSmoothingEnabled = false; g.drawImage(j, 320 - j.lw, 222, (j.lw + 2) * 2, 36); }
+    if (this.lang === 'ja' && window.TaxiJP) {   // a dark plate, a full outline and the letters at exactly x2
+      const j = jcan(this.tr('txTitle'), TP.cream), o = jcan(this.tr('txTitle'), TP.ink), w = (j.lw + 2) * 2, x = 320 - j.lw;
+      g.imageSmoothingEnabled = false; g.globalAlpha = 0.72; g.fillStyle = TP.ink; g.fillRect(x - 14, 219, w + 24, 42); g.fillRect(x - 10, 216, w + 16, 48); g.globalAlpha = 1;
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 2]]) g.drawImage(o, x + dx, 222 + dy, w, 36);
+      g.drawImage(j, x, 222, w, 36);
+    }
     else D.text('NIGHT OF LANTERNS', 320, 228, TP.cream, { a: 'c', s: 2, sh: TP.ink });
   }
   sparkles(t, 40, 10, 560, 200, 5, 4, TP.gh3);
-  D.text('HI-SCORE', 320, 266, TP.cb4, { a: 'c', sh: TP.ink }); D.text(String(this.hiScore()).padStart(8, '0'), 320, 278, TP.white, { a: 'c', s: 2, sh: TP.ink });
+  D.text('HI-SCORE', 320, 276, TP.cb4, { a: 'c', sh: TP.ink }); D.text(String(this.hiScore()).padStart(8, '0'), 320, 288, TP.white, { a: 'c', s: 2, sh: TP.ink });
   if (t > 60 && blink(t)) big(BB.startTxt(), 320, 330, BIG('cream', 3, { a: 'c' }));
   D.text('© 2026 CALMDUST', 320, 462, TP.cream, { a: 'c', sh: TP.ink });
   D.text(BB.coinTxt(), 628, 462, TP.st5, { a: 'r', sh: TP.ink });

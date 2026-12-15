@@ -70,7 +70,7 @@ Object.assign(G, {
   drawTut() {
     const S = this.S, tu = S.tut, L = TUT[tu.i], g = D.g;
     if (S.mode === 'intro') return;
-    const P = this.para(this.tutText(), 520), lh = 24, h = P.l.length * lh + 44, w = 560, x = 40, y = 140;
+    const P = this.para(this.tutText(), 520), lh = 24, h = P.l.length * lh + 44, w = 560, x = 40, y = 100;
     g.fillStyle = TP.ink; g.fillRect(x - 3, y - 3, w + 6, h + 6);
     g.fillStyle = tu.ok ? TP.vi1 : TP.sky1; g.fillRect(x, y, w, h); K().dith(x, y, w, h, TP.ink, 5);
     g.fillStyle = tu.ok ? TP.gd2 : TP.cb3; g.fillRect(x, y, w, 2); g.fillRect(x, y + h - 2, w, 2);

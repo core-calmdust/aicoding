@@ -23,16 +23,16 @@ const STAGES = [
     time: 60, quota: 4, carsN: 3, hazN: 4, candle: 1.25, fog: [22, 26, 54], sky: 'row',
     places: [['TEAHOUSE', 'teahouseL'], ['BATHHOUSE', 'bathL'], ['TOFU SHOP', 'tofuL'], ['SHRINE', 'shrineL'], ['LANTERN MAKER', 'lanternL']] },
   { key: 'canal', name: 'CANAL SIDE', jp: '運河通り', seed: 2203, size: 40, spacing: [4, 6], wide: [1], drop: 0.12, styles: ['brick', 'warehouse', 'stone', 'brick2'], hts: [2, 3], ground: 'asph', feature: 'canal',
-    time: 62, quota: 5, carsN: 5, hazN: 6, candle: 1.12, fog: [16, 30, 52], sky: 'canal',
+    time: 66, quota: 5, carsN: 5, hazN: 6, candle: 1.12, fog: [16, 30, 52], sky: 'canal',
     places: [['FISH MARKET', 'fishL'], ['WAREHOUSE 13', 'whL'], ['LIGHTHOUSE', 'lightL'], ['BOATHOUSE', 'boatL'], ['CUSTOMS', 'customsL']] },
   { key: 'fest', name: 'FESTIVAL AVENUE', jp: 'お祭り大通り', seed: 3307, size: 40, spacing: [4, 5], wide: [1, 3], drop: 0.08, styles: ['shop', 'shop2', 'machiya', 'stone'], hts: [1, 3], ground: 'asph', feature: 'festival',
-    time: 64, quota: 6, carsN: 5, hazN: 9, candle: 1.0, fog: [40, 18, 52], sky: 'fest',
+    time: 72, quota: 6, carsN: 5, hazN: 9, candle: 1.0, fog: [40, 18, 52], sky: 'fest',
     places: [['THEATER', 'theaterL'], ['MASK SHOP', 'maskL'], ['TAIKO STAGE', 'taikoL'], ['SWEETS', 'sweetsL'], ['GOLDFISH', 'fishpondL']] },
   { key: 'hill', name: 'HOLLOW HILL', jp: 'うつろ坂', seed: 4409, size: 40, spacing: [4, 6], wide: [], drop: 0.16, styles: ['manor', 'stone', 'kura', 'cottage'], hts: [1, 2], ground: 'dirt', feature: 'cemetery',
-    time: 66, quota: 6, carsN: 4, hazN: 9, candle: 0.95, fog: [24, 34, 40], sky: 'hill',
+    time: 74, quota: 6, carsN: 4, hazN: 9, candle: 0.95, fog: [24, 34, 40], sky: 'hill',
     places: [['CHAPEL', 'chapelL'], ['MANSION', 'mansionL'], ['OLD MILL', 'millL'], ['CROW INN', 'innL'], ['GATEHOUSE', 'gateL']] },
   { key: 'tower', name: 'CLOCKTOWER HEIGHTS', jp: '時計塔の丘', seed: 5521, size: 42, spacing: [4, 5], wide: [2], drop: 0.06, styles: ['grand', 'stone', 'brick', 'grand2'], hts: [3, 5], ground: 'asph', feature: 'tower',
-    time: 70, quota: 7, carsN: 8, hazN: 10, candle: 0.9, fog: [30, 22, 60], sky: 'tower',
+    time: 80, quota: 7, carsN: 8, hazN: 10, candle: 0.9, fog: [30, 22, 60], sky: 'tower',
     places: [['STATION', 'stationL'], ['GRAND HOTEL', 'hotelL'], ['MUSEUM', 'museumL'], ['OPERA', 'operaL'], ['CLOCK TOWER', 'clockL']] },
 ];
 // the driving school: a small loop of streets with one crossing, no traffic until the lesson asks for it
@@ -234,10 +234,14 @@ function build(si, tut) {
   for (const p of props) if (p.solid) solidP.push(p);
 
   // ---- where the cab starts: a long straight street near the middle, heading along it ----
-  let start = null;
+  // (the open road ahead is counted to the first wall, past the crossings: the driving school wants the longest)
+  let start = null, bestRun = -1;
+  const runOf = c => { let n = 0, x = c.x, y = c.y; const dx = Math.round(Math.cos(c.a)), dy = Math.round(Math.sin(c.a)); while (n < 60 && !SOLID(at(Math.floor(x + dx), Math.floor(y + dy)))) { x += dx; y += dy; n++; } return n; };
   for (const e of edges.slice().sort((a, b) => (Math.abs(nodes[a.a].x - N / 2) + Math.abs(nodes[a.a].y - N / 2)) - (Math.abs(nodes[b.a].x - N / 2) + Math.abs(nodes[b.a].y - N / 2)))) {
     const A = nodes[e.a], B = nodes[e.b]; const L = e.h ? B.x - A.x : B.y - A.y; if (L < 5) continue;
-    start = e.h ? { x: A.x + 1.4, y: A.y + 0.45, a: 0 } : { x: A.x - 0.45, y: A.y + 1.4, a: Math.PI / 2 }; break;
+    const c = e.h ? { x: A.x + 1.4, y: A.y + 0.45, a: 0 } : { x: A.x - 0.45, y: A.y + 1.4, a: Math.PI / 2 }, run = runOf(c);
+    if (run > bestRun) { bestRun = run; start = c; }
+    if (run >= (tut ? 16 : 9)) break;
   }
   if (!start) start = { x: nodes[0].x, y: nodes[0].y, a: 0 };
 

@@ -84,7 +84,7 @@ SL.install(G, {
       for (let k = 0; k < w / 10; k++) { gg.fillStyle = k & 1 ? TP.ink : TP.cb3; gg.fillRect(x + k * 10, y, 10, 4); }
       D.text('DISPATCH SLIP', x + 14, y + 12, TP.wd2, { sh: false }); D.text(r.tag, x + w - 14, y + 12, TP.rd3, { a: 'r', sh: false });
       K().big(r.name, x + 14, y + 28, { s: 3, fill: [TP[r.dark], TP[r.dark]], a: 'l' });
-      D.text(r.l1, x + 170, y + 32, TP.wd1, { sh: false }); D.text(r.l2, x + 170, y + 48, TP.wd2, { sh: false });
+      { const lx = x + Math.max(170, 14 + r.name.length * 24 + 18); D.text(r.l1, lx, y + 32, TP.wd1, { sh: false }); D.text(r.l2, lx, y + 48, TP.wd2, { sh: false }); }
       if (r.board) { D.text('BEST ' + String(st.best(st.sel)).padStart(8, '0'), x + 14, y + 76, TP.vi2, { s: 2, sh: false }); D.text('CONTINUE X ' + r.cont, x + w - 14, y + 80, TP.rd3, { a: 'r', sh: false }); }
       else D.text(st.done ? 'TRAINING CLEARED' : 'NEW DRIVER? START HERE!', x + 14, y + 78, st.done ? TP.gr1 : TP.rd3, { s: 2, sh: false });
       if (go && st.gf >= 8) { const k = k01(st.gf, 8, 14), s = 1.8 - outB(k) * 0.8; gg.save(); gg.translate(x + w - 120, y + 60); gg.rotate(-0.2); gg.scale(s, s); gg.globalAlpha = Math.min(1, k * 2); gg.drawImage(F.stamp('DISPATCHED', TP.rd3, 190, 50), -95, -25); gg.restore(); }

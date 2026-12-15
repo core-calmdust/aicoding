@@ -77,7 +77,7 @@ function draw(g, V) {
   }
   /* ---- 3. the walls ---- */
   const HMAX = T.landmarkTall ? 14 : (T.st.hts[1] + 2 + TW.TB);
-  const mapX0 = Math.floor(C.x), mapY0 = Math.floor(C.y);
+  const mapX0 = Math.floor(C.x), mapY0 = Math.floor(C.y); const NEAR = C.near || 0;
   for (let x = 0; x < SW; x++) {
     const cx = 2 * x / SW - 1, rdx = ca + plX * cx, rdy = sa + plY * cx;
     let mapX = mapX0, mapY = mapY0;
@@ -92,6 +92,7 @@ function draw(g, V) {
       if (d > DMAX) break;
       if (mapX < 0 || mapY < 0 || mapX >= MW || mapY >= MH) break;
       const k = mapY * MW + mapX, t = cell[k];
+      if (d < NEAR) continue;   // the camera stands back through a wall behind the cab: what is nearer than the cab's back is left out
       if (t === TW.BUILD || t === TW.LOW) {
         const h = ht[k], ytop = hor + (eye - h) * F / d, dOut = Math.min(sdx, sdy);
         const capTop = h < eye ? hor + (eye - h) * F / dOut : ytop, vis = Math.min(ytop, capTop);
