@@ -269,6 +269,7 @@ function nesMachine(rom) {
     hasBattery() { return n.hasBattery(); }, getSram() { return n.getSram().slice(); }, setSram(b) { n.setSram(b); },
     sramDirty() { const d = n.sramDirty; n.sramDirty = false; return d; },
     snap() { return n.snap(); }, unsnap(s) { n.unsnap(s); },
+    ram() { return n.ram; },   // the 2 KB inside the console ($0000-$07FF)
     saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
   };
 }
@@ -405,6 +406,7 @@ function readPads() {
 }
 function maskOf(set) { let m = 0; for (const n of set) m |= M.BTN[n] || 0; return m; }
 function inputs() {
+  mzTick();
   const pads = readPads();
   const p1 = new Set([...held, ...tapped, ...touchHeld, ...pads[0]]); tapped.clear();
   if (testHold > 0) { testHold--; p1.add('test'); }   // the menu's テストモード: the TEST button held a few frames
@@ -527,16 +529,34 @@ pad.addEventListener('contextmenu', (e) => e.preventDefault());
 // slides from there is the direction — and a touch anywhere on the right half is jump; the buttons stay, see-through,
 // over the right half (the fan; jump too, so it is plain what moves the story on). The lever gives four ways, sideways
 // first, so a thumb along a floor that wanders up or down does not catch a ladder (こあ2「上下移動の誤爆…はしごのところ」).
-// The ROM's state can't be read here (ARCADE loosens it at a ladder), so a middle setting: from rest a way within 50° of
-// upright is up / down, while walking past 50° or a quick slide mostly up / down (10 px), back sideways under 30°
+// Where up or down does something the cartridge says so (games.js nearRam: each ROM marks in work RAM 'T' 'N', 1 at a
+// ladder / a pole / on one, a count of play frames; romNear below), and the lever loosens there as ARCADE's touchNear
+// (こあ2 2026-12-15「スマホコンソール…ぺったんのハシゴに上りづらい」): a way 30° off level turns up / down (a short quick
+// slide too, 8 px), back sideways only under 20°; away from them as ARCADE: from rest 50°, walking 62° or a quick slide
+// (14 px), back under 38°. The finger held still is looked at again every frame (mzTick), so a slide held up-and-across
+// catches the ladder as Pyon reaches it. Without the mark (another ROM) a middle setting: from rest 40°, walking past
+// 50° or a quick slide (10 px), back sideways under 30°
 const half = () => !!(game && game.touchHalf && isTouch && running);
-const mz = $('mzone'), jz = $('jzone'), MZ_REACH = 34, MZ_DEAD = 8, MZ_FLICK = 10, MZ_FLICK_MS = 220;
-const TANd = (a) => Math.tan(a * Math.PI / 180), T30 = TANd(30), T40 = TANd(40), T50 = TANd(50);
+const mz = $('mzone'), jz = $('jzone'), MZ_REACH = 34, MZ_DEAD = 8, MZ_FLICK_MS = 220;
+const TANd = (a) => Math.tan(a * Math.PI / 180);
+// [from rest, walking → up / down, up / down → sideways, flick px, a sideways flick turns back]
+const MZ_NEAR = [TANd(30), TANd(30), TANd(20), 8, false], MZ_AWAY = [TANd(50), TANd(62), TANd(38), 14, true], MZ_MID = [TANd(40), TANd(50), TANd(30), 10, true];
 const jumpKey = game && game.pad && (game.pad.find(([, l]) => l === 'jump') || [])[0];
-const mzs = { id: null, ox: 0, oy: 0, ax: 0, last: null, ry: null, rh: null };
+const mzs = { id: null, ox: 0, oy: 0, ax: 0, last: null, ry: null, rh: null, cx: 0, cy: 0 };
+// the cartridge's mark (read after each emulated frame, frameStep): null = none (no nearRam, or not seen), else near
+let romNear = null, nearSeq = -1, nearStale = 0;
+function readNear() {
+  const a = game && game.nearRam; if (a == null || !M || !M.ram) return;
+  const r = M.ram();
+  if (r[a] === 84 && r[a + 1] === 78) {   // 'T' 'N'
+    if (r[a + 3] !== nearSeq) { nearSeq = r[a + 3]; nearStale = 0; romNear = r[a + 2] === 1; }
+    else if (++nearStale > 2) romNear = false;   // not playing (a menu, the stage card, a pause)
+  } else romNear = null;
+}
 function mzRun(r, v, now) { return r && Math.sign(r.v) === Math.sign(v) && now - r.t < MZ_FLICK_MS ? { v: r.v + v, t: r.t } : { v, t: now }; }
 function mzDirs(cx, cy) {
-  const [x, y] = toL(cx, cy), now = performance.now(), m = mzs;
+  mzs.cx = cx; mzs.cy = cy;
+  const [x, y] = toL(cx, cy), now = performance.now(), m = mzs, K = romNear === null ? MZ_MID : romNear ? MZ_NEAR : MZ_AWAY;
   if (m.last) { const sx = x - m.last[0], sy = y - m.last[1];
     if (Math.abs(sy) > Math.abs(sx) * 2) { m.ry = mzRun(m.ry, sy, now); m.rh = null; }
     else if (Math.abs(sx) > Math.abs(sy) * 2) { m.rh = mzRun(m.rh, sx, now); m.ry = null; } }
@@ -546,19 +566,23 @@ function mzDirs(cx, cy) {
   const s = new Set();
   if (d < MZ_DEAD) m.ax = 0;
   else {
-    const ax = Math.abs(dx), ay = Math.abs(dy), live = (r) => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= MZ_FLICK;
-    if (m.ax === 1) { if (ay > ax * T50 || live(m.ry)) { m.ax = 2; m.ox = x; if (live(m.ry)) m.oy = y - Math.sign(m.ry.v) * MZ_DEAD * 2; } }
-    else if (m.ax === 2) { if (ay < ax * T30 || live(m.rh)) { m.ax = 1; m.oy = y; if (live(m.rh)) m.ox = x - Math.sign(m.rh.v) * MZ_DEAD * 2; } }
-    else m.ax = ay > ax * T40 ? 2 : 1;
+    const ax = Math.abs(dx), ay = Math.abs(dy), live = (r) => r && now - r.t < MZ_FLICK_MS && Math.abs(r.v) >= K[3];
+    if (m.ax === 1) { if (ay > ax * K[1] || live(m.ry)) { m.ax = 2; m.ox = x; if (live(m.ry)) m.oy = y - Math.sign(m.ry.v) * MZ_DEAD * 2; } }
+    else if (m.ax === 2) { if (ay < ax * K[2] || (K[4] && live(m.rh))) { m.ax = 1; m.oy = y; if (K[4] && live(m.rh)) m.ox = x - Math.sign(m.rh.v) * MZ_DEAD * 2; } }
+    else m.ax = ay > ax * K[0] ? 2 : 1;
     dx = x - m.ox; dy = y - m.oy; d = Math.hypot(dx, dy);
     if (m.ax === 1 && dx) s.add(dx > 0 ? 'r' : 'l'); else if (m.ax === 2 && dy) s.add(dy > 0 ? 'd' : 'u');
   }
+  { const gx = s.has('r') - s.has('l'), gy = s.has('d') - s.has('u'), dp = $('dpad'), gk = (dp.offsetWidth || 150) * 0.2;
+    dp.querySelector('b').style.transform = gx || gy ? `translate(calc(-50% + ${gx * gk}px), calc(-50% + ${gy * gk}px))` : ''; dp.classList.add('act'); }
   mz.querySelector('i').style.transform = `translate(${m.ox.toFixed(1)}px, ${m.oy.toFixed(1)}px)`;
   const k = d ? Math.min(d, MZ_REACH) * 0.7 / d : 0;
   mz.querySelector('b').style.transform = `translate(${(m.ox + dx * k).toFixed(1)}px, ${(m.oy + dy * k).toFixed(1)}px)`;
   return s;
 }
-function mzEnd() { if (mzs.id !== null) touches.delete(mzs.id); Object.assign(mzs, { id: null, ax: 0, last: null, ry: null, rh: null }); mz.classList.remove('act'); }
+// the finger held still: looked at again every frame, as the cartridge's mark changes under it (inputs)
+function mzTick() { if (mzs.id !== null && half()) { touches.set(mzs.id, mzDirs(mzs.cx, mzs.cy)); padUpdate(); } }
+function mzEnd() { if (mzs.id !== null) { touches.delete(mzs.id); if (stick.id === null) stickEnd(); } Object.assign(mzs, { id: null, ax: 0, last: null, ry: null, rh: null }); mz.classList.remove('act'); }
 mz.addEventListener('pointerdown', (e) => {
   e.preventDefault(); if (mzs.id !== null) return;
   mzs.id = e.pointerId; [mzs.ox, mzs.oy] = toL(e.clientX, e.clientY); mz.classList.add('act');
@@ -578,7 +602,10 @@ jz.addEventListener('pointerdown', (e) => {
   if (!jzIds.delete(e.pointerId)) return; touches.delete(e.pointerId); if (!jzIds.size) jz.classList.remove('act'); padUpdate();
 }));
 function halfShow() {
-  const on = half(); mz.hidden = jz.hidden = !on; $('dpad').hidden = on; pad.classList.toggle('half', on);
+  // the lever is still drawn in its place, see-through and not to be held (a finger anywhere on the left half is the
+  // lever), its arrows (padUpdate) and knob (mzDirs) showing the way held, so a first-timer sees there is a lever
+  // (こあ2 2026-12-15「ゲーム開始時に操作レバーが無いのが初見の人からすると違和感ありあり」), as BITBOX ARCADE
+  const on = half(); mz.hidden = jz.hidden = !on; $('dpad').classList.toggle('guide', on); pad.classList.toggle('half', on);
   if (!on) { mzEnd(); for (const id of jzIds) touches.delete(id); jzIds.clear(); jz.classList.remove('act'); }
   else if (stick.id !== null) { touches.delete(stick.id); stickEnd(); }
 }
@@ -690,10 +717,10 @@ function frameStep(show) {
     // Mega Drive: the real frame skips drawing the planes (its picture is never shown) and the look-ahead frame skips
     // the sound synthesis (its sound is thrown away): about a third less work a frame, same picture and sound
     // (こあ2 2026-12-12「スマホだとそこそこ熱くなる」). Other machines ignore the argument.
-    M.runFrame(1); const a = M.audio(); pushAudio(a.l, a.r);
+    M.runFrame(1); readNear(); const a = M.audio(); pushAudio(a.l, a.r);
     if (show) { const sn = M.snap(); M.runFrame(2); M.dropAudio(); draw(); M.unsnap(sn); }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
   } else {
-    M.runFrame(); const a = M.audio(); pushAudio(a.l, a.r);
+    M.runFrame(); readNear(); const a = M.audio(); pushAudio(a.l, a.r);
     if (show) draw();
   }
   if (M.setRate) M.setRate(rateControl());

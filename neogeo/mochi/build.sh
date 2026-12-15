@@ -43,3 +43,5 @@ $CC -m68000 -nostdlib -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti
   -o $B/rom.elf -Wl,-Map=$B/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary -S -R .comment $B/rom.elf $B/p.bin
 python3 tools/neo.py ${OUT:-pettantan.neo} $B/p.bin ${SROM:-$B/s.bin} $B/m1.bin ${VROM:-$B/v.bin} ${CROM:-$B/c.bin} --name 'PETTANTAN!' --manu 'CALMDUST' --ngh 0x0451
+# the touch lever's mark (game.c touch_near) → arcade/retro/games.js nearRam (the site's build only)
+if [ -z "$OUT" ]; then node ../../tools/retro-near.js pettantan-ng "$(m68k-linux-gnu-nm $B/rom.elf | awk '$3=="touch_near"{print $1}')" 100000; fi

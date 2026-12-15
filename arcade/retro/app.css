@@ -106,7 +106,6 @@ body.lsp #pad .btns{gap:12px}
 body.lsp #pad .pb.c2{margin-bottom:22px}
 /* SELECT / START: up the left margin, over the stick's place, under the icons */
 body.lsp #pad .smalls{position:absolute;left:calc(var(--sl) + 8px);bottom:calc(var(--dp) + 20px);flex-direction:column;gap:10px}
-body.lsp #pad.half .smalls{bottom:4px}
 body.lsp #pad .sb{min-width:58px;padding:0 8px;font-size:11px}
 #pad.over .dpad,#pad.over .pb,#pad.over .sb{opacity:.6}
 #pad.over .pb.on{opacity:.85}
@@ -135,6 +134,8 @@ body.rot #pad{padding-left:max(16px,env(safe-area-inset-top));padding-right:max(
 #mzone b{width:26px;height:26px;margin:-13px 0 0 -13px;background:rgba(255,122,144,.4)}
 #jzone i{width:58px;height:58px;margin:-29px 0 0 -29px;box-shadow:inset 0 0 0 2px rgba(255,210,63,.45);background:rgba(255,210,63,.12)}
 #mzone.act i,#mzone.act b,#jzone.act i{opacity:1;transition:none}
-#pad.half{justify-content:flex-end}
+/* the lever, drawn in its place but see-through and not held: the whole left half is the lever (app.js halfShow) */
+#pad .dpad.guide{opacity:.3;pointer-events:none}
+#pad .dpad.guide.act{opacity:.5}
 #pad.half .pb{opacity:.3}
 #pad.half .pb.on{opacity:.55}

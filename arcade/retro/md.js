@@ -34,6 +34,7 @@
       frame() { return new Uint8ClampedArray(mem(), x.md_framebuffer(), 320 * x.md_height() * 4); },
       // interleaved int16 stereo at `rate`
       raw() { const n = x.md_audio_frames(); return { n, data: new Int16Array(mem(), x.md_audio(), n * 2), rate: x.md_audio_rate_x1000() / 1000 }; },
+      ram() { return new Uint8Array(mem(), x.md_ram(), 0x10000); },   // 68000 work RAM (0xFF0000-)
       reset() { x.md_reset(); },
       hasBattery() { return x.md_sram_size() > 0; },
       getSram() { const n = x.md_sram_size(); return n ? new Uint8Array(mem(), x.md_sram(), n).slice() : null; },

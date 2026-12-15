@@ -71,8 +71,46 @@ pw_tmp:   .res 2
 pw_row:   .res 1
 pw_px:    .res 1
 spr_hit:  .res MAXSPR  ; spring squash timers (drawn by the game)
+tnear:    .res 4       ; read by the site's touch lever: 'T' 'N', near (mark_near), a count of play frames
 
 .segment "GAME"
+; mark_near: the site's touch lever (arcade/retro/app.js, the left half of a phone's screen) reads tnear from work RAM:
+; 'T' 'N', then 1 where up or down does something (a ladder to climb or step down, a pole, or already on one), then a
+; count of play frames (a stale mark is not taken once the count stops). It turns up / down more readily there, as
+; BITBOX ARCADE's touchNear (こあ2 2026-12-15「スマホコンソール…ぺったんのハシゴに上りづらい」). After player_step.
+mark_near:
+  lda #'T'
+  sta tnear
+  lda #'N'
+  sta tnear+1
+  inc tnear+3
+  lda p_st
+  cmp #ST_LAD
+  bcs @one                  ; ST_LAD, ST_POLE
+  jsr set_sup_xy
+  lda p_st
+  bne @pole                 ; in the air: only a pole
+  jsr ladder_at
+  bcc @below
+  jsr ladder_span           ; not at its top already: top < y
+  lda lv_t1
+  cmp p_y+1
+  bcc @one
+  bne @below
+  lda p_y
+  bne @one
+@below:
+  jsr ladder_below
+  bcs @one
+@pole:
+  jsr pole_at
+  bcs @one
+  lda #0
+  .byte $2c                 ; (bit abs: skips the lda #1)
+@one:
+  lda #1
+  sta tnear+2
+  rts
 player_step:
   lda #0
   sta p_ev

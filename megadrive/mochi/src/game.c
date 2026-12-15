@@ -563,12 +563,29 @@ static void step_continue(void) {
   if (n < 0) { S.cont = 0; S.crush = 0; S.cend = S.t; snd_stop(); snd_sfx(SFX_THROW); return; }
   if (S.t % 60 == 0 && S.t > 0) snd_sfx(SFX_FLICK);   /* Kurobane flicks a bill at her */
 }
+/* The site's touch lever (arcade/retro/app.js, the left half of a phone's screen) reads this from work RAM: 'T' 'N', then
+   1 where up or down does something (a ladder to climb or step down, a pole, or already on one), then a count of play
+   frames (a stale mark is not taken once the count stops). It turns up / down more readily there, as BITBOX ARCADE's
+   touchNear (こあ2 2026-12-15「スマホコンソール…ぺったんのハシゴに上りづらい」) */
+volatile u8 touch_near[4];
+static void mark_near(const Player *P) {
+  u8 v = 0;
+  if (P->st == ST_LAD || P->st == ST_POLE) v = 1;
+  else if (P->st != ST_GROUND) v = pole_at(&L, P->x, P->y) >= 0;
+  else {
+    s8 la = ladder_at(&L, P->x, P->y);
+    if (la >= 0) { s32 t, b; ladder_span(&L, la, P->y, &t, &b); v = t < P->y; }
+    if (!v) v = ladder_below(&L, P->x, P->y) >= 0 || pole_at(&L, P->x, P->y) >= 0;
+  }
+  touch_near[0] = 'T'; touch_near[1] = 'N'; touch_near[2] = v; touch_near[3]++;
+}
 static void step_play(void) {
   Player *P = &S.P; Input in; u8 ev, i, left, total, taken; s32 ox;
   in.l = !!(pad_h & B_LF); in.r = !!(pad_h & B_RT); in.u = !!(pad_h & B_UP); in.d = !!(pad_h & B_DN);
   in.jp = !!(pad_p & (B_B | B_C)); in.jh = !!(pad_h & (B_B | B_C));
   ox = P->x;
   TM(6, ev = player_step(P, &in, &L));
+  mark_near(P);
   if (ev & EV_JUMP) { snd_sfx(SFX_JUMP); dust(P->x, P->y, 3); }
   if (ev & EV_LAND) { snd_sfx(SFX_LAND); dust(P->x, P->y, 4); }
   if (ev & EV_SPRING) snd_sfx(SFX_SPRING);
