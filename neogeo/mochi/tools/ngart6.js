@@ -95,15 +95,16 @@ module.exports = function (X) {
   const G = A.G, gm = game('en'), strip = gm.cardStrip(), SL = A.sb.BBSel;
   const TUTN = A.TUT.length;
   const ROW = (i, n, done) => [
-    { name: 'EASY', ic: 'heart', l1: 'CONTINUE X 2', l2: 'GENTLE YOKAI 1 ROUND', lv: 1 },
-    { name: 'NORMAL', ic: 'heart', l1: 'CONTINUE X ' + n, l2: 'CONTINUES GROW TO 2', lv: 2 },
-    { name: 'ARCADE', ic: 'skull', l1: 'NO CONTINUE', l2: '+ KASA-OBAKE', lv: 3 },
+    // (the continues are under the window now, not on the plaques: こあ2 2026-12-15, ARCADE has NORMAL's)
+    { name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: 'ONE ROUND ONLY', lv: 1 },
+    { name: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET FASTER', lv: 2 },
+    { name: 'ARCADE', ic: 'skull', l1: '+ KASA-OBAKE', l2: 'FOR EXPERTS', lv: 3 },
     { name: 'TUTORIAL', ic: 'book', l1: 'LEARN BY PLAYING', l2: TUTN + ' SHORT LESSONS', lv: 0 }][i];
   const corners = (x, y, c) => { D.px(x + 2, y + 2, c); D.px(x + CW - 3, y + 2, c); D.px(x + 2, y + CH0 - 3, c); D.px(x + CW - 3, y + CH0 - 3, c); };
   const PB = [X0 - 2, Y0 - 2, CW + 4, CH0 + 4];   // a plaque's box with its outline
   const plq = (name, fn) => piece(name, fn, PB[0], PB[1], PB[2], PB[3], X0, Y0);
-  // lacquer: each row (NORMAL with 1 or 2 continues)
-  for (let i = 0; i < 4; i++) for (const n of i === 1 ? [1, 2] : [0]) plq(`ms_off${i}${i === 1 ? '_' + n : ''}`, () => {
+  // lacquer: each row
+  for (let i = 0; i < 4; i++) for (const n of [0]) plq(`ms_off${i}`, () => {
     const r = ROW(i, n), x = X0, y = Y0;
     SL.box(x, y, CW, CH0, 'I', 'H', '1', '0'); D.rect(x + 2, y + 2, CW - 4, 1, 'v');
     D.text(r.name, x + 8, y + 8, '8', { s: 2, sh: '1' });
@@ -112,7 +113,7 @@ module.exports = function (X) {
     corners(x, y, 'F'); });
   // washi: the paper (one for all), the words and the seal of each row (TUTORIAL: done or not)
   plq('ms_on', () => { const x = X0, y = Y0; SL.box(x, y, CW, CH0, 'D', '7', 'E', 'f'); D.g.drawImage(strip, 0, 0, CW - 2, 4, x + 1, y + 1, CW - 2, 4); D.rect(x + 1, y + 5, CW - 2, 1, 'q'); corners(x, y, 'm'); });
-  for (let i = 0; i < 4; i++) for (const v of i === 1 ? [1, 2] : i === 3 ? [0, 1] : [0]) plq(`ms_on${i}_${v}`, () => {
+  for (let i = 0; i < 4; i++) for (const v of i === 3 ? [0, 1] : [0]) plq(`ms_on${i}_${v}`, () => {
     const r = ROW(i, v), x = X0, y = Y0, done = i === 3 && v;
     D.text(r.name, x + 8, y + 7, 'q', { s: 2, sh: 'E' });
     SL.icon(r.ic, x + 8, y + 23, r.ic === 'skull' ? 'f' : 'q', r.ic === 'heart' ? 's' : 'D');
@@ -194,6 +195,10 @@ module.exports = function (X) {
   piece('ms_clr', () => D.text('CLEARED!', CX, ry2, 'B', { a: 'c', sh: '1' }), CX - 40, ry2 - 2, 80, 12, CX, CY);
   for (const c of ['l', 'm']) piece('ms_new_' + c, () => D.text('NEW!', CX, ry2, c, { a: 'c', sh: '1' }), CX - 40, ry2 - 2, 80, 12, CX, CY);
   def('MS_TP_BEST', N.textPal('m', '1'));
+  // the continues of the mode chosen, under BEST: the heart and the words (the number is spr_text, as BEST's)
+  { const ct = 'CONTINUE X 0', cx = CX - ((D.tw(ct) + 10) >> 1);
+    piece('ms_cont', () => { SL.icon('heart', cx, ry2 + 11, 'q', 's'); D.text('CONTINUE X', cx + 10, ry2 + 11, 'm', { sh: '1' }); }, cx - 2, ry2 + 9, 92, 12, CX, CY);
+    def('MS_CONT_DX', cx + 10 + D.tw('CONTINUE X ') - CX + 1); def('MS_CONT_DY', ry2 + 11 - CY); }
   // Kurobane flying off on GO: (x, y) from the window's (CX, cy)
   arr('s16', 'MS_KB', range(0, GOLEN).flatMap(g => { const k = inn(Kk(g, 2, 30)); return [Math.round(-8 - k * 120), Math.round(-R - 26 - k * 60)]; }));
 

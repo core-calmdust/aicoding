@@ -352,7 +352,7 @@ static void pg_settings(u8 first, u8 n, u8 back) {
   }
   fpad(3, row, "FACTORY SETTINGS", cur == n ? P_INV : P_WHITE, 20); row += 2;
   fpad(3, row, "EXIT", cur == n + 1 ? P_INV : P_WHITE, 20); row += 2;
-  if (!first) fpad(3, row, sv.d[D_MODE] == 3 && sv.d[D_CONT] == 0 ? "ARCADE: NO CONTINUE AS IT IS" : "", P_RED, 34);
+  if (!first) fpad(3, row, "", P_RED, 34);   /* (ARCADE continues as NORMAL now: no warning, こあ2 2026-12-15) */
   else {
     b[0] = 0; if (svc_coinop()) { cat(num(cat(b, "CREDIT "), credits, 2), ""); }
     fpad(3, row, b, P_YEL, 34);

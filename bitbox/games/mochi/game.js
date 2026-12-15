@@ -486,6 +486,7 @@ const G = {
   scores(gm) { if (gm == null) gm = this.S && this.S.gm || 'normal'; const r = BB.load(); return (r.scores && r.scores[this.boardKey(gm)]) || [{ n: 'PYN', s: 30000 }, { n: 'KRB', s: 25000 }, { n: 'MOC', s: 20000 }, { n: 'DNG', s: 15000 }, { n: 'USA', s: 10000 }, { n: 'TSK', s: 8000 }, { n: 'KAG', s: 6000 }, { n: 'NYA', s: 4000 }, { n: 'BIT', s: 2000 }, { n: 'BOX', s: 1000 }]; },
   hi(gm) { return this.scores(gm)[0].s; },
   // NORMAL has continues, a limited stock that grows with the number of games played; ARCADE has none (こあ 2026-12-11)
+  arcadeCont: true,   // ARCADE continues as NORMAL does (こあ2 2026-12-15; the test mode's warning, service.js)
   contStock() { const r = BB.load(), n = (r.plays && r.plays[RECKEY]) || 0; return Math.min(2, 1 + Math.floor(n / 3)); },   // at most 2 (こあ 2026-12-11「コンティニューは最大2回まで」)
   // EASY for people who rarely play games (こあ 2026-12-11「普段ゲームをやらない人向けのイージーモード。1周エンド」)
   // EASY / NORMAL / ARCADE / TUTORIAL; someone who has never played nor done the tutorial starts on TUTORIAL
@@ -493,7 +494,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0 }; BB.dipRun(S, this.id);   // the operator's DIP settings (core.js)
+    const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'easy' ? 2 : this.contStock(), conts: 0 }; BB.dipRun(S, this.id);   // the operator's DIP settings (core.js)
     this.S = S; this.loadStage(true);
     S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
   },
@@ -1269,7 +1270,7 @@ const G = {
   drawSelect() {
     const S = this.S, t = S.t; D.clear('0');
     D.text('SELECT MODE', 160, 22, 'm', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'GENTLE YOKAI - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'NO CONTINUE', '+ KASA-OBAKE'], ['TUTORIAL', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
+    const rows = [['EASY', 'CONTINUE x 2', 'GENTLE YOKAI - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'UP TO 2'], ['ARCADE', 'CONTINUE x ' + this.contStock(), '+ KASA-OBAKE'], ['TUTORIAL', 'LEARN BY PLAYING', TUT.length + ' SHORT LESSONS']];
     rows.forEach((r, i) => {
       const y = 42 + i * 42, on = S.sel === i;
       D.rect(48, y, 224, 38, on ? '2' : '0'); D.frame(48, y, 224, 38, on ? 'm' : '9');

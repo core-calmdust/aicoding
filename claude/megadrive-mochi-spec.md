@@ -156,6 +156,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 
 ## 8. モード選択（難易度選択、こあ2 2026-12-13「コンソール版：難易度選択をアーケード基準に容量的に可能であったら」）
 
+- ARCADE も NORMAL と同じコンティニュー（game.c new_game、こあ2 2026-12-15）。札にはコンティニュー数を書かず（EASY＝GENTLE YOKAI／ONE ROUND ONLY、NORMAL＝THE FULL GAME／ROUNDS GET FASTER、ARCADE＝+ KASA-OBAKE／FOR EXPERTS）、窓の下の BEST の下に「♥ CONTINUE X n」（スプライト MSF_CONT と BEST の数字、n は EASY 2・他は遊んだ回数で1か2）。スプライトのキャッシュは残り99タイル（96以上が必要）。NEOGEO 版も同じ（ngart6.js の ms_cont と spr_text の数字）。
 - 基準はアーケード版 bitbox/js/modesel.js＋bitbox/games/mochi/select.js（#6259）。NEOGEO 版（#6291、neogeo/mochi/src/select.c）と同じ動き（scene の寸劇・札の出入り・カーソルのツキミ・つや・GO の判・暗転）を MD 座標（ブラウザの y−8、FY=8）で書いた `src/select.c`。以前の screens.c のキャンバス描きの選択画面は消した。
 - 絵：`node tools/modesel.js`（mdart.js で select.js の絵を描き、data/modesel.c・.h を出す。何度回しても同じ出力）。ブラウザ版の絵を変えたら再生成。
 - 層の分担：

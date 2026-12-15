@@ -74,9 +74,10 @@ const hint = nud => draw(() => SL.hint(W / 2, HINT_Y, 'E', nud << 4, 'A / START 
    so those rows' tiles are the same and only the palette changes; the washi adds its wave strip, the second line and
    the seal's square (its stars are sprites) ---- */
 const MODES = [
-  { name: 'EASY', ic: 'heart', l1: 'CONTINUE X 2', l2: '5 LIVES, 1 ROUND', lv: 1 },
-  { name: 'NORMAL', ic: 'heart', l1: 'CONTINUE X 2', l2: 'ROUNDS GET FASTER', lv: 2 },
-  { name: 'ARCADE', ic: 'skull', l1: 'NO CONTINUE', l2: '+ KASA-OBAKE', lv: 3 },
+  // (the continues are under the window now, not on the plaques: こあ2 2026-12-15, ARCADE has NORMAL's)
+  { name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: '5 LIVES, 1 ROUND', lv: 1 },
+  { name: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET FASTER', lv: 2 },
+  { name: 'ARCADE', ic: 'skull', l1: '+ KASA-OBAKE', l2: 'FOR EXPERTS', lv: 3 },
   { name: 'TUTORIAL', ic: 'book', l1: 'LEARN BY PLAYING', l2: '10 SHORT LESSONS', lv: 0 }];
 const strip = (() => { const gm = Object.create(A.G); gm.lang = 'en'; gm.S = {}; return gm.cardStrip(); })();
 const SEAL = { dx: CW - 21, dy: 3, w: 18 };
@@ -113,6 +114,9 @@ const bestLine = draw(() => SL.icon('crown', BEST_X, BEST_Y, 'm', 'n'));
 const digits = draw(() => { for (let d = 0; d < 10; d++) D.text(String(d), d * 8, 0, 'm', { sh: '1' }); });
 const newL = k => draw(() => D.text('NEW!', CX, BEST_Y, k ? 'l' : 'm', { a: 'c', sh: '1' }));
 const clearedL = draw(() => D.text('CLEARED!', CX, BEST_Y, 'B', { a: 'c', sh: '1' }));
+// the continues (every mode's 2 here: game_new), two rows under BEST (row 23; CONT.: CONTINUE X 2 is wider than the warm blocks)
+const CONT_Y = BEST_Y + 16;
+const contLine = draw(() => { const ct = 'CONT. X 2', w = D.tw(ct) + 9, cx = Math.max(176, CX - (w >> 1)); if (cx + w > 256) throw Error('the continues: ' + w + ' dots from ' + cx); SL.icon('heart', cx, CONT_Y, 'm', 'n'); D.text(ct, cx + 9, CONT_Y, 'm', { sh: '1' }); });   // (in the warm attribute blocks: x 176..255, in BEST's colours)
 
 /* ---- the shoji: two panels slide in from the sides over the window's inside (select.js art().sho at this R) ---- */
 // panel widths: the panels' inner edges on the 8-dot grid (tiles shared between steps), the last one shut at the centre
@@ -131,6 +135,6 @@ const base = (tw, nud) => over(night(tw), clipIn(winInside), ring, title, hint(n
 const L = {};
 for (let tw = 0; tw < 3; tw++) for (let nud = 0; nud < 2; nud++) L['base' + tw + nud] = rows(base(tw, nud));
 for (let i = 0; i < 4; i++) { L['pl' + i + 'a'] = rows(plaque(i, false)); L['pl' + i + 'b'] = rows(plaque(i, true)); L['rib' + i] = rows(ribbon(i)); }
-L.crown = rows(bestLine); L.digits = rows(digits); L.new0 = rows(newL(0)); L.new1 = rows(newL(1)); L.cleared = rows(clearedL);
+L.crown = rows(bestLine); L.cont = rows(contLine); L.digits = rows(digits); L.new0 = rows(newL(0)); L.new1 = rows(newL(1)); L.cleared = rows(clearedL);
 SHO_STEPS.forEach((sw, j) => { if (sw) L['sho' + j] = rows(shoji(sw)); });
-process.stdout.write(JSON.stringify({ W, H, geo: { CX, CY, R, RW, X0, Y0, CW, CH, PITCH, GY, VER_Y, HINT_Y, RIB_Y, BEST_Y, BEST_X, MOON, SEAL, SHO_STEPS, modes: MODES }, layers: L }));
+process.stdout.write(JSON.stringify({ W, H, geo: { CX, CY, R, RW, X0, Y0, CW, CH, PITCH, GY, VER_Y, HINT_Y, RIB_Y, BEST_Y, CONT_Y, BEST_X, MOON, SEAL, SHO_STEPS, modes: MODES }, layers: L }));

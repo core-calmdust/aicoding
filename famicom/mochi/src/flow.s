@@ -127,13 +127,10 @@ game_new:
   lda #2
   sta nl_d+1              ; 020000
   ldx #3
-  ldy #2                  ; NORMAL: continues (save: grows with plays; at most 2)
+  ldy #2                  ; continues: 2 in every mode (ARCADE as NORMAL, こあ2 2026-12-15)
   lda g_gm
   bne :+
   ldx #5
-: cmp #2
-  bne :+
-  ldy #0
 : stx lives
   sty g_cont
   jsr set_spdi

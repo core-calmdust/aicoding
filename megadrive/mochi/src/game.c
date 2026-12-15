@@ -151,7 +151,7 @@ void new_game(u8 gm) {
   sav_add_play(gm);
   memset(&S.got, 0, sizeof S.got);
   S.stage = 0; S.round = 1; S.score = 0; S.lives = DIP_LIVES; S.nextLife = 20000; S.gm = gm; S.tut = 0; S.bon = 0;
-  S.cont = DIP_CONT(gm == GM_ARCADE ? 0 : gm == GM_EASY ? 2 : (u8)MIN(2, 1 + sav_plays() / 3)); S.conts = 0; S.frame = 0;
+  S.cont = DIP_CONT(gm == GM_EASY ? 2 : (u8)MIN(2, 1 + sav_plays() / 3));   /* ARCADE as NORMAL (こあ2 2026-12-15) */ S.conts = 0; S.frame = 0;
   S.mode = M_OPENING; S.t = 0; S.sp = 0;
 #ifdef STAGETEST
   S.round = STAGETEST / 10;   /* test builds: STAGETEST=rs starts round r, stage s+1 (story.c) */

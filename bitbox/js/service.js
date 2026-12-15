@@ -182,7 +182,7 @@ function make(g, o) {
       ],
       bits: d => [...enc(d.mode, 3), ...enc(d.cont, 2), ...enc(d.time, 2), 0],
       note: '8 UNUSED  FACTORY: ALL OFF',
-      tip: d => MODES[d.mode] && d.cont === 0 && MODES[d.mode] === 'arcade' ? 'ARCADE: NO CONTINUE AS IT IS' : null,
+      tip: d => MODES[d.mode] && d.cont === 0 && MODES[d.mode] === 'arcade' && !g.arcadeCont ? 'ARCADE: NO CONTINUE AS IT IS' : null,   // (arcadeCont: a game whose ARCADE continues, ぺったんたん！)
     },
     sw3: {
       name: 'SW3', title: 'COIN SETTINGS', sub: 'THE WHOLE CABINET',
