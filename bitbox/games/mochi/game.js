@@ -305,7 +305,11 @@ function drawAmbient(g, theme, f) {
   } else if (theme === 'workshop') {
     SC.mill(g, f);
     SC.lanterns(g, f);
-    for (let i = 0; i < 5; i++) { const [x, y] = SC.lanternAt(i, f), k = flick(i); cone(g, x, y + 6, y + 80, 12, 64, 'n', 0.2 * k); light(g, x, y, 44, [[0, 'l', 0.65 * k], [0.2, 'm', 0.36 * k], [0.5, 'n', 0.12 * k], [1, 'o', 0]]); }   // the paper lanterns: a warm halo, light falling to the floor
+    for (let i = 0; i < 5; i++) {
+      // a slow, gentle breathing (こあ 2026-12-16「提灯の明るさ点滅周期を長くして、明るさも少しおさえて」: it was flick(), ~1 s, and brighter)
+      const [x, y] = SC.lanternAt(i, f), k = 0.88 + 0.08 * Math.sin(f / 70 + i * 2.1) + 0.04 * Math.sin(f / 31 + i * 5.3);
+      cone(g, x, y + 6, y + 80, 12, 64, 'n', 0.14 * k); light(g, x, y, 42, [[0, 'l', 0.45 * k], [0.2, 'm', 0.25 * k], [0.5, 'n', 0.08 * k], [1, 'o', 0]]);
+    }   // the paper lanterns: a warm halo, light falling to the floor
     motes(12, 12, ['E', 'D'], -0.08, 18, 0.35, 10, 220);   // dust in the lantern light
     for (let i = 0; i < 3; i++) {   // steam drifting up from the floor
       const t = wrap(f * 0.25 + i * 40, 120), x = 60 + i * 100 + Math.round(Math.sin((f + i * 40) / 30) * 4), y = 214 - t, a = 0.18 * Math.min(1, t / 20) * (1 - t / 120);
