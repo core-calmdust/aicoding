@@ -146,7 +146,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, power: 1, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0;
     Chip.stop(); Chip.play('story');
   },
@@ -161,11 +161,11 @@ const G = {
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
   },
   // EASY: kinder; later rounds and ARCADE: rougher
-  bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1); },
-  fireMul() { const S = this.S; return S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.8 : 1) / (1 + 0.18 * (S.round - 1)); },
+  bulletV() { const S = this.S; return (S.gm === 'easy' ? 0.75 : 1) * (1 + 0.15 * (S.round - 1)) * (S.gm === 'arcade' ? 1.1 : 1) * BB.rk(S, 0.06); },   // (× the DIP rank, core.js BB.rk)
+  fireMul() { const S = this.S; return (S.gm === 'easy' ? 1.6 : (S.gm === 'arcade' ? 0.8 : 1) / (1 + 0.18 * (S.round - 1))) / BB.rk(S, 0.1); },
   addScore(n, x, y, c) {
     const S = this.S; if (S.tut) return; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 100, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam + 160, y: 100, t: 80, n: '1UP!', c: 'm' }); }
   },
 
   /* ================= step ================= */
@@ -205,7 +205,7 @@ const G = {
     this.stepFx();
     if (live && S.mode === 'play') {
       // air
-      if (!S.tut || S.tut.air) { S.air -= S.gm === 'easy' ? 0.8 : 1; if (S.air < AIR_T * 0.25 && S.frame % 40 === 0) Chip.sfx('warn'); if (S.air <= 0) { S.air = 0; return this.die('air'); } }
+      if (!S.tut || S.tut.air) { S.air -= (S.gm === 'easy' ? 0.8 : 1) * BB.rk(S, 0.05); if (S.air < AIR_T * 0.25 && S.frame % 40 === 0) Chip.sfx('warn'); if (S.air <= 0) { S.air = 0; return this.die('air'); } }
       // the sub against creatures and shots
       if (P.inv > 0) P.inv--;
       else {
@@ -540,7 +540,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.mode = 'ready'; S.t = 0; return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; S.cs = null; Chip.sfx('coin'); this.respawn(); S.power = 1; S.mode = 'ready'; S.t = 0; return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1556,10 +1556,10 @@ const G = {
       for (let k = 0; k < 3; k++) { const r = ((t * 0.8 + k * 50) % 150); ring(160, 70, r, r < 40 ? 'x' : r < 100 ? 'y' : 'z', 1.5); }
       this.logo(160, 46);
       D.spr('sub' + ((t >> 3) & 1), 148, 112 + Math.round(Math.sin(t / 20) * 2), { s: 2 });
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 160, 'm', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 160, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 192, 'y', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'howplay') {
       D.text('HOW TO DIVE', 160, 10, 'x', { a: 'c', s: 2 });
       // a tiny demonstration: the ping goes out, lights two squids, locks them, the salvo flies

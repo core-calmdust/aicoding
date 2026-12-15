@@ -135,7 +135,7 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0, tapes: 0, frame: 0 };
+    this.S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 30000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : this.contStock(), conts: 0, tapes: 0, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     this.loadStage(true); this.S.mode = 'opening'; this.S.t = 0; Chip.stop(); Chip.play('title');
   },
   // fresh: a new stage (the letters and the time start again); otherwise back to the last checkpoint after a miss
@@ -151,14 +151,14 @@ const G = {
     this.theme(def.theme);
   },
   theme(n) { if (this.bgName !== n) { this.bg = bakeTheme(n); this.bgName = n; } },
-  spd() { return 1 + (this.S.round - 1) * 0.12; },
+  spd() { return (1 + (this.S.round - 1) * 0.12) * BB.rk(this.S, 0.06); },   // (× the DIP rank, core.js BB.rk)
   lv() { return Math.min(7, Math.floor(this.S.flow / 12.5)); },
   mult() { return this.lv() + 1; },
   pop(x, y, n, c, t, fix) { const S = this.S; for (const q of S.pops) if (q.t > 24 && Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 9) y = q.y - 9; S.pops.push({ x, y, t: t || 40, n, c, fix }); },
   addScore(n, x, y, c, raw) {
     const S = this.S, v = raw ? n : n * this.mult();
     S.score += v;
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife < 100000 ? 70000 : 100000; Chip.sfx('oneup'); this.pop(S.P.x, S.P.y - 40, '1UP!', 'C', 70); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife < 100000 ? 70000 : 100000; Chip.sfx('oneup'); this.pop(S.P.x, S.P.y - 40, '1UP!', 'C', 70); }
     if (x != null) this.pop(x, y, String(v), c || '7');
     return v;
   },
@@ -527,7 +527,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -1186,10 +1186,10 @@ const G = {
       this.logo(160, 34);
       const x = 160 + Math.sin(t / 50) * 30;
       D.spr(['rk_skate0', 'rk_skate1', 'rk_skate0', 'rk_skate2'][(t >> 3) % 4], x - 8, 172);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 128, 'm', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 128, 'm', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 146, 'x', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 222, '8', { a: 'c' });
-      D.text('FREE PLAY', 312, 222, '9', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 222, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 160, 12, 'm', { a: 'c', s: 2 });
       const rows = [['rk_skate0', 'RIKO', 'THE ROLLER GIRL', 't', 0], ['punk0', 'PUNK', 'JUMP OVER 200 - KICK 300', 'h', 1], ['bull0', 'BULL', 'CHASES AND HOPS', 'E', 1], ['biker0', 'BIKER', 'COMES FROM BEHIND - KICK 500', 'p', 0], ['cone', 'CONE', 'SLOWS YOU DOWN - KICK 100', 'n', 0], ['barrier', 'BARRIER', 'JUMP IT OR GET HURT', 'n', 0]];

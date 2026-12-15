@@ -49,7 +49,7 @@ Object.assign(G, {
       return;
     }
     if (B.dead) return;
-    const speed = hard ? 1.35 : 1;
+    const speed = (hard ? 1.35 : 1) * BB.rk(S, 0.07);   // (× the DIP rank, core.js BB.rk)
     if (B.st === 'walk') {
       // along the roof toward Flint
       B.y += (B.top - B.y) * 0.2;

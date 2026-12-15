@@ -99,12 +99,12 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     Chip.stop(); Chip.play('story');
     if (this.onStart) this.onStart();
   },
   easy() { return this.S.gm === 'easy'; },
-  monSpd() { return this.easy() ? 0.75 : Math.min(1.8, 1 + (this.S.round - 1) * 0.2); },
+  monSpd() { return (this.easy() ? 0.75 : Math.min(1.8, 1 + (this.S.round - 1) * 0.2)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)
   def() { return ST.DEFS[this.S.stage]; },
   theme() { return THEMES[this.L.theme] || THEMES.nursery; },
   loadStage(fresh) {
@@ -137,7 +137,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   sfx(n) { if (!this.S.demo) Chip.sfx(n); },
   live() { const m = this.S.mode; return m === 'play' || m === 'demo'; },
@@ -219,7 +219,7 @@ const G = {
     }
     S.cracks = S.cracks.filter(c => c.t < 60);
     if (S.lock != null || P.x > L.goal[0] - 260 || P.x < 200) return;
-    const rate = (S.hurry ? 2 : 1) * (1 + (S.round - 1) * 0.3) * (this.easy() ? 0.6 : 1);
+    const rate = (S.hurry ? 2 : 1) * (1 + (S.round - 1) * 0.3) * (this.easy() ? 0.6 : 1) * BB.rk(S, 0.08);
     S.spawnT -= rate;
     if (S.spawnT > 0) return;
     S.spawnT = 520 - Math.min(160, S.stage * 60);
@@ -559,7 +559,7 @@ const G = {
     if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t % 60 === 1) Chip.sfx('tick');
     if (IN.p('a') || IN.p('st')) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawn(); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawn(); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
       return this.gameOver();
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
@@ -666,7 +666,7 @@ const G = {
   draw(ctx) {
     const S = this.S; D.use(ctx);
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores') return this.drawAttract();
-    if (S.mode === 'demo') { D.clear('0'); ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY); this.drawWorld(ctx); ctx.restore(); this.drawHud(); if ((S.t >> 5) & 1) D.text('DEMO PLAY', 160, 40, '0', { a: 'c', s: 2, sh: 'G' }); D.text('PUSH START', 160, 214, (S.t >> 4) & 1 ? 'm' : '7', { a: 'c' }); return; }
+    if (S.mode === 'demo') { D.clear('0'); ctx.save(); ctx.beginPath(); ctx.rect(0, PY, SW, WH); ctx.clip(); ctx.translate(0, PY); this.drawWorld(ctx); ctx.restore(); this.drawHud(); if ((S.t >> 5) & 1) D.text('DEMO PLAY', 160, 40, '0', { a: 'c', s: 2, sh: 'G' }); D.text(BB.startTxt(), 160, 214, (S.t >> 4) & 1 ? 'm' : '7', { a: 'c' }); return; }
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
     if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
@@ -988,10 +988,10 @@ const G = {
       // Kage walking along the bottom with a cat behind him
       R(g, 0, 200, SW, 40, 'd'); R(g, 0, 200, SW, 1, 'c'); R(g, 0, 214, SW, 1, 'e');
       const kx = (t * 1.1) % 420 - 50; D.spr('kage_w' + ((t >> 3) & 3), kx - 6, 182);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 160, 134, '0', { a: 'c', sh: 'G' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 134, '0', { a: 'c', sh: 'G' });
       D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 152, 'f', { a: 'c', sh: false });
       D.text('© 2026 CALMDUST', 160, 226, 'a', { a: 'c' });
-      D.text('FREE PLAY', 312, 226, 'b', { a: 'r', sh: false });
+      D.text(BB.coinTxt(), 312, 226, 'b', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       this.stageBack(t, 40, 30);
       D.text('- CAST -', 160, 10, 'f', { a: 'c', s: 2, sh: false });
@@ -1109,7 +1109,7 @@ const G = {
       this.paperTag(x, y, w, on ? 'q' : '9', y - PY);
       if (on && (t >> 3) & 1) D.text('>', x - D.tw(w) / 2 - 16, y + 3, 'm', { sh: '0' });
     });
-    D.text('CREDIT ' + S.cont, cx, 210, 'm', { a: 'c', sh: '0' });
+    D.text('CREDIT ' + BB.contN(S), cx, 210, 'm', { a: 'c', sh: '0' });
     this.inkCreep(t, life, n);
     this.curtains(Math.round(56 + 20 * (1 - life)), 12);
   },

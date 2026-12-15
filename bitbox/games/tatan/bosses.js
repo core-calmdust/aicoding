@@ -51,7 +51,7 @@ Object.assign(G, {
     if (B.k === 'kuro') return { x: B.x, w: 13, y0: B.y - 40, y1: B.y - 4 };
     return { x: B.x, w: KING_W / 2 - 6, y0: B.y - KING_H + 8, y1: B.y };
   },
-  bossSpd() { const S = this.S, B = S.boss; return (S.gm === 'easy' ? 0.8 : 1) * (1 + (S.round - 1) * 0.12) * (B.hp <= Math.ceil(B.max / 2) ? 1.12 : 1); },
+  bossSpd() { const S = this.S, B = S.boss; return (S.gm === 'easy' ? 0.8 : 1) * (1 + (S.round - 1) * 0.12) * (B.hp <= Math.ceil(B.max / 2) ? 1.12 : 1) * BB.rk(S, 0.06); },
 
   /* ---------------- KUROBANE ---------------- */
   kuroStep(B) {

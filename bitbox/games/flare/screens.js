@@ -270,7 +270,7 @@ Object.assign(G, {
     });
     // credits: flare icons
     D.text('CREDIT', 120, 268, '8', { a: 'c' });
-    for (let i = 0; i < S.cont; i++) D.spr('fl_ico', 120 - S.cont * 4 + i * 8, 280);
+    { const n = Math.min(9, BB.contN(S)); for (let i = 0; i < n; i++) D.spr('fl_ico', 120 - n * 4 + i * 8, 280); }
   },
 
   /* ---------------- the story of CONTINUE? / GAME OVER (こあ 2026-12-12「幕間は物語に沿った動きのある演出に」) ---------------- */
@@ -429,9 +429,9 @@ Object.assign(G, {
     const th = k < 10;
     D.spr(th ? 'fl_throw' : (t >> 4) & 1 ? 'fl_fall' : 'fl_dive', 112, 150 + Math.round(Math.sin(t / 20) * 3));
     D.spr((t >> 2) & 1 ? 'glim0' : 'glim1', 132 + Math.round(Math.sin(t / 13) * 4), 144 + Math.round(Math.cos(t / 11) * 3));
-    if ((t >> 5) % 2 === 0) C.big('PUSH START', 120, 236, { a: 'c', s: 1, fill: ['l', 'n'], sh: '0', sd: 1 });
+    if ((t >> 5) % 2 === 0) C.big(BB.startTxt(), 120, 236, { a: 'c', s: 1, fill: ['l', 'n'], sh: '0', sd: 1 });
     D.text('NORMAL ' + D.num(this.hi('normal')), 120, 262, 'x', { a: 'c' });
-    D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' });
+    D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' }); D.text(BB.coinTxt(), 236, 310, '9', { a: 'r', sh: false });
   },
 });
 const COLD = s => ({ s, fill: ['6', '5', '4', '3'], ol: '0', ol2: '2', sh: '0', sd: 1, hi: '7' });

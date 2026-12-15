@@ -64,7 +64,7 @@ function scope(r, t, cx, cy) {
   D.rect(cx - 2, cy - 1, 5, 3, 'x'); D.px(cx, cy - 2, 'x');
 }
 
-SL.install(G, {
+SL.install(G, { clockSmall: 1, 
   rec: 'sonar', goLen: 50,
   rows: ROWS,
   pick(g, i) { if (i === 3) { g.startTutorial(); return; } g.newGame(['easy', 'normal', 'arcade'][i]); if (g.onStart) g.onStart(); },

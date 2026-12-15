@@ -356,10 +356,11 @@ Object.assign(G, {
     if (S.mode === 'title') {
       this.titleScene(f);
       this.logo(120, 64);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 120, 128, 'l', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 120, 128, 'l', { a: 'c' });
       D.rect(0, 278, SW, 42, '0');
       D.text('NORMAL ' + D.num(this.hi('normal')), 120, 282, 'n', { a: 'c' });
       D.text('ARCADE ' + D.num(this.hi('arcade')), 120, 292, 'p', { a: 'c' });
+      D.text(BB.coinTxt(), 236, 308, '9', { a: 'r', sh: false });
       D.text('© 2026 CALMDUST', 120, 306, '8', { a: 'c' });
     } else if (S.mode === 'howplay') this.drawHowPlay(t, f);
     else if (S.mode === 'cast') this.drawCast(t, f);

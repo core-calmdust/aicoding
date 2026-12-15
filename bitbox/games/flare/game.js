@@ -177,7 +177,7 @@ const G = {
     const seed = day ? FG.daySeed(day) : (Math.random() * 2 ** 32) >>> 0;
     const lay = FG && (gm === 'gen' || day) ? FG.pick(day ? seed : (Math.random() * 2 ** 32) >>> 0, STAGES.length) : null;
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 30000, seed, sid: Date.now(), gm, cont: gm === 'daily' ? 0 : this.contStock(), conts: 0, depth0: 0 };
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, score: 0, hearts: HEARTS0, maxF: FL.MAX0, nextLife: 30000, seed, sid: Date.now(), gm, cont: gm === 'daily' ? 0 : this.contStock(), conts: 0, depth0: 0 }; BB.dipRun(this.S, this.id); this.S.hearts = Math.min(HEARTS_MAX, this.S.lv0);   // the operator's DIP settings (core.js)
     if (lay) this.S.lay = lay; if (day) this.S.day = day;
     Chip.stop(); Chip.play('story');
   },
@@ -277,7 +277,7 @@ const G = {
 
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife) { S.nextLife += 50000; if (S.hearts < HEARTS_MAX) { S.hearts++; Chip.sfx('heart'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 80, n: 'HEART UP!', c: 'p' }); } }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.nextLife += 50000; if (S.hearts < HEARTS_MAX) { S.hearts++; Chip.sfx('heart'); S.pops.push({ x: S.P.x, y: S.P.y - 30, t: 80, n: 'HEART UP!', c: 'p' }); } }
   },
 
   /* ================= step ================= */
@@ -484,7 +484,7 @@ const G = {
     const S = this.S, L = this.L, P = S.P;
     const flares = S.fl.filter(f => f.st !== 'dead' && f.life - f.t > 20);
     const nearFlare = (x, y, rad) => { let best = null, bd = rad * rad; for (const f of flares) { const d = (f.x - x) ** 2 + (f.y - y) ** 2; if (d < bd) { bd = d; best = f; } } return best; };
-    const spd = 1;   // one speed for every mode (EASY's slower foes went with EASY, 2026-12-13)
+    const spd = BB.rk(S, 0.08);   // one speed for every mode (EASY's slower foes went with EASY, 2026-12-13); the DIP rank moves it (core.js BB.rk)
     for (const e of S.en) {
       if (e.st === 'dead') continue;
       // asleep until the view is near: nothing stirs far below the screen
@@ -715,7 +715,7 @@ const G = {
     if (S.cs == null) S.cs = 0;
     if (S.t > 20 && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t > 30 && (IN.p('a') || IN.p('st'))) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.hearts = HEARTS0; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.hearts = S.lv0 ? Math.min(HEARTS_MAX, S.lv0) : HEARTS0; S.score = 0; S.nextLife = 30000; S.cs = null; Chip.sfx('coin'); this.respawn(); return; }
       S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.sfx('select'); Chip.stop(); Chip.play('over'); return;
     }
     if (n < 0) { S.cs = null; S.cont = 0; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); return; }
@@ -990,9 +990,9 @@ const G = {
       D.spr((t >> 2) & 1 ? 'flare0' : 'flare1', 119, fy - 8);
       this.logo(120, 92);
       D.spr('fl_fall', 112, 150 + Math.sin(t / 20) * 4);
-      if ((t >> 5) % 2 === 0) D.text('PUSH START', 120, 212, 'l', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 120, 212, 'l', { a: 'c' });
       D.text('NORMAL ' + D.num(this.hi('normal')), 120, 236, 'x', { a: 'c' });
-      D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' });
+      D.text('© 2026 CALMDUST', 120, 300, '8', { a: 'c' }); D.text(BB.coinTxt(), 236, 310, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
       D.text('- CAST -', 120, 14, 'n', { a: 'c', s: 2 });
       const rows = [['fl_stand', 'FLINT', 'THE DIVER - DROPS FLARES', 'n'], ['glim0', 'GLIM', 'HIS FIREFLY - HIS LIGHT', 'l'], ['bat0', 'BLINKER', 'BAT - CHASES THE LIGHT', 'v'], ['slug0', 'GLOOP', 'SLUG - STOMP IT', 'h'], ['spine0', 'SPINE', 'DON\'T STOMP - BURN IT', 'n'], ['moth0', 'WICK MOTH', 'SMOTHERS YOUR FLARES', 'E'], ['dangler', 'DANGLER', 'SPIDER ON A THREAD', 'w'], ['eel0', 'GULPER', 'EEL - MIND THE POOLS', 'x'], ['crab0', 'GLASSBACK', 'LIGHT IT, THEN STOMP IT', 'c'], ['ember0', 'CINDERWORM', 'LEAPS FROM THE LAVA', 'o']];
