@@ -29,8 +29,9 @@ static RailAt at(const Rail *r, fx x, u8 ws) {
   k = seg(r, FINT(x)); a = r->p + k * 2; b = a + 2; w = b[0] - a[0]; dy = b[1] - a[1];
   t = udiv16((u32)(x - FXI(a[0])), (u16)w);          /* 0 .. 65535 */
   i = t >> 8; f = t & 255;
-  { u32 e0 = EASE_Q[i], e1 = EASE_Q[i + 1]; u32 e = e0 + (((e1 - e0) * f) >> 8);        /* (1 - cos πt) / 2, Q16 */
-    o.y = FXI(a[1]) + (dy >= 0 ? (fx)(e * (u32)dy) : -(fx)(e * (u32)(-dy))); }
+  { u32 e0 = EASE_Q[i], e1 = EASE_Q[i + 1]; u32 e = e0 + (mulu16((u16)(e1 - e0), f) >> 8);   /* (1 - cos πt) / 2, Q16 */
+    u16 ad = dy >= 0 ? dy : -dy; u32 m = mulu16((u16)e, ad) + ((e >> 16) ? (u32)ad << 16 : 0);   /* (e ≤ 65536: no __mulsi3) */
+    o.y = FXI(a[1]) + (dy >= 0 ? (fx)m : -(fx)m); }
   if (ws && dy) {   /* s = dy π/2 sin(πt) / w */
     s16 s0 = ESIN_Q[i], s1 = ESIN_Q[i + 1]; s16 sn = s0 + (s16)(muls16(s1 - s0, f) >> 8);   /* sin πt, Q14 */
     s32 v = muls16(sn, dy) << 2;                 /* dy sin πt, Q16 */
@@ -68,9 +69,11 @@ u8 phys_step(Cart *C, const Inp *in, const Course *L) {
   u8 ev = 0; fx want = in->r ? spd_fast : in->l ? spd_slow : spd_cruise, nx, ny;
   if (in->jp) C->buf = K_BUFFER;
   if (C->rail >= 0) {
-    const Rail *r = &L->rails[C->rail]; RailAt a = rail_at(r, C->x); fx ox;
+    const Rail *r = &L->rails[C->rail]; RailAt a; fx ox;
+    if (C->sok) a.s = C->s; else a = rail_at(r, C->x);   /* (the slope here, kept from the last step's move) */
     C->vx += fmul(want - C->vx, K_PULL) + fmul(K_SLOPE, a.s);
     if (C->vx < K_VMIN) C->vx = K_VMIN; if (C->vx > K_VMAX) C->vx = K_VMAX;
+    C->sok = 0;
     if (C->buf) { C->buf = 0; C->vy = fmul(C->vx, a.s) - K_JUMP; C->rail = -1; C->jumping = 1; C->air = 0; C->coy = 0; C->y += C->vy; C->x += C->vx; return EV_JUMP; }
     nx = C->x + C->vx;
     while (nx >= FXI(r->x1)) {
@@ -83,7 +86,7 @@ u8 phys_step(Cart *C, const Inp *in, const Course *L) {
       if (r->nx[1] >= 0) ev |= EV_FORK;
       r = pick(L, r, in, &ix); C->rail = ix;
     }
-    ox = C->x; C->x = nx; C->y = rail_y(r, nx);
+    ox = C->x; C->x = nx; { RailAt e = rail_at(r, nx); C->y = e.y; C->s = e.s; C->sok = 1; }
     if ((nx >> 20) != (ox >> 20)) ev |= EV_CLACK;   /* (every 16 px) */
     return ev;
   }

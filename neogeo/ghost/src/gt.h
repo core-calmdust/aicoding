@@ -7,7 +7,7 @@
 #include "stages.h"
 
 /* ---- the cart (physics.js) ---- */
-typedef struct { fx x, y, vx, vy; s8 rail; u8 coy, buf, jumping; u16 air; s16 inv; fx dvx, dvy; s16 rot; } Cart;
+typedef struct { fx x, y, vx, vy; s8 rail; u8 coy, buf, jumping; u16 air; s16 inv; fx dvx, dvy; s16 rot; u8 sok; fx s; } Cart;   /* sok: s holds the rail's slope at x */
 /* phys.c */
 typedef struct { fx y, s; } RailAt;
 RailAt rail_at(const Rail *r, fx x);
@@ -41,7 +41,8 @@ typedef struct {
 typedef struct { u8 k, c; s16 t; fx x, y, vx, vy; } Fx;      /* k 0 spark, 1 confetti */
 typedef struct { s16 t; u8 msg, c; fx x, y; u32 n; } Pop;   /* msg POP_*: a word, or a number (n) */
 enum { POP_NUM, POP_GOTCHA, POP_CHECK, POP_POWER, POP_ALLCAUGHT, POP_1UP, POP_SPEEDUP, POP_OK, POP_TRYAGAIN, POP_OUTOFPOWER,
-       POP_BOSS0, POP_BOSS1, POP_BOSS2, POP_BOSS3, N_POP };
+       POP_BOSS0, POP_BOSS1, POP_BOSS2, POP_BOSS3,
+       POP_DIE0, POP_DIE1, POP_DIE2, POP_DIE3, POP_CUCKOO, POP_LIGHTIT, POP_SLOWFAST, N_POP };
 #define MAX_GH 32
 #define MAX_SH 40
 #define MAX_FX 64
@@ -49,15 +50,28 @@ enum { POP_NUM, POP_GOTCHA, POP_CHECK, POP_POWER, POP_ALLCAUGHT, POP_1UP, POP_SP
 enum { WHY_FALL, WHY_GHOST };
 enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_GHOSTBONUS, TR_NOMISS, TR_PERFECT };
 typedef struct { fx x, y; u8 air; } CartPt;
-#define CPATH_MAX 170
-extern CartPt cpath[CPATH_MAX + 1]; extern u8 cpath_n;
+#define CPATH_MAX 230
+#define NPATH 4
+extern CartPt cpaths[NPATH][CPATH_MAX + 1]; extern u8 cpaths_n[NPATH];
+#define cpath (cpaths[0])
+#define cpath_n (cpaths_n[0])
+/* who asks for a look ahead (path_get's owner) */
+enum { PO_NONE, PO_COG, PO_SHELL, PO_FRAME, PO_RINGPOP, PO_RINGBALL, PO_CLOCKCOG, PO_STORM, PO_FURN, PO_MSHEET, PO_MDOOR };
 
 /* ---- the boss (boss.c) ---- */
+typedef struct { fx x, y; s16 t, T; u8 bolt; } Strike;   /* THUNDERHEAD's lightning: called at x, falls at t 0 */
+#define MAX_STK 6
 typedef struct {
-  u8 k, st, dead, waitLap, hit; s16 t, t2, hp, max, cyc;
-  fx sx, sy, wx;
-  s16 a[16]; fx f[12];   /* (each boss's own: see boss.c) */
+  u8 k, st, dead, waitLap, hit, nth, pend, n, cog, dq, fpend, nstk, thr;
+  s8 wo;
+  s16 t, t2, cyc, wind, callT, cogT, dwind, dqt, fw, fn, open, next;
+  fx sx, sy, wx, my, hp, max, core, coreMax, pa, ph;
+  u8 win[3]; s16 wcap[3];
+  Strike stk[MAX_STK];
+  Shot fq; u8 hasfq;
 } Boss;
+/* frames a radian (the browser's sin(t / k)): the binary angle per frame */
+#define PER(k) ((u16)(10430.378 / (k) + 0.5))
 
 /* ---- the game ---- */
 enum { M_TITLE, M_CAST, M_SCORES, M_SELECT, M_OPENING, M_ENDING, M_INTRO, M_PLAY, M_DYING, M_CLEAR, M_CONTINUE, M_GAMEOVER, M_ENTRY, M_MAP };
@@ -106,8 +120,12 @@ void lamp(fx *x, fx *y);
 u8 in_beam(fx x, fx y, fx r);
 u8 hits_cart(fx x, fx y, fx r);
 u8 box_cart(fx x0, fx x1, fx y0, fx y1);
-void cart_path(u8 n, const Inp *in);
-u8 clear_ahead(u8 n, const Inp *in);
+u8 path_get(u8 slot, u8 owner, u8 n, const Inp *in);   /* 1: cpaths[slot] holds the path from now (n + 1 points) */
+void path_tick(void);
+void path_idle(void);
+void path_reset(void);
+s8 clear_ahead(u8 owner, u8 n, const Inp *in);                 /* 1 clear, 0 not, -1 not known yet (ask again) */
+u8 path_clear(u8 slot, s16 a, s16 b, s16 r);           /* cpaths[slot] a..b on whole rail, no broken rail within r px */
 u8 gap_near(fx x0, fx x1);
 void step_cam(void);
 void shift_world(fx dx);
@@ -128,6 +146,8 @@ fx rngf(void);
 void boss_start(void);
 void boss_reset(void);
 void boss_step(void);
+void boss_shift(fx dx);
+Ghost *gh_new(u8 k);
 /* front.c: the screens around the play */
 void step_attract(void);
 void step_entry(void);

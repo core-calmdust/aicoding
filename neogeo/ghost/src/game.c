@@ -3,6 +3,7 @@
    the play (title, select, story, map, entry) in front.c. Sounds are snd_sfx (snd.h). */
 #include "gt.h"
 #include "snd.h"
+#include "ng.h"
 
 State S;
 const Course *L;
@@ -46,6 +47,9 @@ void load_stage(u8 fresh) {
     memset(S.got, 0, sizeof S.got); memset(S.gotG, 0, sizeof S.gotG);
     S.cp = FXI(-200); S.cpi = 0; S.tickets = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.hasBoss = 0; S.boss.dead = 0;
     S.bat = FXI(100); S.tPlay = 0;
+#ifdef BOSSTEST
+    if (L->boss) S.cp = FXI(L->bossX - 120);
+#endif
   }
   if (S.tut) {
     S.bat = FXI(L->tbat); spawn_at(S.cp); S.bat = FXI(L->tbat);
@@ -63,7 +67,7 @@ void spawn_at(fx x) {
   { fx ty = S.C.y - FXI(140); if (ty > FXI(L->H - PH)) ty = FXI(L->H - PH); if (ty < 0) ty = 0; S.camy = ty; }
   S.ngh = 0; S.nfx = 0; S.npop = 0; S.nsh = 0;
   S.wi = 0; while (S.wi < L->nwave && FXI(L->waves[S.wi].x) < x + FXI(260)) S.wi++;
-  S.cogQ = 0; S.shellQ = 0;
+  S.cogQ = 0; S.shellQ = 0; path_reset();
   S.aim = AIM_N; S.lit = 0; S.chain = 0; S.litT = 0; if (S.bat < FXI(60)) S.bat = FXI(60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
   if (S.hasBoss && !S.boss.dead) boss_reset();
 }
@@ -126,25 +130,76 @@ u8 box_cart(fx x0, fx x1, fx y0, fx y1) {   /* the cart's box overlaps x0..x1 ×
   const Cart *C = &S.C;
   return C->x + FXI(16) > x0 && C->x - FXI(14) < x1 && C->y - FXI(2) > y0 && C->y - FXI(26) < y1;
 }
-/* where the cart will be over the next n frames if the player lets it ride (the real physics on a copy) */
-CartPt cpath[CPATH_MAX + 1]; u8 cpath_n;
-void cart_path(u8 n, const Inp *in) {
-  Cart C = S.C; Inp z = { 0 }; u8 i;
-  if (!in) in = &z;
-  if (n > CPATH_MAX) n = CPATH_MAX;
-  cpath[0].x = C.x; cpath[0].y = C.y; cpath[0].air = C.rail < 0;
-  for (i = 1; i <= n; i++) { phys_step(&C, in, L); cpath[i].x = C.x; cpath[i].y = C.y; cpath[i].air = C.rail < 0; }
-  cpath_n = n + 1;
+/* ---- the look ahead (game.js cartPath): where the cart will be over the next n frames if the player lets it ride,
+   the real physics on a copy of the cart. 150-odd steps cost the 68000 more than a frame, so a path is worked out over
+   a few frames (PJ_BUDGET steps a frame, path_tick) and handed over shifted to the present: index 0 is now. ---- */
+#define PJ_BUDGET 2   /* (a step is ~5 raster lines on the 68000) */
+CartPt cpaths[NPATH][CPATH_MAX + 1]; u8 cpaths_n[NPATH];
+static struct { Cart c; Inp in; u8 n, i, owner, done; u16 f0; } PJ[NPATH];
+static u8 pbad_r[NPATH];
+static void pj_put(u8 slot, u8 i, const Cart *c) { CartPt *q = &cpaths[slot][i]; q->x = c->x; q->y = c->y; q->air = c->rail < 0; }
+#ifdef PERF
+u16 pt_last, pt_one;
+#endif
+void path_reset(void) { u8 i; for (i = 0; i < NPATH; i++) PJ[i].owner = PO_NONE; }
+u8 path_get(u8 slot, u8 owner, u8 n, const Inp *in) {
+  typeof(PJ[0]) *j = &PJ[slot]; u16 d = (u16)(S.frame - j->f0);
+  if (j->owner == owner && j->done) {
+    j->owner = PO_NONE;
+    const CartPt *q = &cpaths[slot][d];
+    /* (still true: the cart is where the path said it would be now; then shift it to the present) */
+    if (n + d <= j->n && q->air == (S.C.rail < 0) && q->x - S.C.x < FXI(2) && S.C.x - q->x < FXI(2) && q->y - S.C.y < FXI(2) && S.C.y - q->y < FXI(2)) {
+      if (d) { CartPt *q = cpaths[slot]; u8 k; for (k = 0; k + d <= j->n; k++) q[k] = q[k + d]; }
+      cpaths_n[slot] = n + 1; pbad_r[slot] = 0; return 1;
+    }
+  }
+  if (j->owner != PO_NONE && j->owner != owner && !j->done && d < 60) return 0;   /* (busy for someone else) */
+  if (j->owner == owner && !j->done) return 0;                                       /* (still working) */
+  j->c = S.C; if (in) j->in = *in; else memset(&j->in, 0, sizeof j->in);
+  j->n = n + 48 > CPATH_MAX ? CPATH_MAX : n + 48; j->i = 0; j->owner = owner; j->done = 0; j->f0 = S.frame;
+  pj_put(slot, 0, &j->c);
+  return 0;
+}
+static u8 pj_step(void) {   /* one step of the first unfinished job; 0 if none */
+  u8 s;
+  for (s = 0; s < NPATH; s++) {
+    typeof(PJ[0]) *j = &PJ[s];
+    if (j->owner == PO_NONE || j->done) continue;
+    phys_step(&j->c, &j->in, L); pj_put(s, ++j->i, &j->c);
+    if (j->i >= j->n) j->done = 1;
+    return 1;
+  }
+  return 0;
+}
+/* a couple of steps a frame for sure (path_tick), and as many more as the frame has time for once it is drawn
+   (path_idle, from the main loop: until the raster nears the V-blank) */
+void path_tick(void) { u8 b = PJ_BUDGET; while (b-- && pj_step()) ; }
+void path_idle(void) {
+  if (S.mode != M_PLAY) return;
+  for (;;) { u16 l = REG_LINE; if (l < 0x110 || l > 0x1F0 - 16) return; if (!pj_step()) return; }
+}
+/* (the count of bad points before each index, kept per slot for one r: a range is then one subtraction) */
+static u8 pbad[NPATH][CPATH_MAX + 2];
+u8 path_clear(u8 slot, s16 a, s16 b, s16 r) {
+  u8 *c = pbad[slot]; const CartPt *p = cpaths[slot]; u8 n = cpaths_n[slot];
+  if (pbad_r[slot] != r) {
+    u8 k, m = 0; c[0] = 0;
+    for (k = 0; k < n; k++) { if (p[k].air || gap_near(p[k].x - FXI(r), p[k].x + FXI(r))) m++; c[k + 1] = m; }
+    pbad_r[slot] = r;
+  }
+  if (a < 0) a = 0;
+  if (b >= n) b = n - 1;
+  if (b < a) return 1;
+  return c[b + 1] == c[a];
 }
 u8 gap_near(fx x0, fx x1) {   /* a broken rail's gap overlaps x0..x1 */
   u8 i; s16 a = FINT(x0), b = FINT(x1) + 1;
   for (i = 0; i < L->ngap; i++) { const Gap *g = &L->gaps[i]; if (g->x + g->w > a && g->x < b) return 1; }
   return 0;
 }
-u8 clear_ahead(u8 n, const Inp *in) {   /* no broken rail and no jump in the cart's next n frames */
-  u8 k; cart_path(n, in);
-  for (k = 10; k < cpath_n; k++) if (cpath[k].air || gap_near(cpath[k].x - FXI(28), cpath[k].x + FXI(28))) return 0;
-  return 1;
+s8 clear_ahead(u8 owner, u8 n, const Inp *in) {   /* no broken rail and no jump in the cart's next n frames (-1: ask again) */
+  if (!path_get(0, owner, n, in)) return -1;
+  return path_clear(0, 10, n, 28);
 }
 /* the highest (or with lo, the lowest) rail at x; 0 if none */
 static u8 rail_top(fx x, u8 lo, fx *ry) {
@@ -159,7 +214,7 @@ static u8 rail_top(fx x, u8 lo, fx *ry) {
 }
 
 /* ---- ghosts ---- */
-static Ghost *gh_new(u8 k) {
+Ghost *gh_new(u8 k) {
   Ghost *g;
   if (S.ngh >= MAX_GH) return NULL;
   g = &S.gh[S.ngh++]; memset(g, 0, sizeof *g); g->k = k; g->gi = 255; g->sp = spd(); return g;
@@ -247,7 +302,6 @@ u8 wk_of(u8 gk) {   /* the wave kind a ghost kind comes from (the tutorial's kin
   return W[gk];
 }
 /* frames 8 a radian, 13, 18, 22 (the browser's sin(t / k)): the binary angle per frame */
-#define PER(k) ((u16)(10430.378 / (k) + 0.5))
 static void step_ghosts(u8 on) {
   Cart *C = &S.C; fx cm = cap_mul(); u8 i, j;
   for (i = 0; i < S.ngh; i++) {
@@ -313,7 +367,7 @@ static void step_ghosts(u8 on) {
           g->st = GS_FLY; g->t2 = 0; g->y0 = g->y;
           yd = rb >= 0 ? ry - FXI(44) : g->y + FXI(40);
           if (gap_near(bx - FXI(70), bx + FXI(70))) low = 1;
-          else { cart_path(90, NULL); for (k = 10; k < cpath_n && !low; k++) if (cpath[k].air || gap_near(cpath[k].x - FXI(40), cpath[k].x + FXI(40))) low = 1; }
+          else { if (!path_get(1, PO_FRAME, 90, NULL)) { g->st = GS_FRAME; g->t--; break; } low = !path_clear(1, 10, 90, 40); }
           if (low) yd = g->y + fmul(yd - g->y, FX(0.35));
           g->yd = yd > g->y ? yd : g->y; snd_sfx(SFX_SPIT);
         }
@@ -449,12 +503,11 @@ static void step_shots(u8 on) {
 /* ---- the stage hazards that wait for a fair moment (game.js cogLaunch, shellLaunch) ---- */
 static Shot *cog_launch(void) {
   fx sx = S.camx + FXI(SW + 8), ry; u8 t, k, ok, gi; Shot *b;
-  cart_path(150, NULL);
-  for (t = 50; t < 140 && t < cpath_n; t++) {
-    const CartPt *q = &cpath[t]; fx meet = sx - FMULI(FX(0.9), t);
+  if (!path_get(1, PO_COG, 150, NULL)) return NULL;
+  for (t = 50; t < 140 && t < cpaths_n[1]; t++) {
+    const CartPt *q = &cpaths[1][t]; fx meet = sx - FMULI(FX(0.9), t);
     if (q->x - meet > FXI(6) || meet - q->x > FXI(6)) continue;
-    ok = 1;
-    for (k = t > 30 ? t - 30 : 0; k <= t + 12 && k < cpath_n && ok; k++) if (cpath[k].air || gap_near(cpath[k].x - FXI(28), cpath[k].x + FXI(28))) ok = 0;
+    ok = path_clear(1, t - 30, t + 12, 28);
     if (!ok || gap_near(meet - FXI(20), sx + FXI(10))) continue;
     for (gi = 0; gi < S.ngh; gi++) { Ghost *g = &S.gh[gi]; if (g->k == GK_IMP && g->st != GS_CAUGHT && g->x - meet < FXI(120) && meet - g->x < FXI(120)) break; }
     if (gi < S.ngh) continue;
@@ -465,14 +518,13 @@ static Shot *cog_launch(void) {
   return NULL;
 }
 static Shot *shell_launch(void) {
-  u8 T, k, ok; fx ry; Shot *b;
-  cart_path(170, NULL);
+  u8 T, ok; fx ry; Shot *b;
+  if (!path_get(2, PO_SHELL, 170, NULL)) return NULL;
   for (T = 130; T <= 160; T += 5) {
     const CartPt *q;
-    ok = T + 20 < cpath_n;
-    for (k = T - 30; k <= T + 20 && ok; k++) if (cpath[k].air || gap_near(cpath[k].x - FXI(40), cpath[k].x + FXI(40))) ok = 0;
+    ok = T + 20 < cpaths_n[2] && path_clear(2, T - 30, T + 20, 40);
     if (!ok) continue;
-    q = &cpath[T]; if (rail_below(L, q->x, q->y - FXI(4), &ry) < 0) continue;
+    q = &cpaths[2][T]; if (rail_below(L, q->x, q->y - FXI(4), &ry) < 0) continue;
     if (!(b = shot_new(SK_SHELL))) return NULL;
     b->x = q->x; b->y = b->y0 = S.camy + FXI(PH + 10); b->ry = ry; b->by = ry - FXI(84); b->c = "pmxC"[S.frame & 3];
     return b;
@@ -498,17 +550,26 @@ void shift_world(fx dx) {
     const Rail *r = &L->rails[C->rail]; s16 d = FINT(dx); s8 k = -1; fx ry;
     for (i = 0; i < L->nrail; i++) { const Rail *q = &L->rails[i]; if (q->x0 == r->x0 + d && q->x1 == r->x1 + d && q->y0 == r->y0) { k = i; break; } }
     C->rail = k >= 0 ? k : rail_below(L, C->x, C->y - FXI(4), &ry);
+    C->sok = 0;
   }
   for (i = 0; i < S.ngh; i++) S.gh[i].x += dx;
   for (i = 0; i < S.nfx; i++) S.fxs[i].x += dx;
   for (i = 0; i < S.npop; i++) S.pops[i].x += dx;
   for (i = 0; i < S.nsh; i++) { S.sh[i].x += dx; if (S.sh[i].lx != NOPOS) S.sh[i].lx += dx; }
-  if (S.hasBoss) S.boss.wx += dx;
+  if (S.hasBoss) boss_shift(dx);
 }
 static void step_play(void) {
   Cart *C = &S.C; Inp in; u8 ev, on, i; s16 want, d;
   if (!S.tut && !S.bonusRun) S.tPlay++;
+#ifdef PERF
+  { extern u16 pt_last; u16 l0 = REG_LINE; path_tick(); { u16 l1 = REG_LINE; pt_last = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; } }
+#else
+  path_tick();
+#endif
   in.l = !!JOY_L; in.r = !!JOY_R; in.u = !!JOY_U; in.d = !!JOY_D; in.jp = !!(pad_p & B_JUMP); in.jh = !!(pad_h & B_JUMP);
+#ifdef AUTOJUMP
+  { static u8 hold; if (C->rail >= 0 && gap_near(C->x + FXI(14), C->x + FXI(22))) { in.jp = 1; hold = 30; } if (hold) { hold--; in.jh = 1; } }   /* (a test bot: jumps the broken rails) */
+#endif
   ev = phys_step(C, &in, L);
   if (ev & EV_JUMP) { snd_sfx(SFX_JUMP); sparks(C->x - FXI(10), C->y, 4, '8'); }
   if (ev & EV_LAND) { snd_sfx(SFX_LAND); sparks(C->x - FXI(6), C->y, 5, 'm'); if (S.shake < 2) S.shake = 2; }

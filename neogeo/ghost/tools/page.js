@@ -18,7 +18,7 @@ async function open(q) {
     if (u === '/bitbox/games/ghost/game.js') {
       let s = body.toString();
       s = s.replace('function moon(g, x, y, r) {', 'function moon(g, x, y, r) { if (window.__NOMOON) return;');
-      s = s.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G);\nwindow.__GT = { THEMES, bakeTheme, glowSpr, GH, AIM, GTIERS, OPENING, ENDING, JA, NWF, INTRO_Q, R, disc, line, dither, glow, haze, shaft, poly, crescent, canvas, moon, stars, skyBands, hsh, blinkAt, G, SW, SH, PY, PH, CARTX };\n})();\n');
+      s = s.replace(/BB\.add\(G\);\s*\}\)\(\);\s*$/, 'BB.add(G);\nwindow.__GT = { ev: s => eval(s), THEMES, bakeTheme, glowSpr, GH, AIM, GTIERS, OPENING, ENDING, JA, NWF, INTRO_Q, R, disc, line, dither, glow, haze, shaft, poly, crescent, canvas, moon, stars, skyBands, hsh, blinkAt, G, SW, SH, PY, PH, CARTX };\n})();\n');
       if (!s.includes('window.__GT')) throw new Error('game.js: could not hand out its helpers');
       body = Buffer.from(s);
     }

@@ -18,10 +18,10 @@ const ROOT = path.join(__dirname, '../../..');
     M.setButtons(0, btn); M.runFrame();
     if (f >= +from && f % 50 === 0) { const h = read(); if (last) for (let i = 0; i < 8192; i++) acc[i] += (h[i] - last[i] + 65536) % 65536; last = h; }
   }
-  if (process.env.DUMP) { const [a0, a1] = process.env.DUMP.split(",").map(x => parseInt(x, 16)); for (let i = a0 >> 5; i < a1 >> 5; i++) if (acc[i]) console.log((i * 32).toString(16), acc[i]); }
+  if (process.env.DUMP) { const [a0, a1] = process.env.DUMP.split(",").map(x => parseInt(x, 16)); for (let i = a0 >> 7; i < a1 >> 7; i++) if (acc[i]) console.log((i * 128).toString(16), acc[i]); }
   const per = new Map(); let tot = 0;
   for (let i = 0; i < 8192; i++) if (acc[i]) {
-    const a = i * 32 + 16; let s = null; for (const c of code) { if (c[0] <= a) s = c; else break; }
+    const a = i * 128 + 64; let s = null; for (const c of code) { if (c[0] <= a) s = c; else break; }
     const k = s ? s[1] : '?'; per.set(k, (per.get(k) || 0) + acc[i]); tot += acc[i];
   }
   const lines = tot / ((+frames - +from) ) ; // samples a frame (one every 3 lines)

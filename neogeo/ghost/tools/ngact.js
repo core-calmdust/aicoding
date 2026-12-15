@@ -156,6 +156,67 @@ function pageCaptures(which) {
     'pmx'.split('').forEach((c, ci) => cap(`ball_${ci}`, 16, 16, -8, -8, shot({ frame: 0 }, { k: 'ball', t: 0, c })));
     for (const k of [0, 1]) cap(`orb_${k}`, 16, 16, -8, -8, shot({ frame: k * 4 }, { k: 'orb' }));
   }
+  if (which === 'boss') {
+    // ---- the bosses (game.js drawMidnight, drawCuckoo, drawThunder, drawBoss): each cut into parts that move on their
+    // own (a body that flutters, a face, a hat that rises, a pendulum that swings …), each part drawn by the browser's
+    // own code: a method's body is split at its comments ("// the cape …") and only the parts wanted are run.
+    const PALr = PAL;
+    const T = o => { const t = Object.create(G); t.S = Object.assign({ cam: { x: 0, y: 0 }, frame: 0, mode: 'play', C: { x: 1000, y: 0 }, shots: [], gh: [] }, o || {}); return t; };
+    const meth = name => { const s = G[name].toString(), m = s.match(/^[\w$]*\s*\(([^)]*)\)\s*\{([\s\S]*)\}\s*$/); if (!m) throw new Error('boss: ' + name); return { params: m[1], body: m[2] }; };
+    const sects = (body, ind) => {
+      const out = [{ h: '', l: [] }], re = new RegExp('^' + ind + '// ');
+      for (const ln of body.split('\n')) {
+        const cur = out[out.length - 1];
+        if (re.test(ln)) { if (cur.l.length || !out.length) out.push({ h: ln, l: [] }); else cur.h += '\n' + ln; }
+        else cur.l.push(ln);
+      }
+      return out;
+    };
+    // a function of the method's parameters that runs its opening lines and the parts whose comment holds one of keep
+    const mk = (M, ind, keep, pre, params) => {
+      const ss = sects(M.body, ind), used = new Set();
+      let src = ss[0].h ? '' : ss[0].l.join('\n');
+      for (const s of ss.slice(ss[0].h ? 0 : 1)) { const k = keep.find(k => s.h.trim().slice(3).startsWith(k)); if (k) { used.add(k); src += '\n' + s.l.join('\n'); } }
+      for (const k of keep) if (!used.has(k)) throw new Error('boss: no part "' + k + '"');
+      return GT.ev('(function(' + (params || M.params) + ') {' + (pre || '') + '\n' + src + '\n})');
+    };
+    const rep = (M, a, b) => { if (!M.body.includes(a)) throw new Error('boss: no "' + a + '"'); M.body = M.body.split(a).join(b); return M; };
+    // the pixels of a that differ from b (a part drawn over the rest)
+    const capDiff = (name, w, h, ox, oy, fa, fb) => {
+      const [c1, g1] = canvas(w, h), [c2, g2] = canvas(w, h);
+      for (const [g, fn] of [[g1, fa], [g2, fb]]) { g.save(); g.translate(-ox, -oy); const old = D.use(g); fn(g); D.use(old); g.restore(); }
+      const a = g1.getImageData(0, 0, w, h), b = g2.getImageData(0, 0, w, h);
+      for (let i = 0; i < a.data.length; i += 4) if (a.data[i] === b.data[i] && a.data[i + 1] === b.data[i + 1] && a.data[i + 2] === b.data[i + 2] && a.data[i + 3] === b.data[i + 3]) a.data[i + 3] = 0;
+      g1.putImageData(a, 0, 0); out.push({ name, w, h, ox, oy, mode: 'rgb', d: window.__px(c1) });
+    };
+    const fillp = (g, c) => { g.fillStyle = PALr[c]; };
+    // the boss's name and bar (bossBar), the bar's fill, the arrow that points at the weak point
+    ['MR. MIDNIGHT', 'KING CUCKOO', 'THUNDERHEAD', 'THE MANOR'].forEach((n, k) => cap(`bb_name_${k}`, 128, 24, 0, 0, g => G.bossBar.call(T(), n, 0)));
+    for (let n = 0; n <= 102; n++) cap(`bb_fill_${n}`, 128, 24, 0, 0, g => D.rect(9, 14, n, 3, 'm'));
+    cap('larrow', 32, 16, -24, -8, g => {
+      fillp(g, '1'); g.beginPath(); g.moveTo(1, 0); g.lineTo(-9, -7); g.lineTo(-9, 7); g.fill();
+      fillp(g, 'm'); g.beginPath(); g.moveTo(-1, 0); g.lineTo(-8, -5); g.lineTo(-8, 5); g.fill();
+      R(g, -16, -2, 8, 4, '1'); R(g, -15, -1, 7, 2, 'm');
+    });
+    // ---- MR. MIDNIGHT: the aura (8 breaths), the body (cape, tail, waistcoat, collar, cane, gloves: 24 steps of its
+    // flutter; the hem's f / 8 is run at f / 9 so that the two loop together), the face (hat down: its eyes glowing two
+    // ways; hat up: the roar three ways; each lit or not), the hat (7 tilts), the juggling balls
+    const MN = rep(meth('drawMidnight'), 'f / 8', 'f / 9');
+    const mnAura = mk(MN, '    ', ['a dark aura']);
+    const mnBody = mk(MN, '    ', ['the cape', 'the red lining', 'a ghostly tail', 'the waistcoat', 'the high collar', 'the cane', 'white gloves']);
+    const mnFace = mk(MN, '    ', ['the head', 'the long curled moustache']);
+    const mnHat = mk(MN, '    ', ['the towering top hat']);
+    const B0 = { st: 'closed', t: 0, wind: 0, dead: 0, hit: 0 };
+    for (let k = 0; k < 8; k++) cap(`mn_aura_${k}`, 160, 150, -80, -36, g => mnAura.call(T({ frame: k * Math.PI * 2 * 23 / 8 }), g, 0, 0, B0, false, 0, 0));
+    for (let k = 0; k < 24; k++) cap(`mn_body_${k}`, 112, 112, -56, -8, g => mnBody.call(T({ frame: k * Math.PI * 2 * 9 / 24 }), g, 0, 0, B0, false, 0, 0));
+    // faces: 0..3 hat down (glow m / l, lit or not), 4..9 hat up (mouth 5, 6, 7, lit or not)
+    [[0, 0, 0], [0, 8, 0], [0, 0, 1], [0, 8, 1], [1, 0, 0], [1, 4, 0], [1, 9, 0], [1, 0, 1], [1, 4, 1], [1, 9, 1]].forEach(([open, f, fl], s) =>
+      cap(`mn_face_${s}`, 48, 48, -24, -2, g => mnFace.call(T({ frame: f }), g, 0, 0, B0, !!open, 0, fl)));
+    for (let k = 0; k < 7; k++) { const tl = (k - 3) / 2; cap(`mn_hat_${k}`, 48, 48, -24, -38, g => mnHat.call(T({ frame: 7 * Math.asin(tl / 1.5) }), g, 0, 22, B0, true, 0, 0)); }
+    'pmx'.split('').forEach((c, k) => cap(`mn_ball_${k}`, 16, 16, -8, -8, g => { disc(g, 0, 0, 3, '1'); disc(g, 0, 0, 2, c); R(g, -1, -1, 1, 1, '7'); }));
+    ['m', 'l'].forEach((c, k) => cap(`mn_bglow_${k}`, 16, 16, -8, -8, g => disc(g, 0, 0, 5, c)));
+    for (const k of [0, 1]) cap(`mn_wind_${k}`, 16, 16, -8, -8, g => { disc(g, 0, 0, 7, '1'); disc(g, 0, 0, 6, k ? 'q' : 'p'); R(g, -1, -4, 3, 5, '7'); R(g, -1, 2, 3, 2, '7'); });
+  }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
     // width), drawn by the browser's own beamPix into its 320×240 canvas (lamp at 160, 120) and cut out

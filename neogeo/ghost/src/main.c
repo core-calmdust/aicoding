@@ -32,6 +32,7 @@ int main(void) {
     { u16 l1 = REG_LINE, d = (u16)((l1 >= l0 ? l1 - l0 : l1 + 264 - l0) - (u16)(vb_spent - v0)); fr_last = d; if (d > fr_max) fr_max = d; } }
 #endif
     spr_end();
+    path_idle();
     wait_vblank();
   }
   return 0;

@@ -90,7 +90,7 @@ function hudPics() {
   el('bot', 'prog', 23, k => { D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + k, by + 4, 3, 5, 'm'); });
   return { out, RGB: BB.RGB };
 }
-const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!'];
+const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!', 'BRAVO!', "TIME'S UP!", 'CLEAR SKIES!', 'THE MANOR FALLS!', 'CUCKOO!', 'LIGHT IT!', '← SLOW   FAST →'];
 
 (async () => {
   const { p, errs, close } = await open();
@@ -121,7 +121,7 @@ const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED U
   FONT = await p.evaluate(() => BB.FONT);
   { const RGB = await p.evaluate(() => BB.RGB); kcol = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2])); }
   const GA = Q.group('actors', ACTNPAL, ACTPAL0);
-  for (const w of ['cart', 'ghosts', 'world', 'shots', 'beam']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
+  for (const w of ['cart', 'ghosts', 'world', 'shots', 'beam', 'boss']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
   for (let n = 2; n <= 12; n++) textFrame('chainx_' + (n - 2), 'x' + n);
