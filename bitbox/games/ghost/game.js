@@ -94,6 +94,31 @@ function R(g, x, y, w, h, c) { fill(g, c); g.fillRect(Math.round(x), Math.round(
 function disc(g, x, y, r, c) { fill(g, c); for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
 function line(g, x0, y0, x1, y1, c, w) { fill(g, c); const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w); } }
 function dither(g, x, y, w, h, c, ph) { fill(g, c); for (let yy = 0; yy < h; yy++) for (let xx = ((yy + (ph || 0)) & 1); xx < w; xx += 2) g.fillRect(x + xx, y + yy, 1, 1); }
+// translucent light (bitbox-spec §2): a palette colour whose opacity alone varies, made once as a 64x64 soft disc
+// (full in the middle third, then an eased falloff to nothing at the rim) and drawn scaled with smoothing on.
+// glow() adds it to the night with 'screen'; haze() lays it on normally (mist, a dark aura); rgba() for gradients.
+const GLOWC = {};
+function glowSpr(c) {
+  if (GLOWC[c]) return GLOWC[c];
+  const [cv, g] = canvas(64, 64), rgb = BB.RGB[c], gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (let i = 0; i <= 12; i++) { const u = i / 12, e = u < 0.3 ? 1 : Math.max(0, 1 - (u - 0.3) / 0.7), a = e * e * (3 - 2 * e); gr.addColorStop(u, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); }
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (GLOWC[c] = cv);
+}
+function rgba(c, a) { return 'rgba(' + BB.RGB[c] + ',' + a + ')'; }
+function softBlit(g, c, x, y, w, h, a, op) {
+  if (a <= 0.004 || w < 1 || h < 1) return;
+  g.save(); g.globalCompositeOperation = op || 'source-over'; g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true;
+  g.drawImage(glowSpr(c), x - w / 2, y - h / 2, w, h); g.restore();
+}
+function glow(g, x, y, r, c, a) { softBlit(g, c, x, y, r * 2, r * 2, a, 'screen'); }
+function haze(g, x, y, w, h, c, a) { softBlit(g, c, x, y, w, h, a); }
+// a shaft of light from the segment (x0..x1 at y0) to (x2..x3 at y1), fading out down its length, added with 'screen'
+function shaft(g, x0, x1, y0, x2, x3, y1, c, a) {
+  g.save(); g.globalCompositeOperation = 'screen';
+  const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, rgba(c, a)); gr.addColorStop(0.55, rgba(c, a * 0.5)); gr.addColorStop(1, rgba(c, 0));
+  g.fillStyle = gr; for (const [k, f] of [[0, 1], [3, 0.5]]) { g.globalAlpha = f; g.beginPath(); g.moveTo(x0 - k, y0); g.lineTo(x1 + k, y0); g.lineTo(x3 + k * 2, y1); g.lineTo(x2 - k * 2, y1); g.closePath(); g.fill(); }
+  g.restore();
+}
 // a crisp polygon (scanline, no anti-aliasing), and one with a 1px outline
 function poly(g, pts, c) {
   fill(g, c); let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
@@ -116,9 +141,9 @@ function skyBands(g, h, cols) {
   for (let i = 0; i < n; i++) { R(g, 0, Math.floor(i * bh), 320, Math.ceil(bh) + 1, cols[i]); if (i + 1 < n) dither(g, 0, Math.floor((i + 1) * bh) - 3, 320, 3, cols[i + 1], i); }
 }
 function stars(g, h, n, seed) { for (let i = 0; i < n; i++) { const x = Math.floor(hsh(i, seed) * 320), y = Math.floor(hsh(seed, i) * h); g.fillStyle = PAL[i % 5 ? '3' : i % 2 ? '5' : '6']; g.fillRect(x, y, 1, 1); } }
-// a moon with a soft halo of dither rings
+// a moon with a soft translucent halo (a wide faint glow and a brighter close one, added to the sky)
 function moon(g, x, y, r) {
-  for (let k = 3; k >= 1; k--) { fill(g, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -r - k * 5; dy <= r + k * 5; dy++) for (let dx = -r - k * 5; dx <= r + k * 5; dx++) { const d = Math.hypot(dx, dy); if (d < r + k * 5 && d >= r + (k - 1) * 5 && ((dx + dy) & 1) === 0) g.fillRect(x + dx, y + dy, 1, 1); } }
+  glow(g, x, y, r + 34, '4', 0.55); glow(g, x, y, r + 14, '5', 0.5); glow(g, x, y, r + 5, '6', 0.45);
   disc(g, x, y, r, 'E'); disc(g, x - 1, y - 1, r - 1, 'D');
   for (const [cx, cy, cr] of [[-5, -4, 4], [5, 3, 3], [2, -7, 2], [-4, 6, 2]]) { disc(g, x + cx, y + cy, cr, 'E'); }
 }
@@ -573,7 +598,8 @@ function bakeTheme(th) {
   }
   if (th === 'grave') { // a green-black night over the old cemetery garden: a great pale moon in a ring of haze, thin cloud across it
     stars(sg, 120, 60, 31); moon(sg, 232, 58, 19);
-    fill(sg, 'j'); for (let dy = -46; dy <= 46; dy++) for (let dx = -46; dx <= 46; dx++) { const d = Math.hypot(dx, dy); if (d > 36 && d < 46 && ((dx + dy) & 1) === 0 && ((dx >> 1) + (dy >> 1)) % 3 === 0) sg.fillRect(232 + dx, 58 + dy, 1, 1); }
+    { const gr = sg.createRadialGradient(232, 58, 30, 232, 58, 50); gr.addColorStop(0, rgba('C', 0)); gr.addColorStop(0.45, rgba('C', 0.16)); gr.addColorStop(0.6, rgba('B', 0.2)); gr.addColorStop(1, rgba('C', 0));   // the moon's ring of haze (a halo)
+      sg.save(); sg.globalCompositeOperation = 'screen'; sg.fillStyle = gr; sg.fillRect(182, 8, 100, 100); sg.restore(); }
     for (const [x0, y0, w] of [[150, 52, 150], [196, 66, 120], [40, 34, 90], [250, 44, 70]]) { R(sg, x0, y0, w, 2, '1'); R(sg, x0 + 12, y0 - 1, w - 30, 1, '1'); R(sg, x0 + 8, y0 + 2, w - 20, 1, 'k'); for (let i = 0; i < w; i += 3) if (Math.abs(x0 + i - 232) < 22 && Math.abs(y0 - 58) < 20) R(sg, x0 + i, y0 - 1, 2, 1, '9'); }
   }
   if (th === 'halls') { // the long gallery's far wall: dark red damask between gilt-edged pilasters, a carved cornice, the wainscot below
@@ -1716,7 +1742,7 @@ const G = {
     // rails, ties, trestles
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
-    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { R(g, lx + 1, y - 25, 1, 1, '7'); } }
+    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const on = (S.frame >> 3) & 1; disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) { glow(g, lx + 1, y - 24, 14, 'p', 0.55); R(g, lx + 1, y - 25, 1, 1, '7'); } }
     for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
     L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     if (L.goal) this.drawGate(g, L.goal - cx, cy);
@@ -1943,12 +1969,12 @@ const G = {
     const by = y + 26;
     const arm = (dx, dy, len) => { for (const s of [-1, 1]) { for (let i = 0; i <= len; i++) { const t = i / len; R(g, x + s * Math.round(dx * t), Math.round(by + dy * t * t - 2 * t + 1), 1, 1, 'n'); } const cxp = x + s * dx, cyp = by + dy - 1; R(g, cxp - 2, cyp, 5, 2, 'm'); R(g, cxp - 2, cyp + 1, 5, 1, 'n');
       R(g, cxp - 1, cyp - 5, 3, 5, 'D'); R(g, cxp - 1, cyp - 5, 1, 5, '7'); const fl = ((f >> 2) + cxp) & 3;
-      g.globalAlpha = 0.22; disc(g, cxp, cyp - 8, 5, 'l'); g.globalAlpha = 1; R(g, cxp, cyp - 8 - (fl === 0 ? 1 : 0), 1, 3, 'l'); R(g, cxp, cyp - 6, 1, 1, 'n');
+      glow(g, cxp, cyp - 8, 9 + (fl === 0 ? 1 : 0), 'm', 0.5); glow(g, cxp, cyp - 8, 4, 'l', 0.55); R(g, cxp, cyp - 8 - (fl === 0 ? 1 : 0), 1, 3, 'l'); R(g, cxp, cyp - 6, 1, 1, 'n');
       R(g, cxp, cyp + 3, 1, 2, (f >> 4) + k & 1 ? 'x' : '6'); } };
     arm(22, 8, 22); arm(12, 0, 12);
     R(g, x - 6, by - 3, 13, 2, 'm'); R(g, x - 5, by - 1, 11, 3, 'n'); R(g, x - 4, by - 1, 4, 1, 'l'); R(g, x - 3, by + 2, 7, 2, 'n'); R(g, x - 1, by + 4, 3, 3, 'm');
     R(g, x, by + 8, 1, 3, 'x'); R(g, x, by + 11, 1, 1, '7');
-    R(g, x - 1, by - 9, 3, 6, 'D'); R(g, x - 1, by - 9, 1, 6, '7'); g.globalAlpha = 0.22; disc(g, x, by - 12, 6, 'l'); g.globalAlpha = 1; R(g, x, by - 12 - ((f >> 3) & 1), 1, 3, 'l');
+    R(g, x - 1, by - 9, 3, 6, 'D'); R(g, x - 1, by - 9, 1, 6, '7'); glow(g, x, by - 12, 10 + ((f >> 3) & 1), 'm', 0.5); glow(g, x, by - 12, 4, 'l', 0.55); R(g, x, by - 12 - ((f >> 3) & 1), 1, 3, 'l');
   },
   // the trapeze rig in the big top: candy-striped masts with platforms, a wire between them, a bar that swings
   drawTrapeze(g, x, y, k) {
@@ -1970,7 +1996,7 @@ const G = {
       for (let k = 0; k < 3; k++) {
         const per = 150 + k * 37, t = (f + k * 61) % per, n = Math.floor((f + k * 61) / per), x = 40 + ((n * 97 + k * 83) % 240), y = 30 + ((n * 53 + k * 29) % 50), col = 'pmxlCt'[(n + k) % 6];
         if (t < 24) { for (let i = 0; i < t; i += 3) R(g, x, y + 70 - i * 3, 1, 2, '8'); }
-        else if (t < 80) { const r = Math.min(22, (t - 24) * 1.2), a = 1 - Math.max(0, t - 56) / 24; g.globalAlpha = a; for (let i = 0; i < 14; i++) { const an = i / 14 * Math.PI * 2; R(g, x + Math.cos(an) * r, y + Math.sin(an) * r + (t - 24) * 0.1, 2, 2, col); R(g, x + Math.cos(an) * r * 0.6, y + Math.sin(an) * r * 0.6, 1, 1, '7'); } g.globalAlpha = 1; }
+        else if (t < 80) { const r = Math.min(22, (t - 24) * 1.2), a = 1 - Math.max(0, t - 56) / 24; glow(g, x, y, 30, col, 0.4 * Math.max(0, 1 - (t - 24) / 50) ** 2); g.globalAlpha = a; for (let i = 0; i < 14; i++) { const an = i / 14 * Math.PI * 2; R(g, x + Math.cos(an) * r, y + Math.sin(an) * r + (t - 24) * 0.1, 2, 2, col); R(g, x + Math.cos(an) * r * 0.6, y + Math.sin(an) * r * 0.6, 1, 1, '7'); } g.globalAlpha = 1; }
       }
     }
     if (th === 'midway') { // string lights swinging over the midway
@@ -1987,7 +2013,7 @@ const G = {
         const per = 120 + k * 29, t = (f + k * 47) % per, n = Math.floor((f + k * 47) / per), x = 30 + ((n * 97 + k * 71) % 260), y = 28 + ((n * 41 + k * 23) % 60) + sy, col = 'pmxlCwt'[(n + k) % 7], col2 = 'qnzmhvs'[(n + k) % 7], big = (n + k) % 3 === 0;
         if (t < 26) { for (let i = 0; i < 6; i++) { const ty = 150 + sy - (t - i) * ((150 - y) / 26); if (t - i >= 0) R(g, x + Math.round(Math.sin((t - i) / 3)), Math.round(ty), 1, 2, i ? 'n' : 'l'); } }
         else if (t < 90) { const u = t - 26, r = Math.min(big ? 40 : 28, u * (big ? 1.8 : 1.4)), fade = u > 40 ? (u - 40) / 24 : 0, nn = big ? 28 : 18;
-          if (u < 4) { g.globalAlpha = 0.25; disc(g, x, y, 14 - u * 2, '7'); g.globalAlpha = 1; }
+          glow(g, x, y, (big ? 46 : 34) + u * 0.3, col, 0.5 * Math.max(0, 1 - u / 40) ** 2); if (u < 6) glow(g, x, y, 18 - u * 2, '7', 0.7);
           for (let i = 0; i < nn; i++) { const a = i / nn * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + u * u * 0.004 * 3; if (fade > 0 && hsh(i, u) < fade) continue; R(g, Math.round(px), Math.round(py), 2, 2, u < 30 ? col : col2); if (u < 34) R(g, Math.round(x + Math.cos(a) * r * 0.82), Math.round(y + Math.sin(a) * r * 0.82 + u * u * 0.01), 1, 1, col); R(g, Math.round(x + Math.cos(a) * r * 0.6), Math.round(y + Math.sin(a) * r * 0.6 + u * u * 0.006), 1, 1, u < 20 ? '7' : col);
             const ry = 150 + sy + (150 + sy - py) * 0.5 + 4; if (ry < 212 && (u + i) % 3) R(g, Math.round(px), Math.round(ry), 2, 1, col2); } }
       }
@@ -2037,9 +2063,9 @@ const G = {
       const sy = -Math.round(S.cam.y * 0.05);
       for (let i = 0; i < 16; i++) { const y = 146 + i * 5 + ((f >> 3) + i * 3) % 4, w = 4 + i * 1.5, x = 226 + Math.round(Math.sin(f / 30 + i * 1.9) * (3 + i * 0.6)); if ((i + (f >> 4)) % 4 === 3) continue; R(g, Math.round(x - w / 2), y + sy, Math.round(w), 1, i < 5 ? 'D' : i < 10 ? '6' : '5'); }
       // mist drifting low over the water
-      fill(g, '3'); for (let k = 0; k < 4; k++) { const mx = ((k * 150 + f * 0.15 - cx * 0.2) % 520 + 520) % 520 - 100, my = 148 + k * 7 + sy - Math.round(S.cam.y * 0.15), mw = 90 + k * 20; for (let yy = 0; yy < 5; yy++) { const ww = Math.round(mw * (1 - Math.abs(yy - 2) / 3)); for (let xx = (yy + k) & 1; xx < ww; xx += 2 + (yy === 2 ? 0 : 2)) g.fillRect(Math.round(mx + (mw - ww) / 2 + xx), my + yy, 1, 1); } }
+      for (let k = 0; k < 5; k++) { const mx = ((k * 130 + f * (0.15 + k * 0.02) - cx * 0.2) % 560 + 560) % 560 - 120, my = 150 + k * 6 + sy - Math.round(S.cam.y * 0.15), mw = 110 + k * 24; haze(g, mx + mw / 2, my, mw * 1.3, 14 + k * 2, '5', 0.22 + 0.05 * Math.sin(f / 70 + k)); haze(g, mx + mw * 0.4, my + 1, mw * 0.7, 8, '6', 0.14); }
       for (let k = 0; k < 3; k++) { const span = 760, x = ((k * 270 + f * (0.12 + k * 0.03) - cx * 0.22) % span + span) % span - 120, y = 168 + k * 9 + sy - Math.round(S.cam.y * 0.15); this.drawSwanBoat(g, Math.round(x), y, k, f); }
-      for (let i = 0; i < 10; i++) { const fx = ((i * 97 - cx * 0.35 + Math.sin(f / 50 + i) * 20) % 360 + 360) % 360 - 20, fy = 150 + (i * 23) % 50 + Math.sin(f / 23 + i * 2) * 6 - Math.round(S.cam.y * 0.35); if ((f + i * 13) % 90 < 60) { R(g, Math.round(fx), Math.round(fy), 1, 1, 'l'); if ((f + i * 13) % 90 < 30) { g.globalAlpha = 0.3; R(g, Math.round(fx) - 1, Math.round(fy) - 1, 3, 3, 'h'); g.globalAlpha = 1; } } }
+      for (let i = 0; i < 10; i++) { const fx = ((i * 97 - cx * 0.35 + Math.sin(f / 50 + i) * 20) % 360 + 360) % 360 - 20, fy = 150 + (i * 23) % 50 + Math.sin(f / 23 + i * 2) * 6 - Math.round(S.cam.y * 0.35); { const ph = ((f + i * 13) % 90) / 90, k = Math.max(0, Math.sin(ph * Math.PI * 1.5)); if (k > 0.05) { glow(g, fx, fy, 6, 'g', 0.55 * k); R(g, Math.round(fx), Math.round(fy), 1, 1, 'l'); } } }
     } else if (th === 'mirror') {
       // funhouse mirrors: the panes show Stella and her cart, stretched tall
       const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
@@ -2057,25 +2083,28 @@ const G = {
       for (let k = 0; k < 3; k++) this.drawChandelier(g, ((k * 192 + 96 - cx * 0.3) % 576 + 576) % 576 - 128, -Math.round(S.cam.y * 0.3) + 12, k);
     } else if (th === 'circus') { // the trapeze rig, then two spotlights sweep the ring
       for (let k = 0; k < 2; k++) this.drawTrapeze(g, ((k * 320 + 40 - cx * 0.35) % 640 + 640) % 640 - 200, -Math.round(S.cam.y * 0.35) - 12, k);
-      for (let k = 0; k < 2; k++) { const a = Math.sin(f / 90 + k * 2) * 0.6 + Math.PI / 2, ox = k ? 280 : 40; g.globalAlpha = 0.12; fill(g, 'l'); g.beginPath(); g.moveTo(ox, 0); g.lineTo(ox + Math.cos(a - 0.12) * 300, Math.sin(a - 0.12) * 300); g.lineTo(ox + Math.cos(a + 0.12) * 300, Math.sin(a + 0.12) * 300); g.fill(); g.globalAlpha = 1; }
+      for (let k = 0; k < 2; k++) { const a = Math.sin(f / 90 + k * 2) * 0.6 + Math.PI / 2, ox = k ? 280 : 40;
+        g.save(); g.globalCompositeOperation = 'screen'; const gr = g.createRadialGradient(ox, 0, 4, ox, 0, 300); gr.addColorStop(0, rgba('l', 0.3)); gr.addColorStop(0.6, rgba('l', 0.14)); gr.addColorStop(1, rgba('l', 0)); g.fillStyle = gr;
+        for (const [w, al] of [[0.12, 1], [0.16, 0.45]]) { g.globalAlpha = al; g.beginPath(); g.moveTo(ox, 0); g.lineTo(ox + Math.cos(a - w) * 300, Math.sin(a - w) * 300); g.lineTo(ox + Math.cos(a + w) * 300, Math.sin(a + w) * 300); g.fill(); }
+        g.restore(); }
     } else if (th === 'grave') {
       // mist creeping between the stones, will-o'-the-wisps bobbing over the graves, crows crossing the moon
       const sy = -Math.round(S.cam.y * 0.35);
-      fill(g, '9'); for (let k = 0; k < 5; k++) { const mx = ((k * 130 + f * (0.2 + k * 0.05) - cx * 0.45) % 560 + 560) % 560 - 120, my = 188 + (k % 3) * 9 + sy, mw = 100 + k * 18;
-        for (let y = 0; y < 8; y++) { const w = Math.round(mw * Math.sin((y + 1) / 9 * Math.PI)), x0 = Math.round(mx + (mw - w) / 2); for (let x = x0 + ((y + k) & 1); x < x0 + w; x += 2) if (((x >> 1) + y + k) % 3 === 0) g.fillRect(x, my + y, 1, 1); } }
+      for (let k = 0; k < 6; k++) { const mx = ((k * 110 + f * (0.2 + k * 0.05) - cx * 0.45) % 560 + 560) % 560 - 120, my = 190 + (k % 3) * 9 + sy, mw = 110 + k * 18;
+        haze(g, mx + mw / 2, my + 4, mw * 1.3, 20, '8', 0.2 + 0.06 * Math.sin(f / 60 + k * 1.7)); haze(g, mx + mw * 0.45, my + 6, mw * 0.6, 9, 'B', 0.08); }
       for (let i = 0; i < 7; i++) { const wx = ((i * 113 - cx * 0.35 + Math.sin(f / 60 + i) * 14) % 380 + 380) % 380 - 30, wy = 176 + (i * 17) % 30 + Math.sin(f / 19 + i * 2) * 5 + sy, fl = (f + i * 5) % 9 < 5;
         for (let t = 1; t < 5; t++) R(g, Math.round(wx - Math.sin(f / 60 + i) * t), Math.round(wy + t * 2), 1, 1, t < 3 ? 'C' : 'i');
-        disc(g, Math.round(wx), Math.round(wy), fl ? 3 : 2, 'i'); disc(g, Math.round(wx), Math.round(wy) - 1, 2, 'C'); R(g, Math.round(wx), Math.round(wy) - (fl ? 4 : 3), 1, 2, 'B'); R(g, Math.round(wx), Math.round(wy) - 1, 1, 1, '7'); }
+        glow(g, wx, wy, fl ? 13 : 11, 'C', 0.45); glow(g, wx, wy, 5, 'B', 0.5); disc(g, Math.round(wx), Math.round(wy), fl ? 3 : 2, 'i'); disc(g, Math.round(wx), Math.round(wy) - 1, 2, 'C'); R(g, Math.round(wx), Math.round(wy) - (fl ? 4 : 3), 1, 2, 'B'); R(g, Math.round(wx), Math.round(wy) - 1, 1, 1, '7'); }
       for (let k = 0; k < 3; k++) { const per = 520 + k * 130, t = (f + k * 190) % per, x = SW + 20 - t * 0.9, y = 40 + k * 14 + Math.sin(t / 30 + k) * 4 - Math.round(S.cam.y * 0.05); if (x < -20) continue; const up = ((f >> 3) + k) & 1;
         R(g, Math.round(x) - 2, Math.round(y), 5, 2, '0'); R(g, Math.round(x) - 4, Math.round(y), 2, 1, '0'); line(g, Math.round(x), Math.round(y), Math.round(x) + 3, Math.round(y) + (up ? -4 : 3), '0'); line(g, Math.round(x), Math.round(y), Math.round(x) - 2, Math.round(y) + (up ? -4 : 3), '0'); R(g, Math.round(x) + 3, Math.round(y), 2, 1, '0'); }
     } else if (th === 'halls') {
       // moonlight falls through the windows in long shafts with dust turning in it, the candles flicker, and the eyes
       // in the portraits follow the cart down the gallery
       const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15), mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35);
-      g.globalAlpha = 0.16; fill(g, '6'); for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; for (let yy = 0; yy < 120; yy += 2) { const y = 60 + fy + yy, sh = yy * 0.9; g.fillRect(Math.round(x0 + 4 + sh), y, 36, 2); } } g.globalAlpha = 1;
+      for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; const y = 60 + fy; shaft(g, x0 + 4, x0 + 40, y, x0 + 4 + 108, x0 + 40 + 108, y + 120, '6', 0.26); }
       fill(g, '6'); for (let i = 0; i < 24; i++) { const base = fo + (i % 2) * 640, wx = [60, 220, 380, 540][i % 4], yy = (i * 29 + (f >> 1)) % 120, x = base + wx + 8 + yy * 0.9 + (i * 13) % 28 + Math.sin(f / 40 + i) * 2, y = 60 + fy + yy; if (x > -2 && x < SW + 2 && ((f >> 4) + i) % 3) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       for (const base of [mo, mo + 640]) for (const tx of [270, 590, 30]) { const x = base + tx; if (x < -20 || x > SW + 20) continue; for (const dx of [-8, 0, 8]) { const y = 214 - 58 + (dx ? 4 : 0) + my, k = (f + dx * 3 + tx) % 11 < 5; R(g, x + dx, y - 3, 1, 3, k ? 'n' : 'm'); R(g, x + dx, y - 2, 1, 2, 'l'); if (k) R(g, x + dx + (dx < 0 ? -1 : 1) * 0, y - 4, 1, 1, 'n');
-        g.globalAlpha = 0.12; disc(g, x + dx, y - 2, 6, 'l'); g.globalAlpha = 1; } }
+        glow(g, x + dx, y - 2, k ? 11 : 10, 'm', 0.42); } }
       const ccx = S.C.x - cx, ccy = S.C.y - S.cam.y - 14;
       for (const base of [mo, mo + 640]) for (const [px, py, sep] of [[40 + 13, 112 + 18, 8], [210 + 13, 112 + 17, 8], [420 + 11, 116 + 15, 8], [540 + 30, 120 + 11, 0]]) { const x = base + px, y = py + my; if (x < -20 || x > SW + 20) continue;
         const dx = Math.max(-1, Math.min(1, Math.round((ccx - x) / 50))), dy = Math.max(0, Math.min(1, Math.round((ccy - y) / 60)));
@@ -2088,7 +2117,7 @@ const G = {
       for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -40 || x > SW + 40) continue;
         if (fl) { disc(g, x, y, 16, fl > 2 ? '7' : '6'); R(g, x - 16, y - 1, 33, 2, '1'); R(g, x - 1, y - 16, 2, 33, '1'); }
         fill(g, '5'); for (let i = 0; i < 10; i++) { const rx = x - 14 + (i * 7) % 28, ry = y - 14 + ((f * 2 + i * 13) % 28); if ((rx - x) ** 2 + (ry - y) ** 2 < 196) g.fillRect(rx, ry, 1, 3); }
-        g.globalAlpha = 0.14; fill(g, '6'); for (let yy = 0; yy < 110; yy += 2) g.fillRect(Math.round(x - 14 - yy * 0.35), y + 16 + yy, 28 + Math.round(yy * 0.4), 2); g.globalAlpha = 1;
+        shaft(g, x - 14, x + 14, y + 16, x - 14 - 110 * 0.35, x + 14 + 110 * 0.05, y + 126, '6', fl ? 0.4 : 0.24); if (fl) glow(g, x, y, 40, '6', fl > 2 ? 0.6 : 0.4);
         fill(g, '6'); for (let i = 0; i < 10; i++) { const yy = (i * 23 + (f >> 1)) % 110, dx = (i * 11) % 28 + Math.sin(f / 30 + i) * 3; if (((f >> 4) + i) % 3) g.fillRect(Math.round(x - 14 - yy * 0.35 + dx), y + 16 + yy, 1, 1); } }
       for (const base of [mo, mo + 640]) { const x = base + 300, y = 214 + my; if (x > -40 && x < SW + 40) this.drawRockHorse(g, x, y, Math.sin(f / 22) * 0.22); }
       for (const base of [mo, mo + 640]) for (const [sx, ph] of [[70, 0], [450, 90]]) { const x = base + sx, t = (f + ph) % 360, d = t < 180 ? t / 180 : 1 - (t - 180) / 180, y0 = 110 + my, y = y0 + Math.round(d * 60); if (x < -10 || x > SW + 10) continue; R(g, x, y0, 1, y - y0, '9'); R(g, x - 2, y, 5, 3, '0'); R(g, x - 1, y - 1, 3, 1, '0'); for (const lx of [-4, -3, 3, 4]) R(g, x + lx, y + ((f >> 3) + lx & 1), 1, 2, '0'); R(g, x - 1, y + 1, 1, 1, 'p'); R(g, x + 1, y + 1, 1, 1, 'p'); }
@@ -2098,7 +2127,7 @@ const G = {
       if (lf < 6 && lf % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
       { const ox = ((cx * 0.35) % 640 + 640) % 640, ly = 146 - 12 - Math.round(S.cam.y * 0.35);
         for (const lx0 of [140, 470, 600]) for (const k of [0, 640]) { const lx = lx0 + k - ox; if (lx < -20 || lx > SW + 20) continue; const fl = ((f >> 2) + lx0) % 7 === 0 ? 0 : 1, r = 8 + fl * 2 + (((f >> 3) + lx0) % 3 === 0 ? 1 : 0);
-          fill(g, 'n'); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d > 4 && d < r && ((dx + dy + f) & 1) === 0 && ((dx * 3 + dy) & 3) === 0) g.fillRect(Math.round(lx + dx), ly + dy, 1, 1); }
+          glow(g, lx, ly, r * 1.8, 'n', 0.45); glow(g, lx, ly, r * 0.7, 'm', 0.45);
           if (fl) R(g, Math.round(lx), ly, 1, 1, 'l'); } }
       for (let k = 0; k < 2; k++) { const per = 700 + k * 230, t = (f + k * 300) % per; if (t > 260) continue; const x = SW + 10 - t * 1.4, y = 46 + k * 22 + Math.sin(t / 20) * 6 - Math.round(S.cam.y * 0.05), w = (t >> 3) & 1; R(g, x, y, 4, 2, '0'); R(g, x - 1, y, 1, 1, '0'); R(g, x + 1, y - 1 - w * 2 + 1, 2, 1, '0'); R(g, x + 2 + 0, y - 2 + w * 2, 3, 1, '0'); R(g, x - 3, y + 1 - w, 3, 1, '0'); }
       for (let i = 0; i < 40; i++) { const x = (i * 83 + f * 3) % 340 - 10, y = (i * 47 + f * 7) % 230 - 10; R(g, x, y, 1, 4, '4'); }
@@ -2137,7 +2166,7 @@ const G = {
     const f = this.S.frame, top = y - 52;
     R(g, x - 5, y - 3, 12, 3, '1'); R(g, x - 4, y - 3, 10, 1, '9');
     R(g, x, top, 2, y - top - 3, '9'); R(g, x, top, 1, y - top - 3, '7');
-    if (!done) { g.globalAlpha = 0.25 + 0.15 * Math.sin(f / 8); disc(g, x + 1, top - 2, 5, 'l'); g.globalAlpha = 1; }
+    glow(g, x + 1, top - 2, done ? 8 : 11, done ? 'C' : 'l', done ? 0.35 : 0.5 + 0.2 * Math.sin(f / 8));
     disc(g, x + 1, top - 2, 2, done ? 'C' : 'm'); R(g, x, top - 3, 1, 1, '7');
     // the pennant: 24 x 14, each column lifted by the wave
     const W = 24, H = 14, body = done ? 'h' : 'p', edge = done ? 'i' : 'q';
@@ -2187,10 +2216,11 @@ const G = {
     D.spr((S.frame >> 2) & 1 && C.rail >= 0 ? 'cart1' : 'cart0', -16, -7);
     g.restore();
     // a headlamp glow at the front of the cart
-    if (C.rail >= 0 && S.mode === 'play' && (S.frame & 1)) R(g, x + 16, y - 9, 1, 1, '7');
+    if (C.rail >= 0 && S.mode === 'play') { const k = 0.85 + 0.1 * Math.sin(S.frame * 0.3); glow(g, x + 17, y - 9, 12, 'l', 0.4 * k); glow(g, x + 16, y - 9, 4, '7', 0.7 * k); }
   },
   // the flashlight as a real light: one smooth falloff (bright hotspot down the middle and near the lens, soft rim, dim far end),
-  // drawn per pixel into palette levels with a 4x4 ordered dither, plus a faint living flicker. Computed once a frame;
+  // drawn per pixel as translucent light (no dither: the opacity itself fades) and added to the scene with 'screen', plus a
+  // faint living flicker. Computed once a frame;
   // drawDark uses the same field to open a soft hole in the dark (stage 4).
   beamField() {
     const S = this.S, L = this.L, dark = !!L.dark;
@@ -2215,10 +2245,16 @@ const G = {
     x0 = Math.max(0, Math.floor(x0) - 1); y0 = Math.max(0, Math.floor(y0) - 1); x1 = Math.min(SW, Math.ceil(x1) + 1); y1 = Math.min(maxY, Math.ceil(y1) + 1);
     const bf = { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
     if (!bf.w || !bf.h) return bf;
-    // 0 = nothing … 8 = brightest; translucent palette colours over the scene. A weak cell burns warmer (no white core).
-    const B = this._bi.data, H = dark ? this._hi.data : null, mk = s => s.map(e => e && [BB.RGB[e[0]][0], BB.RGB[e[0]][1], BB.RGB[e[0]][2], Math.round(e[1] * 255)]);
-    if (!this._blv) this._blv = [mk([null, ['l', 0.09], ['l', 0.16], ['l', 0.23], ['l', 0.3], ['D', 0.36], ['D', 0.44], ['7', 0.52], ['7', 0.62]]),
-      mk([null, ['m', 0.08], ['m', 0.15], ['l', 0.21], ['l', 0.27], ['l', 0.33], ['l', 0.4], ['D', 0.46], ['D', 0.54]])];
+    // brightness 0 … 1 (v / 8) → a colour and an opacity, in 256 steps: pale yellow light that turns cream and then white
+    // in the hotspot, its opacity rising with it (the palette colours layered, never dithered). A weak cell burns warmer
+    // (orange → yellow → cream, no white core).
+    const B = this._bi.data, H = dark ? this._hi.data : null;
+    if (!this._blv) this._blv = [['l', 'l', 'D', '7', 0.66], ['m', 'l', 'l', 'D', 0.58]].map(([c0, c1, c2, c3, top]) => {
+      const T = new Uint8ClampedArray(256 * 4), K = [[0, c0], [0.45, c1], [0.72, c2], [1, c3]];
+      for (let i = 0; i < 256; i++) { const t = i / 255; let k = 0; while (k < 2 && t > K[k + 1][0]) k++; const u = (t - K[k][0]) / (K[k + 1][0] - K[k][0]), A = BB.RGB[K[k][1]], Bc = BB.RGB[K[k + 1][1]];
+        for (let j = 0; j < 3; j++) T[i * 4 + j] = A[j] + (Bc[j] - A[j]) * u; T[i * 4 + 3] = Math.round(255 * top * Math.pow(t, 0.9)); }
+      return T;
+    });
     const LV = this._blv[warm ? 1 : 0];
     // lookup tables: across the beam (u = offset / half-width) and along it (r² = (distance / length)²)
     if (!this._blu) {
@@ -2226,10 +2262,10 @@ const G = {
       for (let i = 0; i < 72; i++) { const u = i / 50, e = u < 0.55 ? 1 : u > 1.4 ? 0 : (1.4 - u) / 0.85; U[i] = 0.5 * e * e * (3 - 2 * e) + 0.62 * Math.exp(-u * u * 7); }   // soft body + narrow hotspot
       for (let i = 0; i < 130; i++) { const r = Math.sqrt(i / 100), z = r > 0.84 ? Math.max(0, (1.1 - r) / 0.26) : 1; Q[i] = z * z * (3 - 2 * z) / (1 + r * r * 1.9); }   // inverse-square-like falloff, soft far end
     }
-    const U = this._blu, Q = this._blr, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], iL2 = 100 / (len * len), iT = 50 / tH, k8 = 8.6 * m, kH = 13.6 * m;
+    const U = this._blu, Q = this._blr, iL2 = 100 / (len * len), iT = 50 / tH, k8 = 8.6 * m / 8 * 255, kH = 13.6 * m / 4 * 255;
     const T = 1.4 * tH, a1 = sa + T * ca, c1 = ca - T * sa, a2 = sa - T * ca, c2 = ca + T * sa, R2s = R2 * R2;
     for (let y = y0; y < y1; y++) {
-      const dy = y + 0.5 - oy, by = (y & 3) << 2;
+      const dy = y + 0.5 - oy;
       B.fill(0, (y * SW + x0) * 4, (y * SW + x1) * 4); if (H) H.fill(0, (y * SW + x0) * 4, (y * SW + x1) * 4);
       // this row's span inside the wedge (two edge half-planes) and the far circle
       const q = R2s - dy * dy; if (q <= 0) continue;
@@ -2245,10 +2281,10 @@ const G = {
         if (ui >= 70) continue;
         const ri = (dx * dx + dy * dy) * iL2;
         if (ri >= 121) continue;
-        const I = U[ui | 0] * Q[ri | 0], th = (BY[by | (x & 3)] + 0.5) / 16;
-        let v = I * k8, fv = v | 0; v = fv + (v - fv > th ? 1 : 0); if (v > 8) v = 8;
-        if (v > 0) { const c = LV[v]; B[p] = c[0]; B[p + 1] = c[1]; B[p + 2] = c[2]; B[p + 3] = c[3]; }
-        if (H) { let w = I * kH; if (w > 4) w = 4; const fw = w | 0; w = fw + (w - fw > th ? 1 : 0); if (w > 0) H[p + 3] = w * 63.75; }
+        const I = U[ui | 0] * Q[ri | 0];
+        let v = (I * k8) | 0; if (v > 255) v = 255;
+        if (v > 0) { const q = v << 2; B[p] = LV[q]; B[p + 1] = LV[q + 1]; B[p + 2] = LV[q + 2]; B[p + 3] = LV[q + 3]; }
+        if (H) { const w = I * kH; H[p + 3] = w > 255 ? 255 : w; }
       }
     }
     this._bc[1].putImageData(this._bi, 0, 0, x0, y0, bf.w, bf.h);
@@ -2260,7 +2296,7 @@ const G = {
     const S = this.S;
     if (!this.beamOn()) return;
     const bf = this.beamField();
-    if (bf.w && bf.h) g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h);
+    if (bf.w && bf.h) { g.save(); g.globalCompositeOperation = 'screen'; g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); g.restore(); }
     // dust motes drifting in the light, brightest down the middle
     const o = this.lamp(), len = this.beamLen(), h = this.beamHalf(), ox = o.x - S.cam.x, oy = o.y - S.cam.y;
     for (let i = 0; i < 7; i++) { const d = ((i * 37 + S.frame * (0.6 + i * 0.1)) % len), q = ((i * 53) % 17) / 8.5 - 1, t = o.a + h * q * 0.8; if (d > len * 0.9 || ((S.frame + i * 5) % 40 < 3)) continue; R(g, ox + Math.cos(t) * d, oy + Math.sin(t) * d, 1, 1, Math.abs(q) < 0.5 ? '7' : 'D'); }
@@ -2274,31 +2310,36 @@ const G = {
     const afl = L.attic ? this.atticFlash() : 0;
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = [0.86, 0.6, 0.35, 0.1][afl]; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
     d.globalCompositeOperation = 'destination-out';
-    const hole = (x, y, r, a) => { d.globalAlpha = a; d.beginPath(); d.arc(x, y, r, 0, 7); d.fill(); };
+    // the holes are soft (a lamp's pool of light fades out at its rim), wedges fade along their length
+    d.imageSmoothingEnabled = true;
+    const hole = (x, y, r, a) => { d.globalAlpha = a; const R2 = r * 1.35; d.drawImage(glowSpr('7'), x - R2, y - R2, R2 * 2, R2 * 2); };
+    const wedge = (x0, y0, pts, a) => { const [xe, ye] = pts[pts.length >> 1], gr = d.createLinearGradient(x0, y0, xe, ye); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.globalAlpha = a; d.beginPath(); d.moveTo(x0, y0); for (const q of pts) d.lineTo(q[0], q[1]); d.closePath(); d.fill(); };
     const C = S.C;
     // the attic's round windows, and the moonlight falling from them in a slanting shaft
-    if (L.attic) { const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15); for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -90 || x > SW + 60) continue; hole(x, y, 22, 0.8); d.globalAlpha = 0.4; d.beginPath(); d.moveTo(x - 14, y + 12); d.lineTo(x + 14, y + 12); d.lineTo(x + 14 - 110 * 0.35 + 44, y + 126); d.lineTo(x - 14 - 110 * 0.35, y + 126); d.closePath(); d.fill(); } }
+    if (L.attic) { const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15); for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -90 || x > SW + 60) continue; hole(x, y, 22, 0.8); for (const [k, a] of [[0, 0.3], [5, 0.15]]) { const gr = d.createLinearGradient(0, y + 12, 0, y + 126); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)'); d.fillStyle = gr; d.globalAlpha = a; d.beginPath(); d.moveTo(x - 14 - k, y + 12); d.lineTo(x + 14 + k, y + 12); d.lineTo(x + 14 - 110 * 0.35 + 44 + k * 2, y + 126); d.lineTo(x - 14 - 110 * 0.35 - k * 2, y + 126); d.closePath(); d.fill(); } } }
     hole(C.x - cx, C.y - cy - 14, 20, 0.85);
-    { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[96, 0.2, 0.35], [70, 0.14, 0.5]]) { d.globalAlpha = a; d.beginPath(); d.moveTo(hx, hy); d.lineTo(hx + l, hy - l * w); d.lineTo(hx + l, hy + l * w * 1.6); d.closePath(); d.fill(); } }
+    { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[104, 0.26, 0.25], [96, 0.2, 0.3], [70, 0.14, 0.45]]) wedge(hx, hy, [[hx + l, hy - l * w], [hx + l, hy + l * w * 0.3], [hx + l, hy + l * w * 1.6]], a); }
     if (this.beamOn()) { const bf = this.beamField(); d.globalAlpha = 1; if (bf.w && bf.h) d.drawImage(this._hc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); }
     for (const gp of L.gaps) { const x = gp.x - 6 - cx; if (x < -40 || x > SW + 40) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (rb && (S.frame >> 3) & 1) hole(x + 1, rb.y - cy - 24, 16, 0.7); }
     L.cps.forEach(x0 => { const x = x0 - cx; if (x < -40 || x > SW + 40) return; const rb = Ph.railBelow(L, x0, -999); if (rb) { hole(x + 1, rb.y - cy - 34, 24, 0.75); hole(x + 1, rb.y - cy - 34, 14, 0.9); } });
     for (const gh of S.gh) if (gh.k !== 'peek') hole(gh.x - cx, gh.y - cy, 9, 0.45); else if (gh.t % 24 < 4) hole(gh.x - cx, gh.y - cy, 9, 0.7); else if ((gh.t >> 2) & 1) hole(gh.x - cx, gh.y - cy - 1, 4, 0.8);
     for (const b of S.shots) hole(b.x - cx, b.y - cy, 6, 0.6);
     L.items.forEach((it, i) => { if (!S.got[i] && it.k === 'bat') hole(it.x - cx, it.y - cy, 8, 0.6); });
-    d.globalAlpha = 1; d.globalCompositeOperation = 'source-over';
+    d.globalAlpha = 1; d.globalCompositeOperation = 'source-over'; d.imageSmoothingEnabled = false;
     g.drawImage(c, 0, 0);
   },
   drawGhost(g, gh) {
     const S = this.S, x = gh.x - S.cam.x, y = gh.y - S.cam.y, D0 = GH[gh.k];
     if (x < -24 || x > SW + 24) return;
     const shake = gh.lit ? ((S.frame & 2) ? 1 : -1) : 0, f = (gh.t >> 3) & 1;
-    if (gh.st === 'caught') { const k = 1 - gh.ct / 15; g.globalAlpha = Math.max(0.2, k); D.spr(D0.spr + '_lit', x - 8 * k, y - 8 * k, { s: Math.max(0.3, k) }); g.globalAlpha = 1; return; }
+    // a faint spectral aura round every ghost (its own colour, breathing), warm and bright while it is in the light
+    const AU = { sheet: '6', pop: 's', imp: 't', peek: 'x', bal: 'w', splash: 'x', comet: 'l', frame: 'w', spider: 'w' }, aw = Math.sin(gh.t / 11 + gh.x * 0.01);
+    if (gh.st === 'caught') { const k = 1 - gh.ct / 15; glow(g, x, y, 10 + 14 * (1 - k), 'x', 0.6 * k); glow(g, x, y, 6 * k + 2, '7', 0.8 * k); g.globalAlpha = Math.max(0.2, k); D.spr(D0.spr + '_lit', x - 8 * k, y - 8 * k, { s: Math.max(0.3, k) }); g.globalAlpha = 1; return; }
     if (gh.k === 'peek') {
       // seen only in the light, and for a moment every 0.4 s as a shimmer (its eyes glint in between, so it can be found)
       const shimmer = (gh.t % 24) < 4;
       if (!gh.lit && !shimmer) { if ((gh.t >> 2) & 1) { R(g, x - 3, y - 2, 1, 2, 'x'); R(g, x + 2, y - 2, 1, 2, 'x'); } return; }
-      if (!gh.lit) { g.globalAlpha = 0.45; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
+      if (!gh.lit) { glow(g, x, y, 14, 'x', 0.3); g.globalAlpha = 0.45; D.spr('peek0', x - 8, y - 8); g.globalAlpha = 1; return; }
     }
     if (gh.k === 'splash' && gh.st === 'wait') {
       // under the water: rings spreading on the surface over it, bubbles, two eyes glinting up through the water
@@ -2318,7 +2359,8 @@ const G = {
     if (gh.k === 'comet') { for (let i = 1; i < 9; i++) { const tx = Math.round(x - gh.vx * i * 2.2), ty = Math.round(y - gh.vy * i * 2.2); R(g, tx - (i < 4 ? 1 : 0), ty, i < 4 ? 3 : 2, i < 6 ? 2 : 1, i < 3 ? 'l' : i < 6 ? 'm' : 'n'); } }
     if (gh.k === 'bal' && gh.st !== 'caught') { const bx = x, by = y - 16; line(g, x, y - 6, bx + Math.sin(gh.t / 15) * 2, by + 6, '8'); disc(g, bx, by, 6, gh.lit ? 'p' : 'u'); disc(g, bx - 2, by - 2, 2, gh.lit ? 's' : 'w'); R(g, bx - 1, by + 6, 2, 2, gh.lit ? 'p' : 'u'); }
     const w = gh.k === 'pop' ? 4 : gh.k === 'comet' ? 5 : gh.k === 'imp' || gh.k === 'bal' || gh.k === 'splash' || gh.k === 'spider' ? 6 : 8;
-    if (gh.lit) D.spr('glow', x - 7, y - 7, { a: 0.35, tint: 'l' });
+    if (gh.lit) { glow(g, x, y, w + 14, 'l', 0.5); glow(g, x, y, w + 4, '7', 0.35); }
+    else if (AU[gh.k]) glow(g, x, y - (gh.k === 'imp' ? 6 : 0), w + 9 + aw * 1.5, AU[gh.k], 0.26 + 0.08 * aw);
     D.spr(D0.spr + (gh.lit ? '_lit' : f && BB.SPR[D0.spr + '1'] ? '1' : '0'),   /* bal has one frame */ x - w + shake, y - w - (gh.k === 'imp' ? 6 : 0) + (gh.k === 'imp' ? 0 : 0), { flip: false });
     // the capture ring fills round a ghost in the light
     if (gh.cap > 0) { const k = gh.cap / (D0.cap * this.capMul()), rr = w + 4, y = gh.k === 'imp' ? gh.y - S.cam.y - 6 : gh.y - S.cam.y; fill(g, 'x'); for (let i = 0; i < 24 * k; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1); } }
@@ -2338,7 +2380,7 @@ const G = {
       // cracks in the ground and a green glow, then a bony hand clawing up (lit: it glows hot and shrinks back)
       const t = b.t, xr = Math.round(x), yr = Math.round(y), hot = b.cap > 0 && (S.frame & 2);
       if (t < 126) { const k = Math.min(1, t / 30); fill(g, '1'); for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(xr + i, yr - 1 + (i & 1), 1, 1); R(g, xr - 2, yr - 3, 1, 2, '1'); R(g, xr + 3, yr - 2, 1, 1, '1'); }
-      if (t < 52) { if ((t >> 2) & 1) { dither(g, xr - 6, yr - 8, 13, 7, 'C', t >> 2); } if (t > 26 && (t >> 2) & 1) D.text('!', xr - 3, yr - 22, 'C'); return; }
+      if (t < 52) { glow(g, xr, yr - 3, 12 + Math.sin(t / 3) * 2, 'C', 0.35 + 0.25 * Math.sin(t / 4) ** 2); if (t > 26 && (t >> 2) & 1) D.text('!', xr - 3, yr - 22, 'C'); return; }
       const hh = Math.min(16, (t - 50) * 3, Math.max(0, (126 - t) * 2)), c0 = hot ? 'l' : 'B', c1 = hot ? 'm' : 'C';
       if (hh <= 0) return;
       g.save(); g.beginPath(); g.rect(xr - 10, yr - 30, 20, 30); g.clip();
@@ -2500,7 +2542,7 @@ const G = {
     // (12-15「他のボスでディティールが弱いものも」) puffed cheeks, sunken sockets with eyes that follow the cart, wispy
     // brows, and a snarl full of hailstone teeth that glows inside while it charges
     const ey = y + 12, eye = ch ? 'l' : 'x', look = Math.sign(S.C.x - cxo - x) || 1, blink = !ch && f % 260 < 6;
-    for (const sd of [-1, 1]) { disc(g, x + sd * 25, y + 21, 5, fl ? '6' : ch ? '4' : '3'); dither(g, x + sd * 25 - 4, y + 19, 8, 3, fl ? '7' : '5', 0); }
+    for (const sd of [-1, 1]) { disc(g, x + sd * 25, y + 21, 5, fl ? '6' : ch ? '4' : '3'); haze(g, x + sd * 25, y + 20, 12, 6, fl ? '7' : '5', 0.6); }
     for (const sd of [-1, 1]) { const ex = sd < 0 ? x - 22 : x + 12; poly(g, [[ex - 2, ey - 1], [ex + 5, ey - 3], [ex + 12, ey - 1], [ex + 11, ey + 7], [ex - 1, ey + 7]], '1');
       if (blink) { R(g, ex, ey + 3, 10, 1, eye); continue; }
       R(g, ex, ey, 10, 5, eye); R(g, ex, ey, 10, 1, ch ? 'n' : 'y'); R(g, ex + 4 + look * 2, ey + 1, 3, 3, '1'); R(g, ex + 4 + look * 2, ey + 1, 1, 1, '7'); R(g, ex, ey + 4, 10, 1, '1'); }
@@ -2508,11 +2550,11 @@ const G = {
     const my = y + 21, mo = ch ? 2 : 0;
     poly(g, [[x - 19, my + 5], [x - 11, my], [x, my - 1], [x + 11, my], [x + 19, my + 5], [x + 12, my + 8 + mo], [x, my + 9 + mo], [x - 12, my + 8 + mo]], '1');
     poly(g, [[x - 16, my + 5], [x - 10, my + 2], [x, my + 1], [x + 10, my + 2], [x + 16, my + 5], [x + 11, my + 7 + mo], [x, my + 8 + mo], [x - 11, my + 7 + mo]], ch ? 'q' : '0');
-    if (ch) dither(g, x - 8, my + 4, 16, 3, (f >> 2) & 1 ? 'l' : 'n', f & 1);
+    if (ch) { glow(g, x, my + 5, 14, 'n', 0.55 + 0.15 * Math.sin(f / 3)); haze(g, x, my + 5, 18, 5, 'l', 0.6); }
     for (let i = -3; i <= 3; i++) { const tx = x + i * 4, ty = my + 1 + Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty], [tx + 2, ty], [tx, ty + 3]], fl ? '7' : '6'); }
     for (let i = -2; i <= 2; i++) { const tx = x + i * 5 + 2, ty = my + 7 + mo - Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty + 1], [tx + 2, ty + 1], [tx, ty - 2]], fl ? '7' : '5'); }
     // the heart in a rent of the cloud while it charges
-    if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7'); for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
+    if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5); disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7'); for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
     // the strikes
     for (const k of B.strikes) {
       const sx = Math.round(k.x - cxo), sy = Math.round(k.y - cyo);
@@ -2601,7 +2643,7 @@ const G = {
     const p = this.clockPivot(B), b = this.clockBob(B), px = Math.round(p.x - S.cam.x), py = Math.round(p.y - S.cam.y), bx = Math.round(b.x - S.cam.x), by = Math.round(b.y - S.cam.y);
     line(g, px, py, bx, by, '1', 2); line(g, px, py, bx, by, 'F');
     const live = B.st === 'swing' && !B.dead;
-    if (live) { fill(g, 'l'); for (let yy = -13; yy <= 13; yy++) for (let xx = -13; xx <= 13; xx++) { const d = Math.hypot(xx, yy); if (d > 9 && d < 13 && ((xx + yy + (f >> 2)) & 1) === 0) g.fillRect(bx + xx, by + yy, 1, 1); } }
+    if (live) { glow(g, bx, by, 24 + Math.sin(f / 6) * 2, 'm', 0.5); glow(g, bx, by, 14, 'l', 0.45); }
     disc(g, bx, by, 9, '1'); disc(g, bx, by, 8, fl ? '7' : live ? 'm' : 'F'); disc(g, bx - 2, by - 2, 4, fl ? '7' : live ? 'l' : 'n'); disc(g, bx + 2, by + 3, 3, live ? 'n' : 'f');
     // the ghost in the bob: two eyes and an O mouth (it winces when lit)
     if (B.hit) { R(g, bx - 4, by - 1, 3, 1, '1'); R(g, bx + 2, by - 1, 3, 1, '1'); R(g, bx - 1, by + 3, 3, 1, '1'); }
@@ -2656,7 +2698,7 @@ const G = {
   drawMidnight(g, x, y, B, open, o, fl) {
     const f = this.S.frame, w = Math.sin(f / 9), w2 = Math.sin(f / 9 + 1.3);
     // a dark aura
-    for (let dy = -50; dy <= 52; dy++) { const k = 1 - (dy / 54) ** 2, hw = Math.round(60 * Math.sqrt(Math.max(0, k))); if (hw > 0) dither(g, x - hw, y + 38 + dy, hw * 2, 1, 'I', dy + (f >> 3)); }
+    haze(g, x, y + 38, 150 + Math.sin(f / 23) * 6, 140, 'I', 0.9); haze(g, x, y + 30, 90, 100, 'v', 0.18 + 0.06 * Math.sin(f / 17));
     // the cape: wide, its hem torn into points that flutter
     const hem = (s, x0, x1, y0, n, d) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, xx = x0 + (x1 - x0) * t; pts.push([xx, y0 + (i % 2 ? 0 : d) + Math.sin(f / 8 + i * 1.7) * 2 * s]); } return pts; };
     const cape = [[x - 14, y + 28], [x + 14, y + 28], [x + 38, y + 46], [x + 50 + w * 2, y + 88]].concat(hem(1, x + 46, x - 46, y + 84, 8, 10)).concat([[x - 50 - w2 * 2, y + 88], [x - 38, y + 46]]);
@@ -2972,12 +3014,12 @@ const G = {
     R(g, x - 5, by - 4, 10, 4, '1'); R(g, x - 4, by - 3, 8, 3, 'q'); R(g, x - 4, by - 1, 8, 1, 'm'); R(g, X(-7, 8), by, 8, 2, '1'); D.px(x - m, by - 2, 'D');
     R(g, X(-13, 6), y + 1, 6, 3, '1'); R(g, X(-12, 4), y + 2, 4, 1, '9'); R(g, X(-15, 4), y + (punch ? 3 : 0), 4, 2, '1'); R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E');
   },
-  // a beam of light from (ox, oy) at angle a, length len, half-angle h, in dither (palette only)
+  // a beam of light from (ox, oy) at angle a, length len, half-angle h (translucent, as in play)
   storyBeam(ox, oy, a, len, h, lv) {
     // the same light as in play (beamPix), at the scene's brightness lv (7 = full), breathing a little
     this._bfK = null;
     const f = this.S ? this.S.frame : 0, bf = this.beamPix(ox, oy, a, len, h * 0.8, (lv / 7) * (0.97 + 0.03 * Math.sin(f * 0.23)), false, false, SH);
-    if (bf.w && bf.h) D.g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h);
+    if (bf.w && bf.h) { const g = D.g; g.save(); g.globalCompositeOperation = 'screen'; g.drawImage(this._bc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); g.restore(); }
   },
   // Stella in her stalled cart at (x, rail ry); aim, beam length (0 = off)
   storyCart(x, ry, t, o) {
