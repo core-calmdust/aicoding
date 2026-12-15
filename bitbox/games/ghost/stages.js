@@ -271,6 +271,29 @@ function c12() {
   return o;
 }
 
+/* ---------------- 12 (16-stage run). STORM CLOUDS (boss: THUNDERHEAD) ----------------
+   Up into the storm: a run through rain and racing cloud, then the boss loop with long runs of whole rail where the
+   lightning can be dodged by changing pace (game.js stormCall). */
+function c13() {
+  const t = new Track(-240, 150);
+  t.flat(520).mark('tk', { n: 6, sp: 14, h: 20, dx: -180 })
+    .hill(224, 52).flat(48).gap(48, 8).mark('arc', { n: 5, w: 48, h: 40 }).flat(96).dip(192, 32).flat(64)
+    .gap(40).flat(56).gap(40).flat(56).gap(40).mark('tk', { n: 3, sp: 14, h: 24, dx: -30 }).flat(128).mark('bat', { dx: -60, h: 24 })
+    .waves(3, 104, 22).flat(64).mark('cp')
+    .ramp(160, -48).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).ramp(160, 48).flat(64)
+    .hill(256, 60).mark('candy', { dx: -128, h: 78 }).flat(48).gap(44).flat(56).gap(44).flat(112).mark('bat', { dx: -48, h: 24 }).mark('cp').flat(96);
+  t.mark('boss', { lap: 256 + 192 + 192 + 44 + 224 + 192 + 160 + 40 + 160 });
+  for (let i = 0; i < 6; i++) t.flat(256).hill(192, 24).flat(192).gap(44).flat(224).dip(192, 22).flat(160).gap(40).flat(160);
+  t.flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [450, 'sheet', 60], [650, 'balloon', 0], [900, 'pop', 60, { n: 5 }], [1150, 'peek', 60], [1400, 'sheet', 40],
+    [1650, 'pop', 70, { n: 5 }], [1900, 'balloon', 0, { dx: 20 }], [2150, 'sheet', 60], [2400, 'peek', 80], [2650, 'pop', 50, { n: 4 }],
+  ];
+  o.boss = 'storm';
+  return o;
+}
+
 /* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
 function c3() {
   const t = new Track(-240, 128);
@@ -386,7 +409,7 @@ const DEFS16 = [
   { make: c10, name: 'FERRIS WHEEL', theme: 'ferris', music: 'st1', par: 70, q: 'HOLD ON TIGHT UP HERE!' },
   { make: c11, name: 'STAR COASTER', theme: 'stars', music: 'st2', par: 65, q: 'RIDE AMONG THE STARS!' },
   { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!' },
-  { make: c3, name: 'SKY STAGE', theme: 'circus', music: 'st3', par: 60 },
+  { make: c13, name: 'STORM CLOUDS', theme: 'storm', music: 'st4', par: 80, q: 'HERE COMES THE STORM!' },
   { make: c5, name: 'GRAVEYARD GARDEN', theme: 'manor', music: 'st5', par: 80 },
   { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
   { make: c4, name: 'THE ATTIC', theme: 'tunnel', music: 'st4', par: 55 },
