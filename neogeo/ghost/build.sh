@@ -1,0 +1,45 @@
+#!/bin/sh
+# GHOST TRAIN (NEOGEO) — build the cartridge. Needs gcc-m68k-linux-gnu, sdcc, python3, node, git, autoconf (apt).
+#   node tools/gtstages.js && node tools/ngart.js     (the courses and the art: data/*.c, build/c.bin, build/s.bin)
+#   sh neogeo/ghost/build.sh                            -> neogeo/ghost/ghosttrain.neo
+set -e
+cd "$(dirname "$0")"
+NGDK=$(sh ../mochi/tools/ngdk.sh)
+CC=m68k-linux-gnu-gcc
+B=build; mkdir -p $B
+CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B -I$NGDK/include"
+for v in PERF NOSND STAGETEST NODIE; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+if [ -f tools/ngmusic.js ] && [ -z "$NOSND" ]; then
+  node tools/ngmusic.js
+  sdasz80 -o $B/crt0.rel z80/crt0.s
+  sdcc -mz80 -c --opt-code-speed --max-allocs-per-node ${ZALLOC:-3000} -I$B z80/snd.c -o $B/zsnd.rel
+  sdcc -mz80 -c -I$B $B/zdata.c -o $B/zdata.rel
+  sdcc -mz80 --no-std-crt0 --code-loc 0x0200 --data-loc 0xF910 $B/crt0.rel $B/zsnd.rel $B/zdata.rel -o $B/drv.ihx
+  python3 - "$B" <<'PY'
+import sys; B = sys.argv[1]
+m = bytearray(b'\xff' * 0x8000)
+for ln in open(B + '/drv.ihx'):
+    n, a, t = int(ln[1:3], 16), int(ln[3:7], 16), int(ln[7:9], 16)
+    if t == 0:
+        if a + n > 0x8000: sys.exit('Z80 driver past 0x8000')
+        m[a:a + n] = bytes.fromhex(ln[9:9 + 2 * n])
+m += open(B + '/songs.bin', 'rb').read()
+m += b'\xff' * (0x20000 - len(m))
+open(B + '/m1.bin', 'wb').write(m)
+PY
+else
+  # no sound yet: a Z80 that waits forever (jr $), an empty V ROM
+  python3 -c "import sys; open('$B/m1.bin','wb').write(bytes([0xF3,0x18,0xFE]) + b'\xff' * (0x20000 - 3)); open('$B/v.bin','wb').write(bytes(0x10000))"
+  CFLAGS="$CFLAGS -DNOSND=1"
+fi
+OBJS="$B/lib68k.o $B/spra.o"
+$CC -m68000 -c src/spra.s -o $B/spra.o
+$CC -m68000 -c src/lib68k.s -o $B/lib68k.o
+SRCS=${SRCS:-$(ls src/*.c data/*.c)}
+for c in $SRCS; do o=$B/$(basename $c .c).o; $CC $CFLAGS -iquote src -iquote data -c $c -o $o; OBJS="$OBJS $o"; done
+R=$NGDK/runtime
+$CC -m68000 -nostdlib -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti.o $OBJS $R/ngdevkit-crtn.o -lngdevkit \
+  -o $B/rom.elf -Wl,-Map=$B/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
+m68k-linux-gnu-objcopy -O binary -S -R .comment $B/rom.elf $B/p.bin
+python3 ../mochi/tools/neo.py ${OUT:-ghosttrain.neo} $B/p.bin $B/s.bin $B/m1.bin $B/v.bin $B/c.bin --name 'GHOST TRAIN' --manu 'CALMDUST' --ngh 0x0452
+ls -l ${OUT:-ghosttrain.neo} $B/p.bin | awk '{print $5, $9}'
