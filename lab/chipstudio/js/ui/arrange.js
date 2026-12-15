@@ -15,6 +15,9 @@
 (function () {
 'use strict';
 const HEAD = 80, RULER = 20, SECT = 23, TEMPO = 24;
+// the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
+// the way, where it settles)
+const ZMAX = 16, ZOUT = 4;
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -35,7 +38,7 @@ class Arrange {
     this.ae = new window.StudioAutoEdit(app); this.ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this.ak = k; } catch (e) {}
     this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
-      h: { get: () => this.zx, min: () => this.fitZ(), max: () => 4, reset: () => { this.fit = true; this.draw(); },
+      h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },
         set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
       v: { get: () => this.rh(), min: () => 12, max: () => 96, reset: () => this.setRh(null), set: v => this.setRh(v) }
     });
@@ -101,6 +104,16 @@ class Arrange {
   barNear(x) { const s = this.app.song(), st = this.app.tm().step(Math.max(0, this.xt(x))) / s.bar; return Math.max(0, Math.round(st)); }
   /* a channel's regions: [{ a, e (bars), L (a link, or null) }]. Linked places first (as they are); the rest are runs of
      bars with notes, cut at the sections and at two empty bars or more. */
+  // the region picked alone on the channel being edited (the block is exactly that region): the editor below shows only
+  // its notes. { a, e } frames, or null
+  regionFocus() {
+    const q = this.sel; if (!q || q.r0 !== q.r1 || this.mini) return null; const ch = this.rows()[q.r0]; if (!ch || ch.id !== this.S.ch) return null;
+    // (asked many times a frame: kept while the pick, the song and its edits are the same)
+    const A = this.app, s = A.song(), key = [q.r0, q.b0, q.b1, ch.id, A.S.song, A.undoS.length, A.redoS.length, (s.tracks[ch.id] || { notes: [] }).notes.length, s.len, s.bar].join();
+    if (this.rfK === key && this.rfQ === q) return this.rfV;
+    const Rg = this.regionAt(q.r0, q.b0), v = Rg && Rg.a === q.b0 && Rg.e === q.b1 ? { a: this.barAt(Rg.a), e: this.barAt(Rg.e) } : null;
+    this.rfK = key; this.rfQ = q; this.rfV = v; return v;
+  }
   // the region under bar b of row r (or null)
   regionAt(r, b) {
     const ch = this.rows()[r]; if (!ch) return null; const song = this.app.song(), SS = this.secs();
@@ -130,8 +143,8 @@ class Arrange {
   fitZ() { return (this.cv._w - HEAD - 6) / this.span(); }
   clamp() {
     if (this.fit || !(this.zx > 0) || !isFinite(this.zx)) { this.zx = this.fitZ(); this.sx = 0; this.fit = true; }
-    const z0 = this.fitZ(); if (this.zx <= z0 * 1.0001) { this.zx = z0; this.fit = true; }
-    this.zx = Math.min(this.zx, 4);
+    const z0 = this.fitZ(); if (Math.abs(this.zx / z0 - 1) < 0.02) { this.zx = z0; this.fit = true; }
+    this.zx = Math.max(z0 / ZOUT, Math.min(this.zx, ZMAX));
     const vis = (this.cv._w - HEAD) / this.zx, lim = this.span() + this.barF() * 16;
     this.sx = Math.max(0, Math.min(Math.max(0, lim - vis), this.sx || 0));
     this.sy = Math.max(0, Math.min(this.over(), this.sy || 0));
