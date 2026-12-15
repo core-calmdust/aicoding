@@ -20,6 +20,7 @@ function setGame(g) {
   PADL = Object.assign({ a: 'jump', b: 'fan' }, g.padLabels || {});
   SAVE = 'bitbox-save-' + g.id;
   BB.IN.keys = g.keys || null;   // the game's own keyboard layout (ぺったんたん！: X jump, Z fan)
+  BBMenu.KEYS.apply(g);           // and the player's own keys and buttons for it, if set (the key / pad config)
   BB.useSprites(g.id);
 }
 let svc = null;   // the TEST MODE while it is on (js/service.js; enterTest below)
@@ -69,6 +70,8 @@ $('optGlow').onclick = () => { SET.glow = !SET.glow; saveSet(); applySet(); };
 $('optAhead').onclick = () => { SET.ahead = !SET.ahead; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
 $('optTest').onclick = () => { $('optPop').hidden = true; enterTest(); };
+// the key / pad config from the settings too (in a run it pauses first, and comes back to the pause menu)
+$('optKeys').onclick = () => { $('optPop').hidden = true; if (ovKind || svc) return; const inRun = game.playing() && !(game.noPauseMenu || ['gameover', 'entry', 'ending']).includes(game.S.mode); showKeys(inRun ? () => pauseMenu() : null); };
 // the music's volume: off with the sound setting, and while the attract runs with DEMO SOUND OFF (SW2, js/service.js) and
 // no credit is in (a credit wakes the cabinet: see coinWake)
 let demoMute = null;
@@ -558,12 +561,13 @@ function setView(v, instant) {
 }
 function hint() {
   const el = $('startHint');
+  document.body.classList.toggle('ingame', inGame() && !libOn);
   if (window.BBLib) placeSw();
   const coinOn = !!(window.BBSvc && !BBSvc.free() && view === 'play' && !svc && !libOn && (!game.playing() || (game.S && game.S.mode === 'continue')));
   $('btnCoin').hidden = !(coinOn && isTouch());
   const show = !game.playing() && !ovKind && !libOn && !boot && !svc;
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
-  el.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart') : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J);
+  { el.textContent = ''; const g = document.createElement('b'); g.className = 'go'; g.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart').replace(/\bA\b/, padKeys().J) : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J); el.appendChild(g); }
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
@@ -580,66 +584,209 @@ function hint() {
 // 「もっとインゲームっぽいフォントに」: no HTML caption over the screen any more)
 function hookTut(g) { g.tutStr = k => T(k); g.tutKeys = tutKeys; g.onTut = tutCap; }
 // the keyboard letters for A and B: Z and X, or the other way round in a game that swaps them (game.keys: ぺったんたん！)
-const kbKeys = () => game.keys && game.keys.KeyX === 'a' ? { J: 'X', F: 'Z' } : { J: 'Z', F: 'X' };
-const tutKeys = () => isTouch() ? { J: 'A', F: 'B', touch: 1 } : IN.last === 'pad' ? { J: 'A', F: 'X' } : kbKeys();   // pad: fan is X/Y (core.js)
+// — or the player's own, from the key / pad config (the first key of each)
+const kbKeys = () => { const c = BBMenu.KEYS.get(game).kb, K = BBMenu.KEYS.kname; return { J: K(c.a[0] || 'KeyZ'), F: K(c.b[0] || 'KeyX') }; };
+const padKeys = () => { const c = BBMenu.KEYS.get(game).pad, P = BBMenu.KEYS.pname; return { J: P(c.a[0] != null ? c.a[0] : 0), F: P(c.b[0] != null ? c.b[0] : 2) }; };
+const tutKeys = () => isTouch() ? { J: 'A', F: 'B', touch: 1 } : IN.last === 'pad' ? padKeys() : kbKeys();   // pad: fan is X/Y (core.js)
 function tutCap() { dirtyScr = true; }
 hookTut(game);
 addEventListener('resize', relayout);
 
 /* ---------------- overlays ---------------- */
-let ovKind = null, ovItems = [], ovSel = 0, ovDone = null;
-function overlay(kind, title, items, body, onPick) {
-  ovKind = kind; ovItems = items; ovSel = 0; ovDone = onPick;
+// The menus over the screen (pause, how to play, the key / pad config, continue?) are one look: the logo's cream and ink
+// with hard ink shadows and the cube's pink / cyan / yellow (as the game list; こあ2 2026-12-16「BITBOXロゴに合うUIに全体を
+// リデザイン」), a band of the game's own colours with its marquee on top. Every choice is a .mi button; ← → ↑ ↓ move between
+// them by where they stand (navOv), A picks, B / START / SELECT / Esc goes back. items: { k, label, icon, cls, kbd, at: 'top',
+// run (picked without closing) }; o: { cls, head, sel, step (called first each step; true = it took the input), paint(el) }
+let ovKind = null, ovItems = [], ovSel = 0, ovDone = null, ovStep = null;
+const MI = (it, i) => `<button class="mi${it.cls ? ' ' + it.cls : ''}" data-i="${i}" type="button">${it.icon ? `<i class="ic">${it.icon}</i>` : ''}<span class="lb">${it.label}</span>${it.kbd ? `<kbd class="kh">${it.kbd}</kbd>` : ''}</button>`;
+function overlay(kind, title, items, body, onPick, o = {}) {
+  ovKind = kind; ovItems = items; ovSel = o.sel || 0; ovDone = onPick; ovStep = o.step || null;
   const ov = $('ov'); ov.hidden = false;
-  ov.innerHTML = `<div class="card">${title ? `<h2>${title}</h2>` : ''}${body || ''}${items.map((it, i) => `<button class="mi" data-i="${i}">${it.label}</button>`).join('')}</div>`;
-  ov.querySelectorAll('.mi').forEach(b => b.onclick = () => pickOv(+b.dataset.i));
+  const top = [], rest = [];
+  items.forEach((it, i) => { if (it.at === 'top') top.push(MI(it, i)); else if (it.at !== 'body') rest.push(MI(it, i)); });
+  ov.innerHTML = `<div class="card${o.cls ? ' ' + o.cls : ''}">${o.head || ''}<div class="cin">${title ? `<h2>${title}</h2>` : ''}${top.length ? `<div class="mtop">${top.join('')}</div>` : ''}${body || ''}${rest.length ? `<div class="mis n${rest.length}">${rest.join('')}</div>` : ''}</div></div>`;
+  ov.querySelectorAll('.mi').forEach(b => b.onclick = e => { e.stopPropagation(); ovSel = +b.dataset.i; pickOv(ovSel); });
   ov.onclick = e => { if (e.target === ov && kind !== 'cont') closeOv('back'); };
-  markOv(); hint(); tutCap();
+  if (o.paint) o.paint(ov);
+  markOv(!!o.keep); hint(); tutCap();
 }
-function markOv() { $('ov').querySelectorAll('.mi').forEach((b, i) => b.classList.toggle('sel', i === ovSel && IN.last !== 'touch')); }
-function pickOv(i) { const it = ovItems[i]; if (!it) return; Chip.sfx('select'); closeOv(it.k); }
-function closeOv(k) { const f = ovDone; $('ov').hidden = true; $('ov').innerHTML = ''; ovKind = null; ovItems = []; ovDone = null; hint(); tutCap(); if (f) f(k); }
+function markOv(scroll) {
+  const kb = IN.last !== 'touch';
+  $('ov').querySelectorAll('.mi').forEach(b => { const on = +b.dataset.i === ovSel && kb; b.classList.toggle('sel', on); if (on && scroll) keepIn(b); });
+}
+// (not scrollIntoView: it would move the page too)
+function keepIn(b) { const c = b.closest('.card'); if (!c) return; const r = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (r.bottom > cr.bottom - 8) c.scrollTop += r.bottom - cr.bottom + 12; else if (r.top < cr.top + 8) c.scrollTop -= cr.top - r.top + 12; }
+function pickOv(i) { const it = ovItems[i]; if (!it) return; Chip.sfx('select'); if (it.run) { it.run(); return; } closeOv(it.k); }
+function closeOv(k) { const f = ovDone; $('ov').hidden = true; $('ov').innerHTML = ''; ovKind = null; ovItems = []; ovDone = null; ovStep = null; hint(); tutCap(); if (f) f(k); }
+// the next button that way: the nearest whose span overlaps (else the least off to the side); up and down wrap around
+function navOv(d) {
+  const els = [...$('ov').querySelectorAll('.mi')]; if (!els.length) return null;
+  const cur = els.find(e => +e.dataset.i === ovSel); if (!cur) return +els[0].dataset.i;
+  const R = e => e.getBoundingClientRect(), r0 = R(cur), v = d === 'u' || d === 'd', sg = d === 'd' || d === 'r' ? 1 : -1;
+  const gap = (a0, a1, b0, b1) => Math.max(0, Math.max(a0, b0) - Math.min(a1, b1));
+  let best = null, bs = 1e9, wrap = null, ws = 1e9;
+  for (const e of els) {
+    if (e === cur) continue; const r = R(e);
+    const p = v ? ((r.top + r.bottom) - (r0.top + r0.bottom)) / 2 * sg : ((r.left + r.right) - (r0.left + r0.right)) / 2 * sg;
+    const g = v ? gap(r.left, r.right, r0.left, r0.right) : gap(r.top, r.bottom, r0.top, r0.bottom);
+    const side = v ? Math.abs((r.left + r.right) - (r0.left + r0.right)) / 2 : Math.abs((r.top + r.bottom) - (r0.top + r0.bottom)) / 2;
+    const s = p + side * 0.15 + (g > 0 ? 1e4 + g * 3 : 0);   // in line first (spans overlapping), then the nearest
+    if (p > 6) { if (s < bs) { bs = s; best = e; } }
+    else if (v && p < -6) { if (s < ws) { ws = s; wrap = e; } }   // the far end, for wrapping
+  }
+  const e = best || wrap; return e ? +e.dataset.i : null;
+}
 function stepOv() {
-  if (IN.p('u')) { ovSel = (ovSel + ovItems.length - 1) % ovItems.length; Chip.sfx('move'); markOv(); }
-  if (IN.p('d')) { ovSel = (ovSel + 1) % ovItems.length; Chip.sfx('move'); markOv(); }
+  if (ovStep && ovStep()) return;
+  const d = IN.p('u') ? 'u' : IN.p('d') ? 'd' : IN.p('l') ? 'l' : IN.p('r') ? 'r' : null;
+  if (d) { const n = navOv(d); if (n != null && n !== ovSel) { ovSel = n; Chip.sfx('move'); } markOv(true); }
   if (IN.p('a')) pickOv(ovSel);
   else if (IN.p('b') || IN.p('st') || IN.p('sel')) closeOv('back');
 }
-function howBody() {
-  // the game lists its keys (i18n keys for the words); the hall adds pause and full screen for keyboards
-  const touch = isTouch();
-  const keys = (game.howKeys ? game.howKeys(touch) : touch ? [['✚', 'kMove'], ['A', PADL.a], ['B', PADL.b]] : [['← → ↑ ↓ / WASD', 'kMove'], ['Z / Space', PADL.a], ['X / Shift', PADL.b]])
-    .map(([k, v]) => [k, T(v)]).concat(touch ? [] : [['Enter / P / Esc', T('kPause')], ['F', T('kFull')]]);
-  // no wall of text any more (こあ 2026-12-11「文字だらけのは誰も読みません」): the keys, and the tutorial to learn by playing
-  return `<div class="keys">${keys.map(([k, v]) => `<kbd>${k}</kbd><span>${v}</span>`).join('')}</div>${game.startTutorial ? `<p class="tnote">${T(game.tutNote || 'tutNote')}</p>` : ''}`;
+// the band on top of a menu: the game's colours and its marquee, a sticker with the menu's name over its lower edge
+function ovHead(name, sub) {
+  const th = has3d && Cab.theme ? Cab.theme(game.id) : { body: '#3a2a6e', trim: '#ffd23f', ink: '#1d140c' };
+  return `<div class="mhd" style="--tb:${th.body};--tt:${th.trim}"><canvas class="mq" width="720" height="180"></canvas></div><div class="mst"><b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
 }
-function showHow(after) {
+function paintHead(ov) {
+  const cv = ov.querySelector('canvas.mq'); if (!cv) return;
+  const a = ARTS[game.id] || artFor(ENTRY(game.id)), g = cv.getContext('2d');
+  try { g.save(); a.marquee(g, 720, 180); g.restore(); } catch (err) { cv.hidden = true; }
+}
+const ICON = BBMenu.ICON, KEYS = BBMenu.KEYS;
+// how to play, drawn (こあ2 2026-12-16「遊び方：グラフィカルにわかりやすいUIに」): the controls of a keyboard, a pad or a touch screen
+// as pictures — the keys as caps, the pad's d-pad and face buttons, the touch buttons — each with what it does, in cards.
+// They follow the key / pad config. A tab for each kind of control (the one in use first)
+const devNow = () => isTouch() ? 'touch' : IN.last === 'pad' ? 'pad' : 'kb';
+function howBody(dev) {
+  const cards = BBMenu.how(game, dev, T, PADL);
+  return `<div class="hgrid ${dev}">${cards.map(c => `<div class="hc${c.sys ? ' sys' : ''}"><div class="hg">${c.g}</div><p>${c.v}</p></div>`).join('')}</div>${game.startTutorial ? `<p class="tnote"><i>${ICON.tut}</i><span>${T(game.tutNote || 'tutNote')}</span></p>` : ''}`;
+}
+function showHow(after, dev, sel) {
   pausedForOv();
+  dev = dev || devNow();
   const can = !!game.startTutorial && (!game.playing() || game.S.mode === 'select');   // from the title or the mode select the tutorial can start right away
-  overlay('how', T('howT'), (can ? [{ k: 'tut', label: T('tutGo') }] : []).concat([{ k: 'ok', label: T('close') }]), howBody(), k => {
+  const devs = isTouch() ? ['touch', 'pad', 'kb'] : ['kb', 'pad'];
+  const DN = { kb: T('kcKb'), pad: T('kcPad'), touch: T('kcTouch') };
+  const items = devs.map(d => ({ at: 'top', cls: 'tab' + (d === dev ? ' on' : ''), icon: ICON[d === 'kb' ? 'kb' : d], label: DN[d], run: () => showHow(after, d, ovSel) }));
+  const n0 = items.length;
+  if (can) items.push({ k: 'tut', label: T('tutGo'), icon: ICON.tut, cls: 'pri' });
+  if (dev !== 'touch') items.push({ k: 'keys', label: T('kcT'), icon: ICON.pad });
+  items.push({ k: 'ok', label: T('close'), icon: ICON.close });
+  overlay('how', '', items, howBody(dev), k => {
     if (k === 'tut') { resume(); if (window.BBSvc && !BBSvc.take()) return; Chip.sfx('coin'); game.startTutorial(); runSid = null; setView('play'); return; }
+    if (k === 'keys') return showKeys(() => showHow(after, dev), dev === 'pad' ? 'pad' : 'kb');
     if (after) after();
-  });
+  }, { cls: 'how', head: ovHead(T('howto'), ''), paint: paintHead, sel: sel != null ? sel : n0 + (can ? 0 : items.length - n0 - 1) });
 }
 $('btnHow').onclick = () => { if (ovKind) return; const wasPlay = game.canSave() || (game.playing() && game.S.mode !== 'gameover'); showHow(() => { if (wasPlay) pauseMenu(); }); };
 let paused = false;
 function pausedForOv() { if (game.playing()) { paused = true; Chip.pause(true); } }
-function pauseMenu() {
+// the pause menu, drawn (こあ2 2026-12-16「ストップボタン時のUI自体グラフィカルに」): the game's band, where the run stands, a big
+// RESUME, the other choices as icon tiles, and quitting apart at the bottom
+function pauseMenu(sel) {
   if (!game.playing() || (game.noPauseMenu || ['gameover', 'entry', 'ending']).includes(game.S.mode)) return;
-  paused = true; Chip.pause(true); Chip.sfx('pause');
-  const items = [{ k: 'resume', label: T('resume') }, { k: 'restart', label: T('restart') }, { k: 'how', label: T('howto') }];
-  if (!GameSave.phone() && game.canSave()) items.push({ k: 'save', label: T('save') });
-  items.push({ k: 'quit', label: T('quit') });
-  overlay('pause', 'PAUSE', items, '', k => {
+  if (!paused) Chip.sfx('pause');
+  paused = true; Chip.pause(true);
+  const startKey = isTouch() ? '' : IN.last === 'pad' ? 'START' : KEYS.kname(KEYS.get(game).kb.st[0] || 'Enter');
+  const items = [{ k: 'resume', label: T('resume'), icon: ICON.play, cls: 'big go', kbd: startKey }, { k: 'restart', label: T('restart'), icon: ICON.restart, cls: 'tile cy' }, { k: 'how', label: T('howto'), icon: ICON.how, cls: 'tile ye' }];
+  if (!isTouch() || IN.last === 'pad') items.push({ k: 'keys', label: T('kcT'), icon: ICON.pad, cls: 'tile pk' });
+  if (!GameSave.phone() && game.canSave()) items.push({ k: 'save', label: T('save'), icon: ICON.save, cls: 'tile pa' });
+  items.push({ k: 'quit', label: T('quit'), icon: ICON.quit, cls: 'wide quit' });
+  const S = game.S, chips = [];
+  const lab = game.canSave() ? (game.saveLabel ? game.saveLabel(S) : S.stage != null ? 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : '') : '') : '';
+  if (lab) chips.push(`<span class="ps1">${BBMenu.esc(lab)}</span>`);
+  if (typeof S.score === 'number') chips.push(`<span class="ps2"><small>SCORE</small>${BB.D.num(S.score, 6)}</span>`);
+  overlay('pause', '', items, chips.length ? `<div class="pst" dir="ltr">${chips.join('')}</div>` : '', k => {
     if (k === 'resume' || k === 'back') return resume();
     if (k === 'restart') { resume(); if (window.BBSvc && !BBSvc.take()) return; startNew(); return; }
-    if (k === 'how') return showHow(pauseMenu);
-    if (k === 'save') { doSave(); GameSave.toast(null, lang); return pauseMenu(); }
-    if (k === 'quit') return askQuit(() => toAttract(), pauseMenu);
-  });
+    if (k === 'how') return showHow(() => pauseMenu(2));
+    if (k === 'keys') return showKeys(() => pauseMenu(3));
+    if (k === 'save') { doSave(); GameSave.toast(null, lang); return pauseMenu(items.findIndex(it => it.k === 'save')); }
+    if (k === 'quit') return askQuit(() => toAttract(), () => pauseMenu(items.length - 1));
+  }, { cls: 'pause', head: ovHead('PAUSE', ''), paint: paintHead, sel });
 }
 function resume() { paused = false; Chip.pause(false); IN.clear(); }
 $('btnPause').onclick = () => { if (svc) { if (svc.page === 'main') exitTest(); else svc.back(); return; } if (!ovKind) pauseMenu(); };
+
+/* ---------------- the key / pad config (こあ2 2026-12-16「キー・パッドコンフィグをつけて欲しい」) ---------------- */
+// js/menus.js KEYS keeps it per game. A row per action (the ways, A and B named as the game uses them, START, a pad's
+// SELECT), a few slots in each: pick a slot, then press the key or button for it (the same one again clears it; Backspace
+// or Delete clears, Esc cancels; a pad gives up after 6 seconds). A key taken from another action leaves it; one that had
+// only it gets the slot's old key. The row of an action lights while it is held, to try the keys. Reset goes back to the game's own
+let kc = null;   // { dev, listen: { act, slot, t0, held }, msg }
+function showKeys(after, dev, sel) {
+  pausedForOv();
+  dev = dev || (IN.last === 'pad' ? 'pad' : 'kb');
+  kc = { dev, after, listen: null, msg: kc && kc.dev === dev ? kc.msg : '' };
+  renderKeys(sel);
+}
+function renderKeys(sel) {
+  const { dev } = kc, c = KEYS.get(game), tab = dev === 'pad' ? c.pad : c.kb, acts = dev === 'pad' ? KEYS.PAD_ACTS : KEYS.KB_ACTS;
+  const N = dev === 'pad' ? KEYS.PAD_SLOTS : KEYS.KB_SLOTS;
+  const name = a => ({ u: T('kcU'), d: T('kcD'), l: T('kcL'), r: T('kcR'), a: T(PADL.a), b: T(PADL.b), st: T('kcSt'), sel: T('kcSel') })[a];
+  const items = [{ at: 'top', cls: 'tab' + (dev === 'kb' ? ' on' : ''), icon: ICON.kb, label: T('kcKb'), run: () => { kc.dev = 'kb'; kc.listen = null; kc.msg = ''; renderKeys(0); } },
+    { at: 'top', cls: 'tab' + (dev === 'pad' ? ' on' : ''), icon: ICON.pad, label: T('kcPad'), run: () => { kc.dev = 'pad'; kc.listen = null; kc.msg = ''; renderKeys(1); } }];
+  let rows = '';
+  for (const a of acts) {
+    let slots = '';
+    for (let s = 0; s < N; s++) {
+      const v = tab[a][s], i = items.length, L = kc.listen && kc.listen.act === a && kc.listen.slot === s;
+      const txt = L ? '?' : v == null ? '+' : dev === 'pad' ? KEYS.pname(v) : KEYS.kname(v);
+      items.push({ at: 'body', run: () => listenKey(a, s, i) });
+      slots += `<button class="mi ks${v == null ? ' em' : ''}${dev === 'pad' && v != null && v < 4 && !L ? ' pf' : ''}${L ? ' ls' : ''}${txt.length > 2 ? ' w' : ''}" data-i="${i}" type="button" dir="ltr">${BBMenu.esc(txt)}</button>`;
+      if (v == null) break;   // one empty slot after the keys set
+    }
+    rows += `<div class="kr" data-a="${a}"><span class="ksg">${BBMenu.actSign(a)}</span><span class="kn">${name(a)}</span><span class="kss">${slots}</span></div>`;
+  }
+  const set = dev === 'pad' ? c.padSet : c.kbSet;
+  items.push({ k: 'reset', label: T('kcReset'), icon: ICON.reset, cls: set ? '' : 'dim', run: () => { if (!set) return; KEYS.put(game, dev, null); kc.listen = null; kc.msg = T('kcDone0'); renderKeys(ovSel); } });
+  items.push({ k: 'ok', label: T('close'), icon: ICON.close });
+  const L = kc.listen, msg = L ? (dev === 'pad' ? T('kcPressPad') : T('kcPressKey')) : kc.msg || T(dev === 'pad' ? 'kcNotePad' : 'kcNote');
+  const pad = dev === 'pad' ? (navigator.getGamepads && [...navigator.getGamepads()].find(p => p && p.connected)) : null;
+  const body = `<div class="kcw ${dev}${L ? ' listening' : ''}">${dev === 'pad' ? `<p class="kpn">${pad ? '🎮 ' + BBMenu.esc(pad.id.replace(/\s*\(.*$/, '').slice(0, 48)) : T('kcNoPad')}</p>` : ''}<div class="krs">${rows}</div><p class="kmsg${L ? ' on' : ''}">${msg}</p></div>`;
+  overlay('keys', '', items, body, k => { const f = kc && kc.after; kc = null; if (f) f(); else resume(); },
+    { cls: 'keys', head: ovHead(T('kcT'), ''), paint: paintHead, sel: sel != null ? sel : 2, step: stepKeys });
+}
+function listenKey(act, slot, i) {
+  if (kc.listen && kc.listen.act === act && kc.listen.slot === slot) { kc.listen = null; renderKeys(i); return; }
+  const held = new Set(); const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected);
+  if (p) p.buttons.forEach((b, k) => { if (b.pressed) held.add(k); });
+  kc.listen = { act, slot, t0: performance.now(), held }; kc.msg = '';
+  renderKeys(i);
+}
+function kcSet(v) {
+  const L = kc.listen, dev = kc.dev, c = KEYS.get(game), acts = dev === 'pad' ? KEYS.PAD_ACTS : KEYS.KB_ACTS;
+  const r = v === null ? KEYS.clear(dev === 'pad' ? c.pad : c.kb, acts, L.act, L.slot) : KEYS.assign(dev === 'pad' ? c.pad : c.kb, acts, L.act, L.slot, v);
+  kc.listen = null;
+  if (r === 'need') { kc.msg = T('kcNeed'); Chip.sfx('move'); }
+  else if (r !== 'same') { KEYS.put(game, dev, r); kc.msg = ''; Chip.sfx('select'); }
+  renderKeys(ovSel);
+}
+// a key while a slot listens: taken before the game's own input sees it
+addEventListener('keydown', e => {
+  if (ovKind !== 'keys' || !kc || !kc.listen || kc.dev !== 'kb') return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
+  if (e.code === 'Escape') { kc.listen = null; renderKeys(ovSel); return; }
+  if (e.code === 'Backspace' || e.code === 'Delete') { kcSet(null); return; }
+  if (KEYS.RESERVED.has(e.code)) { kc.msg = T('kcResv').replace('{k}', KEYS.kname(e.code)); kc.listen = null; Chip.sfx('move'); renderKeys(ovSel); return; }
+  kcSet(e.code);
+}, { capture: true });
+function stepKeys() {
+  if (!kc) return false;
+  // try the keys: an action's row lights while it is held
+  $('ov').querySelectorAll('.kr').forEach(r => r.classList.toggle('lit', !!IN.held[r.dataset.a]));
+  const L = kc.listen; if (!L) return false;
+  if (kc.dev === 'pad') {
+    const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected);
+    if (p) p.buttons.forEach((b, k) => { if (!b.pressed) L.held.delete(k); });
+    const k = p ? p.buttons.findIndex((b, k) => b.pressed && !L.held.has(k) && KEYS.PAD_OK(k)) : -1;
+    if (k >= 0) { kcSet(k); IN.clear(); return true; }
+    if (performance.now() - L.t0 > 6000) { kc.listen = null; renderKeys(ovSel); }
+  }
+  return true;   // nothing else moves while a slot listens
+}
 
 /* ---------------- the TEST MODE (js/service.js) ---------------- */
 // the TEST switch: F2, or TEST MODE in the settings. It takes the screen over (in front of it); a run being played ends
@@ -678,11 +825,30 @@ function askQuit(yes, no) {
   const old = GameSave.get(SAVE);
   GameSave.ask({ lang, over: old && old.sid !== game.S.sid }).then(k => { if (k === 'save') { doSave(); yes(); } else if (k === 'quit') yes(); else if (no) no(); });
 }
-$('home').addEventListener('click', e => {
-  if (!game.playing() || !game.canSave()) return;
-  e.preventDefault(); paused = true; Chip.pause(true);
-  askQuit(() => { location.href = $('home').href; }, () => resume());
-});
+/* the home button and the BITBOX logo in the header (こあ2 2026-12-16「ホームボタン・BITBOXロゴを押すとゲーム一覧に戻るように
+   （筐体から飛んだ人は筐体に、一覧画面からの人は一覧画面に）」): from a game (in front of its screen, playing, paused, the TEST
+   MODE) they step back to the game list the player came from: the row of cabinets, or the list view when the game was
+   started from there (origin, set as the screen is approached). A run that can be saved asks first, as quitting does.
+   In the hall / list itself the home button keeps going to the site's top, and the logo does nothing */
+let origin = 'hall';
+function inGame() { return !!svc || (has3d ? view === 'play' : game.playing() || !!(game.S && game.S.mode === 'select')); }
+function goHall() {
+  if (ovKind) closeOv();
+  if (svc) { svc = null; IN.clear(); }
+  const lib = origin === 'lib' && LIST.length > 1;
+  resume(); boot = null; game.S = game.attractState(); Chip.stop(); wantOP = false; setView('show', lib);
+  Chip.sfx('select');
+  if (lib && !BBLib.on) BBLib.open();
+}
+function homeKey(e) {
+  if (!inGame() || (window.BBLib && BBLib.on)) return false;
+  e.preventDefault();
+  if ((has3d && Cab.busy()) || switching) return true;
+  if (game.playing() && game.canSave()) { if (ovKind) closeOv(); paused = true; Chip.pause(true); askQuit(goHall, () => resume()); return true; }
+  goHall(); return true;
+}
+$('home').addEventListener('click', homeKey);
+{ const b = document.querySelector('#top .brand'); if (b) b.addEventListener('click', homeKey); }   // (no focus: Enter is START)
 
 /* ---------------- game flow ---------------- */
 // START first shows the mode select on the screen (NORMAL with continues / ARCADE without); the run begins when one is picked
@@ -693,11 +859,11 @@ function startFromAttract() {
   if (window.BBSvc && !BBSvc.take()) { dirtyScr = true; return; }   // coins on and no credit: INSERT COIN flashes
   const sv = GameSave.get(SAVE);
   if (sv && sv.S) {
-    overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — ' + (game.saveLabel ? game.saveLabel(sv.S) : 'STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '')) }, { k: 'new', label: T('newg') }], `<p style="text-align:center;color:#a49bd0">${GameSave.when(sv.at, lang)}</p>`, k => {
+    overlay('cont', T('contQ'), [{ k: 'cont', label: T('cont') + ' — ' + (game.saveLabel ? game.saveLabel(sv.S) : 'STAGE ' + (sv.S.stage + 1) + (sv.S.round > 1 ? ' / ROUND ' + sv.S.round : '')), icon: ICON.play, cls: 'big go' }, { k: 'new', label: T('newg'), icon: ICON.restart, cls: 'wide' }], `<p class="when">${GameSave.when(sv.at, lang)}</p>`, k => {
       // a save is good for one go (こあ 2026-12-11「再開したらセーブデータは消して、テンポラリなセーブに」): taken out as it is resumed
       if (k === 'cont') { Chip.sfx('coin'); GameSave.clear(SAVE); game.restore(JSON.parse(JSON.stringify(sv.S))); runSid = sv.sid; Chip.play(game.resumeSong(game.S)); setView('play'); }
       else if (k === 'new') startNew();
-    });
+    }, { cls: 'cont', head: ovHead('SAVE DATA', ''), paint: paintHead });
     return;
   }
   startNew();
@@ -721,7 +887,8 @@ function bootFor(g) {
 function endBoot() { boot = null; game.S = game.attractState(); dirtyScr = true; if (!game.playing()) Chip.play('title'); hint(); }
 // from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)
 let wantOP = false;
-function approach() {
+function approach(viaLib) {
+  origin = viaLib ? 'lib' : 'hall';
   game.S = game.attractState(); Chip.stop(); Chip.sfx('select'); const b = bootFor(game); setView('play');
   if (has3d) wantOP = true; else if (b) boot.go(); else Chip.play('title');
 }
@@ -1030,7 +1197,7 @@ function bind(g) {
   markRow(); loadNear();
   applyLang(false); placeScreen(); hint(); tutCap();
   if (view === 'play') { if (has3d) Cab.view('play', layout, true); placeScreen(); if (!game.playing()) { if (bootFor(g)) boot.go(); else Chip.play('title'); } }
-  else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
+  else if (playAfter === g.id) setTimeout(() => { if (view === 'show' && game === g && !game.playing()) approach(true); }, has3d ? 260 : 0);   // あそぶ in the list: once it has come up
   playAfter = null;
 }
 // a press while walking is kept and taken as soon as the walk arrives (so quick presses walk on without a pause)
@@ -1045,7 +1212,7 @@ function markRow() {
 let libOn = false, playAfter = null;
 function libPick(id, play) {
   BBLib.close(false);
-  if (id === game.id) { if (play && view === 'show' && !(has3d && Cab.busy())) approach(); else Chip.sfx('select'); return; }
+  if (id === game.id) { if (play && view === 'show' && !(has3d && Cab.busy())) approach(true); else Chip.sfx('select'); return; }
   playAfter = play ? id : null;
   const i = LIST.findIndex(e => e.id === id), d = i - gi;
   goGame(id, Math.abs(d) === 1 ? d : Math.abs(d) === LIST.length - 1 ? -Math.sign(d) : 0);
