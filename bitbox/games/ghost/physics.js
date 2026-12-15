@@ -53,7 +53,7 @@ function newCart(L, x) {
 // one 60 Hz step. inp: { l r u d jp (A pressed) jh (A held) }. Returns events: 'jump' 'land' 'fork' 'off' 'clack'
 function step(C, inp, L) {
   const ev = [], cruise = L.cruise || K.CRUISE;
-  const want = inp.r ? K.FAST : inp.l ? K.SLOW : cruise;
+  const want = inp.r ? (L.fast || K.FAST) : inp.l ? (L.slow || K.SLOW) : cruise;
   if (inp.jp) C.buf = K.BUFFER;
   if (C.rail >= 0) {
     let r = L.rails[C.rail], a = at(r, C.x);

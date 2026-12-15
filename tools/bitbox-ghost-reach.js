@@ -31,7 +31,10 @@ function tryJump(L, C0, base, k, hold, endX) {
 }
 // the five stages, the tutorial's lessons and the bonus stage
 const COURSES = [];
-for (let i = 0; i < ST.count; i++) COURSES.push({ lab: 'stage ' + (i + 1), make: () => ST.build(i) });
+for (let i = 0; i < ST.count; i++) COURSES.push({ lab: 'stage ' + (i + 1), make: () => ST.setSpeeds(ST.build(i), 1, false) });
+// the faster loops (the cart ×1.1 on the 2nd, ×1.2 from the 3rd) and EASY's slower cruise
+for (const rd of [2, 3]) for (let i = 0; i < ST.count; i++) COURSES.push({ lab: 'stage ' + (i + 1) + ' L' + rd, make: () => ST.setSpeeds(ST.build(i), rd, false) });
+for (let i = 0; i < ST.count; i++) COURSES.push({ lab: 'stage ' + (i + 1) + ' E', make: () => ST.setSpeeds(ST.build(i), 1, true) });
 ST.TUT.forEach((d, i) => COURSES.push({ lab: 'lesson ' + (i + 1), make: () => ST.buildTut(i) }));
 COURSES.push({ lab: 'bonus', make: () => ST.buildBonus() });
 for (let si = 0; si < COURSES.length; si++) {
