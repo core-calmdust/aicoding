@@ -246,6 +246,38 @@ function foundry(x, by, v) {
   // a pipe from the hall up over the rim
   D.rect(x0 + w, by + 6, 10, 4, '1'); D.rect(x0 + w + 8, by - 40, 4, 50, '1'); D.rect(x0 + w + 9, by - 40, 1, 50, 'd'); for (let y = by - 36; y < by + 8; y += 10) D.rect(x0 + w + 7, y, 6, 2, '9');
 }
+// aerial perspective (こあ2 2026-12-16「3面の背景、遠景はすこしぼんやり、手前は明瞭に描き分けて立体感を」): a far layer is drawn as
+// before, then worked once into a copy pulled toward the dust colour `hz` — k0 of the way at its top, k1 at its foot (the
+// haze lies thickest along the canyon floor) — with its darkest lines lifted so nothing far away keeps a hard black edge.
+// The colours stay the palette's: each pixel goes to the nearest of the scene's colours (as this round paints them), or
+// between the two nearest in the 4×4 ordered dither. The near layers (pipeline, floor, the rocks in front) keep full contrast.
+const CY_COLS = ['0', '1', '9', '8', 'f', 'e', 'd', 'c', 'b', 'a', 'G', 'n', 'm', 'l', 'o', 'q', 'r'];
+function hazed(key, src, hz, k0, k1, lift) {
+  return strip(key + '-hz', src.width, src.height, g => {
+    const w = src.width, h = src.height, sd = src.getContext('2d').getImageData(0, 0, w, h), d = sd.data;
+    const cols = [...new Set(CY_COLS.map(c => BB.RGB[c].join(',')))].map(v => v.split(',').map(Number)), H = BB.RGB[hz], memo = new Map();
+    for (let y = 0; y < h; y++) {
+      const k = k0 + (k1 - k0) * y / Math.max(1, h - 1);
+      for (let x = 0; x < w; x++) {
+        const o = (y * w + x) * 4; if (d[o + 3] === 0) continue;
+        let r = d[o], gg = d[o + 1], b = d[o + 2];
+        const lum = (r + gg + b) / 3; if (lum < 70) { const up = (70 - lum) * lift; r += up; gg += up; b += up; }
+        r += (H[0] - r) * k; gg += (H[1] - gg) * k; b += (H[2] - b) * k;
+        // the two nearest colours and how far along from the first to the second this pixel lies
+        const mk = ((r >> 2) << 12) | ((gg >> 2) << 6) | (b >> 2); let m = memo.get(mk);
+        if (!m) {
+          let i1 = 0, i2 = 0, d1 = 1e9, d2 = 1e9;
+          for (let i = 0; i < cols.length; i++) { const c = cols[i], e = (c[0] - r) ** 2 + (c[1] - gg) ** 2 + (c[2] - b) ** 2; if (e < d1) { d2 = d1; i2 = i1; d1 = e; i1 = i; } else if (e < d2) { d2 = e; i2 = i; } }
+          const a = cols[i1], c2 = cols[i2], vx = c2[0] - a[0], vy = c2[1] - a[1], vz = c2[2] - a[2], L = vx * vx + vy * vy + vz * vz || 1;
+          m = [a, c2, clamp(((r - a[0]) * vx + (gg - a[1]) * vy + (b - a[2]) * vz) / L, 0, 1)]; memo.set(mk, m);
+        }
+        const c = m[2] * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5 ? m[1] : m[0];
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
+      }
+    }
+    g.putImageData(sd, 0, 0);
+  });
+}
 function canyonBack(cam, f, S, t) {
   const g = D.g;
   g.drawImage(skyAt(['e', 'd', 'c', 'n', 'G'], [0, 0.2, 0.45, 0.68, 0.85], [0, 0.3, 0.56, 0.8, 0.94], t), 0, 0);
@@ -258,11 +290,11 @@ function canyonBack(cam, f, S, t) {
     for (let i = 0; i < 14; i++) { const x = hsh(i, 81) * 640, y = 4 + hsh(i, 82) * 36, w = 40 + hsh(i, 83) * 110; for (let k = 0; k < w; k++) { const a = k / w, th = Math.sin(a * Math.PI); if (dith(x + k, y, th * 0.9)) D.px(x + k, y, 'c'); if (th > 0.5 && dith(x + k, y + 1, (th - 0.5) * 1.6)) D.px(x + k, y + 1, 'G'); } }
   }), cam * 0.03, 14);
   // the farthest buttes, faint in the dust
-  tile(strip('cy-far0', 1000, 60, () => {
+  tile(hazed('cy-far0', strip('cy-far0', 1000, 60, () => {
     for (let i = 0; i < 10; i++) { const x = i * 100 + hsh(i, 31) * 50, w = 30 + hsh(i, 32) * 60, h = 14 + hsh(i, 33) * 26; for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.3 ? (y - h * 0.3) * 1.4 : 0); for (let k = 0; k < ww; k++) if (dith(x - ww / 2 + k, 60 - h + y, 0.55 + y / h * 0.3)) D.px(x - ww / 2 + k, 60 - h + y, 'c'); } }
-  }), cam * 0.03, 70);
+  }), 'n', 0.35, 0.5, 0), cam * 0.03, 70);
   // far mesas and hoodoos: lit left faces, shadowed right faces, crevices, flat lit tops
-  tile(strip('cy-far', 900, 96, () => {
+  tile(hazed('cy-far', strip('cy-far', 900, 96, () => {
     for (let i = 0; i < 8; i++) {
       const cx = i * 112 + hsh(i, 41) * 40, w = 46 + hsh(i, 42) * 60, h = 30 + hsh(i, 43) * 38;
       for (let y = 0; y < h; y++) { const ww = w + (y > h * 0.22 ? (y - h * 0.22) * 1.1 : 0) + (hsh(y >> 2, i) - 0.5) * 3, xa = cx - ww / 2; for (let k = 0; k < ww; k++) { const u = k / ww; D.px(xa + k, 96 - h + y, y < 2 ? 'b' : u < 0.12 ? 'c' : u > 0.7 ? (dith(xa + k, y, (u - 0.7) * 2.5) ? 'e' : 'd') : ((y + Math.round(u * 6)) % 9 === 0 ? 'e' : 'd')); } }
@@ -270,7 +302,7 @@ function canyonBack(cam, f, S, t) {
       // a hoodoo beside it: a pillar with a cap rock
       const hx = cx + w * 0.75, hh = 16 + hsh(i, 47) * 18; D.rect(hx - 2, 96 - hh, 5, hh, 'd'); D.rect(hx - 2, 96 - hh, 1, hh, 'c'); D.rect(hx + 2, 96 - hh, 1, hh, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 3, 'e'); D.rect(hx - 4, 96 - hh - 3, 9, 1, 'c');
     }
-  }), cam * 0.07, 78);
+  }), 'c', 0.42, 0.62, 0.5), cam * 0.07, 78);
   // the canyon walls with the foundries
   const mid = imgStrip('cy-mid', 1024, PH, P => {
     for (let x = 0; x < 1024; x++) {
@@ -283,7 +315,7 @@ function canyonBack(cam, f, S, t) {
     // cracks down the faces, lit on one lip
     for (let i = 0; i < 26; i++) { let cx = hsh(i, 46) * 1024; const y0 = 126 + hsh(i, 47) * 14, len = 20 + hsh(i, 48) * 50; for (let y = y0; y < y0 + len; y++) { cx += (hsh(i * 97 + y, 49) - 0.5) * 1.4; P(cx, y, 'f'); P(cx + 1, y, 'c'); } }
   }, () => { for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) foundry(x, 118, v); });
-  tile(mid, cam * 0.22, 0);
+  tile(hazed('cy-mid', mid, 'c', 0.24, 0.46, 0.5), cam * 0.22, 0);
   // smoke from the stacks, drifting back
   for (const [x, v] of [[120, 0.2], [330, 0.8], [560, 0.5], [780, 0.1], [930, 0.6]]) {
     const w = 56 + Math.round(v * 14), x0 = x - w / 2;
@@ -291,11 +323,11 @@ function canyonBack(cam, f, S, t) {
       const sx = ((x0 + 8 + k * 14 + 3 - cam * 0.22) % 1024 + 1024) % 1024, top = 118 - 40 - k * 8 - Math.round(v * 6) - 3;
       if (sx < -60 || sx > W + 20) continue;
       const ps = [];
-      for (let j = 0; j < 14; j++) ps.push((f * 0.4 + j * 9 + k * 5) % 126);
+      for (let j = 0; j < 21; j++) ps.push((f * 0.4 + j * 6 + k * 5) % 126);   // (close together: one soft plume, not a string of beads)
       ps.sort((p, q) => q - p);   // the oldest (highest) first, the fresh smoke over it
       for (const a of ps) {
         const r = 2.5 + a / 12, y = top - a * 0.7, xx = sx - a * 0.5 + Math.sin(a / 9 + k) * 3;
-        puff(xx, y, r, a < 50 ? '1' : '9', a < 50 ? '9' : '8', a < 70 ? 0 : (a - 70) / 56);
+        puff(xx, y, r, a < 45 ? 'e' : 'd', a < 45 ? 'd' : 'c', a < 60 ? 0.17 : 0.17 + (a - 60) / 76);   // (in the haze: soot-brown, no black smoke this far off)
       }
     }
   }
@@ -555,7 +587,7 @@ function mastMark(cam, f) {
 /* ---- STORM FRONT: the lighthouse rock, a ship going down in flames, the eye of the storm ---- */
 function rockArt(lit) {
   const c = lit ? ['3', '4', '5', '6'] : ['0', '1', '2', '3'];
-  return strip('lm-rock' + lit, 120, 190, () => {
+  return strip('lm-rock' + lit, 120, 190 + LH.off, g => { g.translate(0, LH.off);   // (room above the crown for the tower)
     // a sea stack: a flat crown, sheer sides that flare out at the foot, lit from the left by the lightning; strata cracks
     for (let x = 4; x < 116; x++) {
       const u = (x - 58) / 54, au = Math.abs(u); if (au > 1) continue;
@@ -566,20 +598,68 @@ function rockArt(lit) {
         D.px(x, y, d < 1 ? c[3] : d < 3 && sh < 0.2 ? c[2] : crack ? c[0] : sh < -0.45 ? (dith(x, y, (sh + 0.75) * 2.5) ? c[1] : c[2]) : sh < 0.25 ? c[1] : dith(x, y, (sh - 0.25) * 2) ? c[0] : c[1]);
       }
     }
-    // the keeper's lighthouse on the crown of the rock: squat stone tower, the lamp room, the gallery
-    for (let y = 0; y < 34; y++) { const w = Math.round(9 - y * 0.08); D.rect(56 - w, 64 - y, w * 2 + 1, 1, c[2]); D.rect(56 - w, 64 - y, 2, 1, c[3]); D.rect(56 + w - 2, 64 - y, 3, 1, c[1]); }
-    for (let k = 0; k < 3; k++) D.rect(53, 40 + k * 8, 3, 4, lit ? 'm' : 'n');
-    D.rect(46, 29, 21, 2, c[0]); D.rect(50, 20, 13, 9, c[0]); D.rect(51, 21, 11, 7, 'l'); for (let i = 0; i < 5; i++) D.rect(49 + i, 19 - i, 15 - i * 2, 1, c[0]); D.rect(55, 12, 2, 3, c[0]);
-    D.rect(66, 58, 12, 7, c[1]); for (let i = 0; i < 4; i++) D.rect(65 + i, 57 - i, 14 - i * 2, 1, c[0]); D.px(70, 61, 'n');
+    // the lighthouse (こあ2 2026-12-16「灯台のグラフィックをリアルな感じに」): a tall tapering masonry tower in two red bands,
+    // rounded by the light from the left (the lightning) and dark on the right, with its stone courses, slit windows on a
+    // spiral, the door; the gallery with its railing; the lantern (drawn live, LH) under a dome with a vent ball and the rod.
+    // Beside it the keeper's cottage, its window lit and its chimney.
+    const T = lit ? ['6', '5', '4', '3'] : ['4', '3', '2', '1'], R = lit ? ['p', 'q', 'r', 'f'] : ['q', 'r', 'f', '0'], cx = LH.x;
+    const tone = (x, y, u, cols) => { const v = 0.15 + u * 0.55 + (y & 1 ? 0 : 0.02); const i = v < 0 ? 0 : v > 0.99 ? 3 : v * 4; const f = i - (i | 0); return cols[Math.min(3, (i | 0) + (dith(x, y, f) ? 1 : 0))]; };
+    for (let y = LH.top; y < 66; y++) {
+      const a = (y - LH.top) / (66 - LH.top), r = 4.6 + a * 4.4, band = (y >= 27 && y < 34) || (y >= 45 && y < 52);
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const u = (x - cx) / r; if (Math.abs(u) > 1) continue;
+        let c = tone(x, y, u + 0.18, band ? R : T);
+        if (Math.abs(u) > 0.86) c = (band ? R : T)[3];
+        if ((y - LH.top) % 4 === 3 && Math.abs(u) < 0.8 && dith(x, y, 0.5)) c = (band ? R : T)[Math.min(3, (band ? R : T).indexOf(c) + 1)];   // the courses
+        D.px(x, y, c);
+      }
+    }
+    // slit windows up a spiral, one lit by the stair lamp; the door at the foot
+    for (const [wy, wu] of [[22, -0.2], [41, 0.25], [52, -0.35]]) { const r = 4.6 + (wy - LH.top) / (66 - LH.top) * 4.4, wx = Math.round(cx + wu * r); D.rect(wx, wy, 2, 4, '0'); if (wy === 41) { D.px(wx, wy + 1, 'n'); D.px(wx, wy + 2, 'o'); } D.px(wx, wy - 1, T[0]); }
+    D.rect(cx - 2, 59, 5, 7, '0'); D.rect(cx - 1, 60, 3, 6, 'e'); D.px(cx - 1, 60, 'd'); D.rect(cx - 3, 58, 7, 1, T[1]);
+    // the gallery: a deck wider than the tower, its edge catching the light, railing posts and the top rail
+    D.rect(cx - 8, LH.top - 1, 17, 2, T[2]); D.rect(cx - 8, LH.top - 1, 17, 1, T[1]); D.rect(cx - 7, LH.top + 1, 15, 1, '0');
+    for (let x = cx - 8; x <= cx + 8; x += 2) D.rect(x, LH.top - 5, 1, 4, x < cx ? T[2] : T[3]);
+    D.rect(cx - 8, LH.top - 5, 17, 1, T[2]);
+    // the dome over the lantern, the vent ball, the lightning rod
+    for (let i = 0; i < 4; i++) { const w = [5, 5, 4, 2][i]; for (let x = -w; x <= w; x++) D.px(cx + x, LH.ly - 6 - i, x < -1 ? T[2] : x < 2 ? T[3] : '0'); }
+    D.rect(cx - 1, LH.ly - 12, 3, 2, T[3]); D.px(cx - 1, LH.ly - 12, T[1]); D.rect(cx, LH.ly - 17, 1, 5, '0'); D.px(cx, LH.ly - 18, T[2]);
+    // the keeper's cottage against the foot of the tower: stone walls, a pitched slate roof, the chimney, a lit window
+    D.rect(66, 57, 14, 9, T[2]); D.rect(66, 57, 3, 9, T[1]); D.rect(77, 57, 3, 9, T[3]);
+    for (let i = 0; i < 6; i++) D.rect(64 + i, 56 - i, 18 - i * 2, 1, i ? '1' : '0'); D.rect(65, 56, 16, 1, T[3]);
+    D.rect(76, 47, 3, 6, T[3]); D.rect(76, 47, 1, 6, T[2]); D.rect(75, 46, 5, 1, '0');
+    D.rect(70, 59, 4, 4, '0'); D.rect(71, 60, 2, 2, 'm'); D.px(71, 60, 'l'); D.px(72, 61, 'n');
   });
 }
+// the lantern: where it stands on the rock (strip coordinates) — the tower's top (gallery) and the lamp
+const LH = { x: 56, top: 15, ly: 9, off: 18 };
 function rockMark(cam, f, S) {
   const sx = at(144, 0.45, 120, cam); if (sx == null) return;
-  const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188;
-  // the beam goes round: a long blade that sweeps out, thins as it turns away, and comes back from the other side
-  const ph = f / 52, s = Math.cos(ph), L = Math.round(170 * Math.abs(s)), lx = sx + 56, ly = sy + 24;
-  if (Math.sin(ph) > -0.6) for (let i = 4; i < L; i++) { const hw = 1.5 + i * 0.09; for (let k = -hw; k <= hw; k++) { const x = lx + Math.sign(s) * i, y = Math.round(ly + k + i * 0.04); if (dith(x, y, 0.5 * (1 - i / (L + 1)) * (1 - Math.abs(k) / (hw + 1) * 0.5))) D.px(x, y, '6'); } }
+  const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188 - LH.off;
+  // the light goes round: s is the beam's sideways reach, c whether it faces us (c > 0) or turns away behind the tower
+  const ph = f / 52, s = Math.cos(ph), c = Math.sin(ph), lx = sx + LH.x, ly = sy + LH.off + LH.ly, face = Math.max(0, c) ** 3;
   D.g.drawImage(rockArt(lit), sx, sy);
+  // the beam: a cone of light from the lens, widening and fading with distance, brightest along its axis; foreshortened as it
+  // swings toward us, hidden behind the tower when it points away
+  if (c > -0.55) {
+    const L = Math.round(30 + 200 * Math.abs(s)), dir = Math.sign(s) || 1, bb = pix('lhbeam', W, PH), k0 = 0.58 - 0.25 * Math.max(0, -c);   // (soft: a beam seen through the rain)
+    for (let i = 3; i < L; i++) {
+      const hw = 1.2 + i * (0.11 + 0.1 * (1 - Math.abs(s))), a = k0 * (1 - i / L) ** 0.8, x = lx + dir * i;
+      if (x < -2 || x > W + 2) continue;
+      for (let k = -Math.ceil(hw); k <= hw; k++) {
+        const e = Math.abs(k) / (hw + 0.5), v = a * (1 - e * e), y = Math.round(ly + k + i * 0.035);
+        if (v > 0.42 && dith(x, y, (v - 0.42) * 3)) bb.px(x, y, 'D'); else if (dith(x, y, Math.min(1, v * 1.5))) bb.px(x, y, v > 0.28 ? 'E' : v > 0.12 ? '6' : '5');
+      }
+    }
+    bb.put(0, 0);
+  }
+  // the glow round the lantern, a great flare when the light looks straight at us
+  const gr = 5 + face * 13;
+  for (let y = -gr; y <= gr; y++) for (let x = -gr * 1.6; x <= gr * 1.6; x++) { const d = Math.hypot(x / 1.6, y) / gr; if (d < 1 && dith(lx + x, ly + y, (1 - d) * (0.35 + 0.55 * face))) D.px(lx + x, ly + y, d < 0.45 ? 'E' : '6'); }
+  if (face > 0.25) { const w = Math.round(face * 34); for (let x = -w; x <= w; x++) if (dith(lx + x, ly, 1 - Math.abs(x) / (w + 1))) D.px(lx + x, ly, 'D'); }
+  // the lantern room: the lamp behind the glazing, the astragals over it
+  D.rect(lx - 4, ly - 5, 9, 8, face > 0.4 ? 'D' : 'l'); D.rect(lx - 2, ly - 3, 5, 4, face > 0.1 ? '7' : 'D');
+  for (const dx of [-4, -1, 2, 4]) D.rect(lx + dx, ly - 5, 1, 8, '0'); D.rect(lx - 4, ly - 1, 9, 1, '0'); D.rect(lx - 5, ly + 3, 11, 1, '0');
   // the cloud breaking on the rock
   for (let j = 0; j < 6; j++) { const a = (f * 0.7 + j * 13) % 60; puff(sx + 20 + j * 16 + Math.sin(j) * 6, PH - 46 - a * 0.5, 3 + a / 12, lit ? '5' : '3', lit ? '6' : '4', a / 60); }
 }
@@ -593,17 +673,92 @@ function burnArt() {
     for (let i = 0; i < 10; i++) D.rect(4 + i, H.cyAt(14) - H.hhAt(14) - 12 + i, 3, 12 - i, '1');
   });
 }
+// the fire on the burning ship (こあ2 2026-12-16「オレンジ色に爆発しているグラフィックをよりリアルな燃えている感じに」): no more
+// round blobs — flames that rise out of the broken back and run along the top of the envelope, each tongue torn by noise
+// that climbs as it burns, white-yellow at the root, orange, a dark red at the tips that turns to soot; they lean back with
+// the wind (as the smoke does), and the hull around the break takes their flickering light. The fire is worked out in
+// BURN_N frames that loop (the noise is tiled in y and climbs exactly one tile in a loop), one frame a canvas the first time
+// it is needed (in ship coordinates from BURN_O); the sparks are drawn live.
+const BURN_N = 40, BURN_O = [54, -40], BURN_W = 110, BURN_H = 116, BURN_TILE = 6;
+let BURN_E = null, BURN_MASK = null;   // (BURN_HEAT below)
+const burnHull = () => { const cx = 102, rx = 94, cyAt = x => 40 + (x - cx) * 0.2, hhAt = x => { const u = (x - cx) / rx; return Math.abs(u) > 1 ? 0 : Math.round(18 * Math.pow(1 - u * u, 0.42)); }; return { cyAt, hhAt }; };
+function burnEmitters() {
+  if (BURN_E) return BURN_E;
+  const { cyAt, hhAt } = burnHull(), E = [];
+  // the break: the girders burn from the keel up, the fiercest of it
+  for (let x = 79; x <= 91; x += 2) { const cy = cyAt(x), hh = hhAt(x); for (const k of [0.55, 0.1, -0.35, -0.8]) E.push({ x, y: cy - hh * k, s: 0.42, w: 3.2, h: 30 + (0.55 - k) * 12 }); }
+  // the torn edges of the envelope either side of it
+  for (const x of [74, 77, 93, 96]) E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: 0.75, w: 3, h: 26 });
+  // the fire running aft along the top of the envelope, lower and patchier as it goes
+  for (let x = 99; x <= 146; x += 3) { const a = (x - 99) / 47; E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: (0.85 - a * 0.5) * (0.75 + 0.5 * hsh(x, 31)), w: 2.4, h: 22 - a * 12 }); }
+  // and forward of it a little, where it has only just caught
+  for (let x = 62; x <= 71; x += 3) E.push({ x, y: cyAt(x) - hhAt(x) + 1, s: 0.35 + 0.25 * hsh(x, 32), w: 2, h: 10 });
+  return (BURN_E = E);
+}
+// value noise on a lattice that wraps every `py` cells in y (so the climbing flames loop)
+const wnoise = (x, y, py, sd) => {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => hsh(a * 131 + (((b % py) + py) % py) * 977, sd);
+  const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+};
+// how hot each pixel of the fire's box burns, still (the sway of a frame shifts where it is read): the emitters' flames, each
+// a narrowing column that leans back with the wind and dies away with height. Worked out once.
+let BURN_HEAT = null;
+function burnHeat() {
+  if (BURN_HEAT) return BURN_HEAT;
+  const E = burnEmitters(), [ox, oy] = BURN_O, H = new Float32Array(BURN_W * BURN_H);
+  for (let py = 0; py < BURN_H; py++) for (let px = 0; px < BURN_W; px++) {
+    const x = px + ox, y = py + oy; let heat = 0;
+    for (const e of E) {
+      const up = e.y - y; if (up < -3 || up > e.h * 1.5) continue;
+      const a = Math.max(0, up) / e.h, dx = x - e.x - 0.42 * Math.max(0, up), w = e.w * (1 + a * 0.25);
+      if (Math.abs(dx) > w * 3) continue;
+      heat += e.s * Math.exp(-(dx * dx) / (w * w)) * (up < 0 ? 1 + up / 3 : Math.max(0, 1 - a) ** 0.9);
+    }
+    H[py * BURN_W + px] = heat;
+  }
+  return (BURN_HEAT = H);
+}
+function burnFrame(k) {
+  return imgStrip('lm-burnf' + k, BURN_W, BURN_H, P => {
+    const [ox, oy] = BURN_O, ph = k / BURN_N, { cyAt, hhAt } = burnHull();
+    // the hull's pixels, for the firelight (the ship's own canvas)
+    if (!BURN_MASK) { const c = burnArt(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; BURN_MASK = { w: c.width, h: c.height, a: x => 0 }; BURN_MASK.at = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && d[(y * c.width + x) * 4 + 3] > 0; }
+    const HEAT = burnHeat(), glow = 0.8 + 0.2 * Math.sin(ph * Math.PI * 2 * 3) + 0.12 * Math.sin(ph * Math.PI * 2 * 7 + 1);
+    for (let py = 0; py < BURN_H; py++) for (let px = 0; px < BURN_W; px++) {
+      const x = px + ox, y = py + oy, b = BAYER[(py & 3) * 4 + (px & 3)] / 16;
+      // turbulence (stretched upward, so it tears into tongues): two octaves climbing through their tiles once a loop, and a sideways sway that grows with height
+      const n1 = wnoise(x * 0.27, y * 0.1 + ph * BURN_TILE, BURN_TILE, 41), n2 = wnoise(x * 0.55 + 7, y * 0.21 + ph * BURN_TILE * 2, BURN_TILE * 2, 43);
+      const sway = (wnoise(x * 0.05 + 3, y * 0.07 + ph * BURN_TILE, BURN_TILE, 47) - 0.5) * 9, nz = n1 * 0.65 + n2 * 0.35;
+      const hx = Math.round(px - sway * 0.55), heat = hx < 0 || hx >= BURN_W ? 0 : HEAT[py * BURN_W + hx];
+      const T = heat * 0.8 * (nz * nz * 2.4 + 0.05) - 0.06;   // squared: the noise tears the sheet of fire into separate tongues
+      if (T > 0.14) {   // the flame: white-yellow at the root, then yellow, orange, a deep red at the tips (dithered steps)
+        const f = T + (b - 0.5) * 0.12;
+        // (far off in the rain (こあ2 2026-12-16「遠景にある感じで」): no white heat, the yellow only in the heart of it, and the
+        // thin outer flame let through the dark in a checker so it melts into the night instead of a hard cut-out)
+        if (f < 0.3 && dith(px, py, 0.5)) continue;
+        P(px, py, f > 1.6 ? 'm' : f > 1.05 ? 'n' : f > 0.6 ? 'o' : f > 0.3 ? 'r' : 'f');
+      } else if (T > 0.02 && heat > 0.1 && b < (T - 0.02) * 5) P(px, py, '1');   // soot at the tips, thinning out
+      else if (BURN_MASK.at(x, y)) {   // the firelight on the hull: strongest by the break, flickering
+        const L = glow * (1.1 * Math.exp(-Math.hypot(x - 85, (y - cyAt(85)) * 1.3) / 16) + 0.5 * Math.exp(-Math.hypot(Math.max(0, x - 96), (y - (cyAt(x) - hhAt(x))) * 2) / 22) * (x > 92 && x < 150 ? 1 : 0)) + (nz - 0.5) * 0.25;
+        const g = L + (b - 0.5) * 0.3;
+        if (g > 0.9) P(px, py, 'e'); else if (g > 0.4) P(px, py, 'f');
+      }
+    }
+  });
+}
 function burnMark(cam, f) {
   const X = 739, sx = at(X, 0.4, 200, cam); if (sx == null) return;
   const sy = Math.round(18 + (cam - X) * 0.085), c = burnArt();
   // the smoke goes up behind it in a column, bent back by the wind
   for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
   D.g.drawImage(c, sx, sy);
-  // the fire at the break and along the back, flickering
-  for (let i = 0; i < 14; i++) { const x = sx + 76 + (hsh(i, 1) * 22 | 0), y = sy + 26 + (hsh(i, 2) * 34 | 0), r = 1 + ((f >> 2) + i) % 3; ell(x, y, r, r + 1, i % 3 ? 'o' : 'n'); if (((f >> 1) + i) % 4 === 0) D.px(x, y - r - 1, 'm'); }
-  for (let i = 0; i < 6; i++) { const x = sx + 120 + i * 12, y = sy + 52 + i * 2 - ((f >> 2) + i) % 4; D.px(x, y, 'o'); D.px(x, y - 1, 'n'); }
-  // embers falling away
-  for (let i = 0; i < 8; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 40 ? 'n' : 'o'); }
+  D.g.drawImage(burnFrame(((f >> 1) % BURN_N)), sx + BURN_O[0], sy + BURN_O[1]);
+  // sparks: carried up and back on the heat, cooling from yellow to red as they go
+  for (let i = 0; i < 12; i++) { const a = (f * (0.9 + hsh(i, 5) * 0.6) + i * 23) % 70, x0 = 78 + hsh(i, 6) * 40; if (a > 60 - hsh(i, 7) * 25) continue; D.px(sx + x0 + a * 0.5 + Math.sin(a / 6 + i) * 2, sy + 18 - a * 0.9 + (x0 - 78) * 0.2, a < 15 ? 'm' : a < 35 ? 'n' : 'o'); }
+  // burning scraps falling away from the break
+  for (let i = 0; i < 6; i++) { const a = (f * 0.8 + i * 17) % 80; D.px(sx + 84 + Math.sin(i * 2 + a / 9) * 10, sy + 50 + a, a < 30 ? 'n' : a < 55 ? 'o' : 'r'); }
 }
 function eyeMark(cam, f) {
   const sx = at(1484, 0.3, 200, cam); if (sx == null) return;
@@ -660,7 +815,7 @@ function archArt() {
 }
 function archMark(cam, f) {
   const sx = at(149, 0.42, 300, cam); if (sx == null) return;
-  const sy = 64; D.g.drawImage(archArt(), sx, sy);
+  const sy = 64; D.g.drawImage(hazed('lm-arch', archArt(), 'c', 0.1, 0.22, 0.3), sx, sy);   // (a little nearer than the walls: a lighter haze)
   // the ore train runs over it, out of one tunnel and into the other
   const g = D.g; g.save(); g.beginPath(); g.rect(sx + 40, 0, 220, PH); g.clip();
   const tx = sx + ((f * 0.55) % 560) - 120, ty = sy + 10;
@@ -739,7 +894,7 @@ function damArt() {
 function damMark(cam, f) {
   const sx = at(1752, 0.4, 340, cam); if (sx == null) return;
   const sy = GROUND - 90;
-  D.g.drawImage(damArt(), sx, sy);
+  D.g.drawImage(hazed('lm-dam', damArt(), 'c', 0.1, 0.22, 0.3), sx, sy);
   // three spillways pour, the water striped down the face catching the sunset, spray at the foot
   // (the water of all three first, in one stamp; the spray of each falls well clear of the next spillway)
   const wb = pix('spill', W, PH);

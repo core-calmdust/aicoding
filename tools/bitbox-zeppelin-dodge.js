@@ -9,6 +9,7 @@
 // hulls' worth (dodging is the game).  --road measures the stage before the boss instead (from its start to the boss).
 // shots = the enemy bullets fired while measured (to compare how much the enemy fires); with --road also those of the first 20 s.
 //   node tools/bitbox-zeppelin-dodge.js [stage 1-5 ...] [--road] [--aim-only|--dodge-only] [--easy|--arcade] [--round N] [--runs N] [--power 1-3]
+//   node tools/bitbox-zeppelin-dodge.js --full [--easy|--arcade] [--runs N]   (the whole game from 1-1, no help: misses by stage)
 //   (--power: the ship's P for the whole fight, 1 by default; a boss should fall faster at P3 than at P1, but never be out of reach at P1)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -43,7 +44,8 @@ const BOT = function (mode) {
     const ens = S.en.filter(e => !e.dead && e.k !== 'corv' && e.k !== 'carr' && e.k !== 'flak' && Math.abs(e.x - S.cam - P.x) < 140);
     const body = B && B.st === 'fight' ? [...(B.body || []), ...B.parts.filter(p => !p.dead)] : [];
     const sx = P.x, sy = P.y, sc = S.cam, ty = tg ? Math.max(30, Math.min(PH - 35, tg.y)) : PH / 2;
-    let best = null, bc = 1e18;
+    let best = null, bc = 1e18, goal = null;
+    if (mode === 'full') { let gd = 1e9; for (const q of [...S.items, ...S.men.filter(m => !m.ours && !m.nocatch)]) { const x = q.x - sc; if (x < 30 || x > SW - 40 || q.y < 20 || q.y > PH - 24) continue; const d = Math.abs(x - sx) + Math.abs(q.y - sy); if (d < gd) { gd = d; goal = q; } } }
     for (const d1 of DIRS) for (const d2 of DIRS) {
       const path = sim({ x: sx, y: sy, vx: P.vx, vy: P.vy }, d1, d2, S.st.eng.broken); let cost = 0;
       for (let t = 0; t < T; t++) {
@@ -59,7 +61,9 @@ const BOT = function (mode) {
         for (const q of body) { const d = Math.hypot(q.x - cam - x, q.y - y) - (q.r || 10); if (d < 30) cost += 20 * w * (30 - d) / 30; }
       }
       const [fx, fy] = path[T - 1];
-      cost += Math.abs(fx - 90) * 0.6 + Math.abs(fy - ty) * 0.25 + (fy < 34 || fy > PH - 34 ? 120 : 0) + (fx < 48 || fx > SW - 60 ? 120 : 0) - (d1[0] === st.dir[0] && d1[1] === st.dir[1] ? 3 : 0);
+      if (goal) cost += Math.abs(fx - (goal.x - sc)) * 1.2 + Math.abs(fy - goal.y) * 1.2;   // --full: go for the crate / the airman on screen
+      else cost += Math.abs(fx - 90) * 0.6 + Math.abs(fy - ty) * 0.25;
+      cost += 0 + (fy < 34 || fy > PH - 34 ? 120 : 0) + (fx < 48 || fx > SW - 60 ? 120 : 0) - (d1[0] === st.dir[0] && d1[1] === st.dir[1] ? 3 : 0);
       if (cost < bc) { bc = cost; best = d1; }
     }
     P.x = sx; P.y = sy; S.cam = sc; st.dir = best;
@@ -92,11 +96,40 @@ const RUN = ([stage, mode, road, botSrc, gm, round, power]) => {
   return { res, sec: +((f - f0) / 60).toFixed(1), dmg, hits, shots, open, kinds, phase };
 };
 
+// --full: the whole game from 1-1 as a player would (no topping up, the power as it is earned, crates and airmen picked up):
+// misses and the hull left at each stage clear, and where it ended
+const FULL = ([botSrc, gm, seed]) => {
+  const G = ZepGame, IN = BB.IN; window.__stop = true; Math.random = (() => { let x = seed * 2654435761 >>> 0 || 1; return () => ((x ^= x << 13, x ^= x >>> 17, x ^= x << 5) >>> 0) / 4294967296; })();
+  G.newGame(gm); G.loadStage(true);
+  const bot = eval('(' + botSrc + ')')('full'), log = []; let f = 0, miss = 0, sm = 0;   // (S.miss counts the stage's only)
+  for (; f < 60 * 60 * 25; f++) {
+    const S = G.S;
+    if (S.mode === 'play') { const K = bot(f); for (const k of ['u', 'd', 'l', 'r', 'a']) { if (K[k]) { if (!IN.held[k]) IN.press[k] = true; IN.held[k] = 8; } else IN.held[k] = 0; } }
+    else for (const k of ['u', 'd', 'l', 'r', 'a']) IN.held[k] = 0;
+    if (S.mode === 'clear' && S.t === 150) { log.push(`${S.round}-${S.stage + 1} clear  miss ${sm}  hull ${Math.round(S.hull)}  P${S.power}  crew ${S.crew}`); sm = 0; }
+    if (S.mode === 'ending') return { res: 'ALL CLEAR', miss, log, min: +(f / 3600).toFixed(1) };
+    if (S.mode === 'continue' || S.mode === 'gameover') return { res: `GAME OVER at ${S.round}-${S.stage + 1}`, miss, log, min: +(f / 3600).toFixed(1) };
+    if (S.mode === 'dying' && S.t === 1) { miss++; sm++; } if (S.mode === 'dying' && S.t === 1) log.push(`  miss at ${S.round}-${S.stage + 1} ${S.boss && !S.bossDone ? 'boss' : 'stage'}`);
+    G.step(); IN.endStep();
+  }
+  return { res: 'timeout', miss, log, min: +(f / 3600).toFixed(1) };
+};
+
 (async () => {
   const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
     fs.readFile(p, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' }[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); });
   await new Promise(r => srv.listen(0, r)); const url = `http://localhost:${srv.address().port}/bitbox/index.html?g=zeppelin`;
   const browser = await chromium.launch(); const jobs = [];
+  if (args.includes('--full')) {
+    for (let n = 0; n < runs; n++) jobs.push((async () => {
+      const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
+      await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
+      const r = await p.evaluate(FULL, [BOT.toString(), gm, n + 1]); await p.close();
+      return `${gm} run ${n + 1}: ${r.res}  misses ${r.miss}  (${r.min} min)\n    ` + r.log.join('\n    ');
+    })());
+    for (const line of await Promise.all(jobs)) console.log(line);
+    await browser.close(); srv.close(); return;
+  }
   for (const s of stages.length ? stages : [0, 1, 2, 3, 4]) for (const m of modes) for (let n = 0; n < runs; n++) jobs.push((async () => {
     const p = await browser.newPage(); p.on('pageerror', e => console.log('page error', e.message));
     await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ZepGame && ZepGame.startBoss && ZepGame.cab, null, { timeout: 20000 });
