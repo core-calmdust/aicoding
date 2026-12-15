@@ -6,9 +6,9 @@
 // last loop's imp speed, the cart must meet each imp on solid rail: at least IMP_LAND px after landing from a broken
 // rail and IMP_END px before the next one, so there is always room to jump it (or light it) and land again.
 // An imp that no route ever meets (it hops into a gap) is an error too.
-//   node tools/bitbox-ghost-reach.js [-v]
+//   node tools/bitbox-ghost-reach.js [-v] [--16]   (--16: the 16-stage run that ?gt16 plays, claude/bitbox-ghost-spec.md §16)
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const sb = { console, Math, Error, Array, Object }; sb.globalThis = sb; vm.createContext(sb);
+const sb = { console, Math, Error, Array, Object }; sb.globalThis = sb; if (process.argv.includes('--16')) sb.location = { search: '?gt16' }; vm.createContext(sb);
 for (const f of ['physics.js', 'stages.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../bitbox/games/ghost', f), 'utf8'), sb, { filename: f });
 const Ph = sb.GhostPhys, ST = sb.GhostStages, verbose = process.argv.includes('-v');
 const MIN_WIN = 8, IMP_LAND = 120, IMP_END = 90, CARTX = 100;

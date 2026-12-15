@@ -70,6 +70,35 @@ function c2() {
   return o;
 }
 
+/* ---------------- 2 (16-stage run). CAROUSEL CIRCLE ----------------
+   The rail rocks up and down like the horses on the carousel (rows of waves); gaps sit between the rocking runs, never
+   on them. The ghosts ride the rhythm too: sheets bob in the gaps between the swells. */
+function c6() {
+  const t = new Track(-240, 150);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .waves(3, 104, 18).flat(80).gap(36).mark('arc', { n: 4, w: 36, h: 32 }).flat(128)
+    .hill(176, 36).mark('bat', { dx: -88, h: 62 }).flat(64)
+    .waves(2, 120, 22).flat(72).gap(40).mark('arc', { n: 4, w: 40, h: 36 }).flat(96)
+    .dip(176, 32).flat(64).mark('cp')
+    .waves(4, 88, 14).mark('tk', { n: 6, sp: 14, h: 26, dx: -300 }).flat(80)
+    .gap(44).mark('arc', { n: 5, w: 44, h: 40 }).flat(80).gap(40).flat(128).mark('candy', { dx: -64, h: 28 })
+    .ramp(112, -32).flat(64).waves(2, 112, 18).flat(64).ramp(112, 32).flat(96)
+    .gap(48, 10).mark('arc', { n: 5, w: 48, h: 40 }).flat(144).mark('bat', { dx: -60, h: 24 }).mark('cp')
+    .hill(224, 52).flat(64).waves(3, 96, 20).flat(72)
+    .gap(40).flat(64).gap(40).mark('tk', { n: 3, sp: 14, h: 22, dx: -40 }).flat(112)
+    .dip(192, 40).mark('apple', { dx: -96, h: 26 }).flat(64).waves(2, 128, 24).flat(80)
+    .gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(160)
+    .hill(160, 30).flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [440, 'sheet', 60], [640, 'sheet', 96], [820, 'pop', 50, { n: 3 }], [1100, 'sheet', 40], [1240, 'sheet', 100],
+    [1480, 'pop', 60, { n: 4 }], [1760, 'imp', 0], [1950, 'sheet', 50], [2100, 'sheet', 90], [2300, 'pop', 40, { n: 4 }],
+    [2600, 'sheet', 70], [2760, 'imp', 0], [2950, 'pop', 80, { n: 5 }], [3250, 'sheet', 40], [3400, 'sheet', 96],
+    [3650, 'imp', 0], [3850, 'pop', 60, { n: 4 }], [4150, 'sheet', 50], [4300, 'sheet', 90], [4550, 'pop', 70, { n: 4 }],
+  ];
+  return o;
+}
+
 /* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
 function c3() {
   const t = new Track(-240, 128);
@@ -174,12 +203,12 @@ const DEFS = [
 // fourth one a boss. Still being built: only with ?gt16 in the address (ST.MAP16). Stages not drawn yet stand in with
 // an existing course (their make) until theirs is ready.
 const DEFS16 = [
-  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60 },
-  { make: c1, name: 'CAROUSEL CIRCLE', theme: 'midway', music: 'st1', par: 60 },
-  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60 },
-  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60 },
+  { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60, q: 'ALL ABOARD! CATCH THEM ALL!' },
+  { make: c6, name: 'CAROUSEL CIRCLE', theme: 'carousel', music: 'st1', par: 65, q: 'ROUND AND ROUND THEY GO!' },
+  { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60, q: 'NOTHING IS WHAT IT SEEMS...' },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60, q: 'THE SHOW MUST GO ON!' },
   { make: c2, name: 'SWAN LAKE', theme: 'mirror', music: 'st2', par: 60 },
-  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55 },
+  { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
   { make: c2, name: 'CLOCKWORK FUNHOUSE', theme: 'mirror', music: 'st2', par: 60 },
   { make: c3, name: 'TOY FACTORY', theme: 'circus', music: 'st3', par: 60 },
   { make: c1, name: 'FERRIS WHEEL', theme: 'midway', music: 'st1', par: 60 },
@@ -189,7 +218,7 @@ const DEFS16 = [
   { make: c5, name: 'GRAVEYARD GARDEN', theme: 'manor', music: 'st5', par: 80 },
   { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
   { make: c4, name: 'THE ATTIC', theme: 'tunnel', music: 'st4', par: 55 },
-  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80 },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },
 ];
 const MAP16 = typeof location !== 'undefined' && /[?&]gt16\b/.test(location.search || '') ? { boss: [3, 7, 11, 15] } : null;
 if (MAP16) DEFS.splice(0, DEFS.length, ...DEFS16);
