@@ -34,6 +34,11 @@ class App {
     try { const t = JSON.parse(localStorage.getItem('chipstudio-tools') || 'null'); if (t && TOOLS[t[0]] && TOOLS[t[1]]) { this.S.toolL = t[0]; this.S.toolR = t[1]; } } catch (e) {}
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
+    // files dropped anywhere on the page (dropFile picks the importer by the file's kind)
+    const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+    addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dropping'); });
+    addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+    addEventListener('drop', e => { document.body.classList.remove('dropping'); if (!hasFiles(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) this.dropFile(f); });
     this.S.laneMode = 'vel'; try { if (localStorage.getItem('chipstudio-lane') === 'vol') this.S.laneMode = 'vol'; } catch (e) {}
     try { this.S.arrOpen = localStorage.getItem('chipstudio-arr') !== '0'; } catch (e) { this.S.arrOpen = true; }
     this.arrFold(this.S.arrOpen, true); this.arr = new window.StudioArrange(this, $('#ov')); this.aclip = null;
@@ -662,10 +667,19 @@ class App {
   // keeps Japanese and other letters; only what file systems refuse becomes _
   safeName(s) { return [...String(s || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '')].slice(0, 40).join('') || 'bit8yte'; }
   saveFile() { this.download(this.safeName(this.P.title) + '.bit8yte.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
-  openFile() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { alert(String(e)); } }); };
-    i.click();
+  pickFile(accept, fn) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => { const f = i.files[0]; if (f) fn(f); }; i.click(); }
+  openFile() { this.pickFile('.json,application/json', f => this.openJson(f)); }
+  openJson(f) { f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { alert(String(e)); } }); }
+  /* a file dropped on the page goes where its kind says: a project, a BITBOX music.js, a FamiTracker module or text,
+     a MIDI file, an NSF (an audio file is a DPCM sample: the sample panel takes those itself) */
+  dropFile(f) {
+    const n = f.name.toLowerCase(), ext = n.slice(n.lastIndexOf('.') + 1);
+    if (ext === 'json') return this.openJson(f);
+    if (ext === 'js') return this.bbFile(f);
+    if (['ftm', '0cc', 'dnm', 'txt'].includes(ext)) return this.ftFile(f);
+    if (['mid', 'midi', 'rmi', 'smf'].includes(ext)) return this.midiFile(f);
+    if (['nsf', 'nsfe'].includes(ext)) return this.nsfFile(f);
+    this.toast(T('dropWhat'), 3000);
   }
   /* ---------- FamiTracker text modules ---------- */
   ftNotes(list) { return list.map(k => { const [a, b, c] = k.split(':'); return a === 'fx' ? T('ftw_fx', { e: b, n: c }) : a === 'volMid' ? T('ftw_volMid', { n: b }) : T('ftw_' + a); }); }
@@ -674,9 +688,9 @@ class App {
     const ul = h('ul', 'ftw'); for (const s of this.ftNotes(list)) ul.append(h('li', '', s)); body.append(ul);
     this.dialog(title, body);
   }
-  ftImport() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.ftm,.0cc,.dnm,.txt,text/plain';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
+  ftImport() { this.pickFile('.ftm,.0cc,.dnm,.txt,text/plain', f => this.ftFile(f)); }
+  ftFile(f) {
+    f.arrayBuffer().then(b => {
       try {
         // a binary module starts with its name; anything else is taken as the text export
         const u = new Uint8Array(b), bin = /^(Dn-)?FamiTracker Module/.test(String.fromCharCode(...u.subarray(0, 21)));
@@ -684,25 +698,22 @@ class App {
         this.load(CS.normalize(r.proj)); this.toast(T('imported', { g: r.proj.title, n: r.proj.songs.length }), 3000);
         if (r.warn.length) this.ftReport(T('importFT'), r.warn);
       } catch (e) { alert(String(e.message || e)); }
-    }); };
-    i.click();
+    });
   }
-  midiImport() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.mid,.midi,.rmi,.smf,audio/midi';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
+  midiImport() { this.pickFile('.mid,.midi,.rmi,.smf,audio/midi', f => this.midiFile(f)); }
+  midiFile(f) {
+    f.arrayBuffer().then(b => {
       let M; try { M = CS.smf.read(new Uint8Array(b)); } catch (e) { alert(String(e.message || e)); return; }
       this.midiDialog(M, f.name.replace(/\.[^.]+$/, ''));
-    }); };
-    i.click();
+    });
   }
   /* ---------- NSF: the file's own driver is run, and what it plays read back as notes (io/nsfin.js, io/nsfnotes.js) ---------- */
-  nsfImport() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.nsf,.nsfe,audio/x-nsf';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(b => {
+  nsfImport() { this.pickFile('.nsf,.nsfe,audio/x-nsf', f => this.nsfFile(f)); }
+  nsfFile(f) {
+    f.arrayBuffer().then(b => {
       let info; try { info = CS.nsfIn.parse(new Uint8Array(b)); } catch (e) { alert(T('nsfBad')); return; }
       this.nsfDialog2(info, f.name.replace(/\.[^.]+$/, ''));
-    }); };
-    i.click();
+    });
   }
   nsfDialog2(info, fname) {
     const body = h('div', 'form nsfin'), esc = x => String(x).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'));
@@ -863,13 +874,62 @@ class App {
   loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => { s.remove(); res(); }; s.onerror = () => rej(new Error(src)); document.head.append(s); }); }
   bbLib() { if (window.Chip && window.Chip.compileSong) return Promise.resolve(window.Chip); return this.loadScript('../../bitbox/js/chip.js?v=' + Date.now()).then(() => window.Chip); }
   importDialog() {
-    const body = h('div', 'games');
+    const top = h('div', 'bbfile'), fb = h('button', 'tb', '<svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 15v5h14v-5"/></svg><span>' + T('bbFromFile') + '</span>');
+    fb.onclick = () => { $('#dlg').hidden = true; this.pickFile('.js,text/javascript', f => this.bbFile(f)); };
+    top.append(fb, h('small', '', T('bbFromFileH')));
+    const body = h('div', 'games'); body.append(top);
     for (const g of CS.BB_GAMES) {
       const b = h('button', 'gm', `<b>${g[2]}</b><small>${g[0]}</small>`);
       b.onclick = () => { $('#dlg').hidden = true; this.importGame(g); };
       body.append(b);
     }
     this.dialog(T('pickGame'), body, [[T('cancel')]]);
+  }
+  /* a music.js from a file (one exported here, a game's own, or edited by hand). It is a script, so it runs in a sandboxed
+     frame of its own (scripts only, no access to this page or its storage) with BITBOX's chip.js beside it, as it would
+     in the game; what it leaves in a window.<Name>Music comes back as data and is read like a game's. */
+  bbFile(f) {
+    f.text().then(code => {
+      this.toast(T('loading'), 8000);
+      this.bbRun(code).then(([name, M]) => {
+        const known = CS.BB_GAMES.find(x => x[1] === name), g = known ? [known[0], name, known[2]] : [null, name, f.name.replace(/\.js$/i, '').replace(/^music$/i, name.replace(/Music$/, '') || 'music')];
+        return this.bbLib().then(Chip => {
+          const { proj, warn } = CS.bitbox.importGame(M, Chip, g);
+          this.load(CS.normalize(proj));
+          this.toast(T('imported', { g: g[2], n: proj.songs.length }) + (warn.length ? '　' + T('warnArpX', { s: warn.join(', ') }) : ''), 4000);
+        });
+      }).catch(e => alert(T('bbFileBad') + '\n' + String(e && e.message || e)));
+    });
+  }
+  bbRun(code) {
+    return new Promise((res, rej) => {
+      const fr = document.createElement('iframe'); fr.setAttribute('sandbox', 'allow-scripts'); fr.style.display = 'none';
+      const chip = new URL('../../bitbox/js/chip.js?v=' + Date.now(), location.href).href;
+      fr.srcdoc = '<!DOCTYPE html><script src="' + chip + '"><\/script><script>(' + function () {
+        const before = new Set(Object.keys(window));
+        addEventListener('message', e => {
+          if (e.source !== parent) return;
+          try {
+            const s = document.createElement('script'); s.textContent = e.data.code; let err = null; const oe = ev => { err = ev.message; }; addEventListener('error', oe); document.head.append(s); removeEventListener('error', oe);
+            const keys = Object.keys(window).filter(k => !before.has(k) && window[k] && typeof window[k] === 'object' && window[k].songs && window[k].insts);
+            if (!keys.length) { parent.postMessage({ err: err || 'no window.<Name>Music' }, '*'); return; }
+            const k = keys.find(x => /Music$/.test(x)) || keys[0], M = window[k];
+            if (!Object.keys(M.songs).length) { parent.postMessage({ err: 'no songs in window.' + k }, '*'); return; }
+            let data; try { data = structuredClone(M); } catch (x) { data = JSON.parse(JSON.stringify(M, (kk, v) => (typeof v === 'function' ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v))); }
+            parent.postMessage({ name: k, M: data }, '*');
+          } catch (x) { parent.postMessage({ err: String(x && x.message || x) }, '*'); }
+        });
+        parent.postMessage({ ready: 1 }, '*');
+      } + ')();<\/script>';
+      let done = false; const end = () => { done = true; removeEventListener('message', on); clearTimeout(tm); fr.remove(); };
+      const on = e => {
+        if (e.source !== fr.contentWindow || !e.data) return;
+        if (e.data.ready) { fr.contentWindow.postMessage({ code }, '*'); return; }
+        end(); if (e.data.err) rej(new Error(e.data.err)); else res([e.data.name, e.data.M]);
+      };
+      const tm = setTimeout(() => { if (!done) { end(); rej(new Error('timeout')); } }, 15000);
+      addEventListener('message', on); document.body.append(fr);
+    });
   }
   importGame(g) {
     this.toast(T('loading'), 8000);
