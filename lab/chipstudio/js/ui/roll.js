@@ -124,6 +124,12 @@ class Roll {
   shown() { return this.echo() ? this.only(CS.trackNotes(this.app.song(), this.app.S.ch)) : this.only(this.app.track().notes); }
   // a region picked alone in the arrangement: only its notes (those that start in it) are shown and edited here
   focus() { const A = this.app; return A.arr && A.S.view !== 'tracker' ? A.arr.regionFocus() : null; }
+  // the picked region's edge near x ('a' its start, 'e' its end), or null
+  redgeAt(x, y) {
+    const f = this.focus(); if (!f || y <= RULER || x < this.kw()) return null;
+    const da = Math.abs(x - this.tx(f.a)), de = Math.abs(x - this.tx(f.e)); if (Math.min(da, de) > 5) return null;
+    return de < da || (de === da && x > this.tx(f.e)) ? 'e' : 'a';
+  }
   only(N) { const f = this.focus(), sel = this.S.sel; return f ? N.filter(n => (n.t >= f.a && n.t < f.e) || sel.has(n)) : N; }
   noteAt(x, y) {
     const t = this.xt(x), r = this.yr(y), R = this.rows(); const p = R.pitch(r); const N = this.notes();
@@ -175,7 +181,9 @@ class Roll {
     // beyond the song's end
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(this.kw(), xe), RULER, W - xe, H); }
     // a region picked alone: the rest of the channel shaded
-    { const f = this.focus(); if (f) { const xa = Math.max(this.kw(), this.tx(f.a)), xb = Math.min(W, this.tx(f.e)); g.fillStyle = 'rgba(0,0,0,.34)'; if (xa > this.kw()) g.fillRect(this.kw(), RULER, xa - this.kw(), H); if (xb < W) g.fillRect(Math.max(this.kw(), xb), RULER, W - Math.max(this.kw(), xb), H); } }
+    const A = this.app, DE = this.drag && this.drag.type === 'redge' ? this.drag : null; let f = this.focus(); if (f && DE) { const [a2, e2] = A.arr.edgeSpan(DE); f = { a: A.arr.barAt(a2), e: A.arr.barAt(e2) }; }
+    {
+      if (f) { const xa = Math.max(this.kw(), this.tx(f.a)), xb = Math.min(W, this.tx(f.e)); g.fillStyle = 'rgba(0,0,0,.34)'; if (xa > this.kw()) g.fillRect(this.kw(), RULER, xa - this.kw(), H); if (xb < W) g.fillRect(Math.max(this.kw(), xb), RULER, W - Math.max(this.kw(), xb), H); } }
     // grid: frames → 16ths → beats → bars
     // grid lines from the tempo map: a 16th's place moves with tempo changes and grooves
     const tm = this.app.tm(), gsn = this.app.gs(), t16 = tm.len(Math.max(0, this.xt(this.kw()))), bar = song.bar * t16;
@@ -289,6 +297,13 @@ class Roll {
     if (this.hover && !D && S.toolL === 'draw') { const h = this.hover; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.tx(h.t), this.ry(h.r), this.app.grid(h.t) * this.zx, zy); }
     // playhead
     const pos = this.app.playPos();
+    // the picked region's edges (drag one to lengthen or shorten the region)
+    if (f) for (const [sd, t] of [['a', f.a], ['e', f.e]]) {
+      const x = this.tx(t); if (x < this.kw() || x > W) continue; const on = DE ? DE.side === sd : this.hredge === sd;
+      g.fillStyle = on ? '#fff' : 'rgba(255,255,255,.32)'; g.fillRect(Math.round(x) - (on ? 1 : 0), RULER, on ? 2 : 1, H - RULER);
+      if (on) { g.beginPath(); const yh = RULER + 2; if (sd === 'a') { g.moveTo(x, yh); g.lineTo(x + 7, yh); g.lineTo(x, yh + 9); } else { g.moveTo(x, yh); g.lineTo(x - 7, yh); g.lineTo(x, yh + 9); } g.fill(); }
+      if (on && DE) A.arr.edgeTag(DE, ...A.arr.edgeSpan(DE), this.cv, x, RULER + 12);
+    }
     if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= this.kw() && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
     // keyboard
     g.fillStyle = '#0a0d12'; g.fillRect(0, RULER, this.kw(), H - RULER);
@@ -464,7 +479,7 @@ class Roll {
     // a right press on the notes or the lane opens the ring of tools (toolring.js)
     if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > this.kw() && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > LANEW); }
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
-    cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
+    cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.hredge = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
     // the volume line, by a double-click: on a point it takes it away, anywhere else it puts one there (on the grid)
     lane.addEventListener('dblclick', e => { if (!this.autoOn() || e.offsetX < LANEW) return; this.ae.dbl(this.laneV(), e.offsetX, e.offsetY, e); this.dirty = true; });
@@ -512,6 +527,8 @@ class Roll {
     }
     if (tool === 'erase') { A.begin(); this.drag = { type: 'erase' }; if (n) A.removeNotes([n]); return; }
     const ed = !e.shiftKey ? this.edgeAt(x, y) : null;
+    // the picked region's edge (away from a note): drag to lengthen or shorten the region
+    if (!n && !ed && !e.shiftKey && (tool === 'select' || tool === 'draw')) { const sd = this.redgeAt(x, y), RE = sd && A.arr.focusEdge(sd); if (RE) { this.drag = Object.assign({ type: 'redge', to: sd === 'a' ? RE.Rg.a : RE.Rg.e, moved: false }, RE); this.cv.style.cursor = 'ew-resize'; this.dirty = true; return; } }
     if (ed) { this.startResize(ed, t); return; }
     if (tool === 'select' || e.shiftKey && !n) {
       if (n) { this.startMove(n, x, y, e); return; }
@@ -574,7 +591,8 @@ class Roll {
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > this.kw() && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > this.kw() && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; const he = !n && (tl === 'select' || tl === 'draw') && !this.edgeAt(x, y) ? this.redgeAt(x, y) : null; this.hredge = he; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) || he ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.hredge = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (D.type === 'redge') { A.arr.edgeTo(D, A.arr.barNearT(this.xt(x))); this.dirty = true; return; }
     const t = this.xt(x);
     if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
@@ -615,6 +633,7 @@ class Roll {
     const D = this.drag; this.drag = null; const A = this.app;
     if (!D) return;
     if (D.type === 'key') A.preview(null);
+    if (D.type === 'redge') { A.arr.edgeUp(D, true); this.dirty = true; return; }
     if (D.type === 'create') { this.S.len = D.n.d; A.preview(null); A.commit(); A.syncLen(); }
     else if (D.type === 'move' && D.pen && !D.moved && !D.copy) { A.preview(null); this.S.sel.delete(D.lead); A.removeNotes([D.lead]); A.commit(); A.onSel(); }
     else if (D.type === 'move' || D.type === 'resize' || D.type === 'lresize') { A.preview(null); if (D.type === 'lresize') A.sortTrack(A.track()); A.commit(); }

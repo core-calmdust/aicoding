@@ -83,6 +83,7 @@ T.add('de', {
 "dtPos": "Position",
 "dtEndPos": "Ende",
 "dtLenL": "Länge",
+"dtRegion": "Regionslänge",
 "dtPitch": "Tonhöhe",
 "dtDelta": "Differenz",
 "dtVal": "Wert",
@@ -176,7 +177,7 @@ T.add('de', {
 "chips": "Erweiterungschips",
 "chipOff": "(aus)",
 "mute": "Stumm",
-"solo": "Solo",
+"solo": "Solo (beliebig viele; Alt-Klick: nur diese Spur)",
 "insts": "Instrumente",
 "addInst": "Instrument hinzufügen",
 "dupInst": "Duplizieren",
@@ -542,5 +543,5 @@ T.add('de', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Neue Region (Auswahl)",
-"helpReg": "<b>Regionen</b>: Mit dem Stift auf einer leeren Stelle ziehen erzeugt eine neue Region. Klick auf eine Region wählt sie ganz, gleich weiterziehen verschiebt sie. Die Schere teilt eine Region am angeklickten Takt, der Kleber verbindet sie mit der nächsten. Mit dem Radierer klicken löscht Region und Noten."
+"helpReg": "<b>Regionen</b>: Mit dem Stift auf einer leeren Stelle ziehen erzeugt eine neue Region. Klick auf eine Region wählt sie ganz, gleich weiterziehen verschiebt sie. Die Schere teilt eine Region am angeklickten Takt, der Kleber verbindet sie mit der nächsten. Mit dem Radierer klicken löscht Region und Noten. Den linken oder rechten Rand ziehen verlängert oder kürzt sie (Noten, die außerhalb liegen, werden gelöscht)."
 });

@@ -299,6 +299,18 @@ class App {
     for (const q of [Rg, nx]) if (q.L) { const k = q.L.at.findIndex(t => A.barOf(t) === q.a); if (k >= 0) CS.links.unlink(song, q.L, k); }
     CS.arr.regAdd(song, id, Rg.a, nx.e - Rg.a); this.commit(); this.touched(); this.roll.dirty = true;
   }
+  /* a region's edge dragged: it becomes bars a2..e2 (drawn by hand, so it keeps that size); a linked place leaves its
+     link first. Shrunk: the notes that start in the bars left out are deleted, a note over the new end stops there */
+  regResize(id, Rg, a2, e2) {
+    if (a2 === Rg.a && e2 === Rg.e) return;
+    const song = this.song(), A = this.arr; this.begin();
+    if (Rg.L) { const k = Rg.L.at.findIndex(t => A.barOf(t) === Rg.a); if (k >= 0) CS.links.unlink(song, Rg.L, k); }
+    const tr = this.track(id), ta = A.barAt(Rg.a), te = A.barAt(Rg.e), na = A.barAt(a2), ne = A.barAt(e2);
+    tr.notes = tr.notes.filter(m => !(m.t >= ta && m.t < te && (m.t < na || m.t >= ne)));
+    if (e2 < Rg.e) for (const m of tr.notes) if (m.t >= na && m.t < ne && m.t + m.d > ne) m.d = Math.max(1, ne - m.t);
+    CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.regAdd(song, id, a2, e2 - a2); this.lenTo(ne);
+    this.commit(); this.touched(); this.roll.dirty = true;
+  }
   regErase(id, a, e) { this.begin(); CS.arr.clear(this.song(), [id], this.arr.barAt(a), this.arr.barAt(e)); this.arrDone(null); }
   regFromSel() { const B = this.arrBlock(); if (!B) return; this.begin(); for (const id of B.ids) CS.arr.regAdd(this.song(), id, B.b0, B.b1 - B.b0); this.lenTo(this.arr.barAt(B.b1)); this.commit(); this.roll.dirty = true; }
   // the song long enough to hold frame e (to the bar; inside an undo step)
@@ -705,7 +717,7 @@ class App {
       const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
       const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
       m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
-      so.onclick = e => { e.stopPropagation(); if (e.shiftKey || e.ctrlKey) { S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); } else { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } this.sendMute(); this.refreshTracks(); };
+      so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
       const mt = h('i', 'mt'); mt.dataset.ch = c.id;
       const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
       row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));

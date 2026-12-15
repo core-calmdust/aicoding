@@ -83,6 +83,7 @@ T.add('pt', {
 "dtPos": "Posição",
 "dtEndPos": "Fim",
 "dtLenL": "Duração",
+"dtRegion": "Duração da região",
 "dtPitch": "Altura",
 "dtDelta": "Diferença",
 "dtVal": "Valor",
@@ -176,7 +177,7 @@ T.add('pt', {
 "chips": "Chips de expansão",
 "chipOff": "(desligado)",
 "mute": "Mudo",
-"solo": "Solo",
+"solo": "Solo (várias ao mesmo tempo; Alt+clique: só esta faixa)",
 "insts": "Instrumentos",
 "addInst": "Adicionar instrumento",
 "dupInst": "Duplicar",
@@ -542,5 +543,5 @@ T.add('pt', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Nova região (a seleção)",
-"helpReg": "<b>Regiões</b>: arraste com o lápis num lugar vazio para uma região nova. Um clique numa região a escolhe inteira; arraste logo para movê-la. A tesoura a corta em duas no compasso clicado e a cola a junta à próxima. Um clique com a borracha apaga a região e suas notas."
+"helpReg": "<b>Regiões</b>: arraste com o lápis num lugar vazio para uma região nova. Um clique numa região a escolhe inteira; arraste logo para movê-la. A tesoura a corta em duas no compasso clicado e a cola a junta à próxima. Um clique com a borracha apaga a região e suas notas. Arraste a borda esquerda ou direita para alongá-la ou encurtá-la (as notas que ficam fora são apagadas)."
 });
