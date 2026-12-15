@@ -168,7 +168,7 @@ class Arrange {
           if (echo) g.setLineDash([3, 3]); rr(g, x0 + .5, y0 + .5, w - 1, h0 - 1, 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
           if (head && w > 16) {
             g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
-            g.fillText(fitText(g, (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + ch.short, w - 6), x0 + 3, y0 + 1);
+            g.fillText(fitText(g, (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch), w - 6), x0 + 3, y0 + 1);
           }
         }
         // the notes
@@ -243,7 +243,7 @@ class Arrange {
       const on = ch.id === S.ch, muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id), col = A.chipColor(ch.chip);
       if (on) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, y, HEAD - 1, rh); }
       g.fillStyle = col; g.globalAlpha = muted ? .35 : 1; g.fillRect(4, y + 2, 3, rh - 4);
-      g.fillStyle = on ? '#fff' : '#aab4c3'; g.fillText(fitText(g, ch.short, HEAD - 16), 12, y + rh / 2 + .5); g.globalAlpha = 1;
+      g.fillStyle = on ? '#fff' : '#aab4c3'; g.fillText(fitText(g, CS.trackName(song, ch), HEAD - 16), 12, y + rh / 2 + .5); g.globalAlpha = 1;
     });
     g.restore();
     if (this.over() > 0) { const av = H - top, k = av / (av + this.over()); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(HEAD - 4, top + this.sy * k, 2, av * k); }

@@ -124,11 +124,15 @@ function normalize(p) {
   p = Object.assign(newProject(), p || {}); p.chips = p.chips || {};
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
-  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); for (const id in s.tracks) CS.autoClean(s.tracks[id]); if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } }
+  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); for (const id in s.tracks) { CS.autoClean(s.tracks[id]); CS.setTrackName(s.tracks[id], s.tracks[id].name); } if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } }
   fixKinds(p);
   return p;
 }
 CS.normalize = normalize;
+// a channel's own name in a song (track.name, e.g. "Lead Synth"); none: the channel's short name (PU1 …)
+CS.NAME_MAX = 24;
+CS.setTrackName = (tr, s) => { s = typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, CS.NAME_MAX) : ''; if (s) tr.name = s; else delete tr.name; };
+CS.trackName = (song, c) => { const tr = song && song.tracks[c.id]; return (tr && tr.name) || c.short; };
 
 /* Linked patterns: places in one channel that hold the same phrase (as a tracker's frames that use one pattern number).
    The notes stay flat in the track, so playback and every export read them as before; after each edit the place that

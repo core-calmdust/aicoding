@@ -414,6 +414,7 @@ T.add('de', {
 "helpSec": "<b>Abschnitte</b> (die Leiste unter den Taktnummern): Intro, Refrain usw. Zu Beginn werden sie aus dem Song erkannt. Zum Verschieben auf einen anderen Takt ziehen (der Song macht Platz, nichts wird überschrieben), mit Strg / Alt kopieren. Klick wählt den ganzen Abschnitt, Doppelklick benennt um, Rechtsklick für Namen, Farbe, Duplizieren, Löschen.",
 "zoomH": "Horizontaler Zoom (ziehen oder Mausrad, Doppelklick setzt zurück)",
 "zoomV": "Vertikaler Zoom (ziehen oder Mausrad, Doppelklick setzt zurück)",
+"trkRename": "Doppelklick: Spur benennen (leer: wieder Kanalname)",
 "layDragHint": "Auf die Artikulationskarte ziehen, um dieses Instrument als Ebene zu nutzen",
 "layReplace": "{z} durch dieses Instrument ersetzen",
 "layAbove": "Neue Ebene ab Anschlag {v} aufwärts",

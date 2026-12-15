@@ -414,6 +414,7 @@ T.add('es', {
 "helpSec": "<b>Secciones</b> (la franja bajo los números de compás): intro, estribillo, etc. Al principio se detectan de la canción. Arrastra una a otro compás para moverla (la canción hace sitio, no se sobrescribe nada), con Ctrl / Alt para copiar. Clic selecciona la sección entera, doble clic la renombra, clic derecho para nombres, color, duplicar, eliminar.",
 "zoomH": "Zoom horizontal (arrastra o usa la rueda, doble clic para restablecer)",
 "zoomV": "Zoom vertical (arrastra o usa la rueda, doble clic para restablecer)",
+"trkRename": "Doble clic para nombrar la parte (vacío: vuelve al nombre del canal)",
 "layDragHint": "Arrastra al mapa de articulación para usar este instrumento como capa",
 "layReplace": "Reemplazar {z} con este instrumento",
 "layAbove": "Nueva capa desde velocidad {v} hacia arriba",

@@ -414,6 +414,7 @@ T.add('tr', {
 "helpSec": "<b>Bölümler</b> (ölçü numaralarının altındaki şerit): giriş, nakarat vb. Başta şarkıdan otomatik bulunur. Başka bir ölçüye sürükleyerek taşıyın (şarkı yer açar, hiçbir şeyin üzerine yazılmaz), Ctrl / Alt ile kopyalayın. Tıklama tüm bölümü seçer, çift tıklama yeniden adlandırır, sağ tık ad, renk, çoğaltma, silme için.",
 "zoomH": "Yatay yakınlaştırma (sürükleyin ya da tekerlek, çift tık sıfırlar)",
 "zoomV": "Dikey yakınlaştırma (sürükleyin ya da tekerlek, çift tık sıfırlar)",
+"trkRename": "Bu partiye ad vermek için çift tıklayın (boş: kanal adı)",
 "layDragHint": "Bu enstrümanı katman yapmak için artikülasyon haritasına sürükleyin",
 "layReplace": "{z} bölgesini bu enstrümanla değiştir",
 "layAbove": "Vuruş gücü {v} ve üstü yeni katman",

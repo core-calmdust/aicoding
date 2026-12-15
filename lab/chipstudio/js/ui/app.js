@@ -539,8 +539,10 @@ class App {
       if (S.fold[c.chip] && c.id !== S.ch) continue;
       const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
       const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
-      const ec = tr && tr.echo && tr.echo.src ? (CS.CH.find(x => x.id === tr.echo.src) || {}).short : null;
-      const nm = h('span', 'tn'); nm.innerHTML = `<b>${c.short}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : CS.KIND[c.kind].label}</small>`;
+      const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.CH.find(x => x.id === tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
+      const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
+      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.KIND[c.kind].label}</small>`;
+      nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
       const cnt = h('em', 'tc', n && !ec ? String(n) : '');
       const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
       const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
@@ -566,6 +568,20 @@ class App {
       e.innerHTML = mouse + `<svg viewBox="0 0 24 24">${TOOLS[t]}</svg>`;
       e.title = T(side === 'L' ? 'toolL' : 'toolR', { t: T(t === 'erase' ? 'erase' : t) });
     }
+  }
+  // double-click a channel's name: type a name of its own for this song (empty: back to PU1 …)
+  renameTrack(c, nm) {
+    const song = this.song(), tr = song.tracks[c.id], b = nm.querySelector('b'); if (!b) return;
+    const inp = h('input', 'tnin'); inp.value = (tr && tr.name) || ''; inp.placeholder = c.short; inp.maxLength = CS.NAME_MAX; inp.spellcheck = false;
+    b.replaceWith(inp); inp.focus(); inp.select();
+    let done = false; const fin = ok => {
+      if (done) return; done = true;
+      if (ok && inp.value.trim() !== ((tr && tr.name) || '')) this.editProj(() => { const t2 = song.tracks[c.id] || (song.tracks[c.id] = { notes: [] }); CS.setTrackName(t2, inp.value); });
+      else this.refreshTracks();
+      this.roll.dirty = true; if (this.S.view === 'mixer') this.mix.build();
+    };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); };
+    inp.onblur = () => fin(true); inp.onclick = e => e.stopPropagation(); inp.ondblclick = e => e.stopPropagation();
   }
   pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); this.roll.dirty = true; }
   meters(st) {
