@@ -99,6 +99,72 @@ function c6() {
   return o;
 }
 
+/* ---------------- 5 (16-stage run). SWAN LAKE (two levels) ----------------
+   A pier along the lake and arched moon bridges over it: at each fork the low road runs on the pier just over the water
+   (long flat runs, the safer way), the high road climbs a moon bridge with tickets and a gap at its crown. Long gaps over
+   open water with tickets in an arc, the ghosts rising out of the lake. */
+function c7() {
+  const t = new Track(-240, 190);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .hill(192, 40).flat(64).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(112)
+    .mark('sign').flat(64)
+    .fork(a => a.flat(112).gap(36).flat(96).dip(160, 20).flat(96).flat(128),
+          b => b.ramp(128, -80).flat(48).mark('tk', { n: 5, sp: 14, h: 20, dx: -48 }).hill(128, 30).gap(36).mark('arc', { n: 4, w: 36, h: 30 }).flat(64).mark('candy', { dx: -32, h: 26 }).flat(32).ramp(128, 80).flat(64))
+    .flat(64).mark('cp')
+    .gap(52, 6).mark('arc', { n: 5, w: 52, h: 44 }).flat(96).waves(2, 112, 16).flat(64)
+    .gap(48).flat(48).gap(48, -6).flat(112).mark('bat', { dx: -56, h: 24 })
+    .hill(208, 48).flat(48).dip(176, 36).flat(64)
+    .mark('sign').flat(64)
+    .fork(a => a.flat(96).gap(40).flat(80).hill(144, 24).flat(96).flat(48),
+          b => b.ramp(112, -88).flat(40).mark('tk', { n: 6, sp: 14, h: 20 }).gap(44).flat(48).mark('apple', { dx: -24, h: 40 }).gap(40).flat(40).ramp(120, 88).flat(60))
+    .flat(64).mark('cp')
+    .waves(3, 96, 18).flat(64).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(80)
+    .gap(44).flat(56).gap(44).flat(56).gap(44).mark('bat', { dx: -30, h: 50 }).flat(128)
+    .hill(176, 34).flat(64).gap(56, 8).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 150], [640, 'sheet', 120], [800, 'pop', 140, { n: 4 }], [1080, 'peek', 90], [1200, 'imp', 0, { route: 'down' }],
+    [1560, 'sheet', 160], [1700, 'sheet', 110], [1900, 'balloon', 0, { dx: 20 }], [2150, 'pop', 150, { n: 5 }], [2420, 'sheet', 130],
+    [2600, 'imp', 0], [2880, 'peek', 120], [3150, 'imp', 0, { route: 'down' }], [3300, 'sheet', 100], [3480, 'balloon', 0, { dx: -10 }],
+    [3700, 'pop', 140, { n: 5 }], [3950, 'sheet', 150], [4100, 'sheet', 110], [4250, 'imp', 0], [4500, 'pop', 120, { n: 4 }], [4750, 'sheet', 140],
+  ];
+  o.H = 300;
+  return o;
+}
+
+/* ---------------- 7 (16-stage run). CLOCKWORK HALL ----------------
+   Inside the clock tower: the track climbs and drops in steps like the teeth of an escapement, and the gaps come in
+   tick-tock pairs and triples at an even beat. One fork: the high road over the gears (tickets, tighter) or the low
+   road under the pendulums. */
+function c8() {
+  const t = new Track(-240, 170);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .gap(36).mark('arc', { n: 4, w: 36, h: 32 }).flat(72).gap(36).flat(120)
+    .ramp(96, -28).flat(48).ramp(96, -28).flat(48).mark('bat', { dx: -24, h: 26 }).ramp(96, 56).flat(80)
+    .gap(40).flat(64).gap(40).flat(64).gap(40).mark('tk', { n: 3, sp: 14, h: 24, dx: -48 }).flat(128)
+    .dip(192, 44).flat(64).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.flat(96).dip(160, 28).flat(64).gap(40).flat(96).hill(144, 24).flat(96),
+          b => b.ramp(112, -84).flat(48).mark('tk', { n: 6, sp: 14, h: 20 }).gap(44).flat(56).gap(44).mark('candy', { dx: -22, h: 40 }).flat(56).gap(44).flat(36).ramp(112, 84).flat(144))
+    .flat(64)
+    .waves(3, 96, 18).flat(64).gap(48, 8).mark('arc', { n: 5, w: 48, h: 40 }).flat(112).mark('cp')
+    .ramp(96, 30).flat(48).ramp(96, 30).flat(64).gap(44).flat(64).ramp(128, -60).flat(64).mark('bat', { dx: -40, h: 24 })
+    .gap(36).flat(56).gap(36).flat(56).gap(36).flat(56).gap(36).mark('apple', { dx: -40, h: 50 }).flat(144)
+    .hill(224, 56).flat(48).dip(176, 36).flat(64).gap(52, -6).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
+    .waves(2, 112, 20).flat(64).gap(44).flat(64).gap(48).flat(160)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'sheet', 80], [620, 'pop', 70, { n: 4 }], [900, 'imp', 0], [1100, 'sheet', 50], [1250, 'peek', 90], [1450, 'pop', 60, { n: 5 }],
+    [1750, 'imp', 0, { route: 'down' }], [1900, 'sheet', 60], [2050, 'balloon', 0, { dx: 10 }], [2300, 'pop', 80, { n: 5 }],
+    [2600, 'imp', 0], [2800, 'sheet', 40], [2950, 'peek', 70], [3200, 'pop', 60, { n: 4 }], [3450, 'peek', 60], [3650, 'sheet', 90],
+    [3800, 'balloon', 0, { dx: -20 }], [4050, 'pop', 70, { n: 5 }], [4300, 'imp', 0], [4500, 'sheet', 50], [4650, 'peek', 80],
+  ];
+  o.H = 280;
+  return o;
+}
+
 /* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
 function c3() {
   const t = new Track(-240, 128);
@@ -207,9 +273,9 @@ const DEFS16 = [
   { make: c6, name: 'CAROUSEL CIRCLE', theme: 'carousel', music: 'st1', par: 65, q: 'ROUND AND ROUND THEY GO!' },
   { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60, q: 'NOTHING IS WHAT IT SEEMS...' },
   { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60, q: 'THE SHOW MUST GO ON!' },
-  { make: c2, name: 'SWAN LAKE', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c7, name: 'SWAN LAKE', theme: 'lake', music: 'st2', par: 60, q: 'SOMETHING STIRS IN THE WATER...' },
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
-  { make: c2, name: 'CLOCKWORK FUNHOUSE', theme: 'mirror', music: 'st2', par: 60 },
+  { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!' },
   { make: c3, name: 'TOY FACTORY', theme: 'circus', music: 'st3', par: 60 },
   { make: c1, name: 'FERRIS WHEEL', theme: 'midway', music: 'st1', par: 60 },
   { make: c1, name: 'STARLIGHT COASTER', theme: 'midway', music: 'st1', par: 60 },

@@ -123,12 +123,52 @@ function horseCanvas(body, shade, mane, dim) {
   HORSE.forEach((row, y) => { for (let x = 0; x < w; x++) { const k = row[x]; if (k !== '.') R(g, x, y, 1, 1, M[k]); } });
   return c;
 }
+// a swan boat, swimming to the right: o outline, w white, s its shade, r the red seat, k the eye, n the beak
+const SWAN = [
+  '.......................ooo.....',
+  '......................owwwo....',
+  '......................owwkwoo..',
+  '.......................owwwnno.',
+  '........................owoooo.',
+  '........................owo....',
+  '.......................owwo....',
+  '..oo..................owwo.....',
+  '.owwo................owwo......',
+  '.owwwo..............owwwo......',
+  '..owwwoooooooooooooowwwo.......',
+  '..owwwwrrrrrrrrrrrrwwwwo.......',
+  '...owwwwwwwwwwwwwwwwwwo........',
+  '...owwsswwwwwssswwwwwwo........',
+  '....owwwsswwwwwwsswwwo.........',
+  '.....osssssssssssssso..........',
+  '......oooooooooooooo...........',
+];
+// a gear, baked at one angle: teeth round the rim, spokes, a hub; lit from the upper left. P = [outline, body, light, shade]
+function gearCanvas(r, teeth, spokes, ang, P) {
+  const S2 = r * 2 + 8, [c, g] = canvas(S2, S2), o = S2 / 2, th = Math.PI * 2 / teeth;
+  for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) {
+    const dx = x + 0.5 - o, dy = y + 0.5 - o, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - ang, ph = ((a % th) + th) % th / th;
+    const outer = r + (ph > 0.15 && ph < 0.6 ? 3 : 0), rim = r - 4, hub = Math.max(3, r * 0.22);
+    let k = null;
+    if (d < outer) {
+      if (d < rim && d > hub + 1) { const sa = ((a * spokes / (Math.PI * 2)) % 1 + 1) % 1; if (Math.abs(sa - 0.5) > 0.5 - Math.max(0.06, 2.2 / (d + 1) * spokes / 6)) k = 'b'; }
+      else k = 'b';
+    }
+    if (!k) continue;
+    const lit = -(dx + dy) / Math.max(1, d), edge = d > outer - 1.2 || (d < rim + 1 && d > rim - 0.2) || (d < hub + 1.2 && d > hub);
+    R(g, x, y, 1, 1, edge ? P[0] : lit > 0.45 && d > rim - 1 ? P[2] : lit < -0.45 && d > rim - 1 ? P[3] : P[1]);
+  }
+  disc(g, o, o, 2, P[0]); R(g, o - 1, o - 1, 1, 1, P[2]);
+  return c;
+}
 const THEMES = {
   midway: { sky: ['0', '1', 'I', 'H'], ground: ['k', 'j'], post: ['2', '3'], rail: ['8', '7', '9'], tie: 'e', far: '2', mid: '1' },
   mirror: { sky: ['0', '1', '2', 'H'], ground: ['3', '2'], post: ['4', '5'], rail: ['8', '7', '9'], tie: 'u', far: 'H', mid: '1' },
   circus: { sky: ['r', 'q', 'r', 'f'], ground: ['f', 'e'], post: ['e', 'd'], rail: ['m', 'l', 'n'], tie: 'f', far: 'r', mid: 'f' },
   tunnel: { sky: ['0', '0', '1', '1'], ground: ['1', '0'], post: ['1', '2'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: '0' },
   carousel: { sky: ['0', '1', '1', 'A'], ground: ['k', '1'], post: ['1', 'f'], rail: ['m', 'l', 'n'], tie: 'f', far: 'k', mid: '1' },
+  lake: { sky: ['0', '1', '1', '2'], ground: ['A', 'z'], post: ['1', 'f'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: '0' },
+  clock: { sky: ['0', 'f', 'f', 'e'], ground: ['f', '0'], post: ['f', 'e'], rail: ['m', 'l', 'n'], tie: '1', far: 'e', mid: '1' },
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
 };
 // baked layers: sky (fixed), and three parallax strips 640 wide that repeat
@@ -150,6 +190,19 @@ function bakeTheme(th) {
   if (th === 'carousel') { // a teal night over the pleasure garden: stars, a low moon, swags of bunting across the top
     stars(sg, 140, 80, 13); moon(sg, 60, 58, 13);
     for (let k = 0; k < 4; k++) { const x0 = k * 80; for (let i = 0; i <= 80; i++) { const y = 8 + Math.round(Math.sin(i / 80 * Math.PI) * 12); R(sg, x0 + i, y, 1, 1, '1'); if (i % 8 === 4 && i < 80) poly(sg, [[x0 + i - 3, y + 1], [x0 + i + 3, y + 1], [x0 + i, y + 7]], 'qnvAj'[(i / 8 + k) % 5 | 0]); } }
+  }
+  if (th === 'lake') { // a still lake under the moon: the sky above the far shore, the water below it with the moon's road on it
+    skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
+    R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
+    for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
+  }
+  if (th === 'clock') { // inside the clock tower: dark panelled walls, a tall arched window with the moon behind the clock's glass
+    R(sg, 0, 0, 320, 240, 'f'); for (let x = 0; x < 320; x += 32) { R(sg, x, 0, 1, 240, '0'); R(sg, x + 1, 0, 1, 240, 'e'); dither(sg, x + 2, 0, 3, 240, '0', 0); }
+    dither(sg, 0, 0, 320, 40, '0', 0); R(sg, 0, 0, 320, 18, '0');
+    { const cx0 = 160, cy0 = 70, rr = 44; disc(sg, cx0, cy0, rr + 4, '0'); disc(sg, cx0, cy0, rr + 2, 'F'); disc(sg, cx0, cy0, rr, '1'); disc(sg, cx0, cy0, rr - 2, 'I'); for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const d = Math.hypot(dx - 10, dy + 8); if (Math.hypot(dx, dy) < rr - 2 && d < 10 + k * 7 && d >= 10 + (k - 1) * 7 && ((dx + dy) & 1) === 0) sg.fillRect(cx0 + dx, cy0 + dy, 1, 1); } } disc(sg, cx0 + 10, cy0 - 8, 9, 'E'); disc(sg, cx0 + 9, cy0 - 9, 8, 'D');
+      // the clock face seen from behind: mirrored numerals as bars, the hands' shadows
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * (rr - 7)) - 1, Math.round(cy0 + Math.sin(a) * (rr - 7)) - 1, 3, 3, '1'); }
+      line(sg, cx0, cy0, cx0 - 22, cy0 - 18, '1', 2); line(sg, cx0, cy0, cx0 + 4, cy0 + 30, '1', 2); disc(sg, cx0, cy0, 3, '1'); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; line(sg, cx0 + Math.cos(a) * 6, cy0 + Math.sin(a) * 6, cx0 + Math.cos(a) * (rr - 1), cy0 + Math.sin(a) * (rr - 1), 'F'); } }
   }
   if (th === 'tunnel') { for (let y = 0; y < 240; y += 8) for (let x = ((y / 8) & 1) * 8; x < 320; x += 16) { R(sg, x, y, 15, 7, '1'); R(sg, x, y, 15, 1, '2'); } }
   // far strip
@@ -218,6 +271,36 @@ function bakeTheme(th) {
     const balloons = (g, x) => { R(g, x, 210, 24, 16, '1'); R(g, x + 1, 211, 22, 14, 'H'); R(g, x + 1, 217, 22, 2, 'v'); for (const wx of [x + 5, x + 19]) disc(g, wx, 227, 4, '1'); for (let i = 0; i < 5; i++) { const bx = x + 2 + i * 5, by = 168 + (i % 2) * 7; line(g, x + 12, 210, bx, by + 5, '2'); disc(g, bx, by, 5, '1'); disc(g, bx, by, 4, 'qvAjr'[i]); R(g, bx - 2, by - 2, 1, 1, 'puzhq'[i]); } };
     kiosk(mg, 60); balloons(mg, 236); organ(mg, 360); kiosk(mg, 540);
     for (let x = 0; x < 640; x += 160) { const lx = x + 150; R(mg, lx, 138, 2, 102, '1'); R(mg, lx + 1, 138, 1, 102, 'F'); R(mg, lx - 3, 236, 8, 4, '1'); R(mg, lx - 2, 140, 6, 1, '1'); fill(mg, 'f'); for (let yy = -12; yy <= 12; yy++) for (let xx = -12; xx <= 12; xx++) { const d = Math.hypot(xx, yy); if (d > 4 && d < 12 && ((xx + yy) & 1) === 0 && (d < 8 || ((xx >> 1) + (yy >> 1) & 1))) mg.fillRect(lx + xx, 132 + yy, 1, 1); } disc(mg, lx + 1, 132, 4, '1'); disc(mg, lx + 1, 132, 3, 'D'); R(mg, lx, 131, 2, 2, '7'); R(mg, lx - 2, 128, 7, 1, '1'); }
+  } else if (th === 'lake') {
+    // far: the far shore: low wooded hills, willows, a lit boathouse and a little domed pavilion, all mirrored in the water
+    const shore = (x) => 150 - Math.round(10 + Math.sin(x / 640 * Math.PI * 4) * 8 + Math.sin(x / 47) * 2);
+    for (let x = 0; x < 640; x++) { const y = shore(x); R(fg, x, y, 1, 152 - y, '0'); if (hsh(x, 7) < 0.25) R(fg, x, y, 1, 1, '1'); }
+    const willow = (x, h) => { const top = 152 - h; R(fg, x - 1, top + 6, 3, h - 6, '0'); for (let dx = -18; dx <= 18; dx++) { const ct = top + Math.round((dx * dx) / 40), len = 14 + Math.round((1 - Math.abs(dx) / 18) * 10) + (hsh(dx + x, 2) * 6 | 0); for (let k = 0; k < len; k++) { const yy = ct + k; if (yy > 151) break; R(fg, x + dx + (k > len - 5 && dx < 0 ? -1 : 0), yy, 1, 1, (k > 2 && hsh(dx + x, k) < 0.18) ? 'k' : '0'); } if (hsh(dx, x) < 0.5) R(fg, x + dx, ct, 1, 1, 'k'); } };
+    for (const [x, h] of [[40, 34], [170, 28], [330, 38], [520, 30], [610, 26]]) willow(x, h);
+    { const bx = 250; R(fg, bx - 30, 122, 60, 30, '0'); poly(fg, [[bx - 36, 124], [bx, 104], [bx + 36, 124]], '0'); R(fg, bx - 34, 123, 68, 2, 'f'); for (let i = 0; i < 4; i++) { R(fg, bx - 24 + i * 14, 130, 6, 8, i === 1 ? 'n' : 'm'); R(fg, bx - 24 + i * 14, 130, 6, 2, 'l'); } R(fg, bx - 12, 142, 24, 10, 'f'); R(fg, bx - 10, 144, 20, 8, '1'); }
+    { const px = 440; R(fg, px - 18, 140, 36, 3, 'E'); for (let i = 0; i < 5; i++) R(fg, px - 16 + i * 8, 124, 2, 16, 'E'); fill(fg, 'E'); fg.beginPath(); fg.arc(px, 124, 20, Math.PI, 0); fg.fill(); fill(fg, '9'); fg.beginPath(); fg.arc(px + 4, 124, 16, Math.PI * 1.4, 0); fg.fill(); R(fg, px - 21, 123, 42, 2, '9'); R(fg, px, 98, 1, 6, 'E'); dither(fg, px - 14, 126, 28, 14, 'l', 0); }
+    // the reflections: the shore line mirrored and broken by ripples, the lit windows as long smears
+    for (let y = 152; y < 186; y++) { const d = y - 152, off = Math.round(Math.sin(y * 0.9) * (1 + d * 0.06)); for (let x = 0; x < 640; x++) { const sy = 152 - d; if (shore(x) <= sy && ((x + y) & 1) === 0 && hsh(x, y) < 0.7 - d * 0.02) R(fg, x + off, y, 1, 1, '0'); } }
+    for (let i = 0; i < 4; i++) for (let d = 0; d < 22; d++) if (hsh(i, d) < 0.75 - d * 0.03) R(fg, 250 - 24 + i * 14 + Math.round(Math.sin(d) * 1.5), 154 + d, 6 - (d >> 3), 1, d < 5 ? 'n' : 'f');
+    for (let d = 0; d < 26; d++) if (hsh(d, 3) < 0.7 - d * 0.025) R(fg, 440 - 16 + Math.round(Math.sin(d * 1.3)), 156 + d, 32, 1, d < 10 ? 'E' : '9');
+    // mid: reeds and cattails in clumps, lily pads with white flowers, a stone lantern on a rock, mooring posts
+    const reeds = (x, n) => { for (let i = 0; i < n; i++) { const rx = x + i * 3 + (i % 2), h = 26 + ((i * 7) % 13); line(mg, rx, 240, rx + ((i % 3) - 1) * 3, 240 - h, i % 3 ? 'k' : '0'); if (i % 3 === 1) { R(mg, rx + ((i % 3) - 1) * 3 - 1, 240 - h - 1, 3, 6, 'e'); R(mg, rx + ((i % 3) - 1) * 3, 240 - h - 3, 1, 2, 'k'); } } };
+    for (const x of [20, 150, 300, 420, 590]) reeds(x, 9 + (x % 4));
+    const lily = (x, y, w) => { fill(mg, 'k'); mg.beginPath(); mg.ellipse(x, y, w, w * 0.35, 0, 0.3, Math.PI * 2); mg.lineTo(x, y); mg.fill(); R(mg, x - w + 2, y - 1, w, 1, 'j'); };
+    for (const [x, y, w] of [[90, 214, 8], [104, 220, 6], [240, 210, 9], [256, 218, 5], [370, 222, 7], [500, 212, 8], [520, 219, 6]]) { lily(x, y, w); if ((x >> 2) & 1) { R(mg, x - 2, y - 4, 5, 3, 'D'); R(mg, x - 1, y - 5, 3, 1, '7'); R(mg, x, y - 3, 1, 1, 'm'); } }
+    { const sx = 470; poly(mg, [[sx - 20, 240], [sx - 14, 220], [sx + 12, 218], [sx + 22, 240]], '1'); R(mg, sx - 6, 196, 12, 4, '2'); R(mg, sx - 4, 200, 8, 8, '1'); R(mg, sx - 3, 201, 6, 5, 'n'); R(mg, sx - 2, 202, 4, 2, 'l'); poly(mg, [[sx - 10, 196], [sx, 186], [sx + 10, 196]], '2'); R(mg, sx - 3, 208, 6, 10, '2'); R(mg, sx - 7, 216, 14, 3, '2'); dither(mg, sx - 9, 194, 18, 18, 'f', 0); }
+    for (const x of [60, 340, 560]) { R(mg, x, 196, 4, 44, '1'); R(mg, x + 1, 196, 1, 44, 'f'); R(mg, x - 1, 194, 6, 3, '1'); line(mg, x + 4, 204, x + 30, 214, '9'); }
+  } else if (th === 'clock') {
+    // far: a gallery along the wall: a brass rail on posts, cuckoo clocks on the wall (their doors drawn live), shelves of
+    // springs and wheels
+    for (let x = 0; x < 640; x += 128) { const cx0 = x + 40, y0 = 104; poly(fg, [[cx0 - 16, y0], [cx0, y0 - 14], [cx0 + 16, y0]], '0'); poly(fg, [[cx0 - 13, y0 - 1], [cx0, y0 - 11], [cx0 + 13, y0 - 1]], 'e'); R(fg, cx0 - 12, y0, 24, 26, '0'); R(fg, cx0 - 11, y0, 22, 25, 'e'); R(fg, cx0 - 11, y0, 1, 25, 'F'); disc(fg, cx0, y0 + 14, 7, '0'); disc(fg, cx0, y0 + 14, 6, 'D'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(fg, Math.round(cx0 + Math.cos(a) * 4), Math.round(y0 + 14 + Math.sin(a) * 4), 1, 1, '1'); } line(fg, cx0, y0 + 14, cx0 + 3, y0 + 11, '1'); line(fg, cx0, y0 + 14, cx0, y0 + 9, '1'); R(fg, cx0 - 4, y0 + 2, 8, 6, '0'); for (const dx of [-4, 4]) { R(fg, cx0 + dx, y0 + 26, 1, 12, 'F'); R(fg, cx0 + dx - 1, y0 + 38, 3, 5, 'n'); } }
+    for (let x = 0; x < 640; x++) { R(fg, x, 164, 1, 76, '0'); if (x % 24 === 0) { R(fg, x, 150, 2, 14, 'F'); } } R(fg, 0, 148, 640, 3, 'F'); R(fg, 0, 148, 640, 1, 'm'); dither(fg, 0, 164, 640, 4, 'f', 0);
+    for (let x = 96; x < 640; x += 128) { R(fg, x - 10, 136, 30, 2, 'F'); for (let i = 0; i < 3; i++) { disc(fg, x - 4 + i * 9, 131, 4, 'F'); disc(fg, x - 4 + i * 9, 131, 2, '0'); } }
+    // mid: grandfather clocks (their pendulums swing, drawn live) and a workbench with a lamp
+    for (let x = 0; x < 640; x += 213) { const cx0 = x + 70; R(mg, cx0 - 14, 120, 28, 120, '0'); R(mg, cx0 - 12, 122, 24, 118, 'e'); R(mg, cx0 - 12, 122, 2, 118, 'F'); poly(mg, [[cx0 - 16, 122], [cx0 - 8, 108], [cx0 + 8, 108], [cx0 + 16, 122]], '0'); poly(mg, [[cx0 - 13, 121], [cx0 - 7, 110], [cx0 + 7, 110], [cx0 + 13, 121]], 'e'); disc(mg, cx0, 113, 2, 'n');
+      disc(mg, cx0, 134, 10, '0'); disc(mg, cx0, 134, 9, 'n'); disc(mg, cx0, 134, 8, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(mg, Math.round(cx0 + Math.cos(a) * 6), Math.round(134 + Math.sin(a) * 6), 1, 1, '1'); } line(mg, cx0, 134, cx0 - 3, 129, '1'); line(mg, cx0, 134, cx0 + 5, 136, '1');
+      R(mg, cx0 - 8, 148, 16, 52, '0'); R(mg, cx0 - 7, 149, 14, 50, '1'); dither(mg, cx0 - 7, 149, 14, 50, 'f', 1); R(mg, cx0 - 7, 149, 1, 50, '3'); R(mg, cx0 - 16, 230, 32, 10, '0'); }
+    { const bx = 180; R(mg, bx, 206, 70, 4, 'F'); R(mg, bx, 206, 70, 1, 'm'); R(mg, bx + 4, 210, 3, 30, '0'); R(mg, bx + 63, 210, 3, 30, '0'); for (let i = 0; i < 4; i++) { disc(mg, bx + 14 + i * 12, 202, 3 + (i & 1), 'F'); disc(mg, bx + 14 + i * 12, 202, 1, '0'); } line(mg, bx + 56, 206, bx + 50, 186, '0', 2); line(mg, bx + 50, 186, bx + 40, 184, '0', 2); poly(mg, [[bx + 34, 186], [bx + 40, 180], [bx + 46, 186]], 'F'); R(mg, bx + 39, 186, 3, 2, 'l'); fill(mg, 'f'); for (let yy = 187; yy < 206; yy++) for (let xx = -(yy - 186); xx <= yy - 186; xx++) if (((xx + yy) & 1) === 0 && ((xx >> 1) + yy) % 2 === 0) mg.fillRect(bx + 40 + xx, yy, 1, 1); R(mg, bx + 22, 205, 36, 1, 'n'); }
   } else if (th === 'tunnel') {
     for (let x = 0; x < 640; x += 64) { for (let y = 0; y < 240; y++) R(fg, x + Math.round(Math.sin(y / 40) * 3), y, 6, 1, '1'); R(fg, x + 2, 0, 2, 240, '2'); }
     for (let x = 20; x < 640; x += 150) { disc(mg, x, 90, 9, '1'); disc(mg, x - 3, 88, 2, '2'); disc(mg, x + 3, 88, 2, '2'); R(mg, x - 3, 94, 6, 1, '2'); }
@@ -857,6 +940,7 @@ const G = {
     g.drawImage(B.sky, 0, -Math.round(cy * 0.05));
     if (th === 'midway') this.drawFerris(g, 70 - ((cx * 0.08) % 900), 96 - cy * 0.08);
     if (th === 'carousel') { const ox = ((cx * 0.13) % 1020 + 1020) % 1020, rides = [this.drawCarousel, this.drawSwinger, this.drawHelter]; for (let k = 0; k < 4; k++) rides[k % 3].call(this, g, 200 - ox + k * 340, 64 - cy * 0.13, 1); }
+    if (th === 'clock') this.drawGears(g, cx, cy);
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14); strip(B.mid, 0.35, -12);
     this.drawAmbient(g, th);
@@ -921,7 +1005,7 @@ const G = {
     if (x < -150 || x > SW + 150) return;
     const f = this.S.frame || 0, a0 = f / 160, Rr = 74, base = y + 82;
     // the haze of its lights
-    for (let k = 2; k >= 1; k--) { fill(g, k === 2 ? 'f' : 'e'); const rx = 100 + k * 10, ry = 34 + k * 9, cy0 = y + 46; for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx += 1) { const d = (xx * xx) / (rx * rx) + (yy * yy) / (ry * ry); if (d < 1 && ((xx + yy) & 1) === 0 && (k === 2 ? (d > 0.55 || ((xx >> 1) + yy & 1) === 0) : ((xx >> 1) + yy & 1) === 0 && d > 0.7)) g.fillRect(x + xx, cy0 + yy, 1, 1); } }
+    { const B0 = this.baked('carHaze', 244, 124, 122, 10, (g, x, y) => { for (let k = 2; k >= 1; k--) { fill(g, k === 2 ? 'f' : 'e'); const rx = 100 + k * 10, ry = 34 + k * 9, cy0 = y + 46; for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx += 1) { const d = (xx * xx) / (rx * rx) + (yy * yy) / (ry * ry); if (d < 1 && ((xx + yy) & 1) === 0 && (k === 2 ? (d > 0.55 || ((xx >> 1) + yy & 1) === 0) : ((xx >> 1) + yy & 1) === 0 && d > 0.7)) g.fillRect(x + xx, cy0 + yy, 1, 1); } } }); g.drawImage(B0, x - 122, y - 10); }
     const HC = this._horseC || (this._horseC = {});
     const horse = (hx, hy, c, dim, dir) => {
       R(g, hx, y + 28, 1, base - y - 28, dim ? '2' : 'm'); if (!dim) R(g, hx + 1, y + 28, 1, base - y - 28, 'n');
@@ -944,7 +1028,7 @@ const G = {
     // the platform's skirt of bulbs, chasing
     R(g, x - 90, base + 2, 180, 4, '1'); R(g, x - 88, base + 3, 176, 2, 'F'); for (let i = 0; i < 22; i++) R(g, x - 86 + i * 8, base + 3, 2, 1, (i + (f >> 3)) % 3 ? 'n' : 'l');
     // the canopy: a low cone of stripes (red and cream, the cream lit warm), the scalloped valance with bulbs, the pennant
-    for (let yy = 0; yy < 22; yy++) { const w = Math.round(10 + yy * 4.4); for (let s2 = -w; s2 < w; s2++) { const band = Math.floor((s2 / w + 1) * 6), lit = Math.abs(s2) < w * 0.45; R(g, x + s2, y + yy, 1, 1, band & 1 ? (lit ? 'q' : 'r') : (lit ? 'E' : 'F')); } }
+    { const B0 = this.baked('carTop', 220, 28, 110, 2, (g, x, y) => { for (let yy = 0; yy < 22; yy++) { const w = Math.round(10 + yy * 4.4); for (let s2 = -w; s2 < w; s2++) { const band = Math.floor((s2 / w + 1) * 6), lit = Math.abs(s2) < w * 0.45; R(g, x + s2, y + yy, 1, 1, band & 1 ? (lit ? 'q' : 'r') : (lit ? 'E' : 'F')); } } }); g.drawImage(B0, x - 110, y - 2); }
     for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12; line(g, x, y, x - 106 + t * 212, y + 21, '1'); }
     R(g, x - 108, y + 21, 216, 3, 'F'); R(g, x - 108, y + 21, 216, 1, 'm');
     for (let i = 0; i < 18; i++) { const vx = x - 102 + i * 12, far = Math.abs(i - 8.5) > 6; disc(g, vx, y + 25, 6, '1'); disc(g, vx, y + 24, 5, i & 1 ? (far ? 'r' : 'q') : (far ? 'F' : 'E')); R(g, vx - 6, y + 22, 12, 2, i & 1 ? (far ? 'r' : 'q') : (far ? 'F' : 'E')); const on = ((i + (f >> 3)) % 4) !== 0; R(g, vx, y + 29, 1, 1, on ? 'l' : 'n'); if (on) R(g, vx, y + 30, 1, 1, 'n'); }
@@ -957,7 +1041,7 @@ const G = {
     if (x < -150 || x > SW + 150) return;
     const f = this.S.frame || 0, a0 = f / 70, base = y + 84, top = y + 6, Rr = 70;
     // the haze of its lights
-    fill(g, 'f'); for (let yy = -36; yy <= 36; yy++) for (let xx = -96; xx <= 96; xx++) { const d = (xx * xx) / 9216 + (yy * yy) / 1296; if (d < 1 && d > 0.5 && ((xx + yy) & 1) === 0 && ((xx >> 1) + yy & 1) === 0) g.fillRect(x + xx, top + 30 + yy, 1, 1); }
+    { const B0 = this.baked('swHaze', 200, 84, 100, 4, (g, x, y) => { fill(g, 'f'); for (let yy = -36; yy <= 36; yy++) for (let xx = -96; xx <= 96; xx++) { const d = (xx * xx) / 9216 + (yy * yy) / 1296; if (d < 1 && d > 0.5 && ((xx + yy) & 1) === 0 && ((xx >> 1) + yy & 1) === 0) g.fillRect(x + xx, y + 36 + yy, 1, 1); } }); g.drawImage(B0, x - 100, y - 4); }
     const chairs = []; for (let i = 0; i < 12; i++) { const a = a0 + i / 12 * Math.PI * 2; chairs.push({ i, a, s: Math.sin(a) }); }
     chairs.sort((p, q) => p.s - q.s);
     const crownY = top + 14 + Math.round(Math.sin(f / 90) * 3);
@@ -978,7 +1062,7 @@ const G = {
   drawHelter(g, x, y) {
     if (x < -80 || x > SW + 80) return;
     const f = this.S.frame || 0, top = y + 4, base = y + 84;
-    fill(g, 'f'); for (let yy = -46; yy <= 46; yy++) for (let xx = -40; xx <= 40; xx++) { const d = (xx * xx) / 1600 + (yy * yy) / 2116; if (d < 1 && d > 0.45 && ((xx + yy) & 1) === 0 && ((xx >> 1) + yy & 1) === 0) g.fillRect(x + xx, top + 44 + yy, 1, 1); }
+    { const B0 = this.baked('hsHaze', 88, 104, 44, 4, (g, x, y) => { fill(g, 'f'); for (let yy = -46; yy <= 46; yy++) for (let xx = -40; xx <= 40; xx++) { const d = (xx * xx) / 1600 + (yy * yy) / 2116; if (d < 1 && d > 0.45 && ((xx + yy) & 1) === 0 && ((xx >> 1) + yy & 1) === 0) g.fillRect(x + xx, y + 48 + yy, 1, 1); } }); g.drawImage(B0, x - 44, y - 4); }
     // the slide behind the tower first, then the tower, then the slide in front
     const turn = (i, front) => { const y0 = top + 14 + i * 17, w = 17 + i * 2; for (let dx = -w; dx <= w; dx++) { const c0 = Math.acos(Math.max(-1, Math.min(1, -dx / w))), a = front ? c0 : Math.PI * 2 - c0, sy = Math.round(y0 + a / (Math.PI * 2) * 17 + Math.sin(a) * 4), sx = x + dx, edge = Math.abs(dx) > w - 3; R(g, sx, sy - 1, 1, 5, '1'); if (front) { R(g, sx, sy, 1, 2, edge ? 'E' : 'D'); R(g, sx, sy + 2, 1, 1, 'F'); } else R(g, sx, sy, 1, 2, '2'); } };
     for (let i = 0; i < 4; i++) turn(i, false);
@@ -991,6 +1075,35 @@ const G = {
     poly(g, [[x - 11, top + 1], [x, top - 22], [x + 11, top + 1]], '1'); poly(g, [[x - 9, top], [x, top - 20], [x + 9, top]], 'q'); poly(g, [[x, top - 20], [x + 9, top], [x + 3, top]], 'r');
     R(g, x, top - 30, 1, 10, 'F'); const fl = (f >> 3) & 1; poly(g, [[x + 1, top - 30], [x + 8, top - 28 + fl], [x + 1, top - 25]], 'C');
   },
+  // a swan boat on the lake: a white swan's body as the hull, its neck curved up at the front, a lantern on a pole, a
+  // ghost passenger now and then, and its reflection broken by ripples under it
+  drawSwanBoat(g, x, y, k, f) {
+    if (x < -40 || x > SW + 40) return;
+    const im = this._swanC || (this._swanC = (() => { const [c, cg] = canvas(SWAN[0].length, SWAN.length), M = { o: '1', w: 'D', s: 'E', r: 'q', k: '1', n: 'n' }; SWAN.forEach((row, yy) => { for (let xx = 0; xx < row.length; xx++) if (row[xx] !== '.') R(cg, xx, yy, 1, 1, M[row[xx]]); }); return c; })());
+    const bob = Math.round(Math.sin(f / 22 + k * 2) * 1), x0 = x - 15, y0 = y - 16 + bob;
+    // the reflection, broken by ripples
+    for (let d = 0; d < 10; d++) if (((d + (f >> 3)) & 1) === 0 || d < 3) R(g, x0 + 3 + d + Math.round(Math.sin(f / 9 + d)), y0 + 17 + d, 18 - d, 1, d < 4 ? '6' : '3');
+    for (let d = 0; d < 8; d += 2) R(g, x0 + 22 + Math.round(Math.sin(f / 7 + d)), y0 + 18 + d, 3, 1, '3');
+    // a ghost passenger on two of them, the lantern on its pole at the tail
+    if (k !== 1) { const gy = y0 + 4 + ((f >> 4) & 1); R(g, x0 + 10, gy, 8, 8, '1'); R(g, x0 + 11, gy + 1, 6, 7, '7'); R(g, x0 + 11, gy + 1, 1, 1, '1'); R(g, x0 + 16, gy + 1, 1, 1, '1'); R(g, x0 + 13, gy + 3, 1, 2, '1'); R(g, x0 + 15, gy + 3, 1, 2, '1'); }
+    g.drawImage(im, x0, y0);
+    R(g, x0 + 3, y0 - 6, 1, 14, '1'); R(g, x0 + 1, y0 - 10, 5, 5, '1'); R(g, x0 + 2, y0 - 9, 3, 3, ((f >> 4) + k) % 5 ? 'm' : 'l'); R(g, x0 + 2, y0 - 11, 3, 1, '1');
+    fill(g, 'n'); for (const [dx, dy] of [[-2, -8], [6, -8], [3, -13], [3, -3], [-1, -11], [5, -11], [-1, -5], [5, -5]]) g.fillRect(x0 + 1 + dx, y0 + dy, 1, 1);
+  },
+  // the clockwork behind the walls: big brass wheels turning, meshed in pairs (one turns the other the other way)
+  drawGears(g, cx, cy) {
+    const f = this.S.frame, GC = this._gearC || (this._gearC = {}), P0 = ['0', 'F', 'n', 'e'], P1 = ['0', 'e', 'F', 'f'];
+    const pre = !GC.done; GC.done = 1;
+    const gear = (x, y, r, teeth, spokes, speed, P, key) => { if (pre) for (let j = 0; j < 16; j++) if (!GC[key + j]) GC[key + j] = gearCanvas(r, teeth, spokes, j / 16 * Math.PI * 2 / spokes, P); if (x < -r - 8 || x > SW + r + 8) return; const per = Math.PI * 2 / spokes, n = 16, a = ((f * speed) % per + per) % per, i = Math.floor(a / per * n) % n, k = key + i; const im = GC[k] || (GC[k] = gearCanvas(r, teeth, spokes, i / n * per, P)); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); };
+    // far wheels, dim, slow (parallax 0.08)
+    const ox = ((cx * 0.08) % 600 + 600) % 600, oy = -cy * 0.08;
+    for (const k of [0, 1]) { const b = k * 600 - ox; gear(b + 60, 150 + oy, 54, 24, 6, 0.004, P1, 'A'); gear(b + 60 + 84, 150 + oy - 50, 28, 12, 6, -0.008, P1, 'B'); gear(b + 330, 70 + oy, 40, 18, 6, -0.005, P1, 'C'); gear(b + 330 + 62, 70 + oy + 22, 20, 9, 3, 0.01, P1, 'D'); gear(b + 480, 190 + oy, 60, 24, 6, 0.0035, P1, 'E'); }
+    // nearer wheels, brass (parallax 0.12)
+    const ox2 = ((cx * 0.12) % 760 + 760) % 760, oy2 = -cy * 0.12;
+    for (const k of [0, 1]) { const b = k * 760 - ox2; gear(b + 220, 150 + oy2, 44, 20, 5, 0.006, P0, 'F'); gear(b + 220 + 70, 150 + oy2 - 18, 24, 10, 5, -0.012, P0, 'G'); gear(b + 600, 110 + oy2, 36, 16, 4, -0.0075, P0, 'H'); }
+  },
+  // a static piece of a ride (a haze, a canopy) drawn once into its own canvas, x/y at (ox, oy) inside it
+  baked(key, w, h, ox, oy, fn) { const B = this._baked || (this._baked = {}); if (!B[key]) { const [c, g] = canvas(w, h); fn(g, ox, oy); B[key] = c; } return B[key]; },
   drawFerris(g, x, y) {
     const S = this.S, R0 = 52, a0 = S.frame / 600, lit = S.stage > 0 || S.mode === 'ending';
     fill(g, '2');
@@ -1037,6 +1150,21 @@ const G = {
     }
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
+    } else if (th === 'clock') {
+      // the grandfather clocks' pendulums swing in step (tick, tock), the cuckoo doors fly open on the hour
+      const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15);
+      const sw = Math.sin(f / 30 * Math.PI) * 0.32;
+      for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213) { const px = base + x + 70, py = 150 + my; if (px < -20 || px > SW + 20) continue; const ex = px + Math.sin(sw) * 34, ey = py + Math.cos(sw) * 34; line(g, px, py, ex, ey, 'n'); disc(g, Math.round(ex), Math.round(ey), 5, '1'); disc(g, Math.round(ex), Math.round(ey), 4, 'n'); disc(g, Math.round(ex) - 1, Math.round(ey) - 1, 2, 'm'); R(g, Math.round(ex) - 2, Math.round(ey) - 2, 1, 1, 'l'); }
+      const cuck = (f % 240) < 60;
+      for (const base of [fo, fo + 640]) for (let x = 0; x < 640; x += 128) { const cx0 = base + x + 40, y0 = 104 + fy; if (cx0 < -20 || cx0 > SW + 20) continue; if (cuck) { const out = Math.min(6, (f % 240) >> 1, (60 - f % 240) >> 1); R(g, cx0 - 5, y0 + 2, 1, 6, 'F'); R(g, cx0 + 4, y0 + 2, 1, 6, 'F'); R(g, cx0 - 1, y0 + 3 - 0, 4 + out, 1, '9'); R(g, cx0 + out - 1, y0, 6, 6, '1'); R(g, cx0 + out, y0 + 1, 5, 4, 'D'); R(g, cx0 + out + 3, y0 + 2, 1, 1, '1'); R(g, cx0 + out + 5, y0 + 3, 2, 1, 'n'); } }
+    } else if (th === 'lake') {
+      // the moon's road shimmers, swan boats glide across with their lanterns lit, fireflies over the reeds
+      const sy = -Math.round(S.cam.y * 0.05);
+      for (let i = 0; i < 16; i++) { const y = 146 + i * 5 + ((f >> 3) + i * 3) % 4, w = 4 + i * 1.5, x = 226 + Math.round(Math.sin(f / 30 + i * 1.9) * (3 + i * 0.6)); if ((i + (f >> 4)) % 4 === 3) continue; R(g, Math.round(x - w / 2), y + sy, Math.round(w), 1, i < 5 ? 'D' : i < 10 ? '6' : '5'); }
+      // mist drifting low over the water
+      fill(g, '3'); for (let k = 0; k < 4; k++) { const mx = ((k * 150 + f * 0.15 - cx * 0.2) % 520 + 520) % 520 - 100, my = 148 + k * 7 + sy - Math.round(S.cam.y * 0.15), mw = 90 + k * 20; for (let yy = 0; yy < 5; yy++) { const ww = Math.round(mw * (1 - Math.abs(yy - 2) / 3)); for (let xx = (yy + k) & 1; xx < ww; xx += 2 + (yy === 2 ? 0 : 2)) g.fillRect(Math.round(mx + (mw - ww) / 2 + xx), my + yy, 1, 1); } }
+      for (let k = 0; k < 3; k++) { const span = 760, x = ((k * 270 + f * (0.12 + k * 0.03) - cx * 0.22) % span + span) % span - 120, y = 168 + k * 9 + sy - Math.round(S.cam.y * 0.15); this.drawSwanBoat(g, Math.round(x), y, k, f); }
+      for (let i = 0; i < 10; i++) { const fx = ((i * 97 - cx * 0.35 + Math.sin(f / 50 + i) * 20) % 360 + 360) % 360 - 20, fy = 150 + (i * 23) % 50 + Math.sin(f / 23 + i * 2) * 6 - Math.round(S.cam.y * 0.35); if ((f + i * 13) % 90 < 60) { R(g, Math.round(fx), Math.round(fy), 1, 1, 'l'); if ((f + i * 13) % 90 < 30) { g.globalAlpha = 0.3; R(g, Math.round(fx) - 1, Math.round(fy) - 1, 3, 3, 'h'); g.globalAlpha = 1; } } }
     } else if (th === 'mirror') {
       // funhouse mirrors: the panes show Stella and her cart, stretched tall
       const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
