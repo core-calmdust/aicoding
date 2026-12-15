@@ -165,6 +165,29 @@ function c8() {
   return o;
 }
 
+/* ---------------- 8 (16-stage run). THE BELFRY (boss: KING CUCKOO) ----------------
+   Up the clock tower to the belfry: a short run of steps and tick-tock gaps, then the boss loop under the bells, with
+   long runs of whole rail where the cuckoo's cogs can roll in. */
+function c9() {
+  const t = new Track(-240, 140);
+  t.flat(520).mark('tk', { n: 6, sp: 14, h: 20, dx: -180 })
+    .ramp(112, -30).flat(48).ramp(112, -30).flat(64).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(112)
+    .gap(36).flat(56).gap(36).flat(56).gap(36).mark('tk', { n: 3, sp: 14, h: 24, dx: -24 }).flat(128).mark('bat', { dx: -64, h: 24 })
+    .ramp(144, 60).flat(64).waves(2, 112, 20).flat(64).mark('cp')
+    .hill(224, 48).mark('candy', { dx: -112, h: 64 }).flat(64).gap(48, 10).mark('arc', { n: 5, w: 48, h: 40 }).flat(96)
+    .dip(192, 36).flat(64).gap(40).flat(48).gap(40).flat(112).mark('bat', { dx: -48, h: 24 }).mark('cp').flat(96);
+  t.mark('boss', { lap: 192 + 160 + 128 + 44 + 160 + 160 + 96 + 40 + 136 });
+  for (let i = 0; i < 6; i++) t.flat(192).hill(160, 26).flat(128).gap(44).flat(160).dip(160, 24).flat(96).gap(40).flat(136);
+  t.flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [450, 'sheet', 70], [650, 'pop', 60, { n: 4 }], [1100, 'peek', 60], [1300, 'imp', 0], [1350, 'sheet', 40],
+    [1600, 'pop', 70, { n: 5 }], [1850, 'balloon', 0], [2100, 'sheet', 60], [2180, 'imp', 0], [2600, 'peek', 80], [2850, 'pop', 50, { n: 4 }],
+  ];
+  o.boss = 'clock';
+  return o;
+}
+
 /* ---------------- 3. BIG TOP (boss: RINGMASTER) ---------------- */
 function c3() {
   const t = new Track(-240, 128);
@@ -276,7 +299,7 @@ const DEFS16 = [
   { make: c7, name: 'SWAN LAKE', theme: 'lake', music: 'st2', par: 60, q: 'SOMETHING STIRS IN THE WATER...' },
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
   { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!' },
-  { make: c3, name: 'TOY FACTORY', theme: 'circus', music: 'st3', par: 60 },
+  { make: c9, name: 'THE BELFRY', theme: 'belfry', music: 'st3', par: 80, q: 'THE CLOCK STRIKES MIDNIGHT!' },
   { make: c1, name: 'FERRIS WHEEL', theme: 'midway', music: 'st1', par: 60 },
   { make: c1, name: 'STARLIGHT COASTER', theme: 'midway', music: 'st1', par: 60 },
   { make: c2, name: 'FIREWORK PIER', theme: 'midway', music: 'st2', par: 60 },

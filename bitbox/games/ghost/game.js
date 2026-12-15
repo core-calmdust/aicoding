@@ -168,6 +168,7 @@ const THEMES = {
   tunnel: { sky: ['0', '0', '1', '1'], ground: ['1', '0'], post: ['1', '2'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: '0' },
   carousel: { sky: ['0', '1', '1', 'A'], ground: ['k', '1'], post: ['1', 'f'], rail: ['m', 'l', 'n'], tie: 'f', far: 'k', mid: '1' },
   lake: { sky: ['0', '1', '1', '2'], ground: ['A', 'z'], post: ['1', 'f'], rail: ['8', '7', '9'], tie: 'f', far: '1', mid: '0' },
+  belfry: { sky: ['0', '1', 'I', 'H'], ground: ['1', '0'], post: ['2', '1'], rail: ['m', 'l', 'n'], tie: '1', far: '1', mid: '2' },
   clock: { sky: ['0', 'f', 'f', 'e'], ground: ['f', '0'], post: ['f', 'e'], rail: ['m', 'l', 'n'], tie: '1', far: 'e', mid: '1' },
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
 };
@@ -195,6 +196,10 @@ function bakeTheme(th) {
     skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
     R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
     for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
+  }
+  if (th === 'belfry') { // the night over the town, seen from the top of the clock tower
+    stars(sg, 170, 160, 31); moon(sg, 250, 52, 16);
+    for (let i = 0; i < 4; i++) { const y = 40 + i * 22, x = (i * 113 + 30) % 320, w = 60 + (i * 37) % 50; fill(sg, '2'); for (let k = 0; k < w; k += 2) sg.fillRect(x + k, y + Math.round(Math.sin(k / 9 + i) * 2), 2, 1); dither(sg, x + 6, y + 2, w - 12, 2, '2', i); }
   }
   if (th === 'clock') { // inside the clock tower: dark panelled walls, a tall arched window with the moon behind the clock's glass
     R(sg, 0, 0, 320, 240, 'f'); for (let x = 0; x < 320; x += 32) { R(sg, x, 0, 1, 240, '0'); R(sg, x + 1, 0, 1, 240, 'e'); dither(sg, x + 2, 0, 3, 240, '0', 0); }
@@ -290,6 +295,24 @@ function bakeTheme(th) {
     for (const [x, y, w] of [[90, 214, 8], [104, 220, 6], [240, 210, 9], [256, 218, 5], [370, 222, 7], [500, 212, 8], [520, 219, 6]]) { lily(x, y, w); if ((x >> 2) & 1) { R(mg, x - 2, y - 4, 5, 3, 'D'); R(mg, x - 1, y - 5, 3, 1, '7'); R(mg, x, y - 3, 1, 1, 'm'); } }
     { const sx = 470; poly(mg, [[sx - 20, 240], [sx - 14, 220], [sx + 12, 218], [sx + 22, 240]], '1'); R(mg, sx - 6, 196, 12, 4, '2'); R(mg, sx - 4, 200, 8, 8, '1'); R(mg, sx - 3, 201, 6, 5, 'n'); R(mg, sx - 2, 202, 4, 2, 'l'); poly(mg, [[sx - 10, 196], [sx, 186], [sx + 10, 196]], '2'); R(mg, sx - 3, 208, 6, 10, '2'); R(mg, sx - 7, 216, 14, 3, '2'); dither(mg, sx - 9, 194, 18, 18, 'f', 0); }
     for (const x of [60, 340, 560]) { R(mg, x, 196, 4, 44, '1'); R(mg, x + 1, 196, 1, 44, 'f'); R(mg, x - 1, 194, 6, 3, '1'); line(mg, x + 4, 204, x + 30, 214, '9'); }
+  } else if (th === 'belfry') {
+    // far: the sleeping town far below: roofs and chimneys, a few lit windows, a church spire, the river's glint
+    for (let x = 0; x < 640; x++) { const h = 14 + Math.round(hsh(x >> 4, 3) * 18) + ((x >> 4) % 5 === 0 ? 8 : 0); const top = 196 - h; R(fg, x, top, 1, 240 - top, '1'); if ((x & 15) < 8 && ((x >> 4) & 1)) R(fg, x, top - Math.max(0, 6 - Math.abs((x & 15) - 4) * 2), 1, 6, '1'); }
+    for (let i = 0; i < 70; i++) { const wx = Math.floor(hsh(i, 41) * 640), wy = 186 + Math.floor(hsh(41, i) * 40); if (hsh(i, 5) < 0.55) R(fg, wx, wy, 2, 2, hsh(i, 6) < 0.5 ? 'm' : 'n'); }
+    { const sx = 380; poly(fg, [[sx - 8, 170], [sx, 116], [sx + 8, 170]], '1'); R(fg, sx - 10, 170, 20, 30, '1'); R(fg, sx - 1, 108, 1, 8, '1'); R(fg, sx - 3, 110, 5, 1, '1'); R(fg, sx - 2, 178, 4, 6, 'n'); }
+    R(fg, 0, 226, 640, 14, '0'); for (let i = 0; i < 40; i++) R(fg, Math.floor(hsh(i, 9) * 640), 228 + (i % 4) * 3, 6 + (i % 5) * 3, 1, i % 3 ? '3' : '5');
+    // mid: the belfry's stone arches: piers with capitals, round arches, the wall above them; the night shows through
+    fill(mg, '2'); mg.fillRect(0, 0, 640, 46);
+    for (let x = 0; x < 640; x += 160) {
+      R(mg, x, 46, 22, 194, '2'); R(mg, x + 1, 46, 2, 194, '4'); R(mg, x + 19, 46, 3, 194, '1');
+      for (let yy = 60; yy < 240; yy += 12) R(mg, x, yy, 22, 1, '1');
+      R(mg, x - 4, 100, 30, 6, '3'); R(mg, x - 4, 100, 30, 1, '4'); R(mg, x - 4, 105, 30, 1, '1');
+      // the arch spanning to the next pier
+      const ax = x + 22 + 69; for (let a = 0; a <= 138; a++) { const t = a / 138 * Math.PI, ry = 54, cxA = ax, yA = 104 - Math.sin(t) * ry; const px = Math.round(cxA - Math.cos(t) * 69); R(mg, px, 46, 1, Math.round(yA) - 46, '2'); R(mg, px, Math.round(yA) - 2, 1, 2, '3'); R(mg, px, Math.round(yA), 1, 1, '1'); }
+      for (let k = 0; k < 9; k++) { const t = (k + 0.5) / 9 * Math.PI; R(mg, Math.round(ax - Math.cos(t) * 72), Math.round(104 - Math.sin(t) * 57), 1, 3, '1'); }
+    }
+    for (let x = 0; x < 640; x += 6) R(mg, x, 44, 4, 2, '1'); dither(mg, 0, 0, 640, 30, '1', 0);
+    R(mg, 0, 196, 640, 44, '1'); R(mg, 0, 196, 640, 2, '3'); for (let x = 0; x < 640; x += 10) R(mg, x, 198, 1, 42, '0'); for (let x = 0; x < 640; x += 3) R(mg, x, 200 + (x % 9), 1, 1, '2');
   } else if (th === 'clock') {
     // far: a gallery along the wall: a brass rail on posts, cuckoo clocks on the wall (their doors drawn live), shelves of
     // springs and wheels
@@ -577,6 +600,14 @@ const G = {
       b.t++;
       if (b.t <= 0) continue;   // still in the juggler's hand: not thrown yet, cannot hit
       if (b.k === 'cell') { b.sx -= 0.55; b.x = S.cam.x + b.sx + 2 * Math.sin(b.t / 12); b.y = Math.min(b.y + b.vy, S.C.y - 18); if (Math.abs(b.x - S.C.x) < 16 && b.y > S.C.y - 34 && b.y < S.C.y + 4) { b.gone = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: b.x, y: b.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(b.x, b.y, 10, 'h'); } if (b.sx < -20) b.gone = 1; continue; }
+      if (b.k === 'cog') {
+        if (on && this.inBeam(b.x, b.y - 9, 9)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (this.easy() ? 3 : 6)) { b.gone = 1; this.addScore(100, b.x, b.y - 16); this.sparks(b.x, b.y - 7, 8, 'n'); Chip.sfx('fizz'); continue; } }
+        b.x += b.vx; b.rot += b.vx / 7;
+        const rb = Ph.railBelow(this.L, b.x, b.y - 12); if (rb && rb.y - b.y < 10) { b.y = rb.y; b.vy = 0; } else { b.vy += 0.2; b.y += b.vy; }
+        if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y - 9, 6)) { this.die('ghost'); return; }
+        if (b.x < S.cam.x - 30 || b.y > S.cam.y + PH + 30) b.gone = 1;
+        continue;
+      }
       if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 12 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? (this.easy() ? 2 : 4) : 4)) { b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
       b.x += b.vx + (b.ride ? S.C.vx : 0); b.y += b.vy; b.vy += b.g || 0;   // (ride: drifts at its own pace across the screen, carried along with the house and the cart)
       if (!S.C.inv && S.mode === 'play' && this.hitsCart(b.x, b.y, 3)) { this.die('ghost'); return; }
@@ -588,15 +619,17 @@ const G = {
   /* ---------------- bosses ---------------- */
   bossStart() {
     const S = this.S, L = this.L;
-    S.boss = L.boss === 'ring'
+    S.boss = L.boss === 'clock'
+      ? { k: 'clock', st: 'enter', t: 0, hp: this.easy() ? 260 : 360, max: this.easy() ? 260 : 360, sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
+      : L.boss === 'ring'
       ? { k: 'ring', st: 'enter', t: 0, hp: this.easy() ? 100 : 115, max: this.easy() ? 100 : 115, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'chase', t: 0, hp: 3, max: 3, core: 90, coreMax: 90, wx: S.cam.x - 180, sx: -180, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, dist: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
-    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : 'THE MANOR AWAKES!', c: 'p' });
+    S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : 'THE MANOR AWAKES!', c: 'p' });
   },
   bossReset() {
     const B = this.S.boss;
-    if (B.k === 'ring') { B.st = 'enter'; B.t = 0; B.sx = 360; }
+    if (B.k === 'ring' || B.k === 'clock') { B.st = 'enter'; B.t = 0; B.sx = 360; }
     else if (B.st === 'chase') { B.t = 0; B.wx = this.S.cam.x - 180; }
     else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; }
     B.waitLap = true;
@@ -608,6 +641,7 @@ const G = {
     if (!B.dead && S.frame % 360 === 200 && S.bat < 70) { S.shots.push({ k: 'cell', sx: 230 + rng(S) * 60, x: 0, y: S.cam.y - 10, vx: 0, vy: 0.8, g: 0, t: 0 }); }
     if (B.dead) { B.t2 = (B.t2 || 0) + 1; return; }
     if (B.k === 'ring') return this.stepRing(B);
+    if (B.k === 'clock') return this.stepClock(B);
     return this.stepManor(B);
   },
   stepRing(B) {
@@ -654,6 +688,52 @@ const G = {
       if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
       if (B.t > (this.easy() ? 110 : fast ? 80 : 92)) { B.st = 'closed'; B.t = 0; B.cyc++; }
     }
+  },
+  /* KING CUCKOO (the 2F boss, stage 8 of the 16-stage run): a haunted cuckoo clock that floats over the track. Its
+     weak point is the brass bob of its pendulum, swinging in a wide arc under it: keep the light on the bob as it
+     swings (↑↓ follow it) while it glows. On the hour it strikes: the bob goes dark, the cuckoo bursts out of its door
+     and kicks cogs down onto the rail ahead, and they roll back along it at the cart, to be jumped or lit. A cog is
+     only let go when it can meet the cart on whole rail with room to jump it (like Mr. Midnight's balls). */
+  clockPivot(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 52 }; },
+  clockBob(B) { const p = this.clockPivot(B), L0 = 50; return { x: p.x + Math.sin(B.pa) * L0, y: p.y + Math.cos(B.pa) * L0 }; },
+  stepClock(B) {
+    const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
+    const tx = 196, ty = Math.max(24, csy - 124) + Math.sin(B.t / 46) * 4;
+    // the pendulum: a free swing, kept going (wider and quicker when angry); on the hour it is held still a moment
+    const amp = (fast ? 0.95 : 0.8), per = fast ? 96 : 120;
+    if (B.st !== 'chime') { B.ph = (B.ph || 0) + Math.PI * 2 / per; B.pa = Math.sin(B.ph) * amp; }
+    else B.pa *= 0.9;
+    if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'swing'; B.t = 0; } return; }
+    B.sx += (tx + Math.sin(B.t / 80) * 14 - B.sx) * 0.05; B.sy += (ty - B.sy) * 0.08;
+    const bob = this.clockBob(B), body = { x: S.cam.x + B.sx, y: S.cam.y + B.sy };
+    if (B.st === 'swing') {
+      if (this.inBeam(bob.x, bob.y, 9)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(bob.x + (rng(S) * 12 - 6), bob.y, 2, 'l'); }
+      if (B.hp <= 0) return this.bossDie(B, bob.x, bob.y);
+      if (B.t % 60 === 0) Chip.sfx('tick');
+      if (B.t > (fast ? 200 : 250)) { B.st = 'chime'; B.t = 0; B.cog = fast && hard ? 3 : 2; B.cogT = 0; Chip.sfx('hat'); }
+    } else if (B.st === 'chime') {
+      // the cuckoo bursts out (frames 10..), then kicks the cogs out one by one: each only when it can be met fairly
+      if (B.t === 12) { Chip.sfx('cape'); S.pops.push({ x: body.x - 4, y: body.y - 20, t: 50, n: 'CUCKOO!', c: 'l' }); }
+      if (B.t > 24 && B.cog > 0 && B.t - B.cogT > 26) { const c = this.cogLaunch(); if (c) { S.shots.push(c); B.cog--; B.cogT = B.t; Chip.sfx('toss'); } }
+      if (B.t > 24 + 26 * 3 + 40 || (B.cog === 0 && B.t - B.cogT > 30)) { B.st = 'swing'; B.t = 0; B.cyc++; B.cog = 0; }
+    }
+  },
+  // a cog to roll at the cart: it appears on the rail at the right edge and rolls left along it at COG px a frame. It
+  // must meet the cart on whole rail (no broken rail from 30 frames before to 12 after, as ringFlight), and the rail it
+  // rolls along from the edge to there must be whole too (a cog never falls into a gap on the way). null if not now.
+  cogLaunch() {
+    const S = this.S, L = this.L, COG = 0.9, path = this.cartPath(150), gaps = L.marks.filter(m => m.k === 'gap');
+    const sx = S.cam.x + SW + 8;
+    for (let t = 50; t < 140; t++) {
+      const q = path[t]; if (!q) break;
+      const meet = sx - COG * t; if (Math.abs(meet - q.x) > 6) continue;
+      let ok = true;
+      for (let k = Math.max(0, t - 30); k <= Math.min(path.length - 1, t + 12) && ok; k++) { const p = path[k]; if (p.air || gaps.some(m => m.x + m.w > p.x - 28 && m.x < p.x + 28)) ok = false; }
+      if (!ok || gaps.some(m => m.x + m.w > meet - 20 && m.x < sx + 10)) continue;
+      const rb = Ph.railBelow(L, sx, S.cam.y - 40); if (!rb) continue;
+      return { k: 'cog', x: sx, y: rb.y, vx: -COG, vy: 0, g: 0, t: 0, rot: 0 };
+    }
+    return null;
   },
   stepManor(B) {
     const S = this.S, C = S.C, my = C.y - S.cam.y - 92;
@@ -711,9 +791,9 @@ const G = {
   manorWin(i) { return [{ x: 20, y: 34 }, { x: 76, y: 34 }, { x: 48, y: 14 }][i]; },
   bossDie(B, x, y) {
     const S = this.S; B.dead = 1; B.t2 = 0; S.shots = []; for (const g of S.gh) { if (g.st !== 'caught') { g.st = 'caught'; g.ct = 0; } }
-    this.addScore(B.k === 'ring' ? 10000 : 20000, x, y - 20, 'm'); Chip.stop(); Chip.sfx('bossdie'); S.shake = 30;
+    this.addScore(B.k === 'ring' ? 10000 : B.k === 'clock' ? 15000 : 20000, x, y - 20, 'm'); Chip.stop(); Chip.sfx('bossdie'); S.shake = 30;
     for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; S.fx.push({ k: 'conf', x, y, vx: Math.cos(a) * (1 + (i % 4) * 0.6), vy: Math.sin(a) * (1 + (i % 3) * 0.7) - 1, t: 60 + (i % 5) * 10, c: 'pmxCls'[i % 6] }); }
-    S.pops.push({ x, y: y - 40, t: 120, n: B.k === 'ring' ? 'BRAVO!' : 'THE MANOR FALLS!', c: 'm' });
+    S.pops.push({ x, y: y - 40, t: 120, n: B.k === 'ring' ? 'BRAVO!' : B.k === 'clock' ? "TIME'S UP!" : 'THE MANOR FALLS!', c: 'm' });
     // skip ahead to the last lap so the station comes soon (everything moves together: nothing seen jumps)
     const L = this.L, lapN = Math.floor((S.C.x - L.bossX) / L.lap), jump = Math.max(0, 5 - lapN) * L.lap;
     if (jump) this.shiftWorld(jump);
@@ -1150,6 +1230,17 @@ const G = {
     }
     if (th === 'midway') { // string lights swinging over the midway
       for (let k = 0; k < 6; k++) { const x0 = ((k * 90 - cx * 0.5) % 540 + 540) % 540 - 60; for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); R(g, x, y, 1, 1, '1'); if (i % 2 === 0) R(g, x - 1, y + 1, 3, 3, ((i + k + (f >> 4)) % 4 === 0) ? 'l' : 'pmxC'[(i + k) % 4]); } }
+    } else if (th === 'belfry') {
+      // the bells hang in the arches and swing; on the hour (the boss strikes) they swing wide and ring
+      const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), B = S.boss, ring = B && B.k === 'clock' && B.st === 'chime';
+      for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 160) {
+        const bx = base + x + 91, by = 50 + my; if (bx < -30 || bx > SW + 30) continue;
+        const sw = Math.sin(f / (ring ? 10 : 40) + x) * (ring ? 0.5 : 0.12);
+        R(g, bx - 1, by - 4, 3, 6, '1'); R(g, bx - 10, by - 6, 21, 3, 'e'); R(g, bx - 10, by - 6, 21, 1, 'F');
+        g.save(); g.translate(bx, by); g.rotate(sw);
+        poly(g, [[-5, 0], [5, 0], [8, 14], [14, 24], [-14, 24], [-8, 14]], '1'); poly(g, [[-4, 1], [4, 1], [7, 14], [12, 23], [-12, 23], [-7, 14]], 'n'); poly(g, [[-4, 1], [0, 1], [-2, 14], [-6, 23], [-12, 23], [-7, 14]], 'm'); R(g, -12, 22, 24, 2, 'F'); R(g, -1, 24, 3, 4, '1'); R(g, 0, 24, 1, 3, 'F');
+        g.restore();
+      }
     } else if (th === 'clock') {
       // the grandfather clocks' pendulums swing in step (tick, tock), the cuckoo doors fly open on the hour
       const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15);
@@ -1390,6 +1481,7 @@ const G = {
   drawShot(g, b) {
     const S = this.S, x = b.x - S.cam.x, y = b.y - S.cam.y; if (b.t < 0 && b.k !== 'ball') return;
     if (b.k === 'cell') { const k = (S.frame >> 3) & 1; line(g, x, y - 14, x - 6, y - 6, '8'); line(g, x, y - 14, x + 6, y - 6, '8'); disc(g, x, y - 16, 6, k ? '7' : 'D'); D.spr('battery', x - 4, y - 6); return; }
+    if (b.k === 'cog') { const GC = this._cogC || (this._cogC = []), i = ((Math.floor(-b.rot * 8 / (Math.PI * 2 / 4)) % 8) + 8) % 8, im = GC[i] || (GC[i] = gearCanvas(8, 8, 4, i / 8 * Math.PI * 2 / 4, ['1', 'm', 'l', 'n'])); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - 9 - im.height / 2)); if (b.cap) { R(g, x - 5, y - 20, 10, 2, '1'); R(g, x - 5, y - 20, Math.round(10 * b.cap / (this.easy() ? 3 : 6)), 2, 'l'); } return; }
     if (b.k === 'ball') {
       // where it will come down: a blinking target on the track
       if (b.lx != null) { const tx = Math.round(b.lx - S.cam.x), ty = Math.round(b.ly - S.cam.y) - 2, on = (S.frame >> 2) & 1;
@@ -1405,7 +1497,19 @@ const G = {
     if (B.waitLap) return;
     if (B.dead && B.t2 > 90) return;
     const fl = B.hit && (S.frame & 2);
-    if (B.k === 'ring') {
+    if (B.k === 'clock') {
+      if (B.dead) g.globalAlpha = Math.max(0, 1 - B.t2 / 90);
+      this.drawCuckoo(g, Math.round(B.sx), Math.round(B.sy), B, fl);
+      g.globalAlpha = 1;
+      if (!B.dead && !B.hit && B.st === 'swing' && (S.frame >> 3) & 1 && S.mode === 'play') {
+        const b = this.clockBob(B), tx = Math.round(b.x - S.cam.x) - 13, ty = Math.round(b.y - S.cam.y);
+        fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+        fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+        R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
+        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+      }
+      if (!B.dead) this.bossBar('KING CUCKOO', B.hp / B.max);
+    } else if (B.k === 'ring') {
       const x = Math.round(B.sx), y = Math.round(B.sy), open = B.st === 'open', o = this.ringOpen(B);
       if (B.dead) { g.globalAlpha = Math.max(0, 1 - B.t2 / 90); }
       this.drawMidnight(g, x, y, B, open, o, fl);
@@ -1462,6 +1566,48 @@ const G = {
         else this.bossBar('THE MANOR', B.hp / B.max);
       }
     }
+  },
+  // KING CUCKOO: a carved cuckoo clock house (gabled roof with leaves and a bird, a door for the cuckoo, a dial with
+  // angry eyes and a toothy grin), pine-cone weights on chains, and the pendulum with its brass bob, the weak point
+  drawCuckoo(g, x, y, B, fl) {
+    const S = this.S, f = S.frame, chime = B.st === 'chime', ang = B.hp < B.max / 2;
+    // a ghostly glow round it
+    fill(g, 'v'); for (let yy = -6; yy < 66; yy++) for (let xx = -44; xx <= 44; xx++) { const d = (xx * xx) / 1936 + ((yy - 28) * (yy - 28)) / 1296; if (d < 1 && d > 0.62 && ((xx + yy + (f >> 3)) & 1) === 0 && ((xx >> 1) + yy & 1)) g.fillRect(x + xx, y + yy, 1, 1); }
+    // the weights on their chains (they bob as it floats)
+    for (const [dx, ph] of [[-15, 0], [15, 2]]) { const wy = y + 70 + Math.round(Math.sin(f / 30 + ph) * 3); for (let yy = y + 48; yy < wy; yy += 3) { R(g, x + dx, yy, 1, 2, '9'); } R(g, x + dx - 3, wy, 7, 14, '1'); R(g, x + dx - 2, wy + 1, 5, 12, 'f'); for (let k = 0; k < 4; k++) R(g, x + dx - 2 + (k & 1) * 2, wy + 2 + k * 3, 3, 2, 'e'); R(g, x + dx - 1, wy + 13, 3, 2, '1'); }
+    // the pendulum
+    const p = this.clockPivot(B), b = this.clockBob(B), px = Math.round(p.x - S.cam.x), py = Math.round(p.y - S.cam.y), bx = Math.round(b.x - S.cam.x), by = Math.round(b.y - S.cam.y);
+    line(g, px, py, bx, by, '1', 2); line(g, px, py, bx, by, 'F');
+    const live = B.st === 'swing' && !B.dead;
+    if (live) { fill(g, 'l'); for (let yy = -13; yy <= 13; yy++) for (let xx = -13; xx <= 13; xx++) { const d = Math.hypot(xx, yy); if (d > 9 && d < 13 && ((xx + yy + (f >> 2)) & 1) === 0) g.fillRect(bx + xx, by + yy, 1, 1); } }
+    disc(g, bx, by, 9, '1'); disc(g, bx, by, 8, fl ? '7' : live ? 'm' : 'F'); disc(g, bx - 2, by - 2, 4, fl ? '7' : live ? 'l' : 'n'); disc(g, bx + 2, by + 3, 3, live ? 'n' : 'f');
+    // the ghost in the bob: two eyes and an O mouth (it winces when lit)
+    if (B.hit) { R(g, bx - 4, by - 1, 3, 1, '1'); R(g, bx + 2, by - 1, 3, 1, '1'); R(g, bx - 1, by + 3, 3, 1, '1'); }
+    else { R(g, bx - 4, by - 2, 2, 3, '1'); R(g, bx + 2, by - 2, 2, 3, '1'); R(g, bx - 1, by + 2, 3, 3, '1'); R(g, bx, by + 3, 1, 1, live ? 'q' : 'e'); }
+    // the house: body, carved trim, roof
+    const wob = chime ? Math.round(Math.sin(f / 2) * 1) : 0, X = x + wob;
+    R(g, X - 27, y + 14, 54, 38, '1'); R(g, X - 26, y + 15, 52, 36, fl ? 'E' : 'e'); R(g, X - 26, y + 15, 2, 36, 'F'); R(g, X + 22, y + 15, 4, 36, 'f');
+    for (let i = 0; i < 9; i++) { disc(g, X - 24 + i * 6, y + 51, 3, '1'); disc(g, X - 24 + i * 6, y + 51, 2, i & 1 ? 'F' : 'e'); }
+    poly(g, [[X - 38, y + 18], [X, y - 14], [X + 38, y + 18]], '1'); poly(g, [[X - 34, y + 16], [X, y - 11], [X + 34, y + 16]], 'f'); poly(g, [[X - 30, y + 14], [X, y - 8], [X, y + 14]], 'e');
+    for (let i = 0; i < 6; i++) { const t = i / 5, lx = X - 36 + t * 34, ly = y + 17 - t * 29; disc(g, Math.round(lx), Math.round(ly), 3, 'k'); R(g, Math.round(lx) - 1, Math.round(ly) - 2, 2, 1, 'j'); const rx = X + 36 - t * 34; disc(g, Math.round(rx), Math.round(ly), 3, 'k'); R(g, Math.round(rx), Math.round(ly) - 2, 2, 1, 'j'); }
+    // the carved bird on the roof (its wings flap on the hour)
+    const fw = chime ? ((f >> 2) & 1) * 3 : 0; R(g, X - 3, y - 19, 7, 5, '1'); R(g, X - 2, y - 18, 5, 3, 'F'); R(g, X - 6, y - 21 - fw, 4, 2, 'F'); R(g, X + 3, y - 21 - fw, 4, 2, 'F'); R(g, X + 4, y - 18, 2, 1, 'n');
+    // the cuckoo's door, and the cuckoo bursting out of it on the hour
+    const out = chime ? Math.max(0, Math.min(14, (B.t - 8) * 2, (24 + 26 * 3 + 40 - B.t) * 2)) : 0;
+    R(g, X - 6, y + 1, 12, 12, '1'); R(g, X - 5, y + 2, 10, 10, out ? '0' : 'F');
+    if (!out) { R(g, X - 1, y + 2, 1, 10, '1'); R(g, X - 4, y + 6, 1, 2, 'n'); R(g, X + 2, y + 6, 1, 2, 'n'); }
+    else { const cx0 = X - out; for (let k = 0; k < out; k += 3) R(g, X - k, y + 9 + ((k / 3) & 1), 2, 1, '9'); const op = (f >> 2) & 1;
+      // the cuckoo: a ghost bird, white, red eyes, a beak shrieking open
+      R(g, cx0 - 10, y - 1, 16, 13, '1'); R(g, cx0 - 9, y, 14, 11, '7'); R(g, cx0 - 9, y + 8, 14, 3, '6'); R(g, cx0 + 2, y - 4, 3, 4, '1'); R(g, cx0 + 3, y - 3, 1, 3, '7'); R(g, cx0 - 1, y - 3, 3, 4, '1'); R(g, cx0, y - 2, 1, 3, '7');
+      R(g, cx0 - 7, y + 2, 3, 3, '1'); R(g, cx0 - 6, y + 3, 1, 1, 'p'); poly(g, [[cx0 - 10, y + 4], [cx0 - 19, y + 3 - op * 3], [cx0 - 10, y + 7]], 'n'); poly(g, [[cx0 - 10, y + 7], [cx0 - 17, y + 10 + op * 3], [cx0 - 10, y + 9]], 'o'); R(g, cx0 + 4, y + 6, 4, 3, '6'); }
+    // the dial: brass ring, cream face, the hands spinning, two angry eyes and a grin
+    const dx0 = X, dy0 = y + 31;
+    disc(g, dx0, dy0, 13, '1'); disc(g, dx0, dy0, 12, 'n'); disc(g, dx0, dy0, 10, fl ? '7' : 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(dx0 + Math.cos(a) * 8.5), Math.round(dy0 + Math.sin(a) * 8.5), 1, 1, 'F'); }
+    const eye = ang || chime ? 'p' : 'q';
+    poly(g, [[dx0 - 8, dy0 - 4], [dx0 - 2, dy0 - 1], [dx0 - 3, dy0 + 2], [dx0 - 8, dy0 + 1]], '1'); poly(g, [[dx0 + 8, dy0 - 4], [dx0 + 2, dy0 - 1], [dx0 + 3, dy0 + 2], [dx0 + 8, dy0 + 1]], '1');
+    R(g, dx0 - 6, dy0 - 1, 3, 2, eye); R(g, dx0 + 4, dy0 - 1, 3, 2, eye); R(g, dx0 - 6, dy0 - 1, 1, 1, 'l'); R(g, dx0 + 4, dy0 - 1, 1, 1, 'l');
+    R(g, dx0 - 5, dy0 + 4, 11, 4, '1'); for (let i = 0; i < 4; i++) { R(g, dx0 - 4 + i * 3, dy0 + 4, 2, 2, '7'); R(g, dx0 - 3 + i * 3, dy0 + 6, 1, 2, '7'); }
+    const ma = f / (chime ? 3 : 12), ha = f / 70; line(g, dx0, dy0, dx0 + Math.cos(ma) * 9, dy0 + Math.sin(ma) * 9, '1'); line(g, dx0, dy0, dx0 + Math.cos(ha) * 6, dy0 + Math.sin(ha) * 6, '1', 2); R(g, dx0, dy0, 1, 1, 'n');
   },
   ringOpen(B) { return B.st === 'open' ? B.t : 0; },
   // where the cart will be over the next n frames if the player lets it ride (the real physics on a copy of the cart)
