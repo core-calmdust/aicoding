@@ -26,6 +26,7 @@ const GENRE = {
   zeppelin: 'AIRSHIP SHOOTER', tatan: 'VINE CLIMBER', hook: 'RESCUE ACTION', flare: 'DARK DESCENT', wreck: 'DROP ACTION', rapid: 'RIVER RUN',
   broom: 'FLIGHT DELIVERY',
   snow: 'GUN SHOOTER',
+  penguin: 'BELLY-SLIDE RACE',
   cart: 'MINE CART RUN',
 };
 const BLURB = {
@@ -140,6 +141,22 @@ const BLURB = {
     id: 'Jadilah kapten kapal udara lapis baja ALBATROSS melawan armada langit BLACK SQUALL. Dua menara menembak sendiri; pos yang kena diperbaiki kru yang berlari.',
     hi: 'बख़्तरबंद हवाई जहाज़ ALBATROSS के कप्तान बनें और आसमानी बेड़े BLACK SQUALL से लड़ें। दो तोपें ख़ुद चलती हैं; चोट लगी चौकी को दल दौड़कर ठीक करता है।',
     ar: 'كن قائد المنطاد المدرّع ALBATROSS في مواجهة أسطول السماء BLACK SQUALL. برجان يطلقان تلقائيًا، وإن أُصيب موقع يركض الطاقم لإصلاحه.',
+  },
+  penguin: {
+    ja: '寝坊したペンギンのピーノが、雪崩に追われて氷の峡谷を腹ばいで滑り降りる。魚でダッシュ、クレバスは跳びこえ、海まで逃げきる擬似3D。',
+    en: 'Pino the penguin overslept: now an avalanche chases him down the Ice Canyon on his belly. Fish fuel his dash, crevasses must be jumped, and the sea is the finish.',
+    zh: '睡过头的企鹅皮诺被雪崩追赶，趴着滑下冰峡谷。吃鱼冲刺，跳过冰裂缝，一路逃到大海。伪3D滑行。',
+    'zh-TW': '睡過頭的企鵝皮諾被雪崩追趕，趴著滑下冰峽谷。吃魚衝刺，跳過冰裂縫，一路逃到大海。偽3D滑行。',
+    ko: '늦잠 잔 펭귄 피노가 눈사태에 쫓겨 얼음 협곡을 배로 미끄러져 내려간다. 물고기로 대시하고 크레바스를 뛰어넘어 바다까지 도망치는 의사 3D.',
+    es: 'El pingüino Pino se quedó dormido y ahora un alud lo persigue cañón de hielo abajo, panza en el suelo. Los peces dan turbo, las grietas se saltan y la meta es el mar.',
+    fr: 'Pino le manchot a trop dormi : une avalanche le poursuit dans le canyon de glace, à plat ventre. Les poissons donnent du sprint, on saute les crevasses, la mer est l’arrivée.',
+    pt: 'O pinguim Pino dormiu demais: agora uma avalanche o persegue cânion de gelo abaixo, de barriga. Peixes dão arrancada, fendas se pulam e a chegada é o mar.',
+    de: 'Pinguin Pino hat verschlafen: Jetzt jagt ihn eine Lawine bäuchlings den Eiscanyon hinab. Fische geben Sprint, Spalten werden übersprungen, das Ziel ist das Meer.',
+    ru: 'Пингвин Пино проспал, и теперь лавина гонит его на пузе вниз по ледяному каньону. Рыба даёт рывок, трещины надо перепрыгивать, финиш — море.',
+    tr: 'Penguen Pino uyuya kaldı: şimdi bir çığ onu buz kanyonundan göbek üstü aşağı kovalıyor. Balıklar atılma verir, yarıklar atlanır, bitiş çizgisi deniz.',
+    id: 'Penguin Pino kesiangan: kini longsoran salju mengejarnya meluncur tengkurap menuruni Ngarai Es. Ikan untuk melesat, celah es dilompati, garis finisnya laut.',
+    hi: 'पेंगुइन पीनो देर तक सोता रहा: अब हिमस्खलन उसे पेट के बल बर्फ़ की घाटी में नीचे दौड़ाता है। मछली से छलांग, दरारें कूदो, मंज़िल समुद्र है।',
+    ar: 'نام البطريق بينو أكثر من اللازم، والآن يطارده انهيار ثلجي وهو ينزلق على بطنه في الوادي الجليدي. السمك للاندفاع، والشقوق تُقفز، وخط النهاية هو البحر.',
   },
   broom: {
     ja: '見習い配達魔女ペチカが、ランタン祭りの前の夜の町をほうきで低く飛ぶ。光る輪で時間をかせぎ、手紙の光る窓へ小包を投げる擬似3D。',
