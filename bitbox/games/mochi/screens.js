@@ -9,7 +9,7 @@
      top, her ears and a white flag stick out. YES: she pays a coin into the censer, the bills burn and he flies off.
    - GAME OVER: the same pile; the Mochi King rises laughing behind the clouds, his seal slams GAME OVER on the scene and
      Kurobane perches on the pile. (Without a continue the avalanche plays first.)
-   - THE END: fireworks over the moon, the King eating the new mochi, the cast walking by on the golden clouds.
+   - THE END: fireworks over the moon, Tsukimi pounding mochi with the King turning it, the cast walking by on the golden clouds.
    Cost: everything is a few dozen rects and drawImage calls of small canvases baked once (no pixel loops per frame). */
 (function () {
 'use strict';
@@ -383,18 +383,12 @@ const SCR = {
     if (t > 24) for (let j = Math.max(0, ((t - 24) / 22 | 0) - 4); j * 22 + 24 <= t; j++) this.firework(j, t - 24 - j * 22);
     // the moon and its halo
     K.disc(160, 92, 66, '2'); K.disc(160, 92, 60, '3'); K.disc(160, 92, 54, 'E'); K.disc(158, 90, 52, 'D'); K.disc(150, 80, 10, 'E'); K.disc(184, 106, 7, 'E'); K.disc(176, 70, 5, 'E');
-    // Tsukimi pounding mochi on the moon, the King chewing the first of it
-    const hit = (t >> 4) & 1;
-    D.spr('usu', 142, 106, { s: 2 }); D.spr(hit ? 'usu_mochi_flat' : 'usu_mochi', 148, 96, { s: 2 });
-    const hx = 150, hy = hit ? 84 : 52;
-    for (let i = 0; i <= 12; i++) { const q = i / 12; D.rect(Math.round(134 + (hx + 6 - 134) * q), Math.round(108 + (hy + 8 - 108) * q), 2, 2, i & 1 ? 'c' : 'd'); }
-    D.spr('kine', hx - 8, hy, { s: 2 });
-    D.spr(hit ? 'py_cheer' : 'py_stand', 104, 84, { s: 2 });
-    if (hit && (t & 15) < 5) { K.spark(170, 98, 3, 'D', 'l'); K.spark(184, 92, 2, 'D', 'l'); }
-    D.spr((t >> 3) & 1 ? 'king1' : 'king0', 194, 80 + ((t >> 4) & 1));
-    if ((t % 96) < 40) { const f = t % 96; K.disc(226, 78 - f * 0.4, 2 + (f > 20 ? 1 : 0), 'D'); D.px(225, 77 - f * 0.4, '7'); }
-    // golden clouds drifting across the moon's foot
-    for (let i = 0; i < 4; i++) { const x = ((i * 97 + t * 0.25) % 400) - 40, y = 130 + (i & 1) * 12; for (let k = 0; k < 4; k++) { K.disc(x + k * 12, y - (k === 1 || k === 2 ? 4 : 0), 7, 'n'); K.disc(x + k * 12 - 1, y - 2 - (k === 1 || k === 2 ? 4 : 0), 5, 'm'); } D.rect(x - 6, y + 3, 48, 3, 'n'); }
+    // golden clouds (こあ2 2026-12-15「金の雲の形を以前テコ入れしたようなリアルな感じの雲に」): the banks of GAME OVER's night
+    // (MochiScenery.nightCloud) lit gold by the moon, a far row behind the pounding and a near row in front of its feet
+    this.goldClouds(t, 0);
+    // Tsukimi pounding mochi on the moon, the King turning it between the blows (こあ2 2026-12-15「もっと餅つきしてる感じに」)
+    this.pound(t);
+    this.goldClouds(t, 1);
     // the cast walks by on the clouds: the yokai who paid, Kurobane flying over them with his ledger closed
     const CAST = [['tanuki0', 'tanuki1'], ['wisp0', 'wisp1'], ['daruma0', 'daruma_side'], ['kasa0', 'kasa1'], ['crow0', 'crow1'], ['oni0', 'oni1']];
     const span = 320 + CAST.length * 30 + 60, base = (t * 0.5) % span - CAST.length * 30 - 30;
@@ -418,6 +412,153 @@ const SCR = {
       g.restore(); this.scrollRollers(x0, x1, y0, y1);
     }
   },
+  // the golden cloud banks: layer 0 far (slow, higher, dimmer), layer 1 near (lower, brighter); each wraps round the screen
+  goldClouds(t, layer) {
+    const SC = window.MochiScenery;
+    const L = layer ? [[0, 72, 16, 5], [130, 64, 15, 17], [250, 76, 17, 29]] : [[20, 88, 22, 41], [170, 96, 24, 53], [310, 84, 21, 67]];
+    const pal = layer ? ['n', 'm', 'l', 'D'] : ['o', 'n', 'm', 'l'], v = layer ? 0.3 : 0.15, y0 = layer ? 152 : 142;
+    L.forEach(([x, w, h, seed], i) => {
+      const cv = SC.nightCloud(w, h, seed, pal, i & 1 ? -1 : 1), span = 320 + w + 40;
+      const xx = ((x + t * v) % span + span) % span - w - 20;
+      SC.cloudRows(D.g, cv, xx, y0 - h + (i & 1) * 3, t, i * 1.7 + layer);
+    });
+  },
+  /* the mochi pounding (こあ2 2026-12-15「ENDの餅つきをもっと餅つきしてる感じに」): a real yokogine — a log head on a handle at a
+     right angle — swung by Tsukimi over her shoulder and down flat onto the mochi in the usu; the mochi squashes, clings to
+     the head as it lifts and tears off; at the top of the swing the King wets his paw in the bucket and folds the mochi
+     over; then the next blow. Drawn on a 2-px grid (the sprites' s:2) so the turning kine stays pixel art at every angle.
+     One blow every POUND frames; game.js overSfx plays the pettan on the blow. */
+  pound(t) {
+    const K = BBCard, A = (x, y, w, h, c) => D.rect(x * 2, y * 2, w * 2, h * 2, c), N = SCR.POUND;
+    const c = (t + N - SCR.POUND0) % N, n = Math.floor((t + N - SCR.POUND0) / N);   // c 0 = the blow
+    const ease = (a, b, k) => a + (b - a) * k, io = k => k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+    // the swing: angle of the handle from her paws (0 = pointing right), and where her paws are
+    const TH0 = -0.13, TH1 = -2.4, G0 = [70.5, 57], G1 = [66.5, 55];
+    let th, gk;
+    if (c < 5) th = TH0;
+    else if (c < 11) th = ease(TH0, -0.55, ((c - 5) / 6) ** 2);                     // heaves it off the clinging mochi
+    else if (c < 22) th = ease(-0.55, TH1, K.out((c - 11) / 11));                   // up and over her shoulder
+    else if (c < 36) th = TH1 - Math.sin((c - 22) / 14 * Math.PI) * 0.08;           // the top: a breath while the King turns it
+    else if (c < 46) th = ease(TH1, TH0, ((c - 36) / 10) ** 2.2);                   // down, faster and faster
+    else th = TH0;
+    gk = (TH0 - th) / (TH0 - TH1);
+    const gx = ease(G0[0], G1[0], gk), gy = ease(G0[1], G1[1], gk) + (c < 4 ? 0.6 : 0);
+    const dx = Math.cos(th), dy = Math.sin(th), Lh = 14.5, hx = gx + dx * Lh, hy = gy + dy * Lh;
+    const hit = c < 5 || c >= 46, squash = c < 3 ? 1 : c < 5 ? 0.6 : 0;
+    // the mochi's state: fresh from the fold (a high dome with a crease) until the blow, then pressed flat
+    const UX = 83, RIM = 60, folded = c >= 29 && c < 46, grains = Math.max(0, 6 - n);
+    // the King: behind the usu on the right, his paw in the bucket, then folding the mochi
+    const KX = 97, KY = 50;
+    D.spr(c >= 22 && c < 34 ? 'king1' : 'king0', KX * 2, KY * 2 + 2 + ((t >> 4) & 1));
+    // the bucket of water (temizu) at his feet, and the rabbit
+    const BX = 96, BY = 66;   // a small wooden pail, nearer than the King, at his feet
+    A(BX, BY, 8, 1, '1'); A(BX, BY + 1, 1, 5, '1'); A(BX + 7, BY + 1, 1, 5, '1'); A(BX + 1, BY + 5, 6, 1, '1');
+    A(BX + 1, BY + 1, 6, 4, 'd'); A(BX + 1, BY + 1, 2, 4, 'c'); A(BX + 5, BY + 1, 2, 4, 'e'); A(BX + 1, BY + 2, 6, 1, 'f'); A(BX + 1, BY + 4, 6, 0.5, 'f');
+    A(BX + 1, BY, 6, 1, 'y'); A(BX + 2, BY, 2, 1, 'x');
+    const back = th < -1.7;   // the kine over her shoulder goes behind her head
+    if (back) this.kine(hx, hy, th);
+    D.spr(hit && c < 4 ? 'py_pound1' : 'py_pound', 52 * 2 - (gk > 0.6 ? 2 : 0), 50 * 2 + (c < 4 ? 2 : 0), { s: 2 });
+    // the usu: a wooden mortar, a little nearer than she is (its foot lower), a hollow full of mochi
+    this.usu(UX, RIM);
+    this.mochi(UX, RIM, c, squash, folded, grains, hx, hy, th);
+    this.usuLip(UX, RIM);
+    if (!back) this.kine(hx, hy, th);
+    // her two round paws on the handle
+    for (const q of [0, 2.6]) { const px = Math.round(gx + dx * q - 1), py = Math.round(gy + dy * q - 1); A(px - 0.5, py - 0.5, 3, 3, '1'); A(px, py, 2, 2, '7'); A(px + 1, py + 1, 1, 1, 'E'); }
+    // the King's paw: to the bucket, into the usu (folding), back
+    const kp = this.turnPaw(c, BX, BY, UX, RIM);
+    if (kp) { const [px, py, wet] = kp; A(px, py - 0.5, 3, 3, '1'); A(px - 0.5, py, 4, 2, '1'); A(px, py, 3, 2, 'D'); A(px + 0.5, py + 1.5, 2, 0.5, 'E'); if (wet) { A(px + 1, py, 1, 1, 'x'); if ((t & 3) < 2) A(px + 1, py + 2.5, 0.5, 0.5, 'x'); } }
+    // the blow: a puff of rice flour and drops of water off the mochi, short strokes either side
+    if (c < 10) {
+      const r = K.rnd(n * 7 + 3), k = c / 10;
+      for (let i = 0; i < 8; i++) { const a = -Math.PI * (0.1 + r() * 0.8), sp = 5 + r() * 6, x = UX + Math.cos(a) * sp * k * 1.6, y = RIM - 2 + Math.sin(a) * sp * k + k * k * 6; D.rect(Math.round(x * 2), Math.round(y * 2), i & 1 ? 1 : 2, i & 1 ? 2 : 1, i % 3 ? '7' : 'x'); }
+      if (c < 4) for (const s of [-1, 1]) for (let j = 0; j < 3; j++) A(UX + s * (11 + j * 1.5 + c * 0.5), RIM - 3 + (j - 1) * 2 - c * 0.3, 1, 0.5, 'D');
+    }
+  },
+  // the kine: a log head (9 long, 6 across, its two striking faces end grain) on a handle at a right angle; hx,hy its centre
+  kine(hx, hy, th) {
+    const dx = Math.cos(th), dy = Math.sin(th), ax = -dy, ay = dx, HL = 4.6, HR = 3.1, grid = new Map();
+    const put = (x, y, c, z) => { const k = x + ',' + y, o = grid.get(k); if (!o || z >= o[1]) grid.set(k, [c, z]); };
+    // the handle: from behind her paws to the head
+    const x0 = hx - dx * 17.5, y0 = hy - dy * 17.5;
+    const minx = Math.floor(Math.min(x0, hx) - 6), maxx = Math.ceil(Math.max(x0, hx) + 6), miny = Math.floor(Math.min(y0, hy) - 6), maxy = Math.ceil(Math.max(y0, hy) + 6);
+    const lit = (ax * -0.6 + ay * -0.8) > 0 ? 1 : -1, litH = (dx * -0.6 + dy * -0.8) > 0 ? 1 : -1;
+    for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+      const px = x + 0.5 - hx, py = y + 0.5 - hy, u = px * ax + py * ay, v = px * dx + py * dy;   // u along the head, v along the handle
+      if (Math.abs(u) <= HL && Math.abs(v) <= HR) {
+        const edge = Math.abs(u) > HL - 1 || Math.abs(v) > HR - 1;
+        if (edge) { put(x, y, '1', 2); continue; }
+        const face = Math.abs(u) > HL - 2.2, w = -v * litH / HR;   // the lit side of the log
+        put(x, y, face ? (Math.abs(v) < 1 ? 'b' : 'c') : w > 0.35 ? 'c' : w > -0.35 ? 'd' : 'e', 3); continue;
+      }
+      // the handle (v from -17.5 to the head), 2 wide
+      if (v < -HR + 0.5 && v > -17.5 && Math.abs(u) < 1.9) put(x, y, Math.abs(u) > 1.05 ? '1' : u * lit * -1 > 0 ? 'G' : 'c', 1);
+      else if (v <= -17.5 && v > -18.6 && Math.abs(u) < 1.9) put(x, y, '1', 1);
+    }
+    for (const [k, [c]] of grid) { const i = k.indexOf(','); D.rect(+k.slice(0, i) * 2, +k.slice(i + 1) * 2, 2, 2, c); }
+  },
+  // the usu (art px): a wooden mortar seen a little from above — a 22-across log with a waist, its cut top an ellipse of end
+  // grain round a dark hollow (rim at RIM), lit from the left, the grain running down it, a rope tied round its waist
+  usu(ux, rim) {
+    const A = (x, y, w, h, c) => D.rect(x * 2, y * 2, w * 2, h * 2, c), H = 14, RX = 10, RY = 3;
+    for (let y = 1; y <= H; y++) {
+      const hw = Math.round(RX - Math.sin(y / H * Math.PI) * 1.5), x0 = ux - hw, yy = rim + y;
+      A(x0 - 1, yy, hw * 2 + 2, 1, '1');
+      if (y === H) continue;
+      for (let x = 0; x < hw * 2; x++) { const k = (x + 0.5) / (hw * 2); A(x0 + x, yy, 1, 1, k < 0.16 ? 'b' : k < 0.34 ? 'c' : k < 0.74 ? 'd' : 'e'); }
+      for (const gx of [-6, -1, 4, 8]) if ((y + gx) % 4) A(ux + Math.round(gx * hw / RX), yy, 1, 1, gx < -3 ? 'd' : 'e');   // the grain
+      if (y === 7 || y === 8) { A(x0, yy, hw * 2, 1, y === 7 ? 'F' : 'f'); for (let x = (y & 1); x < hw * 2; x += 3) A(x0 + x, yy, 1, 1, y === 7 ? 'E' : 'F'); }   // the rope
+    }
+    // the cut top: an ellipse of pale end grain with a ring or two, the hollow in it
+    for (let y = -RY; y <= RY; y++) {
+      const w = Math.round(Math.sqrt(1 - (y / (RY + 0.5)) ** 2) * (RX + 0.5)); A(ux - w - 1, rim + y, w * 2 + 2, 1, '1');
+      const wi = Math.round(Math.sqrt(Math.max(0, 1 - (y / (RY + 0.5)) ** 2)) * (RX - 0.5)); A(ux - wi, rim + y, wi * 2, 1, y < 0 ? 'b' : 'G');
+    }
+    for (let y = -2; y <= 1; y++) { const w = Math.round(Math.sqrt(Math.max(0, 1 - ((y + 0.5) / 2.5) ** 2)) * 7.5); if (w > 0) A(ux - w, rim + y, w * 2, 1, y < 0 ? 'f' : 'e'); }
+  },
+  // the front of the rim, over the bottom of the mochi
+  usuLip(ux, rim) {
+    const A = (x, y, w, h, c) => D.rect(x * 2, y * 2, w * 2, h * 2, c);
+    A(ux - 8, rim + 2, 16, 1, 'G'); A(ux - 4, rim + 2, 8, 1, 'a'); A(ux - 10, rim + 3, 20, 1, '1');
+  },
+  // the mochi in the hollow: pressed flat by the blow, pulled up after the head as it lifts, folded into a dome by the King
+  mochi(ux, rim, c, squash, folded, grains, hx, hy, th) {
+    const A = (x, y, w, h, c2) => D.rect(x * 2, y * 2, w * 2, h * 2, c2);
+    let rx = folded ? 6.4 : 7.6, ry = folded ? 4.6 : 3.2;
+    if (squash) { rx += squash * 2; ry -= squash * 1; }
+    const cy = rim + 1.5;
+    for (let y = -Math.ceil(ry) - 1; y <= 0; y++) {
+      const yy = (y + 0.5) / (ry + 0.5), w = Math.sqrt(Math.max(0, 1 - yy * yy)) * (rx + 0.5);
+      if (w < 0.5) continue;
+      const x0 = Math.round(ux - w), x1 = Math.round(ux + w);
+      A(x0, cy + y, x1 - x0, 1, '1');
+      if (x1 - x0 > 2 && y > -Math.ceil(ry) - 1) A(x0 + 1, cy + y, x1 - x0 - 2, 1, y > -1.5 ? 'E' : y > -ry * 0.45 ? 'D' : '7');
+    }
+    if (folded && ry > 3) { A(ux - 3, cy - 2, 5, 1, 'E'); A(ux + 2, cy - 3, 2, 1, 'E'); }   // the crease of the fold
+    A(ux - Math.round(rx * 0.45), cy - Math.round(ry * 0.8) - 0.5, 2, 1, '7');           // its shine
+    for (let i = 0; i < grains; i++) { const x = ux - rx + 2 + ((i * 5 + 3) % Math.max(3, Math.floor(rx * 2 - 3))), y = cy - 1 - (i % 2); A(x, y, 1, 1, 'E'); }   // rice grains, fewer each blow
+    // clinging to the lifting kine: a strand from the mochi to the striking face, thinning, then torn off
+    if (c >= 5 && c < 12) {
+      const fx = hx + -Math.sin(th) * 4.6, fy = hy + Math.cos(th) * 4.6, k = (c - 5) / 7, th2 = Math.max(1, 4 - k * 4);
+      const sx = ux + 1, sy = cy - ry, n = Math.ceil(Math.hypot(fx - sx, fy - sy));
+      if (c < 11) for (let i = 0; i <= n; i++) { const q = i / n, x = sx + (fx - sx) * q, y = sy + (fy - sy) * q, w = Math.max(1, Math.round(th2 * (1 - Math.sin(q * Math.PI) * 0.6))); A(Math.round(x - w / 2) - 0.5, Math.round(y), w + 1, 1, '1'); A(Math.round(x - w / 2), Math.round(y), w, 1, q > 0.5 ? 'D' : '7'); }
+      else { A(sx - 1, sy - 2, 3, 2, '1'); A(sx - 0.5, sy - 1.5, 2, 1, '7'); }   // torn: the end snaps back
+    }
+  },
+  // the King's paw (art px) for this frame of the pounding, or null: dipped in the bucket, then into the usu to fold, then home
+  turnPaw(c, bx, by, ux, rim) {
+    const HOME = [99, 61], DIP = [bx + 3, by], IN = [ux + 3, rim - 2], OUT = [ux - 4, rim - 3];
+    const L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    if (c < 14 || c >= 38) return null;
+    let p, wet = c >= 18;
+    if (c < 17) p = L(HOME, DIP, (c - 14) / 3);
+    else if (c < 19) p = [DIP[0], DIP[1] + 1];
+    else if (c < 24) p = L(DIP, IN, BBCard.out((c - 19) / 5));
+    else if (c < 29) p = L(IN, OUT, (c - 24) / 5).map((v, i) => i ? v - Math.sin((c - 24) / 5 * Math.PI) * 2.5 : v);   // lifts the far edge over
+    else if (c < 32) p = OUT;
+    else p = L(OUT, HOME, (c - 32) / 6);
+    return [Math.round(p[0]), Math.round(p[1]), wet];
+  },
   // one firework (j: which, f: frames since it went up): a rising spark, then a ring of embers that droop and fade
   firework(j, f) {
     const r = BBCard.rnd(j * 31 + 5), side = j & 1, x = side ? 236 + r() * 70 : 14 + r() * 70, y = 26 + r() * 60, cols = [['m', 'l', 'n'], ['p', 's', 'q'], ['x', '6', 'y'], ['g', 'B', 'h'], ['w', 's', 'u']][(j * 3) % 5];
@@ -434,5 +575,6 @@ const SCR = {
     }
   },
 };
+SCR.POUND = 56; SCR.POUND0 = 48;   // one blow every 56 frames, the first 48 frames in (game.js overSfx)
 window.MochiScreens = SCR;
 })();
