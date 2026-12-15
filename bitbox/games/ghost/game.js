@@ -380,12 +380,162 @@ function clockMid(mg) {
   fill(mg, 'e'); for (let yy = 189; yy < 205; yy++) for (let xx = -(yy - 188) * 0.7; xx <= (yy - 188) * 0.7; xx++) if (((Math.round(xx) + yy) & 1) === 0 && (yy % 2 === 0)) mg.fillRect(bx + 42 + Math.round(xx), yy, 1, 1);
   R(mg, bx - 4, 170, 30, 3, '0'); R(mg, bx - 3, 170, 28, 1, 'e'); for (let k = 0; k < 5; k++) { R(mg, bx + k * 5, 173, 1, 8 + (k % 3) * 2, '9'); R(mg, bx + k * 5 - 1, 173, 3, 2, '0'); }
 }
+// THE HAUNTED MANOR's grounds (stage 16), drawn again with detail (こあ 2026-12-15「新ステージはそういう面で見直し」):
+// a storm over the estate. Sky: torn storm clouds lit from below by a moon half lost in them. Far: the estate's ridge,
+// its broken boundary wall, a glasshouse with smashed panes, a gazebo with a lamp still burning, a stone bridge over a
+// gully, and dead trees and a cypress walk against the sky. Mid: the iron railings along the drive with stone gate
+// piers and urns, gnarled dead oaks, overgrown topiary, a dry fountain with a hooded figure, lamp posts, leaves.
+// a bank of storm cloud: lumps along its top, a lit rim where it faces the moon (mx, my), its belly dark and ragged
+function stormCloud(g, x0, y0, w, h, seed, mx, my, tone) {
+  const [body, rim, belly] = tone || ['2', '4', '1'];
+  const top = []; for (let x = 0; x < w; x++) { const u = x / w; top.push(Math.round(y0 + h * 0.55 - Math.sin(u * Math.PI) * h * 0.55 - Math.sqrt(Math.max(0, Math.sin(x / (8 + seed % 5) + seed))) * h * 0.3)); }
+  for (let x = 0; x < w; x++) { const yt = top[x], yb = y0 + h - Math.round(Math.abs(Math.sin(x / 7 + seed * 3)) * 4 + hsh(x >> 2, seed) * 3); if (yb <= yt) continue;
+    R(g, x0 + x, yt, 1, yb - yt, body);
+    const d = Math.hypot(x0 + x - mx, yt - my), lit = d < 110 ? 2 : d < 170 ? 1 : 0;
+    if (lit) { R(g, x0 + x, yt, 1, 1, lit === 2 ? '5' : rim); if (lit === 2 && (x & 1)) R(g, x0 + x, yt + 1, 1, 1, rim); }
+    for (let y = yb - 4; y < yb; y++) if (((x + y) & 1) === 0) R(g, x0 + x, y, 1, 1, belly);
+    if (hsh(x, seed + 7) < 0.12) R(g, x0 + x, yt + 3 + ((x * 7) % Math.max(1, yb - yt - 6)), 1, 1, belly); }
+}
+// a dead tree, gnarled: each limb splits in two or three, thinning; the side towards the moon (up-right) catches a rim
+function deadLimb(g, x, y, a, len, w, depth, seed, rim) {
+  const segs = 3; let px = x, py = y;
+  for (let s = 0; s < segs; s++) { const aa = a + (hsh(seed, s + depth * 7) - 0.5) * 0.5, nx = px + Math.cos(aa) * len / segs, ny = py + Math.sin(aa) * len / segs;
+    if (rim) line(g, px + 1, py - 1, nx + 1, ny - 1, rim, Math.max(1, w)); line(g, px, py, nx, ny, '0', Math.max(1, w)); px = nx; py = ny; }
+  if (depth <= 0 || len < 5) { if (hsh(seed, 91) < 0.5) line(g, px, py, px + Math.cos(a - 0.6) * 3, py + Math.sin(a - 0.6) * 3, '0'); return; }
+  const n = hsh(seed, 3) < 0.35 ? 3 : 2;
+  for (let i = 0; i < n; i++) { const sp = n === 3 ? (i - 1) * 0.55 : (i ? 0.42 : -0.48); deadLimb(g, px, py, a + sp + (hsh(seed, i + 11) - 0.5) * 0.3, len * (0.62 + hsh(seed, i + 5) * 0.16), w - 1, depth - 1, seed * 3 + i + 1, rim); }
+}
+function deadTree(g, x, yb, h, seed, rim) {
+  const tw = Math.max(2, Math.round(h / 14));
+  // roots spreading into the ground, the trunk leaning a little, a hollow
+  for (const s of [-1, 1]) { line(g, x, yb - 3, x + s * (tw + 6), yb + 1, '0', 2); line(g, x + s * 2, yb - 5, x + s * (tw + 3), yb, '0', 2); }
+  deadLimb(g, x, yb, -Math.PI / 2 + (hsh(seed, 1) - 0.5) * 0.2, h * 0.45, tw, 0, seed, rim);
+  const ty = yb - h * 0.45, tx = x + Math.cos(-Math.PI / 2 + (hsh(seed, 1) - 0.5) * 0.2) * h * 0.45;
+  deadLimb(g, tx, ty, -Math.PI / 2 - 0.55, h * 0.42, tw - 1, 3, seed + 1, rim); deadLimb(g, tx, ty, -Math.PI / 2 + 0.5, h * 0.46, tw - 1, 3, seed + 2, rim); deadLimb(g, tx, ty + 6, -Math.PI / 2 + 1.15, h * 0.3, tw - 2, 2, seed + 3, rim);
+  if (h > 60) { disc(g, x + 1, yb - h * 0.22, 2, '1'); R(g, x, yb - h * 0.22 - 3, 3, 1, '1'); }
+}
+function manorSky(sg) {
+  stars(sg, 70, 34, 9);
+  moon(sg, 236, 50, 15);
+  // the clouds: high torn streaks across the moon, then the heavy banks lower down, darker as they go
+  stormCloud(sg, -20, 20, 150, 22, 3, 236, 50, ['1', '3', '0']);
+  stormCloud(sg, 196, 54, 120, 16, 5, 236, 50, ['2', '4', '1']);
+  stormCloud(sg, 250, 26, 90, 12, 8, 236, 50, ['2', '4', '1']);
+  stormCloud(sg, 60, 60, 140, 26, 11, 236, 50, ['1', '3', '0']);
+  stormCloud(sg, -30, 84, 200, 38, 13, 236, 50, ['I', '3', '1']);
+  stormCloud(sg, 150, 80, 200, 40, 17, 236, 50, ['I', '3', '1']);
+  for (let x = 0; x < 320; x++) { const y = 118 + Math.round(Math.sin(x / 23) * 3); dither(sg, x, y, 1, 30, '1', x); R(sg, x, y + 30, 1, 100, '1'); }
+  // a pale shaft of moonlight down through a gap
+  fill(sg, '3'); for (let y = 70; y < 150; y++) { const w = 6 + (y - 70) * 0.25, x0 = 222 + (y - 70) * 0.3; for (let x = Math.round(x0); x < x0 + w; x++) if (((x + y) & 3) === 0) sg.fillRect(x, y, 1, 1); }
+}
+function manorFar(fg) {
+  const ridge = x => 152 - Math.round(Math.sin(x / 640 * Math.PI * 2) * 10 + Math.sin(x / 640 * Math.PI * 6 + 1) * 5 + Math.sin(x / 29) * 1.2);
+  for (let x = 0; x < 640; x++) { const y = ridge(x); R(fg, x, y, 1, 240 - y, '1'); R(fg, x, y, 1, 1, '2'); if (hsh(x, 41) < 0.3) R(fg, x, y - 1, 1, 1, '1'); }
+  // the boundary wall along the ridge: coped stone with piers, fallen in places
+  for (let x = 0; x < 640; x++) { const y = ridge(x), gap = (x > 150 && x < 176) || (x > 452 && x < 470); if (gap) { if (hsh(x, 3) < 0.5) R(fg, x, y - 2, 1, 2, '2'); continue; }
+    R(fg, x, y - 7, 1, 7, '2'); R(fg, x, y - 8, 1, 1, '3'); if ((x >> 2) % 3 === 0 && hsh(x >> 2, 9) < 0.4) R(fg, x, y - 5, 1, 1, '1'); if (x % 32 === 0) { R(fg, x - 2, y - 11, 5, 11, '2'); R(fg, x - 3, y - 12, 7, 1, '3'); disc(fg, x, y - 14, 1, '2'); } }
+  // the glasshouse: a cast-iron frame, arched roof, panes catching the moon, some smashed
+  { const gx = 92, y0 = ridge(gx) - 6, w = 64, h = 22;
+    R(fg, gx - w / 2, y0 - h, w, h, '1'); for (let i = 0; i <= w; i += 4) R(fg, gx - w / 2 + i, y0 - h, 1, h, '3');
+    for (let r = 0; r <= 1; r++) for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI, x = gx + Math.cos(t) * (w / 2 - r * 6), y = y0 - h - Math.sin(t) * (14 - r * 4); R(fg, x, y, 1, 1, '3'); }
+    for (let yy = 0; yy < 14; yy++) { const hw = Math.round(Math.sqrt(1 - (yy / 14) ** 2) * (w / 2)); for (let x = gx - hw + 1; x < gx + hw; x++) if ((x + yy) % 4 === 0 && hsh(x, yy) < 0.8) R(fg, x, y0 - h - yy, 1, 1, hsh(yy, x) < 0.2 ? '5' : '2'); }
+    for (let i = 2; i < w; i += 4) for (let yy = 2; yy < h - 2; yy += 5) { const k = hsh(i, yy + 1); if (k < 0.18) continue; R(fg, gx - w / 2 + i, y0 - h + yy, 3, 4, k < 0.3 ? '4' : '2'); if (k > 0.85) R(fg, gx - w / 2 + i, y0 - h + yy, 1, 1, '6'); }
+    R(fg, gx - 4, y0 - 12, 8, 12, '0'); R(fg, gx - w / 2 - 2, y0 - 1, w + 4, 2, '2'); }
+  // the gazebo on its knoll: an ogee roof with a finial, slim posts, a lamp left burning
+  { const zx = 300, y0 = ridge(zx) - 4; poly(fg, [[zx - 18, y0 - 22], [zx, y0 - 40], [zx + 18, y0 - 22]], '1'); poly(fg, [[zx - 16, y0 - 23], [zx, y0 - 38], [zx + 16, y0 - 23]], '2');
+    R(fg, zx, y0 - 45, 1, 6, '2'); disc(fg, zx, y0 - 46, 1, '3'); R(fg, zx - 19, y0 - 23, 38, 2, '3');
+    for (let k = -2; k <= 2; k++) R(fg, zx + k * 8, y0 - 21, 1, 19, '2'); R(fg, zx - 18, y0 - 8, 36, 1, '2'); for (let k = -17; k < 18; k += 3) R(fg, zx + k, y0 - 7, 1, 5, '2');
+    R(fg, zx - 2, y0 - 19, 4, 5, 'f'); R(fg, zx - 1, y0 - 18, 2, 3, 'm'); for (const [dx, dy] of [[-4, -17], [4, -17], [-3, -21], [3, -21], [-3, -13], [3, -13], [0, -22], [0, -12]]) R(fg, zx + dx, y0 + dy, 1, 1, 'n'); R(fg, zx - 22, y0 - 2, 44, 2, '2'); }
+  // the stone bridge over the gully: three arches, a parapet, a lantern at each end
+  { const bx = 470, by = ridge(bx) - 8;
+    for (let x = bx - 50; x < bx + 50; x++) { R(fg, x, by - 6, 1, 4, '2'); if (x % 3 === 0) R(fg, x, by - 7, 1, 1, '3'); }
+    R(fg, bx - 50, by - 2, 100, 14, '2'); for (const ax of [-30, 0, 30]) for (let a = 0; a <= 20; a++) { const t = a / 20 * Math.PI, hw = Math.round(Math.cos(t) * 11); R(fg, bx + ax + hw, by + 12 - Math.round(Math.sin(t) * 10), 1, 30, '0'); }
+    for (const ax of [-30, 0, 30]) { R(fg, bx + ax - 11, by + 2, 22, 1, '3'); for (let i = -10; i <= 10; i += 5) R(fg, bx + ax + i, by + 1, 1, 2, '3'); }
+    for (const ex of [-50, 50]) { R(fg, bx + ex - 1, by - 16, 3, 10, '2'); R(fg, bx + ex - 2, by - 19, 5, 3, '1'); R(fg, bx + ex - 1, by - 18, 3, 2, 'm'); } }
+  // cypresses along the walk, dead trees against the sky
+  const cyp = (x, h) => { const y0 = ridge(x) - 2; for (let yy = 0; yy < h; yy++) { const w = Math.round(Math.sin(Math.min(1, yy / h * 1.2) * Math.PI) * h / 10 + 1); R(fg, x - w, y0 - h + yy, w * 2 + 1, 1, '0'); if (yy % 3 === 1) R(fg, x + w, y0 - h + yy, 1, 1, '2'); } };
+  for (const [x, h] of [[200, 30], [212, 24], [224, 30], [236, 24], [560, 34], [574, 26]]) cyp(x, h);
+  for (const [x, h, s] of [[30, 46, 5], [390, 54, 8], [620, 40, 12], [255, 30, 15]]) deadTree(fg, x, ridge(x), h, s, '2');
+  // crows on the wall
+  for (const x of [40, 52, 334, 530]) { const y = ridge(x) - 9; R(fg, x, y - 2, 3, 2, '0'); R(fg, x + 2, y - 3, 2, 1, '0'); R(fg, x - 1, y - 1, 1, 1, '0'); }
+}
+function manorMid(mg) {
+  // the ground along the drive: wet grass, leaves, gravel catching the moon
+  R(mg, 0, 216, 640, 24, 'k'); for (let x = 0; x < 640; x += 2) { const h = 1 + Math.floor(hsh(x, 77) * 4); R(mg, x, 216 - h, 1, h, hsh(77, x) < 0.5 ? 'j' : 'k'); }
+  for (let i = 0; i < 70; i++) { const x = Math.floor(hsh(i, 5) * 640), y = 218 + Math.floor(hsh(5, i) * 20); R(mg, x, y, 2, 1, i % 3 ? 'd' : 'n'); if (i % 4 === 0) R(mg, x + 1, y - 1, 1, 1, 'e'); }
+  for (let x = 0; x < 640; x += 3) if (hsh(x, 19) < 0.4) R(mg, x, 228 + (x % 7), 1, 1, '9');
+  // dead oaks first (behind the railings)
+  deadTree(mg, 84, 216, 150, 21, '2'); deadTree(mg, 436, 216, 128, 33, '2');
+  // a crow on a limb of each, and a rope swing gone to rot on the first
+  for (const [x, y] of [[118, 120], [470, 108]]) { R(mg, x - 2, y - 3, 5, 3, '0'); R(mg, x + 2, y - 5, 3, 2, '0'); R(mg, x + 4, y - 4, 2, 1, 'n'); R(mg, x - 4, y - 2, 2, 1, '0'); R(mg, x - 1, y, 1, 2, '0'); }
+  line(mg, 60, 130, 58, 196, '9'); line(mg, 74, 128, 72, 196, '9'); R(mg, 55, 196, 20, 2, 'e'); R(mg, 55, 196, 20, 1, 'd');
+  // overgrown topiary: a peacock gone shaggy and a pair of cones on the lawn
+  const shrub = (x, y, w, h, cone) => { for (let yy = 0; yy < h; yy++) { const k = yy / h, hw = Math.round(cone ? w / 2 * k + 1 : Math.sin(Math.max(0.15, k) * Math.PI) * w / 2); for (let xx = -hw; xx <= hw; xx++) { const c = xx > hw - 2 ? 'j' : hsh(x + xx, yy) < 0.07 ? 'i' : hsh(yy, x + xx) < 0.12 ? 'j' : 'k'; R(mg, x + xx, y + yy, 1, 1, c); } }
+    for (let i = 0; i < 10; i++) { const a = hsh(i, x) * Math.PI, sx = x + Math.cos(a) * w * 0.5, sy = y + h * 0.4 - Math.sin(a) * h * 0.5; line(mg, sx, sy, sx + (hsh(x, i) - 0.5) * 6, sy - 3 - hsh(i, i) * 4, 'k'); } };
+  shrub(250, 180, 30, 36, false); shrub(242, 158, 12, 24, false); R(mg, 247, 152, 6, 3, 'k'); R(mg, 252, 150, 3, 3, 'j');
+  shrub(560, 176, 16, 40, true); shrub(586, 184, 12, 32, true); R(mg, 556, 214, 26, 2, '9');
+  // the dry fountain: a stepped basin, a cracked bowl on a stem, a hooded stone figure with an urn, stains of old water
+  { const fx = 330; R(mg, fx - 34, 204, 68, 12, '9'); R(mg, fx - 34, 204, 68, 2, '8'); R(mg, fx - 30, 206, 60, 1, '6'); R(mg, fx - 34, 214, 68, 2, '3'); for (let x = fx - 32; x < fx + 32; x += 9) R(mg, x, 207, 1, 6, '3');
+    poly(mg, [[fx - 18, 182], [fx + 18, 182], [fx + 10, 190], [fx - 10, 190]], '9'); R(mg, fx - 18, 182, 36, 2, '8'); R(mg, fx - 4, 190, 8, 14, '3'); R(mg, fx - 3, 190, 2, 14, '9'); line(mg, fx + 6, 183, fx + 9, 189, '2');
+    poly(mg, [[fx - 7, 181], [fx - 5, 158], [fx, 150], [fx + 5, 158], [fx + 7, 181]], '3'); poly(mg, [[fx - 5, 181], [fx - 3, 160], [fx, 153], [fx + 1, 160], [fx, 181]], '9');
+    disc(mg, fx, 155, 3, '3'); R(mg, fx - 1, 155, 2, 3, '1'); R(mg, fx - 9, 162, 4, 6, '9'); R(mg, fx - 10, 161, 6, 2, '8'); R(mg, fx - 10, 167, 6, 1, '3');
+    for (let y = 162; y < 181; y += 2) R(mg, fx + 3, y, 1, 1, '2'); for (let x = fx - 16; x < fx + 16; x += 5) R(mg, x, 191 + (x & 3), 1, 3, 'k'); }
+  // the railings along the drive: spear-headed bars, two rails, scrollwork at the foot; stone piers with urns; a bent bar or two
+  for (let x = 0; x < 640; x += 5) { const lean = (x > 380 && x < 400) ? Math.round((x - 380) / 6) : 0, gone = x > 536 && x < 552; if (gone) continue;
+    line(mg, x, 214, x + lean, 192, '0'); R(mg, x - 1 + lean, 190, 3, 1, '0'); R(mg, x + lean, 188, 1, 2, '0'); R(mg, x + lean + 1, 191, 1, 22, '2'); }
+  for (let x = 0; x < 640; x++) if (!(x > 536 && x < 552)) { R(mg, x, 196, 1, 2, '0'); R(mg, x, 209, 1, 2, '0'); if (x % 5 === 2) { R(mg, x - 1, 211, 1, 1, '0'); R(mg, x + 1, 211, 1, 1, '0'); } R(mg, x, 196, 1, 1, '2'); }
+  for (const px of [20, 180, 340 + 60, 500, 620]) { R(mg, px - 7, 176, 14, 40, '3'); R(mg, px - 6, 176, 3, 40, '9'); R(mg, px + 5, 176, 2, 40, '2'); for (let y = 182; y < 214; y += 7) R(mg, px - 7, y, 14, 1, '2');
+    R(mg, px - 9, 172, 18, 4, '9'); R(mg, px - 9, 172, 18, 1, '8'); R(mg, px - 3, 168, 6, 4, '3'); disc(mg, px, 162, 5, '3'); disc(mg, px - 1, 161, 3, '9'); R(mg, px - 6, 160, 12, 1, '2'); R(mg, px - 1, 155, 2, 3, '3');
+    R(mg, px + 3, 185, 2, 8, 'j'); R(mg, px + 4, 192, 2, 10, 'k'); }
+  // lamp posts by the drive (their flames flicker in drawAmbient: manorLamps)
+  for (const lx of [140, 470, 600]) { R(mg, lx - 1, 150, 3, 66, '0'); R(mg, lx, 150, 1, 66, '2'); R(mg, lx - 3, 212, 7, 4, '0'); line(mg, lx, 156, lx + 6, 152, '0'); R(mg, lx - 4, 140, 9, 2, '0'); poly(mg, [[lx - 4, 140], [lx, 134], [lx + 4, 140]], '0');
+    R(mg, lx - 3, 142, 7, 8, '0'); R(mg, lx - 2, 143, 5, 6, 'n'); R(mg, lx - 1, 144, 3, 4, 'm'); R(mg, lx, 145, 1, 2, 'l'); R(mg, lx - 4, 150, 9, 1, '0'); }
+}
+// STAR COASTER (stage 10), drawn again with detail (こあ 2026-12-15「新ステージはそういう面で見直し」): a ringed planet
+// and a faint nebula in the sky; out on the cloud sea, an observatory on its own cloud island with its telescope out
+// and a star beacon tower; by the track, star signs in bulb-studded frames on braced posts and little star lamps.
+function star5(g, x, y, r, c, r2) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 2, b = a + Math.PI / 5; poly(g, [[x, y], [x + Math.cos(a) * r, y + Math.sin(a) * r], [x + Math.cos(b) * (r2 || r * 0.42), y + Math.sin(b) * (r2 || r * 0.42)]], c); poly(g, [[x, y], [x + Math.cos(b) * (r2 || r * 0.42), y + Math.sin(b) * (r2 || r * 0.42)], [x + Math.cos(a + Math.PI * 0.4) * r, y + Math.sin(a + Math.PI * 0.4) * r]], c); } }
+function starSky(sg) {
+  // a soft nebula, violet and teal, along the Milky Way
+  for (let i = 0; i < 700; i++) { const x = Math.floor(hsh(i, 171) * 200) + 10, y = Math.round(52 + x * 0.35 + (hsh(171, i) - 0.5) * 34 * Math.sin(x / 200 * Math.PI)); if (((x + y) & 1) === 0) R(sg, x, y, 1, 1, i % 3 ? 'I' : i % 2 ? 'H' : 'A'); }
+  // the ringed planet: banded, shaded away from the moon, the ring in front crossing it
+  const px = 70, py = 44, r = 13;
+  for (let a = 0; a < 200; a++) { const t = a / 200 * Math.PI * 2, x = Math.round(px + Math.cos(t) * 26), y = Math.round(py + Math.sin(t) * 6 - Math.cos(t) * 3); if (Math.sin(t) < 0) R(sg, x, y, 1, 1, '5'); }
+  for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -w; dx <= w; dx++) { const band = Math.floor((dy + r + Math.round(dx * 0.25)) / 4) % 4, sh = dx + dy * 0.3 < -r * 0.45; R(sg, px + dx, py + dy, 1, 1, sh ? (band & 1 ? 'v' : 'H') : ['w', 'u', 'w', 's'][band]); } }
+  for (let a = 0; a < 200; a++) { const t = a / 200 * Math.PI * 2, x = Math.round(px + Math.cos(t) * 26), y = Math.round(py + Math.sin(t) * 6 - Math.cos(t) * 3); if (Math.sin(t) >= 0) { R(sg, x, y, 1, 1, '6'); if (a % 3) R(sg, x, y + 1, 1, 1, '4'); } }
+  R(sg, px + 6, py - 9, 2, 1, 'D');
+}
+function starFar(fg) {
+  // the observatory on a cloud island: a domed tower, the dome's slit open and the telescope out, a lit door and window
+  const isle = (x, y, w) => { for (let i = 0; i <= w; i += 5) { const rr = 5 + Math.round(Math.sin(i / w * Math.PI) * 7 + hsh(i, x) * 3); disc(fg, x + i, y, rr, '3'); disc(fg, x + i - 1, y - 1, rr - 1, '4'); } for (let i = 0; i <= w; i += 3) { R(fg, x + i, y + 4, 3, 3, '3'); if (hsh(i, w) < 0.5) R(fg, x + i, y - 8 + Math.round(hsh(w, i) * 3), 1, 1, '5'); } };
+  { const ox = 150, oy = 160; isle(ox - 34, oy + 6, 70);
+    R(fg, ox - 12, oy - 28, 24, 30, '1'); R(fg, ox - 11, oy - 27, 22, 28, '2'); R(fg, ox - 11, oy - 27, 3, 28, '3'); for (let y = oy - 22; y < oy; y += 5) R(fg, ox - 11, y, 22, 1, '1');
+    for (let dy = 0; dy <= 14; dy++) { const w = Math.round(Math.sqrt(1 - (dy / 14) ** 2) * 15); R(fg, ox - w, oy - 28 - dy, w * 2, 1, dy > 12 ? '1' : '5'); R(fg, ox - w, oy - 28 - dy, 2, 1, '6'); R(fg, ox + w - 3, oy - 28 - dy, 3, 1, '4'); }
+    R(fg, ox + 2, oy - 42, 4, 14, '1'); line(fg, ox + 3, oy - 36, ox + 18, oy - 50, '9', 3); line(fg, ox + 3, oy - 37, ox + 18, oy - 51, '8'); R(fg, ox + 17, oy - 53, 4, 4, '9');
+    R(fg, ox - 16, oy - 29, 32, 2, '1'); R(fg, ox - 4, oy - 10, 7, 12, '1'); R(fg, ox - 3, oy - 9, 5, 11, 'n'); R(fg, ox - 2, oy - 8, 3, 9, 'm'); R(fg, ox - 9, oy - 21, 4, 5, 'm'); R(fg, ox + 5, oy - 21, 4, 5, 'n');
+    for (let i = 0; i < 6; i++) R(fg, ox - 30 + i * 3, oy - 2 - i, 3, 1, '2'); }
+  // the star beacon: a slim lattice tower on its own cloud with a great star lamp at the top
+  { const bx = 470, by = 170; isle(bx - 26, by + 4, 52);
+    for (let y = by - 70; y < by; y++) { const w = 2 + Math.round((y - (by - 70)) / 12); R(fg, bx - w, y, 1, 1, '2'); R(fg, bx + w, y, 1, 1, '2'); if (y % 8 === 0) line(fg, bx - w, y, bx + w, y + 8, '2'); if (y % 8 === 4) line(fg, bx + w, y, bx - w, y + 8, '2'); }
+    R(fg, bx - 5, by - 74, 11, 4, '2'); star5(fg, bx, by - 84, 9, 'n'); star5(fg, bx, by - 84, 7, 'm'); star5(fg, bx - 1, by - 85, 3, 'l'); }
+}
+function starSigns(mg) {
+  for (let x = 80; x < 640; x += 210) {
+    // braced posts, the frame round the sign with bulbs, a navy field, a shaded gold star, the word under it
+    R(mg, x - 10, 122, 2, 92, '1'); R(mg, x + 10, 122, 2, 92, '1'); R(mg, x - 9, 122, 1, 92, '3'); R(mg, x + 11, 122, 1, 92, '3');
+    for (let y = 130; y < 210; y += 16) { line(mg, x - 9, y, x + 10, y + 16, '2'); line(mg, x + 10, y, x - 9, y + 16, '2'); }
+    R(mg, x - 20, 96, 42, 28, '0'); R(mg, x - 19, 97, 40, 26, 'n'); R(mg, x - 17, 99, 36, 22, 'A'); R(mg, x - 17, 99, 36, 2, 'z');
+    for (let i = 0; i < 9; i++) { R(mg, x - 18 + i * 4 + 1, 97, 1, 1, 'l'); R(mg, x - 18 + i * 4 + 1, 122, 1, 1, 'l'); } for (let j = 0; j < 6; j++) { R(mg, x - 19, 99 + j * 4, 1, 1, 'l'); R(mg, x + 20, 99 + j * 4, 1, 1, 'l'); }
+    star5(mg, x + 1, 108, 7, 'n'); star5(mg, x + 1, 108, 6, 'm'); star5(mg, x, 107, 3, 'l'); for (let i = 0; i < 18; i += 3) R(mg, x - 8 + i, 117, 2, 2, 'x');
+    // a little star lamp on a pole halfway to the next
+    const lx = x + 105; R(mg, lx, 160, 1, 54, '2'); R(mg, lx - 2, 212, 5, 2, '1'); star5(mg, lx, 156, 5, 'n'); star5(mg, lx, 156, 3, 'l'); }
+}
 function bakeTheme(th) {
   const T = THEMES[th], o = {};
   const [sky, sg] = canvas(320, 240); o.sky = sky;
   skyBands(sg, 240, T.sky);
   if (th === 'midway') { stars(sg, 150, 90, 3); moon(sg, 258, 46, 15); }
-  if (th === 'manor') { stars(sg, 120, 40, 9); moon(sg, 64, 40, 12); for (let i = 0; i < 5; i++) { const y = 26 + i * 17, x = (i * 97 + 20) % 320, w = 50 + (i * 23) % 40; for (let k = 0; k < 5; k++) disc(sg, x + k * w / 5, y + (k % 2), 5 + (k % 3) * 2, '1'); R(sg, x - 4, y + 3, w + 4, 5, '1'); dither(sg, x - 4, y + 8, w + 8, 2, '1', 1); } }
+  if (th === 'manor') manorSky(sg);
   if (th === 'mirror') { // a hall: panelled wall, arches
     for (let x = 0; x < 320; x += 40) { R(sg, x, 0, 2, 240, '1'); R(sg, x + 2, 0, 1, 240, '3'); }
     for (let i = 0; i < 8; i++) { const x = i * 40 + 20; for (let a = 0; a < 20; a++) { const yy = 30 - Math.round(Math.sin(a / 19 * Math.PI) * 10); R(sg, x - 19 + a * 2, yy, 2, 2, '3'); } }
@@ -416,6 +566,7 @@ function bakeTheme(th) {
   if (th === 'stars') { // above the clouds: the Milky Way across the sky, dense stars, a great moon rising out of the cloud sea
     for (let i = 0; i < 900; i++) { const t = hsh(i, 71), x = Math.floor(t * 360) - 20, band = 40 + (x * 0.35) + (hsh(71, i) - 0.5) * 60 * (0.4 + hsh(i, 3)); if (band > 0 && band < 200) R(sg, x, Math.round(band), 1, 1, i % 7 === 0 ? '5' : i % 3 ? '2' : '3'); }
     for (let i = 0; i < 260; i++) { const t = hsh(i, 72), x = Math.floor(t * 340) - 10, band = 40 + (x * 0.35) + (hsh(72, i) - 0.5) * 26; R(sg, x, Math.round(band), 1, 1, i % 5 ? '4' : '6'); }
+    starSky(sg);
     stars(sg, 200, 220, 73); for (let i = 0; i < 14; i++) { const x = Math.floor(hsh(i, 74) * 320), y = Math.floor(hsh(74, i) * 170); R(sg, x - 1, y, 3, 1, '6'); R(sg, x, y - 1, 1, 3, '6'); R(sg, x, y, 1, 1, '7'); }
     { const mx = 236, my = 172, r = 46; for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -r - k * 7; dy <= 0; dy++) for (let dx = -r - k * 7; dx <= r + k * 7; dx++) { const d = Math.hypot(dx, dy); if (d < r + k * 7 && d >= r + (k - 1) * 7 && ((dx + dy) & 1) === 0) sg.fillRect(mx + dx, my + dy, 1, 1); } }
       disc(sg, mx, my, r, 'E'); disc(sg, mx - 2, my - 2, r - 2, 'D'); for (const [cx0, cy0, cr] of [[-18, -20, 8], [10, -30, 5], [22, -10, 9], [-6, -8, 4], [-30, -4, 5], [6, -40, 3]]) { disc(sg, mx + cx0, my + cy0, cr, 'E'); R(sg, mx + cx0 - cr + 2, my + cy0 - 1, 2, 2, 'D'); } }
@@ -562,10 +713,10 @@ function bakeTheme(th) {
   } else if (th === 'stars') {
     // far: the sea of cloud below: billows lit by the moon on top, shadowed in their folds (both strips wrap at 640)
     const puffs = (g, y0, n, rmin, rmax, seed, cs) => { for (let i = 0; i < n; i++) { const x = (i / n) * 640 + hsh(i, seed) * 20, r = rmin + Math.floor(hsh(seed, i) * (rmax - rmin)), y = y0 + Math.floor(hsh(i, seed + 1) * 10); for (const ox of [0, 640, -640]) { const X = x + ox; disc(g, X, y + 3, r, cs[0]); disc(g, X + r * 0.6, y + 5, Math.round(r * 0.7), cs[0]); disc(g, X - 1, y + 1, r - 1, cs[1]); disc(g, X + r * 0.6 - 1, y + 4, Math.round(r * 0.7) - 1, cs[1]); fill(g, cs[2]); for (let a2 = 0; a2 < 40; a2++) { const t = Math.PI * (1.05 + a2 / 40 * 0.75); for (let k = 1; k <= 2; k++) g.fillRect(Math.round(X - 1 + Math.cos(t) * (r - k - 1)), Math.round(y + 1 + Math.sin(t) * (r - k - 1)), 1, 1); } } } };
-    puffs(fg, 186, 46, 9, 20, 81, ['2', '3', '4']); R(fg, 0, 198, 640, 42, '3'); for (let i = 0; i < 300; i++) R(fg, Math.floor(hsh(i, 82) * 640), 200 + Math.floor(hsh(82, i) * 40), 2, 1, i % 3 ? '2' : '4');
+    starFar(fg); puffs(fg, 186, 46, 9, 20, 81, ['2', '3', '4']); R(fg, 0, 198, 640, 42, '3'); for (let i = 0; i < 300; i++) R(fg, Math.floor(hsh(i, 82) * 640), 200 + Math.floor(hsh(82, i) * 40), 2, 1, i % 3 ? '2' : '4');
     // mid: nearer billows rolling at the foot of the trestles, bright where the moon catches them
     puffs(mg, 214, 30, 12, 26, 91, ['3', '4', '5']); R(mg, 0, 228, 640, 12, '4'); for (let i = 0; i < 120; i++) { const x = Math.floor(hsh(i, 92) * 640), y = 200 + Math.floor(hsh(92, i) * 20); R(mg, x, y, 1, 1, '6'); }
-    for (let x = 80; x < 640; x += 210) { R(mg, x, 120, 2, 90, '2'); R(mg, x - 14, 104, 30, 18, '1'); R(mg, x - 13, 105, 28, 16, 'A'); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 2, b = a + Math.PI / 5; poly(mg, [[x + 1, 113], [x + 1 + Math.cos(a) * 6, 113 + Math.sin(a) * 6], [x + 1 + Math.cos(b) * 2.5, 113 + Math.sin(b) * 2.5]], 'm'); poly(mg, [[x + 1, 113], [x + 1 + Math.cos(b) * 2.5, 113 + Math.sin(b) * 2.5], [x + 1 + Math.cos(a + Math.PI * 2 / 5) * 6, 113 + Math.sin(a + Math.PI * 2 / 5) * 6]], 'm'); } for (let i = 0; i < 6; i++) R(mg, x - 12 + i * 5, 103, 2, 1, 'l'); }
+    starSigns(mg);
   } else if (th === 'ferris') {
     // far: the park far below: rows of tiny tents and rides, string lights between them, the path lamps, a dark hill line
     for (let x = 0; x < 640; x++) { const y = 186 + Math.round(Math.sin(x / 90) * 4 + Math.sin(x / 23) * 1.5); R(fg, x, y, 1, 240 - y, '1'); }
@@ -680,12 +831,7 @@ function bakeTheme(th) {
     const web = (g, x, y, r) => { for (let a = 0; a < 5; a++) line(g, x, y, x + Math.cos(a * 0.39) * r, y + Math.sin(a * 0.39) * r, '8'); for (let k = 1; k <= 3; k++) for (let a = 0; a < 4; a++) line(g, x + Math.cos(a * 0.39) * r * k / 3.4, y + Math.sin(a * 0.39) * r * k / 3.4, x + Math.cos((a + 1) * 0.39) * r * k / 3.4, y + Math.sin((a + 1) * 0.39) * r * k / 3.4, '9'); };
     for (const x of [50, 230, 430, 600]) web(mg, x, 108, 22);
   } else if (th === 'manor') {
-    // the hill with the manor far off, dead trees and graves
-    for (let x = 0; x < 640; x++) { const y = 150 - Math.round(Math.sin(x / 640 * Math.PI * 2) * 18 + Math.sin(x / 101) * 4); R(fg, x, y, 1, 240 - y, '1'); }
-    R(fg, 300, 90, 60, 50, '1'); R(fg, 296, 80, 68, 10, '1'); R(fg, 320, 60, 20, 22, '1'); for (let i = 0; i < 4; i++) R(fg, 306 + i * 14, 100, 4, 6, i === 2 ? 'm' : 'I');
-    const tree = (g, x, h) => { R(g, x, 240 - h, 3, h, '0'); line(g, x + 1, 240 - h + 10, x - 12, 240 - h - 6, '0', 2); line(g, x + 1, 240 - h + 20, x + 14, 240 - h + 2, '0', 2); line(g, x - 8, 240 - h, x - 14, 240 - h - 4, '0'); };
-    for (let x = 40; x < 640; x += 190) tree(mg, x, 90 + (x % 3) * 10);
-    for (let x = 100; x < 640; x += 70) { R(mg, x, 210, 10, 30, '2'); R(mg, x + 1, 206, 8, 4, '2'); R(mg, x + 4, 214, 2, 6, '1'); R(mg, x + 2, 216, 6, 2, '1'); }
+    manorFar(fg); manorMid(mg);
   }
   return o;
 }
@@ -1311,6 +1457,18 @@ const G = {
     }
     return null;
   },
+  // the house's face, baked (12-15「他のボスでディティールが弱いものも」): weathered clapboard with peeling patches and nail
+  // heads, corner boards, a dentil frieze under the eaves, a fieldstone foundation, ivy up the left corner, and a split
+  // board; drawn over the siding (canvas 96x64 = walls x+2.., y+26..)
+  manorFace(g) {
+    R(g, 2, 2, 92, 4, '1'); for (let x = 4; x < 90; x += 3) R(g, x, 4, 2, 2, 'w'); R(g, 4, 6, 86, 1, 'H');
+    for (let k = 0; k < 8; k++) { const y = 7 + k * 7; R(g, 4, y, 86, 1, 'u'); for (let x = 9 + (k % 2) * 11; x < 86; x += 22) R(g, x, y + 3, 1, 1, '2'); }
+    for (let i = 0; i < 26; i++) { const x = 6 + Math.floor(hsh(i, 61) * 78), y = 8 + Math.floor(hsh(61, i) * 48), w = 2 + Math.floor(hsh(i, 62) * 6); R(g, x, y, w, 2, i % 3 ? 'H' : '2'); if (i % 3 === 0) R(g, x, y, w, 1, 'u'); }
+    R(g, 4, 6, 3, 50, 'w'); R(g, 5, 6, 1, 50, '6'); R(g, 84, 6, 4, 50, '2'); R(g, 84, 6, 1, 50, 'H');
+    R(g, 74, 16, 1, 12, '1'); line(g, 74, 22, 77, 27, '1'); R(g, 75, 17, 2, 3, '0');
+    R(g, 2, 54, 92, 9, '9'); for (let r = 0; r < 2; r++) for (let x = 2 + r * 4; x < 92; x += 9) { R(g, x, 55 + r * 4, 7, 3, hsh(x, r) < 0.3 ? '8' : '3'); R(g, x, 55 + r * 4, 7, 1, '8'); } R(g, 2, 54, 92, 1, '1');
+    for (let y = 54; y > 18; y -= 2) { const x = 8 + Math.round(Math.sin(y / 5) * 2 + (54 - y) * 0.06); R(g, x, y, 1, 2, 'j'); if (y % 4 === 0) { R(g, x - 2, y, 2, 2, 'i'); R(g, x - 1, y, 1, 1, 'h'); } if (y % 6 === 1) { R(g, x + 1, y + 1, 2, 2, 'i'); R(g, x + 2, y + 1, 1, 1, 'h'); } if (y < 40 && y % 8 === 0) line(g, x, y, x + 6, y - 3, 'j'); }
+  },
   manorY() { const B = this.S.boss; return Math.round((B && B.my != null ? B.my : 30) + (B ? B.sy : 0)); },
   manorWin(i) { return [{ x: 20, y: 34 }, { x: 76, y: 34 }, { x: 48, y: 14 }][i]; },
   bossDie(B, x, y) {
@@ -1934,8 +2092,15 @@ const G = {
         fill(g, '6'); for (let i = 0; i < 10; i++) { const yy = (i * 23 + (f >> 1)) % 110, dx = (i * 11) % 28 + Math.sin(f / 30 + i) * 3; if (((f >> 4) + i) % 3) g.fillRect(Math.round(x - 14 - yy * 0.35 + dx), y + 16 + yy, 1, 1); } }
       for (const base of [mo, mo + 640]) { const x = base + 300, y = 214 + my; if (x > -40 && x < SW + 40) this.drawRockHorse(g, x, y, Math.sin(f / 22) * 0.22); }
       for (const base of [mo, mo + 640]) for (const [sx, ph] of [[70, 0], [450, 90]]) { const x = base + sx, t = (f + ph) % 360, d = t < 180 ? t / 180 : 1 - (t - 180) / 180, y0 = 110 + my, y = y0 + Math.round(d * 60); if (x < -10 || x > SW + 10) continue; R(g, x, y0, 1, y - y0, '9'); R(g, x - 2, y, 5, 3, '0'); R(g, x - 1, y - 1, 3, 1, '0'); for (const lx of [-4, -3, 3, 4]) R(g, x + lx, y + ((f >> 3) + lx & 1), 1, 2, '0'); R(g, x - 1, y + 1, 1, 1, 'p'); R(g, x + 1, y + 1, 1, 1, 'p'); }
-    } else if (th === 'manor') { // rain and the odd flash of lightning
-      if (f % 400 < 6 && (f % 400) % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
+    } else if (th === 'manor') { // rain and the odd flash of lightning (a forked bolt in the sky with it), lamps flickering, crows
+      const lf = f % 400;
+      if (lf < 14) { const bx = 40 + ((f / 400 | 0) * 97) % 240, sy = -Math.round(S.cam.y * 0.05); if (lf < 10 && lf % 4 < 3) { let x = bx, y = 20 + sy; fill(g, lf < 3 ? '7' : '6'); for (let i = 0; i < 14; i++) { const nx = x + (hsh(i, bx) - 0.5) * 12, ny = y + 6; line(g, x, y, nx, ny, lf < 3 ? '7' : '6'); if (i === 5) { let x2 = nx, y2 = ny; for (let j = 0; j < 5; j++) { const q = x2 + 4 + hsh(j, bx + 1) * 5; line(g, x2, y2, q, y2 + 5, '5'); x2 = q; y2 += 5; } } x = nx; y = ny; } } }
+      if (lf < 6 && lf % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
+      { const ox = ((cx * 0.35) % 640 + 640) % 640, ly = 146 - 12 - Math.round(S.cam.y * 0.35);
+        for (const lx0 of [140, 470, 600]) for (const k of [0, 640]) { const lx = lx0 + k - ox; if (lx < -20 || lx > SW + 20) continue; const fl = ((f >> 2) + lx0) % 7 === 0 ? 0 : 1, r = 8 + fl * 2 + (((f >> 3) + lx0) % 3 === 0 ? 1 : 0);
+          fill(g, 'n'); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d > 4 && d < r && ((dx + dy + f) & 1) === 0 && ((dx * 3 + dy) & 3) === 0) g.fillRect(Math.round(lx + dx), ly + dy, 1, 1); }
+          if (fl) R(g, Math.round(lx), ly, 1, 1, 'l'); } }
+      for (let k = 0; k < 2; k++) { const per = 700 + k * 230, t = (f + k * 300) % per; if (t > 260) continue; const x = SW + 10 - t * 1.4, y = 46 + k * 22 + Math.sin(t / 20) * 6 - Math.round(S.cam.y * 0.05), w = (t >> 3) & 1; R(g, x, y, 4, 2, '0'); R(g, x - 1, y, 1, 1, '0'); R(g, x + 1, y - 1 - w * 2 + 1, 2, 1, '0'); R(g, x + 2 + 0, y - 2 + w * 2, 3, 1, '0'); R(g, x - 3, y + 1 - w, 3, 1, '0'); }
       for (let i = 0; i < 40; i++) { const x = (i * 83 + f * 3) % 340 - 10, y = (i * 47 + f * 7) % 230 - 10; R(g, x, y, 1, 4, '4'); }
     } else if (th === 'tunnel') { for (let i = 0; i < 8; i++) { const x = ((i * 120 - cx * 0.35) % 960 + 960) % 960 - 60, on = ((f >> 3) + i * 5) % 37 < 3; if (on) { R(g, x, 70, 2, 2, 'm'); R(g, x + 6, 70, 2, 2, 'm'); } } }
   },
@@ -2263,6 +2428,11 @@ const G = {
       fill(g, '1'); for (let r = 0; r < 4; r++) { const yy = y + 2 + r * 7 + wob * (1 - r / 4), half = 12 + r * 11; for (let xx = -half; xx < half; xx += 5) g.fillRect(x + 48 + xx + (r & 1) * 2, Math.round(yy), 3, 1); }
       line(g, x + 2, y + 28, x + 48, y - 4 + wob, '3'); line(g, x + 48, y - 4 + wob, x + 94, y + 28, '1');
       R(g, x + 6, y + 28 + fx * 30, 2, h - 38, fl ? '7' : 'w'); R(g, x + 86, y + 28 + fx * 30, 4, h - 38, 'H');
+      if (!fl) g.drawImage(this.baked('manorFace', 96, 64, 0, 0, mh => this.manorFace(mh)), x + 2, y + 26 + fx * 30);
+      // the roof's trim: a scalloped bargeboard down both edges, missing shingles, a rooster vane on the ridge
+      fill(g, '4'); for (let k = 2; k < 44; k += 3) { const u = k / 46; g.fillRect(Math.round(x + 2 + 46 * u), Math.round(y + 28 - 32 * u + wob * u) + 2 + (k % 6 === 2 ? 1 : 0), 1, 1); g.fillRect(Math.round(x + 94 - 46 * u), Math.round(y + 28 - 32 * u + wob * u) + 2 + (k % 6 === 2 ? 1 : 0), 1, 1); }
+      for (const [hx, hy] of [[30, 16], [58, 8], [72, 20], [40, 22]]) { R(g, x + hx, y + hy + Math.round(wob * 0.5), 4, 2, '0'); R(g, x + hx, y + hy + Math.round(wob * 0.5), 4, 1, '1'); }
+      { const vx = x + 48, vy = y - 8 + Math.round(wob); R(g, vx, vy - 10, 1, 10, '1'); R(g, vx - 4, vy - 6, 9, 1, '1'); const sw = Math.round(Math.sin(S.frame / 23) * 2); R(g, vx - 3 + sw, vy - 14, 6, 3, '1'); R(g, vx + 2 + sw, vy - 16, 2, 2, '1'); R(g, vx - 4 + sw, vy - 16, 2, 3, '1'); R(g, vx + 3 + sw, vy - 15, 1, 1, 'p'); }
       R(g, x + 66, y - 2, 8, 20, '1'); R(g, x + 67, y - 1, 6, 18, 'e'); R(g, x + 65, y - 4, 10, 3, '1'); R(g, x + 66, y - 3, 8, 1, 'F');
       // smoke from the chimney, thicker while it runs
       if (!B.dead) for (let k = 0; k < 4; k++) { const t = (S.frame + k * 12) % 48, r = 2 + (t >> 4) + (run ? 1 : 0); g.globalAlpha = 0.6 - t / 96; disc(g, x + 70 - t * (run ? 0.9 : 0.3), y - 6 - t * 0.5, r, '9'); } g.globalAlpha = B.dead ? 1 - fx : 1;
@@ -2327,10 +2497,20 @@ const G = {
     if (ch && (f % 23 < 3 || f % 37 < 2)) { const k0 = (f / 23 | 0) % 5, [dx, dy, r] = puffs[k0]; let bx = x + dx - 8, by = y + dy - 6; for (let k = 0; k < 4; k++) { const nx = bx + 5, ny = by + ((k * 7 + f) % 7) - 3; line(g, bx, by, nx, ny, '7'); bx = nx; by = ny; } }
     R(g, x - 60, y + 38, 120, 8, '1'); dither(g, x - 58, y + 34, 116, 4, '1', 0);
     // the face: heavy brows, eyes, a jagged frown
-    const ey = y + 12, eye = ch ? 'l' : 'x';
-    poly(g, [[x - 26, ey - 7], [x - 8, ey - 2], [x - 9, ey + 1], [x - 26, ey - 3]], '1'); poly(g, [[x + 26, ey - 7], [x + 8, ey - 2], [x + 9, ey + 1], [x + 26, ey - 3]], '1');
-    R(g, x - 22, ey, 10, 5, '1'); R(g, x - 21, ey + 1, 8, 3, eye); R(g, x + 12, ey, 10, 5, '1'); R(g, x + 13, ey + 1, 8, 3, eye); R(g, x - 18, ey + 1, 2, 2, '1'); R(g, x + 16, ey + 1, 2, 2, '1');
-    for (let i = 0; i < 6; i++) R(g, x - 15 + i * 5, y + 22 + (i & 1) * 2, 6, 2, '1');
+    // (12-15「他のボスでディティールが弱いものも」) puffed cheeks, sunken sockets with eyes that follow the cart, wispy
+    // brows, and a snarl full of hailstone teeth that glows inside while it charges
+    const ey = y + 12, eye = ch ? 'l' : 'x', look = Math.sign(S.C.x - cxo - x) || 1, blink = !ch && f % 260 < 6;
+    for (const sd of [-1, 1]) { disc(g, x + sd * 25, y + 21, 5, fl ? '6' : ch ? '4' : '3'); dither(g, x + sd * 25 - 4, y + 19, 8, 3, fl ? '7' : '5', 0); }
+    for (const sd of [-1, 1]) { const ex = sd < 0 ? x - 22 : x + 12; poly(g, [[ex - 2, ey - 1], [ex + 5, ey - 3], [ex + 12, ey - 1], [ex + 11, ey + 7], [ex - 1, ey + 7]], '1');
+      if (blink) { R(g, ex, ey + 3, 10, 1, eye); continue; }
+      R(g, ex, ey, 10, 5, eye); R(g, ex, ey, 10, 1, ch ? 'n' : 'y'); R(g, ex + 4 + look * 2, ey + 1, 3, 3, '1'); R(g, ex + 4 + look * 2, ey + 1, 1, 1, '7'); R(g, ex, ey + 4, 10, 1, '1'); }
+    for (const sd of [-1, 1]) { poly(g, [[x + sd * 28, ey - 9], [x + sd * 7, ey - 2], [x + sd * 8, ey + 1], [x + sd * 27, ey - 4]], '1'); for (let k = 0; k < 3; k++) line(g, x + sd * (26 + k), ey - 8 + k * 2, x + sd * (31 + k * 2), ey - 12 + k * 3, '1'); }
+    const my = y + 21, mo = ch ? 2 : 0;
+    poly(g, [[x - 19, my + 5], [x - 11, my], [x, my - 1], [x + 11, my], [x + 19, my + 5], [x + 12, my + 8 + mo], [x, my + 9 + mo], [x - 12, my + 8 + mo]], '1');
+    poly(g, [[x - 16, my + 5], [x - 10, my + 2], [x, my + 1], [x + 10, my + 2], [x + 16, my + 5], [x + 11, my + 7 + mo], [x, my + 8 + mo], [x - 11, my + 7 + mo]], ch ? 'q' : '0');
+    if (ch) dither(g, x - 8, my + 4, 16, 3, (f >> 2) & 1 ? 'l' : 'n', f & 1);
+    for (let i = -3; i <= 3; i++) { const tx = x + i * 4, ty = my + 1 + Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty], [tx + 2, ty], [tx, ty + 3]], fl ? '7' : '6'); }
+    for (let i = -2; i <= 2; i++) { const tx = x + i * 5 + 2, ty = my + 7 + mo - Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty + 1], [tx + 2, ty + 1], [tx, ty - 2]], fl ? '7' : '5'); }
     // the heart in a rent of the cloud while it charges
     if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7'); for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
     // the strikes
