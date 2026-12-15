@@ -194,16 +194,16 @@ bonus_enter:
   sta p_x+1
   lda #BN_TOP
   sta p_y+1
-  ; the clock: 30 s (EASY 45 s)
-  ldx #<1800
-  ldy #>1800
-  lda #30
+  ; the clock: 24 s (EASY 36 s)
+  ldx #<1440
+  ldy #>1440
+  lda #24
   sta bn_sec
   lda g_gm
   bne :+
-  ldx #<2700
-  ldy #>2700
-  lda #45
+  ldx #<2160
+  ldy #>2160
+  lda #36
   sta bn_sec
 : stx bn_tlo
   sty bn_thi

@@ -130,7 +130,7 @@ const STAGES = [
 ];
 // MOCHI BOUNCE, the bonus stage between rounds (arcade: stages.js BONUS), 256 px wide
 const BONUS = {
-  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 1800,
+  name: 'MOCHI BOUNCE', theme: 'night', music: 'bonus', bonus: 0, throwEvery: 0, time: 1440,
   start: [16, 24], perch: [116, 6], build: [],
   top: 196,
   pads: [[8, 56, 0], [104, 152, 1], [200, 248, 2]],           // x from, x to, kind: plain, sakura, yomogi
