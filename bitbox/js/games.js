@@ -10,7 +10,7 @@
    opens with ?g=<id> for reference). CONVOY KING: こあ2 2026-12-13「CONVOY KINGはボツにします」.
    pics: the painted pictures (webp) its cab/cabinet.js loads, fetched early with its scripts (keep the ?v= in step). */
 window.BB_LIST = [
-  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=23', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=10', 'games/mochi/music.js?v=18', 'games/mochi/jpfont.js?v=12', 'games/mochi/scenery.js?v=5', 'games/mochi/screens.js?v=6', 'games/mochi/game.js?v=72', 'games/mochi/select.js?v=1', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=12', 'games/mochi/demo.js?v=1'] },
+  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=24', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=10', 'games/mochi/music.js?v=18', 'games/mochi/jpfont.js?v=12', 'games/mochi/scenery.js?v=5', 'games/mochi/screens.js?v=6', 'games/mochi/game.js?v=72', 'games/mochi/select.js?v=1', 'games/mochi/cab/art.js?v=2', 'games/mochi/cab/cabinet.js?v=12', 'games/mochi/demo.js?v=1'] },
   { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=9', 'games/ghost/physics.js?v=1', 'games/ghost/stages.js?v=5', 'games/ghost/music.js?v=2', 'games/ghost/jpfont.js?v=3', 'games/ghost/game.js?v=25', 'games/ghost/select.js?v=1', 'games/ghost/cab/art.js?v=7', 'games/ghost/cab/cabinet.js?v=9', 'games/ghost/demo.js?v=1'], pics: ['stella.webp?v=1'] },
   { id: 'sonar', alpha: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=11', 'games/sonar/select.js?v=2', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=4', 'games/sonar/demo.js?v=1'] },
   { id: 'roller', alpha: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=10', 'games/roller/select.js?v=1', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=3', 'games/roller/demo.js?v=2'] },
@@ -33,7 +33,7 @@ window.BB_LIST = [
 // (music-new.js; こあ「元曲の良さもかなり消えてしまってる」, so it is not the default). The default music.js is the old
 // tunes with a few rubs of the counter-melody and the bass put right (the chromatic leans are meant and stay).
 try { const mus = new URLSearchParams(location.search).get('mus'); if (mus === 'old' || mus === 'new') { const z = BB_LIST.find(g => g.id === 'zeppelin'); z.files = z.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-' + mus + '.js?v=2')); } } catch (e) {}
-window.BB_APP = 'js/app.js?v=69';
+window.BB_APP = 'js/app.js?v=70';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);

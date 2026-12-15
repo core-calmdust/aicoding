@@ -101,10 +101,11 @@ static void run_end(void) {
   sv_write();
 }
 /* after it: the books (a game or a tutorial begun from the select, the time played, the end of the run) */
+u8 svc_skip;   /* set by scr_select_enter when GAME MODE is fixed: the run starts straight from the title */
 void svc_track(void) {
   u8 m = S.mode;
-  if (last_mode == M_SELECT && m != M_SELECT && m != M_TITLE) {
-    run_end(); run_on = 1; run_f = 0; run_tut = S.tut;
+  if ((last_mode == M_SELECT || svc_skip) && m != M_SELECT && m != M_TITLE) {
+    svc_skip = 0; run_end(); run_on = 1; run_f = 0; run_tut = S.tut;
     if (S.tut) sv.tuts++; else { sv.plays++; if (S.gm < 3) sv.modes[S.gm]++; }
   }
   if (run_on) {

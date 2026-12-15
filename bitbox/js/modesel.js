@@ -36,6 +36,14 @@ const SEL = {
   install(G, o) {
     const goLen = o.goLen || 44;
     G.selOpts = o;
+    // GAME MODE (SW2) set to one mode: the select is not shown at all (こあ2 2026-12-15「アーケードオンリーとかにした場合は難易度選択画面をスキップ」),
+    // START goes straight into that mode's run. Called by the front end right after selectMode(); false when the select is to be shown
+    G.skipSelect = function () {
+      const d = BB.dip ? BB.dip(this.id) : {}, rows = o.rows(this);
+      const k = d.mode ? rows.findIndex(r => r.key === d.mode && r.board) : -1;
+      if (k < 0) return false;
+      this.S.sel = k; this.S.selFixed = 1; o.pick(this, k); return true;
+    };
     G.stepSelect = function () {
       const S = this.S, n = o.rows(this).length;
       if (S.sel >= n) S.sel = n - 1;
@@ -47,11 +55,10 @@ const SEL = {
       // the time to choose (こあ2 2026-12-15「難易度選択に時限を設けて規定時間内に選択しないと強制的に選択している難易度になる」):
       // as on a real cabinet the clock runs down from 20, ticking over the last 5, and at 0 the row the cursor is on is taken
       if (!S.selClk) {
-        const d = BB.dip ? BB.dip(this.id) : {}, rows = o.rows(this);
+        const d = BB.dip ? BB.dip(this.id) : {};
         S.selLim = (BB.DIP_TIME ? BB.DIP_TIME[d.time || 0] : 20) * 60;
-        // GAME MODE (SW2): one mode only — START goes straight on to it (its row picked, the confirm plays)
-        const k = d.mode ? rows.findIndex(r => r.key === d.mode && r.board) : -1;
-        if (k >= 0) { S.sel = k; S.go = 1; S.selFixed = 1; S.selClk = 1; Chip.sfx(o.sfx || 'select'); return; }
+        // GAME MODE (SW2) fixed: normally skipped before this (skipSelect); a select reached another way picks it at once
+        if (this.skipSelect()) return;
       }
       S.selClk = (S.selClk || 0) + 1;
       const left = S.selLim ? S.selLim - S.selClk : 1;
