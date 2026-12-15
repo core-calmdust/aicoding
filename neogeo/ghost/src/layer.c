@@ -98,6 +98,9 @@ void layers_draw(u8 th, u8 course, s32 cx, s32 cy) {
   lay_at(&LY[2], sdiv16(muls16(x, 35), 100), (s16)(VY0 - 12 - y35));
   lay_at(&LY[3], cx - RAIL_ART[course].x0, (s16)(VY0 - y));
   qn = 0;
+#ifdef NOLAY
+  LY[NOLAY - 1].any = 0; { u8 s; for (s = 0; s < NS; s++) LY[NOLAY - 1].cs[s] = 0; }
+#endif
   for (i = 0; i < NL; i++) lay_words(&LY[i], &P[i]);
   ly_ready = 1;
 }

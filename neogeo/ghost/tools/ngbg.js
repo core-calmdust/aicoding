@@ -40,7 +40,21 @@ async function bake(p, th) {
     // the moon: where the sky with it differs from the sky without (in the sky's own rows)
     const a = B.sky.getContext('2d').getImageData(0, 0, 320, 240).data, b = N.sky.getContext('2d').getImageData(0, 0, 320, 240).data;
     const [mc, mg] = T.canvas(320, 240), md = mg.createImageData(320, 240);
-    for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) { md.data[i] = a[i]; md.data[i + 1] = a[i + 1]; md.data[i + 2] = a[i + 2]; md.data[i + 3] = 255; }
+    let x0 = 320, y0 = 240, x1 = -1, y1 = -1;
+    for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) {
+      md.data[i] = a[i]; md.data[i + 1] = a[i + 1]; md.data[i + 2] = a[i + 2]; md.data[i + 3] = 255;
+      const p = i >> 2, x = p % 320, y = (p / 320) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    // Round the moon the sky stays still (the moon's own rows: what crosses it, rings of haze about it): there the
+    // layer is the whole sky as drawn, not only where the moon changed it, so that what the farsky layer has there
+    // (drifting with the far strip) never shows through it. Only down to where the far strip may reach (its top row,
+    // less 14 for where it is drawn and 16 for its own slower slide down as the camera goes up).
+    if (x1 >= 0) {
+      const fd = B.far.getContext('2d').getImageData(0, 0, B.far.width, B.far.height).data; let ft = B.far.height;
+      for (let i = 3; i < fd.length; i += 4) if (fd[i]) { ft = (i >> 2) / B.far.width | 0; break; }
+      const m = 24, px0 = Math.max(0, x0 - m), px1 = Math.min(319, x1 + m), py0 = Math.max(0, y0 - m), py1 = Math.min(y1 + m, ft - 14 - 16);
+      for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) { const i = (y * 320 + x) * 4; md.data[i] = a[i]; md.data[i + 1] = a[i + 1]; md.data[i + 2] = a[i + 2]; md.data[i + 3] = 255; }
+    }
     mg.putImageData(md, 0, 0);
     window.__bg = { farsky: fs, mid: B.mid, moon: mc };
   }, th);

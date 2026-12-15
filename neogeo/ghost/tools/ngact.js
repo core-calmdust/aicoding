@@ -117,6 +117,45 @@ function pageCaptures(which) {
     // the fork sign
     cap('sign', 32, 48, -16, -46, g => { R(g, 0, -34, 2, 34, '8'); R(g, -12, -46, 26, 14, '1'); R(g, -11, -45, 24, 12, 'm'); D.text('↑', -8, -43, '1', { sh: false }); D.text('↓', 4, -43, '1', { sh: false }); });
   }
+  if (which === 'shots') {
+    // the bosses' and the hazards' shots (game.js drawShot), each with its origin at the shot's x, y
+    const self = o => Object.assign(fake(o), { furnCanvas: G.furnCanvas, easy: () => false });
+    const shot = (o, b) => g => G.drawShot.call(self(o), g, Object.assign({ x: 0, y: 0, t: 1, cap: 0 }, b));
+    for (const k of [0, 1]) cap(`cell_${k}`, 32, 32, -16, -26, shot({ frame: k * 8 }, { k: 'cell' }));
+    // the bony hand: the cracks and the green glow first (t 0..51), then the hand at each height (1..16), its first
+    // finger waving (-1, 0, 1), hot or not (lit)
+    for (let t = 0; t < 52; t++) cap(`handg_${t}`, 48, 48, -24, -36, shot({ frame: 0 }, { k: 'hand', t, ph: 0 }));
+    for (let hh = 1; hh <= 16; hh++) for (const wv of [-1, 0, 1]) for (const hot of [0, 1]) {
+      const fr = hot ? 2 : 0, ph = Math.asin(wv * 0.999) - fr / 5;
+      cap(`hand_${(hh - 1) * 6 + (wv + 1) * 2 + hot}`, 32, 48, -16, -38, shot({ frame: fr }, { k: 'hand', t: 126 - hh / 2, ph, cap: hot }));
+    }
+    // the rocket: its warning on the rail (blinking), its trail, its burst ring (4 colours × 11 sizes)
+    for (const on of [0, 1]) cap(`shw_${on}`, 96, 16, -48, -8, shot({ frame: on * 4 }, { k: 'shell', t: 100, ry: 0, by: -1000 }));
+    cap('shr', 16, 48, -8, -8, shot({ frame: 0 }, { k: 'shell', t: 10, ry: 1000, by: 0 }));
+    'pmxC'.split('').forEach((c, ci) => { for (let j = 0; j < 11; j++) cap(`shring_${ci * 11 + j}`, 64, 64, -32, -32, shot({ frame: 0 }, { k: 'shell', t: 41 + j, ry: 1000, by: 0, x: 0, y: 1000, c })); });
+    // the embers (colour, spark or not, caught or not, the trailing dot -2..2)
+    'pmxC'.split('').forEach((c, ci) => { for (const sp of [0, 1]) for (const cp of [0, 1]) for (let tv = -2; tv <= 2; tv++) {
+      const vx = tv / 4 + 0.001 * Math.sign(tv), fr = ((sp ? 0 : 2) - ((vx * 100) | 0)) & 3;
+      cap(`emb_${((ci * 2 + sp) * 2 + cp) * 5 + tv + 2}`, 16, 16, -8, -8, shot({ frame: fr }, { k: 'ember', vx, c, cap: cp }));
+    } });
+    // the flying furniture: the chair and the robe, hot or not, in 16 turns about their middle; landed (its foot at
+    // the origin); the warning where it will land (blinking)
+    ['chair', 'robe'].forEach((kind, ki) => {
+      for (const hot of [0, 1]) {
+        const im = G.furnCanvas.call(G, kind, !!hot);
+        for (let r = 0; r < 16; r++) cap(`furn_${(ki * 2 + hot) * 16 + r}`, 40, 40, -20, -20, g => { g.rotate(r / 16 * Math.PI * 2); g.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2)); });
+        cap(`furnl_${ki * 2 + hot}`, 32, 32, -16, -30, g => g.drawImage(im, -Math.round(im.width / 2), -im.height));
+      }
+      for (const on of [0, 1]) cap(`furnw_${ki * 2 + on}`, 32, 32, -16, -28, shot({ frame: on * 4 }, { k: 'furn', kind, land: 0, x: 1000, tx: 0, ty: 0 }));
+    });
+    // the capture bars over a furniture (14 wide) and a cog (10)
+    for (const w of [14, 10]) for (let n = 0; n <= w; n++) cap(`bar${w}_${n}`, 16, 16, -8, 0, g => { R(g, -w / 2, 0, w, 2, '1'); R(g, -w / 2, 0, n, 2, 'l'); });
+    // the cog (8 steps of its turn), the juggler's balls and where they come down, the manor's orb
+    for (let i = 0; i < 8; i++) cap(`cog_${i}`, 32, 32, -16, -25, shot({ frame: 0 }, { k: 'cog', rot: -(i + 0.5) * (Math.PI / 2) / 8 }));
+    for (let k = 0; k < 4; k++) cap(`balt_${k}`, 32, 32, -16, -24, shot({ frame: k * 4 }, { k: 'ball', t: -1, lx: 0, ly: 0 }));
+    'pmx'.split('').forEach((c, ci) => cap(`ball_${ci}`, 16, 16, -8, -8, shot({ frame: 0 }, { k: 'ball', t: 0, c })));
+    for (const k of [0, 1]) cap(`orb_${k}`, 16, 16, -8, -8, shot({ frame: k * 4 }, { k: 'orb' }));
+  }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
     // width), drawn by the browser's own beamPix into its 320×240 canvas (lamp at 160, 120) and cut out

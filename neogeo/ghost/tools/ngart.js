@@ -121,7 +121,7 @@ const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED U
   FONT = await p.evaluate(() => BB.FONT);
   { const RGB = await p.evaluate(() => BB.RGB); kcol = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2])); }
   const GA = Q.group('actors', ACTNPAL, ACTPAL0);
-  for (const w of ['cart', 'ghosts', 'world', 'beam']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
+  for (const w of ['cart', 'ghosts', 'world', 'shots', 'beam']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
   for (let n = 2; n <= 12; n++) textFrame('chainx_' + (n - 2), 'x' + n);
@@ -176,6 +176,11 @@ const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED U
       SP = HUDC; arr.push(stile(ix));
     }
   }
+  // the dark of the dark stages (dark.c): black in 17 steps of a 4×4 ordered dither, the same matrix on every cell
+  // so that neighbouring steps meet without a seam
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], darkT = [];
+  for (let k = 0; k <= 16; k++) { const ix = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) ix.push(BAY[(y & 3) * 4 + (x & 3)] < k ? HUDC.indexOf('0') + 1 : 0); darkT.push(stile(ix)); }
+  c += `const u16 FIX_DARK[17] = {${darkT}};\n`; h += 'extern const u16 FIX_DARK[17];   /* fix tiles (palette 0): black, 0..16 of 16 */\n';
   if (stiles.length > 4096) throw new Error('S ROM full');
   { const out = Buffer.alloc(128 * 1024); stiles.forEach((ix, t) => { const o = t * 32; for (let y = 0; y < 8; y++) [0x10, 0x18, 0x00, 0x08].forEach((f, pp) => { out[o + f + y] = ix[y * 8 + 2 * pp] | (ix[y * 8 + 2 * pp + 1] << 4); }); }); SBIN = out; }
   { const hc = [], hw = [];

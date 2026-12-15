@@ -6,6 +6,7 @@
 #include "spr.h"
 #include "gfx.h"
 #include "layer.h"
+#include "dkdata.h"
 
 #define SX(x) ((s16)FINT((x) - S.camx))
 #define SY(y) ((s16)(FINT((y) - S.camy) + VY0))
@@ -131,11 +132,53 @@ static void draw_ghost(Ghost *g) {
     else { s16 a = FRND(fmul(fsinx((u16)(g->t * 948U) + (u16)(FINT(g->x) * 104)), FX(1.5)) + FX(1.5)); if (a < 0) a = 0; if (a > 3) a = 3; spr_frame(gb + a, x, y, 0); }
   }
 }
+static u8 sh_ci(u8 c) { return c == 'm' ? 1 : c == 'x' ? 2 : c == 'C' ? 3 : 0; }   /* "pmxC" */
 static void draw_shot(Shot *b) {
   s16 x = SX(b->x), y = SY(b->y);
-  if (x < -40 || x > 360) return;
+  if (x < -60 || x > 380) return;
+  if (b->t < 0 && b->k != SK_BALL) return;
   switch (b->k) {
-  case SK_EMBER: spr_frame(dotf(b->cap ? '7' : b->c), x, y, 0); spr_frame(dotf(b->c), x - 1, y - 1, 0); return;
+  case SK_CELL: spr_frame(F_CELL + ((S.frame >> 3) & 1), x, y, 0); return;
+  case SK_HAND: {   /* the cracks and the glow, then the hand clawing up (game.js drawShot) */
+    s16 t = b->t, hh, wv; u8 hot = b->cap > 0 && (S.frame & 2);
+    if (t < 0) return;
+    if (t < 52) { spr_frame(F_HANDG + t, x, y, 0); return; }
+    hh = (t - 50) * 3; if (hh > 16) hh = 16; { s16 d = 126 - t; d = d > 0 ? d * 2 : 0; if (d < hh) hh = d; }
+    if (hh <= 0) return;
+    wv = FRND(fsinx((u16)(S.frame * 2086U + (u16)b->ph * 10430U))); if (wv < -1) wv = -1; if (wv > 1) wv = 1;
+    spr_frame(F_HAND + (hh - 1) * 6 + (wv + 1) * 2 + hot, x, y, 0); return; }
+  case SK_SHELL: {
+    s16 t = b->t; u8 ci = sh_ci(b->c);
+    if (t < 140) spr_frame(F_SHW + ((S.frame >> 2) & 1), x, SY(b->ry), 0);
+    if (t <= 40) spr_frame(F_SHR, x, y, 0);
+    else if (t < 52) spr_frame(F_SHRING + ci * 11 + (t - 41), x, SY(b->by), 0);
+    return; }
+  case SK_EMBER: {
+    u8 k = (u8)(S.frame + FINT(FMULI(b->vx, 100))) & 3, sp = k < 2, ci = sh_ci(b->c); s16 tv = FRND(FMULI(b->vx, 4));
+    if (tv < -2) tv = -2; if (tv > 2) tv = 2;
+    spr_frame(F_EMB + ((ci * 2 + sp) * 2 + (b->cap ? 1 : 0)) * 5 + tv + 2, x, y, 0); return; }
+  case SK_FURN: {
+    u8 robe = b->kind, hot = b->cap > 0 && (S.frame & 2), on = (S.frame >> 2) & 1; s16 h = robe ? 26 : 22;
+    if (!b->land) {
+      u16 r = (u16)(FRND(fmul(b->rot, FX(16 / 6.2831853))) & 15);
+      spr_frame(F_FURNW + robe * 2 + on, SX(b->tx), SY(b->ty), 0);
+      spr_frame(F_FURN + (robe * 2 + hot) * 16 + r, x, y - h / 2, 0);
+    } else {
+      s16 dy = b->bump ? -FRND(fmul(fsinx((u16)(b->bump * 5461U)), FXI(3))) : 0;   /* sin(bump / 6 · π) */
+      spr_frame(F_FURNL + robe * 2 + hot, x, y + dy, 0);
+    }
+    if (b->cap > 0) { s16 need = robe ? (easy() ? 10 : 18) : (easy() ? 5 : 10), n = (s16)((b->cap * 14 + need / 2) / need); if (n > 14) n = 14; spr_frame(F_BAR14 + n, x, y - h - 6, 0); }
+    return; }
+  case SK_COG: {
+    s16 i = (s16)(-fmul(b->rot, FX(16 / 3.14159265)) >> 16);   /* floor(-rot · 8 / (π / 2)) */
+    spr_frame(F_COG + (i & 7), x, y, 0);
+    if (b->cap) { s16 need = easy() ? 3 : 6, n = (s16)((b->cap * 10 + need / 2) / need); if (n > 10) n = 10; spr_frame(F_BAR10 + n, x, y - 20, 0); }
+    return; }
+  case SK_BALL:
+    if (b->lx != NOPOS) spr_frame(F_BALT + ((S.frame >> 2) & 1) + ((S.frame >> 2) & 2), SX(b->lx), SY(b->ty), 0);
+    if (b->t >= 0) spr_frame(F_BALL + sh_ci(b->c), x, y, 0);
+    return;
+  case SK_ORB: spr_frame(F_ORB + ((S.frame >> 2) & 1), x, y, 0); return;
   default: break;
   }
 }
@@ -174,6 +217,44 @@ static void draw_track_things(void) {
     spr_frame(F_GAPLAMP + ((S.frame >> 3) & 1), x, ry - FINT(S.camy) + VY0, 0);
   }
 }
+/* the dark stages: the lights that cut the dark (game.js drawDark; dark.c) */
+void dark_stamp(u16 id, s16 ax, s16 ay); void dark_begin(u8 strength); void dark_end(void); void dark_off(void);
+u8 attic_flash(void) { u16 t = umod32_16(S.frame, 420); return t < 4 ? 3 : t < 8 ? 1 : t > 14 && t < 18 ? 2 : t >= 18 && t < 26 ? 1 : 0; }
+static void draw_dark(void) {
+  u8 i; s16 cx = FINT(S.camx), cy = FINT(S.camy);
+  dark_begin(L->attic ? attic_flash() : 0);
+  if (L->attic) {   /* the round windows (with the far strip: 0.15) */
+    s16 fo = -(s16)umod32_16((u32)(cx > 0 ? cx : 0) * 15 / 100, 640), fy = -14 - (s16)((cy * 15 + (cy >= 0 ? 50 : -50)) / 100), b, k;
+    for (b = 0; b < 2; b++) for (k = 0; k < 2; k++) { s16 x = fo + b * 640 + (k ? 440 : 120), y = 80 + fy; if (x < -90 || x > 380) continue; dark_stamp(DK_WIN, x, y + VY0); }
+  }
+  dark_stamp(DK_CART, SX(S.C.x), SY(S.C.y));
+  if (S.lit && !(S.bat < FXI(15) && S.frame % 7 < 2)) {
+    fx ox, oy; s16 q, b; lamp(&ox, &oy);
+    q = (s16)(((s32)S.aim - AIM_U + 209) / 417); if (q < 0) q = 0; if (q > 26) q = 26;
+    b = (s16)(FINT(S.bat) / 10); if (b > 9) b = 9;
+    dark_stamp(DK_BEAM + (b * 27 + q) * 4, SX(ox), SY(oy));
+  }
+  for (i = 0; i < L->ngap; i++) {
+    s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
+    if (x < -40 || x > 360 || !((S.frame >> 3) & 1)) continue;
+    if ((ry = top_rail(gx)) == 0x7FFF) continue;
+    dark_stamp(DK_GAP, x, ry - cy + VY0);
+  }
+  for (i = 0; i < L->ncp; i++) {
+    s16 x0 = L->cps[i], x = x0 - cx, ry;
+    if (x < -40 || x > 360) continue;
+    if ((ry = top_rail(x0)) == 0x7FFF) continue;
+    dark_stamp(DK_CP, x, ry - cy + VY0);
+  }
+  for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; s16 x = SX(g->x), y = SY(g->y); if (g->gone || x < -40 || x > 360) continue;
+    if (g->k != GK_PEEK) dark_stamp(DK_GHOST, x, y); else if (umod32_16((u16)g->t, 24) < 4) dark_stamp(DK_PEEK, x, y); else if ((g->t >> 2) & 1) dark_stamp(DK_PEEKE, x, y); }
+  for (i = 0; i < S.nsh; i++) { Shot *b = &S.sh[i]; s16 x = SX(b->x); if (b->gone || x < -40 || x > 360) continue; dark_stamp(DK_SHOT, x, SY(b->y)); }
+  for (i = 0; i < L->nitem; i++) { const Item *it = &L->items[i]; s16 x;
+    if (it->k != IT_BAT || (S.got[i >> 3] & (1 << (i & 7)))) continue;
+    x = it->x - cx; if (x < -40 || x > 360) continue;
+    dark_stamp(DK_BAT, x, it->y - cy + VY0); }
+  dark_end();
+}
 void draw_play(void) {
   u8 i;
   spr_dx = S.shake ? ((S.frame & 2) ? 1 : -1) : 0; spr_dy = 0;
@@ -187,5 +268,6 @@ void draw_play(void) {
   draw_items();
   draw_track_things();
   spr_dx = 0;
-  (layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camy)));
+  layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camy));
+  if (L->dark) draw_dark(); else dark_off();
 }

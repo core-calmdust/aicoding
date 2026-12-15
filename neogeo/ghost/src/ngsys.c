@@ -15,7 +15,7 @@ u32 tm_acc[24]; volatile u16 vb_spent;
 #endif
 
 /* ---- the fix layer: cells queued for the V-blank ---- */
-#define FQ_N 240
+#define FQ_N 1024
 static struct { u16 a, w; } fq[FQ_N]; static volatile u16 fq_n;
 void fix_put(u8 col, u8 row, u16 w) {   /* row 0..27 = the screen's 8 px rows */
   u16 n = fq_n;

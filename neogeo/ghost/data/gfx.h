@@ -5,6 +5,7 @@
 typedef struct { u8 r0, n; const u16 *e; } LCol;   /* a layer's 16 px column: n tiles from row r0, e = (tile, attr) × n */
 typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; } ThemeArt;
 typedef struct { const LCol *c; u16 nc; s16 x0; } RailArt;
+extern const u16 FIX_DARK[17];   /* fix tiles (palette 0): black, 0..16 of 16 */
 #define HE_TOP_ONEUP 0
 #define HE_TOP_LIVES 1
 #define HE_TOP_MID0 2
@@ -129,13 +130,29 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_CONF 919
 #define F_CONFV 937
 #define F_SIGN 955
-#define F_BEAM 956
-#define F_POPW 1226
-#define F_CHAINX 1239
-#define F_DPAIR 1250
-#define F_DSING 1350
-#define F_EXCL 1360
-#define N_FRAMES 1361
+#define F_CELL 956
+#define F_HANDG 958
+#define F_HAND 1010
+#define F_SHW 1106
+#define F_SHR 1108
+#define F_SHRING 1109
+#define F_EMB 1153
+#define F_FURN 1233
+#define F_FURNL 1249
+#define F_FURNW 1267
+#define F_BAR14 1305
+#define F_BAR10 1320
+#define F_COG 1331
+#define F_BALT 1339
+#define F_BALL 1343
+#define F_ORB 1346
+#define F_BEAM 1348
+#define F_POPW 1618
+#define F_CHAINX 1631
+#define F_DPAIR 1642
+#define F_DSING 1742
+#define F_EXCL 1752
+#define N_FRAMES 1753
 #define TXPAL0 16
 #define ACTPAL0 32
 #define TXC "7mxCphls8n2qrj9B"

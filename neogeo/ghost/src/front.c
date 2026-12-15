@@ -7,6 +7,9 @@ u32 hi_score(void) { return hiscore; }
 void new_game(u8 gm) {
   memset(&S, 0, sizeof S);
   S.gm = gm; S.mode = M_OPENING; S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = 20000;
+#ifdef STAGETEST
+  S.stage = STAGETEST;
+#endif
   S.seed = 0x1234567UL ^ vframe; S.cont = gm == GM_ARCADE ? 0 : 2;
   load_stage(1);
 }
