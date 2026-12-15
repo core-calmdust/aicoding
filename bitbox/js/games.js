@@ -10,6 +10,8 @@
    Preに変更」: every game that was alpha: true then is pre: true now).
    shelved: true — dropped (kept with dev: true so it stays off the hall, the shelf and NEW; the code is kept and still
    opens with ?g=<id> for reference). CONVOY KING: こあ2 2026-12-13「CONVOY KINGはボツにします」.
+   res: [w, h] — a game on the 640×480 board (480×640 for TATE; こあ 2026-12-15「解像度は異例の640x480でやります」): the size
+   of its screen, so its cabinet's tube and its tile are made that size before its scripts are in. Leave it out for 320×240.
    pics: the painted pictures (webp) its cab/cabinet.js loads, fetched early with its scripts (keep the ?v= in step). */
 window.BB_LIST = [
   { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=26', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=10', 'games/mochi/music.js?v=18', 'games/mochi/jpfont.js?v=12', 'games/mochi/scenery.js?v=5', 'games/mochi/screens.js?v=9', 'games/mochi/game.js?v=75', 'games/mochi/select.js?v=2', 'games/mochi/cab/art.js?v=3', 'games/mochi/cab/cabinet.js?v=14', 'games/mochi/demo.js?v=1'] },
@@ -38,7 +40,7 @@ window.BB_LIST = [
 // (music-new.js; こあ「元曲の良さもかなり消えてしまってる」, so it is not the default). The default music.js is the old
 // tunes with a few rubs of the counter-melody and the bass put right (the chromatic leans are meant and stay).
 try { const mus = new URLSearchParams(location.search).get('mus'); if (mus === 'old' || mus === 'new') { const z = BB_LIST.find(g => g.id === 'zeppelin'); z.files = z.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-' + mus + '.js?v=2')); } } catch (e) {}
-window.BB_APP = 'js/app.js?v=75';
+window.BB_APP = 'js/app.js?v=76';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);

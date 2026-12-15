@@ -120,9 +120,13 @@ function shoot(id) {
   copy(t.scr, H.current() === gm ? H.live : H.art(id).screenCanvas);
   t.shot = true;
 }
+// (the tiles are 320×240 / 240×320 whatever the game's screen: a 640×480 game's picture is halved into them, smoothly)
 function copy(dst, src) {
-  if (!src || src.width !== dst.width || src.height !== dst.height) return;
-  const g = dst.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0);
+  if (!src) return;
+  const g = dst.getContext('2d');
+  if (src.width === dst.width && src.height === dst.height) { g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0); return; }
+  if (src.width * dst.height !== src.height * dst.width) return;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, dst.width, dst.height);
 }
 // the side panel as a poster (a game without printed side art — SHADOWPLAY for now — gets a plain one)
 function poster(cv, e) {

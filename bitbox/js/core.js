@@ -237,6 +237,23 @@ const svcOn = () => window.BBSvc && !BBSvc.free();
 const coinTxt = () => svcOn() ? 'CREDIT ' + String(BBSvc.credits).padStart(2, '0') : 'FREE PLAY';
 const startTxt = () => svcOn() && BBSvc.credits < 1 ? 'INSERT COIN' : 'PUSH START';
 const contN = S => svcOn() ? BBSvc.credits : S.cont;
+// the board's dot scale (claude/bitbox-spec.md §1「高解像度の基板」): 1 for the 320×240 / 240×320 games, 2 for a game whose
+// screen is 640×480 / 480×640 (こあ 2026-12-15「解像度は異例の640x480でやります」). The hall's own pictures over a game's
+// screen (the boot logo, the TEST MODE, INSERT COIN, DEMONSTRATION) are drawn at 320×240 and doubled (BB.lowUI)
+const u = g => Math.max(1, Math.round(Math.min((g && g.w) || 320, (g && g.h) || 240) / 240));
+// lowUI(ctx, u, fn, keep): run fn(w, h) drawing into a 1/u-size picture, then lay it over ctx with every dot u×u. keep:
+// lay it over what is there (transparent where fn drew nothing), else fn paints the whole picture
+const UIC = {};
+function lowUI(ctx, k, fn, keep) {
+  if (k <= 1) { const o = D.use(ctx); try { fn(ctx.canvas.width, ctx.canvas.height); } finally { D.use(o); } return; }
+  const w = Math.round(ctx.canvas.width / k), h = Math.round(ctx.canvas.height / k), key = w + 'x' + h;
+  const c = UIC[key] || (UIC[key] = cv(w, h)), cg = c.getContext('2d');
+  cg.clearRect(0, 0, w, h);
+  const o = D.use(cg); try { fn(w, h); } finally { D.use(o); }
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  if (!keep) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.drawImage(c, 0, 0, w * k, h * k); ctx.imageSmoothingEnabled = sm;
+}
 
-window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, startTxt, contN, GAMES: [], add(g) { this.GAMES.push(g); } };
+window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, startTxt, contN, u, lowUI, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();
