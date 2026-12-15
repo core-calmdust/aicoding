@@ -140,7 +140,7 @@ const PAUSE_IC = '<svg class="mg tp" viewBox="0 0 40 40" aria-hidden="true"><rec
 // config), 'then', a hold, or a word kept as it is (a mouse word only on a keyboard, a stick or shoulder only on a pad)
 const ARROW = { '←': 'l', '→': 'r', '↑': 'u', '↓': 'd' };
 const TOK = { Space: 'Space', Shift: 'ShiftLeft', Enter: 'Enter', Esc: 'Escape' };
-const MOUSE = /🖱|CLICK|MOUSE/i, PADW = /STICK|^[LR][123]$|^[LR]B$|^[LR]T$/;
+const MOUSEW = /🖱|click|mouse/i, PADW = /STICK|^[LR][123]$|^[LR]B$|^[LR]T$/;
 function atoms(alt, mode, def) {
   const toks = alt.trim().split(/\s+/).filter(Boolean), out = [];
   const isBtn = t => mode === 'touch' ? /^[AB]$/.test(t) : !!def[TOK[t] || (/^[A-Z]$/.test(t) ? 'Key' + t : '')];
@@ -165,7 +165,7 @@ function atoms(alt, mode, def) {
     const last = out[out.length - 1];
     if (last && last.t === 'raw') last.s += ' ' + t; else out.push({ t: 'raw', s: t });
   });
-  out.forEach(o => { if (o.t === 'raw') o.dev = MOUSE.test(o.s) ? 'kb' : o.s.split(' ').every(w => PADW.test(w)) ? 'pad' : null; });
+  out.forEach(o => { if (o.t === 'raw') o.dev = MOUSEW.test(o.s) ? 'kb' : o.s.split(' ').every(w => PADW.test(w)) ? 'pad' : null; });
   // '✚ ← →' on a touch screen: the d-pad, those ways of it
   if (out.length > 1 && out[0].t === 'dirs' && out[0].s === 'udlr' && toks[0] === '✚' && out.slice(1).every(o => o.t === 'dir')) out.shift();
   // distinct ways side by side are one set (← → ↑ ↓, A D); the same way twice is a run (← → ← →, ← ←)
