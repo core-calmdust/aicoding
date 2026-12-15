@@ -16,12 +16,14 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ---------------- tuning (claude/bitbox-broom-spec.md §2) ---------------- */
 const T = {
-  V0: 0.30, VB: 0.47, VLOW: 0.035,         // cruise, boosting, extra when skimming the ground (units a frame)
+  V0: 0.30, VB: 0.64, VLOW: 0.035,         // cruise, dashing (0.47 until こあ 2026-12-15「ブースターはもっと高速に」), extra low (units a frame)
   STEER: 0.15, SACC: 0.020,                // sideways: top speed, how fast it gets there
   CLIMB: 0.10, CACC: 0.014,                // up and down
   ALT0: 0.55, ALT1: 9.6, LOW: 1.35,        // lowest, highest, "low flight" under this
-  MP_COST: 34, DASH: 66, MP_GAIN: 0.03,     // magic: a press of A spends MP_COST on a dash of DASH frames (こあ 2026-12-15:
+  MP_COST: 34, DASH: 60, MP_GAIN: 0.03,     // magic: a press of A spends MP_COST on a dash of DASH frames (こあ 2026-12-15:
                                            // one press, a fixed share of the meter; it was held down); regained a frame
+  MP_STAR: 10, MP_RING: 9, MP_GOLD: 30,     // magic back: a magic star, a ring, a gold ring; a checkpoint fills it
+                                           // a stretch's time: its length at cruise speed × the district's pace (world.js, spec §2)
   CAM_BACK: 4.0, CAM_UP: 1.35, F: 380,
   RING_R: 1.08, LOCK_FAR: 40, PERFECT: [4.5, 13], GOOD: 24,   // lock-on: segments ahead
   HIT_T: 46,
@@ -31,7 +33,7 @@ const MODES = {
   normal: { time: 1.0, cont: 3, lock: 1.0, haz: 1.0 },
   hard: { time: 0.86, cont: 1, lock: 0.9, haz: 1.2 },
 };
-const GRADE = { P: { pts: 3000, sec: 2, word: 'PERFECT!', col: BP.gd3 }, G: { pts: 1500, sec: 1, word: 'GOOD!', col: BP.mg2 }, O: { pts: 700, sec: 0, word: 'OK', col: BP.st6 } };
+const GRADE = { P: { pts: 3000, word: 'PERFECT!', col: BP.gd3 }, G: { pts: 1500, word: 'GOOD!', col: BP.mg2 }, O: { pts: 700, word: 'OK', col: BP.st6 } };
 
 const G = {
   id: 'broom', name: 'BROOM EXPRESS', screen: 'yoko', w: SW, h: SH, color: '#9358cc',
@@ -75,15 +77,26 @@ const G = {
     if (this.S.cont > 0 && !this.S.contAll && BB.dip(this.id).cont === 0) this.S.cont = M.cont;
     Chip.play('story');
   },
-  // a district starts (or starts again after a continue): the clock gets the district's time, the bag is filled
+  // the race (こあ 2026-12-15「一定の区間でタイムエクステンドするレースゲー方式」): the district is cut into stretches by its
+  // checkpoints (tk.cps); the clock is given the first stretch's time at the start and each checkpoint adds the next one's,
+  // and what is left goes on into the next district. Whole seconds, in frames.
+  legs() {
+    const S = this.S, tk = this.level().tk, M = MODES[S.gm] || MODES.normal, out = [], pace = tk.st.pace || 1;
+    let z0 = 6;
+    // (the first stretch has 4 seconds more: she starts from a hover, and after a continue there is nothing carried)
+    for (const c of tk.cps) { out.push(Math.round(((c - z0) / (T.V0 * 60) * pace + (out.length ? 0 : 4)) * M.time / BB.rk(S, 0.06)) * 60); z0 = c; }
+    return out;
+  },
+  // a district starts (or starts again after a continue): the clock gets the first stretch, the bag is filled
   startStage(again) {
-    const S = this.S, lv = this.level(true), st = lv.tk.st, M = MODES[S.gm] || MODES.normal;
-    const add = Math.round(st.time * 60 * M.time / BB.rk(S, 0.06));
-    S.time = add;   // each district on its own clock (こあ 2026-12-15「タイムに余裕がありすぎ」: what was left used to carry over); what is left is paid as a bonus
+    const S = this.S, lv = this.level(true), st = lv.tk.st;
+    const legs = S.tut ? [0] : this.legs();
+    S.carry = again ? 0 : Math.max(0, S.time || 0);
+    S.time = S.carry + legs[0]; S.cpi = 0;
     S.mode = 'intro'; S.t = 0;
     S.P = { z: 6, x: 0, alt: 2.2, vx: 0, va: 0, v: 0.2, bank: 0, pv: 0, mp: 68, boost: 0, dashT: 0, hitT: 0, spin: 0, throwT: 0, chain: 0, lowT: 0, inv: 0, wall: 0 };
     S.parcels = lv.tk.tgts.length + (S.spare || 3);
-    S.got = []; S.tdone = []; S.pcl = []; S.fx = []; S.msg = []; S.pop = []; S.fw = []; S.hz = []; S.ringN = 0; S.ringMax = lv.tk.rings.length;
+    S.got = []; S.sgot = []; S.sN = 0; S.tdone = []; S.pcl = []; S.fx = []; S.msg = []; S.pop = []; S.fw = []; S.hz = []; S.ringN = 0; S.ringMax = lv.tk.rings.length;
     S.hits = 0; S.lowSc = 0; S.lock = null; S.stT = 0; S.tick = -1;
     S.cam = { z: 2, x: 0, y: lv.tk.Y[0] + 3.4, hd: lv.tk.HD[0], f: T.F, hor: 176, roll: 0, shx: 0, shy: 0 };
     Chip.stop(); Chip.play('intro');
@@ -133,6 +146,8 @@ const G = {
   stepPlay() {
     const S = this.S, P = S.P, lv = this.level();
     S.stT++;
+    // a save from before the race has no checkpoint count nor stars
+    if (S.cpi == null) { S.cpi = 0; S.sgot = []; S.sN = 0; while (S.cpi < lv.tk.cps.length - 1 && P.z >= lv.tk.cps[S.cpi]) S.cpi++; }
     this.fly(false);
     if (S.mode !== 'play') return;
     // the clock
@@ -142,9 +157,21 @@ const G = {
       if (sec <= 10 && sec !== S.tick && S.time > 0) { S.tick = sec; Chip.sfx('tick'); }
       if (S.time <= 0) { S.time = 0; S.mode = 'timeup'; S.t = 0; Chip.stop(); Chip.play('timeup'); return; }
     }
+    // a checkpoint: the next stretch's time, the magic filled
+    if (!S.tut && S.cpi < lv.tk.cps.length - 1 && P.z >= lv.tk.cps[S.cpi]) this.checkpoint();
     // the goal
     if (!lv.tk.loop && P.z >= lv.tk.goal) { this.toClear(); return; }
     if (S.tut && this.stepTut) this.stepTut();
+  },
+
+  checkpoint() {
+    const S = this.S, P = S.P, legs = this.legs();
+    S.cpi++;
+    const add = legs[S.cpi] || 0;
+    S.time += add; S.tick = -1; P.mp = 100; P.mpFx = 40;
+    Chip.sfx('checkpoint');
+    this.say('CHECK POINT!', BP.gd3, 2, 150); this.say('EXTEND TIME +' + Math.round(add / 60) + ' SEC', BP.gd3, 1, 196); this.say('MAGIC FULL', BP.mg2, 0, 330);
+    for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; this.fx({ k: 'star', x: 320 + Math.cos(a) * 30, y: 190 + Math.sin(a) * 16, vx: Math.cos(a) * 7, vy: Math.sin(a) * 4, life: 34, c: k & 1 ? BP.gd3 : BP.mg2 }); }
   },
 
   /* ---------------- flying ---------------- */
@@ -160,7 +187,7 @@ const G = {
     else if (press('a')) {
       if (P.mp >= T.MP_COST) {
         // a dash: a third of the meter at once, a kick of speed and a burst of sparks
-        P.mp -= T.MP_COST; P.dashT = T.DASH; P.dashN = (P.dashN || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.07); Chip.sfx('boost');
+        P.mp -= T.MP_COST; P.dashT = T.DASH; P.dashN = (P.dashN || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.12); Chip.sfx('boost'); S.shake = Math.max(S.shake || 0, 5); P.kick = 14;
         for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; this.fx({ k: 'star', rel: 1, x: Math.cos(a) * 10, y: 30 + Math.sin(a) * 6, vx: Math.cos(a) * 4, vy: Math.sin(a) * 2 + 1, life: 20, c: k & 1 ? BP.pk2 : BP.mg3 }); }
       } else if (!P.dashT) { Chip.sfx('empty'); this.say('NO MAGIC', BP.mg2, 0, 330); }
     }
@@ -169,7 +196,9 @@ const G = {
     else { P.mp = Math.min(100, P.mp + T.MP_GAIN); P.boost = Math.max(0, P.boost - 0.05); }
     const low = P.alt < T.LOW;
     const vt = hover ? 0.03 : stun ? T.V0 * 0.45 : (boosting ? T.VB : T.V0) + (low ? T.VLOW : 0);
-    P.v += (vt - P.v) * (vt > P.v ? (boosting ? 0.07 : 0.03) : 0.05);
+    P.v += (vt - P.v) * (vt > P.v ? (boosting ? 0.1 : 0.03) : 0.04);
+    if (P.kick > 0) P.kick--;
+    if (P.mpFx > 0) P.mpFx--;
     // ---- steering ----
     let sx = (hold('r') ? 1 : 0) - (hold('l') ? 1 : 0), sy = (hold('u') ? 1 : 0) - (hold('d') ? 1 : 0);
     if (!ai && IN.ax != null && IN.ax !== 0 && Math.abs(IN.ax) > Math.abs(sx)) sx = IN.ax;
@@ -204,6 +233,7 @@ const G = {
       if (low && P.v > T.V0 * 0.9) { P.lowT++; if (P.lowT % 6 === 0) { S.score += 10; S.lowSc += 10; } if (P.lowT % 3 === 0) this.fx({ k: 'spray', x: 0, y: 0, rel: 1, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2, life: 22 }); }
       else P.lowT = 0;
       this.crossings(z0, P.z);
+      this.stars(z0, P.z);
       this.targets(press('b'));
       this.hazards(z0, P.z);
       this.extend();
@@ -216,7 +246,7 @@ const G = {
   },
   camera() {
     const S = this.S, P = S.P, C = S.cam, tk = this.lv.tk;
-    C.z = P.z - T.CAM_BACK;
+    C.z = P.z - T.CAM_BACK - P.boost * 0.9;
     C.x += (P.x * 0.82 - C.x) * 0.14;
     const ty = this.gy(P.z) + P.alt + T.CAM_UP - P.pv * 0.25;
     C.y += (ty - C.y) * 0.16;
@@ -224,7 +254,8 @@ const G = {
     let dh = hz - C.hd; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); C.hd += dh * 0.2;
     C.roll += (P.bank * 0.5 + (P.spin ? Math.sin(P.spin) * 0.3 : 0) - C.roll) * 0.14;
     C.hor = 176 - (P.alt - 2.2) * 4.5 + P.pv * 16;
-    C.f = T.F * (1 - P.boost * 0.13);
+    // the dash: the view widens and the camera drops back (the town rushes past), with a jolt as it starts
+    C.f = T.F * (1 - P.boost * 0.3) * (1 + (P.kick || 0) * 0.006);
     if (S.shake > 0) { S.shake--; C.shx = (Math.random() - 0.5) * S.shake; C.shy = (Math.random() - 0.5) * S.shake; } else { C.shx = C.shy = 0; }
     if (P.spin) { P.spin += 0.4; if (P.spin > Math.PI * 2) P.spin = 0; }
   },
@@ -241,14 +272,26 @@ const G = {
         S.got[id] = 1; S.ringN++;
         P.chain = Math.min(P.chain + 1, 20);
         const mul = Math.min(10, P.chain), pts = (r.gold ? 1000 : 100) * mul;
-        S.score += pts; P.mp = Math.min(100, P.mp + (r.gold ? 30 : 9)); S.time += r.gold ? 60 : 30;
+        S.score += pts; this.magic(r.gold ? T.MP_GOLD : T.MP_RING);
         Chip.sfx(r.gold ? 'gold' : 'ring');
         this.ringBurst(r.gold);
         if (P.chain >= 2) this.say('RING X' + P.chain, r.gold ? BP.gd3 : BP.mg2, 0, 360);
-        if (r.gold) this.say('+1 SEC', BP.gd3, 0, 330);
       } else if (d < 3.2) { if (P.chain >= 3) this.say('CHAIN LOST', BP.st4, 0, 360); P.chain = 0; }
     }
   },
+  // magic stars: a pinch of magic back each, and a few points
+  stars(z0, z1) {
+    const S = this.S, P = S.P, tk = this.lv.tk;
+    for (let id = 0; id < tk.stars.length; id++) {
+      const m = tk.stars[id]; if (S.sgot[id]) continue;
+      if (!(m.i + 0.5 > z0 - 0.3 && m.i + 0.5 <= z1 + 0.3)) continue;
+      if (Math.hypot(P.x - m.x, P.alt - m.y) < 1.15) {
+        S.sgot[id] = 1; S.sN++; S.score += 200; this.magic(T.MP_STAR); Chip.sfx('star');
+        for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; this.fx({ k: 'star', rel: 1, x: 0, y: 10, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3 - 1, life: 18, c: k & 1 ? BP.mg3 : BP.pk2 }); }
+      }
+    }
+  },
+  magic(n) { const P = this.S.P; if (P.mp < 100) P.mpFx = 24; P.mp = Math.min(100, P.mp + n); },
   ringBurst(gold) { for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; this.fx({ k: 'star', rel: 1, x: 0, y: -30, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, life: 24, c: gold ? BP.gd3 : BP.mg2 }); } },
 
   /* ---------------- deliveries ---------------- */
@@ -309,9 +352,9 @@ const G = {
     const S = this.S, Gd = GRADE[g] || GRADE.O;
     if (S.tdone[id]) return;
     S.tdone[id] = { g, t: S.t };
-    S.score += Gd.pts; S.time += Gd.sec * 60;
+    S.score += Gd.pts;
     Chip.sfx(g === 'P' ? 'perfect' : 'deliver');
-    this.say(Gd.word, Gd.col, 2, 170); if (Gd.sec) this.say('+' + Gd.sec + ' SEC', Gd.col, 0, 140);
+    this.say(Gd.word, Gd.col, 2, 170);
     if (g === 'P') { S.P.look = 70; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; this.fx({ k: 'star', x: 320 + Math.cos(a) * 20, y: 150 + Math.sin(a) * 20, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5, life: 30, c: k & 1 ? BP.gd3 : BP.pk2 }); } }
   },
 
@@ -409,8 +452,9 @@ const G = {
     let p = 0, g = 0, o = 0, m = 0;
     tk.tgts.forEach((_, id) => { const d = S.tdone[id]; if (!d || d.g === 'M') m++; else if (d.g === 'P') p++; else if (d.g === 'G') g++; else o++; });
     const all = m === 0, flawless = S.hits === 0;
-    const sec = Math.floor(Math.max(0, S.time) / 60), timeB = S.tut ? 0 : sec * 100;
-    S.tally = { p, g, o, m, rings: S.ringN, ringMax: S.ringMax, all, flawless, time: S.time, sec, timeB, bonus: (all ? 10000 : 0) + (flawless ? 5000 : 0) + (S.ringN === S.ringMax ? 5000 : 0) + timeB };
+    // the time left goes on into the next district; only after the last is it paid, 100 a second
+    const last = S.si >= W.STAGES.length - 1, sec = Math.floor(Math.max(0, S.time) / 60), timeB = S.tut || !last ? 0 : sec * 100;
+    S.tally = { p, g, o, m, rings: S.ringN, ringMax: S.ringMax, all, flawless, time: S.time, sec, timeB, last, bonus: (all ? 10000 : 0) + (flawless ? 5000 : 0) + (S.ringN === S.ringMax ? 5000 : 0) + timeB };
     S.score += S.tally.bonus;
     S.mode = 'clear'; S.t = 0; S.P.hitT = 0;
     Chip.stop(); Chip.play('clear');
@@ -512,6 +556,8 @@ const G = {
     let tx = 0, ta = 2.4, ring = null;
     for (let id = 0; id < tk.rings.length; id++) { const r = tk.rings[id]; if (S.got[id]) continue; const dz = r.i - P.z; if (dz > 0.5 && dz < 34) { if (!ring || dz < ring.dz) ring = { dz, r }; } }
     if (ring) { tx = ring.r.x; ta = ring.r.y; }
+    // a magic star when the meter is not full and no ring comes first
+    if (S.sgot && P.mp < 90) { let ms = null; for (let id = 0; id < tk.stars.length; id++) { const m = tk.stars[id]; if (S.sgot[id]) continue; const dz = m.i - P.z; if (dz > 0.5 && dz < 26 && (!ms || dz < ms.dz)) ms = { dz, m }; } if (ms && (!ring || ms.dz < ring.dz)) { tx = ms.m.x; ta = ms.m.y; } }
     let tg = null;
     for (let id = 0; id < tk.tgts.length; id++) { if (S.tdone[id]) continue; const T0 = tk.tgts[id], dz = T0.i - P.z; if (dz > 3 && dz < 70 && (!tg || dz < tg.dz)) tg = { dz, T0 }; }
     if (tg && (!ring || tg.dz < ring.dz + 8)) { tx = tg.T0.x - tg.T0.sd * 1.8; ta = tg.T0.y - 0.4; }
@@ -595,9 +641,27 @@ const G = {
     let wx = 320, wy = 330, sc = 1;
     if (p) { const q = this.toScreen(p.x, p.y); wx = q[0]; wy = q[1]; sc = clamp(p.s / (T.F / T.CAM_BACK), 0.8, 1.25); }
     this.wpos = [wx, wy, sc];
+    if (P.boost > 0.05) this.speedLines(ctx, P.boost, t);
     this.drawWitch(ctx, wx, wy, sc);
     this.drawFx(ctx, wx, wy);
     if (!demo || true) this.drawHud(ctx, demo);
+  },
+  // the dash: streaks of light rushing out from the middle of the way to the screen's edges
+  speedLines(ctx, k, t) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const cx = 320, cy = 196;
+    // the edges glow with the magic
+    const vg = this.vgCv || (this.vgCv = (() => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d'), gr = g.createRadialGradient(320, 220, 150, 320, 220, 420); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, BP.pk1); g.fillStyle = gr; g.fillRect(0, 0, 640, 480); return c; })());
+    ctx.globalAlpha = k * 0.32; ctx.drawImage(vg, 0, 0);
+    for (let n = 0; n < 60; n++) {
+      let h = Math.imul(n + 1, 2654435761) >>> 0; const rr = () => (h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0) / 4294967296;
+      const a = rr() * Math.PI * 2, sp = 0.7 + rr() * 0.9, u = ((t * 0.06 * sp + rr()) % 1);
+      const r0 = 70 + u * u * 420, r1 = r0 + 24 + u * 170 * k;
+      ctx.globalAlpha = k * Math.min(1, u * 3) * 0.8;
+      ctx.strokeStyle = n % 4 === 0 ? BP.pk2 : n % 4 === 1 ? BP.white : BP.mg3; ctx.lineWidth = u > 0.7 ? 3 : u > 0.35 ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.8); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.8); ctx.stroke();
+    }
+    ctx.restore();
   },
   // a point in the 704×560 buffer → the screen (the bank turns the buffer about the screen's middle)
   toScreen(bx, by) {
@@ -673,6 +737,8 @@ const G = {
       const x0 = 210, x1 = 430, y = 66, tot = tk.loop ? tk.N : tk.goal;
       D.rect(x0, y, x1 - x0, 3, BP.ink); D.rect(x0, y + 1, x1 - x0, 1, BP.st2);
       for (let id = 0; id < tk.tgts.length; id++) { const T0 = tk.tgts[id], x = x0 + (x1 - x0) * T0.i / tot, d = S.tdone[id]; D.rect(x - 2, y - 2, 5, 7, BP.ink); D.rect(x - 1, y - 1, 3, 5, !d ? BP.mg2 : d.g === 'M' ? BP.st1 : d.g === 'P' ? BP.gd3 : BP.mg1); }
+      // the checkpoints: a little gate, gold once passed
+      tk.cps.forEach((c, k) => { if (k === tk.cps.length - 1) return; const x = Math.round(x0 + (x1 - x0) * c / tot), on = k < (S.cpi || 0); D.rect(x - 4, y - 7, 9, 11, BP.ink); D.rect(x - 3, y - 6, 2, 9, on ? BP.gd2 : BP.st4); D.rect(x + 2, y - 6, 2, 9, on ? BP.gd2 : BP.st4); D.rect(x - 3, y - 6, 7, 2, on ? BP.gd3 : BP.st5); });
       const px = x0 + (x1 - x0) * clamp(P.z / tot, 0, 1);
       D.rect(px - 3, y - 4, 7, 3, BP.hat2); D.rect(px - 1, y - 7, 3, 3, BP.hat3); D.rect(x1 + 2, y - 6, 2, 10, BP.st5); D.rect(x1 + 4, y - 6, 6, 4, BP.red2);
     }
@@ -692,7 +758,9 @@ const G = {
       const x = 470, y = 446, w = 150;
       D.text('MAGIC', x, y - 12, P.mp > 99 ? BP.mg3 : BP.mg2, { sh: BP.ink });
       D.rect(x - 2, y - 2, w + 4, 12, BP.ink); D.rect(x, y, w, 8, BP.mg0);
-      const f = Math.round(w * P.mp / 100); D.rect(x, y, f, 8, P.boost > 0.1 ? BP.pk1 : BP.mg1); D.rect(x, y, f, 2, BP.mg3);
+      const f = Math.round(w * P.mp / 100), fl = (P.mpFx || 0) > 0 && (t >> 1) & 1;
+      D.rect(x, y, f, 8, fl ? BP.mg3 : P.boost > 0.1 ? BP.pk1 : BP.mg1); D.rect(x, y, f, 2, fl ? BP.white : BP.mg3);
+      if ((P.mpFx || 0) > 0) D.text('+MAGIC', Math.min(x + f, x + w - 26), y - 22 - (24 - Math.min(24, P.mpFx)) * 0.4, BP.mg3, { a: 'c', sh: BP.ink });
       // the meter in dashes: a notch at each MP_COST, a lit star over each dash that is ready
       const nd = Math.floor(P.mp / T.MP_COST);
       for (let k = 1; k * T.MP_COST < 100; k++) D.rect(x + Math.round(k * T.MP_COST / 100 * w) - 1, y - 2, 2, 12, BP.ink);

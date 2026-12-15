@@ -309,7 +309,8 @@ const G = {
   // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step;
   // then (こあ 2026-12-12「EASYの難易度を今の2周目と同じで良い（つまりNORMALなどはあげて）」) everything one round and a half up again:
   // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
-  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * (this.dRound() - 1); },
+  // and it stops growing at the 3rd round played (ARCADE's 2nd): no extends, so later rounds stay at that level (こあ 2026-12-15)
+  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * (Math.min(3, this.dRound()) - 1); },
   // the round the enemies play at: ARCADE starts at the 2nd round's (こあ2 2026-12-15「アーケードモードは、コンティニューはOKにして、
   // 難易度を2周目相当（Pが揃ってない序盤だけやや下げる、ステージの色は1周目）」). The scenery keeps S.round (its colours)
   dRound() { const S = this.S; return (S.round || 1) + (S.gm === 'arcade' ? 1 : 0); },
@@ -695,7 +696,9 @@ const G = {
     // from the 3rd, a three-way from the 4th); never from close by, never at the edge where it could not be seen coming
     const L = this.loopN(), sx0 = e.x - S.cam;
     if (L >= 2 && !rammed && !S.boss && (e.k === 'gnat' || e.k === 'hornet' || e.k === 'rock') && sx0 > 24 && sx0 < SW - 8 && Math.hypot(sx0 - S.P.x, e.y - S.P.y) > 80 && (rng(S) < (L >= 3 ? 0.7 : LOOP_RET) * [1, 0.9, 0.8][this.arcEase()] * this.arcQ())) {
-      if (L >= 4) this.spread(e.x, e.y, 3, 0.3, 'ebul', 0.6); else this.aimed(e.x, e.y, 'ebul', 0.62);
+      // one aimed shot in every round: the three-way from the 4th made the ARCADE 3rd round uncleareable for the bot
+      // (こあ 2026-12-15「それ以上難易度向上させてもクリア不可能な場合は打ち止めでいいかも」)
+      this.aimed(e.x, e.y, 'ebul', 0.62);
     }
     if (e.k === 'kite') { this.radial(e.x, e.y + 22, 8, 'shard', 0.9, 0.2); S.fx.push({ k: 'flash', x: e.x, y: e.y + 22, t: 12, r: 16 }); }
     if (e.k === 'carr') S.items.push({ k: e.item || 'P', x: e.x, y: e.y + 12, t: 0 });
