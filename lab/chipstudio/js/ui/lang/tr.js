@@ -414,6 +414,10 @@ T.add('tr', {
 "helpSec": "<b>Bölümler</b> (ölçü numaralarının altındaki şerit): giriş, nakarat vb. Başta şarkıdan otomatik bulunur. Başka bir ölçüye sürükleyerek taşıyın (şarkı yer açar, hiçbir şeyin üzerine yazılmaz), Ctrl / Alt ile kopyalayın. Tıklama tüm bölümü seçer, çift tıklama yeniden adlandırır, sağ tık ad, renk, çoğaltma, silme için.",
 "zoomH": "Yatay yakınlaştırma (sürükleyin ya da tekerlek, çift tık sıfırlar)",
 "zoomV": "Dikey yakınlaştırma (sürükleyin ya da tekerlek, çift tık sıfırlar)",
+"laneVel": "VEL",
+"laneVol": "VOL",
+"laneVelH": "Velocity çiz (her notanın gücü)",
+"laneVolH": "Ses otomasyonu: sesi göreli olarak yükselten ya da alçaltan bir çizgi (kalemle çizin, seçimle tıklayınca nokta, çift tık siler; %100 = yazıldığı gibi)",
 "regNew": "Yeni bölge (seçim)",
 "helpReg": "<b>Bölgeler</b>: kalem düğmesiyle (başta sağ tık) boş bir yerde sürükleyince yeni bölge. Bölgeye tıklamak onu bütün seçer, hemen sürükleyince taşır. Silgiyle tıklamak bölgeyi ve notalarını siler."
 });

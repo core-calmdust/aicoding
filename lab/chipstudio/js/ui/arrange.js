@@ -30,7 +30,7 @@ class Arrange {
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ(), max: () => 4, reset: () => { this.fit = true; this.draw(); },
         set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
-      v: { get: () => this.rh(), min: () => 12, max: () => 60, reset: () => this.setRh(null), set: v => this.setRh(v) }
+      v: { get: () => this.rh(), min: () => 12, max: () => 96, reset: () => this.setRh(null), set: v => this.setRh(v) }
     });
     this.resize();
   }
@@ -46,7 +46,14 @@ class Arrange {
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
   top() { return this.mini ? 0 : RULER + SECT; }
-  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(60, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
+  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(96, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
+  // the channel list on the left takes the rows' height (one line when they are low, the compact fader when tall)
+  trackRows(rh) {
+    const v = rh == null ? null : Math.max(26, Math.round(rh)); if (v === this.trow) return; this.trow = v;
+    const B = document.getElementById('tracks'); if (!B) return;
+    if (v == null) { B.style.removeProperty('--trow'); B.classList.remove('sync', 'one', 'tall'); return; }
+    B.style.setProperty('--trow', v + 'px'); B.classList.add('sync'); B.classList.toggle('one', v < 42); B.classList.toggle('tall', v >= 56);
+  }
   setRh(v) {
     const top = this.top(), h = this.cv._h - top, c = (this.sy + h / 2) / this.rh(); this.zrh = v;
     this.sy = c * this.rh() - h / 2; this.clamp(); this.draw();
@@ -119,6 +126,7 @@ class Arrange {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
+    this.trackRows(mini ? null : rh);
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();
     g.save(); g.beginPath(); g.rect(HEAD, top, W - HEAD, H - top); g.clip();
@@ -171,6 +179,13 @@ class Arrange {
           const x = this.tx(n.t), py = mini ? y0 + h0 * .2 : ny0 + (hi - n.p) / span * Math.max(0, ih - nh);
           g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
         }
+      }
+      // the volume automation, a thin line over the row (as in the lane: 0 at the bottom, 150 % at the top)
+      const AP = !mini && rh >= 14 ? CS.autoPts(song, ch.id) : null;
+      if (AP) {
+        const ay = v => y0 + h0 - 2 - v / CS.AUTO_MAX * (h0 - 4), xs = [HEAD, ...AP.map(q => this.tx(q[0])), W], vs = [CS.autoAt(AP, tA), ...AP.map(q => q[1]), CS.autoAt(AP, tB)];
+        g.beginPath(); g.moveTo(xs[0], ay(vs[0])); for (let j = 1; j < xs.length; j++) g.lineTo(Math.max(HEAD, Math.min(W, xs[j])), ay(vs[j]));
+        g.strokeStyle = 'rgba(242,193,78,.85)'; g.lineWidth = 1.25; g.stroke(); g.lineWidth = 1;
       }
       g.globalAlpha = 1;
     }

@@ -59,11 +59,12 @@ function read(buf) {
   tracks.forEach((ev, ti) => {
     let tname = ''; for (const e of ev) if (e.meta === 0x03) { tname = text(e.data).trim(); break; }
     const by = new Map();
-    const part = ch => { if (!by.has(ch)) by.set(ch, { track: ti, ch, name: tname, program: -1, notes: [], on: new Map() }); return by.get(ch); };
+    const part = ch => { if (!by.has(ch)) by.set(ch, { track: ti, ch, name: tname, program: -1, notes: [], on: new Map(), cc: [] }); return by.get(ch); };
     for (const e of ev) {
       if (e.st == null) continue;
       const P = part(e.ch);
       if (e.st === 0xC0 && P.program < 0) P.program = e.a;
+      if (e.st === 0xB0 && (e.a === 7 || e.a === 11)) P.cc.push([e.tick, e.a, e.b]);
       const off = e.st === 0x80 || (e.st === 0x90 && e.b === 0);
       if (e.st === 0x90 && e.b > 0) { const k = P.on.get(e.a) || []; k.push({ tick: e.tick, v: e.b }); P.on.set(e.a, k); }
       else if (off) { const k = P.on.get(e.a); if (k && k.length) { const s = k.shift(); P.notes.push({ tick: s.tick, dur: Math.max(1, e.tick - s.tick), p: e.a, v: s.v }); } }
@@ -190,6 +191,19 @@ function toSong(M, proj, map, insts, name, opts) {
       tr.notes.push({ t, d: Math.max(1, e - t), p, v: Math.max(1, Math.min(127, n.v)), i });
     }
     tr.notes.sort((a, b) => a.t - b.t || a.p - b.p);
+    // the part's volume (CC 7) and expression (CC 11) become the volume automation: 7 at 100 and 11 at 127 are 100 %,
+    // each change a step (a sweep of many small changes is a line of steps); a part that never moves them has none
+    if (P.cc && P.cc.length && !(tr.auto && tr.auto.vol) && kind !== 'dpcm') {
+      let c7 = 100, c11 = 127, prev = 100; const pts = [];
+      for (const [tk, num, val] of P.cc.slice().sort((a, b) => a[0] - b[0])) {
+        if (num === 7) c7 = val; else c11 = val;
+        const g = Math.min(CS.AUTO_MAX, Math.round(c7 * c11 / 127 * 10) / 10), t = Math.round(TM().at(tk / q));
+        if (g === prev) continue;
+        while (pts.length && pts[pts.length - 1][0] >= t) pts.pop();
+        if (t > 0) pts.push([t - 1, prev]); pts.push([t, g]); prev = g;
+      }
+      if (pts.length) (tr.auto = {}).vol = pts;
+    }
   }
   return { song, warn: [...warn] };
 }
@@ -232,6 +246,13 @@ function write(proj, song) {
     layers.forEach((Lr, li) => {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
+    // the fader and the volume automation as the channel's volume (CC 7, 100 = as written): at the start, at each
+    // point, and along a slope every 2 frames, where the value changes
+    if (!drum) {
+      const P = CS.autoPts(song, c.id), cc = t => Math.max(0, Math.min(127, Math.round(CS.gainAt(song, c.id, t) * 100)));
+      const ts = new Set([0]); if (P) { for (let k = 0; k < P.length; k++) { ts.add(P[k][0]); if (k + 1 < P.length && P[k + 1][1] !== P[k][1]) for (let t = P[k][0] + 2; t < P[k + 1][0]; t += 2) ts.add(t); } }
+      let last = -1; for (const t of [...ts].filter(t => t < song.len).sort((a, b) => a - b)) { const v = cc(t); if (v !== last && !(last < 0 && v === 100)) ev.push([tick(t), 1, [0xB0 | lch, 7, v]]); last = v; }
+    }
     for (const { n } of Lr) {
       let key = n.p;
       if (c.kind === 'noise') key = n.p <= 4 ? 36 : n.p <= 10 ? 38 : n.p <= 13 ? 46 : 42;

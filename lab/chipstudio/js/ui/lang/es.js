@@ -414,6 +414,10 @@ T.add('es', {
 "helpSec": "<b>Secciones</b> (la franja bajo los números de compás): intro, estribillo, etc. Al principio se detectan de la canción. Arrastra una a otro compás para moverla (la canción hace sitio, no se sobrescribe nada), con Ctrl / Alt para copiar. Clic selecciona la sección entera, doble clic la renombra, clic derecho para nombres, color, duplicar, eliminar.",
 "zoomH": "Zoom horizontal (arrastra o usa la rueda, doble clic para restablecer)",
 "zoomV": "Zoom vertical (arrastra o usa la rueda, doble clic para restablecer)",
+"laneVel": "VEL",
+"laneVol": "VOL",
+"laneVelH": "Dibujar velocidades (fuerza de cada nota)",
+"laneVolH": "Automatización de volumen: una línea que sube o baja el volumen (dibuja con el lápiz, clic con selección para un punto, doble clic para quitarlo; 100 % = tal cual)",
 "regNew": "Nueva región (la selección)",
 "helpReg": "<b>Regiones</b>: con el botón del lápiz (al principio clic derecho), arrastra en un sitio vacío para una región nueva. Clic en una región la toma entera, arrástrala enseguida para moverla. Clic con la goma borra la región y sus notas."
 });

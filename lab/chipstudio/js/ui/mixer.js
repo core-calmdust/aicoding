@@ -58,6 +58,26 @@ class Mixer {
     fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; A.begin('song'); set(v); A.commit(); A.refreshTracks(); };
     return st;
   }
+  /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
+     with its number; double-click for 100, the wheel moves it by 5 */
+  mini(c) {
+    const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
+    fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
+    const show = v => { knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
+    show(this.val(c.id));
+    const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
+    const set = (v, live) => { const tr = A.track(c.id); if (v === UNITY) delete tr.mix; else tr.mix = v; show(v); A.sendSong(); if (this.strips[c.id]) this.strips[c.id].show(v); if (!live) A.save(); };
+    box.onclick = e => e.stopPropagation();
+    fd.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
+      fd.onpointermove = ev => set(at(ev), true);
+      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); };
+    };
+    const reset = e => { e.stopPropagation(); A.begin('song'); set(UNITY); A.commit(); };
+    fd.ondblclick = reset; num.ondblclick = reset;
+    box.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; A.begin('song'); set(v); A.commit(); };
+    return box;
+  }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); }
   // the meters, from the state the worklet sends: what the channel plays now (its 0-15 level), falling back slowly
   meters(st) {
