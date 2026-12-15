@@ -109,7 +109,7 @@ function c7() {
     .hill(192, 40).flat(64).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(112)
     .mark('sign').flat(64)
     .fork(a => a.flat(112).gap(36).flat(96).dip(160, 20).flat(96).flat(128),
-          b => b.ramp(128, -80).flat(48).mark('tk', { n: 5, sp: 14, h: 20, dx: -48 }).hill(128, 30).gap(36).mark('arc', { n: 4, w: 36, h: 30 }).flat(64).mark('candy', { dx: -32, h: 26 }).flat(32).ramp(128, 80).flat(64))
+          b => b.ramp(128, -80).flat(48).mark('tk', { n: 5, sp: 14, h: 20, dx: -48 }).hill(80, 22).flat(48).gap(36).mark('arc', { n: 4, w: 36, h: 30 }).flat(64).mark('candy', { dx: -32, h: 26 }).flat(32).ramp(128, 80).flat(64))
     .flat(64).mark('cp')
     .gap(52, 6).mark('arc', { n: 5, w: 52, h: 44 }).flat(96).waves(2, 112, 16).flat(64)
     .gap(48).flat(48).gap(48, -6).flat(112).mark('bat', { dx: -56, h: 24 })
@@ -230,7 +230,7 @@ function c10() {
 function c11() {
   const t = new Track(-240, 170);
   t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
-    .hill(288, 76).mark('arc', { n: 7, w: 160, h: 70, dx: -80 }).flat(48).gap(52, 10).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
+    .hill(288, 76).mark('arc', { n: 7, w: 160, h: 70, dx: -228 }).flat(48).gap(52, 10).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
     .dip(256, 60).flat(48).waves(3, 112, 26).flat(64).gap(48).flat(56).gap(48).mark('bat', { dx: -24, h: 50 }).flat(112).mark('cp')
     .mark('sign').flat(64)
     .fork(a => a.flat(96).waves(2, 112, 16).gap(40).flat(96).dip(160, 22).flat(112),
@@ -243,7 +243,7 @@ function c11() {
   const o = t.done();
   o.waves = [
     [430, 'sheet', 80], [640, 'pop', 60, { n: 5 }], [900, 'balloon', 0, { dx: 20 }], [1150, 'sheet', 40], [1350, 'imp', 0],
-    [1600, 'peek', 60], [1800, 'pop', 72, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
+    [1600, 'peek', 60], [1800, 'pop', 84, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
     [2700, 'pop', 76, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
     [3900, 'sheet', 50], [4350, 'sheet', 90], [4400, 'imp', 0], [4550, 'pop', 60, { n: 4 }],
     [1250, 'comet', 40],
@@ -301,8 +301,8 @@ function c14() {
     .dip(176, 30).flat(48).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(80).hill(192, 40).flat(48).gap(48, 6).flat(96).mark('bat', { dx: -56, h: 24 })
     .waves(2, 112, 20).flat(48).gap(40).flat(48).gap(40).flat(112).mark('cp')
     .mark('sign').flat(64)
-    .fork(a => a.ramp(128, -56).flat(96).hill(160, 28).flat(48).gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(96).waves(1, 128, 18).ramp(128, 56).flat(112),
-          b => b.ramp(128, 48).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).flat(56).gap(36).flat(56).gap(36).flat(56).gap(36).mark('candy', { dx: -20, h: 40 }).flat(56).gap(40).flat(72).ramp(128, -48).flat(144))
+    .fork(a => a.ramp(128, -56).flat(96).hill(160, 28).flat(48).gap(48).flat(96).waves(1, 128, 18).ramp(128, 56).flat(112),
+          b => b.ramp(128, 48).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).flat(56).gap(36).mark('arc', { n: 5, w: 36, h: 34 }).flat(56).gap(36).flat(56).gap(36).mark('candy', { dx: -20, h: 40 }).flat(56).gap(40).flat(72).ramp(128, -48).flat(144))
     .flat(64).mark('cp')
     .hill(224, 52).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).dip(192, 30).flat(48).gap(44).flat(48).gap(44).mark('tk', { n: 3, sp: 14, h: 24, dx: -40 }).flat(128).mark('bat', { dx: -60, h: 24 })
     .ramp(160, -40).flat(48).gap(48, -6).flat(56).gap(48).flat(64).ramp(160, 40).flat(64)
@@ -336,8 +336,8 @@ function c15() {
     .gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(80).ramp(48, 16).flat(32).ramp(48, 16).flat(32).ramp(48, 16).flat(64)
     .gap(40).flat(56).gap(40).flat(56).gap(44, -6).mark('tk', { n: 3, sp: 14, h: 24, dx: -36 }).flat(128).mark('cp')
     .mark('sign').flat(64)
-    .fork(a => a.ramp(128, -64).flat(80).gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(64).hill(160, 28).flat(64).gap(44).flat(96).ramp(128, 64).flat(104),
-          b => b.ramp(96, 40).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(40).flat(72).gap(40).flat(72).mark('candy', { dx: -30, h: 40 }).gap(40).flat(64).dip(128, 20).flat(56).ramp(96, -40).flat(148))
+    .fork(a => a.ramp(128, -64).flat(80).gap(48).flat(64).hill(160, 28).flat(64).gap(44).flat(96).ramp(128, 64).flat(104),
+          b => b.ramp(96, 40).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(40).flat(72).gap(40).mark('arc', { n: 5, w: 40, h: 36 }).flat(72).mark('candy', { dx: -30, h: 40 }).gap(40).flat(64).dip(128, 20).flat(56).ramp(96, -40).flat(148))
     .flat(64).mark('cp')
     .waves(3, 96, 20).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(80).mark('bat', { dx: -50, h: 24 })
     .ramp(48, -16).flat(32).ramp(48, -16).flat(32).ramp(48, -16).flat(32).ramp(48, -16).flat(64).gap(48, 10).flat(64)
@@ -370,8 +370,8 @@ function c16() {
     .gap(40).flat(72).hill(160, 30).flat(48).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(96).mark('bat', { dx: -50, h: 24 })
     .dip(176, 30).flat(56).gap(40).flat(64).gap(40).flat(112).mark('cp')
     .mark('sign').flat(64)
-    .fork(a => a.ramp(128, -48).flat(96).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(80).waves(1, 128, 18).flat(64).ramp(128, 48).flat(96),
-          b => b.ramp(96, 36).flat(72).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).flat(72).gap(36).flat(72).mark('candy', { dx: -30, h: 40 }).gap(36).flat(72).ramp(96, -36).flat(176))
+    .fork(a => a.ramp(128, -48).flat(96).gap(44).flat(80).waves(1, 128, 18).flat(64).ramp(128, 48).flat(96),
+          b => b.ramp(96, 36).flat(72).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).mark('arc', { n: 4, w: 36, h: 32 }).flat(72).gap(36).flat(72).mark('candy', { dx: -30, h: 40 }).gap(36).flat(72).ramp(96, -36).flat(176))
     .flat(64).mark('cp')
     .hill(208, 44).flat(56).gap(48, 6).mark('arc', { n: 5, w: 48, h: 40 }).flat(96).mark('bat', { dx: -50, h: 24 })
     .waves(2, 112, 18).flat(56).gap(44).flat(64).gap(44).flat(64).gap(44).mark('apple', { dx: -70, h: 56 }).flat(112)
@@ -488,16 +488,39 @@ function c5() {
 }
 
 // resolve the marks into things in the world
+// the cart's path over the gap that ends at an 'arc' mark's x: ride its broken rail at cruise, find the frames to take off
+// from (A held) that land beyond, jump on the middle one and keep the flight's points
+function jumpPath(L, m, v) {
+  const r = L.rails.find(q => Math.abs(q.x1 - (m.x - m.w)) < 1.5 && !Ph.nexts(L, q).length); if (!r) return null;
+  const x0 = Math.max(r.x0, r.x1 - 140), start = () => ({ x: x0, y: Ph.yAt(r, x0), vx: v, vy: 0, rail: L.rails.indexOf(r), coy: 0, buf: 0, jumping: false, air: 0, tick: 0 });
+  const c0 = L.cruise; L.cruise = v;
+  const fly = (k, keep) => { const C = start(), pts = []; for (let i = 0; i < k; i++) { Ph.step(C, {}, L); if (C.rail < 0) return null; }
+    Ph.step(C, { jp: true, jh: true }, L); if (C.rail >= 0) return null;
+    for (let i = 0; i < 240; i++) { if (keep) pts.push([C.x, C.y]); Ph.step(C, { jh: true }, L); if (C.y > L.H + 40) return null; if (C.rail >= 0) return C.x > m.x ? pts : null; } return null; };
+  const ok = []; for (let k = 0; k < 120; k++) { if (fly(k, false)) ok.push(k); else if (ok.length) break; }
+  const out = ok.length ? fly(ok[ok.length >> 1], true) : null; L.cruise = c0; return out;
+}
+const ARC_V = [1.6, 1.76, 1.92, 1.45], PATHS = {};   // (the paths are kept: a stage is built again after every miss)   // K.CRUISE × roundScale (1, 1.1, 1.2) and EASY's cruise (setSpeeds)
+function pathY(pts, x) { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= x && pts[i - 1][0] <= x) { const a = pts[i - 1], b = pts[i], t = (x - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return null; }
 function finish(o, def) {
   const L = Object.assign(o, def); L.join = Ph.K.JOIN; L.H = L.H || 212;
   L.items = []; L.cps = []; L.signs = []; L.gaps = [];
-  const top = x => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1) { const y = Ph.yAt(r, x); if (best == null || y < best) best = y; } return best; };
-  const bot = x => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1) { const y = Ph.yAt(r, x); if (best == null || y > best) best = y; } return best; };
+  // the rail height under x: the highest (top) or lowest (bot); with rt, only the rails of that route (a mark made inside a
+  // fork is placed over its own side, not over the other one: 2026-12-16)
+  const onRt = (r, rt) => rt == null || rt === (r.rt || '') || rt.startsWith((r.rt || '') + '/');
+  const top = (x, rt) => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1 && onRt(r, rt)) { const y = Ph.yAt(r, x); if (best == null || y < best) best = y; } return best; };
+  const bot = (x, rt) => { let best = null; for (const r of L.rails) if (x >= r.x0 && x < r.x1 && onRt(r, rt)) { const y = Ph.yAt(r, x); if (best == null || y > best) best = y; } return best; };
   for (const m of L.marks) {
     const x0 = m.x + (m.dx || 0);
-    if (m.k === 'tk') for (let i = 0; i < m.n; i++) { const x = x0 + i * m.sp, y = (m.route === 'down' ? bot : top)(x); if (y != null) L.items.push({ k: 'tk', x, y: y - m.h }); }
-    else if (m.k === 'arc') for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = m.x - 4 + f * (m.w + 8), base = (top(m.x - 1) || m.y); L.items.push({ k: 'tk', x, y: base - 12 - Math.sin(Math.PI * f) * m.h }); }
-    else if (m.k === 'bat' || m.k === 'candy' || m.k === 'apple') { const y = top(x0); L.items.push({ k: m.k, x: x0, y: (y != null ? y : m.y) - m.h }); }
+    if (m.k === 'tk') for (let i = 0; i < m.n; i++) { const x = x0 + i * m.sp, y = (m.route === 'down' ? bot : top)(x, m.rt || ''); if (y != null) L.items.push({ k: 'tk', x, y: y - m.h, rt: m.rt }); }
+    else if (m.k === 'arc') { const paths = ARC_V.map(v => { const key = [L.name, L.rails.length, L.x1 || 0, m.x, m.w, m.rt, v].join('|'); return key in PATHS ? PATHS[key] : (PATHS[key] = jumpPath(L, m, v)); }); for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = x0 - 4 + f * (m.w + 8), base = (top(x0 - 1, m.rt || '') || m.y); let y = base - 12 - Math.sin(Math.PI * f) * m.h;
+      // kept within reach of the jump that clears this gap (cruise speed, A held, taken off in the middle of the window), so
+      // that jump takes the whole arc: ALL TICKETS must be possible on every stage (こあ 2026-12-16)
+      // (every speed the ride can have here: cruise on the 1st, 2nd and 3rd loop and on EASY; where they disagree, cruise's)
+      let lo = -1e9, hi = 1e9, c = null; paths.forEach((path, j) => { const py = path && (pathY(path, x) ?? (x > path[path.length - 1][0] ? top(x, m.rt || '') : null)); if (py == null) return; if (!j) c = py; lo = Math.max(lo, py - 26); hi = Math.min(hi, py - 6); });
+      if (lo <= hi) y = Math.min(Math.max(y, lo), hi); else if (c != null) y = Math.min(Math.max(y, c - 26), c - 6);
+      L.items.push({ k: 'tk', x, y, rt: m.rt }); } }
+    else if (m.k === 'bat' || m.k === 'candy' || m.k === 'apple') { const y = top(x0, m.rt || ''); L.items.push({ k: m.k, x: x0, y: (y != null ? y : m.y) - m.h }); }
     else if (m.k === 'cp') L.cps.push(m.x);
     else if (m.k === 'tup') (L.tups = L.tups || []).push({ x: m.x, y: m.y });
     else if (m.k === 'goal') L.goal = m.x;
@@ -506,6 +529,11 @@ function finish(o, def) {
     else if (m.k === 'boss') { L.bossX = m.x; L.lap = m.lap; }
   }
   L.x1 = Math.max(...L.rails.map(r => r.x1));
+  // the most tickets one ride can take (game.js ALL TICKETS): every ticket on the main line, and at each fork the side
+  // with more (nested forks the same way). A miss that sends the cart back over a fork can take the other side too.
+  const tkOn = {}; for (const it of L.items) if (it.k === 'tk') tkOn[it.rt || ''] = (tkOn[it.rt || ''] || 0) + 1;
+  const best = rt => { let n = tkOn[rt] || 0; (L.forks || []).forEach((p, id) => { if (p === rt) n += Math.max(best(rt + '/' + id + 'a'), best(rt + '/' + id + 'b')); }); return n; };
+  L.tkMax = best('');
   // the stage's ghosts, numbered in wave order for the ★ count (game.js GTIERS): gi0[w] is wave w's first ghost; a
   // Bolton with no rail under its spot never appears, so it is left out
   L.gi0 = []; let n = 0;

@@ -39,7 +39,7 @@ function drag(e, el, Ls, axis) {
   document.body.classList.add(axis === 'h' ? 'resizing-h' : axis === 'v' ? 'resizing-v' : 'resizing-hv');
   const x0 = e.clientX, y0 = e.clientY;
   const mv = ev => { for (const [L, s] of Ls) apply(L, ((L.horiz ? ev.clientY - y0 : ev.clientX - x0)) * s); };
-  const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('on'); document.body.classList.remove('resizing-h', 'resizing-v', 'resizing-hv'); store(); };
+  const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('on'); document.body.classList.remove('resizing-h', 'resizing-v', 'resizing-hv'); store(); dispatchEvent(new Event('studio-layout')); };
   el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 function hook(el) {
@@ -47,11 +47,18 @@ function hook(el) {
   const v = el.dataset.var, dir = +el.dataset.dir || 1;
   if (saved[v] === 0 && el.dataset.fold) fold(el, true);
   el.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag(e, el, [[lim(el), dir]], el.classList.contains('h') ? 'h' : 'v'); });
-  el.addEventListener('dblclick', e => { delete saved[v]; put(v, null); fold(el, false); store(); });
+  el.addEventListener('dblclick', e => { delete saved[v]; put(v, null); fold(el, false); store(); dispatchEvent(new Event('studio-layout')); });
   el.title = el.title || (window.T ? window.T('splitH') : '');
 }
 for (const v in saved) if (typeof saved[v] === 'number') put(v, saved[v]);
-const Split = { hook, scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); } };
+// a button's fold / unfold of the box beside a divider (back at the width it had, else its default)
+function toggle(el, on) {
+  const v = el.dataset.var, b = boxOf(el), was = b.classList.contains('folded'); if (on == null) on = was; if (on === !was) return;
+  if (!on) { const w = saved[v]; if (w > 0) el.__w = w; fold(el, true); saved[v] = 0; put(v, 0); }
+  else { fold(el, false); const px = el.__w > 0 ? el.__w : +el.dataset.def || null; if (px) { saved[v] = px; put(v, px); } else { delete saved[v]; put(v, null); } }
+  store();
+}
+const Split = { hook, toggle, folded: el => boxOf(el).classList.contains('folded'), scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); } };
 window.StudioSplit = Split;
 document.addEventListener('DOMContentLoaded', () => Split.scan());
 if (document.readyState !== 'loading') Split.scan();

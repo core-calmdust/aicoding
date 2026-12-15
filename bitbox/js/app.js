@@ -388,6 +388,8 @@ const GRADE = 'saturate(1.08) contrast(1.03)', GRADE_OK = 'filter' in CanvasRend
 const grade = document.createElement('canvas'), gg = grade.getContext('2d');   // (on the GPU: it only feeds the stretch)
 document.body.classList.toggle('cssgrade', !GRADE_OK && !glv);   // (WebGL grades in its pass)
 const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h, BB.u({ w, h })));   // (blocks of 4×4 dots, 8×8 on a 640×480 board: the same halo on the glass)
+// a game that takes the TEST MODE's SW1 (its new runs go through BB.dipRun): its title shows a changed rank (core.js rankLine)
+const dipOf = new Map(), usesDip = g => { if (!dipOf.has(g)) dipOf.set(g, /dipRun/.test(String(g.newGame))); return dipOf.get(g); };
 function present() {
   if (dirtyScr) dirtyGlow = true;
   dirtyScr = false;
@@ -395,7 +397,8 @@ function present() {
     // (a 640×480 game, BB.u 2: the hall's own pictures are drawn at 320×240 and doubled — BB.lowUI)
     const k = BB.u(game);
     if (svc) BB.lowUI(lg, k, () => svc.draw(D.g)); else if (boot) BB.lowUI(lg, k, () => boot.draw(D.g));
-    else { game.draw(lg); if (window.BBSvc && BBSvc.ovOn()) BB.lowUI(lg, k, (w, h) => BBSvc.overlay(game, w, h), true); }   // (CREDIT / INSERT COIN with coins on)
+    else { BB.rankLine = game.S && game.S.mode === 'title' && usesDip(game) ? BB.rankTxt(game.id, game.w / k < 300) : ''; BB.rankUp = game.w / k < 300 ? 2 : 1;   // (upright: the copyright shares the coins' line, so a line higher)
+      try { game.draw(lg); } finally { BB.rankLine = ''; } if (window.BBSvc && BBSvc.ovOn()) BB.lowUI(lg, k, (w, h) => BBSvc.overlay(game, w, h), true); }   // (CREDIT / INSERT COIN with coins on)
     if (dbgOn()) { BB.lowUI(lg, k, () => BBDbg.hud(game, D.g), true); if (dbgM) BB.lowUI(lg, k, () => dbgM.draw(D.g), true); }   // (the DEBUG MENU over the still game, INFO in the corner)
   }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
@@ -571,14 +574,16 @@ function hint() {
   el.hidden = !show; if (!show) { $('cabDots').style.bottom = '24px'; return; }
   { el.textContent = ''; const g = document.createElement('b'); g.className = 'go'; g.textContent = isTouch() ? T('tapStart') : IN.last === 'pad' ? T('padStart').replace(/\bA\b/, padKeys().J) : T('keyStart').replace(/\/ Z\b/, '/ ' + kbKeys().J); el.appendChild(g); }
   if (view === 'play' && Chip.ctx && !sndLive() && !audioOn) { const m = document.createElement('small'); m.textContent = '♪ ' + T('sndTap'); el.appendChild(m); }
+  // the key hints stand side by side in one row under the start line (こあ 2026-12-16「コンパクトに」; the debug key is not named)
+  const row = document.createElement('div'); row.className = 'keys';
   // keyboard players: F toggles full screen (shown while the cabinet stands in the hall, こあ 2026-12-11)
   // in front of the screen at the title: X (the fan button: X / Y on a pad) or Esc steps back to the hall (こあ 2026-12-11)
-  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); el.appendChild(m); }
-  if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); el.appendChild(m); }
-  if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); el.appendChild(m); }   // the game list
-  if (coinOn && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : '5'; m.append(k, ' ' + T('coinIn')); el.prepend(m); }
-  if (!isTouch() && dbgOn()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F3'; m.append(k, ' DEBUG'); el.appendChild(m); }   // (a game still being made: js/debug.js)
-  if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); el.appendChild(m); }
+  if (view === 'play' && has3d && !game.playing()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = isTouch() ? 'B' : IN.last === 'pad' ? 'SELECT / X' : 'Esc'; m.append(k, ' ' + T('back')); row.appendChild(m); }
+  if (view === 'show' && has3d && !isTouch() && IN.last !== 'pad') { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = '⟲'; m.append(k, ' ' + T('orbit')); row.appendChild(m); }
+  if ((view === 'show' || !has3d) && LIST.length > 1 && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : 'L'; m.append(k, ' ' + T('libKey')); row.appendChild(m); }   // the game list
+  if (coinOn && !isTouch()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = IN.last === 'pad' ? 'SELECT' : '5'; m.append(k, ' ' + T('coinIn')); row.prepend(m); }
+  if (!isTouch() && canFull()) { const m = document.createElement('small'); m.className = 'fk'; const k = document.createElement('kbd'); k.textContent = 'F'; m.append(k, ' ' + T('full')); row.appendChild(m); }
+  if (row.childNodes.length) el.appendChild(row);
   const hb = isTouch() && VH() > VW() ? Math.max(12, VH() * 0.03) + 200 : view === 'play' && lsp() ? 8 : 24;
   el.style.bottom = hb + 'px';
   $('cabDots').style.bottom = (hb + el.offsetHeight + 14) + 'px';
@@ -703,7 +708,7 @@ function pauseMenu(sel) {
   if (!paused) Chip.sfx('pause');
   paused = true; Chip.pause(true);
   const startKey = isTouch() ? '' : IN.last === 'pad' ? 'START' : KEYS.kname(KEYS.get(game).kb.st[0] || 'Enter');
-  const items = [{ k: 'resume', label: T('resume'), icon: ICON.play, cls: 'big go', kbd: startKey }, { k: 'restart', label: T('restart'), icon: ICON.restart, cls: 'tile cy' }, { k: 'how', label: T('howto'), icon: ICON.how, cls: 'tile ye' }];
+  const items = [{ k: 'resume', label: T('resume'), icon: ICON.play, cls: 'big go', kbd: startKey }, { k: 'reset', label: T('pReset'), icon: ICON.power, cls: 'tile cy' }, { k: 'how', label: T('howto'), icon: ICON.how, cls: 'tile ye' }];
   if (!isTouch() || IN.last === 'pad') items.push({ k: 'keys', label: T('kcT'), icon: ICON.pad, cls: 'tile pk' });
   if (!GameSave.phone() && game.canSave()) items.push({ k: 'save', label: T('save'), icon: ICON.save, cls: 'tile pa' });
   items.push({ k: 'quit', label: T('quit'), icon: ICON.quit, cls: 'wide quit' });
@@ -713,7 +718,8 @@ function pauseMenu(sel) {
   if (typeof S.score === 'number') chips.push(`<span class="ps2"><small>SCORE</small>${BB.D.num(S.score, 6)}</span>`);
   overlay('pause', '', items, chips.length ? `<div class="pst" dir="ltr">${chips.join('')}</div>` : '', k => {
     if (k === 'resume' || k === 'back') return resume();
-    if (k === 'restart') { resume(); if (window.BBSvc && !BBSvc.take()) return; startNew(); return; }
+    // RESET: as the board's reset switch — the run is dropped and the cabinet starts over from the BITBOX logo, then its title
+    if (k === 'reset') { resume(); runSid = null; wantOP = false; Chip.release(); Chip.stop(); IN.clear(); booted.delete(game.id); game.S = game.attractState(); if (bootFor(game)) boot.go(); else Chip.play('title'); dirtyScr = true; hint(); return; }
     if (k === 'how') return showHow(() => pauseMenu(2));
     if (k === 'keys') return showKeys(() => pauseMenu(3));
     if (k === 'save') { doSave(); GameSave.toast(null, lang); return pauseMenu(items.findIndex(it => it.k === 'save')); }

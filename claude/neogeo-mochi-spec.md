@@ -39,6 +39,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   状態が変わった団子だけ書く。
 - 動くもの（キャラ・効果・文字・巻物・物語の場面）はスプライト 21〜380。1コマ＝16px の列の集まり（NG_FRAME/NG_COL）。
   先に描いたものが手前（スプライト番号が大きい方から割り当てる）。1ラインに96枚の上限に収まるように列を作る。
+- READY!（2026-12-16、アーケードの drawReady と同じ大王の巻物）：ngart3.js が71フレームを全画面の絵（F_READY0＋t）として焼き、ov.c が S.t のフレームを出す（紙のタイルはフレーム間で共有）。STAGE CLEAR のバンザイ・月の上のバンザイは py_banzai0〜3 の4コマ・16幅（ngart.js、between.c、draw.c）。
 - HUD は fix 層（常に最前面、2行）。
   中央は HI-SCORE と面の名前が3秒ごとに入れ替わる。STAGE CLEAR の間は入れ替えを止めるので、ハイスコアの数字も
   `h_mid`（今出している方）で判断する（`mid` で判断して面の名前の上に数字を重ねていた、こあ2 2026-12-13）。
@@ -230,6 +231,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - 入力：サイトのコア（tools/ngcore/ngcore.c）が 1P のビット 1024＝COIN を REG_STATUS_A bit 3（MVS のコイン口3）、2048＝SERVICE を bit 2、4096＝TEST を REG_SYSTYPE bit 7 に出す。コイン口1・2（bit 0・1）は nullbios の credits.c が見ていて、コインで基板をタイトルへソフトリセットしてしまうので使わない。コアを作り直しても今までの ROM の画面・音は全コマ一致（確認済み）。
 - サイト（arcade/retro/）：NEOGEO のキー 5＝COIN、9＝SERVICE、F2＝TEST。games.js の `test: true` のソフトはメニューに「テストモード」（TEST を数フレーム押す）、操作表に COIN・SERVICE・TEST。
 - タイトルの処理落ち（星60個の位置を毎フレーム割り算で出していて、主ループが約250ライン）を、位置を最初に1回だけ計算するよう直した（約125ライン、落ちなし）。
+- タイトルのランク表示（こあ2 2026-12-16、アーケードと同じ）：DIFFICULTY が LEVEL-4 以外なら FREE PLAY／CREDIT の上（y 212）に `RANK 8 HARDEST` など（screens.c、`svc_diff()`）。
 
 ## 11. HOW TO PLAY（アトラクトのデモ、こあ2 2026-12-15「ネオジオの場合、ゲーム始まる前に自動で進むチュートリアル（デモ）みたいなのがあるといいかも」）
 

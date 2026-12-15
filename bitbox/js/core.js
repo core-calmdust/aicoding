@@ -125,6 +125,7 @@ const D = {
   },
   // text in the arcade font; o: { a: 'l'|'c'|'r', s: scale, sh: shadow colour or false }
   text(str, x, y, c, o) {
+    if (coinAsk) { coinAsk = false; if (BB.rankLine) D.text(BB.rankLine, x, y - BB.rankUp * 10 * ((o && o.s) || 1), c, o); }   // (the rank over FREE PLAY: rankLine below)
     o = o || {}; str = String(str).toUpperCase(); const s = o.s || 1, w = D.tw(str, s);
     let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
     if (o.sh !== false) D._t(str, x0 + s, Math.round(y) + s, o.sh || '0', s);
@@ -243,7 +244,13 @@ const ext = S => !S || S.exm == null ? 1 : S.exm || Infinity;   // the BONUS LIF
 // the words a game prints for the coins (js/service.js COIN SETTINGS): FREE PLAY or CREDIT 02 at the title, PUSH START or
 // INSERT COIN when there is no credit, and at CONTINUE? the credits there are (with coins) in place of the continues left
 const svcOn = () => window.BBSvc && !BBSvc.free();
-const coinTxt = () => svcOn() ? 'CREDIT ' + String(BBSvc.credits).padStart(2, '0') : 'FREE PLAY';
+// The rank at the title (こあ2 2026-12-16「ランクを変えた時にタイトル画面にランクが表示されるように」): while app.js sets BB.rankLine
+// (the title of a game whose DIFFICULTY is not LEVEL-4 NORMAL), the text a game prints with coinTxt() gets that line over
+// it, in the same place, colour and size — every title prints its coins, so the rank lands beside them with no game changed
+let coinAsk = false;
+const coinTxt = () => { coinAsk = true; return svcOn() ? 'CREDIT ' + String(BBSvc.credits).padStart(2, '0') : 'FREE PLAY'; };
+const RANK_NAME = ['EASIEST', 'EASIER', 'EASY', 'NORMAL', 'HARD', 'HARDER', 'VERY HARD', 'HARDEST'];
+const rankTxt = (id, short) => { const d = dip(id).diff; return d === 3 ? '' : 'RANK ' + (d + 1) + (short ? '' : ' ' + RANK_NAME[d]); };   // short: a 240-wide upright screen, where the copyright shares the line
 const startTxt = () => svcOn() && BBSvc.credits < 1 ? 'INSERT COIN' : 'PUSH START';
 const contN = S => svcOn() ? BBSvc.credits : S.cont;
 // the board's dot scale (claude/bitbox-spec.md §1「高解像度の基板」): 1 for the 320×240 / 240×320 games, 2 for a game whose
@@ -264,5 +271,5 @@ function lowUI(ctx, k, fn, keep) {
   ctx.drawImage(c, 0, 0, w * k, h * k); ctx.imageSmoothingEnabled = sm;
 }
 
-window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, startTxt, contN, u, lowUI, GAMES: [], add(g) { this.GAMES.push(g); } };
+window.BB = { cv, ahead: false, PAL, RGB, FONT, SPR, D, IN, KEYMAP, defSprites, useSprites, sprCanvas, loading: null, pollPad, rng, load, save, svcLoad, svcSave, DIP0, DIP_LIVES, DIP_EXT, DIP_TIME, dip, dipRun, rk, ext, coinTxt, rankTxt, rankLine: '', rankUp: 1, startTxt, contN, u, lowUI, GAMES: [], add(g) { this.GAMES.push(g); } };
 })();

@@ -234,7 +234,7 @@ function write(proj, song) {
   const txt = s => [...unescape(encodeURIComponent(String(s || '')))].map(c => c.charCodeAt(0));
   const meta = (t, type, d) => [t, 0, [0xFF, type, ...vlq(d.length), ...d]];
   // tempo track
-  const t0 = [meta(0, 0x03, txt(song.name || proj.title || 'BIT8YTE'))];
+  const t0 = [meta(0, 0x03, txt(CS.songTitle(song) || proj.title || 'BIT8YTE'))];
   const bar = song.bar || 16, num = bar % 4 === 0 ? bar / 4 : bar, den = bar % 4 === 0 ? 4 : 16;
   t0.push(meta(0, 0x58, [num, Math.log2(den), 24, 8]));
   for (const sg of CS.tempoSegs(song)) {
