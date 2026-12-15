@@ -207,7 +207,7 @@ BITBOX ARCADE の「ぺったんたん！ / PETTANTAN! – Dango Collector」（
 ## 24. 幕間の効果音（こあ2 2026-12-13「全機種：PAIDのスタンプを押すときなどに効果音が欲しい」）
 
 - 効果音はアーケード版 music.js から build-music.js の SFX 一覧の最後に stamp・bead・scroll を足した（SFX_STAMP 33・SFX_BEAD 34・SFX_SCROLL 35）。
-- 巻物カード（screens.s intro_step）：紙が開く t=2・巻き上がる t=132 に scroll、王の判子が押される t=47（card.py で 32→24 に縮む時）に stamp。
+- 巻物カード（screens.s intro_step）：紙が開く t=2・巻き上がる t=132 に scroll。王の判子（t=47）は音なし（こあ2 2026-12-15「Paidで鳴らすハンコの音がステージ開始時にもなるのが気になる」：判子の音は PAID の判だけ、全版共通）。
 - STAGE CLEAR：ボーナスを数える音を bead に。数え終わったら札のボーナスの行を「PAID!」に書き換え、stamp を鳴らす（flow.s clear_paid、GAME バンクに空きがないので FIXED）。アーケードの借用証に押す PAID の判に当たる。
 - オープニングの肉球の判も stamp。
 - 効果音の表は曲のバンクごとに共通部分として入るので、3つ目の曲バンクがあふれた → build-music.js の詰め込みの目安 BUDGET を 9000→7800（曲の配置が 4 バンクに均され、3つ目は残り約160バイト）。
