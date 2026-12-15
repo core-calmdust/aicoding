@@ -37,7 +37,11 @@ const LOOP_FIRE = [0.5, 0.55, 0.74, 0.72, 0.76], LOOP_SHOOT = 0.32, LOOP_RET = 0
 // ARCADE's first round holds the 2nd round's extra fire back (こあ2 2026-12-15「1面はやはり難しすぎるので、全体的にもう少し球数を抑えて」
 // 「特に1面の開幕はいきなり弾が多すぎて呆気にとられるので、だいぶ抑えて良い」): how much of it is let through, by stage, and the 1面's
 // opening, which starts at ARC_OPEN[0] and reaches the stage's share by the time the camera has come ARC_OPEN[1] px (0.5 px a frame)
-const ARC_Q = [0.45, 0.7, 0.7, 0.7, 0.7], ARC_OPEN = [0.05, 1100];
+// …then (こあ2 2026-12-16「AC1週目：少し緩くなりすぎたので、もうちょっとだけ引き締める」) a little more let through: was [0.45, 0.7…], [0.05, 1100]
+const ARC_Q = [0.55, 0.8, 0.8, 0.8, 0.8], ARC_OPEN = [0.1, 950];
+// ARCADE from its 2nd round: the road a little busier (こあ2 2026-12-16「2週目ももう少し（ボスはいい感じに強いので現状のままでOK）」):
+// the wait between shots ×ARC_R2[0] and more of the small planes shoot (+ARC_R2[1]). Bosses do not use fireMul, so they are as they were
+const ARC_R2 = [0.9, 0.06];
 const STAGE_FIRE = [1.05, 0.86, 0.76, 0.6, 0.54], STAGE_BV = [1, 1.03, 1.06, 1.12, 1.16];
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
@@ -309,8 +313,9 @@ const G = {
   // EASY plays as the old second round, NORMAL and ARCADE as the old third, and each later round adds half a step;
   // then (こあ 2026-12-12「EASYの難易度を今の2周目と同じで良い（つまりNORMALなどはあげて）」) everything one round and a half up again:
   // EASY = the NORMAL second round of #6103, NORMAL and ARCADE one step above it
-  // and it stops growing at the 3rd round played (ARCADE's 2nd): no extends, so later rounds stay at that level (こあ 2026-12-15)
-  lv() { const S = this.S; return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * (Math.min(3, this.dRound()) - 1); },
+  // up to the 3rd round played (ARCADE's 2nd) +0.3 a round, then only +0.1 a round, at most +0.5 (no extends, so the later rounds
+  // must stay clearable, but still climb: こあ 2026-12-15「打ち止めでいいかも」→「3週目以降も緩やかに難易度が上がる感じに」)
+  lv() { const S = this.S, d = this.dRound(); return S.tut ? 0 : (S.gm === 'easy' ? 2.5 : 3.5) + 0.3 * (Math.min(3, d) - 1) + 0.1 * Math.min(5, Math.max(0, d - 3)); },
   // the round the enemies play at: ARCADE starts at the 2nd round's (こあ2 2026-12-15「アーケードモードは、コンティニューはOKにして、
   // 難易度を2周目相当（Pが揃ってない序盤だけやや下げる、ステージの色は1周目）」). The scenery keeps S.round (its colours)
   dRound() { const S = this.S; return (S.round || 1) + (S.gm === 'arcade' ? 1 : 0); },
@@ -325,7 +330,7 @@ const G = {
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
   loopN() { const S = this.S; return S.tut ? 1 : this.dRound(); },
-  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.06, 1.12][this.arcEase()] / (0.4 + 0.6 * this.arcQ()) / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
+  fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 * (S.round >= 2 ? ARC_R2[0] : 1) : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.06, 1.12][this.arcEase()] / (0.4 + 0.6 * this.arcQ()) / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
   addScore(n, x, y, c) {
@@ -574,7 +579,7 @@ const G = {
   },
   put(kind, y, opt) {
     const S = this.S, wx = S.cam + SW + 16;
-    const xs = Math.min(0.85, 0.1 * S.stage + 0.08 * (this.lv() - 2) + (this.loopN() >= 2 ? LOOP_SHOOT * this.arcQ() : 0) - (this.arcQ() < 1 ? 0.12 * (1 - this.arcQ()) : 0)), sh = c => c || (!S.tut && rng(S) < xs);   // extra gnats that shoot (こあ「道中が簡単なのは敵弾が少ない」)
+    const xs = Math.min(0.85, 0.1 * S.stage + 0.08 * (this.lv() - 2) + (this.loopN() >= 2 ? LOOP_SHOOT * this.arcQ() : 0) + (S.gm === 'arcade' && S.round >= 2 ? ARC_R2[1] : 0) - (this.arcQ() < 1 ? 0.12 * (1 - this.arcQ()) : 0)), sh = c => c || (!S.tut && rng(S) < xs);   // extra gnats that shoot (こあ「道中が簡単なのは敵弾が少ない」)
     const mk = (k, x, yy, o) => { const e = Object.assign({ id: (S.eid = (S.eid || 0) + 1), k, x, y: yy, vx: 0, vy: 0, hp: Math.round(E[k].hp * (k === 'corv' || k === 'carr' ? 1 + 0.25 * this.lv() : 1)), t: 0, face: -1, y0: yy, flash: 0 }, o || {}); S.en.push(e); return e; };
     switch (kind) {
       case 'gnW': for (let i = 0; i < 5; i++) mk('gnat', wx + i * 18, y, { path: 'wave', ph: i * 0.8, shoot: sh(i === 2) }); return;
