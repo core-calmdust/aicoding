@@ -13,6 +13,8 @@ fx fmul(fx a, fx b);          /* a * b (lib68k.s) */
 fx fdiv(fx a, fx b);          /* a / b (b != 0) */
 s16 fsin(u16 a);              /* sin, cos: Q14 (16384 = 1) */
 s16 fcos(u16 a);
+/* a × k / 65536 for a constant 0 <= k < 65536: fmul's result, with two mulu (fmul is a call and four) */
+static inline fx fmulk(fx a, u16 k) { u8 neg = a < 0; u32 u = neg ? -(u32)a : (u32)a; u32 r = (mulu16((u16)u, k) >> 16) + mulu16((u16)(u >> 16), k); return neg ? -(fx)r : (fx)r; }
 fx fsinx(u16 a);              /* as fx */
 fx fcosx(u16 a);
 u16 atan2b(s32 dy, s32 dx);   /* the angle of (dx, dy), any scale */

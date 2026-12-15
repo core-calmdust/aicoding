@@ -287,6 +287,61 @@ function pageCaptures(which) {
     for (const hot of [0, 1]) for (let dx = -16; dx <= 16; dx++) cap(`th_seg_${hot * 33 + dx + 16}`, 48, 24, -20, -2, g => { g.globalAlpha = hot ? 0.45 : 0.25; line(g, 0, 0, dx, 8, 'l', 7); g.globalAlpha = 1; line(g, 0, 0, dx, 8, 'l', hot ? 4 : 3); line(g, 0, 0, dx, 8, '7', hot ? 2 : 1); });
     for (const hot of [0, 1]) for (const dir of [-1, 1]) cap(`th_fork_${hot * 2 + (dir > 0 ? 1 : 0)}`, 48, 24, -24, -2, g => { let fx = 0, fy = 0; for (let m = 0; m < 3; m++) { const nx = fx + dir * (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, hot ? '7' : 'l'); fx = nx; fy = ny; } });
     for (let bolt = 1; bolt <= 10; bolt++) cap(`th_imp_${bolt - 1}`, 64, 40, -32, -32, g => { const hot = bolt > 5; disc(g, 0, -2, hot ? 9 : 6, 'l'); disc(g, 0, -2, hot ? 5 : 3, '7'); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI - Math.PI, rr = 10 + (10 - bolt) * 2; R(g, Math.round(Math.cos(a) * rr), Math.round(-3 + Math.sin(a) * rr * 0.6), 2, 2, i & 1 ? 'l' : '7'); } });
+    // ---- THE MANOR (drawBoss's last branch): its lines picked out by what they draw and run as they are, the house cut
+    // into what moves apart (walls behind and in front of the roof sink as it dies; the roof wobbles as it runs) ----
+    {
+      const src = G.drawBoss.toString(), i0 = src.indexOf('const x = Math.round(B.sx), y = this.manorY()'), i1 = src.indexOf('// where to shine', i0);
+      if (i0 < 0 || i1 < 0) throw new Error('boss: the manor branch');
+      const lines = src.slice(i0, i1).split('\n');
+      const pick = sub => { const m = lines.filter(l => l.includes(sub)); if (m.length !== 1) throw new Error('boss: manor line "' + sub + '" ×' + m.length); return m[0]; };
+      const block = sub => {   // the lines from the one holding sub to its closing brace
+        const k = lines.findIndex(l => l.includes(sub)); if (k < 0) throw new Error('boss: manor block "' + sub + '"');
+        let depth = 0, out = [];
+        for (let j = k; j < lines.length; j++) { out.push(lines[j]); for (const ch of lines[j]) { if (ch === '{') depth++; if (ch === '}') depth--; } if (depth <= 0) break; }
+        return out.join('\n');
+      };
+      const fn = body => GT.ev('(function(g, B, fl, x, y, wob, run, fx, h) { const S = this.S;\n' + body + '\n})');
+      const MB = (o) => Object.assign({ k: 'manor', st: 'win', t: 0, hp: 3, max: 3, core: 120, coreMax: 120, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fw: 0, fq: null, dwind: 0, hit: 0, dead: 0 }, o || {});
+      const wBack = fn(pick("R(g, x + 4, y + 26 + fx * 30, 88") + '\n' + pick('for (let k = 0; k < 10; k++) R(g, x + 6'));
+      const roof = fn([pick("fill(g, '1'); g.beginPath(); g.moveTo(x - 4"), pick("fill(g, '2'); g.beginPath(); g.moveTo(x + 2"), pick("fill(g, '1'); for (let r = 0; r < 4; r++)"), pick("line(g, x + 2, y + 28, x + 48, y - 4 + wob")].join('\n'));
+      const wFront = fn(pick("R(g, x + 6, y + 28 + fx * 30, 2,") + '\n' + pick("if (!fl) g.drawImage(this.baked('manorFace'"));
+      const rTop = fn([pick("fill(g, '4'); for (let k = 2; k < 44; k += 3)"), pick('for (const [hx, hy] of [[30, 16]'), pick("R(g, x + 66, y - 2, 8, 20, '1')")].join('\n'));
+      const vane = fn(pick('{ const vx = x + 48, vy = y - 8 + Math.round(wob)'));
+      const smoke = fn(pick('if (!B.dead) for (let k = 0; k < 4; k++)').replace('for (let k = 0; k < 4; k++)', 'for (let k = 0; k < 1; k++)'));
+      const winB = block('for (let i = 0; i < 3; i++) {');
+      const wins = [0, 1, 2].map(i => fn(pick('const open0 = i =>') + '\n' + winB.replace('for (let i = 0; i < 3; i++)', `for (let i = ${i}; i <= ${i}; i++)`)));
+      const doorPre = pick('const dx = x + 38, dy = y + 54;');
+      const dFrame = fn(doorPre + '\n' + pick("R(g, dx - 2, dy - 2, 24, 40, '1')"));
+      const eye = fn(doorPre + '\n' + pick("if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0')").replace(/^\s*if \(B\.st === 'door' && B\.t > 40\)/, ''));
+      const mouthBg = fn(doorPre + '\nconst m = this.MQ;\n' + pick("R(g, dx, dy, 20, 36, 'e'); R(g, dx, dy + 14 - m / 2"));
+      const teeth = fn(doorPre + '\nconst m = this.MQ;\n' + pick('for (let k = 0; k < 4; k++) { R(g, dx + 1 + k * 5, dy + 14 - m / 2'));
+      const wheel = fn(pick('for (const wx of [x + 18, x + 78]) {').replace('for (const wx of [x + 18, x + 78])', 'for (const wx of [0])') + ' }');
+      // walls (behind the roof / in front of it), lit or not; origin the house's (x, y)
+      for (const f of [0, 1]) cap(`mh_wback_${f}`, 96, 64, 0, 24, g => wBack.call(T(), g, MB(), f, 0, 0, 0, 1, 0, 96));
+      for (const f of [0, 1]) cap(`mh_wfront_${f}`, 96, 64, 0, 24, g => wFront.call(T(), g, MB(), f, 0, 0, 0, 1, 0, 96));
+      // the roof and its trim at 13 wobbles (-1.5 .. 1.5 by 0.25); the vane's rooster swinging 5 ways (drawn at round(wob))
+      for (let q = 0; q < 13; q++) cap(`mh_roof_${q}`, 112, 48, -8, -12, g => roof.call(T(), g, MB(), 0, 0, 0, (q - 6) / 4, 1, 0, 96));
+      for (let q = 0; q < 13; q++) cap(`mh_rtop_${q}`, 112, 48, -8, -12, g => rTop.call(T(), g, MB(), 0, 0, 0, (q - 6) / 4, 1, 0, 96));
+      for (let k = -2; k <= 2; k++) cap(`mh_vane_${k + 2}`, 32, 32, 32, -28, g => vane.call(T({ frame: 23 * Math.asin(k / 2 * 0.999) }), g, MB(), 0, 0, 0, 0, 1, 0, 96));
+      // the chimney's smoke: one puff at t (0..47), the house running or not (see-through: dithered)
+      for (const run of [0, 1]) for (let t = 0; t < 48; t++) cap(`mh_smoke_${run * 48 + t}`, 64, 48, 16, -40, g => smoke.call(T({ frame: t }), g, MB(), 0, 0, 0, 0, run, 0, 96));
+      // the windows: 0 shut (pane n), 1 shut (pane m), 2 broken, 3 open (the sheet ghost), 4 open and being lit; the bar 0..16
+      for (let i = 0; i < 3; i++) [0, 1, 2, 3, 4].forEach(s => {
+        const fr = s === 1 ? 16 * i : 16 * ((i + 1) % 3), B = MB({ win: [1, 1, 1].map((v, j) => j === i && s === 2 ? 0 : 1), wo: s >= 3 ? i : -1, hit: s === 4 ? 3 : 0, wcap: [0, 0, 0] });
+        cap(`mh_win_${i * 5 + s}`, 112, 64, 0, -8, g => wins[i].call(T({ frame: fr }), g, B, 0, 0, 0, 0, 1, 0, 96));
+      });
+      // the bar under an open window: drawn by the same line, at fill n / 16 (the window's own frame then covers nothing of it)
+      for (let n = 0; n <= 16; n++) cap(`mh_wbar_${n}`, 32, 16, -16, -4, g => { R(g, -8, 10, 16, 2, '1'); R(g, -8, 10, n, 2, 'x'); });
+      // the door: its frame; the eye (the red ring of the wind-up or not, looking left / ahead / right, lit or not); the mouth
+      // gaping m = 2 .. 16 by 0.5 (behind the piece it throws) and its teeth (in front)
+      cap('mh_dframe', 64, 64, 24, 40, g => dFrame.call(T(), g, MB(), 0, 0, 0, 0, 1, 0, 96));
+      for (const ring of [0, 1]) for (const lk of [-1, 0, 1]) for (const f of [0, 1])
+        cap(`mh_eye_${(ring * 3 + lk + 1) * 2 + f}`, 32, 48, 32, 48, g => eye.call(T({ frame: ring ? 4 : 0, C: { x: 38 + lk * 100, y: 0 } }), g, MB({ st: 'door', t: 50, dwind: ring ? 5 : 0 }), f, 0, 0, 0, 0, 0, 96));
+      for (let q = 0; q <= 28; q++) cap(`mh_mbg_${q}`, 32, 48, 32, 48, g => mouthBg.call(Object.assign(T(), { MQ: 2 + q / 2 }), g, MB(), 0, 0, 0, 0, 1, 0, 96));
+      for (let q = 0; q <= 28; q++) cap(`mh_teeth_${q}`, 32, 48, 32, 48, g => teeth.call(Object.assign(T(), { MQ: 2 + q / 2 }), g, MB(), 0, 0, 0, 0, 1, 0, 96));
+      // a wheel (its centre the origin) at 16 turns of its four spokes
+      for (let k = 0; k < 16; k++) cap(`mh_wheel_${k}`, 32, 32, -16, -16, g => wheel.call(T({ frame: 3 * k / 16 * Math.PI / 2 }), g, MB(), 0, 0, -90, 0, 1, 0, 96));
+    }
   }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and

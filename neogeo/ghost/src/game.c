@@ -19,7 +19,10 @@ static const u16 ITEM_PTS[4] = { 10, 0, 500, 1000 };
 
 /* ---- per mode and round (game.js easy, spd, capMul, drain) ---- */
 u8 easy(void) { return S.gm == GM_EASY; }
-fx spd(void) { if (easy()) return FX(0.8); return S.round >= 6 ? FX(2) : FXI(1) + (S.round - 1) * FX(0.2); }
+fx spd(void) {   /* (ARCADE: × 1.15, game.js arcK) */
+  fx v; if (easy()) return FX(0.8); v = S.round >= 6 ? FX(2) : FXI(1) + (S.round - 1) * FX(0.2);
+  return S.gm == GM_ARCADE ? fmul(v, FX(1.15)) : v;
+}
 fx cap_mul(void) { return easy() ? FX(0.7) : FXI(1) + (S.round - 1) * FX(0.15); }
 static fx drain(void) {
   if (S.bonusRun) return FX(0.5);
@@ -80,7 +83,7 @@ void add_score(u32 n, fx x, fx y, u8 c) {
   S.score += n;
   if (y != NOPOS) { pop_add(POP_NUM, x, y, 50, c ? c : '7'); S.pops[S.npop - 1].n = n; }
   if (S.score >= S.nextLife) {
-    S.lives++; S.nextLife += S.nextLife == 20000 ? 80000 : 100000; snd_sfx(SFX_ONEUP);
+    S.lives++; S.nextLife += S.nextLife == EXT1 ? EXTN - EXT1 : EXTN; snd_sfx(SFX_ONEUP);
     pop_add(POP_1UP, S.camx + FXI(160), S.camy + FXI(90), 80, 'm');
   }
 }
@@ -97,7 +100,7 @@ static void step_fx(void) {
   u8 i, j;
   for (i = j = 0; i < S.nfx; i++) {
     Fx *f = &S.fxs[i]; f->x += f->vx; f->y += f->vy;
-    if (f->k) { f->vy += FX(0.05); f->vx = fmul(f->vx, FX(0.97)); } else f->vy += FX(0.06);
+    if (f->k) { f->vy += FX(0.05); f->vx = fmulk(f->vx, (u16)FX(0.97)); } else f->vy += FX(0.06);
     if (--f->t > 0) { if (i != j) S.fxs[j] = *f; j++; }
   }
   S.nfx = j;

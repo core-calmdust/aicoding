@@ -14,7 +14,6 @@
 #define K_BUFFER 8
 #define K_AIR_PULL FX(0.008)
 /* fmul(a, k) for a constant k in 0..1 (no call, the same result) */
-static inline fx fmulk(fx a, u16 k) { u8 neg = a < 0; u32 u = neg ? -(u32)a : (u32)a; u32 r = (mulu16((u16)u, k) >> 16) + mulu16((u16)(u >> 16), k); return neg ? -(fx)r : (fx)r; }
 fx spd_cruise = FX(1.6), spd_fast = FX(2.4), spd_slow = FX(1.0);
 
 static u8 seg(const Rail *r, s16 xi) {   /* the segment holding x (binary search on the points' x) */

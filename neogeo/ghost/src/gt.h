@@ -140,6 +140,9 @@ u8 wk_of(u8 gk);
 fx spd(void);
 fx cap_mul(void);
 u8 easy(void);
+#define EXT1 50000UL     /* the extends: 50000, then every 200000 (game.js EXT1, EXTN) */
+#define EXTN 200000UL
+#define boss_hp(n) (S.gm == GM_ARCADE ? (n) + (n) / 5 : (n))   /* ARCADE: the bosses' HP × 1.2 (game.js bossHp) */
 u32 rng(void);
 fx rngf(void);
 /* boss.c */

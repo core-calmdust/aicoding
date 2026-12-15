@@ -6,7 +6,7 @@ static u32 hiscore = 50000;
 u32 hi_score(void) { return hiscore; }
 void new_game(u8 gm) {
   memset(&S, 0, sizeof S);
-  S.gm = gm; S.mode = M_OPENING; S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = 20000;
+  S.gm = gm; S.mode = M_OPENING; S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = EXT1;
 #ifdef STAGETEST
   S.stage = STAGETEST;
 #endif
@@ -17,7 +17,7 @@ void step_attract(void) { }
 void step_entry(void) { }
 void step_select(void) { }
 void step_continue(void) {
-  if (pad_p & (B_JUMP | B_ST)) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = 20000; spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_START); return; }
+  if (pad_p & (B_JUMP | B_ST)) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = EXT1; spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_START); return; }
   if (S.t > 600) game_over();
 }
 void step_story(void) { load_stage(1); }

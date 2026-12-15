@@ -112,8 +112,8 @@ function palWords(base) {
   for (const G of groups) if (G.pals) G.pals.forEach((P, i) => { for (let k = 0; k < 15; k++) w[(G.pal0 + i) * 16 + 1 + k] = P[k] != null ? ngWord(P[k]) : 0; });
   return w;
 }
-function encodeC() {   // C1/C2 interleaved as the .neo stores it, padded to whole 512 KB
-  let n = tiles.length * 128, step = 1 << 19, size = step; while (size < n) size += step;
+function encodeC() {   // C1/C2 interleaved as the .neo stores it, padded to a power of two (the chip's tile number wraps at it)
+  let n = tiles.length * 128, size = 1 << 19; while (size < n) size *= 2;
   const out = Buffer.alloc(size);
   tiles.forEach((T, ti) => {
     if (T.blank) return;

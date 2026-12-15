@@ -28,11 +28,15 @@ void boss_start(void) {
   u8 e = easy();
   S.hasBoss = 1; memset(B, 0, sizeof *B); B->k = L->boss; B->st = BS_ENTER;
   switch (L->boss) {
-  case BS_STORM: B->hp = B->max = FXI(e ? 220 : 300); B->sx = FXI(380); B->sy = FXI(20); break;
-  case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : 360); B->sx = FXI(360); B->sy = FXI(30); break;
-  case BS_RING: B->hp = B->max = FXI(e ? 180 : 250); B->sx = FXI(360); B->sy = FXI(50); break;
-  default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(120); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
-    B->win[0] = B->win[1] = B->win[2] = 1; B->wo = -1; B->my = NOPOS; break;
+  case BS_STORM: B->hp = B->max = FXI(e ? 220 : boss_hp(300)); B->sx = FXI(380); B->sy = FXI(20); break;
+  case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : boss_hp(360)); B->sx = FXI(360); B->sy = FXI(30); break;
+  case BS_RING: B->hp = B->max = FXI(e ? 180 : boss_hp(250)); B->sx = FXI(360); B->sy = FXI(50); break;
+  default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(e ? 120 : boss_hp(120)); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
+    B->win[0] = B->win[1] = B->win[2] = 1; B->wo = -1; B->my = NOPOS;
+#ifdef MANORDOOR
+    B->hp = 0; B->win[0] = B->win[1] = B->win[2] = 0;   /* (debug: straight to the door) */
+#endif
+    break;
   }
   snd_stop(); snd_play(SONG_BOSS); snd_sfx(SFX_ROAR);
   pop_add(POP_BOSS0 + L->boss - 1, S.camx + FXI(160), S.camy + FXI(70), 120, 'p');
@@ -245,6 +249,113 @@ static void step_storm(void) {
 }
 
 /* ---------------- the step ---------------- */
+/* ---------------- THE MANOR ---------------- */
+static const s8 MWX[3] = { 20, 76, 48 }, MWY[3] = { 34, 34, 14 };   /* the windows (game.js manorWin) */
+static s16 manor_y(void) { return FRND((B->my == NOPOS ? FXI(30) : B->my) + B->sy); }
+#define FURN_FL 44
+/* a piece of furniture to throw after `wait` frames (game.js furnLaunch): it lands FURN_FL frames after the throw, on the
+   rail where the cart is about T frames from now, at least 70 px past where the cart is as it lands; whole rail 80 px
+   before the spot and 50 after, the cart on the rail from T - 40 to T + 8, no other piece within 90 px. Into B->fq */
+static u8 furn_launch(u8 kind, s16 wait) {
+  static const u8 TS[6] = { 100, 90, 112, 82, 124, 136 };
+  fx hx = S.camx + B->sx + FXI(48), hy = S.camy + FXI(manor_y() + 40), x, ry; u8 i, j, n;
+  if (!path_get(3, PO_FURN, 170, NULL)) return 0;
+  n = cpaths_n[3];
+  if (wait + FURN_FL >= n) return 0;
+  for (i = 0; i < 6; i++) {
+    u8 T = TS[i];
+    if (T + 8 >= n) continue;
+    x = FXI(FRND(cpaths[3][T].x + FXI(34)));
+    if (x - cpaths[3][wait + FURN_FL].x < FXI(70)) continue;
+    if (gap_near(x - FXI(80), x + FXI(49))) continue;
+    if (!path_clear(3, T - 40, T + 8, 0)) continue;
+    for (j = 0; j < S.nsh; j++) { const Shot *b = &S.sh[j]; if (b->k == SK_FURN && b->tx - x < FXI(90) && x - b->tx < FXI(90)) break; }
+    if (j < S.nsh) continue;
+    if (rail_below(L, x, S.camy - FXI(60), &ry) < 0) continue;
+    memset(&B->fq, 0, sizeof B->fq);
+    B->fq.k = SK_FURN; B->fq.kind = kind; B->fq.x = hx; B->fq.y = hy; B->fq.g = FX(0.12); B->fq.T = FURN_FL; B->fq.tx = x; B->fq.ty = ry;
+    B->hasfq = 1;
+    return 1;
+  }
+  return 0;
+}
+static void step_manor(void) {
+  const Cart *C = &S.C; fx my = C->y - S.camy - FXI(92), hx, hy;
+  u8 door = B->st == BS_DOOR, i;
+  B->my = B->my == NOPOS ? my : B->my + fmul(my - B->my, FX(0.05));
+  if (B->st == BS_ENTER) {
+    /* it comes up from behind and leaps clean over the cart, to land on the track ahead */
+    fx k = B->t >= 110 ? FXI(1) : (fx)udiv32_16((u32)B->t << 16, 110), e = fmul(fmul(k, k), FXI(3) - 2 * k);
+    B->sx = -FXI(140) + FMULI(e, 286); B->sy = -FMULI(fsinx((u16)(k >> 1)), 76); B->wx = S.camx + B->sx;
+    if (B->t == 50) snd_sfx(SFX_ROAR);
+    if (B->t >= 110) { B->st = B->hp > 0 ? BS_WIN : BS_DOOR; B->t = 0; S.shake = 14; snd_sfx(SFX_THUD); }   /* (hp 0: MANORDOOR) */
+    return;
+  }
+  { fx s = fsinx((u16)(B->t * PER(50))); B->sx += fmul((door ? FXI(124) + 4 * s : FXI(146) + 10 * s) - B->sx, FX(0.05)); }
+  if (door) B->sy = 3 * fsinx((u16)(B->t * PER(23)));
+  else { fx s = fsinx((u16)(B->t * PER(7))); B->sy = -3 * (s < 0 ? -s : s); }
+  B->wx = S.camx + B->sx;
+  hx = S.camx + B->sx; hy = S.camy + FXI(manor_y());
+  if (!door) {
+    /* the windows open one at a time: light the ghost face in an open one until it shatters */
+    if (B->wo < 0 && B->t % 70 == 30 && B->t >= B->next) {
+      u8 left[3], nl = 0; for (i = 0; i < 3; i++) if (B->win[i]) left[nl++] = i;
+      if (nl) { B->wo = left[(B->t / 70) % nl]; B->open = 0; snd_sfx(SFX_CREAK); }
+    }
+    if (B->wo >= 0) {
+      fx wx = hx + FXI(MWX[B->wo]), wy = hy + FXI(MWY[B->wo]);
+      B->open++;
+      if (B->open >= 50 && B->open < 60) (void)clear_ahead(PO_MSHEET, 90, NULL);   /* (the look ahead ready by 60) */
+      if (B->open > 12 && in_beam(wx, wy, FXI(10))) { B->wcap[B->wo] += easy() ? 14 : 10; B->hit = 3; if (!(S.frame % 6)) snd_sfx(SFX_BOSSHIT); }
+      if (B->wcap[B->wo] >= 750) {
+        B->next = B->t + 90; B->win[B->wo] = 0; sparks(wx, wy, 16, '6'); snd_sfx(SFX_GLASS); add_score(2000, wx, wy - FXI(10), 'm');
+        B->wo = -1; B->hp -= FXI(1); S.shake = 8;
+        if (B->hp <= 0) { B->st = BS_DOOR; B->t = 0; snd_sfx(SFX_ROAR); }
+      } else if (B->open == 60 && clear_ahead(PO_MSHEET, 90, NULL) == 1) {
+        Ghost *g = gh_new(GK_SHEET);
+        if (g) { g->x = wx; g->y = g->by = wy; g->sp = fmul(spd(), FX(1.4)); }
+        snd_sfx(SFX_SPIT);
+      } else if (B->open > 160) B->wo = -1;
+    }
+    /* the furniture: a throw every THROW frames (sooner as the windows go); the house winds up (FW frames: it rears back,
+       its door gapes), then throws the piece when furn_launch finds a fair place for it */
+    { static const u8 THROW[3] = { 170, 140, 120 };
+      s16 broke = 3 - FINT(B->hp), TH = THROW[broke < 0 ? 0 : broke > 2 ? 2 : broke];
+      if (B->t % TH == TH - 40) B->fpend = 1;
+      if (B->fpend && !B->fw && B->t % 3 == 0) {
+        u8 kind = broke > 0 && !easy() && B->fn % 3 == 2;
+        if (furn_launch(kind, 20)) { B->fpend = 0; B->fw = 20; snd_sfx(SFX_CREAK); }
+      }
+      if (B->fw > 0 && --B->fw == 0 && B->hasfq) {
+        Shot *b = shot_new(SK_FURN);
+        hx = S.camx + B->sx + FXI(48); hy = S.camy + FXI(manor_y() + 40);
+        if (b) {
+          *b = B->fq; b->x = hx; b->y = hy;
+          b->vx = (b->tx - hx) / FURN_FL; b->vy = (b->ty - hy - FX(0.06 * FURN_FL * FURN_FL)) / FURN_FL;
+        }
+        B->hasfq = 0; B->fn++; snd_sfx(SFX_TOSS);
+      }
+    }
+  } else {
+    /* the door: a great eye at the heart of the house. It blinks red for DWIND frames, then spits three orbs one after
+       another, slowly, straight at the lamp: a light kept on the eye burns them on the way */
+    u8 open = B->t > 40;
+    if (open && B->t % 100 == 60) B->pend = 1;
+    if (B->pend && !B->dwind && !B->dq && clear_ahead(PO_MDOOR, 24 + 130, NULL) == 1) { B->pend = 0; B->dwind = 24; snd_sfx(SFX_HAT); }
+    if (B->dwind > 0 && --B->dwind == 0) { B->dq = 3; B->dqt = 0; }
+    if (B->dq > 0 && B->dqt++ % 18 == 0) {
+      fx ox, oy, ex = hx + FXI(48), ey = hy + FXI(70), d; Shot *b;
+      lamp(&ox, &oy); d = fhypot(ox - ex, oy - ey); if (!d) d = FXI(1);
+      if ((b = shot_new(SK_ORB))) { b->x = ex; b->y = ey; b->vx = fmul(fdiv(ox - ex, d), FX(1.1)); b->vy = fmul(fdiv(oy - ey, d), FX(1.1)); b->ride = 1; }
+      B->dq--; snd_sfx(SFX_SPIT);
+    }
+    if (open && in_beam(hx + FXI(48), hy + FXI(70), FXI(15))) {
+      B->core -= easy() ? FX(1.4) : FXI(1); B->hit = 4; if (!(S.frame % 6)) snd_sfx(SFX_BOSSHIT);
+      if (!(S.frame & 3)) sparks(hx + FXI(48) + fmul(rngf(), FXI(16)) - FXI(8), hy + FXI(70), 2, 'l');
+    }
+    if (B->core <= 0) boss_die(hx + FXI(48), hy + FXI(60));
+  }
+}
 void boss_step(void) {
   const Cart *C = &S.C;
   if (B->waitLap) { if (C->x < FXI(L->bossX)) return; B->waitLap = 0; snd_play(SONG_BOSS); }
@@ -258,27 +369,28 @@ void boss_step(void) {
   case BS_RING: step_ring(); break;
   case BS_CLOCK: step_clock(); break;
   case BS_STORM: step_storm(); break;
-  default: break;
+  default: step_manor(); break;
   }
 }
 
 /* ---------------- drawing (front to back) ---------------- */
-static u8 fade_hide(void) {   /* the fade as it dies (globalAlpha 1 - t2 / 90): an ordered flicker */
+static u8 fade_hide_n(s16 den) {   /* the fade as it dies (globalAlpha 1 - t2 / den): an ordered flicker */
   static const u8 ORD[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
   if (!B->dead) return 0;
-  if (B->t2 > 90) return 1;
-  return ORD[S.frame & 15] < (u8)((B->t2 * 16) / 90);
+  if (B->t2 >= den) return 1;
+  return ORD[S.frame & 15] < (u8)((B->t2 * 16) / den);
 }
-static void boss_bar(u8 k) {   /* (the length only when the HP change: fdiv is dear on the 68000) */
+#define fade_hide() fade_hide_n(90)
+static void boss_bar(u8 k, fx v, fx m) {   /* (the length only when the HP change: fdiv is dear on the 68000) */
   static fx lh = -1, lm; static s16 n;
-  if (B->hp != lh || B->max != lm) { lh = B->hp; lm = B->max; n = FINT(fmul(fdiv(B->hp, B->max), FXI(102)) + FX(0.5)); if (n < 0) n = 0; if (n > 102) n = 102; }
+  if (v != lh || m != lm) { lh = v; lm = m; n = FINT(fmul(fdiv(v, m), FXI(102)) + FX(0.5)); if (n < 0) n = 0; if (n > 102) n = 102; }
   if (n) spr_frame(F_BB_FILL + n, 0, VY0 + 6, 0);   /* (under the HUD: the port's play starts 8 px higher) */
   spr_frame(F_BB_NAME + k, 0, VY0 + 6, 0);
 }
 static void draw_ring(void) {
   s16 x = FRND(B->sx), y = FRND(B->sy) + VY0, f = S.frame;
   u8 open = B->st == BS_OPEN, fl = B->hit && (f & 2), wind = B->wind > 0, k;
-  if (!B->dead) boss_bar(0);
+  if (!B->dead) boss_bar(0, B->hp, B->max);
   if (fade_hide()) return;
   /* the juggling (hat down, while no ball is thrown) and the wind-up */
   if (!open && !B->dead) {
@@ -304,7 +416,7 @@ static void draw_ring(void) {
 }
 #define SXB(x) ((s16)FINT((x) - S.camx))
 #define SYB(y) ((s16)(FINT((y) - S.camy) + VY0))
-static u16 dotf(u8 c) { u8 i; for (i = 0; DOTC[i]; i++) if (DOTC[i] == c) return F_DOT + i; return F_DOT; }
+u16 dotf(u8 c);
 static u8 txpal(u8 c) { u8 i; for (i = 0; TXC[i]; i++) if (TXC[i] == c) return TXPAL0 + i; return TXPAL0; }
 /* where to shine: a blinking arrow (and LIGHT IT! the first time round) at the weak point, while it is not being lit */
 static void light_it(s16 tx, s16 ty, s16 dy) {
@@ -317,7 +429,7 @@ static void draw_clock(void) {
   u8 chime = B->st == BS_CHIME, fl = B->hit && (f & 2), live = B->st == BS_SWING && !B->dead, out = 0;
   u16 a = (u16)FINT(FMULI(B->pa, 10430));
   bx = x + FRND(FMULI(fsinx(a), 50)); by = y + 52 + FRND(FMULI(fcosx(a), 50));
-  if (!B->dead) boss_bar(1);
+  if (!B->dead) boss_bar(1, B->hp, B->max);
   if (live && !B->hit) light_it(bx - 13, by, B->cyc == 0 ? 12 : 99);
   if (fade_hide()) return;
   X = x + (chime ? sin_step((u16)(f * PER(2)), 1) : 0);
@@ -367,7 +479,7 @@ static void draw_storm(void) {
   u8 ch = B->st == BS_CHARGE, fl = B->hit && (f & 2);
   u16 b = spr_count();
   ck_fl ^= 1; ck_i = 0;
-  if (!B->dead) boss_bar(2);
+  if (!B->dead) boss_bar(2, B->hp, B->max);
   if (!B->dead && !B->hit && ch) light_it(x - 16, y + 30, B->cyc == 0 ? 12 : 99);
   spr_hold(1, b); b = spr_count();
   /* the strikes: a bolt, or the mark counting down to it */
@@ -417,6 +529,58 @@ static void draw_storm(void) {
   /* the rain: the 40 drops baked whole (period 120 frames, ngact.js th_rains): ~10 columns, not 40 one-tile sprites */
   { u16 b5 = spr_count(); spr_frame(F_TH_RAINS + umod32_16((u16)f, 120), x, y, 0); spr_hold(5, b5); }
 }
+static void draw_manor(void) {
+  s16 x = FRND(B->sx), y = manor_y() + VY0, f = S.frame, dx = x + 38, dy = y + 54, sink = 0, k;
+  u8 fl = B->hit && (f & 2), run = B->st == BS_WIN || B->st == BS_ENTER, i;
+  s16 wq = 6, wr = 0;   /* the wobble as it runs: the roof's (by 0.25) and its rounding */
+  if (run) { fx s = fsinx((u16)(f * PER(4))); wq = 6 + FRND(6 * s); wr = FRND(fmul(s, FX(1.5))); }
+  if (B->dead) sink = B->t2 >= 80 ? 30 : (s16)udiv16((u16)(B->t2 * 30 + 40), 80);
+  if (!B->dead) { if (B->st == BS_DOOR) boss_bar(3, B->core, B->coreMax); else boss_bar(3, B->hp, B->max); }
+  /* where to shine: the open window, or the eye in the door */
+  if (B->st == BS_WIN && B->wo >= 0 && B->open > 12) light_it(x + MWX[B->wo] - 12, y + MWY[B->wo], -18);
+  if (B->st == BS_DOOR && B->t > 40) light_it(dx - 4, dy + 16, -18);
+  if (fade_hide_n(80)) return;
+  /* the wheels, and while it runs the sparks and dust thrown up behind them */
+  { u16 ph = (u16)(((u32)(u16)f * (run ? 869 : 522)) >> 8) & 15; s16 wy = y + 90;
+    for (k = 0; k < 2; k++) {
+      s16 wx = x + (k ? 78 : 18);
+      if (run && !B->dead) { u8 j; for (j = 0; j < 3; j++) { s16 t = (s16)(((s32)(u16)f + j * 5 + wx) % 15); spr_frame(dotf(t < 5 ? 'l' : '9'), wx - 10 - t, wy + 2 - (t >> 2), 0); } }
+      spr_frame(F_MH_WHEEL + ph, wx, wy, 0);
+    } }
+  /* the door: an eye in the end; in the chase a mouth with teeth, gaping as it winds up a throw (the piece showing in it) */
+  if (B->st == BS_DOOR && B->t > 40) {
+    s16 cx = FINT(S.C.x - S.camx), lk = cx > dx ? 2 : cx < dx ? 0 : 1; u8 ring = B->dwind > 0 && ((f >> 2) & 1);
+    spr_frame(F_MH_EYE + (ring * 3 + lk) * 2 + (fl ? 1 : 0), x, y, 0);
+  } else {
+    s16 q;   /* (m - 2) × 2 */
+    if (B->fw > 0) { s16 m = (20 - B->fw) * 2 + 4; q = ((m > 16 ? 16 : m) - 2) * 2; }
+    else if (B->st == BS_ENTER) q = 16;
+    else { s16 s = fsin((u16)(f * PER(11))); if (s < 0) s = -s; q = (s16)(((s32)s * 6 + 8192) >> 14); }   /* (fsin: Q14) */
+    spr_frame(F_MH_TEETH + q, x, y, 0);
+    if (B->fw > 0 && B->hasfq) spr_frame(F_FURN + B->fq.kind * 32, x + 48, y + 70 + (B->fw + 1) / 3, 0);
+    spr_frame(F_MH_MBG + q, x, y, 0);
+  }
+  spr_frame(F_MH_DFRAME, x, y, 0);
+  /* the windows: shut (one pane lit by turns), open (the sheet ghost, its bar), broken */
+  for (i = 0; i < 3; i++) {
+    u8 st;
+    if (!B->win[i]) st = 2;
+    else if (B->wo == i && B->st == BS_WIN) {
+      st = B->hit ? 4 : 3;
+      spr_frame(F_MH_WBAR + (s16)udiv16((u16)(B->wcap[i] * 16 + 375), 750), x + MWX[i], y + MWY[i], 0);
+    } else st = umod32_16((u16)f >> 4, 3) == i ? 1 : 0;
+    spr_frame(F_MH_WIN + i * 5 + st, x, y, 0);
+  }
+  /* smoke from the chimney, thicker while it runs */
+  if (!B->dead) for (k = 0; k < 4; k++) spr_frame(F_MH_SMOKE + (run ? 48 : 0) + umod32_16((u16)(f + k * 12), 48), x, y, 0);
+  /* the roof's trim and the vane, the siding in front of the roof, the roof, the walls behind (the walls sink as it dies) */
+  { s16 s = fsin((u16)(f * PER(23))), sw = s >= 12288 ? 2 : s >= 4096 ? 1 : s < -12288 ? -2 : s < -4096 ? -1 : 0;
+    spr_frame(F_MH_VANE + sw + 2, x, y + wr, 0); }
+  spr_frame(F_MH_RTOP + wq, x, y, 0);
+  spr_frame(F_MH_WFRONT + (fl ? 1 : 0), x, y + sink, 0);
+  spr_frame(F_MH_ROOF + wq, x, y, 0);
+  spr_frame(F_MH_WBACK + (fl ? 1 : 0), x, y + sink, 0);
+}
 void boss_draw(void) {
   if (B->waitLap) return;
   if (B->dead && B->t2 > 90) return;
@@ -424,6 +588,6 @@ void boss_draw(void) {
   case BS_RING: draw_ring(); break;
   case BS_CLOCK: draw_clock(); break;
   case BS_STORM: draw_storm(); break;
-  default: break;
+  default: draw_manor(); break;
   }
 }

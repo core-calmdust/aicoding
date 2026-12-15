@@ -15,7 +15,11 @@ static const u16 GHL[N_GK] = { F_G_SHEET_LIT, F_G_POP_LIT, F_G_IMP_LIT, F_G_PEEK
 static const u8 GHW[N_GK] = { 8, 4, 6, 8, 6, 6, 5, 8, 6, 4 };   /* (drawGhost's w) */
 
 static u8 txpal(u8 c) { u8 i; for (i = 0; TXC[i]; i++) if (TXC[i] == c) return TXPAL0 + i; return TXPAL0; }
-static u16 dotf(u8 c) { u8 i; for (i = 0; DOTC[i]; i++) if (DOTC[i] == c) return F_DOT + i; return F_DOT; }
+u16 dotf(u8 c) {   /* a one-pixel frame in colour c (a table: the search cost ~400 cycles a dot) */
+  static u8 lut[128], ready; u8 i;
+  if (!ready) { for (i = 0; DOTC[i]; i++) lut[(u8)DOTC[i] & 127] = i; ready = 1; }
+  return F_DOT + lut[c & 127];
+}
 /* a number centred on x (sprite text, two digits a tile) */
 static void num_pop(u32 n, s16 x, s16 y, u8 pal) {
   char b[10]; s8 k = 0, i; s16 w, x0;
@@ -47,14 +51,32 @@ static void draw_beam(void) {
   b = (s16)((FINT(S.bat) - 5 + 5) / 10); if (b < 0) b = 0; if (b > 9) b = 9;
   spr_frame(F_BEAM + b * 27 + q, SX(ox), SY(oy), 0);
 }
-static void draw_fx(void) {
-  u8 i;
-  for (i = 0; i < S.nfx; i++) {
-    Fx *f = &S.fxs[i]; s16 x = SX(f->x), y = SY(f->y);
-    if (x < -2 || x > 322 || y < 0 || y > 224) continue;
-    if (f->k) spr_frame((f->t >> 2) & 1 ? dotf(f->c) - F_DOT + F_CONF : dotf(f->c) - F_DOT + F_CONFV, x, y, 0);
-    else spr_frame(dotf(f->t > 8 ? f->c : '7'), x, y, 0);
+/* the sparks and the confetti: one-tile sprites straight into the list (spr_frame's call costs ~1000 cycles a dot; 40 dots
+   of confetti were ~55 lines a frame). Their frames: one tile each, the entries looked up once */
+typedef struct { const u16 *e; s16 dx, dy; } DotCol;
+static DotCol dot_cols[3][24];
+static void dot_init(void) {
+  u8 k, i;
+  for (k = 0; k < 3; k++) for (i = 0; DOTC[i]; i++) {
+    const NgFrame *F = &NG_FRAME[(k == 0 ? F_DOT : k == 1 ? F_CONF : F_CONFV) + i]; const NgCol *c = &NG_COL[F->c0];
+    dot_cols[k][i].e = c->e; dot_cols[k][i].dx = F->ox + c->dx; dot_cols[k][i].dy = F->oy + c->dy;
   }
+}
+static void draw_fx(void) {
+  static u8 ready;
+  SprCol *o = spr_cols + spr_ncol, *const oe = spr_cols + MAX_COLS;
+  const Fx *f = S.fxs, *const fe = S.fxs + S.nfx; u8 white = dotf('7') - F_DOT;
+  if (!ready) { dot_init(); ready = 1; }
+  for (; f < fe && o < oe; f++) {
+    s16 x = SX(f->x), y = SY(f->y); const DotCol *d;
+    if (x < -2 || x > 322 || y < 0 || y > 224) continue;
+    if (f->k) d = &dot_cols[(f->t >> 2) & 1 ? 1 : 2][dotf(f->c) - F_DOT];
+    else d = &dot_cols[0][f->t > 8 ? dotf(f->c) - F_DOT : white];
+    x += d->dx + spr_dx; y += d->dy + spr_dy;
+    if (y >= 224) continue;
+    o->e = d->e; o->t0 = 0; o->x = x; o->y = y; o->n = 1; o->fl = 0; o->pal = 0; o++;
+  }
+  spr_ncol = (u16)(o - spr_cols);
 }
 /* the cart and Stella (drawCart) */
 static void draw_cart(void) {
