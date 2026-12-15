@@ -62,5 +62,20 @@ window.BB_I18N = {
     hi: { kcT: 'कुंजी व पैड सेटिंग', kcKb: 'कीबोर्ड', kcPad: 'गेमपैड', kcTouch: 'टच', kcU: 'ऊपर', kcD: 'नीचे', kcL: 'बाएँ', kcR: 'दाएँ', kcSt: 'स्टार्ट · रोकें', kcSel: 'सेलेक्ट (वापस)', kcReset: 'डिफ़ॉल्ट पर लौटें', kcDone0: 'डिफ़ॉल्ट सेटिंग वापस आ गई', kcPressKey: 'कोई कुंजी दबाएँ (वही कुंजी हटाती है, Backspace मिटाता है, Esc रद्द)', kcPressPad: 'कोई बटन दबाएँ (वही बटन हटाता है)', kcNote: 'खाना चुनें, फिर कुंजी दबाएँ। सिर्फ़ इस खेल के लिए। F, L, F2, 5, 9 हॉल के लिए हैं।', kcNotePad: 'खाना चुनें, फिर बटन दबाएँ। स्टिक और डी-पैड से चलें। सिर्फ़ इस खेल के लिए।', kcNoPad: 'गेमपैड नहीं मिला। जोड़कर कोई बटन दबाएँ', kcNeed: 'हर क्रिया के लिए कम से कम एक ज़रूरी है', kcResv: '{k} हॉल के लिए है' },
     ar: { kcT: 'المفاتيح وذراع التحكم', kcKb: 'لوحة المفاتيح', kcPad: 'ذراع التحكم', kcTouch: 'اللمس', kcU: 'أعلى', kcD: 'أسفل', kcL: 'يسار', kcR: 'يمين', kcSt: 'بدء · إيقاف', kcSel: 'اختيار (رجوع)', kcReset: 'الإعداد الافتراضي', kcDone0: 'عاد الإعداد الافتراضي', kcPressKey: 'اضغط مفتاحًا (نفسه يمسحه، Backspace يحذف، Esc يلغي)', kcPressPad: 'اضغط زرًا (نفسه يمسحه)', kcNote: 'اختر خانة ثم اضغط مفتاحًا. لهذه اللعبة فقط. F وL وF2 و5 و9 للصالة.', kcNotePad: 'اختر خانة ثم اضغط زرًا. العصا والأسهم للحركة. لهذه اللعبة فقط.', kcNoPad: 'لا يوجد ذراع تحكم. وصّله واضغط زرًا', kcNeed: 'كل حركة تحتاج إلى مفتاح واحد على الأقل', kcResv: '{k} مخصص للصالة' },
   };
+  // the pause menu's RESET (こあ2 2026-12-16「はじめからをリセットに変えてください（文字通りロゴからスタート）」)
+  add['ja'].pReset = 'リセット';
+  add['en'].pReset = 'Reset';
+  add['zh'].pReset = '重置';
+  add['zh-TW'].pReset = '重置';
+  add['ko'].pReset = '리셋';
+  add['es'].pReset = 'Reset';
+  add['fr'].pReset = 'Reset';
+  add['pt'].pReset = 'Reset';
+  add['de'].pReset = 'Reset';
+  add['ru'].pReset = 'Сброс';
+  add['tr'].pReset = 'Sıfırla';
+  add['id'].pReset = 'Reset';
+  add['hi'].pReset = 'रीसेट';
+  add['ar'].pReset = 'إعادة التشغيل';
   for (const l in add) W.BB_I18N[l] = Object.assign(W.BB_I18N[l] || {}, add[l]);
 })(window);
