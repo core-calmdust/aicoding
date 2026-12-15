@@ -10,7 +10,7 @@
    thin overview of the song. */
 (function () {
 'use strict';
-const HEAD = 70, RULER = 18, SECT = 20;
+const HEAD = 80, RULER = 20, SECT = 23;
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -147,7 +147,7 @@ class Arrange {
           g.strokeStyle = Rg.L ? LINKC[Rg.L.id % LINKC.length] : rgba(col, .95); g.lineWidth = Rg.L ? 1.5 : 1;
           if (echo) g.setLineDash([3, 3]); rr(g, x0 + .5, y0 + .5, w - 1, h0 - 1, 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
           if (head && w > 16) {
-            g.font = '700 9px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
+            g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
             g.fillText(fitText(g, (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + ch.short, w - 6), x0 + 3, y0 + 1);
           }
         }
@@ -194,7 +194,7 @@ class Arrange {
     // the ruler: bar numbers (counted from 1), the end and the loop marks
     if (!mini) {
       g.fillStyle = '#0d1117'; g.fillRect(HEAD, 0, W - HEAD, RULER); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, RULER - 1, W - HEAD, 1);
-      g.font = '600 10.5px Outfit, system-ui'; g.textBaseline = 'middle';
+      g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle';
       const step = [1, 2, 4, 8, 16, 32, 64, 128].find(k => pxBar * k >= 26) || 256;
       g.save(); g.beginPath(); g.rect(HEAD, 0, W - HEAD, RULER); g.clip();
       for (let b = Math.floor(bA / step) * step; b <= bB; b += step) {
@@ -206,9 +206,9 @@ class Arrange {
     }
     // the names
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, HEAD, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD - 1, 0, 1, H);
-    if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 10.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
-    g.fillStyle = '#6f7b8c'; g.font = '600 10px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
-    g.fillStyle = '#8d99aa'; g.font = '700 10px Outfit, system-ui'; g.fillText(fitText(g, T('secLane'), HEAD - 10), 6, RULER + SECT / 2);
+    if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
+    g.fillStyle = '#6f7b8c'; g.font = '600 11.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
+    g.fillStyle = '#8d99aa'; g.font = '700 11.5px Outfit, system-ui'; g.fillText(fitText(g, T('secLane'), HEAD - 10), 6, RULER + SECT / 2);
     g.save(); g.beginPath(); g.rect(0, top, HEAD, H - top); g.clip();
     g.font = '600 ' + Math.min(11.5, rh * 0.62).toFixed(1) + 'px Outfit, system-ui'; g.textBaseline = 'middle';
     R.forEach((ch, k) => {
@@ -226,7 +226,7 @@ class Arrange {
     const y = RULER, h = SECT - 2, D = this.drag;
     g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, SECT); g.clip();
     g.fillStyle = '#0d1117'; g.fillRect(HEAD, y, W - HEAD, SECT);
-    g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+    g.font = '700 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
     for (const q of SS) {
       const x0 = this.tx(this.barAt(q.at)), x1 = this.tx(this.barAt(q.end)); if (x1 < HEAD || x0 > W) continue;
       const col = SECC[q.color % SECC.length], drag = D && D.type === 'sec' && D.k === q.k && D.moved;
@@ -235,7 +235,7 @@ class Arrange {
       g.globalAlpha = 1;
       if (x1 - x0 > 14) { g.fillStyle = '#fff'; const t = fitText(g, q.name || '—', x1 - x0 - 8), tw = g.measureText(t).width; g.fillText(t, Math.max(x0 + 4, Math.min((x0 + x1) / 2, x1 - 4 - tw / 2) - tw / 2 + 0), y + h / 2 + 1.5); }
     }
-    if (!SS.length) { g.fillStyle = '#5b6676'; g.font = '600 10.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.fillText(T('secHint'), HEAD + 8, y + h / 2 + 1); }
+    if (!SS.length) { g.fillStyle = '#5b6676'; g.font = '600 12px Outfit, "Zen Kaku Gothic New", system-ui'; g.fillText(T('secHint'), HEAD + 8, y + h / 2 + 1); }
     if (D && D.type === 'sec' && D.moved && D.to != null) {
       const x = Math.round(this.tx(this.barAt(D.to))); g.fillStyle = D.copy ? '#ffd166' : '#5ee0c0'; g.fillRect(x - 1, y, 3, SECT);
       g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 6, y); g.lineTo(x + .5, y + 6); g.closePath(); g.fill();
@@ -263,7 +263,7 @@ class Arrange {
   go(t, centre) {
     const A = this.app, R = A.roll;
     if (A.S.view === 'tracker' && A.trk) { A.trk.scrollToT(Math.max(0, t)); return; }
-    const vis = (R.cv._w - 66) / R.zx; R.sx = centre ? t - vis / 2 : t - Math.min(vis * 0.04, R.zx > 0 ? 12 / R.zx : 0); R.clampScroll(); R.dirty = true;
+    const vis = (R.cv._w - 72) / R.zx; R.sx = centre ? t - vis / 2 : t - Math.min(vis * 0.04, R.zx > 0 ? 12 / R.zx : 0); R.clampScroll(); R.dirty = true;
   }
   down(e) {
     const x = e.offsetX, y = e.offsetY, A = this.app; A.ensureAudio(); this.cv.focus({ preventScroll: true });

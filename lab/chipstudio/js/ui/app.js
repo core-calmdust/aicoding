@@ -92,7 +92,7 @@ class App {
     const fam = CS.famOf(kind); this.editProj(() => { this.P.insts.push(CS.newInst(this.P, fam, T('fam')[fam] + ' ' + (this.P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = this.P.insts.length - 1; this.S.layer = 0; });
     return this.S.inst;
   }
-  fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 66) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
+  fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 72) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
   demo() {
     // a short tune so the first visit has something to hear: lead with velocity accents, the fast arp, bass and drums
     const p = CS.newProject(), s = p.songs[0]; s.name = 'demo'; s.len = 6 * 16 * 4; s.loop = 0;
@@ -378,7 +378,7 @@ class App {
   }
   stepAdvance(t) {
     this.S.pos = t + this.grid(t);
-    const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.S.pos > R.sx + vis * 0.9 || this.S.pos < R.sx) { R.sx = Math.max(0, this.S.pos - vis * 0.1); R.clampScroll(); }
+    const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.S.pos > R.sx + vis * 0.9 || this.S.pos < R.sx) { R.sx = Math.max(0, this.S.pos - vis * 0.1); R.clampScroll(); }
     this.posUI(); this.roll.dirty = true;
   }
   recStop() { if (!this.recording) return; this.recording = false; this.recArmed = false; this.midi.allOff(); if (this.pend && this.pend.scope === 'song') this.commit(); else { this.normalizeTrack(); this.changed(); } this.syncLen(); this.ui(); this.roll.dirty = true; this.panel.refresh(['note']); }
@@ -394,7 +394,7 @@ class App {
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.meters(d.st); this.drawScope(d.scope); this.posUI();
-    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 66) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
+    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
   sendMute() { const S = this.S, ids = CS.CH.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
@@ -424,7 +424,7 @@ class App {
     if (mx) { this.mix.build(); this.trkUI(); this.ui(); this.roll.dirty = true; return; }
     if (was === 'mixer' && !first) { first = true; if (rl) this.roll.resize(); }
     if (tk) { T2.resize(); T2.row = Math.max(0, Math.min(T2.nRows() - 1, T2.tr(first ? 0 : Math.max(S.pos, this.roll.sx)))); T2.B = null; T2.syncCh(); T2.top = Math.max(0, T2.row - 4); T2.scrollTo(); if (!first) $('#trk').focus(); }
-    else if (!first) { this.roll.resize(); const t = T2.rt(T2.row), R = this.roll, vis = (R.cv._w - 66) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
+    else if (!first) { this.roll.resize(); const t = T2.rt(T2.row), R = this.roll, vis = (R.cv._w - 72) / R.zx; if (t < R.sx || t > R.sx + vis) { R.sx = Math.max(0, t - vis * 0.1); R.clampScroll(); } }
     this.trkUI(); this.ui(); this.roll.dirty = true;
   }
   trkUI() {
