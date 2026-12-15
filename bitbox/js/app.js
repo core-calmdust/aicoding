@@ -501,7 +501,8 @@ function artFor(e) {
   });
 }
 // the tube of a game standing beside the one played: its own attract loop (title, cast, scores …), kept in the art (a.S)
-// and run by the game's step() — pure in the attract modes (no input, no sound) — while the hall is in view (こあ
+// and run by the game's step() — pure in the attract modes (no input, no sound) — while the hall is in view (BB.still is
+// true while it draws: a game may reuse a picture there, as METEOR SURF does its 3D wave) (こあ
 // 2026-12-11「隣のゲームが動くように（重くない程度に）」: 30 pictures a second, only while looking at the row, and only the
 // cabinets the camera actually sees — a phone held upright sees the middle one and the edges of its neighbours)
 const ATTRACT = ['title', 'cast', 'scores', 'howplay', 'demo', 'bbdemo'];   // demo: SHADOWPLAY's own; bbdemo: a recorded play (demo.js)
@@ -509,9 +510,9 @@ function runStill(gm, n) {
   const a = ARTS[gm.id]; if (!a) return;
   if (!a.S || !ATTRACT.includes(a.S.mode)) { a.S = gm.attractState(); n = Math.max(n, 100); }   // start a little into the title
   const c = a.screenCanvas, g2 = c.getContext('2d'), keep = gm.S, prev = D.use(g2);
-  try { BB.useSprites(gm.id); gm.S = a.S; for (let i = 0; i < n; i++) gm.step(); a.S = gm.S; gm.draw(g2); }   // (a.S = gm.S: the step may hand over a new state, the demo's)
+  try { BB.useSprites(gm.id); gm.S = a.S; for (let i = 0; i < n; i++) gm.step(); a.S = gm.S; BB.still = true; gm.draw(g2); }   // (a.S = gm.S: the step may hand over a new state, the demo's)
   catch (err) { a.S = null; g2.fillStyle = '#000'; g2.fillRect(0, 0, c.width, c.height); }
-  finally { gm.S = keep; D.use(prev); BB.useSprites(game.id); }
+  finally { BB.still = false; gm.S = keep; D.use(prev); BB.useSprites(game.id); }
 }
 const drawStill = gm => runStill(gm, 0);
 let stillAcc = 0;
