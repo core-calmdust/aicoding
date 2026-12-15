@@ -98,8 +98,16 @@ function flutter(x, y, ph, v, back) {
   D.g.drawImage(img, Math.round(x - 6), Math.round(y - h / 2), 12, h);
 }
 function lying(x, y, v, a, back) { const A = art(), c = back ? A.lieBack[a] : A.lie[v][a]; D.g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2)); }
-// a soft dark ellipse in dither (shadows on the floor)
-function shadowAt(cx, cy, rw, rh, lv) { for (let y = -rh; y <= rh; y++) { const w = Math.round(rw * Math.sqrt(1 - (y / (rh + 0.5)) ** 2)); BBCard.dith(cx - w, cy + y, w * 2, 1, '0', lv); } }
+// a whole-screen shade toward a colour, translucent (it was an ordered dither, BBCard.dim; lv 0..16 as there)
+// (こあ 2026-12-16「半透明を使うとバエそうな部分に半透明を」, claude/bitbox-spec.md §2)
+function shade(c, lv, y0, y1) { if (!MochiLight.soft(D.g)) { BBCard.dim(SW, SH, c, lv, y0, y1); return; } if (lv <= 0) return; const g = D.g; g.save(); g.globalAlpha = Math.min(1, lv / 16); D.rect(0, y0, SW, y1 - y0, c); g.restore(); }
+// a soft dark ellipse, translucent and darkest in the middle (shadows on the floor; lv 0..16)
+function shadowAt(cx, cy, rw, rh, lv) {
+  if (!MochiLight.soft(D.g)) { for (let y = -rh; y <= rh; y++) { const w = Math.round(rw * Math.sqrt(1 - (y / (rh + 0.5)) ** 2)); BBCard.dith(cx - w, cy + y, w * 2, 1, '0', lv); } return; }   // (the consoles' tools: the old dither)
+  if (lv <= 0 || rw <= 0) return; const g = D.g, gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gr.addColorStop(0, MochiLight.rgba('0', Math.min(1, lv / 16) * 0.85)); gr.addColorStop(0.7, MochiLight.rgba('0', Math.min(1, lv / 16) * 0.6)); gr.addColorStop(1, MochiLight.rgba('0', 0));
+  g.save(); g.translate(cx, cy); g.scale(rw, rh + 0.5); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+}
 // a speech bubble with a tail pointing up-right
 function bubble(x, y, str, c) {
   const w = D.tw(str) + 10;
@@ -112,7 +120,7 @@ const SCR = {
   /* ================= STAGE CLEAR ================= */
   drawClear() {
     const S = this.S, t = S.t, K = BBCard, def = window.MochiStages[S.stage], g = D.g;
-    K.dim(SW, SH, '1', 9 * K.k(t, 10, 30), OY, SH);
+    shade('1', 9 * K.k(t, 10, 30), OY, SH);
     const open = K.out(K.k(t, 24, 44)), hw = Math.round(140 * open), y0 = 40, y1 = 196;
     if (hw < 2) return;
     const x0 = 160 - hw, x1 = 160 + hw;
@@ -189,7 +197,7 @@ const SCR = {
   drawContinue() {
     const S = this.S, t = S.t, K = BBCard, g = D.g, u = S.crush, te = S.cend != null ? S.cend : t, yes = S.cyes;
     const n = Math.max(0, 9 - Math.floor(te / 60)), cs = S.cs || 0;
-    K.dim(SW, SH, '1', Math.min(12, t / 1.5), OY, SH);
+    shade('1', Math.min(12, t / 1.5), OY, SH);
     const shk = u != null && u >= 110 && u < 122 ? ((u & 1) ? 2 : -2) * (1 - (u - 110) / 12) : 0;
     if (shk) { g.save(); g.translate(0, Math.round(shk)); }
     const k = K.out(K.k(t, 0, 18)), yo = Math.round((1 - k) * 30);
@@ -267,12 +275,21 @@ const SCR = {
     for (let x = cx - 8; x < cx + 9; x += 4) D.px(x, cy + 5, 'o');
     D.rect(cx - 9, cy - 3, 19, 1, 'E');
     const tip = cy - 4 - len;
-    if (len > 0) { D.rect(cx, cy - 3 - len, 1, len, 'i'); D.rect(cx + 1, cy - 3 - len, 1, len, 'j'); if (ember) { D.rect(cx, tip, 2, 2, (t >> 2) & 1 ? 'p' : 'o'); D.px(cx, tip - 1, 'l'); } }
-    if (smoke > 0) for (let i = 0; i < 14 * smoke; i++) { const ph = (t * 0.6 + i * 5) % 70, sy = tip - 2 - ph, sx = cx + Math.sin((ph + t * 0.2) / 9) * (2 + ph / 9); if (sy > OY) D.rect(sx, sy, ph < 24 ? 2 : 1, 1, ph < 24 ? '6' : ph < 48 ? '8' : '9'); }
+    if (len > 0) { D.rect(cx, cy - 3 - len, 1, len, 'i'); D.rect(cx + 1, cy - 3 - len, 1, len, 'j'); if (ember) { const k = 0.75 + 0.25 * Math.sin(t / 3.3); MochiLight.light(D.g, cx + 1, tip + 1, 10, [[0, 'n', 0.55 * k], [0.4, 'o', 0.18 * k], [1, 'q', 0]]); D.rect(cx, tip, 2, 2, (t >> 2) & 1 ? 'p' : 'o'); D.px(cx, tip - 1, 'l'); } }
+    if (smoke > 0) {   // the smoke thins away as it rises (translucent; the consoles' tools keep the old grey steps)
+      const a0 = D.g.globalAlpha, sf = MochiLight.soft(D.g);
+      for (let i = 0; i < 14 * smoke; i++) {
+        const ph = (t * 0.6 + i * 5) % 70, sy = tip - 2 - ph, sx = cx + Math.sin((ph + t * 0.2) / 9) * (2 + ph / 9); if (sy <= OY) continue;
+        if (!sf) { D.rect(sx, sy, ph < 24 ? 2 : 1, 1, ph < 24 ? '6' : ph < 48 ? '8' : '9'); continue; }
+        D.g.globalAlpha = a0 * 0.85 * Math.min(1, ph / 6) * (1 - ph / 70); D.rect(sx, sy, ph < 24 ? 2 : 1 + (ph > 40), 1, ph < 24 ? '6' : '8');
+      }
+      D.g.globalAlpha = a0;
+    }
     for (let i = 0; i < 4; i++) D.px(cx - 6 + i * 4, cy - 4, 'E');
   },
   // a bill catching fire and crumbling to ash (f: frames since it caught)
   burning(x, y, f) {
+    if (f < 22) { const q = f < 4 ? f / 4 : 1 - (f - 4) / 18; MochiLight.light(D.g, x, y - 4, 16, [[0, 'l', 0.4 * q], [0.3, 'n', 0.2 * q], [1, 'o', 0]]); }   // the flare of the paper catching
     if (f < 14) { lying(x, y, 0, NA >> 1, false); const r = BBCard.rnd(x * 13 + (f >> 1)); for (let i = 0; i < 6; i++) D.rect(x - 6 + r() * 12, y - 2 - r() * (4 + f * 0.6), 1, 2, r() < 0.5 ? 'n' : r() < 0.5 ? 'm' : 'p'); return; }
     if (f < 30) { const k = (f - 14) / 16; for (let i = 0; i < 5; i++) D.px(x - 5 + i * 2.5 + Math.sin(f / 3 + i) * 2, y - k * (8 + i * 3), k < 0.5 ? '8' : '9'); D.rect(x - 4, y + 1, 9, 1, '9'); }
   },
@@ -320,7 +337,7 @@ const SCR = {
   /* ================= GAME OVER ================= */
   drawOver() {
     const S = this.S, t = S.t, K = BBCard, g = D.g, u = (S.crushed ? CR : 0) + t, v = u - CR;
-    K.dim(SW, SH, '1', S.crushed ? 12 + Math.min(1, t / 30) : Math.min(13, t / 2), OY, SH);
+    shade('1', S.crushed ? 12 + Math.min(1, t / 30) : Math.min(13, t / 2), OY, SH);
     const shk = (u >= 110 && u < 122 ? ((u & 1) ? 2 : -2) * (1 - (u - 110) / 12) : 0) + (v >= 46 && v < 56 ? ((v & 1) ? 3 : -3) * (1 - (v - 46) / 10) : 0);
     if (shk) { g.save(); g.translate(0, Math.round(shk)); }
     // the night goes dark: clouds roll in and the Mochi King rises behind them at the right, laughing
@@ -377,12 +394,17 @@ const SCR = {
   /* ================= THE END ================= */
   drawTheEnd() {
     const S = this.S, t = S.t, K = BBCard, g = D.g;
-    D.rect(0, 0, 320, 240, '1'); K.dim(320, 240, '2', 8, 0, 120);
+    D.rect(0, 0, 320, 240, '1');
+    if (!MochiLight.soft(g)) K.dim(320, 240, '2', 8, 0, 120);
+    else { const sk = g.createLinearGradient(0, 0, 0, 150); sk.addColorStop(0, MochiLight.rgba('2', 0.75)); sk.addColorStop(1, MochiLight.rgba('2', 0)); g.fillStyle = sk; g.fillRect(0, 0, 320, 150); }
     for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '3' : '5'); }
     // fireworks behind the moon
     if (t > 24) for (let j = Math.max(0, ((t - 24) / 22 | 0) - 4); j * 22 + 24 <= t; j++) this.firework(j, t - 24 - j * 22);
     // the moon and its halo
-    K.disc(160, 92, 66, '2'); K.disc(160, 92, 60, '3'); K.disc(160, 92, 54, 'E'); K.disc(158, 90, 52, 'D'); K.disc(150, 80, 10, 'E'); K.disc(184, 106, 7, 'E'); K.disc(176, 70, 5, 'E');
+    // (the halo is light now, translucent over the sky and the fireworks: it was two flat rings)
+    if (!MochiLight.soft(g)) { K.disc(160, 92, 66, '2'); K.disc(160, 92, 60, '3'); }
+    MochiLight.light(g, 160, 92, 112, [[0.42, '6', 0.4], [0.5, '5', 0.2], [0.68, '4', 0.08], [1, '3', 0]]);
+    K.disc(160, 92, 54, 'E'); K.disc(158, 90, 52, 'D'); K.disc(150, 80, 10, 'E'); K.disc(184, 106, 7, 'E'); K.disc(176, 70, 5, 'E');
     // Tsukimi pounding mochi on the moon, the King turning it between the blows (こあ2 2026-12-15「もっと餅つきしてる感じに」)
     this.pound(t);
     // golden clouds drifting across the moon's foot (こあ2 2026-12-15: the round ones, as before — the nightCloud banks
@@ -561,17 +583,21 @@ const SCR = {
   // one firework (j: which, f: frames since it went up): a rising spark, then a ring of embers that droop and fade
   firework(j, f) {
     const r = BBCard.rnd(j * 31 + 5), side = j & 1, x = side ? 236 + r() * 70 : 14 + r() * 70, y = 26 + r() * 60, cols = [['m', 'l', 'n'], ['p', 's', 'q'], ['x', '6', 'y'], ['g', 'B', 'h'], ['w', 's', 'u']][(j * 3) % 5];
-    if (f < 16) { const k = BBCard.out(f / 16), yy = 150 - (150 - y) * k; D.rect(x, yy, 1, 3, 'l'); D.px(x, yy + 4, 'n'); return; }
+    if (f < 16) { const k = BBCard.out(f / 16), yy = 150 - (150 - y) * k; MochiLight.light(D.g, x + 0.5, yy + 2, 6, [[0, 'm', 0.4], [1, 'n', 0]]); D.rect(x, yy, 1, 3, 'l'); D.px(x, yy + 4, 'n'); return; }
     const k = (f - 16) / 64; if (k >= 1) return;
     if (k < 0.08) BBCard.disc(x, y, 6 - k * 50, 'D');
-    const R = (28 + r() * 10) * BBCard.out(Math.min(1, k * 1.8)), droop = k * k * 18, n = 24;
+    const R = (28 + r() * 10) * BBCard.out(Math.min(1, k * 1.8)), droop = k * k * 18, n = 24, g = D.g;
+    // the burst lights the sky round it, then the glow dies away; the sparks fade out instead of flickering (translucent, spec §2)
+    if (k < 0.55) { const q = 1 - k / 0.55; MochiLight.light(g, x, y + droop * 0.5, R * 1.35 + 10, [[0, cols[1], 0.38 * q], [0.45, cols[0], 0.14 * q], [1, cols[2], 0]]); }
+    const sf = MochiLight.soft(g); g.save(); if (k > 0.6 && sf) g.globalAlpha = Math.max(0, (1 - k) / 0.4);
     for (let i = 0; i < n; i++) {
-      if (k > 0.62 && ((i + f) & 1)) continue;
+      if (!sf && k > 0.62 && ((i + f) & 1)) continue;   // (the consoles' tools: the old flicker)
       const a = i / n * Math.PI * 2, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R + droop, c = k < 0.35 ? cols[1] : k < 0.65 ? cols[0] : cols[2];
       D.rect(px, py, 2, 2, c);
       if (k < 0.55) { D.px(x + Math.cos(a) * R * 0.78, y + Math.sin(a) * R * 0.78 + droop * 0.8, cols[0]); D.px(x + Math.cos(a) * R * 0.58, y + Math.sin(a) * R * 0.58 + droop * 0.6, cols[2]); }
       if (i % 3 === 0 && k < 0.8) D.px(x + Math.cos(a + 0.13) * R * 0.5, y + Math.sin(a + 0.13) * R * 0.5 + droop * 0.5, cols[1]);
     }
+    g.restore();
   },
 };
 SCR.POUND = 56; SCR.POUND0 = 48;   // one blow every 56 frames, the first 48 frames in (game.js overSfx)
