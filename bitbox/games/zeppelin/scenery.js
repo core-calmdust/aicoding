@@ -37,6 +37,8 @@ function pix(key, w, h) {
   };
   return b;
 }
+// a palette colour at an opacity, for the canvas gradients of light (translucency: bitbox-spec §2)
+const rgba = (c, a) => { const r = BB.RGB[c]; return `rgba(${r[0]},${r[1]},${r[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
 const hsh = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k + 7, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dith = (x, y, k) => k * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5;   // k 0..1: is this pixel the second colour?
@@ -200,7 +202,8 @@ const GROUND = 188;
 function imgStrip(key, w, h, fn, after) {
   return strip(key, w, h, g => {
     const im = g.createImageData(w, h), d = im.data;
-    fn((x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const r = BB.RGB[c], o = (y * w + x) * 4; d[o] = r[0]; d[o + 1] = r[1]; d[o + 2] = r[2]; d[o + 3] = 255; });
+    // (a: 0–1, for the see-through dots of light and fire; left out, opaque. BITBOX allows translucency: bitbox-spec §2)
+    fn((x, y, c, a) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const r = BB.RGB[c], o = (y * w + x) * 4; d[o] = r[0]; d[o + 1] = r[1]; d[o + 2] = r[2]; d[o + 3] = a == null ? 255 : Math.max(0, Math.min(255, Math.round(a * 255))); });
     g.putImageData(im, 0, 0); if (after) after(g);
   });
 }
@@ -641,22 +644,25 @@ function rockMark(cam, f, S) {
   D.g.drawImage(rockArt(lit), sx, sy);
   // the beam: a cone of light from the lens, widening and fading with distance, brightest along its axis; foreshortened as it
   // swings toward us, hidden behind the tower when it points away
+  // (translucent since こあ2 2026-12-16「半透明で光を実装しても良い」: the light is added over the night with 'screen', so the
+  // rock, the cloud and the rain show through it; three nested cones, each fading along its length, make the soft edge)
+  const g = D.g; g.save(); g.globalCompositeOperation = 'screen';
   if (c > -0.55) {
-    const L = Math.round(30 + 200 * Math.abs(s)), dir = Math.sign(s) || 1, bb = pix('lhbeam', W, PH), k0 = 0.58 - 0.25 * Math.max(0, -c);   // (soft: a beam seen through the rain)
-    for (let i = 3; i < L; i++) {
-      const hw = 1.2 + i * (0.11 + 0.1 * (1 - Math.abs(s))), a = k0 * (1 - i / L) ** 0.8, x = lx + dir * i;
-      if (x < -2 || x > W + 2) continue;
-      for (let k = -Math.ceil(hw); k <= hw; k++) {
-        const e = Math.abs(k) / (hw + 0.5), v = a * (1 - e * e), y = Math.round(ly + k + i * 0.035);
-        if (v > 0.42 && dith(x, y, (v - 0.42) * 3)) bb.px(x, y, 'D'); else if (dith(x, y, Math.min(1, v * 1.5))) bb.px(x, y, v > 0.28 ? 'E' : v > 0.12 ? '6' : '5');
-      }
+    const L = 30 + 200 * Math.abs(s), dir = Math.sign(s) || 1, k0 = 0.58 - 0.25 * Math.max(0, -c), spread = 0.11 + 0.1 * (1 - Math.abs(s));
+    const x0 = lx + dir * 3, x1 = lx + dir * L, y1 = ly + L * 0.035;
+    for (const [wk, ak, col] of [[1.35, 0.07, '5'], [1.1, 0.08, '5'], [0.85, 0.1, 'E'], [0.62, 0.12, 'E'], [0.42, 0.16, 'D'], [0.24, 0.2, 'D'], [0.1, 0.3, '7']]) {
+      const h0 = 1.5 * wk + 0.5, h1 = (1.2 + L * spread) * wk, gr = g.createLinearGradient(x0, ly, x1, y1);
+      gr.addColorStop(0, rgba(col, k0 * ak * 1.7)); gr.addColorStop(0.35, rgba(col, k0 * ak)); gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x0, ly - h0); g.lineTo(x1, y1 - h1); g.lineTo(x1, y1 + h1); g.lineTo(x0, ly + h0); g.closePath(); g.fill();
     }
-    bb.put(0, 0);
   }
   // the glow round the lantern, a great flare when the light looks straight at us
-  const gr = 5 + face * 13;
-  for (let y = -gr; y <= gr; y++) for (let x = -gr * 1.6; x <= gr * 1.6; x++) { const d = Math.hypot(x / 1.6, y) / gr; if (d < 1 && dith(lx + x, ly + y, (1 - d) * (0.35 + 0.55 * face))) D.px(lx + x, ly + y, d < 0.45 ? 'E' : '6'); }
-  if (face > 0.25) { const w = Math.round(face * 34); for (let x = -w; x <= w; x++) if (dith(lx + x, ly, 1 - Math.abs(x) / (w + 1))) D.px(lx + x, ly, 'D'); }
+  const gr = 6 + face * 14;
+  g.save(); g.translate(lx + 0.5, ly + 0.5); g.scale(1.6, 1);
+  const hal = g.createRadialGradient(0, 0, 0, 0, 0, gr); hal.addColorStop(0, rgba('D', 0.55 + 0.4 * face)); hal.addColorStop(0.4, rgba('E', 0.25 + 0.3 * face)); hal.addColorStop(1, rgba('6', 0));
+  g.fillStyle = hal; g.fillRect(-gr, -gr, gr * 2, gr * 2); g.restore();
+  if (face > 0.25) { const w = face * 40, fl = g.createLinearGradient(lx - w, 0, lx + w, 0); fl.addColorStop(0, rgba('D', 0)); fl.addColorStop(0.5, rgba('7', face)); fl.addColorStop(1, rgba('D', 0)); g.fillStyle = fl; g.fillRect(lx - w, ly, w * 2 + 1, 1); g.globalAlpha = 0.4; g.fillRect(lx - w * 0.5, ly - 1, w + 1, 3); }
+  g.restore();
   // the lantern room: the lamp behind the glazing, the astragals over it
   D.rect(lx - 4, ly - 5, 9, 8, face > 0.4 ? 'D' : 'l'); D.rect(lx - 2, ly - 3, 5, 4, face > 0.1 ? '7' : 'D');
   for (const dx of [-4, -1, 2, 4]) D.rect(lx + dx, ly - 5, 1, 8, '0'); D.rect(lx - 4, ly - 1, 9, 1, '0'); D.rect(lx - 5, ly + 3, 11, 1, '0');
@@ -737,13 +743,14 @@ function burnFrame(k) {
         const f = T + (b - 0.5) * 0.12;
         // (far off in the rain (こあ2 2026-12-16「遠景にある感じで」): no white heat, the yellow only in the heart of it, and the
         // thin outer flame let through the dark in a checker so it melts into the night instead of a hard cut-out)
-        if (f < 0.3 && dith(px, py, 0.5)) continue;
-        P(px, py, f > 1.6 ? 'm' : f > 1.05 ? 'n' : f > 0.6 ? 'o' : f > 0.3 ? 'r' : 'f');
-      } else if (T > 0.02 && heat > 0.1 && b < (T - 0.02) * 5) P(px, py, '1');   // soot at the tips, thinning out
+        // (since こあ2 2026-12-16「炎の表現とかも半透明を使って良い」 the thin outer flame is see-through instead of a checker:
+        // solid in the heart, the night showing more and more through it toward the tips)
+        P(px, py, f > 1.6 ? 'm' : f > 1.05 ? 'n' : f > 0.6 ? 'o' : f > 0.3 ? 'r' : 'f', f > 0.85 ? 1 : Math.min(1, 0.38 + (f - 0.14) * 0.9));
+      } else if (T > 0.02 && heat > 0.1) P(px, py, '1', Math.min(0.7, 0.15 + (T - 0.02) * 5));   // soot at the tips, thinning out
       else if (BURN_MASK.at(x, y)) {   // the firelight on the hull: strongest by the break, flickering
         const L = glow * (1.1 * Math.exp(-Math.hypot(x - 85, (y - cyAt(85)) * 1.3) / 16) + 0.5 * Math.exp(-Math.hypot(Math.max(0, x - 96), (y - (cyAt(x) - hhAt(x))) * 2) / 22) * (x > 92 && x < 150 ? 1 : 0)) + (nz - 0.5) * 0.25;
         const g = L + (b - 0.5) * 0.3;
-        if (g > 0.9) P(px, py, 'e'); else if (g > 0.4) P(px, py, 'f');
+        if (g > 0.2) P(px, py, g > 0.8 ? 'o' : 'd', Math.min(0.7, 0.12 + (g - 0.2) * 0.6));   // (laid over the hull, see-through)
       }
     }
   });
@@ -755,6 +762,10 @@ function burnMark(cam, f) {
   for (let j = 0; j < 16; j++) { const a = (f * 0.5 + j * 8) % 128; puff(sx + 86 + a * 0.4 + Math.sin(a / 10 + j) * 3, sy + 34 - a * 0.7, 3 + a / 10, '1', '2', a < 60 ? 0 : (a - 60) / 68); }
   D.g.drawImage(c, sx, sy);
   D.g.drawImage(burnFrame(((f >> 1) % BURN_N)), sx + BURN_O[0], sy + BURN_O[1]);
+  // the glow of the fire in the wet air, added over the ship and its smoke ('screen'), flickering
+  { const g = D.g, k = 0.8 + 0.2 * Math.sin(f / 7) + 0.1 * Math.sin(f / 3.1 + 1), cx = sx + 88, cy = sy + 24, r = 54 * (0.95 + 0.05 * k), gl = g.createRadialGradient(cx, cy, 2, cx, cy, r);
+    gl.addColorStop(0, rgba('n', 0.42 * k)); gl.addColorStop(0.4, rgba('o', 0.2 * k)); gl.addColorStop(1, rgba('r', 0));
+    g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = gl; g.fillRect(cx - r, cy - r, r * 2, r * 2); g.restore(); }
   // sparks: carried up and back on the heat, cooling from yellow to red as they go
   for (let i = 0; i < 12; i++) { const a = (f * (0.9 + hsh(i, 5) * 0.6) + i * 23) % 70, x0 = 78 + hsh(i, 6) * 40; if (a > 60 - hsh(i, 7) * 25) continue; D.px(sx + x0 + a * 0.5 + Math.sin(a / 6 + i) * 2, sy + 18 - a * 0.9 + (x0 - 78) * 0.2, a < 15 ? 'm' : a < 35 ? 'n' : 'o'); }
   // burning scraps falling away from the break
