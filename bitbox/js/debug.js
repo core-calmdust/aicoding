@@ -6,8 +6,8 @@
    - INFINITE LIVES / FREEZE TIMER / INVINCIBLE (what the game offers), GAME SPEED (STOP, ×1/4 … ×4; F4 steps one frame
      while stopped, or opens the stepping at once), INFO (FPS, mode, stage, frame, speed in the corner), the game's own
      extras (a bonus stage, the ending …).
-   Which builds have it: a game still being made — its row in js/games.js has pre, alpha or dev — opens it with F3; a
-   released game does not (the switch goes off by itself when the mark is taken off). ?debug=1 or localStorage
+   Which builds have it: while BITBOX is in BETA (const BETA below, the one switch) every game opens it with F3; after
+   that only a game still being made — its row in js/games.js has pre, alpha or dev. ?debug=1 or localStorage
    'bitbox-debug' = '1' turns it on for every game (a released one too), ?debug=0 / '0' off for all.
    A game tells the menu about its stages with game.dbg (each game's game.js; every function is called with this = the game):
      dbg: {
@@ -38,9 +38,14 @@ function forced() {
   return q === '1' || q === '0' ? q : l === '1' || l === '0' ? l : null;
 }
 const FORCED = forced();
+// THE SWITCH (こあ2 2026-12-16「正式版でも機能させてOKです（BitBOX本体のベータを外した時に取り除きます）」): while BITBOX itself is
+// in BETA (the BETA tag by the logo, index.html) F3 works in every game, released ones too. When BETA comes off, set this
+// to false: then only the games still marked pre / alpha / dev in games.js open it (or remove the menu altogether)
+const BETA = true;
 function enabled(g) {
   if (!g) return false;
   if (FORCED) return FORCED === '1';
+  if (BETA) return true;
   const e = (window.BB_LIST || []).find(x => x.id === g.id);
   return !!(e && (e.pre || e.alpha || e.dev));
 }
