@@ -186,6 +186,180 @@ const THEMES = {
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
 };
 // baked layers: sky (fixed), and three parallax strips 640 wide that repeat
+// THE BELFRY (stage 8), drawn again with detail (こあ 2026-12-15「時計塔：ディティールが不足しすぎているのでしっかり書き込みを」)
+// ashlar: courses of dressed stone blocks, each with a lit top-left edge, a shaded bottom-right, mortar, a few chipped,
+// stained or mossy; tone: [base, light, dark, mortar]
+function ashlar(g, x0, y0, w, h, seed, tone) {
+  const [b, l, d, m] = tone || ['3', '4', '2', '1'];
+  for (let row = 0, y = y0; y < y0 + h; row++, y += 8) {
+    const off = (row & 1) ? -7 : 0;
+    for (let x = x0 + off; x < x0 + w; x += 14) {
+      const bw = 14, bh = 8, r = hsh(Math.floor(x / 14) + row * 31, seed);
+      R(g, x, y, bw, bh, m); R(g, x, y, bw - 1, bh - 1, r < 0.18 ? d : b);
+      R(g, x, y, bw - 1, 1, l); R(g, x, y, 1, bh - 1, l); R(g, x + 1, y + bh - 2, bw - 2, 1, d); R(g, x + bw - 2, y + 1, 1, bh - 2, d);
+      if (r > 0.82) { R(g, x + 3 + Math.floor(r * 7), y + 2, 2, 1, d); R(g, x + 4 + Math.floor(r * 7), y + 3, 1, 1, m); }   // a chip
+      if (r > 0.6 && r < 0.66) dither(g, x + 1, y + 1, bw - 3, bh - 3, d, row);   // a stain
+      if (r > 0.4 && r < 0.44) { R(g, x + 2, y + bh - 2, 4, 1, 'j'); R(g, x + 3, y + bh - 3, 2, 1, 'i'); }   // moss in the joint
+    }
+  }
+}
+function belfryFar(fg) {
+  // hills beyond the town, the river with the moon on it, then the roofs: gables with tiles, chimneys with smoke, lit
+  // windows, a church with a spire and a clock, a few dark trees
+  for (let x = 0; x < 640; x++) { const h = 22 + Math.round(Math.sin(x / 70) * 6 + Math.sin(x / 23 + 1) * 3); R(fg, x, 176 - h, 1, h + 64, 'I'); if (x % 3 === 0) R(fg, x, 176 - h, 1, 1, '2'); }
+  R(fg, 0, 206, 640, 6, 'A'); for (let i = 0; i < 60; i++) { const x = Math.floor(hsh(i, 17) * 640), y = 207 + (i % 4); R(fg, x, y, 3 + (i % 5) * 2, 1, i % 3 ? 'z' : 'x'); }
+  for (let x = 0; x < 640;) {
+    const w = 14 + Math.floor(hsh(x, 3) * 16), h = 12 + Math.floor(hsh(3, x) * 16), top = 200 - h, roof = 5 + Math.floor(w * 0.35), fl = hsh(x, 9);
+    R(fg, x, top, w, 240 - top, '1'); R(fg, x, top, 1, 240 - top, '2');
+    if (fl < 0.6) { for (let k = 0; k < roof; k++) { const ww = Math.round(w * (k + 1) / roof / 2); R(fg, x + Math.floor(w / 2) - ww, top - roof + k, ww * 2, 1, '1'); if (k % 2 === 1) R(fg, x + Math.floor(w / 2) - ww + 1, top - roof + k, ww * 2 - 2, 1, 'I'); } R(fg, x + Math.floor(w / 2) - 1, top - roof, 1, roof, '2'); }
+    else { R(fg, x - 1, top - 2, w + 2, 2, '1'); for (let k = 2; k < w - 2; k += 3) R(fg, x + k, top - 1, 1, 1, '2'); }
+    if (hsh(x, 13) < 0.5) { const cxh = x + 3 + Math.floor(hsh(x, 14) * (w - 6)); R(fg, cxh, top - roof - 4, 3, roof + 4, '1'); R(fg, cxh - 1, top - roof - 5, 5, 1, '1'); for (let k = 0; k < 4; k++) dither(fg, cxh - 1 + k * 2 + Math.round(Math.sin(k) * 1), top - roof - 9 - k * 4, 4, 3, '3', k); }
+    for (let wy = top + 4; wy < 198; wy += 7) for (let wx = x + 3; wx < x + w - 3; wx += 5) { const v = hsh(wx * 3 + wy, 41); if (v < 0.34) { R(fg, wx, wy, 2, 3, v < 0.12 ? 'n' : 'm'); R(fg, wx, wy, 2, 1, 'l'); } else if (v < 0.5) R(fg, wx, wy, 2, 3, '2'); }
+    x += w + (hsh(x, 5) < 0.2 ? 4 : 0);
+  }
+  for (const sx of [150, 470]) { R(fg, sx - 14, 150, 28, 90, '1'); R(fg, sx - 14, 150, 1, 90, '2'); for (let k = 0; k < 44; k++) R(fg, sx - Math.round(k * 0.23), 106 + k, Math.round(k * 0.46) + 1, 1, '1'); R(fg, sx, 96, 1, 10, '2'); R(fg, sx - 3, 99, 7, 1, '2');
+    R(fg, sx - 6, 140, 12, 10, '1'); disc(fg, sx, 132, 6, '1'); disc(fg, sx, 132, 5, 'E'); R(fg, sx, 128, 1, 4, '1'); R(fg, sx, 132, 3, 1, '1'); for (let k = 0; k < 3; k++) { R(fg, sx - 8 + k * 6, 162, 3, 8, 'n'); R(fg, sx - 8 + k * 6, 162, 3, 2, 'l'); } }
+  for (let i = 0; i < 12; i++) { const tx = Math.floor(hsh(i, 77) * 640), ty = 196 + (i % 3) * 3; for (let k = 0; k < 4; k++) disc(fg, tx + (k % 2) * 4 - 2, ty - 4 - k * 3, 4 - (k >> 1), 'k'); R(fg, tx, ty, 1, 6, 'k'); }
+  for (let i = 0; i < 26; i++) { const lx = Math.floor(hsh(i, 91) * 640), ly = 200 + (i % 5) * 2; R(fg, lx, ly, 1, 1, 'l'); dither(fg, lx - 1, ly - 1, 3, 3, 'n', i); }
+}
+function belfryMid(mg) {
+  // the belfry's top: under the roof timbers, a cornice, then a stone arcade of four round arches on piers; the arches
+  // have voussoirs and a carved keystone, a stone balustrade fills their feet, and the floor is boards with a trapdoor
+  const P = 160, AW = 138, AR = 69, SPR = 106;   // pier spacing, arch span, radius, the springing line
+  // the roof inside: rafters and a purlin, the boarding between them
+  R(mg, 0, 0, 640, 40, 'I'); for (let x = 0; x < 640; x += 3) R(mg, x, 0, 1, 40, (x % 9) ? 'I' : '1');
+  for (let x = -40; x < 680; x += 40) { line(mg, x, 0, x + 40, 38, '1', 4); line(mg, x + 1, 0, x + 41, 38, 'f', 2); line(mg, x + 1, 1, x + 41, 39, 'e'); }
+  R(mg, 0, 14, 640, 6, '1'); R(mg, 0, 15, 640, 4, 'f'); R(mg, 0, 15, 640, 1, 'e');
+  // the great beam of the bell frame, with iron straps and bolts
+  R(mg, 0, 30, 640, 11, '1'); R(mg, 0, 31, 640, 9, 'e'); R(mg, 0, 31, 640, 1, 'd'); R(mg, 0, 38, 640, 2, 'f');
+  for (let x = 0; x < 640; x += 3) if (hsh(x, 51) < 0.5) R(mg, x, 33 + (x % 4), 2 + (x % 3), 1, 'f');
+  for (let x = 6; x < 640; x += 32) { R(mg, x, 30, 5, 11, '9'); R(mg, x, 30, 5, 1, '8'); R(mg, x + 1, 32, 1, 1, '1'); R(mg, x + 3, 37, 1, 1, '1'); }
+  // the wall: ashlar everywhere, then the openings cut out
+  ashlar(mg, 0, 41, 640, 160, 7);
+  mg.globalCompositeOperation = 'destination-out';
+  for (let x = 0; x < 640; x += P) { const ax = x + 24 + AW / 2; disc(mg, ax, SPR, AR, '0'); R(mg, x + 24, SPR, AW, 90, '0'); if (x === 480) { disc(mg, ax - 640, SPR, AR, '0'); } }
+  mg.globalCompositeOperation = 'source-over';
+  // the cornice under the beam: a moulding and dentils
+  R(mg, 0, 41, 640, 5, '1'); R(mg, 0, 41, 640, 1, '5'); R(mg, 0, 42, 640, 2, '4'); for (let x = 0; x < 640; x += 5) { R(mg, x, 46, 3, 3, '4'); R(mg, x, 48, 3, 1, '2'); R(mg, x + 3, 46, 2, 3, '1'); }
+  for (let x = 0; x < 640; x += P) {
+    const ax = x + 24 + AW / 2;
+    // the voussoirs round the arch: alternate light and dark stones, a keystone with a carved face of the moon
+    for (let k = 0; k < 15; k++) { const t0 = k / 15 * Math.PI, t1 = (k + 1) / 15 * Math.PI, c = k === 7 ? '5' : (k & 1) ? '4' : '3';
+      fill(mg, c); for (let t = t0; t < t1; t += 0.004) for (let r = AR; r < AR + 10; r++) mg.fillRect(Math.round(ax - Math.cos(t) * r), Math.round(SPR - Math.sin(t) * r), 1, 1);
+      fill(mg, '1'); for (let r = AR; r < AR + 10; r++) mg.fillRect(Math.round(ax - Math.cos(t0) * r), Math.round(SPR - Math.sin(t0) * r), 1, 1); }
+    fill(mg, '1'); for (let t = 0; t <= Math.PI; t += 0.004) { mg.fillRect(Math.round(ax - Math.cos(t) * (AR + 10)), Math.round(SPR - Math.sin(t) * (AR + 10)), 1, 1); mg.fillRect(Math.round(ax - Math.cos(t) * (AR - 1)), Math.round(SPR - Math.sin(t) * (AR - 1)), 1, 1); }
+    fill(mg, '2'); for (let t = 0.05; t <= Math.PI - 0.05; t += 0.004) mg.fillRect(Math.round(ax - Math.cos(t) * AR), Math.round(SPR - Math.sin(t) * AR), 1, 1);
+    { const ky = SPR - AR - 6; R(mg, ax - 6, ky - 6, 13, 14, '1'); R(mg, ax - 5, ky - 5, 11, 12, '5'); R(mg, ax - 5, ky - 5, 11, 1, '6'); crescent(mg, ax, ky + 1, 4, 2, -1, '8'); R(mg, ax - 2, ky, 1, 1, '1'); }
+    // the pier: capital (abacus, echinus), shaft of ashlar, base mouldings
+    const px = x; R(mg, px - 3, SPR - 8, 30, 3, '1'); R(mg, px - 2, SPR - 8, 28, 2, '5'); R(mg, px - 2, SPR - 8, 28, 1, '6');
+    R(mg, px - 1, SPR - 5, 26, 3, '1'); R(mg, px, SPR - 5, 24, 2, '4'); for (let k = 0; k < 24; k += 3) R(mg, px + k, SPR - 3, 2, 1, '2');
+    R(mg, px + 23, SPR - 2, 1, 98, '1'); R(mg, px, SPR - 2, 1, 98, '1');
+    R(mg, px - 2, 186, 28, 4, '1'); R(mg, px - 1, 186, 26, 3, '4'); R(mg, px - 1, 186, 26, 1, '5'); R(mg, px - 3, 190, 30, 6, '1'); R(mg, px - 2, 190, 28, 5, '3'); R(mg, px - 2, 190, 28, 1, '4');
+    // ivy creeping up one pier in three
+    if (x % 480 === 160) for (let k = 0; k < 70; k++) { const iy = 190 - k * 1.3, ix = px + 4 + Math.round(Math.sin(k / 6) * 6 + k * 0.1); R(mg, ix, Math.round(iy), 1, 2, 'k'); if (k % 3 === 0) { const s0 = (k % 6) ? 1 : -1; R(mg, ix + s0 * 2, Math.round(iy) - 1, 3, 2, k % 9 ? 'i' : 'h'); R(mg, ix + s0 * 2, Math.round(iy) - 1, 1, 1, 'g'); } }
+    // the balustrade across the arch's foot: a coping, turned balusters, a plinth
+    const bx0 = x + 24, bx1 = x + 24 + AW;
+    R(mg, bx0, 164, AW, 5, '1'); R(mg, bx0, 164, AW, 1, '6'); R(mg, bx0, 165, AW, 2, '5'); R(mg, bx0, 167, AW, 1, '3');
+    for (let bx = bx0 + 4; bx < bx1 - 3; bx += 8) { R(mg, bx, 169, 5, 21, '1'); R(mg, bx + 1, 169, 3, 2, '4'); R(mg, bx + 2, 171, 1, 3, '3'); disc(mg, bx + 2, 178, 2, '4'); R(mg, bx + 1, 178, 1, 2, '5'); R(mg, bx + 2, 182, 1, 5, '3'); R(mg, bx + 1, 187, 3, 3, '4'); }
+    R(mg, bx0, 190, AW, 6, '1'); R(mg, bx0, 190, AW, 1, '4'); R(mg, bx0, 191, AW, 4, '3');
+    // cobwebs in the arch's upper corners, a sleeping pigeon or two on the capital
+    for (const s0 of [-1, 1]) { const cx0 = s0 < 0 ? bx0 + 1 : bx1 - 2, cy0 = SPR - 4; for (let k = 0; k < 4; k++) line(mg, cx0, cy0 - 24 + k * 2, cx0 + s0 * (6 + k * 5), cy0 - 24 + k * 7, '5'); for (let r = 6; r <= 18; r += 6) for (let k = 0; k <= 4; k++) { const a = k / 4 * Math.PI / 2; mg.fillStyle = PAL['4']; mg.fillRect(Math.round(cx0 + s0 * Math.sin(a) * r), Math.round(cy0 - 24 + Math.cos(a) * r * 0.6 + r * 0.4), 1, 1); } }
+    if (x % 320 === 0) for (const [dx, c] of [[4, '8'], [13, '9']]) { const qx = px + dx, qy = SPR - 14; disc(mg, qx, qy, 3, '1'); disc(mg, qx, qy, 2, c); R(mg, qx + 2, qy - 3, 3, 3, '1'); R(mg, qx + 2, qy - 3, 2, 2, c); R(mg, qx + 4, qy - 2, 1, 1, 'n'); R(mg, qx - 3, qy, 2, 1, '1'); R(mg, qx, qy + 1, 2, 1, 's'); }
+  }
+  // the floor: boards with nail heads, a trapdoor with an iron ring, a ladder's top showing through it
+  R(mg, 0, 196, 640, 44, '1'); for (let y = 197; y < 240; y += 5) { R(mg, 0, y, 640, 4, y % 10 ? 'f' : 'e'); R(mg, 0, y, 640, 1, 'e'); for (let x = (y * 7) % 23; x < 640; x += 23 + (y % 3)) { R(mg, x, y, 1, 4, '1'); R(mg, x + 2, y + 1, 1, 1, '9'); } }
+  { const tx = 300; R(mg, tx, 201, 40, 24, '1'); R(mg, tx + 1, 202, 38, 22, 'e'); for (let k = 0; k < 38; k += 6) R(mg, tx + 1 + k, 202, 1, 22, 'f'); R(mg, tx + 4, 206, 32, 2, '9'); R(mg, tx + 4, 218, 32, 2, '9'); disc(mg, tx + 20, 213, 3, '9'); disc(mg, tx + 20, 213, 2, 'e'); }
+}
+// CLOCKWORK HALL (stage 7), drawn again with detail (こあ 2026-12-15「時計塔：ディティールが不足しすぎている」)
+function clockSky(sg) {
+  // the hall's back wall: riveted copper plates above, carved wood panelling below, a cornice between; the great clock
+  // window (the tower clock's face seen from inside, the moon behind it) with stained-glass segments and numeral plates
+  R(sg, 0, 0, 320, 240, 'f');
+  for (let y = 0; y < 150; y += 25) for (let x = ((y / 25) & 1) * 20; x < 320; x += 40) { R(sg, x, y, 39, 24, '1'); R(sg, x + 1, y + 1, 37, 22, 'f'); R(sg, x + 1, y + 1, 37, 1, 'e'); R(sg, x + 1, y + 1, 1, 22, 'e'); dither(sg, x + 2, y + 2, 36, 20, '1', (x + y) >> 2); for (const [rx, ry] of [[3, 3], [35, 3], [3, 20], [35, 20], [19, 3], [19, 20]]) { R(sg, x + rx, y + ry, 2, 2, 'F'); R(sg, x + rx, y + ry, 1, 1, 'E'); } }
+  dither(sg, 0, 0, 320, 30, '0', 0); R(sg, 0, 0, 320, 12, '0');
+  R(sg, 0, 150, 320, 8, '0'); R(sg, 0, 151, 320, 2, 'F'); R(sg, 0, 151, 320, 1, 'E'); for (let x = 0; x < 320; x += 6) { R(sg, x, 154, 4, 3, 'e'); R(sg, x, 156, 4, 1, '1'); }
+  for (let x = 0; x < 320; x += 40) { R(sg, x, 158, 40, 82, '1'); R(sg, x + 2, 160, 36, 80, 'e'); R(sg, x + 6, 166, 28, 40, '1'); R(sg, x + 7, 167, 26, 38, 'f'); R(sg, x + 7, 167, 26, 1, 'd'); R(sg, x + 7, 167, 1, 38, 'd'); R(sg, x + 9, 169, 22, 34, 'e'); dither(sg, x + 9, 169, 22, 34, 'f', 1); R(sg, x + 2, 160, 1, 80, 'd'); }
+  const cx0 = 160, cy0 = 72, rr = 50;
+  disc(sg, cx0, cy0, rr + 7, '0'); disc(sg, cx0, cy0, rr + 5, 'F'); disc(sg, cx0, cy0, rr + 4, 'n'); disc(sg, cx0, cy0, rr + 2, 'F'); disc(sg, cx0, cy0, rr, '1');
+  for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * (rr + 3)), Math.round(cy0 + Math.sin(a) * (rr + 3)), 1, 1, k % 4 ? 'e' : 'l'); }
+  // the glass: night blue, brighter round the moon; segments in two rings of colour
+  for (let dy = -rr + 1; dy < rr; dy++) for (let dx = -rr + 1; dx < rr; dx++) { const d = Math.hypot(dx, dy); if (d >= rr - 1) continue; const dm = Math.hypot(dx - 14, dy + 12), a = Math.atan2(dy, dx), seg = Math.floor((a + Math.PI) / (Math.PI / 6));
+    let c = d > rr - 12 ? ((seg & 1) ? 'H' : 'v') : d > 18 ? '2' : 'I'; if (d <= rr - 12 && d > 18 && dm < 40) c = dm < 20 ? '4' : dm < 30 ? '3' : '2'; if (((dx + dy) & 1) === 0 && c === '2' && dm < 44) c = '3';
+    sg.fillStyle = PAL[c]; sg.fillRect(cx0 + dx, cy0 + dy, 1, 1); }
+  disc(sg, cx0 + 14, cy0 - 12, 10, 'E'); disc(sg, cx0 + 13, cy0 - 13, 9, 'D'); disc(sg, cx0 + 11, cy0 - 15, 2, 'E'); disc(sg, cx0 + 17, cy0 - 9, 2, 'E');
+  // the leading: a ring at 12 and 18 px from the rim, twelve spokes, the hub
+  for (const r0 of [rr - 12, 18]) for (let k = 0; k < 160; k++) { const a = k / 160 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * r0), Math.round(cy0 + Math.sin(a) * r0), 1, 1, '1'); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; line(sg, cx0 + Math.cos(a) * 18, cy0 + Math.sin(a) * 18, cx0 + Math.cos(a) * (rr - 1), cy0 + Math.sin(a) * (rr - 1), '1');
+    // the numeral plates, mirrored: a dark plate with bars for the numeral
+    const px = Math.round(cx0 + Math.cos(a - Math.PI / 2) * (rr - 6)), py = Math.round(cy0 + Math.sin(a - Math.PI / 2) * (rr - 6)); R(sg, px - 3, py - 3, 7, 7, '1'); R(sg, px - 2, py - 2, 5, 5, 'F'); for (let k = 0; k < 1 + (i % 3); k++) R(sg, px + 1 - k * 2, py - 2, 1, 5, '1'); }
+  // the hands' shadows and the hub
+  line(sg, cx0, cy0, cx0 - 26, cy0 - 22, '0', 3); line(sg, cx0, cy0, cx0 + 6, cy0 + 36, '0', 2); disc(sg, cx0, cy0, 5, '1'); disc(sg, cx0, cy0, 3, 'F'); R(sg, cx0 - 1, cy0 - 1, 1, 1, 'l');
+  // chains with counterweights hanging down the wall either side
+  for (const chx of [40, 278]) { for (let y = 0; y < 128; y += 3) { R(sg, chx, y, 2, 2, (y % 6) ? 'F' : 'e'); R(sg, chx, y, 1, 1, 'E'); } R(sg, chx - 5, 128, 12, 20, '1'); R(sg, chx - 4, 129, 10, 18, 'e'); R(sg, chx - 4, 129, 2, 18, 'F'); for (let y = 132; y < 146; y += 4) R(sg, chx - 4, y, 10, 1, '1'); }
+}
+// a wall clock of the gallery: k 0 a regulator (long case, pendulum window), 1 a sunburst clock, 2 a lantern clock
+function wallClock(g, x, y, k) {
+  if (k === 0) { R(g, x - 9, y - 22, 19, 58, '0'); R(g, x - 8, y - 21, 17, 56, 'e'); R(g, x - 8, y - 21, 1, 56, 'd'); poly(g, [[x - 10, y - 21], [x, y - 29], [x + 10, y - 21]], '0'); poly(g, [[x - 8, y - 22], [x, y - 27], [x + 8, y - 22]], 'e'); R(g, x - 1, y - 32, 3, 3, 'F');
+    disc(g, x, y - 11, 7, '0'); disc(g, x, y - 11, 6, 'F'); disc(g, x, y - 11, 5, 'E'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(g, Math.round(x + Math.cos(a) * 4), Math.round(y - 11 + Math.sin(a) * 4), 1, 1, '1'); } line(g, x, y - 11, x + 2, y - 14, '1'); line(g, x, y - 11, x - 1, y - 7, '1');
+    R(g, x - 5, y - 1, 11, 30, '0'); R(g, x - 4, y, 9, 28, '1'); dither(g, x - 4, y, 9, 28, 'f', 0); R(g, x - 4, y, 1, 28, '3'); R(g, x - 3, y + 30, 7, 3, 'e'); R(g, x - 1, y + 36, 3, 3, '0'); }
+  else if (k === 1) { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r1 = i & 1 ? 13 : 17; line(g, x, y, x + Math.cos(a) * r1, y + Math.sin(a) * r1, i & 1 ? 'F' : 'n'); R(g, Math.round(x + Math.cos(a) * r1), Math.round(y + Math.sin(a) * r1), 1, 1, i & 1 ? 'n' : 'l'); }
+    disc(g, x, y, 8, '0'); disc(g, x, y, 7, 'F'); disc(g, x, y, 6, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1, i % 3 ? 'E' : '1'); } line(g, x, y, x - 3, y - 3, '1'); line(g, x, y, x + 4, y + 1, '1'); }
+  else { R(g, x - 6, y - 8, 13, 16, '0'); R(g, x - 5, y - 7, 11, 14, 'F'); R(g, x - 5, y - 7, 11, 1, 'n'); R(g, x - 5, y - 7, 1, 14, 'n'); disc(g, x, y, 4, 'D'); R(g, x, y - 3, 1, 3, '1'); R(g, x, y, 3, 1, '1'); R(g, x - 7, y - 10, 15, 2, '0'); R(g, x - 6, y - 10, 13, 1, 'n'); poly(g, [[x - 5, y - 10], [x, y - 17], [x + 5, y - 10]], 'F'); disc(g, x, y - 18, 2, 'n'); R(g, x - 4, y + 8, 2, 4, 'F'); R(g, x + 3, y + 8, 2, 4, 'F'); R(g, x, y + 8, 1, 12, 'F'); disc(g, x, y + 21, 2, 'n'); }
+}
+function clockFar(fg) {
+  // the gallery: cuckoo clocks (their doors drawn live), regulators, sunburst and lantern clocks on the wall; a wooden
+  // balustrade (dark, not brass: nothing that looks like a rail), shelves with hourglasses
+  for (let x = 0; x < 640; x += 128) { const cx0 = x + 40, y0 = 104; poly(fg, [[cx0 - 17, y0], [cx0, y0 - 15], [cx0 + 17, y0]], '0'); poly(fg, [[cx0 - 14, y0 - 1], [cx0, y0 - 12], [cx0 + 14, y0 - 1]], 'e');
+    for (let k = 0; k < 4; k++) R(fg, cx0 - 12 + k * 3, y0 - 3 - k * 2, 24 - k * 6, 1, 'f');
+    R(fg, cx0 - 12, y0, 24, 26, '0'); R(fg, cx0 - 11, y0, 22, 25, 'e'); R(fg, cx0 - 11, y0, 1, 25, 'd'); for (let k = 0; k < 5; k++) { disc(fg, cx0 - 9 + k * 4.5, y0 + 25, 2, '0'); disc(fg, cx0 - 9 + k * 4.5, y0 + 25, 1, 'd'); }
+    disc(fg, cx0, y0 + 14, 7, '0'); disc(fg, cx0, y0 + 14, 6, 'D'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(fg, Math.round(cx0 + Math.cos(a) * 4), Math.round(y0 + 14 + Math.sin(a) * 4), 1, 1, '1'); } line(fg, cx0, y0 + 14, cx0 + 3, y0 + 11, '1'); line(fg, cx0, y0 + 14, cx0, y0 + 9, '1');
+    for (const s0 of [-1, 1]) { R(fg, cx0 + s0 * 11, y0 + 4, 2, 2, 'i'); R(fg, cx0 + s0 * 12, y0 + 7, 2, 2, 'h'); }
+    R(fg, cx0 - 4, y0 + 2, 8, 6, '0');
+    for (const dx of [-4, 4]) { for (let yy = y0 + 27; yy < y0 + 40; yy += 2) R(fg, cx0 + dx, yy, 1, 1, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 3, 6, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 1, 6, 'n'); }
+    const ox = x + 104; wallClock(fg, ox, 96, (x / 128) % 3); }
+  for (let x = 0; x < 640; x += 128) { const sx = x + 76; R(fg, sx - 12, 136, 26, 3, '0'); R(fg, sx - 11, 136, 24, 1, 'd'); for (let k = 0; k < 2; k++) { const hx = sx - 6 + k * 13; R(fg, hx - 3, 125, 7, 2, 'e'); R(fg, hx - 3, 134, 7, 2, 'e'); for (let yy = 0; yy < 7; yy++) { const w = Math.abs(yy - 3); R(fg, hx - w, 127 + yy, w * 2 + 1, 1, yy > 3 ? 'm' : '3'); } R(fg, hx - 3, 127, 1, 7, 'F'); R(fg, hx + 3, 127, 1, 7, 'F'); } }
+  R(fg, 0, 164, 640, 76, '0');
+  R(fg, 0, 146, 640, 4, '0'); R(fg, 0, 147, 640, 2, 'e'); R(fg, 0, 147, 640, 1, 'd');
+  for (let x = 0; x < 640; x += 8) { R(fg, x + 2, 150, 4, 14, '0'); R(fg, x + 3, 151, 2, 3, 'e'); disc(fg, x + 4, 156, 1, 'e'); R(fg, x + 3, 159, 2, 4, 'e'); }
+  for (let x = 0; x < 640; x += 64) { R(fg, x, 140, 6, 24, '0'); R(fg, x + 1, 141, 4, 22, 'e'); R(fg, x + 1, 141, 1, 22, 'd'); disc(fg, x + 3, 139, 3, '0'); disc(fg, x + 3, 139, 2, 'F'); }
+  R(fg, 0, 162, 640, 2, 'f');
+}
+// a grandfather clock of the hall: hood with a broken pediment and finials, the arched dial with the moon disc, turned
+// columns, the trunk door's glass (the pendulum is drawn live behind it), a carved base on bracket feet
+function grandClock(mg, cx0) {
+  R(mg, cx0 - 15, 120, 30, 120, '0');
+  R(mg, cx0 - 13, 147, 26, 63, 'e'); R(mg, cx0 - 13, 147, 2, 63, 'd'); R(mg, cx0 + 10, 147, 3, 63, 'f'); for (let y = 150; y < 208; y += 3) R(mg, cx0 - 10 + (y % 7), y, 3, 1, 'f');
+  R(mg, cx0 - 8, 149, 16, 50, '0'); R(mg, cx0 - 7, 150, 14, 48, '1'); dither(mg, cx0 - 7, 150, 14, 48, 'f', 1); R(mg, cx0 - 7, 150, 1, 48, '3'); R(mg, cx0 - 5, 151, 1, 12, '4'); R(mg, cx0 - 4, 152, 1, 6, '5');
+  disc(mg, cx0 - 5, 192, 2, 'F'); disc(mg, cx0 + 5, 190, 2, 'F'); for (let y = 152; y < 189; y += 3) { R(mg, cx0 - 5, y, 1, 2, 'F'); R(mg, cx0 + 5, y, 1, 2, 'F'); }
+  R(mg, cx0 - 15, 208, 30, 32, '0'); R(mg, cx0 - 14, 209, 28, 31, 'e'); R(mg, cx0 - 14, 209, 28, 1, 'd'); R(mg, cx0 - 10, 213, 20, 18, 'f'); R(mg, cx0 - 9, 214, 18, 16, 'e'); R(mg, cx0 - 9, 214, 18, 1, 'd'); R(mg, cx0 - 9, 214, 1, 16, 'd'); disc(mg, cx0, 222, 4, 'f'); disc(mg, cx0, 222, 2, 'F');
+  R(mg, cx0 - 16, 206, 32, 3, '0'); R(mg, cx0 - 15, 206, 30, 1, 'd');
+  R(mg, cx0 - 15, 145, 30, 3, '0'); R(mg, cx0 - 14, 145, 28, 1, 'd');
+  // the hood
+  R(mg, cx0 - 15, 116, 30, 30, '0'); R(mg, cx0 - 14, 117, 28, 28, 'e'); R(mg, cx0 - 14, 117, 28, 1, 'd');
+  for (const s0 of [-1, 1]) { const px = cx0 + s0 * 12 - (s0 > 0 ? 1 : 0); R(mg, px - 1, 118, 3, 27, '0'); for (let y = 119; y < 144; y++) R(mg, px, y, 1, 1, (y >> 1) & 1 ? 'n' : 'F'); R(mg, px - 1, 118, 3, 1, 'm'); R(mg, px - 1, 144, 3, 1, 'm'); }
+  // the dial: square brass plate with spandrels, the arch above with the moon disc
+  R(mg, cx0 - 10, 124, 20, 20, '0'); R(mg, cx0 - 9, 125, 18, 18, 'n'); for (const [dx, dy] of [[-8, 126], [6, 126], [-8, 140], [6, 140]]) { R(mg, cx0 + dx, dy, 2, 2, 'm'); R(mg, cx0 + dx, dy, 1, 1, 'l'); }
+  disc(mg, cx0, 134, 8, '0'); disc(mg, cx0, 134, 7, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(mg, Math.round(cx0 + Math.cos(a) * 6), Math.round(134 + Math.sin(a) * 6), 1, 1, i % 3 ? 'E' : '1'); }
+  line(mg, cx0, 134, cx0 - 3, 129, '1'); line(mg, cx0, 134, cx0 + 4, 136, '1'); R(mg, cx0, 134, 1, 1, 'q');
+  for (let dy = 0; dy < 8; dy++) { const w = Math.round(Math.sqrt(64 - (8 - dy) ** 2)); R(mg, cx0 - w, 117 + dy, w * 2, 1, dy > 6 ? '0' : 'A'); } disc(mg, cx0 + 3, 121, 2, 'D'); R(mg, cx0 - 4, 119, 1, 1, '6'); R(mg, cx0 - 6, 122, 1, 1, '6');
+  // the broken pediment, three gilt finials
+  poly(mg, [[cx0 - 17, 117], [cx0 - 4, 106], [cx0 - 4, 110], [cx0 - 13, 117]], '0'); poly(mg, [[cx0 + 17, 117], [cx0 + 4, 106], [cx0 + 4, 110], [cx0 + 13, 117]], '0');
+  line(mg, cx0 - 15, 116, cx0 - 5, 108, 'd'); line(mg, cx0 + 15, 116, cx0 + 5, 108, 'e');
+  for (const [dx, y] of [[-16, 112], [0, 103], [16, 112]]) { R(mg, cx0 + dx - 1, y + 3, 3, 3, '0'); disc(mg, cx0 + dx, y, 2, '0'); disc(mg, cx0 + dx, y, 1, 'm'); R(mg, cx0 + dx, y - 3, 1, 2, 'n'); R(mg, cx0 + dx, y + 3, 1, 2, 'n'); }
+  R(mg, cx0 - 18, 236, 6, 4, '0'); R(mg, cx0 + 12, 236, 6, 4, '0');
+}
+function clockMid(mg) {
+  for (let x = 0; x < 640; x += 213) grandClock(mg, x + 70);
+  // the clockmaker's bench: a dark top, a vice, an open movement, a magnifier lamp, tools on a rack
+  const bx = 180; R(mg, bx - 2, 205, 74, 5, '0'); R(mg, bx - 1, 206, 72, 3, 'e'); R(mg, bx - 1, 206, 72, 1, 'd'); for (let k = 0; k < 72; k += 9) R(mg, bx + k, 207, 4, 1, 'f');
+  R(mg, bx + 3, 210, 4, 30, '0'); R(mg, bx + 4, 210, 2, 30, 'e'); R(mg, bx + 63, 210, 4, 30, '0'); R(mg, bx + 64, 210, 2, 30, 'e'); R(mg, bx + 6, 226, 58, 3, '0'); R(mg, bx + 6, 226, 58, 1, 'e');
+  R(mg, bx + 2, 198, 9, 7, '0'); R(mg, bx + 3, 199, 7, 5, '9'); R(mg, bx + 3, 199, 7, 1, '8'); R(mg, bx + 5, 194, 3, 5, '9');
+  disc(mg, bx + 24, 200, 6, '0'); disc(mg, bx + 24, 200, 5, 'F'); disc(mg, bx + 24, 200, 3, 'n'); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; R(mg, Math.round(bx + 24 + Math.cos(a) * 5), Math.round(200 + Math.sin(a) * 5), 1, 1, 'm'); }
+  for (let i = 0; i < 4; i++) { disc(mg, bx + 36 + i * 6, 203, 2 + (i & 1), '0'); disc(mg, bx + 36 + i * 6, 203, 1 + (i & 1), i & 1 ? 'F' : 'n'); }
+  line(mg, bx + 62, 205, bx + 56, 186, '0', 2); line(mg, bx + 56, 186, bx + 46, 182, '0', 2); disc(mg, bx + 42, 184, 5, '0'); disc(mg, bx + 42, 184, 4, '5'); disc(mg, bx + 41, 183, 2, '6'); R(mg, bx + 40, 182, 1, 1, '7');
+  fill(mg, 'e'); for (let yy = 189; yy < 205; yy++) for (let xx = -(yy - 188) * 0.7; xx <= (yy - 188) * 0.7; xx++) if (((Math.round(xx) + yy) & 1) === 0 && (yy % 2 === 0)) mg.fillRect(bx + 42 + Math.round(xx), yy, 1, 1);
+  R(mg, bx - 4, 170, 30, 3, '0'); R(mg, bx - 3, 170, 28, 1, 'e'); for (let k = 0; k < 5; k++) { R(mg, bx + k * 5, 173, 1, 8 + (k % 3) * 2, '9'); R(mg, bx + k * 5 - 1, 173, 3, 2, '0'); }
+}
 function bakeTheme(th) {
   const T = THEMES[th], o = {};
   const [sky, sg] = canvas(320, 240); o.sky = sky;
@@ -255,14 +429,7 @@ function bakeTheme(th) {
     stars(sg, 170, 160, 31); moon(sg, 250, 52, 16);
     for (let i = 0; i < 4; i++) { const y = 40 + i * 22, x = (i * 113 + 30) % 320, w = 60 + (i * 37) % 50; fill(sg, '2'); for (let k = 0; k < w; k += 2) sg.fillRect(x + k, y + Math.round(Math.sin(k / 9 + i) * 2), 2, 1); dither(sg, x + 6, y + 2, w - 12, 2, '2', i); }
   }
-  if (th === 'clock') { // inside the clock tower: dark panelled walls, a tall arched window with the moon behind the clock's glass
-    R(sg, 0, 0, 320, 240, 'f'); for (let x = 0; x < 320; x += 32) { R(sg, x, 0, 1, 240, '0'); R(sg, x + 1, 0, 1, 240, 'e'); dither(sg, x + 2, 0, 3, 240, '0', 0); }
-    dither(sg, 0, 0, 320, 40, '0', 0); R(sg, 0, 0, 320, 18, '0');
-    { const cx0 = 160, cy0 = 70, rr = 44; disc(sg, cx0, cy0, rr + 4, '0'); disc(sg, cx0, cy0, rr + 2, 'F'); disc(sg, cx0, cy0, rr, '1'); disc(sg, cx0, cy0, rr - 2, 'I'); for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const d = Math.hypot(dx - 10, dy + 8); if (Math.hypot(dx, dy) < rr - 2 && d < 10 + k * 7 && d >= 10 + (k - 1) * 7 && ((dx + dy) & 1) === 0) sg.fillRect(cx0 + dx, cy0 + dy, 1, 1); } } disc(sg, cx0 + 10, cy0 - 8, 9, 'E'); disc(sg, cx0 + 9, cy0 - 9, 8, 'D');
-      // the clock face seen from behind: mirrored numerals as bars, the hands' shadows
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * (rr - 7)) - 1, Math.round(cy0 + Math.sin(a) * (rr - 7)) - 1, 3, 3, '1'); }
-      line(sg, cx0, cy0, cx0 - 22, cy0 - 18, '1', 2); line(sg, cx0, cy0, cx0 + 4, cy0 + 30, '1', 2); disc(sg, cx0, cy0, 3, '1'); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; line(sg, cx0 + Math.cos(a) * 6, cy0 + Math.sin(a) * 6, cx0 + Math.cos(a) * (rr - 1), cy0 + Math.sin(a) * (rr - 1), 'F'); } }
-  }
+  if (th === 'clock') clockSky(sg);   // inside the clock tower: copper plates, panelling, the great clock window
   if (th === 'tunnel') { for (let y = 0; y < 240; y += 8) for (let x = ((y / 8) & 1) * 8; x < 320; x += 16) { R(sg, x, y, 15, 7, '1'); R(sg, x, y, 15, 1, '2'); } }
   // far strip
   const [far, fg] = canvas(640, 240); o.far = far;
@@ -389,34 +556,9 @@ function bakeTheme(th) {
     const cloud = (g, x, y, w) => { for (let i = 0; i <= w; i += 4) { const r = 4 + Math.round(Math.sin(i / w * Math.PI) * 8 + hsh(i, x) * 4); disc(g, x + i, y - r * 0.5, r, '2'); } for (let i = 4; i <= w - 4; i += 5) { const r = 3 + Math.round(Math.sin(i / w * Math.PI) * 6 + hsh(i, x + 1) * 3); disc(g, x + i - 1, y - r * 0.5 - 2, r, '3'); } for (let i = 0; i <= w; i += 3) { const r = 2 + Math.round(Math.sin(i / w * Math.PI) * 3); R(g, x + i, y + 1, 3, 2, 'H'); if (hsh(i, y) < 0.4) R(g, x + i, y - r - 8 + Math.round(Math.sin(i / 9) * 2), 2, 1, '4'); } dither(g, x - 4, y + 3, w + 8, 3, 'H', 0); };
     cloud(mg, 40, 128, 110); cloud(mg, 300, 104, 70); cloud(mg, 470, 140, 130); cloud(mg, 220, 160, 50);
   } else if (th === 'belfry') {
-    // far: the sleeping town far below: roofs and chimneys, a few lit windows, a church spire, the river's glint
-    for (let x = 0; x < 640; x++) { const h = 14 + Math.round(hsh(x >> 4, 3) * 18) + ((x >> 4) % 5 === 0 ? 8 : 0); const top = 196 - h; R(fg, x, top, 1, 240 - top, '1'); if ((x & 15) < 8 && ((x >> 4) & 1)) R(fg, x, top - Math.max(0, 6 - Math.abs((x & 15) - 4) * 2), 1, 6, '1'); }
-    for (let i = 0; i < 70; i++) { const wx = Math.floor(hsh(i, 41) * 640), wy = 186 + Math.floor(hsh(41, i) * 40); if (hsh(i, 5) < 0.55) R(fg, wx, wy, 2, 2, hsh(i, 6) < 0.5 ? 'm' : 'n'); }
-    { const sx = 380; poly(fg, [[sx - 8, 170], [sx, 116], [sx + 8, 170]], '1'); R(fg, sx - 10, 170, 20, 30, '1'); R(fg, sx - 1, 108, 1, 8, '1'); R(fg, sx - 3, 110, 5, 1, '1'); R(fg, sx - 2, 178, 4, 6, 'n'); }
-    R(fg, 0, 226, 640, 14, '0'); for (let i = 0; i < 40; i++) R(fg, Math.floor(hsh(i, 9) * 640), 228 + (i % 4) * 3, 6 + (i % 5) * 3, 1, i % 3 ? '3' : '5');
-    // mid: the belfry's stone arches: piers with capitals, round arches, the wall above them; the night shows through
-    fill(mg, '2'); mg.fillRect(0, 0, 640, 46);
-    for (let x = 0; x < 640; x += 160) {
-      R(mg, x, 46, 22, 194, '2'); R(mg, x + 1, 46, 2, 194, '4'); R(mg, x + 19, 46, 3, 194, '1');
-      for (let yy = 60; yy < 240; yy += 12) R(mg, x, yy, 22, 1, '1');
-      R(mg, x - 4, 100, 30, 6, '3'); R(mg, x - 4, 100, 30, 1, '4'); R(mg, x - 4, 105, 30, 1, '1');
-      // the arch spanning to the next pier
-      const ax = x + 22 + 69; for (let a = 0; a <= 138; a++) { const t = a / 138 * Math.PI, ry = 54, cxA = ax, yA = 104 - Math.sin(t) * ry; const px = Math.round(cxA - Math.cos(t) * 69); R(mg, px, 46, 1, Math.round(yA) - 46, '2'); R(mg, px, Math.round(yA) - 2, 1, 2, '3'); R(mg, px, Math.round(yA), 1, 1, '1'); }
-      for (let k = 0; k < 9; k++) { const t = (k + 0.5) / 9 * Math.PI; R(mg, Math.round(ax - Math.cos(t) * 72), Math.round(104 - Math.sin(t) * 57), 1, 3, '1'); }
-    }
-    for (let x = 0; x < 640; x += 6) R(mg, x, 44, 4, 2, '1'); dither(mg, 0, 0, 640, 30, '1', 0);
-    R(mg, 0, 196, 640, 44, '1'); R(mg, 0, 196, 640, 2, '3'); for (let x = 0; x < 640; x += 10) R(mg, x, 198, 1, 42, '0'); for (let x = 0; x < 640; x += 3) R(mg, x, 200 + (x % 9), 1, 1, '2');
+    belfryFar(fg); belfryMid(mg);
   } else if (th === 'clock') {
-    // far: a gallery along the wall: a brass rail on posts, cuckoo clocks on the wall (their doors drawn live), shelves of
-    // springs and wheels
-    for (let x = 0; x < 640; x += 128) { const cx0 = x + 40, y0 = 104; poly(fg, [[cx0 - 16, y0], [cx0, y0 - 14], [cx0 + 16, y0]], '0'); poly(fg, [[cx0 - 13, y0 - 1], [cx0, y0 - 11], [cx0 + 13, y0 - 1]], 'e'); R(fg, cx0 - 12, y0, 24, 26, '0'); R(fg, cx0 - 11, y0, 22, 25, 'e'); R(fg, cx0 - 11, y0, 1, 25, 'F'); disc(fg, cx0, y0 + 14, 7, '0'); disc(fg, cx0, y0 + 14, 6, 'D'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(fg, Math.round(cx0 + Math.cos(a) * 4), Math.round(y0 + 14 + Math.sin(a) * 4), 1, 1, '1'); } line(fg, cx0, y0 + 14, cx0 + 3, y0 + 11, '1'); line(fg, cx0, y0 + 14, cx0, y0 + 9, '1'); R(fg, cx0 - 4, y0 + 2, 8, 6, '0'); for (const dx of [-4, 4]) { R(fg, cx0 + dx, y0 + 26, 1, 12, 'F'); R(fg, cx0 + dx - 1, y0 + 38, 3, 5, 'n'); } }
-    for (let x = 0; x < 640; x++) { R(fg, x, 164, 1, 76, '0'); if (x % 24 === 0) { R(fg, x, 150, 2, 14, 'F'); } } R(fg, 0, 148, 640, 3, 'F'); R(fg, 0, 148, 640, 1, 'm'); dither(fg, 0, 164, 640, 4, 'f', 0);
-    for (let x = 96; x < 640; x += 128) { R(fg, x - 10, 136, 30, 2, 'F'); for (let i = 0; i < 3; i++) { disc(fg, x - 4 + i * 9, 131, 4, 'F'); disc(fg, x - 4 + i * 9, 131, 2, '0'); } }
-    // mid: grandfather clocks (their pendulums swing, drawn live) and a workbench with a lamp
-    for (let x = 0; x < 640; x += 213) { const cx0 = x + 70; R(mg, cx0 - 14, 120, 28, 120, '0'); R(mg, cx0 - 12, 122, 24, 118, 'e'); R(mg, cx0 - 12, 122, 2, 118, 'F'); poly(mg, [[cx0 - 16, 122], [cx0 - 8, 108], [cx0 + 8, 108], [cx0 + 16, 122]], '0'); poly(mg, [[cx0 - 13, 121], [cx0 - 7, 110], [cx0 + 7, 110], [cx0 + 13, 121]], 'e'); disc(mg, cx0, 113, 2, 'n');
-      disc(mg, cx0, 134, 10, '0'); disc(mg, cx0, 134, 9, 'n'); disc(mg, cx0, 134, 8, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(mg, Math.round(cx0 + Math.cos(a) * 6), Math.round(134 + Math.sin(a) * 6), 1, 1, '1'); } line(mg, cx0, 134, cx0 - 3, 129, '1'); line(mg, cx0, 134, cx0 + 5, 136, '1');
-      R(mg, cx0 - 8, 148, 16, 52, '0'); R(mg, cx0 - 7, 149, 14, 50, '1'); dither(mg, cx0 - 7, 149, 14, 50, 'f', 1); R(mg, cx0 - 7, 149, 1, 50, '3'); R(mg, cx0 - 16, 230, 32, 10, '0'); }
-    { const bx = 180; R(mg, bx, 206, 70, 4, 'F'); R(mg, bx, 206, 70, 1, 'm'); R(mg, bx + 4, 210, 3, 30, '0'); R(mg, bx + 63, 210, 3, 30, '0'); for (let i = 0; i < 4; i++) { disc(mg, bx + 14 + i * 12, 202, 3 + (i & 1), 'F'); disc(mg, bx + 14 + i * 12, 202, 1, '0'); } line(mg, bx + 56, 206, bx + 50, 186, '0', 2); line(mg, bx + 50, 186, bx + 40, 184, '0', 2); poly(mg, [[bx + 34, 186], [bx + 40, 180], [bx + 46, 186]], 'F'); R(mg, bx + 39, 186, 3, 2, 'l'); fill(mg, 'f'); for (let yy = 187; yy < 206; yy++) for (let xx = -(yy - 186); xx <= yy - 186; xx++) if (((xx + yy) & 1) === 0 && ((xx >> 1) + yy) % 2 === 0) mg.fillRect(bx + 40 + xx, yy, 1, 1); R(mg, bx + 22, 205, 36, 1, 'n'); }
+    clockFar(fg); clockMid(mg);
   } else if (th === 'tunnel') {
     for (let x = 0; x < 640; x += 64) { for (let y = 0; y < 240; y++) R(fg, x + Math.round(Math.sin(y / 40) * 3), y, 6, 1, '1'); R(fg, x + 2, 0, 2, 240, '2'); }
     for (let x = 20; x < 640; x += 150) { disc(mg, x, 90, 9, '1'); disc(mg, x - 3, 88, 2, '2'); disc(mg, x + 3, 88, 2, '2'); R(mg, x - 3, 94, 6, 1, '2'); }
@@ -1614,9 +1756,27 @@ const G = {
       for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 160) {
         const bx = base + x + 91, by = 50 + my; if (bx < -30 || bx > SW + 30) continue;
         const sw = Math.sin(f / (ring ? 10 : 40) + x) * (ring ? 0.5 : 0.12);
-        R(g, bx - 1, by - 4, 3, 6, '1'); R(g, bx - 10, by - 6, 21, 3, 'e'); R(g, bx - 10, by - 6, 21, 1, 'F');
+        // the frame's hangers down from the great beam, the bell's wheel turning with it, the rope down to the floor with
+        // its striped sally
+        R(g, bx - 13, by - 21, 3, 15, '1'); R(g, bx - 12, by - 21, 1, 15, 'e'); R(g, bx + 11, by - 21, 3, 15, '1'); R(g, bx + 12, by - 21, 1, 15, 'f');
+        { const wx = bx + 20, wy = by + 2, wr = 13, wa = sw * 2.2;
+          g.drawImage(this.baked('bellWheel', 32, 32, 16, 16, (h, x0, y0) => { fill(h, '1'); for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; h.fillRect(Math.round(x0 + Math.cos(a) * wr) - 1, Math.round(y0 + Math.sin(a) * wr) - 1, 3, 3); } fill(h, 'e'); for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; h.fillRect(Math.round(x0 + Math.cos(a) * wr), Math.round(y0 + Math.sin(a) * wr), 1, 1); } }), wx - 16, wy - 16);
+          for (let k = 0; k < 6; k++) { const a = wa + k / 6 * Math.PI * 2; line(g, wx, wy, wx + Math.cos(a) * (wr - 1), wy + Math.sin(a) * (wr - 1), 'f'); }
+          disc(g, wx, wy, 2, '9'); R(g, wx, wy, 1, 1, '8');
+          const ra = wa + Math.PI * 0.5, rx = Math.round(wx + Math.cos(ra) * wr), ry = Math.round(wy + Math.sin(ra) * wr), sway = Math.round(Math.sin(f / 37 + x) * 2 + sw * 18);
+          for (let yy = ry; yy < by + 120; yy += 4) { const t = (yy - ry) / 120, xx = rx + Math.round(sway * t * t); if (yy > by + 70 && yy < by + 92) R(g, xx - 1, yy, 3, 4, ((yy - by) >> 2) % 3 === 0 ? 'q' : ((yy - by) >> 2) % 3 === 1 ? 'D' : 'A'); else { R(g, xx, yy, 1, 3, 'F'); R(g, xx, yy + 3, 1, 1, 'E'); } } }
+        R(g, bx - 14, by - 7, 29, 5, '1'); R(g, bx - 13, by - 6, 27, 3, 'e'); R(g, bx - 13, by - 6, 27, 1, 'd'); R(g, bx - 9, by - 5, 1, 1, '9'); R(g, bx + 9, by - 5, 1, 1, '9');
         g.save(); g.translate(bx, by); g.rotate(sw);
-        poly(g, [[-5, 0], [5, 0], [8, 14], [14, 24], [-14, 24], [-8, 14]], '1'); poly(g, [[-4, 1], [4, 1], [7, 14], [12, 23], [-12, 23], [-7, 14]], 'n'); poly(g, [[-4, 1], [0, 1], [-2, 14], [-6, 23], [-12, 23], [-7, 14]], 'm'); R(g, -12, 22, 24, 2, 'F'); R(g, -1, 24, 3, 4, '1'); R(g, 0, 24, 1, 3, 'F');
+        // the bell: crown, shoulder, waist, sound bow and lip; bands cast round it; lit from the moon on the left
+        R(g, -3, -3, 7, 4, '1'); R(g, -2, -2, 5, 2, 'F');
+        poly(g, [[-6, 0], [6, 0], [9, 4], [9, 14], [15, 24], [16, 27], [-16, 27], [-15, 24], [-9, 14], [-9, 4]], '1');
+        poly(g, [[-5, 1], [5, 1], [8, 5], [8, 14], [14, 24], [14, 26], [-14, 26], [-14, 24], [-8, 14], [-8, 5]], 'n');
+        poly(g, [[-5, 1], [0, 1], [-1, 14], [-4, 25], [-14, 26], [-14, 24], [-8, 14], [-8, 5]], 'm');
+        poly(g, [[-4, 2], [-2, 2], [-4, 13], [-9, 24], [-12, 24], [-7, 13], [-7, 5]], 'l');
+        poly(g, [[4, 2], [5, 2], [8, 6], [8, 14], [14, 25], [9, 25], [6, 14]], 'o');
+        for (const [yy, w] of [[5, 8], [8, 8], [19, 12]]) R(g, -w, yy, w * 2 + 1, 1, 'F');
+        R(g, -15, 25, 31, 2, 'F'); R(g, -15, 25, 31, 1, 'n'); R(g, -15, 27, 31, 1, 'f');
+        R(g, -1, 27, 3, 4, '1'); disc(g, 0, 31, 2, '1'); R(g, 0, 27, 1, 3, '9');
         g.restore();
       }
     } else if (th === 'clock') {
@@ -2070,12 +2230,65 @@ const G = {
   },
   // KING CUCKOO: a carved cuckoo clock house (gabled roof with leaves and a bird, a door for the cuckoo, a dial with
   // angry eyes and a toothy grin), pine-cone weights on chains, and the pendulum with its brass bob, the weak point
+  // a brass pine-cone weight of a cuckoo clock: rows of scales, lit from the left
+  pineCone(g, x, y) {
+    R(g, x - 2, y, 5, 2, '1'); R(g, x - 1, y, 3, 1, 'n');
+    for (let r = 0; r < 9; r++) { const w = Math.round(5 - Math.abs(r - 3.2) * (r > 3 ? 0.62 : 0.45)), yy = y + 2 + r * 2; R(g, x - w - 1, yy, w * 2 + 3, 3, '1');
+      for (let k = -w; k <= w; k += 2) { const kk = k + (r & 1); if (Math.abs(kk) > w) continue; R(g, x + kk, yy, 2, 2, kk < 0 ? 'n' : kk === 0 ? 'F' : 'e'); R(g, x + kk, yy, 1, 1, kk < 0 ? 'l' : 'n'); } }
+    R(g, x, y + 20, 1, 2, '1');
+  },
+  // KING CUCKOO's house, baked (fl: the white flash when lit): a steep shingled roof with carved bargeboards and a crown on
+  // the ridge, the gable with the cuckoo's arched door and two shuttered windows, a planked front between twisted corner
+  // posts, oak leaves and acorns carved round the dial, a balcony with a railing, and a fringe of carved leaves below
+  cuckooHouse(g, X, y, fl) {
+    const W = (c) => fl ? (c === '1' ? 'E' : '7') : c;
+    // roof: the dark underside first, then rows of scalloped shingles getting wider down the slope
+    poly(g, [[X - 47, y + 19], [X, y - 18], [X + 47, y + 19]], W('1'));
+    for (let row = 0; row < 9; row++) { const yy = y - 13 + row * 4, hw = Math.round(5 + (yy - (y - 15)) * 1.2);
+      for (let xx = -hw; xx < hw; xx += 4) { const sx = X + xx + ((row & 1) ? 2 : 0); if (sx + 4 > X + hw || sx < X - hw) continue; const left = sx < X;
+        R(g, sx, yy, 4, 4, W(left ? 'e' : 'f')); R(g, sx, yy + 3, 4, 1, W('1')); R(g, sx + 3, yy, 1, 3, W('1')); if (left) R(g, sx, yy, 2, 1, W('d')); else R(g, sx, yy, 1, 1, W('e')); } }
+    // the bargeboards: a carved band along both eaves, leaves cut into it, and a drop at each end
+    for (let t = 0; t <= 46; t++) for (const s0 of [-1, 1]) { const bx = X + s0 * t, by = y - 16 + Math.round(t * 0.8);
+      R(g, bx, by, 1, 4, W('1')); R(g, bx, by + 1, 1, 2, W(s0 < 0 ? 'c' : 'd')); if (t % 6 === 3) { R(g, bx, by + 4, 1, 2, W('1')); R(g, bx - s0, by + 4, 1, 1, W('i')); } if (t % 6 === 0) R(g, bx, by + 1, 1, 1, W('e')); }
+    for (const s0 of [-1, 1]) { const ex = X + s0 * 46, ey = y + 21; R(g, ex - 2, ey, 5, 6, W('1')); R(g, ex - 1, ey + 1, 3, 4, W('d')); R(g, ex - 1, ey + 5, 3, 3, W('1')); R(g, ex, ey + 6, 1, 1, W('n')); }
+    // the crown on the ridge: a gold band, five points with jewels, a cross on top
+    { const cy = y - 24; R(g, X - 9, cy + 4, 19, 6, W('1')); R(g, X - 8, cy + 5, 17, 4, W('m')); R(g, X - 8, cy + 8, 17, 1, W('n')); R(g, X - 8, cy + 5, 17, 1, W('l'));
+      for (const [dx, h] of [[-8, 6], [-4, 4], [0, 8], [4, 4], [8, 6]]) { R(g, X + dx - 1, cy + 4 - h, 3, h, W('1')); R(g, X + dx, cy + 5 - h, 1, h - 1, W('m')); disc(g, X + dx, cy + 3 - h, 1, W('l')); }
+      R(g, X - 5, cy + 6, 2, 2, W('q')); R(g, X - 1, cy + 6, 3, 2, W('y')); R(g, X + 4, cy + 6, 2, 2, W('C')); R(g, X - 1, cy - 9, 3, 1, W('m')); }
+    // the gable wall (planks) behind the cuckoo's door, with a shuttered window each side
+    poly(g, [[X - 30, y + 16], [X, y - 6], [X + 30, y + 16]], W('1'));
+    poly(g, [[X - 28, y + 15], [X, y - 4], [X + 28, y + 15]], W('d'));
+    for (let xx = -26; xx <= 26; xx += 4) R(g, X + xx, y - 2 + Math.round(Math.abs(xx) * 0.73), 1, 18, W('e'));
+    poly(g, [[X + 1, y - 3], [X + 28, y + 15], [X + 1, y + 15]], W('e')); for (let xx = 2; xx <= 26; xx += 4) R(g, X + xx, y - 1 + Math.round(xx * 0.73), 1, 16, W('f'));
+    for (const s0 of [-1, 1]) { const wx = X + s0 * 17, wy = y + 7; R(g, wx - 3, wy, 7, 7, W('1')); R(g, wx - 2, wy + 1, 5, 5, W('n')); R(g, wx, wy + 1, 1, 5, W('1')); R(g, wx - 2, wy + 3, 5, 1, W('1'));
+      R(g, wx - 6, wy - 1, 3, 9, W('1')); R(g, wx - 5, wy, 1, 7, W('i')); R(g, wx + 4, wy - 1, 3, 9, W('1')); R(g, wx + 5, wy, 1, 7, W('j')); R(g, wx - 4, wy + 7, 9, 2, W('F')); }
+    // the arched frame of the cuckoo's door
+    R(g, X - 8, y + 1, 16, 14, W('1')); disc(g, X, y + 1, 8, W('1')); disc(g, X, y + 1, 7, W('F')); R(g, X - 7, y + 1, 14, 13, W('F')); R(g, X - 7, y + 1, 1, 13, W('E'));
+    // the front: planks between twisted corner posts, darker to the right
+    R(g, X - 31, y + 15, 62, 38, W('1'));
+    for (let xx = -30; xx < 30; xx++) { const pl = Math.floor((xx + 30) / 6); R(g, X + xx, y + 16, 1, 36, W(xx > 14 ? 'f' : (pl & 1) ? 'e' : 'd')); if ((xx + 30) % 6 === 0) R(g, X + xx, y + 16, 1, 36, W('f')); }
+    for (let i = 0; i < 26; i++) { const gx = X - 29 + Math.floor(hsh(i, 88) * 58), gy = y + 18 + Math.floor(hsh(88, i) * 30); R(g, gx, gy, 1, 3 + (i % 3), W(gx > X + 14 ? 'f' : 'e')); }
+    dither(g, X + 15, y + 16, 15, 36, W('f'), 0); dither(g, X - 30, y + 16, 60, 4, W('e'), 1);
+    for (const s0 of [-1, 1]) { const px = X + s0 * 30 - (s0 > 0 ? 3 : 0); R(g, px - 1, y + 14, 6, 40, W('1')); for (let yy = 0; yy < 38; yy++) { const ph = (yy >> 1) & 3; R(g, px, y + 15 + yy, 4, 1, W(ph === 0 ? 'l' : ph === 1 ? 'm' : ph === 2 ? 'n' : 'F')); } R(g, px - 2, y + 13, 8, 3, W('1')); R(g, px - 1, y + 13, 6, 1, W('n')); }
+    // oak leaves and acorns carved round the dial (dial: X, y + 31, radius 13)
+    const leaf = (lx, ly, a, c1, c2) => { const ca = Math.cos(a), sa = Math.sin(a); for (let t = -4; t <= 4; t++) { const w = Math.round(2.2 * Math.cos(t / 4.6 * Math.PI / 2) + (Math.abs(t) === 2 ? 0.8 : 0)); for (let u = -w; u <= w; u++) R(g, Math.round(lx + ca * t - sa * u), Math.round(ly + sa * t + ca * u), 1, 1, W(u === 0 ? c2 : c1)); } };
+    for (let k = 0; k < 14; k++) { const a = -Math.PI * 0.95 + k / 13 * Math.PI * 1.9 + Math.PI / 2, r = 17 + (k & 1) * 2, lx = X + Math.cos(a) * r, ly = y + 31 + Math.sin(a) * r; leaf(lx + 0.5, ly + 0.5, a + 1.2, 'f', 'f'); leaf(lx, ly, a + 1.2, (k & 1) ? 'c' : 'b', 'd'); if (k % 4 === 1) R(g, Math.round(lx) - 1, Math.round(ly) - 1, 1, 1, W('b')); }
+    for (const [ax, ay] of [[-20, 20], [20, 20], [-15, 46], [15, 46], [0, 49]]) { disc(g, X + ax, y + ay + 1, 2, W('1')); disc(g, X + ax, y + ay + 1, 1, W('n')); R(g, X + ax - 2, y + ay - 1, 5, 2, W('e')); R(g, X + ax - 1, y + ay - 1, 2, 1, W('F')); }
+    // the dial's carved bezel (the face itself is drawn live)
+    disc(g, X, y + 31, 15, W('1')); disc(g, X, y + 31, 14, W('F')); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; R(g, Math.round(X + Math.cos(a) * 14), Math.round(y + 31 + Math.sin(a) * 14), 1, 1, W(a > Math.PI * 0.6 && a < Math.PI * 1.6 ? 'n' : 'e')); }
+    // the balcony: a ledge, a railing with turned balusters, the dancers' turntable (dancers drawn live)
+    R(g, X - 34, y + 50, 68, 3, W('1')); R(g, X - 33, y + 50, 66, 1, W('c')); R(g, X - 33, y + 51, 66, 1, W('e'));
+    R(g, X - 34, y + 43, 68, 2, W('1')); R(g, X - 33, y + 43, 66, 1, W('d'));
+    for (let xx = -32; xx <= 32; xx += 4) if (Math.abs(xx) > 7) { R(g, X + xx, y + 45, 2, 5, W('1')); R(g, X + xx, y + 46, 1, 3, W('c')); }
+    // the fringe under the balcony: carved leaves hanging, a scalloped valance
+    for (let i = 0; i < 12; i++) { const vx = X - 33 + i * 6; disc(g, vx + 3, y + 53, 3, W('1')); disc(g, vx + 3, y + 53, 2, W(i & 1 ? 'd' : 'e')); if (i % 3 === 1) { leaf(vx + 3.5, y + 59.5, Math.PI / 2, 'f', 'f'); leaf(vx + 3, y + 59, Math.PI / 2, i & 1 ? 'c' : 'b', 'd'); } }
+  },
   drawCuckoo(g, x, y, B, fl) {
     const S = this.S, f = S.frame, chime = B.st === 'chime', ang = B.hp < B.max / 2;
     // a ghostly glow round it
     fill(g, 'v'); for (let yy = -6; yy < 66; yy++) for (let xx = -44; xx <= 44; xx++) { const d = (xx * xx) / 1936 + ((yy - 28) * (yy - 28)) / 1296; if (d < 1 && d > 0.62 && ((xx + yy + (f >> 3)) & 1) === 0 && ((xx >> 1) + yy & 1)) g.fillRect(x + xx, y + yy, 1, 1); }
     // the weights on their chains (they bob as it floats)
-    for (const [dx, ph] of [[-15, 0], [15, 2]]) { const wy = y + 70 + Math.round(Math.sin(f / 30 + ph) * 3); for (let yy = y + 48; yy < wy; yy += 3) { R(g, x + dx, yy, 1, 2, '9'); } R(g, x + dx - 3, wy, 7, 14, '1'); R(g, x + dx - 2, wy + 1, 5, 12, 'f'); for (let k = 0; k < 4; k++) R(g, x + dx - 2 + (k & 1) * 2, wy + 2 + k * 3, 3, 2, 'e'); R(g, x + dx - 1, wy + 13, 3, 2, '1'); }
+    for (const [dx, ph] of [[-15, 0], [15, 2]]) { const wy = y + 70 + Math.round(Math.sin(f / 30 + ph) * 3); for (let yy = y + 54; yy < wy - 2; yy += 3) { R(g, x + dx, yy, 1, 2, '8'); R(g, x + dx, yy + 2, 1, 1, '9'); } R(g, x + dx - 1, wy - 3, 3, 3, '9'); g.drawImage(this.baked('pinecone', 12, 22, 6, 0, (h, cx) => this.pineCone(h, cx, 0)), x + dx - 6, wy); }
     // the pendulum
     const p = this.clockPivot(B), b = this.clockBob(B), px = Math.round(p.x - S.cam.x), py = Math.round(p.y - S.cam.y), bx = Math.round(b.x - S.cam.x), by = Math.round(b.y - S.cam.y);
     line(g, px, py, bx, by, '1', 2); line(g, px, py, bx, by, 'F');
@@ -2085,14 +2298,13 @@ const G = {
     // the ghost in the bob: two eyes and an O mouth (it winces when lit)
     if (B.hit) { R(g, bx - 4, by - 1, 3, 1, '1'); R(g, bx + 2, by - 1, 3, 1, '1'); R(g, bx - 1, by + 3, 3, 1, '1'); }
     else { R(g, bx - 4, by - 2, 2, 3, '1'); R(g, bx + 2, by - 2, 2, 3, '1'); R(g, bx - 1, by + 2, 3, 3, '1'); R(g, bx, by + 3, 1, 1, live ? 'q' : 'e'); }
-    // the house: body, carved trim, roof
+    // the house (baked: a grand Black Forest cuckoo clock, こあ 2026-12-15「デザインはしっかり書き込んで」)
     const wob = chime ? Math.round(Math.sin(f / 2) * 1) : 0, X = x + wob;
-    R(g, X - 27, y + 14, 54, 38, '1'); R(g, X - 26, y + 15, 52, 36, fl ? 'E' : 'e'); R(g, X - 26, y + 15, 2, 36, 'F'); R(g, X + 22, y + 15, 4, 36, 'f');
-    for (let i = 0; i < 9; i++) { disc(g, X - 24 + i * 6, y + 51, 3, '1'); disc(g, X - 24 + i * 6, y + 51, 2, i & 1 ? 'F' : 'e'); }
-    poly(g, [[X - 38, y + 18], [X, y - 14], [X + 38, y + 18]], '1'); poly(g, [[X - 34, y + 16], [X, y - 11], [X + 34, y + 16]], 'f'); poly(g, [[X - 30, y + 14], [X, y - 8], [X, y + 14]], 'e');
-    for (let i = 0; i < 6; i++) { const t = i / 5, lx = X - 36 + t * 34, ly = y + 17 - t * 29; disc(g, Math.round(lx), Math.round(ly), 3, 'k'); R(g, Math.round(lx) - 1, Math.round(ly) - 2, 2, 1, 'j'); const rx = X + 36 - t * 34; disc(g, Math.round(rx), Math.round(ly), 3, 'k'); R(g, Math.round(rx), Math.round(ly) - 2, 2, 1, 'j'); }
-    // the carved bird on the roof (its wings flap on the hour)
-    const fw = chime ? ((f >> 2) & 1) * 3 : 0; R(g, X - 3, y - 19, 7, 5, '1'); R(g, X - 2, y - 18, 5, 3, 'F'); R(g, X - 6, y - 21 - fw, 4, 2, 'F'); R(g, X + 3, y - 21 - fw, 4, 2, 'F'); R(g, X + 4, y - 18, 2, 1, 'n');
+    g.drawImage(this.baked(fl ? 'cuckooF' : 'cuckoo', 120, 104, 60, 34, (h, cx, cy) => this.cuckooHouse(h, cx, cy, fl)), X - 60, y - 34);
+    // the crown's jewels twinkle; the roof's carved bird is now the king's crown on the ridge
+    if (((f >> 3) % 5) === 0) { R(g, X - 1, y - 30, 3, 1, '7'); R(g, X, y - 31, 1, 3, '7'); }
+    // the little ghost dancers on the balcony turn round on the hour
+    { const tw = chime ? f / 6 : f / 40; for (const s0 of [-1, 1]) { const dx = Math.round(Math.sin(tw + (s0 > 0 ? Math.PI : 0)) * 6), fx = X + s0 * 17 + dx, fy = y + 50; R(g, fx - 2, fy - 7, 5, 6, '1'); R(g, fx - 1, fy - 7, 3, 5, '7'); R(g, fx - 2, fy - 2, 5, 1, '6'); R(g, fx - 1, fy - 5, 1, 1, '1'); R(g, fx + 1, fy - 5, 1, 1, '1'); R(g, fx - 1, fy - 1, 3, 1, '9'); } }
     // the cuckoo's door, and the cuckoo bursting out of it on the hour
     const out = chime ? Math.max(0, Math.min(14, (B.t - 8) * 2, (24 + 26 * 3 + 40 - B.t) * 2)) : 0;
     R(g, X - 6, y + 1, 12, 12, '1'); R(g, X - 5, y + 2, 10, 10, out ? '0' : 'F');
@@ -2100,7 +2312,9 @@ const G = {
     else { const cx0 = X - out; for (let k = 0; k < out; k += 3) R(g, X - k, y + 9 + ((k / 3) & 1), 2, 1, '9'); const op = (f >> 2) & 1;
       // the cuckoo: a ghost bird, white, red eyes, a beak shrieking open
       R(g, cx0 - 10, y - 1, 16, 13, '1'); R(g, cx0 - 9, y, 14, 11, '7'); R(g, cx0 - 9, y + 8, 14, 3, '6'); R(g, cx0 + 2, y - 4, 3, 4, '1'); R(g, cx0 + 3, y - 3, 1, 3, '7'); R(g, cx0 - 1, y - 3, 3, 4, '1'); R(g, cx0, y - 2, 1, 3, '7');
-      R(g, cx0 - 7, y + 2, 3, 3, '1'); R(g, cx0 - 6, y + 3, 1, 1, 'p'); poly(g, [[cx0 - 10, y + 4], [cx0 - 19, y + 3 - op * 3], [cx0 - 10, y + 7]], 'n'); poly(g, [[cx0 - 10, y + 7], [cx0 - 17, y + 10 + op * 3], [cx0 - 10, y + 9]], 'o'); R(g, cx0 + 4, y + 6, 4, 3, '6'); }
+      R(g, cx0 - 7, y + 2, 3, 3, '1'); R(g, cx0 - 6, y + 3, 1, 1, 'p'); poly(g, [[cx0 - 10, y + 4], [cx0 - 19, y + 3 - op * 3], [cx0 - 10, y + 7]], 'n'); poly(g, [[cx0 - 10, y + 7], [cx0 - 17, y + 10 + op * 3], [cx0 - 10, y + 9]], 'o'); R(g, cx0 + 4, y + 6, 4, 3, '6');
+      // the king's little crown
+      R(g, cx0 - 9, y - 3, 7, 3, '1'); R(g, cx0 - 8, y - 2, 5, 1, 'm'); for (const k of [0, 2, 4]) { R(g, cx0 - 9 + k, y - 6, 3, 3, '1'); R(g, cx0 - 8 + k, y - 5, 1, 3, k === 2 ? 'l' : 'm'); } R(g, cx0 - 6, y - 2, 1, 1, 'q'); }
     // the dial: brass ring, cream face, the hands spinning, two angry eyes and a grin
     const dx0 = X, dy0 = y + 31;
     disc(g, dx0, dy0, 13, '1'); disc(g, dx0, dy0, 12, 'n'); disc(g, dx0, dy0, 10, fl ? '7' : 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(dx0 + Math.cos(a) * 8.5), Math.round(dy0 + Math.sin(a) * 8.5), 1, 1, 'F'); }
