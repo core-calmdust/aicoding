@@ -43,7 +43,7 @@ const base = (document.currentScript && document.currentScript.src || '').replac
   const jobs = [];
   if (window.FontFace && document.fonts) {
     for (const [fam, file, w] of [['BR Dela', 'cabfont-dela.woff2', '400'], ['BR Round', 'cabfont-round.woff2', '800']]) {
-      const f = new FontFace(fam, `url(${base}${file}?v=1)`, { weight: w });
+      const f = new FontFace(fam, `url(${base}${file}?v=2)`, { weight: w });
       document.fonts.add(f); jobs.push(f.load().catch(() => null));
     }
   }

@@ -153,6 +153,19 @@ const KINDS = {
     sg.addColorStop(0, BP.sn0); sg.addColorStop(0.5, BP.sn1); sg.addColorStop(1, BP.sn0);
     g.fillStyle = sg; g.fillRect(0, 0, TW, TH);
     for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? BP.sn2 : BP.sn0; g.fillRect(rnd() * TW, rnd() * TH, 2 + rnd() * 6, 1); }
+    // drifts: soft mounds with a moonlit crest and a blue lee, wind ripples between them
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * TW, y = rnd() * TH, w = 30 + rnd() * 70, h = 8 + rnd() * 10;
+      if (Math.abs(x - X(0)) < 4.8 * TPU) continue;
+      g.fillStyle = BP.sn0; g.beginPath(); g.ellipse(x + 3, y + 3, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn1; g.beginPath(); g.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn2; g.beginPath(); g.ellipse(x - w * 0.1, y - h * 0.15, w * 0.34, h * 0.26, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = BP.sn3; g.fillRect(x - w * 0.3, y - h * 0.38, w * 0.4, 1);
+    }
+    for (let i = 0; i < 160; i++) { const x = rnd() * TW, y = rnd() * TH; if (Math.abs(x - X(0)) < 4.8 * TPU) continue; g.fillStyle = BP.sn0; for (let k = 0; k < 3; k++) g.fillRect(x + k * 2, y + k * 3, 10 + rnd() * 8, 1); }
+    // dry grass through the snow, and a hare's tracks wandering across
+    for (let i = 0; i < 60; i++) { const x = rnd() * TW, y = rnd() * TH; if (Math.abs(x - X(0)) < 4.8 * TPU) continue; g.fillStyle = rnd() < 0.5 ? BP.wd2 : BP.gr1; for (let k = 0; k < 4; k++) g.fillRect(x + k * 2, y - k % 2 * 2, 1, 3 + (k & 1)); }
+    { let x = X(-9), y = 0; for (let k = 0; k < 40; k++) { x += (rnd() - 0.3) * 18; y += 7; g.fillStyle = BP.sn0; g.fillRect(x, y, 2, 3); g.fillRect(x + 4, y + 1, 2, 3); g.fillRect(x + 2, y - 4, 2, 2); } }
     // the lane, trodden blue-grey, two cart ruts
     g.fillStyle = BP.sn0; g.fillRect(X(-4), 0, 8 * TPU, TH);
     for (let i = 0; i < 300; i++) { g.fillStyle = rnd() < 0.6 ? BP.sn1 : BP.st3; g.fillRect(X(-4) + rnd() * 8 * TPU, rnd() * TH, 3, 1); }
@@ -282,13 +295,34 @@ function build(si, train) {
       if (!ha || (kind === 'harbor' && sd < 0)) { i += 3; continue; }
       if (kind === 'snow' || kind === 'meadow') {   // cottages and pines, scattered
         if (rnd() < 0.45) put(i, { k: 'pine', x: sd * (10 + rnd() * 14), y: 0, v: (rnd() * 3) | 0 });
-        if (kind === 'snow' && rnd() < 0.16) put(i, { k: 'house', x: sd * (ha + rnd() * 3), y: 0, v: (rnd() * 8) | 0, sd });
+        if (kind === 'snow' && rnd() < 0.28) put(i, { k: 'house', x: sd * (ha + rnd() * 3), y: 0, v: (rnd() * 8) | 0, sd });
         i += 4 + (rnd() * 6 | 0); continue;
       }
       const v = (rnd() * 12) | 0;
       put(i, { k: 'house', x: sd * (ha + rnd() * 0.6), y: 0, v, sd });
       if (rnd() < 0.8) put(i + 2, { k: 'house', x: sd * (ha + 7 + rnd() * 2), y: 0, v: (rnd() * 12) | 0, sd, back: 1 });
       i += 6;
+    }
+  }
+  // ---- the small things by the way (outside the flying room, a generator of their own so the course stays as it was) ----
+  { const r2 = rndOf(5000 + si * 31), out = (kind, sd, d) => sd * (BOUND[kind] + d);
+    for (let i = 6; i < N - 4; i++) {
+      const kind = KIND[i];
+      if (kind === 'street' || kind === 'market' || kind === 'canal') {
+        if (i % 7 === 3 && r2() < 0.55) { const sd = r2() < 0.5 ? -1 : 1, q = r2(); put(i, { k: q < 0.35 ? 'barrel' : q < 0.55 ? 'crates' : 'planter', v: q > 0.8 ? 1 : 0, x: out(kind, sd, 1.1 + r2() * 0.5), y: 0 }); }
+      } else if (kind === 'plaza') {
+        if (i % 12 === 0) for (const sd of [-1, 1]) put(i, { k: (i / 12) % 5 === 2 ? 'fountain' : (i / 12) & 1 ? 'bench' : 'planter', v: 1, x: out(kind, sd, 1.4), y: 0 });
+      } else if (kind === 'harbor') {
+        if (i % 9 === 4 && r2() < 0.7) put(i, { k: r2() < 0.5 ? 'barrel' : 'crates', x: out(kind, 1, 0.8 + r2() * 0.6), y: 0 });
+        if (i % 14 === 7) put(i, { k: 'buoy', x: -(BOUND.harbor + 1.2 + r2() * 4), y: 0, ph: r2() * 6 });
+        if (i % 37 === 11) put(i, { k: 'boat', x: -(BOUND.harbor + 4 + r2() * 6), y: 0, v: (r2() * 2) | 0 });
+      } else if (kind === 'snow' || kind === 'meadow') {
+        if (i % 6 === 0) for (const sd of [-1, 1]) put(i, { k: 'post', x: out(kind, sd, 0.7), y: 0 });
+        if (i % 23 === 9 && r2() < 0.7) put(i, { k: r2() < 0.55 ? 'snowman' : 'woodpile', x: out(kind, r2() < 0.5 ? -1 : 1, 2 + r2() * 3), y: 0 });
+      } else if (kind === 'castle') {
+        if (i % 10 === 0) { const sd = (i / 10) & 1 ? 1 : -1; put(i, (i / 10) % 4 === 1 ? { k: 'statue', x: sd * 7.0, y: 0 } : { k: 'flagpole', v: (i / 10) % 3 === 0 ? 1 : 0, x: sd * 6.8, y: 0 }); }
+        if (i % 5 === 2) put(i, { k: 'floatlamp', v: (r2() * 3) | 0, x: (r2() < 0.5 ? -1 : 1) * (BOUND.castle + 1 + r2() * 12), y: 0, ph: r2() * 6 });
+      }
     }
   }
   // ---- the sections' events ----

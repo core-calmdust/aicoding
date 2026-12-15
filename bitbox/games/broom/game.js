@@ -697,7 +697,7 @@ const G = {
       const nd = Math.floor(P.mp / T.MP_COST);
       for (let k = 1; k * T.MP_COST < 100; k++) D.rect(x + Math.round(k * T.MP_COST / 100 * w) - 1, y - 2, 2, 12, BP.ink);
       for (let k = 0; k < Math.floor(100 / T.MP_COST); k++) { const sx = x + Math.round((k + 0.5) * T.MP_COST / 100 * w); D.rect(sx - 3, y - 9, 6, 5, BP.ink); D.rect(sx - 2, y - 8, 4, 3, k < nd ? ((t >> 3) % 2 && k === nd - 1 ? BP.gd3 : BP.gd2) : BP.mg0); }
-      if (nd > 0 && !P.boost && (t >> 5) % 3 === 0 && !demo) D.text('BOOST OK', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
+      if (nd > 0 && !P.boost && (t >> 5) % 3 === 0 && !demo) D.text('DASH OK', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
       // altitude, a little column with the hat
       const ax = 626, ay0 = 300, ay1 = 412;
       D.rect(ax - 1, ay0 - 1, 6, ay1 - ay0 + 2, BP.ink); D.rect(ax, ay0, 4, ay1 - ay0, BP.st1);

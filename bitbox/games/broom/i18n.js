@@ -10,7 +10,7 @@ const L = {
 /* JA */
   ja: {
     brTitle: 'ほうき急便',
-    brFly: '飛ぶ', brBoost: 'ブースト', brThrow: '投げる',
+    brFly: '飛ぶ', brBoost: 'ダッシュ', brThrow: '投げる',
     brNOwl: 'ホーホー局長', brNPechka: 'ペチカ', brNSusu: 'スス',
     brS1: 'ランタン祭りの前の夜。月あかり郵便局は、とどけものの山でした。',
     brS2: '夜明けの鐘までに、ぜんぶ配らねばならん……。だれか飛べる者は？',
@@ -29,7 +29,7 @@ const L = {
   },
 /* /JA */
   en: {
-    brFly: 'Fly', brBoost: 'Boost', brThrow: 'Throw',
+    brFly: 'Fly', brBoost: 'Dash', brThrow: 'Throw',
     brNOwl: 'Postmaster Hoo', brNPechka: 'Pechka', brNSusu: 'Susu',
     brS1: 'The night before the Lantern Festival. The Moonlight Post is buried in parcels.',
     brS2: 'Every one must be delivered by the dawn bell... Who here can fly them?',
@@ -47,7 +47,7 @@ const L = {
     brT6: 'Aim for PERFECT! Throw right at NOW! for the most points',
   },
   zh: {
-    brFly: '飞行', brBoost: '加速', brThrow: '投掷',
+    brFly: '飞行', brBoost: '冲刺', brThrow: '投掷',
     brNOwl: '呼呼局长', brNPechka: '佩奇卡', brNSusu: '苏苏',
     brS1: '灯笼节的前一夜。月光邮局里堆满了包裹。',
     brS2: '天亮的钟声响起之前，必须全部送完……有谁能飞？',
@@ -65,7 +65,7 @@ const L = {
     brT6: '目标是 PERFECT！在 NOW! 的瞬间投掷可得高分',
   },
   'zh-TW': {
-    brFly: '飛行', brBoost: '加速', brThrow: '投擲',
+    brFly: '飛行', brBoost: '衝刺', brThrow: '投擲',
     brNOwl: '呼呼局長', brNPechka: '佩奇卡', brNSusu: '蘇蘇',
     brS1: '燈籠節的前一夜。月光郵局裡堆滿了包裹。',
     brS2: '天亮的鐘聲響起之前，必須全部送完……有誰能飛？',
@@ -83,7 +83,7 @@ const L = {
     brT6: '目標是 PERFECT！在 NOW! 的瞬間投擲可得高分',
   },
   ko: {
-    brFly: '비행', brBoost: '부스트', brThrow: '던지기',
+    brFly: '비행', brBoost: '대시', brThrow: '던지기',
     brNOwl: '부엉 국장', brNPechka: '페치카', brNSusu: '스스',
     brS1: '랜턴 축제 전날 밤. 달빛 우체국은 소포 더미에 파묻혀 있었어요.',
     brS2: '새벽 종이 울리기 전에 전부 배달해야 하는데…… 날 수 있는 사람은?',
@@ -155,7 +155,7 @@ const L = {
     brT6: 'Busque o PERFECT! Lance bem no NOW! para mais pontos',
   },
   de: {
-    brFly: 'Fliegen', brBoost: 'Turbo', brThrow: 'Werfen',
+    brFly: 'Fliegen', brBoost: 'Sprint', brThrow: 'Werfen',
     brNOwl: 'Postmeister Hu', brNPechka: 'Pechka', brNSusu: 'Susu',
     brS1: 'Die Nacht vor dem Laternenfest. Die Mondscheinpost versinkt in Paketen.',
     brS2: 'Alles muss vor der Morgenglocke zugestellt sein... Wer kann fliegen?',
@@ -173,7 +173,7 @@ const L = {
     brT6: 'Ziel ist PERFECT! Wirf genau bei NOW! für die meisten Punkte',
   },
   ru: {
-    brFly: 'Полёт', brBoost: 'Ускорение', brThrow: 'Бросок',
+    brFly: 'Полёт', brBoost: 'Рывок', brThrow: 'Бросок',
     brNOwl: 'Почтмейстер Ух', brNPechka: 'Печка', brNSusu: 'Суса',
     brS1: 'Ночь перед Праздником фонарей. Лунная почта завалена посылками.',
     brS2: 'Всё нужно доставить до рассветного колокола... Кто умеет летать?',
@@ -209,7 +209,7 @@ const L = {
     brT6: 'Hedef PERFECT! En çok puan için tam NOW! anında fırlat',
   },
   id: {
-    brFly: 'Terbang', brBoost: 'Boost', brThrow: 'Lempar',
+    brFly: 'Terbang', brBoost: 'Dash', brThrow: 'Lempar',
     brNOwl: 'Kepala Pos Hu', brNPechka: 'Pechka', brNSusu: 'Susu',
     brS1: 'Malam sebelum Festival Lentera. Kantor Pos Cahaya Bulan penuh paket.',
     brS2: 'Semuanya harus terkirim sebelum lonceng fajar... Siapa yang bisa terbang?',
@@ -227,7 +227,7 @@ const L = {
     brT6: 'Incar PERFECT! Lempar tepat saat NOW! untuk poin terbanyak',
   },
   hi: {
-    brFly: 'उड़ो', brBoost: 'बूस्ट', brThrow: 'फेंको',
+    brFly: 'उड़ो', brBoost: 'डैश', brThrow: 'फेंको',
     brNOwl: 'पोस्टमास्टर हू', brNPechka: 'पेच्का', brNSusu: 'सूसू',
     brS1: 'लालटेन उत्सव से पहले की रात। चाँदनी डाकघर पार्सलों से भरा है।',
     brS2: 'सुबह की घंटी से पहले सब पहुँचाने हैं... कौन उड़ सकता है?',
@@ -245,7 +245,7 @@ const L = {
     brT6: 'PERFECT का निशाना! सबसे ज़्यादा अंक के लिए ठीक NOW! पर फेंको',
   },
   ar: {
-    brFly: 'طيران', brBoost: 'تسريع', brThrow: 'رمي',
+    brFly: 'طيران', brBoost: 'اندفاع', brThrow: 'رمي',
     brNOwl: 'مدير البريد هو', brNPechka: 'بيتشكا', brNSusu: 'سوسو',
     brS1: 'ليلة مهرجان الفوانيس. بريد ضوء القمر غارق في الطرود.',
     brS2: 'يجب توصيلها كلها قبل جرس الفجر... من يستطيع الطيران؟',
