@@ -13,6 +13,8 @@ const W = 640, H = 480, RECKEY = 'snow';
 const WALL_Y = 392, SEG = 8, SEGW = W / SEG, WALL_HP = 4;
 const PX0 = 64, PX1 = 576, FEET = 506;            // Mitten walks the trench between PX0 and PX1; her feet below the screen
 const AMMO = 8, PACK = 7;                        // snowballs carried, frames to pack one more
+// the fronts' climb (claude/bitbox-snow-spec.md §4): the pace (rank), how many snowmen may wind up at once, how wide they throw
+const FRONT_PACE = [0.7, 0.82, 0.92, 1, 1.06], FRONT_CAP = [2, 3, 4, 9, 9], FRONT_SPREAD = [1.5, 1.15, 0.95, 0.8, 0.8];
 const CHARGE = 34;                               // frames of A held for a big one
 const THROW_T = 13;                              // frames a snowball flies to the aim
 const HEARTS0 = 2;                               // hearts = the DIP LIVES + this (3 lives → 5 hearts)
@@ -113,7 +115,9 @@ const G = {
     for (const n of used) if (fr[n]) P.warm(n, fr[n], 6, 220, 0);
     P.warm('ball', [0], 4, 40); P.warm('bigball', [0, 1], 6, 90);
   },
-  rank(k) { return BB.rk(this.S, k) * (1 + (this.S.round || 0) * 0.1) * (this.S.gm === 'easy' ? 0.82 : 1); },
+  // the pace: the DIP rank, the round, EASY, and the front — the fronts climb (こあ 2026-12-15「難易度が1面から高すぎる」):
+  // FRONT 1 at 0.7 of the old pace (slower marches and waits, longer flights, wider spawns), up to 1.06 on FRONT 5
+  rank(k) { const S = this.S; return BB.rk(S, k) * (1 + (S.round || 0) * 0.1) * (S.gm === 'easy' ? 0.82 : 1) * (FRONT_PACE[S.stage] || 1); },
 
   /* ---------------- scoring ---------------- */
   pop(x, y, n, c, t) { this.S.pops.push({ x, y, n: String(n), c: c || '7', t: t || 46 }); },
@@ -177,10 +181,26 @@ const G = {
   stepInput() {
     const S = this.S, demo = IN.held !== GUN.held0 && GUN.held0 != null;
     // the aim: the lever moves it (gathering speed); a live mouse or a tap puts it there
-    const lx = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), ly = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
-    if (lx || ly) { S.aimV = Math.min(9.5, (S.aimV || 3) + 0.45); S.cx += lx * S.aimV; S.cy += ly * S.aimV; if (!demo) GUN.live = false; }
-    else S.aimV = 3;
-    if (!demo && GUN.live && !(lx || ly)) { S.cx = lerp(S.cx, GUN.x, 0.6); S.cy = lerp(S.cy, GUN.y, 0.6); }
+    // (こあ 2026-12-15「ゲームパッドだとだいぶ厳しい」): a pad's stick moves it by how far it is pushed (either stick), the
+    // lever and the keys gather speed; off the mouse, the sight is helped — it slows over a target, is drawn to a near one,
+    // settles on it when let go, and a ball thrown just off one goes to it (aimHelp, throwBall)
+    const st = demo ? null : this.padStick();
+    const lx = st ? 0 : (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), ly = st ? 0 : (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
+    const live = !demo && GUN.live; this.mouseAim = live && !(st || lx || ly);
+    const help = (st || lx || ly || !live) ? this.aimHelp() : null, slow = help && help.over ? 0.5 : 1;
+    if (st) {
+      const m = Math.hypot(st[0], st[1]), k = clamp((m - 0.16) / 0.8, 0, 1), v = (0.8 + 11.5 * Math.pow(k, 1.8)) * slow;
+      S.cx += st[0] / m * v; S.cy += st[1] / m * v; S.aimV = 3; GUN.live = false;
+      if (help && help.d < help.r) { S.cx = lerp(S.cx, help.x, 0.07); S.cy = lerp(S.cy, help.y, 0.07); }
+    } else if (lx || ly) {
+      S.aimV = Math.min(10, (S.aimV || 3.5) + 0.5);
+      const v = S.aimV * slow * (lx && ly ? 0.75 : 1); S.cx += lx * v; S.cy += ly * v; if (!demo) GUN.live = false;
+      if (help && help.d < help.r) { S.cx = lerp(S.cx, help.x, 0.05); S.cy = lerp(S.cy, help.y, 0.05); }
+    } else {
+      S.aimV = 3.5;
+      if (live) { S.cx = lerp(S.cx, GUN.x, 0.6); S.cy = lerp(S.cy, GUN.y, 0.6); }
+      else if (help && help.d < help.r * 0.8) { S.cx = lerp(S.cx, help.x, 0.16); S.cy = lerp(S.cy, help.y, 0.16); }
+    }
     S.cx = clamp(S.cx, 12, W - 12); S.cy = clamp(S.cy, 40, 466);
     const hurt = S.hurt > 0;
     if (hurt) S.hurt--;
@@ -212,6 +232,27 @@ const G = {
     if (!IN.h('a')) S.chg = 0;
   },
   seg(x) { return clamp(Math.floor(x / SEGW), 0, SEG - 1); },
+  // a pad's stick for the sight: the left (or the right, whichever is pushed further), past its dead zone
+  padStick() {
+    const a = IN.stick1, b = IN.stick2;
+    if (a && b) return Math.hypot(a[0], a[1]) >= Math.hypot(b[0], b[1]) ? a : b;
+    return a || b || null;
+  },
+  // the aim's help off the mouse: the target nearest the sight (a snowman's middle, a ball in flight, the boss under it),
+  // how far it is, the reach of its pull (r) and whether the sight is over it now (over)
+  aimHelp() {
+    const S = this.S; let best = null;
+    const take = (x, y, r, over) => { const d = Math.hypot(x - S.cx, y - S.cy); if (over || d < r) { if (!best || (over && !best.over) || (over === best.over && d < best.d)) best = { x, y, d, r, over }; } };
+    for (const a of S.acts) {
+      if (a.dead || a.st === 'die' || a.k === 'B') continue;
+      const b = this.box(a); if (!b) continue;
+      const w = b.x1 - b.x0, x = (b.x0 + b.x1) / 2, y = b.y0 * 0.45 + b.y1 * 0.55;
+      take(x, y, 30 + w * 0.6, S.cx >= b.x0 && S.cx <= b.x1 && S.cy >= b.y0 && S.cy <= b.y1);
+    }
+    for (const e of S.eshots) { if (e.dead || e.T - e.t < THROW_T) continue; const p = this.eshotScr(e); take(p.x, p.y, 34 + p.r, Math.hypot(p.x - S.cx, p.y - S.cy) < Math.max(14, p.r + 8)); }
+    if (!best && S.boss && window.SnowBosses && SnowBosses.hitTest(this, S.boss, S.cx, S.cy)) best = { x: S.cx, y: S.cy, d: 0, r: 0, over: true };
+    return best;
+  },
   throwBall(big, free) {
     const S = this.S;
     if (!free) {
@@ -223,7 +264,10 @@ const G = {
     const ice = !!S.items.ice && !big, aims = S.items.triple && !big ? [-34, 0, 34] : [0];
     if (ice) { S.items.ice--; if (!S.items.ice) delete S.items.ice; }
     if (S.items.triple && !big) { S.items.triple--; if (!S.items.triple) delete S.items.triple; }
-    for (const dx of aims) S.shots.push({ x0: S.px + 34, y0: S.duck ? 420 : 344, tx: clamp(S.cx + dx, 0, W), ty: S.cy + Math.abs(dx) * 0.2, t: 0, T: big ? THROW_T + 4 : THROW_T, big, ice, main: dx === 0 });
+    // off the mouse, a ball thrown just beside a target goes to it
+    let ax = S.cx, ay = S.cy;
+    if (!this.mouseAim) { const h = this.aimHelp(); if (h && !h.over && h.d < Math.min(36, h.r)) { ax = h.x; ay = h.y; } }
+    for (const dx of aims) S.shots.push({ x0: S.px + 34, y0: S.duck ? 420 : 344, tx: clamp(ax + dx, 0, W), ty: ay + Math.abs(dx) * 0.2, t: 0, T: big ? THROW_T + 4 : THROW_T, big, ice, main: dx === 0 });
     Chip.sfx(big ? 'bigthrow' : 'throw');
   },
   // the player's snowballs land: the nearest thing under the aim is hit
@@ -331,6 +375,9 @@ const G = {
       a.f = a.k === 'G' ? 0 : a.k === 'N' ? 0 : 0;
       if (a.calm) return;   // the training's targets stand and wait
       if (a.t > a.wait / sp) {
+        // only so many wind up at once (on the early fronts a few): the rest hold a moment longer
+        let busy = 0; for (const o of S.acts) if (!o.dead && (o.st === 'aim' || o.st === 'throw')) busy++;
+        if (busy >= (FRONT_CAP[S.stage] || 9)) { a.t -= 20 + ((rng(S) * 20) | 0); return; }
         a.st = 'aim'; a.t = 0;
         if (a.k === 'N') Chip.sfx('glint');
       }
@@ -393,7 +440,7 @@ const G = {
   },
   // an enemy throws at Mitten: where she is (a little ahead of where she walks), lobbed (an icicle flies flat and fast)
   enemyThrow(a, big) {
-    const S = this.S, lead = clamp((S.cx - S.px) * 0.25, -60, 60), tx = (S.px + lead - 320) / V.scale(0) + S.camX + (rng(S) - 0.5) * 0.8;
+    const S = this.S, lead = clamp((S.cx - S.px) * 0.25, -60, 60), tx = (S.px + lead - 320) / V.scale(0) + S.camX + (rng(S) - 0.5) * (big ? 0.8 : FRONT_SPREAD[S.stage] || 0.8);
     const ice = a.k === 'N', T = ice ? 26 : big ? 120 : Math.round((38 + a.z * 1.1) / Math.sqrt(this.rank(0.05)));
     const y0 = ice ? 2.6 : big ? 1.5 : 3.0;
     S.eshots.push({ x0: a.x + (big ? 0 : 0.6), z0: a.z, y0, tx, tz: -1.2, ty: 1.6, t: 0, T, arc: ice ? 0.4 : big ? 9 : 1.2 + a.z * 0.05, big: !!big, ice });
@@ -410,7 +457,8 @@ const G = {
       if (e.t < e.T) continue;
       e.dead = true;
       // it lands at the wall: on the wall if she is ducked behind a standing part, else on her (or past her)
-      const p = this.eshotScr(e), sg = this.seg(p.x), near = Math.abs(p.x - S.px) < (e.big ? 64 : 40);
+      // (a ball that comes at her meets the wall she is crouched behind, not the one beside it: こあ 2026-12-15 の調整)
+      const p = this.eshotScr(e), near = Math.abs(p.x - S.px) < (e.big ? 64 : 40), sg = near ? this.seg(S.px) : this.seg(p.x);
       const cover = S.duck && S.wall[sg] > (e.big ? 1 : 0);
       if (near && !cover && S.inv <= 0) { this.hurtMe(p.x, p.y); continue; }
       S.wall[sg] = Math.max(0, S.wall[sg] - (e.big ? 2 : e.ice ? 0 : 1));
