@@ -186,6 +186,7 @@ const JA = {
 /* =====================================================================================================
    enemies. e: x (world), y, vx, vy, hp, t, face, flash, k. E[k]: hp, pts, hit half-size
    ===================================================================================================== */
+const KITE_RISE = 80;   // (the boss's kite mines rising into place: e.rise counts down from e.riseN)
 const E = {
   gnat: { hp: 1, pts: 100, hw: 8, hh: 4 },
   hornet: { hp: 3, pts: 200, hw: 10, hh: 5 },
@@ -385,7 +386,7 @@ const G = {
       if (S.P.inv > 0) S.P.inv--;
       if (S.P.hitT > 0) S.P.hitT--;
       // a small plane (or a rocketeer) that runs into the ship
-      for (const e of S.en) if (!e.dead && e.k !== 'corv' && e.k !== 'carr' && e.k !== 'flak' && this.touches(e)) { this.damage(DMG.ram, e.x, e.y); this.kill(e, false, true); }
+      for (const e of S.en) if (!e.dead && !(e.rise > 0) && e.k !== 'corv' && e.k !== 'carr' && e.k !== 'flak' && this.touches(e)) { this.damage(DMG.ram, e.x, e.y); this.kill(e, false, true); }
       if (S.boss && this.bossRam) this.bossRam();
       if (S.hull <= 0) return this.die();
       if (S.tut) this.stepTut();
@@ -444,7 +445,7 @@ const G = {
       s.x += s.vx; s.y += s.vy; s.t++;
       if (s.x > S.cam + SW + 8 || s.x < S.cam - 8 || s.y < -6 || s.y > PH + 6) { s.dead = 1; continue; }
       for (const e of S.en) {
-        const ty = E[e.k]; if (e.dead || Math.abs(e.x - s.x) > ty.hw + 2 || Math.abs(e.y - s.y) > ty.hh + 2) { if (!(e.k === 'kite' && Math.abs(e.x - s.x) < 6 && Math.abs(e.y + 22 - s.y) < 6)) continue; }
+        const ty = E[e.k]; if (e.dead || e.rise > 0 || Math.abs(e.x - s.x) > ty.hw + 2 || Math.abs(e.y - s.y) > ty.hh + 2) { if (!(e.k === 'kite' && !(e.rise > 0) && Math.abs(e.x - s.x) < 6 && Math.abs(e.y + 22 - s.y) < 6)) continue; }
         s.dead = 1; this.hurt(e, this.pBite(true)); break;
       }
       if (!s.dead && S.boss && this.bossShot(s.x, s.y, this.pBite())) s.dead = 1;
@@ -460,7 +461,7 @@ const G = {
       if (h.wait > 0) { h.wait--; if (h.wait === 0) { const P = S.P; h.x = S.cam + P.x + h.ox; h.y = P.y + h.oy; S.fx.push({ k: 'muzB', x: h.x, y: h.y, t: 6, a: h.a }); Chip.sfx('bside'); } continue; }
       h.x += h.vx; h.y += h.vy; h.t++;
       let hit = h.t > h.life;
-      if (!hit) for (const e of S.en) { const ty = E[e.k]; if (!e.dead && Math.abs(e.x - h.x) < ty.hw + 3 && Math.abs(e.y - h.y) < ty.hh + 3) { hit = true; break; } }
+      if (!hit) for (const e of S.en) { const ty = E[e.k]; if (!e.dead && !(e.rise > 0) && Math.abs(e.x - h.x) < ty.hw + 3 && Math.abs(e.y - h.y) < ty.hh + 3) { hit = true; break; } }
       if (!hit && S.boss && this.bossParts().some(p => Math.hypot(p.x - h.x, p.y - h.y) < p.r + 2)) hit = true;
       if (hit) { h.dead = 1; this.burst(h.x, h.y); }
       if (h.x > S.cam + SW + 20 || h.x < S.cam - 20 || h.y < -20 || h.y > PH + 20) h.dead = 1;
@@ -494,7 +495,7 @@ const G = {
   burst(x, y) {
     const S = this.S, R = 22;
     S.fx.push({ k: 'flash', x, y, t: 12, r: R }); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.random(); S.fx.push({ k: 'chunk', x, y, vx: Math.cos(a) * 1.6, vy: Math.sin(a) * 1.6, t: 14, c: 'lmno'[i % 4] }); }
-    for (const e of S.en) { if (e.dead) continue; const ty = E[e.k]; if (Math.abs(e.x - x) < R + ty.hw && Math.abs(e.y - y) < R + ty.hh) this.hurt(e, 6, true); }
+    for (const e of S.en) { if (e.dead || e.rise > 0) continue; const ty = E[e.k]; if (Math.abs(e.x - x) < R + ty.hw && Math.abs(e.y - y) < R + ty.hh) this.hurt(e, 6, true); }
     if (S.boss) this.bossBurst(x, y, R);
     Chip.sfx('boom');
   },
@@ -639,7 +640,11 @@ const G = {
         e.rot = (e.rot || 0) + 0.6;
         break;
       }
-      case 'kite': e.y = e.y0 + Math.sin(e.t / 50 + e.id) * 5; break;   // tethered: it stays with the clouds
+      case 'kite': e.y = e.y0 + Math.sin(e.t / 50 + e.id) * 5;   // tethered: it stays with the clouds
+        // the boss's mines come up out of the cloud sea (こあ2 2026-12-16「パッと出るのではなく下からスルッと」): RISE frames, slowing as
+        // they come; see-through and not to be hit (or hit by them) until they are up
+        if (e.rise > 0) { e.rise--; const q = 1 - e.rise / (e.riseN || KITE_RISE), u = 1 - (1 - q) ** 3; e.y += (PH + 14 - e.y0) * (1 - u); }
+        break;
       case 'flak': {
         if (on && sx < SW - 20) { e.cd--; if (e.cd <= 0) { e.cd = Math.round(150 * fm); this.flakShot(e); if (this.loopN() >= 3) e.cd2 = 24; } if (e.cd2 > 0 && --e.cd2 === 0) this.flakShot(e); }
         e.aim = Math.atan2(P.y - e.y, px - e.x);
@@ -1211,8 +1216,10 @@ const G = {
       }
       case 'kite': {
         // the cable runs down into the cloud sea; the mine hangs on it
+        const ga = e.rise > 0 ? 0.3 + 0.55 * (1 - e.rise / (e.riseN || KITE_RISE)) : 1; if (ga < 1) { D.g.save(); D.g.globalAlpha = ga; }   // (rising: see-through)
         for (let yy = y + 6; yy < PH; yy += 2) D.px(x + Math.sin((yy + f) / 30) * 1.5, yy, '1');
         D.spr('kite', x - 11, y - 7, { tint }); D.spr('mine', x - 4, y + 18, { tint: tint || ((f >> 4) & 1 ? null : { q: 'p' }) });
+        if (ga < 1) D.g.restore();
         break;
       }
       case 'flak': {

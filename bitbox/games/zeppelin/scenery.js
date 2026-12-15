@@ -655,23 +655,27 @@ function rockMark(cam, f, S) {
   const sx = at(144, 0.45, 120, cam); if (sx == null) return;
   const lit = S && S.storm > 0 ? 1 : 0, sy = PH - 188 - LH.off;
   // the light goes round: s is the beam's sideways reach, c whether it faces us (c > 0) or turns away behind the tower
-  const ph = f / 52, s = Math.cos(ph), c = Math.sin(ph), lx = sx + LH.x, ly = sy + LH.off + LH.ly, face = Math.max(0, c) ** 3;
+  // the lens turns round and round (こあ2 2026-12-16「2面灯台：ぐるぐる回ってる感じにしたい」): two beams back to back, one 3.4 s
+  // turn; each swings out to one side, shortens and flares as it comes round at us, swings out the other side, and goes on
+  // round behind the tower dimmer and tilted up (the far side), so one is always coming while the other goes. ph: the
+  // turn; for a beam, s is its sideways reach and c whether it faces us (c > 0) or points away
+  const ph = f / 33, lx = sx + LH.x, ly = sy + LH.off + LH.ly;
+  const BM = [0, Math.PI].map(o => ({ s: Math.cos(ph + o), c: Math.sin(ph + o) })), face = Math.max(...BM.map(b => Math.max(0, b.c) ** 3));
   D.g.drawImage(rockArt(lit), sx, sy);
   // the beam: a cone of light from the lens, widening and fading with distance, brightest along its axis; foreshortened as it
-  // swings toward us, hidden behind the tower when it points away
-  // (translucent since こあ2 2026-12-16「半透明で光を実装しても良い」: the light is added over the night with 'screen', so the
-  // rock, the cloud and the rain show through it; three nested cones, each fading along its length, make the soft edge)
+  // swings toward us. Translucent (こあ2 2026-12-16「半透明で光を実装しても良い」): the light is added over the night with
+  // 'screen', so the rock, the cloud and the rain show through it; nested cones, each fading along its length, make the soft edge
   const g = D.g; g.save(); g.globalCompositeOperation = 'screen';
-  if (c > -0.55) {
-    const L = 30 + 200 * Math.abs(s), dir = Math.sign(s) || 1, k0 = 0.58 - 0.25 * Math.max(0, -c), spread = 0.11 + 0.1 * (1 - Math.abs(s));
-    const x0 = lx + dir * 3, x1 = lx + dir * L, y1 = ly + L * 0.035;
+  for (const { s, c } of BM) {
+    const L = 24 + 206 * Math.abs(s), dir = Math.sign(s) || 1, k0 = 0.62 - 0.32 * Math.max(0, -c), spread = 0.11 + 0.12 * (1 - Math.abs(s));
+    const x0 = lx + dir * 3, x1 = lx + dir * L, y1 = ly + L * (0.035 + 0.06 * c);   // (toward us it dips a little, away it lifts)
     for (const [wk, ak, col] of [[1.35, 0.07, '5'], [1.1, 0.08, '5'], [0.85, 0.1, 'E'], [0.62, 0.12, 'E'], [0.42, 0.16, 'D'], [0.24, 0.2, 'D'], [0.1, 0.3, '7']]) {
       const h0 = 1.5 * wk + 0.5, h1 = (1.2 + L * spread) * wk, gr = g.createLinearGradient(x0, ly, x1, y1);
       gr.addColorStop(0, rgba(col, k0 * ak * 1.7)); gr.addColorStop(0.35, rgba(col, k0 * ak)); gr.addColorStop(1, rgba(col, 0));
       g.fillStyle = gr; g.beginPath(); g.moveTo(x0, ly - h0); g.lineTo(x1, y1 - h1); g.lineTo(x1, y1 + h1); g.lineTo(x0, ly + h0); g.closePath(); g.fill();
     }
   }
-  // the glow round the lantern, a great flare when the light looks straight at us
+  // the glow round the lantern, a great flare when a beam looks straight at us
   const gr = 6 + face * 14;
   g.save(); g.translate(lx + 0.5, ly + 0.5); g.scale(1.6, 1);
   const hal = g.createRadialGradient(0, 0, 0, 0, 0, gr); hal.addColorStop(0, rgba('D', 0.55 + 0.4 * face)); hal.addColorStop(0.4, rgba('E', 0.25 + 0.3 * face)); hal.addColorStop(1, rgba('6', 0));
@@ -680,6 +684,7 @@ function rockMark(cam, f, S) {
   g.restore();
   // the lantern room: the lamp behind the glazing, the astragals over it
   D.rect(lx - 4, ly - 5, 9, 8, face > 0.4 ? 'D' : 'l'); D.rect(lx - 2, ly - 3, 5, 4, face > 0.1 ? '7' : 'D');
+  for (const { s, c } of BM) if (c > -0.2) { const px = Math.round(lx - s * 3.5); D.rect(px - 1, ly - 4, 2, 6, c > 0.6 ? '7' : 'D'); }   // the bull's-eye of each lens panel crossing the glazing as it turns
   for (const dx of [-4, -1, 2, 4]) D.rect(lx + dx, ly - 5, 1, 8, '0'); D.rect(lx - 4, ly - 1, 9, 1, '0'); D.rect(lx - 5, ly + 3, 11, 1, '0');
   // the cloud breaking on the rock
   for (let j = 0; j < 6; j++) { const a = (f * 0.7 + j * 13) % 60; puff(sx + 20 + j * 16 + Math.sin(j) * 6, PH - 46 - a * 0.5, 3 + a / 12, lit ? '5' : '3', lit ? '6' : '4', a / 60); }
