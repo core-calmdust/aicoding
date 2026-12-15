@@ -1,4 +1,4 @@
-/* ZENITH — the page: renderer, camera, the screens and the loop (claude/zenith-spec.md).
+/* BLOOMLINE — the page: renderer, camera, the screens and the loop (claude/zenith-spec.md).
    The race runs at a fixed 60 steps a second (sim.js); the picture is drawn every display frame with the cars
    between their last two steps, so it is smooth on 120 Hz screens too. */
 import * as THREE from 'three';
@@ -32,14 +32,14 @@ const camera = new THREE.PerspectiveCamera(66, 16 / 9, 0.3, 9000);
 scene.add(new THREE.HemisphereLight(0x8a7aff, 0x2a0c40, 1.1));
 const key = new THREE.DirectionalLight(0xffe8f4, 1.6); key.position.set(-300, 700, 300); scene.add(key);
 const rim = new THREE.DirectionalLight(0xff3aa8, 1.4); rim.position.set(400, 120, -500); scene.add(rim);
-const rim2 = new THREE.DirectionalLight(0x2ae6ff, 0.9); rim2.position.set(-200, -300, -100); scene.add(rim2);
+const rim2 = new THREE.DirectionalLight(0x8ff4d0, 0.9); rim2.position.set(-200, -300, -100); scene.add(rim2);
 makeEnv(renderer);
 let composer, bloom, grade, VW = 1600, VH = 900;
 function setupPost() {
   const msaa = renderer.capabilities.isWebGL2 && !IS_TOUCH ? 4 : 0;
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: msaa }));
   composer.addPass(new RenderPass(scene, camera));
-  bloom = new UnrealBloomPass(new THREE.Vector2(VW, VH), 0.7, 0.45, 0.62);
+  bloom = new UnrealBloomPass(new THREE.Vector2(VW, VH), 0.55, 0.45, 0.8);
   composer.addPass(bloom);
   grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uBoost: { value: 0 }, uRed: { value: 0 }, uFlash: { value: 0 }, uTime: { value: 0 }, uFlashC: { value: new THREE.Color(1, 1, 1) } },
@@ -99,10 +99,10 @@ const show = new THREE.Group(); scene.add(show);
   frame(tk, tk.startLine - 60, fr); surface(fr, -K.RW * 5, 26, sp);
   show.position.set(sp.p[0], sp.p[1], sp.p[2]);
   const hex = new THREE.CylinderGeometry(6.2, 6.6, 0.5, 6);
-  show.add(new THREE.Mesh(hex, new THREE.MeshStandardMaterial({ color: 0x120830, metalness: 0.7, roughness: 0.25 })));
-  show.add(new THREE.LineSegments(new THREE.EdgesGeometry(hex), new THREE.LineBasicMaterial({ color: 0x2ae6ff })));
+  show.add(new THREE.Mesh(hex, new THREE.MeshStandardMaterial({ color: 0x1a1424, metalness: 0.7, roughness: 0.25 })));
+  show.add(new THREE.LineSegments(new THREE.EdgesGeometry(hex), new THREE.LineBasicMaterial({ color: 0x8ff4d0 })));
   for (let k = 0; k < 3; k++) {
-    const r = new THREE.Mesh(new THREE.RingGeometry(7 + k * 1.6, 7.12 + k * 1.6, 64), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xff2a9e : 0x2ae6ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const r = new THREE.Mesh(new THREE.RingGeometry(7 + k * 1.6, 7.12 + k * 1.6, 64), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xffa3b8 : 0x8ff4d0, side: THREE.DoubleSide, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
     r.rotation.x = -Math.PI / 2; r.position.y = 0.3 + k * 0.05; show.add(r);
   }
   show.userData.dir = new THREE.Vector3(...fr.t);
@@ -189,6 +189,7 @@ function startRace() {
   G.race = newRace({ gm: G.cls, mach: G.mach, ta: G.ta });
   G.hint = m.races < 3;
   bindCars(G.race);
+  G.all = 0; W.bForce = 1;
   G.scr = 'race'; G.paused = false; talk = null; talkQ.length = 0; parts.length = 0;
   cam.mode = 'intro'; cam.t = 0;
   music('grid'); musicTempo(1);
@@ -401,15 +402,14 @@ function render(al, dt) {
         if (P.gone) cam.look.copy(cam.look);
       } else chase(P, dt);
       shake = S.shake; burn = P.burn ? 1 : 0; red = P.burn && P.sh < 30 ? (30 - P.sh) / 30 : P.sh < 15 ? (15 - Math.max(0, P.sh)) / 30 : 0; speed = P.v / 2.2;
-      engine(S.mode === 'intro' ? 0.2 : P.v, burn, P.drN ? Math.min(1, P.drN * 0.7) : 0, !G.paused && !P.gone && S.mode !== 'finish' || (S.mode === 'finish' && !P.gone && !S.lost), 1 - P.sh / 100);
-      // the siphon stream: sparks drawn from the trail ahead into the machine
-      if (P.drN > 0 && !G.paused) {
-        const lead = S.cars[P.drLead], lo = raceObjs[P.drLead], po = raceObjs[S.pi];
-        if (lead && lo && po) for (let k = 0; k < 2; k++) {
-          const q = Math.random(); const a = lo.position.clone().lerp(po.position, 0.3 + q * 0.5);
-          const v = po.position.clone().sub(a).multiplyScalar(0.06 + Math.random() * 0.04);
-          spawn([a.x, a.y + 0.3, a.z], [v.x, v.y, v.z], new THREE.Color(SCHEMES[lead.sch][4]), 18, 0.32, 1);
-        }
+      const gnd = S.cars[S.pi].gnd;
+      engine(S.mode === 'intro' ? 0.2 : P.v, burn, gnd && !burn ? Math.min(1, gnd.k * 1.4) : 0, !G.paused && !P.gone && S.mode !== 'finish' || (S.mode === 'finish' && !P.gone && !S.lost), 1 - P.sh / 100);
+      // living ground under the machine: pollen and petals lifted by it (your colour on your own ground)
+      if (gnd && gnd.k > 0.1 && !burn && !G.paused && Math.random() < gnd.k * 1.4) {
+        const po = raceObjs[S.pi], f = new THREE.Vector3(0, 0, -1).applyQuaternion(po.quaternion), rt = new THREE.Vector3(1, 0, 0).applyQuaternion(po.quaternion);
+        const p = po.position.clone().add(f.clone().multiplyScalar(1.5 + Math.random() * 2)).add(rt.multiplyScalar((Math.random() - 0.5) * 3)); p.y -= 0.4;
+        const col = gnd.own > 0.3 ? new THREE.Color(SCHEMES[P.sch][4]) : new THREE.Color(Math.random() < 0.5 ? 0xfff0a0 : 0xffd0e8);
+        spawn([p.x, p.y, p.z], [f.x * 0.15 + (Math.random() - 0.5) * 0.08, 0.06 + Math.random() * 0.08, f.z * 0.15 + (Math.random() - 0.5) * 0.08], col, 34, 0.22, 0.97);
       }
       // embers off the nozzles while burning
       if (P.burn && !G.paused && Math.random() < 0.8) {
@@ -442,6 +442,15 @@ function render(al, dt) {
       engine(0, 0, 0, false);
     }
   }
+  // the bloom map to the world: the road, the fields and the trees; on the last lap the whole valley comes into flower
+  if (r) {
+    const S = r.S, lead = (S.order || S.cars)[0];
+    let all = Math.max(0, Math.min(1, ((lead.fin ? LAPS : (lead.z - tk.startLine) / tk.N) - (LAPS - 1) * 0.94) / 0.9));
+    if (S.mode === 'finish') all = Math.max(all, Math.min(1, (S.t2 || 0) / 240));
+    G.all = (G.all || 0) + (all - (G.all || 0)) * 0.05;
+    W.setBloom(r.B, racing ? S.pi : -9, racing ? new THREE.Color(SCHEMES[S.cars[S.pi].sch][4]) : null, G.all);
+    W.treeLife(r.B, G.all);
+  } else { W.setBloom(null, -9, null, 0); W.treeLife(null, 0); }
   W.update(camera, tSec);
   applyCam(shake);
   // a machine right at the lens (the pack at the start) would fill the picture: leave it out
@@ -478,7 +487,7 @@ function render(al, dt) {
   }
   grade.uniforms.uSpeed.value = racing ? speed : 0; grade.uniforms.uBoost.value += ((racing ? burn : 0) - grade.uniforms.uBoost.value) * 0.15;
   grade.uniforms.uRed.value = red; grade.uniforms.uTime.value = tSec; grade.uniforms.uFlash.value = G.flash; grade.uniforms.uFlashC.value.copy(G.flashC);
-  bloom.strength = 0.7 + burn * 0.2;
+  bloom.strength = 0.55 + burn * 0.2;
   composer.render(dt);
   drawHud();
 }
@@ -526,11 +535,11 @@ function drawHud() {
     // the four as tabs
     PLAYABLE.forEach((s2, k) => {
       const x = 120 + k * 150, y = 640, on = k === G.sel;
-      H.panel(g, x, y, 136, 54, { fill: on ? 'rgba(42,230,255,0.16)' : 'rgba(8,2,26,0.5)', line: on ? SCHEMES[s2][4] : 'rgba(42,230,255,0.3)', tc: SCHEMES[s2][4] });
+      H.panel(g, x, y, 136, 54, { fill: on ? 'rgba(143,244,208,0.16)' : 'rgba(8,2,26,0.5)', line: on ? SCHEMES[s2][4] : 'rgba(143,244,208,0.3)', tc: SCHEMES[s2][4] });
       H.txt(g, MACH[s2].name.split(' ')[0], x + 74, y + 35, { s: 18, w: on ? 700 : 500, a: 'center', sp: 3, c: on ? '#fff' : 'rgba(234,252,255,0.7)' });
       G.boxes.push({ x, y, w: 136, h: 54, act: () => { if (G.sel === k) G.tap = 'ok'; else { G.sel = k; sfx('move'); } } });
     });
-    H.panel(g, 120, 730, 300, 60, { fill: 'rgba(255,42,158,0.18)', line: H.MG, tc: H.CY });
+    H.panel(g, 120, 730, 300, 60, { fill: 'rgba(255,163,184,0.18)', line: H.MG, tc: H.CY });
     H.txt(g, (G.ta ? 'TIME ATTACK' : 'START') + '  ▶', 270, 770, { s: 24, w: 600, a: 'center', sp: 6, glow: H.MG });
     G.boxes.push({ x: 120, y: 730, w: 300, h: 60, act: () => { G.tap = 'ok'; } });
   } else if (G.scr === 'how') {
@@ -593,7 +602,7 @@ function drawResults(g, t) {
     R.order.forEach((c, k) => {
       const y = y0 + k * rowH, me = c === G.race.P, col = SCHEMES[c.sch][4];
       const a = Math.min(1, Math.max(0, (t - k * 3) / 10));
-      if (me) { g.fillStyle = 'rgba(42,230,255,0.16)'; g.fillRect(x - 10, y - 25, 650, 32); }
+      if (me) { g.fillStyle = 'rgba(143,244,208,0.16)'; g.fillRect(x - 10, y - 25, 650, 32); }
       H.txt(g, String(k + 1), x + 30, y, { s: 20, w: 600, a: 'right', c: k < 3 ? H.GO : 'rgba(234,252,255,0.7)', al: a });
       g.fillStyle = col; g.globalAlpha = a; g.fillRect(x + 50, y - 16, 4, 18); g.globalAlpha = 1;
       const name = me ? 'YOU · ' + MACH[c.sch].name : c.pilot ? (PILOT_NAME[c.pilot] === MACH[SCH_OF[c.pilot]].name ? PILOT_NAME[c.pilot] : PILOT_NAME[c.pilot] + ' · ' + MACH[SCH_OF[c.pilot]].name) : 'MACHINE ' + String(c.id + 1).padStart(2, '0');
@@ -653,7 +662,7 @@ function loop(now) {
 }
 startDemo();
 // the test hook (tools/zenith-check.js drives the race without the loop)
-window.ZENITH = { G, tk, startRace, stepRace, tick, render, cam, mem, IN, setPR: v => { PR = v; lastFit = ''; fit(); },
+window.ZENITH = { G, tk, startRace, stepRace, tick, render, cam, mem, IN, scene, get bloom() { return bloom; }, setPR: v => { PR = v; lastFit = ''; fit(); },
   calls() { renderer.render(scene, camera); const i = renderer.info.render; return { calls: i.calls, tris: i.triangles, lines: i.lines, points: i.points, geos: renderer.info.memory.geometries }; } };
 document.fonts && document.fonts.load('500 20px Jura').then(() => {});
 requestAnimationFrame(loop);
