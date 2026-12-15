@@ -230,14 +230,14 @@ class Panel {
     // zero line / grid
     g.fillStyle = 'rgba(255,255,255,.06)'; for (let v = lo; v <= hi; v += (hi - lo) / 4) g.fillRect(0, Math.round(vy(v)), W, 1);
     if (lo < 0) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, Math.round(vy(0)), W, 1); }
-    if (!m) { g.fillStyle = '#5c6878'; g.font = '600 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('none') + ' — ' + T('drawHint'), 8, gh / 2); }
+    if (!m) { g.fillStyle = '#5c6878'; g.font = '600 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('none') + ' — ' + T('drawHint'), 8, gh / 2); }
     const col = I.color;
     for (let i = 0; i < n; i++) {
       const v = m.v[i], x = 2 + i * sw, y = vy(v), y0 = lo < 0 ? vy(0) : gh - 2;
       const inLoop = m.loop >= 0 && i >= m.loop && (m.rel < 0 || i < m.rel || m.loop >= m.rel), rel = m.rel >= 0 && i >= m.rel;
       g.fillStyle = rel ? shade(col, -0.45) : inLoop ? shade(col, 0.25) : col;
       g.fillRect(x, Math.min(y, y0), Math.max(1, sw - 1), Math.max(1.5, Math.abs(y0 - y)));
-      if (sw >= 11 && G.key !== 'vol') { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 8px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
+      if (sw >= 11 && G.key !== 'vol') { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
     }
     // loop / release marks
     const my = gh + 1;
@@ -455,13 +455,13 @@ class Panel {
       const x0 = xv(a), x1 = xv(b);
       g.fillStyle = k === this.S.layer ? shade(I.color, sh) : rgba(I.color, 0.28 + 0.15 * k / Math.max(1, nl - 1));
       g.fillRect(x0, 6, x1 - x0 - 1, H - 22);
-      g.fillStyle = k === this.S.layer ? '#0b0f15' : '#dfe6ef'; g.font = '700 12px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+      g.fillStyle = k === this.S.layer ? '#0b0f15' : '#dfe6ef'; g.font = '700 14px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
       if (x1 - x0 > 26) g.fillText((L.name || '#' + (k + 1)).slice(0, Math.floor((x1 - x0) / 7)), x0 + 5, 6 + (H - 22) / 2);
       if (k > 0) { g.fillStyle = '#fff'; g.fillRect(x0 - 1.5, 2, 3, H - 14); }
     });
     // the velocity → volume curve of the selected zone
     this.drawCurve(g);
-    g.fillStyle = '#6f7b8c'; g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#6f7b8c'; g.font = '600 10.5px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic';
     for (const v of [0, 32, 64, 96, 127]) { if (Ls.some((L, k) => k > 0 && Math.abs(L.from - v) < 12)) continue; g.fillText(String(v), Math.min(W - 18, xv(v) - 4), H - 3); }
     for (let k = 1; k < nl; k++) { g.fillStyle = '#e6edf5'; g.fillText(String(Ls[k].from), xv(Ls[k].from) - 6, H - 3); }
   }

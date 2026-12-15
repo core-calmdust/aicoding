@@ -6,7 +6,7 @@
    the selected instrument's layer borders are drawn across the lane, so a velocity is seen as the sound it chooses. */
 (function () {
 'use strict';
-const KEYW = 66, RULER = 24;
+const KEYW = 72, RULER = 26;
 const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
 // a lane name cut to the key column's width, with an ellipsis
 function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -51,7 +51,7 @@ class Roll {
   drawErr(e) {
     try {
       const g = this.g, d = devicePixelRatio || 1; g.setTransform(d, 0, 0, d, 0, 0);
-      g.fillStyle = '#0d1117'; g.fillRect(0, 0, this.cv._w, 60); g.fillStyle = '#ff8f80'; g.font = '13px monospace';
+      g.fillStyle = '#0d1117'; g.fillRect(0, 0, this.cv._w, 60); g.fillStyle = '#ff8f80'; g.font = '15px monospace';
       g.fillText('draw error: ' + String(e && e.message || e).slice(0, 160), 12, 24);
       g.fillText(String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ').slice(0, 200), 12, 44);
     } catch (e2) {}
@@ -191,7 +191,7 @@ class Roll {
     }
     // notes
     const P = this.app.proj(), sel = S.sel;
-    g.font = '600 11.5px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle';
+    g.font = '600 13px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle';
     const echo = this.echo();
     for (const n of this.visible(this.shown(), tA, tB)) {
       const r = R.row(n.p); if (r < r0 - 1 || r > r1 + 1) continue;
@@ -218,7 +218,7 @@ class Roll {
     if (R.n === 128 && ch.kind !== 'dpcm') this.drawArps(g, P, R, r0, r1, zy, tA, tB, cl);
     // the places' tags (drag: move the place · Ctrl/Alt-drag: a linked copy · click: select its notes)
     this.tags = [];
-    g.font = '700 11.5px Outfit, system-ui'; g.textBaseline = 'middle';
+    g.font = '700 13px Outfit, system-ui'; g.textBaseline = 'middle';
     for (const L of links) L.at.forEach((a, k) => {
       const col = LINKC[L.id % LINKC.length], D = this.drag, live = D && D.type === 'place' && D.L === L && D.k === k && D.b != null && D.b !== a;
       const lab = CS.links.name(L) + ' ' + (k + 1) + '/' + L.at.length, tw = g.measureText(lab).width + 14;
@@ -236,7 +236,7 @@ class Roll {
     });
     if (echo) {   // which part this channel repeats
       const tx = T('echoFrom', { s: (CS.CH.find(c => c.id === echo.src) || {}).short || echo.src });
-      g.font = '700 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
+      g.font = '700 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
       g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, KEYW + 8, RULER + 8, tw, 22, 6); g.fill();
       g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, KEYW + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
       g.fillStyle = '#e6ebf2'; g.textBaseline = 'middle'; g.fillText(tx, KEYW + 17, RULER + 19.5);
@@ -259,28 +259,28 @@ class Roll {
         const b = isBlack(p), on = lit === p;
         if (!b) { g.fillStyle = on ? '#5ee0c0' : '#d9dee6'; g.fillRect(0, y, KEYW - 1, zy); if (((p % 12) === 0 || (p % 12) === 5)) { g.fillStyle = '#9aa2ad'; g.fillRect(0, y + zy - 1, KEYW - 1, 1); } }
         else { g.fillStyle = on ? '#5ee0c0' : '#1a1f28'; g.fillRect(0, y, KEYW * 0.6, zy); g.fillStyle = '#b9c0ca'; g.fillRect(KEYW * 0.6, y + zy / 2, KEYW * 0.4 - 1, 1); }
-        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 10.5px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
+        if (!b) { g.fillStyle = on ? '#123' : '#59606b'; g.font = '600 12px Outfit, system-ui'; if (p % 12 === 0 || zy >= 15) { g.fillText(CS.noteName(p), KEYW - 26, y + zy / 2); } }
       } else {
         g.fillStyle = lit === p ? '#5ee0c0' : r % 2 ? '#141922' : '#1a202a'; g.fillRect(0, y, KEYW, zy - 1);
-        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 11.5px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
+        g.fillStyle = lit === p ? '#012' : '#aab4c3'; g.font = '600 13px Outfit, system-ui'; g.fillText(fitText(g, R.label(r), KEYW - 10), 6, y + zy / 2);
       }
     }
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, RULER, 1, H);
     // ruler
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, RULER - 1, W, 1);
-    g.font = '600 12px Outfit, system-ui'; g.fillStyle = '#8b97a8';
+    g.font = '600 14px Outfit, system-ui'; g.fillStyle = '#8b97a8';
     const bstep = bar * this.zx < 34 ? (bar * this.zx < 12 ? 8 : 4) : 1;
     for (let b = Math.max(-1, Math.floor(this.stepX(tm, tA) / song.bar)); this.atX(tm, b * song.bar) <= tB; b++) {
       const x = this.tx(this.atX(tm, b * song.bar)); if (x < KEYW - 2) continue;
       g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(Math.round(x), b % bstep ? 16 : 8, 1, RULER - (b % bstep ? 16 : 8));
       if (b % bstep === 0) { g.fillStyle = '#9aa6b8'; g.fillText(String(b + 1), x + 4, 10); }
     }
-    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 10.5px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 12px Outfit, system-ui'; }
+    for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < KEYW || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 12px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 14px Outfit, system-ui'; }
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= KEYW - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
     { const xl = this.tx(song.len); if (xl >= KEYW - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
     if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
     g.fillStyle = '#10151d'; g.fillRect(0, 0, KEYW, RULER);
-    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 12.5px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
+    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
   }
   // the arp offsets a note group plays, frame by frame over its length (macro release is not followed: the editor's look)
   arpFrames(L, chord, d) {
@@ -363,7 +363,7 @@ class Roll {
     }
     // the layer names, at the keyboard's place
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
-    g.font = '600 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+    g.font = '600 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
     if (I) I.layers.forEach((L, k) => {
       const a = L.from, b = k + 1 < I.layers.length ? I.layers[k + 1].from - 1 : 127;
       const nl = I.layers.length, sh = nl > 1 ? -0.35 + 0.7 * k / (nl - 1) : 0;
