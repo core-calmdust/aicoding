@@ -67,6 +67,10 @@ class Panel {
       const lc = h('em', '', String(I.layers.length)); lc.title = T('layers');
       row.append(sw, nm, lc);
       row.onclick = () => { this.S.inst = k; this.S.layer = 0; this.app.instPicked(); };
+      // dragged onto the articulation map: its sound goes into a zone of the instrument being edited (dropOnZones)
+      row.draggable = true; row.title = T('layDragHint');
+      row.ondragstart = e => { this.dragInst = k; e.dataTransfer.setData('text/x-b8-inst', String(k)); e.dataTransfer.effectAllowed = 'copy'; row.classList.add('dragging'); };
+      row.ondragend = () => { this.dragInst = null; this.dropV = null; row.classList.remove('dragging'); this.drawZones(); };
       ul.append(row);
     });
     if (!shown) ul.append(h('div', 'iempty', T('noInstFam')));
@@ -459,6 +463,13 @@ class Panel {
       if (x1 - x0 > 26) g.fillText((L.name || '#' + (k + 1)).slice(0, Math.floor((x1 - x0) / 7)), x0 + 5, 6 + (H - 22) / 2);
       if (k > 0) { g.fillStyle = '#fff'; g.fillRect(x0 - 1.5, 2, 3, H - 14); }
     });
+    // an instrument being dragged over the map: the zone it would land in, and the velocity it would split at
+    if (this.dropV != null) {
+      let k = 0; for (let i = 0; i < nl; i++) if (this.dropV >= Ls[i].from) k = i;
+      const x0 = xv(Ls[k].from), x1 = xv(k + 1 < nl ? Ls[k + 1].from : 128), x = xv(this.dropV);
+      g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(x0 + 1, 7, x1 - x0 - 3, H - 24); g.setLineDash([]);
+      g.fillStyle = '#5ee0c0'; g.fillRect(x - 1, 2, 2, H - 14); g.lineWidth = 1;
+    }
     // the velocity → volume curve of the selected zone
     this.drawCurve(g);
     g.fillStyle = '#6f7b8c'; g.font = '600 10.5px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic';
@@ -488,6 +499,29 @@ class Panel {
       Ls[drag].from = Math.max(lo, Math.min(hi, vAt(e))); this.drawZones(); this.app.instTouched();
     });
     cv.addEventListener('pointerup', () => { if (drag != null) { drag = null; this.app.commitInst(); } });
+    // an instrument from the list dropped here: a zone takes its sound (replaced, or a new zone split off at the velocity)
+    cv.addEventListener('dragover', e => { if (this.dragInst == null) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; const v = vAt(e); if (v !== this.dropV) { this.dropV = v; this.drawZones(); } });
+    cv.addEventListener('dragleave', () => { if (this.dropV != null) { this.dropV = null; this.drawZones(); } });
+    cv.addEventListener('drop', e => { if (this.dragInst == null) return; e.preventDefault(); e.stopPropagation(); const src = this.dragInst, v = vAt(e); this.dragInst = null; this.dropV = null; this.drawZones(); this.dropOnZones(src, v, e.clientX, e.clientY); });
+  }
+  // the choices for an instrument dropped on the map at velocity v: replace the zone there, or split it at v and put
+  // the sound above or below
+  dropOnZones(src, v, cx, cy) {
+    const P = this.app.proj(), I = this.inst(), J = P.insts[src]; if (!I || !J) return;
+    const Ls = I.layers; let k = 0; for (let i = 0; i < Ls.length; i++) if (v >= Ls[i].from) k = i;
+    const a = Ls[k].from, b = k + 1 < Ls.length ? Ls[k + 1].from : 128, cut = Math.max(a + 1, Math.min(b - 1, v));
+    const JL = J.layers[CS.layerOf(J, v)], name = (J.name + (J.layers.length > 1 && JL.name ? ' ' + JL.name : '')).slice(0, 16);
+    const zone = Ls[k].name || '#' + (k + 1);
+    const take = from => { const c = CS.clone(JL); c.from = from; c.name = name; return c; };
+    const m = document.getElementById('menu'); m.innerHTML = '';
+    const item = (label, fn, off) => { const btn = h('button', 'row', '<span>' + label + '</span>'); btn.disabled = !!off; btn.onclick = () => { m.hidden = true; fn(); }; m.append(btn); };
+    const esc = x => String(x).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'));
+    m.append(h('div', 'mh', esc(J.name) + ' → ' + esc(I.name)));
+    item(T('layReplace', { z: esc(zone) }), () => this.app.editProj(() => { Ls[k] = take(a); this.S.layer = k; }));
+    item(T('layAbove', { v: cut }), () => this.app.editProj(() => { Ls.splice(k + 1, 0, take(cut)); this.S.layer = k + 1; }), b - a < 2);
+    item(T('layBelow', { v: cut }), () => this.app.editProj(() => { const c = take(a); Ls[k].from = cut; Ls.splice(k, 0, c); this.S.layer = k; }), b - a < 2);
+    m.style.left = m.style.top = '0px'; m.hidden = false; const r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(innerWidth - r.width - 8, cx - 20)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 8, cy + 8)) + 'px';
   }
   splitLayer() {
     const I = this.inst(), k = this.S.layer, Ls = I.layers, a = Ls[k].from, b = k + 1 < Ls.length ? Ls[k + 1].from : 128;
