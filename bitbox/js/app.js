@@ -476,7 +476,7 @@ function artFor(e) {
   };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
-    alpha: !!e.alpha,   // an alpha (games.js): the ALPHA mark on its cabinet (js/alpha.js)
+    alpha: e.pre ? 'pre' : e.alpha ? 'alpha' : false,   // games.js pre / alpha: the PRE-ALPHA / ALPHA mark on its cabinet (js/alpha.js)
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
     // and its print fonts and pictures have arrived. A game not being loaded is printed with the stand-ins at once)

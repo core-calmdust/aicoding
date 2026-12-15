@@ -420,7 +420,7 @@ function build(main, lod = 0) {
     if (art.alpha && window.BBAlpha) {
       const ah = ALPHA_SIDE.h * k, ax = X(C.bk + ALPHA_SIDE.z), ay = Y(y0 + ALPHA_SIDE.y);
       g.save(); path(); g.clip(); if (s === 'R') { g.translate(ax * 2, 0); g.scale(-1, 1); }
-      window.BBAlpha.badge(g, ax, ay, ah, -0.1); g.restore();
+      window.BBAlpha.badge(g, ax, ay, ah, -0.1, art.alpha); g.restore();
     }
     noise(g, w, h, 2600, 0.04);
   }, { lod: LOD_BIG });
@@ -518,7 +518,7 @@ function build(main, lod = 0) {
   sp.rotation.x = -(Math.PI / 2 - spAng); sp.position.set(0, top + 0.27, (C.mqz + 0.08) / 2 - 0.04); cab.add(sp);
   logoDecal(sp, 74 / 128 * spLen, (14 / 128) * spLen, 1);   // the logo between the speakers (the sheet keeps the words under it)
   const mqH = C.roof - 0.26 - (top + 0.56), mqY = top + 0.56 + mqH / 2;
-  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); if (art.alpha && window.BBAlpha) window.BBAlpha.sash(g, w, h, h * 0.34); }, { lod: LOD_BIG });
+  const mqTex = canvasTex(Math.round(1536 * Q), Math.round(1536 * Q * mqH / bw), (g, w, h) => { if (art.marquee) art.marquee(g, w, h); if (art.alpha && window.BBAlpha) window.BBAlpha.sash(g, w, h, h * 0.34, art.alpha); }, { lod: LOD_BIG });
   const lit = new THREE.MeshBasicMaterial({ map: mqTex, toneMapped: false });
   const mq = new THREE.Mesh(new THREE.BoxGeometry(bw, mqH, 0.5), [lamIn, lamIn, lamIn, lamIn, lit, lamIn]);
   mq.position.set(0, mqY, C.mqz - 0.3); cab.add(mq);
@@ -608,8 +608,8 @@ function build(main, lod = 0) {
     if (art.front) { g.save(); art.front(g, w / 2, ny + nh / 2, w - 1.2 * k, nh); g.restore(); }
     // an alpha's sticker beside the coin entry (js/alpha.js), as large as the room between it and the pinstripe allows
     if (art.alpha && window.BBAlpha) {
-      const room = bw / 2 - CW / 2 - 0.16 - 0.28, ah = Math.min(0.62, room / 3.45);
-      window.BBAlpha.badge(g, w / 2 + (CW / 2 + 0.1 + room / 2) * k, (COIN * flen + CH * 0.42) * k, ah * k, -0.1);
+      const room = bw / 2 - CW / 2 - 0.16 - 0.28, ah = Math.min(0.62, room / (3.45 * window.BBAlpha.ratio(art.alpha) / window.BBAlpha.ratio('alpha')));
+      window.BBAlpha.badge(g, w / 2 + (CW / 2 + 0.1 + room / 2) * k, (COIN * flen + CH * 0.42) * k, ah * k, -0.1, art.alpha);
     }
     noise(g, w, h, 1800, 0.04);
   }, { lod: LOD_BIG });

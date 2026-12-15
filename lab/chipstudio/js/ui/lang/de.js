@@ -411,5 +411,8 @@ T.add('de', {
 "secDelBars": "Mit seinen Takten löschen (alle Spuren)",
 "secAuto": "Abschnitte automatisch finden",
 "secAutoDone": "In {n} Abschnitte geteilt",
-"helpSec": "<b>Abschnitte</b> (die Leiste unter den Taktnummern): Intro, Refrain usw. Zu Beginn werden sie aus dem Song erkannt. Zum Verschieben auf einen anderen Takt ziehen (der Song macht Platz, nichts wird überschrieben), mit Strg / Alt kopieren. Klick wählt den ganzen Abschnitt, Doppelklick benennt um, Rechtsklick für Namen, Farbe, Duplizieren, Löschen."
+"helpSec": "<b>Abschnitte</b> (die Leiste unter den Taktnummern): Intro, Refrain usw. Zu Beginn werden sie aus dem Song erkannt. Zum Verschieben auf einen anderen Takt ziehen (der Song macht Platz, nichts wird überschrieben), mit Strg / Alt kopieren. Klick wählt den ganzen Abschnitt, Doppelklick benennt um, Rechtsklick für Namen, Farbe, Duplizieren, Löschen.",
+"gripHelp": "Ecke ziehen, um Breite und Höhe zu ändern (eine Seitenleiste ganz zuschieben klappt sie ein, Doppelklick setzt zurück)",
+"regNew": "Neue Region (Auswahl)",
+"helpReg": "<b>Regionen</b>: Mit der Stift-Taste (anfangs Rechtsklick) auf einer leeren Stelle ziehen erzeugt eine neue Region. Klick auf eine Region wählt sie ganz, gleich weiterziehen verschiebt sie. Mit dem Radierer klicken löscht Region und Noten."
 });
