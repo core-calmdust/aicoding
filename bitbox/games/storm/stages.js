@@ -14,7 +14,7 @@ window.StormStages = [
     pond: { x: 172, y: 120, rx: 44, ry: 26 },
     props: [{ k: 'tree', x: 120, y: 62 }, { k: 'tree', x: 300, y: 70 }, { k: 'rock', x: 96, y: 168 }, { k: 'bush', x: 230, y: 92 }, { k: 'tree', x: 40, y: 214 }, { k: 'rock', x: 214, y: 160 }],
     wolves: [{ at: 0.22, side: 'r' }, { at: 0.45, side: 'l' }, { at: 0.7, side: 'b' }] },
-  { name: 'CRAG TOP', sub: 'THE WIND RISES', theme: 'crag', time: 100, sheep: 14, quota: 11,
+  { name: 'CRAG TOP', sub: 'THE WIND RISES', theme: 'crag', time: 110, sheep: 14, quota: 10,
     pen: { x: 124, y: 92, w: 76, h: 60, gate: 't', g0: 144, g1: 180 },
     flock: [{ x: 160, y: 200, r: 18, n: 6 }, { x: 44, y: 150, r: 14, n: 4 }, { x: 282, y: 146, r: 14, n: 4 }], dog: { x: 300, y: 214 },
     props: [{ k: 'rock', x: 60, y: 80 }, { k: 'rock', x: 262, y: 104 }, { k: 'rock', x: 96, y: 150 }, { k: 'rock', x: 236, y: 172 }, { k: 'tree', x: 28, y: 214 }, { k: 'tree', x: 296, y: 214 }, { k: 'bush', x: 160, y: 66 }, { k: 'rock', x: 300, y: 60 }],
