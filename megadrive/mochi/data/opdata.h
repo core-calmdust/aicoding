@@ -11,7 +11,7 @@ typedef struct { const u16 *pal; u16 nbg, f0, nfr; u32 bgz, mapz, sz, mz; const 
 #define OP_KCH 24
 #define OP_WIN 2048
 #define OP_MAXBG 433
-#define OP_MAXKING 168
+#define OP_MAXKING 180
 #define OP_MAXFR 80
 #define OP_MAXE 17
 #define OP_MAXM 680

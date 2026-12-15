@@ -675,8 +675,8 @@ static __attribute__((noinline)) void draw_clear(void) {   /* (not inlined: each
   /* the sprites: their tiles up under the shadow (the play's sprites are no longer drawn), Pyon's frames ahead */
   if (t == 30) { spr_reserve_end(BT_CL_NSPR); vdp_dma_vram(CL_SV * 32, BT_CL_SPR, 24 * 16); }
   else if (t == 31) vdp_dma_vram((CL_SV + 24) * 32, BT_CL_SPR + 24 * 8, (BT_CL_NSPR - 24) * 16);
-  else if (t == 34) spr_preload(F_PY_BANZAI1_X2); else if (t == 35) spr_preload(F_PY_BANZAI0_X2);   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
-  if (t > 40) spr_frame((t >> 4) & 1 ? F_PY_BANZAI0_X2 : F_PY_BANZAI1_X2, BT_CL_PYX - 6, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);   /* banzai (20 wide: 2 px left at ×2) */
+  else if (t >= 34 && t <= 37) spr_preload(F_PY_BANZAI0_X2 + (t - 34));   /* (ahead, on quiet frames: a frame's hunt for room costs ~60 lines) */
+  if (t > 40) spr_frame(F_PY_BANZAI0_X2 + ((t >> 3) & 3), BT_CL_PYX - 4, BT_CL_PYY - BT_CL_HOP[t & 511], SF_PRI);   /* banzai: the paws pump over 4 frames (16 wide) */
   /* the PAID seal's sparkles, the stamp coming down on this stage's debt, the debts paid (red) */
   if (S.clearT && t >= S.clearT + 6 && t < S.clearT + 30) {
     const s8 *p = BT_CL_SPK + (u16)mulu16(S.stage, 480) + (u16)mulu16(t - S.clearT - 6, 20);
@@ -1280,6 +1280,7 @@ static void draw_overlays(void) {
     if (ov_id == OV_INTRO || ov_id == OV_CLEAR) spr_flush_cache();   /* (the cache's end back to the play) */
     if (ov_id == OV_GAMEOVER) go_reset();   /* (the line scroll and the shake off: the next game's play) */
     if (ov_id == OV_CONT) { go_shy = 0; spr_flush_cache(); }   /* (the cache's end back to the play) */   /* (the cache's end back to the play) */
+    if (ov_id == OV_READY && ov_vis == 2) bt_cov.on = 0;   /* (the scroll rolled itself up: nothing to give back) */
     if (want == OV_READY && bt_cov.on) BV.unc = 1; else { BV.unc = 0; bt_uncover(); }
     ov_close(&ov, &ov_id);
   }
@@ -1287,12 +1288,13 @@ static void draw_overlays(void) {
   switch (want) {
     case OV_INTRO: draw_intro(); break;
     case OV_READY:
-      /* READY!: its tiles made ahead (tools/between.js; drawn here it cost ~400 lines, the frame the stage card or a life
-         lost hands over to it), a DMA from the ROM; the canvas only for its map (blinking) and to keep the play off it */
+      /* READY! (game.js drawReady): the King's scroll unrolls, READY! drops in, the GO seal stamps, it rolls up again; a
+         planned screen (tools/between.js PL_READY: its tiles go up ahead, a frame's worth at a time). After CONTINUE the
+         play's cells are still being given back (bt_uncover_step): the scroll waits for them, its frames as late */
       if (ov_id != OV_READY && closed) break;   /* (the frame a screen hands over is busy enough: READY! the next) */
-      if (ov_id != OV_READY) { u16 k; ov_open(&ov, BT_READY_BOX, VT_TEXT, ov_ram, 1); ov_id = OV_READY;
-        for (k = 0; k < BT_READY_N; k++) { ov.tpal[k] = 2; ov.dirty[k] = 0; } ov.anyd = 0; vdp_dma_vram(VT_TEXT * 32, BT_READY_T, BT_READY_N * 16); ov_vis = 0; }
-      { u8 vis = ((S.t >> 3) % 4) != 3; if (vis != ov_vis) { ov_vis = vis; if (vis) { ov.mapdirty = 1; cv_flush(&ov); } else cv_hide(&ov); } else if (vis) cv_flush(&ov); }
+      if (ov_id != OV_READY) { ov_id = OV_READY; ov_vis = 0; }
+      if (!ov_vis && !BV.unc) { ov_vis = 1; ov_key = S.t; bt_cover(BT_RD_CX, BT_RD_CY, BT_RD_CW, BT_RD_CH); pl_p = BT_READY_PL; }
+      if (ov_vis) { pl_run(&pl_p, (s16)(S.t - ov_key + 1)); if (pl_p[0] == 0x7FFF) ov_vis = 2; }   /* (2: rolled up, the play's cells all back) */
       break;
     case OV_TCLEAR:
       if (ov_id != OV_TCLEAR) { banner_open(&ov, &ov_id, OV_TCLEAR, "TUTORIAL CLEAR!", PC('m'), -16, 0); ov_key = 0; }
@@ -1353,7 +1355,7 @@ static void draw_player(s16 wx) {
     }
     if (S.fanT == 0 && P->st != ST_LAD && P->st != ST_POLE && (S.pow > 120 || ((S.frame >> 2) & 1))) spr_frame(F_FAN_ICO, x - (P->face > 0 ? 11 : -3), y - 15, 0);
   }
-  if (S.mode == M_CLEAR) { u8 up = (S.t >> 4) & 1; spr_frame(up ? F_PY_BANZAI0 : F_PY_BANZAI1, x - 10, y - 16 - up, fl); return; }   /* banzai on the moon (20 wide) */
+  if (S.mode == M_CLEAR) { u8 bz = (S.t >> 3) & 3; spr_frame(F_PY_BANZAI0 + bz, x - 8, y - 16 - (bz == 2), fl); return; }   /* banzai on the moon: the paws pump (16 wide) */
   else if (P->st == ST_LAD || P->st == ST_POLE) f = F_PY_CLIMB0 + (udiv16((u16)PX(P->y), 6) & 1);   /* (on a ladder y >= 0) */
   else if (S.fanT > 0) f = F_PY_FAN;
   else if (P->st == ST_AIR) f = P->vy < 0 ? F_PY_JUMP : F_PY_FALL;

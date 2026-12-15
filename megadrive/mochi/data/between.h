@@ -20,6 +20,7 @@ extern const u16 BT_CLEAR_PL[];
 extern const u16 BT_SEAL_PL[];
 extern const u16 BT_SEALPRE_PL[];
 extern const u16 BT_THEEND_PL[];
+extern const u16 BT_READY_PL[];
 extern const u16 BT_INEN_PL[];
 extern const u16 BT_INJA_PL[];
 extern const u16 BT_PLAQUE_PL[];
@@ -462,7 +463,8 @@ extern const u8 BT_CRN1[200];
 #define BT_CRN 200
 #define BT_PASTDUE_X 138
 #define BT_PASTDUE_Y 79
+#define BT_RD_CX 5
+#define BT_RD_CY 8
+#define BT_RD_CW 30
+#define BT_RD_CH 8
 #endif
-extern const u32 BT_READY_T[];
-#define BT_READY_BOX 101, 88, 118, 26
-#define BT_READY_N 64

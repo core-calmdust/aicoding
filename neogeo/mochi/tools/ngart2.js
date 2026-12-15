@@ -11,7 +11,6 @@ const text = (s, x, y, c, sc, a) => D.text(s, x, y, c, { a: a || 'c', s: sc || 1
 /* ---- banners: a black box framed in the text's colour (game.js banner, 26 tall) ---- */
 const bannerAt = (txt, c, y) => { const w = tw(txt, 2) + 24, x = 160 - Math.floor(w / 2); D.rect(x, y, w, 26, '0'); D.frame(x, y, w, 26, c); text(txt, 160, y + 6, c, 2); };
 const banner = (txt, c, dy) => bannerAt(txt, c, 104 + (dy || 0) - 16);
-scr('bn_ready', () => banner('READY!', 'm', 0));
 scr('bn_tclear', () => banner('TUTORIAL CLEAR!', 'm', -16));
 scr('tx_pick', () => text('NOW PICK A MODE AND PLAY!', 160, 120, '7'));
 scr('bn_clear', () => banner('STAGE CLEAR!', 'm', -16));

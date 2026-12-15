@@ -235,7 +235,7 @@ static void draw_player(s16 wx) {
     }
     if (S.fanT == 0 && P->st != ST_LAD && P->st != ST_POLE && (S.pow > 120 || ((S.frame >> 2) & 1))) spr_frame(F_FAN_ICO, x - (P->face > 0 ? 11 : -3), y - 15, 0);
   }
-  if (S.mode == M_CLEAR) { u8 up = (S.t >> 4) & 1; spr_frame(up ? F_PY_BANZAI0 : F_PY_BANZAI1, x - 10, y - 16 - up, fl); return; }   /* banzai on the moon (20 wide) */
+  if (S.mode == M_CLEAR) { u8 bz = (S.t >> 3) & 3; spr_frame(F_PY_BANZAI0 + bz, x - 8, y - 16 - (bz == 2), fl); return; }   /* banzai on the moon: the paws pump (16 wide) */
   else if (P->st == ST_LAD || P->st == ST_POLE) f = F_PY_CLIMB0 + (udiv16((u16)PX(P->y), 6) & 1);
   else if (S.fanT > 0) f = F_PY_FAN;
   else if (P->st == ST_AIR) f = P->vy < 0 ? F_PY_JUMP : F_PY_FALL;

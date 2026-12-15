@@ -27,6 +27,9 @@ module.exports = function (X) {
   const frame = (name, im, ox, oy) => N.addFrame(name, im, ox || 0, oy || 0);
   const scr = (name, dy, fn) => frame(name, draw(dy, fn));
   const def = (k, v) => { C.h += `#define ${k} ${v}\n`; };
+  /* ---------------- READY!: the King's scroll unrolling, its letters dropping in, the GO seal (game.js drawReady), one frame
+     for each of its 71 frames (F_READY0 + t; the paper's tiles are shared between them) ---------------- */
+  for (let t = 0; t <= 70; t++) scr('ready' + t, -16, () => game('en').drawReady(t));
   const fidName = n => 'F_' + n.replace(/@/g, '_R').replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
 
   /* ---------------- reveals: a line of text that types out ---------------- */

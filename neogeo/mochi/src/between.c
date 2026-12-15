@@ -109,8 +109,8 @@ void bt_clear(void) {
     u8 nod = (t > 60 && t < 140) || (ct && t >= ct + 6 && t < ct + 60);
     spr_frame(nod && ((t >> 3) & 1) ? F_CD_KING1 : F_CD_KING0, x1 - 46, BT_CL_KINGY, 0);
     spr_frame(F_BT_CL_SK0 + (t < 56 ? 0 : t - 56 > 24 ? 24 : t - 56), x0 - 20, 0, 0);
-    { s16 hop = (t >> 4) & 1 ? bob(t, 8344, 3) : 0; if (hop > 0) hop = -hop;
-      spr_frame((t >> 4) & 1 ? F_PY_BANZAI0_X2 : F_PY_BANZAI1_X2, x0 + 10, BT_CL_PYY + hop, 0); }   /* banzai (20 wide: 2 px left at ×2) */
+    { static const s8 HOP[32] = {0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-1,-2,-2,-2,-3,-3,-3,-3,-3,-2,-2,-2,-1,-1,0,0,0,0};   /* (screens.js drawClear: -round(max(0, sin(((t % 32) - 12) / 16 pi)) * 3)) */
+      spr_frame(F_PY_BANZAI0_X2 + ((t >> 3) & 3), x0 + 12, BT_CL_PYY + HOP[t & 31], 0); }   /* banzai: the paws pump over 4 frames */
   }
   for (i = 0; i < 6; i++) { s16 j = (s16)t - (36 + i * 3); if (j <= 0) continue; if (j > 14) j = 14;
     if (hw >= 140) spr_frame(F_BT_CL_G0 + i, BT_CL_X0 + i * 24, BT_CL_LY + CD_DROP[j], 0);   /* (open: nothing to cut) */
