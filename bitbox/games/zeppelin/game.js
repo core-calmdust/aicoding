@@ -33,7 +33,7 @@ const FIX_T = 210;                                             // a repair: 3.5 
 // shots shrinks and, from the 2面 on, the shells fly a little faster
 // the 2nd round on: the guns of the way fire this much more often, more of the small planes shoot, and twice; their
 // return fire comes more often (こあ2 2026-12-14「2周目はもう少し敵が球を多く打つように」)
-const LOOP_FIRE = [0.5, 0.55, 0.74, 0.72, 0.76], LOOP_SHOOT = 0.32, LOOP_RET = 0.6;   // (LOOP_FIRE by stage: the early stages fire little, so they gain the most)
+const LOOP_FIRE = [0.5, 0.55, 0.74, 0.72, 0.76], LOOP_SHOOT = 0.32, LOOP_RET = 0.5;   // (LOOP_FIRE by stage: the early stages fire little, so they gain the most)
 const STAGE_FIRE = [1.05, 0.86, 0.76, 0.6, 0.54], STAGE_BV = [1, 1.03, 1.06, 1.12, 1.16];
 const DMG = { ebul: 6, ebulB: 7, shard: 4, bomb: 14, flak: 8, ram: 7, bolt: 16, big: 12 };
 
@@ -575,9 +575,9 @@ const G = {
       case 'hor': for (let i = 0; i < (opt || 2); i++) mk('hornet', wx + 10 + i * 34, -14 - i * 6, { st: 'in', delay: i * 24 }); return;
       case 'gyro': mk('gyro', wx, y, { hx: opt || 230, st: 'in' }); return;
       case 'kite': mk('kite', wx, y); return;
-      case 'flak': mk('flak', wx, SC.groundY(this.def()) - 5, { cd: S.stage >= 2 && !S.tut ? 22 : 70 }); return;   // stages 3–5 open fire sooner
+      case 'flak': mk('flak', wx, SC.groundY(this.def()) - 5, { cd: S.stage >= 2 && !S.tut && this.loopN() === 1 ? 22 : 70 }); return;   // stages 3–5 open fire sooner
       case 'rock': for (let i = 0; i < (opt || 3); i++) mk('rock', wx + i * 26, y + (i % 2 ? 16 : -16), { ph: i * 1.3 }); return;
-      case 'corv': mk('corv', wx + 30, y, { cd: S.stage >= 2 && !S.tut ? 26 : 80 }); return;
+      case 'corv': mk('corv', wx + 30, y, { cd: S.stage >= 2 && !S.tut && this.loopN() === 1 ? 26 : 80 }); return;
       case 'carr': mk('carr', wx + 10, y, { item: opt || 'P' }); return;
       case 'man': S.men.push({ x: S.cam + 200 + (S.si * 37) % 90, y: -22, vx: 0, vy: 0.32, t: 0, fall: 0 }); return;
       case 'bolt': S.bolts.push({ sx: opt || 200, t: 0 }); Chip.sfx('charge'); return;
@@ -589,7 +589,8 @@ const G = {
     const sx = e.x - S.cam, on = sx > 8 && sx < SW - 8;
     // stages 3–5 open fire sooner (こあ2 2026-12-15「3〜5面：敵の弾の撃ち始めがもっと早くて良い（先に殲滅したら弾があまり出ない）」):
     // the first shot comes a few frames after the enemy shows on the screen, not after its timer from the spawn point
-    const early = S.stage >= 2 && !S.tut; if (on) e.ot = (e.ot || 0) + 1;
+    const early = S.stage >= 2 && !S.tut && this.loopN() === 1; if (on) e.ot = (e.ot || 0) + 1;   // (the 1st round only: from the 2nd round the way
+    // already fires more and the small planes shoot twice, and both together were too much — こあ2 2026-12-15「2周目の難易度が爆上がり、アーケードともにちょっと抑えて」)
     switch (e.k) {
       case 'gnat': {
         if (e.path === 'wave') { e.vx = -1.25; e.vy = Math.cos(e.t / 16 + e.ph) * 1.2; }
