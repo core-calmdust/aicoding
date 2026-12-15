@@ -12,6 +12,7 @@ BB.defSprites(window.GhostSprites);
 // the stage (こあ 2026-12-15「各ステージおばけを全部倒したら星5」→「全ステージそのスタイルで」); a ghost counts once,
 // however often it is caught again after a miss, and the boss's own ghosts and ARCADE's extra peekaboos are not in it
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
+const TK_ALL = 5000;   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
 const PAL = BB.PAL;
@@ -922,7 +923,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); ST.setSpeeds(this.L, S.tut || S.bonusRun ? 1 : S.round, this.easy());
-    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.uniq = 0; S.gotG = new Array(this.L.total || 0).fill(0); S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.tkFx = null; S.caught = 0; S.uniq = 0; S.gotG = new Array(this.L.total || 0).fill(0); S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
     if (S.tut) {   // a lesson starts at once, its music running on
       const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
       Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
@@ -1000,7 +1001,10 @@ const G = {
       if (S.got[i]) return;
       if (Math.abs(it.x - C.x) < 14 && it.y > C.y - 34 && it.y < C.y + 4) {
         S.got[i] = 1;
-        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's'); }   // each ticket is 100 at the station
+        if (it.k === 'tk') { S.tickets++; S.tchain = S.tchainT > 0 ? Math.min(11, S.tchain + 1) : 0; S.tchainT = 50; Chip.sfx('tk' + S.tchain); this.sparks(it.x, it.y, 3, 's');
+          // every ticket a ride can take (stages.js L.tkMax): ALL TICKETS, paid at the station (shown now, as the ghost tiers)
+          if (this.allTk() && !S.tkFx) { S.tkFx = { f: Math.max(S.frame, S.tierFx && S.tierFx.f + 120 > S.frame ? S.tierFx.f + 120 : 0) };   // (after a ghost plaque still up)
+            Chip.sfx('tier'); this.sparks(it.x, it.y, 24, 's'); } }   // each ticket is 100 at the station
         else if (it.k === 'bat') { if (S.tut) S.tut.bat = 1; S.bat = Math.min(100, S.bat + 35); Chip.sfx('battery'); S.pops.push({ x: it.x, y: it.y - 8, t: 60, n: 'POWER!', c: 'h' }); this.sparks(it.x, it.y, 10, 'h'); }
         else { this.addScore(ITEM_PTS[it.k], it.x, it.y - 10, 'm'); Chip.sfx('item'); this.sparks(it.x, it.y, 10, 'm'); }
       }
@@ -1150,7 +1154,7 @@ const G = {
     if (!S.tut && !S.bonusRun && g.gi != null && S.gotG && !S.gotG[g.gi]) {
       S.gotG[g.gi] = 1; S.uniq++;
       const k = GTIERS.findIndex((t, i) => tierN(this.L, i) === S.uniq && (i === 0 || tierN(this.L, i - 1) < S.uniq));
-      if (k >= 0) { S.tierFx = { k, p: GTIERS[k][1], f: S.frame }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); }
+      if (k >= 0) { S.tierFx = { k, p: GTIERS[k][1], f: Math.max(S.frame, S.tkFx && S.tkFx.f + 120 > S.frame ? S.tkFx.f + 120 : 0) }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); }
     }
     if (S.tut) { const d = ST.TUT[S.tut.i]; if (!d.kind || d.kind === g.k) S.tut.c++; }
     Chip.sfx('catch' + Math.min(4, S.chain - 1));
@@ -1618,6 +1622,7 @@ const G = {
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
   },
+  allTk() { const S = this.S, L = this.L; return !S.tut && !S.bonusRun && L && L.tkMax > 0 && S.tickets >= L.tkMax; },
   tally() {
     const S = this.S; if (S.bonusRun) return this.tallyBonus();
     // the station tally (ticket rows are worth 100 each here); the time bonus: every second under the stage's par is 200
@@ -1626,6 +1631,7 @@ const G = {
     if (left > 0) rows.push(['TIME BONUS', left, 200]);
     const tiers = GTIERS.filter((t, i) => (S.uniq || 0) >= tierN(this.L, i));
     if (tiers.length) rows.push(['GHOST BONUS', 1, tiers.reduce((a, t) => a + t[1], 0), tiers.length]);
+    if (this.allTk()) rows.push(['ALL TICKETS', 1, TK_ALL]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
   },
@@ -2787,7 +2793,7 @@ const G = {
     if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text(S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(L.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
-    const tf = S.tierFx && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
+    const tf = S.tierFx && S.frame >= S.tierFx.f && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
     D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : (S.uniq || 0) + '/' + L.total, 312, 8, tf >= 0 && (tf >> 2) & 1 ? 'm' : '7', { a: 'r' });
     // a ghost-count tier reached: a plaque drops under the HUD, its stars show how far up the ladder this stage is
     if (tf >= 0 && S.mode === 'play') {
@@ -2797,6 +2803,14 @@ const G = {
       for (let i = 0; i < GTIERS.length; i++) D.text('★', x + w - 48 + i * 8, yy + 5, i <= k ? 'm' : '9');
       D.text('STATION BONUS +' + S.tierFx.p, 160, yy + 16, (tf >> 2) & 1 ? 'l' : '7', { a: 'c' });
     }
+    // every ticket taken: the same plaque, in the tickets' pink (after a ghost plaque that is still up, if both come at once)
+    const kf = S.tkFx ? S.frame - S.tkFx.f : -1;
+    if (kf >= 0 && kf < 120 && S.mode === 'play') {
+      const yy = 18 + Math.min(0, kf - 8) * 3 + (kf > 104 ? (kf - 104) * -3 : 0), w = 168, x = 160 - w / 2;
+      D.rect(x, yy, w, 28, '0'); D.frame(x, yy, w, 28, (kf >> 3) & 1 ? 's' : 't');
+      D.spr('ticket', x + 8, yy + 5); D.text('ALL TICKETS!', x + 20, yy + 5, 's'); D.text(L.tkMax + '/' + L.tkMax, x + w - 8, yy + 5, 'm', { a: 'r' });
+      D.text('STATION BONUS +' + TK_ALL, 160, yy + 16, (kf >> 2) & 1 ? 'l' : '7', { a: 'c' });
+    }
     }
     // bottom: the battery, the speed, the route ahead
     const by = 228; D.rect(0, by, SW, 12, '0'); D.rect(0, by, SW, 1, '2');
@@ -2804,7 +2818,9 @@ const G = {
     D.text('BATTERY', 4, by + 3, low && (S.frame >> 3) & 1 ? 'p' : 'l');
     D.rect(64, by + 3, 62, 7, '1'); D.rect(65, by + 4, 60, 5, '2'); D.rect(65, by + 4, Math.round(60 * S.bat / 100), 5, c); D.rect(126, by + 5, 2, 3, '1');
     for (let i = 0; i < 6; i++) D.rect(65 + i * 10 + 9, by + 4, 1, 5, '1');
-    D.spr('ticket', 140, by + 4); D.text('x' + String(S.tickets).padStart(3, '0'), 150, by + 3, 's');
+    // the ticket count, and out of how many one ride can take (gold, glinting, once they are all in)
+    { const all = this.allTk(), tkf = S.tkFx && S.frame >= S.tkFx.f ? S.frame - S.tkFx.f : 999, mx = !S.tut && !S.bonusRun && L.tkMax ? L.tkMax : 0;
+      D.spr('ticket', 140, by + 4); D.text((mx ? '' : 'x') + String(S.tickets).padStart(mx ? 2 : 3, '0') + (mx ? '/' + mx : ''), 150, by + 3, all ? (tkf < 60 && (tkf >> 2) & 1 ? '7' : 'm') : 's'); }
     const sp = S.C ? S.C.vx : 1.6, n = Math.max(1, Math.min(5, Math.round((sp - 0.6) * 2)));
     D.text('SPEED', 206, by + 3, '8'); for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false });
     const pr = L.goal ? Math.max(0, Math.min(1, S.C.x / L.goal)) : 0; D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + Math.round(22 * pr), by + 4, 3, 5, 'm');
@@ -2983,10 +2999,11 @@ const G = {
       // the hole punched beside the line once it has been added (a ring of torn paper for a few frames)
       const ago = done ? (S.t - (90 + 24 * (i + 1))) : -1;
       if (done) { K.disc(lx - 6, yy + 3, 2, '1'); if (ago >= 0 && ago < 6) K.ring(lx - 6, yy + 3, 3 + (ago >> 1), 'E'); } else K.ring(lx - 6, yy + 3, 2, 'E');
-      D.text(r[0], lx, yy, done ? (r[0] === 'GHOST BONUS' ? 'u' : 'f') : 'E', { sh: false });
+      D.text(r[0], lx, yy, done ? (r[0] === 'GHOST BONUS' ? 'u' : r[0] === 'ALL TICKETS' ? 'u' : 'f') : 'E', { sh: false });
       if (r[0] === 'GHOST BONUS' && done) { D.rect(lx, yy + 8, 87, 1, 'D'); }
       if (!done) return;
       if (r[0] === 'GHOST BONUS') for (let k = 0; k < GTIERS.length; k++) D.text('★', lx + 96 + k * 8, yy, k < r[3] ? 'n' : 'E', { sh: false });
+      else if (r[0] === 'ALL TICKETS') D.text(S.tickets + '/' + this.L.tkMax, rx - 48, yy, 'F', { a: 'r', sh: false });
       else if (!stamp) D.text(r[1] + ' x ' + r[2], rx - 48, yy, 'F', { a: 'r', sh: false });
       D.text(String(r[1] * r[2]), rx, yy, 'q', { a: 'r', sh: false });
     });
