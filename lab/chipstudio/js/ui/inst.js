@@ -625,7 +625,7 @@ class Panel {
     const srcs = A.channels().filter(c => c.id !== ch.id && CS.echoOK(c.kind, ch.kind));
     const top = h('div', 'devhd');
     const q = h('i', 'hq', '?'); q.title = T('echoHelp') + '\n' + T('echoNote');
-    top.append(h('b', 'fxn', '<svg viewBox="0 0 24 24"><path d="M3 12h3M9 8v8M13 6v12M17 9v6M21 11v2"/></svg>' + T('echo')), h('span', 'kind', ch.short), h('span', 'sp'), q);
+    top.append(h('b', 'fxn', '<svg viewBox="0 0 24 24"><path d="M3 12h3M9 8v8M13 6v12M17 9v6M21 11v2"/></svg>' + T('echo')), h('span', 'kind', CS.trackName(song, ch)), h('span', 'sp'), q);
     const pw = this.led(on ? 'ON' : 'OFF', on, v => {
       const t = A.track();
       if (v) { const s0 = srcs.find(c => (song.tracks[c.id] || { notes: [] }).notes.length) || srcs[0]; if (!s0) return; t.echo = Object.assign({ delay: song.t16 * 3, taps: 1, fade: 45, tr: 0, inst: -1 }, t.echo || {}, { src: s0.id }); }
@@ -636,7 +636,7 @@ class Panel {
     if (!on) return;
     const ed = f => A.editProj(f), t16 = song.t16 || 6;
     const m = h('section', 'mod'), r0 = h('div', 'krow'), cv = h('canvas', 'taps'), redraw = () => this.drawTaps(cv, E, t16);
-    const ss = h('select'); for (const c of srcs) { const n = (song.tracks[c.id] || { notes: [] }).notes.length; const o = h('option', '', c.short + (n ? '' : ' · ' + T('empty'))); o.value = c.id; ss.append(o); }
+    const ss = h('select'); for (const c of srcs) { const n = (song.tracks[c.id] || { notes: [] }).notes.length; const o = h('option', '', CS.trackName(song, c) + (n ? '' : ' · ' + T('empty'))); o.value = c.id; ss.append(o); }
     ss.value = E.src; ss.onchange = () => ed(() => { E.src = ss.value; });
     const ls = h('label', 'nf'); ls.append(h('span', '', T('echoSrc')), ss);
     const is = h('select'); { const o = h('option', '', T('echoSame')); o.value = -1; is.append(o); } this.proj().insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== E.inst) return; const o = h('option', '', I.name); o.value = k; is.append(o); });

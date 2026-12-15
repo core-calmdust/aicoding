@@ -244,7 +244,7 @@ class Roll {
       }
     });
     if (echo) {   // which part this channel repeats
-      const tx = T('echoFrom', { s: (CS.CH.find(c => c.id === echo.src) || {}).short || echo.src });
+      const tx = T('echoFrom', { s: CS.trackName(song, CS.CH.find(c => c.id === echo.src) || { id: echo.src, short: echo.src }) });
       g.font = '700 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
       g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, KEYW + 8, RULER + 8, tw, 22, 6); g.fill();
       g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, KEYW + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();
@@ -289,7 +289,7 @@ class Roll {
     { const xl = this.tx(song.len); if (xl >= KEYW - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
     if (pos != null) { const x = this.tx(pos); if (x >= KEYW) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
     g.fillStyle = '#10151d'; g.fillRect(0, 0, KEYW, RULER);
-    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(ch.short, 8, RULER / 2);
+    g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(fitText(g, CS.trackName(song, ch), KEYW - 12), 8, RULER / 2);
   }
   // the arp offsets a note group plays, frame by frame over its length (macro release is not followed: the editor's look)
   arpFrames(L, chord, d) {
