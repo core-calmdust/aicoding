@@ -100,10 +100,11 @@ module.exports = { A, D, K, SL, W, CX, CY, R, CW, CH0, GAP, X0, Y0, GY, FY, HINT
 /* ---------------- the plaques ---------------- */
 const G = A.G, gm = Object.create(G); gm.lang = 'en'; gm.S = {};
 const strip = gm.cardStrip(), TUTN = A.TUT.length;
+// (the continues are under the window now, not on the plaques: こあ2 2026-12-15, ARCADE has NORMAL's; bitbox/games/mochi/select.js)
 const ROW = (i, n) => [
-  { name: 'EASY', ic: 'heart', l1: 'CONTINUE X 2', l2: 'GENTLE YOKAI 1 ROUND', lv: 1 },
-  { name: 'NORMAL', ic: 'heart', l1: 'CONTINUE X ' + n, l2: 'CONTINUES GROW TO 2', lv: 2 },
-  { name: 'ARCADE', ic: 'skull', l1: 'NO CONTINUE', l2: '+ KASA-OBAKE', lv: 3 },
+  { name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: 'ONE ROUND ONLY', lv: 1 },
+  { name: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET FASTER', lv: 2 },
+  { name: 'ARCADE', ic: 'skull', l1: '+ KASA-OBAKE', l2: 'FOR EXPERTS', lv: 3 },
   { name: 'TUTORIAL', ic: 'book', l1: 'LEARN BY PLAYING', l2: TUTN + ' SHORT LESSONS', lv: 0 }][i];
 const corners = (x, y, c) => { D.px(x + 2, y + 2, c); D.px(x + CW - 3, y + 2, c); D.px(x + 2, y + CH0 - 3, c); D.px(x + CW - 3, y + CH0 - 3, c); };
 const plaqueOff = (i, n) => { const r = ROW(i, n), x = X0, y = Y0 + i * (CH0 + GAP);
@@ -156,7 +157,7 @@ const B_sho = range(1, NSW).map(j => cells(picB(0, j), 0, BCX));
 const W_sho = range(0, NSW).map(j => cells(picW(j, -1), WC0, BCX));
 const W_hint = [0, 1].map(n => cells(picW(0, n), WC0, BCX));
 // plane A: the plaques (lacquer / washi variants) and the hint left of WX
-const offVars = i => i === 1 ? [1, 2] : [0], onVars = i => i === 1 ? [1, 2] : i === 3 ? [0, 1] : [0];
+const offVars = i => [0], onVars = i => i === 3 ? [0, 1] : [0];
 const plq = (i, on, v) => frameCv(() => on ? plaqueOn(i, v) : plaqueOff(i, v));
 const PLQ = []; for (let i = 0; i < 4; i++) { for (const v of offVars(i)) PLQ.push({ i, on: 0, v, cv: plq(i, 0, v) }); for (const v of onVars(i)) PLQ.push({ i, on: 1, v, cv: plq(i, 1, v) }); }
 const A_hint = [0, 1].map(n => cells(over(frameCv(() => {}), hintCv(n), x => x < WX), 0, BCX));
@@ -277,6 +278,11 @@ addFrame('best', () => { SL.icon('crown', CX - 44, RY2, 'm', 'n'); D.text('BEST'
 def('MS_BEST_X', CX - 34 + D.tw('BEST ')); def('MS_BEST_Y', RY2 - FY);
 for (let d = 0; d < 10; d++) addFrame('dig' + d, () => D.text(String(d), 0, 0, 'm', { sh: '1' }), -1, -1, 10, 10, 0, 0);
 def('MS_DIGW', D.tw('0'));
+// the continues of the mode chosen, under BEST (1 or 2)
+// (one frame and BEST's digit: the sprite cache has no room for two lines)
+{ const ct = 'CONTINUE X 0', cx = CX - ((D.tw(ct) + 10) >> 1);
+  addFrame('cont', () => { SL.icon('heart', cx, RY2 + 11, 'q', 's'); D.text('CONTINUE X', cx + 10, RY2 + 11, 'm', { sh: '1' }); }, cx, RY2 + 11, 88, 8, ...ABS);
+  def('MS_CONT_X', cx + 10 + D.tw('CONTINUE X ')); def('MS_CONT_Y', RY2 + 11 - FY); }
 addFrame('clr', () => D.text('CLEARED!', CX, RY2, 'B', { a: 'c', sh: '1' }), CX - 40, RY2 - 2, 80, 12, ...ABS);
 for (const c of ['l', 'm']) addFrame('new_' + c, () => D.text('NEW!', CX, RY2, c, { a: 'c', sh: '1' }), CX - 40, RY2 - 2, 80, 12, ...ABS);
 // the GO seal slamming down (frames 0..6, sent up when shown) and whole with GO (7): placed by the plaque's top left
@@ -422,7 +428,7 @@ arr('u16', 'MS_WMAP', WMAP); def('MS_WC0', WC0); def('MS_WCOLS', WCOLS);
   arr('u16', 'MS_HINT', o); def('MS_HR0', r0); def('MS_HRN', r1 - r0 + 1); }
 // the plaques' blocks: MS_PBI[i][on][variant] -> offset in MS_PBW (rows r0..r1 × MS_PCW); MS_JOINT[p1 on][p2 on]
 { const o = [], idx = new Array(4 * 2 * 2).fill(0), rows = [];
-  for (const b of PB) { idx[(b.i * 2 + b.on) * 2 + (b.i === 3 ? b.v : b.i === 1 ? b.v - 1 : 0)] = o.length; for (const k of b.keys) o.push(W_(k, true)); }
+  for (const b of PB) { idx[(b.i * 2 + b.on) * 2 + (b.i === 3 ? b.v : 0)] = o.length; for (const k of b.keys) o.push(W_(k, true)); }
   for (let i = 0; i < 4; i++) { const b = PB.find(q => q.i === i); rows.push(b.r0, b.r1); }
   arr('u16', 'MS_PBW', o); arr('u16', 'MS_PBI', idx); arr('u8', 'MS_PBR', rows);
   arr('u16', 'MS_JOINT', JOINT.flatMap(ks => ks.map(k => W_(k, true)))); }
