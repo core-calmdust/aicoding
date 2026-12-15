@@ -271,6 +271,35 @@ function c12() {
   return o;
 }
 
+/* ---------------- 13 (16-stage run). THE GRAVEYARD ----------------
+   4F opens in the cemetery garden behind the manor: low rail among the stones, with peekaboos rising out of the graves,
+   and a fork where the lower way dips through a crypt (a run of short broken rail with tickets) and the upper way
+   rides over the yews. */
+function c14() {
+  const t = new Track(-240, 150);
+  t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
+    .dip(176, 30).flat(48).gap(44).mark('arc', { n: 4, w: 44, h: 36 }).flat(80).hill(192, 40).flat(48).gap(48, 6).flat(96).mark('bat', { dx: -56, h: 24 })
+    .waves(2, 112, 20).flat(48).gap(40).flat(48).gap(40).flat(112).mark('cp')
+    .mark('sign').flat(64)
+    .fork(a => a.ramp(128, -56).flat(96).hill(160, 28).flat(48).gap(48).mark('arc', { n: 5, w: 48, h: 40 }).flat(96).waves(1, 128, 18).ramp(128, 56).flat(112),
+          b => b.ramp(128, 48).flat(64).mark('tk', { n: 6, sp: 14, h: 20 }).gap(36).flat(56).gap(36).flat(56).gap(36).flat(56).gap(36).mark('candy', { dx: -20, h: 40 }).flat(56).gap(40).flat(72).ramp(128, -48).flat(144))
+    .flat(64).mark('cp')
+    .hill(224, 52).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).dip(192, 30).flat(48).gap(44).flat(48).gap(44).mark('tk', { n: 3, sp: 14, h: 24, dx: -40 }).flat(128).mark('bat', { dx: -60, h: 24 })
+    .ramp(160, -40).flat(48).gap(48, -6).flat(56).gap(48).flat(64).ramp(160, 40).flat(64)
+    .waves(3, 96, 18).flat(64).gap(56, 8).mark('arc', { n: 6, w: 56, h: 48 }).mark('apple', { dx: -70, h: 50 }).flat(112)
+    .hill(256, 56).flat(80).gap(44).flat(56).gap(44).flat(56).gap(44).flat(112)
+    .flat(320).mark('goal').flat(560);
+  const o = t.done();
+  o.waves = [
+    [430, 'peek', 60], [640, 'sheet', 60], [880, 'pop', 60, { n: 5 }], [1100, 'peek', 80], [1550, 'sheet', 50],
+    [1700, 'imp', 0], [1800, 'peek', 60], [2000, 'balloon', 0], [2250, 'pop', 60, { n: 5 }], [2500, 'peek', 70],
+    [2750, 'sheet', 40], [3200, 'peek', 50], [3450, 'pop', 60, { n: 5 }], [3700, 'balloon', 0, { dx: 10 }], [3950, 'sheet', 70],
+    [4200, 'peek', 60], [4300, 'imp', 0], [4450, 'pop', 50, { n: 4 }],
+  ];
+  o.H = 260;
+  return o;
+}
+
 /* ---------------- 12 (16-stage run). STORM CLOUDS (boss: THUNDERHEAD) ----------------
    Up into the storm: a run through rain and racing cloud, then the boss loop with long runs of whole rail where the
    lightning can be dodged by changing pace (game.js stormCall). */
@@ -410,7 +439,7 @@ const DEFS16 = [
   { make: c11, name: 'STAR COASTER', theme: 'stars', music: 'st2', par: 65, q: 'RIDE AMONG THE STARS!' },
   { make: c12, name: 'FIREWORK PIER', theme: 'pier', music: 'st1', par: 65, q: 'WHAT A NIGHT FOR FIREWORKS!' },
   { make: c13, name: 'STORM CLOUDS', theme: 'storm', music: 'st4', par: 80, q: 'HERE COMES THE STORM!' },
-  { make: c5, name: 'GRAVEYARD GARDEN', theme: 'manor', music: 'st5', par: 80 },
+  { make: c14, name: 'THE GRAVEYARD', theme: 'grave', music: 'st2', par: 70, q: 'REST IN PEACE? NOT TONIGHT!' },
   { make: c2, name: 'MANOR HALLS', theme: 'mirror', music: 'st5', par: 60 },
   { make: c4, name: 'THE ATTIC', theme: 'tunnel', music: 'st4', par: 55 },
   { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },

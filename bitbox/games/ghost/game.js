@@ -174,6 +174,7 @@ const THEMES = {
   ferris: { sky: ['0', '1', 'H', 'v'], ground: ['1', '0'], post: ['2', '1'], rail: ['8', '7', '9'], tie: '1', far: '1', mid: 'H' },
   belfry: { sky: ['0', '1', 'I', 'H'], ground: ['1', '0'], post: ['2', '1'], rail: ['m', 'l', 'n'], tie: '1', far: '1', mid: '2' },
   clock: { sky: ['0', 'f', 'f', 'e'], ground: ['f', '0'], post: ['f', 'e'], rail: ['m', 'l', 'n'], tie: '1', far: 'e', mid: '1' },
+  grave: { sky: ['0', '1', 'k', 'j'], ground: ['k', 'j'], post: ['1', '2'], rail: ['8', '7', '9'], tie: 'f', far: 'k', mid: '1' },
   manor: { sky: ['0', '1', 'I', 'v'], ground: ['j', 'k'], post: ['2', '1'], rail: ['8', '7', '9'], tie: 'e', far: '1', mid: '0' },
 };
 // baked layers: sky (fixed), and three parallax strips 640 wide that repeat
@@ -216,6 +217,11 @@ function bakeTheme(th) {
     stars(sg, 200, 220, 73); for (let i = 0; i < 14; i++) { const x = Math.floor(hsh(i, 74) * 320), y = Math.floor(hsh(74, i) * 170); R(sg, x - 1, y, 3, 1, '6'); R(sg, x, y - 1, 1, 3, '6'); R(sg, x, y, 1, 1, '7'); }
     { const mx = 236, my = 172, r = 46; for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -r - k * 7; dy <= 0; dy++) for (let dx = -r - k * 7; dx <= r + k * 7; dx++) { const d = Math.hypot(dx, dy); if (d < r + k * 7 && d >= r + (k - 1) * 7 && ((dx + dy) & 1) === 0) sg.fillRect(mx + dx, my + dy, 1, 1); } }
       disc(sg, mx, my, r, 'E'); disc(sg, mx - 2, my - 2, r - 2, 'D'); for (const [cx0, cy0, cr] of [[-18, -20, 8], [10, -30, 5], [22, -10, 9], [-6, -8, 4], [-30, -4, 5], [6, -40, 3]]) { disc(sg, mx + cx0, my + cy0, cr, 'E'); R(sg, mx + cx0 - cr + 2, my + cy0 - 1, 2, 2, 'D'); } }
+  }
+  if (th === 'grave') { // a green-black night over the old cemetery garden: a great pale moon in a ring of haze, thin cloud across it
+    stars(sg, 120, 60, 31); moon(sg, 232, 58, 19);
+    fill(sg, 'j'); for (let dy = -46; dy <= 46; dy++) for (let dx = -46; dx <= 46; dx++) { const d = Math.hypot(dx, dy); if (d > 36 && d < 46 && ((dx + dy) & 1) === 0 && ((dx >> 1) + (dy >> 1)) % 3 === 0) sg.fillRect(232 + dx, 58 + dy, 1, 1); }
+    for (const [x0, y0, w] of [[150, 52, 150], [196, 66, 120], [40, 34, 90], [250, 44, 70]]) { R(sg, x0, y0, w, 2, '1'); R(sg, x0 + 12, y0 - 1, w - 30, 1, '1'); R(sg, x0 + 8, y0 + 2, w - 20, 1, 'k'); for (let i = 0; i < w; i += 3) if (Math.abs(x0 + i - 232) < 22 && Math.abs(y0 - 58) < 20) R(sg, x0 + i, y0 - 1, 2, 1, '9'); }
   }
   if (th === 'ferris') { // high over the park: a violet night with a glow low down from the lights below, a crescent moon
     stars(sg, 150, 170, 47); crescent(sg, 70, 46, 12, 5, -3, 'D'); for (let k = 2; k >= 1; k--) { fill(sg, k === 2 ? '2' : '3'); for (let dy = -22; dy <= 22; dy++) for (let dx = -22; dx <= 22; dx++) { const d = Math.hypot(dx, dy); if (d > 13 + (k - 1) * 4 && d < 13 + k * 5 && ((dx + dy) & 1) === 0 && Math.hypot(dx - 5, dy + 3) > 12) sg.fillRect(70 + dx, 46 + dy, 1, 1); } }
@@ -390,6 +396,45 @@ function bakeTheme(th) {
   } else if (th === 'tunnel') {
     for (let x = 0; x < 640; x += 64) { for (let y = 0; y < 240; y++) R(fg, x + Math.round(Math.sin(y / 40) * 3), y, 6, 1, '1'); R(fg, x + 2, 0, 2, 240, '2'); }
     for (let x = 20; x < 640; x += 150) { disc(mg, x, 90, 9, '1'); disc(mg, x - 3, 88, 2, '2'); disc(mg, x + 3, 88, 2, '2'); R(mg, x - 3, 94, 6, 1, '2'); }
+  } else if (th === 'grave') {
+    // far: the cemetery hill against the sky: a crooked chapel with a lit rose window, cypresses like dark flames along
+    // the ridge, rows of little crosses and a mausoleum or two, the ridge edged where the moon catches it
+    const hill = x => 148 - Math.round(Math.max(0, Math.sin(x / 640 * Math.PI * 2 + 0.3)) * 20 + Math.sin(x / 640 * Math.PI * 6) * 5 + Math.sin(x / 37) * 1.5);
+    for (let x = 0; x < 640; x++) { const y = hill(x); R(fg, x, y, 1, 240 - y, '1'); R(fg, x, y, 1, 1, 'j'); if (x % 3 === 0) R(fg, x, y + 1, 1, 1, 'k'); }
+    const cypress = (x, h) => { const y0 = hill(x); for (let yy = 0; yy < h; yy++) { const w = Math.round(Math.sin(Math.min(1, yy / h * 1.15) * Math.PI) * (h / 9) + 1); R(fg, x - w, y0 - h + yy, w * 2 + 1, 1, '0'); if (yy > 2 && yy % 3 === 0) R(fg, x - w, y0 - h + yy, 1, 1, 'k'); } };
+    for (const [x, h] of [[40, 34], [52, 26], [180, 40], [196, 30], [300, 22], [520, 38], [534, 28], [600, 30]]) cypress(x, h);
+    { const cx0 = 410, y0 = hill(cx0); R(fg, cx0 - 26, y0 - 34, 52, 36, '0'); poly(fg, [[cx0 - 30, y0 - 34], [cx0, y0 - 52], [cx0 + 30, y0 - 34]], '0'); R(fg, cx0 + 14, y0 - 76, 14, 44, '0'); poly(fg, [[cx0 + 12, y0 - 76], [cx0 + 21, y0 - 100], [cx0 + 30, y0 - 76]], '0');
+      R(fg, cx0 + 20, y0 - 110, 2, 12, '0'); R(fg, cx0 + 16, y0 - 106, 10, 2, '0'); disc(fg, cx0 - 4, y0 - 24, 7, '1'); disc(fg, cx0 - 4, y0 - 24, 6, 'n'); for (let a = 0; a < 8; a++) line(fg, cx0 - 4, y0 - 24, cx0 - 4 + Math.cos(a * 0.785) * 6, y0 - 24 + Math.sin(a * 0.785) * 6, 'e'); disc(fg, cx0 - 4, y0 - 24, 2, 'l');
+      R(fg, cx0 + 19, y0 - 66, 4, 8, 'n'); R(fg, cx0 + 20, y0 - 65, 2, 3, 'l'); R(fg, cx0 + 6, y0 - 14, 6, 14, 'f'); for (let i = 0; i < 3; i++) R(fg, cx0 - 22 + i * 9, y0 - 18, 3, 8, i === 1 ? 'e' : 'f'); }
+    for (const x0 of [90, 250, 470, 570]) for (let i = 0; i < 7; i++) { const x = x0 + i * 9, y = hill(x); R(fg, x, y - 7, 1, 7, '0'); R(fg, x - 2, y - 5, 5, 1, '0'); }
+    for (const x of [130, 330]) { const y = hill(x); R(fg, x - 10, y - 16, 20, 16, '0'); poly(fg, [[x - 12, y - 16], [x, y - 23], [x + 12, y - 16]], '0'); R(fg, x - 3, y - 11, 6, 11, 'k'); }
+    // mid: the garden of graves: a pillared mausoleum with a weeping angel on its roof, a weeping willow, an iron
+    // fence with spear-tipped posts, old stones of every shape (moonlit on the left, mossy at the foot), clipped
+    // yews, and lamp posts burning with a cold green flame
+    R(mg, 0, 214, 640, 26, 'k'); for (let x = 0; x < 640; x += 2) { const h = 1 + Math.floor(hsh(x, 141) * 4); R(mg, x, 214 - h, 1, h, hsh(141, x) < 0.5 ? 'j' : 'k'); }
+    const stone = (g, x, k) => { const y = 214;
+      if (k === 0) { R(g, x, y - 22, 14, 22, '1'); R(g, x + 1, y - 20, 12, 20, '9'); disc(g, x + 7, y - 20, 6, '1'); disc(g, x + 7, y - 20, 5, '9'); R(g, x + 1, y - 20, 2, 20, '8'); R(g, x + 4, y - 14, 6, 1, '1'); R(g, x + 4, y - 11, 6, 1, '1'); R(g, x + 6, y - 22, 2, 4, '1'); R(g, x + 5, y - 21, 4, 1, '1'); }
+      else if (k === 1) { R(g, x + 5, y - 30, 4, 30, '1'); R(g, x - 1, y - 24, 16, 4, '1'); R(g, x + 6, y - 29, 2, 29, '9'); R(g, x, y - 23, 14, 2, '9'); R(g, x + 6, y - 29, 1, 29, '8'); R(g, x, y - 23, 14, 1, '8'); }
+      else if (k === 2) { poly(g, [[x + 2, y], [x + 5, y - 38], [x + 9, y - 38], [x + 12, y]], '1'); poly(g, [[x + 3, y], [x + 6, y - 36], [x + 8, y - 36], [x + 11, y]], '9'); R(g, x + 6, y - 36, 1, 36, '8'); poly(g, [[x + 5, y - 38], [x + 7, y - 43], [x + 9, y - 38]], '8'); R(g, x, y - 4, 14, 4, '1'); }
+      else { R(g, x - 2, y - 14, 18, 14, '1'); R(g, x - 1, y - 13, 16, 13, '9'); poly(g, [[x - 2, y - 14], [x + 7, y - 20], [x + 16, y - 14]], '1'); poly(g, [[x, y - 14], [x + 7, y - 18], [x + 14, y - 14]], '8'); R(g, x - 1, y - 13, 2, 13, '8'); R(g, x + 4, y - 9, 6, 1, '1'); }
+      fill(g, 'i'); for (let i = 0; i < 9; i++) g.fillRect(x + Math.floor(hsh(i, x) * 14), y - 1 - Math.floor(hsh(x, i) * 6), 1, 1); };
+    const fence = (g, x0, x1) => { R(g, x0, 190, x1 - x0, 1, '0'); R(g, x0, 206, x1 - x0, 1, '0'); for (let x = x0; x <= x1; x += 6) { R(g, x, 186, 1, 28, '0'); poly(g, [[x - 1, 187], [x, 182], [x + 2, 187]], '0'); R(g, x, 184, 1, 1, '9'); } for (const x of [x0, x1]) { R(g, x - 2, 178, 5, 36, '0'); disc(g, x, 176, 3, '0'); R(g, x - 1, 175, 1, 1, '9'); } };
+    const yew = (g, x, r) => { disc(g, x + 1, 214 - r + 1, r, '0'); disc(g, x, 214 - r, r, 'j'); disc(g, x - 2, 214 - r - 2, r - 3, 'i'); for (let i = 0; i < 12; i++) R(g, x - r + Math.floor(hsh(i, x) * r * 2), 214 - r * 2 + Math.floor(hsh(x, i) * r * 2), 1, 1, 'k'); };
+    const lamp = (g, x) => { R(g, x, 150, 2, 64, '0'); R(g, x - 3, 210, 8, 4, '0'); R(g, x - 4, 146, 10, 2, '0'); R(g, x - 3, 136, 8, 10, '0'); R(g, x - 2, 137, 6, 8, 'C'); R(g, x - 1, 139, 4, 5, 'B'); R(g, x, 140, 2, 3, '7'); poly(g, [[x - 5, 136], [x + 1, 130], [x + 7, 136]], '0');
+      fill(g, 'C'); for (let dy = -16; dy <= 16; dy++) for (let dx = -16; dx <= 16; dx++) { const d = Math.hypot(dx, dy); if (d > 7 && d < 16 && ((dx + dy) & 1) === 0 && (((dx >> 1) + dy) & 1) === 0 && d < 9 + hsh(dx, dy) * 7) g.fillRect(x + 1 + dx, 141 + dy, 1, 1); } };
+    const willow = (g, x) => { R(g, x - 3, 140, 7, 74, '1'); R(g, x - 2, 140, 2, 74, 'f'); line(g, x, 150, x - 24, 128, '1', 3); line(g, x, 146, x + 26, 126, '1', 3); line(g, x, 142, x + 4, 116, '1', 3);
+      for (let i = 0; i < 40; i++) { const sx = x - 44 + i * 2.2, top = 118 + Math.round(Math.abs(i - 20) * 0.6 + hsh(i, 5) * 6), len = 34 + Math.floor(hsh(5, i) * 40); for (let yy = 0; yy < len; yy++) R(g, Math.round(sx + Math.sin(yy / 14) * 2), top + yy, 1, 1, yy < 4 ? 'i' : i % 3 ? 'j' : 'k'); } };
+    const mausoleum = (g, x) => { R(g, x - 6, 208, 76, 6, '1'); R(g, x - 6, 208, 76, 1, '8'); R(g, x - 2, 202, 68, 6, '9'); R(g, x - 2, 202, 68, 1, '8'); R(g, x, 152, 64, 50, '1'); R(g, x + 2, 154, 60, 48, '9');
+      for (const c of [4, 16, 42, 54]) { R(g, x + c, 158, 6, 44, '8'); R(g, x + c + 4, 158, 2, 44, '9'); R(g, x + c - 1, 156, 8, 3, 'E'); R(g, x + c - 1, 199, 8, 3, 'E'); }
+      R(g, x + 24, 166, 16, 36, '0'); disc(g, x + 32, 166, 8, '0'); for (let i = 0; i < 4; i++) R(g, x + 26 + i * 4, 160, 1, 42, '9'); R(g, x + 24, 180, 16, 1, '9'); R(g, x + 31, 188, 2, 2, 'm');
+      poly(g, [[x - 4, 152], [x + 32, 132], [x + 68, 152]], '1'); poly(g, [[x, 151], [x + 32, 135], [x + 64, 151]], '9'); poly(g, [[x, 151], [x + 32, 135], [x + 32, 151]], '8'); R(g, x - 4, 150, 72, 3, 'E'); disc(g, x + 32, 145, 4, '1'); disc(g, x + 32, 145, 3, '9');
+      // the angel: head bowed into its hands, wings folded high behind
+      const ax = x + 32, ay = 132; poly(g, [[ax - 3, ay], [ax - 14, ay - 26], [ax - 8, ay - 30], [ax - 2, ay - 12]], '9'); poly(g, [[ax + 3, ay], [ax + 14, ay - 26], [ax + 8, ay - 30], [ax + 2, ay - 12]], '8');
+      for (let i = 0; i < 4; i++) { R(g, ax - 12 + i * 2, ay - 24 + i * 5, 1, 3, 'E'); R(g, ax + 11 - i * 2, ay - 24 + i * 5, 1, 3, '9'); }
+      poly(g, [[ax - 5, ay], [ax - 3, ay - 16], [ax + 3, ay - 16], [ax + 5, ay]], 'E'); R(g, ax - 2, ay - 15, 2, 15, 'D'); disc(g, ax, ay - 19, 3, 'E'); R(g, ax - 2, ay - 21, 2, 2, 'D'); R(g, ax - 2, ay - 17, 5, 3, '8'); };
+    mausoleum(mg, 60); willow(mg, 300); fence(mg, 150, 250); fence(mg, 380, 470);
+    yew(mg, 140, 9); yew(mg, 262, 8); yew(mg, 486, 10); lamp(mg, 30); lamp(mg, 360); lamp(mg, 600);
+    [[160, 0], [184, 1], [206, 3], [232, 2], [394, 1], [414, 0], [440, 3], [500, 2], [520, 0], [548, 1], [576, 3], [620, 0]].forEach(([x, k]) => stone(mg, x, k));
   } else if (th === 'manor') {
     // the hill with the manor far off, dead trees and graves
     for (let x = 0; x < 640; x++) { const y = 150 - Math.round(Math.sin(x / 640 * Math.PI * 2) * 18 + Math.sin(x / 101) * 4); R(fg, x, y, 1, 240 - y, '1'); }
@@ -1149,7 +1194,9 @@ const G = {
     if (th === 'clock') this.drawGears(g, cx, cy);
     if (th === 'ferris') { const ox = ((cx * 0.2) % 900 + 900) % 900; for (const k of [0, 1]) this.drawBigWheel(g, 170 - ox + k * 900, 118 - cy * 0.2); }
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
-    strip(B.far, 0.15, -14); strip(B.mid, 0.35, -12);
+    strip(B.far, 0.15, -14);
+    if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
+    strip(B.mid, 0.35, -12);
     this.drawAmbient(g, th);
     // ground at the bottom of the world
     const gy = Math.round(L.H - cy);
@@ -1301,6 +1348,28 @@ const G = {
   // the clockwork behind the walls: big brass wheels turning, meshed in pairs (one turns the other the other way)
   // the giant wheel the cart climbs past: a double rim of lattice with chasing bulbs, sixteen spokes, the hub with a
   // star, and gondolas hanging level as it turns (lit windows, a ghost riding in some), on two great A-frame legs
+  // the cemetery gate: two stone piers with urns, an iron arch with a crest of a ring and a cross, and the two iron
+  // leaves, standing half open and creaking to and fro
+  drawGraveGate(g, x, y, f) {
+    if (x < -90 || x > SW + 90) return;
+    const P = this.baked('gate', 150, 112, 75, 108, (b, ox, oy) => {
+      for (const sx of [-60, 46]) { R(b, ox + sx, oy - 60, 16, 60, '1'); R(b, ox + sx + 1, oy - 58, 14, 58, '9'); R(b, ox + sx + 1, oy - 58, 3, 58, '8'); for (let yy = oy - 50; yy < oy; yy += 10) R(b, ox + sx + 1, yy, 14, 1, '1');
+        R(b, ox + sx - 2, oy - 64, 20, 5, '1'); R(b, ox + sx - 1, oy - 63, 18, 3, 'E'); R(b, ox + sx + 4, oy - 72, 8, 8, '1'); R(b, ox + sx + 5, oy - 71, 6, 6, '9'); R(b, ox + sx + 5, oy - 71, 2, 6, '8'); R(b, ox + sx + 3, oy - 74, 10, 3, '1'); fill(b, 'i'); for (let i = 0; i < 10; i++) b.fillRect(ox + sx + 1 + Math.floor(hsh(i, sx + 60) * 14), oy - 1 - Math.floor(hsh(sx + 60, i) * 12), 1, 1); }
+      for (let i = 0; i <= 92; i++) { const t = i / 92, ax = ox - 46 + i, ay = oy - 60 - Math.round(Math.sin(t * Math.PI) * 22); R(b, ax, ay, 1, 2, '0'); if (i % 2 === 0 && t < 0.6) R(b, ax, ay - 1, 1, 1, '9'); R(b, ax, ay + 8 + Math.round(Math.sin(t * Math.PI) * 2), 1, 1, '0'); if (i % 8 === 4) for (let k = 0; k < 4; k++) R(b, ax, ay + 2 + k * 2, 1, 1, '0'); }
+      // the crest at the top of the arch: an iron ring with a cross in it and scrolls either side (no plank: nothing
+      // up there may look like a rail), its edges catching the moon
+      for (let a2 = 0; a2 < 40; a2++) { const t = a2 / 40 * Math.PI * 2; R(b, Math.round(ox + Math.cos(t) * 7), Math.round(oy - 90 + Math.sin(t) * 7), 1, 1, '0'); if (t > Math.PI * 1.1 && t < Math.PI * 1.7) R(b, Math.round(ox + Math.cos(t) * 8), Math.round(oy - 90 + Math.sin(t) * 8), 1, 1, '9'); }
+      R(b, ox, oy - 96, 1, 12, '0'); R(b, ox - 4, oy - 93, 9, 1, '0'); R(b, ox, oy - 104, 1, 8, '0'); R(b, ox - 2, oy - 102, 5, 1, '0'); R(b, ox - 1, oy - 104, 1, 1, '9');
+      for (const d of [-1, 1]) for (let a2 = 0; a2 < 24; a2++) { const t = a2 / 24 * Math.PI * 1.6; R(b, Math.round(ox + d * (12 + a2 * 0.7) + d * Math.cos(t) * 3), Math.round(oy - 86 + Math.sin(t) * 3), 1, 1, '0'); }
+    });
+    g.drawImage(P, x - 75, y - 108);
+    // the leaves: each a frame of bars with a spear-tipped top, foreshortened as it swings on its hinge
+    const a = 0.55 + Math.sin(f / 70) * 0.18;
+    for (const [hx, dir, ph] of [[x - 44, 1, 0], [x + 44, -1, 1.3]]) { const w = Math.round(44 * Math.cos(a + ph * 0.15) * dir);
+      fill(g, '0'); for (let k = 0; k <= 7; k++) { const bx = hx + Math.round(w * k / 7); g.fillRect(bx, y - 52, 1, 52); g.fillRect(bx - 1, y - 55, 3, 2); g.fillRect(bx, y - 57, 1, 2); } fill(g, '9'); for (let k = 0; k <= 7; k += 2) g.fillRect(hx + Math.round(w * k / 7), y - 57, 1, 1); fill(g, '0');
+      for (const yy of [y - 46, y - 24, y - 4]) { const x0 = Math.min(hx, hx + w); g.fillRect(x0, yy, Math.abs(w) + 1, 2); }
+      R(g, hx + Math.round(w * 0.5) - 3, y - 36, 7, 7, '0'); R(g, hx + Math.round(w * 0.5) - 2, y - 35, 5, 5, '1'); R(g, hx + Math.round(w * 0.5), y - 33, 1, 1, '9'); }
+  },
   drawBigWheel(g, x, y) {
     const R0 = 104, f = this.S.frame, a0 = f / 900;
     if (x < -R0 - 30 || x > SW + R0 + 30) return;
@@ -1445,6 +1514,16 @@ const G = {
     } else if (th === 'circus') { // the trapeze rig, then two spotlights sweep the ring
       for (let k = 0; k < 2; k++) this.drawTrapeze(g, ((k * 320 + 40 - cx * 0.35) % 640 + 640) % 640 - 200, -Math.round(S.cam.y * 0.35) - 12, k);
       for (let k = 0; k < 2; k++) { const a = Math.sin(f / 90 + k * 2) * 0.6 + Math.PI / 2, ox = k ? 280 : 40; g.globalAlpha = 0.12; fill(g, 'l'); g.beginPath(); g.moveTo(ox, 0); g.lineTo(ox + Math.cos(a - 0.12) * 300, Math.sin(a - 0.12) * 300); g.lineTo(ox + Math.cos(a + 0.12) * 300, Math.sin(a + 0.12) * 300); g.fill(); g.globalAlpha = 1; }
+    } else if (th === 'grave') {
+      // mist creeping between the stones, will-o'-the-wisps bobbing over the graves, crows crossing the moon
+      const sy = -Math.round(S.cam.y * 0.35);
+      fill(g, '9'); for (let k = 0; k < 5; k++) { const mx = ((k * 130 + f * (0.2 + k * 0.05) - cx * 0.45) % 560 + 560) % 560 - 120, my = 188 + (k % 3) * 9 + sy, mw = 100 + k * 18;
+        for (let y = 0; y < 8; y++) { const w = Math.round(mw * Math.sin((y + 1) / 9 * Math.PI)), x0 = Math.round(mx + (mw - w) / 2); for (let x = x0 + ((y + k) & 1); x < x0 + w; x += 2) if (((x >> 1) + y + k) % 3 === 0) g.fillRect(x, my + y, 1, 1); } }
+      for (let i = 0; i < 7; i++) { const wx = ((i * 113 - cx * 0.35 + Math.sin(f / 60 + i) * 14) % 380 + 380) % 380 - 30, wy = 176 + (i * 17) % 30 + Math.sin(f / 19 + i * 2) * 5 + sy, fl = (f + i * 5) % 9 < 5;
+        for (let t = 1; t < 5; t++) R(g, Math.round(wx - Math.sin(f / 60 + i) * t), Math.round(wy + t * 2), 1, 1, t < 3 ? 'C' : 'i');
+        disc(g, Math.round(wx), Math.round(wy), fl ? 3 : 2, 'i'); disc(g, Math.round(wx), Math.round(wy) - 1, 2, 'C'); R(g, Math.round(wx), Math.round(wy) - (fl ? 4 : 3), 1, 2, 'B'); R(g, Math.round(wx), Math.round(wy) - 1, 1, 1, '7'); }
+      for (let k = 0; k < 3; k++) { const per = 520 + k * 130, t = (f + k * 190) % per, x = SW + 20 - t * 0.9, y = 40 + k * 14 + Math.sin(t / 30 + k) * 4 - Math.round(S.cam.y * 0.05); if (x < -20) continue; const up = ((f >> 3) + k) & 1;
+        R(g, Math.round(x) - 2, Math.round(y), 5, 2, '0'); R(g, Math.round(x) - 4, Math.round(y), 2, 1, '0'); line(g, Math.round(x), Math.round(y), Math.round(x) + 3, Math.round(y) + (up ? -4 : 3), '0'); line(g, Math.round(x), Math.round(y), Math.round(x) - 2, Math.round(y) + (up ? -4 : 3), '0'); R(g, Math.round(x) + 3, Math.round(y), 2, 1, '0'); }
     } else if (th === 'manor') { // rain and the odd flash of lightning
       if (f % 400 < 6 && (f % 400) % 3 < 2) { g.globalAlpha = 0.25; R(g, 0, 0, SW, PH, '6'); g.globalAlpha = 1; }
       for (let i = 0; i < 40; i++) { const x = (i * 83 + f * 3) % 340 - 10, y = (i * 47 + f * 7) % 230 - 10; R(g, x, y, 1, 4, '4'); }
