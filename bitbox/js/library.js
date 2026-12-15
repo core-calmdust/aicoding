@@ -45,11 +45,11 @@ function build() {
   const g = $('libGrid');
   g.innerHTML = H.list.map(e => {
     const th = H.theme(e.id), tate = e.ori === 'tate';
-    return `<article class="lt${e.alpha ? ' al' : ''}" data-id="${e.id}" role="option" style="--tb:${th.body};--tt:${th.trim};--ti:${th.ink}" tabindex="-1">
+    return `<article class="lt${e.pre ? ' al pre' : e.alpha ? ' al' : ''}" data-id="${e.id}" role="option" style="--tb:${th.body};--tt:${th.trim};--ti:${th.ink}" tabindex="-1">
   <div class="ltBz"><div class="ltMq"><canvas width="${MQ[0]}" height="${MQ[1]}"></canvas><i></i></div>
   <div class="ltScr ${e.ori}"><canvas width="${tate ? 240 : 320}" height="${tate ? 320 : 240}"></canvas><i class="sl"></i><i class="gl"></i></div></div>
   <div class="ltFt"><h3 dir="ltr">${esc(e.title)}</h3><div class="ltMeta" dir="ltr"><span class="ori">${ORI(e.ori)}</span><span class="gen">${esc(genre(e.id))}</span><b>${noOf(e.id)}</b></div></div>
-  ${e.alpha ? '<b class="ltAlpha" aria-label="alpha">ALPHA</b>' : ''}<span class="ltHere"></span>
+  ${e.pre ? '<b class="ltAlpha" aria-label="pre-alpha">PRE-ALPHA</b>' : e.alpha ? '<b class="ltAlpha" aria-label="alpha">ALPHA</b>' : ''}<span class="ltHere"></span>
 </article>`;
   }).join('');
   g.querySelectorAll('.lt').forEach(el => {
@@ -153,13 +153,13 @@ function show(force) {
   const fresh = e.id !== shownId; shownId = e.id;
   const here = !!H.current() && H.current().id === e.id;
   d.style.setProperty('--tb', th.body); d.style.setProperty('--tt', th.trim); d.style.setProperty('--ti', th.ink);   // (not cssText: fit's --dc stays)
-  d.classList.toggle('al', !!e.alpha); d.classList.toggle('here', here);
+  d.classList.toggle('al', !!(e.alpha || e.pre)); d.classList.toggle('pre', !!e.pre); d.classList.toggle('here', here);
   d.dataset.ori = e.ori;
   if (fresh) { d.classList.remove('in'); void d.offsetWidth; d.classList.add('in'); }
   d.querySelector('h3').textContent = e.title;
   d.querySelector('.ldTx').textContent = blurb(e.id);
   d.querySelector('.ldNo').textContent = 'No.' + noOf(e.id);
-  d.querySelector('.ldTags').innerHTML = `<span class="ori">${ORI(e.ori)}</span>${genre(e.id) ? `<span class="gen">${esc(genre(e.id))}</span>` : ''}${e.alpha ? '<span class="al">ALPHA</span>' : ''}${here ? `<span class="hr">${esc(H.T('nowAt'))}</span>` : ''}`;
+  d.querySelector('.ldTags').innerHTML = `<span class="ori">${ORI(e.ori)}</span>${genre(e.id) ? `<span class="gen">${esc(genre(e.id))}</span>` : ''}${e.pre ? '<span class="al">PRE-ALPHA</span>' : e.alpha ? '<span class="al">ALPHA</span>' : ''}${here ? `<span class="hr">${esc(H.T('nowAt'))}</span>` : ''}`;
   const sc = d.querySelector('.ldScr canvas'), tate = e.ori === 'tate';
   if (sc.width !== (tate ? 240 : 320)) { sc.width = tate ? 240 : 320; sc.height = tate ? 320 : 240; }
   sc.className = e.ori;
