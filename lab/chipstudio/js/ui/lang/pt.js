@@ -411,5 +411,6 @@ T.add('pt', {
 "secDelBars": "Excluir com seus compassos (todas as partes)",
 "secAuto": "Encontrar seções automaticamente",
 "secAutoDone": "Dividido em {n} seções",
-"helpSec": "<b>Seções</b> (a faixa sob os números de compasso): intro, refrão etc. No início são detectadas da música. Arraste uma para outro compasso para movê-la (a música abre espaço, nada é sobrescrito), com Ctrl / Alt para copiar. Clique seleciona a seção toda, duplo clique renomeia, clique direito para nomes, cor, duplicar, excluir."
+"helpSec": "<b>Seções</b> (a faixa sob os números de compasso): intro, refrão etc. No início são detectadas da música. Arraste uma para outro compasso para movê-la (a música abre espaço, nada é sobrescrito), com Ctrl / Alt para copiar. Clique seleciona a seção toda, duplo clique renomeia, clique direito para nomes, cor, duplicar, excluir.",
+"gripHelp": "Arraste o canto para ajustar largura e altura (empurre um painel lateral até o fim para recolhê-lo, duplo clique para redefinir)"
 });
