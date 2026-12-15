@@ -58,7 +58,7 @@ const TCOL = ['7', 'm', 'p', 'x', '8'];
 TCOL.forEach((c, i) => { FP['T' + c] = N.fixedPal('t' + c, 2 + i, (() => { const s = new Array(16).fill(null); s[1] = '0'; s[15] = c; return s; })()); });
 
 /* ================= actor frames (the same list and names as the Mega Drive's tools/gfx.js) ================= */
-const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon', 'py_sad']);   // (py_sad: only the opening's stamp, recorded by tools/ngopen.js)
+const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon', 'py_sad', 'py_pound', 'py_pound1']);   // (py_sad: only the opening's stamp, recorded by tools/ngopen.js; py_pound*: the arcade's THE END only)
 const X2_ONLY = new Set(['py_cheer1']);   // the title's hands-up pose: only at double size (below)
 for (const k in A.SPR) if (!STORY_ONLY.has(k) && !X2_ONLY.has(k)) N.addFrame(k, spr(k), 0, 0);
 for (const [k, n] of [['py_cheer', 2], ['py_stand', 2], ['tg_idle0', 2], ['tg_idle1', 2], ['moon', 4]]) N.addFrame(k + '_x' + n, scale(spr(k), n), 0, 0);

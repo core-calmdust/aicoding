@@ -130,7 +130,7 @@ P3.slots[1] = '1'; P3.slots[13] = 'C'; P3.slots[14] = 'x'; P3.slots[15] = 'p';
 // every sprite frame the play screens use
 const FR = [];   // { name, im, ox, oy } (ox/oy: where the frame's top-left sits relative to the browser's draw position)
 const addF = (name, im, ox, oy, w) => FR.push({ name, im, ox: ox || 0, oy: oy || 0, w: w || 1 });
-const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon', 'py_sad']);   // (py_sad: only the opening's stamp, recorded by tools/mdopen.js)
+const STORY_ONLY = new Set(['king0', 'king1', 'contract', 'scroll', 'paw', 'fullmoon', 'py_sad', 'py_pound', 'py_pound1']);   // (py_sad: only the opening's stamp, recorded by tools/mdopen.js; py_pound*: the arcade's THE END only)
 const X2_ONLY = new Set(['py_cheer1']);   // the title's hands-up pose: only at double size (below)
 for (const k in A.SPR) if (!STORY_ONLY.has(k) && !X2_ONLY.has(k)) addF(k, spr(k), 0, 0, /^py_/.test(k) ? 6 : /^(tg_|oni|wisp|tanuki|daruma|dango)/.test(k) ? 3 : 1);
 const scale = (s, k) => { const o = img(s.w * k, s.h * k); for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) o.px[y][x] = s.px[(y / k) | 0][(x / k) | 0]; return o; };

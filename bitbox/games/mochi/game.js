@@ -56,6 +56,9 @@ const TEAR2 = { sc: 'tear', jt: 'tear2', l: ['TSUKIMI TORE IT UP ONCE MORE!', 'M
 const ENDING3 = { sc: 'throne', jt: 'throne3', l: ['MOCHI KING: WH-WHY WON\'T YOU QUIT?', 'I\'M THE ONE WHO WANTS TO QUIT...', 'SERVE ME FOREVER - OR TEAR AGAIN?'] };
 const TEAR3 = { sc: 'tear', jt: 'tear3', l: ['TSUKIMI TORE IT UP YET AGAIN!', 'MOCHI KING: EEK! S-STOP IT...', 'I\'LL... CUT THE INTEREST...'] };
 const ROUND_Q = r => 'ROUND ' + r + (r > 2 ? ': TH-THIS TIME FOR SURE...' : ': I FOUND MORE DEBTORS.');
+// the Mochi King's crest in his seal on the stage card (game.js kingCrest): the daidai and its leaf, two cakes, the stand
+const KING_CREST = ['........WW.....', '......WWW......', '.....WWWWW.....', '......WWW......', '...............', '....WWWWWWW....', '...WW.....WW...', '...WWWWWWWWW...',
+  '...............', '.WWWWWWWWWWWWW.', 'WW...........WW', 'WW...........WW', '.WWWWWWWWWWWWW.', '...............', 'WWWWWWWWWWWWWWW', '.W....WWW....W.'];
 const QUOTES = ['THE TANUKI OWE ME. TAKE IT ALL.', 'EVEN THE GODS PAY THEIR DEBTS.', 'POUND THEM FLAT IF YOU MUST.', 'THE ONI NEVER PAY. MAKE THEM.', 'COME HOME, LITTLE COLLECTOR.'];
 // Japanese story, drawn with the DotGothic16 glyphs in jpfont.js (こあ 2026-12-11「日本語を選択してる時は日本語に」).
 // After changing any text between the JA markers, run: python3 tools/bitbox-jpfont.py
@@ -984,6 +987,7 @@ const G = {
       if (t >= 24 && (t - 24) % 22 === 0) Chip.sfx('launch');
       else if (t >= 40 && (t - 40) % 22 === 0) Chip.sfx('boom');
       if (t === 86) Chip.sfx('stamp');
+      if (t >= this.POUND0 && (t - this.POUND0) % this.POUND === 0) Chip.sfx('bonk');   // pettan: the kine landing (screens.js pound)
       return;
     }
     const v = S.crushed ? t : t - 170;
@@ -1443,7 +1447,7 @@ const G = {
       const k = K.k(T, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);
       if (k < 1) D.rect(sx + 3, sy + 3, sz, sz, 'E');
       D.rect(sx, sy, sz, sz, 'q'); D.frame(sx + 2, sy + 2, sz - 4, sz - 4, 'D'); D.px(sx, sy, 'D'); D.px(sx + sz - 1, sy + sz - 1, 'D'); D.px(sx + sz - 1, sy + 3, 'p'); D.px(sx + 4, sy + sz - 1, 'p');
-      if (k >= 1) { D.text(String(S.stage + 1), 275, by + 3, 'D', { a: 'c', s: 2, sh: false }); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
+      if (k >= 1) { this.kingCrest(274, by + 10); D.rect(sx + 5, sy + 6, 1, 3, 'p'); D.rect(sx + sz - 7, sy + sz - 9, 2, 1, 'p'); }
     }
     // the stage's name on a swallowtail ribbon
     if (T > 34) {
@@ -1512,6 +1516,11 @@ const G = {
     }
   },
   // the Mochi King's round vermilion seal, slammed down (k: 0 → 1 over the slam), a word or two inside the ring
+  /* the Mochi King's crest cut in his square seal (こあ2 2026-12-15「STAGE2の横に2が出てるのは何か意味が？」→ the stage's number
+     beside STAGE n read as a stray 2): a kagami mochi, two cakes and the daidai on its stand, in white lines on the red */
+  kingCrest(cx, cy) {
+    for (let j = 0; j < KING_CREST.length; j++) for (let i = 0; i < 15; i++) if (KING_CREST[j][i] === 'W') D.px(cx - 7 + i, cy - 8 + j, 'D');
+  },
   sealRound(cx, cy, r, words, k, rot) {
     const K = BBCard, g = D.g, sc = 1 + (1 - k) * 1.3;
     g.save(); g.translate(cx, cy); g.rotate(rot || -0.18); g.scale(sc, sc); if (k < 1) g.globalAlpha = 0.55;
