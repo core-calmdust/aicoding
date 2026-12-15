@@ -585,17 +585,34 @@ function halfShow() {
 
 /* ---------------- display ---------------- */
 let boxW = 0, boxH = 0, dpr = 1;
+// a touch screen held sideways, or turned with btnRot (こあ2 2026-12-15「スマホ横画面、レイアウトがおかしくなってます」), as BITBOX
+// ARCADE (bitbox/js/app.js lsp / placeTop / placePad): the header bar folds away into two short columns of icons at the
+// left and right edges, the screen takes the whole height, and the stick and buttons sit low in the margins beside it —
+// laid over the screen's lower corners when the margins are narrow (a little: a bit see-through; a lot: smaller, outlines
+// only). Before, the bar stayed and the screen kept room for a stick at each side: on a phone a small screen, and with
+// the halves of the screen (no stick drawn) the buttons pushed onto its edge
+const LSP_SIDE = 54;   // the narrowest margin kept beside the screen: the icon columns never cover it
+const HB_L = ['btnRot', 'btnHelp', 'btnSave'], HB_R = ['btnPause', 'btnOpt', 'home'];
+function placeTop(on) {
+  document.body.classList.toggle('lsp', on);
+  for (const col of [HB_L, HB_R]) {
+    let y = 8;
+    for (const id of col) { const el = $(id); if (!on) { el.style.top = ''; continue; } el.style.top = y + 'px'; if (!el.hidden) y += 44; }
+  }
+}
 function layout() {
   if (!game) return;
   applyRot();
-  const W = VW(), H = VH(), hdr = fsEl() ? 0 : 46;
-  const touch = isTouch, portrait = H > W;
+  const W = VW(), H = VH();
+  const touch = isTouch, portrait = H > W, lsp = touch && running && !portrait;
+  placeTop(lsp);
+  const hdr = fsEl() || lsp ? 0 : 46;
   $('pad').hidden = !touch || !running;
   halfShow();
   let aw = W - 16, ah = H - hdr - 16, top = hdr + 8;
   if (touch && running) {
     if (portrait) { ah = Math.min(ah, (H - hdr) * 0.56); }
-    else { aw = W - 2 * Math.min(230, W * 0.26); }
+    else { aw = W - 2 * LSP_SIDE; ah = H - 6; top = 3; }
   }
   // 4:3 always
   let w = Math.min(aw, ah * 4 / 3), h = w * 3 / 4;
@@ -611,10 +628,16 @@ function layout() {
       const dp = Math.max(110, Math.min(170, room * 0.82, W * 0.42));
       p.style.top = y0 + 'px'; p.style.height = room + 'px'; p.style.bottom = '';
       p.style.setProperty('--dp', dp + 'px'); p.style.setProperty('--pbs', Math.round(dp * 0.52) + 'px');
+      p.classList.remove('over', 'pghost');
     } else {
-      p.style.top = hdr + 'px'; p.style.height = (H - hdr) + 'px';
-      const dp = Math.max(110, Math.min(160, (W - w) / 2 - 30, H * 0.42));
-      p.style.setProperty('--dp', dp + 'px'); p.style.setProperty('--pbs', Math.round(dp * 0.5) + 'px');
+      // what each margin has to hold: the stick at the left (none with the halves of the screen), A and B at the right
+      let dp = Math.max(104, Math.min(156, H * 0.42)), pbs = Math.min(78, dp * 0.52);
+      const gut = (W - w) / 2, half = p.classList.contains('half'), nb = game.pad.length, row = nb * pbs + (nb - 1) * 12;
+      const ov = (half ? row : Math.max(dp, row)) + 14 - gut, ghost = ov > 44;
+      if (ghost) { dp = Math.min(dp, 128); pbs = Math.min(pbs, 62); }
+      p.classList.toggle('over', ov > 0); p.classList.toggle('pghost', ghost);   // (not 'ghost': portal.css has a .ghost, the empty slot on the rack)
+      p.style.top = ''; p.style.bottom = Math.round(Math.max(8, H * 0.04)) + 'px'; p.style.height = 'auto';
+      p.style.setProperty('--dp', dp + 'px'); p.style.setProperty('--pbs', Math.round(pbs) + 'px');
     }
   }
   dpr = Math.min(window.devicePixelRatio || 1, 3);
