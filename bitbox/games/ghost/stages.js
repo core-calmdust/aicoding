@@ -437,8 +437,9 @@ function c5() {
     .hill(240, 56).flat(48).ramp(128, 30).flat(64).gap(52, -10).mark('arc', { n: 5, w: 52, h: 46 }).flat(96)
     .dip(208, 44).mark('candy', { dx: -104, h: 24 }).flat(64).gap(44).flat(64).gap(44).flat(96).mark('bat', { dx: -48, h: 24 })
     .waves(3, 96, 18).flat(128).mark('cp').flat(96);
-  t.mark('boss', { lap: 192 + 160 + 96 + 44 + 128 + 160 + 64 + 44 + 136 });
-  for (let i = 0; i < 6; i++) t.flat(192).dip(160, 28).flat(96).gap(44).flat(128).hill(160, 30).flat(64).gap(44).flat(136);
+  // (the lap has long runs of whole rail: the house throws its furniture onto them, game.js furnLaunch)
+  t.mark('boss', { lap: 224 + 160 + 192 + 44 + 192 + 160 + 160 + 44 + 160 });
+  for (let i = 0; i < 6; i++) t.flat(224).dip(160, 24).flat(192).gap(44).flat(192).hill(160, 26).flat(160).gap(44).flat(160);
   t.flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
