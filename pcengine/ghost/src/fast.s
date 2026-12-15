@@ -54,6 +54,22 @@ bk_op:
   .word 0, 0, 0
   rts
 
+; blk_len bytes from blk_src to the VDC data port (a block transfer, alternating $0002/$0003)
+.global vdc_copy
+vdc_copy:
+  lda blk_src
+  sta vc_op+1
+  lda blk_src+1
+  sta vc_op+2
+  lda blk_len
+  sta vc_op+5
+  lda blk_len+1
+  sta vc_op+6
+vc_op:
+  .byte 0xE3            ; tia src, $0002, len
+  .word 0, 0x0002, 0
+  rts
+
 ; patch helper: A = low byte of an array's address + fx_y (the arrays sit inside one page each, see proto.c)
 .global tile_comp
 tile_comp:

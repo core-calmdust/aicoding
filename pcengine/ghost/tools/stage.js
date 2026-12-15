@@ -8,7 +8,7 @@ const GB = path.join(__dirname, '../../../bitbox/games/ghost');
 require(path.join(GB, 'physics.js')); require(path.join(GB, 'stages.js'));
 const Ph = globalThis.GhostPhys, ST = globalThis.GhostStages;
 function stage(n) {
-  const L = ST.build(n);
+  const L = n < 16 ? ST.build(n) : n < 16 + ST.TUT.length ? ST.buildTut(n - 16) : ST.buildBonus();
   const rails = L.rails.map((r) => {
     const x0 = Math.max(0, Math.floor(r.x0)), x1 = Math.ceil(r.x1), ys = [];
     for (let x = x0; x <= x1; x++) ys.push(Math.round(Ph.yAt(r, x)));

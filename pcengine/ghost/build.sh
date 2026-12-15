@@ -1,13 +1,18 @@
 #!/bin/sh
-# GHOST TRAIN (PC Engine): build the HuCARD image.  sh pcengine/ghost/build.sh [stage]
+# GHOST TRAIN (PC Engine): build the HuCARD image ghosttrain.pce.  sh pcengine/ghost/build.sh [first stage]
+# (the worlds' art comes first: tools/art.sh, which runs the browser version in Chromium)
 set -e
 cd "$(dirname "$0")"
 CC=${LLVM_MOS:-/opt/llvm-mos}/bin/mos-pce-clang
-N=${1:-0}
+CB=8                                   # code banks: 3 fixed (0xA000-0xFFFF) + 5 overlays (0x8000)
 mkdir -p build
-python3 tools/pack.py 3 wpal=build/w$N.pal.bin wmap=build/w$N.map.bin wbands=build/w$N.bands.bin @track=build/t$N.bin @wtiles=build/w$N.tiles.bin
-$CC -Os -g -o build/code.pce src/proto.c src/bg.c src/irq.s src/fast.s src/draw.s src/cells.s -Wa,--defsym,D_WTILES_BANK=$(grep -o 'D_WTILES_BANK [0-9]*' build/data.h | cut -d' ' -f2)
-python3 tools/rom.py build/code.pce ghosttrain.pce 3
+node tools/level.js > /dev/null
+node tools/trackbin.js > /dev/null
+python3 tools/tables.py
+python3 tools/sprites.py > /dev/null
+python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin
+$CC -Os -g -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/spr.c src/irq.s src/fast.s src/draw.s src/cells.s
+python3 tools/rom.py build/code.pce ghosttrain.pce $CB
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)
 if /opt/llvm-mos/bin/llvm-objdump -d build/code.pce.elf | grep -E ": [0-9a-f]{2} [0-9a-f]{2} 00[[:space:]]+[a-z]+[[:space:]]+.[0-9a-f]{1,2},[xy]"; then

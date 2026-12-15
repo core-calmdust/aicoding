@@ -7,8 +7,12 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { trackData } = require('./track-ref.js');
+// XOFF: the ROM's world x is the course's x + 640 (the course starts left of 0; 640 is the scenery's period and a whole
+// number of trestle bays, so nothing else moves)
+const XOFF = 640;
 function build(n) {
   const D = trackData(n);
+  for (const r of D.rails) { r.x0 += XOFF; r.x1 += XOFF; for (const p of r.posts) p.wx += XOFF; if (r.endStub) r.endStub.x += XOFF; if (r.startStub) r.startStub.x += XOFF; if (r.x0 < 0) throw new Error('rail left of the world'); }
   const head = 6 + D.rails.length * 18;
   let posts = [], ys = [];
   const recs = D.rails.map((r) => {
@@ -34,8 +38,8 @@ function build(n) {
   Buffer.from(ys).copy(b, ybase);
   return b;
 }
-module.exports = { build };
+module.exports = { build, XOFF };
 if (require.main === module) {
-  const list = process.argv.slice(2).map(Number); const ns = list.length ? list : [...Array(16).keys()];
+  const list = process.argv.slice(2).map(Number); const ns = list.length ? list : [...Array(27).keys()];
   for (const n of ns) { const b = build(n); fs.writeFileSync(path.join(__dirname, `../build/t${n}.bin`), b); console.log(n, b.length); }
 }

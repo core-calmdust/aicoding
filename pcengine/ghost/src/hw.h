@@ -26,3 +26,7 @@ static inline void vinc(u16 inc) { vreg(5, (vdc_cr & 0x07FF) | inc); }
 /* mapping the ROM's data banks into 0x4000-0x7FFF (MPR2, MPR3) */
 static inline void map2(u8 bank) { __asm__ volatile("tam #4" : : "a"(bank)); }
 static inline void map3(u8 bank) { __asm__ volatile("tam #8" : : "a"(bank)); }
+/* MPR4 (0x8000-0x9FFF): the code bank of the part of the game running (overlays), or a data bank a routine reads
+   for a moment: whoever maps data there puts the code bank back */
+static inline u8 get4(void) { u8 v; __asm__ volatile("tma #16" : "=a"(v)); return v; }
+static inline void set4(u8 bank) { __asm__ volatile("tam #16" : : "a"(bank)); }

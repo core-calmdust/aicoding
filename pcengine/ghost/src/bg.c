@@ -8,10 +8,10 @@
    from the stage's track data; exec_recipe() draws a list into the overlay (draw.s), for any window of rows. */
 #include "hw.h"
 #include "bg.h"
-#include "../build/data.h"
 
 #define TRK ((const u8 *)0x4000)                       /* MPR2+3: the stage's track (16 KB) */
-#define WMAP ((const u16 *)(0x8000 + D_WMAP_OFS))       /* MPR4: the world map (columns of `rows` words) */
+u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 banks) and world map (set by the loader) */
+#define WMAP ((const u16 *)(0x8000 + bg_map_ofs))       /* MPR4: the world map (columns of `rows` words) */
 
 u8 bg_rows; s16 bg_gy; u16 bg_H;
 static s16 colL, colR;             /* the world columns in VRAM */
@@ -34,7 +34,7 @@ void post_fill(void); void ledger_col(void); void rail_col(void);
 typedef struct { s16 x0, x1; u16 yofs, pofs, npost; s16 ex, ey, sx, sy; } Rail;
 enum { R_END, R_RAIL, R_POST, R_PANEL, R_PLOT, R_SEP };
 #define RECSZ 72
-static u8 rec[NCOL][RECSZ] __attribute__((section(".bss.rec")));
+static u8 rec[RECSZ] __attribute__((section(".bss.rec")));   /* (one column is built at a time) */
 u8 rec_max;
 static const u8 BIT[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 static s16 cX;
@@ -204,15 +204,15 @@ static s16 job_c; static u8 job_sc, job_step, job_r;
 static void col_step(void) {
   u8 sc = job_sc; s16 c = job_c;
   if (job_step == 0) {
-    __asm__ volatile("tam #16" : : "a"((u8)D_WMAP_BANK));
+    set4(bg_map_bank);
     blk_src = (const u8 *)(WMAP + mcoff[(u16)c % 80u]); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
-    build_recipe(c * 8, rec[sc]);
+    build_recipe(c * 8, rec);
     job_step = 1;
     return;
   }
   if (job_step == 1) {
     wyb = (s16)ovr0 * 8; wlim = ovlim;
-    exec_recipe(rec[sc]);
+    exec_recipe(rec);
     /* the posts kept as spans, by overlay row group */
     for (u8 g = 0; g < 32; g++) { gpm[g] = 0; gp0[g] = 0; gfull[g] = 1; gov[g] = 0; }
     for (u8 j = 0; j < ps_n; j++) {
@@ -242,8 +242,8 @@ static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
 static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; }
 
 void bg_init(u16 camx, u16 camy) {
-  (void)camy;
-  map2(D_TRACK_BANK); map3(D_TRACK_BANK + 1);
+  (void)camy; u8 m4 = get4();
+  map2(bg_trk_bank); map3(bg_trk_bank + 1);
   const u8 *T = TRK;
   bg_H = ((const u16 *)T)[1]; bg_gy = (s16)bg_H; bg_rows = (u8)((bg_H + 7) >> 3);
   /* the overlay: from the row group above the highest rail (its stubs reach y - 4) to the ground (< 256 rows) */
@@ -256,6 +256,7 @@ void bg_init(u16 camx, u16 camy) {
   colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 1; slL = (u8)((u16)colL % NCOL);
   job_step = JOB_NONE;
   for (s16 c = colL; c <= colR; c++) { stream_col(c); job_finish(); }
+  set4(m4);
 }
 
 /* keep the VRAM up with the camera: colL..colR = the screen's columns and one each side (the screen shows the last
@@ -263,8 +264,8 @@ void bg_init(u16 camx, u16 camy) {
    before it is done, it is finished at once. */
 static u16 bg_lastx;
 void bg_update(u16 camx, u16 camy) {
-  (void)camy;
-  map2(D_TRACK_BANK); map3(D_TRACK_BANK + 1);
+  (void)camy; u8 m4 = get4();   /* (MPR4: the caller's code bank, put back at the end) */
+  map2(bg_trk_bank); map3(bg_trk_bank + 1);
   s16 l = (s16)(camx >> 3) - 1; if (l < 0) l = 0;
   if (l > colL) { colL++; colR++; if (++slL == NCOL) slL = 0; stream_col(colR); }
   else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
@@ -272,4 +273,5 @@ void bg_update(u16 camx, u16 camy) {
   /* (a fast camera: two steps, so a column is done before the next is needed) */
   if (job_step != JOB_NONE && (u16)(camx - bg_lastx) >= 3) col_step();
   bg_lastx = camx;
+  set4(m4);
 }
