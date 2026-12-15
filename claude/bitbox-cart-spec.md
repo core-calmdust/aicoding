@@ -32,7 +32,7 @@ BITBOX の 640×480 基板の擬似3D作品（こあ 2026-12-15「Bitbox専用�
 ## 4. 画面
 
 - タイトル（CART / RUSH! のロゴと線路、日本語では「トロッコ・ラッシュ」のドット文字）→ キャスト（THE NIGHT SHIFT・DOWN THE LINE）→ スコア（黒板の BEST MINERS）→ デモ（自動操縦）。
-- 物語4場面（地震の夜の櫓・事務所のボルトじい・ノラ・坑口）、坑の開始は鎖で下りる真鍮の札（TIME・STATIONS と GO! の判）、クリアは黒板の SHIFT REPORT と PERFECT／GOOD SHIFT の判、時間切れ、コンティニュー（燃え尽きていくランプ）、GAME OVER（落盤と CAVED IN! の判）、エンディング（大鉱脈・朝日・事務所・金のヘルメット・THE END）、ネーム入力（引換札）。
+- 物語4場面（地震の夜の櫓・事務所のボルトじい・ノラ・坑口）、坑の開始は鎖で下りる真鍮の札（TIME・STATIONS と GO! の判）、クリアは黒板の SHIFT REPORT と PERFECT／GOOD SHIFT の判、時間切れ、コンティニュー（燃え尽きていくランプ）、GAME OVER（落盤と CAVED IN! の判）、エンディング（大鉱脈・朝日・事務所・金のヘルメット・THE END）、ネーム入力（引換札、20秒の時限制＝共通の BBSel.entryTick・entryClock、見出しは時計を避けて x 296）。
 - 日本語の文は CartJP（16ドット、`python3 tools/bitbox-jpfont.py <DotGothic16 の files> cart`。i18n.js の `/* JA */`〜`/* /JA */` の全非ASCII。ブロック内に日本語コメントを書かない）。
 - 坑ごとの見た目：銅（木組みの坑道・夕焼けの峡谷の架台）、水晶（青い結晶の洞窟・地底湖の橋）、マグマ（溶岩の上の橋・火の玉・間欠泉）、氷河（つらら・オーロラの下の架台）、大鉱脈（金の洞窟・夜明け）。
 

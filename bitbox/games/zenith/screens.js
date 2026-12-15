@@ -485,6 +485,7 @@ G.drawEntry = function () {
   small('ENTER YOUR NAME', 160, 102, COL.cyan, { a: 'c' });
   S.name.forEach((ch, k) => { const on = k === S.ni; T(ch, 133 + k * 28, 122, 24, on ? 'pink' : 'white', { a: 'c', wt: 1.3 }); if (on && (S.t & 16)) { g.fillStyle = COL.mag; g.fillRect(122 + k * 28, 154, 20, 2); } });
   small('↑↓ LETTER   A NEXT   B BACK', 160, 200, COL.dim, { a: 'c' });
+  BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
 };
 G.snapshot = function () { return JSON.parse(JSON.stringify(this.S)); };
 G.restore = function (S) { this.S = S; if (S.mode !== 'race') { S.mode = 'race'; } S.t = 0; };

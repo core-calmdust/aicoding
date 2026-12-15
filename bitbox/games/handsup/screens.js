@@ -81,6 +81,7 @@ Object.assign(G, {
     D.text('SCORE ' + D.num(S.score, 7), 160, 78, CREAM, { a: 'c' });
     S.name.forEach((ch, i) => { const x = 124 + i * 36, on = S.ni === i; D.rect(x - 12, 104, 24, 30, on ? '#3a2040' : '#1a0c1e'); D.frame(x - 12, 104, 24, 30, on && (S.t >> 3) % 2 ? GOLD : '#8a7a9a'); D.text(ch, x, 112, on ? GOLD : CREAM, { a: 'c', s: 2 }); });
     D.text('↑↓ LETTER  A NEXT  B BACK', 160, 160, '#c8c4d8', { a: 'c' });
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   drawSelect() {
     const S = this.S, t = S.t;

@@ -415,7 +415,7 @@ G.drawOver = function () {
 G.drawEntry = function () {
   const S = this.S, t = S.t, g = D.g;
   g.drawImage(F.scene('office'), 0, 0); dimAll(5);
-  big('NEW RECORD!', 320, 24, BIG('gold', 5, { a: 'c', ital: 3, fx: i => ({ dy: Math.round(Math.sin(t * 0.12 + i * 0.5) * 3) }) }));
+  big('NEW RECORD!', 296, 24, BIG('gold', 5, { a: 'c', ital: 3, fx: i => ({ dy: Math.round(Math.sin(t * 0.12 + i * 0.5) * 3) }) }));
   D.text('STAKE YOUR CLAIM', 320, 76, BP.cream, { a: 'c', s: 2, sh: BP.ink });
   const x = 120, y = 110, w = 400, h = 230;
   g.fillStyle = BP.ink; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = BP.cream; g.fillRect(x, y, w, h);
@@ -431,8 +431,8 @@ G.drawEntry = function () {
   D.text('SCORE', x + 20, y + 160, BP.wd1); big(String(S.score).padStart(8, '0'), x + 20, y + 176, { s: 3, fill: [BP.rd2, BP.rd2, BP.rd1], a: 'l' });
   D.text('SHAFT ' + ((S.si || 0) + 1) + (S.cleared ? '  ALL CLEAR' : ''), x + w - 20, y + 190, BP.wd2, { a: 'r' });
   D.text('↑↓ LETTER   A NEXT   B BACK   START OK', 320, 360, BP.cream2, { a: 'c', sh: BP.ink });
-  const left = Math.max(0, Math.ceil((3600 - t) / 60)); D.text('TIME ' + left, 600, 456, left < 10 ? BP.rd2 : BP.cream2, { a: 'r', sh: BP.ink });
   g.drawImage(F.pico(t % 120 < 6 ? 'blink' : 'sing'), 40, 390);
+  BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
 };
 
 /* =====================================================================================================

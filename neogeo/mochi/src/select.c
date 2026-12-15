@@ -25,6 +25,15 @@ static u8 ms_fixed, ms_forced; static u16 ms_lim, ms_clk;
 /* round(sin(idx) × a) for the bobs and sways (BT_SIN: Q14, 1024 a turn) */
 static s16 sn(u16 idx, s16 a) { return (s16)(((s32)BT_SIN[idx & 1023] * a + 8192) >> 14); }
 
+/* the clock in the top right: f frames left of lim, TIME and the seconds, red and shaking over the last 5, the bar under
+   them running down. The name entry's 20 s (screens.c) are on the same clock */
+void ms_clock(u16 f, u16 lim) {
+  u16 sec = udiv16(f + 59, 60); u8 last = sec <= 5, sh = last && f && umod32_16(f, 60) > 50;
+  u16 d0 = (last ? F_MS_CLKD_P0 : F_MS_CLKD_M0);
+  P(d0 + udiv16(sec, 10), MS_CKD + sh, MS_CKY + 12); P(d0 + umod32_16(sec, 10), MS_CKD + 16 + sh, MS_CKY + 12);
+  if (f) { u16 w = udiv16((u32)(MS_CKBW * 2) * f + lim, lim * 2); if (w) P((last ? F_MS_CLKB_Q1 : F_MS_CLKB_N1) + w - 1, 0, 0); }
+  P(last ? F_MS_CLK_R : F_MS_CLK, 0, 0);
+}
 void scr_select_enter(void) {
   u8 g = sav_lastgm(), fresh = !sav_plays() && !sav_tut(), fx = svc_fixed_mode();
   /* GAME MODE fixed (ARCADE ONLY …): the select is not shown at all, START goes straight into that mode's run
@@ -104,13 +113,7 @@ void scr_select_draw(void) {
   if (t && !(t & 7)) { if (++ms_bgk >= MS_NK) ms_bgk = 0; bg_show(NG_PIC[MS_BG0 + ms_bgk], 1); }
   spr_begin();
   /* the clock, in front of it all (it stays at 0 while the confirm plays after the time ran out) */
-  if (ms_lim && !ms_fixed && (!go || ms_forced)) {
-    u16 f = ms_clk < ms_lim ? ms_lim - ms_clk : 0, sec = udiv16(f + 59, 60); u8 last = sec <= 5, sh = last && f && umod32_16(f, 60) > 50;
-    u16 d0 = (last ? F_MS_CLKD_P0 : F_MS_CLKD_M0);
-    P(d0 + udiv16(sec, 10), MS_CKD + sh, MS_CKY + 12); P(d0 + umod32_16(sec, 10), MS_CKD + 16 + sh, MS_CKY + 12);
-    if (f) { u16 w = udiv16((u32)(MS_CKBW * 2) * f + ms_lim, ms_lim * 2); if (w) P((last ? F_MS_CLKB_Q1 : F_MS_CLKB_N1) + w - 1, 0, 0); }
-    P(last ? F_MS_CLK_R : F_MS_CLK, 0, 0);
-  }
+  if (ms_lim && !ms_fixed && (!go || ms_forced)) ms_clock(ms_clk < ms_lim ? ms_lim - ms_clk : 0, ms_lim);
   /* the fade into the stage card, the hint, the title */
   if (go && MS_DIM[go]) { u16 f = F_MS_DIM1 + MS_DIM[go] - 1; u8 c; for (c = 0; c < 20; c++) spr_frame(f, c * 16, 0, 0); }
   if (!go) P(F_MS_HINT0 + ((t >> 4) & 1), 0, 0);

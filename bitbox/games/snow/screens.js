@@ -373,6 +373,7 @@ Object.assign(G, {
     }
     T1('↑↓ LETTER   A NEXT   B BACK   START OK', 320, 330, '6', { a: 'c', sh: '1' });
     P.draw(g, 'mittenF', (ft >> 4) & 1 ? 1 : 3, 560, 490, 220);
+    BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
 
   /* ---------------- the ending ---------------- */
