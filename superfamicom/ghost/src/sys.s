@@ -198,7 +198,8 @@ NmiUploads:
   A8
   lda #$80
   sta INIDISP
-  stz HDMAEN
+  ; the HDMA tables first: they must be set before line 0 however long the uploads take
+  jsr HdmaSwap
   ; OAM
   stz OAMADDL
   stz OAMADDH
@@ -278,7 +279,6 @@ NmiUploads:
   sta BG1VOFS
   lda sh_bg1v+1
   sta BG1VOFS
-  jsr HdmaSwap
   lda sh_inidisp
   sta INIDISP
   rts

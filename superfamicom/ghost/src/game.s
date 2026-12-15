@@ -14,28 +14,13 @@ VR_MAP2 = $7800            ; BG2 map 64×32 (in the top of the second sprite tab
 cam_x: .res 4              ; camera (16.16)
 cam_y: .res 4
 world_x0: .res 2
+hv_sky: .res 2
+hv_far: .res 2
+hv_mid: .res 2
 .segment "CODE"
 
 SpcBoot:
   rtl
-
-GameStart:
-  AI16
-  jsl ScreenOff
-  jsl VideoInit
-  jsl HdmaInit
-  lda #0
-  jsl StageLoad
-  jsl ScreenOn
-@loop:
-  AI16
-  lda cam_x+2
-  clc
-  adc #2
-  sta cam_x+2
-  jsl StageScroll
-  jsl WaitFrame
-  bra @loop
 
 ; PPU set-up for play: mode 1, BG3 on top for the HUD
 VideoInit:
@@ -53,7 +38,7 @@ VideoInit:
   sta BG12NBA
   lda #(VR_CHR3 >> 12)
   sta BG34NBA
-  lda #$63                  ; 16×16 / 32×32 sprites, base $6000
+  lda #$03                  ; 8×8 / 16×16 sprites, base $6000
   sta OBSEL
   lda #$17                  ; BG1 BG2 BG3 OBJ
   sta TM
@@ -61,147 +46,6 @@ VideoInit:
   A16
   rtl
 
-; the layer pools ($7F bank: lut / counts / free stacks)
-LUT0 = $0000
-LUT1 = $2000
-LUT2 = $4000
-LUT3 = $6000
-REF0 = $8000
-FREE0 = $A000
-
-; StageLoad: A = stage. Forced blank: palettes, layers, the first screen.
-StageLoad:
-  AI16
-  ; palettes
-  lda #^S0_PAL
-  sta t7
-  lda #0
-  ldx #.loword(S0_PAL)
-  ldy #256
-  jsl DmaCgram
-  ; layer 0: world (BG1), slots 1-511
-  ldx #0
-  lda #VR_MAP1
-  sta ll_map,x
-  lda #VR_CHR1
-  sta ll_char,x
-  lda #16
-  sta ll_tw,x
-  lda #10
-  sta ll_tshift,x
-  stz ll_row0,x
-  lda #32
-  sta ll_nrows,x
-  stz ll_cyc,x
-  lda #LUT0
-  sta ll_lut,x
-  lda #REF0
-  sta ll_ref,x
-  lda #FREE0
-  sta ll_free,x
-  lda #.loword(S0_WORLD)
-  sta p0
-  lda #^S0_WORLD
-  sta p0+2
-  lda #1
-  ldy #511
-  jsl LayerInit
-  ; layer 1: mid (BG2), slots 1-511
-  ldx #2
-  lda #VR_MAP2
-  sta ll_map,x
-  lda #VR_CHR2
-  sta ll_char,x
-  lda #16
-  sta ll_tw,x
-  lda #10
-  sta ll_tshift,x
-  stz ll_row0,x
-  lda #30
-  sta ll_nrows,x
-  lda #1
-  sta ll_cyc,x
-  lda #LUT1
-  sta ll_lut,x
-  lda #REF0+$400
-  sta ll_ref,x
-  lda #FREE0+$800
-  sta ll_free,x
-  lda #.loword(S0_MID)
-  sta p0
-  lda #^S0_MID
-  sta p0+2
-  lda #1
-  ldy #511
-  jsl LayerInit
-  ; layer 2: far (BG3 rows 12-31), slots 1-255
-  ldx #4
-  lda #VR_MAP3
-  sta ll_map,x
-  lda #VR_CHR3
-  sta ll_char,x
-  lda #8
-  sta ll_tw,x
-  lda #11
-  sta ll_tshift,x
-  lda #12
-  sta ll_row0,x
-  lda #20
-  sta ll_nrows,x
-  lda #1
-  sta ll_cyc,x
-  lda #LUT2
-  sta ll_lut,x
-  lda #REF0+$800
-  sta ll_ref,x
-  lda #FREE0+$1000
-  sta ll_free,x
-  lda #.loword(S0_FAR)
-  sta p0
-  lda #^S0_FAR
-  sta p0+2
-  lda #1
-  ldy #255
-  jsl LayerInit
-  ; layer 3: sky top (BG3 rows 0-11, columns 0-31), slots 256-447
-  ldx #6
-  lda #VR_MAP3
-  sta ll_map,x
-  lda #VR_CHR3
-  sta ll_char,x
-  lda #8
-  sta ll_tw,x
-  lda #11
-  sta ll_tshift,x
-  stz ll_row0,x
-  lda #12
-  sta ll_nrows,x
-  stz ll_cyc,x
-  lda #LUT3
-  sta ll_lut,x
-  lda #REF0+$800
-  sta ll_ref,x
-  lda #FREE0+$1800
-  sta ll_free,x
-  lda #.loword(S0_SKY)
-  sta p0
-  lda #^S0_SKY
-  sta p0+2
-  lda #256
-  ldy #192
-  jsl LayerInit
-  lda #S0_WORLDX0
-  sta world_x0
-  stz cam_x
-  lda #0
-  sta cam_x+2
-  stz cam_y
-  stz cam_y+2
-  ; first screen: big budget, flush after each layer
-  lda #$7000
-  sta ll_vmax
-  jsl StageScrollNow
-  rtl
 
 ; scroll all layers to the camera now (forced blank): repeated until every column is in
 StageScrollNow:
@@ -278,7 +122,9 @@ StageScroll:
   sec
   sbc world_x0
   sta sh_bg1h
-  lda #$FFF0
+  lda cam_y+2
+  sec
+  sbc #16
   sta sh_bg1v
   jsl HdmaBuild
   rtl
@@ -286,6 +132,25 @@ StageScroll:
 ; build this frame's tables
 HdmaBuild:
   AI16
+  ; the strips' vertical parallax (browser: sky −cy×0.05, far −cy×0.15, mid −cy×0.35)
+  lda cam_y+2
+  ldy #13
+  jsr MulF
+  sec
+  sbc #16
+  sta hv_sky
+  lda cam_y+2
+  ldy #38
+  jsr MulF
+  clc
+  adc #(96 - (16 + 80 - 14))
+  sta hv_far
+  lda cam_y+2
+  ldy #90
+  jsr MulF
+  sec
+  sbc #4
+  sta hv_mid
   ; --- BG3: HUD top 16 lines, sky to the split, far to line 215, HUD bottom
   ldx hd_set
   A8
@@ -303,7 +168,7 @@ HdmaBuild:
   A16
   lda #0
   sta f:hd_bg3+6,x
-  lda #$FFF0
+  lda hv_sky
   sta f:hd_bg3+8,x
   ; far: lines 82 .. 214 (133 = 100 + 33): HOFS = cam×0.15, VOFS: map row 12 = strip row 10 → strip y 80 on screen line 16+80-14
   lda cam_x+2
@@ -316,7 +181,7 @@ HdmaBuild:
   A16
   lda t0
   sta f:hd_bg3+11,x
-  lda #(96 - (16 + 80 - 14)) & $FFFF
+  lda hv_far
   sta f:hd_bg3+13,x
   A8
   lda #33
@@ -324,7 +189,7 @@ HdmaBuild:
   A16
   lda t0
   sta f:hd_bg3+16,x
-  lda #(96 - (16 + 80 - 14)) & $FFFF
+  lda hv_far
   sta f:hd_bg3+18,x
   ; HUD bottom
   A8
@@ -350,7 +215,7 @@ HdmaBuild:
   A16
   lda t0
   sta f:hd_bg2+1,x
-  lda #$FFFC
+  lda hv_mid
   sta f:hd_bg2+3,x
   A8
   lda #97
@@ -358,7 +223,7 @@ HdmaBuild:
   A16
   lda t0
   sta f:hd_bg2+6,x
-  lda #$FFFC
+  lda hv_mid
   sta f:hd_bg2+8,x
   A8
   lda #0
@@ -443,7 +308,10 @@ BackBuild:
   asl
   phx
   tax
-  lda f:S0_GRAD,x
+  phy
+  txy
+  lda [grad_p],y
+  ply
   plx
   sta f:$7E0002,x
   inx

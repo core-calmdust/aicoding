@@ -11,3 +11,8 @@
 .include "layer.s"
 .include "hdma.s"
 .include "game.s"
+.include "math.s"
+.include "stage.s"
+.include "spr.s"
+.include "cart.s"
+.include "play.s"

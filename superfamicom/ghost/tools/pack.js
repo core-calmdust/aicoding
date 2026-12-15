@@ -3,6 +3,7 @@
 // Per stage: the layers (tools/layers.js) as streamed columns, the palettes, the backdrop line colours, and the course.
 const fs = require('fs'), path = require('path');
 const C = require('./conv'), L = require('./layers'), { Rom, w16, w24 } = require('./rom');
+const { course } = require('./course'), SP = require('./sprpack');
 const B = path.join(__dirname, '../build');
 const rom = new Rom(0x84);
 const only = process.argv[2] != null ? [+process.argv[2]] : null;
@@ -23,20 +24,21 @@ function putLayer(name, lay, bpp, attrOf) {
   d.writeUInt16LE(lay.cols.length, 0); d.writeUInt16LE(lay.ncy, 2);
   w24(tAddr).copy(d, 4); w24(aAddr).copy(d, 8); w24(cAddr).copy(d, 12); d.writeUInt16LE(lay.tiles.tiles.length, 16);
   const a = rom.put(d); rom.sym(name, a);
-  return { addr: a, ntiles: lay.tiles.tiles.length };
+  return a;
 }
 const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc(n * 2); p.forEach((c, i) => b.writeUInt16LE(c, (i + 1) * 2)); return b; }));
 
 const list = only || [...Array(16).keys()];
+const stageHdr = [];
 for (const s of list) {
   const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json')));
   const th = st.theme, P = 'S' + s + '_';
   // --- world (BG1): one palette, CGRAM palette 2
   const world = L.cutLayer(L.readImg('world' + s, st.world.w, st.world.h), { bpp: 4, npal: 1, ncol: 15 });
-  putLayer(P + 'WORLD', world, 4, () => 2 << 2);
+  const H = {}; H.world = putLayer(P + 'WORLD', world, 4, () => 2 << 2);
   // --- mid (BG2): palettes 3-7
   const mid = L.cutLayer(L.readImg(th + '-mid', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
-  putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
+  H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
   const far = L.readImg(th + '-far', 640, 240);
@@ -67,23 +69,52 @@ for (const s of list) {
     const colAddr = lay.cols.map(col => { const b = Buffer.alloc(1 + col.length * 3); b[0] = col.length; col.forEach(([row, n, h, v], i) => { b[1 + i * 3] = row; b.writeUInt16LE(n | (h << 14) | (v << 15), 2 + i * 3); }); return rom.put(b); });
     const cAddr = rom.put(Buffer.concat(colAddr.map(w24)));
     const d = Buffer.alloc(18); d.writeUInt16LE(lay.cols.length, 0); d.writeUInt16LE(lay.ncy, 2); w24(tAddr).copy(d, 4); w24(aAddr).copy(d, 8); w24(cAddr).copy(d, 12); d.writeUInt16LE(bg3.tiles.tiles.length, 16);
-    rom.sym(P + nm, rom.put(d));
+    rom.sym(P + nm, H[nm.toLowerCase()] = rom.put(d));
   }
   // --- palettes: CGRAM 0-31 (BG3: 6 palettes of 3 + 2 for the HUD), 32-47 world, 48-127 mid
   const cg = Buffer.alloc(256);
   palBuf(bg3.pals.slice(0, 6), 4).copy(cg, 0);
   palBuf(world.pals, 16).copy(cg, 64);
   palBuf(mid.pals, 16).copy(cg, 96);
-  rom.sym(P + 'PAL', rom.put(cg));
+  rom.sym(P + 'PAL', H.pal = rom.put(cg));
   // --- backdrop colours, one per sky row (240)
   const gb = Buffer.alloc(480); sky.grad.forEach((c, i) => gb.writeUInt16LE(c, i * 2));
-  rom.sym(P + 'GRAD', rom.put(gb));
+  rom.sym(P + 'GRAD', H.grad = rom.put(gb));
+  // --- the course
+  const co = course(st, b => rom.put(b));
+  for (const k of ['rails', 'spawns', 'cps', 'items', 'waves']) H[k] = rom.put(co[k]);
+  // --- the stage header (claude/sfc-ghost-spec.md §4): 24-bit pointers, then numbers
+  const hd = Buffer.alloc(64), PTRS = ['world', 'mid', 'far', 'sky', 'pal', 'grad', 'rails', 'spawns', 'cps', 'items', 'waves'];
+  PTRS.forEach((k, i) => hd.writeUIntLE(H[k], i * 3, 3));
+  const n16 = (v, o) => hd.writeUInt16LE(Math.round(v) & 0xFFFF, o);
+  n16(st.X0, 33); n16(st.H, 35); n16(st.goal || 0, 37); n16(st.x1, 39);
+  n16(st.cruise * 256, 41); n16(st.fast * 256, 43); n16(st.slow * 256, 45);
+  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
+  stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);
   rom.sym(P + 'MIDTILES', mid.tiles.tiles.length);
   rom.sym(P + 'BG3TILES', bg3.tiles.tiles.length);
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
+// the stage table
+const tb = Buffer.alloc(16 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
+// --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
+for (const g of ['stella', 'cart', 'arm']) {
+  const r = SP.packGroup(SP.load(g)), G = g.toUpperCase();
+  const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
+  rom.sym('SPR_' + G + '_PAL', rom.put(pb));
+  const fa = r.frames.map(f => rom.put(f));
+  rom.sym('SPR_' + G, rom.put(Buffer.concat(fa.map(w24))));
+  console.log('sprites', g, r.frames.length, 'frames, palettes', r.pal.length, 'max pieces', r.maxPieces);
+}
+// --- tables for the code: the cart's lean (rail slope → frame), in the air (|vy|/vx × 64 → frame), the shoulder
+const angS = Buffer.alloc(201); for (let i = -100; i <= 100; i++) angS.writeInt8(Math.round(Math.atan(i * 4 / 256) / 0.09), i + 100);
+rom.sym('TAB_ANGS', rom.put(angS));
+const angA = Buffer.alloc(128); for (let i = 0; i < 128; i++) angA.writeInt8(Math.round(Math.min(0.5, Math.atan(i / 64) * 0.6) / 0.09), i);
+rom.sym('TAB_ANGA', rom.put(angA));
+const arm = Buffer.alloc(23 * 2); for (let k = -11; k <= 11; k++) { const a = k * 0.09, c = Math.cos(a), s = Math.sin(a); arm.writeInt8(Math.round(2 * c + 8 * s), (k + 11) * 2); arm.writeInt8(Math.round(2 * s - 8 * c) - 7, (k + 11) * 2 + 1); }
+rom.sym('TAB_ARM', rom.put(arm));
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));
