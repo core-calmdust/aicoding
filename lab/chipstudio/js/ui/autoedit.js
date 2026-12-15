@@ -2,7 +2,8 @@
    lane under the piano roll and the arrange window's tracks. A view (V) tells where the line is drawn:
      { id, k, track() (the channel's track, made if it has none), tx(t) / xt(x), y(v) / v(y) (CS.AUTO[k]'s range),
        x0 / x1 (the drawn span), top / bot, len (the song's end), snap(t) }
-   Tools: select (a point: pick and drag, Shift adds; a segment: bend it; elsewhere a box), draw (freehand; Shift: a
+   Tools: select (a point: pick and drag, Ctrl / ⌘ held: finer and off the grid, Shift adds; a segment: its two ends up or down together, Alt: bend it;
+   elsewhere a box), draw (freehand; Shift: a
    straight line), erase, curve (bend a segment wherever it is grabbed). A point pressed with any tool is dragged as
    the select tool drags it (the eraser takes it away if it is let go without moving). A double-click puts a point in or takes one
    out. The undo steps and the sound go through the app (begin / commit / touched). */
@@ -114,7 +115,12 @@ class AutoEdit {
         A.begin(); this.drag = { mode: 'move', pt: hit, x0: x, y0: y, orig: [...sel].map(q => [q, q[0], q[1]]) }; return true;
       }
       const seg = this.seg(V, x, y);
-      if (seg) { A.begin(); const P = this.pts(V), nx = P[P.indexOf(seg) + 1]; this.drag = { mode: 'bend', seg, c0: seg[2] || 0, y0: y, up: nx[1] >= seg[1] }; return true; }
+      if (seg) {
+        A.begin(); const P = this.pts(V), nx = P[P.indexOf(seg) + 1];
+        if (e.altKey) this.drag = { mode: 'bend', seg, c0: seg[2] || 0, y0: y, up: nx[1] >= seg[1] };
+        else { sel.clear(); sel.add(seg); sel.add(nx); this.drag = { mode: 'lift', pt: seg, y0: y, orig: [[seg, seg[1]], [nx, nx[1]]] }; }
+        return true;
+      }
       if (!e.shiftKey) sel.clear();
       this.drag = { mode: 'band', x0: x, y0: y, x1: x, y1: y, keep: new Set(sel) }; return true;
     }
@@ -128,11 +134,19 @@ class AutoEdit {
   move(V, e, x, y) {
     const D = this.drag, A = this.app; if (!D) return false; V = this.V || V;
     const tAt = xx => Math.max(0, Math.min(V.len, Math.round(V.xt(xx)))), tr = V.track();
+    let fine = false;
+    if (D.mode === 'move' || D.mode === 'lift') {
+      if (D.mode === 'move' && !D.moved && Math.hypot(x - D.x0, y - D.y0) < 3) return true; D.moved = true;
+      // Ctrl (⌘) held: the pointer moves the points a quarter as far, off the grid (from where it is when pressed, so
+      // nothing jumps)
+      fine = e.ctrlKey || e.metaKey; const f = fine ? 0.25 : 1;
+      if (D.lx == null) { D.lx = D.x0 != null ? D.x0 : x; D.ly = D.y0; D.ex = D.lx; D.ey = D.ly; }
+      D.ex += (x - D.lx) * f; D.ey += (y - D.ly) * f; D.lx = x; D.ly = y; x = D.ex; y = D.ey;
+    }
     if (D.mode === 'move') {
-      if (!D.moved && Math.hypot(x - D.x0, y - D.y0) < 3) return true; D.moved = true;
       // the picks move together: by the grid (Alt: free) for the one held, within the points around them
       const P = tr.auto[V.k], sel = this.sel, held = D.orig.find(o => o[0] === D.pt), R = CS.AUTO[V.k];
-      let dt = Math.round((e.altKey ? V.xt(x) - V.xt(D.x0) + held[1] : V.snap(V.xt(x) - V.xt(D.x0) + held[1])) - held[1]);
+      let dt = Math.round((e.altKey || fine ? V.xt(x) - V.xt(D.x0) + held[1] : V.snap(V.xt(x) - V.xt(D.x0) + held[1])) - held[1]);
       const dv = V.v(y) - V.v(D.y0);
       let lo = -Infinity, hi = Infinity;
       for (const [q, t0] of D.orig) {
@@ -143,6 +157,12 @@ class AutoEdit {
       const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; return v; };
       for (const [q, t0, v0] of D.orig) { q[0] = t0 + dt; q[1] = snapV(v0 + dv); }
       P.sort((a, b) => a[0] - b[0]);
+    } else if (D.mode === 'lift') {
+      // the segment's two ends by the same amount, kept in the range together (so the line keeps its shape)
+      const R = CS.AUTO[V.k]; let dv = V.v(y) - V.v(D.y0);
+      for (const [, v0] of D.orig) dv = Math.max(R.lo - v0, Math.min(R.hi - v0, dv));
+      const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; return v; };
+      for (const [q, v0] of D.orig) q[1] = snapV(v0 + dv);
     } else if (D.mode === 'bend') {
       const c = Math.max(-1, Math.min(1, D.c0 + (y - D.y0) / 70 * (D.up ? 1 : -1)));
       if (Math.abs(c) < 0.03) D.seg.length = 2; else D.seg[2] = Math.round(c * 100) / 100;
@@ -187,7 +207,15 @@ class AutoEdit {
         const hv = this.hover, dg = this.drag && this.drag.pt, sel = this.sel;
         for (const q of P) { const x = V.tx(q[0]); if (x < o.x0 - 4 || x > o.x1 + 4) continue; const y = V.y(q[1]), on = q === hv || q === dg, pk = sel.has(q); g.fillStyle = on || pk ? '#fff' : AC; const r = on || pk ? 3 : 2; g.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2, r * 2); if (pk) { g.strokeStyle = AC; g.strokeRect(Math.round(x) - 4.5, Math.round(y) - 4.5, 9, 9); } }
         const q = (dg && P.includes(dg) ? dg : null) || (hv && P.includes(hv) ? hv : null);
-        if (q) { const x = V.tx(q[0]), y = V.y(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = this.label(V, q[1]), tw = g.measureText(tx).width, lx = Math.min(o.x1 - tw - 6, x + 6), ly = Math.max(o.top + 14, y - 4); g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 14, tw + 6, 16); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
+        if (q && q === dg && this.drag.moved !== false && this.app.tag) {
+          // dragged: the help tag (where the point is, its value, how far it went; a segment: its span)
+          const D = this.drag, T = G.T, A = this.app, name = T('lane' + V.k[0].toUpperCase() + V.k.slice(1)), o0 = D.orig.find(r => r[0] === q), n = D.orig.length;
+          const v0 = o0 ? (D.mode === 'lift' ? o0[1] : o0[2]) : q[1], dv = Math.round((q[1] - v0) * 10) / 10, rows = [];
+          if (D.mode === 'lift') { const nx = D.orig[1] && D.orig[1][0]; rows.push([T('dtSpan'), A.fmtPos(q[0]) + ' – ' + (nx ? A.fmtPos(nx[0]) : '')]); }
+          else rows.push([T('dtPos'), A.fmtPos(q[0])]);
+          rows.push([T('dtVal'), this.label(V, q[1])]); if (dv) rows.push([T('dtDelta'), (dv > 0 ? '+' : '−') + this.label(V, Math.abs(dv)).replace(/^\+/, ''), true]);
+          A.tag({ title: (D.mode === 'lift' ? T('dtLift') : T('dtPoint')) + ' · ' + name + (D.mode !== 'lift' && n > 1 ? ' ×' + n : ''), color: L.c, rows, cv: g.canvas, x: V.tx(q[0]), y: V.y(q[1]) });
+        } else if (q && q !== dg) { const x = V.tx(q[0]), y = V.y(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = (q === dg ? this.app.fmtPos(q[0]) + '  ' : '') + this.label(V, q[1]), tw = g.measureText(tx).width, lx = Math.min(o.x1 - tw - 6, x + 6), ly = Math.max(o.top + 14, y - 4); g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 14, tw + 6, 16); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
       }
     } else if (!o.dim) {
       const y = Math.round(V.y(def)) + .5; g.strokeStyle = rgba(AC, .45); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(o.x0, y); g.lineTo(o.x1, y); g.stroke(); g.setLineDash([]);

@@ -12,6 +12,9 @@ BB.defSprites(window.GhostSprites);
 // the stage (こあ 2026-12-15「各ステージおばけを全部倒したら星5」→「全ステージそのスタイルで」); a ghost counts once,
 // however often it is caught again after a miss, and the boss's own ghosts and ARCADE's extra peekaboos are not in it
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
+// extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
+// a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
+const EXT1 = 50000, EXTN = 200000;
 const TK_ALL = 5000;   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
@@ -866,6 +869,7 @@ function bakeTheme(th) {
 /* ================= the game ================= */
 const G = {
   id: 'ghost', name: 'GHOST TRAIN', screen: 'yoko', w: SW, h: SH, color: '#7ee8ff',
+  arcadeCont: true,   // ARCADE continues as NORMAL does (こあ 2026-12-16; the test mode's warning, service.js)
   music: window.GhostMusic,
   padLabels: { a: 'jump', b: 'gLight' },
   get cab() { return window.GHOST_CAB || null; },   // cab/cabinet.js loads after this file
@@ -911,15 +915,22 @@ const G = {
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
-    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'arcade' ? 0 : gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
+    this.S = { mode: 'opening', t: 0, sp: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: EXT1, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'easy' ? 2 : this.contStock(), conts: 0, frame: 0 }; BB.dipRun(this.S, this.id);   // the operator's DIP settings (core.js)
     Chip.stop(); Chip.play('story');
     if (this.onStart) this.onStart();
   },
   // per-mode and per-round tuning
   easy() { return this.S.gm === 'easy'; },
-  spd() { return (this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)
-  capMul() { return this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.15; },
-  drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : 1 + (this.S.round - 1) * 0.1) * BB.rk(this.S, 0.06); },
+  // ARCADE continues as NORMAL does and is told apart by its pace (こあ 2026-12-16「AC版もコンテニューはノーマルと揃えて、難易度の差で対応したい」):
+  // ghosts 15 % faster, bosses 20 % tougher, and the peekaboo waves. Weighed with the human-like bot (tools/ghost/bot.js, lag
+  // 35/50, 6 seeds, round 1): NORMAL 0–2 misses and never a continue; ARCADE 2–6 misses and a continue in about half the runs.
+  // The battery and the catch time are left alone: 10 % more of either ended the bot on stage 1 (they compound).
+  arc() { return this.S.gm === 'arcade'; },
+  arcK: { spd: 1.15, cap: 1, drain: 1, boss: 1.2 },
+  spd() { return (this.easy() ? 0.8 : Math.min(2, 1 + (this.S.round - 1) * 0.2) * (this.arc() ? this.arcK.spd : 1)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)
+  capMul() { return this.easy() ? 0.7 : (1 + (this.S.round - 1) * 0.15) * (this.arc() ? this.arcK.cap : 1); },
+  drain() { if (this.S.bonusRun) return 0.5; return 0.3 * (this.easy() ? 0.7 : (1 + (this.S.round - 1) * 0.1) * (this.arc() ? this.arcK.drain : 1)) * BB.rk(this.S, 0.06); },
+  bossHp(n, e) { return this.easy() ? e : this.arc() ? Math.round(n * this.arcK.boss) : n; },
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); ST.setSpeeds(this.L, S.tut || S.bonusRun ? 1 : S.round, this.easy());
@@ -949,7 +960,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 80000 : 100000; /* 20000, 100000, then every 100000 (こあ 2026-12-15「60000エブリだと多いかも、100000とか」) */ Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === EXT1 ? EXTN - EXT1 : EXTN; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
@@ -1226,12 +1237,12 @@ const G = {
   bossStart() {
     const S = this.S, L = this.L;
     S.boss = L.boss === 'storm'
-      ? { k: 'storm', st: 'enter', t: 0, hp: this.easy() ? 220 : 300, max: this.easy() ? 220 : 300, sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
+      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(300, 220), max: this.bossHp(300, 220), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
       : L.boss === 'clock'
-      ? { k: 'clock', st: 'enter', t: 0, hp: this.easy() ? 260 : 360, max: this.easy() ? 260 : 360, sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
+      ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
-      ? { k: 'ring', st: 'enter', t: 0, hp: this.easy() ? 180 : 250, max: this.easy() ? 180 : 250, sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
-      : { k: 'manor', st: 'enter', t: 0, hp: 3, max: 3, core: 120, coreMax: 120, wx: S.cam.x - 140, sx: -140, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0 };
+      ? { k: 'ring', st: 'enter', t: 0, hp: this.bossHp(250, 180), max: this.bossHp(250, 180), sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
+      : { k: 'manor', st: 'enter', t: 0, hp: 3, max: 3, core: this.bossHp(120, 120), coreMax: this.bossHp(120, 120), wx: S.cam.x - 140, sx: -140, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
   },
@@ -1617,7 +1628,7 @@ const G = {
     if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t % 60 === 1) Chip.sfx('tick');
     if (IN.p('a') || IN.p('st')) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = 20000; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = EXT1; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
       return this.gameOver();
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
@@ -3240,7 +3251,7 @@ const G = {
     const S = this.S, t = S.t; D.clear('0');
     this.nightBack(t);
     D.text('SELECT MODE', 160, 22, 'x', { a: 'c', s: 2 });
-    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL RIDE'], ['ARCADE', 'NO CONTINUE', '+ PEEKABOO EVERYWHERE'], ['TUTORIAL', '10 SHORT LESSONS', 'LEARN BY PLAYING']];
+    const rows = [['EASY', 'CONTINUE x 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE x ' + this.contStock(), 'THE REAL RIDE'], ['ARCADE', 'CONTINUE x ' + this.contStock(), 'FAST GHOSTS + PEEKABOO'], ['TUTORIAL', '10 SHORT LESSONS', 'LEARN BY PLAYING']];
     rows.forEach((r, i) => {
       const y = 44 + i * 41, on = S.sel === i;
       D.rect(48, y, 224, 38, on ? '2' : '0'); D.frame(48, y, 224, 38, on ? (i === 3 ? 'C' : 'x') : '9');

@@ -13,6 +13,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #top .tsd{display:flex;align-items:center;gap:inherit;min-width:0}
 #top .tsd.r{justify-content:flex-end}
 #top::-webkit-scrollbar{display:none}
+/* a sideways swipe on a trackpad never turns into the browser's back / forward */
+html,body,#app,#app *{overscroll-behavior-x:none}
 .brand{display:flex;align-items:center;gap:9px;color:var(--tx);text-decoration:none;flex:none;margin-right:4px}
 .brand .wm{width:106px;height:30px;display:block}
 .grp{display:flex;align-items:center;gap:6px;flex:none}
@@ -67,14 +69,14 @@ body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 .rollw{flex:1;min-height:0;position:relative}
 .lanew{height:var(--lane,118px);flex:none;border-top:1px solid var(--line2);position:relative}
 /* the lane's mode (velocity / volume automation), at the top of its left column */
-.lmode{position:absolute;left:4px;top:4px;z-index:5;display:flex;flex-direction:column;gap:3px;width:63px;max-height:calc(100% - 8px);overflow:hidden}
-.lmode select{width:100%;height:21px;padding:0 14px 0 5px;border-radius:5px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;appearance:none;-webkit-appearance:none;color:#10141a;font:700 11.5px var(--ui);cursor:pointer}
+.lmode{position:absolute;left:6px;top:5px;z-index:5;display:flex;flex-direction:column;gap:4px;width:110px;max-height:calc(100% - 8px);overflow:hidden}
+.lmode select{width:100%;height:27px;padding:0 18px 0 8px;border-radius:6px;font-size:15px!important;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;appearance:none;-webkit-appearance:none;color:#10141a;font:700 11.5px var(--ui);cursor:pointer}
 .lmode select.lm-vel{background-color:var(--ac);border-color:var(--ac)}.lmode select.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.lmode select.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.lmode select.lm-mod{background-color:#c792ff;border-color:#c792ff}.lmode select.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}
 .lmode option{color:#e8edf3;background:#0c1118}
-.lopt{display:flex;flex-direction:column;gap:2px}
-.lopt .lo{display:flex;align-items:center;gap:2px;height:19px;font:600 11px var(--ui);color:var(--mu)}
-.lopt .lo span{flex:none;min-width:14px}
-.lopt select{flex:1;min-width:0;height:19px;padding:0 2px;border-radius:4px;border:1px solid var(--line2);background:#0c1118;color:#d6dde7;font:600 11px var(--mono,monospace)}
+.lopt{display:flex;flex-direction:column;gap:3px}
+.lopt .lo{display:flex;align-items:center;gap:4px;height:24px;font:600 13.5px var(--ui);color:var(--mu)}
+.lopt .lo span{flex:none;min-width:30px}
+.lopt select{flex:1;min-width:0;height:24px;padding:0 4px;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:#e6ebf2;font:600 14px var(--mono,monospace)}
 .lopt button.lo{justify-content:center;border-radius:4px;border:1px solid var(--line2);background:#0c1118;cursor:pointer;padding:0 4px}
 .lopt button.lo.on{color:#10141a;background:#ff8f7a;border-color:#ff8f7a}
 .ovw canvas,.rollw canvas,.lanew canvas,.trkw canvas{display:block;touch-action:none}
@@ -353,6 +355,7 @@ canvas.taps{height:24px;margin-top:6px}
 .form .note{font-style:normal;font-size:16px;color:var(--ac);margin-left:180px}
 .vbar{height:6px;border-radius:3px;background:var(--p3);overflow:hidden;margin:10px 0 0}.vbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac2),var(--ac));transition:width .2s}
 .romrow{display:flex;align-items:center;gap:8px;margin:8px 0 0;min-height:1.4em}.romst{font-size:16px;color:var(--ac);flex:1}.romst.bad{color:var(--warn)}
+.nsfw{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--warn)}.nsfw[hidden]{display:none}
 .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px;max-height:220px;overflow-y:auto;border-top:1px solid var(--line);padding-top:6px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--p1);cursor:pointer;text-align:left}
@@ -360,7 +363,16 @@ canvas.taps{height:24px;margin-top:6px}
 .gm b{font-size:17px;letter-spacing:.04em}.gm small{font-size:14px;color:var(--mu);font-family:var(--mono)}
 .help{font-size:18px;line-height:1.85;color:#cfd8e3}
 .help b{color:var(--ac)}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:#1b2633;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:17px;max-width:min(640px,92vw);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+/* the help tag beside what is being dragged (as Logic shows it): what the drag does, then the place, pitch, length… */
+#dtag{position:fixed;z-index:80;pointer-events:none;user-select:none;min-width:150px;padding:8px 12px 9px;border-radius:10px;background:rgba(17,22,30,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 28px rgba(0,0,0,.5);color:var(--tx);font-family:var(--ui)}
+#dtag[hidden]{display:none}
+#dtag h5{margin:0 0 6px;display:flex;align-items:center;gap:7px;font:700 13.5px var(--ui);letter-spacing:.02em;color:#fff}
+#dtag h5 i{width:9px;height:9px;border-radius:3px;background:var(--dc,var(--ac));flex:none}
+#dtag dl{margin:0;display:grid;grid-template-columns:auto auto;column-gap:14px;row-gap:2px;align-items:baseline}
+#dtag dt{font-size:13px;color:var(--mu);white-space:nowrap}
+#dtag dd{margin:0;font:600 17px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;color:#fff}
+#dtag dd.d{color:var(--dc,var(--ac));font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;pointer-events:none;user-select:none;transform:translateX(-50%);z-index:70;background:#1b2633;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:17px;max-width:min(640px,92vw);box-shadow:0 12px 30px rgba(0,0,0,.45)}
 :lang(ja) .tb,:lang(ja) .mini,:lang(ja) .lab,:lang(ja) .bh b,:lang(ja) .chip,:lang(ja) .dlg h3{letter-spacing:0}
 @media (max-width:1560px){#scope{display:none}#top{gap:8px}.grp+.grp{padding-left:8px}}
 @media (max-width:1100px){.ebar .mini>span{display:none}}
@@ -519,7 +531,7 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .ebar .sp{flex:1}
 /* the ring of tools: eight around the pointer, the place's menu in the middle */
 .tring{position:fixed;z-index:60;width:0;height:0;pointer-events:none}
-.tring::before{content:"";position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(10,14,20,.0) 0 25px,rgba(13,18,26,.94) 26px 89px,transparent 90px);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.tring::before{content:"";position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:rgba(13,18,26,.96);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 .tring .tr{position:absolute;width:52px;height:46px;margin:-23px 0 0 -26px;border-radius:10px;border:0;background:none;color:#c9d2de;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;pointer-events:auto;padding:0}
 .tring .tr svg{width:20px;height:20px}
 .tring .tr span{font-size:11.5px;line-height:1;white-space:nowrap;color:var(--mu)}
@@ -528,7 +540,7 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .tring .trm{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:#161c26;color:var(--mu);display:grid;place-items:center;cursor:pointer;pointer-events:auto;padding:0}
 .tring .trm svg{fill:currentColor;stroke:none}
 .tring .trm:hover{color:#fff;border-color:var(--ac)}
-.tring .trm.off{background:#10151d;cursor:default;border-color:var(--line)}
+.tring .trm.off{background:#0f141b;cursor:default;border-color:rgba(255,255,255,.06);box-shadow:inset 0 1px 4px rgba(0,0,0,.5)}
 /* the key map's dialog */
 .dlg .card.wide{width:min(920px,100%)}
 .ebar.tk .tsel{display:none}

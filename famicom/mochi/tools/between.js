@@ -16,6 +16,7 @@ const OUT = path.join(__dirname, '../build'), GEN = path.join(__dirname, '../src
 const { load, FCanvas } = require(path.join(ROOT, 'megadrive/mochi/tools/mdart.js'));
 const A = load();
 for (const f of ['bitbox/js/stagecard.js', 'bitbox/games/mochi/scenery.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), A.sb, { filename: f });
+A.BB.defSprites(require('./king-fc.js'));   // this ROM's own Mochi King (king-fc.js)
 const D = A.BB.D, K = A.sb.BBCard, SC = A.scr, G = A.G, ART = SC.art();
 const NA = SC.NA;
 const W = 256, H = 240;
@@ -254,7 +255,6 @@ function schedule2(st, show, want, budget, opt) {
       if (w.keys) w.cells.forEach((i, j) => { S.nt[i] = w.keys[j]; });
       else w.at.forEach((i, j) => { const v = w.bytes[j], bx = (i & 7) * 2, by = (i >> 3) * 2; for (const [dx, dy, sh] of [[0, 0, 0], [1, 0, 2], [0, 1, 4], [1, 1, 6]]) if (by + dy < 15) S.bp[(by + dy) * 16 + bx + dx] = (v >> sh) & 3; });
     }
-    if (flip && done.length < ws.length) { if (process.env.DBG) console.log("defer", f, ws.length - done.length); flip = false; }   // (the hidden table not all there yet: no flip, the picture on show stays and the next key is the goal; a flip onto a half-written table showed its unwritten rows black)
     if (flip || tgt === show) { if (flip) show ^= 1; }
     const late = (tgt === show) ? ws.length - done.length : 0;   // (the hidden table may still be filling; only a flip or a direct frame counts)
     const need = new Set(st[show].nt), dblNow = inDbl(f) || inDbl(f + 1); if (dblNow) for (const k of st[show ^ 1].nt) need.add(k);   // (the hidden table's tiles must be in place when it is written)
@@ -601,7 +601,7 @@ function allocBG(frames, init, opt) {
 // as their palette brightens; the King rises a row of cells at a time (the hidden name table takes each new place and
 // the frame flips to it); the seal's ghost is its frame, shrinking in three steps; the blink is a palette colour.
 // v: frames from the GAME OVER (after the crush, which has its own frames: frameCrush(u, { over, direct })).
-const OV_END = 300, OV_KING_X = 148 - 48, OV_SEAL = { x: 104 - 48, y: 84 };
+const OV_END = 300, OV_KING_X = 148 - 32, OV_SEAL = { x: 104 - 48, y: 84 };
 // BG: 0 the night clouds and the King (moonlit rims and his face share the pale blue-white), 1 the censer and the floor,
 // 2 the paper (the pile, PAST DUE, the seal; its dark is the clouds' so the clouds behind the pile keep their colour),
 // 3 the words (OV_WORD: their own letter, the arcade's E, which the pile's bills and the King's shading have too)
@@ -618,7 +618,7 @@ const OV_FADE = [[BLK, BLK, BLK, 0x07], [BLK, 0x01, BLK, 0x07], [BLK, 0x01, 0x21
 const ovFade = v => OV_FADE[Math.max(0, Math.min(4, Math.floor((v - 2) / 5)))];
 const ovCloud = (sd) => A.sb.MochiScenery.nightCloud(204, 62, sd > 0 ? 11 : 23, ['1', '2', '3', '4'], -sd);
 // the King moves only every 4th frame (when his face changes too), a row of cells or two
-const ovKingY = v => { v -= v & 3; const rise = K.out(K.k(v, 12, 44)); return 4 + 8 * Math.round((124 - rise * 112 - 4) / 8); };   // (to 12, 4 above the arcade's 16: the clouds 4 higher than its, to fit the tiles)
+const ovKingY = v => { v -= v & 3; const rise = K.out(K.k(v, 12, 44)); return 28 + 16 * Math.round((124 - rise * 96 - 28) / 16); };   // (2x, 2 cells a step: his dots fall on the same tiles at every height, so the rise needs no tiles beyond the risen King's)
 const ovSeal = v => v >= 46 ? { full: 1, sz: 96 } : null;   // (the arcade's ghost of the seal, 6 frames, is left out: its frame over the clouds is tiles the screen has no room for)
 const OV_LX = -40 - 12 - 48, OV_RX = 150 - 12 - 48, OV_LY = 140 + 14 - 62, OV_RY = 140 + 14 - 62;   // (the right bank 140, not 120: the King's eyes and grin above it, こあ2 2026-12-14; the arcade's 144)
 function bgOver(v, o) {
@@ -628,7 +628,7 @@ function bgOver(v, o) {
   const le = 8 * Math.ceil((OV_LX + 204) * kc / 8), re = W - 8 * Math.ceil((W - OV_RX) * kc / 8);
   const cl = draw(() => {
     if (le > 0) D.g.drawImage(ovCloud(-1), OV_LX, OV_LY);
-    if (v >= 12 && ky < 124) D.spr(v > 20 && (v >> 3) & 1 ? 'king1' : 'king0', OV_KING_X, ky, { s: 3 });
+    if (v >= 12 && ky < 124) D.spr(v > 20 && (v >> 3) & 1 ? 'king1' : 'king0', OV_KING_X, ky, { s: 2 });
   });
   const cr = draw(() => { if (re < W) D.g.drawImage(ovCloud(1), OV_RX, OV_RY); });
   const cv = draw(() => {
@@ -667,7 +667,7 @@ function frameOver(v, o) {
   if (v < 20) { const bob = Math.round(Math.sin(u / 9) * 2); spr.push({ slot: 15, id: kuro(u < 60 ? 'throw' : (u >> 3) & 1 ? 'angry' : 'idle0'), x: KX, y: KY + bob }); }
   else { const px = 268 - 48, py = GY - 46, k = K.out(K.k(v, 20, 50)), land = k >= 1; spr.push({ slot: 15, id: kuro(!land ? ((v >> 2) & 1 ? 'fly0' : 'fly1') : ((v >> 4) & 1 ? 'idle1' : 'idle0')), x: Math.round(KX + (px - KX) * k), y: Math.round(KY + (py - KY) * k - Math.sin(k * Math.PI) * 20) }); }
   // HA HA HA from the King's mouth
-  if (ky < 124) for (let i = 0; i < 3; i++) { const t0 = 30 + i * 22, f = (v - t0) % 66; if (v >= t0 && f < 40) spr.push({ slot: 4 + i, id: haPic(f < 30 ? 'm' : 'n'), x: Math.round(OV_KING_X - 12 - i * 14 - f * 0.4), y: Math.round(ky + 58 - f * 0.7 - i * 4) }); }
+  if (ky < 124) for (let i = 0; i < 3; i++) { const t0 = 30 + i * 22, f = (v - t0) % 66; if (v >= t0 && f < 40) spr.push({ slot: 4 + i, id: haPic(f < 30 ? 'm' : 'n'), x: Math.round(OV_KING_X - 12 - i * 14 - f * 0.4), y: Math.round(ky + 34 - f * 0.7 - i * 4) }); }
   // the flag
   { const { fx, top } = flagTop(Math.max(146, u)); spr.push({ slot: 2, id: clothPic(Math.floor(u * 0.25 / (Math.PI * 2) * 8) % 8), x: fx, y: top }); }
   // the ink splashed by the slam

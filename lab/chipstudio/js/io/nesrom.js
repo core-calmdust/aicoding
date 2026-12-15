@@ -140,7 +140,7 @@ function build(proj, opts) {
   // the screen: the title, the artist, the song's number and name, the time, the keys
   const title = center(scr(opts.title || proj.title, 28, 'BIT8YTE'), 28);
   const author = scr(opts.author || proj.author, 28, ''), copy = scr(opts.copyright || proj.copyright, 28, '');
-  const names = list.map((s, k) => center(scr(s.name, 24, 'SONG ' + (k + 1)), 24));
+  const names = list.map((s, k) => center(scr(CS.songTitle(s), 24, s.title ? s.name : 'SONG ' + (k + 1)), 24));
   const TEXT = [];
   const put = (row, col, arr) => { if (arr.length) TEXT.push(nt(row, col) >> 8, nt(row, col) & 255, arr.length, ...arr); };
   put(5, 2, title);
