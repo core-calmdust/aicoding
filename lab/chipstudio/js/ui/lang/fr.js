@@ -414,6 +414,10 @@ T.add('fr', {
 "helpSec": "<b>Sections</b> (la bande sous les numéros de mesure) : intro, refrain, etc. Au départ elles sont trouvées dans le morceau. Glissez-en une vers une autre mesure pour la déplacer (le morceau fait de la place, rien n'est écrasé), avec Ctrl / Alt pour copier. Clic : toute la section, double-clic : renommer, clic droit : noms, couleur, dupliquer, supprimer.",
 "zoomH": "Zoom horizontal (glisser ou molette, double-clic pour réinitialiser)",
 "zoomV": "Zoom vertical (glisser ou molette, double-clic pour réinitialiser)",
+"laneVel": "VEL",
+"laneVol": "VOL",
+"laneVelH": "Dessiner les vélocités (force de chaque note)",
+"laneVolH": "Automation du volume : une ligne qui monte ou baisse le volume (dessinez au crayon, cliquez avec la sélection pour un point, double-clic pour l’enlever ; 100 % = tel qu’écrit)",
 "regNew": "Nouvelle région (la sélection)",
 "helpReg": "<b>Régions</b> : avec le bouton du crayon (clic droit au départ), glissez sur un endroit vide pour une nouvelle région. Cliquez une région pour la prendre entière, glissez aussitôt pour la déplacer. Un clic avec la gomme supprime la région et ses notes."
 });

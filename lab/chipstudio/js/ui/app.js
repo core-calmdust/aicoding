@@ -34,6 +34,7 @@ class App {
     try { const t = JSON.parse(localStorage.getItem('chipstudio-tools') || 'null'); if (t && TOOLS[t[0]] && TOOLS[t[1]]) { this.S.toolL = t[0]; this.S.toolR = t[1]; } } catch (e) {}
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
+    this.S.laneMode = 'vel'; try { if (localStorage.getItem('chipstudio-lane') === 'vol') this.S.laneMode = 'vol'; } catch (e) {}
     try { this.S.arrOpen = localStorage.getItem('chipstudio-arr') !== '0'; } catch (e) { this.S.arrOpen = true; }
     this.arrFold(this.S.arrOpen, true); this.arr = new window.StudioArrange(this, $('#ov')); this.aclip = null;
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
@@ -451,6 +452,8 @@ class App {
     $('#btnMix').onclick = () => this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer');
     $('#btnArr').onclick = () => this.arrFold(!S.arrOpen);
     // a tool for each mouse button: a click on its button steps through select, pen, eraser
+    // the lane under the roll: velocity or the volume automation
+    document.querySelectorAll('.lmode button').forEach(b => { b.onclick = () => { S.laneMode = b.dataset.m; try { localStorage.setItem('chipstudio-lane', S.laneMode); } catch (e) {} this.roll.autoHover = null; this.ui(); this.roll.dirty = true; }; });
     for (const [b, k] of [['#toolL', 'toolL'], ['#toolR', 'toolR']]) $(b).onclick = () => { const o = Object.keys(TOOLS); this.setTool(k, o[(o.indexOf(S[k]) + 1) % o.length]); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
@@ -471,6 +474,7 @@ class App {
   }
   ui() {
     const S = this.S;
+    document.querySelectorAll('.lmode button').forEach(b => { const on = b.dataset.m === S.laneMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('#btnPlay').classList.toggle('on', this.playing);
     $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); this.toolUI();
@@ -539,7 +543,7 @@ class App {
       so.onclick = e => { e.stopPropagation(); if (e.shiftKey || e.ctrlKey) { S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); } else { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } this.sendMute(); this.refreshTracks(); };
       const mt = h('i', 'mt'); mt.dataset.ch = c.id;
       const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
-      row.append(osc, mt, nm, cnt, m, so);
+      row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
       row.onclick = () => this.pickChannel(c.id);
       B.append(row);
     }

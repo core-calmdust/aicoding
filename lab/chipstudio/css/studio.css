@@ -63,7 +63,12 @@ body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 .ovw canvas{outline:none;cursor:default}.ovw:not(.mini) canvas:focus-visible{box-shadow:inset 0 0 0 1px rgba(94,224,192,.35)}
 .pop .row kbd{margin-left:auto;padding-left:18px;font:500 14px var(--mono,monospace);color:#7d8898;background:none;border:0}.pop .row:disabled{opacity:.4;cursor:default}.pop .row:disabled:hover{background:none}
 .rollw{flex:1;min-height:0;position:relative}
-.lanew{height:var(--lane,118px);flex:none;border-top:1px solid var(--line2)}
+.lanew{height:var(--lane,118px);flex:none;border-top:1px solid var(--line2);position:relative}
+/* the lane's mode (velocity / volume automation), at the top of its left column */
+.lmode{position:absolute;left:4px;top:4px;z-index:5;display:flex;gap:2px;width:63px}
+.lmode button{flex:1;height:19px;padding:0 2px;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);font:600 11.5px var(--ui);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lmode button.on{color:#10141a;background:#f2c14e;border-color:#f2c14e}
+.lmode button[data-m=vel].on{background:var(--ac);border-color:var(--ac)}
 .ovw canvas,.rollw canvas,.lanew canvas,.trkw canvas{display:block;touch-action:none}
 .trkw{flex:1;min-height:0;position:relative}.trkw canvas{outline:none;cursor:text}
 .rollw[hidden],.lanew[hidden],.trkw[hidden],.mixw[hidden]{display:none}
@@ -375,6 +380,23 @@ canvas.taps{height:24px;margin-top:6px}
 .mp select{height:28px;border-radius:7px;border:1px solid var(--line2);background:var(--p2);color:inherit;min-width:0}
 
 /* per-channel oscilloscope behind the channel's name */
+/* the channel list follows the arrangement's row height (arrange.js trackRows): low rows one line, tall rows the
+   compact fader (not where the list is narrow) */
+#tracks{container-type:inline-size}
+#tracks.sync .trk{height:var(--trow);padding-top:2px;padding-bottom:2px;overflow:hidden}
+#tracks.one .tn small{display:none}
+#tracks.one .mt{height:min(26px,calc(var(--trow) - 8px))}
+.tmx{display:none;align-items:center;gap:6px;flex-basis:100%;padding-left:11px;position:relative}
+#tracks.tall .trk{flex-wrap:wrap;align-content:center;row-gap:5px}
+#tracks.tall .tmx{display:flex}
+@container (max-width:176px){#tracks.tall .tmx{display:none}#tracks.tall .trk{flex-wrap:nowrap}}
+.tmf{flex:1;position:relative;height:18px;cursor:ew-resize;touch-action:none}
+.tmt{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#0b0f15;box-shadow:inset 0 0 0 1px var(--line2)}
+.tmu{position:absolute;left:66.667%;top:3px;bottom:3px;width:1px;background:var(--mu);opacity:.6}
+.tmk{position:absolute;top:50%;width:12px;height:16px;margin:-8px 0 0 -6px;border-radius:3px;background:linear-gradient(90deg,#e6ebf2,#9aa6b5);box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.tmx.oo .tmk{background:linear-gradient(90deg,#c9d1dc,#7e8a99)}
+.tmx.off .tmk{opacity:.45}
+.tmv{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--mu);width:38px;text-align:right;cursor:pointer}
 .trk canvas.osc{position:absolute;left:13px;top:4px;width:calc(100% - 70px);height:calc(100% - 8px);pointer-events:none;color:var(--c);opacity:.5}
 .trk .tn,.trk .tc{position:relative;text-shadow:0 0 3px #0b0f15,0 0 2px #0b0f15}
 .sel.stg>span{white-space:nowrap}

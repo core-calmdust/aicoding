@@ -346,6 +346,7 @@ class Roll {
     return out;
   }
   drawLane() {
+    if (this.S.laneMode === 'vol') return this.drawAuto();
     const g = this.lg, c = this.lane, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const top = 8, bot = H - 6, hh = bot - top, vy = v => bot - v / 127 * hh;
@@ -378,10 +379,102 @@ class Roll {
       const nl = I.layers.length, sh = nl > 1 ? -0.35 + 0.7 * k / (nl - 1) : 0;
       const y0 = vy(b + 0.5), y1 = vy(a - 0.5);
       g.fillStyle = shade(I.color, sh); g.fillRect(4, y0 + 1, 3, Math.max(2, y1 - y0 - 2));
-      if (y1 - y0 > 11) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 8), 10, (y0 + y1) / 2); }
+      const ym = Math.max((y0 + y1) / 2, Math.min(y1 - 7, 32));   // (below the lane's mode buttons)
+      if (y1 - y0 > 11 && ym > 26) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 8), 10, ym); }
     });
     const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
+  }
+  /* ---------- the volume automation in the lane (track.auto.vol: [[tick, %]], 0-150, 100 as written) ---------- */
+  autoY(gv) { const H = this.lane._h, top = 8, bot = H - 6; return bot - gv / CS.AUTO_MAX * (bot - top); }
+  autoV(y) { const H = this.lane._h, top = 8, bot = H - 6; return Math.max(0, Math.min(CS.AUTO_MAX, Math.round((bot - y) / (bot - top) * CS.AUTO_MAX))); }
+  autoPts() { const tr = this.app.track(); return tr && tr.auto && tr.auto.vol && tr.auto.vol.length ? tr.auto.vol : null; }
+  drawAuto() {
+    const g = this.lg, c = this.lane, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
+    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const P = this.autoPts(), AC = '#f2c14e', song = this.app.song(), tA = this.xt(KEYW), tB = this.xt(W);
+    // the scale: 0, 50, 100 (as written, brighter), 150
+    for (const v of [0, 50, 100, 150]) { const y = Math.round(this.autoY(v)) + .5; g.strokeStyle = v === 100 ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.06)'; g.setLineDash(v === 100 ? [] : [3, 4]); g.beginPath(); g.moveTo(KEYW, y); g.lineTo(W, y); g.stroke(); }
+    g.setLineDash([]);
+    // the notes' velocities, faint, so the line is drawn against the music
+    const P2 = this.app.proj(), bot = H - 6, vy = v => bot - v / 127 * (bot - 8);
+    for (const n of this.visible(this.notes(), tA, tB)) { const J = P2.insts[n.i], x = this.tx(n.t); if (x < KEYW - 2) continue; g.fillStyle = rgba(J ? J.color : '#999', .11); g.fillRect(Math.round(x), vy(n.v), Math.max(2, Math.min(n.d * this.zx, 1e4)), bot - vy(n.v)); }
+    // past the end: darker
+    const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(Math.max(KEYW, xe), 0, W - Math.max(KEYW, xe), H); }
+    g.save(); g.beginPath(); g.rect(KEYW, 0, W - KEYW, H); g.clip();
+    if (P) {
+      const xs = [KEYW, ...P.map(q => this.tx(q[0])), W], vs = [CS.autoAt(P, tA), ...P.map(q => q[1]), CS.autoAt(P, tB)];
+      g.beginPath(); g.moveTo(KEYW, this.autoY(vs[0])); for (let k = 1; k < xs.length; k++) g.lineTo(xs[k], this.autoY(vs[k]));
+      g.lineTo(W, bot); g.lineTo(KEYW, bot); g.closePath(); g.fillStyle = rgba(AC, .1); g.fill();
+      g.beginPath(); g.moveTo(KEYW, this.autoY(vs[0])); for (let k = 1; k < xs.length; k++) g.lineTo(xs[k], this.autoY(vs[k])); g.strokeStyle = AC; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+      const hv = this.autoHover, dg = this.drag && this.drag.type === 'auto' ? this.drag.pt : null;
+      if (this.zx * 4 > 3 || P.length < 400) P.forEach(q => { const x = this.tx(q[0]); if (x < KEYW - 4 || x > W + 4) return; const y = this.autoY(q[1]), on = q === hv || q === dg; g.fillStyle = on ? '#fff' : AC; g.fillRect(Math.round(x) - (on ? 3 : 2), Math.round(y) - (on ? 3 : 2), on ? 6 : 4, on ? 6 : 4); });
+      if (hv || dg) { const q = dg || hv, x = this.tx(q[0]), y = this.autoY(q[1]); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; g.fillStyle = '#fff'; g.fillText(Math.round(q[1]) + '%', Math.min(W - 40, x + 6), Math.max(16, y - 4)); }
+    } else {
+      const y = Math.round(this.autoY(100)) + .5; g.strokeStyle = rgba(AC, .45); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(KEYW, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]);
+    }
+    g.restore();
+    if (this.drag && this.drag.type === 'auto' && this.drag.line) { const D = this.drag; g.strokeStyle = '#fff'; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); g.setLineDash([]); }
+    // the scale's numbers at the keyboard's place
+    g.fillStyle = '#0a0d12'; g.fillRect(0, 0, KEYW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(KEYW - 1, 0, 1, H);
+    g.font = '600 11.5px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
+    for (const v of [0, 50, 100]) { const y = this.autoY(v); if (y < 28 || (H < 70 && v === 50)) continue; g.fillStyle = v === 100 ? '#d6dde7' : '#6f7b8c'; g.fillText(v + '%', KEYW - 6, Math.max(7, Math.min(H - 7, y))); }
+    g.textAlign = 'left';
+    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= KEYW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+  }
+  autoHit(x, y) { const P = this.autoPts(); if (!P) return null; let best = null, bd = 7; for (const q of P) { const dx = Math.abs(this.tx(q[0]) - x); if (dx > 7) continue; const dd = Math.hypot(dx, this.autoY(q[1]) - y); if (dd < bd) { bd = dd; best = q; } } return best; }
+  // the points the drawing makes: what was between `a` and `b` goes, then `pts` go in (a channel with none starts at 100)
+  autoSet(a, b, pts) {
+    const tr = this.app.track(), A = tr.auto || (tr.auto = {}); let P = A.vol && A.vol.length ? A.vol : [[0, 100]];
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    P = P.filter(q => q[0] < lo || q[0] > hi).concat(pts.map(q => [q[0], q[1]])); P.sort((p, q) => p[0] - q[0]);
+    A.vol = P; return P;
+  }
+  autoDown(e) {
+    const x = e.offsetX, y = e.offsetY, S = this.S, A = this.app; if (x < KEYW) return;
+    const tool = e.button === 2 ? S.toolR : e.button === 0 ? S.toolL : null; if (!tool) return;
+    const song = A.song(), tAt = xx => Math.max(0, Math.min(song.len, Math.round(this.xt(xx))));
+    this.lane.setPointerCapture(e.pointerId); A.begin();
+    const hit = this.autoHit(x, y);
+    if (tool === 'erase') { this.drag = { type: 'auto', mode: 'erase', x0: x }; this.autoMove(e); return; }
+    if (tool === 'select' && hit) {
+      this.drag = { type: 'auto', mode: 'move', pt: hit }; return;
+    }
+    if (tool === 'select') {   // a click on the lane puts a point there (on the grid), and it can be dragged at once
+      const t = Math.max(0, Math.min(song.len, Math.round(this.snap(this.xt(x), true)))), q = [t, this.autoV(y)];
+      this.autoSet(t, t, [q]); this.drag = { type: 'auto', mode: 'move', pt: q }; A.touched(); return;
+    }
+    // the pen: a line drawn freehand (Shift: a straight line from where it started)
+    const t0 = tAt(x), v0 = this.autoV(y);
+    this.drag = { type: 'auto', mode: 'draw', line: e.shiftKey, x0: x, y0: y, x1: x, y1: y, t0, v0, lt: t0, lx: x };
+    this.autoSet(t0, t0, [[t0, v0]]); A.touched();
+  }
+  autoMove(e) {
+    const D = this.drag, x = e.offsetX, y = e.offsetY, A = this.app;
+    if (!D) { if (this.S.laneMode === 'vol') { const h = this.autoHit(x, y); if (h !== this.autoHover) { this.autoHover = h; this.dirty = true; } this.lane.style.cursor = h ? 'grab' : x > KEYW ? (this.S.toolL === 'draw' ? 'crosshair' : 'default') : 'default'; } return; }
+    if (D.type !== 'auto') return;
+    const song = A.song(), tAt = xx => Math.max(0, Math.min(song.len, Math.round(this.xt(xx)))), tr = A.track();
+    if (D.mode === 'move') {
+      const P = tr.auto.vol, k = P.indexOf(D.pt); if (k < 0) return;
+      const lo = k > 0 ? P[k - 1][0] + 1 : 0, hi = k + 1 < P.length ? P[k + 1][0] - 1 : song.len;
+      D.pt[0] = Math.max(lo, Math.min(hi, Math.round(e.altKey ? this.xt(x) : this.snap(this.xt(x), true)))); D.pt[1] = this.autoV(y);
+    } else if (D.mode === 'erase') {
+      const a = this.xt(Math.min(D.x0, x) - 4), b = this.xt(Math.max(D.x0, x) + 4);
+      if (tr.auto && tr.auto.vol) { tr.auto.vol = tr.auto.vol.filter(q => q[0] < a || q[0] > b); if (!tr.auto.vol.length) delete tr.auto.vol; }
+    } else if (D.mode === 'draw') {
+      D.x1 = x; D.y1 = y; const t = tAt(x), v = this.autoV(y);
+      if (D.line) this.autoSet(D.t0, t, [[D.t0, D.v0], [t, v]]);
+      else {
+        if (Math.abs(x - D.lx) < 3 && t !== D.t0) { const P = tr.auto.vol, last = P.find(q => q[0] === D.lt); if (last) { last[1] = v; } }
+        else { this.autoSet(D.lt, t, [[D.lt, CS.autoAt(tr.auto.vol, D.lt)], [t, v]]); D.lt = t; D.lx = x; }
+      }
+    } else return;
+    A.touched(); this.dirty = true;
+  }
+  autoUp() {
+    const D = this.drag; if (!D || D.type !== 'auto') return; this.drag = null;
+    const tr = this.app.track(); if (tr.auto) { CS.autoClean(tr); CS.autoTrim(tr); }
+    this.app.commit(); this.app.touched(); this.dirty = true;
   }
   /* ---------- input ---------- */
   bind() {
@@ -391,6 +484,9 @@ class Roll {
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));
+    // a double-click on a point of the volume line takes it away
+    lane.addEventListener('dblclick', e => { if (this.S.laneMode !== 'vol') return; const h = this.autoHit(e.offsetX, e.offsetY); if (!h) return; const tr = this.app.track(); this.app.begin(); tr.auto.vol = tr.auto.vol.filter(q => q !== h); if (!tr.auto.vol.length) delete tr.auto.vol; CS.autoClean(tr); CS.autoTrim(tr); this.autoHover = null; this.app.commit(); this.app.touched(); });
+    lane.addEventListener('pointerleave', () => { if (this.autoHover) { this.autoHover = null; this.dirty = true; } });
     const wheel = e => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) { const x = e.offsetX, t = this.xt(x); this.zx = Math.max(0.15, Math.min(40, this.zx * Math.exp(-e.deltaY * 0.0022))); this.sx = t - (x - KEYW) / this.zx; }
@@ -503,12 +599,14 @@ class Roll {
   }
   laneY(y) { const H = this.lane._h, top = 8, bot = H - 6; return Math.max(0, Math.min(127, Math.round((bot - y) / (bot - top) * 127))); }
   laneDown(e) {
+    if (this.S.laneMode === 'vol') return this.autoDown(e);
     const x = e.offsetX, y = e.offsetY; if (x < KEYW || this.echo()) return;
     this.lane.setPointerCapture(e.pointerId); this.app.begin();
     this.drag = { type: 'vel', x0: x, y0: y, x1: x, y1: y, line: e.shiftKey };
     this.laneMove(e);
   }
   laneMove(e) {
+    if (this.S.laneMode === 'vol' || (this.drag && this.drag.type === 'auto')) return this.autoMove(e);
     const D = this.drag; if (!D || D.type !== 'vel') return;
     const x = e.offsetX, y = e.offsetY, S = this.S;
     const from = D.line ? D.x0 : (D.px != null ? D.px : x), to = x;
@@ -523,7 +621,7 @@ class Roll {
     }
     D.px = x; D.py = y; this.app.touched(); this.dirty = true;
   }
-  laneUp() { if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
+  laneUp() { if (this.drag && this.drag.type === 'auto') return this.autoUp(); if (this.drag && this.drag.type === 'vel') { this.drag = null; this.app.commit(); this.dirty = true; } }
 }
 function roundRect(g, x, y, w, h, r) { if (!(w > 0) || !(h > 0)) { g.beginPath(); return; } r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 window.StudioRoll = Roll; window.ROLL_KEYW = KEYW; window.ROLL_LINKC = LINKC;

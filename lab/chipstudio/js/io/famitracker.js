@@ -233,7 +233,7 @@ function importD(D) {
           const s = st[c], ch = chOf(id), kind = ch.kind, [nt, ins, vl] = cell, effs = cell.slice(3);
           let delay = 0, cut = -1, relAt = -1; const one = {};   // one: effects for this row's note only
           if (ins && ins !== '..' && ins !== '&&') s.inst = parseInt(ins, 16);
-          if (vl && vl !== '.') { const v = parseInt(vl, 16); if (s.cur && (!nt || nt === '...')) notes.volMid++; s.vol = v; }
+          let volMid = -1; if (vl && vl !== '.') { const v = parseInt(vl, 16); if (s.cur && (!nt || nt === '...') && kind !== 'dpcm') volMid = v; s.vol = v; }
           for (const e of effs) {
             if (e === '...') continue;
             const E = e[0].toUpperCase(), x = parseInt(e.slice(1), 16);
@@ -251,6 +251,9 @@ function importD(D) {
           }
           const at = time + delay;
           s.dpcm = kind === 'dpcm';
+          // a volume column change inside a held note: the volume automation (a step, from the note's own volume)
+          const auto = (t, g) => { const tr = song.tracks[id], A = tr.auto || (tr.auto = {}), P = A.vol || (A.vol = []); const t0 = Math.max(0, Math.round(t)); if (P.length && P[P.length - 1][0] >= t0 - 1) P.length = P.filter(q => q[0] < t0 - 1).length; P.push([Math.max(0, t0 - 1), s.ag], [t0, g]); s.ag = g; };
+          if (volMid >= 0) { if (s.nv > 0 && kind !== 'tri') { const g = Math.round(volMid / s.nv * 100); if (g > CS.AUTO_MAX) notes.volMid++; const g2 = Math.min(CS.AUTO_MAX, g); if (g2 !== (s.ag != null ? s.ag : 100)) auto(at, g2); } else if (kind !== 'tri') notes.volMid++; }
           if (nt === '---' || (nt === '===' && s.cur && s.cur[0]._rel)) close(s, at, nt === '---');
           else if (nt && nt !== '...' && nt !== '===') {
             close(s, at);
@@ -262,6 +265,7 @@ function importD(D) {
             const i = kind === 'dpcm' ? 0 : instFor(s.inst, kind), I = insts[i];
             const v = kind === 'dpcm' ? 127 : Math.round(s.vol * 127 / 15);
             const n = { t: Math.round(at), d: 1, p, v, i };
+            s.nv = kind === 'dpcm' ? 15 : s.vol; if (s.ag != null && s.ag !== 100) auto(at, 100);
             const fx = {}; if (s.vib[0] && s.vib[1]) { fx.vs = s.vib[0]; fx.vd = s.vib[1]; } if (s.port === 0xFF) fx.slur = 1; else if (s.port) fx.port = s.port; if (s.duty >= 0) fx.duty = s.duty;
             if (s.vsl && kind !== 'dpcm') fx.vsl = s.vsl; if (s.fine && kind !== 'dpcm' && kind !== 'noise') fx.fine = s.fine; if (s.rtg && kind === 'noise') fx.rtg = s.rtg;
             Object.assign(fx, one);
@@ -407,7 +411,7 @@ function exportText(proj) {
           C.i = instId(n.i, li, ch);
           if (kind === 'noise') C.n = hex(15 - (n.p & 15), 1) + '-#';
           else { if (n.p < 12 || n.p > 107) { warn.add('range'); C.n = '...'; C.i = -1; return; } C.n = NOTE[n.p % 12] + (Math.floor(n.p / 12) - 1); }
-          const vol = CS.mixVol(CS.noteVol(false, L, top), CS.mixOf(s, id)); C.v = vol;
+          const vol = CS.mixVol(CS.noteVol(false, L, top), CS.gainAt(s, id, n.t)); C.v = vol;
           // the tracker's sticky effects: set when they change, cleared when the next note goes without
           let arp = 0; if (g.length > 1) { const o = g.map(m => (kind === 'noise' ? n.p - m.p : m.p - n.p)).filter(x => x > 0).sort((a, b) => a - b); if (o.length > 2 || o.some(x => x > 15)) warn.add('chord'); arp = ((o[0] || 0) << 4) | (o[1] || 0); }
           if (arp !== sticky.arp) { C.fx.push('0' + hex(arp, 2)); sticky.arp = arp; }
@@ -433,6 +437,11 @@ function exportText(proj) {
               if (er === r) C.fx.push((rel ? 'L' : 'S') + hex(end - n.t, 2));   // after the row's delay
               else { const E = cell(c, er); if (E.n === '...') { if (eo) E.fx.push((rel ? 'L' : 'S') + hex(eo, 2)); else E.n = rel ? '===' : '---'; } }
             }
+          }
+          // the volume automation: while the note is held, the volume column follows the line on the rows it changes
+          if (CS.autoPts(s, id)) {
+            const nv = CS.noteVol(false, L, top), last = Math.min(rows - 1, RO(Math.min(next, n.t + d) - 1)); let pv = vol;
+            for (let rr = r + 1; rr <= last; rr++) { const E = grid[c][rr]; if (E && (E.n !== '...' || E.v >= 0)) break; const v2 = CS.mixVol(nv, CS.gainAt(s, id, RS(rr))); if (v2 !== pv) { cell(c, rr).v = v2; pv = v2; } }
           }
         }
       });
