@@ -3,7 +3,7 @@
 ; Tables are built by the game in the set it is not showing (hd_set) and handed over by NMI.
 
 HD_BG3 = 1
-HD_BG2 = 2
+HD_HUD = 2                ; the bottom HUD row's colours (was BG2's scroll: one value a frame, set at NMI)
 HD_TM = 3
 HD_BACK = 4
 HD_WIN = 5
@@ -19,15 +19,15 @@ HdmaInit:
   sta $4310
   lda #<BG3HOFS
   sta $4311
-  lda #$03
+  lda #$03                  ; CGADD, CGADD, CGDATA, CGDATA
   sta $4320
-  lda #<BG2HOFS
+  lda #<CGADD
   sta $4321
   lda #$00                  ; TM
   sta $4330
   lda #<TM
   sta $4331
-  lda #$03                  ; backdrop: CGADD, CGADD, CGDATA, CGDATA
+  lda #$43                  ; backdrop: CGADD, CGADD, CGDATA, CGDATA, indirect (the stage's GRAD; its bank at load)
   sta $4340
   lda #<CGADD
   sta $4341
@@ -39,7 +39,7 @@ HdmaInit:
   sta $4360
   lda #<COLDATA
   sta $4361
-  lda #$01                  ; window 2 left, right
+  lda #$01                  ; window 2 left, right (lets the HUD's sprites through on the HUD lines)
   sta $4370
   lda #<WH2
   sta $4371

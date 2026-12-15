@@ -44,6 +44,11 @@ int main(int argc, char **argv) {
     char a[256] = "", b[256] = "", c[256] = "";
     int k = sscanf(ln, "%255s %255s %255s", a, b, c); if (k < 1 || a[0] == '#') continue;
     if (a[0] == 'W') { wav_open(b); continue; }
+#ifdef PROF
+    /* a profile (a LakeSnes with prof_op in snes_runFrame, tools/prof.sh): "Q on", "Q off", "Q file" = cycles per address */
+    if (a[0] == 'Q') { extern int prof_on; extern uint64_t *prof_hist; if (!strcmp(b, "on")) prof_on = 1; else if (!strcmp(b, "off")) prof_on = 0;
+      else { FILE *o = fopen(b, "wb"); for (uint32_t i = 0; prof_hist && i < (1u << 24); i++) if (prof_hist[i]) { fwrite(&i, 4, 1, o); fwrite(&prof_hist[i], 8, 1, o); } fclose(o); } continue; }
+#endif
     if (a[0] == 'M') { unsigned ad = strtoul(b, 0, 16); int len = atoi(c); char fn[256]; sscanf(ln, "%*s %*s %*s %255s", fn);
       FILE *o = fopen(fn, "wb"); for (int i = 0; i < len; i++) fputc(snes_read(s, ad + i), o); fclose(o); continue; }
     if (a[0] == 'V') { FILE *o = fopen(b, "wb"); fwrite(s->ppu->vram, 2, 0x8000, o); fwrite(s->ppu->cgram, 2, 0x100, o);

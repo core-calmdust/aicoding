@@ -21,46 +21,6 @@ c_sx: .res 2              ; the cart on screen
 c_sy: .res 2
 .segment "CODE"
 
-GameStart:
-  AI16
-  jsl ScreenOff
-  jsl VideoInit
-  jsl HdmaInit
-  lda #0
-  jsl StageLoad
-  jsl SprLoad
-  jsl GhostLoad
-  lda #0
-  jsl CartSpawn
-  jsl CamSnap
-  jsl StageScrollNow
-  jsl ScreenOn
-@loop:
-  AI16
-  lda pad
-  sta in_bits
-  lda pad_new
-  sta in_new
-  and #PAD_LIGHT
-  beq :+
-  stz chain                  ; a new press of the light starts a new chain
-:
-  jsl CartStep
-  jsl Light
-  jsl BatStep
-  jsl CamStep
-  jsl WaveStep
-  jsl StageScroll
-  jsl OamBegin
-  jsl DrawCart
-  jsl BeamBuild
-  jsl GhostStep
-  jsl GhostDraw
-  jsl OamEnd
-  inc frame
-  jsl WaitFrame
-  bra @loop
-
 ; the sprite palettes, and nothing in VRAM yet
 SprLoad:
   AI16
@@ -296,7 +256,6 @@ DrawCart:
   ; blink while invulnerable after a miss
   lda c_inv
   beq :+
-  dec c_inv
   lsr
   lsr
   lsr

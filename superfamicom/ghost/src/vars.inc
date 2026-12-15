@@ -44,6 +44,8 @@ cg_len: .res 8*2
 ; PPU register shadows written in NMI
 sh_inidisp: .res 2
 sh_bg1h: .res 2
+sh_bg2h: .res 2
+sh_bg2v: .res 2
 sh_bg1v: .res 2
 hdma_buf: .res 2      ; 0/1: which HDMA table set the next frame uses
 hdma_on: .res 2       ; channels to enable

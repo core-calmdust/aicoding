@@ -78,7 +78,8 @@ for (const s of list) {
   palBuf(mid.pals, 16).copy(cg, 96);
   rom.sym(P + 'PAL', H.pal = rom.put(cg));
   // --- backdrop colours, one per sky row (240)
-  const gb = Buffer.alloc(480); sky.grad.forEach((c, i) => gb.writeUInt16LE(c, i * 2));
+  // as HDMA data for the backdrop (CGADD 0, 0, colour): black, the HUD's separator ('2'), then the 240 sky rows
+  const gb = Buffer.alloc(8 + 240 * 4); gb.writeUInt16LE(C.c15(...SP.PAL['2']), 6); sky.grad.forEach((c, i) => gb.writeUInt16LE(c, 8 + i * 4 + 2));
   rom.sym(P + 'GRAD', H.grad = rom.put(gb));
   // --- the course
   const co = course(st, b => rom.put(b));
@@ -91,6 +92,7 @@ for (const s of list) {
   n16(st.cruise * 256, 41); n16(st.fast * 256, 43); n16(st.slow * 256, 45);
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
+  { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60);
   n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
@@ -124,6 +126,19 @@ const lamp = Buffer.alloc(BM.NAIM * 2); for (let i = 0; i < BM.NAIM; i++) { cons
 rom.sym('TAB_LAMP', rom.put(lamp));
 const fl = Buffer.alloc(256); for (let f = 0; f < 256; f++) fl[f] = Math.round(32 * (0.96 + 0.03 * Math.sin(f * 0.23) * Math.sin(f * 0.071 + 1) + 0.015 * Math.sin(f * 1.7)));
 rom.sym('TAB_FLICK', rom.put(fl));
+// the game palette as constants C_<key> (15-bit)
+for (const k in SP.PAL) rom.sym('C_' + k, C.c15(...SP.PAL[k]));
+// the arcade font (core.js G7, 7×7 in an 8×8 cell): glyph g = ASCII 32-95 → 0-63, then 64 ★, 65 the clock, 66 a ghost,
+// 67 ♥, 68 ↑, 69 ↓; 8 bytes a glyph, a row a byte (bit 7 = the left column)
+{ const CORE = fs.readFileSync(path.join(__dirname, '../../../bitbox/js/core.js'), 'utf8'), G7 = JSON.parse(CORE.match(/const G7 = (\{.*?\});/)[1]);
+  const ICON = { 65: '.#####.#..#..##..#..##..##.##.....##.....#.#####.', 66: '.#####.##.#.#.#######################.#.#.#' };
+  const f = Buffer.alloc(70 * 8);
+  for (let gi = 0; gi < 70; gi++) {
+    const ch = gi < 64 ? String.fromCharCode(32 + gi) : { 64: '★', 67: '♥', 68: '↑', 69: '↓' }[gi];
+    let bits = ICON[gi] || (ch && G7[ch]); if (gi === 66) bits = '.#####.' + '#######' + '#.##.##' + '#######' + '#######' + '#######' + '#.#.#.#';
+    if (!bits) continue; for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) if (bits[r * 7 + c] === '#') f[gi * 8 + r] |= 0x80 >> c;
+  }
+  rom.sym('FONT7', rom.put(f)); }
 // the capture ring (game.js drawGhost: n of 24 dots at radius 8 / 9 / 10 / 12, clockwise from the top): a 16×16 piece per
 // radius, quadrant (top-right, bottom-right, bottom-left, top-left; its top-left at the ring's centre + RING_O) and fill 1..6
 { const pl = Buffer.alloc(32); pl.writeUInt16LE(C.c15(...SP.PAL.x), 2); rom.sym('RING_PAL', rom.put(pl));

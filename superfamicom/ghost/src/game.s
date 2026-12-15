@@ -43,8 +43,14 @@ VideoInit:
   lda #$17                  ; BG1 BG2 BG3 OBJ
   sta TM
   ; the flashlight: colour math (add the fixed colour) only inside window 1
-  lda #$20
+  ; sprites: masked outside both windows (AND), which only happens on the HUD lines (window 2 is the whole width on
+  ; the world lines): the HUD's own sprites show through their windows
+  lda #$2F
   sta WOBJSEL
+  lda #$01
+  sta WOBJLOG
+  lda #$10
+  sta TMW
   lda #$10
   sta CGWSEL
   lda #$37
@@ -136,6 +142,9 @@ StageScroll:
   jsl HdmaBuild
   rtl
 
+; the bottom HUD colours: CGRAM index, and where the colour is
+HUDB_CG: .byte 25, 26, 27, 29, 30
+HUDB_SRC: .word hud_bot+2, hud_bot+4, hud_bot+6, hud_bot+10, hud_bot+12
 ; build this frame's tables
 HdmaBuild:
   AI16
@@ -205,127 +214,170 @@ HdmaBuild:
   A16
   lda #256
   sta f:hd_bg3+21,x
-  lda #(16 - 215) & $FFFF
+  lda #.loword(16 - 216)
   sta f:hd_bg3+23,x
   A8
   lda #0
   sta f:hd_bg3+25,x
   A16
-  ; --- BG2: mid strip, HOFS cam×0.35, VOFS: strip row y on line 16 + y - 12 → VOFS = -4
+  ; --- BG2: mid strip, HOFS cam×0.35, VOFS: strip row y on line 16 + y - 12 → VOFS = -4 (set at NMI)
   lda cam_x+2
   ldy #90
   jsr MulF
-  sta t0
+  sta sh_bg2h
+  lda hv_mid
+  sta sh_bg2v
+  ldx hd_set
+  ; --- the bottom HUD row's colours (BG3 palettes 6-7), written on lines 200-204
   A8
-  lda #127
+  lda #100
   sta f:hd_bg2,x
-  A16
-  lda t0
-  sta f:hd_bg2+1,x
-  lda hv_mid
-  sta f:hd_bg2+3,x
-  A8
-  lda #97
   sta f:hd_bg2+5,x
-  A16
-  lda t0
+  lda #24
+  sta f:hd_bg2+1,x
+  sta f:hd_bg2+2,x
   sta f:hd_bg2+6,x
-  lda hv_mid
+  sta f:hd_bg2+7,x
+  A16
+  lda #0
+  sta f:hd_bg2+3,x
   sta f:hd_bg2+8,x
+  txa
+  clc
+  adc #10
+  tax
+  ldy #0
+@hc: A8
+  lda #1
+  sta f:hd_bg2,x
+  lda HUDB_CG,y
+  sta f:hd_bg2+1,x
+  sta f:hd_bg2+2,x
+  A16
+  phx
+  tya
+  asl
+  tax
+  lda HUDB_SRC,x
+  tax
+  lda a:0,x
+  plx
+  sta f:hd_bg2+3,x
+  txa
+  clc
+  adc #5
+  tax
+  iny
+  cpy #5
+  bne @hc
   A8
   lda #0
-  sta f:hd_bg2+10,x
-  ; --- TM: HUD lines show BG3 only
-  lda #16
+  sta f:hd_bg2,x
+  A16
+  ldx hd_set
+  A8
+  ; --- TM: the HUD lines show BG3, and the sprites where window 2 / 1 let them (the lives, the bottom icons)
+  lda #8
   sta f:hd_tm,x
-  lda #$04
-  sta f:hd_tm+1,x
-  lda #127
   sta f:hd_tm+2,x
-  lda #$17
+  lda #$14
+  sta f:hd_tm+1,x
+  lda #$04
   sta f:hd_tm+3,x
-  lda #72
+  lda #127
   sta f:hd_tm+4,x
   lda #$17
   sta f:hd_tm+5,x
-  lda #9
+  lda #72
   sta f:hd_tm+6,x
-  lda #$04
+  lda #$17
   sta f:hd_tm+7,x
-  lda #0
+  lda #9
   sta f:hd_tm+8,x
+  lda #$14
+  sta f:hd_tm+9,x
+  lda #0
+  sta f:hd_tm+10,x
+  ; --- window 2: the lives (top lines 0-7), all the world lines, the speed and the route (bottom)
+  lda #8
+  sta f:hd_win2,x
+  sta f:hd_win2+3,x
+  lda #HUD_LVX
+  sta f:hd_win2+1,x
+  lda #HUD_LVX+44
+  sta f:hd_win2+2,x
+  lda #255
+  sta f:hd_win2+4,x
+  lda #0
+  sta f:hd_win2+5,x
+  lda #127
+  sta f:hd_win2+6,x
+  lda #72
+  sta f:hd_win2+9,x
+  lda #0
+  sta f:hd_win2+7,x
+  sta f:hd_win2+10,x
+  lda #255
+  sta f:hd_win2+8,x
+  sta f:hd_win2+11,x
+  lda #9
+  sta f:hd_win2+12,x
+  lda #HUD_SPX
+  sta f:hd_win2+13,x
+  lda #HUD_PRX+26
+  sta f:hd_win2+14,x
+  lda #0
+  sta f:hd_win2+15,x
   A16
   ; --- backdrop: the sky's colour per line (line 16 + y), black on the HUD lines
   jsr BackBuild
-  lda #(1<<HD_BG3)|(1<<HD_BG2)|(1<<HD_TM)|(1<<HD_BACK)|(1<<HD_WIN)|(1<<HD_COL)
+  lda #(1<<HD_BG3)|(1<<HD_HUD)|(1<<HD_TM)|(1<<HD_BACK)|(1<<HD_WIN)|(1<<HD_COL)|(1<<HD_WIN2)
   sta hdma_on
   rtl
 
-; backdrop table: repeat mode, one entry a line: CGADD 0, 0, colour lo, hi
+; backdrop table: indirect HDMA into the stage's GRAD data (black, the separator, a colour a sky row): 16 HUD lines
+; black, 199 world lines of sky from row 16 + hv_sky on, the separator line, 8 lines black
 BackBuild:
   .a16
   .i16
   ldx hd_set
-  txa
+  lda hv_sky
   clc
-  adc #.loword(hd_back)
-  tax
-  ; 16 HUD lines black
+  adc #16
+  bpl :+
+  lda #0
+: cmp #41
+  bcc :+
+  lda #41
+: asl
+  asl
+  clc
+  adc #8
+  adc grad_p
+  sta t0
   A8
   lda #16
-  sta f:$7E0000,x
-  A16
+  sta f:hd_back,x
+  lda #$80|127
+  sta f:hd_back+3,x
+  lda #$80|72
+  sta f:hd_back+6,x
+  lda #1
+  sta f:hd_back+9,x
+  lda #8
+  sta f:hd_back+12,x
   lda #0
-  sta f:$7E0001,x
-  sta f:$7E0003,x
-  inx
-  inx
-  inx
-  inx
-  inx
-  ; 199 lines of sky: two runs (127 + 72) in repeat mode
-  ldy #0                    ; sky row
-  lda #127
-  jsr @run
-  lda #72
-  jsr @run
-  ; HUD bottom black
-  A8
-  lda #9
-  sta f:$7E0000,x
+  sta f:hd_back+15,x
   A16
-  lda #0
-  sta f:$7E0001,x
-  sta f:$7E0003,x
-  A8
-  sta f:$7E0005,x
-  A16
-  rts
-@run:
-  sta t0
-  ora #$80
-  A8
-  sta f:$7E0000,x
-  A16
-  inx
-@one:
-  lda #0
-  sta f:$7E0000,x
-  tya
-  asl
-  phx
-  tax
-  phy
-  txy
-  lda [grad_p],y
-  ply
-  plx
-  sta f:$7E0002,x
-  inx
-  inx
-  inx
-  inx
-  iny
-  dec t0
-  bne @one
+  lda grad_p
+  sta f:hd_back+1,x
+  sta f:hd_back+13,x
+  clc
+  adc #4
+  sta f:hd_back+10,x
+  lda t0
+  sta f:hd_back+4,x
+  clc
+  adc #127*4
+  sta f:hd_back+7,x
   rts

@@ -335,7 +335,7 @@ BeamBuild:
   jmp @blk
 @rest:
   ; the rest
-  lda #224
+  lda #215
   sec
   sbc t2
   jsr EmptyRun
@@ -344,9 +344,28 @@ BeamBuild:
   stz beam_on
   lda #127
   jsr EmptyRun
-  lda #97
+  lda #88
   jsr EmptyRun
 @end:
+  ; the bottom HUD: window 1 round the ticket icon (lets its sprite through; no light)
+  A8
+  lda #9
+  sta f:$7E0000,x
+  sta [b_tw],y
+  lda #HUD_TKX
+  sta f:$7E0001,x
+  lda #HUD_TKX+7
+  sta f:$7E0002,x
+  lda #$E0
+  iny
+  sta [b_tw],y
+  iny
+  sta [b_tw],y
+  iny
+  A16
+  inx
+  inx
+  inx
   A8
   lda #0
   sta f:$7E0000,x

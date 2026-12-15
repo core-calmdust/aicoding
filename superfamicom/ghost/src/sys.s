@@ -270,7 +270,15 @@ NmiUploads:
   iny
   bra @cg
 @cgd:
-  ; BG1 scroll (BG2/BG3 scroll come from HDMA)
+  ; BG1 and BG2 scroll (BG3's comes from HDMA)
+  lda sh_bg2h
+  sta BG2HOFS
+  lda sh_bg2h+1
+  sta BG2HOFS
+  lda sh_bg2v
+  sta BG2VOFS
+  lda sh_bg2v+1
+  sta BG2VOFS
   lda sh_bg1h
   sta BG1HOFS
   lda sh_bg1h+1

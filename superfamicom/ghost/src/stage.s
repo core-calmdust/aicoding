@@ -22,6 +22,7 @@ st_total: .res 2
 st_flags: .res 2          ; 1 dark, 2 boss
 st_bossx: .res 2
 st_lap: .res 2
+st_par: .res 2             ; par (s)
 .segment "CODE"
 
 ; p0 = the 24-bit pointer at header offset Y
@@ -113,6 +114,9 @@ CourseLoad:
   ldy #53
   lda [hdr],y
   sta st_lap
+  ldy #60
+  lda [hdr],y
+  sta st_par
   rts
 
 ; the pools of the layers ($7F bank: lut / counts / free stacks)
@@ -152,6 +156,9 @@ StageLoad:
   sta grad_p
   lda p0+2
   sta grad_p+2
+  A8
+  sta $4347                  ; the backdrop HDMA's data bank
+  A16
   ; layer 0: world (BG1), slots 1-511
   ldx #0
   lda #VR_MAP1

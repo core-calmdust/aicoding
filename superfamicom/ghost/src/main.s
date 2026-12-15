@@ -18,3 +18,5 @@
 .include "play.s"
 .include "beam.s"
 .include "ghost.s"
+.include "flow.s"
+.include "hud.s"
