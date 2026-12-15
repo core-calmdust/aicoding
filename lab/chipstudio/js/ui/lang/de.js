@@ -397,5 +397,19 @@ T.add('de', {
 "arrLinkPart": "{n} Spuren verknüpft, {m} normal eingefügt (anderer Kanal o. Ä.)",
 "arrCopied": "{r} Spuren × {b} Takte kopiert",
 "arrNoClip": "Zuerst im Arrangement kopieren",
-"helpArr": "<b>Arrangement</b> (oben): alle Spuren × Takte. Ziehen wählt einen Block (Shift erweitert), Ziehen des Blocks verschiebt, mit Strg / Alt kopiert. Rechtsklick-Menü oder Strg+C/X/V (Strg+Umschalt+V verknüpft), Strg+D dahinter duplizieren, Strg+L verknüpft dahinter, Entf leert, Takte einfügen / löschen. Klick holt Spur und Takt in die Ansicht unten, Doppelklick wählt die Noten des Takts. Klick auf einen Namen wählt die ganze Zeile. Die Zahlenleiste setzt die Wiedergabeposition, Strg+Rad zoomt (Doppelklick auf die Leiste: ganzer Song). Die Linie darunter ziehen, um die Größe frei zu ändern."
+"helpArr": "<b>Arrangement</b> (oben): alle Spuren × Takte. Ziehen wählt einen Block (Shift erweitert), Ziehen des Blocks verschiebt, mit Strg / Alt kopiert. Rechtsklick-Menü oder Strg+C/X/V (Strg+Umschalt+V verknüpft), Strg+D dahinter duplizieren, Strg+L verknüpft dahinter, Entf leert, Takte einfügen / löschen. Klick holt Spur und Takt in die Ansicht unten, Doppelklick wählt die Noten des Takts. Klick auf einen Namen wählt die ganze Zeile. Die Zahlenleiste setzt die Wiedergabeposition, Strg+Rad zoomt (Doppelklick auf die Leiste: ganzer Song). Die Linie darunter ziehen, um die Größe frei zu ändern.",
+"secNames": ["Intro", "Strophe", "Pre-Chorus", "Refrain", "Zwischenspiel", "Bridge", "Solo", "Outro", "Loop"],
+"secHint": "Rechtsklick oder Doppelklick fügt einen Abschnitt hinzu",
+"secLane": "Abschnitte",
+"secAdd": "Hier einen Abschnitt einfügen",
+"secFromSel": "Auswahl zum Abschnitt machen",
+"secRename": "Umbenennen…",
+"secColor": "Farbe",
+"secDup": "Dahinter duplizieren",
+"secSelect": "Diesen Abschnitt auswählen",
+"secDelMark": "Nur die Marke entfernen (mit dem vorigen verbinden)",
+"secDelBars": "Mit seinen Takten löschen (alle Spuren)",
+"secAuto": "Abschnitte automatisch finden",
+"secAutoDone": "In {n} Abschnitte geteilt",
+"helpSec": "<b>Abschnitte</b> (die Leiste unter den Taktnummern): Intro, Refrain usw. Zu Beginn werden sie aus dem Song erkannt. Zum Verschieben auf einen anderen Takt ziehen (der Song macht Platz, nichts wird überschrieben), mit Strg / Alt kopieren. Klick wählt den ganzen Abschnitt, Doppelklick benennt um, Rechtsklick für Namen, Farbe, Duplizieren, Löschen."
 });

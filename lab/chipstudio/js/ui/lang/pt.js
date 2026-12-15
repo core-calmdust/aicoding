@@ -397,5 +397,19 @@ T.add('pt', {
 "arrLinkPart": "{n} partes vinculadas, {m} coladas normalmente (outro canal etc.)",
 "arrCopied": "Copiadas {r} partes × {b} compassos",
 "arrNoClip": "Copie primeiro no arranjo",
-"helpArr": "<b>Arranjo</b> (vista de cima): todas as partes × compassos. Arraste para escolher um bloco (Shift amplia), arraste-o para mover, com Ctrl / Alt para copiar. Menu do clique direito ou Ctrl+C/X/V (Ctrl+Shift+V cola vinculado), Ctrl+D duplicar depois, Ctrl+L duplicar vinculado depois, Delete limpa, inserir / excluir compassos. Um clique leva a parte e o compasso para a vista de baixo, duplo clique seleciona as notas do compasso. Clique num nome para a linha inteira. A faixa numerada define a reprodução, Ctrl+roda amplia (duplo clique na faixa: a música toda). Arraste a linha abaixo para mudar o tamanho livremente."
+"helpArr": "<b>Arranjo</b> (vista de cima): todas as partes × compassos. Arraste para escolher um bloco (Shift amplia), arraste-o para mover, com Ctrl / Alt para copiar. Menu do clique direito ou Ctrl+C/X/V (Ctrl+Shift+V cola vinculado), Ctrl+D duplicar depois, Ctrl+L duplicar vinculado depois, Delete limpa, inserir / excluir compassos. Um clique leva a parte e o compasso para a vista de baixo, duplo clique seleciona as notas do compasso. Clique num nome para a linha inteira. A faixa numerada define a reprodução, Ctrl+roda amplia (duplo clique na faixa: a música toda). Arraste a linha abaixo para mudar o tamanho livremente.",
+"secNames": ["Intro", "Verso", "Pré-refrão", "Refrão", "Interlúdio", "Ponte", "Solo", "Outro", "Loop"],
+"secHint": "Clique direito ou duplo clique para adicionar uma seção",
+"secLane": "Seções",
+"secAdd": "Adicionar uma seção aqui",
+"secFromSel": "Tornar a seleção uma seção",
+"secRename": "Renomear…",
+"secColor": "Cor",
+"secDup": "Duplicar depois",
+"secSelect": "Selecionar esta seção",
+"secDelMark": "Remover só a marca (juntar à anterior)",
+"secDelBars": "Excluir com seus compassos (todas as partes)",
+"secAuto": "Encontrar seções automaticamente",
+"secAutoDone": "Dividido em {n} seções",
+"helpSec": "<b>Seções</b> (a faixa sob os números de compasso): intro, refrão etc. No início são detectadas da música. Arraste uma para outro compasso para movê-la (a música abre espaço, nada é sobrescrito), com Ctrl / Alt para copiar. Clique seleciona a seção toda, duplo clique renomeia, clique direito para nomes, cor, duplicar, excluir."
 });
