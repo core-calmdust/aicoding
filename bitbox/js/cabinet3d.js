@@ -70,6 +70,7 @@ const THEMES = {
   convoy: { body: '#e0642a', trim: '#d8dce8', ink: '#2a0e0a', ball: '#ffc83a' },    // desert-sunset orange, chrome trim, gold crown
   penguin: { body: '#1e5aa8', trim: '#d4313c', ink: '#0a1838', ball: '#f2bd28' },   // glacier blue, scarf red, a golden-fish ball
   broom: { body: '#3a2478', trim: '#ffc83a', ink: '#120c2a', ball: '#ff6ac0' },    // night violet, lantern gold, a festival-pink ball
+  sky: { body: '#2a6ad8', trim: '#e8283a', ink: '#14204a', ball: '#ffd23f' },       // morning-sky blue, airship red, a gold ball
   taxi: { body: '#1e2450', trim: '#ffd25a', ink: '#0c0a20', ball: '#8af5cf' },     // night-shift navy, taxi-lamp gold, a ghost-teal ball
   zenith: { body: '#1e0f44', trim: '#ff2a9e', ink: '#0a0420', ball: '#2ae6ff' },   // dusk indigo, neon magenta, a cyan boost light
 };
