@@ -733,6 +733,83 @@ function puffFrames() {
   return PUFF;
 }
 
+/* ---------------- the sky pirate: Captain Gusto's blimp and its bomb balloons ---------------- */
+const BOSS = { y: 790, z: 62 };
+let BOSSF = null;
+function bossFrames() {
+  if (BOSSF) return BOSSF;
+  BOSSF = { f: [] };
+  const p = pr(181, BOSS.y, BOSS.z), s = p[2] * 0.95;
+  const draw = (g, prop, hit, X, Y) => {
+    const env = hit ? 'white' : 'pu2', env2 = hit ? 'cl3' : 'pu1', env3 = hit ? 'cl2' : 'pu0';
+    H.ell(g, X, Y, 70 * s, 26 * s, env);
+    g.save(); g.beginPath(); g.ellipse(X, Y, 70 * s, 26 * s, 0, 0, Math.PI * 2); g.clip();
+    H.ell(g, X + 6 * s, Y + 14 * s, 74 * s, 16 * s, env2);
+    for (let i = -3; i <= 3; i++) H.rect(g, X + i * 19 * s - 1.5 * s, Y - 30 * s, 3 * s, 60 * s, hit ? 'cl1' : 'ink3');
+    H.ell(g, X - 24 * s, Y - 12 * s, 30 * s, 7 * s, hit ? 'white' : 'pu3');
+    g.restore();
+    // the patch on its side: a black storm cloud with a lightning bolt (Gusto's mark)
+    H.cloud(g, X + 22 * s, Y - 2 * s, 30 * s, 12 * s, 'ink', 'ink3', null, 3);
+    H.poly(g, [X + 22 * s, Y - 12 * s, X + 16 * s, Y + 1 * s, X + 22 * s, Y + 1 * s, X + 18 * s, Y + 12 * s, X + 30 * s, Y - 4 * s, X + 24 * s, Y - 4 * s, X + 28 * s, Y - 12 * s], 'ye2');
+    // ragged fins
+    H.poly(g, [X - 64 * s, Y - 6 * s, X - 92 * s, Y - 30 * s, X - 84 * s, Y - 10 * s, X - 94 * s, Y + 6 * s, X - 74 * s, Y + 4 * s], env3);
+    H.poly(g, [X + 64 * s, Y - 6 * s, X + 92 * s, Y - 30 * s, X + 84 * s, Y - 10 * s, X + 94 * s, Y + 6 * s, X + 74 * s, Y + 4 * s], env3);
+    // the gondola: a black longboat with a red sail, the captain leaning out (a red coat, a tricorne, a big moustache)
+    for (const dx of [-28, 28]) H.lineP(g, [[X + dx * s, Y + 20 * s], [X + dx * 0.6 * s, Y + 36 * s]], 'wd1', 1);
+    H.poly(g, [X - 34 * s, Y + 34 * s, X + 34 * s, Y + 34 * s, X + 26 * s, Y + 50 * s, X - 26 * s, Y + 50 * s], 'wd0');
+    H.rect(g, X - 34 * s, Y + 34 * s, 68 * s, 3 * s, 'wd2');
+    for (const dx of [-20, -6, 8, 22]) H.ell(g, X + dx * s, Y + 42 * s, 2.5 * s, 2.5 * s, 'ye1');
+    const cx = X - 4 * s, cy = Y + 30 * s;
+    H.rect(g, cx - 6 * s, cy - 2 * s, 12 * s, 8 * s, 'red1');
+    H.ell(g, cx, cy - 7 * s, 6 * s, 6 * s, 'sk1');
+    H.ell(g, cx - 5 * s, cy - 4 * s, 5 * s, 2 * s, 'hr0'); H.ell(g, cx + 5 * s, cy - 4 * s, 5 * s, 2 * s, 'hr0');
+    H.poly(g, [cx - 11 * s, cy - 11 * s, cx + 11 * s, cy - 11 * s, cx + 6 * s, cy - 17 * s, cx, cy - 14 * s, cx - 6 * s, cy - 17 * s], 'ink2');
+    H.rect(g, cx - 10 * s, cy - 12 * s, 20 * s, 1.5 * s, 'ye1');
+    H.ell(g, cx - 2 * s, cy - 8 * s, 1 * s, 1.2 * s, 'ink'); H.ell(g, cx + 2.5 * s, cy - 8 * s, 1 * s, 1.2 * s, 'ink');
+    // the propeller
+    const blade = [0.2, 0.6, 1, 0.6][prop];
+    H.rect(g, X + 30 * s, Y + 40 * s, 6 * s, 3 * s, 'mt1'); H.ell(g, X + 40 * s, Y + 41 * s, 3 * s, 14 * s * blade, 'mt2');
+  };
+  BOSSF.at = p;
+  for (let hit = 0; hit < 2; hit++) for (let prop = 0; prop < 4; prop++) BOSSF.f[hit * 4 + prop] = frameOf(g => draw(g, prop, hit, p[0], p[1]));
+  return BOSSF;
+}
+let BOMBF = null;
+function bombFrames() {
+  if (BOMBF) return BOMBF;
+  BOMBF = [];
+  for (let k = 0; k < 2; k++) {
+    const r = 12, c = BB.cv(40, 56), g = c.getContext('2d'), X = 20, Y = 20;
+    H.lineP(g, [[X, Y + r], [X + 2, Y + r + 8], [X - 1, Y + r + 14], [X, Y + r + 22]], 'st3', 1);
+    H.ell(g, X, Y, r, r * 1.1, 'ink2'); H.ell(g, X - 2, Y - 2, r * 0.8, r * 0.85, 'ink3'); H.ell(g, X - 5, Y - 6, 3, 2.5, 'st3');
+    H.rect(g, X - r, Y - 1, r * 2, 3, 'red2');
+    H.rect(g, X - 3, Y - r * 1.1 - 3, 6, 4, 'mt2');
+    H.lineP(g, [[X, Y - r * 1.1 - 3], [X + 3, Y - r * 1.1 - 8]], 'wd3', 1.5);
+    H.star(g, X + 4, Y - r * 1.1 - 10, k ? 4 : 3, k ? 'ye3' : 'or2', 4, 0.4, k * 0.4);
+    BOMBF.push(A.toCanvas(A.finish(c, null, null, 1), 40, 56));
+  }
+  return BOMBF;
+}
+function drawBoss(g, B, t) {
+  const F = bossFrames(), at = F.at;
+  const p = pr(B.x, BOSS.y, BOSS.z), dx = p[0] - at[0];
+  let dy = Math.round(Math.sin(t / 26) * 3) - Math.round((1 - (B.in || 0)) * 160);
+  const bdt = B.dt || 0; if (B.down) dy += Math.round(bdt * bdt * 0.02);
+  const fr = F.f[(B.hitT > 0 && (B.hitT >> 1) & 1 ? 4 : 0) + ((t >> 2) & 3)];
+  if (B.down && bdt > 200) return;
+  g.save(); if (B.down) { g.translate(fr.x + fr.c.width / 2 + dx, fr.y + fr.c.height / 2 + dy); g.rotate(Math.min(0.5, bdt * 0.004)); g.drawImage(fr.c, -fr.c.width / 2, -fr.c.height / 2); }
+  else g.drawImage(fr.c, Math.round(fr.x + dx), Math.round(fr.y + dy));
+  g.restore();
+  if (B.down) for (let k = 0; k < 4; k++) { const a = (t * 0.3 + k * 1.7), r = 6 + ((t + k * 9) % 30); g.globalAlpha = 0.6 * (1 - ((t + k * 9) % 30) / 30); H.ell(g, p[0] + Math.cos(a) * 30, p[1] + dy - r, r * 0.6, r * 0.5, 'st2'); g.globalAlpha = 1; }
+}
+function drawBomb(g, b, t) {
+  const fall = b.fall || 0, p = pr(b.x, b.y, 14 + fall * 4), BF = bombFrames(), im = BF[(t >> 3) & 1], s = clamp(p[2] * 1.4, 0.8, 1.6);
+  const q = pr(b.x, b.y, 0), sh = shadowOf(22 * q[2]); g.globalAlpha = 0.45; g.drawImage(sh, Math.round(q[0] - sh.width / 2), Math.round(q[1] - sh.height / 2)); g.globalAlpha = 1;
+  const late = b.t > 700 && (t >> 2) & 1;
+  if (late) { g.globalAlpha = 0.6; H.ell(g, p[0], p[1], 18 * s, 18 * s, 'red3'); g.globalAlpha = 1; }
+  g.drawImage(im, Math.round(p[0] - 20 * s), Math.round(p[1] - 20 * s + Math.sin(t / 10 + b.x) * 2), Math.round(40 * s), Math.round(56 * s));
+}
+
 /* =====================================================================================================
    a frame
    ===================================================================================================== */
@@ -761,6 +838,7 @@ function draw(g, i, st) {
   { const PL = plungerFrames(), fr = PL[clamp(Math.round((st.pull || 0) * 7), 0, 7)]; items.push({ d: 10, f: () => g.drawImage(fr.c, fr.x, fr.y) }); }
   // sling flashes
   for (const k of [0, 1]) if (st.sling && st.sling[k] > 0) { const S = TW['sling' + (k ? 'R' : 'L')]; items.push({ d: S.c[1], f: () => { g.globalAlpha = Math.min(1, st.sling[k] / 6); H.lineP(g, [pr(S.a[0], S.a[1], 6), pr(S.c[0], S.c[1], 6)], 'ye3', 3.5); g.globalAlpha = 1; } }); }
+  for (const bm of st.xb || []) if (!bm.gone) items.push({ d: bm.y, f: () => drawBomb(g, bm, t) });
   const BF = ballFrames(), onTable = [], onRamp = [];
   for (const b of st.balls || []) { if (b.m === 'x' || (b.m === 'h' && b.hold === 'lock')) continue; (b.m === 'r' ? onRamp : onTable).push(b); }
   for (const b of onTable) items.push({ d: b.y, f: () => ball(g, BF, b, 0) });
@@ -776,6 +854,7 @@ function draw(g, i, st) {
   const SF = shipFrames(), sh = st.ship || {}, fr = SF.f[((sh.prop || 0) & 3) * 3 + (sh.hatch || 0)];
   g.drawImage(fr.c, Math.round(fr.x + (sh.dx || 0)), Math.round(fr.y + (sh.dy || 0) + Math.sin(t / 40) * 2.2));
   if (out_light && i === 4) drawBeam(g, out_light, t);
+  if (st.boss && (st.boss.in > 0 || st.boss.down)) drawBoss(g, st.boss, t);
 }
 function ball(g, BF, b, onRamp) {
   const p = pr(b.x, b.y, (b.z || 0) + 8), d = clamp(Math.round(16 * p[2]), 8, 30), img = BF[d];
@@ -808,5 +887,5 @@ function drawBeam(g, at, t) {
   g.globalAlpha = 1;
 }
 
-window.SkyRender = { THEMES, LAMPS, bake, draw, proj, NF, MILL, SHIP, shipFrames, ballFrames, shadowOf, flipFrames, HZ };
+window.SkyRender = { THEMES, LAMPS, bake, draw, proj, NF, MILL, SHIP, shipFrames, ballFrames, shadowOf, flipFrames, HZ, bossFrames, bombFrames, frameOf, puffFrames, sailFrames };
 })();

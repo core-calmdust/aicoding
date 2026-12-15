@@ -272,6 +272,15 @@ function stepTable(W, S, b, dt, ev, hooks) {
     const out = b.vx * nx + b.vy * ny; if (out < p.kick) { b.vx += nx * (p.kick - out); b.vy += ny * (p.kick - out); }
     ev.push({ k: 'bumper', i });
   });
+  // the extra bumpers the game puts on the table for a while (S.xb: the sky pirate's bomb balloons): a hit pops one
+  if (S.xb) S.xb.forEach((p, i) => {
+    if (p.gone) return;
+    const dx = b.x - p.x, dy = b.y - p.y, rr = R + p.r, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) return;
+    const d = Math.sqrt(d2) || 1e-6, nx = dx / d, ny = dy / d; b.x = p.x + nx * rr; b.y = p.y + ny * rr;
+    bounce(b, nx, ny, 0.5);
+    const out = b.vx * nx + b.vy * ny; if (out < 7) { b.vx += nx * (7 - out); b.vy += ny * (7 - out); }
+    p.gone = 1; ev.push({ k: 'xb', i });
+  });
   // drop targets (walls while up)
   W.drops.forEach((t, i) => {
     if (S.drop[i]) return;

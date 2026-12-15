@@ -202,7 +202,7 @@ function pollPad(padR, padL) {
   const rA = padR === 'a', rr = b(5) || b(7), lB = padL === 'b' && (b(4) || b(6));
   const pm = IN.padMap, any = l => l.some(b);
   const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13),
-    a: pm ? any(pm.a) || (rA && rr) : b(0) || b(1) || (rA && (rr || b(11))), b: pm ? any(pm.b) || lB : b(2) || b(3) || (!rA && rr) || lB, st: pm ? any(pm.st) : b(9), sel: pm ? any(pm.sel) : b(8) };
+    a: pm ? any(pm.a) : b(0) || b(1) || (rA && (rr || b(11))), b: pm ? any(pm.b) : b(2) || b(3) || (!rA && rr) || lB, st: pm ? any(pm.st) : b(9), sel: pm ? any(pm.sel) : b(8) };
   for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
   padPrev = now;
 }
