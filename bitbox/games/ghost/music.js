@@ -314,14 +314,16 @@ function stage(o) {
    A haunted-house waltz: a church bell tolls over a creeping chromatic organ line, a theremin moans in, then the ballroom
    ghosts start to dance — the oom on the triangle, the pa-pa on fast-arp chord stabs, the tune on a wobbling VRC6 organ
    with its own echo. B is the theremin over a lament bass falling by half steps (C B B♭ A A♭ G) and a ticking clock.
-   Bars are 12 sixteenths; 8 intro bars + A B A' (16 each) = 672 steps = 42 four-four bars, the loop at the A. */
+   Bars are 12 sixteenths; 8 intro bars + A (16) + B's first 8 = 384 steps = 24 four-four bars (about 45 s), the loop at the A. */
 const WALTZ = { intro: 'Cm Cm Cm Cm Cm Cm Ab G7',
   A: 'Cm Cm Fm Cm Ab Fm Ddim G7 Cm Cm Fm Db Cm G7 Cm Cm',
   B: 'Cm G/B C7/Bb F/A Fm/Ab Cm/G D7/F# G7 Cm G/B C7/Bb F/A Ab Db G7 G7',
   A2: 'Cm Cm Fm Cm Ab Fm Ddim G7 Cm Cm Fm Db Cm G7 Cm G7' };
 // "Cm G/B" -> per bar { ch, bass (pitch class of the bass note) }
 const wBars = s => s.trim().split(/\s+/).map(b => { const [c, sl] = b.split('/'); const ch = chord(c); return { ch, bass: sl ? PC[sl] : ch.pc }; });
-const W_ALL = wBars(WALTZ.intro + ' ' + WALTZ.A + ' ' + WALTZ.B + ' ' + WALTZ.A2), W_IN = 8;
+// the title runs intro · A (with the chromatic run home) · the first half of B, then loops to A (2026-12-16 こあ「OPの長さにちょうどいい感じにまとめて」: 78 s → 45 s)
+const W_B8 = WALTZ.B.split(' ').slice(0, 8).join(' ');
+const W_ALL = wBars(WALTZ.intro + ' ' + WALTZ.A2 + ' ' + W_B8), W_IN = 8;
 const inOct = (pc, base) => base + ((pc - base % 12 + 24) % 12);
 // the oom: the bass note on the downbeat, in the octave nearest the last one (so the lament walks down by half steps);
 // the second bar of a held chord walks to its fifth
@@ -360,25 +362,26 @@ const title = {
   t16: 7,
   // intro: four bell tolls over a creeping organ (G F♯ F E), the theremin moans in over the first oom-pa-pa
   V1: '@organ q8 ~2,4 v10 o4 g2. | f+2. | f2. | e2. |' + WZ_THR + 'v11 o5 c2. | e-2. | d2. | o4 b2. |' +
-    ' L ' + WZ_ORG + 'v14 ' + wzA1 + WZ_THR + 'v12 ' + wzB + WZ_ORG + 'v14 ' + wzA2,
+    ' L ' + WZ_ORG + 'v14 ' + wzA2 + WZ_THR + 'v12 ' + wzB.split('|').slice(0, 8).join('|') + ' |',
   V2: '@vpad v7 o4 c2.^2.^2.^2. |' + ' @vpad' + wPad(W_ALL.slice(4, W_IN), 60, 6) + ' | L @vpad' + wPad(W_ALL.slice(W_IN), 60, 10),
   P2: '@tbell v12 o5 c2. | c2. | c2. | c2. |' + wStab(W_ALL.slice(4, W_IN), 10) + ' | L' + wStab(W_ALL.slice(W_IN), 11),
   T: '@tbass q7 o2 c4 r2 | c4 r2 | c4 r2 | c4 r2 |' + wBass(W_ALL.slice(4, W_IN), 31) + ' | L' + wBass(W_ALL.slice(W_IN), 31),
   // the saw: a low reed like an organ's 16' stop under the waltz, louder under B (the lament doubled an octave up)
-  S: 'r2. r2. r2. r2. r2. r2. r2. r2. L' + [[0, 3], [16, 5], [32, 3]].map(([k, v]) => ` @slead v${v}` + wLine(W_ALL.slice(W_IN + k, W_IN + k + 16), 43, 58).map(p => ` =${p} 2.`).join('')).join(''),
+  S: 'r2. r2. r2. r2. r2. r2. r2. r2. L' + [[0, 3, 16], [16, 5, 8]].map(([k, v, n]) => ` @slead v${v}` + wLine(W_ALL.slice(W_IN + k, W_IN + k + n), 43, 58).map(p => ` =${p} 2.`).join('')).join(''),
   // drums: wind and a reverse swell in the intro, then a soft waltz kit; B ticks like a clock (rim on two and three)
   drums: 'r2. r2. r4 R2 r4 Z2 | k4 g4 g4 k4 g4 g4 k4 g4 g4 k4 h4 S8 S8 | L [k4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4]3 k4 g4 h4 k4 h4 g8 g8 k4 g4 s8 s8 c4 r4 R4 |' +
-    ' [k4 x4 x4 k4 x4 x4 k4 x4 x4 k4 x4 g8 g8]3 k4 x4 x4 k4 x4 x4 k4 s8 s8 s8 s8 S4 s8 s8 Z4 |' +
-    ' c4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4 [k4 g4 h4 k4 h4 g8 g8 k4 g4 h4 k4 h4 h4]2 k4 g4 h4 k4 h4 g8 g8 k4 s8 s8 S4 r4 R4 Z4',
+    ' k4 x4 x4 k4 x4 x4 k4 x4 x4 k4 x4 g8 g8 k4 x4 x4 k4 x4 x4 k4 s8 s8 s8 s8 S4 s8 s8 Z4',
   echo: [['P1', 'V1', 14, 6, 0, 'vecho']],
 };
 
-/* STORY — the waltz's A on a music box, slowly, with the ballroom far away (one pass, no loop) */
-const W_STY = wBars(WALTZ.A);
+/* STORY — the waltz on a music box, slowly, with the ballroom far away (one pass, no loop). Cut down to 12 bars
+   (A's first phrase, its cadence and a closing chime: 19.2 s) so it ends with the three opening panels (about 20 s). */
+const wzBar = wzA.split('|').map(x => x.trim()).filter(Boolean);
+const W_STY = wBars('Cm Cm Fm Cm Ab Fm Ddim G7 Cm G7 Cm Cm');
 const story = {
   t16: 8,
-  P1: '@mbox v12 ' + wzA1,
-  P2: W_STY.map(b => ` r4 @va_${b.ch.q} v7 =${inOct(b.ch.pc, 60)} 4 =${inOct(b.ch.pc, 60)} 4`).join(' |'),
+  P1: '@mbox v12 ' + wzBar.slice(0, 8).concat(wzBar.slice(12, 14)).join(' | ') + ' | o5 c2. | o5 g8 o6 c8 e-8 g8 o7 c4 |',
+  P2: W_STY.map((b, i) => i === 11 ? ' r2.' : ` r4 @va_${b.ch.q} v7 =${inOct(b.ch.pc, 60)} 4 =${inOct(b.ch.pc, 60)} 4`).join(' |'),
   T: '@tbass q5 ' + wBass(W_STY, 31),
   V2: '@vpad' + wPad(W_STY, 60, 5),
 };
