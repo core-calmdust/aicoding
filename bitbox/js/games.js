@@ -42,7 +42,7 @@ window.BB_LIST = [
 // (music-new.js; こあ「元曲の良さもかなり消えてしまってる」, so it is not the default). The default music.js is the old
 // tunes with a few rubs of the counter-melody and the bass put right (the chromatic leans are meant and stay).
 try { const mus = new URLSearchParams(location.search).get('mus'); if (mus === 'old' || mus === 'new') { const z = BB_LIST.find(g => g.id === 'zeppelin'); z.files = z.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-' + mus + '.js?v=2')); } } catch (e) {}
-window.BB_APP = 'js/app.js?v=78';
+window.BB_APP = 'js/app.js?v=79';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);
