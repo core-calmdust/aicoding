@@ -29,8 +29,8 @@ function kbDef(g) {
   return out;
 }
 function padDef(g) {
-  const rA = g && g.padR === 'a';   // IRON ZEPPELIN: RB / RT / R3 fire the broadside (core.js pollPad)
-  return { a: rA ? [0, 1, 5, 7, 11] : [0, 1], b: rA ? [2, 3] : [2, 3, 5, 7], st: [9], sel: [8] };
+  const rA = g && g.padR === 'a', lB = g && g.padL === 'b';   // IRON ZEPPELIN: RB / RT / R3 fire the broadside; SKY PINBALL: LB / LT are B (core.js pollPad)
+  return { a: rA ? [0, 1, 5, 7, 11] : [0, 1], b: (rA ? [2, 3] : [2, 3, 5, 7]).concat(lB ? [4, 6] : []), st: [9], sel: [8] };
 }
 function loadAll() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function get(g) {

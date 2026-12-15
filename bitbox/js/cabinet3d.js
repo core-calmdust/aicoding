@@ -71,6 +71,7 @@ const THEMES = {
   penguin: { body: '#1e5aa8', trim: '#d4313c', ink: '#0a1838', ball: '#f2bd28' },   // glacier blue, scarf red, a golden-fish ball
   broom: { body: '#3a2478', trim: '#ffc83a', ink: '#120c2a', ball: '#ff6ac0' },    // night violet, lantern gold, a festival-pink ball
   cart: { body: '#7a3a1c', trim: '#ffb02a', ink: '#1c0c06', ball: '#38e0c8' },    // copper-rust red, lamp amber, an emerald ball
+  sky: { body: '#2a6ad8', trim: '#e8283a', ink: '#14204a', ball: '#ffd23f' },       // morning-sky blue, airship red, a gold ball
   zenith: { body: '#1e0f44', trim: '#ff2a9e', ink: '#0a0420', ball: '#2ae6ff' },   // dusk indigo, neon magenta, a cyan boost light
 };
 const PRESETS = [

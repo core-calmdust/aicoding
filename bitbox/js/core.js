@@ -188,7 +188,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const a = IN.codes[e.code] || keyAct(e.code); if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
 addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; IN.stick1 = null; IN.aim2 = null; });
 let padPrev = {};
-function pollPad(padR) {
+function pollPad(padR, padL) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; let p = null;
   for (const q of ps) if (q && q.connected) { p = q; break; }
   if (!p) { IN.stick2 = null; IN.stick1 = null; IN.ax = null; return; }
@@ -197,11 +197,12 @@ function pollPad(padR) {
   const ax = p.axes[0] || 0, ay = p.axes[1] || 0, b = i => !!(p.buttons[i] && p.buttons[i].pressed);
   IN.ax = Math.abs(ax) > 0.1 ? ax : 0;
   IN.stick1 = Math.hypot(ax, ay) > 0.16 ? [ax, ay] : null; if (IN.stick1) IN.last = 'pad';   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
-  // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
-  const rA = padR === 'a', rr = b(5) || b(7);
+  // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12);
+  // with padL: 'b' LB/LT are B as well (SKY PINBALL: the left flipper on the left shoulder, the right one on the right)
+  const rA = padR === 'a', rr = b(5) || b(7), lB = padL === 'b' && (b(4) || b(6));
   const pm = IN.padMap, any = l => l.some(b);
   const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13),
-    a: pm ? any(pm.a) : b(0) || b(1) || (rA && (rr || b(11))), b: pm ? any(pm.b) : b(2) || b(3) || (!rA && rr), st: pm ? any(pm.st) : b(9), sel: pm ? any(pm.sel) : b(8) };
+    a: pm ? any(pm.a) : b(0) || b(1) || (rA && (rr || b(11))), b: pm ? any(pm.b) : b(2) || b(3) || (!rA && rr) || lB, st: pm ? any(pm.st) : b(9), sel: pm ? any(pm.sel) : b(8) };
   for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
   padPrev = now;
 }
