@@ -9,7 +9,8 @@ from story import stars
 TITLE_SPLIT = 13          # tile row where the IRQ switches to the lower half's CHR (characters, dango, font)
 # P0 the logo's candy letters + Pyon, P1 the logo's "!", the moon, gold / white text (font letters colour 3, digits
 # colour 2), P2 Kurobane, P3 dango
-TITLE_PALS = [[0x0F, 0x15, 0x35, 0x30], [0x0F, 0x37, 0x30, 0x27], [0x0F, 0x02, 0x16, 0x12], [0x0F, 0x26, 0x30, 0x2A]]
+TITLE_PALS = [[0x0F, 0x26, 0x35, 0x30], [0x0F, 0x37, 0x30, 0x27], [0x0F, 0x16, 0x01, 0x30], [0x0F, 0x35, 0x30, 0x39]]
+KURO = {'2': 0x01, '3': 0x01, '4': 0x01, '5': 0x01, 'h': 0x39}
 TITLE_ROWS = {'push': 22, 'hi': 24, 'copy': 28}
 TITLE_SEL = 26            # row 26: SELECT > the other language (ROM text, screens.s title_hi)
 
@@ -19,12 +20,12 @@ TITLE_SEL = 26            # row 26: SELECT > the other language (ROM text, scree
 # its googly eyes and pop lines; the sweat drop is a sprite (light blue: no background palette has it).
 # (こあ 2026-12-12「タイトルロゴをアーケードに寄せられますか」)
 LOGO = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logo.json')))
-LOGO_COL = {'k': 0x0F, 'w': 0x30, 'g': 0x35, 'p': 0x15, 'y': 0x37, 'o': 0x27, 'l': 0x27}
+LOGO_COL = {'k': 0x0F, 'w': 0x30, 'g': 0x35, 'p': 0x26, 'y': 0x37, 'o': 0x27, 'l': 0x27}
 LOGO_DY = 4               # the logo's place: 4 dots lower than drawn (logo.json is drawn with its middle at y 44)
 
 # sprites over the logo: palette 0 the "!" where its 16x16 block is the letters' (pink), 1 the sweat drop, 2 the
 # letters where the block is the "!"'s
-TITLE_SPAL = [0x0F, 0x37, 0x27, 0x30, 0x0F, 0x21, 0x30, 0x31, 0x0F, 0x35, 0x15, 0x30, 0x0F, 0x0F, 0x0F, 0x0F]
+TITLE_SPAL = [0x0F, 0x37, 0x27, 0x30, 0x0F, 0x21, 0x30, 0x31, 0x0F, 0x35, 0x26, 0x30, 0x0F, 0x0F, 0x0F, 0x0F]
 SPR_IDX = [{'y': 1, 'o': 2, 'l': 2}, {'b': 1, 'h': 2}, {'g': 1, 'p': 2}]
 
 def logo_plan(ja):
@@ -89,12 +90,20 @@ def sprite_bank():
         oam[ja] = out
     return bytes(data), oam
 
+STAR_MOVE = {9: (-2, -2), 21: (-2, -2), 24: (-2, -2)}
+def title_stars(p):
+    # story.stars(n=60, ymax=232), a few nudged a dot or two (STAR_MOVE) so they land in a tile another star already uses
+    for i in range(60):
+        dx, dy = STAR_MOVE.get(i, (0, 0))
+        x = (i * 97 + 13) % 256 + dx; y = 8 + (i * 61 + 7) % 224 + dy
+        p.px(x, y, '3' if i % 3 else '5')
+
 def title_screen(ja):
     S = Screen('title_' + ('ja' if ja else 'en'), TITLE_PALS, split_row=TITLE_SPLIT, font=True, nk=4, kshift=3)
     S.base = []
     for k in range(4):
         kf, bob = k >> 1, k & 1
-        p = Pic('0'); stars(p, n=60, ymax=232, cols=('3', '5'))
+        p = Pic('0'); title_stars(p)
         # the moon behind the logo, as low as the split allows (its last line, 103, is the IRQ's: keep it dark)
         p.disc(128, 64, 38, rgb(0x30))
         for (x, y, r) in ((108, 93, 4), (146, 92, 4), (134, 99, 2), (121, 98, 2)): p.disc(x, y, r, rgb(0x37))
@@ -104,7 +113,7 @@ def title_screen(ja):
         # title_hi): the lower halves of both languages are then the same picture and share their CHR banks
         # Pyon's hands go up and down with Kurobane's blink (kf, the arcade's (t >> 4) & 1)
         p.spr('py_cheer1' if kf else 'py_cheer', 72, 120, 2)
-        p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True)
+        p.spr('tg_idle%d' % kf, 160, 104, 2, flip=True, remap=KURO)
         for i in range(5): p.spr('dango_p', 106 + i * 11, 148 + ((i + bob) % 2))
         S.base.append(p.c)
     # the font rows: PUSH START, the best scores, the copyright (written by the ROM): palette 1
@@ -113,6 +122,7 @@ def title_screen(ja):
     S.blank = [(r, 0, 32, 1) for r in list(TITLE_ROWS.values()) + [TITLE_SEL]]
     # the logo's blocks: 0 where the letters are, 1 where the "!" is; the sprites (build-chr.py fills sprites in)
     S.attr_force.update(lattr)
+    S.attr_force[(10, 8)] = 3          # Kurobane's fan: the dango palette's green
     S.spr_pal = TITLE_SPAL
     return S
 
