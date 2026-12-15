@@ -14,6 +14,7 @@ u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 b
 #define WMAP ((const u16 *)(0x8000 + bg_map_ofs))       /* MPR4: the world map (columns of `rows` words) */
 
 u8 bg_rows; s16 bg_gy; u16 bg_H;
+u8 bg_rtop, bg_blank_top;          /* rows above bg_rtop are blank sky everywhere (the blank tile 255; no slots) */
 static s16 colL, colR;             /* the world columns in VRAM */
 
 /* ---- the overlay (draw.s writes it, fast.s reads it) ---- */
@@ -174,7 +175,7 @@ static void exec_recipe(const u8 *p) {
 static u8 slL;                         /* the slot of column colL */
 /* (not inlined: the compiler would otherwise fold the slot's arithmetic into the array indexing as multiplications) */
 static __attribute__((noinline)) u8 slot_of(s16 c) { u8 s = (u8)(c - colL) + slL; return s >= NCOL ? s - NCOL : s; }
-static u16 colbase[NCOL] NOZP;         /* each column slot's first tile */
+static u16 colbase[NCOL] NOZP;         /* each column slot's first tile (row bg_rtop's) */
 static u8 ovr0;                        /* the first world row the track can reach (the overlay's row 0 is ovr0 · 8) */
 static u8 ovlim;                       /* the overlay's rows */
 
@@ -222,19 +223,20 @@ static void col_step(void) {
         if ((g == g0 && (t & 7)) || (g == g1 && (b & 7))) gfull[g] = 0;
       }
     }
-    job_step = 2; job_r = 0;
+    job_step = 2; job_r = bg_rtop;
     return;
   }
   /* the tiles, down the column's slots (consecutive), CHUNK rows a step, then the BAT */
   u8 r0 = job_r, r1 = r0 + CHUNK;
   if (r1 > bg_rows) r1 = bg_rows;
-  vaddr((colbase[sc] + r0) << 4);
+  vaddr((colbase[sc] + r0 - bg_rtop) << 4);
   cl_r = r0; cl_end = r1; cl_ovr0 = ovr0;
   cells();
   if (r1 < bg_rows) { job_r = r1; return; }
   vinc(0x1000);                                   /* +64 a write: down the column */
   vaddr((u16)c & 63);
-  cl_base = colbase[sc]; cl_end = bg_rows; bat_col();
+  for (u8 r = bg_rtop; r; r--) vw(0x00FF);
+  cl_base = colbase[sc]; cl_r = bg_rtop; cl_end = bg_rows; bat_col();
   vinc(0);
   job_step = JOB_NONE;
 }
@@ -251,7 +253,8 @@ void bg_init(u16 camx, u16 camy) {
   for (u16 ri = 0; ri < n; ri++) { const u8 *y = T + R[ri].yofs; for (s16 x = R[ri].x0; x < R[ri].x1; x++, y++) if (*y < ymin) ymin = *y; }
   ovr0 = (u8)((ymin - 6) >> 3);
   { s16 l = bg_gy - (s16)ovr0 * 8; ovlim = l > 255 ? 255 : (u8)l; }
-  for (u8 i = 0; i < NCOL; i++) colbase[i] = SLOT0 + (u16)i * bg_rows;
+  bg_rtop = bg_blank_top < ovr0 ? bg_blank_top : ovr0;
+  for (u8 i = 0; i < NCOL; i++) colbase[i] = SLOT0 + (u16)i * (bg_rows - bg_rtop);
   for (u8 i = 0; i < 80; i++) mcoff[i] = (u16)i * bg_rows;
   colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 1; slL = (u8)((u16)colL % NCOL);
   job_step = JOB_NONE;
@@ -275,3 +278,4 @@ void bg_update(u16 camx, u16 camy) {
   bg_lastx = camx;
   set4(m4);
 }
+u16 bg_tiles_end(void) { return SLOT0 + (u16)NCOL * (bg_rows - bg_rtop); }

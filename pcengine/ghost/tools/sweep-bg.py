@@ -11,7 +11,7 @@ pal = np.frombuffer(open(f'{B}/w{n}.pal.bin', 'rb').read(), '<u2').astype(np.int
 tiles = np.frombuffer(open(f'{B}/w{n}.tiles.bin', 'rb').read(), '<u2').reshape(-1, 16).astype(np.int64)
 wmap = np.frombuffer(open(f'{B}/w{n}.map.bin', 'rb').read(), '<u2').reshape(80, m['rows']).T.astype(np.int64)
 bands = np.frombuffer(open(f'{B}/w{n}.bands.bin', 'rb').read(), '<u2').reshape(-1, 2)
-H = m['H']; W = ti['W']; trk = np.frombuffer(open(f'/tmp/trk{n}.raw', 'rb').read(), np.uint8).reshape(H, W)
+H = m['H']; W = ti['W'] + 640; trk = np.frombuffer(open(f'/tmp/trk{n}.raw', 'rb').read(), np.uint8).reshape(H, W)   # (ROM world x)
 te = np.array(m['track_entry'] + [0] * 250, np.int64)
 # the whole world as VCE colours (W + 320 wide)
 WW = W + 330

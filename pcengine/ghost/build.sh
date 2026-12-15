@@ -11,7 +11,7 @@ node tools/trackbin.js > /dev/null
 python3 tools/tables.py
 python3 tools/sprites.py > /dev/null
 python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin
-$CC -Os -g -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/spr.c src/irq.s src/fast.s src/draw.s src/cells.s
+$CC -Os -g $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/spr.c src/irq.s src/fast.s src/draw.s src/cells.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)

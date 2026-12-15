@@ -44,7 +44,7 @@ function drawColumn(D, X, put) {
     for (let wx = Math.max(r.x0, X); wx < Math.min(r.x1, X1); wx++) {
       const y = r.ys[wx - r.x0];
       P(wx, y - 2, 3); P(wx, y - 1, 2); P(wx, y, 4);
-      if (wx % 8 < 2) { P(wx, y + 1, 5); P(wx, y + 2, 5); }
+      if ((wx & 7) < 2) { P(wx, y + 1, 5); P(wx, y + 2, 5); }
     }
     if (r.endStub) { const { x, y } = r.endStub; P(x, y - 3, 2); P(x + 1, y - 3, 2); P(x, y - 2, 2); P(x + 1, y - 2, 2); P(x + 1, y - 4, 4); P(x + 2, y - 4, 4); }
     if (r.startStub) { const { x, y } = r.startStub; for (let yy = y - 2; yy <= y; yy++) { P(x - 2, yy, 4); P(x - 1, yy, 4); } }
@@ -58,9 +58,13 @@ if (require.main === module) {
   for (const n of ns) {
     const D = trackData(n);
     const info = JSON.parse(fs.readFileSync(path.join(__dirname, `../build/art/track${n}.json`)));
-    const W = info.W, H = D.H; const buf = Buffer.alloc(W * H, 255);
-    for (let X = 0; X < W; X += 8) drawColumn(D, X, (x, y, c) => { if (y < H) buf[y * W + x] = c; });
-    const raw = path.join('/tmp', `trk${n}.raw`); fs.writeFileSync(raw, buf);
+    // /tmp/trk<N>.raw: the ROM's world x (the course's x + 640), for world-preview.py and sweep-bg.py; the browser's
+    // drawing (x >= 0) is compared with its part from 640 on
+    const W = info.W, H = D.H, WR = W + 640; const buf = Buffer.alloc(WR * H, 255);
+    for (let X = -640; X < W; X += 8) drawColumn(D, X, (x, y, c) => { if (y < H && x + 640 >= 0) buf[y * WR + x + 640] = c; });
+    fs.writeFileSync(path.join('/tmp', `trk${n}.raw`), buf);
+    const sub = Buffer.alloc(W * H); for (let y = 0; y < H; y++) buf.copy(sub, y * W, y * WR + 640, y * WR + 640 + W);
+    const raw = path.join('/tmp', `trkc${n}.raw`); fs.writeFileSync(raw, sub);
     const out = execFileSync('python3', [path.join(__dirname, 'track-cmp.py'), String(n), raw, String(W), String(H)]).toString();
     process.stdout.write(out);
   }

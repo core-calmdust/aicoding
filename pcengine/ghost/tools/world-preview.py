@@ -11,7 +11,7 @@ wmap = np.frombuffer(open(f'{B}/w{n}.map.bin', 'rb').read(), '<u2').reshape(80, 
 bands = np.frombuffer(open(f'{B}/w{n}.bands.bin', 'rb').read(), '<u2').reshape(-1, 2)
 def rgb(v): return (((v >> 3) & 7) * 255 // 7, ((v >> 6) & 7) * 255 // 7, (v & 7) * 255 // 7)
 H = m['H']; cy = int(sys.argv[4]) if len(sys.argv) > 4 else H - 212
-W = ti['W']; trk = np.frombuffer(open(f'/tmp/trk{n}.raw', 'rb').read(), np.uint8).reshape(H, W)
+W = ti['W'] + 640; trk = np.frombuffer(open(f'/tmp/trk{n}.raw', 'rb').read(), np.uint8).reshape(H, W)   # (ROM world x)
 te = m['track_entry']
 im = np.zeros((212, 320, 3), np.uint8)
 for sy in range(212):

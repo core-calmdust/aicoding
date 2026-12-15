@@ -121,8 +121,14 @@ cells:
 cl_base: .zero 2
 .text
 bat_col:
-  ldy cl_end
-  ldx #0
+  lda cl_end
+  sec
+  sbc cl_r
+  tay
+  beq 3f
+  lda cl_r
+  asl
+  tax
 1:
   lda cl_base
   sta $0002
@@ -138,4 +144,5 @@ bat_col:
   inx
   dey
   bne 1b
+3:
   rts

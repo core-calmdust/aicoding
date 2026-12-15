@@ -5,7 +5,8 @@
 #define NROW 38             /* the most rows a world has (H 300): 43 · 38 slot tiles */
 #define SLOT0 256u          /* the first slot's tile number */
 #define HUDROW 60           /* the HUD's BAT rows */
-extern u8 bg_rows; extern s16 bg_gy; extern u16 bg_H;
+extern u8 bg_rows, bg_rtop, bg_blank_top; extern s16 bg_gy; extern u16 bg_H;
 extern u8 bg_trk_bank, bg_map_bank; extern u16 bg_map_ofs; extern u8 wt_bank;
 void bg_init(u16 camx, u16 camy);
 void bg_update(u16 camx, u16 camy);
+u16 bg_tiles_end(void);    /* the first tile after the column slots */

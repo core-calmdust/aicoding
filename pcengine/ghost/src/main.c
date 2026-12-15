@@ -75,6 +75,7 @@ u8 pad, pad_prev, pad_new;
 Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
+volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
 static u8 cur_world, bands_b, nbands; static u16 bands_o;
 static u16 H;
 
@@ -85,7 +86,7 @@ static void stage_load(u8 n) {
   set4(ld->lvl_b); blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_copy();
   set4(m4);
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
-  cur_world = ld->world; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
+  cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
   rom_to_vce(w->pal_b, w->pal_o, 480, 0);
   rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
@@ -94,7 +95,7 @@ static void stage_load(u8 n) {
   cam_x = C.x - ((s32)CARTX << FX);
   { s16 ty = PX(C.y) - 140; if (ty > (s16)H - PH) ty = (s16)H - PH; if (ty < 0) ty = 0; cam_y = (s32)ty << FX; }
   bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
-  spr_init(SLOT0 + (u16)NCOL * bg_rows);
+  spr_init(bg_tiles_end());
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
 }
 
@@ -172,8 +173,11 @@ int main(void) {
     if (C.inv) C.inv--;
     step_cam();
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
+    camx = (u16)(cx + XOFF); camy = (u16)cy;
     bg_update((u16)(cx + XOFF), (u16)cy);
+#ifndef BGTEST
     draw_cart(PX(C.x + FX_HALF) - cx, PX(C.y + FX_HALF) - cy + PY);
+#endif
     spr_end();
     bands((u16)(cx + XOFF), (u16)cy);
     PROF = 2;
