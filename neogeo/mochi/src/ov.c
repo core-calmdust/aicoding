@@ -101,7 +101,7 @@ u8 ov_draw_front(void) {
   if (S.tut && S.mode != M_CLEAR) { if (tut_under()) return 1; tut_box(); }
   switch (S.mode) {
     case M_INTRO: draw_card(); break;
-    case M_READY: if (!S.tut && ((S.t >> 3) % 4) != 3) spr_frame(F_BN_READY, 0, 0, 0); break;
+    case M_READY: if (!S.tut && S.t <= 70) spr_frame(F_READY0 + S.t, 0, 0, 0); break;
     case M_CLEAR:
       if (S.tut) { if (S.t <= 30) break; if (S.t > 90) spr_frame(F_TX_PICK, 0, 0, 0); spr_frame(F_BN_TCLEAR, 0, 0, 0); return 0; }
       bt_clear(); break;
