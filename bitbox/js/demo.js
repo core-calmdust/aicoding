@@ -48,8 +48,9 @@ function wrap(gm) {
     this.S = W.inner;
     try { draw.call(this, ctx); } finally { this.S = W; }
     // DEMONSTRATION / PUSH START over it, in the game's own look (js/demolook.js)
-    const looks = BB.demo.looks || {}, o = BB.D.use(ctx);
-    try { (looks[this.id] || looks._ || nop)(ctx.canvas.width, ctx.canvas.height, W.t); } finally { BB.D.use(o); }
+    // (a 640×480 game: the looks are drawn at 320×240 and doubled, BB.lowUI)
+    const looks = BB.demo.looks || {}, look = looks[this.id] || looks._ || nop;
+    BB.lowUI(ctx, BB.u(this), (w, h) => look(w, h, W.t), true);
   };
   gm.playing = function () { return this.S && this.S.mode === 'bbdemo' ? false : playing.call(this); };
 }

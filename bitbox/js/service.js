@@ -91,9 +91,11 @@ function gate(g) {
 // the games print the coins themselves (core.js BB.coinTxt / startTxt / contN: FREE PLAY or CREDIT nn at the title, PUSH
 // START or INSERT COIN, the credits at CONTINUE?). What is left to the hall: a START or YES refused for want of a credit
 // flashes INSERT COIN over the screen for a moment and a beep
-function overlay(g) {
-  if (free() || !flash || !((flash >> 3) & 1)) return;
-  const W = g.w, H = g.h, t = 'INSERT COIN', w = D.tw(t, 2) + 16, y = Math.round(H * 0.42);
+// (a 640×480 game, BB.u 2: drawn by app.js into a 320×240 picture through BB.lowUI, w h its size; ovOn says when)
+const ovOn = () => !free() && flash && ((flash >> 3) & 1);
+function overlay(g, vw, vh) {
+  if (!ovOn()) return;
+  const W = vw || g.w, H = vh || g.h, t = 'INSERT COIN', w = D.tw(t, 2) + 16, y = Math.round(H * 0.42);
   D.rect(W / 2 - w / 2, y - 6, w, 26, '0'); D.frame(W / 2 - w / 2, y - 6, w, 26, 'm'); D.text(t, W / 2, y, 'm', { a: 'c', s: 2, sh: false });
 }
 
@@ -104,7 +106,8 @@ const dateOf = t => { const d = new Date(t); return d.getFullYear() + '.' + Stri
 const clean = s => String(s).toUpperCase().replace(/[^A-Z0-9 .,!?:'\/()&+-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function make(g, o) {
-  const W = g.w, H = g.h, X0 = W > 300 ? 24 : 12, XR = W - X0;
+  // (a 640×480 game: the menu is laid out at 320×240 and doubled — app.js draws it through BB.lowUI)
+  const W = g.w / BB.u(g), H = g.h / BB.u(g), X0 = W > 300 ? 24 : 12, XR = W - X0;
   const TITLE = clean(((window.BB_LIST || []).find(e => e.id === g.id) || {}).title || g.title || g.id);
   let page = 'main', sel = 0, t = 0, msg = null, ask = null, sub = 0;
   const cnt = {}; let holdSt = 0, lastDev = IN.last;
@@ -288,7 +291,7 @@ function make(g, o) {
     main() {
       head('TEST MODE', free() ? 'FREE PLAY' : 'CREDIT ' + credits);
       D.text(TITLE, W / 2, 34, 'x', { a: 'c', sh: false });
-      D.text(g.ori === 'tate' || g.h > g.w ? 'TATE 240X320' : 'YOKO 320X240', W / 2, 46, '9', { a: 'c', sh: false });
+      D.text((g.h > g.w ? 'TATE ' : 'YOKO ') + g.w + 'X' + g.h, W / 2, 46, '9', { a: 'c', sh: false });
       const y0 = H > 260 ? 72 : 58, dy = H > 260 ? 20 : 14;
       MAIN.forEach((m, i) => row(y0 + i * dy, String(i + 1).padStart(2) + '. ' + m.l, m.r || null, i === sel));
       D.text(VER, W / 2, H - 28, '3', { a: 'c', sh: false });
@@ -494,7 +497,7 @@ function make(g, o) {
 }
 
 window.BBSvc = {
-  make, track, gate, overlay, coin, service, take, giveBack, hasDip, sys, book,
+  make, track, gate, overlay, ovOn, coin, service, take, giveBack, hasDip, sys, book,
   free, get credits() { return credits; }, set credits(v) { credits = v; },
   demoOff: () => sys().demo === 1,
 };

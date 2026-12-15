@@ -383,13 +383,15 @@ const GLOWS = {}; let glowTick = 0, dirtyGlow = true;
 const GRADE = 'saturate(1.08) contrast(1.03)', GRADE_OK = 'filter' in CanvasRenderingContext2D.prototype;
 const grade = document.createElement('canvas'), gg = grade.getContext('2d');   // (on the GPU: it only feeds the stretch)
 document.body.classList.toggle('cssgrade', !GRADE_OK && !glv);   // (WebGL grades in its pass)
-const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h));
+const glowOf = (w, h) => GLOWS[w + 'x' + h] || (GLOWS[w + 'x' + h] = BBGlow.make(w, h, BB.u({ w, h })));   // (blocks of 4×4 dots, 8×8 on a 640×480 board: the same halo on the glass)
 function present() {
   if (dirtyScr) dirtyGlow = true;
   dirtyScr = false;
   try {
-    if (svc) svc.draw(lg); else if (boot) boot.draw(lg);
-    else { game.draw(lg); if (window.BBSvc) { const o = D.use(lg); try { BBSvc.overlay(game); } finally { D.use(o); } } }   // (CREDIT / INSERT COIN with coins on)
+    // (a 640×480 game, BB.u 2: the hall's own pictures are drawn at 320×240 and doubled — BB.lowUI)
+    const k = BB.u(game);
+    if (svc) BB.lowUI(lg, k, () => svc.draw(D.g)); else if (boot) BB.lowUI(lg, k, () => boot.draw(D.g));
+    else { game.draw(lg); if (window.BBSvc && BBSvc.ovOn()) BB.lowUI(lg, k, (w, h) => BBSvc.overlay(game, w, h), true); }   // (CREDIT / INSERT COIN with coins on)
   }
   catch (err) { const m = game.id + ': ' + err.message; if (!drawErr.has(m)) { drawErr.add(m); console.error('BITBOX draw', m, err); } }
   if (view !== 'play') return;
@@ -398,7 +400,7 @@ function present() {
       const G = glowOf(game.w, game.h);
       if (isTouch() && (glowTick ^= 1) && !dirtyGlow) glv.keepGlow(G.had);   // (the phone's halo at 30, as below)
       else { dirtyGlow = false; glv.glow(G.calc(lg, game.glow || 1, SET.crt) ? G : null); }
-      glv.draw(low, game.w, game.h, SET.crt, [G.tw * 4 / game.w, G.th * 4 / game.h], SET.crt);
+      glv.draw(low, game.w, game.h, SET.crt, [G.tw * G.B / game.w, G.th * G.B / game.h], SET.crt);
     } else { glv.keepGlow(false); glv.draw(low, game.w, game.h, SET.crt, null, SET.crt); }
     return;
   }
@@ -456,7 +458,7 @@ const gameOf = id => BB.GAMES.find(g => g.id === id) || null;
 const wanted = new Set(), broken = new Set();   // the games whose scripts were asked for (loadNear): their cabinets wait for their own art (unless they failed to load)
 function artFor(e) {
   if (ARTS[e.id]) return ARTS[e.id];
-  const tate = e.ori === 'tate', still = document.createElement('canvas'); still.width = tate ? 240 : 320; still.height = tate ? 320 : 240;
+  const tate = e.ori === 'tate', still = document.createElement('canvas'), [rw, rh] = resOf(e); still.width = rw; still.height = rh;
   const sg = still.getContext('2d', SCR2D); sg.fillStyle = '#000'; sg.fillRect(0, 0, still.width, still.height);
   // its printed parts: the game's own (game.cab), else ones registered for it (BB_CABS[id], a game whose cab is partly drawn)
   const CAo = () => { const g = gameOf(e.id); return (g && g.cab) || (window.BB_CABS || {})[e.id] || null; };
@@ -464,9 +466,9 @@ function artFor(e) {
   // covers; before the game's scripts are in, its name in the arcade font. Drawn into the box mw×mh round (cx, cy).
   const dotLogo = (g, cx, cy, mw, mh) => {
     const gm = gameOf(e.id);
-    const c = document.createElement('canvas'); c.width = gm ? gm.w : 320; c.height = gm ? gm.h : 240; const cg = c.getContext('2d'); const prev = D.use(cg);
+    const [rw, rh] = resOf(e), c = document.createElement('canvas'); c.width = rw; c.height = rh; const cg = c.getContext('2d'); const prev = D.use(cg);
     if (gm && gm.logo) { const at = gm.logoAt || [gm.w / 2, gm.h * 0.2]; BB.useSprites(gm.id); gm.logo(at[0], at[1]); BB.useSprites(game.id); }
-    else D.text(e.title, 160, 100, 'm', { a: 'c', s: 2, sh: '1' });
+    else D.text(e.title, rw / 2, rh * 0.42, 'm', { a: 'c', s: 2 * BB.u({ w: rw, h: rh }), sh: '1' });
     D.use(prev);
     const px = cg.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -532,6 +534,9 @@ function adopt(gm) {
   if (gm !== game) drawStill(gm);
   if (has3d) { Cab.redraw(gm.id); Cab.touch([gm.id]); }
 }
+// a game's screen size: its own (once its scripts are in), else games.js res (a 640×480 board: res: [640, 480]), else by ori
+function resOf(e) { const gm = gameOf(e.id); return gm ? [gm.w, gm.h] : e.res ? e.res.slice() : e.ori === 'tate' ? [240, 320] : [320, 240]; }
+window.BB_RES = resOf;   // (js/library.js)
 const ENTRY = id => (window.BB_LIST || []).find(g => g.id === id) || { id, ori: game.h > game.w ? 'tate' : 'yoko', title: id.toUpperCase() };
 const art0 = Object.assign({}, artFor(ENTRY(game.id)), { live: low });
 const has3d = !!window.THREE && Cab.init($('gl'), art0);
@@ -709,7 +714,7 @@ let boot = null;
 const booted = new Set();
 function bootFor(g) {
   if (!window.BBBoot || booted.has(g.id)) return false;
-  booted.add(g.id); boot = BBBoot.make(g.w, g.h); dirtyScr = true; hint(); return true;
+  booted.add(g.id); boot = BBBoot.make(g.w / BB.u(g), g.h / BB.u(g)); dirtyScr = true; hint(); return true;
 }
 function endBoot() { boot = null; game.S = game.attractState(); dirtyScr = true; if (!game.playing()) Chip.play('title'); hint(); }
 // from the hall: step up to the cabinet. The camera zooms in to the title screen; the OP starts when it arrives (in loop)

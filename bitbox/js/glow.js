@@ -66,11 +66,13 @@ function blur(a, tmp, w, h, C, r) {
 // the glow over dst (dw×dh), k = strength (game.glow, default 1). Returns false when nothing on screen is lit.
 // Every dot is read (a one-dot spark still glows), into blocks of 4×4 (the tight halo, 80×60 for YOKO) and 8×8 (the
 // wide one, 40×30); the browser's smooth stretch of the small result does the last of the softening
-const B = 4;   // (the shifts by 2 below are this)
+// (the block size B is set per board in make)
 // CSS saturate(1.08) as a matrix, times contrast(1.03)'s slope (the halo is added light: only the slope counts)
 const GRADE_M = (() => { const s = 1.08, c = 1.03; return [0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s, 0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s].map(v => v * c); })();
-function make(w, h) {
+function make(w, h, k) {
   if (!LUT) buildLUT();
+  // a 640×480 board (BB.u 2, k): blocks of 8×8 and 16×16 dots, so the halo is as wide on the glass as on a 320×240 one
+  const SH = k >= 2 ? 3 : 2, B = 1 << SH;
   const tw = Math.ceil(w / B), th = Math.ceil(h / B), ww = Math.ceil(tw / 2), wh = Math.ceil(th / 2), TN = tw * th, WN = ww * wh;
   const T = new Float32Array(TN * 3), Tt = new Float32Array(TN * 3);   // the light in 4×4 blocks (sums)
   const L = new Float32Array(TN);                                         // the plain brightness in 4×4 blocks (sums)
@@ -79,7 +81,7 @@ function make(w, h) {
   const cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
   const cg = cv.getContext('2d', { willReadFrequently: true }), out = cg.createImageData(tw, th), O = out.data;
   for (let i = 3; i < O.length; i += 4) O[i] = 255;
-  const N = B * B;   // dots in a block
+  const N = B * B, k2m = B > 4 ? 3 : 1, LS = (k2m + 1) * (k2m + 1);   // dots in a block; the brightness from one dot in 4 (16 in the big blocks)
   let had = false;
   // grade: the screen's colour grading (CRT setting: saturate(1.08) contrast(1.03), app.js GRADE, now put on the small
   // game picture before the stretch) is put on the halo too, as when a CSS filter lay over the whole finished screen
@@ -93,12 +95,12 @@ function make(w, h) {
     // gather: the light (each colour × its light) and the plain brightness, summed per block
     // (the brightness, only for the dimming over bright ground, from one dot in four)
     for (let y = 0; y < h; y++) {
-      const ty = (y >> 2) * tw, ly = (y & 1) === 0;
+      const ty = (y >> SH) * tw, ly = (y & k2m) === 0;
       for (let x = 0, p = y * w * 4; x < w; x++, p += 4) {
         const r = D[p], g = D[p + 1], b = D[p + 2];
-        if (ly && (x & 1) === 0) L[ty + (x >> 2)] += (r * 0.3 + g * 0.55 + b * 0.15) * 4;
+        if (ly && (x & k2m) === 0) L[ty + (x >> SH)] += (r * 0.3 + g * 0.55 + b * 0.15) * LS;
         const e = LUT[((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)];
-        if (e > 0) { const t = (ty + (x >> 2)) * 3; T[t] += r * e; T[t + 1] += g * e; T[t + 2] += b * e; lit++; }
+        if (e > 0) { const t = (ty + (x >> SH)) * 3; T[t] += r * e; T[t + 1] += g * e; T[t + 2] += b * e; lit++; }
       }
     }
     if (!lit) { had = false; return false; }
@@ -150,7 +152,7 @@ function make(w, h) {
     dst.globalCompositeOperation = op; dst.imageSmoothingEnabled = sm;
     return true;
   }
-  return { w, h, run, calc, again: (dst, dw, dh) => had && lay(dst, dw, dh), get had() { return had; }, canvas: cv, tw, th };
+  return { w, h, B, run, calc, again: (dst, dw, dh) => had && lay(dst, dw, dh), get had() { return had; }, canvas: cv, tw, th };
 }
 window.BBGlow = { EMIT, make };
 })();
