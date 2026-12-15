@@ -5,7 +5,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--ui);font-weight:500;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pad,#pad *,#scr,#scr *,#mzone,#jzone,#azone{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* no loupe / callout on the controls, see app.js noLoupe */
 #top{position:fixed;left:0;right:0;top:0;height:var(--hdr);display:flex;align-items:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));z-index:20;background:linear-gradient(180deg,rgba(7,5,15,.92),rgba(7,5,15,.55));border-bottom:1px solid var(--line)}
-#top .home,#top .hb{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:2px solid #1d140c;background:#fff8ea;color:#1d140c;box-shadow:0 2.5px 0 #1d140c;cursor:pointer;padding:0;transition:transform .1s,box-shadow .1s,background .12s}   /* the logo's cream and ink (こあ2 2026-12-16) */
+#top .home,#top .hb{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:2px solid #1d140c;background:#ffffff;color:#1d140c;box-shadow:0 2.5px 0 #1d140c;cursor:pointer;padding:0;transition:transform .1s,box-shadow .1s,background .12s}   /* the logo's cream and ink (こあ2 2026-12-16) */
 #top .home:active,#top .hb:active{transform:translateY(2px);box-shadow:0 .5px 0 #1d140c}
 #top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #top .hb:hover,#top .home:hover{background:#ffe9a8}
@@ -17,12 +17,12 @@ body.ingame .brand{cursor:pointer}body.ingame .brand:hover img{transform:transla
 @media (max-width:560px){.brand i{display:none}}@media (max-width:350px){.brand img{height:27px}.brand span{letter-spacing:.1em}}   /* phones: the BETA tag pushed the header buttons off the right edge (still beta, just not shown here; CONSOLE does the same) */
 .sp{flex:1}
 body.attract #btnPause{display:none}
-.pop{position:absolute;right:10px;top:calc(var(--hdr) + 8px);min-width:250px;padding:8px;border-radius:18px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#fff8ea;color:#1d140c;border:2.5px solid #1d140c;box-shadow:0 5px 0 #1d140c,0 18px 40px rgba(0,0,0,.45)}
+.pop{position:absolute;right:10px;top:calc(var(--hdr) + 8px);min-width:250px;padding:8px;border-radius:18px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#ffffff;color:#1d140c;border:2.5px solid #1d140c;box-shadow:0 5px 0 #1d140c,0 18px 40px rgba(0,0,0,.45)}
 .pop .row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 10px;border:0;background:none;color:#1d140c;font:inherit;font-size:15px;font-weight:600;border-radius:11px;cursor:pointer}
 .pop .row:hover{background:rgba(29,20,12,.07)}
 .pop .row+.row{box-shadow:0 -1.5px 0 rgba(29,20,12,.08)}
-.pop .tg i{width:42px;height:24px;border-radius:12px;background:#e6d9bb;border:2px solid #1d140c;position:relative;flex:none;transition:background .15s}
-.pop .tg i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff8ea;border:2px solid #1d140c;box-sizing:border-box;transition:left .15s}
+.pop .tg i{width:42px;height:24px;border-radius:12px;background:#dcdfe7;border:2px solid #1d140c;position:relative;flex:none;transition:background .15s}
+.pop .tg i::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#ffffff;border:2px solid #1d140c;box-sizing:border-box;transition:left .15s}
 .pop .tg[aria-pressed=true] i{background:#22b8e8}.pop .tg[aria-pressed=true] i::after{left:20px;background:#ffd23f}
 .pop .row .ar{width:9px;height:9px;flex:none;border:solid #1d140c;border-width:2.4px 2.4px 0 0;transform:rotate(45deg);margin-right:6px}
 html[dir=rtl] .pop .row .ar{transform:rotate(-135deg)}
@@ -85,8 +85,8 @@ body.nocrt #disp{filter:none}
 #pad.half .pb.on,#pad.half.over .pb.on,#pad.half.ghost .pb.on{opacity:.55}
 body.lsp .dpad.aim small{display:none}   /* sideways there is no room under the stick (the ? panel names it) */
 /* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
-#startHint small{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.03em;color:#6b5a45;text-align:center;animation:none}
-#startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:9px 24px 10px;border-radius:22px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#fff8ea;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);color:#1d140c;font-size:17px;font-weight:700;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
+#startHint small{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.03em;color:#66646f;text-align:center;animation:none}
+#startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:9px 24px 10px;border-radius:22px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#ffffff;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);color:#1d140c;font-size:17px;font-weight:700;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
 #startHint b.go{display:block;text-align:center;font-weight:700;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
 
@@ -96,20 +96,20 @@ body.rot{position:fixed;top:0;left:0;transform-origin:0 0;transform:translateX(1
 @media (pointer:coarse){#top #btnRot{display:grid}}
 #top #btnRot[aria-pressed="true"]{background:#ffd23f}
 /* the F key: in the options and under the start hint */
-kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1.5px solid #1d140c;border-bottom-width:3px;font:inherit;font-weight:700;font-size:.85em;line-height:1.35;text-align:center;color:#1d140c;background:#fff8ea}
+kbd{display:inline-block;min-width:1.5em;padding:0 .35em;border-radius:5px;border:1.5px solid #1d140c;border-bottom-width:3px;font:inherit;font-weight:700;font-size:.85em;line-height:1.35;text-align:center;color:#1d140c;background:#ffffff}
 .pop .row kbd{margin-left:6px}
-#startHint small.fk{color:#6b5a45}
+#startHint small.fk{color:#66646f}
 /* more than one game: the header's list, and ◀ ▶ beside the cabinet in the hall (spec §1) */
 .pop .gm{justify-content:flex-start;gap:10px}.pop .gm b{font-weight:700;letter-spacing:.04em}.pop .gm small{margin-left:auto;opacity:.55;font-size:12px}
 .pop .gm[aria-current=true]{background:rgba(255,210,63,.12);color:var(--yel)}
 /* an alpha (games.js alpha: true): the same mark as on its cabinet (js/alpha.js) */
-.pop .gm em.alpha{font-style:normal;font-size:10px;font-weight:700;line-height:1;padding:3px 7px 2px;border-radius:9px;background:linear-gradient(#ff6a3a,#e3124c);color:#fff4dc;letter-spacing:.06em;box-shadow:0 0 0 1.5px #1b0f22;white-space:nowrap}
-.cabnav{position:absolute;top:50%;z-index:3;width:52px;height:72px;margin-top:-36px;border-radius:16px;border:2.5px solid #1d140c;background:#fff8ea;color:#1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);font-size:22px;cursor:pointer;transition:transform .1s,box-shadow .1s,background .12s}
+.pop .gm em.alpha{font-style:normal;font-size:10px;font-weight:700;line-height:1;padding:3px 7px 2px;border-radius:9px;background:linear-gradient(#ff6a3a,#e3124c);color:#ffffff;letter-spacing:.06em;box-shadow:0 0 0 1.5px #1b0f22;white-space:nowrap}
+.cabnav{position:absolute;top:50%;z-index:3;width:52px;height:72px;margin-top:-36px;border-radius:16px;border:2.5px solid #1d140c;background:#ffffff;color:#1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);font-size:22px;cursor:pointer;transition:transform .1s,box-shadow .1s,background .12s}
 .cabnav:hover{background:#ffe9a8}
 .cabnav:active{transform:translateY(3px);box-shadow:0 1px 0 #1d140c}
 #cabPrev{left:max(14px,4vw)}#cabNext{right:max(14px,4vw)}
 body:not(.hall) .cabnav,body:not(.attract) .cabnav{display:none}
-#cabDots{position:absolute;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:9px;padding:6px 12px;border-radius:999px;background:#fff8ea;border:2px solid #1d140c;box-shadow:0 3px 0 #1d140c;pointer-events:none}
+#cabDots{position:absolute;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:9px;padding:6px 12px;border-radius:999px;background:#ffffff;border:2px solid #1d140c;box-shadow:0 3px 0 #1d140c;pointer-events:none}
 #cabDots i{width:8px;height:8px;border-radius:50%;background:rgba(29,20,12,.22);transition:background .2s,transform .2s}
 #cabDots i.on{background:#ff3d6e;transform:scale(1.35);box-shadow:0 0 0 1.5px #1d140c}
 body:not(.hall) #cabDots,body:not(.attract) #cabDots{display:none}
@@ -120,7 +120,7 @@ body.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}
 body.lsp #top{bottom:0;height:auto;padding:0;background:none;border:0;pointer-events:none}
 body.lsp #top>*{pointer-events:auto}
 body.lsp #top .brand,body.lsp #top .sp{display:none}
-body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.74);color:#fff8ea;border-color:rgba(255,248,234,.4);box-shadow:none}   /* no backdrop blur: over the live screen it was redone every frame (heat) */
+body.lsp #top .home,body.lsp #top .hb{position:absolute;width:36px;height:36px;background:rgba(10,6,25,.74);color:#ffffff;border-color:rgba(255,255,255,.4);box-shadow:none}   /* no backdrop blur: over the live screen it was redone every frame (heat) */
 body.lsp #top #btnRot,body.lsp #top #btnHow{left:calc(var(--sl) + 8px)}
 body.lsp #top #btnGames,body.lsp #top #btnPause,body.lsp #top #btnOpt,body.lsp #top .home{right:calc(var(--sr) + 8px)}
 body.lsp .pop{top:8px;right:calc(var(--sr) + 52px);max-height:calc(100% - 16px);overflow:auto}
@@ -145,7 +145,7 @@ body.lsp #startHint{padding:6px 16px;font-size:14px}
    v2 (こあ2「文字はドットじゃなくて良い・切り替えボタンはアイコンでBITBOXのデザインに・とにかくリッチに・大百科の一覧と今の中間の情報量」):
    the switch is two icons on the logo's cream oval with its ink rim (the cube's pink / cyan / yellow light the one on);
    the list is a grid of small cabinet-front tiles and the chosen game's showcase beside it (a sheet from below on a phone) */
-.vsw{position:absolute;z-index:31;top:calc(var(--hdr) + 10px);left:max(12px,env(safe-area-inset-left));display:flex;gap:3px;padding:3px;border-radius:999px;background:#fff8dc;border:2.5px solid #1d140c;box-shadow:0 3px 0 #1d140c,0 12px 26px rgba(0,0,0,.5)}
+.vsw{position:absolute;z-index:31;top:calc(var(--hdr) + 10px);left:max(12px,env(safe-area-inset-left));display:flex;gap:3px;padding:3px;border-radius:999px;background:#ffffff;border:2.5px solid #1d140c;box-shadow:0 3px 0 #1d140c,0 12px 26px rgba(0,0,0,.5)}
 .vsw button{display:grid;place-items:center;width:46px;height:36px;padding:0;border:0;border-radius:999px;background:none;cursor:pointer;transition:background .18s,transform .12s}
 .vsw button:hover{background:rgba(29,20,12,.09)}
 .vsw button:active{transform:scale(.94)}
@@ -153,29 +153,29 @@ body.lsp #startHint{padding:6px 16px;font-size:14px}
 .vsw svg *{fill:none;stroke:#1d140c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:fill .18s,stroke .18s}
 .vsw button[aria-pressed=false] svg{opacity:.62}
 .vsw button[aria-pressed=true]{background:#1d140c;box-shadow:inset 0 -2px 0 rgba(255,255,255,.1)}
-.vsw button[aria-pressed=true] svg .k{stroke:#fff8dc}
+.vsw button[aria-pressed=true] svg .k{stroke:#ffffff}
 .vsw button[aria-pressed=true] svg .m{fill:#ff3d6e;stroke:#ff3d6e}
 .vsw button[aria-pressed=true] svg .s{fill:#22b8e8;stroke:#22b8e8}
 .vsw button[aria-pressed=true] svg .c1{fill:#ff3d6e;stroke:#ff3d6e}
 .vsw button[aria-pressed=true] svg .c2{fill:#22b8e8;stroke:#22b8e8}
 .vsw button[aria-pressed=true] svg .c3{fill:#ffd23f;stroke:#ffd23f}
-.vsw button[aria-pressed=true] svg .c4{fill:#fff8dc;stroke:#fff8dc}
+.vsw button[aria-pressed=true] svg .c4{fill:#ffffff;stroke:#ffffff}
 .vsw button:focus-visible{outline:3px solid #22b8e8;outline-offset:1px}
 body:not(.attract) .vsw{display:none}
 body.lib .cabnav,body.lib #cabDots,body.lib #startHint{display:none!important}
 /* the list: the logo's colours on a home console's menu (こあ2 2026-12-13「カラーリングがネオンっぽいですが、もっとロゴのカラーテーマを
    活かした家庭用機っぽいデザインで良いです」): warm cream like the console's plastic and box, the logo's ink outlines with hard ink
    shadows (stickers, buttons), the cube's pink / cyan / yellow as the only accents; each game's own colours stay on its art */
-body.lib #top{background:#fff8ea;border-bottom:2.5px solid #1d140c;color:#1d140c}
-body.lib #top .home,body.lib #top .hb{border:2px solid #1d140c;background:#fff8ea;color:#1d140c;box-shadow:0 2px 0 #1d140c}
+body.lib #top{background:#ffffff;border-bottom:2.5px solid #1d140c;color:#1d140c}
+body.lib #top .home,body.lib #top .hb{border:2px solid #1d140c;background:#ffffff;color:#1d140c;box-shadow:0 2px 0 #1d140c}
 body.lib #top .hb:hover,body.lib #top .home:hover{background:#ffe9a8}
 body.lib .brand img{filter:none}
 body.lib .brand span{color:#1d140c;font-weight:600}
-body.lib .pop{background:#fff8ea;color:#1d140c;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 16px 30px rgba(29,20,12,.25)}
+body.lib .pop{background:#ffffff;color:#1d140c;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 16px 30px rgba(29,20,12,.25)}
 body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,12,.07)}
-#lib{--ink:#1d140c;--cream:#fff8ea;--paper:#f4e8cc;--pk:#ff3d6e;--cy:#22b8e8;--ye:#ffd23f;--sub:#6b5a45;
+#lib{--ink:#1d140c;--cream:#ffffff;--paper:#eef0f5;--pk:#ff3d6e;--cy:#22b8e8;--ye:#ffd23f;--sub:#66646f;
   position:absolute;inset:var(--hdr) 0 0;z-index:5;overflow:hidden;color:var(--ink);
-  background:radial-gradient(circle at 1px 1px,rgba(29,20,12,.09) 1.2px,transparent 1.8px) 0 0/16px 16px,linear-gradient(180deg,#f8eed6,#efe0bd);
+  background:radial-gradient(circle at 1px 1px,rgba(29,20,12,.09) 1.2px,transparent 1.8px) 0 0/16px 16px,linear-gradient(180deg,#f7f8fb,#eaecf2);
   user-select:none;-webkit-user-select:none}
 /* the box's corner stripes: the cube's three colours across the bottom right */
 #lib::before{content:'';position:absolute;bottom:0;right:0;width:min(46vw,560px);height:260px;pointer-events:none;opacity:.9;
@@ -196,7 +196,7 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 .libFind:focus-within{background:#fff}
 .libFind svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
 .libFind input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;user-select:text;-webkit-user-select:text}
-.libFind input::placeholder{color:#a08d72;font-weight:500}
+.libFind input::placeholder{color:#a3a2ad;font-weight:500}
 .libBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,29vw,440px);gap:22px;padding-bottom:16px}
 #libGrid{min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:20px 16px;align-content:start;grid-auto-rows:max-content;padding:8px 8px 30px 3px;
   -webkit-mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 10px,#000 calc(100% - 26px),transparent);scrollbar-width:thin;scrollbar-color:rgba(29,20,12,.35) transparent}
@@ -258,7 +258,7 @@ body.lib .pop .row{color:#1d140c}body.lib .pop .row:hover{background:rgba(29,20,
 .ldTags .al{color:#fff;background:var(--pk)}
 .ldTags .hr{color:var(--ink);background:var(--cy);font-family:var(--ui);letter-spacing:.02em}
 #libDet h3{margin:2px 0 0;font-family:'Fredoka',var(--ui);font-weight:700;font-size:28px;line-height:1.1;letter-spacing:.03em;color:var(--ink);text-align:start;text-shadow:2.5px 2.5px 0 var(--pk)}
-.ldTx{margin:0;font-size:14px;line-height:1.8;color:#4a3b2c;font-weight:500}
+.ldTx{margin:0;font-size:14px;line-height:1.8;color:#3e3c46;font-weight:500}
 .ldAct{display:flex;gap:10px;margin-top:6px}
 .ldAct button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;height:46px;padding:0 18px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:2.5px solid var(--ink);color:var(--ink);box-shadow:0 4px 0 var(--ink);transition:transform .1s,box-shadow .1s,background .12s}
 .ldAct button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -345,7 +345,7 @@ body.rot #btnCoin{top:64px}
    「遊び方：グラフィカルに」「ストップボタン時のUI自体グラフィカルに」「BITBOXロゴに合うUIに全体をリデザイン」) ----
    the logo's look, as the game list: cream with a fine ink dot, ink rims with hard ink shadows, the cube's yellow / pink /
    cyan as the only accents; on top a band of the game's own colours with its marquee, and a sticker naming the menu */
-:root{--bk:#1d140c;--bc:#fff8ea;--bp:#f4e8cc;--bpk:#ff3d6e;--bcy:#22b8e8;--bye:#ffd23f;--bsub:#6b5a45;--bhl:#fff3c4;--dots:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px}
+:root{--bk:#1d140c;--bc:#ffffff;--bp:#eef0f5;--bpk:#ff3d6e;--bcy:#22b8e8;--bye:#ffd23f;--bsub:#66646f;--bhl:#fff3c4;--dots:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px}
 #ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:calc(var(--hdr) + 10px) 14px 14px;background:rgba(9,5,20,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #ov .card{position:relative;width:min(470px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border-radius:24px;background:var(--dots),var(--bc);color:var(--bk);border:3px solid var(--bk);box-shadow:0 8px 0 var(--bk),0 30px 70px rgba(0,0,0,.6);animation:cardIn .24s cubic-bezier(.3,1.45,.6,1)}
 @keyframes cardIn{from{transform:translateY(14px) scale(.96);opacity:0}}
@@ -439,7 +439,7 @@ svg.mg{width:42px;height:42px;flex:none;overflow:visible}
 .tb{display:inline-grid;place-items:center;width:36px;height:36px;margin-bottom:3px;border-radius:50%;border:2.5px solid var(--bk);box-shadow:0 3px 0 var(--bk);font:700 16px/1 'Fredoka',var(--ui);color:var(--bk)}
 .tb.ye{background:var(--bye)}.tb.cy{background:var(--bcy)}
 .hold{display:inline-block;width:42px;height:13px;margin:0 2px;border-radius:7px;border:2px solid var(--bk);background:repeating-linear-gradient(-45deg,var(--bpk) 0 5px,#ff9bb2 5px 10px)}
-.hf{width:56px!important}.hf .ph{fill:var(--bk)}.hf .on{fill:var(--bpk)}.hf .sc{fill:none;stroke:#fff8ea;stroke-width:1.4;stroke-dasharray:2 2}
+.hf{width:56px!important}.hf .ph{fill:var(--bk)}.hf .on{fill:var(--bpk)}.hf .sc{fill:none;stroke:#ffffff;stroke-width:1.4;stroke-dasharray:2 2}
 .fg path{fill:#fff;stroke:var(--bk);stroke-width:2.2;stroke-linejoin:round}.fg .tp2{fill:none;stroke:var(--bpk);stroke-width:2.2;stroke-linecap:round}
 .sk .rg{fill:#fff;stroke:var(--bk);stroke-width:2.4;stroke-dasharray:4 3}.sk .dt{fill:var(--bcy);stroke:var(--bk);stroke-width:2.2}
 .tp rect{fill:#fff;stroke:var(--bk);stroke-width:2.4}.tp path{stroke:var(--bk);stroke-width:3.4;stroke-linecap:round}
