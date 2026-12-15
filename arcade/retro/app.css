@@ -135,6 +135,8 @@ body.rot #pad{padding-left:max(16px,env(safe-area-inset-top));padding-right:max(
 #mzone b{width:26px;height:26px;margin:-13px 0 0 -13px;background:rgba(255,122,144,.4)}
 #jzone i{width:58px;height:58px;margin:-29px 0 0 -29px;box-shadow:inset 0 0 0 2px rgba(255,210,63,.45);background:rgba(255,210,63,.12)}
 #mzone.act i,#mzone.act b,#jzone.act i{opacity:1;transition:none}
-#pad.half{justify-content:flex-end}
+/* the lever, drawn in its place but see-through and not held: the whole left half is the lever (app.js halfShow) */
+#pad .dpad.guide{opacity:.3;pointer-events:none}
+#pad .dpad.guide.act{opacity:.5}
 #pad.half .pb{opacity:.3}
 #pad.half .pb.on{opacity:.55}

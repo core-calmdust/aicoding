@@ -838,11 +838,19 @@ function mzSet(x, y) {
   } else if (d >= MZ_DEAD) { const a = Math.atan2(dy, dx), m = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
     if (m === 0 || m === 1 || m === 7) want.r = 1; if (m === 3 || m === 4 || m === 5) want.l = 1; if (m === 1 || m === 2 || m === 3) want.d = 1; if (m === 5 || m === 6 || m === 7) want.u = 1; }
   for (const k in want) { if (want[k]) IN.down(k, 4); else IN.up(k, 4); }
+  if (halfOn) guideSet(want);
   const ring = mz.querySelector('i'), dot = mz.querySelector('b');
   ring.style.transform = `translate(${mzO[0].toFixed(1)}px, ${mzO[1].toFixed(1)}px)`;
   dot.style.transform = `translate(${(mzO[0] + (d ? dx / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px, ${(mzO[1] + (d ? dy / d * Math.min(d, MZ_REACH) * 0.7 : 0)).toFixed(1)}px)`;
 }
-function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = mzP = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); }
+function mzClear() { mzId = null; mzAx = 0; mzL = mzAy = mzAh = mzP = null; for (const k of ['l', 'r', 'u', 'd']) IN.up(k, 4); mz.classList.remove('act'); guideSet(null); }
+// the drawn lever of a half-touch game (twinCheck): the arrows of the way held lit, the knob leaning that way; null: at rest
+function guideSet(want) {
+  for (const k of ['l', 'r', 'u', 'd']) dpad.querySelector('i.' + k).classList.toggle('on', !!(want && want[k]));
+  const x = want ? want.r - want.l : 0, y = want ? want.d - want.u : 0, n = Math.hypot(x, y), k = (dpad.offsetWidth || 150) * 0.2;
+  dpad.querySelector('b').style.transform = n ? `translate(calc(-50% + ${(x / n * k).toFixed(1)}px), calc(-50% + ${(y / n * k).toFixed(1)}px))` : '';
+  dpad.classList.toggle('act', !!want);
+}
 mz.addEventListener('pointerdown', e => { e.preventDefault(); if (mzId !== null) return; IN.last = 'touch'; mzId = e.pointerId; mzO = toL(e.clientX, e.clientY); mz.classList.add('act'); mz.setPointerCapture(e.pointerId); mzSet(e.clientX, e.clientY); });
 mz.addEventListener('pointermove', e => { if (e.pointerId === mzId) mzSet(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) mz.addEventListener(ev, e => { if (e.pointerId === mzId) mzClear(); });
@@ -877,7 +885,10 @@ function twinCheck() {
   // half: the lever and A give way to the left half (mzone) and the right half (jzone, a tap anywhere there is A); B stays
   twinOn = on; halfOn = half; const mzOn = on || half, pd = $('pad'), pB = pd.querySelector('.pbB'), pA = pd.querySelector('.pbA');
   apad.hidden = !on; mz.hidden = !mzOn; jz.hidden = !half;
-  pB.hidden = on; $('dpad').hidden = mzOn; pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
+  // half: the lever is still drawn in its place, see-through and not to be held (a finger anywhere on the left half is the
+  // lever), its arrows and knob showing the way held, so a first-timer sees there is a lever (こあ2 2026-12-15「ゲーム開始時に
+  // 操作レバーが無いのが初見の人からすると違和感ありあり」; guideSet). The twin's left half stays bare (こあ2「レバーなし」)
+  pB.hidden = on; $('dpad').hidden = on; dpad.classList.toggle('guide', half); if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
   if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
   if (mzOn && dpId !== null) { dpId = null; dpClear(); }
   if (pA.hidden) { IN.up('a', 4); pA.classList.remove('on'); }

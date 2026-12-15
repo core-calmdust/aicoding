@@ -562,6 +562,7 @@ play_step:
   lda p_x+1
   sta p_ox
   jsr player_step
+  jsr mark_near
   ; events
   lda p_ev
   and #EV_JUMP

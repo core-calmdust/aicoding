@@ -39,3 +39,5 @@ $CC -m68000 -nostdlib -T src/link.ld -o build/rom.elf $OBJS -Wl,-Map=build/rom.m
 m68k-linux-gnu-objcopy -O binary build/rom.elf ${OUT:-pettantan.bin}
 node tools/fixrom.js ${OUT:-pettantan.bin}
 node -e "const m=require('fs').readFileSync('build/rom.map','utf8').match(/^\.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)/m); console.log('free in front of the drum bank (0x1F8000): ' + ((0x1F8000 - parseInt(m[1], 16) - parseInt(m[2], 16)) / 1024).toFixed(1) + ' KB')"
+# the touch lever's mark (game.c touch_near) → arcade/retro/games.js nearRam (the site's build only)
+if [ -z "$OUT" ]; then node ../../tools/retro-near.js pettantan-md "$(m68k-linux-gnu-nm build/rom.elf | awk '$3=="touch_near"{print $1}')" ff0000; fi
