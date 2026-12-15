@@ -17,3 +17,4 @@
 .include "cart.s"
 .include "play.s"
 .include "beam.s"
+.include "ghost.s"

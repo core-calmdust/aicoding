@@ -29,6 +29,7 @@ GameStart:
   lda #0
   jsl StageLoad
   jsl SprLoad
+  jsl GhostLoad
   lda #0
   jsl CartSpawn
   jsl CamSnap
@@ -40,14 +41,21 @@ GameStart:
   sta in_bits
   lda pad_new
   sta in_new
+  and #PAD_LIGHT
+  beq :+
+  stz chain                  ; a new press of the light starts a new chain
+:
   jsl CartStep
   jsl Light
   jsl BatStep
   jsl CamStep
+  jsl WaveStep
   jsl StageScroll
   jsl OamBegin
   jsl DrawCart
   jsl BeamBuild
+  jsl GhostStep
+  jsl GhostDraw
   jsl OamEnd
   inc frame
   jsl WaitFrame
@@ -72,6 +80,24 @@ SprLoad:
   sta t7
   lda #176
   ldx #.loword(SPR_ARM_PAL)
+  ldy #32
+  jsl DmaCgram
+  lda #^SPR_GHOSTS_PAL
+  sta t7
+  lda #192
+  ldx #.loword(SPR_GHOSTS_PAL)
+  ldy #64
+  jsl DmaCgram
+  lda #^SPR_ITEMS_PAL
+  sta t7
+  lda #224
+  ldx #.loword(SPR_ITEMS_PAL)
+  ldy #32
+  jsl DmaCgram
+  lda #^RING_PAL
+  sta t7
+  lda #240
+  ldx #.loword(RING_PAL)
   ldy #32
   jsl DmaCgram
   lda #$FFFF

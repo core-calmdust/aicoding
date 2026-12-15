@@ -89,6 +89,8 @@ for (const s of list) {
   const n16 = (v, o) => hd.writeUInt16LE(Math.round(v) & 0xFFFF, o);
   n16(st.X0, 33); n16(st.H, 35); n16(st.goal || 0, 37); n16(st.x1, 39);
   n16(st.cruise * 256, 41); n16(st.fast * 256, 43); n16(st.slow * 256, 45);
+  const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
+  n16(km, 55);
   n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
@@ -100,7 +102,7 @@ for (const s of list) {
 // the stage table
 const tb = Buffer.alloc(16 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
-for (const g of ['stella', 'cart', 'arm']) {
+for (const g of ['stella', 'cart', 'arm', 'ghosts', 'items']) {
   const r = SP.packGroup(SP.load(g)), G = g.toUpperCase();
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
@@ -122,6 +124,26 @@ const lamp = Buffer.alloc(BM.NAIM * 2); for (let i = 0; i < BM.NAIM; i++) { cons
 rom.sym('TAB_LAMP', rom.put(lamp));
 const fl = Buffer.alloc(256); for (let f = 0; f < 256; f++) fl[f] = Math.round(32 * (0.96 + 0.03 * Math.sin(f * 0.23) * Math.sin(f * 0.071 + 1) + 0.015 * Math.sin(f * 1.7)));
 rom.sym('TAB_FLICK', rom.put(fl));
+// the capture ring (game.js drawGhost: n of 24 dots at radius 8 / 9 / 10 / 12, clockwise from the top): a 16×16 piece per
+// radius, quadrant (top-right, bottom-right, bottom-left, top-left; its top-left at the ring's centre + RING_O) and fill 1..6
+{ const pl = Buffer.alloc(32); pl.writeUInt16LE(C.c15(...SP.PAL.x), 2); rom.sym('RING_PAL', rom.put(pl));
+  const O = [[0, -15], [0, 0], [-15, 0], [-15, -15]], out = [];
+  [8, 9, 10, 12].forEach(rr => O.forEach(([ox, oy], q) => { for (let m = 1; m <= 6; m++) {
+    const px = new Set(); for (let i = q * 6; i < q * 6 + m; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2, x = Math.round(Math.cos(a) * rr) - ox, y = Math.round(Math.sin(a) * rr) - oy; if (x < 0 || y < 0 || x > 15 || y > 15) throw new Error('ring dot'); px.add(x + ',' + y); }
+    const b = Buffer.alloc(128), tile = (x0, y0, o) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (px.has((x0 + x) + ',' + (y0 + y))) b[o + y * 2] |= 0x80 >> x; };
+    tile(0, 0, 0); tile(8, 0, 32); tile(0, 8, 64); tile(8, 8, 96); out.push(b); } }));
+  rom.sym('RING_PCS', rom.put(Buffer.concat(out))); }
+// the ghosts' frames (tools/sprites.js 'ghosts': per face 0, 1, lit, caught ×0.75 / 0.5 / 0.3) and their numbers
+{ const G = JSON.parse(fs.readFileSync(path.join(B, 'spr/ghosts.json'))).map(f => f.k), t = Buffer.alloc(9 * 6);
+  ['sheet', 'pop', 'imp', 'peek', 'bal', 'splash', 'comet', 'frame', 'spider'].forEach((k, i) => { const f = n => G.indexOf(k + n); const f1 = f('1') >= 0 ? f('1') : f('0'); [f('0'), f1, f('_lit'), f('_c0.75'), f('_c0.5'), f('_c0.3')].forEach((v, j) => t[i * 6 + j] = v); });
+  rom.sym('TAB_GFR', rom.put(t)); }
+// sine × 256, 256 steps a turn (signed words)
+const sn = Buffer.alloc(512); for (let i = 0; i < 256; i++) sn.writeInt16LE(Math.round(Math.sin(i / 256 * Math.PI * 2) * 256), i * 2);
+rom.sym('TAB_SIN', rom.put(sn));
+// the beam's edges per shape: cos/sin of aim − half and aim + half (× 127), and the reach (len) in pixels
+{ const e = Buffer.alloc(BM.NAIM * BM.NBAT * 6); for (let ai = 0; ai < BM.NAIM; ai++) for (let bl = 0; bl < BM.NBAT; bl++) { const a = BM.A0 + ai * BM.DA, bat = bl * 4, h = (10 + bat * 0.08) * Math.PI / 180, o = (ai * BM.NBAT + bl) * 6;
+  e.writeInt8(Math.round(Math.cos(a - h) * 127), o); e.writeInt8(Math.round(Math.sin(a - h) * 127), o + 1); e.writeInt8(Math.round(Math.cos(a + h) * 127), o + 2); e.writeInt8(Math.round(Math.sin(a + h) * 127), o + 3); e.writeUInt16LE(Math.round(40 + bat * 0.9), o + 4); }
+  rom.sym('TAB_EDGE', rom.put(e)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));

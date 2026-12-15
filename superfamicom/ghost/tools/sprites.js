@@ -16,6 +16,14 @@ const GROUPS = {
   arm: `(() => { const out = []; for (let i = 0; i < 16; i++) for (const lit of [0, 1]) { const a = -0.72 + (0.32 + 0.72) * i / 15;
       out.push({ key: 'arm' + i + ':' + lit, draw: (g) => { const ex = Math.cos(a) * 9, ey = Math.sin(a) * 9; GT.line(g, 0, 0, ex, ey, 'm', 2); GT.line(g, 0, 1, ex, ey + 1, 'n');
         GT.Rrot(g, ex, ey, a, -1, -2, 6, 4, '1'); GT.Rrot(g, ex, ey, a, 0, -1, 4, 2, '8'); GT.Rrot(g, ex, ey, a, 4, -2, 2, 4, lit ? 'l' : '9'); } }); } return out; })()`,
+  // the ghosts: each face's frames about its centre (game.js drawGhost: x - w, y - w; the imp 6 higher), and the lit
+  // face shrinking as it is caught (scale k, drawn at x - 8k)
+  ghosts: `(() => { const out = [], W = { sheet: 8, pop: 4, imp: 6, peek: 8, bal: 6, splash: 6, comet: 5, frame: 8, spider: 6 };
+      for (const k in W) { const w = W[k], dy = k === 'imp' ? -6 : 0;
+        for (const f of ['0', '1', '_lit']) if (BB.SPR[k + f]) out.push({ key: k + f, draw: () => BB.D.spr(k + f, -w, -w + dy) });
+        for (const s of [0.75, 0.5, 0.3]) out.push({ key: k + '_c' + s, draw: () => BB.D.spr(k + '_lit', -8 * s, -8 * s, { s }) }); }
+      return out; })()`,
+  items: `[['ticket', -4, -3], ['ticket1', -4, -3], ['battery', -4, -6], ['candy', -6, -6], ['apple', -5, -6]].map(([n, x, y]) => ({ key: n, draw: () => BB.D.spr(n, x, y) }))`,
 };
 
 (async () => {
