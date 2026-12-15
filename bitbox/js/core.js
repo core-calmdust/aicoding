@@ -164,6 +164,9 @@ const IN = {
   // a game can move actions to other keys (game.keys, set by app.js): ぺったんたん！ jumps with X and fans with Z
   // (こあ2 2026-12-14「Xでジャンプ、Zで攻撃の方がいいかも」). A key keeps the action it pressed until let go.
   keys: null,
+  // the key / pad config (js/menus.js KEYS.apply): map = code → action for every key, padMap = { a, b, st, sel: [button] };
+  // null = the tables here
+  map: null, padMap: null,
   // and on a touch screen the aim stick that stands in for B in a game asking for it (app.js twinCheck; IRON ZEPPELIN):
   // the way it is pushed as an angle, null when centred or let go
   aim2: null, aim2m: 0,   // aim2m: how far past the middle it is pushed, 0..1
@@ -175,12 +178,14 @@ const IN = {
   endStep() { this.press = {}; this.rel = {}; },
   clear() { for (const k in this.held) this.held[k] = 0; this.press = {}; this.rel = {}; },
 };
+// the player's own keys (the key / pad config, js/menus.js: IN.map is every key then, the operator's kept), else the game's
+const keyAct = c => IN.map ? IN.map[c] : (IN.keys && IN.keys[c]) || KEYMAP[c];
 addEventListener('keydown', e => {
-  const a = (IN.keys && IN.keys[e.code]) || KEYMAP[e.code]; if (!a) return;
+  const a = keyAct(e.code); if (!a) return;
   if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   e.preventDefault(); if (e.repeat) return; IN.last = 'key'; IN.codes[e.code] = a; IN.down(a, 1);
 });
-addEventListener('keyup', e => { const a = IN.codes[e.code] || (IN.keys && IN.keys[e.code]) || KEYMAP[e.code]; if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
+addEventListener('keyup', e => { const a = IN.codes[e.code] || keyAct(e.code); if (a) { e.preventDefault(); delete IN.codes[e.code]; IN.up(a, 1); } });
 addEventListener('blur', () => { IN.clear(); IN.codes = {}; IN.stick2 = null; IN.aim2 = null; });
 let padPrev = {};
 function pollPad(padR) {
@@ -193,7 +198,9 @@ function pollPad(padR) {
   IN.ax = Math.abs(ax) > 0.1 ? ax : 0;   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12)
   const rA = padR === 'a', rr = b(5) || b(7);
-  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13), a: b(0) || b(1) || (rA && (rr || b(11))), b: b(2) || b(3) || (!rA && rr), st: b(9), sel: b(8) };
+  const pm = IN.padMap, any = l => l.some(b);
+  const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13),
+    a: pm ? any(pm.a) : b(0) || b(1) || (rA && (rr || b(11))), b: pm ? any(pm.b) : b(2) || b(3) || (!rA && rr), st: pm ? any(pm.st) : b(9), sel: pm ? any(pm.sel) : b(8) };
   for (const k in now) { if (now[k] && !padPrev[k]) { IN.last = 'pad'; IN.down(k, 2); } else if (!now[k] && padPrev[k]) IN.up(k, 2); }
   padPrev = now;
 }
