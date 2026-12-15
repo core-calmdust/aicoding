@@ -106,27 +106,35 @@ function tengu() {
   [[128, 138], [172, 138], [128, 160], [172, 160]].forEach(([x, y], i) => s.push(pom(x, y, i % 2 ? '#ff9a1f' : '#e8344e')));
   // left fist on the hip, right hand holds the feather fan up
   s.push(shaded('M108 124C94 132 90 152 96 168L110 166C106 152 108 140 114 132Z', '#f4efe0', '#d8d0bc', ''));
-  s.push(`<circle cx="102" cy="170" r="9" fill="#e0523e" ${sw(3)}/>`);
+  s.push(`<circle cx="102" cy="170" r="9" fill="#d62a36" ${sw(3)}/>`);
   s.push(shaded('M192 124C206 120 216 108 220 96L210 90C204 102 198 110 188 116Z', '#f4efe0', '#d8d0bc', ''));
   // hauchiwa: eleven feathers fanned from a lacquered grip
   const fan = []; for (let i = 0; i < 11; i++) { const a = -70 + i * 14; fan.push(`<path transform="rotate(${a})" d="M0 0C-7 -14 -8 -34 0 -48C8 -34 7 -14 0 0Z" fill="${i % 2 ? '#3a2a20' : '#5a4030'}" ${sw(2.2)}/><path transform="rotate(${a})" d="M0 -6V-42" stroke="#c8a070" stroke-width="1.2"/>`); }
   s.push(`<g transform="translate(232 62) rotate(14)">${fan.join('')}<circle r="8" fill="#ffcf3a" ${sw(2.5)}/><rect x="-3.5" y="4" width="7" height="30" rx="3" fill="#8a1028" ${sw(2.5)}/></g>`);
-  s.push(`<circle cx="218" cy="94" r="9" fill="#e0523e" ${sw(3)}/>`);
+  s.push(`<circle cx="218" cy="94" r="9" fill="#d62a36" ${sw(3)}/>`);
   // hair: black, wild, swept back behind the head
   s.push(`<path d="M106 70C96 52 104 30 124 22C120 12 134 4 150 8C166 4 182 12 178 22C198 30 206 52 196 70L206 92L188 86L194 108L176 96L150 104L124 96L106 108L112 86L94 92Z" fill="#141230" stroke="#6a62c8" stroke-width="3" stroke-linejoin="round"/>`);
-  // the face
-  s.push(shaded('M120 54C120 42 134 36 151 36C168 36 182 42 182 54L182 84C182 100 168 110 151 110C134 110 120 100 120 84Z', '#e0523e', '#b83a2e', 'M160 30L200 30L200 120L160 120Z', { hi: 'M128 54C130 46 138 42 146 42C138 46 134 52 132 60Z', hiA: 0.45 }));
-  // white beard and moustache flowing down
-  s.push(`<path d="M126 92C128 116 138 136 151 146C164 136 174 116 176 92C168 100 160 102 151 102C142 102 134 100 126 92Z" fill="#fff" ${sw(3.5)}/><path d="M138 108q2 14 8 24M164 108q-2 14 -8 24M151 106v30" stroke="#d8d4e8" stroke-width="2.4" fill="none"/>`);
-  // fierce eyes, thick white brows
-  s.push(`<path d="M126 62C134 52 146 52 150 62L146 68C140 62 132 62 128 68Z" fill="#fff" ${sw(3)}/><path d="M176 62C168 52 156 52 152 62L156 68C162 62 170 62 174 68Z" fill="#fff" ${sw(3)}/>`);
-  s.push(`<path d="M130 76C134 70 144 70 148 76C144 80 134 80 130 76Z" fill="#fff6c8" ${sw(3)}/><circle cx="141" cy="75.5" r="3.2" fill="${OL}"/>`);
-  s.push(`<path d="M172 76C168 70 158 70 154 76C158 80 168 80 172 76Z" fill="#fff6c8" ${sw(3)}/><circle cx="163" cy="75.5" r="3.2" fill="${OL}"/>`);
-  // the long nose, pointing forward and a little up
-  s.push(shaded('M146 80C162 72 210 66 242 60C248 60 250 66 246 70C214 82 172 96 150 98Z', '#ec5c46', '#b83a2e', 'M150 92L250 66L250 110L150 110Z', { w: 3.5, hi: 'M158 80C182 74 210 69 236 64C212 72 184 78 160 84Z', hiA: 0.6 }));
-  s.push(`<path d="M138 98q13 8 26 0" fill="#fff" ${sw(3)}/>`);
+  // the face: a tengu mask turned a little to the right, deep red, a tall rounded block
+  const RED = '#d62a36', RED2 = '#a01a2a';
+  s.push(`<path d="M121 72C114 70 110 78 113 86C115 92 120 94 123 92Z" fill="${RED}" ${sw(3)}/><path d="M119 79c-3 1 -3 6 0 7" stroke="${RED2}" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+  s.push(shaded('M120 52C120 40 134 34 151 34C168 34 182 40 182 52L182 86C182 102 168 112 151 112C134 112 120 102 120 86Z', RED, RED2, 'M172 30L200 30L200 120L172 120ZM120 100C134 108 168 108 182 100L182 120L120 120Z', { hi: 'M127 52C129 44 137 40 146 40C138 44 133 50 131 58Z', hiA: 0.4 }));
+  // round yellow eyes under heavy lids, glaring the way the nose points
+  s.push(`<ellipse cx="137" cy="69" rx="8.5" ry="7.5" fill="#ffcf3a" ${sw(3)}/><circle cx="140" cy="69.5" r="3.6" fill="${OL}"/><circle cx="141" cy="68" r="1.1" fill="#fff"/>`);
+  s.push(`<ellipse cx="168" cy="68.5" rx="6.8" ry="7.5" fill="#ffcf3a" ${sw(3)}/><circle cx="170.5" cy="69" r="3.4" fill="${OL}"/><circle cx="171.4" cy="67.6" r="1" fill="#fff"/>`);
+  // thick white brows, bushy and knitted down toward the middle, a frown between them
+  const brow = (x0, y0, x1, y1, n) => { let d = `M${x0} ${y0 + 6}`; for (let i = 0; i < n; i++) { const xa = x0 + (x1 - x0) * i / n, xb = x0 + (x1 - x0) * (i + 1) / n, ya = y0 + (y1 - y0) * i / n, yb = y0 + (y1 - y0) * (i + 1) / n; d += `C${xa} ${ya - 7} ${xb} ${yb - 7} ${xb} ${yb}`; } return d + `C${x1 + 1} ${y1 + 5} ${x1 - 2} ${y1 + 8} ${x1 - 5} ${y1 + 7}L${x0 + 2} ${y0 + 9}C${x0 - 2} ${y0 + 9} ${x0 - 2} ${y0 + 6} ${x0} ${y0 + 6}Z`; };
+  s.push(`<path d="${brow(124, 53, 152, 61, 3)}" fill="#fff" ${sw(3)}/><path d="${brow(178, 53, 157, 60, 2)}" fill="#fff" ${sw(3)}/>`);
+  s.push(`<path d="M152 48l1 6M157 47l-1 7" stroke="${RED2}" stroke-width="2.2" stroke-linecap="round"/><path d="M123 76l-4 -1M124 80l-4 1" stroke="${RED2}" stroke-width="2" stroke-linecap="round"/>`);
+  // white beard flowing down
+  s.push(`<path d="M126 94C128 118 138 136 151 146C164 136 174 118 176 94C168 102 160 104 151 104C142 104 134 102 126 94Z" fill="#fff" ${sw(3.5)}/><path d="M138 110q2 14 8 24M164 110q-2 14 -8 24M151 108v30" stroke="#d8d4e8" stroke-width="2.4" fill="none"/>`);
+  // the nose: a thick, straight tengu nose jutting out level with a slight lift, rounded at the end
+  s.push(shaded('M150 82C164 80 180 77 193 75C202 74 205 87 196 89C182 91 166 95 155 98C148 98 145 86 150 82Z', RED, RED2, 'M140 90L214 83L214 103L140 103Z', { w: 3.5, hi: 'M156 83C168 81 182 79 193 77.5C196 77.5 196 80 193 80.5C182 82 168 84 158 86Z', hiA: 0.55 }));
+  s.push(`<path d="M156 97c-5 -1 -7 -5 -5 -9" stroke="${OL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
+  // the white moustache curling out from under the nose, a scowl between it and the beard
+  s.push(`<path d="M146 107q5 -3 10 0" stroke="${OL}" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+  s.push(`<path d="M151 98C144 97 136 99 130 104C128 107 131 109 134 107C136 110 140 110 142 107C145 109 149 107 151 104C153 107 157 109 160 107C162 110 166 110 168 107C171 109 174 107 172 104C166 99 158 97 151 98Z" fill="#fff" ${sw(3)}/>`);
   // tokin: the small black yamabushi cap with red cords
-  s.push(`<path d="M138 38L144 20L158 20L164 38L151 44Z" fill="#141230" ${sw(3)}/><path d="M144 26h14M141 32h20" stroke="#3d3a78" stroke-width="2"/><path d="M140 40C130 44 124 52 122 60M162 40C172 44 178 52 180 60" stroke="#e8344e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="151" cy="16" r="4" fill="#e8344e" ${sw(2)}/>`);
+  s.push(`<path d="M138 38L144 20L158 20L164 38L151 44Z" fill="#141230" ${sw(3)}/><path d="M144 26h14M141 32h20" stroke="#3d3a78" stroke-width="2"/><path d="M140 40C132 42 124 44 118 48M162 40C170 42 178 44 184 48" stroke="#e8344e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="151" cy="16" r="4" fill="#e8344e" ${sw(2)}/>`);
   return svg(300, 260, s.join(''));
 }
 
