@@ -115,8 +115,11 @@ class Roll {
   /* ---------- hit testing ---------- */
   // an echo channel's own notes are put aside: nothing to pick or edit, and what it plays is drawn instead (shown())
   echo() { const tr = this.app.song().tracks[this.app.S.ch]; return tr && tr.echo && tr.echo.src ? tr.echo : null; }
-  notes() { return this.echo() ? [] : this.app.track().notes; }
-  shown() { return this.echo() ? CS.trackNotes(this.app.song(), this.app.S.ch) : this.app.track().notes; }
+  notes() { return this.echo() ? [] : this.only(this.app.track().notes); }
+  shown() { return this.echo() ? this.only(CS.trackNotes(this.app.song(), this.app.S.ch)) : this.only(this.app.track().notes); }
+  // a region picked alone in the arrangement: only its notes (those that start in it) are shown and edited here
+  focus() { const A = this.app; return A.arr && A.S.view !== 'tracker' ? A.arr.regionFocus() : null; }
+  only(N) { const f = this.focus(), sel = this.S.sel; return f ? N.filter(n => (n.t >= f.a && n.t < f.e) || sel.has(n)) : N; }
   noteAt(x, y) {
     const t = this.xt(x), r = this.yr(y), R = this.rows(); const p = R.pitch(r); const N = this.notes();
     for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; if (n.p === p && t >= n.t && t < n.t + Math.max(n.d, 1 / this.zx * 4)) return n; }
@@ -164,6 +167,8 @@ class Roll {
     { const x0 = this.tx(0); if (x0 > KEYW) { g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(KEYW, RULER, x0 - KEYW, H); g.fillStyle = 'rgba(255,93,93,.5)'; g.fillRect(Math.round(x0) - 1, RULER, 1.5, H); } }
     // beyond the song's end
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(Math.max(KEYW, xe), RULER, W - xe, H); }
+    // a region picked alone: the rest of the channel shaded
+    { const f = this.focus(); if (f) { const xa = Math.max(KEYW, this.tx(f.a)), xb = Math.min(W, this.tx(f.e)); g.fillStyle = 'rgba(0,0,0,.34)'; if (xa > KEYW) g.fillRect(KEYW, RULER, xa - KEYW, H); if (xb < W) g.fillRect(Math.max(KEYW, xb), RULER, W - Math.max(KEYW, xb), H); } }
     // grid: frames → 16ths → beats → bars
     // grid lines from the tempo map: a 16th's place moves with tempo changes and grooves
     const tm = this.app.tm(), gsn = this.app.gs(), t16 = tm.len(Math.max(0, this.xt(KEYW))), bar = song.bar * t16;
