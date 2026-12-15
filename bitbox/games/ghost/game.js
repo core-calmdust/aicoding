@@ -541,7 +541,7 @@ const G = {
       const k = Math.min(1, B.t / 70); B.sx = B.lx + (142 - B.lx) * k; B.sy = -Math.sin(k * Math.PI) * 90; B.wx = S.cam.x + B.sx;
       if (B.t >= 70) { B.st = 'win'; B.t = 0; S.shake = 14; Chip.sfx('thud'); }
     } else if (B.st === 'win' || B.st === 'door') {
-      B.sx += ((B.st === 'door' ? 124 : 142) + Math.sin(B.t / 50) * (B.st === 'door' ? 4 : 8) - B.sx) * 0.05;   // (the eye comes within reach of a weak light) B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;
+      B.sx += ((B.st === 'door' ? 124 : 142) + Math.sin(B.t / 50) * (B.st === 'door' ? 4 : 8) - B.sx) * 0.05; B.sy = Math.sin(B.t / 23) * 3; B.wx = S.cam.x + B.sx;   // (in the door the eye comes within reach of a weak light)
       const hx = S.cam.x + B.sx, hy = S.cam.y + this.manorY();
       if (B.st === 'win') {
         // the windows open one at a time: light the ghost face in an open one until it shatters

@@ -138,7 +138,7 @@ static void cloud(u8 k, s16 x) {
 
 /* ---- plane A: the plaques' blocks of words ---- */
 static const u16 *pblock(u8 i, u8 on) {
-  u8 v = i == 1 ? (sav_plays() >= 3 ? 1 : 0) : i == 3 && on ? (sav_tut() ? 1 : 0) : 0;
+  u8 v = i == 3 && on ? (sav_tut() ? 1 : 0) : 0;
   return MS_PBW + MS_PBI[(i * 2 + on) * 2 + v];
 }
 static void a_rows(u8 r0, u8 nr, const u16 *w, u8 now) {
@@ -347,7 +347,8 @@ void scr_select_draw(void) {
     if (sel < 3) { char b[12]; u8 k; s16 x = MS_BEST_X;
       game_num(sav_scores(sel == 0 ? GM_EASY : sel == 2 ? GM_ARCADE : GM_NORMAL)[0].s, b, 6);
       ms_put(MSF_BEST, 0, 0, PRI);
-      for (k = 0; b[k]; k++, x += MS_DIGW) ms_put(MSF_DIG0 + (b[k] - '0'), x, MS_BEST_Y, PRI); }
+      for (k = 0; b[k]; k++, x += MS_DIGW) ms_put(MSF_DIG0 + (b[k] - '0'), x, MS_BEST_Y, PRI);
+      ms_put(MSF_CONT, 0, 0, PRI); ms_put(MSF_DIG0 + (sel == 0 || sav_plays() >= 3 ? 2 : 1), MS_CONT_X, MS_CONT_Y, PRI); }   /* the mode's continues (EASY 2; NORMAL, ARCADE grow to 2) */
     else ms_put(sav_tut() ? MSF_CLR : (t >> 4) & 1 ? MSF_NEW_L : MSF_NEW_M, 0, 0, PRI);
   }
   /* the scene: the old one behind the shoji until they meet */

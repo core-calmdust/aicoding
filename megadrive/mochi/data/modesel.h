@@ -19,6 +19,8 @@ extern const s8 MS_TTY[17];
 #define MS_BEST_X 268
 #define MS_BEST_Y 172
 #define MS_DIGW 7
+#define MS_CONT_X 308
+#define MS_CONT_Y 183
 extern const s16 MS_RAY[108];
 extern const u8 MS_ENTX[21];
 extern const s8 MS_POP[15];
@@ -59,13 +61,13 @@ extern const u8 MS_CLB[3072];
 extern const u8 MS_SKYR[28];
 extern const u8 MS_SKYK[240];
 extern const u8 MS_SKYM[184];
-#define MSV_SPR 1077
-#define MSV_SEAL 1321
-#define MSV_CLOUD 1375
+#define MSV_SPR 1080
+#define MSV_SEAL 1335
+#define MSV_CLOUD 1389
 #define MS_CLCELLS 24
-#define MSV_BAND 1357
-#define MSV_CACHE 1423
-#define MS_CACHEN 113
+#define MSV_BAND 1371
+#define MSV_CACHE 1437
+#define MS_CACHEN 99
 #define MS_RAMT 548
 #define MS_RAMP 89
 extern const u16 MS_BMAP[1120];
@@ -85,14 +87,14 @@ extern const u16 MS_SHW[1560];
 extern const u16 MS_HINT[160];
 #define MS_HR0 26
 #define MS_HRN 2
-extern const u16 MS_PBW[1440];
+extern const u16 MS_PBW[1200];
 extern const u16 MS_PBI[16];
 extern const u8 MS_PBR[8];
 extern const u16 MS_JOINT[96];
 extern const u8 MS_PL0[4];
 #define MS_PLN 42
-extern const s16 MS_SP[436];
-extern const u16 MS_SF[284];
+extern const s16 MS_SP[448];
+extern const u16 MS_SF[288];
 #define MSF_TITLE 0
 #define MSF_RIB0 1
 #define MSF_RIB1 2
@@ -109,63 +111,64 @@ extern const u16 MS_SF[284];
 #define MSF_DIG7 13
 #define MSF_DIG8 14
 #define MSF_DIG9 15
-#define MSF_CLR 16
-#define MSF_NEW_L 17
-#define MSF_NEW_M 18
-#define MSF_SEAL0 19
-#define MSF_SEAL1 20
-#define MSF_SEAL2 21
-#define MSF_SEAL3 22
-#define MSF_SEAL4 23
-#define MSF_SEAL5 24
-#define MSF_SEAL6 25
-#define MSF_SEAL7 26
-#define MSF_DOT 27
-#define MSF_Z 28
-#define MSF_EX 29
-#define MSF_SPARK 30
-#define MSF_ABTN0 31
-#define MSF_ABTN1 32
-#define MSF_STICK 33
-#define MSF_RINGL 34
-#define MSF_BAND 35
-#define MSF_BAND0 36
-#define MSF_BAND1 37
-#define MSF_BAND2 38
-#define MSF_BAND3 39
-#define MSF_BAND4 40
-#define MSF_BAND5 41
-#define MSF_BAND6 42
-#define MSF_BAND7 43
-#define MSF_BAND8 44
-#define MSF_BAND9 45
-#define MSF_BAND10 46
-#define MSF_BAND11 47
-#define MSF_BAND12 48
-#define MSF_BAND13 49
-#define MSF_BAND14 50
-#define MSF_BAND15 51
-#define MSF_BAND81 52
-#define MSF_BAND82 53
-#define MSF_BAND83 54
-#define MSF_BAND84 55
-#define MSF_BAND85 56
-#define MSF_BAND86 57
-#define MSF_BAND87 58
-#define MSF_BAND88 59
-#define MSF_BAND89 60
-#define MSF_BAND90 61
-#define MSF_BAND91 62
-#define MSF_BAND92 63
-#define MSF_BAND93 64
-#define MSF_BAND94 65
-#define MSF_BAND95 66
-#define MSF_BAND96 67
-#define MSF_BAND97 68
-#define MSF_BAND98 69
-#define MSF_BAND99 70
-#define MS_NSF 71
-extern const u16 MS_LZ[7892];
+#define MSF_CONT 16
+#define MSF_CLR 17
+#define MSF_NEW_L 18
+#define MSF_NEW_M 19
+#define MSF_SEAL0 20
+#define MSF_SEAL1 21
+#define MSF_SEAL2 22
+#define MSF_SEAL3 23
+#define MSF_SEAL4 24
+#define MSF_SEAL5 25
+#define MSF_SEAL6 26
+#define MSF_SEAL7 27
+#define MSF_DOT 28
+#define MSF_Z 29
+#define MSF_EX 30
+#define MSF_SPARK 31
+#define MSF_ABTN0 32
+#define MSF_ABTN1 33
+#define MSF_STICK 34
+#define MSF_RINGL 35
+#define MSF_BAND 36
+#define MSF_BAND0 37
+#define MSF_BAND1 38
+#define MSF_BAND2 39
+#define MSF_BAND3 40
+#define MSF_BAND4 41
+#define MSF_BAND5 42
+#define MSF_BAND6 43
+#define MSF_BAND7 44
+#define MSF_BAND8 45
+#define MSF_BAND9 46
+#define MSF_BAND10 47
+#define MSF_BAND11 48
+#define MSF_BAND12 49
+#define MSF_BAND13 50
+#define MSF_BAND14 51
+#define MSF_BAND15 52
+#define MSF_BAND81 53
+#define MSF_BAND82 54
+#define MSF_BAND83 55
+#define MSF_BAND84 56
+#define MSF_BAND85 57
+#define MSF_BAND86 58
+#define MSF_BAND87 59
+#define MSF_BAND88 60
+#define MSF_BAND89 61
+#define MSF_BAND90 62
+#define MSF_BAND91 63
+#define MSF_BAND92 64
+#define MSF_BAND93 65
+#define MSF_BAND94 66
+#define MSF_BAND95 67
+#define MSF_BAND96 68
+#define MSF_BAND97 69
+#define MSF_BAND98 70
+#define MSF_BAND99 71
+#define MS_NSF 72
+extern const u16 MS_LZ[8011];
 extern const u16 MS_LZC[130];
 #define MS_NLZ 26
 #define MS_NLZ0 6

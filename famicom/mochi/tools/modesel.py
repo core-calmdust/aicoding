@@ -94,7 +94,7 @@ def build():
             if hit:
                 attr[by][bx] = 0; pblocks[hit[0]].append((bx, by)); continue
             if x0 >= 176 and by == geo['RIB_Y'] // 16: attr[by][bx] = 1; continue
-            if x0 >= 176 and by == geo['BEST_Y'] // 16: attr[by][bx] = 2; continue
+            if x0 >= 176 and by in (geo['BEST_Y'] // 16, geo['CONT_Y'] // 16): attr[by][bx] = 2; continue
             # the moon window (ring, inside, shoji): P3; the title, the veranda and the hint: P2; the night: P0
             near = ((max(x0, min(geo['CX'], x0 + 15)) - geo['CX']) ** 2 + (max(y0, min(geo['CY'], y0 + 15)) - geo['CY']) ** 2) ** 0.5
             if near <= geo['R'] + geo['RW']: attr[by][bx] = 3; continue
@@ -117,12 +117,12 @@ def build():
                     if t != nt[cy][cx]: cells[(cy, cx)] = t
         washi.append(cells)
     # ---- under the window, per mode: rows of the ribbon and the best line (cols 21-31)
-    UR0, UR1 = geo['RIB_Y'] // 8, geo['BEST_Y'] // 8
+    UR0, UR1, UR2 = geo['RIB_Y'] // 8, geo['BEST_Y'] // 8, geo['CONT_Y'] // 8
     under = []
     for i in range(4):
-        layers = ['base00', 'rib%d' % i] + (['new0'] if i == 3 else ['crown'])
+        layers = ['base00', 'rib%d' % i] + (['new0'] if i == 3 else ['crown', 'cont'])   # (row UR2: the continues, 2026-12-15)
         g = comp(layers + ['pl%da' % k for k in range(4)])
-        under.append({(cy, cx): cell(g, cx, cy, pal_at(cx, cy)) for cy in range(UR0, UR1 + 1) for cx in range(21, 32)})
+        under.append({(cy, cx): cell(g, cx, cy, pal_at(cx, cy)) for cy in list(range(UR0, UR1 + 1)) + [UR2] for cx in range(21, 32)})
     newl = [{(UR1, cx): cell(comp(['base00', n]), cx, UR1, pal_at(cx, UR1)) for cx in range(21, 32)} for n in ('new0', 'new1', 'cleared')]
     # the six digits of the best score, written by the ROM after the crown (row UR1)
     dg = comp(['digits'])

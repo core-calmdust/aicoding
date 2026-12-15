@@ -143,7 +143,9 @@ void scr_select_draw(void) {
   if (t >= 26) {
     P(F_MS_RIB0 + sel, MS_CX, MS_CY);
     if (sel < 3) { char b[8]; game_num(sav_scores(sel == 0 ? GM_EASY : sel == 2 ? GM_ARCADE : GM_NORMAL)[0].s, b, 6);
-      spr_text(b, MS_CX + MS_BEST_DX, AY(MS_CY + MS_BEST_DY), MS_TP_BEST, 0, 1, 1); P(F_MS_BEST, MS_CX, MS_CY); }
+      spr_text(b, MS_CX + MS_BEST_DX, AY(MS_CY + MS_BEST_DY), MS_TP_BEST, 0, 1, 1); P(F_MS_BEST, MS_CX, MS_CY);
+      /* the mode's continues (EASY 2; NORMAL and ARCADE grow to 2, こあ2 2026-12-15) */
+      spr_text(sel == 0 || sav_plays() >= 3 ? "2" : "1", MS_CX + MS_CONT_DX, AY(MS_CY + MS_CONT_DY), MS_TP_BEST, 0, 1, 1); P(F_MS_CONT, MS_CX, MS_CY); }
     else P(sav_tut() ? F_MS_CLR : (t >> 4) & 1 ? F_MS_NEW_L : F_MS_NEW_M, MS_CX, MS_CY);
   }
   /* the plaques: washi (its words, the sheen, the paper) or lacquer */
@@ -152,10 +154,10 @@ void scr_select_draw(void) {
     if (x < -MS_CW) continue;
     if (i == sel) {
       u16 bf = MS_BANDF[umod32_16(t, 100)];
-      P(i == 0 ? F_MS_ON0_0 : i == 1 ? (sav_plays() >= 3 ? F_MS_ON1_2 : F_MS_ON1_1) : i == 2 ? F_MS_ON2_0 : sav_tut() ? F_MS_ON3_1 : F_MS_ON3_0, x, y);
+      P(i == 0 ? F_MS_ON0_0 : i == 1 ? F_MS_ON1_0 : i == 2 ? F_MS_ON2_0 : sav_tut() ? F_MS_ON3_1 : F_MS_ON3_0, x, y);
       if (bf != 0xFFFF) P(bf, x + MS_BANDX[umod32_16(t, 100)], y);
       P(F_MS_ON, x, y);
-    } else P(i == 0 ? F_MS_OFF0 : i == 1 ? (sav_plays() >= 3 ? F_MS_OFF1_2 : F_MS_OFF1_1) : i == 2 ? F_MS_OFF2 : F_MS_OFF3, x, y);
+    } else P(i == 0 ? F_MS_OFF0 : i == 1 ? F_MS_OFF1 : i == 2 ? F_MS_OFF2 : F_MS_OFF3, x, y);
   }
   /* the rest of the ring (with the mask of night around it once the window is up) */
   P(settled ? F_MS_RINGM : F_MS_RINGR, MS_CX, cy);

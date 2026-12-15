@@ -13,9 +13,11 @@ const CW = 184, CH0 = 40, GAP = 4, X0 = 22, Y0 = 38;   // the plaques
 
 let TUTN = 0;
 const ROWS = g => [
-  { key: 'easy', board: 'easy', name: 'EASY', ic: 'heart', l1: 'CONTINUE x 2', l2: 'GENTLE YOKAI 1 ROUND', lv: 1 },
-  { key: 'normal', board: 'normal', name: 'NORMAL', ic: 'heart', l1: 'CONTINUE x ' + g.contStock(), l2: 'CONTINUES GROW TO 2', lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', ic: 'skull', l1: 'NO CONTINUE', l2: '+ KASA-OBAKE', lv: 3 },
+  // the continues are under the window, not on the plaques (こあ2 2026-12-15「アーケードモードもコンテニューは通常モードと揃えます」
+  // 「共通にするのでモード下のコンテニュー数は出さずに、別のところに出す」): ARCADE has NORMAL's now
+  { key: 'easy', board: 'easy', name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: 'ONE ROUND ONLY', lv: 1, cont: 2 },
+  { key: 'normal', board: 'normal', name: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET FASTER', lv: 2, cont: g.contStock() },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', ic: 'skull', l1: '+ KASA-OBAKE', l2: 'FOR EXPERTS', lv: 3, cont: g.contStock() },
   { key: 'tut', name: 'TUTORIAL', ic: 'book', l1: 'LEARN BY PLAYING', l2: (TUTN || (TUTN = SL.tutCount(g))) + ' SHORT LESSONS', lv: 0 },
 ];
 
@@ -188,7 +190,10 @@ SL.install(G, {
         D.rect(rx, ry, w, 12, 'q'); D.rect(rx, ry, w, 1, 'p'); D.rect(rx, ry + 11, w, 1, 'r');
         for (let k = 0; k < 5; k++) { D.rect(rx - 6 + k, ry + 1 + k, 6 - k, 1, 'r'); D.rect(rx - 6 + k, ry + 10 - k, 6 - k, 1, 'r'); D.rect(rx + w, ry + 1 + k, 6 - k, 1, 'r'); D.rect(rx + w, ry + 10 - k, 6 - k, 1, 'r'); }
         D.text(r.name, CX, ry + 3, 'D', { a: 'c', sh: 'r' });
-        if (r.board) { SL.icon('crown', CX - 44, ry + 18, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), CX - 34, ry + 18, 'm', { sh: '1' }); }
+        if (r.board) {
+          SL.icon('crown', CX - 44, ry + 18, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), CX - 34, ry + 18, 'm', { sh: '1' });
+          const ct = 'CONTINUE x ' + r.cont, cx = CX - ((D.tw(ct) + 10) >> 1); SL.icon('heart', cx, ry + 29, 'q', 's'); D.text(ct, cx + 10, ry + 29, 'm', { sh: '1' });   // (the DIP's CONTINUE: as the mode here)
+        }
         else D.text(st.done ? 'CLEARED!' : 'NEW!', CX, ry + 18, st.done ? 'B' : ((t >> 4) & 1 ? 'l' : 'm'), { a: 'c', sh: '1' });
       }
     }
