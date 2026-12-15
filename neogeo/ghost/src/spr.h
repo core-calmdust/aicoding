@@ -8,7 +8,7 @@
 #define SF_V   2     /* mirror top-bottom */
 #define SF_PRI 4     /* (Mega Drive priority: nothing to do here) */
 #define SPR_BG0  1
-#define SPR_DYN0 1
+#define SPR_DYN0 85   /* (sprites 1..84: the layers, layer.c) */
 #define SPR_TOP  380
 #define MAX_COLS (SPR_TOP - SPR_DYN0 + 1)
 typedef struct { const u16 *e; u16 t0; s16 x, y; u8 n, fl, pal, pad; u16 pad2; } SprCol;   /* e NULL: one tile t0 */

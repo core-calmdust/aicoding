@@ -60,19 +60,20 @@ function solveGroup(G) {
     if (best < 0) { pals.push({ set: new Map() }); best = pals.length - 1; }
     for (const [c, w] of h) pals[best].set.set(c, (pals[best].set.get(c) || 0) + w);
   }
-  // merge down to the budget
-  while (pals.length > G.npal) {
-    let bi = 0, bj = 1, bc = Infinity;
-    const sz = pals.map(p => p.set.size);
-    for (let i = 0; i < pals.length; i++) for (let j = i + 1; j < pals.length; j++) {
-      // cost estimate: the union's size over 15 times the lightest colours' weight, plus how far they move
-      let un = sz[i]; for (const c of pals[j].set.keys()) if (!pals[i].set.has(c)) un++;
-      const cost = un <= 15 ? -1e9 + un : mergeCost(pals[i].set, pals[j].set);
-      if (cost < bc) { bc = cost; bi = i; bj = j; }
+  // merge down to the budget: the pair whose colours lie closest (each colour of one set to its nearest in the other,
+  // by weight) goes first; the union, when over 15, is reduced (a cost table kept per pair, recomputed for the merged one)
+  const near = (A, B) => { let e = 0; for (const [c, w] of A) { if (B.has(c)) continue; let bd = Infinity; for (const k of B.keys()) { const d = d2(c, k); if (d < bd) bd = d; } e += bd * w + 1; } return e; };
+  const pc = (i, j) => { let un = pals[i].set.size; for (const c of pals[j].set.keys()) if (!pals[i].set.has(c)) un++; return un <= 15 ? -1e9 + un : Math.min(near(pals[i].set, pals[j].set), near(pals[j].set, pals[i].set)); };
+  if (pals.length > G.npal) {
+    let cost = pals.map((_, i) => pals.map((_, j) => j > i ? pc(i, j) : 0));
+    while (pals.length > G.npal) {
+      let bi = 0, bj = 1, bc = Infinity;
+      for (let i = 0; i < pals.length; i++) for (let j = i + 1; j < pals.length; j++) if (cost[i][j] < bc) { bc = cost[i][j]; bi = i; bj = j; }
+      const m = new Map(pals[bi].set); for (const [c, w] of pals[bj].set) m.set(c, (m.get(c) || 0) + w);
+      pals[bi] = { set: m.size > 15 ? (() => { const r = reduce(m, 15); const o = new Map(); for (const [c, w] of m) { const q = r.map.get(c); o.set(q, (o.get(q) || 0) + w); } return o; })() : m };
+      pals.splice(bj, 1); cost.splice(bj, 1); for (const row of cost) row.splice(bj, 1);
+      for (let k = 0; k < pals.length; k++) if (k !== bi) { if (k < bi) cost[k][bi] = pc(k, bi); else cost[bi][k] = pc(bi, k); }
     }
-    const m = new Map(pals[bi].set); for (const [c, w] of pals[bj].set) m.set(c, (m.get(c) || 0) + w);
-    pals[bi] = { set: m.size > 15 ? (() => { const r = reduce(m, 15); const o = new Map(); for (const [c, w] of m) { const q = r.map.get(c); o.set(q, (o.get(q) || 0) + w); } return o; })() : m };
-    pals.splice(bj, 1);
   }
   G.pals = pals.map(p => [...p.set.keys()]);
   // each tile: the palette with the least error (lossless when it fits), then its indices

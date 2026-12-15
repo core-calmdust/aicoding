@@ -8,12 +8,89 @@ const fs = require('fs'), path = require('path');
 const { open } = require('./page.js');
 const BG = require('./ngbg.js');
 const Q = require('./ngrgb.js');
+const A = require('./ngact.js');
 const OUT = path.join(__dirname, '../data'), BUILD = path.join(__dirname, '../build');
 fs.mkdirSync(BUILD, { recursive: true });
 const THEMES = ['midway', 'mirror', 'circus', 'tunnel', 'carousel', 'lake', 'storm', 'pier', 'stars', 'ferris', 'belfry', 'clock', 'grave', 'halls', 'attic', 'manor'];
 const arg = k => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 const ONLY = arg('--themes') ? arg('--themes').split(',') : null;
-const BGPAL0 = 128, BGNPAL = 127;
+const BGPAL0 = 128, BGNPAL = 127, TXPAL0 = 16, NTXPAL = 16, ACTPAL0 = 32, ACTNPAL = 96;
+// the colours text is drawn in (sprite text: palette TXPAL0 + its index here; ink in slot 1, its shadow in slot 2)
+const TXC = '7mxCphls8n2qrj9B';
+
+// ---------------- sprite frames ----------------
+// a frame: its 16 px columns, each the run of tiles from its first drawn to its last (NgFrame/NgCol in gfx.h)
+const frames = [], fnames = new Map();
+function cropBox(f) {   // the drawn pixels' box (or null)
+  let x0 = f.w, y0 = f.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.d[(y * f.w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+function addFrame(G, f) {   // f: { name, w, h, ox, oy, d: RGBA } (or mode 'idx': d holds an index a pixel)
+  if (fnames.has(f.name)) throw new Error('frame twice: ' + f.name);
+  const idx = f.mode === 'idx', B = idx ? f.box : cropBox(f);
+  const cols = [];
+  if (B) for (let c = 0; c < Math.ceil(B.w / 16); c++) {
+    const refs = [];
+    for (let r = 0; r < Math.ceil(B.h / 16); r++) {
+      if (idx) { const ix = new Array(256).fill(0); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const sx = B.x0 + c * 16 + x, sy = B.y0 + r * 16 + y; if (sx < f.w && sy < f.h) ix[y * 16 + x] = f.d[sy * f.w + sx]; } refs.push(Q.idxTile(ix)); continue; }
+      const t = Buffer.alloc(1024); let any = false;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const sx = B.x0 + c * 16 + x, sy = B.y0 + r * 16 + y; if (sx >= B.x0 + B.w || sy >= B.y0 + B.h) continue;
+        const o = (sy * f.w + sx) * 4; if (!f.d[o + 3]) continue;
+        f.d.copy(t, (y * 16 + x) * 4, o, o + 4); any = true;
+      }
+      refs.push(any ? G.tile(t) : { t: 0, pal: 0, fl: 0 });
+    }
+    cols.push({ dx: c * 16, refs });
+  }
+  fnames.set(f.name, frames.length);
+  frames.push({ name: f.name, idx, ox: f.ox + (B ? B.x0 : 0), oy: f.oy + (B ? B.y0 : 0), w: B ? B.w : 0, h: B ? B.h : 0, cols });
+}
+// text in the arcade font as an index picture: 1 the ink, 2 the shadow (+1, +1); centred on x = 0 (or a: 'l' left)
+let FONT = null, SBIN = null, kcol = null, FIXPAL = null;
+function textFrame(name, str, a) {
+  str = String(str).toUpperCase(); const w = str.length * 8, h = 12, d = new Uint8Array(w * h);
+  const put = (ox, oy, v) => { let x = ox; for (const ch of str) { const g = FONT[ch]; if (g) { const n = g.length / 7, t = n === 10 ? 0 : 2; for (let r = 0; r < n; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#') { const xx = x + q, yy = oy + r + t; if (xx < w && yy < h && (v === 1 || !d[yy * w + xx])) d[yy * w + xx] = v; } } x += 8; } };
+  put(0, 0, 1); put(1, 1, 2);
+  const tw = str.length * 8 - 1, ox = a === 'l' ? 0 : -Math.round(tw / 2);
+  addFrame(null, { name, w, h, ox, oy: -2, mode: 'idx', d, box: { x0: 0, y0: 0, w: tw + 1, h } });
+}
+// ---------------- the HUD on the fix layer ----------------
+// Its pictures are drawn by the page with the browser version's own text and boxes (D.text, D.rect, D.spr), each
+// element in each of its states into a 320×16 strip (the top bar: rows 0-15; the bottom bar: screen rows 208-223, the
+// bar itself 212-223 as in the original's 228-239). Every 8×8 cell an element touches gets a map word for each
+// combination of the states of the elements that touch it (src/hud.c: word = w0 + Σ state × stride). Numbers that
+// change go straight in from the font, on the 8 px grid (a pixel or two off the original's places).
+function hudPics() {
+  const D = BB.D, ST = window.GhostStages, GT = window.__GT, out = {};
+  const [c, g] = GT.canvas(320, 16);
+  const el = (bar, name, n, fn) => { const pics = []; for (let k = 0; k < n; k++) { g.clearRect(0, 0, 320, 16); const o = D.use(g); fn(k); D.use(o); pics.push(window.__px(c)); } (out[bar] = out[bar] || []).push({ name, n, pics }); };
+  const names = []; for (let i = 0; i < ST.count; i++) names.push(ST.DEFS[i].name);
+  // the top bar
+  el('top', 'oneup', 1, () => D.text('1UP', 8, 0, 'p'));
+  el('top', 'lives', 6, k => { for (let i = 0; i < k; i++) D.spr('life', 36 + i * 9, 0); });
+  const mid0 = ['HI-SCORE', 'BONUS STAGE']; for (let r = 1; r <= 9; r++) for (let s = 1; s <= ST.count; s++) mid0.push('STAGE ' + (r > 1 ? r + '-' : '') + s);
+  el('top', 'mid0', mid0.length, k => D.text(mid0[k], 160, 0, k ? 'm' : 'x', { a: 'c' }));
+  el('top', 'mid1', 2 + names.length, k => { if (k) D.text(k === 1 ? 'GHOST PARADE' : names[k - 2], 160, 8, '7', { a: 'c' }); });
+  el('top', 'time', 2, k => { if (!k) D.text('TIME', 224, 0, 'l'); });
+  el('top', 'ghosts', 1, () => D.text('GHOSTS', 312, 0, 'C', { a: 'r' }));
+  // the tutorial's top bar
+  el('tut', 'tutw', 1, () => D.text('TUTORIAL', 8, 4, 'm'));
+  el('tut', 'lesson', ST.TUT.length, k => D.text((k + 1) + ' / ' + ST.TUT.length, 312, 4, '7', { a: 'r' }));
+  el('tut', 'dots', ST.TUT.length * 2, k => { const i0 = k >> 1, ok = k & 1; for (let i = 0; i < ST.TUT.length; i++) D.rect(112 + i * 10, 6, 7, 4, i < i0 || (i === i0 && ok) ? 'm' : i === i0 ? '7' : '2'); });
+  // the bottom bar (by = 4 here: the screen's 212)
+  const by = 4;
+  el('bot', 'bar', 1, () => { D.rect(0, by, 320, 12, '0'); D.rect(0, by, 320, 1, '2'); });
+  el('bot', 'batw', 2, k => D.text('BATTERY', 4, by + 3, k ? 'p' : 'l'));
+  el('bot', 'gauge', 61 * 3, k => { const w = k % 61, c = 'hmp'[(k / 61) | 0]; D.rect(64, by + 3, 62, 7, '1'); D.rect(65, by + 4, 60, 5, '2'); D.rect(65, by + 4, w, 5, c); D.rect(126, by + 5, 2, 3, '1'); for (let i = 0; i < 6; i++) D.rect(65 + i * 10 + 9, by + 4, 1, 5, '1'); });
+  el('bot', 'ticket', 1, () => { D.spr('ticket', 140, by + 4); D.text('x', 152, by + 3, 's'); });
+  el('bot', 'speedw', 1, () => D.text('SPEED', 206, by + 3, '8'));
+  el('bot', 'speed', 5, k => { const n = k + 1; for (let i = 0; i < 5; i++) D.text('>', 250 + i * 7, by + 3, i < n ? (n >= 4 ? 'p' : 'x') : '2', { sh: false }); });
+  el('bot', 'prog', 23, k => { D.rect(292, by + 6, 24, 1, '3'); D.rect(292 + k, by + 4, 3, 5, 'm'); });
+  return { out, RGB: BB.RGB };
+}
+const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!'];
 
 (async () => {
   const { p, errs, close } = await open();
@@ -40,7 +117,83 @@ const BGPAL0 = 128, BGNPAL = 127;
     for (let ci = 0; ci < ncourse; ci++) if (courseTheme(ci) === th) { const R = await BG.rails(p, ci, th); railRows[ci] = { name: lay('rl' + ci, R), x0: BG.X0 }; }
     console.log(th, 'baked in', Date.now() - t0, 'ms');
   }
+  // ---- the actors ----
+  FONT = await p.evaluate(() => BB.FONT);
+  { const RGB = await p.evaluate(() => BB.RGB); kcol = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2])); }
+  const GA = Q.group('actors', ACTNPAL, ACTPAL0);
+  for (const w of ['cart', 'ghosts', 'world', 'beam']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
+  // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
+  POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
+  for (let n = 2; n <= 12; n++) textFrame('chainx_' + (n - 2), 'x' + n);
+  for (let n = 0; n < 100; n++) textFrame('dpair_' + n, String(n).padStart(2, '0'), 'l');
+  for (let n = 0; n < 10; n++) textFrame('dsing_' + n, String(n), 'l');
+  textFrame('excl', '!', 'l');
   Q.solve();
+  // ---- the HUD (fix layer, S ROM) ----
+  const HUD = await p.evaluate(hudPics);
+  const rgbKey = (r, g, b) => (r << 16) | (g << 8) | b, LET = new Map();
+  // the fix palette 0: the HUD's colours (slot 0 see-through)
+  const HUDC = ['0', '1', '2', '3', '7', 'p', 'm', 'x', 'l', 'C', '8', 's', 'h', 'n', 'q'], HUDC1 = ['0', '1', '2', '3', '7', 'p', 'm', 'x', 'D', 'd', 'A', 'G', 's', 'n', 'q'];   // (fix palettes 0 and 1: the life icon's colours in 1)
+  const stiles = [new Array(64).fill(0)], skeys = new Map([['0'.repeat(64), 0]]);
+  const stile = ix => { const k = ix.map(v => v.toString(16)).join(''); if (skeys.has(k)) return skeys.get(k); stiles.push(ix); skeys.set(k, stiles.length - 1); return stiles.length - 1; };
+  for (const l of Object.keys(HUD.RGB).filter(l => l.length === 1).sort((a, b) => HUDC.indexOf(b) - HUDC.indexOf(a))) LET.set(rgbKey(...HUD.RGB[l]), l);
+  const used = new Set(); let SP = HUDC; const slot = l => { used.add(l); const i = SP.indexOf(l); return i < 0 ? 1 : i + 1; };
+  const cellWord = ls => { SP = ls.every(l => !l || HUDC.includes(l)) ? HUDC : HUDC1; const pi = SP === HUDC ? 0 : 1; const t = stile(ls.map(l => l ? slot(l) : 0)); return t ? (pi << 12) | t : 0; };
+  const hudOut = {}; process.on('exit', () => console.log('HUD letters', [...used].join('')));
+  for (const bar of Object.keys(HUD.out)) {
+    const els = HUD.out[bar].map(e => ({ name: e.name, n: e.n, pics: e.pics.map(b => { const d = Buffer.from(b, 'base64'), px = new Array(320 * 16).fill(null); for (let i = 0; i < 320 * 16; i++) if (d[i * 4 + 3] > 127) { const l = LET.get(rgbKey(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])); if (!l) throw new Error('HUD colour not in PAL'); px[i] = l; } return px; }) }));
+    const cellEls = new Map();
+    els.forEach((e, ei) => e.pics.forEach(px => { for (let i = 0; i < 320 * 16; i++) if (px[i]) { const ci = ((i / 320 / 8) | 0) * 40 + ((i % 320) >> 3); if (!cellEls.has(ci)) cellEls.set(ci, []); const l = cellEls.get(ci); if (!l.includes(ei)) l.push(ei); } }));
+    const cells = [], words = [];
+    for (const ci of [...cellEls.keys()].sort((a, b) => a - b)) {
+      const el = cellEls.get(ci).sort((a, b) => a - b), cnt = el.map(ei => els[ei].n), tot = cnt.reduce((a, b) => a * b, 1), cx = ci % 40, cy = (ci / 40) | 0, w0 = words.length;
+      if (el.length > 3) throw new Error('HUD cell with ' + el.length + ' elements');
+      for (let k = 0; k < tot; k++) {
+        let q = k; const st = cnt.map(n => { const v = q % n; q = Math.floor(q / n); return v; });
+        const ls = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { let l = null; el.forEach((ei, j) => { const v = els[ei].pics[st[j]][(cy * 8 + y) * 320 + cx * 8 + x]; if (v) l = v; }); ls.push(l); }
+        words.push(cellWord(ls));
+      }
+      let sd = 1; cells.push({ ci, w0, el, strides: cnt.map(n => { const r = sd; sd *= n; return r; }) });
+    }
+    hudOut[bar] = { els, cells, words };
+    console.log('HUD', bar, 'cells', cells.length, 'words', words.length);
+  }
+  // the font for the numbers: on the top bar (a cell: the glyph, its shadow, black round it), and on the bottom bar
+  // (its text 3 px down the bar: an upper cell, the bar's edge and the glyph's top row, and a lower one)
+  const FCH = '0123456789:/ ', glyphAt = (ch, oy) => { const ix = new Array(8 * 24).fill(0), gl = FONT[ch]; for (let i = 0; i < 8 * 24; i++) ix[i] = 0; return { ix, gl }; };
+  const fontTop = [], fontBotU = [], fontBotL = [];
+  for (const ch of FCH) {
+    for (const [arr, ofs, bot] of [[fontTop, 0, 0], [fontBotU, 7, 1], [fontBotL, -1, 1]]) {
+      const ix = []; const gl = FONT[ch];
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const ry = arr === fontBotU ? y : y + 8;   // (the bottom pair: rows 208-215 / 216-223; the bar from row 4 of the upper)
+        let v = bot ? (ry < 4 ? 0 : ry === 4 ? slot('2') : slot('0')) : slot('0');
+        const gy = bot ? ry - 7 : y, on = (gx, gy2) => gl && gx >= 0 && gx < 7 && gy2 >= 0 && gy2 < 7 && gl[gy2 * 7 + gx] === '#';
+        if (on(x - 1, gy - 1)) v = slot('0');
+        if (on(x, gy)) v = slot('7');
+        ix.push(v);
+      }
+      SP = HUDC; arr.push(stile(ix));
+    }
+  }
+  if (stiles.length > 4096) throw new Error('S ROM full');
+  { const out = Buffer.alloc(128 * 1024); stiles.forEach((ix, t) => { const o = t * 32; for (let y = 0; y < 8; y++) [0x10, 0x18, 0x00, 0x08].forEach((f, pp) => { out[o + f + y] = ix[y * 8 + 2 * pp] | (ix[y * 8 + 2 * pp + 1] << 4); }); }); SBIN = out; }
+  { const hc = [], hw = [];
+    for (const bar of ['top', 'tut', 'bot']) { const H = hudOut[bar], base = hw.length;
+      hw.push(...H.words);
+      c += `static const HudCell hud_${bar}[${H.cells.length}] = {${H.cells.map(q => `{${((q.ci / 40) | 0) * 64 + q.ci % 40},${base + q.w0},{${[0, 1, 2].map(j => q.el[j] != null ? q.el[j] : 255)}},{${[0, 1, 2].map(j => q.strides[j] || 0)}}}`).join(',')}};\n`;
+      h += H.els.map((e, i) => `#define HE_${bar.toUpperCase()}_${e.name.toUpperCase()} ${i}`).join('\n') + '\n';
+      h += `#define HUD_${bar.toUpperCase()}_N ${H.cells.length}\n`; }
+    c += `const u16 HUD_W[${hw.length}] = {${hw.join(',')}};\n`;
+    c += `const HudCell *const HUD_BAR[3] = {hud_top, hud_tut, hud_bot};\n`;
+    c += `const u16 FONT_TOP[${FCH.length}] = {${fontTop}};\nconst u16 FONT_BOTU[${FCH.length}] = {${fontBotU}};\nconst u16 FONT_BOTL[${FCH.length}] = {${fontBotL}};\n`;
+    h += 'typedef struct { u16 ci, w0; u8 el[3]; u16 st[3]; } HudCell;   /* a fix cell (row << 6 | col) the HUD draws: word w0 + Σ state[el] × st */\n';
+    h += 'extern const u16 HUD_W[]; extern const HudCell *const HUD_BAR[3];\nextern const u16 FONT_TOP[], FONT_BOTU[], FONT_BOTL[];   /* "0123456789:/ " */\n';
+    h += `#define FIX_HUDPAL 0\n`;
+    // fix palettes: 0 the HUD, 1 its icons, then the HUD's with the font's ink (slot 5) in another colour: 2 'm', 3 '8', 4 's'
+    const fp = []; for (const P of [HUDC, HUDC1, HUDC.map(l => l === '7' ? 'm' : l), HUDC.map(l => l === '7' ? '8' : l), HUDC.map(l => l === '7' ? 's' : l)]) { fp.push(0); for (const l of P) fp.push(Q.ngWord(kcol(l))); }
+    FIXPAL = fp; h += '#define FIXP_M 2\n#define FIXP_8 3\n#define FIXP_S 4\n';
+  }
   // the layers' entries
   const ents = [], entAt = new Map();
   for (const L of layers) {
@@ -60,18 +213,45 @@ const BGPAL0 = 128, BGNPAL = 127;
   c += `const RailArt RAIL_ART[${ncourse}] = {${railRows.map(r => r ? `{${r.name},${layers.find(l => l.name === r.name).cols.length},${r.x0}}` : '{0,0,0}').join(',')}};\n`;
   h += `extern const ThemeArt TH_ART[]; extern const RailArt RAIL_ART[];\n#define BG_PAL0 ${BGPAL0}\n#define BG_NPAL ${BGNPAL}\n`;
   // the global palettes (actors, fix): none yet beyond black
-  const pw = new Array(4096).fill(0); pw[255 * 16 + 15] = 0;
+  const pw = Q.palWords(); pw[255 * 16 + 15] = 0;
+  // the text palettes: ink, then black for the shadow
+  const RGB = await p.evaluate(() => BB.RGB), kc = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2]));
+  for (let i = 0; i < TXC.length; i++) { pw[(TXPAL0 + i) * 16 + 1] = Q.ngWord(kc(TXC[i])); pw[(TXPAL0 + i) * 16 + 2] = Q.ngWord(kc('0')); }
+  for (let i = BGPAL0 * 16; i < 255 * 16; i++) pw[i] = 0;
+  FIXPAL.forEach((w, i) => { pw[i] = w; });   // (the stage's palettes are loaded with it)
   c += `const u16 NG_PAL[4096] = {${pw.join(',')}};\n`; h += 'extern const u16 NG_PAL[4096];\n';
-  // frames (actors): none yet
-  h += 'typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;\ntypedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;\n';
-  c += 'const u16 NG_ENT[1] = {0};\nconst NgCol NG_COL[1] = {{0,0,0,NG_ENT}};\nconst NgFrame NG_FRAME[1] = {{0,0,0,0,0,0,0}};\n';
-  h += 'extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_FRAME[];\n';
+  // frames
+  h += 'typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;   /* a 16 px column: n tiles, e = (tile, attr) × n */\n';
+  h += 'typedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;   /* idx: raw-index tiles (text), take a palette when drawn */\n';
+  { const fe = [], fc = [], ff = [], at = new Map();
+    for (const f of frames) {
+      const c0 = fc.length;
+      for (const col of f.cols) {
+        let a = 0, b = col.refs.length; while (a < b && !col.refs[a].t) a++; while (b > a && !col.refs[b - 1].t) b--; if (a === b) continue;
+        const e = col.refs.slice(a, b).flatMap(ent), k = e.join(','); let o = at.get(k);
+        if (o == null) { o = fe.length; fe.push(...e); at.set(k, o); }
+        fc.push(`{${col.dx},${a * 16},${b - a},NG_ENT+${o}}`);
+      }
+      ff.push(`{${c0},${fc.length - c0},${f.idx ? 1 : 0},${f.ox},${f.oy},${f.w},${f.h}}`);
+    }
+    c += `const u16 NG_ENT[${Math.max(1, fe.length)}] = {${fe.join(',') || 0}};\n`;
+    c += `const NgCol NG_COL[${Math.max(1, fc.length)}] = {${fc.join(',') || '{0,0,0,NG_ENT}'}};\n`;
+    c += `const NgFrame NG_FRAME[${Math.max(1, ff.length)}] = {${ff.join(',') || '{0}'}};\n`;
+    h += 'extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_FRAME[];\n';
+    // the first frame of each run (name_0, name_1 …) and the others by name
+    const seen = new Set();
+    frames.forEach((f, i) => { const m = f.name.match(/^(.*?)_?(\d+)$/); const base = m ? m[1] : f.name;
+      if (m && !seen.has(base) && +m[2] === 0) { seen.add(base); h += `#define F_${base.toUpperCase()} ${i}\n`; }
+      if (!m) h += `#define F_${f.name.toUpperCase()} ${i}\n`; });
+    ['cart', 'ghosts'].length; h += `#define N_FRAMES ${frames.length}\n#define TXPAL0 ${TXPAL0}\n#define ACTPAL0 ${ACTPAL0}\n`;
+    h += `#define TXC "${TXC}"\n#define DOTC "7mxCphls8n9BFtqwyz"\n`;
+  }
   c += 'const u8 FONT_IDX[128] = {0};\nconst u16 GL_G1S[1] = {0}, GL_G1[1] = {0}, GL_G2S[1] = {0};\n';
   h += 'extern const u8 FONT_IDX[128];\nextern const u16 GL_G1S[], GL_G1[], GL_G2S[];\n';
   h += '#endif\n';
   fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
   const cbin = Q.encodeC(); fs.writeFileSync(path.join(BUILD, 'c.bin'), cbin);
-  fs.writeFileSync(path.join(BUILD, 's.bin'), Buffer.alloc(128 * 1024));
+  fs.writeFileSync(path.join(BUILD, 's.bin'), SBIN);
   console.log('C ROM', (cbin.length >> 10) + ' KB,', Q.tiles.length, 'tiles; gfx.c', (c.length >> 10) + ' KB', errs.length ? errs : '');
   await close();
 })().catch(e => { console.error(e); process.exit(1); });

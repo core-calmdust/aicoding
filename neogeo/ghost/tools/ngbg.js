@@ -35,7 +35,7 @@ async function bake(p, th) {
     const T = window.__GT, B = T.bakeTheme(th); window.__NOMOON = 1; const N = T.bakeTheme(th); window.__NOMOON = 0;
     const [fs, g] = T.canvas(640, 240);   // farsky: the sky (without its moon) tiled twice, the far strip over it, in the far strip's rows
     for (const x of [0, 320]) g.drawImage(N.sky, x, 14);
-    g.drawImage(N.sky, 0, 0, 320, 1, 0, 0, 320, 14); g.drawImage(N.sky, 0, 0, 320, 1, 320, 0, 320, 14);
+    g.drawImage(N.sky, 0, 0, 1, 1, 0, 0, 640, 14);   // (above the sky: its top colour; a row stretched down would draw its stars as streaks)
     g.drawImage(B.far, 0, 0);
     // the moon: where the sky with it differs from the sky without (in the sky's own rows)
     const a = B.sky.getContext('2d').getImageData(0, 0, 320, 240).data, b = N.sky.getContext('2d').getImageData(0, 0, 320, 240).data;

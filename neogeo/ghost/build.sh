@@ -8,7 +8,7 @@ NGDK=$(sh ../mochi/tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B -I$NGDK/include"
-for v in PERF NOSND STAGETEST NODIE; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+for v in PROF PERF NOSND STAGETEST NODIE DEBUG HUDOFF CALIB; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 if [ -f tools/ngmusic.js ] && [ -z "$NOSND" ]; then
   node tools/ngmusic.js
   sdasz80 -o $B/crt0.rel z80/crt0.s
@@ -35,6 +35,7 @@ fi
 OBJS="$B/lib68k.o $B/spra.o"
 $CC -m68000 -c src/spra.s -o $B/spra.o
 $CC -m68000 -c src/lib68k.s -o $B/lib68k.o
+if [ -n "$PROF" ]; then $CC -m68000 -c src/prof.s -o $B/prof.o; OBJS="$OBJS $B/prof.o"; fi
 SRCS=${SRCS:-$(ls src/*.c data/*.c)}
 for c in $SRCS; do o=$B/$(basename $c .c).o; $CC $CFLAGS -iquote src -iquote data -c $c -o $o; OBJS="$OBJS $o"; done
 R=$NGDK/runtime

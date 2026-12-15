@@ -1,19 +1,37 @@
-/* GHOST TRAIN for the NEOGEO. © 2026 CALMDUST */
-#include "md.h"
+/* GHOST TRAIN (NEOGEO) — the main loop: read the pad, step the game, draw it, hand the frame to the V-blank. */
+#include "gt.h"
 #include "spr.h"
 #include "gfx.h"
-#include "layer.h"
-extern void ng_init(void), pal_load(u16 pal0, const u16 *w, u16 npal);
+#include "snd.h"
+void ng_init(void); void pal_load(u16 pal0, const u16 *w, u16 npal); void draw_play(void); void hud_draw(void); void hud_reset(void); void hud_draw_dbg(void);
+void new_game(u8 gm);
+u16 fr_max, fr_last;
 int main(void) {
-  s32 cx = -150;
+  u8 th = 255;
   ng_init();
-  pal_load(BG_PAL0, TH_ART[0].pal, BG_NPAL);
+#ifndef NOSND
+  snd_init();
+#endif
+  new_game(GM_NORMAL);
+#ifdef PROF
+  { extern void prof_init(void); prof_init(); }
+#endif
   for (;;) {
+#ifdef PERF
+    { u16 l0 = REG_LINE; u16 v0 = vb_spent;
+#endif
     pad_read();
+    TM(1, game_step());
+#ifdef CALIB
+    TM(4, { u16 n = 999; __asm__ volatile("1: dbra %0,1b" : "+d"(n)); });
+#endif
+    if (L && L->theme != th) { th = L->theme; pal_load(BG_PAL0, TH_ART[th].pal, BG_NPAL); }
     spr_begin();
-    layers_draw(0, 0, cx, 0);
+    if (S.mode >= M_INTRO && S.mode <= M_CLEAR) { TM(2, draw_play()); TM(0, hud_draw_dbg()); }
+#ifdef PERF
+    { u16 l1 = REG_LINE, d = (u16)((l1 >= l0 ? l1 - l0 : l1 + 264 - l0) - (u16)(vb_spent - v0)); fr_last = d; if (d > fr_max) fr_max = d; } }
+#endif
     spr_end();
-    cx += (pad_h & B_LF) ? -1 : (pad_h & B_RT) ? 4 : 2;
     wait_vblank();
   }
   return 0;

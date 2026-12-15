@@ -1,0 +1,168 @@
+// GHOST TRAIN (NEOGEO): the actors' pictures — Stella and her cart, the ghosts, the items, the checkpoint flags, the
+// station, the flashlight's beam, the shots — drawn by the browser version's own code (its sprites, its glow(), its
+// beamPix) in the page that tools/page.js opens, read back as RGBA and turned into NEOGEO sprite frames.
+// See-through light (glows, the beam) has no hardware blending on the NEOGEO: its opacity becomes an ordered dither
+// (a 4×4 Bayer matrix), the colour as drawn.
+//   const A = require('./ngact.js'); const frames = await A.capture(p);   // [{ name, w, h, ox, oy, d (RGBA), mode }]
+'use strict';
+
+// ---------------- the captures, run in the page ----------------
+// Each capture draws into a canvas of w×h with the frame's origin at (-ox, -oy): spr_frame(f, x, y) puts that origin
+// at x, y. `fn(g)` gets the canvas context translated to the origin; D (the arcade drawing helpers) draws into it.
+function pageCaptures(which) {
+  const DOTC = '7mxCphls8n9BFtqwyz';   // (the sparks' colours: tools/ngart.js writes it as DOTC)
+  const GT = window.__GT, G = BBX.game, D = BB.D, PAL = BB.PAL;
+  const { glow, R, disc, line, dither, canvas } = GT;
+  const out = [];
+  const cap = (name, w, h, ox, oy, fn, mode) => {
+    const [c, g] = canvas(w, h); g.save(); g.translate(-ox, -oy); const old = D.use(g); fn(g); D.use(old); g.restore();
+    out.push({ name, w, h, ox, oy, mode: mode || 'rgb', d: window.__px(c) });
+  };
+  const fake = (o) => Object.assign({ S: Object.assign({ cam: { x: 0, y: 0 }, frame: 0, mode: 'play', C: { x: 0, y: 0, vx: 1.6, rail: 0 } }, o || {}), capMul: () => 1, easy: () => false, L: { dark: 0 } }, {});
+  const ANGS = []; for (let k = -12; k <= 12; k++) ANGS.push(k);   // the cart's tilt: k × 0.09 rad (as drawCart rounds it)
+  if (which === 'cart') {
+    // Stella (each pose) and the cart, rotated about the pivot (the cart's x, y - 7) as drawCart does
+    const poses = ['lumi', 'lumi_blink', 'lumi_jump', 'lumi_jump_blink', 'lumi_ouch', 'lumi_cheer', 'lumi_full'];
+    for (const p of poses) for (const k of ANGS) {
+      const dy = p === 'lumi_cheer' ? -31 : p === 'lumi_full' ? -29 : p.startsWith('lumi_jump') ? -22 : -21;
+      cap(`st_${p}_${k + 12}`, 64, 64, -32, -32, g => { g.rotate(k * 0.09); D.spr(p, -15, dy); });
+    }
+    for (const c of ['cart0', 'cart1']) for (const k of ANGS) cap(`${c}_${k + 12}`, 64, 48, -32, -24, g => { g.rotate(k * 0.09); D.spr(c, -16, -7); });
+    // the miss: a full turn (C.rot += 0.15 a frame), in steps of 0.09
+    for (let k = 0; k < 70; k++) cap(`sto_${k}`, 64, 64, -32, -32, g => { g.rotate(k * 0.09); D.spr('lumi_ouch', -15, -21); });
+    for (let k = 0; k < 70; k++) cap(`cto_${k}`, 64, 48, -32, -24, g => { g.rotate(k * 0.09); D.spr('cart0', -16, -7); });
+    // the arm and the flashlight, pointing at the aim (absolute): from the shoulder (the origin)
+    for (const lit of [0, 1]) for (let q = 0; q <= 26; q++) {
+      const a = -0.72 + q * 0.04;
+      cap(`arm${lit}_${q}`, 32, 32, -16, -16, g => {
+        const ex = Math.cos(a) * 9, ey = Math.sin(a) * 9;
+        line(g, 0, 0, ex, ey, 'm', 2); line(g, 0, 1, ex, ey + 1, 'n');
+        g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, lit ? 'l' : '9'); g.restore();
+      });
+    }
+    // the headlamp's glow at the front of the cart (its strength breathes: 3 steps)
+    for (let s = 0; s < 3; s++) { const k = 0.75 + s * 0.1; cap(`head_${s}`, 32, 32, -16, -16, g => { glow(g, 1, 0, 12, 'l', 0.4 * k); glow(g, 0, 0, 4, '7', 0.7 * k); }); }
+  }
+  if (which === 'ghosts') {
+    const GH = GT.GH, AU = { sheet: '6', pop: 's', imp: 't', peek: 'x', bal: 'w', splash: 'x', comet: 'l', frame: 'w', spider: 'w' };
+    const W = k => k === 'pop' ? 4 : k === 'comet' ? 5 : k === 'imp' || k === 'bal' || k === 'splash' || k === 'spider' ? 6 : 8;
+    for (const k of ['sheet', 'pop', 'imp', 'peek', 'bal', 'splash', 'comet', 'frame', 'spider']) {
+      const sp = GH[k].spr, w = W(k), iy = k === 'imp' ? -6 : 0;
+      for (const f of ['0', '1', '_lit']) { if (!BB.SPR[sp + f]) continue; cap(`g_${k}${f}`, 32, 32, -16, -16, g => D.spr(sp + f, -w, -w + iy)); }
+      // the aura (breathing, 4 steps) and the light round a lit ghost, behind the ghost
+      if (AU[k]) for (let s = 0; s < 4; s++) { const aw = -1 + s * 2 / 3; cap(`ga_${k}_${s}`, 48, 48, -24, -24, g => glow(g, 0, iy, w + 9 + aw * 1.5, AU[k], 0.26 + 0.08 * aw)); }
+      cap(`gl_${k}`, 64, 64, -32, -32, g => { glow(g, 0, 0, w + 14, 'l', 0.5); glow(g, 0, 0, w + 4, '7', 0.35); });
+      // caught: shrinking into the lamp (ct 0 .. 14)
+      for (let ct = 0; ct <= 14; ct++) { const q = 1 - ct / 15; cap(`gc_${k}_${ct}`, 64, 64, -32, -32, g => { glow(g, 0, 0, 10 + 14 * (1 - q), 'x', 0.6 * q); glow(g, 0, 0, 6 * q + 2, '7', 0.8 * q); g.globalAlpha = Math.max(0.2, q); D.spr(sp + '_lit', -8 * q, -8 * q, { s: Math.max(0.3, q) }); g.globalAlpha = 1; }); }
+    }
+    // the capture ring (24 steps) for each ghost size
+    for (const w of [4, 5, 6, 8]) for (let n = 1; n <= 24; n++) cap(`ring${w}_${n - 1}`, 32, 32, -16, -16, g => { const rr = w + 4; g.fillStyle = PAL.x; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2; g.fillRect(Math.round(Math.cos(a) * rr), Math.round(Math.sin(a) * rr), 1, 1); } });
+    // PEEK: the shimmer (a see-through glimpse) and the eyes between
+    cap('peek_sh', 48, 48, -24, -24, g => { glow(g, 0, 0, 14, 'x', 0.3); g.globalAlpha = 0.45; D.spr('peek0', -8, -8); g.globalAlpha = 1; });
+    cap('peek_eyes', 16, 16, -8, -8, g => { R(g, -3, -2, 1, 2, 'x'); R(g, 2, -2, 1, 2, 'x'); });
+    // SPLASHY under the water: the rings (45 frames), the eyes and the warning
+    for (let t = 0; t < 45; t++) cap(`spl_r${t}`, 48, 16, -24, -8, g => { for (let r = 0; r < 3; r++) { const rr = ((t + r * 15) % 45) / 45 * 14 + 2; g.fillStyle = PAL[r === 0 ? 'x' : 'y']; for (let a = 0; a < 20; a++) { const q = a / 20 * Math.PI * 2; if (a % 2) g.fillRect(Math.round(Math.cos(q) * rr), Math.round(Math.sin(q) * rr * 0.3), 1, 1); } } });
+    cap('spl_eyes', 16, 16, -8, -8, g => { R(g, -3, 3, 1, 1, 'B'); R(g, 2, 3, 1, 1, 'B'); });
+    // the comet's tail: by its slope (vy / vx, 8 steps from 0.1 to 0.8 of -vx)
+    for (let s = 0; s < 8; s++) { const r = 0.1 + s * 0.1; cap(`comet_t${s}`, 64, 48, -48, -32, g => { const vx = -2.1, vy = 2.1 * r; for (let i = 1; i < 9; i++) { const tx = Math.round(-vx * i * 2.2), ty = Math.round(-vy * i * 2.2); R(g, tx - (i < 4 ? 1 : 0), ty, i < 4 ? 3 : 2, i < 6 ? 2 : 1, i < 3 ? 'l' : i < 6 ? 'm' : 'n'); } }); }
+    // BALLOONY's balloon (its string swaying: 5 steps), lit or not
+    for (const lit of [0, 1]) for (let s = 0; s < 5; s++) cap(`bln${lit}_${s}`, 32, 48, -16, -32, g => { const by = -16; line(g, 0, -6, (s - 2), by + 6, '8'); disc(g, 0, by, 6, lit ? 'p' : 'u'); disc(g, -2, by - 2, 2, lit ? 's' : 'w'); R(g, -1, by + 6, 2, 2, lit ? 'p' : 'u'); });
+    // THE SITTER's portrait (its eyes and the warning are drawn by the ROM)
+    cap('sitter', 32, 32, -16, -16, g => { const h = g; R(h, -13, -15, 26, 30, '1'); R(h, -12, -14, 24, 28, 'n'); R(h, -12, -14, 24, 1, 'l'); R(h, -12, -14, 1, 28, 'm'); R(h, 11, -14, 1, 28, 'F'); R(h, -12, 13, 24, 1, 'F'); for (let i = 0; i < 6; i++) { R(h, -10 + i * 4, -14, 2, 1, 'm'); R(h, -10 + i * 4, 13, 2, 1, 'n'); } R(h, -9, -11, 18, 22, '1'); R(h, -8, -10, 16, 20, 'r'); dither(h, -8, -10, 16, 20, 'f', 0); R(h, -2, -17, 4, 3, 'm'); });
+    cap('sitter_eyes', 16, 16, -8, -8, g => { R(g, -4, -3, 2, 2, 'p'); R(g, 2, -3, 2, 2, 'p'); });
+    // DANGLER's thread (a column of dots every 2 px)
+    cap('thread', 16, 16, 0, 0, g => { g.fillStyle = PAL['8']; for (let y = 0; y < 16; y += 2) g.fillRect(0, y, 1, 1); });
+  }
+  if (which === 'world') {
+    // items (each bobs by the ROM)
+    for (const n of ['ticket', 'ticket1']) cap('it_' + n, 16, 16, -4, -3, g => D.spr(n, -4, -3));
+    for (let s = 0; s < 4; s++) { const a = 0.25 + 0.15 * Math.sin(s / 4 * Math.PI * 2); cap('it_batglow' + s, 32, 32, -16, -16, g => D.spr('glow', -7, -7, { a, tint: 'g' })); }
+    cap('it_battery', 16, 16, -4, -6, g => D.spr('battery', -4, -6));
+    cap('it_candy', 16, 16, -6, -6, g => D.spr('candy', -6, -6));
+    cap('it_apple', 16, 16, -5, -6, g => D.spr('apple', -5, -6));
+    // the checkpoint: its pennant waving (44 frames of f / 7), done or not; its plate; its lamp's glow
+    const cpf = (g, f, done) => {
+      const top = -52, x = 0, y = 0;
+      R(g, x - 5, y - 3, 12, 3, '1'); R(g, x - 4, y - 3, 10, 1, '9');
+      R(g, x, top, 2, y - top - 3, '9'); R(g, x, top, 1, y - top - 3, '7');
+      disc(g, x + 1, top - 2, 2, done ? 'C' : 'm'); R(g, x, top - 3, 1, 1, '7');
+      const Wd = 24, H = 14, body = done ? 'h' : 'p', edge = done ? 'i' : 'q';
+      for (let c = 0; c < Wd; c++) {
+        const k = c / Wd, dy = Math.round(Math.sin(c / 4 - f / 7) * 2 * k), hh = Math.round(H - k * 3);
+        R(g, x + 2 + c, top + dy + Math.round(k * 1.5), 1, hh, body); R(g, x + 2 + c, top + dy + Math.round(k * 1.5) + hh - 1, 1, 1, edge);
+        if (c === Wd - 1 || (c > Wd - 4 && c % 2)) R(g, x + 2 + c, top + dy + 1, 1, hh - 2, edge);
+      }
+      const mx = x + 9, my = top + Math.round(Math.sin(7 / 4 - f / 7) * 2 * 7 / Wd) + 3;
+      if (done) { for (const [px, py] of [[0, 4], [1, 5], [2, 6], [3, 5], [4, 4], [5, 3], [6, 2], [7, 1]]) R(g, mx + px, my + py, 2, 2, '7'); }
+      else { g.fillStyle = PAL.l; for (const [px, py, w] of [[3, 0, 1], [3, 1, 1], [0, 2, 7], [1, 3, 5], [2, 4, 3], [1, 5, 2], [4, 5, 2], [0, 6, 1], [6, 6, 1]]) g.fillRect(mx + px, my + py, w, 1); }
+    };
+    for (const done of [0, 1]) for (let f = 0; f < 44; f++) cap(`cp${done}_${f}`, 48, 64, -8, -58, g => cpf(g, f, done));
+    for (const [n, c, done] of [['cpp_l', 'l', 0], ['cpp_m', 'm', 0], ['cpp_d', 'C', 1]]) cap(n, 48, 16, -24, -30, g => { R(g, -21, -30, 44, 11, '0'); R(g, -20, -29, 42, 9, done ? 'j' : 'r'); D.text('CHECK', 1, -28, c, { a: 'c' }); });
+    for (let s = 0; s < 3; s++) { const a = 0.3 + 0.2 * s; cap(`cpg${s}`, 32, 32, -16, -16, g => glow(g, 1, 0, 11, 'l', a)); }
+    cap('cpg_d', 32, 32, -16, -16, g => glow(g, 1, 0, 8, 'C', 0.35));
+    // the station gate (its bulbs chase: 3 steps)
+    for (let s = 0; s < 3; s++) cap(`gate${s}`, 96, 96, -48, -90, g => {
+      const x = 0, y = 0;
+      R(g, x - 40, y - 70, 6, 70, '1'); R(g, x + 34, y - 70, 6, 70, '1'); R(g, x - 39, y - 70, 4, 70, 'q'); R(g, x + 35, y - 70, 4, 70, 'q');
+      R(g, x - 46, y - 84, 92, 18, '1'); R(g, x - 45, y - 83, 90, 16, 'v');
+      for (let i = 0; i < 12; i++) { const on = (i + s) % 3 === 0; R(g, x - 44 + i * 8, y - 86, 3, 3, on ? 'l' : 'n'); }
+      D.text('STATION', x, y - 79, 'm', { a: 'c' });
+    });
+    // a broken rail's warning lamp (blinking)
+    for (const on of [0, 1]) cap(`gaplamp${on}`, 32, 48, -16, -40, g => { R(g, 0, -22, 2, 22, '9'); disc(g, 1, -24, 3, '1'); disc(g, 1, -24, 2, on ? 'p' : 'r'); if (on) { glow(g, 1, -24, 14, 'p', 0.55); R(g, 1, -25, 1, 1, '7'); } });
+    // a spark (a dot in each colour)
+    for (let i = 0; i < DOTC.length; i++) cap(`dot_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 1, DOTC[i]));
+    for (let i = 0; i < DOTC.length; i++) cap(`conf_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 2, 1, DOTC[i]));
+    for (let i = 0; i < DOTC.length; i++) cap(`confv_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 2, DOTC[i]));
+    // the fork sign
+    cap('sign', 32, 48, -16, -46, g => { R(g, 0, -34, 2, 34, '8'); R(g, -12, -46, 26, 14, '1'); R(g, -11, -45, 24, 12, 'm'); D.text('↑', -8, -43, '1', { sh: false }); D.text('↓', 4, -43, '1', { sh: false }); });
+  }
+  if (which === 'beam') {
+    // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
+    // width), drawn by the browser's own beamPix into its 320×240 canvas (lamp at 160, 120) and cut out
+    const o = { };
+    for (let b = 0; b < 10; b++) for (let q = 0; q <= 26; q++) {
+      const bat = 5 + b * 10, a = -0.72 + q * 0.04, len = 40 + bat * 0.9, h = (10 + bat * 0.08) * Math.PI / 180;
+      const bf = G.beamPix.call(o, 160, 120, a, len, h, 0.96, bat < 25, false, 240);
+      const x0 = bf.x - 160, y0 = bf.y - 120;
+      cap(`beam_${b * 27 + q}`, bf.w || 1, bf.h || 1, x0, y0, g => { g.drawImage(o._bc[0], bf.x, bf.y, bf.w, bf.h, x0, y0, bf.w, bf.h); });
+    }
+  }
+  return out;
+}
+
+// ---------------- in Node: the dither, the frames ----------------
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// see-through pixels become a dither of opaque ones (k: how far the opacity is scaled first)
+function ditherAlpha(d, w, h, k) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4, a = d[o + 3] * (k || 1);
+    d[o + 3] = a >= 250 ? 255 : a > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) * 16 ? 255 : 0;
+  }
+}
+// the beam's colours (256 steps from pale yellow to white, beamPix) onto one ramp of 15, so that every beam tile shares one
+// palette: the nearest of 15 colours spaced along the ramp's own path
+let RAMP = null;
+function rampBeam(d) {
+  if (!RAMP) {   // l → D → 7 (the light), m → l (a weak cell's warmer light): BB.PAL
+    const l = [255, 242, 122], D = [249, 246, 232], W = [255, 255, 255], m = [255, 210, 63], mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    RAMP = [];
+    for (let i = 0; i < 6; i++) RAMP.push(mix(l, D, i / 5));
+    for (let i = 1; i < 5; i++) RAMP.push(mix(D, W, i / 4));
+    for (let i = 0; i < 5; i++) RAMP.push(mix(m, l, i / 5));
+  }
+  for (let o = 0; o < d.length; o += 4) {
+    if (!d[o + 3]) continue;
+    let bi = 0, bd = Infinity; for (let i = 0; i < RAMP.length; i++) { const q = RAMP[i], e = (d[o] - q[0]) ** 2 + (d[o + 1] - q[1]) ** 2 + (d[o + 2] - q[2]) ** 2; if (e < bd) { bd = e; bi = i; } }
+    d[o] = RAMP[bi][0]; d[o + 1] = RAMP[bi][1]; d[o + 2] = RAMP[bi][2];
+  }
+}
+async function capture(p, which) {
+  const r = await p.evaluate(pageCaptures, which);
+  return r.map(f => {
+    const d = Buffer.from(f.d, 'base64');
+    if (f.name.startsWith('beam_')) rampBeam(d);
+    ditherAlpha(d, f.w, f.h); return Object.assign(f, { d });
+  });
+}
+module.exports = { capture, ditherAlpha };

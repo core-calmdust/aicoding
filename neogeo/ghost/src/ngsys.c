@@ -3,6 +3,7 @@
 #include "md.h"
 #include "spr.h"
 #include "gfx.h"
+#include "layer.h"
 
 volatile u16 vframe;
 u16 lag;
@@ -34,6 +35,7 @@ void rom_callback_VBlank(void) {
   vframe++;
   if (vflag) {   /* the main loop finished its frame: its sprites, palettes and fix cells go up now */
     spr_upload();
+    layers_upload();
     pal_upload();
     fix_upload();
     vflag = 0;
@@ -66,5 +68,6 @@ void ng_init(void) {
   REG_VRAMADDR = SCB3; for (i = 0; i < 512; i++) REG_VRAMRW = 0;
   fix_clear_now();
   spr_init();
+  layers_init();
 }
 void crash(void) { PALRAM[0x1FFF] = 0x4F00; for (;;) { } }

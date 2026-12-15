@@ -2,7 +2,7 @@
 | gcc's code for them (with the flags the Mega Drive game needs, build.sh) cost 3-4 times this. The layouts are spr.h's
 | SprCol (16 bytes: e.l, t0.w, x.w, y.w, n.b, fl.b, pal.b, pad) and gfx.h's NgFrame (12: c0.w nc.b idx.b ox.w oy.w w.w
 | h.w) and NgCol (10: dx.w dy.w n.w e.l).
-    .equ    MAXC, 380               | MAX_COLS
+    .equ    MAXC, 296               | MAX_COLS (spr.h)
     .text
 
 | void spr_frame(u16 f, s16 x, s16 y, u8 fl) / spr_frame_pal(..., u8 pal): a frame's columns into the list
@@ -295,4 +295,59 @@ spr_put:
 23: move.l  #-1, (%a2)+             | (their columns n..m-1 forgotten: shown again, they are written whole)
     dbra    %d0, 23b
 22: movem.l (%sp)+, %d2-%d7/%a2-%a6
+    rts
+
+| void lay_put(const LyP *p, const LyQ *q, u16 qn): the layers' half of the V-blank (layer.c). SCB3 of sprites 1..84
+| (slot word cs + the layer's y word), SCB4 (from slot 0's word, 16 px a slot, back 21 columns where the strip's left
+| column is), then the queued columns (LyQ: e.l, a.w, n-1.w; 8 bytes). LyP: cs.l y7.w xw.w d.w pad.w (12 bytes).
+    .globl  lay_put
+lay_put:
+    movem.l %d2-%d4/%a2-%a4, -(%sp) | (arguments 28 further)
+    lea     0x3C0000, %a2
+    lea     2(%a2), %a3
+    move.w  #1, 4(%a2)
+    move.l  28(%sp), %a4
+    move.w  #0x8201, (%a2)
+    moveq   #3, %d3
+1:  move.l  (%a4), %a0
+    move.w  4(%a4), %d1
+    moveq   #20, %d0
+2:  move.w  (%a0)+, %d2
+    add.w   %d1, %d2
+    move.w  %d2, (%a3)
+    dbra    %d0, 2b
+    lea     12(%a4), %a4
+    dbra    %d3, 1b
+    move.l  28(%sp), %a4
+    move.w  #0x8401, (%a2)
+    moveq   #3, %d3
+    move.w  #0x800, %d4
+3:  move.w  6(%a4), %d1
+    moveq   #20, %d0
+    sub.w   8(%a4), %d0             | 20 - d slots before the wrap, then d
+    bmi.s   6f
+4:  move.w  %d1, (%a3)
+    add.w   %d4, %d1
+    dbra    %d0, 4b
+6:  sub.w   #0xA800, %d1            | (21 columns: 336 px)
+    move.w  8(%a4), %d0
+    subq.w  #1, %d0
+    bmi.s   7f
+5:  move.w  %d1, (%a3)
+    add.w   %d4, %d1
+    dbra    %d0, 5b
+7:  lea     12(%a4), %a4
+    dbra    %d3, 3b
+    move.l  32(%sp), %a1
+    move.w  38(%sp), %d2
+    subq.w  #1, %d2
+    bmi.s   9f
+8:  move.l  (%a1)+, %a0
+    move.w  (%a1)+, (%a2)
+    move.w  (%a1)+, %d0
+10: move.w  (%a0)+, (%a3)
+    move.w  (%a0)+, (%a3)
+    dbra    %d0, 10b
+    dbra    %d2, 8b
+9:  movem.l (%sp)+, %d2-%d4/%a2-%a4
     rts

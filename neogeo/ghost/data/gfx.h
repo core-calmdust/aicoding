@@ -5,13 +5,141 @@
 typedef struct { u8 r0, n; const u16 *e; } LCol;   /* a layer's 16 px column: n tiles from row r0, e = (tile, attr) × n */
 typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; } ThemeArt;
 typedef struct { const LCol *c; u16 nc; s16 x0; } RailArt;
+#define HE_TOP_ONEUP 0
+#define HE_TOP_LIVES 1
+#define HE_TOP_MID0 2
+#define HE_TOP_MID1 3
+#define HE_TOP_TIME 4
+#define HE_TOP_GHOSTS 5
+#define HUD_TOP_N 49
+#define HE_TUT_TUTW 0
+#define HE_TUT_LESSON 1
+#define HE_TUT_DOTS 2
+#define HUD_TUT_N 57
+#define HE_BOT_BAR 0
+#define HE_BOT_BATW 1
+#define HE_BOT_GAUGE 2
+#define HE_BOT_TICKET 3
+#define HE_BOT_SPEEDW 4
+#define HE_BOT_SPEED 5
+#define HE_BOT_PROG 6
+#define HUD_BOT_N 80
+typedef struct { u16 ci, w0; u8 el[3]; u16 st[3]; } HudCell;   /* a fix cell (row << 6 | col) the HUD draws: word w0 + Σ state[el] × st */
+extern const u16 HUD_W[]; extern const HudCell *const HUD_BAR[3];
+extern const u16 FONT_TOP[], FONT_BOTU[], FONT_BOTL[];   /* "0123456789:/ " */
+#define FIX_HUDPAL 0
+#define FIXP_M 2
+#define FIXP_8 3
+#define FIXP_S 4
 extern const ThemeArt TH_ART[]; extern const RailArt RAIL_ART[];
 #define BG_PAL0 128
 #define BG_NPAL 127
 extern const u16 NG_PAL[4096];
-typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;
-typedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;
+typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;   /* a 16 px column: n tiles, e = (tile, attr) × n */
+typedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;   /* idx: raw-index tiles (text), take a palette when drawn */
 extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_FRAME[];
+#define F_ST_LUMI 0
+#define F_ST_LUMI_BLINK 25
+#define F_ST_LUMI_JUMP 50
+#define F_ST_LUMI_JUMP_BLINK 75
+#define F_ST_LUMI_OUCH 100
+#define F_ST_LUMI_CHEER 125
+#define F_ST_LUMI_FULL 150
+#define F_CART0 175
+#define F_CART1 200
+#define F_STO 225
+#define F_CTO 295
+#define F_ARM0 365
+#define F_ARM1 392
+#define F_HEAD 419
+#define F_G_SHEET 422
+#define F_G_SHEET_LIT 424
+#define F_GA_SHEET 425
+#define F_GL_SHEET 429
+#define F_GC_SHEET 430
+#define F_G_POP 445
+#define F_G_POP_LIT 447
+#define F_GA_POP 448
+#define F_GL_POP 452
+#define F_GC_POP 453
+#define F_G_IMP 468
+#define F_G_IMP_LIT 470
+#define F_GA_IMP 471
+#define F_GL_IMP 475
+#define F_GC_IMP 476
+#define F_G_PEEK 491
+#define F_G_PEEK_LIT 493
+#define F_GA_PEEK 494
+#define F_GL_PEEK 498
+#define F_GC_PEEK 499
+#define F_G_BAL 514
+#define F_G_BAL_LIT 515
+#define F_GA_BAL 516
+#define F_GL_BAL 520
+#define F_GC_BAL 521
+#define F_G_SPLASH 536
+#define F_G_SPLASH_LIT 538
+#define F_GA_SPLASH 539
+#define F_GL_SPLASH 543
+#define F_GC_SPLASH 544
+#define F_G_COMET 559
+#define F_G_COMET_LIT 560
+#define F_GA_COMET 561
+#define F_GL_COMET 565
+#define F_GC_COMET 566
+#define F_G_FRAME 581
+#define F_G_FRAME_LIT 583
+#define F_GA_FRAME 584
+#define F_GL_FRAME 588
+#define F_GC_FRAME 589
+#define F_G_SPIDER 604
+#define F_G_SPIDER_LIT 606
+#define F_GA_SPIDER 607
+#define F_GL_SPIDER 611
+#define F_GC_SPIDER 612
+#define F_RING4 627
+#define F_RING5 651
+#define F_RING6 675
+#define F_RING8 699
+#define F_PEEK_SH 723
+#define F_PEEK_EYES 724
+#define F_SPL_R 725
+#define F_SPL_EYES 770
+#define F_COMET_T 771
+#define F_BLN0 779
+#define F_BLN1 784
+#define F_SITTER 789
+#define F_SITTER_EYES 790
+#define F_THREAD 791
+#define F_IT_TICKET 792
+#define F_IT_BATGLOW 794
+#define F_IT_BATTERY 798
+#define F_IT_CANDY 799
+#define F_IT_APPLE 800
+#define F_CP0 801
+#define F_CP1 845
+#define F_CPP_L 889
+#define F_CPP_M 890
+#define F_CPP_D 891
+#define F_CPG 892
+#define F_CPG_D 895
+#define F_GATE 896
+#define F_GAPLAMP 899
+#define F_DOT 901
+#define F_CONF 919
+#define F_CONFV 937
+#define F_SIGN 955
+#define F_BEAM 956
+#define F_POPW 1226
+#define F_CHAINX 1239
+#define F_DPAIR 1250
+#define F_DSING 1350
+#define F_EXCL 1360
+#define N_FRAMES 1361
+#define TXPAL0 16
+#define ACTPAL0 32
+#define TXC "7mxCphls8n2qrj9B"
+#define DOTC "7mxCphls8n9BFtqwyz"
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif

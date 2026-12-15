@@ -5,9 +5,13 @@
 #define REG_SOUND (*(volatile u8 *)0x320000)
 static u8 cur = 0xFF;
 static void send(u8 b) {
+#ifdef NOSND
+  (void)b; return;
+#else
   u8 r0 = REG_SOUND; u16 n;
   REG_SOUND = b;
   for (n = 0; n < 3000 && REG_SOUND == r0; n++) { }
+#endif
 }
 void snd_init(void) { u16 n; for (n = 0; n < 60000 && !(REG_SOUND & 0x80); n++) { } }   /* the Z80 says it is ready */
 void snd_vblank(void) { }
