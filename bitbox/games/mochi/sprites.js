@@ -1315,6 +1315,9 @@ put('king1', `
 .....11DDDDDDDDDDDDDDDDDD11.....
 .......111DDDDDDDDDDDD111.......
 ..........111111111111..........`);
+// THE END's King, drawn big beside the usu (screens.js pound): without the stick at his left
+// (こあ2 2026-12-15「大王に手みたいなのがついてる（左側）のは不要かも（元絵にもない）」)
+for (const k of ['king0', 'king1']) S[k + '_e'] = S[k].map((r, y) => y >= 15 && y <= 20 ? '....' + r.slice(4) : y === 21 ? '.1111DD' + r.slice(7) : y >= 22 && y <= 24 && r[1] === 'e' ? r[0] + 'D' + r.slice(2) : r);
 // the Mochi King's contract (契約書), 48x36 drawn at s:2 in the story: rollers, red frame, title, script, his seal and the line for the paw (こあ 2026-12-11「契約書の解像度感を上げて書き込みを増やして」)
 put('contract', `
 111111111111111111111111111111111111111111111111

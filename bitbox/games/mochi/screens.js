@@ -416,7 +416,7 @@ const SCR = {
   goldClouds(t, layer) {
     const SC = window.MochiScenery;
     const L = layer ? [[0, 72, 16, 5], [130, 64, 15, 17], [250, 76, 17, 29]] : [[20, 88, 22, 41], [170, 96, 24, 53], [310, 84, 21, 67]];
-    const pal = layer ? ['n', 'm', 'l', 'D'] : ['o', 'n', 'm', 'l'], v = layer ? 0.3 : 0.15, y0 = layer ? 152 : 142;
+    const pal = layer ? ['F', 'm', 'l', 'D'] : ['3', 'F', 'E', 'l'], v = layer ? 0.3 : 0.15, y0 = layer ? 152 : 142;
     L.forEach(([x, w, h, seed], i) => {
       const cv = SC.nightCloud(w, h, seed, pal, i & 1 ? -1 : 1), span = 320 + w + 40;
       const xx = ((x + t * v) % span + span) % span - w - 20;
@@ -433,7 +433,7 @@ const SCR = {
     const c = (t + N - SCR.POUND0) % N, n = Math.floor((t + N - SCR.POUND0) / N);   // c 0 = the blow
     const ease = (a, b, k) => a + (b - a) * k, io = k => k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
     // the swing: angle of the handle from her paws (0 = pointing right), and where her paws are
-    const TH0 = -0.13, TH1 = -2.4, G0 = [70.5, 57], G1 = [66.5, 55];
+    const TH0 = -0.13, TH1 = -2.4, G0 = [67.5, 57], G1 = [63.5, 55];
     let th, gk;
     if (c < 5) th = TH0;
     else if (c < 11) th = ease(TH0, -0.55, ((c - 5) / 6) ** 2);                     // heaves it off the clinging mochi
@@ -446,18 +446,18 @@ const SCR = {
     const dx = Math.cos(th), dy = Math.sin(th), Lh = 14.5, hx = gx + dx * Lh, hy = gy + dy * Lh;
     const hit = c < 5 || c >= 46, squash = c < 3 ? 1 : c < 5 ? 0.6 : 0;
     // the mochi's state: fresh from the fold (a high dome with a crease) until the blow, then pressed flat
-    const UX = 83, RIM = 60, folded = c >= 29 && c < 46, grains = Math.max(0, 6 - n);
+    const UX = 80, RIM = 60, folded = c >= 29 && c < 46, grains = Math.max(0, 6 - n);
     // the King: behind the usu on the right, his paw in the bucket, then folding the mochi
-    const KX = 97, KY = 50;
-    D.spr(c >= 22 && c < 34 ? 'king1' : 'king0', KX * 2, KY * 2 + 2 + ((t >> 4) & 1));
+    const KX = 90, KY = 34;   // (at the sprites' s:2, like Tsukimi: こあ2 2026-12-15「大王を大きくしたい」)
+    D.spr(c >= 22 && c < 34 ? 'king1_e' : 'king0_e', KX * 2, KY * 2 + 2 + ((t >> 4) & 1) * 2, { s: 2 });
     // the bucket of water (temizu) at his feet, and the rabbit
-    const BX = 96, BY = 66;   // a small wooden pail, nearer than the King, at his feet
+    const BX = 91, BY = 66;   // a small wooden pail, nearer than the King, at his feet
     A(BX, BY, 8, 1, '1'); A(BX, BY + 1, 1, 5, '1'); A(BX + 7, BY + 1, 1, 5, '1'); A(BX + 1, BY + 5, 6, 1, '1');
     A(BX + 1, BY + 1, 6, 4, 'd'); A(BX + 1, BY + 1, 2, 4, 'c'); A(BX + 5, BY + 1, 2, 4, 'e'); A(BX + 1, BY + 2, 6, 1, 'f'); A(BX + 1, BY + 4, 6, 0.5, 'f');
     A(BX + 1, BY, 6, 1, 'y'); A(BX + 2, BY, 2, 1, 'x');
     const back = th < -1.7;   // the kine over her shoulder goes behind her head
     if (back) this.kine(hx, hy, th);
-    D.spr(hit && c < 4 ? 'py_pound1' : 'py_pound', 52 * 2 - (gk > 0.6 ? 2 : 0), 50 * 2 + (c < 4 ? 2 : 0), { s: 2 });
+    D.spr(hit && c < 4 ? 'py_pound1' : 'py_pound', 49 * 2 - (gk > 0.6 ? 2 : 0), 50 * 2 + (c < 4 ? 2 : 0), { s: 2 });
     // the usu: a wooden mortar, a little nearer than she is (its foot lower), a hollow full of mochi
     this.usu(UX, RIM);
     this.mochi(UX, RIM, c, squash, folded, grains, hx, hy, th);
@@ -485,11 +485,17 @@ const SCR = {
     const lit = (ax * -0.6 + ay * -0.8) > 0 ? 1 : -1, litH = (dx * -0.6 + dy * -0.8) > 0 ? 1 : -1;
     for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
       const px = x + 0.5 - hx, py = y + 0.5 - hy, u = px * ax + py * ay, v = px * dx + py * dy;   // u along the head, v along the handle
-      if (Math.abs(u) <= HL && Math.abs(v) <= HR) {
-        const edge = Math.abs(u) > HL - 1 || Math.abs(v) > HR - 1;
+      // the head: a round log — its ends bulge a little (the end grain is a shallow dome), its corners are rounded, and
+      // across it the light runs highlight / body / shade / reflected rim (こあ2 2026-12-15「横杵に丸みを出せる？」)
+      const q = v / HR, end = HL - 0.9 * q * q, au = Math.abs(u), av = Math.abs(v);
+      if (au <= end && av <= HR) {
+        const edge = au > end - 1 || av > HR - 1;
         if (edge) { put(x, y, '1', 2); continue; }
-        const face = Math.abs(u) > HL - 2.2, w = -v * litH / HR;   // the lit side of the log
-        put(x, y, face ? (Math.abs(v) < 1 ? 'b' : 'c') : w > 0.35 ? 'c' : w > -0.35 ? 'd' : 'e', 3); continue;
+        const w = -q * litH, face = au > end - 2.1;
+        if (face) put(x, y, w > 0.3 ? 'G' : w > -0.45 ? 'c' : 'd', 3);                     // the end grain, lit like a dome
+        else if (au > end - 3 && au <= end - 2.1) put(x, y, w > 0.3 ? 'c' : 'e', 3);       // the dark ring where the bark is cut
+        else put(x, y, w > 0.55 ? 'G' : w > 0.18 ? 'c' : w > -0.5 ? 'd' : w > -0.8 ? 'e' : 'd', 3);
+        continue;
       }
       // the handle (v from -17.5 to the head), 2 wide
       if (v < -HR + 0.5 && v > -17.5 && Math.abs(u) < 1.9) put(x, y, Math.abs(u) > 1.05 ? '1' : u * lit * -1 > 0 ? 'G' : 'c', 1);
@@ -547,7 +553,7 @@ const SCR = {
   },
   // the King's paw (art px) for this frame of the pounding, or null: dipped in the bucket, then into the usu to fold, then home
   turnPaw(c, bx, by, ux, rim) {
-    const HOME = [99, 61], DIP = [bx + 3, by], IN = [ux + 3, rim - 2], OUT = [ux - 4, rim - 3];
+    const HOME = [bx + 4, by - 9], DIP = [bx + 3, by], IN = [ux + 3, rim - 2], OUT = [ux - 4, rim - 3];
     const L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     if (c < 14 || c >= 38) return null;
     let p, wet = c >= 18;
