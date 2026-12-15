@@ -188,6 +188,25 @@ const looks = {
       K.big(PUSH, w / 2 + 5, py, Object.assign({ a: 'c' }, ps));
     }
   },
+  // PANCAKE TOWER (640×480, drawn here at 320×240 and doubled) — the café's awning: pink and cream stripes ending in
+  // scallops over a cream band, DEMONSTRATION in batter gold with a brown rim and syrup dripping off the band;
+  // PUSH START on a little order slip with a red top
+  pancake(w, h, t) {
+    const st = { s: 2, fill: ['l', 'n'], sh: 'e', sd: 1 }, tw = K.w(WORD, st), bw = tw + 28, bh = 22, x = (w - bw) >> 1, y = 26;
+    put(bake('pancake-awning', bw, bh + 16, () => {
+      R(0, 0, bw, 8, '1'); for (let xx = 1; xx < bw - 1; xx += 8) { R(xx, 1, 4, 6, 't'); R(xx + 4, 1, 4, 6, 'D'); }
+      for (let xx = 1; xx < bw - 1; xx += 8) { R(xx, 7, 4, 2, 't'); R(xx + 1, 9, 2, 1, 't'); R(xx + 4, 7, 4, 2, 'D'); R(xx + 5, 9, 2, 1, 'D'); }
+      R(0, 10, bw, bh, '1'); R(1, 11, bw - 2, bh - 2, 'D'); R(1, 11, bw - 2, 1, 'a');
+      // syrup over the bottom edge
+      for (const [dx, dl] of [[6, 5], [19, 9], [bw - 30, 7], [bw - 12, 4], [bw >> 1, 3]]) { R(dx, 10 + bh - 2, 5, 2, 'd'); R(dx + 1, 10 + bh, 3, dl, 'd'); R(dx + 1, 10 + bh + dl, 2, 1, 'e'); R(dx + 1, 10 + bh - 1, 1, 1, 'n'); }
+    }), x, y - 10);
+    K.big(WORD, w / 2, y + 5, Object.assign({ a: 'c' }, st));
+    if (blink(t)) {
+      const ps = { s: 1, fill: ['q'], sh: 'D', sd: 0 }, pw = K.w(PUSH, ps), py = h - 26, sx = (w - pw) / 2 - 8;
+      put(bake('pancake-slip', pw + 16, 16, (W2, H2) => { R(0, 0, W2, H2, '1'); R(1, 1, W2 - 2, H2 - 2, 'D'); R(1, 1, W2 - 2, 3, 'q'); R(3, H2 - 4, W2 - 6, 1, 'x'); }), sx, py - 5);
+      K.big(PUSH, w / 2, py, Object.assign({ a: 'c' }, ps));
+    }
+  },
   // CONVOY KING (TATE) — a green highway guide sign on a steel gantry over the road, white reflective letters and border;
   // PUSH START on a yellow-and-black hazard board
   convoy(w, h, t) {
