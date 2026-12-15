@@ -8,8 +8,11 @@
 const { D, IN, rng } = BB;
 const Ph = window.GhostPhys, ST = window.GhostStages;
 BB.defSprites(window.GhostSprites);
-// ghost-count tiers: [ghosts caught in the stage, the bonus that tier adds at the station]
-const GTIERS = [[10, 1000], [20, 2000], [30, 3000], [40, 4000], [50, 5000]];
+// ghost-count tiers: [share of the stage's ghosts caught, the bonus that tier adds at the station]. ★5 is every ghost of
+// the stage (こあ 2026-12-15「各ステージおばけを全部倒したら星5」→「全ステージそのスタイルで」); a ghost counts once,
+// however often it is caught again after a miss, and the boss's own ghosts and ARCADE's extra peekaboos are not in it
+const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
+const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
 const PAL = BB.PAL;
 const AIM = { u: -0.72, n: -0.2, d: 0.32 };
@@ -576,7 +579,7 @@ const G = {
   loadStage(fresh) {
     const S = this.S;
     this.L = S.tut ? ST.buildTut(S.tut.i) : S.bonusRun ? ST.buildBonus() : ST.build(S.stage); ST.setSpeeds(this.L, S.tut || S.bonusRun ? 1 : S.round, this.easy());
-    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
+    if (fresh) { S.got = this.L.items.map(() => 0); S.cp = -200; S.cpi = 0; S.tickets = 0; S.caught = 0; S.uniq = 0; S.gotG = new Array(this.L.total || 0).fill(0); S.miss = 0; S.boss = null; S.bat = 100; S.tPlay = 0; }
     if (S.tut) {   // a lesson starts at once, its music running on
       const d = ST.TUT[S.tut.i]; S.bat = d.bat != null ? d.bat : 100; this.spawnAt(S.cp); S.bat = d.bat != null ? d.bat : 100;
       Object.assign(S.tut, { ok: 0, okT: 0, c: 0, bat: 0 }); S.mode = 'intro'; S.t = 70; S.stageF = S.frame; if (this.onTut) this.onTut(); return;
@@ -602,7 +605,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 40000 : 60000; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 80000 : 100000; /* 20000, 100000, then every 100000 (こあ 2026-12-15「60000エブリだと多いかも、100000とか」) */ Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
@@ -661,7 +664,7 @@ const G = {
     });
     if (S.tchainT > 0) S.tchainT--;
     // ghost waves
-    while (S.wi < L.waves.length && L.waves[S.wi][0] < S.cam.x + 340) { this.spawnWave(L.waves[S.wi]); S.wi++; }
+    while (S.wi < L.waves.length && L.waves[S.wi][0] < S.cam.x + 340) { this.spawnWave(L.waves[S.wi], L.gi0 && L.gi0[S.wi]); S.wi++; }
     if (S.gm === 'arcade' && !S.boss && !S.bonusRun && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
     // the boss
     if (L.boss && !S.boss && C.x >= L.bossX) this.bossStart();
@@ -694,8 +697,8 @@ const G = {
     for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) { o.x += dx; if (o.lx != null) o.lx += dx; }
     if (S.boss && S.boss.wx != null) S.boss.wx += dx;
   },
-  spawnWave(w) {
-    const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y;
+  spawnWave(w, gi) {   // gi: the stage's number of the wave's first ghost (L.gi0), for the ★ count; none for extras
+    const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y, n0 = S.gh.length;
     const ex = S.cam.x + 336;
     if (k === 'sheet') S.gh.push({ k, x: ex + ((o && o.dx) || 0), y, by: y, t: 0, cap: 0, ph: o && o.fix ? (x % 7) : rng(S) * 6, sp, fix: o && o.fix });
     else if (k === 'pop') { const n = (o && o.n) || 4; S.pack = (S.pack || 0) + 1; for (let i = 0; i < n; i++) S.gh.push({ k, x: ex + i * 16, y, by: y, t: -i * 8, cap: 0, i, pack: S.pack, n, sp }); }
@@ -708,6 +711,7 @@ const G = {
       if (ry == null) return;
       S.gh.push({ k, x: ix, y: ry, t: 0, cap: 0, st: 'sit', vy: 0, sp });
     }
+    if (gi != null) for (let i = n0; i < S.gh.length; i++) S.gh[i].gi = gi + i - n0;
   },
   // the cart's box and the lamp
   cartBox() { const C = this.S.C; return { x0: C.x - 14, x1: C.x + 16, y0: C.y - 26, y1: C.y - 2 }; },
@@ -773,8 +777,12 @@ const G = {
     const pts = D0.pts * mult; this.addScore(pts, g.x, g.y - 12, mult >= 4 ? 'm' : '7');
     S.pops.push({ x: g.x, y: g.y - 22, t: 40, n: 'GOTCHA!', c: 'x' });
     S.bat = Math.min(100, S.bat + (S.bonusRun ? 7 : 4)); S.caught++;
-    // ghost-count tiers: every 10 ghosts in a stage raises the bonus paid at the station (shown now, paid in the tally)
-    if (!S.tut && !S.bonusRun) { const tr = GTIERS.find(t => t[0] === S.caught); if (tr) { S.tierFx = { n: tr[0], p: tr[1], f: S.frame }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); } }
+    // ghost-count tiers: each fifth of the stage's ghosts raises the bonus paid at the station (shown now, paid in the tally)
+    if (!S.tut && !S.bonusRun && g.gi != null && S.gotG && !S.gotG[g.gi]) {
+      S.gotG[g.gi] = 1; S.uniq++;
+      const k = GTIERS.findIndex((t, i) => tierN(this.L, i) === S.uniq && (i === 0 || tierN(this.L, i - 1) < S.uniq));
+      if (k >= 0) { S.tierFx = { k, p: GTIERS[k][1], f: S.frame }; Chip.sfx('tier'); this.sparks(g.x, g.y, 24, 'm'); }
+    }
     if (S.tut) { const d = ST.TUT[S.tut.i]; if (!d.kind || d.kind === g.k) S.tut.c++; }
     Chip.sfx('catch' + Math.min(4, S.chain - 1));
     this.sparks(g.x, g.y, 10, 'l');
@@ -1190,7 +1198,7 @@ const G = {
     const rows = [['TICKETS', S.tickets, 100], ['GHOSTS', S.caught, 50], ['BATTERY', Math.round(S.bat), 10]];
     const sec = Math.floor((S.tPlay || 0) / 60), left = Math.max(0, this.par() - sec);
     if (left > 0) rows.push(['TIME BONUS', left, 200]);
-    const tiers = GTIERS.filter(t => S.caught >= t[0]);
+    const tiers = GTIERS.filter((t, i) => (S.uniq || 0) >= tierN(this.L, i));
     if (tiers.length) rows.push(['GHOST BONUS', 1, tiers.reduce((a, t) => a + t[1], 0), tiers.length]);
     if (!S.miss) rows.push(['NO MISS', 1, 5000]);
     return { rows, i: 0, sh: 0 };
@@ -2202,12 +2210,12 @@ const G = {
     else { D.text('HI-SCORE', 160, 0, 'x', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     if (!S.bonusRun) { const over = (S.tPlay || 0) >= this.par() * 60; D.text('TIME', 226, 0, 'l'); D.text(this.clock(S.tPlay || 0), 226, 8, over ? '8' : '7'); }
     const tf = S.tierFx && S.frame - S.tierFx.f < 120 ? S.frame - S.tierFx.f : -1;
-    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : String(S.caught).padStart(3, '0'), 312, 8, tf >= 0 && (tf >> 2) & 1 ? 'm' : '7', { a: 'r' });
+    D.text('GHOSTS', 312, 0, 'C', { a: 'r' }); D.text(S.bonusRun ? (S.caught - S.caught0) + '/' + L.total : (S.uniq || 0) + '/' + L.total, 312, 8, tf >= 0 && (tf >> 2) & 1 ? 'm' : '7', { a: 'r' });
     // a ghost-count tier reached: a plaque drops under the HUD, its stars show how far up the ladder this stage is
     if (tf >= 0 && S.mode === 'play') {
-      const yy = 18 + Math.min(0, tf - 8) * 3 + (tf > 104 ? (tf - 104) * -3 : 0), w = 168, x = 160 - w / 2, k = GTIERS.findIndex(t => t[0] === S.tierFx.n);
+      const yy = 18 + Math.min(0, tf - 8) * 3 + (tf > 104 ? (tf - 104) * -3 : 0), w = 168, x = 160 - w / 2, k = S.tierFx.k;
       D.rect(x, yy, w, 28, '0'); D.frame(x, yy, w, 28, (tf >> 3) & 1 ? 'm' : 'n');
-      D.text(S.tierFx.n + ' GHOSTS!', x + 8, yy + 5, 'C');
+      D.text(k === GTIERS.length - 1 ? 'ALL GHOSTS!' : Math.round(GTIERS[k][0] * 100) + '% GHOSTS!', x + 8, yy + 5, 'C');
       for (let i = 0; i < GTIERS.length; i++) D.text('★', x + w - 48 + i * 8, yy + 5, i <= k ? 'm' : '9');
       D.text('STATION BONUS +' + S.tierFx.p, 160, yy + 16, (tf >> 2) & 1 ? 'l' : '7', { a: 'c' });
     }
