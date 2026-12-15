@@ -52,6 +52,28 @@ const CFG = {
   // ground), stomp what can be stomped, dive (↓) through the open drops
   flare: { seg: 16, moves: [[[R, 16]], [[L, 16]], [[0, 16]], [[R | A, 12], [R, 4]], [[L | A, 12], [L, 4]], [[A, 12], [0, 4]], [[R | A, 5], [R, 11]], [[L | A, 5], [L, 11]], [[B, 3], [0, 13]], [[R | B, 3], [R, 13]], [[L | B, 3], [L, 13]], [[D, 16]], [[R | D, 16]], [[L | D, 16]], [[D | A, 4], [0, 12]]], fit: 'score', press: 20,
     fx: 'return S.P ? S.P.y * 25 + (S.hearts || 0) * 2000 : 0;' },   // the deeper the better, and unhurt
+  // SNOWBALL FRONT (gun shooter): not a search — a pilot plays it, frame by frame, with the lever and the buttons only
+  // (pilot: (S, g, i, prev, mem) → the mask to hold next frame): steer the sight to the nearest snowman (pulsing the lever
+  // when close, so it does not overshoot), throw when on him, duck when a ball is about to land or the hand is empty
+  snow: { pilot: `
+    const L = 1, R = 2, U = 4, D = 8, A = 16, B = 32;
+    if (S.mode !== 'play') return i % 15 === 0 ? A : 0;
+    if (S.adv) return 0;
+    const live = S.acts.filter(a => !a.dead && a.st !== 'die' && a.k !== 'B');
+    const danger = S.eshots.some(e => !e.dead && e.T - e.t < 16 && g.eshotScr(e).z < 1.5);
+    if (danger || S.ammo < 1 || (S.ammo < 4 && !live.length && !S.boss)) return B;
+    let t = null, bz = 1e9;
+    for (const a of live) { const b = g.box(a); if (!b) continue; const z = a.k === 'I' ? a.z - 3 : a.z; if (z < bz) { bz = z; t = [(b.x0 + b.x1) / 2, b.y0 * 0.4 + b.y1 * 0.6]; } }
+    if (!t && S.boss && window.SnowBosses) {
+      if (!mem.bt || i - mem.at > 12) { mem.at = i; mem.bt = null; for (let y = 60; y < 400 && !mem.bt; y += 12) for (let x = 20; x < 620; x += 12) if (SnowBosses.hitTest(g, S.boss, x, y)) { mem.bt = [x, y + 10]; break; } }
+      t = mem.bt;
+    }
+    if (!t) return 0;
+    const dx = t[0] - S.cx, dy = t[1] - S.cy, near = Math.abs(dx) < 34 && Math.abs(dy) < 34;
+    let m = 0;
+    if (!near || i % 2) { if (dx > 7) m |= R; else if (dx < -7) m |= L; if (dy > 7) m |= D; else if (dy < -7) m |= U; }
+    if (Math.abs(dx) < 13 && Math.abs(dy) < 13 && !(prev & A)) m |= A;
+    return m;` },
 };
 
 function serve() {
@@ -150,6 +172,28 @@ function search(o) {
   return { frames: rle(done.a.slice(0, cut)), show, len: cut - show, full: done.a.length - show, cleared: !!done.cleared, sims };
 }
 
+// a game with a pilot (CFG.<id>.pilot): played frame by frame, the buttons written down as it goes
+function pilot(o) {
+  const { cfg, len, dice } = o, gm = BBX.game, fn = new Function('S', 'g', 'i', 'prev', 'mem', cfg.pilot), mem = {};
+  const OUT = ['dying', 'miss', 'gameover', 'continue', 'entry', 'ending'];
+  const F = [[0, 1]]; let show = -1, lives = null, lost = -1, clear = false, m = 0;
+  BB.demo.sim(gm, { frames: F, dice }, 20000, (S, i, g) => {
+    if (show < 0 && S.mode === 'play') show = i + 1;
+    if (show >= 0 && i >= show) {
+      if (lives == null) lives = S.lives;
+      if (OUT.includes(S.mode) || S.lives < lives) { lost = i - show; return false; }
+      if (S.mode === 'clear') { clear = true; return false; }
+      if (i - show >= len) return false;
+    }
+    m = fn(S, g, i, m, mem); F.push([m, 1]);
+  });
+  if (show < 0) return { err: 'never reached play' };
+  if (lost >= 0) return { err: 'the pilot lost a life at frame ' + lost };
+  const r = []; for (const [k] of F) { if (r.length && r[r.length - 1][0] === k) r[r.length - 1][1]++; else r.push([k, 1]); }
+  const n = F.length - show;
+  return { frames: r, show, len: n, full: n, cleared: clear, sims: 1 };
+}
+
 function check(o) {
   const gm = BBX.game, R = BB.demo.REC[gm.id] || [], OUT = ['dying', 'miss', 'gameover', 'continue', 'entry', 'ending'], out = [];
   for (const rec of R) {
@@ -185,7 +229,7 @@ function check(o) {
     }
     const cfg = CFG[id]; if (!cfg) { console.log(id + ': no CFG'); bad++; return; }
     const t0 = Date.now();
-    const r = await p.evaluate(search, { cfg, len: +(arg('--len') || 1320), dice: +(arg('--seed') || 1), beamW: +(arg('--beam') || 10), look: +(arg('--look') || 48) });
+    const r = await p.evaluate(cfg.pilot ? pilot : search, { cfg, len: +(arg('--len') || 1320), dice: +(arg('--seed') || 1), beamW: +(arg('--beam') || 10), look: +(arg('--look') || 48) });
     if (r.err) { console.log(id + ': ' + r.err, r.sims); bad++; return p.close(); }
     const rec = { gm: 'normal', dice: +(arg('--seed') || 1), show: r.show, len: r.len, frames: r.frames };
     const file = path.join(__dirname, '../bitbox/games', id, 'demo.js');

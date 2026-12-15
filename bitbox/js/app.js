@@ -38,7 +38,7 @@ function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
-  BB.TF.setLang(lang, 3);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
+  BB.TF.setLang(lang, 4);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b; $('padAim').dataset.t = PADL.aim || PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -478,7 +478,8 @@ function artFor(e) {
   };
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
-    alpha: e.pre ? 'pre' : e.alpha ? 'alpha' : false,   // games.js pre / alpha: the PRE-ALPHA / ALPHA mark on its cabinet (js/alpha.js)
+    alpha: e.pre ? 'pre' : e.alpha ? 'alpha' : false,
+    gun: !!e.gun,   // games.js gun: a gun cabinet (the blaster in its holster, one big button: cabinet3d.js)   // games.js pre / alpha: the PRE-ALPHA / ALPHA mark on its cabinet (js/alpha.js)
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
     // and its print fonts and pictures have arrived. A game not being loaded is printed with the stand-ins at once)
