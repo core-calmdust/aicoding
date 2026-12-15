@@ -108,7 +108,7 @@ def title_screen(ja):
         p.disc(128, 64, 38, rgb(0x30))
         for (x, y, r) in ((108, 93, 4), (146, 92, 4), (134, 99, 2), (121, 98, 2)): p.disc(x, y, r, rgb(0x37))
         lattr, _ = logo(p, ja)
-        p.text('DANGO COLLECTOR', 129, 85, rgb(0x0F), 1, 'c'); p.text('DANGO COLLECTOR', 128, 84, rgb(0x27), 1, 'c')
+        p.text('DANGO COLLECTOR', 129, 73, rgb(0x0F), 1, 'c'); p.text('DANGO COLLECTOR', 128, 72, rgb(0x27), 1, 'c')
         # the language switch (SELECT > ENGLISH / JAPANESE, こあ 2026-12-11) is written by the ROM in the font (screens.s
         # title_hi): the lower halves of both languages are then the same picture and share their CHR banks
         # Pyon's hands go up and down with Kurobane's blink (kf, the arcade's (t >> 4) & 1)
