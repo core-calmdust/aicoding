@@ -534,8 +534,8 @@ const G = {
     const g = D.g, cols = ['y', 'z', 'A'];
     for (let y = 0; y < SH; y += 16) {
       const q = clamp((cam + y) / Ht, 0, 1), f = Math.min(1, q * 1.6) * (cols.length - 1), i = Math.min(cols.length - 1, Math.floor(f)), j = Math.min(cols.length - 1, i + 1), k = f - i;
-      D.rect(0, y, SW, 16, cols[i]); if (j !== i) K.dith(0, y, SW, 16, cols[j], k * 16);
-      const dk = clamp((q - 0.55) / 0.45, 0, 1) * 7 + (dark || 0) * 8; if (dk > 0) K.dith(0, y, SW, 16, 'I', dk);
+      D.rect(0, y, SW, 16, cols[i]); if (j !== i) K.alpha(k, () => D.rect(0, y, SW, 16, cols[j]));
+      const dk = clamp((q - 0.55) / 0.45, 0, 1) * 7 + (dark || 0) * 8; if (dk > 0) K.alpha(dk / 16, () => D.rect(0, y, SW, 16, 'I'));
     }
     const fc = far(), fy = -Math.round(cam * 0.4) % fc.height;
     K.alpha(0.55, () => { g.drawImage(fc, 0, fy); g.drawImage(fc, 0, fy + fc.height); });
@@ -560,7 +560,7 @@ const G = {
         const d = PH.CUR[ch], ph = (S.t * 1.3 + (c * 7 + r * 13) % 16) % 16;
         if (((c + r) & 1) === 0) { if (d[0]) D.rect(x + (d[0] > 0 ? ph * 0.5 : 8 - ph * 0.5), y + 3, 3, 1, ch === '>' || ch === '<' ? 'y' : 'x'); else D.rect(x + 3, y + (d[1] > 0 ? ph * 0.5 : 8 - ph * 0.5), 1, 3, 'x'); }
       } else if (ch === 'o') {
-        D.rect(x, y, T, T, 'y'); K.dith(x, y, T, T, 'x', 6 + Math.round(Math.sin((S.t + c * 9) / 20) * 3));
+        D.rect(x, y, T, T, 'y'); K.alpha((6 + Math.sin((S.t + c * 9) / 20) * 3) / 16, () => D.rect(x, y, T, T, 'x'));
         D.rect(x, y + 6 + Math.round(Math.sin((S.t + c * 11) / 16)), T, 1, '6'); D.rect(x, y + 7, T, 1, 'z');
       } else if (ch === 'w') {
         for (let k = 0; k < 2; k++) { const bx = x + 2 + k * 4; for (let j = 0; j < 4; j++) { const sw = Math.round(Math.sin((S.t + c * 30 + k * 20) / 30 + j * 0.6) * (j * 0.6)); D.rect(bx + sw, y + 6 - j * 4, 2, 4, j & 1 ? 'h' : 'i'); } }
@@ -599,7 +599,7 @@ const G = {
   // the master's cave: dark, a little light from the lure
   drawLair(cam) {
     const S = this.S, B = S.B;
-    K.dim(SW, SH, '1', 8, 0, Math.max(0, 300 - cam));
+    K.alpha(0.5, () => D.rect(0, 0, SW, Math.max(0, 300 - cam), '1'));
     if (B && B.st !== 'defeat') { const lp = this.lurePos(), a = K.pulse(S.t, 40, 0.6); K.alpha(0.35 * a, () => K.disc(lp.x, lp.y - cam, 26, 'H')); K.alpha(0.3 * a, () => K.disc(lp.x, lp.y - cam, 16, 'w')); }
   },
   drawPopoNow(cam) {

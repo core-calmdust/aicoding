@@ -15,6 +15,14 @@ const STAGES = window.StormStages;
 const SW = 320, SH = 240, RECKEY = 'storm';
 const FX0 = 6, FX1 = 314, FY0 = 44, FY1 = 222;    // the field
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// a smooth tint over a band of the screen: k 0…1 of colour c. Not a dither: a regular grid of dark dots under the
+// scanlines looks like dirt on the glass (こあ2 2026-12-15「黒いドットがいっぱいで汚く見えます」)
+const shade = (c, k, y0, y1) => { if (k > 0) K.alpha(Math.min(1, k), () => D.rect(0, y0 || 0, SW, (y1 == null ? SH : y1) - (y0 || 0), c)); };
+// ground: one colour with tufts of a second, scattered (seeded), not a checkerboard
+function ground(x, y, w, h, c, c2, n, seed) {
+  D.rect(x, y, w, h, c); const r = K.rnd(seed || 9);
+  for (let i = 0; i < n; i++) { const tx = x + Math.floor(r() * w), ty = y + Math.floor(r() * h), l = 2 + Math.floor(r() * 3); D.rect(tx, ty, l, 1, c2); if (r() < 0.5) D.px(tx + 1, ty - 1, c2); }
+}
 const hyp = Math.hypot;
 const PROP = { tree: { r: 6, oy: -3, w: 18, h: 19 }, rock: { r: 7, oy: -3, w: 14, h: 8 }, bush: { r: 6, oy: -3, w: 14, h: 8 } };
 const THEME = {
@@ -523,8 +531,7 @@ const G = {
     this._bg = this._bg || {};
     if (this._bg[si]) return this._bg[si];
     const def = STAGES[si], L = level(def), th = THEME[def.theme], c = BB.cv(SW, SH), prev = D.use(c.getContext('2d')), rnd = K.rnd(31 + si * 7);
-    D.rect(0, 0, SW, SH, th.g[0]);
-    K.dith(0, 0, SW, SH, th.g[1], 5);
+    ground(0, 0, SW, SH, th.g[0], th.g[1], 1400, 31 + si * 7);
     for (let i = 0; i < 260; i++) { const x = rnd() * SW, y = FY0 + rnd() * (FY1 - FY0 + 18); D.rect(x, y, 1, 2, th.dots[i & 1]); D.px(x + 1, y + 1, th.dots[i & 1]); }
     for (let i = 0; i < 40; i++) { const x = rnd() * SW, y = FY0 + 6 + rnd() * (FY1 - FY0); D.px(x, y, th.fl[i % th.fl.length]); D.px(x + 1, y, th.fl[i % th.fl.length]); D.px(x, y + 1, 'i'); }
     const pd = L.pond;
@@ -536,7 +543,7 @@ const G = {
     }
     // the pen: straw on the ground inside
     const p = L.pen;
-    D.rect(p.x + 2, p.y + 2, p.w - 4, p.h - 4, 'F'); K.dith(p.x + 2, p.y + 2, p.w - 4, p.h - 4, 'G', 4);
+    ground(p.x + 2, p.y + 2, p.w - 4, p.h - 4, 'F', 'G', 160, 5 + si);
     for (let i = 0; i < 50; i++) { const x = p.x + 4 + rnd() * (p.w - 8), y = p.y + 4 + rnd() * (p.h - 8); D.rect(x, y, 3, 1, i & 1 ? 'm' : 'E'); }
     // the fences: two rails with posts
     for (const w of L.walls) this.fence(w);
@@ -559,7 +566,7 @@ const G = {
     // k: how near the storm is (0 sunny … 1 broken). The cloud bank thickens, darkens and creeps down
     const sky = k < 0.35 ? 'y' : k < 0.7 ? '4' : '2', c1 = k < 0.35 ? 'D' : k < 0.7 ? '8' : '3', c2 = k < 0.35 ? 'E' : k < 0.7 ? '9' : '1';
     D.rect(0, 0, SW, y1, sky);
-    if (k < 0.35) K.dith(0, 0, SW, y1, 'x', 6);
+    if (k < 0.35) K.alpha(0.35, () => D.rect(0, 0, SW, Math.round(y1 * 0.55), 'x'));
     const n = 9, drift = t * (0.15 + k * 0.5);
     for (let i = 0; i < n; i++) {
       const x = ((i * 47 + drift) % (SW + 80)) - 40, y = y1 - 6 - (i % 3) * 4, r = 10 + (i % 4) * 3;
@@ -577,7 +584,7 @@ const G = {
     for (const m of S.marks) { K.disc(m.x, m.y, 5, 'k'); if (m.t < 100) { D.px(m.x - 3, m.y - 1, '9'); D.px(m.x + 2, m.y + 1, '9'); } }
     // the lightning's shadow, growing
     for (const b of S.bolts) if (b.t < 54) {
-      const r = 5 + b.t / 54 * 10; K.dith(b.x - r, b.y - r * 0.6, r * 2, r * 1.2, '1', 6 + Math.round(b.t / 54 * 6));
+      const r = 5 + b.t / 54 * 10; K.alpha(0.3 + b.t / 54 * 0.4, () => { for (let yy = -Math.floor(r * 0.6); yy <= r * 0.6; yy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (yy / (r * 0.6)) ** 2))); D.rect(b.x - w, b.y + yy, w * 2, 1, '1'); } });
       if (Math.sin(b.t * (0.3 + b.t / 54 * 0.5)) > 0) K.ring(b.x, b.y, r, 'l');
     }
     // everything standing, back to front
@@ -590,13 +597,13 @@ const G = {
     for (const f of S.fx) this.drawFx(f);
     // the storm coming on: the light goes, the rain thickens
     const dk = Math.round(k * 5) + (S.phase === 'storm' ? 1 : 0) + THEME[L.def.theme].dusk * (S.phase === 'storm' ? 0.5 : 0.25);
-    K.dim(SW, SH, 'I', dk, FY0 - 6, FY1 + 2);
+    shade('I', dk / 16, FY0 - 6, FY1 + 2);
     this.drawRain(S.mode === 'miss' ? 1 : S.phase === 'storm' ? 0.8 : k > 0.45 ? (k - 0.45) * 0.8 : 0, t);
     for (const b of S.bolts) if (b.t >= 54) this.drawBolt(b);
     g.restore();
     this.drawSky(34 + Math.round(k * 6), k, t);
     for (const p of S.pops) D.text(p.n, p.x, p.y, p.c, { a: 'c' });
-    if (S.flash > 0) K.dim(SW, SH, '7', S.flash * 1.6);
+    if (S.flash > 0) shade('7', S.flash * 0.1);
   },
   drawGate(k) {
     const p = this.L.pen, ln = (p.g1 - p.g0) * k;
@@ -691,7 +698,7 @@ const G = {
     const S = this.S, t = S.t, def = this.def(), g = D.g;
     const kin = K.back(K.k(t, 4, 30)), kout = K.inn(K.k(t, 190, 220));
     const y = Math.round(-110 + kin * 150 - kout * 170), x = 60, w = 200, h = 100;
-    K.dim(SW, SH, '1', 8 * (1 - kout), 0, SH);
+    shade('1', 0.5 * (1 - kout));
     const sw = K.swing(t - 30, 70, 50) * 3 * (t > 30 ? 1 : 0);
     g.save(); g.translate(160, y); g.rotate(sw * 0.01); g.translate(-160, -y);
     // chains
@@ -738,11 +745,11 @@ const G = {
   /* ---------------- CONTINUE?: Smoke and a soaked sheep under the cloud, which comes lower every second ---------------- */
   drawContinue() {
     const S = this.S, t = S.t, n = Math.max(0, 9 - Math.floor(t / 60)), low = (9 - n) + (t % 60) / 60;
-    D.rect(0, 0, SW, SH, 'I'); K.dith(0, 0, SW, SH, '1', 8);
-    D.rect(0, 180, SW, 60, 'j'); K.dith(0, 180, SW, 60, 'k', 6);
+    D.rect(0, 0, SW, SH, 'I'); shade('1', 0.5);
+    ground(0, 180, SW, 60, 'j', 'k', 260, 4);
     this.drawSky(30 + Math.round(low * 9), 1, t);
     this.drawRain(1, t);
-    if ((t % 60) > 54 && n < 5) K.dim(SW, SH, '7', 6);
+    if ((t % 60) > 54 && n < 5) shade('7', 0.35);
     const shiver = (t >> 1) & 1;
     const dw = BB.SPR.dogwet, sw = BB.SPR.shw;
     D.spr('dogwet', 124 + shiver, 200 - dw.h * 2, { s: 2 }); D.spr('shw', 164 - shiver, 200 - sw.h * 2, { flip: true, s: 2 });
@@ -765,12 +772,12 @@ const G = {
     for (let i = 0; i < 30; i++) { D.px(x + 30 + i, y + 36 + i, 'D'); D.px(x + 59 - i, y + 36 + i, 'D'); }
     // the loft window
     D.rect(x + 33, y - 2, 24, 16, lit ? 'm' : '1'); D.frame(x + 32, y - 3, 26, 18, 'D');
-    if (lit) K.dith(x + 33, y - 2, 24, 16, 'l', 6 + ((t >> 4) & 1) * 2);
+    if (lit) K.alpha(0.35 + ((t >> 4) & 1) * 0.15, () => D.rect(x + 33, y - 2, 24, 16, 'l'));
   },
   drawOver() {
     const S = this.S, t = S.t;
-    D.rect(0, 0, SW, SH, '1'); K.dith(0, 0, SW, SH, 'I', 8);
-    D.rect(0, 170, SW, 70, 'j'); K.dith(0, 170, SW, 70, 'k', 7);
+    D.rect(0, 0, SW, SH, '1'); shade('I', 0.5);
+    ground(0, 170, SW, 70, 'j', 'k', 300, 6);
     this.barn(170, 92, true, t);
     // in the loft window: the flock and the wolf, all dry, side by side
     if (t > 60) { const k = K.out(K.k(t, 60, 90)), oy = Math.round((1 - k) * 10); D.g.save(); D.g.beginPath(); D.g.rect(203, 90, 24, 16); D.g.clip(); D.spr('sheepi', 204, 98 + oy); D.spr('wolfhead', 214, 96 + oy); D.spr('sheepi', 220, 99 + oy, { flip: true }); D.g.restore(); }
@@ -779,7 +786,7 @@ const G = {
     const dw = BB.SPR.dogwet;
     D.spr('dogwet', 112, 184 - dw.h * 2 + ((t >> 3) & 1 ? 0 : 1), { s: 2 });
     for (let i = 0; i < 3; i++) { const d = (t * 1.2 + i * 13) % 26; D.spr('drop', 118 + i * 9, 150 + d); }
-    if (t % 140 < 6 && t > 30) K.dim(SW, SH, '7', 8);
+    if (t % 140 < 6 && t > 30) shade('7', 0.45);
     const k = K.bounce(K.k(t, 0, 40));
     K.big('GAME OVER', 160, Math.round(-30 + k * 70), { s: 3, fill: ['6', '5', '4', '3'], ol: '1', ol2: 'I', sh: '0', a: 'c' });
     if (t > 150) K.ftext('EVEN THE WOLF GOT A DRY SPOT.', 160, 206, 'l', t, 150, 100000, { a: 'c' });
@@ -791,7 +798,7 @@ const G = {
     K.disc(250, 112, 20, 'l'); K.disc(250, 112, 16, 'D');
     const rb = ['p', 'n', 'm', 'h', 'y', 'w'], rk = K.out(K.k(t, 30, 120));
     if (rk > 0) for (let i = 0; i < rb.length; i++) for (let a = 0; a <= Math.PI * rk; a += 0.02) { const r = 110 - i * 3; D.rect(160 - Math.cos(a) * r, 150 - Math.sin(a) * r * 0.55, 2, 3, rb[i]); }
-    D.rect(0, 140, SW, 100, 'h'); K.dith(0, 140, SW, 100, 'g', 4);
+    ground(0, 140, SW, 100, 'h', 'g', 500, 8);
     // the pen, the flock sleeping, Smoke asleep at the gate
     this.fence({ x: 40, y: 168, w: 120, h: 3 }); this.fence({ x: 40, y: 168, w: 3, h: 50 }); this.fence({ x: 40, y: 216, w: 120, h: 3 });
     for (let i = 0; i < 8; i++) D.spr(i & 1 ? 'shg1' : 'shg0', 50 + (i % 4) * 26 + (i >> 2) * 10, 178 + (i >> 2) * 18, { flip: i % 3 === 0 });
@@ -814,14 +821,14 @@ const G = {
   },
   drawMeadow(t) {
     this.drawSky(60, 0.2 + 0.2 * Math.sin(t / 200), t);
-    D.rect(0, 60, SW, 180, 'h'); K.dith(0, 60, SW, 180, 'i', 5);
+    ground(0, 60, SW, 180, 'h', 'i', 900, 5);
     const r = K.rnd(5); for (let i = 0; i < 120; i++) { const x = r() * SW, y = 64 + r() * 176; D.rect(x, y, 1, 2, i & 1 ? 'g' : 'j'); }
   },
   drawAttract() {
     const S = this.S, t = S.t;
     this.drawMeadow(t);
     if (S.mode === 'title') {
-      K.dim(SW, SH, '1', 4, 60, 160);
+      shade('1', 0.25, 60, 160);
       this.logo(160, 40);
       // Smoke drives three sheep across the bottom, again and again
       const u = (t % 400) / 400, x = -60 + u * 440;
@@ -833,21 +840,21 @@ const G = {
       D.text('© 2026 CALMDUST', 160, 226, 'D', { a: 'c' });
       D.text(BB.coinTxt(), 314, 226, 'a', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {
-      K.dim(SW, SH, '1', 13, 0, SH);
+      shade('1', 0.8);
       D.text('- WHO IS WHO -', 160, 10, 'l', { a: 'c', s: 2 });
       const rows = [['dog0', 'SMOKE', 'A = BARK   B = DASH', 'n'], ['sh0', 'SHEEP', 'WALK AWAY FROM SMOKE - PEN 500', 'D'], ['wo0', 'WOLF', 'GOES FOR A SHEEP ON ITS OWN', '8'], ['wf0', 'CHASE IT', 'BARK OR RUN INTO IT  300', 'x'], ['shp', 'SAVE IT', 'MAKE IT DROP THE SHEEP  1000', 'B'], ['bolti', 'LIGHTNING', 'STRIKES WHERE THE SHADOW SHOWS', 'l']];
       rows.forEach((r, i) => { if (t < 20 + i * 30) return; const y = 40 + i * 26, sp = BB.SPR[r[0]]; D.spr(r[0], 40 - sp.w / 2, y + 10 - sp.h); D.text(r[1], 72, y - 4, r[3]); D.text(r[2], 72, y + 5, '6'); });
       if (t > 220) D.text('PEN THE FLOCK BEFORE THE STORM', 160, 204, 'm', { a: 'c' });
       if (t > 260) D.text('KEEP THEM TOGETHER!', 160, 216, 'l', { a: 'c' });
     } else {
-      K.dim(SW, SH, '1', 13, 0, SH);
+      shade('1', 0.8);
       const bd = S.board || 'normal';
       D.text('BEST 10', 160, 8, 'l', { a: 'c', s: 2 }); D.text(bd.toUpperCase(), 160, 28, bd === 'arcade' ? 'p' : 'C', { a: 'c' });
       this.scores(bd).forEach((r, i) => { const y = 44 + i * 17, c = S.hl === r.n + r.s ? ((t >> 3) & 1 ? 'm' : '7') : i < 3 ? ['m', 'E', 'n'][i] : '6'; D.text(String(i + 1).padStart(2, ' ') + '.', 76, y, c); D.text(r.n, 116, y, c); D.text(D.num(r.s, 7), 244, y, c, { a: 'r' }); });
     }
   },
   drawEntry() {
-    const S = this.S, t = S.t; this.drawMeadow(t); K.dim(SW, SH, '1', 10, 0, SH);
+    const S = this.S, t = S.t; this.drawMeadow(t); shade('1', 0.65);
     D.text('WELL HERDED!', 160, 30, 'l', { a: 'c', s: 2 });
     D.text('ENTER YOUR NAME', 160, 66, '7', { a: 'c' });
     D.text('SCORE ' + D.num(S.score), 160, 84, 'C', { a: 'c' });

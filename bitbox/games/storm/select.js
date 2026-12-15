@@ -18,7 +18,7 @@ function sign(x, y, r, on, t, i, best, k) {
   // the post
   D.rect(x + w / 2 - 3, y + h - 4, 6, 70, 'e'); D.rect(x + w / 2 - 3, y + h - 4, 2, 70, 'E');
   D.g.save(); D.g.translate(x + w / 2, y); D.g.rotate(sw * 0.02); D.g.translate(-(x + w / 2), -y);
-  if (on) K.dith(x - 4, y - 4, w + 8, h + 8, 'l', 3 + ((t >> 3) & 1));
+  if (on) K.alpha(0.18 + ((t >> 3) & 1) * 0.08, () => D.rect(x - 4, y - 4, w + 8, h + 8, 'l'));
   SL.box(x, y, w, h, on ? 'd' : 'c', on ? 'E' : 'd', 'e', '1');
   for (let j = 0; j < 3; j++) D.rect(x + 3, y + 22 + j * 16, w - 6, 1, on ? 'c' : 'e');
   // a pointing end
