@@ -126,6 +126,8 @@ LUT2 = $4000
 LUT3 = $6000
 REF0 = $8000
 FREE0 = $A000
+.segment "CODE"
+STK_ADDR: .word FREE0, FREE0+$800, FREE0+$1000, FREE0+$1800
 
 ; StageLoad: A = stage. Forced blank: palettes, layers, the first screen.
 StageLoad:
@@ -159,7 +161,37 @@ StageLoad:
   A8
   sta $4347                  ; the backdrop HDMA's data bank
   A16
-  ; layer 0: world (BG1), slots 1-511
+  ; the free-slot stacks: 0 = BG1's own slots 1-255, 1 = BG1's or BG2's 257-511 and 768-1023 (512-767 hold sprite
+  ; tiles 256-511; 256 is BG2's tile 0, blank), 2 = far 1-255, 3 = sky 256-415 (416-511: the HUD's)
+  ldx #0
+@st: stz st_n,x
+  lda STK_ADDR,x
+  sta st_free,x
+  inx
+  inx
+  cpx #ST_N*2
+  bne @st
+  ldx #0
+  lda #1
+  ldy #255
+  jsl StackFill
+  ldx #2
+  lda #768
+  ldy #256
+  jsl StackFill
+  ldx #2
+  lda #257
+  ldy #255
+  jsl StackFill
+  ldx #4
+  lda #1
+  ldy #255
+  jsl StackFill
+  ldx #6
+  lda #256
+  ldy #160
+  jsl StackFill
+  ; layer 0: world (BG1), slots from stack 0 then 1
   ldx #0
   lda #VR_MAP1
   sta ll_map,x
@@ -177,18 +209,22 @@ StageLoad:
   sta ll_lut,x
   lda #REF0
   sta ll_ref,x
-  lda #FREE0
-  sta ll_free,x
+  stz ll_s1,x
+  lda #2
+  sta ll_s2,x
+  lda #256
+  sta ll_split,x
+  stz ll_base,x
   ldy #0
   jsr HdrPtr
-  lda #1
-  ldy #511
+  lda #0
+  ldy #1024
   jsl LayerInit
-  ; layer 1: mid (BG2), slots 1-511
+  ; layer 1: mid (BG2), slots from stack 1
   ldx #2
   lda #VR_MAP2
   sta ll_map,x
-  lda #VR_CHR2
+  lda #VR_CHR1                ; (slots count from $0000 for both: BG2's map entries are slot − 256)
   sta ll_char,x
   lda #16
   sta ll_tw,x
@@ -201,14 +237,18 @@ StageLoad:
   sta ll_cyc,x
   lda #LUT1
   sta ll_lut,x
-  lda #REF0+$400
+  lda #REF0+$800
   sta ll_ref,x
-  lda #FREE0+$800
-  sta ll_free,x
+  lda #2
+  sta ll_s1,x
+  sta ll_s2,x
+  stz ll_split,x
+  lda #256
+  sta ll_base,x
   ldy #3
   jsr HdrPtr
-  lda #1
-  ldy #511
+  lda #0
+  ldy #1024
   jsl LayerInit
   ; layer 2: far (BG3 rows 12-31), slots 1-255
   ldx #4
@@ -228,10 +268,13 @@ StageLoad:
   sta ll_cyc,x
   lda #LUT2
   sta ll_lut,x
-  lda #REF0+$800
+  lda #REF0+$1000
   sta ll_ref,x
-  lda #FREE0+$1000
-  sta ll_free,x
+  lda #4
+  sta ll_s1,x
+  sta ll_s2,x
+  stz ll_split,x
+  stz ll_base,x
   ldy #6
   jsr HdrPtr
   lda #1
@@ -253,14 +296,17 @@ StageLoad:
   stz ll_cyc,x
   lda #LUT3
   sta ll_lut,x
-  lda #REF0+$800
+  lda #REF0+$1000
   sta ll_ref,x
-  lda #FREE0+$1800
-  sta ll_free,x
+  lda #6
+  sta ll_s1,x
+  sta ll_s2,x
+  stz ll_split,x
+  stz ll_base,x
   ldy #9
   jsr HdrPtr
   lda #256
-  ldy #192
+  ldy #160
   jsl LayerInit
   ldy #33
   lda [hdr],y

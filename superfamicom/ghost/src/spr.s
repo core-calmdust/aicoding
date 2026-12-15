@@ -202,12 +202,7 @@ FrameUpload:
   sta t4
   ; top halves → tile t0, bottom halves → t0 + 16
   lda t0
-  asl
-  asl
-  asl
-  asl
-  clc
-  adc #VR_OBJ
+  jsr ObjVA
   ldx t2
   ldy t4
   jsl VqPush
@@ -218,12 +213,7 @@ FrameUpload:
   lda t0
   clc
   adc #16
-  asl
-  asl
-  asl
-  asl
-  clc
-  adc #VR_OBJ
+  jsr ObjVA
   ldx t2
   ldy t4
   jsl VqPush
@@ -262,3 +252,19 @@ FramePtr:
   lda [p1],y
   sta p0+1
   rtl
+
+; ObjVA: A = an OBJ tile → its VRAM word address. Tiles 0-255 are at VR_OBJ, 256-511 at VR_OBJ2 (OBSEL's second table)
+ObjVA:
+  .a16
+  cmp #256
+  php
+  asl
+  asl
+  asl
+  asl
+  plp
+  bcs :+
+  adc #VR_OBJ
+  rts
+: adc #VR_OBJ2-$1000-1      ; (carry set: +1)
+  rts

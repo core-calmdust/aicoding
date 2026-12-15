@@ -184,6 +184,26 @@ NmiFast:
   stz frame_ready
   jsr NmiUploads
 @skip:
+  ; the top HUD's colours: HDMA rewrites CGRAM 25-30 for the bottom row every frame, so they are put back every
+  ; frame too (a slow frame uploads nothing else)
+  A8
+  lda hdma_on
+  and #1 << HD_HUD
+  beq :+
+  lda #24
+  sta CGADD
+  lda #<CGDATA
+  sta BBAD0
+  stz DMAP0
+  ldx #.loword(hud_cols)
+  stx A1T0L
+  lda #^hud_cols
+  sta A1B0
+  ldx #16
+  stx DAS0L
+  lda #1
+  sta MDMAEN
+: A16
   inc nmi_count
   AI16
   pld

@@ -240,24 +240,14 @@ RingUp:
   lda #$80
   sta t6
   lda t2
-  asl
-  asl
-  asl
-  asl
-  clc
-  adc #VR_OBJ
+  jsr ObjVA
   ldx t3
   ldy #64
   jsl VqPush
   lda t2
   clc
   adc #16
-  asl
-  asl
-  asl
-  asl
-  clc
-  adc #VR_OBJ
+  jsr ObjVA
   pha
   lda t3
   clc

@@ -22,8 +22,13 @@ ll_tw: .res LL_N*2         ; tile size in words (16 = 4bpp, 8 = 2bpp)
 ll_tshift: .res LL_N*2     ; log2 tiles per bank (10 or 11)
 ll_lut: .res LL_N*2        ; $7F bank offset of the tile id → slot table
 ll_ref: .res LL_N*2        ; $7F bank offset of the per-slot counts (words, indexed by slot)
-ll_free: .res LL_N*2       ; $7F bank offset of the free slot stack
-ll_nfree: .res LL_N*2
+ll_s1: .res LL_N*2         ; the free-slot stacks (× 2) a new slot comes from: s1, then s2 when s1 is empty
+ll_s2: .res LL_N*2
+ll_split: .res LL_N*2      ; a freed slot below this goes back to s1, else to s2
+ll_base: .res LL_N*2       ; subtracted from a slot for its map entry (BG2's tile 0 is slot 256)
+ST_N = 4
+st_free: .res ST_N*2       ; a stack: $7F bank offset, how many on it
+st_n: .res ST_N*2
 ll_cl: .res LL_N*2         ; columns resident: cl .. cr (inclusive), signed
 ll_cr: .res LL_N*2
 ll_fresh: .res LL_N*2      ; 1 = nothing resident yet
@@ -51,8 +56,37 @@ ci_id: .res 2
 ci_slot: .res 2
 .segment "CODE"
 
-; LayerInit: X = layer×2, p0 = source descriptor, A = first slot, Y = number of slots. ll_map, ll_char, ll_tw,
-; ll_tshift, ll_row0, ll_nrows, ll_cyc, ll_lut, ll_ref, ll_free set by the caller.
+; StackFill: X = stack × 2, A = first slot, Y = how many: those slots pushed (the first ends on top)
+StackFill:
+  AI16
+  sta t0
+  sty t1
+  stx t2
+  lda st_n,x
+  asl
+  adc st_free,x
+  pha
+  lda st_n,x
+  clc
+  adc t1
+  sta st_n,x
+  plx
+  lda t0
+  clc
+  adc t1
+  dec a
+  ldy t1
+@fs: sta f:$7F0000,x
+  inx
+  inx
+  dec a
+  dey
+  bne @fs
+  rtl
+
+; LayerInit: X = layer×2, p0 = source descriptor, A = first slot, Y = number of slots (their counts cleared). ll_map,
+; ll_char, ll_tw, ll_tshift, ll_row0, ll_nrows, ll_cyc, ll_lut, ll_ref, ll_s1/s2/split/base set by the caller, the
+; stacks filled (StackFill).
 LayerInit:
   AI16
   stx ll
@@ -108,23 +142,6 @@ LayerInit:
   inx
   dey
   bne @cr
-  ; the free stack: the last slot at the bottom, the first on top
-  ldx ll
-  lda t1
-  sta ll_nfree,x
-  lda ll_free,x
-  tax
-  lda t0
-  clc
-  adc t1
-  dec a
-  ldy t1
-@fs: sta f:$7F0000,x
-  inx
-  inx
-  dec a
-  dey
-  bne @fs
   ldx ll
   lda #1
   sta ll_fresh,x
@@ -352,18 +369,22 @@ ColIn:
   tax
   lda f:$7F0000,x
   bne @have
-  ; a new slot from the free stack
+  ; a new slot from the free stacks
   phx
   ldx ll
-  lda ll_nfree,x
-  bne :+
+  ldy ll_s1,x
+  lda st_n,y
+  bne @pop
+  ldy ll_s2,x
+  lda st_n,y
+  bne @pop
   plx
   lda #0                     ; (no slot left: a blank cell; the pools are sized so this does not happen)
   bra @put
-: dec a
-  sta ll_nfree,x
+@pop: dec a
+  sta st_n,y
   asl
-  adc ll_free,x
+  adc st_free,y
   tax
   lda f:$7F0000,x
   plx
@@ -389,6 +410,10 @@ ColIn:
   lda ll_attrB,x
   adc #0
   sta p2+2
+  lda ci_slot
+  sec
+  sbc ll_base,x
+  sta ci_slot
   lda [p2]
   and #$FF
   xba
@@ -543,14 +568,19 @@ ColOut:
   lda #0
   sta f:$7F0000,x
   ldx ll
-  lda ll_nfree,x
+  ldy ll_s2,x
+  lda t0
+  cmp ll_split,x
+  bcs :+
+  ldy ll_s1,x
+: lda st_n,y
   asl
-  adc ll_free,x
+  adc st_free,y
   tax
   lda t0
   sta f:$7F0000,x
-  ldx ll
-  inc ll_nfree,x
+  tyx
+  inc st_n,x
 @next:
   lda cp
   clc

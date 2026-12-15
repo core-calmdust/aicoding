@@ -2,13 +2,15 @@
 .include "data.inc"
 
 ; VRAM map (word addresses) — claude/sfc-ghost-spec.md §2
-VR_CHR1 = $0000            ; BG1 4bpp tiles: world, slots 1-511
-VR_CHR2 = $2000            ; BG2 4bpp tiles: mid, slots 1-511
+VR_CHR1 = $0000            ; BG1 4bpp tiles (tile n at $0000 + 16n): world
+VR_CHR2 = $1000            ; BG2 4bpp tiles (tile n at $1000 + 16n): mid. BG1 and BG2 share one pool of slots
+                           ; (slot s at 16s: 1-255 BG1 only, 257-511 and 768-1023 either; 256 is BG2's blank tile)
+VR_OBJ2 = $2000            ; sprite tiles 256-511 (OBSEL's second table, between the two)
 VR_CHR3 = $4000            ; BG3 2bpp tiles: far 1-255, sky 256-447, HUD 448-511
 VR_MAP1 = $5000            ; BG1 map 64×32
 VR_MAP3 = $5800            ; BG3 map 64×32
-VR_OBJ = $6000             ; sprites (16 KB)
-VR_MAP2 = $7800            ; BG2 map 64×32 (in the top of the second sprite table)
+VR_OBJ = $6000             ; sprite tiles 0-255 (8 KB)
+VR_MAP2 = $7800            ; BG2 map 64×32 ($7000-$77FF is free)
 
 .segment "BSS"
 cam_x: .res 4              ; camera (16.16)
@@ -38,7 +40,7 @@ VideoInit:
   sta BG12NBA
   lda #(VR_CHR3 >> 12)
   sta BG34NBA
-  lda #$03                  ; 8×8 / 16×16 sprites, base $6000
+  lda #$03 | (3 << 3)       ; 8×8 / 16×16 sprites, tiles 0-255 at $6000, 256-511 at $6000 + 4 × $1000 = $2000 (wraps)
   sta OBSEL
   lda #$17                  ; BG1 BG2 BG3 OBJ
   sta TM

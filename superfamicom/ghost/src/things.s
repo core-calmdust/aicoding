@@ -55,7 +55,7 @@ ThingsLoad:
   sta t7
   lda #$80
   sta t6
-  lda #VR_OBJ + OT_SM*16
+  lda #VR_OBJ2 + (OT_SM-256)*16
   ldx #.loword(MISC_SM)
   ldy #MISC_SMN*32
   jsl VqPush
