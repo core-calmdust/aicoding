@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BIT8YTE (lab/chipstudio) — the mark and the icon, drawn like the BITBOX mark (tools/bitbox-logo.py) so the music tool
 reads as part of the BITBOX family: こあ 2026-12-14「BitBOXのロゴに似せたもの＋アイコンの構成がいいです」.
-A cream pill with a dark rim, an emblem at the left and BiT8YTE in Tilt Warp (the BITBOX letters: B i T E come from that
+A white pill with a dark rim, an emblem at the left and BiT8YTE in Tilt Warp (the BITBOX letters: B i T E come from that
 script, 8 and Y are added here from the same font, SIL Open Font License 1.1). The small i keeps BITBOX's pink dot.
 Usage: python3 tools/bit8yte-logo.py [--sheet DIR]   (writes lab/chipstudio/logo.svg and icon.svg; --sheet: the variants)"""
 import os, sys, importlib.util
@@ -15,7 +15,7 @@ WORD = 'BiT8YTE'
 KERN = {'8Y': -0.075, 'T8': -0.02}
 _gap = B.gap
 B.gap = lambda a, b, sx=1.0: _gap(a, b, sx) + KERN.get(a + b, 0)
-INK, CREAM, YEL, PNK, BLU, BIT = B.INK, B.CREAM, B.YEL, B.PNK, B.BLU, B.BIT
+INK, CREAM, YEL, PNK, BLU, BIT = B.INK, B.WHITE, B.YEL, B.PNK, B.BLU, B.BIT
 
 # ---- emblems, each in BITBOX's cube box (24 × 26) -------------------------------------------------------------------
 def wave_cube(x, y, h):
@@ -76,7 +76,7 @@ def mark(emblem, C=40, m=1):
 BG = ('#a03acb', '#320e4c')   # the icon's tile: a purple (こあ 2026-12-14「紫系がいいかも」), redder than BITBOX ARCADE's violet
 
 def icon(emblem, word=True):
-    """the icon like BITBOX ARCADE's: the emblem big over a small cream pill with the word (word=False: the emblem alone,
+    """the icon like BITBOX ARCADE's: the emblem big over a small white pill with the word (word=False: the emblem alone,
     for the 16–32 px favicon where the letters cannot be read)"""
     p = 'b8-'
     if word:   # こあ 2026-12-14「もっとアイコンとロゴを大きく」「文字の部分が上擦ってる、バランスよく」: the chip and the pill as one
