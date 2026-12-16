@@ -36,7 +36,7 @@ module.exports = function (Q, A) {
     return l;
   }
   function pic(im, G) {
-    A.ditherAlpha(im.d, im.w, im.h);
+    A.solidAlpha(im.d, im.w, im.h);
     const cols = [];
     for (let c = 0; c < Math.ceil(im.w / 16); c++) {
       const rows = [];

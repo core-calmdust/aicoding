@@ -9,7 +9,10 @@ static u16 want[160], cur[160], base[160];
 static u16 bst[2][8]; static u8 bvalid[2], bwhich;   /* each bar's states when its cells in base were made */
 static u8 valid;
 u8 hud_cov[4][5]; static u8 cov0[4][5];   /* the cells the screens hide (this frame, as shown) */
-static void hide(u8 r, u16 *w) { u8 c; for (c = 0; c < 40; c++) if (hud_cov[r][c >> 3] & (1 << (c & 7))) w[c] = 0; }
+static void hide(u8 r, u16 *w) {   /* (a byte of cover bits a step: most rows have none) */
+  const u8 *m = hud_cov[r]; u8 j;
+  for (j = 0; j < 5; j++, w += 8) { u8 b = m[j], c; if (!b) continue; for (c = 0; b; c++, b >>= 1) if (b & 1) w[c] = 0; }
+}
 /* a bar's cells into base, when its states changed since (b 0 / 1 share rows 0-1: bwhich says which is there) */
 static void bar(u8 b, const u16 *st, u8 r0) {
   const HudCell *c = HUD_BAR[b]; u16 n = b == 0 ? HUD_TOP_N : b == 1 ? HUD_TUT_N : HUD_BOT_N, i; u8 k = b == 2, j, ch[8], any = 0;
@@ -29,11 +32,14 @@ static void bar(u8 b, const u16 *st, u8 r0) {
     row[(r << 5) + (r << 3) + (c->ci & 63)] = HUD_W[w];
   }
 }
+static u8 fk(char ch) { return ch >= '0' && ch <= '9' ? ch - '0' : ch == ':' ? 10 : ch == '/' ? 11 : 12; }   /* "0123456789:/ " */
 static void digits(u8 row, u8 col, const char *s, u8 pal) {   /* top-bar text from the font */
-  for (; *s; s++, col++) { const char *f = "0123456789:/ "; u8 k = 0; while (f[k] && f[k] != *s) k++; want[row ? 40 + col : col] = (pal << 12) | FONT_TOP[k]; }
+  u16 *w = want + (row ? 40 : 0) + col, p = pal << 12;
+  for (; *s; s++) *w++ = p | FONT_TOP[fk(*s)];
 }
 static void digits_bot(u8 col, const char *s, u8 pal) {
-  for (; *s; s++, col++) { const char *f = "0123456789:/ "; u8 k = 0; while (f[k] && f[k] != *s) k++; want[80 + col] = (pal << 12) | FONT_BOTU[k]; want[120 + col] = (pal << 12) | FONT_BOTL[k]; }
+  u16 *w = want + 80 + col, p = pal << 12;
+  for (; *s; s++, w++) { u8 k = fk(*s); w[0] = p | FONT_BOTU[k]; w[40] = p | FONT_BOTL[k]; }
 }
 static char *num(char *b, u32 n, u8 w) { s8 i; for (i = w - 1; i >= 0; i--) { b[i] = '0' + (u8)umod32_16(n, 10); n = udiv32_16(n, 10); } b[w] = 0; return b; }
 static u8 utoa(char *b, u16 n) { char t[6]; u8 k = 0, i; do { t[k++] = '0' + umod32_16(n, 10); n = udiv16(n, 10); } while (n); for (i = 0; i < k; i++) b[i] = t[k - 1 - i]; b[k] = 0; return k; }
@@ -57,7 +63,7 @@ static void scan(u8 r0, u16 n) {
 /* a front screen: no HUD (every cell blank); it is all drawn again when the ride comes back */
 void hud_off(void) { memset(want, 0, sizeof want); scan(0, 80); hud_reset(); }
 /* Each half is worked out again only when what it shows changed (its key): most frames neither does. */
-static u16 kt[12], kb[6];
+static u16 kt[12], kb[6]; static u8 bcch;
 static u8 key(u16 *k, const u16 *n, u8 c) { u8 i, d = !valid; for (i = 0; i < c; i++) if (k[i] != n[i]) { k[i] = n[i]; d = 1; } return d; }
 void hud_draw(void) {
   u16 st[8] = { 0 }, nk[12]; char b[16]; u8 dt, cch = 0;
@@ -114,9 +120,14 @@ void hud_draw(void) {
     nb[0] = S.bat < FXI(20) && ((S.frame >> 3) & 1);
     nb[1] = (u16)((u32)FRND(fmul(S.bat, FX(0.6))) + (S.bat > FXI(50) ? 0 : S.bat > FXI(20) ? 61 : 122));
     sp = FRND(FMULI(S.C.vx - FX(0.6), 2)); if (sp < 1) sp = 1; if (sp > 5) sp = 5; nb[2] = sp - 1;
-    pr = L->goal ? fdiv(S.C.x, FXI(L->goal)) : 0; if (pr < 0) pr = 0; if (pr > FXI(1)) pr = FXI(1); nb[3] = FRND(FMULI(pr, 22));
+    { static s16 lq = -32768; static u16 lg, ln; s16 q = FINT(S.C.x) >> 3;   /* (fdiv only when the cart is 8 px on: 22 steps a course) */
+      if (q != lq || L->goal != lg) { lq = q; lg = L->goal;
+        pr = L->goal ? fdiv(S.C.x, FXI(L->goal)) : 0; if (pr < 0) pr = 0; if (pr > FXI(1)) pr = FXI(1); ln = FRND(FMULI(pr, 22)); }
+      nb[3] = ln; }
     { u16 kf = S.tkFx && (s16)(S.frame - S.tkF) >= 0 ? S.frame - S.tkF : 999; nb[4] = S.tickets; nb[5] = all_tk() ? (kf < 60 && ((kf >> 2) & 1) ? 2 : 1) : 0; }
-    if (key(kb, nb, 6) | cch) {
+    bcch |= cch;
+    if (!(dt && valid) && (key(kb, nb, 6) | bcch)) {   /* (not in the frame the top bar was worked out: the two never pile up) */
+      bcch = 0;
       st[HE_BOT_BAR] = 0; st[HE_BOT_BATW] = nb[0]; st[HE_BOT_GAUGE] = nb[1]; st[HE_BOT_TICKET] = 0; st[HE_BOT_SPEEDW] = 0;
       st[HE_BOT_SPEED] = nb[2]; st[HE_BOT_PROG] = nb[3];
       bar(2, st, 2);

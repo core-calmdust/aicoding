@@ -151,13 +151,14 @@ StageScroll:
   lda #1100
 : sta ll_vmax
   ldx #0
-@l: phx
   jsl LayerScrollX
-  plx
-  inx
-  inx
-  cpx #6
-  bne @l
+  VMARK 58
+  ldx #2
+  jsl LayerScrollX
+  VMARK 59
+  ldx #4
+  jsl LayerScrollX
+  VMARK 60
   ; BG1 scroll: map x = camera - world x0 ; y = -16 (world row 0 on line 16)
   ldx #0
   jsr LayerX

@@ -85,6 +85,14 @@ SprPut:
   A16
   lda t2
   sta oam+2,x
+  lda t0                     ; (8×8 with x bit 8 clear: its high bits stay 0, as OamBegin left them)
+  and #$FF00
+  ora t3
+  bne :+
+  inc oam_n
+  plx
+  rts
+:
   ; the high table: 2 bits a sprite (x bit 8, size), from a table by (n & 3, size, x bit 8)
   lda t3
   asl

@@ -18,9 +18,16 @@ class Mixer {
     /* [12-16 こあ「ミキサーが多くなった場合左右スワイプなどで移動できるように」] more strips than fit: a sideways swipe
        (trackpad) or the wheel moves along them, and a drag on the desk itself (not a fader, knob or button) pulls it */
     const el = this.el;
+    /* [12-16 こあ「ホイールで回すのが Magic Mouse だと誤爆しやすい…左右スワイプ＝ミキサー移動を軸の動きに」] a sideways
+       swipe always moves the desk, over a fader or knob too; the wheel turns faders and knobs only with S.mixWheel
+       (off by default, Mixer.wheel), and with it off a vertical wheel on a control does nothing */
     el.addEventListener('wheel', e => {
-      if (e.ctrlKey || el.scrollWidth <= el.clientWidth + 1 || e.target.closest('.mxf,.mxpn')) return;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollHeight <= el.clientHeight + 1) { e.preventDefault(); el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); }
+      if (e.ctrlKey) return;
+      const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), on = e.target.closest('.mxf,.mxpn');
+      if (on && !side) { if (!this.app.S.mixWheel) e.preventDefault(); return; }
+      if (el.scrollWidth <= el.clientWidth + 1) { if (on) e.preventDefault(); return; }
+      if (side) { e.preventDefault(); el.scrollLeft += e.deltaX * (e.deltaMode === 1 ? 32 : 1); }
+      else if (el.scrollHeight <= el.clientHeight + 1) { e.preventDefault(); el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); }
     }, { passive: false });
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.pointerType === 'touch' || el.scrollWidth <= el.clientWidth + 1 || e.target.closest('.mxf,.mxpn,button,.mxv,.mxn,.mxpk,.hq')) return;
@@ -30,6 +37,8 @@ class Mixer {
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
   }
+  // may the wheel turn this control: only with the option on, and only a vertical wheel (a sideways swipe moves the desk)
+  wheel(e) { return !!this.app.S.mixWheel && Math.abs(e.deltaY) > Math.abs(e.deltaX); }
   onOff(c) { return c.kind === 'tri' || c.kind === 'dpcm'; }
   // the fader's value: where the channel has a volume line, the line at the play position (the fader follows it)
   val(id) { const A = this.app, s = A.song(); if (CS.autoPts(s, id, 'vol')) { const p = A.playPos(); return CS.faderAt(s, id, p != null ? p : A.S.pos || 0); } const tr = s.tracks[id]; return tr && tr.mix != null ? tr.mix : UNITY; }
@@ -91,7 +100,7 @@ class Mixer {
     };
     const reset = () => { this.grab(); set(UNITY); this.drop(c.id); A.refreshTracks(); };
     fd.ondblclick = reset; num.ondblclick = reset; num.onclick = e => { if (e.detail === 1 && this.onOff(c)) { this.grab(); set(this.val(c.id) > 0 ? 0 : UNITY); this.drop(c.id); A.refreshTracks(); } };
-    fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
+    fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
   /* a chip's bus (12-16 こあ「音源ごとにバストラック」): at the right of its channels, the chip's whole output — a fader
@@ -122,7 +131,7 @@ class Mixer {
       fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.save(); };
     };
     fd.ondblclick = num.ondblclick = () => once(100);
-    fd.onwheel = e => { e.preventDefault(); const v0 = val(), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
+    fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = val(), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
     this.buses[k] = { meter, ids, show, val, lv: 0 };
     return st;
   }
@@ -152,7 +161,7 @@ class Mixer {
       fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.save(); };
     };
     fd.ondblclick = num.ondblclick = () => once(100);
-    fd.onwheel = e => { e.preventDefault(); const v0 = CS.masterOf(A.P), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
+    fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = CS.masterOf(A.P), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
     const M = this.master = { mL, mR, clip, pkb, pkn, show, lv: [0, 0], top: 0 };
     pkb.onclick = () => this.peakReset();
     this.peakShow();
@@ -205,7 +214,7 @@ class Mixer {
       sv.onpointerup = sv.onpointercancel = () => { sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; box.classList.remove('held'); this.dropK(c.id, 'pan'); };
     };
     sv.ondblclick = lab.ondblclick = e => { e.stopPropagation(); if (!this.panVal(c.id)) return; this.grab(); set(0); this.dropK(c.id, 'pan'); };
-    box.onwheel = e => { e.preventDefault(); e.stopPropagation(); const v0 = this.panVal(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = lcr ? snap(v0 + 100 * d) : Math.max(-100, Math.min(100, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.dropK(c.id, 'pan'); };
+    box.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); e.stopPropagation(); const v0 = this.panVal(c.id), d = e.deltaY < 0 ? 1 : -1; const v = lcr ? snap(v0 + 100 * d) : Math.max(-100, Math.min(100, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.dropK(c.id, 'pan'); };
     return box;
   }
   /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
@@ -226,7 +235,7 @@ class Mixer {
     };
     const reset = e => { e.stopPropagation(); this.grab(); set(UNITY); this.drop(c.id); };
     fd.ondblclick = reset; num.ondblclick = reset;
-    box.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); };
+    box.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); };
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); for (const k in this.buses || {}) this.buses[k].show(this.buses[k].val()); }

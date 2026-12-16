@@ -10,7 +10,7 @@ enum { SFX_JUMP, SFX_LAND, SFX_CLACK, SFX_CLACK2, SFX_FORK, SFX_CLICK, SFX_DUD, 
        SFX_TICK, SFX_TK0, N_SFX = SFX_TK0 + 12 };
 /* the songs, in the order of music.js songs */
 enum { SONG_TITLE, SONG_STORY, SONG_START, SONG_ST1, SONG_ST2, SONG_ST3, SONG_ST4, SONG_ST5, SONG_BOSS, SONG_CLEAR,
-       SONG_MISS, SONG_OVER, SONG_ENTRY, SONG_ENDING, N_SONG };
+       SONG_MISS, SONG_OVER, SONG_ENTRY, SONG_ENDING, SONG_LOGO, N_SONG };   /* SONG_LOGO: the BITBOX boot jingle (src/boot.c) */
 #define SONG_OF(ms) ((ms) == MS_ENDING ? SONG_ENDING : SONG_ST1 + (ms))   /* a course's music (stages.h MS_*) */
 void snd_init(void);
 void snd_vblank(void);           /* called every V-blank */

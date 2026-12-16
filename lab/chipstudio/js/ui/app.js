@@ -34,6 +34,8 @@ class App {
     this.zhere = null;   // the box the pointer was last over (the keys' zoom works there)
     addEventListener('pointermove', e => { this.mouseAt = [e.clientX, e.clientY]; const b = e.target && e.target.closest && e.target.closest('.ovw,.rollw,.lanew,.trkw'); if (b) this.zhere = b; }, { passive: true });
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
+    // [12-16 こあ] the wheel turns faders and knobs only when asked (Magic Mouse misfires; Mixer.wheel), kept between visits
+    try { this.S.mixWheel = localStorage.getItem('chipstudio-mixwheel') === '1'; } catch (e) {}
     this.S.ghostA = 0.16; try { const g = parseFloat(localStorage.getItem('chipstudio-ghostA')); if (g >= 0.04 && g <= 0.6) this.S.ghostA = g; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
     // files dropped anywhere on the page (dropFile picks the importer by the file's kind)
@@ -872,7 +874,9 @@ class App {
     // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
     const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
     dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
-    B.append(gh, ga, rq, dk, stg);
+    const mw = h('label', 'ck ghost'); const mwi = h('input'); mwi.type = 'checkbox'; mwi.checked = !!S.mixWheel; mw.append(mwi, h('span', '', T('mixWheel')));
+    mwi.onchange = () => { S.mixWheel = mwi.checked; try { localStorage.setItem('chipstudio-mixwheel', S.mixWheel ? '1' : '0'); } catch (e) {} };
+    B.append(gh, ga, rq, dk, mw, stg);
   }
   setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
   // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)
@@ -1532,7 +1536,18 @@ class App {
     if (keep) return;
     this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage }); this.sendMute(); this.sendSong();
   }
-  wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
+  /* [12-16 こあ] the WAV's rate (44.1 / 48 / 96 kHz) and depth (16-bit dithered, 24-bit, 32-bit float), kept between visits */
+  wavExport() {
+    const body = h('div', 'form'), pref = (() => { try { return JSON.parse(localStorage.getItem('chipstudio-wav') || '{}'); } catch (e) { return {}; } })();
+    const sel = (lab, opts, v) => { const r = h('label', 'fr'), s = h('select'); for (const [val, txt] of opts) { const o = h('option', '', txt); o.value = val; s.append(o); } s.value = v; r.append(h('span', '', lab), s); body.append(r); return s; };
+    const sr = sel(T('wavRate'), [['44100', '44.1 kHz'], ['48000', '48 kHz'], ['96000', '96 kHz']], String(pref.sr || 44100));
+    const bits = sel(T('wavBits'), [['16', '16 bit'], ['24', '24 bit'], ['32', '32 bit float']], String(pref.bits || 16));
+    body.append(h('p', 'hint', T('wavHelp')));
+    this.dialog(T('exportWav'), body, [[T('cancel')], [T('exportWav'), () => {
+      const o = { sr: +sr.value, bits: +bits.value }; try { localStorage.setItem('chipstudio-wav', JSON.stringify(o)); } catch (e) {}
+      this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage, sr: o.sr, bits: o.bits }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30);
+    }, true]]);
+  }
   /* ---------- keys ---------- */
   keys() {
     // a sideways swipe (trackpad) that nothing here can scroll further is stopped, so that it never becomes the

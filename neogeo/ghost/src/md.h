@@ -60,8 +60,12 @@ static inline u32 udiv32_16(u32 n, u16 d) {   /* a 32-bit quotient by two divu *
 #endif
 #ifdef PERF
 extern u32 tm_acc[24]; extern volatile u16 vb_spent;
-#define TM(i, ...) { u16 t0_ = REG_LINE, v0_ = vb_spent, t1_; __VA_ARGS__; t1_ = REG_LINE; tm_acc[i] += (u16)((t1_ >= t0_ ? t1_ - t0_ : t1_ + 264 - t0_) - (u16)(vb_spent - v0_)); }
+#define TMPOS() ({ u16 l_ = REG_LINE, f_ = vframe; if (l_ >= 0x1F0 && l_ < 0x1F3) while (vframe == f_) { } if (vframe != f_ || REG_LINE < l_) { l_ = REG_LINE; f_ = vframe; } (u32)f_ * 264 + (l_ >= 0x1F0 ? l_ - 0x1F0 : l_ - 0xF8 + 16); })   /* (lines since a fixed V-blank: the count from the V-blank's own start) */
+#define TM(i, ...) { u32 p0_ = TMPOS(); u16 v0_ = vb_spent; __VA_ARGS__; tm_acc[i] += (u16)(TMPOS() - p0_) - (u16)(vb_spent - v0_); }
+/* inside the V-blank handler (one span never crosses a V-blank there; TMPOS would wait for a V-blank that cannot come) */
+#define TMV(i, ...) { u16 a_ = REG_LINE; __VA_ARGS__; { u16 b_ = REG_LINE; tm_acc[i] += b_ >= a_ ? b_ - a_ : b_ + 264 - a_; } }
 #else
 #define TM(i, ...) { __VA_ARGS__; }
+#define TMV(i, ...) { __VA_ARGS__; }
 #endif
 #endif

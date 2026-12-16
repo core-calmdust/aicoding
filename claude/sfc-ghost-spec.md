@@ -60,6 +60,12 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   BG palettes 3-6 (7 is the stage card's and the tally's). Today stages 7, 9-15 have all three, 16 (manor) none: its
   mid strip alone leaves no room. `SCN_DUMP=1 node tools/pack.js` writes build/art/<theme>-long.rgba to look at.
 - `-D START_X=x -D START_RAIL=r` (test build) starts the cart at x on rail r.
+- A column ahead (LayerAhead, every stage): a world column can take ~70 lines to bring in (a tile ~2.5: its slot, its
+  upload queued), and two layers' in one frame dropped it. At the frame's end, with the time left (to line AH_END =
+  206), the column after each layer's right edge comes in a few cells a frame (ah_c / ah_k, its map entries in ah_buf,
+  queued whole when done); scrolling on then finds it in. At most 34 columns in (pack.js sizes the slots for 34). A
+  column ahead that is no longer the next is taken out again (AhDrop: its first ah_k cells); the world's row window
+  stepping updates its cells too, a jump drops it; the boss loop's shift needs nothing (its laps are copies).
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
   (`RowWin`). A jump of 3+ rows drops and reloads the columns.
@@ -258,7 +264,7 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses, ARCADE mode,
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds, ARCADE mode,
 story, title, ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
@@ -273,7 +279,7 @@ box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box,
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
 
-## 14. Bosses (MR. MIDNIGHT, KING CUCKOO, THUNDERHEAD done; THE MANOR to come)
+## 14. Bosses (all four done: MR. MIDNIGHT, KING CUCKOO, THUNDERHEAD, THE MANOR)
 
 Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
 (KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
@@ -361,3 +367,30 @@ THUNDERHEAD (stage 12, bo_k 3; src/storm.s, CODE2: StormStep / StormDraw / Storm
 - (Found on the way, all bosses: the bar's fill divided by max >> 4 in the 8-bit divisor: a max over 255 (KING CUCKOO
   360, THUNDERHEAD 400) overflowed bo_bar into the body's cell list (missing / misplaced cells); both are halved now.
   BodyDraw ran on for ever when OAM was already full as it began (sta sets no flags).)
+
+THE MANOR (stage 16, bo_k 4; src/manor.s, CODE2: ManorStep / ManorDraw / MnDoor / MnShot, shots kind 4 = furniture, 5 =
+the eye's orbs; game.js stepManor, furnLaunch, drawBoss's manor part, drawShot / stepShots furn):
+- enter (from behind, over the cart: smoothstep, a hop of sin × 76) → win (three windows open by turns; a lit open
+  window's sheet is caught at 75, the window breaks (+2000, its sparks, shake); each break throws faster (MN_THR 170 /
+  140 / 120), from the second the wardrobe too; a window lets a sheet ghost out at open = 60) → door (its eye opens:
+  orbs 3 at a time, slow, towards the light; the eye lit costs core) → the house sinks with the palette fading.
+- Art (tools/extract-boss.js, __mx: the house taken apart): the body is the house without windows, door, wheels' spokes,
+  smoke and vane, 3 roof sways (wob −1.5 / 0 / 1.5: each step loads a dozen cells, 5 steps kept the loader busy) and the
+  door open dark at bay ('wd'; 44 cells). Small pictures: panes (blink, open with its ghost, lit, broken), shutters,
+  the capture bar (9), the mouth's band (2-16), the eye (white with its red ring, the pupil ±2 after the light), the
+  spokes (8 turns, 4 used, kept by BossTouch), the dust (15), the vane (5 swings, with the roof's Math.round(wob)), the
+  smoke (2 × 12), the furniture (chair / robe, 8 turns: 4-7 are 0-3 flipped both ways, bit 6-7 of the palette byte =
+  OAM h / v flip), lit, lamps, orbs, pointer, LIGHT IT!, the battery's canopy. Colours folded so that one palette holds
+  it (bosspack MERGE / BMERGE body only / KMERGE per picture / PIN 'q' at index 3, where the ghosts' palette B has it,
+  so the sheet ghosts share OBJ palette 5; BOTTOM: the mouth and lit cut to end on the picture's bottom).
+- The cart's lines: SFC draws 34 sprite slivers a line and drops the earliest OAM entries (the cart, drawn first) past
+  that. The rims and the dark door are in the body, the mouth band ends above the wheels, the dust alternates wheels,
+  the panes are one palette: the cart's lines keep ≤ 30.
+- Checked against the browser (same start, light held): the same phases in game frames (windows 530 vs 542, door 1005
+  vs 941; the throws and orbs as many). Late frames with the light held: was 20 %, now enter ~1 %, windows ~5 %, door
+  ~7 % (the roof's 3 steps; a cell whose tile changes in place is patched in BodyDraw's list (bc_vi) instead of a
+  rebuild; sparks: FxStep / FxDraw stop at the last slot in use (fx_hi), SprPut's 8×8 sprites left of x 256 skip the
+  high table; the column ahead, §3).
+- (Found on the way, all stages: RailOff kept its × 8 in t0, PickRail's candidate count: at a fork the count ran on
+  for ever (stage 10 froze at x 1832). It keeps it on the stack now.)
+- Not done: the ending after stage 16 (the game goes on to stage 1).
