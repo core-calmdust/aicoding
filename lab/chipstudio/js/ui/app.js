@@ -25,7 +25,7 @@ class App {
     this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
-    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
+    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
@@ -45,6 +45,9 @@ class App {
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
     try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
     if (!this.S.recMode) this.S.recMode = 'live';
+    // automation recording (autorec.js): off, touch or latch
+    this.S.autoRec = 'off'; try { const m = localStorage.getItem('chipstudio-autorec'); if (m === 'touch' || m === 'latch') this.S.autoRec = m; } catch (e) {}
+    this.autoRec = new window.StudioAutoRec(this);
     this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
     try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
@@ -402,7 +405,7 @@ class App {
     try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
     this.ui();
   }
-  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.ui(); this.roll.dirty = true; }
+  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
   // the frame being heard now: the last position the worklet sent, moved on by the time since
   livePos() {
@@ -423,6 +426,11 @@ class App {
     this.ui();
   }
   stepArmed() { return this.recArmed && this.S.recMode === 'step'; }
+  setAutoRec(m) {
+    if (!['off', 'touch', 'latch'].includes(m) || m === this.S.autoRec) return;
+    if (m === 'off') this.autoRec.stopped(); this.S.autoRec = m; try { localStorage.setItem('chipstudio-autorec', m); } catch (e) {}
+    this.toast(T('ar_' + m)); this.ui();
+  }
   setRecMode(m) {
     if (m === this.S.recMode) return; const was = this.recArmed;
     if (was) this.recToggle(); this.S.recMode = m; try { localStorage.setItem('chipstudio-recmode', m); } catch (e) {}
@@ -468,12 +476,12 @@ class App {
   }
   onPos(d) {
     if (!this.playing) return;
-    if (!d.playing) { this.playing = false; this.ui(); return; }
+    if (!d.playing) { this.playing = false; this.autoRec.stopped(); this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
-    this.meters(d.st); this.drawScope(d.scope); this.posUI();
+    this.autoRec.tick(); this.meters(d.st); this.drawScope(d.scope); this.posUI();
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
@@ -482,11 +490,13 @@ class App {
   preview(p, on, vel, chord) {
     if (p == null || !on) { this.audio.post({ type: 'live', ch: this.S.ch, ev: null }); this.lit = null; this.roll.dirty = true; return; }
     this.ensureAudio(); vel = vel != null ? vel : this.S.vel;
-    const I = this.P.insts[this.S.inst] || this.P.insts[0]; const li = CS.layerOf(I, vel), L = I.layers[li];
+    const I = this.tryInst || this.P.insts[this.S.inst] || this.P.insts[0]; const li = CS.layerOf(I, vel), L = I.layers[li];
     const vol = this.chan().kind === 'dpcm' ? 15 : (L.velVol === false ? 15 : CS.velVol(vel, L.curve || 1));
     this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0, chord || null], insts: [CS.resolve(I)[li]] });
     this.lit = p; this.roll.dirty = true;
   }
+  // an instrument not in the project (a preset) heard on the channel: one note, let go after ms
+  audition(I, p, ms) { this.tryInst = I; this.preview(p, true, this.S.vel); this.tryInst = null; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
   auditionLayer(ii, li) {
     const I = this.P.insts[ii]; const L = I.layers[li], b = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, v = Math.round((L.from + b) / 2);
     const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
@@ -525,6 +535,7 @@ class App {
     $('#btnMetro').onclick = () => this.setMetro(!S.metro);
     { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
     $('#btnRec').onclick = () => this.recToggle();
+    { const ar = $('#autoRecSel'); for (const m of ['off', 'touch', 'latch']) { const o = document.createElement('option'); o.value = m; o.dataset.i18n = 'ar_' + m; o.textContent = T('ar_' + m); ar.append(o); } ar.onchange = () => { this.setAutoRec(ar.value); ar.blur(); }; }
     { const rm = $('#recMode'); for (const [v, k] of [['live', 'recLive'], ['step', 'recStep']]) { const o = document.createElement('option'); o.value = v; o.dataset.i18n = k; o.textContent = T(k); rm.append(o); } rm.value = this.S.recMode; rm.onchange = () => { this.setRecMode(rm.value); rm.blur(); }; }
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
@@ -643,7 +654,7 @@ class App {
     const S = this.S;
     this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); $('#btnSide').setAttribute('aria-pressed', !window.StudioSplit.folded($('#sideSplit'))); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -1279,6 +1290,7 @@ class App {
       case 'barPrev': case 'barNext': this.barStep(a === 'barNext' ? 1 : -1); return;
       case 'solo': case 'mute': this.toggleMS(a); return;
       case 'metro': this.setMetro(!S.metro); return;
+      case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
       case 'follow': S.follow = !S.follow; this.ui(); return;
       case 'undo': this.undo(); return;
       case 'redo': this.redo(); return;

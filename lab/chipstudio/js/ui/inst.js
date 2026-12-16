@@ -37,6 +37,50 @@ class Panel {
   proj() { return this.app.proj(); }
   inst() { return this.proj().insts[this.S.inst]; }
   layer() { const I = this.inst(); return I ? I.layers[Math.min(this.S.layer, I.layers.length - 1)] : null; }
+  /* ---------- the preset library ---------- */
+  /* the presets for the channel's family: categories on the left (with counts), a search and the order (by category
+     or by name) above, the list grouped by category. A click hears it on the channel, a double-click or + adds a copy
+     to the project's instruments (and picks it); the dialog stays open to add more. */
+  presetDialog(fam) {
+    const A = this.app, all = CS.PRESETS.filter(p => p.fam === fam), cats = CS.PRESET_CATS.filter(c => all.some(p => p.cat === c));
+    const st = this.presetSt || (this.presetSt = { cat: 'all', sort: 'cat', q: '' }); if (st.cat !== 'all' && !cats.includes(st.cat)) st.cat = 'all';
+    const body = h('div', 'plib'), top = h('div', 'plt'), side = h('div', 'pls'), list = h('div', 'pll');
+    const fl = h('span', 'ifam', T('fam')[fam] || fam);
+    const q = h('input', 'plq'); q.type = 'search'; q.placeholder = T('presetSearch'); q.value = st.q; q.spellcheck = false;
+    const so = h('select', 'plo'); for (const [v, k] of [['cat', 'presetSortCat'], ['name', 'presetSortName']]) { const o = h('option', '', T(k)); o.value = v; so.append(o); } so.value = st.sort;
+    const hint = h('i', 'hq', '?'); hint.title = T('presetH');
+    top.append(fl, q, so, hint);
+    const cn = c => T('pc_' + c);
+    const draw = () => {
+      const words = st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const hit = p => words.every(w => (p.name + ' ' + cn(p.cat)).toLowerCase().includes(w));
+      side.innerHTML = '';
+      for (const c of ['all', ...cats]) {
+        const k = all.filter(p => (c === 'all' || p.cat === c) && hit(p)).length;
+        const b = h('button', 'plc' + (st.cat === c ? ' on' : '')); b.append(h('span', '', c === 'all' ? T('presetAll') : cn(c)), h('em', '', String(k)));
+        b.onclick = () => { st.cat = c; draw(); }; side.append(b);
+      }
+      list.innerHTML = '';
+      let L = all.filter(p => (st.cat === 'all' || p.cat === st.cat) && hit(p));
+      const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
+      if (st.sort === 'name') L = L.slice().sort(byName); else L = L.slice().sort((a, b) => CS.PRESET_CATS.indexOf(a.cat) - CS.PRESET_CATS.indexOf(b.cat) || byName(a, b));
+      if (!L.length) { list.append(h('p', 'pln', T('presetNone'))); return; }
+      let last = null;
+      for (const p of L) {
+        if (st.sort === 'cat' && p.cat !== last) { last = p.cat; list.append(h('h6', '', cn(p.cat))); }
+        const row = h('div', 'plr'), nm = h('b', '', ''), tag = h('small', '', cn(p.cat)), play = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'), plus = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
+        nm.textContent = p.name; play.title = T('presetPlay'); plus.title = T('presetAdd');
+        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
+        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); A.toast(T('presetAdded', { n: p.name })); };
+        play.onclick = e => { e.stopPropagation(); hear(); }; plus.onclick = e => { e.stopPropagation(); take(); };
+        row.onclick = hear; row.ondblclick = take;
+        row.append(nm, tag, play, plus); list.append(row);
+      }
+    };
+    q.oninput = () => { st.q = q.value; if (st.q.trim()) st.cat = 'all'; draw(); }; so.onchange = () => { st.sort = so.value; draw(); };
+    const main = h('div', 'plm'); main.append(side, list); body.append(top, main); draw();
+    const C = A.dialog(T('presetLib'), body, [[T('close')]]); C.classList.add('wide', 'presets'); setTimeout(() => q.focus(), 30);
+  }
   /* ---------- the list ---------- */
   renderList() {
     const B = this.listBox, P = this.proj(); B.innerHTML = '';
@@ -55,7 +99,10 @@ class Panel {
     fin.onclick = () => { if (!fam) return; const f = document.createElement('input'); f.type = 'file'; f.accept = '.fti'; f.onchange = () => { const file = f.files[0]; if (file) file.arrayBuffer().then(b => this.ftiIn(new Uint8Array(b), file.name)); }; f.click(); };
     const fout = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 15v4h14v-4"/></svg>'); fout.title = T('ftiOut');
     fout.onclick = () => this.ftiOut();
-    const sp = h('span', 'sp'); hd.append(sp, add, dup, del, fin, fout); B.append(hd);
+    // the preset library (js/core/presets.js): categories, search, audition, added as a copy
+    const lib = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M4 5h4v14H4zM10 5h4v14h-4z"/><path d="M16.5 5.6l3.8-1 3.2 13.6-3.8 1z" transform="translate(-2 0)"/></svg>'); lib.title = T('presetLib');
+    lib.onclick = () => { if (fam) this.presetDialog(fam); };
+    const sp = h('span', 'sp'); hd.append(sp, lib, add, dup, del, fin, fout); B.append(hd);
     const ul = h('div', 'ilist');
     let shown = 0;
     P.insts.forEach((I, k) => {
