@@ -123,7 +123,7 @@ const vagCache = new Map();
 CS.vagOf = function (e) {
   if (!e) return null;
   const x0 = CS.pcmFloat(e), sr0 = e.sr || 22050, g = e.g != null ? e.g : 1, lp = e.loop != null && e.loop >= 0 && e.loop < x0.length ? e.loop : -1;
-  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(-48) : '', sr0, g, lp, x0.length].join('|');
+  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', sr0, g, lp, x0.length].join('|');
   if (vagCache.has(key)) return vagCache.get(key);
   let x = x0, sr = sr0, loopB = -1;
   if (lp >= 0) {
@@ -138,7 +138,7 @@ CS.vagOf = function (e) {
   if (g !== 1) { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-1, Math.min(1, x[i] * g)); x = y; }
   const V = vagEncode(x, loopB);
   V.sr = sr; V.root = e.root != null ? +e.root : 60; V.bytes = V.d.length;
-  if (vagCache.size > 160) vagCache.clear();
+  if (vagCache.size > 400) vagCache.clear();
   vagCache.set(key, V); return V;
 };
 // the highest note a library entry reaches: its root, up to the pitch counter's fastest (4 × 44.1 kHz)
@@ -157,7 +157,7 @@ function halve(x, lp) {
 const upCache = new Map();
 CS.psxUpOf = function (e, oct) {
   if (!e || !(e.loop >= 0) || oct < 1) return null;
-  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(-48) : '', e.sr, e.g, e.loop, oct].join('|');
+  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', e.sr, e.g, e.loop, oct].join('|');
   if (upCache.has(key)) return upCache.get(key);
   let x = CS.pcmFloat(e), lp = e.loop >= 0 && e.loop < x.length ? e.loop : -1;
   if (lp < 0) return null;
