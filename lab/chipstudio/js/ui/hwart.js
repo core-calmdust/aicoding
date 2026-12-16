@@ -144,6 +144,20 @@ const ART = {
     <rect x="146" y="82" width="50" height="24" rx="5" fill="#2a2e35"/><rect x="146" y="96" width="50" height="10" rx="5" fill="#1f2228"/>
     <rect x="157" y="72" width="3" height="16" rx="1.5" fill="#8e95a0"/><circle cx="158.5" cy="71" r="5" fill="#d9483b"/>
     <g><circle cx="172" cy="91" r="3" fill="#e0c24a"/><circle cx="179" cy="88" r="3" fill="#4ab0e0"/><circle cx="186" cy="88" r="3" fill="#6ad16a"/><circle cx="191" cy="92" r="3" fill="currentColor"/></g>`),
+  // a desktop of two slim towers joined by a handle at the top (floppy slots, a power light), a monitor and a keyboard
+  x68k: S(`
+    <rect x="116" y="10" width="62" height="58" rx="5" fill="#2b2f36"/><rect x="122" y="16" width="50" height="38" rx="3" fill="#14171c"/><rect x="122" y="16" width="50" height="38" rx="3" fill="currentColor" opacity=".12"/>
+    <path d="M126 38 Q131 24 136 36 T146 34 Q150 26 154 36 T166 32" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="140" y="68" width="14" height="6" fill="#22262c"/>
+    <path d="M30 14 H92" stroke="#3a3f48" stroke-width="5" stroke-linecap="round"/>
+    <rect x="22" y="18" width="34" height="84" rx="4" fill="#2a2e35"/><rect x="66" y="18" width="34" height="84" rx="4" fill="#2a2e35"/>
+    <rect x="22" y="18" width="34" height="5" rx="2" fill="#3a3f48"/><rect x="66" y="18" width="34" height="5" rx="2" fill="#3a3f48"/>
+    <g fill="#14171c"><rect x="28" y="34" width="22" height="4" rx="1"/><rect x="28" y="44" width="22" height="4" rx="1"/><rect x="72" y="34" width="22" height="4" rx="1"/><rect x="72" y="44" width="22" height="4" rx="1"/></g>
+    <rect x="36" y="35" width="6" height="1.6" fill="currentColor"/><rect x="80" y="45" width="6" height="1.6" fill="currentColor" opacity=".5"/>
+    <g fill="#3a3f48"><rect x="28" y="62" width="22" height="1.6"/><rect x="28" y="66" width="22" height="1.6"/><rect x="28" y="70" width="22" height="1.6"/><rect x="72" y="62" width="22" height="1.6"/><rect x="72" y="66" width="22" height="1.6"/><rect x="72" y="70" width="22" height="1.6"/></g>
+    <circle cx="39" cy="92" r="2.4" fill="currentColor"/><circle cx="83" cy="92" r="2" fill="#5a606b"/>
+    <path d="M108 96 L114 88 H186 L192 96 V106 H108Z" fill="#2f333a"/>
+    <g fill="#4a505b"><rect x="118" y="92" width="64" height="2.2" rx="1"/><rect x="116" y="96" width="70" height="2.2" rx="1"/><rect x="130" y="100" width="40" height="2" rx="1"/></g>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -171,6 +185,8 @@ const WAVE = {
   pc88: { f: x => Math.sin(2 * Math.PI * x + 0.9 * Math.sin(2 * Math.PI * x + 0.6 * Math.sin(2 * Math.PI * x))), q: 0, steps: 64 },
   pc98: { f: x => Math.sin(2 * Math.PI * x + 1.6 * Math.sin(4 * Math.PI * x)) * 0.9, q: 0, steps: 64 },
   aes: { f: x => Math.exp(-2.2 * x) * Math.sin(2 * Math.PI * 3 * x) * 1.1, q: 16, steps: 48 },
+  // the X68K: a bright four-operator tone (two modulators at 1 : 2)
+  x68k: { f: x => Math.sin(2 * Math.PI * x + 1.2 * Math.sin(2 * Math.PI * x) + 0.5 * Math.sin(4 * Math.PI * x)) * 0.92, q: 0, steps: 64 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -191,5 +207,5 @@ CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="non
 const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
