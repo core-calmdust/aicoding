@@ -87,6 +87,31 @@ for (const hot of [0, 1]) for (let dx = -24; dx <= 24; dx += 4) SPECS.push([`stb
 for (const hot of [0, 1]) SPECS.push([`stfork${hot}`, 22, 19, 0, 0, st('fork', { hot }), 0]);
 for (const hot of [0, 1]) SPECS.push([`stburst${hot}`, 20, 20, 9, 9, st('burst', { hot }), 0]);
 for (const hot of [0, 1]) SPECS.push([`stspk${hot}`, 2, 2, 0, 0, st('spk', { hot }), 0]);
+// THE MANOR's (stage 16's boss), by drawBoss with the rest of the house left out (page.js GhostOff part) or drawn as it
+// draws them: a window's inside (shut, its pane lit or not; open with the ghost, lit or not; broken), the bar under an open
+// window (16 px, by the px), the door's inside (the mouth by its gape m; the eye: the pupil left, middle, right, lit or
+// not, the red ring of its wind-up or not), the rooster vane (its swing sw −2 … 2), the chimney's smoke (a puff by its
+// age, a quarter of its 48 frames at a time, walking or not: translucent, dithered), the wheels' dust (a wheel's three specks by their phase), an open window's lit shutter, the teeth, the
+// furniture (16 turns, lit or not), the mark where it lands (on, off; a chair's, a wardrobe's), the bar over it (14 px),
+// the eye's orbs (2 frames)
+const mn = (part, o) => Object.assign({ k: 'manor', part }, o || {});
+SPECS.push(['mnwinl', 16, 16, -12, -26, mn('win', { B: {} }), 0], ['mnwinu', 16, 16, -12, -26, mn('win', { B: {} }), 16]);
+SPECS.push(['mnwino', 16, 16, -12, -26, mn('win', { B: { wo: 0 } }), 0], ['mnwinoh', 16, 16, -12, -26, mn('win', { B: { wo: 0, hit: 3 } }), 0]);
+SPECS.push(['mnwinb', 16, 16, -12, -26, mn('win', { B: { win: [0, 1, 1] } }), 0]);
+for (let k = 0; k <= 16; k++) SPECS.push([`mnbar${k}`, 16, 2, 0, 0, mn('bar', { n: k, w: 16 }), 0]);
+for (let k = 0; k <= 14; k++) SPECS.push([`mnfb${k}`, 14, 2, 0, 0, mn('bar', { n: k, w: 14 }), 0]);
+for (const m of [2, 3, 4, 5, 6]) SPECS.push([`mnm${m}`, 32, 16, 6 - 38, -6 - 54, mn('door', { m, B: {} }), 0]);   // (the door's top 6 px down)
+for (const m of [8, 10, 12, 14, 16]) SPECS.push([`mnm${m}`, 32, 32, 6 - 38, -54, mn('door', { m, B: {} }), 0]);
+for (const fl of [0, 1]) SPECS.push([`mneye${fl}`, 16, 16, 8 - 48, 8 - 71, mn('door', { cx: -2, B: { st: 'door', t: 50, hit: fl ? 3 : 0 } }), fl ? 2 : 0]);   // (the pupil, looking ahead: ±2 px)
+SPECS.push(['mnring', 32, 32, 16 - 48, 16 - 70, mn('ring', { B: { st: 'door', t: 50, dwind: 1 } }), 4]);
+for (let q = 0; q < 4; q++) SPECS.push([`mnspk${q}`, 16, 16, 8 - 18, 8 - 90, mn('spokes', { wa: q * Math.PI / 8, B: {} }), 0]);
+for (let sw = -2; sw <= 2; sw++) { let f = 0; while (Math.round(Math.sin(f / 23) * 2) !== sw) f++; SPECS.push([`mnvane${sw + 2}`, 16, 24, 8 - 48, 22 + 8, mn('vane', { B: {} }), f]); }
+for (const run of [0, 1]) for (let q = 0; q < 6; q++) SPECS.push([`mnsmoke${run}${q}`, 16, 16, 8, 8, mn('smoke', { t: q * 8 + 4, run }), 0]);
+for (let p = 0; p < 5; p++) SPECS.push([`mndust${p}`, 16, 4, 0, 0, mn('dust', { p }), 0]);   // (a wheel's three: t = p, p + 5, p + 10)
+SPECS.push(['mnshut', 5, 18, 0, 0, mn('shut'), 0], ['mnteeth', 20, 3, 0, 0, mn('teeth'), 0]);   // (an open window's lit shutter; the teeth over a piece in the mouth)
+for (const kind of ['chair', 'robe']) for (const hot of [0, 1]) for (let a = 0; a < 16; a++) SPECS.push([`mn${kind}${hot ? 'h' : ''}${a}`, 32, 32, 16, 16, mn('furn', { kind, hot, rot: a / 16 * Math.PI * 2 }), 0]);
+for (const W2 of [8, 10]) for (const on of [0, 1]) SPECS.push([`mnwarn${W2}${on}`, 32, 32, 16, 28, mn('warn', { W2, on }), 0]);
+for (const k of [0, 1]) SPECS.push([`mnorb${k}`, 16, 16, 8, 8, mn('orb', { on: k }), k << 2]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
@@ -187,6 +212,27 @@ for (const hot of [0, 1]) SPECS.push([`stspk${hot}`, 2, 2, 0, 0, st('spk', { hot
             }
             g.putImageData(d, 0, 0);
           }
+        } else if (b.k === 'manor') {   // (THE MANOR's parts)
+          const R = window.GhostR, disc = window.GhostDisc, P = b.part;
+          if (P === 'win' || P === 'door' || P === 'vane' || P === 'ring' || P === 'spokes') {
+            const B = Object.assign({ k: 'manor', st: 'win', t: 0, hp: 3, max: 3, core: 10, coreMax: 10, sx: x, sy: 0, my: y, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 20, fw: 0, fn: 0, hit: 0, dead: 0, dwind: 0 }, b.B);
+            G.S = { cam: { x: 0, y: 0 }, frame: f, gm: 'normal', boss: B, mode: 'play', C: { x: b.cx != null ? b.cx : 0 } };
+            const bb = G.bossBar; G.bossBar = () => {}; window.GhostOff = { part: P, wi: 0, m: b.m, wob: 0, wa: b.wa };
+            try { G.drawBoss(g); } finally { window.GhostOff = null; G.bossBar = bb; }
+          } else if (P === 'bar') { R(g, 0, 0, b.w, 2, '1'); if (b.n) R(g, 0, 0, b.n, 2, b.w === 16 ? 'x' : 'l'); }
+          else if (P === 'dust') for (const t of [b.p, b.p + 5, b.p + 10]) R(g, 15 - t, 3 - (t >> 2), 1, 1, t < 5 ? 'l' : '9');
+          else if (P === 'shut') { R(g, 0, 0, 5, 18, '1'); R(g, 1, 1, 3, 16, 'u'); for (let k = 0; k < 4; k++) R(g, 1, 3 + k * 4, 3, 1, '1'); }
+          else if (P === 'teeth') for (let k = 0; k < 4; k++) R(g, 1 + k * 5, 0, 3, 3, '7');
+          else if (P === 'orb') { disc(g, x, y, 5, '1'); disc(g, x, y, 4, b.on ? 'B' : 'C'); disc(g, x - 1, y - 1, 2, '7'); }
+          else if (P === 'warn') { const on = b.on, W2 = b.W2, tx = x, ty = y; g.fillStyle = BB.PAL[on ? 'p' : 'q']; for (let i = -W2; i <= W2; i += 2) g.fillRect(tx + i, ty - 2, 1, 1);
+            R(g, tx - W2 - 1, ty - 4, 1, 4, on ? 'p' : 'q'); R(g, tx + W2 + 1, ty - 4, 1, 4, on ? 'p' : 'q'); R(g, tx - 1, ty - 26, 3, 10, on ? 'p' : 'l'); R(g, tx - 1, ty - 13, 3, 3, on ? 'p' : 'l'); }
+          else if (P === 'furn') { const im = G.furnCanvas(b.kind, b.hot); g.save(); g.translate(x, y); g.rotate(b.rot); g.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2)); g.restore(); }
+          else if (P === 'smoke') {   // (drawBoss's puff: disc r = 2 + (t >> 4) + run at 0.6 − t / 96, over black, dithered)
+            const t = b.t, r = 2 + (t >> 4) + b.run, a = 0.6 - t / 96, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+            disc(g, x, y, r, '9'); const d = g.getImageData(0, 0, w, h), D = d.data;
+            for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; if (D[p + 3] && !(a * 16 > BY[((yy & 3) << 2) | (xx & 3)] + 0.5)) D[p + 3] = 0; }
+            g.putImageData(d, 0, 0);
+          }
         } else if (b.k === 'ckarrow') {   // (drawBoss: the arrow at the bob while it can be lit, "LIGHT IT!" under it)
           const big = document.createElement('canvas'); big.width = 320; big.height = 240; const g2 = big.getContext('2d'); g2.imageSmoothingEnabled = false;
           const B = { k: 'clock', st: 'swing', t: 0, hp: 10, max: 10, hit: 0, dead: 0, pa: 0, sx: 160, sy: 40, cyc: 0 };
@@ -201,7 +247,7 @@ for (const hot of [0, 1]) SPECS.push([`stspk${hot}`, 2, 2, 0, 0, st('spk', { hot
       // (a pixel the glow has brightened: the palette colour nearest to it)
       const near = (r, gg, bb) => { let best = '?', bd = 1e9; for (const k in BB.PAL) { const v = parseInt(BB.PAL[k].slice(1, 7), 16), e = ((v >> 16) - r) ** 2 + (((v >> 8) & 255) - gg) ** 2 + ((v & 255) - bb) ** 2; if (e < bd) { bd = e; best = k; } } return best; };
       const [y0, hh] = b.crop || [0, h], d = g.getImageData(0, y0, w, hh).data, rows = [];
-      for (let yy = 0; yy < hh; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < (b.k === 'storm' ? 128 : 250) ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || near(d[p], d[p + 1], d[p + 2])); } rows.push(s); }
+      for (let yy = 0; yy < hh; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < (b.k === 'storm' || b.k === 'manor' ? 128 : 250) ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || near(d[p], d[p + 1], d[p + 2])); } rows.push(s); }
       out[nm] = rows;
     }
     return out;

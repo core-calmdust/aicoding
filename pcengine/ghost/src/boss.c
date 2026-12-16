@@ -40,7 +40,7 @@ static void shift_world(s16 dx) {
   for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) g->x += d;
   for (Spark *f = fx; f < fx + MAXFX; f++) if (f->t) f->x += dx;
   for (Pop *p = pops; p < pops + MAXPOP; p++) if (p->t) p->x += d;
-  for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) { b->x += d; if (b->k == SK_BALL && b->a != 0x7FFF) b->a += dx; }
+  for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) { b->x += d; if ((b->k == SK_BALL && b->a != 0x7FFF) || b->k == SK_FURN) b->a += dx; }
   BS.cf_x += dx;
   if (pkind >= 3) pkind = 0;   /* (a ride ahead made before: off by the shift) */
   /* (the background's x kept under 32768: 10240 px back when far out, still past the world's set pieces and its end,
@@ -55,6 +55,10 @@ void boss_begin(void) {
   BS.sx = V(360); BS.sy = V(50);
   if (k == BK_CLOCK) { BS.hp = BS.max = boss_hp(360, 260); BS.sy = V(30); BS.ck_pa = 0; BS.ck_ph = 0; BS.bx = 0; BS.by = 50; }
   else if (k == BK_STORM) { BS.hp = BS.max = boss_hp(400, 280); BS.th_hw = 0; BS.th_hc = 255; BS.cur[15] = BP_STORM_L; }
+  else if (k == BK_MANOR) {   /* (its windows first: 3; its eye's strength when they are gone, manor.c) */
+    BS.hp = BS.max = 3; BS.sx = -V(140); BS.sy = 0; BS.mn_wo = 255; BS.mn_open = 0; BS.mn_fn = 0; BS.mn_pose = BP_MANOR_W2;
+    BS.mn_my = (s16)((PX(C.y) - PX(cam_y) - 92) << 6); *mn_wc(0) = *mn_wc(1) = *mn_wc(2) = 0;
+  }
   else BS.hp = BS.max = boss_hp(250, 180);
 #ifdef BOSSHP   /* (a test build: his strength, tenths) */
   BS.hp = BOSSHP;
@@ -68,7 +72,9 @@ void boss_respawn(void) {
   s16 lap = (s16)LV(LH_LAP);
   /* a miss after he fell: on the straight just before the station, past every lap (game.js spawnAt) */
   if (BS.dead && lap) { s16 g = LV(LH_GOAL) ? (s16)LV(LH_GOAL) - 90 : (s16)LV(LH_BOSSX) + 5 * lap + 16; if (bs_x < g) bs_x = g; return; }
-  BS.st = BS_ENTER; BS.t = 0; BS.sx = V(360); BS.wait = 1; BS.wind = 0; BS.pend = 0; BS.thr = 0; BS.tq = 0; BS.hit = 0; BS.kill = 0;
+  if (BS.k == BK_MANOR) { BS.st = BS.st == MN_DOOR ? MN_DOOR : MN_WIN; BS.thr = BS.mn_wo == 255 ? 0 : BS.thr; }   /* (game.js bossReset: back on the track, the window kept open) */
+  else { BS.st = BS_ENTER; BS.thr = 0; }
+  BS.t = 0; BS.sx = V(360); BS.wait = 1; BS.wind = 0; BS.pend = 0; BS.tq = 0; BS.hit = 0; BS.kill = 0;
   if (pkind >= 3) pkind = 0;
 }
 
@@ -120,6 +126,7 @@ void boss_step(void) {
   if (BS.dead) { BS.t2++; if (BS.t2 == 150 && S.mode == M_PLAY) music((u8)LV(LH_MUSIC)); return; }   /* (the stage's song again 2.5 s on) */
   if (BS.k == BK_CLOCK) far(B_CLOCK, clock_step);   /* (his cogs: the stage's, shots.c) */
   else if (BS.k == BK_STORM) far(B_STORM, storm_step);
+  else if (BS.k == BK_MANOR) { far(B_MANOR, manor_step); if (!BS.kill && S.mode == M_PLAY) far(B_MANORB, manor_shots); }
   else {
     far(B_RING, ring_step);   /* (and his shots: called from here, one far() less deep on the soft stack) */
     if (!BS.kill && S.mode == M_PLAY) far(B_RINGB, ring_balls);

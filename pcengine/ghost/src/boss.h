@@ -10,10 +10,14 @@
 #define B_STORM 23
 #define B_STORMV 24
 #define B_STORMR 26
+#define B_MANOR 27
+#define B_MANORV 28
+#define B_MANORB 29
 enum { BK_NONE, BK_RING, BK_CLOCK, BK_STORM, BK_MANOR };          /* (level.js BOSS: LH_BOSS) */
 enum { BS_ENTER, BS_CLOSED, BS_OPEN };                              /* MR. MIDNIGHT's */
 enum { BS_SWING = 1, BS_CHIME };                                    /* KING CUCKOO's (after BS_ENTER) */
 enum { ST_DRIFT = 1, ST_CHARGE };                                   /* THUNDERHEAD's */
+enum { MN_WIN = 1, MN_DOOR };                                       /* THE MANOR's */
 typedef struct {
   u8 k;                  /* the boss (BK_*; BK_NONE: not met yet this stage) */
   u8 st, wait, dead;     /* wait: game.js waitLap (after a miss: until the cart is back at bossX) */
@@ -42,6 +46,7 @@ typedef struct {
 } Boss;
 #define BSAT_RING 20            /* (the bar's 4, his 16 slots) */
 #define BSAT_STORM 17           /* (the bar's 4, his 13 slots; the heart, the strikes and the rain: the world's entries, stormv.c) */
+#define BSAT_MANOR 19           /* (the bar's 4, its 15 slots; its windows, door, vane, smoke and pieces: the world's, manorv.c) */
 #define BSAT_CLOCK 25           /* (the bar's 4, his 11 slots, behind them the bob, its glow's 4, the rod's 3, the weights' 2) */
 /* KING CUCKOO's state in MR. MIDNIGHT's fields: the pendulum's angle (1/128 rad), its phase (1/65536 turn), the cogs
    still to kick out, when the last went (BS.t), one asked for (pred.c) */
@@ -69,6 +74,20 @@ typedef struct {
 #define th_mask (*(u16 *)&BS.cur[13])
 #define STRIKE_TAB(SEC) SEC static const u16 SHO[16] = { 0 * sizeof(Shot), 1 * sizeof(Shot), 2 * sizeof(Shot), 3 * sizeof(Shot), 4 * sizeof(Shot), 5 * sizeof(Shot), 6 * sizeof(Shot), 7 * sizeof(Shot), 8 * sizeof(Shot), 9 * sizeof(Shot), 10 * sizeof(Shot), 11 * sizeof(Shot), 12 * sizeof(Shot), 13 * sizeof(Shot), 14 * sizeof(Shot), 15 * sizeof(Shot) }
 #define FOR_STRIKES(b) for (u16 m_ = (sh_kinds & SHK(SK_BOLT)) ? th_mask : 0, i_ = 0; m_; m_ >>= 1, i_++) if (m_ & 1) for (Shot *b = (Shot *)((u8 *)sh + SHO[i_]), *e_ = b; e_; e_ = 0)
+/* THE MANOR's: the open window (255: none), its frames open (or, none open, the frames till one may), the throw's wind-up
+   (in the door: the eye's), a throw or a volley asked for, the throws made, the orbs still to spit (bits 5-7) and the
+   frames to the next (0-17), where it rides (its level with the cart, 1/64 px: manorY without the bob); the light on
+   each window (game.js wcap: broken at 75, 54 on EASY), in fields its other parts leave free; its pose (manorv.c, for
+   bossv.c). Its strength (hp, max): the windows left, then the eye's */
+#define mn_wo nth
+#define mn_open thr
+#define mn_fw wind
+#define mn_pend pend
+#define mn_fn cyc
+#define mn_dq tq
+#define mn_my cf_y
+#define mn_pose xup
+#define mn_wc(i) ((i) == 0 ? (u8 *)&BS.bx : (i) == 1 ? &BS.by : &BS.cur[15])
 extern u8 scratch[];
 #define CK_WP scratch[1]        /* (the weights' block: its palette and VRAM cell, bossv.c ck_behind for clock.c clock_back) */
 #define CK_WC (*(u16 *)(scratch + 2))
@@ -83,6 +102,9 @@ void clock_step(void); void clock_back(void); void clock_front(void);           
 void storm_step(void);                                                                      /* bank 23 */
 void storm_front(void); void storm_upload(void);                                            /* bank 24 */
 void storm_ride(void);                                                                      /* bank 26 */
+void manor_step(void);                                                                      /* bank 27 */
+void manor_front(void);                                                                     /* bank 28 */
+void manor_shots(void);                                                                     /* bank 29 */
 static inline u8 boss_easy(void) { return S.gm == 1; }
 /* pred.c: the ride ahead the boss asks for (pkind 3; 4 once made, until it is read) */
 #define PN 52

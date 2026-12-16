@@ -85,8 +85,8 @@ static void step_ghosts(u8 on) {
     switch (g->k) {
     case G_SPLASH: case G_FRAME: case G_SPIDER: case G_IMP: cg = g; far(B_GHOST2, ghost_move2); break;
     case G_SHEET:
-      g->x -= spk[SP045];
-      if (g->st != GS_FIX && gx > cx) { s32 d = spk[SP012]; s32 ty = C.y - ((s32)20 << FX); if (ty > g->by) g->by += d; else if (ty < g->by) g->by -= d; }
+      g->x -= g->e ? g->vx : spk[SP045];   /* (e: THE MANOR's, × 1.4: its speeds in vx, vy, manor.c) */
+      if (g->st != GS_FIX && gx > cx) { s32 d = g->e ? g->vy : spk[SP012]; s32 ty = C.y - ((s32)20 << FX); if (ty > g->by) g->by += d; else if (ty < g->by) g->by -= d; }
       g->y = g->by + bob(sin8(ph8((u16)g->t, 2, 67, g->ph)), 9);   /* ((t · 579 + ph) >> 8) */
       break;
     case G_POP:

@@ -31,7 +31,7 @@ static void spawn_wave(const LWave *w, u8 gi) {
   switch (w->kind) {
   case W_SHEET:
     if (!(g = gnew(G_SHEET))) return;
-    g->x = ex + ((s32)(p >> 1) << FX); g->y = g->by = (s32)w->y << FX; g->st = (p & 1) ? GS_FIX : GS_FREE;
+    g->x = ex + ((s32)(p >> 1) << FX); g->y = g->by = (s32)w->y << FX; g->st = (p & 1) ? GS_FIX : GS_FREE; g->e = 0;
     g->ph = (p & 1) ? (u16)((u32)(w->x % 7) * 10430) : (u16)rnd8() * 245;   /* (x % 7) rad · 65536 / 2π; rng · 6 rad */
     made[nm++] = g; break;
   case W_POP: {

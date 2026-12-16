@@ -81,5 +81,5 @@ module.exports = { build, levelOf, WAVES, ITEMS, HEAD, MUSIC, THEMES, count: 16 
 if (require.main === module) {
   const all = [...Array(16 + ST.TUT.length + 1).keys()];
   const list = process.argv.slice(2).map(Number); const ns = list.length ? list : all;
-  for (const n of ns) { const { b, L, H } = build(n); fs.writeFileSync(path.join(__dirname, `../build/l${n}.bin`), b); console.log(n, L.name, 'bytes', b.length, 'rails', H.nrails, 'segs', H.nseg, 'waves', H.nwaves); }
+  for (const n of ns) { const { b, L, H } = build(n); fs.writeFileSync(path.join(__dirname, `../build/l${n}.bin`), b); console.log(n, L.name, 'bytes', b.length, 'rails', H.nrails, 'segs', H.nseg, 'waves', H.nwaves, H.bossX ? 'boss ' + H.bossX + ' lap ' + H.lap : ''); }
 }

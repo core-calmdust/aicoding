@@ -32,7 +32,8 @@ EXTRA = {'clock': ['ckglowt', 'ckglowb', 'ckbobl', 'ckboblh', 'ckbobd', 'ckwt'],
 #  BQ_<name> its block's number)
 STREAM = {'storm': ['sthrt%s%d' % (c, p) for c in 'mlw' for p in range(8)]}
 # (THUNDERHEAD's flash: drawThunder's fl turns the cloud's colours lighter, its charge's '3' '4' and the teeth '5' '6')
-FLASHMAP = {'storm': {'3': '5', '4': '6', '5': '7', '6': '7'}}
+FLASHMAP = {'storm': {'3': '5', '4': '6', '5': '7', '6': '7'},
+            'manor': {'v': 'w', 'w': '7'}}   # (THE MANOR's: drawBoss's fl draws its walls 'w', their lit edge '7')
 SH = json.load(open(B + '/art/shots.json'))
 HUD = '1237mpxl8Chs9n0'             # (the words' palette, SPAL_TEXT: tools/defs.js HUD order, entries 1..)
 
