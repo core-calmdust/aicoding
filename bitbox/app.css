@@ -28,6 +28,7 @@ body.attract #btnPause{display:none}
 html[dir=rtl] .pop .row .ar{transform:rotate(-135deg)}
 #hall{position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+body.nocur,body.nocur *{cursor:none!important}   /* the pointer hidden over the screen and in full screen (app.js curCheck) */
 @media (hover:hover) and (pointer:fine){body.hall #gl{cursor:grab}body.hall.orbiting #gl{cursor:grabbing}}
 #scr{position:absolute;overflow:hidden;background:#000;z-index:2}
 #disp{display:block;width:100%;height:100%;image-rendering:auto}
