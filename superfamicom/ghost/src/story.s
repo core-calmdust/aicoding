@@ -24,6 +24,7 @@ SF_LIT = 4
 SF_OPEN = 8
 SF_END = 16
 SF_DRIFT = 32
+SF_FIN = 64                  ; EASY's THE END (StEnd*: the fireworks, the ticket, the sign's sweep and bulbs)
 ST_FN = 32                   ; the wheel's steps a spoke (tools/extract-story.js FN)
 ST_PER = 377                 ; frames a spoke (game.js: a0 = frame / 600, 10 spokes)
 
@@ -78,6 +79,33 @@ st_obj = STR+256             ; the movie's sprites now: x (s16), y (u8), tile & 
 st_row = STR+1024            ; a BG3 map row (64)
 st_hib = STR+1088            ; OAM's high table being made (32)
 st_r16 = STR+1120            ; BG3's map row 16 as loaded (64: the title's HI-SCORE row; the map is packed)
+st_swi = STR+1184            ; THE END: the sweep's step (0-16: letter 0-6 hot, then none)
+st_swc = STR+1186            ; frames to its next step
+st_tkx = STR+1188            ; the ticket's x on screen
+st_fwu = STR+1190            ; the fireworks' pieces sent this frame
+st_cgc = STR+1200            ; CGRAM 32-127 as shown (192: the bulbs' colours are sent from here)
+st_fw = STR+1400             ; per burst (16 bytes): per, ph, rx, ry, colour, the look shown (its record's 24-bit address
+                             ; low word, + 2 bank), the look wanted (index, $FFFF none), y's drop
+FW_PER = 0
+FW_PH = 2
+FW_RX = 4
+FW_RY = 6
+FW_COL = 8
+FW_LK = 10                   ; (24-bit, 0 bank: none)
+FW_WANT = 13                 ; (u8: the look, $FF none)
+FW_DROP = 14
+FW_SLOT0 = 108               ; the bursts' sprite slots: 108 + 4b + j
+st_fx = STR+1480             ; (StFwOam) the burst's centre, its piece's places, count, slot, record byte, tile
+st_fy = STR+1482
+st_fn = STR+1484
+st_fk = STR+1486
+st_fj = STR+1488
+st_fd = STR+1490
+st_ftl = STR+1492
+st_fxr = STR+1494
+st_fxl = STR+1496
+st_fyd = STR+1498
+st_fyu = STR+1500
 
 .segment "CODE3"
 
@@ -88,7 +116,11 @@ StoryTitle:
   txs
 .ifdef STORY_TEST
   lda #STORY_TEST
-  cmp #4
+  cmp #6
+  bne :+
+  jsl StoryTheEnd
+  jml GameStart
+: cmp #4
   bcc :+
   jsl StoryEnding
   jml GameStart
@@ -155,6 +187,15 @@ StoryEnding:
   jsr StOff
   rtl
 
+; ---- StoryTheEnd: EASY's THE END page after the ending (game.js drawTheEnd); returns with the screen off ----
+StoryTheEnd:
+  AI16
+  MUS MUS_ENDING             ; (Chip.play('ending'))
+  lda #6
+  jsr StPlay
+  jsr StOff
+  rtl
+
 ; the story's end: the game's own video set-up back
 StOff:
   .a16
@@ -194,7 +235,17 @@ StPlay:
   and #PAD_START
   beq @adv
   bra @start
-@nt: bit #SF_OPEN
+@nt: bit #SF_FIN
+  beq @nf
+  lda f:st_t                 ; THE END: A / START after 150 frames
+  cmp #151
+  bcc @adv
+  lda pad_new
+  and #PAD_A|PAD_START
+  beq @adv
+  lda #0
+  rts
+@nf: bit #SF_OPEN
   beq @a
   lda pad_new
   and #PAD_START
@@ -315,21 +366,18 @@ StLoad:
   lda #0
   ldx #12
   jsr StLzH
-  ldx #17
+  ldx #17                    ; (BG2's map: 32 rows a screen; 64 wide: both screens, one after the other)
   jsr StLzU
-  lda #VS_M2
+  lda f:sy_h+30
+  and #SF_FIN
+  beq :+
+  phy
+  jsr StEndScore             ; (THE END: the score's digits on the ticket)
+  ply
+: lda #VS_M2
   ldx #.loword(LZBUF)
-  ldy #28*64
   jsl DmaVram
-  lda f:sy_h+20
-  and #$FF
-  cmp #64
-  bne :+
-  lda #VS_M2+$400
-  ldx #.loword(LZBUF)+28*64
-  ldy #28*64
-  jsl DmaVram
-: ldx #21
+  ldx #21
   jsr StLzU
   lda #VS_M1A
   ldx #.loword(LZBUF)
@@ -399,9 +447,14 @@ StLoad:
   stz BG3VOFS
   lda f:sy_h+29              ; the backdrop's bank (indirect HDMA)
   sta $4347
-  lda #<BG1HOFS              ; channel 1: BG1's scroll (the title's track band)
+  lda #<BG1HOFS              ; channel 1: BG1's scroll (the title's track band) / BG2's (THE END's ticket)
   sta $4311
-  A16
+  lda f:st_fl
+  and #SF_FIN
+  beq :+
+  lda #<BG2HOFS
+  sta $4311
+: A16
   ; the scroll
   lda f:sy_h+36
   sta sh_bg1h
@@ -419,7 +472,7 @@ StLoad:
   ldx #HDMA_SZ
   jsr StBack
   lda f:st_fl
-  and #SF_TITLE
+  and #SF_TITLE|SF_FIN
   beq :+
   lda #(1<<HD_BG3)
 : ora #(1<<HD_BACK)|(1<<HD_WIN)|(1<<HD_COL)
@@ -450,6 +503,10 @@ StLoad:
   and #SF_FERRIS
   beq :+
   jsr StWheelInit
+: lda f:st_fl
+  and #SF_FIN
+  beq :+
+  jsr StEndInit
 : jsl OamClear
   ; frame 0, its uploads now
   jsr StFrame
@@ -614,9 +671,21 @@ StDigit:
 StFrame:
   .a16
   .i16
-  lda f:sy_h+2
+  lda f:st_fl                ; the movie's frame: t (THE END: from END_L0 + 1 on, END_P frames round)
+  and #SF_FIN
+  beq @t
+  lda f:st_t
+  cmp #END_L0+1
+  bcc @t1
+  sec
+  sbc #END_L0+1
+  and #END_P-1
   clc
-  adc f:st_t
+  adc #END_L0+1
+  bra @t1
+@t: lda f:st_t
+@t1: clc
+  adc f:sy_h+2
   sta t0
   asl
   adc t0
@@ -824,6 +893,10 @@ StFrame:
   and #SF_FERRIS
   beq :+
   jsr StWheel
+: lda f:st_fl
+  and #SF_FIN
+  beq :+
+  jsr StEndStep
 : rts
 
 ; the text: letters up to ⌊tt / 2⌋ (each its cells' new entries, from ROM)
@@ -1499,8 +1572,12 @@ StDraw:
   cmp #10
   beq @off
   jmp @c
-@off: ; the rest off screen
-  cpy #512
+@off: ; (THE END: the fireworks) the rest off screen
+  lda st_fl
+  and #SF_FIN
+  beq @of2
+  jsr StFwOam
+@of2: cpy #512
   bcs @hd
   lda #$F000
   sta oam,y
@@ -1508,7 +1585,7 @@ StDraw:
   iny
   iny
   iny
-  bra @off
+  bra @of2
 @hd: ldx #0
 : lda st_hib,x
   sta oam+512,x
@@ -1517,7 +1594,39 @@ StDraw:
   cpx #32
   bne :-
   plb
-  ; the title's band: BG1 scrolled to the track's strip on the lines 192-207
+  ; THE END: BG2 on the lines 186-217 scrolled to the ticket (its rows 224-255, x by st_tkx)
+  lda f:st_fl
+  and #SF_FIN
+  beq @nf
+  ldx hd_set
+  A8
+  lda #127
+  sta f:hd_bg3,x
+  lda #59
+  sta f:hd_bg3+5,x
+  lda #32
+  sta f:hd_bg3+10,x
+  lda #1
+  sta f:hd_bg3+15,x
+  lda #0
+  sta f:hd_bg3+20,x
+  A16
+  lda #0
+  sta f:hd_bg3+1,x
+  sta f:hd_bg3+3,x
+  sta f:hd_bg3+6,x
+  sta f:hd_bg3+8,x
+  sta f:hd_bg3+16,x
+  sta f:hd_bg3+18,x
+  lda f:st_tkx
+  eor #$FFFF
+  inc a
+  and #511
+  sta f:hd_bg3+11,x
+  lda #224-186
+  sta f:hd_bg3+13,x
+  bra @bm
+@nf: ; the title's band: BG1 scrolled to the track's strip on the lines 192-207
   lda f:st_fl
   and #SF_TITLE
   beq @bm
@@ -1552,6 +1661,737 @@ StDraw:
   rts
 ; OAM's high bits: t0 (bit 0 x's ninth, bit 1 large) for sprite t2 (DB $7E)
 @hi: lda t2
+  lsr
+  lsr
+  sta t1
+  lda t2
+  and #3
+  beq @h0
+  phx
+  tax
+  lda t0
+: asl
+  asl
+  dex
+  bne :-
+  plx
+  sta t0
+@h0: phx
+  ldx t1
+  A8
+  lda st_hib,x
+  ora t0
+  sta st_hib,x
+  A16
+  plx
+  rts
+
+; ==== THE END (SF_FIN; claude/sfc-ghost-spec.md §19): the score on the ticket, the ticket's slide, the sign's bulbs
+; (their colours) and sweep (its letters' cells), the fireworks (sprites from ST_FW_*: the ROM's own) ====
+
+; the score's digits (BCD: 6 at least, no leading zeros past those) into the unpacked BG2 map (LZBUF): row 30, from
+; column 15 (the ticket's x 120)
+StEndScore:
+  .a16
+  .i16
+  ldx #(30*32+15)*2
+  ldy #7
+  stz t2
+@d: tya
+  jsr StDigitS
+  sta t3
+  bne @sh
+  lda t2
+  bne @sh
+  cpy #6
+  bcs @nx
+@sh: lda #1
+  sta t2
+  lda t3
+  asl
+  phx
+  tax
+  lda f:ST_END_DIG,x
+  plx
+  sta f:LZBUF,x
+  inx
+  inx
+@nx: dey
+  bpl @d
+  rts
+; A = digit k (0 the lowest) of score (BCD) → A, flags by it. Keeps Y.
+StDigitS:
+  .a16
+  phx
+  pha
+  and #3
+  asl
+  asl
+  tax
+  pla
+  cmp #4
+  lda score
+  bcc :+
+  lda score+2
+: cpx #0
+  beq :++
+: lsr
+  dex
+  bne :-
+: and #$0F
+  plx
+  cmp #0
+  rts
+
+; the scene's start (forced blank, its VRAM and CGRAM loaded): the colours' copy, the rocket's tile, the bursts
+StEndInit:
+  .a16
+  .i16
+  lda f:sy_h+24
+  sta p0
+  lda f:sy_h+26
+  and #$FF
+  sta p0+2
+  ldy #64
+  ldx #0
+: lda [p0],y
+  sta f:st_cgc,x
+  iny
+  iny
+  inx
+  inx
+  cpx #192
+  bne :-
+  lda #99
+  sta f:st_swi
+  lda f:ST_END_TKX
+  sta f:st_tkx
+  lda #^ST_FW_ROCK
+  sta t7
+  lda #VS_OBJ+16*16
+  ldx #.loword(ST_FW_ROCK)
+  ldy #32
+  jsl DmaVram
+  lda #.loword(ST_FW_IN)
+  sta p1
+  lda #^ST_FW_IN
+  sta p1+2
+  ldx #0
+  ldy #0
+  stz t5
+@b: lda [p1],y
+  sta f:st_fw+FW_PER,x
+  iny
+  iny
+  lda [p1],y
+  dec a                      ; (StFwStep steps it to t 0's)
+  sta f:st_fw+FW_PH,x
+  iny
+  iny
+  lda [p1],y
+  sta f:st_fw+FW_RX,x
+  iny
+  iny
+  lda [p1],y
+  sta f:st_fw+FW_RY,x
+  iny
+  iny
+  lda [p1],y
+  sta f:st_fw+FW_COL,x
+  iny
+  iny
+  lda #0
+  sta f:st_fw+FW_LK,x
+  sta f:st_fw+FW_LK+1,x
+  lda #$FFFF
+  sta f:st_fw+FW_WANT,x      ; (and the drop: set before shown)
+  sta f:st_fw+FW_WANT+1,x    ; (the loaded look: none)
+  phx
+  phy
+  jsr StFwCol
+  ply
+  plx
+  txa
+  clc
+  adc #16
+  tax
+  inc t5
+  lda t5
+  cmp #5
+  bne @b
+  jmp StFwStep               ; (t 0's looks)
+
+; burst t5 (st_fw + X): its colour → its palette's colour 1 (CGRAM 128 + (3 + b) × 16 + 1), queued
+StFwCol:
+  .a16
+  .i16
+  lda f:st_fw+FW_COL,x
+  asl
+  clc
+  adc #.loword(ST_FW_COL)
+  tax
+  lda #^ST_FW_COL
+  sta t7
+  lda t5
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc #128+3*16+1
+  ldy #2
+  jsl CgPush
+  rts
+
+; a frame (t ≥ 1)
+StEndStep:
+  .a16
+  .i16
+  lda #$80
+  sta t6
+  ; the ticket: game.js tx = 62 + (1 − K.back(K.k(t, 60, 76))) × 260 (ST_END_TKX: on screen, t 60-76)
+  lda f:st_t
+  cmp #77
+  bcs @t76
+  sec
+  sbc #60
+  bcc @tk
+  asl
+  tax
+  lda f:ST_END_TKX,x
+  sta f:st_tkx
+  bra @tk
+@t76: lda f:ST_END_TKX+32
+  sta f:st_tkx
+@tk: ; the sign's bulbs: each 4 frames the chase's phase (t >> 2) mod 3 → their colours, sent again
+  lda f:st_t
+  and #3
+  bne @nb
+  lda f:st_t
+  lsr
+  lsr
+: cmp #3
+  bcc :+
+  sbc #3
+  bra :-
+: asl
+  sta t0
+  asl
+  adc t0
+  asl                        ; × 12 bytes
+  clc
+  adc #1+ST_END_BULBN*2
+  sta t0                     ; the phase's colours in ST_END_BULB
+  ldy #0
+@bl: cpy #ST_END_BULBN*2
+  bcs @bs
+  tyx
+  lda f:ST_END_BULB+2,x      ; kind (high byte: next entry's address: masked)
+  and #$FF
+  asl
+  clc
+  adc t0
+  tax
+  lda f:ST_END_BULB,x
+  sta t1
+  tyx
+  lda f:ST_END_BULB+1,x      ; CGRAM index
+  and #$FF
+  sec
+  sbc #32
+  asl
+  tax
+  lda t1
+  sta f:st_cgc,x
+  iny
+  iny
+  bra @bl
+@bs: lda #$7E
+  sta t7
+  lda #ST_END_CG0
+  ldx #.loword(st_cgc)+(ST_END_CG0-32)*2
+  ldy #(ST_END_CG1-ST_END_CG0+1)*2
+  jsl CgPush
+@nb: ; the sign's sweep (game.js bulbSign: letter ((t − 50) / 3) mod 17 hot, from t 51)
+  lda f:st_t
+  cmp #51
+  bcc @fw
+  bne @s1
+  lda #0
+  sta f:st_swi
+  lda #2
+  sta f:st_swc
+  lda #0
+  jsr StSwHot
+  bra @fw
+@s1: lda f:st_swc
+  dec a
+  sta f:st_swc
+  bne @fw
+  lda #3
+  sta f:st_swc
+  lda f:st_swi
+  jsr StSwRest
+  lda f:st_swi
+  inc a
+  cmp #17
+  bcc :+
+  lda #0
+: sta f:st_swi
+  jsr StSwHot
+@fw: jmp StFwStep
+
+; A = the sweep's letter (≥ 7: none): its cells hot (StSwHot) or at rest (StSwRest), queued run by run
+StSwRest:
+  .a16
+  ldx #1
+  bra StSwSet
+StSwHot:
+  .a16
+  ldx #0
+StSwSet:
+  .a16
+  .i16
+  cmp #7
+  bcc :+
+  rts
+: stx t5                     ; 0 hot, 1 at rest
+  asl
+  tax
+  lda f:ST_END_SW,x
+  clc
+  adc #.loword(ST_END_SW)
+  sta p1
+  lda #^ST_END_SW
+  sta p1+2
+  sta t7
+  lda [p1]
+  and #$FF
+  sta t3                     ; runs
+  ldy #1
+@r: lda t3
+  beq @e
+  lda [p1],y
+  sta t1                     ; the cell
+  iny
+  iny
+  lda [p1],y
+  and #$FF
+  asl
+  sta t2                     ; bytes
+  iny
+  tya
+  ldx t5
+  beq :+
+  clc
+  adc t2                     ; (at rest: after the hot ones)
+: clc
+  adc p1
+  tax
+  phy
+  lda t1
+  clc
+  adc #VS_M2
+  ldy t2
+  jsl VqPush
+  pla
+  clc
+  adc t2
+  adc t2
+  tay
+  dec t3
+  bra @r
+@e: rts
+
+; the fireworks a frame (game.js drawTheEnd: per = 70 + 9i, ph = (t + 23i) mod per, a new place and colour each round);
+; a look not yet in its slots is sent (2 bursts a frame at most: the others show their last one more frame)
+StFwStep:
+  .a16
+  .i16
+  lda #0
+  sta f:st_fwu
+  ldx #0
+  stz t5
+@b: lda f:st_fw+FW_PH,x
+  inc a
+  cmp f:st_fw+FW_PER,x
+  bcc @same
+  lda f:st_fw+FW_RX,x
+  clc
+  adc #113
+  cmp #272
+  bcc :+
+  sbc #272
+: sta f:st_fw+FW_RX,x
+  lda f:st_fw+FW_RY,x
+  clc
+  adc #41
+  cmp #80
+  bcc :+
+  sbc #80
+: sta f:st_fw+FW_RY,x
+  lda f:st_fw+FW_COL,x
+  inc a
+  cmp #5
+  bcc :+
+  lda #0
+: sta f:st_fw+FW_COL,x
+  phx
+  jsr StFwCol
+  plx
+  lda #0
+@same: sta f:st_fw+FW_PH,x
+  cmp #12
+  bcs @lk
+  A8                         ; (the rocket: no look)
+  lda #$FF
+  sta f:st_fw+FW_WANT,x
+  A16
+  jmp @nx
+@lk: sec
+  sbc #12
+  asl
+  sta t0
+  lda t5                     ; the burst's table: ST_FW_B + 3b
+  asl
+  adc t5
+  phx
+  tax
+  lda f:ST_FW_B,x
+  sta p1
+  lda f:ST_FW_B+2,x
+  and #$FF
+  sta p1+2
+  plx
+  ldy t0
+  lda [p1],y                 ; look | blink << 7, the drop
+  A8
+  sta f:st_fw+FW_WANT,x
+  xba
+  sta f:st_fw+FW_DROP,x
+  lda f:st_fw+FW_WANT,x
+  and #$7F
+  cmp f:st_fw+FW_WANT+2,x    ; (FW_WANT + 2 = 15: the loaded look)
+  A16
+  bne :+
+  jmp @nx
+: lda f:st_fwu
+  cmp #2
+  bcc :+
+  jmp @nx
+: inc a
+  sta f:st_fwu
+  ; send the look: its record ST_FW_ST[look] → the burst's slots 108 + 4b + j
+  lda f:st_fw+FW_WANT,x
+  and #$7F
+  A8
+  sta f:st_fw+FW_WANT+2,x
+  A16
+  sta t0
+  asl
+  adc t0
+  phx
+  tax
+  lda f:ST_FW_ST,x
+  sta p1
+  lda f:ST_FW_ST+2,x
+  and #$FF
+  sta p1+2
+  plx
+  lda p1
+  sta f:st_fw+FW_LK,x
+  A8
+  lda p1+2
+  sta f:st_fw+FW_LK+2,x
+  A16
+  phx
+  lda [p1]
+  and #$FF
+  sta t3                     ; pieces
+  lda t5
+  asl
+  asl
+  clc
+  adc #FW_SLOT0
+  sta t4                     ; the slot
+  ldy #3
+@pc: lda t3
+  beq @pd
+  lda [p1],y                 ; the piece (24-bit)
+  sta t2
+  iny
+  lda [p1],y
+  xba
+  and #$FF
+  sta t7
+  iny
+  iny
+  iny
+  iny                        ; (the next piece's at + 5)
+  phy
+  lda t4                     ; its tile: (k >> 3) × 32 + (k & 7) × 2 → VRAM word
+  and #7
+  asl
+  sta t1
+  lda t4
+  and #$78
+  asl
+  asl
+  ora t1
+  asl
+  asl
+  asl
+  asl
+  ora #VS_OBJ
+  sta t1
+  ldx t2
+  ldy #64
+  jsl VqPush
+  lda t2
+  clc
+  adc #64
+  tax
+  lda t1
+  clc
+  adc #16*16
+  ldy #64
+  jsl VqPush
+  ply
+  inc t4
+  dec t3
+  bra @pc
+@pd: plx
+@nx: txa
+  clc
+  adc #16
+  tax
+  inc t5
+  lda t5
+  cmp #5
+  beq :+
+  jmp @b
+: rts
+
+; (StDraw, DB $7E: Y OAM's byte, t2 the sprite) the fireworks' sprites: per burst its rocket or its look's pieces, each
+; 4 times flipped about the centre (its row and column 0 shared), at x = rx − 8, y = ry + 14 + the drop
+StFwOam:
+  .a16
+  .i16
+  ldx #0
+  stz t5
+@b: lda f:st_fw+FW_RX,x
+  sec
+  sbc #8
+  sta f:st_fx
+  lda f:st_fw+FW_RY,x
+  clc
+  adc #14
+  sta f:st_fy
+  lda f:st_fw+FW_WANT,x
+  and #$FF
+  cmp #$FF
+  bne @lk
+  lda f:st_fw+FW_PH,x        ; the rocket: (x, y + (12 − ph) × 4), 8 × 8, tile 16
+  sta t0
+  lda #12
+  sec
+  sbc t0
+  asl
+  asl
+  clc
+  adc f:st_fy
+  sta t1
+  lda #16
+  sta t3
+  stz t4
+  stz t0
+  phx
+  lda f:st_fx
+  jsr StFwPut
+  plx
+  jmp @nx
+@lk: bit #$80                 ; (hidden on odd frames)
+  beq :+
+  lda f:st_t
+  lsr
+  bcc :+
+  jmp @nx
+: lda f:st_fw+FW_LK+2,x
+  and #$FF
+  bne :+
+  jmp @nx
+: sta p2+2
+  lda f:st_fw+FW_LK,x
+  sta p2
+  lda f:st_fw+FW_DROP,x
+  and #$FF
+  clc
+  adc f:st_fy
+  sta f:st_fy
+  phx
+  lda [p2]
+  and #$FF
+  sta f:st_fn
+  lda t5
+  asl
+  asl
+  clc
+  adc #FW_SLOT0
+  sta f:st_fk
+  lda #1
+  sta f:st_fj
+@pc: lda f:st_fn
+  bne :+
+  jmp @pd
+: phy
+  lda f:st_fj
+  tay
+  lda [p2],y                 ; dx | dy << 8
+  ply
+  sta f:st_fd
+  lda f:st_fj
+  clc
+  adc #5
+  sta f:st_fj
+  lda f:st_fk                ; the slot's tile: (k >> 3) × 32 + (k & 7) × 2
+  and #7
+  asl
+  sta t3
+  lda f:st_fk
+  and #$78
+  asl
+  asl
+  ora t3
+  sta f:st_ftl
+  ; the 4: (x + dx, y + dy), mirrored left (x − dx − 15), up (y − dy − 15), both
+  lda f:st_fd
+  and #$FF
+  clc
+  adc f:st_fx
+  sta f:st_fxr               ; x right
+  lda f:st_fd
+  and #$FF
+  eor #$FFFF
+  sec
+  adc f:st_fx
+  sec
+  sbc #15
+  sta f:st_fxl               ; x left
+  lda f:st_fd
+  xba
+  and #$FF
+  clc
+  adc f:st_fy
+  sta f:st_fyd               ; y down
+  lda f:st_fd
+  xba
+  and #$FF
+  eor #$FFFF
+  sec
+  adc f:st_fy
+  sec
+  sbc #15
+  sta f:st_fyu               ; y up
+  stz t4
+  lda f:st_fyd
+  sta t1
+  jsr @one
+  lda #$40
+  sta t4
+  lda f:st_fyd
+  sta t1
+  lda f:st_fxl
+  jsr @two
+  lda #$80
+  sta t4
+  lda f:st_fyu
+  sta t1
+  jsr @one
+  lda #$C0
+  sta t4
+  lda f:st_fyu
+  sta t1
+  lda f:st_fxl
+  jsr @two
+  lda f:st_fk
+  inc a
+  sta f:st_fk
+  lda f:st_fn
+  dec a
+  sta f:st_fn
+  jmp @pc
+@pd: plx
+@nx: txa
+  clc
+  adc #16
+  tax
+  inc t5
+  lda t5
+  cmp #5
+  beq :+
+  jmp @b
+: rts
+@one: lda f:st_fxr
+@two: pha
+  lda f:st_ftl
+  sta t3
+  lda #2
+  sta t0
+  pla
+  jmp StFwPut
+
+; a sprite (DB $7E, Y OAM's byte, t2 the sprite): A = x, t1 = y, t3 = tile (9 bits), t4 = flips ($40 h, $80 v),
+; t0 = 2 large / 0 small; the palette 3 + t5, priority 2. Off screen: none. Keeps t5.
+StFwPut:
+  .a16
+  .i16
+  cpy #512
+  bcs @r
+  sta t6
+  clc
+  adc #16
+  cmp #272
+  bcs @r
+  lda t1
+  clc
+  adc #16
+  cmp #240
+  bcs @r
+  A8
+  lda t6
+  sta oam,y
+  lda t1
+  sta oam+1,y
+  lda t3
+  sta oam+2,y
+  lda t5
+  clc
+  adc #3
+  asl
+  ora t4
+  ora #$20
+  sta t4
+  lda t3+1
+  and #1
+  ora t4
+  sta oam+3,y
+  A16
+  lda t6
+  xba
+  and #1
+  ora t0
+  sta t0
+  jsr StHib
+  iny
+  iny
+  iny
+  iny
+  inc t2
+@r: rts
+; OAM's high bits: t0 (bit 0 x's ninth, bit 1 large) for sprite t2 (DB $7E)
+StHib:
+  .a16
+  lda t2
   lsr
   lsr
   sta t1

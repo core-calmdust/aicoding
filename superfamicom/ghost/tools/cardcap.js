@@ -21,7 +21,8 @@ async function captureIntro(page, o) {
   const lines = introLines();
   return page.evaluate(([o, lines]) => {
     const G = BBX.game, K = BBCard, D = BB.D;
-    G.newGame('normal'); const S = G.S; S.stage = o.stage; G.loadStage(true);
+    G.newGame('normal'); const S = G.S; const bonus = o.stage >= window.GhostStages.DEFS.length;
+    S.stage = bonus ? 0 : o.stage; if (bonus) { S.bonusRun = 1; S.caught0 = 0; } G.loadStage(true);
     S.miss = o.again ? 1 : 0; S.t0 = 0; S.round = o.round || 1;
     const E = G.nwE(), T = 111 + E;
     const NAMES = ['chain', 'board', 'peek', 'ticket', 'cond', 'caption', 'plate'];
@@ -51,6 +52,11 @@ async function captureIntro(page, o) {
     const k0 = K.k, sw0 = K.swing;
     K.k = (t, a, b) => (a === 0 && b === 18) || (a === 26 && b === 42) ? 1 : (a === 94 + E && b === 110 + E) ? 0 : (o.plate && a === 0 && b === 16) ? 1 : k0(t, a, b);
     K.swing = () => 0;
+    // (the bonus stage's BONUS STAGE is 301 px wide at the browser's size 3: on the SFC's 256 it is drawn at size 2,
+    // the board sized to it and the letters lowered to its middle)
+    const w0 = K.w, big0 = K.big, sm = st => st && st.s === 3 ? Object.assign({}, st, { s: 2, bulb: st.bulb ? st.bulb * 2 / 3 : st.bulb }) : st;
+    if (bonus) { K.w = (str, st) => w0.call(K, str, str === 'BONUS STAGE' ? sm(st) : st);
+      K.big = function (str, x, y, st) { if (str !== 'BONUS STAGE') return big0.apply(this, arguments); const f = st.fx; return big0.call(this, str, x, y + 4, Object.assign(sm(st), { fx: f && ((i, n, ch) => { const r = f(i, n, ch); return r && r.c ? Object.assign({}, r, { c: sm(r.c) }) : r; }) })); }; }
     const frames = {}; for (const n of NAMES) frames[n] = [];
     let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.apply(this, arguments); };
     const box = {}; for (const n of NAMES) box[n] = [1e9, 1e9, -1, -1];
@@ -65,7 +71,7 @@ async function captureIntro(page, o) {
           for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) if (d[(y * 320 + x) * 4 + 3]) { const b = box[n]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } }
         raw.push(fr);
       }
-    } finally { K.k = k0; K.swing = sw0; D.text = text0; }
+    } finally { K.k = k0; K.swing = sw0; D.text = text0; K.w = w0; K.big = big0; }
     // the motions: py (board), tx (ticket) at each t, and their rest values
     const def = G.def(), lit = { s: 3, bulb: 2.8 };
     const head = 'STAGE ' + K.num(S), tw = K.w(head, lit), pw = tw + 40, ph = 44;

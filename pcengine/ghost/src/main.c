@@ -45,6 +45,8 @@ asm(".global __rom_bank27\n.global __rom_bank27_size\n.equ __rom_bank27, (4 << 1
 asm(".global __rom_bank28\n.global __rom_bank28_size\n.equ __rom_bank28, (4 << 13)\n.equ __rom_bank28_size, (1 << 13)\n");
 asm(".global __rom_bank29\n.global __rom_bank29_size\n.equ __rom_bank29, (4 << 13)\n.equ __rom_bank29_size, (1 << 13)\n");
 asm(".global __rom_bank30\n.global __rom_bank30_size\n.equ __rom_bank30, (4 << 13)\n.equ __rom_bank30_size, (1 << 13)\n");
+asm(".global __rom_bank31\n.global __rom_bank31_size\n.equ __rom_bank31, (4 << 13)\n.equ __rom_bank31_size, (1 << 13)\n");
+asm(".global __rom_bank32\n.global __rom_bank32_size\n.equ __rom_bank32, (4 << 13)\n.equ __rom_bank32_size, (1 << 13)\n");
 
 
 u16 vdc_cr;
@@ -90,6 +92,7 @@ static u8 pad_read(void) {
   return (u8)~(d | (b << 4));
 }
 u8 pad, pad_prev, pad_new;
+void pad_poll(void) { pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev; }
 
 /* ---------------- the game's state ---------------- */
 State S NOZP;
@@ -120,7 +123,7 @@ extern u16 hud_t0;
 void play_start(u8 fresh); void play_step(void); extern u8 play_result;
 void view_draw(void); void hud_init(void); void hud_step(void);
 volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
-u8 cur_world; static u8 bands_b, nbands; static u16 bands_o;
+u8 cur_world, cur_page; static u8 bands_b, nbands; static u16 bands_o;
 u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
 /* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
 u8 dim_lv;
@@ -146,11 +149,11 @@ static void play_start1(void) { play_start(1); }
 __attribute__((noinline)) static void blk_far(u8 b) { u8 s = get4(); set4(b); blk_copy(); set4(s); }
 /* the stage's loading, in overlay bank 15 (the fixed bank is full): its bank switches are in fixed-bank functions */
 static u8 sl_n;
-void moon_init(void), moon_frame(void); extern u8 moon_n;   /* (moon.c) */
+void moon_init(void), moon_frame(void); extern u8 moon_n; extern u16 moon_pal_o, moon_rpal_o;   /* (moon.c) */
 __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void) {
   desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = (const LevelDesc *)scratch; const WorldDesc *w = (const WorldDesc *)(scratch + sizeof(LevelDesc));
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
-  *(volatile u8 *)(0xFFF0 + ld->page) = 0;                  /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
+  cur_page = ld->page; *(volatile u8 *)(0xFFF0 + ld->page) = 0;   /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
   blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_far(ld->lvl_b);
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
   bg_st_tb = ST_TILES_BANK; bg_pc_n = w->pc_n; bg_pc_tb = w->pc_tb; bg_pc_mb = w->pc_mb;
@@ -205,6 +208,14 @@ static void bands(u16 bx, u16 by) {
   spl_ready = 1;
 }
 
+void bands_now(void) { bands(camx, camy); }
+
+/* CONTINUE? and GAME OVER (scene.c, bank 31), over the still world; after a new life, the world as it was */
+extern u8 sc_arg, sc_res; void scene_run(void); void play_continue(void);
+static void scene(u8 arg) { sc_arg = arg; far(31, scene_run); }
+void scene_leave(void);
+static void world_back(void) { far(32, scene_leave); }
+
 void clear_idle(void);
 int main(void) {
   __asm__ volatile("sei");
@@ -221,7 +232,11 @@ int main(void) {
   snd_init();                           /* (the timer: its interrupt plays the sound) */
   IRQ_DIS = 0x01;
   __asm__ volatile("cli");
-  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0;
+  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0; S.cont = 2;
+#ifdef SCGO
+  S.cont = 0;   /* (a test: GAME OVER at once) */
+#endif
+
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();
@@ -233,7 +248,18 @@ int main(void) {
       if (++S.stage >= 16) S.stage = 0;
       stage_load(S.stage); continue;
     }
-    if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = EXT1; stage_load(S.stage); continue; }
+    if (play_result == 2) {   /* the last life gone */
+      if (S.cont) {
+        music_stop(); scene((u8)(S.cont << 4));
+        if (!sc_res) {   /* YES: three lives, the score from 0, back at the checkpoint */
+          S.cont--; S.lives = 3; S.score = 0; S.next_life = EXT1;
+          far(3, play_continue); world_back(); continue;
+        }
+      }
+      music(MUS_OVER); scene(1);
+      /* (the title: not yet; a new game) */
+      S.lives = 3; S.score = 0; S.next_life = EXT1; S.cont = 2; S.stage = 0; S.round = 1; stage_load(0); continue;
+    }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     if ((u16)(cx + XOFF + bg_toff - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,
                                                     the screen off meanwhile (about a third of a second; streamed a column a

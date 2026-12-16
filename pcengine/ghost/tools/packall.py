@@ -52,8 +52,9 @@ G = Seg(first, 64)
 rd = lambda f: open(f'{B}/{f}', 'rb').read()
 # the station's shared tiles (one bank; map words with bit 11)
 stb = G.put(rd('st.tiles.bin'), align=True)
-named = []
+named = []; page3 = None
 for a in sys.argv[2:]:
+    if a.startswith('page3='): page3 = open(a[6:], 'rb').read(); continue   # (the story scenes, tools/scenes.js: page 3, from 0x40)
     name, f = a.split('=', 1); al = name.startswith('@'); name = name.lstrip('@')
     b = open(f, 'rb').read(); named.append((name, G.put(b, align=al), len(b)))
 G.pack()
@@ -118,7 +119,11 @@ for w in sorted(groups, key=lambda w: -gsize(w)):
     wd[w] = put_world(S, WORLDS[w]); page_of[w] = pi
     for n in groups[w]: ld[n] = put_level(S, n)
 for S in pages: S.pack(); assert S.banks() <= 64, 'a page over 512 KB'
-assert len(pages) <= 4, 'over 20 Mbit'
+assert len(pages) <= 3, 'the stages past page 2 (page 3: the scenes)'
+if page3 is not None:
+    assert len(page3) <= 64 * 8192, 'the scenes over 512 KB'
+    while len(pages) < 3: pages.append(Seg(64, 128))
+    P3 = Seg(64, 128); P3.data = bytearray(page3); pages.append(P3)
 
 def pcf(pcs, ptb, pmr):
     c0 = [p['c0'] for p in pcs] + [0xFFFF] * (NPC - len(pcs)); nn = [p['n'] for p in pcs] + [0] * (NPC - len(pcs))

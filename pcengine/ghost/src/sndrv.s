@@ -97,7 +97,22 @@ irq_timer:
 tm_k: .zero 1
 tm_c: .zero 1
 tm_t: .zero 1
+.global vb_k
+.global vb_c
+vb_k: .zero 1                    ; (the count and the counter at the last vertical blank: irq.s)
+vb_c: .zero 1
 .section .text.spent,"ax",@progbits
+; tmr_vbl(): as tmr_start() at the last vertical blank (the scenes: scene.c)
+.global tmr_vbl
+tmr_vbl:
+  sei
+  lda vb_k
+  sta tm_k
+  lda vb_c
+  sta tm_c
+  stz tmr_last
+  cli
+  rts
 .global tmr_start
 tmr_start:
 1: lda snd_tk

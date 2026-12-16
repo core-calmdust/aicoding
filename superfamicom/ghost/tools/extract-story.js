@@ -5,7 +5,7 @@
 //   - the pictures that stay: 'front' (a 'bg' group: the mid at its place and what stands in front of it: the gate, the
 //     station, the rails), and drawn here: the sky, the wheel without its cars at each step of its turn, the logo, the
 //     title's mid strip and its little track, the text box with its lines as they are typed.
-// usage: NODE_PATH=$(npm root -g) node tools/extract-story.js
+// usage: NODE_PATH=$(npm root -g) node tools/extract-story.js [scene,…]
 const fs = require('fs'), path = require('path'), v8 = require('v8');
 const { open } = require('./page'), SC = require('./scenecap');
 const OUT = path.join(__dirname, '../build/story');
@@ -27,6 +27,14 @@ const XF = {
     // the wheel: no cars when _noCar, the angle _fa when set
     rep("R(g, ex - 4, ey + 1, 8, 6, '2'); R(g, ex - 3, ey + 2, 6, 2,", "if (!this._noCar) R(g, ex - 4, ey + 1, 8, 6, '2'); if (!this._noCar) R(g, ex - 3, ey + 2, 6, 2,");
     rep('a0 = S.frame / 600,', 'a0 = this._fa != null ? this._fa : S.frame / 600,');
+    // THE END (claude/sfc-ghost-spec.md §19): the sign's bulbs drawn in a colour per class (k % 3: the ROM turns them on
+    // and off by their colours), its letters' sweep left to the ROM (_sw: the letter shown hot), the lamps' glow still
+    rep("const bulb = (x, y) => { const k = n++, on = !off(k) && (k + chase) % 3 !== 0;", "const bulb = (x, y) => { const k = n++, on = !off(k) && (k + chase) % 3 !== 0; if (this._bcls) { D.rect(x - 1, y, 3, 1, 'ABE'[k % 3]); D.rect(x, y - 1, 1, 3, 'ABE'[k % 3]); D.px(x, y, 'GHa'[k % 3]); return; }");
+    rep('(t > on0 + 40 && sweep === i)', '(this._sw != null ? this._sw === i : t > on0 + 40 && sweep === i)');
+    rep('3 + ((t >> 3) + i) % 2', '(this._noFl ? 4 : 3 + ((t >> 3) + i) % 2)');
+    // (the lamps' rings that pop as each comes on: drawn on the ticket's line, so they are sprites: 'pops')
+    rep("if (k < 1) K.ring(lx + 1, 134, 6 + k * 8, 'm'); }", "if (k < 1) (this._rq = this._rq || []).push([lx + 1, 6 + k * 8]); }");
+    rep("    if (t > 60) {\n      const k = K.back(K.k(t, 60, 76))", "    if (this._rq) { for (const q of this._rq) K.ring(q[0], 134, q[1], 'm'); this._rq = null; } if (t > 60) {\n      const k = K.back(K.k(t, 60, 76))");
     // the title's track: a wave of 256 px (not 80π: the SFC's BG1 strip repeats each 256) moved on whole pixels
     rep('Math.sin((x + t * 1.6) / 40)', 'Math.sin((x + Math.floor(t * 1.6)) * Math.PI / 128)');
     rep('Math.sin((kx + t * 1.6) / 40)', 'Math.sin((kx + Math.floor(t * 1.6)) * Math.PI / 128)');
@@ -89,6 +97,18 @@ const SCENES = [
       { name: 'sky', kind: 'bg', re: "g\\.drawImage\\(B\\.sky, 0, -40\\); S\\.stage = sc === 'park'" },
       { name: 'front', kind: 'bg', re: "g\\.drawImage\\(B\\.mid, -60, 10\\);$|if \\(sc !== 'park'\\) \\{ for \\(let i = 0; i < 30" },
       { name: 'party', kind: 'obj', split: true, re: "if \\(sc === 'party'\\) \\{ for \\(let i = 0; i < 5" },
+    ] },
+  // EASY's THE END (drawTheEnd, after the ending): the fireworks and the ticket are the ROM's own (left out here); 180
+  // frames: from 148 (the train in) all repeats each 32 (frame 180 is 148's look again: the ROM plays 180, 149-179, 180 … to 900)
+  { name: 'theend', sx: 32, sy: 8, T: 181, fn: 'drawTheEnd', setup: `G.newGame('easy'); const S = G.S; S.mode = 'gameover'; S.fin = 1; S.stage = 15; G._bcls = 1; G._sw = -1; G._noFl = 1;`, call: 'G.drawTheEnd();',
+    groups: [
+      { name: 'sky', kind: 'bg', re: "const B = this\\.bg\\('midway'\\); g\\.drawImage\\(B\\.sky, 0, -40\\); this\\.drawFerris" },
+      { name: 'front', kind: 'bg', re: "R\\(g, lx, 140, 2, 40, '8'\\)|if \\(on\\) \\{ g\\.save\\(\\); g\\.beginPath\\(\\); g\\.ellipse\\(lx|else \\{ K\\.disc\\(lx \\+ 1, 134|this\\.bulbSign\\('THE END'|for \\(let x = 0; x < SW; x\\+\\+\\) \\{ const y = 180" },
+      { name: 'coupler', kind: 'obj', split: true, re: "R\\(g, x \\+ 16, 170, 8, 2, '9'\\)" },
+      { name: 'ghosts', kind: 'obj', wrap: 'ghostAt', re: 'for \\(let p = 0; p < 2; p\\+\\+\\) this\\.ghostAt\\(' },
+      { name: 'carts', kind: 'obj', split: true, re: "D\\.spr\\(\\(t >> 2\\) & 1 \\? 'cart1' : 'cart0', Math\\.round\\(x\\) - 16, 166" },
+      { name: 'stella', kind: 'obj', re: 'g\\.save\\(\\); g\\.translate\\(kx \\+ 16, 173\\)' },
+      { name: 'pops', kind: 'obj', wrap: 'K.ring', re: '^    if \\(t > 60\\) \\{$' },
     ] },
 ];
 
@@ -165,9 +185,28 @@ function sfcLines(l) {
     x.clearRect(0, 0, 256, 224); D.text('© 2026 CALMDUST', 64, 216, '8'); o.copy = enc(c);
     D.use(old); return o;
   });
+  // THE END's ticket (game.js ticketCard(tx, ty, 196, 30, 48, { bg: '0' }) and its words at (0, 0): the SCORE's digits
+  // left out ('SCORE' at x 72, so the digits are on the 8 × 8 grid from x 120), and the digits 0-9 on the paper
+  pics.ticket = await page.evaluate(() => {
+    const G = BBX.game, D = BB.D, c = document.createElement('canvas'); c.width = 200; c.height = 32; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const enc = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; const u = new Uint8Array(d.buffer); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { w: c.width, h: c.height, b64: btoa(s) }; };
+    const old = D.use(x); const o = {};
+    G.ticketCard(0, 0, 196, 30, 48, { bg: '0' });
+    D.text('ADMIT', 24, 7, 'q', { a: 'c', sh: false }); D.text('ONE', 24, 17, 'q', { a: 'c', sh: false });
+    D.text('THANKS FOR RIDING!', 122, 7, 'r', { a: 'c', sh: false }); D.text('SCORE', 72, 17, 'F', { sh: false });
+    o.card = enc(c);
+    // the sign at rest (its bulbs by class) with no letter hot, then letter i hot (the ROM's sweep), SFC screens
+    o.signs = []; G.S.t = 200;
+    for (let i = -1; i < 7; i++) { const c2 = document.createElement('canvas'); c2.width = 320; c2.height = 240; const x2 = c2.getContext('2d'); x2.imageSmoothingEnabled = false; D.use(x2);
+      G._bcls = 1; G._sw = i; G.bulbSign('THE END', 26, 200, { s: 4, on0: 10, padX: 36, chains: false }); o.signs.push(enc(c2)); }
+    G._bcls = 0; G._sw = null; D.use(x);
+    x.clearRect(0, 0, 200, 32); for (let d = 0; d < 10; d++) { D.rect(d * 8, 16, 8, 8, 'D'); D.text(String(d), d * 8, 17, 'F', { sh: false }); } o.digits = enc(c);
+    D.use(old); return o;
+  });
   fs.writeFileSync(path.join(OUT, 'pics.bin'), v8.serialize({ pics, panels: panels.map(p => ({ ...p, sfc: sfcLines(p.l), T: PANEL_T(p.l) })), FN }));
   // the movies
   for (const sc of SCENES) {
+    if (process.argv[2] && !process.argv[2].split(',').includes(sc.name)) continue;   // (node tools/extract-story.js theend: that scene only)
     const T = sc.T || PANEL_T(panels[sc.op != null ? sc.op : 3 + sc.end].l);
     const spec = { fn: sc.fn || 'drawStory', fns: sc.fns, T, margin: 96, setup: sc.setup, call: sc.call, grid: [sc.sx & 7, sc.sy & 7], groups: sc.groups, rec: ['storyBeam', 'drawFerris'] };
     const r = await SC.capture(page, spec);

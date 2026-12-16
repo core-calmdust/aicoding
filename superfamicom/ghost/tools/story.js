@@ -37,13 +37,19 @@ const fs = require('fs'), path = require('path'), v8 = require('v8');
 const LZ = require('./lz'), S = require('./scene'), SC = require('./scenecap'), SP = require('./sprpack'), C = require('./conv'), BM = require('./beam'), L = require('./layers');
 const B = path.join(__dirname, '../build/story');
 const load = (n) => v8.deserialize(fs.readFileSync(path.join(B, n + '.bin')));
-const NAMES = ['title', 'park', 'train', 'lumi', 'lights', 'party'];
+const NAMES = ['title', 'park', 'train', 'lumi', 'lights', 'party', 'theend'];
 const SLOTS = 127;                       // sprite slots 1-127 (slot 0: the cars' tiles)
 const NMI_LIM = 24000, E_COST = 420, B_COST = 1000 / 194, LOOK = 60;
 const sprTile = (k) => (k >> 3) * 32 + (k & 7) * 2;
 const BOX_ROW = 20;                      // the text box: screen rows 20-27 (y 160)
 const BAND0 = 192, BAND1 = 208, STRIP = 224, BLACK = 206;   // the title's track band, its strip's rows in BG1, the black below
 const K15 = (k) => C.c15(...SP.PAL[k]);
+// THE END (claude/sfc-ghost-spec.md §19): played END_T frames; the movie's frames from END_L0 repeat each END_P
+// (captured END_L0 + END_P + 1: the last is END_L0's look again, so the runs from it go on to END_L0 + 1)
+const END_T = 900, END_L0 = 148, END_P = 32, END_SLOTS = 107;   // (slots 108-127: the fireworks, 4 a burst)
+// the sign's bulbs by class k (extract-story.js): cross, centre; on when (k + (t >> 2)) % 3 ≠ 0
+const BULB_MK = ['A', 'G', 'B', 'H', 'E', 'a'];
+const bulbCol = (m, chase) => { const on = ((m >> 1) + chase) % 3 !== 0; return (m & 1) ? (on ? 'D' : 'd') : (on ? 'l' : 'd'); };
 
 // pictures: { w, h, px: [key | null] } (alpha ≥ 128 counts)
 function picOf(raw) {
@@ -117,7 +123,7 @@ function build(rom) {
   const prioTitle = (cx, cy) => cy * 8 >= STRIP || (cy * 8 < 104 && logoAt(logo, cx, cy));
   // ---- per scene
   const scenes = NAMES.map((name, si) => {
-    const cap = load(name), sx = cap.sx, sy = cap.sy, panel = si - 1;
+    const cap = load(name), sx = cap.sx, sy = cap.sy, panel = name === 'theend' ? -1 : si - 1;
     const sc = { name, si, cap, sx, sy, T: cap.T };
     // the sky: per line the band's colour (the backdrop), the rest on BG3
     const skyRaw = rgbaOf(name === 'title' ? pc.skyT : pc.skyS);
@@ -138,8 +144,9 @@ function build(rom) {
       sc.front = { w: 32, frames, tiles8: cap.tiles8 };
     }
     if (panel >= 0) sc.full = P.panels[panel].l.join('').length * 2 + 20;
-    sc.ferris = name === 'title' ? 0 : (name === 'park' || name === 'lights' || name === 'party') ? 1 : -1;
-    sc.lit = name === 'lights' || name === 'party';
+    sc.ferris = name === 'title' ? 0 : (name === 'park' || name === 'lights' || name === 'party' || name === 'theend') ? 1 : -1;
+    sc.lit = name === 'lights' || name === 'party' || name === 'theend';
+    if (name === 'theend') { sc.Tplay = END_T; sc.front.w = 64; }
     sc.panel = panel;
     return sc;
   });
@@ -181,12 +188,12 @@ function encode(rom) {
       // the box rows hide the sky there
       for (let i = bg3.length - 1; i >= 0; i--) if ((bg3[i][0] >> 5) >= BOX_ROW) bg3.splice(i, 1);
       ts.all.forEach(cells => cells.forEach(b => { if (b) txtBlocks.push(b.map(k => k ? K15(k) : null)); }));
-    } else {
+    } else if (sc.name === 'title') {
       const t = P.pics.ttext; for (const k of ['start', 'hi', 'copy', 'digits']) { const p = picOf(t[k]); for (let r = 0; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r); if (b) txtBlocks.push(b.map(v => v ? K15(v) : null)); } }
     }
     // palettize: the text's palettes fixed, then the sky's
     const allB = bg3.map(e => e[1]).concat(txtBlocks);
-    const fixed = sc.panel >= 0 ? TXT_PALS : TTL_PALS;
+    const fixed = sc.panel >= 0 ? TXT_PALS : sc.name === 'title' ? TTL_PALS : [];
     const PZ = C.palettize(allB, { npal: 8, ncol: 3, fixed });
     const ts3 = new C.TileSet(2), ent3 = new Map(); ts3.add(new Array(64).fill(0));   // block key → map entry (tile 0 blank)
     const entOf = (b, i, prio) => { const k = b.join(',') + '|' + prio; if (ent3.has(k)) return ent3.get(k); const t = ts3.add(PZ.idx[i]); const e = t.n | (PZ.pal[i] << 10) | (prio << 13) | (t.h << 14) | (t.v << 15); ent3.set(k, e); return e; };
@@ -208,7 +215,7 @@ function encode(rom) {
       sc.txtPtr = rom.put(Buffer.concat([head, ...steps]));
       sc.txtCells = ts.all.map((cells, k) => k);   // (the frames' costs: below)
       sc.txtChange = []; for (let k = 1; k <= ts.total; k++) { const rows = new Set(); ts.all[k].forEach((b, i) => { const p = ts.all[k - 1][i]; if ((b ? keyB(b) : '') !== (p ? keyB(p) : '')) rows.add(i >> 5); }); sc.txtChange.push(rows.size); }
-    } else {
+    } else if (sc.name === 'title') {
       // the title's lines: PUSH START (on / off by the ROM), HI-SCORE, the digits (the ROM writes them), ©
       const t = P.pics.ttext, put = (k, row) => { const p = picOf(t[k]); const o = []; for (let c = 0; c < 32; c++) { const b = block(p, c, row); if (b) o.push([row * 32 + c, tEnt(b)]); } return o; };
       sc.row14 = map3.slice(14 * 32, 15 * 32); sc.start = put('start', 14); for (const [cell, e] of put('hi', 16).concat(put('copy', 27))) map3[cell] = e;
@@ -224,6 +231,17 @@ function encode(rom) {
     let frontPic = null;
     if (fr.pic) { frontPic = fr.pic; for (let r = 0; r < 28; r++) for (let c = 0; c < 64; c++) { const b = block(fr.pic, c, r); if (b) addB(b); } }
     else { const ids = new Set(); for (const m of fr.frames) for (const id of m.values()) ids.add(id); fr.blk = new Map(); for (const id of ids) { const p = SC.parse(fr.tiles8[id], 8, 8).px.map(h => h && S.keyOf(h)); fr.blk.set(id, p); addB(p); } }
+    // THE END: the ticket (BG2's rows 28-31, its first screen: the ROM slides it in by the lines' scroll), its digits
+    // (on the paper, at x 120 of the ticket: the ROM writes the score), the sign's letters hot one at a time (the sweep)
+    let endB = null;
+    if (name === 'theend') {
+      const tk = picOf(P.pics.ticket.card), dg = picOf(P.pics.ticket.digits), signs = P.pics.ticket.signs.map(picOf);
+      const at = (p, c, r) => { const b = new Array(64); let any = false; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = p.px[(r * 8 + y + sy) * p.w + c * 8 + x + sx]; b[y * 8 + x] = v || null; if (v) any = true; } return any ? b : null; };
+      endB = { tk: [], dg: [], sw: [] };
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 25; c++) { const b = block(tk, c, r); if (b) { addB(b); endB.tk.push([(28 + r) * 32 + c, b]); } }
+      for (let d = 0; d < 10; d++) { const b = block(dg, d, 2); addB(b); endB.dg.push(b); }
+      for (let i = 0; i < 7; i++) { const l = []; for (let r = 0; r < 28; r++) for (let c = 0; c < 32; c++) { const a = at(signs[0], c, r), b = at(signs[i + 1], c, r); if ((a ? keyB(a) : '') === (b ? keyB(b) : '')) continue; if (b) addB(b); if (a) addB(a); l.push([r * 32 + c, b, a]); } endB.sw.push(l); }
+    }
     const set = sc.ferris >= 0 ? sets[sc.ferris] : null;
     if (set) { for (const cl of set.cells) if (!cl.moving && cl.bs[0]) addB(cl.bs[0]); }
     // (the wheel's moving cells: one palette of their own, BG palette 2, the same in every scene of the set)
@@ -238,6 +256,10 @@ function encode(rom) {
     const map2 = new Array(64 * 32).fill(0);
     if (frontPic) { for (let r = 0; r < 28; r++) for (let c = 0; c < 64; c++) { const b = block(frontPic, c, r); if (b) map2[r * 32 + (c & 31) + (c >> 5) * 1024] = ent(b, 1); } }
     else { for (const [cell, id] of fr.frames[0]) map2[(cell >> 5) * 32 + (cell & 31)] = ent(fr.blk.get(id), 1); }
+    if (endB) { for (const [cell, b] of endB.tk) map2[cell] = ent(b, 1);
+      sc.end = { dig: endB.dg.map(b => ent(b, 1)), sw: endB.sw.map(l => l.map(([cell, h, a]) => [cell, h ? ent(h, 1) : 0, a ? ent(a, 1) : 0])) }; }
+    // (every tile the front's frames show, in the set now: the moving cells' slots come after them all)
+    if (fr.blk) for (const b of fr.blk.values()) ent(b, 1);
     // BG1: the wheel's still cells, the logo, the strip; the moving cells' slots after all the still tiles
     const map1 = new Array(1024).fill(0);
     let dynFirst = 0, dynN = 0;
@@ -258,6 +280,8 @@ function encode(rom) {
     sc.cg = Buffer.alloc(512);
     sc.bg3.pals.forEach((pl, i) => pl.forEach((c, j) => sc.cg.writeUInt16LE(c, (i * 4 + j + 1) * 2)));
     pals4.forEach((pl, i) => pl.forEach((k, j) => sc.cg.writeUInt16LE(K15(k), (32 + i * 16 + j + 1) * 2)));
+    if (sc.end) { const bl = []; pals4.forEach((pl, i) => pl.forEach((k, j) => { const m = BULB_MK.indexOf(k); if (m >= 0) bl.push([32 + i * 16 + j + 1, m]); }));
+      sc.end.bulb = bl; for (const [a, m] of bl) sc.cg.writeUInt16LE(K15(bulbCol(m, 0)), a * 2); }
   }
   // ---- the wheel's steps: per set and step its moving cells' tiles (deduped, flips too) and their map entries
   // (0: the blank tile; else 1 + the step's tile, flips, the set's palette (BG palette 2), the priority)
@@ -310,18 +334,18 @@ function encode(rom) {
   const H = Buffer.alloc(64 * scenes.length);
   for (const sc of scenes) {
     const o = sc.si * 64, h = (v, at) => H.writeUInt16LE(v & 0xFFFF, o + at), p24 = (v, at) => H.writeUIntLE(v, o + at, 3);
-    h(sc.T, 0); h(sc.frame0, 2);
+    h(sc.Tplay || sc.T, 0); h(sc.frame0, 2);
     p24(rom.put(LZ.pack(sc.bg3.tiles)), 4); h(sc.bg3.n, 7);
     const m3 = Buffer.alloc(28 * 64); for (let i = 0; i < 28 * 32; i++) m3.writeUInt16LE(sc.bg3.map[i], i * 2); p24(rom.put(LZ.pack(m3)), 9);
     p24(rom.put(LZ.pack(sc.bg.tiles)), 12); h(sc.bg.n, 15);
-    const w2 = sc.front.w, m2 = Buffer.alloc(28 * 64 * (w2 / 32)); for (let half = 0; half < w2 / 32; half++) for (let i = 0; i < 28 * 32; i++) m2.writeUInt16LE(sc.bg.map2[half * 1024 + i], (half * 28 * 32 + i) * 2);
+    const w2 = sc.front.w, m2 = Buffer.alloc(2048 * (w2 / 32)); for (let i = 0; i < 1024 * (w2 / 32); i++) m2.writeUInt16LE(sc.bg.map2[i], i * 2);   // (32 rows a screen: THE END's ticket is in rows 28-31)
     p24(rom.put(LZ.pack(m2)), 17); H[o + 20] = w2;
     const m1 = Buffer.alloc(32 * 64); for (let i = 0; i < 1024; i++) m1.writeUInt16LE(sc.bg.map1[i], i * 2); p24(rom.put(LZ.pack(m1)), 21);
     p24(rom.put(sc.cg), 24);
     // the backdrop: HDMA (CGADD, CGADD, CGDATA, CGDATA), a colour a line: 2 × (repeat 112 lines), end
     const bk = Buffer.alloc(2 + 224 * 4 + 1); let q = 0; for (let half = 0; half < 2; half++) { bk[q++] = 0x80 | 112; for (let y = half * 112; y < half * 112 + 112; y++) { bk[q++] = 0; bk[q++] = 0; bk.writeUInt16LE(sc.grad[y], q); q += 2; } } bk[q] = 0;
     p24(rom.put(bk), 27);
-    const fl = (sc.name === 'title' ? 1 : 0) | (sc.ferris >= 0 ? 2 : 0) | (sc.lit ? 4 : 0) | (sc.panel >= 0 && sc.panel < 3 ? 8 : 0) | (sc.panel >= 3 ? 16 : 0) | (sc.name === 'park' ? 32 : 0);
+    const fl = (sc.name === 'title' ? 1 : 0) | (sc.ferris >= 0 ? 2 : 0) | (sc.lit ? 4 : 0) | (sc.panel >= 0 && sc.panel < 3 ? 8 : 0) | (sc.panel >= 3 ? 16 : 0) | (sc.name === 'park' ? 32 : 0) | (sc.name === 'theend' ? 64 : 0);
     h(fl, 30);
     H[o + 32] = sc.ferris < 0 ? 0 : sc.ferris; h(sc.bg.dynFirst, 33);
     // the wheel: BG1's scroll at t 0, the cars' centre on screen at t 0
@@ -333,6 +357,26 @@ function encode(rom) {
       const dg = Buffer.alloc(20); sc.digits.forEach((e, i) => dg.writeUInt16LE(e, i * 2)); p24(rom.put(dg), 56); }
   }
   rom.sym('ST_HDR', rom.put(H));
+  // ---- THE END's own parts (src/story.s StEnd*)
+  { const sc = scenes.find(q => q.name === 'theend'), E = sc.end;
+    // the sign's sweep: per letter 0-6 an offset (u16, from the table's start) of: runs (u8), per run along a row: BG2
+    // map cell (u16), n (u8), n × hot (u16), n × at rest (u16)
+    const parts = E.sw.map(l => { const runs = []; for (const [c, h, a] of l.sort((p, q) => p[0] - q[0])) { const r = runs[runs.length - 1]; if (r && r.c + r.h.length === c && (c >> 5) === (r.c >> 5)) { r.h.push(h); r.a.push(a); } else runs.push({ c, h: [h], a: [a] }); }
+      return Buffer.concat([Buffer.from([runs.length]), ...runs.map(r => { const b = Buffer.alloc(3 + r.h.length * 4); b.writeUInt16LE(r.c, 0); b[2] = r.h.length; r.h.forEach((v, i) => b.writeUInt16LE(v, 3 + i * 2)); r.a.forEach((v, i) => b.writeUInt16LE(v, 3 + r.h.length * 2 + i * 2)); return b; })]); });
+    const sw = Buffer.alloc(14); let o = 14; parts.forEach((b, i) => { sw.writeUInt16LE(o, i * 2); o += b.length; });
+    rom.sym('ST_END_SW', rom.put(Buffer.concat([sw, ...parts])));
+    // the bulbs: n (u8), n × (CGRAM index u8, kind u8: class × 2 + centre), then per chase phase 0-2 per kind its colour (u16)
+    const bb = Buffer.alloc(1 + E.bulb.length * 2 + 3 * 6 * 2); bb[0] = E.bulb.length; E.bulb.forEach(([a, m], i) => { bb[1 + i * 2] = a; bb[2 + i * 2] = m; });
+    for (let ph = 0; ph < 3; ph++) for (let m = 0; m < 6; m++) bb.writeUInt16LE(K15(bulbCol(m, ph)), 1 + E.bulb.length * 2 + (ph * 6 + m) * 2);
+    rom.sym('ST_END_BULB', rom.put(bb)); rom.sym('ST_END_BULBN', E.bulb.length);
+    rom.sym('ST_END_CG0', Math.min(...E.bulb.map(q => q[0]))); rom.sym('ST_END_CG1', Math.max(...E.bulb.map(q => q[0])));   // (the colours the ROM sends again: CGRAM CG0-CG1)
+    // the score's digits (BG2 entries) and the ticket's x on screen for t 60-76 (game.js: K.back(K.k(t, 60, 76)))
+    const dg = Buffer.alloc(20); E.dig.forEach((e, i) => dg.writeUInt16LE(e, i * 2)); rom.sym('ST_END_DIG', rom.put(dg));
+    const back = (k) => { const q = 1.9; k -= 1; return 1 + k * k * ((q + 1) * k + q); };
+    const tx = Buffer.alloc(17 * 2); for (let t = 60; t <= 76; t++) tx.writeInt16LE(Math.round(62 + (1 - back((t - 60) / 16)) * 260) - sc.sx, (t - 60) * 2);
+    rom.sym('ST_END_TKX', rom.put(tx));
+    rom.sym('END_L0', END_L0); rom.sym('END_P', END_P); rom.sym('END_NF', sc.cap.T);
+    const fw = fireworks(rom, sc); stat.fireworks = fw; }
   stat.frames = G.frames.length; stat.shapes = G.shapes.size; stat.recBytes = G.frames.reduce((a, b) => a + b.length, 0);
   return { W, scenes, stat };
 }
@@ -342,15 +386,67 @@ function encode(rom) {
 function shapeRel(rows) {
   return BM.shapeOf(rows.map(([dy, px]) => { const m = Math.max(0, ...px.map(p => (p[1] + p[2]) / 2)); return [dy, px.filter(p => (p[1] + p[2]) / 2 >= m * 0.3)]; }));
 }
+// ---- THE END's fireworks (game.js drawTheEnd: 5 bursts), drawn by the ROM as sprites from pictures made here: a burst's
+// look at a phase is symmetric (left / right, up / down) about its centre's pixel, so one quarter is kept (the bottom
+// right, its row and column 0 on the centre's) and shown 4 times flipped; its parts in palette indices 1 the burst's
+// colour, 2 '9', 3 'D' (the burst's OBJ palette 3 + i: 4 'm' the rocket). The rings drop together (k² × 10).
+//   ST_FW_ST   per look a 3-byte pointer: n (u8) pieces, n × (dx u8, dy u8: the piece's corner from the centre, 24-bit
+//              its 128 bytes)
+//   ST_FW_B    per burst i a 3-byte pointer: per phase ph 12 .. per − 1: the look (u8; bit 7: hidden on odd frames), the drop (u8)
+//   ST_FW_IN   per burst: per (u16), ph at t 0, (i × 67 + cyc × 113) mod 272, (i × 29 + cyc × 41) mod 80, colour index at t 0 (u16)
+//   ST_FW_COL  the 5 colours (u16)
+const FW_NMI = 2 * (E_COST + 512 * B_COST);   // (the movie leaves room for two bursts' pieces a frame)
+function fireworks(rom, sc) {
+  const out = (k) => 1 - (1 - k) ** 3, looks = new Map(), lookList = [];
+  const lookOf = (k) => {
+    const r0 = 4 + out(k) * 22, rad = r0 < 14 ? Math.round(r0) : Math.round(r0 / 2) * 2, Q = 32, px = new Array(Q * Q).fill(0);   // (the radius in whole pixels, by 2 past 14: fewer looks)
+    const put = (x, y, v) => { if (x >= 0 && y >= 0 && x < Q && y < Q) px[y * Q + x] = v; };
+    // the quarter's share of a symmetric dot of w × w at offset (ox, oy) (a dot on an axis is w × 1 there)
+    const dot = (a, d, w, v) => { const ox = Math.round(Math.abs(Math.cos(a)) * d), oy = Math.round(Math.abs(Math.sin(a)) * d);
+      for (let i = 0; i < (ox ? w : 1); i++) for (let j = 0; j < (oy ? w : 1); j++) put(ox + i, oy + j, v); };
+    for (let a = 0; a <= 5; a++) { const an = a * Math.PI / 10;
+      dot(an, rad, 2, k < 0.5 ? 1 : (a & 1 ? 1 : 2));
+      dot(an, rad * 0.78, 1, k < 0.4 ? 3 : 1);
+      if (k < 0.5) dot(an, rad * 0.5, 1, 3); }
+    if (k < 0.15) { const r = Math.round(3 - k * 18); for (let y = 0; y <= 3; y++) for (let x = 0; x <= 3; x++) if (x * x + y * y <= r * r) put(x, y, 3); }
+    const key = px.join('');
+    if (!looks.has(key)) {
+      const pcs = [];
+      for (const [dx, dy] of [[0, 0], [16, 0], [0, 16], [16, 16]]) { const ix = new Array(256); let any = false; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = px[(dy + y) * Q + dx + x]; ix[y * 16 + x] = v; if (v) any = true; }
+        if (any) pcs.push([dx, dy, rom.put(Buffer.concat([S.tile4(ix, 16, 0, 0), S.tile4(ix, 16, 8, 0), S.tile4(ix, 16, 0, 8), S.tile4(ix, 16, 8, 8)]))]); }
+      if (pcs.length > 4) throw new Error('fireworks: pieces');
+      const b = Buffer.alloc(1 + pcs.length * 5); b[0] = pcs.length; pcs.forEach(([dx, dy, a], i) => { b[1 + i * 5] = dx; b[2 + i * 5] = dy; b.writeUIntLE(a, 3 + i * 5, 3); });
+      looks.set(key, lookList.length); lookList.push(b);
+    }
+    return looks.get(key);
+  };
+  const bt = Buffer.alloc(15), inT = Buffer.alloc(5 * 10);
+  for (let i = 0; i < 5; i++) {
+    const per = 70 + i * 9, tb = Buffer.alloc((per - 12) * 2);
+    for (let ph = 12; ph < per; ph++) { const k = (ph - 12) / (per - 12); tb[(ph - 12) * 2] = lookOf(k) | (k > 0.85 ? 0x80 : 0); tb[(ph - 12) * 2 + 1] = Math.round(k * k * 10); }
+    bt.writeUIntLE(rom.put(tb), i * 3, 3);
+    const u = i * 23, cyc = Math.floor(u / per);
+    inT.writeUInt16LE(per, i * 10); inT.writeUInt16LE(u % per, i * 10 + 2);
+    inT.writeInt16LE((i * 67 + cyc * 113) % 272, i * 10 + 4); inT.writeInt16LE((i * 29 + cyc * 41) % 80, i * 10 + 6);   // (x = 24 + that − 32, y = 22 + that − 8 on screen) inT.writeUInt16LE((i + cyc) % 5, i * 10 + 8);
+  }
+  const st = Buffer.alloc(lookList.length * 3); lookList.forEach((b, i) => st.writeUIntLE(rom.put(b), i * 3, 3));
+  rom.sym('ST_FW_ST', rom.put(st)); rom.sym('ST_FW_B', rom.put(bt)); rom.sym('ST_FW_IN', rom.put(inT));
+  const col = Buffer.alloc(10); [...'lpxCw'].forEach((k, i) => col.writeUInt16LE(K15(k), i * 2)); rom.sym('ST_FW_COL', rom.put(col));
+  // the fireworks' palettes (OBJ 3-7: 1 the colour (set by the ROM), 2 '9', 3 'D', 4 'm') and the rocket's tile (OBJ tile 16: 1 × 3 of 4)
+  { const ix = new Array(64).fill(0); for (let y = 0; y < 3; y++) ix[y * 8] = 4; rom.sym('ST_FW_ROCK', rom.put(S.tile4(ix, 8, 0, 0))); }
+  return { looks: lookList.length, pieces: lookList.reduce((a, b) => a + b[0], 0) };
+}
 // ---- a scene's movie: its sprites in 127 slots, records ----
 function encodeMovie(sc, G, rom, W, stat) {
   const cap = sc.cap, T = sc.T, sx = sc.sx, sy = sc.sy;
   const objs = Object.entries(cap.groups).filter(([, g]) => g.kind === 'obj').map(([n]) => n).reverse();
   const m = S.build({ cap, T, order: objs, sx, sy, skip: Object.keys(cap.groups).filter(n => cap.groups[n].kind === 'bg') });
   const sets = [...m.pieces.values()].map(e => e.set).filter(s => s.size); sets.push(new Set(['2', '1', 'm']));
-  const objPals = S.solvePals(sets, 8, true); S.expand(m, objPals);
+  const END = sc.name === 'theend', NPAL = END ? 3 : 8, NSLOT = END ? END_SLOTS : SLOTS;   // (THE END: OBJ palettes 3-7 and slots 108-127 are the fireworks')
+  const objPals = S.solvePals(sets, NPAL, true); S.expand(m, objPals);
   sc.objPals = objPals;
   objPals.forEach((pl, i) => pl.forEach((k, j) => sc.cg.writeUInt16LE(K15(k), (128 + i * 16 + j + 1) * 2)));
+  if (END) for (let p = 3; p < 8; p++) ['l', '9', 'D', 'm'].forEach((k, j) => sc.cg.writeUInt16LE(K15(k), (128 + p * 16 + j + 1) * 2));   // (the fireworks' palettes: the ROM sets colour 1)
   sc.gonPal = S.palOf(objPals, new Set(['2', '1', 'm']));
   // the fixed work a frame (NMI): the wheel's next step (a share each frame), the text's rows, the front's runs
   const fixed = new Array(T).fill(0);
@@ -362,10 +458,10 @@ function encodeMovie(sc, G, rom, W, stat) {
   }
   const need = m.sprAt.map(l => new Set(l.map(e => e[2].id)));
   const cost = () => 2 * E_COST + 128 * B_COST;
-  const budget = (t) => t <= 0 ? 1e9 : Math.max(0, NMI_LIM - fixed[t]);
+  const budget = (t) => t <= 0 ? 1e9 : Math.max(0, NMI_LIM - fixed[t] - (END ? FW_NMI : 0));
   let J;
   for (let k = 0; ; k++) {
-    J = S.allocate(need, SLOTS, cost, budget, 0, LOOK);
+    J = S.allocate(need, NSLOT, cost, budget, 0, LOOK);
     if (!J.miss.length || k > 80) break;
     // (a picture not in time: shown as the frame before's)
     const bad = new Map(); for (const [t, id] of J.miss) { if (t < 1) continue; if (!bad.has(t)) bad.set(t, new Set()); for (const e of m.sprAt[t]) if (e[2].id === id) bad.get(t).add(e[5]); }

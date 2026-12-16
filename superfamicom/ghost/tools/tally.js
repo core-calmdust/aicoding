@@ -44,9 +44,10 @@ const CHARS = [' '].concat(Object.keys(G7).filter(c => c.length === 1 && G7[c].l
 
 function build(cap) {
   const out = {};
-  // ---- the sign
-  const B = cap.signBox, w = B.x1 - B.x, h = B.y1 - B.y, sx = B.x + SX, F0 = 30;   // (before 30 the sign is above the screen)
-  const fr = cap.sign.slice(F0 - 24).map(b => keys(b, w, h));
+  // ---- the sign (and the bonus stage's: PARADE OVER)
+  const signOf = (B, signFr) => {
+  const  w = B.x1 - B.x, h = B.y1 - B.y, sx = B.x + SX, F0 = 30;   // (before 30 the sign is above the screen)
+  const fr = signFr.slice(F0 - 24).map(b => keys(b, w, h));
   const cls = CD.animClasses(fr, w, h, 8); if (cls.length > 9) throw new Error('sign classes ' + cls.length);
   const inC = new Map(); cls.forEach((c, i) => c.px.forEach(p => inC.set(p, i)));
   const P6 = cls.map((c, i) => '#' + i).concat(P6FIX); if (P6.length > 12) throw new Error('palette 6 over 12');
@@ -64,7 +65,7 @@ function build(cap) {
     need.push(m);
   }
   // VRAM: SIGN_SLOTS slots, ≤ SIGN_UP uploads a frame (the first frame: all it needs), look-ahead eviction
-  const T = need.length, NS = out.SIGN_SLOTS = Math.max(...need.map(m => new Set([...m.values()].map(v => v >> 1)).size)) + 8, UP = 12;
+  const T = need.length, NS = Math.max(...need.map(m => new Set([...m.values()].map(v => v >> 1)).size)) + 8, UP = 12;
   const tid = v => v >> 1;
   const firstUse = new Map(); need.forEach((m, t) => { for (const v of m.values()) if (!firstUse.has(tid(v))) firstUse.set(tid(v), t); });
   const nextUse = (id, t) => { for (let u = t; u < T; u++) for (const v of need[u].values()) if (tid(v) === id) return u; return 1e9; };
@@ -83,7 +84,10 @@ function build(cap) {
     for (const ck of [...cellVal.keys()]) if (!seen.has(ck) && cellVal.get(ck)) { cellVal.set(ck, 0); ch.push([ck, 0]); }
     frames.push({ ups, ch, cls: cls.map(c => { const k = c.s[t]; return k === '.' ? 0 : c15k(k); }) });
   }
-  out.sign = { need: need.map(m => new Set([...m.values()].map(v => v >> 1)).size), x: sx, w, h, F0, frames, tiles: signTiles.list, P6, maxRes, classes: cls.length };
+  return { need: need.map(m => new Set([...m.values()].map(v => v >> 1)).size), x: sx, w, h, F0, frames, tiles: signTiles.list, P6, maxRes, classes: cls.length };
+  };
+  out.sign = signOf(cap.signBox, cap.sign);
+  if (cap.sign2) { out.sign2 = signOf(cap.signBox2, cap.sign2); for (const k of ['x', 'w', 'h', 'F0', 'classes']) if (out.sign2[k] !== out.sign[k]) throw new Error('PARADE OVER sign differs: ' + k); if (out.sign2.frames.length !== out.sign.frames.length) throw new Error('sign frames'); }
 
   // ---- the ticket's paper: bands. Ticket lines: header 0-34 (map lines 0-19, then 20-34 at 24-38), line i 35+12i
   // (16 map lines a band, 12 shown), footer from 35+12n (map lines of 3 rows; 19 lines + the shadow's 2 + 1)
@@ -128,7 +132,7 @@ function build(cap) {
   // ---- sprites (8×8 pieces). Palette 4: the ghosts' and the conductor's colours, sparks, chains, rings; 5: the stamp
   const spTiles = new Tiles(); spTiles.id(Buffer.alloc(32));
   const p4 = [], p5 = [];
-  const slTiles = new Tiles();
+  const slTiles = new Tiles(), slTiles2 = new Tiles();   // (the stamps' slams: NO MISS, PERFECT!, each from tile 0)
   const pieces = (pic, pal, store) => { store = store || spTiles; const k = keys(pic.b64, pic.w, pic.h); const P = pal === 4 ? p4 : p5;
     for (const q of k) if (q && !P.includes(q)) P.push(q);
     if (P.length > 15) throw new Error('sprite palette ' + pal + ' over 15: ' + P.join(''));
@@ -147,8 +151,8 @@ function build(cap) {
   const mixKey = '~'; SP.PAL[mixKey] = mix; HEX[mix.map(v => v.toString(16).padStart(2, '0')).join('')] = mixKey;
   spr.slam0 = spr.slam1 = null;
   cap.stamp.forEach((frs, i) => { const p = frs[5], d = Buffer.from(p.b64, 'base64'); for (let j = 0; j < p.w * p.h; j++) if (d[j * 4 + 3]) { d[j * 4 + 3] = 255; d[j * 4] = mix[0]; d[j * 4 + 1] = mix[1]; d[j * 4 + 2] = mix[2]; }
-    spr['slam' + i] = pieces(Object.assign({}, p, { b64: d.toString('base64') }), 5, slTiles); });
-  out.spr = { pieces: spr, tiles: spTiles.list, slam: slTiles.list, p4, p5 };
+    spr['slam' + i] = pieces(Object.assign({}, p, { b64: d.toString('base64') }), 5, i ? slTiles2 : slTiles); });
+  out.spr = { pieces: spr, tiles: spTiles.list, slam: slTiles.list, slam2: slTiles2.list, p4, p5 };
   // ---- tables per frame
   out.tab = { sy: cap.sy, rise: cap.rise, sheetX: cap.sheetX, sheetY: cap.sheetY, sheetF: cap.sheetF, sparks: cap.sparks, condK: cap.condK, bob: cap.bob, capBob: cap.capBob, sg: cap.sg };
   out.P7 = P7; out.P7SWAP = P7SWAP; out.TEXT_COLS = TEXT_COLS; out.CHARS = CHARS;
@@ -179,11 +183,12 @@ function encode(o, rom) {
   const noP = K.noP.map(p => localPatch(p, K.tiles, K.nBase)), stP = K.stP.map(p => ({ last: localPatch(p.last, K.tiles, K.nBase), foot: localPatch(p.foot, K.tiles, K.nBase) }));
   const noMax = Math.max(...noP.map(p => p.tiles.length)); if (noMax > NO_SLOTS) throw new Error('No. patch ' + noMax);
   const noSlots = take(A, NO_SLOTS, 'No.');
-  const signSlots = take(B, S.frames.length ? Math.max(...S.frames.flatMap(f => f.ups.map(u => u[0]))) + 1 : 0, 'sign');
+  const nSl = S2 => S2 ? Math.max(...S2.frames.flatMap(f => f.ups.map(u => u[0]))) + 1 : 0;
+  const signSlots = take(B, Math.max(nSl(S), nSl(o.sign2)), 'sign');
   const stampSlots = take(B, STAMP_SLOTS, 'stamp');
   for (const st of stP) { const n = new Set([...st.last.tiles, ...st.foot.tiles].map(b => b.toString('hex'))).size; if (n > STAMP_SLOTS) throw new Error('stamp patch ' + n); }
   for (const sl of ['slam0', 'slam1']) { const n = new Set(P.pieces[sl].map(q => q[2])).size; if (n > STAMP_SLOTS) throw new Error(sl + ' ' + n); }
-  if (Math.max(...P.pieces.slam0.map(q => q[2] - 64)) >= STAMP_SLOTS || P.tiles.length > 64) throw new Error('slam / sprite tiles over the ROM\'s table');
+  if (Math.max(...P.pieces.slam0.concat(P.pieces.slam1).map(q => q[2] - 64)) >= STAMP_SLOTS || P.tiles.length > 64) throw new Error('slam / sprite tiles over the ROM\'s table');
   const glyphPool = [...A, ...B, ...Cc];
   if (glyphPool.length < 90) throw new Error('glyph pool ' + glyphPool.length);
   // the stamp's rest patch shares one tile list (last band + footer)
@@ -191,14 +196,15 @@ function encode(o, rom) {
   // ---- records
   const parts = {};
   // sign frames: per frame: class colours (n words), ups n, (slot, tile word), changes n, (cell, value: slot+1 << 1 | palette 7)
-  { const offs = [], recs = []; let at = S.frames.length * 2;
-    for (const f of S.frames) { const b = [words(f.cls), Buffer.from([f.ups.length])]; for (const [sl, id] of f.ups) b.push(Buffer.from([sl]), w16(id)); b.push(Buffer.from([f.ch.length])); for (const [ck, v] of f.ch) b.push(Buffer.from([ck, v & 0xFF, v >> 8])); const r = Buffer.concat(b); offs.push(at); recs.push(r); at += r.length; }
-    parts.TL_SIGNF = Buffer.concat([words(offs), ...recs]); }
-  parts.TL_SIGNT = Buffer.concat(S.tiles);
+  for (const [S2, sfx] of [[S, ''], [o.sign2 || S, '2']]) { const offs = [], recs = []; let at = S2.frames.length * 2;
+    for (const f of S2.frames) { const b = [words(f.cls), Buffer.from([f.ups.length])]; for (const [sl, id] of f.ups) b.push(Buffer.from([sl]), w16(id)); b.push(Buffer.from([f.ch.length])); for (const [ck, v] of f.ch) b.push(Buffer.from([ck, v & 0xFF, v >> 8])); const r = Buffer.concat(b); offs.push(at); recs.push(r); at += r.length; }
+    parts['TL_SIGNF' + sfx] = Buffer.concat([words(offs), ...recs]);
+    parts['TL_SIGNT' + sfx] = Buffer.concat(S2.tiles); }
   parts.TL_BGT = Buffer.concat(K.tiles.slice(0, K.nBase));
   parts.TL_GLY = Buffer.concat(K.glyphs);
   parts.TL_SPRT = Buffer.concat(P.tiles);
   parts.TL_SLAMT = Buffer.concat(P.slam.length ? P.slam : [Buffer.alloc(32)]);
+  parts.TL_SLAMT2 = Buffer.concat(P.slam2.length ? P.slam2 : [Buffer.alloc(32)]);
   // patches: n, n × (cell, ref word), tiles n, tiles
   const patchBuf = (cells, tiles) => Buffer.concat([Buffer.from([cells.length]), ...cells.map(([c, r]) => Buffer.concat([Buffer.from([c]), w16(r)])), Buffer.from([tiles.length]), ...tiles]);
   { const recs = noP.map(p => patchBuf(p.cells, p.tiles)); let at = 32; const offs = recs.map(r => { const v = at; at += r.length; return v; }); parts.TL_NO = Buffer.concat([words(offs), ...recs]); }

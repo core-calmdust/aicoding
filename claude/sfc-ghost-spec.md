@@ -580,3 +580,40 @@ SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 
   (not the tally, CONTINUE? or GAME OVER, which run inside a game).
 - Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
   steps): those are read piecemeal each frame.
+
+## 19. EASY's THE END (story scene 6, SF_FIN)
+
+After the ending, an EASY game shows game.js drawTheEnd before the name entry (tally.s → StoryTheEnd, music
+'ending'). It is a story scene like §16, captured by tools/extract-story.js (`theend`, t 0-180; the browser's flicker
+and the sweep are switched off in the capture and redone here), converted by tools/story.js:
+- The sign: BG2 front; its bulbs are drawn in 6 colour classes, each its own CGRAM entry, and every 4 frames the
+  chase's phase ((t >> 2) mod 3) writes them again (ST_END_BULB, one CgPush). The sweep (a letter hot each 3 frames
+  from t 51, 17 steps) swaps that letter's cells between its plain and hot pictures (ST_END_SW, VqPush runs).
+- The ticket (ADMIT ONE / THANKS FOR RIDING! / SCORE): BG2 rows 28-31, shown on lines 186-217 by an HDMA of BG2HOFS
+  that slides it in over t 60-76 (ST_END_TKX, K.back); the score's digits are written into the map at load.
+- The fireworks: 5 bursts on sprites, cycling as the browser's (place +113 / +41, colour +1 mod 5); each look is a
+  quarter picture mirrored four ways (radius quantized: 22 looks, 38 pieces of 16 × 16), uploaded ≤ 2 bursts a frame
+  into slots 108+; the rocket is one 8 × 8 tile; the palette per burst is OBJ palette 3 + b.
+- From t 149 the movie loops t 149-180; the page ends with A / START after t 150, or by itself at t 900.
+- Converter note: the front runs' tiles are made before dynFirst is fixed (all scenes), so lamp glows and other
+  BG2 runs never overlap the wheel's slots.
+- Test: `DEFS="-D STORY_TEST=6" sh build.sh` (THE END, then the game). The score is 0 there; poke 7E0E12-14 (BCD) to
+  see digits.
+
+## 20. The bonus stage GHOST PARADE (stage 16)
+
+Between the ending and the next round (NORMAL and ARCADE; EASY goes to THE END, §19) the game plays stages.js
+buildBonus as stage index 16 (tools/extract.js 16 → build/art/stage16.json and world16; the midway's layers are shared
+by the ROM's put). tally.s: after stage 15 → StoryEnding → stage 16; after stage 16's tally → stage 0, round + 1.
+- Rules (game.js stepBonus): nothing hurts (C.inv = 2 each frame), the battery drains 0.5 a frame lit, does not creep
+  back when off, a catch gives +7; flat and off → OUT OF POWER! (pop kind PK_OUT, the font set D gains T F) and the
+  tally 80 frames later (mode.s BonusStepL, DIF+24). The cart runs at round 1's speeds; the ghosts keep the round's.
+  No ARCADE peekaboo; the kinds to load are GK_ORDER's row 32.
+- The card: tools/extract-cards.js 16 (fresh only); BONUS STAGE is drawn at size 2 (301 px at the browser's size 3
+  does not fit 256), its caption on whole cells (cards.js captionTiles snaps a caption over card_cslot's 32 tiles).
+- The HUD: BONUS STAGE / GHOST PARADE in the centre, no clock, GHOSTS caught / total.
+- The tally: PARADE OVER (its own sign movie, TL_SIGNF2 / TL_SIGNT2, tools/extract-tally.js), No.7, no TIME line,
+  rows GHOSTS × 500 and PERFECT! 20000 (with its stamp, TL_SLAMT2) when every ghost was caught.
+- Music: 'ending' (snd.s STAGE_MUS[16]).
+- Not on the SFC: the fireworks over the park (drawAmbient; the game's sprite tiles are full).
+- Test: `DEFS="-D STAGE_TEST=16" sh build.sh` (pack.js 16 packs it alone).
