@@ -188,6 +188,14 @@ HdmaBuild:
   clc
   adc #(96 - (16 + 80 - 14))
   sta hv_far
+  lda st_flags               ; (flag 128: strip row 0 at map row 4, not 2)
+  and #128
+  beq :+
+  lda hv_far
+  clc
+  adc #16
+  sta hv_far
+:
   lda st_flags
   and #4
   bne :+
@@ -213,22 +221,29 @@ HdmaBuild:
   sta f:hd_bg3+1,x
   lda #$FFFF
   sta f:hd_bg3+3,x
-  ; sky: lines 16 .. 81 (66 lines), VOFS -16
-  A8
-  lda #66
-  sta f:hd_bg3+5,x
-  A16
-  lda #0
-  sta f:hd_bg3+6,x
-  lda hv_sky
-  dec a
-  sta f:hd_bg3+8,x
   ; far: lines 82 .. 214 (133 = 100 + 33): HOFS = cam×0.15, VOFS: map row 12 = strip row 10 → strip y 80 on screen line 16+80-14
   phx
   ldx #4
   jsr LayerX
   plx
   sta t0
+  ; sky: lines 16 .. 81 (66 lines), VOFS -16 (flag 128: the far strip there too)
+  A8
+  lda #66
+  sta f:hd_bg3+5,x
+  A16
+  lda st_flags
+  and #128
+  beq :+
+  lda t0
+  sta f:hd_bg3+6,x
+  lda hv_far
+  bra :++
+: lda #0
+  sta f:hd_bg3+6,x
+  lda hv_sky
+: dec a
+  sta f:hd_bg3+8,x
   A8
   lda #100
   sta f:hd_bg3+10,x

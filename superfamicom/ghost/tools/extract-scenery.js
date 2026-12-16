@@ -16,7 +16,7 @@ const ED = 34;
     const raw = (c, x, y, w, h) => { const d = c.getContext('2d').getImageData(x, y, w, h).data; let s = ''; for (let k = 0; k < d.length; k += 0x8000) s += String.fromCharCode.apply(null, d.subarray(k, k + 0x8000)); return { w, h, b64: btoa(s) }; };
     const G = BBX.game, out = { themes: {}, stages: {}, pics: {} };
     // (drawWorld makes game.scenery on its first call)
-    G.newGame('normal'); G.S.stage = 0; G.loadStage(true); { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const old = BB.D.g; BB.D.g = c.getContext('2d'); try { G.drawWorld(BB.D.g); } finally { BB.D.g = old; } }
+    G.newGame('normal'); G.S.stage = 0; G.loadStage(true); { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const old = BB.D.use(c.getContext('2d')); try { G.drawWorld(BB.D.g); } finally { BB.D.use(old); } }
     const SC = G.scenery, PIECES = SC.PIECES, n = window.GhostStages.DEFS.length;
     for (let s = 0; s < n; s++) {
       G.newGame('normal'); const S = G.S; S.stage = s; G.loadStage(true); const L = G.L, th = G.def().theme;

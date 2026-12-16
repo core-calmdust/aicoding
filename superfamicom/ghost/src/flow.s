@@ -128,6 +128,7 @@ GameStart:
   bne :+
   jsr CpDraw
   jsr LampDraw
+  jsr DashDraw
 : VMARK 40
   jsl BossDraw
   VMARK 41
