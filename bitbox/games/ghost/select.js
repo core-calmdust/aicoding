@@ -15,9 +15,9 @@ const VX = 212, VY = 54, VW = 100, VH = 90;        // the peep-show window
 
 let TUTN = 0;
 const ROWS = g => [
-  { key: 'easy', board: 'easy', name: 'EASY', ic: 'heart', l1: 'CONTINUE x 2', l2: 'SLOW GHOSTS 1 ROUND', lv: 1 },
-  { key: 'normal', board: 'normal', name: 'NORMAL', ic: 'heart', l1: 'CONTINUE x ' + g.contStock(), l2: 'THE REAL RIDE', lv: 2 },
-  { key: 'arcade', board: 'arcade', name: 'ARCADE', ic: 'skull', l1: 'CONTINUE x ' + g.contStock(), l2: 'FAST GHOSTS + PEEKABOO', lv: 3 },
+  { key: 'easy', board: 'easy', name: 'EASY', ic: 'heart', l1: 'SLOW GHOSTS', l2: 'ONE ROUND ONLY', lv: 1, cont: 2 },
+  { key: 'normal', board: 'normal', name: 'NORMAL', ic: 'heart', l1: 'THE REAL RIDE', l2: 'ROUNDS GET FASTER', lv: 2, cont: g.contStock() },
+  { key: 'arcade', board: 'arcade', name: 'ARCADE', ic: 'skull', l1: 'FAST GHOSTS', l2: 'PEEKABOO EVERYWHERE', lv: 3, cont: g.contStock() },
   { key: 'tut', name: 'TUTORIAL', ic: 'book', l1: (TUTN || (TUTN = SL.tutCount(g))) + ' LESSONS', l2: 'LEARN BY PLAYING', lv: 0 },
 ];
 
@@ -172,7 +172,9 @@ SL.install(G, {
       if (ek >= 1) {
         const w = D.tw(r.name) + 16, nx = VX + VW / 2 - w / 2;
         D.rect(nx, ny, w, 13, '1'); D.frame(nx, ny, w, 13, 'm'); D.text(r.name, VX + VW / 2, ny + 3, 'l', { a: 'c', sh: false });
-        if (r.board) { SL.icon('crown', VX + 4, ny + 20, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 14, ny + 20, 'm', { sh: '1' }); }
+        // the best, and under it the continues (こあ 2026-12-16「今まで2にしたゲーム同様の対応」: the tickets say how the mode plays, as ツェッペリン・ぺったんたん！ #6479)
+        if (r.board) { SL.icon('crown', VX + 4, ny + 20, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 14, ny + 20, 'm', { sh: '1' });
+          SL.icon('heart', VX + 4, ny + 30, 'q', 's'); D.text('CONTINUE x' + r.cont, VX + 14, ny + 30, 'D', { sh: '1' }); }
         else D.text(st.done ? 'CLEARED!' : 'NEW!', VX + VW / 2, ny + 20, st.done ? 'C' : ((t >> 4) & 1 ? 'l' : 'm'), { a: 'c', sh: '1' });
       }
     }
