@@ -40,6 +40,11 @@ def sky_rows(sky):
     return rows
 
 MAXPAL = 4
+# the moons of the themes' skies (game.js bakeTheme moon(sg, x, y, r)): left out of the world (a sprite)
+# (x, y, the radius left out: the moon and its halo, game.js moon(): r + 34; the ferris crescent's rings, the stars' great moon)
+MOONS = {'midway': [(258, 46, 49)], 'manor': [(236, 50, 49)], 'carousel': [(60, 58, 47)], 'lake': [(226, 44, 48)], 'grave': [(232, 58, 53)],
+         'belfry': [(250, 52, 50)], 'ferris': [(70, 46, 24)], 'stars': [(236, 172, 68)]}
+SKYROWS = 33   # (the most block rows a column may have: VRAM, 44 columns of them and the sprites' cells)
 
 def reduce_block(block, limit, keep):
     """merge a tile's rarest colours into their nearest until it has at most `limit` (the backdrop 0 not counted;
@@ -86,6 +91,23 @@ def convert(n):
         last = y + 1 < WH and back[y + 1] != back[y]     # a band's last row: no backdrop (it changes during this row)
         img[y] = row if last else np.where(row == back[y], -1, row)       # -1: the backdrop (colour 0)
     img = np.where(fma, fmk, img)
+    # the sky's own picture (its stars, panels, the clock's window: the browser's fixed sky, here at the track's rate, tiled
+    # twice in the 640-px period) where the patterns stood, from the first block row with anything in it (the rows above stay
+    # blank: no VRAM slots, past SKYROWS); the moon and its halo left out (the moon is a sprite: the ROM's sky art)
+    if os.environ.get('SKYART', '1') == '1':
+        top = next((r for r in range(R) if (img[r * 8:r * 8 + 8] != -1).any()), R)
+        top = min(top, max(0, R - SKYROWS))
+        sq = q9(np.array(sky.convert('RGB'))); sk = sq[:, :, 0] * 64 + sq[:, :, 1] * 8 + sq[:, :, 2]
+        xs = np.arange(640) % 320
+        for y in range(top * 8, WH):
+            sy = min(239, max(0, y - c + round(c * 0.05)))
+            row = sk[sy][xs].astype(np.int32); pat = np.array([pats[y][x & 3] for x in range(640)])
+            for (mx, my, mr) in MOONS.get(t, []):
+                d2 = (xs - mx) ** 2 + (sy - my) ** 2
+                row = np.where(d2 <= mr * mr, pat, row)
+            last = y + 1 < WH and back[y + 1] != back[y]
+            row = row if last else np.where(row == back[y], -1, row)
+            img[y] = np.where(fma[y], fmk[y], row)
     # the set pieces (tools/scenery.py): patches of the map past the 640-px period, their colours worked in below
     def strip(im, dy):
         s_ = Image.new('RGBA', (640, WH)); s_.alpha_composite(im, (0, dy)); return np.array(s_).astype(np.float64)
