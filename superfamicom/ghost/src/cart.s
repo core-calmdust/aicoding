@@ -115,12 +115,15 @@ RailAtL:
 ; the rail offset for rail index A
 RailOff:
   .a16
+  asl                        ; (× 8 + × 16 on the stack: PickRail counts its candidates in t0)
   asl
   asl
+  pha
   asl
-  sta t0
-  asl
-  adc t0
+  clc
+  adc 1,s
+  sta 1,s
+  pla
   rts
 
 ; CartSpawn: A = spawn number (0 = start, 1.. = checkpoints)

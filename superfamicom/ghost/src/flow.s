@@ -109,8 +109,11 @@ GameStart:
   bne :+
   jsr PopDraw
 : jsr FxDraw
+  VMARK 46
   jsl DrawCart
+  VMARK 47
   jsl BeamBuild
+  VMARK 48
   jsl CardHdma
   jsl TallyHdma
   lda card_on
@@ -119,7 +122,8 @@ GameStart:
   jsr TlAfter
   bne :+
   jsl GhostDraw
-: jsr ItemsDraw
+: VMARK 49
+  jsr ItemsDraw
   lda card_on
   and card_fresh             ; (a stage's first card borrows the checkpoint's tiles too)
   bne :+
@@ -139,6 +143,11 @@ GameStart:
   jsl OamEnd
   VMARK 8
   jsl CardTick
+  lda mode                   ; (in play: a column ahead, when the frame has time)
+  cmp #M_PLAY
+  bne :+
+  jsl LayerAhead
+:
 .ifdef VPROF
   lda vq_bytes               ; (a test build: the frame's uploads)
   sta f:$7FE030
