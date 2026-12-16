@@ -287,8 +287,9 @@ static void scr_attract(void) {
   else if (S.mode == M_CAST) scr_put(&SCV_CAST[lang_ja ? SCV_CAST_CASTJ : SCV_CAST_CAST], S.t, 0, 0);
   else {
     tx_key = 0x100 | (FS.board << 6) | (FS.hl < 10 ? ((FS.hl << 1 | ((S.t >> 3) & 1)) + 2) : 0);
+    sy_ = 12;   /* (the list 12 px lower than the browser's 8 px cut: as much room above BEST 10 as below 10th, こあ 2026-12-16) */
     scr_put(&SCV_SCORES[FS.board == GM_ARCADE ? SCV_SCORES_ARCADE : FS.board == GM_EASY ? SCV_SCORES_EASY : SCV_SCORES_NORMAL], S.t, 0, 0);
-    tx_key = 0;
+    sy_ = 0; tx_key = 0;
   }
 }
 /* the mode select (select.js draw), front to back: the clock, the hint, the ride's plate and the peep-show window, the

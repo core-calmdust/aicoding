@@ -79,6 +79,8 @@ void spawn_at(fx x) {
 }
 void pop_add(u8 msg, fx x, fx y, s16 t, u8 c) {
   Pop *p;
+  if (msg == POP_GOTCHA) {   /* (one GOTCHA! at a time: a chain's words lay over each other as a smear and cost a frame's lines) */
+    u8 i, j; for (i = j = 0; i < S.npop; i++) if (S.pops[i].msg != POP_GOTCHA) { if (i != j) S.pops[j] = S.pops[i]; j++; } S.npop = j; }
   if (S.npop >= MAX_POP) { memcpy(&S.pops[0], &S.pops[1], sizeof(Pop) * (MAX_POP - 1)); S.npop--; }
   p = &S.pops[S.npop++]; p->msg = msg; p->x = x; p->y = y; p->t = t; p->c = c; p->n = 0;
 }
@@ -291,6 +293,7 @@ static void imp_land(Ghost *g) {
 static void catch_ghost(Ghost *g) {
   u8 mult = S.chain >= 4 ? 16 : 1 << S.chain;
   g->st = GS_CAUGHT; g->ct = 0; if (S.chain < 255) S.chain++;
+  if (S.chain > 1) { u8 i, j; for (i = j = 0; i < S.npop; i++) if (S.pops[i].msg != POP_NUM) { if (i != j) S.pops[j] = S.pops[i]; j++; } S.npop = j; }   /* (a chain's scores: the newest stands for the run) */
   add_score((u32)GH[g->k].pts * mult, g->x, g->y - FXI(12), mult >= 4 ? 'm' : '7');
   pop_add(POP_GOTCHA, g->x, g->y - FXI(22), 40, 'x');
   S.bat += FXI(S.bonusRun ? 7 : 4); if (S.bat > FXI(100)) S.bat = FXI(100);
@@ -304,7 +307,7 @@ static void catch_ghost(Ghost *g) {
   }
   if (S.tut && (L->tkind == 255 || L->tkind == wk_of(g->k))) S.tut_c++;
   snd_sfx(SFX_CATCH0 + (S.chain - 1 > 4 ? 4 : S.chain - 1));
-  sparks(g->x, g->y, 10, 'l');
+  sparks(g->x, g->y, S.chain > 1 ? 5 : 10, 'l');
   if (g->k == GK_POP) {
     u8 p = g->pack & 63;
     if (++S.packCaught[p] == g->n) { add_score(1000, g->x, g->y - FXI(34), 'm'); pop_add(POP_ALLCAUGHT, g->x, g->y - FXI(44), 70, 'm'); snd_sfx(SFX_ITEM); }
@@ -592,7 +595,12 @@ static void step_play(void) {
   if (C->inv > 0) C->inv--;
   if (S.bonusRun) C->inv = 2;
   /* the light */
-  want = JOY_U ? AIM_U : JOY_D ? AIM_D : AIM_N; d = want - S.aim;
+  want = JOY_U ? AIM_U : JOY_D ? AIM_D : AIM_N;
+#ifdef AUTOAIM
+  { fx ox, oy, bd = FXI(160); lamp(&ox, &oy); for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; fx dx = g->x - ox, dy = g->y - oy;   /* (a test bot: the light on the nearest ghost ahead) */
+      if (g->gone || g->st == GS_CAUGHT || dx < 0 || dx > bd) continue; bd = dx; want = (s16)atan2b(dy, dx); } }
+#endif
+  d = want - S.aim;
   if (d > ANG(0.12)) d = ANG(0.12); if (d < -ANG(0.12)) d = -ANG(0.12); S.aim += d;
   on = (pad_h & B_LIGHT) && S.bat > 0;
   if (pad_p & B_LIGHT) { snd_sfx(S.bat > 0 ? SFX_CLICK : SFX_DUD); S.chain = 0; }
