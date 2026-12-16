@@ -1186,6 +1186,27 @@ addEventListener('keydown', e => {
 });
 for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (has3d) Cab.resize(); placeScreen(); hint(); $('optFull').setAttribute('aria-pressed', isFull()); });
 
+/* ---------------- the mouse pointer (こあ 2026-12-16「フルスクやゲームの上にポインタがあるときは消える」) ----------------
+   The system pointer is hidden while it is over the game's screen (#scr: the games that aim with the mouse draw their
+   own sight there), and in full screen anywhere once the mouse has rested for a moment (it comes back as soon as it
+   moves). It always shows over the controls: the header, its pop-ups, the menus over the screen, the game list and the
+   pad, and while the mouse drags the view round the cabinet in the hall. Checked as the mouse moves and a few times a
+   second, so it also follows the screen appearing or a menu opening under a pointer that stands still. */
+const CUR = { x: -1, y: -1, t: 0, off: false };
+const CUR_UI = 'button,a,input,select,textarea,label,#top,.pop,#ov,#lib,#pad';
+const CUR_IDLE = 1500;   // ms of rest before the pointer goes in full screen
+function curCheck() {
+  if (CUR.x < 0) return;
+  const el = document.elementFromPoint(CUR.x, CUR.y), scr = $('scr');
+  const ui = !el || !!el.closest(CUR_UI);
+  const over = !ui && !scr.hidden && scr.contains(el);
+  const off = !ui && !(swipe && swipe.mouse) && (over || (isFull() && performance.now() - CUR.t > CUR_IDLE));
+  if (off !== CUR.off) { CUR.off = off; document.body.classList.toggle('nocur', off); }
+}
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; CUR.x = e.clientX; CUR.y = e.clientY; CUR.t = performance.now(); curCheck(); }, { passive: true });
+document.documentElement.addEventListener('mouseleave', () => { CUR.x = -1; if (CUR.off) { CUR.off = false; document.body.classList.remove('nocur'); } });
+setInterval(curCheck, 200);
+
 /* ---------------- other games (spec §1) ---------------- */
 // one game per page (?g=<id>, see games.js): switching loads the page for the other game. In the hall ◀ ▶ step through
 // the cabinets; the header's list picks one from anywhere (asking to save first while a game is on, like the home link)
