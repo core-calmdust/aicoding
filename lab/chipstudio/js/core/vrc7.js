@@ -4,7 +4,8 @@
      OPLL  the YM2413 itself (the MSX's FM sound cartridge / MSX-MUSIC): its 15 instruments, 9 channels, or 6 and the
            rhythm section (register $0E bit 5: bass drum on channel 7, hi-hat and snare on 8, tom and cymbal on 9, the
            three drum instruments and a noise generator).
-   The core runs at 3.58 MHz / 72 = 49716 Hz (one output every 36 CPU cycles); each output is a step into the Blip.
+   The core runs at 3.58 MHz / 72 = 49716 Hz (one output every 36 CPU cycles); each output is a sample, turned into the output rate by
+   the Blip's band-limited impulses (Blip.imp: no hold droop, the 49.7 kHz images cut before they can fold back).
 
    The FM core is a JavaScript port of emu2413 (v1.5.9 for the melodic part: envelope generator, phase generator,
    log-sine / exp tables, AM / PM LFOs, key scaling, feedback; the rhythm section as in v1.7.1), which is under the MIT License:
@@ -270,7 +271,7 @@ class OPLLCore {
   run(tEnd) {
     while (this.next < tEnd) {
       const o = this.tick() * K * this.g;
-      if (o !== this.out) { this.bus.add(this.next, o - this.out); this.out = o; }
+      this.bus.imp(this.next + STEP / 2, o, STEP);   // a sample, converted band-limited (Blip.imp), not a held step
       this.next += STEP;
     }
   }
