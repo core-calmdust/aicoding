@@ -428,7 +428,7 @@ function build(si, tut) {
     // a squeeze: the walls close in to a chute 6–7 units wide (over 12 segments), rocks set in it turn by turn — or, in
     // an ice chute, blue ice the whole way (no rocks: the walls and the others in the race are enough)
     squeeze(i, ice) {
-      const p = progressAt(i), E = 12, len = (ice ? 40 : 30) + (rnd() * 14 | 0) + Math.round(p * 24), nw = si === 0 && p < 0.35 ? 3.8 : 3.2;
+      const p = progressAt(i), E = 20, len = (ice ? 40 : 30) + (rnd() * 14 | 0) + Math.round(p * 24), nw = si === 0 && p < 0.35 ? 3.8 : 3.2;
       for (let k = 0; k < len + E * 2; k++) {
         const j = i + k; if (j > N) break;
         const e = k < E ? k / E : k > len + E ? (len + 2 * E - k) / E : 1, s = e * e * (3 - 2 * e);
