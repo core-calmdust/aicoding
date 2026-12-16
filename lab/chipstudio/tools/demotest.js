@@ -8,6 +8,20 @@ const L = require('./load.js'); const CS = L.load();
 let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
 if (wavDir) fs.mkdirSync(wavDir, { recursive: true });
+// a sample (SFC / AMG) note above the highest its chip reaches (its pitch register at the top: out of tune): the layer the
+// velocity picks, its arpeggio's highest step and its pitch macro's highest point counted
+function sampleTop(p, n) {
+  const I = p.insts[n.i]; if (!I || (I.kind !== 'brr' && I.kind !== 'paula')) return null;
+  const L = I.layers[CS.layerOf(I, n.v == null ? 100 : n.v)], S = CS.spcNorm(L.spc); if (S.noi) return null;
+  let pu = 0, a = 0; for (const v of (L.pit && L.pit.v) || []) { a += v; pu = Math.max(pu, a); }
+  const up = Math.max(0, ...((L.arp && L.arp.v) || [0])) + pu / 16;
+  for (const q of n.ps || [n.p]) {
+    const e = CS.pcmOf(p)[S.kit ? S.smp + q - CS.SFC_KIT_BASE : S.smp]; if (!e || !e.sr) continue;
+    const root = e.root != null ? e.root : 60, top = I.kind === 'paula' ? CS.paulaTop(e) : root + 12 * Math.log2(0x3FFF * CS.SDSP_RATE / 4096 / e.sr);
+    if ((S.kit ? root : q) + up > top + 0.3) return CS.noteName(q) + ' > ' + CS.noteName(Math.floor(top));
+  }
+  return null;
+}
 for (const hw of CS.HW_PICK) {
   const list = CS.DEMOS[hw] || [];
   ok(list.length > 0, hw + ': ' + list.length + ' demo(s)');
@@ -30,6 +44,7 @@ for (const hw of CS.HW_PICK) {
           if (c.kind === 'noise' && (n.p < 0 || n.p > 15)) bad.push(id + ' noise row ' + n.p);
           if (c.kind === 'opllr' && (n.p < 0 || n.p > 4)) bad.push(id + ' drum row ' + n.p);
           if (n.d < 1 || n.t < 0 || n.t + n.d > s.len) bad.push(id + ' note at ' + n.t + ' out of the song');
+          const top = sampleTop(p, n); if (top) bad.push(id + ' note at ' + n.t + ' above its sample\'s top (' + top + ')');
         }
         // one voice a channel: a note ends by the next start (a chord shares its start)
         const st = [...new Set(N.map(n => n.t))].sort((a, b) => a - b);
