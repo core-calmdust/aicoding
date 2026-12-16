@@ -335,7 +335,7 @@ class Tracker {
       return true;
     }
     if (!st) { A.toast(T('trkNoNote'), 2000); return false; }
-    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], C.ch.kind)) { A.toast(T('trkFxNo', { e: type }), 2200); return false; }
+    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], C.ch.kind, C.ch.id)) { A.toast(T('trkFxNo', { e: type }), 2200); return false; }
     const g = st.g, n = g[0];
     this.edit(() => {
       const tr = A.track(), fx = n.fx || (n.fx = {});
@@ -387,7 +387,7 @@ class Tracker {
   fxType(type) {
     const { f, k, st } = this.slot();
     if (type !== 'S' && !st) { this.app.toast(T('trkNoNote'), 2000); return; }
-    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], this.C().ch.kind)) { this.app.toast(T('trkFxNo', { e: type }), 2200); return; }
+    if (FX_FIELD[type] && !CS.fxFits(FX_FIELD[type], this.C().ch.kind, this.C().ch.id)) { this.app.toast(T('trkFxNo', { e: type }), 2200); return; }
     if (f && f[0] !== type) this.setFx(f[0], null);
     this.pend = { ci: this.ci, row: this.row, k, type, hi: null }; this.col = 5 + 3 * k + 1; this.app.roll.dirty = true;
   }

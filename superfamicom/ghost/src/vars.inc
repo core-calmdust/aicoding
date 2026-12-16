@@ -21,6 +21,7 @@ pad_old: .res 2
 frame: .res 2         ; game frames (S.frame)
 rng: .res 4
 vq_n: .res 2          ; VRAM queue: number of entries
+nmi_vqe: .res 2       ; (NMI: the queue's end × 2)
 vq_bytes: .res 2      ; bytes queued this frame
 hd_set: .res 2        ; HDMA table set being built (0 / HDMA_SZ)
 hd_show: .res 2       ; the set handed to NMI

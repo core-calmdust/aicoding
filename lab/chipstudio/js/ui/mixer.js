@@ -54,7 +54,9 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
-    st.append(nm, body, num, btns);
+    st.append(nm, body, num);
+    if (CS.HW[CS.hwOf(A.P)].stereo) st.append(this.pan(c));
+    st.append(btns);
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
     this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
@@ -70,6 +72,17 @@ class Mixer {
     fd.ondblclick = reset; num.ondblclick = reset; num.onclick = e => { if (e.detail === 1 && this.onOff(c)) { this.grab(); set(this.val(c.id) > 0 ? 0 : UNITY); this.drop(c.id); A.refreshTracks(); } };
     fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
+  }
+  /* stereo hardware: where the channel sounds, left, both or right (the GB's NR51 has just those three) */
+  pan(c) {
+    const A = this.app, box = h('div', 'mxp'), v = CS.panOf(A.song(), c.id), at = v < -33 ? -100 : v > 33 ? 100 : 0;
+    box.title = T('panH');
+    for (const [k, lab] of [[-100, 'L'], [0, 'C'], [100, 'R']]) {
+      const b = h('button', at === k ? 'on' : '', lab); b.title = T('pan_' + lab);
+      b.onclick = () => { if (k === at) return; A.begin('song'); const tr = A.track(c.id); if (k) tr.pan = k; else delete tr.pan; A.commit(); A.sendSong(); A.save(); this.build(); };
+      box.append(b);
+    }
+    return box;
   }
   /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
      with its number; double-click for 100, the wheel moves it by 5 */

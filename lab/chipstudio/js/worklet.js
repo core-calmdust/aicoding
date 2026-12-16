@@ -8,7 +8,7 @@ class ChipStudio extends AudioWorkletProcessor {
     this.r = new CS.Renderer(sampleRate, 128); this.r.seq.playing = false;
     // the monitor: a second set of chips for notes played by hand while the song plays, so the channel they are
     // played on keeps playing its own part (rendered only while a hand-played note sounds)
-    this.mon = new CS.Renderer(sampleRate, 128); this.mon.seq.playing = false; this.mbuf = new Float32Array(128); this.liveAt = {};
+    this.mon = new CS.Renderer(sampleRate, 128); this.mon.seq.playing = false; this.mbuf = new Float32Array(128); this.mbufR = new Float32Array(128); this.rbuf = new Float32Array(128); this.liveAt = {};
     this.port.onmessage = e => this.msg(e.data);
     this.cnt = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
     this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
@@ -46,7 +46,7 @@ class ChipStudio extends AudioWorkletProcessor {
   vtick() { const P = this.pre; return P ? P.at - P.left * CS.FPS / sampleRate : this.r.seq.tick; }
   seekBeat(t) { const B = this.beats; this.bi = -1; if (!B) return; let i = 0; while (i < B.length && B[i][0] < t) i++; this.bi = i; }
   // the metronome: a short tick on each beat (higher on the bar), always during a count-in, else when it is on
-  clicks(L, n) {
+  clicks(L, R, n) {
     const B = this.beats; if (!B) return;
     const t = this.vtick();
     if (t < this.lastT) this.seekBeat(t);   // the song looped
@@ -54,7 +54,7 @@ class ChipStudio extends AudioWorkletProcessor {
     this.lastT = t;
     const C = this.ck; if (!C) return;
     const len = sampleRate * 0.035, w = 2 * Math.PI * C.f / sampleRate;
-    for (let i = 0; i < n && C.i < len; i++, C.i++) L[i] += Math.sin(w * C.i) * C.a * Math.exp(-C.i / (sampleRate * 0.008));
+    for (let i = 0; i < n && C.i < len; i++, C.i++) { const x = Math.sin(w * C.i) * C.a * Math.exp(-C.i / (sampleRate * 0.008)); L[i] += x; R[i] += x; }
     if (C.i >= len) this.ck = null;
   }
   process(_, outputs) {
@@ -63,16 +63,20 @@ class ChipStudio extends AudioWorkletProcessor {
       if (this.pre.left <= 0) { const at = this.pre.at; this.pre = null; this.r.seq.start(at); }
     }
     if (this.mask && this.mask.size) this.applyMute();
-    const o = outputs[0], L = o[0], n = L.length;
-    this.r.render(L, n);
+    // both sides (stereo hardware pans its channels; the Famicom plays the same on both)
+    const o = outputs[0], L = o[0], n = L.length; if (this.rbuf.length < n) this.rbuf = new Float32Array(n);
+    const R = o[1] || this.rbuf;
+    this.r.render(L, n, 0, R);
     if (Object.keys(this.mon.seq.live).length || this.monTail > 0) {   // the monitor, and a moment after its last note to let the filters settle
-      if (this.mbuf.length < n) this.mbuf = new Float32Array(n);
-      const M = this.mbuf; this.mon.render(M, n); for (let i = 0; i < n; i++) L[i] += M[i];
+      if (this.mbuf.length < n) { this.mbuf = new Float32Array(n); this.mbufR = new Float32Array(n); }
+      const M = this.mbuf, MR = this.mbufR; this.mon.render(M, n, 0, MR); for (let i = 0; i < n; i++) { L[i] += M[i]; R[i] += MR[i]; }
       this.monTail = Object.keys(this.mon.seq.live).length ? sampleRate / 4 : this.monTail - n;
     }
-    this.clicks(L, n);
-    for (let i = 0; i < n; i++) { this.g += (this.gT - this.g) * 0.003; const v = L[i] * this.g; L[i] = v > 1 ? 1 : v < -1 ? -1 : v; this.scope[this.sp] = L[i]; this.sp = (this.sp + 1) & 1023; }
-    if (o[1]) o[1].set(L);
+    this.clicks(L, R, n);
+    for (let i = 0; i < n; i++) {
+      this.g += (this.gT - this.g) * 0.003; const g = this.g, v = L[i] * g, w = R[i] * g;
+      L[i] = v > 1 ? 1 : v < -1 ? -1 : v; R[i] = w > 1 ? 1 : w < -1 ? -1 : w; this.scope[this.sp] = (L[i] + R[i]) * 0.5; this.sp = (this.sp + 1) & 1023;
+    }
     this.cnt += n;
     if (this.cnt >= sampleRate / 30) {
       this.cnt = 0; const s = this.r.seq;
