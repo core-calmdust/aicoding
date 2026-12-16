@@ -160,25 +160,42 @@ put('life', `
 ..1111..
 ........`);
 
-/* ---------------- the cart (32×14): a red coaster car, gold trim, a headlamp, the number 13 ---------------- */
+/* ---------------- the cart (32×14): a red coaster car with a gold top rail and rivets, Fuwarin painted on its side, a cream 13,
+   a chrome-ringed headlamp at the nose and gold hubs (こあ 2026-12-16「トレインのデザインをもう少し書き込んで」) ---------------- */
 const CART = [
-'..............................11',
-'.1111111111111111111111111111171',
-'1qpppppppppppppppppppppppppppp71',
-'1qmmmmmmmmmmmmmmmmmmmmmmmmmmmmm1',
-'1qpppppppppppppppppppppppppp1111',
-'1qpppp1mm1pppppppp1777771pp1lll1',
-'1qppp1m1m1pppppppp1711171pp1lll1',
-'1qpppp1mm1pppppppp1777771pp1lll1',
-'1qqqqqqqqqqqqqqqqqqqqqqqqqqq1111',
-'1rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr1',
+'.11.............................',
+'1nm11111111111111111111111111...',
+'1mlmmlmmmmmmlmmmmmmlmmmmmmmmn11.',
+'1qpssp111ppppppppppppppppp188111',
+'1qppp17771pppDDppDDDppppp18l78q1',
+'1qppp71717ppppDrpppDrpppp18ll8q1',
+'1qqnn77777qqqqDrqqDDqqqnnn1881q1',
+'1qqqq77777qqqqDrqqqDrqqqqqqqqqq1',
+'1qqqq7r7r7qqqDDDrDDDrqqqqqqqqE81',
+'1rmrrrmrrrmrrrmrrrmrrrmrrrmrrE81',
 '.11999911111111111111119999111..',
-'..1988891............1988891....',
+'..19m8891............19m8891....',
+'..1989891............1989891....',
+'...11111..............11111.....',
+];
+const CART1 = [
+'.11.............................',
+'1nm11111111111111111111111111...',
+'1mlmmlmmmmmmlmmmmmmlmmmmmmmmn11.',
+'1qpssp111ppppppppppppppppp188111',
+'1qppp17771pppDDppDDDppppp18l78q1',
+'1qppp71717ppppDrpppDrpppp18ll8q1',
+'1qqnn77777qqqqDrqqDDqqqnnn1881q1',
+'1qqqq77777qqqqDrqqqDrqqqqqqqqqq1',
+'1qqqq7r7r7qqqDDDrDDDrqqqqqqqqE81',
+'1rmrrrmrrrmrrrmrrrmrrrmrrrmrrE81',
+'.11999911111111111111119999111..',
+'..1988m91............1988m91....',
 '..1989891............1989891....',
 '...11111..............11111.....',
 ];
 put('cart0', CART.join(' '));
-put('cart1', CART.map((r, i) => i === 11 ? '..1898981............1898981....' : i === 12 ? '..1988891............1988891....' : r).join(' '));
+put('cart1', CART1.join(' '));
 
 /* ---------------- ghosts ---------------- */
 // SHEETY — the classic sheet ghost, a little round and silly
