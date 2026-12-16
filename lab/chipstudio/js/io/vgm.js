@@ -123,6 +123,7 @@ function unitNeeds(u) {
   if (u.hw === 'x68k') return { need: (C.YM2151 ? ['ym2151'] : []).concat(C.PCM8 ? ['oki6258'] : []), none: [] };
   if (u.hw === 'c64') return { need: [], none: C.SID ? ['SID'] : [] };   // (VGM has no SID)
   if (u.hw === 'sfc') return { need: [], none: ['S-DSP'] };   // (VGM has no S-DSP)
+  if (u.hw === 'amiga') return { need: [], none: ['Paula'] };   // (VGM has no Paula)
   return { need: [], none: [] };
 }
 // a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)
