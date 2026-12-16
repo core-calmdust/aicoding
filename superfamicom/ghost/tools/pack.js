@@ -380,6 +380,8 @@ function bossText(k) {
 { const TL = require('./tally'); const r = TL.encode(TL.build(TALLY), rom); console.log('tally', JSON.stringify(r)); }
 // CONTINUE? and GAME OVER (tools/extract-cont.js → build/cont/, tools/extract-over.js → build/over/, tools/cont.js; src/scene.s)
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
+// the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
+{ const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));
