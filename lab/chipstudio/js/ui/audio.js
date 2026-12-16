@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const V = window.CS_V || 1;
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/engine.js', 'js/core/render.js', 'js/worklet.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/render.js', 'js/worklet.js'];
 const Audio = {
   ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null,
   init() {
@@ -19,7 +19,7 @@ const Audio = {
     this.ready = p.then(() => {
       const node = new AudioWorkletNode(this.ctx, 'chip-studio', { outputChannelCount: [2] });
       node.connect(this.ctx.destination);
-      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(); };
+      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js'; };
       this.node = node; for (const m of this.queue) node.port.postMessage(m); this.queue = [];
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
