@@ -603,6 +603,7 @@ T.add('de', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "Spitze: der lauteste Moment seit Wiedergabestart (dB; ab 0 beginnt Übersteuerung). Über 0 wird sie rot und CLIP leuchtet. Klicken zum Zurücksetzen (auch beim Start der Wiedergabe)",
 "masterH": "Master: die Lautstärke des ganzen Mixes (Doppelklick = 0 dB, Mausrad in kleinen Schritten). WAV- und Videoexport sowie die VGM-Lautstärke folgen ihm; NSF und ROM behalten den Pegel des Chips",
 "lanePan": "PAN",
 "lanePanH": "Panorama: die Position links–rechts im Zeitverlauf (nur Stereo-Hardware; solange eine Linie da ist, folgt ihr der Panoramaregler im Mixer; der GB kennt links, beidseitig und rechts)",

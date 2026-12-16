@@ -603,6 +603,7 @@ T.add('zh-TW', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "峰值：開始播放以來最響的一刻（dB，0 是削波的界線）。超過 0 變紅並亮起 CLIP。點擊重設（開始播放時也會重設）",
 "masterH": "主控：整首曲子的音量（按兩下回到 0 dB，滾輪小步調整）。WAV、影片匯出和 VGM 音量都會跟隨；NSF 和 ROM 保持晶片本身的音量",
 "lanePan": "PAN",
 "lanePanH": "聲像：隨時間變化的左右位置（僅立體聲機型；有線時混音器的聲像旋鈕跟隨它；GB 只有左、兩側、右三種）",
