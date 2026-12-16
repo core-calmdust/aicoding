@@ -128,8 +128,9 @@ const PIECES = {
     { at: 0.5, p: 0.42, w: 220, h: 150, dy: 214, bake(g) {
       // the workshop: a plastered bay between timber posts, a gallery on them with a turned rail and a stair up; upstairs the
       // bench under its lamp and a wall of cuckoo clocks; below, a cabinet of little drawers, crates of parts, a stool.
-      R(g, 0, 10, 220, 140, 'f'); for (let k = 0; k < 40; k++) R(g, hsh(k, 3) * 216, 12 + hsh(3, k) * 90, 3, 1, 'e');
-      R(g, 0, 104, 220, 46, '1'); R(g, 0, 105, 220, 45, 'e'); for (let x = 2; x < 220; x += 20) { R(g, x, 110, 17, 34, '1'); R(g, x + 1, 111, 15, 32, 'f'); R(g, x + 1, 111, 15, 1, 'd'); } R(g, 0, 104, 220, 2, 'd');
+      // (only the loft has a back wall: below the gallery it stands open to the hall, so it reads as a structure, not a box)
+      poly(g, [[-2, 8], [110, -2 + 2], [222, 8]], '1'); poly(g, [[2, 7], [110, 1], [218, 7]], 'e'); line(g, 4, 7, 110, 1.5, 'd');   // a low gable over the loft
+      R(g, 0, 10, 220, 42, 'f'); for (let k = 0; k < 24; k++) R(g, hsh(k, 3) * 216, 12 + hsh(3, k) * 36, 3, 1, 'e'); for (let x = 0; x < 220; x += 22) R(g, x, 10, 1, 42, '1');
       R(g, 0, 6, 220, 5, '1'); R(g, 0, 7, 220, 3, 'e'); R(g, 0, 7, 220, 1, 'd');               // the ceiling beam
       for (const [cx, cy, c] of [[124, 20, 0], [148, 30, 1], [174, 18, 2], [200, 26, 0], [22, 22, 1], [54, 16, 2]]) {
         poly(g, [[cx - 9, cy], [cx, cy - 8], [cx + 9, cy]], '1'); poly(g, [[cx - 7, cy - 1], [cx, cy - 6], [cx + 7, cy - 1]], 'd'); R(g, cx - 7, cy, 14, 12, '1'); R(g, cx - 6, cy, 12, 11, 'e');
@@ -162,8 +163,9 @@ const PIECES = {
     { at: 0.8, p: 0.42, w: 200, h: 170, dy: 214, bake(g) {
       // the spring room: under an iron girder with a chain hoist, the master barrel (a riveted drum, its hatch open on the
       // coiled mainspring) on its cradle, a train of great wheels behind it, a belt up to the line shaft, a tall arched window.
-      R(g, 0, 24, 200, 146, 'f'); bricks(g, 0, 24, 200, 146, 'f', '1', 'e', 21);
-      win(g, 134, 44, 30, 54, 'dark', 'e', 3, true); R(g, 130, 98, 38, 3, '1'); R(g, 131, 98, 36, 1, '9');
+      // an iron frame standing in the hall (no wall behind it): two riveted columns with knee braces under the girder
+      for (const cx of [2, 186]) { R(g, cx, 22, 12, 140, '1'); R(g, cx + 1, 22, 10, 140, '9'); R(g, cx + 1, 22, 2, 140, '8'); R(g, cx + 9, 22, 2, 140, '1'); for (let y = 30; y < 160; y += 10) { R(g, cx + 4, y, 1, 1, '1'); R(g, cx + 7, y, 1, 1, '1'); } }
+      line(g, 14, 40, 34, 24, '1', 3); line(g, 14, 40, 34, 24, '9'); line(g, 186, 40, 166, 24, '1', 3); line(g, 186, 40, 166, 24, '9');
       R(g, 0, 8, 200, 16, '1'); R(g, 0, 9, 200, 14, '9'); R(g, 0, 9, 200, 2, '8'); for (let x = 4; x < 200; x += 8) { R(g, x, 12, 1, 1, '1'); R(g, x, 19, 1, 1, '1'); } R(g, 0, 22, 200, 2, '1');
       gear(g, 150, 128, 26, 30, 0.1, 'F', 'n'); gear(g, 114, 70, 18, 22, 0.35, 'F', 'n'); gear(g, 126, 92, 8, 10, 0.2, '9', '8');
       R(g, 100, 68, 60, 4, '1'); R(g, 100, 69, 60, 2, '9'); R(g, 146, 126, 54, 4, '1'); R(g, 146, 127, 54, 2, '9');
@@ -179,8 +181,7 @@ const PIECES = {
       R(g, 166, 140, 24, 20, '1'); boards(g, 167, 141, 22, 19, 'e', 'f', false, 4); for (let k = 0; k < 3; k++) { R(g, 168 + k * 7, 132, 5, 8, '1'); R(g, 169 + k * 7, 133, 3, 7, 'q'); }
       air(g, 200, 170, '1', 0.3, 0.48);
     }, live(g, x, y, f) {
-      // moonlight down through the window; the chain hoist sways; a frayed cable spits a spark now and then
-      H.shaft(g, x + 135, x + 163, y + 46, x + 112, x + 190, y + 166, '5', 0.13);
+      // the chain hoist sways; a frayed cable spits a spark now and then
       const a = Math.sin(f / 60) * 0.06; for (let k = 0; k < 14; k++) R(g, x + 186 + Math.sin(a) * k * 4, y + 24 + k * 4, 1, 3, k % 2 ? '9' : '8');
       R(g, x + 183 + Math.sin(a) * 56, y + 80, 6, 4, '9'); R(g, x + 185 + Math.sin(a) * 56, y + 84, 2, 4, '9');
       const k = f % 110; if (k < 14) { for (let i = 0; i < 5; i++) { const t = k + i * 2; R(g, x + 30 + Math.sin(i * 2.1) * t * 0.6, y + 26 + t * t * 0.08, 1, 1, i % 2 ? 'l' : '7'); } glow(g, x + 30, y + 26, 6, 'l', 0.5 * (1 - k / 14)); }
@@ -831,14 +832,13 @@ function D_letter(g, x, y, ch, rot, c) {
 const FOG = { clock: '1', ferris: 'H', stars: '4', pier: '3', storm: '3', grave: '9', halls: '1', attic: '1', manor: '3' };
 function fogBand(g, x, y, it, c, room, f, seed) {
   const [r, gg, b] = BB.RGB[c || '3'], col = a => `rgba(${r},${gg},${b},${a})`, w = it.w, h = it.h, fh = Math.round(h * (room ? 0.3 : 0.36)), top = y + h - fh;
-  const a1 = room ? 0.78 : 0.62;
+  const a1 = room ? 0.6 : 0.62;
   let gr = g.createLinearGradient(0, top, 0, y + h); gr.addColorStop(0, col(0)); gr.addColorStop(0.55, col(a1 * 0.6)); gr.addColorStop(1, col(a1));
   g.fillStyle = gr; const ed = 34, ga = g.globalAlpha;                                // feathered at both ends, so the bank has no edge
   for (let sx = -ed; sx < w + ed; sx += 2) { const e = Math.min(1, (sx + ed) / (ed * 2), (w + ed - sx) / (ed * 2)); g.globalAlpha = ga * e * e * (3 - 2 * e); g.fillRect(x + sx, top, 2, fh); }
   g.globalAlpha = ga;
   for (let k = 0; k < Math.ceil(w / 26) + 1; k++) { const px = x + 6 + ((k * 26 + f * (0.12 + hsh(k, seed) * 0.1) + hsh(seed, k) * 26) % (w - 12)), py = top + fh * (0.25 + hsh(k + 3, seed) * 0.35);
     haze(g, px, py, 16 + hsh(k, seed + 5) * 12, 5 + hsh(seed + 5, k) * 4, c || '3', room ? 0.28 : 0.24); }
-  if (room) for (const [x0, d] of [[x, 1], [x + w, -1]]) { const gs = g.createLinearGradient(x0, 0, x0 + d * 26, 0); gs.addColorStop(0, col(0.85)); gs.addColorStop(1, col(0)); g.fillStyle = gs; g.fillRect(d > 0 ? x0 : x0 - 26, y, 26, h); }
 }
 
 const BAKED = {};
