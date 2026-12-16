@@ -66,6 +66,9 @@ checkpoints, items, waves), then words: 33 X0, 35 H, 37 goal, 39 x1, 41/43/45 cr
 49 flags (1 dark, 2 boss, 4 far strip on BG2), 51 bossX, 53 lap, 55 ghost kinds mask, 57 name (24-bit), 60 par.
 Backdrop data: per entry CGADD, CGADD, colour (HDMA mode 3 indirect): black, the separator, 240 sky lines, then the
 card caption band's colour '1' (offset 968).
+The checkpoint list (a count, then x and rail y of each) is followed by the warning lamps by the broken rails (a count,
+then x, y of each lamp's centre); `LampDraw` covers a lamp's head with the dark disc for the second half of each 32
+frames (the world's picture is the lit lamp).
 
 ## 5. HDMA
 
@@ -146,6 +149,8 @@ PR 6610).
 
 - The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
   mist, swan boats …) are not drawn yet.
+- The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
+  flashlight's fixed-colour light already uses.
 - Lossy BG3 tile merging softens the sky on stages 10, 12, 16.
 
 ## 12. To do

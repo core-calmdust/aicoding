@@ -99,6 +99,7 @@ GameStart:
   jsr TlAfter
   bne :+
   jsr CpDraw
+  jsr LampDraw
 : jsl HudUpdate
   jsl TallyPrio
   jsl OamEnd
