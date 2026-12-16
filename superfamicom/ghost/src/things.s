@@ -438,6 +438,11 @@ sp_i: .res 2
 FxStep:
   .a16
   .i16
+  lda th_fla                 ; THUNDERHEAD's flash counts down here, every frame (game.js stepFx: also while the cart dies)
+  and #$FF
+  beq :+
+  dec th_fla
+:
   lda fx_ang
   clc
   adc #10430                 ; 40.74 × 256

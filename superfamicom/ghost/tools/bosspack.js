@@ -71,10 +71,10 @@ function pack(frames, palA, opts) {
   return { palB, pal15B: palB.map(k => C.c15(...PAL[k])), pieces, poses: best.poses, gx: best.gx, gy: best.gy };
 }
 // per boss: the colours folded into others so that the boss fits its own palette (OBJ 5) alone
-const MERGE = { ring: { 0: '1', D: '7', w: '5' }, clock: { 0: '1', 2: '1', I: '1', o: 'd', j: 'i' } };
+const MERGE = { ring: { 0: '1', D: '7', w: '5' }, clock: { 0: '1', 2: '1', I: '1', o: 'd', j: 'i' }, storm: { 0: '1', D: '7' } };
 // per boss: colours put first in palette B (KING CUCKOO: its outline at index 1 as in palette A, so that one white
 // palette with index 1 = 'E' flashes the pieces of both)
-const LEAD = { clock: ['1'] }, EXTRA = { clock: ['9'] }, PERPOSE = { clock: 1 };   // (PERPOSE: small parts each on its own grid phase)
+const LEAD = { clock: ['1'] }, EXTRA = { clock: ['9'], storm: ['p', '8'] }, PERPOSE = { clock: 1, storm: 1 };   // (PERPOSE: small parts each on its own grid phase)
 module.exports = { pack, keysOf, MERGE, LEAD, EXTRA, PERPOSE };
 
 if (require.main === module) {

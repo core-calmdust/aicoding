@@ -273,7 +273,7 @@ box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box,
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
 
-## 14. Bosses (MR. MIDNIGHT, KING CUCKOO done; THUNDERHEAD, THE MANOR to come)
+## 14. Bosses (MR. MIDNIGHT, KING CUCKOO, THUNDERHEAD done; THE MANOR to come)
 
 Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
 (KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
@@ -335,3 +335,29 @@ KING CUCKOO (stage 8, bo_k 2; ClockStep / ClockDraw / CogLaunch, shots kind 3 = 
   the checkpoint's row (stage 8: two ring rows at 288 / 296), where the checkpoint's frames overwrite them.
 - (Found on the way, all stages: the stage card's per-line colours of its last frame wrote palette 4 over the restored
   ghosts' colours; CardEnd now puts them back again for 2 frames after, card_rp.)
+
+THUNDERHEAD (stage 12, bo_k 3; src/storm.s, CODE2: StormStep / StormDraw / StormCall; browser PRs 6675 and 6683 in):
+- The body is the cloud (4 poses: drift, blink, charging with the glow, dead with the glow; 42 cells). Small pictures:
+  the heart (2 turns of its 4 sparks), the flicker inside, the rain (8 drops, only while no strike is about), and per
+  strike the column the bolt will fill (4 strengths, 16-line rows from the cloud down to the rail, at most 3, the top
+  one ending on the rail by 4s), the cart's outline, the count, the post, the ring (3 radii, no turn), the charge's dots
+  (they blink together: yy goes by 6, as in the browser), "← SLOW   FAST →" (nearest strike, first 2 rounds); the bolt
+  as 8-line steps (11 slants × hot/cool) with forks, the burst and its 10 sparks. The browser's alpha (glow, column)
+  is quantised in extract-boss.js (__quant: keys kept, partial alpha ordered-dithered, blends dithered between the best
+  pair of a few colours). StrikesDraw draws the strikes before the body with room kept for it (bo_lim).
+- The bolt: the screen flashes by the fixed colour added to everything (hdma.s, th_fla: CGWSEL / COLDATA, the beam's
+  colour HDMA off meanwhile), counted down in FxStep every frame (also while the cart dies); the cloud's hit flash is
+  OBJ palette 5 swapped for BOSS_FLASH + 64 (BOSS_FLASH is now 32 bytes per boss).
+- stormCall rides the cart's three paces ~150 frames ahead: here that ride is made over SIM_D = 48 frames from a
+  snapshot (SimRun: OnRail's physics with the slope table, 16 steps a frame, a third of that when the last frame ran
+  late, none while a bolt falls), and the strike is called SIM_D frames on, only if the pace held then is still the
+  snapshot's; a failed call tries again 12 frames later. The ride is x per frame in bank $7F at $9800 (sr_x).
+- Checked: charge / drift as the browser, the calls (about as often as the browser with the same inputs), pairs when
+  angry, the bolt kills (TRY AGAIN!, the boss keeps its hp), the death fade (18000), the run to the station and STAGE
+  CLEAR. With the light held all the time: ~7 % of the fight's frames late, in bursts while two strikes, a bolt and a
+  layer column come together (the frame's work is ~250 lines then: the boss ~80, the world's sprites and the beam ~75,
+  the step ~26 + the ride). Next for it: ColIn spread over frames (all stages), BossPose's loop.
+- Not done: the screen shake (S.shake) on all stages.
+- (Found on the way, all bosses: the bar's fill divided by max >> 4 in the 8-bit divisor: a max over 255 (KING CUCKOO
+  360, THUNDERHEAD 400) overflowed bo_bar into the body's cell list (missing / misplaced cells); both are halved now.
+  BodyDraw ran on for ever when OAM was already full as it began (sta sets no flags).)
