@@ -2,7 +2,7 @@
    behaviour: six channels, each a 32-step 5-bit wave played at 3579545 / (32 × period) Hz (12-bit period, 0 = 4096),
    or a DDA level written directly; the last two can play noise instead (an 18-bit LFSR, 3579545 / (64 × (31 − n)) bits
    a second). Volumes are attenuations that add: the channel's 5-bit volume in 1.5 dB steps, its left / right balance
-   and the main left / right volume in 3 dB steps (each 4-bit value n stands for 2n + 1 of 31, 0 for silence), the sum
+   and the main left / right volume in 3 dB steps (each 4-bit value is looked up: 0, 3, 5 … 15, 16, 19 … 31 of 31, 0 for silence), the sum
    limited to 31 steps (silence). A sample counts from its middle (0-31 → −16 … +15).
    Registers as the CPU writes them ($0800 select … $0809): writeReg(r, v, t). The sequencer writes 0x40000 | ch << 4 | r
    (ch 15: the registers that are not a channel's), which selects the channel first. Event driven like apu.js; the
@@ -14,7 +14,7 @@ const CLOCK = 3579545;
 CS.PCE_CLOCK = CLOCK;
 const GAIN = 0.149 / 31;   // one channel, full volume, a full-swing wave ≈ the Famicom's pulse at full volume
 const VOL = new Float64Array(32); for (let i = 0; i < 31; i++) VOL[i] = Math.pow(10, -1.5 * i / 20); VOL[31] = 0;
-const SCALE = n => (n ? n * 2 + 1 : 0);
+const SCALE_T = [0, 3, 5, 7, 9, 11, 13, 15, 16, 19, 21, 23, 25, 27, 29, 31], SCALE = n => SCALE_T[n & 15];   // (8 → 16, not 17)
 
 class Ch {
   constructor(k) { this.k = k; this.wave = new Uint8Array(32); this.reset(); }
