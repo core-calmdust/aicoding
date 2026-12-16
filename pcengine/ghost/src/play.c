@@ -14,7 +14,6 @@ void marks_init(void);   /* view2.c (bank 13) */
 
 /* game.js GH: catch frames, points, hit radius */
 static const u8 ITEM_PTS_K[4] = { 0, 0, 5, 10 };   /* candy 500, apple 1000 (×100) */
-#define NTIER 5
 /* ---------------- the light ---------------- */
 void lamp(void) {
   u8 a = (u8)((S.aim + 128) >> 8);
@@ -24,7 +23,6 @@ void lamp(void) {
   beam_len = 40 + (s16)((b * 230) >> 8);                       /* 40 + bat × 0.9 */
   beam_half = (u16)(10 * 182) + (u16)((b * 3728) >> 8);        /* (10 + bat × 0.08)° in 8.8 byte-turns */
 }
-static u8 tier_n(u8 i) { u16 n = ((u16)LV(LH_TOTAL) * (i + 1) + 4) / 5; return n ? (u8)n : 1; }
 
 #define AIM_U (s16)(-0.72 * 40.743665 * 256)
 #define AIM_N (s16)(-0.2 * 40.743665 * 256)
@@ -76,6 +74,9 @@ void play_start(u8 fresh) {
     for (u8 i = 0; i < 16; i++) S.gotg[i] = 0;
     S.cp = -200; S.cpi = 0; S.tickets = 0; S.tk_on = 0; S.tier_on = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.bat = 100 << 8; S.tplay = 0;
   }
+#ifdef STARTX   /* (a test build: start at this x of the course) */
+  if (fresh) S.cp = STARTX;
+#endif
   spawn_at(S.cp);
   far(13, marks_init);
   S.mode = M_INTRO; S.t = 0; S.stage_f = frame;
@@ -169,36 +170,13 @@ static void step_cam(void) {
   cam_y += muls16(cl16(((s32)ty << FX) - cam_y), 164) >> 1;  /* × 0.08 */
 }
 
-/* the station's tally rows: count, value */
+static s32 cam_px, cam_py, cam_dx, cam_dy;   /* the camera's last move (it glides to a stop at the station) */
+void clear_step(void);
+/* the station's tally rows (tkitems.c tally) */
+u16 tk_tc, tk_tcs; u8 tk_done, tk_ishow;   /* (tk_tcs, tk_ishow: the clock and lines added as the rectangle being drawn stood) */
 u8 tally_n, tally_i; u16 tally_v[8]; u16 tally_c[8]; u8 tally_k[8];
-enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };   /* TR_TOVER: c seconds over par, v the points taken back */
-static void tally(void) {
-  u8 n = 0;
-  if (S.bonus) {
-    u16 k = S.caught - S.caught0; tally_k[n] = TR_BGHOSTS; tally_c[n] = k; tally_v[n++] = 500;
-    if (k >= LV(LH_TOTAL)) { tally_k[n] = TR_PERFECT; tally_c[n] = 1; tally_v[n++] = 20000; }
-  } else {
-    tally_k[n] = TR_TICKETS; tally_c[n] = S.tickets; tally_v[n++] = 100;
-    tally_k[n] = TR_GHOSTS; tally_c[n] = S.caught; tally_v[n++] = 50;
-    tally_k[n] = TR_BATTERY; tally_c[n] = (S.bat + 128) >> 8; tally_v[n++] = 10;
-    u16 par = S.par;
-    u16 sec = S.tplay / 60; if (sec < par) { tally_k[n] = TR_TIME; tally_c[n] = par - sec; tally_v[n++] = 200; }
-    u16 tb = 0; u8 nt = 0; for (u8 i = 0; i < NTIER; i++) if (S.uniq >= tier_n(i)) { tb += (i + 1) * 1000; nt++; }
-    if (nt) { tally_k[n] = TR_TIER; tally_c[n] = nt; tally_v[n++] = tb; }
-    if (LV(LH_TKMAX) && S.tickets >= LV(LH_TKMAX)) { tally_k[n] = TR_ALLTK; tally_c[n] = 1; tally_v[n++] = 5000; }
-    if (!S.miss) { tally_k[n] = TR_NOMISS; tally_c[n] = 1; tally_v[n++] = 5000; }
-    /* over par: 100 back for every second past it, never more than the rows add; the row goes in fourth */
-    if (sec > par && !S.tut) {
-      u32 pos = 0; for (u8 i = 0; i < n; i++) pos += (u32)tally_c[i] * tally_v[i];
-      u32 pen = (u32)(sec - par) * 100; if (pen > pos) pen = pos; if (pen > 65535) pen = 65535;
-      if (pen) {
-        for (u8 i = n; i > 3; i--) { tally_k[i] = tally_k[i - 1]; tally_c[i] = tally_c[i - 1]; tally_v[i] = tally_v[i - 1]; }
-        tally_k[3] = TR_TOVER; tally_c[3] = sec - par; tally_v[3] = (u16)pen; n++;
-      }
-    }
-  }
-  tally_n = n; tally_i = 0;
-}
+void tally(void);
+enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };
 
 /* one frame of the ride; returns 1 when the stage is over (the next one, the continue, game over: main.c) */
 u8 play_result;
@@ -211,7 +189,7 @@ void play_step(void) {
     lamp(); step_cam();
     if (S.t > 130) { S.mode = M_PLAY; S.t = 0; music(LV(LH_MUSIC)); }
     break;
-  case M_PLAY: step_play(); step_cam(); break;
+  case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); break;
   case M_DYING:
     if (S.t == 30 && !S.tut) music(MUS_MISS);
     if (S.why) { C.x += S.dvx; C.y += S.dvy; S.dvy += V(0.18); S.rot += 6; }
@@ -223,10 +201,14 @@ void play_step(void) {
     }
     break;
   case M_CLEAR:
-    if (S.t == 1) tally();
-    cart_step(&C, 0); step_cam();
-    if (S.t > 90 && tally_i < tally_n && S.t % 24 == 0) { if (tally_k[tally_i] == TR_TOVER) S.score = S.score > tally_v[tally_i] ? S.score - tally_v[tally_i] : 0; else add_score32((u32)tally_c[tally_i] * tally_v[tally_i]); tally_i++; sfx(SFX_TALLY); }
-    if (S.t > 90 + 24 * tally_n + 120 || (S.t > 120 && tally_i >= tally_n && (pad_new & P_I))) play_result = 1;
+    if (S.t == 1) tk_tc = 1; else if (tk_tc < 90 || tk_done) tk_tc++;
+    if (S.t == 1) { far(17, tally); cam_dx = cam_x - cam_px; cam_dy = cam_y - cam_py; }
+    cart_step(&C, 0);
+    /* (the camera eases to a stop: the ticket is drawn into the world's tiles under it, clear.c) */
+    if (S.t < 24) { cam_x += cam_dx; cam_y += cam_dy; cam_dx -= cam_dx >> 3; cam_dy -= cam_dy >> 3; }
+    if (tk_tc > 90 && tally_i < tally_n && tk_tc % 24 == 0) { u8 k = tally_k[tally_i]; if (k == TR_TOVER) S.score = S.score > tally_v[tally_i] ? S.score - tally_v[tally_i] : 0; else add_score32(k == TR_TIER ? tally_v[tally_i] : (u32)tally_c[tally_i] * tally_v[tally_i]); tally_i++; sfx(SFX_TALLY); }
+    far(14, clear_step);
+    if (tk_tc > 90 + 24 * tally_n + 120 || (tk_tc > 120 && tally_i >= tally_n && (pad_new & P_I))) play_result = 1;
     break;
   }
 }

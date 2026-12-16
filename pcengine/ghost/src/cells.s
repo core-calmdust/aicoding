@@ -4,8 +4,9 @@
 ;   mcol: the column's map words (tile | palette << 12); cl_ovr0: the overlay's first row group;
 ;   gpm/gp0/gfull/gov: per overlay row group, the posts' pixels, their entry-15 pixels, 1 = the posts cover all 8 rows, 1 = an over-span in it
 .section .zp.bss,"aw",@nobits
-.global cl_r, cl_end, cl_ovr0, wt_bank
+.global cl_r, cl_end, cl_ovr0, wt_bank, st_bank
 wt_bank: .zero 1        ; the stage's first world-tile bank
+st_bank: .zero 1        ; the station's tiles (map words with bit 11, tools/station.py)
 cl_r: .zero 1
 cl_end: .zero 1
 cl_ovr0: .zero 1
@@ -22,9 +23,15 @@ cells:
   asl
   tax
   lda mcol+1,x
+  bit #8
+  bne 2f
   and #7
   clc
   adc wt_bank
+  bra 1f
+2:
+  lda st_bank
+1:
   tam #16
   lda mcol,x
   stz fx_src+1

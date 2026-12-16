@@ -30,7 +30,9 @@ static inline void vaddr(u16 a) { vreg(0, a); vsel(2); }
    byte of 0 (not 0x20), so code that takes their address writes into the I/O page */
 #define NOZP __attribute__((section(".bss.nozp")))
 extern u16 vdc_cr;
-static inline void vinc(u16 inc) { vreg(5, (vdc_cr & 0x07FF) | inc); }
+static inline void vinc(u16 inc) {   /* (vdc_cr is live: the raster interrupt turns sprites on and off by band) */
+  __asm__ volatile("sei"); vdc_cr = (vdc_cr & 0x07FF) | inc; vreg(5, vdc_cr); __asm__ volatile("cli");
+}
 /* mapping the ROM's data banks into 0x4000-0x7FFF (MPR2, MPR3) */
 static inline void map2(u8 bank) { __asm__ volatile("tam #4" : : "a"(bank)); }
 static inline void map3(u8 bank) { __asm__ volatile("tam #8" : : "a"(bank)); }

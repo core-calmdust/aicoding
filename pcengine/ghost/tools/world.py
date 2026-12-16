@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pcetile import q9, vce, assign_palettes, planar
+import station
 
 B = os.path.join(os.path.dirname(__file__), '../build')
 J = json.load(open(f'{B}/art/themes.json')); TH = J['themes']; PAL = J['pal']
@@ -110,12 +111,16 @@ def convert(n):
         pal_list.append([-1] + P + [-1] * (free - len(P)) + list(reversed(tkeys)))
     track_entry = [15 - i for i in range(6)]                  # the same in every palette
     tiles, tidx = [tuple([0] * 16)], {tuple([0] * 16): 0}   # (tile 0 is the blank one: the ROM knows a sky tile by it)
-    def tile(block, p):
-        lut = {v: pal_list[p].index(v) for v in np.unique(block).tolist() if v >= 0}; lut[-1] = 0
+    def tile_of(block, lut):
         w = tuple(planar(block.tolist(), lut))
         if w not in tidx: tidx[w] = len(tiles); tiles.append(w)
         return tidx[w]
+    def tile(block, p):
+        lut = {v: pal_list[p].index(v) for v in np.unique(block).tolist() if v >= 0}; lut[-1] = 0
+        return tile_of(block, lut)
     wmap = [tile(blocks[i], ch[i]) | (ch[i] << 12) for i in range(len(blocks))]
+    # the station at the goal (tools/station.py): its edge tiles join the world's, its palettes are 12 and 13
+    spals, st = station.patch(n, img, pal_list, tkeys, tile_of, wmap, R)
     # backdrop bands
     bands = []
     for y, k in enumerate(back):
@@ -124,13 +129,15 @@ def convert(n):
     pw = []
     for p in pal_list: pw += [vce(unkey(k)) if k >= 0 else 0 for k in p]
     pw += [0] * (256 - len(pw))
+    if spals:
+        for i, p in enumerate(spals): pw[(station.SPAL + i) * 16:(station.SPAL + i + 1) * 16] = [vce(unkey(k)) if k >= 0 else 0 for k in p]
     open(out + '.pal.bin', 'wb').write(np.array(pw, '<u2').tobytes())
     open(out + '.tiles.bin', 'wb').write(np.array([w for tl in tiles for w in tl], '<u2').tobytes())
     # (column by column: the ROM reads a column's rows in a row)
     open(out + '.map.bin', 'wb').write(np.array(wmap, '<u2').reshape(R, 80).T.copy().tobytes())
     open(out + '.bands.bin', 'wb').write(np.array([v for y, k in bands for v in (y, vce(unkey(k)))], '<u2').tobytes())
     meta = {'stage': n, 'theme': t, 'H': H, 'rows': R, 'tiles': len(tiles), 'pals': len(pal_list), 'free': free,
-            'track_entry': track_entry, 'bands': len(bands)}
+            'track_entry': track_entry, 'bands': len(bands), 'st': st}
     json.dump(meta, open(out + '.info.json', 'w'))
     return meta
 

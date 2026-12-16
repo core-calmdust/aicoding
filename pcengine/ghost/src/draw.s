@@ -4,6 +4,7 @@
 ;   post_fill: rows pf_i0 .. pf_i1-1 of a trestle post (pf_bb its pixels, pf_b15 those of entry 15, the rest 14)
 ;   ledger_col: the ledgers (and, at odd i, the X braces) of a trestle panel, for its i = li .. li+ln-1 in this column
 ;   rail_col: the rail's three rows and the ties for rc_n columns from ys pointer rc_ys
+o2 = o0 + 256
 .section .zp.bss,"aw",@nobits
 .global pf_i0, pf_i1, pf_bb, pf_b15
 .global lv, lva, lvb, ldy, ldya, ldyb, lbit, ln, lodd, lkmax, lbase, llimL, llimB

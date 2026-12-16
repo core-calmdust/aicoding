@@ -10,8 +10,10 @@
 #include "snd.h"
 #include "../build/data.h"
 #include "../build/defs.h"
+#define CLRSEC
+#include "../build/clear.h"
 PCE_ROM_FIXED_BANK_SIZE(3);
-/* the overlay banks (physical 3-15), each mapped at 0x8000 */
+/* the overlay banks (physical 3-17), each mapped at 0x8000 */
 asm(".global __rom_bank3\n.global __rom_bank3_size\n.equ __rom_bank3, (4 << 13)\n.equ __rom_bank3_size, (1 << 13)\n");
 asm(".global __rom_bank4\n.global __rom_bank4_size\n.equ __rom_bank4, (4 << 13)\n.equ __rom_bank4_size, (1 << 13)\n");
 asm(".global __rom_bank5\n.global __rom_bank5_size\n.equ __rom_bank5, (4 << 13)\n.equ __rom_bank5_size, (1 << 13)\n");
@@ -25,6 +27,8 @@ asm(".global __rom_bank12\n.global __rom_bank12_size\n.equ __rom_bank12, (4 << 1
 asm(".global __rom_bank13\n.global __rom_bank13_size\n.equ __rom_bank13, (4 << 13)\n.equ __rom_bank13_size, (1 << 13)\n");
 asm(".global __rom_bank14\n.global __rom_bank14_size\n.equ __rom_bank14, (4 << 13)\n.equ __rom_bank14_size, (1 << 13)\n");
 asm(".global __rom_bank15\n.global __rom_bank15_size\n.equ __rom_bank15, (4 << 13)\n.equ __rom_bank15_size, (1 << 13)\n");
+asm(".global __rom_bank16\n.global __rom_bank16_size\n.equ __rom_bank16, (4 << 13)\n.equ __rom_bank16_size, (1 << 13)\n");
+asm(".global __rom_bank17\n.global __rom_bank17_size\n.equ __rom_bank17, (4 << 13)\n.equ __rom_bank17_size, (1 << 13)\n");
 
 
 u16 vdc_cr;
@@ -96,6 +100,23 @@ void play_start(u8 fresh); void play_step(void); extern u8 play_result;
 void view_draw(void); void hud_init(void); void hud_step(void);
 volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
 static u8 cur_world, bands_b, nbands; static u16 bands_o;
+u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
+/* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
+u8 dim_lv;
+u8 dk_lv, dk_r[8], dk_b[8]; u16 dk_g[8];   /* (each channel's 8 values at dk_lv) */
+u16 dim_col(u16 c) {
+  if (!dim_lv) return c;
+  if (dk_lv != dim_lv) {
+    s8 l = (s8)(dk_lv = dim_lv);
+    for (s8 v = 0; v < 8; v++) {
+      dk_g[v] = (u16)(u8)(v + (s8)(((DK_G - v) * l + 8) >> 4)) << 6;
+      dk_r[v] = (u8)(v + (s8)(((DK_R - v) * l + 8) >> 4)) << 3;
+      dk_b[v] = (u8)(v + (s8)(((DK_B - v) * l + 8) >> 4));
+    }
+  }
+  u8 lo = (u8)c, hi = (u8)(c >> 8);
+  return dk_g[(u8)(hi << 2 | lo >> 6) & 7] | dk_r[(lo >> 3) & 7] | dk_b[lo & 7];
+}
 static u16 H;
 
 static void play_start1(void) { play_start(1); }
@@ -105,11 +126,12 @@ static void stage_load(u8 n) {
   u8 m4 = get4();
   set4(ld->lvl_b); blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_copy();
   set4(m4);
-  bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
+  bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b; st_bank = ST_TILES_BANK;
+  bg_st_b = ld->st_b; bg_st_o = ld->st_o; bg_st_c0 = ld->st_c0; bg_st_n = ld->st_n; bg_st_r0 = ld->st_r0; bg_st_nr = ld->st_nr;
   cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
   lvx = (const u8 *)ld->lvx;
   lvr = LV(LH_ORAILS) < ld->lvl_len ? lvl : lvx; lvs = LV(LH_OSEGS) < ld->lvl_len ? lvl : lvx;
-  rom_to_vce(w->pal_b, w->pal_o, 480, 0); bm_pals = w->pals;
+  rom_to_vce(w->pal_b, w->pal_o, 480, 0); bm_pals = w->pals; cur_pal_b = w->pal_b; cur_pal_o = w->pal_o; dim_lv = 0;
   rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   lvl_speeds(S.round, S.gm == 1);
@@ -127,6 +149,9 @@ static void stage_load(u8 n) {
 static void bands(u16 bx, u16 by) {
   u8 n = 0;
   spl_line[n] = 0; spl_bx[n] = 0; spl_by[n] = HUDROW * 8; spl_col[n] = 0; n++;
+  /* (the HUD's second row without sprites: only the lives are sprites, in its first; things coming in from above stay
+      out of sight, as the browser's HUD covers them) */
+  spl_line[n] = 8; spl_bx[n] = 0x8000; spl_by[n] = HUDROW * 8 + 7; spl_col[n] = 0xFFFF; n++;
   spl_line[n] = PY; spl_bx[n] = bx & 511; spl_by[n] = by - 1; spl_col[n] = 0xFFFF; n++;
   u8 m4 = get4(); set4(bands_b);
   const u16 *bd = (const u16 *)(0x8000 + bands_o);
@@ -137,16 +162,18 @@ static void bands(u16 bx, u16 by) {
     if (y >= by + PH) break;
     spl_line[n] = PY + (u8)(y - by); spl_bx[n] = bx & 511; spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
   }
-  spl_col[1] = col;
+  spl_col[2] = col;
+  if (dim_lv) for (u8 i = 2; i < n; i++) spl_col[i] = dim_col(spl_col[i]);
   set4(m4);
   /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */
-  spl_line[n] = PY + PH; spl_bx[n] = 0; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
-  spl_line[n] = PY + PH + 1; spl_bx[n] = 0; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
-  spl_line[n] = PY + PH + 2; spl_bx[n] = 0; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
+  spl_line[n] = PY + PH; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
+  spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
+  spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
   spl_n = n;
   spl_ready = 1;
 }
 
+void clear_idle(void);
 int main(void) {
   __asm__ volatile("sei");
   copy_data();
@@ -176,13 +203,14 @@ int main(void) {
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     camx = (u16)(cx + XOFF); camy = (u16)cy;
     bg_update((u16)(cx + XOFF), (u16)cy);
-    far(12, beam_step);
+    if (S.mode != M_CLEAR || S.t < 60) far(12, beam_step);   /* (at the station: off, its tiles back, before the ticket takes palette 11) */
 #ifndef BGTEST
     far(4, view_draw);
     far(5, hud_step);
 #endif
     spr_end();
     bands((u16)(cx + XOFF), (u16)cy);
+    if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
     PROF = 2;
     wait_vbl();
   }

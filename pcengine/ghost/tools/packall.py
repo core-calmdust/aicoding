@@ -32,7 +32,11 @@ for w in WORLDS:
     tl = np.frombuffer(open(f'{B}/w{w}.tiles.bin', 'rb').read(), '<u2').reshape(-1, 16)
     blank = set(i for i in range(len(tl)) if not tl[i].any()); top = 0
     while top < R and all(int(v) & 0x7FF in blank for v in wm[top]): top += 1
+    if m.get('st'): top = min(top, m['st']['top'])     # (the station's patch: tools/station.py)
     wd.append((pb, po, mb, mo, bb, bo, len(bands) // 4, tb, m['H'], m['rows'], top, m['pals']))
+# the station's shared tiles (one bank; map words with bit 11) and each stage's patch of the world map
+stb, _ = put(open(f'{B}/st.tiles.bin', 'rb').read(), align=True, small=False)
+h.append(f'#define ST_TILES_BANK {stb}')
 ld = []
 ram_max = 0
 for n in range(27):
@@ -47,17 +51,22 @@ for n in range(27):
     ram_max = max(ram_max, rl)
     tb, _ = put(t + bytes(ta - len(t)) + l[rl:], align=True, small=False)
     lb, lo = put(l[:rl])
-    ld.append((world_of(n), tb, lb, lo, rl, 0x4000 + ta - rl))
+    st = json.load(open(f'{B}/w{n}.info.json')).get('st') if n < 16 else None
+    if st: sb, so = put(open(f'{B}/w{n}.st.bin', 'rb').read()); st = (sb, so, st['c0'], st['n'], st['r0'], st['nr'])
+    else: st = (0, 0, 0, 0, 0, 0)
+    ld.append((world_of(n), tb, lb, lo, rl, 0x4000 + ta - rl) + st)
 for a in sys.argv[2:]:
     name, f = a.split('=', 1); al = name.startswith('@'); name = name.lstrip('@')
     b = open(f, 'rb').read(); bk, of = put(b, align=al, small=not al)
     h += [f'#define D_{name.upper()}_BANK {bk}', f'#define D_{name.upper()}_OFS 0x{of:04x}', f'#define D_{name.upper()}_LEN {len(b)}']
 h.append('typedef struct { u8 pal_b; u16 pal_o; u8 map_b; u16 map_o; u8 bands_b; u16 bands_o; u8 nbands; u8 tiles_b; u16 H; u8 rows, blank_top, pals; } WorldDesc;')
-h.append('typedef struct { u8 world, trk_b, lvl_b; u16 lvl_o, lvl_len, lvx; } LevelDesc;')
+h.append('typedef struct { u8 world, trk_b, lvl_b; u16 lvl_o, lvl_len, lvx; u8 st_b; u16 st_o, st_c0; u8 st_n, st_r0, st_nr; } LevelDesc;')
 h.append('static const WorldDesc WORLD[%d] = {' % len(wd) + ', '.join('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d}' % w for w in wd) + '};')
-h.append('static const LevelDesc LEVEL[%d] = {' % len(ld) + ', '.join('{%d,%d,%d,%d,%d,%d}' % l for l in ld) + '};')
+h.append('static const LevelDesc LEVEL[%d] = {' % len(ld) + ', '.join('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d}' % l for l in ld) + '};')
 h.append(f'#define LVL_RAM {ram_max}   /* the most of a level kept in RAM (lvl) */')
 h.append(f'#define DATA_END_BANK {first + (len(data) + 8191) // 8192}')
 open(f'{B}/data.h', 'w').write('\n'.join(h) + '\n')
+# (the addresses alone, for an overlay bank: data.h's tables would go into its bank as a second copy)
+open(f'{B}/dataaddr.h', 'w').write('\n'.join(l for l in h if l.startswith('#')) + '\n')
 open(f'{B}/data.bin', 'wb').write(data)
 print('data', len(data), 'bytes,', (len(data) + 8191) // 8192, 'banks from', first)

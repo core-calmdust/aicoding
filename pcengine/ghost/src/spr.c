@@ -84,6 +84,15 @@ u16 spr_dyn(u16 k) {
   ups++; spr_fresh = 1;
   return slot_cell(s);
 }
+/* n cells in a row given up by the cache for good (until the next spr_init): the last of its tile cells; returns the
+   first (the slots from there on are emptied: the BAT rows' slots are numbered after the tiles') */
+u16 spr_reserve(u8 n) {
+  if (n > sc_nt) n = sc_nt;
+  u8 s0 = sc_nt - n;
+  for (u8 s = s0; s < nslot; s++) if (slot_key[s] != 0xFFFF) { hdel(slot_key[s]); slot_key[s] = 0xFFFF; slot_age[s] = 0; }
+  sc_nt -= n; nslot -= n; hand = 0;
+  return sc_c0 + s0;
+}
 /* a cell drawn by the game is out of date */
 void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
 /* a cell put up directly: VRAM cell c, palette p */
@@ -118,9 +127,11 @@ void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
 /* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
 extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; void spr_puta(void);   /* spra.s */
 void spr_put(u8 id, s16 x, s16 y, u16 a) {
+  u8 m4 = get4(); set4(SPR_TAB_BANK);           /* (the tables' bank in place of the caller's for the moment) */
   const SprDef *d = &SPR[id];
   sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x; sp_y = y; sp_a = a; sp_xf = x + d->w - 16;
   spr_puta();
+  set4(m4);
 }
 
 /* the frame's sprites into the VRAM table the VDC does not show, then the VDC takes that one at the blank */

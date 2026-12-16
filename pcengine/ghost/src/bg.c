@@ -14,15 +14,16 @@ u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 b
 #define WMAP ((const u16 *)(0x8000 + bg_map_ofs))       /* MPR4: the world map (columns of `rows` words) */
 
 u8 bg_rows; s16 bg_gy; u16 bg_H;
+u8 bg_st_b, bg_st_n, bg_st_r0, bg_st_nr; u16 bg_st_o, bg_st_c0;   /* the station's patch (tools/station.py) */
 u8 bg_rtop, bg_blank_top;          /* rows above bg_rtop are blank sky everywhere (the blank tile 255; no slots) */
 s16 colL, colR;             /* the world columns in VRAM */
 
 /* ---- the overlay (draw.s writes it, fast.s reads it) ---- */
 #define OVH 256
 u8 om[OVH] __attribute__((section(".bss.om")));
-u8 o0[OVH] __attribute__((section(".bss.o0")));
+u8 o0[OVH * 2] __attribute__((section(".bss.o0")));   /* (o0 and o2 in a row: the ticket of STAGE CLEAR draws in them) */
 u8 o1[OVH] __attribute__((section(".bss.o1")));
-u8 o2[OVH] __attribute__((section(".bss.o2")));
+#define o2 (o0 + OVH)
 u8 rowhit[32] __attribute__((section(".bss.rowhit")));
 extern u8 fx_y, fx_pm, fx_p0; extern const u8 *fx_src;
 void tile_copy(void); void tile_comp(void); void tile_post(void); void post_merge(void);
@@ -209,6 +210,8 @@ static void col_step(void) {
   if (job_step == 0) {
     set4(bg_map_bank);
     blk_src = (const u8 *)(WMAP + mulu8((u8)((u16)c % 80u), bg_rows)); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
+    { u16 k = (u16)c - bg_st_c0;                  /* the station's columns: their rows from its patch */
+      if (k < bg_st_n) { set4(bg_st_b); blk_src = (const u8 *)(0x8000 + bg_st_o + mulu8((u8)k, bg_st_nr) * 2); blk_dst = (u8 *)(mcol + bg_st_r0); blk_len = (u16)bg_st_nr * 2; blk_copy(); } }
     build_recipe(c * 8, rec);
     job_step = 1;
     return;
@@ -235,7 +238,7 @@ static void col_step(void) {
   { u8 *e = bg_sky[sc];
     if (r0 == bg_rtop) for (u8 i = 0; i < 5; i++) e[i] = 0;
     for (u8 r = r0; r < r1; r++) {
-      if (mcol[r] & 0x07FF) continue;
+      if (mcol[r] & 0x0FFF) continue;
       if (r >= ovr0) { u8 g = r - ovr0; if (gpm[g] || rowhit[g]) continue; }
       e[r >> 3] |= SKYBIT[r & 7];
     } }
@@ -252,6 +255,7 @@ static void col_step(void) {
   job_step = JOB_NONE;
 }
 static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
+void bg_settle(void) { u8 m4 = get4(); map2(bg_trk_bank); map3(bg_trk_bank + 1); job_finish(); set4(m4); }   /* (a column on its way: finished now) */
 static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; }
 
 void bg_init(u16 camx, u16 camy) {

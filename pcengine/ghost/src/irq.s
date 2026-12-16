@@ -61,7 +61,10 @@ irq_vdc:
   lda cur_bx
   sta $0002
   lda cur_bx+1
+  and #$03
   sta $0003
+  ldx #0
+  jsr setspr
   st0 #8
   lda cur_by
   sta $0002
@@ -87,7 +90,9 @@ raster:
   lda cur_bx,x
   sta $0002
   lda cur_bx+1,x
+  and #$03
   sta $0003
+  jsr setspr
   st0 #8
   lda cur_by,x
   sta $0002
@@ -116,6 +121,23 @@ done:
   plx
   pla
   rti
+
+; sprites on in entry x/2's band, unless bit 15 of its bx (the HUD's second row: the station's sign comes down
+; behind it); vdc_cr is the live control register (hw.h vinc keeps its increment)
+setspr:
+  st0 #5
+  lda cur_bx+1,x
+  bmi 5f
+  lda vdc_cr
+  ora #$40
+  bra 6f
+5: lda vdc_cr
+  and #$BF
+6: sta vdc_cr
+  sta $0002
+  lda vdc_cr+1
+  sta $0003
+  rts
 
 ; the backdrop colour of entry x/2 (x = entry * 2), unless $FFFF
 setcol:

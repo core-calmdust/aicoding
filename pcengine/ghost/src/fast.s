@@ -4,6 +4,7 @@
 ;   tile_comp: the same tile with the track over it: (src & ~om[y]) | oN[y] for its 8 rows y = fx_y .. fx_y + 7
 ;              (plane 3: src | om[y]), then clears those overlay rows
 ;   tile_post: the tile with posts all down it: plane 0 (src & ~fx_pm) | fx_p0, planes 1-3 src | fx_pm
+o2 = o0 + 256
 .section .zp.bss,"aw",@nobits
 .global fx_src, fx_y
 fx_src: .zero 2

@@ -2,6 +2,7 @@
    (game.js drawWorld, drawGhost, drawCart). Runs from overlay bank 4 (far()). */
 #include "play.h"
 #include "spr.h"
+#include "station.h"
 #pragma clang section text=".rom_bank4" rodata=".rom_bank4.rodata"
 #define TABSEC __attribute__((section(".rom_bank4.rodata")))
 #include "fxmath.h"
@@ -128,8 +129,13 @@ static void draw_cart(void) {
 }
 
 /* the frame's sprites, front to back */
+void clear_sprites(void); extern u8 sat_n;
 void view_draw(void) {
   cx = PX(cam_x + FX_HALF); cy = PX(cam_y + FX_HALF); made = 0;
+  if (S.mode == M_CLEAR) {
+    far(14, clear_sprites);   /* (the station's sign, ticket things: in front of everything) */
+    if (tk_pr && tk_mcell != 0xFFFF && sat_n + TK_NM <= 64) { tk_m0 = sat_n; sat_n += TK_NM; }   /* (the masks' entries: tk_clip) */
+  }
   /* words and sparks first (in front) */
   for (u8 i = 0; i < MAXPOP; i++) { Pop *p = &pops[i]; if (p->t) words(i, p->s, p->n, p->c, SX(p->x), SY(p->y) - 8); }
   if (S.tchain_t && S.tchain >= 3) {   /* a run of tickets: ×4 … ×12 over the cart */
@@ -159,6 +165,7 @@ void view_draw(void) {
     } }
   /* the track's marks last (behind the rest) */
   far(13, marks_draw);
+  if (tk_m0 != 0xFF) far(11, tk_clip);   /* (the world's sprites off the ticket) */
 }
 
 #pragma clang attribute pop

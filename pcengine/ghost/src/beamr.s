@@ -574,6 +574,12 @@ beam_apply:
   sta ba_p
   jmp .La_lv
 .La_world:
+  ; the station's own palettes (12, 13): never lit
+  cmp #12
+  bcc 7f
+  inc ba_i
+  jmp .La_loop
+7:
   ; p mod P (p < 3P)
   cmp ba_p1
   bcc 4f
