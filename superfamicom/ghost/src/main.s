@@ -27,3 +27,4 @@
 .include "boss.s"
 .include "storm.s"
 .include "manor.s"
+.include "enemy.s"

@@ -23,6 +23,32 @@ const GROUPS = {
         for (const f of ['0', '1', '_lit']) if (BB.SPR[k + f]) out.push({ key: k + f, draw: () => BB.D.spr(k + f, -w, -w + dy) });
         for (const s of [0.75, 0.5, 0.3]) out.push({ key: k + '_c' + s, draw: () => BB.D.spr(k + '_lit', -8 * s, -8 * s, { s }) }); }
       return out; })()`,
+  // the ghosts' extras (tools/gx.js packs them as 8×8 tiles): what drawGhost / drawShot draw besides the face, with the
+  // face (D.spr), its text (D.text) and the soft glows (alpha < 1 or 'screen') left out; key 'kind|name'
+  gx: `(() => { const out = [], G = BBX.game, f = Object.create(G); f.S = { cam: { x: 0, y: 0 }, frame: 0 };
+      const solo = (g, fn) => { const di = g.drawImage, fr = g.fillRect, sp = BB.D.spr, tx = BB.D.text;
+        const ok = () => g.globalAlpha >= 0.99 && g.globalCompositeOperation === 'source-over';
+        g.drawImage = function () { if (ok()) return di.apply(g, arguments); }; g.fillRect = function () { if (ok()) return fr.apply(g, arguments); };
+        BB.D.spr = () => {}; BB.D.text = () => {};
+        try { fn(); } finally { g.drawImage = di; g.fillRect = fr; BB.D.spr = sp; BB.D.text = tx; } };
+      // the balloon over a balloon ghost: its string swings with sin(t / 15) × 2 (8 phases), lit or not
+      for (let j = 0; j < 8; j++) for (const lit of [0, 1]) out.push({ key: 'bal|top' + j + lit, draw: (g) => solo(g, () => G.drawGhost.call(f, g, { k: 'bal', st: 'float', t: 15 * Math.PI * 2 * j / 8, x: 0, y: 0, cap: 0, lit: !!lit })) });
+      // a comet's trail (vx −2.1, vy per its wave)
+      for (const d of [0.45, 0.5, 0.55]) out.push({ key: 'comet|trail' + d, draw: (g) => solo(g, () => G.drawGhost.call(f, g, { k: 'comet', t: 0, x: 0, y: 0, vx: -2.1, vy: d, cap: 0 })) });
+      // the sitter's portrait (about its own place fx, fy)
+      out.push({ key: 'frame|portrait', draw: (g) => solo(g, () => G.drawGhost.call(f, g, { k: 'frame', st: 'fly', t: 0, fx: 0, fy: 0, x: 0, y: 0, cap: 0 })) });
+      // the peeker's shimmer: its face at 45 % (a checkerboard of it)
+      out.push({ key: 'peek|shimmer', draw: (g) => { BB.D.spr('peek0', -8, -8); const d = g.getImageData(0, 0, 96, 96); for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if ((x + y) & 1) d.data[(y * 96 + x) * 4 + 3] = 0; g.putImageData(d, 0, 0); } });
+      // a cog rolling (8 turns of a quarter, as drawShot picks them), about its centre (b.y − 9)
+      for (let i = 0; i < 8; i++) out.push({ key: 'cog|cog' + i, draw: (g) => solo(g, () => G.drawShot.call(f, g, { k: 'cog', x: 0, y: 9, t: 1, rot: -(i + 0.5) * (Math.PI / 2) / 8, cap: 0 })) });
+      // the hand's green glow (a soft disc of C at 0.35-0.6, r 12 ± 2): ordered dither of the glow's alpha, two sizes
+      const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      for (const r of [10, 12]) out.push({ key: 'hand|glow' + r, draw: (g) => { const c = document.createElement('canvas'); c.width = 96; c.height = 96; const h = c.getContext('2d'); h.globalAlpha = 0.48; h.imageSmoothingEnabled = true;
+        h.drawImage(window.__glowC || (window.__glowC = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const q = cv.getContext('2d'), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+          for (let i = 0; i <= 12; i++) { const u = i / 12, e = u < 0.3 ? 1 : Math.max(0, 1 - (u - 0.3) / 0.7), a = e * e * (3 - 2 * e); gr.addColorStop(u, 'rgba(0,0,0,' + a.toFixed(3) + ')'); } q.fillStyle = gr; q.fillRect(0, 0, 64, 64); return cv; })()), 48 - r, 53 - r, r * 2, r * 2);
+        const d = h.getImageData(0, 0, 96, 96).data; g.fillStyle = BB.PAL['C'];
+        for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (d[(y * 96 + x) * 4 + 3] / 255 * 16 > BY[(y & 3) * 4 + (x & 3)] + 0.5) g.fillRect(x - 48, y - 56, 1, 1); } });
+      return out; })()`,
   life: `[{ key: 'life', draw: () => BB.D.spr('life', 0, 0) }]`,
   items: `[['ticket', -4, -3], ['ticket1', -4, -3], ['battery', -4, -6], ['candy', -6, -6], ['apple', -5, -6]].map(([n, x, y]) => ({ key: n, draw: () => BB.D.spr(n, x, y) }))`,
 };

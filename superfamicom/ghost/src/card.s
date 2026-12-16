@@ -763,7 +763,8 @@ CardEnd2:
   inx
   bra @s
 @sd: stz card_cnt
-  ; the borrowed sprite tiles: back over the next frames
+  ; the borrowed sprite tiles: back over the next frames (and the ghosts' past the pool: enemy.s)
+  jsl GxCardEnd
   lda #4
   sta card_rst
   lda #$FFFF

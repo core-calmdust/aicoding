@@ -490,6 +490,7 @@ BossStart:
   lda f:B_HP-2,x
   sta bo_hp
   sta bo_max
+  jsr EnBoss                 ; (the tiles past the ghosts' pool are the boss's now)
   jsr CacheInit
   ; its name, over the middle of the screen
   lda cam_x+2
@@ -1407,6 +1408,37 @@ Mul8:
 CogLaunch:
   .a16
   .i16
+  jsr CogWhere
+  bcc :+
+  rts
+: pha
+  jsr ShotFree
+  pla
+  bcs CwNo
+  sta sh_y,x
+  lda #3
+  sta sh_k,x
+  lda bqb
+  sta sh_x,x
+  stz sh_xf,x
+  stz sh_yf,x
+  stz sh_vy,x
+  stz sh_vx,x
+  stz sh_g,x
+  stz sh_cap,x
+  stz sh_t,x
+  stz sh_c,x
+  lda #$8000
+  sta sh_lx,x
+  clc
+  rts
+CwNo: sec
+  rts
+; CogWhere: carry clear, bqb = the cog's x, A = the rail's y there (px), when a cog may be thrown now (also enemy.s:
+; the stage's own cogs)
+CogWhere:
+  .a16
+  .i16
   lda cam_x+2
   clc
   adc #292
@@ -1483,25 +1515,6 @@ CogLaunch:
   sta bqd
   jsr RailBelow
   bcs @n
-  pha
-  jsr ShotFree
-  pla
-  bcs @no
-  sta sh_y,x
-  lda #3
-  sta sh_k,x
-  lda bqb
-  sta sh_x,x
-  stz sh_xf,x
-  stz sh_yf,x
-  stz sh_vy,x
-  stz sh_vx,x
-  stz sh_g,x
-  stz sh_cap,x
-  stz sh_t,x
-  stz sh_c,x
-  lda #$8000
-  sta sh_lx,x
   clc
   rts
 
@@ -3588,6 +3601,17 @@ PoolSlots:
   inx
   inx
   cpx #8
+  bne :--
+  ldx #3*2                   ; (enemy.s: the kinds' extras, owner kind + 1)
+  lda #4
+  sta t5
+: lda f:gx_base,x
+  beq :+
+  jsr @set
+: inc t5
+  inx
+  inx
+  cpx #12*2
   bne :--
   ; each slot: its owner wanted?
   stz t5                     ; owner so far
