@@ -140,6 +140,11 @@ function pageRecorder() {
 // it is drawn; patches: [function name, [from, to] …] put into the browser's source before it runs (the layer marks).
 function pageScreens() {
   const GT = window.__GT, G = BBX.game, D = BB.D, K = BBCard, ST = window.GhostStages;
+  // the title's language line (the NEOGEO's own: left/right turns it, src/front.c), in the story's glyphs; the two kana
+  // the browser's lines don't use, from the same font (DotGothic16, SIL OFL 1.1, (c) 2020 The DotGothic16 Project
+  // Authors; tools/bitbox-jpfont.py glyph_hex)
+  const langLine = l => { Object.assign(GhostJP.g, { '\u307b': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000', '\u3054': '0000000800243ff200080000000000000000000020004000400030080ff00000' });
+    const was = G.lang; G.lang = 'ja'; G.jtext(l === 'ja' ? '\u2190 \u306b\u307b\u3093\u3054 \u2192' : '\u2190 ENGLISH \u2192', 160, 156, '8', { a: 'c' }); G.lang = was; };
   return {
     // the stage card: the sign on chains, the ticket (its own layer: it slides), the conductor, the line under it
     // (every screen) the conductor: one picture at his place
@@ -391,7 +396,7 @@ function pageScreens() {
         ["this.logo(160, 22);", "this.logo(160, 26);"],
       ]]],
       setup(v) { G.S = G.attractState(); },
-      draw(v, t) { G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },
+      draw(v, t) { if (v.lang) { langLine(v.lang); return; } G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },
       dyn(str) { return /^NORMAL \d+ +ARCADE \d+$/.test(str) ? 'hiline' : null; },
     },
     cast: {
@@ -445,12 +450,13 @@ async function record(p, screen, variants) {
       if (!window.__SCRP) window.__SCRP = {};
       if (!window.__SCRP[screen]) { for (const [fn, ed] of (window.__SCRP.common ? [] : SC.common.patches).concat(sp.patches || [])) { let s = BBX.game[fn].toString(); for (const [a, b] of ed) { if (!s.includes(a)) throw new Error(fn + ': no ' + a.slice(0, 50)); s = s.replace(a, b); } BBX.game[fn] = window.__GT.ev('(function ' + s.replace(/^\s*[a-zA-Z_$]+\s*\(/, '(') + ')'); } window.__SCRP[screen] = 1; window.__SCRP.common = 1; }
       __REC.use({ dim: 1, dyn: sp.dyn, lift: sp.lift, glyph: sp.glyph, cw: sp.cw, clip: V.clip });
+      BBX.game.lang = V.ja ? 'ja' : 'en';   // (game.js ja(): its Japanese lines)
       sp.setup(V.v);
       const frames = [];
       let bad = 0;
       for (let t = V.t0; t <= V.t1; t++) { const f = __REC.frame(() => sp.draw(V.v, t)); frames.push(f); if (V.check) { const n = __REC.check(() => sp.draw(V.v, t), f); if (n) { bad++; if (bad < 6) console.log(screen, V.name, 't', t, n, 'px differ'); } } }
       if (V.check) frames.bad = bad;
-      __REC.use(null);
+      __REC.use(null); BBX.game.lang = 'en';
       return { frames, bad: frames.bad || 0, news: __REC.take() };
     }, [screen, V, pageScreens.toString()]);
     for (const n of r.news) imgs.push({ id: n.id, w: n.w, h: n.h, d: Buffer.from(n.d, 'base64') });
@@ -469,6 +475,7 @@ async function bake(p, list) {
 // ---------------- what is taken of each screen ----------------
 // intro: each stage fresh (t 0..110, + 84 with a NEW! plate) and after a miss (from 60), the parade, and round 2 (its
 // digit is the NEOGEO's: every round from 2 on); variant index (src/scr.c): stage * 4 + again * 2 + (round > 1), 64 the parade
+const jaOf = V => V.map(x => Object.assign({}, x, { name: x.name + 'j', ja: 1 }));   // (src/scr.c: the Japanese takes after the English, in the same order)
 async function capture(p, which) {
   const want = k => !which || which.split(',').includes(k);
   const ST = await p.evaluate(() => ({ n: GhostStages.count, nw: GhostStages.DEFS.map(d => !!(d.nw && window.__GT.NWF[d.nw])) }));
@@ -477,7 +484,7 @@ async function capture(p, which) {
     const V = [];
     for (let s = 0; s < ST.n; s++) for (const again of [0, 1]) for (const r of [1, 2]) V.push({ name: `s${s}${again ? 'a' : ''}${r > 1 ? 'r' : ''}`, v: { stage: s, again, round: r }, t0: again ? 60 : 0, t1: 110 + (!again && r === 1 && ST.nw[s] ? 84 : 0) });
     V.push({ name: 'bonus', v: { stage: 0, bonus: 1 }, t0: 0, t1: 110 });
-    out.push({ name: 'intro', oy: -8, rec: await record(p, 'intro', V) });
+    out.push({ name: 'intro', oy: -8, rec: await record(p, 'intro', V.concat(jaOf(V))) });
   }
   // clear: n plain rows (3-7), the stamp row last or not; the parade: 1 row, or 2 with PERFECT!. Index (src/scr.c):
   // n - 3; 5 + n - 4 with the stamp; 9, 10 the parade
@@ -496,7 +503,7 @@ async function capture(p, which) {
     const V = [], FULL = []; for (const [mode, n] of [['opening', 3], ['ending', 2]]) for (let sp = 0; sp < n; sp++) {
       const full = await p.evaluate(([m, sp]) => { const pn = (m === 'opening' ? __GT.OPENING : __GT.ENDING)[sp]; return pn.l.join('').length * 2 + 20; }, [mode, sp]);
       FULL.push(full); V.push({ name: mode[0] + sp, v: { mode, sp }, t0: 0, t1: full + 221 }); }
-    const rec = await record(p, 'story', V); rec.consts = { STORY_FULL: FULL };
+    const rec = await record(p, 'story', V.concat(jaOf(V))); rec.consts = { STORY_FULL: FULL };
     out.push({ name: 'story', oy: -8, group: 'front', rec });
   }
   if (want('map')) {
@@ -513,8 +520,10 @@ async function capture(p, which) {
     const V = []; for (let i = 0; i < 10; i++) for (const ok of [0, 1]) for (const under of [0, 1]) V.push({ name: `l${i}_${ok}${under}`, v: { i, ok, under }, t0: 0, t1: 0 });
     for (let i = 0; i < 10; i++) for (const b of [0, 1]) V.push({ name: `les${i}_${b}`, v: { les: i, b }, t0: 0, t1: 0 });
     V.push({ name: 'tclr', v: { clr: 1 }, t0: 0, t1: 91 });
+    V.push(...jaOf(V.slice(0, 40)));   // (the lessons' lines; LESSON n and TUTORIAL CLEAR! are English in the browser too)
     const rec = await record(p, 'tutcap', V);
-    rec.consts = { TUT_CAPH: await p.evaluate(() => { const G = BBX.game, out = []; for (let i = 0; i < 10; i++) { G.S.tut.i = i; G.S.mode = 'play'; const T = G.tutLines(); const big = T.ja || T.u; out.push(T.l.length * (big ? 18 : 10) + (big ? 6 : 8)); } return out; }) };
+    rec.consts = { TUT_CAPH: await p.evaluate(() => { const G = BBX.game, out = []; for (let i = 0; i < 10; i++) { G.S.tut.i = i; G.S.mode = 'play'; const T = G.tutLines(); const big = T.ja || T.u; out.push(T.l.length * (big ? 18 : 10) + (big ? 6 : 8)); } return out; }),
+      TUT_CAPH_JA: await p.evaluate(() => { const G = BBX.game, out = []; G.lang = 'ja'; for (let i = 0; i < 10; i++) { G.S.tut.i = i; G.S.mode = 'play'; const T = G.tutLines(); const big = T.ja || T.u; out.push(T.l.length * (big ? 18 : 10) + (big ? 6 : 8)); } G.lang = 'en'; return out; }) };
     out.push({ name: 'tutcap', oy: -8, rec });
   }
   // ---- the front screens (their own palettes) ----
@@ -538,8 +547,8 @@ async function capture(p, which) {
   // each board (0..480)
   if (want('attract')) {
     await p.waitForFunction(() => window.GHOST_CAB && GHOST_CAB.ready, null, { timeout: 60000 });   // (the logo: the printed one in dots)
-    out.push({ name: 'title', oy: -12, group: 'front', rec: await record(p, 'title', [{ name: 'title', v: {}, t0: 0, t1: 660 }]) });
-    out.push({ name: 'cast', oy: -8, group: 'front', rec: await record(p, 'cast', [{ name: 'cast', v: {}, t0: 0, t1: 480 }]) });
+    out.push({ name: 'title', oy: -12, group: 'front', rec: await record(p, 'title', [{ name: 'title', v: {}, t0: 0, t1: 660 }, { name: 'lja', v: { lang: 'ja' }, t0: 0, t1: 0 }, { name: 'len', v: { lang: 'en' }, t0: 0, t1: 0 }]) });
+    out.push({ name: 'cast', oy: -8, group: 'front', rec: await record(p, 'cast', [{ name: 'cast', v: {}, t0: 0, t1: 480 }, { name: 'castj', v: {}, t0: 0, t1: 480, ja: 1 }]) });
     out.push({ name: 'scores', oy: -8, group: 'front', rec: await record(p, 'scores', ['normal', 'arcade', 'easy'].map(board => ({ name: board, v: { board }, t0: 0, t1: 480 }))) });
   }
   return out;

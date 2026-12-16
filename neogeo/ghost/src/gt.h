@@ -171,6 +171,8 @@ u8 sav_commit(u8 gm, const char *name, u32 score);
 u16 sav_plays(void);
 void sav_add_play(u8 gm);
 u8 sav_tut(void);
+extern u8 lang_ja;   /* 1: the Japanese lines (the story, the stage card's line and NEW! plate, the cast, the lessons) */
+void sav_set_lang(u8 ja);
 void sav_set_tut(void);
 u8 sav_lastgm(void);
 const char *sav_name(void);
