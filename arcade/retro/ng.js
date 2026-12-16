@@ -1,5 +1,5 @@
 /* RETRO CONSOLE — NEOGEO (AES) machine: a thin wrapper over ngcore.wasm (Geolith, BSD-3-Clause; see ng/README.md) with
-   nullbios, the open-source replacement BIOS from ngdevkit (LGPL-3.0). No SNK BIOS is used or needed.
+   the CALMDUST BIOS, our own small system ROM (neogeo/common/bios). No SNK BIOS is used or needed.
    Same shape as the Mega Drive machine (md.js): runFrame(), frame(), raw(), buttons, save states. */
 (function (root) {
   'use strict';

@@ -1,8 +1,8 @@
 # GHOST TRAIN NEOGEO版ROM（neogeo/ghost/）仕様
 
 BITBOX ARCADE の「GHOST TRAIN」（bitbox/games/ghost、`claude/bitbox-ghost-spec.md`）の NEOGEO（AES/MVS）版。
-ぺったんたん！NEOGEO版（neogeo/mochi、`claude/neogeo-mochi-spec.md`）と同じ道具立て（ngdevkit の C ランタイムと
-nullbios、Geolith のコア）で、ゲームの処理はブラウザ版 game.js を C に移したもの。開発中（公開前）。
+ぺったんたん！NEOGEO版（neogeo/mochi、`claude/neogeo-mochi-spec.md`）と同じ道具立て（自作の起動部 `neogeo/common/crt0.S`・`cart.ld` と
+CALMDUST BIOS、Geolith のコア）で、ゲームの処理はブラウザ版 game.js を C に移したもの。開発中（公開前）。
 
 ## 0. 方針（2026-12-15 こあ「スーファミ、PCエンジン、ネオジオでとりあえずやってみたい」）
 
@@ -14,13 +14,13 @@ nullbios、Geolith のコア）で、ゲームの処理はブラウザ版 game.j
   こあ「トレインのライトは最初の半透明アプローチの方が良いかも（ライトだけ」で取りやめ。サンダーヘッドの予告の柱は幕を描かず両縁だけ（弱い間は破線、warnCol）。
   暗い面の闇（ngart.js FIX_DARK）は 17段のうち 13段以上だけ黒、それ未満は抜き（ブラウザで薄く見える所は全部見える）。
   フラッシュ（パレットバンク1）・暗転（パレットの書き換え）は従来どおり。
-- GPL のコード・ライブラリは使わない。ngdevkit のリンクスクリプト（LGPL）はインストールしたものを使い、写さない。
+- GPL・LGPL のコード・ライブラリは使わない（ngdevkit も不可、[こあ 2026-12-16]）。
 
 ## 1. 構成とビルド
 
 - `sh neogeo/ghost/build.sh` → `neogeo/ghost/ghosttrain.neo`（P 3MB・C・S・M1・V）。ROM は今はコミットしない。
 - `node neogeo/ghost/tools/ngart.js`（約7分）：data/gfx__bank.c（絵の表、P ROM の 0x200000 側：ファイル名 `*__bank*`
-  は ngdevkit.ld の EXCLUDE_FILE で P2 に入る）・data/scrdat.c（画面の表示リスト）・data/gfx.h と C ROM。
+  は neogeo/common/cart.ld で P2 に入る）・data/scrdat.c（画面の表示リスト）・data/gfx.h と C ROM。
 - gcc は `-fno-store-merging -fdisable-rtl-combine`（理由はメガドラ版 spec §1）。変数どうしの掛け算・割り算は
   md.h の mulu16・udiv16 等を使う。
 - 試験ビルド：`STAGETEST=i`・`AUTOJUMP=1`・`NODIE=1`・`GOALTEST=d`（ゴールの d px 手前から）・`SCRTEST=1|2`
