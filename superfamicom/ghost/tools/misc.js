@@ -22,7 +22,7 @@ const tile = (f) => { const t = Buffer.alloc(32); for (let y = 0; y < 8; y++) fo
 const glyph = (ch, body) => { const g = G7[ch]; if (!g) throw new Error('glyph ' + ch); const on = (x, y) => x >= 0 && y >= 0 && x < 7 && y < 7 && g[y * 7 + x] === '#'; return tile((x, y) => on(x, y) ? body : on(x - 1, y - 1) ? 1 : 0); };
 
 // the font's sets: A digits and the gold letters (index 3: 7 | m), B (index 2: x | C), D (index 4: h | p)
-const SETS = { A: [3, '0123456789X!ALCUGHTP'], B: [2, 'GOTCHAEK!'], D: [4, 'POWER!SDU'] };
+const SETS = { A: [3, '0123456789X!ALCUGHTP'], B: [2, 'GOTCHAEK!'], D: [4, 'POWER!SDUTF'] };   // (TF: the bonus stage's OUT OF POWER!)
 function small() {
   const tiles = [], names = {};
   const add = (name, t) => { names[name] = tiles.length; tiles.push(t); };

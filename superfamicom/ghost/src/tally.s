@@ -23,6 +23,7 @@ RK_TO = 4
 RK_GB = 5
 RK_AT = 6
 RK_NM = 7
+RK_PF = 8                    ; (the bonus stage: PERFECT!)
 ; the glyphs' colours (tools/tally.js TEXT_COLS)
 TC_LBL = 0
 TC_BON = 1
@@ -148,7 +149,7 @@ tl_hb: .res $800             ; the tally's HDMA, two buffers: +0 channel 0 (BG2S
                              ; +$200 channel 5 (CGWSEL ×2, CGADSUB ×2), +$300 channel 2 (CGRAM)
 .segment "CODE"
 
-TL_LBL: .word .loword(L_TK), .loword(L_GH), .loword(L_BT), .loword(L_TB), .loword(L_TO), .loword(L_GB), .loword(L_AT), .loword(L_NM)
+TL_LBL: .word .loword(L_TK), .loword(L_GH), .loword(L_BT), .loword(L_TB), .loword(L_TO), .loword(L_GB), .loword(L_AT), .loword(L_NM), .loword(L_PF)
 L_TK: .byte "TICKETS", 0
 L_GH: .byte "GHOSTS", 0
 L_BT: .byte "BATTERY", 0
@@ -157,6 +158,7 @@ L_TO: .byte "TIME OVER", 0
 L_GB: .byte "GHOST BONUS", 0
 L_AT: .byte "ALL TICKETS", 0
 L_NM: .byte "NO MISS", 0
+L_PF: .byte "PERFECT!", 0
 L_NX: .byte "A  NEXT RIDE", 0
 L_TIME: .byte "TIME ", 0
 L_PAR: .byte "PAR ", 0
@@ -273,18 +275,22 @@ TallyStep:
   beq @r
 @end: stz tl_on
   stz hd6_want
-  inc stage
+  lda stage
+  cmp #16
+  bcc :+
+  stz stage                  ; (after the bonus stage: the next round from stage 1)
+  inc round
+  bra @nx2
+: inc stage
   lda stage
   cmp #16
   bcc @nx2
-  jsl StoryEnding            ; the ending (story.s), then the next round from stage 1
+  jsl StoryEnding            ; the ending (story.s), then the bonus stage GHOST PARADE (stage 16)
   lda f:gm                   ; (EASY: one round, THE END, then the name entry)
   cmp #GM_EASY
-  bne :+
+  bne @nx2
   jsl StoryTheEnd
   jml AfterGame
-: stz stage
-  inc round
 @nx2: lda #1
   sta next_st
 @r: rts
@@ -438,7 +444,10 @@ NoPtr:
   .a16
   .i16
   lda stage
-  asl
+  cmp #16
+  bcc :+
+  lda #6                     ; (the bonus stage: No.7)
+: asl
   tax
   lda f:TL_NO,x
   clc
@@ -446,6 +455,51 @@ NoPtr:
   sta p0
   lda #^TL_NO
   sta p0+2
+  rts
+
+; SgF: X = a frame of the sign × 2 → p0 its record (the bonus stage's sign: PARADE OVER, tools/tally.js); clobbers Y
+SgF:
+  .a16
+  .i16
+  lda stage
+  cmp #16
+  bcs @b
+  lda #.loword(TL_SIGNF)
+  sta p0
+  lda #^TL_SIGNF
+  bra @c
+@b: lda #.loword(TL_SIGNF2)
+  sta p0
+  lda #^TL_SIGNF2
+@c: sta p0+2
+  txy
+  lda [p0],y
+  clc
+  adc p0
+  sta p0
+  rts
+; SgT: A + the sign's tiles (loword); SgTB: A = their bank
+SgT:
+  .a16
+  pha
+  lda stage
+  cmp #16
+  pla
+  bcs :+
+  clc
+  adc #.loword(TL_SIGNT)
+  rts
+: clc
+  adc #.loword(TL_SIGNT2)
+  rts
+SgTB:
+  .a16
+  lda stage
+  cmp #16
+  bcs :+
+  lda #^TL_SIGNT
+  rts
+: lda #^TL_SIGNT2
   rts
 
 ; PatchTiles: p0 / Y at a patch's tile count; its tiles → the slots at TLH offset pt_slots (absolute: .loword(TLH+o))
@@ -499,6 +553,24 @@ TlRows:
   .i16
   stz tl_n
   stz tl_stamp
+  lda stage                  ; the bonus stage (game.js tallyBonus): GHOSTS × 500, PERFECT! 20000 when every one
+  cmp #16
+  bcc @nb
+  lda caught
+  ldx #RK_GH
+  ldy #500
+  jsr RowAdd
+  lda caught
+  cmp st_total
+  bcc :+
+  lda #1
+  ldx #RK_PF
+  ldy #20000
+  jsr RowAdd
+  lda #2
+  sta tl_stamp
+: jmp @g
+@nb:
   lda tickets
   ldx #RK_TK
   ldy #100
@@ -753,12 +825,8 @@ TlPals:
   ldy #30
   jsl CgPush
   ; the sign's frame 0: its uploads as jobs
-  lda f:TL_SIGNF
-  clc
-  adc #.loword(TL_SIGNF)
-  sta p0
-  lda #^TL_SIGNF
-  sta p0+2
+  ldx #0
+  jsr SgF
   lda f:TLH+6
   asl
   tay
@@ -788,12 +856,14 @@ TlPals:
   asl
   asl
   asl
-  clc
-  adc #.loword(TL_SIGNT)
+  jsr SgT
   tax
   lda tq2
   phy
-  ldy #^TL_SIGNT
+  pha
+  jsr SgTB
+  tay
+  pla
   jsr JobAdd
   ply
   dec tq1
@@ -1025,12 +1095,7 @@ TlSignF:
   sta tq0
   asl
   tax
-  lda f:TL_SIGNF,x
-  clc
-  adc #.loword(TL_SIGNF)
-  sta p0
-  lda #^TL_SIGNF
-  sta p0+2
+  jsr SgF
   ; the bulbs' classes → palette 6's first entries
   lda f:TLH+6
   beq @up
@@ -1094,10 +1159,9 @@ TlSignF:
   asl
   asl
   asl
-  clc
-  adc #.loword(TL_SIGNT)
+  jsr SgT
   tax
-  lda #^TL_SIGNT
+  jsr SgTB
   sta t7
   lda #$80
   sta t6
@@ -1673,7 +1737,11 @@ TlHead:
   adc #8*32
   sta tx_cell
   jsr TxtPut
-  ldy #0
+  lda stage                  ; (the bonus stage: no TIME line, game.js drawClear tm)
+  cmp #16
+  bcc :+
+  rts
+: ldy #0
   ldx #.loword(L_TIME)
   jsr SStr
   lda t_sec
@@ -1764,8 +1832,10 @@ TlDone:
   ldy #0
   lda tq1
   cmp #RK_NM
-  bne :+
-  jmp @val
+  beq :+
+  cmp #RK_PF
+  bne :++
+: jmp @val
 : cmp #RK_GB
   bne @at
   stz tq2                    ; the five stars
@@ -2209,7 +2279,12 @@ TlBcd:
 TlSlamUp:
   .a16
   .i16
-  lda f:TL_PCS+11*2          ; the slam's pieces: the highest tile they use
+  lda tl_stamp               ; the slam's pieces (11 NO MISS, 12 PERFECT!): the highest tile they use
+  clc
+  adc #10
+  asl
+  tax
+  lda f:TL_PCS,x
   tax
   lda f:TL_PCS,x
   and #$FF
@@ -2249,11 +2324,20 @@ TlSlamUp:
   asl
   asl
   clc
+  ldy tl_stamp
+  cpy #2
+  bcs :+
   adc #.loword(TL_SLAMT)
   tax
   pla
   ldy #^TL_SLAMT
-  jsr JobAdd
+  bra :++
+: clc
+  adc #.loword(TL_SLAMT2)
+  tax
+  pla
+  ldy #^TL_SLAMT2
+: jsr JobAdd
   inc tq0
   lda tq0
   cmp tq2
@@ -2264,7 +2348,11 @@ TlSlamUp:
 TlStampRest:
   .a16
   .i16
-  lda f:TL_STAMP
+  lda tl_stamp               ; (its record: 1 NO MISS, 2 PERFECT!)
+  dec a
+  asl
+  tax
+  lda f:TL_STAMP,x
   clc
   adc #.loword(TL_STAMP)
   sta p0
@@ -2435,7 +2523,9 @@ TallyDraw:
   sec
   sbc #11
   sta pc_y
-  lda #11
+  lda tl_stamp
+  clc
+  adc #10
   jsr TlPic
 @rg: ; the torn rings of the holes just punched
   stz tq0
