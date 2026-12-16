@@ -92,7 +92,8 @@ function hudPics() {
   return { out, RGB: BB.RGB };
 }
 // the texts of the screens that the NEOGEO writes (tools/ngscr.js dyn): their tags
-const SCR_TAGS = ['round'];
+const SCR_TAGS = ['round', 'no', 'name', 'time', 'par'];
+for (const k of ['lbl', 'cnt', 'val']) for (let i = 0; i < 8; i++) SCR_TAGS.push(k + i);
 const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!', 'BRAVO!', "TIME'S UP!", 'CLEAR SKIES!', 'THE MANOR FALLS!', 'CUCKOO!', 'LIGHT IT!', '← SLOW   FAST →'];
 
 // a layer that may move: one picture per phase (and 8 of what the hardware steps through over it). Each column keeps
@@ -162,6 +163,14 @@ function layA(g, name, L) {
   // ---- the screens around the ride (tools/ngscr.js, tools/ngscrdat.js) ----
   const SD = require('./ngscrdat.js')(Q, A);
   { const t0 = Date.now(); for (const s of await require('./ngscr.js').capture(p, arg('--screens'))) SD.add(s.name, s.rec, s.oy); console.log('screens taken in', Date.now() - t0, 'ms'); }
+  { // the texts the NEOGEO writes on them (src/scr.c): the tally's
+    const W = [], LBL = ['TICKETS', 'GHOSTS', 'BATTERY', 'TIME BONUS', 'TIME OVER', 'GHOST BONUS', 'ALL TICKETS', 'NO MISS', 'PERFECT!'];
+    for (const d of ST.DEFS) W.push([d.name, 'r']); W.push(['GHOST PARADE', 'r']);
+    for (let i = 1; i <= ST.count; i++) W.push(['No.' + i, 'F']);
+    W.push(['TIME', 'F'], ['PAR', 'F']);
+    for (const l of LBL) W.push([l, 'f'], [l, 'E']); W.push(['GHOST BONUS', 'u', 'ul'], ['ALL TICKETS', 'u']);
+    W.push(['★', 'n'], ['★', 'E']);
+    const list = SD.textList(W, ['F', 'q', 'A']); SD.addTexts(list, await require('./ngscr.js').bake(p, list.map(it => [it.s, it.ink, '', it.ex]))); }
   for (let n = 2; n <= 9; n++) textFrame('round_' + (n - 2), 'ROUND ' + n);
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
@@ -273,6 +282,7 @@ function layA(g, name, L) {
   for (let i = BGPAL0 * 16; i < 255 * 16; i++) pw[i] = 0;
   FIXPAL.forEach((w, i) => { pw[i] = w; });   // (the stage's palettes are loaded with it)
   c += `const u16 NG_PAL[4096] = {${pw.join(',')}};\n`; h += 'extern const u16 NG_PAL[4096];\n';
+  h += `#define DIM_KR ${Q.c5(RGB['1'][0])}\n#define DIM_KG ${Q.c5(RGB['1'][1])}\n#define DIM_KB ${Q.c5(RGB['1'][2])}   /* the colour the screens dim toward ('1', 5 bits each) */\n`;
   // frames
   h += 'typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;   /* a 16 px column: n tiles, e = (tile, attr) × n */\n';
   h += 'typedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;   /* idx: raw-index tiles (text), take a palette when drawn */\n';

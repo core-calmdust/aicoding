@@ -45,7 +45,38 @@ static u16 lift(u16 w) {
   r = FLUT[r]; g = FLUT[g]; b = FLUT[b];
   return ((r & 1) << 14) | ((g & 1) << 13) | ((b & 1) << 12) | ((r >> 1) << 8) | ((g >> 1) << 4) | (b >> 1);
 }
-void pal_load(u16 pal0, const u16 *w, u16 npal) { pq_src = w; pq_dst = pal0 * 16; pq_n = npal * 16; }
+static const u16 *th_pal;   /* the stage's backdrop palettes (128..254) */
+#define DIM0_ (32 * 16)
+void pal_load(u16 pal0, const u16 *w, u16 npal) { pq_src = w; pq_dst = pal0 * 16; pq_n = npal * 16; if (pal0 == BG_PAL0) th_pal = w; }
+/* ---- the dim of the screens over the ride (K.dim: game.js darkens the play behind the stage clear, CONTINUE?, GAME
+   OVER with a dither of '1'): the palettes of what is behind (the actors 32-127, the backdrop 128-255) go toward '1' by
+   lv/16, in place in bank 0 (on show: no bank to switch, nothing flickers); the screens' own palettes (5-15) and the
+   text's (16-31) stay. The main loop rewrites a share of them each frame (pal_dim_work): they catch up with the level
+   over a few frames, a step of 1/16 or so apart where they meet; back at 0 they are the ROM's again. */
+u8 pal_dim;                     /* the level wanted (0 none), set by the screens each frame */
+static u8 dim_lv, dim_rest; static u16 dim_i = DIM0_;
+static u8 DL_R[32], DL_G[32], DL_B[32];
+static inline u16 pal_src(u16 i) { return i >= BG_PAL0 * 16 && i < 255 * 16 && th_pal ? th_pal[i - BG_PAL0 * 16] : NG_PAL[i]; }
+static u16 dimw(u16 w) {
+  u8 r = ((w >> 7) & 0x1E) | ((w >> 14) & 1), g = ((w >> 3) & 0x1E) | ((w >> 13) & 1), b = ((w << 1) & 0x1E) | ((w >> 12) & 1);
+  r = DL_R[r]; g = DL_G[g]; b = DL_B[b];
+  return ((r & 1) << 14) | ((g & 1) << 13) | ((b & 1) << 12) | ((r >> 1) << 8) | ((g >> 1) << 4) | (b >> 1);
+}
+void pal_dim_work(void) {
+  u16 n, lv = pal_dim;
+  if (pal_flash) return;
+  if (!lv && !dim_rest) return;   /* (nothing dimmed, or all of it back) */
+  if (lv != dim_lv) { u8 v; dim_lv = lv; dim_rest = 13;
+    for (v = 0; v < 32; v++) { DL_R[v] = v + (s8)(((s16)(DIM_KR - v) * (s16)lv + 8) >> 4); DL_G[v] = v + (s8)(((s16)(DIM_KG - v) * (s16)lv + 8) >> 4); DL_B[v] = v + (s8)(((s16)(DIM_KB - v) * (s16)lv + 8) >> 4); } }
+  for (n = 0; n < 8; n++) {   /* 8 × 64 entries a frame: the whole of 32-255 in 7 frames */
+    u16 k, i = dim_i; volatile u16 *d = PALRAM + i;
+    if (lv) for (k = 0; k < 64; k++, i++) *d++ = dimw(pal_src(i));
+    else for (k = 0; k < 64; k++, i++) *d++ = pal_src(i);
+    if (i >= 4096) { i = DIM0_; if (dim_rest) dim_rest--; }
+    dim_i = i;
+  }
+  if (!lv && dim_rest > 2) dim_rest = 2;   /* (back to the ROM's: one whole pass more is enough) */
+}
 static void pal_upload(void) {
   if (pq_n) { volatile u16 *d = PALRAM + pq_dst; const u16 *s = pq_src; u16 n = pq_n;
     REG_PALBANK0 = 0; while (n--) *d++ = *s++;

@@ -33,12 +33,13 @@ int main(void) {
     TM(4, { u16 n = 999; __asm__ volatile("1: dbra %0,1b" : "+d"(n)); });
 #endif
     if (L && L->theme != th) { th = L->theme; pal_load(BG_PAL0, TH_ART[th].pal, BG_NPAL); }
-    spr_begin();
+    spr_begin(); pal_dim = 0;
     if (S.mode >= M_INTRO && S.mode <= M_CLEAR) { TM(2, draw_play()); TM(0, hud_draw_dbg()); } else pal_flash = 0;
 #ifdef PERF
     { u16 l1 = REG_LINE, d = (u16)((l1 >= l0 ? l1 - l0 : l1 + 264 - l0) - (u16)(vb_spent - v0)); fr_last = d; if (d > fr_max) fr_max = d; } }
 #endif
     TM(5, spr_end());
+    pal_dim_work();
     TM(6, path_idle());
     wait_vblank();
   }

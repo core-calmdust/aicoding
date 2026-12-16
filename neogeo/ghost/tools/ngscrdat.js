@@ -8,8 +8,27 @@ module.exports = function (Q, A) {
   const groups = {};   // the palette groups: 'ovl' (over the ride: palettes 5-15, free beside the fix layer's 0-4)
   const grp = k => groups[k] || (groups[k] = k === 'ovl' ? Q.group('scr_ovl', 11, 5) : null);
   const pics = [];     // { ox, oy, cols: [{ dy, refs }] }
+  const idMap = new Map();   // the page's picture ids (one recorder for every screen: a picture two screens share is sent once)
   const screens = [];  // { name, vars: [{ name, t0, frames: [{ ents, dim }] }], glyphs }
   const TXC = '7mxCphls8n2qrj9B';
+  // the texts the NEOGEO writes on the screens, as pictures in each ink (no shadow): whole words, and the pairs of the
+  // characters of numbers (two to a 16 px column: a run of them is a number of any length)
+  const STYLES = 'rFfEunqA', PAIRC = '0123456789 X/-:';
+  const words = [], pairs = {};
+  function addTexts(list, baked, group) {
+    const G = grp(group || 'ovl'), map = idMap;
+    for (const im of baked.imgs) { map.set(im.id, pics.length); pics.push({ cols: pic(im, G) }); }
+    list.forEach((it, i) => { const e = baked.out[i], pe = e ? [map.get(e[0]), e[1], e[2]] : null;
+      if (it.pair) { (pairs[it.ink] = pairs[it.ink] || [])[it.k] = pe; }
+      else words.push({ s: it.s, st: STYLES.indexOf(it.ink), pe }); });
+  }
+  // what to bake: words [[str, ink, extra]], the inks that write numbers
+  function textList(ws, pinks) {
+    const l = ws.map(([s, ink, ex]) => ({ s, ink, ex }));
+    for (const ink of pinks) for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) l.push({ s: PAIRC[i] + PAIRC[j], ink, pair: 1, k: i * 15 + j });
+    for (const it of l) if (STYLES.indexOf(it.ink) < 0) throw new Error('text ink ' + it.ink);
+    return l;
+  }
   function pic(im, G) {
     A.ditherAlpha(im.d, im.w, im.h);
     const cols = [];
@@ -27,7 +46,7 @@ module.exports = function (Q, A) {
   }
   // a recorded screen (tools/ngscr.js record): its pictures, its variants; oy: the NEOGEO's y of the browser's row 0
   function add(name, rec, oy, group) {
-    const G = grp(group || 'ovl'), map = new Map();
+    const G = grp(group || 'ovl'), map = idMap;
     for (const im of rec.imgs) { map.set(im.id, pics.length); pics.push({ cols: pic(im, G) }); }
     const gl = rec.glyphs ? rec.glyphs.map(st => st.map(e => e ? [map.get(e[0]), e[1], e[2]] : null)) : null;
     screens.push({ name, oy, gl, vars: rec.vars.map(v => ({ name: v.name, t0: v.t0, frames: v.frames.map(f => ({ dim: f.dim, ents: f.e.map(e => e[0] === 0 ? [0, map.get(e[1]), e[2], e[3] + oy] : e[0] === 2 ? [2, e[1], e[2], e[3] + oy] : [1, e[1], e[2], e[3] + oy, e[4], e[5], e[6], e[7]]) })) })) });
@@ -63,7 +82,9 @@ module.exports = function (Q, A) {
           for (const e of f.ents.slice().reverse()) {
             if (e[0] === 0) l.push(tri(e[1], e[2], e[3]));
             else if (e[0] === 2) l.push(tri(0x4000 | e[1], e[2], e[3]));
-            else { const ink = Math.max(0, TXC.indexOf(e[4])), tag = textTag(S.name, e[1]); l.push(tri(0x8000 | (e[5] << 12) | (ink << 8) | tag, e[2], e[3])); }
+            else { const st = e[6] ? -1 : STYLES.indexOf(e[4]), tag = textTag(S.name, e[1]);
+              if (st < 0 && e[1] !== 'round') throw new Error(S.name + ': text ' + e[1] + ' in ' + e[4] + '/' + e[6]);
+              l.push(tri(0x8000 | (e[5] << 13) | ((st < 0 ? 63 : st) << 7) | tag, e[2], e[3])); }
           }
           const k = l.join(','); let o = dlAt.get(k); if (o == null) { o = DL.length; DL.push(...l); dlAt.set(k, o); }
           at.push(o); dim.push(f.dim);
@@ -82,8 +103,17 @@ module.exports = function (Q, A) {
       if (S.gl) { c += `const u16 SCG_${N}[${S.gl.length}][10][3] = {${S.gl.map(st => '{' + st.map(e => e ? `{${e[0]},${e[1] & 0xFFFF},${e[2] & 0xFFFF}}` : '{0,0,0}').join(',') + '}').join(',')}};\n`; h += `extern const u16 SCG_${N}[${S.gl.length}][10][3];   /* the letters 0-9 in each style: picture, dx, dy */\n`; }
       console.log('screen', S.name, S.vars.length, 'variants,', S.vars.reduce((a, v) => a + v.frames.length, 0), 'frames,', DL.length * 2 >> 10, 'KB of lists,', TRI.length * 2 >> 10, 'KB of entries');
     }
+    // the words (st, the string, its picture) and the pairs
+    c += `const ScWord SC_WORD[${Math.max(1, words.length)}] = {${words.map(w => `{"${w.s.replace(/"/g, '\\"').replace(/★/g, '*')}",${w.st},${w.pe ? w.pe[0] : 0xFFFF},${w.pe ? w.pe[1] : 0},${w.pe ? w.pe[2] : 0}}`).join(',') || '{"",0,0,0,0}'}};\n`;
+    h += 'typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */\n';
+    h += `extern const ScWord SC_WORD[${Math.max(1, words.length)}];\n#define SC_NWORD ${words.length}\n`;
+    h += [...STYLES].map((k, i) => `#define SCS_${k === k.toUpperCase() ? k + '_' : k} ${i}`).join('\n') + '\n';
+    h += `#define SC_PAIRC "${PAIRC}"\n`;
+    for (const ink of Object.keys(pairs)) { const P = pairs[ink], st = STYLES.indexOf(ink);
+      c += `const s16 SC_PAIR_${st}[225][3] = {${P.map(e => e ? `{${e[0]},${e[1]},${e[2]}}` : '{-1,0,0}').join(',')}};\n`; h += `extern const s16 SC_PAIR_${st}[225][3];\n`; }
+    h += `#define SC_PAIRS {${[...STYLES].map((k, i) => pairs[k] ? `SC_PAIR_${i}` : '0').join(',')}}\n`;
     console.log('screens:', pics.length, 'pictures,', COL.length, 'columns,', ((E.length * 2 + COL.length * 8 + CI.length * 2 + FR.length * 8) >> 10), 'KB of picture tables');
     return { c, h };
   }
-  return { add, emit };
+  return { add, emit, addTexts, textList };
 };

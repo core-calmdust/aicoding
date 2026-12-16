@@ -38,6 +38,9 @@ extern const ThemeArt TH_ART[]; extern const RailArt RAIL_ART[];
 #define BG_PAL0 128
 #define BG_NPAL 127
 extern const u16 NG_PAL[4096];
+#define DIM_KR 3
+#define DIM_KG 2
+#define DIM_KB 5   /* the colour the screens dim toward ('1', 5 bits each) */
 typedef struct { s16 dx, dy; u16 n; const u16 *e; } NgCol;   /* a 16 px column: n tiles, e = (tile, attr) × n */
 typedef struct { u16 c0; u8 nc; u8 idx; s16 ox, oy; u16 w, h; } NgFrame;   /* idx: raw-index tiles (text), take a palette when drawn */
 extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_FRAME[];
@@ -310,7 +313,64 @@ extern const ScVar SCV_INTRO[65];
 #define SCV_INTRO_S15AR 63
 #define SCV_INTRO_BONUS 64
 extern const u16 SCG_INTRO[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_CLEAR[11];
+#define SCV_CLEAR_N3 0
+#define SCV_CLEAR_N4 1
+#define SCV_CLEAR_N5 2
+#define SCV_CLEAR_N6 3
+#define SCV_CLEAR_N7 4
+#define SCV_CLEAR_N4S 5
+#define SCV_CLEAR_N5S 6
+#define SCV_CLEAR_N6S 7
+#define SCV_CLEAR_N7S 8
+#define SCV_CLEAR_B1 9
+#define SCV_CLEAR_B2S 10
+extern const u16 SCG_CLEAR[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */
+extern const ScWord SC_WORD[57];
+#define SC_NWORD 57
+#define SCS_r 0
+#define SCS_F_ 1
+#define SCS_f 2
+#define SCS_E_ 3
+#define SCS_u 4
+#define SCS_n 5
+#define SCS_q 6
+#define SCS_A_ 7
+#define SC_PAIRC "0123456789 X/-:"
+extern const s16 SC_PAIR_1[225][3];
+extern const s16 SC_PAIR_6[225][3];
+extern const s16 SC_PAIR_7[225][3];
+#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7}
 #define SCT_ROUND 0
+#define SCT_NO 1
+#define SCT_NAME 2
+#define SCT_TIME 3
+#define SCT_PAR 4
+#define SCT_LBL0 5
+#define SCT_LBL1 6
+#define SCT_LBL2 7
+#define SCT_LBL3 8
+#define SCT_LBL4 9
+#define SCT_LBL5 10
+#define SCT_LBL6 11
+#define SCT_LBL7 12
+#define SCT_CNT0 13
+#define SCT_CNT1 14
+#define SCT_CNT2 15
+#define SCT_CNT3 16
+#define SCT_CNT4 17
+#define SCT_CNT5 18
+#define SCT_CNT6 19
+#define SCT_CNT7 20
+#define SCT_VAL0 21
+#define SCT_VAL1 22
+#define SCT_VAL2 23
+#define SCT_VAL3 24
+#define SCT_VAL4 25
+#define SCT_VAL5 26
+#define SCT_VAL6 27
+#define SCT_VAL7 28
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif

@@ -58,9 +58,9 @@ function pageRecorder() {
       if (!ents) return;
       if (cur !== base) { cur.depth++; return; }   /* (a mark inside a layer: part of it) */
       const m = base.g.getTransform(), [sx, sy] = onScreen(x, y); cut();
-      const L = take(); L.sx = sx; L.sy = sy; L.depth = 0; L.g.setTransform(1, 0, 0, 1, m.e - sx, m.f - sy); cur = L;
+      const L = take(); L.sx = sx; L.sy = sy; L.depth = 0; L.pend = []; L.g.setTransform(1, 0, 0, 1, m.e - sx, m.f - sy); cur = L;
     },
-    e() { if (!ents) return; const L = cur; if (L !== base && L.depth) { L.depth--; return; } if (L === base) throw new Error('no layer open'); shot(L, L.sx, L.sy); give(L); cur = base; },
+    e() { if (!ents) return; const L = cur; if (L !== base && L.depth) { L.depth--; return; } if (L === base) throw new Error('no layer open'); shot(L, L.sx, L.sy); ents.push(...L.pend); give(L); cur = base; },
   };
   window.__L = L_;
   const plain = () => { const m = base.g.getTransform(); return !m.b && !m.c && m.a === 1 && m.d === 1; };
@@ -77,7 +77,7 @@ function pageRecorder() {
     if (tag == null) return text0.call(D, str, x, y, c, o);
     const m = cur.g.getTransform(), [ox, oy] = cur === base ? [OX, OY] : [OX - cur.sx, OY - cur.sy];
     if (cur === base) cut();
-    o = o || {}; ents.push([1, tag, Math.round(x + m.e - ox), Math.round(y + m.f - oy), c || '7', o.a === 'c' ? 1 : o.a === 'r' ? 2 : 0, o.sh === false ? '' : (o.sh || '0'), o.s || 1, String(str)]);
+    o = o || {}; (cur === base ? ents : cur.pend).push([1, tag, Math.round(x + m.e - ox), Math.round(y + m.f - oy), c || '7', o.a === 'c' ? 1 : o.a === 'r' ? 2 : 0, o.sh === false ? '' : (o.sh || '0'), o.s || 1, String(str)]);
     return D.tw(str, o.s);
   };
   // K.big: a letter the spec names (spec.glyph(str, i) → true) is left out and kept as [2, style, x, y]: the NEOGEO puts
@@ -93,7 +93,7 @@ function pageRecorder() {
       const st = r.c || o, sk = JSON.stringify(st, (k, v) => k === 'fx' || k === 'a' ? undefined : v); let si = styles.get(sk); if (si == null) { si = styles.size; styles.set(sk, si); }
       const m = cur.g.getTransform(), [ox, oy] = cur === base ? [OX, OY] : [OX - cur.sx, OY - cur.sy];
       if (cur === base) cut();
-      ents.push([2, si, Math.round(x0 + i * (8 * s + (o.sp || 0)) + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
+      (cur === base ? ents : cur.pend).push([2, si, Math.round(x0 + i * (8 * s + (o.sp || 0)) + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
     }
     return ret;
   };
@@ -122,6 +122,8 @@ function pageRecorder() {
       return n;
     },
     take() { return news.splice(0); },
+    // texts drawn alone (left at 0, 0): [str, ink, sh, extra] -> [picture, dx, dy]; extra 'ul': the GHOST BONUS line under it
+    bake(list) { const out = list.map(([str, ink, sh, ex]) => { ents = []; base = take(); base.g.setTransform(1, 0, 0, 1, OX, OY); const o = D.use(base.g); text0.call(D, str, 0, 0, ink, { sh: sh || false }); if (ex === 'ul') D.rect(0, 8, 87, 1, 'D'); D.use(o); shot(base, 0, 0); give(base); base = null; const e = ents[0]; ents = null; return e ? [e[1], e[2], e[3]] : null; }); return { out, news: news.splice(0) }; },
     // the letters in each style kept by K.big (spec.glyph): [style][char] -> a picture id
     glyphs(chars) { const out = []; for (const [sk, si] of styles) { const st = JSON.parse(sk); out[si] = [...chars].map(ch => { ents = []; base = take(); base.g.setTransform(1, 0, 0, 1, OX, OY); base.g.drawImage(K.glyph(ch, st), 0, 0); shot(base, 0, 0); give(base); base = null; const e = ents[0]; ents = null; return e ? [e[1], e[2], e[3]] : null; }); } return { g: out, news: news.splice(0) }; },
     P,
@@ -140,6 +142,9 @@ function pageScreens() {
       patches: [['conductor', [
         ['const g = D.g; x = Math.round(x); y = Math.round(y);', 'const g = D.g; x = Math.round(x); y = Math.round(y); __L.b(x, y);'],
         ["R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E');\n  }", "R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E'); __L.e();\n  }"],
+      ]], ['bulbSign', [
+        ["    D.rect(px + 2, py + 2, pw, ph + 2, '1');", "    __L.b(px, py); D.rect(px + 2, py + 2, pw, ph + 2, '1');"],
+        ['    return { px, pw, py, ph };', '    __L.e(); return { px, pw, py, ph };'],
       ]], ['nwPlate', [
         ['// the board: shadow, gold edge', '__L.b(px, py);\n    // the board: shadow, gold edge'],
         ["    g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); this.nwActor(k, t, wx, wy, ww, wh); g.restore();\n    D.rect(wx, wy, ww, 1, '2');\n", ''],
@@ -158,6 +163,27 @@ function pageScreens() {
       dyn(str) { return /^ROUND \d+$/.test(str) ? 'round' : null; },
       // the round's digit in STAGE r-s (rounds 2-9 share one take)
       glyph(str, i) { return /^STAGE \d-/.test(str) && i === 6; },
+    },
+    // STAGE CLEAR: the sign (bulbSign: a layer), the ticket and its holes (a layer), the conductor; every text of the tally
+    // is the NEOGEO's (its rows are the game's: the take has as many plain rows, the stamp row last when there is one)
+    clear: {
+      patches: [['drawClear', [
+        ['    this.ticketCard(tx, ty, tw, th, 50);', '    __L.b(tx, ty); this.ticketCard(tx, ty, tw, th, 50);'],
+        ["tx + 25, ty + th - 14, 'F', { a: 'c', sh: false });", "tx + 25, ty + th - 14, 'F', { a: 'c', sh: false, tag: 'no' });"],
+        ["this.def().name, lx, ty + 8, 'r', { sh: false });", "this.def().name, lx, ty + 8, 'r', { sh: false, tag: 'name' });"],
+        ["D.text('TIME ' + this.clock(S.tPlay || 0), lx, y, 'F', { sh: false });", "D.text('TIME ' + this.clock(S.tPlay || 0), lx, y, 'F', { sh: false, tag: 'time' });"],
+        ["rx, y, 'F', { a: 'r', sh: false }); y += 10; }", "rx, y, 'F', { a: 'r', sh: false, tag: 'par' }); y += 10; }"],
+        [": 'E', { sh: false });\n      if (r[0] === 'GHOST BONUS' && done) { D.rect(lx, yy + 8, 87, 1, 'D'); }", ": 'E', { sh: false, tag: 'lbl' + i });"],
+        ["this.L.tkMax, rx - 48, yy, 'F', { a: 'r', sh: false });", "this.L.tkMax, rx - 48, yy, 'F', { a: 'r', sh: false, tag: 'cnt' + i });"],
+        ["D.text(r[1] + ' x ' + Math.abs(r[2]), rx - 48, yy, 'F', { a: 'r', sh: false });", "D.text(r[1] + ' x ' + Math.abs(r[2]), rx - 48, yy, 'F', { a: 'r', sh: false, tag: 'cnt' + i });"],
+        ["r[0] === 'TIME OVER' ? 'A' : 'q', { a: 'r', sh: false });", "r[0] === 'TIME OVER' ? 'A' : 'q', { a: 'r', sh: false, tag: 'val' + i });"],
+        ['    // the rubber stamp, slammed on askew', '    __L.e();\n    // the rubber stamp, slammed on askew'],
+      ]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.stage = 0; G.loadStage(true); if (v.bonus) S.bonusRun = 1; S.mode = 'clear'; S.t = 0; S.tPlay = 3600; S.tickets = 12;
+        const rows = []; for (let i = 0; i < v.n; i++) rows.push(v.stamp && i === v.n - 1 ? [v.bonus ? 'PERFECT!' : 'NO MISS', 1, 5000] : [v.bonus ? 'GHOSTS' : 'TICKETS', 12, 100]);
+        S.tally = { rows, i: 0, sh: 0 }; },
+      draw(v, t) { const S = G.S; S.t = t; S.tally.i = Math.max(0, Math.min(v.n, Math.floor(t / 24) - 3)); G.drawClear(); },
+      dyn(str, x, y, c, o) { return o && o.tag || null; },
     },
   };
 }
@@ -191,6 +217,12 @@ async function record(p, screen, variants) {
   for (const n of gl.news) imgs.push({ id: n.id, w: n.w, h: n.h, d: Buffer.from(n.d, 'base64') });
   return { imgs, vars, glyphs: gl.g.length ? gl.g : null };
 }
+// texts as pictures: [[str, ink, sh, extra]] -> { imgs, out: [[picture, dx, dy]] } (pictures numbered after `from`)
+async function bake(p, list) {
+  await install(p);
+  const r = await p.evaluate(l => __REC.bake(l), list);
+  return { out: r.out, imgs: r.news.map(n => ({ id: n.id, w: n.w, h: n.h, d: Buffer.from(n.d, 'base64') })) };
+}
 // ---------------- what is taken of each screen ----------------
 // intro: each stage fresh (t 0..110, + 84 with a NEW! plate) and after a miss (from 60), the parade, and round 2 (its
 // digit is the NEOGEO's: every round from 2 on); variant index (src/scr.c): stage * 4 + again * 2 + (round > 1), 64 the parade
@@ -203,6 +235,15 @@ async function capture(p, which) {
     V.push({ name: 'bonus', v: { stage: 0, bonus: 1 }, t0: 0, t1: 110 });
     out.push({ name: 'intro', oy: -8, rec: await record(p, 'intro', V) });
   }
+  // clear: n plain rows (3-7), the stamp row last or not; the parade: 1 row, or 2 with PERFECT!. Index (src/scr.c):
+  // n - 3; 5 + n - 4 with the stamp; 9, 10 the parade
+  if (!which || which === 'clear') {
+    const V = [], T = n => 90 + 24 * n + 125;
+    for (let n = 3; n <= 7; n++) V.push({ name: 'n' + n, v: { n }, t0: 24, t1: T(n) });
+    for (let n = 4; n <= 7; n++) V.push({ name: 'n' + n + 's', v: { n, stamp: 1 }, t0: 24, t1: T(n) });
+    V.push({ name: 'b1', v: { n: 1, bonus: 1 }, t0: 24, t1: T(1) }, { name: 'b2s', v: { n: 2, bonus: 1, stamp: 1 }, t0: 24, t1: T(2) });
+    out.push({ name: 'clear', oy: -8, rec: await record(p, 'clear', V) });
+  }
   return out;
 }
-module.exports = { record, install, capture };
+module.exports = { record, install, capture, bake };
