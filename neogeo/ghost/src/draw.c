@@ -337,6 +337,7 @@ void draw_play(void) {
   spr_dx = S.shake ? ((S.frame & 2) ? 1 : -1) : 0;
   { u16 b = spr_count(); amb_draw(); spr_amb(b); }   /* the backdrop's movers, behind the rails (amb.c) */
   pal_flash = S.flash >= 2 || amb_flash;   /* the white over the play: the lifted palette bank (ngsys.c) */
+  if (S.paused) spr_frame_pal(F_POPW + POP_PAUSE - 1, 160, 104, 0, txpal('m'));   /* (START in free play: game.c) */
   TM(7, draw_pops());
   TM(8, draw_beam());
   TM(9, draw_fx());

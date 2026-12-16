@@ -1,6 +1,7 @@
 /* GHOST TRAIN (NEOGEO) — the records on the memory card: the three best-10 tables (NORMAL, ARCADE, EASY), the last
    name and mode, the games played, the tutorial cleared. The card is 2 KB of bytes at the odd addresses of $800000; the
-   records sit at byte $600 (clear of the BIOS's directory), as in the NEOGEO PETTANTAN!. No card: the records live in RAM. */
+   records sit at byte $600 (clear of the BIOS's directory), as in the NEOGEO PETTANTAN!; the test mode's settings and
+   books at $720 (svc.c). No card: the records live in RAM. */
 #include "gt.h"
 #define CARD ((volatile u8 *)0x800001)
 #define CARD_AT 0x600
@@ -12,13 +13,13 @@ static const u32 DEF_S[10] = { 50000, 40000, 30000, 25000, 20000, 15000, 10000, 
 #define REG8(a) (*(volatile u8 *)(a))
 static u8 sum(void) { const u8 *p = (const u8 *)&sv; u16 i; u8 s = 0x5A; for (i = 0; i < __builtin_offsetof(Save, sum); i++) s = (u8)((s << 1 | s >> 7) ^ p[i]); return s; }
 /* the card takes writes only while both of its locks are open */
-static void card_write(u16 at, const void *src, u16 n) {
+void card_write(u16 at, const void *src, u16 n) {
   const u8 *p = (const u8 *)src; u16 i;
   REG8(0x3A0005) = 0; REG8(0x3A0017) = 0;
   for (i = 0; i < n; i++) CARD[(at + i) * 2] = p[i];
   REG8(0x3A0015) = 0; REG8(0x3A0007) = 0;
 }
-static void card_read(u16 at, void *dst, u16 n) { u8 *p = (u8 *)dst; u16 i; for (i = 0; i < n; i++) p[i] = CARD[(at + i) * 2]; }
+void card_read(u16 at, void *dst, u16 n) { u8 *p = (u8 *)dst; u16 i; for (i = 0; i < n; i++) p[i] = CARD[(at + i) * 2]; }
 static void write_all(void) { sv.sum = sum(); card_write(CARD_AT, &sv, sizeof sv); }
 static void defaults(void) {
   u8 t, i;
@@ -30,6 +31,8 @@ void sav_init(void) {
   if (sv.magic[0] != 'G' || sv.magic[1] != 'H' || sv.magic[2] != 'T' || sv.magic[3] != 'R' || sv.sum != sum()) { defaults(); write_all(); }
   lang_ja = !sv.en;
 }
+/* the test mode's DATA CLEAR (svc.c): the three tables back to the browser's */
+void sav_clear_scores(void) { u8 t, i; for (t = 0; t < 3; t++) for (i = 0; i < 10; i++) { memcpy(sv.tab[t][i].n, DEF_N[i], 4); sv.tab[t][i].s = DEF_S[i]; } write_all(); }
 static u8 tix(u8 gm) { return gm == GM_ARCADE ? 1 : gm == GM_EASY ? 2 : 0; }
 ScoreRow *sav_scores(u8 gm) { return sv.tab[tix(gm)]; }
 /* a new score into its table (game.js commitEntry): returns its row (10: not in) */
