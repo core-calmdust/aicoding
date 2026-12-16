@@ -1301,7 +1301,7 @@ class App {
         const p = made(d), s = p.songs[0], row = h('div', 'drow'); row.tabIndex = 0;
         const pl = h('button', 'dplay'); pl.type = 'button'; pl.title = T('demoPlay');
         pl.onclick = e => { e.stopPropagation(); sel(i); if (this.demoPrev === d) this.demoStop(); else this.demoPlay(d, row); };
-        const info = h('div', 'dinfo'), meta = [T('demoGenre')[d.genre] || d.genre, d.key, bpm(s) + ' BPM', dur(s)].filter(Boolean).join(' · ');
+        const info = h('div', 'dinfo'), meta = [d.chip, T('demoGenre')[d.genre] || d.genre, d.key, bpm(s) + ' BPM', dur(s)].filter(Boolean).join(' · ');
         info.append(h('b', '', d.title), h('span', 'dmeta', meta));
         if (s.sections && s.sections.length) info.append(h('span', 'dsec', s.sections.map(x => x.name).join(' › ')));
         row.append(pl, info, h('i', 'dprog'));

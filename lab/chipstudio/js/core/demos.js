@@ -697,7 +697,7 @@ CS.demoFC = function () {
 };
 
 CS.DEMOS = {
-  fc: [{ id: 'zeppelin4', title: 'IRON ZEPPELIN — Stage 4', genre: 'stage', key: '', make: () => CS.demoFC() }],
+  fc: [{ id: 'zeppelin4', title: 'IRON ZEPPELIN — Stage 4', genre: 'stage', key: '', chip: 'VRC6', make: () => CS.demoFC() }],
   gb: [
     { id: 'spiral', title: 'Quiet Spiral', genre: 'chiptronica', key: 'Dm', make: quietSpiral },
     { id: 'transit', title: 'Night Transit', genre: 'technopop', key: 'Am', make: nightTransit },

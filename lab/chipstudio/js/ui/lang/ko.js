@@ -597,7 +597,7 @@ T.add('ko', {
 "demoNone": "이 하드웨어의 데모곡은 아직 없습니다",
 "demoHint": "▶ 로 듣고, 더블클릭이나 「열기」로 프로젝트로 엽니다 (지금 프로젝트를 대체합니다).",
 "demoOpened": "데모곡 「{s}」을 열었습니다",
-"demoGenre": {"stage": "스테이지 곡", "chiptronica": "칩트로니카", "technopop": "테크노팝", "breakbeat": "브레이크비트", "acid": "애시드 테크노", "citypop": "시티팝", "shmup": "슈팅", "battle": "RPG 배틀", "fusion": "퓨전"},
+"demoGenre": {"stage": "스테이지 곡", "chiptronica": "칩트로니카", "technopop": "테크노팝", "breakbeat": "브레이크비트", "acid": "애시드 테크노", "citypop": "시티팝", "shmup": "슈팅", "battle": "RPG 배틀", "fusion": "퓨전", "glitch": "글리치", "idm": "IDM", "microhouse": "마이크로하우스"},
 "notePan": "팬 (이 노트)",
 "notePanTrk": "트랙대로",
 "notePanH": "이 노트만 울리는 위치 (좌우로 흩뿌리는 연출 등). 다음 노트에서 트랙의 팬으로 돌아갑니다. 트래커 8xy",

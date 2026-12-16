@@ -597,7 +597,7 @@ T.add('zh-TW', {
 "demoNone": "這個硬體還沒有示範曲",
 "demoHint": "按 ▶ 試聽，雙擊或「開啟」作為專案開啟（會取代目前的專案）。",
 "demoOpened": "已開啟示範曲「{s}」",
-"demoGenre": {"stage": "關卡曲", "chiptronica": "晶片電子", "technopop": "電子流行", "breakbeat": "碎拍", "acid": "酸性電子", "citypop": "城市流行", "shmup": "射擊", "battle": "RPG 戰鬥", "fusion": "融合爵士"},
+"demoGenre": {"stage": "關卡曲", "chiptronica": "晶片電子", "technopop": "電子流行", "breakbeat": "碎拍", "acid": "酸性電子", "citypop": "城市流行", "shmup": "射擊", "battle": "RPG 戰鬥", "fusion": "融合爵士", "glitch": "故障音樂", "idm": "IDM", "microhouse": "微浩室"},
 "notePan": "聲像（此音符）",
 "notePanTrk": "跟隨音軌",
 "notePanH": "只改變這個音符的發聲位置（左右甩音等）。下一個音符回到音軌的聲像。音軌器 8xy",
