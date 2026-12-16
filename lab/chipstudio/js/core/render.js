@@ -6,13 +6,15 @@
 'use strict';
 const CS = G.CS || (G.CS = {});
 // the output stages: high-pass, a second high-pass, low-pass (Hz). GB: the DMG's output capacitor (≈ 28 Hz)
-const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000] };
+const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000], msx: [20, 0, 16000] };
 CS.STAGES = STAGES;
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
 CS.MACHINES = {
   gb: { clock: () => CS.GB_CLOCK, make: (L, R) => new CS.GBAPU(L, R), ids: ['G1', 'G2', 'GW', 'GN'] },
   pce: { clock: () => CS.PCE_CLOCK, make: (L, R) => new CS.PCEPSG(L, R), ids: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'] },
+  // the MSX: mono, its chips at the Famicom's CPU clock (the PSG and SCC at 3.58 MHz / 2, the OPLL a step every 36)
+  msx: { clock: () => CS.CPU, make: L => new CS.MSX(L), ids: ['A1', 'A2', 'A3', 'K1', 'K2', 'K3', 'K4', 'K5', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'LR'] },
 };
 class Renderer {
   constructor(sr, block) {
@@ -53,6 +55,7 @@ class Renderer {
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
+    if (this.mach && this.mach.setChips) this.mach.setChips(this.chips);
     // a chip switched on starts from power-on (its timers had stood still while it was off)
     for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
@@ -112,6 +115,7 @@ class Renderer {
     this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n);
     if (this.mach) {
+      if (this.mach.mono) { this.blipL.read(T, n, 1); this.post(T, out, off, n, this.fl[0]); if (outR) outR.set(out.subarray(off, off + n), off); return; }
       const R = this.tmpR; R.fill(0, 0, n); this.blipL.read(T, n, 1); this.blipR.read(R, n, 1);
       if (outR) { this.post(T, out, off, n, this.fl[0]); this.post(R, outR, off, n, this.fl[1]); }
       else { for (let i = 0; i < n; i++) T[i] = (T[i] + R[i]) * 0.5; this.post(T, out, off, n, this.fl[0]); }

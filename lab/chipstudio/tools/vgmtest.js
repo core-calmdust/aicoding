@@ -20,16 +20,27 @@ const SONGS = {
     N('H5', [[12, 4, 59, 100, 7], [28, 4, 57, 100, 7], [44, 4, 59, 100, 7]]);
     N('H6', [[0, 1, 36, 100, 3], [4, 1, 96, 100, 5], [8, 1, 76, 100, 4], [12, 1, 96, 100, 5], [16, 1, 36, 100, 3], [20, 1, 96, 110, 5], [24, 1, 76, 100, 4], [28, 1, 96, 100, 5]]);
   } },
+  msx: { ids: ['A1', 'A2', 'K1', 'K4', 'K5', 'L1', 'L2', 'LR'], clockAt: 0x74, clock: 1789772, make(p, s, N) {
+    N('A1', [[0, 4, 72, 110, 7], [4, 4, 76, 90, 7], [8, 4, 79, 80, 7], [12, 4, 84, 120, 7], [16, 8, 83, 100, 7], [24, 8, 79, 70, 7], [32, 8, 72, 100, 7], [40, 16, 76, 100, 7]]);
+    N('A2', [[0, 2, 60, 100, 7], [8, 2, 64, 90, 7], [16, 2, 67, 100, 7]]); s.tracks.A2.notes.forEach(n => { n.fx = { ay: 1 }; });
+    N('K1', [[0, 16, 64, 80, 0], [16, 16, 62, 80, 0], [32, 32, 60, 100, 0]]);
+    N('K4', [[0, 8, 69, 90, 1], [16, 8, 67, 90, 1], [32, 16, 71, 90, 1]]);
+    N('K5', [[8, 8, 57, 90, 0], [24, 8, 55, 90, 0], [48, 8, 59, 90, 0]]);
+    N('L1', [[0, 2, 40, 100, 2], [4, 2, 40, 100, 2], [8, 2, 43, 100, 2], [12, 2, 45, 110, 2], [16, 2, 38, 100, 2], [20, 2, 38, 100, 2], [24, 30, 43, 100, 2]]);
+    N('L2', [[0, 32, 67, 100, 6], [32, 32, 64, 100, 6]]);
+    N('LR', [[0, 1, 4, 100, 3], [4, 1, 0, 100, 5], [8, 1, 3, 100, 4], [12, 1, 0, 100, 5], [16, 1, 4, 100, 3], [20, 1, 2, 110, 3], [24, 1, 3, 100, 4], [28, 1, 1, 100, 5]]);
+  } },
 };
 function song(hw, loop) {
   const p = CS.newProject(hw), s = p.songs[0]; s.len = 6 * 16 * 4; s.loop = loop; s.title = 'テスト曲'; p.title = hw.toUpperCase() + ' テスト'; p.author = 'BIT8YTE';
   const N = (id, arr) => { s.tracks[id] = { notes: arr.map(([t, d, pp, v, i]) => ({ t: t * 6, d: d * 6, p: pp, v, i })) }; };
   SONGS[hw].make(p, s, N); return p;
 }
-// a VGM player for the GB (0xB3) and the PC Engine (0xB9): [left, right] at 44100 Hz, `extra` samples past the end following the loop
+// a VGM player for the GB (0xB3), the PC Engine (0xB9) and the MSX (0xA0 PSG, 0xD2 SCC, 0x51 FM): [left, right] at 44100 Hz, `extra` samples past the end following the loop
 function play(hw, v, extra) {
   const SR = 44100, data = 0x34 + u32(v, 0x34), loopOff = u32(v, 0x1C) ? 0x1C + u32(v, 0x1C) : 0, total = u32(v, 0x18);
   const N = total + (loopOff ? extra : 0), M = CS.MACHINES[hw], CLK = M.clock(), bl = new CS.Blip(CLK, SR, 1024), br = new CS.Blip(CLK, SR, 1024), chip = M.make(bl, br);
+  if (chip.setChips) chip.setChips(CS.newProject(hw).chips);
   const r = new CS.Renderer(SR, 1024); r.setProject({ hw, chips: {} }); r.setStage(CS.HW[hw].stages[0]);
   const Lo = new Float32Array(N), Ro = new Float32Array(N), TL = new Float32Array(1024), TR = new Float32Array(1024);
   let pos = data, t = 0, blk = 0, loops = 0; const F = CLK / SR;
@@ -37,6 +48,9 @@ function play(hw, v, extra) {
   while (t < N) {
     const c = v[pos];
     if (c === 0xB3) { chip.write(0xFF10 + v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c === 0xA0) { chip.write(0x60000 | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c === 0x51) { chip.write(0x50000 | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c === 0xD2) { const pt = v[pos + 1], a = v[pos + 2]; chip.write(0x70000 | (pt === 0 ? a : pt === 1 ? 0x80 + a : pt === 2 ? 0x8A + a : 0x8F), v[pos + 3], (t - blk) * F); pos += 4; continue; }
     if (c === 0xB9) { chip.writeReg(v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
     let w = 0;
     if (c === 0x61) { w = v[pos + 1] | (v[pos + 2] << 8); pos += 3; } else if (c === 0x62) { w = 735; pos++; } else if (c === 0x63) { w = 882; pos++; }
@@ -47,10 +61,11 @@ function play(hw, v, extra) {
     let left = Math.min(w, N - t); while (left > 0) { const room = blk + 1024 - t, k = Math.min(left, room); t += k; left -= k; flush(false); }
   }
   flush(true);
+  if (chip.mono) Ro.set(Lo);
   return { L: Lo.subarray(0, Math.min(N, blk)), R: Ro.subarray(0, Math.min(N, blk)), loops };
 }
 function gd3(v) { const at = 0x14 + u32(v, 0x14), n = u32(v, at + 8), s = []; for (let i = 0; i < n; i += 2) s.push(v[at + 12 + i] | (v[at + 13 + i] << 8)); return String.fromCharCode(...s).split('\0'); }
-for (const hw of ['gb', 'pce']) for (const loop of [0, -1]) {
+for (const hw of ['gb', 'pce', 'msx']) for (const loop of [0, -1]) {
   const H = SONGS[hw], p = song(hw, loop), s = p.songs[0], v = CS.vgm.render(p, s);
   ok(String.fromCharCode(...v.subarray(0, 4)) === 'Vgm ' && u32(v, 4) === v.length - 4 && u32(v, 8) === 0x161 && u32(v, H.clockAt) === H.clock, hw + ' header (loop ' + loop + '): Vgm, EOF, 1.61, the chip\'s clock');
   const frames = loop >= 0 ? s.len : s.len + 90, want = Math.round(frames * 44100 / CS.FPS);
@@ -74,6 +89,10 @@ for (const hw of ['gb', 'pce']) for (const loop of [0, -1]) {
   }
   ok(errs.every(x => +x.split(' ')[1] < 0.06), 'each channel played back like the renderer (level / crossings error): ' + errs.join(', '));
   const r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage(CS.HW[hw].stages[0]); const [Lr, Rr] = r.renderSong2(CS.compile(p, s), 4);
-  let dLR = 0; for (let i = 0; i < Lr.length; i++) dLR += (Lr[i] - Rr[i]) ** 2; ok(dLR > 1, 'the pans make the sides differ');
+  let dLR = 0; for (let i = 0; i < Lr.length; i++) dLR += (Lr[i] - Rr[i]) ** 2;
+  if (CS.HW[hw].stereo) ok(dLR > 1, 'the pans make the sides differ'); else ok(dLR === 0, 'mono hardware: both sides the same');
+  if (hw === 'msx') { const C = q => { const o = new Set(); const b = CS.vgm.render(q, q.songs[0]); for (const at of [0x10, 0x74, 0x9C]) if (u32(b, at)) o.add(at); return [...o].join(','); };
+    const q = song(hw, loop); q.chips = { SCC: false, OPLL: false }; ok(C(q) === String(0x74), 'MSX with the PSG only: only its clock in the header');
+    ok(C(song(hw, loop)) === [0x10, 0x74, 0x9C].join(','), 'MSX full: PSG, SCC and FM clocks'); }
 }
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);
