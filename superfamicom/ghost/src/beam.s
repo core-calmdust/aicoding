@@ -9,9 +9,15 @@ lamp_sy: .res 2
 b_ai: .res 2
 b_scl: .res 32            ; this frame's 5-bit levels × the flicker
 b_left: .res 2
+b_fast: .res 2            ; CONTINUE?: the beam is all on screen across (BeamFast)
+b_s60: .res 32            ; b_scl | $60 (red, green)
+b_s80: .res 32            ; b_scl | $80 (blue)
 .segment "ZEROPAGE"
 b_p: .res 4               ; the shape
 b_tw: .res 4              ; $7E long base for the colour table
+b_ww: .res 4              ; BeamFast: the window table's line
+b_tc: .res 4              ; BeamFast: the colour table's line
+b_sx: .res 2              ; BeamFast: lamp_sx − 32
 .segment "CODE"
 
 BAT_FULL = 100*256
@@ -53,6 +59,15 @@ BeamBuild:
   sta b_tw+2
   stz b_tw
   stz beam_on
+  stz b_fast
+  lda f:sc_on                ; CONTINUE?: the scene's beam (scene.s)
+  beq @game
+  jsl SceneBeam
+  bne :+
+  jmp @none
+: inc beam_on
+  jmp @lines
+@game:
   lda lit
   bne :+
   jmp @none
@@ -178,6 +193,7 @@ BeamBuild:
   bne @sc
   ply
   plx
+@lines:
   ; lines: first = lamp_sy + y0, clipped to the world lines
   lda [b_p]
   and #$FF
@@ -247,6 +263,10 @@ BeamBuild:
   iny
   lda t5
   sta t6
+  lda b_fast
+  beq @ln
+  jsr BeamFast
+  jmp @bend
 @ln: phy
   ldy t4
   lda [b_p],y
@@ -324,9 +344,9 @@ BeamBuild:
   sta t4
   inc t2
   dec t6
-  beq :+
+  beq @bend
   jmp @ln
-:
+@bend:
   lda t3
   sec
   sbc t5
@@ -372,6 +392,81 @@ BeamBuild:
   sta [b_tw],y
   A16
   rtl
+
+; BeamFast: t6 lines of the shape from t4 into the window (X) and colour (Y) tables, the span known to be on screen
+; (CONTINUE?: SceneBeam checked it with CT_BMX); then X, Y, t4, t2 past them. About half BeamBuild's own lines' time
+BeamFast:
+  .a16
+  .i16
+  stx b_ww
+  sty b_tc
+  lda #$7E
+  sta b_ww+2
+  sta b_tc+2
+  lda b_p
+  clc
+  adc t4
+  tax
+  lda b_p+2
+  phb
+  A8
+  pha
+  plb
+  A16
+  lda #0                     ; B stays 0: tax takes the level alone
+  A8
+  ldy #0
+@f: lda a:0,x
+  clc
+  adc b_sx
+  sta [b_ww],y               ; left
+  clc
+  adc a:1,x
+  dec a
+  iny
+  sta [b_ww],y               ; right
+  dey
+  lda a:2,x
+  phx
+  tax
+  lda f:b_s60,x
+  plx
+  sta [b_tc],y
+  iny
+  lda a:3,x
+  phx
+  tax
+  lda f:b_s80,x
+  plx
+  sta [b_tc],y
+  iny
+  inx
+  inx
+  inx
+  inx
+  dec t6
+  bne @f
+  A16
+  plb
+  tya
+  clc
+  adc b_tc
+  pha
+  tya
+  clc
+  adc b_ww
+  tax
+  ply
+  lda t5
+  asl
+  asl
+  adc t4
+  sta t4
+  lda t2
+  clc
+  adc t5
+  sta t2
+  rts
 
 ; A lines of nothing (window empty, no colour): non-repeat entries of up to 127 lines
 EmptyRun:

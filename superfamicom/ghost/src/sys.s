@@ -326,6 +326,7 @@ NmiUploads:
   iny
   bra @vq
 @vqd:
+  jsl SceneNmi               ; (CONTINUE?: BG2's map read back)
   ; BG1 and BG2 scroll (BG3's comes from HDMA)
   lda sh_bg2h
   sta BG2HOFS
@@ -345,6 +346,8 @@ NmiUploads:
   sta BG1VOFS
   lda sh_inidisp
   sta INIDISP
+  VMARK 15
+  A8
   rts
 
 ; ---- VRAM queue ----
