@@ -44,6 +44,7 @@ asm(".global __rom_bank26\n.global __rom_bank26_size\n.equ __rom_bank26, (4 << 1
 asm(".global __rom_bank27\n.global __rom_bank27_size\n.equ __rom_bank27, (4 << 13)\n.equ __rom_bank27_size, (1 << 13)\n");
 asm(".global __rom_bank28\n.global __rom_bank28_size\n.equ __rom_bank28, (4 << 13)\n.equ __rom_bank28_size, (1 << 13)\n");
 asm(".global __rom_bank29\n.global __rom_bank29_size\n.equ __rom_bank29, (4 << 13)\n.equ __rom_bank29_size, (1 << 13)\n");
+asm(".global __rom_bank30\n.global __rom_bank30_size\n.equ __rom_bank30, (4 << 13)\n.equ __rom_bank30_size, (1 << 13)\n");
 
 
 u16 vdc_cr;
@@ -127,11 +128,11 @@ u8 dk_lv, dk_r[8], dk_b[8]; u16 dk_g[8];   /* (each channel's 8 values at dk_lv)
 u16 dim_col(u16 c) {
   if (!dim_lv) return c;
   if (dk_lv != dim_lv) {
-    s8 l = (s8)((dk_lv = dim_lv) & 15), wh = dim_lv & 0x80;   /* (bit 7: toward white, flash.c) */
+    s8 l = (s8)((dk_lv = dim_lv) & 15), wh = dim_lv & 0x80, bk = dim_lv & 0x20;   /* (bit 7: toward white, flash.c; bit 5: toward black, dark.c) */
     for (s8 v = 0; v < 8; v++) {
-      dk_g[v] = (u16)(u8)(v + (s8)((((wh ? 7 : DK_G) - v) * l + 8) >> 4)) << 6;
-      dk_r[v] = (u8)(v + (s8)((((wh ? 7 : DK_R) - v) * l + 8) >> 4)) << 3;
-      dk_b[v] = (u8)(v + (s8)((((wh ? 7 : DK_B) - v) * l + 8) >> 4));
+      dk_g[v] = (u16)(u8)(v + (s8)((((wh ? 7 : bk ? 0 : DK_G) - v) * l + 8) >> 4)) << 6;
+      dk_r[v] = (u8)(v + (s8)((((wh ? 7 : bk ? 0 : DK_R) - v) * l + 8) >> 4)) << 3;
+      dk_b[v] = (u8)(v + (s8)((((wh ? 7 : bk ? 0 : DK_B) - v) * l + 8) >> 4));
     }
   }
   u8 lo = (u8)c, hi = (u8)(c >> 8);

@@ -30,5 +30,5 @@ if (require.main === module) {
   for (let i = 0; i < n; i++) { for (const [f, b] of plan) if (f === i) m.setButtons(0, b); m.runFrame(); m.takeSamples(); base += 263 * 455; if (shots.includes(i)) shot(m, out.replace('.png', '_' + i + '.png')); }
   shot(m, out);
   if (use.length) { const s = use.slice(10).sort((a, b) => a - b); console.log('main loop cycles: median', s[s.length >> 1], 'max', s[s.length - 1], 'of 119210 a frame'); }
-  if (use.length && process.env.HIST) { const s = use.slice(10); const over = s.filter(v => v > 100000).length; console.log('frames over 100k:', over, 'of', s.length, ' >60k:', s.filter(v => v > 60000).length, ' >30k:', s.filter(v => v > 30000).length); }
+  if (use.length && process.env.HIST) { const s = use.slice(10); const over = s.filter(v => v > 100000).length; console.log('frames over 119k:', s.filter(v => v > 119000).length, ' over 100k:', over, 'of', s.length, ' >60k:', s.filter(v => v > 60000).length, ' >30k:', s.filter(v => v > 30000).length); }
 }

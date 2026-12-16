@@ -44,7 +44,7 @@ static void step_fx(void) {
   }
   for (Pop *p = pops; p < pops + MAXPOP; p++) { if (!p->t) continue; if (--p->t > 25) p->y -= V(0.4); }
   if (S.shake) S.shake--;
-  { extern u8 dim_lv; if (S.flash) S.flash--; if (S.flash || (dim_lv & 0x80)) far(26, flash_step); }   /* (the flash: flash.c) */
+  { extern u8 dim_lv; if (S.flash) S.flash--; if (LV(LH_FLAGS) & 1) { if (S.mode != M_CLEAR) far(26, dark_step); } else if (S.flash || (dim_lv & 0x80)) far(26, flash_step); }   /* (the flash: flash.c) */
 }
 
 /* ---------------- the stage ---------------- */
