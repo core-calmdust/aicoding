@@ -223,6 +223,10 @@ for i, b in enumerate(BW['banks']): put(B_BT + i, bytes(b))
 NEXT[0] += len(BW['banks'])
 if NEXT[0] > 256: sys.exit('no CHR room left for the between scenes (%d banks over)' % (NEXT[0] - 256))
 const('CHR_BT', B_BT)
+# the throne's 10 s clock (tools/clock.py, src/screens.s ec_clock): one sprite bank
+import clock
+const('CHR_CLOCK', alloc(clock.build()))
+if NEXT[0] > 256: sys.exit('no CHR room left for the throne\'s clock')
 open(os.path.join(OUT, 'chr.bin'), 'wb').write(CHR)
 open(os.path.join(GEN, 'chr.inc'), 'w').write('\n'.join(inc) + '\n')
 print('chr banks used: %d of 256 (the boot logo\'s %d, the between scenes\' %d included)' % (NEXT[0], len(BT['banks']), len(BW['banks'])), file=sys.stderr)
