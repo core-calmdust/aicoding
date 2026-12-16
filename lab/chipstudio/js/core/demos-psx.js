@@ -247,7 +247,7 @@ function undertow() {
     ['KITR', own('Drum kit (room)', D, true, { rr: 12 }, { echo: 1 })],
     ['BASS', own('Bass (resampled)', at('BASS0'), true, { rr: 5 }, { echo: 0 })],
     ['SUB', pre('Dub sub', 'Sub')],
-    ['STR', pre('Strings')], ['CHOIR', pre('Choir')], ['PAD', pre('Strings', 'Pad', L => { L[0].psx.ar = 54; })], ['REESE', pre('Synth bass', 'Low saw', L => { L[0].psx.sl = 12; L[0].psx.sr = 70; })],
+    ['STR', pre('Strings')], ['CHOIR', pre('Choir')], ['PAD', pre('Strings', 'Pad', L => { L[0].psx.ar = 54; L[0].psx.rr = 12; })], ['REESE', pre('Synth bass', 'Low saw', L => { L[0].psx.sl = 12; L[0].psx.sr = 70; })],
     ['PLUCK', pre('Pluck')], ['PLUCKE', pre('Pluck', 'Pluck echo', L => { L[0].psx.dr = 11; L[0].psx.sr = 50; })],
     ['VOX', own('Vox ah', at('VOXA'), false, { ar: 0, dr: 12, sl: 9, sr: 60, rr: 10 })], ['VOX2', own('Vox oh-ee', at('VOXO'), false, { ar: 0, dr: 12, sl: 9, sr: 60, rr: 10 })],
     ['LEAD', pre('Breath lead', 'Lead')], ['MALLET', pre('Felt mallet', 'Mallet')], ['EP', pre('E.Piano', 'Keys')], ['GRAIN', pre('Soft grain', 'Grains')],
@@ -351,7 +351,7 @@ function undertow() {
   // the faders: the resampled bass over the sub (its body, not a second sub), the kick under the snare, the lead in the keys
   const mix = { R3: 56, R4: 78, R12: 88, R13: 88, R14: 88, R19: 78, R23: 90 }; for (const id in mix) song.tracks[id].mix = mix[id];
   song.psxRev = { on: 1, type: 'studioL', vl: 50, vr: 54 };
-  const P = Object.assign(project('Undertow', I, song, pcm), { master: 125 });
+  const P = Object.assign(project('Undertow', I, song, pcm), { master: 105 });
   for (const I2 of P.insts) if (I2.layers.some(l => l.spc && l.spc.smpKit)) I2.layers = CS.spcLayers(P, I2.layers, false, 'vag');
   return P;
 }
@@ -360,7 +360,7 @@ function undertow() {
    2. HALCYON — EDM (future / progressive), D♭ major, ≈ 129 BPM (7 frames a 16th).
    R1-R4 the supersaw chords (pumping) · R5 the supersaw lead · R6 its octave (the big-room lead) · R7 the vocal-chop lead
    · R8 its echo · R9 the pluck arpeggio · R10 its echo · R11 the sub · R12 the offbeat bass · R13 kick · R14 clap · R15
-   hats · R16 the open hat · R17 crash · R18 risers, the reversed crash · R19 the roll · R20-R22 the keys · R23 strings ·
+   hats · R16 the open hat · R17 crash · R18 risers, sweeps · R19 the roll · R20-R22 the keys · R23 strings ·
    R24 choir. In the hall.
    ===================================================================================================================== */
 const H_BARS = 64, hSec = b => (b < 8 ? 0 : b < 16 ? 1 : b < 32 ? 2 : b < 40 ? 3 : b < 48 ? 4 : b < 60 ? 5 : 6);
@@ -389,7 +389,7 @@ function halcyon() {
     ['PLUCK', pre('Pluck lead', 'Pluck')], ['PLUCKE', pre('Pluck', 'Pluck echo', L => { L[0].psx.dr = 11; L[0].psx.sr = 50; })],
     ['SUB', pre('Dub sub', 'Sub')], ['BASS', pre('Pumping bass', 'Offbeat bass')],
     ['EP', pre('House piano', 'Keys')], ['STR', pre('Strings')], ['CHOIR', pre('Choir swell', 'Choir')],
-    ['CRASH', pre('Crash')], ['REVC', pre('Reverse cymbal')], ['SWEEP', pre('Noise sweep', 'Sweep')],
+    ['CRASH', pre('Crash')], ['SWEEP', pre('Noise sweep', 'Sweep')],
   ]);
   const S = Song({ name: 'halcyon', title: 'Halcyon', t16: 7 });
   const LOOP = 'Gbmaj7 | Ab | Fm7 | Bbm', BRK = 'Gbmaj7 | Ab | Bbm | Bbm';
@@ -462,7 +462,7 @@ function halcyon() {
   note(S, 'R17', 32 * 16, 47, 104, K.CRASH, 16); note(S, 'R17', 60 * 16, 47, 112, K.CRASH, 16);
   for (const b of [16, 48]) note(S, 'R18', b * 16, dn('DROP'), 124, K.KIT, 16);
   for (const b of [14, 46]) note(S, 'R18', b * 16, dn('RISE'), 116, K.KIT, 32);
-  note(S, 'R18', 32 * 16 - 16, 60, 108, K.REVC, 16); note(S, 'R18', 60 * 16 - 16, 60, 108, K.REVC, 16);
+  note(S, 'R18', 32 * 16 - 16, 60, 100, K.SWEEP, 16); note(S, 'R18', 60 * 16 - 16, 60, 100, K.SWEEP, 16);
   note(S, 'R17', 46 * 16 + 8, 60, 96, K.SWEEP, 24);
   // the build's silence: the last 16th before each drop
   for (const id in S.raw) S.raw[id] = S.raw[id].filter(e => !((e.s >= 16 * 16 - 2 && e.s < 16 * 16) || (e.s >= 48 * 16 - 2 && e.s < 48 * 16)) || id === 'R8' || id === 'R10');
@@ -470,7 +470,7 @@ function halcyon() {
   // the faders: the chops on top, the chords and the sub under them, the clap up to the kick
   const mix = { R1: 60, R2: 60, R3: 60, R4: 60, R11: 62, R12: 90, R13: 80, R23: 88, R24: 88 }; for (const id in mix) song.tracks[id].mix = mix[id];
   song.psxRev = { on: 1, type: 'hall', vl: 44, vr: 48 };
-  const P = Object.assign(project('Halcyon', I, song, pcm), { master: 125 });
+  const P = Object.assign(project('Halcyon', I, song, pcm), { master: 105 });
   for (const I2 of P.insts) if (I2.layers.some(l => l.spc && l.spc.smpKit)) I2.layers = CS.spcLayers(P, I2.layers, false, 'vag');
   return P;
 }
