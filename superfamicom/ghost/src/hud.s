@@ -28,6 +28,7 @@ hz2: .res 2
 hz3: .res 2
 .segment "HIBSS"
 hud_buf: .res 96*16
+hud_sht: .res 8*256*2         ; FONT7 rows shifted right 0-7 (high byte: the cell, low: the next)
 .segment "BSS"
 hud_pal: .res 96             ; per cell: BG3 palette (6 / 7)
 hud_dirty: .res 2
@@ -39,6 +40,7 @@ hud_bot: .res 16             ; and for the bottom row
 hs: .res 24                  ; a string being built
 h_score: .res 4              ; what is on the screen now ($FFFF.. = redraw)
 h_phase: .res 2
+hud_shtok: .res 2
 h_sec: .res 2
 h_ghost: .res 2
 h_tk: .res 2
@@ -55,6 +57,32 @@ hi_score: .res 4             ; BCD
 ; ---- stage start (forced blank): clear, the fixed labels, everything else redrawn on the first update ----
 HudInit:
   AI16
+  lda hud_shtok              ; the font rows' shifts (HudStr), once
+  bne @sk
+  ldx #0
+@sh: txa
+  lsr
+  and #$FF
+  xba                        ; the dots in the high byte
+  sta hz0
+  txa
+  xba
+  lsr                        ; the shift (bits 9-11 of X: X = (s × 256 + b) × 2)
+  and #7
+  tay
+  lda hz0
+  cpy #0
+  beq :++
+: lsr
+  dey
+  bne :-
+: sta f:hud_sht,x
+  inx
+  inx
+  cpx #8*256*2
+  bne @sh
+  inc hud_shtok
+@sk:
   ldx #0
   lda #0
 @c: sta f:hud_buf,x
@@ -879,18 +907,19 @@ HudStr:
   tax                        ; byte in hud_buf
   lda #7
   sta hz1                    ; rows
+  lda t6
+  xba
+  sta hz3                    ; (the shift × 256)
 @r: phx
   ldx t4
   lda f:FONT7,x
-  plx
   and #$FF
-  xba                        ; the row's dots in the high byte
-  ldy t6
-  beq :++
-: lsr
-  dey
-  bne :-
-: sta hz2                    ; high byte: this cell, low byte: the next
+  ora hz3
+  asl
+  tax
+  lda f:hud_sht,x            ; the row's dots shifted: high byte this cell, low byte the next
+  plx
+  sta hz2
   A8
   lda t3
   lsr

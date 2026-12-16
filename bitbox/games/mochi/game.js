@@ -633,9 +633,9 @@ const G = {
       if (d.got) return;
       if (Ph.canTake(L, P, d.x, d.y, 7, 14)) {
         d.got = true; S.got[i] = 1; gotAny = true;
-        S.chain = S.chainT > 0 ? Math.min(12, S.chain + 1) : 1; S.chainT = 70;
+        S.chain = S.chainT > 0 ? Math.min(99, S.chain + 1) : 1; S.chainT = 70;   // (no cap in play: a stage has at most 34, こあ 2026-12-16)
         Chip.sfx('dango' + Math.min(11, S.chain - 1));
-        this.addScore(50 * Math.min(10, S.chain), d.x, d.y - 16, S.chain >= 5 ? 'm' : '7');
+        this.addScore(S.chain <= 10 ? 50 * S.chain : 500 + 10 * (S.chain - 10), d.x, d.y - 16, S.chain >= 5 ? 'm' : '7');   // 50 a step to x10, then 10 a step (こあ 2026-12-16)
         this.sparkle(d.x, d.y - 7, 6);
       }
     });

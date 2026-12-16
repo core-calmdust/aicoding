@@ -14,9 +14,9 @@
    of its screen, so its cabinet's tube and its tile are made that size before its scripts are in. Leave it out for 320×240.
    pics: the painted pictures (webp) its cab/cabinet.js loads, fetched early with its scripts (keep the ?v= in step). */
 window.BB_LIST = [
-  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=37', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=10', 'games/mochi/music.js?v=18', 'games/mochi/jpfont.js?v=12', 'games/mochi/scenery.js?v=5', 'games/mochi/screens.js?v=11', 'games/mochi/game.js?v=80', 'games/mochi/select.js?v=2', 'games/mochi/cab/art.js?v=3', 'games/mochi/cab/cabinet.js?v=14', 'games/mochi/demo.js?v=1'] },
+  { id: 'mochi', ori: 'yoko', title: 'PETTANTAN!', files: ['games/mochi/sprites.js?v=37', 'games/mochi/physics.js?v=12', 'games/mochi/stages.js?v=10', 'games/mochi/music.js?v=18', 'games/mochi/jpfont.js?v=12', 'games/mochi/scenery.js?v=5', 'games/mochi/screens.js?v=11', 'games/mochi/game.js?v=81', 'games/mochi/select.js?v=2', 'games/mochi/cab/art.js?v=3', 'games/mochi/cab/cabinet.js?v=14', 'games/mochi/demo.js?v=1'] },
   { id: 'zeppelin', ori: 'yoko', title: 'IRON ZEPPELIN', files: ['games/zeppelin/sprites.js?v=6', 'games/zeppelin/stages.js?v=8', 'games/zeppelin/scenery.js?v=18', 'games/zeppelin/music.js?v=24', 'games/zeppelin/game.js?v=56', 'games/zeppelin/select.js?v=5', 'games/zeppelin/bosses.js?v=22', 'games/zeppelin/i18n.js?v=4', 'games/zeppelin/jpfont.js?v=5', 'games/zeppelin/cab/art.js?v=3', 'games/zeppelin/cab/cabinet.js?v=6', 'games/zeppelin/demo.js?v=1'], pics: ['vera.webp?v=1', 'vera-bust.webp?v=1', 'crew.webp?v=1', 'chute.webp?v=1', 'rocketeer.webp?v=1'] },
-  { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=10', 'games/ghost/physics.js?v=3', 'games/ghost/stages.js?v=21', 'games/ghost/music.js?v=4', 'games/ghost/jpfont.js?v=5', 'games/ghost/game.js?v=50', 'games/ghost/select.js?v=2', 'games/ghost/cab/art.js?v=7', 'games/ghost/cab/cabinet.js?v=11', 'games/ghost/demo.js?v=1'], pics: ['stella.webp?v=1'] },
+  { id: 'ghost', ori: 'yoko', title: 'GHOST TRAIN', files: ['games/ghost/sprites.js?v=10', 'games/ghost/physics.js?v=3', 'games/ghost/stages.js?v=21', 'games/ghost/music.js?v=4', 'games/ghost/jpfont.js?v=7', 'games/ghost/game.js?v=53', 'games/ghost/select.js?v=3', 'games/ghost/cab/art.js?v=7', 'games/ghost/cab/cabinet.js?v=11', 'games/ghost/demo.js?v=1'], pics: ['stella.webp?v=1'] },
   { id: 'sonar', pre: true, ori: 'yoko', title: 'DEEP SONAR', files: ['games/sonar/sprites.js?v=2', 'games/sonar/stages.js?v=2', 'games/sonar/music.js?v=2', 'games/sonar/scenery.js?v=1', 'games/sonar/game.js?v=13', 'games/sonar/select.js?v=2', 'games/sonar/i18n.js?v=2', 'games/sonar/cab/cabinet.js?v=4', 'games/sonar/demo.js?v=1'] },
   { id: 'roller', pre: true, ori: 'yoko', title: 'ROLLER BLAZE', files: ['games/roller/i18n.js?v=1', 'games/roller/sprites.js?v=2', 'games/roller/physics.js?v=2', 'games/roller/stages.js?v=3', 'games/roller/music.js?v=2', 'games/roller/game.js?v=12', 'games/roller/select.js?v=1', 'games/roller/cab/art.js?v=1', 'games/roller/cab/cabinet.js?v=3', 'games/roller/demo.js?v=2'] },
   { id: 'shadow', pre: true, ori: 'yoko', title: 'SHADOWPLAY', files: ['games/shadow/sprites.js?v=1', 'games/shadow/physics.js?v=2', 'games/shadow/stages.js?v=2', 'games/shadow/music.js?v=2', 'games/shadow/game.js?v=11', 'games/shadow/select.js?v=1'] },
@@ -47,7 +47,7 @@ window.BB_LIST = [
 // (music-new.js; こあ「元曲の良さもかなり消えてしまってる」, so it is not the default). The default music.js is the old
 // tunes with a few rubs of the counter-melody and the bass put right (the chromatic leans are meant and stay).
 try { const mus = new URLSearchParams(location.search).get('mus'); if (mus === 'old' || mus === 'new') { const z = BB_LIST.find(g => g.id === 'zeppelin'); z.files = z.files.map(f => f.replace(/music\.js\?v=\d+/, 'music-' + mus + '.js?v=2')); } } catch (e) {}
-window.BB_APP = 'js/app.js?v=86';
+window.BB_APP = 'js/app.js?v=87';
 (function () {
   'use strict';
   const ids = BB_LIST.map(g => g.id);

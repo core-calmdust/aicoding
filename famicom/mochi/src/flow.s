@@ -126,12 +126,9 @@ game_new:
   bpl :-
   lda #2
   sta nl_d+1              ; 020000
-  ldx #3
+  ldx #3                  ; lives: 3 in every mode (EASY as the arcade's, こあ 2026-12-16)
   ldy #2                  ; continues: 2 in every mode (ARCADE as NORMAL, こあ2 2026-12-15)
-  lda g_gm
-  bne :+
-  ldx #5
-: stx lives
+  stx lives
   sty g_cont
   jsr set_spdi
   jsr hi_load

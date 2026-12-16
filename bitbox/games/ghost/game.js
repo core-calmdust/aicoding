@@ -38,22 +38,23 @@ const GH = {
 const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
 const RECKEY = 'ghost';
 const OPENING = [
-  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND.', 'THE PARK CLOSED MANY YEARS AGO,', 'AND NO LIGHT HAS SHONE SINCE...'] },
-  { sc: 'train', l: ['BUT TONIGHT THE OLD GHOST TRAIN', 'RATTLED AWAKE ALL BY ITSELF -', 'AND THE GHOSTS GOT OUT!'] },
-  { sc: 'lumi', l: ['STELLA GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
+  // why Stella rides (こあ 2026-12-16「ステラがお化けを戻す動機が弱い」): it is her grandpa's park, and the ghosts ran off with its lights
+  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND,', "THE PARK STELLA'S GRANDPA BUILT.", 'IT HAS BEEN DARK FOR YEARS...'] },
+  { sc: 'train', l: ['TONIGHT MR. MIDNIGHT WOKE THE', 'OLD GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
+  { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
 const ENDING = [
-  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
+  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', "GRANDPA'S PARK CAME BACK ON."] },
   { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
 ];
 /* JA */
 // the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
 const JA = {
-  park: ['真夜中のムーンライトランド。', 'とっくに閉園した遊園地に、', 'もう何年も明かりはない…'],
-  train: ['なのに今夜、古いおばけ列車が', 'ひとりでに走り出した。', 'おばけたちが逃げ出したのだ！'],
-  lumi: ['ステラは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
-  lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
-  party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
+  park: ['真夜中のムーンライトランド。', 'ステラのおじいちゃんが作った', '遊園地は、もう何年も真っ暗…'],
+  train: ['ミスター・ミッドナイトのしわざで', 'おばけ列車が目をさまし、', 'おばけは明かりを持ってどこかへ！'],
+  lumi: ['おじいちゃんのライトをにぎって', 'ステラはトロッコに飛びのる。', '「明かり、かえしてもらうからね！」'],
+  lights: ['屋敷は大きなため息をひとつ。', 'おじいちゃんの遊園地に明かりが', 'ひとつ、またひとつともっていく。'],
+  party: ['おばけたちに悪気はなくて、', 'ただ乗り物に乗りたかっただけ。', 'また真夜中に会おうね！'],
   intro: ['出発進行！全部つかまえろ！', 'ぐるぐる回るよ、どこまでも！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！',
     '水の中で何かが動いた…', 'ライトを消すな！', '一秒もむだにできない！', '真夜中の鐘が鳴る！',
     'ここは高いぞ、しっかりつかまれ！', '星の中を走りぬけろ！', '今夜は花火にうってつけ！', '嵐がやってくる！',
@@ -3051,7 +3052,9 @@ const G = {
       D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 23, ty + 27, 'F', { a: 'c', sh: false });
       D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
       D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
-      D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      // the stage's time par, printed on the ticket (こあ 2026-12-16「ステージ開始時に時間のパーがいくらか出るようにして欲しい」)
+      if (S.bonusRun || S.tut) D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      else { const a = 'TIME PAR ', b = this.clock(this.par() * 60), x0 = Math.round(sx + (tx + tw2 - sx) / 2 - (D.tw(a + b) >> 1)); D.text(a, x0, ty + 25, 'F', { sh: false }); D.text(b, x0 + D.tw(a), ty + 25, 'q', { sh: false }); }
       // the conductor (Fuwarin in a peaked cap) swoops in and punches it: the ride is on
       const hx = tx + tw2 - 14, hy = ty + 8, fresh = !(S.bonusRun || again), pt = 64;
       if (!fresh || t >= pt) K.disc(hx, hy, 3, '1');

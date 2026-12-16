@@ -620,9 +620,10 @@ static void step_play(void) {
     { s16 dx = ppx - L.dango[i].x; if (dx > 160) dx -= 320; else if (dx < -160) dx += 320; if (dx > 8 || dx < -8) continue; }   /* can_take wants |dx| < 7 */
     if (can_take(&L, P, FX(L.dango[i].x), FX(L.dango[i].y), 7, 14)) {
       S.got[i] = 1; left--; { extern void dango_hide(u8 i); dango_hide(i); }
-      S.chain = S.chainT > 0 ? MIN(12, S.chain + 1) : 1; S.chainT = 70;
+      S.chain = S.chainT > 0 ? MIN(99, S.chain + 1) : 1; S.chainT = 70;   /* no cap in play (a stage has at most 34) */
       snd_sfx(SFX_DANGO0 + MIN(11, S.chain - 1));
-      add_score(50 * MIN(10, S.chain), FX(L.dango[i].x), FX(L.dango[i].y - 16), S.chain >= 5 ? 1 : 0);
+      add_score(S.chain <= 10 ? 50 * S.chain : 500 + 10 * (S.chain - 10),   /* 50 a step to x10, then 10 a step (こあ 2026-12-16) */
+         FX(L.dango[i].x), FX(L.dango[i].y - 16), S.chain >= 5 ? 1 : 0);
       sparkle(FX(L.dango[i].x), FX(L.dango[i].y - 7), 6);
     }
   } } }
