@@ -131,6 +131,14 @@ CALMDUST BIOS、Geolith のコア）で、ゲームの処理はブラウザ版 g
 - 残る重さ：お化けが画面に多い場面（5面の風船＋群れなど、1割〜2割）、15面（闇）、16面ボス、精算。
 - BEST 10 は sy_ = 12 で12px下げ（ブラウザの240行から上下8pxを切った位置だと BEST 10 が上端に付く）。上下の余白がほぼ同じ。
 
+## 3.6 テストモード・ソフトDIP・コイン（2026-12-16 こあ「ゴーストのコインオペ指針もぺったんと同じに」）
+- ぺったんたん！ネオジオ版（claude/neogeo-mochi-spec.md §10、neogeo/mochi/src/svc.c）と同じ仕組みを `src/svc.c` に移植。TEST ボタン（サイトの F2・メニューの「テストモード」、games.js `test: true`）で入り、出ると起動ロゴから起動し直す。
+- 項目：INPUT TEST（A・C ジャンプ／B・D ライト）、SOUND TEST（曲15・効果音53）、COLOR TEST、MONITOR TEST、GAME SETTINGS（DIFFICULTY 8段＝お化けの速さ ×(1+0.08×(段−4))・ライトの減り ×(1+0.06×(段−4))、game.js の BB.rk と同じ／LIVES 2〜5／EXTEND STANDARD 50000 +250000〜1000000・EARLY ×0.5・LATE ×2・NONE／GAME MODE SELECT・EASY・NORMAL・ARCADE ONLY／CONTINUE AS THE MODE・UNLIMITED・3 TIMES・NONE／SELECT TIME 20・10・30秒・なし）、COIN SETTINGS（FREE PLAY か 1C1C 等・DEMO SOUND）、BOOKKEEPING、DATA CLEAR。設定と帳簿はメモリーカード $720（'DIP1'）、スコアは $600。
+- フリープレイからコイン制に変えると GAME MODE が自動で ARCADE ONLY（後で変更可）。コイン制ではプレイ中の START で一時停止しない（フリープレイでは START で一時停止、画面中央に PAUSE）。コイン制の AS THE MODE はコンティニュー無制限（コインを入れれば続く、表示 UNLIMITED (COIN)）。
+- コイン制：タイトルの START は1クレジット使う（無ければ INSERT COIN が速く点滅して受けない）、CONTINUE の YES も1クレジット（無ければ CREDIT 0 が速く点滅、YES は効かない）、SELECT もコイン。チュートリアルは1クレジットで1回、終わるとタイトルへ。
+- タイトルの PUSH START／INSERT COIN と FREE PLAY／CREDIT nn は C で書く文字（ngscr.js の dyn 'start'・'coin'、ngart の front の語、色 '9' の様式）。DIFFICULTY が LEVEL-4 以外なら、その上（10px 上）に RANK n 名前。
+- 選択画面の時計：記録はブラウザの20秒。10秒は残り10秒の所から、30秒は最初の10秒は満タンのまま。なしは時計を出さない。
+
 ## 4. 音
 
 - YM2610。曲・効果音はブラウザ版 music.js を tools/ngmusic.js で変換（全14曲・効果音53）。

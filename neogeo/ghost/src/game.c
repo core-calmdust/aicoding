@@ -21,12 +21,13 @@ static const u16 ITEM_PTS[4] = { 10, 0, 500, 1000 };
 u8 easy(void) { return S.gm == GM_EASY; }
 fx spd(void) {   /* (ARCADE: × 1.15, game.js arcK) */
   fx v; if (easy()) return FX(0.8); v = S.round >= 6 ? FX(2) : FXI(1) + (S.round - 1) * FX(0.2);
-  return S.gm == GM_ARCADE ? fmul(v, FX(1.15)) : v;
+  if (S.gm == GM_ARCADE) v = fmul(v, FX(1.15));
+  return (fx)((v >> 8) * dip_rk8);   /* (× the DIP rank: game.js BB.rk(S, 0.08)) */
 }
 fx cap_mul(void) { return easy() ? FX(0.7) : FXI(1) + (S.round - 1) * FX(0.15); }
 static fx drain(void) {
   if (S.bonusRun) return FX(0.5);
-  return easy() ? FX(0.21) : fmul(FX(0.3), FXI(1) + (S.round - 1) * FX(0.1));
+  return (fx)(((easy() ? FX(0.21) : fmul(FX(0.3), FXI(1) + (S.round - 1) * FX(0.1))) >> 8) * dip_rk6);   /* (BB.rk(S, 0.06)) */
 }
 u32 rng(void) {   /* (core.js rng: the same mixer) */
   u32 t; S.seed = ((S.seed ^ (S.seed >> 15)) * 0x2c1b3c6dUL + 0x9e3779b9UL); t = S.seed;
@@ -87,7 +88,7 @@ void pop_add(u8 msg, fx x, fx y, s16 t, u8 c) {
 void add_score(u32 n, fx x, fx y, u8 c) {
   S.score += n;
   if (y != NOPOS) { pop_add(POP_NUM, x, y, 50, c ? c : '7'); S.pops[S.npop - 1].n = n; }
-  if (S.score >= S.nextLife) {
+  if (S.score >= svc_ext(S.nextLife)) {   /* (the DIP's EXTEND: game.js nextLife × BB.ext) */
     S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 0xFFFFFFFFUL : S.nextLife + (S.nextLife == EXT1 ? EXTN - EXT1 : EXTN); snd_sfx(SFX_ONEUP);
     pop_add(POP_1UP, S.camx + FXI(160), S.camy + FXI(90), 80, 'm');
   }
@@ -757,6 +758,11 @@ static void step_clear(void) {
 
 /* one frame of the game (game.js step) */
 void game_step(void) {
+  /* START pauses the ride in free play; in coin play it doesn't (the player's menu does: こあ 2026-12-16, svc.c) */
+  if (S.mode == M_PLAY) {
+    if ((pad_p & B_ST) && svc_start_pause()) { S.paused ^= 1; if (S.paused) { snd_sfx(SFX_PAUSE); snd_pause(1); } else snd_pause(0); }
+    if (S.paused) return;
+  }
   S.t++;
   switch (S.mode) {
   case M_TITLE: case M_CAST: case M_SCORES: step_attract(); return;

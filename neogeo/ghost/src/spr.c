@@ -14,6 +14,7 @@ static SprCol amb_a[SPR_NAMB], amb_b[SPR_NAMB], *amb_cols = amb_a, *amb_up = amb
 static u16 amb_n, amb_upn, amb_last;
 
 void spr_init(void) { spr_ncol = 0; up_ready = 0; }
+void *spr_scratch(void) { return cols_b; }   /* (the test mode's screen copy, svc.c: 3.6 KB the sprites don't use while it runs) */
 static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) */
 static u16 spr_frames;
 void spr_begin(void) { spr_ncol = 0; amb_n = 0; cu_on = 0; spr_frames++; }

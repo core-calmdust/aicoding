@@ -20,6 +20,7 @@ int main(void) {
   for (;;) wait_vblank();
 #endif
   sav_init();
+  svc_init();   /* the soft DIP and the books (svc.c) */
 #if !defined(STAGETEST) && !defined(SCRTEST) && !defined(NOBOOT)
   { extern void boot_run(void); boot_run(); }   /* the BITBOX boot logo (src/boot.c) */
 #endif
@@ -36,7 +37,22 @@ int main(void) {
     { u16 l0 = REG_LINE; u16 v0 = vb_spent;
 #endif
     pad_read();
+#if !defined(STAGETEST) && !defined(SCRTEST)
+    svc_poll();
+    if (svc_want_test()) {   /* the TEST button: the test mode, then the board starts again (svc.c), as an MVS does */
+      extern void boot_run(void); extern void hud_reset(void);
+      svc_test(); ng_init(); bank_set(0); th = 255; play = 0; hud_reset();
+#ifndef NOBOOT
+      boot_run();
+#endif
+      attract(); continue;
+    }
+    svc_gate();
+#endif
     TM(1, game_step());
+#if !defined(STAGETEST) && !defined(SCRTEST)
+    svc_track();
+#endif
     /* a front screen that missed a frame (a heavy moment of the mode select or the title) catches up its clock: one more
        step, its buttons already taken, so that its motions keep the browser's pace (a frame of drawing dropped) */
     if (!play && lag != lag_seen && !(S.mode >= M_INTRO && S.mode <= M_CONTINUE) && !(S.mode == M_GAMEOVER && !S.fin)) { pad_p = 0; game_step(); }
