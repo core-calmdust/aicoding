@@ -304,7 +304,7 @@ function slotHTML(g, k) {
   const play = S.emu ? `<a class="rbtn go sp" href="?g=${g.id}" data-play="${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : '';
   return `<div class="slot s-${g.sys}" data-id="${g.id}" style="--sc:${S.color};--sw:${((S.box.w + 26) * k).toFixed(0)}px">
     <button class="pk" aria-label="${esc(titleOf(g))} — ${esc(S.tab)}"><span class="pkg"><span class="turn">${boxHTML(g, k)}</span><span class="ct">${cartSVG(g)}</span><span class="pool"></span></span></button>
-    <span class="cap"><span class="chip">${esc(S.tab)}</span><span class="nm">${esc(titleOf(g))}</span>${ok === false ? `<span class="soon">${esc(T('notReady'))}</span>` : ''}${play}</span></div>`;
+    <span class="cap"><span class="chip">${esc(S.tab)}</span>${g.pre ? '<span class="pre">PRE-ALPHA</span>' : ''}<span class="nm">${esc(titleOf(g))}</span>${ok === false ? `<span class="soon">${esc(T('notReady'))}</span>` : ''}${play}</span></div>`;
 }
 function renderTabs() {
   const n = (id) => GAMES.filter((g) => id === 'all' || g.sys === id).length;
@@ -363,7 +363,7 @@ function detailHTML(g) {
       <p class="rd-hint">${esc(T(matchMedia('(pointer: coarse)').matches ? 'turnT' : 'turnM'))}</p></div>
     <div class="rd-info">
       <div class="rd-chip"><i class="led"></i>${esc(S.tab)}<small>${S.bits}-BIT</small></div>
-      <h2 id="rdT">${esc(titleOf(g))}</h2>
+      <h2 id="rdT">${esc(titleOf(g))}</h2>${g.pre ? `<p class="rd-pre"><b>PRE-ALPHA</b><span>${esc(T('preNote'))}</span></p>` : ''}
       <p class="rd-d">${esc(T('d_' + g.series))}</p>
       <div class="rd-acts">${S.emu ? `<a class="rbtn go" href="?g=${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : ''}
         <a class="rbtn" href="${g.rom}" download="${g.file}" aria-disabled="${ok !== true}">${DL}${esc(T('dl'))}</a></div>

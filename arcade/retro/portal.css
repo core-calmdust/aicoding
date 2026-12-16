@@ -413,3 +413,8 @@ html[dir=rtl] .rd-info{padding:46px 20px 34px 40px}
   .s-neogeo .rd-turn{top:-90px}.s-neogeo .rd-cart{bottom:123px}
   .rd-spot{bottom:128px}
 }
+/* a title still being made (games.js pre: true; こあ 2026-12-16「Pre-Alphaで」): the BITBOX hall's PRE-ALPHA mark, signal
+   red-orange with cream letters (bitbox/js/alpha.js) */
+.slot .pre{display:inline-block;padding:2px 7px;border-radius:5px;font-family:'Arial Black','Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:10px;letter-spacing:.12em;color:#fff3dc;background:#ff4a1c;box-shadow:0 0 0 1px rgba(255,243,220,.35) inset}
+.rd-pre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:#ffd9c8}
+.rd-pre b{padding:3px 8px;border-radius:5px;font-family:'Arial Black','Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:11px;letter-spacing:.12em;color:#fff3dc;background:#ff4a1c}

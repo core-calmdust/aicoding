@@ -616,13 +616,23 @@ function phaseGarden() {
    a rim click and shuffled ticks; a break where a bell arpeggio and the chords float alone; the theme again with a third below. */
 function vectorBloom() {
   const RND = [pw(x => (x < 0.25 ? 1 : -1)), pw(norm(x => (x < 0.3 ? 0.8 : -0.8) + 0.5 * SIN(x))), pw(norm(x => SIN(x) + 0.3 * SIN(3 * x) + 0.12 * SIN(2 * x)))];
+  const GLASS = [pw(x => (x < 0.125 ? 1 : -1)), pw(x => (x < 0.25 ? 1 : -0.85)), pw(norm(x => (x < 0.33 ? 0.9 : -0.7) + 0.35 * SIN(2 * x))), pw(norm(x => SIN(x) + 0.35 * SIN(2 * x) + 0.2 * SIN(4 * x)))];
   const { I, K } = eset(pceDrumSet().concat([
     ['LEAD', { kind: 'pcewave', name: 'Round lead', layers: [
       Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9], -1, 9), nw: RND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
       Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 9), nw: RND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
     ] }],
-    ['CHORD', { kind: 'pcewave', name: 'Soft 60 Hz chord', layers: [Ly({ vol: M([10, 10, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4]), nw: [pw(norm(blend(SIN, SAW, 0.35)))], cspd: 1 })] }],
-    ['PAD', { kind: 'pcewave', name: 'Pad', layers: [Ly({ vol: M([2, 4, 5, 6, 7, 7, 8, 8, 8]), nw: PW.brass, duty: M([0, 0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 1], 0), pit: vib(30, 1) })] }],
+    // the chords at 60 Hz: a glassy narrow pulse that widens and rounds as it rings, played up and down (rootless voicings)
+    ['CHORD', { kind: 'pcewave', name: 'Glass 60 Hz chord', layers: [
+      Ly({ name: 'Ring', vol: M([8, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3]), nw: GLASS, duty: M([2, 2, 3, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
+      Ly({ from: 100, name: 'Bright', vol: M([10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4]), nw: GLASS, duty: M([1, 2, 2, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
+    ] }],
+    ['SWELL', { kind: 'pcewave', name: 'Slow-spin chord', layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 11], -1, 10), nw: GLASS, duty: M([3, 3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2], 0), cspd: 3, cdir: 0, pit: vib(24, 1) })] }],
+    // the arpeggiator: single notes, a plucked pulse that rounds off
+    ['ARP', { kind: 'pcewave', name: 'Arpeggiator', layers: [
+      Ly({ name: 'Pluck', vol: M([13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLASS, duty: M([0, 1, 2, 3]) }),
+      Ly({ from: 108, name: 'Accent', vol: M([15, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLASS, duty: M([0, 0, 1, 2, 3]) }),
+    ] }],
     ['BASS', { kind: 'pcewave', name: 'Round bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12]), nw: [pw(norm(x => SIN(x) + 0.4 * SIN(2 * x) + 0.15 * SIN(3 * x)))] })] }],
     ['BELL', { kind: 'pcewave', name: 'Bell', layers: [Ly({ vol: M([12, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [PW.bell] })] }],
   ]));
@@ -633,10 +643,37 @@ function vectorBloom() {
   S.chords(`Dbmaj7 | Cm7 | Bbm9 | Ebsus4 Eb | ${A} |
     Fm9 | Dbmaj7 | Bbm9 | Cm7 | Fm9 | Dbmaj7 | Gbmaj7 | Ebsus4 Eb |
     Dbmaj7 | Cm7 | Bbm9 | Ebsus4 Eb | ${A}`);
-  // H3: soft stabs of the chord in the pocket (pads alone in the intro and the break)
-  for (let b = 0; b < 32; b++) {
-    if (b < 2 || (b >= 20 && b < 24)) { S.comp('H3', b, 'x-------x-------', { i: K.PAD, v: 104, acc: 110, lo: 60 }); continue; }
-    S.comp('H3', b, b % 2 ? '..x-..x-.x-..x-.' : 'X-..x-...x-.x-..', { i: K.CHORD, v: 84, acc: 100, lo: 60, gate: 0.85 });
+  // H3: the chords, now spun at 60 Hz in rootless voicings (third, seventh, ninth, fifth above), now handed to the arpeggiator
+  // (single notes up, down, skipping, in 32nd flourishes), now a slow spin that swells: the phrase decides which
+  const voiced = (b, grid, o) => {
+    const g = grid.replace(/\s+/g, '');
+    for (let k = 0; k < 16; k++) {
+      if (g[k] !== 'X' && g[k] !== 'x') continue;
+      let l = 1; while (k + l < 16 && g[k + l] === '-') l++;
+      const c = chordOf(S.chordAt(b, k >= 8)); let r = c.pc; while (r < 56) r += 12;
+      const sev = c.iv[3] != null && c.iv[3] < 12 ? c.iv[3] : 12, ps = [r + c.iv[1], r + sev, r + 14, r + c.iv[2] + 12];
+      S.add('H3', b * 16 + k, { s: 0, l, ps, v: g[k] === 'X' ? o.acc : o.v, slur: false, port: 0, gate: o.gate || 1, pan: null }, { i: o.i });
+    }
+  };
+  const STAB = ['X-..x-...x-.x-..', '..x-..x-.x-..x-.'];
+  const UP = ['R', '5', '9', '3+', '7+', '9+'], DOWN = ['9+', '7+', '5+', '3+', '9', '5'], SKIP = ['R', '9', '5', '3+', '9', '7+', '5+', '9+'];
+  const arp = (a, b, pat, tones, o) => cellLine(S, 'H3', a, b, pat, tones, Object.assign({ lo: 56, i: K.ARP, v: 88, acc: 108, pan: k => (k % 2 ? 28 : -28) }, o));
+  arp(0, 2, 'x..x..x.x.x..x..', ['3', '7', '9', '5+', '9', '7'], { v: 70, acc: 86 });               // the intro: a slow phrase first
+  arp(2, 4, 'x.x.xxx.x.x.xx.x', UP, { v: 74, acc: 92 });                                       // the intro: the arpeggiator wakes
+  for (let b = 4; b < 12; b++) {                                                                  // Drift: stabs, the phrase ends handed over
+    if (b === 7) arp(7, 8, 'xxxxxxxxxxxxyyyy', DOWN);
+    else if (b === 11) arp(11, 12, 'xxxxxxxxyyyyyyyy', UP, { acc: 114 });
+    else voiced(b, STAB[b % 2], { i: K.CHORD, v: 86, acc: 104, gate: 0.85 });
+  }
+  arp(12, 15, 'x', UP, { acc: 112 }); voiced(15, 'X---------------', { i: K.SWELL, v: 108, acc: 112 });   // Bloom: the arpeggiator carries it,
+  arp(16, 18, 'xx.xx.xx', SKIP, { acc: 112 }); voiced(18, 'x-x-..x-.x-.X-..', { i: K.CHORD, v: 90, acc: 106, gate: 0.85 });
+  voiced(19, 'X-------x-------', { i: K.SWELL, v: 108, acc: 112 });                                // the swells breathe between
+  arp(20, 24, 'x.....x...x.....', ['3', '9', '7', '5+'], { v: 72, acc: 84, pan: k => (k % 2 ? -40 : 40) });   // the break: a few notes, far apart
+  for (let b = 24; b < 32; b++) {                                                                 // Return: two bars each way, a cascade to end
+    const ph = Math.floor((b - 24) / 2);
+    if (b >= 30) arp(b, b + 1, b === 31 ? 'yyyyyyyyyyyyyyyy' : 'xxxxxxxxyyyyyyyy', b === 31 ? DOWN : UP, { acc: 116 });
+    else if (ph % 2) arp(b, b + 1, b % 2 ? 'x.xx.xx.x.xx.xyy' : 'xx.xx.xx', b % 2 ? DOWN : SKIP, { acc: 112 });
+    else voiced(b, STAB[b % 2], { i: K.CHORD, v: 88, acc: 106, gate: 0.85 });
   }
   // H4: the bass, walking and sliding
   const bA = 'R/3 . /1 R/2 O/1 R/1 . /2 F/2 B/2 N/2?', bB = 'R/3 . /1 R/1 . /1 ^O/2 . /2 R/2 T/2 -/2?';
