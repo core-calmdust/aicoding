@@ -76,6 +76,11 @@ def convert(n):
     # (the sky without its moon: the moon is a sprite behind the world, fixed on the screen as the browser's sky is: tools/moon.py)
     sky = Image.open(f'{B}/art/{t}_skynm.png').convert('RGBA')
     far = Image.open(f'{B}/art/{t}_far.png').convert('RGBA')
+    # (a stage with moving parts between the sky and the far strip, and over it: tools/dump-stack.js drew the sky, those
+    #  parts, the far strip and what lies over it as one 640-px strip for this stage's camera: the sky's picture below)
+    stk = f'{B}/art/stack{n}.png'
+    stack = Image.open(stk).convert('RGB') if os.path.exists(stk) and os.environ.get('SKYART', '1') == '1' else None
+    if stack is not None: far = Image.new('RGBA', far.size)
     mid = Image.open(f'{B}/art/{t}_mid.png').convert('RGBA')
     c = H - 212                                    # the camera's y the scenery is placed for (the bottom of the world)
     R = (H + 7) // 8; WH = R * 8
@@ -122,8 +127,12 @@ def convert(n):
             y1 = min(my + mr + 2, moon.LOW.get(t, 240))      # (the stars' great moon: down to the cloud sea)
             for y in range(max(0, my - mr - 1), min(240, y1)): sk[y] = np.where(small[y], sp[y], sk[y])
         xs = np.arange(640) % 320
+        if stack is not None:
+            # (its rows under the dusty air, a soft gradient from the screen's row 80 down: dithered between the 9-bit levels)
+            sa = np.array(stack).astype(np.float64); sk = scenery.keys(sa); sk[81:] = scenery.keys_dither(sa[81:])
+            xs = np.arange(640)
         for y in range(top * 8, WH):
-            sy = min(239, max(0, y - c + round(c * 0.05)))
+            sy = min(239, max(0, y - c + (0 if stack is not None else round(c * 0.05))))
             row = sk[sy][xs].astype(np.int32); pat = np.array([pats[y][x & 3] for x in range(640)])
             last = y + 1 < WH and back[y + 1] != back[y]
             row = row if last else np.where(row == back[y], -1, row)
