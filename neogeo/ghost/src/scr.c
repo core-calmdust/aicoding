@@ -16,11 +16,22 @@ void scr_pic(u16 id, s16 x, s16 y) {
     if (sy >= 224 || sy + (s16)(c->n << 4) <= 0) continue;
     if (spr_ncol >= MAX_COLS) return;
     o = &spr_cols[spr_ncol++]; o->e = c->e; o->x = x; o->y = sy; o->n = (u8)c->n; o->fl = 0; o->pal = 0;
+    if (sy < 16 || sy + (s16)(c->n << 4) > 216) {   /* in front of the HUD (as in the browser): the fix cells it hides. The top bar: where it
+       lies on it; the bottom bar (8 px higher over the ride than the browser's, which is under the ride): only what the
+       browser draws over its own bar (a picture's rows 8 px further down) */
+      u8 h;
+      for (h = 0; h < 2; h++) { s16 cx = x + (h << 3), t, b; u8 r;
+        if (c->hv[h << 1] == 255 || cx <= -8 || cx >= 320) continue;
+        t = sy + c->hv[h << 1]; b = sy + c->hv[(h << 1) + 1];
+        for (r = 0; r < 4; r++) { s16 y0 = r < 2 ? r << 3 : 200 + (r << 3); if (t <= y0 + 7 && b >= y0) {   /* (the half meets one or two cells) */
+          s16 k0 = cx < 0 ? 0 : cx >> 3, k1 = (cx + 7) >> 3; if (k1 > 39) k1 = 39;
+          for (; k0 <= k1; k0++) hud_cov[r][k0 >> 3] |= (u8)(1 << (k0 & 7)); } } }
+    }
   }
 }
 
 /* ---- texts: whole words (SC_WORD) and numbers two characters to a column (the pairs) ---- */
-static const s16 (*const PAIRS[8])[3] = SC_PAIRS;
+static const s16 (*const PAIRS[10])[3] = SC_PAIRS;
 static s8 pc(char c) { const char *p = SC_PAIRC; s8 i; for (i = 0; p[i]; i++) if (p[i] == c) return i; return -1; }
 static u8 slen(const char *s) { u8 n = 0; while (s[n]) n++; return n; }
 static void word_at(u16 i, s16 x, s16 y) { const ScWord *w = &SC_WORD[i]; if (w->pic != 0xFFFF) scr_pic(w->pic, x + w->dx, y + w->dy); }
@@ -89,6 +100,12 @@ static void scr_text(u8 tag, s16 x, s16 y, u8 st, u8 al) {
   case SCT_NAME: { s16 w; u16 i = S.bonusRun ? N_STAGES : S.stage; (void)w; word_at(i, x, y); break; }
   case SCT_TIME: clock(cat(b, "TIME "), udiv16(S.tPlay >= 60000U ? 59999U : S.tPlay, 60)); scr_str(b, x, y, SCS_F_, al); break;
   case SCT_PAR: clock(cat(b, "PAR "), par_sec()); scr_str(b, x, y, SCS_F_, al); break;
+  case SCT_CREDIT: num(S.cont, cat(b, "CREDIT ")); scr_str(b, x, y, st, al); break;
+  case SCT_SCORE: {   /* D.num: six digits at least */
+    char d[12], *o = cat(b, "SCORE "); u8 n = (u8)(num(S.score, d) - d), k;
+    if (!S.score) return;
+    for (k = n; k < 6; k++) *o++ = '0';
+    cat(o, d); scr_str(b, x, y - 8, st, al); break; }   /* (just over the bottom bar, as in the browser: the bar is 8 px higher here) */
   }
 }
 
@@ -116,6 +133,10 @@ void scr_clear(void) {
   else v = stamp ? SCV_CLEAR_N4S + (n < 4 ? 0 : n > 7 ? 3 : n - 4) : SCV_CLEAR_N3 + (n < 3 ? 0 : n > 7 ? 4 : n - 3);
   pal_dim = scr_put(&SCV_CLEAR[v], S.t, 0, 0);
 }
+/* CONTINUE? over the ride, dimmed (game.js drawContinue): YES or NO picked */
+void scr_continue(void) { pal_dim = scr_put(&SCV_CONTINUE[S.cs ? SCV_CONTINUE_CS1 : SCV_CONTINUE_CS0], S.t, 0, 0); }
+/* GAME OVER over the ride (game.js drawOver; not the ending's THE END) */
+void scr_over(void) { if (!S.fin) pal_dim = scr_put(&SCV_OVER[0], S.t, 0, 0); }
 /* the stage card over the ride (game.js drawIntro): the stage's take, fresh or after a miss, round 1 or later */
 void scr_intro(void) {
   const ScVar *v; u8 again;

@@ -8,6 +8,8 @@ void fix_put(u8 col, u8 row, u16 w);
 static u16 want[160], cur[160], base[160];
 static u16 bst[2][8]; static u8 bvalid[2], bwhich;   /* each bar's states when its cells in base were made */
 static u8 valid;
+u8 hud_cov[4][5]; static u8 cov0[4][5];   /* the cells the screens hide (this frame, as shown) */
+static void hide(u8 r, u16 *w) { u8 c; for (c = 0; c < 40; c++) if (hud_cov[r][c >> 3] & (1 << (c & 7))) w[c] = 0; }
 /* a bar's cells into base, when its states changed since (b 0 / 1 share rows 0-1: bwhich says which is there) */
 static void bar(u8 b, const u16 *st, u8 r0) {
   const HudCell *c = HUD_BAR[b]; u16 n = b == 0 ? HUD_TOP_N : b == 1 ? HUD_TUT_N : HUD_BOT_N, i; u8 k = b == 2, j, ch[8], any = 0;
@@ -56,20 +58,23 @@ static void scan(u8 r0, u16 n) {
 static u16 kt[12], kb[6];
 static u8 key(u16 *k, const u16 *n, u8 c) { u8 i, d = !valid; for (i = 0; i < c; i++) if (k[i] != n[i]) { k[i] = n[i]; d = 1; } return d; }
 void hud_draw(void) {
-  u16 st[8] = { 0 }, nk[12]; char b[16]; u8 dt;
+  u16 st[8] = { 0 }, nk[12]; char b[16]; u8 dt, cch = 0;
+  { u8 i; for (i = 0; i < 20; i++) if (((u8 *)hud_cov)[i] != ((u8 *)cov0)[i]) { ((u8 *)cov0)[i] = ((u8 *)hud_cov)[i]; cch = 1; } }
   if (S.tut) {
     nk[0] = 1; nk[1] = S.tut_i; nk[2] = S.tut_ok; nk[3] = nk[4] = nk[5] = nk[6] = nk[7] = nk[8] = nk[9] = nk[10] = nk[11] = 0;
-    if ((dt = key(kt, nk, 12)) != 0) {
+    dt = key(kt, nk, 12) | cch;
+    if (dt) {
       st[HE_TUT_TUTW] = 0; st[HE_TUT_LESSON] = S.tut_i; st[HE_TUT_DOTS] = S.tut_i * 2 + (S.tut_ok ? 1 : 0);
       bar(1, st, 0);
-      memcpy(want, base, 160);
+      memcpy(want, base, 160); hide(0, want); hide(1, want + 40);
     }
   } else {
     u16 tf = S.frame - S.tierF, h = 0;
     nk[0] = 0; nk[1] = udiv16((u16)(S.frame - S.stageF), 180) & 1; nk[2] = S.lives; nk[3] = S.bonusRun; nk[4] = S.round; nk[5] = S.stage;
     nk[6] = (u16)(S.score >> 16); nk[7] = (u16)S.score; nk[8] = udiv16(S.tPlay, 60);
     nk[9] = S.bonusRun ? S.caught - S.caught0 : S.uniq; nk[10] = L->total; nk[11] = S.tierP && tf < 120 && ((tf >> 2) & 1);
-    if ((dt = key(kt, nk, 12)) != 0) {
+    dt = key(kt, nk, 12) | cch;
+    if (dt) {
       u8 alt = (u8)nk[1];
       st[HE_TOP_ONEUP] = 0; st[HE_TOP_LIVES] = S.lives > 1 ? (S.lives - 1 > 5 ? 5 : S.lives - 1) : 0;
       if (!alt) { st[HE_TOP_MID0] = S.bonusRun ? 1 : 2 + (S.round > 9 ? 8 : S.round - 1) * N_STAGES + S.stage; st[HE_TOP_MID1] = S.bonusRun ? 1 : 2 + S.stage; }
@@ -85,6 +90,7 @@ void hud_draw(void) {
         digits(1, 28, sec >= 600 ? b : b + 1, over ? FIXP_8 : 0);
       }
       { u8 k = utoa(b, nk[9]); b[k++] = '/'; k += utoa(b + k, L->total); digits(1, 39 - k, b, nk[11] ? FIXP_M : 0); }
+      hide(0, want); hide(1, want + 40);
     }
     (void)h;
   }
@@ -108,7 +114,7 @@ void hud_draw(void) {
     sp = FRND(FMULI(S.C.vx - FX(0.6), 2)); if (sp < 1) sp = 1; if (sp > 5) sp = 5; nb[2] = sp - 1;
     pr = L->goal ? fdiv(S.C.x, FXI(L->goal)) : 0; if (pr < 0) pr = 0; if (pr > FXI(1)) pr = FXI(1); nb[3] = FRND(FMULI(pr, 22));
     { u16 kf = S.tkFx && (s16)(S.frame - S.tkF) >= 0 ? S.frame - S.tkF : 999; nb[4] = S.tickets; nb[5] = all_tk() ? (kf < 60 && ((kf >> 2) & 1) ? 2 : 1) : 0; }
-    if (key(kb, nb, 6)) {
+    if (key(kb, nb, 6) | cch) {
       st[HE_BOT_BAR] = 0; st[HE_BOT_BATW] = nb[0]; st[HE_BOT_GAUGE] = nb[1]; st[HE_BOT_TICKET] = 0; st[HE_BOT_SPEEDW] = 0;
       st[HE_BOT_SPEED] = nb[2]; st[HE_BOT_PROG] = nb[3];
       bar(2, st, 2);
@@ -116,6 +122,7 @@ void hud_draw(void) {
       { u8 mx = !S.tut && !S.bonusRun ? L->tkMax : 0;   /* the count out of how many one ride can take (gold, glinting, once all are in) */
         if (mx) { num(b, S.tickets, 2); b[2] = '/'; num(b + 3, mx, 2); } else num(b, S.tickets, 3);
         digits_bot(mx ? 19 : 20, b, nb[5] == 2 ? 0 : nb[5] ? FIXP_M : FIXP_S); }
+      hide(2, want + 80); hide(3, want + 120);
       scan(2, 40);
     }
   }

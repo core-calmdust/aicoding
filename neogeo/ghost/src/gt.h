@@ -139,16 +139,17 @@ void tally(void);
 s16 par_sec(void);
 u8 all_tk(void);
 /* amb.c */
-void amb_draw(void); void scr_intro(void); void scr_clear(void);
-extern u8 pal_dim; void pal_dim_work(void);   /* the screens' dim of the ride (ngsys.c) */
+void amb_draw(void); void scr_intro(void); void scr_clear(void); void scr_continue(void); void scr_over(void);
+extern u8 pal_dim; void pal_dim_work(void); extern u8 hud_cov[4][5];   /* the HUD's cells (rows 0, 1, 26, 27) a screen picture hides this frame (scr.c) */   /* the screens' dim of the ride (ngsys.c) */
 extern u8 amb_flash;
 u8 tier_n(u8 i);
 u8 wk_of(u8 gk);
 fx spd(void);
 fx cap_mul(void);
 u8 easy(void);
-#define EXT1 50000UL     /* the extends: 50000, then every 200000 (game.js EXT1, EXTN) */
-#define EXTN 200000UL
+#define EXT1 50000UL     /* the extends: 50000, 250000, 500000, 750000, 1000000 and no more (game.js EXT1, EXTN, EXTLAST) */
+#define EXTN 250000UL
+#define EXTLAST 1000000UL
 #define boss_hp(n) (S.gm == GM_ARCADE ? (n) + (n) / 5 : (n))   /* ARCADE: the bosses' HP × 1.2 (game.js bossHp) */
 u32 rng(void);
 fx rngf(void);

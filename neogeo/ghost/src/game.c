@@ -86,7 +86,7 @@ void add_score(u32 n, fx x, fx y, u8 c) {
   S.score += n;
   if (y != NOPOS) { pop_add(POP_NUM, x, y, 50, c ? c : '7'); S.pops[S.npop - 1].n = n; }
   if (S.score >= S.nextLife) {
-    S.lives++; S.nextLife += S.nextLife == EXT1 ? EXTN - EXT1 : EXTN; snd_sfx(SFX_ONEUP);
+    S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 0xFFFFFFFFUL : S.nextLife + (S.nextLife == EXT1 ? EXTN - EXT1 : EXTN); snd_sfx(SFX_ONEUP);
     pop_add(POP_1UP, S.camx + FXI(160), S.camy + FXI(90), 80, 'm');
   }
 }

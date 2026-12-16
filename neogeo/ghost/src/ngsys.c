@@ -54,33 +54,30 @@ void pal_load(u16 pal0, const u16 *w, u16 npal) { pq_src = w; pq_dst = pal0 * 16
    text's (16-31) stay. The main loop rewrites a share of them each frame (pal_dim_work): they catch up with the level
    over a few frames, a step of 1/16 or so apart where they meet; back at 0 they are the ROM's again. */
 u8 pal_dim;                     /* the level wanted (0 none), set by the screens each frame */
-static u8 dim_lv, dim_rest; static u16 dim_i = DIM0_;
-static u8 DL_R[32], DL_G[32], DL_B[32];
-static inline u16 pal_src(u16 i) { return i >= BG_PAL0 * 16 && i < 255 * 16 && th_pal ? th_pal[i - BG_PAL0 * 16] : NG_PAL[i]; }
-static u16 dimw(u16 w) {
-  u8 r = ((w >> 7) & 0x1E) | ((w >> 14) & 1), g = ((w >> 3) & 0x1E) | ((w >> 13) & 1), b = ((w << 1) & 0x1E) | ((w >> 12) & 1);
-  r = DL_R[r]; g = DL_G[g]; b = DL_B[b];
-  return ((r & 1) << 14) | ((g & 1) << 13) | ((b & 1) << 12) | ((r >> 1) << 8) | ((g >> 1) << 4) | (b >> 1);
-}
+static u8 dim_lv; static u16 dim_left, dim_i = DIM0_;   /* the entries still to rewrite at dim_lv, where the next is */
+static u8 DL_R[32], DL_G[32], DL_B[32], DTH[256], DTL[256];   /* a colour word's high, low byte -> dimmed (G, B lose their lowest bit) */
 void pal_dim_work(void) {
   u16 n, lv = pal_dim;
   if (pal_flash) return;
-  if (!lv && !dim_rest) return;   /* (nothing dimmed, or all of it back) */
-  if (lv != dim_lv) { u8 v; dim_lv = lv; dim_rest = 13;
-    for (v = 0; v < 32; v++) { DL_R[v] = v + (s8)(((s16)(DIM_KR - v) * (s16)lv + 8) >> 4); DL_G[v] = v + (s8)(((s16)(DIM_KG - v) * (s16)lv + 8) >> 4); DL_B[v] = v + (s8)(((s16)(DIM_KB - v) * (s16)lv + 8) >> 4); } }
-  for (n = 0; n < 8; n++) {   /* 8 × 64 entries a frame: the whole of 32-255 in 7 frames */
-    u16 k, i = dim_i; volatile u16 *d = PALRAM + i;
-    if (lv) for (k = 0; k < 64; k++, i++) *d++ = dimw(pal_src(i));
-    else for (k = 0; k < 64; k++, i++) *d++ = pal_src(i);
-    if (i >= 4096) { i = DIM0_; if (dim_rest) dim_rest--; }
+  if (lv != dim_lv) { u16 v;
+    dim_lv = lv; dim_left = 4096 - DIM0_;
+    for (v = 0; v < 32; v++) { DL_R[v] = v + (s8)(((s16)(DIM_KR - v) * (s16)lv + 8) >> 4); DL_G[v] = v + (s8)(((s16)(DIM_KG - v) * (s16)lv + 8) >> 4); DL_B[v] = v + (s8)(((s16)(DIM_KB - v) * (s16)lv + 8) >> 4); }
+    for (v = 0; v < 256; v++) { u8 r = DL_R[((v & 15) << 1) | ((v >> 6) & 1)];
+      DTH[v] = (v & 0x80) | ((r & 1) << 6) | (r >> 1);
+      DTL[v] = ((DL_G[(v >> 3) & 0x1E] >> 1) << 4) | (DL_B[(v & 15) << 1] >> 1); } }
+  if (!dim_left) return;
+  for (n = 0; n < 32 && dim_left; n++, dim_left -= 16) {   /* 32 palettes a frame: the whole of 32-255 in 7 frames */
+    u16 k, i = dim_i; volatile u16 *d = PALRAM + i; const u16 *s = i >= BG_PAL0 * 16 && i < 255 * 16 && th_pal ? th_pal + (i - BG_PAL0 * 16) : NG_PAL + i;
+    if (lv) for (k = 16; k; k--) { u16 w = *s++; *d++ = ((u16)DTH[w >> 8] << 8) | DTL[w & 255]; }
+    else for (k = 16; k; k--) *d++ = *s++;
+    i += 16; if (i >= 4096) i = DIM0_;
     dim_i = i;
   }
-  if (!lv && dim_rest > 2) dim_rest = 2;   /* (back to the ROM's: one whole pass more is enough) */
 }
 static void pal_upload(void) {
   if (pq_n) { volatile u16 *d = PALRAM + pq_dst; const u16 *s = pq_src; u16 n = pq_n;
     REG_PALBANK0 = 0; while (n--) *d++ = *s++;
-    fl_src = pq_src; fl_dst = pq_dst; fl_n = pq_n; pq_n = 0; pal_flash = 0; }
+    fl_src = pq_src; fl_dst = pq_dst; fl_n = pq_n; pq_n = 0; pal_flash = 0; if (dim_lv) dim_left = 4096 - DIM0_; }
   else if (fl_n) { volatile u16 *d = PALRAM + fl_dst; const u16 *s = fl_src; u16 n = fl_n > 64 ? 64 : fl_n;
     fl_src += n; fl_dst += n; fl_n -= n;
     REG_PALBANK1 = 0; while (n--) *d++ = lift(*s++);

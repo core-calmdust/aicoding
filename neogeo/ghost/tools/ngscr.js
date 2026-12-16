@@ -149,6 +149,13 @@ function pageScreens() {
         ['// the board: shadow, gold edge', '__L.b(px, py);\n    // the board: shadow, gold edge'],
         ["    g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); this.nwActor(k, t, wx, wy, ww, wh); g.restore();\n    D.rect(wx, wy, ww, 1, '2');\n", ''],
         ["g.restore(); D.text('NEW!', nx + 18, ny + 2, on ? 'D' : 'E', { a: 'c', sh: '1' });", "g.restore(); D.text('NEW!', nx + 18, ny + 2, on ? 'D' : 'E', { a: 'c', sh: '1' });\n    __L.e(); __L.b(wx, wy); g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); this.nwActor(k, t, wx, wy, ww, wh); g.restore(); D.rect(wx, wy, ww, 1, '2'); __L.e();"],
+      ]], ['storyRail', [
+        ['const g = D.g; R(g, x0, ry, x1 - x0, 1,', '__L.b(x0, ry); const g = D.g; R(g, x0, ry, x1 - x0, 1,'],
+        ["R(g, x0, ry + 5, x1 - x0, 1, '2');", "R(g, x0, ry + 5, x1 - x0, 1, '2'); __L.e();"],
+      ]], ['storyCart', [
+        ['if (o.beam > 0) this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7);', 'if (o.beam > 0) { __L.b(x + 9, ry - 21); this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7); __L.e(); }'],
+        ['if (o.light !== false) {', '__L.b(x, ry); if (o.light !== false) {'],
+        ["    D.spr(o.roll ? ", "    __L.e(); D.spr(o.roll ? "],
       ]]],
     },
     intro: {
@@ -184,6 +191,47 @@ function pageScreens() {
         S.tally = { rows, i: 0, sh: 0 }; },
       draw(v, t) { const S = G.S; S.t = t; S.tally.i = Math.max(0, Math.min(v.n, Math.floor(t / 24) - 3)); G.drawClear(); },
       dyn(str, x, y, c, o) { return o && o.tag || null; },
+    },
+    // CONTINUE?: the story at the left (the rail, Stella's cart and her beam, the crowd of ghosts, the grin), the booth (its
+    // body, the ring of bulbs, the big number, the counter, the two tickets: each a layer); the beam's aim is kept to
+    // steps of 0.04 rad so its pictures are few; the credits are the NEOGEO's
+    continue: {
+      patches: [['drawContinue', [
+        ['const aim = -0.7 + Math.sin(t / 23) * 0.45 + Math.sin(t / 7) * (0.05 + k * 0.12), flick', 'const aim = Math.round((-0.7 + Math.sin(t / 23) * 0.45 + Math.sin(t / 7) * (0.05 + k * 0.12)) / 0.04) * 0.04, flick'],
+        ['    this.midnightGrin(46, 74, ', '    __L.b(46, 74); this.midnightGrin(46, 74, '],
+        ['(5 - n)) : 0, t);', '(5 - n)) : 0, t); __L.e();'],
+        ["    D.rect(bx + 6, by + 4, bw - 12, 108, 'e');", "    __L.b(bx, by); D.rect(bx + 6, by + 4, bw - 12, 108, 'e');"],
+        ['    const cx = 160, cy = wy + 33;', '    __L.e(); const cx = 160, cy = wy + 33;'],
+        ["    K.big(String(n), cx + 1, cy - 14 - Math.round(pop * 3), Object.assign(ns, { a: 'c' }));", "    __L.b(cx, cy); K.big(String(n), cx + 1, cy - 14 - Math.round(pop * 3), Object.assign(ns, { a: 'c' })); __L.e();"],
+        ["    D.rect(bx, by + 84, bw, 6, 'F'); D.rect(bx, by + 84, bw, 1, 'E'); D.rect(bx, by + 90, bw, 1, 'f');", "    __L.b(bx, by + 84); D.rect(bx, by + 84, bw, 6, 'F'); D.rect(bx, by + 84, bw, 1, 'E'); D.rect(bx, by + 90, bw, 1, 'f'); __L.e();"],
+        ["      this.ticketCard(tx, ty, 52, 22, 14,", "      __L.b(tx, ty); this.ticketCard(tx, ty, 52, 22, 14,"],
+        ["D.px(tx + 7, ty + 15, on ? 'q' : '9');", "D.px(tx + 7, ty + 15, on ? 'q' : '9'); __L.e();"],
+      ]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.stage = 0; G.loadStage(true); S.mode = 'continue'; S.t = 0; S.cs = v.cs; S.cont = 2; },
+      draw(v, t) { G.S.t = t; G.S.cs = v.cs; G.drawContinue(); },
+      dyn(str) { return /^CREDIT /.test(str) ? 'credit' : null; },
+    },
+    // GAME OVER (not the ending's): the cart pounced on and ridden off, Stella on the gravel, the dark closing round her
+    // (a layer; its radius in steps of 4), the grin, the sign dying, the chain and the CLOSED plate (their swing in steps)
+    over: {
+      patches: [['drawOver', [
+        // (once the dark is up, the rail is in its picture: one row of 20 columns fewer on those lines; the cart, the
+        // ghosts that crossed it are gone by then)
+        ['    this.storyRail(ry, 0, SW);\n    // the cart', '    if (!(t > 120)) this.storyRail(ry, 0, SW);\n    // the cart'],
+        ['if (on) this.storyBeam(fx + 3, fy + 1, 0.06, 26 + Math.max(0, 140 - t) * 0.2, 0.22, 6); }', 'if (on) { __L.b(fx, fy); this.storyBeam(fx + 3, fy + 1, 0.06, Math.round(26 + Math.max(0, 140 - t) * 0.2), 0.22, 6); __L.e(); } }'],
+        ['const r = Math.max(30, 200 - (t - 120) * 1.6), lv', 'const r = Math.round(Math.max(30, 200 - (t - 120) * 1.6) / 4) * 4, lv'],
+        ["      g.save(); g.beginPath(); g.rect(0, PY, SW, PH); g.arc(cxh, cyh, r, 0, Math.PI * 2, true); g.clip('evenodd'); K.dith(0, PY, SW, PH, '0', lv); g.restore();", "      __L.b(0, PY); this.storyRail(ry, 0, SW); g.save(); g.beginPath(); g.rect(0, PY, SW, PH); g.arc(cxh, cyh, r, 0, Math.PI * 2, true); g.clip('evenodd'); K.dith(0, PY, SW, PH, '0', lv); g.restore(); __L.e();"],
+        ['      this.midnightGrin(cxh + 30, cyh - 56, Math.min(16, (t - 170) / 2), t);', '      __L.b(cxh + 30, cyh - 56); this.midnightGrin(cxh + 30, cyh - 56, Math.min(16, (t - 170) / 2), t); __L.e();'],
+        ['sw = K.swing(t - 150, 50, 50) * 5,', 'sw = Math.round(K.swing(t - 150, 50, 50) * 5),'],
+        ['      for (let x = x0; x < x1; x += 4) {', '      __L.b(0, y0); for (let x = x0; x < x1; x += 4) {'],
+        ["D.px(x + 1, y, '1'); }", "D.px(x + 1, y, '1'); } __L.e();"],
+        ['a = K.swing(t - 170, 46, 60) * 0.25;', 'a = Math.round(K.swing(t - 170, 46, 60) * 12.5) / 50;'],
+        ['        g.save(); g.translate(180, py); g.rotate(a);', '        __L.b(180, py); g.save(); g.translate(180, py); g.rotate(a);'],
+        ["D.text('CLOSED', 1, 10, 'D', { a: 'c', sh: false });\n        g.restore();", "D.text('CLOSED', 1, 10, 'D', { a: 'c', sh: false });\n        g.restore(); __L.e();"],
+      ]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.stage = 0; G.loadStage(true); S.mode = 'gameover'; S.t = 0; S.score = 12340; },
+      draw(v, t) { G.S.t = t; G.drawOver(); },
+      dyn(str) { return /^SCORE /.test(str) ? 'score' : null; },
     },
   };
 }
@@ -244,6 +292,9 @@ async function capture(p, which) {
     V.push({ name: 'b1', v: { n: 1, bonus: 1 }, t0: 24, t1: T(1) }, { name: 'b2s', v: { n: 2, bonus: 1, stamp: 1 }, t0: 24, t1: T(2) });
     out.push({ name: 'clear', oy: -8, rec: await record(p, 'clear', V) });
   }
+  // the continue: YES or NO picked (0, 1), t 0..600; the game over: t 0..300
+  if (!which || which === 'continue') out.push({ name: 'continue', oy: -8, rec: await record(p, 'continue', [0, 1].map(cs => ({ name: 'cs' + cs, v: { cs }, t0: 0, t1: 601 }))) });
+  if (!which || which === 'over') out.push({ name: 'over', oy: -8, rec: await record(p, 'over', [{ name: 'over', v: {}, t0: 0, t1: 301 }]) });
   return out;
 }
 module.exports = { record, install, capture, bake };

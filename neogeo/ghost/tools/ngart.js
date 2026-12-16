@@ -92,7 +92,7 @@ function hudPics() {
   return { out, RGB: BB.RGB };
 }
 // the texts of the screens that the NEOGEO writes (tools/ngscr.js dyn): their tags
-const SCR_TAGS = ['round', 'no', 'name', 'time', 'par'];
+const SCR_TAGS = ['round', 'no', 'name', 'time', 'par', 'credit', 'score'];
 for (const k of ['lbl', 'cnt', 'val']) for (let i = 0; i < 8; i++) SCR_TAGS.push(k + i);
 const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!', 'BRAVO!', "TIME'S UP!", 'CLEAR SKIES!', 'THE MANOR FALLS!', 'CUCKOO!', 'LIGHT IT!', '← SLOW   FAST →'];
 
@@ -170,7 +170,8 @@ function layA(g, name, L) {
     W.push(['TIME', 'F'], ['PAR', 'F']);
     for (const l of LBL) W.push([l, 'f'], [l, 'E']); W.push(['GHOST BONUS', 'u', 'ul'], ['ALL TICKETS', 'u']);
     W.push(['★', 'n'], ['★', 'E']);
-    const list = SD.textList(W, ['F', 'q', 'A']); SD.addTexts(list, await require('./ngscr.js').bake(p, list.map(it => [it.s, it.ink, '', it.ex]))); }
+    W.push(['CREDIT', 'm.f'], ['SCORE', '7.1']);   // the continue's credits, the game over's score
+    const list = SD.textList(W, ['F', 'q', 'A', 'm.f', '7.1']); SD.addTexts(list, await require('./ngscr.js').bake(p, list.map(it => [it.s, it.c, it.sh || '', it.ex]))); }
   for (let n = 2; n <= 9; n++) textFrame('round_' + (n - 2), 'ROUND ' + n);
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });

@@ -242,7 +242,7 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define ACTPAL0 32
 #define TXC "7mxCphls8n2qrj9B"
 #define DOTC "7mxCphls8n9BFtqwyz"
-typedef struct { s16 dy; u16 n; const u16 *e; } ScCol;   /* a screen picture's 16 px column: n tiles from dy, e = (tile, attr) × n */
+typedef struct { s16 dy; u16 n; const u16 *e; u8 hv[4]; } ScCol;   /* a screen picture's 16 px column: n tiles from dy, e = (tile, attr) × n; hv: its halves' first, last drawn rows from dy (255 none) */
 typedef struct { s16 dx; u16 nc; const u16 *c; } ScFrame;   /* a screen picture: nc columns from dx (SC_COL ids, 0 none) */
 typedef struct { const u16 *at; const u8 *dim; const u16 *dl; const s16 *tri; u16 nt; s16 t0; } ScVar;   /* a screen variant: frame t - t0 is the list dl + at[t - t0]: n, then n entries (tri + 3 × each) */
 extern const ScCol SC_COL[]; extern const ScFrame SC_FR[];
@@ -326,9 +326,16 @@ extern const ScVar SCV_CLEAR[11];
 #define SCV_CLEAR_B1 9
 #define SCV_CLEAR_B2S 10
 extern const u16 SCG_CLEAR[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_CONTINUE[2];
+#define SCV_CONTINUE_CS0 0
+#define SCV_CONTINUE_CS1 1
+extern const u16 SCG_CONTINUE[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_OVER[1];
+#define SCV_OVER_OVER 0
+extern const u16 SCG_OVER[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */
-extern const ScWord SC_WORD[57];
-#define SC_NWORD 57
+extern const ScWord SC_WORD[59];
+#define SC_NWORD 59
 #define SCS_r 0
 #define SCS_F_ 1
 #define SCS_f 2
@@ -337,40 +344,46 @@ extern const ScWord SC_WORD[57];
 #define SCS_n 5
 #define SCS_q 6
 #define SCS_A_ 7
+#define SCS_m_f 8
+#define SCS_7_1 9
 #define SC_PAIRC "0123456789 X/-:"
 extern const s16 SC_PAIR_1[225][3];
 extern const s16 SC_PAIR_6[225][3];
 extern const s16 SC_PAIR_7[225][3];
-#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7}
+extern const s16 SC_PAIR_8[225][3];
+extern const s16 SC_PAIR_9[225][3];
+#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9}
 #define SCT_ROUND 0
 #define SCT_NO 1
 #define SCT_NAME 2
 #define SCT_TIME 3
 #define SCT_PAR 4
-#define SCT_LBL0 5
-#define SCT_LBL1 6
-#define SCT_LBL2 7
-#define SCT_LBL3 8
-#define SCT_LBL4 9
-#define SCT_LBL5 10
-#define SCT_LBL6 11
-#define SCT_LBL7 12
-#define SCT_CNT0 13
-#define SCT_CNT1 14
-#define SCT_CNT2 15
-#define SCT_CNT3 16
-#define SCT_CNT4 17
-#define SCT_CNT5 18
-#define SCT_CNT6 19
-#define SCT_CNT7 20
-#define SCT_VAL0 21
-#define SCT_VAL1 22
-#define SCT_VAL2 23
-#define SCT_VAL3 24
-#define SCT_VAL4 25
-#define SCT_VAL5 26
-#define SCT_VAL6 27
-#define SCT_VAL7 28
+#define SCT_CREDIT 5
+#define SCT_SCORE 6
+#define SCT_LBL0 7
+#define SCT_LBL1 8
+#define SCT_LBL2 9
+#define SCT_LBL3 10
+#define SCT_LBL4 11
+#define SCT_LBL5 12
+#define SCT_LBL6 13
+#define SCT_LBL7 14
+#define SCT_CNT0 15
+#define SCT_CNT1 16
+#define SCT_CNT2 17
+#define SCT_CNT3 18
+#define SCT_CNT4 19
+#define SCT_CNT5 20
+#define SCT_CNT6 21
+#define SCT_CNT7 22
+#define SCT_VAL0 23
+#define SCT_VAL1 24
+#define SCT_VAL2 25
+#define SCT_VAL3 26
+#define SCT_VAL4 27
+#define SCT_VAL5 28
+#define SCT_VAL6 29
+#define SCT_VAL7 30
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif

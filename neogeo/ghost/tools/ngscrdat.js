@@ -13,7 +13,9 @@ module.exports = function (Q, A) {
   const TXC = '7mxCphls8n2qrj9B';
   // the texts the NEOGEO writes on the screens, as pictures in each ink (no shadow): whole words, and the pairs of the
   // characters of numbers (two to a 16 px column: a run of them is a number of any length)
-  const STYLES = 'rFfEunqA', PAIRC = '0123456789 X/-:';
+  // a style: its ink, and '.' and its shadow's colour when it has one
+  const STYLES = ['r', 'F', 'f', 'E', 'u', 'n', 'q', 'A', 'm.f', '7.1'], PAIRC = '0123456789 X/-:';
+  const sName = k => k.replace(/^([A-Z])/, '$1_').replace('.', '_');
   const words = [], pairs = {};
   function addTexts(list, baked, group) {
     const G = grp(group || 'ovl'), map = idMap;
@@ -22,11 +24,11 @@ module.exports = function (Q, A) {
       if (it.pair) { (pairs[it.ink] = pairs[it.ink] || [])[it.k] = pe; }
       else words.push({ s: it.s, st: STYLES.indexOf(it.ink), pe }); });
   }
-  // what to bake: words [[str, ink, extra]], the inks that write numbers
+  // what to bake: words [[str, style, extra]], the styles that write numbers
   function textList(ws, pinks) {
     const l = ws.map(([s, ink, ex]) => ({ s, ink, ex }));
     for (const ink of pinks) for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) l.push({ s: PAIRC[i] + PAIRC[j], ink, pair: 1, k: i * 15 + j });
-    for (const it of l) if (STYLES.indexOf(it.ink) < 0) throw new Error('text ink ' + it.ink);
+    for (const it of l) { if (STYLES.indexOf(it.ink) < 0) throw new Error('text style ' + it.ink); [it.c, it.sh] = it.ink.split('.'); }
     return l;
   }
   function pic(im, G) {
@@ -40,7 +42,9 @@ module.exports = function (Q, A) {
         rows.push(any ? G.tile(t) : null);
       }
       let a = 0, b = rows.length; while (a < b && !rows[a]) a++; while (b > a && !rows[b - 1]) b--;
-      cols.push(a === b ? null : { dy: a * 16, refs: rows.slice(a, b).map(r => r || { t: 0, pal: 0, fl: 0 }) });
+      // each 8 px half's first and last drawn row (from the column's top): what of the HUD it hides (src/scr.c)
+      const hv = [0, 1].map(hh => { let t = 255, e = 255; for (let y = 0; y < im.h; y++) for (let x = c * 16 + hh * 8; x < Math.min(im.w, c * 16 + hh * 8 + 8); x++) if (im.d[(y * im.w + x) * 4 + 3]) { if (t === 255) t = y - a * 16; e = y - a * 16; break; } return t === 255 ? [255, 255] : [Math.max(0, t), Math.min(254, e)]; });
+      cols.push(a === b ? null : { dy: a * 16, refs: rows.slice(a, b).map(r => r || { t: 0, pal: 0, fl: 0 }), hv });
     }
     return cols;
   }
@@ -55,10 +59,10 @@ module.exports = function (Q, A) {
   function emit(textTag) {
     let c = '', h = '';
     const ent = r => [r.t & 0xFFFF, Q.attr(r)];
-    const E = [], eAt = new Map(), COL = ['{0,0,0}'], colAt = new Map(), CI = [], FR = [];
+    const E = [], eAt = new Map(), COL = ['{0,0,0,{255,255,255,255}}'], colAt = new Map(), CI = [], FR = [];
     const eOf = refs => { const e = refs.flatMap(ent), k = e.join(','); let o = eAt.get(k); if (o == null) { o = E.length; E.push(...e); eAt.set(k, o); } return o; };
     for (const p of pics) {
-      const ids = p.cols.map(col => { if (!col) return 0; const o = eOf(col.refs), k = col.dy + ':' + col.refs.length + ':' + o; let id = colAt.get(k); if (id == null) { id = COL.length; COL.push(`{${col.dy},${col.refs.length},SC_E+${o}}`); colAt.set(k, id); } return id; });
+      const ids = p.cols.map(col => { if (!col) return 0; const o = eOf(col.refs), hv = `{${col.hv[0][0]},${col.hv[0][1]},${col.hv[1][0]},${col.hv[1][1]}}`, k = col.dy + ':' + col.refs.length + ':' + o + ':' + hv; let id = colAt.get(k); if (id == null) { id = COL.length; COL.push(`{${col.dy},${col.refs.length},SC_E+${o},${hv}}`); colAt.set(k, id); } return id; });
       let a = 0; while (a < ids.length && !ids[a]) a++; const tr = ids.slice(a); while (tr.length && !tr[tr.length - 1]) tr.pop();
       const o = CI.length; CI.push(...tr); FR.push(`{${a * 16},${tr.length},SC_CI+${o}}`);
     }
@@ -66,7 +70,7 @@ module.exports = function (Q, A) {
     c += `const ScCol SC_COL[${COL.length}] = {${COL.join(',')}};\n`;
     c += `static const u16 SC_CI[${Math.max(1, CI.length)}] = {${CI.join(',') || 0}};\n`;
     c += `const ScFrame SC_FR[${Math.max(1, FR.length)}] = {${FR.join(',') || '{0,0,0}'}};\n`;
-    h += 'typedef struct { s16 dy; u16 n; const u16 *e; } ScCol;   /* a screen picture\'s 16 px column: n tiles from dy, e = (tile, attr) × n */\n';
+    h += 'typedef struct { s16 dy; u16 n; const u16 *e; u8 hv[4]; } ScCol;   /* a screen picture\'s 16 px column: n tiles from dy, e = (tile, attr) × n; hv: its halves\' first, last drawn rows from dy (255 none) */\n';
     h += 'typedef struct { s16 dx; u16 nc; const u16 *c; } ScFrame;   /* a screen picture: nc columns from dx (SC_COL ids, 0 none) */\n';
     h += 'typedef struct { const u16 *at; const u8 *dim; const u16 *dl; const s16 *tri; u16 nt; s16 t0; } ScVar;   /* a screen variant: frame t - t0 is the list dl + at[t - t0]: n, then n entries (tri + 3 × each) */\n';
     h += 'extern const ScCol SC_COL[]; extern const ScFrame SC_FR[];\n';
@@ -82,7 +86,7 @@ module.exports = function (Q, A) {
           for (const e of f.ents.slice().reverse()) {
             if (e[0] === 0) l.push(tri(e[1], e[2], e[3]));
             else if (e[0] === 2) l.push(tri(0x4000 | e[1], e[2], e[3]));
-            else { const st = e[6] ? -1 : STYLES.indexOf(e[4]), tag = textTag(S.name, e[1]);
+            else { const st = STYLES.indexOf(e[6] ? e[4] + '.' + e[6] : e[4]), tag = textTag(S.name, e[1]);
               if (st < 0 && e[1] !== 'round') throw new Error(S.name + ': text ' + e[1] + ' in ' + e[4] + '/' + e[6]);
               l.push(tri(0x8000 | (e[5] << 13) | ((st < 0 ? 63 : st) << 7) | tag, e[2], e[3])); }
           }
@@ -107,11 +111,11 @@ module.exports = function (Q, A) {
     c += `const ScWord SC_WORD[${Math.max(1, words.length)}] = {${words.map(w => `{"${w.s.replace(/"/g, '\\"').replace(/★/g, '*')}",${w.st},${w.pe ? w.pe[0] : 0xFFFF},${w.pe ? w.pe[1] : 0},${w.pe ? w.pe[2] : 0}}`).join(',') || '{"",0,0,0,0}'}};\n`;
     h += 'typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */\n';
     h += `extern const ScWord SC_WORD[${Math.max(1, words.length)}];\n#define SC_NWORD ${words.length}\n`;
-    h += [...STYLES].map((k, i) => `#define SCS_${k === k.toUpperCase() ? k + '_' : k} ${i}`).join('\n') + '\n';
+    h += STYLES.map((k, i) => `#define SCS_${sName(k)} ${i}`).join('\n') + '\n';
     h += `#define SC_PAIRC "${PAIRC}"\n`;
     for (const ink of Object.keys(pairs)) { const P = pairs[ink], st = STYLES.indexOf(ink);
       c += `const s16 SC_PAIR_${st}[225][3] = {${P.map(e => e ? `{${e[0]},${e[1]},${e[2]}}` : '{-1,0,0}').join(',')}};\n`; h += `extern const s16 SC_PAIR_${st}[225][3];\n`; }
-    h += `#define SC_PAIRS {${[...STYLES].map((k, i) => pairs[k] ? `SC_PAIR_${i}` : '0').join(',')}}\n`;
+    h += `#define SC_PAIRS {${STYLES.map((k, i) => pairs[k] ? `SC_PAIR_${i}` : '0').join(',')}}\n`;
     console.log('screens:', pics.length, 'pictures,', COL.length, 'columns,', ((E.length * 2 + COL.length * 8 + CI.length * 2 + FR.length * 8) >> 10), 'KB of picture tables');
     return { c, h };
   }
