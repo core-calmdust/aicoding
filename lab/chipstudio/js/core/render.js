@@ -38,7 +38,8 @@ class Renderer {
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
     this.hw = 'fc'; this.mach = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
-    this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = 1; this.peak = [0, 0];   // the loudest sample before the soft knee, each side (the master's peak display) this.setStage('fc');
+    this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = 1; this.setStage('fc');
+    this.peak = [0, 0];   // the loudest sample before the soft knee, each side (the master's peak display)
     this.log = null;   // when an array: every frame's writes are kept (tests)
   }
   setStage(k) {
