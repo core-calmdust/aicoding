@@ -833,3 +833,8 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .gha input{flex:1;min-width:60px;accent-color:var(--ac)}
 .gha em{font:600 13px var(--mono);font-style:normal;min-width:34px;text-align:right}
 .gha.off{opacity:.4}
+/* larger M / S and panners on the strips (こあ 12-16「M,S,パンをもう少し大きく」) */
+.mxbt{gap:6px}
+.mxbt .ms{width:34px;height:28px;font-size:15px;border-radius:7px}
+.mxpn svg{width:54px;height:54px}
+.mxpn em{font-size:13px}
