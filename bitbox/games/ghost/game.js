@@ -38,21 +38,22 @@ const GH = {
 const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
 const RECKEY = 'ghost';
 const OPENING = [
-  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND.', 'THE PARK CLOSED MANY YEARS AGO,', 'AND NO LIGHT HAS SHONE SINCE...'] },
-  { sc: 'train', l: ['BUT TONIGHT THE OLD GHOST TRAIN', 'RATTLED AWAKE ALL BY ITSELF -', 'AND THE GHOSTS GOT OUT!'] },
-  { sc: 'lumi', l: ['STELLA GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
+  // why Stella rides (こあ 2026-12-16「ステラがお化けを戻す動機が弱い」): it is her grandpa's park, and the ghosts ran off with its lights
+  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND,', "THE PARK STELLA'S GRANDPA BUILT.", 'IT HAS BEEN DARK FOR YEARS...'] },
+  { sc: 'train', l: ['TONIGHT MR. MIDNIGHT WOKE THE', 'OLD GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
+  { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
 const ENDING = [
-  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
+  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', "GRANDPA'S PARK CAME BACK ON."] },
   { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
 ];
 /* JA */
 // the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
 const JA = {
-  park: ['真夜中のムーンライトランド。', 'とっくに閉園した遊園地に、', 'もう何年も明かりはない…'],
-  train: ['なのに今夜、古いおばけ列車が', 'ひとりでに走り出した。', 'おばけたちが逃げ出したのだ！'],
-  lumi: ['ステラは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
-  lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
+  park: ['真夜中のムーンライトランド。', 'ステラのおじいちゃんが作った', '遊園地は、もう何年も真っ暗…'],
+  train: ['今夜、ミスター・ミッドナイトが', '古いおばけ列車を起こした。', 'おばけが明かりを持って逃げた！'],
+  lumi: ['おじいちゃんのライトをにぎって', 'ステラは決めた。「おばけを全部', '帰して、明かりを取りもどす！」'],
+  lights: ['屋敷はため息をついて止まった。', 'おじいちゃんの遊園地に明かりが', 'ひとつ、またひとつともどる。'],
   party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
   intro: ['出発進行！全部つかまえろ！', 'ぐるぐる回るよ、どこまでも！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！',
     '水の中で何かが動いた…', 'ライトを消すな！', '一秒もむだにできない！', '真夜中の鐘が鳴る！',
