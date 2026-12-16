@@ -589,5 +589,17 @@ T.add('es', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Nueva región (la selección)",
-"helpReg": "<b>Regiones</b>: arrastra con el lápiz en un lugar vacío para una región nueva. Un clic en una región la elige entera; arrástrala enseguida para moverla. Las tijeras la cortan en dos en el compás pulsado y el pegamento la une con la siguiente. Un clic con el borrador elimina la región y sus notas. Arrastra su borde izquierdo o derecho para alargarla o acortarla (las notas que quedan fuera se borran)."
+"helpReg": "<b>Regiones</b>: arrastra con el lápiz en un lugar vacío para una región nueva. Un clic en una región la elige entera; arrástrala enseguida para moverla. Las tijeras la cortan en dos en el compás pulsado y el pegamento la une con la siguiente. Un clic con el borrador elimina la región y sus notas. Arrastra su borde izquierdo o derecho para alargarla o acortarla (las notas que quedan fuera se borran).",
+"demos": "Canciones de demostración",
+"demoOpen": "Abrir",
+"demoPlay": "Escuchar (pulsa de nuevo para parar)",
+"demoCount": "{n} canciones",
+"demoNone": "Aún no hay canciones de demostración para este hardware",
+"demoHint": "▶ para escuchar; doble clic o «Abrir» para abrirla como proyecto (sustituye al actual).",
+"demoOpened": "Se abrió la demo «{s}»",
+"demoGenre": {"tour": "Recorrido", "action": "Acción", "citypop": "City pop", "boss": "Jefe final", "ending": "Final", "shmup": "Matamarcianos", "battle": "Batalla RPG", "fusion": "Fusión"},
+"notePan": "Panorama (esta nota)",
+"notePanTrk": "Como la pista",
+"notePanH": "Dónde suena solo esta nota (notas lanzadas a izquierda y derecha). La siguiente nota vuelve al panorama de la pista. Tracker 8xy",
+"trkPan": "8xy panorama de esta nota (10 izquierda · 01 derecha · 11 ambos)."
 });

@@ -10,9 +10,9 @@ function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w
 const NOTE = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
 const hx = (v, n) => Math.max(0, v | 0).toString(16).toUpperCase().padStart(n, '0').slice(-n);
 const FX_KEY = { Digit0: '0', Digit3: '3', Digit4: '4', KeyV: 'V', KeyG: 'G', KeyS: 'S', Numpad0: '0', Numpad3: '3', Numpad4: '4',
-  KeyA: 'A', KeyP: 'P', KeyQ: 'Q', KeyR: 'R', KeyH: 'H', KeyI: 'I', KeyY: 'Y', KeyZ: 'Z', KeyX: 'X' };
+  KeyA: 'A', KeyP: 'P', Digit8: '8', Numpad8: '8', KeyQ: 'Q', KeyR: 'R', KeyH: 'H', KeyI: 'I', KeyY: 'Y', KeyZ: 'Z', KeyX: 'X' };
 // the tracker letter -> the note's effect it sets (CS.fxFits says which channels can play it)
-const FX_FIELD = { A: 'vsl', P: 'fine', Q: 'ns', R: 'ns', H: 'sw', I: 'sw', Y: 'doff', Z: 'dz', X: 'rtg' };
+const FX_FIELD = { 8: 'pan', A: 'vsl', P: 'fine', Q: 'ns', R: 'ns', H: 'sw', I: 'sw', Y: 'doff', Z: 'dz', X: 'rtg' };
 const PAD = 8;
 // the piano on the PC keys (as trackers have it): Z row the octave, Q row the octave above
 const PIANO = {};
@@ -116,6 +116,7 @@ class Tracker {
     if (fx.doff) out.push(['Y', fx.doff]);
     if (fx.dz != null) out.push(['Z', fx.dz]);
     if (fx.rtg) out.push(['X', fx.rtg]);
+    if (fx.pan != null) out.push(['8', fx.pan < -33 ? 0x10 : fx.pan > 33 ? 0x01 : 0x11]);   // 8xy: x the left, y the right (10 left · 01 right · 11 both)
     return out;
   }
   // the group sounding at a frame (the one started last at or before it, while it lasts)
@@ -354,6 +355,7 @@ class Tracker {
       else if (type === 'Y') { delete fx.doff; if (v) fx.doff = v & 0x3F; }
       else if (type === 'Z') { delete fx.dz; if (v != null) fx.dz = v & 0x7F; }
       else if (type === 'X') { delete fx.rtg; if (v) fx.rtg = v; }
+      else if (type === '8') { delete fx.pan; if (v != null) { const l = v >> 4, r = v & 15; fx.pan = l && !r ? -100 : r && !l ? 100 : 0; } }
       if (!Object.keys(fx).length) delete n.fx;
       if (type !== '0' && type !== 'G') for (const m of g.slice(1)) { if (n.fx) m.fx = CS.clone(n.fx); else delete m.fx; }
     });

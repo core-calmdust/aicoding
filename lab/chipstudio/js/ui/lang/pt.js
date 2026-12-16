@@ -589,5 +589,17 @@ T.add('pt', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Nova região (a seleção)",
-"helpReg": "<b>Regiões</b>: arraste com o lápis num lugar vazio para uma região nova. Um clique numa região a escolhe inteira; arraste logo para movê-la. A tesoura a corta em duas no compasso clicado e a cola a junta à próxima. Um clique com a borracha apaga a região e suas notas. Arraste a borda esquerda ou direita para alongá-la ou encurtá-la (as notas que ficam fora são apagadas)."
+"helpReg": "<b>Regiões</b>: arraste com o lápis num lugar vazio para uma região nova. Um clique numa região a escolhe inteira; arraste logo para movê-la. A tesoura a corta em duas no compasso clicado e a cola a junta à próxima. Um clique com a borracha apaga a região e suas notas. Arraste a borda esquerda ou direita para alongá-la ou encurtá-la (as notas que ficam fora são apagadas).",
+"demos": "Músicas de demonstração",
+"demoOpen": "Abrir",
+"demoPlay": "Ouvir (pressione de novo para parar)",
+"demoCount": "{n} músicas",
+"demoNone": "Ainda não há músicas de demonstração para este hardware",
+"demoHint": "▶ para ouvir; clique duplo ou «Abrir» para abri-la como projeto (substitui o atual).",
+"demoOpened": "Demo «{s}» aberta",
+"demoGenre": {"tour": "Tour de recursos", "action": "Ação", "citypop": "City pop", "boss": "Chefe final", "ending": "Encerramento", "shmup": "Shoot ’em up", "battle": "Batalha de RPG", "fusion": "Fusion"},
+"notePan": "Pan (esta nota)",
+"notePanTrk": "Como a faixa",
+"notePanH": "Onde só esta nota soa (notas jogadas para a esquerda e a direita). A próxima nota volta ao pan da faixa. Tracker 8xy",
+"trkPan": "8xy pan desta nota (10 esquerda · 01 direita · 11 ambos)."
 });
