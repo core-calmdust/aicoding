@@ -1,5 +1,7 @@
 /* BIT8YTE — Português (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('pt', {
+"declick": "Anticliques",
+"declickH": "Evita os cliques no início e no fim das notas e nas mudanças de volume (o deslocamento DC de cada canal é compensado; parar e saltar têm um fade curto). O som em si não muda. Vale também para exportar WAV e vídeo (NSF, VGM e outros dados não mudam)",
 "cycle": "Reprodução em loop (arraste na régua para o intervalo; arraste uma ponta para ajustar)",
 "k_cycle": "Reprodução em loop",
 "dtCyc": "Intervalo do loop",

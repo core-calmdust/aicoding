@@ -1,5 +1,7 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"declick": "Klickfilter",
+"declickH": "Verhindert Klicks bei Notenbeginn, -ende und Lautstärkewechseln (der Gleichanteil jedes Kanals wird ausgeglichen; Stopp und Sprünge werden kurz ausgeblendet). Der Klang selbst bleibt gleich. Gilt auch für WAV- und Video-Export (NSF, VGM usw. bleiben unverändert)",
 "cycle": "Loop-Wiedergabe (Bereich auf dem Lineal ziehen, Enden ziehen zum Ändern)",
 "k_cycle": "Loop-Wiedergabe",
 "dtCyc": "Loop-Bereich",

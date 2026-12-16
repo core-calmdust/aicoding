@@ -20,7 +20,7 @@ class Ch {
   constructor(k) { this.k = k; this.wave = new Uint8Array(32); this.reset(); }
   reset() {
     this.freq = 0; this.on = false; this.dda = false; this.al = 0; this.lal = 15; this.ral = 15; this.idx = 0; this.dv = 0;
-    this.noi = false; this.nf = 0; this.lfsr = 1; this.next = 0; this.wave.fill(16);
+    this.noi = false; this.nf = 0; this.lfsr = 1; this.next = 0; this.wave.fill(16); this.wm = null;
   }
   per() { return this.noi ? (((this.nf & 31) ^ 31) << 6 || 32) : (this.freq || 4096); }
 }
@@ -34,11 +34,17 @@ class PCEPSG {
     if (c.noi && c.k >= 4) return c.lfsr & 1 ? 31 : 0;
     return c.wave[c.idx];
   }
+  // the declick's centre: the wave's average from its middle (cached until the wave is written), the noise's −0.5
+  cm(c) {
+    if (c.noi && c.k >= 4) return -0.5;
+    if (c.wm == null) { let m = 0; for (let j = 0; j < 32; j++) m += c.wave[j]; c.wm = m / 32 - 16; }
+    return c.wm;
+  }
   emit(t) {
     let l = 0, r = 0; const ml = 31 - SCALE(this.mL), mr = 31 - SCALE(this.mR);
     for (let i = 0; i < 6; i++) {
       const c = this.ch[i]; if ((this.mute >> i) & 1) continue; const s = this.sample(c); if (s == null) continue;
-      const x = s - 16, a = 31 - c.al;
+      const x = s - 16 - (this.dc && !c.dda ? this.cm(c) : 0), a = 31 - c.al;   // the declick: a wave's (noise's) mean off; DDA levels are the sound itself
       l += VOL[Math.min(31, ml + a + 31 - SCALE(c.lal))] * x; r += VOL[Math.min(31, mr + a + 31 - SCALE(c.ral))] * x;
     }
     l *= GAIN; r *= GAIN;
@@ -76,7 +82,7 @@ class PCEPSG {
         if (c.on && !c.dda && !was) c.next = t + c.per();
       } break;
       case 5: if (c) { c.lal = v >> 4; c.ral = v & 15; } break;
-      case 6: if (c) { if (c.dda) c.dv = v & 31; else { c.wave[c.idx] = v & 31; c.idx = (c.idx + 1) & 31; } } break;
+      case 6: if (c) { if (c.dda) c.dv = v & 31; else { c.wave[c.idx] = v & 31; c.idx = (c.idx + 1) & 31; c.wm = null; } } break;
       case 7: if (c && c.k >= 4) { const n = !!(v & 0x80); if (n !== c.noi) c.next = t + 1; c.noi = n; c.nf = v & 31; } break;
       case 8: this.lfoF = v; break;
       case 9: this.lfoC = v; break;

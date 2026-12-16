@@ -11,6 +11,7 @@ const CS = G.CS || (G.CS = {});
 const CLOCK = 4194304;
 CS.GB_CLOCK = CLOCK;
 const DUTY = [[0, 0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 0]];
+const DUTYM = [1 / 8, 2 / 8, 4 / 8, 6 / 8];
 const NDIV = [8, 16, 32, 48, 64, 80, 96, 112];
 const FS = 8192;   // the frame sequencer's step (512 Hz)
 const GAIN = 0.075;   // one channel at full swing ≈ the Famicom's pulse at full volume
@@ -38,7 +39,7 @@ class GBAPU {
   reset() {
     for (const c of this.ch) c.reset();
     this.on = false; this.nr50 = 0x77; this.nr51 = 0xFF; this.fsNext = FS; this.fsStep = 0; this.outL = 0; this.outR = 0;
-    this.lv = new Int8Array(4); for (let i = 0; i < 16; i++) this.wave[i] = i & 1 ? 0x00 : 0xFF; this.next = 0;
+    this.lv = new Int8Array(4); for (let i = 0; i < 16; i++) this.wave[i] = i & 1 ? 0x00 : 0xFF; this.next = 0; this.wmS = -1;
   }
   // the channel's 4-bit output now
   digital(c) {
@@ -47,11 +48,20 @@ class GBAPU {
     if (c.k === 2) return c.samp >> c.shift;
     return c.lfsr & 1 ? 0 : c.vol;
   }
+  /* the declick's centre: a channel's 4-bit output averaged over its cycle while it sounds (the pulse's duty, the wave's
+     32 steps, the noise half the time); stopped, its output now, so a DAC left on with the channel quiet adds nothing */
+  dmean(c) {
+    if (!c.en) return this.digital(c);
+    if (c.k < 2) return c.vol * DUTYM[c.duty];
+    if (c.k === 3) return c.stopped ? this.digital(c) : c.vol / 2;   // (a clock past 13 stands: its level now)
+    if (this.wmS !== c.shift) { let m = 0; for (let j = 0; j < 16; j++) m += (this.wave[j] >> 4 >> c.shift) + ((this.wave[j] & 15) >> c.shift); this.wmS = c.shift; this.wmV = m / 32; }
+    return this.wmV;
+  }
   emit(t) {
     let l = 0, r = 0; const m = this.mute, s = this.nr51;
     for (let i = 0; i < 4; i++) {
       const c = this.ch[i]; if (!c.dac || (m >> i) & 1) continue;
-      const a = (7.5 - this.digital(c)) / 7.5;
+      const a = (this.dc ? this.dmean(c) - this.digital(c) : 7.5 - this.digital(c)) / 7.5;
       if (s & (0x10 << i)) l += a; if (s & (1 << i)) r += a;
     }
     l *= GAIN * (((this.nr50 >> 4) & 7) + 1) / 8; r *= GAIN * ((this.nr50 & 7) + 1) / 8;
@@ -105,7 +115,7 @@ class GBAPU {
     if (a < 0xFF10 || a > 0xFF3F) return;
     this.run(t);
     const r = a - 0xFF10;
-    if (a >= 0xFF30 && a <= 0xFF3F) { this.wave[a - 0xFF30] = v; this.emit(t); return; }
+    if (a >= 0xFF30 && a <= 0xFF3F) { this.wave[a - 0xFF30] = v; this.wmS = -1; this.emit(t); return; }
     if (a === 0xFF26) {
       const on = !!(v & 0x80);
       if (!on && this.on) { for (const c of this.ch) c.reset(); this.nr50 = 0; this.nr51 = 0; }

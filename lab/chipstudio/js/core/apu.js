@@ -10,6 +10,7 @@
 const CS = G.CS || (G.CS = {});
 const LEN = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30];
 const DUTY = [[0, 1, 0, 0, 0, 0, 0, 0], [0, 1, 1, 0, 0, 0, 0, 0], [0, 1, 1, 1, 1, 0, 0, 0], [1, 0, 0, 1, 1, 1, 1, 1]];
+const DUTYM = [0.125, 0.25, 0.5, 0.75];   // each duty's share of high steps: a sounding pulse's mean level is vol × this
 const TRI = []; for (let i = 0; i < 32; i++) TRI.push(i < 16 ? 15 - i : i - 16);
 const NOISE = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068];
 const DMC = [428, 380, 340, 320, 286, 254, 226, 214, 190, 160, 142, 128, 106, 84, 72, 54];
@@ -31,6 +32,8 @@ class Pulse {
   vol() { return this.cvol ? this.V : this.decay; }
   active() { return this.len > 0 && !this.muted() && this.vol() > 0; }
   level() { return this.len > 0 && !this.muted() && DUTY[this.duty][this.step] ? this.vol() : 0; }
+  // the declick's centre, as [its high level, the share of the time it is high] while it sounds (null: silent, level 0)
+  mean() { return this.active() ? [this.vol(), DUTYM[this.duty]] : null; }
   clock() { this.step = (this.step + 1) & 7; }
   lazy(n) { this.step = (this.step + n) & 7; }
   setTimer(v) { this.timer = v; this.per = (v + 1) * 2; }
@@ -58,6 +61,7 @@ class Noise {
   vol() { return this.cvol ? this.V : this.decay; }
   active() { return this.len > 0 && this.vol() > 0; }
   level() { return this.len > 0 && !(this.lfsr & 1) ? this.vol() : 0; }
+  mean() { return this.active() ? [this.vol(), 0.5] : null; }
   clock() { const fb = (this.lfsr & 1) ^ ((this.lfsr >> (this.mode ? 6 : 1)) & 1); this.lfsr = (this.lfsr >> 1) | (fb << 14); }
   lazy() {}
   quarter() { Pulse.prototype.quarter.call(this); }
@@ -97,7 +101,16 @@ class APU {
     const m = this.mute, L = this.lv;
     const p = (m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1]);
     const tnd = (m & 4 ? 0 : L[2]) / 8227 + (m & 8 ? 0 : L[3]) / 12241 + (m & 16 ? 0 : L[4]) / 22638;
-    return (p > 0 ? 95.88 / (8128 / p + 100) : 0) + (tnd > 0 ? 159.79 / (1 / tnd + 100) : 0);
+    let o = (p > 0 ? 95.88 / (8128 / p + 100) : 0) + (tnd > 0 ? 159.79 / (1 / tnd + 100) : 0);
+    if (this.dc) {   // the declick (Renderer.setDeclick): what the pulses and the noise give on average, through the same curves, taken off
+      const FP = x => x > 0 ? 95.88 / (8128 / x + 100) : 0, FT = x => x > 0 ? 159.79 / (1 / x + 100) : 0;
+      const a = m & 1 ? 0 : this.p1.mean(), b = m & 2 ? 0 : this.p2.mean();   // [high, its share]
+      const pa = a ? a[1] : 0, pb = b ? b[1] : 0, ha = a ? a[0] : 0, hb = b ? b[0] : 0;
+      o -= pa * pb * FP(ha + hb) + pa * (1 - pb) * FP(ha) + (1 - pa) * pb * FP(hb);
+      const nm = m & 8 ? 0 : this.noi.mean();
+      if (nm) { const r = (m & 4 ? 0 : L[2]) / 8227 + (m & 16 ? 0 : L[4]) / 22638; o -= nm[1] * (FT(r + nm[0] / 12241) - FT(r)); }   // the noise's share over the triangle and DPCM as they stand
+    }
+    return o;
   }
   emit(t) {
     for (let i = 0; i < 5; i++) this.lv[i] = this.ch[i].level();

@@ -70,7 +70,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, master: this.P.master }; }
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, master: this.P.master, declick: this.P.declick }; }
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -853,7 +853,10 @@ class App {
     const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
     const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
     stg.append(h('span', '', T('stage')), ss);
-    B.append(gh, rq, stg);
+    // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
+    const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
+    dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
+    B.append(gh, rq, dk, stg);
   }
   setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
   // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)

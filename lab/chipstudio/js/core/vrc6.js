@@ -15,6 +15,7 @@ class VPulse {
   reset() { this.duty = 0; this.mode = false; this.V = 0; this.timer = 0; this.en = false; this.step = 15; this.per = 1; this.next = 0; this.act = false; this.sh = 0; }
   active() { return this.en && this.V > 0 && !this.mode; }
   level() { if (!this.en) return 0; if (this.mode) return this.V; return this.step <= this.duty ? this.V : 0; }
+  mean() { return this.active() ? this.V * (this.duty + 1) / 16 : this.level(); }   // the declick's centre
   clock() { this.step = (this.step + 15) & 15; }   // counts down
   lazy(n) { if (this.en) this.step = (this.step - n % 16 + 16) & 15; }
 }
@@ -23,6 +24,8 @@ class Saw {
   reset() { this.rate = 0; this.timer = 0; this.en = false; this.acc = 0; this.k = 0; this.per = 1; this.next = 0; this.act = false; }
   active() { return this.en; }
   level() { return this.en ? this.acc >> 3 : 0; }
+  // the declick's centre: the ramp's 14 clocks hold 0, r, 2r … 6r twice each
+  mean() { if (!this.en || !this.rate) return this.level(); let m = 0; for (let j = 0; j < 7; j++) m += ((j * this.rate) & 255) >> 3; return m / 7; }
   clock() { this.k++; if (this.k >= 14) { this.k = 0; this.acc = 0; } else if (!(this.k & 1)) this.acc = (this.acc + this.rate) & 255; }
   lazy(n) { if (!this.en) return; for (let i = 0; i < n % 14; i++) this.clock(); }
 }
@@ -34,7 +37,8 @@ class VRC6 {
   emit(t) {
     const L = this.lv, m = this.mute;
     for (let i = 0; i < 3; i++) L[i] = this.ch[i].level();
-    const o = ((m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1]) + (m & 4 ? 0 : L[2])) * K;
+    let o = ((m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1]) + (m & 4 ? 0 : L[2])) * K;
+    if (this.dc) o -= ((m & 1 ? 0 : this.p1.mean()) + (m & 2 ? 0 : this.p2.mean()) + (m & 4 ? 0 : this.saw.mean())) * K;   // the declick
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   refresh(t) { for (const c of this.ch) { const a = c.active() && !this.halt; if (a && !c.act) wake(c, t); c.act = a; } }

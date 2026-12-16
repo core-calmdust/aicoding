@@ -19,6 +19,7 @@ CS.MSX_CLOCK = 3579545;
 /* ---------------- PSG (AY-3-8910) ---------------- */
 const DAC = [0, 0.00999465934234, 0.0144502937362, 0.0210574502174, 0.0307011520562, 0.0455481803616, 0.0644998855573, 0.107362478065,
   0.126588845655, 0.20498970016, 0.292210269322, 0.372838941024, 0.492530708782, 0.635324635691, 0.805584802014, 1.0];
+const DAC_AVG = DAC.reduce((a, b) => a + b) / 16;
 const K_PSG = 95.88 / (8128 / 15 + 100);   // a channel at full volume ≈ a full 2A03 square
 class AYPSG {
   constructor(bus) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(3); this.reset(); }
@@ -39,9 +40,17 @@ class AYPSG {
     if (!(tone && noise)) return 0;
     return DAC[v & 16 ? this.envLevel() : v & 15];
   }
+  /* the declick's centre for a channel: its level averaged over the tone / noise (each high half the time); a
+     repeating envelope at its ramp's average. With neither tone nor noise let through the level is the sound itself
+     (the volume / envelope as a waveform), so it is left as it is. */
+  mean(k) {
+    const r7 = this.reg[7], v = this.reg[8 + k], f = (r7 >> k & 1 ? 1 : 0.5) * (r7 >> (k + 3) & 1 ? 1 : 0.5);
+    if (!(v & 16)) return f === 1 ? 0 : DAC[v & 15] * f;
+    const sh = this.reg[13]; const rep = !this.ehold && (sh & 8) && !(sh & 1); return rep ? f * DAC_AVG : f === 1 ? 0 : f * DAC[this.envLevel()];
+  }
   emit(t) {
     let o = 0; const m = this.mute;
-    for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += L; }
+    for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += this.dc ? L - this.mean(k) : L; }
     o *= K_PSG; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the counters move every 8 cycles: tone half-period 8 × P, noise 16 × P, an envelope step 16 × P
@@ -76,7 +85,7 @@ const K_SCC = (95.88 / (8128 / 15 + 100)) / 255;   // a full-swing wave at volum
 class SCC {
   constructor(bus) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(5); this.reset(); }
   reset() {
-    this.wave = new Int8Array(128); this.freq = new Uint16Array(5); this.vol = new Uint8Array(5); this.keys = 0;
+    this.wave = new Int8Array(128); this.wm = [null, null, null, null]; this.freq = new Uint16Array(5); this.vol = new Uint8Array(5); this.keys = 0;
     this.idx = new Uint8Array(5); this.nx = new Float64Array(5); this.out = 0; this.lv.fill(0);
   }
   per(k) { return ((this.freq[k] & 0xFFF) + 1) / 2; }   // in 1.79 MHz cycles: the chip steps every period + 1 of its 3.58 MHz
@@ -86,9 +95,15 @@ class SCC {
     for (let k = 0; k < 5; k++) {
       if (!(this.keys >> k & 1)) { this.lv[k] = 0; continue; }
       const s = this.sample(k) * this.vol[k] / 15; this.lv[k] = Math.abs(s) / 128;
-      if (!(m >> k & 1)) o += s;
+      if (!(m >> k & 1)) o += this.dc && this.live(k) ? s - this.wmean(k) * this.vol[k] / 15 : this.dc ? 0 : s;   // the declick: the wave's mean off (a channel that stands holds its level: nothing)
     }
     o *= K_SCC; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+  }
+  // the declick's centre: a wave's average (cached until its RAM is written; 4 and 5 share one)
+  wmean(k) {
+    const w = k < 4 ? k : 3;
+    if (this.wm[w] == null) { let m = 0; for (let j = 0; j < 32; j++) m += this.wave[w * 32 + j]; this.wm[w] = m / 32; }
+    return this.wm[w];
   }
   // a channel below period 9 plays nothing on the chip (too fast for it)
   live(k) { return (this.keys >> k & 1) && this.freq[k] >= 9; }
@@ -103,7 +118,7 @@ class SCC {
   // a write into the chip's $9800 window (a: 00-8F)
   writeReg(a, v, t) {
     this.run(t);
-    if (a < 0x80) this.wave[a] = (v << 24) >> 24;
+    if (a < 0x80) { this.wave[a] = (v << 24) >> 24; this.wm[a >> 5] = null; }
     else if (a < 0x8A) {
       const k = (a - 0x80) >> 1;
       this.freq[k] = a & 1 ? (this.freq[k] & 0xFF) | ((v & 15) << 8) : (this.freq[k] & 0xF00) | v;

@@ -12,7 +12,7 @@ const K = 4 * (95.88 / (8128 / 15 + 100)) / (15 * 15);
 
 class N163 {
   constructor(bus) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(8); this.reset(); }
-  reset() { this.ram = new Uint8Array(128); this.adr = 0; this.inc = false; this.next = 0; this.cur = 0; this.out = 0; this.chl = new Float32Array(8); this.lv.fill(0); }
+  reset() { this.ram = new Uint8Array(128); this.adr = 0; this.inc = false; this.next = 0; this.cur = 0; this.out = 0; this.chl = new Float32Array(8); this.chm = new Float32Array(8); this.gen = 0; this.cache = []; for (let k = 0; k < 8; k++) this.cache.push({ o: -1, L: 0, g: -1, m: 0 }); this.lv.fill(0); }
   count() { return ((this.ram[0x7F] >> 4) & 7) + 1; }
   // channel k (0 = the first, registers at $78) one update: phase += frequency, the sample it now points at
   step(k) {
@@ -23,10 +23,15 @@ class N163 {
     R[b + 1] = ph & 255; R[b + 3] = (ph >> 8) & 255; R[b + 5] = (ph >> 16) & 255;
     const a = (R[b + 6] + (ph >> 16)) & 255, s = (R[a >> 1] >> ((a & 1) << 2)) & 15;
     this.chl[k] = (s - 8) * (R[b + 7] & 15);
+    if (this.dc) {   // the declick's centre: the channel's wave averaged (cached until the wave RAM or its place changes); stopped, its level now
+      const o = R[b + 6], C = this.cache[k];
+      if (C.o !== o || C.L !== L || C.g !== this.gen) { let m = 0; for (let j = 0; j < L; j++) { const q = (o + j) & 255; m += (R[q >> 1] >> ((q & 1) << 2)) & 15; } C.o = o; C.L = L; C.g = this.gen; C.m = m / L - 8; }
+      this.chm[k] = f ? C.m * (R[b + 7] & 15) : this.chl[k];
+    }
   }
   emit(t) {
     const n = this.count(), m = this.mute; let sum = 0;
-    for (let k = 0; k < n; k++) { this.lv[k] = Math.abs(this.chl[k]) / 120; if (!(m >> k & 1)) sum += this.chl[k]; }
+    for (let k = 0; k < n; k++) { this.lv[k] = Math.abs(this.chl[k]) / 120; if (!(m >> k & 1)) sum += this.dc ? this.chl[k] - this.chm[k] : this.chl[k]; }
     for (let k = n; k < 8; k++) this.lv[k] = 0;
     const o = sum / n * K;
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
@@ -41,9 +46,9 @@ class N163 {
   write(a, v, t) {
     this.run(t);
     if (a === 0xF800) { this.adr = v & 0x7F; this.inc = !!(v & 0x80); }
-    else if (a === 0x4800) { this.ram[this.adr] = v; if (this.inc) this.adr = (this.adr + 1) & 0x7F; }
+    else if (a === 0x4800) { if (this.adr < 0x40) this.gen++; this.ram[this.adr] = v; if (this.inc) this.adr = (this.adr + 1) & 0x7F; }
   }
-  writeRam(r, v, t) { this.run(t); this.ram[r & 0x7F] = v; }
+  writeRam(r, v, t) { this.run(t); if ((r & 0x7F) < 0x40) this.gen++; this.ram[r & 0x7F] = v; }
   end(len) { this.run(len); this.next -= len; }
 }
 CS.N163 = N163;

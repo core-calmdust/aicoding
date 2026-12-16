@@ -8,6 +8,7 @@
 'use strict';
 const CS = G.CS || (G.CS = {});
 const LV = new Float32Array(32); for (let i = 1; i < 32; i++) LV[i] = Math.pow(10, -(31 - i) * 1.5 / 20);
+const LV_AVG = LV.reduce((a, b) => a + b) / 32;
 const K = 2.0 * (95.88 / (8128 / 15 + 100));
 
 class S5B {
@@ -31,9 +32,15 @@ class S5B {
     const L = v & 16 ? this.envLevel() : (v & 15 ? (v & 15) * 2 + 1 : 0);
     return LV[L];
   }
+  // the declick's centre (as the MSX's PSG, msx.js AYPSG.mean)
+  mean(k) {
+    const r7 = this.reg[7], v = this.reg[8 + k], f = (r7 >> k & 1 ? 1 : 0.5) * (r7 >> (k + 3) & 1 ? 1 : 0.5);
+    if (!(v & 16)) return f === 1 ? 0 : LV[v & 15 ? (v & 15) * 2 + 1 : 0] * f;
+    const sh = this.reg[13]; const rep = !this.ehold && (sh & 8) && !(sh & 1); return rep ? f * LV_AVG : f === 1 ? 0 : f * LV[this.envLevel()];
+  }
   emit(t) {
     let o = 0; const m = this.mute;
-    for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += L; }
+    for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += this.dc ? L - this.mean(k) : L; }
     o *= K; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the generators move every 16 CPU cycles (tone: half-period 16 × P; noise: 32 × P; envelope step: 16 × P)

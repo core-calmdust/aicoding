@@ -84,6 +84,7 @@ for (const hw of ['gb', 'pce', 'msx']) for (const loop of [0, -1]) {
   for (const id of H.ids) {
     const q = song(hw, loop), qs = q.songs[0]; for (const k in qs.tracks) if (k !== id) delete qs.tracks[k];
     const P = play(hw, CS.vgm.render(q, qs), loop >= 0 ? 44100 * 2 : 0);
+    q.declick = false;   // (the VGM holds the chips' own output: compared without the declick)
     const r = new CS.Renderer(44100, 1024); r.setProject(q); r.setStage(CS.HW[hw].stages[0]); const [Lr, Rr] = r.renderSong2(CS.compile(q, qs), P.L.length / 44100);
     errs.push(id + ' ' + Math.max(env(P.L, Lr), env(P.R, Rr)).toFixed(3) + (loop >= 0 && id === H.ids[0] ? ' (loop ' + P.loops + '×)' : ''));
   }
