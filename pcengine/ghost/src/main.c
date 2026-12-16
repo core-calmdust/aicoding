@@ -41,18 +41,7 @@ extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(
 __attribute__((noinline)) void far(u8 bank, void (*f)(void)) { u8 s = get4(); set4(bank); f(); set4(s); }
 
 u8 tmr_last;
-extern volatile u8 snd_tk;               /* sndrv.s: +1 at every timer interrupt (58 counts) */
-static u8 tm_k, tm_c;
-static u8 tnow(u8 *k) { u8 a, c; do { a = snd_tk; c = TMR_CNT & 0x7F; } while (a != snd_tk); *k = a; return c; }
-void tmr_start(void) { tm_c = tnow(&tm_k); tmr_last = 0; }
-u8 spent(void) {
-  u8 k, c = tnow(&k), n = k - tm_k;
-  if (n > 2) return tmr_last = 127;
-  s16 v = (s16)(n == 0 ? 0 : n == 1 ? 58 : 116) + (s16)tm_c - (s16)c;   /* (the counter counts down from 57) */
-  if (v > 127) v = 127;
-  if (v < (s16)tmr_last) v = tmr_last;   /* (the counter went round while its interrupt waited) */
-  return tmr_last = (u8)v;
-}
+/* tmr_start(), spent(): sndrv.s (the time from the sound interrupt's count and the timer's counter) */
 static void wait_vbl(void) { u8 f = vbl_count; while (f == vbl_count) ; }
 
 /* colours to the VCE from ROM (bank, offset), at colour `at`; the interrupt also writes the VCE: none meanwhile */
@@ -148,6 +137,7 @@ static void stage_load(u8 n) {
   lvl_speeds(S.round, S.gm == 1);
   far(3, play_start1);
   bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
+  camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
   hud_t0 = bg_tiles_end();
   bm_tile0 = hud_t0 + 120;
   spr_init(hud_t0 + 122);
@@ -213,6 +203,13 @@ int main(void) {
     }
     if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = 50000; stage_load(S.stage); continue; }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
+    if ((u16)(cx + XOFF - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,
+                                                    the screen off meanwhile (about a third of a second; streamed a column a
+                                                    frame, the old world would show through for most of a second) */
+      vdc_cr = 0; vreg(5, 0);
+      bg_init((u16)(cx + XOFF), (u16)cy);
+      vdc_cr = 0x00CC; vreg(5, vdc_cr);
+    }
     camx = (u16)(cx + XOFF); camy = (u16)cy;
     bg_update((u16)(cx + XOFF), (u16)cy);
     if (S.mode != M_CLEAR || S.t < 60) far(12, beam_step);   /* (at the station: off, its tiles back, before the ticket takes palette 11) */

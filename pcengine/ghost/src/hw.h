@@ -19,8 +19,8 @@ typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16
 #define TMR_CNT  (*(volatile u8 *)0x0C00)
 #define TMR_CTL  (*(volatile u8 *)0x0C01)
 extern u8 tmr_last;
-void tmr_start(void);   /* main.c */
-u8 spent(void);   /* main.c (at most 127) */
+void tmr_start(void);   /* sndrv.s */
+u8 spent(void);   /* sndrv.s (at most 127) */
 extern volatile u8 vdc_ar;               /* the register the main code selected (the IRQ puts it back) */
 static inline void vsel(u8 r) { vdc_ar = r; VDC_AR = r; }
 static inline void vw(u16 v) { VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8); }

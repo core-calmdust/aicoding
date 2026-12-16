@@ -90,6 +90,58 @@ irq_timer:
   pla
   rti
 
+; ---------------------------------------------------------------- the main loop's clock (fixed bank; hw.h)
+; spent(): timer counts (1024 cycles) since tmr_start(), from this interrupt's count and the counter (57 down to 0),
+; at most 127, never less than the last answer (the counter can go round while its interrupt waits)
+.section .zp.bss,"aw",@nobits
+tm_k: .zero 1
+tm_c: .zero 1
+tm_t: .zero 1
+.section .text.spent,"ax",@progbits
+.global tmr_start
+tmr_start:
+1: lda snd_tk
+  ldx $0C00
+  cmp snd_tk
+  bne 1b
+  sta tm_k
+  txa
+  and #$7F
+  sta tm_c
+  stz tmr_last
+  rts
+.global spent
+spent:
+1: lda snd_tk
+  ldx $0C00
+  cmp snd_tk
+  bne 1b
+  sec
+  sbc tm_k
+  cmp #3
+  bcs 8f
+  tay
+  txa
+  and #$7F
+  sta tm_t
+  lda N58,y
+  clc
+  adc tm_c
+  sec
+  sbc tm_t
+  bcc 7f                         ; (below 0: the counter went round first)
+  bmi 8f
+  cmp tmr_last
+  bcc 7f
+  sta tmr_last
+  rts
+7: lda tmr_last
+  rts
+8: lda #127
+  sta tmr_last
+  rts
+N58: .byte 0, 58, 116
+
 .section .rom_bank10,"ax",@progbits
 BASE15: .byte 0, 15, 30, 45, 60, 75, 90, 105, 120, 0, 0, 0
 CHSFX: .byte 10, 9, 11           ; channels 3, 4, 5: the effect streams that take them
