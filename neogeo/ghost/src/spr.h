@@ -8,7 +8,10 @@
 #define SF_V   2     /* mirror top-bottom */
 #define SF_PRI 4     /* (Mega Drive priority: nothing to do here) */
 #define SPR_BG0  1
-#define SPR_DYN0 85   /* (sprites 1..84: the layers, layer.c) */
+#define SPR_AMB0 64   /* sprites 64..111: the backdrop's own movers (spr_amb), between the near strip and the rails */
+#define SPR_NAMB 48
+#define SPR_RAIL0 112 /* sprites 1..63: the far strip, the moon, the near strip; 112..132: the rails (layer.c) */
+#define SPR_DYN0 133
 #define SPR_TOP  380
 #define MAX_COLS (SPR_TOP - SPR_DYN0 + 1)
 typedef struct { const u16 *e; u16 t0; s16 x, y; u8 n, fl, pal, pad; u16 pad2; } SprCol;   /* e NULL: one tile t0 */
@@ -30,6 +33,7 @@ s16 spr_text(const char *s, s16 x, s16 y, u8 pal, u8 align, u8 sc, u8 shadow);
 u16 spr_count(void);
 void spr_pad(u16 n);
 void spr_hold(u8 id, u16 b);       /* pad columns b.. to the most this block (id 0..7) held lately */              /* blank columns up to n (keeps the sprite numbers of what is drawn next) */
+void spr_amb(u16 b);               /* the list's columns b.. go behind the rails instead (the backdrop's movers) */
 void spr_upload(void);            /* in the V-blank */
 void spr_col(const u16 *e, u8 n, s16 x, s16 y);   /* a layer's column: always one sprite (blank when empty) */
 #endif

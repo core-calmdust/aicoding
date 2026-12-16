@@ -9,11 +9,14 @@ s16 spr_dx, spr_dy;
 static u16 up_n, up_last;   /* columns of the list being shown, and how many the screen held before */
 static SprCol *up_cols = cols_b;
 static volatile u8 up_ready;
+/* the backdrop's movers (spr_amb): a short list of their own, in sprites SPR_AMB0.. behind the rails */
+static SprCol amb_a[SPR_NAMB], amb_b[SPR_NAMB], *amb_cols = amb_a, *amb_up = amb_b;
+static u16 amb_n, amb_upn, amb_last;
 
 void spr_init(void) { spr_ncol = 0; up_ready = 0; }
 static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) */
 static u16 spr_frames;
-void spr_begin(void) { spr_ncol = 0; cu_on = 0; spr_frames++; }
+void spr_begin(void) { spr_ncol = 0; amb_n = 0; cu_on = 0; spr_frames++; }
 void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1) { cu_x0 = x0; cu_y0 = y0; cu_x1 = x1; cu_y1 = y1; cu_on = 1; }
 u16 spr_count(void) { return spr_ncol; }
 /* blank columns (below the screen) up to n: the layers after keep their sprite numbers while what is in front of them
@@ -43,7 +46,9 @@ void spr_end(void) {
   SprCol *t;
   while (up_ready) { }   /* (the last list has not gone up yet: wait_vblank does this anyway) */
   t = up_cols; up_cols = spr_cols; spr_cols = t;
-  up_n = spr_ncol; spr_ncol = 0; up_ready = 1;
+  up_n = spr_ncol; spr_ncol = 0;
+  t = amb_up; amb_up = amb_cols; amb_cols = t; amb_upn = amb_n; amb_n = 0;
+  up_ready = 1;
 }
 static inline SprCol *col_new(void) { return spr_ncol < MAX_COLS ? &spr_cols[spr_ncol++] : 0; }
 /* a frame's columns into the list: spra.s does the plain case (unmirrored, no cut-out) and comes here for the rest */
@@ -104,13 +109,24 @@ s16 spr_text(const char *s, s16 x, s16 y, u8 pal, u8 align, u8 sc, u8 shadow) {
    it held the frame before: most of the screen (the HUD, the stage's actors standing still or walking the same frame)
    costs only its position. */
 const u16 *spr_ce[MAX_COLS]; u32 spr_ck[MAX_COLS], spr_cp[MAX_COLS];   /* what each sprite holds, and where (spra.s) */
-void spr_put(const SprCol *cols, u16 n, u16 m);
+const u16 *amb_ce[SPR_NAMB]; u32 amb_ck[SPR_NAMB], amb_cp[SPR_NAMB];
+typedef struct { u16 top, pad; const void *ce, *ck, *cp; } PutCtx;   /* the list's front sprite, its caches (spra.s) */
+static const PutCtx put_main = { SPR_TOP, 0, spr_ce, spr_ck, spr_cp }, put_amb = { SPR_AMB0 + SPR_NAMB - 1, 0, amb_ce, amb_ck, amb_cp };
+void spr_put(const SprCol *cols, u16 n, u16 m, const PutCtx *c);
+void spr_amb(u16 b) {
+  u16 n = spr_ncol - b; u32 *o, *i;
+  if (n > SPR_NAMB - amb_n) n = SPR_NAMB - amb_n;
+  o = (u32 *)(amb_cols + amb_n); i = (u32 *)(spr_cols + b); amb_n += n; spr_ncol = b;
+  n <<= 2; while (n--) *o++ = *i++;
+}
 void spr_upload(void) {
   u16 n;
   if (!up_ready) return;
   n = up_n;
-  spr_put(up_cols, n, up_last > n ? up_last : n);
-  up_last = n; up_ready = 0;
+  spr_put(up_cols, n, up_last > n ? up_last : n, &put_main);
+  up_last = n;
+  n = amb_upn; spr_put(amb_up, n, amb_last > n ? amb_last : n, &put_amb); amb_last = n;
+  up_ready = 0;
 }
 
 

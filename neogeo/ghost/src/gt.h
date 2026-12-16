@@ -138,6 +138,9 @@ u8 blink_at(u16 f);
 void tally(void);
 s16 par_sec(void);
 u8 all_tk(void);
+/* amb.c */
+void amb_draw(void);
+extern u8 amb_flash;
 u8 tier_n(u8 i);
 u8 wk_of(u8 gk);
 fx spd(void);

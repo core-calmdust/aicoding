@@ -354,6 +354,59 @@ function pageCaptures(which) {
       for (let k = 0; k < 16; k++) cap(`mh_wheel_${k}`, 32, 32, -16, -16, g => wheel.call(T({ frame: 3 * k / 16 * Math.PI / 2 }), g, MB(), 0, 0, -90, 0, 1, 0, 96));
     }
   }
+  if (which === 'amb') {
+    // the backdrop's movers (src/amb.c, game.js drawAmbient): drawn by the browser's own lines, frame by frame
+    const hsh = GT.hsh;
+    // fireworks over the bay (pier): the burst in raw indices (3 its colour, 4 the second colour, 5 white), coloured by
+    // the palette it is drawn in (FWPAL0 + colour); u = t - 26 in steps of 2; big or not
+    for (const big of [0, 1]) for (let u = 0; u < 64; u += 2) {
+      cap(`fw${big}_${u >> 1}`, 128, 128, -64, -64, g => {
+        const col = 'p', col2 = 'q', x = 0, y = 0, r = Math.min(big ? 40 : 28, u * (big ? 1.8 : 1.4)), fade = u > 40 ? (u - 40) / 24 : 0, nn = big ? 28 : 18;
+        glow(g, x, y, (big ? 46 : 34) + u * 0.3, col, 0.5 * Math.max(0, 1 - u / 40) ** 2); if (u < 6) glow(g, x, y, 18 - u * 2, '7', 0.7);
+        for (let i = 0; i < nn; i++) { const a = i / nn * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r + u * u * 0.004 * 3; if (fade > 0 && hsh(i, u) < fade) continue; R(g, Math.round(px), Math.round(py), 2, 2, u < 30 ? col : col2); if (u < 34) R(g, Math.round(x + Math.cos(a) * r * 0.82), Math.round(y + Math.sin(a) * r * 0.82 + u * u * 0.01), 1, 1, col); R(g, Math.round(x + Math.cos(a) * r * 0.6), Math.round(y + Math.sin(a) * r * 0.6 + u * u * 0.006), 1, 1, u < 20 ? '7' : col); }
+      }, 'pidx');
+      // its reflection in the sea: the dots half as tall, upside down (origin: where the burst's centre falls)
+      cap(`fwm${big}_${u >> 1}`, 128, 64, -64, -32, g => {
+        const r = Math.min(big ? 40 : 28, u * (big ? 1.8 : 1.4)), fade = u > 40 ? (u - 40) / 24 : 0, nn = big ? 28 : 18;
+        for (let i = 0; i < nn; i++) { const a = i / nn * Math.PI * 2, px = Math.cos(a) * r, py = Math.sin(a) * r + u * u * 0.004 * 3; if (fade > 0 && hsh(i, u) < fade) continue; if ((u + i) % 3) R(g, Math.round(px), Math.round(-py * 0.5), 2, 1, 'q'); }
+      }, 'pidx');
+    }
+    // the rocket going up: its head and five sparks behind, v px a frame (origin: the head)
+    for (const [vi, v] of [[0, 2.5], [1, 3.5], [2, 4.5]]) for (let t = 0; t < 26; t++) cap(`fwr${vi}_${t}`, 16, 48, -8, -4, g => { const hx = Math.round(Math.sin(t / 3)); for (let i = 0; i < 6; i++) if (t - i >= 0) R(g, Math.round(Math.sin((t - i) / 3)) - hx, Math.round(i * v), 1, 2, i ? 'n' : 'l'); });
+    // the parade's fireworks (the bonus run): a line of sparks going up, the burst (t 24..79, steps of 2)
+    for (let t = 0; t < 24; t++) cap(`fbr_${t}`, 16, 80, -8, -72, g => { for (let i = 0; i < t; i += 3) R(g, 0, 70 - i * 3 - 70, 1, 2, '8'); });
+    for (let t = 24; t < 80; t += 2) cap(`fb_${(t - 24) >> 1}`, 80, 80, -40, -40, g => {
+      const col = 'p', r = Math.min(22, (t - 24) * 1.2), a = 1 - Math.max(0, t - 56) / 24;
+      glow(g, 0, 0, 30, col, 0.4 * Math.max(0, 1 - (t - 24) / 50) ** 2); g.globalAlpha = a;
+      for (let i = 0; i < 14; i++) { const an = i / 14 * Math.PI * 2; R(g, Math.cos(an) * r, Math.sin(an) * r + (t - 24) * 0.1, 2, 2, col); R(g, Math.cos(an) * r * 0.6, Math.sin(an) * r * 0.6, 1, 1, '7'); } g.globalAlpha = 1;
+    }, 'pidx');
+    // shooting stars (stars): the streak at step t (origin: its head)
+    for (let t = 0; t < 26; t++) cap(`sst_${t}`, 64, 32, -56, -24, g => { const hx = Math.round(t * 4.2), hy = Math.round(t * 1.6); for (let i = 0; i < 12; i++) { const tt = t - i * 0.7; if (tt < 0) break; R(g, Math.round(tt * 4.2) - hx, Math.round(tt * 1.6) - hy, 1, 1, i < 2 ? '7' : i < 5 ? '6' : '4'); } });
+    // crows: crossing the moon over the graveyard (wings up, down), and over the manor
+    for (const up of [0, 1]) cap(`crowg_${up}`, 16, 16, -8, -8, g => { R(g, -2, 0, 5, 2, '0'); R(g, -4, 0, 2, 1, '0'); line(g, 0, 0, 3, up ? -4 : 3, '0'); line(g, 0, 0, -2, up ? -4 : 3, '0'); R(g, 3, 0, 2, 1, '0'); });
+    for (const w of [0, 1]) cap(`crowm_${w}`, 16, 16, -8, -8, g => { R(g, 0, 0, 4, 2, '0'); R(g, -1, 0, 1, 1, '0'); R(g, 1, -1 - w * 2 + 1, 2, 1, '0'); R(g, 2, -2 + w * 2, 3, 1, '0'); R(g, -3, 1 - w, 3, 1, '0'); });
+    // fireflies over the reeds (lake): the glow at 8 strengths
+    for (let k = 1; k <= 8; k++) cap(`ffly_${k - 1}`, 16, 16, -8, -8, g => { glow(g, 0, 0, 6, 'g', 0.55 * k / 8); R(g, 0, 0, 1, 1, 'l'); });
+    // swan boats (lake): each of the three, 80 steps of 2 frames (each wave a whole number of times round in 160)
+    { const P = 160; let src = G.drawSwanBoat.toString().replace(/^drawSwanBoat\s*\(/, 'function (');
+      src = src.replace(/f \/ (\d+)/g, (m, k) => `window.__w(${k})`);
+      const swan = GT.ev('(' + src + ')');
+      window.__w = k => window.__F / P * Math.PI * 2 * Math.max(1, Math.round(P / (Math.PI * 2 * k)));
+      for (let k = 0; k < 3; k++) for (let s = 0; s < 80; s++) cap(`swan${k}_${s}`, 48, 48, -24, -32, g => { window.__F = s * 2; swan.call(G, g, 0, 0, k, s * 2); });
+    }
+    // will-o'-the-wisps (grave): the tail's lean (5) × the flicker
+    for (const fl of [0, 1]) for (let s = 0; s < 5; s++) cap(`wisp_${fl * 5 + s}`, 32, 32, -16, -16, g => { const sn = (s - 2) / 2;
+      for (let t = 1; t < 5; t++) R(g, Math.round(-sn * t), Math.round(t * 2), 1, 1, t < 3 ? 'C' : 'i');
+      glow(g, 0, 0, fl ? 13 : 11, 'C', 0.45); glow(g, 0, 0, 5, 'B', 0.5); disc(g, 0, 0, fl ? 3 : 2, 'i'); disc(g, 0, -1, 2, 'C'); R(g, 0, -(fl ? 4 : 3), 1, 2, 'B'); R(g, 0, -1, 1, 1, '7'); });
+    // lightning: the storm's (deep in the far clouds: its shape from lx mod 11), the manor's (8 shapes, white then pale)
+    for (let v = 0; v < 11; v++) cap(`bolts_${v}`, 96, 112, -48, 0, g => { let bx = 0, by = 0; for (let k = 0; k < 8; k++) { const nx = bx + ((k * 13 + v) % 11) - 5, ny = by + 12; line(g, bx, by, nx, ny, '6'); bx = nx; by = ny; } });
+    for (const c of ['7', '6']) for (let v = 0; v < 8; v++) cap(`boltm${c === '7' ? 0 : 1}_${v}`, 128, 112, -64, 0, g => { const bx = 40 + (v * 97) % 240; let x = 0, y = 0; for (let i = 0; i < 14; i++) { const nx = x + (hsh(i, bx) - 0.5) * 12, ny = y + 6; line(g, x, y, nx, ny, c); if (i === 5) { let x2 = nx, y2 = ny; for (let j = 0; j < 5; j++) { const q = x2 + 4 + hsh(j, bx + 1) * 5; line(g, x2, y2, q, y2 + 5, '5'); x2 = q; y2 += 5; } } x = nx; y = ny; } });
+    // the portraits' eyes (halls): looking dx -1..1, dy 0..1; a pair or one
+    for (const sep of [8, 0]) for (let dy = 0; dy < 2; dy++) for (let dx = -1; dx <= 1; dx++) cap(`peye${sep ? 0 : 1}_${dy * 3 + dx + 1}`, 16, 16, -4, -4, g => { for (const ex of sep ? [0, sep] : [0]) { R(g, ex - 1, 0, 3, 2, 'D'); R(g, ex + dx, dy, 1, 1, '0'); } });
+    // the attic's round windows: rain streaming down the glass (14 steps), the lightning (fl 3, fl 1-2)
+    for (let p = 0; p < 14; p++) cap(`arain_${p}`, 32, 32, -16, -16, g => { g.fillStyle = BB.PAL['5']; for (let i = 0; i < 10; i++) { const rx = -14 + (i * 7) % 28, ry = -14 + ((p * 2 + i * 13) % 28); if (rx * rx + ry * ry < 196) g.fillRect(rx, ry, 1, 3); } });
+    for (const hi of [0, 1]) cap(`aflash_${hi}`, 96, 96, -48, -48, g => { glow(g, 0, 0, 40, '6', hi ? 0.6 : 0.4); disc(g, 0, 0, 16, hi ? '7' : '6'); R(g, -16, -1, 33, 2, '1'); R(g, -1, -16, 2, 33, '1'); });
+  }
   if (which === 'beam') {
     // the flashlight's beam: lamp at the origin, aimed q × 0.04 from -0.72, the battery in 10 steps (its length and
     // width), drawn by the browser's own beamPix into its 320×240 canvas (lamp at 160, 120) and cut out
@@ -394,12 +447,24 @@ function rampBeam(d) {
     d[o] = RAMP[bi][0]; d[o + 1] = RAMP[bi][1]; d[o + 2] = RAMP[bi][2];
   }
 }
+// a frame drawn in the stand-in colours (p, q, 7: PIDX) to raw indices 3, 4, 5 (the nearest; slots 1, 2 are the text's), cropped (mode 'idx')
+let PIDX = null;
+function toIdx(d, w, h) {
+  const ix = new Uint8Array(w * h); let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let i = 0; i < w * h; i++) { if (!d[i * 4 + 3]) continue;
+    let bi = 0, bd = Infinity; PIDX.forEach((q, k) => { const e = (d[i * 4] - q[0]) ** 2 + (d[i * 4 + 1] - q[1]) ** 2 + (d[i * 4 + 2] - q[2]) ** 2; if (e < bd) { bd = e; bi = k; } });
+    ix[i] = bi + 3; const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return { mode: 'idx', d: ix, box: x1 < 0 ? { x0: 0, y0: 0, w: 1, h: 1 } : { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+}
 async function capture(p, which) {
+  if (!PIDX) PIDX = await p.evaluate(() => ['p', 'q', '7'].map(l => BB.RGB[l]));
   const r = await p.evaluate(pageCaptures, which);
   return r.map(f => {
     const d = Buffer.from(f.d, 'base64');
     if (f.name.startsWith('beam_')) rampBeam(d);
-    ditherAlpha(d, f.w, f.h); return Object.assign(f, { d });
+    ditherAlpha(d, f.w, f.h);
+    if (f.mode === 'pidx') return Object.assign(f, toIdx(d, f.w, f.h, f.pidx));
+    return Object.assign(f, { d });
   });
 }
 module.exports = { capture, ditherAlpha };

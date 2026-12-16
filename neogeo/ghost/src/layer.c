@@ -76,11 +76,11 @@ static void lay_phase(Lay *L, u32 f) {
 }
 void layers_init(void) {
   u8 i;
-  for (i = 0; i < NL; i++) LY[i].spr0 = (u8)(SPR_BG0 + i * NS);
+  for (i = 0; i < NL; i++) LY[i].spr0 = (u8)(i < 3 ? SPR_BG0 + i * NS : SPR_RAIL0);
   cur_th = cur_ci = 0xFF; ly_ready = 0;
   /* their SCB2 (full size) once */
   REG_VRAMMOD = 1; REG_VRAMADDR = 0x8000 + SPR_BG0;
-  for (i = 0; i < NL * NS; i++) REG_VRAMRW = 0x0FFF;
+  for (i = 0; i < NL * NS + SPR_NAMB; i++) REG_VRAMRW = 0x0FFF;
 }
 /* what the V-blank writes (layers_upload, spra.s lay_put): for each layer its slots' cs, the SCB3 word of its row 0
    ((496 - y) << 7: the words wrap as the 9 bits do), the SCB4 word of slot 0 and how many columns from the left slot

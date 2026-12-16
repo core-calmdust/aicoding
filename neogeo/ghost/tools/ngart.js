@@ -156,7 +156,7 @@ function layA(g, name, L) {
   FONT = await p.evaluate(() => BB.FONT);
   { const RGB = await p.evaluate(() => BB.RGB); kcol = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2])); }
   const GA = Q.group('actors', ACTNPAL, ACTPAL0);
-  for (const w of ['cart', 'ghosts', 'world', 'shots', 'beam', 'boss']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
+  for (const w of ['cart', 'ghosts', 'world', 'shots', 'beam', 'boss', 'amb']) { const fr = await A.capture(p, w); for (const f of fr) addFrame(GA, f); console.log(w, fr.length, 'frames'); }
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
   for (let n = 2; n <= 12; n++) textFrame('chainx_' + (n - 2), 'x' + n);
@@ -262,6 +262,8 @@ function layA(g, name, L) {
   // the text palettes: ink, then black for the shadow
   const RGB = await p.evaluate(() => BB.RGB), kc = l => Q.key(Q.c5(RGB[l][0]), Q.c5(RGB[l][1]), Q.c5(RGB[l][2]));
   for (let i = 0; i < TXC.length; i++) { pw[(TXPAL0 + i) * 16 + 1] = Q.ngWord(kc(TXC[i])); pw[(TXPAL0 + i) * 16 + 2] = Q.ngWord(kc('0')); }
+  // the fireworks' colours in the same palettes' slots 3-5 (src/amb.c: FWPAL0 + j): its colour, the second, white
+  for (let j = 0; j < 7; j++) { pw[(TXPAL0 + j) * 16 + 3] = Q.ngWord(kc('pmxlCwt'[j])); pw[(TXPAL0 + j) * 16 + 4] = Q.ngWord(kc('qnzmhvs'[j])); pw[(TXPAL0 + j) * 16 + 5] = Q.ngWord(kc('7')); }
   for (let i = BGPAL0 * 16; i < 255 * 16; i++) pw[i] = 0;
   FIXPAL.forEach((w, i) => { pw[i] = w; });   // (the stage's palettes are loaded with it)
   c += `const u16 NG_PAL[4096] = {${pw.join(',')}};\n`; h += 'extern const u16 NG_PAL[4096];\n';

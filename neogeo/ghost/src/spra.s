@@ -2,7 +2,7 @@
 | gcc's code for them (with the flags the Mega Drive game needs, build.sh) cost 3-4 times this. The layouts are spr.h's
 | SprCol (16 bytes: e.l, t0.w, x.w, y.w, n.b, fl.b, pal.b, pad) and gfx.h's NgFrame (12: c0.w nc.b idx.b ox.w oy.w w.w
 | h.w) and NgCol (10: dx.w dy.w n.w e.l).
-    .equ    MAXC, 296               | MAX_COLS (spr.h)
+    .equ    MAXC, 248               | MAX_COLS (spr.h)
     .text
 
 | void spr_frame(u16 f, s16 x, s16 y, u8 fl) / spr_frame_pal(..., u8 pal): a frame's columns into the list
@@ -153,11 +153,14 @@ spr_put:
     lea     0x3C0000, %a4           | REG_VRAMADDR
     lea     2(%a4), %a3             | REG_VRAMRW
     move.w  #1, 4(%a4)              | REG_VRAMMOD
-    lea     spr_ce, %a1
-    lea     spr_ck, %a2
-    lea     spr_cp, %a6
-    move.w  #SPRTOP*64, %d2         | SCB1 of the column's sprite
-    move.w  #0x8200+SPRTOP, %d7     | its SCB3 (SCB4: + 0x200)
+    move.l  60(%sp), %a5            | the list's PutCtx: top.w pad.w ce.l ck.l cp.l
+    move.l  4(%a5), %a1
+    move.l  8(%a5), %a2
+    move.l  12(%a5), %a6
+    move.w  (%a5), %d2
+    lsl.w   #6, %d2                 | SCB1 of the column's sprite
+    move.w  (%a5), %d7
+    add.w   #0x8200, %d7            | its SCB3 (SCB4: + 0x200)
     subq.w  #1, %d6
     bmi     20f
 1:  move.l  (%a0), %d0              | e, or 0x80000000 | t0 for one tile
@@ -285,7 +288,9 @@ spr_put:
     move.w  54(%sp), %d0            | n
     sub.w   %d0, %d6                | m - n sprites to hide: SPRTOP + 1 - m .. SPRTOP - n
     ble     22f
-    move.w  #0x8200+SPRTOP+1, %d0
+    move.l  60(%sp), %a5
+    move.w  (%a5), %d0
+    add.w   #0x8200+1, %d0
     sub.w   58(%sp), %d0
     move.w  %d0, (%a4)
     subq.w  #1, %d6
@@ -301,6 +306,7 @@ spr_put:
 | (slot word cs + the layer's y word), SCB4 (from slot 0's word, 16 px a slot, back 21 columns where the strip's left
 | column is), then the queued columns (LyQ: e.l, a.w, n-1.w; 8 bytes). LyP: cs.l y7.w xw.w d.w pad.w (12 bytes).
     .globl  lay_put
+    .equ    RAIL0, 112              | SPR_RAIL0 (spr.h)
 lay_put:
     movem.l %d2-%d4/%a2-%a4, -(%sp) | (arguments 28 further)
     lea     0x3C0000, %a2
@@ -309,7 +315,10 @@ lay_put:
     move.l  28(%sp), %a4
     move.w  #0x8201, (%a2)
     moveq   #3, %d3
-1:  move.l  (%a4), %a0
+1:  tst.w   %d3
+    bne.s   11f
+    move.w  #0x8200+RAIL0, (%a2)    | (the rails: past the backdrop's movers)
+11: move.l  (%a4), %a0
     move.w  4(%a4), %d1
     moveq   #20, %d0
 2:  move.w  (%a0)+, %d2
@@ -322,7 +331,10 @@ lay_put:
     move.w  #0x8401, (%a2)
     moveq   #3, %d3
     move.w  #0x800, %d4
-3:  move.w  6(%a4), %d1
+3:  tst.w   %d3
+    bne.s   12f
+    move.w  #0x8400+RAIL0, (%a2)
+12: move.w  6(%a4), %d1
     moveq   #20, %d0
     sub.w   8(%a4), %d0             | 20 - d slots before the wrap, then d
     bmi.s   6f
