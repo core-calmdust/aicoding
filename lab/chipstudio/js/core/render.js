@@ -10,7 +10,11 @@ const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000],
   // the MD: the model 2's output (≈ 7.5 kHz) and the first model's softer one (its RC low-pass near 3.4 kHz); the SMS, the GG's speaker-less line out
   md2: [16, 0, 7600], md: [16, 0, 3390], sms: [18, 0, 12000], gg: [24, 0, 16000],
   // the OPN machines' line outputs: the PC-88's (its mixer's low-pass), the PC-98 86 board's, the AES's
-  pc88: [20, 0, 10500], pc98: [16, 0, 15500], aes: [18, 0, 14000] };
+  pc88: [20, 0, 10500], pc98: [16, 0, 15500], aes: [18, 0, 14000],
+  // the X68K's line out (its ADPCM's low-pass near the OPM's top end)
+  x68k: [16, 0, 13000],
+  // the C64's audio out (its 6581 / 8580 output stage, a gentle low-pass)
+  c64: [16, 0, 15000] };
 CS.STAGES = STAGES;
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
@@ -26,10 +30,14 @@ CS.MACHINES = {
   pc88: { clock: () => CS.CPU, make: (L, R) => new CS.OPNM('YM2203', L, R), ids: ['O1', 'O2', 'O3', 'OS1', 'OS2', 'OS3'] },
   pc98: { clock: () => CS.CPU, make: (L, R) => new CS.OPNM('YM2608', L, R), ids: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'WS1', 'WS2', 'WS3', 'WR', 'WB'] },
   aes: { clock: () => CS.CPU, make: (L, R) => new CS.OPNM('YM2610', L, R), ids: ['Z1', 'Z2', 'Z3', 'Z4', 'ZS1', 'ZS2', 'ZS3', 'ZA1', 'ZA2', 'ZA3', 'ZA4', 'ZA5', 'ZA6', 'ZB'] },
+  // the X68K (x68k.js): the OPM's eight channels, then the PCM driver's eight
+  x68k: { clock: () => CS.CPU, make: (L, R) => new CS.X68M(L, R), ids: ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8', 'XP1', 'XP2', 'XP3', 'XP4', 'XP5', 'XP6', 'XP7', 'XP8'] },
+  // the C64 (sid.js): the SID's three voices, mono
+  c64: { clock: () => CS.CPU, make: L => new CS.C64M(L), ids: ['C1', 'C2', 'C3'] },
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
-const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8 };
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
@@ -190,7 +198,7 @@ class Renderer {
   setBus(G, sfx) {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
     at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
-    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } }
+    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); }
   }
   render(out, n, off, outR) {
     off = off || 0;

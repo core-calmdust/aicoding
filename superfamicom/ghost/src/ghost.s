@@ -52,12 +52,7 @@ lx: .res 2                ; the lamp in the world (whole pixels)
 ly: .res 2
 e_p: .res 2               ; this frame's beam edge record (offset in TAB_EDGE)
 blen: .res 2
-gl_m: .res 2
-gl_k: .res 2
-gl_b: .res 2
 gl_f: .res 2
-gl_n: .res 2
-gl_mk: .res 2              ; GhostLoad: the kinds of this pass
 s_keep: .res 2             ; the pool's pieces the boss leaves alone (its popcorn's)
 ring_full: .res 8          ; per radius: the tile of its 4 full quadrants (0 = not used here)
 rs_n: .res 2
@@ -104,27 +99,9 @@ GhostLoad:
   inx
   cpx #8
   bne @z
-  ; the kinds the stage's boss makes (its popcorn) first, with their capture rings: the boss takes the rest of the
-  ; pool once the stage's own ghosts are gone (s_keep, boss.s)
-  lda st_flags
-  lsr
-  lsr
-  lsr
-  lsr
-  and #7
-  asl
-  tax
-  ldy #55
-  lda [hdr],y
-  and f:BOSS_KEEP,x
-  sta gl_mk
-  jsr KindsLoad
-  lda s_next
-  sta s_keep
-  ldy #55
-  lda [hdr],y
-  sta gl_mk
-  jsr KindsLoad
+  ; every kind of the stage, its boss's own (its popcorn) first, into the pool and past it (enemy.s GxLoad)
+  jsl GxLoad
+  AI16
   ; ghosts off
   ldx #0
 @g: stz g_st,x
@@ -135,135 +112,6 @@ GhostLoad:
   stz wi
   stz chain
   rtl
-
-; KindsLoad: the six frames of each kind in gl_mk not loaded yet, then their capture rings
-KindsLoad:
-  .a16
-  .i16
-  lda gl_mk
-  sta gl_m                   ; kinds mask
-  stz gl_k
-@k: lsr gl_m
-  bcc @nk
-  lda gl_k                   ; its six frames
-  asl
-  sta gl_b
-  asl
-  adc gl_b                   ; ×6
-  sta gl_b
-  asl
-  tax
-  lda g_tile,x
-  bne @nk                    ; (loaded)
-  stz gl_f
-@f: lda gl_b
-  clc
-  adc gl_f
-  tax
-  lda f:TAB_GFR,x
-  and #$FF
-  ldx #.loword(SPR_GHOSTS)
-  ldy #^SPR_GHOSTS
-  sty t7
-  jsl FramePtr
-  jsr StaticPut
-  pha
-  lda gl_b
-  clc
-  adc gl_f
-  asl
-  tax
-  pla
-  sta g_tile,x
-  jsl VqFlush
-  inc gl_f
-  lda gl_f
-  cmp #6
-  bne @f
-@nk: inc gl_k
-  lda gl_k
-  cmp #9
-  bne @k
-  jmp RingLoad
-
-; RingLoad: the full quadrants of each radius this stage's kinds use, 4 pieces in a row of the pool
-RingLoad:
-  .a16
-  .i16
-  lda gl_mk
-  sta gl_m
-  stz gl_k
-@k: lsr gl_m
-  bcs @kh
-  jmp @nk
-@kh:
-  lda gl_k
-  asl
-  tax
-  lda K_RING,x
-  asl
-  sta gl_b                   ; radius × 2
-  tax
-  lda ring_full,x
-  bne @nk
-  lda s_next                 ; 4 pieces in one row
-  and #7
-  cmp #5
-  bcc :+
-  lda s_next
-  ora #7
-  inc a
-  sta s_next
-: lda s_next
-  and #7
-  asl
-  sta t2
-  lda s_next
-  and #$FFF8
-  asl
-  asl
-  clc
-  adc t2
-  adc #OT_POOL
-  ldx gl_b
-  sta ring_full,x
-  sta gl_n
-  lda s_next
-  clc
-  adc #4
-  sta s_next
-  stz gl_f                   ; quadrant
-@q: lda gl_b                 ; piece ((r × 4 + q) × 6 + 5) × 128
-  asl
-  clc
-  adc gl_f
-  sta t0
-  asl
-  adc t0
-  asl
-  adc #5
-  xba
-  lsr
-  clc
-  adc #.loword(RING_PCS)
-  sta t3
-  lda gl_f
-  asl
-  clc
-  adc gl_n
-  jsr RingUp
-  jsl VqFlush
-  inc gl_f
-  lda gl_f
-  cmp #4
-  bne @q
-@nk: inc gl_k
-  lda gl_k
-  cmp #9
-  beq @kd
-  jmp @k
-@kd:
-  rts
 
 ; RingUp: A = OBJ tile, t3 = the piece's 128 bytes (bank RING_PCS) → two VRAM queue entries
 RingUp:
@@ -425,44 +273,6 @@ RingDraw:
   sta t3
   jmp SprPut
 
-; StaticPut: p0 = a frame → uploads it into the pool, A = its first tile
-StaticPut:
-  .a16
-  .i16
-  lda [p0]
-  and #$FF
-  sta gl_n
-  lda s_next
-  and #7
-  clc
-  adc gl_n
-  cmp #9
-  bcc :+
-  lda s_next                 ; would cross the double row: the next one
-  ora #7
-  inc a
-  sta s_next
-: lda s_next
-  and #7
-  asl
-  sta t2
-  lda s_next
-  and #$FFF8
-  asl
-  asl
-  clc
-  adc t2
-  clc
-  adc #OT_POOL
-  pha
-  jsl FrameUpload
-  lda s_next
-  clc
-  adc gl_n
-  sta s_next
-  pla
-  rts
-
 ; ---- waves: spawn what the camera reaches ----
 WaveStep:
   AI16
@@ -512,7 +322,8 @@ Spawn:
 : cmp #GK_IMP
   bne :+
   jmp SpImp
-: rts
+: jsl EnSpawn                ; (the others: enemy.s)
+  rts
 
 ; a free slot → X (carry clear), or carry set
 GFree:
@@ -1002,7 +813,14 @@ GhostStep:
   stz g_st,x
 : jmp @next
 @live:
-  ; the light
+  lda g_k,x                  ; the splasher under the water: nothing to light or touch yet
+  cmp #GK_SPLASH
+  bne :+
+  lda g_fix,x
+  bne :+
+  jsl EnWait
+  jmp @next
+: ; the light
   lda g_x,x
   sta t0
   lda g_y,x
@@ -1054,8 +872,7 @@ GhostStep:
   lda g_st,x
   cmp #GST_DOWN
   bne :+
-  lda #GST_MOVE
-  sta g_st,x
+  jsl EnBalLit
 : jmp @next                  ; frozen in the light: it cannot hit
 @dark:
   lda g_cap,x
@@ -1130,7 +947,7 @@ GhostStep:
   jsr Bob
   jmp @hit
 @ni: cmp #GK_IMP
-  bne @hit
+  bne @en
   lda g_st,x
   cmp #GST_SIT
   bne @hop
@@ -1156,6 +973,10 @@ GhostStep:
   adc g_y,x
   sta g_y,x
   jsr ImpLand
+  bra @hit
+@en: jsl EnMove              ; (the others: enemy.s; carry set: gone)
+  bcc @hit
+  jmp @next
 @hit:
   ; touching the cart: a miss (cartBox x −14 … +16, y −26 … −2; the ghost's r − 1)
   lda g_y,x                  ; (its y in pixels, for here and @gone)
@@ -1234,7 +1055,8 @@ GhostStep:
   cpx #MAXG*2
   beq :+
   jmp @g
-: rtl
+: jsl HzStep                 ; (the stage's hazards: enemy.s)
+  rtl
 
 ; y = by + sin(ang) × A  (sin × 256 × A fits a word; >> 2 = × 64)
 Bob:
@@ -1444,6 +1266,7 @@ GhostDraw:
   AI16
   stz rs_n
   stz rs_up
+  jsl EnDrawBegin            ; (and the hazards, in front)
   ldx #0
 @g: lda g_st,x
   bne :+
@@ -1465,6 +1288,13 @@ GhostDraw:
   clc
   adc #OBJ_TOP
   sta spr_y
+  lda g_k,x                  ; (enemy.s: the ones not seen as themselves)
+  cmp #GK_PEEK
+  bcc :+
+  jsl EnPre
+  bcc :+
+  jmp @next
+:
   ; the capture ring (in front: drawn first)
   lda g_st,x
   cmp #GST_CAUGHT
@@ -1518,7 +1348,11 @@ GhostDraw:
   tax
   lda g_tile,x
   sta spr_tile
-  lda t1
+  jsl GxOkF                  ; (its tiles there now)
+  bcs :+
+  plx
+  jmp @next
+: lda t1
   tax
   lda f:TAB_GFR,x
   and #$FF
@@ -1532,6 +1366,13 @@ GhostDraw:
   sta spr_m
   jsl DrawFrame
   plx
+  lda g_k,x                  ; behind it: its thread, its trail, its balloon, its portrait (enemy.s)
+  cmp #GK_PEEK
+  bcc @next
+  lda g_st,x
+  cmp #GST_CAUGHT
+  beq @next
+  jsl EnBack
 @next:
   inx
   inx

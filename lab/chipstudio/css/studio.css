@@ -859,3 +859,4 @@ svg.alg .md{fill:#0c1118;stroke:var(--acc2,#4fd6ff);stroke-width:1}
 .ops4 .krow.tight{grid-template-columns:repeat(2,1fr)}
 .ops4 .krow.tight.leds{gap:2px}
 select.ssg{height:20px;max-width:100%;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);font:600 11px var(--mono);padding:0 2px}
+.mod.dim .krow{opacity:.45}

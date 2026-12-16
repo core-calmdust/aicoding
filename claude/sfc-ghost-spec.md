@@ -264,7 +264,7 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds, ARCADE mode,
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), ARCADE mode,
 story, title, ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
@@ -337,8 +337,7 @@ KING CUCKOO (stage 8, bo_k 2; ClockStep / ClockDraw / CogLaunch, shots kind 3 = 
   TIME'S UP!) and the run to the station. With the light held all the time on the boss: 38 of 290 frames late with 4
   stage ghosts about, ~30 without (most of what is left: a layer column coming in on the same frame as the boss's
   heaviest draws).
-- Known (to do with the missing ghost kinds): a stage whose kinds' frames and rings pass the pool's 40 slots runs on into
-  the checkpoint's row (stage 8: two ring rows at 288 / 296), where the checkpoint's frames overwrite them.
+- (Fixed with the missing ghost kinds, §15: the pool no longer runs on into the checkpoint's row.)
 - (Found on the way, all stages: the stage card's per-line colours of its last frame wrote palette 4 over the restored
   ghosts' colours; CardEnd now puts them back again for 2 frames after, card_rp.)
 
@@ -394,3 +393,34 @@ the eye's orbs; game.js stepManor, furnLaunch, drawBoss's manor part, drawShot /
 - (Found on the way, all stages: RailOff kept its × 8 in t0, PickRail's candidate count: at a fork the count ran on
   for ever (stage 10 froze at x 1832). It keeps it on the stack now.)
 - Not done: the ending after stage 16 (the game goes on to stage 1).
+
+## 15. The other ghost kinds and the stages' hazards (src/enemy.s, tools/gx.js)
+
+All of game.js's kinds now come: the peeker, the balloon, the splasher, the comet, the sitter (frame), the dangler
+(spider), and the hazards: the cog (stage 7), the firework shell and its 7 embers (stage 11), the hand (stage 13). Their
+moves follow stepGhosts / stepShots line by line (speeds in 8.8, y in 10.6); spawnWave's screen x minus 36 (§2).
+- Pictures: drawGhost / drawShot's extras besides the face (the balloon and its string in 8 swings × lit, the comet's
+  trail per vy, the portrait, the peeker's shimmer as a checkerboard of its face, the cog's 8 turns, the hand's glow
+  dithered) are drawn by the browser itself (tools/sprites.js group 'gx', the face, text and soft glows left out); the
+  plain ones (eyes, dots, the thread, the cog's bar, the rocket, the warning line, the embers, the cracks, the hand at
+  each height) are made in gx.js. All cut into 8×8 tiles in palettes 4-7 and 3 (deduped with flips; the cog's shading
+  posterized to its 4 colours). OBJ palette 3's 9 spare colours hold the extras' own (balloon, portrait, hand); palette
+  3 is not lit by the flashlight's colour math.
+- A frame: n, n × (dx, dy, attr, tile), m. Turning frames (the cog, the hand, the splasher's ripples) carry their own m
+  tiles and go to a turning buffer (OBJ 480-495, 496-511; owned per hazard or ghost, freed when not shown a frame) when
+  they change; the stages with them keep that run (gl_dyn). The ripples are one picture per t % 45 (30 dots as sprites
+  would pass a line's 32).
+- Tiles: every kind the stage has is loaded at its start (GxLoad) into runs: the pool (128-287, the ghosts' for good),
+  then past it (390, 416-, 448-, 480-, the spare pieces of Stella's, the cart's and the arm's rows). Order (pack.js
+  GK_ORDER): the boss's own kind first (ring: pop, manor: sheet), then by the last wave, latest first, so the kinds
+  about when a boss comes are in the pool. A boss takes the runs past the pool at its start (EnBoss: what was there
+  leaves, the hazards stop); PoolSlots counts the extras as their kind's. The stage card borrows past the pool: after
+  it the same loading is played again, a kind a frame while the VRAM queue is short, sending only what is past the pool
+  (GxCardEnd / GxFrame); until then, and from the tally's first frame, what is there is not drawn (gx_hiok).
+- Draw order: the hazards, then per ghost its ring, its face, its extras (behind it). The peeker in the dark, the
+  splasher under the water and the sitter in its frame are drawn their own way (EnPre).
+- Time: the warning line is one frame; embers look for their rail every 8 frames. Stage 11 with the light held: 143
+  late frames in 3800 (100 without the shells), stage 5 as before.
+- Differs from the browser on purpose: a balloon lit as it comes down floats from there (the browser loses its by and
+  it vanishes).
+

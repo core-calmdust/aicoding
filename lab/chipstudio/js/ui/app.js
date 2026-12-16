@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -73,7 +73,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, master: this.P.master, declick: this.P.declick }; }
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, pcm: this.P.pcm, master: this.P.master, declick: this.P.declick }; }   // (pcm: the MD's DAC and the ADPCM machines' samples)
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -837,6 +837,12 @@ class App {
           ns.onchange = () => { this.editProj(() => { u.chips.YM2612 = ns.value === 'd' ? 'd' : true; if (ns.value === 'd' && !(P.pcm && P.pcm.length) && CS.pcmKit) P.pcm = CS.pcmKit(); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
           hd.append(ns);
         }
+        if (cp === 'SID' && on) {   // the SID: the first chip (6581: its bent filter, a little overdriven) or the later one (8580)
+          const ns = h('select', 'nch'); ns.title = T('sidModelH'); for (const v of ['6581', '8580']) { const o = h('option', '', v); o.value = v; ns.append(o); }
+          ns.value = u.chips.SID === '8580' ? '8580' : '6581'; ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { u.chips.SID = ns.value === '8580' ? '8580' : true; }); this.sendChips(); };
+          hd.append(ns);
+        }
         if (cp === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
           const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
           ns.value = CS.opllRhythm(u.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
@@ -934,6 +940,9 @@ class App {
     if (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse' || kind === 'ay' || kind === 'sn') {
       if (!f) return null; const duty = kind === 'ay' || kind === 'sn' ? 0.5 : kind === 'vpulse' ? ((s[4] & 7) + 1) / 16 : [0.125, 0.25, 0.5, 0.75][s[4] & 3];
       for (let x = 0; x < W; x++) out[x] = (ph(x) < duty ? 1 : -1) * lvl;
+    } else if (kind === 'sid') {   // the SID: its waves (the noise as random levels, a pulse or sawtooth or triangle)
+      if (!f) return null; const w = s[4] & 15; let r = seed || 1, v = 0; const hold = Math.max(1, Math.round(W / 120));
+      for (let x = 0; x < W; x++) { const p = ph(x); let o = w & 4 ? (p < 0.5 ? 1 : -1) : w & 2 ? 2 * p - 1 : w & 1 ? (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) : 0; if (w & 8) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 8) / 8388608 - 1; } o = w & 7 ? o * 0.6 + v * 0.4 : v; } out[x] = o * lvl; }
     } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
     else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
     else if (kind === 'fm4') { if (!f) return null; const b = 0.25 + (s[0] / 15) * 0.35; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = Math.sin(a + b * 2.2 * Math.sin(a)) * lvl; } }
@@ -1516,7 +1525,7 @@ class App {
   demoPlay(d, row) {
     this.ensureAudio(); if (this.playing) this.stop(); if (this.demoPrev) this.demoStop(true);
     const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
-    this.audio.post({ type: 'project', proj: { hw, chips: p.chips, samples: p.samples } });
+    this.audio.post({ type: 'project', proj: { hw, chips: p.chips, units: p.units, samples: p.samples, pcm: p.pcm, master: p.master } });
     this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
     this.audio.last = null; this.audio.post({ type: 'play', song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
     this.demoPrev = d; this.demoRow = row; row.classList.add('play');

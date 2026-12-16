@@ -27,6 +27,8 @@ SC_S = 2
 SC_H = 3
 SC_L = 4
 SC_X = 5
+SC_C = 6
+SC_P = 7
 
 .segment "BSS"
 it_tile: .res 6              ; the battery, candy, apple frames in the pool
@@ -509,7 +511,8 @@ FxStep:
 @e: rts
 
 ; tile + attribute of a spark's colour (and '7' when it fades: t ≤ 8)
-FX_TILE: .word OT_SM+TL_dot8|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dots|A_P7, OT_SM+TL_dot4|A_P6, OT_SM+TL_dotl|A_P7, OT_SM+TL_dot2|A_P6
+FX_TILE: .word OT_SM+TL_dot8|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dots|A_P7, OT_SM+TL_dot4|A_P6, OT_SM+TL_dotl|A_P7, OT_SM+TL_dot2|A_P6, OT_SM+TL_dot2|A_P7
+        .word OT_SM+TL_dot4|A_P7
 FxDraw:
   .a16
   .i16
@@ -1297,6 +1300,25 @@ PopAddL:
   rtl
 LifeCheckL:
   jsr LifeCheck
+  rtl
+; (enemy.s)
+AddScoreAtL:
+  jsr AddScoreAt
+  rtl
+SprPutL:
+  jsr SprPut
+  rtl
+Rand16L:
+  jsr Rand16
+  rtl
+TlAfterL:
+  jsr TlAfter
+  rtl
+GFreeL:
+  jsr GFree
+  rtl
+RingUpL:
+  jsr RingUp
   rtl
 
 ; AddScoreAt: A = points (BCD word), X / Y = where its pop shows (world), sp_k its colour (addScore(n, x, y, c))

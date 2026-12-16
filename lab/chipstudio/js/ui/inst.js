@@ -236,7 +236,7 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fm4' ? T('m_bright') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fm4' ? T('m_bright') : kind === 'sid' ? T('m_wave') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
@@ -251,7 +251,7 @@ class Panel {
     requestAnimationFrame(() => { this.drawZones(); this.drawGraph(G); });
   }
   drawSpark(cv, m, key, kind) {
-    const g = this.fit(cv), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawSpark(cv, m, key, kind)), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
     if (!m) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(2, H / 2, W - 4, 1); return; }
     const [lo, hi] = this.range(key, kind, m), n = m.v.length, sw = Math.min(4, (W - 2) / Math.max(n, 1));
     g.fillStyle = I.color;
@@ -269,14 +269,35 @@ class Panel {
     const lim = key === 'arp' ? Math.max(12, Math.ceil(a / 12) * 12) : Math.max(16, Math.ceil(a / 16) * 16);
     return [-lim, lim];
   }
-  fit(cv) { const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const w = Math.max(50, Math.round(r.width)), hh = Math.max(20, Math.round(r.height)); if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
+  /* a canvas's backing store at its size on screen × the device pixel ratio. [12-16 こあ「拡大縮小とかしてたらバグりました」]
+     `re` redraws it: a canvas drawn while its box was still laid out small (or before a browser zoom, which changes the
+     ratio) is drawn again whenever its size on screen or the ratio changes (one ResizeObserver, a resolution query) */
+  fit(cv, re) {
+    const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const mw = Math.round(r.width), mh = Math.round(r.height), w = Math.max(8, mw), hh = Math.max(4, mh);
+    if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; cv._d = d; cv._m = mw + 'x' + mh;
+    if (re) { cv._re = re; if (!cv._ro) { cv._ro = true; this.watch(cv); } }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
+  }
+  watch(cv) {
+    const stale = c => { if (!c.isConnected || !c._re) return false; const r = c.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) !== c._m || (devicePixelRatio || 1) !== c._d; };
+    const again = list => requestAnimationFrame(() => { for (const c of list) if (stale(c)) c._re(); });
+    if (!this.ro) {
+      this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => { const l = []; for (const e of es) { if (e.target.isConnected) l.push(e.target); else this.ro.unobserve(e.target); } again(l); }) : null;
+      this.cvs = new Set();
+      const dpr = () => { const q = matchMedia('(resolution: ' + (devicePixelRatio || 1) + 'dppx)'); q.addEventListener('change', () => { for (const c of this.cvs) if (!c.isConnected) this.cvs.delete(c); again([...this.cvs]); dpr(); }, { once: true }); };
+      if (window.matchMedia) dpr();
+      addEventListener('resize', () => again([...this.cvs]));   // a browser zoom: the page's size in CSS pixels changes too
+    }
+    if (this.cvs.size > 64) for (const c of this.cvs) if (!c.isConnected) { this.cvs.delete(c); if (this.ro) this.ro.unobserve(c); }
+    this.cvs.add(cv); if (this.ro) { try { this.ro.observe(cv, { box: 'device-pixel-content-box' }); } catch (e) { this.ro.observe(cv); } }   // device pixels: a change of the ratio alone is a change too
+  }
   geo(G) {
     const L = this.layer(), m = L[G.key], n = m ? m.v.length : 0, W = G.cv._w, H = G.cv._h;
     const marks = 28, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
     return { m, n, W, H, gh, sw, marks, rng: this.range(G.key, G.kind, m) };
   }
   drawGraph(G) {
-    const g = this.fit(G.cv), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
+    const g = this.fit(G.cv, () => this.drawGraph(G)), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const [lo, hi] = rng, vy = v => 2 + (hi - v) / (hi - lo) * (gh - 4);
     // zero line / grid
@@ -361,7 +382,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fm4' ? 0 : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fm4' ? 0 : kind === 'sid' ? CS.sidNorm(L.sid).w : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -380,6 +401,7 @@ class Panel {
     }
     if (kind === 'fm') return this.fmModule(B, L);
     if (kind === 'fm4') return this.fm4Module(B, L);
+    if (kind === 'sid') return this.sidModule(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
     if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
@@ -469,6 +491,8 @@ class Panel {
     r0.append(this.knob({ cls: 'h', label: 'LFO', title: T('fm4Lfo'), min: 0, max: 8, val: F.lfo, def: 0, fmt: v => (v ? LFO[v] + 'Hz' : 'OFF'), set: v => { F.lfo = v; } }));
     r0.append(this.knob({ cls: 'h', label: 'PMS', title: T('fm4Pms'), min: 0, max: 7, val: F.pms, def: 0, set: v => { F.pms = v; } }));
     r0.append(this.knob({ cls: 'h', label: 'AMS', title: T('fm4Ams'), min: 0, max: 3, val: F.ams, def: 0, set: v => { F.ams = v; } }));
+    // the OPM's noise (the X68K): channel 8's OP4 as noise, 0 off, 1-32 its rate
+    if (CS.hwOf(this.proj()) === 'x68k' || (CS.isMulti(this.proj()) && CS.unitsOf(this.proj()).some(u => u.hw === 'x68k'))) r0.append(this.knob({ cls: 'h', label: 'NOISE', title: T('fm4Noise'), min: 0, max: 32, val: F.ne || 0, def: 0, fmt: v => (v ? String(v) : 'OFF'), set: v => { if (v) F.ne = v; else delete F.ne; } }));
     m.append(r0);
     const wrap = h('div', 'ops ops4');
     F.ops.forEach((o, k) => {
@@ -492,10 +516,61 @@ class Panel {
     });
     m.append(wrap); return m;
   }
+  /* the SID voice (sid.js): its waves (ANDed when several), ring and sync from the voice before, the hard restart; the
+     chip's envelope (the data sheet's times); the pulse width and a sweep about it; the filter (shared by the three
+     voices: a note that asks for it brings its cutoff, resonance and mode) */
+  sidModule(B, L) {
+    if (!L.sid || L.sid === CS.SID_DEF) L.sid = Object.assign({}, CS.SID_DEF); else Object.assign(L.sid, CS.sidNorm(L.sid));
+    const S = L.sid, AT = ['2ms', '8ms', '16ms', '24ms', '38ms', '56ms', '68ms', '80ms', '.1s', '.25s', '.5s', '.8s', '1s', '3s', '5s', '8s'], DR = ['6ms', '24ms', '48ms', '72ms', '.11s', '.17s', '.2s', '.24s', '.3s', '.75s', '1.5s', '2.4s', '3s', '9s', '15s', '24s'];
+    const m = this.mod(B, 'SID', null, T('sidH'));
+    const r0 = h('div', 'krow'), bit = (b, v) => { S.w = (S.w & ~b) | (v ? b : 0); };
+    r0.append(this.led('TRI', S.w & 1, v => bit(1, v), T('sidTri')), this.led('SAW', S.w & 2, v => bit(2, v), T('sidSaw')), this.led('PUL', S.w & 4, v => bit(4, v), T('sidPul')), this.led('NOI', S.w & 8, v => bit(8, v), T('sidNoi')));
+    r0.append(this.led('RING', S.ring, v => { S.ring = v ? 1 : 0; if (v && !(S.w & 1)) S.w = 1; }, T('sidRing')), this.led('SYNC', S.sync, v => { S.sync = v ? 1 : 0; }, T('sidSync')), this.led('HR', S.hr, v => { S.hr = v ? 1 : 0; }, T('sidHr')));
+    m.append(r0);
+    const env = h('canvas', 'adsr'); m.append(env); const redraw = () => this.drawSidEnv(env, S); requestAnimationFrame(redraw);
+    const r1 = h('div', 'krow');
+    r1.append(this.knob({ cls: 'h', label: 'A', title: T('sidA'), min: 0, max: 15, val: S.a, def: 0, fmt: v => AT[v], set: v => { S.a = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'D', title: T('sidD'), min: 0, max: 15, val: S.d, def: 9, fmt: v => DR[v], set: v => { S.d = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'S', title: T('sidS'), min: 0, max: 15, val: S.s, def: 0, set: v => { S.s = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'R', title: T('sidR'), min: 0, max: 15, val: S.r, def: 4, fmt: v => DR[v], set: v => { S.r = v; redraw(); } }));
+    m.append(r1);
+    const r2 = h('div', 'krow');
+    r2.append(this.knob({ cls: 'h', label: 'PW', title: T('sidPw'), min: 0, max: 4095, step: 16, val: S.pw, def: 2048, fmt: v => Math.round(v / 40.95) + '%', set: v => { S.pw = v; } }));
+    r2.append(this.knob({ cls: 'h', label: 'PWM', title: T('sidPwd'), min: 0, max: 2047, step: 16, val: S.pwd, def: 0, fmt: v => (v ? Math.round(v / 40.95) + '%' : 'OFF'), set: v => { S.pwd = v; } }));
+    r2.append(this.knob({ cls: 'h', label: 'RATE', title: T('sidPws'), min: 0, max: 255, val: S.pws, def: 0, fmt: v => (v ? v + 'f' : 'OFF'), set: v => { S.pws = v; } }));
+    m.append(r2);
+    // the filter
+    const f = this.mod(B, T('sidFlt'), [this.led('ON', S.flt, v => { S.flt = v ? 1 : 0; }, T('sidFltOn'))], T('sidFltH'));
+    const r3 = h('div', 'krow'), mb = (b, v) => { S.fmode = (S.fmode & ~b) | (v ? b : 0); if (!S.fmode) S.fmode = b; };
+    r3.append(this.led('LP', S.fmode & 1, v => mb(1, v), T('sidLp')), this.led('BP', S.fmode & 2, v => mb(2, v), T('sidBp')), this.led('HP', S.fmode & 4, v => mb(4, v), T('sidHp')));
+    f.append(r3);
+    const r4 = h('div', 'krow');
+    r4.append(this.knob({ cls: 'h', label: 'CUT', title: T('sidCut'), min: 0, max: 2047, step: 8, val: S.fc, def: 1024, set: v => { S.fc = v; } }));
+    r4.append(this.knob({ cls: 'h', label: 'SWEEP', title: T('sidSweep'), min: -64, max: 64, val: S.fcs, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { S.fcs = v; } }));
+    r4.append(this.knob({ cls: 'h', label: 'RES', title: T('sidRes'), min: 0, max: 15, val: S.res, def: 0, set: v => { S.res = v; } }));
+    f.append(r4);
+    if (!S.flt) f.classList.add('dim');
+    return m;
+  }
+  // the SID's envelope as a picture: the attack (straight), the decay to the sustain level and the release (both curved)
+  drawSidEnv(cv, S) {
+    const g = this.fit(cv, () => this.drawSidEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const R = CS.SID_RATE, sec = r => R[r] * 256 / CS.SID_CLOCK, ta = sec(S.a), td = sec(S.d) * 3, tr = sec(S.r) * 3, hold = 0.25 * Math.max(0.15, ta + td);
+    const tot = ta + Math.min(td, 4) + hold + Math.min(tr, 4), sx = (W - 8) / tot, yTop = 5, yBot = H - 4, ys = yTop + (yBot - yTop) * (1 - S.s / 15);
+    const pts = [[4, yBot], [4 + ta * sx, yTop]]; let x = 4 + ta * sx;
+    for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(td, 4) * u * sx, ys + (yTop - ys) * Math.exp(-4 * u)]); }
+    x += Math.min(td, 4) * sx; pts.push([x + hold * sx, ys]); x += hold * sx; const kx = x;
+    for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(tr, 4) * u * sx, yBot + (ys - yBot) * Math.exp(-4 * u)]); }
+    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineTo(pts[pts.length - 1][0], yBot); g.closePath();
+    const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(kx, yTop, 1, yBot - yTop);   // the gate let go
+  }
   // a four-operator envelope: attack (AR), decay to SL (DR), the slope while held (SR), release (RR); a modulator's at
   // its depth (TL), a carrier's at full height
   drawEnv4(cv, o, isC) {
-    const g = this.fit(cv), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawEnv4(cv, o, isC)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const t = (r, k) => (r <= 0 ? 1.6 : Math.min(1.6, k * Math.pow(2, -r / 4)));   // seconds-ish, longer for slower rates
     const yTop = 5, yBot = H - 4, top = yTop + (isC ? 0 : (yBot - yTop) * Math.min(1, o.tl / 64)), ys = top + (yBot - top) * Math.min(1, o.sl / 15);
     const parts = [t(o.ar, 6) * 0.6, t(o.dr, 8), 0.7, t(o.rr * 2 + 1, 8)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -513,7 +588,7 @@ class Panel {
   }
   // an operator's envelope as a picture: attack up, decay to the sustain level, a held stretch (if sustained), release
   drawAdsr(cv, op) {
-    const g = this.fit(cv), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawAdsr(cv, op)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const tm = r => r === 0 ? 1 : 0.06 + (15 - r) / 15;   // longer for slower rates (0 = never)
     const ar = op.ar.get(), dr = op.dr.get(), sl = op.sl.get(), rr = op.rr.get(), sus = op.eg.get();
     const parts = [tm(ar) * (ar === 0 ? 1.2 : 1), tm(dr), sus ? 0.6 : 0.25, tm(rr)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -584,7 +659,7 @@ class Panel {
     return m;
   }
   drawWave(G) {
-    const g = this.fit(G.cv), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
+    const g = this.fit(G.cv, () => this.drawWave(G)), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const sw = (W - 4) / n;
     if (G.mod) {   // the modulator's steps: 0 +1 +2 +4 reset -4 -2 -1, drawn as bars from the middle, and the counter they walk
@@ -620,7 +695,7 @@ class Panel {
   }
   /* ---------- velocity zones ---------- */
   drawZones() {
-    const cv = this.zones; if (!cv) return; const g = this.fit(cv), I = this.inst(), W = cv._w, H = cv._h;
+    const cv = this.zones; if (!cv) return; const g = this.fit(cv, () => { if (this.zones === cv) this.drawZones(); }), I = this.inst(), W = cv._w, H = cv._h;
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const xv = v => 6 + v / 127 * (W - 12);
     const Ls = I.layers, nl = Ls.length;
@@ -838,7 +913,7 @@ class Panel {
     B.append(m);
   }
   drawTaps(cv, E, t16) {
-    const g = this.fit(cv), W = cv._w, H = cv._h, acc = getComputedStyle(this.fxBox).getPropertyValue('--acc').trim() || '#5ee0c0';
+    const g = this.fit(cv, () => this.drawTaps(cv, E, t16)), W = cv._w, H = cv._h, acc = getComputedStyle(this.fxBox).getPropertyValue('--acc').trim() || '#5ee0c0';
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const span = Math.max((E.delay || 1) * ((E.taps || 1) + 1), t16 * 8), x = t => 6 + t / span * (W - 12), fade = (E.fade != null ? E.fade : 45) / 100;
     g.fillStyle = 'rgba(255,255,255,.07)'; for (let t = 0; t <= span; t += t16 * 4) g.fillRect(Math.round(x(t)), 0, 1, H);
