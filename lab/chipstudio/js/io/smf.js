@@ -131,14 +131,14 @@ function guess(M, proj) {
   const chans = CS.channels(proj).map(c => c.id), map = {};
   const mel = M.parts.filter(P => !P.drums).sort((a, b) => b.notes.length - a.notes.length);
   const bass = mel.length > 1 ? mel.slice().sort((a, b) => a.avg - b.avg)[0] : null;
-  const order = ['P1', 'P2', 'V1', 'V2', 'SAW', 'M1', 'M2', 'FDS', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'S1', 'S2', 'S3'].filter(id => chans.includes(id));
+  const HM = CS.HW[CS.hwOf(proj)].midi, order = HM.order.filter(id => chans.includes(id)), BASS = HM.bass, DRUM = HM.drum;
   const used = new Set();
   // a file this program wrote: tracks are named PU1, VP2 (2) …
   for (const P of M.parts) { const m = /^(\S+?)(?: \(\d+\))?$/.exec(P.name || ''), c = m && CS.channels(proj).find(x => x.short === m[1]); if (c) { map[P.key] = c.id; used.add(c.id); } }
   if (Object.keys(map).length === M.parts.length) return map;
-  if (bass && !map[bass.key] && bass.avg < 60 && !used.has('TRI')) { map[bass.key] = 'TRI'; used.add('TRI'); }
+  if (bass && !map[bass.key] && bass.avg < 60 && !used.has(BASS)) { map[bass.key] = BASS; used.add(BASS); }
   for (const P of mel) { if (map[P.key]) continue; const id = order.find(x => !used.has(x)); map[P.key] = id || ''; if (id) used.add(id); }
-  for (const P of M.parts) if (P.drums && !map[P.key]) map[P.key] = 'NOI';
+  for (const P of M.parts) if (P.drums && !map[P.key]) map[P.key] = DRUM;
   return map;
 }
 // which instrument a channel's part uses by default: by name, then any
@@ -222,7 +222,7 @@ function toSong(M, proj, map, insts, name, opts) {
 }
 
 /* ---------------- writing ---------------- */
-const GM = { pulse: 80, vpulse: 80, mpulse: 80, tri: 38, saw: 81, fm: 62, fds: 79, n163: 88, ay: 80 };
+const GM = { pulse: 80, vpulse: 80, mpulse: 80, tri: 38, saw: 81, fm: 62, fds: 79, n163: 88, ay: 80, gbwave: 87 };
 function dpcmDrum(name, k) {
   if (/kick|bd/i.test(name)) return 36; if (/snare|sd/i.test(name)) return 38; if (/open/i.test(name)) return 46; if (/hat|hh/i.test(name)) return 42;
   if (/crash|cym/i.test(name)) return 49; if (/tom/i.test(name)) return 45 + (k % 4) * 2; if (/clap/i.test(name)) return 39; return 37 + (k % 8);
@@ -259,6 +259,8 @@ function write(proj, song) {
     layers.forEach((Lr, li) => {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
+    const pan = CS.HW[CS.hwOf(proj)].stereo ? CS.panOf(song, c.id) : 0;   // stereo hardware: the channel's pan as CC 10
+    if (pan) ev.push([0, 1, [0xB0 | lch, 10, Math.max(0, Math.min(127, Math.round(64 + pan * 63 / 100)))]]);
     // the fader (and its volume line) as the channel's volume (CC 7, 100 = as written), expression as CC 11 (127 =
     // 100 %), modulation as CC 1, the bend as pitch bend (with its range as RPN 0): at the start, at each point, and
     // along a slope every 2 frames, where the value changes

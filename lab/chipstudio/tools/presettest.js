@@ -4,17 +4,21 @@
 //   node lab/chipstudio/tools/presettest.js [--wav DIR]
 const L = require('./load.js'); const CS = L.load(); const fs = require('fs'), path = require('path');
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
-const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1' };
+const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW' };
+// the GB plays the pulse and noise presets too (the same families): each of those is heard there as well
+const GB_TOO = { pulse: 'G1', noise: 'GN' };
 const CHIP = { vpulse: 'VRC6', saw: 'VRC6', fm: 'VRC7', fds: 'FDS', n163: 'N163', ay: '5B' };
 const bad = [], seen = new Set(); let n = 0;
-for (const pr of CS.PRESETS) {
-  const key = pr.fam + ':' + pr.name; if (seen.has(key)) bad.push('twice: ' + key); seen.add(key);
+const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); }
+for (const [pr, id] of runs) {
+  const c = CS.CH.find(x => x.id === id), key = pr.fam + ':' + pr.name + (c && c.hw !== 'fc' ? ' (' + c.hw + ')' : '');
+  if (!c || c.hw === 'fc') { if (seen.has(key)) bad.push('twice: ' + key); seen.add(key); }
   if (!CS.PRESET_CATS.includes(pr.cat)) bad.push('category: ' + key + ' ' + pr.cat);
-  const p = CS.newProject(); p.chips = {}; if (CHIP[pr.fam]) p.chips[CHIP[pr.fam]] = pr.fam === 'n163' ? 1 : true;
+  if (!c) { bad.push('no channel ' + id); continue; }
+  const p = CS.newProject(c.hw); p.chips = {}; if (CHIP[pr.fam]) p.chips[CHIP[pr.fam]] = pr.fam === 'n163' ? 1 : true;
   p.insts = [CS.presetInst(p, pr)];
-  const id = CH_OF[pr.fam], c = CS.CH.find(x => x.id === id); if (!c) { bad.push('no channel ' + id); continue; }
   const s = p.songs[0]; s.loop = -1; s.len = 120; s.tracks = { [id]: { notes: [{ t: 0, d: 60, p: pr.p != null ? pr.p : 60, v: 100, i: 0 }] } };
-  const C = CS.compile(p, s), r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage('fc');
+  const C = CS.compile(p, s), r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage(CS.HW[c.hw].stages[0]);
   const out = r.renderSong(C, 2), sr = 44100;
   const rms = (a, b) => { let q = 0, k = 0; for (let i = Math.floor(a * sr); i < Math.min(out.length, Math.floor(b * sr)); i++) { q += out[i] * out[i]; k++; } return Math.sqrt(q / Math.max(1, k)); };
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x));
@@ -26,11 +30,11 @@ for (const pr of CS.PRESETS) {
   if (held && mid < 0.002) why.push('a held sound is gone at 0.6 s');
   if (tail > 0.01 && pr.cat !== 'fx') why.push('still sounds after the note (' + tail.toFixed(3) + ')');
   if (why.length) bad.push(key + ': ' + why.join(', '));
-  if (wavDir) { fs.mkdirSync(wavDir, { recursive: true }); L.wav(path.join(wavDir, (pr.fam + '-' + pr.name).replace(/\W+/g, '_') + '.wav'), out, sr); }
+  if (wavDir) { fs.mkdirSync(wavDir, { recursive: true }); L.wav(path.join(wavDir, (c.hw + '-' + pr.fam + '-' + pr.name).replace(/\W+/g, '_') + '.wav'), out, sr); }
   n++;
 }
 const fams = [...new Set(CS.PRESETS.map(p => p.fam))];
 for (const f of Object.keys(CH_OF)) if (!fams.includes(f)) bad.push('no presets for ' + f);
-console.log(n + ' presets, ' + fams.length + ' families');
+console.log(CS.PRESETS.length + ' presets (' + n + ' runs), ' + fams.length + ' families');
 for (const b of bad) console.log('FAIL ' + b);
 console.log(bad.length ? 'failed' : 'all ok'); if (bad.length) process.exitCode = 1;
