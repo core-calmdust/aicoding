@@ -20,8 +20,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const T = {
   V0: 0.335, VSLOPE: 0.55, VTUCK: 0.045, VBRAKE: 0.13, VICE: 0.05, VPOW: 0.12,   // cruise; extra per unit of fall over 0.12; ↑ / ↓; ice / powder
   ACC: 0.0055, DEC: 0.012,
-  STEER: 0.17, SACC: 0.019, SICE: 0.008, AIRC: 0.55,   // sideways: top speed, how fast; on ice; in the air (share)
-  PULL: 5.5,                                           // the turn's pull outward
+  STEER: 0.17, SACC: 0.019, SICE: 0.006, AIRC: 0.55,   // sideways: top speed, how fast; on ice; in the air (share)
+  PULL: 5.5, PULLICE: 1.7,                             // the turn's pull outward (on ice it carries him wider)
   GRAV: 0.0165, JUMP: 0.235, LIP: 0.30, LAUNCH: 0.035, RAMPX: 1.7,   // gravity; a jump; extra jump off a kicker's lip; leave the ground when it falls away by this; a kicker throws this much harder
   COYOTE: 7, FLIP: 26,                                 // frames after the lip a jump is still taken; frames of a flip
   DASH: 64, DCOST: 34, VDASH: 0.20, FISHM: 7, GOLDM: 30,  // the dash (B): frames, meter cost, extra speed; the meter per fish
@@ -91,6 +91,7 @@ const G = {
     S.av = { z: S.P.z - av.gap0 * M.gap, v: 0 };
     S.cam = { z: 0, x: 0, y: tk.Y[0] + 3, hd: tk.HD[0], f: T.F, hor: 150, shor: T.VANISH, roll: 0, shx: 0, shy: 0 };
     S.shake = 0; S.danger = 0;
+    if (this.rivalsStart) this.rivalsStart();
     if (!S.tut) { Chip.stop(); Chip.play('intro'); }
     this.camera(true);
   },
@@ -100,10 +101,18 @@ const G = {
     const tk = W.build(S.si || 0, !!S.tut), tex = W.textures(tk), props = PRP.forStage(tk.st, tk.si);
     W.dropTextures(tk.si);
     this.lv = { key, tk, tex, props, wall: W.wallTex(tk.wallKind, tk.si), roof: W.roofTex(tk.si) };
+    // the bunting across the canyon: its pictures made now (one per width), not in the middle of the run
+    for (let i = 0; i <= tk.N; i++) if (tk.OBJ[i]) for (const o of tk.OBJ[i]) if (o.k === 'bunting') props.buntingOf(Math.round(tk.BW[i] * 2) / 2, Math.round(Math.min(7, Math.max(3, tk.HW[i] - 0.6))));
     return this.lv;
   },
   wz(z) { const tk = this.lv.tk, N = tk.N; return tk.loop ? ((z % N) + N) % N : clamp(z, 0, N - 0.001); },
-  gy(z) { const tk = this.lv.tk; z = this.wz(z); const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[i + 1] - tk.Y[i]) * f; },
+  // the ground's height. On the practice loop the run keeps falling lap after lap: a z past the seam (or before 0) is
+  // on the next (previous) lap, a whole lap's fall D lower (higher), so the slope runs on smoothly across the seam
+  gy(z) {
+    const tk = this.lv.tk; let lap = 0;
+    if (tk.loop) { lap = Math.floor(z / tk.N); z -= lap * tk.N; } else z = this.wz(z);
+    const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[i + 1] - tk.Y[i]) * f + (lap ? lap * (tk.Y[tk.N] - tk.Y[0]) : 0);
+  },
   seg(z) { return Math.floor(this.wz(z)); },
   headAt(z) { const tk = this.lv.tk; z = this.wz(z); const i = Math.floor(z); return tk.HD[i] + tk.C[i] * (z - i); },
   // the zone under a place (the abyss of a crevasse, blue ice, powder), or null
@@ -146,6 +155,7 @@ const G = {
     this.slide(false);
     if (S.mode !== 'play') return;
     if (!S.tut) {
+      this.rivalsStep();
       this.avalanche();
       if (S.mode !== 'play') return;
       if (!lv.tk.loop && P.z >= lv.tk.goal && !P.fall) { this.toClear(); return; }
@@ -198,7 +208,7 @@ const G = {
     let sx = I.sx; if (stun || hover) sx *= 0.25;
     const acc = (P.air ? T.SACC * T.AIRC : onIce ? T.SICE : T.SACC) * (I.dn ? 1.3 : 1);
     P.vx += clamp(sx * T.STEER - P.vx, -acc, acc);
-    P.x -= tk.C[i] * P.v * T.PULL * (P.air ? 0.5 : 1);
+    P.x -= tk.C[i] * P.v * T.PULL * (P.air ? 0.5 : onIce ? T.PULLICE : 1);
     for (const gu of tk.gusts) if (P.z >= gu.i && P.z < gu.i1) { P.x += gu.dir * 0.045 * BB.rk(S, 0.08); if (S.t % 4 === 0) this.fx({ k: 'wind', x: gu.dir < 0 ? SW + 10 : -10, y: 60 + Math.random() * 320, vx: gu.dir * (16 + Math.random() * 6), life: 44 }); }
     P.x += P.vx;
     // the walls
@@ -211,8 +221,9 @@ const G = {
     if (P.wall > 0) P.wall--;
     // ---- up and down: the ground, the kickers, jumps, flips ----
     P.z += P.v;
-    if (tk.loop && P.z >= tk.N) P.z -= tk.N;
-    const g1 = this.gy(P.z), gvel = (g1 - ground);   // the ground's rise this frame
+    const g1 = this.gy(P.z), gvel = (g1 - ground);   // the ground's rise this frame (measured before the loop's seam wraps z)
+    // round the practice loop: back to its start, the camera lifted by the lap's fall so nothing jumps
+    if (tk.loop && P.z >= tk.N) { P.z -= tk.N; S.cam.y -= tk.Y[tk.N] - tk.Y[0]; }
     if (!P.air) {
       P.alt = 0;
       // the ground falls away faster than he can follow: off the lip (a kicker's lip throws him up)
@@ -421,7 +432,8 @@ const G = {
     const S = this.S, P = S.P;
     const gapM = Math.max(0, Math.round(S.gap * 2));
     const all = S.fishN >= S.fishMax, clean = S.hits === 0 && S.misses === 0;
-    S.tally = { fish: S.fishN, fishMax: S.fishMax, flips: S.flips, gapM, gapB: gapM * 100, all, clean, bonus: gapM * 100 + (all ? 10000 : 0) + (clean ? 5000 : 0) };
+    const place = this.rivalsPlace(), placeB = this.RT.PLACE[place - 1] || 0;
+    S.tally = { fish: S.fishN, fishMax: S.fishMax, flips: S.flips, gapM, gapB: gapM * 100, all, clean, place, placeB, bonus: gapM * 100 + placeB + (all ? 10000 : 0) + (clean ? 5000 : 0) };
     S.score += S.tally.bonus;
     S.mode = 'clear'; S.t = 0; P.hitT = 0; P.dashT = 0;
     Chip.stop(); Chip.play(S.si === 4 ? 'splash' : 'clear');
@@ -433,6 +445,7 @@ const G = {
       if (!P.sea) { P.z += P.v; P.v = Math.max(P.v, 0.34); P.air = 1; P.va -= T.GRAV * 0.6; P.alt += P.va - (this.gy(P.z) - this.gy(P.z - P.v)); if (P.alt <= 0) { P.sea = S.t; P.alt = 0; Chip.sfx('splash'); for (let k = 0; k < 40; k++) this.fx({ k: 'drop', x: 320 + (Math.random() - 0.5) * 120, y: 330, vx: (Math.random() - 0.5) * 10, vy: -4 - Math.random() * 9, life: 50 }); } }
       else { P.v *= 0.95; P.z += P.v; }
     } else { P.v += (0.05 - P.v) * 0.03; P.z += P.v; P.x *= 0.96; P.vx = 0; P.lean *= 0.9; }
+    this.rivalsStep();
     // the avalanche stops at the finish (it piles up behind the gate: the camera shakes once)
     if (S.t === 40) { S.shake = 12; Chip.sfx('crash'); }
     this.camera(); this.stepFx(); if (this.clearSfx) this.clearSfx(S.t);
@@ -514,7 +527,7 @@ const G = {
     if (S.mode === 'demo' && S.inner) {
       const keep = this.S, mute = { play: Chip.play, sfx: Chip.sfx, stop: Chip.stop }, sv = BB.save;
       Chip.play = Chip.sfx = Chip.stop = () => {}; BB.save = () => {};
-      try { this.S = S.inner; this.S.t++; if (this.S.mode === 'intro') this.go(); if (this.S.mode === 'play') { this.slide(false); this.S.gap = 40; } else if (this.S.mode !== 'play') { this.S.mode = 'play'; } }
+      try { this.S = S.inner; this.S.t++; if (this.S.mode === 'intro') this.go(); if (this.S.mode === 'play') { this.slide(false); this.rivalsStep(); this.S.gap = 40; } else if (this.S.mode !== 'play') { this.S.mode = 'play'; } }
       finally { S.inner = this.S; this.S = keep; Object.assign(Chip, mute); BB.save = sv; }
     }
     if (S.t > len) {
@@ -531,6 +544,7 @@ const G = {
       this.S = { mode: 'intro', t: 0, gm: 'normal', si: [0, 2, 4][n] || 0, score: 0, lives: 3, cont: 0, conts: 0, seed: 7, demo: 1, nextLife: 1 };
       this.lv = null; this.startStage(false); this.go();
       const P = this.S.P; P.z = 60; P.v = 0.33; this.camera(true);
+      for (const r of this.S.rv || []) { r.z += 59; r.v = r.base; }
       return this.S;
     } finally { this.S = keep; Object.assign(Chip, mute); BB.save = sv; }
   },
@@ -557,6 +571,7 @@ const G = {
         if (Math.abs(n.x - lx) < r) v -= 400 / Math.max(2, n.z - P.z);
         if (h.k === 'snowball') { const fut = n.x + h.sd * 0.085 * Math.max(0, (n.z - P.z) / Math.max(0.2, P.v)); if (Math.abs(fut - lx) < 2.2) v -= 300 / Math.max(2, n.z - P.z); }
       }
+      if (S.rv) for (const r of S.rv) { if (r.out || r.fall) continue; const dz = r.z - P.z; if (dz < 0.5 || dz > 24) continue; const fut = r.x + r.vx * Math.min(30, dz / Math.max(0.05, P.v - r.v)); if (Math.abs(fut - lx) < 1.4) v -= 160 / Math.max(2, dz); }
       for (let ii = Math.floor(P.z) + 2; ii < P.z + 30; ii++) { const objs = tk.OBJ[tk.loop ? ii % tk.N : ii]; if (!objs) continue; for (const ob of objs) if (ob.k === 'fish' && !S.got[ob.f.id] && ob.f.y < 1 && Math.abs(ob.f.x - lx) < 1) v += (ob.f.gold ? 8 : 2) * (1 - (ii - P.z) / 30); }
       if (v > bestV) { bestV = v; best = lx; }
     }
@@ -621,7 +636,9 @@ const G = {
         else air.push({ z: n.z, x: n.x, y: this.gy(n.z), sp: PR.rubble });
       }
     }
-    if (P && P.air && P.alt > 0.15 && !P.fall) shadows.push({ z: P.z, x: P.x, rx: 0.8 - Math.min(0.4, P.alt * 0.08), gy: this.gy(P.z) });
+    this.rivalsDraw(air, shadows);
+    // his shadow on the snow (a soft contact shadow sliding, a smaller one under him in the air)
+    if (P && !P.fall) shadows.push({ z: P.z, x: P.x, rx: P.air ? 0.7 - Math.min(0.35, P.alt * 0.07) : 0.46, gy: this.gy(P.z) });
     R.draw(ctx, { tk, cam: C, props: PR, tex: lv.tex, wall: lv.wall, roof: lv.roof, t, S, air, shadows,
       overlay: (g, o) => { this._proj = o.proj; } });
     // the slider, onto the screen
@@ -632,6 +649,8 @@ const G = {
     if (P) this.drawPino(ctx, px, py, sc);
     this.drawFx(ctx, px, py);
     this.drawWeather(ctx);
+    if (P && S.mode === 'play') this.drawSpeed(ctx, P);
+    this.drawVignette(ctx);
     if (S.danger > 0.01 && (S.mode === 'play' || S.mode === 'caught')) this.drawAvalanche(ctx, S.mode === 'caught' ? 1 : S.danger);
     if (S.mode === 'caught') this.drawWhiteout(ctx);
     this.drawHud(ctx, demo);
@@ -680,6 +699,25 @@ const G = {
       else if (f.k === 'shard' && this._proj) { const p = this._proj(f.z, f.x + f.vx * f.t, this.gy(f.z) + f.y + f.vy * f.t - 0.01 * f.t * f.t); if (p) { const q = this.toScreen(p.x, p.y); ctx.globalAlpha = a; ctx.fillStyle = BP.ic6; ctx.fillRect(Math.round(q[0]), Math.round(q[1]), 3, 3); } }
     }
     ctx.globalAlpha = 1;
+  },
+  // speed: streaks of snow rushing out from the vanishing point when he is flying along (always in a dash)
+  drawSpeed(ctx, P) {
+    const S = this.S, C = S.cam, k = Math.max(P.dashT > 0 ? 1 : 0, (P.v - 0.40) / 0.12); if (k <= 0) return;
+    const a = Math.min(1, k), cx = 320, cy = C.hor - 40, t = S.t;
+    ctx.save(); ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let n = 0; n < 26; n++) {
+      const h = Math.imul(n * 7 + 3, 2654435761) >>> 0, an = (h & 1023) / 1023 * Math.PI * 2, ph = ((t * 0.09 + (h >>> 10 & 255) / 255) % 1);
+      const r0 = 120 + ph * 360, r1 = r0 + 30 + ph * 90;
+      if (Math.sin(an) < -0.55) continue;   // not across the sky
+      ctx.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0 * 0.7); ctx.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.7);
+    }
+    ctx.stroke(); ctx.restore();
+  },
+  // a soft darkening at the corners (the picture's frame), made once
+  drawVignette(ctx) {
+    const v = this.vigCv || (this.vigCv = (() => { const c = BB.cv(SW, SH), g = c.getContext('2d'), rg = g.createRadialGradient(SW / 2, SH * 0.55, SH * 0.42, SW / 2, SH * 0.55, SH * 0.95); rg.addColorStop(0, 'rgba(8,14,40,0)'); rg.addColorStop(1, 'rgba(8,14,40,0.38)'); g.fillStyle = rg; g.fillRect(0, 0, SW, SH); return c; })());
+    ctx.drawImage(v, 0, 0);
   },
   // the air of each course: diamond dust on the summit, ice dust in the cavern, the blizzard's snow, the sunset's motes
   drawWeather(ctx) {
@@ -771,6 +809,14 @@ const G = {
       tk.cps.forEach((c, n) => { const cx = x0 + (x1 - x0) * c / tot; D.rect(cx - 2, yy - 3, 5, 9, BP.ink); D.rect(cx - 1, yy - 2, 3, 7, S.cpDone[n] ? BP.ye2 : BP.bu2); });
       const pp = x0 + (x1 - x0) * clamp(P.z / tot, 0, 1); D.rect(pp - 3, yy - 4, 7, 4, BP.rd2); D.rect(pp - 1, yy - 6, 3, 2, BP.pg1);
       D.rect(x1 + 2, yy - 7, 2, 11, BP.sn4); for (let k = 0; k < 3; k++) D.rect(x1 + 4 + k * 2, yy - 7 + (k & 1) * 2, 2, 2, BP.ink), D.rect(x1 + 4 + k * 2, yy - 5 - (k & 1) * 2, 2, 2, BP.white);
+    }
+    // the place in the race, top right
+    if (!S.tut && S.rv && S.rv.length && S.mode !== 'clear') {
+      const pl = this.rivalsPlace(), col = pl === 1 ? BP.ye3 : pl <= 3 ? BP.ye2 : BP.white;
+      if (this._plPrev != null && pl !== this._plPrev) this._plFlash = 24; this._plPrev = pl;
+      D.text('PLACE', 520, 30, BP.ic5, { sh: BP.ink });
+      const fl = this._plFlash > 0 && (this._plFlash-- >> 2) & 1;
+      D.text(this.ord(pl), 624, 40, fl ? BP.white : col, { a: 'r', s: 3, sh: BP.ink });
     }
     // lives (penguin heads), bottom left
     if (!S.tut) {

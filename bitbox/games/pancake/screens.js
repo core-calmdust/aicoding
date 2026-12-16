@@ -103,8 +103,8 @@ G.backdrop = function (si, t, o) {
   const L = SC.build(si, false), D0 = o.D || 6.5, cam = { x: (o.x || 0) + Math.sin(t * 0.004) * (o.sway == null ? 0.8 : o.sway), y: 330 * D0 / 420, z: -D0 };
   const list = [];
   if (o.cast !== false) {
-    list.push({ c: C.pic('bruno', { pose: o.bru || (t % 200 < 16 ? 'flip' : 'idle') }, 0.45, 75), x: 0, z: 13.9 });
-    list.push({ c: C.pic('coco', { pose: t % 160 < 14 ? 'throw' : 'idle' }, 0.4, 85), x: -6.2, y: si === 0 ? 0 : 1.1, z: 11.45 });
+    list.push({ c: C.pic('bruno', { pose: o.bru || (t % 200 < 16 ? 'flip' : 'idle') }, 0.75, 44), x: 0, z: 13.9 });
+    list.push({ c: C.pic('coco', { pose: t % 160 < 14 ? 'throw' : 'idle' }, 0.75, 50), x: -6.2, y: si === 0 ? 0 : 1.1, z: 11.45 });
   }
   SC.render(D.g, L, cam, list.concat(o.list || []), t, 0);
   return cam;

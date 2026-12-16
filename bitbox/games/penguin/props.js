@@ -230,6 +230,15 @@ function sign(v, G) {
     } else if (v === 'bridge') {
       H.rect(g, -0.9, 0.1, 0.4, 0.3, 'ink'); H.rect(g, 0.5, 0.1, 0.4, 0.3, 'ink'); H.rect(g, -0.5, 0.1, 1.0, 0.1, 'ink');
       H.ell(g, 0, -0.18, 0.2, 0.15, 'ink'); H.poly(g, [-0.1, -0.5, 0.1, -0.5, 0, -0.32], 'ink');
+    } else if (v === 'narrow') {
+      // the road-narrows mark: two walls bending in toward each other
+      for (const sd of [-1, 1]) { H.line(g, [sd * 0.75, 0.5, sd * 0.75, 0.15, sd * 0.3, -0.2, sd * 0.3, -0.55], 'ink', 0.14); }
+      H.poly(g, [-0.62, -0.05, -0.38, 0.05, -0.55, 0.22], 'rd1'); H.poly(g, [0.62, -0.05, 0.38, 0.05, 0.55, 0.22], 'rd1');
+    } else if (v === 'ice') {
+      // slippery: a penguin skidding sideways on a sheet of blue ice
+      H.poly(g, [-0.95, 0.42, 0.95, 0.42, 0.85, 0.52, -0.85, 0.52], 'ic3'); H.rect(g, -0.7, 0.42, 0.5, 0.04, 'ic6');
+      g.save(); g.translate(0.1, 0.08); g.rotate(-0.5); H.ell(g, 0, 0, 0.42, 0.2, 'ink'); H.ell(g, 0.36, -0.05, 0.13, 0.11, 'ink'); H.poly(g, [0.47, -0.06, 0.62, -0.02, 0.47, 0.02], 'or1'); g.restore();
+      for (let k = 0; k < 3; k++) H.line(g, [-0.85 + k * 0.08, -0.3 + k * 0.22, -0.5 + k * 0.08, -0.3 + k * 0.22], 'ink', 0.06);
     } else if (v === 'wind') {
       for (let k = -1; k <= 1; k++) H.curve(g, [-0.8, k * 0.28, 0, k * 0.28 - 0.06, 0.55, k * 0.28 + 0.02, 0.7, k * 0.28 - 0.14], 'ink', 0.09);
     }
@@ -286,6 +295,25 @@ function gate(w, fin, G) {
     const t = textCv(fin ? 'FINISH' : 'CHECKPOINT', BP.white), th = 0.85, tw = th * t.width / t.height;
     g.drawImage(t, W / 2 - Math.min(tw, bw - 0.4) / 2, by + 0.25, Math.min(tw, bw - 0.4), th);
     if (fin) for (let k = 0; k < 8; k++) H.rect(g, bx + 0.2 + k * (bw - 0.4) / 8, by + 1.35, (bw - 0.4) / 16, 0.35, k & 1 ? 'white' : 'ink');
+  }, { G, min: 4 });
+}
+// the colony's bunting strung across the canyon from wall top to wall top (hangs in a sag, pennants fluttering)
+function bunting(w, hgt, G) {
+  const W = w * 2 + 1.2, Hh = hgt + 0.4;
+  return sprite(W, Hh, W / 2, Hh, 10, g => {
+    const x0 = 0.4, x1 = W - 0.4, sag = Math.min(2.2, W * 0.09), yA = 0.3;
+    const yAt = x => yA + sag * (1 - ((2 * (x - x0) / (x1 - x0)) - 1) ** 2);
+    g.beginPath(); for (let x = x0; x <= x1 + 0.01; x += 0.25) g.lineTo(x, yAt(x)); g.lineWidth = 0.09; g.strokeStyle = BP.ink2; g.stroke();
+    const cols = ['rd2', 'ye2', 'bu2', 'gn2', 'white', 'pk2'];
+    let n = 0;
+    for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.95, n++) {
+      const y = yAt(x), c = cols[n % cols.length], dx = 0.36;
+      H.poly(g, [x - dx, y, x + dx, y + (yAt(x + dx) - y), x + 0.04, y + 0.95], 'ink');
+      H.poly(g, [x - dx + 0.07, y + 0.05, x + dx - 0.07, y + 0.05 + (yAt(x + dx) - y), x + 0.04, y + 0.83], c);
+      H.poly(g, [x - dx + 0.07, y + 0.05, x - 0.05, y + 0.05, x, y + 0.6], c === 'white' ? 'sn3' : 'white');
+    }
+    // the ties at the wall tops: a stake with a snow cap
+    for (const x of [x0, x1]) { H.rect(g, x - 0.12, yA - 0.2, 0.24, 1.2, 'wd1'); H.ell(g, x, yA - 0.2, 0.3, 0.14, 'sn5'); }
   }, { G, min: 4 });
 }
 // the face of the glacier round a cave's mouth: blue ice with a dark arch, icicles over the opening
@@ -372,11 +400,12 @@ function forStage(st, si) {
     spike: [0, 1, 2].map(v => spike(v, G)), crystal: [0, 1, 2].map(v => crystal(v, G)), stalac: [0, 1, 2].map(v => stalac(v, G)), icicle: icicle(G),
     pine: [0, 1, 2, 3, 4].map(v => pine(v, G)), seal: [seal(0, G), seal(1, G)], walrus: [walrus(0, G), walrus(1, G)],
     flag: [[flag(0, 0, G), flag(0, 1, G)], [flag(1, 0, G), flag(1, 1, G)]], pole: pole(G),
-    sign: { jump: sign('jump', G), left: sign('left', G), right: sign('right', G), bridge: sign('bridge', G), wind: sign('wind', G) },
+    sign: { jump: sign('jump', G), left: sign('left', G), right: sign('right', G), bridge: sign('bridge', G), wind: sign('wind', G), narrow: sign('narrow', G), ice: sign('ice', G) },
     fan: [0, 1, 2, 3].map(v => [fan(v, 0, G), fan(v, 1, G)]), icefall: [icefall(0, G), icefall(1, G)], tower: [0, 1, 2].map(v => tower(v, G)),
     block: block(G), rubble: rubble(G), snowball: [0, 1, 2, 3].map(f => snowball(f, G)), cairn: cairn(G), span: {},
   };
   S.gateOf = (w, fin) => { const k = 'g' + w.toFixed(1) + (fin ? 'f' : ''); return S.span[k] || (S.span[k] = gate(w, fin, G)); };
+  S.buntingOf = (w, h) => { const k = 'b' + w.toFixed(1) + '|' + h.toFixed(0); return S.span[k] || (S.span[k] = bunting(w, h, G)); };
   S.mouthOf = (w, roof) => { const k = 'm' + w.toFixed(1) + '|' + roof.toFixed(1); return S.span[k] || (S.span[k] = mouth(w, roof, G)); };
   CACHE[key] = S;
   for (const k in CACHE) if (k !== key) delete CACHE[k];   // one course's pictures at a time

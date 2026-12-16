@@ -50,6 +50,7 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
+- `-D START_X=x -D START_RAIL=r` (test build) starts the cart at x on rail r.
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
   (`RowWin`). A jump of 3+ rows drops and reloads the columns.
@@ -65,6 +66,9 @@ checkpoints, items, waves), then words: 33 X0, 35 H, 37 goal, 39 x1, 41/43/45 cr
 49 flags (1 dark, 2 boss, 4 far strip on BG2), 51 bossX, 53 lap, 55 ghost kinds mask, 57 name (24-bit), 60 par.
 Backdrop data: per entry CGADD, CGADD, colour (HDMA mode 3 indirect): black, the separator, 240 sky lines, then the
 card caption band's colour '1' (offset 968).
+The checkpoint list (a count, then x and rail y of each) is followed by the warning lamps by the broken rails (a count,
+then x, y of each lamp's centre); `LampDraw` covers a lamp's head with the dark disc for the second half of each 32
+frames (the world's picture is the lit lamp).
 
 ## 5. HDMA
 
@@ -132,7 +136,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - VRAM for the sheet is borrowed from the game in three areas (free from t=1, 16, 56); uploads are jobs (ring of 256,
   16 a frame), and jobs aimed at an area that isn't free yet wait in a deferred list.
 - tools/rom.js places records first-fit over the data banks (the tally pushed a sequential pack past 124 banks; first
-  fit packs it in 97).
+  fit packs it in 98). putBig's banks count as full, so a later record never lands on tile data.
 - Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
   counter at the end of each frame to $7F8000.
 
@@ -145,6 +149,8 @@ PR 6610).
 
 - The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
   mist, swan boats …) are not drawn yet.
+- The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
+  flashlight's fixed-colour light already uses.
 - Lossy BG3 tile merging softens the sky on stages 10, 12, 16.
 
 ## 12. To do

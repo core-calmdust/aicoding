@@ -1082,7 +1082,7 @@ function guideSet(want) {
   dpad.querySelector('b').style.transform = n ? `translate(calc(-50% + ${(x / n * k).toFixed(1)}px), calc(-50% + ${(y / n * k).toFixed(1)}px))` : '';
   dpad.classList.toggle('act', !!want);
 }
-// a flipper game (game.flipTouch(), SKY PINBALL): the left half is the left flipper and the right half (jzone) the right one,
+// a flipper game (game.flipTouch(); made for SKY PINBALL, which was dropped 2026-12-16): the left half is the left flipper and the right half (jzone) the right one,
 // held while the finger stays down; a quick slide up on either half nudges the table (u, a tap of a few frames)
 const flipOn = () => halfOn && !!(game.flipTouch && game.flipTouch());
 let nudgeT = 0, flipY = new Map();

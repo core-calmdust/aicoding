@@ -131,6 +131,12 @@ CartSpawn:
   iny
   iny
   lda [spawns_p],y
+.ifdef START_X
+  lda #START_RAIL            ; (a test build: start here)
+  jsr RailOff
+  sta c_rail
+  lda #START_X
+.endif
   sta c_x+1
   stz c_x
   and #$8000
