@@ -341,7 +341,7 @@ class Voice {
     this.dutyO = -1; this.outVol = 0; this.duty = 2; this.per = 0; this.nidx = 0; this.mode = 0; this.dmc = -1; this.note = -1;
     // expansion chips
     this.key = false; this.retrig = false; this.blk = -1; this.fnum = 0; this.patch = 1; this.custPend = false;
-    this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
+    this.wave = null; this.wLoaded = null; this.ph = 0; this.pcOn = false; this.phPer = 0; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
     this.cseq = null; this.cAge = 0; this.ag = 1; this.bend = 0; this.modD = 0; this.modS = 0; this.modP = 0;
     this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
     this.gtrig = false; this.gv = -1; this.panO = null;   // GB: a trigger is due; the volume the channel was last started at
@@ -564,14 +564,31 @@ class Voice {
     const v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, f = this.fHz || 0;
     const al = v ? Math.max(0, Math.min(31, 31 - Math.round(-20 * Math.log10(v / 15) / 1.5))) : 0;
     const W = this.wave || CS.PCE_WAVE;
-    if (full || W !== this.wLoaded) { wf(P | 4, 0x40); wf(P | 4, 0x00); for (let j = 0; j < 32; j++) wf(P | 6, W[j] & 31); this.wLoaded = W; this.shad4 = 0; }
+    // where the wave is playing: the driver counts the steps as the chip makes them (one each period while the channel
+    // plays its wave; a new period takes over after the step under way)
+    if (this.pcCtl && !this.pcNoi) {
+      let F = CS.FRAME * CS.PCE_CLOCK / CS.CPU;
+      if (this.pRem > F) this.pRem -= F;
+      else { F -= this.pRem; const P0 = this.pPer || 4096, n = Math.floor(F / P0); this.pIdx = (this.pIdx + 1 + n) & 31; this.pRem = P0 - (F - n * P0); }
+    }
+    if (full || !this.wLoaded) { wf(P | 4, 0x40); wf(P | 4, 0x00); for (let j = 0; j < 32; j++) wf(P | 6, W[j] & 31); this.wLoaded = W; this.pIdx = 0; this.pcCtl = false; }
+    else if (W !== this.wLoaded) {
+      // a new wave while the note goes on: written with the channel off from the step it stopped on, each sample in its
+      // place, so the note keeps its phase (a DDA reset restarts the wave: a click each time a wave macro moves)
+      wf(P | 4, 0x00); for (let j = 0; j < 32; j++) wf(P | 6, W[(this.pIdx + j) & 31] & 31);
+      this.wLoaded = W; this.pcCtl = false;
+    }
     const per = Math.max(1, Math.min(4095, Math.round(CS.PCE_CLOCK / (32 * Math.max(1, f)))));
     w(P | 2, per & 255); w(P | 3, per >> 8);
     // the pan: each side's balance, in 3 dB steps from the middle (both 15) down as the channel moves away
     const pan = this.pan || 0, bal = g => (g >= 1 ? 15 : g <= 0 ? 0 : Math.max(0, 15 - Math.round(-20 * Math.log10(g) / 3)));
     w(P | 5, (bal((100 - Math.max(0, pan)) / 100) << 4) | bal((100 + Math.min(0, pan)) / 100));
-    if (c.idx >= 4) { const noi = v && inst.noi, st = Math.max(1, Math.min(31, Math.round(CS.PCE_CLOCK / (64 * 32 * Math.max(1, f))))); w(P | 7, noi ? 0x80 | (st ^ 31) : 0); }
+    const noi = !!(c.idx >= 4 && v && inst.noi);
+    if (c.idx >= 4) { const st = Math.max(1, Math.min(31, Math.round(CS.PCE_CLOCK / (64 * 32 * Math.max(1, f))))); w(P | 7, noi ? 0x80 | (st ^ 31) : 0); }
+    if (this.pcCtl && this.pcNoi && !noi) this.pRem = 1;   // noise off on a playing channel: the wave steps at once
     w(P | 4, v ? 0x80 | al : 0);
+    if (v && !this.pcCtl) this.pRem = per;   // switched on: a fresh period
+    this.pcCtl = !!v; this.pcNoi = noi; this.pPer = per;
   }
 }
 

@@ -597,7 +597,7 @@ T.add('es', {
 "demoNone": "Aún no hay canciones de demostración para este hardware",
 "demoHint": "▶ para escuchar; doble clic o «Abrir» para abrirla como proyecto (sustituye al actual).",
 "demoOpened": "Se abrió la demo «{s}»",
-"demoGenre": {"tour": "Recorrido", "action": "Acción", "citypop": "City pop", "boss": "Jefe final", "ending": "Final", "shmup": "Matamarcianos", "battle": "Batalla RPG", "fusion": "Fusión"},
+"demoGenre": {"stage": "Tema de nivel", "chiptronica": "Chiptrónica", "technopop": "Tecnopop", "breakbeat": "Breakbeat", "acid": "Acid techno", "citypop": "City pop", "shmup": "Matamarcianos", "battle": "Batalla RPG", "fusion": "Fusión"},
 "notePan": "Panorama (esta nota)",
 "notePanTrk": "Como la pista",
 "notePanH": "Dónde suena solo esta nota (notas lanzadas a izquierda y derecha). La siguiente nota vuelve al panorama de la pista. Tracker 8xy",
