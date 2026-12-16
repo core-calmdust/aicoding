@@ -638,7 +638,7 @@ dk_levels:
 
 | void scr_pic_f(const ScFrame *F, const ScCol *cols, s16 x, s16 y): a front screen's picture into the sprite list
 | (scr.c scr_pic, without the HUD to hide): only its columns on the screen; ScFrame { dx, nc, c }, ScCol { dy, n, e, hv },
-| SprCol { e, t0, x, y, n, fl, pal, pad, pad2 }
+| SprCol { e, t0, x, y, n, fl, pal, pad, pad2 } (pad2: the column's id in the table)
     .globl  scr_pic_f
 scr_pic_f:
     movem.l %d2-%d7/%a2-%a4, -(%sp) | (the arguments are now 36 further)
@@ -682,6 +682,7 @@ scr_pic_f:
 3:  moveq   #0, %d0
     move.w  (%a1)+, %d0             | the column's id (0: an empty one)
     beq.s   5f
+    move.w  %d0, %d7                | (kept in pad2: scr_cov finds the column's halves by it)
     move.l  %d0, %d4                | × 12
     add.l   %d4, %d4
     add.l   %d0, %d4
@@ -705,10 +706,194 @@ scr_pic_f:
     move.b  %d4, (%a3)+             | n
     clr.b   (%a3)+                  | fl
     clr.w   (%a3)+                  | pal, pad
-    addq.l  #2, %a3                 | pad2
+    move.w  %d7, (%a3)+             | pad2: the column's id
     addq.w  #1, %d6
 5:  add.w   #16, %d1
     dbra    %d3, 3b
 8:  move.w  %d6, spr_ncol
 9:  movem.l (%sp)+, %d2-%d7/%a2-%a4
+    rts
+
+| void scr_cov(SprCol *o, u16 n, const ScCol *cols): the HUD's fix cells (hud_cov, 4 rows of 5 bytes: rows 0, 1 and
+| 26, 27) that n columns of screen pictures hide (scr.c). A column's halves (ScCol hv: first, last drawn row from dy,
+| 255 none) each meet the cells x / 8 .. (x + 7) / 8 of a row where the rows they span reach it: the top bar's rows at
+| 0 and 8; the bottom bar's at 216 and 224 (8 px further down than on the screen: the browser's bar is under the ride,
+| and only what is drawn over it hides it). The column's id in pad2 gives way to the cells it hides: 0x8000 | bits
+| r * 3 + k (row r, cell x / 8 + k), for scr_cov2 to hide them again when the column is kept for a later list
+    .macro  COVBIT r
+    sub.w   %a4, %d6                | (the cell - x / 8: 0..2)
+    add.w   #\r*3, %d6
+    cmp.w   #8, %d6
+    bcc.s   10f
+    bset    %d6, 15(%a0)
+    bra.s   11f
+10: bset    %d6, 14(%a0)            | (bit mod 8: bits 8-11 in the high byte)
+11:
+    .endm
+    .macro  COVROW y0, off, r
+    cmp.w   #\y0+7, %d4
+    bgt.s   1f
+    cmp.w   #\y0, %d5
+    blt.s   1f
+    move.w  %d0, %d6
+    lsr.w   #3, %d6
+    bset    %d0, \off(%a3,%d6.w)
+    move.w  %d0, %d6
+    COVBIT  \r
+    cmp.w   %d0, %d1
+    beq.s   1f
+    move.w  %d1, %d6
+    lsr.w   #3, %d6
+    bset    %d1, \off(%a3,%d6.w)
+    move.w  %d1, %d6
+    COVBIT  \r
+1:
+    .endm
+    .macro  COVHALF h
+    moveq   #0, %d4
+    move.b  8+\h*2(%a1), %d4        | the half's first drawn row
+    cmp.w   #255, %d4
+    beq     2f
+    moveq   #0, %d5
+    move.b  9+\h*2(%a1), %d5        | its last
+    move.w  %d3, %d0                | cx
+    .if \h
+    addq.w  #8, %d0
+    .endif
+    cmp.w   #-8, %d0
+    ble     2f
+    cmp.w   #320, %d0
+    bge     2f
+    add.w   %d2, %d4                | top, bottom on the screen
+    add.w   %d2, %d5
+    move.w  %d0, %d1
+    addq.w  #7, %d1
+    asr.w   #3, %d1                 | k1 = (cx + 7) / 8, at most 39
+    cmp.w   #39, %d1
+    ble.s   3f
+    moveq   #39, %d1
+3:  tst.w   %d0                     | k0 = cx / 8, at least 0
+    bpl.s   4f
+    moveq   #0, %d0
+4:  asr.w   #3, %d0
+    COVROW  0, 0, 0
+    COVROW  8, 5, 1
+    COVROW  216, 10, 2
+    COVROW  224, 15, 3
+2:
+    .endm
+    .lcomm  cov_last, 8             | the last column worked out: id, y, x & 7, 0x8000 | its cells (x 0..296: none cut off)
+    .globl  scr_cov
+scr_cov:
+    movem.l %d2-%d7/%a2-%a5, -(%sp) | (the arguments are now 40 further)
+    move.l  44(%sp), %a0            | o
+    move.w  50(%sp), %d7            | n
+    move.l  52(%sp), %a2            | the columns' table
+    lea     hud_cov, %a3
+    subq.w  #1, %d7
+    bmi     9f
+5:  moveq   #0, %d0
+    move.w  14(%a0), %d0            | the column's id
+    move.w  #0x8000, 14(%a0)        | (none hidden yet)
+    move.w  8(%a0), %d2             | y
+    cmp.w   #16, %d2
+    blt.s   6f
+    moveq   #0, %d1
+    move.b  10(%a0), %d1            | n tiles
+    lsl.w   #4, %d1
+    add.w   %d2, %d1
+    cmp.w   #216, %d1
+    ble     8f                      | (not near a bar)
+6:  move.w  6(%a0), %d3             | x
+    cmp.w   #296, %d3               | the same column as the last at the same height and x & 7 (a row of them: the ground)?
+    bhi.s   7f                      | (unsigned: x < 0 too)
+    move.w  %d3, %d1
+    and.w   #7, %d1
+    lea     cov_last, %a1
+    cmp.w   (%a1)+, %d0
+    bne.s   7f
+    cmp.w   (%a1)+, %d2
+    bne.s   7f
+    cmp.w   (%a1)+, %d1
+    bne.s   7f
+    move.w  (%a1), %d0
+    move.w  %d0, 14(%a0)
+    asr.w   #3, %d3
+    bsr     cov_apply
+    bra     8f
+7:  move.w  %d0, %a5                | (the id, for cov_last)
+    move.l  %d0, %d1                | its halves: the id × 12
+    add.l   %d1, %d1
+    add.l   %d0, %d1
+    lsl.l   #2, %d1
+    lea     0(%a2,%d1.l), %a1
+    move.w  %d3, %d6
+    asr.w   #3, %d6
+    movea.w %d6, %a4                | x / 8
+    COVHALF 0
+    COVHALF 1
+    cmp.w   #296, %d3
+    bhi.s   8f
+    lea     cov_last, %a1
+    move.w  %a5, (%a1)+
+    move.w  %d2, (%a1)+
+    move.w  %d3, %d1
+    and.w   #7, %d1
+    move.w  %d1, (%a1)+
+    move.w  14(%a0), (%a1)
+8:  lea     16(%a0), %a0
+    dbra    %d7, 5b
+9:  movem.l (%sp)+, %d2-%d7/%a2-%a5
+    rts
+
+| cov_apply: the cells of bits d0 (r * 3 + k: row r, cell d3 + k) into hud_cov (a3); d1, d2 used
+    .macro  COV2 r, k
+    btst    #\r*3+\k, %d0
+    beq.s   1f
+    move.w  %d3, %d1
+    .if \k
+    addq.w  #\k, %d1
+    .endif
+    bmi.s   1f
+    cmp.w   #39, %d1
+    bgt.s   1f
+    move.w  %d1, %d2
+    lsr.w   #3, %d2
+    bset    %d1, \r*5(%a3,%d2.w)
+1:
+    .endm
+    .macro  COV2ROW r
+    move.w  %d0, %d1
+    and.w   #7<<(\r*3), %d1
+    beq.s   2f
+    COV2    \r, 0
+    COV2    \r, 1
+    COV2    \r, 2
+2:
+    .endm
+cov_apply:
+    COV2ROW 0
+    COV2ROW 1
+    COV2ROW 2
+    COV2ROW 3
+    rts
+
+| void scr_cov2(const SprCol *o, u16 n): the cells that n columns kept from an earlier list hide (scr_cov left them in pad2)
+    .globl  scr_cov2
+scr_cov2:
+    movem.l %d2-%d4/%a3, -(%sp)     | (the arguments are now 16 further)
+    move.l  20(%sp), %a0            | o
+    move.w  26(%sp), %d4            | n
+    lea     hud_cov, %a3
+    subq.w  #1, %d4
+    bmi     9f
+5:  move.w  14(%a0), %d0            | 0x8000 | the cells it hides
+    cmp.w   #0x8000, %d0
+    beq     8f
+    move.w  6(%a0), %d3
+    asr.w   #3, %d3                 | x / 8
+    bsr     cov_apply
+8:  lea     16(%a0), %a0
+    dbra    %d4, 5b
+9:  movem.l (%sp)+, %d2-%d4/%a3
     rts
