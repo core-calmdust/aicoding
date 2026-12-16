@@ -382,6 +382,8 @@ function bossText(k) {
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
 // the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
+// the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
+{ const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));

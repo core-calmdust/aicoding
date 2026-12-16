@@ -63,6 +63,14 @@ GameStart:
   sta in_bits
   lda pad_new
   sta in_new
+  lda mode                   ; START in play: the pause (bitbox app.js: the song holds, Chip.sfx('pause'))
+  cmp #M_PLAY
+  bne :+
+  lda in_new
+  and #PAD_START
+  beq :+
+  jsl GamePause
+:
   inc mt
   lda mode
   asl
@@ -221,6 +229,7 @@ StageBegin:
   lda stage
   asl
   jsl CardStart
+  MUS MUS_START              ; (loadStage: Chip.stop(); Chip.play('start'))
   jsl ScreenOn
   rtl
 
@@ -264,6 +273,9 @@ SpawnAt:
   inc wi
   bra @w
 @wd:
+  lda #0
+  sta f:tk_ch
+  sta f:tk_ct
   lda #.loword(-20)
   sta aim
   stz lit
@@ -287,6 +299,7 @@ StepIntro:
   lda #M_PLAY
   sta mode
   stz mt
+  jsl SndStage               ; (Chip.play(this.def().music))
 : rts
 
 ; ---- play (stepPlay) ----
@@ -367,6 +380,7 @@ StepPlay:
   sta mode
   stz mt
   stz lit
+  MUS MUS_CLEAR
 : rts
 
 ; checkpoints: passing one moves the restart there
@@ -391,6 +405,7 @@ CpStep:
   lda t0
   sta cp_x
   inc cpi
+  SFX SFX_CP
   lda c_y
   jsr Asr6s
   sec
@@ -404,7 +419,11 @@ CpStep:
 ; items: |x − C.x| < 14 and C.y − 34 < y < C.y + 4 (they are in x order: it_i0 is the first not yet left behind)
 ItemStep:
   .a16
-  lda c_y
+  lda f:tk_ct                ; (the ticket chain's 50 frames)
+  beq :+
+  dec a
+  sta f:tk_ct
+: lda c_y
   jsr Asr6s
   sta t2                     ; cart y (px)
   ; move it_i0 past the items far behind
@@ -499,7 +518,28 @@ ItemGet:
   cmp #0
   bne @nt
   inc tickets
-  lda #3
+  lda f:tk_ct                ; (a ticket within 50 frames of the last climbs the chain: Chip.sfx('tk' + tchain))
+  beq :+
+  lda f:tk_ch
+  inc a
+  cmp #12
+  bcc :++
+  lda #11
+  bra :++
+: lda #0
+: sta f:tk_ch
+  clc
+  adc #SFX_TK0
+  jsl SndSfx
+  lda #50
+  sta f:tk_ct
+  ldy #62                    ; (every ticket a ride can take: Chip.sfx('tier'))
+  lda [hdr],y
+  beq :+
+  cmp tickets
+  bne :+
+  SFX SFX_TIER
+: lda #3
   sta t0
   lda #SC_S
   bra @sp
@@ -512,6 +552,7 @@ ItemGet:
   bcc @b
   lda #BAT_FULL
 @b: sta bat
+  SFX SFX_BATTERY
   lda ig_y
   sec
   sbc #8
@@ -523,7 +564,10 @@ ItemGet:
   sta t0
   lda #SC_H
   bra @sp
-@pts: ldy #$1000
+@pts: pha
+  SFX SFX_ITEM
+  pla
+  ldy #$1000
   cmp #2
   bne :+
   ldy #$0500
@@ -555,7 +599,14 @@ Die:
   rts                        ; (a test build: no misses)
 .endif
   sta why
-  lda #M_DYING
+  jsl SndStop
+  lda why                    ; (die: Chip.sfx(why === 'fall' ? 'fall' : 'scream'))
+  cmp #WHY_FALL
+  bne :+
+  SFX SFX_FALL
+  bra :++
+: SFX SFX_SCREAM
+: lda #M_DYING
   sta mode
   stz mt
   stz lit
@@ -585,7 +636,11 @@ StepDying:
   clc
   adc #46
   sta d_vy
-@w: ldx #0                   ; the ghosts' clocks run on
+@w: lda mt                   ; (stepDying: at 30 the miss jingle)
+  cmp #30
+  bne :+
+  MUS MUS_MISS
+: ldx #0                     ; the ghosts' clocks run on
 @g: inc g_t,x
   inx
   inx
@@ -602,10 +657,12 @@ StepDying:
   bne :+
   lda cont                   ; CONTINUE? (scene 0), or with none left GAME OVER (scene 1; scene.s)
   beq @over
+  jsl SndStop
   lda #0
   jsl SceneStart
   rts
 @over:
+  MUS MUS_OVER
   lda #1
   jsl SceneStart
   rts
@@ -620,6 +677,7 @@ StepDying:
   asl
   ora #1
   jsl CardStart              ; the card again (TRY AGAIN!), from its frame 60
+  MUS MUS_START
   jsl ScreenOn
 @d: rts
 
@@ -648,6 +706,7 @@ StepCont:
   beq @yes
   cmp #2
   bne @end
+  MUS MUS_OVER               ; (gameOver)
   lda #1
   jsl SceneStart
   rts
@@ -658,6 +717,8 @@ StepCont:
   sta mt
   rts
 @yes:
+  SFX SFX_COIN
+  MUS MUS_START
   lda #0
   sta f:sc_on
   dec cont

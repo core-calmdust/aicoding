@@ -94,11 +94,14 @@ StoryTitle:
 : cmp #1
   bcs @op0
 .endif
+  MUS MUS_TITLE
 @title:
   lda #0
   jsr StPlay
   cmp #2
   bne @title
+  SFX SFX_COIN               ; (the title's choice: Chip.sfx('coin'); newGame: Chip.play('story'))
+  MUS MUS_STORY
   lda #1
 @op0:
 @op: pha
@@ -117,6 +120,7 @@ StoryTitle:
 ; ---- StoryEnding: the two panels after the 16th stage (STAGE CLEAR's end); returns with the screen off ----
 StoryEnding:
   AI16
+  MUS MUS_ENDING
   lda #4
   jsr StPlay
   lda #5

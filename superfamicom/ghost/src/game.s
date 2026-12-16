@@ -20,9 +20,6 @@ hv_far: .res 2
 hv_mid: .res 2
 .segment "CODE"
 
-SpcBoot:
-  rtl
-
 ; PPU set-up for play: mode 1, BG3 on top for the HUD
 VideoInit:
   AI16

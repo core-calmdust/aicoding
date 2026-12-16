@@ -1381,6 +1381,7 @@ LifeCheck:
   tay
   lda #PK_1UP
   jsr PopAdd
+  SFX SFX_ONEUP
   pla
   sta t5
   pla
@@ -1429,6 +1430,7 @@ CatchMore:
   ldx cg_x
   lda #PK_ALL
   jsr PopAdd
+  SFX SFX_ITEM
   plx
 @np: lda g_gi,x
   cmp #GOT_MAX
@@ -1476,6 +1478,7 @@ TierCheck:
   bne @k
   rts
 @hit: sty tier_k
+  SFX SFX_TIER
   lda #120
   sta tier_f
   lda #24
@@ -1492,9 +1495,31 @@ CartFx:
   lda c_y
   jsr Asr6s
   sta cf_y
+  ; the sounds (stepPlay: jump, land, fork, and a clack a 16 px block when faster than 0.9)
   lda c_ev
+  and #EV_FORK
+  beq :+
+  SFX SFX_FORK
+: lda c_ev
+  and #EV_CLACK
+  beq :++
+  lda c_vx
+  cmp #231
+  bmi :++
+  lda frame
+  and #32
+  beq :+
+  SFX SFX_CLACK
+  bra :++
+: SFX SFX_CLACK2
+: lda c_ev
+  and #EV_LAND
+  beq :+
+  SFX SFX_LAND
+: lda c_ev
   and #EV_JUMP
   beq :+
+  SFX SFX_JUMP
   lda #4
   sta t0
   lda c_x+1
