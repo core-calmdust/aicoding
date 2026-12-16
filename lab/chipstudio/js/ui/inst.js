@@ -236,7 +236,7 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fm4' ? T('m_bright') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fm4' ? T('m_bright') : kind === 'sid' ? T('m_wave') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
@@ -382,7 +382,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fm4' ? 0 : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fm4' ? 0 : kind === 'sid' ? CS.sidNorm(L.sid).w : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -401,6 +401,7 @@ class Panel {
     }
     if (kind === 'fm') return this.fmModule(B, L);
     if (kind === 'fm4') return this.fm4Module(B, L);
+    if (kind === 'sid') return this.sidModule(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
     if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
@@ -514,6 +515,57 @@ class Panel {
       requestAnimationFrame(redraw);
     });
     m.append(wrap); return m;
+  }
+  /* the SID voice (sid.js): its waves (ANDed when several), ring and sync from the voice before, the hard restart; the
+     chip's envelope (the data sheet's times); the pulse width and a sweep about it; the filter (shared by the three
+     voices: a note that asks for it brings its cutoff, resonance and mode) */
+  sidModule(B, L) {
+    if (!L.sid || L.sid === CS.SID_DEF) L.sid = Object.assign({}, CS.SID_DEF); else Object.assign(L.sid, CS.sidNorm(L.sid));
+    const S = L.sid, AT = ['2ms', '8ms', '16ms', '24ms', '38ms', '56ms', '68ms', '80ms', '.1s', '.25s', '.5s', '.8s', '1s', '3s', '5s', '8s'], DR = ['6ms', '24ms', '48ms', '72ms', '.11s', '.17s', '.2s', '.24s', '.3s', '.75s', '1.5s', '2.4s', '3s', '9s', '15s', '24s'];
+    const m = this.mod(B, 'SID', null, T('sidH'));
+    const r0 = h('div', 'krow'), bit = (b, v) => { S.w = (S.w & ~b) | (v ? b : 0); };
+    r0.append(this.led('TRI', S.w & 1, v => bit(1, v), T('sidTri')), this.led('SAW', S.w & 2, v => bit(2, v), T('sidSaw')), this.led('PUL', S.w & 4, v => bit(4, v), T('sidPul')), this.led('NOI', S.w & 8, v => bit(8, v), T('sidNoi')));
+    r0.append(this.led('RING', S.ring, v => { S.ring = v ? 1 : 0; if (v && !(S.w & 1)) S.w = 1; }, T('sidRing')), this.led('SYNC', S.sync, v => { S.sync = v ? 1 : 0; }, T('sidSync')), this.led('HR', S.hr, v => { S.hr = v ? 1 : 0; }, T('sidHr')));
+    m.append(r0);
+    const env = h('canvas', 'adsr'); m.append(env); const redraw = () => this.drawSidEnv(env, S); requestAnimationFrame(redraw);
+    const r1 = h('div', 'krow');
+    r1.append(this.knob({ cls: 'h', label: 'A', title: T('sidA'), min: 0, max: 15, val: S.a, def: 0, fmt: v => AT[v], set: v => { S.a = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'D', title: T('sidD'), min: 0, max: 15, val: S.d, def: 9, fmt: v => DR[v], set: v => { S.d = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'S', title: T('sidS'), min: 0, max: 15, val: S.s, def: 0, set: v => { S.s = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'R', title: T('sidR'), min: 0, max: 15, val: S.r, def: 4, fmt: v => DR[v], set: v => { S.r = v; redraw(); } }));
+    m.append(r1);
+    const r2 = h('div', 'krow');
+    r2.append(this.knob({ cls: 'h', label: 'PW', title: T('sidPw'), min: 0, max: 4095, step: 16, val: S.pw, def: 2048, fmt: v => Math.round(v / 40.95) + '%', set: v => { S.pw = v; } }));
+    r2.append(this.knob({ cls: 'h', label: 'PWM', title: T('sidPwd'), min: 0, max: 2047, step: 16, val: S.pwd, def: 0, fmt: v => (v ? Math.round(v / 40.95) + '%' : 'OFF'), set: v => { S.pwd = v; } }));
+    r2.append(this.knob({ cls: 'h', label: 'RATE', title: T('sidPws'), min: 0, max: 255, val: S.pws, def: 0, fmt: v => (v ? v + 'f' : 'OFF'), set: v => { S.pws = v; } }));
+    m.append(r2);
+    // the filter
+    const f = this.mod(B, T('sidFlt'), [this.led('ON', S.flt, v => { S.flt = v ? 1 : 0; }, T('sidFltOn'))], T('sidFltH'));
+    const r3 = h('div', 'krow'), mb = (b, v) => { S.fmode = (S.fmode & ~b) | (v ? b : 0); if (!S.fmode) S.fmode = b; };
+    r3.append(this.led('LP', S.fmode & 1, v => mb(1, v), T('sidLp')), this.led('BP', S.fmode & 2, v => mb(2, v), T('sidBp')), this.led('HP', S.fmode & 4, v => mb(4, v), T('sidHp')));
+    f.append(r3);
+    const r4 = h('div', 'krow');
+    r4.append(this.knob({ cls: 'h', label: 'CUT', title: T('sidCut'), min: 0, max: 2047, step: 8, val: S.fc, def: 1024, set: v => { S.fc = v; } }));
+    r4.append(this.knob({ cls: 'h', label: 'SWEEP', title: T('sidSweep'), min: -64, max: 64, val: S.fcs, def: 0, fmt: v => (v > 0 ? '+' : '') + v, set: v => { S.fcs = v; } }));
+    r4.append(this.knob({ cls: 'h', label: 'RES', title: T('sidRes'), min: 0, max: 15, val: S.res, def: 0, set: v => { S.res = v; } }));
+    f.append(r4);
+    if (!S.flt) f.classList.add('dim');
+    return m;
+  }
+  // the SID's envelope as a picture: the attack (straight), the decay to the sustain level and the release (both curved)
+  drawSidEnv(cv, S) {
+    const g = this.fit(cv, () => this.drawSidEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const R = CS.SID_RATE, sec = r => R[r] * 256 / CS.SID_CLOCK, ta = sec(S.a), td = sec(S.d) * 3, tr = sec(S.r) * 3, hold = 0.25 * Math.max(0.15, ta + td);
+    const tot = ta + Math.min(td, 4) + hold + Math.min(tr, 4), sx = (W - 8) / tot, yTop = 5, yBot = H - 4, ys = yTop + (yBot - yTop) * (1 - S.s / 15);
+    const pts = [[4, yBot], [4 + ta * sx, yTop]]; let x = 4 + ta * sx;
+    for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(td, 4) * u * sx, ys + (yTop - ys) * Math.exp(-4 * u)]); }
+    x += Math.min(td, 4) * sx; pts.push([x + hold * sx, ys]); x += hold * sx; const kx = x;
+    for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(tr, 4) * u * sx, yBot + (ys - yBot) * Math.exp(-4 * u)]); }
+    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineTo(pts[pts.length - 1][0], yBot); g.closePath();
+    const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(kx, yTop, 1, yBot - yTop);   // the gate let go
   }
   // a four-operator envelope: attack (AR), decay to SL (DR), the slope while held (SR), release (RR); a modulator's at
   // its depth (TL), a carrier's at full height

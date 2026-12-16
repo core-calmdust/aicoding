@@ -121,6 +121,7 @@ function unitNeeds(u) {
   if (u.hw === 'sms') return { need: (C.SN76489 !== false ? ['sn'] : []).concat(C.OPLL ? ['opll'] : []), none: [] };
   if (OPN_SLOT[u.hw]) return { need: [OPN_SLOT[u.hw]], none: [] };
   if (u.hw === 'x68k') return { need: (C.YM2151 ? ['ym2151'] : []).concat(C.PCM8 ? ['oki6258'] : []), none: [] };
+  if (u.hw === 'c64') return { need: [], none: C.SID ? ['SID'] : [] };   // (VGM has no SID)
   return { need: [], none: [] };
 }
 // a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)

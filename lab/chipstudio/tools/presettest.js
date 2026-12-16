@@ -4,7 +4,7 @@
 //   node lab/chipstudio/tools/presettest.js [--wav DIR]
 const L = require('./load.js'); const CS = L.load(); const fs = require('fs'), path = require('path');
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
-const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1', fm4: 'Y1' };
+const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1', fm4: 'Y1', sid: 'C1' };
 // the GB plays the pulse and noise presets too (the same families): each of those is heard there as well
 const GB_TOO = { pulse: 'G1', noise: 'GN' };
 // and the Sega PSG (SN76489, the SMS / GG's and the MD's): the same families
