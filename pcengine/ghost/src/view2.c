@@ -1,0 +1,111 @@
+/* GHOST TRAIN (PC Engine): the stage hazards' sprites (game.js drawShot): the hand from the grave, the cog, the firework
+   shell and its embers. Overlay bank 13 (view.c calls it through far(), the camera in vw_cx, vw_cy). */
+#include "play.h"
+#include "spr.h"
+#pragma clang section text=".rom_bank13" rodata=".rom_bank13.rodata"
+#define TABSEC __attribute__((section(".rom_bank13.rodata")))
+#include "fxmath.h"
+#pragma clang attribute push (__attribute__((minsize)), apply_to = function)
+extern s16 vw_cx, vw_cy;
+#define cx vw_cx
+#define cy vw_cy
+#define SX(x) (PX((x) + FX_HALF) - cx)
+#define SY(y) (PX((y) + FX_HALF) - cy + PY)
+extern u8 scratch[];
+#define cellbuf ((u16 *)scratch)
+extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+static void cell_up(u16 c) { vaddr(c << 6); blk_src = (const u8 *)cellbuf; blk_len = 128; vdc_copy(); }
+static void cell_clear(void) { for (u8 i = 0; i < 64; i++) cellbuf[i] = 0; }
+
+/* ---------------- the shots (game.js drawShot) ---------------- */
+/* a little bar of w px (colour 1), its first v lit (colour l): a cell of its own for each (w, v) */
+static void bar(s16 x, s16 y, u8 w, u8 v) {
+  u16 cl = spr_dyn(0x8200 | ((u16)w << 5) | v); if (cl == 0xFFFF) return;
+  if (spr_fresh) {
+    cell_clear();
+    u16 a = (u16)(0xFFFF0000UL >> w), b = (u16)(0xFFFF0000UL >> v);
+    for (u8 r = 0; r < 2; r++) for (u8 p = 0; p < 4; p++) cellbuf[p * 16 + r] = ((HC_1 >> p) & 1 ? a & ~b : 0) | ((HC_L >> p) & 1 ? b : 0);
+    cell_up(cl);
+  }
+  spr_raw(cl, x, y, SPAL_TEXT, SA_FRONT);
+}
+/* the "!" over the grave (the arcade font's, with its shadow) */
+static void bang(s16 x, s16 y) {
+  u16 cl = spr_dyn(0x8184); if (cl == 0xFFFF) return;
+  if (spr_fresh) {
+    cell_clear();
+    static const u8 G[8] = { 0x60, 0x60, 0x60, 0x60, 0x00, 0x60, 0x60, 0x00 };   /* ("!" in 8 × 8, 2 px wide) */
+    for (u8 r = 0; r < 9; r++) { u16 g = r < 8 ? (u16)G[r] << 8 : 0, sh = r ? ((u16)G[r - 1] << 7) & ~g : 0;
+      for (u8 p = 0; p < 4; p++) cellbuf[p * 16 + r] = ((HC_CC >> p) & 1 ? g : 0) | ((HC_0 >> p) & 1 ? sh : 0); }
+    cell_up(cl);
+  }
+  spr_raw(cl, x, y, SPAL_TEXT, SA_FRONT);
+}
+/* the cell of a 2 × 2 dot of colour c (0xFFFF: none this frame) */
+static u16 dot2(u8 c) {
+  u16 cl = spr_dyn(0x8140 | c); if (cl == 0xFFFF) return cl;
+  if (spr_fresh) { cell_clear(); for (u8 p = 0; p < 4; p++) if ((c >> p) & 1) cellbuf[p * 16] = cellbuf[p * 16 + 1] = 0xC000; cell_up(cl); }
+  return cl;
+}
+/* the green glow over the grave before the hand comes up (game.js glow: translucent; here a dotted disc shown every
+   other frame) */
+static void grave_glow(s16 x, s16 y) {
+  u16 cl = spr_dyn(0x8183); if (cl == 0xFFFF) return;
+  if (spr_fresh) {
+    cell_clear();
+    for (u8 r = 0; r < 16; r++) { s8 dy = (s8)r - 8; u16 m = 0;
+      for (u8 c = 0; c < 16; c++) { s8 dx = (s8)c - 8; if (dx * dx + dy * dy < 56 && ((r + c) & 1)) m |= 0x8000 >> c; }
+      for (u8 p = 0; p < 4; p++) if ((HC_CC >> p) & 1) cellbuf[p * 16 + r] = m; }
+    cell_up(cl);
+  }
+  spr_raw(cl, x - 8, y - 8, SPAL_TEXT, SA_FRONT);
+}
+static const char EMBER_C[4] = { 0, 1, 2, 3 };
+static void draw_shot(Shot *b) {
+  s16 x = SX(b->x), y = SY(b->y);
+  switch (b->k) {
+  case SK_HAND: {
+    s16 t = b->t; u8 hot = b->cap && (frame & 2);
+    if (t < 52) {
+      spr_put(SP_CRACK1 + (t < 15 ? 0 : t < 25 ? 1 : 2), x - 8, y - 6, 0);
+      if (frame & 1) grave_glow(x, y - 3);
+      if (t > 26 && ((t >> 2) & 1)) bang(x - 3, y - 22);
+      return;
+    }
+    s16 hh = (t - 50) * 3, dn = (126 - t) * 2; if (dn < hh) hh = dn; if (hh > 16) hh = 16;
+    if (t >= 126) return;
+    if (hh <= 0) { spr_put(SP_CRACK3, x - 8, y - 6, 0); return; }
+    u8 id;
+    if (hh >= 14) { s16 sn = sin8((u8)(((u16)frame * 2086 >> 8) + (u8)(b->a * 41))); u8 w = sn >= 128 ? 1 : sn <= -128 ? 2 : 0; id = (hot ? SP_HAND16H0 : SP_HAND160) + w; }
+    else id = (hh < 6 ? SP_HAND4 : hh < 10 ? SP_HAND8 : SP_HAND12) + hot;
+    spr_put(id, x - 12, y - 30, 0);
+    return; }
+  case SK_COG: {
+    u8 i = (u8)((u16)((b->a - PX(b->x)) * 186) >> 8) & 7;
+    spr_put(SP_COG0 + i, x - 16, y - 25, SA_FRONT);
+    if (b->cap) bar(x - 5, y - 20, 10, (u8)((10 * b->cap) / (S.gm == 1 ? 3 : 6)));
+    return; }
+  case SK_SHELL: {
+    s16 ry = b->b - cy + PY;
+    if (b->t < 140) spr_put(SP_SHRING0 + ((frame >> 2) & 1), x - 48, ry - 7, 0);
+    if (b->t <= 40) spr_put(SP_SHELL, x - 3, y - 2, SA_FRONT);
+    else if (b->t < 52) {
+      s16 r = (b->t - 40) * 2, by = b->a - cy + PY; u8 c = EMBER_C[b->c];
+      static const u8 HCC[4] = { HC_P, HC_M, HC_X, HC_CC };
+      u16 cl = dot2(HCC[c]); if (cl == 0xFFFF) return;
+      for (u8 a = 0; a < 16; a++) spr_raw(cl, x + (s16)((cos8(a << 4) * r) >> 8), by + (s16)((sin8(a << 4) * r) >> 8), SPAL_TEXT, SA_FRONT);
+    }
+    return; }
+  case SK_EMBER: {
+    if (b->cap) { spr_put(SP_EMBERLIT, x - 4, y - 5, SA_FRONT); return; }
+    s16 v8 = (s16)(b->vx >> 8);   /* (8.8, |vx| < 1) */
+    s16 v100 = (s16)(muls16(v8, 100) >> 8); u8 tail = ((frame + v100) & 3) < 2;
+    u8 oi = v8 >= 32 ? 0 : v8 <= -32 ? 2 : 1;   /* the spark at -round(vx · 4): -2 (vx ≥ 0.125 … ), 0, 2 */
+    spr_put(SP_EMBERP10 + b->c * 6 + (tail ? 0 : 3) + oi, x - 4, y - 5, SA_FRONT);
+    return; }
+  }
+}
+
+void shots_draw(void) { for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) draw_shot(b); }
+
+#pragma clang attribute pop

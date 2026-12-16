@@ -70,7 +70,7 @@ typedef struct {
   s32 dvx, dvy; u8 rot;  /* the dying cart's tumble */
   u8 got[8];             /* items taken (bits) */
   u8 gotg[16];           /* the stage's ghosts caught once (bits) */
-  u8 cog_q, shell_q; u8 cog_qt, shell_qt;
+  u8 cog_q, shell_q; u16 cog_qt, shell_qt;
   u16 rng;
   u16 par;   /* this ride's par in seconds (game.js par(): the stage's × CRUISE / the cruise of EASY or the round) */
 } State;

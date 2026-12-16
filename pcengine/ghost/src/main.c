@@ -36,6 +36,8 @@ extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(
 /* a call into an overlay bank: maps it at 0x8000 for the call, then puts back the caller's */
 __attribute__((noinline)) void far(u8 bank, void (*f)(void)) { u8 s = get4(); set4(bank); f(); set4(s); }
 
+u8 tmr_last;
+u8 spent(void) { u8 v = 127 - (TMR_CNT & 0x7F); if (v < tmr_last) v = 127; return tmr_last = v; }
 static void wait_vbl(void) { u8 f = vbl_count; while (f == vbl_count) ; }
 
 /* colours to the VCE from ROM (bank, offset), at colour `at`; the interrupt also writes the VCE: none meanwhile */

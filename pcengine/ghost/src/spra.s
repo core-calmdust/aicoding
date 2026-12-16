@@ -157,15 +157,30 @@ spr_puta:
   inx
   bra .Lp_find
 .Lp_hit:
-  lda slot_cell,y
-  sta sp_c
-  lda slot_cell+1,y
-  sta sp_c+1
   tya
   lsr a
   tay
   lda frame8
   sta slot_age,y
+  ; its VRAM cell: sc_c0 + s, or a BAT row sc_r0 + s - sc_nt
+  tya
+  cmp sc_nt
+  bcs 7f
+  clc
+  adc sc_c0
+  sta sp_c
+  lda sc_c0+1
+  adc #0
+  sta sp_c+1
+  bra .Lp_put
+7:
+  sec
+  sbc sc_nt
+  clc
+  adc sc_r0
+  sta sp_c
+  lda #0
+  sta sp_c+1
   bra .Lp_put
 .Lp_miss:
   lda sp_k
@@ -228,4 +243,103 @@ spr_puta:
   beq 5f
   jmp .Lp_loop
 5:
+  rts
+
+; ---- spr_raw (spr.c): a cell put up directly. in: sr_c (VRAM cell), sr_x, sr_y (screen), sr_a (attributes | palette)
+.section .zp.bss,"aw",@nobits
+.global sr_c, sr_x, sr_y, sr_a
+sr_c: .zero 2
+sr_x: .zero 2
+sr_y: .zero 2
+sr_a: .zero 2
+.section .text.spr_rawa,"ax",@progbits
+.global spr_rawa
+spr_rawa:
+  lda sat_n
+  cmp #64
+  bcc 8f
+  rts
+8:
+  ; x + 32 in [17, 351]
+  lda sr_x
+  clc
+  adc #32
+  sta sr_x
+  lda sr_x+1
+  adc #0
+  sta sr_x+1
+  lda sr_x
+  sec
+  sbc #17
+  tax
+  lda sr_x+1
+  sbc #0
+  beq 1f
+  cmp #1
+  bne 9f
+  cpx #$4F
+  bcs 9f
+1:
+  ; y + 64 in [49, 303]
+  lda sr_y
+  clc
+  adc #64
+  sta sr_y
+  lda sr_y+1
+  adc #0
+  sta sr_y+1
+  lda sr_y
+  sec
+  sbc #49
+  tax
+  lda sr_y+1
+  sbc #0
+  bne 9f
+  cpx #255
+  beq 9f
+  lda sat_n
+  lsr a
+  lsr a
+  lsr a
+  lsr a
+  lsr a
+  tax
+  lda sat_n
+  asl a
+  asl a
+  asl a
+  clc
+  adc #mos16lo(sat)
+  sta sp_w
+  txa
+  adc #mos16hi(sat)
+  sta sp_w+1
+  ldy #0
+  lda sr_y
+  sta (sp_w),y
+  iny
+  lda sr_y+1
+  sta (sp_w),y
+  iny
+  lda sr_x
+  sta (sp_w),y
+  iny
+  lda sr_x+1
+  sta (sp_w),y
+  iny
+  lda sr_c
+  asl a
+  sta (sp_w),y
+  iny
+  lda sr_c+1
+  rol a
+  sta (sp_w),y
+  iny
+  lda sr_a
+  sta (sp_w),y
+  iny
+  lda sr_a+1
+  sta (sp_w),y
+  inc sat_n
+9:
   rts

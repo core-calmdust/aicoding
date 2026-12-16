@@ -41,6 +41,11 @@ static void pop_add_(s32 x, s32 y, u8 t, u8 c, const char *s) {
 
 static void die_(u8 why) {
   if (S.mode != M_PLAY || (S.tut && S.tut_ok)) return;
+#ifdef NODIE   /* (a test build: nothing hurts, a fall puts the cart down past the broken rail) */
+  if (!why) { s16 x = PX(C.x); const LGap *g = GAPS; for (u8 i = (u8)LV(LH_NGAPS); i; i--, g++) if ((s16)g->x - 40 < x && (s16)(g->x + g->w) + 40 > x) x = (s16)(g->x + g->w) + 16;
+    cart_new(&C, x + 8); }
+  return;
+#endif
   S.mode = M_DYING; S.t = 0; S.why = why; S.miss++;
   if (!S.tut) music_stop();
   sfx(why == 0 ? SFX_FALL : SFX_SCREAM);

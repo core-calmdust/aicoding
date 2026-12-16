@@ -12,6 +12,7 @@ static const u8 FONT[] __attribute__((section(".rom_bank4.rodata"))) = {
 #include "../build/font.inc"
 };
 static s16 cx, cy;          /* the camera, whole px */
+s16 vw_cx, vw_cy; void shots_draw(void);   /* view2.c (bank 13) */
 #define SX(x) (PX((x) + FX_HALF) - cx)
 #define SY(y) (PX((y) + FX_HALF) - cy + PY)
 
@@ -138,6 +139,7 @@ void view_draw(void) {
     words(8, b, v >= 10 ? 3 : 2, HC_M, SX(C.x), SY(C.y) - 44);
   }
   for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(SX(f->x), SY(f->y), f->t > 8 ? f->c : HC_7); }
+  vw_cx = cx; vw_cy = cy; far(13, shots_draw);
   draw_cart();
   for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) draw_ghost(g);
   /* items */

@@ -12,7 +12,8 @@
 #define SATB_B (56 * 64)
 #define MAXSLOT 128
 u16 slot_key[MAXSLOT] NOZP;   /* the ROM cell in it (0xFFFF: none) */
-u16 slot_cell[MAXSLOT] NOZP;  /* its VRAM address / 64 */
+u16 sc_c0; u8 sc_nt, sc_r0;          /* the slots' VRAM cells (address / 64): sc_nt tiles from sc_c0, then BAT rows from sc_r0 */
+static u16 slot_cell(u8 s) { return s < sc_nt ? sc_c0 + s : (u16)(sc_r0 + (u8)(s - sc_nt)); }
 u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
 u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
 static u8 nslot, satb_b; u8 frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s) */
@@ -28,9 +29,8 @@ static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8); return (u8)k ^ h ^ (u8)(h << 
 
 /* the free VRAM for this stage: from tile t0 to the end, and the BAT rows under the world */
 void spr_init(u16 t0) {
-  nslot = 0;
-  for (u16 c = (t0 + 3) >> 2; c < 512 && nslot < MAXSLOT; c++) slot_cell[nslot++] = c;
-  for (u8 r = bg_rows; r < 52 && nslot < MAXSLOT; r++) slot_cell[nslot++] = r;
+  sc_c0 = (t0 + 3) >> 2; { u16 n = 512 - sc_c0; sc_nt = n > MAXSLOT ? MAXSLOT : (u8)n; }
+  sc_r0 = bg_rows; nslot = sc_nt; { u8 n = 52 - bg_rows; if (n > MAXSLOT - nslot) n = MAXSLOT - nslot; nslot += n; }
   spr_flush();
   sat_n = 0; satb_b = 0; sat_prev[0] = sat_prev[1] = 64;
 }
@@ -78,27 +78,24 @@ static u8 take(u16 k) {
 u8 spr_fresh;
 u16 spr_dyn(u16 k) {
   u8 s = find(k);
-  if (s != 255) { slot_age[s] = frame8; spr_fresh = 0; return slot_cell[s]; }
+  if (s != 255) { slot_age[s] = frame8; spr_fresh = 0; return slot_cell(s); }
   if (ups >= spr_up_max) return 0xFFFF;
   s = take(k); if (s == 255) return 0xFFFF;
   ups++; spr_fresh = 1;
-  return slot_cell[s];
+  return slot_cell(s);
 }
 /* a cell drawn by the game is out of date */
 void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
 /* a cell put up directly: VRAM cell c, palette p */
-void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) {
-  if (sat_n >= 64 || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
-  u16 *e = &sat[sat_n++ * 4];
-  e[0] = (u16)(y + 64); e[1] = (u16)(x + 32); e[2] = c << 1; e[3] = a | p;
-}
+extern u16 sr_c, sr_a; extern s16 sr_x, sr_y; void spr_rawa(void);   /* spra.s */
+void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) { sr_c = c; sr_x = x; sr_y = y; sr_a = a | p; spr_rawa(); }
 
 /* ROM cell k into VRAM (not there: find() missed), its VRAM cell (address / 64); 0xFFFF: no room this frame */
 u16 cell_new(u16 k) {
   if (ups >= spr_up_max) return 0xFFFF;
   u8 s = take(k); if (s == 255) return 0xFFFF;
   ups++;
-  u16 c = slot_cell[s];
+  u16 c = slot_cell(s);
   u8 m4 = get4(); set4(spr_bank0 + (u8)(k >> 6));
   vaddr(c << 6);
   blk_src = (const u8 *)(0x8000 + ((k & 63) << 7)); blk_len = 128; vdc_copy();
@@ -108,7 +105,7 @@ u16 cell_new(u16 k) {
 /* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
 static u16 cell_of(u16 k) {
   u8 s = find(k);
-  if (s != 255) { slot_age[s] = frame8; return slot_cell[s]; }
+  if (s != 255) { slot_age[s] = frame8; return slot_cell(s); }
   return cell_new(k);
 }
 
