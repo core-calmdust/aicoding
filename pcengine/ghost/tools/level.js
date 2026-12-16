@@ -10,6 +10,7 @@
 //          p: sheet fix + dx·2, pop n, imp route (1 = down), balloon dx, splash h, comet dy · 100, hand dx, spider ph
 //   items: 6 bytes { u8 kind (ITEMS), u8 0, u16 x, s16 y }
 //   gaps: 4 bytes { u16 x, u16 w };  cps: u16 x;  signs: 4 bytes { u16 x, s16 y };  tups: 4 bytes { u16 x, s16 y } (the tutorial's upper road)
+//   dash: 4 bytes { u16 x, s16 y } (the BIG JUMP signs: L.dashes, physics.js Track.big)
 'use strict';
 const fs = require('fs'), path = require('path');
 const GB = path.join(__dirname, '../../../bitbox/games/ghost');
@@ -20,7 +21,7 @@ const ITEMS = ['tk', 'bat', 'candy', 'apple'];
 const BOSS = [undefined, 'ring', 'clock', 'storm', 'manor'];
 const MUSIC = ['st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'ending', 'story', 'start', 'clear', 'title'];
 const HEAD = ['nrails', 'H', 'goal', 'x1', 'bossX', 'lap', 'boss', 'flags', 'music', 'ncps', 'nwaves', 'nitems', 'ngaps', 'tkMax', 'total',
-  'nsigns', 'oRails', 'oSegs', 'oWaves', 'oItems', 'oGaps', 'oCps', 'oSigns', 'nseg', 'tut', 'theme', 'ntups', 'oTups'];
+  'nsigns', 'oRails', 'oSegs', 'oWaves', 'oItems', 'oGaps', 'oCps', 'oSigns', 'nseg', 'tut', 'theme', 'ntups', 'oTups', 'ndash', 'oDash'];
 const THEMES = ['midway', 'carousel', 'mirror', 'circus', 'lake', 'tunnel', 'clock', 'belfry', 'ferris', 'stars', 'pier', 'storm', 'grave', 'halls', 'attic', 'manor'];
 function levelOf(n) {
   if (n < 16) return ST.build(n);
@@ -56,13 +57,13 @@ function build(n) {
   const H = { nrails: rails.length, H: L.H, goal: L.goal || 0, x1: L.x1, bossX: L.bossX || 0, lap: L.lap || 0, boss: BOSS.indexOf(L.boss),
     flags: (L.dark ? 1 : 0) | (L.attic ? 2 : 0) | (L.bonus ? 4 : 0), music: MUSIC.indexOf(L.music), ncps: L.cps.length, nwaves: waves.length,
     nitems: items.length, ngaps: gaps.length, tkMax: L.tkMax || 0, total: L.total || 0, nsigns: (L.signs || []).length, nseg: segs.length,
-    tut: L.tut ? n - 15 : 0, theme: THEMES.indexOf(L.theme), ntups: (L.tups || []).length };
+    tut: L.tut ? n - 15 : 0, theme: THEMES.indexOf(L.theme), ntups: (L.tups || []).length, ndash: (L.dashes || []).length };
   if (H.music < 0 || H.theme < 0 || H.boss < 0) throw new Error('level ' + n + ' music/theme/boss');
   const hb = HEAD.length * 2;
   H.oRails = hb; H.oSegs = H.oRails + rails.length * 16; H.oWaves = H.oSegs + segs.length * 12; H.oItems = H.oWaves + waves.length * 8;
   H.oGaps = H.oItems + items.length * 6; H.oCps = H.oGaps + gaps.length * 4; H.oSigns = H.oCps + L.cps.length * 2;
-  H.oTups = H.oSigns + H.nsigns * 4;
-  const size = H.oTups + H.ntups * 4, b = Buffer.alloc(size);
+  H.oTups = H.oSigns + H.nsigns * 4; H.oDash = H.oTups + H.ntups * 4;
+  const size = H.oDash + H.ndash * 4, b = Buffer.alloc(size);
   HEAD.forEach((k, i) => b.writeUInt16LE(u16(H[k]), i * 2));
   rails.forEach((r, i) => { const o = H.oRails + i * 16; [r.x0, r.x1, r.y0, r.y1, r.seg * 12 + H.oSegs].forEach((v, j) => b.writeUInt16LE(u16(v), o + j * 2)); [r.nseg, r.main, r.nnext, r.up, r.down, r.def].forEach((v, j) => { b[o + 10 + j] = v; }); });
   segs.forEach((s, i) => { const o = H.oSegs + i * 12; [s.xa, s.ya, s.dy, s.w, s.inv, s.k].forEach((v, j) => b.writeUInt16LE(u16(v), o + j * 2)); });
@@ -72,6 +73,7 @@ function build(n) {
   L.cps.forEach((x, i) => b.writeUInt16LE(u16(x), H.oCps + i * 2));
   (L.signs || []).forEach((s, i) => { b.writeUInt16LE(u16(s.x), H.oSigns + i * 4); b.writeUInt16LE(u16(s.y), H.oSigns + i * 4 + 2); });
   (L.tups || []).forEach((u, i) => { b.writeUInt16LE(u16(u.x), H.oTups + i * 4); b.writeUInt16LE(u16(u.y), H.oTups + i * 4 + 2); });
+  (L.dashes || []).forEach((u, i) => { b.writeUInt16LE(u16(Math.round(u.x)), H.oDash + i * 4); b.writeUInt16LE(u16(Math.round(u.y)), H.oDash + i * 4 + 2); });
   if (size > 2048) throw new Error('level over 2 KB: ' + size);
   return { b, L, H };
 }

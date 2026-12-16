@@ -5,7 +5,7 @@
 /* ---- the level (copied into RAM at the start of a stage) ---- */
 enum { LH_NRAILS, LH_H, LH_GOAL, LH_X1, LH_BOSSX, LH_LAP, LH_BOSS, LH_FLAGS, LH_MUSIC, LH_NCPS, LH_NWAVES, LH_NITEMS, LH_NGAPS,
        LH_TKMAX, LH_TOTAL, LH_NSIGNS, LH_ORAILS, LH_OSEGS, LH_OWAVES, LH_OITEMS, LH_OGAPS, LH_OCPS, LH_OSIGNS, LH_NSEG, LH_TUT,
-       LH_THEME, LH_NTUPS, LH_OTUPS, LH_COUNT };
+       LH_THEME, LH_NTUPS, LH_OTUPS, LH_NDASH, LH_ODASH, LH_COUNT };
 typedef struct { s16 x0, x1, y0, y1; u16 seg; u8 nseg, main, nnext, up, down, def; } LRail;
 typedef struct { s16 xa, ya, dy; u16 w, inv; s16 k; } LSeg;
 typedef struct { u16 x; u8 kind, gi; s16 y, p; } LWave;
@@ -24,6 +24,7 @@ extern const u8 *lvr, *lvs;            /* where the rails and the segments are (
 #define CPS ((const s16 *)(lvx + LV(LH_OCPS)))
 #define SIGNS ((const s16 *)(lvx + LV(LH_OSIGNS)))
 #define TUPS ((const s16 *)(lvx + LV(LH_OTUPS)))
+#define DASHES ((const s16 *)(lvx + LV(LH_ODASH)))   /* the BIG JUMP signs: x, y (the rail's top there) */
 enum { W_SHEET, W_POP, W_PEEK, W_BAL, W_SPLASH, W_COMET, W_FRAME, W_SPIDER, W_COG, W_SHELL, W_HAND, W_BALLOON, W_IMP };
 enum { I_TK, I_BAT, I_CANDY, I_APPLE };
 

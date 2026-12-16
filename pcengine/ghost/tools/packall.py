@@ -88,7 +88,7 @@ def put_level(S, n):
     # ROM right after the track, in the same 16 KB window (MPR2/3): an offset o at or past the RAM part is at lvx + o
     t = rd(f't{n}.bin'); l = rd(f'l{n}.bin'); hw = lambda i: l[2 * i] | l[2 * i + 1] << 8
     ta = (len(t) + 1) & ~1
-    cuts = [28 * 2, hw(17), hw(18)]               # the header (LH_COUNT words); + the rails (to LH_OSEGS); + the segments (to LH_OWAVES)
+    cuts = [hw(16), hw(17), hw(18)]               # the header (LH_COUNT words: to LH_ORAILS); + the rails (to LH_OSEGS); + the segments (to LH_OWAVES)
     rl = next((c for c in cuts if ta + len(l) - c <= 16384), None)
     assert rl is not None, f'track {n} + level over 16 KB'
     tb = S.put(t + bytes(ta - len(t)) + l[rl:], align=True)
