@@ -83,6 +83,154 @@ function gear(g, x, y, r, n, a, c, hub, rim) {
   disc(g, x, y, 3, hub || c); R(g, x, y, 1, 1, '1');
 }
 
+
+/* ---------------- the painter's kit (こあ 2026-12-16「メタスラ的な遠景（ラインで縁取りしない）…ディティール感を求めます」) ----------------
+   A piece is painted into a buffer of (ramp, level) per pixel rather than straight into colours: each material is a ramp of
+   palette colours from its shadow to its light, and every stroke sets a level on it. Lighting is then done on the levels
+   (the moon's side of every shape a step up, the far side and the ground a step down, a little grain), and the levels are
+   resolved to the ramp's colours through a 4×4 ordered dither. So no shape is outlined in black: a form reads by its own
+   light and shade, as in an arcade background painted on a dark sky. */
+const RAMPS = {
+  stone: ['I', '2', '3', '4', '5', '6'],      // cool night stone
+  grey: ['I', '2', '9', '8', 'E', 'D'],       // pale stone, plaster, marble
+  slate: ['0', 'I', '2', '3', '4'],           // roof slates, iron
+  wood: ['0', 'f', 'e', 'd', 'c', 'G'],       // timber, planks
+  brick: ['0', 'f', 'e', 'd', 'c'],           // brick, terracotta
+  red: ['f', 'r', 'q', 'p', 's'],             // painted red
+  plum: ['0', 'I', 'H', 'v', 'u', 'w'],       // dusky purple paint
+  green: ['0', 'k', 'j', 'i', 'h', 'g'],      // moss, ivy, painted green
+  sea: ['0', 'I', 'A', 'z', 'y', 'x'],        // water, glass, teal paint
+  brass: ['f', 'F', 'n', 'm', 'l'],           // brass, gold leaf
+  lamp: ['e', 'o', 'n', 'm', 'l', 'D'],       // a lit window, a flame
+  iron: ['0', 'I', '2', '9', '8'],            // dark iron, rails
+  cream: ['9', 'F', 'E', 'D', '7'],           // cream paint, canvas
+};
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+function Kit(w, h) {
+  const N = w * h, RM = new Int8Array(N).fill(-1), LV = new Float32Array(N), names = Object.keys(RAMPS), rid = n => names.indexOf(n);
+  const at = (x, y) => (x | 0) + (y | 0) * w, inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+  const K = {
+    w, h,
+    // set one pixel; v is the level on the ramp (0 = its darkest)
+    px(x, y, r, v) { x = Math.round(x); y = Math.round(y); if (!inb(x, y)) return; const i = at(x, y); RM[i] = rid(r); LV[i] = v; },
+    lift(x, y, dv) { x = Math.round(x); y = Math.round(y); if (!inb(x, y)) return; const i = at(x, y); if (RM[i] >= 0) LV[i] += dv; },
+    has(x, y) { return inb(x, y) && RM[at(x, y)] >= 0; },
+    clear(x, y) { if (inb(x, y)) RM[at(x, y)] = -1; },
+    // a rectangle at level v, or v(x, y) a function of the place (x, y inside the rectangle, 0..w-1, 0..h-1)
+    rect(x, y, ww, hh, r, v) { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) K.px(x + i, y + j, r, typeof v === 'function' ? v(i, j, ww, hh) : v); },
+    // add dv to the levels already painted in a rectangle (a shadow, a recess, a sunlit band)
+    shade(x, y, ww, hh, dv) { for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) K.lift(x + i, y + j, typeof dv === 'function' ? dv(i, j, ww, hh) : dv); },
+    poly(pts, r, v) {
+      let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+      for (let y = Math.round(y0); y < Math.round(y1); y++) {
+        const yc = y + 0.5, xs = [];
+        for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+        xs.sort((p, q) => p - q); for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x < Math.round(xs[k + 1]); x++) K.px(x, y, r, typeof v === 'function' ? v(x, y) : v);
+      }
+    },
+    cut(pts) { let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } for (let y = Math.round(y0); y < Math.round(y1); y++) { const yc = y + 0.5, xs = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } xs.sort((p, q) => p - q); for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x < Math.round(xs[k + 1]); x++) K.clear(x, y); } },
+    ell(cx, cy, rx, ry, r, v, a0, a1) { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { if ((x * x) / (rx * rx) + (y * y) / (ry * ry) > 1) continue; if (a0 != null) { const a = Math.atan2(y, x); if (a < a0 || a > a1) continue; } K.px(cx + x, cy + y, r, typeof v === 'function' ? v(x / rx, y / ry) : v); } },
+    line(x0, y0, x1, y1, r, v, wd) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); wd = wd || 1; for (let i = 0; i <= n; i++) { const t = i / n; for (let k = 0; k < wd; k++) for (let m = 0; m < wd; m++) K.px(x0 + (x1 - x0) * t + k, y0 + (y1 - y0) * t + m, r, typeof v === 'function' ? v(t, k) : v); } },
+    // a lit cylinder: levels from bright on the left (lightK) to dark on the right
+    cyl(x, y, ww, hh, r, lo, hi) { K.rect(x, y, ww, hh, r, (i) => { const u = i / Math.max(1, ww - 1); return lo + (hi - lo) * Math.max(0, Math.cos((u - 0.3) * 2.2)); }); },
+
+    /* ---- materials ---- */
+    // brick: courses 4 high, bricks 8 long, each brick a shade of its own, the mortar a step down, the top edge of a brick a step up
+    bricks(x, y, ww, hh, r, v, seed) {
+      for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) {
+        const row = ((j) / 4) | 0, off = (row & 1) * 4, bi = ((i + off) / 8) | 0, bx = (i + off) % 8, by = j % 4;
+        if (!K.has(x + i, y + j) && r == null) continue;
+        let lv = v + (hsh(bi + seed, row * 7 + seed) - 0.5) * 0.9;
+        if (by === 3 || bx === 7) lv = v - 1.1; else if (by === 0) lv += 0.45; else if (bx === 0) lv += 0.25;
+        K.px(x + i, y + j, r, lv);
+      }
+    },
+    // dressed stone: blocks of irregular length in courses, chiselled edges, a few stained
+    stones(x, y, ww, hh, r, v, seed, ch, cw) {
+      ch = ch || 7; cw = cw || 12;
+      for (let j = 0; j < hh; j++) { const row = (j / ch) | 0, by = j % ch; let edge = 0, bi = 0; const shift = Math.floor(hsh(row, seed) * cw);
+        for (let i = 0; i < ww; i++) { const u = i + shift, len = cw + Math.floor(hsh(bi, row + seed) * 6) - 3; if ((u - edge) >= len) { edge = u; bi++; }
+          const bx = u - edge; let lv = v + (hsh(bi + seed * 3, row) - 0.5) * 0.8 + (hsh(i + seed, j) - 0.5) * 0.35;
+          if (by === ch - 1 || bx === 0) lv = v - 1.2; else if (by === 0 || bx === 1) lv += 0.55; else if (by === ch - 2) lv -= 0.3;
+          K.px(x + i, y + j, r, lv); } }
+    },
+    // boards: planks of width pw (vertical when v), grain lines, knots, nail heads, a few planks of another age
+    planks(x, y, ww, hh, r, v, vert, seed, pw) {
+      pw = pw || 5;
+      for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const a = vert ? i : j, b = vert ? j : i, pi = (a / pw) | 0, pa = a % pw;
+        let lv = v + (hsh(pi, seed) - 0.5) * 0.9; if (pa === pw - 1) lv = v - 1.1; else if (pa === 0) lv += 0.4;
+        if (hsh(pi * 31 + ((b / 3) | 0), seed) < 0.12 && pa > 0 && pa < pw - 1) lv -= 0.4;          // grain
+        if ((b + pi * 13) % 23 === 0 && pa === 2) lv += 0.9;                                    // a nail head
+        K.px(x + i, y + j, r, lv); }
+    },
+    // roof tiles or slates: rows of overlapping scallops, each lit on its upper lip and shadowed under the row above
+    tiles(x, y, ww, hh, r, v, seed, tw, th) {
+      tw = tw || 6; th = th || 4;
+      for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const row = (j / th) | 0, off = (row & 1) * (tw >> 1), ti = ((i + off) / tw) | 0, tx = (i + off) % tw, ty = j % th;
+        let lv = v + (hsh(ti, row + seed) - 0.5) * 0.8; if (ty === 0) lv -= 1.0; else if (ty === 1) lv += 0.5; if (tx === 0) lv -= 0.6;
+        if (hsh(ti * 7 + seed, row) < 0.03) continue;                                           // a tile missing (the dark under it shows)
+        K.px(x + i, y + j, r, lv); }
+    },
+    // riveted plates: panels with a lit top edge and a rivet row (a bright head over a dark tail)
+    plates(x, y, ww, hh, r, v, seed, pw, ph) {
+      pw = pw || 14; ph = ph || 10;
+      for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const px_ = i % pw, py_ = j % ph; let lv = v + (hsh(((i / pw) | 0), ((j / ph) | 0) + seed) - 0.5) * 0.6;
+        if (py_ === 0 || px_ === 0) lv -= 1.0; else if (py_ === 1 || px_ === 1) lv += 0.5;
+        if ((py_ === 3 || py_ === ph - 3) && px_ % 4 === 2) lv += 1.4; if ((py_ === 4 || py_ === ph - 2) && px_ % 4 === 2) lv -= 0.8;
+        K.px(x + i, y + j, r, lv); }
+    },
+
+    /* ---- parts ---- */
+    // a window let into a wall: a deep reveal (shadowed on the lit side's opposite edge), a sill that catches the light,
+    // glazing bars, and inside either darkness with a cold glint, warm lamplight with a curtain, or boards
+    window(x, y, ww, hh, kind, wall, v, arch, seed) {
+      const rv = wall;                                                                         // the reveal, in the wall's material
+      K.rect(x - 1, y - 1, ww + 2, hh + 2, rv, v - 1.4);
+      if (arch) K.ell(x + ww / 2 - 0.5, y, ww / 2 + 1, Math.ceil(ww / 2.4) + 1, rv, v - 1.4, -Math.PI, 0);
+      const inner = (i, j) => kind === 'lit' ? 1.6 + (j / hh) * 2.2 - (i < 2 ? 0.8 : 0) : kind === 'board' ? 0 : 0.6 + (j / hh) * 0.3;
+      if (kind === 'board') { K.planks(x, y, ww, hh, 'wood', 2.2, false, seed || 3, 3); }
+      else { K.rect(x, y, ww, hh, kind === 'lit' ? 'lamp' : 'slate', inner); if (arch) K.ell(x + ww / 2 - 0.5, y, ww / 2, Math.ceil(ww / 2.4), kind === 'lit' ? 'lamp' : 'slate', kind === 'lit' ? 1.6 : 0.6, -Math.PI, 0); }
+      if (kind === 'dark') { for (let k = 0; k < Math.min(ww, hh) - 2; k++) K.px(x + ww - 2 - k, y + 1 + k, 'slate', 2.6 - k * 0.25); }   // the moon's glint on the pane
+      if (kind === 'lit') { K.rect(x + ww - Math.max(2, ww >> 2), y, Math.max(2, ww >> 2), hh, 'red', (i, j) => 1.2 + ((j + i) % 3 === 0 ? -0.6 : 0)); }   // a curtain drawn half across
+      if (kind !== 'board') { K.rect(x + (ww >> 1), y - (arch ? Math.ceil(ww / 2.4) : 0), 1, hh + (arch ? Math.ceil(ww / 2.4) : 0), rv, v + 0.3); if (hh > 8) K.rect(x, y + (hh >> 1), ww, 1, rv, v + 0.3); }
+      K.rect(x - 2, y + hh + 1, ww + 4, 2, rv, v + 1.2); K.rect(x - 2, y + hh + 2, ww + 4, 1, rv, v);   // the sill
+      K.shade(x - 1, y + hh + 3, ww + 2, 3, (i, j) => -0.6 + j * 0.2);                     // its shadow down the wall
+    },
+    // a door: panels, a lit edge, a step
+    door(x, y, ww, hh, r, v, arch) { K.rect(x - 1, y - 1, ww + 2, hh + 1, r, v - 1.5); K.planks(x, y, ww, hh, r, v, true, 4, 3); if (arch) K.ell(x + ww / 2 - 0.5, y, ww / 2, ww / 2.6, r, v - 0.4, -Math.PI, 0); K.px(x + ww - 3, y + (hh >> 1), 'brass', 3); },
+    // streaks of grime run down from (x, y) over a width, darker near the top
+    grime(x, y, ww, len, seed, dv) { for (let i = 0; i < ww; i++) { if (hsh(i, seed) > 0.4) continue; const l = len * (0.3 + hsh(seed, i) * 0.7); for (let j = 0; j < l; j++) K.lift(x + i, y + j, -(dv || 0.7) * (1 - j / l)); } },
+    // ivy or moss climbing from the ground: clumps of leaves on the green ramp, lit on top
+    ivy(x, y, ww, hh, seed, dens) { for (let k = 0; k < ww * hh * (dens || 0.12); k++) { const i = hsh(k, seed) * ww, j = hh - Math.pow(hsh(seed, k), 0.6) * hh; if (hsh(k + 5, seed) > Math.max(0.15, 1 - j / hh + 0.3)) continue; K.px(x + i, y + j, 'green', 1.6 + hsh(k, 3) * 1.6); K.px(x + i + 1, y + j, 'green', 1.2); K.px(x + i, y + j + 1, 'green', 0.8); } },
+    // a little heap of fallen stuff at the foot of a wall (kept small: the building, not its damage, is the subject)
+    heap(cx, by, ww, hh, r, v, seed) { for (let i = 0; i < ww * hh / 5; i++) { const u = hsh(i, seed) * 2 - 1, x = cx + u * ww / 2, top = by - hh * (1 - u * u) * (0.5 + 0.5 * hsh(seed, i)), y = top + hsh(i + 9, seed) * (by - top), s = 1 + Math.floor(hsh(i, seed + 1) * 3); K.rect(x, y, s + 1, s, r, v + (hsh(i, 4) - 0.5) * 1.2); K.rect(x, y, s + 1, 1, r, v + 0.9); } },
+
+    /* ---- the light pass ---- */
+    // the moon is at the upper left (lx = -1) or upper right (lx = 1): edges of every shape that face it go up, the edges
+    // turned away go down (no black outline: just its own darker tone), the bottom rows of the piece sink into shadow,
+    // and a fine grain breaks up flat paint
+    light(lx, opts) {
+      opts = opts || {}; const L2 = new Float32Array(LV); const ao = opts.ao == null ? 14 : opts.ao, grain = opts.grain == null ? 0.18 : opts.grain;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = at(x, y); if (RM[i] < 0) continue;
+        const towards = !K.has(x - lx, y) || RM[at(x - lx, y)] !== RM[i], up = !K.has(x, y - 1), away = !K.has(x + lx, y), down = !K.has(x, y + 1);
+        let d = 0; if (up) d += 0.9; if (towards && !up) d += 0.5; if (away) d -= 0.55; if (down) d -= 0.35;
+        d -= Math.max(0, (y - (h - ao)) / ao) * 1.1;
+        d += (hsh(x * 7 + 3, y * 13 + 1) - 0.5) * grain * 2;
+        L2[i] = LV[i] + d; }
+      LV.set(L2);
+    },
+    // put it all into a canvas through the dither
+    render() {
+      const [c, g] = canvas(w, h), im = g.createImageData(w, h), D8 = im.data, rr = names.map(n => RAMPS[n].map(ch => BB.RGB[ch]));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = at(x, y); if (RM[i] < 0) continue; const R_ = rr[RM[i]], n = R_.length - 1;
+        let v = Math.max(0, Math.min(n, LV[i])); const f = Math.floor(v), fr = v - f; const k = Math.min(n, fr > BAYER[(x & 3) + (y & 3) * 4] ? f + 1 : f), col = R_[k];
+        D8[i * 4] = col[0]; D8[i * 4 + 1] = col[1]; D8[i * 4 + 2] = col[2]; D8[i * 4 + 3] = 255; }
+      g.putImageData(im, 0, 0); return [c, g];
+    },
+  };
+  return K;
+}
+
 /* ---------------- the pieces, by theme ----------------
    each: at (share of the stage's run: of the station, or of the boss for a boss stage), p (parallax), w × h, dy (bottom of
    the piece on screen when the camera is at the top), bake(g) once, live(g, x, y, f) each frame (x, y = its top-left) */
@@ -372,34 +520,72 @@ const PIECES = {
       // a string of lights from the dome down to the deck: a few still blink
       for (let i = 0; i < 12; i++) { const t = i / 11, lx = x + 100 + t * 96, ly = y + 30 + t * 74 + Math.sin(t * Math.PI) * 10; const on = hsh(i, f >> 4) < 0.55; R(g, lx, ly, 2, 2, on ? ['l', 'p', 'x'][i % 3] : '2'); if (on) glow(g, lx + 1, ly + 1, 4, ['n', 'p', 'y'][i % 3], 0.4); }
     } },
-    { at: 0.8, p: 0.26, w: 150, h: 170, dy: 168, bake(g) {
-      // the rocks: big dark boulders, lit on top, wet below
-      for (const [x, yy, r] of [[30, 158, 24], [70, 150, 30], [110, 160, 22], [134, 164, 14]]) { disc(g, x, yy, r, '1'); disc(g, x - 1, yy - 1, r - 2, '2'); disc(g, x - 4, yy - 6, r - 8, '3'); }
-      // the tower: tapering stone with two red bands, leaning to the left, a great crack through it and a chunk fallen
-      g.save(); g.translate(74, 130); g.rotate(-0.12);
-      poly(g, [[-20, 0], [-13, -100], [13, -100], [20, 0]], '1'); poly(g, [[-19, -1], [-12, -99], [12, -99], [19, -1]], 'E'); poly(g, [[-19, -1], [-12, -99], [-6, -99], [-9, -1]], 'D');
-      for (const by of [-30, -66]) { const w = 18 - (-by) * 0.07; R(g, -w, by, w * 2, 10, 'q'); R(g, -w, by, 6, 10, 'p'); }
-      for (let yy = -96; yy < 0; yy += 6) R(g, -18 + (-yy) * 0.07, yy, 36 - (-yy) * 0.14, 1, '8');
-      R(g, -4, -20, 7, 16, '1'); R(g, -3, -19, 5, 15, 'f');                               // the door
-      for (const yy of [-50, -82]) { R(g, -2, yy, 4, 6, '1'); }
-      poly(g, [[6, -100], [16, -86], [12, -70], [20, -60], [21, -78]], '1');                 // the chunk gone
-      crack(g, 2, -96, 40, '1', 11);
-      // the gallery and lantern room: rail bent, glass panes smashed, the dome dented
-      R(g, -18, -104, 36, 4, '1'); for (let x = -18; x < 18; x += 4) R(g, x, -112 + (x > 8 ? 3 : 0), 1, 8, '9');
-      R(g, -11, -124, 22, 20, '1'); R(g, -10, -123, 20, 18, '2'); for (let x = -10; x < 10; x += 5) R(g, x, -123, 1, 18, '9');
-      fill(g, '1'); g.beginPath(); g.arc(0, -124, 12, Math.PI, 0); g.fill(); fill(g, 'q'); g.beginPath(); g.arc(0, -124, 10, Math.PI, 0); g.fill(); poly(g, [[2, -134], [8, -130], [6, -126]], '1');
-      R(g, -1, -140, 2, 6, '1');
-      g.restore();
-      // surf on the rocks
-      R(g, 0, 164, 150, 6, 'A'); for (let x = 0; x < 150; x += 2) if (hsh(x, 5) < 0.4) R(g, x, 158 + hsh(5, x) * 6, 2, 1, '6');
-      air(g, 150, 170, '1', 0.3, 0.42);
+    { at: 0.8, p: 0.26, w: 150, h: 170, dy: 168, air: ['I', 0.3, 0.45], paint(K) {
+      // the harbour light on its rocks: a whitewashed tower with two red bands, a corbelled gallery, the lantern room's glazing
+      // and a copper dome; the keeper's cottage at its foot with a lamp in the window and smoke from the chimney. Weathered,
+      // not wrecked: the whitewash flaking to the stone, rust weeping from the rail, one pane boarded, the rail a little bent.
+      const CX = 98, T0 = 44, T1 = 146, hw = y => 10 + (y - T0) / (T1 - T0) * 8;
+      const cyl = (x, y, lo, hi) => { const u = (x - (CX - hw(y))) / (2 * hw(y)); return lo + (hi - lo) * Math.max(0, Math.cos((u - 0.28) * 2.4)); };
+      // the rocks, behind and under everything: big boulders lit on their tops, wet and dark at the water
+      for (const [x, yy, rx, ry, sd] of [[14, 156, 22, 14, 1], [56, 152, 26, 16, 2], [102, 150, 34, 18, 3], [138, 158, 18, 12, 4], [80, 162, 20, 9, 5]])
+        K.ell(x, yy, rx, ry, 'stone', (u, v) => 2.1 - v * 1.3 - u * 0.5 + (hsh(Math.round(u * 9) + sd, Math.round(v * 7)) - 0.5) * 0.9);
+      // the tower: courses of whitewashed stone shaded round the drum, the bands painted red, the whitewash gone in patches
+      K.poly([[CX - hw(T0), T0], [CX + hw(T0), T0], [CX + hw(T1), T1], [CX - hw(T1), T1]], 'cream', (x, y) => {
+        const band = (y >= 64 && y < 76) || (y >= 102 && y < 114);
+        let lv = cyl(x, y, 0.4, 3.4) + (y % 5 === 4 ? -0.7 : y % 5 === 0 ? 0.25 : 0) + (hsh(Math.floor((x + (Math.floor(y / 5) & 1) * 4) / 8), Math.floor(y / 5)) - 0.5) * 0.4;
+        return band ? lv - 0.2 : lv; });
+      for (let y = T0; y < T1; y++) for (let x = Math.round(CX - hw(y)); x < Math.round(CX + hw(y)); x++) {
+        if ((y >= 64 && y < 76) || (y >= 102 && y < 114)) K.px(x, y, 'red', cyl(x, y, 0.2, 3.4) + (y % 5 === 4 ? -0.6 : 0));
+        else if (hsh(Math.floor(x / 3) + 77, Math.floor(y / 4)) < 0.06) K.px(x, y, 'stone', cyl(x, y, 0.8, 3.6));   // the whitewash flaked off
+      }
+      K.shade(CX - 18, 76, 36, 2, -0.9); K.shade(CX - 18, 114, 36, 2, -0.9);                  // the shadow under each band's drip mould
+      // a door at the foot (steps up to it), narrow windows up the drum, each with a lit sill and a weep of grime
+      K.rect(CX - 14, 140, 26, 6, 'stone', (i, j) => 3.0 - j * 0.35); K.rect(CX - 11, 136, 20, 4, 'stone', (i, j) => 3.2 - j * 0.4);
+      K.door(CX - 6, 116, 10, 20, 'wood', 1.9, true);
+      for (const [wy, kind] of [[86, 'dark'], [52, 'lit']]) { K.window(CX - 3, wy, 5, 9, kind, 'cream', 2.2, true, wy); K.grime(CX - 4, wy + 12, 7, 10, wy, 0.6); }
+      K.grime(CX - 16, 78, 32, 14, 61, 0.45); K.grime(CX - 17, 116, 34, 18, 63, 0.4);
+      // the gallery: a deck on corbels, an iron rail (bent a little at the right), rust weeping from it
+      for (let x = CX - 12; x <= CX + 10; x += 4) K.poly([[x, T0], [x + 3, T0], [x + 2, T0 + 5], [x + 1, T0 + 5]], 'cream', cyl(x, T0, 1.0, 3.2));
+      K.rect(CX - 17, T0 - 3, 34, 3, 'iron', (i, j) => 3.2 - j * 1.0 - i * 0.03);
+      K.rect(CX - 16, T0 - 12, 32, 1, 'iron', 2.8); K.rect(CX - 16, T0 - 8, 32, 1, 'iron', 2.0);
+      for (let x = CX - 16; x <= CX + 16; x += 4) K.rect(x, T0 - 12 + (x > CX + 9 ? 2 : 0), 1, 9 - (x > CX + 9 ? 2 : 0), 'iron', 2.4);
+      K.grime(CX - 15, T0, 30, 9, 67, 0.5);
+      // the lantern room: an octagon of glass in iron mullions, the lamp's lens glowing inside, one pane boarded
+      K.rect(CX - 9, T0 - 26, 18, 2, 'iron', 2.6); K.rect(CX - 9, T0 - 4, 18, 1, 'iron', 1.6);
+      K.rect(CX - 8, T0 - 24, 16, 20, 'sea', (i, j) => 1.0 + (i < 5 ? 0.8 : 0) + (j < 4 ? 0.4 : 0));
+      K.ell(CX, T0 - 14, 4, 6, 'lamp', (u, v) => 4.6 - (u * u + v * v) * 2.6);               // the lens
+      for (let k = 0; k < 4; k++) K.rect(CX - 8 + k * 5, T0 - 24, 1, 20, 'iron', 1.8 + (k === 0 ? 0.8 : 0));
+      K.planks(CX + 4, T0 - 23, 4, 18, 'wood', 1.8, false, 5, 3);
+      for (let k = 0; k < 4; k++) K.px(CX - 6 + k, T0 - 22 + k * 2, 'sea', 4.2);                // the moon's glint on the glass
+      // the dome: copper gone green at the seams, a vent ball and the lightning rod
+      K.ell(CX, T0 - 26, 11, 9, 'green', (u, v) => 3.0 - u * 1.4 - v * 0.6 + (Math.abs(Math.round(u * 6)) % 2 ? -0.3 : 0.2), -Math.PI, 0);
+      K.rect(CX - 11, T0 - 26, 22, 1, 'green', 1.0);
+      K.ell(CX, T0 - 37, 3, 3, 'brass', (u, v) => 3.2 - u - v);
+      K.line(CX, T0 - 52, CX, T0 - 40, 'iron', 2.6); K.line(CX - 3, T0 - 49, CX + 3, T0 - 49, 'iron', 2.2);
+      // the keeper's cottage: whitewashed stone, a slate roof, a lit window with a curtain, a chimney with a pot
+      K.stones(4, 112, 50, 34, 'cream', 2.4, 71, 5, 8); K.rect(4, 112, 2, 34, 'cream', 3.4); K.rect(51, 112, 3, 34, 'cream', 1.4);
+      K.poly([[0, 114], [18, 92], [44, 92], [58, 114]], 'slate', 2.4); K.tiles(2, 94, 55, 20, 'slate', 2.4, 73, 6, 3); K.cut([[0, 92], [18, 92], [0, 114]]); K.cut([[44, 92], [60, 92], [60, 114], [58, 114]]);
+      K.rect(0, 113, 58, 2, 'slate', 1.0);
+      K.bricks(36, 80, 8, 14, 'brick', 2.4, 3); K.rect(35, 78, 10, 2, 'brick', 3.4); K.rect(37, 74, 3, 4, 'brick', 2.8); K.rect(41, 75, 3, 3, 'brick', 2.2);
+      K.window(12, 120, 10, 10, 'lit', 'cream', 2.3, false, 5); K.window(40, 120, 7, 10, 'dark', 'cream', 2.3, false, 6);
+      K.door(27, 124, 8, 20, 'wood', 2.2, false);
+      K.rect(2, 144, 54, 3, 'stone', 2.6);
+      K.ivy(2, 128, 12, 18, 79, 0.2); K.ivy(CX - 18, 128, 10, 18, 83, 0.12);
+      // a lobster pot, nets on a post, a dinghy pulled up on the rocks
+      K.rect(60, 136, 2, 10, 'wood', 2.0); K.rect(62, 138, 8, 6, 'cream', (i, j) => 1.4 + ((i + j) % 2) * 0.8);
+      K.poly([[118, 138], [142, 136], [138, 142], [122, 143]], 'red', (x, y) => 2.4 - (y - 136) * 0.3); K.rect(121, 137, 18, 1, 'wood', 3.2);
+      // the sea in front: dark swell, a line of foam where it breaks on the rocks
+      K.rect(0, 160, 150, 10, 'sea', (i, j) => 1.6 - j * 0.12 + (hsh(i >> 2, j) < 0.15 ? 0.8 : 0));
+      for (let x = 0; x < 150; x++) if (hsh(x, 5) < 0.45) K.px(x, 159 + Math.round(hsh(5, x) * 3), 'grey', 4.2 + hsh(x, 9));
     }, live(g, x, y, f) {
-      // the lamp still turns: a beam sweeping out to sea and back, flaring when it faces us
-      const lx = x + 74 - 13 * Math.sin(0.12) * 0 + Math.sin(-0.12) * -114, ly = y + 130 - 114 * Math.cos(0.12);
+      // the lamp still turns: a beam sweeping out to sea and back, flaring when it faces us; smoke from the cottage chimney
+      const lx = x + 98, ly = y + 30;
       const a = (f / 60) % (Math.PI * 2), face = Math.cos(a);
       glow(g, lx, ly, 8 + Math.max(0, face) * 16, 'l', 0.5 + Math.max(0, face) * 0.4);
       const dir = Math.sin(a) > 0 ? 1 : -1, len = 70 + Math.abs(Math.sin(a)) * 110;
       if (Math.abs(Math.sin(a)) > 0.15) H.shaft(g, lx - 1, lx + 1, ly, lx + dir * len - 12, lx + dir * len + 12, ly + 10, 'l', 0.22 * Math.abs(Math.sin(a)));
+      glow(g, x + 17, y + 125, 9, 'n', 0.3);
+      for (let i = 0; i < 5; i++) { const t = ((f * 0.4 + i * 24) % 120) / 120; haze(g, x + 38 + t * 22 + Math.sin(t * 6 + i) * 3, y + 72 - t * 40, 3 + t * 7, 2 + t * 4, '8', 0.22 * (1 - t)); }
     } },
   ] },
 
@@ -465,24 +651,47 @@ const PIECES = {
      broken shoulder; a mausoleum with its pillars toppled and an angel who has lost a wing; the gravedigger's cottage, sagging,
      its window lit and its chimney smoking (someone is still in there). */
   grave: { layer: 'far', items: [
-    { at: 0.2, p: 0.27, w: 200, h: 150, dy: 168, bake(g) {
-      // the nave: stone walls, buttresses, three lancet windows (one with a candle behind it), its roof fallen in to the beams
-      R(g, 20, 70, 150, 80, '1'); bricks(g, 21, 71, 148, 79, 'k', '1', 'j', 31, '0');
-      for (const x of [22, 70, 118, 166]) { poly(g, [[x - 4, 150], [x - 2, 80], [x + 2, 76], [x + 6, 150]], '1'); poly(g, [[x - 3, 150], [x - 1, 82], [x + 1, 79], [x + 5, 150]], 'j'); }
-      for (const [x, k] of [[40, 'dark'], [88, 'lit'], [136, 'smash']]) win(g, x, 92, 12, 26, k, 'j', x, true);
-      tear(g, 20, 70, 170, 60, 6, 13);
-      for (let k = 0; k < 8; k++) beam(g, 26 + k * 18, 66 + (k % 3) * 4, 36 + k * 18, 82 + (k % 2) * 6, 3, 'f', 'e', '1');   // the roof timbers, fallen in
-      poly(g, [[18, 70], [96, 30], [100, 34], [24, 74]], '1'); poly(g, [[20, 70], [96, 32], [97, 34], [22, 72]], '2');   // the gable's edge, still standing at the left
-      // the steeple: a square tower, its spire leaning against the broken roof
-      R(g, 150, 36, 36, 114, '1'); bricks(g, 151, 37, 34, 113, 'k', '1', 'j', 37, '0'); win(g, 162, 52, 12, 18, 'dark', 'j', 2, true);
-      disc(g, 168, 84, 8, '1'); disc(g, 168, 84, 6, 'E'); line(g, 168, 84, 168, 79, '1'); line(g, 168, 84, 172, 86, '1');   // its clock
-      poly(g, [[148, 38], [116, -10], [124, -14], [190, 36]], '1'); poly(g, [[152, 36], [120, -8], [124, -10], [186, 36]], 'j'); poly(g, [[152, 36], [120, -8], [122, -9], [158, 36]], 'k');
-      for (let k = 0; k < 5; k++) R(g, 128 + k * 10, 0 + k * 8, 2, 2, '1');
-      line(g, 120, -10, 112, -20, '9'); line(g, 108, -18, 116, -18, '9');                   // the cross, bent
-      rubble(g, 90, 150, 140, 12, ['j', 'k', '1', '2'], 19);
-      air(g, 200, 150, '1', 0.26, 0.42);
+    { at: 0.2, p: 0.27, w: 210, h: 160, dy: 172, air: ['I', 0.3, 0.46], paint(K) {
+      // the chapel: a nave of dressed stone under a steep slate roof, buttresses between three lancets, a porch at the west
+      // end, a square tower with a belfry and a clock under a slated spire. Old and neglected rather than wrecked: grime under
+      // the sills, ivy up the walls, moss on the plinth, a slate or two gone, the spire just off true.
+      const G = 'grey';
+      K.poly([[16, 82], [64, 40], [150, 40], [150, 82]], 'slate', 2.2);                       // roof mass behind the gable
+      K.tiles(18, 44, 132, 40, 'slate', 2.4, 5, 7, 4);
+      K.cut([[0, 0], [64, 0], [64, 40], [16, 82], [0, 82]]);
+      K.rect(64, 38, 86, 2, 'iron', 2.6); for (let x = 66; x < 148; x += 5) { K.px(x, 36, 'iron', 2.4); K.px(x, 37, 'iron', 1.8); }   // the ridge cresting
+      K.stones(20, 82, 130, 66, G, 2.6, 11, 6, 11);                                            // the nave wall
+      K.rect(16, 146, 140, 4, G, 1.6); K.rect(16, 145, 140, 1, G, 3.2);                         // plinth
+      for (const bx of [44, 82, 120]) { K.rect(bx, 86, 7, 62, G, 3.1); K.rect(bx + 5, 86, 2, 62, G, 1.9); for (const yy of [104, 124]) { K.rect(bx - 1, yy, 9, 2, G, 3.8); K.rect(bx - 1, yy + 2, 9, 1, G, 1.6); } K.poly([[bx, 86], [bx + 7, 86], [bx + 7, 80]], G, 3.4); }   // buttresses, stepped
+      for (const [wx, kind] of [[28, 'dark'], [62, 'lit'], [100, 'dark']]) { K.window(wx, 98, 9, 26, kind, G, 2.6, true, wx); K.grime(wx - 1, 128, 11, 14, wx, 0.6); }
+      K.window(134, 98, 9, 26, 'board', G, 2.6, true, 9);
+      // the west gable end and its porch with a pointed door and a lantern bracket
+      K.poly([[0, 84], [32, 52], [40, 60], [40, 150], [0, 150]], G, 2.4); K.stones(0, 56, 40, 94, G, 2.3, 17, 6, 9); K.cut([[0, 0], [32, 0], [32, 52], [0, 84]]);
+      K.poly([[-2, 86], [32, 50], [35, 53], [1, 89]], G, 3.8);                                 // the coping, lit
+      K.window(13, 66, 10, 10, 'dark', G, 2.4, false, 3); K.ell(18, 71, 5, 5, 'slate', 0.8);    // a rose window, its tracery
+      for (let a = 0; a < 6; a++) K.line(18, 71, 18 + Math.cos(a) * 5, 71 + Math.sin(a) * 5, G, 2.8);
+      K.poly([[4, 112], [20, 98], [36, 112]], 'slate', 2.6); K.rect(6, 112, 28, 36, G, 2.8); K.stones(6, 112, 28, 36, G, 2.8, 23, 5, 7);
+      K.door(14, 120, 12, 26, 'wood', 2.4, true); K.rect(28, 118, 4, 2, 'iron', 2.4);
+      // the tower: stone, a belfry with louvres, the clock, buttressed corners; the spire of slates, a hair off true
+      K.stones(150, 52, 40, 96, G, 2.7, 29, 6, 10); K.rect(150, 52, 3, 96, G, 3.5); K.rect(187, 52, 3, 96, G, 1.8);
+      K.rect(148, 52, 44, 3, G, 3.9); K.rect(148, 55, 44, 1, G, 1.5);
+      for (let k = 0; k < 2; k++) { const lx = 158 + k * 14; K.rect(lx - 1, 58, 10, 20, G, 1.2); K.ell(lx + 4, 58, 5, 4, G, 1.2, -Math.PI, 0); for (let yy = 59; yy < 78; yy += 3) { K.rect(lx, yy, 8, 2, 'wood', 1.6); K.rect(lx, yy, 8, 1, 'wood', 2.6); } }
+      K.ell(170, 96, 9, 9, G, 1.6); K.ell(170, 96, 8, 8, 'cream', (x, y) => 2.4 - y * 0.8 - x * 0.3);
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; K.px(170 + Math.cos(a) * 6, 96 + Math.sin(a) * 6, 'iron', 1.2); }
+      K.line(170, 96, 168, 90, 'iron', 1); K.line(170, 96, 174, 98, 'iron', 1);
+      K.window(166, 116, 8, 18, 'dark', G, 2.7, true, 7);
+      const lean = y => (52 - y) * 0.06;
+      K.poly([[148, 52], [170 + lean(-4), -4], [192, 52]], 'slate', (x, y) => 2.0 + (x < 170 + lean(y) ? 0.9 : -0.2));
+      K.tiles(150, 4, 42, 48, 'slate', 2.2, 37, 4, 3); K.cut([[140, 52], [140, -4], [170 + lean(-4), -4]]); K.cut([[200, 52], [200, -4], [170 + lean(-4), -4]]);
+      for (const [x0, y0] of [[160, 34], [176, 30]]) { K.poly([[x0, y0], [x0 + 3, y0 - 7], [x0 + 6, y0]], 'slate', 3.2); K.rect(x0 + 1, y0 - 4, 4, 4, 'lamp', 0.8); }   // little lucarnes
+      K.line(170 + lean(-4), -4, 170 + lean(-4), 4, 'iron', 2.6);
+      // ivy and moss, a heap of fallen slates at the tower foot, the grass and a few stones in front
+      K.ivy(150, 96, 22, 52, 41, 0.22); K.ivy(0, 110, 18, 40, 43, 0.2); K.ivy(56, 126, 30, 22, 47, 0.14);
+      K.grime(20, 84, 130, 10, 53, 0.5); K.heap(196, 152, 20, 6, 'slate', 2.4, 3);
+      K.rect(0, 150, 210, 10, 'green', (i, j) => 1.4 - j * 0.12 + (hsh(i, j) < 0.2 ? 0.6 : 0));
+      for (const [gx, gh] of [[44, 9], [98, 7], [130, 10], [200, 8]]) { K.rect(gx, 152 - gh, 6, gh, G, 2.6); K.ell(gx + 2.5, 152 - gh, 3, 2, G, 3.0, -Math.PI, 0); K.rect(gx + 4, 152 - gh, 2, gh, G, 1.8); }
     }, live(g, x, y, f) {
-      const k = 0.7 + 0.3 * Math.sin(f / 9) * Math.sin(f / 23); glow(g, x + 94, y + 108, 12, 'n', 0.35 * k);
+      const k = 0.7 + 0.3 * Math.sin(f / 9) * Math.sin(f / 23); glow(g, x + 66, y + 112, 12, 'n', 0.35 * k); glow(g, x + 30, y + 120, 6, 'n', 0.5 * k);
     } },
     { at: 0.5, p: 0.27, w: 170, h: 140, dy: 170, bake(g) {
       // the tomb: a pediment over four columns, two of them fallen and broken in drums on the steps; a black doorway
@@ -708,7 +917,9 @@ function D_letter(g, x, y, ch, rot, c) {
 const BAKED = {};
 function piece(th, i) {
   const key = th + i; if (BAKED[key]) return BAKED[key];
-  const it = PIECES[th].items[i], [c, g] = canvas(it.w, it.h), old = BB.D.use(g); it.bake(g); BB.D.use(old);
+  const it = PIECES[th].items[i]; let c, g;
+  if (it.paint) { const K = Kit(it.w, it.h); it.paint(K); K.light(it.lx || -1, it.lt); [c, g] = K.render(); const old = BB.D.use(g); if (it.over) it.over(g); BB.D.use(old); if (it.air) air(g, it.w, it.h, it.air[0], it.air[1], it.air[2]); }
+  else { [c, g] = canvas(it.w, it.h); const old = BB.D.use(g); it.bake(g); BB.D.use(old); }
   return (BAKED[key] = c);
 }
 // where a piece is on the screen now (left, top), or null when it is off
