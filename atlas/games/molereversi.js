@@ -57,6 +57,13 @@
     dFast: ['波は2秒ごと、モグラは1.4秒出ている', 'A wave every 2 s; moles stay up 1.4 s', '每2秒一波，鼹鼠停留1.4秒', '每2秒一波，鼴鼠停留1.4秒', '2초마다 웨이브, 두더지는 1.4초', 'Una oleada cada 2 s; los topos duran 1,4 s', 'Une vague toutes les 2 s ; taupes 1,4 s', 'Uma onda a cada 2 s; toupeiras ficam 1,4 s', 'Alle 2 s eine Welle, Maulwürfe 1,4 s oben', 'Волна каждые 2 с, кроты 1,4 с', '2 sn’de bir dalga, köstebek 1,4 sn', 'Gelombang tiap 2 dtk, tikus 1,4 dtk', 'हर 2 सेकंड लहर, छछूंदर 1.4 सेकंड', 'موجة كل 2 ث، والخُلد 1.4 ث'],
     oSize: ['盤の大きさ', 'Board size', '棋盘大小', '棋盤大小', '보드 크기', 'Tamaño del tablero', 'Taille du plateau', 'Tamanho do tabuleiro', 'Brettgröße', 'Размер поля', 'Tahta boyutu', 'Ukuran papan', 'बोर्ड का आकार', 'حجم اللوحة'],
     d8: ['いつものリバーシの盤', 'The usual reversi board', '常规的黑白棋棋盘', '常規的黑白棋棋盤', '일반 리버시 판', 'El tablero de reversi de siempre', 'Le plateau de reversi habituel', 'O tabuleiro de reversi de sempre', 'Das übliche Reversi-Brett', 'Обычное поле реверси', 'Bildik reversi tahtası', 'Papan reversi biasa', 'आम रिवर्सी बोर्ड', 'لوحة الريفرسي المعتادة'],
+    // online (2026-12-16 ユーザー「Aの形を取れるのであればぜひ実装してほしい」): the other side is a person
+    chanceOl: ['相手はもう叩いた。じっくり選ぼう', 'Your opponent has whacked: take your pick', '对手已经敲了，慢慢挑', '對手已經敲了，慢慢挑', '상대는 이미 때렸어. 천천히 골라', 'Tu rival ya golpeó: elige con calma', 'L’adversaire a tapé : choisis tranquillement', 'O rival já martelou: escolha com calma', 'Der Gegner hat gehauen: wähl in Ruhe', 'Соперник уже ударил: выбирай спокойно', 'Rakip vurdu: acele etmeden seç', 'Lawan sudah memukul: pilih pelan-pelan', 'विरोधी ठोक चुका: आराम से चुनो', 'الخصم ضرب: اختر على مهل'],
+    goldOp: ['相手が金のモグラを取った！', 'Your opponent got the gold mole!', '对手抢到了金鼹鼠！', '對手搶到了金鼴鼠！', '상대가 황금 두더지를 잡았다!', '¡Tu rival atrapó el topo de oro!', 'L’adversaire a eu la taupe dorée !', 'O rival pegou a toupeira de ouro!', 'Der Gegner hat den goldenen Maulwurf!', 'Соперник поймал золотого крота!', 'Rakip altın köstebeği kaptı!', 'Lawan dapat tikus tanah emas!', 'विरोधी ने सुनहरा छछूंदर ले लिया!', 'الخصم أخذ الخُلد الذهبي!'],
+    opNo: ['相手は打てる場所がない！', 'Your opponent has no move!', '对手没有可下的位置！', '對手沒有可下的位置！', '상대는 둘 곳이 없다!', '¡Tu rival no tiene jugada!', 'L’adversaire n’a aucun coup !', 'O rival não tem lance!', 'Der Gegner hat keinen Zug!', 'У соперника нет хода!', 'Rakibin hamlesi yok!', 'Lawan tidak punya langkah!', 'विरोधी के पास कोई चाल नहीं!', 'الخصم بلا نقلة!'],
+    olB: ['あなたは黒', 'You are black', '你执黑', '你執黑', '당신은 흑', 'Juegas con negras', 'Tu as les noirs', 'Você joga de pretas', 'Du spielst Schwarz', 'Вы играете чёрными', 'Siyahsın', 'Kamu hitam', 'तुम काले हो', 'أنت بالأسود'],
+    olW: ['あなたは白', 'You are white', '你执白', '你執白', '당신은 백', 'Juegas con blancas', 'Tu as les blancs', 'Você joga de brancas', 'Du spielst Weiß', 'Вы играете белыми', 'Beyazsın', 'Kamu putih', 'तुम सफ़ेद हो', 'أنت بالأبيض'],
+    olAway: ['相手の接続が切れた… {s}秒以内に戻らなければ勝ち', 'Your opponent lost the connection… back within {s} s, or you win', '对手断线了… {s}秒内不回来你就赢了', '對手斷線了… {s}秒內不回來你就贏了', '상대 연결이 끊겼다… {s}초 안에 안 돌아오면 승리', 'Tu rival se desconectó… si no vuelve en {s} s, ganas', 'L’adversaire est déconnecté… s’il ne revient pas sous {s} s, tu gagnes', 'O rival caiu… se não voltar em {s} s, você vence', 'Der Gegner ist weg… kommt er nicht binnen {s} s zurück, gewinnst du', 'Соперник отключился… не вернётся за {s} с — победа твоя', 'Rakibin bağlantısı koptu… {s} sn içinde dönmezse kazanırsın', 'Lawan terputus… kalau tidak kembali dalam {s} dtk, kamu menang', 'विरोधी का कनेक्शन टूटा… {s} सेकंड में न लौटा तो तुम जीते', 'انقطع اتصال الخصم… إن لم يعد خلال {s} ث تفوز'],
     d6: ['すぐ終わる小さな盤（約半分の時間）', 'A small board for a quick game (about half the time)', '很快结束的小棋盘（约一半时间）', '很快結束的小棋盤（約一半時間）', '금방 끝나는 작은 판(약 절반 시간)', 'Tablero pequeño para una partida rápida (la mitad de tiempo)', 'Petit plateau pour une partie rapide (moitié moins longue)', 'Tabuleiro pequeno para uma partida rápida (metade do tempo)', 'Kleines Brett für ein schnelles Spiel (halb so lang)', 'Маленькое поле для быстрой партии (вдвое короче)', 'Hızlı oyun için küçük tahta (yarı süre)', 'Papan kecil untuk main cepat (sekitar separuh waktu)', 'जल्दी ख़त्म होने वाला छोटा बोर्ड (लगभग आधा समय)', 'لوحة صغيرة لمباراة سريعة (نحو نصف الوقت)'],
   };
   // the how-to card (2026-12-16 [こあ]「グラフィカルに読みやすく」): four picture cards, each [a short headline, one line under it] —
@@ -207,8 +214,14 @@
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, E = window.MoleEngine, lang = ctx.lang, MD = T3.MODELS.molereversi;
-    const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = 1, AIC = 2;
+    // online (2026-12-16 ユーザー「Aの形を取れるのであればぜひ実装してほしい」, atlas/online3d.js rt): M = the game. No turns: both
+    // screens run the same game (the seed from the game's id, the database's clock from the record's created + LEAD) and only the
+    // whacks go over the wire (board/molereversi/sync.js — a whack lands DELAY frames after the click; a late one rolls back)
+    const M = ctx.mode === 'online' && ctx.online && ctx.online.rt ? ctx.online : null, online = !!M, Sync = window.MoleSync;
+    if (online && T3.live) T3.live(true);   // (keeps playing while the window is behind)
+    const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = online ? M.me + 1 : 1, AIC = 3 - HUM;   // (online: AIC = the other person)
     const rated = ctx.mode === 'rated';
+    const OPK = { chance: 'chanceOl', goldAi: 'goldOp', aino: 'opNo' }, ot = k => tr(online && OPK[k] ? OPK[k] : k, lang);
     // ctx.tour (the rules course, atlas/rules/molereversi.js): no spawner, no AI, no countdown — the course puts the moles
     // itself (api.tour) and hears every whack (tour.onHit(colour, sq, result))
     const TOUR = ctx.tour || null;
@@ -217,15 +230,17 @@
     // 畑 scarecrows (engine crows); 速さ = the waves' pace (engine SPEEDS), 盤の大きさ 8×8 or 6×6 (engine size). レート戦 and the
     // rules course: always the lawn, 8×8, the usual pace. A saved game keeps all of them (the snap's look, rule and board)
     const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
-    const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR;
+    const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR || online;
+    // online: レート戦 always the lawn, 8×8, the usual pace; a room's game as its maker set it (M.opts: b · z · s, online.room below)
+    const RO = online && M.opts ? M.opts : null;
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // (2026-12-16 ユーザー「種目で盤一覧＋大きさ、相手、速さ、をゲームカードに入れましょう」) the card's 種目 is the board (ctx.size 1…6 =
     // LOOKS), its 大きさ and 速さ come as ctx.copts; a game opened from the card goes straight to the 3-2-1 (no picker)
     const CO = ctx.copts || null, cardLook = !fixed && !RS && CO && +ctx.size >= 1 && +ctx.size <= LOOKS.length ? LOOKS[+ctx.size - 1] : null;
-    let look = fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
+    let look = RO && LOOKS.includes(RO.b) ? RO.b : fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
     if (cardLook) try { if (T3.setBoard && T3.BOARDS.molereversi.get() !== look) T3.setBoard('molereversi', look); } catch (e) {}
-    let speed = fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
-    let size = fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
+    let speed = RO && E.SPEEDS[RO.s] ? RO.s : fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
+    let size = RO ? (RO.z === '6' ? 6 : 8) : fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
     // (2026-12-16 ユーザー「全部で6種になるようにしましょう」) 雪の庭 snowmen that melt (engine snow / MELT), 夏の海辺 a big wave every
     // third wave (engine BIG), 宝島 chest squares worth 3 discs (engine chests / CHEST)
     const ruleOf = () => Object.assign({}, E.SPEEDS[speed] || {}, look === 'fair' ? { GOLD: .3 } : look === 'beach' ? { BIG: 3 } : {});
@@ -245,10 +260,13 @@
 
     // the game (a saved one goes on from its board and hits)
     const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
-    let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size }, TOUR ? {} : twist()));
+    const gh = x => { let h = 2166136261; for (const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+    let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size, seed: online ? gh('mole:' + M.gid) || 1 : 0 }, TOUR ? {} : twist()));
+    const S = online ? Sync.create(E, G) : null, G0 = online ? E.clone(G) : null;   // (G0: the start, for the final count from the record)
+    if (online) G = S.G;
     if (RS) size = G.size;
     if (TOUR) G.nextSpawn = 1e12;
-    let AI = TOUR ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
+    let AI = TOUR || online ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
     // the board: the model's own parts are swapped in place when the board, its size or its scarecrows change (the discs, the
     // moles and the hammers stay on the group)
     const board = MD(true, modelOpt(G)); T3.show('molereversi', board);
@@ -273,6 +291,7 @@
 .hud .mrm{width:228px;height:34px;justify-content:center}.hud .mrm>span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}.hud .mrm .bar:empty,.hud .mrm .bar.no{visibility:hidden}
 .hud .hs b{display:inline-block;min-width:1.3em;text-align:center}
 @media (max-width:560px){.hud .mrm{width:44px}.hud .mrm>span:first-child{display:none}.hud .mrm .bar{width:40px}}   /* phones: the bar only (the message is in the toast) */
+.mrtoast.mraway{top:calc(128px + var(--sat,env(safe-area-inset-top)));box-shadow:0 0 0 2.5px #d1451f,0 8px 20px rgba(0,0,0,.3);white-space:normal;text-align:center;max-width:min(94vw,520px)}
 .mrtoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;padding:9px 20px;border-radius:99px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 2.5px #8a5a3c,0 8px 20px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}
 .mrbig{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:90;font-weight:900;font-size:min(16vw,96px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 24px rgba(255,255,255,.6);pointer-events:none;animation:mrPop .6s cubic-bezier(.2,1.6,.4,1);-webkit-user-select:none;user-select:none;white-space:nowrap}
 .mrbig.g{color:#ffd23a;-webkit-text-stroke:2px #8a5a3c}@keyframes mrPop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
@@ -313,6 +332,7 @@
 
     /* ---------- HUD ---------- */
     const names = [null, tr('you', lang), tr('ai', lang)];
+    if (online) { names[HUM] = tr('you', lang); names[AIC] = M.names[1 - M.me] || '?'; }
     let hudKey = '', barEl = null;
     function hud() {
       if (stopped || !ctx.hud) return;
@@ -321,7 +341,7 @@
       if (phase !== 'play') msg = '';
       else if (G.t < G.stun[HUM]) { cls = 'st'; msg = tr('stun', lang); bar = (G.stun[HUM] - G.t) / G.R.STUN; }
       else if (E.locked(G, HUM)) { cls = 'lk'; msg = tr('wait', lang); bar = E.lockFrac(G, HUM); }
-      else if (E.locked(G, AIC)) { cls = 'ch'; msg = tr('chance', lang); }
+      else if (E.locked(G, AIC)) { cls = 'ch'; msg = ot('chance'); }
       else if (!E.legal(G.board, HUM).length && E.legal(G.board, AIC).length) { cls = 'lk'; msg = tr('nomove', lang); }
       else msg = tr('free', lang);
       if (G.R.WAVE && phase === 'play' && G.wave > 0) bar = E.waveFrac(G);   // (waves: the bar is the time to the next wave, always)
@@ -423,7 +443,7 @@
 
     /* ---------- hammers: a swing onto the mole's head (yours from the near side, the AI's from the far side) ---------- */
     const swings = [];
-    function swing(sq, ai, onHit) {
+    function swing0(sq, ai, onHit) {
       const h = MD.hammer(ai ? 'blue' : 'red'), L = h.userData.L, [x, z] = pos(sq), hy = FY + .62;
       // the grip sits back toward its player (and a little to the side, as a right hand would)
       const side = ai ? -1 : 1;
@@ -459,15 +479,18 @@
       hudKey = '';
       if (TOUR && TOUR.onAuto) TOUR.onAuto(c, sq, x);
     }
-    function applyHit(c, sq) {
-      const r = E.hit(G, c, sq);
+    function applyHit(c, sq) { const r = E.hit(G, c, sq); hitFx(c, sq, r); return r; }
+    // what a whack looks and sounds like (the engine has decided it). pre: my own hammer is already swinging (online: it starts on
+    // the click, the whack lands DELAY frames later)
+    function hitFx(c, sq, r, pre) {
+      const swing = pre ? (s, ai, f) => { if (f) f(); } : swing0;
       if (r.r === 'put') {
         const fl = r.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
         swing(sq, c === AIC, () => { SND.piko(c === AIC); });
         dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i)); chestFx([sq].concat(r.flips), 420);
         if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
         if (!G.R.WAVE && c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
-        if (r.gold) { later(() => SND.gold(), 150); toast(tr(c === HUM ? 'gold' : 'goldAi', lang), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
+        if (r.gold) { later(() => SND.gold(), 150); toast(c === HUM ? tr('gold', lang) : ot('goldAi'), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
       } else if (r.r === 'stun') {
         swing(sq, c === AIC, () => { SND.piko(c === AIC); if (!G.R.WAVE) later(() => SND.dizzy(), 60); else SND.duck(); });
         if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
@@ -476,7 +499,6 @@
       else if (r.r === 'miss' && c === HUM) { swing(sq, false, () => SND.whiff()); }
       hudKey = ''; hud();
       if (TOUR && TOUR.onHit) TOUR.onHit(c, sq, r);
-      return r;
     }
 
     /* ---------- input: the nearest mole to the pointer (on screen), or the hole under it ---------- */
@@ -488,35 +510,44 @@
       const a0 = pr(0, 0, FY), a1 = pr(CW, 0, FY), rad = Math.max(24, Math.hypot(a1.x - a0.x, a1.y - a0.y) * .62);
       let best = null, bd = 1e9;
       for (const m of G.moles) { if (m.gone || !E.hittable(G, m)) continue; const [x, z] = pos(m.sq); for (const hy of [.3, .55]) { const p = pr(x, z, FY + hy), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = m; } } }
-      if (best && bd <= rad) { applyHit(HUM, best.sq); return; }
+      if (best && bd <= rad) { whack(best.sq); return; }
       const p = T3.pick(e, FY); if (!p) return;
       const n = U.n, off = (8 - n) / 2, c = Math.floor((p.x + SZ / 2) / CW), r = Math.floor((p.z + SZ / 2) / CW);
       if (c < 0 || c >= n || r < 0 || r >= n) return;
       const sq = (r + off) * 8 + c + off; if (G.board[sq]) return;
-      applyHit(HUM, sq);
+      whack(sq);
     }
+    const whack = sq => { if (online) olWhack(sq); else applyHit(HUM, sq); };
     ctx.el.addEventListener('pointerdown', onDown);
 
     /* ---------- the loop ---------- */
     let noMoveSaid = 0, aiNoSaid = 0;
+    // the clock's events: moles up and down, the waves, the moles that put their discs themselves
+    function stepFx(ev) {
+      if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
+      if (ctx.onTurn && !TOUR && !online && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
+      for (const x of ev) {
+        if (x.e === 'auto') autoFx(x);
+        else if (x.e === 'melt') { if (U.melt) U.melt(x.sqs); SND.melt(); toast(tr('melt', lang), 2200); hudKey = ''; }   // (雪の庭: a pair of snowmen melts — the squares open)
+        else if (x.e === 'wave' && x.big) { if (U.surge) U.surge(); SND.surge(); toast(tr('bigWave', lang), 2200); }   // (夏の海辺)
+      }
+    }
+    // a side with nothing to play
+    function passSay() {
+      if (TOUR) return;
+      const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
+      if (!am && hm && aiNoSaid !== G.n) { aiNoSaid = G.n; toast(ot('aino')); }
+      if (!hm && am && noMoveSaid !== G.n) { noMoveSaid = G.n; toast(tr('nomove', lang)); }
+    }
     function frame(now) {
       if (stopped) return;
       raf = requestAnimationFrame(frame);
       const dt = Math.min(.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
-      if (phase === 'play' && !over) {
-        const ev = E.step(G, dt);
-        if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
-        if (ctx.onTurn && !TOUR && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
-        for (const x of ev) {
-          if (x.e === 'auto') autoFx(x);
-          else if (x.e === 'melt') { if (U.melt) U.melt(x.sqs); SND.melt(); toast(tr('melt', lang), 2200); hudKey = ''; }   // (雪の庭: a pair of snowmen melts — the squares open)
-          else if (x.e === 'wave' && x.big) { if (U.surge) U.surge(); SND.surge(); toast(tr('bigWave', lang), 2200); }   // (夏の海辺)
-        }
+      if (online) olFrame();
+      else if (phase === 'play' && !over) {
+        stepFx(E.step(G, dt));
         const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
-        // a side with nothing to play
-        const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
-        if (!TOUR && !am && hm && aiNoSaid !== G.n) { aiNoSaid = G.n; toast(tr('aino', lang)); }
-        if (!TOUR && !hm && am && noMoveSaid !== G.n) { noMoveSaid = G.n; toast(tr('nomove', lang)); }
+        passSay();
         if (G.over) finishGame();
         if (ctx.hud) hud();
       }
@@ -525,6 +556,119 @@
       for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (now < a.t0) continue; const k = Math.min(1, (now - a.t0) / a.dur); a.f(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
       moleFrame(now); swingFrame(now); instFrame(); if (U.tick) U.tick(now / 1000);
       kick(120);
+    }
+
+
+    /* ---------- online (atlas/online3d.js rt · board/molereversi/sync.js) ---------- */
+    // The game's frame 0 is LEAD ms after the record was made (both screens load the table meanwhile); frame n is n / 60 s later
+    // on the database's clock. Each frame both screens play the same whacks: mine as I click them (they land DELAY frames on), the
+    // opponent's as the record brings them (normally before their frame; a late one rolls the game back and plays it again quietly)
+    const LEAD = 6000, T0 = online ? M.t0 + LEAD : 0, OT = k => window.Online3D ? Online3D.tr(lang, k) : k;
+    let mine = '', endShown = false, overSent = false, olEnded = false;
+    const preSw = new Set();
+    const nowS = () => M.net.now();
+    // play the game on to frame f with its looks and sounds (or quietly: a catch-up, a replay after a late whack)
+    function olStep(f, quiet) {
+      if (f <= S.F) return;
+      Sync.stepTo(S, f, quiet ? null : (k, a, b, c) => {
+        G = S.G;
+        if (k === 'hit') { const key = S.F + ':' + b, pre = a === HUM && preSw.has(key); if (pre) preSw.delete(key); hitFx(a, b, c, pre); }
+        else stepFx(a);
+      });
+      G = S.G;
+    }
+    // the table to the game as it stands, after a quiet stretch: discs that differ flip (or drop / go), moles that came back up again
+    function olResync(hard) {
+      if (hard) { rebuild(); vis.forEach(v => freeMole(v.g)); vis.clear(); }
+      else for (let sq = 0; sq < 64; sq++) {
+        const want = G.board[sq] === 1 || G.board[sq] === 2 ? G.board[sq] : 0, d = discs[sq];
+        if (!want && d) { board.remove(d.outer); delete discs[sq]; }
+        else if (want && !d) dropDisc(sq, want, 0, true);
+        else if (want && d.color !== want) flipDisc(sq, want, 0, 0);
+      }
+      vis.forEach((v, id) => { const m = G.moles.find(x => x.id === id); if (!m || (v.gone && !m.gone)) { freeMole(v.g); vis.delete(id); } });
+      hudKey = ''; hud(); kick(300);
+    }
+    function olFrame() {
+      const now = nowS();
+      if (phase === 'count' && now >= T0) { phase = 'play'; hudKey = ''; }
+      if (phase !== 'play' && phase !== 'end') return;
+      const target = Math.floor((now - T0) * Sync.FPS / 1000);
+      if (target - S.F > 90) { olStep(target, true); olResync(true); }   // (behind by more than 1.5 s — a late start, the window was away)
+      else olStep(target, false);
+      if (!olEnded) passSay();
+      // the game is over on the board: そこまで, then the record's end once the last whacks have surely come in
+      if (S.endF >= 0 && !endShown) { endShown = true; phase = 'end'; SND.bgmStop(1.2); later(() => big(tr('end', lang), 'g', 1000), 300); }
+      else if (S.endF < 0 && endShown) { endShown = false; phase = 'play'; }   // (a late whack took the end back)
+      if (S.endF >= 0 && !overSent && now >= T0 + S.endF * 1000 / Sync.FPS + 2500) { overSent = true; M.over(E.result(G).win).catch(() => { overSent = false; }); }
+      awayTick();
+      if (ctx.hud) hud();
+    }
+    // a click: the whack goes into the game DELAY frames on and into the record now; my hammer starts at once
+    function olWhack(sq) {
+      if (phase !== 'play' || G.over || olEnded) return;
+      const t = S.tk[HUM]; if (t.length && t[t.length - 1].f >= S.F) return;   // (one whack in the air at a time)
+      if (G.t < G.stun[HUM] || G.t < G.swing[HUM]) return;
+      if (E.noMove(G, HUM)) { SND.lock(); toast(tr('nomove', lang)); return; }
+      const m = E.moleAt(G, sq);
+      if (m && E.hittable(G, m) && E.locked(G, HUM)) { SND.lock(); lockPop('nudge'); return; }
+      if (mine.length + Sync.TOK > 12000) return;
+      const f = Sync.push(S, HUM, S.F + Sync.DELAY, sq); G = S.G;
+      mine += Sync.enc(f, sq); M.put(mine).catch(e => console.warn(e));
+      preSw.add(f + ':' + sq); swing0(sq, false, null);
+    }
+    // the record changed: the opponent's whacks (all of them: the rules let the string only grow), or the end
+    function olRecord() {
+      if (stopped || olEnded || !M.g) return;
+      const list = Sync.dec(M.toks(1 - M.me));
+      if (!list) { M.dispute(); return; }
+      const F0 = S.F, r = Sync.setTokens(S, AIC, list);
+      if (r.bad) { M.dispute(); return; }
+      if (r.late && r.late.length) { G = S.G; olStep(F0, true); olResync(false); }
+      if (M.g.status !== 'play') finishOnline();
+    }
+    // the opponent gone (presence): 3 s grace, then the ping (the record's t = now: the rules count ABANDON_MS from it), a notice
+    // with the seconds left, the claim. The game goes on meanwhile (their moles put their discs themselves: engine AUTO)
+    let oppIn = true, awayAt = 0, pingAt = 0, claimAt = 0, awayEl = null;
+    const offPres = online ? M.oppHere(h => { oppIn = h; if (h) { awayAt = pingAt = 0; awayShow(-1); } else if (!awayAt) awayAt = Date.now(); }) : null;
+    function awayShow(sec) {
+      if (sec < 0) { if (awayEl) { awayEl.remove(); awayEl = null; } return; }
+      if (!awayEl) { awayEl = document.createElement('div'); awayEl.className = 'mrtoast mraway'; document.body.appendChild(awayEl); }
+      const txt = tr('olAway', lang).replace('{s}', sec); if (awayEl.textContent !== txt) awayEl.textContent = txt;
+    }
+    function awayTick() {
+      if (oppIn || !awayAt || olEnded || !M.g || M.g.status !== 'play') return;
+      if (!pingAt) { if (Date.now() - awayAt < 3000) return; pingAt = nowS(); M.ping().catch(() => { pingAt = 0; }); }
+      const g = M.g, from = g.lm === M.net.uid && typeof g.t === 'number' ? g.t : pingAt, left = M.net.ABANDON_MS - (nowS() - from);
+      awayShow(Math.max(0, Math.ceil(left / 1000)));
+      if (left <= 0 && Date.now() - claimAt > 2500) { claimAt = Date.now(); M.abandon().catch(() => {}); }
+    }
+    // the record's end (over on the board · resign · abandon · a dispute): the count is played again from the record's own whacks —
+    // both screens then count the same game, whatever reached either of them late
+    function finishOnline() {
+      const R = M.result(); if (olEnded || !R) return;
+      olEnded = true; over = true; ended = true; phase = 'end'; awayShow(-1); if (T3.live) T3.live(false);
+      const why = R.why, reason = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+      let own;
+      if (why === 'board') {
+        const lb = Sync.dec(M.toks(0)), lw = Sync.dec(M.toks(1)), F = Sync.create(E, G0);
+        if (lb && lw) { Sync.setTokens(F, 1, lb); Sync.setTokens(F, 2, lw); for (let n = 0; !F.G.over && n < 1200; n++) Sync.stepTo(F, F.F + 30, null); }
+        if (F.G.over) { G = F.G; olResync(false); const w = E.result(G).win; own = w === 0 ? .5 : w === HUM ? 1 : 0; } else own = null;
+      }
+      const rt = M.finish(own), r = E.result(G), me = HUM === 1 ? r.b : r.w, op = HUM === 1 ? r.w : r.b;
+      SND.bgmStop(.6); hudKey = ''; hud();
+      if (why === 'board' && !endShown) big(tr('end', lang), 'g', 1000);
+      later(() => { (R.s === 1 ? SND.win : SND.lose)(); ctx.onEnd({ online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: me + ' - ' + op, why: reason ? OT(reason) : '', rt, rated: M.rated, opp: M.names[1 - M.me], side: M.me }); }, why === 'board' ? 1300 : 400);
+    }
+    // the start: the 3-2-1 on the database's clock (whatever of it is left), then the game
+    function olGo() {
+      phase = 'count'; hud();
+      toast(tr(HUM === 1 ? 'olB' : 'olW', lang) + (lang === 'ja' ? '・' : ' · ') + 'vs ' + (M.names[1 - M.me] || '?'), 2600);
+      const left = T0 - nowS();
+      [3, 2, 1].forEach((n, i) => { const at = left - (3 - i) * 650; if (at > 0) later(() => { big(String(n)); SND.beep(false); }, at); });
+      later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); }, Math.max(0, left));
+      if (look !== 'lawn') later(() => toast(tr(DESC[look], lang), 3200), Math.max(0, left) + 700);
+      M.on(olRecord); olRecord();
     }
 
     /* ---------- the start: how-to (first time), 3-2-1 ---------- */
@@ -564,7 +708,7 @@
         onBack: () => { pk = null; const q = document.getElementById('bvQuit'); if (q) q.click(); } });
     }
     function setLook(k) { if (!LOOKS.includes(k) || stopped) return; if (k !== look) { look = k; try { if (T3.setBoard) T3.setBoard('molereversi', k); } catch (e) {} newGame(); } }
-    if (TOUR) {} else if (RS) later(countdown, 500); else if (howOff) later(pick, 350); else later(showHow, 350);
+    if (TOUR) {} else if (online) olGo(); else if (RS) later(countdown, 500); else if (howOff) later(pick, 350); else later(showHow, 350);
 
     /* ---------- the end ---------- */
     function finishGame() {
@@ -588,11 +732,12 @@
     const api = {
       human: 0, noBar: true, noUndo: true, noHint: true, noResign: true,
       canUndo: () => false, undo() {}, canHint: () => false, hint: () => Promise.resolve(false),
-      canResign: () => !over, resign() { finish('resign'); }, timeout() { finish('time'); },
+      canResign: () => !over, resign() { if (online) { M.resign(); return; } finish('resign'); }, timeout() { if (!online) finish('time'); },
       // 途中セーブ (atlas/app.js · shared/gamesave.js): the board, the hits, the clock — the game goes on after a fresh 3-2-1
-      canSave: () => !stopped && !over && !rated && G.n > 0,
-      snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n, look }),
+      canSave: () => !stopped && !over && !rated && !online && G.n > 0,
+      snap: () => stopped || over || rated || online || !G.n ? null : Object.assign(E.snap(G), { ply: G.n, look }),
       stop() {
+        if (online) { if (!olEnded && M.g && M.g.status === 'play') M.resign(); M.stop(); if (offPres) offPres(); awayShow(-1); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
         SND.bgmStop(.3); removeEventListener('blur', bgmH); removeEventListener('focus', bgmH); document.removeEventListener('visibilitychange', bgmH);
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
@@ -601,7 +746,7 @@
         document.querySelectorAll('.mrbig,.mrfx').forEach(el => el.remove());
         swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g)); INST.forEach(im => { board.remove(im); im.dispose(); });
       },
-      _debug: { G: () => G, phase: () => phase, noAI: () => { AI = null; }, rebuild: () => rebuild(), look: () => look, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
+      _debug: { G: () => G, phase: () => phase, sync: () => S, online: () => online ? { me: M.me, F: S.F, endF: S.endF, mine: mine.length, rolled: S.rolled, status: M.g && M.g.status } : null, noAI: () => { AI = null; }, rebuild: () => rebuild(), look: () => look, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
     };
     /* the rules course's hold on the table */
     if (TOUR) api.tour = {
@@ -638,7 +783,13 @@
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.molereversi = {
     saveInfo: (d, lang) => { const x = d.snap && d.snap.board; if (!x) return ''; const b = x.filter(v => v === 1).length, w = x.filter(v => v === 2).length; return 'AI Lv.' + (d.level || 1) + ' · ' + b + ' − ' + w; },
-    levels: 20, sides: false, modes: ['ai'], table: true, aiOnly: true, tableModes: ['ai'], levelInfo, start, SND,
+    levels: 20, sides: false, modes: ['ai'], table: true, tableModes: ['ai'], levelInfo, start, SND,
+    // online (2026-12-16, atlas/online3d.js rt): レート戦 on the lawn, 8×8, the usual pace; a room's maker picks the board (or ランダム),
+    // the size and the pace (M.opts b · z · s)
+    online: { lens: l => [['std', window.Online3D ? Online3D.tr(l, 'rtTag') : 'Real time']],
+      room: (l, T3) => [{ id: 'b', label: window.Online3D ? Online3D.tr(l, 'board') : 'Board', rnd: true, def: 'lawn', items: CARD_LOOKS.map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k, img: 'img/pick/molereversi-' + k + '.webp?v=3', desc: tr(CARD_DESC[k], l) })) },
+        { id: 'z', label: tr('oSize', l), def: '8', items: [{ v: '8', name: '8×8', tag: '' }, { v: '6', name: '6×6', desc: tr('d6', l) }] },
+        { id: 's', label: tr('oSpeed', l), def: 'normal', items: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: tr(n, l), desc: tr(d, l), tag: v === 'normal' ? '' : tr(n, l) })) }] },
     // the card (atlas/app.js): 種目 = the board (a sheet of pictures), 大きさ beside it, 速さ after 相手
     kindFirst: true, sizes: CARD_LOOKS.map((k, i) => i + 1), size0: 1, sizeName: (z, l) => { const k = CARD_LOOKS[z - 1] || 'lawn', T3 = window.Table3D; return T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k; },
     kindBoard: z => CARD_LOOKS[z - 1] || null,
