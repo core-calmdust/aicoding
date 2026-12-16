@@ -36,7 +36,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <link href="../shared/fonts/gf-rocknroll-one.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-fredoka-wght-500-600-700.css?v=1" rel="stylesheet"><link href="../shared/fonts/gf-zen-maru-gothic-wght-500-700-900.css?v=1" rel="stylesheet">
 <script>/* Hindi / Arabic faces only for those languages (2026-12-01; app.js zhFont adds them when picked later) */ try { const l = localStorage.getItem('aicoding-lang') || (navigator.language || '').slice(0, 2), f = l === 'hi' ? 'Devanagari' : l === 'ar' ? 'Arabic' : ''; if (f) document.write('<link id="zhf' + f + '" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+' + f + ':wght@500;700&display=swap">'); } catch (e) {}</script>
 <link rel="stylesheet" href="gamelist.css?v=14">
-<link rel="stylesheet" href="home.css?v=71">
+<link rel="stylesheet" href="home.css?v=72">
 <script src="skinui.js?v=4"></script>
 </head>
 <body>
@@ -133,7 +133,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 <div class="bv" id="bv" role="dialog" aria-modal="true">
   <div id="gl"></div>
   <button type="button" class="bvnav prev" id="bvPrev" aria-label="Previous game"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button type="button" class="bvnav next" id="bvNext" aria-label="Next game"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  <div class="bvtod" id="bvTodW"><button type="button" class="bvtodb bvplb" id="bvPlBtn" aria-haspopup="dialog" aria-expanded="false"><img id="bvPlIm" alt=""><span id="bvPlLb"></span><i class="cv"></i></button><button type="button" class="bvtodb bvrecb" id="bvRec" aria-label="Record"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button><button type="button" class="bvtodb" id="bvTodBtn" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="bvTodLb"></span><i class="cv"></i></button><div class="bvtodm" id="bvTodMenu" role="listbox" hidden></div></div>
+  <div class="bvtod" id="bvTodW"><button type="button" class="bvtodb bvplb" id="bvPlBtn" aria-haspopup="dialog" aria-expanded="false"><img id="bvPlIm" alt=""><span id="bvPlLb"></span><i class="cv"></i></button><button type="button" class="bvtodb bvhowb" id="bvHowBtn" hidden><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 1 4 17.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg></span><span id="bvHowLb"></span></button><button type="button" class="bvtodb bvrecb" id="bvRec" aria-label="Record"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button><button type="button" class="bvtodb" id="bvTodBtn" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="bvTodLb"></span><i class="cv"></i></button><div class="bvtodm" id="bvTodMenu" role="listbox" hidden></div></div>
   <div class="bvplm" id="bvPlMenu" role="dialog" hidden></div>
   <div class="bvtop" id="bvTop"><button type="button" class="icbtn" id="bvX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <button class="icbtn x" id="bvClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -183,7 +183,7 @@ if (/^#[a-z]+\/[a-z0-9-]+/.test(location.hash) && !/^#museum\//.test(location.ha
 (function () {
   var CORE = (/[?&]three=128\b/.test(location.search) ? ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'] : [/[?&]three=full\b/.test(location.search) ? 'vendor/three-r187.min.js?v=1' : 'vendor/three-r187-slim.min.js?v=3', 'vendor/three-compat.js?v=15'])
       .concat(['table3d.js?v=282', 'models/cardtables.js?v=8', 'icons3d.js?v=102', 'gacha3d.js?v=8']),
-    PLACES = 'tables3d.js?v=236', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
+    PLACES = 'tables3d.js?v=237', k = 0, p = null, pp = null, now = /^#[a-z]+\/[a-z0-9-]+/.test(location.hash);
   try { k = +(localStorage.getItem('atlas-table') || 0) || 0; var m = /[?&]tbl=(\d+)/.exec(location.search); if (m) k = +m[1]; } catch (e) {}
   var nC = 0;   // core files run so far (the loading bar: Atlas3DCore.count() → [run, all])
   function add(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = function () { if (CORE.indexOf(src) >= 0) nC++; res(); }; document.head.appendChild(s); }); }
@@ -211,7 +211,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   }, 60);
 };</script>
 <script src="../shared/tapword.js?v=1"></script>
-<script src="lazy.js?v=935"></script>
+<script src="lazy.js?v=936"></script>
 <script src="progress.js?v=1"></script>
 <script src="puzzle-lines.js?v=2"></script>
 <script src="puzzles-core.js?v=16"></script>
@@ -304,7 +304,7 @@ window.AtlasRgdTimer = function (btn, ms, alive) {
   mo = new MutationObserver(sync); mo.observe(document.body, { childList: true }); sync(); window.__pgState = sync; })();
 </script>
 <script src="museum/mu-games.js?v=3"></script>
-<script src="app.js?v=701"></script>
+<script src="app.js?v=702"></script>
 <script src="../shared/praline-badge.js?v=9" data-portal defer></script>
 <script>/* (2026-12-02 user: after the phone reloaded the tab — low memory — the home came up broken, 「56 GAMES」 from a day before)
    a page come back old (the browser's own copy of an earlier day) asks the server once for the page and, when its files' ?v differ
