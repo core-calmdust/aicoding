@@ -401,7 +401,7 @@
   // the end's first KO_RAMP flicks (an opening that only knocks empties the board: 2026-12-10 ユーザー「序盤に無理打ちしがち」),
   // and by level (KO_LV: the weak levels hardly think of it). env KO: every level's (measuring).
   const KO_ENV = (typeof process !== 'undefined' && process.env && process.env.KO != null && process.env.KO !== '') ? +process.env.KO : null;
-  const KO_RAMP = 11, KO_LV = [0, 4, 8, 12, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
+  const KO_RAMP = 11, KO_LV = [0, 16, 19, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
   let koW = 0;   // (set by think for its level)
   function evaluate(b, p, left, ru, nAfter, crack, frz) {
     // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
@@ -469,19 +469,23 @@
   // 60–80 games each) — Lv1–4 as they were, Lv5–20 the aim and search of the PR 5707 levels noted at the end of each line (eased
   // between them), Lv20 that of the former Lv15·16; see (each spot of a chain noticed) much lower: Lv12 .27, Lv20 .65 — no level
   // reads every chain. The strength is in the aim and the search, and in SWR (evaluate): a side down to its last discs is in danger.
+  // 2026-12-16 ユーザー「Lv1〜3が弱すぎなので4〜をLv1にして、それからLv12くらいまでを目処に程よく慣らして（それより上は今のまま）」:
+  // Lv1 is the former Lv4, Lv1–12 spread the former Lv4–12 evenly (each setting eased between them — the former level in each
+  // line's note; KO_LV, CHAIN_K, SWT_LV and the wind's read `wr` the same way); Lv13–20 as they were. The former Lv1–3 (a wide
+  // aim, `pick` and `rand` slips) are gone.
   const LEVELS = [null,
-    { na: .140, nt: .45, np: .140, sub: .10, k: 1, top: 0, k2: 0, pick: .60, rand: .25, see: 0 },
-    { na: .096, nt: .31, np: .096, sub: .12, k: 1, top: 0, k2: 0, pick: .30, rand: .11, see: 0 },
-    { na: .072, nt: .24, np: .072, sub: .14, k: 1, top: 0, k2: 0, pick: .10, rand: .03, see: 0 },
-    { na: .06, nt: .2, np: .06, sub: .15, k: 1, top: 0, k2: 0, see: 0 },
-    { na: 0.055, nt: 0.183, np: 0.055, sub: 0.19, k: 1, top: 0, k2: 0, see: 0.06 },   // ≈ 5707 Lv4.7
-    { na: 0.0511, nt: 0.17, np: 0.0511, sub: 0.22, k: 1, top: 1, k2: 1, topP: 0.15, see: 0.09 },   // ≈ 5707 Lv5.3
-    { na: 0.047, nt: 0.156, np: 0.047, sub: 0.25, k: 1, top: 2, k2: 2, topP: 0.35, see: 0.12 },   // ≈ 5707 Lv6.0
-    { na: 0.0421, nt: 0.142, np: 0.0421, sub: 0.31, k: 1, top: 3, k2: 2, topP: 0.7, see: 0.15 },   // ≈ 5707 Lv6.8
-    { na: 0.0394, nt: 0.134, np: 0.0394, sub: 0.35, k: 1, top: 3, k2: 3, topP: 0.85, see: 0.18 },   // ≈ 5707 Lv7.3
-    { na: 0.0365, nt: 0.124, np: 0.0365, sub: 0.43, k: 1, top: 5, k2: 5, see: 0.21 },   // ≈ 5707 Lv7.9
-    { na: 0.0349, nt: 0.118, np: 0.0349, sub: 0.48, k: 1, top: 5, k2: 5, see: 0.24 },   // ≈ 5707 Lv8.2
-    { na: 0.0329, nt: 0.111, np: 0.0329, sub: 0.54, k: 1, top: 6, k2: 6, see: 0.27 },   // ≈ 5707 Lv8.6
+    { na: 0.06, nt: 0.2, np: 0.06, sub: 0.15, k: 1, top: 0, k2: 0, see: 0, wr: 0.65 },   // ≈ the former Lv4.00
+    { na: 0.0564, nt: 0.1876, np: 0.0564, sub: 0.1791, k: 1, top: 0, k2: 0, see: 0.0436, wr: 0.65 },   // ≈ the former Lv4.73
+    { na: 0.0532, nt: 0.1771, np: 0.0532, sub: 0.2036, k: 1, top: 1, k2: 1, topP: 0.0682, see: 0.0736, wr: 0.65 },   // ≈ the former Lv5.45
+    { na: 0.0504, nt: 0.1675, np: 0.0504, sub: 0.2255, k: 1, top: 1, k2: 1, topP: 0.1864, see: 0.0955, wr: 0.6864 },   // ≈ the former Lv6.18
+    { na: 0.0474, nt: 0.1573, np: 0.0474, sub: 0.2473, k: 1, top: 2, k2: 2, topP: 0.3318, see: 0.1173, wr: 0.8318 },   // ≈ the former Lv6.91
+    { na: 0.0439, nt: 0.1471, np: 0.0439, sub: 0.2882, k: 1, top: 3, k2: 2, topP: 0.5727, see: 0.1391, wr: 0.85 },   // ≈ the former Lv7.64
+    { na: 0.0411, nt: 0.1391, np: 0.0411, sub: 0.3245, k: 1, top: 3, k2: 2, topP: 0.7545, see: 0.1609, wr: 0.85 },   // ≈ the former Lv8.36
+    { na: 0.0391, nt: 0.1331, np: 0.0391, sub: 0.3573, k: 1, top: 3, k2: 3, topP: 0.8636, see: 0.1827, wr: 0.8636 },   // ≈ the former Lv9.09
+    { na: 0.037, nt: 0.1258, np: 0.037, sub: 0.4155, k: 1, top: 5, k2: 5, topP: 0.9727, see: 0.2045, wr: 0.9727 },   // ≈ the former Lv9.82
+    { na: 0.0356, nt: 0.1207, np: 0.0356, sub: 0.4573, k: 1, top: 5, k2: 5, see: 0.2264 },   // ≈ the former Lv10.55
+    { na: 0.0344, nt: 0.1161, np: 0.0344, sub: 0.4964, k: 1, top: 5, k2: 5, see: 0.2482 },   // ≈ the former Lv11.27
+    { na: 0.0329, nt: 0.111, np: 0.0329, sub: 0.54, k: 1, top: 6, k2: 6, see: 0.27 },   // ≈ the former Lv12.00
     { na: 0.0298, nt: 0.1, np: 0.0298, sub: 0.62, k: 1, top: 7, k2: 6, see: 0.3 },   // ≈ 5707 Lv9.4
     { na: 0.0271, nt: 0.09, np: 0.0271, sub: 0.72, k: 1, top: 8, k2: 7, see: 0.34 },   // ≈ 5707 Lv10.2
     { na: 0.024, nt: 0.081, np: 0.024, sub: 0.86, k: 1, top: 10, k2: 7, see: 0.38 },   // ≈ 5707 Lv11.0
@@ -493,13 +497,13 @@
   ];
   const LV_MAX = LEVELS.length - 1;
   // the chain shot's extra shake (think): × the level's aim noise, Lv5 up
-  const CHAIN_K = [1, 1, 1, 1, 1, 1.8, 1.9, 2, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.16, 3.56, 4, 4.5];   // (Lv17–20: their plain aim sharpened ×.95–.8 on 2026-12-10 — the chain shot shakes as much as before)
+  const CHAIN_K = [1, 1, 1.58, 1.85, 1.92, 1.99, 2, 2.04, 2.11, 2.18, 2.25, 2.33, 2.4, 2.5, 2.6, 2.7, 2.8, 3.16, 3.56, 4, 4.5];   // (Lv17–20: their plain aim sharpened ×.95–.8 on 2026-12-10 — the chain shot shakes as much as before)
   const CHK_ENV = (typeof process !== 'undefined' && process.env && process.env.CHK) ? +process.env.CHK : 0;
   const chainK = lv => CHK_ENV || CHAIN_K[lv] || 1;
   // the sweep's threat (think): how many of the best flicks are weighed again with it, the shaken tries of each sweeping answer,
   // and its weight (a sweep is the game: near the −900 of an empty side). env SWT: every level's count (0 = off, measuring)
   const SWT_ENV = (typeof process !== 'undefined' && process.env && process.env.SWT != null && process.env.SWT !== '') ? +process.env.SWT : null;
-  const SWT_K = 3, SWT_V = 700, SWT_LV = [0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10];
+  const SWT_K = 3, SWT_V = 700, SWT_LV = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10];
   if (typeof process !== 'undefined' && process.env && process.env.LVSET) { const o = JSON.parse(process.env.LVSET); for (const k in o) LEVELS[k] = Object.assign({}, LEVELS[k], o[k]); }   // (measuring: '{"7":{"top":1}}')
   // (measuring: SEE="4:1,7:0.4" sets L.see for those levels — e.g. a level as it was before, against the new ones)
   const SEE = (typeof process !== 'undefined' && process.env && process.env.SEE) ? Object.fromEntries(process.env.SEE.split(',').map(x => x.split(':').map(Number))) : null;
@@ -554,7 +558,7 @@
       if (see > 0 && see < 1) for (const st of r.steps) if (st.wave >= 1 && rnd() >= see) { if (bd === r.board) bd = r.board.slice(); for (const x of st.flips) bd[x] = 3 - st.c; }
       if (o.bash) { const sw = sweepOf(bd, nA, ru); if (sw) return sw === p ? 1000 : -1000; const [cb, cw] = count(bd), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; return -2 * theirs + .5 * mine + (r.bonus || 0); }   // (measuring: a player who only knocks the other's discs off — tools/selfplay.js BASH)
       return evaluate(bd, p, (left || STOCK) - 1, ru, nA, r.crack, r.frz) + (r.bonus || 0); };
-    const wr = lv <= 3 ? .35 : lv <= 6 ? .65 : lv <= 9 ? .85 : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
+    const wr = L.wr != null ? L.wr : 1, wRead = wind ? [wind[0] * wr, wind[1] * wr] : null;
     let cands = candidates(b, p, rnd, L.sub, ru, crack, frz);
     const gRead = ru.g ? ru.g * wr : 0;   // (the bowl: read like the wind, the weak levels only in part)
     if (wRead || gRead) cands = cands.map(th => windAim(th, ru, wRead, gRead));
