@@ -850,12 +850,13 @@ class App {
     item('open', () => this.openFile());
     item('save', () => this.saveFile());
     m.append(h('hr'));
-    item('importBB', () => this.importDialog());
-    item('importFT', () => this.ftImport());
+    // only what fits the project's hardware: the Famicom's own files (BITBOX, FamiTracker, NSF in; NSF, the ROM, BITBOX,
+    // FamiTracker out) on a Famicom project; VGM on the others; MIDI, WAV and video on all
+    const fc = CS.hwOf(this.P) === 'fc';
+    if (fc) { item('importBB', () => this.importDialog()); item('importFT', () => this.ftImport()); }
     item('importMidi', () => this.midiImport());
-    item('importNSF', () => this.nsfImport());
+    if (fc) item('importNSF', () => this.nsfImport());
     m.append(h('hr'));
-    const fc = CS.hwOf(this.P) === 'fc';   // the Famicom's own files: NSF, the ROM, BITBOX, FamiTracker
     if (fc) { item('exportNsf', () => this.nsfDialog()); item('exportRom', () => this.romDialog()); item('exportBB', () => this.bbDialog()); item('exportFT', () => this.ftExport()); }
     if (CS.vgm && CS.vgm.fits(this.P)) item('exportVgm', () => this.vgmExport());
     item('exportMidi', () => this.midiExport());
