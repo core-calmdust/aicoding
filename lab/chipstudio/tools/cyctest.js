@@ -30,4 +30,17 @@ for (const hw of ['fc', 'gb', 'pce', 'msx']) {
   const C2 = CS.compile(p, s); const q4 = new CS.Sequencer(); q4.setChips(p.chips, p); q4.load(C2); q4.start(s.len - 3); for (let i = 0; i < 6; i++) q4.frame([]);
   ok(q4.tick === (s.loop >= 0 ? s.loop + 3 : s.len), hw + ': no range: the song\'s own loop (' + q4.tick + ')');
 }
+// an instrument whose release holds a level (it does not fade to 0, as projects saved before the demos' fix have):
+// a long tone across the range's end must not ring on round the loop
+{
+  const d = CS.DEMOS.msx[0], p = CS.normalize(JSON.parse(JSON.stringify(d.make()))), s = p.songs[0], tm = CS.TM(s);
+  const a = Math.round(tm.at(0)), b = Math.round(tm.at(s.bar)), C = CS.compile(p, s); C.range = [a, b];
+  for (const id in C.ch) C.ch[id] = [];
+  const ins = { name: 'hold', vol: { v: [15, 12, 10, 8], loop: -1, rel: 2 } }; C.insts = C.insts || []; const k = C.insts.length; C.insts.push(ins);
+  C.ch.K1 = [[b - 20, 60, 60, k, 15, 0, 0, 0, 0, 0, null, null]];   // from 20 frames before the end, past it
+  const q = new CS.Sequencer(); q.setChips(p.chips, p); q.load(C); q.start(b - 25); const V = [];
+  for (let i = 0; i < 60; i++) { q.frame([]); V.push(q.voices.K1.on ? q.voices.K1.outVol : 0); }
+  const after = V.slice(25 + 4);
+  ok(V[10] > 0 && after.every(v => v === 0), 'a release that holds a level ends at the turn (' + V.slice(20, 34).join(',') + ')');
+}
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);

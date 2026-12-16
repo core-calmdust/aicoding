@@ -149,7 +149,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   hud_t0 = bg_tiles_end();
   bm_tile0 = hud_t0 + 120;
   wsk_c0 = (hud_t0 + 122 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
-  far(8, moon_init);                                        /* (the sky's moon: moon.c) */
+  moon_init();                                        /* (the sky's moon: moon.c) */
   far(5, hud_init);
   far(12, beam_init);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
@@ -227,7 +227,7 @@ int main(void) {
     far(4, view_draw);
     far(5, hud_step);
 #endif
-    if (moon_n) far(8, moon_frame);   /* (the moon's entries when the camera has moved up or down: moon.c) */
+    if (moon_n) far(15, moon_frame);   /* (the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
     bands((u16)(cx + XOFF), (u16)cy);
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */

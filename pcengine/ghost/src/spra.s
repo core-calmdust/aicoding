@@ -433,12 +433,12 @@ wsk_puta:
 9:
   rts
 
-; ---- the moon's entries (moon.c moon_frame), in its bank 8: moon_n entries of 4 words from the byte arrays m_*, the y
+; ---- the moon's entries (moon.c moon_frame), in its bank 15: moon_n entries of 4 words from the byte arrays m_*, the y
 ; less the camera's (mp_cy), at MAWR (set by the caller, VWR selected)
 .section .zp.bss,"aw",@nobits
 .global mp_cy
 mp_cy: .zero 2
-.section .rom_bank8,"ax",@progbits
+.section .rom_bank15,"ax",@progbits
 .global moon_puta
 moon_puta:
   ldx #0
