@@ -7,7 +7,7 @@
 #pragma clang section text=".rom_bank29" rodata=".rom_bank29.rodata"
 #define TABSEC __attribute__((section(".rom_bank29.rodata")))
 #include "fxmath.h"
-#pragma clang attribute push (__attribute__((minsize)), apply_to = function)
+// (not minsize: drawn every frame)
 #define easy boss_easy
 #define FL 44                 /* a piece's flight (manor.c) */
 #define G_FURN V(0.12)
@@ -53,4 +53,4 @@ void manor_shots(void) {
   if (!(seen & 1)) sh_kinds &= ~SHK(SK_FURN);
   if (!(seen & 2)) sh_kinds &= ~SHK(SK_ORB);
 }
-#pragma clang attribute pop
+

@@ -17,8 +17,13 @@
 #include "fxmath.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
 #define easy boss_easy
-/* v eased toward to by k/256 a frame (16.16; |to − v| under 512 px) */
-static void ease(s32 *v, s32 to, u8 k) { *v += muls16((s16)((to - *v) >> 10), k) << 2; }
+/* small products by shifts (one of the two through a volatile: llvm-mos folds a sum of shifts back into __mulhi3) */
+/* t % d for d under 256 (shift and subtract: __umodhi3's half) */
+static u8 modu8(u16 t, u8 d) { u16 q = (u16)d << 8; while (t >= q) t -= q; q >>= 1; for (u8 i = 0; i < 8; i++, q >>= 1) if (t >= q) t -= q; if (t >= d) t -= d; return (u8)t; }
+static s16 x3(s16 s) { volatile s16 a = s << 1; return a + s; }
+static s16 x10(s16 s) { volatile s16 a = s << 3; return a + (s << 1); }
+/* v eased toward to by 13/256 a frame (16.16) */
+static void ease13(s32 *v, s32 to) { s32 d = to - *v; *v += (d >> 5) + (d >> 6) + (d >> 8); }
 /* the angles going round with the time, byte-turns (t / k rad: 40.74 / k a frame, by sums of shifts) */
 static u8 a50(u16 t) { return (u8)(t >> 1) + (u8)(t >> 2) + (u8)(t >> 4); }                                               /* t / 50: 0.8125 */
 static u8 a23(u16 t) { return (u8)t + (u8)(t >> 1) + (u8)(t >> 2) + (u8)(t >> 6); }                                        /* t / 23: 1.766 */
@@ -64,7 +69,7 @@ void manor_step(void) {
   s16 t = BS.t, cyo = PX(cam_y);
   u8 hard = !easy();
   /* (it keeps level with the cart, 92 px over it, eased) */
-  { s16 to = (s16)((PX(C.y) - cyo - 92) << 6); BS.mn_my += (s16)(muls16(to - BS.mn_my, 13) >> 8); }
+  { s16 to = (s16)((PX(C.y) - cyo - 92) << 6); s16 d = to - BS.mn_my; BS.mn_my += (d >> 5) + (d >> 6) + (d >> 8); }
   s32 sy;
   if (BS.st == BS_ENTER) {
     /* it comes up from behind and leaps clean over the cart, to land on the track ahead */
@@ -78,9 +83,9 @@ void manor_step(void) {
   } else {
     u8 door = BS.st == MN_DOOR;
     s16 s = sin8(a50((u16)t));                                              /* sin(t / 50) */
-    ease(&BS.sx, (door ? V(124) : V(146)) + (door ? (s32)s << 10 : muls16(s, 10) << 8), 13);   /* × 4 or 10 */
-    if (door) sy = muls16(sin8(a23((u16)t)), 3) << 8;                      /* sin(t / 23) × 3 */
-    else { s16 a = sin8(a7((u16)t)); if (a > 0) a = -a; sy = muls16(a, 3) << 8; }   /* −|sin(t / 7)| × 3 */
+    ease13(&BS.sx, (door ? V(124) : V(146)) + (door ? (s32)s << 10 : (s32)x10(s) << 8));   /* × 4 or 10 */
+    if (door) sy = (s32)x3(sin8(a23((u16)t))) << 8;                      /* sin(t / 23) × 3 */
+    else { s16 a = sin8(a7((u16)t)); if (a > 0) a = -a; sy = (s32)x3(a) << 8; }   /* −|sin(t / 7)| × 3 */
   }
   BS.sy = ((s32)BS.mn_my << 10) + sy;   /* (manorY: where bossv.c draws it) */
   if (BS.st == BS_ENTER) return;
@@ -94,7 +99,7 @@ void manor_step(void) {
     u8 need = easy() ? 54 : 75;   /* (game.js's 75 at 1.4 a frame on EASY) */
     if (BS.mn_wo == 255) {
       if (BS.mn_open) BS.mn_open--;   /* (after a window breaks: 90 frames before the next opens) */
-      else if (t % 70 == 30) {
+      else if (modu8((u16)t, 70) == 30) {
         u8 left[3], n = 0; for (u8 i = 0; i < 3; i++) if (*mn_wc(i) < need) left[n++] = i;
         if (n) { BS.mn_wo = left[(u8)((u16)t / 70) % n]; BS.mn_open = 0; sfx(SFX_CREAK); }
       }
@@ -108,6 +113,9 @@ void manor_step(void) {
         if (BS.hp <= 0) {   /* the door: its eye; the bar its strength now */
           BS.st = MN_DOOR; BS.t = 0; sfx(SFX_ROAR);
           BS.hp = BS.max = easy() ? 1200 : S.gm == 2 ? 1440 : 1200; BS.bar_w = 102; BS.mn_pend = 0; BS.wind = 0; BS.mn_dq = 0;
+#ifdef MNCORE   /* (a test build: the eye's strength) */
+          BS.hp = MNCORE;
+#endif
           for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k == SK_FURN && (b->c & 0x80)) b->k = 0;   /* (a piece in its mouth) */
           return;
         }
@@ -124,7 +132,7 @@ void manor_step(void) {
     /* the furniture: a throw every THROW frames (sooner as the windows go); the house winds up (FW frames: its door
        gapes with the piece in it), then throws it where furn_launch found a fair place */
     u8 broke = 3 - (u8)BS.hp, thr = broke == 0 ? 170 : broke == 1 ? 140 : 120;
-    if ((u16)t % thr == thr - 40) BS.mn_pend = 1;
+    if (modu8((u16)t, thr) == thr - 40) BS.mn_pend = 1;
     u8 shw = BS.mn_wo != 255 && BS.mn_open >= 40 && BS.mn_open < 60;   /* (the sheet ghost waits on the ride too) */
     /* (tried every 4th frame, the ride kept while it is fresh: it is the cart's path till the player changes pace, as
         game.js's own tries every 3rd) */
@@ -144,7 +152,7 @@ void manor_step(void) {
     /* the door: a great eye at the heart of the house; it blinks red for 24 frames, then spits three orbs one after
        another, slowly, straight at the lamp (a light kept on the eye burns them on the way) */
     u8 open = t > 40;
-    if (open && t % 100 == 60) BS.mn_pend = 1;
+    if (open && modu8((u16)t, 100) == 60) BS.mn_pend = 1;
     if (BS.mn_pend && !BS.wind && !BS.mn_dq) {
       if (fresh) { if (rclear(rd + 10, rd + 24 + 130)) { BS.mn_pend = 0; BS.wind = 24; sfx(SFX_HAT); } pkind = 0; }
       else if (!pkind) pred_req = 1;

@@ -80,7 +80,8 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   ブラウザと同じ位置（画面の真ん中）に来る。'far' の大物は遠景と中景の間、'mid'（屋内）は中景の上。霧はブラウザの半透明を
   4×4 の組織的ディザで出す。タイルは面ごとの別セット（地図の語の bit 11＋bit 8〜10 でバンク、cells.s は st_bank からの
   バンク。列ごとに bg.c が駅舎か大物かで st_bank を決める）、パレットは世界と共用。ボス面の stay（画面左に止まる3つ目）は
-  ボスの周回を作る時に対応（今は通り過ぎる）。確認は tools/scenery-preview.py（ROM と同じ組み方の絵、ブラウザと同じカメラ）。
+  未対応（今は通り過ぎる。画面に止めるには下の BG の列を毎フレーム描き直すか、80×170 をスプライトにする必要があり、どちらも
+  処理時間・1ラインの数が足りない）。確認は tools/scenery-preview.py（ROM と同じ組み方の絵、ブラウザと同じカメラ）。
 - 減色（tools/palettize.py、2026-12-16）：タイルを色で4組までに分け、組ごとに9色をその画素が一番よく描ける色から選び
   （重み付き k-medoids）、タイルを誤差の最小の組へ移す、を繰り返す。色は近い色にだけ寄せる（前の方式は割り当てが
   通るまで珍しい色から消したため、1面あたり約10色まで減り、小さな差し色が消えていた）。パレット数は誤差が最小とほぼ
@@ -126,7 +127,7 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
 - 検査：ROM の PSG レジスタを刻みごとにモデルと照合し、全曲（ループ後も）・全効果音で不一致0。ブラウザとの音量・帯域の差は
   RMS 約0.5dB・帯ごと約1.5dB 以内。処理は1刻み約3kサイクル。
 
-## 6. ボス（boss.c・bossv.c・ring.c・ringb.c・clock.c・storm.c・stormv.c・stormr.c）
+## 6. ボス（boss.c・bossv.c・ring.c・ringb.c・clock.c・storm.c・stormv.c・stormr.c・manor.c・manorv.c・manorb.c）
 
 - 絵：tools/dump-boss.js がブラウザで各ボスの姿（ポーズ）を描き、tools/boss.py が 32×32 のブロックに切って重複を除き
   build/boss_<k>.bin（パレット・HPバーのセル・ブロック・各ブロックの4セルの id）と build/boss.h（スロット・ポーズの表）に。
@@ -172,6 +173,21 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   パーツの位置を別々の表で。全面で1回あたり約200サイクル軽い）、beam_pals を TIA に（ループでは 15k かかり、ブランクを越えて
   割り込みを止め、ラスターの帯が1フレーム崩れていた。全面の不具合）、心臓の流し込みを2フレームに1回、点線の %3 を1回に、
   ちらつき・雨の % を表と引き算に、ease のシフトが __mulsi3 に戻るのを volatile で防ぐ。
+- 16面 THE MANOR（manor.c＝動き・バンク27、manorv.c＝家の前の絵・バンク28、manorb.c＝家具と玉・バンク29。CB=30）：家は
+  ポーズ13（屋根の揺れ W0〜W4 のうち W0・W2・W4 の3段だけ使う＝SFC 版と同じ。5段ではポーズの送りで 119k 超が倍、目の段 E、
+  倒れて沈む D1〜D7）。家の前の部品（窓の中・開いた窓と雨戸・窓のバー・口と歯・目と赤い輪・車輪の輻・風見鶏・煙・土煙・家具・
+  玉・着地の印・LIGHT IT!）はスプライト（dump-shots.js の mn*、page.js の MN の置き換えでブラウザの drawBoss の manor の所を
+  部品ごとに）。世界のスプライトパレット8枚が埋まっているので、mn* はボス戦中だけ借りる 11・12 の2枚（sprites.py MN_SPAL、
+  spr.pal.bin の16枚の後ろ。家は 8〜10 の3枚まで＝boss.py の assert）。煙（4つの吹き出し×12段×走る/止まる）・車輪（輻4段×
+  土煙5段＋なし。2輪は 60px 離れて同じ段）・開いた窓と雨戸は、1回で並べる組み合わせ（sprites.py が build/mnspr.h にバンク28の表で
+  出し、manorv.c mput が spra.s spr_puta を直接呼ぶ。バンク25の表を使わない）。状態は BS の使わない欄（boss.h mn_* マクロ、
+  窓の光は bx・by・cur[15]）。家具は pred.c の先読みの走り（rx・rclear）で着地点を選ぶ（ブラウザの furnLaunch と同じ条件）。
+  窓を割ると扉の段（強さ 1200、ARCADE は 1440）。倒れた後の薄れ方は 1 − t2/80。試験：CFLAGS="-DSTARTX=2950 -DNODIE" sh build.sh 15、
+  -DBOSSHP=1 で窓1枚、-DMNCORE=60 で目をすぐ倒せる。
+- 処理時間（16面）：光なしの長い戦闘で 119k 超は約10%、光を当て続ける試験で約39%（家の部品が1フレーム約60パーツ＝spr_puta だけで
+  約15k）。削ったもの：屋根の揺れを3段に、煙・車輪・窓を組み合わせに、manorv.c・manorb.c は minsize を外す、ease・×3・×10 を
+  シフトに（smk の2回の mulu8 はかえって遅い）、% を引き算に（modu8）、ボスの強さのバーの計算を4フレームに1回（全ボス）。
+  ポーズの送りをフレームの終わりの空き時間へ回す案は、表示中の VRAM 書き込みが遅く逆に重くなったのでやめた。
 
 ## 7. 進み具合
 
@@ -185,8 +201,8 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   〈wsk_init、1〜2px の点を年齢で色分け〉へ spra.s wsk_puta が1回の書き込みで並べる。下の光〈半透明〉は省略。view_draw の時点で
   spent() が 72 を超えた遅いフレームでは描かない＝ダッシュ中の約9割で出る）。S.flash（PR 6637）は12面のボスと一緒に
   flash.c で描くようになった（§6、花火の閃光も）。
-- 4面のボス MR. MIDNIGHT・8面の KING CUCKOO・12面の THUNDERHEAD（§6）。ブラウザの drawAmbient（サーカスのブランコの吊り具・スポットライト・電飾など、全テーマ）は未移植。
-- 未：16面のボス、暗い面、ボーナス、チュートリアル、
+- 4面のボス MR. MIDNIGHT・8面の KING CUCKOO・12面の THUNDERHEAD・16面の THE MANOR（§6、ボス4体すべて）。ブラウザの drawAmbient（サーカスのブランコの吊り具・スポットライト・電飾など、全テーマ）は未移植。
+- 未：暗い面、ボーナス、チュートリアル、
   コンティニュー、タイトル・物語・モード選択・マップ・ランキング・セーブ、サイトのプレイヤー対応、ブラウザ版の後の変更
   （ボスの変更〈ボスと一緒に〉）、処理落ちの残り（2026-12-16 の2回目の後、試験の入力
   〈60:Rt,400:Rt+I,420:Rt,700:Rt+II,720:Rt〉で 119k 超のフレーム数：3面6・5面8・10面7・16面3・9面2・13面2・11面1、

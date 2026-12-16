@@ -13,7 +13,9 @@
 #pragma clang section text=".rom_bank28" rodata=".rom_bank28.rodata"
 #define TABSEC __attribute__((section(".rom_bank28.rodata")))
 #include "fxmath.h"
-#pragma clang attribute push (__attribute__((minsize)), apply_to = function)
+#include "../build/mnspr.h"
+extern const u8 *sp_p; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; extern u8 sp_n; void spr_puta(void);   /* spra.s */
+// (not minsize: drawn every frame)
 static const s8 WX[3] TABSEC = { 20, 76, 48 }, WY[3] TABSEC = { 34, 34, 14 };   /* (manorWin) */
 static const u8 MOUTH[17] TABSEC = { 0, 0, 0, 1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9 };   /* (its gape m: the picture, mnm2 … mnm16;
                                                                                                to 6 one row of cells from the door's 6th line) */
@@ -24,9 +26,12 @@ static u8 a3(u16 f) { u8 a = (u8)f; a = (u8)(a << 3) + (u8)(a << 2) + a; return 
 static u8 a5(u16 f) { u8 a = (u8)f; return (u8)(a << 3) + (u8)(f >> 3) + (u8)(f >> 6); }                                    /* f / 5: 8.141 */
 static u8 a11(u16 f) { u8 a = (u8)f; return (u8)(a << 1) + a + (u8)(f >> 1) + (u8)(f >> 3) + (u8)(f >> 4) + (u8)(f >> 6); }   /* f / 11: 3.703 */
 static u8 a23(u16 f) { return (u8)f + (u8)(f >> 1) + (u8)(f >> 2) + (u8)(f >> 6); }                                          /* f / 23: 1.766 */
-/* round(s · k / 256) for s a sin8 (±256): k 2 or 1.5 (wob), −2 … 2 */
+/* round(s · 2 / 256) for s a sin8 (±256): −2 … 2 */
 static s8 rnd2(s16 s) { return (s8)((u16)(s + 576) >> 7) - 4; }
-static s8 rnd15(s16 s) { return (s8)((u16)((s16)((s << 1) + s) + 1792) >> 9) - 3; }
+
+/* a composite of tools/sprites.py (build/mnspr.h), top-left at (x, y): its parts straight to spra.s (this bank's
+   tables at 0x8000) */
+static void mput(u8 i, s16 x, s16 y) { sp_p = MNC_P + MNC_O[i]; sp_n = MNC_N[i]; sp_x = x + 32; sp_xf = x + 48; sp_y = y + 64; sp_a = SA_FRONT; spr_puta(); }
 
 void manor_front(void) {
   u8 hide = scratch[0], dead = BS.dead, st = BS.st, run = st == MN_WIN || st == BS_ENTER;
@@ -34,7 +39,9 @@ void manor_front(void) {
      the end, the walls sinking as it falls */
   s16 sw4 = run ? sin8(a4(frame)) : 0;
   u8 eye = st == MN_DOOR && BS.t > 40;
-  BS.mn_pose = dead && BS.t2 >= 10 ? BP_MANOR_D1 + (BS.t2 >= 70 ? 6 : (u8)(BS.t2 / 10) - 1) : eye ? BP_MANOR_E : BP_MANOR_W0 + (u8)(rnd2(sw4) + 2);
+  s8 wk = (s8)((u16)(sw4 + 384) >> 8) - 1;   /* (the roof in 3 steps, W0 W2 W4: wob −1.5, 0, 1.5; the vane by round(wob).
+                                                  5 would send the roof's cells twice as often: bossv.c boss_upload) */
+  BS.mn_pose = dead && BS.t2 >= 10 ? BP_MANOR_D1 + (BS.t2 >= 70 ? 6 : (u8)(BS.t2 / 10) - 1) : eye ? BP_MANOR_E : BP_MANOR_W2 + (u8)(wk << 1);
   if (hide) return;
   s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
   s16 x = PX(BS.sx + FX_HALF), y = PX(BS.sy + FX_HALF) + PY;   /* (the house's anchor on the screen) */
@@ -87,27 +94,26 @@ void manor_front(void) {
     s16 wx = x + WX[i], wy = y + WY[i]; u8 wc = *mn_wc(i);
     if (wc >= need) { spr_put(SP_MNWINB, wx - 8, wy - 8, SA_FRONT); continue; }
     if (BS.mn_wo == i && st == MN_WIN) {
-      spr_put(BS.hit ? SP_MNWINOH : SP_MNWINO, wx - 8, wy - 8, SA_FRONT);
+      if (i < 2) mput(MNC_WINO + (BS.hit ? 1 : 0), wx - 15, wy - 9);   /* (with its shutters) */
+      else spr_put(BS.hit ? SP_MNWINOH : SP_MNWINO, wx - 8, wy - 8, SA_FRONT);
       spr_put(SP_MNBAR0 + (u8)(mulu8(wc, 16) / need), wx - 8, wy + 10, SA_FRONT);
-      if (i < 2) { spr_put(SP_MNSHUT, wx - 15, wy - 9, SA_FRONT); spr_put(SP_MNSHUT, wx + 10, wy - 9, SA_FRONT); }
     } else if (m3 == i) spr_put(SP_MNWINL, wx - 8, wy - 8, SA_FRONT);   /* (shut and unlit: the house's own) */
   }
-  /* the wheels' spokes (turning f / 3 rad, f / 5 when it stands at bay: a quarter-turn in 4 steps) */
-  { u8 q = (run ? a3(frame) : a5(frame)) >> 4 & 3;
-    spr_put(SP_MNSPK0 + q, x + 10, y + 82, SA_FRONT); spr_put(SP_MNSPK0 + q, x + 70, y + 82, SA_FRONT); }
+  /* the wheels' spokes (turning f / 3 rad, f / 5 when it stands at bay: a quarter-turn in 4 steps), while it runs with
+     the dust they throw up (three specks each, game.js (f + x) % 15 % 5: the same for both, 60 px apart) */
+  { u8 q = (run ? a3(frame) : a5(frame)) >> 4 & 3, p = 5;
+    if (run && !dead) {
+      u16 v = (u16)(frame + (u16)(x + 18));
+      p = (u8)(v & 15) + (u8)((v >> 4) & 15) + (u8)((v >> 8) & 15) + (u8)(v >> 12);   /* (v % 15: 16 ≡ 1) */
+      while (p >= 15) p -= 15;
+      while (p >= 5) p -= 5;
+    }
+    mput(MNC_WHEEL + (u8)(q << 2) + (u8)(q << 1) + p, x - 7, y + 82); }
   /* the rooster vane on the ridge (swinging, round(sin(f / 23) × 2)), with the roof's bob */
-  spr_put(SP_MNVANE0 + (u8)(rnd2(sin8(a23(frame))) + 2), x + 40, y - 30 + rnd15(sw4), SA_FRONT);
+  spr_put(SP_MNVANE0 + (u8)(rnd2(sin8(a23(frame))) + 2), x + 40, y - 30 + (wk > 0 ? 2 : wk), SA_FRONT);
   if (dead) return;
   /* smoke from the chimney, thicker while it runs (four puffs, 48 frames each: t × 0.9 or 0.3 px left, t / 2 up) */
   { u8 f12 = (u8)((u8)(m3 << 4) | (u8)(frame & 15)) % 12;   /* (frame % 48 % 12: the puffs t, t + 12 … one sprite, tools/sprites.py) */
-    spr_put(SP_MNSMK000 + (run ? 12 : 0) + f12, x + MNSMK_X, y + MNSMK_Y, SA_FRONT); }
-  /* while it runs, the dust its wheels throw up (three specks each) */
-  if (run) for (u8 k = 0; k < 2; k++) {
-    s16 wx = x + (k ? 78 : 18); u16 v = (u16)(frame + (u16)wx);
-    u8 p = (u8)(v & 15) + (u8)((v >> 4) & 15) + (u8)((v >> 8) & 15) + (u8)(v >> 12);   /* (v % 15: 16 ≡ 1) */
-    while (p >= 15) p -= 15;
-    while (p >= 5) p -= 5;
-    spr_put(SP_MNDUST0 + p, wx - 25, y + 89, SA_FRONT);
-  }
+    mput((run ? 12 : 0) + f12, x + MNSMK_X, y + MNSMK_Y); }
 }
-#pragma clang attribute pop
+

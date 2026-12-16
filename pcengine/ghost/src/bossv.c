@@ -231,7 +231,7 @@ void boss_draw(void) {
   if (BS.k == BK_RING && BS.st != BS_OPEN && !BS.dead) { scratch[0] = any; far(B_RING, ring_juggle); }   /* (ring.c) */
   /* the bar (bossBar: the name and the strength left, at (8, 4) of the play area) */
   if (!BS.dead) {
-    if (BS.hit) BS.bar_w = (u8)((mulu16(102, (u16)(BS.hp > 0 ? BS.hp : 0)) + (BS.max >> 1)) / (u16)BS.max);   /* (it only goes down while hit) */
+    if (BS.hit && !(frame & 3)) BS.bar_w = (u8)((mulu16(102, (u16)(BS.hp > 0 ? BS.hp : 0)) + (BS.max >> 1)) / (u16)BS.max);   /* (it only goes down while hit) */
     if (BS.bar_w != BS.bar_cur) BS.nup = 1;
   }
   /* the face flashes white while the light hits it */
@@ -241,7 +241,7 @@ void boss_draw(void) {
       vce_words(rom(fl ? a->palf : a->pal), 256 + BPAL * 16, (u8)(a->npal * 16)); unrom();
     } }
   /* (after the fall he fades: shown in fewer frames, game.js's alpha 1 − t2 / 90) */
-  u8 hide = BS.dead && (u8)((u8)(frame * 37) % 90) < BS.t2;
+  u8 hide = BS.dead && (u8)((u8)(frame * 37) % (mn ? 80 : 90)) < BS.t2;   /* (THE MANOR's: 1 − t2 / 80) */
   if (mn) { scratch[0] = hide; far(B_MANORV, manor_front); }   /* (manorv.c: its pose, and its windows, door … unless hidden) */
   /* the pose: its blocks into their slots (sent at the next frame's start), its sprites */
   u8 pose = ck ? BS.ck_pw & 15 : st ? BS.cur[15] : mn ? BS.mn_pose : pose_ring();   /* (THUNDERHEAD's: storm.c, in a slot his cloud does not use) */
