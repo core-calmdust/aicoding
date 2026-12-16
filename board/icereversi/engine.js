@@ -232,7 +232,9 @@
   function simulate(b, p, th, o) {
     o = o || {};
     const ru = rulesOf(o.rules), wall = ru.wall, rail = !wall && !!o.guard;
-    const WX = o.wind ? o.wind[0] : 0, WY = o.wind ? o.wind[1] : 0, windy = !!(WX || WY), BG = ru.g || 0, MID = N / 2;
+    // (the wind pushes as hard against each ice's grip — × k: 2026-12-16, on the lake's slick ice (k .7) the strongest gusts outpulled
+    // the friction and a flick downwind never stopped: every one, however soft, slid off the board)
+    const WX = o.wind ? o.wind[0] * ru.k : 0, WY = o.wind ? o.wind[1] * ru.k : 0, windy = !!(WX || WY), BG = ru.g || 0, MID = N / 2;
     const crk = o.crack || null, hole = q => !!crk && crk[q] >= CRACK;
     const ids = []; for (let i = 0; i < 64; i++) if (b[i]) ids.push(i);
     const n = ids.length + 1, S = n - 1;
@@ -390,6 +392,17 @@
   // with the wall only the cells beside a corner hole are in danger (SAFE_W); with the house a disc is worth its points
   const SAFE_W = Array.from({ length: 64 }, (_, i) => { const r = i >> 3, c = i & 7, a = Math.min(r, 7 - r), d = Math.min(c, 7 - c); return a + d === 1 ? -0.35 : 0; });
   const SWR = [10, 6, 3, 1.4, .5];   // the sweep's threat: no disc left, one, two, three, four (none was 0 until 2026-12-10: the AI emptied its own side)
+  // KO (2026-12-16 ユーザー「もうこのゲームに穴はないかどうか精査」): each of the other side's discs on the board weighs this much more
+  // than its points — a disc knocked off (or flipped) is gone from the house and from the sweep's count for good, while a disc of
+  // one's own is only as safe as the flicks still to come. Measured (same level both sides, 48 games each): a player who only
+  // knocks the other's discs off (selfplay BASH) beat the AI at its own aim 73 % at Lv16, 79 % at Lv20 — and 90 % at Lv16 with no
+  // sweep rule at all, so it is the knocking, not the sweep; against a Lv16 the basher won 90 % with Lv17's aim (an ordinary Lv17
+  // 65 %). With KO 20 the AI holds the basher to about even (Lv16 52–56 %) and beats the AI before it about 70 %. It comes in over
+  // the end's first KO_RAMP flicks (an opening that only knocks empties the board: 2026-12-10 ユーザー「序盤に無理打ちしがち」),
+  // and by level (KO_LV: the weak levels hardly think of it). env KO: every level's (measuring).
+  const KO_ENV = (typeof process !== 'undefined' && process.env && process.env.KO != null && process.env.KO !== '') ? +process.env.KO : null;
+  const KO_RAMP = 11, KO_LV = [0, 4, 8, 12, 16, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20];
+  let koW = 0;   // (set by think for its level)
   function evaluate(b, p, left, ru, nAfter, crack, frz) {
     // a sweep ends the game (left: p's flicks left after this one → the flicks made so far: madeAfter; or nAfter given)
     ru = rulesOf(ru);
@@ -406,7 +419,8 @@
     for (let i = 0; i < 64; i++) if (b[i]) v += (b[i] === p ? 1 : -1) * ((ru.house ? H[i] : 1) + sf[i] * w);
     // (2026-12-10 ユーザー「序盤が弱く、無理打ちしがちで盤に石がなくなりかけ…勝つならそこが狙い目」): a side down to its last few
     // discs is one good knock from being swept, so few discs weigh more than their count (SWR by discs left, either side)
-    { const [cb, cw] = count(b), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; v += (SWR[Math.min(4, theirs)] - SWR[Math.min(4, mine)]); }
+    { const [cb, cw] = count(b), mine = p === 1 ? cb : cw, theirs = p === 1 ? cw : cb; v += (SWR[Math.min(4, theirs)] - SWR[Math.min(4, mine)]);
+      if (koW) v -= theirs * koW * (nA != null ? Math.min(1, inEnd(nA, ru) / KO_RAMP) : 1); }
     // (陣取り: a quarter's lead counts its points in part while flicks remain — a lead of one is easily undone — and in full at the end)
     if (ru.ev === 'zone') for (const z of zones(b)) { const d = (z[p] - z[3 - p]) / (1 + ZONE_SOFT * w); v += ZONE_P * Math.max(-1, Math.min(1, d)); }
     // (the ice stone: a frozen disc can be neither knocked away nor flipped for a few flicks — a little firmer)
@@ -498,7 +512,7 @@
   function lone(th, ru, wind, g) {
     const [x0, y0] = startOf(th, ru), [dx, dy] = dirOf(th), v0 = speedOf(th.p), K = DECEL * ru.k, h = 1 / 120, M = N / 2;
     let x = x0, y = y0, vx = dx * v0, vy = dy * v0, t = 0;
-    while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * h; vy += wind[1] * h; } if (g && onBoard(x, y)) { vx -= g * (x - M) * h; vy -= g * (y - M) * h; } x += vx * h; y += vy * h; }
+    while (t < TMAX) { t += h; const sp = Math.hypot(vx, vy), ns = sp - K * h; if (ns <= .01) break; vx *= ns / sp; vy *= ns / sp; if (wind) { vx += wind[0] * ru.k * h; vy += wind[1] * ru.k * h; } if (g && onBoard(x, y)) { vx -= g * (x - M) * h; vy -= g * (y - M) * h; } x += vx * h; y += vy * h; }
     return [x, y];
   }
   // a flick aimed for still air (and flat ice), turned and weighted so that in this wind (on this bowl) it comes to rest where it
@@ -531,7 +545,9 @@
     // the chain — a knocked disc that sandwiches something — is noticed on its own with the level's chance (L.see), every time a
     // flick is weighed: a chain of three spots is seen whole only see³ of the time, as a person half-sees where the knocked discs
     // will stop. Only Lv20 reads every chain in full.
-    const lvN = Math.max(1, Math.min(LV_MAX, lv | 0)), see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
+    const lvN = Math.max(1, Math.min(LV_MAX, lv | 0));
+    koW = o.ko != null ? o.ko : L.ko != null ? L.ko : KO_ENV != null ? KO_ENV : KO_LV[lvN];
+    const see = SEE && SEE[lvN] != null ? SEE[lvN] : L.see == null ? 1 : L.see;
     const val = th => {
       const r = simulate(b, p, th, { rules: ru, crack, wind, frz, blind: see <= 0, guard: nA != null && guardOn(ru, nA - 1) });
       let bd = r.board;

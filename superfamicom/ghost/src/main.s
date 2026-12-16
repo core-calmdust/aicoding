@@ -23,3 +23,4 @@
 .include "things.s"
 .include "card.s"
 .include "tally.s"
+.include "scene.s"

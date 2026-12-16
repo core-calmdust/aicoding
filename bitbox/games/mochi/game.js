@@ -572,12 +572,13 @@ const G = {
     S.tengu = { st: 'idle', t: 0, next: 120, side: 1 }; S.onibi = null; S.over = 0; S.dieT = 0; S.clearT = 0; S.frame = S.frame || 0;
   },
   // round speed-up: 1.00 / 1.28 / 1.56 / 1.84 / 2.10 (was +0.18 a round up to 1.6; こあ「周回の難易度上昇はもっと上げて良い」)
-  spd() { return (this.S.gm === 'easy' ? 0.72 : Math.min(2.1, 1 + (this.S.round - 1) * 0.28)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)   // EASY: slower yokai, rarer daruma
+  // from round 6 a gentle +0.05 a round up to 2.6 at round 15 (こあ 2026-12-16「6周目以降も緩やかに難易度が上昇するように」: a bot looped on for ever at a flat 2.1)
+  spd() { const r = this.S.round; return (this.S.gm === 'easy' ? 0.72 : r <= 5 ? 1 + (r - 1) * 0.28 : Math.min(2.6, 2.1 + (r - 5) * 0.05)) * BB.rk(this.S, 0.08); },   // (× the DIP rank, core.js BB.rk)   // EASY: slower yokai, rarer daruma
   oniHaste() { return (this.S.gm === 'easy' ? 0.8 : 1 + (this.S.round - 1) * 0.2) * BB.rk(this.S, 0.08); },
   powT() { return this.S.gm === 'easy' ? POW_T * 1.5 : POW_T; },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === 20000 ? 30000 : S.nextLife === 50000 ? 40000 : 50000; Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife = S.nextLife >= 190000 ? 1e9 : S.nextLife + (S.nextLife === 20000 ? 30000 : S.nextLife === 50000 ? 40000 : 50000); Chip.sfx('oneup'); S.pops.push({ x: 160, y: 120, t: 80, n: '1UP!', c: 'm' }); }   // five at most: 20000 50000 90000 140000 190000 (19万点で打ち止め, こあ 2026-12-16)
   },
 
   /* ================= step ================= */

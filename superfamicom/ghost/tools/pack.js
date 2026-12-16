@@ -201,6 +201,8 @@ rom.sym('TAB_SIN', rom.put(sn));
   console.log('cards', nm, 'movies,', store.blocks.length, 'pieces'); }
 // the STAGE CLEAR tally (tools/extract-tally.js → build/cards/tally.json, tools/tally.js)
 { const TL = require('./tally'); const r = TL.encode(TL.build(TALLY), rom); console.log('tally', JSON.stringify(r)); }
+// CONTINUE? (tools/extract-cont.js → build/cont/, tools/cont.js; src/scene.s)
+{ const CT = require('./cont'); const r = CT.encode(CT.build(), rom); console.log('continue', JSON.stringify(r)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));
