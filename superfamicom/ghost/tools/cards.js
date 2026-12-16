@@ -170,19 +170,22 @@ function buildIntro(cap, store, opts) {
 // lines when it is wider than the screen allows
 const CORE = fs.readFileSync(path.join(__dirname, '../../../bitbox/js/core.js'), 'utf8');
 const G7 = JSON.parse(CORE.match(/const G7 = (\{.*?\});/)[1]);
-function captionTiles(q) {
+// (at most CAP_MAX tiles: card.s card_cslot. A caption over it puts its letters on whole cells, one tile a letter)
+const CAP_MAX = 32;
+function captionTiles(q, snap) {
   const words = q.split(' '), fit = s => s.length * 8 - 1 <= 240;
   let lines = [q];
   if (!fit(q)) { let best = null; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); const w = Math.max(a.length, b.length); if (fit(a) && fit(b) && (!best || w < best.w)) best = { a, b, w }; } if (!best) throw new Error('caption too long: ' + q); lines = [best.a, best.b]; }
   const tiles = [], tmap = new Map(), maps = [];
   for (const ln of lines) {
-    const bm = new Uint8Array(256 * 8), x0 = 128 - ((ln.length * 8 - 1) >> 1);
+    const bm = new Uint8Array(256 * 8), x0 = snap ? (128 - ln.length * 4) & ~7 : 128 - ((ln.length * 8 - 1) >> 1);
     [...ln].forEach((ch, i) => { const g = G7[ch]; if (ch === ' ') return; if (!g) throw new Error('no glyph ' + ch); for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (g[y * 7 + x] === '#') bm[y * 256 + x0 + i * 8 + x] = 1; });
     const row = Buffer.alloc(32);
     for (let c = 0; c < 32; c++) { const t = Buffer.alloc(32); let any = false; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (bm[y * 256 + c * 8 + x]) { t[y * 2] |= 0x80 >> x; any = true; }
       if (!any) continue; const h = t.toString('hex'); let id = tmap.get(h); if (id == null) { id = tiles.length; tmap.set(h, id); tiles.push(t); } row[c] = id + 1; }
     maps.push(row);
   }
+  if (tiles.length > CAP_MAX) { if (snap) throw new Error('caption over ' + CAP_MAX + ' tiles: ' + q); return captionTiles(q, true); }
   return { lines: lines.length, tiles, maps };
 }
 

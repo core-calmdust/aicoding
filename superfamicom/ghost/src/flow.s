@@ -356,7 +356,12 @@ StepPlay:
   VMARK 42
   jsl BossStep
   VMARK 43
-  lda hit_flag
+  lda stage                  ; (the bonus stage: mode.s BonusStepL, carry set → the tally)
+  cmp #16
+  bcc :+
+  jsl BonusStepL
+  bcs @clr
+: lda hit_flag
   ora bo_kill
   beq :+
   lda #WHY_GHOST
@@ -382,7 +387,7 @@ StepPlay:
   sec
   sbc st_goal
   bmi :+
-  lda #M_CLEAR
+@clr: lda #M_CLEAR
   sta mode
   stz mt
   stz lit

@@ -54,6 +54,8 @@ int main(int argc, char **argv) {
     if (a[0] == 'V') { FILE *o = fopen(b, "wb"); fwrite(s->ppu->vram, 2, 0x8000, o); fwrite(s->ppu->cgram, 2, 0x100, o);
       fwrite(s->ppu->oam, 2, 0x100, o); fclose(o);
       fprintf(stderr, "pc %02x:%04x a %04x x %04x y %04x sp %04x\n", s->cpu->k, s->cpu->pc, s->cpu->a, s->cpu->x, s->cpu->y, s->cpu->sp); continue; }
+    if (a[0] == 'R') { Ppu *p = s->ppu; for (int i = 0; i < 4; i++) fprintf(stderr, "bg%d map %04x chr %04x h %d v %d main %d\n", i + 1, p->bgLayer[i].tilemapAdr, p->bgLayer[i].tileAdr, p->bgLayer[i].hScroll, p->bgLayer[i].vScroll, p->layer[i].mainScreenEnabled);
+      fprintf(stderr, "mode %d obj %d\n", p->mode, p->layer[4].mainScreenEnabled); for (int c = 0; c < 8; c++) fprintf(stderr, "dma%d hdma %d b %02x a %02x:%04x\n", c, s->dma->channel[c].hdmaActive, s->dma->channel[c].bAdr, s->dma->channel[c].aBank, s->dma->channel[c].aAdr); continue; }
     if (a[0] == 'P') { unsigned ad = strtoul(b, 0, 16), v = strtoul(c, 0, 16); s->ram[ad & 0x1ffff] = v; continue; }
     int fr = atoi(a); uint16_t m = 0;
     if (b[0] != '-') for (char *p = b; *p; p++) { const char *q = strchr(BTN, *p); if (q) m |= 1 << (q - BTN); }

@@ -18,6 +18,7 @@ d_at = DIF+20                ; ARCADE: the stage's frames % 420
 SV = DIF+32                  ; the ghosts' speeds × spd() (SV_* below)
 KCAP = DIF+96                ; per kind its capture time × 2 × capMul() (ghost.s K_CAP2)
 d_hard = DIF+22              ; 0 EASY, 1 the others (the bosses' extra tricks: game.js hard = !easy())
+d_bout = DIF+24              ; the bonus stage: frames since OUT OF POWER! (0: not yet)
 EZ = DIF+128                 ; the lights' needs that EASY halves (EZ_* below; NORMAL / EASY)
 EZ_COG = 0                   ; a cog (stage 7's, KING CUCKOO's): 6 / 3 frames
 EZ_EMB = 2                   ; an ember (stage 11): 3 / 2
@@ -112,7 +113,14 @@ DifInit:
   ldx #77
   jsr MulQ
   sta f:d_drain
-  lda round                  ; roundScale
+  lda stage                  ; (the bonus stage: the cart at round 1's speeds, drain 0.5: game.js drain, setSpeeds)
+  cmp #16
+  bcc :+
+  lda #128
+  sta f:d_drain
+  lda #256
+  bra @rs
+: lda round                  ; roundScale
   cmp #3
   bcc :+
   lda #307
@@ -161,6 +169,7 @@ DifInit:
 @hd: sta f:d_hard
   lda #0
   sta f:d_at
+  sta f:d_bout
   ; the speeds and the capture times
   ldy #0
 @sv: tyx
@@ -190,6 +199,45 @@ DifInit:
   iny
   cpy #18
   bne @kc
+  rtl
+
+; ---- BonusStepL: the bonus stage's frame (game.js stepBonus): nothing hurts (C.inv = 2); the battery flat and the
+; light off → OUT OF POWER!, and 80 frames later the tally. Carry set: the tally now.
+BonusStepL:
+  AI16
+  lda #2
+  sta c_inv
+  lda f:d_bout
+  bne @run
+  lda bat
+  bne @n
+  lda lit
+  bne @n
+  lda #1
+  sta f:d_bout
+  SFX SFX_DUD
+  lda c_y
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  sec
+  sbc #60
+  tay
+  lda c_x+1
+  clc
+  adc #70
+  tax
+  lda #PK_OUT
+  jsl PopAddL
+@n: clc
+  rtl
+@run: inc a
+  sta f:d_bout
+  cmp #82
+  bcc @n
   rtl
 
 ; MulQ: A × X (unsigned 16 × 16) → A = bits 8-23 of the product, rounded (8.8 × 8.8 → 8.8). Keeps Y.
@@ -324,6 +372,9 @@ ArcWaveL:
   lda f:gm
   cmp #GM_ARCADE
   bne @no2
+  lda stage                  ; (not in the bonus stage)
+  cmp #16
+  bcs @no2
   lda st_flags
   and #2                     ; (a boss stage: not once the boss is about)
   beq :+
