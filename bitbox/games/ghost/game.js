@@ -477,8 +477,8 @@ function belfryMid(mg) {
 function clockSky(sg) {
   // the hall's back wall: riveted copper plates above, carved wood panelling below, a cornice between; the great clock
   // window (the tower clock's face seen from inside, the moon behind it) with stained-glass segments and numeral plates
-  R(sg, 0, 0, 320, 240, 'f');
-  for (let y = 0; y < 150; y += 25) for (let x = ((y / 25) & 1) * 20; x < 320; x += 40) { R(sg, x, y, 39, 24, '1'); R(sg, x + 1, y + 1, 37, 22, 'f'); R(sg, x + 1, y + 1, 37, 1, 'e'); R(sg, x + 1, y + 1, 1, 22, 'e'); dither(sg, x + 2, y + 2, 36, 20, '1', (x + y) >> 2); for (const [rx, ry] of [[3, 3], [35, 3], [3, 20], [35, 20], [19, 3], [19, 20]]) { R(sg, x + rx, y + ry, 2, 2, 'F'); R(sg, x + rx, y + ry, 1, 1, 'E'); } }
+  R(sg, 0, 0, 320, 240, '1');
+  for (let y = 0; y < 150; y += 25) for (let x = ((y / 25) & 1) * 20; x < 320; x += 40) { R(sg, x, y, 39, 24, '0'); R(sg, x + 1, y + 1, 37, 22, 'I'); R(sg, x + 1, y + 1, 37, 1, 'H'); R(sg, x + 1, y + 1, 1, 22, 'H'); R(sg, x + 1, y + 22, 37, 1, '1'); dither(sg, x + 2, y + 12, 36, 10, '1', (x + y) >> 2); for (const [rx, ry] of [[3, 3], [35, 3], [3, 20], [35, 20], [19, 3], [19, 20]]) { R(sg, x + rx, y + ry, 2, 2, '9'); R(sg, x + rx, y + ry, 1, 1, '8'); } }
   dither(sg, 0, 0, 320, 30, '0', 0); R(sg, 0, 0, 320, 12, '0');
   R(sg, 0, 150, 320, 8, '0'); R(sg, 0, 151, 320, 2, 'F'); R(sg, 0, 151, 320, 1, 'E'); for (let x = 0; x < 320; x += 6) { R(sg, x, 154, 4, 3, 'e'); R(sg, x, 156, 4, 1, '1'); }
   for (let x = 0; x < 320; x += 40) { R(sg, x, 158, 40, 82, '1'); R(sg, x + 2, 160, 36, 80, 'e'); R(sg, x + 6, 166, 28, 40, '1'); R(sg, x + 7, 167, 26, 38, 'f'); R(sg, x + 7, 167, 26, 1, 'd'); R(sg, x + 7, 167, 1, 38, 'd'); R(sg, x + 9, 169, 22, 34, 'e'); dither(sg, x + 9, 169, 22, 34, 'f', 1); R(sg, x + 2, 160, 1, 80, 'd'); }
@@ -521,7 +521,15 @@ function clockFar(fg) {
     for (const dx of [-4, 4]) { for (let yy = y0 + 27; yy < y0 + 40; yy += 2) R(fg, cx0 + dx, yy, 1, 1, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 3, 6, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 1, 6, 'n'); }
     const ox = x + 104; wallClock(fg, ox, 96, (x / 128) % 3); }
   for (let x = 0; x < 640; x += 128) { const sx = x + 76; R(fg, sx - 12, 136, 26, 3, '0'); R(fg, sx - 11, 136, 24, 1, 'd'); for (let k = 0; k < 2; k++) { const hx = sx - 6 + k * 13; R(fg, hx - 3, 125, 7, 2, 'e'); R(fg, hx - 3, 134, 7, 2, 'e'); for (let yy = 0; yy < 7; yy++) { const w = Math.abs(yy - 3); R(fg, hx - w, 127 + yy, w * 2 + 1, 1, yy > 3 ? 'm' : '3'); } R(fg, hx - 3, 127, 1, 7, 'F'); R(fg, hx + 3, 127, 1, 7, 'F'); } }
-  R(fg, 0, 164, 640, 76, '0');
+  // under the gallery: the well of the tower going down into the dark: the floor joists, great posts with X braces,
+  // a tie beam, the clock's driving weights on their chains (the pendulums and the lanterns are drawn live: drawPit)
+  R(fg, 0, 164, 640, 76, '0'); for (let y = 164; y < 196; y++) for (let x = (y & 1); x < 640; x += 2) if (hsh(x >> 3, y) < 0.62 - (y - 164) / 52) R(fg, x, y, 1, 1, '1');
+  for (let x = 0; x < 640; x += 8) { R(fg, x + 1, 164, 5, 4, '1'); R(fg, x + 2, 164, 3, 3, 'f'); }
+  for (let x = 0; x < 640; x += 64) { for (const [a, b] of [[[x + 6, 172], [x + 64, 232]], [[x + 64, 172], [x + 6, 232]]]) { line(fg, a[0], a[1], b[0], b[1], '0', 4); line(fg, a[0], a[1], b[0], b[1], 'f', 2); line(fg, a[0], a[1] - 1, b[0], b[1] - 1, 'f'); } }
+  R(fg, 0, 199, 640, 6, '0'); R(fg, 0, 200, 640, 4, 'f'); R(fg, 0, 200, 640, 1, 'e'); R(fg, 0, 203, 640, 1, '1'); for (let x = 10; x < 640; x += 32) { R(fg, x, 201, 2, 2, '9'); R(fg, x, 201, 1, 1, '8'); }
+  for (let x = 0; x < 640; x += 64) { R(fg, x - 1, 164, 10, 76, '0'); R(fg, x, 164, 8, 76, 'f'); R(fg, x, 164, 1, 76, 'e'); R(fg, x + 6, 164, 2, 76, '1'); for (let y = 168; y < 240; y += 9) R(fg, x + 2, y, 3, 1, '1'); for (const y of [174, 214]) { R(fg, x + 2, y, 2, 2, '9'); R(fg, x + 2, y, 1, 1, '8'); } }
+  for (let y = 214; y < 240; y++) for (let x = (y & 1); x < 640; x += 2) if (y > 226 || (x + (y >> 1)) % 4 === 0) R(fg, x, y, 1, 1, '0');
+  for (const wx of [150, 470, 600]) { for (let y = 164; y < 206; y += 3) { R(fg, wx, y, 2, 2, (y % 6) ? 'F' : 'e'); R(fg, wx, y, 1, 1, 'E'); } R(fg, wx - 5, 206, 12, 22, '0'); R(fg, wx - 4, 207, 10, 20, 'e'); R(fg, wx - 4, 207, 2, 20, 'F'); R(fg, wx - 2, 207, 1, 20, 'n'); for (let y = 211; y < 227; y += 5) R(fg, wx - 4, y, 10, 1, '1'); R(fg, wx - 3, 228, 8, 2, '0'); }
   R(fg, 0, 146, 640, 4, '0'); R(fg, 0, 147, 640, 2, 'e'); R(fg, 0, 147, 640, 1, 'd');
   for (let x = 0; x < 640; x += 8) { R(fg, x + 2, 150, 4, 14, '0'); R(fg, x + 3, 151, 2, 3, 'e'); disc(fg, x + 4, 156, 1, 'e'); R(fg, x + 3, 159, 2, 4, 'e'); }
   for (let x = 0; x < 640; x += 64) { R(fg, x, 140, 6, 24, '0'); R(fg, x + 1, 141, 4, 22, 'e'); R(fg, x + 1, 141, 1, 22, 'd'); disc(fg, x + 3, 139, 3, '0'); disc(fg, x + 3, 139, 2, 'F'); }
@@ -1918,6 +1926,7 @@ const G = {
     if (th === 'ferris') { const ox = ((cx * 0.2) % 900 + 900) % 900; for (const k of [0, 1]) this.drawBigWheel(g, 170 - ox + k * 900, 118 - cy * 0.2); }
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14);
+    if (th === 'clock') this.drawPit(g, cx, cy);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
     const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
     if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
@@ -2132,6 +2141,21 @@ const G = {
       R(g, gx, gy, 1, 4, '1'); R(g, gx - 6 + sw, gy + 4, 13, 2, '1'); R(g, gx - 5 + sw, gy + 6, 11, 8, '1'); R(g, gx - 4 + sw, gy + 6, 9, 6, k % 3 ? 'H' : 'r'); R(g, gx - 3 + sw, gy + 7, 7, 3, (k + (f >> 6)) % 4 ? 'n' : 'l'); R(g, gx - 5 + sw, gy + 13, 11, 1, '2');
       if (k % 5 === 2) { R(g, gx - 2 + sw, gy + 7, 4, 3, '7'); R(g, gx - 1 + sw, gy + 8, 1, 1, '1'); R(g, gx + 1 + sw, gy + 8, 1, 1, '1'); } }
   },
+  // the well under the clock gallery (clockFar): two great pendulums swing slowly in the dark, their bobs catching the
+  // light, and oil lanterns hang from the joists with warm translucent glows (drawn before the near strip)
+  drawPit(g, cx, cy) {
+    const f = this.S.frame, fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15);
+    for (const base of [fo, fo + 640]) {
+      for (const [px, ph] of [[96, 0], [416, 1.7]]) { const x = base + px, y = 167 + fy; if (x < -40 || x > SW + 40) continue;
+        const a = Math.sin(f / 52 + ph) * 0.24, ex = x + Math.sin(a) * 54, ey = y + Math.cos(a) * 54;
+        R(g, x - 4, y - 3, 9, 4, '0'); R(g, x - 3, y - 3, 7, 2, 'F'); line(g, x, y, ex, ey, '0', 3); line(g, x, y, ex, ey, 'F', 1);
+        glow(g, ex, ey, 16, 'n', 0.22 + 0.1 * Math.abs(Math.cos(f / 52 + ph)));
+        disc(g, Math.round(ex), Math.round(ey), 9, '0'); disc(g, Math.round(ex), Math.round(ey), 8, 'F'); disc(g, Math.round(ex) - 1, Math.round(ey) - 1, 6, 'n'); disc(g, Math.round(ex) - 2, Math.round(ey) - 2, 3, 'm'); R(g, Math.round(ex) - 3, Math.round(ey) - 4, 2, 1, 'l'); }
+      for (const lx of [32, 256, 352, 544]) { const x = base + lx, y = 164 + fy; if (x < -30 || x > SW + 30) continue; const fl = 0.9 + 0.1 * Math.sin(f / 7 + lx) * Math.sin(f / 13 + lx * 2);
+        R(g, x, y, 1, 10, '9'); glow(g, x, y + 15, 26 * fl, 'n', 0.3); glow(g, x, y + 15, 9, 'm', 0.45 * fl);
+        R(g, x - 3, y + 10, 7, 2, '0'); R(g, x - 3, y + 11, 7, 1, 'F'); R(g, x - 3, y + 12, 7, 8, '0'); R(g, x - 2, y + 12, 5, 8, 'n'); R(g, x - 1, y + 13, 3, 6, 'l'); R(g, x, y + 14, 1, 3, '7'); R(g, x - 3, y + 15, 7, 1, '0'); R(g, x - 3, y + 20, 7, 2, '0'); R(g, x - 2, y + 20, 5, 1, 'F'); }
+    }
+  },
   drawGears(g, cx, cy) {
     const f = this.S.frame, GC = this._gearC || (this._gearC = {}), P0 = ['0', 'F', 'n', 'e'], P1 = ['0', 'e', 'F', 'f'];
     const pre = !GC.done; GC.done = 1;
@@ -2245,6 +2269,10 @@ const G = {
       // the grandfather clocks' pendulums swing in step (tick, tock), the cuckoo doors fly open on the hour
       const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15);
       const sw = Math.sin(f / 30 * Math.PI) * 0.32;
+      { const sy = -Math.round(S.cam.y * 0.05);   // moonlight from the great clock window: a cool halo, two shafts falling across the hall, dust turning in them
+        glow(g, 160, 72 + sy, 66, '4', 0.2); glow(g, 174, 60 + sy, 22, '6', 0.25);
+        shaft(g, 118, 176, 100 + sy, 10, 150, 240 + sy, '5', 0.13); shaft(g, 150, 196, 104 + sy, 170, 290, 240 + sy, '5', 0.08);
+        fill(g, '6'); for (let i = 0; i < 26; i++) { const t = ((i * 37 + f * 0.25) % 140) / 140, lane = hsh(i, 33), x = 120 + lane * 60 + t * (-80 + lane * 40) + Math.sin(f / 40 + i) * 3, y = 104 + t * 136 + sy; if (((f >> 4) + i) % 4) { g.globalAlpha = 0.7 * Math.sin(t * Math.PI); g.fillRect(Math.round(x), Math.round(y), 1, 1); } } g.globalAlpha = 1; }
       for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213) { const px = base + x + 70, py = 150 + my; if (px < -20 || px > SW + 20) continue; const ex = px + Math.sin(sw) * 34, ey = py + Math.cos(sw) * 34; line(g, px, py, ex, ey, 'n'); disc(g, Math.round(ex), Math.round(ey), 5, '1'); disc(g, Math.round(ex), Math.round(ey), 4, 'n'); disc(g, Math.round(ex) - 1, Math.round(ey) - 1, 2, 'm'); R(g, Math.round(ex) - 2, Math.round(ey) - 2, 1, 1, 'l'); }
       const cuck = (f % 240) < 60;
       for (const base of [fo, fo + 640]) for (let x = 0; x < 640; x += 128) { const cx0 = base + x + 40, y0 = 104 + fy; if (cx0 < -20 || cx0 > SW + 20) continue; if (cuck) { const out = Math.min(6, (f % 240) >> 1, (60 - f % 240) >> 1); R(g, cx0 - 5, y0 + 2, 1, 6, 'F'); R(g, cx0 + 4, y0 + 2, 1, 6, 'F'); R(g, cx0 - 1, y0 + 3 - 0, 4 + out, 1, '9'); R(g, cx0 + out - 1, y0, 6, 6, '1'); R(g, cx0 + out, y0 + 1, 5, 4, 'D'); R(g, cx0 + out + 3, y0 + 2, 1, 1, '1'); R(g, cx0 + out + 5, y0 + 3, 2, 1, 'n'); } }
