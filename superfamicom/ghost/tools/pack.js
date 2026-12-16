@@ -110,6 +110,11 @@ for (const s of list) {
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
   const g0 = sky.grad; sky.grad = L.smoothSky(g0, th); L.reblendSky(sky.rest, g0, sky.grad, sky.grad.stops || []);   // (the colour pass: the bands as one smooth gradient, layers.js)
   if (fullFar) sky.rest.data.fill(0);
+  // (the moon's halo on fixed shades: layers.js; twice, as the sky's top cuts its rows from line 0 and the far strip below
+  // from line 2 (strip y 80 = sky y 66): each on its own grid)
+  const restFar = { w: sky.rest.w, h: sky.rest.h, data: Buffer.from(sky.rest.data) };
+  const moonPals = fullFar ? null : L.moonHalo(sky.rest, sky.grad, th, 240);
+  if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2); else restFar.data = sky.rest.data;
   const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
@@ -118,7 +123,7 @@ for (const s of list) {
     const sy = y - 14, hidden = (d, q) => sy >= 0 && sy < 240 && g0[sy] !== sky.grad[sy] && C.c15(d[q], d[q + 1], d[q + 2]) === g0[sy];   // (a pixel of the old band's colour showed nothing: now the gradient shows)
     if (!farMid && far.data[o + 3] >= 128 && !hidden(far.data, o)) { far.data.copy(comp.data, o, o, o + 4); continue; }
     if (sy < 0 || sy >= 240) continue;
-    const so = (sy * 320 + (x % 320)) * 4; if (sky.rest.data[so + 3] >= 128) sky.rest.data.copy(comp.data, o, so, so + 4);
+    const so = (sy * 320 + (x % 320)) * 4; if (restFar.data[so + 3] >= 128) restFar.data.copy(comp.data, o, so, so + 4);
   }
   const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)
                   data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
@@ -129,7 +134,7 @@ for (const s of list) {
   both.data = Buffer.alloc(both.w * both.h * 4);
   for (let y = 0; y < farCut.h; y++) farCut.data.copy(both.data, y * both.w * 4, y * 640 * 4, (y + 1) * 640 * 4);
   for (let y = 0; y < skyTop.h; y++) skyTop.data.copy(both.data, (y * both.w + 640) * 4, y * 256 * 4, (y + 1) * 256 * 4);
-  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3 });
+  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3, fixed: moonPals || undefined });
   // far and sky share BG3's slots 1-415 (416-511 are the HUD's): the sky stays in whole, the far strip a window of
   // 34 columns at a time; a theme with too many tiles (clouds, stars) has its most alike tiles merged
   const BG3_SLOTS = 415, winMax = (cols, w, cyc) => { let m = 0; const n = cols.length; for (let c = 0; c < (cyc ? n : Math.max(1, n - w)); c++) { const u = new Set(); for (let k = 0; k < w; k++) { const cc = cyc ? (c + k) % n : c + k; if (cc < n) for (const e of cols[cc]) u.add(e[1]); } m = Math.max(m, u.size); } return m; };

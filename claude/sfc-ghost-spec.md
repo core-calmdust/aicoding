@@ -57,6 +57,18 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   screened onto the new line, drawn with the colours their 8×8 cell already has or left clear, ordered-dithered; the
   bands' dither leftovers and sky pixels of the old band's own colour are cleared. The scenery's mist uses the same
   gradient.
+- The moon's halo (こあ 2026-12-17「月の周囲がモザイク状なのは治せますか？」; layers.js moonHalo, the moons of game.js):
+  BG3 has 3 colours a tile, and the palettizer's nearest-of-its-own-colours made the halo blocks and stripes. Now three
+  of BG3's six palettes are fixed for it: [h0 h1 h2] the outer halo, [h2 h3 D] the inner halo and the disc's edge cells,
+  [h3 D E] the cells the disc fills (h0-h3: k-means of the halo; D, E: the disc's two colours). Each 8×8 cell takes the
+  palette that suits it best, each pixel ordered-dithered (Bayer 4×4) between its two nearest (the clear backdrop is a
+  shade too). The moon is moved by up to 4 px so the disc sits on whole cells (the grave's 16 px higher with the thin
+  clouds right of x 140, so its disc stays above line 66 where the far strip, with its own parallax, takes the sky's
+  rows over; the far strip gets the halo cut again on its own grid, 2 lines down). Pixels that are not the halo (per
+  distance from the moon, far from the ring's median: bunting, clouds) are drawn on their nearest shade when it is
+  close, else the cell is left to the palettizer. The palettizer keeps a block on a fixed palette there, and the tile
+  merge (reduceTiles) weighs 2×2 means more than single pixels, so dithers of one shade merge first. OBJ VRAM is full,
+  so no sprites for it.
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
 - The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
   the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
