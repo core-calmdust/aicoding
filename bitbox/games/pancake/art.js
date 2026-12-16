@@ -66,6 +66,7 @@ for (const h of ALL) if (!BB.RGB[h]) BB.RGB[h] = hex(h);
 // finish(): alpha cut hard; on a figure (an outline asked) the light is worked in from its shape (shade()); every pixel
 // to 15 bits (or, with pal, to the nearest colour of that list: the cards keep their flat print look); then the dark
 // 1-dot outline round what is there.
+const TOON = true;
 const q5 = v => { v = v < 0 ? 0 : v > 255 ? 255 : v; return (Math.round(v * 31 / 255) * 255 / 31) | 0; };
 // Light from the upper left on a figure, from its silhouette and its colour areas:
 //  - the form: a rounded bevel from the outline inward (the depth grows with the figure), lit by a light up-left and in
@@ -93,6 +94,12 @@ function shade(d, w, h, k) {
   let mx = 0; for (let i = 0; i < n; i++) if (D[i] > mx) mx = D[i];
   const R = Math.max(2.5, Math.min(18, mx * 0.85)), Hh = new Float32Array(n);
   for (let i = 0; i < n; i++) if (m[i]) { const t = Math.min(1, D[i] / R); Hh[i] = Math.sqrt(1 - (1 - t) * (1 - t)) * R * 0.9; }
+  // smooth the bevel (two box passes), so the light's edge runs in clean curves, not chamfer steps
+  for (let pass = 0; pass < 2; pass++) {
+    const T2 = new Float32Array(n), rr = 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!m[i]) continue; let a = 0, c = 0; for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; a += Hh[i + dx]; c++; } T2[i] = a / c; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!m[i]) continue; let a = 0, c = 0; for (let dy = -rr; dy <= rr; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; a += T2[i + dy * w]; c++; } Hh[i] = a / c; }
+  }
   const lx = -0.55, ly = -0.7, lz = 0.85, ll = Math.hypot(lx, ly, lz), Lx = lx / ll, Ly = ly / ll, Lz = lz / ll;
   const lum = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
   const same = (i, j) => Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]) < 24;
@@ -107,11 +114,22 @@ function shade(d, w, h, k) {
     const L0 = lum(i);
     const up = y > 0 && m[i - w] && !same(i, i - w), lf = x > 0 && m[i - 1] && !same(i, i - 1);
     const dn = y < h - 1 && m[i + w] && !same(i, i + w), rt = x < w - 1 && m[i + 1] && !same(i, i + 1);
-    if (up || lf) f += (L0 < 200 ? 0.1 : 0.04) * k;
-    if (dn || rt) f -= 0.1 * k;
+    if (!TOON) { if (up || lf) f += (L0 < 200 ? 0.1 : 0.04) * k; if (dn || rt) f -= 0.1 * k; }
     // occlusion next to a darker area just above (a hem, a brim, a layer over a layer)
-    if (y > 1 && m[i - w] && m[i - 2 * w] && !same(i, i - 2 * w) && lum(i - 2 * w) < L0 - 30) f -= 0.07 * k;
+    if (!TOON && y > 1 && m[i - w] && m[i - 2 * w] && !same(i, i - 2 * w) && lum(i - 2 * w) < L0 - 30) f -= 0.07 * k;
     out[i] = f;
+  }
+  if (TOON) {
+    // the 2D look (こあ 2026-12-16「3D的なキャラビジュアルではなく、抜け感のある2Dイラスト風」): the form's light in
+    // three flat steps, an anime cel: a lavender shade away from the light, a soft lift toward it, the colours airy
+    for (let i = 0; i < n; i++) if (m[i]) {
+      const f = out[i]; let r = d[i * 4], g2 = d[i * 4 + 1], b = d[i * 4 + 2];
+      r = r * 0.9 + 26; g2 = g2 * 0.9 + 24; b = b * 0.9 + 28;
+      if (f < 0.9) { r = r * 0.8 + 18; g2 = g2 * 0.76 + 14; b = b * 0.84 + 40; }
+      else if (f > 1.14) { r = r * 0.82 + 46; g2 = g2 * 0.82 + 46; b = b * 0.82 + 46; }
+      d[i * 4] = r; d[i * 4 + 1] = g2; d[i * 4 + 2] = b;
+    }
+    return;
   }
   for (let i = 0; i < n; i++) if (m[i]) {
     const f = out[i], x = i % w, y = (i / w) | 0;
@@ -149,9 +167,17 @@ function finish(c, pal, ol, ow, sh) {
   }
   if (ow) {
     const o = pack(hex(ol || PP.ink)), src = out.slice();
+    // the line: ink on the cards and the flat pictures; on the shaded figures in the 2D look a coloured line, the
+    // colour it bounds taken darker and toward violet (a "colour trace", so the figure reads light and airy)
+    const tr = !pal && (sh == null ? true : !!sh) && TOON;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x; if (src[i]) continue;
-      if ((x > 0 && src[i - 1]) || (x < w - 1 && src[i + 1]) || (y > 0 && src[i - w]) || (y < h - 1 && src[i + w])) out[i] = o;
+      const nb = [x > 0 && src[i - 1], x < w - 1 && src[i + 1], y > 0 && src[i - w], y < h - 1 && src[i + w]].filter(Boolean);
+      if (!nb.length) continue;
+      if (!tr) { out[i] = o; continue; }
+      let r = 0, gg = 0, b = 0; for (const v of nb) { r += v & 255; gg += (v >> 8) & 255; b += (v >> 16) & 255; }
+      r /= nb.length; gg /= nb.length; b /= nb.length;
+      out[i] = pack([q5(r * 0.42 + 40), q5(gg * 0.36 + 22), q5(b * 0.44 + 62)]);
     }
   }
   return out;
