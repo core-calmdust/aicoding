@@ -750,3 +750,9 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .mxpn.auto .pv,.tpn.auto .pv{stroke:#7ce0a8}
 .mxpn.auto .pp,.tpn.auto .pp{stroke:#bff5d6}
 .mxpn.auto em,.tpn.auto em{color:#7ce0a8}
+
+/* wider strips and faders (こあ 12-16) */
+.mxc{width:104px}
+.mxf{width:54px}
+.mxk{left:4px;right:4px}
+.mxpn{margin:2px 0 4px}
