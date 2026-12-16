@@ -35,19 +35,23 @@ for w in WORLDS:
     wd.append((pb, po, mb, mo, bb, bo, len(bands) // 4, tb, m['H'], m['rows'], top))
 ld = []
 for n in range(27):
-    t = open(f'{B}/t{n}.bin', 'rb').read(); assert len(t) <= 16384
-    tb, _ = put(t, align=True, small=False)
-    l = open(f'{B}/l{n}.bin', 'rb').read()
-    lb, lo = put(l)
-    ld.append((world_of(n), tb, lb, lo, len(l)))
+    # the level: its header, rails and segments go to RAM (lvl); the rest (waves, items, gaps, checkpoints, signs) stays
+    # in ROM right after the track, in the same 16 KB window (MPR2/3), read through lvx
+    t = open(f'{B}/t{n}.bin', 'rb').read()
+    l = open(f'{B}/l{n}.bin', 'rb').read(); ow = l[36] | l[37] << 8   # LH_OWAVES (header word 18)
+    ta = (len(t) + 1) & ~1
+    assert ta + len(l) - ow <= 16384, f'track {n} + level tail over 16 KB'
+    tb, _ = put(t + bytes(ta - len(t)) + l[ow:], align=True, small=False)
+    lb, lo = put(l[:ow])
+    ld.append((world_of(n), tb, lb, lo, ow, 0x4000 + ta - ow))
 for a in sys.argv[2:]:
     name, f = a.split('=', 1); al = name.startswith('@'); name = name.lstrip('@')
     b = open(f, 'rb').read(); bk, of = put(b, align=al, small=not al)
     h += [f'#define D_{name.upper()}_BANK {bk}', f'#define D_{name.upper()}_OFS 0x{of:04x}', f'#define D_{name.upper()}_LEN {len(b)}']
 h.append('typedef struct { u8 pal_b; u16 pal_o; u8 map_b; u16 map_o; u8 bands_b; u16 bands_o; u8 nbands; u8 tiles_b; u16 H; u8 rows, blank_top; } WorldDesc;')
-h.append('typedef struct { u8 world, trk_b, lvl_b; u16 lvl_o, lvl_len; } LevelDesc;')
+h.append('typedef struct { u8 world, trk_b, lvl_b; u16 lvl_o, lvl_len, lvx; } LevelDesc;')
 h.append('static const WorldDesc WORLD[%d] = {' % len(wd) + ', '.join('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d}' % w for w in wd) + '};')
-h.append('static const LevelDesc LEVEL[%d] = {' % len(ld) + ', '.join('{%d,%d,%d,%d,%d}' % l for l in ld) + '};')
+h.append('static const LevelDesc LEVEL[%d] = {' % len(ld) + ', '.join('{%d,%d,%d,%d,%d,%d}' % l for l in ld) + '};')
 h.append(f'#define DATA_END_BANK {first + (len(data) + 8191) // 8192}')
 open(f'{B}/data.h', 'w').write('\n'.join(h) + '\n')
 open(f'{B}/data.bin', 'wb').write(data)

@@ -11,15 +11,18 @@ typedef struct { s16 xa, ya, dy; u16 w, inv; s16 k; } LSeg;
 typedef struct { u16 x; u8 kind, gi; s16 y, p; } LWave;
 typedef struct { u8 k, pad; u16 x; s16 y; } LItem;
 typedef struct { u16 x, w; } LGap;
-#define LVL_MAX 2048
-extern u8 lvl[LVL_MAX];
+#define LVL_MAX 1536
+extern u8 lvl[LVL_MAX];                /* the header, rails and segments (RAM) */
+extern const u8 *lvx;                  /* the rest stays in ROM after the track (MPR2/3): lvx + its header offset */
 #define LV(i) (((const u16 *)lvl)[i])
 #define RAILS ((const LRail *)(lvl + LV(LH_ORAILS)))
 #define SEGS(o) ((const LSeg *)(lvl + (o)))
-#define WAVES ((const LWave *)(lvl + LV(LH_OWAVES)))
-#define ITEMS ((const LItem *)(lvl + LV(LH_OITEMS)))
-#define GAPS ((const LGap *)(lvl + LV(LH_OGAPS)))
-#define CPS ((const s16 *)(lvl + LV(LH_OCPS)))
+#define WAVES ((const LWave *)(lvx + LV(LH_OWAVES)))
+#define ITEMS ((const LItem *)(lvx + LV(LH_OITEMS)))
+#define GAPS ((const LGap *)(lvx + LV(LH_OGAPS)))
+#define CPS ((const s16 *)(lvx + LV(LH_OCPS)))
+#define SIGNS ((const s16 *)(lvx + LV(LH_OSIGNS)))
+#define TUPS ((const s16 *)(lvx + LV(LH_OTUPS)))
 enum { W_SHEET, W_POP, W_PEEK, W_BAL, W_SPLASH, W_COMET, W_FRAME, W_SPIDER, W_COG, W_SHELL, W_HAND, W_BALLOON, W_IMP };
 enum { I_TK, I_BAT, I_CANDY, I_APPLE };
 
@@ -28,7 +31,7 @@ enum { I_TK, I_BAT, I_CANDY, I_APPLE };
 #define V(v) ((s32)((v) * 65536.0 + ((v) < 0 ? -0.5 : 0.5)))
 #define F(v) ((s16)((v) * 4096.0 + ((v) < 0 ? -0.5 : 0.5)))
 #define PX(x) ((s16)((x) >> FX))           /* world px (floor) */
-static inline s32 mulfx(s32 a, s16 k) { return ((s32)(s16)(a >> 4) * k) >> 8; }   /* a (16.16, |a| < 8 px) · k (4.12) */
+static inline s32 mulfx(s32 a, s16 k) { return muls16((s16)(a >> 4), k) >> 8; }   /* a (16.16, |a| < 8 px) · k (4.12) */
 
 /* ---- the cart (physics.js) ---- */
 typedef struct {
@@ -56,7 +59,12 @@ extern s32 sp_cruise, sp_fast, sp_slow;
 void lvl_speeds(u8 round, u8 easy);
 s32 rail_y(u8 ri, s32 x);                  /* the rail's height at x (16.16) */
 extern s16 rail_s;                         /* and its slope there (4.12), set by rail_y */
-u8 cart_step(Cart *c, u8 in);
-void cart_new(Cart *c, s16 x);
+/* the cart's step (cart.c, overlay bank 10): through these, in any bank */
+void far(u8 bank, void (*f)(void));
+extern Cart *phys_c; extern u8 phys_in, phys_ev; extern s16 phys_x;
+void phys_step(void); void phys_new(void);
+#define B_PHYS 10
+static inline u8 cart_step(Cart *c, u8 in) { phys_c = c; phys_in = in; far(B_PHYS, phys_step); return phys_ev; }
+static inline void cart_new(Cart *c, s16 x) { phys_c = c; phys_x = x; far(B_PHYS, phys_new); }
 s16 rail_below(s16 x, s16 y);              /* the rail height (px) under x nearest at or below y - 1, or 0x7FFF */
 #define FX_HALF (1L << 15)

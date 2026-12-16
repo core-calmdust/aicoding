@@ -24,7 +24,7 @@ static u8 ups, hand;
 
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 
-static inline u8 hof(u16 k) { return (u8)(k ^ (k >> 8) * 37); }
+static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8); return (u8)k ^ h ^ (u8)(h << 3) ^ (u8)(h << 5); }
 
 /* the free VRAM for this stage: from tile t0 to the end, and the BAT rows under the world */
 void spr_init(u16 t0) {
@@ -56,21 +56,50 @@ static void hdel(u16 k) {
   hslot[i] = 255;
 }
 
-/* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
-static u16 cell_of(u16 k) {
+/* the slot holding key k (255: none) */
+static u8 find(u16 k) {
   u8 i = hof(k);
-  for (;;) { u8 s = hslot[i]; if (s == 255) break; if (slot_key[s] == k) { slot_age[s] = frame8; return slot_cell[s]; } i++; }
-  if (ups >= spr_up_max) return 0xFFFF;
-  /* a slot: the next one round the clock not used this frame or the last */
+  for (;;) { u8 s = hslot[i]; if (s == 255) return 255; if (slot_key[s] == k) return s; i++; }
+}
+/* a slot for key k: the next one round the clock not used this frame or the last (255: none) */
+static u8 take(u16 k) {
   u8 n = nslot, s = hand;
   for (; n; n--) { if (++s >= nslot) s = 0; if (slot_key[s] == 0xFFFF || (u8)(frame8 - slot_age[s]) > 1) break; }
-  if (!n) return 0xFFFF;
+  if (!n) return 255;
   hand = s;
   if (slot_key[s] != 0xFFFF) hdel(slot_key[s]);
-  ups++;
   slot_key[s] = k; slot_age[s] = frame8;
-  i = hof(k); while (hslot[i] != 255) i++;
+  u8 i = hof(k); while (hslot[i] != 255) i++;
   hslot[i] = s;
+  return s;
+}
+/* a cell the game draws itself (key 0x8000 and up): its VRAM cell (address / 64); spr_fresh = 1 when it was not
+   there and must be filled (spr_fill). 0xFFFF: no room this frame */
+u8 spr_fresh;
+u16 spr_dyn(u16 k) {
+  u8 s = find(k);
+  if (s != 255) { slot_age[s] = frame8; spr_fresh = 0; return slot_cell[s]; }
+  if (ups >= spr_up_max) return 0xFFFF;
+  s = take(k); if (s == 255) return 0xFFFF;
+  ups++; spr_fresh = 1;
+  return slot_cell[s];
+}
+/* a cell drawn by the game is out of date */
+void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
+/* a cell put up directly: VRAM cell c, palette p */
+void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) {
+  if (sat_n >= 64 || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
+  u16 *e = &sat[sat_n++ * 4];
+  e[0] = (u16)(y + 64); e[1] = (u16)(x + 32); e[2] = c << 1; e[3] = a | p;
+}
+
+/* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
+static u16 cell_of(u16 k) {
+  u8 s = find(k);
+  if (s != 255) { slot_age[s] = frame8; return slot_cell[s]; }
+  if (ups >= spr_up_max) return 0xFFFF;
+  s = take(k); if (s == 255) return 0xFFFF;
+  ups++;
   u16 c = slot_cell[s];
   u8 m4 = get4(); set4(spr_bank0 + (u8)(k >> 6));
   vaddr(c << 6);
@@ -83,8 +112,7 @@ static u16 cell_of(u16 k) {
 void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
   if (sat_n >= 64 || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
   u16 c = cell_of(k); if (c == 0xFFFF) return;
-  u16 *e = &sat[sat_n++ * 4];
-  e[0] = (u16)(y + 64); e[1] = (u16)(x + 32); e[2] = c << 1; e[3] = a | p;
+  spr_raw(c, x, y, p, a);
 }
 /* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
 void spr_put(u8 id, s16 x, s16 y, u16 a) {

@@ -11,5 +11,8 @@ const put = (i, f) => { if (!f) return; const n = f.length / 7, top = n === 10 ?
 for (let c = 32; c < 128; c++) put(c - 32, FONT[String.fromCharCode(c)]);
 EXTRA.forEach((ch, i) => { if (!FONT[ch]) console.error('no glyph', ch); put(96 + i, FONT[ch]); });
 fs.writeFileSync(path.join(__dirname, '../build/font.bin'), out);
+// (the ROM's own copy: rows 0-7 only, 8 bytes a glyph)
+const o8 = []; for (let i = 0; i < out.length / 10; i++) for (let r = 2; r < 10; r++) o8.push(out[i * 10 + r]);
+fs.writeFileSync(path.join(__dirname, '../build/font.inc'), o8.join(',') + '\n');
 if (require.main === module) console.log('glyphs', 96 + EXTRA.length, 'missing ascii:', [...Array(96).keys()].filter(i => !FONT[String.fromCharCode(i + 32)]).map(i => String.fromCharCode(i + 32)).join(''));
 module.exports = { EXTRA };

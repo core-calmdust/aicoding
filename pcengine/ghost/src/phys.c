@@ -41,91 +41,16 @@ s32 rail_y(u8 ri, s32 x) {
   while (lo < hi) { u8 m = (u8)(lo + hi + 1) >> 1; if (s[m].xa <= px) lo = m; else hi = m - 1; }
   s += lo;
   u32 dx = (u32)(x - ((s32)s->xa << FX)) >> 8;         /* px · 256 */
-  u16 t = (u16)((dx * s->inv) >> 8);                    /* 0 .. 65535 over the segment */
+  u32 p = mulu16((u16)dx, s->inv); u8 dh = (u8)(dx >> 16);
+  if (dh) p += (u32)(dh * s->inv) << 16;                /* (segments wider than 255 px) */
+  u16 t = (u16)(p >> 8);                                /* 0 .. 65535 over the segment */
   u8 i = t >> 8, f = (u8)t;
   u16 e0 = EASE[i], s0 = EASES[i];
-  u16 e = e0 + (u16)(((u16)(EASE[i + 1] - e0) * f) >> 8);
+  u16 e = e0 + (mulu8((u8)(EASE[i + 1] - e0), f) >> 8);
   s16 sd = (s16)(EASES[i + 1] - s0);
-  u16 sn = (u16)((s16)s0 + (s16)(((s32)sd * f) >> 8));
-  rail_s = (s16)(((s32)s->k * sn) >> 12);
-  return ((s32)s->ya << FX) + (((s32)s->dy * e) << 4);
-}
-
-/* one 60 Hz step; returns the events (EV_*) */
-u8 cart_step(Cart *c, u8 in) {
-  u8 ev = 0;
-  s32 want = (in & IN_R) ? sp_fast : (in & IN_L) ? sp_slow : sp_cruise;
-  if (in & IN_JP) c->buf = K_BUFFER;
-  if (c->rail >= 0) {
-    u8 ri = (u8)c->rail;
-    rail_y(ri, c->x);
-    s16 sl = rail_s;
-    c->vx += mulfx(want - c->vx, K_PULL) + (((s32)K_SLOPE * sl) >> 8);
-    if (c->vx < K_VMIN) c->vx = K_VMIN; else if (c->vx > K_VMAX) c->vx = K_VMAX;
-    if (c->buf) {
-      c->buf = 0; c->vy = mulfx(c->vx, sl) - K_JUMP; c->rail = -1; c->jumping = 1; c->air = 0; c->coy = 0;
-      c->y += c->vy; c->x += c->vx; return EV_JUMP;
-    }
-    s32 nx = c->x + c->vx;
-    for (;;) {
-      const LRail *r = &RAILS[ri];
-      s32 x1 = (s32)r->x1 << FX;
-      if (nx < x1) break;
-      if (!r->nnext) {   /* the rail is broken here: fly off with the rail's own motion */
-        rail_y(ri, x1 - 1);
-        c->rail = -1; c->jumping = 0; c->air = 0; c->coy = K_COYOTE; c->vy = mulfx(c->vx, rail_s);
-        c->x = nx; c->y = ((s32)r->y1 << FX) + (((s32)(s16)(c->vy >> 4) * (s16)((nx - x1) >> 4) / (s16)(c->vx >> 4)) << 4);
-        return EV_OFF;
-      }
-      u8 q = (in & IN_U) ? r->up : (in & IN_D) ? r->down : r->def;
-      if (r->nnext > 1) ev |= EV_FORK;
-      ri = q; c->rail = (s8)q;
-    }
-    s32 ox = c->x; c->x = nx; c->y = rail_y(ri, nx);
-    if ((s16)(nx >> (FX + 4)) != (s16)(ox >> (FX + 4))) ev |= EV_CLACK;
-    return ev;
-  }
-  /* in the air */
-  c->air++;
-  if (c->coy) { c->coy--; if (c->buf) { c->buf = 0; c->coy = 0; c->vy = (c->vy < 0 ? c->vy : 0) - K_JUMP; c->jumping = 1; ev |= EV_JUMP; } }
-  if (c->buf) c->buf--;
-  c->vy += c->vy < 0 ? (c->jumping && (in & IN_JH) ? K_GHOLD : K_GREL) : K_GFALL;
-  if (c->vy > K_VFALL) c->vy = K_VFALL;
-  c->vx += mulfx(want - c->vx, K_AIRPULL);
-  if (c->vx < K_VMIN) c->vx = K_VMIN; else if (c->vx > K_VMAX) c->vx = K_VMAX;
-  s32 nx = c->x + c->vx, ny = c->y + c->vy;
-  if (c->vy >= 0) {
-    s8 best = -1; s32 by = 0x7FFFFFFF; s16 px = PX(nx);
-    u8 n = (u8)LV(LH_NRAILS);
-    for (u8 i = 0; i < n; i++) {
-      const LRail *r = &RAILS[i];
-      if (px < r->x0 || px >= r->x1) continue;
-      s32 ry = rail_y(i, nx);
-      if (c->y <= ry + (2L << FX) && ny >= ry && ry < by) { best = (s8)i; by = ry; }
-    }
-    if (best >= 0) {
-      c->x = nx; c->y = by; c->rail = best; c->vy = 0; c->jumping = 0; c->coy = 0; ev |= EV_LAND;
-      if (c->buf) { rail_y((u8)best, nx); c->buf = 0; c->vy = mulfx(c->vx, rail_s) - K_JUMP; c->rail = -1; c->jumping = 1; c->air = 0; ev |= EV_JUMP; }
-      return ev;
-    }
-  }
-  c->x = nx; c->y = ny;
-  return ev;
-}
-
-/* a cart at x (the start or a checkpoint): on the rail under x (the main one at a fork); at a broken rail's end, back
-   on the rail before it */
-static s8 under(s16 x) {
-  s8 best = -1; u8 n = (u8)LV(LH_NRAILS);
-  for (u8 i = 0; i < n; i++) { const LRail *r = &RAILS[i]; if (r->x0 <= x && r->x1 > x + 24) { if (best < 0 || (r->main && !RAILS[best].main)) best = (s8)i; } }
-  return best;
-}
-void cart_new(Cart *c, s16 x) {
-  s8 ri = under(x);
-  if (ri < 0) { ri = under(x - 64); if (ri < 0) ri = 0; const LRail *r = &RAILS[ri]; if (x > r->x1 - 40) x = r->x1 - 40; if (x < r->x0) x = r->x0; }
-  if (x < RAILS[ri].x0) x = RAILS[ri].x0;
-  c->x = (s32)x << FX; c->y = rail_y((u8)ri, c->x); c->vx = sp_cruise; c->vy = 0; c->rail = ri;
-  c->coy = 0; c->buf = 0; c->jumping = 0; c->air = 0;
+  u16 sn = sd >= 0 ? s0 + (mulu8((u8)sd, f) >> 8) : s0 - ((mulu8((u8)-sd, f) + 255) >> 8);
+  rail_s = (s16)(muls16(s->k, (s16)sn) >> 12);
+  return ((s32)s->ya << FX) + (muls16(s->dy, (s16)e) << 4);
 }
 
 /* the rail under x nearest below y (its height ≥ y - 1), from the track's per-column heights (px); 0x7FFF if none */

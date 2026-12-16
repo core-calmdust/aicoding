@@ -30,3 +30,7 @@ static inline void map3(u8 bank) { __asm__ volatile("tam #8" : : "a"(bank)); }
    for a moment: whoever maps data there puts the code bank back */
 static inline u8 get4(void) { u8 v; __asm__ volatile("tma #16" : "=a"(v)); return v; }
 static inline void set4(u8 bank) { __asm__ volatile("tam #16" : : "a"(bank)); }
+/* 16 × 16 → 32 multiplies (mul.s) */
+u32 mulu16(u16 a, u16 b);
+s32 muls16(s16 a, s16 b);
+u16 mulu8(u8 a, u8 b);

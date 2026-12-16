@@ -6,20 +6,26 @@
 #include "hw.h"
 #include "bg.h"
 #include "spr.h"
-#include "game.h"
+#include "play.h"
+#include "snd.h"
 #include "../build/data.h"
+#include "../build/defs.h"
 PCE_ROM_FIXED_BANK_SIZE(3);
-/* the overlay banks (physical 3-7), each mapped at 0x8000 */
+/* the overlay banks (physical 3-15), each mapped at 0x8000 */
 asm(".global __rom_bank3\n.global __rom_bank3_size\n.equ __rom_bank3, (4 << 13)\n.equ __rom_bank3_size, (1 << 13)\n");
 asm(".global __rom_bank4\n.global __rom_bank4_size\n.equ __rom_bank4, (4 << 13)\n.equ __rom_bank4_size, (1 << 13)\n");
 asm(".global __rom_bank5\n.global __rom_bank5_size\n.equ __rom_bank5, (4 << 13)\n.equ __rom_bank5_size, (1 << 13)\n");
 asm(".global __rom_bank6\n.global __rom_bank6_size\n.equ __rom_bank6, (4 << 13)\n.equ __rom_bank6_size, (1 << 13)\n");
 asm(".global __rom_bank7\n.global __rom_bank7_size\n.equ __rom_bank7, (4 << 13)\n.equ __rom_bank7_size, (1 << 13)\n");
+asm(".global __rom_bank8\n.global __rom_bank8_size\n.equ __rom_bank8, (4 << 13)\n.equ __rom_bank8_size, (1 << 13)\n");
+asm(".global __rom_bank9\n.global __rom_bank9_size\n.equ __rom_bank9, (4 << 13)\n.equ __rom_bank9_size, (1 << 13)\n");
+asm(".global __rom_bank10\n.global __rom_bank10_size\n.equ __rom_bank10, (4 << 13)\n.equ __rom_bank10_size, (1 << 13)\n");
+asm(".global __rom_bank11\n.global __rom_bank11_size\n.equ __rom_bank11, (4 << 13)\n.equ __rom_bank11_size, (1 << 13)\n");
+asm(".global __rom_bank12\n.global __rom_bank12_size\n.equ __rom_bank12, (4 << 13)\n.equ __rom_bank12_size, (1 << 13)\n");
+asm(".global __rom_bank13\n.global __rom_bank13_size\n.equ __rom_bank13, (4 << 13)\n.equ __rom_bank13_size, (1 << 13)\n");
+asm(".global __rom_bank14\n.global __rom_bank14_size\n.equ __rom_bank14, (4 << 13)\n.equ __rom_bank14_size, (1 << 13)\n");
+asm(".global __rom_bank15\n.global __rom_bank15_size\n.equ __rom_bank15, (4 << 13)\n.equ __rom_bank15_size, (1 << 13)\n");
 
-#define XOFF 640                  /* the background's world x = the course's x + 640 (tools/trackbin.js) */
-#define PY 16                     /* the world's first screen line */
-#define PH 212                    /* its height on screen */
-#define CARTX 100
 
 u16 vdc_cr;
 extern volatile u8 vbl_count, spl_ready, spl_n;
@@ -61,24 +67,24 @@ static u8 pad_read(void) {
   u8 b = PAD & 15;
   return (u8)~(d | (b << 4));
 }
-#define P_U 1
-#define P_R 2
-#define P_D 4
-#define P_L 8
-#define P_I 16
-#define P_II 32
-#define P_SEL 64
-#define P_RUN 128
 u8 pad, pad_prev, pad_new;
 
 /* ---------------- the game's state ---------------- */
+State S NOZP;
 Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
+s16 gspd; u16 cap_mul;
+u32 hiscore = 50000;
+const u8 *lvx;
+extern u16 hud_t0;
+void play_start(u8 fresh); void play_step(void); extern u8 play_result;
+void view_draw(void); void hud_init(void); void hud_step(void);
 volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
 static u8 cur_world, bands_b, nbands; static u16 bands_o;
 static u16 H;
 
+static void play_start1(void) { play_start(1); }
 static void stage_load(u8 n) {
   const LevelDesc *ld = &LEVEL[n]; const WorldDesc *w = &WORLD[ld->world];
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
@@ -87,46 +93,17 @@ static void stage_load(u8 n) {
   set4(m4);
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
   cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
+  lvx = (const u8 *)ld->lvx;
   rom_to_vce(w->pal_b, w->pal_o, 480, 0);
   rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
-  lvl_speeds(1, 0);
-  cart_new(&C, -200);
-  cam_x = C.x - ((s32)CARTX << FX);
-  { s16 ty = PX(C.y) - 140; if (ty > (s16)H - PH) ty = (s16)H - PH; if (ty < 0) ty = 0; cam_y = (s32)ty << FX; }
+  lvl_speeds(S.round, S.gm == 1);
+  far(3, play_start1);
   bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
-  spr_init(bg_tiles_end());
+  hud_t0 = bg_tiles_end();
+  spr_init(hud_t0 + 120);
+  far(5, hud_init);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
-}
-
-/* the camera (game.js stepCam): ahead of the cart by its speed, eased; up and down with it inside the world */
-static void step_cam(void) {
-  s32 tx = C.x - ((s32)CARTX << FX) + (C.vx - V(1.6)) * 18;
-  cam_x += ((tx - cam_x) >> 4) * 492 >> 8;                 /* × 0.12 */
-  s16 ty = PX(C.y) - 132; if (ty > (s16)H - PH) ty = (s16)H - PH; if (ty < 0) ty = 0;
-  cam_y += ((((s32)ty << FX) - cam_y) >> 4) * 328 >> 8;     /* × 0.08 */
-}
-
-static u8 game_in(void) {
-  u8 in = 0;
-  if (pad & P_U) in |= IN_U;
-  if (pad & P_D) in |= IN_D;
-  if (pad & P_L) in |= IN_L;
-  if (pad & P_R) in |= IN_R;
-  if (pad_new & P_I) in |= IN_JP;
-  if (pad & P_I) in |= IN_JH;
-  return in;
-}
-
-static u8 blink_at(u16 f) { u16 k = f % 420; return (k >= 70 && k < 78) || (k >= 200 && k < 208) || (k >= 214 && k < 222) || (k >= 330 && k < 338); }
-
-static void draw_cart(s16 sx, s16 sy) {
-  u8 air = C.rail < 0, bl = blink_at(frame);
-  u8 id = air ? (bl ? SP_LUMI_JUMP_BLINK : SP_LUMI_JUMP) : bl ? SP_LUMI_BLINK : SP_LUMI;
-  s16 bob = ((frame >> 3) & 1) && !air && C.vx > V(2) ? 1 : 0;
-  s16 x = sx, y = sy - 7;
-  spr_put(id, x - 15, y - 21 - air + bob, SA_FRONT);
-  spr_put(((frame >> 2) & 1) && !air ? SP_CART1 : SP_CART0, x - 16, y - 7, SA_FRONT);
 }
 
 /* the screen's bands for the next frame: the HUD, the world (its backdrop colour band by band), the HUD below */
@@ -145,7 +122,10 @@ static void bands(u16 bx, u16 by) {
   }
   spl_col[1] = col;
   set4(m4);
-  spl_line[n] = PY + PH; spl_bx[n] = 0; spl_by[n] = HUDROW * 8 + 16 - 1; spl_col[n] = 0; n++;
+  /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */
+  spl_line[n] = PY + PH; spl_bx[n] = 0; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
+  spl_line[n] = PY + PH + 1; spl_bx[n] = 0; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
+  spl_line[n] = PY + PH + 2; spl_bx[n] = 0; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
   spl_n = n;
   spl_ready = 1;
 }
@@ -164,19 +144,23 @@ int main(void) {
   spr_bank0 = D_SPAT_BANK;
   IRQ_DIS = 0x05;
   __asm__ volatile("cli");
+  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = 50000; S.score = 0; S.stage = STAGE0;
   stage_load(STAGE0);
   for (;;) {
     PROF = 1;
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
-    frame++;
-    cart_step(&C, game_in());
-    if (C.inv) C.inv--;
-    step_cam();
+    far(3, play_step);
+    if (play_result == 1) {   /* the station: the next stage */
+      if (++S.stage >= 16) S.stage = 0;
+      stage_load(S.stage); continue;
+    }
+    if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = 50000; stage_load(S.stage); continue; }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     camx = (u16)(cx + XOFF); camy = (u16)cy;
     bg_update((u16)(cx + XOFF), (u16)cy);
 #ifndef BGTEST
-    draw_cart(PX(C.x + FX_HALF) - cx, PX(C.y + FX_HALF) - cy + PY);
+    far(4, view_draw);
+    far(5, hud_step);
 #endif
     spr_end();
     bands((u16)(cx + XOFF), (u16)cy);
