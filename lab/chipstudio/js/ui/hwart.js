@@ -1,0 +1,75 @@
+/* BIT8YTE — the hardware's pictures: a small drawing of each machine (generic shapes, no maker's design or logo) in its
+   colour (currentColor), the shape of its typical wave, and the facts a card shows (channels, files it writes).
+   Used by the new-project picker (app.js newDialog) and the machine badge in the header. */
+(function (G) {
+'use strict';
+const CS = G.CS || (G.CS = {});
+const S = (b, w) => `<svg viewBox="0 0 200 120" class="hwsvg" aria-hidden="true">${w || ''}<ellipse cx="100" cy="110" rx="78" ry="6" fill="#000" opacity=".4"/>${b}</svg>`;
+const ART = {
+  // a console with a cartridge in its top slot and a pad
+  fc: S(`
+    <rect x="22" y="50" width="118" height="50" rx="5" fill="#d9dce2"/>
+    <rect x="22" y="78" width="118" height="22" rx="5" fill="#3a404b"/><rect x="22" y="78" width="118" height="6" fill="#3a404b"/>
+    <rect x="38" y="50" width="86" height="16" rx="2" fill="#c3c8cf"/><rect x="44" y="55" width="74" height="2" fill="#a9afb8"/>
+    <rect x="52" y="18" width="58" height="40" rx="3" fill="#8e95a0"/><rect x="52" y="18" width="58" height="5" rx="2" fill="#a3aab4"/>
+    <rect x="58" y="26" width="46" height="24" rx="2" fill="currentColor"/>
+    <rect x="62" y="31" width="38" height="3" fill="#fff" opacity=".8"/><rect x="62" y="37" width="24" height="3" fill="#fff" opacity=".55"/><rect x="62" y="43" width="30" height="3" fill="#fff" opacity=".4"/>
+    <rect x="30" y="86" width="12" height="7" rx="1.5" fill="#b8bdc5"/><rect x="46" y="86" width="12" height="7" rx="1.5" fill="#b8bdc5"/>
+    <circle cx="128" cy="89" r="2.6" fill="currentColor"/>
+    <path d="M140 92 C150 92 150 98 156 98" stroke="#3a404b" stroke-width="2" fill="none"/>
+    <rect x="150" y="84" width="40" height="22" rx="4" fill="#d9dce2"/><rect x="150" y="92" width="40" height="14" rx="4" fill="#c3c8cf"/>
+    <path d="M158 92h4v-4h4v4h4v4h-4v4h-4v-4h-4z" fill="#3a404b"/>
+    <circle cx="178" cy="96" r="3" fill="currentColor"/><circle cx="185" cy="93" r="3" fill="currentColor"/>`),
+  // a handheld held sideways: the screen shows the wave
+  gb: S(`
+    <rect x="26" y="30" width="148" height="72" rx="18" fill="#d7d8d1"/>
+    <rect x="26" y="84" width="148" height="18" rx="9" fill="#c4c6bd"/>
+    <rect x="66" y="36" width="68" height="52" rx="5" fill="#4a505d"/>
+    <rect x="73" y="42" width="54" height="38" rx="1.5" fill="#1d2a17"/>
+    <rect x="73" y="42" width="54" height="38" rx="1.5" fill="currentColor" opacity=".16"/>
+    <polyline points="77,74 77,68 84,68 84,62 91,62 91,56 98,56 98,50 104,50 104,56 111,56 111,62 118,62 118,68 123,68 123,74" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <circle cx="70" cy="48" r="1.6" fill="currentColor"/>
+    <path d="M38 60h6v-6h6v6h6v6h-6v6h-6v-6h-6z" fill="#3a404b"/>
+    <circle cx="150" cy="66" r="5.5" fill="currentColor"/><circle cx="162" cy="56" r="5.5" fill="currentColor"/>
+    <rect x="86" y="92" width="11" height="3.5" rx="1.7" fill="#9a9c95"/><rect x="103" y="92" width="11" height="3.5" rx="1.7" fill="#9a9c95"/>
+    <g fill="#a7a9a1"><circle cx="146" cy="88" r="1.5"/><circle cx="152" cy="88" r="1.5"/><circle cx="158" cy="88" r="1.5"/><circle cx="149" cy="93" r="1.5"/><circle cx="155" cy="93" r="1.5"/></g>`),
+  // a small console with a card in its front slot, and a pad
+  pce: S(`
+    <rect x="30" y="38" width="100" height="64" rx="5" fill="#eceef0"/>
+    <rect x="30" y="38" width="100" height="22" rx="5" fill="#2f3540"/><rect x="30" y="52" width="100" height="8" fill="#2f3540"/>
+    <g fill="#454c58"><rect x="40" y="44" width="80" height="2.4"/><rect x="40" y="49" width="80" height="2.4"/><rect x="40" y="54" width="80" height="2.4"/></g>
+    <rect x="48" y="70" width="64" height="9" rx="1.5" fill="#2f3540"/>
+    <rect x="58" y="62" width="44" height="12" rx="1.5" fill="currentColor"/><rect x="62" y="65" width="28" height="2.6" fill="#fff" opacity=".8"/>
+    <rect x="30" y="86" width="100" height="5" fill="currentColor" opacity=".85"/>
+    <circle cx="120" cy="96" r="2.4" fill="currentColor"/>
+    <path d="M130 96 C142 96 142 100 150 100" stroke="#2f3540" stroke-width="2" fill="none"/>
+    <rect x="146" y="84" width="46" height="22" rx="6" fill="#eceef0"/>
+    <path d="M152 92h4v-4h4v4h4v4h-4v4h-4v-4h-4z" fill="#2f3540"/>
+    <circle cx="176" cy="97" r="3.2" fill="currentColor"/><circle cx="185" cy="93" r="3.2" fill="currentColor"/>`),
+};
+// the wave each one is known for, one period over 0..1 → -1..1, and how many steps its level has (0: smooth)
+const WAVE = {
+  fc: { f: x => (x < 0.25 ? 1 : -1), q: 0 },
+  gb: { f: x => (x < 0.5 ? 4 * x - 1 : 3 - 4 * x), q: 16 },
+  pce: { f: x => Math.sin(2 * Math.PI * x), q: 32, steps: 32 },
+};
+// a path of `per` periods over w × h (stepped where the chip's wave is)
+function wavePath(hw, w, h, per) {
+  const W = WAVE[hw] || WAVE.fc, n = W.steps || 64, pts = [];
+  const y = v => (h / 2 - v * (h / 2 - 3)).toFixed(1);
+  const lv = v => (W.q ? Math.round((v + 1) / 2 * (W.q - 1)) / (W.q - 1) * 2 - 1 : v);
+  for (let p = 0; p < per; p++) for (let i = 0; i < n; i++) {
+    const x0 = (p + i / n) / per * w, x1 = (p + (i + 1) / n) / per * w, v = lv(W.f((i + 0.5) / n));
+    pts.push(`${x0.toFixed(1)},${y(v)}`, `${x1.toFixed(1)},${y(v)}`);
+  }
+  return pts.join(' ');
+}
+CS.hwArt = hw => ART[hw] || ART.fc;
+// a strip with the wave twice its width, for a scrolling loop
+CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
+// a channel kind's little wave glyph (CSS .kg[data-k])
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm' };
+CS.glyphOf = kind => GLYPH[kind] || 'sq';
+// what a card lists: the files it writes (MIDI, WAV and video are everyone's)
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'] };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

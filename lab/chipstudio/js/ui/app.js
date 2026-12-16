@@ -662,7 +662,7 @@ class App {
     this.P.songs.forEach((s, k) => { const o = h('option', '', CS.songTitle(s)); o.value = k; sel.append(o); });
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
-  refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); if (this.S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
+  refreshAll() { this.hwUi(); this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); if (this.S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
   pickSong(k) { this.S.song = k; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
   addSong() { this.editProj(() => { const s = CS.newSong('song' + (this.P.songs.length + 1)); const cur = this.song(); s.t16 = cur.t16; s.bar = cur.bar; this.P.songs.push(s); this.S.song = this.P.songs.length - 1; }); this.refreshAll(); }
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
@@ -676,6 +676,14 @@ class App {
   }
   layerPicked() { this.roll.dirty = true; }
   onView() {}
+  // the hardware in the header: its picture and name beside the song, and a hairline of its chips' colours under the bar
+  hwUi() {
+    const k = CS.hwOf(this.P), H = CS.HW[k]; let b = $('#hwBadge');
+    if (!b) { b = h('div', 'hwb'); b.id = 'hwBadge'; const g = $('#top .grp.song'); if (g) g.prepend(b); }
+    if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = CS.hwArt(k) + '<b>' + T('hwName')[k] + '</b>'; }
+    b.title = T('hwDesc')[k]; b.style.setProperty('--c', CHIP_COL[H.chips[0]]);
+    const cols = H.chips.map(c => CHIP_COL[c]); document.documentElement.style.setProperty('--hwbar', cols.length > 1 ? 'linear-gradient(90deg,' + cols.join(',') + ')' : cols[0]);
+  }
   /* ---------- the channel list ---------- */
   refreshTracks() {
     const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song();
@@ -711,7 +719,7 @@ class App {
       const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
       const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.CH.find(x => x.id === tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
       const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
-      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.KIND[c.kind].label}</small>`;
+      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.KIND[c.kind].label}</small>`;
       nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
       const cnt = h('em', 'tc', n && !ec ? String(n) : '');
       const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
@@ -1249,18 +1257,24 @@ class App {
   /* a new project: the hardware it is made for is picked here and stays (its channels, its instruments, its files) */
   newDialog() {
     const body = h('div', 'hwpick'); let pick = CS.hwOf(this.P);
+    const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const cards = CS.HW_LIST.map(k => {
-      const b = h('button', 'hwc' + (k === pick ? ' on' : '')); b.type = 'button';
-      const chs = CS.CH.filter(c => c.hw === k && c.chip === CS.HW[k].chips[0]).map(c => c.short).join(' · ');
-      b.append(h('b', '', T('hwName')[k]), h('span', '', T('hwDesc')[k]), h('small', '', chs + (CS.HW[k].stereo ? ' · STEREO' : '')));
-      b.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]]);
+      const H = CS.HW[k], base = H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '')); b.type = 'button';
+      const nBase = CS.CH.filter(c => c.hw === k && c.chip === base).length, nExp = CS.CH.filter(c => c.hw === k && c.chip !== base).length;
+      b.style.setProperty('--c', CHIP_COL[base]); b.title = T('hwDesc')[k];
+      const art = h('div', 'hwa', CS.hwArt(k)); art.append(h('i', 'ok', tick));
+      const st = H.stereo ? '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg>STEREO' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>MONO';
+      const num = h('div', 'hwn', `<em>${nBase}</em><span>CH</span>` + (nExp ? `<small>+${nExp} EXP</small>` : ''));
+      const tags = h('div', 'hwt', `<span class="cp">${base === '2A03' ? '2A03' : (T('chipName')[base] || base)}</span><span class="st">${st}</span>`);
+      const files = h('div', 'hwf'); for (const f of CS.HW_FILES[k] || []) files.append(h('span', '', f));
+      b.append(art, h('div', 'hww', CS.hwWave(k, 240, 26)), h('div', 'hwi', '<b>' + T('hwName')[k] + '</b>'), num, tags, files);
       b.onclick = () => { pick = k; cards.forEach(x => x.classList.toggle('on', x === b)); };
       b.ondblclick = () => { go(); $('#dlg').hidden = true; };
       body.append(b); return b;
     });
-    body.append(h('p', 'hint', T('hwHint')));
+    body.append(h('p', 'hint', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' + T('hwHint')));
     const go = () => { this.load(CS.newProject(pick)); };
-    this.dialog(T('newProj'), body, [[T('cancel')], [T('hwGo'), go, true]]);
+    this.dialog(T('newProj'), body, [[T('cancel')], [T('hwGo'), go, true]]).classList.add('hwdlg');
   }
   /* the demo songs: the hardware on the left, its songs on the right (CS.DEMOS). A song can be heard here before it is
      opened (the preview plays it through the worklet with its own hardware; the project comes back when it stops). */
@@ -1274,7 +1288,8 @@ class App {
     const hwBtns = CS.HW_LIST.map(k => {
       const n = (CS.DEMOS[k] || []).length, b = h('button', 'dhw' + (n ? '' : ' none')); b.type = 'button';
       b.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]] || '#9aa');
-      b.append(h('b', '', T('hwName')[k]), h('small', '', n ? T('demoCount', { n }) : '—'));
+      const tx = h('span', 'dht'); tx.append(h('b', '', T('hwName')[k]), h('small', '', n ? T('demoCount', { n }) : '—'));
+      b.append(h('span', 'dha', CS.hwArt ? CS.hwArt(k) : ''), tx);
       b.onclick = () => show(k); side.append(b); return [k, b];
     });
     const show = k => {
