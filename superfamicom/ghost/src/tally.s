@@ -278,9 +278,10 @@ TallyStep:
   cmp #16
   bcc @nx2
   jsl StoryEnding            ; the ending (story.s), then the next round from stage 1
-  lda f:gm                   ; (EASY: one round, then the name entry)
+  lda f:gm                   ; (EASY: one round, THE END, then the name entry)
   cmp #GM_EASY
   bne :+
+  jsl StoryTheEnd
   jml AfterGame
 : stz stage
   inc round
