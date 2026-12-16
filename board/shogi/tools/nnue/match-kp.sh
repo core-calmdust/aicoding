@@ -21,8 +21,10 @@ while [ $i -le $P ]; do
   tail -n +$(( R + 1 )) "$SHOGI/tools/match/openings.txt" > "$T/op-$i.txt"; if [ $R -gt 0 ]; then head -n $R "$SHOGI/tools/match/openings.txt" >> "$T/op-$i.txt"; fi
   # (2026-12-01) node limits: +131 nodes a process for both sides. The searches are deterministic and there are 100 openings
   # (200 games with colours swapped), so processes with the same openings played the SAME games: "100 10" was 200 games five times.
-  Li=$L; OPTi=$OPT; case $L in *ms) ;; *) Li=$(( L + 131 * (i - 1) )); OPTi="Nodes=$Li" ;; esac
-  KPNET="$NET" "$WORK/usimatch" "$WORK/cur.bin" "$Li" "$KP" "$WORK" "$G" --opt "$OPTi" --openings "$T/op-$i.txt" > "$T/m-$i.txt" 2>&1 &
+  # (2026-12-17) KPNODES=<n>: the HalfKP net gets n nodes a move where the current net gets <nodes> (a slower net at its own
+  # speed: n = nodes x its nodes a second / the current net's, both measured on this machine). ADJ=400,6: usimatch --adjudicate.
+  Li=$L; OPTi=$OPT; case $L in *ms) ;; *) Li=$(( L + 131 * (i - 1) )); OPTi="Nodes=$(( ${KPNODES:-$L} + 131 * (i - 1) ))" ;; esac
+  KPNET="$NET" "$WORK/usimatch" "$WORK/cur.bin" "$Li" "$KP" "$WORK" "$G" --opt "$OPTi" --openings "$T/op-$i.txt" ${ADJ:+--adjudicate $ADJ} > "$T/m-$i.txt" 2>&1 &
   i=$((i + 1))
 done
 wait
@@ -33,4 +35,6 @@ for f in "$T"/m-*.txt; do grep "total" "$f" | tail -1; done | sed 's/.*total +\(
         lo = s - e; hi = s + e; if (lo < 0.001) lo = 0.001; if (lo > 0.999) lo = 0.999; if (hi < 0.001) hi = 0.001; if (hi > 0.999) hi = 0.999; ss = s; if (ss < 0.001) ss = 0.001; if (ss > 0.999) ss = 0.999;
         printf "HalfKP vs current (%s): +%d -%d =%d  score %.3f  Elo %+.0f (%+.0f .. %+.0f)\n", l, kw, cw, d, s,
           -400 * log(1 / ss - 1) / log(10), -400 * log(1 / lo - 1) / log(10), -400 * log(1 / hi - 1) / log(10) }'
+# by pairs of games (the same opening, colours swapped): nElo and its range; SPRT=lo,hi for the sequential test (pairstat.py)
+python3 "$SHOGI/tools/match/pairstat.py" --flip ${SPRT:+--sprt $SPRT} "$T"/m-*.txt | tail -n +2
 rm -rf "$T"
