@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -843,6 +843,11 @@ class App {
           ns.onchange = () => { this.editProj(() => { u.chips.SID = ns.value === '8580' ? '8580' : true; }); this.sendChips(); };
           hd.append(ns);
         }
+        if (cp === 'S-DSP' && on) {   // the S-DSP: the sound RAM the song takes (64 KB), the song's echo
+          const R = CS.sfcRam(P, song), ram = h('em', 'ram' + (R.all > CS.SPC_RAM ? ' warn' : ''), (R.all / 1024).toFixed(0) + 'K'); ram.title = T('spcRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), echo: (R.echo / 1024).toFixed(0) }) + '\n' + T('spcRamH');
+          const eb = h('button', 'nch echo' + (CS.echoOf(song).on ? ' on' : ''), 'ECHO'); eb.title = T('spcEchoSetH'); eb.onclick = e => { e.stopPropagation(); this.echoDialog(); };
+          hd.append(ram, eb);
+        }
         if (cp === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
           const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
           ns.value = CS.opllRhythm(u.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
@@ -958,6 +963,13 @@ class App {
       // the period index (0 low … 15 high) sets how long each random level holds
       const hold = Math.max(1, Math.round(W / (8 + (s[1] | 0) * 10))); let r = seed || 1, v = 0;
       for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 31) ? 1 : -1; } out[x] = v * lvl; }
+    } else if (kind === 'brr') {   // the S-DSP: its sample (as BRR) where the note has got to, at the note's rate; or the noise
+      if (s[6] === -2) { let r = seed || 1, v = 0; const hold = Math.max(1, Math.round(W / 160)); for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 8) / 8388608 - 1; } out[x] = v * lvl; } return out; }
+      const e = CS.pcmOf(this.P)[s[6]], Bk = e && CS.brrOf ? CS.brrOf(e) : null; if (!Bk || !f) return null;
+      if (!Bk.__x) Object.defineProperty(Bk, '__x', { value: CS.brr.decode(Bk, Bk.blocks * 16), enumerable: false });
+      const y = Bk.__x, rate = Bk.sr * f / (440 * Math.pow(2, (Bk.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), lp = Bk.loopB * 16, len = y.length - lp;
+      if (at >= y.length && Bk.loopB < 0) return null;
+      for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (Bk.loopB < 0) { out[x] = 0; continue; } i = lp + (i - y.length) % Math.max(1, len); } out[x] = y[i] / 32768 * lvl; }
     } else if (kind === 'dpcm' && CS.isPcmCh(CS.chan(this.oscCh))) {   // a PCM sample: its stretch now playing
       const e = CS.pcmOf(this.P)[s[6]]; if (!e) return null; const y = CS.pcmFloat(e), sr = e.sr || 22050, n = sr * T, at = Math.floor(s[7] * sr * T);
       if (at >= y.length && !(e.loop >= 0)) return null;
@@ -1170,6 +1182,44 @@ class App {
   ftExport() {
     const r = CS.ft.exportText(this.P); this.download(this.safeName(this.P.title) + '.txt', r.text, 'text/plain');
     this.toast(T('exported'), 2500); if (r.warn.length) this.ftReport(T('exportFT'), r.warn);
+  }
+  /* the S-DSP's echo of this song (song.dspEcho): on, the delay (16 ms a step, 2 KB of the sound RAM a step), the
+     feedback, the volume left and right, the FIR's eight taps (a preset or drawn), its response and the loop's gain
+     (at 1 or more the echo grows by itself, as on the machine). Changes are heard at once; each is one undo step. */
+  echoDialog() {
+    const s = this.song(), body = h('div', 'form echo'), E0 = CS.echoOf(s);
+    const put = fn => { this.begin(); const E = CS.echoOf(s); s.dspEcho = { on: E.on, edl: E.edl, efb: E.efb, evl: E.evl, evr: E.evr, fir: E.fir.slice() }; fn(s.dspEcho); this.commit(); this.refreshTracks(); draw(); };
+    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
+    const on = h('label', 'ck'); const oi = h('input'); oi.type = 'checkbox'; oi.checked = !!E0.on; on.append(oi, h('span', '', T('echoOn'))); oi.onchange = () => put(E => { E.on = oi.checked ? 1 : 0; }); body.append(on);
+    const rng = (lab, tip, k, lo, hi, fmt) => {
+      const w = h('span', 'pair'), r = h('input'), b = h('b', 'gv'); r.type = 'range'; r.min = lo; r.max = hi; r.value = E0[k]; const sh = () => { b.textContent = fmt(+r.value); }; sh();
+      r.oninput = sh; r.onchange = () => put(E => { E[k] = +r.value; }); w.append(r, b); row(lab, w, tip); return r;
+    };
+    rng(T('echoDelay'), T('echoDelayH'), 'edl', 0, 15, v => v * 16 + ' ms · ' + v * 2 + ' KB');
+    rng(T('echoFb'), T('echoFbH'), 'efb', -128, 127, v => Math.round(v / 128 * 100) + '%');
+    rng(T('echoVolL'), T('echoVolH'), 'evl', -128, 127, v => Math.round(v / 128 * 100) + '%');
+    rng(T('echoVolR'), T('echoVolH'), 'evr', -128, 127, v => Math.round(v / 128 * 100) + '%');
+    // the FIR: a preset, or the taps drawn one by one
+    const ps = h('select'), names = Object.keys(CS.FIR_PRESETS);
+    for (const k of names.concat(['custom'])) { const o = h('option', '', T('fir_' + k)); o.value = k; ps.append(o); }
+    const which = F => names.find(k => CS.FIR_PRESETS[k].every((v, i) => v === F[i])) || 'custom'; ps.value = which(E0.fir);
+    ps.onchange = () => { if (ps.value !== 'custom') put(E => { E.fir = CS.FIR_PRESETS[ps.value].slice(); }); };
+    row(T('echoFir'), ps, T('echoFirH'));
+    const taps = h('div', 'firtaps'), tin = [];
+    for (let i = 0; i < 8; i++) { const t = h('input'); t.type = 'range'; t.min = -128; t.max = 127; t.value = E0.fir[i]; t.title = 'FIR' + i; t.setAttribute('orient', 'vertical'); t.onchange = () => put(E => { E.fir[i] = +t.value; ps.value = which(E.fir); }); tin.push(t); taps.append(t); }
+    const cv = h('canvas', 'firresp'), note = h('em', 'note');
+    const fr = h('div', 'firbox'); fr.append(taps, cv); body.append(fr, note);
+    const draw = () => {
+      const E = CS.echoOf(s); tin.forEach((t, i) => { t.value = E.fir[i]; });
+      const g = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 220, H = cv.clientHeight || 90; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.12)'; const y1 = H - 6 - (H - 12) / 2; g.beginPath(); g.moveTo(0, y1); g.lineTo(W, y1); g.stroke();
+      let mx = 0; g.strokeStyle = '#7fe0c2'; g.lineWidth = 1.6; g.beginPath();
+      for (let x = 0; x < W; x++) { const f = x / (W - 1) * 0.5, a = CS.firGain(E.fir, f); mx = Math.max(mx, a); const y = H - 6 - (H - 12) * Math.min(1, a / 2); if (x) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke(); g.lineWidth = 1; g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '10px sans-serif'; g.fillText('0', 2, H - 2); g.fillText('16 kHz', W - 36, H - 2);
+      const loop = mx * Math.abs(E.efb) / 128; note.textContent = T('echoLoop', { g: Math.round(loop * 100) }); note.classList.toggle('warn', loop >= 1);
+    };
+    this.dialog(T('echoTitle'), body, [[T('close')]]);
+    requestAnimationFrame(draw);
   }
   songDialog() {
     const s = this.song(), body = h('div', 'form'), tm0 = CS.TM(s);

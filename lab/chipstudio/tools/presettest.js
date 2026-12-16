@@ -4,7 +4,7 @@
 //   node lab/chipstudio/tools/presettest.js [--wav DIR]
 const L = require('./load.js'); const CS = L.load(); const fs = require('fs'), path = require('path');
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
-const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1', fm4: 'Y1', sid: 'C1' };
+const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1', fm4: 'Y1', sid: 'C1', brr: 'D1' };
 // the GB plays the pulse and noise presets too (the same families): each of those is heard there as well
 const GB_TOO = { pulse: 'G1', noise: 'GN' };
 // and the Sega PSG (SN76489, the SMS / GG's and the MD's): the same families
@@ -25,7 +25,7 @@ for (const [pr, id] of runs) {
   p.insts = [CS.presetInst(p, pr)];
   const s = p.songs[0]; s.loop = -1; s.len = 120; s.tracks = { [id]: { notes: [{ t: 0, d: 60, p: pr.p != null ? pr.p : 60, v: 100, i: 0 }] } };
   const C = CS.compile(p, s), r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage(CS.HW[c.hw].stages[0]);
-  const out = r.renderSong(C, 2), sr = 44100;
+  const sur = pr.layers.some(x => x.spc && x.spc.sur), out = sur ? r.renderSong2(C, 2)[0] : r.renderSong(C, 2), sr = 44100;   // (the S-DSP's surround cancels in mono: its left side)
   const rms = (a, b) => { let q = 0, k = 0; for (let i = Math.floor(a * sr); i < Math.min(out.length, Math.floor(b * sr)); i++) { q += out[i] * out[i]; k++; } return Math.sqrt(q / Math.max(1, k)); };
   let pk = 0; for (const x of out) pk = Math.max(pk, Math.abs(x));
   const head = rms(0, 0.15), mid = rms(0.6, 0.9), tail = rms(1.4, 1.9);
