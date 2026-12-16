@@ -38,7 +38,7 @@ typedef struct { s16 x, y; } XY;
 typedef struct {
   const Rail *rails; u8 nrail; const Item *items; u8 nitem; const Wave *waves; u8 nwave;
   const s16 *cps; u8 ncp; const XY *signs; u8 nsign; const Gap *gaps; u8 ngap; const XY *tups; u8 ntup;
-  s16 goal, bossX, lap, x1, H; u8 boss, dark, attic, total, theme, music, par, nw, tgoal, tn, tkind, tbat, bonus; const char *name, *q;
+  s16 goal, bossX, lap, x1, H; u8 boss, dark, attic, total, theme, music, par, nw, tgoal, tn, tkind, tbat, bonus, tkMax; const char *name, *q;
 } Course;
 extern const Course COURSE[];
 #define N_STAGES ${ST.count}
@@ -77,7 +77,7 @@ courses.forEach(({ L, d, tut, bonus }, ci) => {
   courses[ci].row = `{R${ci},${rails.length},I${ci},${L.items.length},W${ci},${W.length},CP${ci},${L.cps.length},SG${ci},${L.signs.length},GP${ci},${L.gaps.length},TU${ci},${tups.length},` +
     `${L.goal || 0},${L.bossX || 0},${L.lap || 0},${L.x1},${L.H},${idx(BOSS, L.boss || null, 'boss')},${L.dark ? 1 : 0},${L.attic ? 1 : 0},${L.total},` +
     `${idx(THEMES, d.theme, 'theme')},${idx(MUSIC, d.music, 'music')},${d.par || 0},${idx(NW, d.nw || null, 'nw')},` +
-    `${tut ? idx(TGOAL, tut.goal, 'tgoal') : 0},${tut ? tut.n || 0 : 0},${tut && tut.kind ? idx(WK, tut.kind, 'kind') : 255},${tut && tut.bat != null ? tut.bat : 100},${bonus ? 1 : 0},${str(d.name)},${str(q)}}`;
+    `${tut ? idx(TGOAL, tut.goal, 'tgoal') : 0},${tut ? tut.n || 0 : 0},${tut && tut.kind ? idx(WK, tut.kind, 'kind') : 255},${tut && tut.bat != null ? tut.bat : 100},${bonus ? 1 : 0},${!tut && !bonus && L.tkMax ? L.tkMax : 0},${str(d.name)},${str(q)}}`;
 });
 // the maths tables (src/fxm.c, src/phys.c)
 const tab = (name, type, n, f) => { const a = []; for (let i = 0; i <= n; i++) a.push(Math.round(f(i / n))); c += `const ${type} ${name}[${n + 1}] = {${a.join(',')}};\n`; h += `extern const ${type} ${name}[${n + 1}];\n`; };

@@ -48,7 +48,9 @@ enum { POP_NUM, POP_GOTCHA, POP_CHECK, POP_POWER, POP_ALLCAUGHT, POP_1UP, POP_SP
 #define MAX_FX 64
 #define MAX_POP 12
 enum { WHY_FALL, WHY_GHOST };
-enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_GHOSTBONUS, TR_NOMISS, TR_PERFECT };
+enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_GHOSTBONUS, TR_NOMISS, TR_PERFECT, TR_ALLTK, TR_TIMEOVER };
+#define TK_ALL 5000     /* ALL TICKETS: every ticket one ride can take (L->tkMax), paid at the station */
+#define TIME_OVER 100   /* per second over par, taken back at the station (never more than the tally adds) */
 typedef struct { fx x, y; u8 air; } CartPt;
 #define CPATH_MAX 230
 #define NPATH 7   /* (0-3 for anyone, 4-6 THUNDERHEAD's three ways) */
@@ -80,9 +82,9 @@ typedef struct { u8 n, i, stars; u8 row[8]; u16 cnt[8]; u32 pts[8]; } Tally;
 typedef struct {
   u8 mode, gm, stage, round, lives, cont, conts, lit, chain, why, cpi, sp, sel, cs, fin, dead;
   u8 tchain, shake, flash, bonusRun, bonusOut, miss, tickets, caught, caught0, uniq, wi, cogQ, shellQ, pack;
-  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK;
+  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK, tkFx;
   s16 t, litT, tchainT, cogQt, shellQt, tut_okT;
-  u16 frame, stageF, tPlay, tierF;
+  u16 frame, stageF, tPlay, tierF, tkF;
   u32 score, nextLife, seed, tierP;
   s16 aim;                 /* binary angle */
   fx bat;                  /* 0 .. 100 */
@@ -135,6 +137,7 @@ void boss_draw(void);
 u8 blink_at(u16 f);
 void tally(void);
 s16 par_sec(void);
+u8 all_tk(void);
 u8 tier_n(u8 i);
 u8 wk_of(u8 gk);
 fx spd(void);

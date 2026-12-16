@@ -107,13 +107,15 @@ void hud_draw(void) {
     nb[1] = (u16)((u32)FRND(fmul(S.bat, FX(0.6))) + (S.bat > FXI(50) ? 0 : S.bat > FXI(20) ? 61 : 122));
     sp = FRND(FMULI(S.C.vx - FX(0.6), 2)); if (sp < 1) sp = 1; if (sp > 5) sp = 5; nb[2] = sp - 1;
     pr = L->goal ? fdiv(S.C.x, FXI(L->goal)) : 0; if (pr < 0) pr = 0; if (pr > FXI(1)) pr = FXI(1); nb[3] = FRND(FMULI(pr, 22));
-    nb[4] = S.tickets; nb[5] = 0;
+    { u16 kf = S.tkFx && (s16)(S.frame - S.tkF) >= 0 ? S.frame - S.tkF : 999; nb[4] = S.tickets; nb[5] = all_tk() ? (kf < 60 && ((kf >> 2) & 1) ? 2 : 1) : 0; }
     if (key(kb, nb, 6)) {
       st[HE_BOT_BAR] = 0; st[HE_BOT_BATW] = nb[0]; st[HE_BOT_GAUGE] = nb[1]; st[HE_BOT_TICKET] = 0; st[HE_BOT_SPEEDW] = 0;
       st[HE_BOT_SPEED] = nb[2]; st[HE_BOT_PROG] = nb[3];
       bar(2, st, 2);
       memcpy(want + 80, base + 80, 160);
-      digits_bot(20, num(b, S.tickets, 3), FIXP_S);
+      { u8 mx = !S.tut && !S.bonusRun ? L->tkMax : 0;   /* the count out of how many one ride can take (gold, glinting, once all are in) */
+        if (mx) { num(b, S.tickets, 2); b[2] = '/'; num(b + 3, mx, 2); } else num(b, S.tickets, 3);
+        digits_bot(mx ? 19 : 20, b, nb[5] == 2 ? 0 : nb[5] ? FIXP_M : FIXP_S); }
       scan(2, 40);
     }
   }

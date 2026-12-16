@@ -48,7 +48,7 @@ void load_stage(u8 fresh) {
   set_speeds(S.tut || S.bonusRun ? 1 : S.round, easy());
   if (fresh) {
     memset(S.got, 0, sizeof S.got); memset(S.gotG, 0, sizeof S.gotG);
-    S.cp = FXI(-200); S.cpi = 0; S.tickets = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.hasBoss = 0; S.boss.dead = 0;
+    S.cp = FXI(-200); S.cpi = 0; S.tickets = 0; S.tkFx = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.hasBoss = 0; S.boss.dead = 0;
     S.bat = FXI(100); S.tPlay = 0;
 #ifdef BOSSTEST
     if (L->boss) S.cp = FXI(L->bossX - 120);
@@ -606,7 +606,9 @@ static void step_play(void) {
     if (S.got[i >> 3] & (1 << (i & 7))) continue;
     if (ix - C->x < FXI(14) && C->x - ix < FXI(14) && iy > C->y - FXI(34) && iy < C->y + FXI(4)) {
       S.got[i >> 3] |= 1 << (i & 7);
-      if (it->k == IT_TK) { S.tickets++; S.tchain = S.tchainT > 0 ? (S.tchain < 11 ? S.tchain + 1 : 11) : 0; S.tchainT = 50; snd_sfx(SFX_TK0 + S.tchain); sparks(ix, iy, 3, 's'); }
+      if (it->k == IT_TK) { S.tickets++; S.tchain = S.tchainT > 0 ? (S.tchain < 11 ? S.tchain + 1 : 11) : 0; S.tchainT = 50; snd_sfx(SFX_TK0 + S.tchain); sparks(ix, iy, 3, 's');
+        /* every ticket a ride can take: ALL TICKETS, paid at the station (its plaque after a ghost plaque still up) */
+        if (all_tk() && !S.tkFx) { u16 tf = S.frame - S.tierF; S.tkFx = 1; S.tkF = S.tierP && tf < 120 ? S.tierF + 120 : S.frame; snd_sfx(SFX_TIER); sparks(ix, iy, 24, 's'); } }
       else if (it->k == IT_BAT) { if (S.tut) S.tut_bat = 1; S.bat += FXI(35); if (S.bat > FXI(100)) S.bat = FXI(100); snd_sfx(SFX_BATTERY); pop_add(POP_POWER, ix, iy - FXI(8), 60, 'h'); sparks(ix, iy, 10, 'h'); }
       else { add_score(ITEM_PTS[it->k], ix, iy - FXI(10), 'm'); snd_sfx(SFX_ITEM); sparks(ix, iy, 10, 'm'); }
     }
@@ -683,6 +685,7 @@ static void step_dying(void) {
     spawn_at(S.cp); S.mode = M_INTRO; S.t = S.hasBoss && S.boss.dead ? 100 : 60; snd_play(SONG_START);
   }
 }
+u8 all_tk(void) { return !S.tut && !S.bonusRun && L->tkMax && S.tickets >= L->tkMax; }
 s16 par_sec(void) {   /* the stage's par time in seconds (EASY rides slower) */
   return easy() ? (s16)((u32)L->par * 160 / 145) : L->par;
 }
@@ -703,14 +706,31 @@ void tally(void) {
   if (left > 0) { T->row[T->n] = TR_TIME; T->cnt[T->n] = left; T->pts[T->n++] = 200; }
   for (k = 0; k < 5; k++) if (S.uniq >= tier_n(k)) { nt++; tp += GTIER_P[k]; }
   if (nt) { T->row[T->n] = TR_GHOSTBONUS; T->cnt[T->n] = 1; T->pts[T->n] = tp; T->stars = nt; T->n++; }
+  if (all_tk()) { T->row[T->n] = TR_ALLTK; T->cnt[T->n] = 1; T->pts[T->n++] = TK_ALL; }
   if (!S.miss) { T->row[T->n] = TR_NOMISS; T->cnt[T->n] = 1; T->pts[T->n++] = 5000; }
+  /* over par: every second past it takes 100 back (never more than the tally adds), on the line after the battery */
+  if (!S.tut) {
+    s16 over = (S.tPlay >= 60000U ? 1000 : (s16)udiv16(S.tPlay, 60)) - par_sec();
+    if (over > 0) {
+      u32 pos = 0, pen = (u32)over * TIME_OVER;
+      for (k = 0; k < T->n; k++) pos += T->cnt[k] * T->pts[k];
+      if (pen > pos) pen = pos;
+      if (pen) {
+        for (k = T->n; k > 3; k--) { T->row[k] = T->row[k - 1]; T->cnt[k] = T->cnt[k - 1]; T->pts[k] = T->pts[k - 1]; }
+        T->row[3] = TR_TIMEOVER; T->cnt[3] = over; T->pts[3] = pen; T->n++;
+      }
+    }
+  }
 }
 static void step_clear(void) {
   Tally *T = &S.tally; Inp z;
   memset(&z, 0, sizeof z);
   phys_step(&S.C, &z, L); step_cam();
   if (S.tut) { if (S.t > 260 || (S.t > 90 && (pad_p & B_JUMP))) end_tutorial(1); return; }
-  if (S.t > 90 && T->i < T->n && !(S.t % 24)) { add_score(T->cnt[T->i] * T->pts[T->i], 0, NOPOS, 0); T->i++; snd_sfx(SFX_TALLY); }
+  if (S.t > 90 && T->i < T->n && !(S.t % 24)) {
+    if (T->row[T->i] == TR_TIMEOVER) S.score = S.score > T->pts[T->i] ? S.score - T->pts[T->i] : 0;
+    else add_score(T->cnt[T->i] * T->pts[T->i], 0, NOPOS, 0);
+    T->i++; snd_sfx(SFX_TALLY); }
   if (S.t > 90 + 24 * T->n + 120 || (S.t > 120 && T->i >= T->n && (pad_p & B_JUMP))) {
     if (S.bonusRun) { S.bonusRun = 0; S.bonusOut = 0; S.round++; S.stage = 0; load_stage(1); return; }
     if (S.stage + 1 >= N_STAGES) { S.mode = M_ENDING; S.t = 0; S.sp = 0; snd_stop(); snd_play(SONG_ENDING); return; }
