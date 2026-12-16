@@ -12,6 +12,7 @@ class ChipStudio extends AudioWorkletProcessor {
     this.port.onmessage = e => this.msg(e.data);
     this.cnt = 0; this.pkL = 0; this.pkR = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
     this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
+    this.port.postMessage({ type: 'engine', wasm: !!this.r.w });   // (which engine sounds: the page notes it, Audio.engine)
   }
   msg(d) {
     // the declick's transport fades: a stop or a jump while the song sounds waits a few ms for the output to fade out
