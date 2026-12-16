@@ -68,6 +68,12 @@ static void fr_build(void) {
     else { s8 k = let_slot(w->s[0]); if (k >= 0 && w->st < SC_NSTYLE) fr_let[w->st][k] = i; } }
   fr_ready = 1;
 }
+static u8 sc_ix[SC_NWORD], sc_at[SC_NSTYLE + 1], sc_ready;   /* the words over the ride by style: sc_ix[sc_at[st] .. sc_at[st + 1]) */
+static void sc_build(void) {
+  u8 st, n = 0; u16 i;
+  for (st = 0; st < SC_NSTYLE; st++) { sc_at[st] = n; for (i = 0; i < SC_NWORD; i++) if (SC_WORD[i].st == st) sc_ix[n++] = (u8)i; }
+  sc_at[SC_NSTYLE] = n; sc_ready = 1;
+}
 static u8 word_n(const char *s, u8 n, u8 st, s16 x, s16 y) {
   u16 i;
   if (tables_front) {
@@ -79,10 +85,15 @@ static u8 word_n(const char *s, u8 n, u8 st, s16 x, s16 y) {
       if (k == n && !w->s[n]) { word_at(fr_multi[i], x, y); return 1; } }
     return 0;
   }
-  for (i = 0; i < T_NWORD; i++) { const ScWord *w = &T_WORD[i]; u8 k;
-    if (w->st != st) continue;
-    for (k = 0; k < n && w->s[k] == s[k]; k++) { }
-    if (k == n && !w->s[n]) { word_at(i, x, y); return 1; } }
+  /* the screens over the ride: only the words of the style (sc_ix, built once: the STAGE CLEAR tally looked a dozen
+     words a frame up among all of them, a third of a frame; こあ 2026-12-16「時々パフォーマンスが落ちる」) */
+  if (!n || st >= SC_NSTYLE) return 0;
+  if (!sc_ready) sc_build();
+  { const u8 *p = sc_ix + sc_at[st], *pe = sc_ix + sc_at[st + 1]; char c0 = s[0];
+    for (; p < pe; p++) { const ScWord *w = &SC_WORD[*p]; u8 k;
+      if (w->s[0] != c0) continue;
+      for (k = 1; k < n && w->s[k] == s[k]; k++) { }
+      if (k >= n && !w->s[n]) { word_at(*p, x, y); return 1; } } }
   return 0;
 }
 /* a text as D.text puts it (al: 0 its left at x, 1 its centre, 2 its right): words, and numbers by the pair */
@@ -186,11 +197,28 @@ static u8 put_hold;
    still there and the list just steps over them (the best 10: thirty texts a frame, more than a frame's work) */
 typedef struct { const SprCol *buf; u16 key, at, n; } TxMemo;
 static TxMemo txm[2]; static u16 tx_key;
+/* The cards over the ride (the stage card, STAGE CLEAR, CONTINUE?, GAME OVER) are the first thing in the frame's list
+   (draw_play), and from one frame to the next they mostly show the same: their columns, worked out two frames ago in
+   the same buffer, are still there. ov_key: what the card shows this frame (its frame of the list and the numbers it
+   writes; 0: not a card); a frame that shows the same as the buffer's last steps over them (and hides the same HUD
+   cells), so that the tally's texts are not worked out again every frame (こあ 2026-12-16「時々パフォーマンスが落ちる」:
+   STAGE CLEAR ran at half speed) */
+typedef struct { const SprCol *buf; u32 key; u16 n; u8 cov[20]; } OvMemo;
+static OvMemo ovm[2]; static u32 ov_key;
+static u32 ov_hash(const void *p, u16 n, u32 h) { const u8 *b = (const u8 *)p; for (; n; n--) h = ((h << 5) | (h >> 27)) ^ *b++; return h; }
 static u8 scr_put(const ScVar *v, s16 t, const u16 (*gl)[10][3], u8 dg) {
-  const u16 *l; s16 i = t - v->t0; u16 n; TxMemo *m = 0; u8 skip = 0, tx_done = 0;
+  const u16 *l; s16 i = t - v->t0; u16 n; TxMemo *m = 0; u8 skip = 0, tx_done = 0; OvMemo *om = 0;
   if (i < 0) return 0;
   if (i >= (s16)v->nt) return 0;
   l = v->dl + v->at[i]; n = *l++;
+  if (ov_key && !spr_ncol && !spr_dx && !spr_dy) {
+    u32 key = ov_hash(&l, sizeof l, ov_key) | 1;
+    om = ovm[0].buf == spr_cols ? &ovm[0] : ovm[1].buf == spr_cols ? &ovm[1] : ovm[0].buf ? &ovm[1] : &ovm[0];
+    if (om->buf == spr_cols && om->key == key) { u8 k; spr_ncol = om->n; for (k = 0; k < 20; k++) ((u8 *)hud_cov)[k] |= om->cov[k]; return v->dim ? v->dim[i] : 0; }
+    om->buf = spr_cols; om->key = 0;
+    { u8 k; for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k]; }
+    ov_key = key;
+  }
   for (; n; n--) {
     if (put_hold && n <= 3) spr_hold(4 + n, 0);   /* (the screen's backmost layers keep their sprite numbers while what is in front comes and goes) */
     const s16 *e = v->tri + mulu16(*l++, 3); u16 w = (u16)e[0];
@@ -207,8 +235,20 @@ static u8 scr_put(const ScVar *v, s16 t, const u16 (*gl)[10][3], u8 dg) {
     else scr_pic(w, e[1] + sx_, e[2] + sy_);
   }
   if (m && !skip) m->n = spr_ncol - m->at;
+  if (om) { u8 k; om->key = ov_key; om->n = spr_ncol; for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k] & ~om->cov[k]; }
   return v->dim ? v->dim[i] : 0;
 }
+/* what a card over the ride writes (its numbers): the memo's key */
+static u32 ov_state(void) {
+  u32 h = ov_hash(&S.tally, sizeof S.tally, 0x9E37u);
+  h = ov_hash(&S.tickets, 1, h); h = ov_hash(&S.tPlay, sizeof S.tPlay, h); h = ov_hash(&S.cont, sizeof S.cont, h);
+  h = ov_hash(&S.cs, sizeof S.cs, h); h = ov_hash(&S.round, sizeof S.round, h); h = ov_hash(&S.stage, sizeof S.stage, h);
+  h = ov_hash(&S.bonusRun, 1, h); h = ov_hash(&S.miss, 1, h); h = ov_hash(&S.score, sizeof S.score, h);
+  return h | 1;
+}
+/* a card over the ride: its key for the whole card (ov_key) and for its run of texts (tx_key: the texts come after the
+   card's lights and glows, which change every frame) */
+static void ov_on(void) { u32 h = ov_state(); ov_key = h; tx_key = (u16)(h ^ (h >> 16)) | 0x8000; }
 /* frame i (from 0, held at its last) of a part, moved by (dx, dy) */
 static void scr_part(const ScVar *v, s16 i, s16 dx, s16 dy) {
   if (i >= (s16)v->nt) i = v->nt - 1;
@@ -221,19 +261,19 @@ void scr_clear(void) {
   if (S.tut) return;
   if (S.bonusRun) v = stamp ? SCV_CLEAR_B2S : SCV_CLEAR_B1;
   else v = stamp ? SCV_CLEAR_N4S + (n < 4 ? 0 : n > 7 ? 3 : n - 4) : SCV_CLEAR_N3 + (n < 3 ? 0 : n > 7 ? 4 : n - 3);
-  pal_dim = scr_put(&SCV_CLEAR[v], S.t, 0, 0);
+  ov_on(); pal_dim = scr_put(&SCV_CLEAR[v], S.t, 0, 0); ov_key = 0; tx_key = 0;
 }
 /* CONTINUE? over the ride, dimmed (game.js drawContinue): YES or NO picked */
-void scr_continue(void) { pal_dim = scr_put(&SCV_CONTINUE[S.cs ? SCV_CONTINUE_CS1 : SCV_CONTINUE_CS0], S.t, 0, 0); }
+void scr_continue(void) { ov_on(); pal_dim = scr_put(&SCV_CONTINUE[S.cs ? SCV_CONTINUE_CS1 : SCV_CONTINUE_CS0], S.t, 0, 0); ov_key = 0; tx_key = 0; }
 /* GAME OVER over the ride (game.js drawOver; not the ending's THE END) */
-void scr_over(void) { if (!S.fin) pal_dim = scr_put(&SCV_OVER[0], S.t, 0, 0); }
+void scr_over(void) { if (!S.fin) { ov_on(); pal_dim = scr_put(&SCV_OVER[0], S.t, 0, 0); ov_key = 0; tx_key = 0; } }
 /* the stage card over the ride (game.js drawIntro): the stage's take, fresh or after a miss, round 1 or later */
 void scr_intro(void) {
   const ScVar *v; u8 again;
   if (S.tut) return;
   if (S.bonusRun) v = &SCV_INTRO[SCV_INTRO_BONUS];
   else { again = S.miss != 0; v = &SCV_INTRO[S.stage * 4 + (again ? 2 : 0) + (S.round > 1)]; }
-  scr_put(v, S.t, SCG_INTRO, S.round > 9 ? 9 : S.round);
+  ov_on(); scr_put(v, S.t, SCG_INTRO, S.round > 9 ? 9 : S.round); ov_key = 0; tx_key = 0;
 }
 
 /* ---------------- the front screens (their own palettes: main.c) ---------------- */

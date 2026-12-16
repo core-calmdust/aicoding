@@ -20,6 +20,9 @@ int main(void) {
   for (;;) wait_vblank();
 #endif
   sav_init();
+#if !defined(STAGETEST) && !defined(SCRTEST) && !defined(NOBOOT)
+  { extern void boot_run(void); boot_run(); }   /* the BITBOX boot logo (src/boot.c) */
+#endif
 #if defined(STAGETEST) || defined(SCRTEST)
   new_game(GM_NORMAL);
 #else

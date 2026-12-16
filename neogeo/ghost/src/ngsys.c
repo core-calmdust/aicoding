@@ -104,10 +104,10 @@ void rom_callback_VBlank(void) {
       extern const u16 *spr_ce[]; u16 i; for (i = 0; i < MAX_COLS; i++) spr_ce[i] = (const u16 *)1;
       vb_last = vb_bank; }
     if (vb_bank != bank_cur) BANKREG = vb_bank;
-    TM(16,spr_upload());
+    TMV(16,spr_upload());
     if (vb_bank) BANKREG = 0;
-    TM(17,layers_upload());
-    TM(18,fix_upload());
+    TMV(17,layers_upload());
+    TMV(18,fix_upload());
     if (bank_cur) BANKREG = bank_cur;
     vflag = 0;
     { u16 l1 = REG_LINE; vb_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; if (vb_lines > vb_max) vb_max = vb_lines; }

@@ -94,8 +94,11 @@ window.RETRO_GAMES = [
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/ghost-ng-1.webp?v=1', 'images/ghost-ng-2.webp?v=1', 'images/ghost-ng-3.webp?v=1', 'images/ghost-ng-4.webp?v=1', 'images/ghost-ng-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'neo geo', 'ネオジオ'],
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',
-    // A jumps, B the flashlight (src/md.h B_JUMP / B_LIGHT); on a pad like the arcade original: A jump, B light
-    pad: [['b', 'light'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { c: 'jump', x: 'light' },   // (C jumps and D lights too: src/ngsys.c pad_read)
+    // A / C jump, B / D the flashlight (src/ngsys.c pad_read); on a pad like the arcade original (こあ 2026-12-16「操作系を
+    // アーケードと同じにしたい」): A B jump, X Y (and RB / RT) light, as BITBOX ARCADE (bitbox/js/menus.js padDef) and the
+    // NEOGEO PETTANTAN!; the keyboard is already the arcade's: Z jumps, X lights
+    pad: [['b', 'light'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
+    padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'light' },
   },
   {
     // being made (superfamicom/ghost/, claude/sfc-ghost-spec.md): ?g=ghost-sfc plays it; the box and the shots come with the finished game
