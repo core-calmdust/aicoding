@@ -281,6 +281,10 @@
     //  the board picked there or last played, and the game still asks at the start (レート戦 still draws one at random). An inGame
     //  flag would hide the row: atlas/app.js)
     icereversi: { list: ['rink', 'lake', 'glacier', 'frost', 'cave', 'crater'], get: () => { const v = ls.get('atlas-icereversi-look'); return BOARDS.icereversi.list.includes(v) ? v : 'rink'; }, set: k => ls.set('atlas-icereversi-look', k) },
+    // モグラたたきリバーシ (3D only, atlas/models/molereversi.js, 2026-12-16 ユーザー「盤ごとにルール違いになったりすると面白いかも」):
+    // 'atlas-molereversi-look' — 芝の庭 (the default, the plain rules) · 夜の遊園地 (gold moles) · 畑 (scarecrows). As カーリングリバーシ:
+    // the game opens with the picker, レート戦 is always 芝の庭
+    molereversi: { list: ['lawn', 'fair', 'farm'], get: () => { const v = ls.get('atlas-molereversi-look'); return BOARDS.molereversi.list.includes(v) ? v : 'lawn'; }, set: k => ls.set('atlas-molereversi-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },
@@ -335,6 +339,10 @@
     reef: { ja: 'ディープリーフ', en: 'Deep Reef', zh: '深海珊瑚礁', 'zh-TW': '深海珊瑚礁', ko: '딥 리프', es: 'Arrecife Profundo', fr: 'Récif profond', pt: 'Recife Profundo', de: 'Tiefes Riff', ru: 'Глубокий риф', tr: 'Derin Resif', id: 'Karang Dalam', hi: 'गहरी चट्टान', ar: 'الشعاب العميقة' },
     sky: { ja: 'スカイアイランド', en: 'Sky Islands', zh: '天空群岛', 'zh-TW': '天空群島', ko: '하늘 섬', es: 'Islas del Cielo', fr: 'Îles célestes', pt: 'Ilhas do Céu', de: 'Himmelsinseln', ru: 'Небесные острова', tr: 'Gökyüzü Adaları', id: 'Pulau Langit', hi: 'आकाश द्वीप', ar: 'جزر السماء' },
     toy: { ja: 'おもちゃ箱', en: 'Toy Box', zh: '玩具箱', 'zh-TW': '玩具箱', ko: '장난감 상자', es: 'Caja de Juguetes', fr: 'Coffre à jouets', pt: 'Caixa de Brinquedos', de: 'Spielzeugkiste', ru: 'Ящик с игрушками', tr: 'Oyuncak Kutusu', id: 'Kotak Mainan', hi: 'खिलौनों का डिब्बा', ar: 'صندوق الألعاب' },
+  }, molereversi: {
+    lawn: { ja: '芝の庭', en: 'Lawn garden', zh: '草坪庭院', 'zh-TW': '草坪庭院', ko: '잔디 정원', es: 'Jardín de césped', fr: 'Jardin de pelouse', pt: 'Jardim gramado', de: 'Rasengarten', ru: 'Газон в саду', tr: 'Çimenli bahçe', id: 'Taman rumput', hi: 'घास का बगीचा', ar: 'حديقة العشب' },
+    fair: { ja: '夜の遊園地', en: 'Night fair', zh: '夜晚游乐园', 'zh-TW': '夜晚遊樂園', ko: '밤의 유원지', es: 'Feria nocturna', fr: 'Fête foraine de nuit', pt: 'Parque à noite', de: 'Nächtlicher Rummel', ru: 'Ночной парк аттракционов', tr: 'Gece lunaparkı', id: 'Pasar malam', hi: 'रात का मेला', ar: 'مدينة الملاهي ليلًا' },
+    farm: { ja: '畑', en: 'Vegetable patch', zh: '菜园', 'zh-TW': '菜園', ko: '밭', es: 'Huerto', fr: 'Potager', pt: 'Horta', de: 'Gemüsebeet', ru: 'Огород', tr: 'Sebze bahçesi', id: 'Kebun sayur', hi: 'सब्ज़ी का खेत', ar: 'حقل الخضار' },
   }, icereversi: {
     rink: { ja: 'リンク', en: 'Rink', zh: '冰场', 'zh-TW': '冰場', ko: '링크', es: 'Pista', fr: 'Patinoire', pt: 'Rinque', de: 'Eisbahn', ru: 'Каток', tr: 'Pist', id: 'Gelanggang', hi: 'रिंक', ar: 'حلبة' },
     lake: { ja: '夜の湖', en: 'Night lake', zh: '夜之湖', 'zh-TW': '夜之湖', ko: '밤의 호수', es: 'Lago nocturno', fr: 'Lac de nuit', pt: 'Lago noturno', de: 'Nachtsee', ru: 'Ночное озеро', tr: 'Gece gölü', id: 'Danau malam', hi: 'रात की झील', ar: 'بحيرة ليلية' },

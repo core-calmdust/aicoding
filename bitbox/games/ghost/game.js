@@ -14,7 +14,9 @@ BB.defSprites(window.GhostSprites);
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
 // a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
-const EXT1 = 50000, EXTN = 200000;
+// capped at five (こあ 2026-12-16「2週目まででどのくらいのスコアになるか…そこで打ち止め」: the bot ends round 1 at about 600000 and
+// round 2 at about 1.2 million) → 50000, 250000, 500000, 750000, 1000000 and no more
+const EXT1 = 50000, EXTN = 250000, EXTLAST = 1000000;
 const TK_ALL = 5000;
 const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
@@ -1097,7 +1099,7 @@ const G = {
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === EXT1 ? EXTN - EXT1 : EXTN; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 1e12 : S.nextLife + (S.nextLife === EXT1 ? EXTN - EXT1 : EXTN); Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },

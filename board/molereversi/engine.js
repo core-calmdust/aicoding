@@ -3,7 +3,8 @@
    (atlas/games/molereversi.js), the rules course (atlas/rules/molereversi.js) and the balance tools (molereversi/tools/).
    Real time, no turns. Spec: claude/molereversi-spec.md.
 
-   · The board is reversi's (8×8, the usual four discs in the middle). Black = 1, white = 2.
+   · The board is reversi's (8×8, the usual four discs in the middle). Black = 1, white = 2, 3 = a square nobody plays (a
+     scarecrow of the 畑 board, or the outer ring of the 6×6 game: 2026-12-16). A 3 is neither colour, so it stops a line.
    · Moles pop out of the holes of empty squares where somebody can play (legal for black, white or both). The helmet says who
      may whack it: black, white, or half-and-half (both). One pops every SPAWN seconds and stays up LIFE seconds.
    · Whack a mole you may play there → your disc goes in and the flanked discs turn, as in reversi.
@@ -22,7 +23,7 @@
   // WAVE > 0: the waves (2026-12-10 ユーザー「ただただ慌ただしいだけ」→ 案A): every WAVE seconds WN moles come up together and
   // stay LIFE seconds; each side may whack once a wave (a put, or a whack at the other side's mole). WAVE 0: the old free
   // spawner (a mole every SPAWN seconds) with the one-move lead lock (LEAD / REL).
-  const RULE = { OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2, AUTO: 1, KEEP: 1, REFILL: 2 };
+  const RULE = { GOLD: 0, OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2, AUTO: 1, KEEP: 1, REFILL: 2 };
 
   function rng(seed) { let s = (seed >>> 0) || 1; const f = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.state = () => s; f.set = v => { s = v >>> 0; }; return f; }
 
@@ -50,7 +51,24 @@
   function legal(b, c) { const m = []; for (let s = 0; s < 64; s++) if (!b[s] && canPlay(b, s, c)) m.push(s); return m; }
   const kindAt = (b, sq) => (canPlay(b, sq, 1) ? 1 : 0) | (canPlay(b, sq, 2) ? 2 : 0);   // 1 black, 2 white, 3 both
   const count = (b, c) => { let n = 0; for (let i = 0; i < 64; i++) if (b[i] === c) n++; return n; };
-  function startBoard() { const b = new Int8Array(64); b[27] = b[36] = 2; b[28] = b[35] = 1; return b; }
+  function startBoard(n) { const b = new Int8Array(64); if (n === 6) for (let i = 0; i < 64; i++) { const r = i >> 3, k = i & 7; if (!r || !k || r === 7 || k === 7) b[i] = 3; } b[27] = b[36] = 2; b[28] = b[35] = 1; return b; }
+  // the 畑 board's scarecrows (2026-12-16 ユーザー「盤ごとにルール違いになったりすると面白いかも」): pairs of squares nobody plays,
+  // placed point-symmetrically (the opening is symmetric that way, colours included: fair to both sides) and never side by
+  // side. 8×8: two pairs, on the ring next to the edge (not the X squares) or on the edge (not a corner or a C square);
+  // 6×6: one pair on its edge
+  const CROW8 = [10, 11, 12, 13, 17, 22, 25, 30, 33, 38, 41, 46, 50, 51, 52, 53, 2, 3, 4, 5, 16, 24, 32, 40, 23, 31, 39, 47, 58, 59, 60, 61];
+  const CROW6 = [11, 12, 25, 33, 52, 51, 38, 30];
+  function crows(b, pairs, r) {
+    const cand = b[0] === 3 ? CROW6 : CROW8, out = [];
+    const near = (a, c) => Math.abs((a >> 3) - (c >> 3)) <= 1 && Math.abs((a & 7) - (c & 7)) <= 1;
+    for (let tries = 0; out.length < pairs * 2 && tries < 200; tries++) {
+      const s = cand[Math.floor(r() * cand.length)], t = 63 - s;
+      if (b[s] || b[t] || out.some(x => near(x, s) || near(x, t)) || near(s, t)) continue;
+      out.push(s, t);
+    }
+    for (const s of out) b[s] = 3;
+    return out;
+  }
 
   /* ---------- the game ---------- */
   // o: { seed, board (64 values), hits: [b, w], t, rule: {…overrides} }
@@ -58,11 +76,13 @@
     o = o || {};
     const R = Object.assign({}, RULE, o.rule || {});
     const G = {
-      R, rnd: rng(o.seed || (Math.random() * 4294967296) >>> 0), board: o.board ? Int8Array.from(o.board) : startBoard(),
+      R, rnd: rng(o.seed || (Math.random() * 4294967296) >>> 0), board: o.board ? Int8Array.from(o.board) : startBoard(o.size),
       t: +o.t || 0, hits: [0, (o.hits && +o.hits[0]) || 0, (o.hits && +o.hits[1]) || 0], lockAcc: 0, last: -1, lastBy: 0,
       moles: [], nextSpawn: (+o.t || 0) + .7, wave: 0, used: [-1, -1, -1], denied: [null, [], []], stun: [0, 0, 0], swing: [0, 0, 0], cool: new Float64Array(64), over: false, id: 0, kinds: null, n: 0,
     };
-    G.n = 64 - G.board.reduce((a, x) => a + (x ? 0 : 1), 0) - 4;
+    if (!o.board && o.crows) crows(G.board, o.crows, G.rnd);
+    G.n = G.board.reduce((a, x) => a + (x === 1 || x === 2 ? 1 : 0), 0) - 4;
+    G.size = G.board[0] === 3 ? 6 : 8;
     refresh(G);
     return G;
   }
@@ -98,8 +118,17 @@
     const pick = [], has = c => pick.filter(s => G.kinds[s] & c).length;
     for (const c of [1, 2]) for (const s of cand) { if (has(c) >= G.R.WMIN) break; if ((G.kinds[s] & c) && !pick.includes(s)) pick.push(s); }
     for (const s of cand) { if (pick.length >= G.R.WN) break; if (!pick.includes(s)) pick.push(s); }
-    pick.forEach(s => popMole(G, s, ev));
-    if (pick.length) ev.push({ e: 'wave', n: pick.length });
+    // the 遊園地 board's gold mole (GOLD = its chance a wave): a half-and-half one (both sides may race for it); whoever whacks
+    // it puts their disc and keeps the whack of the wave — one more move. One of the wave's halves turns gold, or a half
+    // square comes up gold besides them; none when no square is open to both
+    let gold = -1;
+    if (G.R.GOLD && G.rnd() < G.R.GOLD) {
+      const hs = pick.filter(s => G.kinds[s] === 3);
+      if (hs.length) gold = hs[Math.floor(G.rnd() * hs.length)];
+      else { const o3 = cand.filter(s => G.kinds[s] === 3 && !pick.includes(s)); if (o3.length) { gold = o3[Math.floor(G.rnd() * o3.length)]; pick.push(gold); } }
+    }
+    pick.forEach(s => { const m = popMole(G, s, null); if (s === gold) m.gold = true; ev.push({ e: 'up', m }); });
+    if (pick.length) ev.push({ e: 'wave', n: pick.length, gold: gold >= 0 });
   }
   // no square of its own to play: a pass. Its hammer does nothing then, not even whack the other side's moles away
   // (2026-12-12 ユーザー「自分が取れない場合も妨害は出来ますが、無意味な行為なので行動不能に」: the other side is put down
@@ -194,6 +223,7 @@
     if (!fl.length) { m.gone = 'bonk'; m.t1 = G.t; G.stun[c] = G.t + G.R.STUN; return { r: 'stun', m, flips: [] }; }   // (cannot happen: moles follow the board)
     m.gone = 'hit'; m.t1 = G.t; m.by = c;
     const { ducks, morph } = place(G, c, sq);
+    if (m.gold && G.R.WAVE) G.used[c] = -1;   // (the gold mole: the whack of the wave is not spent)
     if (!G.R.WAVE && lead(G, c) >= G.R.LEAD) G.lockAcc = 0;   // a move ahead: locked (until the other side hits, or has had its chances)
     // waves: the other side, its whack not yet spent, has lost every mole of its own to this put → one comes up for it
     // (so the quicker side does not take the slower one's move away: each side gets its move in every wave)
@@ -207,7 +237,7 @@
         for (let i = have; i < want && cs.length; i++) ups.push(popMole(G, cs.splice(Math.floor(G.rnd() * cs.length), 1)[0]));
       }
     }
-    return { r: 'put', m, flips: fl, ducks, ups, morph };
+    return { r: 'put', m, flips: fl, ducks, ups, morph, gold: !!m.gold };
   }
   function result(G) { const b = count(G.board, 1), w = count(G.board, 2); return { b, w, win: b > w ? 1 : w > b ? 2 : 0 }; }
 
@@ -224,12 +254,12 @@
   const CORNER = [0, 7, 56, 63], XSQ = { 9: 0, 14: 7, 49: 56, 54: 63 }, CSQ = { 1: 0, 8: 0, 6: 7, 15: 7, 48: 56, 57: 56, 55: 63, 62: 63 };
   // the board from colour c's side (bigger = better for c). w: { pos, mob, disc }
   function evalB(b, c, w) {
-    const o = 3 - c; let s = 0, empt = 0;
+    const o = 3 - c, Q = geoOf(b); let s = 0, empt = 0;
     for (let i = 0; i < 64; i++) {
-      const x = b[i]; if (!x) { empt++; continue; }
-      let v = PW[i];
+      const x = b[i]; if (!x) { empt++; continue; } if (x === 3) continue;
+      let v = Q.PW[i];
       // an X / C square next to a taken corner is no longer a liability
-      if ((i in XSQ && b[XSQ[i]]) || (i in CSQ && b[CSQ[i]])) v = 4;
+      if ((i in Q.XSQ && b[Q.XSQ[i]]) || (i in Q.CSQ && b[Q.CSQ[i]])) v = 4;
       s += x === c ? v : -v;
     }
     let m1 = 0, m2 = 0;
@@ -249,7 +279,7 @@
     const ms = legal(b, c);
     if (!ms.length) { if (!legal(b, 3 - c).length) return evalB(b, me, W_EVAL); return search(b, 3 - c, me, depth - 1, al, be); }
     // order: by square weight
-    ms.sort((x, y) => PW[y] - PW[x]);
+    const Q = geoOf(b); ms.sort((x, y) => Q.PW[y] - Q.PW[x]);
     if (c === me) { let v = -1e9; for (const m of ms) { v = Math.max(v, search(put(b, m, c), 3 - c, me, depth - 1, al, be)); al = Math.max(al, v); if (al >= be) break; } return v; }
     let v = 1e9; for (const m of ms) { v = Math.min(v, search(put(b, m, c), 3 - c, me, depth - 1, al, be)); be = Math.min(be, v); if (al >= be) break; } return v;
   }
@@ -271,12 +301,28 @@
   const XS2 = [[9, 0], [14, 7], [49, 56], [54, 63]], CS2 = [[1, 0], [8, 0], [6, 7], [15, 7], [48, 56], [57, 56], [55, 63], [62, 63]];
   const EDGES = [[0, 1], [0, 8], [7, -1], [7, 8], [56, 1], [56, -8], [63, -1], [63, -8]];
   const NB = []; for (let i = 0; i < 64; i++) { const l = []; for (const [dr, dc] of DIRS) { const r = (i >> 3) + dr, k = (i & 7) + dc; if (r >= 0 && r < 8 && k >= 0 && k < 8) l.push(r * 8 + k); } NB.push(l); }
-  function stableRuns(b, c) { let n = 0; for (const [s, d] of EDGES) { if (b[s] !== c) continue; let p = s; for (let i = 0; i < 7 && b[p] === c; i++) { n++; p += d; } } return n; }
+  // the 6×6 game (2026-12-16 オプション「盤の大きさ」) is the 8×8 board with its outer ring shut (3): the same squares, so the
+  // tables for the evaluation are laid out again on the inner 6×6 — its corners, X / C squares and edges
+  const G8 = { n: 8, SQV, PW, CORNER, XSQ, CSQ, XS2, CS2, EDGES };
+  const G6 = (() => {
+    const at = (r, k) => (r + 1) * 8 + k + 1, SQ6 = [20, -3, 11, 11, -3, 20, -3, -7, -4, -4, -7, -3, 11, -4, 2, 2, -4, 11, 11, -4, 2, 2, -4, 11, -3, -7, -4, -4, -7, -3, 20, -3, 11, 11, -3, 20];
+    const PW6 = [120, -25, 20, 20, -25, 120, -25, -45, -4, -4, -45, -25, 20, -4, 3, 3, -4, 20, 20, -4, 3, 3, -4, 20, -25, -45, -4, -4, -45, -25, 120, -25, 20, 20, -25, 120];
+    const sqv = new Array(64).fill(0), pw = new Array(64).fill(0);
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) { sqv[at(r, k)] = SQ6[r * 6 + k]; pw[at(r, k)] = PW6[r * 6 + k]; }
+    const C = [at(0, 0), at(0, 5), at(5, 0), at(5, 5)], xs = {}, cs = {}, X2 = [], C2 = [], ED = [];
+    for (const [cr, ck, dr, dk] of [[0, 0, 1, 1], [0, 5, 1, -1], [5, 0, -1, 1], [5, 5, -1, -1]]) {
+      const c = at(cr, ck), x = at(cr + dr, ck + dk), c1 = at(cr, ck + dk), c2 = at(cr + dr, ck);
+      xs[x] = c; cs[c1] = c; cs[c2] = c; X2.push([x, c]); C2.push([c1, c], [c2, c]); ED.push([c, dk], [c, dr * 8]);
+    }
+    return { n: 6, SQV: sqv, PW: pw, CORNER: C, XSQ: xs, CSQ: cs, XS2: X2, CS2: C2, EDGES: ED };
+  })();
+  const geoOf = b => b[0] === 3 ? G6 : G8;   // (a scarecrow is never on a corner: a 3 there is the 6×6 ring)
+  function stableRuns(b, c, Q) { let n = 0; for (const [s, d] of Q.EDGES) { if (b[s] !== c) continue; let p = s; for (let i = 0; i < Q.n - 1 && b[p] === c; i++) { n++; p += d; } } return n; }
   function evalK(b, c) {
-    const o = 3 - c; let my = 0, op = 0, d = 0, mf = 0, of = 0, empt = 0;
+    const o = 3 - c, Q = geoOf(b), SQ = Q.SQV; let my = 0, op = 0, d = 0, mf = 0, of = 0, empt = 0;
     for (let i = 0; i < 64; i++) {
-      const x = b[i]; if (!x) { empt++; continue; }
-      if (x === c) { my++; d += SQV[i]; } else { op++; d -= SQV[i]; }
+      const x = b[i]; if (!x) { empt++; continue; } if (x === 3) continue;
+      if (x === c) { my++; d += SQ[i]; } else { op++; d -= SQ[i]; }
       for (const q of NB[i]) if (!b[q]) { if (x === c) mf++; else of++; break; }
     }
     if (!my) return -1e5; if (!op) return 1e5;
@@ -285,14 +331,14 @@
     const late = empt < 16 ? (16 - empt) / 16 : 0;
     const p = my > op ? 100 * my / (my + op) : my < op ? -100 * op / (my + op) : 0;
     const f = mf > of ? -100 * mf / (mf + of) : mf < of ? 100 * of / (mf + of) : 0;
-    let cm = 0; for (const s of CORNER) { if (b[s] === c) cm++; else if (b[s] === o) cm--; }
-    let l = 0; for (const [x, k] of XS2) if (!b[k]) { if (b[x] === c) l -= 2; else if (b[x] === o) l += 2; }
-    for (const [x, k] of CS2) if (!b[k]) { if (b[x] === c) l--; else if (b[x] === o) l++; }
+    let cm = 0; for (const s of Q.CORNER) { if (b[s] === c) cm++; else if (b[s] === o) cm--; }
+    let l = 0; for (const [x, k] of Q.XS2) if (!b[k]) { if (b[x] === c) l -= 2; else if (b[x] === o) l += 2; }
+    for (const [x, k] of Q.CS2) if (!b[k]) { if (b[x] === c) l--; else if (b[x] === o) l++; }
     const m = m1 > m2 ? 100 * m1 / (m1 + m2) : m1 < m2 ? -100 * m2 / (m1 + m2) : 0;
     // a corner the other side may take: without turns it gets it as soon as the mole shows (the moles' twist), so it weighs
     // most of a corner already
-    let ca = 0; for (const k of CORNER) if (!b[k]) { if (canPlay(b, k, o)) ca--; if (canPlay(b, k, c)) ca++; }
-    return 9000 * ca + 10 * p * (.2 + late * 2) + 20043 * cm + 4775 * l + 79 * m + 74 * f + 10 * d + 30 * (stableRuns(b, c) - stableRuns(b, o));
+    let ca = 0; for (const k of Q.CORNER) if (!b[k]) { if (canPlay(b, k, o)) ca--; if (canPlay(b, k, c)) ca++; }
+    return 9000 * ca + 10 * p * (.2 + late * 2) + 20043 * cm + 4775 * l + 79 * m + 74 * f + 10 * d + 30 * (stableRuns(b, c, Q) - stableRuns(b, o, Q));
   }
   const FL = []; for (let i = 0; i < 80; i++) FL.push([]);
   function doMove(b, sq, c, out) { out.length = 0; const o = 3 - c, r0 = sq >> 3, c0 = sq & 7;
@@ -301,7 +347,7 @@
       if (n && r >= 0 && r < 8 && k >= 0 && k < 8 && b[r * 8 + k] === c) { let rr = r0 + dr, kk = c0 + dc; for (let i = 0; i < n; i++) { out.push(rr * 8 + kk); rr += dr; kk += dc; } } }
     b[sq] = c; for (const x of out) b[x] = c; return out; }
   function undoMove(b, sq, c, fl) { b[sq] = 0; for (const x of fl) b[x] = 3 - c; }
-  const final = (b, c) => { let my = 0, op = 0; for (let i = 0; i < 64; i++) { if (b[i] === c) my++; else if (b[i]) op++; } return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50; };
+  const final = (b, c) => { let my = 0, op = 0; for (let i = 0; i < 64; i++) { if (b[i] === c) my++; else if (b[i] === 3 - c) op++; } return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50; };
   let NODES = 0;
   // negamax from c's side; ply = the stack slot for the flips
   function nega(b, c, depth, al, be, passed, ply) {
@@ -309,7 +355,7 @@
     if (depth <= 0) return evalK(b, c);
     const ms = []; for (let s = 0; s < 64; s++) if (!b[s] && canPlay(b, s, c)) ms.push(s);
     if (!ms.length) { if (passed) return final(b, c); return -nega(b, 3 - c, depth, -be, -al, true, ply + 1); }
-    ms.sort((x, y) => SQV[y] - SQV[x]);
+    const SQ = geoOf(b).SQV; ms.sort((x, y) => SQ[y] - SQ[x]);
     let best = -1e9; const fl = FL[ply];
     for (const m of ms) {
       doMove(b, m, c, fl); const keep = fl.slice();
@@ -343,7 +389,7 @@
         if (!oppFree || trust >= 1) v = worst;
         else {
           // the halves (moles up for both of us that stay up for it) are always in its hand; the rest is WMIN at random
-          const half = new Set(G.moles.filter(x => !x.gone && x.k === 3 && x.sq !== m).map(x => x.sq)); for (const k of CORNER) half.add(k);   // (a corner it can take stays open until it shows up in a hand: count it as in the hand)
+          const half = new Set(G.moles.filter(x => !x.gone && x.k === 3 && x.sq !== m).map(x => x.sq)); for (const k of geoOf(b).CORNER) half.add(k);   // (a corner it can take stays open until it shows up in a hand: count it as in the hand)
           let hmin = 1e18; const rest = [];
           for (const z of w) if (half.has(z.y)) hmin = Math.min(hmin, z.x); else rest.push(z.x);
           rest.sort((a, b) => a - b);
@@ -390,7 +436,7 @@
       noise: 1.2 * Math.pow(1 - s, 1.5), skip: lerp(0, 1, (s - .05) / .7), err: lerp(.2, 0, s / .8), deny: lerp(0, 1, (s - .4) / .4),
       // v1.3: the hand reading (handValues / denyValue) from s .6, deeper and an exact finish at the top
       hand: lerp(0, 1, (s - .5) / .2),   // (the share of positions read with the hand: phased in, a step at one s split the ladder)
-      fastK: lerp(1, .5, (s - .3) / .7), trust: .5, passM: 6000, exact: s >= .75 ? Math.round(lerp(6, 10, (s - .75) / .25)) : 0,
+      fastK: lerp(1, .5, (s - .3) / .7), gold: lerp(.35, 1, s / .7), trust: .5, passM: 6000, exact: s >= .75 ? Math.round(lerp(6, 10, (s - .75) / .25)) : 0,
     };
   }
   // level → s (fitted: tools/ladder.js)
@@ -403,7 +449,7 @@
   function ai(level, c, seed, over) {
     const P = Object.assign({}, over && over.s != null ? prof(over.s) : prof(lvS(level)), over || {});
     const r = rng(seed || 7), o = 3 - c;
-    let plan = null, noticed = {}, cacheK = '', vals = null, best = 0, worst = 0, oppV = null, waitFrom = 0, lk = 0, dv = {}, nz = {}, hd = false;
+    let plan = null, noticed = {}, goldK = {}, cacheK = '', vals = null, best = 0, worst = 0, oppV = null, waitFrom = 0, lk = 0, dv = {}, nz = {}, hd = false;
     // key of what the values depend on: the board, and (the hand reading) the wave and whether the other side has moved in it
     const keyOf = G => G.n + '/' + (P.hand > 0 ? G.wave + '/' + (G.used[o] === G.wave ? 1 : 0) : '');
     function look(G) {
@@ -420,7 +466,7 @@
         let vs = Object.values(vals); best = vs.length ? Math.max(...vs) : 0; worst = vs.length ? Math.min(...vs) : 0;
         if (P.noise && vs.length > 1) { const sp = Math.max(1, best - worst) * P.noise; for (const k in vals) vals[k] += gauss(r) * sp; vs = Object.values(vals); best = Math.max(...vs); worst = Math.min(...vs); }
       }
-      oppV = P.deny && !hd ? (() => { const q = {}; for (const sq of legal(b, o)) if (CORNER.includes(sq)) q[sq] = 1; return q; })() : null;
+      oppV = P.deny && !hd ? (() => { const q = {}, CN = geoOf(b).CORNER; for (const sq of legal(b, o)) if (CN.includes(sq)) q[sq] = 1; return q; })() : null;
     }
     // the hand reading: the values of the moles up now (own: put there; the other side's: whack it away, a pass for me)
     function handFill(G, ms) {
@@ -460,6 +506,7 @@
             const v = vals[m.sq]; if (v == null) continue;
             if (P.skip && !G.R.WAVE && v < floor) continue;
             if (G.R.WAVE && P.hold != null && v < best - P.hold) continue;   // (tools: a player who holds out for a better square — rule-hole tests)
+            if (m.gold && G.R.WAVE && (goldK[m.id] != null ? goldK[m.id] : (goldK[m.id] = r() < P.gold))) { if (1e16 > pv) { pv = 1e16; pick = m; } continue; }   // (the gold mole: one more move — it races for it)
             if (v > pv) { pv = v; pick = m; }
           } else if (oppV && oppV[m.sq] && G.used[o] !== G.wave && r() < P.deny) { if (1e17 > pv) { pv = 1e17; pick = m; } }   // (the weaker levels: a corner of the other side's — not once it has moved: then it is a wasted whack)
           else if (P.err && r() < P.err * .25) { pick = m; pv = 1e18; }   // (a slip: whacks the wrong colour)
@@ -468,7 +515,7 @@
         // mine hands it a corner, or its hand holds a corner I cannot take away otherwise
         if (hd && G.R.WAVE && G.used[o] !== G.wave && pv < 1e17) {
           for (const m of up) {
-            if ((m.k & c) || !CORNER.includes(m.sq) || m.t0 + G.R.LIFE < G.t + P.react + .1) continue;   // (corners only: a pass reads too well at a fixed depth — fewer discs, more room — and was taken every other wave)
+            if ((m.k & c) || !geoOf(G.board).CORNER.includes(m.sq) || m.t0 + G.R.LIFE < G.t + P.react + .1) continue;   // (corners only: a pass reads too well at a fixed depth — fewer discs, more room — and was taken every other wave)
             if (dv[m.sq] == null) dv[m.sq] = denyValue(G, c, m.sq, lk - 1, P.exact);
             if (dv[m.sq] > pv + P.passM) { pv = dv[m.sq]; pick = m; }
           }
@@ -480,7 +527,7 @@
         if (!pick) return -1;
         // a mole worth a race (a corner, or a half one: the other side may take it first) is struck at once — a player who
         // watches for the corners hits them as soon as they show (v1.3: the waiting player won every corner race)
-        const hot = CORNER.includes(pick.sq) || pick.k === 3;
+        const hot = pick.gold || geoOf(G.board).CORNER.includes(pick.sq) || pick.k === 3;
         const rt = Math.max(.18, (hot ? P.fastK : 1) * P.react + gauss(r) * P.jit * (hot ? .5 : 1));
         // a mole that will be gone before its hammer lands is not worth the swing
         if (pick.t0 + G.R.LIFE < G.t + rt) return -1;
@@ -494,7 +541,7 @@
   // a whole game between two AIs (the balance tools): returns { win, b, w, t, hits }
   function selfplay(lvB, lvW, seed, o) {
     o = o || {};
-    const G = create({ seed, rule: o.rule });
+    const G = create({ seed, rule: o.rule, size: o.size, crows: o.crows });
     const A = [null, ai(lvB, 1, seed * 7 + 1, o.overB), ai(lvW, 2, seed * 13 + 5, o.overW)], dt = 1 / 30;
     while (!G.over && G.t < 400) {
       step(G, dt);
@@ -505,10 +552,12 @@
   }
 
   // the save (途中セーブ): the board, the hits, the clock, the spawner's state
-  function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave }; }
-  function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
+  function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave, rule: { WAVE: G.R.WAVE, LIFE: G.R.LIFE, GOLD: G.R.GOLD } }; }
+  function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule: Object.assign({}, o.rule || {}, rule || {}) }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
 
-  const API = { RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
+  // the speeds (2026-12-16 オプション「速さ」): the waves' interval and how long the moles stay up
+  const SPEEDS = { slow: { WAVE: 3.4, LIFE: 2.4 }, normal: {}, fast: { WAVE: 2.0, LIFE: 1.4 } };
+  const API = { SPEEDS, geoOf, crows, RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MoleEngine = API;
 })(typeof self !== 'undefined' ? self : this);
