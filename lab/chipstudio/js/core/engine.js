@@ -269,15 +269,16 @@ CS.fm4Norm = function (F) {
 /* the SID voice (sid: the C64), a layer's `sid`: { w the waves (1 triangle · 2 sawtooth · 4 pulse · 8 noise; the duty
    macro overrides it frame by frame), ring, sync (from the voice before), a d s r 0-15 (the chip's envelope), pw the
    pulse width 0-4095 (2048 square), pwd pws a sweep about it (depth, frames a round; 0 none), flt through the filter,
-   fmode (1 low · 2 band · 4 high pass, added), fc the cutoff 0-2047, fcs its change a frame, res 0-15, hr a hard
-   restart before each note } */
-CS.SID_DEF = { w: 4, ring: 0, sync: 0, a: 0, d: 9, s: 0, r: 4, pw: 2048, pwd: 0, pws: 0, flt: 0, fmode: 1, fc: 1024, fcs: 0, res: 0, hr: 1 };
+   fmode (1 low · 2 band · 4 high pass, added), fc the cutoff 0-2047, fcs its change a frame, fld flr the cutoff's LFO
+   (a triangle from the note's start, closed first: its height 0-2047 above the cutoff and frames a round; 0 none — the
+   wobble), res 0-15, hr a hard restart before each note } */
+CS.SID_DEF = { w: 4, ring: 0, sync: 0, a: 0, d: 9, s: 0, r: 4, pw: 2048, pwd: 0, pws: 0, flt: 0, fmode: 1, fc: 1024, fcs: 0, fld: 0, flr: 0, res: 0, hr: 1 };
 CS.sidNorm = function (S) {
   if (!S || typeof S !== 'object') return CS.SID_DEF;
   const cl = (v, lo, hi, d) => (v == null || !isFinite(v) ? d : Math.max(lo, Math.min(hi, Math.round(v)))), D = CS.SID_DEF;
   return { w: cl(S.w, 0, 15, D.w), ring: S.ring ? 1 : 0, sync: S.sync ? 1 : 0, a: cl(S.a, 0, 15, D.a), d: cl(S.d, 0, 15, D.d), s: cl(S.s, 0, 15, D.s), r: cl(S.r, 0, 15, D.r),
     pw: cl(S.pw, 0, 4095, D.pw), pwd: cl(S.pwd, 0, 2047, 0), pws: cl(S.pws, 0, 255, 0), flt: S.flt ? 1 : 0, fmode: cl(S.fmode, 0, 7, 1) || 1,
-    fc: cl(S.fc, 0, 2047, D.fc), fcs: cl(S.fcs, -64, 64, 0), res: cl(S.res, 0, 15, 0), hr: S.hr === 0 || S.hr === false ? 0 : 1 };
+    fc: cl(S.fc, 0, 2047, D.fc), fcs: cl(S.fcs, -64, 64, 0), fld: cl(S.fld, 0, 2047, 0), flr: cl(S.flr, 0, 255, 0), res: cl(S.res, 0, 15, 0), hr: S.hr === 0 || S.hr === false ? 0 : 1 };
 };
 /* the S-DSP voice (brr: the SFC), a layer's `spc`: { smp the sample (the PCM library's number), kit (the note picks
    the sample: C2 plays smp, each semitone up the next, at its own rate), adsr (1: the chip's ADSR — a 0-15 attack,
@@ -1208,7 +1209,10 @@ class Sequencer {
     if (hw === 'c64') {   // the SID's filter: the voices whose instrument asks for it; the cutoff, resonance and mode of the newest such note
       let own = null, route = 0;
       for (const c of CH) if (c.hw === 'c64') { const vo = this.voices[c.id]; if (vo.on && vo.inst && vo.inst.sid && vo.inst.sid.flt) { route |= 1 << c.idx; if (!own || vo.trigAt > own.trigAt) own = vo; } }
-      if (own) { const F = own.inst.sid; this.sidF = { fc: Math.max(0, Math.min(2047, Math.round(F.fc + F.fcs * own.age))), res: F.res, mode: F.fmode }; }
+      if (own) {
+        const F = own.inst.sid, ph = F.fld > 0 && F.flr > 0 ? (own.age / F.flr) % 1 : 0, lfo = F.fld > 0 && F.flr > 0 ? F.fld * (ph < 0.5 ? 2 * ph : 2 - 2 * ph) : 0;
+        this.sidF = { fc: Math.max(0, Math.min(2047, Math.round(F.fc + F.fcs * own.age + lfo))), res: F.res, mode: F.fmode };
+      }
       const F = this.sidF || { fc: 1024, res: 0, mode: 1 };
       w(0xF0015, F.fc & 7); w(0xF0016, F.fc >> 3); w(0xF0017, (F.res << 4) | route); w(0xF0018, (F.mode << 4) | 15);
     }
