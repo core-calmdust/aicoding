@@ -1,7 +1,8 @@
 /* GHOST TRAIN (PC Engine): the world background (bg.c). */
 #pragma once
 #include "hw.h"
-#define NCOL 43             /* tile slots: columns (41 on screen, the one the last frame showed, one ahead) */
+#define NCOL 44             /* tile slots: columns (41 on screen, the one the last frame showed, one ahead, and the next one
+                               made early in a frame's spare time: bg_idle) */
 #define NROW 38             /* the most rows a world has (H 300): 43 · 38 slot tiles */
 #define SLOT0 256u          /* the first slot's tile number */
 #define HUDROW 60           /* the HUD's BAT rows */

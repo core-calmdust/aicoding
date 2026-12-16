@@ -119,6 +119,7 @@ u16 dim_col(u16 c) {
   return dk_g[(u8)(hi << 2 | lo >> 6) & 7] | dk_r[(lo >> 3) & 7] | dk_b[lo & 7];
 }
 static u16 H;
+extern u16 wsk_c0; void wsk_init(void);   /* (view2.c) */
 
 static void play_start1(void) { play_start(1); }
 /* a block transfer (blk_src/dst/len) from bank b at 0x8000 (for code in a bank: it must not map over itself) */
@@ -146,7 +147,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
   hud_t0 = bg_tiles_end();
   bm_tile0 = hud_t0 + 120;
-  spr_init(hud_t0 + 122);
+  wsk_c0 = (hud_t0 + 122 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
   far(5, hud_init);
   far(12, beam_init);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
@@ -197,7 +198,7 @@ int main(void) {
   snd_init();                           /* (the timer: its interrupt plays the sound) */
   IRQ_DIS = 0x01;
   __asm__ volatile("cli");
-  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = 50000; S.score = 0; S.stage = STAGE0;
+  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0;
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();
@@ -208,7 +209,7 @@ int main(void) {
       if (++S.stage >= 16) S.stage = 0;
       stage_load(S.stage); continue;
     }
-    if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = 50000; stage_load(S.stage); continue; }
+    if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = EXT1; stage_load(S.stage); continue; }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     if ((u16)(cx + XOFF - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,
                                                     the screen off meanwhile (about a third of a second; streamed a column a

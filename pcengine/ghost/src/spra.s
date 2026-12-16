@@ -3,7 +3,7 @@
 ; spr.c cell_new), and the sprite table's entry.
 ;   in: sp_p (the first SprPart: dx, dy, cell lo, cell hi, pal), sp_n, sp_x, sp_y, sp_a, sp_xf (x + w - 16)
 .section .zp.bss,"aw",@nobits
-.global sp_p, sp_n, sp_x, sp_y, sp_a, sp_xf
+.global sp_p, sp_n, sp_x, sp_y, sp_a, sp_xf, sp_k, sp_t
 sp_p: .zero 2
 sp_n: .zero 1
 sp_x: .zero 2
@@ -16,25 +16,27 @@ sp_k: .zero 2
 sp_c: .zero 2
 sp_pal: .zero 1
 sp_t: .zero 1
-sp_w: .zero 2
 .global sat_base
 sat_base: .zero 2      ; the VRAM sprite table being filled (spr.c)
 .section .text.spr_puta,"ax",@progbits
 .global spr_puta
+; (sp_x, sp_xf come biased by 32 and sp_y by 64, the sprite table's own offsets; the entries go out in one run from
+; MAWR = sat_base + sat_n · 4, set again after a cell is brought in)
 spr_puta:
   lda sp_n
-  bne .Lp_loop
+  bne 0f
   rts
+0:
+  jsr .Lp_mawr
 .Lp_loop:
-  lda sp_p
-  sta sp_w
-  lda sp_p+1
-  sta sp_w+1
+  lda sat_n
+  cmp #64
+  bcc 1f
+  rts
+1:
   ldy #0
-  lda sp_a+1
-  and #$08
-  bne .Lp_flip
-  lda (sp_w),y
+  bbs3 sp_a+1, .Lp_flip
+  lda (sp_p),y
   clc
   adc sp_x
   sta sp_ex
@@ -45,101 +47,67 @@ spr_puta:
 .Lp_flip:
   lda sp_xf
   sec
-  sbc (sp_w),y
+  sbc (sp_p),y
   sta sp_ex
   lda sp_xf+1
   sbc #0
   sta sp_ex+1
 .Lp_y:
+  ; x + 32 in [17, 351)
+  bne 2f
+  lda sp_ex
+  cmp #17
+  bcc .Lsk
+  bra 3f
+2:
+  cmp #1
+  bne .Lsk
+  lda sp_ex
+  cmp #$5F
+  bcs .Lsk
+3:
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   clc
   adc sp_y
   sta sp_ey
   lda sp_y+1
   adc #0
   sta sp_ey+1
+  ; y + 64 in [49, 303]: high 0 with low >= 49, or high 1 with low < 48
+  bne 4f
+  lda sp_ey
+  cmp #49
+  bcc .Lsk
+  bra 5f
+4:
+  cmp #1
+  bne .Lsk
+  lda sp_ey
+  cmp #48
+  bcc 5f
+.Lsk:
+  jmp .Lp_skip
+5:
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_k
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_k+1
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_pal
-  lda sp_p
-  clc
-  adc #5
-  sta sp_p
-  bcc 1f
-  inc sp_p+1
-1:
-  lda sat_n
-  cmp #64
-  bcc 2f
-  rts
-2:
-  ; x + 32 in [17, 351]
-  lda sp_ex
-  clc
-  adc #32
-  sta sp_ex
-  lda sp_ex+1
-  adc #0
-  sta sp_ex+1
-  lda sp_ex
-  sec
-  sbc #17
-  tax
-  lda sp_ex+1
-  sbc #0
-  beq 3f
-  cmp #1
-  beq .Lj1
-  jmp .Lp_skip
-.Lj1:
-  cpx #$4F
-  bcc .Lj2
-  jmp .Lp_skip
-.Lj2:
-3:
-  ; y + 64 in [49, 303]
-  lda sp_ey
-  clc
-  adc #64
-  sta sp_ey
-  lda sp_ey+1
-  adc #0
-  sta sp_ey+1
-  lda sp_ey
-  sec
-  sbc #49
-  tax
-  lda sp_ey+1
-  sbc #0
-  beq .Lj3
-  jmp .Lp_skip
-.Lj3:
-  cpx #255
-  bne .Lj4
-  jmp .Lp_skip
-.Lj4:
   ; the cell's slot: hof(k) = lo ^ h ^ (h << 3) ^ (h << 5)
   lda sp_k+1
+  asl a
+  asl a
+  asl a
   sta sp_t
   asl a
   asl a
-  asl a
   eor sp_t
-  sta sp_t
-  lda sp_k+1
-  asl a
-  asl a
-  asl a
-  asl a
-  asl a
-  eor sp_t
+  eor sp_k+1
   eor sp_k
   tax
 .Lp_find:
@@ -151,11 +119,11 @@ spr_puta:
   tay
   lda slot_key,y
   cmp sp_k
-  bne 4f
+  bne 6f
   lda slot_key+1,y
   cmp sp_k+1
   beq .Lp_hit
-4:
+6:
   inx
   bra .Lp_find
 .Lp_hit:
@@ -168,7 +136,6 @@ spr_puta:
   tya
   cmp sc_nt
   bcs 7f
-  clc
   adc sc_c0
   sta sp_c
   lda sc_c0+1
@@ -176,13 +143,11 @@ spr_puta:
   sta sp_c+1
   bra .Lp_put
 7:
-  sec
   sbc sc_nt
   clc
   adc sc_r0
   sta sp_c
-  lda #0
-  sta sp_c+1
+  stz sp_c+1
   bra .Lp_put
 .Lp_miss:
   lda sp_k
@@ -192,26 +157,10 @@ spr_puta:
   stx sp_c+1
   and sp_c+1
   cmp #$FF
-  beq .Lp_skip
+  beq .Lp_skip     ; (no room: cell_new gave up before it touched VRAM)
+  jsr .Lp_mawr
 .Lp_put:
-  ; the entry, straight into the hidden VRAM sprite table: MAWR = sat_base + sat_n · 4
-  lda sat_n
-  asl a
-  asl a
-  clc
-  adc sat_base
-  tax
-  lda sat_base+1
-  adc #0
-  tay
-  lda #0
-  sta vdc_ar
-  sta $0000
-  stx $0002
-  sty $0003
-  lda #2
-  sta vdc_ar
-  sta $0000
+  ; the entry (VWR selected, MAWR at it)
   lda sp_ey
   sta $0002
   lda sp_ey+1
@@ -233,10 +182,37 @@ spr_puta:
   sta $0003
   inc sat_n
 .Lp_skip:
+  lda sp_p
+  clc
+  adc #5
+  sta sp_p
+  bcc 8f
+  inc sp_p+1
+8:
   dec sp_n
-  beq 5f
+  beq 9f
   jmp .Lp_loop
-5:
+9:
+  rts
+
+; MAWR = sat_base + sat_n · 4, then VWR selected
+.Lp_mawr:
+  lda sat_n
+  asl a
+  asl a
+  clc
+  adc sat_base
+  tax
+  lda sat_base+1
+  adc #0
+  tay
+  stz vdc_ar
+  st0 #0
+  stx $0002
+  sty $0003
+  lda #2
+  sta vdc_ar
+  st0 #2
   rts
 
 ; ---- spr_raw (spr.c): a cell put up directly. in: sr_c (VRAM cell), sr_x, sr_y (screen), sr_a (attributes | palette)
@@ -327,5 +303,132 @@ spr_rawa:
   lda sr_a+1
   sta $0003
   inc sat_n
+9:
+  rts
+
+; ---- the wheels' sparks (view2.c wheel_sparks), in its bank 13: ten 1-2 px dots from a phase of the table, each the
+; reserved cell of its age (wsk_c0 + kind) — one run of sprite-table entries from MAWR = sat_base + sat_n · 4.
+;   in: sp_p (the phase's 10 × (dx, dy) s8; dx -128: none), sp_x / sp_y (the cart's x + 32, y + 64), sp_a (attributes |
+;       palette), sp_k (the first spark cell), sp_t (the first particle's age)
+.section .rom_bank13,"ax",@progbits
+.global wsk_puta
+WSK_AGE: .byte 0, 0, 1, 2, 2, 3, 3, 3, 4, 4      ; (age → its cell: 2 px white, 2 px light, light, mid, dim)
+wsk_puta:
+  jsr .Lp_mawr
+  ldy #0
+  stz sp_n                  ; (the particle: i = n mod 5)
+  lda sp_t
+  sta sp_pal
+.Lw_loop:
+  lda sat_n
+  cmp #64
+  bcc 1f
+  rts
+1:
+  lda (sp_p),y
+  cmp #$80
+  bne .Lw_x
+  jmp .Lw_next
+.Lw_x:
+  sta sp_c                  ; (dx)
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_c
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  bne 3f
+  lda sp_ex
+  cmp #17
+  bcc .Lw_next
+  bra 4f
+3:
+  cmp #1
+  bne .Lw_next
+  lda sp_ex
+  cmp #$5F
+  bcs .Lw_next
+4:
+  iny
+  lda (sp_p),y
+  dey
+  sta sp_c
+  clc
+  adc sp_y
+  sta sp_ey
+  lda sp_c
+  and #$80
+  beq 5f
+  lda #$FF
+5:
+  adc sp_y+1
+  sta sp_ey+1
+  bne 6f
+  lda sp_ey
+  cmp #49
+  bcc .Lw_next
+  bra 7f
+6:
+  cmp #1
+  bne .Lw_next
+  lda sp_ey
+  cmp #48
+  bcs .Lw_next
+7:
+  ; its cell: sp_k + WSK_AGE[age]
+  ldx sp_pal                ; (the age)
+  lda WSK_AGE,x
+  clc
+  adc sp_k
+  sta sp_c
+  lda sp_k+1
+  adc #0
+  sta sp_c+1
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  asl a
+  sta $0002
+  lda sp_c+1
+  rol a
+  sta $0003
+  lda sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  inc sat_n
+.Lw_next:
+  iny
+  iny
+  ; the next particle's age: + 2 (mod 10), back to the first's at the second wheel
+  inc sp_n
+  lda sp_n
+  cmp #10
+  bcs 9f
+  cmp #5
+  bne 8f
+  lda sp_t
+  sta sp_pal
+  jmp .Lw_loop
+8:
+  lda sp_pal
+  clc
+  adc #2
+  cmp #10
+  bcc 0f
+  sbc #10
+0:
+  sta sp_pal
+  jmp .Lw_loop
 9:
   rts

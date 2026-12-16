@@ -92,5 +92,17 @@ const base = pers(s), v0 = vols(s);
   ok.push([`PCE pan line: the balance sweeps left to right (${bal[20].toString(16)} → ${bal[100].toString(16)} → ${bal[180].toString(16)})`, bal[20] === 0xF0 && bal[100] === 0xFF && bal[180] === 0x0F]);
   ok.push(['mono hardware: no pan line (autoFits)', !CS.autoFits('pan', 'P1') && CS.autoFits('pan', 'G1') && CS.autoFits('pan', 'H1')]);
 }
+// the master fader: a gain on the whole mix (the renderer: WAV, video, the preview), the VGM's volume field, kept tidy
+{
+  const m = CS.clone(p); const C = CS.compile(m, m.songs[0]);
+  const peak = mv => { if (mv == null) delete m.master; else m.master = mv; const r = new CS.Renderer(44100, 1024); r.setProject(m); const o = r.renderSong(C, 2); let k = 0; for (const x of o) k = Math.max(k, Math.abs(x)); return k; };
+  const a = peak(null), b = peak(50), z = peak(0);
+  ok.push([`master: 50 % halves the level (${a.toFixed(3)} → ${b.toFixed(3)}), 0 is silent`, near(b, a / 2, a * 0.02) && z === 0]);
+  const g = CS.normalize(CS.clone(CS.newProject('gb'))); g.songs[0].tracks.G1 = { notes: [{ t: 0, d: 30, p: 69, v: 127, i: 0 }] }; g.songs[0].len = 60;
+  const v1 = CS.vgm.render(g, g.songs[0]); g.master = 200; const v2 = CS.vgm.render(g, g.songs[0]); g.master = 50; const v3 = CS.vgm.render(g, g.songs[0]);
+  ok.push([`VGM: the master as the volume modifier (${v1[0x7C]}, ${v2[0x7C]}, ${(v3[0x7C] << 24) >> 24})`, v1[0x7C] === 0 && v2[0x7C] === 32 && ((v3[0x7C] << 24) >> 24) === -32]);
+  const n = CS.normalize(Object.assign(CS.clone(p), { master: 999 })), u = CS.normalize(Object.assign(CS.clone(p), { master: 100 }));
+  ok.push([`normalize: master kept in 0-${CS.MASTER_MAX}, 100 not stored (${n.master}, ${u.master})`, n.master === CS.MASTER_MAX && u.master === undefined]);
+}
 let fail = 0; for (const [n, v] of ok) { if (!v) fail++; console.log(v ? 'ok  ' : 'FAIL', n); }
 process.exit(fail ? 1 : 0);

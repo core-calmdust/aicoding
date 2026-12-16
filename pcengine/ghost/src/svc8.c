@@ -7,8 +7,6 @@
 #define TABSEC __attribute__((section(".rom_bank8.rodata")))
 #include "fxmath.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
-#define EXT1 50000UL
-#define EXTN 200000UL
 static void pop_add_(s32 x, s32 y, u8 t, u8 c, const char *s);
 extern s32 a_x, a_y; extern u16 a_n; extern u8 a_t, a_c; extern const char *a_s;
 /* ---------------- score, words, sparks ---------------- */
@@ -16,7 +14,7 @@ static void add_score_(u16 n, s32 x, s32 y, u8 c) {
   S.score += n;
   if (x != 0x7FFFFFFF) { char b[8]; u8 i = 7; b[7] = 0; u16 v = n; do { b[--i] = '0' + v % 10; v /= 10; } while (v); pop_add_(x, y, 50, c, b + i); }
   if (S.score >= S.next_life) {
-    S.lives++; S.next_life += S.next_life == EXT1 ? EXTN - EXT1 : EXTN; sfx(SFX_ONEUP);
+    S.lives++; S.next_life = ext_next(S.next_life); sfx(SFX_ONEUP);
     pop_add_(cam_x + ((s32)160 << FX), cam_y + ((s32)90 << FX), 80, HC_M, "1UP!");
   }
 }
@@ -27,7 +25,7 @@ static void sparks_(s32 x, s32 y, u8 n, u8 c) {
   for (u8 i = 0, j = 0; i < n && j < MAXFX; j++) {
     Spark *f = &fx[j]; if (f->t) continue;
     u8 a = a0 + (u8)ac;
-    f->x = x; f->y = y; f->vx = (s16)(muls16(cos8(a), 333) >> 8); f->vy = (s16)(muls16(sin8(a), 333) >> 8) - 128;
+    f->x = PX(x); f->xf = (u8)(x >> 8); f->y = PX(y); f->yf = (u8)(y >> 8); f->vx = (s16)(muls16(cos8(a), 333) >> 8); f->vy = (s16)(muls16(sin8(a), 333) >> 8) - 128;
     f->t = 18 + m3 * 4; f->c = c; i++; ac += st; if (++m3 == 3) m3 = 0;
   }
 }

@@ -9,19 +9,18 @@ void marks_init(void);   /* view2.c (bank 13) */
 #define TABSEC __attribute__((section(".rom_bank3.rodata")))
 #include "fxmath.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
-#define EXT1 50000UL
-#define EXTN 200000UL
 
 /* game.js GH: catch frames, points, hit radius */
 static const u8 ITEM_PTS_K[4] = { 0, 0, 5, 10 };   /* candy 500, apple 1000 (×100) */
 /* ---------------- the light ---------------- */
 void lamp(void) {
   u8 a = (u8)((S.aim + 128) >> 8);
-  lamp_x = PX(C.x) + 3 + (s16)((cos8(a) * 10) >> 8);
-  lamp_y = PX(C.y) - 18 + (s16)((sin8(a) * 10) >> 8);
-  u16 b = S.bat >> 8;                                         /* 0 .. 100 */
-  beam_len = 40 + (s16)((b * 230) >> 8);                       /* 40 + bat × 0.9 */
-  beam_half = (u16)(10 * 182) + (u16)((b * 3728) >> 8);        /* (10 + bat × 0.08)° in 8.8 byte-turns */
+  s16 c = cos8(a), s = sin8(a); c = (c << 3) + c + c; s = (s << 3) + s + s;   /* (× 10) */
+  lamp_x = PX(C.x) + 3 + (c >> 8);
+  lamp_y = PX(C.y) - 18 + (s >> 8);
+  u8 b = (u8)(S.bat >> 8);                                     /* 0 .. 100 */
+  beam_len = 40 + (s16)(mulu8(b, 230) >> 8);                   /* 40 + bat × 0.9 */
+  beam_half = (u16)(10 * 182) + (mulu8(b, 233) >> 4);          /* (10 + bat × 0.08)° in 8.8 byte-turns (3728 / 256 = 233 / 16) */
 }
 
 #define AIM_U (s16)(-0.72 * 40.743665 * 256)
@@ -31,11 +30,16 @@ void lamp(void) {
 
 static void add_score32(u32 n) {   /* the station's tally: no words */
   S.score += n;
-  while (S.score >= S.next_life) { S.lives++; S.next_life += S.next_life == EXT1 ? EXTN - EXT1 : EXTN; sfx(SFX_ONEUP); }
+  while (S.score >= S.next_life) { S.lives++; S.next_life = ext_next(S.next_life); sfx(SFX_ONEUP); }
 }
 
 static void step_fx(void) {
-  for (Spark *f = fx; f < fx + MAXFX; f++) { if (!f->t) continue; f->x += (s32)f->vx << 8; f->y += (s32)f->vy << 8; f->vy += 15; f->t--; }
+  for (Spark *f = fx; f < fx + MAXFX; f++) {
+    if (!f->t) continue;
+    u16 a = (u16)f->xf + (u8)f->vx; f->xf = (u8)a; f->x += (s8)(f->vx >> 8) + (u8)(a >> 8);
+    a = (u16)f->yf + (u8)f->vy; f->yf = (u8)a; f->y += (s8)(f->vy >> 8) + (u8)(a >> 8);
+    f->vy += 15; f->t--;
+  }
   for (Pop *p = pops; p < pops + MAXPOP; p++) { if (!p->t) continue; if (--p->t > 25) p->y -= V(0.4); }
   if (S.shake) S.shake--;
 }
@@ -104,7 +108,9 @@ static void step_play(void) {
   if (on && !S.lit) S.chain = 0;
   S.lit = on;
   if (on) {
-    u16 dr = S.bonus ? 128 : S.gm == 1 ? 54 : (u16)((77UL * (F(1) + (u16)(S.round - 1) * F(0.1))) >> 12);
+    static u8 dr_r = 255; static u16 dr_n;   /* (the drain by loop: made once a loop) */
+    if (dr_r != S.round) { dr_r = S.round; dr_n = (u16)((77UL * (F(1) + (u16)(S.round - 1) * F(0.1))) >> 12); }
+    u16 dr = S.bonus ? 128 : S.gm == 1 ? 54 : dr_n;
     S.bat = S.bat > dr ? S.bat - dr : 0; S.lit_t++;
     if (!S.bat) sfx(SFX_DUD);
     if (S.lit_t % 20 == 0) sfx(SFX_HUM);

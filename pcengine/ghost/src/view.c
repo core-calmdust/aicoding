@@ -13,7 +13,7 @@ static const u8 FONT[] __attribute__((section(".rom_bank4.rodata"))) = {
 #include "../build/font.inc"
 };
 static s16 cx, cy;          /* the camera, whole px */
-s16 vw_cx, vw_cy; void shots_draw(void); void marks_draw(void);   /* view2.c (bank 13) */
+s16 vw_cx, vw_cy; void shots_draw(void); void marks_draw(void); extern s16 wsk_x, wsk_y; void wheel_sparks(void);   /* view2.c (bank 13) */
 #define SX(x) (PX((x) + FX_HALF) - cx)
 #define SY(y) (PX((y) + FX_HALF) - cy + PY)
 
@@ -116,6 +116,9 @@ static void draw_ghost(Ghost *g) {
 }
 
 /* ---------------- the cart ---------------- */
+#ifndef WSK_MAX
+#define WSK_MAX 72
+#endif
 static void draw_cart(void) {
   s16 x = SX(C.x), y = SY(C.y);
   if (S.mode == M_DYING && !S.why && y > PY + PH + 30) return;
@@ -123,6 +126,8 @@ static void draw_cart(void) {
   u8 air = C.rail < 0, bl = blink_at(frame);
   u8 id = S.mode == M_DYING ? SP_LUMI_OUCH : air ? (bl ? SP_LUMI_JUMP_BLINK : SP_LUMI_JUMP) : bl ? SP_LUMI_BLINK : SP_LUMI;
   s16 bob = ((frame >> 3) & 1) && !air && C.vx > V(2) ? 1 : 0;
+  if (!air && S.mode == M_PLAY && (C.vx > V(2.25) || ((pad & P_L) && C.vx > V(1.3)))) { if (spent() < WSK_MAX) { wsk_x = x; wsk_y = y; far(13, wheel_sparks); } }   /* (racing or braking hard; in front: view2.c.
+                                                                                                    Left out of a frame already late: they flicker anyway) */
   y -= 7;
   spr_put(id, x - 15, y - 21 - air + bob, SA_FRONT);
   spr_put(((frame >> 2) & 1) && !air ? SP_CART1 : SP_CART0, x - 16, y - 7, SA_FRONT);
@@ -144,7 +149,7 @@ void view_draw(void) {
     if (shown != v) { for (u8 k = 0; k < 2; k++) spr_forget(0x8000 | (8 << 3) | k); shown = v; }
     words(8, b, v >= 10 ? 3 : 2, HC_M, SX(C.x), SY(C.y) - 44);
   }
-  for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(SX(f->x), SY(f->y), f->t > 8 ? f->c : HC_7); }
+  for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(f->x + (f->xf >> 7) - cx, f->y + (f->yf >> 7) - cy + PY, f->t > 8 ? f->c : HC_7); }   /* (rounded) */
   vw_cx = cx; vw_cy = cy; far(13, shots_draw);
   draw_cart();
   for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) draw_ghost(g);
