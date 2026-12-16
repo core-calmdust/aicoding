@@ -8,7 +8,8 @@
 #include "spr.h"
 #include "play.h"
 #include "snd.h"
-#include "../build/data.h"
+#include "../build/dataaddr.h"
+extern u8 desc_n; extern LevelDesc cur_ld; extern WorldDesc cur_wd; void desc_get(void);   /* desc.c (bank 15) */
 #include "../build/defs.h"
 #define CLRSEC
 #include "../build/clear.h"
@@ -121,12 +122,15 @@ static u16 H;
 
 static void play_start1(void) { play_start(1); }
 static void stage_load(u8 n) {
-  const LevelDesc *ld = &LEVEL[n]; const WorldDesc *w = &WORLD[ld->world];
+  desc_n = n; far(15, desc_get); const LevelDesc *ld = &cur_ld; const WorldDesc *w = &cur_wd;
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
+  *(volatile u8 *)(0xFFF0 + ld->page) = 0;                  /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
   u8 m4 = get4();
   set4(ld->lvl_b); blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_copy();
   set4(m4);
-  bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b; st_bank = ST_TILES_BANK;
+  bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
+  bg_st_tb = ST_TILES_BANK; bg_pc_n = w->pc_n; bg_pc_tb = w->pc_tb; bg_pc_mb = w->pc_mb;
+  for (u8 i = 0; i < NPC; i++) { bg_pc_c0[i] = w->pc_c0[i]; bg_pc_w[i] = w->pc_w[i]; bg_pc_r0[i] = w->pc_r0[i]; bg_pc_nr[i] = w->pc_nr[i]; bg_pc_o[i] = w->pc_o[i]; }
   bg_st_b = ld->st_b; bg_st_o = ld->st_o; bg_st_c0 = ld->st_c0; bg_st_n = ld->st_n; bg_st_r0 = ld->st_r0; bg_st_nr = ld->st_nr;
   cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
   lvx = (const u8 *)ld->lvx;

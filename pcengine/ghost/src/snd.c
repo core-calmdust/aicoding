@@ -1,7 +1,7 @@
 /* GHOST TRAIN (PC Engine): music and sound effects. The driver (sndrv.s) runs from the timer interrupt; these ask it. */
 #include "snd.h"
 #include "game.h"
-#include "../build/data.h"
+#include "../build/dataaddr.h"
 extern u8 snd_q[4], snd_qn, snd_req, snd_pause, snd_mb;
 void snd_reset(void);
 void sfx(u8 id) { __asm__ volatile("sei"); if (snd_qn < 4) snd_q[snd_qn++] = id; __asm__ volatile("cli"); }
