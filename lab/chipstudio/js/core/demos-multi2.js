@@ -1,23 +1,18 @@
-/* BIT8YTE — more demos for the stack (CS.DEMOS.multi, after js/core/demos-multi.js). Electronica as the other demos
-   (こあ 2026-12-16): patterns more than melodies, no long held tones, no metal, no bare FM; a hard synth arpeggiator is
-   welcome; the Radix-like song stays moist and mid-tempo. Written to Parallel Rooms' level (こあ「あのレベルの極めて高度な
-   もの」): each song has a sung theme with slides and a late vibrato, doubled by another machine a few cents apart, echoed
-   or answered by a third, a harmony when it returns; chords voiced (3rd, 7th, 9th) and spun at 60 Hz; cells of five and
-   seven 16ths drifting against each other; every part with its own set of voices; fills, crashes and a break.
-     FC × 2      TWIN RELAY      glitch electro, A minor, ≈ 138 BPM: two Famicoms, one with the VRC6 and one with the FDS.
-                                 The VRC6 sings the theme with a pulse-width sweep, the other machine's pulse doubles it
-                                 an octave down, the VRC6's second pulse echoes it (at the return the relay comes back
-                                 there and a third below takes over); the FDS a hard arpeggiator, the saw an acid bass, a
-                                 kick in three layers (DPCM, a pulse click, a triangle drop), the second triangle's toms.
-     PCE × 2     SLOW MERIDIAN   Radix-like, D♭, ≈ 106 BPM half-time: twelve wave channels, the first machine left of
-                                 centre, the second right of it. A tremolo EP over both, the theme left and its chorus
-                                 right (at the return a canon a bar later, and a sixth below), glass arpeggios, a pad
-                                 that morphs from saw to sine in the hollow, a two-step return.
-     FC+GB+MSX   CROSS SIGNAL    IDM, E minor, ≈ 138 BPM: one arpeggio hopping from machine to machine note by note
-                                 (the N163, the GB's pulse left, the SCC, the 2A03, the PSG, the GB's pulse right); the
-                                 N163's voice sings the theme, the GB's wave doubles it, the PSG echoes it (at the
-                                 return a third below); vocal chops, the SCC's bass and gate, a broken beat over three chips.
-   Written with the tools of js/core/demos.js (CS.demoSong) and js/core/demos-fc.js (CS.demoPat, CS.demoKick). */
+/* BIT8YTE — more demos for the stack (CS.DEMOS.multi, after js/core/demos-multi.js), in the line of Saitone and
+   toriena (こあ 2026-12-16: electronica, not game music). Taken from こあ's own edits (Micro Signal, Copper Rain): straight
+   16ths, harmony that moves slowly, short bright sparkle high up, waves that are jagged or change every frame,
+   envelopes that stutter inside the note, a tight bass jumping octaves; every part its own set of voices.
+     GB × 2       POCKET STATIC   chiptune electronica, F♯ minor, 150 BPM: two Game Boys, LSDJ-like — a wave kick, a
+                                  pulse hook that bounces and flutters, its echo ping-ponging on the other machine,
+                                  chords spun at 60 Hz, glitter cells of five and seven 16ths, stutter breaks, a
+                                  double-time Overload.
+     FC + PCE     SUGAR TILES     glitch pop, D minor / F, 128 BPM: the PC Engine's jagged cut stabs, pings and grains,
+                                  a sine bass; the VRC6 a toy lead (its echo on the 2A03) and tiles stepping through
+                                  its eight duties; the saw's zaps; a kick on the wave, the triangle and the DPCM.
+     FC+GB+SCC    CLOUD LATTICE   IDM, C♯ minor, ≈ 138 BPM: the SCC's tiles morphing every frame, glass and a slap
+                                  bass; the N163's vocal chops and a sung hook (its echo on the GB's wave, at the return
+                                  a third below on the 2A03), GB glitter ping-ponging left and right, a broken beat.
+   Written with the tools of js/core/demos.js (CS.demoSong, CS.demoCell) and js/core/demos-fc.js (CS.demoPat). */
 (function (G) {
 'use strict';
 const CS = G.CS || (G.CS = {});
@@ -28,394 +23,345 @@ function eset(list) { const I = [], K = {}; for (const [key, o] of list) { K[key
 const SIN = x => Math.sin(2 * Math.PI * x);
 const norm = f => { let m = 0; for (let i = 0; i < 64; i++) m = Math.max(m, Math.abs(f(i / 64))); return x => f(x) / (m || 1); };
 const wave = (n, top, f) => { const g = norm(f); return Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + top / 2 * g(i / n))))); };
-const pcw = f => wave(32, 31, f), scw = f => wave(32, 255, f), nw = f => wave(32, 15, f), gbw = f => wave(32, 15, f), fdw = f => wave(64, 63, f);
+const pcw = f => wave(32, 31, f), scw = f => wave(32, 255, f), nw = f => wave(32, 15, f), gbw = f => wave(32, 15, f);
 const resSaw = (K, q) => x => { let s = 0; for (let k = 1; k <= K; k++) s += SIN(k * x) / k * (k === K ? q : 1); return s; };
-const SAWF = x => 1 - 2 * x, SQF = x => (x < 0.5 ? 1 : -1);
-// a late vibrato (the pitch macro adds up to nothing over a cycle)
+// a jagged wave: a shape with a seeded jitter (the grit of こあ's cut stab), the same every time it is made
+const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const jag = (n, top, f, amt, seed) => { const r = rng(seed), g = norm(f); return Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + top / 2 * (g(i / n) * (1 - amt) + (r() * 2 - 1) * amt))))); };
 const vib = (wait, depth) => { const d = depth || 1, c = [2, 2, 1, -1, -2, -2, -2, -2, -1, 1, 2, 2].map(x => x * d); return M(Array(wait).fill(0).concat(c), wait); };
 const project = (title, I, song, units, samples) => ({ v: 1, av: 2, hw: 'multi', title, author: 'BIT8YTE', copyright: '', chips: {}, insts: I, samples: samples || [], songs: [song], units });
 const note = (S, id, at, p, v, i, l, pan, fx) => S.add(id, at, { s: 0, l: l || 1, ps: [p], v, slur: false, port: 0, gate: 1, pan: pan == null ? null : pan, fx }, { i });
-// the chord's colour: its 3rd, 7th (a 6th chord's 6th; a triad or sus a flat 7th) and 9th over the root at or above lo
+// the chord's colour (3rd, 7th — a 6th chord's 6th, a sus or triad a flat 7th — and 9th) over the root at or above lo
 const colour = (S, b, h, lo) => { const c = chordOf(S.chordAt(b, h)); let r = c.pc; while (r < lo) r += 12; const sev = c.iv[3] != null && c.iv[3] < 12 ? c.iv[3] : 10; return [r + c.iv[1], r + sev, r + 14]; };
-// a grid of voiced chords on one channel (X accent, x hit, - held on): with a chord instrument (cspd 1) spun at 60 Hz
+// a grid of voiced chords (X accent, x hit, - held on) on one channel: a chord instrument spins it (cspd)
 const voiced = (S, id, b, grid, o) => {
   const g = grid.replace(/\s+/g, '');
   for (let k = 0; k < 16; k++) {
     if (g[k] !== 'X' && g[k] !== 'x') continue;
     let l = 1; while (k + l < 16 && g[k + l] === '-') l++;
-    S.add(id, b * 16 + k, { s: 0, l, ps: colour(S, b, k >= 8, o.lo || 62), v: (g[k] === 'X' ? o.acc : o.v) * (o.fade || 1), slur: false, port: 0, gate: o.gate || 0.85, pan: o.pan == null ? null : o.pan }, { i: o.i });
+    S.add(id, b * 16 + k, { s: 0, l, ps: colour(S, b, k >= 8, o.lo || 62), v: (g[k] === 'X' ? o.acc : o.v) * (o.fade || 1), slur: false, port: 0, gate: o.gate || 1, pan: o.pan == null ? null : o.pan, fx: o.fx }, { i: o.i });
   }
 };
-// the same grid spread over several channels, a voice each
-const spread = (S, ids, b, grid, o) => {
-  const g = grid.replace(/\s+/g, '');
-  for (let k = 0; k < 16; k++) {
-    if (g[k] !== 'X' && g[k] !== 'x') continue;
-    let l = 1; while (k + l < 16 && g[k + l] === '-') l++;
-    const ps = colour(S, b, k >= 8, o.lo || 58);
-    ids.forEach((id, j) => note(S, id, b * 16 + k, ps[j % 3], (g[k] === 'X' ? o.acc : o.v) * (o.fade || 1), o.i, l, o.pans ? o.pans[j] : null));
-  }
-};
+const panAll = (S, id, f) => { for (const e of S.raw[id] || []) if (e.pan == null) e.pan = f(e); };
 
 /* =====================================================================================================================
-   1. TWIN RELAY — FC × 2: the first with the VRC6, the second with the FDS. Glitch electro, A minor, swung 16ths ≈ 138 BPM.
+   1. POCKET STATIC — GB × 2. Chiptune electronica in toriena's line, F♯ minor, straight 16ths at 150 BPM.
+   The first machine: the hook (G1), the chords (G2, left), the wave kick (GW), the hats (GN).
+   The second: the hook's echo ping-ponging (G1_2), glitter cells (G2_2, right), the bass (GW_2), snares and glitches (GN_2).
    ===================================================================================================================== */
-function twinRelay() {
-  const TRI = Array(8).fill(1).concat(Array(16).fill(7), Array(8).fill(1));
+function pocketStatic() {
   const { I, K } = eset([
-    ['DK', { name: 'DPCM kit', layers: [Ly({ vol: M([0]) })] }],
-    // the VRC6's lead: the width sweeps from square to thin and back while the note sings, the vibrato comes late
-    ['LEAD', { kind: 'vpulse', name: 'Sweep lead', layers: [
-      Ly({ name: 'Sing', vol: M([10, 12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 15), duty: M([7, 7, 6, 5, 4, 3, 2, 2, 3, 4, 5, 6], 2), pit: vib(22, 1) }),
-      Ly({ from: 116, name: 'Lift', vol: M([13, 14, 14, 14, 13, 13, 12, 12, 12, 11, 11, 10, 10, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 14), duty: M([5, 6, 7, 6, 5, 4, 3, 2, 2, 3, 4], 3), pit: vib(18, 1) }),
+    // the hook: a pluck that flutters back up once before it fades, the width bouncing, a late quick vibrato
+    ['HOOK', { kind: 'pulse', name: 'Bounce hook', layers: [
+      Ly({ name: 'Bounce', vol: M([15, 12, 14, 12, 11, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 10), duty: M([2, 2, 1, 1, 2, 2, 1, 1, 2], 1), pit: vib(10, 1) }),
+      Ly({ from: 118, name: 'Bite', vol: M([15, 15, 13, 15, 13, 12, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 11), duty: M([3, 2, 2, 1, 1, 2], 2), arp: M([12, 0]), pit: vib(8, 1) }),
     ] }],
-    ['ECHO', { kind: 'vpulse', name: 'Lead echo', layers: [Ly({ vol: M([8, 9, 9, 9, 8, 8, 8, 7, 7, 6, 6, 5, 4, 3, 2, 1, 0], -1, 10), duty: M([3, 3, 2, 2, 1, 1, 2, 3], 2), pit: vib(24, 1) })] }],
-    // the relay: a pluck whose width opens in the note (a little wah), the accent rings longer
-    ['CELL', { kind: 'vpulse', name: 'Relay cell', layers: [
-      Ly({ name: 'Tick', vol: M([14, 13, 11, 9, 7, 5, 3, 1, 0]), duty: M([1, 2, 3, 4, 5, 6, 7]) }),
-      Ly({ from: 112, name: 'Ring', vol: M([15, 14, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([0, 1, 2, 3, 4, 5, 6, 7]) }),
+    ['ECHO', { kind: 'pulse', name: 'Ping-pong echo', layers: [Ly({ vol: M([9, 7, 8, 7, 6, 6, 5, 5, 4, 3, 2, 1, 0], -1, 7), duty: M([1, 1, 0]), pit: vib(12, 1) })] }],
+    ['RUN', { kind: 'pulse', name: 'Run', layers: [Ly({ vol: M([14, 11, 12, 9, 7, 5, 3, 1, 0]), duty: M([2, 1, 0, 1]) })] }],
+    // chords spun at 60 Hz, the envelope stuttering (a flam inside every stab)
+    ['SPIN', { kind: 'pulse', name: '60 Hz chord', layers: [Ly({ vol: M([13, 11, 6, 12, 10, 8, 9, 7, 5, 6, 4, 2, 3, 1, 0]), duty: M([2, 2, 1, 1], 0), cspd: 1, cdir: 2 })] }],
+    ['GLIT', { kind: 'pulse', name: 'Glitter', layers: [Ly({ vol: M([12, 5, 9, 4, 7, 3, 4, 1, 2, 0]), duty: M([0, 1, 2, 3], 0) })] }],
+    ['KICK', { kind: 'gbwave', name: 'Wave kick', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 11, 11, 7, 7, 4, 0]), nw: [gbw(x => SIN(x) + 0.15 * SIN(2 * x))], pit: M([160, -64, -40, -32, -24, -20, -16, -12, -12, -8]) })] }],
+    ['BASS', { kind: 'gbwave', name: 'Square bass', layers: [
+      Ly({ name: 'Pluck', vol: M([15, 15, 15, 15, 11, 11, 11, 7, 7, 4, 0]), nw: [gbw(x => (x < 0.3 ? 1 : -1) + 0.3 * SIN(x))] }),
+      Ly({ from: 116, name: 'Punch', vol: M([15, 15, 15, 15, 15, 11, 11, 11, 7, 7, 4, 0]), nw: [gbw(x => (x < 0.45 ? 1 : -1) + 0.25 * SIN(2 * x))], pit: M([48, -16, -16, -16]) }),
     ] }],
-    ['GATE', { kind: 'vpulse', name: 'Gate chop', layers: [Ly({ vol: M([13, 12, 10, 7, 4, 0]) })] }],
-    ['ACID', { kind: 'saw', name: 'Acid saw', layers: [
-      Ly({ name: 'Pluck', vol: M([15, 14, 12, 11, 10, 9, 8, 8, 7, 0]) }),
-      Ly({ from: 116, name: 'Slide', vol: M([15, 15, 14, 13, 12, 11, 10, 9, 0]), pit: M([-48, 16, 16, 16, 0]) }),
-    ] }],
-    // the FDS arpeggiator: a gated saw, a square, a growl on the accents (a 1:1 modulator: whole ratios, no metal)
-    ['ARP', { kind: 'fds', name: 'FDS arp', layers: [
-      Ly({ name: 'Saw', vol: M([15, 15, 13, 11, 8, 4, 0]), curve: 0.5, fdsw: [fdw(SAWF)] }),
-      Ly({ from: 100, name: 'Square', vol: M([15, 15, 14, 12, 9, 5, 0]), curve: 0.5, fdsw: [fdw(SQF)] }),
-      Ly({ from: 118, name: 'Growl', vol: M([15, 15, 15, 14, 12, 10, 7, 3, 0]), curve: 0.5, fdsw: [fdw(SAWF)], fmod: { tab: TRI.slice(), depth: 30, rate: 16, rel: true, delay: 0 } }),
-    ] }],
-    // the 2A03s
-    ['CLICK', { kind: 'pulse', name: 'Kick click', layers: [Ly({ vol: M([15, 13, 9, 5, 2, 0]), duty: M([2, 1, 0]), pit: M([0, -112, -112, -112, -112]) })] }],
-    ['SPIN', { kind: 'pulse', name: '60 Hz chord', layers: [Ly({ vol: M([12, 12, 11, 11, 10, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([2, 2, 1, 1, 2, 2, 1, 1, 0], 4), cspd: 1, cdir: 2 })] }],
-    ['DOUBLE', { kind: 'pulse', name: 'Octave double', layers: [Ly({ vol: M([10, 11, 11, 11, 10, 10, 10, 9, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 12), duty: M([2, 2, 1]), pit: vib(24, 1) })] }],
-    ['HARM', { kind: 'pulse', name: 'Third below', layers: [Ly({ vol: M([9, 10, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], -1, 12), duty: M([1]), pit: vib(26, 1) })] }],
-    ['CELL7', { kind: 'pulse', name: 'Seven cell', layers: [Ly({ vol: M([13, 12, 10, 8, 6, 4, 2, 0]), duty: M([0, 1, 2, 2]) })] }],
-    ['ANS', { kind: 'pulse', name: 'Answer', layers: [Ly({ vol: M([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([1, 0]) })] }],
-    ['KICK', { kind: 'tri', name: 'Kick drop', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 0]), pit: M([128, -48, -48, -40, -36, -32, -28]) })] }],
-    ['SUB', { kind: 'tri', name: 'Sub', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 15, 15, 0]) })] }],
-    ['TOM', { kind: 'tri', name: 'Tom', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 15, 0]), pit: M([32, -6, -6, -6, -8, -8, -10, -10]) })] }],
-    ['HAT', { kind: 'noise', name: 'Hat', layers: [Ly({ vol: M([8, 4, 2, 0]) })] }],
-    ['OHAT', { kind: 'noise', name: 'Open hat', layers: [Ly({ vol: M([8, 8, 7, 6, 5, 4, 3, 2, 1, 0]) })] }],
-    ['CLAP', { kind: 'noise', name: 'Clap', layers: [Ly({ vol: M([12, 3, 11, 3, 11, 9, 7, 5, 4, 3, 2, 1, 0]) })] }],
-    ['ROLL', { kind: 'noise', name: 'Roll', layers: [Ly({ vol: M([12, 6, 3, 0]) })] }],
-    ['CRASH', { kind: 'noise', name: 'Crash', layers: [Ly({ vol: M([13, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
+    ['WLEAD', { kind: 'gbwave', name: 'Wave lead', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 11, 11, 11, 11, 7, 7, 7, 4, 4, 0], -1, 9), nw: [gbw(x => SIN(x) + 0.5 * SIN(2 * x) + 0.2 * SIN(3 * x))], pit: vib(14, 1) })] }],
+    ['HAT', { kind: 'noise', name: 'Hat', layers: [Ly({ vol: M([13, 6, 3, 1, 0]) })] }],
+    ['OHAT', { kind: 'noise', name: 'Open hat', layers: [Ly({ vol: M([12, 11, 10, 9, 8, 6, 5, 4, 3, 2, 1, 0]) })] }],
+    ['TICK', { kind: 'noise', name: 'Tick', layers: [Ly({ vol: M([11, 3, 0]), duty: M([1]) })] }],
+    ['SNARE', { kind: 'noise', name: 'Snare', layers: [Ly({ vol: M([15, 13, 6, 12, 10, 9, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([4, 2, 0, 0, 1, 1, 2]) })] }],
+    ['ZIP', { kind: 'noise', name: 'Zip', layers: [Ly({ vol: M([12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]) })] }],
   ]);
-  const samples = [
-    { name: 'Kick', data: CS.demoKick({ f0: 50, f1: 190, tp: 0.02, dk: 0.13, len: 0.24, gain: 50 }), rate: 15 },
-    { name: 'Snare', data: CS.demoSnare({ tone: 200, dk: 0.07, gain: 52 }), rate: 15 },
-  ];
-  const S = Song({ name: 'twin', title: 'Twin Relay', groove: [7, 6] });
-  const A = 'Am9 | Am9 Gsus4 | Fmaj7 | Fmaj7 Em7 | Dm9 | Dm9 G6 | Esus4 | E7';
-  const B = 'Fmaj7 | G6 | Em7 | Am9 | Dm9 | G6 | Cmaj7 | Esus4 E7';
-  S.chords(`Am9 | Am9 | Fmaj7 | Esus4 E7 | ${A} | ${B} | Dm9 | Dm9 | Fmaj7 | Esus4 E7 | ${B} | Am9 | Am9 | Fmaj7 | Am9`);
-  const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
-  // FDS (the second machine): the arpeggiator, the chord's five tones up and down, an octave jump on a cycle of three;
-  // it thins out under the theme and climbs through the gate
-  const arp = { tones: (b, h) => tones(S.chordAt(b, h), 57, 5), ord: [0, 1, 2, 3, 4, 3, 2, 1], oct: [0, 0, 12], vel: [124, 92, 104, 96, 112], i: K.ARP, l: [1] };
-  let o = pat(S, 'FDS_2', 0, 4, Object.assign({}, arp, { mask: 'x.x.x.x.x.x.xxxx', fade: b => 0.72 + 0.08 * b }));
-  o = pat(S, 'FDS_2', 4, 12, Object.assign({}, arp, o, { mask: 'xxx.xx.xxx.xx.xx', fade: () => 0.9 }));
-  o = pat(S, 'FDS_2', 12, 20, Object.assign({}, arp, o, { mask: 'x.xx.xx.', fade: () => 0.64 }));
-  o = pat(S, 'FDS_2', 20, 24, Object.assign({}, arp, o, { tones: (b, h) => tones(S.chordAt(b, h), 57 + 3 * (b - 20), 5), mask: 'x', oct: [0, 12], vel: [127, 100, 124, 104], fade: b => 0.8 + 0.06 * (b - 20) }));
-  o = pat(S, 'FDS_2', 24, 32, Object.assign({}, arp, o, { mask: 'xxxxxxx.', ord: [0, 2, 4, 1, 3, 4, 2, 0], fade: () => 0.7 }));
-  pat(S, 'FDS_2', 32, 35, Object.assign({}, arp, o, { mask: 'x.x.x.x.x.x.....', fade: b => [0.8, 0.66, 0.5][b - 32] }));
-  // the theme (VRC6 V1): sung, a slide into its high notes; the other machine's pulse doubles it an octave down a few
-  // cents apart; the first time the VRC6's second pulse echoes it, at the return a third below answers on P2_2
-  const TH = ['. /2 a5/2 c6/2 e6/3 ^f6/3 e6/2 c6/2', 'd6/3 b5/1 . /2 g5/2 a5/2 b5/2 d6/4', 'e6/3 d6/1 b5/2 g5/2 . /2 e5/2 g5/2 b5/2', 'c6/6 b5/2 a5/4 . /4',
-    '. /2 a5/2 d6/2 f6/3 ^g6/3 f6/2 e6/2', 'd6/3 e6/1 . /2 d6/2 b5/2 g5/2 b5/4', 'e6/2 g6/2 b6/3 a6/1 g6/2 e6/2 c6/2 b5/2', 'a5/3 b5/1 . /2 e5/2 g#5/4 b5/4'];
-  S.bars('V1', 12, TH, { i: K.LEAD, v: 104, acc: 122 });
-  S.bars('V1', 24, TH.map((t, k) => (k === 7 ? 'a5/3 b5/1 . /2 e6/2! g#6/4 b6/4' : t)), { i: K.LEAD, v: 110, acc: 124 });
-  S.bars('V1', 32, ['. /2 a5/2 c6/2 e6/3 ^g6/3 e6/2 c6/2', 'b5/6 a5/2 e5/4 . /4'], { i: K.LEAD, v: 92 });
-  S.echo('V1', 'V2', 12, 20, 3, { vs: 0.55, i: K.ECHO, fx: { fine: 2 }, spill: 3 });
-  for (const [a, b] of [[12, 20], [24, 32]]) S.echo('V1', 'P1_2', a, b, 0, { vs: 0.66, tr: -12, i: K.DOUBLE, fx: { fine: 3 } });
-  S.harm('V1', 'P2_2', 24, 32, [0, 2, 4, 5, 7, 9, 11], -2, { vs: 0.64, i: K.HARM, chrom: -4 });
-  // the relay: five 16ths on the VRC6's second pulse against seven on the other machine's first (the Relay and the
-  // return); the gate chops the chord's top on both VRC6 pulses
-  let c5 = cellLine(S, 'V2', 4, 12, 'x.xx.', ['R', '5', '9', '3+', '7'], { lo: 64, i: K.CELL, v: 90, acc: 114 });
-  cellLine(S, 'V2', 24, 32, 'x.xx.x.x', ['R', '5', '9', '3+', '7', '5+'], { lo: 64, i: K.CELL, v: 88, acc: 112, k0: c5 });
-  let c7 = cellLine(S, 'P1_2', 4, 12, 'x..x.x.', ['3', '7', '9', '5+'], { lo: 60, i: K.CELL7, v: 92, acc: 106 });
-  cellLine(S, 'P1_2', 32, 35, 'x..x.x.', ['3', '7', '9', '5+'], { lo: 60, i: K.CELL7, v: 84, acc: 98, k0: c7 });
-  for (let b = 20; b < 24; b++) {
-    const g = b === 23 ? 'xxxxxxxxxxxxxxxx' : 'x.xxx.xx.xx.x.xx', T = colour(S, b, false, 64);
-    for (let j = 0; j < 16; j++) if (g[j] === 'x') { const f = 0.8 + 0.06 * (b - 20) + (b === 23 ? j * 0.01 : 0); note(S, 'V1', b * 16 + j, T[(j >> 1) % 3] + 12, 108 * f, K.GATE, 1, null, { duty: [1, 3, 5, 7][j % 4] }); note(S, 'V2', b * 16 + j, T[(j >> 1) % 3], 100 * f, K.GATE, 1, null, { duty: [7, 5, 3, 1][j % 4] }); }
-  }
-  // P2: chords voiced and spun at 60 Hz — sparse in the Relay, on the offbeats under the theme, swelling in the gate
-  const SPG = ['..x-....x-..x-..', 'x-....x-..x-....', '..x-..x-.x-...x-', 'x-..x-...x-.x-..'];
-  for (let b = 6; b < 12; b++) voiced(S, 'P2', b, SPG[b % 2], { i: K.SPIN, v: 86, acc: 100 });
-  for (let b = 12; b < 20; b++) voiced(S, 'P2', b, SPG[2 + (b % 2)], { i: K.SPIN, v: 80, acc: 96 });
-  for (let b = 20; b < 24; b++) voiced(S, 'P2', b, b === 23 ? 'x-x-x-x-xxxxxxxx' : 'x-------x-------', { i: K.SPIN, v: 76 + 8 * (b - 20), acc: 110, gate: 1 });
-  for (let b = 24; b < 32; b++) voiced(S, 'P2', b, SPG[b % 4], { i: K.SPIN, v: 88, acc: 104 });
-  voiced(S, 'P2', 35, 'X---------------', { i: K.SPIN, v: 100, acc: 108, gate: 1 });
-  // P2_2 in the Relay: a short answer high up at the end of every bar
-  pat(S, 'P2_2', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 76, 3), ord: [2, 1, 0, 1], mask: '..........x...x.', vel: [96, 86], i: K.ANS, l: [1] });
-  // the acid saw: 16ths from the root, the accents sliding up (the Slide layer); octaves climbing in the gate
-  const ac = ['R/1 R/1 O/1? R/1 . /1 R/1 F/1! R/1 R/1 . /1 O/1! R/1 B/1? R/1 O/1 R/1', 'R/1 R/1 O/1? R/1 . /1 R/1 T/1! R/1 R/1 . /1 O/1! R/1 F/1? O/1 N/1! R/1'];
+  const S = Song({ name: 'pocket', title: 'Pocket Static', t16: 6 });
+  const P = 'F#m9 | Dmaj7 | E6 | C#m7 | F#m9 | Dmaj7 | Bm9 | C#sus4 C#7';
+  S.chords(`F#m9 | F#m9 | Dmaj7 | C#sus4 C#7 | ${P} | ${P} | Dmaj7 | Dmaj7 | Bm9 | C#sus4 C#7 | ${P} | Dmaj7 | E6 | F#m9 | C#sus4 C#7 | F#m9 | Dmaj7 | F#m9 | F#m9`);
+  const BARS = 40, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : b < 36 ? 5 : 6);
+  // the hook (G1): bouncing 16ths, octave leaps, a slide into the long notes
+  const HK = ['c#6/1 . /1 e6/1 f#6/2 e6/1 c#6/1 . /1 a5/1 b5/1 c#6/2 e6/2 g#6/2', 'a6/2 f#6/1 . /1 e6/1 c#6/1 . /2 d6/1 e6/1 f#6/2 ^a6/4',
+    'g#6/1 . /1 e6/1 b5/2 c#6/1 e6/1 . /1 g#6/1 . /1 b6/2 g#6/1 e6/1 c#6/2', 'e6/3 c#6/1 . /2 b5/1 c#6/1 e6/2 g#6/2 b6/2 g#6/2',
+    'c#6/1 . /1 e6/1 f#6/2 e6/1 c#6/1 . /1 a5/1 b5/1 c#6/2 a6/2 g#6/2', 'f#6/2 e6/1 . /1 c#6/1 a5/1 . /2 d6/1 e6/1 f#6/2 a6/2 c#7/2',
+    'd7/1 . /1 c#7/1 a6/2 f#6/1 d6/1 . /1 c#6/1 . /1 d6/2 f#6/2 a6/2', 'g#6/2 f#6/1 . /1 f#6/1 g#6/1 . /2 g#6/1 . /1 f6/1 c#6/1 b5/2 g#5/2'];
+  S.bars('G1', 12, HK, { i: K.HOOK, v: 108, acc: 124 });
+  S.bars('G1', 24, HK.map((t, k) => (k === 7 ? 'g#6/2 f#6/1 . /1 f#6/1 g#6/1 . /2 g#6/1! b6/1 c#7/2 f7/2 g#7/2' : t)), { i: K.HOOK, v: 112, acc: 126 });
+  // its echo on the other machine, three 16ths later, hopping left and right; at the return a third below instead
+  S.echo('G1', 'G1_2', 12, 20, 3, { vs: 0.85, i: K.ECHO, spill: 3 });
+  panAll(S, 'G1_2', e => (Math.floor(e.s / 2) % 2 ? 100 : -100));
+  S.harm('G1', 'G1_2', 24, 32, [1, 2, 4, 6, 8, 9, 11], -2, { vs: 0.72, i: K.ECHO, chrom: -4, pan: 100 });
+  // before the hook: runs on G1 — five 16ths a cell against the glitter's seven
+  const r5 = cellLine(S, 'G1', 4, 12, 'x.xx.', ['R', '5', '9', '3+', '7'], { lo: 66, i: K.RUN, v: 96, acc: 116 });
+  // the Overload: both pulses race up and down the chord, the first up, the second down (contrary motion)
+  const race = (id, a, b, up, pan) => { for (let bar = a; bar < b; bar++) for (let j = 0; j < 16; j++) { const T = tones(S.chordAt(bar, j >= 8), 66, 8), k = up ? j % 8 : 7 - (j % 8); note(S, id, bar * 16 + j, T[k], (j % 4 ? 100 : 122) * (bar === b - 1 ? 0.9 + j * 0.008 : 1), up ? K.RUN : K.GLIT, 1, pan); } };
+  race('G1', 32, 36, true, 0); race('G1_2', 32, 36, false, null);
+  panAll(S, 'G1_2', e => (e.s % 2 ? 100 : -100));
+  cellLine(S, 'G1', 36, 38, 'x.xx.', ['R', '5', '9', '3+', '7'], { lo: 66, i: K.RUN, v: 90, acc: 108, k0: r5 });
+  // glitter cells (G2_2, right): seven 16ths, high; through the Freeze they stutter on the retrigger
+  let g7 = cellLine(S, 'G2_2', 2, 20, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 76, i: K.GLIT, v: 92, acc: 110, pan: () => 100 });
+  for (let b = 20; b < 24; b++) pat(S, 'G2_2', b, b + 1, { tones: (bb, h) => tones(S.chordAt(bb, h), 76, 4), ord: [0, 2, 1, 3], mask: b === 23 ? 'x.x.x.x.xxxxxxxx' : 'x.....x...x.....', vel: [100, 90, 110], i: K.GLIT, l: b === 23 ? [1] : [2], fx: b === 23 ? {} : { rtg: 3 } });
+  g7 = cellLine(S, 'G2_2', 24, 32, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 76, i: K.GLIT, v: 96, acc: 114, k0: g7, pan: () => 100 });
+  cellLine(S, 'G2_2', 36, 39, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 76, i: K.GLIT, v: 84, acc: 100, k0: g7, pan: () => 100 });
+  panAll(S, 'G2_2', () => 100);
+  // the chords (G2, left): syncopated stabs, stuttering in the Freeze, every 16th at the end of the Overload
+  const SPG = ['X-..x-..x-.x-.x.', '..x-..x-.x-..x-.', 'x-.x-..x-.x-..x-', '..x-.x-..x-.x-x-'];
+  for (const b of [0, 1, 2, 3]) voiced(S, 'G2', b, b === 3 ? '..x-..x-..x-x-x-' : '..x-......x-....', { i: K.SPIN, v: 76 + 4 * b, acc: 96, lo: 64, pan: -100 });
   for (let b = 4; b < 32; b++) {
-    if (sec(b) === 3) { if (b >= 22) S.line('SAW', b, b === 23 ? 'R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 O/1 O/1 O/1 O/1' : 'R/2 R/2 R/2 R/2 R/1 R/1 R/1 R/1 O/1 O/1 O/1 O/1', { i: K.ACID, v: 104 + 8 * (b - 22), acc: 124, lo: 33 }); continue; }
-    S.line('SAW', b, ac[b % 2], { i: K.ACID, v: sec(b) === 2 ? 84 : 100, acc: sec(b) === 2 ? 112 : 124, soft: sec(b) === 2 ? 74 : 84, lo: 33 });
+    if (sec(b) === 3) { voiced(S, 'G2', b, b === 23 ? 'x.x.x.x.xxxxxxxx' : 'x-------x-------', { i: K.SPIN, v: 92, acc: 104, lo: 64, pan: -100, fx: b === 23 ? {} : { rtg: 4 } }); continue; }
+    voiced(S, 'G2', b, SPG[(b + (sec(b) === 1 ? 0 : 2)) % 4], { i: K.SPIN, v: sec(b) === 1 ? 96 : 88, acc: 108, lo: 64, pan: -100 });
   }
-  S.line('SAW', 32, 'R/1 R/1 O/1? R/1 . /1 R/1 F/1! R/1 R/1 . /7', { i: K.ACID, v: 100, acc: 120, soft: 82, lo: 33 });
-  // the kick in three: DPCM body, the pulse's click (P1), the triangle's drop (TRI)
-  const kick = (b, g) => { for (let j = 0; j < 16; j++) if (g[j] === 'K') { const t = b * 16 + j; note(S, 'DPCM', t, 0, 127, K.DK); note(S, 'P1', t, 84, 120, K.CLICK); note(S, 'TRI', t, 40, 127, K.KICK); } };
-  kick(2, 'K.......K.......'); kick(3, 'K.......K...K.KK');
-  for (let b = 4; b < 20; b++) kick(b, b % 4 === 3 ? 'K...K...K...K.K.' : b % 4 === 1 ? 'K...K...K..KK...' : 'K...K...K...K...');
-  kick(22, 'K.......K.......'); kick(23, 'K...K...K.K.KKKK');
-  for (let b = 24; b < 32; b++) kick(b, b % 4 === 3 ? 'K...K...K..KK.K.' : b % 4 === 1 ? 'K...K...K..KK...' : 'K...K...K...K...');
-  for (let b = 32; b < 35; b++) kick(b, b === 34 ? 'K...............' : 'K...K...K...K...');
-  kick(35, 'K...............');
-  // the second triangle: an offbeat sub, the toms in the fills
-  const subL = '. /2 R/2 . /2 R/2 . /2 R/2 . /2 R/2', subF = '. /2 R/2 . /2 R/2 . /2 R/2 . /4';
-  const toms = b => [52, 48, 45, 40].forEach((p, j) => note(S, 'TRI_2', b * 16 + 12 + j, p, 120, K.TOM));
-  for (let b = 4; b < 34; b++) {
-    if (sec(b) === 3) { S.line('TRI_2', b, b < 22 ? 'R/1 . /15' : 'R/1 . /3 R/1 . /3 R/1 . /3 R/1 . /3', { i: K.SUB, v: 120, lo: 28 }); continue; }
-    const fill = b % 8 === 3 || b === 31;
-    S.line('TRI_2', b, fill ? subF : subL, { i: K.SUB, v: 120, lo: 28 }); if (fill) toms(b);
-  }
-  // noise: the first machine the hats, the second the clap, open hats, rolls and crashes (DPCM_2 the clap's body)
-  const D = { h: [K.HAT, 1, 72], H: [K.HAT, 0, 100], o: [K.OHAT, 1, 90], X: [K.CLAP, 3, 110], r: [K.ROLL, 2, 100], C: [K.CRASH, 3, 112] };
-  for (let b = 0; b < 35; b++) {
-    const g = b < 2 ? '..h...h...h...h.' : b < 4 ? 'h.hHh.hHh.hHh.hH' : sec(b) === 3 ? (b < 22 ? '................' : 'h.h.h.h.hhhhHHHH') : b === 34 ? 'h.h.h.h.........' : sec(b) === 2 ? 'h.hHh.hHh.hHh.hH' : 'hhHhhhHhhhHhhhHh';
-    S.drums('NOI', b, g, D);
-  }
-  for (let b = 4; b < 35; b++) {
-    let g = sec(b) === 3 ? (b === 20 ? 'C...............' : b === 23 ? 'X...X...XXXXrrrr' : b === 22 ? '....X.......X...' : '................')
-      : b === 34 ? '....X...........' : b % 4 === 3 ? '..o.X.o...o.X.rr' : '..o.X.o...o.X.o.';
-    if ([4, 12, 24, 32].includes(b)) g = 'C' + g.slice(1);
-    S.drums('NOI_2', b, g, D);
-    for (let j = 0; j < 16; j++) if (g[j] === 'X') note(S, 'DPCM_2', b * 16 + j, 1, 127, K.DK);
-  }
-  const song = S.done(BARS, 4, [[0, 'Ignition', 4], [4, 'Relay', 0], [12, 'Twin', 5], [20, 'Gate', 6], [24, 'Overdrive', 1], [32, 'Off', 3]]);
-  song.tracks.FDS_2.mix = 62; song.tracks.SAW.mix = 78;
-  return project('Twin Relay', I, song, [{ hw: 'fc', copy: 1, chips: { '2A03': true, VRC6: true } }, { hw: 'fc', copy: 2, chips: { '2A03': true, FDS: true } }], samples);
-}
-
-/* =====================================================================================================================
-   2. SLOW MERIDIAN — PCE × 2, twelve wave channels. Radix-like: moist, mid-tempo, D♭, swung 16ths ≈ 106 BPM half-time.
-   The first machine sits left of centre, the second right of it. Nothing is held long: the EP chords tremble and
-   stop, the lead sings short phrases, its chorus and its canon come from the other machine.
-   ===================================================================================================================== */
-function slowMeridian() {
-  const EPW = [pcw(x => SIN(x) + 0.32 * SIN(2 * x) + 0.1 * SIN(3 * x)), pcw(x => SIN(x) + 0.18 * SIN(2 * x)), pcw(SIN)];
-  const LEADW = [pcw(x => SIN(x) + 0.55 * SIN(2 * x) + 0.3 * SIN(3 * x)), pcw(x => SIN(x) + 0.35 * SIN(2 * x) + 0.12 * SIN(3 * x)), pcw(x => SIN(x) + 0.15 * SIN(2 * x))];
-  const GLW = [pcw(x => SIN(x) + 0.3 * SIN(2 * x) + 0.15 * SIN(3 * x)), pcw(x => SIN(x) + 0.12 * SIN(2 * x))];
-  const MORPH = [pcw(resSaw(8, 1.5)), pcw(resSaw(6, 1.35)), pcw(resSaw(4, 1.2)), pcw(resSaw(3, 1.1)), pcw(resSaw(2, 1.05)), pcw(SIN)];
-  const MD = []; for (let k = 0; k < 6; k++) for (let j = 0; j < 6; j++) MD.push(k);
-  const { I, K } = eset([
-    // a tremolo electric piano: the volume swings every 4 frames, the wave rounds off
-    ['EP', { kind: 'pcewave', name: 'Tremolo EP', layers: [Ly({ vol: M([12, 12, 11, 10, 9, 10, 11, 10, 9, 8, 9, 10, 9, 8, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: EPW, duty: M([0, 0, 0, 1, 1, 1, 1, 2], 7) })] }],
-    // the lead: the wave opens and rounds as it sings, a late vibrato; a softer copy for the chorus and the canon
-    ['LEAD', { kind: 'pcewave', name: 'Sung lead', layers: [
-      Ly({ name: 'Sing', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 11, 10, 10, 10, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 13), nw: LEADW, duty: M([0, 0, 1, 1, 1, 2], 5), pit: vib(18, 1) }),
-      Ly({ from: 116, name: 'Lift', vol: M([11, 12, 13, 13, 12, 12, 12, 11, 11, 11, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 11), nw: LEADW, duty: M([0, 0, 0, 1, 1, 2], 5), pit: vib(14, 1) }),
-    ] }],
-    ['CHORUS', { kind: 'pcewave', name: 'Chorus lead', layers: [Ly({ vol: M([6, 8, 9, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], -1, 13), nw: LEADW, duty: M([1, 1, 2]), pit: vib(22, 1) })] }],
-    ['SIXTH', { kind: 'pcewave', name: 'Sixth below', layers: [Ly({ vol: M([6, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], -1, 11), nw: [LEADW[2]], pit: vib(24, 1) })] }],
-    ['ANSWER', { kind: 'pcewave', name: 'Answer', layers: [Ly({ vol: M([7, 9, 10, 10, 10, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: LEADW, duty: M([1]), pit: vib(16, 1) })] }],
-    ['PAD', { kind: 'pcewave', name: 'Morph pad', layers: [Ly({ vol: M([3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: MORPH, duty: M(MD), pit: vib(26, 1) })] }],
-    ['GLASS', { kind: 'pcewave', name: 'Glass arp', layers: [Ly({ vol: M([10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLW, duty: M([0, 1]) })] }],
-    ['SPIN', { kind: 'pcewave', name: 'Glass 60 Hz chord', layers: [Ly({ vol: M([9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 1, 0]), nw: GLW, duty: M([0, 1, 1, 1]), cspd: 1, cdir: 2 })] }],
-    ['PLUCK', { kind: 'pcewave', name: 'Pluck', layers: [Ly({ vol: M([12, 10, 8, 6, 5, 4, 3, 2, 1, 0]), nw: [pcw(x => SIN(x) + 0.4 * SIN(2 * x))] })] }],
-    ['BASS', { kind: 'pcewave', name: 'Round bass', layers: [Ly({ vol: M([14, 14, 13, 13, 12, 12, 11, 11, 10, 10, 9, 8, 6, 4, 2, 0]), nw: [pcw(x => SIN(x) + 0.22 * SIN(2 * x))] })] }],
-    ['KICK', { kind: 'pcewave', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [pcw(SIN)], pit: M([128, -48, -32, -24, -24, -16, -16, -12, -12]) })] }],
-    ['SNARE', { kind: 'pcewave', name: 'Snare', layers: [Ly({ noi: true, vol: M([13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -3, -5]) })] }],
-    ['GHOST', { kind: 'pcewave', name: 'Ghost snare', layers: [Ly({ noi: true, vol: M([6, 4, 2, 1, 0]) })] }],
-    ['HAT', { kind: 'pcewave', name: 'Hat', layers: [Ly({ noi: true, vol: M([7, 3, 1, 0]) })] }],
-    ['OHAT', { kind: 'pcewave', name: 'Open hat', layers: [Ly({ noi: true, vol: M([7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
-    ['SHK', { kind: 'pcewave', name: 'Shaker', layers: [Ly({ noi: true, vol: M([2, 4, 5, 3, 2, 1, 0]) })] }],
-  ]);
-  const S = Song({ name: 'meridian', title: 'Slow Meridian', groove: [9, 8] });
-  const A = 'Dbmaj7 | Fm7 | Bbm9 | Gbmaj7 Ab6 | Dbmaj7 | Fm7 | Ebm9 | Absus4 Ab';
-  const B = 'Gbmaj7 | Fm7 | Ebm9 | Ab6 | Gbmaj7 | Fm7 Bbm9 | Ebm9 | Absus4 Ab';
-  S.chords(`Dbmaj7 | Dbmaj7 | Gbmaj7 | Absus4 Ab | ${A} | ${B} | Gbmaj7 | Fm7 | Ebm9 | Absus4 Ab | ${B} | Dbmaj7 | Gbmaj7 | Dbmaj7 | Dbmaj7`);
-  const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
-  const L = -35, R = 35;
-  // the tremolo EP, three voices over both machines (H2, H3 left; H2_2 right): a syncopated comp, short chords
-  const EPG = ['x--.....x-..x-..', '..x--...x--.....', 'x--...x--...x-..', '..x--.....x--.x.'];
-  for (let b = 0; b < 35; b++) {
+  for (let b = 32; b < 36; b++) voiced(S, 'G2', b, b === 35 ? 'xxxxxxxxxxxxxxxx' : 'x-.x-.x-x-.x-.x-', { i: K.SPIN, v: 96, acc: 110, lo: 64, pan: -100 });
+  voiced(S, 'G2', 39, 'X---------------', { i: K.SPIN, v: 100, acc: 100, lo: 64, pan: -100 });
+  // the bass (GW_2): octave bounces with pickups, punch on the accents; half time in the Freeze
+  const BA = ['R/1! . /1 O/1 R/1 . /1 R/1 O/1 . /1 R/1! . /1 O/1 R/1 F/1 . /1 O/1 N/1', 'R/1! . /1 O/1 R/1 . /1 R/1 O/1 . /1 R/1! . /1 O/1 B/1 O/1 . /1 F/1 N/1'];
+  for (let b = 4; b < 36; b++) S.line('GW_2', b, sec(b) === 3 ? (b === 23 ? 'R/1! . /3 R/1! . /3 R/1 R/1 O/1 O/1 R/1 O/1 R/1 O/1' : 'R/2! . /6 R/2! . /6') : b === 35 ? 'R/1! R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 O/1 O/1 O/1 N/1 N/1 N/1 N/1' : BA[b % 2], { i: K.BASS, v: 104, acc: 124, lo: 30 });
+  for (let b = 36; b < 39; b++) S.line('GW_2', b, b === 38 ? 'R/2! . /14' : BA[b % 2], { i: K.BASS, v: 96, acc: 116, lo: 30 });
+  // the wave kick (GW), and in the Freeze the wave sings a slide over the half-time kick
+  const kick = (b, g) => { for (let j = 0; j < 16; j++) if (g[j] === 'K' || g[j] === 'k') note(S, 'GW', b * 16 + j, 36, g[j] === 'K' ? 127 : 96, K.KICK); };
+  kick(3, 'K.......K...K.KK');
+  for (let b = 4; b < 36; b++) {
     if (sec(b) === 3) continue;
-    const g = sec(b) === 0 ? (b % 2 ? '........x--.....' : 'x--.............') : sec(b) === 5 ? (b % 2 ? '........x--.....' : 'x--.....x-......') : EPG[b % 4];
-    spread(S, ['H2', 'H3', 'H2_2'], b, g, { i: K.EP, v: sec(b) === 0 || sec(b) === 5 ? 84 : sec(b) === 2 ? 90 : 98, acc: 104, lo: 58, pans: [L, L - 15, R] });
+    kick(b, b === 35 ? 'K.K.K.K.KKKKKKKK' : b % 4 === 3 ? 'K...K...K...K.k.' : b % 2 ? 'K...K..kK...K...' : 'K...K...K...K...');
   }
-  // the hollow: a pad over the same three voices, a half bar a chord, the wave rounding from saw to sine as it swells
-  for (let b = 20; b < 24; b++) spread(S, ['H2', 'H3', 'H2_2'], b, b === 23 ? 'x-------x-----x-' : 'x-------x-------', { i: K.PAD, v: 104, acc: 104, lo: 58, pans: [L, L - 15, R] });
-  // the theme: sung on the first machine (left); the other machine doubles it a few cents apart (right) the first
-  // time, and at the return answers a bar later as a canon while a sixth below follows it
-  const TH = ['. /2 bb5/2 db6/2 f6/3 ^gb6/3 f6/2 db6/2', 'eb6/3 c6/1 . /2 ab5/2 bb5/2 c6/2 eb6/4', 'f6/3 eb6/1 db6/2 bb5/2 . /2 gb5/2 bb5/2 db6/2', 'c6/6 bb5/2 ab5/4 . /4',
-    '. /2 bb5/2 db6/2 f6/3 ^ab6/3 f6/2 eb6/2', 'eb6/3 f6/1 . /2 eb6/2 db6/2 bb5/2 db6/4', 'gb6/2 bb6/2 db7/3 bb6/1 gb6/2 f6/2 eb6/2 db6/2', 'db6/3 eb6/1 . /2 ab5/2 c6/4 eb6/4'];
-  S.bars('H1', 12, TH, { i: K.LEAD, v: 106, acc: 120, pan: L, tr: -12 });
-  S.bars('H1', 24, TH.map((t, k) => (k === 7 ? 'db6/3 eb6/1 . /2 ab5/2 c6/2! eb6/2 ab6/4' : t)), { i: K.LEAD, v: 110, acc: 124, pan: L, tr: -12 });
-  S.bars('H1', 32, ['. /2 ab4/2 c5/2 f5/3 ^gb5/3 f5/2 c5/2', 'db5/3 bb4/1 . /2 ab4/2 f4/4 . /4'], { i: K.LEAD, v: 96, pan: L });
-  S.echo('H1', 'H1_2', 12, 20, 0, { vs: 0.62, i: K.CHORUS, pan: R + 25, fx: { fine: 3 } });
-  S.echo('H1', 'H1_2', 24, 32, 16, { vs: 0.58, i: K.CHORUS, pan: R + 30, fx: { fine: 2 }, spill: 16 });
-  S.harm('H1', 'H4_2', 24, 32, [0, 1, 3, 5, 6, 8, 10], -5, { vs: 0.6, i: K.SIXTH, pan: R });
-  // the Meridian: the second machine's answer alone, short phrases on the chord's tones
-  pat(S, 'H1_2', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 63, 4), ord: [3, 1, 2, 0], mask: '......x.....x...', vel: [96, 88], i: K.ANSWER, l: [2] });
-  for (const e of S.raw.H1_2) if (e.s < 12 * 16) e.pan = R + 20;
-  // glass arpeggios rolling in 16ths on the second machine; in the hollow and the intro, chords spun at 60 Hz instead
-  const gl = { tones: (b, h) => tones(S.chordAt(b, h), 72, 5), ord: [0, 2, 4, 1, 3, 4, 2, 1], mask: 'xx.xx.xx', vel: [92, 76, 84, 72, 88], i: K.GLASS, l: [1] };
-  let g = pat(S, 'H3_2', 4, 20, Object.assign({}, gl, { fade: b => (b < 6 ? 0.8 : b >= 12 ? 0.86 : 1) }));
-  g = pat(S, 'H3_2', 24, 32, Object.assign({}, gl, g, { mask: 'xxxxx.xx' }));
-  pat(S, 'H3_2', 32, 34, Object.assign({}, gl, g, { mask: 'xx.xx.xx', fade: b => (b === 32 ? 0.8 : 0.6) }));
-  for (const b of [0, 1, 2, 3]) voiced(S, 'H3_2', b, b === 3 ? '......x-..x-x-x-' : '......x-......x-', { i: K.SPIN, v: 80, acc: 90, lo: 65, pan: R + 15 });
-  for (let b = 20; b < 24; b++) voiced(S, 'H3_2', b, b === 23 ? '..x-..x-x-x-x-x-' : '..x-.....x-...x-', { i: K.SPIN, v: 84, acc: 96, lo: 65, pan: R + 15 });
-  voiced(S, 'H3_2', 35, 'x-------........', { i: K.SPIN, v: 86, acc: 86, lo: 65, pan: R });
-  for (const e of S.raw.H3_2) if (e.pan == null) e.pan = R + 10;
-  // plucks on the off-beats (the second machine, far right), away from the return where H4_2 sings the sixth
-  for (let b = 0; b < 35; b++) if (sec(b) !== 4) pat(S, 'H4_2', b, b + 1, { tones: (bb, h) => tones(S.chordAt(bb, h), 79, 3), ord: [2, 0, 1], mask: b < 4 || sec(b) === 3 ? '..........x.....' : '...x......x...x.', vel: [88, 80, 84], i: K.PLUCK, l: [1] });
-  for (const e of S.raw.H4_2) if (e.pan == null) e.pan = R + 45;
-  // the bass (centre): rolling, short, sliding into the turns; in the hollow a note a half bar
-  const bA = 'R/3 . /1 R/2 . /4 O/1 R/1 . /2 ^F/2', bB = 'R/3 . /1 R/2 . /2 F/2 . /2 R/1 . /1 ^N/2';
-  for (let b = 4; b < 32; b++) S.line('H4', b, sec(b) === 3 ? (b === 23 ? 'R/2 . /6 R/2 . /2 R/1 R/1 ^N/2' : 'R/2 . /6 R/2 . /6') : b % 2 ? bB : bA, { i: K.BASS, v: 112, lo: 37, pan: 0 });
-  S.line('H4', 32, bA, { i: K.BASS, v: 106, lo: 37, pan: 0 }); S.line('H4', 33, 'R/3 . /1 R/2 . /10', { i: K.BASS, v: 100, lo: 37, pan: 0 }); S.line('H4', 35, 'R/4 . /12', { i: K.BASS, v: 100, lo: 37, pan: 0 });
-  // drums: half time; the return goes two-step
-  const KD = { K: [K.KICK, 40, 116], k: [K.KICK, 40, 86], S: [K.SNARE, 76, 100], g: [K.GHOST, 90, 70], h: [K.HAT, 100, 64], H: [K.HAT, 100, 86], o: [K.OHAT, 100, 80], s: [K.SHK, 96, 70] };
-  for (let b = 2; b < 35; b++) {
-    const s = sec(b), two = ['K.....K...K.....', 'K.........K..k..', 'K.....K...K.....', 'K...K.....K..k.k'];
-    S.drums('H5', b, s === 0 ? (b === 3 ? 'K.......K.....k.' : 'K...............') : s === 3 ? (b === 23 ? 'K.......K...K.KK' : 'K...............') : s === 5 ? (b === 34 ? 'K...............' : 'K.....K.........') : s === 4 ? two[b % 4] : b % 4 === 3 ? 'K.....K...k...k.' : 'K.....K.........', KD, { pan: 0 });
-    S.drums('H6', b, s === 0 ? '................' : s === 3 ? (b === 23 ? '........S...SgSS' : b === 22 ? '........S.......' : '................') : s === 5 ? (b === 34 ? '................' : '........S.......') : b % 8 === 7 ? '..g.....S..gS.SS' : b % 2 ? '..g.....S..g..g.' : '........S..g....', KD, { pan: L + 15 });
+  for (let b = 36; b < 39; b++) kick(b, b === 38 ? 'K...............' : 'K...K...K...K...');
+  const WL = ['. /4 c#6/2 e6/2 f#6/6 . /2', '. /4 a6/2 f#6/2 ^e6/6 . /2', '. /4 d6/2 f#6/2 a6/4 ^b6/2 . /2', '. /4 g#6/2 f6/2 . /8'];
+  for (let b = 20; b < 24; b++) { kick(b, b === 23 ? 'K.......K...K.K.' : 'K...............'); S.put('GW', b, WL[b - 20], { i: K.WLEAD, v: 110 }); }
+  // noise: hats on the first machine (closed, open on the off-beats), the snare and the glitches on the second
+  const D = { h: [K.HAT, 0, 92, -100], H: [K.HAT, 0, 118, 100], o: [K.OHAT, 1, 100, 100], t: [K.TICK, 2, 96, -100], S: [K.SNARE, 4, 112], s: [K.SNARE, 4, 64], z: [K.ZIP, 3, 100] };
+  for (let b = 0; b < 39; b++) {
+    const s = sec(b);
+    S.drums('GN', b, b < 2 ? 't...t...t...t.t.' : b < 4 ? 'h.h.h.h.h.h.h.hh' : s === 3 ? (b === 23 ? 'h.h.h.h.hhhhHHHH' : 't.....t.....t...') : s === 5 ? 'hHhHhHhHhHhHhHhH' : b === 38 ? 'h.h.h.h.........' : b % 2 ? 'h.Hoh.Hhh.Hoh.HH' : 'h.Hoh.Hhh.Hoh.Hh', D);
   }
-  for (let b = 0; b < 35; b++) {
-    let gh = sec(b) === 0 || sec(b) === 5 ? 's.s.s.s.s.s.s.s.' : sec(b) === 3 ? 'h...h...h...h...' : sec(b) === 4 ? 'h.hHh.hoh.hHh.hH' : 'h.hHh.hHh.hHh.hH';
-    if ([4, 12, 24].includes(b)) gh = 'o' + gh.slice(1);
-    S.drums('H5_2', b, gh, KD, { pan: R + 15 });
-    S.drums('H6_2', b, sec(b) === 0 ? '..s...s...s...s.' : sec(b) === 3 ? '......s.......s.' : b % 2 ? '..s..s.s..s..s.s' : '..s...s...s..s.s', KD, { pan: R + 50 });
+  for (let b = 3; b < 39; b++) {
+    const s = sec(b);
+    const g = b === 3 ? '............z...' : s === 3 ? (b === 23 ? '....S...S.S.SSSS' : b === 22 ? '....S.......S...' : '............z...')
+      : s === 5 ? (b === 35 ? 'S.S.S.S.SSSSSSSS' : '....S..s....S.s.') : b === 38 ? '....S...........' : b % 4 === 3 ? '....S..s..s.S.Ss' : b % 2 ? '....S..s....S...' : '....S.......S..s';
+    S.drums('GN_2', b, g, D);
   }
-  const song = S.done(BARS, 4, [[0, 'Dusk', 4], [4, 'Meridian', 0], [12, 'Voices', 5], [20, 'Hollow', 6], [24, 'Return', 1], [32, 'Night', 3]]);
-  const P = project('Slow Meridian', I, song, [{ hw: 'pce', copy: 1, chips: { HuC6280: true } }, { hw: 'pce', copy: 2, chips: { HuC6280: true } }]);
-  P.master = 130;   // (twelve soft wave channels: brought up to the other demos' loudness)
-  return P;
+  for (const e of S.raw.GN_2) if (e.i === K.SNARE && e.v < 70) e.fx = Object.assign({}, e.fx, { rtg: 2 });   // the ghost notes a flam
+  const song = S.done(BARS, 4, [[0, 'Boot', 4], [4, 'Run', 0], [12, 'Hook', 5], [20, 'Freeze', 6], [24, 'Twin', 1], [32, 'Overload', 2], [36, 'Static', 3]]);
+  song.tracks.GW_2.mix = 82;
+  return project('Pocket Static', I, song, [{ hw: 'gb', copy: 1, chips: { DMG: true } }, { hw: 'gb', copy: 2, chips: { DMG: true } }]);
 }
 
 /* =====================================================================================================================
-   3. CROSS SIGNAL — FC (2A03 + N163 on two channels) + GB + MSX (PSG + SCC). IDM, E minor, swung 16ths ≈ 138 BPM.
+   2. SUGAR TILES — FC (2A03 + VRC6) + PCE. Glitch pop in Saitone's line, D minor / F major, straight 16ths at 128 BPM.
    ===================================================================================================================== */
-function crossSignal() {
-  const HARD = nw(x => (x < 0.5 ? 1 : 0.2 - 1.6 * (x - 0.5)));
-  // the N163's voice: two vowels (an open "a" with a strong 2nd and 3rd, a rounder "o") it moves between as it sings
-  const VA = nw(x => SIN(x) + 0.7 * SIN(2 * x + 0.4) + 0.45 * SIN(3 * x + 0.2) + 0.12 * SIN(5 * x)), VO = nw(x => SIN(x) + 0.35 * SIN(2 * x + 0.3) + 0.1 * SIN(3 * x));
+function sugarTiles() {
+  // the PC Engine's cut stab: two jagged waves taking turns every frame (grit), spun as a chord every two frames
+  const CUT = [jag(32, 31, x => SIN(x) + 0.5 * SIN(2 * x) + 0.3 * SIN(3 * x), 0.28, 7), jag(32, 31, x => (x < 0.5 ? 1 : -1) * 0.7 + 0.4 * SIN(x), 0.4, 19)];
+  const PING = pcw(x => SIN(x) + 0.25 * SIN(2 * x) + 0.08 * SIN(3 * x));
   const { I, K } = eset([
     ['DK', { name: 'DPCM kit', layers: [Ly({ vol: M([0]) })] }],
-    // the hop: five chips, one timbre each, all gated short
-    ['HN', { kind: 'n163', name: 'Hop N163', layers: [Ly({ vol: M([15, 14, 12, 10, 7, 4, 0]), nw: [HARD, nw(resSaw(6, 2.4))], duty: M([0, 1]) })] }],
-    ['HG', { kind: 'pulse', name: 'Hop pulse', layers: [Ly({ vol: M([14, 13, 11, 9, 6, 3, 0]), duty: M([0, 1]) })] }],
-    ['HK', { kind: 'sccwave', name: 'Hop saw', layers: [Ly({ vol: M([15, 15, 13, 11, 8, 4, 0]), nw: [scw(resSaw(8, 1.8)), scw(resSaw(4, 1.4))], duty: M([0, 0, 1]) })] }],
-    ['HA', { kind: 'ay', name: 'Hop square', layers: [Ly({ ay: 1, curve: 0.4, vol: M([15, 14, 13, 11, 8, 4, 0]) })] }],
-    // the theme's voice, its double and its echo / harmony
-    ['VOICE', { kind: 'n163', name: 'Voice', layers: [
-      Ly({ name: 'Sing', vol: M([10, 13, 15, 15, 14, 14, 13, 13, 13, 12, 12, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 14), nw: [VA, VO], duty: M([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], 4), pit: vib(18, 1) }),
-      Ly({ from: 118, name: 'Cry', vol: M([14, 15, 15, 15, 14, 14, 14, 13, 13, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 12), nw: [VA, VO], duty: M([0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0], 6), pit: vib(14, 1) }),
+    // the PC Engine
+    ['CUT', { kind: 'pcewave', name: 'Cut stab', layers: [
+      Ly({ name: 'Cut', vol: M([15, 7, 9, 6, 4, 5, 3, 2, 1, 0]), nw: CUT, duty: M([0, 1], 0), cspd: 2 }),
+      Ly({ from: 116, name: 'Long cut', vol: M([15, 8, 11, 9, 7, 8, 6, 5, 6, 4, 3, 2, 1, 0]), nw: CUT, duty: M([0, 1], 0), cspd: 2 }),
     ] }],
-    ['VDBL', { kind: 'gbwave', name: 'Wave double', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 15, 15, 11, 11, 11, 11, 11, 11, 7, 7, 7, 7, 4, 4, 4, 0], -1, 14), nw: [gbw(x => SIN(x) + 0.3 * SIN(2 * x) + 0.12 * SIN(3 * x))], pit: vib(22, 1) })] }],
-    ['VECHO', { kind: 'ay', name: 'PSG echo', layers: [Ly({ ay: 1, curve: 0.4, vol: M([12, 12, 11, 11, 10, 10, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 10), pit: vib(24, 1) })] }],
-    // the rest
-    ['SPIN', { kind: 'pulse', name: '60 Hz chord', layers: [Ly({ vol: M([11, 11, 10, 10, 9, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([2, 2, 1, 1, 2, 2, 1], 3), cspd: 1, cdir: 2 })] }],
-    ['STAB', { kind: 'pulse', name: 'Stab', layers: [Ly({ vol: M([12, 11, 9, 7, 5, 3, 1, 0]), duty: M([2, 1]) })] }],
-    ['BLIP', { kind: 'pulse', name: 'Blip', layers: [Ly({ vol: M([10, 8, 5, 3, 1, 0]), duty: M([0]) })] }],
-    ['HOOK', { kind: 'gbwave', name: 'Hook wave', layers: [Ly({ vol: M([15, 15, 15, 11, 11, 11, 7, 7, 4, 4, 0]), nw: [gbw(x => SIN(x) + 0.45 * SIN(2 * x) + 0.2 * SIN(3 * x))] })] }],
-    ['CHOP', { kind: 'n163', name: 'Chop', layers: [Ly({ vol: M([13, 15, 14, 12, 10, 8, 5, 2, 0]), nw: [VA, VO], duty: M([0, 0, 1]) })] }],
-    ['GATE', { kind: 'sccwave', name: 'Gate', layers: [Ly({ vol: M([11, 10, 8, 6, 3, 0]), nw: [scw(x => SIN(x) + 0.35 * SIN(2 * x) + 0.15 * SIN(3 * x))] })] }],
-    ['BASS', { kind: 'sccwave', name: 'Bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 12, 11, 10, 8, 0]), nw: [scw(x => SIN(x) + 0.5 * SIN(2 * x) + 0.25 * SIN(3 * x))] })] }],
-    ['GHOSTB', { kind: 'sccwave', name: 'Bass ghost', layers: [Ly({ vol: M([9, 8, 6, 4, 2, 0]) })] }],
-    ['ZAP', { kind: 'ay', name: 'Zap', layers: [Ly({ ay: 1, curve: 0.4, vol: M([13, 12, 10, 8, 5, 2, 0]), pit: M([0, -48, -48, -48, -48, -48]) })] }],
+    ['PING', { kind: 'pcewave', name: 'Ping', layers: [Ly({ vol: M([13, 11, 9, 8, 7, 6, 5, 4, 3, 3, 2, 1, 0]), nw: [PING] })] }],
+    ['GRAIN', { kind: 'pcewave', name: 'Grain', layers: [Ly({ vol: M([12, 5, 0]), nw: [pcw(x => (x < 0.07 ? 1 : x < 0.3 ? -0.9 : 0.05))] })] }],
+    ['SBASS', { kind: 'pcewave', name: 'Sine bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12, 11, 9, 6, 0]), nw: [pcw(x => SIN(x) + 0.1 * SIN(2 * x))] })] }],
+    ['KICK', { kind: 'pcewave', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [pcw(SIN)], pit: M([128, -48, -32, -24, -24, -16, -16, -12, -12]) })] }],
+    ['SNARE', { kind: 'pcewave', name: 'Snare', layers: [Ly({ noi: true, vol: M([14, 12, 6, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -3, -5]) })] }],
+    ['TICK', { kind: 'pcewave', name: 'Tick', layers: [Ly({ noi: true, vol: M([10, 4, 1, 0]) })] }],
+    ['OHAT', { kind: 'pcewave', name: 'Open hat', layers: [Ly({ noi: true, vol: M([9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
+    ['CLICK', { kind: 'pcewave', name: 'Click', layers: [Ly({ vol: M([15, 6, 0]), nw: [pcw(x => (x < 0.12 ? 1 : x < 0.5 ? -0.3 : 0.2))] })] }],
+    // the VRC6: a toy lead (the width hops, a late vibrato), tiles stepping through its eight duties, the saw's zaps
+    ['TOY', { kind: 'vpulse', name: 'Toy lead', layers: [
+      Ly({ name: 'Toy', vol: M([12, 14, 13, 12, 12, 11, 11, 11, 10, 10, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 12), duty: M([1, 1, 3, 3, 2, 2], 2), pit: vib(16, 1) }),
+      Ly({ from: 118, name: 'Squeak', vol: M([15, 15, 14, 13, 13, 12, 12, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 11), duty: M([0, 1, 3, 3, 2, 2], 2), arp: M([12, 12, 0]), pit: vib(12, 1) }),
+    ] }],
+    ['TILE', { kind: 'vpulse', name: 'Tile', layers: [Ly({ vol: M([14, 9, 11, 7, 5, 6, 3, 2, 1, 0]) })] }],
+    ['ZAP', { kind: 'saw', name: 'Saw zap', layers: [Ly({ vol: M([15, 14, 13, 11, 9, 7, 5, 3, 1, 0]) })] }],
+    ['CHOP', { kind: 'saw', name: 'Saw chop', layers: [Ly({ vol: M([12, 13, 11, 6, 3, 0]) })] }],
+    // the 2A03: the lead's echo, a harmony at the return, blips; the triangle under the kick; the noise's air
+    ['ECHO', { kind: 'pulse', name: 'Toy echo', layers: [Ly({ vol: M([8, 9, 9, 8, 8, 7, 7, 6, 6, 5, 4, 3, 2, 1, 0], -1, 9), duty: M([0, 0, 1]), pit: vib(18, 1) })] }],
+    ['HARM', { kind: 'pulse', name: 'Third below', layers: [Ly({ vol: M([9, 10, 10, 9, 9, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], -1, 10), duty: M([1]), pit: vib(20, 1) })] }],
+    ['BLIP', { kind: 'pulse', name: 'Blip', layers: [Ly({ vol: M([11, 6, 8, 4, 2, 0]), duty: M([0, 1]) })] }],
+    ['TKICK', { kind: 'tri', name: 'Kick drop', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 0]), pit: M([128, -48, -48, -40, -36, -32]) })] }],
+    ['SHK', { kind: 'noise', name: 'Shaker', layers: [Ly({ vol: M([3, 6, 7, 5, 3, 1, 0]) })] }],
+    ['NOH', { kind: 'noise', name: 'Air hat', layers: [Ly({ vol: M([7, 7, 6, 5, 4, 3, 2, 1, 0]) })] }],
+  ]);
+  const samples = [{ name: 'Snare', data: CS.demoSnare({ tone: 220, dk: 0.06, gain: 46 }), rate: 15 }];
+  const S = Song({ name: 'sugar', title: 'Sugar Tiles', t16: 7 });
+  const P = 'Bbmaj7 | C6 | Am7 | Dm9 | Gm9 | C6 | Fmaj7 | Asus4 A7';
+  S.chords(`Bbmaj7 | C6 | Am7 | Dm9 | ${P} | ${P} | Gm9 | Gm9 | Bbmaj7 | Asus4 A7 | ${P} | Bbmaj7 | C6 | Dm9 | Dm9`);
+  const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
+  // the cut stabs (H1, left of centre): the chord's tones at once, a two-bar rhythm; out in the Melt
+  const CG = ['..x...x.....x...', '....x.x....x....', '..x...x.....x.x.', '....x.x....x..x.'];
+  const cut = (b, g, v) => { for (let j = 0; j < 16; j++) if (g[j] === 'x' || g[j] === 'X') { const c = chordOf(S.chordAt(b, j >= 8)); let r = c.pc; while (r < 55) r += 12; S.add('H1', b * 16 + j, { s: 0, l: 1, ps: c.iv.slice(0, 5).map(x => r + x), v: g[j] === 'X' ? 124 : v, slur: false, port: 0, gate: 1, pan: -40 }, { i: K.CUT }); } };
+  for (let b = 2; b < 4; b++) cut(b, b === 3 ? '..x...x...x.x.x.' : '..x...x.........', 104);
+  for (let b = 4; b < 32; b++) if (sec(b) !== 3) { const g = CG[(b % 2) + (sec(b) === 1 ? 0 : 2)]; cut(b, b % 8 === 0 ? g.replace('x', 'X') : g, 112); }
+  for (let b = 32; b < 35; b++) cut(b, CG[b % 2], 100);
+  // pings (H2, right): the chord's tones high up, a cycle of five over the rhythm's seven
+  let pg = pat(S, 'H2', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 74, 5), ord: [4, 1, 3, 0, 2], mask: 'x..x.x.', vel: [114, 100, 106, 100, 108], i: K.PING, l: [2] });
+  pg = pat(S, 'H2', 20, 24, Object.assign({ tones: (b, h) => tones(S.chordAt(b, h), 74, 5), ord: [0, 2, 4, 1, 3], mask: 'x..x..x.', vel: [116, 102, 108], i: K.PING, l: [3] }, pg));
+  pat(S, 'H2', 24, 35, Object.assign({ tones: (b, h) => tones(S.chordAt(b, h), 79, 5), ord: [4, 1, 3, 0, 2], mask: 'x..x.x.', vel: [110, 96, 102], i: K.PING, l: [2] }, pg));
+  panAll(S, 'H2', () => 50);
+  // grains (H3): ticks of a tone two octaves up, each a little to another side, an echo on the half 16th
+  let gn = 0;
+  const gr = (a, b, mask) => { for (let bar = a; bar < b; bar++) for (let j = 0; j < 16; j++) { if (mask[j] !== 'x') continue; const T = tones(S.chordAt(bar, j >= 8), 86, 3), p = T[gn % 3], pan = [-70, 60, -20, 80, -50][gn % 5]; S.add('H3', bar * 16 + j, { s: 0, l: 0.5, ps: [p], v: [96, 80, 88][gn % 3], slur: false, port: 0, gate: 1, pan }, { i: K.GRAIN }); S.add('H3', bar * 16 + j + 0.5, { s: 0, l: 0.5, ps: [p], v: 60, slur: false, port: 0, gate: 1, pan: -pan }, { i: K.GRAIN }); gn++; } };
+  gr(0, 4, 'x...x..x...x..x.'); gr(4, 12, 'x..x...x..x...x.'); gr(20, 24, 'x...x..x...x..x.'); gr(32, 35, 'x...x..x...x..x.');
+  // the sine bass (H4): octave jumps, a fifth and the next chord's root as pickups
+  const SB = ['R/3 R/3 O/1 R/3 . /1 R/1 F/1 . /1 O/2', 'R/3 . /1 R/2 O/1 R/3 . /1 B/1 F/2 N/2'];
+  for (let b = 4; b < 32; b++) S.line('H4', b, sec(b) === 3 ? (b === 23 ? 'R/2 . /6 R/1 R/1 O/1 R/1 O/1 R/1 O/1 N/1' : 'R/2 . /6 O/2 . /6') : SB[b % 2], { i: K.SBASS, v: 116, lo: 33, pan: 0 });
+  for (let b = 32; b < 35; b++) S.line('H4', b, b === 34 ? 'R/2 . /14' : SB[b % 2], { i: K.SBASS, v: 110, lo: 33, pan: 0 });
+  // the kick on two chips (the PCE's wave, the triangle's drop), the snare on the PCE's noise and the DPCM
+  const KD = { K: [K.KICK, 40, 120], k: [K.KICK, 40, 86], S: [K.SNARE, 76, 100], s: [K.SNARE, 76, 58] };
+  const drum = (b, g) => { S.drums('H5', b, g, KD, { pan: 0 }); for (let j = 0; j < 16; j++) { if (g[j] === 'K') note(S, 'TRI', b * 16 + j, 40, 127, K.TKICK); if (g[j] === 'S') note(S, 'DPCM', b * 16 + j, 0, 127, K.DK); } };
+  const DG = ['K.....K.S.....k.', 'K..k..K.S.....K.', 'K.....K.S..k....', 'K..k..K.S..k.SsS'];
+  for (let b = 3; b < 35; b++) drum(b, b === 3 ? '........S...S.SS' : sec(b) === 3 ? (b === 23 ? 'K.......S.S.SSSS' : b === 22 ? 'K.......S.......' : 'K...............') : b === 34 ? 'K...............' : DG[b % 4]);
+  // ticks and clicks (H6), hopping between the sides; the 2A03's noise a shaker and an air hat
+  const TD = { t: [K.TICK, 100, 64, -45], T: [K.TICK, 100, 90, 45], c: [K.CLICK, 72, 92, -20], C: [K.CLICK, 72, 80, 60], o: [K.OHAT, 100, 80, 30] };
+  for (let b = 0; b < 35; b++) S.drums('H6', b, b < 4 ? (b < 2 ? 't.T.....t.T.....' : 't.T...c.t.T...C.') : sec(b) === 3 ? 't.....T.....c...' : b % 2 ? 't.Tt.cT.t.Tt.oTC' : 't.Tt.cT.t.Tt.cT.', TD);
+  const ND = { s: [K.SHK, 5, 80], h: [K.NOH, 2, 84] };
+  for (let b = 4; b < 35; b++) S.drums('NOI', b, sec(b) === 1 || sec(b) === 3 ? '..s...s...s...s.' : '..h...h...h...h.', ND);
+  // the VRC6 toy lead (Pop, the return), its echo on the 2A03 a dotted eighth later; at the return a third below
+  const TL = ['d6/2 f6/1 a6/2 f6/1 d6/2 . /2 c6/1 d6/1 f6/2 a6/2', 'g6/3 e6/1 . /2 c6/1 d6/1 e6/2 g6/2 a6/4', 'e6/2 c6/1 a5/2 c6/1 e6/2 . /2 g6/1 e6/1 d6/2 c6/2', 'd6/3 e6/1 f6/2 a6/2 . /2 e6/2 c6/2 a5/2',
+    'bb5/2 d6/1 f6/2 a6/1 bb6/2 . /2 a6/1 f6/1 d6/2 f6/2', 'e6/3 g6/1 . /2 a6/1 g6/1 e6/2 c6/2 d6/4', 'c6/2 e6/1 a6/2 e6/1 c6/2 . /2 a5/1 c6/1 e6/2 f6/2', 'e6/2 d6/1 . /1 d6/1 e6/1 . /2 c#6/2 e6/2 g6/2 a6/2'];
+  S.bars('V1', 12, TL, { i: K.TOY, v: 106, acc: 122 });
+  S.bars('V1', 24, TL.map((t, k) => (k === 7 ? 'e6/2 d6/1 . /1 d6/1 e6/1 . /2 c#6/2! e6/2 a6/2 c#7/2' : t)), { i: K.TOY, v: 110, acc: 124 });
+  S.put('V1', 32, 'd6/2 f6/1 a6/2 f6/1 d6/2 . /8', { i: K.TOY, v: 96 });
+  S.echo('V1', 'P1', 12, 20, 3, { vs: 0.66, i: K.ECHO, spill: 3 });
+  S.harm('V1', 'P2', 24, 32, [0, 2, 4, 5, 7, 9, 10], -2, { vs: 0.66, i: K.HARM, chrom: -4 });
+  // VRC6 tiles (V2): chord tones a 16th each, the duty a step wider every note, velocities in a cycle of three
+  const tl = { tones: (b, h) => tones(S.chordAt(b, h), 62, 5), ord: [0, 3, 1, 4, 2, 4], mask: 'x.xx.xx.x.xx.x.x', vel: [112, 94, 104], duty: [0, 1, 2, 3, 4, 5, 6, 7], i: K.TILE };
+  let t2 = pat(S, 'V2', 4, 12, tl);
+  t2 = pat(S, 'V2', 12, 20, Object.assign({}, tl, t2, { mask: 'x..x.x..x..x.x..', fade: () => 0.85 }));
+  pat(S, 'V2', 24, 32, Object.assign({}, tl, t2, { mask: 'x.xx.xx.x.xx.xxx' }));
+  // blips on the 2A03 (Sugar, Crumbs): the bar's last beat, high
+  pat(S, 'P2', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 81, 3), ord: [2, 0, 1], mask: '............x.x.', vel: [100, 86], i: K.BLIP, l: [1] });
+  pat(S, 'P1', 32, 35, { tones: (b, h) => tones(S.chordAt(b, h), 81, 3), ord: [2, 0, 1], mask: '............x.x.', vel: [96, 84], i: K.BLIP, l: [1] });
+  // the saw: zaps falling into the parts, chops stuttering through the Melt
+  for (const b of [3, 11, 19, 31]) note(S, 'SAW', b * 16 + 14, 72, 116, K.ZAP, 2, null, { ns: -24, nss: 40 });
+  for (let b = 20; b < 24; b++) {
+    const T = colour(S, b, false, 57), g = b === 23 ? 'x.x.x.x.xxxxxxxx' : 'x..x..x...x..x..';
+    for (let j = 0; j < 16; j++) if (g[j] === 'x') note(S, 'SAW', b * 16 + j, T[j % 3], 100 + (b - 20) * 6, K.CHOP, 1, null, b === 23 ? null : { rtg: 3 });
+  }
+  const song = S.done(BARS, 4, [[0, 'Wrap', 4], [4, 'Sugar', 0], [12, 'Pop', 5], [20, 'Melt', 6], [24, 'Tiles', 1], [32, 'Crumbs', 3]]);
+  song.tracks.H4.mix = 76; song.tracks.H1.mix = 124;
+  const Pj = project('Sugar Tiles', I, song, [{ hw: 'fc', copy: 1, chips: { '2A03': true, VRC6: true } }, { hw: 'pce', copy: 1, chips: { HuC6280: true } }], samples);
+  Pj.master = 125;   // (short plucks and a quiet PCE: up to the other demos' loudness)
+  return Pj;
+}
+
+/* =====================================================================================================================
+   3. CLOUD LATTICE — FC (2A03 + N163 × 2) + GB + MSX (SCC). IDM, C♯ minor, a light shuffle at ≈ 138 BPM.
+   ===================================================================================================================== */
+function cloudLattice() {
+  // the SCC's tiles: six resonant saws, one a frame, the resonance wandering (a filter that never sits still)
+  const TILEW = [scw(resSaw(5, 2.2)), scw(resSaw(6, 2.6)), scw(resSaw(7, 3.0)), scw(resSaw(6, 2.4)), scw(resSaw(5, 1.9)), scw(resSaw(4, 1.6))];
+  const GLASSW = [scw(x => SIN(x) + 0.35 * SIN(2 * x) + 0.12 * SIN(3 * x)), scw(x => SIN(x) + 0.12 * SIN(2 * x)), scw(SIN)];
+  const SLAPW = [scw(x => (x < 0.5 ? 1 - 2 * x : 0) * 1.6 - 0.6), scw(x => SIN(x) + 0.45 * SIN(2 * x) + 0.2 * SIN(3 * x)), scw(x => SIN(x) + 0.15 * SIN(2 * x))];
+  // the N163's vowels ("a", "e", "o")
+  const VA = nw(x => SIN(x) + 0.7 * SIN(2 * x + 0.4) + 0.45 * SIN(3 * x + 0.2) + 0.12 * SIN(5 * x)), VE = nw(x => SIN(x) + 0.25 * SIN(2 * x) + 0.55 * SIN(4 * x + 0.5)), VO = nw(x => SIN(x) + 0.35 * SIN(2 * x + 0.3) + 0.1 * SIN(3 * x));
+  const { I, K } = eset([
+    ['DK', { name: 'DPCM kit', layers: [Ly({ vol: M([0]) })] }],
+    // the SCC
+    ['TILE', { kind: 'sccwave', name: 'Morph tile', layers: [
+      Ly({ name: 'Closed', vol: M([15, 11, 6, 5, 5, 4, 10, 5, 4, 3, 3, 2, 6, 2, 2, 1, 1, 0]), nw: TILEW, duty: M([0, 1, 2, 3, 4, 5], 0) }),
+      Ly({ from: 118, name: 'Open', vol: M([15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILEW, duty: M([0, 1, 2, 3, 4, 5, 4, 3, 2, 1], 0) }),
+    ] }],
+    ['GLASS', { kind: 'sccwave', name: 'Glass', layers: [Ly({ vol: M([11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: GLASSW, duty: M([0, 1, 2]) })] }],
+    ['GATE', { kind: 'sccwave', name: 'Gate', layers: [Ly({ vol: M([15, 5, 2, 6, 2, 1, 2, 0]), nw: [scw(x => SIN(x) + 0.4 * SIN(2 * x) + 0.25 * SIN(3 * x + 0.5)), scw(x => SIN(x) + 0.2 * SIN(3 * x))], duty: M([0, 1], 0) })] }],
+    ['SLAP', { kind: 'sccwave', name: 'Slap bass', layers: [
+      Ly({ name: 'Ghost', vol: M([10, 9, 8, 7, 6, 5, 4, 0]), nw: SLAPW, duty: M([1, 2]) }),
+      Ly({ from: 96, name: 'Slap', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 10, 8, 5, 0]), nw: SLAPW, duty: M([0, 0, 1, 1, 1, 2]) }),
+    ] }],
+    // the N163
+    ['CHOP', { kind: 'n163', name: 'Vocal chop', layers: [Ly({ vol: M([13, 15, 14, 12, 10, 8, 5, 2, 0]), nw: [VA, VE, VO], duty: M([0, 1, 2]) })] }],
+    ['VOICE', { kind: 'n163', name: 'Voice', layers: [
+      Ly({ name: 'Sing', vol: M([10, 13, 15, 15, 14, 14, 13, 13, 13, 12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 12), nw: [VA, VO, VE], duty: M([0, 0, 0, 1, 1, 1, 0, 0, 2, 2], 3), pit: vib(14, 1) }),
+      Ly({ from: 118, name: 'Cry', vol: M([14, 15, 15, 15, 14, 14, 14, 13, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 11), nw: [VA, VE], duty: M([0, 0, 0, 0, 1, 1, 0, 0], 4), arp: M([12, 0]), pit: vib(10, 1) }),
+    ] }],
+    // the GB: glitter ping-pong, the wave's echo of the voice, the noise's hats
+    ['GLIT', { kind: 'pulse', name: 'Glitter', layers: [Ly({ vol: M([12, 5, 9, 4, 7, 3, 4, 1, 2, 0]), duty: M([0, 1, 2, 3], 0) })] }],
+    ['GLIT2', { kind: 'pulse', name: 'Glitter 2', layers: [Ly({ vol: M([11, 9, 7, 5, 3, 2, 1, 0]), duty: M([2, 1, 0]) })] }],
+    ['WECHO', { kind: 'gbwave', name: 'Wave echo', layers: [Ly({ vol: M([15, 15, 15, 11, 11, 11, 11, 7, 7, 7, 4, 4, 0], -1, 7), nw: [gbw(x => SIN(x) + 0.3 * SIN(2 * x) + 0.1 * SIN(3 * x))], pit: vib(18, 1) })] }],
+    ['HAT', { kind: 'noise', name: 'Hat', layers: [Ly({ vol: M([9, 4, 2, 0]) })] }],
+    ['SHK', { kind: 'noise', name: 'Shaker', layers: [Ly({ vol: M([3, 7, 8, 5, 3, 1, 0]) })] }],
+    // the 2A03: the kick's click and drop, the toms, the snare and crash on its noise, the voice's harmony
+    ['CLICK', { kind: 'pulse', name: 'Kick click', layers: [Ly({ vol: M([15, 13, 9, 5, 2, 0]), duty: M([2, 1, 0]), pit: M([0, -112, -112, -112, -112]) })] }],
+    ['HARM', { kind: 'pulse', name: 'Third below', layers: [Ly({ vol: M([9, 10, 10, 9, 9, 8, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], -1, 10), duty: M([1, 1, 2]), pit: vib(16, 1) })] }],
+    ['BLIP', { kind: 'pulse', name: 'Blip', layers: [Ly({ vol: M([11, 6, 8, 4, 2, 0]), duty: M([0, 1]) })] }],
     ['KICK', { kind: 'tri', name: 'Kick drop', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 0]), pit: M([128, -48, -48, -40, -36, -32, -28]) })] }],
     ['TOM', { kind: 'tri', name: 'Tom', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 15, 0]), pit: M([32, -6, -6, -6, -8, -8, -10, -10]) })] }],
-    ['HAT', { kind: 'noise', name: 'Hat', layers: [Ly({ vol: M([8, 4, 2, 0]) })] }],
+    ['SNR', { kind: 'noise', name: 'Snare', layers: [Ly({ vol: M([14, 12, 6, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([2, 1, 0]) })] }],
     ['CRASH', { kind: 'noise', name: 'Crash', layers: [Ly({ vol: M([13, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
-    ['SNR', { kind: 'noise', name: 'Snare', layers: [Ly({ vol: M([13, 11, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([2, 1, 0]) })] }],
-    ['TICK', { kind: 'noise', name: 'Tick', layers: [Ly({ vol: M([11, 5, 2, 0]), duty: M([1]) })] }],
   ]);
-  const samples = [{ name: 'Kick', data: CS.demoKick({ f0: 52, f1: 170, tp: 0.022, dk: 0.12, len: 0.22, gain: 54 }), rate: 15 }];
-  const S = Song({ name: 'cross', title: 'Cross Signal', groove: [7, 6] });
-  const A = 'Em9 | Em9 D6 | Cmaj7 | Cmaj7 Bm7 | Am9 | Am9 D6 | Gmaj7 | Bsus4 B7';
-  const B = 'Cmaj7 | D6 | Bm7 | Em9 | Am9 | D6 | Gmaj7 | Bsus4 B7';
-  S.chords(`Em9 | Em9 | Cmaj7 | Bsus4 B7 | ${A} | ${B} | Am9 | Am9 | Cmaj7 | Bsus4 B7 | ${B} | Em9 | Cmaj7 | Em9 | Em9`);
+  const samples = [{ name: 'Kick', data: CS.demoKick({ f0: 52, f1: 180, tp: 0.02, dk: 0.12, len: 0.22, gain: 44 }), rate: 15 }];
+  const S = Song({ name: 'cloud', title: 'Cloud Lattice', groove: [7, 6] });
+  const P = 'C#m9 | C#m9 | Amaj7 | Amaj7 | F#m9 | F#m9 | G#sus4 | G#7';
+  const Q = 'Amaj7 | B6 | G#m7 | C#m9 | F#m9 | B6 | Emaj7 | G#sus4 G#7';
+  S.chords(`C#m9 | C#m9 | Amaj7 | G#sus4 G#7 | ${P} | ${Q} | Amaj7 | Amaj7 | F#m9 | G#sus4 G#7 | ${Q} | C#m9 | Amaj7 | C#m9 | C#m9`);
   const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
-  // the hop: one arpeggio, each note on the next machine's channel (its own timbre; the GB's notes left and right in turn)
-  const HOP = [['N1', K.HN, null], ['G1', K.HG, -100], ['K1', K.HK, null], ['P1', K.HG, null], ['A1', K.HA, null], ['G1', K.HG, 100]];
-  const ORD = [0, 2, 4, 1, 3, 5, 3, 1], OCT = [0, 12, 0, 0, 12, 0, 12];
-  let n = 0;
-  const hop = (a, b, mask, o) => {
-    o = o || {};
-    for (let bar = a; bar < b; bar++) for (let j = 0; j < 16; j++) {
-      if (mask[j % mask.length] !== 'x') continue;
-      const T = tones(S.chordAt(bar, j >= 8), (o.lo || 59) + (o.climb ? o.climb(bar) : 0), 6), [id, i, pan] = HOP[n % HOP.length];
-      const v = [124, 98, 110, 102, 116][n % 5] * (o.fade ? o.fade(bar) : 1);
-      note(S, id, bar * 16 + j, T[ORD[n % ORD.length] % T.length] + OCT[n % OCT.length], v, i, 1, pan); n++;
-    }
-  };
-  hop(0, 4, 'x.x.x.x.x.x.x.x.', { fade: b => 0.76 + 0.06 * b });
-  hop(4, 12, 'xxx.xx.xxx.xx.xx');
-  hop(12, 20, 'x.xx.x.x', { fade: () => 0.82 });
-  hop(20, 24, 'x', { climb: b => 3 * (b - 20), fade: b => 0.84 + 0.05 * (b - 20) });
-  hop(24, 32, 'xxxxxxx.');
-  hop(32, 35, 'x.x.x.x.x.x.....', { fade: b => [0.8, 0.66, 0.52][b - 32] });
-  // the theme: the N163's voice; the GB's wave doubles it a few cents apart, the PSG echoes it a dotted eighth later,
-  // and at the return sings a third below instead
-  const TH = ['. /2 e5/2 g5/2 b5/3 ^c6/3 b5/2 g5/2', 'a5/3 f#5/1 . /2 d5/2 e5/2 f#5/2 a5/4', 'b5/3 a5/1 f#5/2 d5/2 . /2 b4/2 d5/2 f#5/2', 'g5/6 f#5/2 e5/4 . /4',
-    '. /2 e5/2 a5/2 c6/3 ^d6/3 c6/2 b5/2', 'a5/3 b5/1 . /2 a5/2 f#5/2 d5/2 f#5/4', 'b5/2 d6/2 f#6/3 e6/1 d6/2 b5/2 g5/2 f#5/2', 'e5/3 f#5/1 . /2 b4/2 d#5/4 f#5/4'];
-  S.bars('N2', 12, TH, { i: K.VOICE, v: 106, acc: 122 });
-  S.bars('N2', 24, TH.map((t, k) => (k === 7 ? 'e5/3 f#5/1 . /2 b5/2! d#6/4 f#6/4' : t)), { i: K.VOICE, v: 110, acc: 124 });
-  for (const [a, b] of [[12, 20], [24, 32]]) S.echo('N2', 'GW', a, b, 0, { vs: 0.8, i: K.VDBL, fx: { fine: 3 }, pan: 0 });
-  S.echo('N2', 'A2', 12, 20, 3, { vs: 0.62, i: K.VECHO, spill: 3 });
-  S.harm('N2', 'A2', 24, 32, [0, 2, 4, 6, 7, 9, 11], -2, { vs: 0.7, i: K.VECHO, chrom: -4 });
-  // the N163's second channel before the theme: vowel chops (Cross), the break's stutter, the last word
-  pat(S, 'N2', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 64, 4), ord: [0, 0, 2, 1, 3], mask: '....x..x..x.....', vel: [110, 100, 116], i: K.CHOP, l: [1, 1, 2] });
-  for (let b = 20; b < 24; b++) S.put('N2', b, b === 23 ? 'e5/1 e5/1 g5/1 g5/1 b5/1 b5/1 e6/1 e6/1 g6/1 g6/1 b6/1 b6/1 d#7/4!' : b % 2 ? '. /4 a5/1 a5/1 . /2 c6/2 . /2 b5/1 a5/1 . /2' : 'e5/2 . /2 e5/1 e5/1 . /2 g5/2 . /6', { i: K.CHOP, v: 112, acc: 127, fx: { rtg: 3 } });
-  S.put('N2', 32, '. /2 e5/2 g5/2 b5/3 ^c6/3 b5/2 g5/2', { i: K.VOICE, v: 96 }); S.put('N2', 33, 'g5/6 f#5/2 e5/4 . /4', { i: K.VOICE, v: 90 });
-  // the SCC bass (K4) and its ghost an octave up (K5 reads K4's wave), from the first part
-  const bA = 'R/2 . /1 R/1 . /2 O/1 R/1 . /2 R/1 . /1 F/2 N/2', bB = 'R/2 . /1 R/1 . /2 R/1 . /1 T/2 . /2 F/1 O/1 N/2';
+  // SCC tiles (K1): the chord's tones in a cycle of six against a rhythm of ten, velocities in a cycle of five
+  const tile = { tones: (b, h) => tones(S.chordAt(b, h), 61, 5), ord: [1, 3, 0, 4, 2, 0], mask: '.xx.xx.x.x', vel: [100, 116, 104, 124, 112], i: K.TILE };
+  let tk = pat(S, 'K1', 2, 20, Object.assign({}, tile, { fade: b => (b < 4 ? 0.8 : 1) }));
+  tk = pat(S, 'K1', 20, 24, Object.assign({}, tile, tk, { mask: 'x.x.x.xxx.x.x.xx' }));
+  tk = pat(S, 'K1', 24, 32, Object.assign({}, tile, tk));
+  pat(S, 'K1', 32, 35, Object.assign({}, tile, tk, { fade: b => [0.9, 0.78, 0.66][b - 32] }));
+  // SCC glass (K2): an octave up, seven 16ths a cell
+  const gk = cellLine(S, 'K2', 4, 20, 'x.xx.x.', ['5', 'R+', '9', '3+', '7'], { lo: 73, i: K.GLASS, v: 92, acc: 104 });
+  cellLine(S, 'K2', 24, 35, 'x.xx.x.', ['5', 'R+', '9', '3+', '7'], { lo: 73, i: K.GLASS, v: 96, acc: 108, k0: gk });
+  // SCC gate (K3): the chord's colour chopped in 16ths, a ghost inside the envelope
   for (let b = 4; b < 32; b++) {
-    S.line('K4', b, sec(b) === 3 ? (b < 22 ? 'R/1 . /15' : 'R/1 . /7 R/1 . /3 R/1 R/1 R/1 R/1') : b % 2 ? bB : bA, { i: K.BASS, v: 116, lo: 28 });
-    if (sec(b) !== 3) S.line('K5', b, b % 2 ? '. /6 O/1 . /9' : '. /11 O/1 . /4', { i: K.GHOSTB, v: 96, lo: 28 });
+    if (sec(b) === 3) continue;
+    const T = colour(S, b, false, 60), g = sec(b) === 2 ? 'x..x..x.x..x..x.' : 'x.xx.x.xx.xx.x.x';
+    for (let j = 0; j < 16; j++) if (g[j] === 'x') note(S, 'K3', b * 16 + j, T[j % 3], [112, 100, 106][j % 3], K.GATE);
   }
-  S.line('K4', 32, bA, { i: K.BASS, v: 110, lo: 28 }); S.line('K4', 33, 'R/2 . /1 R/1 . /12', { i: K.BASS, v: 104, lo: 28 }); S.line('K4', 35, 'R/2 . /14', { i: K.BASS, v: 100, lo: 28 });
-  S.line('K5', 21, '. /12 O/1 . /3', { i: K.GHOSTB, v: 90, lo: 28 });
-  // the SCC gate: the chord's 3rd and 7th chopped (K2, K3) under the theme, the return and the build
-  const gate = (a, b, mask) => { for (let bar = a; bar < b; bar++) { const m = typeof mask === 'function' ? mask(bar) : mask; for (let j = 0; j < 16; j++) { if (m[j] !== 'x') continue; const T = colour(S, bar, j >= 8, 62); note(S, 'K2', bar * 16 + j, T[0], 96, K.GATE); note(S, 'K3', bar * 16 + j, T[1], 92, K.GATE); } } };
-  gate(2, 4, '..........x...x.'); gate(12, 20, 'x.xx.x.xx.x.xx.x'); gate(22, 24, b => (b === 23 ? 'xxxxxxxxxxxxxxxx' : 'x.x.x.x.x.x.x.x.')); gate(24, 32, 'x.xx.xx.x.xx.xxx');
-  // GB: stabs on the second pulse, left and right (the Cross and the return), the wave's hook before the theme
-  pat(S, 'G2', 4, 32, { tones: (b, h) => tones(S.chordAt(b, h), 67, 4).slice(1), ord: [0, 2, 1], mask: '..x...x...x..x..', vel: [100, 90, 106], i: K.STAB, l: [1], skip: b => sec(b) === 2 || sec(b) === 3 });
-  for (const e of S.raw.G2) e.pan = (e.s % 8 < 4) ? -60 : 60;
-  const HK = ['e5/1 . /1 g5/1 b5/2 . /1 a5/1 g5/1 . /2 e5/1 d5/1 . /4', '. /2 b5/1 d6/1 . /1 b5/1 a5/2 . /2 g5/1 . /1 e5/2 . /2'];
-  for (let b = 4; b < 12; b++) if (b % 2 === 0 || b === 11) S.put('GW', b, HK[(b >> 1) % 2], { i: K.HOOK, v: 100, acc: 118, pan: 0 });
-  for (let b = 20; b < 24; b++) pat(S, 'GW', b, b + 1, { tones: (bb, h) => tones(S.chordAt(bb, h), 71, 3), ord: [2, 1, 0], mask: '..............x.', vel: [92], i: K.HOOK, l: [1] });
-  // the 2A03's second pulse: chords spun at 60 Hz (the Cross, the build, the return), blips under the theme
-  const SPG = ['..x-....x-..x-..', 'x-....x-..x-....', '..x-..x-.x-...x-', 'x-..x-...x-.x-..'];
-  for (let b = 4; b < 12; b++) voiced(S, 'P2', b, SPG[b % 2], { i: K.SPIN, v: 86, acc: 100, lo: 64 });
-  pat(S, 'P2', 12, 20, { tones: (b, h) => tones(S.chordAt(b, h), 79, 3), ord: [2, 0, 1], mask: '............x.x.', vel: [96, 84], i: K.BLIP, l: [1] });
-  for (let b = 22; b < 24; b++) voiced(S, 'P2', b, b === 23 ? 'x-x-x-x-xxxxxxxx' : 'x-------x-------', { i: K.SPIN, v: 88, acc: 110, lo: 64, gate: 1 });
-  for (let b = 24; b < 32; b++) voiced(S, 'P2', b, SPG[b % 4], { i: K.SPIN, v: 88, acc: 104, lo: 64 });
-  voiced(S, 'P2', 35, 'X---------------', { i: K.SPIN, v: 100, acc: 104, lo: 64, gate: 1 });
-  // the PSG: the chops' echo before the theme; zaps at the turns
-  S.echo('N2', 'A2', 4, 12, 3, { vs: 0.55, i: K.VECHO });
-  for (const b of [3, 11, 19, 23, 27, 31]) S.put('A3', b, '. /12 c6/1 . /1 g6/1 c7/1', { i: K.ZAP, v: 108 });
-  // drums: the kick on DPCM and the 2A03 triangle (its toms in the fills), hats and crashes on the 2A03 noise, the snare
-  // on the GB's noise (left / right)
-  const kick = (b, g) => { for (let j = 0; j < 16; j++) if (g[j] === 'K') { note(S, 'DPCM', b * 16 + j, 0, 127, K.DK); note(S, 'TRI', b * 16 + j, 40, 127, K.KICK); } };
+  // the slap bass (K4) and its octave ghost (K5)
+  const BA = ['R/2! . /1 R/1? . /2 O/1? R/1! . /2 R/1? . /1 F/1? O/1? R/2!', 'R/2! . /1 R/1? . /2 O/1? R/1! . /1 T/1? . /1 F/1! . /1 O/1? N/2!'];
+  for (let b = 4; b < 32; b++) S.line('K4', b, sec(b) === 3 ? (b === 23 ? 'R/1! . /3 R/1! . /3 R/1! R/1? O/1! R/1? O/1! R/1? N/1! N/1?' : 'R/2! . /14') : BA[b % 2], { i: K.SLAP, v: 80, acc: 122, soft: 80, lo: 25 });
+  for (let b = 32; b < 35; b++) S.line('K4', b, b === 34 ? 'R/2! . /14' : BA[b % 2], { i: K.SLAP, v: 80, acc: 116, soft: 76, lo: 25 });
+  for (let b = 4; b < 32; b++) if (sec(b) !== 3) S.line('K5', b, b % 2 ? '. /6 O/1 . /9' : '. /11 O/1 . /4', { i: K.SLAP, v: 100, lo: 37 });
+  // the N163: vocal chops before the hook and in the Rain, the voice's hook (Cloud, the return)
+  pat(S, 'N1', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 64, 4), ord: [0, 0, 2, 1, 3], mask: '....x..x..x.....', vel: [110, 100, 116], i: K.CHOP, l: [1, 1, 2], duty: [0, 1, 2, 0, 2] });
+  pat(S, 'N1', 12, 20, { tones: (b, h) => tones(S.chordAt(b, h), 64, 4), ord: [0, 2, 1, 3], mask: '..........x...x.', vel: [104, 96], i: K.CHOP, l: [1], duty: [1, 2] });
+  for (let b = 20; b < 24; b++) S.put('N1', b, b === 23 ? 'c#5/1 c#5/1 e5/1 e5/1 g#5/1 g#5/1 c#6/1 c#6/1 e6/1 e6/1 g#6/1 g#6/1 c7/4!' : b % 2 ? '. /4 a5/1 a5/1 . /2 c#6/2 . /2 b5/1 a5/1 . /2' : 'c#5/2 . /2 c#5/1 c#5/1 . /2 e5/2 . /6', { i: K.CHOP, v: 112, acc: 127, fx: { rtg: 3 } });
+  pat(S, 'N1', 24, 32, { tones: (b, h) => tones(S.chordAt(b, h), 64, 4), ord: [0, 2, 1, 3], mask: '....x..x..x..x..', vel: [112, 102, 118], i: K.CHOP, l: [1], duty: [0, 2, 1] });
+  const VH = ['c#6/1 . /1 e6/1 g#6/2 e6/1 c#6/1 . /1 b5/1 c#6/1 e6/2 a5/2 b5/2', 'd#6/2 b5/1 . /1 f#5/1 g#5/1 . /2 b5/1 d#6/1 f#6/2 ^g#6/4',
+    'f#6/1 . /1 d#6/1 b5/2 g#5/1 b5/1 . /1 d#6/1 . /1 f#6/2 d#6/1 b5/1 g#5/2', 'e6/3 d#6/1 . /2 c#6/1 b5/1 g#5/2 b5/2 d#6/2 e6/2',
+    'c#6/1 . /1 e6/1 g#6/2 e6/1 c#6/1 . /1 a5/1 . /1 c#6/2 e6/2 f#6/2', 'd#6/2 f#6/1 . /1 g#6/1 f#6/1 . /2 d#6/1 b5/1 g#5/2 b5/4',
+    'b5/1 . /1 d#6/1 e6/2 g#6/1 b6/1 . /1 g#6/1 . /1 e6/2 d#6/1 b5/1 g#5/2', 'c#6/2 d#6/1 . /1 c#6/1 d#6/1 . /2 c6/2 d#6/2 f#6/2 g#6/2'];
+  S.bars('N2', 12, VH, { i: K.VOICE, v: 106, acc: 122 });
+  S.bars('N2', 24, VH.map((t, k) => (k === 7 ? 'c#6/2 d#6/1 . /1 c#6/1 d#6/1 . /2 c6/2! d#6/2 g#6/2 c7/2' : t)), { i: K.VOICE, v: 110, acc: 124 });
+  S.put('N2', 32, 'c#6/1 . /1 e6/1 g#6/2 e6/1 c#6/1 . /1 b5/1 c#6/1 e6/2 . /4', { i: K.VOICE, v: 96 });
+  S.echo('N2', 'GW', 12, 20, 3, { vs: 0.8, i: K.WECHO, spill: 3, pan: 0 });
+  S.echo('N2', 'GW', 24, 32, 3, { vs: 0.8, i: K.WECHO, spill: 3, pan: 0 });
+  S.harm('N2', 'P2', 24, 32, [1, 3, 4, 6, 8, 9, 11], -2, { vs: 0.66, i: K.HARM, chrom: -4 });
+  // GB glitter: five 16ths on the left pulse against seven on the right, through the parts without the voice
+  let l5 = cellLine(S, 'G1', 2, 12, 'x.xx.', ['R+', '5', '9', '3+', '7'], { lo: 73, i: K.GLIT, v: 90, acc: 108, pan: () => -100 });
+  const r7 = cellLine(S, 'G2', 4, 12, 'x..x.x.', ['9', '5+', '3+', '7', 'R+'], { lo: 76, i: K.GLIT2, v: 86, acc: 104, pan: () => 100 });
+  for (let b = 20; b < 24; b++) pat(S, 'G1', b, b + 1, { tones: (bb, h) => tones(S.chordAt(bb, h), 76, 4), ord: [0, 2, 1, 3], mask: b === 23 ? 'xxxxxxxxxxxxxxxx' : 'x.....x...x.....', vel: [100, 90, 110], i: K.GLIT, l: [1], fx: b === 23 ? {} : { rtg: 3 } });
+  l5 = cellLine(S, 'G1', 24, 35, 'x.xx.', ['R+', '5', '9', '3+', '7'], { lo: 73, i: K.GLIT, v: 84, acc: 100, pan: () => -100, k0: l5 });
+  cellLine(S, 'G2', 24, 35, 'x..x.x.', ['9', '5+', '3+', '7', 'R+'], { lo: 76, i: K.GLIT2, v: 82, acc: 98, pan: () => 100, k0: r7 });
+  panAll(S, 'G1', e => (e.s % 2 ? 100 : -100));
+  // blips on the 2A03 under the hook
+  pat(S, 'P2', 12, 20, { tones: (b, h) => tones(S.chordAt(b, h), 81, 3), ord: [2, 0, 1], mask: '............x.x.', vel: [96, 84], i: K.BLIP, l: [1] });
+  // drums: the kick on three layers (DPCM, the pulse's click, the triangle's drop), toms in the fills; the snare and
+  // crash on the 2A03's noise; hats and a shaker on the GB's noise, hopping between the sides
+  const kick = (b, g) => { for (let j = 0; j < 16; j++) if (g[j] === 'K') { const t = b * 16 + j; note(S, 'DPCM', t, 0, 127, K.DK); note(S, 'P1', t, 84, 118, K.CLICK); note(S, 'TRI', t, 40, 127, K.KICK); } };
   const brk = ['K.....K...K.....', 'K.K.......K..K..', 'K.....KK..K.....', 'K.K..K....K.....'];
-  for (let b = 3; b < 36; b++) {
-    const g = b === 3 ? '........K.K.K.KK' : sec(b) === 3 ? (b < 22 ? '................' : b === 23 ? 'K.K.K.K.KKKKKKKK' : 'K.......K.......') : b === 35 ? 'K...............' : b === 34 ? 'K.....K.........' : brk[b % 4];
-    kick(b, g);
+  for (let b = 3; b < 35; b++) {
+    kick(b, b === 3 ? '........K.K.K.KK' : sec(b) === 3 ? (b === 23 ? 'K.K.K.K.KKKKKKKK' : b === 22 ? 'K.......K.......' : 'K...............') : b === 34 ? 'K...............' : brk[b % 4]);
     if (b % 4 === 3 && sec(b) !== 3 && b > 3 && b < 32) [55, 52, 48, 45].forEach((p, j) => note(S, 'TRI', b * 16 + 12 + j, p, 120, K.TOM));
   }
-  const D = { h: [K.HAT, 1, 70], H: [K.HAT, 0, 98], t: [K.TICK, 4, 90], S: [K.SNR, 4, 110], s: [K.SNR, 4, 70], C: [K.CRASH, 3, 112] };
-  const hat = ['h.hth.hHh.hth.hH', 'hhhth.hHh.hthhhH', 'h.hth.hHh.hth.hH', 'hthth.hHhthththt'];
-  for (let b = 0; b < 35; b++) {
-    let g = b < 3 ? 't...t...t...t.t.' : sec(b) === 3 ? (b < 22 ? '..t...t...t...t.' : 'h.h.h.h.hhhhHHHH') : b === 34 ? 'h.h.h.h.........' : hat[b % 4];
-    if ([4, 12, 24, 32].includes(b)) g = 'C' + g.slice(1);
+  const D = { S: [K.SNR, 4, 112], s: [K.SNR, 4, 66], C: [K.CRASH, 3, 112], h: [K.HAT, 0, 70, -100], H: [K.HAT, 0, 100, 100], k: [K.SHK, 2, 86, 0] };
+  const sn = ['....S.......S...', '....S..s....S.s.', '....S.......S...', '....S..s..s.S...'];
+  for (let b = 4; b < 35; b++) {
+    let g = sec(b) === 3 ? (b === 23 ? '....S...S.S.SSSS' : b === 22 ? '........S.......' : '................') : b === 34 ? '....S...........' : sn[b % 4];
+    if ([4, 12, 24].includes(b)) g = 'C' + g.slice(1);
     S.drums('NOI', b, g, D);
   }
-  const sn = ['....S.......S...', '....S..s....S.s.', '....S.......S...', '....S..s..s.S...'];
-  for (let b = 4; b < 35; b++) S.drums('GN', b, sec(b) === 3 ? (b === 23 ? '....S...S.S.SSSS' : b === 22 ? '........S.......' : '................') : b === 34 ? '....S...........' : sn[b % 4], D, { pan: b % 2 ? 40 : -40 });
-  const song = S.done(BARS, 4, [[0, 'Scan', 4], [4, 'Cross', 0], [12, 'Signal', 5], [20, 'Static', 6], [24, 'Crossfire', 1], [32, 'Off', 3]]);
-  return project('Cross Signal', I, song, [{ hw: 'fc', copy: 1, chips: { '2A03': true, N163: 2 } }, { hw: 'gb', copy: 1, chips: { DMG: true } }, { hw: 'msx', copy: 1, chips: { SCC: true, PSG: true } }], samples);
+  for (const e of S.raw.NOI) if (e.i === K.SNR && e.v < 70) e.fx = Object.assign({}, e.fx, { rtg: 2 });
+  for (let b = 0; b < 35; b++) S.drums('GN', b, b < 4 ? '..k...k...k...k.' : sec(b) === 3 ? 'h...h...h...h...' : b % 2 ? 'h.hHk.hHh.hHk.HH' : 'h.hHk.hHh.hHk.hH', D);
+  const song = S.done(BARS, 4, [[0, 'Mist', 4], [4, 'Lattice', 0], [12, 'Cloud', 5], [20, 'Rain', 6], [24, 'Lattice II', 1], [32, 'Clear', 3]]);
+  return project('Cloud Lattice', I, song, [{ hw: 'fc', copy: 1, chips: { '2A03': true, N163: 2 } }, { hw: 'gb', copy: 1, chips: { DMG: true } }, { hw: 'msx', copy: 1, chips: { SCC: true } }], samples);
 }
 
 CS.DEMOS = CS.DEMOS || {};
 (CS.DEMOS.multi = CS.DEMOS.multi || []).push(
-  { id: 'twin', title: 'Twin Relay', genre: 'glitch', key: 'Am', chip: 'FC (VRC6) + FC (FDS)', make: twinRelay },
-  { id: 'meridian', title: 'Slow Meridian', genre: 'demoscene', key: 'Db', chip: 'PCE × 2', make: slowMeridian },
-  { id: 'cross', title: 'Cross Signal', genre: 'idm', key: 'Em', chip: 'FC (N163) + GB + MSX (PSG + SCC)', make: crossSignal },
+  { id: 'pocket', title: 'Pocket Static', genre: 'chiptronica', key: 'F#m', chip: 'GB × 2', make: pocketStatic },
+  { id: 'sugar', title: 'Sugar Tiles', genre: 'glitch', key: 'Dm', chip: 'FC (VRC6) + PCE', make: sugarTiles },
+  { id: 'cloud', title: 'Cloud Lattice', genre: 'idm', key: 'C#m', chip: 'FC (N163) + GB + SCC', make: cloudLattice },
 );
 })(typeof globalThis !== 'undefined' ? globalThis : this);
