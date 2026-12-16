@@ -14,6 +14,7 @@
 - ノートと音色の意味は BITBOX と同じ（`bitbox/js/chip-worklet.js` の frame()）：ゲート＝フレーム、ピッチマクロとビブラート深さは 1/16 半音、スラー、ポルタメント速さ 1/16 半音/フレーム。BITBOX の曲を読み込むと、ゲームと同じ音で鳴る。
 - 拡張音源は同時に何個でも有効にでき（`proj.chips`）、NSF ヘッダ $7B の拡張ビットは有効な音源を全部立てる。番地：VRC6 $9000-$B002、VRC7 $9010/$9030、FDS $4040-$408A、MMC5 $5000-$5015、N163 $4800/$F800、5B $C000/$E000（重ならない）。
 - **音のエンジンの C／WebAssembly 版（2026-12-16〜）**：チップ・Blip・機種のフィルター・出力段を `native/src/*.c` に移植（JS の各ファイルを1行ずつ。数値は JS と同じ型〔Float32Array→float など〕・同じ計算順、sin/exp/pow/tanh 等はその場の `Math` を import するので**JS 版とサンプル単位で同一**）。`native/build.sh`（clang wasm32、-O2 -ffp-contract=off、外部ライブラリなし）で `js/core/b8core.js`（base64、ymfm・emu2413・ayumi の表記入り）を作り、`js/core/wasm.js` が読み込んで `CS.W`。シーケンサーは JS のまま、`Renderer` が `this.w`（`CS.W.Core`）に書き込みを渡して `core_render` で1ブロック鳴らす。WebAssembly が無い・読めない環境、`CS.noWasm` は JS のチップで鳴る（どちらも同じ音）。ワークレット・ワーカー・node は同期で、ページ本体は非同期（`CS.wasmReady`）で読み込む。サンプル（PCM・ADPCM・BRR・Paula）の変換は JS の機種が作ったものをそのまま渡す。**チップを直したら C も同じに直し、`native/build.sh` → `node tools/wasmtest.js`（全デモ×両エンジンの一致・操作の一致・速さ）**。速さは重い機種（X68K・PC-98・MD）で 3〜6 倍、軽い機種は 1.3〜2 倍（残りはシーケンサー）。同じ C をネイティブアプリ・VST にも使える（`b8.h` の非 wasm 側は libm）。
+- **メーターとチップのエンベロープ（2026-12-16）**：FM（OPLL・4op）・SID・S-DSP はノートを離した後もチップの ADSR で鳴り続け、シーケンサーの outVol は動かないので、`Renderer.levels()`（render.js LV、C の core_lv／JS の lvJS、両エンジン同値）でキャリア／エンベロープの大きさ 0〜1 を取り、ワークレットが状態の音量に掛けて送る（ミキサー・トラックのメーター・オシロが従う）。
 
 ## データ（`js/core/model.js` に詳細）
 - プロジェクト＝曲の集まり（FamiTracker のモジュール／BITBOX の music.js と同じく、音色・DPCM サンプルを共有）。

@@ -286,3 +286,10 @@ void fm4_run(Fm4 *c, double tEnd) {
   }
 }
 void fm4_end(Fm4 *c, double len) { fm4_run(c, len); c->next -= len; }
+
+/* a channel's level for the meters (0 - 1): its loudest carrier's envelope (0.09375 dB a step) */
+double fm4_lv(Fm4 *c, int ch) {
+  if (ch < 0 || ch >= c->n) return 0; FOp *O[4]; opsOf(c, ch, O); const int *A = ALG[c->ch[ch].alg & 7]; int e = 0x3FF;
+  for (int j = 0; j < 4; j++) if (A[3 + j] && O[j]->env < e) e = O[j]->env;
+  return e > 0x380 ? 0 : m_pow(10, -e * 0.09375 / 20);
+}

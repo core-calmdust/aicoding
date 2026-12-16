@@ -53,6 +53,14 @@ CS.MACHINES = {
 // each machine's bus faders as the engine numbers them (render.c G_M0 …: the machine itself '.', or its chip)
 const MACH_G = { gb: ['.'], pce: ['.'], msx: ['psg', 'scc', 'opll'], md: ['fm', 'psg'], sms: [null, 'psg', 'opll'], pc88: ['fm', 'ssg'], pc98: ['fm', 'ssg'], aes: ['fm', 'ssg'],
   x68k: ['fm', 'pcm'], c64: ['sid'], sfc: ['dsp'], amiga: ['p'], bubble: ['ay1', 'ay2', 'k'] };
+/* the channels whose chip's own envelope rings on after the note (the sequencer's level stands still there): for the
+   mixer's meters, each machine channel's (CS.MACHINES ids order) chip and its channel there — 1 the OPLL, 2 the
+   four-operator FM, 3 the SID, 4 the S-DSP (the FC's VRC7 is 0) */
+const LV = { msx: i => (i >= 8 && i < 17 ? [1, i - 8] : null), sms: i => (i >= 4 && i < 13 ? [1, i - 4] : null), md: i => (i < 6 ? [2, i] : null),
+  pc88: i => (i < 3 ? [2, i] : null), pc98: i => (i < 6 ? [2, i] : null), aes: i => (i < 4 ? [2, [1, 2, 4, 5][i]] : null), x68k: i => (i < 8 ? [2, i] : null),
+  c64: i => [3, i], sfc: i => [4, i] };
+const OPLL_LV = (C, ch) => { const S = C && C.slot[(ch << 1) | 1]; return !S || S.egOut > 123 ? 0 : Math.pow(10, -S.egOut * 0.375 / 20); };
+const FM4_LV = (F, ch) => { if (!F || ch >= F.n) return 0; const O = F.opsOf(ch), A = CS.FM4_CARRIERS[F.ch[ch].alg & 7]; let e = 0x3FF; for (let j = 0; j < 4; j++) if (A[j] && O[j].env < e) e = O[j].env; return e > 0x380 ? 0 : Math.pow(10, -e * 0.09375 / 20); };
 const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1, amiga: 1, bubble: 1.2 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
@@ -298,6 +306,24 @@ class Renderer {
     }
     this.post(T, out, off, n, this.fl[0]);
     if (outR) outR.set(out.subarray(off, off + n), off);
+  }
+  /* the levels of the channels whose chip rings on by itself (LV), 0 - 1, by channel id: the mixer's meters follow
+     them after the note */
+  levels() {
+    const o = {};
+    if (this.subs) { this.subs.forEach((r, k) => { const L = r.levels(); for (const id in L) if (this.seq.mine(k, id)) o[this.idOf(k, id)] = L[id]; }); return o; }
+    const W = this.w, M = this.mach;
+    if (M) { const f = LV[this.hw]; if (!f) return o; this.machIds.forEach((id, i) => { const q = f(i); if (!q) return; const x = W ? W.lv(q[0], q[1]) : this.lvJS(q[0], q[1]); if (x >= 0) o[id] = x; }); }
+    else if (this.chips.VRC7 && this.vrc7) ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].forEach((id, i) => { o[id] = W ? W.lv(0, i) : OPLL_LV(this.vrc7, i); });
+    return o;
+  }
+  lvJS(kind, ch) {
+    const M = this.mach;
+    if (kind === 1) return OPLL_LV(M.opll, ch);
+    if (kind === 2) return FM4_LV(M.fm, ch);
+    if (kind === 3) { const v = M.sid && M.sid.v[ch]; return v ? (v.ctrl >> 4 ? v.env / 255 : 0) : -1; }
+    if (kind === 4) { const v = M.dsp && M.dsp.v[ch]; return v ? v.env / 2047 : -1; }
+    return -1;
   }
   // a stack's end: the master, the soft knee, the peak (each side)
   knee1(x, sd) { let o = x * this.master; const ab = o < 0 ? -o : o; if (ab > this.peak[sd]) this.peak[sd] = ab; if (o > 0.8 || o < -0.8) { const m = ab - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); } return o; }
