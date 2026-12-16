@@ -28,6 +28,14 @@ BOSSES.clock = { w: 128, h: 112, x: 64, y: 36, name: 'KING CUCKOO', off: { wy: 6
 // Its glows are translucent: drawn alone over black and laid over the cloud dithered (4 × 4), in their own colours.
 BOSSES.storm = { w: 136, h: 88, x: 68, y: 26, name: 'THUNDERHEAD', off: { rain: 1, flick: 1, hdisc: 1, rays: 1, hglow: 1, mglow: 1 }, under: { rain: 1, flick: 1, hdisc: 1, rays: 1, body: 1 }, poses: [
   ['l', { st: 'drift' }, 10, -1], ['r', { st: 'drift' }, 10, 1], ['blink', { st: 'drift' }, 0, 1], ['cl', { st: 'charge' }, 0, -1], ['cr', { st: 'charge' }, 0, 1]] };
+// THE MANOR: the house alone (page.js GhostOff body: its windows' insides but shut and unlit, its mouth, the pupil and the red ring of its
+// eye, the wheels' spokes, the vane, the smoke, the dust and the hint are sprites of their own, tools/dump-shots.js): its
+// roof's bob (wob −1.5 … 1.5 by 0.75), its door's eye open, and as it falls its walls sinking (fx 1/8 … 7/8; it fades as
+// they go, bossv.c blinks it out)
+BOSSES.manor = { w: 128, h: 144, x: 12, y: 18, name: 'THE MANOR', snap: 1, poses: [] };
+for (let wi = 0; wi < 5; wi++) BOSSES.manor.poses.push([`w${wi}`, { st: 'win' }, 0, 0, { body: 1, wob: (wi - 2) * 0.75, wlit: -1 }]);
+BOSSES.manor.poses.push(['e', { st: 'door', t: 50 }, 0, 0, { body: 1, wob: 0, wlit: -1 }]);
+for (let d = 1; d <= 7; d++) BOSSES.manor.poses.push([`d${d}`, { st: 'door', t: 50, dead: 1, t2: d * 10 }, 0, 0, { body: 1, wob: 0, wlit: -1 }]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((BOSSES) => {
@@ -41,19 +49,21 @@ BOSSES.storm = { w: 136, h: 88, x: 68, y: 26, name: 'THUNDERHEAD', off: { rain: 
     const out = {};
     for (const k in BOSSES) {
       const Bd = BOSSES[k], o = { poses: {}, w: Bd.w, h: Bd.h, x: Bd.x, y: Bd.y, bad: 0 };
-      for (const [nm, b, f, look] of Bd.poses) {
+      for (const [nm, b, f, look, off] of Bd.poses) {
         const c = document.createElement('canvas'); c.width = Bd.w; c.height = Bd.h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
         const di = g.drawImage.bind(g); if (!Bd.under) g.drawImage = (im, ...a) => { if (im.width === 64 && im.height === 64) return; di(im, ...a); };   // (the aura: glow sprites; THUNDERHEAD's glows are kept)
         G.S = { cam: { x: 0, y: 0 }, frame: f, gm: 'normal', shots: [{ k: 'ball' }] };   // (a ball out: no juggling)
         const B = Object.assign({ wind: 0, dead: 0, hit: 0 }, b);
         const D0 = BB.D.use(g);
-        window.GhostOff = Bd.off || null;
+        window.GhostOff = off || Bd.off || null;
         try {
           if (k === 'ring') G.drawMidnight(g, Bd.x, Bd.y, B, B.st === 'open', G.ringOpen(B), 0);
           else if (k === 'clock') { B.sx = Bd.x; B.sy = Bd.y; B.pa = 0; G.drawCuckoo(g, Bd.x, Bd.y, B, 0); }
+          else if (k === 'manor') { Object.assign(B, { k: 'manor', sx: Bd.x, sy: 0, my: Bd.y, hp: 3, max: 3, core: 10, coreMax: 10, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fw: 0, fn: 0 });
+            G.S.boss = B; G.S.mode = 'play'; G.S.C = { x: 0 }; const bb = G.bossBar; G.bossBar = () => {}; try { G.drawBoss(g); } finally { G.bossBar = bb; } }
           else if (k === 'storm') { G.S.C = { x: Bd.x + look * 50 }; B.strikes = []; B.cyc = 0; G.drawThunder(g, Bd.x, Bd.y, B, 0); }
         } finally { BB.D.use(D0); G.S = S0; window.GhostOff = null; }
-        const rd = read(g, Bd.w, Bd.h, !!Bd.under); o.poses[nm] = rd.rows; o.bad += rd.bad;
+        const rd = read(g, Bd.w, Bd.h, !!(Bd.under || Bd.snap)); o.poses[nm] = rd.rows; o.bad += rd.bad;
         if (Bd.under && b.st === 'charge') {   // (the glows alone over black, dithered over the cloud)
           const c2 = document.createElement('canvas'); c2.width = Bd.w; c2.height = Bd.h; const g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false;
           g2.fillStyle = '#000'; g2.fillRect(0, 0, Bd.w, Bd.h);

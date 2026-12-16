@@ -32,7 +32,8 @@ EXTRA = {'clock': ['ckglowt', 'ckglowb', 'ckbobl', 'ckboblh', 'ckbobd', 'ckwt'],
 #  BQ_<name> its block's number)
 STREAM = {'storm': ['sthrt%s%d' % (c, p) for c in 'mlw' for p in range(8)]}
 # (THUNDERHEAD's flash: drawThunder's fl turns the cloud's colours lighter, its charge's '3' '4' and the teeth '5' '6')
-FLASHMAP = {'storm': {'3': '5', '4': '6', '5': '7', '6': '7'}}
+FLASHMAP = {'storm': {'3': '5', '4': '6', '5': '7', '6': '7'},
+            'manor': {'v': 'w', 'w': '7'}}   # (THE MANOR's: drawBoss's fl draws its walls 'w', their lit edge '7')
 SH = json.load(open(B + '/art/shots.json'))
 HUD = '1237mpxl8Chs9n0'             # (the words' palette, SPAL_TEXT: tools/defs.js HUD order, entries 1..)
 
@@ -195,6 +196,7 @@ for bi, (k, Bd) in enumerate(J.items()):
     assert len(out) < 65536, 'a boss over 64 KB'
     assert bar_o + 2048 <= 8192, 'a boss\'s tables and bar past its first 8 KB (bossv.c reads them through one bank)'
     assert len(blocks) < 255, 'a boss with 255 blocks or more (bossv.c keeps them as u8)'
+    assert k != 'manor' or len(pals) <= 3, 'THE MANOR on more than 3 palettes (sprite palettes 8-10: 11, 12 are its pictures\', tools/sprites.py MN_SPAL)'
     open(f'{B}/boss_{k}.bin', 'wb').write(out)
     arts.append((0, palf_o, slots_o, parts_o, poses_o, xpal_o, bar_o, blk_o, cid_o, len(sl), len(pals), len(EXTRA.get(k, [])), xb0))
     hdr.append(f'#define BOSS_{k.upper()} {bi}')

@@ -161,7 +161,7 @@ static void step_play(void) {
   }
   beam_on = on;
   /* the boss (boss.c) */
-  if (!BS.k && (LV(LH_BOSS) == BK_RING || LV(LH_BOSS) == BK_CLOCK || LV(LH_BOSS) == BK_STORM)) {
+  if (!BS.k && LV(LH_BOSS)) {
     s16 d = PX(C.x) - (s16)LV(LH_BOSSX);
     if (d >= 0) far(B_BOSS, boss_begin);
     else if (d >= -240) far(B_BOSSV, boss_prep);   /* (his pictures into VRAM ahead of him, a few blocks a frame) */

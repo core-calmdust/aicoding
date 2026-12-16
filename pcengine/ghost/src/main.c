@@ -41,6 +41,9 @@ asm(".global __rom_bank23\n.global __rom_bank23_size\n.equ __rom_bank23, (4 << 1
 asm(".global __rom_bank24\n.global __rom_bank24_size\n.equ __rom_bank24, (4 << 13)\n.equ __rom_bank24_size, (1 << 13)\n");
 asm(".global __rom_bank25\n.global __rom_bank25_size\n.equ __rom_bank25, (4 << 13)\n.equ __rom_bank25_size, (1 << 13)\n");
 asm(".global __rom_bank26\n.global __rom_bank26_size\n.equ __rom_bank26, (4 << 13)\n.equ __rom_bank26_size, (1 << 13)\n");
+asm(".global __rom_bank27\n.global __rom_bank27_size\n.equ __rom_bank27, (4 << 13)\n.equ __rom_bank27_size, (1 << 13)\n");
+asm(".global __rom_bank28\n.global __rom_bank28_size\n.equ __rom_bank28, (4 << 13)\n.equ __rom_bank28_size, (1 << 13)\n");
+asm(".global __rom_bank29\n.global __rom_bank29_size\n.equ __rom_bank29, (4 << 13)\n.equ __rom_bank29_size, (1 << 13)\n");
 
 
 u16 vdc_cr;
