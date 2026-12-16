@@ -1405,7 +1405,7 @@ const G = {
   bossStart() {
     const S = this.S, L = this.L;
     S.boss = L.boss === 'storm'
-      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(300, 220), max: this.bossHp(300, 220), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
+      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(400, 280), max: this.bossHp(400, 280), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
       : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
@@ -1519,14 +1519,18 @@ const G = {
   // if speeding up or braking (starting REACT frames late) gets it CLR px clear of the spot at T on whole rail, and the
   // rail round the spot and on all three ways there is whole
   stormCall(pair) {
-    const S = this.S, L = this.L, REACT = 22, CLR = 26, gaps = L.marks.filter(m => m.k === 'gap');
-    const run = (inp, n) => { const C = Object.assign({}, S.C), out = []; for (let i = 0; i <= n; i++) { out.push({ x: C.x, air: C.rail < 0 }); Ph.step(C, i < REACT ? {} : inp, L); } return out; };
+    const S = this.S, L = this.L, REACT = 22, CLR = 26, gaps = L.marks.filter(m => m.k === 'gap'), curIn = IN.h('r') ? { r: 1 } : IN.h('l') ? { l: 1 } : {};   // (for REACT frames the player is still on the old pace)
+    const run = (inp, n, c0) => { const C = Object.assign({}, S.C), out = []; for (let i = 0; i <= n; i++) { out.push({ x: C.x, air: C.rail < 0 }); Ph.step(C, i < REACT ? (c0 || curIn) : inp, L); } return out; };
     const bad = (p, a, b) => { for (let k = a; k <= b; k++) { const q = p[k]; if (!q || q.air || gaps.some(m => m.x + m.w > q.x - 30 && m.x < q.x + 30)) return true; } return false; };
     // a way that runs into a bolt already called (while it falls, with room to spare) is no way out
     const hit = p => B0.some(k => { for (let i = Math.max(0, k.t - 2); i <= k.t + 12 && i < p.length; i++) if (Math.abs(p[i].x - k.x) < 20) return true; return false; });
     const B0 = S.boss.strikes;
+    // aimed at the pace the cart is held at now (こあ 2026-12-16「ずっとFASTにしてると狙いがズレて初見で倒せました」: it
+    // used to aim at the cruise, so a cart kept on → was never there): the way out is a change of pace, faster or slower
+    const cur = IN.h('r') ? { r: 1 } : IN.h('l') ? { l: 1 } : {}, other = cur.r ? [{}, { l: 1 }] : cur.l ? [{ r: 1 }, {}] : [{ r: 1 }, { l: 1 }];
     for (const T of [110, 100, 120, 90, 130, 140, 150]) {
-      const n = run({}, T + 14), f = run({ r: 1 }, T + 14), sl = run({ l: 1 }, T + 14), x = n[T].x;
+      const n = run(cur, T + 14), o = other.map(q => run(q, T + 14)), x = n[T].x;
+      const f = o.reduce((a, b) => b[T].x > a[T].x ? b : a), sl = o.reduce((a, b) => b[T].x < a[T].x ? b : a);
       if (bad(n, 10, T + 14)) continue;
       const spot = sx => !gaps.some(m => m.x + m.w > sx - 40 && m.x < sx + 40) && Ph.railBelow(L, sx, S.cam.y - 60);
       if (pair) {
