@@ -127,7 +127,7 @@ static void draw_cart(void) {
   if (S.mode == M_DYING && !S.why && y > PY + PH + 30) return;
   if (C.inv && S.mode == M_PLAY && (C.inv >> 2) & 1) return;
   u8 air = C.rail < 0, bl = blink_at(frame);
-  u8 id = S.mode == M_DYING ? SP_LUMI_OUCH : air ? (bl ? SP_LUMI_JUMP_BLINK : SP_LUMI_JUMP) : bl ? SP_LUMI_BLINK : SP_LUMI;
+  u16 id = S.mode == M_DYING ? SP_LUMI_OUCH : air ? (bl ? SP_LUMI_JUMP_BLINK : SP_LUMI_JUMP) : bl ? SP_LUMI_BLINK : SP_LUMI;
   s16 bob = ((frame >> 3) & 1) && !air && C.vx > V(2) ? 1 : 0;
   if (!air && S.mode == M_PLAY && (C.vx > V(2.25) || ((pad & P_L) && C.vx > V(1.3)))) { if (spent() < WSK_MAX) { wsk_x = x; wsk_y = y; far(13, wheel_sparks); } }   /* (racing or braking hard; in front: view2.c.
                                                                                                     Left out of a frame already late: they flicker anyway) */

@@ -11,5 +11,5 @@ const PAL = Function('return ' + m[1])();
 const S = Object.assign({}, globalThis.GhostSprites);
 const SH = path.join(__dirname, '../build/art/shots.json');
 // (KING CUCKOO's bob, its glow and its weights are blocks of the boss's own: tools/boss.py)
-if (fs.existsSync(SH)) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(SH, 'utf8')))) if (!/^ck(bob|glow|wt)/.test(k)) S[k] = v;
+if (fs.existsSync(SH)) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(SH, 'utf8')))) if (!/^(ck(bob|glow|wt)|st(hrt|col))/.test(k)) S[k] = v;   // (the bosses' own blocks: tools/boss.py)
 process.stdout.write(JSON.stringify({ PAL, S }));

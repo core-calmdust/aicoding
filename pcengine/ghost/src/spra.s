@@ -18,6 +18,84 @@ sp_pal: .zero 1
 sp_t: .zero 1
 .global sat_base
 sat_base: .zero 2      ; the VRAM sprite table being filled (spr.c)
+.section .text.spr_put,"ax",@progbits
+.global spr_put
+; void spr_put(u16 id, s16 x, s16 y, u16 a): a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX
+; mirrors it in its width. The tables (build/spr.h, by the sprite: width, parts, the first part's offset) are in
+; bank 25, mapped at 0x8000 for the moment in place of the caller's.
+;   A X: id; __rc2 __rc3: x; __rc4 __rc5: y; __rc6 __rc7: a
+spr_put:
+  tay
+  tma #16
+  pha
+  lda #25
+  tam #16
+  txa
+  bne 1f
+  lda spr_tn,y
+  sta sp_n
+  lda spr_tw,y
+  sta sp_ex
+  lda spr_tol,y
+  sta sp_ey
+  lda spr_toh,y
+  bra 2f
+1:
+  lda spr_tn+256,y
+  sta sp_n
+  lda spr_tw+256,y
+  sta sp_ex
+  lda spr_tol+256,y
+  sta sp_ey
+  lda spr_toh+256,y
+2:
+  ; sp_p = the parts + the offset
+  tax
+  clc
+  lda sp_ey
+  adc #<spr_tparts
+  sta sp_p
+  txa
+  adc #>spr_tparts
+  sta sp_p+1
+  ; sp_xf = x + w + 16, sp_x = x + 32, sp_y = y + 64 (biased: spr_puta)
+  clc
+  lda __rc2
+  adc #16
+  tax
+  lda __rc3
+  adc #0
+  tay
+  clc
+  txa
+  adc sp_ex
+  sta sp_xf
+  tya
+  adc #0
+  sta sp_xf+1
+  clc
+  txa
+  adc #16
+  sta sp_x
+  tya
+  adc #0
+  sta sp_x+1
+  clc
+  lda __rc4
+  adc #64
+  sta sp_y
+  lda __rc5
+  adc #0
+  sta sp_y+1
+  lda __rc6
+  sta sp_a
+  lda __rc7
+  sta sp_a+1
+  jsr spr_puta
+  pla
+  tam #16
+  rts
+
 .section .text.spr_puta,"ax",@progbits
 .global spr_puta
 ; (sp_x, sp_xf come biased by 32 and sp_y by 64, the sprite table's own offsets; the entries go out in one run from
@@ -748,4 +826,105 @@ boss_putr:
   beq 9f
   jmp .Lr_loop
 9:
+  rts
+
+; ---- a run of one-cell sprites from a table (stormv.c: THUNDERHEAD's rain, his bolts' sparks, the dots down to a
+; strike), in its bank 24 — one run of sprite-table entries from MAWR = sat_base + sat_n · 4.
+;   in: sp_p (sp_n × (dx, dy) s8), sp_x / sp_y (the base, x + 32, y + 64), sp_k (the VRAM cell), sp_a (attributes |
+;       palette); each on the screen as spr_rawa keeps them (x + 32 in [17, 351], y + 64 in [49, 303])
+.section .rom_bank24,"ax",@progbits
+.global dots_puta
+dots_puta:
+  lda sp_n
+  bne 0f
+  rts
+0:
+  jsr .Lp_mawr
+  lda sp_k
+  asl a
+  sta sp_c
+  lda sp_k+1
+  rol a
+  sta sp_c+1
+  ldy #0
+.Ld_loop:
+  lda sat_n
+  cmp sat_max
+  bcc 1f
+  rts
+1:
+  lda (sp_p),y
+  sta sp_pal
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_pal
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  bne 3f
+  lda sp_ex
+  cmp #17
+  bcc .Ld_next
+  bra 4f
+3:
+  cmp #1
+  bne .Ld_next
+  lda sp_ex
+  cmp #$5F
+  bcs .Ld_next
+4:
+  iny
+  lda (sp_p),y
+  dey
+  sta sp_pal
+  clc
+  adc sp_y
+  sta sp_ey
+  lda sp_pal
+  and #$80
+  beq 5f
+  lda #$FF
+5:
+  adc sp_y+1
+  sta sp_ey+1
+  bne 6f
+  lda sp_ey
+  cmp #49
+  bcc .Ld_next
+  bra 7f
+6:
+  cmp #1
+  bne .Ld_next
+  lda sp_ey
+  cmp #48
+  bcs .Ld_next
+7:
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  sta $0002
+  lda sp_c+1
+  sta $0003
+  lda sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  inc sat_n
+.Ld_next:
+  iny
+  iny
+  dec sp_n
+  beq 8f
+  jmp .Ld_loop
+8:
   rts

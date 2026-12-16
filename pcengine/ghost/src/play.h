@@ -29,7 +29,7 @@ typedef struct {
 extern Ghost gh[MAXGH];
 
 /* shots (boss balls, orbs, cogs, shells, embers, hands) */
-enum { SK_NONE, SK_BALL, SK_ORB, SK_COG, SK_SHELL, SK_EMBER, SK_HAND, SK_CELL, SK_FURN };
+enum { SK_NONE, SK_BALL, SK_ORB, SK_COG, SK_SHELL, SK_EMBER, SK_HAND, SK_CELL, SK_FURN, SK_BOLT };
 typedef struct {
   s32 x, y, vx, vy;      /* 16.16 */
   s16 t, a, b;           /* a, b: per kind (shell y0 by, hand phase, ember colour; a ball's target x, y) */
@@ -132,3 +132,4 @@ void sparks(s32 x, s32 y, u8 n, u8 c);
 void pop_add(s32 x, s32 y, u8 t, u8 c, const char *s);
 void add_score(u16 n, s32 x, s32 y, u8 c);
 void die(u8 why);
+void flash_step(void);   /* (flash.c, bank 26) */
