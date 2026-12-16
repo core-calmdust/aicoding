@@ -244,11 +244,8 @@ crush:                    ; → the avalanche (bank 9), GAME OVER's music from i
 yes:                      ; YES: on from this stage, lives back, the score from 0
   dec g_cont
   inc g_conts
-  lda #3
-  ldx g_gm
-  bne :+
-  lda #5
-: sta lives
+  lda #3                  ; (3 in every mode, as the arcade's)
+  sta lives
   lda #0
   ldx #5
 : sta score_d,x
