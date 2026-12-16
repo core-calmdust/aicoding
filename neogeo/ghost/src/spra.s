@@ -302,11 +302,12 @@ spr_put:
 22: movem.l (%sp)+, %d2-%d7/%a2-%a6
     rts
 
-| void lay_put(const LyP *p, const LyQ *q, u16 qn): the layers' half of the V-blank (layer.c). SCB3 of sprites 1..84
+| void lay_put(const LyP *p, const LyQ *q, u16 qn): the layers' half of the V-blank (layer.c). SCB3 of sprites 1..84 (four
+| layers; the fifth, the rails, at RAIL0)
 | (slot word cs + the layer's y word), SCB4 (from slot 0's word, 16 px a slot, back 21 columns where the strip's left
 | column is), then the queued columns (LyQ: e.l, a.w, n-1.w; 8 bytes). LyP: cs.l y7.w xw.w d.w pad.w (12 bytes).
     .globl  lay_put
-    .equ    RAIL0, 112              | SPR_RAIL0 (spr.h)
+    .equ    RAIL0, 133              | SPR_RAIL0 (spr.h)
 lay_put:
     movem.l %d2-%d4/%a2-%a4, -(%sp) | (arguments 28 further)
     lea     0x3C0000, %a2
@@ -314,7 +315,7 @@ lay_put:
     move.w  #1, 4(%a2)
     move.l  28(%sp), %a4
     move.w  #0x8201, (%a2)
-    moveq   #3, %d3
+    moveq   #4, %d3
 1:  tst.w   %d3
     bne.s   11f
     move.w  #0x8200+RAIL0, (%a2)    | (the rails: past the backdrop's movers)
@@ -329,7 +330,7 @@ lay_put:
     dbra    %d3, 1b
     move.l  28(%sp), %a4
     move.w  #0x8401, (%a2)
-    moveq   #3, %d3
+    moveq   #4, %d3
     move.w  #0x800, %d4
 3:  tst.w   %d3
     bne.s   12f

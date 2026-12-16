@@ -41,7 +41,10 @@ function pageCaptures(which) {
       });
     }
     // the headlamp's glow at the front of the cart (its strength breathes: 3 steps)
-    for (let s = 0; s < 3; s++) { const k = 0.75 + s * 0.1; cap(`head_${s}`, 32, 32, -16, -16, g => { glow(g, 1, 0, 12, 'l', 0.4 * k); glow(g, 0, 0, 4, '7', 0.7 * k); }); }
+    // (origin: the lamp on the nose, x + 14 from the cart's middle, PR 6634)
+    for (let s = 0; s < 3; s++) { const k = 0.75 + s * 0.1; cap(`head_${s}`, 32, 32, -16, -16, g => { glow(g, 0, 0, 12, 'l', 0.4 * k); glow(g, -2, 0, 4, '7', 0.7 * k); }); }
+    // the glow round a wheel kicking sparks (origin: the wheel on the rail)
+    cap('sglow', 16, 16, -8, -8, g => glow(g, 0, 0, 5, 'n', 0.35));
   }
   if (which === 'ghosts') {
     const GH = GT.GH, AU = { sheet: '6', pop: 's', imp: 't', peek: 'x', bal: 'w', splash: 'x', comet: 'l', frame: 'w', spider: 'w' };

@@ -14,7 +14,7 @@
 #include "gfx.h"
 #include "layer.h"
 
-#define NL 4
+#define NL 5   /* the far strip (with the sky), the moon, the near strip, the rails, the set pieces (in P[] order: rails last) */
 #define NS 21
 typedef struct {
   const LCol *cols; u16 nc; u8 wrap, spr0;
@@ -29,6 +29,7 @@ typedef struct {
   u8 any;
 } Lay;
 static Lay LY[NL];
+static u8 PO[NL] = { 0, 1, 2, 4, 3 };   /* each layer's place in what the V-blank writes (P[]: sprites from 1 in that order, the rails last) */
 static u8 cur_th = 0xFF, cur_ci = 0xFF;
 static volatile u8 ly_ready;
 
@@ -76,7 +77,7 @@ static void lay_phase(Lay *L, u32 f) {
 }
 void layers_init(void) {
   u8 i;
-  for (i = 0; i < NL; i++) LY[i].spr0 = (u8)(i < 3 ? SPR_BG0 + i * NS : SPR_RAIL0);
+  for (i = 0; i < NL; i++) LY[i].spr0 = (u8)(PO[i] < 4 ? SPR_BG0 + PO[i] * NS : SPR_RAIL0);
   cur_th = cur_ci = 0xFF; ly_ready = 0;
   /* their SCB2 (full size) once */
   REG_VRAMMOD = 1; REG_VRAMADDR = 0x8000 + SPR_BG0;
@@ -120,26 +121,35 @@ void layers_draw(u8 th, u8 course, s32 cx, s32 cy, u32 f) {
   while (ly_ready) { }
   if (th != cur_th) {
     const ThemeArt *T = &TH_ART[th]; cur_th = th;
+    const PieceArt *pc = T->pc;
+    /* the set pieces behind the near strip, or in front of it ('mid'): the two swap their sprites */
+    PO[2] = pc && !pc->mid ? 3 : 2; PO[4] = pc && !pc->mid ? 2 : 3;
+    LY[2].spr0 = (u8)(SPR_BG0 + PO[2] * NS); LY[4].spr0 = (u8)(SPR_BG0 + PO[4] * NS);
     lay_set(&LY[0], T->farsky, 40, 1, T->fa); lay_set(&LY[1], T->moon, 20, 0, T->oa); lay_set(&LY[2], T->mid, 40, 1, T->ma);
+    if (pc) lay_set(&LY[4], pc->c, pc->nc, 0, pc->a); else lay_set(&LY[4], 0, 0, 0, 0);
   }
   if (course != cur_ci) { const RailArt *R = &RAIL_ART[course]; cur_ci = course; lay_set(&LY[3], R->c, R->nc, 0, 0); }
   for (i = 0; i < 3; i++) lay_phase(&LY[i], f);
+  lay_phase(&LY[4], f);
   lay_at(&LY[0], sdiv16(muls16(x, 15), 100), (s16)(VY0 - 14 - y15));
   lay_at(&LY[1], 0, (s16)(VY0 - y5));
   lay_at(&LY[2], sdiv16(muls16(x, 35), 100), (s16)(VY0 - 12 - y35));
   lay_at(&LY[3], cx - RAIL_ART[course].x0, (s16)(VY0 - y));
+  { const PieceArt *pc = TH_ART[th].pc;   /* scenery.js place(): at pp/100 of the scroll; stopped at omax */
+    if (pc) { s16 ox = sdiv16(muls16(x, pc->pp) + 50, 100) + pc->ox; if (ox > pc->omax) ox = pc->omax; lay_at(&LY[4], ox, (s16)(VY0 + pc->oy - sdiv16(muls16(y, pc->pp) + 50, 100))); }
+    else lay_at(&LY[4], 0, 0); }
   qn = 0;
 #ifdef NOLAY
   LY[NOLAY - 1].any = 0; { u8 s; for (s = 0; s < NS; s++) LY[NOLAY - 1].cs[s] = 0; }
 #endif
-  for (i = 0; i < NL; i++) lay_words(&LY[i], &P[i]);
+  for (i = 0; i < NL; i++) lay_words(&LY[i], &P[PO[i]]);
   ly_ready = 1;
 }
 /* no layers (a screen without the stage): every slot empty */
 void layers_off(void) {
   u8 i, s;
   while (ly_ready) { }
-  for (i = 0; i < NL; i++) { Lay *L = &LY[i]; L->ok = 0; for (s = 0; s < NS; s++) { L->slot[s] = 0; L->cs[s] = 0; L->dirty[s] = 0; L->bd[s] = 0; L->band[s] = 0; } L->any = 0; P[i].cs = L->cs; }
+  for (i = 0; i < NL; i++) { Lay *L = &LY[i]; L->ok = 0; for (s = 0; s < NS; s++) { L->slot[s] = 0; L->cs[s] = 0; L->dirty[s] = 0; L->bd[s] = 0; L->band[s] = 0; } L->any = 0; P[PO[i]].cs = L->cs; }
   qn = 0; cur_th = cur_ci = 0xFF; ly_ready = 1;
 }
 

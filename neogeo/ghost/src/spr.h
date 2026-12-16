@@ -8,10 +8,10 @@
 #define SF_V   2     /* mirror top-bottom */
 #define SF_PRI 4     /* (Mega Drive priority: nothing to do here) */
 #define SPR_BG0  1
-#define SPR_AMB0 64   /* sprites 64..111: the backdrop's own movers (spr_amb), between the near strip and the rails */
+#define SPR_AMB0 85   /* sprites 85..132: the backdrop's own movers (spr_amb), between the near strip and the rails */
 #define SPR_NAMB 48
-#define SPR_RAIL0 112 /* sprites 1..63: the far strip, the moon, the near strip; 112..132: the rails (layer.c) */
-#define SPR_DYN0 133
+#define SPR_RAIL0 133 /* sprites 1..84: the far strip, the moon, the near strip, the set pieces; 133..153: the rails (layer.c) */
+#define SPR_DYN0 154
 #define SPR_TOP  380
 #define MAX_COLS (SPR_TOP - SPR_DYN0 + 1)
 typedef struct { const u16 *e; u16 t0; s16 x, y; u8 n, fl, pal, pad; u16 pad2; } SprCol;   /* e NULL: one tile t0 */

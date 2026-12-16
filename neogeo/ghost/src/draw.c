@@ -79,6 +79,29 @@ static void draw_fx(void) {
   spr_ncol = (u16)(o - spr_cols);
 }
 /* the cart and Stella (drawCart) */
+/* sparks off the wheels when she races or brakes hard (game.js drawCart, PR 6634): a few hot dots kicked back along the
+   rail from each wheel, born every few frames (hsh), and a soft glow at each wheel */
+static u32 hsh(s32 a, s32 b) { u32 h = (u32)a * 374761393UL + (u32)b * 668265263UL; h = (h ^ (h >> 13)) * 1274126177UL; return h ^ (h >> 16); }
+static void wheel_sparks(s16 x, s16 y) {
+  static const s8 WX[2] = { -12, 8 }; static u16 cb[2][5]; static u8 chh[2][5], cv; u8 w, i;
+  SprCol *o = spr_cols + spr_ncol, *const oe = spr_cols + MAX_COLS;
+  for (w = 0; w < 2; w++) for (i = 0; i < 5; i++) {
+    u16 age = umod32_16(S.frame + i * 2, 10); u16 born = S.frame - age, h8; s16 sx, sy; u8 c, k; const DotCol *d;
+    if (cb[w][i] != born || !cv) { cb[w][i] = born; chh[w][i] = (u8)(hsh((s32)born + i * 31, WX[w] + 50) >> 24); }   /* (a spark's hash holds for its 10 frames) */
+    h8 = chh[w][i];
+    if (h8 > 204) continue;   /* (h > 0.8) */
+    sx = x + WX[w] - 1 - (s16)((mulu16(age, 307 + (u16)(mulu16(h8, 461) >> 8)) + 128) >> 8);
+    sy = y - 1 + (s16)((-(s32)mulu16(age, 102 + (u16)(mulu16(h8, 230) >> 8)) + (s32)mulu16(age * age, 23) + 128) >> 8);
+    c = age < 2 ? '7' : age < 5 ? 'l' : age < 8 ? 'm' : 'n'; d = &dot_cols[0][dotf(c) - F_DOT];
+    for (k = 0; k < (age < 3 ? 2 : 1) && o < oe; k++) {
+      s16 px = sx + k + d->dx + spr_dx, py = sy + d->dy + spr_dy;
+      if (px < -16 || px >= 320 || py < -16 || py >= 224) continue;
+      o->e = d->e; o->t0 = 0; o->x = px; o->y = py; o->n = 1; o->fl = 0; o->pal = 0; o++;
+    }
+  }
+  spr_ncol = (u16)(o - spr_cols); cv = 1;
+  spr_frame(F_SGLOW, x - 12, y, 0); spr_frame(F_SGLOW, x + 8, y, 0);
+}
 static void draw_cart(void) {
   Cart *C = &S.C; s16 x = SX(C->x), y = SY(C->y), k; u8 air = C->rail < 0, blink, cheer;
   s16 ang;   /* binary */
@@ -95,8 +118,9 @@ static void draw_cart(void) {
   k = (s16)((ang + (ang >= 0 ? 469 : -469)) / 938); if (k < -12) k = -12; if (k > 12) k = 12;   /* round(ang / 0.09) */
   ang = k * 938;
   blink = blink_at(S.frame); cheer = S.mode == M_CLEAR && !S.tut && S.t > 16;
-  /* front to back: the headlamp's glow, the cart, the arm, Stella */
-  if (!air && S.mode == M_PLAY) { s8 s = sin_step((u16)(S.frame * 3130U), 1); spr_frame(F_HEAD + 1 + s, x + 16, y - 9, 0); }
+  /* front to back: the sparks, the headlamp's glow, the cart, the arm, Stella */
+  if (!air && S.mode == M_PLAY && (C->vx > FX(2.25) || (JOY_L && C->vx > FX(1.3)))   /* (Ph.K.FAST - 0.15, K.SLOW + 0.3: the unscaled ones) */) wheel_sparks(x, y);
+  if (!air && S.mode == M_PLAY) { s8 s = sin_step((u16)(S.frame * 3130U), 1); spr_frame(F_HEAD + 1 + s, x + 14, y - 9, 0); }
   spr_frame(((S.frame >> 2) & 1) && !air ? F_CART1 + k + 12 : F_CART0 + k + 12, x, y - 7, 0);
   if (S.mode != M_DYING && !cheer) {
     s16 c = fcos((u16)ang), s = fsin((u16)ang), q;

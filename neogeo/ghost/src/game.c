@@ -71,7 +71,7 @@ void spawn_at(fx x) {
   phys_new_cart(&S.C, L, x); S.C.inv = 90;
   S.camx = S.C.x - FXI(CARTX);
   { fx ty = S.C.y - FXI(140); if (ty > FXI(L->H - PH)) ty = FXI(L->H - PH); if (ty < 0) ty = 0; S.camy = ty; }
-  S.ngh = 0; S.nfx = 0; S.npop = 0; S.nsh = 0;
+  S.ngh = 0; S.nfx = 0; S.npop = 0; S.nsh = 0; S.flash = 0; S.shake = 0;
   S.wi = 0; while (S.wi < L->nwave && FXI(L->waves[S.wi].x) < x + FXI(260)) S.wi++;
   S.cogQ = 0; S.shellQ = 0; path_reset();
   S.aim = AIM_N; S.lit = 0; S.chain = 0; S.litT = 0; if (S.bat < FXI(60)) S.bat = FXI(60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
@@ -110,7 +110,7 @@ static void step_fx(void) {
   for (i = j = 0; i < S.npop; i++) { Pop *p = &S.pops[i]; p->t--; if (p->t > 25) p->y -= FX(0.4); if (p->t > 0) { if (i != j) S.pops[j] = *p; j++; } }
   S.npop = j;
   if (S.shake) S.shake--;
-  if (S.flash) S.flash--;   /* (game.js only counts it down on the storm stage: a shell's flash then stays) */
+  if (S.flash) S.flash--;   /* (every flash fades: game.js PR 6637) */
 }
 
 /* ---- the cart's box, the lamp, the beam ---- */
