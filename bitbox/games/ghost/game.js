@@ -103,6 +103,141 @@ function dither(g, x, y, w, h, c, ph) { fill(g, c); for (let yy = 0; yy < h; yy+
 // (full in the middle third, then an eased falloff to nothing at the rim) and drawn scaled with smoothing on.
 // glow() adds it to the night with 'screen'; haze() lays it on normally (mist, a dark aura); rgba() for gradients.
 const GLOWC = {};
+// the station's stone, brick and wood, baked once (drawn in game.drawGate with its live lights on top)
+function bakeStation() {
+  const W = 300, H = 200, ox = 150, oy = 182, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const x = ox, y = oy, PT = y - 14, BM = y - 76, h = hsh, old = D.use(g);
+  const lean = k => Math.round(k * 0.14);
+  // the hall: brick courses, offset joints, a few bricks picked out lighter, rain streaks and moss low down
+  R(g, x - 96, BM - 2, 192, PT - BM + 2, 'H');
+  for (let yy = BM + 2; yy < PT - 12; yy += 4) { R(g, x - 96, yy, 192, 1, 'I'); for (let xx = x - 96 + ((yy >> 2) & 1) * 4; xx < x + 96; xx += 8) { R(g, xx, yy - 3, 1, 3, 'I'); if (h(xx, yy) < 0.12) R(g, xx + 1, yy - 3, 7, 3, 'v'); else if (h(xx, yy + 1) < 0.08) R(g, xx + 1, yy - 3, 7, 3, 'I'); } }
+  for (let k = 0; k < 14; k++) { const sx = x - 92 + Math.floor(h(k, 7) * 184), sl = 10 + Math.floor(h(k, 8) * 30); for (let t = 0; t < sl; t++) if (h(sx, t + k) < 0.7) R(g, sx, BM + 4 + t, 1, 1, 'I'); }
+  // fallen-out patches: the lath and studs behind
+  for (const [px, py, pw, ph] of [[-40, 10, 18, 11], [24, 30, 14, 9], [-90, 34, 10, 14]]) {
+    const X = x + px, Y = BM + py;
+    for (let r = 0; r < ph; r++) { const j0 = Math.floor(h(px, r) * 3), j1 = Math.floor(h(py, r) * 3); R(g, X + j0, Y + r, pw - j0 - j1, 1, '1'); }
+    for (let r = 1; r < ph - 1; r += 2) R(g, X + 2, Y + r, pw - 4, 1, 'f');
+    R(g, X + (pw >> 1), Y + 1, 2, ph - 2, 'e');
+    for (let k = 0; k < pw; k += 3) R(g, X + k, Y - 1 + (k % 2), 2, 1, 'v');
+  }
+  // cracks
+  for (const [cx0, cy0, n] of [[-20, 4, 22], [60, 8, 18], [-70, 18, 14], [40, 40, 10]]) { let px = x + cx0, py = BM + cy0; for (let i = 0; i < n; i++) { R(g, px, py, 1, 1, '1'); py++; px += h(cx0, i) < 0.4 ? 1 : h(cy0, i) < 0.3 ? -1 : 0; if (i % 5 === 3) R(g, px + 1, py, 1, 1, '1'); } }
+  // the plinth, green with moss along its top
+  R(g, x - 96, PT - 12, 192, 12, 'I'); R(g, x - 96, PT - 12, 192, 1, 'v');
+  for (let xx = x - 96; xx < x + 96; xx++) { const m = h(xx, 3); if (m < 0.5) R(g, xx, PT - 12 - (m < 0.15 ? 1 : 0), 1, 1 + (m < 0.25 ? 1 : 0), m < 0.2 ? 'h' : 'i'); }
+  // windows: [-80] boarded, [-58] lit with a cracked pane, [58] smashed and dark, [80] lit
+  for (const wx of [-80, -58, 58, 80]) {
+    const X = x + wx, top = BM + 12;
+    R(g, X - 8, top + 2, 16, 26, 'E'); disc(g, X, top + 2, 8, 'E'); R(g, X - 7, top + 3, 14, 24, '1'); disc(g, X, top + 3, 7, '1');
+    R(g, X - 2, top - 7, 4, 4, 'D');                                                    // keystone
+    if (wx === -80) {   // boarded up: planks nailed across at angles
+      R(g, X - 5, top + 3, 10, 22, '2'); disc(g, X, top + 3, 5, '2');
+      for (const [a, b, d] of [[-9, 4, 3], [-8, 14, -2], [-9, 20, 2]]) { for (let k = 0; k < 18; k++) R(g, X + a + k, top + b + Math.round(k * d / 18), 1, 4, k % 6 ? 'd' : 'e'); R(g, X + a + 2, top + b + 1, 1, 1, '8'); R(g, X + a + 15, top + b + 1 + d, 1, 1, '8'); }
+    } else if (wx === 58) {   // smashed: shards round a dark hole, a curtain rag
+      R(g, X - 5, top + 3, 10, 22, '1'); disc(g, X, top + 3, 5, '1');
+      for (let k = 0; k < 12; k++) { const sx = X - 5 + Math.floor(h(k, 2) * 10), sy = top + 3 + Math.floor(h(k, 9) * 20); if (Math.abs(sx - X) + Math.abs(sy - top - 12) > 6) R(g, sx, sy, 1 + (k & 1), 2, '4'); }
+      for (let k = 0; k < 14; k++) R(g, X + 2 + Math.round(Math.sin(k / 3)), top + 4 + k, 2, 1, 'r');
+      R(g, X - 1, top - 2, 1, 27, '1'); R(g, X - 5, top + 9, 4, 1, '1');
+    } else {
+      R(g, X - 5, top + 3, 10, 22, 'n'); disc(g, X, top + 3, 5, 'n'); R(g, X - 5, top + 13, 10, 12, 'm');
+      R(g, X - 1, top - 2, 1, 27, '1'); R(g, X - 5, top + 9, 10, 1, '1');
+      R(g, X - 5, top + 3, 2, 18, 'q'); R(g, X + 3, top + 3, 2, 10, 'q'); R(g, X + 3, top + 13, 1, 6, 'q');
+      if (wx === -58) line(g, X - 4, top + 15, X + 3, top + 21, 'o');
+    }
+    R(g, X - 9, top + 26, 18, 2, 'E'); if (wx === 58) R(g, X + 3, top + 26, 6, 2, 'H');   // a broken sill
+  }
+  // the doorway: a stone arch, its fanlight broken, the right door hanging off its top hinge
+  { const top = BM + 14; R(g, x - 15, top, 30, PT - top, 'E'); disc(g, x, top, 15, 'E'); R(g, x - 12, top, 24, PT - top, '1'); disc(g, x, top, 12, '1');
+    R(g, x - 9, top + 6, 18, PT - top - 6, 'm'); disc(g, x, top + 3, 8, 'n'); for (let k = -2; k <= 2; k++) if (k !== 1) R(g, x + k * 3, top - 4 + Math.abs(k), 1, 7 - Math.abs(k), '1');
+    R(g, x - 3, top - 2, 5, 3, '1');
+    R(g, x - 9, top + 6, 4, PT - top - 6, 'e'); R(g, x - 8, top + 8, 2, PT - top - 12, 'f');
+    for (let r = 0; r < PT - top - 6; r++) R(g, x + 5 + Math.round(r * 0.18), top + 6 + r, 4, 1, r % 7 ? 'e' : 'f');   // the hanging door
+    R(g, x - 2, top - 15, 4, 5, 'D'); R(g, x - 16, top + 4, 2, 2, 'H'); R(g, x + 13, top + 18, 3, 4, 'H'); }
+  // the platform: a cracked coping with the old yellow line, a chunk bitten out on the right, stone blocks below
+  R(g, x - 104, PT, 208, 3, 'E'); R(g, x - 104, PT, 208, 1, 'D');
+  for (let xx = x - 102; xx < x + 102; xx += 6) if (h(xx, 11) < 0.7) R(g, xx, PT + 1, 3, 1, h(xx, 12) < 0.3 ? 'F' : 'm');
+  R(g, x - 104, PT + 3, 208, 8, '9'); R(g, x - 104, PT + 3, 208, 1, '8');
+  for (let xx = x - 104; xx < x + 104; xx += 13) R(g, xx, PT + 4, 1, 7, '2');
+  R(g, x - 104, PT + 7, 208, 1, '2');
+  for (let r = 0; r < 9; r++) R(g, x + 60 - r, PT + r, 18 + r * 2 - Math.floor(h(r, 4) * 4), 1, '1');            // the bite
+  for (const [a, b] of [[-30, 0], [10, 1], [-80, 0], [90, 0]]) { let px = x + a; for (let r = 0; r < 8; r++) { R(g, px, PT + b + r, 1, 1, '2'); px += h(a, r) < 0.5 ? 1 : 0; } }
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) R(g, x + s * (104 + k * 4) - (s < 0 ? 4 : 0), PT + 3 + k * 3, 4, 11 - k * 3, k & 1 ? '8' : '9');
+  // weeds along the platform edge and in the cracks
+  for (let k = 0; k < 26; k++) { const wx = x - 100 + Math.floor(h(k, 21) * 200), hh = 2 + Math.floor(h(k, 22) * 5); for (let t = 0; t < hh; t++) R(g, wx + (t > 2 ? (k & 1 ? 1 : -1) : 0), PT - t, 1, 1, t > hh - 2 ? 'g' : 'h'); }
+  // rubble: brick chunks and a fallen slate pile at the hall's foot, a crate and a barrel, the broken bench
+  for (let k = 0; k < 30; k++) { const rx = x + 40 + Math.floor(h(k, 31) * 40) - 20, ry = PT - 1 - Math.floor(h(k, 32) * h(k, 33) * 8); R(g, rx, ry, 2 + (k % 3), 2, ['v', 'I', 'E', 'H'][k % 4]); }
+  for (let k = 0; k < 14; k++) { const rx = x - 104 + Math.floor(h(k, 34) * 30), ry = PT - 1 - Math.floor(h(k, 35) * 5); R(g, rx, ry, 3, 2, ['v', 'I', '9'][k % 3]); }
+  { const X = x - 64; R(g, X, PT - 7, 30, 2, 'd'); for (let k = 0; k < 30; k++) R(g, X + k, PT - 12 + Math.round(k * 0.12), 1, 2, k % 9 ? 'd' : 'e'); R(g, X + 2, PT - 5, 2, 5, '1'); R(g, X + 24, PT - 3, 2, 3, '1'); R(g, X + 27, PT - 2, 5, 2, 'e'); }
+  { const X = x + 30; R(g, X, PT - 12, 12, 12, 'd'); R(g, X, PT - 12, 12, 1, 'c'); R(g, X + 1, PT - 11, 1, 10, 'e'); R(g, X + 10, PT - 11, 1, 10, 'e'); line(g, X + 1, PT - 11, X + 10, PT - 2, 'e'); R(g, X + 5, PT - 7, 3, 2, '1');
+    R(g, X + 14, PT - 14, 10, 14, 'e'); R(g, X + 14, PT - 11, 10, 1, '9'); R(g, X + 14, PT - 4, 10, 1, '9'); R(g, X + 15, PT - 14, 2, 14, 'd'); }
+  // cast-iron columns, rusting; the right inner one bent where the beam broke, ivy up the left one
+  const cols = [-92, -46, 46, 92];
+  for (const cx0 of cols) {
+    const X = x + cx0, bend = cx0 === 46;
+    R(g, X - 4, PT - 4, 8, 4, 'A'); R(g, X - 3, PT - 5, 6, 1, 'z');
+    for (let yy = BM + 6; yy < PT - 4; yy++) { const d = bend && yy < BM + 30 ? Math.round((BM + 30 - yy) * 0.16) : 0; R(g, X - 2 - d, yy, 4, 1, 'A'); R(g, X - 1 - d, yy, 1, 1, 'z'); R(g, X + 1 - d, yy, 1, 1, '1'); if (h(X, yy) < 0.08) R(g, X - 2 - d, yy, 2, 2, h(yy, X) < 0.5 ? 'd' : 'o'); }
+    const d0 = bend ? 4 : 0;
+    R(g, X - 4 - d0, BM + 3, 8, 3, 'A'); R(g, X - 3 - d0, BM + 3, 6, 1, 'y');
+    for (const s of [-1, 1]) { if ((cx0 === -92 && s < 0) || (cx0 === 92 && s > 0) || (bend && s < 0)) continue;
+      for (let a = 0; a <= 8; a++) { if (cx0 === -46 && a > 5 && s > 0) continue; const t = a / 8 * Math.PI / 2; R(g, X - d0 + s * Math.round(2 + 12 - Math.cos(t) * 12), BM + 1 + Math.round(12 - Math.sin(t) * 12), 1, 1, 'z'); }
+      for (let k = 1; k < 4; k++) R(g, X - d0 + s * (3 + k * 3), BM + 1 + Math.round(k * 1.5), 1, 1, 'y'); }
+    if (cx0 === -92 || cx0 === 92) for (let yy = BM + 4; yy < PT - 4; yy += 2) { const vx = X + Math.round(Math.sin(yy / 5 + cx0) * 3); R(g, vx, yy, 1, 2, 'i'); if (h(yy, cx0) < 0.4) { R(g, vx - 2, yy, 2, 2, 'h'); R(g, vx - 2, yy, 1, 1, 'g'); } }
+    // cobwebs in the bracket corners
+    if (cx0 === -92 || cx0 === 46) for (let k = 0; k < 7; k++) { R(g, X + 3 + k, BM + 1, 1, 1, '8'); R(g, X + 3, BM + 1 + k, 1, 1, '8'); if (k > 1) R(g, X + 3 + k, BM + 8 - k, 1, 1, '9'); }
+  }
+  // the canopy: its beam broken just right of centre, so it sags there; striped awning, torn scallops, holes to the sky
+  const sag = xx => { const d = xx - (x + 20); return xx > x - 46 && xx < x + 92 ? Math.round(Math.max(0, 8 - Math.abs(d) * 0.11) + (d > 0 ? 0 : 0)) : 0; };
+  for (let xx = x - 108; xx < x + 108; xx++) {
+    const s0 = sag(xx), hole = (xx > x - 30 && xx < x - 18) || (xx > x + 74 && xx < x + 80);
+    R(g, xx, BM - 16 + s0, 1, 2, 'q'); R(g, xx, BM - 14 + s0, 1, 10, (xx - x) % 4 ? 'r' : 'f');
+    if (hole) R(g, xx, BM - 13 + s0 + ((xx * 7) % 3), 1, 6 - ((xx * 5) % 3), '1');
+    R(g, xx, BM - 5 + s0, 1, 1, '1');
+  }
+  for (let i = 0; i < 36; i++) {
+    const X = x - 108 + i * 6, cc = i & 1 ? 'E' : 'q', s0 = sag(X + 3), torn = h(i, 51) < 0.2, rag = i === 13 || i === 27;
+    R(g, X, BM - 4 + s0, 6, 4, cc); R(g, X, BM - 4 + s0, 6, 1, i & 1 ? 'D' : 'p');
+    if (rag) { for (let k = 0; k < 12; k++) R(g, X + 1 + Math.round(Math.sin(k / 2.5)), BM + s0 + k, 3 - (k >> 2), 1, cc); }
+    else if (!torn) disc(g, X + 3, BM + 1 + s0, 2, cc);
+    else { R(g, X + 1, BM + s0, 1, 2, cc); R(g, X + 4, BM + s0, 1, 1, cc); }
+  }
+  // the beam's break: splintered ends pointing down
+  for (let k = 0; k < 4; k++) { R(g, x + 18 + k, BM - 4 + 8 + k, 1, 2, 'f'); R(g, x + 23 - k, BM - 4 + 8 + k, 1, 2, 'f'); }
+  // the pediment, leaning a little right; its upper left corner has fallen away to bare rafters
+  const PB = BM - 16;
+  for (let k = 0; k <= 34; k++) { const w = Math.round(48 * (1 - k / 34)), dx = lean(k), Y = PB - k;
+    const cut = k > 12 && k < 30 ? Math.round(Math.sin((k - 12) / 18 * Math.PI) * 13 + hsh(k, 60) * 3) : 0;   // a bite out of the left slope (rows 13–29)
+    R(g, x - w + dx + cut, Y, w * 2 - cut, 1, k < 2 ? 'm' : 'v');
+    if (!cut) R(g, x - w + dx - 1, Y, 2, 1, h(k, 61) < 0.25 ? 'F' : 'm');
+    else { R(g, x - w + dx, Y, cut, 1, '1'); for (let xx = x - w + dx; xx < x - w + dx + cut; xx++) if ((xx - x) % 5 === 0) R(g, xx, Y, 1, 1, 'e'); if (k % 5 === 0) R(g, x - w + dx, Y, cut, 1, 'f'); R(g, x - w + dx + cut, Y, 1, 1, '3'); }
+    R(g, x + w + dx - 1, Y, 2, 1, h(k, 62) < 0.2 ? 'F' : 'm');
+    if (k > 3 && k % 4 === 0) for (let xx = x - w + dx + cut + 2; xx < x + w + dx - 2; xx += 6) R(g, xx, Y, 1, 1, 'u');
+  }
+    for (let k = 0; k < 8; k++) R(g, x - 40 + Math.floor(h(k, 63) * 20), PB - 1 - Math.floor(h(k, 64) * 3), 2, 2, ['v', 'u', 'm'][k % 3]);   // its bits on the canopy
+  { const CX = x + lean(14), CY = PB - 14;
+    disc(g, CX, CY, 10, 'm'); disc(g, CX, CY, 9, 'F'); disc(g, CX, CY, 8, 'D');
+    for (let hh = 0; hh < 12; hh++) { const a = hh / 12 * Math.PI * 2; R(g, CX + Math.round(Math.sin(a) * 6.5), CY - Math.round(Math.cos(a) * 6.5), 1, 1, hh % 3 ? '9' : '1'); }
+    line(g, CX - 6, CY - 4, CX - 1, CY + 1, '9'); line(g, CX - 1, CY + 1, CX + 2, CY + 7, '9'); line(g, CX - 1, CY + 1, CX + 5, CY - 2, '9');   // the cracked glass
+    R(g, CX, CY - 6, 1, 6, '1'); R(g, CX, CY, 1, 6, '1'); disc(g, CX, CY, 1, 'q');   // a hand hangs straight down
+    R(g, CX - 11, CY + 7, 3, 2, 'F'); }
+  const AP = PB - 34;
+  R(g, x + lean(48), AP - 14, 1, 14, '9'); disc(g, x + lean(48), AP - 1, 2, 'm');
+  // a crow on the right shoulder of the gable
+  { const X = x + 30 + lean(10), Y = PB - 12; R(g, X, Y - 4, 6, 4, '0'); R(g, X + 5, Y - 6, 3, 3, '0'); R(g, X + 8, Y - 5, 2, 1, 'n'); R(g, X - 3, Y - 3, 3, 2, '0'); R(g, X + 2, Y, 1, 2, '1'); R(g, X + 4, Y, 1, 2, '1'); R(g, X + 6, Y - 5, 1, 1, 'p'); }
+  // bunting: what is left of it (the middle string snapped and hangs)
+  for (let i = 0; i < cols.length - 1; i++) {
+    const a = x + cols[i], b = x + cols[i + 1];
+    for (let k = 1; k < 12; k++) { if (i === 1 && k > 4) break; const q = k / 12, bx = a + (b - a) * q, by = BM + 4 + Math.sin(q * Math.PI) * 9 + (i === 1 ? k * k * 0.6 : 0) + sag(Math.round(bx)) * 0.5;
+      R(g, bx, by, 1, 1, '8'); if (k % 2 && h(k, i + 70) < 0.75) { const c2 = ['q', 'n', 'z', 'i'][(k >> 1) % 4]; R(g, bx - 1, by + 1, 3, 1, c2); R(g, bx, by + 2, 1, 2, c2); } }
+  }
+  // the STATION board: hanging from its left chain, the right one snapped; letters faded, the A knocked crooked
+  { const by = BM + 10, tilt = c => Math.round(c * 0.16);
+    R(g, x - 30, BM + 1, 1, 9, '9'); R(g, x + 29, BM + 1, 1, 4, '9'); R(g, x + 28, BM + 5, 1, 1, '8');
+    for (let c = 0; c < 80; c++) { const Y = by + tilt(c); R(g, x - 40 + c, Y, 1, 16, '1'); R(g, x - 40 + c, Y + 1, 1, 14, c % 17 === 3 ? 'n' : 'm'); if (c > 1 && c < 78) R(g, x - 40 + c, Y + 3, 1, 10, h(c, 81) < 0.1 ? 'e' : 'r'); }
+    for (let i = 0; i < 19; i++) { const bx = x - 38 + i * 4; R(g, bx, by + 1 + tilt(i * 4 + 2), 2, 1, hsh(i, 41) < 0.3 ? '9' : 'n'); R(g, bx, by + 14 + tilt(i * 4 + 2), 2, 1, hsh(i, 41) < 0.3 ? '9' : 'n'); }
+    const word = 'STATION'; for (let i = 0; i < word.length; i++) { const lx = x - 28 + i * 8, ly = by + 4 + tilt(lx - x + 40) + (i === 2 ? 1 : 0); if (i === 2) { g.save(); g.translate(lx + 4, ly + 4); g.rotate(0.3); D.text(word[i], -4, -4, 'n', { sh: '1' }); g.restore(); } else D.text(word[i], lx, ly, i === 5 ? 'n' : 'm', { sh: '1' }); } }
+  D.use(old);
+  return { c, ox, oy };
+}
 function glowSpr(c) {
   if (GLOWC[c]) return GLOWC[c];
   const [cv, g] = canvas(64, 64), rgb = BB.RGB[c], gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2218,86 +2353,44 @@ const G = {
     const py = y - 30; R(g, x - 21, py, 44, 11, '0'); R(g, x - 20, py + 1, 42, 9, done ? 'j' : 'r');
     D.text('CHECK', x + 1, py + 2, done ? 'C' : (f >> 4) & 1 ? 'l' : 'm', { a: 'c' });
   },
-  // the station (こあ 2026-12-16「ステーションをもっと立派な感じに」): the park's grand terminus. A brick station hall with lit
-  // arched windows and a great doorway, a stone platform, cast-iron columns with lace brackets holding a striped scalloped
-  // canopy, a gold-trimmed pediment with the clock at midnight and a pennant on its finial, bulbs chasing round the
-  // pediment and the STATION board, lanterns and bunting between the columns, benches. Drawn behind the rails.
+  // the station (こあ 2026-12-16「ステーションをもっと立派な感じに」→「メタルスラッグ的な崩した建物が良い」): the park's grand
+  // terminus, years after it closed. A brick hall with bricks fallen out (lath behind), cracks, rain streaks and moss; one
+  // window still lit, one boarded, one smashed; a door hanging off its hinge on a warm hall; a cracked platform with a bite
+  // out of its edge, weeds, rubble, crates and a broken bench; cast-iron columns, rusting, one bent, ivy up another; the
+  // striped awning sagging where the beam broke, torn scallops, holes to the sky; the pediment leaning, a corner fallen
+  // away to bare rafters, the clock cracked with a hand hanging; the STATION board on one chain with a letter askew; a
+  // crow on the ridge. The stone and wood are baked once (bakeStation); the lights, bulbs, lanterns and pennant live.
   drawGate(g, x, cy) {
-    if (x < -130 || x > SW + 130) return;
+    if (x < -140 || x > SW + 140) return;
     const L = this.L, rb = Ph.railBelow(L, L.goal, -999), y = Math.round((rb ? rb.y : 150) - cy), S = this.S, f = S.frame;
     x = Math.round(x);
-    const PT = y - 14, BM = y - 76;                       // platform top, canopy beam
-    // the hall behind: brick courses with offset joints, a stone cornice, a darker plinth
-    R(g, x - 96, BM - 2, 192, PT - BM + 2, 'H');
-    for (let yy = BM + 2; yy < PT - 12; yy += 4) { R(g, x - 96, yy, 192, 1, 'I'); for (let xx = x - 96 + ((yy >> 2) & 1) * 4; xx < x + 96; xx += 8) R(g, xx, yy - 3, 1, 3, 'I'); }
-    R(g, x - 96, PT - 12, 192, 12, 'I'); R(g, x - 96, PT - 12, 192, 1, 'v');
-    // arched windows, lit from inside (a warm glow spills out, curtains drawn half)
-    for (const wx of [-80, -58, 58, 80]) {
-      const X = x + wx, top = BM + 12;
-      R(g, X - 7, top + 3, 14, 24, '1'); disc(g, X, top + 3, 7, '1');
-      R(g, X - 5, top + 3, 10, 22, 'n'); disc(g, X, top + 3, 5, 'n'); R(g, X - 5, top + 13, 10, 12, 'm');
-      R(g, X - 1, top - 2, 1, 27, '1'); R(g, X - 5, top + 9, 10, 1, '1');   // mullions
-      R(g, X - 5, top + 3, 2, 18, 'q'); R(g, X + 3, top + 3, 2, 18, 'q');   // the curtains
-      R(g, X - 8, top + 26, 16, 2, 'E');                                    // the sill
-      glow(g, X, top + 12, 16, 'n', 0.32);
-    }
-    // the great doorway: a stone arch with a keystone, a fanlight and open doors onto a warm hall
-    { const top = BM + 14; R(g, x - 15, top, 30, PT - top, 'E'); disc(g, x, top, 15, 'E'); R(g, x - 12, top, 24, PT - top, '1'); disc(g, x, top, 12, '1');
-      R(g, x - 9, top + 6, 18, PT - top - 6, 'm'); disc(g, x, top + 3, 8, 'n'); for (let k = -2; k <= 2; k++) R(g, x + k * 3, top - 4 + Math.abs(k), 1, 7 - Math.abs(k), '1');
-      R(g, x - 9, top + 6, 4, PT - top - 6, 'e'); R(g, x + 5, top + 6, 4, PT - top - 6, 'e'); R(g, x - 2, top - 15, 4, 5, 'D');
-      glow(g, x, PT - 10, 22, 'm', 0.35); }
-    // the platform: a cream coping with the yellow edge line, stone blocks below, steps at the ends
-    R(g, x - 104, PT, 208, 3, 'E'); R(g, x - 104, PT, 208, 1, 'D');
-    for (let xx = x - 102; xx < x + 102; xx += 6) R(g, xx, PT + 1, 3, 1, 'm');
-    R(g, x - 104, PT + 3, 208, 8, '9'); R(g, x - 104, PT + 3, 208, 1, '8');
-    for (let xx = x - 104; xx < x + 104; xx += 13) R(g, xx, PT + 4, 1, 7, '2');
-    R(g, x - 104, PT + 7, 208, 1, '2');
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) R(g, x + s * (104 + k * 4) - (s < 0 ? 4 : 0), PT + 3 + k * 3, 4, 11 - k * 3, k & 1 ? '8' : '9');
-    // benches
-    for (const bx of [-64, 32]) { const X = x + bx; R(g, X, PT - 7, 30, 2, 'd'); R(g, X, PT - 12, 30, 2, 'd'); R(g, X + 2, PT - 5, 2, 5, '1'); R(g, X + 26, PT - 5, 2, 5, '1'); R(g, X, PT - 13, 30, 1, 'c'); }
-    // cast-iron columns: base, fluted shaft, capital, lace brackets (quarter rings of dots) under the beam
-    const cols = [-92, -46, 46, 92];
-    for (const cx0 of cols) {
-      const X = x + cx0;
-      R(g, X - 4, PT - 4, 8, 4, 'A'); R(g, X - 3, PT - 5, 6, 1, 'z');
-      R(g, X - 2, BM + 6, 4, PT - BM - 10, 'A'); R(g, X - 1, BM + 6, 1, PT - BM - 10, 'z'); R(g, X + 1, BM + 6, 1, PT - BM - 10, '1');
-      R(g, X - 4, BM + 3, 8, 3, 'A'); R(g, X - 3, BM + 3, 6, 1, 'y');
-      for (const s of [-1, 1]) { if ((cx0 === -92 && s < 0) || (cx0 === 92 && s > 0)) continue;
-        for (let a = 0; a <= 8; a++) { const t = a / 8 * Math.PI / 2; R(g, X + s * Math.round(2 + 12 - Math.cos(t) * 12), BM + 1 + Math.round(12 - Math.sin(t) * 12), 1, 1, 'z'); }
-        for (let k = 1; k < 4; k++) R(g, X + s * (3 + k * 3), BM + 1 + Math.round(k * 1.5), 1, 1, 'y'); }
-    }
-    // the beam and the striped, scalloped canopy (red and cream), its roof sloping back
-    R(g, x - 108, BM - 14, 216, 10, 'r'); for (let xx = x - 108; xx < x + 108; xx += 4) R(g, xx, BM - 14, 1, 10, 'f');
-    R(g, x - 110, BM - 16, 220, 2, 'q');
-    for (let i = 0; i < 36; i++) { const X = x - 108 + i * 6, c = i & 1 ? 'D' : 'q'; R(g, X, BM - 4, 6, 5, c); disc(g, X + 3, BM + 1, 2, c); R(g, X, BM - 4, 6, 1, i & 1 ? '7' : 'p'); }
-    R(g, x - 108, BM - 5, 216, 1, '1');
-    // the pediment: a gold-edged gable with the clock (midnight) and a finial pennant
-    const PB = BM - 16, AP = PB - 34;
-    for (let k = 0; k <= 34; k++) { const w = Math.round(48 * (1 - k / 34)); R(g, x - w, PB - k, w * 2, 1, k < 2 ? 'm' : 'v'); R(g, x - w - 1, PB - k, 2, 1, 'm'); R(g, x + w - 1, PB - k, 2, 1, 'm'); }
-    for (let k = 4; k < 30; k += 6) { const w = Math.round(48 * (1 - k / 34)); R(g, x - w + 3, PB - k, 1, 1, 'u'); R(g, x + w - 4, PB - k, 1, 1, 'u'); }
-    // bulbs chasing up both edges of the gable
-    for (let i = 0; i < 9; i++) { const k = 3 + i * 3.6, w = Math.round(48 * (1 - k / 34)) + 2, on = (i + (f >> 3)) % 3 !== 0;
-      for (const s of [-1, 1]) { R(g, x + s * w - 1, PB - k - 2, 2, 2, on ? 'l' : 'n'); if (on) glow(g, x + s * w, PB - k - 1, 4, 'l', 0.4); } }
-    { const CY = PB - 14; glow(g, x, CY, 18, 'l', 0.3); disc(g, x, CY, 10, 'm'); disc(g, x, CY, 9, 'F'); disc(g, x, CY, 8, 'D');
-      for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2; R(g, x + Math.round(Math.sin(a) * 6.5), CY - Math.round(Math.cos(a) * 6.5), 1, 1, h % 3 ? '9' : '1'); }
-      R(g, x, CY - 6, 1, 6, '1'); R(g, x - 1, CY - 4, 1, 4, '1'); disc(g, x, CY, 1, 'q'); }
-    R(g, x, AP - 14, 1, 14, '9'); disc(g, x, AP - 1, 2, 'm');
-    for (let c = 0; c < 12; c++) { const dy = Math.round(Math.sin(c / 3 - f / 6) * 1.5 * c / 12); R(g, x + 1 + c, AP - 14 + dy, 1, 6 - (c >> 2), c > 9 ? 'q' : 'p'); }
-    // bunting and lanterns between the columns
-    for (let i = 0; i < cols.length - 1; i++) {
-      const a = x + cols[i], b = x + cols[i + 1];
-      for (let k = 1; k < 12; k++) { const q = k / 12, bx = a + (b - a) * q, by = BM + 4 + Math.sin(q * Math.PI) * 9; R(g, bx, by, 1, 1, '8');
-        if (k % 2) { const c = ['p', 'm', 'x', 'C'][(k >> 1) % 4]; R(g, bx - 1, by + 1, 3, 1, c); R(g, bx, by + 2, 1, 2, c); } }
-      if (i === 1) continue;   // (the STATION board hangs between the middle pair)
-      const lx = (a + b) >> 1, ly = BM + 22 + Math.round(Math.sin(f / 30 + i) * 0.5);
-      R(g, lx, BM + 1, 1, ly - BM - 1, '9'); R(g, lx - 2, ly, 5, 1, '1'); R(g, lx - 2, ly + 1, 5, 6, 'l'); R(g, lx - 1, ly + 2, 3, 4, '7'); R(g, lx - 2, ly + 7, 5, 1, '1');
-      glow(g, lx, ly + 4, 14 + Math.sin(f / 9 + i) * 1.5, 'l', 0.5);
-    }
-    // the STATION board, hung on two chains from the beam, its border of chasing bulbs
-    { const by = BM + 10; R(g, x - 30, BM + 1, 1, 9, '9'); R(g, x + 29, BM + 1, 1, 9, '9');
-      R(g, x - 40, by, 80, 16, '1'); R(g, x - 39, by + 1, 78, 14, 'm'); R(g, x - 37, by + 3, 74, 10, 'r');
-      for (let i = 0; i < 19; i++) { const on = (i + (f >> 3)) % 3 === 0, bx = x - 38 + i * 4; R(g, bx, by + 1, 2, 1, on ? '7' : 'n'); R(g, bx, by + 14, 2, 1, (i + (f >> 3)) % 3 === 1 ? '7' : 'n'); }
-      D.text('STATION', x, by + 4, (f >> 5) & 1 ? 'l' : 'm', { a: 'c' }); glow(g, x, by + 8, 30, 'm', 0.18); }
+    const B = this._stn || (this._stn = bakeStation());
+    g.drawImage(B.c, x - B.ox, y - B.oy);
+    const PT = y - 14, BM = y - 76;
+    // lit windows and the doorway: warm glows that breathe a little (an old bulb inside)
+    const fl = 0.85 + 0.15 * Math.sin(f / 7) * Math.sin(f / 23);
+    glow(g, x + 80, BM + 24, 15, 'n', 0.34 * fl); glow(g, x - 58, BM + 24, 12, 'n', 0.22);
+    glow(g, x + 3, PT - 12, 24, 'm', 0.34 * fl);
+    // bulbs on the gable edges: most dead, the rest chasing; one sputters
+    const AP = BM - 50, lean = k => Math.round(k * 0.14);
+    for (let i = 0; i < 9; i++) { const k = 3 + i * 3.6, w = Math.round(48 * (1 - k / 34)) + 2;
+      for (const s of [-1, 1]) { if (s < 0 && k > 11 && k < 31) continue; const dead = hsh(i, s + 5) < 0.35, bx = x + s * w + lean(k) - 1, by = BM - 16 - k - 2;
+        const on = !dead && ((i + (f >> 3)) % 3 !== 0) && !(i === 4 && s > 0 && (f % 37) < 9);
+        R(g, bx, by, 2, 2, on ? 'l' : dead ? '9' : 'n'); if (on) glow(g, bx + 1, by + 1, 4, 'l', 0.4); } }
+    // the clock's glow (one tube left behind the face)
+    glow(g, x + lean(14), BM - 30, 15, 'l', 0.2 * fl);
+    // the torn pennant on the finial (leaning with the gable)
+    const fx = x + lean(48), fy = AP - 14;
+    for (let c = 0; c < 10; c++) { if (c === 6 || c === 8) continue; const dy = Math.round(Math.sin(c / 3 - f / 6) * 1.5 * c / 10); R(g, fx + 1 + c, fy + dy + (c > 6 ? 2 : 0), 1, 5 - (c >> 2), c > 7 ? 'q' : 'p'); }
+    // lanterns: the left one still on its hook, the right one dropped to its chain's end and swinging
+    { const lx = x - 69, ly = BM + 22; R(g, lx, BM + 1, 1, ly - BM - 1, '9'); R(g, lx - 2, ly, 5, 1, '1'); R(g, lx - 2, ly + 1, 5, 6, 'l'); R(g, lx - 1, ly + 2, 3, 4, '7'); R(g, lx - 2, ly + 7, 5, 1, '1'); glow(g, lx, ly + 4, 13 + Math.sin(f / 9) * 1.5, 'l', 0.48); }
+    { const a = Math.sin(f / 26) * 0.35, ax = x + 69, ay = BM + 4, len = 30, lx = Math.round(ax + Math.sin(a) * len), ly = Math.round(ay + Math.cos(a) * len);
+      line(g, ax, ay, lx, ly, '9'); R(g, lx - 2, ly, 5, 1, '1'); R(g, lx - 2, ly + 1, 5, 6, 'n'); R(g, lx - 1, ly + 2, 3, 4, (f % 53) < 4 ? 'n' : 'l'); R(g, lx - 2, ly + 7, 5, 1, '1');
+      if ((f % 53) >= 4) glow(g, lx, ly + 4, 12, 'l', 0.42); }
+    // the STATION board: hung from its left chain only, the right end dropped; the bulbs that still work chase
+    { const by = BM + 10, tilt = c => Math.round(c * 0.16);
+      for (let i = 0; i < 19; i++) { const bx = x - 38 + i * 4, dead = hsh(i, 41) < 0.3, on = !dead && (i + (f >> 3)) % 3 === 0; if (on) { R(g, bx, by + 1 + tilt(i * 4), 2, 1, '7'); R(g, bx, by + 14 + tilt(i * 4), 2, 1, '7'); } }
+      glow(g, x, by + 12, 30, 'm', 0.15 * fl); }
   },
   drawCart(g) {
     const S = this.S, C = S.C, cx = S.cam.x, cy = S.cam.y, x = C.x - cx, y = C.y - cy;
