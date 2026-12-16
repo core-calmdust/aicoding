@@ -6,8 +6,14 @@
 'use strict';
 const CS = G.CS || (G.CS = {});
 // the output stages: high-pass, a second high-pass, low-pass (Hz). GB: the DMG's output capacitor (≈ 28 Hz)
-const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000] };
+const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000] };
 CS.STAGES = STAGES;
+/* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
+   stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
+CS.MACHINES = {
+  gb: { clock: () => CS.GB_CLOCK, make: (L, R) => new CS.GBAPU(L, R), ids: ['G1', 'G2', 'GW', 'GN'] },
+  pce: { clock: () => CS.PCE_CLOCK, make: (L, R) => new CS.PCEPSG(L, R), ids: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'] },
+};
 class Renderer {
   constructor(sr, block) {
     this.sr = sr; this.block = block || 1024;
@@ -26,7 +32,7 @@ class Renderer {
     this.chips = { VRC6: true };
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
-    this.hw = 'fc'; this.gb = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
+    this.hw = 'fc'; this.mach = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
     this.gain = 1.35; this.setStage('fc');
     this.log = null;   // when an array: every frame's writes are kept (tests)
   }
@@ -39,10 +45,11 @@ class Renderer {
     const hw = CS.hwOf(proj);
     if (hw !== this.hw) {
       this.hw = hw; this.stereo = !!CS.HW[hw].stereo;
-      if (hw === 'gb') {
-        this.gbF = CS.GB_CLOCK / CS.CPU; this.blipL = new CS.Blip(CS.GB_CLOCK, this.sr, this.block); this.blipR = new CS.Blip(CS.GB_CLOCK, this.sr, this.block);
-        this.gb = new CS.GBAPU(this.blipL, this.blipR);
-      } else this.gb = null;
+      const M = CS.MACHINES[hw];
+      if (M) {
+        const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
+        this.mach = M.make(this.blipL, this.blipR); this.machIds = M.ids; if (this.muteSet) this.setMute(this.muteSet);
+      } else this.mach = null;
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
@@ -52,7 +59,7 @@ class Renderer {
   }
   setMute(mask) {   // mask: set of channel ids kept silent
     const b = ids => ids.reduce((m, id, i) => m | (mask.has(id) ? 1 << i : 0), 0);
-    this.muteSet = mask; if (this.gb) this.gb.mute = b(['G1', 'G2', 'GW', 'GN']);
+    this.muteSet = mask; if (this.mach) this.mach.mute = b(this.machIds);
     this.apu.mute = b(['P1', 'P2', 'TRI', 'NOI', 'DPCM']); this.vrc6.mute = b(['V1', 'V2', 'SAW']);
     if (this.vrc7) this.vrc7.mute = b(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']);
     if (this.fds) this.fds.mute = b(['FDS']);
@@ -63,7 +70,7 @@ class Renderer {
   // a write as the CPU makes it (the 6502 address), or one of the sequencer's pseudo addresses for chips written
   // through an address / data pair: 0x10000|r VRC7 register, 0x20000|a N163 RAM, 0x30000|r 5B register
   write(a, v, t) {
-    if (this.gb) { if (a >= 0xFF10 && a <= 0xFF3F) this.gb.write(a, v, t * this.gbF); return; }
+    if (this.mach) { this.mach.write(a, v, t * this.mF); return; }
     const C = this.chips;
     if (a >= 0x10000) {
       const k = a >> 16, r = a & 0xFFFF;
@@ -82,7 +89,7 @@ class Renderer {
   }
   // the chips that run: the 2A03 always, an expansion only while it is on (an idle chip costs nothing)
   ends(len) {
-    if (this.gb) { this.gb.end(len * this.gbF); return; }
+    if (this.mach) { this.mach.end(len * this.mF); return; }
     const C = this.chips; this.apu.end(len); this.vrc6.end(len);
     if (C.VRC7 && this.vrc7) this.vrc7.end(len); else if (this.vrc7) this.vrc7.next = 0;
     if (C.FDS && this.fds) this.fds.end(len); else if (this.fds) this.fds.next = 0;
@@ -104,7 +111,7 @@ class Renderer {
     }
     this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n);
-    if (this.gb) {
+    if (this.mach) {
       const R = this.tmpR; R.fill(0, 0, n); this.blipL.read(T, n, 1); this.blipR.read(R, n, 1);
       if (outR) { this.post(T, out, off, n, this.fl[0]); this.post(R, outR, off, n, this.fl[1]); }
       else { for (let i = 0; i < n; i++) T[i] = (T[i] + R[i]) * 0.5; this.post(T, out, off, n, this.fl[0]); }
