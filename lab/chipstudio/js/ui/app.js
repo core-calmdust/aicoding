@@ -131,7 +131,7 @@ class App {
   }
   fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 72) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
   // the first visit's tune (the FC demo); the demo songs of every hardware are in the demo dialog (demoDialog)
-  demo() { return CS.demoFC(); }
+  demo() { return CS.normalize(CS.clone(CS.demoFC())); }
   /* ---------- undo ---------- */
   begin(scope) { this.pend = { scope: scope || 'song', song: this.S.song, before: this.snap(scope || 'song') }; }
   snap(scope) { return JSON.stringify(scope === 'insts' ? this.P.insts : scope === 'all' ? this.P : this.song()); }
