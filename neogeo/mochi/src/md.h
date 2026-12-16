@@ -36,6 +36,8 @@ u8 ht_lesson(void), ht_tut_end(void);   /* howto.c */
 #define DIP_EXT(n) svc_ext(n)
 #define DIP_PAY() svc_pay()
 #define DIP_CONT_USE() { if (!dip_contall) S.cont--; }
+u8 svc_start_pause(void);    /* 0 in coin play: START doesn't pause there */
+#define DIP_START_PAUSE() svc_start_pause()
 
 /* runtime (ngsys.c) */
 extern volatile u16 vframe;
