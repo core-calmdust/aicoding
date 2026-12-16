@@ -29,6 +29,7 @@ hz3: .res 2
 .segment "HIBSS"
 hud_buf: .res 96*16
 hud_sht: .res 8*256*2         ; FONT7 rows shifted right 0-7 (high byte: the cell, low: the next)
+hc_cache: .res 2*512          ; the centre's two faces (rows 0-1, cells 8-23), drawn once (HudCentre)
 .segment "BSS"
 hud_pal: .res 96             ; per cell: BG3 palette (6 / 7)
 hud_dirty: .res 2
@@ -52,6 +53,8 @@ t_fr: .res 2
 uniq: .res 2                 ; different ghosts caught (S.uniq)
 tier_t: .res 2               ; frames since a ghost-count tier was reached ($FFFF = none)
 hi_score: .res 4             ; BCD
+hc_ok: .res 4                ; per face: its picture is in hc_cache
+hc_val: .res 4               ; the number face 1's picture shows
 .segment "CODE"
 
 ; ---- stage start (forced blank): clear, the fixed labels, everything else redrawn on the first update ----
@@ -148,6 +151,8 @@ HudInit:
   ldx #^S_BATT
   jsr HudStrP
   ; redraw everything else
+  stz hc_ok                  ; (the stage's name, the high score: drawn afresh)
+  stz hc_ok+2
   lda #$FFFF
   sta h_score
   sta h_phase
@@ -413,7 +418,14 @@ HudFields:
   jsr HudStrHs
   lda h_phase
   beq @tm
-  jsr HudCentre
+  jsr HcShown                ; (the number in the centre: only when it changes)
+  lda hz0
+  cmp hc_val
+  bne :+
+  lda hz1
+  cmp hc_val+2
+  beq @tm
+: jsr HudCentre
 @tm: ; the time m:ss, right-aligned to 248
   lda t_sec
   cmp h_sec
@@ -560,6 +572,120 @@ HudFields:
 
 ; the centre's two rows
 HudCentre:
+  .a16
+  .i16
+  ; a face drawn before: copied back (≈20 lines; drawing it is ≈120)
+  lda h_phase
+  asl
+  tax
+  lda hc_ok,x
+  beq @draw
+  cpx #0
+  beq @cp
+  jsr HcShown
+  lda hz0
+  cmp hc_val
+  bne @draw
+  lda hz1
+  cmp hc_val+2
+  bne @draw
+@cp: jsr HcMark
+  lda h_phase
+  xba
+  asl
+  adc #.loword(hc_cache)
+  tax                        ; from the face's 512
+  ldy #.loword(hud_buf)+HC_C0*16
+  lda #(HC_C1-HC_C0)*16-1
+  phb
+  mvn #^hud_buf, #^hc_cache
+  ldy #.loword(hud_buf)+(32+HC_C0)*16
+  lda #(HC_C1-HC_C0)*16-1
+  mvn #^hud_buf, #^hc_cache
+  plb
+  rts
+@draw:
+  jsr HcDraw
+  ; kept for next time
+  lda h_phase
+  asl
+  tax
+  lda #1
+  sta hc_ok,x
+  cpx #0
+  beq :+
+  jsr HcShown
+  lda hz0
+  sta hc_val
+  lda hz1
+  sta hc_val+2
+: lda h_phase
+  xba
+  asl
+  adc #.loword(hc_cache)
+  tay
+  ldx #.loword(hud_buf)+HC_C0*16
+  lda #(HC_C1-HC_C0)*16-1
+  phb
+  mvn #^hc_cache, #^hud_buf
+  ldx #.loword(hud_buf)+(32+HC_C0)*16
+  lda #(HC_C1-HC_C0)*16-1
+  mvn #^hc_cache, #^hud_buf
+  plb
+  rts
+
+; HcShown: hz0, hz1 = max(score, hi) (BCD), the number face 1 shows
+HcShown:
+  .a16
+  lda score+2
+  cmp hi_score+2
+  bcc @h
+  bne @s
+  lda score
+  cmp hi_score
+  bcc @h
+@s: lda score
+  sta hz0
+  lda score+2
+  sta hz1
+  rts
+@h: lda hi_score
+  sta hz0
+  lda hi_score+2
+  sta hz1
+  rts
+
+; HcMark: rows 0-1, cells 8-23 to be sent
+HcMark:
+  .a16
+  A8                         ; (as HudClear keeps them: cell numbers counted from row 0)
+  lda hud_lo
+  cmp #HC_C0
+  bcc :+
+  lda #HC_C0
+  sta hud_lo
+: lda hud_hi
+  cmp #HC_C1-1
+  bcs :+
+  lda #HC_C1-1
+  sta hud_hi
+: lda hud_lo+1
+  cmp #32+HC_C0
+  bcc :+
+  lda #32+HC_C0
+  sta hud_lo+1
+: lda hud_hi+1
+  cmp #32+HC_C1-1
+  bcs :+
+  lda #32+HC_C1-1
+  sta hud_hi+1
+: A16
+  lda #3
+  tsb hud_dirty
+  rts
+
+; HcDraw: the face h_phase drawn into hud_buf
+HcDraw:
   .a16
   .i16
   ldx #HC_C0
