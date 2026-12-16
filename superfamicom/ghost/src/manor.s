@@ -377,6 +377,17 @@ ManorStep:
   tax
   lda f:mn_wc,x
   inc a
+  pha
+  lda f:d_hard               ; (EASY: 1.375 a frame, 3 frames in 8 count twice)
+  bne :+
+  lda frame
+  and #7
+  cmp #3
+  bcs :+
+  pla
+  inc a
+  pha
+: pla
   sta f:mn_wc,x
   lda #3
   sta bo_hit
@@ -508,8 +519,10 @@ ManorStep:
   jsr Div8
   cpx #0
   bne @fw
-  stz bq2                    ; a chair, or a wardrobe every third piece once a window is broken
+  stz bq2                    ; a chair, or a wardrobe every third piece once a window is broken (EASY: chairs only)
   lda bq0
+  beq :+
+  lda f:d_hard
   beq :+
   lda mn_fn
   ldx #3
@@ -606,7 +619,7 @@ MnDoor:
   bcc @dark
   lda bo_hp
   sec
-  sbc #16
+  sbc f:EZ+EZ_H14           ; (EASY × 1.4)
   sta bo_hp
   lda #4
   sta bo_hit
@@ -1224,7 +1237,7 @@ FnKind:
   sta bqd
   lda #6
   sta bqe
-  lda #10
+  lda f:EZ+EZ_CHAIR         ; (EASY 5)
   sta bqf
   lda #$0200
   sta bqg
@@ -1243,7 +1256,7 @@ FnKind:
   sta bqd
   lda #12
   sta bqe
-  lda #18
+  lda f:EZ+EZ_ROBE          ; (EASY 10)
   sta bqf
   lda #$0500
   sta bqg

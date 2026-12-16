@@ -31,3 +31,5 @@
 .include "enemy.s"
 .include "story.s"
 .include "snd.s"
+.include "mode.s"
+.include "menu.s"

@@ -154,6 +154,11 @@ RingDraw:
   tay
   lda K_RING,y
   sta rd_r
+  phx
+  tyx
+  lda f:KCAP,x               ; (its capture time × capMul(): mode.s)
+  sta rd_q
+  plx
   lda g_cap,x
   sta t0
   asl
@@ -162,10 +167,10 @@ RingDraw:
   asl
   asl                        ; × 24
   clc
-  adc K_CAP2,y
+  adc rd_q
   dec a
   phy
-  ldx K_CAP2,y
+  ldx rd_q
   jsr DivU8
   ply
   cmp #24
@@ -276,6 +281,22 @@ RingDraw:
 ; ---- waves: spawn what the camera reaches ----
 WaveStep:
   AI16
+  jsl ArcWaveL               ; (ARCADE's peekaboo: mode.s, a made-up wave in bank $7F)
+  bcc @w
+  lda waves_p
+  pha
+  lda waves_p+2
+  pha
+  lda #.loword(d_wave)
+  sta waves_p
+  lda #^d_wave
+  sta waves_p+2
+  ldy #0
+  jsr Spawn
+  pla
+  sta waves_p+2
+  pla
+  sta waves_p
 @w: lda wi
   asl
   sta t0
@@ -854,10 +875,14 @@ GhostStep:
   lda g_k,x
   asl
   tay
-  lda g_cap,x
-  cmp K_CAP2,y
-  bcc :+
-  jsr Catch
+  phx
+  tyx
+  lda f:KCAP,x               ; (× capMul(): mode.s)
+  plx
+  cmp g_cap,x
+  beq :+
+  bcs :++
+: jsr Catch
   jmp @next
 : lda g_st,x
   cmp #GST_HOP
@@ -891,16 +916,18 @@ GhostStep:
   bne @np
   ; sheet: drifts left (0.45), eases toward the cart's height while ahead of it, bobs 9 px (t / 18); g_fix 1: a fixed
   ; one (no easing), 2: let out of THE MANOR's window (1.4 × the speed)
-  ldy #8
-  lda #115
+  lda f:SV+SV_EASE
+  tay
+  lda f:SV+SV_SHEET          ; (× spd(): mode.s)
   pha
   lda g_fix,x
   cmp #2
   bne :+
   pla
-  lda #161
+  lda f:SV+SV_EASEM
+  tay
+  lda f:SV+SV_SHEETM
   pha
-  ldy #11
 : sty t1
   pla
   jsr GSubX
@@ -940,9 +967,9 @@ GhostStep:
   ; pop: quick (0.9; the boss's popcorn 1.1 × that), bobs 18 px (t / 13)
   lda g_fix,x
   beq :+
-  lda #253
+  lda f:SV+SV_POPB
   bra :++
-: lda #230
+: lda f:SV+SV_POP
 : jsr GSubX
   lda g_ang,x
   clc
@@ -968,7 +995,7 @@ GhostStep:
   SFX SFX_BOING
   bra @hit
 @hop:
-  lda #179                   ; 0.7
+  lda f:SV+SV_IMP            ; 0.7 × spd()
   jsr GSubX
   lda g_vy,x
   clc

@@ -70,8 +70,15 @@ hc_val: .res 4               ; the number face 1's picture shows
 ; ---- stage start (forced blank): clear, the fixed labels, everything else redrawn on the first update ----
 HudInit:
   AI16
+  jsr HudSht
+  jmp HudInit2
+HudShtL:                     ; (the menus' text too: menu.s)
+  AI16
+  jsr HudSht
+  rtl
+HudSht:
   lda hud_shtok              ; the font rows' shifts (HudStr), once
-  bne @sk
+  bne @sk2
   ldx #0
 @sh: txa
   lsr
@@ -95,7 +102,8 @@ HudInit:
   cpx #8*256*2
   bne @sh
   inc hud_shtok
-@sk:
+@sk2: rts
+HudInit2:
   ldx #0
   lda #0
 @c: sta f:hud_buf,x

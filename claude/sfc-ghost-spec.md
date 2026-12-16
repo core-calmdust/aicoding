@@ -296,8 +296,9 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), ARCADE mode,
-the cast and BEST 10 pages, the parade after the ending, tutorial, bonus stage, name entry, SRAM; sound done (§10). Then the colour pass (こあ 2026-12-16, after the game
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), the modes,
+the cast and BEST 10 pages, name entry and SRAM done (§17); the mode select as the browser's ticket booth (select.js;
+§17 has the plain one), EASY's THE END page, the parade after the ending, tutorial, bonus stage; sound done (§10). Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
@@ -459,11 +460,11 @@ moves follow stepGhosts / stepShots line by line (speeds in 8.8, y in 10.6); spa
 
 ## 16. The title, the opening and the ending (src/story.s, tools/extract-story.js, tools/story.js)
 
-Flow: reset → the title (game.js drawAttract, 660 frames, then again from its start; the cast and BEST 10 pages are not
-made) → START → the opening (OPENING: park, train, lumi; START after t 10 skips it, A while typing shows all the text,
+Flow: reset → the title (game.js drawAttract, 660 frames) → the cast → BEST 10 → the title … (§17) → START → the mode
+select (§17) → the opening (OPENING: park, train, lumi; START after t 10 skips it, A while typing shows all the text,
 A after it the next panel, else the panel ends at full + 220) → the game. GAME OVER's end → the title. After the 16th
 stage's STAGE CLEAR → the ending (ENDING: lights, party) → round + 1 from stage 1 (the browser's bonus parade is not
-made). Test builds: `STAGE_TEST` skips the title as before; `STORY_TEST=n` starts at scene n (0 title, 1-3 the opening,
+made; EASY: the name entry instead, §17). Test builds: `STAGE_TEST` skips the title as before; `STORY_TEST=n` starts at scene n (0 title, 1-3 the opening,
 4 the ending).
 
 Capture: `node tools/extract-story.js` (≈1.5 min) records each scene in the browser (tools/scenecap.js: groups of BG
@@ -486,5 +487,41 @@ A scene is loaded in a forced blank with its own VRAM and CGRAM (one black frame
   priority 2: before the wheel, behind the mid; lit in the ending as (k + frame >> 5) % 3 = 0).
 - The beam: the flashlight's window and per-line colour (beam.s through StoryBeam), shapes by (aim in 0.02 rad, length,
   half angle, lamp y), the part of each line at least 0.3 of its brightest.
-- The title shows HI-SCORE (hi_score, 6 digits at least) in place of the browser's NORMAL / ARCADE pair (no ARCADE mode).
+- The title shows HI-SCORE (NORMAL's best, 6 digits at least) in place of the browser's NORMAL / ARCADE pair.
 ROM ≈ 360 KB (the wheel ≈ 87 KB, the sprites' pieces ≈ 62 KB, the frames' records ≈ 100 KB).
+
+## 17. The modes, the menus and the kept scores (src/mode.s, src/menu.s, tools/menu.js)
+
+Modes (game.js): gm 0 NORMAL, 1 EASY, 2 ARCADE in bank $7F at $E700 (`DIF`, kept through the title). `DifInit`
+(StageLoad, after the header) works out per stage: spd() (EASY 0.8, else 1 + 0.2 (round − 1) up to 2, ARCADE × 1.15),
+capMul() (EASY 0.7, else 1 + 0.15 (round − 1)), the battery's drain (0.3 × (EASY 0.7, else 1 + 0.1 (round − 1))),
+roundScale on the cart's speeds (1, 1.1, 1.2 from round 3; EASY: cruise 1.45), the ghosts' speeds × spd() (`SV`), the
+capture times × capMul() (`KCAP`), and EASY's halved needs (`EZ`: cogs, embers, hands, MR. MIDNIGHT's balls, THE
+MANOR's furniture; boss hits × 1.2 / 1.4, the windows' light 1.375 a frame) and `d_hard` (the bosses' extra throws,
+popcorn, strikes, cogs and wardrobes only off EASY, and MR. MIDNIGHT's longer open hat on EASY). Boss HP: EASY its own,
+ARCADE × 1.2 (`BossHpL`). ARCADE: a peekaboo every 420 frames (210 in), not with the boss about, 400 px or more before
+the goal; the pools read the ARCADE kinds (GK_ORDER's second half: the peekaboo added). EASY: one round, then the name
+entry. Test builds: `GM_TEST=n`, `ROUND_TEST=n`.
+
+The menus (game.js drawSelect / drawAttract cast, scores / drawEntry, BBSel.entryClock): mode 1, BG1 a 4bpp canvas in
+WRAM ($7F0000, 28 rows × 1024; the game's layer tables at other times) under palette 2 (3: the clock, 4 / 5: the
+select's rows, 4: BEST 10's blinking row), BG3 the night's dots (a dot's twinkle class is its BG3 palette, the palettes
+remade every 16 frames), sprites (tools/sprites.js menu1 / menu2: Stella, the faces, the shadows, '?'). The static
+pages are drawn by tools/menu.js (the same font and shadow as D.text) and stored as their non-blank cells (deduped
+tiles), sent to the canvas by DMA (a page is up in about 6 frames). What comes later (the cast's rows, its foot) is
+kept off by the map (tile 0 blank); the select changes palettes only. BEST 10's rows, the entry's letters, score and
+clock are drawn by the ROM (the HUD's shifted font rows). Layout on 256 × 224: the browser's x − 32, y − 8; the cast's
+lines start at 68 and two are shortened, the points end at the screen's edge, Stella's light is Y; the entry's clock at
+(215, 4); the select has no TUTORIAL row (its three rows 20 lower).
+
+Flow: title → cast (480 frames) → BEST 10 (480, the boards in turn: ARCADE, EASY, NORMAL) → title …; START anywhere →
+the select (A / START after 6 frames, B back to the title) → the opening → the game. GAME OVER's end (EASY: the ending's)
+→ `AfterGame`: a score over the board's 10th → the name entry (↑→ / ↓← the letter of ABC…Z.-♥★, A next, B back,
+START done, 20 s with ticks over the last 5) → BEST 10 with the new row blinking → the title. Test build:
+`ENTRY_TEST` (the entry after a game of 123450).
+
+SRAM (8 KB, battery; $700000): 'GHST', version 1, plays (16 bit), the last mode, the last name, then 3 boards (gm) ×
+10 × (name 3, 0, BCD score 4) from 14, a sum at 254 (bad → the browser's ten made-up scores). A game start counts a play,
+keeps the mode for the select and sets the continues (EASY 2, else 1 + plays / 3 up to 2: contStock after the play is
+counted) and hi_score (the mode's best).
+

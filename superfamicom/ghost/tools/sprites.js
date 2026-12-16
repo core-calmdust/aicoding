@@ -50,6 +50,14 @@ const GROUPS = {
         for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) if (d[(y * 96 + x) * 4 + 3] / 255 * 16 > BY[(y & 3) * 4 + (x & 3)] + 0.5) g.fillRect(x - 48, y - 56, 1, 1); } });
       return out; })()`,
   life: `[{ key: 'life', draw: () => BB.D.spr('life', 0, 0) }]`,
+  // the menus (src/menu.s): Stella as the mode select / the name entry draw her, at her top-left; the unchosen rows'
+  // Stella at half alpha over the black (darkened here); the cast page's faces, the balloon's own balloon (drawn before
+  // it, game.js drawAttract), the faces still to come as shadows (tint '3')
+  menu1: `[['lumi'], ['lumi_jump'], ['lumi_cheer'], ['lumi_blink', 1]].map(([n, dim]) => ({ key: n + (dim ? '_dim' : ''), draw: (g) => { BB.D.spr(n, 0, 0);
+      if (dim) { const d = g.getImageData(0, 0, 96, 96); for (let i = 0; i < d.data.length; i += 4) { d.data[i] >>= 1; d.data[i + 1] >>= 1; d.data[i + 2] >>= 1; } g.putImageData(d, 0, 0); } } }))`,
+  menu2: `[['sheet0'], ['pop0'], ['imp0'], ['peek0'], ['bal0'], ['splash0', '3'], ['frame0', '3'], ['spider0', '3']].map(([n, tint]) => ({ key: n + (tint ? '_sh' : ''), draw: (g) => {
+      if (n === 'bal0') { GT.disc(g, 6, -7, 4, 'u'); GT.R(g, 4, -9, 1, 1, 's'); GT.line(g, 6, -3, 6, 0, '8'); }
+      BB.D.spr(n, 0, 0, tint ? { tint } : undefined); } })).concat([{ key: 'qmark', draw: () => BB.D.text('?', 0, 0, 'x', { sh: '1' }) }])`,
   items: `[['ticket', -4, -3], ['ticket1', -4, -3], ['battery', -4, -6], ['candy', -6, -6], ['apple', -5, -6]].map(([n, x, y]) => ({ key: n, draw: () => BB.D.spr(n, x, y) }))`,
 };
 
@@ -68,6 +76,7 @@ const GROUPS = {
         // rotated fillRect covers by more than half)
         Rrot(g, ox, oy, a, x, y, w, h, c) { g.fillStyle = PAL[c] || c; const ca = Math.cos(a), sa = Math.sin(a);
           for (let py = -20; py <= 20; py++) for (let px = -20; px <= 20; px++) { const dx = px + 0.5 - ox, dy = py + 0.5 - oy, u = dx * ca + dy * sa, v = -dx * sa + dy * ca; if (u >= x && u < x + w && v >= y && v < y + h) g.fillRect(px, py, 1, 1); } },
+        disc(g, x, y, r, c) { g.fillStyle = PAL[c] || c; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } },
         line(g, x0, y0, x1, y1, c, w) { g.fillStyle = PAL[c] || c; const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; w = w || 1; for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; g.fillRect(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w); } },
       };
       const list = eval(src), res = [];

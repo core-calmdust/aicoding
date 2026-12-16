@@ -92,18 +92,44 @@ StoryTitle:
   jsl StoryEnding
   jml GameStart
 : cmp #1
-  bcs @op0
+  bcs StOp0
 .endif
   MUS MUS_TITLE
+  lda #0
+  sta f:mn_ph
+; ---- StoryAttract: the attract's round from the page mn_ph (menu.s: 0 the title, 1 the cast, 2 BEST 10, 3 BEST 10
+; showing the name just entered); START → the mode select → the opening → the game
+StoryAttract:
+  AI16
+  ldx #$1FFF
+  txs
+  jsl SrHiNormal             ; (the title's HI-SCORE: NORMAL's best)
 @title:
+  lda f:mn_ph
+  bne @menu
   lda #0
   jsr StPlay
   cmp #2
-  bne @title
-  SFX SFX_COIN               ; (the title's choice: Chip.sfx('coin'); newGame: Chip.play('story'))
-  MUS MUS_STORY
+  beq @sel
   lda #1
-@op0:
+  sta f:mn_ph
+  bra @title
+@menu:
+  jsl MenuAttract
+  cmp #2
+  bne @title
+@sel:
+  SFX SFX_COIN               ; (startNew: Chip.sfx('coin'), the select)
+  jsl MenuSelect
+  cmp #0
+  bne :+
+  MUS MUS_TITLE              ; (B: the title again)
+  lda #0
+  sta f:mn_ph
+  bra @title
+: MUS MUS_STORY              ; (newGame: Chip.play('story'))
+  lda #1
+StOp0:
 @op: pha
   jsr StPlay
   cmp #2

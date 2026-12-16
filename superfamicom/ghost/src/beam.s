@@ -34,7 +34,7 @@ BatStep:
   beq @off
   lda bat
   sec
-  sbc #77                    ; 0.3 a frame
+  sbc f:d_drain              ; 0.3 a frame (× the mode and the round: mode.s)
   bcs :+
   lda #0
 : sta bat
