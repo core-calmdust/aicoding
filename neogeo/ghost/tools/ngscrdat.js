@@ -1,0 +1,89 @@
+// GHOST TRAIN (NEOGEO): the screens' pictures and frames (tools/ngscr.js) into sprite tiles and the tables src/scr.c reads.
+// A picture is a row of 16 px columns; a column (its first drawn row, its tiles) is kept once however many pictures
+// share it (a sign whose letters light one by one is a few new columns a frame, not a new picture's worth). A frame of a
+// screen is a list of entries, front first: a picture at (x, y), a text (src/scr.c writes it), a letter in a style.
+//   const SD = require('./ngscrdat.js')(Q, A); SD.add(name, rec, oy); …  (after Q.solve) SD.emit() -> { c, h }
+'use strict';
+module.exports = function (Q, A) {
+  const groups = {};   // the palette groups: 'ovl' (over the ride: palettes 5-15, free beside the fix layer's 0-4)
+  const grp = k => groups[k] || (groups[k] = k === 'ovl' ? Q.group('scr_ovl', 11, 5) : null);
+  const pics = [];     // { ox, oy, cols: [{ dy, refs }] }
+  const screens = [];  // { name, vars: [{ name, t0, frames: [{ ents, dim }] }], glyphs }
+  const TXC = '7mxCphls8n2qrj9B';
+  function pic(im, G) {
+    A.ditherAlpha(im.d, im.w, im.h);
+    const cols = [];
+    for (let c = 0; c < Math.ceil(im.w / 16); c++) {
+      const rows = [];
+      for (let r = 0; r < Math.ceil(im.h / 16); r++) {
+        const t = Buffer.alloc(1024); let any = false;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const sx = c * 16 + x, sy = r * 16 + y; if (sx >= im.w || sy >= im.h) continue; const o = (sy * im.w + sx) * 4; if (im.d[o + 3]) { im.d.copy(t, (y * 16 + x) * 4, o, o + 4); any = true; } }
+        rows.push(any ? G.tile(t) : null);
+      }
+      let a = 0, b = rows.length; while (a < b && !rows[a]) a++; while (b > a && !rows[b - 1]) b--;
+      cols.push(a === b ? null : { dy: a * 16, refs: rows.slice(a, b).map(r => r || { t: 0, pal: 0, fl: 0 }) });
+    }
+    return cols;
+  }
+  // a recorded screen (tools/ngscr.js record): its pictures, its variants; oy: the NEOGEO's y of the browser's row 0
+  function add(name, rec, oy, group) {
+    const G = grp(group || 'ovl'), map = new Map();
+    for (const im of rec.imgs) { map.set(im.id, pics.length); pics.push({ cols: pic(im, G) }); }
+    const gl = rec.glyphs ? rec.glyphs.map(st => st.map(e => e ? [map.get(e[0]), e[1], e[2]] : null)) : null;
+    screens.push({ name, oy, gl, vars: rec.vars.map(v => ({ name: v.name, t0: v.t0, frames: v.frames.map(f => ({ dim: f.dim, ents: f.e.map(e => e[0] === 0 ? [0, map.get(e[1]), e[2], e[3] + oy] : e[0] === 2 ? [2, e[1], e[2], e[3] + oy] : [1, e[1], e[2], e[3] + oy, e[4], e[5], e[6], e[7]]) })) })) });
+  }
+  // after Q.solve: the C tables
+  function emit(textTag) {
+    let c = '', h = '';
+    const ent = r => [r.t & 0xFFFF, Q.attr(r)];
+    const E = [], eAt = new Map(), COL = ['{0,0,0}'], colAt = new Map(), CI = [], FR = [];
+    const eOf = refs => { const e = refs.flatMap(ent), k = e.join(','); let o = eAt.get(k); if (o == null) { o = E.length; E.push(...e); eAt.set(k, o); } return o; };
+    for (const p of pics) {
+      const ids = p.cols.map(col => { if (!col) return 0; const o = eOf(col.refs), k = col.dy + ':' + col.refs.length + ':' + o; let id = colAt.get(k); if (id == null) { id = COL.length; COL.push(`{${col.dy},${col.refs.length},SC_E+${o}}`); colAt.set(k, id); } return id; });
+      let a = 0; while (a < ids.length && !ids[a]) a++; const tr = ids.slice(a); while (tr.length && !tr[tr.length - 1]) tr.pop();
+      const o = CI.length; CI.push(...tr); FR.push(`{${a * 16},${tr.length},SC_CI+${o}}`);
+    }
+    c += `static const u16 SC_E[${Math.max(1, E.length)}] = {${E.join(',') || 0}};\n`;
+    c += `const ScCol SC_COL[${COL.length}] = {${COL.join(',')}};\n`;
+    c += `static const u16 SC_CI[${Math.max(1, CI.length)}] = {${CI.join(',') || 0}};\n`;
+    c += `const ScFrame SC_FR[${Math.max(1, FR.length)}] = {${FR.join(',') || '{0,0,0}'}};\n`;
+    h += 'typedef struct { s16 dy; u16 n; const u16 *e; } ScCol;   /* a screen picture\'s 16 px column: n tiles from dy, e = (tile, attr) × n */\n';
+    h += 'typedef struct { s16 dx; u16 nc; const u16 *c; } ScFrame;   /* a screen picture: nc columns from dx (SC_COL ids, 0 none) */\n';
+    h += 'typedef struct { const u16 *at; const u8 *dim; const u16 *dl; const s16 *tri; u16 nt; s16 t0; } ScVar;   /* a screen variant: frame t - t0 is the list dl + at[t - t0]: n, then n entries (tri + 3 × each) */\n';
+    h += 'extern const ScCol SC_COL[]; extern const ScFrame SC_FR[];\n';
+    // the lists: n, then front first: a picture (id, x, y), a text (0x8000 | align << 12 | ink << 8 | tag, x, y), a
+    // letter (0x4000 | style, x, y)
+    for (const S of screens) {
+      const DL = [], dlAt = new Map(), N = S.name.toUpperCase(), TRI = [], triAt = new Map();
+      const tri = (a, b, c) => { const k = a + ',' + b + ',' + c; let i = triAt.get(k); if (i == null) { i = TRI.length / 3; TRI.push(a, b, c); triAt.set(k, i); } return i; };
+      const vs = S.vars.map((v, vi) => {
+        const at = [], dim = [];
+        for (const f of v.frames) {
+          const l = [f.ents.length];
+          for (const e of f.ents.slice().reverse()) {
+            if (e[0] === 0) l.push(tri(e[1], e[2], e[3]));
+            else if (e[0] === 2) l.push(tri(0x4000 | e[1], e[2], e[3]));
+            else { const ink = Math.max(0, TXC.indexOf(e[4])), tag = textTag(S.name, e[1]); l.push(tri(0x8000 | (e[5] << 12) | (ink << 8) | tag, e[2], e[3])); }
+          }
+          const k = l.join(','); let o = dlAt.get(k); if (o == null) { o = DL.length; DL.push(...l); dlAt.set(k, o); }
+          at.push(o); dim.push(f.dim);
+        }
+        c += `static const u16 sc_${S.name}_${vi}_at[${at.length}] = {${at.join(',')}};\n`;
+        const nd = dim.some(d => d) ? `sc_${S.name}_${vi}_dim` : '0';
+        if (nd !== '0') c += `static const u8 ${nd}[${dim.length}] = {${dim.join(',')}};\n`;
+        return `{sc_${S.name}_${vi}_at,${nd},sc_${S.name}_dl,sc_${S.name}_tri,${at.length},${v.t0}}`;
+      });
+      c = c.replace(`static const u16 sc_${S.name}_0_at`, `static const u16 sc_${S.name}_dl[${Math.max(1, DL.length)}];\nstatic const s16 sc_${S.name}_tri[${Math.max(1, TRI.length)}];\nstatic const u16 sc_${S.name}_0_at`);
+      c += `static const u16 sc_${S.name}_dl[${Math.max(1, DL.length)}] = {${DL.join(',') || 0}};\n`;
+      c += `static const s16 sc_${S.name}_tri[${Math.max(1, TRI.length)}] = {${TRI.map(v => v > 32767 ? v - 65536 : v).join(',') || 0}};\n`;
+      c += `const ScVar SCV_${N}[${vs.length}] = {${vs.join(',')}};\n`;
+      h += `extern const ScVar SCV_${N}[${vs.length}];\n`;
+      S.vars.forEach((v, vi) => { h += `#define SCV_${N}_${v.name.toUpperCase().replace(/\W/g, '_')} ${vi}\n`; });
+      if (S.gl) { c += `const u16 SCG_${N}[${S.gl.length}][10][3] = {${S.gl.map(st => '{' + st.map(e => e ? `{${e[0]},${e[1] & 0xFFFF},${e[2] & 0xFFFF}}` : '{0,0,0}').join(',') + '}').join(',')}};\n`; h += `extern const u16 SCG_${N}[${S.gl.length}][10][3];   /* the letters 0-9 in each style: picture, dx, dy */\n`; }
+      console.log('screen', S.name, S.vars.length, 'variants,', S.vars.reduce((a, v) => a + v.frames.length, 0), 'frames,', DL.length * 2 >> 10, 'KB of lists,', TRI.length * 2 >> 10, 'KB of entries');
+    }
+    console.log('screens:', pics.length, 'pictures,', COL.length, 'columns,', ((E.length * 2 + COL.length * 8 + CI.length * 2 + FR.length * 8) >> 10), 'KB of picture tables');
+    return { c, h };
+  }
+  return { add, emit };
+};

@@ -289,7 +289,9 @@ static void draw_dark(void) {
 extern u8 pal_flash;
 void draw_play(void) {
   u8 i;
-  spr_dx = S.shake ? ((S.frame & 2) ? 1 : -1) : 0; spr_dy = 0;
+  spr_dx = 0; spr_dy = 0;
+  if (S.mode == M_INTRO) { scr_intro(); spr_hold(1, 0); }   /* the stage card in front (scr.c) */
+  spr_dx = S.shake ? ((S.frame & 2) ? 1 : -1) : 0;
   { u16 b = spr_count(); amb_draw(); spr_amb(b); }   /* the backdrop's movers, behind the rails (amb.c) */
   pal_flash = S.flash >= 2 || amb_flash;   /* the white over the play: the lifted palette bank (ngsys.c) */
   TM(7, draw_pops());

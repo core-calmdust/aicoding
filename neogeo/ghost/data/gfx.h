@@ -228,16 +228,89 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_MREF3 3427
 #define F_SPOT 3462
 #define F_AFLASH 3494
-#define F_POPW 3496
-#define F_CHAINX 3516
-#define F_DPAIR 3527
-#define F_DSING 3627
-#define F_EXCL 3637
-#define N_FRAMES 3638
+#define F_ROUND 3496
+#define F_POPW 3504
+#define F_CHAINX 3524
+#define F_DPAIR 3535
+#define F_DSING 3635
+#define F_EXCL 3645
+#define N_FRAMES 3646
 #define TXPAL0 16
 #define ACTPAL0 32
 #define TXC "7mxCphls8n2qrj9B"
 #define DOTC "7mxCphls8n9BFtqwyz"
+typedef struct { s16 dy; u16 n; const u16 *e; } ScCol;   /* a screen picture's 16 px column: n tiles from dy, e = (tile, attr) × n */
+typedef struct { s16 dx; u16 nc; const u16 *c; } ScFrame;   /* a screen picture: nc columns from dx (SC_COL ids, 0 none) */
+typedef struct { const u16 *at; const u8 *dim; const u16 *dl; const s16 *tri; u16 nt; s16 t0; } ScVar;   /* a screen variant: frame t - t0 is the list dl + at[t - t0]: n, then n entries (tri + 3 × each) */
+extern const ScCol SC_COL[]; extern const ScFrame SC_FR[];
+extern const ScVar SCV_INTRO[65];
+#define SCV_INTRO_S0 0
+#define SCV_INTRO_S0R 1
+#define SCV_INTRO_S0A 2
+#define SCV_INTRO_S0AR 3
+#define SCV_INTRO_S1 4
+#define SCV_INTRO_S1R 5
+#define SCV_INTRO_S1A 6
+#define SCV_INTRO_S1AR 7
+#define SCV_INTRO_S2 8
+#define SCV_INTRO_S2R 9
+#define SCV_INTRO_S2A 10
+#define SCV_INTRO_S2AR 11
+#define SCV_INTRO_S3 12
+#define SCV_INTRO_S3R 13
+#define SCV_INTRO_S3A 14
+#define SCV_INTRO_S3AR 15
+#define SCV_INTRO_S4 16
+#define SCV_INTRO_S4R 17
+#define SCV_INTRO_S4A 18
+#define SCV_INTRO_S4AR 19
+#define SCV_INTRO_S5 20
+#define SCV_INTRO_S5R 21
+#define SCV_INTRO_S5A 22
+#define SCV_INTRO_S5AR 23
+#define SCV_INTRO_S6 24
+#define SCV_INTRO_S6R 25
+#define SCV_INTRO_S6A 26
+#define SCV_INTRO_S6AR 27
+#define SCV_INTRO_S7 28
+#define SCV_INTRO_S7R 29
+#define SCV_INTRO_S7A 30
+#define SCV_INTRO_S7AR 31
+#define SCV_INTRO_S8 32
+#define SCV_INTRO_S8R 33
+#define SCV_INTRO_S8A 34
+#define SCV_INTRO_S8AR 35
+#define SCV_INTRO_S9 36
+#define SCV_INTRO_S9R 37
+#define SCV_INTRO_S9A 38
+#define SCV_INTRO_S9AR 39
+#define SCV_INTRO_S10 40
+#define SCV_INTRO_S10R 41
+#define SCV_INTRO_S10A 42
+#define SCV_INTRO_S10AR 43
+#define SCV_INTRO_S11 44
+#define SCV_INTRO_S11R 45
+#define SCV_INTRO_S11A 46
+#define SCV_INTRO_S11AR 47
+#define SCV_INTRO_S12 48
+#define SCV_INTRO_S12R 49
+#define SCV_INTRO_S12A 50
+#define SCV_INTRO_S12AR 51
+#define SCV_INTRO_S13 52
+#define SCV_INTRO_S13R 53
+#define SCV_INTRO_S13A 54
+#define SCV_INTRO_S13AR 55
+#define SCV_INTRO_S14 56
+#define SCV_INTRO_S14R 57
+#define SCV_INTRO_S14A 58
+#define SCV_INTRO_S14AR 59
+#define SCV_INTRO_S15 60
+#define SCV_INTRO_S15R 61
+#define SCV_INTRO_S15A 62
+#define SCV_INTRO_S15AR 63
+#define SCV_INTRO_BONUS 64
+extern const u16 SCG_INTRO[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+#define SCT_ROUND 0
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif
