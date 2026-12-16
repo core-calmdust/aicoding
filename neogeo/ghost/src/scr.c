@@ -275,16 +275,16 @@ void scr_over(void) { if (!S.fin) { ov_on(); pal_dim = scr_put(&SCV_OVER[0], S.t
 void scr_intro(void) {
   const ScVar *v; u8 again;
   if (S.tut) return;
-  if (S.bonusRun) v = &SCV_INTRO[SCV_INTRO_BONUS];
-  else { again = S.miss != 0; v = &SCV_INTRO[S.stage * 4 + (again ? 2 : 0) + (S.round > 1)]; }
+  if (S.bonusRun) v = &SCV_INTRO[lang_ja ? SCV_INTRO_BONUSJ : SCV_INTRO_BONUS];
+  else { again = S.miss != 0; v = &SCV_INTRO[(lang_ja ? SCV_INTRO_S0J : 0) + S.stage * 4 + (again ? 2 : 0) + (S.round > 1)]; }   /* (the Japanese takes after the English, in the same order) */
   ov_on(); scr_put(v, S.t, SCG_INTRO, S.round > 9 ? 9 : S.round); ov_key = 0; tx_key = 0;
 }
 
 /* ---------------- the front screens (their own palettes: main.c) ---------------- */
 /* the attract (game.js drawAttract) */
 static void scr_attract(void) {
-  if (S.mode == M_TITLE) scr_put(&SCV_TITLE[0], S.t, 0, 0);
-  else if (S.mode == M_CAST) scr_put(&SCV_CAST[0], S.t, 0, 0);
+  if (S.mode == M_TITLE) { put_hold = 0; scr_part(&SCV_TITLE[lang_ja ? SCV_TITLE_LJA : SCV_TITLE_LEN], 0, 0, 0); put_hold = 1; scr_put(&SCV_TITLE[SCV_TITLE_TITLE], S.t, 0, 0); }   /* (the language, left/right: in front) */
+  else if (S.mode == M_CAST) scr_put(&SCV_CAST[lang_ja ? SCV_CAST_CASTJ : SCV_CAST_CAST], S.t, 0, 0);
   else {
     tx_key = 0x100 | (FS.board << 6) | (FS.hl < 10 ? ((FS.hl << 1 | ((S.t >> 3) & 1)) + 2) : 0);
     scr_put(&SCV_SCORES[FS.board == GM_ARCADE ? SCV_SCORES_ARCADE : FS.board == GM_EASY ? SCV_SCORES_EASY : SCV_SCORES_NORMAL], S.t, 0, 0);
@@ -332,7 +332,7 @@ static void scr_select(void) {
 }
 /* the story's panel (game.js drawStory): the opening's three, the ending's two; full: when its text is all out */
 s16 scr_story_full(void) { return STORY_FULL[(S.mode == M_ENDING ? 3 : 0) + S.sp]; }
-static void scr_story(void) { scr_put(&SCV_STORY[(S.mode == M_ENDING ? 3 : 0) + S.sp], S.t, 0, 0); }
+static void scr_story(void) { scr_put(&SCV_STORY[(lang_ja ? SCV_STORY_O0J : 0) + (S.mode == M_ENDING ? 3 : 0) + S.sp], S.t, 0, 0); }
 /* the manor map (game.js drawMap) for the stage about to be ridden (done = S.stage: the window done - 1 lights now),
    front to back: the stage's line at the foot (8 px higher than the browser's: the NEOGEO shows 224 rows), the title (6 px
    lower), the cart riding on, the flash of the window lighting, the ghosts flying home, the windows, the bats, the manor */
@@ -385,8 +385,8 @@ void scr_front(void) {
 /* the lesson's caption over the tutorial (game.js drawTutCap): as it is, or done (its green edge); see-through while the
    cart is up behind it */
 void scr_tutcap(s16 cy) {
-  u8 i = S.tut_i, under = cy < 46 + TUT_CAPH[i];   /* (4 px lower than the browser's: clear of the HUD's top bar) */
+  u8 i = S.tut_i, under = cy < 46 + (lang_ja ? TUT_CAPH_JA : TUT_CAPH)[i];   /* (4 px lower than the browser's: clear of the HUD's top bar) */
   if (S.mode == M_CLEAR) { scr_part(&SCV_TUTCAP[SCV_TUTCAP_TCLR], S.t, 0, 0); return; }
   if (S.mode == M_INTRO && S.t > 74) scr_put(&SCV_TUTCAP[SCV_TUTCAP_LES0_0 + i * 2 + ((S.t >> 3) & 1)], 0, 0, 0);
-  scr_part(&SCV_TUTCAP[i * 4 + (S.tut_ok ? 2 : 0) + under], 0, 0, 4);
+  scr_part(&SCV_TUTCAP[(lang_ja ? SCV_TUTCAP_L0_00J : 0) + i * 4 + (S.tut_ok ? 2 : 0) + under], 0, 0, 4);
 }

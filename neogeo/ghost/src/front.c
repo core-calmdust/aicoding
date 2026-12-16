@@ -50,6 +50,7 @@ void end_tutorial(u8 done) {
 void step_attract(void) {
   s16 len = S.mode == M_TITLE ? 660 : 480;
   if (pad_p & B_ST) { snd_sfx(SFX_COIN); select_mode(); return; }
+  if (S.mode == M_TITLE && (pad_p & (B_LF | B_RT))) { sav_set_lang(!lang_ja); snd_sfx(SFX_MOVE); }   /* the language (as PETTANTAN!'s) */
   if (S.t > len) {
     S.mode = S.mode == M_TITLE ? M_CAST : S.mode == M_CAST ? M_SCORES : M_TITLE; S.t = 0;
     if (S.mode == M_SCORES) { static const u8 B[3] = { GM_NORMAL, GM_ARCADE, GM_EASY }; FS.turn = FS.turn >= 2 ? 0 : FS.turn + 1; FS.board = B[FS.turn]; FS.hl = 255; }

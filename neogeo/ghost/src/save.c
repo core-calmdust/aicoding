@@ -4,7 +4,7 @@
 #include "gt.h"
 #define CARD ((volatile u8 *)0x800001)
 #define CARD_AT 0x600
-typedef struct { char magic[4]; u8 tut, lastgm, pad[2]; u16 plays; char name[4]; ScoreRow tab[3][10]; u8 sum; } Save;
+typedef struct { char magic[4]; u8 tut, lastgm, en, pad; u16 plays; char name[4]; ScoreRow tab[3][10]; u8 sum; } Save;
 static Save sv;
 /* the browser's table before anyone plays (game.js scores) */
 static const char DEF_N[10][4] = { "LMI", "BOO", "GHO", "STT", "POP", "IMP", "PEK", "BAL", "BIT", "BOX" };
@@ -28,6 +28,7 @@ static void defaults(void) {
 void sav_init(void) {
   card_read(CARD_AT, &sv, sizeof sv);
   if (sv.magic[0] != 'G' || sv.magic[1] != 'H' || sv.magic[2] != 'T' || sv.magic[3] != 'R' || sv.sum != sum()) { defaults(); write_all(); }
+  lang_ja = !sv.en;
 }
 static u8 tix(u8 gm) { return gm == GM_ARCADE ? 1 : gm == GM_EASY ? 2 : 0; }
 ScoreRow *sav_scores(u8 gm) { return sv.tab[tix(gm)]; }
@@ -42,6 +43,10 @@ u8 sav_commit(u8 gm, const char *name, u32 score) {
 u16 sav_plays(void) { return sv.plays; }
 void sav_add_play(u8 gm) { if (sv.plays < 60000) sv.plays++; sv.lastgm = gm; write_all(); }
 u8 sav_tut(void) { return sv.tut; }
+/* the language: Japanese (0, the default: a fresh card or one saved before the choice was there) or English; the
+   title's left/right turns it (front.c step_attract) */
+u8 lang_ja = 1;
+void sav_set_lang(u8 ja) { lang_ja = ja; sv.en = !ja; write_all(); }
 void sav_set_tut(void) { if (!sv.tut) { sv.tut = 1; write_all(); } }
 u8 sav_lastgm(void) { return sv.lastgm; }
 const char *sav_name(void) { return sv.name; }

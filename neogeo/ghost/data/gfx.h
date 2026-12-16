@@ -253,7 +253,7 @@ typedef struct { s16 dy; u16 n; const u16 *e; u8 hv[4]; } ScCol;   /* a screen p
 typedef struct { s16 dx; u16 nc; const u16 *c; } ScFrame;   /* a screen picture: nc columns from dx (SC_COL ids, 0 none) */
 typedef struct { const u16 *at; const u8 *dim; const u16 *dl; const s16 *tri; u16 nt; s16 t0; } ScVar;   /* a screen variant: frame t - t0 is the list dl + at[t - t0]: n, then n entries (tri + 3 × each) */
 extern const ScCol SC_COL[]; extern const ScFrame SC_FR[];
-extern const ScVar SCV_INTRO[65];
+extern const ScVar SCV_INTRO[130];
 #define SCV_INTRO_S0 0
 #define SCV_INTRO_S0R 1
 #define SCV_INTRO_S0A 2
@@ -319,6 +319,71 @@ extern const ScVar SCV_INTRO[65];
 #define SCV_INTRO_S15A 62
 #define SCV_INTRO_S15AR 63
 #define SCV_INTRO_BONUS 64
+#define SCV_INTRO_S0J 65
+#define SCV_INTRO_S0RJ 66
+#define SCV_INTRO_S0AJ 67
+#define SCV_INTRO_S0ARJ 68
+#define SCV_INTRO_S1J 69
+#define SCV_INTRO_S1RJ 70
+#define SCV_INTRO_S1AJ 71
+#define SCV_INTRO_S1ARJ 72
+#define SCV_INTRO_S2J 73
+#define SCV_INTRO_S2RJ 74
+#define SCV_INTRO_S2AJ 75
+#define SCV_INTRO_S2ARJ 76
+#define SCV_INTRO_S3J 77
+#define SCV_INTRO_S3RJ 78
+#define SCV_INTRO_S3AJ 79
+#define SCV_INTRO_S3ARJ 80
+#define SCV_INTRO_S4J 81
+#define SCV_INTRO_S4RJ 82
+#define SCV_INTRO_S4AJ 83
+#define SCV_INTRO_S4ARJ 84
+#define SCV_INTRO_S5J 85
+#define SCV_INTRO_S5RJ 86
+#define SCV_INTRO_S5AJ 87
+#define SCV_INTRO_S5ARJ 88
+#define SCV_INTRO_S6J 89
+#define SCV_INTRO_S6RJ 90
+#define SCV_INTRO_S6AJ 91
+#define SCV_INTRO_S6ARJ 92
+#define SCV_INTRO_S7J 93
+#define SCV_INTRO_S7RJ 94
+#define SCV_INTRO_S7AJ 95
+#define SCV_INTRO_S7ARJ 96
+#define SCV_INTRO_S8J 97
+#define SCV_INTRO_S8RJ 98
+#define SCV_INTRO_S8AJ 99
+#define SCV_INTRO_S8ARJ 100
+#define SCV_INTRO_S9J 101
+#define SCV_INTRO_S9RJ 102
+#define SCV_INTRO_S9AJ 103
+#define SCV_INTRO_S9ARJ 104
+#define SCV_INTRO_S10J 105
+#define SCV_INTRO_S10RJ 106
+#define SCV_INTRO_S10AJ 107
+#define SCV_INTRO_S10ARJ 108
+#define SCV_INTRO_S11J 109
+#define SCV_INTRO_S11RJ 110
+#define SCV_INTRO_S11AJ 111
+#define SCV_INTRO_S11ARJ 112
+#define SCV_INTRO_S12J 113
+#define SCV_INTRO_S12RJ 114
+#define SCV_INTRO_S12AJ 115
+#define SCV_INTRO_S12ARJ 116
+#define SCV_INTRO_S13J 117
+#define SCV_INTRO_S13RJ 118
+#define SCV_INTRO_S13AJ 119
+#define SCV_INTRO_S13ARJ 120
+#define SCV_INTRO_S14J 121
+#define SCV_INTRO_S14RJ 122
+#define SCV_INTRO_S14AJ 123
+#define SCV_INTRO_S14ARJ 124
+#define SCV_INTRO_S15J 125
+#define SCV_INTRO_S15RJ 126
+#define SCV_INTRO_S15AJ 127
+#define SCV_INTRO_S15ARJ 128
+#define SCV_INTRO_BONUSJ 129
 extern const u16 SCG_INTRO[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_CLEAR[11];
 #define SCV_CLEAR_N3 0
@@ -340,7 +405,7 @@ extern const u16 SCG_CONTINUE[3][10][3];   /* the letters 0-9 in each style: pic
 extern const ScVar SCV_OVER[1];
 #define SCV_OVER_OVER 0
 extern const u16 SCG_OVER[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
-extern const ScVar SCV_TUTCAP[61];
+extern const ScVar SCV_TUTCAP[101];
 #define SCV_TUTCAP_L0_00 0
 #define SCV_TUTCAP_L0_01 1
 #define SCV_TUTCAP_L0_10 2
@@ -402,6 +467,46 @@ extern const ScVar SCV_TUTCAP[61];
 #define SCV_TUTCAP_LES9_0 58
 #define SCV_TUTCAP_LES9_1 59
 #define SCV_TUTCAP_TCLR 60
+#define SCV_TUTCAP_L0_00J 61
+#define SCV_TUTCAP_L0_01J 62
+#define SCV_TUTCAP_L0_10J 63
+#define SCV_TUTCAP_L0_11J 64
+#define SCV_TUTCAP_L1_00J 65
+#define SCV_TUTCAP_L1_01J 66
+#define SCV_TUTCAP_L1_10J 67
+#define SCV_TUTCAP_L1_11J 68
+#define SCV_TUTCAP_L2_00J 69
+#define SCV_TUTCAP_L2_01J 70
+#define SCV_TUTCAP_L2_10J 71
+#define SCV_TUTCAP_L2_11J 72
+#define SCV_TUTCAP_L3_00J 73
+#define SCV_TUTCAP_L3_01J 74
+#define SCV_TUTCAP_L3_10J 75
+#define SCV_TUTCAP_L3_11J 76
+#define SCV_TUTCAP_L4_00J 77
+#define SCV_TUTCAP_L4_01J 78
+#define SCV_TUTCAP_L4_10J 79
+#define SCV_TUTCAP_L4_11J 80
+#define SCV_TUTCAP_L5_00J 81
+#define SCV_TUTCAP_L5_01J 82
+#define SCV_TUTCAP_L5_10J 83
+#define SCV_TUTCAP_L5_11J 84
+#define SCV_TUTCAP_L6_00J 85
+#define SCV_TUTCAP_L6_01J 86
+#define SCV_TUTCAP_L6_10J 87
+#define SCV_TUTCAP_L6_11J 88
+#define SCV_TUTCAP_L7_00J 89
+#define SCV_TUTCAP_L7_01J 90
+#define SCV_TUTCAP_L7_10J 91
+#define SCV_TUTCAP_L7_11J 92
+#define SCV_TUTCAP_L8_00J 93
+#define SCV_TUTCAP_L8_01J 94
+#define SCV_TUTCAP_L8_10J 95
+#define SCV_TUTCAP_L8_11J 96
+#define SCV_TUTCAP_L9_00J 97
+#define SCV_TUTCAP_L9_01J 98
+#define SCV_TUTCAP_L9_10J 99
+#define SCV_TUTCAP_L9_11J 100
 extern const u16 SCG_TUTCAP[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */
 extern const ScWord SC_WORD[59];
@@ -435,12 +540,17 @@ extern const s16 SC_PAIR_8[256][3];
 extern const s16 SC_PAIR_9[256][3];
 #define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9,0,0,0,0,0,0,0,0,0}
 extern const ScCol FB_COL[]; extern const ScFrame FB_FR[];
-extern const ScVar SCV_STORY[5];
+extern const ScVar SCV_STORY[10];
 #define SCV_STORY_O0 0
 #define SCV_STORY_O1 1
 #define SCV_STORY_O2 2
 #define SCV_STORY_E0 3
 #define SCV_STORY_E1 4
+#define SCV_STORY_O0J 5
+#define SCV_STORY_O1J 6
+#define SCV_STORY_O2J 7
+#define SCV_STORY_E0J 8
+#define SCV_STORY_E1J 9
 extern const u16 SCG_STORY[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_MAP[88];
 #define SCV_MAP_BG 0
@@ -572,11 +682,14 @@ extern const ScVar SCV_SEL[30];
 #define SCV_SEL_HINT 28
 #define SCV_SEL_CLOCK 29
 extern const u16 SCG_SEL[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
-extern const ScVar SCV_TITLE[1];
+extern const ScVar SCV_TITLE[3];
 #define SCV_TITLE_TITLE 0
+#define SCV_TITLE_LJA 1
+#define SCV_TITLE_LEN 2
 extern const u16 SCG_TITLE[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
-extern const ScVar SCV_CAST[1];
+extern const ScVar SCV_CAST[2];
 #define SCV_CAST_CAST 0
+#define SCV_CAST_CASTJ 1
 extern const u16 SCG_CAST[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_SCORES[3];
 #define SCV_SCORES_NORMAL 0
@@ -596,6 +709,7 @@ extern const s16 FB_PAIR_1[256][3];
 #define FB_PAIRS {0,FB_PAIR_1,0,0,0,0,0,0,0,0,FB_PAIR_10,FB_PAIR_11,FB_PAIR_12,FB_PAIR_13,FB_PAIR_14,FB_PAIR_15,FB_PAIR_16,0,0}
 extern const s16 STORY_FULL[5];
 extern const s16 TUT_CAPH[10];
+extern const s16 TUT_CAPH_JA[10];
 extern const u16 SC_FRONT_PAL[2032];
 #define SCT_ROUND 0
 #define SCT_NO 1
