@@ -1,5 +1,6 @@
 ; GHOST TRAIN (SFC) — scenes played from a movie made from the browser game's own drawing (tools/scenecap.js,
-; tools/scene.js, tools/cont.js): CONTINUE? (game.js drawContinue). claude/sfc-ghost-spec.md §9c
+; tools/scene.js, tools/cont.js): scene 0 CONTINUE? (game.js drawContinue), scene 1 GAME OVER (drawOver).
+; claude/sfc-ghost-spec.md §9c, §9d
 ;   - the booth and its sign are tiles in BG2's own map (the mid layer's; its scroll is whole tiles here: the scene
 ;     moves by sc_ox / sc_oy instead), in free slots of the layers' shared pool, palettes 6-7, priority set;
 ;   - the rest are sprites (OBJ palettes 0-5), the tickets drawn here (YES / NO is the player's), the beam through
@@ -20,8 +21,20 @@ PREP_AT = 128                ; ScPrep: the miss's frames (mt) PREP_AT .. PREP_AT
 DIM_G = $C000                ; bank $7F: the dimmed sky colours, level L (1-6, 2L / 16) at DIM_G + (L − 1) × 1024
 DIM_P = $D800                ; bank $7F: the dimmed BG colours 0-95, level L at DIM_P + (L − 1) × 192
 SC_ONCE = 3                  ; frames of one-time uploads (ScUpOnce)
+SC_SCX = 384                 ; GAME OVER: the SCORE line's tiles (8×8 sprites)
+FL_CONT = 1                  ; the header's flags (sc_h+40)
+FL_OVER = 2
 
 .segment "HIBSS"
+sc_h: .res 64                ; the scene's header (CT_HDR: tools/cont.js)
+sc_id: .res 2                ; the scene
+sc_sz: .res 2                ; ScEmit: 1 a 16×16 sprite, 0 an 8×8
+sc_dk: .res 2                ; GAME OVER: the dark is on (NMI: its windows and colour math)
+sc_F: .res 2                 ; its strength (the colour taken off, BGR555)
+sc_hp: .res 4                ; window 2's table this frame
+sc_sn: .res 2                ; the SCORE line's cells, their tiles (CT_SCT), its left
+sc_sk: .res 32
+sc_sx: .res 2
 sc_on: .res 2
 sc_f: .res 2                 ; the record (0 .. pre + T − 1)
 sc_t: .res 2                 ; f − pre
@@ -178,8 +191,9 @@ ScSetup:
   lda #0
   sta f:sc_dp
   sta f:sc_gbk
-  ; slots from the shared stack (stack 1)
-  lda f:CT_HDR+32
+  sta f:sc_lv
+  ; slots from the shared stack (stack 1): as many as either scene needs
+  lda #CT_NSL
   sta f:sc_want
   ldx #0
 @pop: txa
@@ -449,9 +463,30 @@ ScBlendRange:
   tay
   bra @l
 
-; ---- SceneStart: CONTINUE? from the next frame (mode M_CONT; ScPrep has run) ----
+; ---- SceneStart: A = the scene (0 CONTINUE?, 1 GAME OVER) from the next frame (mode M_CONT; ScPrep has run; GAME OVER
+; may follow CONTINUE?'s NO: the slots, the map read back and the dim stay) ----
 SceneStart:
   AI16
+  sta t0
+  xba
+  sta t1                     ; × 256: its palettes
+  lsr
+  lsr                        ; × 64: its header
+  clc
+  adc #.loword(CT_HDR)
+  sta p2
+  lda #^CT_HDR
+  sta p2+2
+  ldy #0
+: lda [p2],y
+  tyx
+  sta f:sc_h,x
+  iny
+  iny
+  cpy #64
+  bne :-
+  lda t0
+  sta f:sc_id
   lda #1
   sta f:sc_on
   lda #0
@@ -460,31 +495,144 @@ SceneStart:
   sta f:sc_nobj
   sta f:sc_rise
   sta f:sc_exit
-  sta f:sc_lv
+  sta f:sc_dk
+  sta f:sc_F
+  sta f:sc_sn
   lda #$FFFF
   sta f:sc_lm
   sta f:sc_shape
   lda #M_CONT
   sta mode
   stz mt
-  lda f:CT_HDR
+  lda f:sc_h
   sta f:sc_T
-  lda f:CT_HDR+2
+  lda f:sc_h+2
   sta f:sc_pre
+  lda f:sc_h+40
+  and #FL_CONT
+  beq :+
   lda cont
-  sta f:sc_cr
+: sta f:sc_cr                ; (GAME OVER: no CREDIT 2)
   ; the scene's palettes
   lda #^CT_PAL
   sta t7
+  lda t1
+  clc
+  adc #.loword(CT_PAL)
+  sta t2
+  tax
   lda #96
-  ldx #.loword(CT_PAL)
   ldy #64
   jsl CgPush
+  lda t2
+  clc
+  adc #64
+  tax
   lda #128
-  ldx #.loword(CT_PAL)+64
   ldy #192
   jsl CgPush
-  rtl
+  lda f:sc_h+40
+  and #FL_OVER
+  beq :+
+  jsr ScScore
+: rtl
+
+; ScScore: the SCORE line (drawOver: 'SCORE ' + D.num(score), centred at 200, 214; nothing when the score is 0): its
+; cells' tiles in CT_SCT (sc_sk), their count (sc_sn) and its left on screen (sc_sx)
+ScScore:
+  .a16
+  .i16
+  lda score
+  ora score+2
+  bne :+
+  rts
+: ldx #7                     ; the first digit shown: the highest not 0, at most the 6th
+@hi: cpx #5
+  beq @n
+  txa
+  jsr ScDigit
+  bne @n
+  dex
+  bra @hi
+@n: inx
+  stx t3                     ; digits shown
+  txa
+  clc
+  adc #7
+  sta f:sc_sn
+  ; left = 200 − (6 + n) × 4 − 32
+  txa
+  asl
+  asl
+  eor #$FFFF
+  sec
+  adc #168-24
+  sta f:sc_sx
+  ; cells 0-5 'SCORE ', 6 the first digit, then each digit after the one before, then the last's shadow
+  ldx #0
+: txa
+  lsr
+  sta f:sc_sk,x
+  inx
+  inx
+  cpx #12
+  bne :-
+  ldy t3
+  dey
+  tya
+  jsr ScDigit
+  sta t4                     ; the digit before
+  clc
+  adc #6
+  sta f:sc_sk+12
+  ldx #14
+@d: dey
+  bmi @e
+  tya
+  jsr ScDigit
+  sta t5
+  lda t4
+  asl
+  sta t6
+  asl
+  asl
+  adc t6                     ; × 10
+  adc t5
+  adc #16
+  sta f:sc_sk,x
+  lda t5
+  sta t4
+  inx
+  inx
+  bra @d
+@e: lda t4
+  clc
+  adc #116
+  sta f:sc_sk,x
+  rts
+; ScDigit: A = digit k of the score (0 the lowest; BCD) → A (flags by it). Keeps X, Y.
+ScDigit:
+  .a16
+  phx
+  pha
+  and #3
+  asl
+  asl
+  tax                        ; shift: 4 × (k & 3)
+  pla
+  cmp #4
+  lda score
+  bcc :+
+  lda score+2
+: cpx #0
+  beq :++
+: lsr
+  dex
+  bne :-
+: and #$0F
+  plx
+  cmp #0
+  rts
 
 ; ---- SceneStep: a frame (the mode's step). Sets sc_exit at the end ----
 SceneStep:
@@ -502,9 +650,25 @@ SceneStep:
   bcs @st
   jsr ScUpOnce
 @st:
-  ; the player: ← → picks, A / B / START takes it, Y says no; time out → no
   lda f:sc_t
   bmi @in
+  lda f:sc_h+40
+  and #FL_CONT
+  bne @pick
+  ; GAME OVER: to its end, or A / START after t 60 (exit 3)
+  lda f:sc_t
+  cmp f:sc_T
+  bcs @over
+  cmp #61
+  bcc @in
+  lda in_new
+  and #PAD_A|PAD_START
+  beq @in
+@over: lda #3
+  sta f:sc_exit
+  rtl
+@pick:
+  ; the player: ← → picks, A / B / START takes it, Y says no; time out → no
   lda in_new
   and #PAD_LEFT|PAD_RIGHT
   beq :+
@@ -542,18 +706,54 @@ SceneStep:
   VMARK 12
   plb
   jsr ScDim
+  jsr ScDark
   VMARK 14
   lda f:sc_f
   inc a
   sta f:sc_f
   rtl
 
+; ScDark (GAME OVER, t from the header's dark frame): window 2's table and the dark's strength (a colour taken off the
+; world: the browser's dither of black leaves its dim's haze of '1' out) for NMI
+ScDark:
+  .a16
+  .i16
+  lda f:sc_h+40
+  and #FL_OVER
+  bne :+
+  rts
+: lda f:sc_t
+  bmi :+
+  sec
+  sbc f:sc_h+56
+  bcs :++
+: rts
+: sta t0
+  asl
+  asl
+  adc t0
+  tax                        ; × 5
+  lda f:CT_HOLE,x
+  sta f:sc_hp
+  lda f:CT_HOLE+2,x
+  and #$FF
+  sta f:sc_hp+2
+  lda f:CT_HOLE+3,x
+  sta f:sc_F
+  lda #1
+  sta f:sc_dk
+  rts
+
 ; the one-time uploads, a part a frame (the movie's own uploads are small then: tools/cont.js PRE_LIGHT):
 ; f0 / f1 the tickets, f2 the arrow and the CREDIT 2 tiles
 ScUpOnce:
   .a16
   .i16
-  lda f:sc_f
+  lda f:sc_h+40
+  and #FL_OVER
+  beq :+
+  jmp ScUpOver
+: lda f:sc_f
   asl
   tax
   jmp (.loword(@j),x)
@@ -579,15 +779,15 @@ ScUpOnce:
 @f2: ; the arrow: its piece's halves in OBJ rows 18 and 19
   lda #$80
   sta t6
-  lda f:CT_HDR+30
+  lda f:sc_h+30
   and #$FF
   sta t7
-  lda f:CT_HDR+28
+  lda f:sc_h+28
   tax
   lda #VR_OBJ+SC_AR*16
   ldy #64
   jsl VqPush
-  lda f:CT_HDR+28
+  lda f:sc_h+28
   clc
   adc #64
   tax
@@ -637,11 +837,87 @@ ScUpOnce:
   bra @cr
 @f2d: rts
 
+; GAME OVER's: f0, f1 the screen back to the mid's own, half a frame (after CONTINUE?'s NO its booth is there; the
+; movie starts from the mid's map), f2 the SCORE line's tiles
+ScUpOver:
+  .a16
+  .i16
+  lda f:sc_f
+  cmp #2
+  beq @score
+  bcc @rest
+  rts
+@rest: tax                   ; rows 2-14, then 15-26
+  lda #2
+  cpx #0
+  beq :+
+  lda #15
+: sta t2
+  clc
+  adc #13
+  sta t5                     ; (not t3: ScQ's)
+  phb
+  pea $7E7E
+  plb
+  plb
+  lda #$7E
+  sta t7
+  lda #$80
+  sta t6
+  stz sc_src
+: stz t0
+  lda #32
+  sta t1
+  jsr ScQ
+  inc t2
+  lda t2
+  cmp t5
+  beq :+
+  cmp #27
+  bne :-
+: 
+  plb
+  rts
+@score: lda #$80
+  sta t6
+  lda #^CT_SCT
+  sta t7
+  lda f:sc_sn
+  asl
+  sta t5
+  stz t4
+@s: lda t4
+  cmp t5
+  bcc :+
+  rts
+: tax
+  lda f:sc_sk,x
+  xba
+  lsr
+  lsr
+  lsr                        ; × 32
+  clc
+  adc #.loword(CT_SCT)
+  tax
+  lda t4
+  asl
+  asl
+  asl                        ; cell × 16 (t4 is × 2)
+  clc
+  adc #VR_OBJ+SC_SCX*16
+  ldy #32
+  jsl VqPush
+  inc t4
+  inc t4
+  bra @s
+
 ; ---- the frame's record (data bank $7E) ----
 ScApply:
   .a16
   .i16
   lda sc_f
+  clc
+  adc sc_h+36                ; (the scene's first frame in CT_FR)
   sta t0
   asl
   adc t0
@@ -662,6 +938,8 @@ ScApply:
   ldy #5
   lda [p0],y
   and #$FF
+  sec
+  sbc sc_h+42                ; (the scene's bias: GAME OVER's sign comes down from above)
   sta sc_rise
   ldy #6
   lda [p0],y
@@ -675,9 +953,12 @@ ScApply:
   and #$FF
   sta sc_fl
   lda sc_rise
-  lsr
-  lsr
-  lsr
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
   sta sc_R
   lda #$80
   sta t6
@@ -801,13 +1082,14 @@ ScApply:
   and #1
   bne :+
   jmp @bd
-: lda f:CT_BCOL
+: ldx sc_h+38               ; (the scene's part)
+  lda f:CT_BCOL,x
   and #$FF
   sta t4                     ; groups
   lda vq_n
   asl
   tay                        ; Y: the queue's next entry × 2
-  ldx #1
+  inx
 @bc: lda t4
   bne :+
   tya
@@ -818,16 +1100,19 @@ ScApply:
   lda f:CT_BCOL,x
   and #$FF
   clc
-  adc sc_R
+  adc sc_R                   ; (R < 0: GAME OVER's sign above its rest)
+  bmi :+
   cmp #2
-  bcs :+
-  lda #2
+  bcs :++
+: lda #2
 : sta t2                     ; the first row on screen
   lda f:CT_BCOL+1,x
   and #$FF
   clc
   adc sc_R
-  cmp #27
+  bpl :+
+  lda #0
+: cmp #27
   bcc :+
   lda #27
 : sec
@@ -1247,14 +1532,27 @@ ScDim:
   lda f:sc_t
   bpl :+
   rts
-: cmp #12
+: lda f:sc_h+58
+  beq @c0
+  lda f:sc_t
+  lsr                        ; GAME OVER: a level each 4 frames (K.dim t / 2), never back (after CONTINUE? it is on)
+  lsr
+  cmp #6
+  bcc :+
+  lda #6
+: cmp f:sc_lv
+  beq :+
+  bcs @set
+: rts
+@c0: lda f:sc_t
+  cmp #12
   bcc :+
   lda #12
 : lsr
   cmp f:sc_lv
-  bne :+
+  bne @set
   rts
-: sta f:sc_lv
+@set: sta f:sc_lv
   dec a
   bpl :+
   rts
@@ -1312,9 +1610,14 @@ SceneDraw:
   plb
   plb
   tax
+  lda sc_h+40
+  and #FL_CONT
+  beq :+
   lda f:CT_LIFT,x
   and #$FF
   sta sc_lift                ; the chosen ticket's lift
+: lda #1
+  sta sc_sz
   ; from a group of four in OAM (the ones skipped hidden)
 @pad: lda oam_n
   bit #3
@@ -1332,6 +1635,40 @@ SceneDraw:
   asl
   tay
   stz t6
+  lda sc_h+40
+  and #FL_CONT
+  bne @cont
+  ; GAME OVER: the SCORE line (8×8 sprites) from t 71
+  lda sc_t
+  cmp #71
+  bcc @nsc
+  lda sc_sn
+  bne :+
+@nsc: jmp @mv
+: sta t5
+  stz sc_sz
+  lda sc_sx
+  sta t0
+  lda #214-6
+  sta t1
+  lda sc_h+47
+  and #$FF
+  xba
+  asl
+  ora #SC_SCX|$3000
+  sta t2
+: jsr ScEmit
+  lda t0
+  clc
+  adc #8
+  sta t0
+  inc t2
+  dec t5
+  bne :-
+  lda #1
+  sta sc_sz
+  jmp @mv
+@cont:
   ; the arrow: blinks by 8 frames beside the chosen ticket
   lda sc_t
   and #8
@@ -1341,13 +1678,13 @@ SceneDraw:
   asl
   asl                        ; look 0 or 2 → × 4 bytes
   tax
-  lda f:CT_HDR+8,x
+  lda f:sc_h+8,x
   clc
   adc sc_ox
   clc
-  adc f:CT_HDR+24
+  adc f:sc_h+24
   sta t0
-  lda f:CT_HDR+10,x
+  lda f:sc_h+10,x
   clc
   adc sc_oy
   clc
@@ -1355,9 +1692,9 @@ SceneDraw:
   sec
   sbc sc_lift
   clc
-  adc f:CT_HDR+26
+  adc f:sc_h+26
   sta t1
-  lda f:CT_HDR+31
+  lda f:sc_h+31
   and #$FF
   xba
   asl
@@ -1380,7 +1717,7 @@ SceneDraw:
   sta t5
   lda #1
   jsr ScTicket
-  ; the movie's sprites
+@mv: ; the movie's sprites
   ldx #0
   lda sc_nobj
   sta t5
@@ -1458,7 +1795,8 @@ ScEmit:
   lda t0+1                   ; x bit 8, then the size: into the group's high byte from the top
   lsr
   ror t7
-  sec
+  lda sc_sz
+  lsr
   ror t7
   A16
   lda t2
@@ -1501,11 +1839,11 @@ ScTicket:
   asl
   asl
   tax
-  lda f:CT_HDR+8,x
+  lda f:sc_h+8,x
   clc
   adc sc_ox
   sta t3                     ; x
-  lda f:CT_HDR+10,x
+  lda f:sc_h+10,x
   clc
   adc sc_oy
   clc
@@ -1596,11 +1934,15 @@ SceneBeam:
   sta b_p
   lda f:CT_BEAM+1,x
   sta b_p+1
-  lda f:CT_HDR+4
+  lda f:sc_shape              ; the lamp: the shape's own
+  asl
+  asl
+  tax
+  lda f:CT_BOR,x
   clc
   adc f:sc_ox
   sta lamp_sx
-  lda f:CT_HDR+6
+  lda f:CT_BOR+2,x
   clc
   adc f:sc_oy
   sta lamp_sy
@@ -1675,7 +2017,56 @@ SceneBeam:
 SceneNmi:
   .a8
   .i16
-  lda f:sc_gbk
+  lda f:sc_dk                ; GAME OVER's dark: colour math (taking F off BG1-3 and the backdrop) outside both
+  beq @nd                    ; windows: 1 the sign's box (CT_SGW), 2 the round of light (and the HUD's lines)
+  lda #$FF
+  sta WOBJSEL
+  lda #$05
+  sta WOBJLOG
+  stz TMW
+  lda #$A7
+  sta CGADSUB
+  lda f:sc_F                 ; (red, green, blue)
+  and #$1F
+  ora #$20
+  sta COLDATA
+  A16
+  lda f:sc_F
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  pha
+  and #$1F
+  ora #$40
+  A8
+  sta COLDATA
+  A16
+  pla
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  and #$1F
+  ora #$80
+  A8
+  sta COLDATA
+  A16
+  lda f:sc_hp
+  sta $4372
+  lda #.loword(CT_SGW)
+  sta $4352
+  A8
+  lda f:sc_hp+2
+  sta $4374
+  lda #^CT_SGW
+  sta $4354
+  lda hdma_on
+  and #$BF                   ; (channel 6, the flashlight's colour, off)
+  sta HDMAEN
+@nd: lda f:sc_gbk
   beq :+
   sta $4347
   lda #0
