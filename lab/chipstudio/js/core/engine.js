@@ -677,6 +677,17 @@ class Sequencer {
     if (t >= s.len && s.loop >= 0 && s.len > s.loop) t = s.loop + (t - s.loop) % (s.len - s.loop);
     this.tick = t; for (const id in s.ch) { const ev = s.ch[id]; let i = 0; while (i < ev.length && ev[i][0] < t) i++; this.ptr[id] = i; }
   }
+  // the loop playback (song.cyc, the range dragged on the ruler; compile's `range` [a, b] in frames): at b the song
+  // goes back to a, and a note that sounds across a starts again there with what is left of it
+  cycle(a) {
+    const s = this.song; this.seek(a); this.full = true;
+    for (const id in s.ch) {
+      if (this.live[id] && this.live[id] !== 'off') continue;
+      const v = this.voices[id], ev = s.ch[id], q = (this.ptr[id] || 0) - 1, n = q >= 0 ? ev[q] : null;
+      if (n && v.kind !== 'dpcm' && n[0] + n[2] > a) { const m = n.slice(); m[2] = n[0] + n[2] - a; m[7] = 0; m[9] = 0; v.trigger(m, s.insts); }
+      else if (v.on && v.kind !== 'dpcm') v.release();
+    }
+  }
   start(at) { for (const id in this.voices) this.voices[id].reset(); this.seek(at || 0); this.playing = true; this.full = true; this.init = true; this.ended = false; }
   stop() { this.playing = false; for (const id in this.voices) { const v = this.voices[id]; v.on = false; v.outVol = 0; } }
   // a note played by hand (the keyboard, a click on the roll): [pitch, vel→vol, layer instrument]; null lets it go
@@ -689,7 +700,9 @@ class Sequencer {
   frame(out) {
     out = out || []; const s = this.song, trig = [];
     if (this.playing && s) {
-      if (this.tick >= s.len) {
+      const R = s.range;
+      if (R && R[1] > R[0] && this.tick === R[1]) this.cycle(R[0]);
+      else if (this.tick >= s.len) {
         if (s.loop < 0) { this.stop(); this.ended = true; }
         else { this.seek(s.loop); this.full = true; }
       }

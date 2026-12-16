@@ -1,5 +1,9 @@
 /* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
+"cycle": "Putar berulang (seret di penggaris untuk rentang; seret ujungnya untuk mengubah)",
+"k_cycle": "Putar berulang",
+"dtCyc": "Rentang loop",
+"cycHint": "Mengulang 4 birama. Seret di angka birama untuk menentukan rentang (seret ujungnya untuk mengubah; Ctrl: ke grid)",
 "viewSide": "Tampilkan / lipat panel instrumen",
 "k_viewSide": "Panel instrumen",
 "tool_select": "Pilih",

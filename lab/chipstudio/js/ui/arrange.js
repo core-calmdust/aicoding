@@ -318,14 +318,17 @@ class Arrange {
         g.strokeStyle = D.copy ? '#ffd166' : '#5ee0c0'; g.setLineDash([5, 4]); g.strokeRect(Math.round(this.tx(a)) + .5, Math.round(q0) + .5, this.tx(e) - this.tx(a) - 1, q1 - q0 - 1); g.setLineDash([]);
       }
     }
-    // loop point and the play position
+    // the loop playback's range (while it is on), the loop point and the play position
+    { const C = A.cycF(); if (C && !mini) { const xa = this.tx(C[0]), xb = this.tx(C[1]); g.fillStyle = 'rgba(255,205,80,.04)'; g.fillRect(xa, top, xb - xa, H - top); g.fillStyle = 'rgba(255,205,80,.42)'; g.fillRect(Math.round(xa), top, 1, H - top); g.fillRect(Math.round(xb) - 1, top, 1, H - top); } }
     if (song.loop >= 0) { const x = this.tx(song.loop); g.fillStyle = 'rgba(94,224,192,.45)'; g.fillRect(Math.round(x), top, 1.5, H - top); }
     const pos = A.playPos(); if (pos != null && pos >= 0) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(this.tx(pos)), 0, 1.5, H); }
     g.restore();
     if (!mini) { this.drawSecs(g, W, SS, xe); this.drawFlags(g, W); this.drawTempo(g, W); }
+    if (DN && DN.type === 'cyc' && !mini) { const C = A.cycF(true); if (C) A.cycTag(this.cv, Math.max(HEAD, Math.min(W, this.tx(C[DN.k === 'a' ? 0 : 1]))), RULER - 4); }
     // the ruler: bar numbers (counted from 1), the end and the loop marks
     if (!mini) {
       g.fillStyle = '#0d1117'; g.fillRect(HEAD, 0, W - HEAD, RULER); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD, RULER - 1, W - HEAD, 1);
+      A.cycBand(g, t => this.tx(t), HEAD, W, 0, RULER);
       g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle';
       const step = [1, 2, 4, 8, 16, 32, 64, 128].find(k => pxBar * k >= 26) || 256;
       g.save(); g.beginPath(); g.rect(HEAD, 0, W - HEAD, RULER); g.clip();
@@ -503,7 +506,11 @@ class Arrange {
       this.drag = { type: 'tempo', kind: TP.kind, k: c.k, x0: x, y0: y, moved: false, put: A.retimeKeep(), at0: c.at, t160: Math.max(1, Math.min(30, Math.round(c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16))), tempo0: CS.clone(s.tempo || []), base0: { t16: s.t16, groove: s.groove ? s.groove.slice() : null } };
       this.htempo = c.k; A.roll.dirty = true; return;
     }
-    if (y < RULER && x >= HEAD) { if (e.button !== 0) return; this.drag = { type: 'seek' }; A.seek(Math.max(0, A.snapT(this.xt(x), true))); return; }
+    if (y < RULER && x >= HEAD) {
+      if (e.button !== 0) return; const k = A.cycHit(x, t => this.tx(t));
+      if (k) { this.drag = { type: 'cyc', k }; return; }
+      this.drag = { type: 'seek', x0: x }; A.seek(Math.max(0, A.snapT(this.xt(x), true))); return;
+    }
     if (y < RULER + SECT) {
       if (x < HEAD) { if (e.button === 2) this.secMenu(null, this.barOf(this.xt(HEAD)), e.clientX, e.clientY); return; }
       const q = this.secOf(x), b = this.barOf(this.xt(x));
@@ -555,7 +562,7 @@ class Arrange {
     if (!D && !this.mini && y < this.top()) {
       const f = this.flagAt(x, y), TP = !f && this.tempoAt(x, y), hf = f ? f.k : null, ht = TP ? TP.c.k : null;
       if (hf !== this.hflag || ht !== this.htempo) { this.hflag = hf; this.htempo = ht; this.app.roll.dirty = true; }
-      this.cv.style.cursor = f || (TP && TP.kind === 'at') ? 'ew-resize' : TP ? 'ns-resize' : 'default'; this.hcut = null; return;
+      this.cv.style.cursor = f || (TP && TP.kind === 'at') || (y < RULER && x >= HEAD && this.app.cycHit(x, t => this.tx(t))) ? 'ew-resize' : TP ? 'ns-resize' : y < RULER && x >= HEAD ? 'pointer' : 'default'; this.hcut = null; return;
     }
     if (!D && (this.hflag || this.htempo != null)) { this.hflag = null; this.htempo = null; this.app.roll.dirty = true; }
     if (D && D.type === 'flag') { this.flagTo(D, x, e.altKey); return; }
@@ -570,7 +577,9 @@ class Arrange {
     if (D.type === 'edge') { this.edgeTo(D, this.barNear(x)); this.app.roll.dirty = true; return; }
     if (D.type === 'zoom') { D.x1 = x; D.y1 = y; this.app.roll.dirty = true; return; }
     if (D.type === 'nav') { this.go(this.xt(x), true); return; }
-    if (D.type === 'seek') { this.app.seek(Math.max(0, this.app.snapT(this.xt(x), true))); return; }
+    if (D.type === 'seek' && Math.abs(x - D.x0) > 5) { D.type = 'cyc'; D.k = 'new'; D.t0 = this.xt(D.x0); }   // a drag on the ruler: the loop range
+    if (D.type === 'cyc') { this.app.cycDrag(D, this.xt(x), e.ctrlKey || e.metaKey); this.app.roll.dirty = true; return; }
+    if (D.type === 'seek') return;
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
     const { r, b } = this.cell(x, y);
     if (D.type === 'newreg') { D.b = Math.max(0, b); this.app.roll.dirty = true; return; }
@@ -587,6 +596,7 @@ class Arrange {
     const A = this.app, R = this.rows();
     if (D.type === 'auto') { this.ae.up(); A.roll.dirty = true; return; }
     if (D.type === 'flag') { A.commit(); A.touched(); A.refreshAll(); return; }
+    if (D.type === 'cyc') { A.cycUp(); return; }
     if (D.type === 'tempoH') { try { localStorage.setItem('chipstudio-tempoh', String(this.tH)); } catch (e) {} return; }
     if (D.type === 'tempo') { A.commit(); if (D.moved) { A.touched(); A.refreshAll(); } A.roll.dirty = true; return; }
     if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }

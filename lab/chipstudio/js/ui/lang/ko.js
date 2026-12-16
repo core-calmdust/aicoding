@@ -1,5 +1,9 @@
 /* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
+"cycle": "루프 재생 (눈금자를 드래그해 범위 지정, 끝을 드래그해 조절)",
+"k_cycle": "루프 재생",
+"dtCyc": "루프 범위",
+"cycHint": "4마디를 루프합니다. 마디 번호 줄을 드래그해 범위를 정하세요 (끝을 드래그해 조절, Ctrl: 그리드 단위)",
 "viewSide": "음색 패널 보기·접기",
 "k_viewSide": "음색 패널",
 "tool_select": "선택",
