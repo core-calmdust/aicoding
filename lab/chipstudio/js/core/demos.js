@@ -609,56 +609,58 @@ function phaseGarden() {
   return pceProject('Phase Garden', I, S.s);
 }
 
-/* ---------------- PCE 3. VECTOR BLOOM — demoscene chiptune, E major, 180 BPM ----------------
-   The tracker-scene way, fast and bright: major-seventh chords spun at 60 Hz on one channel, a pulse lead whose width
-   sweeps (a PWM made of five waves) with a little octave blip at each accent, its echo three sixteenths later a few
-   cents sharp on the other side, an octave-jumping bass, four-on-the-floor kicks with a noise snare, open hats on the
-   off-beats; a break where the chords and the bass run alone under a 32nd sparkle; the theme again with a third above. */
+/* ---------------- PCE 3. VECTOR BLOOM — demoscene chiptune, A-flat major, swung 16ths ≈ 120 BPM ----------------
+   The tracker scene's mellow side (こあ: Radix's calmer, groovy tunes rather than the fast ones): ninth and major-seventh
+   chords spun softly at 60 Hz in syncopated stabs, a round pulse lead that slides between its notes with a late vibrato,
+   its echo a dotted eighth later a few cents sharp on the right, a bass that walks and slides in the pocket, a soft kick,
+   a rim click and shuffled ticks; a break where a bell arpeggio and the chords float alone; the theme again with a third below. */
 function vectorBloom() {
-  const PULSE = [0.5, 0.4, 0.3, 0.2, 0.125].map(d => pw(x => (x < d ? 1 : -1)));
+  const RND = [pw(x => (x < 0.25 ? 1 : -1)), pw(norm(x => (x < 0.3 ? 0.8 : -0.8) + 0.5 * SIN(x))), pw(norm(x => SIN(x) + 0.3 * SIN(3 * x) + 0.12 * SIN(2 * x)))];
   const { I, K } = eset(pceDrumSet().concat([
-    ['LEAD', { kind: 'pcewave', name: 'PWM lead', layers: [
-      Ly({ name: 'Lead', vol: M([13, 14, 14, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 9), nw: PULSE, duty: M([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 2, 2, 1, 1], 0), pit: vib(14, 1) }),
-      Ly({ from: 112, name: 'Blip', vol: M([15, 15, 14, 14, 13, 13, 12, 12, 12, 11, 11, 11], -1, 9), nw: PULSE, arp: M([12, 12, 0]), duty: M([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 3, 3, 2, 2, 1, 1], 0), pit: vib(14, 1) }),
+    ['LEAD', { kind: 'pcewave', name: 'Round lead', layers: [
+      Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9], -1, 9), nw: RND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
+      Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 9), nw: RND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
     ] }],
-    ['CHORD', { kind: 'pcewave', name: '60 Hz chord', layers: [Ly({ vol: M([12, 11, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5]), nw: [PULSE[1], PULSE[3]], duty: M([0, 0, 0, 1], 3), cspd: 1 })] }],
-    ['BASS', { kind: 'pcewave', name: 'Octave bass', layers: [Ly({ vol: M([15, 15, 14, 13, 12, 11, 11, 10]), nw: [pw(norm(x => SAW(x) * 0.7 + (x < 0.5 ? 0.45 : -0.45))), pw(norm(x => SAW(x) * 0.5 + SIN(x) * 0.6))], duty: M([0, 0, 1]) })] }],
-    ['SPARK', { kind: 'pcewave', name: 'Sparkle', layers: [Ly({ vol: M([11, 8, 6, 4, 2, 0]), nw: [PW.bell] })] }],
-    ['CRASH', { kind: 'pcewave', name: 'Crash', layers: [Ly({ noi: true, vol: M([14, 13, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), arp: M([4, 2, 0]) })] }],
+    ['CHORD', { kind: 'pcewave', name: 'Soft 60 Hz chord', layers: [Ly({ vol: M([10, 10, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4]), nw: [pw(norm(blend(SIN, SAW, 0.35)))], cspd: 1 })] }],
+    ['PAD', { kind: 'pcewave', name: 'Pad', layers: [Ly({ vol: M([2, 4, 5, 6, 7, 7, 8, 8, 8]), nw: PW.brass, duty: M([0, 0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 1], 0), pit: vib(30, 1) })] }],
+    ['BASS', { kind: 'pcewave', name: 'Round bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12]), nw: [pw(norm(x => SIN(x) + 0.4 * SIN(2 * x) + 0.15 * SIN(3 * x)))] })] }],
+    ['BELL', { kind: 'pcewave', name: 'Bell', layers: [Ly({ vol: M([12, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [PW.bell] })] }],
   ]));
-  const S = Song({ name: 'bloom', title: 'Vector Bloom', t16: 5 });
-  const D = { K: [K.KICK, 40, 116], k: [K.KICK, 40, 88], S: [K.SNARE, 76, 116], s: [K.SNARE, 76, 72],
-    t: [K.TICK, 100, 64, -40], T: [K.TICK, 100, 90, 40], O: [K.OHAT, 92, 92, 25], C: [K.CRASH, 84, 120] };
-  const A = 'Emaj7 | G#m7 | Amaj7 | B | Emaj7 | G#m7 | F#m7 | Bsus4 B';
-  S.chords(`Emaj7 | G#m7 | Amaj7 | Bsus4 B | ${A} |
-    C#m7 | G#m7 | Amaj7 | Emaj7 | C#m7 | G#m7 | Amaj7 | Bsus4 B |
-    Amaj7 | B | G#m7 | C#m7 | ${A}`);
-  // H3: the chords spun at 60 Hz, a pulse on every eighth and the push before the beat
-  for (let b = 0; b < 32; b++) S.comp('H3', b, b < 20 || b >= 24 ? 'X-x-.x-xX-x-.x-x' : 'X---x---X---x-x-', { i: K.CHORD, v: 80, acc: 98, lo: 62, gate: 0.9 });
-  // H4: the octave bass (the last bar of a phrase walks to the next root)
-  const oct = 'R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1', walk = 'R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 F/1 O/1 N/2 -/1 N/1';
-  for (let b = 2; b < 32; b++) S.line('H4', b, b % 4 === 3 ? walk : oct, { i: K.BASS, v: 106, soft: 86, lo: 28 });
-  // H5: the kick on every beat, the snare on two and four; H6: open hats on the off-beats, ticks between
-  for (let b = 2; b < 32; b++) {
-    const brk = b >= 20 && b < 24, fill = b === 11 || b === 19 || b === 31, roll = b === 23;
-    S.drums('H5', b, roll ? 'K...S...SsSsSSSS' : brk ? 'K.......K.......' : fill ? 'K...S...K.K.SsSS' : b === 3 ? 'K...S...K...SSSS' : 'K...S...K..kS...', D);
-    S.drums('H6', b, [4, 12, 24].includes(b) ? 'C.tTO.tTt.O.tTO.' : brk ? 't.T.t.T.t.T.tTtT' : 't.O.t.OTt.O.t.OT', D);
+  const S = Song({ name: 'bloom', title: 'Vector Bloom', groove: [9, 6] });
+  const D = { K: [K.KICK, 40, 104], k: [K.KICK, 40, 78], S: [K.SNARE, 76, 92], s: [K.SNARE, 76, 52],
+    t: [K.TICK, 100, 56, -45], T: [K.TICK, 100, 84, 45], O: [K.OHAT, 92, 76, 25], c: [K.CLICK, 72, 96, -20] };
+  const A = 'Dbmaj7 | Cm7 | Bbm9 | Ebsus4 Eb | Dbmaj7 | Cm7 | Fm9 | Bbm9 Eb';
+  S.chords(`Dbmaj7 | Cm7 | Bbm9 | Ebsus4 Eb | ${A} |
+    Fm9 | Dbmaj7 | Bbm9 | Cm7 | Fm9 | Dbmaj7 | Gbmaj7 | Ebsus4 Eb |
+    Dbmaj7 | Cm7 | Bbm9 | Ebsus4 Eb | ${A}`);
+  // H3: soft stabs of the chord in the pocket (pads alone in the intro and the break)
+  for (let b = 0; b < 32; b++) {
+    if (b < 2 || (b >= 20 && b < 24)) { S.comp('H3', b, 'x-------x-------', { i: K.PAD, v: 104, acc: 110, lo: 60 }); continue; }
+    S.comp('H3', b, b % 2 ? '..x-..x-.x-..x-.' : 'X-..x-...x-.x-..', { i: K.CHORD, v: 84, acc: 100, lo: 60, gate: 0.85 });
   }
-  // H1: the theme (and its echo on H2, three sixteenths later, sharp and on the right)
-  const TA = ['b5/2 e6/2 g#6/3! f#6/1 g#6/2 b6/4 g#6/2', 'f#6/3! d#6/1 b5/2 d#6/2 f#6/6 g#6/2', 'e6/2 c#6/2 e6/2 a6/3! g#6/1 e6/4 c#6/2', 'd#6/3! f#6/3 b6/4 a6/2 f#6/2 d#6/2',
-    'b5/2 e6/2 g#6/3! f#6/1 g#6/2 b6/2 d#7/4', 'c#7/2! b6/2 g#6/2 f#6/2 d#6/4 f#6/4', 'e6/3! f#6/3 a6/4 g#6/2 a6/2 c#7/2', 'b6/6! e6/2 d#6/8'];
-  const TB = ['g#6/3! g#6/3 b6/2 c#7/3 b6/1 g#6/2 e6/2', 'd#6/3! f#6/3 g#6/2 b6/6 a#6/1 b6/1', 'c#7/3! b6/3 a6/2 e6/4 g#6/4', 'b6/2! g#6/2 e6/2 d#6/2 e6/8',
-    'g#6/3! g#6/3 b6/2 c#7/3 e7/3 c#7/2', 'd#7/6! b6/2 f#6/4 g#6/4', 'e7/3! c#7/3 a6/2 c#7/2 e7/2 g#7/4', 'f#7/4! e7/4 d#7/8!'];
-  const LO = { i: K.LEAD, v: 100, acc: 122, pan: -30 };
+  // H4: the bass, walking and sliding
+  const bA = 'R/3 . /1 R/2 O/1 R/1 . /2 F/2 B/2 N/2?', bB = 'R/3 . /1 R/1 . /1 ^O/2 . /2 R/2 T/2 -/2?';
+  for (let b = 2; b < 32; b++) S.line('H4', b, b >= 20 && b < 24 ? (b % 2 ? 'R/12 F/4' : 'R/16') : b % 2 ? bB : bA, { i: K.BASS, v: 100, soft: 80, lo: 31 });
+  // H5: kick and a soft snare; H6: shuffled ticks, a rim click, an open hat now and then
+  for (let b = 4; b < 32; b++) {
+    if (b >= 20 && b < 23) continue;
+    S.drums('H5', b, b === 23 ? '........S...SsSS' : b % 4 === 3 ? 'K.....K.S..k..Ss' : b % 2 ? 'K..k..K.S.....k.' : 'K.....K.S.......', D);
+  }
+  for (let b = 2; b < 32; b++) S.drums('H6', b, b >= 20 && b < 24 ? 't..T..t.t..T..t.' : b % 4 === 3 ? 't.Tt.cT.tOTt.cTt' : 't.Tt.cT.t.Tt.cT.', D);
+  // H1: the theme; its echo on H2 a dotted eighth later, sharp and on the right
+  const TA = ['. /2 f5/2 ab5/2 c6/6 bb5/2 ab5/2', 'g5/6 eb5/2 f5/2 g5/4 bb5/2', 'ab5/3 f5/3 db5/2 c5/8', '. /2 eb5/2 ab5/4 g5/6 bb5/2',
+    '. /2 f5/2 ab5/2 c6/4 eb6/2 db6/2 c6/2', 'bb5/6 g5/2 ^eb6/4 c6/4', 'ab5/3 g5/3 f5/2 c6/8', 'db6/4 c6/2 bb5/2 ~g5/8'];
+  const TB = ['c6/2 eb6/2 f6/4! eb6/2 c6/2 ab5/4', 'f6/6 eb6/2 c6/4 ab5/4', 'db6/2 f6/2 ^ab6/4! g6/2 f6/2 db6/4', 'eb6/6 c6/2 bb5/4 g5/4',
+    'c6/2 eb6/2 f6/4! g6/2 ab6/2 c7/4', 'c7/6 bb6/2 ab6/4 f6/4', 'f6/4 db6/4 bb5/8', 'ab5/4 bb5/4 ~g5/8'];
+  const LO = { i: K.LEAD, v: 104, acc: 120, pan: -25 };
   S.bars('H1', 4, TA, LO); S.bars('H1', 12, TB, LO); S.bars('H1', 24, TA, LO);
-  S.echo('H1', 'H2', 4, 20, 3, { vs: 0.5, pan: 70, fx: { fine: 2 }, spill: 3 });
-  // the break: a 32nd sparkle walking up the chords on H2, the lead answering in long notes
-  cellLine(S, 'H2', 20, 24, 'y.x.y.x.', ['R+', '3+', '5+', '7+', '8+', '7+', '5+', '3+'], { lo: 64, i: K.SPARK, v: 84, acc: 104, pan: k => 70 * Math.sin(k * 0.5) });
-  S.bars('H1', 20, ['e6/8 c#6/8', 'd#6/8 f#6/8', 'g#6/8 d#6/8', 'g#6/4 b6/4 c#7/4 e7/4!'], { i: K.LEAD, v: 88, acc: 120, pan: -30 });
-  // the last time round: a third above on H2, detuned, wide
-  S.harm('H1', 'H2', 24, 32, [4, 6, 8, 9, 11, 1, 3], 2, { vs: 0.66, pan: 65 });
+  S.echo('H1', 'H2', 4, 20, 3, { vs: 0.45, pan: 60, fx: { fine: 2 }, spill: 3 });
+  // the break: a bell arpeggio floating over the pads
+  cellLine(S, 'H2', 20, 24, 'x..x..x.', ['R+', '5+', '9+', '3+', '7+', '5+'], { lo: 60, i: K.BELL, v: 84, acc: 100, pan: k => 60 * Math.sin(k * 0.6) });
+  // the last time round: a third below on H2, detuned, on the right
+  S.harm('H1', 'H2', 24, 32, [8, 10, 0, 1, 3, 5, 7], -2, { vs: 0.62, pan: 55 });
   for (const e of S.raw.H2) if (e.s >= 24 * 16) e.fx = { fine: 2 };
-  S.done(32, 4, [[0, 'Boot', 4], [4, 'Rush', 0], [12, 'Lift', 1], [20, 'Break', 6], [24, 'Bloom', 5]], { H1: -30, H2: 60, H3: 0, H4: 0, H5: 0, H6: 0 });
+  S.done(32, 4, [[0, 'Dawn', 4], [4, 'Drift', 0], [12, 'Bloom', 1], [20, 'Float', 6], [24, 'Return', 5]], { H1: -25, H2: 55, H3: 0, H4: 0, H5: 0, H6: 0 });
   return pceProject('Vector Bloom', I, S.s);
 }
 
@@ -683,7 +685,7 @@ CS.DEMOS = {
   pce: [
     { id: 'micro', title: 'Micro Signal', genre: 'glitch', key: 'Gm', make: microSignal },
     { id: 'garden', title: 'Phase Garden', genre: 'chiptronica', key: 'Am', make: phaseGarden },
-    { id: 'bloom', title: 'Vector Bloom', genre: 'demoscene', key: 'E', make: vectorBloom },
+    { id: 'bloom', title: 'Vector Bloom', genre: 'demoscene', key: 'Ab', make: vectorBloom },
   ],
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
