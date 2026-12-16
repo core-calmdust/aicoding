@@ -273,9 +273,9 @@ function nesMachine(rom) {
     saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
   };
 }
-// NEOGEO (AES): Geolith with nullbios (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
+// NEOGEO (AES): Geolith with the CALMDUST BIOS (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
 async function ngMachine(rom) {
-  const m = await RetroNG.create('ng/ngcore.wasm?v=3', 'ng/nullbios-aes.zip?v=1', rom);
+  const m = await RetroNG.create('ng/ngcore.wasm?v=3', 'ng/calmbios-aes.zip?v=1', rom);
   let rs = null, rsOut = 0;
   return Object.assign(m, {
     view: { x: 0, y: 0, w: 320, h: 224 },

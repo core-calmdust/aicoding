@@ -5,8 +5,8 @@
    time, the coins, the demo sound), coins and credits, the bookkeeping, and the test mode the TEST button opens (input,
    sound, colour and monitor tests, the settings, the bookkeeping, data clear). The same items as BITBOX ARCADE's test
    mode (bitbox/js/service.js). The settings and the books are kept on the memory card at $720 (save.c keeps the scores
-   at $600). The game counts the coins itself (REG_STATUS_A bit 3 — coin slot 3: nullbios watches slots 1 and 2 and
-   would reset to the title — bit 2 the service button, REG_SYSTYPE bit 7 the test button; the site's core passes them,
+   at $600). The game counts the coins itself (REG_STATUS_A bit 3 — coin slot 3: a console's own BIOS may act on slots
+   1 and 2 — bit 2 the service button, REG_SYSTYPE bit 7 the test button; the site's core passes them,
    tools/ngcore/ngcore.c). claude/neogeo-mochi-spec.md §10. */
 #include "game.h"
 #include "gfx.h"

@@ -7,7 +7,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 ## 0. 方針（2026-12-12 こあ「逆にぺったんたんをNEOGEOにしてください」）
 
 - まず動く版、品質はメガドラ版以上。BITBOX CONSOLE（arcade/retro/）の AES / MVS 枠に載せる（`?g=pettantan-ng`）。
-- SNK の BIOS など配布できないものは一切使わない・置かない。BIOS は ngdevkit の nullbios（LGPL-3.0）、エミュは Geolith
+- SNK の BIOS など配布できないものは一切使わない・置かない。BIOS は自作の CALMDUST BIOS（`neogeo/common/bios/`。[こあ 2026-12-16] ngdevkit〔LGPL〕は使わない）、エミュは Geolith
   （BSD-3）。出典・ライセンスは `arcade/retro/ng/README.md` と `arcade/retro/ng/licenses/`。
 - 2026-12-13 公開（こあ2「演出の実装が終わったらネオジオも公開で」）。`games.js` の `dev: true` を外し NEW に1行。
   新しい機種の作品も開発中は `dev: true`（`?dev=1` で出る、`?g=<id>` は直接開ける）。
@@ -16,9 +16,9 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 
 ## 1. 構成とビルド
 
-- `sh neogeo/mochi/build.sh`（apt：gcc-m68k-linux-gnu、sdcc、python3、node、git、autoconf）。`tools/ngdk.sh` が ngdevkit を
-  固定 commit（6962480b）で取ってきて、Ubuntu の gcc・sdcc で C ランタイム（crt0・リンクスクリプト・libngdevkit）と
-  nullbios を作る（`tools/m68k-neogeo-elf-gcc` は名前合わせのシム）。
+- `sh neogeo/mochi/build.sh`（apt：gcc-m68k-linux-gnu、sdcc、python3、node）。起動部とリンクスクリプトは自作の
+  `neogeo/common/crt0.S`・`cart.ld`（ネオジオ2作で共通。ベクタ・カートリッジヘッダ・USER・V ブランク）。BIOS は
+  `sh neogeo/common/bios/build.sh` で `arcade/retro/ng/calmbios-aes.zip` を作る。
 - ゲームの処理はメガドラ版の `src/game.c`・`src/phys.c`・`data/stages.c`・`data/leaves.c` を build/md/ に写してそのまま
   コンパイルする（NEOGEO 側の md.h・spr.h・gfx.h が先に見つかるように）。gcc のフラグはメガドラ版と同じ
   （`-mstrict-align -fno-store-merging -fdisable-rtl-combine`、理由はメガドラ版 spec §1）。
@@ -29,7 +29,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
   C 5MB（背景アニメで 2→5MB、圧縮して 4.5MB：下の「C ROM の節約」。動くオープニング・難易度選択で再び 5MB）、計 50.5Mbit（箱の表記 51MBIT）。
 - 試験ビルド：`STAGETEST=周*10+面`（19＝ボーナス面）、`NODIE=1`、`SONGTEST=n`（曲だけ）、`SFXTEST=1`（効果音を順に）、
   `SOLO=c`（音の1パートだけ）、`PERF=1`（処理の時間を `tm_acc`・`vb_lines`・`ml_lines` に）、`OUT=path`。
-- `tools/run.js`：サイトのコア（arcade/retro/ng/ngcore.wasm＋nullbios）を node で回す（画像・WAV）。
+- `tools/run.js`：サイトのコア（arcade/retro/ng/ngcore.wasm＋calmbios-aes.zip）を node で回す（画像・WAV）。
 
 ## 2. 画面
 
@@ -228,7 +228,7 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - コイン：クレジット（最大9）は RAM だけ。コイン制ではタイトルの START が1クレジット使う（なければ INSERT COIN が速く点滅して受けない）、CONTINUE の YES も1クレジット（なければ INSERT COIN、YES は効かない）。タイトル右下は FREE PLAY／CREDIT nn（以前は絵に焼き込み、今は文字）。コイン制では SELECT もコイン（スマホにはコイン口がない）。チュートリアルも1クレジットで1回、終わるとタイトルへ（end_tutorial）。
 - 難易度選択の時計（select.c）：アーケードの SEL.clock と同じ箱・TIME・2桁・減っていく線（tools/ngart6.js が ms_clk・ms_clkd_*・ms_clkb_* を書く）。残り5秒は赤で毎秒 SFX_TICK、0 でカーソルのモードに決まる（決定演出の間は 00 のまま）。
 - カードの $720 に設定とブックキーピング（'DIP1'、検算つき。COINS・SERVICE CREDITS・GAMES PLAYED とモード別・CONTINUES・TUTORIALS・PLAY TIME・LONGEST・AVERAGE）。スコアは $600（save.c）。
-- 入力：サイトのコア（tools/ngcore/ngcore.c）が 1P のビット 1024＝COIN を REG_STATUS_A bit 3（MVS のコイン口3）、2048＝SERVICE を bit 2、4096＝TEST を REG_SYSTYPE bit 7 に出す。コイン口1・2（bit 0・1）は nullbios の credits.c が見ていて、コインで基板をタイトルへソフトリセットしてしまうので使わない。コアを作り直しても今までの ROM の画面・音は全コマ一致（確認済み）。
+- 入力：サイトのコア（tools/ngcore/ngcore.c）が 1P のビット 1024＝COIN を REG_STATUS_A bit 3（MVS のコイン口3）、2048＝SERVICE を bit 2、4096＝TEST を REG_SYSTYPE bit 7 に出す。コイン口1・2（bit 0・1）は実機の BIOS が見ることがあるので使わない。コアを作り直しても今までの ROM の画面・音は全コマ一致（確認済み）。
 - サイト（arcade/retro/）：NEOGEO のキー 5＝COIN、9＝SERVICE、F2＝TEST。games.js の `test: true` のソフトはメニューに「テストモード」（TEST を数フレーム押す）、操作表に COIN・SERVICE・TEST。
 - タイトルの処理落ち（星60個の位置を毎フレーム割り算で出していて、主ループが約250ライン）を、位置を最初に1回だけ計算するよう直した（約125ライン、落ちなし）。
 - タイトルのランク表示（こあ2 2026-12-16、アーケードと同じ）：DIFFICULTY が LEVEL-4 以外なら FREE PLAY／CREDIT の上（y 212）に `RANK 8 HARDEST` など（screens.c、`svc_diff()`）。
