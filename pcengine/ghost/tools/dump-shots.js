@@ -30,6 +30,11 @@ for (const done of [0, 1]) for (let i = 0; i < 8; i++) SPECS.push([`cp${done}${i
 for (const [nm, done, f] of [['cpplate0', 0, 0], ['cpplate1', 0, 16], ['cpplate2', 1, 0]]) SPECS.push([nm, 48, 64, 22, 62, { k: 'cp', done, part: 'plate', crop: [32, 16] }, f]);
 for (const on of [0, 1]) SPECS.push([`lamp${on}`, 8, 32, 2, 30, { k: 'lamp' }, on ? 0 : 16]);
 SPECS.push(['sign', 32, 48, 13, 47, { k: 'sign' }, 0]);
+// the BIG JUMP sign (drawWorld L.dashes): the board with every bulb and chevron unlit (its glow left out; its bulbs are lit
+// by palette, tools/sprites.py), its posts, and the lit chevron put over it (view2.c marks_draw runs them as drawWorld does)
+SPECS.push(['dash', 76, 31, 36, 60, { k: 'dash', part: 'base' }, 0]);
+SPECS.push(['dashpost', 48, 29, 24, 29, { k: 'dash', part: 'post' }, 0]);   // (its posts apart: the board's cells keep to one palette)
+SPECS.push(['dashchev', 5, 8, 0, 0, { k: 'dash', part: 'chev' }, 0]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
@@ -57,6 +62,18 @@ SPECS.push(['sign', 32, 48, 13, 47, { k: 'sign' }, 0]);
           const R = window.GhostR;
           R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm');
           BB.D.text('↑', x - 8, y - 43, '1', { sh: false }); BB.D.text('↓', x + 4, y - 43, '1', { sh: false });
+        } else if (b.k === 'dash') {   // (drawWorld: the BIG JUMP sign, as game.js draws it with nothing lit)
+          const R = window.GhostR, disc = window.GhostDisc;
+          if (b.part === 'post') { R(g, x - 22, y - 29, 2, 29, '9'); R(g, x + 21, y - 29, 2, 29, '9'); R(g, x - 22, y - 29, 1, 29, '8'); R(g, x + 21, y - 29, 1, 29, '8'); }
+          else if (b.part === 'chev') for (let d = 0; d < 4; d++) { R(g, d, d, 2, 1, 'l'); R(g, d, 7 - d, 2, 1, 'l'); }
+          else {
+            R(g, x - 22, y - 30, 2, 30, '9'); R(g, x + 21, y - 30, 2, 30, '9'); R(g, x - 22, y - 30, 1, 30, '8'); R(g, x + 21, y - 30, 1, 30, '8');
+            R(g, x - 36, y - 60, 73, 31, '1'); R(g, x - 35, y - 59, 71, 29, 'n'); R(g, x - 33, y - 57, 67, 25, '1'); R(g, x - 35, y - 59, 71, 1, 'l');
+            for (let i = 0; i < 14; i++) { R(g, x - 34 + i * 5, y - 59, 2, 1, 'm'); R(g, x - 34 + i * 5, y - 31, 2, 1, 'm'); }
+            BB.D.text('BIG JUMP', x - 32, y - 55, 'm', { sh: false });
+            for (let k = 0; k < 3; k++) { const ax = x - 28 + k * 7; for (let d = 0; d < 4; d++) { R(g, ax + d, y - 45 + d, 2, 1, 'o'); R(g, ax + d, y - 38 - d, 2, 1, 'o'); } }
+            BB.D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); BB.D.text('A', x + 11, y - 45, '7', { sh: false });
+          }
         } else if (b.crackT != null) {   // only the cracks: drawShot's first lines, with the glow left out
           const k = Math.min(1, b.crackT / 30); g.fillStyle = BB.PAL['1'];
           for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(x + i, y - 1 + (i & 1), 1, 1);

@@ -18,7 +18,7 @@ const FE = 34;   // (scenery.js fogBand: its feathered ends)
       PC.items.forEach((it, i) => {
         // a camera that puts piece i at (FE, 0) on a canvas FE wider each side (the others are far off: a long run)
         const run = 1e6, cx = it.at * run - 60 - (FE - 160 + it.w / 2) / it.p, cy = (it.dy - it.h) / it.p;
-        const game = { S: { cam: { x: cx, y: cy }, frame: 0 }, L: { goal: run } };
+        const game = { S: { cam: { x: cx, y: cy }, frame: 0 }, L: { goal: run }, bgX() { return this.S.cam.x; } };
         const c = document.createElement('canvas'); c.width = it.w + 2 * FE; c.height = it.h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
         // (the picture just before the fog band, too: the first gradient drawn on this canvas is the fog's)
         let nofog = null; const lg = g.createLinearGradient.bind(g);
