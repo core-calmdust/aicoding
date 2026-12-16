@@ -474,7 +474,7 @@ beam_diff:
 ;   in: ba_adr (the row's BAT address), ba_wb ((n_base - CB) & 63), ba_k0 (slL - lim0: c + k0 = the slot, mod NCOL),
 ;       ba_allsky (the row is above bg_rtop), ba_sb / ba_sm (the row's byte and bit in bg_sky), ba_roff (r - bg_rtop),
 ;       ba_p1 / ba_p2 (P, 2P), ba_t0 (the sky's dotted tiles)
-NCOL = 43
+NCOL = 44
 LPAL = 14
 .section .bss,"aw",@nobits
 .global ba_adr, ba_wb, ba_k0, ba_allsky, ba_sb, ba_sm, ba_roff, ba_p1, ba_p2, ba_t0

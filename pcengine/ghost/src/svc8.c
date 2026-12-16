@@ -27,7 +27,7 @@ static void sparks_(s32 x, s32 y, u8 n, u8 c) {
   for (u8 i = 0, j = 0; i < n && j < MAXFX; j++) {
     Spark *f = &fx[j]; if (f->t) continue;
     u8 a = a0 + (u8)ac;
-    f->x = x; f->y = y; f->vx = (s16)(muls16(cos8(a), 333) >> 8); f->vy = (s16)(muls16(sin8(a), 333) >> 8) - 128;
+    f->x = PX(x); f->xf = (u8)(x >> 8); f->y = PX(y); f->yf = (u8)(y >> 8); f->vx = (s16)(muls16(cos8(a), 333) >> 8); f->vy = (s16)(muls16(sin8(a), 333) >> 8) - 128;
     f->t = 18 + m3 * 4; f->c = c; i++; ac += st; if (++m3 == 3) m3 = 0;
   }
 }

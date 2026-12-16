@@ -143,7 +143,7 @@ void marks_draw(void) {
     } }
   { const s16 *sg = SIGNS; u8 n = (u8)LV(LH_NSIGNS);
     for (u8 i = 0; i < n; i++, sg += 2) { s16 x = sg[0] - cx; if (x < -30 || x > 350) continue; spr_put(SP_SIGN, x - 13, sg[1] - cy + PY - 47, SA_FRONT); } }
-  { const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS), ph = (u8)(((u16)frame * 47) >> 8) & 7;
+  { const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS), ph = (u8)(((u8)(mulu8((u8)frame, 47) >> 8) + (u8)mulu8((u8)(frame >> 8), 47)) & 7);   /* ((frame · 47) >> 8) & 7 */
     for (u8 i = 0; i < n && i < MAXMK; i++) {
       s16 x = cp[i] - cx; if (x < -24 || x > 344 || cp_y[i] == 0x7FFF) continue;
       u8 done = S.cpi > i; s16 y = cp_y[i] - cy + PY;

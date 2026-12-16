@@ -129,7 +129,7 @@ extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern
 void spr_put(u8 id, s16 x, s16 y, u16 a) {
   u8 m4 = get4(); set4(SPR_TAB_BANK);           /* (the tables' bank in place of the caller's for the moment) */
   const SprDef *d = &SPR[id];
-  sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x; sp_y = y; sp_a = a; sp_xf = x + d->w - 16;
+  sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x + 32; sp_y = y + 64; sp_a = a; sp_xf = x + d->w + 16;   /* (biased: spra.s) */
   spr_puta();
   set4(m4);
 }

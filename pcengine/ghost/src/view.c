@@ -144,7 +144,7 @@ void view_draw(void) {
     if (shown != v) { for (u8 k = 0; k < 2; k++) spr_forget(0x8000 | (8 << 3) | k); shown = v; }
     words(8, b, v >= 10 ? 3 : 2, HC_M, SX(C.x), SY(C.y) - 44);
   }
-  for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(SX(f->x), SY(f->y), f->t > 8 ? f->c : HC_7); }
+  for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(f->x + (f->xf >> 7) - cx, f->y + (f->yf >> 7) - cy + PY, f->t > 8 ? f->c : HC_7); }   /* (rounded) */
   vw_cx = cx; vw_cy = cy; far(13, shots_draw);
   draw_cart();
   for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) draw_ghost(g);
