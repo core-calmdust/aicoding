@@ -17,6 +17,8 @@ sp_c: .zero 2
 sp_pal: .zero 1
 sp_t: .zero 1
 sp_w: .zero 2
+.global sat_base
+sat_base: .zero 2      ; the VRAM sprite table being filled (spr.c)
 .section .text.spr_puta,"ax",@progbits
 .global spr_puta
 spr_puta:
@@ -192,51 +194,43 @@ spr_puta:
   cmp #$FF
   beq .Lp_skip
 .Lp_put:
-  ; &sat[sat_n * 4]
+  ; the entry, straight into the hidden VRAM sprite table: MAWR = sat_base + sat_n · 4
   lda sat_n
-  lsr a
-  lsr a
-  lsr a
-  lsr a
-  lsr a
-  tax
-  lda sat_n
-  asl a
   asl a
   asl a
   clc
-  adc #mos16lo(sat)
-  sta sp_w
-  txa
-  adc #mos16hi(sat)
-  sta sp_w+1
-  ldy #0
+  adc sat_base
+  tax
+  lda sat_base+1
+  adc #0
+  tay
+  lda #0
+  sta vdc_ar
+  sta $0000
+  stx $0002
+  sty $0003
+  lda #2
+  sta vdc_ar
+  sta $0000
   lda sp_ey
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sp_ey+1
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sp_ex
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sp_ex+1
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sp_c
   asl a
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sp_c+1
   rol a
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sp_a
   ora sp_pal
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sp_a+1
-  sta (sp_w),y
+  sta $0003
   inc sat_n
 .Lp_skip:
   dec sp_n
@@ -298,48 +292,40 @@ spr_rawa:
   cpx #255
   beq 9f
   lda sat_n
-  lsr a
-  lsr a
-  lsr a
-  lsr a
-  lsr a
-  tax
-  lda sat_n
-  asl a
   asl a
   asl a
   clc
-  adc #mos16lo(sat)
-  sta sp_w
-  txa
-  adc #mos16hi(sat)
-  sta sp_w+1
-  ldy #0
+  adc sat_base
+  tax
+  lda sat_base+1
+  adc #0
+  tay
+  lda #0
+  sta vdc_ar
+  sta $0000
+  stx $0002
+  sty $0003
+  lda #2
+  sta vdc_ar
+  sta $0000
   lda sr_y
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sr_y+1
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sr_x
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sr_x+1
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sr_c
   asl a
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sr_c+1
   rol a
-  sta (sp_w),y
-  iny
+  sta $0003
   lda sr_a
-  sta (sp_w),y
-  iny
+  sta $0002
   lda sr_a+1
-  sta (sp_w),y
+  sta $0003
   inc sat_n
 9:
   rts

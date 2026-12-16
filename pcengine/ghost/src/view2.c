@@ -106,6 +106,30 @@ static void draw_shot(Shot *b) {
   }
 }
 
+/* ---------------- the track's marks (game.js drawWorld: gap lamps, signs, checkpoints) ---------------- */
+#define MAXMK 24
+static s16 cp_y[MAXMK] NOZP, gp_y[MAXMK] NOZP;   /* the top rail's height at each (looked up once a stage) */
+void marks_init(void) {
+  const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS); for (u8 i = 0; i < n && i < MAXMK; i++) cp_y[i] = rb(cp[i], -999);
+  const LGap *g = GAPS; n = (u8)LV(LH_NGAPS); for (u8 i = 0; i < n && i < MAXMK; i++, g++) gp_y[i] = rb((s16)g->x - 6, -999);
+}
+void marks_draw(void) {
+  { const LGap *g = GAPS; u8 n = (u8)LV(LH_NGAPS);
+    for (u8 i = 0; i < n && i < MAXMK; i++, g++) {
+      s16 x = (s16)g->x - 6 - cx; if (x < -10 || x > 330 || gp_y[i] == 0x7FFF) continue;
+      spr_put((frame & 31) < 16 ? SP_LAMP1 : SP_LAMP0, x - 1, gp_y[i] - cy + PY - 30, SA_FRONT);
+    } }
+  { const s16 *sg = SIGNS; u8 n = (u8)LV(LH_NSIGNS);
+    for (u8 i = 0; i < n; i++, sg += 2) { s16 x = sg[0] - cx; if (x < -30 || x > 350) continue; spr_put(SP_SIGN, x - 13, sg[1] - cy + PY - 47, SA_FRONT); } }
+  { const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS), ph = (u8)(((u16)frame * 47) >> 8) & 7;
+    for (u8 i = 0; i < n && i < MAXMK; i++) {
+      s16 x = cp[i] - cx; if (x < -24 || x > 344 || cp_y[i] == 0x7FFF) continue;
+      u8 done = S.cpi > i; s16 y = cp_y[i] - cy + PY;
+      spr_put(SP_CPPLATE0 + (done ? 2 : (frame >> 4) & 1), x - 22, y - 30, SA_FRONT);
+      spr_put(SP_CP00 + (done ? 8 : 0) + ph, x - 22, y - 62, SA_FRONT);
+    } }
+}
+
 void shots_draw(void) { for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) draw_shot(b); }
 
 #pragma clang attribute pop

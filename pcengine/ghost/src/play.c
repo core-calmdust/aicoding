@@ -4,6 +4,7 @@
 #include "snd.h"
 #include "spr.h"
 #include "../build/defs.h"
+void marks_init(void);   /* view2.c (bank 13) */
 #pragma clang section text=".rom_bank3" rodata=".rom_bank3.rodata"
 #define TABSEC __attribute__((section(".rom_bank3.rodata")))
 #include "fxmath.h"
@@ -76,6 +77,7 @@ void play_start(u8 fresh) {
     S.cp = -200; S.cpi = 0; S.tickets = 0; S.tk_on = 0; S.tier_on = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.bat = 100 << 8; S.tplay = 0;
   }
   spawn_at(S.cp);
+  far(13, marks_init);
   S.mode = M_INTRO; S.t = 0; S.stage_f = frame;
   music(LV(LH_MUSIC) == 255 ? MUS_ST1 : MUS_START);
 }

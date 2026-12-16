@@ -186,7 +186,6 @@ u16 mcol[40] __attribute__((section(".bss.mcol")));
 u8 gpm[32] NOZP, gp0[32] NOZP, gfull[32] NOZP, gov[32] NOZP;
 extern u8 cl_r, cl_end, cl_ovr0; extern u16 cl_base; void cells(void); void bat_col(void);
 extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(void);
-static u16 mcoff[80] NOZP;             /* the map's offset of world column c % 80 (c % 80 · rows) */
 /* the posts of row group g laid into the overlay under what is there (cells: a group with posts and more) */
 void merge_group(u8 g) {
   u8 y0 = g << 3, y1 = y0 + 8;
@@ -209,7 +208,7 @@ static void col_step(void) {
   u8 sc = job_sc; s16 c = job_c;
   if (job_step == 0) {
     set4(bg_map_bank);
-    blk_src = (const u8 *)(WMAP + mcoff[(u16)c % 80u]); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
+    blk_src = (const u8 *)(WMAP + mulu8((u8)((u16)c % 80u), bg_rows)); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
     build_recipe(c * 8, rec);
     job_step = 1;
     return;
@@ -267,7 +266,6 @@ void bg_init(u16 camx, u16 camy) {
   { s16 l = bg_gy - (s16)ovr0 * 8; ovlim = l > 255 ? 255 : (u8)l; }
   bg_rtop = bg_blank_top < ovr0 ? bg_blank_top : ovr0;
   for (u8 i = 0; i < NCOL; i++) colbase[i] = SLOT0 + (u16)i * (bg_rows - bg_rtop);
-  for (u8 i = 0; i < 80; i++) mcoff[i] = (u16)i * bg_rows;
   colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 1; slL = (u8)((u16)colL % NCOL);
   job_step = JOB_NONE;
   for (s16 c = colL; c <= colR; c++) { stream_col(c); job_finish(); }

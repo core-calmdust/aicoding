@@ -18,7 +18,7 @@ u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
 u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
 static u8 nslot, satb_b; u8 frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s) */
 static u8 sat_prev[2] NOZP;
-u16 sat[64 * 4] NOZP;
+extern u16 sat_base;   /* spra.s: the table being filled (the one the VDC does not show) */
 u8 spr_bank0;                        /* the first ROM bank of the cells (64 a bank) */
 u8 spr_up_max = 8;                   /* cells a frame may bring in */
 static u8 ups, hand;
@@ -32,7 +32,7 @@ void spr_init(u16 t0) {
   sc_c0 = (t0 + 3) >> 2; { u16 n = 512 - sc_c0; sc_nt = n > MAXSLOT ? MAXSLOT : (u8)n; }
   sc_r0 = bg_rows; nslot = sc_nt; { u8 n = 52 - bg_rows; if (n > MAXSLOT - nslot) n = MAXSLOT - nslot; nslot += n; }
   spr_flush();
-  sat_n = 0; satb_b = 0; sat_prev[0] = sat_prev[1] = 64;
+  sat_n = 0; satb_b = 0; sat_prev[0] = sat_prev[1] = 64; sat_base = SATB_A;
 }
 void spr_flush(void) {
   for (u8 i = 0; i < nslot; i++) { slot_key[i] = 0xFFFF; slot_age[i] = 0; }
@@ -125,9 +125,10 @@ void spr_put(u8 id, s16 x, s16 y, u16 a) {
 
 /* the frame's sprites into the VRAM table the VDC does not show, then the VDC takes that one at the blank */
 void spr_end(void) {
-  u8 b = satb_b, n = sat_n > sat_prev[b] ? sat_n : sat_prev[b];
-  for (u8 i = sat_n; i < n; i++) sat[i * 4] = 0;
-  if (n) { vaddr(b ? SATB_B : SATB_A); blk_src = (const u8 *)sat; blk_len = (u16)n * 8; vdc_copy(); }
-  vreg(0x13, b ? SATB_B : SATB_A);
+  u8 b = satb_b, n = sat_prev[b];
+  /* (the entries the last use of this table had past this frame's: off the screen) */
+  if (sat_n < n) { vaddr(sat_base + (u16)sat_n * 4); for (u8 i = sat_n; i < n; i++) { vw(0); vw(0); vw(0); vw(0); } }
+  vreg(0x13, sat_base);
   sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++;
+  sat_base = satb_b ? SATB_B : SATB_A;
 }

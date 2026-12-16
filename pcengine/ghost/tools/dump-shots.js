@@ -1,5 +1,5 @@
-// GHOST TRAIN (PC Engine): the stage hazards' pictures (game.js drawShot: the hand from the grave, the clockwork cog,
-// the firework shell and its embers), drawn by the browser version's own code into small canvases and read back as
+// GHOST TRAIN (PC Engine): the stage hazards' and the track marks' pictures (game.js drawShot: the hand from the grave,
+// the clockwork cog, the firework shell and its embers; drawCP, the gap lamps and the signs of drawWorld), drawn by the browser version's own code into small canvases and read back as
 // palette letters, for tools/sprites.py (build/art/shots.json: name -> rows, '.' clear). Its translucent glow is left
 // out (the PC Engine shows it with a sprite of its own).  node pcengine/ghost/tools/dump-shots.js
 'use strict';
@@ -24,6 +24,12 @@ for (const on of [0, 1]) SPECS.push([`shring${on}`, 96, 8, 48, 7, { k: 'shell', 
 for (const c of ['p', 'm', 'x', 'C']) for (const tail of [1, 0]) for (const ox of [-2, 0, 2])
   SPECS.push([`ember${c}${tail}${ox + 2}`, 8, 8, 4, 5, { k: 'ember', vx: -ox / 4 + 1e-9, cap: 0, c }, tail ? 0 : 2]);
 SPECS.push(['emberlit', 8, 8, 4, 5, { k: 'ember', vx: 1e-9, cap: 1, c: 'p' }, 2]);
+// the track's marks (game.js drawWorld, drawCP): a checkpoint (its pennant's wave: 8 phases of 2π·7 frames; done or
+// not) and its plate (CHECK blinking, or done), a gap's warning lamp (on, off), a sign
+for (const done of [0, 1]) for (let i = 0; i < 8; i++) SPECS.push([`cp${done}${i}`, 48, 64, 22, 62, { k: 'cp', done, part: 'flag' }, Math.round(i * Math.PI * 2 * 7 / 8)]);
+for (const [nm, done, f] of [['cpplate0', 0, 0], ['cpplate1', 0, 16], ['cpplate2', 1, 0]]) SPECS.push([nm, 48, 64, 22, 62, { k: 'cp', done, part: 'plate', crop: [32, 16] }, f]);
+for (const on of [0, 1]) SPECS.push([`lamp${on}`, 8, 32, 2, 30, { k: 'lamp' }, on ? 0 : 16]);
+SPECS.push(['sign', 32, 48, 13, 47, { k: 'sign' }, 0]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
@@ -38,14 +44,29 @@ SPECS.push(['emberlit', 8, 8, 4, 5, { k: 'ember', vx: 1e-9, cap: 1, c: 'p' }, 2]
       G.S = { cam: { x: 0, y: 0 }, frame: fr, gm: 'normal' };
       const o = BB.D.use(g);
       try {
-        if (b.crackT != null) {   // only the cracks: drawShot's first lines, with the glow left out
+        if (b.k === 'cp') {
+          G.drawCP(g, x, y, !!b.done);
+          // the plate (x - 21 .. x + 23, y - 30 .. y - 20) apart from the rest
+          const P = g.getImageData(x - 21, y - 30, 44, 11);
+          if (b.part === 'flag') g.clearRect(x - 21, y - 30, 44, 11);
+          else { g.clearRect(0, 0, w, h); g.putImageData(P, x - 21, y - 30); }
+        } else if (b.k === 'lamp') {   // (drawWorld: the gap's warning lamp, its glow left out)
+          const R = window.GhostR, disc = window.GhostDisc, on = (fr % 32) / 32 < 0.5, lx = x - 1;
+          R(g, lx, y - 22, 2, 22, '9'); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (on) R(g, lx + 1, y - 25, 1, 1, '7');
+        } else if (b.k === 'sign') {   // (drawWorld: a sign at a fork)
+          const R = window.GhostR;
+          R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm');
+          BB.D.text('↑', x - 8, y - 43, '1', { sh: false }); BB.D.text('↓', x + 4, y - 43, '1', { sh: false });
+        } else if (b.crackT != null) {   // only the cracks: drawShot's first lines, with the glow left out
           const k = Math.min(1, b.crackT / 30); g.fillStyle = BB.PAL['1'];
           for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(x + i, y - 1 + (i & 1), 1, 1);
           g.fillRect(x - 2, y - 3, 1, 2); g.fillRect(x + 3, y - 2, 1, 1);
         } else G.drawShot(g, b);
       } finally { BB.D.use(o); G.S = S0; }
-      const d = g.getImageData(0, 0, w, h).data, rows = [];
-      for (let yy = 0; yy < h; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < 250 ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || '?'); } rows.push(s); }
+      // (a pixel the glow has brightened: the palette colour nearest to it)
+      const near = (r, gg, bb) => { let best = '?', bd = 1e9; for (const k in BB.PAL) { const v = parseInt(BB.PAL[k].slice(1, 7), 16), e = ((v >> 16) - r) ** 2 + (((v >> 8) & 255) - gg) ** 2 + ((v & 255) - bb) ** 2; if (e < bd) { bd = e; best = k; } } return best; };
+      const [y0, hh] = b.crop || [0, h], d = g.getImageData(0, y0, w, hh).data, rows = [];
+      for (let yy = 0; yy < hh; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < 250 ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || near(d[p], d[p + 1], d[p + 2])); } rows.push(s); }
       out[nm] = rows;
     }
     return out;

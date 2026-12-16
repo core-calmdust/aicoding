@@ -12,7 +12,7 @@ static const u8 FONT[] __attribute__((section(".rom_bank4.rodata"))) = {
 #include "../build/font.inc"
 };
 static s16 cx, cy;          /* the camera, whole px */
-s16 vw_cx, vw_cy; void shots_draw(void);   /* view2.c (bank 13) */
+s16 vw_cx, vw_cy; void shots_draw(void); void marks_draw(void);   /* view2.c (bank 13) */
 #define SX(x) (PX((x) + FX_HALF) - cx)
 #define SY(y) (PX((y) + FX_HALF) - cy + PY)
 
@@ -157,6 +157,8 @@ void view_draw(void) {
       default: spr_put(SP_APPLE, x - 5, y - 6 + bob, SA_FRONT); break;
       }
     } }
+  /* the track's marks last (behind the rest) */
+  far(13, marks_draw);
 }
 
 #pragma clang attribute pop
