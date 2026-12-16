@@ -45,7 +45,7 @@ add('pulse', 'lead', 'Square Lead', L({ d: 2, vol: env({ peak: 14, sus: 11, deca
 add('pulse', 'lead', 'Thin Lead', L({ d: 0, vol: env({ peak: 13, sus: 11, decay: 6, release: 4 }) }), 72);
 add('pulse', 'lead', 'Vibrato Lead', L({ d: 1, vol: env({ peak: 14, sus: 12, decay: 6, release: 6 }), pit: vib(14, 3, 2) }), 72);
 add('pulse', 'lead', 'Duty Wobble Lead', L({ vol: env({ peak: 13, sus: 11, decay: 6, release: 5 }), duty: M([2, 2, 1, 1, 0, 0, 1, 1], 0) }), 72);
-add('pulse', 'lead', 'Soft Echo Lead', [L({ name: 'Soft', d: 1, vol: env({ peak: 10, sus: 8, decay: 6, release: 8 }) }), L({ from: 100, name: 'Accent', d: 2, vol: env({ peak: 15, sus: 11, decay: 8, release: 8 }) })], 72);
+add('pulse', 'lead', 'Soft Echo Lead', [L({ name: 'Soft', d: 1, vol: env({ peak: 10, sus: 8, decay: 6, release: 8 }) }), L({ from: 112, name: 'Accent', d: 2, vol: env({ peak: 15, sus: 11, decay: 8, release: 8 }) })], 72);
 add('pulse', 'bass', 'Pulse Bass', L({ d: 2, vol: env({ peak: 15, sus: 12, decay: 4, release: 2 }) }), 40);
 add('pulse', 'bass', 'Pluck Bass', L({ d: 1, vol: fall(15, 14, 1.4) }), 40);
 add('pulse', 'keys', 'Pluck', L({ d: 1, vol: fall(15, 12, 1.6), duty: M([2, 1]) }), 72);
@@ -246,7 +246,7 @@ for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'a
 msx('opllr', 'kick', 'Rhythm Kick', L({ vol: M([15]) }), 4);
 msx('opllr', 'snare', 'Rhythm Snare', L({ vol: M([14]) }), 3);
 msx('opllr', 'tom', 'Rhythm Tom', L({ vol: M([14]) }), 2);
-msx('opllr', 'hat', 'Rhythm Hat', [L({ vol: M([10]) }), L({ from: 96, name: 'Accent', vol: M([13]) })], 0);
+msx('opllr', 'hat', 'Rhythm Hat', [L({ vol: M([10]) }), L({ from: 112, name: 'Accent', vol: M([13]) })], 0);
 msx('opllr', 'cymbal', 'Rhythm Cymbal', L({ vol: M([13]) }), 1);
 msx('opllr', 'perc', 'Rhythm Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 3);
 

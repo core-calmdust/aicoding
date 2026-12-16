@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>BITBOX CONSOLE box art — GHOST TRAIN</title>
+<!-- BITBOX CONSOLE — the package art of GHOST TRAIN's console editions (arcade/retro/images/box/ghost-*). Painted from the
+     arcade cabinet's own side art (bitbox/games/ghost/cab/cabinet.js side(): the moon, the Ferris wheel, the coaster loop,
+     Stella's cart throwing its torch into the ghosts): the top of that poster, the title left out (the box lays its own
+     logo over it), with the haunted manor and the fair's tents filled in below.
+     Run: PAGE=retro-boxart-ghost.html node tools/retro-boxart.js  (writes the webp files). Preview: open this page. -->
+<body style="margin:0;background:#222;color:#fff;font:12px sans-serif">
+<script src="../bitbox/games/ghost/cab/art.js"></script>
+<script src="../bitbox/js/sideart.js"></script>
+<script src="../bitbox/games/ghost/cab/cabinet.js"></script>
+<script>
+'use strict';
+const K = window.BBArt, C = window.GHOST_CAB;
+const OUT = {};
+function mk(name, w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.title = name; c.style.cssText = 'margin:4px;vertical-align:top;width:' + Math.round(w / 3) + 'px;background:repeating-conic-gradient(#444 0 25%,#333 0 50%) 0 0/16px 16px'; f(c.getContext('2d'), w, h); document.body.appendChild(c); OUT[name] = c; }
+function pic(g, k, cx, cy, h, o = {}) {
+  const i = C.img[k]; if (!i) return 0; const w = h * i.width / i.height;
+  g.save(); g.translate(cx, cy); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1); if (o.alpha != null) g.globalAlpha = o.alpha;
+  if (o.shadow) { g.shadowColor = o.shadow; g.shadowBlur = h * 0.08; g.shadowOffsetY = h * 0.03; }
+  if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = h * 0.25; }
+  g.drawImage(i, -w / 2, -h / 2, w, h); g.restore(); return w;
+}
+// The cabinet's side poster, its top part (down to the bunting, above where it sets the title), at width w: the poster
+// is drawn at w × H and the rows 0..cut of it returned
+function poster(w, cut) {
+  const H = Math.round(cut / 0.625), c = document.createElement('canvas'); c.width = w; c.height = H;
+  C.side(c.getContext('2d'), w, H, 'L', null);
+  return { c, cut: Math.round(H * 0.625) };
+}
+// the painting: the poster on top, the ground below it — the manor on its hill under the moonlit mist, the tents, a
+// ghost or two — then a dark ground under the title. top: where the poster's foot comes (0..1 of h)
+function paint(g, w, h, foot) {
+  const fy = Math.round(h * foot), P = poster(w, fy + Math.round(h * 0.02));
+  K.vgrad(g, 0, 0, w, h, [[0, '#05030e'], [foot, '#1d0c3e'], [1, '#05040c']]);
+  g.drawImage(P.c, 0, 0, w, P.cut, 0, fy - P.cut, w, P.cut);
+  // the seam: the poster's foot melts into the night below
+  K.vgrad(g, 0, fy - h * 0.08, w, h * 0.1, [[0, 'rgba(29,12,62,0)'], [1, 'rgba(29,12,62,1)']]);
+  // the manor on the hill, the tents, the ghosts drifting up from them
+  { g.save(); g.fillStyle = '#0d0620'; g.beginPath(); g.moveTo(0, h); g.lineTo(0, fy + h * 0.05); g.quadraticCurveTo(w * 0.35, fy - h * 0.02, w * 0.7, fy + h * 0.06); g.quadraticCurveTo(w * 0.9, fy + h * 0.1, w, fy + h * 0.08); g.lineTo(w, h); g.fill(); g.restore(); }
+  K.glow(g, w * 0.83, fy + h * 0.05, w * 0.4, 'rgba(126,240,160,.22)', 0.8);
+  pic(g, 'manor', w * 0.83, fy + h * 0.05, w * 0.34, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'ring', w * 0.2, fy + h * 0.035, w * 0.34, { shadow: 'rgba(0,0,0,.6)' });
+  pic(g, 'pop', w * 0.47, fy + h * 0.06, w * 0.1, { rot: -0.1 });
+  pic(g, 'bal', w * 0.58, fy - h * 0.05, w * 0.1, { rot: 0.15, alpha: 0.85 });
+  K.halftone(g, 0, fy, w, h - fy, w * 0.03, 'rgba(124,240,168,.14)', (x, y) => 1 - (y - fy) / (h - fy));
+  K.vgrad(g, 0, fy + h * 0.06, w, h - fy - h * 0.06, [[0, 'rgba(5,4,12,0)'], [0.5, 'rgba(5,4,12,.75)'], [1, 'rgba(5,4,12,.95)']]);   // the title's ground
+  K.vignette(g, w, h, 0.42); K.grain(g, w, h, 6000, 0.06, 9);
+}
+const ghostNG = (g, w, h) => paint(g, w, h, 0.64);
+const ghostNGCase = (g, w, h) => paint(g, w, h, 0.62);
+// the logo (the cabinet's own lettering, in one line: GHOST TRAIN is its name in every language) and MIDNIGHT COASTER
+// under it, on a transparent sheet
+function ghostLogo(g, w, h) {
+  const sz = C.logo(g, w / 2, h * 0.42, w * 0.9, h * 0.5);
+  const t = 'MIDNIGHT COASTER'; g.font = `400 ${h * 0.12}px 'GT Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.save(); g.translate(w / 2, h * 0.42 + sz * 0.95 + h * 0.08); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#1e1030'; g.lineWidth = h * 0.045; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore();
+}
+const ONLY = new URLSearchParams(location.search).get('only');
+C.onReady = () => {
+  const want = (n) => !ONLY || n.startsWith(ONLY);
+  if (want('ghost-ng') && !/case/.test(ONLY || '')) mk('ghost-ng', 960, 1280, ghostNG);
+  if (want('ghost-ng-case')) mk('ghost-ng-case', 960, 1170, ghostNGCase);
+  if (want('ghost-logo')) mk('ghost-logo', 1100, 420, ghostLogo);
+  window.DONE = Object.keys(OUT);
+};
+if (C.ready) C.onReady();
+</script>

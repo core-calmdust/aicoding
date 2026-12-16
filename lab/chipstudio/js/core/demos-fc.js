@@ -7,8 +7,8 @@
                         of the triangle, a DPCM kick drawn for the song; a sudden shift a minor third up.
      N163  Tile Garden  IDM: four wavetable channels whose waves change while a note sounds (a filter that closes,
                         vowels), vocal-chop stutters, breakbeats on DPCM and noise.
-     FDS   Soft Orbit   microhouse: FM plucks on the FDS's modulator whose ratio and depth follow the velocity (the
-                        timbre walks on its own cycle), dub-chord echoes on the pulses, a triangle kick and offbeat bass;
+     FDS   Soft Orbit   microhouse: a hard synth arpeggiator on the FDS (gated saw, square, an accent growling on
+                        the 1:1 modulator), a dub chord, a three-layer kick (DPCM, pulse, triangle) and offbeat bass;
                         a VRC6 talker (chibi-tech-like syllables from duty, volume and pitch macros) from the Clap on.
    Written with the GB / PCE demos' tools (CS.demoSong, js/core/demos.js). */
 (function (G) {
@@ -318,27 +318,30 @@ function tileGarden() {
 
 /* =====================================================================================================================
    3. SOFT ORBIT — FDS. Microhouse, B minor, swung ≈ 129 BPM.
-   One FDS voice plays the whole pattern: FM plucks on its modulator, the velocity picking the layer, and each layer
-   another modulator — a sine with an octave above (glass), the same pitch (wood), 3 times it (reed; whole ratios only, no metal). The velocity
-   turns on a cycle of seven while the tones turn on five and the rhythm on six, so the timbre walks across the line.
-   The pulses play a dub chord and its echoes; the triangle is the kick on the beat and the bass on the offbeat (one
-   voice, as house plays it); the noise shuffles. In the middle the rush: the FDS on every 16th climbing bar by bar,
-   the chord on every offbeat, sparks falling, the kick doubling up into the return.
+   One FDS voice is a hard synth arpeggiator (こあ 2026-12-16): a gated saw, a square and a growling saw on the accents,
+   the chord's tones up and down with an octave jump on a cycle of three and accents on a cycle of five.
+   P1 plays a dub chord; the kick hits hard in three layers (こあ 2026-12-16: the kick was weak) — a DPCM body, a click
+   on P2 (a pulse falling an octave in four frames), the triangle's drop — and the triangle plays the bass on the
+   offbeat (one voice, as house plays it); the noise keeps to hats and a clap (the middle was cluttered: no echoes, no
+   rims). The VRC6 talks. In the middle the rush: the FDS on every 16th climbing bar by bar, the chord on every
+   offbeat, the kick doubling up into the return.
    ===================================================================================================================== */
 const fw = f => { const g = nz(f); return Array.from({ length: 64 }, (_, i) => Math.max(0, Math.min(63, Math.round(31.5 + 31.5 * g(i / 64))))); };
 function softOrbit() {
-  const SINE = fw(sn), WOOD = fw(x => sn(x) + 0.35 * sn(3 * x) + 0.12 * sn(5 * x));
+  const SAW = fw(x => 1 - 2 * x), SQ = fw(x => (x < 0.5 ? 1 : -1));
   const TRI = Array(8).fill(1).concat(Array(16).fill(7), Array(8).fill(1));   // the modulator's counter: a triangle
   const pl = (pk, n) => M(Array.from({ length: n }, (_, i) => Math.round(pk * Math.pow(1 - i / n, 1.4))).concat([0]));
   const { I, K } = eset([
-    ['ORBIT', { kind: 'fds', name: 'Orbit FM', layers: [
-      Ly({ name: 'Glass', vol: pl(14, 22), curve: 0.55, fdsw: [SINE], fmod: { tab: TRI.slice(), depth: 24, rate: 32, rel: true, delay: 0 } }),
-      Ly({ from: 76, name: 'Wood', vol: pl(15, 18), curve: 0.55, fdsw: [WOOD], fmod: { tab: TRI.slice(), depth: 44, rate: 16, rel: true, delay: 0 } }),
-      Ly({ from: 102, name: 'Reed', vol: pl(15, 26), curve: 0.55, fdsw: [SINE], fmod: { tab: TRI.slice(), depth: 34, rate: 48, rel: true, delay: 0 } }),
+    /* the arpeggiator (こあ 2026-12-16: the round sequence → a hard synth arpeggiator): a bright saw cut short like a
+       gate, a square, and on the accents the saw growling on a 1:1 modulator (whole ratios only: no metal) */
+    ['ORBIT', { kind: 'fds', name: 'Arp', layers: [
+      Ly({ name: 'Saw', vol: M([15, 15, 13, 11, 8, 4, 0]), curve: 0.5, fdsw: [SAW] }),
+      Ly({ from: 100, name: 'Square', vol: M([15, 15, 14, 12, 9, 5, 0]), curve: 0.5, fdsw: [SQ] }),
+      Ly({ from: 118, name: 'Growl', vol: M([15, 15, 15, 14, 12, 10, 7, 3, 0]), curve: 0.5, fdsw: [SAW], fmod: { tab: TRI.slice(), depth: 30, rate: 16, rel: true, delay: 0 } }),
     ] }],
     ['DUB', { kind: 'pulse', name: 'Dub chord', layers: [Ly({ vol: M([14, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([2, 1, 1, 0]), cspd: 1 })] }],
-    ['DUBE', { kind: 'pulse', name: 'Dub echo', layers: [Ly({ vol: M([11, 10, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0]), duty: M([1, 0]), cspd: 1 })] }],
-    ['SPARK', { kind: 'pulse', name: 'Spark', layers: [Ly({ vol: M([8, 6, 4, 3, 2, 1, 0]), duty: M([0]) })] }],
+    DRUM_INST(),
+    ['CLICK', { kind: 'pulse', name: 'Kick click', layers: [Ly({ vol: M([15, 13, 9, 5, 2, 0]), duty: M([2, 1, 0]), pit: M([0, -112, -112, -112, -112]) })] }],
     ['KICK', { kind: 'tri', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 0]), pit: M([128, -48, -48, -40, -36, -32, -28]) })] }],
     ['BASS', { kind: 'tri', name: 'Offbeat bass', layers: [Ly({ vol: M([15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 0]) })] }],
     /* the talker (こあ 2026-12-16: chibi-tech-like talking on the VRC6): a syllable per velocity band. A consonant is the
@@ -363,35 +366,33 @@ function softOrbit() {
   const A = 'Bm9 | Bm9 | Gmaj7 | Gmaj7 | Bm9 | Bm9 | Em9 | F#m7';
   S.chords(`Bm9 | Bm9 | Bm9 | Bm9 | ${A} | ${A} | Gmaj7 | Gmaj7 | Em9 | Em9 | Gmaj7 | Gmaj7 | A6 | A6 | ${A} | Bm9 | Bm9 | Bm9 | Bm9`);
   const BARS = 40;
-  // the FDS pattern: five tones, a six-slot rhythm, velocities (so layers) on seven
-  const orb = { tones: (b, h) => tones(S.chordAt(b, h), 59, 5), ord: [0, 2, 4, 1, 3], mask: 'x.xx.x', vel: [64, 88, 112, 70, 92, 60, 104], i: K.ORBIT, l: [2, 1, 2, 1, 1] };
-  let o = pat(S, 'FDS', 0, 24, Object.assign({}, orb, { fade: (b, j) => (b < 4 ? 0.85 : 1) }));
-  // the rush (bars 24-28): every 16th, the tones climbing a bar at a time, the reed layer coming in more and more
-  o = pat(S, 'FDS', 24, 28, Object.assign({}, orb, o, { tones: (b, h) => tones(S.chordAt(b, h), 59 + 4 * (b - 24), 5), mask: 'x', l: [1], vel: [92, 110, 84, 104, 118, 96, 124] }));
-  o = pat(S, 'FDS', 28, 36, Object.assign({}, orb, o, { mask: 'x.xxx.', ord: [0, 3, 1, 4, 2, 4] }));
-  pat(S, 'FDS', 36, BARS, Object.assign({}, orb, o, { fade: b => [0.9, 0.78, 0.66, 0.54][b - 36] }));
+  // the FDS arpeggiator: the chord's five tones up and down, an octave jump on its own cycle of three, accents (so
+  // layers) on a cycle of five, gated short; the rhythm gets denser section by section
+  const arp = { tones: (b, h) => tones(S.chordAt(b, h), 59, 5), ord: [0, 1, 2, 3, 4, 3, 2, 1], oct: [0, 0, 12], vel: [124, 92, 104, 96, 112], i: K.ORBIT, l: [1] };
+  let o = pat(S, 'FDS', 0, 4, Object.assign({}, arp, { mask: 'x.x.x.x.x.x.xxx.', fade: b => 0.8 + 0.05 * b }));
+  o = pat(S, 'FDS', 4, 12, Object.assign({}, arp, o, { mask: 'xxx.xx.xxx.xx.xx' }));
+  o = pat(S, 'FDS', 12, 24, Object.assign({}, arp, o, { mask: 'xx.xx.x.', vel: [120, 88, 100, 92, 108], fade: () => 0.92 }));   // under the talker: a little more air
+  // the rush (bars 24-28): every 16th, the arpeggio climbing a bar at a time, every other note accented
+  o = pat(S, 'FDS', 24, 28, Object.assign({}, arp, o, { tones: (b, h) => tones(S.chordAt(b, h), 59 + 4 * (b - 24), 5), mask: 'x', oct: [0, 12], vel: [127, 100, 124, 104] }));
+  o = pat(S, 'FDS', 28, 36, Object.assign({}, arp, o, { mask: 'xxxxxxx.', ord: [0, 2, 4, 1, 3, 4, 2, 0] }));
+  pat(S, 'FDS', 36, BARS, Object.assign({}, arp, o, { mask: 'x.x.x.x.', fade: b => [0.9, 0.78, 0.66, 0.54][b - 36] }));
   // dub chords: P1 the chord on the 'and' of 2, P2 its echoes 3 and 6 16ths later (softer, thinner)
   const dub = (a, b) => { for (let bar = a; bar < b; bar++) S.comp('P1', bar, bar % 2 ? '......x.......x.' : '......x.........', { i: K.DUB, v: 116, lo: 62 }); };
   dub(4, 24); dub(28, 36);
-  S.echo('P1', 'P2', 4, 24, 3, { vs: 0.85, i: K.DUBE }); S.echo('P1', 'P2', 28, 36, 3, { vs: 0.85, i: K.DUBE });
-  S.echo('P1', 'P2', 4, 24, 9, { vs: 0.55, i: K.DUBE, spill: 0 }); S.echo('P1', 'P2', 28, 36, 9, { vs: 0.55, i: K.DUBE });
   // in the rush the chord hits every offbeat, and sparks run down from it on the second pulse
   for (let b = 24; b < 28; b++) S.comp('P1', b, b === 27 ? '..x...x...x.x.x.' : '..x...x...x...x.', { i: K.DUB, v: 112 + 4 * (b - 24), lo: 62 });
-  pat(S, 'P2', 24, 28, { tones: (b, h) => tones(S.chordAt(b, h), 83, 4), ord: [3, 2, 1, 0], mask: 'x.xx', vel: [116, 96, 106], i: K.SPARK, l: [1] });
   // the talker (V1): sentences — words of syllables (the velocity picks ta / ni / yo / wa / ya) then a breath; V2 answers
   // an octave down three 16ths later, and the saw says "wow" at the end of every other bar
   const ta = 96, ni = 106, yo = 114, wa = 121, ya = 126;
   const talk = { tones: (b, h) => tones(S.chordAt(b, h), 66, 5), ord: [2, 2, 3, 1, 4, 3, 0, 2, 1], vel: [ta, yo, ni, wa, ta, ni, yo, ya, wa], i: K.TALK, l: [1, 1, 2, 1, 1, 2, 1, 2] };
   let tk = pat(S, 'V1', 12, 24, Object.assign({}, talk, { mask: 'x.xx.x.x......x.xxx.x..x.......' }));
-  S.echo('V1', 'V2', 12, 24, 3, { vs: 0.8, tr: -12 });
   // the rush: the talker shouts — every 8th, then 16ths, climbing with the FDS
   tk = pat(S, 'V1', 24, 28, Object.assign({}, talk, tk, { tones: (b, h) => tones(S.chordAt(b, h), 66 + 4 * (b - 24), 5), mask: 'x.x.x.xxx.x.xxxx', vel: [ya, wa, ya, yo, ya, wa, ni, ya], l: [1] }));
-  pat(S, 'V2', 24, 28, Object.assign({}, talk, { tones: (b, h) => tones(S.chordAt(b, h), 54 + 4 * (b - 24), 5), mask: '..x...x...x...x.', vel: [wa, ya, wa, yo] }));
   // the return: the talk on a new rhythm, the answer a third above (another word), the two speaking at once
   tk = pat(S, 'V1', 28, 36, Object.assign({}, talk, tk, { mask: 'xx.x.xx.x.......xx.xx.x.x.x....', ord: [3, 2, 1, 2, 4, 3, 2, 0] }));
   pat(S, 'V2', 28, 36, Object.assign({}, talk, { tones: (b, h) => tones(S.chordAt(b, h), 59, 5), mask: '........x.x.xx..........x..x.x..', vel: [wa, ni, yo, ta, ya], ord: [4, 3, 2, 3, 1] }));
   pat(S, 'V1', 36, 38, Object.assign({}, talk, tk, { mask: 'x.xx.x.x........', fade: b => [0.85, 0.7][b - 36] }));
-  for (let b = 13; b < 36; b += 2) if (b < 24 || b >= 28) {
+  for (const b of [15, 19, 23, 31, 35]) {
     const c = chordOf(S.chordAt(b, true)); let r = c.pc; while (r < 47) r += 12;
     S.add('SAW', b * 16 + 12, { s: 0, l: 4, ps: [r], v: 118, slur: false, port: 0, gate: 1, pan: null }, { i: K.MUMBLE });
   }
@@ -399,7 +400,11 @@ function softOrbit() {
   const kb = (bar, tpl) => {
     const g = tpl.replace(/\s+/g, '');
     for (let j = 0; j < 16; j++) {
-      if (g[j] === 'K') S.add('TRI', bar * 16 + j, { s: 0, l: 1, ps: [40], v: 127, slur: false, port: 0, gate: 1, pan: null }, { i: K.KICK });
+      if (g[j] === 'K') {   // the kick in three: the DPCM's body, the pulse's click, the triangle's drop
+        S.add('TRI', bar * 16 + j, { s: 0, l: 1, ps: [40], v: 127, slur: false, port: 0, gate: 1, pan: null }, { i: K.KICK });
+        S.add('DPCM', bar * 16 + j, { s: 0, l: 1, ps: [0], v: 127, slur: false, port: 0, gate: 1, pan: null }, { i: K.DK });
+        S.add('P2', bar * 16 + j, { s: 0, l: 1, ps: [84], v: 120, slur: false, port: 0, gate: 1, pan: null }, { i: K.CLICK });
+      }
       else if (g[j] === 'b' || g[j] === 'o') {
         const c = chordOf(S.chordAt(bar, j >= 8)); let r = c.pc; while (r < 35) r += 12; while (r >= 47) r -= 12;
         S.add('TRI', bar * 16 + j, { s: 0, l: 2, ps: [g[j] === 'o' ? r + 12 : r], v: 100, slur: false, port: 0, gate: 1, pan: null }, { i: K.BASS });
@@ -414,13 +419,13 @@ function softOrbit() {
   // the noise: a shuffle (the groove swings it), rims on a cycle of five, a clap on 2 and 4 from bar 12
   const D = { h: [K.HAT, 1, 70], H: [K.HAT, 0, 96], O: [K.OHAT, 1, 90], r: [K.RIM, 5, 92], X: [K.CLAP, 3, 104], s: [K.SHK, 1, 76] };
   ['s.s.s.s.s.s.s.s.', 's.s.s.s.s.s.s.s.', 'ssH.ssH.ssH.ssH.', 'ssH.ssH.ssH.sHHH'].forEach((g, j) => S.drums('NOI', j, g, D));
-  for (let b = 4; b < 24; b++) S.drums('NOI', b, b >= 12 ? (b % 2 ? 'hsOsXshrhsOshrXs' : 'hsOrXshshrOsXshs') : (b % 2 ? 'hsOshsrshsOrhshs' : 'hsOshrhshsOshshr'), D);
-  ['hhOhXhOhhhOhXhOh', 'hhOhXhOhhhOhXhOh', 'hHhHXHhHhHhHXHhH', 'HHHHXHHHXXXXXXXX'].forEach((g, j) => S.drums('NOI', 24 + j, g, D));
-  for (let b = 28; b < 36; b++) S.drums('NOI', b, b % 2 ? 'hsOsXshrhsOshrXs' : 'hsOrXshshrOsXshs', D);
+  for (let b = 4; b < 24; b++) S.drums('NOI', b, b >= 12 ? (b % 2 ? 'h.O.X.h.h.O.X.hs' : 'h.O.X.h.h.O.X.h.') : (b % 2 ? 'hsOshsrshsOrhshs' : 'hsOshrhshsOshshr'), D);
+  ['h.O.X.O.h.O.X.O.', 'h.O.X.O.h.O.X.O.', 'hHhHXHhHhHhHXHhH', 'HHHHXHHHXXXXXXXX'].forEach((g, j) => S.drums('NOI', 24 + j, g, D));
+  for (let b = 28; b < 36; b++) S.drums('NOI', b, b % 2 ? 'h.O.X.h.h.O.X.hs' : 'h.O.X.h.h.O.X.h.', D);
   ['hsOshsrshsOrhshs', 'hsOshrhshs......', 's.......s.......', 's...............'].forEach((g, j) => S.drums('NOI', 36 + j, g, D));
   S.done(BARS, 4, [[0, 'Launch', 4], [4, 'Orbit', 0], [12, 'Clap', 5], [24, 'Rush', 6], [28, 'Return', 1], [36, 'Fade', 3]]);
-  const s = S.s; s.tracks.P2.mix = 90; s.tracks.NOI.mix = 92; s.tracks.V1.mix = 80; s.tracks.V2.mix = 72; s.tracks.SAW.mix = 80; s.tracks.FDS.mix = 82;
-  return fcProject('Soft Orbit', { FDS: true, VRC6: true }, I, s);
+  const s = S.s; s.tracks.P2.mix = 100; s.tracks.NOI.mix = 92; s.tracks.V1.mix = 80; s.tracks.V2.mix = 72; s.tracks.SAW.mix = 80; s.tracks.FDS.mix = 82;
+  return fcProject('Soft Orbit', { FDS: true, VRC6: true }, I, s, [{ name: 'Kick', data: kickSample({ f0: 50, f1: 190, tp: 0.02, dk: 0.13, len: 0.24, gain: 57 }), rate: 15 }]);
 }
 
 CS.DEMOS = CS.DEMOS || {};

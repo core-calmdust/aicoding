@@ -25,7 +25,8 @@ const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
 class MultiSeq {
   constructor(r) { this.r = r; this._song = null; }
   get subs() { return this.r.subs || []; }
-  part(C, k) { return C ? (C.units && C.units[k]) || Object.assign({}, NOSONG, { len: C.len }) : null; }
+  // unit k's song (the loop playback's range goes to every unit, so they all turn back together)
+  part(C, k) { if (!C) return null; const u = (C.units && C.units[k]) || Object.assign({}, NOSONG, { len: C.len }); if (C.range) u.range = C.range; else delete u.range; return u; }
   get song() { return this._song; }
   set song(C) { this._song = C; this.subs.forEach((r, k) => { r.seq.song = this.part(C, k); }); }
   get tick() { const s = this.subs[0]; return s ? s.seq.tick : 0; }

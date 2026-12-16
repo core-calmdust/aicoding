@@ -1,5 +1,9 @@
 /* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
+"cycle": "Reproducción en bucle (arrastra en la regla para el rango; arrastra un extremo para ajustarlo)",
+"k_cycle": "Reproducción en bucle",
+"dtCyc": "Rango del bucle",
+"cycHint": "Bucle de 4 compases. Arrastra sobre los números de compás para fijar el rango (arrastra un extremo para ajustarlo; Ctrl: a la cuadrícula)",
 "viewSide": "Mostrar / plegar el panel de instrumentos",
 "k_viewSide": "Panel de instrumentos",
 "tool_select": "Seleccionar",

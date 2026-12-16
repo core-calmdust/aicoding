@@ -113,7 +113,7 @@ class Panel {
       const nm = h('span', 'nm'); nm.textContent = I.name;
       const lc = h('em', '', String(I.layers.length)); lc.title = T('layers');
       row.append(sw, nm, lc);
-      row.onclick = () => { this.S.inst = k; this.S.layer = 0; this.app.instPicked(); };
+      row.onclick = () => { this.S.inst = k; this.S.layer = this.app.velLayer(k); this.app.instPicked(); };
       // dragged onto the articulation map: its sound goes into a zone of the instrument being edited (dropOnZones)
       row.draggable = true; row.title = T('layDragHint');
       row.ondragstart = e => { this.dragInst = k; e.dataTransfer.setData('text/x-b8-inst', String(k)); e.dataTransfer.effectAllowed = 'copy'; row.classList.add('dragging'); };

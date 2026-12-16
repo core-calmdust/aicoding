@@ -108,6 +108,9 @@ void shots_step(void);                                                          
 #define B_PLAY 3
 #define B_VIEW 4
 #define B_HUD 5
+/* the extends (game.js EXT1, EXTN, EXTLAST): 50000, 250000, 500000, 750000, 1000000, then no more */
+#define EXT1 50000UL
+#define ext_next(n) ((n) >= 1000000UL ? 0xFFFFFFFFUL : (n) == EXT1 ? 250000UL : (n) + 250000UL)
 #define B_GHOST 6
 #define B_SHOTS 7
 #define B_SVC 8

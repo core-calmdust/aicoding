@@ -1,5 +1,9 @@
 /* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
+"cycle": "Döngülü çalma (aralık için cetvelde sürükleyin; değiştirmek için bir ucu sürükleyin)",
+"k_cycle": "Döngülü çalma",
+"dtCyc": "Döngü aralığı",
+"cycHint": "4 ölçü döngüde. Aralığı belirlemek için ölçü numaraları boyunca sürükleyin (bir ucu sürükleyerek değiştirin; Ctrl: ızgaraya)",
 "viewSide": "Enstrüman panelini göster / katla",
 "k_viewSide": "Enstrüman paneli",
 "tool_select": "Seçim",

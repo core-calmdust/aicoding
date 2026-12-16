@@ -184,6 +184,7 @@ for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
   const fa = r.frames.map(f => rom.put(f));
   rom.sym('SPR_' + G, rom.put(Buffer.concat(fa.map(w24))));
+  if (g !== 'ghosts') { if (r.maxPieces > 8) throw new Error(g + ' frame over 8 pieces'); rom.sym(G + '_MAXP', r.maxPieces); }   // (boss.s CacheInit lends the rest)
   console.log('sprites', g, r.frames.length, 'frames, palettes', r.pal.length, 'max pieces', r.maxPieces);
 }
 // --- tables for the code: the cart's lean (rail slope → frame), in the air (|vy|/vx × 64 → frame), the shoulder
@@ -275,13 +276,13 @@ function bossText(k) {
   ['ring', 'clock', 'storm', 'manor'].forEach((k, bi) => {
     const fb = path.join(B, 'spr/boss-' + k + '.json'); if (!fs.existsSync(fb)) return;
     const body = JSON.parse(fs.readFileSync(fb)), sm = JSON.parse(fs.readFileSync(path.join(B, 'spr/boss-' + k + '-sm.json')));
-    const rb = BP.pack(body, palA, { merge: BP.MERGE[k] }), rs = BP.pack(sm, palA, { merge: BP.MERGE[k], palB: rb.palB });
+    const rb = BP.pack(body, palA, { merge: BP.MERGE[k], lead: BP.LEAD[k], extra: BP.EXTRA[k] }), rs = BP.pack(sm, palA, { merge: BP.MERGE[k], palB: rb.palB, perPose: BP.PERPOSE[k] });
     const nb = rb.pieces.length, keys = body.map(f => f.k).concat(sm.map(f => f.k));
     const poses = keys.map((key, i) => { const ps = i < body.length ? [] : (rs.poses[key] || []).map(([x, y, p, pl]) => [x, y, p + nb, pl]);   // (the body's poses are drawn by cells, below)
       // the cell (the body's 16×16 grid about the boss: a cell keeps showing its last piece while a new one loads; 255 none)
       const b = Buffer.alloc(1 + ps.length * 6); b[0] = ps.length;
       ps.forEach(([x, y, p, pl], j) => { const cell = i < body.length ? ((y + 112) >> 4) * 12 + ((x + 96) >> 4) : 255; if (i < body.length && (cell < 0 || cell > 254)) throw new Error('boss cell');
-        b.writeInt8(x, 1 + j * 6); b.writeInt8(y, 2 + j * 6); b.writeUInt16LE(p, 3 + j * 6); b[5 + j * 6] = pl; b[6 + j * 6] = cell; }); return b; });
+        b[1 + j * 6] = x + 128; b[2 + j * 6] = y + 128; if (x < -128 || x > 127 || y < -128 || y > 127) throw new Error('boss piece offset'); b.writeUInt16LE(p, 3 + j * 6); b[5 + j * 6] = pl; b[6 + j * 6] = cell; }); return b; });
     const idx = Buffer.alloc(poses.length * 2); let o = idx.length; poses.forEach((b, i) => { idx.writeUInt16LE(o, i * 2); o += b.length; });
     const pb = Buffer.alloc(32); rb.pal15B.forEach((c, j) => pb.writeUInt16LE(c, (j + 1) * 2));
     w24(rom.put(Buffer.concat(rb.pieces.concat(rs.pieces)))).copy(tab, bi * 20);
@@ -304,7 +305,11 @@ function bossText(k) {
       console.log('boss', k, 'cells', cl.length, 'box', x0, y0); }
     console.log('boss', k, 'pieces', nb, '+', rs.pieces.length, 'poses', keys.length, 'max per pose', Math.max(...poses.map(b => b[0])));
   });
-  rom.sym('BOSS_TAB', rom.put(tab)); }
+  rom.sym('BOSS_TAB', rom.put(tab));
+  // the hit flash (KING CUCKOO: game.js cuckooHouse fl): OBJ palette 5 swapped for white, its outline (index 1 in both
+  // palettes, bosspack LEAD) 'E'
+  { const C = require('./conv'), fb = Buffer.alloc(32); for (let j = 1; j < 16; j++) fb.writeUInt16LE(C.c15(...SP.PAL[j === 1 ? 'E' : '7']), j * 2);
+    rom.sym('BOSS_FLASH', rom.put(fb)); } }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
 { const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(16 * 2 * 3);

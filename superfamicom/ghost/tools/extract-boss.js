@@ -22,7 +22,7 @@ const XF = {
     rep("R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1');",
       "R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1'); }");
     // the drawing helpers for the small sprites
-    rep('BB.add(G);', 'window.__GTD = { R, disc, line }; BB.add(G);');
+    rep('BB.add(G);', 'window.__GTD = { R, disc, line, poly, opoly, D, gearCanvas, fill }; BB.add(G);');
     return s;
   },
 };
@@ -87,5 +87,84 @@ const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
   fs.writeFileSync(path.join(OUT, 'boss-ring.json'), JSON.stringify(ring.body));
   fs.writeFileSync(path.join(OUT, 'boss-ring-sm.json'), JSON.stringify(ring.sm));
   console.log('ring: poses', ring.body.length, 'small', ring.sm.length);
+  // ---- KING CUCKOO (clock): game.js drawCuckoo taken apart. The body: the house
+  // (baked), the door shut or open, the dial's face with its eyes (amber / red when angry or
+  // chiming) but without its hands. The rest are small sprites: the hands, the pendulum's rod (by angle) and bob, the
+  // bob's glow (dithered), the weights on their chains, the dancers, the crown's twinkle, the cuckoo coming out, the
+  // cogs, the "LIGHT IT!" pointer.
+  const clock = await page.evaluate(() => {
+    const G = BBX.game; G.newGame('normal'); const S = G.S; S.stage = 7; G.loadStage(true);
+    const { R, disc, line, poly, D, gearCanvas, fill } = window.__GTD;
+    const body = [], sm = [], W = 200, H = 220, X0 = 100, Y0 = 70;
+    const grab = (key, draw, w, h, ox, oy) => window.__grab((g, X, Y) => draw(g, X, Y), w || W, h || H, ox == null ? X0 : ox, oy == null ? Y0 : oy, key);
+    // the dithered glow (game.js glow: a soft disc added with 'screen'): kept where its strength beats a 4×4 Bayer
+    const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const dglow = (g, x, y, r, c, a) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.sqrt(dx * dx + dy * dy) / r; if (d >= 1) continue;
+      const v = a * (1 - d) * (1 - d) * 1.6; if (v * 16 > BAY[((y + dy) & 3) * 4 + ((x + dx) & 3)] + 0.5) R(g, x + dx, y + dy, 1, 1, c); } };
+    const fl = 0;   // (the hit flash: OBJ palette 5 swapped for a white one, spec §14)
+    // (the ghostly glow round it, a sparse dither ring, is left out: its 9 more cells do not fit the slots beside the
+    // hands, the pendulum and the weights)
+    for (const eye of [0, 1]) for (const door of [0, 1]) body.push(grab(`c:${eye}:${door}`, (g, x, y) => {
+      g.drawImage(G.baked(fl ? 'cuckooF' : 'cuckoo', 120, 104, 60, 34, (h, cx, cy) => G.cuckooHouse(h, cx, cy, fl)), x - 60, y - 34);
+      R(g, x - 6, y + 1, 12, 12, '1'); R(g, x - 5, y + 2, 10, 10, door ? '0' : 'F');
+      if (!door) { R(g, x - 1, y + 2, 1, 10, '1'); R(g, x - 4, y + 6, 1, 2, 'n'); R(g, x + 2, y + 6, 1, 2, 'n'); }
+      const dx0 = x, dy0 = y + 31;
+      disc(g, dx0, dy0, 13, '1'); disc(g, dx0, dy0, 12, 'n'); disc(g, dx0, dy0, 10, fl ? '7' : 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(dx0 + Math.cos(a) * 8.5), Math.round(dy0 + Math.sin(a) * 8.5), 1, 1, 'F'); }
+      const ec = eye ? 'p' : 'q';
+      poly(g, [[dx0 - 8, dy0 - 4], [dx0 - 2, dy0 - 1], [dx0 - 3, dy0 + 2], [dx0 - 8, dy0 + 1]], '1'); poly(g, [[dx0 + 8, dy0 - 4], [dx0 + 2, dy0 - 1], [dx0 + 3, dy0 + 2], [dx0 + 8, dy0 + 1]], '1');
+      R(g, dx0 - 6, dy0 - 1, 3, 2, ec); R(g, dx0 + 4, dy0 - 1, 3, 2, ec); R(g, dx0 - 6, dy0 - 1, 1, 1, 'l'); R(g, dx0 + 4, dy0 - 1, 1, 1, 'l');
+      R(g, dx0 - 5, dy0 + 4, 11, 4, '1'); for (let i = 0; i < 4; i++) { R(g, dx0 - 4 + i * 3, dy0 + 4, 2, 2, '7'); R(g, dx0 - 3 + i * 3, dy0 + 6, 1, 2, '7'); }
+    }));
+    // the hands (16 angles each), about the dial's centre; the minute hand carries the hub
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2;
+      sm.push(grab('mh' + i, (g, x, y) => { line(g, x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 9, '1'); R(g, x, y, 1, 1, 'n'); }, 40, 40, 20, 20));
+      sm.push(grab('hh' + i, (g, x, y) => line(g, x, y, x + Math.cos(a) * 6, y + Math.sin(a) * 6, '1', 2), 40, 40, 20, 20)); }
+    // the pendulum's rod: a 16 px stretch of it about its middle, at 12 slants over −0.95 … 0.95 (three of them are put
+    // end to end from the pivot); the bob (live, dark, lit, wincing)
+    for (let i = 0; i < 12; i++) { const a = -0.95 + i / 11 * 1.9, sx = Math.sin(a), cy = Math.cos(a);
+      sm.push(grab('rod' + i, (g, x, y) => { line(g, x - sx * 8, y - cy * 8, x + sx * 8, y + cy * 8, '1', 2); line(g, x - sx * 8, y - cy * 8, x + sx * 8, y + cy * 8, 'F'); }, 40, 40, 20, 20)); }
+    // (live: with its glow behind it, game.js glow(): one sprite group fewer to draw)
+    for (const [k, live, fl, hit] of [['bl', 1, 0, 0], ['bw', 1, 0, 1], ['bf', 1, 1, 1], ['bd', 0, 0, 0], ['be', 0, 0, 1]]) sm.push(grab(k, (g, bx, by) => {
+      if (live) { dglow(g, bx, by, 24, 'm', 0.5); dglow(g, bx, by, 14, 'l', 0.45); }
+      disc(g, bx, by, 9, '1'); disc(g, bx, by, 8, fl ? '7' : live ? 'm' : 'F'); disc(g, bx - 2, by - 2, 4, fl ? '7' : live ? 'l' : 'n'); disc(g, bx + 2, by + 3, 3, live ? 'n' : 'f');
+      if (hit) { R(g, bx - 4, by - 1, 3, 1, '1'); R(g, bx + 2, by - 1, 3, 1, '1'); R(g, bx - 1, by + 3, 3, 1, '1'); }
+      else { R(g, bx - 4, by - 2, 2, 3, '1'); R(g, bx + 2, by - 2, 2, 3, '1'); R(g, bx - 1, by + 2, 3, 3, '1'); R(g, bx, by + 3, 1, 1, live ? 'q' : 'e'); }
+    }, 64, 64, 32, 32));
+    // a weight on its chain: the chain from 54 below the house's origin (at its longest, the cone bobbing −3 … 3 hides
+    // the rest of it), and the cone with its cap (drawn in front of the chain, 16 + d below its top): both weights
+    // share the two pictures
+    // (16 px: down to the cap at its lowest; its dark links in the outline colour '1', so that it is one sprite of
+    // palette A)
+    sm.push(grab('wc', (g, x, y) => { for (let yy = y; yy < y + 16; yy += 3) { R(g, x, yy, 1, Math.min(2, y + 16 - yy), '8'); if (yy + 2 < y + 16) R(g, x, yy + 2, 1, 1, '1'); } }, 32, 32, 16, 4));
+    sm.push(grab('wk', (g, x, wy) => { R(g, x - 1, wy - 3, 3, 3, '9');
+      g.drawImage(G.baked('pinecone', 12, 22, 6, 0, (h, cx) => G.pineCone(h, cx, 0)), x - 6, wy); }, 32, 48, 16, 8));
+    // a dancer, the crown's twinkle
+    sm.push(grab('dn', (g, fx, fy) => { R(g, fx - 2, fy - 7, 5, 6, '1'); R(g, fx - 1, fy - 7, 3, 5, '7'); R(g, fx - 2, fy - 2, 5, 1, '6'); R(g, fx - 1, fy - 5, 1, 1, '1'); R(g, fx + 1, fy - 5, 1, 1, '1'); R(g, fx - 1, fy - 1, 3, 1, '8'); }, 16, 16, 8, 10));   // (its feet '8' for the browser's '9': one sprite of palette A)
+    sm.push(grab('tw', (g, x, y) => { R(g, x - 1, y, 3, 1, '7'); R(g, x, y - 1, 1, 3, '7'); }, 16, 16, 8, 8));
+    // the cuckoo (its beak shut or open) put out of its door by `out` px, and its perch (out 2 … 14) about the door (X, y)
+    for (let out = 2; out <= 14; out += 2) sm.push(grab('pr' + out, (g, X, y) => { for (let k = 0; k < out; k += 3) R(g, X - k, y + 9 + ((k / 3) & 1), 2, 1, '9'); }, 40, 32, 24, 8));
+    for (const op of [0, 1]) sm.push(grab('bd' + op, (g, X, y) => {
+      const cx0 = X;
+      R(g, cx0 - 10, y - 1, 16, 13, '1'); R(g, cx0 - 9, y, 14, 11, '7'); R(g, cx0 - 9, y + 8, 14, 3, '6'); R(g, cx0 + 2, y - 4, 3, 4, '1'); R(g, cx0 + 3, y - 3, 1, 3, '7'); R(g, cx0 - 1, y - 3, 3, 4, '1'); R(g, cx0, y - 2, 1, 3, '7');
+      R(g, cx0 - 7, y + 2, 3, 3, '1'); R(g, cx0 - 6, y + 3, 1, 1, 'p'); poly(g, [[cx0 - 10, y + 4], [cx0 - 19, y + 3 - op * 3], [cx0 - 10, y + 7]], 'n'); poly(g, [[cx0 - 10, y + 7], [cx0 - 17, y + 10 + op * 3], [cx0 - 10, y + 9]], 'o'); R(g, cx0 + 4, y + 6, 4, 3, '6');
+      R(g, cx0 - 9, y - 3, 7, 3, '1'); R(g, cx0 - 8, y - 2, 5, 1, 'm'); for (const k of [0, 2, 4]) { R(g, cx0 - 9 + k, y - 6, 3, 3, '1'); R(g, cx0 - 8 + k, y - 5, 1, 3, k === 2 ? 'l' : 'm'); } R(g, cx0 - 6, y - 2, 1, 1, 'q');
+    }, 64, 40, 40, 10));
+    // a cog (game.js drawShot 'cog': 8 turns of gearCanvas), its centre 9 above its foot; its light bar (0-6 of 6)
+    for (let i = 0; i < 8; i++) sm.push(grab('cog' + i, (g, x, y) => { const im = gearCanvas(8, 8, 4, i / 8 * Math.PI * 2 / 4, ['1', 'm', 'l', 'n']); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - 9 - im.height / 2)); }, 40, 40, 20, 28));
+    for (let c = 0; c <= 6; c++) sm.push(grab('cb' + c, (g, x, y) => { R(g, x - 5, y - 20, 10, 2, '1'); if (c) R(g, x - 5, y - 20, Math.round(10 * c / 6), 2, 'l'); }, 32, 40, 16, 28));
+    // the pointer at the bob (drawStage: at bob − 13, blinking) and its LIGHT IT!
+    sm.push(grab('ptr', (g, x, y) => { const tx = x, ty = y;
+      fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+      fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+      R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm'); }, 40, 32, 24, 16));
+    sm.push(grab('lit', (g, x, y) => { const o = D.use(g); D.text('LIGHT IT!', x, y, 'm', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
+    sm.push(grab('ck', (g, x, y) => { const o = D.use(g); D.text('CUCKOO!', x, y, 'l', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
+    // the battery's canopy (as Mr. Midnight's)
+    for (const k of [0, 1]) sm.push(grab('cell' + k, (g, X, Y) => { line(g, X, Y - 14, X - 6, Y - 6, '8'); line(g, X, Y - 14, X + 6, Y - 6, '8'); disc(g, X, Y - 16, 6, k ? '7' : 'D'); }, 32, 40, 16, 28));
+    return { body, sm };
+  });
+  fs.writeFileSync(path.join(OUT, 'boss-clock.json'), JSON.stringify(clock.body));
+  fs.writeFileSync(path.join(OUT, 'boss-clock-sm.json'), JSON.stringify(clock.sm));
+  console.log('clock: poses', clock.body.length, 'small', clock.sm.length);
   await browser.close();
 })();

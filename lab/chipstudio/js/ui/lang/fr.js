@@ -1,5 +1,9 @@
 /* BIT8YTE — Français (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('fr', {
+"cycle": "Lecture en boucle (glisser sur la règle pour la plage ; glisser un bord pour l’ajuster)",
+"k_cycle": "Lecture en boucle",
+"dtCyc": "Plage de boucle",
+"cycHint": "Boucle de 4 mesures. Glissez sur les numéros de mesure pour choisir la plage (glissez un bord pour l’ajuster ; Ctrl : sur la grille)",
 "viewSide": "Afficher / replier le panneau des instruments",
 "k_viewSide": "Panneau des instruments",
 "tool_select": "Sélection",

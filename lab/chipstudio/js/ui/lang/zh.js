@@ -1,5 +1,9 @@
 /* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
+"cycle": "循环播放（在标尺上拖动设定范围，拖动两端调整）",
+"k_cycle": "循环播放",
+"dtCyc": "循环范围",
+"cycHint": "正在循环 4 小节。在小节编号一栏拖动即可设定范围（拖动两端调整，Ctrl：按网格）",
 "viewSide": "显示／收起音色面板",
 "k_viewSide": "音色面板",
 "tool_select": "选择",

@@ -3,7 +3,7 @@
 ; spr.c cell_new), and the sprite table's entry.
 ;   in: sp_p (the first SprPart: dx, dy, cell lo, cell hi, pal), sp_n, sp_x, sp_y, sp_a, sp_xf (x + w - 16)
 .section .zp.bss,"aw",@nobits
-.global sp_p, sp_n, sp_x, sp_y, sp_a, sp_xf
+.global sp_p, sp_n, sp_x, sp_y, sp_a, sp_xf, sp_k, sp_t
 sp_p: .zero 2
 sp_n: .zero 1
 sp_x: .zero 2
@@ -303,5 +303,132 @@ spr_rawa:
   lda sr_a+1
   sta $0003
   inc sat_n
+9:
+  rts
+
+; ---- the wheels' sparks (view2.c wheel_sparks), in its bank 13: ten 1-2 px dots from a phase of the table, each the
+; reserved cell of its age (wsk_c0 + kind) — one run of sprite-table entries from MAWR = sat_base + sat_n · 4.
+;   in: sp_p (the phase's 10 × (dx, dy) s8; dx -128: none), sp_x / sp_y (the cart's x + 32, y + 64), sp_a (attributes |
+;       palette), sp_k (the first spark cell), sp_t (the first particle's age)
+.section .rom_bank13,"ax",@progbits
+.global wsk_puta
+WSK_AGE: .byte 0, 0, 1, 2, 2, 3, 3, 3, 4, 4      ; (age → its cell: 2 px white, 2 px light, light, mid, dim)
+wsk_puta:
+  jsr .Lp_mawr
+  ldy #0
+  stz sp_n                  ; (the particle: i = n mod 5)
+  lda sp_t
+  sta sp_pal
+.Lw_loop:
+  lda sat_n
+  cmp #64
+  bcc 1f
+  rts
+1:
+  lda (sp_p),y
+  cmp #$80
+  bne .Lw_x
+  jmp .Lw_next
+.Lw_x:
+  sta sp_c                  ; (dx)
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_c
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  bne 3f
+  lda sp_ex
+  cmp #17
+  bcc .Lw_next
+  bra 4f
+3:
+  cmp #1
+  bne .Lw_next
+  lda sp_ex
+  cmp #$5F
+  bcs .Lw_next
+4:
+  iny
+  lda (sp_p),y
+  dey
+  sta sp_c
+  clc
+  adc sp_y
+  sta sp_ey
+  lda sp_c
+  and #$80
+  beq 5f
+  lda #$FF
+5:
+  adc sp_y+1
+  sta sp_ey+1
+  bne 6f
+  lda sp_ey
+  cmp #49
+  bcc .Lw_next
+  bra 7f
+6:
+  cmp #1
+  bne .Lw_next
+  lda sp_ey
+  cmp #48
+  bcs .Lw_next
+7:
+  ; its cell: sp_k + WSK_AGE[age]
+  ldx sp_pal                ; (the age)
+  lda WSK_AGE,x
+  clc
+  adc sp_k
+  sta sp_c
+  lda sp_k+1
+  adc #0
+  sta sp_c+1
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  asl a
+  sta $0002
+  lda sp_c+1
+  rol a
+  sta $0003
+  lda sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  inc sat_n
+.Lw_next:
+  iny
+  iny
+  ; the next particle's age: + 2 (mod 10), back to the first's at the second wheel
+  inc sp_n
+  lda sp_n
+  cmp #10
+  bcs 9f
+  cmp #5
+  bne 8f
+  lda sp_t
+  sta sp_pal
+  jmp .Lw_loop
+8:
+  lda sp_pal
+  clc
+  adc #2
+  cmp #10
+  bcc 0f
+  sbc #10
+0:
+  sta sp_pal
+  jmp .Lw_loop
 9:
   rts

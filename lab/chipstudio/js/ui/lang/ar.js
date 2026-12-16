@@ -1,5 +1,9 @@
 /* BIT8YTE — العربية (js/ui/i18n.js T.add; missing words fall back to English; layout stays LTR like the piano roll) */
 T.add('ar', {
+"cycle": "تشغيل متكرر (اسحب على المسطرة لتحديد النطاق، واسحب طرفًا لتعديله)",
+"k_cycle": "تشغيل متكرر",
+"dtCyc": "نطاق التكرار",
+"cycHint": "تكرار 4 مازورات. اسحب على أرقام المازورات لتحديد النطاق (اسحب طرفًا لتعديله؛ Ctrl: على الشبكة)",
 "viewSide": "إظهار / طي لوحة الآلات",
 "k_viewSide": "لوحة الآلات",
 "tool_select": "تحديد",

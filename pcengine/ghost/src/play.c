@@ -9,8 +9,6 @@ void marks_init(void);   /* view2.c (bank 13) */
 #define TABSEC __attribute__((section(".rom_bank3.rodata")))
 #include "fxmath.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
-#define EXT1 50000UL
-#define EXTN 200000UL
 
 /* game.js GH: catch frames, points, hit radius */
 static const u8 ITEM_PTS_K[4] = { 0, 0, 5, 10 };   /* candy 500, apple 1000 (×100) */
@@ -32,7 +30,7 @@ void lamp(void) {
 
 static void add_score32(u32 n) {   /* the station's tally: no words */
   S.score += n;
-  while (S.score >= S.next_life) { S.lives++; S.next_life += S.next_life == EXT1 ? EXTN - EXT1 : EXTN; sfx(SFX_ONEUP); }
+  while (S.score >= S.next_life) { S.lives++; S.next_life = ext_next(S.next_life); sfx(SFX_ONEUP); }
 }
 
 static void step_fx(void) {
