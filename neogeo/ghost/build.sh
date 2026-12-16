@@ -43,5 +43,12 @@ R=$NGDK/runtime
 $CC -m68000 -nostdlib -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti.o $OBJS $R/ngdevkit-crtn.o -lngdevkit \
   -o $B/rom.elf -Wl,-Map=$B/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary -S -R .comment $B/rom.elf $B/p.bin
+# the program sees the second P ROM at 0x200000 (data/*__bank.c: the pictures' tables): P1 (1 MB) then P2
+python3 - $B/p.bin <<'PY'
+import sys; f = sys.argv[1]; b = open(f, 'rb').read()
+if len(b) > 0x200000: b = b[:0x100000] + b[0x200000:]
+elif len(b) > 0x100000: sys.exit('P1 past 1 MB')
+open(f, 'wb').write(b)
+PY
 python3 ../mochi/tools/neo.py ${OUT:-ghosttrain.neo} $B/p.bin $B/s.bin $B/m1.bin $B/v.bin $B/c.bin --name 'GHOST TRAIN' --manu 'CALMDUST' --ngh 0x0452
 ls -l ${OUT:-ghosttrain.neo} $B/p.bin | awk '{print $5, $9}'

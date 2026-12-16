@@ -1,6 +1,6 @@
 // GHOST TRAIN (NEOGEO): every picture of the cartridge, converted from the browser version's own drawing (bitbox/games/
 // ghost, run in headless Chromium by tools/page.js) — the stages' layers (tools/ngbg.js), the actors, the HUD.
-//   node neogeo/ghost/tools/ngart.js [--themes midway,...]   -> data/gfx.c, gfx.h (committed), build/c.bin, build/s.bin
+//   node neogeo/ghost/tools/ngart.js [--themes midway,...]   -> data/gfx__bank.c (in the second P ROM), gfx.h (committed), build/c.bin, build/s.bin
 // Palettes: 0-15 the fix layer (HUD), 16-127 the actors (all stages), 128-254 the stage's backdrop (loaded with the
 // stage: TH_PAL), 255 the backdrop colour.
 'use strict';
@@ -296,7 +296,7 @@ function layA(g, name, L) {
   c += 'const u8 FONT_IDX[128] = {0};\nconst u16 GL_G1S[1] = {0}, GL_G1[1] = {0}, GL_G2S[1] = {0};\n';
   h += 'extern const u8 FONT_IDX[128];\nextern const u16 GL_G1S[], GL_G1[], GL_G2S[];\n';
   h += '#endif\n';
-  fs.writeFileSync(path.join(OUT, 'gfx.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
+  fs.writeFileSync(path.join(OUT, 'gfx__bank.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
   const cbin = Q.encodeC(); fs.writeFileSync(path.join(BUILD, 'c.bin'), cbin);
   fs.writeFileSync(path.join(BUILD, 's.bin'), SBIN);
   console.log('C ROM', (cbin.length >> 10) + ' KB,', Q.tiles.length, 'tiles; gfx.c', (c.length >> 10) + ' KB', errs.length ? errs : '');
