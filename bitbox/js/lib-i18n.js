@@ -28,7 +28,6 @@ const GENRE = {
   snow: 'GUN SHOOTER',
   penguin: 'BELLY-SLIDE RACE',
   cart: 'MINE CART RUN',
-  sky: 'PINBALL',
   pancake: 'STACK & SERVE',
 };
 const BLURB = {
@@ -288,22 +287,7 @@ const BLURB = {
     hi: 'नदी-गाइड रियो और उसका तोता किकी बेड़े पर जंगल की तेज़ धारा में उतरते हैं। हर लट्ठा एक जान है — पीछे आती बाढ़ से आगे निकलिए।',
     ar: 'المرشدة ريو وببغاؤها كيكي ينحدران بطوف في منحدرات الأدغال. كل جذع حياة — اسبق السيل الجارف الذي يلاحقك.',
   },
-  sky: {
-    ja: '空賊ガスト船長に灯台の星のレンズを盗まれた！ パイロットのルルと雲の精プフが飛行船で5つの浮島をめぐる。島はぜんぶ奥行きのあるピンボール台、風車と飛行船のしかけで目標をクリアして出航。',
-    en: 'Captain Gusto the sky pirate has stolen the lighthouse’s Star Lens! Pilot Lulu and Puff the cloud spirit chase him across five floating islands, each one a pinball table with depth: meet its goals with the windmill and the airship, then set sail.',
-    zh: '空贼加斯特船长偷走了灯塔的星之透镜！驾驶员露露和云之精灵噗芙乘飞艇追过五座浮岛。每座岛都是有纵深的弹球台，借助风车和飞艇的机关完成目标后启航。',
-    'zh-TW': '空賊加斯特船長偷走了燈塔的星之透鏡！駕駛員露露和雲之精靈噗芙乘飛艇追過五座浮島。每座島都是有縱深的彈珠台，藉助風車和飛艇的機關完成目標後啟航。',
-    ko: '하늘 해적 거스토 선장이 등대의 별의 렌즈를 훔쳐 갔다! 파일럿 루루와 구름의 정령 푸프가 비행선을 타고 다섯 개의 떠 있는 섬을 쫓는다. 섬마다 깊이가 있는 핀볼대, 풍차와 비행선 장치로 목표를 달성하고 출항하자.',
-    es: '¡El capitán Gusto, pirata del cielo, ha robado la Lente Estelar del faro! La piloto Lulu y Puff, el espíritu de las nubes, lo persiguen por cinco islas flotantes, cada una un pinball con profundidad: cumple sus metas con el molino y el dirigible y zarpa.',
-    fr: 'Le capitaine Gusto, pirate du ciel, a volé la Lentille Étoile du phare ! La pilote Lulu et Puff, l’esprit des nuages, le poursuivent sur cinq îles flottantes, chacune un flipper en relief : remplis ses objectifs avec le moulin et le dirigeable, puis mets les voiles.',
-    pt: 'O capitão Gusto, pirata do céu, roubou a Lente Estelar do farol! A piloto Lulu e Puff, o espírito das nuvens, o perseguem por cinco ilhas flutuantes, cada uma um pinball com profundidade: cumpra as metas com o moinho e o dirigível e zarpe.',
-    de: 'Himmelspirat Kapitän Gusto hat die Sternenlinse des Leuchtturms gestohlen! Pilotin Lulu und der Wolkengeist Puff jagen ihn über fünf schwebende Inseln, jede ein Flipper mit Tiefe: Ziele mit Windmühle und Luftschiff erfüllen, dann in See stechen.',
-    ru: 'Небесный пират капитан Густо украл Звёздную линзу маяка! Пилот Лулу и облачный дух Пуф гонятся за ним через пять парящих островов, и каждый — объёмный пинбольный стол: выполни цели с мельницей и дирижаблем и отправляйся дальше.',
-    tr: 'Gökyüzü korsanı Kaptan Gusto deniz fenerinin Yıldız Merceği’ni çaldı! Pilot Lulu ve bulut ruhu Puff onu beş uçan adada kovalar; her ada derinliği olan bir langırt masası: yel değirmeni ve hava gemisiyle hedefleri tamamla, yelken aç.',
-    id: 'Bajak laut langit Kapten Gusto mencuri Lensa Bintang mercusuar! Pilot Lulu dan Puff si roh awan mengejarnya melintasi lima pulau melayang, masing-masing meja pinball berkedalaman: penuhi targetnya dengan kincir dan kapal udara, lalu berlayar.',
-    hi: 'आसमानी डाकू कैप्टन गस्टो ने प्रकाशस्तंभ का सितारा लेंस चुरा लिया! पायलट लूलू और बादल की आत्मा पफ़ हवाई जहाज़ से पाँच उड़ते द्वीपों में उसका पीछा करते हैं; हर द्वीप गहराई वाली पिनबॉल टेबल है: पवनचक्की और हवाई जहाज़ से लक्ष्य पूरे करो और रवाना हो जाओ।',
-    ar: 'سرق قرصان السماء القبطان غوستو عدسة النجمة من المنارة! تطارده الطيارة لولو وروح السحاب بَف عبر خمس جزر طائرة، كل منها طاولة بينبول مجسّمة: أنجز أهدافها بالطاحونة والمنطاد ثم أبحر.',
-  },
+
   snow: {
     ja: '雪だるま軍団が村に攻めてくる！ ミトンは雪の壁を盾に、照準でねらって雪玉を投げる。長押しで大玉、かがんで雪玉づくりと壁の修理。5つの前線と5体のボスに挑むガンシューティング。',
     en: 'The Snowman Army is marching on the village! Mitten holds the snow wall: aim, throw, hold for a big one, duck to pack snowballs and mend the wall. Five fronts and five bosses in a gun shooter.',

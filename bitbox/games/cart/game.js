@@ -145,7 +145,7 @@ const G = {
   stepPlay() {
     const S = this.S, lv = this.level();
     S.stT++;
-    this.ride(false);
+    this.ride(!!(S.tut && this.tutHold && this.tutHold()));
     if (S.mode !== 'play') return;
     if (!S.tut) {
       S.time--;

@@ -1,7 +1,8 @@
 /* CART RUSH — the training ride (claude/bitbox-cart-spec.md §4): seven lessons ridden on the practice spur, a loop
-   with side gems, rocks, a broken span, low beams, a hard bend and a fork (world.js TRAIN). No clock; a lesson starts
-   the cart just before what it teaches (a quick cut through the dark), and each lap brings everything back. Nothing
-   can be failed: a crash or a fall only costs a moment, and the lesson waits for the next try. The lesson's line is drawn
+   with side gems, rocks, a broken span, low beams, a hard bend and a fork (world.js TRAIN), each on a stretch of its own.
+   No clock; a lesson sets the cart down at the start of its stretch (a quick cut through the dark) and holds it there a
+   moment to read the line (it can lean, nothing else), then lets it roll. Nothing can be failed: a crash or a fall only
+   costs a moment, and a cart that rides past the end of the stretch without the lesson done is taken back to its start. The lesson's line is drawn
    on the screen in the player's language (i18n.js caT1–caT7), with the count under it; OK! and the next lesson. The
    training tune plays from the first lesson to the end (Chip.hold). */
 (function () {
@@ -9,15 +10,18 @@
 const G = window.CartGame, { D } = BB, A = window.CartArt, { BP } = A;
 const K = () => window.BBCard;
 // z0: where on the loop the cart is set down for the lesson (the TRAIN script's blocks)
+// zEnd: past here with the lesson not done, back to z0 (side gems 48–123, rocks 164/197/229, the gap 298, beams
+// 344/373/403, the bend 475, the fork's wall 560)
 const TUT = [
-  { key: 'caT1', goal: 'side', n: 4, z0: 2 },
-  { key: 'caT2', goal: 'rock', n: 2, z0: 62 },
-  { key: 'caT3', goal: 'gap', n: 1, z0: 246 },
-  { key: 'caT4', goal: 'beam', n: 2, z0: 312 },
-  { key: 'caT5', goal: 'curve', n: 1, z0: 396 },
-  { key: 'caT6', goal: 'forkG', n: 1, z0: 452 },
-  { key: 'caT7', goal: 'rush', n: 1, z0: 150 },
+  { key: 'caT1', goal: 'side', n: 4, z0: 18, zEnd: 136 },
+  { key: 'caT2', goal: 'rock', n: 2, z0: 134, zEnd: 244 },
+  { key: 'caT3', goal: 'gap', n: 1, z0: 266, zEnd: 314 },
+  { key: 'caT4', goal: 'beam', n: 2, z0: 316, zEnd: 418 },
+  { key: 'caT5', goal: 'curve', n: 1, z0: 452, zEnd: 512 },
+  { key: 'caT6', goal: 'forkG', n: 1, z0: 500, zEnd: 590 },
+  { key: 'caT7', goal: 'rush', n: 1, z0: 134, zEnd: 244 },
 ];
+const HOLD = 100, HOLD_AGAIN = 60;   // frames the cart waits at the start of a lesson / of another try
 const RECKEY = 'cart';
 Object.assign(G, {
   startTutorial() {
@@ -32,18 +36,29 @@ Object.assign(G, {
   lesson(i, first) {
     const S = this.S, tu = S.tut, L = TUT[i], P = S.P;
     tu.i = i; tu.cnt = 0; tu.ok = 0; tu.okT = 0; tu.base = S.pass[L.goal] || 0;
-    this.freshLap();
-    P.z = L.z0; P.v = first ? 0 : 0.3; P.y = 0; P.vy = 0; P.fall = 0; P.dr = 0; P.tilt = 0; P.hitT = 0; P.inv = 0; P.rushT = 0;
+    this.setDown(L, first ? 0 : 24, HOLD);
     P.rm = L.goal === 'rush' ? 100 : Math.min(P.rm, 60);
-    tu.lz = P.z; tu.cut = first ? 0 : 24;
-    this.camera(true);
     if (this.onTut) this.onTut();
   },
+  // the cart back at the start of the lesson's stretch, still, everything there again
+  setDown(L, cut, hold) {
+    const S = this.S, tu = S.tut, P = S.P;
+    this.freshLap();
+    P.z = L.z0; P.v = 0; P.y = 0; P.vy = 0; P.fall = 0; P.dr = 0; P.tilt = 0; P.hitT = 0; P.inv = 0; P.rushT = 0; P.lean = 0; P.duck = 0; P.brk = 0;
+    tu.lz = P.z; tu.cut = cut; tu.hold = hold;
+    this.camera(true);
+  },
+  tutHold() { const S = this.S; return !!(S && S.tut && S.tut.hold > 0); },
   stepTut() {
     const S = this.S, tu = S.tut, P = S.P, L = TUT[tu.i], tk = this.lv.tk;
     if (tu.cut > 0) tu.cut--;
+    if (tu.hold > 0) tu.hold--;
     if (P.z < tu.lz - tk.N / 2) this.freshLap();
     tu.lz = P.z;
+    // rode past the stretch without it: back to its start for another go
+    if (!tu.ok && P.z > L.zEnd && P.z < L.zEnd + 40 && !P.fall && P.dr <= 0) {
+      this.setDown(L, 24, HOLD_AGAIN); this.say('ONE MORE TRY!', BP.gd3, 2, 120); Chip.sfx('respawn'); return;
+    }
     if (L.goal === 'rush' && P.rm < 100 && P.rushT <= 0 && !tu.ok) P.rm = 100;
     if (!tu.ok) tu.cnt = (S.pass[L.goal] || 0) - tu.base;
     if (!tu.ok && tu.cnt >= L.n) { tu.ok = 1; tu.okT = 0; Chip.sfx('ok'); if (this.onTut) this.onTut(); }

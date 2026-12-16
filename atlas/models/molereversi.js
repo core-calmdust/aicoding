@@ -61,56 +61,48 @@
     // the floor of the cabinet
     const base = X.M({ map: woodT, roughness: .55, bumpScale: .002 });
     g.add(X.mesh(X.RB(O * 2 - .2, .12, O * 2 - .2, .05, 2), base, 0, .06, 0));
-    // the field plate with 64 holes (felt on top, dark soil edge on the sides of the cut)
+    // the field plate with 64 holes: only its top (2026-12-16 ポリゴン数の最適化: the underside and the cut walls were never seen —
+    // the tubes now reach up to the top and line the cut; 9.5k → 1.7k triangles)
     const ps = new TT.Shape(); ps.moveTo(-I, -I); ps.lineTo(I, -I); ps.lineTo(I, I); ps.lineTo(-I, I); ps.closePath();
     for (let sq = 0; sq < 64; sq++) { const [x, z] = cell(sq), h = new TT.Path(); h.absarc(x, -z, HR, 0, Math.PI * 2, true); ps.holes.push(h); }
-    const pg = new TT.ExtrudeGeometry(ps, { depth: .1, bevelEnabled: false, curveSegments: 18 });
-    pg.rotateX(-Math.PI / 2); pg.translate(0, FY - .1, 0);
+    const pg = new TT.ShapeGeometry(ps, 12);
+    pg.rotateX(-Math.PI / 2); pg.translate(0, FY, 0);
     { const P = pg.attributes.position, UV = pg.attributes.uv; for (let i = 0; i < UV.count; i++) UV.setXY(i, (P.getX(i) + S / 2) / S, 1 - (P.getZ(i) + S / 2) / S); }
-    pg.clearGroups(); pg.addGroup(0, Infinity, 0);
     const felt = own.felt || (own.felt = X.M({ map: fieldTex(), roughness: 1, bumpScale: .006, sheen: new TT.Color(0x1d4a22) }));
     const plate = X.mesh(pg, felt); plate.castShadow = false; g.add(plate);
-    // the tubes under the holes: dark soil, darker further down (vertex colours), a bottom
-    const tg = new TT.CylinderGeometry(HR, HR * .94, TUBE, 22, 3, true), tp = tg.attributes.position, col = new Float32Array(tp.count * 3);
-    for (let i = 0; i < tp.count; i++) { const k = (tp.getY(i) + TUBE / 2) / TUBE, v = .025 + .26 * Math.pow(k, 2.6); col[i * 3] = v * 1.0; col[i * 3 + 1] = v * .66; col[i * 3 + 2] = v * .42; }
-    tg.setAttribute('color', new TT.BufferAttribute(col, 3));
+    // the tubes under the holes: dark soil, darker further down (vertex colours), a bottom. Only the open holes draw theirs
+    // (instanced, the count is the number of open lids: a shut lid hides its tube — 2026-12-16 ポリゴン数の最適化)
+    const TH = TUBE + .1, tg = new TT.CylinderGeometry(HR, HR * .94, TH, 24, 3, true), tp = tg.attributes.position, col = new Float32Array(tp.count * 3);
+    for (let i = 0; i < tp.count; i++) { const k = Math.min(1, (tp.getY(i) + TH / 2) / TUBE), v = .025 + .26 * Math.pow(k, 2.6); col[i * 3] = v * 1.0; col[i * 3 + 1] = v * .66; col[i * 3 + 2] = v * .42; }
+    tg.setAttribute('color', new TT.BufferAttribute(col, 3)); tg.translate(0, FY - TH / 2, 0);
     const tm = own.tube || (own.tube = new TT.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: TT.BackSide }));
     const bm = own.bot || (own.bot = new TT.MeshBasicMaterial({ color: 0x0a0604 }));
-    const botG = new TT.CircleGeometry(HR, 18); botG.rotateX(-Math.PI / 2);
-    // all 64 tubes as one mesh and all 64 bottoms as another (2026-12-10 スマホで重い: they were 128 draw calls; mergeStatic
-    // would drop the tubes' vertex colours, so they are joined here and kept as they are)
-    const join = (src, y, cols) => {
-      const s1 = src.index ? src.toNonIndexed() : src, P = s1.attributes.position, Nn = s1.attributes.normal, n = P.count;
-      const pa = new Float32Array(n * 64 * 3), na = new Float32Array(n * 64 * 3), ca = cols ? new Float32Array(n * 64 * 3) : null, cs = cols ? s1.attributes.color : null;
-      for (let sq = 0; sq < 64; sq++) {
-        const [x, z] = cell(sq), o = sq * n * 3;
-        for (let i = 0; i < n; i++) {
-          pa[o + i * 3] = P.getX(i) + x; pa[o + i * 3 + 1] = P.getY(i) + y; pa[o + i * 3 + 2] = P.getZ(i) + z;
-          na[o + i * 3] = Nn.getX(i); na[o + i * 3 + 1] = Nn.getY(i); na[o + i * 3 + 2] = Nn.getZ(i);
-          if (ca) { ca[o + i * 3] = cs.getX(i); ca[o + i * 3 + 1] = cs.getY(i); ca[o + i * 3 + 2] = cs.getZ(i); }
-        }
-      }
-      const out = new TT.BufferGeometry(); out.setAttribute('position', new TT.BufferAttribute(pa, 3)); out.setAttribute('normal', new TT.BufferAttribute(na, 3));
-      if (ca) out.setAttribute('color', new TT.BufferAttribute(ca, 3));
-      out.computeBoundingSphere(); return out;
-    };
-    const tubes = new TT.Mesh(join(tg, FY - .1 - TUBE / 2 + .001, true), tm); tubes.receiveShadow = true; tubes.userData.keep = true; g.add(tubes);
-    const bots = new TT.Mesh(join(botG, FY - .1 - TUBE + .01, false), bm); bots.userData.keep = true; g.add(bots);
+    const botG = new TT.CircleGeometry(HR, 18); botG.rotateX(-Math.PI / 2); botG.translate(0, FY - .1 - TUBE + .01, 0);
+    const inst = (geo, mat) => { const m = new TT.InstancedMesh(geo, mat, 64); m.count = 0; m.userData.keep = true; m.frustumCulled = false; g.add(m); return m; };
+    const tubes = inst(tg, tm), bots = inst(botG, bm); tubes.receiveShadow = true;
     // the lids (2026-12-12 集合体恐怖症への配慮): a disc of the same lawn over every hole, hinged at its far edge; it flips up and
-    // back while a mole is out (userData.lid(sq, k): k 0 shut … 1 open; the game eases k), so the closed board shows no holes
-    const lidG = new TT.CylinderGeometry(HR + .015, HR + .015, .05, 28, 1); lidG.translate(0, -.025, 0);
-    { const UV = lidG.attributes.uv, P = lidG.attributes.position; for (let i = 0; i < UV.count; i++) UV.setXY(i, .5 + P.getX(i) / S, .5 + P.getZ(i) / S); }
+    // back while a mole is out (userData.lid(sq, k): k 0 shut … 1 open; the game eases k), so the closed board shows no holes.
+    // A shut lid is drawn as its top only (its rim and underside sit in the plate); an open one as the whole disc
+    const lidUV = geo => { const UV = geo.attributes.uv, P = geo.attributes.position; for (let i = 0; i < UV.count; i++) UV.setXY(i, .5 + P.getX(i) / S, .5 + P.getZ(i) / S); return geo; };
+    const lidG = new TT.CylinderGeometry(HR + .015, HR + .015, .05, 24, 1); lidG.translate(0, -.025, 0); lidUV(lidG);
+    const capG = new TT.CircleGeometry(HR + .015, 24); capG.rotateX(-Math.PI / 2); lidUV(capG);
     const lidM = own.lid || (own.lid = X.M({ map: X.felt('mrFelt', '#3f9a46'), color: 0xffffff, roughness: 1, sheen: new TT.Color(0x1d4a22) }));
-    const lids = new TT.InstancedMesh(lidG, lidM, 64); lids.userData.keep = true; lids.frustumCulled = false; lids.castShadow = true; lids.receiveShadow = true;
+    const lids = inst(lidG, lidM), caps = inst(capG, lidM); lids.castShadow = true; lids.receiveShadow = caps.receiveShadow = true;
     const lidK = new Float32Array(64), Mx = new TT.Matrix4(), Mr = new TT.Matrix4();
-    const lid = (sq, k) => {
-      k = Math.max(0, Math.min(1, k)); lidK[sq] = k;
-      const [x, z] = cell(sq), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      Mx.makeTranslation(x, FY + .001 + e * .02, z - HR); Mr.makeRotationX(-e * 1.75); Mx.multiply(Mr); Mr.makeTranslation(0, 0, HR); Mx.multiply(Mr);
-      lids.setMatrixAt(sq, Mx); lids.instanceMatrix.needsUpdate = true;
+    const sync = () => {
+      let nc = 0, no = 0;
+      for (let sq = 0; sq < 64; sq++) {
+        const k = lidK[sq], [x, z] = cell(sq);
+        if (!k) { Mx.makeTranslation(x, FY + .001, z); caps.setMatrixAt(nc++, Mx); continue; }
+        const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        Mx.makeTranslation(x, FY + .001 + e * .02, z - HR); Mr.makeRotationX(-e * 1.75); Mx.multiply(Mr); Mr.makeTranslation(0, 0, HR); Mx.multiply(Mr);
+        lids.setMatrixAt(no, Mx); Mx.makeTranslation(x, 0, z); tubes.setMatrixAt(no, Mx); bots.setMatrixAt(no, Mx); no++;
+      }
+      caps.count = nc; lids.count = tubes.count = bots.count = no;
+      for (const m of [caps, lids, tubes, bots]) m.instanceMatrix.needsUpdate = true;
     };
-    for (let sq = 0; sq < 64; sq++) lid(sq, 0);
-    g.add(lids);
+    const lid = (sq, k) => { lidK[sq] = Math.max(0, Math.min(1, k)); sync(); };
+    sync();
     g.userData.lid = lid; g.userData.lidK = lidK;
     // a brass name plate on the front with a mole and a hammer (no words: every language)
     const plq = X.canvasTex('mrPlaque', 512, 128, (c, W, Hh) => {
@@ -157,31 +149,31 @@
   function G(k, f) { return geo[k] || (geo[k] = f()); }
   function mole() {
     const TT = T(), m = mats(), g = new TT.Group(), sc = new TT.Group(), body = new TT.Group(); sc.scale.setScalar(1.12); g.add(sc); sc.add(body);   // (sc: the mole fills its hole — 2026-12-10)
-    const furG = G('fur', () => { const s = new TT.SphereGeometry(.3, 28, 20); return s; });
+    const furG = G('fur', () => { const s = new TT.SphereGeometry(.3, 22, 15); return s; });
     const b = X.mesh(furG, m.fur, 0, .3, 0); b.scale.set(1, 1.42, .95); body.add(b);
-    const bel = X.mesh(G('bel', () => new TT.SphereGeometry(.2, 20, 14)), m.belly, 0, .22, .17); bel.scale.set(1, 1.3, .55); body.add(bel);
+    const bel = X.mesh(G('bel', () => new TT.SphereGeometry(.2, 14, 10)), m.belly, 0, .22, .17); bel.scale.set(1, 1.3, .55); body.add(bel);
     // the face (on the round head, nothing flat): eyes, highlights, a pink nose on a little snout, blush
-    const snout = X.mesh(G('snout', () => new TT.SphereGeometry(.11, 18, 12)), m.belly, 0, .43, .25); snout.scale.set(1.1, .8, .9); body.add(snout);
-    const nose = X.mesh(G('nose', () => new TT.SphereGeometry(.055, 16, 10)), m.pink, 0, .46, .345); body.add(nose);
+    const snout = X.mesh(G('snout', () => new TT.SphereGeometry(.11, 12, 8)), m.belly, 0, .43, .25); snout.scale.set(1.1, .8, .9); body.add(snout);
+    const nose = X.mesh(G('nose', () => new TT.SphereGeometry(.055, 10, 7)), m.pink, 0, .46, .345); body.add(nose);
     const eyes = new TT.Group(); body.add(eyes);
     for (const sx of [-1, 1]) {
-      const e = X.mesh(G('eye', () => new TT.SphereGeometry(.042, 14, 10)), m.eye, sx * .1, .55, .255); e.scale.set(1, 1.2, .7); eyes.add(e);
-      const h = new TT.Mesh(G('shine', () => new TT.SphereGeometry(.013, 8, 6)), m.shine); h.position.set(sx * .1 + .012, .567, .283); eyes.add(h);
-      const bl = new TT.Mesh(G('blush', () => new TT.CircleGeometry(.045, 16)), m.blush); bl.position.set(sx * .175, .45, .238); bl.rotation.y = sx * .55; body.add(bl);
+      const e = X.mesh(G('eye', () => new TT.SphereGeometry(.042, 10, 7)), m.eye, sx * .1, .55, .255); e.scale.set(1, 1.2, .7); eyes.add(e);
+      const h = new TT.Mesh(G('shine', () => new TT.SphereGeometry(.013, 6, 4)), m.shine); h.position.set(sx * .1 + .012, .567, .283); eyes.add(h);
+      const bl = new TT.Mesh(G('blush', () => new TT.CircleGeometry(.045, 12)), m.blush); bl.position.set(sx * .175, .45, .238); bl.rotation.y = sx * .55; body.add(bl);
     }
     // ×_× eyes for a bonk (two crossed bars, shown instead of the eyes)
     const xx = new TT.Group(); xx.visible = false; body.add(xx);
     for (const sx of [-1, 1]) for (const a of [.8, -.8]) { const bar = new TT.Mesh(G('xbar', () => new TT.BoxGeometry(.075, .016, .012)), m.eye); bar.position.set(sx * .1, .55, .268); bar.rotation.z = a; xx.add(bar); }
     // paws resting on the rim of the hole
-    for (const sx of [-1, 1]) { const p = X.mesh(G('paw', () => new TT.SphereGeometry(.07, 14, 10)), m.paw, sx * .19, .1, .27); p.scale.set(1.15, .6, 1); body.add(p); }
+    for (const sx of [-1, 1]) { const p = X.mesh(G('paw', () => new TT.SphereGeometry(.07, 10, 7)), m.paw, sx * .19, .1, .27); p.scale.set(1.15, .6, 1); body.add(p); }
     // the helmet: a shiny dome with a brim and a little lamp; black, white, or split (left black, right white)
     const helm = new TT.Group(); helm.position.set(0, .62, -.01); body.add(helm);
-    const halfG = G('dome', () => new TT.SphereGeometry(.245, 24, 12, 0, Math.PI, 0, Math.PI / 2));
+    const halfG = G('dome', () => new TT.SphereGeometry(.245, 16, 8, 0, Math.PI, 0, Math.PI / 2));
     const hl = new TT.Mesh(halfG, m.hB), hr = new TT.Mesh(halfG, m.hW); hl.rotation.y = Math.PI / 2; hr.rotation.y = -Math.PI / 2;   // (two halves: −x and +x)
     hl.castShadow = hr.castShadow = true; helm.add(hl, hr);
-    const brimG = G('brim', () => { const t = new TT.TorusGeometry(.245, .03, 8, 32); t.rotateX(Math.PI / 2); return t; });
+    const brimG = G('brim', () => { const t = new TT.TorusGeometry(.245, .03, 6, 32); t.rotateX(Math.PI / 2); return t; });
     const brim = new TT.Mesh(brimG, m.hB); helm.add(brim);
-    const lamp = new TT.Mesh(G('lamp', () => new TT.CylinderGeometry(.045, .05, .03, 16)), m.lamp); lamp.rotation.x = Math.PI / 2 - .5; lamp.position.set(0, .12, .2); helm.add(lamp);
+    const lamp = new TT.Mesh(G('lamp', () => new TT.CylinderGeometry(.045, .05, .03, 12)), m.lamp); lamp.rotation.x = Math.PI / 2 - .5; lamp.position.set(0, .12, .2); helm.add(lamp);
     helm.scale.set(1, .82, 1);
     // dizzy stars over the head (the stun)
     const stars = new TT.Group(); stars.visible = false; stars.position.y = .95; sc.add(stars);
@@ -209,12 +201,12 @@
     const cap = own.hamCap || (own.hamCap = X.M({ color: 0xfff6e0, roughness: .4 }));
     const stick = own.hamStick || (own.hamStick = X.M({ color: 0xffd23a, roughness: .4 }));
     const L = 1.25;
-    const st = X.mesh(G('hst', () => new TT.CylinderGeometry(.05, .06, L, 12)), stick); st.rotation.x = Math.PI / 2; st.position.z = -L / 2; g.add(st);
+    const st = X.mesh(G('hst', () => new TT.CylinderGeometry(.05, .06, L, 10)), stick); st.rotation.x = Math.PI / 2; st.position.z = -L / 2; g.add(st);
     const hd = new TT.Group(); hd.position.z = -L; g.add(hd);
     // the bellows: a fat drum with ribs, white caps both ends (the head lies across the stick: along x)
-    const drum = X.mesh(G('hdr', () => { const pts = []; for (let i = 0; i <= 12; i++) { const y = -.26 + .52 * i / 12; pts.push(new TT.Vector2(.19 + (i % 2 ? -.025 : 0) + (i === 0 || i === 12 ? -.03 : 0), y)); } return new TT.LatheGeometry(pts, 24); }), head);
+    const drum = X.mesh(G('hdr', () => { const pts = []; for (let i = 0; i <= 12; i++) { const y = -.26 + .52 * i / 12; pts.push(new TT.Vector2(.19 + (i % 2 ? -.025 : 0) + (i === 0 || i === 12 ? -.03 : 0), y)); } return new TT.LatheGeometry(pts, 20); }), head);
     drum.rotation.z = Math.PI / 2; hd.add(drum);
-    for (const sx of [-1, 1]) { const cp = X.mesh(G('hcap', () => new TT.CylinderGeometry(.17, .17, .06, 24)), cap); cp.rotation.z = Math.PI / 2; cp.position.x = sx * .28; hd.add(cp); }
+    for (const sx of [-1, 1]) { const cp = X.mesh(G('hcap', () => new TT.CylinderGeometry(.17, .17, .06, 20)), cap); cp.rotation.z = Math.PI / 2; cp.position.x = sx * .28; hd.add(cp); }
     g.userData.head = hd; g.userData.L = L;
     return g;
   }
