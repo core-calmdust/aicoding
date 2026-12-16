@@ -2,9 +2,8 @@
    the SCC cartridge with the PSG every MSX has, the FM cartridge (OPLL and its rhythm section) with the PSG, and all
    fifteen channels at once. Electronica rather than game music (こあ 2026-12-16: as the Famicom's expansion demos, the
    line of Saitone, toriena, Aoki Takamasa), built from patterns more than melodies (CS.demoPat, js/core/demos-fc.js).
-     SCC + PSG   Copper Rain     chiptronica: SCC waves rewritten while a note sounds (a filter closing, a breathing
-                                 pad), the wave the bass and its ghost share (CH4/CH5 read one wave memory), PSG drums,
-                                 hats and blips.
+     SCC + PSG   Copper Rain     chiptronica: the project as こあ tuned it (2026-12-16), kept as saved data in
+                                 js/core/demo-copper.js (CS.DEMO_COPPER); this file opens a copy of it.
      FM + PSG    Velvet Signal   deep house: soft-EP stabs over three FM voices (the cartridge's own instrument, patch
                                  0), a flute shaped into a mallet, a round bass, the rhythm section;
                                  the PSG plays the stab's echo on its squares and a shaker.
@@ -22,7 +21,6 @@ function msxProject(title, chips, insts, song) {
   return { v: 1, av: 2, hw: 'msx', title, author: 'BIT8YTE', copyright: '', chips, insts, samples: [], songs: [song] };
 }
 // a delayed vibrato on the pitch macro (1/16 semitones, back to 0 each cycle)
-const vib = (wait, depth) => { const d = depth || 1, c = [2, 2, 1, -1, -2, -2, -2, -2, -1, 1, 2, 2].map(x => x * d); return M(Array(wait).fill(0).concat(c), wait); };
 // SCC waves: 32 samples of 0..255 (a signed byte + 128)
 const sn = x => Math.sin(2 * Math.PI * x);
 const nz = f => { let m = 0; for (let i = 0; i < 64; i++) m = Math.max(m, Math.abs(f(i / 64))); return x => f(x) / (m || 1); };
@@ -56,82 +54,6 @@ const PSG_DRUMS = () => [
   ['PSHK', { kind: 'ay', name: 'PSG shaker', layers: [Ly({ curve: 0.4, ay: 2, np: 2, vol: M([9, 12, 13, 11, 8, 4, 0]) })] }],
   ['PBLIP', { kind: 'ay', name: 'PSG blip', layers: [Ly({ curve: 0.4, ay: 1, vol: M([14, 13, 11, 9, 6, 0]), pit: M([0, 32, 32]) })] }],
 ];
-
-/* =====================================================================================================================
-   1. COPPER RAIN — the SCC cartridge with the PSG. Chiptronica, G minor, ≈ 129 BPM.
-   SCC1 the tiles: six chord tones in an order of seven over a rhythm of eleven, each note a resonant saw that closes to
-   a sine in ten frames (the accents open wider); SCC2 answers three 16ths later an octave up on a glass wave; SCC3 a
-   gate: the chord chopped in 16ths on four waves that breathe in a loop (in the middle part, mallets in dotted 8ths); SCC4 the bass, a
-   wave that darkens after its slap, SCC5 its ghost an octave up — the two play the one wave the chip gives them. PSG:
-   the kick and snare (tone and noise), hats on the second, blips on the third. At the build the tiles stutter and the bass pumps.
-   ===================================================================================================================== */
-function copperRain() {
-  const GLASS = [sw(x => sn(x) + 0.35 * sn(3 * x) + 0.2 * sn(5 * x)), sw(x => sn(x) + 0.15 * sn(3 * x)), sw(sn)];
-  const PAD = [0, 0.12, 0.25, 0.12].map(d => sw(x => sn(x) + 0.5 * sn(2 * x + d) + 0.3 * sn(3 * x + 2 * d) + 0.12 * sn(5 * x + 3 * d)));
-  const BELL = [sw(x => sn(x) + 0.3 * sn(2 * x) + 0.12 * sn(3 * x)), sw(x => sn(x) + 0.26 * sn(2 * x + 0.25) + 0.16 * sn(3 * x + 0.5))];   // a soft mallet (no metal)
-  const SLAP = [sw(x => 0.6 * (1 - 2 * x) + (x < 0.5 ? 0.6 : -0.6)), sw(x => sn(x) + 0.45 * sn(2 * x) + 0.25 * sn(3 * x)), sw(x => sn(x) + 0.18 * sn(2 * x))];
-  const { I, K } = eset([
-    ['TILE', { kind: 'sccwave', name: 'Tiles', layers: [
-      Ly({ name: 'Closed', vol: M([15, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILES, duty: M([4, 5, 6, 7, 8, 9]) }),
-      Ly({ from: 118, name: 'Open', vol: M([15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILES, duty: M([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) }),
-    ] }],
-    ['GLASS', { kind: 'sccwave', name: 'Glass', layers: [Ly({ vol: M([11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: GLASS, duty: M([0, 1, 2]) })] }],
-    ['PAD', { kind: 'sccwave', name: 'Gate', layers: [Ly({ vol: M([14, 13, 12, 10, 8, 5, 2, 0]), nw: PAD, duty: M([0, 1, 2, 3], 0) })] }],
-    ['BELL', { kind: 'sccwave', name: 'Mallet', layers: [Ly({ vol: M([14, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0]), nw: BELL, duty: M([0, 1], 0) })] }],
-    ['BASS', { kind: 'sccwave', name: 'Slap bass', layers: [
-      Ly({ name: 'Ghost', vol: M([10, 9, 8, 7, 6, 5, 4]), nw: SLAP, duty: M([1, 2]) }),
-      Ly({ from: 90, name: 'Slap', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 10]), nw: SLAP, duty: M([0, 0, 1, 1, 1, 2]) }),
-    ] }],
-    ...PSG_DRUMS(),
-  ]);
-  const S = Song({ name: 'copper', title: 'Copper Rain', t16: 7 });
-  const A = 'Gm9 | Gm9 | Ebmaj7 | Ebmaj7 | Cm9 | Cm9 | Dm7 | Dm7';
-  S.chords(`Gm9 | Gm9 | Gm9 | Gm9 | ${A} | Ebmaj7 | Ebmaj7 | F6 | F6 | Gm9 | Gm9 | Cm9 | Dm7 |
-    Ebmaj7 | Ebmaj7 | Cm9 | Dm7 | ${A} | Ebmaj7 | F6 | Gm9 | Gm9 | Gm9 | Gm9 | Gm9 | Gm9`);
-  const BARS = 40;
-  const tile = { tones: (b, h) => tones(S.chordAt(b, h), 67, 6), ord: [0, 3, 1, 4, 2, 5, 3], mask: 'x.xx.xx.x.x', vel: [112, 100, 116, 104, 124], i: K.TILE };
-  let t = pat(S, 'K1', 0, 20, Object.assign({}, tile, { fade: b => (b < 2 ? 0.85 : 1) }));
-  t = pat(S, 'K1', 20, 24, Object.assign({}, tile, t, { step: 2, mask: 'x.xxx.x', vel: [104, 96, 112, 92], fx: { rtg: 3 } }));
-  t = pat(S, 'K1', 24, 36, Object.assign({}, tile, t, { ord: [5, 2, 4, 1, 3, 0, 2], mask: 'x.xx.xx.x.xx.' }));
-  pat(S, 'K1', 36, BARS, Object.assign({}, tile, t, { fade: b => [0.9, 0.78, 0.66, 0.54][b - 36] }));
-  S.echo('K1', 'K2', 4, 20, 3, { vs: 0.85, tr: 12, i: K.GLASS });
-  S.echo('K1', 'K2', 24, 36, 3, { vs: 0.85, tr: 12, i: K.GLASS });
-  // SCC3 the gate: the chord's upper tones chopped in 16ths (a trance gate) on waves that breathe
-  const gate = { tones: (b, h) => tones(S.chordAt(b, h), 62, 4).slice(1), ord: [0, 1, 2, 1, 2, 0], mask: 'x.xx.xx.x.xx.x.x', vel: [112, 100, 108, 104, 118], i: K.PAD, l: [1] };
-  let gq = pat(S, 'K3', 0, 4, Object.assign({}, gate, { mask: 'x.......x.....x.', fade: b => 0.8 + 0.05 * b }));
-  gq = pat(S, 'K3', 4, 12, Object.assign({}, gate, gq));
-  // bells in dotted 8ths (3 against the bar's 16), in the middle part and the last
-  const bells = (a, b) => { for (let bar = a; bar < b; bar++) for (let j = 0; j < 15; j += 3) { const T = tones(S.chordAt(bar, j >= 8), 79, 4), n = bar * 5 + j / 3; S.add('K3', bar * 16 + j, { s: 0, l: 3, ps: [T[[3, 1, 2, 0, 2][n % 5] % 4]], v: [120, 102, 112][n % 3], slur: false, port: 0, gate: 1 }, { i: K.BELL }); } };
-  bells(12, 20);
-  gq = pat(S, 'K3', 20, 24, Object.assign({}, gate, gq, { mask: 'x.x.x.x.xxxxxxxx', vel: [104, 110, 116, 122] }));
-  bells(24, 32);
-  pat(S, 'K3', 32, BARS - 1, Object.assign({}, gate, gq, { mask: 'x.xx.xx.x.xx.xxx', fade: b => (b >= 36 ? 1 - 0.1 * (b - 35) : 1) }));
-  // the bass and its ghost (one wave)
-  const bA = 'R/3! . /1 O/2? R/2! . /2 R/2 F/2? O/2?', bB = 'R/3! . /1 O/2? R/2! . /2 R/1 R/1? B/2? N/2';
-  const gA = '. /2 O/1 . /5 O/1 . /3 O/1 . /3', gB = '. /2 O/1 . /5 O/1 . /1 O/1 . /5';
-  for (const [a, b] of [[4, 20], [24, 36]]) for (let bar = a; bar < b; bar++) {
-    S.line('K4', bar, bar % 2 ? bB : bA, { i: K.BASS, v: 112, acc: 124, soft: 76, lo: 31 });
-    if (bar >= 12) S.line('K5', bar, bar % 2 ? gB : gA, { i: K.BASS, v: 100, lo: 43 });
-  }
-  for (let b = 20; b < 24; b++) S.line('K4', b, b === 23 ? 'R/1! O/1 R/1 O/1 R/1! O/1 R/1 O/1 R/1! R/1 R/1 R/1 R/1! R/1 R/1 R/1' : 'R/2! O/2? R/2 O/2? R/2! O/2? R/2 O/2?', { i: K.BASS, v: 108, acc: 122, soft: 84, lo: 31 });
-  S.line('K4', 36, 'R/3! . /13', { i: K.BASS, v: 116, lo: 31 });
-  // PSG: the kick and snare (A), hats and shakers (B), blips (C)
-  const D = { K: [K.PKICK, 36, 124], k: [K.PKICK, 36, 96], S: [K.PSNARE, 60, 120], s: [K.PSNARE, 60, 72] };
-  const H = { h: [K.PHAT, 60, 88], H: [K.PHAT, 60, 116], O: [K.POHAT, 60, 108], s: [K.PSHK, 60, 96] };
-  const brk = ['K.....K.S..K..S.', 'K.K...K.S.....Sk', 'K.....KKS..K.S..', 'K.K..K..S.K.SsSS'];
-  const hat = ['h.hsh.hsh.hsh.hO', 'hhhsh.hsh.hsh.hs', 'h.hsh.hsh.hsh.hO', 'hshsh.Hsh.hsHhHH'];
-  ['', '', '', 'K.......K...K.KK'].forEach((g, j) => g && S.drums('A1', j, g, D));
-  ['s.s.s.s.s.s.s.s.', 's.s.s.s.s.s.s.s.', 'h.hsh.hsh.hsh.hs', 'h.hsh.hsh.hsHhHH'].forEach((g, j) => S.drums('A2', j, g, H));
-  for (const [a, b] of [[4, 20], [24, 36]]) for (let bar = a; bar < b; bar++) { S.drums('A1', bar, brk[bar % 4], D); S.drums('A2', bar, hat[bar % 4], H); }
-  ['s.......s.......', 's.......s...s...', 's...s...s...s...', 's.s.s.s.ssssHHHH'].forEach((g, j) => S.drums('A2', 20 + j, g, H));
-  S.drums('A1', 23, '........K...KKKK', D);
-  ['K.....K.S.......', 'K.......', 'K...............', ''].forEach((g, j) => g && S.drums('A1', 36 + j, g.padEnd(16, '.'), D));
-  ['h.hsh.hsh.hsh.hs', 'h.hsh.hs........', 's.......s.......', 's...............'].forEach((g, j) => S.drums('A2', 36 + j, g, H));
-  pat(S, 'A3', 12, 20, { tones: (b, h) => tones(S.chordAt(b, h), 86, 4), ord: [3, 1, 2, 0], mask: 'x....x..x..', vel: [104, 88, 96], i: K.PBLIP, l: [1] });
-  pat(S, 'A3', 24, 36, { tones: (b, h) => tones(S.chordAt(b, h), 86, 4), ord: [0, 2, 3, 1, 3], mask: 'x...x..x....x..', vel: [108, 90, 100, 86], i: K.PBLIP, l: [1] });
-  S.done(BARS, 4, [[0, 'Drizzle', 4], [4, 'Tiles', 0], [12, 'Mallets', 5], [20, 'Build', 6], [24, 'Copper', 1], [36, 'Dry', 3]]);
-  return msxProject('Copper Rain', { SCC: true, OPLL: false }, I, S.s);
-}
 
 /* =====================================================================================================================
    2. VELVET SIGNAL — the FM cartridge with the PSG. Deep house, F minor, swung ≈ 120 BPM.
@@ -279,7 +201,7 @@ function lumenArray() {
 
 CS.DEMOS = CS.DEMOS || {};
 CS.DEMOS.msx = [
-  { id: 'copper', title: 'Copper Rain', genre: 'chiptronica', key: 'Gm', chip: 'SCC + PSG', make: copperRain },
+  { id: 'copper', title: 'Copper Rain', genre: 'chiptronica', key: 'Gm', chip: 'SCC + PSG', make: () => JSON.parse(JSON.stringify(CS.DEMO_COPPER)) },
   { id: 'velvet', title: 'Velvet Signal', genre: 'deephouse', key: 'Fm', chip: 'FM + PSG', make: velvetSignal },
   { id: 'lumen', title: 'Lumen Array', genre: 'dnb', key: 'Dm', chip: 'PSG + SCC + FM', make: lumenArray },
 ];
