@@ -142,6 +142,9 @@ StageLoad:
   sta hdr
   lda f:STAGES+1,x
   sta hdr+1
+  ldy #49                    ; the flags now: the layers below read them (CourseLoad sets them again)
+  lda [hdr],y
+  sta st_flags
   ; palettes (BG: CGRAM 0-127)
   ldy #12
   jsr HdrPtr
@@ -281,7 +284,14 @@ StageLoad:
   sta ll_row0,x
   lda #20
   sta ll_nrows,x
-  lda #1
+  lda st_flags               ; (flag 128: the far strip from its top, map rows 4-31 = strip rows 0-27, no sky: pack.js fullFar)
+  and #128
+  beq :+
+  lda #4                     ; (rows 0-3 are the HUD's)
+  sta ll_row0,x
+  lda #28
+  sta ll_nrows,x
+: lda #1
   sta ll_cyc,x
   lda #LUT2
   sta ll_lut,x
@@ -310,7 +320,12 @@ StageLoad:
   stz ll_row0,x
   lda #12
   sta ll_nrows,x
-  stz ll_cyc,x
+  lda st_flags               ; (flag 128: no sky; its blank columns kept to rows 0-3, off the far's 4-31)
+  and #128
+  beq :+
+  lda #4
+  sta ll_nrows,x
+: stz ll_cyc,x
   lda #LUT2                  ; (the far strip's: they share BG3's tiles)
   sta ll_lut,x
   lda #REF0+$1000

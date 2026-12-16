@@ -47,6 +47,7 @@ function small() {
   // the BIG JUMP sign's running lights (game.js; the world has them all dark): a marquee bulb (2 × 1 of '7') and the
   // lit chevron (5 × 8 of 'l': two strokes of 2 meeting at the right)
   add('bulb', tile((x, y) => y === 0 && x < 2 ? idx7('7') : 0));
+  add('dotlw', tile((x, y) => y === 0 && x < 2 ? idx7('l') : 0));   // (the wheels' sparks at age 2)
   add('chev', tile((x, y) => { const d = y < 4 ? y : 7 - y; return x >= d && x < d + 2 ? idx7('l') : 0; }));
   return { tiles, names, maps };
 }
