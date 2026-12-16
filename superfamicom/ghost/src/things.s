@@ -1043,7 +1043,7 @@ AddScoreAt:
   lda sp_k
   jmp PopAdd
 
-; the extra lives: 20000, 100000, then every 100000 (BCD)
+; the extra lives: 50000, 250000, 500000, 750000, 1000000, then no more (game.js EXT1 / EXTN / EXTLAST; BCD)
 LifeCheck:
   .a16
   lda score+2
@@ -1054,11 +1054,16 @@ LifeCheck:
   cmp next_life
   bcc @r
 @y: inc lives
-  lda #$0020                 ; 200000, 400000 …
+  lda #$0025                 ; 250000 → 500000 → 750000 → 1000000
   ldy next_life+2
   cpy #$0005
   bne :+
-  lda #$0015                 ; 50000 → 200000
+  lda #$0020                 ; 50000 → 250000
+: cpy #$0100
+  bcc :+
+  lda #$9999                 ; (the last: never again)
+  sta next_life+2
+  lda #0
 : sed
   clc
   adc next_life+2

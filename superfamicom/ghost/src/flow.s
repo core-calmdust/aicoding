@@ -26,6 +26,7 @@ next_life: .res 4         ; BCD
 it_got: .res MAX_ITEMS
 d_vy: .res 2              ; dying: the cart's flight (8.8)
 it_i0: .res 2             ; the first item not left behind
+cont: .res 2              ; continues left (contStock: 1 until plays are kept)
 .segment "CODE"
 
 GameStart:
@@ -42,6 +43,11 @@ GameStart:
   sta round
   lda #3
   sta lives
+  lda #1
+  sta cont
+  lda #0
+  sta f:sc_on
+  sta f:sc_rd
   stz score
   stz score+2
   lda #$0000                 ; the high score (BCD) until the table is kept
@@ -64,16 +70,29 @@ GameStart:
   lda mode
   asl
   tax
+  VMARK 0
   jsr (.loword(MODES),x)
+  VMARK 1
   jsl CardStep
   ; the picture
   jsr PopStep
   jsr FxStep
+  VMARK 2
   jsl StageScroll
+  VMARK 3
   jsl OamBegin
   jsl CardDraw               ; (first: in front of all)
   jsl TallyDraw
   jsr HudSprites
+  VMARK 4
+  jsl SceneDraw
+  VMARK 5
+  lda f:sc_on                ; CONTINUE?: the scene's sprites only (it has its own cart, and the tiles of the rest)
+  beq :+
+  jsl BeamBuild
+  VMARK 6
+  jmp @hud
+:
   lda card_on                ; a card borrows the pops' font and the ghosts' tiles and palettes (the tally too)
   bne :+
   lda #56
@@ -100,9 +119,12 @@ GameStart:
   bne :+
   jsr CpDraw
   jsr LampDraw
-: jsl HudUpdate
+: 
+@hud: jsl HudUpdate
+  VMARK 7
   jsl TallyPrio
   jsl OamEnd
+  VMARK 8
   jsl CardTick
   inc frame
   jsl WaitFrame
@@ -118,7 +140,7 @@ GameStart:
   jmp @loop
 : stz next_st
   jmp @stage
-MODES: .word .loword(StepIntro), .loword(StepPlay), .loword(StepDying), .loword(StepClear), .loword(StepOver)
+MODES: .word .loword(StepIntro), .loword(StepPlay), .loword(StepDying), .loword(StepClear), .loword(StepOver), .loword(StepCont)
 
 .segment "BSS"
 next_st: .res 2
@@ -506,11 +528,22 @@ StepDying:
   inx
   cpx #MAXG*2
   bne @g
-  lda mt
+  lda lives                  ; the last miss with a continue left: CONTINUE?'s set-up in its last frames
+  cmp #1
+  bne :+
+  lda cont
+  beq :+
+  jsl ScPrep
+:   lda mt
   cmp #150
   bcc @d
   dec lives
   bne :+
+  lda cont                   ; CONTINUE? (scene.s)
+  beq @over
+  jsl SceneStart
+  rts
+@over:
   lda #M_OVER
   sta mode
   stz mt
@@ -540,4 +573,51 @@ StepClear:
 
 StepOver:
   .a16
+  rts
+
+; ---- CONTINUE? (stepContinue; the scene in scene.s): YES → lives 3, score 0, the last checkpoint; NO → the end ----
+StepCont:
+  .a16
+  jsl SceneStep
+  lda f:sc_exit
+  bne :+
+  rts
+: cmp #1
+  beq @yes
+  lda #M_OVER
+  sta mode
+  stz mt
+  rts
+@yes:
+  lda #0
+  sta f:sc_on
+  dec cont
+  lda #3
+  sta lives
+  stz score
+  stz score+2
+  lda #$0000
+  sta next_life
+  lda #$0005
+  sta next_life+2
+  ; the scene took tiles, slots and colours: the stage again, as it was (the checkpoint, the items got)
+  jsl ScreenOff
+  lda stage
+  jsl StageLoad
+  jsl SprLoad
+  jsl GhostLoad
+  jsl ThingsLoad
+  jsl HudInit
+  jsr SpawnAt
+  lda #M_INTRO
+  sta mode
+  lda #60
+  sta mt
+  jsl StageScrollNow
+  jsl ObjBackup
+  lda stage
+  asl
+  ora #1
+  jsl CardStart
+  jsl ScreenOn
   rts

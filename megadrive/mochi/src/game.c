@@ -30,7 +30,7 @@ u16 rnd16(void) { return (u16)(rnd32(&S.seed) >> 8); }
 #define DIP_CONT_USE() (S.cont--)
 #endif
 /* ---- helpers ---- */
-static s32 spd(void) { if (S.gm == GM_EASY) return DIP_PACE(184); { s32 v = 256 + (S.round - 1) * 72; return DIP_PACE(v > 538 ? 538 : v); } }
+static s32 spd(void) { if (S.gm == GM_EASY) return DIP_PACE(184); { s32 v = S.round <= 5 ? 256 + (S.round - 1) * 72 : 538 + (S.round - 5) * 13; return DIP_PACE(v > 666 ? 666 : v); } }   /* from round 6 +0.05 a round to 2.6 (こあ 2026-12-16) */
 static s32 oniHaste(void) { return DIP_PACE(S.gm == GM_EASY ? 205 : 256 + (S.round - 1) * 51); }
 s16 powT(void) { return S.gm == GM_EASY ? POW_T * 3 / 2 : POW_T; }
 static s16 hasted(s32 n) { return (s16)((n * 256 + oniHaste() / 2) / oniHaste()); }
@@ -57,7 +57,7 @@ static void pop(s32 x, s32 y, const char *s, u8 col, s16 t) {
 static void add_score(u32 n, s32 x, s32 y, u8 col) {
   S.score += n;
   if (x != -1) { char b[8]; utoa(n, b, 1); pop(x, y, b, col, 50); }
-  if (S.score >= DIP_EXT(S.nextLife)) { S.lives++; S.nextLife += S.nextLife == 20000 ? 30000 : S.nextLife == 50000 ? 40000 : 50000; snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
+  if (S.score >= DIP_EXT(S.nextLife)) { S.lives++; S.nextLife = S.nextLife >= 190000 ? 1000000000UL : S.nextLife + (S.nextLife == 20000 ? 30000 : S.nextLife == 50000 ? 40000 : 50000);   /* five at most (こあ 2026-12-16) */ snd_sfx(SFX_ONEUP); pop(FX(160), FX(120), "1UP!", 1, 80); }
 }
 static u8 fx_hint;   /* where the last free slot was: bursts (sparkles, puffs) take the slots after it without rescanning */
 u8 fx_hi;   /* the slots past this are all free: step_fx and draw_fx stop there */

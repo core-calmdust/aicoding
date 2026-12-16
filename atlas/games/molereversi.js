@@ -29,6 +29,23 @@
     how: ['あそびかた', 'How to play', '玩法', '玩法', '하는 법', 'Cómo jugar', 'Comment jouer', 'Como jogar', 'So spielst du', 'Как играть', 'Nasıl oynanır', 'Cara bermain', 'कैसे खेलें', 'طريقة اللعب'],
     ok: ['はじめる', 'Start', '开始', '開始', '시작', 'Empezar', 'Jouer', 'Começar', 'Los', 'Начать', 'Başla', 'Mulai', 'शुरू करें', 'ابدأ'],
     never: ['もう表示しない', 'Don’t show again', '不再显示', '不再顯示', '다시 보지 않기', 'No volver a mostrar', 'Ne plus afficher', 'Não mostrar de novo', 'Nicht mehr zeigen', 'Больше не показывать', 'Bir daha gösterme', 'Jangan tampilkan lagi', 'फिर न दिखाएँ', 'لا تعرض مجددًا'],
+    // the boards and the オプション (2026-12-16 ユーザー「1、2、で、3はルール違いになったりすると面白いかも」)
+    gold: ['金のモグラ！もう1回叩ける', 'A gold mole! Whack once more', '金鼹鼠！还能再敲一次', '金鼴鼠！還能再敲一次', '황금 두더지! 한 번 더 칠 수 있다', '¡Topo de oro! Golpea otra vez', 'Taupe dorée ! Encore un coup', 'Toupeira dourada! Mais um golpe', 'Goldmaulwurf! Noch ein Schlag', 'Золотой крот! Ещё один удар', 'Altın köstebek! Bir vuruş daha', 'Tikus emas! Pukul sekali lagi', 'सुनहरा छछूंदर! एक वार और', 'خُلد ذهبي! ضربة أخرى'],
+    goldAi: ['AIが金のモグラを取った！', 'The AI got the gold mole!', 'AI抢到了金鼹鼠！', 'AI搶到了金鼴鼠！', 'AI가 황금 두더지를 잡았다!', '¡La IA atrapó el topo de oro!', 'L’IA a eu la taupe dorée !', 'A IA pegou a toupeira dourada!', 'Die KI hat den Goldmaulwurf!', 'ИИ взял золотого крота!', 'YZ altın köstebeği kaptı!', 'AI dapat tikus emas!', 'AI ने सुनहरा छछूंदर ले लिया!', 'أخذ الذكاء الخُلد الذهبي!'],
+    bpSub: ['盤ごとにルールが少しちがうよ', 'Each board bends the rules a little', '每个棋盘的规则都略有不同', '每個棋盤的規則都略有不同', '보드마다 규칙이 조금씩 달라', 'Cada tablero cambia un poco las reglas', 'Chaque plateau change un peu les règles', 'Cada tabuleiro muda um pouco as regras', 'Jedes Brett ändert die Regeln ein wenig', 'На каждом поле правила чуть другие', 'Her tahtada kurallar biraz farklı', 'Tiap papan aturannya sedikit beda', 'हर बोर्ड पर नियम थोड़े अलग हैं', 'لكل لوحة قواعد مختلفة قليلًا'],
+    dLawn: ['ふつうのルール', 'The plain rules', '标准规则', '標準規則', '기본 규칙', 'Las reglas de siempre', 'Les règles de base', 'As regras normais', 'Die normalen Regeln', 'Обычные правила', 'Normal kurallar', 'Aturan biasa', 'सामान्य नियम', 'القواعد العادية'],
+    dFair: ['ときどき金のモグラ。早い者勝ちで、叩くとその波にもう1回叩ける', 'Now and then a gold mole: first to whack it gets one more whack that wave', '不时出现金鼹鼠：先敲到的人这一波还能再敲一次', '不時出現金鼴鼠：先敲到的人這一波還能再敲一次', '가끔 황금 두더지: 먼저 친 쪽은 그 웨이브에 한 번 더', 'A veces un topo de oro: quien lo golpea primero tiene otro golpe en la oleada', 'Parfois une taupe dorée : la première à la taper a un coup de plus dans la vague', 'Às vezes uma toupeira dourada: quem martelar primeiro ganha mais um golpe na onda', 'Ab und zu ein Goldmaulwurf: Wer ihn zuerst trifft, hat in der Welle noch einen Schlag', 'Иногда золотой крот: кто ударит первым, бьёт в волне ещё раз', 'Arada altın köstebek: ilk vuran o dalgada bir kez daha vurur', 'Kadang tikus emas: yang pertama memukulnya dapat satu pukulan lagi di gelombang itu', 'कभी-कभी सुनहरा छछूंदर: पहले ठोकने वाले को उस लहर में एक वार और', 'أحيانًا خُلد ذهبي: من يضربه أولًا يحصل على ضربة أخرى في الموجة'],
+    dFarm: ['カカシのマスには石が置けず、並びもそこで止まる', 'Scarecrows hold squares: no disc goes there, and a line stops at them', '稻草人占着格子：那里不能落子，连线也在那里中断', '稻草人佔著格子：那裡不能落子，連線也在那裡中斷', '허수아비 칸에는 돌을 못 두고, 줄도 거기서 끊긴다', 'Los espantapájaros ocupan casillas: ahí no va ficha y las líneas se cortan', 'Des épouvantails gardent des cases : on n’y pose rien et les lignes s’y arrêtent', 'Espantalhos ocupam casas: ali não entra peça e as linhas param neles', 'Vogelscheuchen besetzen Felder: Dort kommt kein Stein hin, Reihen enden dort', 'Пугала занимают клетки: туда не ставят фишку, линии на них обрываются', 'Korkuluklar kare tutar: oraya taş konmaz, sıra orada kesilir', 'Orang-orangan sawah menempati petak: tak bisa diisi, garis berhenti di sana', 'बिजूके खाने घेरते हैं: वहाँ गोटी नहीं लगती और लाइन वहीं रुकती है', 'الفزّاعات تحتل خانات: لا يوضع فيها حجر ويتوقف الخط عندها'],
+    oSpeed: ['速さ', 'Speed', '速度', '速度', '속도', 'Velocidad', 'Vitesse', 'Velocidade', 'Tempo', 'Скорость', 'Hız', 'Kecepatan', 'रफ़्तार', 'السرعة'],
+    sSlow: ['ゆっくり', 'Slow', '慢', '慢', '느리게', 'Lenta', 'Lente', 'Lenta', 'Langsam', 'Медленно', 'Yavaş', 'Lambat', 'धीमी', 'بطيئة'],
+    sNorm: ['ふつう', 'Normal', '普通', '普通', '보통', 'Normal', 'Normale', 'Normal', 'Normal', 'Обычно', 'Normal', 'Normal', 'सामान्य', 'عادية'],
+    sFast: ['速い', 'Fast', '快', '快', '빠르게', 'Rápida', 'Rapide', 'Rápida', 'Schnell', 'Быстро', 'Hızlı', 'Cepat', 'तेज़', 'سريعة'],
+    dSlow: ['波は3.4秒ごと、モグラは2.4秒出ている', 'A wave every 3.4 s; moles stay up 2.4 s', '每3.4秒一波，鼹鼠停留2.4秒', '每3.4秒一波，鼴鼠停留2.4秒', '3.4초마다 웨이브, 두더지는 2.4초', 'Una oleada cada 3,4 s; los topos duran 2,4 s', 'Une vague toutes les 3,4 s ; taupes 2,4 s', 'Uma onda a cada 3,4 s; toupeiras ficam 2,4 s', 'Alle 3,4 s eine Welle, Maulwürfe 2,4 s oben', 'Волна каждые 3,4 с, кроты 2,4 с', '3,4 sn’de bir dalga, köstebek 2,4 sn', 'Gelombang tiap 3,4 dtk, tikus 2,4 dtk', 'हर 3.4 सेकंड लहर, छछूंदर 2.4 सेकंड', 'موجة كل 3.4 ث، والخُلد 2.4 ث'],
+    dNorm: ['波は2.6秒ごと、モグラは1.8秒出ている', 'A wave every 2.6 s; moles stay up 1.8 s', '每2.6秒一波，鼹鼠停留1.8秒', '每2.6秒一波，鼴鼠停留1.8秒', '2.6초마다 웨이브, 두더지는 1.8초', 'Una oleada cada 2,6 s; los topos duran 1,8 s', 'Une vague toutes les 2,6 s ; taupes 1,8 s', 'Uma onda a cada 2,6 s; toupeiras ficam 1,8 s', 'Alle 2,6 s eine Welle, Maulwürfe 1,8 s oben', 'Волна каждые 2,6 с, кроты 1,8 с', '2,6 sn’de bir dalga, köstebek 1,8 sn', 'Gelombang tiap 2,6 dtk, tikus 1,8 dtk', 'हर 2.6 सेकंड लहर, छछूंदर 1.8 सेकंड', 'موجة كل 2.6 ث، والخُلد 1.8 ث'],
+    dFast: ['波は2秒ごと、モグラは1.4秒出ている', 'A wave every 2 s; moles stay up 1.4 s', '每2秒一波，鼹鼠停留1.4秒', '每2秒一波，鼴鼠停留1.4秒', '2초마다 웨이브, 두더지는 1.4초', 'Una oleada cada 2 s; los topos duran 1,4 s', 'Une vague toutes les 2 s ; taupes 1,4 s', 'Uma onda a cada 2 s; toupeiras ficam 1,4 s', 'Alle 2 s eine Welle, Maulwürfe 1,4 s oben', 'Волна каждые 2 с, кроты 1,4 с', '2 sn’de bir dalga, köstebek 1,4 sn', 'Gelombang tiap 2 dtk, tikus 1,4 dtk', 'हर 2 सेकंड लहर, छछूंदर 1.4 सेकंड', 'موجة كل 2 ث، والخُلد 1.4 ث'],
+    oSize: ['盤の大きさ', 'Board size', '棋盘大小', '棋盤大小', '보드 크기', 'Tamaño del tablero', 'Taille du plateau', 'Tamanho do tabuleiro', 'Brettgröße', 'Размер поля', 'Tahta boyutu', 'Ukuran papan', 'बोर्ड का आकार', 'حجم اللوحة'],
+    d8: ['いつものリバーシの盤', 'The usual reversi board', '常规的黑白棋棋盘', '常規的黑白棋棋盤', '일반 리버시 판', 'El tablero de reversi de siempre', 'Le plateau de reversi habituel', 'O tabuleiro de reversi de sempre', 'Das übliche Reversi-Brett', 'Обычное поле реверси', 'Bildik reversi tahtası', 'Papan reversi biasa', 'आम रिवर्सी बोर्ड', 'لوحة الريفرسي المعتادة'],
+    d6: ['すぐ終わる小さな盤（約半分の時間）', 'A small board for a quick game (about half the time)', '很快结束的小棋盘（约一半时间）', '很快結束的小棋盤（約一半時間）', '금방 끝나는 작은 판(약 절반 시간)', 'Tablero pequeño para una partida rápida (la mitad de tiempo)', 'Petit plateau pour une partie rapide (moitié moins longue)', 'Tabuleiro pequeno para uma partida rápida (metade do tempo)', 'Kleines Brett für ein schnelles Spiel (halb so lang)', 'Маленькое поле для быстрой партии (вдвое короче)', 'Hızlı oyun için küçük tahta (yarı süre)', 'Papan kecil untuk main cepat (sekitar separuh waktu)', 'जल्दी ख़त्म होने वाला छोटा बोर्ड (लगभग आधा समय)', 'لوحة صغيرة لمباراة سريعة (نحو نصف الوقت)'],
   };
   // the how-to card (2026-12-16 [こあ]「グラフィカルに読みやすく」): four picture cards, each [a short headline, one line under it] —
   // [black helmet = yours, the other colour, the split helmet, one whack per wave]; the pictures are drawn in showHow
@@ -93,6 +110,7 @@
       put: () => at((a, t) => { tone(a, t, 260, 110, .09, .2); noise(a, t, .035, .45, 2600, 1.3); }),
       flip: i => at((a, t) => { const k = Math.pow(1.06, Math.min(i, 14)); noise(a, t, .025, .26, 4200 * k, 2); tone(a, t, 900 * k, 600 * k, .05, .045, 'triangle'); }),
       dizzy: () => at((a, t) => { for (let i = 0; i < 4; i++) tone(a, t + i * .09, i % 2 ? 1320 : 1760, 0, .08, .05, 'triangle'); }),
+      gold: () => at((a, t) => { [1319, 1568, 2093, 2637].forEach((f, i) => tone(a, t + i * .06, f, 0, .22, .06, 'triangle')); }),
       lock: () => at((a, t) => { tone(a, t, 620, 0, .06, .06, 'square'); tone(a, t + .07, 460, 0, .09, .05, 'square'); }),
       beep: hi => at((a, t) => { tone(a, t, hi ? 1320 : 660, 0, hi ? .32 : .15, .09, 'square'); }),
       win: () => at((a, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(a, t + i * .09, f, 0, .26, .08, 'triangle')); }),
@@ -126,27 +144,50 @@
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, E = window.MoleEngine, lang = ctx.lang, MD = T3.MODELS.molereversi;
-    const board = MD(true); T3.show('molereversi', board);
-    const SZ = board.userData.S, FY = board.userData.FY, cell = board.userData.cell, CW = SZ / 8;
     const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = 1, AIC = 2;
     const rated = ctx.mode === 'rated';
     // ctx.tour (the rules course, atlas/rules/molereversi.js): no spawner, no AI, no countdown — the course puts the moles
     // itself (api.tour) and hears every whack (tour.onHit(colour, sq, result))
     const TOUR = ctx.tour || null;
-    const port = () => innerHeight > innerWidth * 1.1;
+    // the board and the オプション (2026-12-16 ユーザー「1、2、で、3はルール違いになったりすると面白いかも」): picked at the start
+    // (atlas/games/boardpick.js). Each board bends the rules a little — 芝の庭 the plain rules, 夜の遊園地 gold moles (engine GOLD),
+    // 畑 scarecrows (engine crows); 速さ = the waves' pace (engine SPEEDS), 盤の大きさ 8×8 or 6×6 (engine size). レート戦 and the
+    // rules course: always the lawn, 8×8, the usual pace. A saved game keeps all of them (the snap's look, rule and board)
+    const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
+    const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR;
+    const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    let look = fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
+    let speed = fixed ? 'normal' : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
+    let size = fixed ? 8 : pref('atlas-molereversi-size', '8') === '6' ? 6 : 8;
+    const ruleOf = () => Object.assign({}, E.SPEEDS[speed] || {}, look === 'fair' ? { GOLD: .3 } : {});
+    const crowsOf = () => look === 'farm' ? (size === 6 ? 1 : 2) : 0;
+    const blockOf = G => { const on = MD.lay(G.size).on, a = []; for (let s = 0; s < 64; s++) if (G.board[s] === 3 && on(s)) a.push(s); return a; };
+    const port = () => innerHeight > innerWidth * 1.1;   // (baseFit reads SZ: the 6×6 board is framed closer)
     const baseFit = () => port() ? { w: SZ + 1.5, d: SZ + 1.9, y: FY, pitch: 1.3 } : { w: SZ + 2.6, d: SZ + 2.4, y: FY, pitch: 1.12 };
-    if (T3.fit) T3.fit(baseFit());
     const onResize = () => { if (T3.fit) T3.fit(baseFit()); };
     addEventListener('resize', onResize);
     const kick = ms => { if (T3.kick) T3.kick(ms || 150); };
     const timers = []; const later = (f, ms) => timers.push(setTimeout(() => { if (!stopped) f(); }, ms));
 
     // the game (a saved one goes on from its board and hits)
-    const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
     const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
-    let G = RS ? E.restore(RS) : E.create({ rule: TOUR ? STILL : undefined });
+    let G = RS ? E.restore(RS) : E.create({ rule: TOUR ? STILL : ruleOf(), size, crows: crowsOf() });
+    if (RS) size = G.size;
     if (TOUR) G.nextSpawn = 1e12;
     let AI = TOUR ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
+    // the board: the model's own parts are swapped in place when the board, its size or its scarecrows change (the discs, the
+    // moles and the hammers stay on the group)
+    const board = MD(true, { look, n: G.size, block: blockOf(G) }); T3.show('molereversi', board);
+    let modelKids = new Set(board.children), U = board.userData;
+    const FY = U.FY;
+    let SZ = U.S, cell = U.cell, CW = SZ / U.n;
+    if (T3.fit) T3.fit(baseFit());
+    function swapModel() {
+      const nb = MD(true, { look, n: G.size, block: blockOf(G) });
+      modelKids.forEach(c => board.remove(c)); modelKids = new Set(nb.children); [...nb.children].forEach(c => board.add(c));
+      board.userData = U = nb.userData; SZ = U.S; cell = U.cell; CW = SZ / U.n;
+      if (T3.fit) T3.fit(baseFit()); kick(400);
+    }
     let stopped = false, over = false, phase = TOUR ? 'play' : 'intro', raf = 0, last = 0, ended = false;
 
     /* ---------- CSS: HUD extras, toasts, the how-to card, the countdown ---------- */
@@ -273,21 +314,22 @@
       anim(340, k => { if (from == null) from = d.inner.rotation.x; const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; d.inner.rotation.x = from + (to - from) * e; d.outer.position.y = FY + DH + Math.sin(k * Math.PI) * .6; }, null, delay);
       later(() => SND.flip(i), delay + 170);
     }
-    function rebuild() { Object.keys(discs).forEach(k => { board.remove(discs[k].outer); delete discs[k]; }); for (let s = 0; s < 64; s++) if (G.board[s]) makeDisc(s, G.board[s]); }
+    function rebuild() { Object.keys(discs).forEach(k => { board.remove(discs[k].outer); delete discs[k]; }); for (let s = 0; s < 64; s++) if (G.board[s] === 1 || G.board[s] === 2) makeDisc(s, G.board[s]); }
     rebuild();
 
     /* ---------- moles (one mesh per engine mole, from a small pool) ---------- */
     const pool = [], vis = new Map();
     function getMole() { const g = pool.pop() || MD.mole(); g.visible = true; board.add(g); return g; }
-    function freeMole(g) { g.visible = false; board.remove(g); g.userData.face(''); g.scale.set(1, 1, 1); g.userData.body.scale.set(1, 1, 1); g.userData.body.rotation.set(0, 0, 0); pool.push(g); }
+    function freeMole(g) { g.visible = false; board.remove(g); g.userData.face(''); if (g.userData.gold) g.userData.gold(false); g.scale.set(1, 1, 1); g.userData.body.scale.set(1, 1, 1); g.userData.body.rotation.set(0, 0, 0); pool.push(g); }
     const outBack = k => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
     function moleFrame(now) {
       const t = G.t, live = new Set();
       for (const m of G.moles) {
         live.add(m.id);
         let v = vis.get(m.id);
-        if (!v) { if (m.gone) continue; v = { g: getMole(), y: MD.DOWN, k: m.k, gone: null, gy: 0 }; v.g.userData.helmet(m.k); const [x, z] = pos(m.sq); v.g.position.set(x, FY + MD.DOWN, z); v.g.rotation.y = (Math.random() - .5) * .5; vis.set(m.id, v); v.seed = Math.random() * 10; }
+        if (!v) { if (m.gone) continue; v = { g: getMole(), y: MD.DOWN, k: m.k, gone: null, gy: 0 }; if (v.g.userData.gold) v.g.userData.gold(!!m.gold); v.g.userData.helmet(m.k); const [x, z] = pos(m.sq); v.g.position.set(x, FY + MD.DOWN, z); v.g.rotation.y = (Math.random() - .5) * .5; vis.set(m.id, v); v.seed = Math.random() * 10; }
         const g = v.g, body = g.userData.body, age = t - m.t0;
+        if (m.gold && g.userData.goldSpin) g.userData.goldSpin(now / 1000);
         if (!m.gone && v.k !== m.k) { v.k = m.k; g.userData.helmet(m.k); }   // (a half mole that only one side can still play)
         if (m.gone && !v.gone) { v.gone = m.gone; v.gy = v.y; v.gt = t; if (m.gone === 'hit') g.userData.face('bonk'); else if (m.gone === 'bonk') g.userData.face('dizzy'); }
         let y;
@@ -362,6 +404,7 @@
         dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i));
         if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
         if (!G.R.WAVE && c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
+        if (r.gold) { later(() => SND.gold(), 150); toast(tr(c === HUM ? 'gold' : 'goldAi', lang), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
       } else if (r.r === 'stun') {
         swing(sq, c === AIC, () => { SND.piko(c === AIC); if (!G.R.WAVE) later(() => SND.dizzy(), 60); else SND.duck(); });
         if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
@@ -384,9 +427,9 @@
       for (const m of G.moles) { if (m.gone || !E.hittable(G, m)) continue; const [x, z] = pos(m.sq); for (const hy of [.3, .55]) { const p = pr(x, z, FY + hy), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = m; } } }
       if (best && bd <= rad) { applyHit(HUM, best.sq); return; }
       const p = T3.pick(e, FY); if (!p) return;
-      const c = Math.floor((p.x + SZ / 2) / CW), r = Math.floor((p.z + SZ / 2) / CW);
-      if (c < 0 || c > 7 || r < 0 || r > 7) return;
-      const sq = r * 8 + c; if (G.board[sq]) return;
+      const n = U.n, off = (8 - n) / 2, c = Math.floor((p.x + SZ / 2) / CW), r = Math.floor((p.z + SZ / 2) / CW);
+      if (c < 0 || c >= n || r < 0 || r >= n) return;
+      const sq = (r + off) * 8 + c + off; if (G.board[sq]) return;
       applyHit(HUM, sq);
     }
     ctx.el.addEventListener('pointerdown', onDown);
@@ -413,7 +456,7 @@
       lockFx(); SND.bgmTick();
       // tweens
       for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (now < a.t0) continue; const k = Math.min(1, (now - a.t0) / a.dur); a.f(k); if (k >= 1) { anims.splice(i, 1); if (a.done) a.done(); } }
-      moleFrame(now); swingFrame(now); instFrame();
+      moleFrame(now); swingFrame(now); instFrame(); if (U.tick) U.tick(now / 1000);
       kick(120);
     }
 
@@ -422,6 +465,7 @@
       phase = 'count'; hud();
       [3, 2, 1].forEach((n, i) => later(() => { big(String(n)); SND.beep(false); }, i * 650));
       later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
+      if (look !== 'lawn') later(() => toast(tr(look === 'fair' ? 'dFair' : 'dFarm', lang), 3200), 3 * 650 + 700);   // (the board's twist, once more as it starts)
     }
     // the pictures (viewBox 200 × 110 on a strip of lawn): a mole in its hole, the squeaky hammer, discs on squares
     const helmIn = k => `<circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/>`;
@@ -448,7 +492,7 @@
       howEl = document.createElement('div'); howEl.className = 'mrhw'; howEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
       howEl.innerHTML = `<div class="mrhw-c"><h2>${esc(tr('how', lang))}</h2><ol>${PICS.map((s, i) => `<li>${s}<b>${esc(H[i][0])}</b><span>${esc(H[i][1])}</span></li>`).join('')}</ol><label><input type="checkbox" id="mrNever">${esc(tr('never', lang))}</label><button type="button" id="mrGo">${esc(tr('ok', lang))}</button></div>`;
       document.body.appendChild(howEl);
-      howEl.querySelector('#mrGo').addEventListener('click', () => { try { if (howEl.querySelector('#mrNever').checked) localStorage.setItem(HOWKEY, '1'); } catch (e) {} howEl.remove(); howEl = null; countdown(); });
+      howEl.querySelector('#mrGo').addEventListener('click', () => { try { if (howEl.querySelector('#mrNever').checked) localStorage.setItem(HOWKEY, '1'); } catch (e) {} howEl.remove(); howEl = null; pick(); });
     }
     let howOff = false; try { howOff = localStorage.getItem(HOWKEY) === '1'; } catch (e) {}
     if (ctx.hud) hud();
@@ -458,7 +502,27 @@
     raf = requestAnimationFrame(frame);
     const bgmH = () => SND.bgmAway();
     if (!TOUR) { SND.bgmLoad(); addEventListener('blur', bgmH); addEventListener('focus', bgmH); document.addEventListener('visibilitychange', bgmH); }
-    if (TOUR) {} else if (howOff || RS) later(countdown, 500); else later(showHow, 350);
+    /* ---------- the board and the オプション, picked before the 3-2-1 (not in レート戦, not when going on from a save) ---------- */
+    function newGame() {
+      G = E.create({ rule: ruleOf(), size, crows: crowsOf() }); AI = E.ai(level, AIC, (Math.random() * 1e9) | 0);
+      vis.forEach(v => freeMole(v.g)); vis.clear(); lidWant.fill(0); swapModel(); rebuild(); hudKey = ''; hud();
+    }
+    let pk = null;
+    function pick() {
+      if (stopped) return;
+      if (fixed || !window.AtlasBoardPick) { countdown(); return; }
+      const L = k => tr(k, lang);
+      pk = window.AtlasBoardPick({ lang, list: LOOKS, cur: look, color: '#2f8a3c', sub: L('bpSub'),
+        name: k => T3.boardName ? T3.boardName(k, lang, 'molereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('molereversi', k) : '',
+        pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=1', location.href).href, desc: k => L(k === 'fair' ? 'dFair' : k === 'farm' ? 'dFarm' : 'dLawn'),
+        opts: [{ id: 'speed', name: L('oSpeed'), choices: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: L(n), d: L(d) })), val: speed },
+          { id: 'size', name: L('oSize'), choices: [{ v: '8', name: '8×8', d: L('d8') }, { v: '6', name: '6×6', d: L('d6') }], val: String(size) }],
+        onOpt: (id, v) => { if (id === 'speed' && E.SPEEDS[v]) { speed = v; keep('atlas-molereversi-speed', v); newGame(); } else if (id === 'size') { size = v === '6' ? 6 : 8; keep('atlas-molereversi-size', String(size)); newGame(); } },
+        click: () => SND.pop(), onPick: k => setLook(k), onStart: k => { pk = null; setLook(k); later(countdown, 300); },
+        onBack: () => { pk = null; const q = document.getElementById('bvQuit'); if (q) q.click(); } });
+    }
+    function setLook(k) { if (!LOOKS.includes(k) || stopped) return; if (k !== look) { look = k; try { if (T3.setBoard) T3.setBoard('molereversi', k); } catch (e) {} newGame(); } }
+    if (TOUR) {} else if (RS) later(countdown, 500); else if (howOff) later(pick, 350); else later(showHow, 350);
 
     /* ---------- the end ---------- */
     function finishGame() {
@@ -485,17 +549,17 @@
       canResign: () => !over, resign() { finish('resign'); }, timeout() { finish('time'); },
       // 途中セーブ (atlas/app.js · shared/gamesave.js): the board, the hits, the clock — the game goes on after a fresh 3-2-1
       canSave: () => !stopped && !over && !rated && G.n > 0,
-      snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n }),
+      snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n, look }),
       stop() {
         stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
         SND.bgmStop(.3); removeEventListener('blur', bgmH); removeEventListener('focus', bgmH); document.removeEventListener('visibilitychange', bgmH);
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
-        css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove(); lkV.remove(); if (lkPop) lkPop.remove();
+        css.remove(); if (toastEl) toastEl.remove(); if (howEl) howEl.remove(); if (pk && pk.close) try { pk.close(); } catch (e) {} lkV.remove(); if (lkPop) lkPop.remove();
         if (T3.shadowEvery) T3.shadowEvery(0);
         document.querySelectorAll('.mrbig,.mrfx').forEach(el => el.remove());
         swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g)); INST.forEach(im => { board.remove(im); im.dispose(); });
       },
-      _debug: { G: () => G, phase: () => phase, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
+      _debug: { G: () => G, phase: () => phase, noAI: () => { AI = null; }, rebuild: () => rebuild(), look: () => look, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
     };
     /* the rules course's hold on the table */
     if (TOUR) api.tour = {

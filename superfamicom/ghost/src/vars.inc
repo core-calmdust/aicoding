@@ -30,7 +30,7 @@ hd6_show: .res 2      ; its channel 6: 0 = COLDATA, 1 = BG2's scroll (a stage ca
 oam: .res 544         ; OAM shadow (512 + 32)
 oam_n: .res 2         ; sprites used this frame
 ; VRAM upload queue (NMI): per entry vram word address, source (24 bit), length, VMAIN
-VQ_MAX = 96
+VQ_MAX = 128
 vq_addr: .res VQ_MAX*2
 vq_src: .res VQ_MAX*2
 vq_bank: .res VQ_MAX*2

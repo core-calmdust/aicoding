@@ -18,9 +18,14 @@ class Mixer {
   // the fader's value: where the channel has a volume line, the line at the play position (the fader follows it)
   val(id) { const A = this.app, s = A.song(); if (CS.autoPts(s, id, 'vol')) { const p = A.playPos(); return CS.faderAt(s, id, p != null ? p : A.S.pos || 0); } const tr = s.tracks[id]; return tr && tr.mix != null ? tr.mix : UNITY; }
   auto(id) { return !!CS.autoPts(this.app.song(), id, 'vol'); }
+  /* a fader taken and let go: one undo step; while automation is being recorded (autorec.js) the move writes the
+     volume line at the play position instead, and letting go ends the touch */
+  grab() { this.rec = !!(this.app.autoRec && this.app.autoRec.on()); if (!this.rec) this.app.begin('song'); }
+  drop(id) { if (this.rec) this.app.autoRec.release(id, 'vol'); else this.app.commit(); this.rec = false; }
   // a fader moved: track.mix; with a volume line, the whole line moves up or down by as much (a trim)
   put(id, v) {
-    const A = this.app, tr = A.track(id), P = CS.autoPts(A.song(), id, 'vol');
+    const A = this.app; if (this.rec && A.autoRec.write(id, 'vol', v, 'fader')) return;
+    const tr = A.track(id), P = CS.autoPts(A.song(), id, 'vol');
     if (P) { const d = v - this.val(id); if (d) { for (const q of P) q[1] = Math.max(0, Math.min(CS.MIX_MAX, Math.round((q[1] + d) * 10) / 10)); } return; }
     if (v === UNITY) delete tr.mix; else tr.mix = v;
   }
@@ -57,13 +62,13 @@ class Mixer {
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
     const set = (v, live) => { this.put(c.id, v); show(this.val(c.id)); A.sendSong(); A.roll.dirty = true; if (!live) A.save(); };
     fd.onpointerdown = e => {
-      if (e.button !== 0) return; e.preventDefault(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
+      if (e.button !== 0) return; e.preventDefault(); fd.setPointerCapture(e.pointerId); this.grab(); set(at(e), true);
       fd.onpointermove = ev => set(at(ev), true);
-      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.refreshTracks(); };
+      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; this.drop(c.id); A.refreshTracks(); };
     };
-    const reset = () => { A.begin('song'); set(UNITY); A.commit(); A.refreshTracks(); };
-    fd.ondblclick = reset; num.ondblclick = reset; num.onclick = e => { if (e.detail === 1 && this.onOff(c)) { A.begin('song'); set(this.val(c.id) > 0 ? 0 : UNITY); A.commit(); A.refreshTracks(); } };
-    fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; A.begin('song'); set(v); A.commit(); A.refreshTracks(); };
+    const reset = () => { this.grab(); set(UNITY); this.drop(c.id); A.refreshTracks(); };
+    fd.ondblclick = reset; num.ondblclick = reset; num.onclick = e => { if (e.detail === 1 && this.onOff(c)) { this.grab(); set(this.val(c.id) > 0 ? 0 : UNITY); this.drop(c.id); A.refreshTracks(); } };
+    fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
   /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
@@ -77,13 +82,13 @@ class Mixer {
     const set = (v, live) => { this.put(c.id, v); const w = this.val(c.id); show(w); A.sendSong(); A.roll.dirty = true; if (this.strips[c.id]) this.strips[c.id].show(w); if (!live) A.save(); };
     box.onclick = e => e.stopPropagation();
     fd.onpointerdown = e => {
-      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); this.grab(); set(at(e), true);
       fd.onpointermove = ev => set(at(ev), true);
-      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); };
+      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; this.drop(c.id); };
     };
-    const reset = e => { e.stopPropagation(); A.begin('song'); set(UNITY); A.commit(); };
+    const reset = e => { e.stopPropagation(); this.grab(); set(UNITY); this.drop(c.id); };
     fd.ondblclick = reset; num.ondblclick = reset;
-    box.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; A.begin('song'); set(v); A.commit(); };
+    box.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); };
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); }

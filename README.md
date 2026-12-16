@@ -89,7 +89,7 @@ New games go into a category folder — `board/`, `puzzle/`, `card/`, `deduction
 | [`shared/`](shared/) | modules shared by the games (header bar, rules tutorial, puzzle books, saves, online, rating…) |
 | [`images/`](images/) | thumbnails, icons, logos |
 | [`claude/`](claude/) | specifications (start with handoff-common-rules.md) |
-| [`famicom/`](famicom/) · [`megadrive/`](megadrive/) · [`superfamicom/`](superfamicom/) | console ROM sources (Famicom / Mega Drive PETTANTAN!, Super Famicom GHOST TRAIN in progress); the ROMs play in arcade/retro/ |
+| [`famicom/`](famicom/) · [`megadrive/`](megadrive/) · [`superfamicom/`](superfamicom/) · [`pcengine/`](pcengine/) · [`neogeo/`](neogeo/) | console ROM sources (Famicom / Mega Drive / NEOGEO PETTANTAN!, Super Famicom, PC Engine and NEOGEO GHOST TRAIN in progress); the ROMs play in arcade/retro/ |
 | [`tools/`](tools/) | build, check and capture scripts |
 | [`workers/`](workers/) | Cloudflare Worker for share links |
 | [`.github/`](.github/) | CI |
