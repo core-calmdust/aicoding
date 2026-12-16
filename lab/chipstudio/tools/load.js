@@ -1,7 +1,7 @@
 // BIT8YTE in node: the core, the importers and a BITBOX game's music (for the tests and the command-line export)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '../../..'), HERE = path.join(__dirname, '..');
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/engine.js', 'js/core/dmc.js', 'js/core/render.js', 'js/core/model.js', 'js/core/presets.js', 'js/core/arrange.js', 'js/core/demo-zep.js', 'js/core/demos.js', 'js/core/demos-fc.js', 'js/io/bitbox.js', 'js/io/famitracker.js', 'js/io/ftm.js', 'js/io/fti.js', 'js/io/smf.js', 'js/io/asm6502.js', 'js/io/nsf.js', 'js/io/nesrom.js', 'js/io/wav.js', 'js/io/vgm.js', 'js/io/cpu6502.js', 'js/io/nsfin.js', 'js/io/nsfnotes.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/engine.js', 'js/core/dmc.js', 'js/core/render.js', 'js/core/model.js', 'js/core/presets.js', 'js/core/arrange.js', 'js/core/demo-zep.js', 'js/core/demo-micro.js', 'js/core/demos.js', 'js/core/demos-fc.js', 'js/io/bitbox.js', 'js/io/famitracker.js', 'js/io/ftm.js', 'js/io/fti.js', 'js/io/smf.js', 'js/io/asm6502.js', 'js/io/nsf.js', 'js/io/nesrom.js', 'js/io/wav.js', 'js/io/vgm.js', 'js/io/cpu6502.js', 'js/io/nsfin.js', 'js/io/nsfnotes.js'];
 function load() {
   for (const f of CORE) { const p = path.join(HERE, f); if (fs.existsSync(p)) vm.runInThisContext(fs.readFileSync(p, 'utf8'), { filename: f }); }
   return globalThis.CS;
