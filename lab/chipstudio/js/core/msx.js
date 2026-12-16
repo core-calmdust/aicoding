@@ -10,7 +10,22 @@
      OPLL  the YM2413 (vrc7.js), the FM sound cartridge: 9 FM channels or 6 and the rhythm section.
    All three are mono. Time here is in the Famicom's CPU cycles (1.79 MHz = the PSG's clock, 3.58 MHz / 2); the SCC
    and the OPLL run at 3.58 MHz, twice that. The sequencer writes 0x60000 | r (PSG), 0x70000 | a (SCC, a as in its
-   $9800 window: 00-7F waves, 80-89 periods, 8A-8E volumes, 8F key-on) and 0x50000 | r (OPLL). */
+   $9800 window: 00-7F waves, 80-89 periods, 8A-8E volumes, 8F key-on) and 0x50000 | r (OPLL).
+
+   The PSG's 16 DAC levels (DAC below) are the values of ayumi (https://github.com/true-grue/ayumi), under the MIT
+   License; no other code of it is used:
+
+     Copyright (c) Peter Sovietov, http://sovietov.com
+     Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+     documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+     the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+     permit persons to whom the Software is furnished to do so, subject to the following conditions:
+     The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+     the Software.
+     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+     WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+     COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 (function (G) {
 'use strict';
 const CS = G.CS || (G.CS = {});
