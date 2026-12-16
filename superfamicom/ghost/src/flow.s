@@ -48,6 +48,7 @@ GameStart:
   lda #0
   sta f:sc_on
   sta f:sc_rd
+  sta f:sc_dk
   stz score
   stz score+2
   lda #$0000                 ; the high score (BCD) until the table is kept
@@ -126,6 +127,14 @@ GameStart:
   jsl OamEnd
   VMARK 8
   jsl CardTick
+.ifdef VPROF
+  lda vq_bytes               ; (a test build: the frame's uploads)
+  sta f:$7F9030
+  lda vq_n
+  sta f:$7F9032
+  lda cg_n
+  sta f:$7F9034
+.endif
   inc frame
   jsl WaitFrame
   lda mode
@@ -528,25 +537,23 @@ StepDying:
   inx
   cpx #MAXG*2
   bne @g
-  lda lives                  ; the last miss with a continue left: CONTINUE?'s set-up in its last frames
+  lda lives                  ; the last miss: CONTINUE?'s or GAME OVER's set-up in its last frames
   cmp #1
   bne :+
-  lda cont
-  beq :+
   jsl ScPrep
 :   lda mt
   cmp #150
   bcc @d
   dec lives
   bne :+
-  lda cont                   ; CONTINUE? (scene.s)
+  lda cont                   ; CONTINUE? (scene 0), or with none left GAME OVER (scene 1; scene.s)
   beq @over
+  lda #0
   jsl SceneStart
   rts
 @over:
-  lda #M_OVER
-  sta mode
-  stz mt
+  lda #1
+  jsl SceneStart
   rts
 : jsl ScreenOff
   jsr SpawnAt
@@ -575,7 +582,8 @@ StepOver:
   .a16
   rts
 
-; ---- CONTINUE? (stepContinue; the scene in scene.s): YES → lives 3, score 0, the last checkpoint; NO → the end ----
+; ---- the scenes (scene.s): CONTINUE? (stepContinue): YES → lives 3, score 0, the last checkpoint; NO → GAME OVER;
+; GAME OVER (stepOver's end): the game again (after this frame: the main loop's M_OVER at 300) ----
 StepCont:
   .a16
   jsl SceneStep
@@ -584,9 +592,16 @@ StepCont:
   rts
 : cmp #1
   beq @yes
+  cmp #2
+  bne @end
+  lda #1
+  jsl SceneStart
+  rts
+@end:
   lda #M_OVER
   sta mode
-  stz mt
+  lda #300
+  sta mt
   rts
 @yes:
   lda #0
