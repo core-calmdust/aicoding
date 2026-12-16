@@ -116,6 +116,16 @@ absolute). VMARK 20/21/23 mark the NMI's start, OAM's end and the queue's end; m
 (16×16 pieces, a double row of 32 tiles per actor). 128 sprites, 32 per line, 34 8-pixel slivers per line: a card plus
 the game's sprites stays within that on all stages (worst ~17 card sprites on a line).
 
+CPU time (the main loop has ~254 lines, from ~232 after the NMI to 225): `DrawFrame` takes a fast way (no clipping,
+no x bit 8, the size bits set a group of 4 at a time) when the actor is well inside the screen; `spr_m` says how far
+its pieces reach (default 64: sprpack.js refuses pieces beyond −64 … +47; SPRM_16 the ghosts, SPRM_32 the cart; one
+call). The HUD's sprites are copied from last frame's OAM entries while what they show is unchanged (hk_*). The ghosts'
+bob uses the PPU's signed multiply (M7A/M7B, as the beam's Cross). Div16 uses the hardware divider for divisors < 256.
+HUD (BG3) redraws only what changed: the battery bar is mixed from an empty and a full picture drawn at the stage's
+start, numbers redraw only the changed characters (HudDiff, a neighbour each side for the dots that cross cells), and
+the centre's HI-SCORE face is drawn and kept at the stage's start. Before these, holding the light lost ~3 % of frames
+on a quiet stretch and 40 % with 12 ghosts, a checkpoint and sparks on screen; now 0 % and ~12 %.
+
 ## 7. Game rules
 
 Follow the browser game (bitbox-ghost-spec.md). Extra lives at 50000, 250000, 500000, 750000 and 1000000, then no more (BCD in `LifeCheck`).

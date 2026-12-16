@@ -20,6 +20,9 @@ SPAWN_X = 300
 WAVE_X = 304
 GONE_X = 96
 
+.segment "ZEROPAGE"
+gs_py: .res 2                ; GhostStep: the ghost's y in pixels, the cart's
+gs_cy: .res 2
 .segment "BSS"
 g_st: .res MAXG*2
 g_k: .res MAXG*2
@@ -960,6 +963,9 @@ Cross:
 GhostStep:
   AI16
   stz hit_flag
+  lda c_y                    ; (the cart's y in pixels, for every ghost)
+  jsr Asr6s
+  sta gs_cy
   jsl BeamGeom
   ldx #0
 @g: lda g_st,x
@@ -1139,6 +1145,9 @@ GhostStep:
   jsr ImpLand
 @hit:
   ; touching the cart: a miss (cartBox x −14 … +16, y −26 … −2; the ghost's r − 1)
+  lda g_y,x                  ; (its y in pixels, for here and @gone)
+  jsr Asr6s
+  sta gs_py
   lda c_inv
   bne @gone
   lda g_st,x
@@ -1165,8 +1174,7 @@ GhostStep:
   sbc c_x+1
   cmp #16
   bpl @gone
-  lda g_y,x
-  jsr Asr6s
+  lda gs_py
   sta t0
   lda g_k,x
   cmp #GK_IMP
@@ -1175,8 +1183,7 @@ GhostStep:
   sec
   sbc #6
   sta t0
-: lda c_y
-  jsr Asr6s
+: lda gs_cy
   sta t1
   lda t0
   clc
@@ -1202,8 +1209,7 @@ GhostStep:
   cmp #.loword(-GONE_X)
   bpl :+
   stz g_st,x
-: lda g_y,x
-  jsr Asr6s
+: lda gs_py
   sec
   sbc cam_y+2
   cmp #VIEWH+120
@@ -1228,10 +1234,15 @@ Bob:
   phx
   tax
   lda f:TAB_SIN,x
-  ldx t0
-  jsr MulS16
   plx
-  lda m_r
+  A8                         ; (the PPU's signed 16 × 8 multiply: the amplitude is a small positive)
+  sta M7A
+  xba
+  sta M7A
+  lda t0
+  sta M7B
+  A16
+  lda MPYL
   cmp #$8000
   ror
   cmp #$8000
@@ -1504,6 +1515,8 @@ GhostDraw:
   jsl FramePtr
   lda #$3800                 ; priority 3, palette 4 (lit by the beam's colour math)
   sta spr_attr
+  lda #SPRM_16              ; (the ghosts' pieces: −7 … −1, −12 … −2)
+  sta spr_m
   jsl DrawFrame
   plx
 @next:

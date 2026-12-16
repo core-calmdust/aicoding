@@ -903,18 +903,108 @@ cd_t: .res 2
 .segment "CODE"
 
 ; ---- the HUD's sprites: lives (top), the ticket, the speed, the route (bottom) ----
+; What they show is worked out first (hk_*); when it and the first OAM entry are as last frame, last frame's entries
+; are copied back (≈3 lines; putting the 15 sprites is ≈20). They are all 8×8 and on screen: no high-table bits.
+.segment "HIBSS"
+hk_new: .res 10              ; lives icons, arrows, the arrows' tile, the marker's x (0: none), the first entry
+hk_old: .res 10
+hk_n: .res 2                 ; the entries kept
+hk_oam: .res 16*4
+.segment "CODE"
 HudSprites:
   .a16
   .i16
-  ; lives − 1 icons, up to 5, at 36 + 9i
   lda lives
   dec a
-  beq @tk
-  bmi @tk
-  cmp #6
+  bpl :+
+  lda #0
+: cmp #6
   bcc :+
   lda #5
-: sta t5
+: sta f:hk_new
+  ; speed: n = round((vx − 0.6) × 2), 1-5; lit p (4+) or x, else '2'
+  lda c_vx
+  sec
+  sbc #154
+  asl
+  clc
+  adc #128
+  jsr Asr8s
+  cmp #1
+  bpl :+
+  lda #1
+: cmp #6
+  bmi :+
+  lda #5
+: sta f:hk_new+2
+  ldy #OT_SM+TL_arrx|A_P7
+  cmp #4
+  bcc :+
+  ldy #OT_SM+TL_arrp|A_P7
+: tya
+  sta f:hk_new+4
+  ; the route's marker at 22 × x / goal
+  lda #0
+  sta f:hk_new+6
+  lda st_goal
+  beq @mk
+  ldx #22
+  jsr DivU8
+  tax
+  beq @mk
+  lda c_x+1
+  bpl :+
+  lda #0
+: jsr Div16
+  cmp #23
+  bcc :+
+  lda #22
+: clc
+  adc #HUD_PRX
+  sta f:hk_new+6
+@mk: lda oam_n
+  sta f:hk_new+8
+  ; as last frame?
+  ldx #8
+: lda f:hk_new,x
+  cmp f:hk_old,x
+  bne @build
+  dex
+  dex
+  bpl :-
+  lda f:hk_n
+  beq @r
+  asl
+  asl
+  dec a
+  pha
+  lda oam_n
+  asl
+  asl
+  clc
+  adc #.loword(oam)
+  tay
+  pla
+  ldx #.loword(hk_oam)
+  phb
+  mvn #^hk_oam, #^oam
+  plb
+  lda f:hk_n
+  clc
+  adc oam_n
+  sta oam_n
+@r: rts
+@build:
+  ldx #8
+: lda f:hk_new,x
+  sta f:hk_old,x
+  dex
+  dex
+  bpl :-
+  ; lives − 1 icons, up to 5, at 36 + 9i
+  lda f:hk_new
+  beq @tk
+  sta t5
   lda #HUD_LVX
   sta t4
 @lv: lda t4
@@ -938,26 +1028,10 @@ HudSprites:
   sta t2
   stz t3
   jsr SprPut
-  ; speed: n = round((vx − 0.6) × 2), 1-5; lit p (4+) or x, else '2'
-  lda c_vx
-  sec
-  sbc #154
-  asl
-  clc
-  adc #128
-  jsr Asr8s
-  cmp #1
-  bpl :+
-  lda #1
-: cmp #6
-  bmi :+
-  lda #5
-: sta t5
-  ldy #OT_SM+TL_arrx|A_P7
-  cmp #4
-  bcc :+
-  ldy #OT_SM+TL_arrp|A_P7
-: sty t6
+  lda f:hk_new+2
+  sta t5
+  lda f:hk_new+4
+  sta t6
   lda #HUD_SPX
   sta t4
   ldx #0
@@ -981,7 +1055,7 @@ HudSprites:
   inx
   cpx #5
   bne @ar
-  ; the route: a line of '3', the marker at 22 × x / goal
+  ; the route: a line of '3', the marker
   ldx #0
 @rl: txa
   asl
@@ -1001,21 +1075,8 @@ HudSprites:
   inx
   cpx #3
   bne @rl
-  lda st_goal
+  lda f:hk_new+6
   beq @d
-  ldx #22
-  jsr DivU8
-  tax
-  beq @d
-  lda c_x+1
-  bpl :+
-  lda #0
-: jsr Div16
-  cmp #23
-  bcc :+
-  lda #22
-: clc
-  adc #HUD_PRX
   sta t0
   lda #218
   sta t1
@@ -1023,7 +1084,28 @@ HudSprites:
   sta t2
   stz t3
   jsr SprPut
-@d: rts
+@d: ; kept for next frame
+  lda oam_n
+  sec
+  sbc f:hk_new+8
+  sta f:hk_n
+  beq :+
+  asl
+  asl
+  dec a
+  pha
+  lda f:hk_new+8
+  asl
+  asl
+  clc
+  adc #.loword(oam)
+  tax
+  pla
+  ldy #.loword(hk_oam)
+  phb
+  mvn #^oam, #^hk_oam
+  plb
+: rts
 
 ; ---- the events' effects ----
 GOT_MAX = 128                ; ghosts a stage can number (S.gotG)
