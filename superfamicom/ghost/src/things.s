@@ -746,6 +746,148 @@ LampDraw:
   iny
   bra @l
 
+; DashDraw: the BIG JUMP signs' running lights (game.js: the bulbs where ((frame >> 2) + i) % 5 == 0 along the top and
+; bottom edges, x − 34 + 5i at y − 59 and y − 31; the chevron (frame >> 3) % 3 at x − 28 + 7k, y − 45). The world has
+; the sign with everything dark. Their list follows the gaps in cps_p: a count, then x, y of each sign's foot.
+DashDraw:
+  .a16
+  .i16
+  lda [cps_p]                ; skip the checkpoints, the lamps and the gaps
+  and #$FF
+  asl
+  asl
+  inc a
+  tay
+  ldx #2
+@sk: lda [cps_p],y
+  and #$FF
+  asl
+  asl
+  sta t0
+  tya
+  sec                        ; (+ 1)
+  adc t0
+  tay
+  dex
+  bne @sk
+  lda [cps_p],y
+  and #$FF
+  bne :+
+  rts
+: sta cd_i
+  iny
+@l: lda [cps_p],y            ; on screen at all? (the sign is 73 wide about x)
+  sec
+  sbc cam_x+2
+  cmp #.loword(-40)
+  bmi @n
+  cmp #256+40
+  bpl @n
+  sta cd_x
+  iny
+  iny
+  lda [cps_p],y
+  dey
+  dey
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  cmp #.loword(-8)
+  bmi @n
+  cmp #224+64
+  bpl @n
+  sta cd_y
+  phy
+  jsr DashOne
+  ply
+@n: iny
+  iny
+  iny
+  iny
+  dec cd_i
+  bne @l
+  rts
+DashOne:
+  .a16
+  stz t3
+  lda frame                  ; the chevron: k = (frame >> 3) % 3
+  lsr
+  lsr
+  lsr
+  sta WRDIVL
+  A8
+  lda #3
+  sta WRDIVB
+  A16
+  lda cd_y
+  sec
+  sbc #45
+  sta t1
+  lda #OT_SM+TL_chev|A_P7
+  sta t2
+  lda RDMPYL                 ; (16 cycles since the write)
+  asl
+  asl
+  asl
+  sec
+  sbc RDMPYL                 ; × 7
+  clc
+  adc cd_x
+  sec
+  sbc #28
+  sta t0
+  jsr SprPut
+  lda frame                  ; the first lit bulb: i0 = (5 − (frame >> 2) % 5) % 5
+  lsr
+  lsr
+  sta WRDIVL
+  A8
+  lda #5
+  sta WRDIVB
+  A16
+  lda #OT_SM+TL_bulb|A_P7
+  sta t2
+  nop
+  nop
+  nop
+  nop
+  lda #5
+  sec
+  sbc RDMPYL
+  cmp #5
+  bcc :+
+  lda #0
+: sta cd_d                   ; (i0)
+  asl
+  asl
+  adc cd_d                   ; × 5
+  adc cd_x
+  sec
+  sbc #34
+  sta cd_d                   ; screen x of bulb i0
+@b: lda cd_y
+  sec
+  sbc #59
+  sta t1
+  lda cd_d
+  sta t0
+  jsr SprPut
+  lda cd_y
+  sec
+  sbc #31
+  sta t1
+  jsr SprPut
+  lda cd_d
+  clc
+  adc #25
+  sta cd_d
+  sec
+  sbc cd_x
+  cmp #.loword(-34+70)       ; (i < 14: x − 34 + 5i ≤ x + 31)
+  bmi @b
+  rts
+
 .segment "BSS"
 cd_i: .res 2
 cd_x: .res 2

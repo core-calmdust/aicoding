@@ -104,9 +104,13 @@ for (const s of list) {
   if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.splitSky(L.readImg(th + '-sky', 320, 240)).grad); if (r) { mid = r; longMid = true; } }
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
+  // (a theme with <th>-farfull, extract.js: its sky, gears and well laid into one far strip, shown from the screen's
+  // top: no fixed sky, stage flag 128)
+  const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba'));
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
-  const far = L.readImg(th + '-far', 640, 240);
-  const SKYROWS = 12, F0 = 10;                          // sky region: map rows 0-11; far region: strip rows 10-29
+  if (fullFar) sky.rest.data.fill(0);
+  const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
+  const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
     const o = (y * 640 + x) * 4;
@@ -114,7 +118,8 @@ for (const s of list) {
     const sy = y - 14; if (sy < 0 || sy >= 240) continue;
     const so = (sy * 320 + (x % 320)) * 4; if (sky.rest.data[so + 3] >= 128) sky.rest.data.copy(comp.data, o, so, so + 4);
   }
-  const farCut = { w: 640, h: (30 - F0) * 8, data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
+  const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)
+                  data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
   const skyTop = { w: 256, h: SKYROWS * 8, data: Buffer.alloc(256 * SKYROWS * 8 * 4) };
   for (let y = 0; y < SKYROWS * 8; y++) sky.rest.data.copy(skyTop.data, y * 256 * 4, (y * 320 + 32) * 4, (y * 320 + 288) * 4);
   // both share BG3's six palettes: cut them together so the palettes are shared
@@ -163,7 +168,7 @@ for (const s of list) {
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
   { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60); n16(TKMAX[s] || 0, 62);
-  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0) | ((['ring', 'clock', 'storm', 'manor'].indexOf(st.boss) + 1) << 4), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
+  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0) | (fullFar ? 128 : 0) | ((['ring', 'clock', 'storm', 'manor'].indexOf(st.boss) + 1) << 4), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);

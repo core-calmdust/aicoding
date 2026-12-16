@@ -67,17 +67,42 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   would need more than 415 tiles, `reduceTiles` merges the most alike tiles (lossy; today clockwork, stars, storm and
   manor need it).
 - An empty layer (no tiles) must not clear its lut (a loop of 0 would wipe bank $7F).
+- Full far (stage flag 128, `<theme>-farfull` from extract.js): where the far picture reaches above the fixed sky's
+  band and the sky is a wall, sky and far are one 640-px strip shown from the screen's top (map rows 4-31 = strip rows
+  0-27; rows 0-3 are the HUD's; the sky layer keeps to rows 0-3; the sky band's HDMA entry gets the far's scroll,
+  VOFS + 16). The wall is repeated by its own period (tunnel 32, halls 80, attic 320). The clockwork hall (browser PR
+  6672/6682) lays in its great window (twice per 640), its gears (at parallax 0.08 / 0.12 in the browser: here placed
+  at 640/600 and 640/760 of their spacing, still, the far ones at their 55 %), the well's pendulums and lanterns
+  (`drawPit` at frame 0) and its dusty air. Before, these stages lost every far pixel above strip y 80 (the halls'
+  windows, the tunnel's ribs, the attic's round window, the clock's window cut in two).
+- The lake (browser PR 6670): the moon's road is drawn live in the browser (a soft column and glints, 'screen');
+  extract.js bakes it into the sky at frame 150 (game.js's streak / softBlit / glow reached through page.js's source
+  hook).
+- The extract tools switch the text's canvas with `D.use` (BB.D.g is a getter: assigning it did nothing, and the
+  fork signs' arrows were missing from the worlds).
 
 ## 4. Stage data (tools/pack.js)
 
 Stage header, 64 bytes: 11 × 24-bit pointers (world, mid, far, sky, palettes, backdrop colours, rails, spawns,
 checkpoints, items, waves), then words: 33 X0, 35 H, 37 goal, 39 x1, 41/43/45 cruise/fast/slow (8.8), 47 total ghosts,
-49 flags (1 dark, 2 boss, 4 far strip on BG2), 51 bossX, 53 lap, 55 ghost kinds mask, 57 name (24-bit), 60 par.
+49 flags (1 dark, 2 boss, 4 far strip on BG2, 8 long mid, bits 4-6 the boss, 128 full far), 51 bossX, 53 lap, 55 ghost kinds mask, 57 name (24-bit), 60 par.
 Backdrop data: per entry CGADD, CGADD, colour (HDMA mode 3 indirect): black, the separator, 240 sky lines, then the
 card caption band's colour '1' (offset 968).
 The checkpoint list (a count, then x and rail y of each) is followed by the warning lamps by the broken rails (a count,
 then x, y of each lamp's centre); `LampDraw` covers a lamp's head with the dark disc for the second half of each 32
-frames (the world's picture is the lit lamp).
+frames (the world's picture is the lit lamp). Then the gaps (a count, x and x + w) and the BIG JUMP signs (a count,
+x and y of the sign's foot: browser `L.dashes`, PR 6679).
+
+BIG JUMP (browser PR 6679, stages 9-11): the wide gaps (80-88 px, `Track.big`) need → (full speed) and B held; the
+course comes from the browser as it is, so nothing in the physics changed (checked on stage 9: holding → and taking
+off from x 1107-1149 lands, as the browser's 1101-1146). The sign 200 px before the gap is in the world picture with
+all its lights dark (extract.js copies a dark bulb / chevron over the ones frame 0 lights); `DashDraw` puts the lit
+ones on as sprites: the marquee bulbs ((frame >> 2) + i) % 5 = 0 top and bottom (misc 'bulb', 2 × 1 '7') and the
+chevron (frame >> 3) % 3 ('chev', 'l'). The sign's soft glow is baked at its mean (no pulse).
+
+Wheel sparks (browser PR 6634): `WheelSparks` (play.s) when racing (vx > FAST − 0.15) or braking hard (←, vx > SLOW +
+0.3) on the rail: 5 dots a wheel, born every 10 frames, the browser's paths; hsh from a 256-byte table. Colours '7',
+'l', then 'm' (the browser's last 'n' is in no sprite palette); the wheels' glow is left out.
 
 ## 5. HDMA
 
@@ -224,8 +249,9 @@ PR 6610).
 
 - The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their lamps and swings are still (frame
   0), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
-- The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
-  mist, swan boats …) are not drawn yet.
+- The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, bells, fireworks, rain,
+  mist, swan boats, the halls' and attic's moonlight shafts …) are not drawn yet; the clockwork hall's gears and
+  pendulums and the lake's moon road are baked still (§3).
 - The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
   flashlight's fixed-colour light already uses.
 - Lossy BG3 tile merging softens the sky on stages 10, 12, 16.

@@ -16,8 +16,9 @@ u16 sc_c0; u8 sc_nt, sc_r0;          /* the slots' VRAM cells (address / 64): sc
 static u16 slot_cell(u8 s) { return s < sc_nt ? sc_c0 + s : (u16)(sc_r0 + (u8)(s - sc_nt)); }
 u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
 u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
-static u8 nslot, satb_b; u8 frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s) */
-static u8 sat_prev[2] NOZP;
+static u8 satb_b; u8 nslot, frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s; nslot: moon.c) */
+u8 sat_prev[2] NOZP;
+u8 sat_max = 64;                     /* the entries the frame's sprites may have (the last ones past it: the moon, moon.c) */
 extern u16 sat_base;   /* spra.s: the table being filled (the one the VDC does not show) */
 u8 spr_bank0;                        /* the first ROM bank of the cells (64 a bank) */
 u8 spr_up_max = 8;                   /* cells a frame may bring in */
@@ -120,7 +121,7 @@ static u16 cell_of(u16 k) {
 
 /* a 16×16 cell at screen (x, y): ROM cell k, palette p (0-15), attributes a (SA_*) */
 void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
-  if (sat_n >= 64 || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
+  if (sat_n >= sat_max || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
   u16 c = cell_of(k); if (c == 0xFFFF) return;
   spr_raw(c, x, y, p, a);
 }
