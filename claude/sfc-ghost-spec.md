@@ -580,3 +580,22 @@ SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 
   (not the tally, CONTINUE? or GAME OVER, which run inside a game).
 - Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
   steps): those are read piecemeal each frame.
+
+## 19. EASY's THE END (story scene 6, SF_FIN)
+
+After the ending, an EASY game shows game.js drawTheEnd before the name entry (tally.s → StoryTheEnd, music
+'ending'). It is a story scene like §16, captured by tools/extract-story.js (`theend`, t 0-180; the browser's flicker
+and the sweep are switched off in the capture and redone here), converted by tools/story.js:
+- The sign: BG2 front; its bulbs are drawn in 6 colour classes, each its own CGRAM entry, and every 4 frames the
+  chase's phase ((t >> 2) mod 3) writes them again (ST_END_BULB, one CgPush). The sweep (a letter hot each 3 frames
+  from t 51, 17 steps) swaps that letter's cells between its plain and hot pictures (ST_END_SW, VqPush runs).
+- The ticket (ADMIT ONE / THANKS FOR RIDING! / SCORE): BG2 rows 28-31, shown on lines 186-217 by an HDMA of BG2HOFS
+  that slides it in over t 60-76 (ST_END_TKX, K.back); the score's digits are written into the map at load.
+- The fireworks: 5 bursts on sprites, cycling as the browser's (place +113 / +41, colour +1 mod 5); each look is a
+  quarter picture mirrored four ways (radius quantized: 22 looks, 38 pieces of 16 × 16), uploaded ≤ 2 bursts a frame
+  into slots 108+; the rocket is one 8 × 8 tile; the palette per burst is OBJ palette 3 + b.
+- From t 149 the movie loops t 149-180; the page ends with A / START after t 150, or by itself at t 900.
+- Converter note: the front runs' tiles are made before dynFirst is fixed (all scenes), so lamp glows and other
+  BG2 runs never overlap the wheel's slots.
+- Test: `DEFS="-D STORY_TEST=6" sh build.sh` (THE END, then the game). The score is 0 there; poke 7E0E12-14 (BCD) to
+  see digits.
