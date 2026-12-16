@@ -183,6 +183,7 @@ bc_have: .res 2*64           ;   the piece in it (bit 15: palette A), $FFFF none
 bc_want: .res 2*64           ;   the piece the pose wants
 bc_q: .res 2*64              ;   1 = queued
 bo_q: .res 2*64             ; the cells to load (× 2), in order
+bc_vi: .res 2*64             ;   its place in bo_vtile × 2 ($FFFF: not in the list)
 PATH_N = 230
 path_x: .res 2*PATH_N       ; the cart's x frame by frame from ps_snap if left to ride (cartPath), while its speed eases
 ps_n: .res 2                ; the frames in path_x; the ride goes on from (ps_w, ps_f, ps_v):
@@ -360,6 +361,10 @@ BossRespawn:
   stz bo_t
   lda #324*16
   sta bo_sx
+  lda bo_k
+  cmp #4
+  bne @r
+  jsr ManorReset
 @r: rtl
 
 ; BossStep (StepPlay, after the ghosts): start, the boss's own step, its shots, the loop
@@ -420,6 +425,10 @@ BossStep:
 : cmp #3
   bne :+
   jsr StormStep
+  bra :++
+: cmp #4
+  bne :+
+  jsr ManorStep
 : jsr ShotsStep
   lda bo_on
   cmp #B_FIGHT
@@ -471,6 +480,10 @@ BossStart:
   sta bo_sx
   lda #20*16
   sta bo_sy
+: lda bo_k
+  cmp #4
+  bne :+
+  jsr ManorInit
 : lda bo_k
   asl
   tax
@@ -2285,7 +2298,11 @@ ShotsStep:
   bne :+
   jmp @n
 : inc sh_t,x
-  cmp #3
+  cmp #4
+  bcc :+
+  jsr MnShot                 ; (THE MANOR's furniture and orbs)
+  jmp @n
+: cmp #3
   bne :+
   jmp @cog
 : cmp #2
@@ -2936,6 +2953,7 @@ CacheInit:
   sta f:bc_slot,x
   sta f:bc_have,x
   sta f:bc_want,x
+  sta f:bc_vi,x
   iny
   iny
   inx
@@ -3130,9 +3148,18 @@ BossUpload:
 : tya
   ora bq4                    ; the tile
   sta f:bc_tile,x
-  lda #1
+  tay
+  lda f:bc_vi,x              ; (in the list already: its tile there, else the list built again)
+  bmi @vd
+  phx
+  tax
+  tya
+  sta f:bo_vtile,x
+  plx
+  bra @vk
+@vd: lda #1
   sta f:bo_vd
-  dec bq0
+@vk: dec bq0
 @qn: lda #0
   sta f:bc_q,x
   plx
@@ -3695,16 +3722,19 @@ BossDraw:
   ; its palette into OBJ 5 once no sheet or imp (who use it) is about
   ldx #0
 : lda g_st,x
-  beq :+
+  beq @pg
   lda g_k,x
-  cmp #GK_SHEET
-  beq @r
   cmp #GK_IMP
   beq @r
-: inx
+  cmp #GK_SHEET
+  bne @pg
+  ldy bo_k                   ; (THE MANOR lets sheets out itself: its palette has their red where theirs is)
+  cpy #4
+  bne @r
+@pg: inx
   inx
   cpx #MAXG*2
-  bne :--
+  bne :-
   lda #1
   sta bo_pal
   lda bo_pl+2
@@ -3714,6 +3744,10 @@ BossDraw:
   lda #208
   jsl CgPush
 @go:
+.ifdef OAMDBG
+  lda oam_n
+  sta f:$7FE802
+.endif
   lda #128
   sta f:bo_lim
   lda #129
@@ -3765,8 +3799,12 @@ BossDraw:
   jsr ClockDraw
   bra @hb
 : cmp #3
-  bne @hb
+  bne :+
   jsr StormDraw
+  bra @hb
+: cmp #4
+  bne @hb
+  jsr ManorDraw
 @hb: plx
   jsr HiBig
 .ifdef OAMDBG
@@ -4030,9 +4068,14 @@ VisBuild:
   sta bo_vtile,y
   lda bc_pos,x
   sta bo_vpos,y
+  tya
+  sta bc_vi,x
   iny
   iny
-@n: inx
+  bra :+
+@n: lda #$FFFF
+  sta bc_vi,x
+: inx
   inx
   cpx bo_nc
   bne @l
@@ -4355,7 +4398,11 @@ ShotsDraw:
   bne :+
   jmp @n
 : phx
-  cmp #3
+  cmp #4
+  bcc :+
+  jsr MnShotDraw
+  jmp @d
+: cmp #3
   bne :+
   jmp @cog
 : cmp #2
@@ -4484,7 +4531,7 @@ ShotsDraw:
   jmp @s
 : rts
 
-CELL_P: .word RP_CELL, CK_CELL, ST_CELL, 0   ; the battery's canopy, per boss
+CELL_P: .word RP_CELL, CK_CELL, ST_CELL, MN_CELL   ; the battery's canopy, per boss
 
 ; MidDraw (drawMidnight): in front first: the "!" of a wind-up, the juggled balls, the raised hat; then the body
 MidDraw:
@@ -5294,8 +5341,15 @@ BossPose:
   sta t2
   lda frame
   sta f:pc_used,x
+  iny                        ; (bits 6-7 of its palette byte: flipped h / v, THE MANOR's furniture)
+  iny
+  lda [p1],y
+  dey
+  dey
+  and #$C0
+  xba
+  ora t2
   ldx bo_oo
-  lda t2
   sta oam+2,x
   A8
   lda t0

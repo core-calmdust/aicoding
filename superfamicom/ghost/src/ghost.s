@@ -73,7 +73,7 @@ hit_flag: .res 2           ; a ghost touched the cart this frame
 .segment "CODE"
 
 ; per boss (st_flags bits 4-6): the ghost kinds it makes (bits as the stage's kinds mask: 1 sheet, 2 pop, …)
-BOSS_KEEP: .word 0, 2, 0, 0, 0
+BOSS_KEEP: .word 0, 2, 0, 0, 1   ; (THE MANOR lets sheets out)
 ; per kind: capture time ×2 (frames), points (BCD), radius, half size
 K_CAP2: .word 28, 12, 40, 24, 20, 20, 12, 24, 16
 K_PTS: .word $200, $100, $300, $500, $300, $300, $800, $400, $300
@@ -1067,11 +1067,24 @@ GhostStep:
 : lda g_k,x
   cmp #GK_SHEET
   bne @np
-  ; sheet: drifts left (0.45), eases toward the cart's height while ahead of it, bobs 9 px (t / 18)
+  ; sheet: drifts left (0.45), eases toward the cart's height while ahead of it, bobs 9 px (t / 18); g_fix 1: a fixed
+  ; one (no easing), 2: let out of THE MANOR's window (1.4 × the speed)
+  ldy #8
   lda #115
+  pha
+  lda g_fix,x
+  cmp #2
+  bne :+
+  pla
+  lda #161
+  pha
+  ldy #11
+: sty t1
+  pla
   jsr GSubX
   lda g_fix,x
-  bne @sb
+  cmp #1
+  beq @sb
   lda g_x,x
   sec
   sbc c_x+1
@@ -1086,12 +1099,12 @@ GhostStep:
   bmi :+
   lda g_by,x
   clc
-  adc #8
+  adc t1
   sta g_by,x
   bra @sb
 : lda g_by,x
   sec
-  sbc #8
+  sbc t1
   sta g_by,x
 @sb: lda g_ang,x
   clc

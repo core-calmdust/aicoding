@@ -40,6 +40,7 @@ pop_yf: .res MAXPOP*2
 pop_v: .res MAXPOP*2         ; points (BCD, 4 digits) / unused
 pop_v2: .res MAXPOP*2        ; the points' upper digits
 fx_t: .res MAXFX*2
+fx_hi: .res 2              ; (the last slot in use + 1) × 2: the loops stop there
 fx_x: .res MAXFX*2
 fx_xf: .res MAXFX*2
 fx_y: .res MAXFX*2
@@ -100,6 +101,7 @@ ThingsClear:
   inx
   cpx #MAXFX*2
   bne :-
+  stz fx_hi
   stz shake
   rtl
 
@@ -416,7 +418,12 @@ Sparks:
   clc
   adc #18
   sta fx_t,x
-  inc sp_i
+  inx
+  inx
+  cpx fx_hi
+  bcc :+
+  stx fx_hi
+: inc sp_i
   jmp @s
 ; A (sin × 256) × 1.3 → 8.8
 Mul13:
@@ -448,22 +455,40 @@ FxStep:
   adc #10430                 ; 40.74 × 256
   sta fx_ang
   ldx #0
+  cpx fx_hi
+  beq @e
 @f: lda fx_t,x
   beq @n
   dec fx_t,x
-  lda fx_xf,x
+  lda fx_xf,x                ; frac + v: the low byte stays, the whole pixels (signed) move it
   clc
   adc fx_vx,x
-  jsr @carry
+  tay
+  and #$FF
+  sta fx_xf,x
+  tya
+  xba
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
   clc
-  adc fx_x,x
+: adc fx_x,x
   sta fx_x,x
   lda fx_yf,x
   clc
   adc fx_vy,x
-  jsr @carryy
+  tay
+  and #$FF
+  sta fx_yf,x
+  tya
+  xba
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
   clc
-  adc fx_y,x
+: adc fx_y,x
   sta fx_y,x
   lda fx_vy,x
   clc
@@ -471,22 +496,17 @@ FxStep:
   sta fx_vy,x
 @n: inx
   inx
-  cpx #MAXFX*2
+  cpx fx_hi
   bne @f
-  rts
-; A = frac + v: keeps the low byte in fx_xf, returns the whole pixels (signed)
-@carry:
-  pha
-  and #$FF
-  sta fx_xf,x
-  pla
-  jmp Asr8s
-@carryy:
-  pha
-  and #$FF
-  sta fx_yf,x
-  pla
-  jmp Asr8s
+@sh: ldx fx_hi              ; (the slots run out at the top: the loops shorter)
+  beq @e
+  lda fx_t-2,x
+  bne @e
+  dex
+  dex
+  stx fx_hi
+  bra @sh
+@e: rts
 
 ; tile + attribute of a spark's colour (and '7' when it fades: t ≤ 8)
 FX_TILE: .word OT_SM+TL_dot8|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dots|A_P7, OT_SM+TL_dot4|A_P6, OT_SM+TL_dotl|A_P7, OT_SM+TL_dot2|A_P6
@@ -494,6 +514,8 @@ FxDraw:
   .a16
   .i16
   ldx #0
+  cpx fx_hi
+  beq @e
 @f: lda fx_t,x
   beq @n
   cmp #9
@@ -519,9 +541,9 @@ FxDraw:
   jsr SprPut
 @n: inx
   inx
-  cpx #MAXFX*2
+  cpx fx_hi
   bne @f
-  rts
+@e: rts
 
 ; ---- items (drawWorld): bobbing, the tickets turning ----
 ItemsDraw:
