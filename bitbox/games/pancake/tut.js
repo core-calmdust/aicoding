@@ -91,12 +91,16 @@ Object.assign(G, {
   drawTut() {
     const S = this.S, tu = S.tut, L = TUT[tu.i], g = D.g;
     if (S.mode !== 'play') return;
-    const P = this.para(this.tutText(), 500), lh = 24, h = P.l.length * lh + 40, w = 540, x = 50, y = 116;
+    // along the top, where nothing flies (the throws pass y 80…400; the order ticket steps aside in training; こあ 2026-12-16
+    // 「チュートリアルの文章がパンケーキとかぶってみづらい」: it sat over the middle of the room before)
+    const w = 624, x = 8, y = 4, P = this.para(this.tutText(), w - 24), lh = P.k === 'g7' ? 18 : 20, h = 24 + P.l.length * lh + 2;
     D.rect(x - 3, y - 3, w + 6, h + 6, PP.ink); D.rect(x, y, w, h, tu.ok ? PP.gr1 : PP.br0); K().dith(x, y, w, h, PP.ink, 4);
     D.rect(x, y, w, 2, tu.ok ? PP.gd3 : PP.pk2); D.rect(x, y + h - 2, w, 2, tu.ok ? PP.gd3 : PP.pk2);
     D.text('LESSON ' + (tu.i + 1) + '/' + TUT.length, x + 10, y + 8, tu.ok ? PP.gd3 : PP.pk3, { sh: PP.ink });
-    P.l.forEach((s, i) => this.line(P, s, 320, y + 22 + i * lh, tu.ok ? PP.gd4 : PP.wh2, { a: 'c' }));
-    D.text(Math.min(tu.cnt, L.n) + ' / ' + L.n, 320, y + h - 14, tu.ok ? PP.gd3 : PP.wh1, { a: 'c', sh: PP.ink });
+    // the order ticket is not shown in training: the tower's height goes in the middle of the header
+    if (S.O) { const n = this.height(); D.text('HEIGHT ' + n + '/' + S.O.need, x + w / 2, y + 8, n >= S.O.need ? PP.gr3 : PP.wh1, { a: 'c', sh: PP.ink }); }
+    D.text(Math.min(tu.cnt, L.n) + ' / ' + L.n, x + w - 10, y + 8, tu.ok ? PP.gd3 : PP.wh1, { a: 'r', sh: PP.ink });
+    P.l.forEach((s, i) => this.line(P, s, x + w / 2, y + 22 + i * lh, tu.ok ? PP.gd4 : PP.wh2, { a: 'c' }));
     if (tu.ok) K().big('OK!', 320, y + h + 10, G.BIG('gold', 4, { a: 'c', fx: () => ({ dy: -Math.round(Math.max(0, 8 - tu.okT) * 2) }) }));
   },
 });
