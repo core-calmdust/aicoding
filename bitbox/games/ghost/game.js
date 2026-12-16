@@ -1118,7 +1118,7 @@ const G = {
     // 「倒した直後に落下死すると、復活後ボスが出ずにループする」)
     if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 90 : L.bossX + 5 * L.lap + 16);   // (こあ「復活で7秒だと長く感じるかも」: the station a second away)
     S.C = Ph.newCart(L, x); S.C.inv = 90;
-    S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
+    S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) }; S.wrapX = 0;
     S.gh = []; S.fx = []; S.pops = []; S.shots = []; S.flash = 0; S.shake = 0;
     S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
@@ -1219,10 +1219,12 @@ const G = {
   // the boss loop: the course repeats lap after lap, so everything slides back two laps at once
   shiftWorld(dx) {
     const S = this.S, L = this.L, C = S.C; C.x += dx; S.cam.x += dx;
+    S.wrapX = (S.wrapX || 0) + dx;   // the scenery behind the rails does not jump with it (bgX): it keeps rolling on, so the lap does not show (こあ 2026-12-16「ループしてる感が出ちゃってる」)
     // the cart moves onto the same piece of rail one or more laps away (the laps are copies of each other)
     if (C.rail >= 0) { const r = L.rails[C.rail], i = L.rails.findIndex(q => Math.abs(q.x0 - (r.x0 + dx)) < 1 && Math.abs(q.x1 - (r.x1 + dx)) < 1 && Math.abs(q.y0 - r.y0) < 1); if (i >= 0) C.rail = i; else { const rb = Ph.railBelow(L, C.x, C.y - 4); C.rail = rb ? L.rails.indexOf(rb.r) : -1; } }
     for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) { o.x += dx; if (o.lx != null) o.lx += dx; }
     if (S.boss && S.boss.wx != null) S.boss.wx += dx;
+    if (S.boss && S.boss.strikes) for (const k of S.boss.strikes) k.x += dx;   // THUNDERHEAD's marked spots go with the rail (they were left behind, and vanished, at the wrap)
   },
   spawnWave(w, gi) {   // gi: the stage's number of the wave's first ghost (L.gi0), for the ★ count; none for extras
     const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y, n0 = S.gh.length;
@@ -1485,11 +1487,16 @@ const G = {
   stormHeart(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 30 }; },
   stepStorm(B) {
     const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
-    const tx = 188, ty = Math.max(16, csy - 112) + Math.sin(B.t / 37) * 5;
+    // while it drifts it rides high; to charge it comes down over the cart (kept at its side, whatever the pace), so the
+    // heart it bares is in reach of the light even on a low battery or with → / ← held (こあ 2026-12-16「移動ボタンを
+    // 入れているとダメージが入りません」: the heart rode 100 px off, past a short beam, and the cart's place on the screen
+    // shifts with its pace)
+    const ch = B.st === 'charge', csx = C.x - S.cam.x;
+    const tx = ch ? csx + 60 : 188, ty = (ch ? csy - 90 : Math.max(16, csy - 112)) + Math.sin(B.t / 37) * (ch ? 3 : 5);
     for (const k of B.strikes) { k.t--; if (k.t === 0) { k.bolt = 10; S.flash = 6; S.shake = 6; Chip.sfx('thud'); } if (k.bolt > 0) { k.bolt--; if (!C.inv && S.mode === 'play' && Math.abs(C.x - k.x) < 13) { this.die('ghost'); return; } } }
     B.strikes = B.strikes.filter(k => k.t > 0 || k.bolt > 0);
     if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'drift'; B.t = 0; } return; }
-    B.sx += (tx + Math.sin(B.t / 90) * 22 - B.sx) * 0.04; B.sy += (ty - B.sy) * 0.06;
+    B.sx += (tx + Math.sin(B.t / 90) * (ch ? 8 : 22) - B.sx) * (ch ? 0.07 : 0.04); B.sy += (ty - B.sy) * 0.06;
     if (B.st === 'drift') {
       if (B.t > (fast ? 45 : 70)) { B.st = 'charge'; B.t = 0; B.n = fast && hard ? 4 : 3; B.callT = -99; Chip.sfx('hat'); }
     } else if (B.st === 'charge') {
@@ -1922,7 +1929,7 @@ const G = {
     if (S.mode === 'continue') this.drawContinue();
   },
   drawWorld(ctx) {
-    const S = this.S, L = this.L, th = this.def().theme, T = THEMES[th], B = this.bg(th), cx = S.cam.x, cy = S.cam.y, g = ctx;
+    const S = this.S, L = this.L, th = this.def().theme, T = THEMES[th], B = this.bg(th), cx = this.bgX(), cy = S.cam.y, g = ctx;   // cx: the scenery's camera (bgX) down to the ground; the rails and all on them use S.cam.x (wx)
     // sky and parallax strips
     g.drawImage(B.sky, 0, -Math.round(cy * 0.05));
     if (th === 'midway') this.drawFerris(g, 70 - ((cx * 0.08) % 900), 96 - cy * 0.08);
@@ -1942,17 +1949,18 @@ const G = {
     const gy = Math.round(L.H - cy);
     R(g, 0, gy, SW, 40, T.ground[0]); R(g, 0, gy, SW, 1, T.ground[1]);
     for (let x = -((cx | 0) % 16); x < SW; x += 16) R(g, x, gy + 3, 8, 1, T.ground[1]);
+    const wx = S.cam.x;
     // the station, behind the rails
-    if (L.goal) this.drawGate(g, L.goal - cx, cy);
+    if (L.goal) this.drawGate(g, L.goal - wx, cy);
     // rails, ties, trestles
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
-    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
-    for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
-    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
+    for (const gp of L.gaps) { const lx = gp.x - 6 - wx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
+    for (const sg of L.signs) { const x = sg.x - wx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
+    L.cps.forEach((x0, i) => { const x = x0 - wx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     // items
     L.items.forEach((it, i) => {
-      if (S.got[i]) return; const x = it.x - cx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
+      if (S.got[i]) return; const x = it.x - wx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
       const bob = Math.round(Math.sin((S.frame + i * 7) / 10) * 1.5);
       if (it.k === 'tk') D.spr((S.frame >> 4) + i & 1 ? 'ticket' : 'ticket1', x - 4, y - 3 + bob);
       else if (it.k === 'bat') { D.spr('glow', x - 7, y - 7 + bob, { a: 0.25 + 0.15 * Math.sin(S.frame / 6), tint: 'g' }); D.spr('battery', x - 4, y - 6 + bob); }
@@ -1967,13 +1975,13 @@ const G = {
     // the cart
     this.drawCart(g);
     // particles, pops
-    for (const f of S.fx) { const x = f.x - cx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
+    for (const f of S.fx) { const x = f.x - wx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
     if (dark) this.drawDark(g);
     if (S.flash > 0) { g.globalAlpha = S.flash / 10; R(g, 0, 0, SW, PH, '7'); g.globalAlpha = 1; }
     // the beam goes on top of the dark
     if (S.lit && (S.mode === 'play')) this.drawBeam(g);
-    for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
-    if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - cx, S.C.y - cy - 44, 'm', { a: 'c' });
+    for (const p of S.pops) D.text(p.n, p.x - wx, p.y - cy - 8, p.c, { a: 'c' });
+    if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - wx, S.C.y - cy - 44, 'm', { a: 'c' });
   },
   par() { return Math.round(ST.DEFS[this.S.stage].par * (Ph.K.CRUISE / ((this.L && this.L.cruise) || Ph.K.CRUISE))); },   // seconds (EASY rides slower)
   clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
@@ -2209,8 +2217,10 @@ const G = {
     line(g, ax - 8, top - 1, bx - 8, byy, 'E'); line(g, ax + 8, top - 1, bx + 8, byy, 'E');
     R(g, Math.round(bx) - 10, Math.round(byy), 21, 2, 'm'); R(g, Math.round(bx) - 10, Math.round(byy) + 1, 21, 1, 'n');
   },
+  // the camera for the scenery behind the rails: the boss loop's jumps back by whole laps taken out
+  bgX() { const S = this.S; return S.cam.x - (S.wrapX || 0); },
   drawAmbient(g, th) {
-    const S = this.S, f = S.frame, cx = S.cam.x;
+    const S = this.S, f = S.frame, cx = this.bgX();
     if (S.bonusRun) {   // the parade: fireworks over the park, now that its lights are back on
       for (let k = 0; k < 3; k++) {
         const per = 150 + k * 37, t = (f + k * 61) % per, n = Math.floor((f + k * 61) / per), x = 40 + ((n * 97 + k * 83) % 240), y = 30 + ((n * 53 + k * 29) % 50), col = 'pmxlCt'[(n + k) % 6];
@@ -2305,7 +2315,7 @@ const G = {
       // funhouse mirrors: the panes show Stella and her cart, stretched tall
       const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
       if (C && S.mode !== 'dying') {
-        const px = C.x - cx, py = C.y - S.cam.y;
+        const px = C.x - S.cam.x, py = C.y - S.cam.y;
         for (let k = -1; k < 9; k++) {
           const gx = ox + k * 80 + 16, gy = oy + 54;
           if (px + 18 < gx || px - 18 > gx + 48) continue;
@@ -2340,7 +2350,7 @@ const G = {
       fill(g, '6'); for (let i = 0; i < 24; i++) { const base = fo + (i % 2) * 640, wx = [60, 220, 380, 540][i % 4], yy = (i * 29 + (f >> 1)) % 120, x = base + wx + 8 + yy * 0.9 + (i * 13) % 28 + Math.sin(f / 40 + i) * 2, y = 60 + fy + yy; if (x > -2 && x < SW + 2 && ((f >> 4) + i) % 3) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       for (const base of [mo, mo + 640]) for (const tx of [270, 590, 30]) { const x = base + tx; if (x < -20 || x > SW + 20) continue; for (const dx of [-8, 0, 8]) { const y = 214 - 58 + (dx ? 4 : 0) + my, k = (f + dx * 3 + tx) % 11 < 5; R(g, x + dx, y - 3, 1, 3, k ? 'n' : 'm'); R(g, x + dx, y - 2, 1, 2, 'l'); if (k) R(g, x + dx + (dx < 0 ? -1 : 1) * 0, y - 4, 1, 1, 'n');
         glow(g, x + dx, y - 2, k ? 11 : 10, 'm', 0.42); } }
-      const ccx = S.C.x - cx, ccy = S.C.y - S.cam.y - 14;
+      const ccx = S.C.x - S.cam.x, ccy = S.C.y - S.cam.y - 14;
       for (const base of [mo, mo + 640]) for (const [px, py, sep] of [[40 + 13, 112 + 18, 8], [210 + 13, 112 + 17, 8], [420 + 11, 116 + 15, 8], [540 + 30, 120 + 11, 0]]) { const x = base + px, y = py + my; if (x < -20 || x > SW + 20) continue;
         const dx = Math.max(-1, Math.min(1, Math.round((ccx - x) / 50))), dy = Math.max(0, Math.min(1, Math.round((ccy - y) / 60)));
         for (const ex of sep ? [0, sep] : [0]) { R(g, x + ex - 1, y, 3, 2, 'D'); R(g, x + ex + dx, y + dy, 1, 1, '0'); } }
@@ -2711,7 +2721,7 @@ const G = {
         fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
         fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
         R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
-        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+        if (B.cyc < 2) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
       }
       if (!B.dead) this.bossBar('THUNDERHEAD', B.hp / B.max);
     } else if (B.k === 'clock') {
@@ -2723,7 +2733,7 @@ const G = {
         fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
         fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
         R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
-        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+        if (B.cyc < 2) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
       }
       if (!B.dead) this.bossBar('KING CUCKOO', B.hp / B.max);
     } else if (B.k === 'ring') {
@@ -2845,12 +2855,20 @@ const G = {
         for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI - Math.PI, rr = 10 + (10 - k.bolt) * 2; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.6), 2, 2, i & 1 ? 'l' : '7'); }
         continue; }
       const u = 1 - k.t / k.T, on = (f >> (u > 0.7 ? 1 : 2)) & 1;
+      // what the mark means, read at a glance (こあ 2026-12-16「サンダーヘッドの攻撃が意味わからない」): the column the bolt
+      // will fill, exactly as wide as the strike (|x| < 13), reddening as it nears; the cart's outline standing in it ("at
+      // this pace you will be here"); and the count down to the fall
+      { const top = y + 40, hgt = sy - top, a0 = 0.06 + 0.22 * u * u + (u > 0.75 && on ? 0.08 : 0);
+        if (hgt > 0) { g.fillStyle = rgba('p', a0); g.fillRect(sx - 13, top, 26, hgt); g.fillStyle = rgba('p', Math.min(0.7, a0 * 2.2)); g.fillRect(sx - 13, top, 1, hgt); g.fillRect(sx + 12, top, 1, hgt); }
+        const gx = sx - 14, gy = sy - 26, dash = (x0, y0, w, h) => { for (let i = 0; i < w; i += 3) { R(g, x0 + i, y0, 2, 1, 'p'); R(g, x0 + i, y0 + h - 1, 2, 1, 'p'); } for (let i = 0; i < h; i += 3) { R(g, x0, y0 + i, 1, 2, 'p'); R(g, x0 + w - 1, y0 + i, 1, 2, 'p'); } };
+        if (on || u < 0.7) { g.globalAlpha = 0.85; dash(gx + 2, gy + 10, 26, 13); disc(g, gx + 8, gy + 23, 3, '1'); disc(g, gx + 22, gy + 23, 3, '1'); g.globalAlpha = 1; }
+        const n = Math.max(1, Math.ceil(k.t / 40)); D.text(String(n), sx, sy - 34, u > 0.7 ? 'p' : 'l', { a: 'c' }); }
       // the air over the spot starts to crackle: a faint column of light that thickens as the bolt nears
       if (u > 0.45) { fill(g, u > 0.75 && on ? 'l' : 'n'); const w = u > 0.75 ? 4 : 2; for (let yy = y + 46; yy < sy - 4; yy += 2) if (((yy >> 1) + (f >> 1)) % (u > 0.75 ? 2 : 4) === 0) g.fillRect(sx - w + ((yy * 5 + f) % (w * 2 + 1)), yy, 1, 1); }
       for (let yy = y + 44; yy < sy - 6; yy += 6) { const t2 = (yy - y) / Math.max(1, sy - y), px = Math.round(x + (sx - x) * t2); if (((yy >> 1) + (f >> 1)) % 3 === 0) R(g, px, yy, 1, 2, u > 0.6 ? 'l' : '5'); }
       const rr = 12 - Math.round(u * 4); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + f / 10; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.4), 1, 1, on ? 'l' : 'n'); }
       R(g, sx - 1, sy - 22, 3, 12, on ? 'l' : 'n'); R(g, sx - 1, sy - 8, 3, 3, on ? 'l' : 'n');
-      if (B.cyc === 0 && B.n >= 1) { D.text('← SLOW   FAST →', sx, sy - 40, 'l', { a: 'c' }); }
+      if (B.cyc < 2) { D.text('← SLOW   FAST →', sx, sy - 48, 'l', { a: 'c' }); }   // the first two rounds of strikes, every bolt
     }
   },
   // KING CUCKOO: a carved cuckoo clock house (gabled roof with leaves and a bird, a door for the cuckoo, a dial with
