@@ -233,6 +233,10 @@ int main(void) {
   IRQ_DIS = 0x01;
   __asm__ volatile("cli");
   S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0; S.cont = 2;
+#ifdef SCGO
+  S.cont = 0;   /* (a test: GAME OVER at once) */
+#endif
+
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();

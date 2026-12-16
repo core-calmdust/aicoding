@@ -8,6 +8,7 @@
 #include "../build/data.h"
 #include "../build/scenes.h"
 
+extern u16 spl_bx[16], hud_t0, wsk_c0; void wsk_init(void);
 extern u8 o0[], om[], o1[], hslot[], slot_age[]; extern u16 slot_key[], mcol[];
 extern u16 sc_c0; extern u8 sc_nt, sc_r0, nslot;
 extern u8 cur_page, cur_pal_b, bm_pals, dim_lv, dk_lv, dk_r[8], dk_b[8], sat_max; extern u16 cur_pal_o, dk_g[8], moon_pal_o, moon_rpal_o;
@@ -27,7 +28,8 @@ typedef struct {
   u8 lb; u16 lo;               /* the looks (tickets, arrow, numbers; letters) */
   u8 lvA, lvD, lit, pal_on;    /* the palettes' state: the dim, the dark, the beam (and whether the world's are to send) */
   s16 c0; u8 r0;               /* the screen's first world column and row */
-  u8 P, cs, cs_on, cr;         /* the world's palettes; the ticket chosen, its looks up; credits */
+  u8 P, cs, cr;                /* the world's palettes; the ticket chosen; credits */
+  u8 ng, rb; u16 go;           /* this frame's work: its groups, their bank and place (frame_work) */
   u8 rise, lift, fl;           /* this frame's: the booth's rise, the ticket's lift, flags */
   u16 t;
   u8 short_;                   /* (the VRAM was short of what the movie needs: a test tool reads it) */
@@ -36,18 +38,28 @@ typedef struct {
 #define Z (*(Sc *)mcol)
 _Static_assert(sizeof(Sc) <= 80, "Sc over mcol");
 #define TB0 ((u16 *)o0)        /* BG slot → tile: 0 .. 255 */
-#define TB1 ((u16 *)om)        /* 256 .. 383 */
-_Static_assert(SC_NB <= 384, "SC_NB");
-_Static_assert(SC_NS + SC_NX <= 128, "SC_NS");
+#define TB1 ((u16 *)om)        /* (256 ..: none, SC_NB) */
+_Static_assert(SC_NB <= 192, "SC_NB");   /* (o0 + 384 ..: scenea2.s dk_rb) */
+_Static_assert(SC_NB <= 256, "SC_NB");   /* (scenea.s reads TB0 only; om + 128 ..: CBL, CBH) */
+#define CBL (om + 128)
+#define CBH (om + 168)
+_Static_assert(SC_NS + SC_NW + ((SC_NX + 3) & ~3) <= 110, "SC_NS");   /* (slot_key[110 ..]: SCW) */
 #define SCELL slot_key         /* sprite slot → VRAM cell */
+#define SCW ((u8 *)(slot_key + 110))   /* scenea.s scr_runs's parameters */
+void scr_runs(void);
 #define DG (rowhit)            /* the score's digits */
 #define DG_N (rowhit[8])
+#define ZVB (rowhit[31])         /* (the blanks counted at the frame's start) */
+#define ZNS (rowhit[9])          /* this scene's single cells, double cells (after them: the looks' cells), BG tiles */
+#define ZNW (rowhit[10])
+#define ZNX (rowhit[11])          /* (its looks' cells) */
+#define ZNB (*(u16 *)(rowhit + 12))
 static u16 tb(u16 j) { return j < 256 ? TB0[j] : TB1[j - 256]; }
 static void tb_set(u16 j, u16 v) { if (j < 256) TB0[j] = v; else TB1[j - 256] = v; }
 
 /* the world's cells' palettes (as the scene found them): 4 bits a cell, 27 rows of 40: o1 (rows 0-11), hslot (12-23),
    slot_age (24-26), 20 bytes a row */
-static u8 *nrow(u8 rr) { return rr < 12 ? o1 + mulu8(rr, 20) : rr < 24 ? hslot + mulu8(rr - 12, 20) : slot_age + mulu8(rr - 24, 20); }
+static u8 *nrow(u8 rr) { u8 *b = o1; if (rr >= 24) { b = slot_age; rr -= 24; } else if (rr >= 12) { b = hslot; rr -= 12; } return b + (u8)((rr << 4) + (rr << 2)); }
 
 
 /* page 3's data at 0x4000 (MPR2) and 0x6000 (MPR3) */
@@ -66,11 +78,16 @@ static u16 bat_at(u8 sr, u8 c) {   /* screen row sr, column c → its BAT word's
 static u16 hud_save(u8 sr, u8 c) { return c < 24 ? ((u16)(60 + sr * 2) << 6) + 40 + c : ((u16)(61 + sr * 2) << 6) + 16 + c; }
 static u16 vread(u16 a) { vreg(1, a); vsel(2); u8 lo = VDC_LO; return lo | ((u16)VDC_HI << 8); }
 
-/* ---- the looks the ROM puts up: n, x, y, then per piece dx, dy, palette, its cell (far) ---- */
+#define XS ((u8)(ZNS + ZNW))
+#define XG ((u8)(XS + ((SC_NX + 3) & ~3)))   /* the HUD's letters' cells: two a group */
+/* ---- the looks the ROM puts up: n, x, y, then per piece dx, dy, palette (| 0x10: 32 × 32, four cells in a row), its
+   cells (far). Their slots are cells in a row from a multiple of 4 (pools()), a 32 × 32 piece's from a multiple of 4. */
 #define LOOK(i) (Z.lo + (u16)(i) * 64)
 static void look_up(u8 i, u8 slot) {   /* a look's cells into the sprite slots from slot (page 3) */
   const u8 *L = at2(Z.lb, LOOK(i)); u8 n = L[0];
-  for (u8 k = 0; k < n; k++) { const u8 *p = L + 5 + k * 6; up(SCELL[slot + k] << 6, at3(p[3], p[4] | (p[5] << 8)), 128); L = at2(Z.lb, LOOK(i)); }
+  for (u8 k = 0; k < n; k++) { const u8 *p = L + 5 + k * 6; u8 big = p[2] & 0x10; if (big) slot = XS + ((u8)(slot - XS + 3) & ~3);
+    up(SCELL[slot] << 6, at3(p[3], p[4] | (p[5] << 8)), big ? 512 : 128); slot += big ? 4 : 1; L = at2(Z.lb, LOOK(i)); }
 }
 /* CONTINUE?'s looks: 0 YES on, 1 YES off, 2 NO on, 3 NO off, 4 the arrow, 5 '1', 6 '2'; their slots after the movie's */
-#define XS (SC_NS)
+#define ZHN (rowhit[15])         /* the HUD's letters: groups of 4 columns from ZHG[g]; DG[16 ..]: the columns the scene takes */
+#define ZHG (rowhit + 22)

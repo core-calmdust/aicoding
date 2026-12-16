@@ -308,7 +308,7 @@
     const g = this.geom(); this.curW = g.width; this.width = g.width; this.height = Math.min(H, g.lines);
     this.frameCyc = 0;
     for (let ln = 0; ln < LINES; ln++) {
-      this.cyc = 0;
+      this.cyc = this.cyc > LINE_CY ? this.cyc - LINE_CY : 0;   // (an instruction past the line's end, a block transfer: its time is the next line's)
       const act = ln - g.top;       // the active display line, 0 at the first shown line
       const vis = act >= 0 && act < g.lines;
       // raster compare: the counter is 64 at the first active line; a match raises the interrupt at the start of that
