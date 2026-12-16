@@ -22,6 +22,9 @@ void boot_run(void) {
     const u16 *e = BOOT_DL + BOOT_DLO[t] * 4, *ee = BOOT_DL + BOOT_DLO[t + 1] * 4;
     u16 nl = t >= 150 ? 1 + ((t - 150) >> 2) : 0;
     pad_read();
+#if !defined(STAGETEST) && !defined(SCRTEST)
+    { u16 st = pad_p & B_ST; svc_poll(); pad_p &= ~B_ST; svc_gate(); pad_p |= st; }   /* (a coin in now counts; START only skips the logo) */
+#endif
     if (t >= 6 && (pad_p & (B_JUMP | B_LIGHT | B_ST))) break;
     spr_begin();
     for (; e < ee; e += 4) spr_frame_pal(e[0], (s16)e[1], (s16)e[2], 0, (u8)e[3]);

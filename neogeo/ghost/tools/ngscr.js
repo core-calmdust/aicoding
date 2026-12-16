@@ -394,10 +394,12 @@ function pageScreens() {
          "{ const ph = Math.round((t * 1.6) % (160 * Math.PI)) % 504; __L.b(-ph, 200); for (let x = 0; x < SW + 504; x++) { const y = 206 + Math.round(Math.sin(x / 40) * 4); R(g, x - ph, y - 1, 1, 1, '7'); R(g, x - ph, y, 1, 1, '8'); R(g, x - ph, y + 1, 1, 1, '9'); if (x % 8 < 2) R(g, x - ph, y + 2, 1, 2, 'e'); } __L.e(); }"],
         // (the screen is 16 px shorter: the copyright keeps to the bottom (oy -12), the logo comes 4 px down so its top stays on)
         ["this.logo(160, 22);", "this.logo(160, 26);"],
+        // (PUSH START / INSERT COIN every frame: src/svc.c blinks it, quicker while a credit is asked for)
+        ["if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });", "D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });"],
       ]]],
       setup(v) { G.S = G.attractState(); },
       draw(v, t) { if (v.lang) { langLine(v.lang); return; } G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },
-      dyn(str) { return /^NORMAL \d+ +ARCADE \d+$/.test(str) ? 'hiline' : null; },
+      dyn(str) { return /^NORMAL \d+ +ARCADE \d+$/.test(str) ? 'hiline' : str === 'PUSH START' ? 'start' : str === 'FREE PLAY' ? 'coin' : null; },
     },
     cast: {
       setup(v) { G.S = G.attractState(); },

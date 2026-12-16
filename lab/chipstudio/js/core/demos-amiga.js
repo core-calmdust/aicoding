@@ -118,6 +118,8 @@ function bitplaneGarden() {
   for (let b = 24; b < 32; b++) arp(b, fillBar(b) ? 'x-x-x-x-X-X-XXXX' : AG[(b + 1) % 4].replace(/X/g, 'x'));   // under the theme: the arpeggio, not the echo
   ping(32, 36, 'x.xX.x..x.x', { ord: [0, 3, 1, 4, 2], oct: [0, 12, 0, 12, 0, 0, 12] });
   pat(S, 'J2', 32, 36, { tones: (b, h) => tones(S.chordAt(b, h), 60, 5), ord: [0, 3, 1, 4, 2], mask: 'x.xX.x.', vel: [104, 92, 120], i: K.EP, l: [2, 1] });
+  // nothing past Paula's top (the glass reaches 105 at its rate here): the grains' octave and the flick an octave down
+  for (const e of S.raw.J1) if ((e.i === K.GRAIN && e.ps[0] + 12 > 105) || (e.i === K.PING && e.v >= 116 && e.ps[0] + 12 > 105)) e.ps = e.ps.map(p => p - 12);
   const song = S.done(BARS, 4, [[0, 'Garden', 4], [4, 'Arps', 0], [12, 'Theme', 1], [20, 'Drift', 6], [24, 'Return', 5], [32, 'Bitplane', 3]]);
   song.tracks.J4.mix = 74; song.tracks.J3.mix = 84;   // (the lead and the arpeggio in front of the kit and the bass)
   return { v: 1, av: 2, hw: 'amiga', title: 'Bitplane Garden', author: 'BIT8YTE', copyright: '', chips: {}, master: 96, insts: I, samples: [], pcm: lib, songs: [song] };

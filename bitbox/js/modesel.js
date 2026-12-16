@@ -137,9 +137,13 @@ const SEL = {
   // with `BBSel.entryClock(this);` (where the select's clock goes: G.selOpts clockSmall / clockAt, or o; a 640×480 board's
   // clock is drawn at 320×240 and doubled, as its select's is)
   ENTRY: 20 * 60,
-  entryTick(S) { const left = SEL.ENTRY - S.t; if (left > 0 && left <= 300 && left % 60 === 0) Chip.sfx('tick'); return left <= 0; },
-  entryClock(G, o) {
-    const S = G.S, st = { selLim: SEL.ENTRY, selClk: Math.min(S.t, SEL.ENTRY) }, opt = o || G.selOpts || {}, k = BB.u(G);
+  entryTick(S) { return SEL.limTick(S.t, SEL.ENTRY); },
+  entryClock(G, o) { SEL.limClock(G, G.S.t, SEL.ENTRY, o); },
+  // any other timed choice on the same clock (こあ 2026-12-16 ぺったんたん！の契約書「10秒の時限制に」): `used` frames of
+  // `lim` gone; limTick ticks over the last 5 s and says when the time is up, limClock draws it where the entry's goes
+  limTick(used, lim) { const left = lim - used; if (left > 0 && left <= 300 && left % 60 === 0) Chip.sfx('tick'); return left <= 0; },
+  limClock(G, used, lim, o) {
+    const st = { selLim: lim, selClk: Math.max(0, Math.min(used, lim)) }, opt = o || G.selOpts || {}, k = BB.u(G);
     if (k > 1) BB.lowUI(D.g, k, w => SEL.clock(w, st, opt), true); else SEL.clock(G.w, st, opt);
   },
   // number with leading zeros
