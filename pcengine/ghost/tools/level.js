@@ -53,7 +53,7 @@ function build(n) {
   const items = L.items.map((it) => { const k = ITEMS.indexOf(it.k); if (k < 0) throw new Error('item ' + it.k); return { k, x: it.x, y: it.y }; })
   items.sort((a, b) => a.x - b.x);   // by x: the ROM looks only at the items from it_lo on (S.got's bits follow this order)
 
-  const gaps = L.marks.filter((m) => m.k === 'gap');
+  const gaps = L.marks.filter((m) => m.k === 'gap').sort((a, b) => a.x - b.x);   // (in x order: pred.c near_gap walks them)
   const H = { nrails: rails.length, H: L.H, goal: L.goal || 0, x1: L.x1, bossX: L.bossX || 0, lap: L.lap || 0, boss: BOSS.indexOf(L.boss),
     flags: (L.dark ? 1 : 0) | (L.attic ? 2 : 0) | (L.bonus ? 4 : 0), music: MUSIC.indexOf(L.music), ncps: L.cps.length, nwaves: waves.length,
     nitems: items.length, ngaps: gaps.length, tkMax: L.tkMax || 0, total: L.total || 0, nsigns: (L.signs || []).length, nseg: segs.length,

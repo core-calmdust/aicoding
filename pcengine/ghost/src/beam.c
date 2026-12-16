@@ -64,8 +64,8 @@ static void beam_cone(void) {
   n_r0 = n_r1 = 0;
   u8 on = beam_on && S.mode == M_PLAY && !(S.bat < (15 << 8) && frame % 7 < 2);
   if (on && bm_pals) {
-    s16 lx = lamp_x + XOFF, ly = lamp_y;
-    n_base = (s16)(PX(cam_x) + XOFF) >> 3;
+    s16 lx = lamp_x + XOFF + bg_toff, ly = lamp_y;
+    n_base = (s16)(PX(cam_x) + XOFF + bg_toff) >> 3;
     s16 a = S.aim >> 6;                                     /* 1/4 byte-turns */
     s16 h = (s16)(beam_half >> 6);
     s16 hk[2] = { (s16)((h * 35) >> 5), (s16)((h * 18) >> 5) };   /* tile centres inside: the body ×1.1, the hotspot ×0.55 */

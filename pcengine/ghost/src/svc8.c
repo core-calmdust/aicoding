@@ -32,7 +32,7 @@ static void sparks_(s32 x, s32 y, u8 n, u8 c) {
 static void pop_add_(s32 x, s32 y, u8 t, u8 c, const char *s) {
   u8 best = 0; u8 bt = 255;
   for (u8 i = 0; i < MAXPOP; i++) { if (!pops[i].t) { best = i; break; } if (pops[i].t < bt) { bt = pops[i].t; best = i; } }
-  for (u8 k = 0; k < 6; k++) spr_forget(0x8000 | ((u16)best << 3) | k);   /* (its old words' cells) */
+  for (u8 k = 0; k < 9; k++) spr_forget(0x8000 | ((u16)best << 4) | k);   /* (its old words' cells) */
   Pop *p = &pops[best]; p->x = x; p->y = y; p->t = t; p->c = c;
   u8 n = 0; while (s[n] && n < 10) { p->s[n] = s[n]; n++; } p->s[n] = 0; p->n = n;
 }

@@ -31,14 +31,19 @@ void lvl_speeds(u8 round, u8 easy) {
 
 /* the rail's height at x (16.16) and its slope (rail_s, 4.12) */
 s16 rail_s;
+static u8 ry_ri = 255, ry_si;   /* (the last rail and segment) */
 s32 rail_y(u8 ri, s32 x) {
   const LRail *r = &RAILS[ri];
   s16 px = PX(x);
   if (px < r->x0) { rail_s = 0; return (s32)r->y0 << FX; }
   if (px >= r->x1) { rail_s = 0; return (s32)r->y1 << FX; }
   const LSeg *s = SEGS(r->seg);
-  u8 lo = 0, hi = r->nseg - 1;
-  while (lo < hi) { u8 m = (u8)(lo + hi + 1) >> 1; if (s[m].xa <= px) lo = m; else hi = m - 1; }
+  /* (its segment: the last one found on this rail, or the next, as a ride goes; else looked for) */
+  u8 lo, n = r->nseg, c = ry_ri == ri ? ry_si : 255;
+  if (c < n && s[c].xa <= px && (c + 1 == n || s[c + 1].xa > px)) lo = c;
+  else if (c + 1 < n && s[c + 1].xa <= px && (c + 2 == n || s[c + 2].xa > px)) lo = c + 1;
+  else { u8 hi = n - 1; lo = 0; while (lo < hi) { u8 m = (u8)(lo + hi + 1) >> 1; if (s[m].xa <= px) lo = m; else hi = m - 1; } }
+  ry_ri = ri; ry_si = lo;
   s += lo;
   u32 dx = (u32)(x - ((s32)s->xa << FX)) >> 8;         /* px · 256 */
   u32 p = mulu16((u16)dx, s->inv); u8 dh = (u8)(dx >> 16);
