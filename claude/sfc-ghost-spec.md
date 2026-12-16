@@ -3,7 +3,8 @@
 A Super Famicom / SNES ROM of BITBOX's GHOST TRAIN (`bitbox/games/ghost`, spec `bitbox-ghost-spec.md`). The ROM is built
 from the browser game itself: tools run the game's own code in headless Chromium and convert what it draws (backgrounds,
 sprites, the stage cards) and its numbers (courses, waves, items). When the browser game changes, re-running the tools
-brings the ROM along. Status: in progress (see §12). Not yet on the site's player.
+brings the ROM along. Status: in progress (see §12). Playable on the site's player at `arcade/retro/?g=ghost-sfc` (off the shelves: `dev`,
+§13).
 
 ## 1. Build and test
 
@@ -215,4 +216,16 @@ PR 6610).
 ## 12. To do
 
 Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses, ARCADE mode,
-story, title, ending, tutorial, bonus stage, name entry, SRAM, sound, the site's player (arcade/retro/, LakeSnes wasm).
+story, title, ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
+plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
+upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
+mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
+nearly full).
+
+## 13. The site's player
+
+`arcade/retro/`: `sfc.js` (the machine) over `sfc/sfccore.wasm` (LakeSnes for wasm32, `sfc/README.md`, `sfc/build.sh`).
+`games.js` has the system `sfc` and the game `ghost-sfc`, both `dev: true` until the game is finished (the rack and the
+box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box, cartridge shell (portal.js draws the MD
+shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
+as in BITBOX (Z = B, X = A), A = Y.

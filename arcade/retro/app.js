@@ -303,6 +303,21 @@ async function mdMachine(rom) {
     dropAudio() { m.raw(); },   // a frame's sound that is not played (run-ahead): the resampler's place and history stay as they were
   });
 }
+// SUPER FAMICOM: LakeSnes (sfc.js); the DSP's 32 kHz stereo through the same band-limited resampler
+async function sfcMachine(rom) {
+  const m = await RetroSFC.create('sfc/sfccore.wasm?v=1', rom);
+  let rs = null, rsOut = 0;
+  Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: 256, h: m.h }; } });
+  return Object.assign(m, {
+    rateAdj: 1, setRate(a) { this.rateAdj = a; },
+    audio() {
+      const { n, data, rate } = m.raw(), out = ac ? ac.sampleRate : 48000;
+      if (!rs || rsOut !== out) { rs = sincResampler(rate, out); rsOut = out; }
+      return rs(n, data, rate / out * (m.rateAdj || 1) * (m.speed || 1));
+    },
+    dropAudio() { m.raw(); },
+  });
+}
 // Band-limited resampler: Kaiser-windowed sinc, 32 taps, 1024 phases, cut-off 0.46 of the lower rate. Straight-line
 // interpolation let everything above ~20 kHz and the images of the treble fold back into the audible band as a hiss
 // over the cymbals and sound effects (こあ「効果音とかはちっちゃくなっただけでノイジーな感じは消えてない」).
@@ -341,10 +356,12 @@ function sincResampler(rateIn, rateOut) {
 // keyboard: arrows / WASD to move. Famicom: Z, Space, K = A · X, C, J = B · Enter = START · Shift, Backspace = SELECT.
 // Mega Drive: A/Z = A · S/X/Space = B · D/C = C · Q W E = X Y Z · Enter = START · Shift = MODE.
 // NEOGEO: Z/A/Space = A · X/S = B · C/D = C · V/F = D · Enter = START · Shift = SELECT · 5 = COIN · 9 = SERVICE ·
-// F2 = TEST (the cabinet's own, as BITBOX ARCADE: the game's test mode, ng.js).   Esc / P: menu.  F: full screen.
+// F2 = TEST (the cabinet's own, as BITBOX ARCADE: the game's test mode, ng.js).
+// Super Famicom: Z/Space = B · X = A · A = Y · S = X · Q W = L R · Enter = START · Shift = SELECT.   Esc / P: menu.  F: full screen.
 const KEYS = {
   nes: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
   md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
+  sfc: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'b', Space: 'b', KeyX: 'a', KeyA: 'y', KeyS: 'x', KeyQ: 'lb', KeyW: 'rb', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel' },
   neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Digit5: 'coin', Numpad5: 'coin', Digit9: 'svc', Numpad9: 'svc', F2: 'test' },
 };
 // a game can swap keys round (games.js keys): ぺったんたん！ jumps with X and fans with Z, as on BITBOX ARCADE (こあ2 2026-12-14)
@@ -356,6 +373,8 @@ const PADMAP = {
   nes: [[0, 'b'], [2, 'b'], [1, 'a'], [3, 'a'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   md: [[2, 'a'], [0, 'b'], [1, 'c'], [4, 'x'], [3, 'y'], [5, 'z'], [8, 'mode'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   // NEOGEO: A B C D round the face (the NEOGEO CD pad's diamond: A left... here A bottom, B right, C left, D top)
+  // Super Famicom: the face buttons where they sit on its pad (B bottom, A right, Y left, X top), L R on the shoulders
+  sfc: [[0, 'b'], [1, 'a'], [2, 'y'], [3, 'x'], [4, 'lb'], [5, 'rb'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   neogeo: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'x'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
 };
 // a game can lay the face buttons out like its arcade original (games.js padFace)
@@ -830,6 +849,7 @@ function keyRows() {
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), kk('Z Space')], ['B ' + lbl('b'), kk('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]]
     .concat(game.test ? [['COIN · SERVICE', k('5') + ' · ' + k('9')], [T('testMode'), k('F2')]] : []);
+  else if (game.sys === 'sfc') rows = [[T('move'), k('← ↑ ↓ →')], ['B ' + lbl('b'), kk('Z Space')], ['A ' + lbl('a'), k('X')], ['Y ' + lbl('y'), k('A')], ['X ' + lbl('x'), k('S')], ['L R', k('Q W')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P') + ' · ' + T('padBtn') + ' <kbd>SELECT</kbd>+<kbd>START</kbd>']);
@@ -909,7 +929,7 @@ async function boot(save) {
   audioInit(); if (ac) ac.resume().catch(() => {});
   ovClose();
   try {
-    M = game.sys === 'nes' ? nesMachine(romBytes) : game.sys === 'neogeo' ? await ngMachine(romBytes) : await mdMachine(romBytes);
+    M = game.sys === 'nes' ? nesMachine(romBytes) : game.sys === 'neogeo' ? await ngMachine(romBytes) : game.sys === 'sfc' ? await sfcMachine(romBytes) : await mdMachine(romBytes);
   } catch (e) { M = null; titleCard(T('err') + ' (' + e.message + ')'); return; }
   loadSram();
   runSid = GameSave.sid();

@@ -68,3 +68,20 @@ window.RETRO_I18N = {
   hi: { p1_pettantan: "सीढ़ियाँ चढ़ो और सारे डांगो वसूल लो", p2_pettantan: "पंखे की हवा से योकाई को सुन्न कर दो", p3_pettantan: "सुन्न योकाई को लात मारकर ज़्यादा अंक पाओ", p4_pettantan: "बाँस के जंगल से चाँद के महल तक, पाँच स्टेज" },
   ar: { p1_pettantan: "تسلّق السلالم واجمع كل الدانغو", p2_pettantan: "شُلّ اليوكاي بهبّة من مروحتك", p3_pettantan: "اركل اليوكاي المشلولين لتحصد نقاطًا كبيرة", p4_pettantan: "خمس مراحل، من غابة الخيزران إلى قصر القمر" },
 });
+/* the Super Famicom (sfc.js) and GHOST TRAIN's flashlight button */
+(function (A) { for (const l in A) Object.assign(window.RETRO_I18N[l], A[l]); })({
+  ja: { sfc: 'スーパーファミコン版', sfcSys: 'スーパーファミコン（SNES）', light: 'ライト' },
+  en: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Light' },
+  zh: { sfc: '超级任天堂版', sfcSys: '超级任天堂（SNES）', light: '手电' },
+  'zh-TW': { sfc: '超級任天堂版', sfcSys: '超級任天堂（SNES）', light: '手電' },
+  ko: { sfc: '슈퍼 패미컴판', sfcSys: '슈퍼 패미컴(SNES)', light: '라이트' },
+  es: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Linterna' },
+  fr: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Lampe' },
+  pt: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Lanterna' },
+  de: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Lampe' },
+  ru: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Фонарь' },
+  tr: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Fener' },
+  id: { sfc: 'Super Famicom / SNES', sfcSys: 'Super Famicom (SNES)', light: 'Senter' },
+  hi: { sfc: 'सुपर फ़ैमिकॉम / SNES', sfcSys: 'सुपर फ़ैमिकॉम (SNES)', light: 'टॉर्च' },
+  ar: { sfc: 'سوبر فاميكوم / SNES', sfcSys: 'سوبر فاميكوم (SNES)', light: 'مصباح' },
+});

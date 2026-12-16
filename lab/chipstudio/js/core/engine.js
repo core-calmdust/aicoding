@@ -165,10 +165,11 @@ function compile(proj, song) {
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan };
 }
 CS.compile = compile;
-CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg'];
+CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg', 'pan'];
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind, id) {
   if (k === 'sw') return kind === 'pulse' && id !== 'G2';   // the GB's second pulse has no sweep
+  if (k === 'pan') { const c = CH.find(x => x.id === id); return !!c && !!CS.HW[c.hw] && CS.HW[c.hw].stereo; }   // a note's own pan: stereo hardware
   if (k === 'doff' || k === 'dz' || k === 'dcut') return kind === 'dpcm';
   if (kind === 'dpcm') return k === 'rtg';
   if (kind === 'noise' && k === 'fine') return false;
@@ -176,7 +177,7 @@ CS.fxFits = function (k, kind, id) {
 };
 CS.fxMore = function (fx, kind, id) {
   let o = null;
-  for (const k of CS.FX_MORE) if (fx[k] != null && (fx[k] !== 0 || k === 'dz') && CS.fxFits(k, kind, id)) (o || (o = {}))[k] = fx[k];   // Z00 is a delta of 0
+  for (const k of CS.FX_MORE) if (fx[k] != null && (fx[k] !== 0 || k === 'dz' || k === 'pan') && CS.fxFits(k, kind, id)) (o || (o = {}))[k] = fx[k];   // Z00 is a delta of 0
   if (o && o.ns && !o.nss) o.nss = 16;
   if (o && o.nss && !o.ns) delete o.nss;
   return o;
@@ -343,7 +344,7 @@ class Voice {
     this.wave = null; this.wLoaded = null; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
     this.cseq = null; this.cAge = 0; this.ag = 1; this.bend = 0; this.modD = 0; this.modS = 0; this.modP = 0;
     this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
-    this.gtrig = false; this.gv = -1;   // GB: a trigger is due; the volume the channel was last started at
+    this.gtrig = false; this.gv = -1; this.panO = null;   // GB: a trigger is due; the volume the channel was last started at
   }
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
@@ -351,6 +352,7 @@ class Voice {
     this.inst = inst; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
     this.cseq = n[10] && n[10].length > 1 ? CS.chordSeq(n[10], inst.cdir || 0) : null; this.cAge = 0;
     const x = this.x = n[11] || null; this.vacc = 0; this.rtgAt = 0;
+    this.panO = x && x.pan != null ? x.pan : null;   // a note's own pan (fx.pan) holds until the next note
     if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; this.dAge = 0; return; }
     // a slur keeps the macros running; with a slide too it glides there (a legato portamento), else it jumps
@@ -640,10 +642,10 @@ class Sequencer {
     const ws = (a, val) => { sh.set(a, val); };   // what a register holds after a write whose trigger bit does not stay
     if (hw === 'gb') {   // NR51: each channel to the left, the right or both, from its pan
       const pan = (s && s.pan) || {}; let r51 = 0;
-      for (const c of CH) if (c.hw === 'gb') { const p = pan[c.id] || 0; if (p <= 33) r51 |= 0x10 << c.idx; if (p >= -33) r51 |= 1 << c.idx; }
+      for (const c of CH) if (c.hw === 'gb') { const vo = this.voices[c.id], p = vo.panO != null ? vo.panO : pan[c.id] || 0; if (p <= 33) r51 |= 0x10 << c.idx; if (p >= -33) r51 |= 1 << c.idx; }
       w(0xFF25, r51);
     }
-    if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') this.voices[c.id].pan = pan[c.id] || 0; }
+    if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : pan[c.id] || 0; } }
     if (full && hw === 'fc') {   // the chips' own setup, and every voice writes all it holds (waves, the VRC7 user instrument …)
       if (C.MMC5) w(0x5015, 0x03);
       if (C.FDS) { w(0x4089, 0x00); w(0x408A, 0xE8); w(0x4083, 0x00); }
