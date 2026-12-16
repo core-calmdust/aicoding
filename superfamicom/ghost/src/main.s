@@ -25,3 +25,4 @@
 .include "tally.s"
 .include "scene.s"
 .include "boss.s"
+.include "storm.s"

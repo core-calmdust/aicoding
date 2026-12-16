@@ -21,8 +21,15 @@ const XF = {
     rep('tl = open ? Math.sin(f / 7) * 1.5 : 0;', 'tl = open ? window.__tl : 0; if (!window.__nohat) {');
     rep("R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1');",
       "R(g, x - 21, hy + 3, 42, 5, '1'); R(g, x - 20, hy + 4, 40, 2, '2'); R(g, x - 22, hy + 2, 3, 2, '1'); R(g, x + 19, hy + 2, 3, 2, '1'); }");
+    // THUNDERHEAD: the rain, the heart and the strikes are sprites of their own (drawn by boss.s); the heart's glow
+    // stays in the body (__hglow), its core is a small picture at a set colour and turn (__hk, __ha)
+    rep("fill(g, '3'); for (let i = 0; i < 40; i++) {", "if (window.__rain) { fill(g, '3'); for (let i = 0; i < 40; i++) {");
+    rep("g.fillRect(rx - ((ry - y) >> 3), ry, 1, 4); }", "g.fillRect(rx - ((ry - y) >> 3), ry, 1, 4); } }");
+    rep("if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5); disc(g, hx, hy, 10, '1');",
+      "if (window.__hglow && (ch || B.dead)) glow(g, x, y + 30, 30 + Math.sin(f / 5) * 3, 'm', 0.5); if (window.__heart) { const hx = x, hy = y + 30, k = window.__hk; disc(g, hx, hy, 10, '1');");
+    rep("for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11", "for (let i = 0; i < 4; i++) { const a = window.__ha + i * 1.57; line(g, hx + Math.cos(a) * 11");
     // the drawing helpers for the small sprites
-    rep('BB.add(G);', 'window.__GTD = { R, disc, line, poly, opoly, D, gearCanvas, fill }; BB.add(G);');
+    rep('BB.add(G);', 'window.__GTD = { R, disc, line, poly, opoly, D, gearCanvas, fill, dither, rgba }; BB.add(G);');
     return s;
   },
 };
@@ -31,6 +38,7 @@ const XF = {
 const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const old = BB.D.use(g); try { draw(g, X, Y); } finally { BB.D.use(old); }
+  if (window.__qk) window.__quant(g, W, H, window.__qk, window.__qm);
   const d = g.getImageData(0, 0, W, H).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] >= 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -38,6 +46,32 @@ const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
   const w = x1 - x0 + 1, h = y1 - y0 + 1, im = g.getImageData(x0, y0, w, h).data;
   let s = ''; for (let i = 0; i < im.length; i += 0x8000) s += String.fromCharCode.apply(null, im.subarray(i, i + 0x8000));
   return { k: key, w, h, ox: X - x0, oy: Y - y0, b64: btoa(s) };
+};
+// __quant: what a soft light ('screen' glow, haze, a see-through fill) left between the palette's colours, as an ordered
+// dither (4×4 Bayer, by the canvas's own pixel) between the two nearest of the keys allowed; part-covered pixels the same
+// way between their colour and nothing
+window.__quant = (g, W, H, keys, mix) => {
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], toRgb = k => String(BB.RGB[k]).split(',').map(Number);
+  const exact = new Set(keys.map(k => toRgb(k).join(','))), rgb = (mix || keys).map(toRgb);   // (mix: the colours a blend is dithered from)
+  const im = g.getImageData(0, 0, W, H), d = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, a = d[i + 3]; if (!a) continue;
+    const th = (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+    if (a < 250) { if (a / 255 <= th) { d[i + 3] = 0; continue; } d[i] = d[i] * 255 / a; d[i + 1] = d[i + 1] * 255 / a; d[i + 2] = d[i + 2] * 255 / a; }
+    d[i + 3] = 255;
+    if (exact.has(d[i] + ',' + d[i + 1] + ',' + d[i + 2])) continue;
+    // the pair of colours whose segment passes nearest the blend, and where along it
+    const p = [d[i], d[i + 1], d[i + 2]];
+    let best = 1e9, c = rgb[0];
+    for (let u = 0; u < rgb.length; u++) for (let v = u; v < rgb.length; v++) {
+      const a0 = rgb[u], e = [rgb[v][0] - a0[0], rgb[v][1] - a0[1], rgb[v][2] - a0[2]], ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+      const t = ee ? Math.max(0, Math.min(1, ((p[0] - a0[0]) * e[0] + (p[1] - a0[1]) * e[1] + (p[2] - a0[2]) * e[2]) / ee)) : 0;
+      const q = [a0[0] + e[0] * t - p[0], a0[1] + e[1] * t - p[1], a0[2] + e[2] * t - p[2]], r = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + ee * 0.06;
+      if (r < best) { best = r; c = t > th ? rgb[v] : a0; }
+    }
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+  }
+  g.putImageData(im, 0, 0);
 };`;
 
 (async () => {
@@ -157,6 +191,7 @@ const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
       fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
       fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
       R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm'); }, 40, 32, 24, 16));
+    window.__qk = null;
     sm.push(grab('lit', (g, x, y) => { const o = D.use(g); D.text('LIGHT IT!', x, y, 'm', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
     sm.push(grab('ck', (g, x, y) => { const o = D.use(g); D.text('CUCKOO!', x, y, 'l', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
     // the battery's canopy (as Mr. Midnight's)
@@ -166,5 +201,77 @@ const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
   fs.writeFileSync(path.join(OUT, 'boss-clock.json'), JSON.stringify(clock.body));
   fs.writeFileSync(path.join(OUT, 'boss-clock-sm.json'), JSON.stringify(clock.sm));
   console.log('clock: poses', clock.body.length, 'small', clock.sm.length);
+
+  // ---- THUNDERHEAD (storm): game.js drawThunder. The body: the cloud and its face, drifting (eyes amber, blinking) or
+  // charging (lit paler, eyes yellow, the snarl glowing, the heart's glow through the rent), and fallen (the heart's
+  // glow). Its soft lights are dithered into its colours (__quant). The rest are small sprites: the heart (a colour and a
+  // turn of its sparks), the flicker inside, a raindrop, and the strikes' marks: the column the bolt will fill (16 rows
+  // at four strengths, the crackle in two phases), the cart's dotted outline, the count, the ring of sparks, the post,
+  // a dot of the charge line, the hint; and the bolt: a step of it (8 down, dx across, hot / cooling), a fork, the
+  // burst where it hits, a spark of its ring.
+  const storm = await page.evaluate((RAW) => {
+    const G = BBX.game; G.newGame('normal'); const S = G.S; S.stage = 11; G.loadStage(true);
+    const { R, disc, line, D, rgba } = window.__GTD;
+    const body = [], sm = [], KEYS = ['1', '2', '3', '4', '5', '6', '7', 'x', 'y', 'l', 'n', 'q', 'm', 'p'];
+    const grab = (key, draw, w, h, ox, oy) => window.__grab((g, X, Y) => draw(g, X, Y), w, h, ox, oy, key);
+    S.cam.x = 0; S.cam.y = 0;
+    window.__rain = 0; window.__heart = 0; window.__qk = RAW ? null : KEYS; window.__qm = ['1', '2', '3', '4', '5', '6', '7', 'n', 'm', 'l', 'F'];
+    for (const [key, st, f, dead, hg] of [['d', 'drift', 10, false, 0], ['b', 'drift', 2, false, 0], ['c', 'charge', 10, false, 1], ['x', 'drift', 10, true, 1]]) {
+      body.push(grab(key, (g, X, Y) => { S.frame = f; S.C.x = X - 80; window.__hglow = hg; G.drawThunder(g, X, Y, { st, dead, strikes: [] }, 0); }, 200, 140, 100, 40));
+    }
+    window.__qk = null; window.__qm = null;
+    // (two turns 45° apart, one each 4 frames, the colour (f >> 2) & 1 with them: VRAM's slots are short while it
+    // charges, so its sparks twinkle where the browser's turn)
+    for (let p = 0; p < 2; p++) sm.push(grab('h' + p, (g, hx, hy) => { const k = p & 1;
+      disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7');
+      for (let i = 0; i < 4; i++) { const a = p * Math.PI / 4 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }, 48, 48, 24, 24));
+    // the flicker inside while it charges (f % 7 = 0, 2, 5), from its start point
+    for (const [i, f] of [0, 2, 5].entries()) sm.push(grab('fk' + i, (g, X, Y) => { let bx = X, by = Y; for (let k = 0; k < 4; k++) { const nx = bx + 5, ny = by + ((k * 7 + f) % 7) - 3; line(g, bx, by, nx, ny, '7'); bx = nx; by = ny; } }, 40, 32, 8, 16));
+    // a raindrop
+    sm.push(grab('rn', (g, X, Y) => R(g, X, Y, 1, 4, '3'), 16, 16, 0, 0));
+    // the column (game.js: fill 'p' at a0, its edges at min(0.7, a0 × 2.2), the crackle 'n' / 'l' over u 0.45) as 16 rows
+    // about the spot's x: level 0 (u 0.2, no crackle), 1 (u 0.6), 2 (u 0.85), 3 (u 0.85, on); crackle phase ph
+    for (const [lv, u, on] of [[0, 0.3, 0], [1, 0.6, 0], [2, 0.85, 0], [3, 0.85, 1]]) for (const ph of [0]) sm.push(grab('cl' + lv + ph, (g, X, Y) => {
+      const a0 = 0.06 + 0.22 * u * u + (u > 0.75 && on ? 0.08 : 0), f = ph * 2;
+      g.fillStyle = rgba('p', a0); g.fillRect(X - 13, Y, 26, 16); g.fillStyle = rgba('p', Math.min(0.7, a0 * 2.2)); g.fillRect(X - 13, Y, 1, 16); g.fillRect(X + 12, Y, 1, 16);
+      window.__quant(g, 64, 32, ['p']);
+      if (u > 0.45) { const w = u > 0.75 ? 4 : 2; for (let yy = 0; yy < 16; yy += 2) if (((yy >> 1) + (f >> 1)) % (u > 0.75 ? 2 : 4) === 0) R(g, X - w + ((yy * 5 + f) % (w * 2 + 1)), Y + yy, 1, 1, u > 0.75 && on ? 'l' : 'n'); }
+    }, 64, 32, 32, 8));
+    // the cart's outline standing in the column (about the spot on the rail)
+    sm.push(grab('gc', (g, sx, sy) => { const gx = sx - 14, gy = sy - 26, dash = (x0, y0, w, h) => { for (let i = 0; i < w; i += 3) { R(g, x0 + i, y0, 2, 1, 'p'); R(g, x0 + i, y0 + h - 1, 2, 1, 'p'); } for (let i = 0; i < h; i += 3) { R(g, x0, y0 + i, 1, 2, 'p'); R(g, x0 + w - 1, y0 + i, 1, 2, 'p'); } };
+      dash(gx + 2, gy + 10, 26, 13); disc(g, gx + 8, gy + 23, 3, '1'); disc(g, gx + 22, gy + 23, 3, '1'); }, 64, 48, 32, 40));
+    // the count (1-4) in 'l', and in 'p' once it is near
+    for (const c of ['l', 'p']) for (let n = 1; n <= 4; n++) sm.push(grab('n' + c + n, (g, sx, sy) => { const o = D.use(g); D.text(String(n), sx, sy - 34, c, { a: 'c' }); D.use(o); }, 32, 64, 16, 48));
+    // the ring of sparks (12 dots on rr × 0.4) at rr 12, 10, 8, two colours; the post
+    // (not turning: VRAM's slots are short while it charges)
+    for (const rr of [12, 10, 8]) for (const c of ['n', 'l']) sm.push(grab('rg' + rr + c, (g, sx, sy) => {
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.4), 1, 1, c); } }, 48, 32, 24, 16));
+    for (const c of ['n', 'l']) sm.push(grab('mk' + c, (g, sx, sy) => { R(g, sx - 1, sy - 22, 3, 12, c); R(g, sx - 1, sy - 8, 3, 3, c); }, 32, 40, 16, 32));
+    for (const c of ['5', 'l']) sm.push(grab('cd' + c, (g, X, Y) => R(g, X, Y, 1, 2, c), 16, 16, 0, 0));
+    sm.push(grab('hint', (g, sx, sy) => { const o = D.use(g); D.text('← SLOW   FAST →', sx, sy - 48, 'l', { a: 'c' }); D.use(o); }, 128, 64, 64, 56));
+    // the bolt: a step 8 down and dx across (−20 … 20 by 4), its glow (see-through 'l') and core ('l', then '7'), hot
+    // (bolt > 5) or cooling; game.js line() fills w × w squares from each point
+    for (const hot of [1, 0]) for (let dx = -20; dx <= 20; dx += 4) sm.push(grab('bs' + hot + (dx + 20) / 4, (g, X, Y) => {
+      g.globalAlpha = hot ? 0.45 : 0.25; line(g, X, Y, X + dx, Y + 8, 'l', 7); g.globalAlpha = 1; window.__quant(g, 64, 48, ['l']);
+      line(g, X, Y, X + dx, Y + 8, 'l', hot ? 4 : 3); line(g, X, Y, X + dx, Y + 8, '7', hot ? 2 : 1); }, 64, 48, 32, 16));
+    for (const hot of [1, 0]) for (const dir of [-1, 1]) sm.push(grab('bf' + hot + (dir > 0 ? 1 : 0), (g, X, Y) => { let fx = X, fy = Y; for (let m = 0; m < 3; m++) { const nx = fx + dir * (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, hot ? '7' : 'l'); fx = nx; fy = ny; } }, 64, 40, 32, 8));
+    for (const hot of [1, 0]) sm.push(grab('bi' + hot, (g, sx, sy) => { disc(g, sx, sy - 2, hot ? 9 : 6, 'l'); disc(g, sx, sy - 2, hot ? 5 : 3, '7'); }, 32, 32, 16, 16));
+    for (const c of ['7', 'l']) sm.push(grab('bk' + c, (g, X, Y) => R(g, X, Y, 2, 2, c), 16, 16, 0, 0));
+    // the pointer at the heart and its LIGHT IT!, the battery's canopy (as the others')
+    const { fill } = window.__GTD;
+    window.__qk = ['1', 'm']; window.__qm = null;   // (the canvas's soft edges brought to its two colours)
+    sm.push(grab('ptr', (g, tx, ty) => {
+      fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+      fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+      R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm'); }, 40, 32, 24, 16));
+    window.__qk = null;
+    sm.push(grab('lit', (g, x, y) => { const o = D.use(g); D.text('LIGHT IT!', x, y, 'm', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
+    for (const k of [0, 1]) sm.push(grab('cell' + k, (g, X, Y) => { line(g, X, Y - 14, X - 6, Y - 6, '8'); line(g, X, Y - 14, X + 6, Y - 6, '8'); disc(g, X, Y - 16, 6, k ? '7' : 'D'); }, 32, 40, 16, 28));
+    return { body, sm };
+  }, !!process.env.RAW);
+  if (process.env.RAW) { fs.writeFileSync('/tmp/boss-storm-raw.json', JSON.stringify(storm.body)); await browser.close(); return; }
+  fs.writeFileSync(path.join(OUT, 'boss-storm.json'), JSON.stringify(storm.body));
+  fs.writeFileSync(path.join(OUT, 'boss-storm-sm.json'), JSON.stringify(storm.sm));
+  console.log('storm: poses', storm.body.length, 'small', storm.sm.length);
   await browser.close();
 })();

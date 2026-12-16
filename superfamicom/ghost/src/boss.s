@@ -167,6 +167,8 @@ sh_cap: .res 2*BSHOT
 bo_nnm: .res 2             ; the name's sprites in bo_bar
 bo_own: .res 48             ; PoolSlots: the owner of each slot of the pool (scratch)
 bo_giv: .res 48             ; 1 = the slot is the boss's
+bo_lim: .res 2               ; BossPose: the sprites it may fill OAM to (128; less to keep room for what comes after)
+bo_lim1: .res 2              ;   + 1
 pc_slot: .res 2*512         ; a small piece → its slot × 2 + 2 (0 = not in VRAM)
 pc_attr: .res 2*512         ;   its OAM word (tile | attributes; 0 = not in VRAM)
 pc_used: .res 2*512         ;   the frame it was last drawn
@@ -329,6 +331,7 @@ BossRespawn:
   cpx #LL_N*2
   bne :-
   jsr ShotsOff
+  jsr StormInit
   stz bo_pal
   stz ck_fl
   stz ck_tt
@@ -413,6 +416,10 @@ BossStep:
 : cmp #2
   bne :+
   jsr ClockStep
+  bra :++
+: cmp #3
+  bne :+
+  jsr StormStep
 : jsr ShotsStep
   lda bo_on
   cmp #B_FIGHT
@@ -456,7 +463,15 @@ BossStart:
   sta bo_sx
   lda #50*16
   sta bo_sy
+  jsr StormInit
   lda bo_k
+  cmp #3
+  bne :+
+  lda #344*16                ; (THUNDERHEAD: 380, at 20)
+  sta bo_sx
+  lda #20*16
+  sta bo_sy
+: lda bo_k
   asl
   tax
   lda f:B_HP-2,x
@@ -476,7 +491,7 @@ BossStart:
   jsl PopAddL
   rts
 ; hit points (game.js bossStart, NORMAL), ×16
-B_HP: .word 250*16, 360*16, 300*16, 120*16
+B_HP: .word 250*16, 360*16, 400*16, 120*16
 
 
 ; WorldShift: A = dx (signed; the browser's shiftWorld): the cart, the camera and everything in the world move by dx,
@@ -567,6 +582,11 @@ WorldShift:
   inx
   cpx #BSHOT*2
   bne @s
+  lda bo_k                   ; (THUNDERHEAD's strikes)
+  cmp #3
+  bne :+
+  jsr StormShift
+:
   ; the layers: the world exactly (its source columns too), mid and far at their parallax
   lda ll_xoff
   sec
@@ -3694,6 +3714,10 @@ BossDraw:
   lda #208
   jsl CgPush
 @go:
+  lda #128
+  sta f:bo_lim
+  lda #129
+  sta f:bo_lim1
   lda bo_pp
   sta p1
   lda bo_pp+2
@@ -3737,8 +3761,12 @@ BossDraw:
   jsr MidDraw
   bra @hb
 : cmp #2
-  bne @hb
+  bne :+
   jsr ClockDraw
+  bra @hb
+: cmp #3
+  bne @hb
+  jsr StormDraw
 @hb: plx
   jsr HiBig
 .ifdef OAMDBG
@@ -3800,6 +3828,7 @@ BodyDraw:
   bcc :+
   lda t5
 : sta t2                     ; (as many as OAM still takes)
+  tax                        ; (sta sets no flags: an OAM already full here ran the loop on for ever)
   beq @fd
   ldx #0
   phb
@@ -4107,6 +4136,17 @@ BarDraw:
   lsr
   lsr
   sta bq1                    ; hp
+  lda bo_max                 ; (the divisor is 8 bits: a max of 256 or more halves both)
+  lsr
+  lsr
+  lsr
+  lsr
+  sta bq7
+  cmp #256
+  bcc :+
+  lsr bq7
+  lsr bq1
+: lda bq1
   asl
   sta bq3                    ; × 2
   asl
@@ -4123,11 +4163,7 @@ BarDraw:
   sta bq1                    ; hp × 102
   lda bq1
   sta WRDIVL
-  lda bo_max
-  lsr
-  lsr
-  lsr
-  lsr
+  lda bq7
   A8
   sta WRDIVB                 ; (16 cycles)
   A16
@@ -4140,7 +4176,10 @@ BarDraw:
   nop
   nop
   lda RDDIVL                 ; w (0-102)
-  cmp bo_barw
+  cmp #103
+  bcc :+
+  lda #102
+: cmp bo_barw
   beq @copy
   ldx bo_barw
   sta bo_barw
@@ -4445,7 +4484,7 @@ ShotsDraw:
   jmp @s
 : rts
 
-CELL_P: .word RP_CELL, CK_CELL, 0, 0   ; the battery's canopy, per boss
+CELL_P: .word RP_CELL, CK_CELL, ST_CELL, 0   ; the battery's canopy, per boss
 
 ; MidDraw (drawMidnight): in front first: the "!" of a wind-up, the juggled balls, the raised hat; then the body
 MidDraw:
@@ -4702,7 +4741,7 @@ ClockDraw:
   beq :+
   lda #^BOSS_FLASH
   sta t7
-  ldx #.loword(BOSS_FLASH)
+  ldx #.loword(BOSS_FLASH)+32  ; (KING CUCKOO's: the second)
   bra :++
 : lda bo_pl+2
   sta t7
@@ -5144,11 +5183,11 @@ BossPose:
   bne :+
   rts
 : sta bo_e
-  clc                        ; (no more than OAM still takes: no check per piece)
+  clc                        ; (no more than OAM still takes, or bo_lim: no check per piece)
   adc oam_n
-  cmp #129
+  cmp f:bo_lim1
   bcc :+
-  lda #128
+  lda f:bo_lim
   sec
   sbc oam_n
   beq @x0

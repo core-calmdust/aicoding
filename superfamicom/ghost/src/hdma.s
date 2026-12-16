@@ -103,7 +103,7 @@ HdmaSwap:
   beq @tl
   lda #$E0
   sta COLDATA
-  bra @on
+  jmp @on
 @tl: lda tl_cd                ; the tally's dim colour; window 1 shut (channel 5 writes CGWSEL / CGADSUB)
   sta COLDATA
   lda tl_cd+1
@@ -146,6 +146,26 @@ HdmaSwap:
   sta $4360
   lda #<COLDATA
   sta $4361
+  ; THUNDERHEAD's bolt (game.js S.flash): the whole screen lit, the fixed colour added everywhere (flash × 3), the
+  ; flashlight's per-line colour off meanwhile
+  lda th_fla
+  beq @nf
+  stz CGWSEL
+  asl
+  adc th_fla
+  ora #$E0
+  sta COLDATA
+  lda #1
+  sta th_fla+1
+  lda hdma_on
+  and #$BF
+  sta HDMAEN
+  rts
+@nf: lda th_fla+1
+  beq @on
+  stz th_fla+1
+  lda #$10
+  sta CGWSEL
 @on: lda hdma_on
   sta HDMAEN
   rts
