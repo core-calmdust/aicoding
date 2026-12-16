@@ -69,6 +69,8 @@ function render(proj, song) {
   u32(out, 0x14, HEAD + o.length - 0x14); u32(out, 0x18, done);
   if (loopAt >= 0) { u32(out, 0x1C, HEAD + loopAt - 0x1C); u32(out, 0x20, done - loopSmp); }
   u32(out, 0x24, 60); u32(out, 0x34, HEAD - 0x34);
+  // the master fader as the header's volume modifier (0x7C: the player's volume × 2^(v/32), v −63…192)
+  const mv = CS.masterOf(proj) / 100; if (mv !== 1) { const v = mv <= 0 ? -63 : Math.max(-63, Math.min(192, Math.round(32 * Math.log2(mv)))); out[0x7C] = v & 255; }
   for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
   out.set(o, HEAD); out.set(tag, HEAD + o.length);
   return out;

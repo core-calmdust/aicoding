@@ -16,6 +16,9 @@ CS.MACHINES = {
   // the MSX: mono, its chips at the Famicom's CPU clock (the PSG and SCC at 3.58 MHz / 2, the OPLL a step every 36)
   msx: { clock: () => CS.CPU, make: L => new CS.MSX(L), ids: ['A1', 'A2', 'A3', 'K1', 'K2', 'K3', 'K4', 'K5', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'LR'] },
 };
+/* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
+   and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25 };
 class Renderer {
   constructor(sr, block) {
     this.sr = sr; this.block = block || 1024;
@@ -35,7 +38,7 @@ class Renderer {
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
     this.hw = 'fc'; this.mach = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
-    this.gain = 1.35; this.setStage('fc');
+    this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = 1; this.setStage('fc');
     this.log = null;   // when an array: every frame's writes are kept (tests)
   }
   setStage(k) {
@@ -46,7 +49,7 @@ class Renderer {
   setProject(proj) {
     const hw = CS.hwOf(proj);
     if (hw !== this.hw) {
-      this.hw = hw; this.stereo = !!CS.HW[hw].stereo;
+      this.hw = hw; this.stereo = !!CS.HW[hw].stereo; this.hwG = HW_GAIN[hw] || 1;
       const M = CS.MACHINES[hw];
       if (M) {
         const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
@@ -54,6 +57,7 @@ class Renderer {
       } else this.mach = null;
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
+    this.master = CS.masterOf(proj) / 100;
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
     if (this.mach && this.mach.setChips) this.mach.setChips(this.chips);
     // a chip switched on starts from power-on (its timers had stood still while it was off)
@@ -131,7 +135,7 @@ class Renderer {
   }
   // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
   post(T, out, off, n, F) {
-    const h1 = this.h1, h2 = this.h2, a = this.lpA, g = this.gain;
+    const h1 = this.h1, h2 = this.h2, a = this.lpA, g = this.gain * this.hwG * this.master;
     let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4];
     for (let i = 0; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;

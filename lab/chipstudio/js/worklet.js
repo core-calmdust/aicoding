@@ -10,7 +10,7 @@ class ChipStudio extends AudioWorkletProcessor {
     // played on keeps playing its own part (rendered only while a hand-played note sounds)
     this.mon = new CS.Renderer(sampleRate, 128); this.mon.seq.playing = false; this.mbuf = new Float32Array(128); this.mbufR = new Float32Array(128); this.rbuf = new Float32Array(128); this.liveAt = {};
     this.port.onmessage = e => this.msg(e.data);
-    this.cnt = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
+    this.cnt = 0; this.pkL = 0; this.pkR = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
     this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
   }
   msg(d) {
@@ -33,6 +33,7 @@ class ChipStudio extends AudioWorkletProcessor {
         to.seq.setLive(d.ch, d.ev, d.insts); this.applyMute(); break;
       }
       case 'mute': this.mask = new Set(d.ids); this.applyMute(); break;
+      case 'master': this.r.master = this.mon.master = d.v / 100; break;
       case 'stage': this.r.setStage(d.k); this.mon.setStage(d.k); break;
       case 'vol': this.gT = d.v; break;
     }
@@ -75,13 +76,13 @@ class ChipStudio extends AudioWorkletProcessor {
     this.clicks(L, R, n);
     for (let i = 0; i < n; i++) {
       this.g += (this.gT - this.g) * 0.003; const g = this.g, v = L[i] * g, w = R[i] * g;
-      L[i] = v > 1 ? 1 : v < -1 ? -1 : v; R[i] = w > 1 ? 1 : w < -1 ? -1 : w; this.scope[this.sp] = (L[i] + R[i]) * 0.5; this.sp = (this.sp + 1) & 1023;
+      L[i] = v > 1 ? 1 : v < -1 ? -1 : v; R[i] = w > 1 ? 1 : w < -1 ? -1 : w; const al = v < 0 ? -v : v, ar = w < 0 ? -w : w; if (al > this.pkL) this.pkL = al; if (ar > this.pkR) this.pkR = ar; this.scope[this.sp] = (L[i] + R[i]) * 0.5; this.sp = (this.sp + 1) & 1023;
     }
     this.cnt += n;
     if (this.cnt >= sampleRate / 30) {
       this.cnt = 0; const s = this.r.seq;
       const sc = new Float32Array(512); for (let i = 0; i < 512; i++) sc[i] = this.scope[(this.sp - 512 + i) & 1023];
-      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st: s.state(), scope: sc }, [sc.buffer]);
+      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st: s.state(), scope: sc, pk: [this.pkL, this.pkR] }, [sc.buffer]); this.pkL = this.pkR = 0;
     }
     return true;
   }
