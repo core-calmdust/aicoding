@@ -202,7 +202,7 @@ T.add('de', {
 "fir_soft": "Weich",
 "fir_dark": "Dunkel",
 "fir_hall": "Halle",
-"fir_band": "Bandpass",
+"fir_band": "Bandpass", "fir_crisp": "Klar (wie in den Spielen üblich)", "fir_thin": "Dünn (ohne Bässe)",
 "fir_custom": "Eigen",
 "echoLoop": "Verstärkung pro Umlauf (Spitze): {g}% (ab 100% wächst es weiter)",
 "sidH": "Die SID-Stimme: ihre Wellen (mehrere zugleich mischen sich), Ringmodulation und Hard Sync mit der vorigen Stimme, die ADSR des Chips, die Pulsbreite und ihr Schwingen. Der SID hat keine Lautstärke je Stimme: die Anschlagstärke setzt den Sustain-Pegel, eine 0 im Lautstärke-Makro lässt das Gate los, der nächste Wert startet die Note neu. Das Wellen-Makro (0-15) schaltet die Wellen pro Frame (1 Dreieck, 2 Sägezahn, 4 Puls, 8 Rauschen)",

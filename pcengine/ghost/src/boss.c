@@ -7,6 +7,7 @@
 #include "snd.h"
 #include "bg.h"
 #include "boss.h"
+#include "../build/boss.h"
 #include "../build/defs.h"
 #pragma clang section text=".rom_bank18" rodata=".rom_bank18.rodata"
 #define TABSEC __attribute__((section(".rom_bank18.rodata")))
@@ -53,6 +54,7 @@ void boss_begin(void) {
   BS.k = k; BS.st = BS_ENTER; BS.t = 0; BS.wait = 0; BS.dead = 0; BS.hit = 0; BS.cyc = 0; BS.wind = 0; BS.pend = 0; BS.thr = 0; BS.tq = 0; BS.kill = 0;
   BS.sx = V(360); BS.sy = V(50);
   if (k == BK_CLOCK) { BS.hp = BS.max = boss_hp(360, 260); BS.sy = V(30); BS.ck_pa = 0; BS.ck_ph = 0; BS.bx = 0; BS.by = 50; }
+  else if (k == BK_STORM) { BS.hp = BS.max = boss_hp(400, 280); BS.th_hw = 0; BS.th_hc = 255; BS.cur[15] = BP_STORM_L; }
   else BS.hp = BS.max = boss_hp(250, 180);
 #ifdef BOSSHP   /* (a test build: his strength, tenths) */
   BS.hp = BOSSHP;
@@ -117,6 +119,7 @@ void boss_step(void) {
   }
   if (BS.dead) { BS.t2++; if (BS.t2 == 150 && S.mode == M_PLAY) music((u8)LV(LH_MUSIC)); return; }   /* (the stage's song again 2.5 s on) */
   if (BS.k == BK_CLOCK) far(B_CLOCK, clock_step);   /* (his cogs: the stage's, shots.c) */
+  else if (BS.k == BK_STORM) far(B_STORM, storm_step);
   else {
     far(B_RING, ring_step);   /* (and his shots: called from here, one far() less deep on the soft stack) */
     if (!BS.kill && S.mode == M_PLAY) far(B_RINGB, ring_balls);

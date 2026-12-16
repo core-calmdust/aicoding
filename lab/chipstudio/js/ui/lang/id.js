@@ -202,7 +202,7 @@ T.add('id', {
 "fir_soft": "Lembut",
 "fir_dark": "Gelap",
 "fir_hall": "Aula",
-"fir_band": "Band-pass",
+"fir_band": "Band-pass", "fir_crisp": "Tajam (yang biasa di game)", "fir_thin": "Tipis (tanpa nada rendah)",
 "fir_custom": "Kustom",
 "echoLoop": "Penguatan tiap putaran (puncak): {g}% (100% atau lebih terus membesar)",
 "sidH": "Suara SID: gelombangnya (beberapa sekaligus bercampur), modulasi cincin dan hard sync dengan suara sebelumnya, ADSR cip, lebar pulsa dan ayunannya. SID tidak punya volume per suara: velocity menentukan tingkat sustain, 0 di makro volume melepas gerbang dan nilai berikutnya memulai nada lagi. Makro gelombang (0-15) mengganti gelombang tiap frame (1 segitiga, 2 gergaji, 4 pulsa, 8 derau)",

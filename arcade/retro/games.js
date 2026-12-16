@@ -71,7 +71,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/pettantan-ng.webp?v=2', sleeve: 'images/box/pettantan-ng-case.webp?v=3', cast: 'images/box/pettantan-fc-cast.webp?v=2', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=3', en: 'images/box/pettantan-logo-en.webp?v=3' }, y: 0.51 },
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/pettantan-ng-1.webp?v=1', 'images/pettantan-ng-2.webp?v=1', 'images/pettantan-ng-3.webp?v=1', 'images/pettantan-ng-4.webp?v=1', 'images/pettantan-ng-5.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪', 'neo geo', 'ネオジオ'],
-    spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',
+    spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · CALMDUST BIOS',
     // A / C jump, B / D fan; on a pad like the arcade original: A B jump, X Y (and RB / RT) fan
     // touch: the halves of the screen (left: a lever with nothing drawn, right: jump), the buttons see-through (app.js half)
     touchHalf: true,
@@ -93,7 +93,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/ghost-ng.webp?v=1', sleeve: 'images/box/ghost-ng-case.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/ghost-ng-1.webp?v=1', 'images/ghost-ng-2.webp?v=1', 'images/ghost-ng-3.webp?v=1', 'images/ghost-ng-4.webp?v=1', 'images/ghost-ng-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'neo geo', 'ネオジオ'],
-    spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',
+    spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · CALMDUST BIOS',
     // A / C jump, B / D the flashlight (src/ngsys.c pad_read); on a pad like the arcade original (こあ 2026-12-16「操作系を
     // アーケードと同じにしたい」): A B jump, X Y (and RB / RT) light, as BITBOX ARCADE (bitbox/js/menus.js padDef) and the
     // NEOGEO PETTANTAN!; the keyboard is already the arcade's: Z jumps, X lights

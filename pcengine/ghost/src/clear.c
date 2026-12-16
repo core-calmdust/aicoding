@@ -254,7 +254,7 @@ void clear_sprites(void) {
   u16 te = t_end();
   if (tally_n && tally_i >= tally_n && c > te && (tally_k[tally_n - 1] == TR_NOMISS || tally_k[tally_n - 1] == TR_PERFECT)) {
     u8 pf = tally_k[tally_n - 1] == TR_PERFECT, big = c < te + 4;
-    u8 id = pf ? (big ? SP_STAMPPF0 : SP_STAMPPF1) : (big ? SP_STAMPNM0 : SP_STAMPNM1);
+    u16 id = pf ? (big ? SP_STAMPPF0 : SP_STAMPPF1) : (big ? SP_STAMPNM0 : SP_STAMPNM1);
     s16 ax = pf ? (big ? CA_STAMPPF0_X : CA_STAMPPF1_X) : (big ? CA_STAMPNM0_X : CA_STAMPNM1_X);
     s16 ay = pf ? (big ? CA_STAMPPF0_Y : CA_STAMPPF1_Y) : (big ? CA_STAMPNM0_Y : CA_STAMPNM1_Y);
     spr_put(id, tx + TW - 60 - ax, ty + tk_th - 11 - ay, SA_FRONT);

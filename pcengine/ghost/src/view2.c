@@ -99,7 +99,7 @@ static void draw_shot(Shot *b) {
     s16 hh = (t - 50) * 3, dn = (126 - t) * 2; if (dn < hh) hh = dn; if (hh > 16) hh = 16;
     if (t >= 126) return;
     if (hh <= 0) { spr_put(SP_CRACK3, x - 8, y - 6, 0); return; }
-    u8 id;
+    u16 id;
     if (hh >= 14) { s16 sn = sin8((u8)(((u16)frame * 2086 >> 8) + (u8)(b->a * 41))); u8 w = sn >= 128 ? 1 : sn <= -128 ? 2 : 0; id = (hot ? SP_HAND16H0 : SP_HAND160) + w; }
     else id = (hh < 6 ? SP_HAND4 : hh < 10 ? SP_HAND8 : SP_HAND12) + hot;
     spr_put(id, x - 12, y - 30, 0);
