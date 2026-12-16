@@ -585,13 +585,15 @@
     return Object.assign(result(G), { t: G.t, hits: G.hits.slice(1) });
   }
 
+  // a full copy of a game, clock and dice included (the online play's rollback: board/molereversi/sync.js)
+  function clone(G) { const r = G.rnd; G.rnd = null; let C; try { C = structuredClone(G); } finally { G.rnd = r; } C.rnd = rng(1); C.rnd.set(r.state()); return C; }
   // the save (途中セーブ): the board, the hits, the clock, the spawner's state
   function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave, rule: { WAVE: G.R.WAVE, LIFE: G.R.LIFE, GOLD: G.R.GOLD, BIG: G.R.BIG }, melt: G.melt || null, chest: G.chest || null }; }
   function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule: Object.assign({}, o.rule || {}, rule || {}), melt: o.melt, chest: o.chest }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
 
   // the speeds (2026-12-16 オプション「速さ」): the waves' interval and how long the moles stay up
   const SPEEDS = { slow: { WAVE: 3.4, LIFE: 2.4 }, normal: {}, fast: { WAVE: 2.0, LIFE: 1.4 } };
-  const API = { SPEEDS, geoOf, crows, score, chestOf, RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
+  const API = { SPEEDS, geoOf, crows, score, chestOf, RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, clone, rng, PW };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MoleEngine = API;
 })(typeof self !== 'undefined' ? self : this);
