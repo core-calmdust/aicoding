@@ -220,9 +220,11 @@ static u8 storm_call(u8 pair) {   /* game.js stormCall: adds the strikes; 0 if n
   return 0;
 }
 static void step_storm(void) {
-  u8 fa = fast(), hard = !easy(), i, j; fx csy = S.C.y - S.camy, tx = FXI(188), ty = csy - FXI(112), hx, hy;
-  if (ty < FXI(16)) ty = FXI(16);
-  ty += FMULI(fsinx((u16)(B->t * PER(37))), 5);
+  /* while it drifts it rides high; to charge it comes down over the cart, at its side whatever the pace, so the heart is
+     in reach of the light on a low battery or with a direction held (game.js stepStorm, PR 6675) */
+  u8 fa = fast(), hard = !easy(), i, j, ch = B->st == BS_CHARGE; fx csy = S.C.y - S.camy, tx = ch ? S.C.x - S.camx + FXI(60) : FXI(188), ty, hx, hy;
+  if (ch) ty = csy - FXI(90); else { ty = csy - FXI(112); if (ty < FXI(16)) ty = FXI(16); }
+  ty += FMULI(fsinx((u16)(B->t * PER(37))), ch ? 3 : 5);
   for (i = 0; i < B->nstk; i++) {
     Strike *k = &B->stk[i];
     k->t--; if (k->t == 0) { k->bolt = 10; S.flash = 6; S.shake = 6; snd_sfx(SFX_THUD); }
@@ -231,7 +233,7 @@ static void step_storm(void) {
   for (i = j = 0; i < B->nstk; i++) if (B->stk[i].t > 0 || B->stk[i].bolt > 0) B->stk[j++] = B->stk[i];
   B->nstk = j;
   if (B->st == BS_ENTER) { B->sx += fmul(tx - B->sx, FX(0.04)); B->sy = ty; if (B->t > 90) { B->st = BS_DRIFT; B->t = 0; } return; }
-  B->sx += fmul(tx + FMULI(fsinx((u16)(B->t * PER(90))), 22) - B->sx, FX(0.04)); B->sy += fmul(ty - B->sy, FX(0.06));
+  B->sx += fmul(tx + FMULI(fsinx((u16)(B->t * PER(90))), ch ? 8 : 22) - B->sx, ch ? FX(0.07) : FX(0.04)); B->sy += fmul(ty - B->sy, FX(0.06));
   if (B->st == BS_DRIFT) {
     if (B->t > (fa ? 45 : 70)) { B->st = BS_CHARGE; B->t = 0; B->n = fa && hard ? 4 : 3; B->callT = -99; snd_sfx(SFX_HAT); }
   } else if (B->st == BS_CHARGE) {
@@ -417,6 +419,7 @@ static void draw_ring(void) {
 #define SXB(x) ((s16)FINT((x) - S.camx))
 #define SYB(y) ((s16)(FINT((y) - S.camy) + VY0))
 u16 dotf(u8 c);
+void num_pop(u32 n, s16 x, s16 y, u8 pal);
 static u8 txpal(u8 c) { u8 i; for (i = 0; TXC[i]; i++) if (TXC[i] == c) return TXPAL0 + i; return TXPAL0; }
 /* where to shine: a blinking arrow (and LIGHT IT! the first time round) at the weak point, while it is not being lit */
 static void light_it(s16 tx, s16 ty, s16 dy) {
@@ -430,7 +433,7 @@ static void draw_clock(void) {
   u16 a = (u16)FINT(FMULI(B->pa, 10430));
   bx = x + FRND(FMULI(fsinx(a), 50)); by = y + 52 + FRND(FMULI(fcosx(a), 50));
   if (!B->dead) boss_bar(1, B->hp, B->max);
-  if (live && !B->hit) light_it(bx - 13, by, B->cyc == 0 ? 12 : 99);
+  if (live && !B->hit) light_it(bx - 13, by, B->cyc < 2 ? 12 : 99);
   if (fade_hide()) return;
   X = x + (chime ? sin_step((u16)(f * PER(2)), 1) : 0);
   /* the dial's hands, the dial */
@@ -471,16 +474,39 @@ static u8 storm_crackle(s16 sx, s16 ya, s16 yb, u8 w4, u8 cl, s16 f) {
     if (F->nc) { const NgCol *c = &NG_COL[F->c0]; s16 i = (s16)v - ((F->oy + c->dy) >> 4); if (i >= 0 && i < (s16)c->n) { o[0] = c->e[i * 2]; o[1] = c->e[i * 2 + 1]; } }
     o += 2; if (w4) { p += 8; if (p >= 9) p -= 9; }   /* (Y up 16: 5·16 = 80, 8 mod 9 and 0 mod 5) */
   }
-  spr_col(e, n, sx - 8 + spr_dx, Y0 + spr_dy);
+  { const NgFrame *F = &NG_FRAME[F_TH_CK + (w4 ? (cl * 9 + umod32_16((u16)(Y0 * 5 + f), M)) * 2 + q : 36 + umod32_16((u16)(Y0 * 5 + f), M) * 4 + q) * 2 + (ya & 1)];
+    spr_col(e, n, sx - 8 + F->ox + (F->nc ? NG_COL[F->c0].dx : 0) + spr_dx, Y0 + spr_dy); }   /* (the strip cropped to its drawn pixels: F->ox) */
   return 1;
+}
+/* the mark's warning column (game.js drawBoss, PR 6675): the red veil from under the cloud (ya) down to the spot (yb),
+   26 px wide, as two strips of th_wc tiles (16 px each side of sx) listed in RAM like the crackle's. lev: its strength */
+static u16 wc_buf[2][256]; static u16 wc_n;
+static void storm_warn(s16 sx, s16 ya, s16 yb, u8 lev) {
+  s16 Y0 = ya & ~15, Y1 = (yb - 1) & ~15, Y; u8 side, n;
+  if (yb <= ya || ((Y1 - Y0) >> 4) >= 16) return;
+  for (side = 0; side < 2; side++) {
+    const NgFrame *F = &NG_FRAME[F_TH_WC + lev * 2 + side]; const NgCol *c; u16 *e = wc_buf[ck_fl] + wc_n, *o = e;
+    if (!F->nc || wc_n + 2 * 16 > 256) return;
+    c = &NG_COL[F->c0]; n = 0;
+    for (Y = Y0; Y <= Y1; Y += 16, n++) {
+      u8 v = 0; s16 i;
+      if (Y == Y0 && ya > Y) v = ya - Y; else if (Y == Y1 && yb - Y < 16) v = 15 + (yb - Y);
+      if (Y == Y0 && Y == Y1) v = ya > Y ? ya - Y : 15 + (yb - Y);   /* (one row: cut at the top; the bottom shows a row or two more) */
+      i = (s16)v - ((F->oy + c->dy) >> 4); o[0] = 0; o[1] = 0;
+      if (i >= 0 && i < (s16)c->n) { o[0] = c->e[i * 2]; o[1] = c->e[i * 2 + 1]; }
+      o += 2;
+    }
+    wc_n += n * 2;
+    spr_col(e, n, sx - 16 + side * 16 + F->ox + c->dx + spr_dx, Y0 + spr_dy);   /* (F->ox: the strip cropped to its drawn pixels) */
+  }
 }
 static void draw_storm(void) {
   s16 x = FRND(B->sx), y = FRND(B->sy) + VY0, f = S.frame, i;
   u8 ch = B->st == BS_CHARGE, fl = B->hit && (f & 2);
   u16 b = spr_count();
-  ck_fl ^= 1; ck_i = 0;
+  ck_fl ^= 1; ck_i = 0; wc_n = 0;
   if (!B->dead) boss_bar(2, B->hp, B->max);
-  if (!B->dead && !B->hit && ch) light_it(x - 16, y + 30, B->cyc == 0 ? 12 : 99);
+  if (!B->dead && !B->hit && ch) light_it(x - 16, y + 30, B->cyc < 2 ? 12 : 99);
   spr_hold(1, b); b = spr_count();
   /* the strikes: a bolt, or the mark counting down to it */
   for (i = 0; i < B->nstk; i++) {
@@ -497,7 +523,7 @@ static void draw_storm(void) {
       continue;
     }
     { s16 T = k->T ? k->T : 1, u100 = 100 - sdiv16(muls16(k->t, 100), T), yy, rr; u8 on = (f >> (u100 > 70 ? 1 : 2)) & 1;
-      if (B->cyc == 0 && B->n >= 1) spr_frame_pal(F_POPW + POP_SLOWFAST - 1, sx, sy - 40, 0, txpal('l'));
+      if (B->cyc < 2) spr_frame_pal(F_POPW + POP_SLOWFAST - 1, sx, sy - 48, 0, txpal('l'));   /* (the first two rounds, every bolt) */
       spr_frame(F_TH_SPOT + on, sx, sy, 0);
       rr = 12 - (s16)udiv16((u16)(u100 * 4 + 50), 100);
       spr_frame(F_TH_RING + (rr - 8) * 12 + (s16)umod32_16(udiv32_16(mulu16((u16)f, 1146), 1000), 6) * 2 + on, sx, sy, 0);
@@ -505,6 +531,12 @@ static void draw_storm(void) {
         if (m3 == 0) for (yy = y + 44; yy < sy - 6; yy += 6) spr_frame(cdf, x + sdiv16(muls16(sx - x, yy - y), dn), yy, 0); }   /* ((yy >> 1) goes up 3 a step: all or none) */
       if (u100 > 45 && !storm_crackle(sx, y + 46, sy - 4, u100 > 75, u100 > 75 && on, f)) { u8 w = u100 > 75 ? 4 : 2, m = u100 > 75 ? 1 : 3; u16 df = dotf((u100 > 75 && on) ? 'l' : 'n');
         for (yy = y + 46; yy < sy - 4; yy += 2) if ((((yy >> 1) + (f >> 1)) & m) == 0) spr_frame(df, sx - w + (s16)umod32_16((u16)(yy * 5 + f), w * 2 + 1), yy, 0); }
+      /* what the mark means at a glance: the count down to the fall, the cart's outline where it will be, the column the bolt
+         will fill reddening as it nears (behind the rest: drawn first in game.js) */
+      num_pop(k->t > 40 ? (u16)udiv16((u16)(k->t + 39), 40) : 1, sx, sy - 34, txpal(u100 > 70 ? 'p' : 'l'));
+      if (on || u100 < 70) spr_frame(F_TH_WOUT, sx, sy, 0);
+      { s16 a = 60 + (s16)udiv32_16(mulu16((u16)u100, (u16)u100) * 22, 10000) + (u100 > 75 && on ? 80 : 0);   /* (×1000: 0.06 + 0.22 u² + 0.08) */
+        storm_warn(sx, y + 40, sy, (u8)udiv16((u16)(a - 60 + 15), 30)); }
     }
   }
   spr_hold(2, b); b = spr_count();

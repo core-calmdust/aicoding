@@ -90,7 +90,7 @@ typedef struct {
   fx bat;                  /* 0 .. 100 */
   fx cp;                   /* the checkpoint x */
   Cart C;
-  fx camx, camy;
+  fx camx, camy, wrapx;   /* wrapx: the boss loop's jumps back, taken out of the scenery's camera (game.js bgX) */
   Ghost gh[MAX_GH]; u8 ngh;
   Shot sh[MAX_SH]; u8 nsh;
   Fx fxs[MAX_FX]; u8 nfx;
