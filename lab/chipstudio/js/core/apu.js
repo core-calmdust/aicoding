@@ -114,7 +114,7 @@ class APU {
   }
   emit(t) {
     for (let i = 0; i < 5; i++) this.lv[i] = this.ch[i].level();
-    const o = this.mixNow(); if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    const o = this.mixNow() * this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   refresh(t) { for (const c of this.ch) { const a = c.active(); if (a && !c.act) wake(c, t); c.act = a; } }
   fcTick(t) {
@@ -181,5 +181,6 @@ class APU {
     this.fcNext -= len; this.fcBase -= len; this.now = 0;
   }
 }
+APU.prototype.g = 1;   // the bus fader's gain (Renderer.setBus)
 CS.APU = APU; CS.APU_Pulse = Pulse; CS.APU_wake = wake;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

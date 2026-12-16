@@ -33,7 +33,7 @@ class N163 {
     const n = this.count(), m = this.mute; let sum = 0;
     for (let k = 0; k < n; k++) { this.lv[k] = Math.abs(this.chl[k]) / 120; if (!(m >> k & 1)) sum += this.dc ? this.chl[k] - this.chm[k] : this.chl[k]; }
     for (let k = n; k < 8; k++) this.lv[k] = 0;
-    const o = sum / n * K;
+    const o = sum / n * K * this.g;
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   run(tEnd) {
@@ -51,5 +51,6 @@ class N163 {
   writeRam(r, v, t) { this.run(t); if ((r & 0x7F) < 0x40) this.gen++; this.ram[r & 0x7F] = v; }
   end(len) { this.run(len); this.next -= len; }
 }
+N163.prototype.g = 1;
 CS.N163 = N163;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

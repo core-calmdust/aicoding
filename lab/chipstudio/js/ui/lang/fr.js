@@ -1,5 +1,8 @@
 /* BIT8YTE — Français (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('fr', {
+"busH": "Bus de la puce : tous ses canaux réunis. Le fader en dB (0 dB tel quel, jusqu’à +6 dB) ; double-clic pour 0 dB, la molette par pas de 5 %. S’applique à l’écoute, au WAV et à la vidéo (NSF, VGM et ROM gardent le niveau de la puce)",
+"busMute": "Couper toute cette puce",
+"busSolo": "Écouter cette puce seule (Alt+clic : celle-ci uniquement)",
 "declick": "Anti-clics",
 "declickH": "Évite les clics au début et à la fin des notes et aux changements de volume (la composante continue de chaque canal est compensée ; l’arrêt et les sauts ont un court fondu). Le son lui-même ne change pas. S’applique aussi aux exports WAV et vidéo (NSF, VGM et autres données inchangés)",
 "cycle": "Lecture en boucle (glisser sur la règle pour la plage ; glisser un bord pour l’ajuster)",

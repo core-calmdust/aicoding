@@ -65,6 +65,7 @@ class GBAPU {
       if (s & (0x10 << i)) l += a; if (s & (1 << i)) r += a;
     }
     l *= GAIN * (((this.nr50 >> 4) & 7) + 1) / 8; r *= GAIN * ((this.nr50 & 7) + 1) / 8;
+    l *= this.g; r *= this.g;   // the bus fader
     if (l !== this.outL) { this.L.add(t, l - this.outL); this.outL = l; }
     if (r !== this.outR) { this.R.add(t, r - this.outR); this.outR = r; }
   }
@@ -153,5 +154,6 @@ class GBAPU {
     this.fsNext -= len;
   }
 }
+GBAPU.prototype.g = 1;
 CS.GBAPU = GBAPU;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -48,6 +48,7 @@ class PCEPSG {
       l += VOL[Math.min(31, ml + a + 31 - SCALE(c.lal))] * x; r += VOL[Math.min(31, mr + a + 31 - SCALE(c.ral))] * x;
     }
     l *= GAIN; r *= GAIN;
+    l *= this.g; r *= this.g;   // the bus fader
     if (l !== this.outL) { this.L.add(t, l - this.outL); this.outL = l; }
     if (r !== this.outR) { this.R.add(t, r - this.outR); this.outR = r; }
   }
@@ -91,5 +92,6 @@ class PCEPSG {
   }
   end(len) { this.run(len); for (const c of this.ch) c.next = Math.max(0, c.next - len); }
 }
+PCEPSG.prototype.g = 1;
 CS.PCEPSG = PCEPSG;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
