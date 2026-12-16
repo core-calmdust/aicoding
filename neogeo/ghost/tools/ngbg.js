@@ -101,6 +101,10 @@ async function rails(p, ci, th) {
       const gy = L.H;
       T.R(cg, 0, gy, 320, 40, TH.ground[0]); T.R(cg, 0, gy, 320, 1, TH.ground[1]);
       for (let x = -(((x0 % 16) + 16) % 16); x < 320; x += 16) T.R(cg, x, gy + 3, 8, 1, TH.ground[1]);
+      if (L.goal) {   // the station (its stone and wood: the lights that move are sprites, ngact.js stn_*), behind the rails
+        const B = window.__stnB || (window.__stnB = T.bakeStation()), rb = Ph.railBelow(L, L.goal, -999);
+        cg.drawImage(B.c, Math.round(L.goal - x0) - B.ox, Math.round(rb ? rb.y : 150) - B.oy);
+      }
       for (const r of L.rails) T.G.drawRail.call(self, cg, r, TH);
       g.drawImage(c, x0 + 256, 0);
     }

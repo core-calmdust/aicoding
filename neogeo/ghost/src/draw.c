@@ -220,7 +220,7 @@ static void draw_items(void) {
 static s16 top_rail(s16 x) { fx ry; return rail_below(L, FXI(x), -FXI(999), &ry) >= 0 ? FINT(ry) : 0x7FFF; }
 static void draw_track_things(void) {
   u8 i; s16 cx = FINT(S.camx);
-  if (L->goal) { s16 x = L->goal - cx; if (x > -80 && x < 400) { s16 ry = top_rail(L->goal); spr_frame(F_GATE + umod32_16(S.frame >> 3, 3), x, (ry == 0x7FFF ? 150 : ry) - FINT(S.camy) + VY0, 0); } }
+  if (L->goal) { s16 x = L->goal - cx; if (x > -170 && x < 490) { s16 ry = top_rail(L->goal); spr_frame(F_STN + udiv16(umod32_16(S.frame, 192), 6), x, (ry == 0x7FFF ? 150 : ry) - FINT(S.camy) + VY0, 0); } }
   for (i = 0; i < L->ncp; i++) {
     s16 x0 = L->cps[i], x = x0 - cx, ry; u8 done = S.cpi > i;
     if (x < -20 || x > 340) continue;
@@ -236,7 +236,7 @@ static void draw_track_things(void) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
     if (x < -10 || x > 330) continue;
     if ((ry = top_rail(gx)) == 0x7FFF) continue;
-    spr_frame(F_GAPLAMP + ((S.frame >> 3) & 1), x, ry - FINT(S.camy) + VY0, 0);
+    spr_frame(F_GAPLAMP + ((S.frame & 31) >> 1), x, ry - FINT(S.camy) + VY0, 0);
   }
 }
 /* the dark stages: the lights that cut the dark (game.js drawDark; dark.c) */
@@ -268,7 +268,7 @@ static void draw_dark(void) {
   }
   for (i = 0; i < L->ngap; i++) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
-    if (x < -40 || x > 360 || !((S.frame >> 3) & 1)) continue;
+    if (x < -40 || x > 360 || (S.frame & 31) >= 16) continue;
     if ((ry = top_rail(gx)) == 0x7FFF) continue;
     dark_stamp(DK_GAP, x + wx, ry - cy + VY0 + wy);
   }

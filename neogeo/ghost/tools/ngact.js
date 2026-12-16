@@ -100,16 +100,27 @@ function pageCaptures(which) {
     for (const [n, c, done] of [['cpp_l', 'l', 0], ['cpp_m', 'm', 0], ['cpp_d', 'C', 1]]) cap(n, 48, 16, -24, -30, g => { R(g, -21, -30, 44, 11, '0'); R(g, -20, -29, 42, 9, done ? 'j' : 'r'); D.text('CHECK', 1, -28, c, { a: 'c' }); });
     for (let s = 0; s < 3; s++) { const a = 0.3 + 0.2 * s; cap(`cpg${s}`, 32, 32, -16, -16, g => glow(g, 1, 0, 11, 'l', a)); }
     cap('cpg_d', 32, 32, -16, -16, g => glow(g, 1, 0, 8, 'C', 0.35));
-    // the station gate (its bulbs chase: 3 steps)
-    for (let s = 0; s < 3; s++) cap(`gate${s}`, 96, 96, -48, -90, g => {
-      const x = 0, y = 0;
-      R(g, x - 40, y - 70, 6, 70, '1'); R(g, x + 34, y - 70, 6, 70, '1'); R(g, x - 39, y - 70, 4, 70, 'q'); R(g, x + 35, y - 70, 4, 70, 'q');
-      R(g, x - 46, y - 84, 92, 18, '1'); R(g, x - 45, y - 83, 90, 16, 'v');
-      for (let i = 0; i < 12; i++) { const on = (i + s) % 3 === 0; R(g, x - 44 + i * 8, y - 86, 3, 3, on ? 'l' : 'n'); }
-      D.text('STATION', x, y - 79, 'm', { a: 'c' });
-    });
-    // a broken rail's warning lamp (blinking)
-    for (const on of [0, 1]) cap(`gaplamp${on}`, 32, 48, -16, -40, g => { R(g, 0, -22, 2, 22, '9'); disc(g, 1, -24, 3, '1'); disc(g, 1, -24, 2, on ? 'p' : 'r'); if (on) { glow(g, 1, -24, 14, 'p', 0.55); R(g, 1, -25, 1, 1, '7'); } });
+    // the station (game.js drawGate): its stone and wood are in the rails layer (bakeStation, ngbg.js); here what
+    // drawGate draws over them (glowing windows, the chasing bulbs, lanterns, the pennant), 32 steps of 6 frames, each
+    // wave a whole number of times round in the 192 (origin: the station's anchor on the rail)
+    { const B = GT.bakeStation(), P = 192;
+      let src = G.drawGate.toString().replace(/^drawGate\s*\(/, 'function (').replace('f = S.frame', 'f = window.__F');
+      src = src.replace(/f \/ (\d+)/g, (m, k) => `window.__w(${k})`);
+      const gate = GT.ev('(' + src + ')');
+      window.__w = k => window.__F / P * Math.PI * 2 * Math.max(1, Math.round(P / (Math.PI * 2 * k)));
+      for (let k = 0; k < 32; k++) cap(`stn_${k}`, 320, 224, -160, -200, g => {
+        window.__F = k * 6;
+        const [a, ga] = canvas(320, 224), [b, gb] = canvas(320, 224);
+        const self = Object.assign(fake({ frame: k * 6 }), { L: { goal: 0, rails: [], dark: 0 }, _stn: B });
+        const old = D.use(ga); gate.call(self, ga, 160, 150 - 200); D.use(old);
+        gb.drawImage(B.c, 160 - B.ox, 200 - B.oy);
+        const da = ga.getImageData(0, 0, 320, 224), db = gb.getImageData(0, 0, 320, 224).data;
+        for (let i = 0; i < da.data.length; i += 4) if (da.data[i] === db[i] && da.data[i + 1] === db[i + 1] && da.data[i + 2] === db[i + 2] && da.data[i + 3] === db[i + 3]) da.data[i + 3] = 0;
+        ga.putImageData(da, 0, 0); g.drawImage(a, -160, -200);
+      });
+    }
+    // a broken rail's warning lamp: a slow blink (32 frames) whose glow swells and fades, in 16 steps of 2 frames
+    for (let k = 0; k < 16; k++) cap(`gaplamp${k}`, 32, 48, -16, -40, g => { const ph = k / 16, on = ph < 0.5, a = Math.max(0, Math.sin(ph * Math.PI * 2)); R(g, 0, -22, 2, 22, '9'); disc(g, 1, -24, 3, '1'); disc(g, 1, -24, 2, on ? 'p' : 'r'); if (a > 0.05) glow(g, 1, -24, 9 + 3 * a, 'p', 0.35 * a); if (on) R(g, 1, -25, 1, 1, '7'); });
     // a spark (a dot in each colour)
     for (let i = 0; i < DOTC.length; i++) cap(`dot_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 1, DOTC[i]));
     for (let i = 0; i < DOTC.length; i++) cap(`conf_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 2, 1, DOTC[i]));

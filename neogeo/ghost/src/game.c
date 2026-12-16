@@ -53,6 +53,9 @@ void load_stage(u8 fresh) {
 #ifdef BOSSTEST
     if (L->boss) S.cp = FXI(L->bossX - 120);
 #endif
+#ifdef GOALTEST
+    S.cp = FXI(L->goal - GOALTEST);
+#endif
   }
   if (S.tut) {
     S.bat = FXI(L->tbat); spawn_at(S.cp); S.bat = FXI(L->tbat);
