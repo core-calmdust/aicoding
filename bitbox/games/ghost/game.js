@@ -262,6 +262,21 @@ function shaft(g, x0, x1, y0, x2, x3, y1, c, a) {
   g.fillStyle = gr; for (const [k, f] of [[0, 1], [3, 0.5]]) { g.globalAlpha = f; g.beginPath(); g.moveTo(x0 - k, y0); g.lineTo(x1 + k, y0); g.lineTo(x3 + k * 2, y1); g.lineTo(x2 - k * 2, y1); g.closePath(); g.fill(); }
   g.restore();
 }
+// a short horizontal glint of light on water: bright in the middle, fading to nothing at both ends (and a faint line
+// above and below), added with 'screen'
+function streakSpr(c) {
+  const key = 'st' + c; if (GLOWC[key]) return GLOWC[key];
+  const [cv, g] = canvas(64, 3), rgb = BB.RGB[c];
+  for (const [y, m] of [[0, 0.22], [1, 1], [2, 0.22]]) { const gr = g.createLinearGradient(0, 0, 64, 0);
+    for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - Math.abs(u - 0.5) * 2, a = e * e * (3 - 2 * e) * m; gr.addColorStop(u, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); }
+    g.fillStyle = gr; g.fillRect(0, y, 64, 1); }
+  return (GLOWC[key] = cv);
+}
+function streak(g, x, y, w, c, a) {
+  if (a <= 0.004 || w < 1) return;
+  g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true;
+  g.drawImage(streakSpr(c), Math.round(x - w / 2), Math.round(y) - 1, Math.round(w), 3); g.restore();
+}
 // a crisp polygon (scanline, no anti-aliasing), and one with a 1px outline
 function poly(g, pts, c) {
   fill(g, c); let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
@@ -720,7 +735,6 @@ function bakeTheme(th) {
   if (th === 'lake') { // a still lake under the moon: the sky above the far shore, the water below it with the moon's road on it
     skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
     R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
-    for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
   }
   if (th === 'storm') { // a storm high up: low heavy cloud, no stars, a sick moon glow behind the cloud
     for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -40; dy <= 40; dy++) for (let dx = -40; dx <= 40; dx++) { const d = Math.hypot(dx, dy); if (d < 12 + k * 9 && ((dx + dy) & 1) === 0 && (k === 3 || ((dx >> 1) + dy) & 1)) sg.fillRect(250 + dx, 40 + dy, 1, 1); } }
@@ -2235,9 +2249,21 @@ const G = {
       const cuck = (f % 240) < 60;
       for (const base of [fo, fo + 640]) for (let x = 0; x < 640; x += 128) { const cx0 = base + x + 40, y0 = 104 + fy; if (cx0 < -20 || cx0 > SW + 20) continue; if (cuck) { const out = Math.min(6, (f % 240) >> 1, (60 - f % 240) >> 1); R(g, cx0 - 5, y0 + 2, 1, 6, 'F'); R(g, cx0 + 4, y0 + 2, 1, 6, 'F'); R(g, cx0 - 1, y0 + 3 - 0, 4 + out, 1, '9'); R(g, cx0 + out - 1, y0, 6, 6, '1'); R(g, cx0 + out, y0 + 1, 5, 4, 'D'); R(g, cx0 + out + 3, y0 + 2, 1, 1, '1'); R(g, cx0 + out + 5, y0 + 3, 2, 1, 'n'); } }
     } else if (th === 'lake') {
-      // the moon's road shimmers, swan boats glide across with their lanterns lit, fireflies over the reeds
+      // the moon's road: a soft column of moonlight on the water, widening toward the shore, and on it (and thinner across
+      // the whole lake) glints of light that swell and fade on the ripples, translucent and added with 'screen'
       const sy = -Math.round(S.cam.y * 0.05);
-      for (let i = 0; i < 16; i++) { const y = 146 + i * 5 + ((f >> 3) + i * 3) % 4, w = 4 + i * 1.5, x = 226 + Math.round(Math.sin(f / 30 + i * 1.9) * (3 + i * 0.6)); if ((i + (f >> 4)) % 4 === 3) continue; R(g, Math.round(x - w / 2), y + sy, Math.round(w), 1, i < 5 ? 'D' : i < 10 ? '6' : '5'); }
+      for (let y = 141; y < 240; y += 6) { const k = (y - 141) / 98; softBlit(g, '5', 226 + Math.sin(f / 50 + y * 0.3) * k * 2, y + 3 + sy, 16 + k * 70, 9, 0.13 - k * 0.06, 'screen'); }
+      glow(g, 226, 141 + sy, 14, '6', 0.3);
+      for (let i = 0; i < 80; i++) { const y = 141 + Math.floor(hsh(i, 61) * 98), k = (y - 141) / 98, half = 5 + k * 27,
+          ph = f / (34 + (i % 7) * 6) + hsh(61, i) * 6.3, life = Math.sin(ph), a = life * life * life;   // each glint swells and dies away
+        if (life <= 0.15) continue;
+        const x = 226 + (hsh(i, 62) * 2 - 1) * half * 0.9 + Math.sin(f / 40 + i * 1.3) * (1 + k * 3), w = 4 + k * 16 + hsh(i, 63) * 10;
+        streak(g, x, y + sy, w, i % 5 === 0 ? 'D' : i % 2 ? '6' : '5', 0.9 * a);
+        if (a > 0.45) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = (a - 0.45) * 1.4; fill(g, i % 3 ? '6' : 'D'); g.fillRect(Math.round(x - w * 0.18), y + sy, Math.max(1, Math.round(w * 0.36)), 1); g.restore(); }
+        if (i % 6 === 0 && a > 0.7) { glow(g, x, y + sy, 5 + k * 3, '6', 0.4 * a); R(g, Math.round(x), y + sy, 1, 1, '7'); } }
+      for (let i = 0; i < 36; i++) { const y = 144 + Math.floor(hsh(i, 71) * 95), k = (y - 144) / 95, life = Math.sin(f / (50 + (i % 5) * 9) + hsh(71, i) * 6.3);   // the moon caught on ripples out across the lake
+        if (life <= 0.3) continue; const span = 460, x = ((hsh(i, 72) * span - cx * (0.06 + k * 0.1) + Math.sin(f / 60 + i) * 2) % span + span) % span - 70;
+        if (Math.abs(x - 226) < 24 + k * 26) continue; streak(g, x, y + sy, 5 + k * 12, k > 0.5 ? '5' : '4', 0.45 * (life - 0.3) / 0.7); }
       // mist drifting low over the water
       for (let k = 0; k < 5; k++) { const mx = ((k * 130 + f * (0.15 + k * 0.02) - cx * 0.2) % 560 + 560) % 560 - 120, my = 150 + k * 6 + sy - Math.round(S.cam.y * 0.15), mw = 110 + k * 24; haze(g, mx + mw / 2, my, mw * 1.3, 14 + k * 2, '5', 0.22 + 0.05 * Math.sin(f / 70 + k)); haze(g, mx + mw * 0.4, my + 1, mw * 0.7, 8, '6', 0.14); }
       for (let k = 0; k < 3; k++) { const span = 760, x = ((k * 270 + f * (0.12 + k * 0.03) - cx * 0.22) % span + span) % span - 120, y = 168 + k * 9 + sy - Math.round(S.cam.y * 0.15); this.drawSwanBoat(g, Math.round(x), y, k, f); }
