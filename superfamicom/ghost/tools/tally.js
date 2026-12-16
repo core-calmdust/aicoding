@@ -135,7 +135,7 @@ function build(cap) {
     const list = [];
     for (let by = 0; by < pic.h; by += 8) for (let bx = 0; bx < pic.w; bx += 8) { const ix = new Array(64).fill(0); let any = false;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const X = bx + x, Y = by + y; if (X >= pic.w || Y >= pic.h) continue; const q = k[Y * pic.w + X]; if (q) { ix[y * 8 + x] = P.indexOf(q) + 1; any = true; } }
-      if (any) list.push([pic.ox + bx, pic.oy + by, store.id(tile4(ix)), pal]); }
+      if (any) list.push([pic.ox + bx, pic.oy + by, store.id(tile4(ix)) + (pal === 5 ? 64 : 0), pal]); }   // (the slam's tiles: 64 + its own)
     return list; };
   const PI = cap.pics, spr = {};
   for (const nm of ['sheet0', 'sheet1', 'spark1', 'spark2', 'link', 'ring3', 'ring4', 'ring5']) spr[nm] = pieces(PI[nm], 4);
@@ -175,7 +175,7 @@ function encode(o, rom) {
   const A = AREA_A.slice(), B = AREA_B.slice(), Cc = AREA_C.slice();
   const take = (arr, n, what) => { if (arr.length < n) throw new Error('VRAM: no room for ' + what); return arr.splice(0, n); };
   const sprSlots = take(A, P.tiles.length - 1, 'sprites');
-  const baseSlots = take(A, K.nBase - 1, 'ticket');
+  const baseSlots = take(A, K.nBase, 'ticket');   // (id 0: the blank tile, for the map's empty cells)
   const noP = K.noP.map(p => localPatch(p, K.tiles, K.nBase)), stP = K.stP.map(p => ({ last: localPatch(p.last, K.tiles, K.nBase), foot: localPatch(p.foot, K.tiles, K.nBase) }));
   const noMax = Math.max(...noP.map(p => p.tiles.length)); if (noMax > NO_SLOTS) throw new Error('No. patch ' + noMax);
   const noSlots = take(A, NO_SLOTS, 'No.');
@@ -183,6 +183,7 @@ function encode(o, rom) {
   const stampSlots = take(B, STAMP_SLOTS, 'stamp');
   for (const st of stP) { const n = new Set([...st.last.tiles, ...st.foot.tiles].map(b => b.toString('hex'))).size; if (n > STAMP_SLOTS) throw new Error('stamp patch ' + n); }
   for (const sl of ['slam0', 'slam1']) { const n = new Set(P.pieces[sl].map(q => q[2])).size; if (n > STAMP_SLOTS) throw new Error(sl + ' ' + n); }
+  if (Math.max(...P.pieces.slam0.map(q => q[2] - 64)) >= STAMP_SLOTS || P.tiles.length > 64) throw new Error('slam / sprite tiles over the ROM\'s table');
   const glyphPool = [...A, ...B, ...Cc];
   if (glyphPool.length < 90) throw new Error('glyph pool ' + glyphPool.length);
   // the stamp's rest patch shares one tile list (last band + footer)
@@ -216,10 +217,10 @@ function encode(o, rom) {
   const H = [];
   const hdr = Buffer.alloc(64);
   hdr.writeUInt16LE(T.sy.length, 0); hdr.writeUInt16LE(S.F0, 2); hdr.writeUInt16LE(S.frames.length, 4); hdr.writeUInt16LE(S.classes, 6);
-  hdr.writeInt16LE(S.x, 8); hdr.writeUInt16LE(S.h, 10); hdr.writeUInt16LE(P.tiles.length - 1, 12); hdr.writeUInt16LE(K.nBase - 1, 14);
+  hdr.writeInt16LE(S.x, 8); hdr.writeUInt16LE(S.h, 10); hdr.writeUInt16LE(P.tiles.length - 1, 12); hdr.writeUInt16LE(K.nBase, 14);
   hdr.writeUInt16LE(CHARS.length, 16); hdr.writeUInt16LE(glyphPool.length, 18); hdr[20] = P7SWAP.idx; hdr.writeUInt16LE(c15k(P7SWAP.key), 21); hdr.writeUInt16LE(c15k('A'), 23);
   hdr[25] = K.hDisc.cell; hdr.writeUInt16LE(K.hDisc.tile, 26); hdr.writeUInt16LE(K.hRing.tile, 28); hdr.writeInt16LE(T.sg.pw, 30); hdr.writeInt16LE(T.sg.ph, 32); hdr.writeInt16LE(T.sg.px + SX, 34);
-  hdr.writeUInt16LE(K.lxCell, 36); hdr.writeUInt16LE(K.rxCell, 38); hdr.writeUInt16LE(signSlots.length, 40);
+  hdr.writeUInt16LE(K.lxCell, 36); hdr.writeUInt16LE(K.rxCell, 38); hdr.writeUInt16LE(signSlots.length, 40); hdr.writeUInt16LE(c15k('1'), 42);   // the dim's colour
   H.push(hdr);                                                     // 0
   H.push(pal(o.spr.p4), pal(o.spr.p5), pal(S.P6.concat(P6TAIL)), pal(P7));   // 64, 94, 124, 154
   H.push(words(sprSlots.concat(new Array(32 - sprSlots.length).fill(0))));   // 184 (32 words)

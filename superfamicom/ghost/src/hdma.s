@@ -88,19 +88,64 @@ HdmaSwap:
   adc #.loword(hd_win2)
   sta $4372
   A8
-  lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption)
-  beq :+
+  lda #$01                    ; channel 5: the flashlight's window (the tally: the colour math per line)
+  sta $4350
+  lda #<WH0
+  sta $4351
+  lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption, the tally)
+  beq @c6
   lda #$03
   sta $4360
   lda #<BG2HOFS
   sta $4361
+  lda hd6_show
+  cmp #2
+  beq @tl
   lda #$E0
   sta COLDATA
-  bra :++
-: lda #$02
+  bra @on
+@tl: lda tl_cd                ; the tally's dim colour; window 1 shut (channel 5 writes CGWSEL / CGADSUB)
+  sta COLDATA
+  lda tl_cd+1
+  sta COLDATA
+  lda tl_cd+2
+  sta COLDATA
+  lda #$03
+  sta $4350
+  lda #<CGWSEL
+  sta $4351
+  lda #$FF
+  sta WH0
+  stz WH1
+  lda #$43                    ; channel 6 indirect: the mid's scroll from tl_mid, the overlay's from its runs
+  sta $4360
+  lda #$7E
+  sta $4367
+  A16                         ; channels 2, 5, 6 (and 0, at the NMI's end) on the tally's own tables
+  lda sh_bg2h
+  sta tl_mid
+  lda sh_bg2v
+  sta tl_mid+2
+  lda tl_hn
+  sta tl_hs
+  clc
+  adc #.loword(tl_hb)+$300
+  sta $4322
+  sec
+  sbc #$100
+  sta $4352
+  sbc #$100
+  sta $4362
+  A8
+  lda #^tl_hb
+  sta $4324
+  sta $4354
+  sta $4364
+  bra @on
+@c6: lda #$02
   sta $4360
   lda #<COLDATA
   sta $4361
-: lda hdma_on
+@on: lda hdma_on
   sta HDMAEN
   rts

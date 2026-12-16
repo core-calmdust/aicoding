@@ -119,6 +119,23 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - Not yet: the NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15), Japanese captions; the conductor's CLICK! runs off
   the right edge (the browser's screen is 320 wide; the ROM shows x 32-287).
 
+## 9b. Stage clear tally (src/tally.s, tools/tallycap.js, tools/tally.js, tools/extract-tally.js)
+
+- tallycap.js records the browser's tally (sign frames, sheet, rows, stamps, conductor, slam pieces); tally.js turns it
+  into a header (layout in tally.js), tiles, glyph pool and HDMA tables. Text is drawn in the ROM from a glyph pool
+  (per colour), so the scores are real.
+- The sheet is an overlay on BG2: map $7C00, char base $4000 (OBJ tile o = BG2 tile 512+o). While the tally is up
+  (hd6_show=2) HDMA ch0 swaps BG2SC/BG12NBA per line, ch6 (indirect) sets BG2 scroll per segment, ch5 sets
+  CGWSEL/CGADSUB, ch2 writes CGRAM. Tables are double buffered (tl_hb) and rebuilt only when their key changes.
+- The world dims from t=24 (colour maths subtract, then half add of colour '1'); sprite palettes 0-3 are blended on the
+  CPU over two frames.
+- VRAM for the sheet is borrowed from the game in three areas (free from t=1, 16, 56); uploads are jobs (ring of 256,
+  16 a frame), and jobs aimed at an area that isn't free yet wait in a deferred list.
+- tools/rom.js places records first-fit over the data banks (the tally pushed a sequential pack past 124 banks; first
+  fit packs it in 97).
+- Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
+  counter at the end of each frame to $7F8000.
+
 ## 10. Sound
 
 To do: an SPC700 driver of our own and the browser's music.js / chip.js converted (the title and story tunes of
@@ -132,5 +149,5 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, tally, game over, bosses, ARCADE mode,
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over, bosses, ARCADE mode,
 story, title, ending, tutorial, bonus stage, name entry, SRAM, sound, the site's player (arcade/retro/, LakeSnes wasm).
