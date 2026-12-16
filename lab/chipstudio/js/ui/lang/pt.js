@@ -597,7 +597,7 @@ T.add('pt', {
 "demoNone": "Ainda não há músicas de demonstração para este hardware",
 "demoHint": "▶ para ouvir; clique duplo ou «Abrir» para abri-la como projeto (substitui o atual).",
 "demoOpened": "Demo «{s}» aberta",
-"demoGenre": {"stage": "Tema de fase", "chiptronica": "Chiptronica", "technopop": "Tecnopop", "breakbeat": "Breakbeat", "acid": "Acid techno", "citypop": "City pop", "shmup": "Shoot ’em up", "battle": "Batalha de RPG", "fusion": "Fusion"},
+"demoGenre": {"stage": "Tema de fase", "chiptronica": "Chiptronica", "breakbeat": "Breakbeat", "citypop": "City pop", "fusion": "Fusion", "idm": "IDM", "glitch": "Glitch"},
 "notePan": "Pan (esta nota)",
 "notePanTrk": "Como a faixa",
 "notePanH": "Onde só esta nota soa (notas jogadas para a esquerda e a direita). A próxima nota volta ao pan da faixa. Tracker 8xy",
