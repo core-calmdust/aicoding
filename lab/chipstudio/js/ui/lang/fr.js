@@ -1,5 +1,6 @@
 /* BIT8YTE — Français (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('fr', {
+"ghostA": "Intensité",
 "busH": "Bus de la puce : tous ses canaux réunis. Le fader en dB (0 dB tel quel, jusqu’à +6 dB) ; double-clic pour 0 dB, la molette par pas de 5 %. S’applique à l’écoute, au WAV et à la vidéo (NSF, VGM et ROM gardent le niveau de la puce)",
 "busMute": "Couper toute cette puce",
 "busSolo": "Écouter cette puce seule (Alt+clic : celle-ci uniquement)",

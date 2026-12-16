@@ -1,5 +1,6 @@
 /* BIT8YTE — Português (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('pt', {
+"ghostA": "Intensidade",
 "busH": "Bus do chip: todos os seus canais juntos. O fader em dB (0 dB como está, até +6 dB); clique duplo para 0 dB, a roda move de 5% em 5%. Vale para a reprodução, WAV e vídeo (NSF, VGM e ROM mantêm o nível do chip)",
 "busMute": "Silenciar todo este chip",
 "busSolo": "Ouvir só este chip (Alt+clique: só este)",

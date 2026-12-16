@@ -1,5 +1,6 @@
 /* BIT8YTE — العربية (js/ui/i18n.js T.add; missing words fall back to English; layout stays LTR like the piano roll) */
 T.add('ar', {
+"ghostA": "الشدة",
 "busH": "ناقل الشريحة: كل قنواتها معًا. المُخفِّض بالديسيبل (0 dB كما هو، حتى +6 dB)؛ نقرة مزدوجة لـ 0 dB، والعجلة بخطوات 5%. يؤثر في الاستماع وWAV والفيديو (NSF وVGM وROM تحتفظ بمستوى الشريحة)",
 "busMute": "كتم الشريحة كلها",
 "busSolo": "الاستماع لهذه الشريحة وحدها (Alt+نقرة: هذه فقط)",

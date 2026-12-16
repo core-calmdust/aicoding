@@ -13,7 +13,23 @@ const toY = v => (v <= UNITY ? (v / UNITY) * (2 / 3) : 2 / 3 + ((v - UNITY) / (C
 const fromY = y => (y <= 2 / 3 ? (y / (2 / 3)) * UNITY : UNITY + ((y - 2 / 3) / (1 / 3)) * (CS.MIX_MAX - UNITY));
 
 class Mixer {
-  constructor(app) { this.app = app; this.el = document.querySelector('.mixw'); this.lv = {}; this.strips = {}; }
+  constructor(app) {
+    this.app = app; this.el = document.querySelector('.mixw'); this.lv = {}; this.strips = {};
+    /* [12-16 こあ「ミキサーが多くなった場合左右スワイプなどで移動できるように」] more strips than fit: a sideways swipe
+       (trackpad) or the wheel moves along them, and a drag on the desk itself (not a fader, knob or button) pulls it */
+    const el = this.el;
+    el.addEventListener('wheel', e => {
+      if (e.ctrlKey || el.scrollWidth <= el.clientWidth + 1 || e.target.closest('.mxf,.mxpn')) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollHeight <= el.clientHeight + 1) { e.preventDefault(); el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); }
+    }, { passive: false });
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.pointerType === 'touch' || el.scrollWidth <= el.clientWidth + 1 || e.target.closest('.mxf,.mxpn,button,.mxv,.mxn,.mxpk,.hq')) return;
+      const x0 = e.clientX, s0 = el.scrollLeft; let moved = false; el.setPointerCapture(e.pointerId);
+      const mv = ev => { const d = ev.clientX - x0; if (!moved && Math.abs(d) < 4) return; moved = true; el.classList.add('pan'); el.scrollLeft = s0 - d; };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('pan'); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  }
   onOff(c) { return c.kind === 'tri' || c.kind === 'dpcm'; }
   // the fader's value: where the channel has a volume line, the line at the play position (the fader follows it)
   val(id) { const A = this.app, s = A.song(); if (CS.autoPts(s, id, 'vol')) { const p = A.playPos(); return CS.faderAt(s, id, p != null ? p : A.S.pos || 0); } const tr = s.tracks[id]; return tr && tr.mix != null ? tr.mix : UNITY; }

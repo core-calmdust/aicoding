@@ -34,6 +34,7 @@ class App {
     this.zhere = null;   // the box the pointer was last over (the keys' zoom works there)
     addEventListener('pointermove', e => { this.mouseAt = [e.clientX, e.clientY]; const b = e.target && e.target.closest && e.target.closest('.ovw,.rollw,.lanew,.trkw'); if (b) this.zhere = b; }, { passive: true });
     try { const v = localStorage.getItem('chipstudio-view'); if (v === 'tracker' || v === 'mixer') this.S.view = v; } catch (e) {}
+    this.S.ghostA = 0.16; try { const g = parseFloat(localStorage.getItem('chipstudio-ghostA')); if (g >= 0.04 && g <= 0.6) this.S.ghostA = g; } catch (e) {}
     this.trk = new window.StudioTracker(this, $('#trk')); this.mix = new CS.Mixer(this);
     // files dropped anywhere on the page (dropFile picks the importer by the file's kind)
     const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
@@ -572,6 +573,7 @@ class App {
     const S = this.S, T2 = this.trk, was = S.view; S.view = v === 'tracker' || v === 'mixer' ? v : 'roll';
     if (S.view !== 'mixer') this.editView = S.view;
     try { localStorage.setItem('chipstudio-view', S.view); } catch (e) {}
+    window.StudioSplit.profile(S.view === 'mixer' ? 'mixer' : '');   // the mixer keeps its own size of the editor box
     const tk = S.view === 'tracker', mx = S.view === 'mixer', rl = S.view === 'roll';
     $('.rollw').hidden = !rl; $('.lanew').hidden = !rl; $('.lanesp').hidden = !rl; $('.trkw').hidden = !tk; $('.mixw').hidden = !mx; $('.trkonly').hidden = !tk; $('#ebar').classList.toggle('mx', mx); $('#ebar').classList.toggle('tk', tk);
     if (mx) { this.mix.build(); this.trkUI(); this.ui(); this.roll.dirty = true; return; }
@@ -853,14 +855,18 @@ class App {
       const add = h('button', 'uadd', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' + T('unitAdd')); add.title = T('unitAddH');
       add.onclick = () => this.unitDialog(); B.append(add);
     }
-    const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
+    const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost')));
+    // [12-16 こあ] how strong the other channels' notes are drawn (S.ghostA, kept between visits)
+    const ga = h('label', 'gha'); const gr = h('input'); gr.type = 'range'; gr.min = 4; gr.max = 60; gr.step = 1; gr.value = Math.round(S.ghostA * 100); ga.title = T('ghostA'); ga.append(h('span', '', T('ghostA')), gr, h('em', '', gr.value + '%')); ga.classList.toggle('off', !S.ghost);
+    gr.oninput = () => { S.ghostA = gr.value / 100; ga.querySelector('em').textContent = gr.value + '%'; try { localStorage.setItem('chipstudio-ghostA', S.ghostA); } catch (e) {} this.roll.dirty = true; };
+    gi.onchange = () => { S.ghost = gi.checked; ga.classList.toggle('off', !S.ghost); this.roll.dirty = true; };
     const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
     const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
     stg.append(h('span', '', T('stage')), ss);
     // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
     const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
     dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
-    B.append(gh, rq, dk, stg);
+    B.append(gh, ga, rq, dk, stg);
   }
   setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
   // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)

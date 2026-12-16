@@ -10,6 +10,11 @@ const KEY = 'chipstudio-layout';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
 const root = document.documentElement;
 const put = (v, px) => { if (px == null) root.style.removeProperty(v); else root.style.setProperty(v, px + 'px'); };
+/* [12-16 こあ「xキーで切り替えるピアノロールとミキサーの大きさはそれぞれ状態保存」] some sizes are kept per view (PROF:
+   the arrangement's height over the editor), so the roll and the mixer each come back at their own (Split.profile) */
+const PROF = { '--arr': true };
+let prof = '';
+const key = v => (prof && PROF[v] ? v + '@' + prof : v);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
 // the box a divider sizes: its neighbour on the data-dir side
 const boxOf = el => (+el.dataset.dir > 0 ? el.previousElementSibling : el.nextElementSibling);
@@ -30,9 +35,9 @@ function lim(el) {
 // the size s0 + d, kept in the limits (or folded away)
 function apply(L, d) {
   const want = L.s0 + d;
-  if (L.fd && want < L.fd) { if (!L.el.classList.contains('folded')) { fold(L.el, true); saved[L.v] = 0; put(L.v, 0); } return; }
+  if (L.fd && want < L.fd) { if (!L.el.classList.contains('folded')) { fold(L.el, true); saved[key(L.v)] = 0; put(L.v, 0); } return; }
   if (L.el.classList.contains('folded')) fold(L.el, false);
-  const px = Math.round(Math.max(L.lo, Math.min(L.top, want))); saved[L.v] = px; put(L.v, px);
+  const px = Math.round(Math.max(L.lo, Math.min(L.top, want))); saved[key(L.v)] = px; put(L.v, px);
 }
 function drag(e, el, Ls, axis) {
   e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add('on');
@@ -45,20 +50,31 @@ function drag(e, el, Ls, axis) {
 function hook(el) {
   if (el.__split) return; el.__split = true;
   const v = el.dataset.var, dir = +el.dataset.dir || 1;
-  if (saved[v] === 0 && el.dataset.fold) fold(el, true);
+  if (saved[key(v)] === 0 && el.dataset.fold) fold(el, true);
   el.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag(e, el, [[lim(el), dir]], el.classList.contains('h') ? 'h' : 'v'); });
-  el.addEventListener('dblclick', e => { delete saved[v]; put(v, null); fold(el, false); store(); dispatchEvent(new Event('studio-layout')); });
+  el.addEventListener('dblclick', e => { delete saved[key(v)]; put(v, null); fold(el, false); store(); dispatchEvent(new Event('studio-layout')); });
   el.title = el.title || (window.T ? window.T('splitH') : '');
 }
-for (const v in saved) if (typeof saved[v] === 'number') put(v, saved[v]);
+for (const v in saved) if (typeof saved[v] === 'number' && v.indexOf('@') < 0) put(v, saved[v]);
 // a button's fold / unfold of the box beside a divider (back at the width it had, else its default)
 function toggle(el, on) {
   const v = el.dataset.var, b = boxOf(el), was = b.classList.contains('folded'); if (on == null) on = was; if (on === !was) return;
-  if (!on) { const w = saved[v]; if (w > 0) el.__w = w; fold(el, true); saved[v] = 0; put(v, 0); }
-  else { fold(el, false); const px = el.__w > 0 ? el.__w : +el.dataset.def || null; if (px) { saved[v] = px; put(v, px); } else { delete saved[v]; put(v, null); } }
+  if (!on) { const w = saved[key(v)]; if (w > 0) el.__w = w; fold(el, true); saved[key(v)] = 0; put(v, 0); }
+  else { fold(el, false); const px = el.__w > 0 ? el.__w : +el.dataset.def || null; if (px) { saved[key(v)] = px; put(v, px); } else { delete saved[key(v)]; put(v, null); } }
   store();
 }
-const Split = { hook, toggle, folded: el => boxOf(el).classList.contains('folded'), scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); } };
+// a view's own sizes ('' the roll and the tracker, 'mixer'): the first time a view comes it takes the sizes as they are
+function profile(name) {
+  name = name || ''; if (name === prof) return;
+  const was = {}; for (const v in PROF) was[v] = saved[key(v)];
+  prof = name;
+  for (const v in PROF) {
+    const k = key(v); if (saved[k] == null && was[v] != null) saved[k] = was[v];
+    if (saved[k] == null) put(v, null); else put(v, saved[k]);
+  }
+  store(); dispatchEvent(new Event('studio-layout'));
+}
+const Split = { hook, toggle, profile, folded: el => boxOf(el).classList.contains('folded'), scan(rootEl) { (rootEl || document).querySelectorAll('.split').forEach(hook); } };
 window.StudioSplit = Split;
 document.addEventListener('DOMContentLoaded', () => Split.scan());
 if (document.readyState !== 'loading') Split.scan();

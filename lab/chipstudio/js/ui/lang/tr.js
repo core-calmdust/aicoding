@@ -1,5 +1,6 @@
 /* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
+"ghostA": "Koyuluk",
 "busH": "Çip veri yolu: bu çipin tüm kanalları birlikte. Fader dB cinsinden (0 dB olduğu gibi, en fazla +6 dB); 0 dB için çift tıklayın, tekerlek %5 adımla. Dinleme, WAV ve videoda geçerli (NSF, VGM ve ROM çipin kendi seviyesinde kalır)",
 "busMute": "Bu çipin tamamını sustur",
 "busSolo": "Yalnız bu çipi dinle (Alt+tık: sadece bu)",
