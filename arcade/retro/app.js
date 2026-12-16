@@ -957,6 +957,26 @@ function autoStart() {
   if (ovKind && ovKind !== 'title') { helpBack = 'start'; return; }
   boot(getSave(AUTO()));
 }
+/* ---------------- the mouse pointer (こあ 2026-12-16「コンソール版もマウスポインタが消えるように」, as BITBOX app.js curCheck) ----------------
+   The system pointer is hidden while it is over the game's screen (#stage), and in full screen anywhere once the mouse
+   has rested for a moment (it comes back as soon as it moves). It always shows over the controls: the header, its
+   pop-up, the menus over the screen (#ov), the touch pad and the lobby's cartridge card. Checked as the mouse moves and
+   a few times a second, so it also follows the screen appearing or a menu opening under a pointer that stands still. */
+const CUR = { x: -1, y: -1, t: 0, off: false };
+const CUR_UI = 'button,a,input,select,textarea,label,#top,.pop,#ov,#pad,#rdet';
+const CUR_IDLE = 1500;   // ms of rest before the pointer goes in full screen
+function curCheck() {
+  if (CUR.x < 0) return;
+  const el = document.elementFromPoint(CUR.x, CUR.y), st = $('stage');
+  const ui = !el || !!el.closest(CUR_UI);
+  const over = !ui && !$('play').hidden && st.contains(el);
+  const off = !ui && (over || (!!fsEl() && performance.now() - CUR.t > CUR_IDLE));
+  if (off !== CUR.off) { CUR.off = off; document.body.classList.toggle('nocur', off); }
+}
+addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; CUR.x = e.clientX; CUR.y = e.clientY; CUR.t = performance.now(); curCheck(); }, { passive: true });
+document.documentElement.addEventListener('mouseleave', () => { CUR.x = -1; if (CUR.off) { CUR.off = false; document.body.classList.remove('nocur'); } });
+setInterval(curCheck, 200);
+
 syncOpts();
 if (game) {
   document.body.classList.remove('lobby');
