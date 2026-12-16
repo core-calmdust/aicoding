@@ -5,10 +5,10 @@
      SCC + PSG   Copper Rain     chiptronica: SCC waves rewritten while a note sounds (a filter closing, a breathing
                                  pad), the wave the bass and its ghost share (CH4/CH5 read one wave memory), PSG drums,
                                  hats and blips.
-     FM + PSG    Velvet Signal   deep house: organ stabs over three FM voices, a glass pluck on the cartridge's own
-                                 instrument (patch 0) answered by the vibraphone, the synth bass, the rhythm section;
+     FM + PSG    Velvet Signal   deep house: soft-EP stabs over three FM voices (the cartridge's own instrument, patch
+                                 0), a flute shaped into a mallet, a round bass, the rhythm section;
                                  the PSG plays the stab's echo on its squares and a shaker.
-     all 15 ch   Lumen Array     liquid drum'n'bass: OPLL pads and bells, SCC waves in chorus and a sub on the shared
+     all 15 ch   Lumen Array     liquid drum'n'bass: OPLL soft-EP chords and flute mallets, SCC waves in chorus and a sub on the shared
                                  wave, the OPLL's breakbeat with PSG hats and glitches over it.
    Each song is a project of its own; written with the tools of js/core/demos.js (CS.demoSong). */
 (function (G) {
@@ -30,7 +30,7 @@ const sw = f => { const g = nz(f); return Array.from({ length: 32 }, (_, i) => M
 const resSaw = (K, q) => sw(x => { let s = 0; for (let k = 1; k <= K; k++) s += sn(k * x) / k * (k === K ? q : 1); return s; });
 const TILES = [resSaw(13, 3), resSaw(11, 2.8), resSaw(9, 2.5), resSaw(7, 2.2), resSaw(6, 2), resSaw(5, 1.8), resSaw(4, 1.6), resSaw(3, 1.4), resSaw(2, 1.2), resSaw(1, 1)];
 // the OPLL's drums: a character → the rows struck together (0 HH · 1 CYM · 2 TOM · 3 SD · 4 BD) and the velocity
-const RHY = { K: [[4], 120], k: [[4], 88], S: [[3], 118], s: [[3], 66], h: [[0], 72], H: [[0], 104], c: [[1], 92], C: [[1, 4], 124],
+const RHY = { K: [[4], 120], k: [[4], 88], S: [[3], 118], s: [[3], 66], h: [[0], 62], H: [[0], 90], c: [[1], 92], C: [[1, 4], 124],
   X: [[0, 4], 116], x: [[0, 4], 92], Y: [[0, 3], 116], T: [[2], 112], t: [[2], 88] };
 function rhythm(S, id, bar, grid, i) {
   const g = grid.replace(/\s+/g, ''); if (g.length % S.s.bar) S.long.push(id + ' rhythm bar ' + (bar + 1));
@@ -61,14 +61,14 @@ const PSG_DRUMS = () => [
    1. COPPER RAIN — the SCC cartridge with the PSG. Chiptronica, G minor, ≈ 129 BPM.
    SCC1 the tiles: six chord tones in an order of seven over a rhythm of eleven, each note a resonant saw that closes to
    a sine in ten frames (the accents open wider); SCC2 answers three 16ths later an octave up on a glass wave; SCC3 a
-   gate: the chord chopped in 16ths on four waves that breathe in a loop (in the middle part, bells in dotted 8ths); SCC4 the bass, a
+   gate: the chord chopped in 16ths on four waves that breathe in a loop (in the middle part, mallets in dotted 8ths); SCC4 the bass, a
    wave that darkens after its slap, SCC5 its ghost an octave up — the two play the one wave the chip gives them. PSG:
    the kick and snare (tone and noise), hats on the second, blips on the third. At the build the tiles stutter and the bass pumps.
    ===================================================================================================================== */
 function copperRain() {
   const GLASS = [sw(x => sn(x) + 0.35 * sn(3 * x) + 0.2 * sn(5 * x)), sw(x => sn(x) + 0.15 * sn(3 * x)), sw(sn)];
   const PAD = [0, 0.12, 0.25, 0.12].map(d => sw(x => sn(x) + 0.5 * sn(2 * x + d) + 0.3 * sn(3 * x + 2 * d) + 0.12 * sn(5 * x + 3 * d)));
-  const BELL = [sw(x => sn(x) + 0.55 * sn(4 * x) + 0.3 * sn(7 * x)), sw(x => sn(x) + 0.5 * sn(4 * x + 0.25) + 0.3 * sn(7 * x + 0.5))];
+  const BELL = [sw(x => sn(x) + 0.3 * sn(2 * x) + 0.12 * sn(3 * x)), sw(x => sn(x) + 0.26 * sn(2 * x + 0.25) + 0.16 * sn(3 * x + 0.5))];   // a soft mallet (no metal)
   const SLAP = [sw(x => 0.6 * (1 - 2 * x) + (x < 0.5 ? 0.6 : -0.6)), sw(x => sn(x) + 0.45 * sn(2 * x) + 0.25 * sn(3 * x)), sw(x => sn(x) + 0.18 * sn(2 * x))];
   const { I, K } = eset([
     ['TILE', { kind: 'sccwave', name: 'Tiles', layers: [
@@ -77,7 +77,7 @@ function copperRain() {
     ] }],
     ['GLASS', { kind: 'sccwave', name: 'Glass', layers: [Ly({ vol: M([11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: GLASS, duty: M([0, 1, 2]) })] }],
     ['PAD', { kind: 'sccwave', name: 'Gate', layers: [Ly({ vol: M([14, 13, 12, 10, 8, 5, 2, 0]), nw: PAD, duty: M([0, 1, 2, 3], 0) })] }],
-    ['BELL', { kind: 'sccwave', name: 'Shimmer bell', layers: [Ly({ vol: M([14, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0]), nw: BELL, duty: M([0, 1], 0) })] }],
+    ['BELL', { kind: 'sccwave', name: 'Mallet', layers: [Ly({ vol: M([14, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0]), nw: BELL, duty: M([0, 1], 0) })] }],
     ['BASS', { kind: 'sccwave', name: 'Slap bass', layers: [
       Ly({ name: 'Ghost', vol: M([10, 9, 8, 7, 6, 5, 4]), nw: SLAP, duty: M([1, 2]) }),
       Ly({ from: 90, name: 'Slap', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 10]), nw: SLAP, duty: M([0, 0, 1, 1, 1, 2]) }),
@@ -129,27 +129,30 @@ function copperRain() {
   ['h.hsh.hsh.hsh.hs', 'h.hsh.hs........', 's.......s.......', 's...............'].forEach((g, j) => S.drums('A2', 36 + j, g, H));
   pat(S, 'A3', 12, 20, { tones: (b, h) => tones(S.chordAt(b, h), 86, 4), ord: [3, 1, 2, 0], mask: 'x....x..x..', vel: [104, 88, 96], i: K.PBLIP, l: [1] });
   pat(S, 'A3', 24, 36, { tones: (b, h) => tones(S.chordAt(b, h), 86, 4), ord: [0, 2, 3, 1, 3], mask: 'x...x..x....x..', vel: [108, 90, 100, 86], i: K.PBLIP, l: [1] });
-  S.done(BARS, 4, [[0, 'Drizzle', 4], [4, 'Tiles', 0], [12, 'Bells', 5], [20, 'Build', 6], [24, 'Copper', 1], [36, 'Dry', 3]]);
+  S.done(BARS, 4, [[0, 'Drizzle', 4], [4, 'Tiles', 0], [12, 'Mallets', 5], [20, 'Build', 6], [24, 'Copper', 1], [36, 'Dry', 3]]);
   return msxProject('Copper Rain', { SCC: true, OPLL: false }, I, S.s);
 }
 
 /* =====================================================================================================================
    2. VELVET SIGNAL — the FM cartridge with the PSG. Deep house, F minor, swung ≈ 120 BPM.
-   The house organ stab (the OPLL's organ, cut short) over three FM voices on the offbeats; its echo on the PSG's
-   three squares three 16ths later, quieter (a dub delay played by another chip); a glass pluck — the cartridge's own
-   instrument, an FM bell whose modulator runs at 3.5 times the carrier — on a pattern of five tones over seven
-   slots, the vibraphone answering it; the synth bass; the OPLL's rhythm section: the kick on every beat, hats on the
+   Soft electric-piano stabs (the cartridge's own instrument) over three FM voices on the offbeats; their echo on the
+   PSG's three squares three 16ths later, quieter (a dub delay played by another chip); a flute shaped into a mallet
+   on a pattern of five tones over seven slots, the EP answering it high; a round acoustic bass; the OPLL's rhythm
+   section: the kick on every beat, hats on the
    offbeats, the snare as a clap. In the middle a build: the stabs and the squares
    quicken, the bass pumps 16ths, the snare doubles up.
    ===================================================================================================================== */
 function velvetSignal() {
-  // the glass pluck: modulator ×7, carrier ×2 (an octave up: its notes are written an octave down), both decaying
-  const GLASS = [0x07, 0x02, 0x22, 0x01, 0xF5, 0xF3, 0x65, 0x35];
+  /* the sound (こあ 2026-12-16: the bare FM presets were tiring, metal not wanted): one soft electric piano of our own
+     (modulator and carrier ×1, the modulator decaying away so a bright touch settles into a near sine) plays the stabs
+     and the answers; the flute — the OPLL's purest voice — shaped by the volume macro into a mallet plays the pattern;
+     the acoustic bass, round, for the bass. No bells, no vibraphone, no organ. */
+  const EP = [0x01, 0x01, 0x5C, 0x41, 0xF5, 0xE3, 0xF5, 0x37];
   const { I, K } = eset([
-    ['STAB', { kind: 'fm', name: 'Organ stab', layers: [Ly({ patch: 8, vol: M([15, 15, 14, 14, 13, 0]), curve: 0.45 })] }],
-    ['GLASS', { kind: 'fm', name: 'Glass pluck', layers: [Ly({ patch: 0, custom: GLASS, vol: M([12]), curve: 0.7 })] }],
-    ['VIBE', { kind: 'fm', name: 'Vibraphone', layers: [Ly({ patch: 12, vol: M([15]), curve: 0.5 })] }],
-    ['BASS', { kind: 'fm', name: 'Synth bass', layers: [Ly({ patch: 13, vol: M([15]), curve: 0.5 })] }],
+    ['STAB', { kind: 'fm', name: 'Soft EP stab', layers: [Ly({ patch: 0, custom: EP, vol: M([15, 15, 14, 13, 12, 11, 10, 9, 8, 0]), curve: 0.5 })] }],
+    ['GLASS', { kind: 'fm', name: 'Flute mallet', layers: [Ly({ patch: 4, vol: M([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), curve: 0.55 })] }],
+    ['VIBE', { kind: 'fm', name: 'EP answer', layers: [Ly({ patch: 0, custom: EP, vol: M([15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), curve: 0.5 })] }],
+    ['BASS', { kind: 'fm', name: 'Round bass', layers: [Ly({ patch: 14, vol: M([13, 13, 13, 12, 12, 11, 11, 10, 10, 9]), curve: 0.5 })] }],
     ['KIT', { kind: 'opllr', name: 'Kit', layers: [Ly({ vol: M([14]) })] }],
     ['ECHO', { kind: 'ay', name: 'Stab echo', layers: [Ly({ ay: 1, vol: M([13, 13, 12, 11, 10, 8, 5, 0]), curve: 0.4 })] }],
     ['TAIL', { kind: 'ay', name: 'Echo tail', layers: [Ly({ ay: 1, vol: M([12, 12, 11, 10, 8, 5, 0]), curve: 0.4 })] }],
@@ -167,8 +170,8 @@ function velvetSignal() {
     spread(S, ['A1', 'A2', 'A3'], b, stab[b % 2], { i: K.ECHO, v: 104, lo: 68, at: 3 });
   }
   for (let b = 20; b < 28; b++) spread(S, ['A1', 'A2', 'A3'], b, b < 24 ? '..x...x...x...x.' : '.x.x.x.x.x.x.x.x', { i: K.TAIL, v: 104, lo: 68 });   // the build: the squares tick the offbeats
-  // the glass pattern (written an octave down: the carrier sounds ×2), the vibraphone a 16th behind and a 5th up the chord
-  const gl = { tones: (b, h) => tones(S.chordAt(b, h), 53, 5), ord: [0, 2, 4, 1, 3], mask: 'x.xx.x.', vel: [112, 96, 104, 90, 120, 100], i: K.GLASS, l: [2] };
+  // the mallet pattern, the EP answering it high
+  const gl = { tones: (b, h) => tones(S.chordAt(b, h), 65, 5), ord: [0, 2, 4, 1, 3], mask: 'x.xx.x.', vel: [116, 100, 108, 94, 124, 104], i: K.GLASS, l: [2] };
   let g = pat(S, 'L5', 0, 20, Object.assign({}, gl, { fade: b => (b < 4 ? 0.8 : 1) }));
   g = pat(S, 'L5', 20, 28, Object.assign({}, gl, g, { mask: 'x...x..', vel: [100, 88, 96] }));
   g = pat(S, 'L5', 28, 36, Object.assign({}, gl, g, { ord: [4, 1, 3, 0, 2, 3], mask: 'x.xx.xx.x' }));
@@ -195,20 +198,20 @@ function velvetSignal() {
 /* =====================================================================================================================
    3. LUMEN ARRAY — all fifteen channels: the PSG, the SCC and the FM cartridge with its rhythm section. Liquid
    drum'n'bass, D minor, ≈ 172 BPM.
-   The OPLL plays syncopated piano chords over three voices and runs a bell pattern on its own instrument with the
-   vibraphone a 16th behind; its synth bass rolls under the break. The SCC plays the tiles in chorus (two channels a
+   The OPLL plays syncopated soft-EP chords (its own instrument) over three voices and runs a flute-mallet pattern with
+   the EP answering a 16th behind an octave up; its round bass rolls under the break. The SCC plays the tiles in chorus (two channels a
    few cents apart), a glass arpeggio, and the sub on the shared wave with its octave ghost. The OPLL's drums play the
    break (kick, snare, toms, cymbal), the PSG the fast hats, the ghost snares and the glitches over it.
    ===================================================================================================================== */
 function lumenArray() {
-  const BELL = [0x07, 0x02, 0x20, 0x02, 0xF4, 0xF2, 0x55, 0x24];   // as Velvet Signal's glass, a little more feedback and a longer tail
+  const EP = [0x01, 0x01, 0x5C, 0x41, 0xF5, 0xE3, 0xF5, 0x37];   // Velvet Signal's soft EP: the chords and the high answers (no bells, no metal)
   const SUB = [sw(sn), sw(x => sn(x) + 0.25 * sn(2 * x))];
   const GLASS = [sw(x => sn(x) + 0.35 * sn(3 * x) + 0.2 * sn(5 * x)), sw(x => sn(x) + 0.15 * sn(3 * x)), sw(sn)];
   const { I, K } = eset([
-    ['PAD', { kind: 'fm', name: 'Piano stab', layers: [Ly({ patch: 3, vol: M([13, 13, 13, 12, 12, 11, 0]), curve: 0.55 })] }],
-    ['BELL', { kind: 'fm', name: 'FM bell', layers: [Ly({ patch: 0, custom: BELL, vol: M([12]), curve: 0.7 })] }],
-    ['VIBE', { kind: 'fm', name: 'Vibraphone', layers: [Ly({ patch: 12, vol: M([15]), curve: 0.5 })] }],
-    ['FBASS', { kind: 'fm', name: 'Synth bass', layers: [Ly({ patch: 13, vol: M([15]), curve: 0.5 })] }],
+    ['PAD', { kind: 'fm', name: 'Soft EP', layers: [Ly({ patch: 0, custom: EP, vol: M([15, 15, 14, 14, 13, 12, 11, 10, 9, 8, 7, 0]), curve: 0.5 })] }],
+    ['BELL', { kind: 'fm', name: 'Flute mallet', layers: [Ly({ patch: 4, vol: M([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), curve: 0.55 })] }],
+    ['VIBE', { kind: 'fm', name: 'EP answer', layers: [Ly({ patch: 0, custom: EP, vol: M([15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), curve: 0.5 })] }],
+    ['FBASS', { kind: 'fm', name: 'Round bass', layers: [Ly({ patch: 14, vol: M([13, 13, 13, 12, 12, 11, 11, 10, 10, 9]), curve: 0.5 })] }],
     ['KIT', { kind: 'opllr', name: 'Kit', layers: [Ly({ vol: M([15]) })] }],
     ['TILE', { kind: 'sccwave', name: 'Tiles', layers: [
       Ly({ name: 'Closed', vol: M([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILES, duty: M([3, 4, 5, 6, 7, 8, 9]) }),
@@ -225,11 +228,11 @@ function lumenArray() {
   S.chords(`Dm9 | Dm9 | Bbmaj7 | Bbmaj7 | ${A} | ${A} | Bbmaj7 | Bbmaj7 | C6 | C6 | Am7 | Am7 | Dm9 | Dm9 |
     Gm9 | Gm9 | Bbmaj7 | Bbmaj7 | C6 | C6 | A7 | A7 | ${A} | ${A} | Dm9 | Dm9 | Dm9 | Dm9`);
   const BARS = 48, part = b => (b < 4 ? 0 : b < 20 ? 1 : b < 28 ? 2 : b < 32 ? 3 : b < 44 ? 4 : 5);
-  // the piano: the chord over three voices, syncopated against the break
+  // the EP: the chord over three voices, syncopated against the break
   const stab = ['x.....x...x.....', '..x.....x.....x.', 'x.....x...x...x.', '..x...x...x.x.x.'];
   for (let b = 0; b < BARS - 2; b++) spread(S, ['L1', 'L2', 'L3'], b, part(b) === 0 ? 'x.........x.....' : part(b) === 3 ? (b === 31 ? 'x.x.x.x.xxxxxxxx' : 'x.x.x.x.x.x.x.x.') : stab[b % 4], { i: K.PAD, v: b < 4 ? 92 : 108, acc: 118, lo: 60 });
-  // the bells: five tones over a rhythm of nine slots (8ths), the vibraphone a 16th behind an octave up
-  const bl = { tones: (b, h) => tones(S.chordAt(b, h), 60, 5), ord: [0, 3, 1, 4, 2], mask: 'x.xx.x.x.', step: 2, vel: [112, 98, 106, 120, 100], i: K.BELL, l: [2] };
+  // the mallets: five tones over a rhythm of nine slots (8ths), the EP a 16th behind an octave up
+  const bl = { tones: (b, h) => tones(S.chordAt(b, h), 67, 5), ord: [0, 3, 1, 4, 2], mask: 'x.xx.x.x.', step: 2, vel: [116, 102, 110, 124, 104], i: K.BELL, l: [2] };
   let q = pat(S, 'L4', 4, 28, bl);
   q = pat(S, 'L4', 28, 32, Object.assign({}, bl, q, { step: 4, mask: 'x', l: [4] }));
   pat(S, 'L4', 32, 46, Object.assign({}, bl, q, { ord: [4, 1, 3, 0, 2, 3], fade: b => (b >= 44 ? [0.8, 0.6][b - 44] : 1) }));
@@ -253,14 +256,14 @@ function lumenArray() {
     if (bar >= 12) S.line('K5', bar, bar % 2 ? '. /6 O/1 . /9' : '. /12 O/1 . /3', { i: K.SUB, v: 88, lo: 26 });
   }
   S.line('K4', 28, 'R/16', { i: K.SUB, v: 116, lo: 26 }); S.line('K4', 30, 'R/16', { i: K.SUB, v: 116, lo: 26 });
-  // drums: the OPLL's break (K kick, S snare, T/t toms, C cymbal with the kick), the PSG's hats, ghost snares, glitches
+  // drums: the OPLL's break (K kick, S snare, T/t toms; no cymbal: its ring is too metallic), the PSG's hats, ghost snares, glitches
   const brk = ['K.........S.....', '..K.......S..K..', 'K.........S.....', '..K..K....S..S.t'];
-  const intro = ['C...............', '................', 'K.........S.....', '..K.......S.STTt'];
+  const intro = ['K...............', '................', 'K.........S.....', '..K.......S.STTt'];
   for (let b = 0; b < BARS; b++) {
     const p = part(b);
     const g = p === 0 ? intro[b] : p === 3 ? ['K...............', '................', 'K.........S.....', 'K.K.S.K.SSSSTTtt'][b - 28]
-      : p === 5 ? ['C.........S.....', '..K.......S.....', 'K...............', '................'][b - 44]
-      : (b === 4 || b === 20 || b === 32) ? 'C.........S.....' : brk[b % 4];
+      : p === 5 ? ['K.........S.....', '..K.......S.....', 'K...............', '................'][b - 44]
+      : (b === 4 || b === 20 || b === 32) ? 'K.K.......S.....' : brk[b % 4];
     rhythm(S, 'LR', b, g, K.KIT);
   }
   const D = { h: [K.PHAT, 60, 84], H: [K.PHAT, 60, 112], O: [K.POHAT, 60, 100], s: [K.PSNARE, 60, 64] };
