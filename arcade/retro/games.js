@@ -85,6 +85,19 @@ window.RETRO_GAMES = [
     test: true,
   },
   {
+    // PRE-ALPHA (こあ 2026-12-16「登録すればOKの段階であれば登録してください」「Pre-Alphaで」): on the shelf with the PRE-ALPHA
+    // mark (pre: true, portal.js); the ROM is built from the browser version's own drawing (neogeo/ghost/, claude/neogeo-ghost-spec.md)
+    id: 'ghost-ng', sys: 'neogeo', series: 'ghost', rom: '../../neogeo/ghost/ghosttrain.neo', file: 'ghosttrain.neo', pre: true,
+    title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
+    genre: 'action', players: 1, released: '2026-12-16', code: 'BBC-N002', mbit: 155,
+    box: { key: 'images/box/ghost-ng.webp?v=1', sleeve: 'images/box/ghost-ng-case.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
+    cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/ghost-ng-1.webp?v=1', 'images/ghost-ng-2.webp?v=1', 'images/ghost-ng-3.webp?v=1', 'images/ghost-ng-4.webp?v=1', 'images/ghost-ng-5.webp?v=1'],
+    arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'neo geo', 'ネオジオ'],
+    spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · nullbios (LGPL-3.0)',
+    // A jumps, B the flashlight (src/md.h B_JUMP / B_LIGHT); on a pad like the arcade original: A jump, B light
+    pad: [['b', 'light'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { c: 'jump', x: 'light' },   // (C jumps and D lights too: src/ngsys.c pad_read)
+  },
+  {
     // being made (superfamicom/ghost/, claude/sfc-ghost-spec.md): ?g=ghost-sfc plays it; the box and the shots come with the finished game
     id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', dev: true,
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
