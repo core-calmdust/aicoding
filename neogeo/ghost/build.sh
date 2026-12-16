@@ -39,15 +39,25 @@ $CC -m68000 -c src/lib68k.s -o $B/lib68k.o
 if [ -n "$PROF" ]; then $CC -m68000 -c src/prof.s -o $B/prof.o; OBJS="$OBJS $B/prof.o"; fi
 SRCS=${SRCS:-$(ls src/*.c data/*.c)}
 for c in $SRCS; do o=$B/$(basename $c .c).o; $CC $CFLAGS -iquote src -iquote data -c $c -o $o; OBJS="$OBJS $o"; done
+# P ROM bank 1 (0x200000 when switched in, src/ngsys.c bank_set): the front screens' tables, linked on their own; the
+# program sees their names through --just-symbols
+$CC $CFLAGS -iquote src -iquote data -c data/bank1/scrfront.c -o $B/scrfront.o
+printf 'SECTIONS { . = 0x200000; .rodata : { *(.rodata .rodata.* .data .data.*) } /DISCARD/ : { *(.comment) *(.note*) *(.text*) *(.bss*) } }\n' > $B/bank1.ld
+$CC -m68000 -nostdlib -T $B/bank1.ld $B/scrfront.o -o $B/bank1.elf
+m68k-linux-gnu-objcopy -O binary -j .rodata $B/bank1.elf $B/bank1.bin
 R=$NGDK/runtime
-$CC -m68000 -nostdlib -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti.o $OBJS $R/ngdevkit-crtn.o -lngdevkit \
+$CC -m68000 -nostdlib -Wl,--just-symbols=$B/bank1.elf -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti.o $OBJS $R/ngdevkit-crtn.o -lngdevkit \
   -o $B/rom.elf -Wl,-Map=$B/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary -S -R .comment $B/rom.elf $B/p.bin
 # the program sees the second P ROM at 0x200000 (data/*__bank.c: the pictures' tables): P1 (1 MB) then P2
-python3 - $B/p.bin <<'PY'
-import sys; f = sys.argv[1]; b = open(f, 'rb').read()
+python3 - $B/p.bin $B/bank1.bin <<'PY'
+import sys; f = sys.argv[1]; b = open(f, 'rb').read(); k = open(sys.argv[2], 'rb').read()
 if len(b) > 0x200000: b = b[:0x100000] + b[0x200000:]
 elif len(b) > 0x100000: sys.exit('P1 past 1 MB')
+if len(b) > 0x200000: sys.exit('P2 bank 0 past 1 MB')
+if len(k) > 0x100000: sys.exit('P2 bank 1 past 1 MB: %d' % len(k))
+b = b + b'\xff' * (0x200000 - len(b)) + k + b'\xff' * (0x100000 - len(k))
+print('P1+bank0 %d KB, bank 1 %d KB' % ((len(b) - 0x100000 - 0x100000 + 0x100000) >> 10, len(k) >> 10))
 open(f, 'wb').write(b)
 PY
 python3 ../mochi/tools/neo.py ${OUT:-ghosttrain.neo} $B/p.bin $B/s.bin $B/m1.bin $B/v.bin $B/c.bin --name 'GHOST TRAIN' --manu 'CALMDUST' --ngh 0x0452

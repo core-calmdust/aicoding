@@ -4,19 +4,36 @@
 #include "gt.h"
 #include "spr.h"
 #include "gfx.h"
+/* the set of tables in use: the screens over the ride (data/scrdat.c, the first P ROM) or the front screens (P ROM bank 1,
+   data/bank1/scrfront.c: only while bank 1 is in, scr_front) */
+static const s16 (*const PAIRS_SC[SC_NSTYLE])[3] = SC_PAIRS, (*const PAIRS_FB[SC_NSTYLE])[3] = FB_PAIRS;
+static const ScFrame *T_FR = SC_FR; static const ScCol *T_COL = SC_COL; static const ScWord *T_WORD = SC_WORD; static u16 T_NWORD = SC_NWORD;
+static const s16 (*const *PAIRS)[3] = PAIRS_SC;
+static u8 tables_front;
+static void tables(u8 front) {
+  tables_front = front;
+  if (front) { T_FR = FB_FR; T_COL = FB_COL; T_WORD = FB_WORD; T_NWORD = FB_NWORD; PAIRS = PAIRS_FB; }
+  else { T_FR = SC_FR; T_COL = SC_COL; T_WORD = SC_WORD; T_NWORD = SC_NWORD; PAIRS = PAIRS_SC; }
+}
 
 /* a screen picture's columns into the sprite list */
+void scr_pic_f(const ScFrame *F, const ScCol *cols, s16 x, s16 y);   /* (spra.s: the front screens' fast case) */
 void scr_pic(u16 id, s16 x, s16 y) {
-  const ScFrame *F = &SC_FR[id]; const u16 *ci = F->c; u16 k;
+  if (tables_front) { scr_pic_f(&T_FR[id], T_COL, x, y); return; }
+  const ScFrame *F = &T_FR[id]; const u16 *ci = F->c; u16 k = F->nc;
   x += F->dx + spr_dx; y += spr_dy;
-  for (k = F->nc; k; k--, ci++, x += 16) {
+  /* only the columns on the screen (the long strips of the title and the select are mostly off it) */
+  if (x <= -16) { u16 sk = (u16)(-x) >> 4; if (sk >= k) return; ci += sk; k -= sk; x += (s16)(sk << 4); }
+  if (x >= 320) return;
+  { u16 vis = (u16)(335 - x) >> 4; if (k > vis) k = vis; }
+  for (; k; k--, ci++, x += 16) {
     u16 i = *ci; const ScCol *c; s16 sy; SprCol *o;
-    if (!i || x <= -16 || x >= 320) continue;
-    c = &SC_COL[i]; sy = y + c->dy;
+    if (!i) continue;
+    c = &T_COL[i]; sy = y + c->dy;
     if (sy >= 224 || sy + (s16)(c->n << 4) <= 0) continue;
     if (spr_ncol >= MAX_COLS) return;
     o = &spr_cols[spr_ncol++]; o->e = c->e; o->x = x; o->y = sy; o->n = (u8)c->n; o->fl = 0; o->pal = 0;
-    if (sy < 16 || sy + (s16)(c->n << 4) > 216) {   /* in front of the HUD (as in the browser): the fix cells it hides. The top bar: where it
+    if (!tables_front && (sy < 16 || sy + (s16)(c->n << 4) > 216)) {   /* (the front screens have no HUD) */   /* in front of the HUD (as in the browser): the fix cells it hides. The top bar: where it
        lies on it; the bottom bar (8 px higher over the ride than the browser's, which is under the ride): only what the
        browser draws over its own bar (a picture's rows 8 px further down) */
       u8 h;
@@ -31,14 +48,38 @@ void scr_pic(u16 id, s16 x, s16 y) {
 }
 
 /* ---- texts: whole words (SC_WORD) and numbers two characters to a column (the pairs) ---- */
-static const s16 (*const PAIRS[10])[3] = SC_PAIRS;
-static s8 pc(char c) { const char *p = SC_PAIRC; s8 i; for (i = 0; p[i]; i++) if (p[i] == c) return i; return -1; }
+/* a character's place in SC_PAIRC (-1: none), by a table built once (the texts are plain ASCII) */
+static s8 pc_t[96]; static u8 pc_ready;
+static void pc_build(void) { if (!pc_ready) { const char *p = SC_PAIRC; u8 i; memset(pc_t, 0xFF, sizeof pc_t); for (i = 0; p[i]; i++) pc_t[p[i] - 32] = (s8)i; pc_ready = 1; } }
+#define PCT(ch) pc_t[(u8)(ch) - 32]
+#define PC_SP 10   /* (' ' in SC_PAIRC) */
+_Static_assert(SC_NPC == 16, "the pairs: 16 a row");
 static u8 slen(const char *s) { u8 n = 0; while (s[n]) n++; return n; }
-static void word_at(u16 i, s16 x, s16 y) { const ScWord *w = &SC_WORD[i]; if (w->pic != 0xFFFF) scr_pic(w->pic, x + w->dx, y + w->dy); }
+static void word_at(u16 i, s16 x, s16 y) { const ScWord *w = &T_WORD[i]; if (w->pic != 0xFFFF) scr_pic(w->pic, x + w->dx, y + w->dy); }
 /* the word s[0..n) in style st, its left at x */
+/* the front screens' words found fast (the best 10 writes thirty names and numbers a frame): a letter by its slot, the
+   few longer words in a short list. Built once, the first time the front tables are up */
+static u16 fr_let[SC_NSTYLE][32]; static u8 fr_multi[24], fr_nmulti, fr_ready;
+static s8 let_slot(char c) { return c >= 'A' && c <= 'Z' ? c - 'A' : c == '&' ? 26 : c == '*' ? 27 : c == '.' ? 28 : c == '-' ? 29 : -1; }
+static void fr_build(void) {
+  u16 i; memset(fr_let, 0xFF, sizeof fr_let); fr_nmulti = 0;
+  for (i = 0; i < T_NWORD; i++) { const ScWord *w = &T_WORD[i];
+    if (w->s[1]) { if (fr_nmulti < sizeof fr_multi) fr_multi[fr_nmulti++] = (u8)i; }
+    else { s8 k = let_slot(w->s[0]); if (k >= 0 && w->st < SC_NSTYLE) fr_let[w->st][k] = i; } }
+  fr_ready = 1;
+}
 static u8 word_n(const char *s, u8 n, u8 st, s16 x, s16 y) {
   u16 i;
-  for (i = 0; i < SC_NWORD; i++) { const ScWord *w = &SC_WORD[i]; u8 k;
+  if (tables_front) {
+    if (!fr_ready) fr_build();
+    if (n == 1) { s8 k = let_slot(s[0]); if (k < 0 || fr_let[st][k] == 0xFFFF) return 0; word_at(fr_let[st][k], x, y); return 1; }
+    for (i = 0; i < fr_nmulti; i++) { const ScWord *w = &T_WORD[fr_multi[i]]; u8 k;
+      if (w->st != st) continue;
+      for (k = 0; k < n && w->s[k] == s[k]; k++) { }
+      if (k == n && !w->s[n]) { word_at(fr_multi[i], x, y); return 1; } }
+    return 0;
+  }
+  for (i = 0; i < T_NWORD; i++) { const ScWord *w = &T_WORD[i]; u8 k;
     if (w->st != st) continue;
     for (k = 0; k < n && w->s[k] == s[k]; k++) { }
     if (k == n && !w->s[n]) { word_at(i, x, y); return 1; } }
@@ -46,17 +87,22 @@ static u8 word_n(const char *s, u8 n, u8 st, s16 x, s16 y) {
 }
 /* a text as D.text puts it (al: 0 its left at x, 1 its centre, 2 its right): words, and numbers by the pair */
 void scr_str(const char *s, s16 x, s16 y, u8 st, u8 al) {
-  u8 n = slen(s), i = 0; s16 w = (s16)n * 8 - 1; const s16 (*P)[3] = PAIRS[st];
+  u8 n = slen(s), i = 0; s16 w = (s16)n * 8 - 1; const s16 (*P)[3] = PAIRS[st]; s8 c[40];
+  if (n > sizeof c) n = sizeof c;
+  pc_build(); for (i = 0; i < n; i++) c[i] = P ? PCT(s[i]) : -1;   /* (each character's place among the pairs, once) */
   x = al == 1 ? x - ((w - 1) >> 1) : al == 2 ? x - w : x;
-  if (word_n(s, n, st, x, y)) return;
+  if (c[0] < 0 && word_n(s, n, st, x, y)) return;   /* (a whole word: none starts with a number's character) */
+  i = 0;
   while (i < n) {
     u8 j = i;
-    if (P && pc(s[i]) >= 0) {
-      while (j < n && pc(s[j]) >= 0) j++;
-      for (; i < j; i += 2) { s8 a = pc(s[i]), b = i + 1 < j ? pc(s[i + 1]) : pc(' '); const s16 *e = P[a * 15 + b]; if (e[0] >= 0) scr_pic(e[0], x + i * 8 + e[1], y + e[2]); }
+    if (c[i] >= 0) {
+      while (j < n && c[j] >= 0) j++;
+      for (; i < j; i += 2) { s8 a = c[i], b = i + 1 < j ? c[i + 1] : PC_SP; const s16 *e = P[(a << 4) + b]; if (e[0] >= 0) scr_pic(e[0], x + (i << 3) + e[1], y + e[2]); }
+      i = j;   /* (an odd run: its last one went with a space) */
     } else {
-      while (j < n && !(P && pc(s[j]) >= 0)) j++;
-      word_n(s + i, j - i, st, x + i * 8, y); i = j;
+      while (j < n && c[j] < 0) j++;
+      if (!word_n(s + i, j - i, st, x + (i << 3), y)) { u8 k; for (k = i; k < j; k++) word_n(s + k, 1, st, x + (k << 3), y); }   /* (a name: letter by letter) */
+      i = j;
     }
   }
 }
@@ -68,6 +114,8 @@ static char *num(u32 v, char *o) {
   *o = 0; return o;
 }
 static char *cat(char *o, const char *s) { while (*s) *o++ = *s++; *o = 0; return o; }
+/* D.num: six digits at least */
+static char *num6(char *o, u32 v) { char d[12]; u8 n = (u8)(num(v, d) - d), k; for (k = n; k < 6; k++) *o++ = '0'; return cat(o, d); }
 static char *clock(char *o, u16 sec) { u16 m = udiv16(sec, 60), r = sec - m * 60; o = num(m, o); *o++ = ':'; *o++ = '0' + udiv16(r, 10); *o++ = '0' + umod32_16(r, 10); *o = 0; return o; }
 
 /* the tally's rows (game.c tally): their words */
@@ -77,7 +125,7 @@ static const char *const ROW_S[] = {"TICKETS", "GHOSTS", "BATTERY", "TIME BONUS"
    st: the style the browser wrote it in (63: none of the word styles) */
 static void scr_text(u8 tag, s16 x, s16 y, u8 st, u8 al) {
   char b[24]; Tally *T = &S.tally;
-  if (tag >= SCT_LBL0) {
+  if (tag >= SCT_LBL0 && tag < SCT_LBL0 + 24) {
     u8 k = tag - SCT_LBL0, i = k & 7, r; if (i >= T->n) return; r = T->row[i];
     if (k < 8) {   /* the row's word: done (f, or u for the bonus lines) or still to come (E); the stars of the GHOST BONUS */
       u8 done = st != SCS_E_;
@@ -100,6 +148,26 @@ static void scr_text(u8 tag, s16 x, s16 y, u8 st, u8 al) {
   case SCT_NAME: { s16 w; u16 i = S.bonusRun ? N_STAGES : S.stage; (void)w; word_at(i, x, y); break; }
   case SCT_TIME: clock(cat(b, "TIME "), udiv16(S.tPlay >= 60000U ? 59999U : S.tPlay, 60)); scr_str(b, x, y, SCS_F_, al); break;
   case SCT_PAR: clock(cat(b, "PAR "), par_sec()); scr_str(b, x, y, SCS_F_, al); break;
+  case SCT_HILINE: {   /* the title: NORMAL nnnnnn  ARCADE nnnnnn */
+    char *o = cat(b, "NORMAL "); o = num6(o, sav_scores(GM_NORMAL)[0].s); o = cat(o, "  ARCADE "); num6(o, sav_scores(GM_ARCADE)[0].s);
+    scr_str(b, x, y, SCS_x_0, al); break; }
+  case SCT_HSR: case SCT_HSN: case SCT_HSS: {   /* a row of the best 10: its rank, name, score (7 digits); the top three in gold,
+       silver, bronze, the new one blinking */
+    u8 r = (u8)udiv16(y - 36, 17), c; ScoreRow *R = &sav_scores(FS.board)[r];
+    static const u8 TOP[3] = { SCS_m_0, SCS_E__0, SCS_n_0 };
+    c = FS.hl == r ? ((S.t >> 3) & 1 ? SCS_m_0 : SCS_7_0) : r < 3 ? TOP[r] : SCS_6_0;
+    if (tag == SCT_HSR) { b[0] = r == 9 ? '1' : ' '; b[1] = r == 9 ? '0' : '1' + r; b[2] = '.'; b[3] = 0; }
+    else if (tag == SCT_HSN) { b[0] = R->n[0]; b[1] = R->n[1]; b[2] = R->n[2]; b[3] = 0; }
+    else { char d[12]; u8 n = (u8)(num(R->s, d) - d), k; char *o = b; for (k = n; k < 7; k++) *o++ = '0'; cat(o, d); }
+    scr_str(b, x, y, c, al); break; }
+  case SCT_BEST: {   /* the select's plate: the mode's best */
+    char *o = cat(b, "BEST "); num6(o, sav_scores(FS.sel == 0 ? GM_EASY : FS.sel == 2 ? GM_ARCADE : GM_NORMAL)[0].s);
+    scr_str(b, x, y, SCS_m_1, al); break; }
+  case SCT_MROUND: { char *o = cat(b, "ROUND "); num(S.round, o); scr_str(b, x, y, SCS_x_0, al); break; }   /* the map's round */
+  case SCT_ESCORE: num6(cat(b, "SCORE "), S.score); scr_str(b, x, y, st, al); break;   /* the name entry's, THE END's */
+  case SCT_ELTR: {   /* the name entry's letters (twice the size): the one being written blinks */
+    u8 i = (u8)udiv16(x - 136, 20); b[0] = S.name[i]; b[1] = 0;
+    scr_str(b, x, y, i == S.ni && (S.t >> 3) & 1 ? SCS_m_0_2 : SCS_7_0_2, al); break; }
   case SCT_CREDIT: num(S.cont, cat(b, "CREDIT ")); scr_str(b, x, y, st, al); break;
   case SCT_SCORE: {   /* D.num: six digits at least */
     char d[12], *o = cat(b, "SCORE "); u8 n = (u8)(num(S.score, d) - d), k;
@@ -111,18 +179,40 @@ static void scr_text(u8 tag, s16 x, s16 y, u8 st, u8 al) {
 
 /* frame t of a screen variant; gl: its letters (SCG_*), dg the digit they show.
    Returns the frame's dim (0..16) */
+static s16 sx_, sy_;   /* where a part goes (scr_part): added to all it holds */
+static u8 put_hold;
+/* the run of texts of a frame's list kept as they were (tx_key: what they show, 0 none): the sprite list is built in
+   two buffers in turn, so when the buffer's texts of two frames ago stand at the same place and show the same, they are
+   still there and the list just steps over them (the best 10: thirty texts a frame, more than a frame's work) */
+typedef struct { const SprCol *buf; u16 key, at, n; } TxMemo;
+static TxMemo txm[2]; static u16 tx_key;
 static u8 scr_put(const ScVar *v, s16 t, const u16 (*gl)[10][3], u8 dg) {
-  const u16 *l; s16 i = t - v->t0; u16 n;
+  const u16 *l; s16 i = t - v->t0; u16 n; TxMemo *m = 0; u8 skip = 0, tx_done = 0;
   if (i < 0) return 0;
   if (i >= (s16)v->nt) return 0;
   l = v->dl + v->at[i]; n = *l++;
   for (; n; n--) {
+    if (put_hold && n <= 3) spr_hold(4 + n, 0);   /* (the screen's backmost layers keep their sprite numbers while what is in front comes and goes) */
     const s16 *e = v->tri + mulu16(*l++, 3); u16 w = (u16)e[0];
-    if (w & 0x8000) scr_text(w & 127, e[1], e[2], (w >> 7) & 63, (w >> 13) & 3);
-    else if (w & 0x4000) { const u16 *g = gl[w & 255][dg]; scr_pic(g[0], e[1] + (s16)g[1], e[2] + (s16)g[2]); }
-    else scr_pic(w, e[1], e[2]);
+    if (tx_key) {
+      if ((w & 0x8000) && !m && !tx_done) {
+        m = txm[0].buf == spr_cols ? &txm[0] : txm[1].buf == spr_cols ? &txm[1] : txm[0].buf ? &txm[1] : &txm[0];
+        if (m->key == tx_key && m->at == spr_ncol) { spr_ncol += m->n; skip = 1; }
+        else { m->buf = spr_cols; m->key = tx_key; m->at = spr_ncol; }
+      } else if (!(w & 0x8000) && m) { if (!skip) m->n = spr_ncol - m->at; m = 0; skip = 0; tx_done = 1; }   /* (the texts' run is over) */
+      if (skip && (w & 0x8000)) continue;
+    }
+    if (w & 0x8000) scr_text(w & 127, e[1] + sx_, e[2] + sy_, (w >> 7) & 63, (w >> 13) & 3);
+    else if (w & 0x4000) { const u16 *g = gl[w & 255][dg]; scr_pic(g[0], e[1] + (s16)g[1] + sx_, e[2] + (s16)g[2] + sy_); }
+    else scr_pic(w, e[1] + sx_, e[2] + sy_);
   }
+  if (m && !skip) m->n = spr_ncol - m->at;
   return v->dim ? v->dim[i] : 0;
+}
+/* frame i (from 0, held at its last) of a part, moved by (dx, dy) */
+static void scr_part(const ScVar *v, s16 i, s16 dx, s16 dy) {
+  if (i >= (s16)v->nt) i = v->nt - 1;
+  sx_ = dx; sy_ = dy; scr_put(v, v->t0 + i, 0, 0); sx_ = sy_ = 0;
 }
 
 /* STAGE CLEAR (game.js drawClear) over the ride rolling on, the ride dimmed */
@@ -144,4 +234,115 @@ void scr_intro(void) {
   if (S.bonusRun) v = &SCV_INTRO[SCV_INTRO_BONUS];
   else { again = S.miss != 0; v = &SCV_INTRO[S.stage * 4 + (again ? 2 : 0) + (S.round > 1)]; }
   scr_put(v, S.t, SCG_INTRO, S.round > 9 ? 9 : S.round);
+}
+
+/* ---------------- the front screens (their own palettes: main.c) ---------------- */
+/* the attract (game.js drawAttract) */
+static void scr_attract(void) {
+  if (S.mode == M_TITLE) scr_put(&SCV_TITLE[0], S.t, 0, 0);
+  else if (S.mode == M_CAST) scr_put(&SCV_CAST[0], S.t, 0, 0);
+  else {
+    tx_key = 0x100 | (FS.board << 6) | (FS.hl < 10 ? ((FS.hl << 1 | ((S.t >> 3) & 1)) + 2) : 0);
+    scr_put(&SCV_SCORES[FS.board == GM_ARCADE ? SCV_SCORES_ARCADE : FS.board == GM_EASY ? SCV_SCORES_EASY : SCV_SCORES_NORMAL], S.t, 0, 0);
+    tx_key = 0;
+  }
+}
+/* the mode select (select.js draw), front to back: the clock, the hint, the ride's plate and the peep-show window, the
+   confirm's scene (or Stella and the tickets), the booth, the sign, the midway. Each part at its place once in; the
+   sliding in, the cursor, the chosen ticket's lift here. The sign and the clock 4 px lower, the hint 4 px higher than
+   the browser's (the NEOGEO shows 224 of its 240 rows) */
+static const s8 HOP[8] = { 0, 3, 6, 7, 8, 7, 6, 3 };   /* round(sin(since / 8 × π) × 8) */
+static void scr_select(void) {
+  const ScVar *V = SCV_SEL; s16 t = S.t, since = FS.selT < 0 ? 999 : t - FS.selT;
+  s16 dy = (s16)(((s32)(256 - ez_out(ez_k(t, 2, 16))) * 200) >> 8);
+  s16 sdy = -(s16)(((s32)(256 - ez_out(ez_k(t, 0, 18))) * 50 + 128) >> 8);
+  s16 ek = ez_out(ez_k(t, 8, 26)), vy = (s16)(((s32)(256 - ek) * 200) >> 8);
+  u8 sel = FS.sel, show = since < 9 ? FS.old : sel;
+  if (!(FS.go && !FS.forced)) scr_part(&V[SCV_SEL_CLOCK], FS.clk, 0, 4);
+  if (!FS.go) scr_part(&V[SCV_SEL_HINT], t & 31, 0, -4);
+  if (ek >= 256) {
+    if (sel < 3) scr_part(&V[SCV_SEL_PLATE0 + sel], 0, 0, 0);
+    else if (sav_tut()) scr_part(&V[SCV_SEL_PLATE3D], 0, 0, 0);
+    else scr_part(&V[SCV_SEL_PLATE3], t & 31, 0, 0);
+  }
+  scr_part(&V[SCV_SEL_CURT], since > 18 ? 18 : since, 0, vy);
+  scr_part(&V[SCV_SEL_RIDE0 + show], t, 0, vy);
+  scr_part(&V[SCV_SEL_VFRAME], umod32_16(t, 12), 0, vy);
+  if (FS.go) { scr_part(&V[SCV_SEL_GO0 + sel], FS.go, 0, dy); pal_dim = (u8)((16 * ez_k(FS.go, 30, 50)) >> 8); }
+  else {
+    s8 i;
+    if (ez_out(ez_k(t, 4, 20)) > 128) {   /* Stella, the cursor: on the chosen row, hopping when it changed */
+      s16 cy = (s16)((muls16(sel_cur(), 38) + 128) >> 8), moving = since < 8;
+      scr_part(&V[moving ? SCV_SEL_LUMIJ : SCV_SEL_LUMI], 0, 0, dy + cy - (moving ? HOP[since] : 0));
+    }
+    for (i = 3; i >= 0; i--) {   /* the tickets, the last in front; the chosen one lifted, a sheen across it */
+      u8 on = i == sel; s16 x = (s16)(((s32)(256 - ez_out(ez_k(t, 4 + i * 5, 20 + i * 5))) * 240) >> 8);
+      if (x > 320) continue;
+      if (on) x += (s16)((ez_back(since > 14 ? 256 : ez_k(since, 0, 14)) * 4 + 128) >> 8) - 4;
+      scr_part(&V[(on ? SCV_SEL_TKON0 : SCV_SEL_TKOFF0) + i], on ? umod32_16(t, 110) : 0, x, dy);
+    }
+  }
+  spr_hold(5, 0); scr_part(&V[SCV_SEL_BOOTH], 0, 0, dy);
+  spr_hold(6, 0); scr_part(&V[SCV_SEL_SIGN], t <= 295 ? t : 43 + umod32_16(t - 43, 252), 0, sdy + 4);
+  spr_hold(7, 0); scr_part(&V[SCV_SEL_BG], t, 0, 0);
+}
+/* the story's panel (game.js drawStory): the opening's three, the ending's two; full: when its text is all out */
+s16 scr_story_full(void) { return STORY_FULL[(S.mode == M_ENDING ? 3 : 0) + S.sp]; }
+static void scr_story(void) { scr_put(&SCV_STORY[(S.mode == M_ENDING ? 3 : 0) + S.sp], S.t, 0, 0); }
+/* the manor map (game.js drawMap) for the stage about to be ridden (done = S.stage: the window done - 1 lights now),
+   front to back: the stage's line at the foot (8 px higher than the browser's: the NEOGEO shows 224 rows), the title (6 px
+   lower), the cart riding on, the flash of the window lighting, the ghosts flying home, the windows, the bats, the manor */
+static const u8 SINPI30[30] = { 0, 3, 6, 9, 12, 15, 18, 20, 22, 24, 26, 27, 28, 29, 30, 30, 30, 29, 28, 27, 26, 24, 22, 20, 18, 15, 12, 9, 6, 3 };   /* round(sin(n / 30 × π) × 30) */
+static void scr_map(void) {
+  const ScVar *V = SCV_MAP; s16 t = S.t; s8 done = (s8)S.stage, just = done - 1, i; s16 wx = 0, wy = 0;
+  if (t >= (done ? 150 : 10)) scr_part(&V[SCV_MAP_NAME0 + done], t & 31, 0, -8);
+  scr_part(&V[S.round > 1 ? SCV_MAP_TITLER : SCV_MAP_TITLE], 0, 0, 6);
+  scr_part(&V[SCV_MAP_CART0 + done], t <= 182 ? t : 151 + ((t - 151) & 31), 0, 0);
+  if (just >= 0) { u8 fl = just >> 2, k = just & 3, col = fl & 1 ? 3 - k : k; wx = 82 + col * 52; wy = 186 - fl * 34; }
+  if (just >= 0 && t < 50) {
+    u8 k;
+    if (t >= 40) scr_part(&V[SCV_MAP_FLASH], t - 40, wx, wy - 2);
+    for (k = 0; k < 6; k++) { s16 n = t - k * 4, sx = 100 + k * 24, px, py; if (n <= 0 || n >= 30) continue;   /* (sx = 160 + (k - 2.5) × 24) */
+      px = sx + sdiv16(muls16(wx - sx, n), 30); py = 250 + sdiv16(muls16(wy - 250, n), 30) - SINPI30[n];
+      scr_part(&V[(t >> 3) & 1 ? SCV_MAP_GH1 : SCV_MAP_GH0], 0, px - 4, py - 4); }
+  }
+  for (i = 15; i >= 0; i--) {
+    u8 st = i < just || (i == just && t >= 40) ? 2 : (i == done && (t >= 150 || done == 0)) ? 1 : 0;
+    if (st == 2) scr_part(&V[SCV_MAP_W2_0 + i * 3], t & 31, 0, 0);
+    else if (st == 1) scr_part(&V[SCV_MAP_W1_0 + i * 3], umod32_16(t, 48), 0, 0);
+    else scr_part(&V[SCV_MAP_W0_0 + i * 3], 0, 0, 0);
+  }
+  spr_hold(5, 0);
+  for (i = 0; i < 4; i++) {   /* the bats wheel round the tower */
+    u16 a = (u16)(mulu16(t, PER(40)) + mulu16(i, ANG(1.6)));
+    s16 bx = 160 + (s16)(muls16(fcos(a), 40 + i * 9) >> 14), by = 20 + (s16)(muls16(fsin((u16)(((u32)a * 13) / 10)), 10) >> 14) + i * 3;
+    scr_part(&V[((t >> 2) + i) & 1 ? SCV_MAP_BAT1 : SCV_MAP_BAT0], 0, bx, by);
+  }
+  spr_hold(6, 0); scr_part(&V[SCV_MAP_BG], 0, 0, 0);
+}
+/* the name entry (game.js drawEntry): the place being written a variant */
+static void scr_entry(void) { scr_put(&SCV_ENTRY[S.ni > 2 ? 2 : S.ni], S.t > 1200 ? 1200 : S.t, 0, 0); }
+/* THE END (game.js drawTheEnd) */
+static void scr_theend(void) { scr_put(&SCV_THEEND[0], S.t > 900 ? 900 : S.t, 0, 0); }
+void scr_front(void) {
+  static u8 last = 255;
+  if (S.mode != last) { last = S.mode; spr_hold_reset(5); txm[0].key = txm[1].key = 0; }
+  spr_dx = spr_dy = 0; tables(1); put_hold = S.mode != M_SELECT && S.mode != M_MAP;
+  switch (S.mode) {
+  case M_TITLE: case M_CAST: case M_SCORES: scr_attract(); break;
+  case M_SELECT: scr_select(); break;
+  case M_OPENING: case M_ENDING: scr_story(); break;
+  case M_MAP: scr_map(); break;
+  case M_ENTRY: scr_entry(); break;
+  case M_GAMEOVER: scr_theend(); break;
+  }
+  put_hold = 0; tables(0);
+}
+/* the lesson's caption over the tutorial (game.js drawTutCap): as it is, or done (its green edge); see-through while the
+   cart is up behind it */
+void scr_tutcap(s16 cy) {
+  u8 i = S.tut_i, under = cy < 46 + TUT_CAPH[i];   /* (4 px lower than the browser's: clear of the HUD's top bar) */
+  if (S.mode == M_CLEAR) { scr_part(&SCV_TUTCAP[SCV_TUTCAP_TCLR], S.t, 0, 0); return; }
+  if (S.mode == M_INTRO && S.t > 74) scr_put(&SCV_TUTCAP[SCV_TUTCAP_LES0_0 + i * 2 + ((S.t >> 3) & 1)], 0, 0, 0);
+  scr_part(&SCV_TUTCAP[i * 4 + (S.tut_ok ? 2 : 0) + under], 0, 0, 4);
 }

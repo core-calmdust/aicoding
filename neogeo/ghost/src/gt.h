@@ -163,7 +163,32 @@ u8 boss_pj_step(void);
 void pj_put_pt(u8 slot, u8 i, const Cart *c);
 void path_fresh(u8 slot);
 Ghost *gh_new(u8 k);
+/* save.c: the records on the memory card */
+typedef struct { char n[4]; u32 s; } ScoreRow;
+void sav_init(void);
+ScoreRow *sav_scores(u8 gm);
+u8 sav_commit(u8 gm, const char *name, u32 score);
+u16 sav_plays(void);
+void sav_add_play(u8 gm);
+u8 sav_tut(void);
+void sav_set_tut(void);
+u8 sav_lastgm(void);
+const char *sav_name(void);
 /* front.c: the screens around the play */
+typedef struct { u8 board, turn, hl, sel, old, go, forced; s16 selT, from; u16 clk; } FrontSt;   /* the attract's board, the select's state */
+extern FrontSt FS;
+void attract(void);
+void new_game(u8 gm);
+s16 sel_cur(void);
+/* scr.c: the front screens */
+s16 scr_story_full(void);
+void scr_front(void);
+void scr_tutcap(s16 cy);
+/* the browser's easings (BBCard k, out, inn, back) in 1/256 */
+static inline s16 ez_k(s16 t, s16 a, s16 b) { return t <= a ? 0 : t >= b ? 256 : sdiv16((s32)(t - a) << 8, b - a); }
+static inline s16 ez_out(s16 k) { u16 r = 256 - k, r2 = (u16)(mulu16(r, r) >> 8); return 256 - (s16)(mulu16(r2, r) >> 8); }
+static inline s16 ez_inn(s16 k) { u16 k2 = (u16)(mulu16(k, k) >> 8); return (s16)(mulu16(k2, k) >> 8); }
+static inline s16 ez_back(s16 k) { s16 q = k - 256, t1 = (s16)(muls16(q, q) >> 8), t2 = sdiv16(muls16(29, q), 10) + 486; return 256 + (s16)(muls16(t1, t2) >> 8); }
 void step_attract(void);
 void step_entry(void);
 void step_select(void);
