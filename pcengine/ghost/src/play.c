@@ -198,6 +198,8 @@ u8 tally_n, tally_i; u16 tally_v[8]; u16 tally_c[8]; u8 tally_k[8];
 void tally(void);
 enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };
 
+/* a new life after CONTINUE? (main.c): back at the checkpoint */
+void play_continue(void) { spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; music(MUS_START); }
 /* one frame of the ride; returns 1 when the stage is over (the next one, the continue, game over: main.c) */
 u8 play_result;
 void play_step(void) {
@@ -209,11 +211,21 @@ void play_step(void) {
     lamp(); step_cam();
     if (S.t > 130) { S.mode = M_PLAY; S.t = 0; music(LV(LH_MUSIC)); }
     break;
-  case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam); break;
+  case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam);
+#ifdef SCTEST   /* (a test build: the last life lost SCTEST frames into the ride: CONTINUE? and GAME OVER) */
+    if (S.t == SCTEST && S.mode == M_PLAY) { S.lives = 1; S.mode = M_DYING; S.t = 0; S.why = 1; S.dvx = V(1.2); S.dvy = -V(3.5); S.rot = 0; music_stop(); }
+#endif
+    break;
   case M_DYING:
     if (S.t == 30 && !S.tut) music(MUS_MISS);
     if (S.why) { C.x += S.dvx; C.y += S.dvy; S.dvy += V(0.18); S.rot += 6; }
     for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) g->t++;
+    /* (the last life: the camera onto whole tiles, a pixel a frame, for CONTINUE? and GAME OVER over the still world:
+        scene.c) */
+    if (S.lives <= 1 && S.t > 142) {
+      if ((PX(cam_x + FX_HALF) + XOFF + bg_toff) & 7) cam_x -= (s32)1 << FX;
+      if (PX(cam_y + FX_HALF) & 7) cam_y -= (s32)1 << FX;
+    }
     if (S.t > 150) {
       if (S.lives) S.lives--;
       if (!S.lives) { play_result = 2; break; }
