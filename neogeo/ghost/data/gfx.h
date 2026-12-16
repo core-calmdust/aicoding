@@ -3,7 +3,9 @@
 #define GFX_H
 #include "md.h"
 typedef struct { u8 r0, n; const u16 *e; } LCol;   /* a layer's 16 px column: n tiles from row r0, e = (tile, attr) × n */
-typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; } ThemeArt;
+typedef struct { u8 col, b0, bn, pad; const u16 *e; } LBand;   /* the rows of a column that change: from b0 (below the column's r0), bn tiles, e = (tile, attr) × bn for each phase */
+typedef struct { const LBand *b; const u8 *ix; u8 nph, step; } LAnim;   /* a layer's clock: nph phases of step frames; ix: each column's band (255 none) */
+typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; const LAnim *fa, *ma, *oa; } ThemeArt;
 typedef struct { const LCol *c; u16 nc; s16 x0; } RailArt;
 extern const u16 FIX_DARK[17];   /* fix tiles (palette 0): black, 0..16 of 16 */
 #define HE_TOP_ONEUP 0

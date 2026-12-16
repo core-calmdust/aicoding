@@ -8,7 +8,7 @@ NGDK=$(sh ../mochi/tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B -I$NGDK/include"
-for v in NOLAY PROF PERF NOSND STAGETEST BOSSTEST AUTOJUMP NODIE DEBUG HUDOFF CALIB MANORDOOR; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+for v in NOANIM NOLAY PROF PERF NOSND STAGETEST BOSSTEST AUTOJUMP NODIE DEBUG HUDOFF CALIB MANORDOOR; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 if [ -f tools/ngmusic.js ] && [ -z "$NOSND" ]; then
   node tools/ngmusic.js
   sdasz80 -o $B/crt0.rel z80/crt0.s

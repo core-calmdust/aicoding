@@ -16,19 +16,46 @@ u32 tm_acc[24]; volatile u16 vb_spent;
 
 /* ---- the fix layer: cells queued for the V-blank ---- */
 #define FQ_N 1024
-static struct { u16 a, w; } fq[FQ_N]; static volatile u16 fq_n;
+typedef struct { u16 a, w; } FixQ;
+FixQ fq[FQ_N]; volatile u16 fq_n;   /* (dark.c adds to it straight) */
 void fix_put(u8 col, u8 row, u16 w) {   /* row 0..27 = the screen's 8 px rows */
   u16 n = fq_n;
-  if (n >= FQ_N) { wait_vblank(); n = fq_n; }
+  if (n >= FQ_N) {   /* the queue is full (the dark all changing at once): straight into VRAM now, the V-blank kept out
+                        for the two words (a cell drawn a frame early or late on the screen is not seen) */
+    u16 sr; __asm__ volatile("move.w %%sr,%0\n\tori.w #0x0700,%%sr" : "=d"(sr));
+    REG_VRAMADDR = FIXMAP + col * 32 + row + 2; REG_VRAMRW = w;
+    __asm__ volatile("move.w %0,%%sr" : : "d"(sr));
+    return;
+  }
   fq[n].a = FIXMAP + col * 32 + row + 2; fq[n].w = w; fq_n = n + 1;
 }
 void fix_clear_now(void) { u16 i; REG_VRAMMOD = 1; REG_VRAMADDR = FIXMAP; for (i = 0; i < 40 * 32; i++) REG_VRAMRW = 0; fq_n = 0; }
 static void fix_upload(void) { u16 i, n = fq_n; REG_VRAMMOD = 1; for (i = 0; i < n; i++) { REG_VRAMADDR = fq[i].a; REG_VRAMRW = fq[i].w; } fq_n = 0; }
 
-/* palettes queued for the V-blank (a stage's backdrop palettes go up as it starts) */
+/* palettes queued for the V-blank (a stage's backdrop palettes go up as it starts). Bank 1 holds the same palettes
+   lifted 45 % toward white (game.js: the white over the play while S.flash runs): the screen shows it while
+   pal_flash is set. The fix (the HUD, the dark) and the text palettes stay as they are there. */
+#define FL0 (32 * 16)            /* the first entry bank 1 lifts */
 static const u16 *pq_src; static u16 pq_dst, pq_n;
+static const u16 *fl_src; static u16 fl_dst, fl_n;   /* bank 1's copy, lifted a little each V-blank (the RAM has no room for it whole) */
+u8 pal_flash;
+static u8 FLUT[32];
+static u16 lift(u16 w) {
+  u8 r = ((w >> 7) & 0x1E) | ((w >> 14) & 1), g = ((w >> 3) & 0x1E) | ((w >> 13) & 1), b = ((w << 1) & 0x1E) | ((w >> 12) & 1);
+  r = FLUT[r]; g = FLUT[g]; b = FLUT[b];
+  return ((r & 1) << 14) | ((g & 1) << 13) | ((b & 1) << 12) | ((r >> 1) << 8) | ((g >> 1) << 4) | (b >> 1);
+}
 void pal_load(u16 pal0, const u16 *w, u16 npal) { pq_src = w; pq_dst = pal0 * 16; pq_n = npal * 16; }
-static void pal_upload(void) { if (pq_n) { volatile u16 *d = PALRAM + pq_dst; const u16 *s = pq_src; u16 n = pq_n; while (n--) *d++ = *s++; pq_n = 0; } }
+static void pal_upload(void) {
+  if (pq_n) { volatile u16 *d = PALRAM + pq_dst; const u16 *s = pq_src; u16 n = pq_n;
+    REG_PALBANK0 = 0; while (n--) *d++ = *s++;
+    fl_src = pq_src; fl_dst = pq_dst; fl_n = pq_n; pq_n = 0; pal_flash = 0; }
+  else if (fl_n) { volatile u16 *d = PALRAM + fl_dst; const u16 *s = fl_src; u16 n = fl_n > 64 ? 64 : fl_n;
+    fl_src += n; fl_dst += n; fl_n -= n;
+    REG_PALBANK1 = 0; while (n--) *d++ = lift(*s++);
+    if (fl_n) pal_flash = 0; }
+  if (pal_flash) REG_PALBANK1 = 0; else REG_PALBANK0 = 0;
+}
 
 void rom_callback_VBlank(void) {
   u16 l0 = REG_LINE;
@@ -61,8 +88,11 @@ void pad_read(void) {
 
 void ng_init(void) {
   u16 i;
-  for (i = 0; i < 4096; i++) PALRAM[i] = NG_PAL[i];
+  for (i = 0; i < 32; i++) FLUT[i] = i + (((31 - i) * 115) >> 8);
+  REG_PALBANK1 = 0; for (i = 0; i < 4096; i++) PALRAM[i] = i >= FL0 ? lift(NG_PAL[i]) : NG_PAL[i];
+  REG_PALBANK0 = 0; for (i = 0; i < 4096; i++) PALRAM[i] = NG_PAL[i];
   REG_CRTFIX = 0;   /* fix tiles from the cartridge */
+  REG_LSPCMODE = 1 << 8;   /* the tiles the hardware steps through itself (the rain, ngamb.js): a step every 2 frames */
   REG_VRAMMOD = 1;
   REG_VRAMADDR = SCB2; for (i = 0; i < 512; i++) REG_VRAMRW = 0x0FFF;
   REG_VRAMADDR = SCB3; for (i = 0; i < 512; i++) REG_VRAMRW = 0;

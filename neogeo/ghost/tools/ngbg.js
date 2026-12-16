@@ -30,13 +30,14 @@ function columns(im, x0, w) {
   return cols;
 }
 
+// The backdrops move too (game.js drawWorld/drawAmbient: the rides turning behind the far strip, the lights, the
+// pendulums): tools/ngamb.js says, per theme and layer, what is drawn behind it and in front of it and on what clock
+// (nph phases of step frames). Each layer comes back as one picture per phase; ngart.js keeps what changes as bands
+// of tiles the frame swaps in (layer.c). rain: 8 pictures of what goes over the layer that the hardware itself steps
+// through (auto-animation), or null.
 async function bake(p, th) {
   await p.evaluate(th => {
     const T = window.__GT, B = T.bakeTheme(th); window.__NOMOON = 1; const N = T.bakeTheme(th); window.__NOMOON = 0;
-    const [fs, g] = T.canvas(640, 240);   // farsky: the sky (without its moon) tiled twice, the far strip over it, in the far strip's rows
-    for (const x of [0, 320]) g.drawImage(N.sky, x, 14);
-    g.drawImage(N.sky, 0, 0, 1, 1, 0, 0, 640, 14);   // (above the sky: its top colour; a row stretched down would draw its stars as streaks)
-    g.drawImage(B.far, 0, 0);
     // the moon: where the sky with it differs from the sky without (in the sky's own rows)
     const a = B.sky.getContext('2d').getImageData(0, 0, 320, 240).data, b = N.sky.getContext('2d').getImageData(0, 0, 320, 240).data;
     const [mc, mg] = T.canvas(320, 240), md = mg.createImageData(320, 240);
@@ -56,9 +57,35 @@ async function bake(p, th) {
       for (let y = py0; y <= py1; y++) for (let x = px0; x <= px1; x++) { const i = (y * 320 + x) * 4; md.data[i] = a[i]; md.data[i + 1] = a[i + 1]; md.data[i + 2] = a[i + 2]; md.data[i + 3] = 255; }
     }
     mg.putImageData(md, 0, 0);
-    window.__bg = { farsky: fs, mid: B.mid, moon: mc };
+    const A = (window.__AMB && window.__AMB[th]) || {};
+    // a layer at phase ph: farsky = the sky (without its moon) tiled twice, what stands behind the far strip, the far
+    // strip, in the far strip's rows (screen y + 14); mid = what stands behind the near strip, the strip, what moves in
+    // front of it (screen y + 12); moon = the moon picture (screen y), what is drawn over it
+    const at = (L, f) => {
+      const S = A[L] || {};
+      if (L === 'farsky') { const [c, g] = T.canvas(640, 240);
+        for (const x of [0, 320]) g.drawImage(N.sky, x, 14);
+        g.drawImage(N.sky, 0, 0, 1, 1, 0, 0, 640, 14);   // (above the sky: its top colour; a row stretched down would draw its stars as streaks)
+        if (S.back) S.back(g, f); g.drawImage(B.far, 0, 0); if (S.front) S.front(g, f); return c; }
+      if (L === 'mid') { const [c, g] = T.canvas(B.mid.width, B.mid.height); if (S.back) S.back(g, f); g.drawImage(B.mid, 0, 0); if (S.front) S.front(g, f); return c; }
+      const [c, g] = T.canvas(320, 240); g.drawImage(mc, 0, 0); if (S.front) S.front(g, f); return c;
+    };
+    const out = {};
+    for (const L of ['farsky', 'mid', 'moon']) {
+      const S = A[L] || {}, n = S.nph || 1, st = S.step || 1;
+      out[L] = { nph: n, step: st, ims: [] }; for (let k = 0; k < n; k++) out[L].ims.push(at(L, k * st));
+      if (S.rain) { out[L].rain = []; for (let k = 0; k < 8; k++) { const [c, g] = T.canvas(out[L].ims[0].width, out[L].ims[0].height); S.rain(g, k); out[L].rain.push(c); } }
+    }
+    window.__bg = out;
   }, th);
-  return { farsky: await px(p, '__bg.farsky'), mid: await px(p, '__bg.mid'), moon: await px(p, '__bg.moon') };
+  const r = {};
+  for (const L of ['farsky', 'mid', 'moon']) {
+    const [nph, step, nr] = await p.evaluate(L => [__bg[L].nph, __bg[L].step, __bg[L].rain ? 8 : 0], L);
+    r[L] = { nph, step, ims: [], rain: null };
+    for (let k = 0; k < nph; k++) r[L].ims.push(await px(p, `__bg.${L}.ims[${k}]`));
+    if (nr) { r[L].rain = []; for (let k = 0; k < 8; k++) r[L].rain.push(await px(p, `__bg.${L}.rain[${k}]`)); }
+  }
+  return r;
 }
 // a course's rails layer: the track drawn by the game's own drawRail, chunk by chunk along the course, with the ground
 // (its stripes every 16 px) and the fork signs; x from X0 = -256, y from 0 to H + 40

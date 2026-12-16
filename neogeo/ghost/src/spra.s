@@ -352,3 +352,243 @@ lay_put:
 9:  movem.l (%sp)+, %d2-%d4/%a2-%a4
     rts
 
+
+| u16 dk_stamp(u16 *acc, u16 *T, u16 n, u16 nmax, const u8 *p, s16 c0, s16 r0, u16 byte): the dark's light stamps
+| (dark.c): add a stamp (p: rows of dr.b dc.b k.b then k levels) at cell c0, r0 into the sum acc (24 rows of 40, u16;
+| or u8 saturating at 255 when byte), listing each cell it first touches in T (n so far, at most nmax). The new n.
+    .globl  dk_stamp
+dk_stamp:
+    movem.l %d2-%d7/%a2-%a5, -(%sp) | (arguments 44 further)
+    move.l  44(%sp), %a1            | acc
+    move.l  48(%sp), %a2            | T
+    move.w  54(%sp), %d1            | n
+    move.w  58(%sp), %d2            | nmax
+    move.l  60(%sp), %a0            | p
+    move.w  66(%sp), %d3            | c0
+    move.w  70(%sp), %d4            | r0
+    move.w  %d1, %d0
+    add.w   %d0, %d0
+    lea     0(%a2,%d0.w), %a5       | T + n
+    moveq   #0, %d5
+    move.b  (%a0)+, %d5             | rows
+    beq     9f
+    tst.w   74(%sp)
+    bne     20f
+1:  move.b  (%a0)+, %d6             | r = r0 + dr
+    ext.w   %d6
+    add.w   %d4, %d6
+    move.b  (%a0)+, %d7             | c = c0 + dc
+    ext.w   %d7
+    add.w   %d3, %d7
+    moveq   #0, %d0
+    move.b  (%a0)+, %d0             | k
+    lea     0(%a0,%d0.w), %a3       | the row's end
+    cmp.w   #24, %d6
+    bcc.s   8f                      | (r < 0 or r >= 24)
+    tst.w   %d7
+    bpl.s   2f
+    sub.w   %d7, %a0                | c < 0: skip -c
+    add.w   %d7, %d0
+    moveq   #0, %d7
+2:  move.w  %d7, %a4
+    add.w   %d0, %a4
+    cmp.w   #40, %a4
+    ble.s   3f
+    moveq   #40, %d0                | c + k > 40: k = 40 - c
+    sub.w   %d7, %d0
+3:  tst.w   %d0
+    ble.s   8f
+    move.w  %d6, %a4                | i = r * 40 + c
+    add.w   %d6, %d6
+    add.w   %d6, %d6
+    add.w   %a4, %d6
+    lsl.w   #3, %d6
+    add.w   %d6, %d7
+    move.w  %d7, %d6
+    add.w   %d6, %d6
+    lea     0(%a1,%d6.w), %a4       | acc + i
+    subq.w  #1, %d0
+4:  moveq   #0, %d6
+    move.b  (%a0)+, %d6
+    beq.s   6f
+    tst.w   (%a4)
+    bne.s   5f
+    cmp.w   %d2, %d1
+    bcc.s   5f
+    move.w  %d7, (%a5)+
+    addq.w  #1, %d1
+5:  add.w   %d6, (%a4)
+6:  addq.l  #2, %a4
+    addq.w  #1, %d7
+    dbra    %d0, 4b
+8:  move.l  %a3, %a0
+    subq.w  #1, %d5
+    bne.s   1b
+9:  move.w  %d1, %d0
+    movem.l (%sp)+, %d2-%d7/%a2-%a5
+    rts
+| the same into a byte sum
+20: move.b  (%a0)+, %d6
+    ext.w   %d6
+    add.w   %d4, %d6
+    move.b  (%a0)+, %d7
+    ext.w   %d7
+    add.w   %d3, %d7
+    moveq   #0, %d0
+    move.b  (%a0)+, %d0
+    lea     0(%a0,%d0.w), %a3
+    cmp.w   #24, %d6
+    bcc.s   28f
+    tst.w   %d7
+    bpl.s   22f
+    sub.w   %d7, %a0
+    add.w   %d7, %d0
+    moveq   #0, %d7
+22: move.w  %d7, %a4
+    add.w   %d0, %a4
+    cmp.w   #40, %a4
+    ble.s   23f
+    moveq   #40, %d0
+    sub.w   %d7, %d0
+23: tst.w   %d0
+    ble.s   28f
+    move.w  %d6, %a4
+    add.w   %d6, %d6
+    add.w   %d6, %d6
+    add.w   %a4, %d6
+    lsl.w   #3, %d6
+    add.w   %d6, %d7
+    lea     0(%a1,%d7.w), %a4       | acc + i (bytes)
+    subq.w  #1, %d0
+24: move.b  (%a0)+, %d6
+    beq.s   26f
+    tst.b   (%a4)
+    bne.s   25f
+    cmp.w   %d2, %d1
+    bcc.s   25f
+    move.w  %d7, (%a5)+
+    addq.w  #1, %d1
+25: add.b   %d6, (%a4)
+    bcc.s   26f
+    st      (%a4)
+26: addq.l  #1, %a4
+    addq.w  #1, %d7
+    dbra    %d0, 24b
+28: move.l  %a3, %a0
+    subq.w  #1, %d5
+    bne.s   20b
+    bra.s   9b
+
+| u16 dk_levels(const u16 *T, u16 n, u16 *acc, const u8 *S0, const u8 *LV, u8 *lv, FixQ *q, u16 mode,
+|               const u16 *FIX_DARK): the dark's cells (dark.c dark_end) T[0..n): their level LV[acc + S0 (at most 255)]
+| (mode 0, then acc cleared; mode 2 the same for the cells T, T + 1 … and acc kept), or for the cells the last frame
+| lit, LV[S0] where acc is 0 (mode 1). Each that differs from lv goes in lv and, as its fix cell's address and tile,
+| in the queue q. The number queued.
+    .globl  dk_levels
+dk_levels:
+    movem.l %d2-%d5/%a2-%a6, -(%sp) | (arguments 40 further)
+    move.l  40(%sp), %a0            | T
+    move.w  46(%sp), %d0            | n
+    move.l  48(%sp), %a1            | acc
+    move.l  52(%sp), %a2            | S0
+    move.l  56(%sp), %a3            | LV
+    move.l  60(%sp), %a4            | lv
+    move.l  64(%sp), %a5            | q
+    move.l  72(%sp), %a6            | FIX_DARK
+    move.l  %a5, %d5
+    subq.w  #1, %d0
+    bmi.w   9f
+    move.w  70(%sp), %d1
+    beq.s   1f
+    subq.w  #1, %d1
+    beq.w   10f
+    move.l  %a0, %d1                | mode 2: T is the first cell's number, the cells one after another
+    bra.w   30f
+1:  move.w  (%a0)+, %d1             | i
+    moveq   #0, %d2
+    move.b  0(%a2,%d1.w), %d2
+    move.w  %d1, %d3
+    add.w   %d3, %d3
+    add.w   0(%a1,%d3.w), %d2
+    clr.w   0(%a1,%d3.w)
+    cmp.w   #255, %d2
+    bls.s   2f
+    move.w  #255, %d2
+2:  move.b  0(%a3,%d2.w), %d4
+    cmp.b   0(%a4,%d1.w), %d4
+    beq.s   3f
+    move.b  %d4, 0(%a4,%d1.w)
+    move.w  %d1, %d3                | the fix cell: 0x7004 + 32 c + r = 0x7004 + 32 i - 1279 r, r = i * 1639 >> 16
+    mulu.w  #1639, %d3
+    swap    %d3
+    mulu.w  #1279, %d3
+    move.w  %d1, %d2
+    lsl.w   #5, %d2
+    sub.w   %d3, %d2
+    add.w   #0x7004, %d2
+    move.w  %d2, (%a5)+
+    moveq   #0, %d2
+    move.b  %d4, %d2
+    add.w   %d2, %d2
+    move.w  0(%a6,%d2.w), (%a5)+
+3:  dbra    %d0, 1b
+9:  move.l  %a5, %d0
+    sub.l   %d5, %d0
+    lsr.w   #2, %d0
+    movem.l (%sp)+, %d2-%d5/%a2-%a6
+    rts
+10: move.w  (%a0)+, %d1
+    move.w  %d1, %d3
+    add.w   %d3, %d3
+    tst.w   0(%a1,%d3.w)
+    bne.s   13f
+    moveq   #0, %d2
+    move.b  0(%a2,%d1.w), %d2
+    move.b  0(%a3,%d2.w), %d4
+    cmp.b   0(%a4,%d1.w), %d4
+    beq.s   13f
+    move.b  %d4, 0(%a4,%d1.w)
+    move.w  %d1, %d3                | the fix cell: 0x7004 + 32 c + r = 0x7004 + 32 i - 1279 r, r = i * 1639 >> 16
+    mulu.w  #1639, %d3
+    swap    %d3
+    mulu.w  #1279, %d3
+    move.w  %d1, %d2
+    lsl.w   #5, %d2
+    sub.w   %d3, %d2
+    add.w   #0x7004, %d2
+    move.w  %d2, (%a5)+
+    moveq   #0, %d2
+    move.b  %d4, %d2
+    add.w   %d2, %d2
+    move.w  0(%a6,%d2.w), (%a5)+
+13: dbra    %d0, 10b
+    bra.w   9b
+| mode 2: as 0, the sums left as they are
+30: moveq   #0, %d2
+    move.b  0(%a2,%d1.w), %d2
+    move.w  %d1, %d3
+    add.w   %d3, %d3
+    add.w   0(%a1,%d3.w), %d2
+    cmp.w   #255, %d2
+    bls.s   32f
+    move.w  #255, %d2
+32: move.b  0(%a3,%d2.w), %d4
+    cmp.b   0(%a4,%d1.w), %d4
+    beq.s   33f
+    move.b  %d4, 0(%a4,%d1.w)
+    move.w  %d1, %d3                | the fix cell: 0x7004 + 32 c + r = 0x7004 + 32 i - 1279 r, r = i * 1639 >> 16
+    mulu.w  #1639, %d3
+    swap    %d3
+    mulu.w  #1279, %d3
+    move.w  %d1, %d2
+    lsl.w   #5, %d2
+    sub.w   %d3, %d2
+    add.w   #0x7004, %d2
+    move.w  %d2, (%a5)+
+    moveq   #0, %d2
+    move.b  %d4, %d2
+    add.w   %d2, %d2
+    move.w  0(%a6,%d2.w), (%a5)+
+33: addq.w  #1, %d1
+    dbra    %d0, 30b
+    bra.w   9b

@@ -24,6 +24,13 @@ function group(name, npal, pal0) {
     if (!any) return ref;
     G.pend.push({ px, ref, noFlip: opt && opt.noFlip }); return ref;
   };
+  // eight tiles the hardware steps through (auto-animation, 3 bits): one palette for the eight, placed at a tile number
+  // that is a multiple of 8, never shared or mirrored
+  G.tile8 = rgbas => {
+    const pxs = rgbas.map(rgba => { const px = new Int32Array(256); for (let i = 0; i < 256; i++) px[i] = rgba[i * 4 + 3] < 128 ? -1 : key(c5(rgba[i * 4]), c5(rgba[i * 4 + 1]), c5(rgba[i * 4 + 2])); return px; });
+    const ref = { t: 0, pal: 0, fl: 0, an: 8 };
+    G.pend.push({ px: Int32Array.from(pxs.flatMap(a => [...a])), ref, eight: pxs }); return ref;
+  };
   groups.push(G); return G;
 }
 // reduce a histogram (Map colour->count) to at most n colours: repeatedly merge the closest pair (weighted)
@@ -80,7 +87,9 @@ function solveGroup(G) {
   for (const { p, h } of T) {
     let bp = 0, be = Infinity;
     for (let k = 0; k < G.pals.length; k++) { const P = G.pals[k]; let e = 0; for (const [c, w] of h) { if (!P.includes(c)) e += d2(c, P[nearest(c, P)]) * w + 1; if (e >= be) break; } if (e < be) { be = e; bp = k; if (!e) break; } }
-    const P = G.pals[bp], idx = new Uint8Array(256);
+    const P = G.pals[bp];
+    if (p.eight) { p.ref.pal = G.pal0 + bp; p.ref.t = place8(p.eight.map(px => { const idx = new Uint8Array(256); for (let i = 0; i < 256; i++) idx[i] = px[i] < 0 ? 0 : 1 + nearest(px[i], P); return idx; })); continue; }
+    const idx = new Uint8Array(256);
     for (let i = 0; i < 256; i++) idx[i] = p.px[i] < 0 ? 0 : 1 + nearest(p.px[i], P);
     p.ref.pal = G.pal0 + bp; Object.assign(p.ref, place(idx, G.pal0 + bp, p.noFlip));
   }
@@ -97,6 +106,13 @@ function place(idx, pal, noFlip) {
   if (tkeys.has(k)) return { t: tkeys.get(k), fl: 0 };
   if (!noFlip) for (const fl of [1, 2, 3]) { const kk = pal + ':' + Buffer.from(flipIdx(idx, fl & 1, fl & 2)).toString('base64'); if (tkeys.has(kk)) return { t: tkeys.get(kk), fl }; }
   const t = tiles.length; tiles.push({ idx }); tkeys.set(k, t); return { t, fl: 0 };
+}
+const p8 = new Map();
+function place8(idxs) {
+  const k = idxs.map(ix => Buffer.from(ix).toString('base64')).join('|');
+  if (p8.has(k)) return p8.get(k);
+  while (tiles.length & 7) tiles.push({ blank: true });
+  const t = tiles.length; for (const ix of idxs) tiles.push({ idx: ix }); p8.set(k, t); return t;
 }
 // raw-index tiles (text, boxes): the palette is chosen when drawn
 function idxTile(idx) {
@@ -127,5 +143,5 @@ function encodeC() {   // C1/C2 interleaved as the .neo stores it, padded to a p
   return out;
 }
 // the sprite attribute word of a tile ref: palette, tile bits 16-19, mirror bits
-const attr = r => ((r.pal & 255) << 8) | (((r.t >> 16) & 15) << 4) | (r.fl || 0);
+const attr = r => ((r.pal & 255) << 8) | (((r.t >> 16) & 15) << 4) | (r.an === 8 ? 8 : 0) | (r.fl || 0);
 module.exports = { group, groups, solve, palWords, encodeC, idxTile, tiles, attr, ngWord, key, c5 };

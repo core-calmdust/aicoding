@@ -24,6 +24,8 @@ typedef unsigned long u32; typedef signed long s32;
 #define REG_IRQACK   REG16(0x3C000C)
 #define REG_NOSHADOW REG8(0x3A0001)
 #define REG_CRTFIX   REG8(0x3A001B)   /* fix tiles from the cartridge */
+#define REG_PALBANK0 REG8(0x3A001F)   /* the palette bank the CPU writes and the screen shows */
+#define REG_PALBANK1 REG8(0x3A000F)
 #define PALRAM ((volatile u16 *)0x400000)
 #define BACKDROP REG16(0x401FFE)
 /* VRAM (words): SCB1 sprite tiles 0x0000 (64 words a sprite), fix map 0x7000 (32 rows a column), SCB2 shrink 0x8000,

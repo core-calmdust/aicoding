@@ -240,57 +240,68 @@ static void draw_track_things(void) {
   }
 }
 /* the dark stages: the lights that cut the dark (game.js drawDark; dark.c) */
-void dark_stamp(u16 id, s16 ax, s16 ay); void dark_begin(u8 strength); void dark_end(void); void dark_off(void);
+void dark_stamp(u16 id, s16 ax, s16 ay); void dark_static(u8 n, const u16 *id, const s16 *x, const s16 *y); void dark_begin(u8 strength); void dark_end(void); void dark_off(void);
 u8 attic_flash(void) { u16 t = umod32_16(S.frame, 420); return t < 4 ? 3 : t < 8 ? 1 : t > 14 && t < 18 ? 2 : t >= 18 && t < 26 ? 1 : 0; }
+/* The dark takes two frames: its lights are stamped on even frames, its cells' levels worked out on odd ones (the
+   68000 has not the time for both in one frame of the busier dark stages). So that it does not trail what it lights,
+   each light is stamped where it will be a frame on (the camera's and the cart's last step again). */
+static s16 dk_pcx, dk_pcy, dk_pkx, dk_pky;
+static s16 clamp8(s16 v) { return v > 8 ? 8 : v < -8 ? -8 : v; }
 static void draw_dark(void) {
-  u8 i; s16 cx = FINT(S.camx), cy = FINT(S.camy);
-  dark_begin(L->attic ? attic_flash() : 0);
+  u8 i; s16 cx = FINT(S.camx), cy = FINT(S.camy), kx = SX(S.C.x), ky = SY(S.C.y);
+  s16 wx = clamp8(dk_pcx - cx), wy = clamp8(dk_pcy - cy), ex = clamp8(kx - dk_pkx), ey = clamp8(ky - dk_pky);
+  dk_pcx = cx; dk_pcy = cy; dk_pkx = kx; dk_pky = ky;
+  if (S.frame & 1) { TM(21, dark_end()); return; }
+  TM(22, dark_begin(L->attic ? attic_flash() : 0));
   if (L->attic) {   /* the round windows (with the far strip: 0.15) */
     s16 fo = -(s16)umod32_16((u32)(cx > 0 ? cx : 0) * 15 / 100, 640), fy = -14 - (s16)((cy * 15 + (cy >= 0 ? 50 : -50)) / 100), b, k;
-    for (b = 0; b < 2; b++) for (k = 0; k < 2; k++) { s16 x = fo + b * 640 + (k ? 440 : 120), y = 80 + fy; if (x < -90 || x > 380) continue; dark_stamp(DK_WIN, x, y + VY0); }
-  }
-  dark_stamp(DK_CART, SX(S.C.x), SY(S.C.y));
+    u16 id[4]; s16 xs[4], ys[4]; u8 n = 0;
+    for (b = 0; b < 2; b++) for (k = 0; k < 2; k++) { s16 x = fo + b * 640 + (k ? 440 : 120), y = 80 + fy; if (x < -90 || x > 380) continue; id[n] = DK_WIN; xs[n] = x; ys[n] = y + VY0; n++; }
+    TM(19, dark_static(n, id, xs, ys));
+  } else dark_static(0, 0, 0, 0);
+  TM(20, dark_stamp(DK_CART, kx + ex, ky + ey));
   if (S.lit && !(S.bat < FXI(15) && S.frame % 7 < 2)) {
     fx ox, oy; s16 q, b; lamp(&ox, &oy);
     q = (s16)(((s32)S.aim - AIM_U + 209) / 417); if (q < 0) q = 0; if (q > 26) q = 26;
     b = (s16)(FINT(S.bat) / 10); if (b > 9) b = 9;
-    dark_stamp(DK_BEAM + (b * 27 + q) * 4, SX(ox), SY(oy));
+    TM(23, dark_stamp(DK_BEAM + (b * 27 + q) * 4, SX(ox) + ex, SY(oy) + ey));
   }
   for (i = 0; i < L->ngap; i++) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
     if (x < -40 || x > 360 || !((S.frame >> 3) & 1)) continue;
     if ((ry = top_rail(gx)) == 0x7FFF) continue;
-    dark_stamp(DK_GAP, x, ry - cy + VY0);
+    dark_stamp(DK_GAP, x + wx, ry - cy + VY0 + wy);
   }
   for (i = 0; i < L->ncp; i++) {
     s16 x0 = L->cps[i], x = x0 - cx, ry;
     if (x < -40 || x > 360) continue;
     if ((ry = top_rail(x0)) == 0x7FFF) continue;
-    dark_stamp(DK_CP, x, ry - cy + VY0);
+    dark_stamp(DK_CP, x + wx, ry - cy + VY0 + wy);
   }
   for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; s16 x = SX(g->x), y = SY(g->y); if (g->gone || x < -40 || x > 360) continue;
-    if (g->k != GK_PEEK) dark_stamp(DK_GHOST, x, y); else if (umod32_16((u16)g->t, 24) < 4) dark_stamp(DK_PEEK, x, y); else if ((g->t >> 2) & 1) dark_stamp(DK_PEEKE, x, y); }
-  for (i = 0; i < S.nsh; i++) { Shot *b = &S.sh[i]; s16 x = SX(b->x); if (b->gone || x < -40 || x > 360) continue; dark_stamp(DK_SHOT, x, SY(b->y)); }
+    x += wx; y += wy; if (g->k != GK_PEEK) dark_stamp(DK_GHOST, x, y); else if (umod32_16((u16)g->t, 24) < 4) dark_stamp(DK_PEEK, x, y); else if ((g->t >> 2) & 1) dark_stamp(DK_PEEKE, x, y); }
+  for (i = 0; i < S.nsh; i++) { Shot *b = &S.sh[i]; s16 x = SX(b->x); if (b->gone || x < -40 || x > 360) continue; dark_stamp(DK_SHOT, x + wx, SY(b->y) + wy); }
   for (i = 0; i < L->nitem; i++) { const Item *it = &L->items[i]; s16 x;
     if (it->k != IT_BAT || (S.got[i >> 3] & (1 << (i & 7)))) continue;
     x = it->x - cx; if (x < -40 || x > 360) continue;
-    dark_stamp(DK_BAT, x, it->y - cy + VY0); }
-  dark_end();
+    dark_stamp(DK_BAT, x + wx, it->y - cy + VY0 + wy); }
 }
+extern u8 pal_flash;
 void draw_play(void) {
   u8 i;
   spr_dx = S.shake ? ((S.frame & 2) ? 1 : -1) : 0; spr_dy = 0;
-  draw_pops();
-  draw_beam();
-  draw_fx();
-  draw_cart();
+  pal_flash = S.flash >= 2;   /* the white over the play: the lifted palette bank (ngsys.c) */
+  TM(7, draw_pops());
+  TM(8, draw_beam());
+  TM(9, draw_fx());
+  TM(10, draw_cart());
   for (i = 0; i < S.nsh; i++) draw_shot(&S.sh[i]);
-  for (i = 0; i < S.ngh; i++) draw_ghost(&S.gh[i]);
+  TM(15, for (i = 0; i < S.ngh; i++) draw_ghost(&S.gh[i]));
   /* the boss at steady sprite numbers: a change in how many columns go in front would shift (and rewrite in the V-blank) all behind */
   if (S.hasBoss) { spr_hold(0, 0); boss_draw(); }
-  draw_items();
-  draw_track_things();
+  TM(11, draw_items());
+  TM(12, draw_track_things());
   spr_dx = 0;
-  layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camy));
-  if (L->dark) draw_dark(); else dark_off();
+  TM(13, layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camy), S.frame));
+  TM(14, if (L->dark) draw_dark(); else dark_off());
 }
