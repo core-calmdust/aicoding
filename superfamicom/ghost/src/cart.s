@@ -107,6 +107,11 @@ RailAt:
   lda t3
   rts
 
+; RailAtL: RailAt for the other banks (boss.s)
+RailAtL:
+  jsr RailAt
+  rtl
+
 ; the rail offset for rail index A
 RailOff:
   .a16

@@ -40,6 +40,8 @@ ll_attrB: .res LL_N*2
 ll_colsB: .res LL_N*2
 ll_ntiles: .res LL_N*2
 ll_vmax: .res 2            ; upload budget left this frame (bytes)
+ll_xoff: .res LL_N*2       ; the boss loop: added to the layer's scroll (pixels) ...
+ll_coff: .res LL_N*2       ; ... and taken off its source column (columns): boss.s WorldShift
 ; the world's (layer 0) rows when it is taller than the map (32 rows): only the rows w_wt .. w_wt+31 are in the map
 ; (row r at map row r & 31); as the camera moves up and down a row leaves and the next comes in (RowWin)
 w_on: .res 2
@@ -154,6 +156,8 @@ LayerInit:
   dey
   bne @cr
 @cd: ldx ll
+  stz ll_xoff,x
+  stz ll_coff,x
   lda #1
   sta ll_fresh,x
   rtl
@@ -270,6 +274,8 @@ ColFind:
   .i16
   ldx ll
   sta lc
+  sec
+  sbc ll_coff,x
   ldy ll_cyc,x
   beq @nc
 @m1: cmp #$8000

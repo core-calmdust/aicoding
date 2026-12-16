@@ -80,37 +80,47 @@ StageScrollNow:
 ; scroll of layer X at the current camera → LayerScroll
 LayerScrollX:
   AI16
-  txa
-  beq @world
-  cmp #2
-  beq @mid
-  cmp #4
-  beq @far
+  cpx #6
+  bne :+
   lda #0                    ; sky: fixed
   jml LayerScroll
-@world:
+: cpx #0
+  bne :+
   lda cam_y+2
   jsl RowWin
   ldx #0
+: jsr LayerX
+  jml LayerScroll
+
+; LayerX: X = layer×2 (0 world, 2 mid, 4 far) → A = its scroll x at the camera, with the boss loop's offset (ll_xoff:
+; the layers run on smoothly when everything slides back laps, boss.s WorldShift)
+LayerX:
+  .a16
+  .i16
+  cpx #2
+  beq @mid
+  bcs @far
   lda cam_x+2
   sec
   sbc world_x0
-  jml LayerScroll
+  bra @off
 @mid:
-  lda cam_x+2               ; × 0.35 ≈ 90/256 (the far strip's 0.15 when it is on BG2)
-  ldy #90
+  ldy #90                   ; × 0.35 ≈ 90/256 (the far strip's 0.15 when it is on BG2)
   lda st_flags
   and #4
   beq :+
   ldy #38
 : lda cam_x+2
   jsr MulF
-  jml LayerScroll
+  bra @off
 @far:
   lda cam_x+2               ; × 0.15 ≈ 38/256
   ldy #38
   jsr MulF
-  jml LayerScroll
+@off:
+  clc
+  adc ll_xoff,x
+  rts
 
 ; MulF: A (signed 16) × Y (0-127) / 256 → A, by the PPU's signed multiplier (free outside mode 7)
 MulF:
@@ -144,9 +154,8 @@ StageScroll:
   cpx #6
   bne @l
   ; BG1 scroll: map x = camera - world x0 ; y = -16 (world row 0 on line 16)
-  lda cam_x+2
-  sec
-  sbc world_x0
+  ldx #0
+  jsr LayerX
   sta sh_bg1h
   lda cam_y+2               ; (a BG shows row VOFS + 1 on the first line: every VOFS here is one less than the row)
   sec
@@ -210,9 +219,10 @@ HdmaBuild:
   dec a
   sta f:hd_bg3+8,x
   ; far: lines 82 .. 214 (133 = 100 + 33): HOFS = cam×0.15, VOFS: map row 12 = strip row 10 → strip y 80 on screen line 16+80-14
-  lda cam_x+2
-  ldy #38
-  jsr MulF
+  phx
+  ldx #4
+  jsr LayerX
+  plx
   sta t0
   A8
   lda #100
@@ -246,13 +256,8 @@ HdmaBuild:
   sta f:hd_bg3+25,x
   A16
   ; --- BG2: mid strip, HOFS cam×0.35, VOFS: strip row y on line 16 + y - 12 → VOFS = -4 (set at NMI)
-  ldy #90
-  lda st_flags
-  and #4
-  beq :+
-  ldy #38
-: lda cam_x+2
-  jsr MulF
+  ldx #2
+  jsr LayerX
   sta sh_bg2h
   lda hv_mid
   dec a

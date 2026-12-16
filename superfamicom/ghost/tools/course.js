@@ -64,7 +64,9 @@ function course(st, put) {
     wb.writeUInt16LE(s16(a), b + 5); wb[b + 7] = (op.fix ? 1 : 0) | ((op.ph || 0) << 1);
     wb.writeUInt16LE(st.gi0 && st.gi0[i] != null ? st.gi0[i] : 0xFFFF, b + 8);
   });
-  // gaps (their lamps blink in the world layer: x and the rail y)
-  return { rails: rb, spawns: spb, cps: Buffer.concat([cpb, lpb]), items: ib, waves: wb, nRails: rails.length };
+  // then the gaps (L.gaps: x, w; the bosses keep their throws and popcorn away from them): a count byte, x and x + w
+  const gaps = st.gaps || [], gpb = Buffer.alloc(1 + gaps.length * 4); gpb[0] = gaps.length;
+  gaps.forEach((gp, i) => { gpb.writeUInt16LE(s16(Math.round(gp.x)), 1 + i * 4); gpb.writeUInt16LE(s16(Math.round(gp.x + gp.w)), 3 + i * 4); });
+  return { rails: rb, spawns: spb, cps: Buffer.concat([cpb, lpb, gpb]), items: ib, waves: wb, nRails: rails.length };
 }
 module.exports = { course, KINDS, ITEMS, RAIL_SZ };

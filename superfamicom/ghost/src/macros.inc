@@ -125,21 +125,23 @@ PAD_B = $8000
   .i16
 .endmacro
 
-; VMARK n: (a VPROF test build) the line now → $7F9000 + 2n (A 16-bit after; keeps X, Y)
+; VMARK n: (a VPROF test build) the line now → $7FE000 + 2n (keeps A, X, Y and the register sizes)
 .macro VMARK n
 .ifdef VPROF
+  ; (raw rep/sep and immediates: the assembler's own idea of the register sizes must not change here)
   php
-  AI16
+  .byte $C2, $30             ; rep #$30
   pha
-  A8
+  .byte $E2, $20             ; sep #$20
   lda f:$002137
+  lda f:$00213F              ; (the low/high toggle back to low)
   lda f:$00213D
   xba
   lda f:$00213D
-  and #1
+  .byte $29, $01             ; and #1
   xba
-  A16
-  sta f:$7F9000+2*n
+  .byte $C2, $20             ; rep #$20
+  sta f:$7FE000+2*n
   pla
   plp
 .endif

@@ -341,6 +341,8 @@ DrawCart:
   sta spr_x
   lda c_sy
   sta spr_y
+  lda #SPRM_32               ; (the cart's pieces: −17 … 16, −24 … 0)
+  sta spr_m
   jsl DrawFrame
   ; --- her arm and the flashlight
   lda aim

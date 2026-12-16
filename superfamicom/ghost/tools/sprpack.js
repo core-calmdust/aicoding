@@ -57,7 +57,10 @@ function packGroup(frames, opts) {
     const tile = (x0, y0, pi, keep) => { const t = Buffer.alloc(32); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = has(x0 + x, y0 + y); if (!k || (keep && !keep(k))) continue; const c = idxs[pi][k]; for (let b = 0; b < 4; b++) if (c >> b & 1) t[(b >> 1) * 16 + y * 2 + (b & 1)] |= 0x80 >> x; } return t; };
     // header: n, then (dx, dy, palette) per piece
     const head = Buffer.alloc(1 + best.length * 3); head[0] = best.length;
-    best.forEach(([x, y, pi], i) => { head.writeInt8(x - f.ox, 1 + i * 3); head.writeInt8(y - f.oy, 2 + i * 3); head[3 + i * 3] = pi; });
+    best.forEach(([x, y, pi], i) => {
+      // (DrawFrame's fast way for an actor well inside the screen counts on pieces within −64 … +47 of the origin)
+      if (x - f.ox < -64 || x - f.ox > 47 || y - f.oy < -64 || y - f.oy > 47) throw new Error('frame ' + f.k + ': a piece beyond −64 … +47');
+      head.writeInt8(x - f.ox, 1 + i * 3); head.writeInt8(y - f.oy, 2 + i * 3); head[3 + i * 3] = pi; });
     const parts = [head];
     for (let r = 0; r < best.length; r += 8) {
       const row = best.slice(r, r + 8);

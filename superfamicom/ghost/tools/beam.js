@@ -69,7 +69,34 @@ function encodeShape(s) {
     return b;
   }
 }
-module.exports = { shapes, shape, shapeOf, fieldLH, encodeShape, NAIM, NBAT, A0, DA };
+// the game's shapes (src/beam.s BeamBuild), made for speed: y0 (s8), n, the lowest lo + 32 and the highest hi + 32 (the
+// whole-on-screen test), then n words (lo + 32) | (hi + 32) << 8 (one 16-bit add of the lamp's place makes a line's
+// window), then the colours as COLDATA takes them (rg | $60, b | $80) for the browser's mean flicker 0.96 (m = 31: a
+// level is min(31, level × m >> 5) as before). A dip (m 27) goes through DIP (below) as the colours are copied.
+const FLICK_M = [31];
+// a COLDATA byte (flags | level made for m 31) → the same dipped to m 27
+function dipTable() { const b = Buffer.alloc(256); for (let c = 0; c < 256; c++) b[c] = (c & 0xE0) | Math.round((c & 31) * 27 / 31); return b; }
+function encodeGame(s) {
+  const n = s.length, y0 = n ? s[0][0] : 0;
+  if (n > 127) throw new Error('beam longer than one HDMA block');
+  const b = Buffer.alloc(4 + n * 2 + FLICK_M.length * n * 2); b.writeInt8(y0, 0); b[1] = n;
+  let mn = 255, mx = 0;
+  s.forEach(([dy, lo, hi, rg, bb], i) => {
+    if (dy !== y0 + i) throw new Error('gap in a beam');
+    if (lo + 32 < 0 || hi + 32 > 255 || hi < lo) throw new Error('beam span');
+    b[4 + i * 2] = lo + 32; b[5 + i * 2] = hi + 32; mn = Math.min(mn, lo + 32); mx = Math.max(mx, hi + 32);
+    FLICK_M.forEach((m, v) => { const o = 4 + n * 2 + v * n * 2 + i * 2, sc = l => Math.min(31, (l * m) >> 5);
+      b[o] = sc(rg) | 0x60; b[o + 1] = sc(bb) | 0x80; });
+  });
+  b[2] = n ? mn : 0; b[3] = n ? mx : 0;
+  return b;
+}
+function shapesGame() {
+  const recs = [];
+  for (let ai = 0; ai < NAIM; ai++) for (let bl = 0; bl < NBAT; bl++) recs.push(encodeGame(shape(A0 + ai * DA, bl * 4)));
+  return recs;
+}
+module.exports = { shapes, shapesGame, dipTable, shape, shapeOf, fieldLH, encodeShape, FLICK_M, NAIM, NBAT, A0, DA };
 
 if (require.main === module) {
   // a preview: a few shapes over a dark blue night, added as the SNES adds them
