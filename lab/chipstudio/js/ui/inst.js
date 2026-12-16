@@ -243,7 +243,7 @@ class Panel {
     }
     mm.append(tabs);
     const box = h('div', 'mac');
-    const cv = h('canvas', 'graph'); cv.style.height = '92px'; box.append(cv);
+    const cv = h('canvas', 'graph'); cv.style.height = '112px'; box.append(cv);
     const tx = h('input', 'mtx'); tx.value = toText(m); tx.placeholder = T('none'); tx.spellcheck = false; tx.title = T('macroHelp');
     tx.onchange = () => this.app.editProj(() => { L[key] = fromText(tx.value); });
     box.append(tx); mm.append(box);
@@ -272,7 +272,7 @@ class Panel {
   fit(cv) { const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const w = Math.max(50, Math.round(r.width)), hh = Math.max(20, Math.round(r.height)); if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
   geo(G) {
     const L = this.layer(), m = L[G.key], n = m ? m.v.length : 0, W = G.cv._w, H = G.cv._h;
-    const marks = 12, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
+    const marks = 28, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
     return { m, n, W, H, gh, sw, marks, rng: this.range(G.key, G.kind, m) };
   }
   drawGraph(G) {
@@ -291,32 +291,63 @@ class Panel {
       g.fillRect(x, Math.min(y, y0), Math.max(1, sw - 1), Math.max(1.5, Math.abs(y0 - y)));
       if (sw >= 11 && G.key !== 'vol') { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
     }
-    // loop / release marks
-    const my = gh + 1;
-    g.fillStyle = '#121822'; g.fillRect(0, gh, W, H - gh);
-    if (m && m.loop >= 0) { const x = 2 + m.loop * sw; g.fillStyle = '#5ee0c0'; g.fillRect(x, my, Math.max(2, (m.rel >= 0 && m.rel > m.loop ? m.rel - m.loop : n - m.loop) * sw - 1), 4); g.fillRect(x, 0, 1, gh); }
-    if (m && m.rel >= 0) { const x = 2 + m.rel * sw; g.fillStyle = '#ff9d6b'; g.fillRect(x, my + 5, Math.max(2, (n - m.rel) * sw - 1), 4); g.fillRect(x, 0, 1, gh); }
+    // loop / release lanes under the bars: upper = loop, lower = release (a flag at the step, the span after it)
+    const lh = (H - gh) / 2, lane = (y, set, at, end, c, name, hint) => {
+      g.fillStyle = '#121822'; g.fillRect(0, y, W, lh - 1);
+      g.font = '700 9.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+      if (!set) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillText(hint, 6, y + lh / 2); return; }
+      const x = 2 + at * sw, w = Math.max(sw, (end - at) * sw - 1);
+      g.fillStyle = c + '38'; g.fillRect(x, y + 1, w, lh - 3);
+      g.fillStyle = c; g.fillRect(x, y + 1, 3, lh - 3); g.fillRect(x, 0, 1, gh);
+      g.beginPath(); g.moveTo(x + 3, y + 1); g.lineTo(x + 9, y + 1 + (lh - 3) / 2); g.lineTo(x + 3, y + lh - 2); g.fill();
+      if (w > 40) { g.fillText(name, x + 12, y + lh / 2); }
+    };
+    lane(gh, m && m.loop >= 0, m ? m.loop : 0, m && m.rel > m.loop ? m.rel : n, '#5ee0c0', T('macLoop'), T('macLoopH'));
+    lane(gh + lh, m && m.rel >= 0, m ? m.rel : 0, n, '#ff9d6b', T('macRel'), T('macRelH'));
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(2 + n * sw, 0, sw - 1, gh);
   }
   bindGraph(G) {
     const cv = G.cv; let drag = null;
     cv.addEventListener('contextmenu', e => e.preventDefault());
     const at = e => {
+      if (!cv._w) this.fit(cv);   // a click before the first frame has drawn it
       const gm = this.geo(G), x = e.offsetX, y = e.offsetY, i = Math.max(0, Math.floor((x - 2) / gm.sw));
       const [lo, hi] = gm.rng, v = Math.round(hi - (y - 2) / (gm.gh - 4) * (hi - lo));
-      return { i, v: Math.max(lo, Math.min(hi, v)), mark: y > gm.gh, gm };
+      return { i, y, v: Math.max(lo, Math.min(hi, v)), mark: y > gm.gh, gm };
     };
+    const lane = p => p.mark ? (p.y < p.gm.gh + (p.gm.H - p.gm.gh) / 2 ? 'loop' : 'rel') : null;
     cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); const p = at(e), L = this.layer();
-      if (p.mark) {   // the strip under the bars: upper half loop, lower half release (click again to clear)
-        this.app.editProj(() => { let m = L[G.key]; if (!m) return; const which = e.offsetY < p.gm.gh + 6 ? 'loop' : 'rel'; if (p.i >= m.v.length) return; m[which] = m[which] === p.i ? -1 : p.i; });
-        return;
+      cv.setPointerCapture(e.pointerId); const p = at(e), L = this.layer(), m = L[G.key];
+      const which = lane(p);
+      if (which) {   // a lane: click sets the mark, drag moves it, a click on the mark or a right-click clears it
+        if (!m || !m.v.length) return;
+        this.app.beginInst();
+        const i = Math.min(p.i, m.v.length - 1);
+        if (e.button === 2) { m[which] = -1; drag = { mark: which, done: true }; }
+        else { drag = { mark: which, was: m[which], moved: false }; m[which] = i; }
+        this.markMoved(G); return;
       }
       this.app.beginInst(); drag = { last: null, zero: e.button === 2 }; this.paint(G, p, drag);
     });
-    cv.addEventListener('pointermove', e => { if (!drag) return; this.paint(G, at(e), drag); });
-    cv.addEventListener('pointerup', () => { if (!drag) return; drag = null; this.app.commitInst(); this.renderEditor(); });
+    cv.addEventListener('pointermove', e => {
+      const p = at(e);
+      if (!drag) { cv.style.cursor = p.mark ? 'ew-resize' : 'crosshair'; cv.title = p.mark ? T('macroHelp') : ''; return; }
+      if (drag.mark) {
+        if (drag.done) return;
+        const m = this.layer()[G.key]; if (!m) return;
+        const i = Math.max(0, Math.min(m.v.length - 1, p.i));
+        if (i !== m[drag.mark]) { m[drag.mark] = i; drag.moved = true; this.markMoved(G); }
+        return;
+      }
+      this.paint(G, p, drag);
+    });
+    cv.addEventListener('pointerup', () => {
+      if (!drag) return;
+      if (drag.mark && !drag.done && !drag.moved && drag.was === this.layer()[G.key][drag.mark]) { this.layer()[G.key][drag.mark] = -1; this.markMoved(G); }
+      drag = null; this.app.commitInst(); this.renderEditor();
+    });
   }
+  markMoved(G) { const m = this.layer()[G.key]; G.tx.value = toText(m); this.drawGraph(G); this.app.instTouched(); }
   paint(G, p, drag) {
     const L = this.layer(); let m = L[G.key];
     const v = drag.zero ? (G.key === 'vol' ? 0 : G.key === 'duty' ? this.dutyDefault(G.kind, L) : 0) : p.v;
