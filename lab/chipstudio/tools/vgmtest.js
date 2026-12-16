@@ -49,6 +49,28 @@ const SONGS = {
     N('U1', [[0, 16, 45, 100, 6], [16, 16, 43, 100, 6], [32, 32, 41, 100, 6]]);
     N('UR', [[0, 1, 4, 100, 8], [4, 1, 0, 100, 8], [8, 1, 3, 100, 8], [12, 1, 0, 100, 8], [16, 1, 4, 100, 8], [20, 1, 2, 110, 8], [24, 1, 3, 100, 8], [28, 1, 1, 100, 8]]);
   } },
+  // the OPN family: FM, the SSG's tone, noise and envelope, the PC-98's rhythm and ADPCM-B, the AES's ADPCM-A and -B
+  pc88: { ids: ['O1', 'O3', 'OS1', 'OS3'], clockAt: 0x44, clock: 3993600, make(p, s, N) {
+    N('O1', [[0, 4, 72, 110, 0], [4, 4, 76, 90, 0], [8, 4, 79, 80, 0], [12, 4, 84, 120, 0], [16, 8, 83, 100, 0], [24, 8, 79, 70, 0], [32, 8, 72, 100, 0], [40, 16, 76, 100, 0]]);
+    N('O3', [[0, 2, 40, 100, 1], [4, 2, 40, 100, 1], [8, 2, 43, 100, 1], [12, 2, 45, 110, 1], [16, 2, 38, 100, 1], [24, 30, 43, 100, 1]]);
+    N('OS1', [[0, 16, 76, 80, 4], [16, 16, 74, 80, 5], [32, 32, 72, 100, 4]]);
+    N('OS3', [[0, 1, 60, 100, 6], [4, 1, 60, 100, 7], [8, 1, 60, 100, 6], [12, 1, 60, 120, 6], [16, 1, 60, 100, 6], [20, 1, 60, 110, 7], [24, 1, 60, 100, 6], [28, 1, 60, 100, 6]]);
+  } },
+  pc98: { ids: ['W1', 'W6', 'WS1', 'WR', 'WB'], clockAt: 0x48, clock: 7987200, make(p, s, N) {
+    N('W1', [[0, 4, 72, 110, 0], [4, 4, 76, 90, 0], [8, 4, 79, 80, 0], [12, 4, 84, 120, 0], [16, 8, 83, 100, 0], [24, 8, 79, 70, 0], [32, 8, 72, 100, 0], [40, 16, 76, 100, 0]]); s.tracks.W1.pan = -100;
+    N('W6', [[0, 2, 40, 100, 1], [4, 2, 40, 100, 1], [8, 2, 43, 100, 1], [12, 2, 45, 110, 1], [16, 2, 38, 100, 1], [24, 30, 43, 100, 1]]); s.tracks.W6.pan = 100;
+    N('WS1', [[0, 16, 76, 80, 4], [16, 16, 74, 80, 5], [32, 32, 72, 100, 4]]);   // (an octave up: more crossings a window, the test's grain smaller)
+    N('WR', [[0, 1, 5, 100, 8], [4, 1, 0, 100, 8], [8, 1, 4, 100, 8], [12, 1, 0, 70, 8], [16, 1, 5, 100, 8], [20, 1, 2, 110, 8], [24, 1, 3, 100, 8], [28, 1, 1, 100, 8]]);
+    N('WB', [[0, 1, 0, 100, 0], [8, 1, 2, 100, 0], [16, 1, 0, 80, 0], [24, 1, 11, 100, 0]]); p.pcm.push({ name: 'loop', kit: 'shaker', sr: 16000, loop: 0, g: 0.6 });
+  } },
+  aes: { ids: ['Z1', 'Z4', 'ZS2', 'ZA1', 'ZA2', 'ZB'], clockAt: 0x4C, clock: 8000000, make(p, s, N) {
+    N('Z1', [[0, 4, 72, 110, 0], [4, 4, 76, 90, 0], [8, 4, 79, 80, 0], [12, 4, 84, 120, 0], [16, 8, 83, 100, 0], [24, 8, 79, 70, 0], [32, 8, 72, 100, 0], [40, 16, 76, 100, 0]]); s.tracks.Z1.pan = -100;
+    N('Z4', [[0, 2, 40, 100, 1], [4, 2, 40, 100, 1], [8, 2, 43, 100, 1], [12, 2, 45, 110, 1], [16, 2, 38, 100, 1], [24, 30, 43, 100, 1]]);
+    N('ZS2', [[0, 16, 76, 80, 4], [16, 16, 74, 80, 5], [32, 32, 72, 100, 4]]);
+    N('ZA1', [[0, 1, 0, 100, 0], [8, 1, 0, 100, 0], [16, 1, 0, 70, 0], [24, 1, 1, 100, 0]]); s.tracks.ZA1.pan = 100;
+    N('ZA2', [[4, 1, 2, 100, 0], [12, 1, 5, 100, 0], [20, 1, 2, 100, 0], [28, 1, 5, 120, 0]]);
+    N('ZB', [[0, 1, 9, 100, 0], [16, 1, 11, 100, 0]]); p.pcm.push({ name: 'loop', kit: 'shaker', sr: 16000, loop: 0, g: 0.6 });
+  } },
 };
 function song(hw, loop) {
   const p = CS.newProject(hw), s = p.songs[0]; s.len = 6 * 16 * 4; s.loop = loop; s.title = 'テスト曲'; p.title = hw.toUpperCase() + ' テスト'; p.author = 'BIT8YTE';
@@ -77,9 +99,14 @@ function play(hw, v, extra) {
     if (c === 0xD2) { const pt = v[pos + 1], a = v[pos + 2]; chip.write(0x70000 | (pt === 0 ? a : pt === 1 ? 0x80 + a : pt === 2 ? 0x8A + a : 0x8F), v[pos + 3], (t - blk) * F); pos += 4; continue; }
     if (c === 0xB9) { chip.writeReg(v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
     if (c === 0x52 || c === 0x53) { chip.write((c === 0x52 ? 0x90000 : 0xA0000) | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c >= 0x55 && c <= 0x59) { chip.write((c === 0x57 || c === 0x59 ? 0xA0000 : 0x90000) | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
     if (c === 0x50) { snByte(v[pos + 1], (t - blk) * F); pos += 2; continue; }
     if (c === 0x4F) { chip.write(0x80008, v[pos + 1], (t - blk) * F); pos += 2; continue; }
-    if (c === 0x67) { const n = u32(v, pos + 3) & 0x7FFFFFFF; if (v[pos + 2] === 0) { const b = new Uint8Array(bank.length + n); b.set(bank); b.set(v.subarray(pos + 7, pos + 7 + n), bank.length); bank = b; } pos += 7 + n; continue; }
+    if (c === 0x67) { const n = u32(v, pos + 3) & 0x7FFFFFFF; if (v[pos + 2] === 0) { const b = new Uint8Array(bank.length + n); b.set(bank); b.set(v.subarray(pos + 7, pos + 7 + n), bank.length); bank = b; }
+      else if (v[pos + 2] >= 0x81 && v[pos + 2] <= 0x83) {   // an ADPCM memory (ROM / RAM image) into the chip it is for
+        const st = u32(v, pos + 11), d = v.subarray(pos + 15, pos + 7 + n), A = v[pos + 2] === 0x82 ? chip.ada : chip.adb, m = new Uint8Array(Math.max(A.rom.length, st + d.length)); m.set(A.rom); m.set(d, st); A.rom = m;
+      }
+      pos += 7 + n; continue; }
     if (c === 0xE0) { ptr = u32(v, pos + 1); pos += 5; continue; }
     let w = 0;
     if (c === 0x61) { w = v[pos + 1] | (v[pos + 2] << 8); pos += 3; } else if (c === 0x62) { w = 735; pos++; } else if (c === 0x63) { w = 882; pos++; }
@@ -95,7 +122,7 @@ function play(hw, v, extra) {
   return { L: Lo.subarray(0, Math.min(N, blk)), R: Ro.subarray(0, Math.min(N, blk)), loops };
 }
 function gd3(v) { const at = 0x14 + u32(v, 0x14), n = u32(v, at + 8), s = []; for (let i = 0; i < n; i += 2) s.push(v[at + 12 + i] | (v[at + 13 + i] << 8)); return String.fromCharCode(...s).split('\0'); }
-for (const hw of ['gb', 'pce', 'msx', 'md', 'sms']) for (const loop of [0, -1]) {
+for (const hw of ['gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes']) for (const loop of [0, -1]) {
   const H = SONGS[hw], p = song(hw, loop), s = p.songs[0], v = CS.vgm.render(p, s);
   ok(String.fromCharCode(...v.subarray(0, 4)) === 'Vgm ' && u32(v, 4) === v.length - 4 && u32(v, 8) === 0x161 && u32(v, H.clockAt) === H.clock, hw + ' header (loop ' + loop + '): Vgm, EOF, 1.61, the chip\'s clock');
   const frames = loop >= 0 ? s.len : s.len + 90, want = Math.round(frames * 44100 / CS.FPS);

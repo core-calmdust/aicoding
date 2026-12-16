@@ -85,7 +85,7 @@ class Roll {
   rows() {
     const k = this.kind();
     if (k === 'noise') return { n: 16, pitch: r => r, row: p => p, label: r => '#' + r.toString(16).toUpperCase() + (r === 0 ? ' ▲' : r === 15 ? ' ▼' : ''), black: r => r % 2 === 1 };
-    if (k === 'opllr') return { n: 5, pitch: r => r, row: p => p, label: r => CS.rhyName(r), black: r => r % 2 === 1 };
+    if (CS.isDrumK(k)) return { n: CS.drumN(k), pitch: r => r, row: p => p, label: r => CS.drumName(k, r), black: r => r % 2 === 1 };
     if (k === 'dpcm') { const S = CS.smpOf(this.app.proj(), this.app.chan()); const n = Math.max(1, S.length); return { n, pitch: r => r, row: p => p, label: r => S[r] ? S[r].name : '—', black: r => r % 2 === 1 }; }
     return { n: 128, pitch: r => 127 - r, row: p => 127 - p, label: r => { const p = 127 - r; return p % 12 === 0 ? CS.noteName(p) : ''; }, black: r => isBlack(127 - r) };
   }

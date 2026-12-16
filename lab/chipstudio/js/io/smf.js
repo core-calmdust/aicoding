@@ -188,10 +188,10 @@ function toSong(M, proj, map, insts, name, opts) {
       const t = TM().at(n.tick / q), e = TM().at((n.tick + n.dur) / q);
       let p = n.p, i;
       if (kind === 'noise') { const d = P.drums ? drumOf(n.p) : { p: Math.max(0, Math.min(15, Math.round((n.p - 36) / 3))), role: '' }; p = d.p; i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, d.role); }
-      else if (kind === 'opllr') { const d = drumOf(n.p), row = { kick: 4, snare: 3, hat: 0, open: 1, tom: 2 }[d.role]; p = row != null ? row : 0; i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, d.role); }
+      else if (CS.isDrumK(kind)) { const d = drumOf(n.p), row = (kind === 'opnar' ? { kick: 5, snare: 4, hat: 0, open: 1, tom: 2 } : { kick: 4, snare: 3, hat: 0, open: 1, tom: 2 })[d.role]; p = row != null ? row : 0; i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, d.role); }
       else if (kind === 'dpcm') { const S = CS.smpOf(proj, CS.chan(id)); if (!S.length) { warn.add('noSamples'); continue; } const d = drumOf(n.p).role, re = { kick: /kick|bd/i, snare: /snare|sd/i, hat: /hat|hh/i, open: /crash|cym|open/i, tom: /tom/i }[d]; let k = re ? S.findIndex(s => re.test(s.name)) : -1; if (k < 0) k = n.p % S.length; p = k; i = 0; }
       else { i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, ''); if (p < 24 || p > 108) warn.add('range'); }
-      if (P.drums && kind !== 'noise' && kind !== 'dpcm' && kind !== 'opllr') warn.add('drumsTonal');
+      if (P.drums && kind !== 'noise' && kind !== 'dpcm' && !CS.isDrumK(kind)) warn.add('drumsTonal');
       tr.notes.push({ t, d: Math.max(1, e - t), p, v: Math.max(1, Math.min(127, n.v)), i });
     }
     tr.notes.sort((a, b) => a.t - b.t || a.p - b.p);
@@ -211,7 +211,7 @@ function toSong(M, proj, map, insts, name, opts) {
       const cc = n => (P.cc || []).filter(c => c[1] === n).sort((a, b) => a[0] - b[0]).map(c => [c[0], c[2]]), A = {};
       const v = line(cc(7), x => Math.min(CS.MIX_MAX, x), 100); if (v) A.vol = v;
       const x = line(cc(11), x => Math.round(x / 127 * 1000) / 10, 100); if (x) A.exp = x;
-      if (kind !== 'noise' && kind !== 'opllr') {
+      if (kind !== 'noise' && !CS.isDrumK(kind)) {
         const m = line(cc(1), x => x, 0); if (m) A.mod = m;
         if (P.pbr > 0) tr.pbr = Math.min(24, P.pbr);
         const b = line((P.pb || []).slice().sort((a, b) => a[0] - b[0]), x => Math.round(x / 8192 * 1000) / 10, 0); if (b) A.pb = b;
@@ -253,7 +253,7 @@ function write(proj, song) {
   let mch = 0; const nextCh = () => { const c = mch; mch = (mch + 1) % 16; if (mch === 9) mch = 10; return c === 9 ? nextCh() : c; };
   for (const c of CS.channels(proj)) {
     const ns = ((song.tracks[c.id] || {}).notes || []).filter(n => n.t < song.len); if (!ns.length) continue;
-    const drum = c.kind === 'noise' || c.kind === 'dpcm' || c.kind === 'opllr', ch = drum ? 9 : nextCh();
+    const drum = c.kind === 'noise' || c.kind === 'dpcm' || CS.isDrumK(c.kind), ch = drum ? 9 : nextCh();
     // a note that starts while the same key still sounds (an echo, a layered part) cannot share a MIDI channel with
     // it — its note-off would be taken for the other's — so it goes to a second track, "PU1 (2)", on its own channel
     const layers = []; const sorted = ns.slice().sort((a, b) => a.t - b.t || a.p - b.p);
@@ -290,7 +290,7 @@ function write(proj, song) {
     for (const { n } of Lr) {
       let key = n.p;
       if (c.kind === 'noise') key = n.p <= 4 ? 36 : n.p <= 10 ? 38 : n.p <= 13 ? 46 : 42;
-      else if (c.kind === 'opllr') key = [42, 49, 45, 38, 36][n.p] || 42;
+      else if (CS.isDrumK(c.kind)) key = CS.drumGM(c.kind, n.p);
       else if (c.kind === 'dpcm') key = dpcmDrum((CS.smpOf(proj, c)[n.p] || {}).name || '', n.p);
       key = Math.max(0, Math.min(127, key));
       const a = tick(n.t), b = Math.max(a + 1, tick(Math.min(song.len, n.t + n.d)));

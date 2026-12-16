@@ -53,8 +53,8 @@ for (const hw of CS.HW_PICK) {
 }
 // the harmony check of the GB, PCE and MSX songs written from chords (demoSong keeps the chords): the lead's notes of a beat or
 // more that start on a beat are tones of the chord (or its 9th) sounding then
-for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [], CS.DEMOS.md || [], CS.DEMOS.sms || [])) {
-  const p = d.make(), s = p.songs[0], tm = CS.TM(s), lead = s.tracks[p.hw === 'gb' ? 'G1' : p.hw === 'msx' ? (s.tracks.K1 ? 'K1' : 'L1') : p.hw === 'md' ? 'Y1' : p.hw === 'sms' ? 'T1' : 'H1'].notes.filter(n => /^(Lead|Lead guitar|Synth sax)$/.test(p.insts[n.i].name)), out = [];
+for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [], CS.DEMOS.md || [], CS.DEMOS.sms || [], CS.DEMOS.pc88 || [], CS.DEMOS.pc98 || [], CS.DEMOS.aes || [])) {
+  const p = d.make(), s = p.songs[0], tm = CS.TM(s), lead = s.tracks[p.hw === 'gb' ? 'G1' : p.hw === 'msx' ? (s.tracks.K1 ? 'K1' : 'L1') : p.hw === 'md' ? 'Y1' : p.hw === 'sms' ? 'T1' : p.hw === 'pc88' ? 'O1' : p.hw === 'pc98' ? 'W1' : p.hw === 'aes' ? 'Z1' : 'H1'].notes.filter(n => /^(Lead|Lead guitar|Synth sax)$/.test(p.insts[n.i].name)), out = [];
   const S = CS.demoChords[s.name]; if (!S) continue;
   for (const n of lead) {
     const st = tm.step(n.t); if (Math.abs(st - Math.round(st)) > 1e-6 || Math.round(st) % 4) continue;
