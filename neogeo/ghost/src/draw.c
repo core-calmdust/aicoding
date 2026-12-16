@@ -50,9 +50,6 @@ static void draw_beam(void) {
   q = sdiv16((s32)S.aim - AIM_U + 209, 417); if (q < 0) q = 0; if (q > 26) q = 26;   /* (0.04 rad steps) */
   b = sdiv16(FINT(S.bat), 10); if (b < 0) b = 0; if (b > 9) b = 9;
   spr_frame(F_BEAM + b * 27 + q, SX(ox), SY(oy), 0);
-  /* its body every other frame drawn (not the game's frame: a late one would hold it): half the light over the stage,
-     the NEOGEO's own see-through (こあ 2026-12-16「ライトの表現だけはいい感じに」) */
-  { static u8 ph; if ((ph ^= 1)) spr_frame(F_BEAMB + b * 27 + q, SX(ox), SY(oy), 0); }
 }
 /* the sparks and the confetti: one-tile sprites straight into the list (spr_frame's call costs ~1000 cycles a dot; 40 dots
    of confetti were ~55 lines a frame). Their frames: one tile each, the entries looked up once */
