@@ -2247,7 +2247,7 @@ const G = {
           if (px + 18 < gx || px - 18 > gx + 48) continue;
           g.save(); g.beginPath(); g.rect(gx, gy, 48, 112); g.clip(); g.globalAlpha = 0.3;
           g.translate(px, gy + 92); g.scale(-1, 1.5 + 0.25 * Math.sin(f / 20 + k));
-          D.spr('lumi', -15, -28); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+          D.spr('lumi', -15, -28); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7', s: '7', n: '6' } });
           g.restore(); g.globalAlpha = 1;
         }
       }
@@ -2417,8 +2417,17 @@ const G = {
     }
     D.spr((S.frame >> 2) & 1 && C.rail >= 0 ? 'cart1' : 'cart0', -16, -7);
     g.restore();
-    // a headlamp glow at the front of the cart
-    if (C.rail >= 0 && S.mode === 'play') { const k = 0.85 + 0.1 * Math.sin(S.frame * 0.3); glow(g, x + 17, y - 9, 12, 'l', 0.4 * k); glow(g, x + 16, y - 9, 4, '7', 0.7 * k); }
+    // a headlamp glow on the chrome-ringed lamp at the nose (sprites.js CART, cols 26-29)
+    if (C.rail >= 0 && S.mode === 'play') { const k = 0.85 + 0.1 * Math.sin(S.frame * 0.3); glow(g, x + 14, y - 9, 12, 'l', 0.4 * k); glow(g, x + 12, y - 9, 4, '7', 0.7 * k); }
+    // sparks off the wheels when she races (fast) or brakes hard: a few hot dots kicked back along the rail
+    if (C.rail >= 0 && S.mode === 'play' && (C.vx > Ph.K.FAST - 0.15 || (IN.h('l') && C.vx > Ph.K.SLOW + 0.3))) {
+      glow(g, x - 12, y, 5, 'n', 0.35); glow(g, x + 8, y, 5, 'n', 0.35);
+      for (const wx of [-12, 8]) for (let i = 0; i < 5; i++) {
+        const born = S.frame - ((S.frame + i * 2) % 10), h = hsh(born + i * 31, wx + 50), age = S.frame - born; if (h > 0.8) continue;
+        const sx = Math.round(x + wx - 1 - age * (1.2 + h * 1.8)), sy = Math.round(y - 1 - age * (0.4 + h * 0.9) + age * age * 0.09);
+        R(g, sx, sy, age < 3 ? 2 : 1, 1, age < 2 ? '7' : age < 5 ? 'l' : age < 8 ? 'm' : 'n');
+      }
+    }
   },
   // the flashlight as a real light: one smooth falloff (bright hotspot down the middle and near the lens, soft rim, dim far end),
   // drawn per pixel as translucent light (no dither: the opacity itself fades) and added to the scene with 'screen', plus a
@@ -3414,7 +3423,7 @@ const G = {
       const x = kx - c * 40; if (x < -40) continue;
       R(g, x + 16, 170, 8, 2, '9');
       for (let p = 0; p < 2; p++) this.ghostAt(x - 6 + p * 12, 160 - ((t + c * 7 + p * 9) >> 4 & 1) * 2, t, c * 2 + p, { flip: false });
-      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(x) - 16, 166, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(x) - 16, 166, { tint: { q: '5', p: '6', r: '4', m: '7', s: '7', n: '6' } });
     }
     g.save(); g.translate(kx + 16, 173); D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', -15, -29); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
     if (t > 60) {
@@ -3830,8 +3839,8 @@ const G = {
       this.storyRail(151, 0, SW);
       R(g, 20, 100, 70, 52, '1'); R(g, 22, 102, 66, 48, '2'); for (let i = 0; i < 3; i++) R(g, 28 + i * 20, 112, 12, 16, '0'); R(g, 14, 92, 82, 10, '1'); D.text('GHOST TRAIN', 55, 93, '3', { a: 'c', sh: false });
       const on = t > 20 && !(t < 34 && (t & 4)), go = Math.max(0, t - 60), x = 110 + go * go * 0.03 + go * 0.4, shake = t > 34 && t < 60 ? Math.sin(t * 1.9) * 1.5 : 0;
-      if (on && x < 360) this.storyBeam(x + 24, 140, 0, 90, 0.18, 6);
-      if (x < 360) { D.spr('cart0', x - 16 + shake, 124 - (shake ? Math.abs(Math.sin(t * 1.3)) * 1.5 : 0), { s: 2 }); if (on) { K.disc(x + 26, 146, 3, 'l'); } }
+      if (on && x < 360) this.storyBeam(x + 42, 133, 0, 90, 0.18, 6);
+      if (x < 360) { D.spr('cart0', x - 16 + shake, 124 - (shake ? Math.abs(Math.sin(t * 1.3)) * 1.5 : 0), { s: 2 }); if (on) { K.disc(x + 39, 133, 2, 'l'); } }
       if (t > 34 && t < 66) K.pop('RATTLE RATTLE', 140 + shake, 108, '7', t - 34, 32, { sh: '1', squash: 1 });
       // ghosts pop out of the cart one after another and swoop off into the sky
       for (let i = 0; i < 6; i++) {
