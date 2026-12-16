@@ -67,6 +67,8 @@ static void tune(void) {
 }
 /* a fresh stage (after stage_load put the world and the level in) */
 void play_start(u8 fresh) {
+  { u16 p = S.stage < NSTAGES ? ST_PAR[S.stage] : 60; u8 r = S.round;
+    S.par = S.gm == 1 ? (u16)(((u32)p * 64 / 29 + 1) >> 1) : r == 2 ? (u16)(((u32)p * 20 / 11 + 1) >> 1) : r >= 3 ? (u16)(((u32)p * 10 / 6 + 1) >> 1) : p; }
   tune();
   if (fresh) {
     for (u8 i = 0; i < 8; i++) S.got[i] = 0; it_lo = 0;
@@ -167,7 +169,7 @@ static void step_cam(void) {
 
 /* the station's tally rows: count, value */
 u8 tally_n, tally_i; u16 tally_v[8]; u16 tally_c[8]; u8 tally_k[8];
-enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT };
+enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };   /* TR_TOVER: c seconds over par, v the points taken back */
 static void tally(void) {
   u8 n = 0;
   if (S.bonus) {
@@ -177,12 +179,21 @@ static void tally(void) {
     tally_k[n] = TR_TICKETS; tally_c[n] = S.tickets; tally_v[n++] = 100;
     tally_k[n] = TR_GHOSTS; tally_c[n] = S.caught; tally_v[n++] = 50;
     tally_k[n] = TR_BATTERY; tally_c[n] = (S.bat + 128) >> 8; tally_v[n++] = 10;
-    u16 par = ST_PAR[S.stage]; if (S.gm == 1) par = (u16)((u32)par * 160 / 145);
+    u16 par = S.par;
     u16 sec = S.tplay / 60; if (sec < par) { tally_k[n] = TR_TIME; tally_c[n] = par - sec; tally_v[n++] = 200; }
     u16 tb = 0; u8 nt = 0; for (u8 i = 0; i < NTIER; i++) if (S.uniq >= tier_n(i)) { tb += (i + 1) * 1000; nt++; }
     if (nt) { tally_k[n] = TR_TIER; tally_c[n] = nt; tally_v[n++] = tb; }
     if (LV(LH_TKMAX) && S.tickets >= LV(LH_TKMAX)) { tally_k[n] = TR_ALLTK; tally_c[n] = 1; tally_v[n++] = 5000; }
     if (!S.miss) { tally_k[n] = TR_NOMISS; tally_c[n] = 1; tally_v[n++] = 5000; }
+    /* over par: 100 back for every second past it, never more than the rows add; the row goes in fourth */
+    if (sec > par && !S.tut) {
+      u32 pos = 0; for (u8 i = 0; i < n; i++) pos += (u32)tally_c[i] * tally_v[i];
+      u32 pen = (u32)(sec - par) * 100; if (pen > pos) pen = pos; if (pen > 65535) pen = 65535;
+      if (pen) {
+        for (u8 i = n; i > 3; i--) { tally_k[i] = tally_k[i - 1]; tally_c[i] = tally_c[i - 1]; tally_v[i] = tally_v[i - 1]; }
+        tally_k[3] = TR_TOVER; tally_c[3] = sec - par; tally_v[3] = (u16)pen; n++;
+      }
+    }
   }
   tally_n = n; tally_i = 0;
 }
@@ -212,7 +223,7 @@ void play_step(void) {
   case M_CLEAR:
     if (S.t == 1) tally();
     cart_step(&C, 0); step_cam();
-    if (S.t > 90 && tally_i < tally_n && S.t % 24 == 0) { add_score32((u32)tally_c[tally_i] * tally_v[tally_i]); tally_i++; sfx(SFX_TALLY); }
+    if (S.t > 90 && tally_i < tally_n && S.t % 24 == 0) { if (tally_k[tally_i] == TR_TOVER) S.score = S.score > tally_v[tally_i] ? S.score - tally_v[tally_i] : 0; else add_score32((u32)tally_c[tally_i] * tally_v[tally_i]); tally_i++; sfx(SFX_TALLY); }
     if (S.t > 90 + 24 * tally_n + 120 || (S.t > 120 && tally_i >= tally_n && (pad_new & P_I))) play_result = 1;
     break;
   }

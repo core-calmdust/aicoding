@@ -13,7 +13,7 @@ node tools/defs.js
 node tools/font.js > /dev/null
 python3 tools/sprites.py > /dev/null
 python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin
-$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/svc.c src/svc8.c src/view.c src/hud.c src/math.c src/snd.c src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s
+$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/svc.c src/svc8.c src/view.c src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/beamr.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)

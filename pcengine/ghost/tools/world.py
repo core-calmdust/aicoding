@@ -37,6 +37,8 @@ def sky_rows(sky):
         rows.append(pat)
     return rows
 
+MAXPAL = 4
+
 def reduce_block(block, limit, keep):
     """merge a tile's rarest colours into their nearest until it has at most `limit` (the backdrop 0 not counted;
     colours in `keep` are free: they have their own entries)"""
@@ -90,13 +92,24 @@ def convert(n):
     blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
     blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
     sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
-    pals, ch = assign_palettes(sets, free, 15, fixed=tkeys)
+    # at most MAXPAL palettes: the flashlight lights the scenery with two brighter copies of each (3 · MAXPAL + the
+    # light's own and the HUD's ≤ 16); a stage with more colours loses its rarest ones into their nearest, all over
+    while True:
+        try: pals, ch = assign_palettes(sets, free, MAXPAL, fixed=tkeys); break
+        except ValueError:
+            v, cnt = np.unique(img[img >= 0], return_counts=True)
+            cols = [(int(c), int(m)) for c, m in zip(v, cnt) if int(c) not in tkeys]
+            c, _ = min(cols, key=lambda t: t[1])
+            img[img == c] = min((int(o) for o in v if int(o) != c), key=lambda o: dist(o, c))
+            blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
+            blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
+            sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
     pal_list = []
     for P in pals:
         P = sorted(P - set(tkeys))
         pal_list.append([-1] + P + [-1] * (free - len(P)) + list(reversed(tkeys)))
     track_entry = [15 - i for i in range(6)]                  # the same in every palette
-    tiles, tidx = [], {}
+    tiles, tidx = [tuple([0] * 16)], {tuple([0] * 16): 0}   # (tile 0 is the blank one: the ROM knows a sky tile by it)
     def tile(block, p):
         lut = {v: pal_list[p].index(v) for v in np.unique(block).tolist() if v >= 0}; lut[-1] = 0
         w = tuple(planar(block.tolist(), lut))

@@ -86,7 +86,7 @@ extern u32 hiscore;
 enum { P_NONE, P_SCORE, P_CENTER, P_CLOCK, P_GHOSTS, P_BATLBL, P_BAR, P_TK, P_SPEED, P_PROG };
 static const u8 P_R0[] = { 0, 1, 0, 1, 1, 2, 2, 2, 2, 2 }, P_R1[] = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 2 };
 static const u8 P_C0[] = { 0, 0, 12, 28, 34, 0, 8, 18, 31, 36 }, P_C1[] = { 0, 10, 28, 34, 40, 8, 17, 25, 36, 40 };
-static u8 jp, jr, jc;
+static u8 jp, jr, jc, jc0, jc1;   /* (jc0, jc1: the job's columns, the part's own or fewer) */
 #define TILES_A_FRAME 3
 
 static void items_for(u8 p) {
@@ -121,11 +121,12 @@ static void job_step(void) {
   nit = 0; items_for(jp);
   for (u8 k = 0; k < TILES_A_FRAME; k++) {
     put_rowk(jr, jc, jc + 1, 1); jc++;
-    if (jc >= P_C1[jp]) { jc = P_C0[jp]; if (++jr > P_R1[jp]) { jp = P_NONE; break; } }
+    if (jc >= jc1) { jc = jc0; if (++jr > P_R1[jp]) { jp = P_NONE; break; } }
   }
   nit = 0;
 }
-static void job(u8 p) { jp = p; jr = P_R0[p]; jc = P_C0[p]; job_step(); }
+static void jobc(u8 p, u8 c0, u8 c1) { jp = p; jr = P_R0[p]; jc = jc0 = c0; jc1 = c1; job_step(); }
+static void job(u8 p) { jobc(p, P_C0[p], P_C1[p]); }
 
 /* the HUD's BAT rows and palette, everything to be drawn */
 void hud_init(void) {
@@ -147,6 +148,7 @@ void hud_init(void) {
 void hud_step(void) {
   if (!S.tut) for (u8 i = 0; i < 5 && i + 1 < S.lives; i++) spr_put(SP_LIFE, 36 + i * 9, 0, SA_FRONT);   /* lives after 1UP */
   spr_put(SP_TICKET, 140, 232, SA_FRONT);
+  if (!(frame & 1)) return;   /* (the HUD's tiles on odd frames: the flashlight's work takes the others) */
   if (jp) { job_step(); return; }
   if (S.tut) {
     if (o_tut != S.tut_i * 2 + S.tut_ok) {   /* (between the tutorial's steps: drawn at once) */
@@ -165,7 +167,7 @@ void hud_step(void) {
     if (o_center != cen || (cen && o_hi != hi)) { o_center = cen; o_hi = hi; job(P_CENTER); return; }
     if (!S.bonus) {
       u16 sec = S.tplay / 60;
-      u16 par = ST_PAR[S.stage]; if (S.gm == 1) par = (u16)((u32)par * 160 / 145);
+      u16 par = S.par;
       u8 over = sec >= par;
       if (o_sec != sec || o_over != over) { o_sec = sec; o_over = over; job(P_CLOCK); return; }
     }
@@ -179,7 +181,10 @@ void hud_step(void) {
   if (o_low != low) { o_low = low; job(P_BATLBL); return; }
   u16 bw = (mulu8((u8)(S.bat >> 7), 154) + 256) >> 9;   /* bat (8.8) × 0.6 px */
   u8 bc = S.bat > (50 << 8) ? HC_H : S.bat > (20 << 8) ? HC_M : HC_P;
-  if (o_bat != bw || o_batc != bc) { o_bat = bw; o_batc = bc; job(P_BAR); return; }
+  if (o_bat != bw || o_batc != bc) {   /* (only the tiles between the old and the new end, when only the length moved) */
+    u8 c0 = P_C0[P_BAR], c1 = P_C1[P_BAR];
+    if (o_batc == bc && o_bat != 0xFFFF) { u8 x0 = (u8)(65 + (o_bat < bw ? o_bat : bw)) >> 3, x1 = (u8)((65 + (o_bat > bw ? o_bat : bw)) >> 3) + 1; if (x0 > c0) c0 = x0; if (x1 < c1) c1 = x1; }
+    o_bat = bw; o_batc = bc; jobc(P_BAR, c0, c1); return; }
   { u8 mx = !S.tut && !S.bonus ? (u8)LV(LH_TKMAX) : 0, all = mx && S.tickets >= mx;
     u16 tkf = S.tk_on && frame >= S.tk_f ? frame - S.tk_f : 999;
     u8 st = all ? (tkf < 60 && ((tkf >> 2) & 1) ? 2 : 1) : 0;

@@ -15,6 +15,6 @@ m.onMark = (v) => { if (v === 1) cur = { frame, cnt: {}, tot: 0 }; else if (v ==
 const ex = m.exec.bind(m);
 m.exec = function () { const pc = this.cpu.pc, c0 = this.cyc; ex(); if (cur) { let k = name(pc, this.mpr[4]); if (k === '?' && process.env.Q) k = '?' + this.mpr[4] + ':' + (pc >> 8).toString(16); const d = this.cyc - c0; cur.cnt[k] = (cur.cnt[k] || 0) + d; cur.tot += d; } };
 for (; frame < n; frame++) { m.runFrame(); m.takeSamples(); }
-(process.env.MED ? (s => s.slice(s.length >> 1, (s.length >> 1) + top))(passes.slice(5).sort((a, b) => b.tot - a.tot)) : passes.slice(5).sort((a, b) => b.tot - a.tot).slice(0, top)).forEach((p) => {
+(process.env.SEQ ? passes.filter((p) => p.frame >= +process.env.SEQ.split('-')[0] && p.frame < +process.env.SEQ.split('-')[1]) : process.env.MED ? (s => s.slice(s.length >> 1, (s.length >> 1) + top))(passes.slice(5).sort((a, b) => b.tot - a.tot)) : passes.slice(5).sort((a, b) => b.tot - a.tot).slice(0, top)).forEach((p) => {
   console.log('frame', p.frame, 'total', p.tot, Object.entries(p.cnt).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.NF || 8)).map(([k, v]) => k + ' ' + v).join(', '));
 });

@@ -74,9 +74,21 @@ State S NOZP;
 Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
+u8 bm_pals; u16 bm_tile0; u16 bm_vce[8 * 16] NOZP; u8 bm_dirty;   /* the flashlight's (beam.c) */
+void beam_init(void); void beam_step(void);
+/* the flashlight's lit palettes to the VCE (at the top of the frame, in the blank) */
+static void beam_pals(void) {
+  if (!bm_dirty) return;
+  bm_dirty = 0; u16 n = (u16)bm_pals * 32; const u16 *v = bm_vce;
+  __asm__ volatile("sei");
+  VCE_ALO = (u8)(bm_pals << 4); VCE_AHI = 0;
+  for (u16 i = 0; i < n; i++) { u16 c = *v++; VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
+  __asm__ volatile("cli");
+}
 s16 gspd; u16 cap_mul;
 u32 hiscore = 50000;
-const u8 *lvx;
+const u8 *lvx, *lvr, *lvs;
+_Static_assert(LVL_RAM <= LVL_MAX, "lvl too small for packall's LVL_RAM");
 extern u16 hud_t0;
 void play_start(u8 fresh); void play_step(void); extern u8 play_result;
 void view_draw(void); void hud_init(void); void hud_step(void);
@@ -94,15 +106,18 @@ static void stage_load(u8 n) {
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
   cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
   lvx = (const u8 *)ld->lvx;
-  rom_to_vce(w->pal_b, w->pal_o, 480, 0);
+  lvr = LV(LH_ORAILS) < ld->lvl_len ? lvl : lvx; lvs = LV(LH_OSEGS) < ld->lvl_len ? lvl : lvx;
+  rom_to_vce(w->pal_b, w->pal_o, 480, 0); bm_pals = w->pals;
   rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   lvl_speeds(S.round, S.gm == 1);
   far(3, play_start1);
   bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
   hud_t0 = bg_tiles_end();
-  spr_init(hud_t0 + 120);
+  bm_tile0 = hud_t0 + 120;
+  spr_init(hud_t0 + 122);
   far(5, hud_init);
+  far(12, beam_init);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
 }
 
@@ -148,6 +163,7 @@ int main(void) {
   stage_load(STAGE0);
   for (;;) {
     PROF = 1;
+    beam_pals();
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
     far(3, play_step);
     if (play_result == 1) {   /* the station: the next stage */
@@ -158,6 +174,7 @@ int main(void) {
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     camx = (u16)(cx + XOFF); camy = (u16)cy;
     bg_update((u16)(cx + XOFF), (u16)cy);
+    far(12, beam_step);
 #ifndef BGTEST
     far(4, view_draw);
     far(5, hud_step);

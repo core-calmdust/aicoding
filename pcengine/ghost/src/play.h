@@ -72,6 +72,7 @@ typedef struct {
   u8 gotg[16];           /* the stage's ghosts caught once (bits) */
   u8 cog_q, shell_q; u8 cog_qt, shell_qt;
   u16 rng;
+  u16 par;   /* this ride's par in seconds (game.js par(): the stage's × CRUISE / the cruise of EASY or the round) */
 } State;
 extern State S;
 extern Cart C;

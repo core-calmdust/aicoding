@@ -12,3 +12,26 @@ o.append('static const u8 ATN[65] TABSEC = {' + ','.join(str(min(255, round(math
 # asin(i / 64) in 8.8 byte-turns, i = 0..64
 o.append('static const u16 ASN[65] TABSEC = {' + ','.join(str(round(math.asin(i / 64) / (2 * math.pi) * 65536)) for i in range(65)) + '};')
 open(os.path.join(B, 'tab.h'), 'w').write('\n'.join(o) + '\n')
+# cot(φ) for φ = i / 4 byte-turns (i = 0 .. 256), 8.8, capped at 0xFFFF (beam.c)
+open(os.path.join(B, 'cot.inc'), 'w').write(','.join(str(min(65535, round(256 / math.tan(i / 1024 * 2 * math.pi)))) if i else '65535' for i in range(257)) + '\n')
+open(os.path.join(B, 'sqr.inc'), 'w').write(','.join(str(i * i) for i in range(256)) + '\n')
+open(os.path.join(B, 'sqt.inc'), 'w').write(','.join(str(min(255, round(math.sqrt(i * 128 + 64)))) for i in range(177)) + '\n')
+# the flashlight's lit channels (beam2.c): [warm][dip?][level][B R G][c] = c + (7 - c) · L / 7 · α (screen), α .30 / .55,
+# × 14/16 in a dip; the light 'l' / 'D' (a weak cell: 'n' / 'm') as B R G of 0..7
+LT = {0: [(4, 7, 7), (7, 7, 7)], 1: [(1, 7, 4), (2, 7, 6)]}
+bl = []
+for warm in (0, 1):
+    for dip in (0, 1):
+        m = 14 if dip else 16
+        for lv, a in ((0, 5), (1, 9)):
+            a16 = (a * m + 8) >> 4
+            for ch in range(3):
+                L = LT[warm][lv][ch]
+                bl += [c + ((7 - c) * L * a16 + 56) // 112 for c in range(8)]
+open(os.path.join(B, 'blut.inc'), 'w').write(','.join(map(str, bl)) + '\n')
+# beamr.s: i² (low, high bytes) and √(128 i + 64)
+with open(os.path.join(B, 'beamt.inc'), 'w') as f:
+    f.write('SQ_LO:\n' + ''.join('  .byte ' + ','.join(str((i * i) & 255) for i in range(j, j + 16)) + '\n' for j in range(0, 256, 16)))
+    f.write('SQ_HI:\n' + ''.join('  .byte ' + ','.join(str((i * i) >> 8) for i in range(j, j + 16)) + '\n' for j in range(0, 256, 16)))
+    f.write('SQRT_T:\n' + ''.join('  .byte ' + ','.join(str(min(255, round(math.sqrt(i * 128 + 64)))) for i in range(j, min(j + 16, 256))) + '\n' for j in range(0, 256, 16)))
+

@@ -10,3 +10,6 @@ extern u8 bg_trk_bank, bg_map_bank; extern u16 bg_map_ofs; extern u8 wt_bank;
 void bg_init(u16 camx, u16 camy);
 void bg_update(u16 camx, u16 camy);
 u16 bg_tiles_end(void);    /* the first tile after the column slots */
+/* for the flashlight (beam.c): the columns in VRAM, their slots, the bare-sky rows, the column streamed last */
+extern s16 colL, colR; extern u8 slL; extern u16 colbase[NCOL]; extern u8 bg_sky[NCOL][5]; extern const u8 SKYBIT[8]; extern s16 bg_newcol, bg_newcol2;
+

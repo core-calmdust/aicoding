@@ -15,7 +15,7 @@ u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 b
 
 u8 bg_rows; s16 bg_gy; u16 bg_H;
 u8 bg_rtop, bg_blank_top;          /* rows above bg_rtop are blank sky everywhere (the blank tile 255; no slots) */
-static s16 colL, colR;             /* the world columns in VRAM */
+s16 colL, colR;             /* the world columns in VRAM */
 
 /* ---- the overlay (draw.s writes it, fast.s reads it) ---- */
 #define OVH 256
@@ -172,10 +172,13 @@ static void exec_recipe(const u8 *p) {
 }
 
 /* ---- streaming ---- */
-static u8 slL;                         /* the slot of column colL */
+u8 slL;                                /* the slot of column colL */
+u8 bg_sky[NCOL][5] NOZP;               /* per slot column: its bare-sky rows (bit r & 7 of byte r >> 3, MSB first) */
+const u8 SKYBIT[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
+s16 bg_newcol = -1, bg_newcol2 = -1;    /* the columns whose BAT was written since beam.c last took them */
 /* (not inlined: the compiler would otherwise fold the slot's arithmetic into the array indexing as multiplications) */
 static __attribute__((noinline)) u8 slot_of(s16 c) { u8 s = (u8)(c - colL) + slL; return s >= NCOL ? s - NCOL : s; }
-static u16 colbase[NCOL] NOZP;         /* each column slot's first tile (row bg_rtop's) */
+u16 colbase[NCOL] NOZP;         /* each column slot's first tile (row bg_rtop's) */
 static u8 ovr0;                        /* the first world row the track can reach (the overlay's row 0 is ovr0 · 8) */
 static u8 ovlim;                       /* the overlay's rows */
 
@@ -229,6 +232,14 @@ static void col_step(void) {
   /* the tiles, down the column's slots (consecutive), CHUNK rows a step, then the BAT */
   u8 r0 = job_r, r1 = r0 + CHUNK;
   if (r1 > bg_rows) r1 = bg_rows;
+  /* (which of them are bare sky: the blank world tile, no track: the flashlight lights those with its own tiles) */
+  { u8 *e = bg_sky[sc];
+    if (r0 == bg_rtop) for (u8 i = 0; i < 5; i++) e[i] = 0;
+    for (u8 r = r0; r < r1; r++) {
+      if (mcol[r] & 0x07FF) continue;
+      if (r >= ovr0) { u8 g = r - ovr0; if (gpm[g] || rowhit[g]) continue; }
+      e[r >> 3] |= SKYBIT[r & 7];
+    } }
   vaddr((colbase[sc] + r0 - bg_rtop) << 4);
   cl_r = r0; cl_end = r1; cl_ovr0 = ovr0;
   cells();
@@ -237,6 +248,7 @@ static void col_step(void) {
   vaddr((u16)c & 63);
   for (u8 r = bg_rtop; r; r--) vw(0x00FF);
   cl_base = colbase[sc]; cl_r = bg_rtop; cl_end = bg_rows; bat_col();
+  bg_newcol2 = bg_newcol; bg_newcol = c;          /* (the flashlight lights it again) */
   vinc(0);
   job_step = JOB_NONE;
 }
