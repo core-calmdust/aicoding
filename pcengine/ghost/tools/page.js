@@ -15,7 +15,12 @@ async function open() {
     if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
     if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(p);
-    if (p.endsWith(path.join('ghost', 'game.js'))) body = Buffer.from(body.toString().replace('const THEMES = {', 'window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation; window.GhostSceneryH = () => ({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL });\nconst THEMES = window.GhostTHEMES = {'));
+    if (p.endsWith(path.join('ghost', 'game.js'))) {
+      // (the helpers scenery.js is given: the same object literal the game passes it, taken from its source)
+      const src = body.toString(), hm = src.match(/window\.GhostScenery\((\{[^}]*\})\)/);
+      if (!hm) throw new Error('game.js: the GhostScenery(...) call not found');
+      body = Buffer.from(src.replace('const THEMES = {', `window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation; window.GhostSceneryH = () => (${hm[1]});\nconst THEMES = window.GhostTHEMES = {`));
+    }
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
   });
   const pg = await ctx.newPage();

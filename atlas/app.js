@@ -1806,6 +1806,7 @@
   const kKey = (id, v) => KMAP[id] ? KMAP[id][v] : v;
   let kindsP = null;
   const kindsLoad = () => kindsP || (kindsP = new Promise(res => { if (window.AtlasKinds) return res(); const sc = document.createElement('script'); sc.src = 'kindart.js?v=3'; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); }));
+  const HOWL = { ja: 'あそびかた', en: 'How to play', zh: '玩法', 'zh-TW': '玩法', ko: '하는 법', es: 'Cómo jugar', fr: 'Comment jouer', pt: 'Como jogar', de: 'So spielst du', ru: 'Как играть', tr: 'Nasıl oynanır', id: 'Cara bermain', hi: 'कैसे खेलें', ar: 'طريقة اللعب' };   // (the 「あそびかた」 chip, ad.howTo)
   const KDICE = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="6" fill="#fff" stroke="#b9ab92" stroke-width="2"/><g fill="#9a8c74"><circle cx="11" cy="11" r="2.3"/><circle cx="21" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="11" cy="21" r="2.3"/><circle cx="21" cy="21" r="2.3"/></g></svg>';   // (a 種目 drawn at random: online レート戦, ad.olKind)
   // the card follows a length / rule the game's own picker chose (CTX.setSize): the selects take the value (a new rule: its own 長さ
   // choices first) and their dressing repaints — the toggle row by hand, the pickers by their change listener
@@ -1986,7 +1987,8 @@
     }
     // a game's own how-to card (adapter.howTo — モグラ 2026-12-16 ユーザー「最初に出る説明を再度出すには」「書斎とか選べるところの右側にでも」):
     // a chip beside the place chip while its card is up
-    { const hb = $('bvHowBtn'); if (hb) { const on = !!(ad && ad.howTo); hb.hidden = !on; if (on) { $('bvHowLb').textContent = ad.howTo.label(lang); hb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} ad.howTo.open(lang); }; } } }
+    // (2026-12-16 ユーザー「あそびかた：他のゲームで開始時に表示が出るものは付けてください」: every game whose first turn shows a how-to card — the label is the common one unless the game names it)
+    { const hb = $('bvHowBtn'); if (hb) { const on = !!(ad && ad.howTo); hb.hidden = !on; if (on) { $('bvHowLb').textContent = ad.howTo.label ? ad.howTo.label(lang) : HOWL[lang] || HOWL.en; hb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} ad.howTo.open(lang, t); }; } } }
     if ($('bvRules')) $('bvRules').onclick = ad && ad.ext ? () => (ad.lsList ? lessonSheet(g, 'rules') : ad.ext('rules', { lang })) : startRules;   // (a game played on its own page — 麻雀 riichi, adapter.ext: its rules course there)
     if ($('bvVar') && ad && ad.variants) varBind(g, ad);   // (a game without variants: a #bvVar still in the page is the card sliding out — 2026-11-13, phones: shogi → its neighbour broke the card)
     // (テーブルホッケー's rating row stays above 点数: 種目 → 相手 → 時間 in every tab, 2026-12-05 — it was moved under the size row)

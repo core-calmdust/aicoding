@@ -113,11 +113,33 @@ void marks_init(void) {
   const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS); for (u8 i = 0; i < n && i < MAXMK; i++) cp_y[i] = rb(cp[i], -999);
   const LGap *g = GAPS; n = (u8)LV(LH_NGAPS); for (u8 i = 0; i < n && i < MAXMK; i++, g++) gp_y[i] = rb((s16)g->x - 6, -999);
 }
+static u8 dash_ph = 255;   /* the BIG JUMP bulbs' phase in the VCE */
+/* (the VCE: no interrupt between the address and the words, as the raster interrupt writes it too) */
+#define VCE_A(a) do { VCE_ALO = (u8)(a); VCE_AHI = (u8)((a) >> 8); } while (0)
+static void vce_w(u16 c) { VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
 void marks_draw(void) {
   { const LGap *g = GAPS; u8 n = (u8)LV(LH_NGAPS);
     for (u8 i = 0; i < n && i < MAXMK; i++, g++) {
       s16 x = (s16)g->x - 6 - cx; if (x < -10 || x > 330 || gp_y[i] == 0x7FFF) continue;
       spr_put((frame & 31) < 16 ? SP_LAMP1 : SP_LAMP0, x - 1, gp_y[i] - cy + PY - 30, SA_FRONT);
+    } }
+  /* the BIG JUMP signs (drawWorld L.dashes): the board and its posts, the lit one of its three chevrons (every 8 frames)
+     over it; its bulbs, each 5th lit running every 4 frames, by the colours of their palette (tools/sprites.py). Its glow
+     is left out */
+  { const s16 *sg = DASHES; u8 n = (u8)LV(LH_NDASH);
+    for (u8 i = 0; i < n; i++, sg += 2) {
+      s16 x = sg[0] - cx; if (x < -50 || x > 370) continue;
+      s16 y = sg[1] - cy + PY;
+      u8 ph = (u8)(frame >> 2) % 5;                     /* (bulb i lit when (ph + i) % 5 == 0: entry DASH_BULB + i % 5) */
+      if (ph != dash_ph) {
+        dash_ph = ph; u8 lit = (u8)(5 - ph) % 5;
+        __asm__ volatile("sei"); VCE_A(256 + (DASH_PAL << 4) + DASH_BULB);
+        for (u8 k = 0; k < 5; k++) vce_w(k == lit ? DASH_ON : DASH_OFF);
+        __asm__ volatile("cli");
+      }
+      spr_put(SP_DASHCHEV, x - 28 + (s16)(((u8)(frame >> 3) % 3) * 7), y - 45, SA_FRONT);
+      spr_put(SP_DASH, x - 36, y - 60, SA_FRONT);
+      spr_put(SP_DASHPOST, x - 24, y - 29, SA_FRONT);
     } }
   { const s16 *sg = SIGNS; u8 n = (u8)LV(LH_NSIGNS);
     for (u8 i = 0; i < n; i++, sg += 2) { s16 x = sg[0] - cx; if (x < -30 || x > 350) continue; spr_put(SP_SIGN, x - 13, sg[1] - cy + PY - 47, SA_FRONT); } }

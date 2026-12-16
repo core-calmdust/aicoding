@@ -38,7 +38,7 @@ class Arrange {
     this.bind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
-    this.ae = new window.StudioAutoEdit(app); this.ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this.ak = k; } catch (e) {}
+    this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this._ak = k; } catch (e) {}
     this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },
@@ -62,16 +62,18 @@ class Arrange {
     s.onchange = () => this.setAk(s.value || null);
     s.onpointerdown = e => e.stopPropagation(); return s;
   }
-  setAk(k) { this.ak = CS.AUTO[k] ? k : null; try { localStorage.setItem('chipstudio-arrauto', this.ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
+  // the line shown on the tracks: the one picked, where the hardware has it (the pan only on stereo hardware)
+  get ak() { const k = this._ak; return k && (k !== 'pan' || CS.HW[CS.hwOf(this.app.P)].stereo) ? k : null; }
+  setAk(k) { this._ak = CS.AUTO[k] ? k : null; try { localStorage.setItem('chipstudio-arrauto', this._ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
   pickerUI() {
-    const s = this.akSel; if (!s) return; const lang = T.lang();
-    if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
+    const s = this.akSel; if (!s) return; const st = CS.HW[CS.hwOf(this.app.P)].stereo, lang = T.lang() + (st ? '|st' : '');
+    if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS.filter(k => k !== 'pan' || st)]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
     s.value = this.ak || ''; s.className = 'arrauto' + (this.ak ? ' on lm-' + this.ak : ''); s.hidden = this.mini;
     s.title = T('arrAutoH') + (this.ak ? '\n\n' + T('lane' + this.ak[0].toUpperCase() + this.ak.slice(1) + 'H') + '\n' + T('laneEditH') : '');
   }
   // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time
   rowV(r) {
-    const ch = this.rows()[r]; if (!ch || !this.ak) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
+    const ch = this.rows()[r]; if (!ch || !this.ak || !CS.autoFits(this.ak, ch.id)) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
     return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4));
   }
   // the line under (x, y) when the tracks show automation and the rows are tall enough to edit it: [view, near it]
