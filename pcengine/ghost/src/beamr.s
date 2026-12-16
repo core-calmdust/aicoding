@@ -403,9 +403,10 @@ lo_tmp: .zero 1
 
 ; ---- the diff of one row (beam.c): the columns [bd_ca, bd_cb) whose level changes from the old spans (o: rim
 ; [oa1, ob1), core [oa2, ob2)) to the new ones (n), and those equal to ncr / ncr2 (a column the background wrote again).
-; Out: bd_n entries of bd_c (column) and bd_l (its new level 0 / 1 / 2).
+; Out: bd_n entries of bd_c (column) and bd_l (its new level 0 / 1 / 2). The dark attic's windows (dark.c): two more
+; rim spans, old [wo0, wo1) [wo2, wo3) and new (bd_wn), each at least level 1.
 .section .bss,"aw",@nobits
-.global bd_ca, bd_cb, bd_o, bd_nn, bd_ncr, bd_ncr2, bd_n, bd_c, bd_l
+.global bd_ca, bd_cb, bd_o, bd_nn, bd_ncr, bd_ncr2, bd_n, bd_c, bd_l, bd_wo, bd_wn, bd_sg, bd_wx
 bd_ca: .zero 1
 bd_cb: .zero 1
 bd_o: .zero 4          ; oa1 ob1 oa2 ob2
@@ -413,8 +414,12 @@ bd_nn: .zero 4         ; na1 nb1 na2 nb2
 bd_ncr: .zero 1
 bd_ncr2: .zero 1
 bd_n: .zero 1
-bd_c: .zero 64
-bd_l: .zero 64
+bd_wo: .zero 4
+bd_wn: .zero 4
+bd_sg: .zero 6         ; (beam.c beam_tiles: the column runs of a row to look at)
+bd_wx: .zero 4         ; (… and the attic's windows near the screen)
+bd_c: .zero 48
+bd_l: .zero 48
 bd_t: .zero 1
 .section .rom_bank12,"ax",@progbits
 .global beam_diff
@@ -423,7 +428,9 @@ beam_diff:
   ldx bd_ca
 .Ld_loop:
   cpx bd_cb
-  bcs .Ld_done
+  bcc .Ld_go
+  jmp .Ld_done
+.Ld_go:
   lda #0
   cpx bd_o
   bcc .Ld_o
@@ -436,6 +443,20 @@ beam_diff:
   bcs .Ld_o
   lda #2
 .Ld_o:
+  cmp #0
+  bne .Ld_o9
+  cpx bd_wo
+  bcc .Ld_o1
+  cpx bd_wo+1
+  bcc .Ld_o8
+.Ld_o1:
+  cpx bd_wo+2
+  bcc .Ld_o9
+  cpx bd_wo+3
+  bcs .Ld_o9
+.Ld_o8:
+  lda #1
+.Ld_o9:
   sta bd_t
   lda #0
   cpx bd_nn
@@ -449,6 +470,20 @@ beam_diff:
   bcs .Ld_n
   lda #2
 .Ld_n:
+  cmp #0
+  bne .Ld_n9
+  cpx bd_wn
+  bcc .Ld_n1
+  cpx bd_wn+1
+  bcc .Ld_n8
+.Ld_n1:
+  cpx bd_wn+2
+  bcc .Ld_n9
+  cpx bd_wn+3
+  bcs .Ld_n9
+.Ld_n8:
+  lda #1
+.Ld_n9:
   cmp bd_t
   bne .Ld_put
   cpx bd_ncr
@@ -460,11 +495,11 @@ beam_diff:
   txa
   sta bd_c,y
   iny
-  cpy #64
+  cpy #48
   bcs .Ld_done
 .Ld_next:
   inx
-  bra .Ld_loop
+  jmp .Ld_loop
 .Ld_done:
   sty bd_n
   rts

@@ -26,7 +26,8 @@ static void pal_step(void) {   /* one of the 2P lit palettes into bm_vce; all ma
   const u16 *b = base_pal + p * 16; u16 *o = bm_vce + pal_job * 16;
   const u8 *LB = lut[lv][0], *LR = lut[lv][1], *LG = lut[lv][2];
   o[0] = 0;
-  for (u8 i = 1; i < 16; i++) { u16 c = b[i]; o[i] = (u16)LB[c & 7] | ((u16)LR[(c >> 3) & 7] << 3) | ((u16)LG[(c >> 6) & 7] << 6); }
+  if (!lv && (LV(LH_FLAGS) & 1)) for (u8 i = 1; i < 16; i++) o[i] = b[i];   /* (the dark stages: the rim is the world unlit, dark.c) */
+  else for (u8 i = 1; i < 16; i++) { u16 c = b[i]; o[i] = (u16)LB[c & 7] | ((u16)LR[(c >> 3) & 7] << 3) | ((u16)LG[(c >> 6) & 7] << 6); }
   if (++pal_job >= 2 * P) { pal_job = 255; bm_dirty = 1; }
 }
 

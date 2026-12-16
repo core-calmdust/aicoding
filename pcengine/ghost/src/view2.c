@@ -132,7 +132,7 @@ static void draw_shot(Shot *b) {
 
 /* ---------------- the track's marks (game.js drawWorld: gap lamps, signs, checkpoints) ---------------- */
 #define MAXMK 24
-static s16 cp_y[MAXMK] NOZP, gp_y[MAXMK] NOZP;   /* the top rail's height at each (looked up once a stage) */
+s16 cp_y[MAXMK] NOZP, gp_y[MAXMK] NOZP;   /* the top rail's height at each (looked up once a stage) */
 void marks_init(void) {
   const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS); for (u8 i = 0; i < n && i < MAXMK; i++) cp_y[i] = rb(cp[i], -999);
   const LGap *g = GAPS; n = (u8)LV(LH_NGAPS); for (u8 i = 0; i < n && i < MAXMK; i++, g++) gp_y[i] = rb((s16)g->x - 6, -999);
