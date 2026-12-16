@@ -4,6 +4,7 @@
 ; Every routine is called with JSL and returns with RTL, in 16-bit A and X unless it says otherwise.
 .include "macros.inc"
 .include "vars.inc"
+.include "snd.inc"
 .export Reset, NmiVec, IrqVec, EmptyVec
 
 .segment "CODE"
@@ -29,3 +30,4 @@
 .include "manor.s"
 .include "enemy.s"
 .include "story.s"
+.include "snd.s"

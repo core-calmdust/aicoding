@@ -100,7 +100,7 @@ FastReset:
   jsl OamClear
   jsl OamUpload
   ; the sound CPU and the game
-  jsl SpcBoot
+  jsl SndBoot
   lda #$1234
   sta rng
   lda #$5678
@@ -145,7 +145,8 @@ WaitFrame:
   lda #1
   sta frame_ready
   lda nmi_count
-@w: cmp nmi_count
+@w: jsl SndPump               ; (the sound CPU's asks go out while the frame waits)
+  cmp nmi_count
   beq @w
   lda hd_set
   eor #HDMA_SZ

@@ -146,3 +146,13 @@ PAD_B = $8000
   plp
 .endif
 .endmacro
+
+; sound (src/snd.s): an effect or a song by its name in build/snd.inc (16-bit A; A is changed)
+.macro SFX n
+  lda #n
+  jsl SndSfx
+.endmacro
+.macro MUS n
+  lda #n
+  jsl SndPlay
+.endmacro

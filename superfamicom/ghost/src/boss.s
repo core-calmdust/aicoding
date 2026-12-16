@@ -396,6 +396,7 @@ BossStep:
   bpl :+
   jmp @loop
 : stz bo_wait
+  MUS MUS_BOSS               ; (after a miss: the cart past bossX again)
 : inc bo_t
   lda bo_hit
   beq :+
@@ -452,11 +453,17 @@ BossStep:
 @r2: rtl
 @dead:
   inc bo_t2
-  jsr ShotsStep              ; (the battery still comes down)
+  lda bo_t2                  ; (bossDie: 2.5 s later the stage's music again)
+  cmp #150
+  bne :+
+  jsl SndStage
+: jsr ShotsStep              ; (the battery still comes down)
   rtl
 
 BossStart:
   .a16
+  MUS MUS_BOSS               ; (bossStart: Chip.stop(); Chip.play('boss'); Chip.sfx('roar'))
+  SFX SFX_ROAR
   stz bo_st
   stz bo_t
   stz bo_t2
@@ -700,6 +707,8 @@ MulF2:
 BossDie:
   .a16
   .i16
+  jsl SndStop
+  SFX SFX_BOSSDIE
   lda #B_DEAD
   sta bo_on
   stz bo_t2
@@ -931,6 +940,7 @@ RingStep:
   cmp #145-26
   bne @nw
 @wind:
+  SFX SFX_HAT
   jsr PathStart              ; (the cart's ride from now, made over the wind-up's frames)
   lda #26
   sta bo_wind
@@ -971,6 +981,7 @@ RingStep:
   jsr PopClear
   bcc :+
   stz bo_pend
+  SFX SFX_CAPE
   jsr RingPops
 : ; the hat comes up after 190 frames (150 when fast; 30 more while the popcorn waits)
   ldx #190
@@ -988,6 +999,7 @@ RingStep:
   sta bo_st
   stz bo_t
   stz bo_pend
+  SFX SFX_HAT
 : rts
 @open:
   ; ---- hat up: his face is the weak point ----
@@ -1009,6 +1021,7 @@ RingStep:
   sta bo_hp
   lda #4
   sta bo_hit
+  jsl SndHit6
   lda frame
   and #3
   bne @dark
@@ -1224,6 +1237,7 @@ ClockStep:
   sta bo_hp
   lda #4
   sta bo_hit
+  jsl SndHit6
   lda frame
   and #3
   bne @dark
@@ -1257,7 +1271,11 @@ ClockStep:
   sbc #18
   sta bo_wy
   jmp BossDie
-: ; on the hour (250 frames, 200 when fast) it chimes: 2 cogs, 3 when fast
+: lda bo_t                   ; (the clock ticks every 60 frames of the swing)
+  ldy #60
+  ldx #SFX_TICK
+  jsl SndIfMod
+  ; on the hour (250 frames, 200 when fast) it chimes: 2 cogs, 3 when fast
   ldx #250
   lda bq2
   beq :+
@@ -1273,12 +1291,14 @@ ClockStep:
   clc
   adc bq2
   sta ck_cog
+  SFX SFX_HAT
 @r: rts
 @chime:
   ; the cuckoo bursts out (frames 10 …): "CUCKOO!" at 12, then the cogs one by one, each only when it can be met fairly
   lda bo_t
   cmp #12
   bne :+
+  SFX SFX_CAPE
   lda #50
   sta ck_tt
   lda bo_wx
@@ -1305,6 +1325,7 @@ ClockStep:
   bcc @end
   jsr CogLaunch
   bcs @end
+  SFX SFX_TOSS
   dec ck_cog
   lda bo_t
   sta ck_cogt
@@ -1586,6 +1607,7 @@ RingThrow:
   bcc :+
   jmp @n
 :
+  SFX SFX_TOSS
   lda #1
   sta sh_k,x
   lda bq4
@@ -2380,6 +2402,7 @@ ShotsStep:
   cmp #4
   bpl @nc
   stz sh_k,x
+  SFX SFX_BATTERY
   lda bat
   clc
   adc #35*256
@@ -2424,6 +2447,7 @@ ShotsStep:
   cmp #6
   bcc @cdk
   stz sh_k,x
+  SFX SFX_FIZZ
   phx
   sed
   clc
@@ -2582,6 +2606,7 @@ ShotsStep:
   cmp #8
   bcc @dk
   stz sh_k,x
+  SFX SFX_FIZZ
   phx
   lda #$0050
   sta t0
@@ -2658,6 +2683,7 @@ ShotsStep:
   sbc #4
   sta sh_y,x
   stz sh_yf,x
+  SFX SFX_BOING
   lda #$8000
   sta sh_lx,x
   lda #.loword(-1741)        ; −1.7

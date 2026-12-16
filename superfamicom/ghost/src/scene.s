@@ -651,8 +651,9 @@ SceneStep:
   jsr ScUpOnce
 @st:
   lda f:sc_t
-  bmi @in
-  lda f:sc_h+40
+  bpl :+
+  jmp @in
+: lda f:sc_h+40
   and #FL_CONT
   bne @pick
   ; GAME OVER: to its end, or A / START after t 60 (exit 3)
@@ -668,10 +669,17 @@ SceneStep:
   sta f:sc_exit
   rtl
 @pick:
-  ; the player: ← → picks, A / B / START takes it, Y says no; time out → no
+  lda f:sc_t                 ; (S.t % 60 === 1: Chip.sfx('tick'))
+  dec a
+  bmi :+
+  ldy #60
+  ldx #SFX_TICK
+  jsl SndIfMod
+: ; the player: ← → picks, A / B / START takes it, Y says no; time out → no
   lda in_new
   and #PAD_LEFT|PAD_RIGHT
   beq :+
+  SFX SFX_MOVE
   lda f:sc_cs
   eor #1
   sta f:sc_cs

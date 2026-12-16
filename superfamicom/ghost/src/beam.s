@@ -40,8 +40,28 @@ BatStep:
 : sta bat
   bne :+
   stz lit                    ; flat: no light
+  SFX SFX_DUD
+  rtl
+: lda f:lit_t                ; (the hum every 20 frames lit, and under 20 % the low warning every 40)
+  inc a
+  cmp #20
+  bcc :+
+  SFX SFX_HUM
+  lda #0
+: sta f:lit_t
+  lda bat
+  cmp #20*256
+  bcs :+
+  lda frame
+  ldx #40
+  jsr DivU8
+  cpx #0
+  bne :+
+  SFX SFX_LOW
 : rtl
 @off:
+  lda #0
+  sta f:lit_t
   lda bat
   cmp #25*256
   bcs :+
