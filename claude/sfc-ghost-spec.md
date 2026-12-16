@@ -153,7 +153,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - tools/rom.js places records first-fit over the data banks (the tally pushed a sequential pack past 124 banks; first
   fit packs it in 98). putBig's banks count as full, so a later record never lands on tile data.
 - Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
-  counter at the end of each frame to $7F8000.
+  counter at the end of each frame to $7FF000.
 
 ## 9c. CONTINUE? (src/scene.s, tools/scenecap.js, tools/extract-cont.js, tools/cont.js)
 
@@ -178,7 +178,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   one budget, what the frame shows first, then ahead; ScUpOnce's first three frames counted too, `c.up`). A tile that
   cannot be in VRAM in time keeps the frame before's look a frame longer (a sprite picture: all its pieces).
   `CT_STAT=1/3/4` print the NMI lines, the frames over, the late pictures.
-- Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7F9000+2n): every frame of the rise ends by line ~195.
+- Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7FE000+2n): every frame of the rise ends by line ~195.
 - The HUD centre's two faces (STAGE n / name, HI-SCORE / number) are drawn once into hc_cache and copied back on the
   3-second swap (~20 lines instead of ~120, which dropped a frame); face 1 is redrawn only when its number changes.
 

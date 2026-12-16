@@ -216,7 +216,8 @@ for (const k in SP.PAL) rom.sym('C_' + k, C.c15(...SP.PAL[k]));
 // the small things (tools/misc.js): sprite palettes 6-7, the 8×8 tiles (TL_<name> = tile in MISC_SM), the font's
 // maps (TXT_A/B/D: ASCII − 32 → tile, $FF none), the items' frames, the checkpoint's frames (pennant 0-21, plates 22-24)
 const MI = require('./misc');
-{ const M = MI.build(stellaPals); rom.sym('LIFE_PAL', M.small.lifePal);
+let smallNames;
+{ const M = MI.build(stellaPals); smallNames = M.small.names; rom.sym('LIFE_PAL', M.small.lifePal);
   rom.sym('MISC_PAL', rom.put(M.pal));
   rom.sym('MISC_SM', rom.put(Buffer.concat(M.small.tiles))); rom.sym('MISC_SMN', M.small.tiles.length);
   for (const n in M.small.names) rom.sym('TL_' + n.replace(/[^A-Za-z0-9]/g, c => '_' + c.charCodeAt(0)), M.small.names[n]);
@@ -245,6 +246,64 @@ rom.sym('TAB_SIN', rom.put(sn));
 { const e = Buffer.alloc(BM.NAIM * BM.NBAT * 6); for (let ai = 0; ai < BM.NAIM; ai++) for (let bl = 0; bl < BM.NBAT; bl++) { const a = BM.A0 + ai * BM.DA, bat = bl * 4, h = (10 + bat * 0.08) * Math.PI / 180, o = (ai * BM.NBAT + bl) * 6;
   e.writeInt8(Math.round(Math.cos(a - h) * 127), o); e.writeInt8(Math.round(Math.sin(a - h) * 127), o + 1); e.writeInt8(Math.round(Math.cos(a + h) * 127), o + 2); e.writeInt8(Math.round(Math.sin(a + h) * 127), o + 3); e.writeUInt16LE(Math.round(40 + bat * 0.9), o + 4); }
   rom.sym('TAB_EDGE', rom.put(e)); }
+// the bosses (tools/extract-boss.js → build/spr/boss-*.json, tools/bosspack.js; src/boss.s): per boss its pieces (128
+// bytes: the top two tiles, then the bottom two), its poses (n, then n × dx, dy, piece word, palette, cell), its palette (OBJ 5).
+// BOSS_TAB per boss 1-4 (16 bytes): pieces (24-bit), poses (24-bit: a table of 16-bit offsets into the same record),
+// palette (24-bit), text tiles (24-bit: the boss bar's 16, then the letters the font lacks), text info (24-bit: two
+// maps ASCII − 32 → tile − OT_SM ($FF none), 'p' then 'm', then the bar's name, the entrance pop and the fall pop, each
+// 0-terminated), the number of text tiles. The text tiles go to OBJ tiles 480-511 (palette 7: '0' 1, m 3, p 4, '1' 5).
+const BOSS_TXT = { ring: ['MR. MIDNIGHT', 'MR. MIDNIGHT!', 'BRAVO!'], clock: ['KING CUCKOO', 'KING CUCKOO!', "TIME'S UP!"],
+  storm: ['THUNDERHEAD', 'THUNDERHEAD!', 'CLEAR SKIES!'], manor: ['THE MANOR', 'THE MANOR AWAKES!', 'THE MANOR FALLS!'] };
+function bossText(k) {
+  const [name, intro, fall] = BOSS_TXT[k], I1 = MI.idx7('1'), IM = MI.idx7('m');
+  // the bar (game.js bossBar: '1' at x 8-111, rows 13-17; the fill 'm' from x 9, rows 14-16): an 8×8 tile per column
+  // from x 8, the fill over pixels [a, b) of it: a = 0, b = 0-8 (tiles 0-8) and a = 1, b = 2-8 (tiles 9-15)
+  const bar = (a, b) => MI.tile((x, y) => y > 4 ? 0 : y >= 1 && y <= 3 && x >= a && x < b ? IM : I1);
+  const tiles = []; for (let b = 0; b <= 8; b++) tiles.push(bar(0, b)); for (let b = 2; b <= 8; b++) tiles.push(bar(1, b));
+  const maps = Buffer.alloc(128, 0xFF), have = {};
+  const put = (s, m, set, ix) => { for (const ch of s) { if (ch === ' ') continue; const c = ch.charCodeAt(0) - 32;
+    if (maps[m * 64 + c] !== 0xFF) continue;
+    const n = smallNames['g' + set + ch]; if (n != null) { maps[m * 64 + c] = n; continue; }
+    const key = ix + ch; if (have[key] == null) { have[key] = 176 + tiles.length - 16; tiles.push(MI.glyph(ch, ix)); }
+    maps[m * 64 + c] = have[key]; } };
+  put(name + intro, 0, 'D', 4); put(fall, 1, 'A', 3);
+  if (tiles.length > 32) throw new Error('boss text tiles ' + tiles.length);
+  return { tiles: Buffer.concat(tiles), n: tiles.length, info: Buffer.concat([maps, Buffer.from(name + '\0' + intro + '\0' + fall + '\0', 'latin1')]) };
+}
+{ const BP = require('./bosspack'), palA = SP.packGroup(SP.load('ghosts')).palKeys[0], tab = Buffer.alloc(4 * 20);
+  ['ring', 'clock', 'storm', 'manor'].forEach((k, bi) => {
+    const fb = path.join(B, 'spr/boss-' + k + '.json'); if (!fs.existsSync(fb)) return;
+    const body = JSON.parse(fs.readFileSync(fb)), sm = JSON.parse(fs.readFileSync(path.join(B, 'spr/boss-' + k + '-sm.json')));
+    const rb = BP.pack(body, palA, { merge: BP.MERGE[k] }), rs = BP.pack(sm, palA, { merge: BP.MERGE[k], palB: rb.palB });
+    const nb = rb.pieces.length, keys = body.map(f => f.k).concat(sm.map(f => f.k));
+    const poses = keys.map((key, i) => { const ps = i < body.length ? [] : (rs.poses[key] || []).map(([x, y, p, pl]) => [x, y, p + nb, pl]);   // (the body's poses are drawn by cells, below)
+      // the cell (the body's 16×16 grid about the boss: a cell keeps showing its last piece while a new one loads; 255 none)
+      const b = Buffer.alloc(1 + ps.length * 6); b[0] = ps.length;
+      ps.forEach(([x, y, p, pl], j) => { const cell = i < body.length ? ((y + 112) >> 4) * 12 + ((x + 96) >> 4) : 255; if (i < body.length && (cell < 0 || cell > 254)) throw new Error('boss cell');
+        b.writeInt8(x, 1 + j * 6); b.writeInt8(y, 2 + j * 6); b.writeUInt16LE(p, 3 + j * 6); b[5 + j * 6] = pl; b[6 + j * 6] = cell; }); return b; });
+    const idx = Buffer.alloc(poses.length * 2); let o = idx.length; poses.forEach((b, i) => { idx.writeUInt16LE(o, i * 2); o += b.length; });
+    const pb = Buffer.alloc(32); rb.pal15B.forEach((c, j) => pb.writeUInt16LE(c, (j + 1) * 2));
+    w24(rom.put(Buffer.concat(rb.pieces.concat(rs.pieces)))).copy(tab, bi * 20);
+    w24(rom.put(Buffer.concat([idx].concat(poses)))).copy(tab, bi * 20 + 3);
+    w24(rom.put(pb)).copy(tab, bi * 20 + 6);
+    const tx = bossText(k); w24(rom.put(tx.tiles)).copy(tab, bi * 20 + 9); w24(rom.put(tx.info)).copy(tab, bi * 20 + 12); tab[bi * 20 + 15] = tx.n;
+    // the body by cells (boss.s draws it from a fixed list: each cell keeps its own VRAM slot while it shows a piece):
+    // the cells (16×16 places about the boss, one per palette part) sorted by x, their offsets from the box's top
+    // left (x0, y0), CUT[v] = the cells with dx < v (the screen's edges), then per body pose a word per cell: the piece
+    // (bit 15: palette A), $FFFF none
+    { const cells = new Map(); body.forEach(f => (rb.poses[f.k] || []).forEach(([x, y, p, pl]) => cells.set(x + ',' + y + ',' + pl, [x, y, pl])));
+      const cl = [...cells.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]), x0 = Math.min(...cl.map(c => c[0])), y0 = Math.min(...cl.map(c => c[1]));
+      if (cl.length > 64) throw new Error('boss cells ' + cl.length);
+      const hd = Buffer.alloc(6 + cl.length * 2 + 256); hd.writeUInt16LE(cl.length, 0); hd.writeInt16LE(x0, 2); hd.writeInt16LE(y0, 4);
+      cl.forEach(([x, y], i) => { hd[6 + i * 2] = x - x0; hd[7 + i * 2] = y - y0; if (x - x0 > 255 || y - y0 > 255) throw new Error('boss box'); });
+      for (let v = 0; v < 256; v++) hd[6 + cl.length * 2 + v] = cl.filter(c => c[0] - x0 < v).length;
+      const pt = Buffer.alloc(body.length * cl.length * 2, 0xFF), ix = new Map(cl.map((c, i) => [c.join(','), i]));
+      body.forEach((f, pi) => (rb.poses[f.k] || []).forEach(([x, y, p, pl]) => pt.writeUInt16LE(p | (pl ? 0 : 0x8000), (pi * cl.length + ix.get(x + ',' + y + ',' + pl)) * 2)));
+      w24(rom.put(Buffer.concat([hd, pt]))).copy(tab, bi * 20 + 16);
+      console.log('boss', k, 'cells', cl.length, 'box', x0, y0); }
+    console.log('boss', k, 'pieces', nb, '+', rs.pieces.length, 'poses', keys.length, 'max per pose', Math.max(...poses.map(b => b[0])));
+  });
+  rom.sym('BOSS_TAB', rom.put(tab)); }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
 { const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(16 * 2 * 3);

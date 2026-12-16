@@ -114,7 +114,7 @@ Zero: .word 0
 WaitFrame:
   AI16
 .ifdef VPROF
-  A8                          ; (a test build: the line the frame's work ended on, a ring of 256 at $7F8000)
+  A8                          ; (a test build: the line the frame's work ended on, a ring of 256 at $7FF000)
   lda $2137
   lda $213D
   xba
@@ -128,7 +128,7 @@ WaitFrame:
   asl
   tax
   pla
-  sta f:$7F8000,x
+  sta f:$7FF000,x
 .endif
   lda hd_set
   sta hd_show

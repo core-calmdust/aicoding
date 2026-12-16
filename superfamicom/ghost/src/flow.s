@@ -79,6 +79,14 @@ GameStart:
   jsr PopStep
   jsr FxStep
   VMARK 2
+.ifdef SLOW
+  ldx #SLOW
+: dex
+  bne :-
+.endif
+  VMARK 44
+  jsl BossUpload
+  VMARK 45
   jsl StageScroll
   VMARK 3
   jsl OamBegin
@@ -120,7 +128,10 @@ GameStart:
   bne :+
   jsr CpDraw
   jsr LampDraw
-: 
+: VMARK 40
+  jsl BossDraw
+  VMARK 41
+
 @hud: jsl HudUpdate
   VMARK 7
   jsl TallyPrio
@@ -129,11 +140,11 @@ GameStart:
   jsl CardTick
 .ifdef VPROF
   lda vq_bytes               ; (a test build: the frame's uploads)
-  sta f:$7F9030
+  sta f:$7FE030
   lda vq_n
-  sta f:$7F9032
+  sta f:$7FE032
   lda cg_n
-  sta f:$7F9034
+  sta f:$7FE034
 .endif
   inc frame
   jsl WaitFrame
@@ -310,9 +321,12 @@ StepPlay:
   jsr ItemStep
   jsl WaveStep
   jsl CamStep
-  jsl BossStep
   jsl GhostStep
+  VMARK 42
+  jsl BossStep
+  VMARK 43
   lda hit_flag
+  ora bo_kill
   beq :+
   lda #WHY_GHOST
   jmp Die

@@ -54,6 +54,8 @@ gl_k: .res 2
 gl_b: .res 2
 gl_f: .res 2
 gl_n: .res 2
+gl_mk: .res 2              ; GhostLoad: the kinds of this pass
+s_keep: .res 2             ; the pool's pieces the boss leaves alone (its popcorn's)
 ring_full: .res 8          ; per radius: the tile of its 4 full quadrants (0 = not used here)
 rs_n: .res 2
 rs_up: .res 2
@@ -67,6 +69,8 @@ rd_x0: .res 2
 hit_flag: .res 2           ; a ghost touched the cart this frame
 .segment "CODE"
 
+; per boss (st_flags bits 4-6): the ghost kinds it makes (bits as the stage's kinds mask: 1 sheet, 2 pop, …)
+BOSS_KEEP: .word 0, 2, 0, 0, 0
 ; per kind: capture time ×2 (frames), points (BCD), radius, half size
 K_CAP2: .word 28, 12, 40, 24, 20, 20, 12, 24, 16
 K_PTS: .word $200, $100, $300, $500, $300, $300, $800, $400, $300
@@ -89,8 +93,51 @@ GhostLoad:
   inx
   cpx #9*6*2
   bne @c
+  ldx #0
+@z: stz ring_full,x
+  stz rs_key,x
+  stz rs_key+8,x
+  inx
+  inx
+  cpx #8
+  bne @z
+  ; the kinds the stage's boss makes (its popcorn) first, with their capture rings: the boss takes the rest of the
+  ; pool once the stage's own ghosts are gone (s_keep, boss.s)
+  lda st_flags
+  lsr
+  lsr
+  lsr
+  lsr
+  and #7
+  asl
+  tax
   ldy #55
   lda [hdr],y
+  and f:BOSS_KEEP,x
+  sta gl_mk
+  jsr KindsLoad
+  lda s_next
+  sta s_keep
+  ldy #55
+  lda [hdr],y
+  sta gl_mk
+  jsr KindsLoad
+  ; ghosts off
+  ldx #0
+@g: stz g_st,x
+  inx
+  inx
+  cpx #MAXG*2
+  bne @g
+  stz wi
+  stz chain
+  rtl
+
+; KindsLoad: the six frames of each kind in gl_mk not loaded yet, then their capture rings
+KindsLoad:
+  .a16
+  .i16
+  lda gl_mk
   sta gl_m                   ; kinds mask
   stz gl_k
 @k: lsr gl_m
@@ -101,6 +148,10 @@ GhostLoad:
   asl
   adc gl_b                   ; ×6
   sta gl_b
+  asl
+  tax
+  lda g_tile,x
+  bne @nk                    ; (loaded)
   stz gl_f
 @f: lda gl_b
   clc
@@ -130,32 +181,13 @@ GhostLoad:
   lda gl_k
   cmp #9
   bne @k
-  jsr RingLoad
-  ; ghosts off
-  ldx #0
-@g: stz g_st,x
-  inx
-  inx
-  cpx #MAXG*2
-  bne @g
-  stz wi
-  stz chain
-  rtl
+  jmp RingLoad
 
 ; RingLoad: the full quadrants of each radius this stage's kinds use, 4 pieces in a row of the pool
 RingLoad:
   .a16
   .i16
-  ldx #0
-@z: stz ring_full,x
-  stz rs_key,x
-  stz rs_key+8,x
-  inx
-  inx
-  cpx #8
-  bne @z
-  ldy #55
-  lda [hdr],y
+  lda gl_mk
   sta gl_m
   stz gl_k
 @k: lsr gl_m
@@ -783,6 +815,11 @@ BeamGeom:
   sta blen
   rtl
 
+; InBeamL: InBeam for the other banks (boss.s)
+InBeamL:
+  jsr InBeam
+  rtl
+
 ; InBeam: X = ghost, t0 = its centre x, t1 = y (px), t2 = r → carry set if lit
 InBeam:
   .a16
@@ -1059,9 +1096,13 @@ GhostStep:
   jmp @hit
 @np: cmp #GK_POP
   bne @ni
-  ; pop: quick (0.9), bobs 18 px (t / 13)
-  lda #230
-  jsr GSubX
+  ; pop: quick (0.9; the boss's popcorn 1.1 × that), bobs 18 px (t / 13)
+  lda g_fix,x
+  beq :+
+  lda #253
+  bra :++
+: lda #230
+: jsr GSubX
   lda g_ang,x
   clc
   adc #802

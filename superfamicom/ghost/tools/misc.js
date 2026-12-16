@@ -21,11 +21,13 @@ const G7 = JSON.parse(CORE.match(/const G7 = (\{.*?\});/)[1]);
 const tile = (f) => { const t = Buffer.alloc(32); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = f(x, y) | 0; for (let b = 0; b < 4; b++) if (c >> b & 1) t[(b >> 1) * 16 + y * 2 + (b & 1)] |= 0x80 >> x; } return t; };
 const glyph = (ch, body) => { const g = G7[ch]; if (!g) throw new Error('glyph ' + ch); const on = (x, y) => x >= 0 && y >= 0 && x < 7 && y < 7 && g[y * 7 + x] === '#'; return tile((x, y) => on(x, y) ? body : on(x - 1, y - 1) ? 1 : 0); };
 
+// the font's sets: A digits and the gold letters (index 3: 7 | m), B (index 2: x | C), D (index 4: h | p)
+const SETS = { A: [3, '0123456789X!ALCUGHTP'], B: [2, 'GOTCHAEK!'], D: [4, 'POWER!SDU'] };
 function small() {
   const tiles = [], names = {};
   const add = (name, t) => { names[name] = tiles.length; tiles.push(t); };
   // the font: set A digits and the gold letters (index 3: 7 | m), set B (index 2: x | C), set D (index 4: h | p)
-  const sets = { A: [3, '0123456789X!ALCUGHTP'], B: [2, 'GOTCHAEK!'], D: [4, 'POWER!SDU'] }, maps = {};
+  const sets = SETS, maps = {};
   for (const s in sets) { const [ix, chs] = sets[s]; maps[s] = Buffer.alloc(64, 0xFF); for (const ch of chs) { maps[s][ch.charCodeAt(0) - 32] = tiles.length; add('g' + s + ch, glyph(ch, ix)); } }
   // sparks: a dot of each index (palette 6 | 7): 2 = x | C, 3 = 7 | m, 4 = h | p, and l, s, 8 (palette 7)
   for (const [n, i] of [['dot2', 2], ['dot3', 3], ['dot4', 4], ['dotl', idx7('l')], ['dots', idx7('s')], ['dot8', idx7('8')], ['dotx', idx7('x')]]) add(n, tile((x, y) => x === 0 && y === 0 ? i : 0));
@@ -91,4 +93,4 @@ function build(lifePals) {
   const cp = SP.packGroup(cpF, { pals });
   return { pal: palBytes(), items: it, small: sm, cp, NPH, idx6, idx7 };
 }
-module.exports = { build, PAL6, PAL7, idx6, idx7 };
+module.exports = { build, PAL6, PAL7, idx6, idx7, glyph, tile, SETS };
