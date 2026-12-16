@@ -1,0 +1,217 @@
+/* GHOST TRAIN (PC Engine) — the main loop: the stage, the cart, the camera, the screen's bands.
+   Memory: MPR2/3 the stage's track (bg.c, phys.c rail_below), MPR4 the code bank of the part of the game running
+   (overlays, far()) or for a moment a data bank, MPR5-7 the fixed code. */
+#define PCE_CONFIG_IMPLEMENTATION
+#include <pce.h>
+#include "hw.h"
+#include "bg.h"
+#include "spr.h"
+#include "play.h"
+#include "snd.h"
+#include "../build/data.h"
+#include "../build/defs.h"
+#define CLRSEC
+#include "../build/clear.h"
+PCE_ROM_FIXED_BANK_SIZE(3);
+/* the overlay banks (physical 3-17), each mapped at 0x8000 */
+asm(".global __rom_bank3\n.global __rom_bank3_size\n.equ __rom_bank3, (4 << 13)\n.equ __rom_bank3_size, (1 << 13)\n");
+asm(".global __rom_bank4\n.global __rom_bank4_size\n.equ __rom_bank4, (4 << 13)\n.equ __rom_bank4_size, (1 << 13)\n");
+asm(".global __rom_bank5\n.global __rom_bank5_size\n.equ __rom_bank5, (4 << 13)\n.equ __rom_bank5_size, (1 << 13)\n");
+asm(".global __rom_bank6\n.global __rom_bank6_size\n.equ __rom_bank6, (4 << 13)\n.equ __rom_bank6_size, (1 << 13)\n");
+asm(".global __rom_bank7\n.global __rom_bank7_size\n.equ __rom_bank7, (4 << 13)\n.equ __rom_bank7_size, (1 << 13)\n");
+asm(".global __rom_bank8\n.global __rom_bank8_size\n.equ __rom_bank8, (4 << 13)\n.equ __rom_bank8_size, (1 << 13)\n");
+asm(".global __rom_bank9\n.global __rom_bank9_size\n.equ __rom_bank9, (4 << 13)\n.equ __rom_bank9_size, (1 << 13)\n");
+asm(".global __rom_bank10\n.global __rom_bank10_size\n.equ __rom_bank10, (4 << 13)\n.equ __rom_bank10_size, (1 << 13)\n");
+asm(".global __rom_bank11\n.global __rom_bank11_size\n.equ __rom_bank11, (4 << 13)\n.equ __rom_bank11_size, (1 << 13)\n");
+asm(".global __rom_bank12\n.global __rom_bank12_size\n.equ __rom_bank12, (4 << 13)\n.equ __rom_bank12_size, (1 << 13)\n");
+asm(".global __rom_bank13\n.global __rom_bank13_size\n.equ __rom_bank13, (4 << 13)\n.equ __rom_bank13_size, (1 << 13)\n");
+asm(".global __rom_bank14\n.global __rom_bank14_size\n.equ __rom_bank14, (4 << 13)\n.equ __rom_bank14_size, (1 << 13)\n");
+asm(".global __rom_bank15\n.global __rom_bank15_size\n.equ __rom_bank15, (4 << 13)\n.equ __rom_bank15_size, (1 << 13)\n");
+asm(".global __rom_bank16\n.global __rom_bank16_size\n.equ __rom_bank16, (4 << 13)\n.equ __rom_bank16_size, (1 << 13)\n");
+asm(".global __rom_bank17\n.global __rom_bank17_size\n.equ __rom_bank17, (4 << 13)\n.equ __rom_bank17_size, (1 << 13)\n");
+
+
+u16 vdc_cr;
+extern volatile u8 vbl_count, spl_ready, spl_n;
+extern u8 spl_line[16]; extern u16 spl_bx[16], spl_by[16], spl_col[16];
+extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(void);
+#define PROF (*(volatile u8 *)0x1800)
+
+/* a call into an overlay bank: maps it at 0x8000 for the call, then puts back the caller's */
+__attribute__((noinline)) void far(u8 bank, void (*f)(void)) { u8 s = get4(); set4(bank); f(); set4(s); }
+
+u8 tmr_last;
+u8 spent(void) { u8 v = 127 - (TMR_CNT & 0x7F); if (v < tmr_last) v = 127; return tmr_last = v; }
+static void wait_vbl(void) { u8 f = vbl_count; while (f == vbl_count) ; }
+
+/* colours to the VCE from ROM (bank, offset), at colour `at`; the interrupt also writes the VCE: none meanwhile */
+static void rom_to_vce(u8 bank, u16 ofs, u16 len, u16 at) {
+  u8 m4 = get4(); set4(bank);
+  const u8 *p = (const u8 *)(0x8000 + ofs);
+  __asm__ volatile("sei");
+  VCE_ALO = (u8)at; VCE_AHI = (u8)(at >> 8);
+  for (u16 i = 0; i < len; i += 2) { VCE_DLO = p[0]; VCE_DHI = p[1]; p += 2; }
+  __asm__ volatile("cli");
+  set4(m4);
+}
+
+/* the RAM routines (fast.s, in .data): copied here byte by byte (the library's own copy is a block transfer with its
+   source and destination swapped, so .data would stay empty) */
+extern u8 __data_start[], __data_load_start[], __data_size[];
+static void copy_data(void) {
+  volatile u8 *d = __data_start; const volatile u8 *s = __data_load_start;
+  for (u16 n = (u16)__data_size; n; n--) *d++ = *s++;
+}
+
+/* the pad: bits 0-3 up right down left, 4 I, 5 II, 6 SELECT, 7 RUN (1 = held) */
+static u8 pad_read(void) {
+  PAD = 1; PAD = 3; PAD = 1;
+  __asm__ volatile("nop\n nop\n nop\n nop\n nop\n nop\n nop\n nop\n nop");
+  u8 d = PAD & 15;
+  PAD = 0;
+  __asm__ volatile("nop\n nop\n nop\n nop\n nop\n nop\n nop\n nop\n nop");
+  u8 b = PAD & 15;
+  return (u8)~(d | (b << 4));
+}
+u8 pad, pad_prev, pad_new;
+
+/* ---------------- the game's state ---------------- */
+State S NOZP;
+Cart C;
+s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
+u16 frame;
+u8 bm_pals; u16 bm_tile0; u16 bm_vce[8 * 16] NOZP; u8 bm_dirty;   /* the flashlight's (beam.c) */
+void beam_init(void); void beam_step(void);
+/* the flashlight's lit palettes to the VCE (at the top of the frame, in the blank) */
+static void beam_pals(void) {
+  if (!bm_dirty) return;
+  bm_dirty = 0; u16 n = (u16)bm_pals * 32; const u16 *v = bm_vce;
+  __asm__ volatile("sei");
+  VCE_ALO = (u8)(bm_pals << 4); VCE_AHI = 0;
+  for (u16 i = 0; i < n; i++) { u16 c = *v++; VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
+  __asm__ volatile("cli");
+}
+s16 gspd; u16 cap_mul;
+u32 hiscore = 50000;
+const u8 *lvx, *lvr, *lvs;
+_Static_assert(LVL_RAM <= LVL_MAX, "lvl too small for packall's LVL_RAM");
+extern u16 hud_t0;
+void play_start(u8 fresh); void play_step(void); extern u8 play_result;
+void view_draw(void); void hud_init(void); void hud_step(void);
+volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
+static u8 cur_world, bands_b, nbands; static u16 bands_o;
+u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
+/* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
+u8 dim_lv;
+u8 dk_lv, dk_r[8], dk_b[8]; u16 dk_g[8];   /* (each channel's 8 values at dk_lv) */
+u16 dim_col(u16 c) {
+  if (!dim_lv) return c;
+  if (dk_lv != dim_lv) {
+    s8 l = (s8)(dk_lv = dim_lv);
+    for (s8 v = 0; v < 8; v++) {
+      dk_g[v] = (u16)(u8)(v + (s8)(((DK_G - v) * l + 8) >> 4)) << 6;
+      dk_r[v] = (u8)(v + (s8)(((DK_R - v) * l + 8) >> 4)) << 3;
+      dk_b[v] = (u8)(v + (s8)(((DK_B - v) * l + 8) >> 4));
+    }
+  }
+  u8 lo = (u8)c, hi = (u8)(c >> 8);
+  return dk_g[(u8)(hi << 2 | lo >> 6) & 7] | dk_r[(lo >> 3) & 7] | dk_b[lo & 7];
+}
+static u16 H;
+
+static void play_start1(void) { play_start(1); }
+static void stage_load(u8 n) {
+  const LevelDesc *ld = &LEVEL[n]; const WorldDesc *w = &WORLD[ld->world];
+  vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
+  u8 m4 = get4();
+  set4(ld->lvl_b); blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_copy();
+  set4(m4);
+  bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b; st_bank = ST_TILES_BANK;
+  bg_st_b = ld->st_b; bg_st_o = ld->st_o; bg_st_c0 = ld->st_c0; bg_st_n = ld->st_n; bg_st_r0 = ld->st_r0; bg_st_nr = ld->st_nr;
+  cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
+  lvx = (const u8 *)ld->lvx;
+  lvr = LV(LH_ORAILS) < ld->lvl_len ? lvl : lvx; lvs = LV(LH_OSEGS) < ld->lvl_len ? lvl : lvx;
+  rom_to_vce(w->pal_b, w->pal_o, 480, 0); bm_pals = w->pals; cur_pal_b = w->pal_b; cur_pal_o = w->pal_o; dim_lv = 0;
+  rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
+  map2(bg_trk_bank); map3(bg_trk_bank + 1);
+  lvl_speeds(S.round, S.gm == 1);
+  far(3, play_start1);
+  bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
+  hud_t0 = bg_tiles_end();
+  bm_tile0 = hud_t0 + 120;
+  spr_init(hud_t0 + 122);
+  far(5, hud_init);
+  far(12, beam_init);
+  vdc_cr = 0x00CC; vreg(5, vdc_cr);
+}
+
+/* the screen's bands for the next frame: the HUD, the world (its backdrop colour band by band), the HUD below */
+static void bands(u16 bx, u16 by) {
+  u8 n = 0;
+  spl_line[n] = 0; spl_bx[n] = 0; spl_by[n] = HUDROW * 8; spl_col[n] = 0; n++;
+  /* (the HUD's second row without sprites: only the lives are sprites, in its first; things coming in from above stay
+      out of sight, as the browser's HUD covers them) */
+  spl_line[n] = 8; spl_bx[n] = 0x8000; spl_by[n] = HUDROW * 8 + 7; spl_col[n] = 0xFFFF; n++;
+  spl_line[n] = PY; spl_bx[n] = bx & 511; spl_by[n] = by - 1; spl_col[n] = 0xFFFF; n++;
+  u8 m4 = get4(); set4(bands_b);
+  const u16 *bd = (const u16 *)(0x8000 + bands_o);
+  u16 col = bd[1];
+  for (u8 i = 1; i < nbands; i++) {
+    u16 y = bd[i * 2];
+    if (y <= by) { col = bd[i * 2 + 1]; continue; }
+    if (y >= by + PH) break;
+    spl_line[n] = PY + (u8)(y - by); spl_bx[n] = bx & 511; spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
+  }
+  spl_col[2] = col;
+  if (dim_lv) for (u8 i = 2; i < n; i++) spl_col[i] = dim_col(spl_col[i]);
+  set4(m4);
+  /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */
+  spl_line[n] = PY + PH; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
+  spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
+  spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
+  spl_n = n;
+  spl_ready = 1;
+}
+
+void clear_idle(void);
+int main(void) {
+  __asm__ volatile("sei");
+  copy_data();
+  IRQ_DIS = 0x07;
+  VCE_CTRL = 1;
+  vreg(5, 0);
+  vreg(9, 0x0050);                      /* BAT 64×64 */
+  vreg(0x0A, 0x0503); vreg(0x0B, 0x0627); vreg(0x0C, 0x0C02); vreg(0x0D, 239); vreg(0x0E, 0x000C);
+  vdc_cr = 0;
+  vaddr(0); for (u16 i = 0; i < 0x8000; i++) vw(0);
+  vreg(0x0F, 0x0010);                   /* the sprite table: DMA at every blank */
+  spr_bank0 = D_SPAT_BANK;
+  IRQ_DIS = 0x05;
+  __asm__ volatile("cli");
+  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = 50000; S.score = 0; S.stage = STAGE0;
+  stage_load(STAGE0);
+  for (;;) {
+    PROF = 1; tmr_start();
+    beam_pals();
+    pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
+    far(3, play_step);
+    if (play_result == 1) {   /* the station: the next stage */
+      if (++S.stage >= 16) S.stage = 0;
+      stage_load(S.stage); continue;
+    }
+    if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = 50000; stage_load(S.stage); continue; }
+    s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
+    camx = (u16)(cx + XOFF); camy = (u16)cy;
+    bg_update((u16)(cx + XOFF), (u16)cy);
+    if (S.mode != M_CLEAR || S.t < 60) far(12, beam_step);   /* (at the station: off, its tiles back, before the ticket takes palette 11) */
+#ifndef BGTEST
+    far(4, view_draw);
+    far(5, hud_step);
+#endif
+    spr_end();
+    bands((u16)(cx + XOFF), (u16)cy);
+    if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
+    PROF = 2;
+    wait_vbl();
+  }
+}

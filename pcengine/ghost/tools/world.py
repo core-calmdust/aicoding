@@ -1,0 +1,145 @@
+# GHOST TRAIN (PC Engine): a stage's world background as PC Engine tiles.
+#   python3 pcengine/ghost/tools/world.py [stage...]   (after tools/dump-themes.js and tools/dump-track.js)
+# The PC Engine has one background layer, and the track (rails, ties and the trestles down to the ground) covers the
+# scenery everywhere, so the scenery cannot scroll at its own rate behind it: the far and mid strips are laid into the
+# world at the track's rate (640-px period, placed where the browser shows them with the camera at the bottom of the
+# world), over the sky's colour rows. The track itself is drawn into these tiles by the ROM, column by column as the
+# camera brings them in (tools/track-ref.js is the same drawing), in palette entries the stage's palettes all keep for
+# its colours. The sky's own colour shows through colour 0: the ROM sets the backdrop colour band by band with the
+# raster interrupt, so the moon and the stars (sprites behind the background) show in the sky between the scenery.
+# Output (build/w<N>.*): pal.bin (16×16 VCE words), tiles.bin (16 words a tile), map.bin (80 columns of `rows` words:
+# tile number from 0 | palette << 12), bands.bin (u16 world y, u16 VCE colour; the backdrop from that row down), info.json.
+import sys, json, os
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(__file__))
+from pcetile import q9, vce, assign_palettes, planar
+import station
+
+B = os.path.join(os.path.dirname(__file__), '../build')
+J = json.load(open(f'{B}/art/themes.json')); TH = J['themes']; PAL = J['pal']
+def hex9(h): return tuple(int(x) for x in q9(np.array([int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)])))
+def key(c): return int(c[0]) * 64 + int(c[1]) * 8 + int(c[2])
+def unkey(k): return (k >> 6, (k >> 3) & 7, k & 7)
+def dist(a, b):
+    a, b = unkey(a), unkey(b)
+    return 3 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 2 * (a[2] - b[2]) ** 2
+MAXBANDS = 10   # backdrop colour changes the raster interrupt makes in the world (more: one colour)
+TRACK_COLS = lambda T: [T['post'][0], T['post'][1], T['rail'][0], T['rail'][1], T['rail'][2], T['tie']]
+
+def sky_rows(sky):
+    """each sky row as an x-periodic pattern (period 4, the mode of each phase: drops the stars and the moon)"""
+    q = q9(np.array(sky.convert('RGB'))); k = q[:, :, 0] * 64 + q[:, :, 1] * 8 + q[:, :, 2]
+    rows = []
+    for y in range(k.shape[0]):
+        pat = []
+        for ph in range(4):
+            v, n = np.unique(k[y, ph::4], return_counts=True); pat.append(int(v[n.argmax()]))
+        rows.append(pat)
+    return rows
+
+MAXPAL = 4
+
+def reduce_block(block, limit, keep):
+    """merge a tile's rarest colours into their nearest until it has at most `limit` (the backdrop 0 not counted;
+    colours in `keep` are free: they have their own entries)"""
+    b = block.copy()
+    while True:
+        v, n = np.unique(b, return_counts=True)
+        cols = [(int(c), int(m)) for c, m in zip(v, n) if c >= 0 and int(c) not in keep]
+        if len(cols) <= limit: return b
+        c, _ = min(cols, key=lambda t: t[1])
+        others = [int(x) for x in v if x >= 0 and int(x) != c]
+        b[b == c] = min(others, key=lambda o: dist(o, c))
+
+def convert(n):
+    info = json.load(open(f'{B}/art/track{n}.json')); t = info['theme']; H = info['H']; T = TH[t]
+    sky = Image.open(f'{B}/art/{t}_sky.png').convert('RGBA')
+    far = Image.open(f'{B}/art/{t}_far.png').convert('RGBA')
+    mid = Image.open(f'{B}/art/{t}_mid.png').convert('RGBA')
+    c = H - 212                                    # the camera's y the scenery is placed for (the bottom of the world)
+    R = (H + 7) // 8; WH = R * 8
+    # the scenery (far under mid), world rows
+    fm = Image.new('RGBA', (640, WH))
+    fm.alpha_composite(far, (0, -14 - round(c * 0.15) + c)) if True else None
+    fm.alpha_composite(mid, (0, -12 - round(c * 0.35) + c))
+    fmq = q9(np.array(fm.convert('RGB'))); fma = np.array(fm)[:, :, 3] > 0
+    fmk = fmq[:, :, 0] * 64 + fmq[:, :, 1] * 8 + fmq[:, :, 2]
+    # the sky behind: world row y shows sky row y - c + round(c * 0.05)
+    srows = sky_rows(sky)
+    img = np.zeros((WH, 640), np.int32)
+    back = []                                        # the backdrop colour of each world row
+    band = None
+    pats = [srows[min(239, max(0, y - c + round(c * 0.05)))] for y in range(WH)]
+    for y in range(WH):
+        pat = pats[y]
+        if band is None or band not in pat:
+            v, m = np.unique(pat, return_counts=True); band = int(v[m.argmax()])
+        back.append(band)
+    if sum(1 for y in range(1, WH) if back[y] != back[y - 1]) > MAXBANDS - 1:
+        # a sky of many colour rows (a gradient): one backdrop, the rest drawn
+        v, m = np.unique(back, return_counts=True); back = [int(v[m.argmax()])] * WH
+    for y in range(WH):
+        row = np.array([pats[y][x & 3] for x in range(640)])
+        last = y + 1 < WH and back[y + 1] != back[y]     # a band's last row: no backdrop (it changes during this row)
+        img[y] = row if last else np.where(row == back[y], -1, row)       # -1: the backdrop (colour 0)
+    img = np.where(fma, fmk, img)
+    # the track's colours (entries kept in every palette, from 15 down; one entry for colours that are the same)
+    # (six entries even when two colours are the same, so the ROM draws every stage's track with the same entries:
+    #  posts 15 and 14, rails 13 12 11, ties 10)
+    tc = [key(hex9(PAL[x])) for x in TRACK_COLS(T)]
+    tkeys = list(tc)
+    free = 15 - len(tkeys)
+    blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
+    blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
+    sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
+    # at most MAXPAL palettes: the flashlight lights the scenery with two brighter copies of each (3 · MAXPAL + the
+    # light's own and the HUD's ≤ 16); a stage with more colours loses its rarest ones into their nearest, all over
+    while True:
+        try: pals, ch = assign_palettes(sets, free, MAXPAL, fixed=tkeys); break
+        except ValueError:
+            v, cnt = np.unique(img[img >= 0], return_counts=True)
+            cols = [(int(c), int(m)) for c, m in zip(v, cnt) if int(c) not in tkeys]
+            c, _ = min(cols, key=lambda t: t[1])
+            img[img == c] = min((int(o) for o in v if int(o) != c), key=lambda o: dist(o, c))
+            blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
+            blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
+            sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
+    pal_list = []
+    for P in pals:
+        P = sorted(P - set(tkeys))
+        pal_list.append([-1] + P + [-1] * (free - len(P)) + list(reversed(tkeys)))
+    track_entry = [15 - i for i in range(6)]                  # the same in every palette
+    tiles, tidx = [tuple([0] * 16)], {tuple([0] * 16): 0}   # (tile 0 is the blank one: the ROM knows a sky tile by it)
+    def tile_of(block, lut):
+        w = tuple(planar(block.tolist(), lut))
+        if w not in tidx: tidx[w] = len(tiles); tiles.append(w)
+        return tidx[w]
+    def tile(block, p):
+        lut = {v: pal_list[p].index(v) for v in np.unique(block).tolist() if v >= 0}; lut[-1] = 0
+        return tile_of(block, lut)
+    wmap = [tile(blocks[i], ch[i]) | (ch[i] << 12) for i in range(len(blocks))]
+    # the station at the goal (tools/station.py): its edge tiles join the world's, its palettes are 12 and 13
+    spals, st = station.patch(n, img, pal_list, tkeys, tile_of, wmap, R)
+    # backdrop bands
+    bands = []
+    for y, k in enumerate(back):
+        if not bands or bands[-1][1] != k: bands.append((y, k))
+    out = f'{B}/w{n}'
+    pw = []
+    for p in pal_list: pw += [vce(unkey(k)) if k >= 0 else 0 for k in p]
+    pw += [0] * (256 - len(pw))
+    if spals:
+        for i, p in enumerate(spals): pw[(station.SPAL + i) * 16:(station.SPAL + i + 1) * 16] = [vce(unkey(k)) if k >= 0 else 0 for k in p]
+    open(out + '.pal.bin', 'wb').write(np.array(pw, '<u2').tobytes())
+    open(out + '.tiles.bin', 'wb').write(np.array([w for tl in tiles for w in tl], '<u2').tobytes())
+    # (column by column: the ROM reads a column's rows in a row)
+    open(out + '.map.bin', 'wb').write(np.array(wmap, '<u2').reshape(R, 80).T.copy().tobytes())
+    open(out + '.bands.bin', 'wb').write(np.array([v for y, k in bands for v in (y, vce(unkey(k)))], '<u2').tobytes())
+    meta = {'stage': n, 'theme': t, 'H': H, 'rows': R, 'tiles': len(tiles), 'pals': len(pal_list), 'free': free,
+            'track_entry': track_entry, 'bands': len(bands), 'st': st}
+    json.dump(meta, open(out + '.info.json', 'w'))
+    return meta
+
+if __name__ == '__main__':
+    for n in (map(int, sys.argv[1:]) if len(sys.argv) > 1 else range(16)): print(convert(n))

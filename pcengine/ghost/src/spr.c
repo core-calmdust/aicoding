@@ -1,0 +1,145 @@
+/* GHOST TRAIN (PC Engine): sprites. The sprites' 16×16 cells live in ROM (tools/sprites.py) and come into VRAM when a
+   frame needs them, into whatever VRAM the stage's world leaves free: the tiles after the world's column slots and
+   the BAT rows under the world (a BAT row is 64 words: one cell). A cell stays until its slot is wanted for another
+   and has not been used for longest. Each frame the game puts its sprites (spr_put) and spr_end writes the sprite
+   table into one of two VRAM copies (the VDC shows the other) and has the VDC take it at the blank.
+   Finding a cell: a 256-entry open-addressing table, ROM cell → slot (linear probing, backward-shift deletion). */
+#include "hw.h"
+#include "bg.h"
+#include "spr.h"
+
+#define SATB_A (52 * 64)          /* the two sprite tables: BAT rows 52-55 and 56-59 */
+#define SATB_B (56 * 64)
+#define MAXSLOT 128
+u16 slot_key[MAXSLOT] NOZP;   /* the ROM cell in it (0xFFFF: none) */
+u16 sc_c0; u8 sc_nt, sc_r0;          /* the slots' VRAM cells (address / 64): sc_nt tiles from sc_c0, then BAT rows from sc_r0 */
+static u16 slot_cell(u8 s) { return s < sc_nt ? sc_c0 + s : (u16)(sc_r0 + (u8)(s - sc_nt)); }
+u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
+u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
+static u8 nslot, satb_b; u8 frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s) */
+static u8 sat_prev[2] NOZP;
+extern u16 sat_base;   /* spra.s: the table being filled (the one the VDC does not show) */
+u8 spr_bank0;                        /* the first ROM bank of the cells (64 a bank) */
+u8 spr_up_max = 8;                   /* cells a frame may bring in */
+static u8 ups, hand;
+
+extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+
+static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8); return (u8)k ^ h ^ (u8)(h << 3) ^ (u8)(h << 5); }
+
+/* the free VRAM for this stage: from tile t0 to the end, and the BAT rows under the world */
+void spr_init(u16 t0) {
+  sc_c0 = (t0 + 3) >> 2; { u16 n = 512 - sc_c0; sc_nt = n > MAXSLOT ? MAXSLOT : (u8)n; }
+  sc_r0 = bg_rows; nslot = sc_nt; { u8 n = 52 - bg_rows; if (n > MAXSLOT - nslot) n = MAXSLOT - nslot; nslot += n; }
+  spr_flush();
+  sat_n = 0; satb_b = 0; sat_prev[0] = sat_prev[1] = 64; sat_base = SATB_A;
+}
+void spr_flush(void) {
+  for (u8 i = 0; i < nslot; i++) { slot_key[i] = 0xFFFF; slot_age[i] = 0; }
+  for (u16 i = 0; i < 256; i++) hslot[i] = 255;
+  hand = 0;
+}
+
+static void hdel(u16 k) {
+  u8 i = hof(k);
+  while (hslot[i] != 255 && slot_key[hslot[i]] != k) i++;
+  if (hslot[i] == 255) return;
+  /* backward shift: pull later entries of the run into the hole when their home allows it */
+  u8 j = i;
+  for (;;) {
+    j++;
+    if (hslot[j] == 255) break;
+    u8 h = hof(slot_key[hslot[j]]);
+    /* the entry at j may move to i if its home is not in (i, j] (cyclically) */
+    if ((u8)(j - h) >= (u8)(j - i)) { hslot[i] = hslot[j]; i = j; }
+  }
+  hslot[i] = 255;
+}
+
+/* the slot holding key k (255: none) */
+static u8 find(u16 k) {
+  u8 i = hof(k);
+  for (;;) { u8 s = hslot[i]; if (s == 255) return 255; if (slot_key[s] == k) return s; i++; }
+}
+/* a slot for key k: the next one round the clock not used this frame or the last (255: none) */
+static u8 take(u16 k) {
+  u8 n = nslot, s = hand;
+  for (; n; n--) { if (++s >= nslot) s = 0; if (slot_key[s] == 0xFFFF || (u8)(frame8 - slot_age[s]) > 1) break; }
+  if (!n) return 255;
+  hand = s;
+  if (slot_key[s] != 0xFFFF) hdel(slot_key[s]);
+  slot_key[s] = k; slot_age[s] = frame8;
+  u8 i = hof(k); while (hslot[i] != 255) i++;
+  hslot[i] = s;
+  return s;
+}
+/* a cell the game draws itself (key 0x8000 and up): its VRAM cell (address / 64); spr_fresh = 1 when it was not
+   there and must be filled (spr_fill). 0xFFFF: no room this frame */
+u8 spr_fresh;
+u16 spr_dyn(u16 k) {
+  u8 s = find(k);
+  if (s != 255) { slot_age[s] = frame8; spr_fresh = 0; return slot_cell(s); }
+  if (ups >= spr_up_max) return 0xFFFF;
+  s = take(k); if (s == 255) return 0xFFFF;
+  ups++; spr_fresh = 1;
+  return slot_cell(s);
+}
+/* n cells in a row given up by the cache for good (until the next spr_init): the last of its tile cells; returns the
+   first (the slots from there on are emptied: the BAT rows' slots are numbered after the tiles') */
+u16 spr_reserve(u8 n) {
+  if (n > sc_nt) n = sc_nt;
+  u8 s0 = sc_nt - n;
+  for (u8 s = s0; s < nslot; s++) if (slot_key[s] != 0xFFFF) { hdel(slot_key[s]); slot_key[s] = 0xFFFF; slot_age[s] = 0; }
+  sc_nt -= n; nslot -= n; hand = 0;
+  return sc_c0 + s0;
+}
+/* a cell drawn by the game is out of date */
+void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
+/* a cell put up directly: VRAM cell c, palette p */
+extern u16 sr_c, sr_a; extern s16 sr_x, sr_y; void spr_rawa(void);   /* spra.s */
+void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) { sr_c = c; sr_x = x; sr_y = y; sr_a = a | p; spr_rawa(); }
+
+/* ROM cell k into VRAM (not there: find() missed), its VRAM cell (address / 64); 0xFFFF: no room this frame */
+u16 cell_new(u16 k) {
+  if (ups >= spr_up_max) return 0xFFFF;
+  u8 s = take(k); if (s == 255) return 0xFFFF;
+  ups++;
+  u16 c = slot_cell(s);
+  u8 m4 = get4(); set4(spr_bank0 + (u8)(k >> 6));
+  vaddr(c << 6);
+  blk_src = (const u8 *)(0x8000 + ((k & 63) << 7)); blk_len = 128; vdc_copy();
+  set4(m4);
+  return c;
+}
+/* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
+static u16 cell_of(u16 k) {
+  u8 s = find(k);
+  if (s != 255) { slot_age[s] = frame8; return slot_cell(s); }
+  return cell_new(k);
+}
+
+/* a 16×16 cell at screen (x, y): ROM cell k, palette p (0-15), attributes a (SA_*) */
+void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
+  if (sat_n >= 64 || x <= -16 || x >= 320 || y <= -16 || y >= 240) return;
+  u16 c = cell_of(k); if (c == 0xFFFF) return;
+  spr_raw(c, x, y, p, a);
+}
+/* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
+extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; void spr_puta(void);   /* spra.s */
+void spr_put(u8 id, s16 x, s16 y, u16 a) {
+  u8 m4 = get4(); set4(SPR_TAB_BANK);           /* (the tables' bank in place of the caller's for the moment) */
+  const SprDef *d = &SPR[id];
+  sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x; sp_y = y; sp_a = a; sp_xf = x + d->w - 16;
+  spr_puta();
+  set4(m4);
+}
+
+/* the frame's sprites into the VRAM table the VDC does not show, then the VDC takes that one at the blank */
+void spr_end(void) {
+  u8 b = satb_b, n = sat_prev[b];
+  /* (the entries the last use of this table had past this frame's: off the screen) */
+  if (sat_n < n) { vaddr(sat_base + (u16)sat_n * 4); for (u8 i = sat_n; i < n; i++) { vw(0); vw(0); vw(0); vw(0); } }
+  vreg(0x13, sat_base);
+  sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++;
+  sat_base = satb_b ? SATB_B : SATB_A;
+}
