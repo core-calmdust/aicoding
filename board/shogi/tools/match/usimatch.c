@@ -191,8 +191,17 @@ static int ourSearch(double ms, int nodeLim) {
   if (getenv("FRESH")) { tt_clear(); reset_search(); }   /* FRESH=1: every move from an empty table and empty histories (a test of what is carried from move to move) */
   return root_search(ms, 0, nodeLim);
 }
+/* (2026-12-17) --adjudicate T,N: the game ends when BOTH sides have given the same side a score of T or more for their last N
+   moves each (a USI engine's score: its last "info ... score cp / mate" before the move; ours: the search's). At 400,6 another
+   author's logs lost 0.3% of the adjudicated results and saved 39% of the moves. Off unless asked for. */
+static int eSc, eScOk, adjT, adjN;
 static int readUntil(const char *prefix, char *line, int sz) {
-  while (fgets(line, sz, fromE)) if (!strncmp(line, prefix, strlen(prefix))) return 1;
+  while (fgets(line, sz, fromE)) {
+    if (!strncmp(line, prefix, strlen(prefix))) return 1;
+    if (adjT && !strncmp(line, "info", 4)) { const char *q = strstr(line, " score "); int v;
+      if (q && sscanf(q, " score cp %d", &v) == 1) { eSc = v; eScOk = 1; }
+      else if (q && !strncmp(q, " score mate ", 12)) { eSc = q[12] == '-' ? -30000 : 30000; eScOk = 1; } }
+  }
   return 0;
 }
 static void eStart(const char *path, const char *dir, char **opts, int nopt) {
@@ -220,7 +229,7 @@ static int eMove(int byoyomi, char *out) {   /* 1 move, 0 resign, 2 declares a w
   if (fBase && fByo) fprintf(toE, "\ngo btime %d wtime %d byoyomi %d\n", (int)(clk[0] > 0 ? clk[0] : 0), (int)(clk[1] > 0 ? clk[1] : 0), fByo);
   else if (fBase) fprintf(toE, "\ngo btime %d wtime %d binc %d winc %d\n", (int)clk[0], (int)clk[1], fInc, fInc);
   else fprintf(toE, "\ngo btime 0 wtime 0 byoyomi %d\n", byoyomi);
-  fflush(toE);
+  fflush(toE); eScOk = 0;
   if (!readUntil("bestmove", line, sizeof line)) { fprintf(stderr, "the USI engine stopped\n"); exit(2); }
   if (sscanf(line, "bestmove %15s", out) != 1) return 0;
   if (!strcmp(out, "resign")) return 0;
@@ -343,6 +352,7 @@ int main(int argc, char **argv) {
   for (int a = 6; a + 1 < argc; a++) {
     if (!strcmp(argv[a], "--opt") && nopt < 32) opts[nopt++] = argv[++a];
     else if (!strcmp(argv[a], "--byoyomi")) byo = atoi(argv[++a]);
+    else if (!strcmp(argv[a], "--adjudicate")) { if (sscanf(argv[++a], "%d,%d", &adjT, &adjN) != 2 || adjT <= 0 || adjN <= 0) { fprintf(stderr, "--adjudicate score,moves (e.g. 400,6)\n"); return 1; } }
     else if (!strcmp(argv[a], "--us") && a + 2 < argc) { usPath = argv[a + 1]; usDir = argv[a + 2]; a += 2; }
     else if (!strcmp(argv[a], "--usopt") && nuopt < 32) uopts[nuopt++] = argv[++a];
     else if (!strcmp(argv[a], "--usbyoyomi")) usByo = atoi(argv[++a]);
@@ -372,7 +382,7 @@ int main(int argc, char **argv) {
     fprintf(toE, "usinewgame\n"); fflush(toE);
     if (usPath) { fprintf(toU, "usinewgame\n"); fflush(toU); }
     clk[0] = clk[1] = fBase; int flag = 0; double usedO = 0, usedE = 0; int nO = 0, nE = 0;
-    i32 keysL[400], keysH[400]; int nh0 = nh;
+    i32 keysL[400], keysH[400]; int nh0 = nh; int run[2] = {0, 0}, adj = 0;   /* run[who]: how many of its last moves in a row had |score| >= adjT, signed from our side */
     for (int ply = nh; ; ply++) {
       replay();
       if (ply >= 320) { result = 0; break; }
@@ -383,6 +393,7 @@ int main(int argc, char **argv) {
       if (!n) { result = ours ? -1 : 1; break; }
       int m = nh0 == 0 && bkN && (bkWho & (ours ? 1 : 2)) ? bkMove(ply) : 0;
       if (m) { hist[nh++] = m; continue; }   /* a book move (BOOK): nobody is asked */
+      int sc = 0, scOk = 0;   /* the mover's score, from the mover's side */
       if (ours) {
         if (fBase) {
           double cap = clock_begin(clk[side], fInc, fByo, ply, 20);   /* (2026-12-08) engine.c's clock; TMSET="0=0": the plain share */
@@ -395,7 +406,8 @@ int main(int argc, char **argv) {
           if (r == 2) { result = 1; break; }
           m = r ? (replay(), fromUsi(mv)) : 0;
           if (r && !m) fprintf(stderr, "illegal move from our stand-in: %s\n", mv);
-        } else m = ourMs ? ourSearch(ourMs, 0) : ourSearch(0, ourNodes);
+          sc = eSc; scOk = eScOk;
+        } else { m = ourMs ? ourSearch(ourMs, 0) : ourSearch(0, ourNodes); sc = (int)resScore; scOk = 1; }
         if (!m) { result = -1; break; }
       } else {
         const int sd = side; double t0 = js_now();
@@ -407,14 +419,19 @@ int main(int argc, char **argv) {
         if (r == 2) { result = -1; break; }   /* (entering-king win declared by the engine) */
         replay(); m = fromUsi(mv);
         if (!m) { fprintf(stderr, "illegal move from the engine: %s\n", mv); result = 1; break; }
+        sc = eSc; scOk = eScOk;
       }
+      if (adjT) { const int who = ours ? 0 : 1, v = ours ? sc : -sc, sg = !scOk ? 0 : v >= adjT ? 1 : v <= -adjT ? -1 : 0;
+        run[who] = !sg ? 0 : (run[who] > 0) == (sg > 0) && run[who] ? run[who] + sg : sg;
+        if (run[0] >= adjN && run[1] >= adjN) { hist[nh++] = m; result = 1; adj = 1; break; }
+        if (run[0] <= -adjN && run[1] <= -adjN) { hist[nh++] = m; result = -1; adj = 1; break; } }
       hist[nh++] = m;
     }
     if (result > 0) w++; else if (result < 0) l++; else d++;
     { const char *kf = getenv("KIFU");   /* KIFU=<file>: every game's moves are appended (tools/match/blunders.py reads them) */
       if (kf) { FILE *k = fopen(kf, "a"); if (k) { fprintf(k, "%d %d %d", weBlack, result, nh0); for (int i = 0; i < nh; i++) { char u[8]; toUsi(hist[i], u); fprintf(k, " %s", u); } fprintf(k, "\n"); fclose(k); } } }
     if (fBase) printf("  %d plies, per move: ours %.1f s, engine %.1f s%s\n", nh, nO ? usedO / nO / 1000 : 0, nE ? usedE / nE / 1000 : 0, flag == 1 ? " (we lost on time)" : flag == 2 ? " (the engine lost on time)" : "");
-    printf("game %d (%s): %s   total +%d -%d =%d  score %.3f\n", g + 1, weBlack ? "we sente" : "we gote", result > 0 ? "win" : result < 0 ? "loss" : "draw", w, l, d, (w + d * .5) / (g + 1));
+    printf("game %d (%s): %s%s   total +%d -%d =%d  score %.3f\n", g + 1, weBlack ? "we sente" : "we gote", result > 0 ? "win" : result < 0 ? "loss" : "draw", adj ? " (adjudicated)" : "", w, l, d, (w + d * .5) / (g + 1));
     fflush(stdout);
   }
   fprintf(toE, "quit\n"); fflush(toE); waitpid(epid, NULL, 0);
