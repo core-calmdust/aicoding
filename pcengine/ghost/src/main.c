@@ -46,7 +46,7 @@ u8 tmr_last;
 static void wait_vbl(void) { u8 f = vbl_count; while (f == vbl_count) ; }
 
 /* colours to the VCE from ROM (bank, offset), at colour `at`; the interrupt also writes the VCE: none meanwhile */
-static void rom_to_vce(u8 bank, u16 ofs, u16 len, u16 at) {
+__attribute__((noinline)) static void rom_to_vce(u8 bank, u16 ofs, u16 len, u16 at) {
   u8 m4 = get4(); set4(bank);
   const u8 *p = (const u8 *)(0x8000 + ofs);
   __asm__ volatile("sei");
@@ -121,13 +121,15 @@ u16 dim_col(u16 c) {
 static u16 H;
 
 static void play_start1(void) { play_start(1); }
-static void stage_load(u8 n) {
-  desc_n = n; far(15, desc_get); const LevelDesc *ld = &cur_ld; const WorldDesc *w = &cur_wd;
+/* a block transfer (blk_src/dst/len) from bank b at 0x8000 (for code in a bank: it must not map over itself) */
+__attribute__((noinline)) static void blk_far(u8 b) { u8 s = get4(); set4(b); blk_copy(); set4(s); }
+/* the stage's loading, in overlay bank 15 (the fixed bank is full): its bank switches are in fixed-bank functions */
+static u8 sl_n;
+__attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void) {
+  desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = &cur_ld; const WorldDesc *w = &cur_wd;
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
   *(volatile u8 *)(0xFFF0 + ld->page) = 0;                  /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
-  u8 m4 = get4();
-  set4(ld->lvl_b); blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_copy();
-  set4(m4);
+  blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_far(ld->lvl_b);
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
   bg_st_tb = ST_TILES_BANK; bg_pc_n = w->pc_n; bg_pc_tb = w->pc_tb; bg_pc_mb = w->pc_mb;
   for (u8 i = 0; i < NPC; i++) { bg_pc_c0[i] = w->pc_c0[i]; bg_pc_w[i] = w->pc_w[i]; bg_pc_r0[i] = w->pc_r0[i]; bg_pc_nr[i] = w->pc_nr[i]; bg_pc_o[i] = w->pc_o[i]; }
@@ -149,6 +151,7 @@ static void stage_load(u8 n) {
   far(12, beam_init);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
 }
+static void stage_load(u8 n) { sl_n = n; far(15, stage_load_b); }
 
 /* the screen's bands for the next frame: the HUD, the world (its backdrop colour band by band), the HUD below */
 static void bands(u16 bx, u16 by) {
@@ -224,6 +227,7 @@ int main(void) {
     spr_end();
     bands((u16)(cx + XOFF), (u16)cy);
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
+    else bg_idle();
     PROF = 2;
     wait_vbl();
   }

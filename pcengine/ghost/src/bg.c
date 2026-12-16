@@ -135,16 +135,35 @@ static void flush_over(void) {
   ps_n = k; ex_sep = 0;
 }
 static u8 any_over;
-static void exec_recipe(const u8 *p) {
-  ex_drawn = 0; ps_n = 0; ex_sep = 0; any_over = 0;
+static const u8 *ex_p;                  /* the recipe's next command (it is drawn over several steps) */
+/* a command's cost, in thousands of cycles: a trestle panel's ledgers about n · kmax / 3 (n pixels wide, kmax deep) */
+static u8 cmd_w(const u8 *p) {
+  u8 c = *p;
+  return c == R_RAIL ? 4 : c == R_PANEL ? (u8)(mulu8(p[7], p[9]) / 3) + 1 : 1;
+}
+/* the cost of the next exec_recipe step: the commands up to the next rail or panel, that one too */
+static u8 exec_w(void) {
+  u8 w = 1;
+  for (const u8 *p = ex_p;;) {
+    u8 c = *p; if (c == R_END) return w;
+    w += cmd_w(p);
+    if (c == R_RAIL || c == R_PANEL) return w;
+    p += c == R_SEP ? 1 : c == R_POST ? 7 : 5;
+  }
+}
+static void exec_begin(const u8 *p) { ex_drawn = 0; ps_n = 0; ex_sep = 0; any_over = 0; ex_p = p; }
+/* draw the recipe up to and with its next rail or panel (about 4k to 20k cycles): 1 when it is all drawn */
+static u8 exec_recipe(void) {
+  const u8 *p = ex_p;
   for (;;) {
     u8 cmd = *p++;
-    if (cmd == R_END) return;
+    if (cmd == R_END) { ex_p = p - 1; return 1; }
     if (cmd == R_SEP) { if (any_over) ex_sep = 1; continue; }
     if (cmd != R_POST && ex_sep) { flush_over(); any_over = 0; }
     if (cmd == R_RAIL) {
       rc_ys = *(const u8 * const *)p; rc_n = p[2]; rc_bit = p[3]; p += 4;
       if (wyb <= 250) { rc_lim = wlim; rc_base = (u8)(wyb + 2); rail_col(); ex_drawn = 1; }   /* (the rails' y < 248) */
+      ex_p = p; return *p == R_END;
     } else if (cmd == R_POST) {
       s16 top = *(const s16 *)(p + 2) - wyb, bot = *(const s16 *)(p + 4) - wyb;
       if (top < 0) top = 0; if (bot > wlim) bot = wlim;
@@ -167,6 +186,7 @@ static void exec_recipe(const u8 *p) {
       put24(ldy, dY); put24(ldya, (s32)dY + 6144); put24(ldyb, (s32)dY - 6144);
       ledger_col(); ex_drawn = 1;
       p += 9;
+      ex_p = p; return *p == R_END;
     } else {   /* R_PLOT */
       plot_slow(*(const s16 *)p, p[2], p[3]); p += 4; ex_drawn = 1;
     }
@@ -186,7 +206,7 @@ static u8 ovlim;                       /* the overlay's rows */
 
 u16 mcol[40] __attribute__((section(".bss.mcol")));
 u8 gpm[32] NOZP, gp0[32] NOZP, gfull[32] NOZP, gov[32] NOZP;
-extern u8 cl_r, cl_end, cl_ovr0; extern u16 cl_base; void cells(void); void bat_col(void);
+extern u8 cl_r, cl_end, cl_ovr0, *cl_sky; extern u16 cl_base; void cells(void); void bat_col(void);
 extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(void);
 /* the posts of row group g laid into the overlay under what is there (cells: a group with posts and more) */
 void merge_group(u8 g) {
@@ -205,15 +225,12 @@ void merge_group(u8 g) {
    see bg_update): 0 the column's map and recipe, 1 the track into the overlay, then the tiles CHUNK rows a step, and the BAT */
 static s16 job_c; static u8 job_sc, job_step, job_r;
 #define JOB_NONE 255
+#define BG_IDLE_END 106                       /* (the frame's end, less its blank's work and a margin) */
 #define CHUNK 5                               /* tile rows a step */
-static u8 bg_w;                                  /* the work done this frame (thousands of cycles, as chunk_w) */
+static u16 bg_w;                                 /* the column's work done so far (thousands of cycles, as chunk_w) */
+static u8 bg_colw = 96;                          /* the last column's work: the next one's guess */
 static u8 chunk_w(u8 r0) { return r0 >= ovr0 ? 11 : r0 + CHUNK > ovr0 ? 8 : 4; }   /* (rows with the track cost more) */
-static u8 step_w(void) { return job_step == 0 ? 8 : job_step == 1 ? 16 : chunk_w(job_r); }
-static u8 work_left(void) {
-  u8 w = job_step == 0 ? 24 : job_step == 1 ? 16 : 0;
-  for (u8 r = job_step >= 2 ? job_r : bg_rtop; r < bg_rows; r += CHUNK) w += chunk_w(r);
-  return w;
-}
+static u8 step_w(void) { return job_step == 0 ? 13 : job_step == 1 ? exec_w() : chunk_w(job_r); }
 static void col_step(void) {
   u8 sc = job_sc; s16 c = job_c;
   bg_w += step_w();
@@ -226,13 +243,13 @@ static void col_step(void) {
       u16 k = (u16)c - bg_pc_c0[i];
       if (k < bg_pc_w[i]) { set4(bg_pc_mb); blk_src = (const u8 *)(0x8000 + bg_pc_o[i] + mulu8((u8)k, bg_pc_nr[i]) * 2); blk_dst = (u8 *)(mcol + bg_pc_r0[i]); blk_len = (u16)bg_pc_nr[i] * 2; blk_copy(); st_bank = bg_pc_tb; }
     }
-    build_recipe(c * 8, rec);
+    build_recipe(c * 8, rec); exec_begin(rec);
     job_step = 1;
     return;
   }
-  if (job_step == 1) {
+  if (job_step == 1) {                            /* (the track: a rail or a trestle panel a step) */
     wyb = (s16)ovr0 * 8; wlim = ovlim;
-    exec_recipe(rec);
+    if (!exec_recipe()) return;
     /* the posts kept as spans, by overlay row group */
     for (u8 g = 0; g < 32; g++) { gpm[g] = 0; gp0[g] = 0; gfull[g] = 1; gov[g] = 0; }
     for (u8 j = 0; j < ps_n; j++) {
@@ -248,14 +265,10 @@ static void col_step(void) {
   /* the tiles, down the column's slots (consecutive), CHUNK rows a step, then the BAT */
   u8 r0 = job_r, r1 = r0 + CHUNK;
   if (r1 > bg_rows) r1 = bg_rows;
-  /* (which of them are bare sky: the blank world tile, no track: the flashlight lights those with its own tiles) */
-  { u8 *e = bg_sky[sc];
-    if (r0 == bg_rtop) for (u8 i = 0; i < 5; i++) e[i] = 0;
-    for (u8 r = r0; r < r1; r++) {
-      if (mcol[r] & 0x0FFF) continue;
-      if (r >= ovr0) { u8 g = r - ovr0; if (gpm[g] || rowhit[g]) continue; }
-      e[r >> 3] |= SKYBIT[r & 7];
-    } }
+  /* (cells marks which of them are bare sky: the blank world tile, no track: the flashlight lights those with its own
+      tiles) */
+  cl_sky = bg_sky[sc];
+  if (r0 == bg_rtop) for (u8 i = 0; i < 5; i++) cl_sky[i] = 0;
   vaddr((colbase[sc] + r0 - bg_rtop) << 4);
   cl_r = r0; cl_end = r1; cl_ovr0 = ovr0;
   cells();
@@ -267,10 +280,11 @@ static void col_step(void) {
   bg_newcol2 = bg_newcol; bg_newcol = c;          /* (the flashlight lights it again) */
   vinc(0);
   job_step = JOB_NONE;
+  bg_colw = bg_w > 220 ? 220 : (u8)bg_w;
 }
 static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
 void bg_settle(void) { u8 m4 = get4(); map2(bg_trk_bank); map3(bg_trk_bank + 1); job_finish(); set4(m4); }   /* (a column on its way: finished now) */
-static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; }
+static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; bg_w = 0; }
 
 void bg_init(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();
@@ -293,26 +307,29 @@ void bg_init(u16 camx, u16 camy) {
 /* keep the VRAM up with the camera: colL..colR = the screen's columns and one each side (the screen shows the last
    frame's camera while this one streams). A new column is streamed a step a call; when the camera needs another
    before it is done, it is finished at once. */
-static u16 bg_lastx;
 void bg_update(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();   /* (MPR4: the caller's code bank, put back at the end) */
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   s16 l = (s16)(camx >> 3) - 1; if (l < 0) l = 0;
-  bg_w = 0;
   if (l > colL) { colL++; colR++; if (++slL == NCOL) slL = 0; stream_col(colR); }
   else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
-  /* the work it takes to finish the column before the camera needs the next one (about 60k cycles: done at once it
-     would not fit a frame), spread evenly over the frames left, by the steps' costs (step_w); then more steps while
-     time is spare. (A column the camera needed before it was done was finished above: its work counts.) */
+  /* a column is about 40k to 130k cycles: done at a steady rate as the camera crosses its 8 px, the work so far at
+     least the last column's work (the guess for this one, an eighth more) times the camera's pixels into it over 8
+     (when it is not done as the camera reaches the next column, stream_col finishes it then); bg_idle does more when
+     the frame has time left */
   if (job_step != JOB_NONE) {
-    u8 v = (u8)(camx - bg_lastx); if (v > 16) v = 0;            /* (still, or going back: no hurry) */
-    u8 quota = bg_w + 1;
-    if (v) { u8 px = 8 - (camx & 7), fr = (u8)(px + v - 1) / v;   /* (frames that step, this one too, before the next column) */
-      quota = (u8)(work_left() + fr - 1) / fr; }
-    if (bg_w + step_w() / 2 <= quota) do col_step(); while (job_step != JOB_NONE && bg_w + step_w() / 2 <= quota);
-    while (job_step != JOB_NONE && spent() < 40) col_step();
+    u16 cred = mulu8(bg_colw + (bg_colw >> 3), (u8)((camx & 7) + 1));
+    while (job_step != JOB_NONE && (bg_w << 3) + (step_w() << 2) <= cred) col_step();
   }
-  bg_lastx = camx;
+  set4(m4);
+}
+/* at the end of the frame (the sprites and the HUD done): more steps while they fit in what is left of it, so the
+   next frames have less to do (spent() counts thousands of cycles; a frame is about 119) */
+void bg_idle(void) {
+  if (job_step == JOB_NONE) return;
+  u8 m4 = get4();
+  map2(bg_trk_bank); map3(bg_trk_bank + 1);
+  while (job_step != JOB_NONE && spent() + step_w() < BG_IDLE_END) col_step();
   set4(m4);
 }
 u16 bg_tiles_end(void) { return SLOT0 + (u16)NCOL * (bg_rows - bg_rtop); }

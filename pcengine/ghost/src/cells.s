@@ -12,6 +12,8 @@ cl_r: .zero 1
 cl_end: .zero 1
 cl_ovr0: .zero 1
 cl_g: .zero 1
+.global cl_sky
+cl_sky: .zero 2         ; the column's bare-sky bits (bg.c bg_sky[slot]): a blank world tile with no track sets its row's
 .text
 .global cells
 cells:
@@ -120,6 +122,26 @@ cells:
   bra 9f
 7:
   jsr tile_copy
+  ; (the blank world tile, nothing over it: bare sky, which the flashlight lights with its own tiles)
+  lda cl_r
+  asl
+  tax
+  lda mcol,x
+  bne 9f
+  lda mcol+1,x
+  and #$0F
+  bne 9f
+  lda cl_r
+  and #7
+  tax
+  lda cl_r
+  lsr
+  lsr
+  lsr
+  tay
+  lda (cl_sky),y
+  ora SKYBIT,x
+  sta (cl_sky),y
 9:
   inc cl_r
   jmp cells
