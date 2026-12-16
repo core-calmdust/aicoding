@@ -750,9 +750,14 @@ class Voice {
         const want = f * 8; let best = 0, bd = 1e9; for (let r = 0; r < 64; r++) { const hz = CS.SPU_RATE * ((r & 3) + 4) / (0x20000 >> (r >> 2)), d = Math.abs(Math.log(hz / want)); if (d < bd) { bd = d; best = r; } }
         this.nclk = best; this.per = 0x1000;
       } else {
-        const B = this.smpOk && CS.vagOf ? CS.vagOf(lib[si]) : null;
-        if (B) { const base = S.kit ? mtof(B.root) * f / mtof(this.note) : f; this.per = Math.max(0, Math.min(0x3FFF, Math.round(4096 * B.sr / CS.SPU_RATE * base / mtof(B.root)))); }
-        else { this.per = 0; this.smpOk = false; }
+        // (a note above what the sample reaches at its own rate: its copy an octave or two down in rate, CS.psxBank)
+        let B = this.smpOk && CS.vagOf ? CS.vagOf(lib[si]) : null;
+        if (B) {
+          const base = S.kit ? mtof(B.root) * f / mtof(this.note) : f, fr = base / mtof(B.root);
+          // (chosen by the note, not the moment's pitch: the sample is taken at the key on, a vibrato does not move it)
+          if (!S.kit) { const oct = CS.psxOct(lib[si], this.note + 0.5), at = oct ? CS.psxUpAt(lib, si, oct) : -1; if (at >= 0) { this.srcn = at; B = CS.vagOf(CS.psxUpOf(lib[si], oct)); } }
+          this.per = Math.max(0, Math.min(0x3FFF, Math.round(4096 * B.sr / CS.SPU_RATE * fr)));
+        } else { this.per = 0; this.smpOk = false; }
       }
       this.spv = Math.max(0, Math.min(1, (iv / 15) * (vol / 15)));
     } else if (k === 'paula') {

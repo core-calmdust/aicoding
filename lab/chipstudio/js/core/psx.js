@@ -143,6 +143,49 @@ CS.vagOf = function (e) {
 };
 // the highest note a library entry reaches: its root, up to the pitch counter's fastest (4 × 44.1 kHz)
 CS.psxTop = e => (e && e.sr ? (e.root != null ? +e.root : 60) + 12 * Math.log2(4 * CS.SPU_RATE / e.sr) : 0);
+/* The sound bank (as a driver's: an instrument's tones over its key ranges): every looped sample also held an octave and
+   two octaves down in rate (halved through the reverb's half-band filter, the loop wrapped round), so a note above what
+   the pitch counter reaches at the sample's own rate plays the copy instead. The chip's list: the library, then each
+   looped entry's two copies in the library's order. */
+CS.PSX_UP = 2;
+function halve(x, lp) {
+  const n = x.length, m = n >> 1, y = new Float32Array(m), L = lp >= 0 ? n - lp : 0;
+  const at = j => (j < 0 ? (lp === 0 ? x[j + n] : 0) : j < n ? x[j] : L ? x[lp + ((j - n) % L)] : 0);
+  for (let i = 0; i < m; i++) { let s = 0; for (let k = 0; k < 39; k++) if (RFIR[k]) s += RFIR[k] * at(2 * i + 19 - k); y[i] = s / 32768; }
+  return y;
+}
+const upCache = new Map();
+CS.psxUpOf = function (e, oct) {
+  if (!e || !(e.loop >= 0) || oct < 1) return null;
+  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(-48) : '', e.sr, e.g, e.loop, oct].join('|');
+  if (upCache.has(key)) return upCache.get(key);
+  let x = CS.pcmFloat(e), lp = e.loop >= 0 && e.loop < x.length ? e.loop : -1;
+  if (lp < 0) return null;
+  for (let o = 0; o < oct; o++) { x = halve(x, lp); lp = lp >> 1; }
+  const u = { name: (e.name || '') + ' ↑' + oct, kit: e.kit ? e.kit + '^' + oct : '', sr: (e.sr || 22050) / (1 << oct), d: CS.pcmEncode(x), loop: lp, root: e.root, g: e.g };
+  if (upCache.size > 160) upCache.clear();
+  upCache.set(key, u); return u;
+};
+// where a library entry's copies sit in the chip's list (-1: it has none)
+const rankCache = new WeakMap();
+CS.psxUpAt = function (lib, k, oct) {
+  let R = rankCache.get(lib);
+  if (!R || R.n !== lib.length) { const r = new Int32Array(lib.length).fill(-1); let c = 0; lib.forEach((e, i) => { if (e && e.loop >= 0) r[i] = c++; }); R = { n: lib.length, r }; rankCache.set(lib, R); }
+  return k >= 0 && k < lib.length && R.r[k] >= 0 ? lib.length + R.r[k] * CS.PSX_UP + oct - 1 : -1;
+};
+// the chip's list of a library: the entries, then the copies (made when first asked for)
+CS.psxBank = function (lib) {
+  const o = lib.map(e => CS.vagOf(e));
+  for (const e of lib) if (e && e.loop >= 0) for (let oct = 1; oct <= CS.PSX_UP; oct++) o.push(CS.vagOf(CS.psxUpOf(e, oct)));
+  return o;
+};
+// how many octaves up a note of a sample needs its copy (0: the sample itself), and the highest note it reaches with them
+CS.psxOct = function (e, note) {
+  const V = CS.vagOf(e); if (!V) return 0; const top = CS.psxTop(V);
+  if (note <= top + 1e-6 || !(e.loop >= 0)) return 0;
+  return Math.min(CS.PSX_UP, Math.ceil((note - top - 1e-6) / 12));
+};
+CS.psxTopNote = e => { const V = CS.vagOf(e); return V ? CS.psxTop(V) + (e.loop >= 0 ? 12 * CS.PSX_UP : 0) : 0; };
 
 /* ---------------- the instruments made for this machine (the sample library's own) ----------------
    The PS1's games kept their instruments as recordings at 22 – 44 kHz, with long loops: here they are drawn from sums of
@@ -284,13 +327,22 @@ CS.psxKit = () => PSX_DRUMS.map(([k, sr]) => (XK[k] ? { name: XNAMES[k], kit: k,
 
 /* the sound RAM (512 KB): the system's bottom, the samples the song's instruments use, the reverb's work area at the top */
 CS.psxUsed = function (proj) {
-  const lib = CS.pcmOf(proj), used = new Set(), kitI = new Set();
-  (proj.insts || []).forEach((I, ii) => { if (I && I.kind === 'vag') for (const L of I.layers || []) { const S = CS.spcNorm(L.spc); if (S.kit) kitI.add(ii); else if (!S.noi) used.add(S.smp); } });
-  if (kitI.size) for (const s of proj.songs || []) for (const id in s.tracks || {}) { const c = CS.chan(id); if (!c || c.kind !== 'vag') continue; for (const n of s.tracks[id].notes || []) if (kitI.has(n.i)) { const I = proj.insts[n.i], S = CS.spcNorm(((I.layers || [])[0] || {}).spc); used.add(S.smp + n.p - CS.PSX_KIT_BASE); } }
-  return [...used].filter(k => k >= 0 && k < lib.length).sort((a, b) => a - b);
+  const lib = CS.pcmOf(proj), used = new Set(), ups = new Set(), kitI = new Set(), melI = new Map();
+  (proj.insts || []).forEach((I, ii) => { if (I && I.kind === 'vag') for (const L of I.layers || []) { const S = CS.spcNorm(L.spc); if (S.kit) kitI.add(ii); else if (!S.noi) { used.add(S.smp); (melI.get(ii) || melI.set(ii, new Set()).get(ii)).add(S.smp); } } });
+  // the notes: a kit's samples, and the copies a high note of a melodic sample plays (CS.psxBank)
+  for (const s of proj.songs || []) for (const id in s.tracks || {}) {
+    const c = CS.chan(id); if (!c || c.kind !== 'vag') continue;
+    for (const n of s.tracks[id].notes || []) {
+      if (kitI.has(n.i)) { const I = proj.insts[n.i], S = CS.spcNorm(((I.layers || [])[0] || {}).spc); used.add(S.smp + n.p - CS.PSX_KIT_BASE); }
+      const M = melI.get(n.i); if (M) for (const k of M) { const o = k >= 0 && k < lib.length ? CS.psxOct(lib[k], n.p + 0.5) : 0; if (o) ups.add(k * 8 + o); }
+    }
+  }
+  const smp = [...used].filter(k => k >= 0 && k < lib.length).sort((a, b) => a - b);
+  smp.ups = [...ups].map(u => [u >> 3, u & 7]); return smp;
 };
 CS.psxRam = function (proj, song) {
-  const lib = CS.pcmOf(proj); let smp = 0; for (const k of CS.psxUsed(proj)) { const V = CS.vagOf(lib[k]); if (V) smp += V.bytes; }
+  const lib = CS.pcmOf(proj), U = CS.psxUsed(proj); let smp = 0; for (const k of U) { const V = CS.vagOf(lib[k]); if (V) smp += V.bytes; }
+  for (const [k, o] of U.ups) { const V = CS.vagOf(CS.psxUpOf(lib[k], o)); if (V) smp += V.bytes; }
   const R = CS.psxRevOf(song || (proj.songs || [])[0]), rev = R.on ? CS.PSX_REV[R.type][0] : 0;
   return { smp, rev, sys: CS.SPU_SYS, all: smp + rev + CS.SPU_SYS };
 };
@@ -361,7 +413,7 @@ class SPU {
   constructor(L, R, clock) {
     this.L = L; this.R = R || null; this.v = []; for (let i = 0; i < 24; i++) this.v.push(new Voice());
     this.step = clock / CS.SPU_RATE; this.next = 0; this.oL = 0; this.oR = 0; this.mute = 0; this.g = 1; this.dc = false;
-    this.smp = []; this.lv = new Float32Array(24); this.reset();
+    this.smp = []; this.reset();
   }
   reset() {
     for (const V of this.v) V.reset();
@@ -433,7 +485,7 @@ class SPU {
     let mL = 0, mR = 0, eL = 0, eR = 0, prev = 0;
     for (let k = 0; k < 24; k++) {
       const V = this.v[k];
-      if (V.ph === REL && V.env === 0) { V.out = 0; prev = 0; this.lv[k] = 0; continue; }
+      if (V.ph === REL && V.env === 0) { V.out = 0; prev = 0; continue; }
       let s;
       if (this.non >> k & 1) s = (this.nlv << 16) >> 16;
       else {
@@ -448,7 +500,6 @@ class SPU {
       if (st > 0x3FFF) st = 0x4000;
       V.ctr += st; while (V.ctr >= 0x1000) { V.ctr -= 0x1000; V.h0 = V.h1; V.h1 = V.h2; V.h2 = V.h3; V.h3 = this.nextSmp(V); }
       prev = o;
-      this.lv[k] = V.env / 32767 * Math.min(1, (Math.abs(V.vl) + Math.abs(V.vr)) / 16384);
       if (this.mute >> k & 1) continue;
       const l = (o * (V.vl * 2)) >> 15, r = (o * (V.vr * 2)) >> 15;
       mL += l; mR += r; if (this.eon >> k & 1) { eL += l; eR += r; }
@@ -509,13 +560,12 @@ class PSXM {
   setChips(C) { this.chips = Object.assign({}, C || {}); }
   setPcm(list) {
     const key = JSON.stringify((list || []).map(e => [e.name, e.kit, e.sr, e.g, e.loop, e.root, e.d ? e.d.length + e.d.slice(0, 32) + e.d.slice(-32) : 0]));
-    if (key === this.lastPcm) return; this.lastPcm = key; this.spu.setSamples((list || []).map(e => CS.vagOf(e)));
+    if (key === this.lastPcm) return; this.lastPcm = key; this.spu.setSamples(CS.psxBank(list || []));
   }
   set mute(m) { this.spu.mute = m & 0xFFFFFF; }
   get mute() { return this.spu.mute; }
   set dc(on) { this.spu.dc = on; }
   get dc() { return this.spu.dc; }
-  get lv() { return this.spu.lv; }
   write(a, v, t) { if ((a >> 16) === 0x13) this.spu.write(a & 0xFFFF, v, t); }
   end(len) { this.spu.end(len); }
 }
