@@ -192,6 +192,15 @@ function atmo(o) {
       }
       ctx.globalAlpha = 1;
     }
+    // steam off the hot plates: soft puffs rising and spreading, a few at a time
+    for (const st of o.steam || []) {
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 6; i++) {
+        const ph = ((t * 0.006 + i / 6) % 1), x = st.x + Math.sin(t * 0.02 + i * 2.1) * 0.3 * ph + (i - 2.5) * 0.25, y = st.y + ph * 2.6, p = proj(cam, x, y, st.z); if (!p) continue;
+        const r = (0.25 + ph * 0.7) * p.s, a = Math.sin(ph * Math.PI) * (st.a || 0.22), gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        gr.addColorStop(0, `rgba(255,250,240,${a})`); gr.addColorStop(1, 'rgba(255,250,240,0)'); ctx.fillStyle = gr; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+    }
     if (o.grade) { ctx.globalCompositeOperation = o.grade[2] || 'soft-light'; ctx.globalAlpha = o.grade[1]; ctx.fillStyle = A.col(o.grade[0]); ctx.fillRect(0, 0, 640, 480); ctx.globalAlpha = 1; }
     ctx.globalCompositeOperation = 'source-over';
     if (o.vign) ctx.drawImage(vignette(o.vign, o.vc), 0, 0);

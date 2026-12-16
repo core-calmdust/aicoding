@@ -75,13 +75,20 @@ const P_ = {
 // Bruno's griddle counter: 5 units wide, 1.1 high; chrome griddle with a hood; plates stacked at the end
 function griddle(c) {
   return prop([-3, -2.8, 3, 0.05], U, g => {
-    H.rect(g, -2.6, -1.1, 5.2, 1.1, c[0]); H.rect(g, -2.6, -1.1, 5.2, 0.2, c[1]); for (let i = 0; i < 6; i++) H.rect(g, -2.4 + i * 0.85, -0.85, 0.7, 0.7, c[2]);
-    H.rect(g, -2.7, -1.22, 5.4, 0.16, 'mt3'); H.rect(g, -2.7, -1.1, 5.4, 0.04, 'mt1');
-    H.rect(g, -1.4, -1.34, 2.8, 0.14, 'mt1'); H.rect(g, -1.35, -1.36, 2.7, 0.05, 'mt2');   // the hot plate
-    for (const x of [-0.8, 0.1, 0.9]) { H.ell(g, x, -1.38, 0.32, 0.06, 'pc2'); H.ell(g, x, -1.4, 0.28, 0.05, 'pc4'); }
-    // a stack of plates and a syrup jug at the ends, the order bell
+    // the counter: a tiled front with a chrome kick plate and a lit edge, the chrome top
+    H.rect(g, -2.6, -1.1, 5.2, 1.1, c[0]); H.rect(g, -2.6, -1.1, 5.2, 0.2, c[1]);
+    for (let i = 0; i < 6; i++) { H.rect(g, -2.4 + i * 0.85, -0.85, 0.7, 0.62, c[2]); H.rect(g, -2.4 + i * 0.85, -0.85, 0.7, 0.08, c[1]); H.glow(g, -2.2 + i * 0.85, -0.72, 0.25, 0.12, 'white', 0.25); }
+    H.rect(g, -2.6, -0.18, 5.2, 0.18, 'mt1'); H.rect(g, -2.6, -0.18, 5.2, 0.04, 'mt3');
+    H.rect(g, -2.7, -1.22, 5.4, 0.16, 'mt3'); H.rect(g, -2.7, -1.1, 5.4, 0.04, 'mt1'); H.rect(g, -2.7, -1.22, 5.4, 0.03, 'mt4');
+    // the hot plate glowing a little, three pancakes on it
+    H.rect(g, -1.4, -1.34, 2.8, 0.14, 'mt1'); H.rect(g, -1.35, -1.36, 2.7, 0.05, 'mt2'); H.glow(g, 0, -1.3, 1.6, 0.2, 'or2', 0.35);
+    for (const x of [-0.8, 0.1, 0.9]) { H.ell(g, x, -1.38, 0.32, 0.06, 'pc2'); H.ell(g, x, -1.4, 0.28, 0.05, 'pc4'); H.ell(g, x - 0.08, -1.41, 0.12, 0.02, 'pc5'); }
+    // a stack of plates, the syrup jug, a bowl of batter with its whisk, a butter dish, the order bell
     for (let i = 0; i < 6; i++) H.ell(g, 2.1, -1.26 - i * 0.07, 0.36, 0.08, i & 1 ? 'mt3' : 'mt4');
-    H.rr(g, -2.4, -1.75, 0.42, 0.52, 0.1, 'sy2'); H.rect(g, -2.3, -1.9, 0.2, 0.16, 'sy1'); H.half(g, 1.55, -1.22, 0.14, 0.12, 'gd2', true);
+    H.rr(g, -2.4, -1.75, 0.42, 0.52, 0.1, 'sy2'); H.rect(g, -2.3, -1.9, 0.2, 0.16, 'sy1'); H.rect(g, -2.34, -1.68, 0.08, 0.36, 'sy4');
+    H.half(g, -1.75, -1.24, 0.34, 0.26, 'wh1', false); H.ell(g, -1.75, -1.25, 0.34, 0.08, 'pc5'); H.line(g, [-1.7, -1.3, -1.5, -1.75], 'mt2', 0.05); H.ell(g, -1.47, -1.8, 0.07, 0.1, 'mt3');
+    H.ell(g, 1.45, -1.25, 0.28, 0.06, 'wh2'); H.rect(g, 1.3, -1.38, 0.3, 0.12, 'bt2'); H.rect(g, 1.3, -1.38, 0.3, 0.03, 'bt3');
+    H.half(g, 1.85, -1.22, 0.14, 0.12, 'gd2', true); H.rect(g, 1.83, -1.38, 0.04, 0.05, 'gd3');
   });
 }
 const pick = (L, sp) => L[sp] || L;
@@ -265,6 +272,7 @@ SC.places.cafe = (st, train) => {
     floor, wall, props, ceil: PP.pk3, gloss: 0.22,
     // sunbeams through the windows with dust turning in them, the lamps' warm halos, the neon's glow
     over: SC.atmo({
+      steam: [{ x: 0, y: 1.5, z: 13.4 }],
       shafts: [-14, 9].map(wx => ({ q: [[wx, 12.7, 21.9], [wx + 5, 12.7, 21.9], [wx + 9.5, 0, 7], [wx + 4.5, 0, 7]], c: 'gd4', a: 0.4 })),
       glows: [[-4, 6], [4, 6], [-4, 12], [4, 12], [0, 18], [-8, 16], [8, 16]].map(([x, z]) => ({ x, y: 5.45, z, r: 1.3, c: 'gd3', a: 0.35 }))
         .concat([{ x: 0, y: 16.8, z: 21.8, r: 4, c: 'pk2', a: 0.18, f: 0.2, fl: 0.04 }]),
@@ -375,10 +383,11 @@ SC.places.market = () => {
   return { floor, wall, props, sky: skyDraw(sky, 0.05),
     // the noon sun: a warm haze, the fountain glinting, bunting strung across the square overhead, pigeons
     over: SC.atmo({
+      steam: [{ x: 0, y: 1.5, z: 13.4 }],
       glows: [{ x: -3, y: 3.4, z: 21.8, r: 2.2, c: 'sb4', a: 0.3, f: 0.3, fl: 0.15 }, { x: 0, y: 1.2, z: 13.4, r: 1.6, c: 'or3', a: 0.25, f: 0.4, fl: 0.1 }],
       motes: { c: 'white', n: 26, box: [-12, 12, 0.5, 7, 4, 20], a: 0.35, vy: 0.0003 },
       grade: ['gd3', 0.16, 'soft-light'], vign: 0.3, vc: 'br1',
-      extra: (ctx, cam, t) => { bunting(ctx, cam, t, [['pk2', 'yl2', 'mn2', 'wh2'], 11, 7.4], [['rd2', 'wh2', 'gd2', 'sb2', 'gr3'], 7, 6.5]); pigeons(ctx, cam, t); },
+      extra: (ctx, cam, t) => { bunting(ctx, cam, t, [['rd2', 'wh2', 'gd2', 'sb2', 'gr3'], 12, 7.6]); pigeons(ctx, cam, t); },
     }),
     wallLive(ctx, cam, t, wp, wk) {
       // the fountain's jet: drops rising and falling (on the back plane)
@@ -468,6 +477,7 @@ SC.places.carnival = () => {
     // the fair at night: the bulbs' halos, the lamp posts, the popcorn cart and the cannon's fire, sparks drifting up,
     // the sky flashing when a firework bursts
     over: SC.atmo({
+      steam: [{ x: -1.6, y: 1.5, z: 13.6 }],
       glows: [[-8.4, 4.6, 4], [8.4, 4.6, 4]].map(([x, y, z]) => ({ x, y, z, r: 2.4, c: 'gd3', a: 0.4, f: 0.11, fl: 0.08 }))
         .concat([{ x: 8.6, y: 2.2, z: 9, r: 2, c: 'gd4', a: 0.3 }, { x: -1.6, y: 1.2, z: 13.6, r: 1.8, c: 'pk3', a: 0.3 }, { x: 1.6, y: 1.4, z: 13.2, r: 2, c: 'or3', a: 0.25, f: 0.3, fl: 0.2 }])
         .concat([-27.5, -20, 8, 16, 24, 30].map(x => ({ x, y: 6.5, z: 21.8, r: 4, c: 'gd3', a: 0.16, f: 0.07 }))),
@@ -551,6 +561,7 @@ SC.places.roof = () => {
   return { floor, wall, props, sky: skyDraw(sky, 0.02),
     // dusk: the low sun's glare over the city, its warm light on everything, the string lights coming on
     over: SC.atmo({
+      steam: [{ x: 0, y: 1.5, z: 13.4 }],
       glows: [{ x: 0, y: 1.2, z: 13.4, r: 1.6, c: 'or3', a: 0.25, f: 0.4, fl: 0.1 }, { x: 19.6, y: 4.6, z: 21.8, r: 1.6, c: 'gd3', a: 0.35 }]
         .concat(Array.from({ length: 21 }, (_, i) => { const x = -30 + i * 3; return { x, y: 8 - Math.abs(Math.sin(x / 6 * Math.PI)) * 1.2 - 0.2, z: 21.8, r: 0.9, c: 'gd3', a: 0.3, f: 0.09, fl: 0.15 }; })),
       grade: ['or2', 0.26, 'soft-light'], vign: 0.45, vc: 'pu1',
@@ -638,6 +649,7 @@ SC.places.castle = () => {
     // the banquet by candlelight: the chandeliers' warm halos, moonlight slanting through the tall windows with dust in
     // it, the candles on the long tables flickering
     over: SC.atmo({
+      steam: [{ x: 0, y: 1.5, z: 13.4 }],
       shafts: [-18, -9, 9, 18].map(wx => ({ q: [[wx - 1.7, 16, 21.9], [wx + 1.7, 16, 21.9], [wx + 3.4, 0, 10], [wx, 0, 10]], c: 'bl3', a: 0.22 })),
       glows: [[-4, 7], [4, 7], [0, 16], [-8, 14], [8, 14]].map(([x, z]) => ({ x, y: 5.9, z, r: 2.6, c: 'gd3', a: 0.38, f: 0.13, fl: 0.07 }))
         .concat([-30, -27, 21, 24].flatMap(tx => [1, 3, 5].map(i => ({ x: tx + i + 0.08, y: 2.6, z: 21.8, r: 0.7, c: 'gd3', a: 0.4, f: 0.3, fl: 0.25 }))))

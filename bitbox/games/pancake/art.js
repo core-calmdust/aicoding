@@ -1,10 +1,11 @@
 /* PANCAKE TOWER (パンケーキ・タワー) — the palette and the pictures, made once at load. claude/bitbox-pancake-spec.md §5.
-   A 640×480 board: the pictures carry the detail of a late-80s high-resolution sprite-scaling board — an 88-colour
-   palette of a sunny diner (PP below: batter and crust, butter, syrup, berries, mint, cream, chrome), flat cel shading
-   lit from the upper left, a dark 1-dot outline round every figure, and nothing anti-aliased.
-   Every picture is drawn once with canvas paths, then snapped to its colours (no in-between shades), its edge made hard
-   and outlined (finish): so it reads as hand-placed dots however it was drawn. The game scales them in flight like a
-   sprite-scaling board (nearest neighbour), and keeps the layers of the tower baked per size (layer()).
+   A 640×480 board in 15-bit colour (32,768 colours, like the high-end sprite-scaling boards): the pictures keep the
+   PP colours below as their inks (batter and crust, butter, syrup, berries, mint, cream, chrome), and light and shade
+   are painted over them (gradients, glows, beams) and worked in from each figure's shape (shade(): a rounded form lit
+   from the upper left, highlight lines on the colour edges), with a dark 1-dot outline round every figure.
+   Every picture is drawn once with canvas paths, then finished: alpha cut hard, shaded, every dot to 15 bits, the
+   outline added. The game scales them in flight like a sprite-scaling board (nearest neighbour), and keeps the
+   layers of the tower baked per size (layer()).
    window.PancakeArt. */
 (function () {
 'use strict';
