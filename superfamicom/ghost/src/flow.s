@@ -51,10 +51,6 @@ GameStart:
   sta f:sc_dk
   stz score
   stz score+2
-  lda #$0000                 ; the high score (BCD) until the table is kept
-  sta hi_score
-  lda #$0005
-  sta hi_score+2
   lda #$0000                 ; first extra life at 50000, then every 200000 (BCD; bitbox-ghost-spec §7)
   sta next_life
   lda #$0005
@@ -165,7 +161,11 @@ GameStart:
   lda mt
   cmp #300
   bcc :+
+.ifdef STAGE_TEST
   jml GameStart
+.else
+  jml StoryTitle
+.endif
 : lda next_st
   bne :+
   jmp @loop

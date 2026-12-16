@@ -10,38 +10,40 @@
 // Screen: SFC = browser − (32, 6).
 const SC = require('./scenecap'), SP = require('./sprpack'), C = require('./conv');
 
-const SX = 32, SY = 6;
+const SX0 = 32, SY0 = 6, SX = SX0, SY = SY0;
 const KEY = new Map();
 const keyOf = (h) => { let k = KEY.get(h); if (!k) { k = SP.snap(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)); KEY.set(h, k); } return k; };
 
 // palettes: sets of colour keys → n palettes of 15 that each set fits in one of (greedy, the biggest sets first).
 // With split: a set that fits in none may be spread over several (its picture is then drawn once per palette).
 // (when the biggest-first order fails, orders shuffled by a fixed seed are tried, the one splitting the fewest sets kept)
-function solvePals(sets, n, split) {
+function solvePals(sets, n, split, cap) {
+  cap = cap || 15;
   const uniq = [...new Map(sets.map(s => [[...s].sort().join(''), s])).values()].sort((a, b) => b.size - a.size);
-  try { return solveOrder(uniq, n, split).pals; } catch (e) { if (!split) throw e; }
+  try { return solveOrder(uniq, n, split, cap).pals; } catch (e) { if (!split) throw e; }
   let best = null, seed = 1;
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF) / 0x80000000;
   for (let k = 0; k < 400; k++) {
     // (mostly biggest first, with some shuffling)
     const order = uniq.map(s => [s.size + rnd() * 8, s]).sort((a, b) => b[0] - a[0]).map(e => e[1]);
-    try { const r = solveOrder(order, n, split); if (!best || r.splits < best.splits) best = r; } catch (e) { }
+    try { const r = solveOrder(order, n, split, cap); if (!best || r.splits < best.splits) best = r; } catch (e) { }
   }
   if (!best) throw new Error('palettes: full');
   return best.pals;
 }
-function solveOrder(uniq, n, split) {
+function solveOrder(uniq, n, split, cap) {
+  cap = cap || 15;
   const pals = []; while (pals.length < n) pals.push([]);
   let splits = 0;
   for (const s of uniq) {
     let best = -1, add = 99;
-    for (let i = 0; i < pals.length; i++) { const miss = [...s].filter(k => !pals[i].includes(k)).length; if (pals[i].length + miss <= 15 && miss < add) { add = miss; best = i; } }
+    for (let i = 0; i < pals.length; i++) { const miss = [...s].filter(k => !pals[i].includes(k)).length; if (pals[i].length + miss <= cap && miss < add) { add = miss; best = i; } }
     if (best >= 0) { for (const k of s) if (!pals[best].includes(k)) pals[best].push(k); continue; }
     if (!split) throw new Error('palettes: no room for ' + [...s].join(''));
     splits++;
     // the colours in no palette yet go where the set already has the most colours, while there is room
     const miss = [...s].filter(k => !pals.some(p => p.includes(k)));
-    for (const k of miss) { const order = pals.map((p, i) => [i, [...s].filter(q => p.includes(q)).length]).filter(([i]) => pals[i].length < 15).sort((x, y) => y[1] - x[1]); if (!order.length) throw new Error('palettes: full'); pals[order[0][0]].push(k); }
+    for (const k of miss) { const order = pals.map((p, i) => [i, [...s].filter(q => p.includes(q)).length]).filter(([i]) => pals[i].length < cap).sort((x, y) => y[1] - x[1]); if (!order.length) throw new Error('palettes: full'); pals[order[0][0]].push(k); }
   }
   return { pals, splits };
 }
@@ -75,7 +77,7 @@ function tile4(ix, w, x0, y0) {
 //   sprPals: 6, rise: [{ t, dy }] per frame (the 'bg' groups' offset), still: [groups that do not rise], skip: [bg groups left out],
 //   dx: { group: px } (sprite groups moved across) }
 function build(o) {
-  const cap = o.cap, T = o.T;
+  const cap = o.cap, T = o.T, SX = o.sx != null ? o.sx : SX0, SY = o.sy != null ? o.sy : SY0;
   // ---- the BG cells: per frame, screen cell → tile id (deduped tile8 ids → our bg tile index)
   const bgG = Object.entries(cap.groups).filter(([n, g]) => g.kind === 'bg' && !g.empty && !(o.skip || []).includes(n));
   const bgTiles = new Map();   // capture tile8 id → { px keys, set }

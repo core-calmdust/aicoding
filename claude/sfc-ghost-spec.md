@@ -264,8 +264,8 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), ARCADE mode,
-story, title, ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), ARCADE mode,
+the cast and BEST 10 pages, the parade after the ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
@@ -424,3 +424,35 @@ moves follow stepGhosts / stepShots line by line (speeds in 8.8, y in 10.6); spa
 - Differs from the browser on purpose: a balloon lit as it comes down floats from there (the browser loses its by and
   it vanishes).
 
+
+## 16. The title, the opening and the ending (src/story.s, tools/extract-story.js, tools/story.js)
+
+Flow: reset → the title (game.js drawAttract, 660 frames, then again from its start; the cast and BEST 10 pages are not
+made) → START → the opening (OPENING: park, train, lumi; START after t 10 skips it, A while typing shows all the text,
+A after it the next panel, else the panel ends at full + 220) → the game. GAME OVER's end → the title. After the 16th
+stage's STAGE CLEAR → the ending (ENDING: lights, party) → round + 1 from stage 1 (the browser's bonus parade is not
+made). Test builds: `STAGE_TEST` skips the title as before; `STORY_TEST=n` starts at scene n (0 title, 1-3 the opening,
+4 the ending).
+
+Capture: `node tools/extract-story.js` (≈1.5 min) records each scene in the browser (tools/scenecap.js: groups of BG
+cells and sprite pieces, the calls to storyBeam and drawFerris) → build/story/. Patches for a capture the SFC can hold:
+the stage cards' pop scale in 0.05 steps at whole pixels, the CLOSED sign's swing in 0.03 rad, the title track's wave
+on a 256-px period. The screen's place in the browser's 320 × 240: title / lumi / lights / party (32, 8), park (48, 8),
+train (12, 8). The text is re-wrapped to 31 letters (the browser's lines are wider than 256): a box over the full width
+at y 160, letters at x 4, START = SKIP right in the opening.
+
+A scene is loaded in a forced blank with its own VRAM and CGRAM (one black frame between panels):
+- BG3 (2bpp, tiles $4000, map $5C00): the sky's small things (low priority) and the text box / the title's lines (high
+  priority). The sky's colour bands are the backdrop (HDMA channel 4, a colour a line from ROM).
+- BG2 (4bpp, map $5000, 64 wide for the title): the front: the mid and what stands before it, changed by runs of map
+  cells a frame; the title: the mid strip scrolled ⌊0.3 t⌋.
+- BG1 (4bpp, maps $5800 / $4C00): the ferris wheel (drawFerris without its cars, drawn mirror-symmetric about its centre
+  so that step 32 − s is step s flipped). A step of its turn every 377 / 32 frames: the next step's moving cells (≤ 84
+  tiles) go into the tile bank and the map not shown, a part a frame, then BG1SC (NMI) shows them. The title's logo and
+  its little track (rows 224-239, shown on the lines 192-207 by HDMA channel 1 on BG1's scroll at ⌊1.6 t⌋ + 32).
+- Sprites: the movie (as §9c: 16×16 pieces in 127 slots, sent ahead within the NMI budget) and the wheel's 10 cars (8×8,
+  priority 2: before the wheel, behind the mid; lit in the ending as (k + frame >> 5) % 3 = 0).
+- The beam: the flashlight's window and per-line colour (beam.s through StoryBeam), shapes by (aim in 0.02 rad, length,
+  half angle, lamp y), the part of each line at least 0.3 of its brightest.
+- The title shows HI-SCORE (hi_score, 6 digits at least) in place of the browser's NORMAL / ARCADE pair (no ARCADE mode).
+ROM ≈ 360 KB (the wheel ≈ 87 KB, the sprites' pieces ≈ 62 KB, the frames' records ≈ 100 KB).
