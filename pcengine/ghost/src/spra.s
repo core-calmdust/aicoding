@@ -16,25 +16,27 @@ sp_k: .zero 2
 sp_c: .zero 2
 sp_pal: .zero 1
 sp_t: .zero 1
-sp_w: .zero 2
 .global sat_base
 sat_base: .zero 2      ; the VRAM sprite table being filled (spr.c)
 .section .text.spr_puta,"ax",@progbits
 .global spr_puta
+; (sp_x, sp_xf come biased by 32 and sp_y by 64, the sprite table's own offsets; the entries go out in one run from
+; MAWR = sat_base + sat_n · 4, set again after a cell is brought in)
 spr_puta:
   lda sp_n
-  bne .Lp_loop
+  bne 0f
   rts
+0:
+  jsr .Lp_mawr
 .Lp_loop:
-  lda sp_p
-  sta sp_w
-  lda sp_p+1
-  sta sp_w+1
+  lda sat_n
+  cmp #64
+  bcc 1f
+  rts
+1:
   ldy #0
-  lda sp_a+1
-  and #$08
-  bne .Lp_flip
-  lda (sp_w),y
+  bbs3 sp_a+1, .Lp_flip
+  lda (sp_p),y
   clc
   adc sp_x
   sta sp_ex
@@ -45,101 +47,67 @@ spr_puta:
 .Lp_flip:
   lda sp_xf
   sec
-  sbc (sp_w),y
+  sbc (sp_p),y
   sta sp_ex
   lda sp_xf+1
   sbc #0
   sta sp_ex+1
 .Lp_y:
+  ; x + 32 in [17, 351)
+  bne 2f
+  lda sp_ex
+  cmp #17
+  bcc .Lsk
+  bra 3f
+2:
+  cmp #1
+  bne .Lsk
+  lda sp_ex
+  cmp #$5F
+  bcs .Lsk
+3:
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   clc
   adc sp_y
   sta sp_ey
   lda sp_y+1
   adc #0
   sta sp_ey+1
+  ; y + 64 in [49, 303]: high 0 with low >= 49, or high 1 with low < 48
+  bne 4f
+  lda sp_ey
+  cmp #49
+  bcc .Lsk
+  bra 5f
+4:
+  cmp #1
+  bne .Lsk
+  lda sp_ey
+  cmp #48
+  bcc 5f
+.Lsk:
+  jmp .Lp_skip
+5:
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_k
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_k+1
   iny
-  lda (sp_w),y
+  lda (sp_p),y
   sta sp_pal
-  lda sp_p
-  clc
-  adc #5
-  sta sp_p
-  bcc 1f
-  inc sp_p+1
-1:
-  lda sat_n
-  cmp #64
-  bcc 2f
-  rts
-2:
-  ; x + 32 in [17, 351]
-  lda sp_ex
-  clc
-  adc #32
-  sta sp_ex
-  lda sp_ex+1
-  adc #0
-  sta sp_ex+1
-  lda sp_ex
-  sec
-  sbc #17
-  tax
-  lda sp_ex+1
-  sbc #0
-  beq 3f
-  cmp #1
-  beq .Lj1
-  jmp .Lp_skip
-.Lj1:
-  cpx #$4F
-  bcc .Lj2
-  jmp .Lp_skip
-.Lj2:
-3:
-  ; y + 64 in [49, 303]
-  lda sp_ey
-  clc
-  adc #64
-  sta sp_ey
-  lda sp_ey+1
-  adc #0
-  sta sp_ey+1
-  lda sp_ey
-  sec
-  sbc #49
-  tax
-  lda sp_ey+1
-  sbc #0
-  beq .Lj3
-  jmp .Lp_skip
-.Lj3:
-  cpx #255
-  bne .Lj4
-  jmp .Lp_skip
-.Lj4:
   ; the cell's slot: hof(k) = lo ^ h ^ (h << 3) ^ (h << 5)
   lda sp_k+1
+  asl a
+  asl a
+  asl a
   sta sp_t
   asl a
   asl a
-  asl a
   eor sp_t
-  sta sp_t
-  lda sp_k+1
-  asl a
-  asl a
-  asl a
-  asl a
-  asl a
-  eor sp_t
+  eor sp_k+1
   eor sp_k
   tax
 .Lp_find:
@@ -151,11 +119,11 @@ spr_puta:
   tay
   lda slot_key,y
   cmp sp_k
-  bne 4f
+  bne 6f
   lda slot_key+1,y
   cmp sp_k+1
   beq .Lp_hit
-4:
+6:
   inx
   bra .Lp_find
 .Lp_hit:
@@ -168,7 +136,6 @@ spr_puta:
   tya
   cmp sc_nt
   bcs 7f
-  clc
   adc sc_c0
   sta sp_c
   lda sc_c0+1
@@ -176,13 +143,11 @@ spr_puta:
   sta sp_c+1
   bra .Lp_put
 7:
-  sec
   sbc sc_nt
   clc
   adc sc_r0
   sta sp_c
-  lda #0
-  sta sp_c+1
+  stz sp_c+1
   bra .Lp_put
 .Lp_miss:
   lda sp_k
@@ -192,26 +157,10 @@ spr_puta:
   stx sp_c+1
   and sp_c+1
   cmp #$FF
-  beq .Lp_skip
+  beq .Lp_skip     ; (no room: cell_new gave up before it touched VRAM)
+  jsr .Lp_mawr
 .Lp_put:
-  ; the entry, straight into the hidden VRAM sprite table: MAWR = sat_base + sat_n · 4
-  lda sat_n
-  asl a
-  asl a
-  clc
-  adc sat_base
-  tax
-  lda sat_base+1
-  adc #0
-  tay
-  lda #0
-  sta vdc_ar
-  sta $0000
-  stx $0002
-  sty $0003
-  lda #2
-  sta vdc_ar
-  sta $0000
+  ; the entry (VWR selected, MAWR at it)
   lda sp_ey
   sta $0002
   lda sp_ey+1
@@ -233,10 +182,37 @@ spr_puta:
   sta $0003
   inc sat_n
 .Lp_skip:
+  lda sp_p
+  clc
+  adc #5
+  sta sp_p
+  bcc 8f
+  inc sp_p+1
+8:
   dec sp_n
-  beq 5f
+  beq 9f
   jmp .Lp_loop
-5:
+9:
+  rts
+
+; MAWR = sat_base + sat_n · 4, then VWR selected
+.Lp_mawr:
+  lda sat_n
+  asl a
+  asl a
+  clc
+  adc sat_base
+  tax
+  lda sat_base+1
+  adc #0
+  tay
+  stz vdc_ar
+  st0 #0
+  stx $0002
+  sty $0003
+  lda #2
+  sta vdc_ar
+  st0 #2
   rts
 
 ; ---- spr_raw (spr.c): a cell put up directly. in: sr_c (VRAM cell), sr_x, sr_y (screen), sr_a (attributes | palette)

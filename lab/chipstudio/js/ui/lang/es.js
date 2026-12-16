@@ -603,6 +603,7 @@ T.add('es', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "Pico: el momento más fuerte desde que empezó la reproducción (dB; en 0 empieza la saturación). Por encima de 0 se pone rojo y se enciende CLIP. Clic para reiniciar (también al empezar a reproducir)",
 "masterH": "Máster: el volumen de toda la mezcla (doble clic para 0 dB, rueda para pasos pequeños). Las exportaciones WAV y de vídeo y el volumen del VGM lo siguen; el NSF y la ROM mantienen el nivel del chip",
 "lanePan": "PAN",
 "lanePanH": "Panorama: la posición de izquierda a derecha a lo largo del tiempo (solo hardware estéreo; mientras haya línea, el panoramizador del mezclador la sigue; la GB tiene izquierda, ambos y derecha)",

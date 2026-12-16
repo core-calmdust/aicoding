@@ -603,6 +603,7 @@ T.add('id', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "Puncak: momen paling keras sejak pemutaran dimulai (dB; di 0 mulai clipping). Di atas 0 menjadi merah dan CLIP menyala. Klik untuk mengatur ulang (memulai pemutaran juga mengatur ulang)",
 "masterH": "Master: level seluruh mix (klik ganda untuk 0 dB, roda untuk langkah kecil). Ekspor WAV dan video serta volume VGM mengikutinya; NSF dan ROM tetap pada level chip",
 "lanePan": "PAN",
 "lanePanH": "Pan: posisi kiri–kanan yang berubah seiring waktu (hanya perangkat stereo; selama ada garis, panner mixer mengikutinya; GB hanya punya kiri, keduanya, dan kanan)",

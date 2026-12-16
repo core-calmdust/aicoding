@@ -76,14 +76,16 @@ class Mixer {
     return st;
   }
   /* the master fader: the whole mix (proj.master, CS.masterOf), at the right end on its own. Its meters are the
-     output's peaks, left and right, in dB (−48 … 0), with a clip light that holds a moment. The WAV and the video
+     mix's peaks, left and right, in dB (−48 … 0), taken before the output's soft knee; above them the highest peak
+     so far in dB (red above 0: the knee is bending it, the CLIP light comes on) holds until clicked or played again. The WAV and the video
      exports and the VGM's volume follow it; the NSF and the ROM are the chip itself and keep their level. */
   masterStrip() {
     const A = this.app, grp = h('div', 'mxg mxmg'), row = h('div', 'mxr');
     grp.style.setProperty('--c', '#e8eef6'); grp.append(h('div', 'mxh', 'MASTER'), row);
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
-    const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), clip = h('i', 'mxcl');
-    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(clip, nm, body, num);
+    const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
+    pkb.append(clip, pkn); pkb.title = T('masterPkH');
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(nm, pkb, body, num);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     const show = v => { knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
@@ -98,7 +100,9 @@ class Mixer {
     };
     fd.ondblclick = num.ondblclick = () => once(100);
     fd.onwheel = e => { e.preventDefault(); const v0 = CS.masterOf(A.P), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
-    this.master = { mL, mR, clip, show, lv: [0, 0], hold: 0 };
+    const M = this.master = { mL, mR, clip, pkb, pkn, show, lv: [0, 0], top: 0 };
+    pkb.onclick = () => this.peakReset();
+    this.peakShow();
     return grp;
   }
   /* stereo hardware: the panner, a knob for where the channel sounds (-100 left … 100 right). The GB's NR51 has
@@ -183,8 +187,9 @@ class Mixer {
     const M = this.master;
     if (M && M.mL.isConnected) {
       const db = x => (x > 1e-5 ? Math.max(0, 1 + 20 * Math.log10(x) / 48) : 0), p = pk || [0, 0];
-      [M.mL, M.mR].forEach((e, k) => { const v = M.lv[k] = Math.max(db(p[k]), M.lv[k] * 0.86); e.style.setProperty('--v', v.toFixed(3)); });
-      if (Math.max(p[0], p[1]) >= 0.999) M.hold = 30; else if (M.hold > 0) M.hold--; M.clip.classList.toggle('on', M.hold > 0);
+      [M.mL, M.mR].forEach((e, k) => { const v = M.lv[k] = Math.max(Math.min(1, db(p[k])), M.lv[k] * 0.86); e.style.setProperty('--v', v.toFixed(3)); });
+      if (this.app.playing && !this.wasPlaying) this.peakReset(); this.wasPlaying = this.app.playing;
+      const top = Math.max(p[0], p[1]); if (top > M.top) { M.top = top; this.peakShow(); }
     }
     for (const id in this.strips) {
       const s = st && st[id], c = CS.CH.find(x => x.id === id);
@@ -193,6 +198,9 @@ class Mixer {
       this.strips[id].meter.style.setProperty('--v', L.toFixed(3));
     }
   }
+  // the highest peak since the last reset, in dB (one decimal), red with the CLIP light above 0 dB
+  peakShow() { const M = this.master; if (!M) return; const t = M.top, d = t > 1e-5 ? 20 * Math.log10(t) : -Infinity; M.pkn.textContent = d === -Infinity ? '−∞' : (d >= 0.05 ? '+' : d <= -0.05 ? '−' : '') + Math.abs(d).toFixed(1); const over = d >= 0; M.pkb.classList.toggle('over', over); M.clip.classList.toggle('on', over); }
+  peakReset() { const M = this.master; if (!M) return; M.top = 0; this.peakShow(); }
   quiet() { for (const id in this.strips) { this.lv[id] = 0; this.strips[id].meter.style.setProperty('--v', 0); } const M = this.master; if (M) { M.lv = [0, 0]; M.mL.style.setProperty('--v', 0); M.mR.style.setProperty('--v', 0); } }
 }
 CS.Mixer = Mixer;
