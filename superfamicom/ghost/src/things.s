@@ -681,6 +681,67 @@ CpDraw:
   iny
   inc cd_i
   bra @c
+
+; LampDraw: the warning lamps by the broken rails blink slowly (game.js: 32 frames, lit for the first 16; the world's
+; picture is the lit lamp, so only the dark half is drawn, a sprite over the lamp's head). Their list follows the
+; checkpoints' in cps_p: a count, then x, y of each lamp's centre.
+LampDraw:
+  .a16
+  .i16
+  lda frame
+  and #16
+  bne :+
+  rts
+: lda [cps_p]
+  and #$FF
+  asl
+  asl
+  inc a
+  tay
+  lda [cps_p],y
+  and #$FF
+  sta cd_i
+  iny
+@l: lda cd_i
+  bne :+
+  rts
+: dec cd_i
+  lda [cps_p],y
+  sec
+  sbc cam_x+2
+  sec
+  sbc #3
+  cmp #.loword(-8)
+  bmi @n
+  cmp #256
+  bpl @n
+  sta t0
+  iny
+  iny
+  lda [cps_p],y
+  dey
+  dey
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP-3
+  cmp #.loword(-8)
+  bmi @n
+  cmp #224
+  bpl @n
+  sta t1
+  lda #OT_SM+TL_lampoff|A_P6
+  sta t2
+  stz t3
+  phy
+  jsr SprPut
+  ply
+@n: iny
+  iny
+  iny
+  iny
+  bra @l
+
 .segment "BSS"
 cd_i: .res 2
 cd_x: .res 2

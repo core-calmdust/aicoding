@@ -39,6 +39,9 @@ function small() {
   for (const [n, x0] of [['footl', 0], ['footr', 8]]) add(n, tile((x, y) => { const X = x0 + x; if (X >= 12 || y >= 3) return 0; return y === 0 && X >= 1 && X < 11 ? idx6('9') : idx6('1'); }));
   // (the tile at x − 1, top − 4: the disc about (2, 2), r 2, its glint at (1, 1))
   for (const [n, k] of [['knobu', 'm'], ['knobd', 'C']]) add(n, tile((x, y) => { const dx = x - 2, dy = y - 2; if (x === 1 && y === 1) return idx7('7'); return dx * dx + dy * dy <= 5 ? idx7(k) : 0; }));
+  // the warning lamp by a broken rail in its dark half-blink (game.js: disc r 2 of 'r' inside the '1' ring the world
+  // already has; the lit half is the world's own picture): centre at (3, 3)
+  add('lampoff', tile((x, y) => { const dy = y - 3, w = Math.floor(Math.sqrt(Math.max(0, 4 - dy * dy))); return Math.abs(dy) <= 2 && Math.abs(x - 3) <= w ? idx6('r') : 0; }));
   return { tiles, names, maps };
 }
 

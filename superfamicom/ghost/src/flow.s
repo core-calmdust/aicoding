@@ -72,23 +72,36 @@ GameStart:
   jsl StageScroll
   jsl OamBegin
   jsl CardDraw               ; (first: in front of all)
+  jsl TallyDraw
   jsr HudSprites
-  lda card_on                ; a card borrows the pops' font and the ghosts' tiles and palettes
+  lda card_on                ; a card borrows the pops' font and the ghosts' tiles and palettes (the tally too)
+  bne :+
+  lda #56
+  jsr TlAfter
   bne :+
   jsr PopDraw
 : jsr FxDraw
   jsl DrawCart
   jsl BeamBuild
   jsl CardHdma
+  jsl TallyHdma
   lda card_on
+  bne :+
+  lda #16
+  jsr TlAfter
   bne :+
   jsl GhostDraw
 : jsr ItemsDraw
   lda card_on
   and card_fresh             ; (a stage's first card borrows the checkpoint's tiles too)
   bne :+
+  lda #1
+  jsr TlAfter
+  bne :+
   jsr CpDraw
+  jsr LampDraw
 : jsl HudUpdate
+  jsl TallyPrio
   jsl OamEnd
   jsl CardTick
   inc frame
@@ -516,24 +529,14 @@ StepDying:
   jsl ScreenOn
 @d: rts
 
-; ---- the station (stepClear): the cart rolls on; the tally comes later ----
+; ---- the station (stepClear): the cart rolls on through the gate; the tally (tally.s) ----
 StepClear:
   .a16
   stz in_bits
   stz in_new
   jsl CartStep
   jsl CamStep
-  lda mt
-  cmp #300
-  bcc :+
-  inc stage
-  lda stage
-  cmp #16
-  bcc @n
-  stz stage
-@n: lda #1
-  sta next_st
-: rts
+  jmp TallyStep
 
 StepOver:
   .a16
