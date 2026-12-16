@@ -666,6 +666,9 @@ void step_tut(void) {
 /* ---- a miss, the station ---- */
 void die(u8 why) {
   if (S.mode != M_PLAY || (S.tut && S.tut_ok)) return;
+#ifdef NODIE
+  if (why != WHY_FALL) return;   /* (a test build: nothing but a fall ends the ride) */
+#endif
   S.mode = M_DYING; S.t = 0; S.why = why; S.miss++;
   if (!S.tut) snd_stop();
   snd_sfx(why == WHY_FALL ? SFX_FALL : SFX_SCREAM);

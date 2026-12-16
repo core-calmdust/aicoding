@@ -1,8 +1,9 @@
 // GHOST TRAIN (NEOGEO): the actors' pictures — Stella and her cart, the ghosts, the items, the checkpoint flags, the
 // station, the flashlight's beam, the shots — drawn by the browser version's own code (its sprites, its glow(), its
 // beamPix) in the page that tools/page.js opens, read back as RGBA and turned into NEOGEO sprite frames.
-// See-through light (glows, the beam) has no hardware blending on the NEOGEO: its opacity becomes an ordered dither
-// (a 4×4 Bayer matrix), the colour as drawn.
+// See-through light (glows, mist, the beam) has no hardware blending on the NEOGEO. It is not forced in as a dither
+// (こあ 2026-12-16「無理に半透明を入れなくて良いです」): what is nearly opaque stays opaque, the rest is left out; the
+// beam keeps its outline and its bright core (beamSolid).
 //   const A = require('./ngact.js'); const frames = await A.capture(p);   // [{ name, w, h, ox, oy, d (RGBA), mode }]
 'use strict';
 
@@ -456,13 +457,20 @@ function pageCaptures(which) {
 }
 
 // ---------------- in Node: the dither, the frames ----------------
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-// see-through pixels become a dither of opaque ones (k: how far the opacity is scaled first)
-function ditherAlpha(d, w, h, k) {
+// see-through pixels: opaque from SOLID up, left out below it (no dither)
+const SOLID = 176;
+function solidAlpha(d, w, h) {
+  for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= SOLID ? 255 : 0;
+}
+// the beam: its bright core (the browser's opacity 128 up) and its outline (a 1 px edge where it fades below 32), so
+// that it shows where it reaches without hiding the stage under a sheet of yellow
+function beamSolid(d, w, h) {
+  const a = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3], out = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const o = (y * w + x) * 4, a = d[o + 3] * (k || 1);
-    d[o + 3] = a >= 250 ? 255 : a > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) * 16 ? 255 : 0;
+    const v = a(x, y); if (v < 32) continue;
+    out[y * w + x] = v >= 128 || a(x - 1, y) < 32 || a(x + 1, y) < 32 || a(x, y - 1) < 32 || a(x, y + 1) < 32 ? 255 : 0;
   }
+  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = out[i];
 }
 // the beam's colours (256 steps from pale yellow to white, beamPix) onto one ramp of 15, so that every beam tile shares one
 // palette: the nearest of 15 colours spaced along the ramp's own path
@@ -490,15 +498,35 @@ function toIdx(d, w, h) {
     ix[i] = bi + 3; const x = i % w, y = (i / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return { mode: 'idx', d: ix, box: x1 < 0 ? { x0: 0, y0: 0, w: 1, h: 1 } : { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
 }
+// Things the browser draws see-through as a whole (the peeker's shimmer, the manor's smoke) are the thing itself, not
+// a glow round it: they stay, solid where they are at least 0.6 of their own strongest (over all the frames of the set,
+// so that a fade still fades). The glows and veils round things (the ghosts' auras, the lamps', the spotlights, the
+// bosses' halos) are left out (solidAlpha drops them).
+const GLOWS = /^(ga_|gl_|head|sglow|it_batglow|cpg|handg|mn_aura|ck_bglow|th_hglow|spot|aflash|th_seg)/;
+// the will-o'-the-wisps: drawn see-through all through their flicker (the fireworks' sparks are opaque already)
+const SPARKS = /^wisp/;
+const group = n => n.replace(/_?\d+$/, '');
+// the thunderhead's warning column (th_wc_<lev·2+side>): its veil left out, its two edges kept, dashed while it is weak
+function warnCol(d, w, h, lev) {
+  let mx = 0; for (let o = 3; o < d.length; o += 4) if (d[o] > mx) mx = d[o];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4 + 3; d[o] = mx && d[o] >= mx * 0.9 && (lev >= 5 || (y & 3) < 2) ? 255 : 0; }
+}
 async function capture(p, which) {
   if (!PIDX) PIDX = await p.evaluate(() => ['p', 'q', '7'].map(l => BB.RGB[l]));
   const r = await p.evaluate(pageCaptures, which);
+  const gmax = {};
+  for (const f of r) { const d = Buffer.from(f.d, 'base64'), k = group(f.name); let m = gmax[k] || 0; for (let o = 3; o < d.length; o += 4) if (d[o] > m) m = d[o]; gmax[k] = m; }
   return r.map(f => {
-    const d = Buffer.from(f.d, 'base64');
-    if (f.name.startsWith('beam_')) rampBeam(d);
-    ditherAlpha(d, f.w, f.h);
+    const d = Buffer.from(f.d, 'base64'), k = group(f.name);
+    if (f.name.startsWith('beam_')) { rampBeam(d); beamSolid(d, f.w, f.h); }
+    else if (k === 'th_wc') warnCol(d, f.w, f.h, +f.name.slice(6) >> 1);
+    else if (SPARKS.test(f.name)) {   /* (each frame by its own strongest; the faint last frames of a fade left out) */
+      let m = 0; for (let o = 3; o < d.length; o += 4) if (d[o] > m) m = d[o];
+      const t = m < gmax[k] * 0.25 ? 256 : Math.max(8, Math.round(m * 0.5)); for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= t ? 255 : 0; }
+    else if (gmax[k] < SOLID && !GLOWS.test(f.name)) { const t = Math.max(8, Math.round(gmax[k] * 0.6)); for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= t ? 255 : 0; }
+    else solidAlpha(d, f.w, f.h);
     if (f.mode === 'pidx') return Object.assign(f, toIdx(d, f.w, f.h, f.pidx));
     return Object.assign(f, { d });
   });
 }
-module.exports = { capture, ditherAlpha };
+module.exports = { capture, solidAlpha, pageCaptures };

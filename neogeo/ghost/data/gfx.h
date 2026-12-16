@@ -242,7 +242,8 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_DPAIR 3679
 #define F_DSING 3779
 #define F_EXCL 3789
-#define N_FRAMES 3790
+#define F_BOOT_MARK 3790
+#define N_FRAMES 3845
 #define TXPAL0 16
 #define ACTPAL0 32
 #define TXC "7mxCphls8n2qrj9B"
@@ -634,6 +635,11 @@ extern const u16 SC_FRONT_PAL[2032];
 #define SCT_MROUND 36
 #define SCT_ESCORE 37
 #define SCT_ELTR 38
+extern const u16 BOOT_DL[], BOOT_DLO[], BOOT_PAL[5][160], BOOT_WARM[12];
+#define BOOT_END 166
+#define BOOT_NPAL 10
+#define BOOT_PAL0 128
+#define BOOT_PWARM 138
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif

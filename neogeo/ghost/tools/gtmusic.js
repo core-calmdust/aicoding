@@ -22,11 +22,13 @@ global.window = global;
 require(path.join(ROOT, 'bitbox/js/chip.js'));
 require(path.join(ROOT, 'bitbox/games/ghost/music.js'));
 const M = window.GhostMusic, C = window.Chip;
+// the BITBOX boot jingle (bitbox/js/bootsnd.js, the sound logo under the BITBOX mark as the ROM starts: src/boot.c), song 'logo'
+{ const B = require(path.join(ROOT, 'bitbox/js/bootsnd.js')); for (const i of B.insts) if (!M.insts.some(j => j.name === i.name)) M.insts.push(i); M.songs.logo = B.song; }
 C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
 const FV = require('./gtvoices.js');
 
 // song numbers: data/stages.h MU_*; effects: src/snd.h SFX_* (the order of music.js's sfx)
-const SONGS = ['title', 'story', 'start', 'st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'clear', 'miss', 'over', 'entry', 'ending'];   // src/snd.h SONG_*
+const SONGS = ['title', 'story', 'start', 'st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'clear', 'miss', 'over', 'entry', 'ending', 'logo'];   // src/snd.h SONG_*
 const SFX = Object.keys(M.sfx);
 
 // ---- instruments: sequences [n, loop, rel, values × n, next-before-release × n, next-after-release × n] ----

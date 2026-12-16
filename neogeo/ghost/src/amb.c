@@ -59,12 +59,19 @@ static void shooting(u16 f) {
 /* the graveyard: will-o'-the-wisps bobbing over the graves, crows crossing the moon */
 static void grave(u16 f, s16 cx, s16 cy) {
   s16 sy = -pary(cy, 35), x35 = parx(cx, 35), sy5 = pary(cy, 5); u8 i;
-  for (i = 0; i < 7; i++) {
-    s16 s = fsin((u16)(mulu16(f, 174) + mulu16(i, 10430)));   /* sin(f / 60 + i) */
-    s16 wx = pmod((s32)i * 113 - x35 + ((muls16(s, 14) + 8192) >> 14), 380) - 30;
-    s16 wy = 176 + umod32_16(i * 17, 30) + sinm((u16)(mulu16(f, 549) + mulu16(i, 20861)), 5) + sy;
-    u8 fl = umod32_16(f + i * 5, 9) < 5, ln = (u8)((muls16(s, 2) + 32768 + 8192) >> 14);   /* round((s + 1) × 2) */
-    spr_frame(F_WISP + fl * 5 + (ln > 4 ? 4 : ln), wx, wy + VY0, 0);
+  { /* (the moduli once a frame, then stepped by adding: divu is dear) */
+    static const u8 WY[7] = { 0, 17, 4, 21, 8, 25, 12 };   /* i × 17 mod 30 */
+    u16 a1 = (u16)mulu16(f, 174), a2 = (u16)mulu16(f, 549), ph = umod32_16(f, 9); s16 bx = pmod(-x35, 380);
+    for (i = 0; i < 7; i++, a1 += 10430, a2 += 20861, ph += 5, bx += 113) {
+      s16 s, wx, wy; u8 fl, ln;
+      if (ph >= 9) ph -= 9;
+      if (bx >= 380) bx -= 380;
+      s = fsin(a1);   /* sin(f / 60 + i) */
+      wx = bx + (s16)((muls16(s, 14) + 8192) >> 14); if (wx >= 380) wx -= 380; else if (wx < 0) wx += 380; wx -= 30;
+      wy = 176 + WY[i] + sinm(a2, 5) + sy;
+      fl = ph < 5; ln = (u8)((muls16(s, 2) + 32768 + 8192) >> 14);   /* round((s + 1) × 2) */
+      spr_frame(F_WISP + fl * 5 + (ln > 4 ? 4 : ln), wx, wy + VY0, 0);
+    }
   }
   for (i = 0; i < 3; i++) {
     u16 per = 520 + i * 130, t = umod32_16(f + i * 190, per);
@@ -82,14 +89,21 @@ static void lake(u16 f, s16 cx, s16 cy) {
     if (x < -40 || x > 360) continue;
     spr_frame(F_SWAN0 + k * (F_SWAN1 - F_SWAN0) + (umod32_16(f, 160) >> 1), x, y + VY0, 0);
   }
-  for (i = 0; i < 10; i++) {
-    s16 q = fsin((u16)(mulu16(umod32_16(f + i * 13, 90), 546)));   /* sin(phase × 1.5π) */
-    s16 x, y; u8 lv;
-    if (q <= 819) continue;
-    lv = (u8)((muls16(q, 8) + 16383) >> 14); if (lv > 8) lv = 8;
-    x = pmod((s32)i * 97 - x35 + sinm((u16)(mulu16(f, 209) + mulu16(i, 10430)), 20), 360) - 20;
-    y = 150 + umod32_16(i * 23, 50) + sinm((u16)(mulu16(f, 453) + mulu16(i, 20861)), 6) - y35;
-    spr_frame(F_FFLY + lv - 1, x, y + VY0, 0);
+  { /* (the moduli worked out once a frame and stepped by adding: divu is dear, ten fireflies a frame) */
+    static const u8 FY[10] = { 0, 23, 46, 19, 42, 15, 38, 11, 34, 7 };   /* i × 23 mod 50 */
+    u16 ph = umod32_16(f, 90), a1 = (u16)mulu16(f, 209), a2 = (u16)mulu16(f, 453);
+    s16 bx = pmod(-x35, 360);
+    for (i = 0; i < 10; i++, ph += 13, a1 += 10430, a2 += 20861, bx += 97) {
+      s16 q, x, y; u8 lv;
+      if (ph >= 90) ph -= 90;
+      if (bx >= 360) bx -= 360;
+      q = fsin((u16)(mulu16(ph, 546)));   /* sin(phase × 1.5π) */
+      if (q <= 819) continue;
+      lv = (u8)((muls16(q, 8) + 16383) >> 14); if (lv > 8) lv = 8;
+      x = bx + sinm(a1, 20); if (x >= 360) x -= 360; else if (x < 0) x += 360; x -= 20;
+      y = 150 + FY[i] + sinm(a2, 6) - y35;
+      spr_frame(F_FFLY + lv - 1, x, y + VY0, 0);
+    }
   }
 }
 /* the gallery's portraits: their eyes follow the cart */

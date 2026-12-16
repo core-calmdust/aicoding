@@ -47,8 +47,8 @@ static void draw_beam(void) {
   fx ox, oy; s16 q, b;
   if (!S.lit || S.mode != M_PLAY || (S.bat < FXI(15) && S.frame % 7 < 2)) return;
   lamp(&ox, &oy);
-  q = (s16)(((s32)S.aim - AIM_U + 209) / 417); if (q < 0) q = 0; if (q > 26) q = 26;   /* (0.04 rad steps) */
-  b = (s16)((FINT(S.bat) - 5 + 5) / 10); if (b < 0) b = 0; if (b > 9) b = 9;
+  q = sdiv16((s32)S.aim - AIM_U + 209, 417); if (q < 0) q = 0; if (q > 26) q = 26;   /* (0.04 rad steps) */
+  b = sdiv16(FINT(S.bat), 10); if (b < 0) b = 0; if (b > 9) b = 9;
   spr_frame(F_BEAM + b * 27 + q, SX(ox), SY(oy), 0);
 }
 /* the sparks and the confetti: one-tile sprites straight into the list (spr_frame's call costs ~1000 cycles a dot; 40 dots
@@ -114,8 +114,8 @@ static void draw_cart(void) {
     return;
   }
   if (!air) { RailAt a = rail_at(&L->rails[C->rail], C->x); ang = (s16)atan2b(a.s, FXI(1)); }
-  else { s16 t = (s16)atan2b(C->vy, C->vx); t = (s16)(((s32)t * 6) / 10); if (t > ANG(0.5)) t = ANG(0.5); if (t < -ANG(0.5)) t = -ANG(0.5); ang = t; }
-  k = (s16)((ang + (ang >= 0 ? 469 : -469)) / 938); if (k < -12) k = -12; if (k > 12) k = 12;   /* round(ang / 0.09) */
+  else { s16 t = (s16)atan2b(C->vy, C->vx); t = sdiv16(muls16(t, 6), 10); if (t > ANG(0.5)) t = ANG(0.5); if (t < -ANG(0.5)) t = -ANG(0.5); ang = t; }
+  k = sdiv16((s32)ang + (ang >= 0 ? 469 : -469), 938); if (k < -12) k = -12; if (k > 12) k = 12;   /* round(ang / 0.09) */
   ang = k * 938;
   blink = blink_at(S.frame); cheer = S.mode == M_CLEAR && !S.tut && S.t > 16;
   /* front to back: the sparks, the headlamp's glow, the cart, the arm, Stella */
@@ -125,7 +125,7 @@ static void draw_cart(void) {
   if (S.mode != M_DYING && !cheer) {
     s16 c = fcos((u16)ang), s = fsin((u16)ang), q;
     s16 sx = x + (s16)((2 * c + 8 * s + 8192) >> 14), sy = y - 7 + (s16)((2 * s - 8 * c + 8192) >> 14);
-    q = (s16)(((s32)S.aim - AIM_U + 209) / 417); if (q < 0) q = 0; if (q > 26) q = 26;
+    q = sdiv16((s32)S.aim - AIM_U + 209, 417); if (q < 0) q = 0; if (q > 26) q = 26;
     spr_frame((S.lit ? F_ARM1 : F_ARM0) + q, sx, sy, 0);
   }
   if (cheer) spr_frame(((S.t >> 4) & 1 ? F_ST_LUMI_CHEER : F_ST_LUMI_FULL) + k + 12, x, y - 7, 0);
@@ -242,13 +242,21 @@ static void draw_items(void) {
   }
 }
 static s16 top_rail(s16 x) { fx ry; return rail_below(L, FXI(x), -FXI(999), &ry) >= 0 ? FINT(ry) : 0x7FFF; }
+/* the rails under the station, the checkpoints and the gaps' lamps do not move: each found once a course (rail_below
+   walks the rails' points, dear a few times a frame) */
+#define RC_UNSET 0x7FFE
+static const void *rc_L; static s16 rc_goal, rc_cp[4], rc_gap[24];
+static void rc_check(void) { u8 i; if (rc_L == L) return; rc_L = L; rc_goal = RC_UNSET; for (i = 0; i < 4; i++) rc_cp[i] = RC_UNSET; for (i = 0; i < 24; i++) rc_gap[i] = RC_UNSET; }
+static s16 rail_goal(void) { rc_check(); if (rc_goal == RC_UNSET) rc_goal = top_rail(L->goal); return rc_goal; }
+static s16 rail_cp(u8 i) { rc_check(); if (i >= 4) return top_rail(L->cps[i]); if (rc_cp[i] == RC_UNSET) rc_cp[i] = top_rail(L->cps[i]); return rc_cp[i]; }
+static s16 rail_gap(u8 i) { rc_check(); if (i >= 24) return top_rail(L->gaps[i].x - 6); if (rc_gap[i] == RC_UNSET) rc_gap[i] = top_rail(L->gaps[i].x - 6); return rc_gap[i]; }
 static void draw_track_things(void) {
   u8 i; s16 cx = FINT(S.camx);
-  if (L->goal) { s16 x = L->goal - cx; if (x > -170 && x < 490) { s16 ry = top_rail(L->goal); spr_frame(F_STN + udiv16(umod32_16(S.frame, 192), 6), x, (ry == 0x7FFF ? 150 : ry) - FINT(S.camy) + VY0, 0); } }
+  if (L->goal) { s16 x = L->goal - cx; if (x > -170 && x < 490) { s16 ry = rail_goal(); spr_frame(F_STN + udiv16(umod32_16(S.frame, 192), 6), x, (ry == 0x7FFF ? 150 : ry) - FINT(S.camy) + VY0, 0); } }
   for (i = 0; i < L->ncp; i++) {
     s16 x0 = L->cps[i], x = x0 - cx, ry; u8 done = S.cpi > i;
     if (x < -20 || x > 340) continue;
-    if ((ry = top_rail(x0)) == 0x7FFF) continue;
+    if ((ry = rail_cp(i)) == 0x7FFF) continue;
     ry = ry - FINT(S.camy) + VY0;
     spr_frame(done ? F_CPP_D : ((S.frame >> 4) & 1) ? F_CPP_L : F_CPP_M, x, ry, 0);
     spr_frame((done ? F_CP1 : F_CP0) + (u16)umod32_16(S.frame, 44), x, ry, 0);
@@ -260,7 +268,7 @@ static void draw_track_things(void) {
   for (i = 0; i < L->ngap; i++) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
     if (x < -10 || x > 330) continue;
-    if ((ry = top_rail(gx)) == 0x7FFF) continue;
+    if ((ry = rail_gap(i)) == 0x7FFF) continue;
     spr_frame(F_GAPLAMP + ((S.frame & 31) >> 1), x, ry - FINT(S.camy) + VY0, 0);
   }
 }
@@ -287,20 +295,20 @@ static void draw_dark(void) {
   TM(20, dark_stamp(DK_CART, kx + ex, ky + ey));
   if (S.lit && !(S.bat < FXI(15) && S.frame % 7 < 2)) {
     fx ox, oy; s16 q, b; lamp(&ox, &oy);
-    q = (s16)(((s32)S.aim - AIM_U + 209) / 417); if (q < 0) q = 0; if (q > 26) q = 26;
-    b = (s16)(FINT(S.bat) / 10); if (b > 9) b = 9;
+    q = sdiv16((s32)S.aim - AIM_U + 209, 417); if (q < 0) q = 0; if (q > 26) q = 26;
+    b = sdiv16(FINT(S.bat), 10); if (b > 9) b = 9;
     TM(23, dark_stamp(DK_BEAM + (b * 27 + q) * 4, SX(ox) + ex, SY(oy) + ey));
   }
   for (i = 0; i < L->ngap; i++) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
     if (x < -40 || x > 360 || (S.frame & 31) >= 16) continue;
-    if ((ry = top_rail(gx)) == 0x7FFF) continue;
+    if ((ry = rail_gap(i)) == 0x7FFF) continue;
     dark_stamp(DK_GAP, x + wx, ry - cy + VY0 + wy);
   }
   for (i = 0; i < L->ncp; i++) {
     s16 x0 = L->cps[i], x = x0 - cx, ry;
     if (x < -40 || x > 360) continue;
-    if ((ry = top_rail(x0)) == 0x7FFF) continue;
+    if ((ry = rail_cp(i)) == 0x7FFF) continue;
     dark_stamp(DK_CP, x + wx, ry - cy + VY0 + wy);
   }
   for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; s16 x = SX(g->x), y = SY(g->y); if (g->gone || x < -40 || x > 360) continue;
