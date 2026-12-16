@@ -569,44 +569,9 @@ const pceDrumSet = () => [
   ['CLICK', { kind: 'pcewave', name: 'Click', layers: [Ly({ vol: M([15, 6, 0]), nw: [pw(x => (x < 0.12 ? 1 : x < 0.5 ? -0.3 : 0.2))] })] }],
 ];
 
-/* ---------------- PCE 1. MICRO SIGNAL — glitch house, G minor, ≈ 129 BPM ----------------
-   Clicks and ticks on three channels, placed in the stereo field note by note; a sine bass that slides; cut-up chord
-   stabs that stutter in 32nds; high sine pings in a cycle of five; a drop where only the bass and the clicks remain. */
-function microSignal() {
-  const { I, K } = eset(pceDrumSet().concat([
-    ['STAB', { kind: 'pcewave', name: 'Cut stab', layers: [Ly({ vol: M([15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [PW.bell, PW.sine], duty: M([0, 1]), cspd: 2 })] }],
-    ['PING', { kind: 'pcewave', name: 'Ping', layers: [Ly({ vol: M([13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0]), nw: [PW.sine] })] }],
-    ['BASS', { kind: 'pcewave', name: 'Sine bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12]), nw: [pw(norm(x => SIN(x) + 0.22 * SIN(2 * x)))] })] }],
-    ['GRAIN', { kind: 'pcewave', name: 'Grain', layers: [Ly({ vol: M([12, 5, 0]), nw: [pw(x => (x < 0.06 ? 1 : x < 0.3 ? -1 : 0))] })] }],
-  ]));
-  const S = Song({ name: 'micro', title: 'Micro Signal', t16: 7 });
-  const D = { K: [K.KICK, 40, 112], k: [K.KICK, 40, 80], S: [K.SNARE, 76, 96], s: [K.SNARE, 76, 56],
-    t: [K.TICK, 100, 60, -70], T: [K.TICK, 100, 96, 70], O: [K.OHAT, 92, 84, 40], c: [K.CLICK, 72, 92, -40], C: [K.CLICK, 79, 100, 50] };
-  const cyc = 'Gm9 | Gm9 | Gm9 | Gm9 | Ebmaj7 | Ebmaj7 | Cm9 | Cm9';
-  S.chords(`Gm9 | Gm9 | Gm9 | Gm9 | ${cyc} | ${cyc} | Gm9 | Gm9 | Ebmaj7 | Cm9 | ${cyc}`);
-  // H5: the kick (and a soft snare) · H6: ticks in a cycle of seven against the bar, clicks thrown wide
-  const seven = (a, b, base) => { let k = 0; for (let bar = a; bar < b; bar++) { const g = base(bar); let o = ''; for (let j = 0; j < 16; j++, k++) o += g[j] !== '.' ? g[j] : 'tT.tc.T'[k % 7]; S.drums('H6', bar, o, D); } };
-  seven(0, 32, b => (b >= 20 && b < 24 ? '................' : b % 4 === 3 ? '..O...O...O.CCCC' : '..O...O...O...O.'));
-  for (let b = 4; b < 32; b++) {
-    if (b >= 20 && b < 24) { S.drums('H5', b, b === 23 ? 'K...............' : '................', D); continue; }
-    S.drums('H5', b, b % 4 === 3 ? 'K..k..K...K.S.SS' : b % 2 ? 'K.....K..kK.S...' : 'K..k..K...K.S...', D);
-  }
-  // H3: grains — short bright blips in 32nds, a different place each bar
-  const grain = ['y...x..y....x.y.', '..y...x...y..y..', 'x..y...y..x...y.', '...y.x...y...yy.'];
-  for (let b = 0; b < 32; b++) if (b < 12 || b >= 20) cellLine(S, 'H3', b, b + 1, grain[b % 4], ['8+', '5+', '9+'], { lo: 67, i: K.GRAIN, v: 80, acc: 96, pan: k => [-80, 60, -30, 90, -60, 20][k % 6] });
-  // H4: the bass, slides between the beats
-  const bA = 'R/2 . /1 R/1 . /2 ^O/1 R/1 . /2 R/1 F/1 . /2 ^B/2', bB = 'R/3 . /1 R/1 . /1 O/1 R/1 . /2 T/1 F/1 ^R/2 . /2';
-  for (let b = 4; b < 32; b++) S.line('H4', b, b >= 20 && b < 24 ? (b % 2 ? 'R/16' : 'R/8 ^O/4 R/4') : b % 2 ? bB : bA, { i: K.BASS, v: 112, lo: 31 });
-  // H1: cut stabs, some of them stuttering in 32nds; panned left / right by turns
-  const stab = (a, b, grids) => { for (let bar = a; bar < b; bar++) S.comp('H1', bar, grids[bar % grids.length], { i: K.STAB, v: 112, acc: 124, lo: 62, pan: bar % 2 ? 45 : -45 }); };
-  stab(4, 20, ['..X.....x.....x.', '....x.x....X....']); stab(24, 32, ['..X.....x.....x.', '....x.x....X..x.']);
-  for (const b of [7, 11, 15, 19, 27, 31]) { const c = chordOf(S.chordAt(b)); let r = c.pc; while (r < 62) r += 12; S.raw.H1 = S.raw.H1.filter(e => e.s < b * 16 + 12 || e.s >= (b + 1) * 16); for (let j = 0; j < 8; j++) S.add('H1', b * 16 + 12 + j / 2, { s: 0, l: 0.5, ps: c.iv.slice(0, 3).map(x => r + x), v: 120 - j * 8, slur: false, port: 0, gate: 1, pan: j % 2 ? 70 : -70 }, { i: K.STAB }); }
-  // H2: pings, five against the bar, sweeping across
-  cellLine(S, 'H2', 12, 20, 'x..x.', ['9+', '5+', '3+', '8+', '7+'], { lo: 67, i: K.PING, v: 100, acc: 114, pan: k => 80 * Math.sin(k * 0.7) });
-  cellLine(S, 'H2', 24, 32, 'x..x.', ['9+', '5+', '3+', '8+', '7+'], { lo: 67, i: K.PING, v: 106, acc: 120, pan: k => 80 * Math.sin(k * 0.7) });
-  S.done(32, 4, [[0, 'Boot', 4], [4, 'Signal', 0], [12, 'Pings', 1], [20, 'Drop', 6], [24, 'Return', 5]]);
-  return pceProject('Micro Signal', I, S.s);
-}
+/* ---------------- PCE 1. MICRO SIGNAL — glitch house, G minor, ≈ 129 BPM: こあ's own edit of it (2026-12-16), the project file
+   kept as it is in js/core/demo-micro.js ---------------- */
+function microSignal() { return JSON.parse(JSON.stringify(CS.DEMO_MICRO)); }
 
 /* ---------------- PCE 2. PHASE GARDEN — chiptronica, A dorian, swung 16ths ≈ 112 BPM ----------------
    Three wave channels play chord-tone cycles of 7, 5 and 3 sixteenths, each in a wave of its own and a place of its
