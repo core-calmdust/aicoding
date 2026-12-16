@@ -5,8 +5,8 @@
    keeps changing while every note stays in the harmony (pat()).
      VRC6  Relay Grid   glitch / minimal: the VRC6 pulses' eight duties stepped note by note, a funk saw bass, ticks
                         of the triangle, a DPCM kick drawn for the song; a sudden shift a minor third up.
-     N163  Tile Garden  IDM: two wavetable channels (two, not four: each twice as loud) whose waves change while a note
-                        sounds (hard tiles, a filter that closes, vowels), the gate on the pulses, breakbeats on DPCM.
+     N163  Tile Garden  IDM: four wavetable channels whose waves change while a note sounds (a filter that closes,
+                        vowels), vocal-chop stutters, breakbeats on DPCM and noise.
      FDS   Soft Orbit   microhouse: FM plucks on the FDS's modulator whose ratio and depth follow the velocity (the
                         timbre walks on its own cycle), a dub chord, a three-layer kick (DPCM, pulse, triangle) and offbeat bass;
                         a VRC6 talker (chibi-tech-like syllables from duty, volume and pitch macros) from the Clap on.
@@ -209,23 +209,19 @@ const resSaw = (K, q) => nw(nz(x => { let s = 0; for (let k = 1; k <= K; k++) s 
 // a vowel: a few harmonics around the formants (the voice waves)
 const vowel = h => nw(nz(x => h.reduce((s, a, k) => s + a * sn((k + 1) * x + k * 0.3), 0)));
 function tileGarden() {
-  // hard tiles (こあ 2026-12-16「強烈に」): a square-saw, then a resonant saw closing from sharp to round; the accent bites on
-  // a folded sine (a drive) against a 1/8 pulse, swapped each frame
-  const HARD = nw(nz(x => (x < 0.5 ? 1 : 0.2 - 1.6 * (x - 0.5)))), FOLD = nw(nz(x => Math.sin(3.4 * sn(x)))), THIN = nw(x => (x < 0.125 ? 1 : -1));
-  const TILE = [HARD, resSaw(12, 4), resSaw(10, 3.6), resSaw(8, 3.2), resSaw(6, 2.8), resSaw(5, 2.4), resSaw(4, 2), resSaw(3, 1.6), resSaw(2, 1.2)];
+  const TILE = [resSaw(12, 3), resSaw(10, 2.8), resSaw(8, 2.5), resSaw(7, 2.2), resSaw(6, 2), resSaw(5, 1.8), resSaw(4, 1.6), resSaw(3, 1.4), resSaw(2, 1.2), resSaw(1, 1)];
   const BELL = [nw(nz(x => sn(x) + 0.3 * sn(2 * x) + 0.12 * sn(3 * x))), nw(nz(x => sn(x) + 0.26 * sn(2 * x + 0.25) + 0.16 * sn(3 * x + 0.5)))];   // a soft mallet (low, whole harmonics: no metal, こあ 2026-12-16)
+  const PAD = [0, 0.15, 0.3, 0.15].map(d => nw(nz(x => sn(x) + 0.45 * sn(2 * x + d) + 0.28 * sn(3 * x + 2 * d) + 0.12 * sn(5 * x + 3 * d))));
   const VOX = [vowel([1, 0.9, 0.2, 0.1, 0.05]), vowel([1, 0.1, 0.05, 0.1, 0.25, 0.4, 0.3]), vowel([1, 0.3, 0.05]), vowel([1, 0.7, 0.4, 0.1])];   // a i u o
   const { I, K } = eset([
     DRUM_INST(),
     ['TILE', { kind: 'n163', name: 'Tiles', layers: [
-      Ly({ name: 'Closed', vol: M([15, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILE, duty: M([1, 2, 3, 4, 5, 6, 7, 8]) }),
-      Ly({ from: 118, name: 'Open', vol: M([15, 15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILE, duty: M([0, 0, 0, 1, 1, 2, 3, 4, 5, 6]) }),
-      Ly({ from: 125, name: 'Bite', vol: M([15, 15, 15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: [FOLD, THIN, HARD], duty: M([0, 1, 0, 1, 0, 1, 2], 6), arp: M([12, 12, 0]) }),
+      Ly({ name: 'Closed', vol: M([15, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILE, duty: M([4, 5, 6, 7, 8, 9]) }),
+      Ly({ from: 118, name: 'Open', vol: M([15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: TILE, duty: M([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) }),
     ] }],
     ['STAB', { kind: 'n163', name: 'Stab', layers: [Ly({ vol: M([15, 13, 10, 7, 4, 2, 0]), nw: TILE, duty: M([0, 0, 1, 2, 3, 4, 5, 6], 7) })] }],
     ['BELL', { kind: 'n163', name: 'Mallet', layers: [Ly({ vol: M([14, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0]), nw: BELL, duty: M([0, 1], 0) })] }],
-    ['GATE', { kind: 'pulse', name: 'Gate', layers: [Ly({ vol: M([15, 13, 10, 7, 4, 1, 0]), duty: M([1]) }), Ly({ from: 116, name: 'Hit', vol: M([15, 15, 12, 9, 6, 3, 0]), duty: M([2, 1]) })] }],
-    ['GATE2', { kind: 'pulse', name: 'Gate low', layers: [Ly({ vol: M([13, 11, 9, 6, 3, 1, 0]), duty: M([2]) })] }],
+    ['PAD', { kind: 'n163', name: 'Gate', layers: [Ly({ vol: M([14, 13, 12, 10, 8, 5, 2, 0]), nw: PAD, duty: M([0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3], 0), pit: M([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, -1, -1, 0], 24) })] }],
     ['VOX', { kind: 'n163', name: 'Voice chop', layers: [
       Ly({ name: 'Chop', vol: M([12, 14, 13, 12, 11, 10, 8, 5, 2, 0]), nw: VOX }),
       Ly({ from: 122, name: 'Call', vol: M([13, 15, 15, 14, 14, 13, 13, 12, 12, 11, 11, 10, 9, 7, 4, 2, 0]), nw: VOX, pit: M([-8, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, -1, -1, 0], 14) }),
@@ -240,7 +236,7 @@ function tileGarden() {
     ['SNR', { kind: 'noise', name: 'Snare tail', layers: [Ly({ vol: M([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([2, 1, 0]) })] }],
     ['ROLL', { kind: 'noise', name: 'Roll', layers: [Ly({ vol: M([12, 6, 3, 0]) })] }],
   ]);
-  const samples = [{ name: 'Kick', data: kickSample({ f0: 52, f1: 170, tp: 0.022, dk: 0.12, len: 0.22, gain: 56 }), rate: 15 }, { name: 'Snare', data: snareSample({ tone: 210, dk: 0.07, gain: 54 }), rate: 15 }];
+  const samples = [{ name: 'Kick', data: kickSample({ f0: 55, f1: 130, dk: 0.1, len: 0.2, gain: 42 }), rate: 15 }, { name: 'Snare', data: snareSample({ tone: 210, dk: 0.06, gain: 44 }), rate: 15 }];
   const S = Song({ name: 'tiles', title: 'Tile Garden', t16: 6 });
   /* each section its own sound (こあ 2026-12-16: the same sound all the way through was tiring):
      Seed (dark closed tiles alone) → Tiles (the tiles over a broken beat) → Mallets (the tiles out: a house four-on-the-
@@ -253,7 +249,7 @@ function tileGarden() {
     Dm9 | Dm9 | Bbmaj7 | C6 | ${A} | Dm9 | Bbmaj7 | Gm7 | C6 | Fmaj7 | Fmaj7 | Fmaj7 | Fmaj7`);
   const BARS = 48;
   // N1 the tiles: six tones, an order of seven, a rhythm of eleven slots (the open accent on every 5th note)
-  const tile = { tones: (b, h) => tones(S.chordAt(b, h), 65, 6), ord: [0, 3, 1, 4, 2, 5, 3], mask: 'x.xx.xx.x.x', vel: [116, 104, 120, 108, 127], i: K.TILE };
+  const tile = { tones: (b, h) => tones(S.chordAt(b, h), 65, 6), ord: [0, 3, 1, 4, 2, 5, 3], mask: 'x.xx.xx.x.x', vel: [112, 100, 116, 104, 124], i: K.TILE };
   // Seed: closed and dark, growing
   let t = pat(S, 'N1', 0, 4, Object.assign({}, tile, { vel: [92, 84, 96, 88, 100], fade: b => 0.75 + 0.08 * b }));
   t = pat(S, 'N1', 4, 12, Object.assign({}, tile, t));
@@ -264,28 +260,24 @@ function tileGarden() {
   // the build: every 16th, the tiles climbing a minor third a bar, the open layer more and more often
   t = pat(S, 'N1', 28, 32, Object.assign({}, tile, t, { tones: (b, h) => tones(S.chordAt(b, h), 65 + 3 * (b - 28), 6), mask: 'x', vel: [104, 96, 110, 100, 122, 108, 124] }));
   // Garden: open and bright, a busier rhythm and a new order
-  t = pat(S, 'N1', 32, 44, Object.assign({}, tile, t, { ord: [5, 2, 4, 1, 3, 0, 2], mask: 'x.xx.xx.x.xx.', vel: [120, 110, 126, 118, 127] }));
+  t = pat(S, 'N1', 32, 44, Object.assign({}, tile, t, { ord: [5, 2, 4, 1, 3, 0, 2], mask: 'x.xx.xx.x.xx.', vel: [118, 106, 124, 112, 127] }));
   pat(S, 'N1', 44, 47, Object.assign({}, tile, t, { mask: 'x..x..x.', vel: [96, 88, 100], fade: b => [0.9, 0.75, 0.6][b - 44] }));
-  // N2 the mallets (then the voice): four high tones in dotted 8ths (3 against the bar's 16)
+  // N2 the bells: four high tones in dotted 8ths (3 against the bar's 16)
   const bell = { tones: (b, h) => tones(S.chordAt(b, h), 77, 4), ord: [3, 1, 2, 0, 2], vel: [118, 100, 110] };
   // (a 3-step slot walks across the bar line: the pattern runs bar by bar on its own grid)
   const bells = (a, b, o) => { for (let bar = a; bar < b; bar++) for (let j = 0; j < 16; j += 3) { if (j === 15) continue; const T = bell.tones(bar, j >= 8), n = bar * 5 + j / 3; S.add('N2', bar * 16 + j, { s: 0, l: 3, ps: [T[bell.ord[n % 5] % T.length]], v: bell.vel[n % 3] * (o && o.vs ? o.vs(bar) : 1), slur: false, port: 0, gate: 1, pan: null }, { i: K.BELL }); } };
-  bells(12, 20); bells(44, 47, { vs: b => [0.9, 0.75, 0.6][b - 44] });
-  // the gate on the 2A03's pulses: the chord's upper tones chopped in 16ths (a trance gate), P1 the top, P2 under it —
-  // the Mallets, the Build and the Garden only (the N163 keeps two channels: each one twice as loud as with four)
-  const gate = { tones: (b, h) => tones(S.chordAt(b, h), 60, 4).slice(1), ord: [0, 1, 2, 1, 2, 0], mask: 'x.xx.xx.x.xx.x.x', vel: [116, 102, 110, 106, 122], i: K.GATE, l: [1] };
-  const low = (o) => Object.assign({}, o, { tones: (b, h) => tones(S.chordAt(b, h), 55, 3), ord: [0, 1, 0, 2], i: K.GATE2, vel: (o.vel || gate.vel).map(v => v - 6) });
-  let gq = pat(S, 'P1', 12, 20, gate); pat(S, 'P2', 12, 20, low(gate));
-  const gB = Object.assign({}, gate, { mask: 'x.x.x.x.xxxxxxxx', vel: [104, 110, 116, 122, 127] });
-  gq = pat(S, 'P1', 28, 32, Object.assign({}, gB, gq)); pat(S, 'P2', 28, 32, low(gB));
-  const gG = Object.assign({}, gate, { mask: 'x.xx.xx.x.xx.xxx', vel: [114, 102, 110, 106, 120] });
-  pat(S, 'P1', 32, 44, Object.assign({}, gG, gq)); pat(S, 'P2', 32, 44, low(gG));
-  // N2 the voice: chopped syllables (a vowel per note, cycling a-i-u-o against a rhythm of nine) — the Voices lead
+  bells(12, 20); bells(36, 44); bells(44, 47, { vs: b => [0.9, 0.75, 0.6][b - 44] });
+  // N3 the gate: the chord's upper tones chopped in 16ths (a trance gate) — the Bells, the Build and the Garden only
+  const gate = { tones: (b, h) => tones(S.chordAt(b, h), 60, 4).slice(1), ord: [0, 1, 2, 1, 2, 0], mask: 'x.xx.xx.x.xx.x.x', vel: [112, 100, 108, 104, 118], i: K.PAD, l: [1] };
+  let gq = pat(S, 'N3', 12, 20, gate);
+  gq = pat(S, 'N3', 28, 32, Object.assign({}, gate, gq, { mask: 'x.x.x.x.xxxxxxxx', vel: [100, 106, 112, 118, 124] }));
+  pat(S, 'N3', 32, 44, Object.assign({}, gate, gq, { mask: 'x.xx.xx.x.xx.xxx', vel: [104, 94, 100, 96, 110] }));
+  // N4 the voice: chopped syllables (a vowel per note, cycling a-i-u-o against a rhythm of nine) — the Voices lead
   const vox = { tones: (b, h) => tones(S.chordAt(b, h), 69, 4), ord: [0, 0, 2, 1, 3, 2], mask: 'x.x..xx.x', duty: [0, 1, 2, 3, 1], vel: [116, 108, 122, 112, 127], i: K.VOX, l: [1, 1, 2] };
-  let v = pat(S, 'N2', 20, 28, vox);
+  let v = pat(S, 'N4', 20, 28, vox);
   // the stutter: in the break, a syllable caught and repeated (a retrigger every 2 frames, then 4)
-  S.bars('N2', 28, ['a5/4 . /4 a5/2 a5/2 . /4', 'c6/4 . /4 c6/2 c6/2 . /4', 'bb5/4 . /4 bb5/2 bb5/2 . /2 d6/2', 'c6/2 d6/2 e6/2 g6/2 a6/2 c7/2 e7/4!'], { i: K.VOX, v: 120, acc: 127, fx: { rtg: 4, duty: 1 } });
-  pat(S, 'N2', 32, 44, Object.assign({}, vox, v, { mask: 'x.x..xx.x.x', vel: [108, 98, 112, 102, 118] }));
+  S.bars('N4', 28, ['a5/4 . /4 a5/2 a5/2 . /4', 'c6/4 . /4 c6/2 c6/2 . /4', 'bb5/4 . /4 bb5/2 bb5/2 . /2 d6/2', 'c6/2 d6/2 e6/2 g6/2 a6/2 c7/2 e7/4!'], { i: K.VOX, v: 120, acc: 127, fx: { rtg: 4, duty: 1 } });
+  pat(S, 'N4', 32, 44, Object.assign({}, vox, v, { mask: 'x.x..xx.x.x', vel: [108, 98, 112, 102, 118] }));
   // the triangle bass: rolling 8ths (Tiles, Garden), offbeats (Bells), a syncopated sub (Voices)
   const bA = 'R/3 . /1 O/2 R/2 . /2 R/2 F/2 O/2', bB = 'R/3 . /1 O/2 R/2 . /2 R/1 R/1 B/2 N/2';
   for (let b = 4; b < 12; b++) S.line('TRI', b, b % 2 ? bB : bA, { i: K.SUB, lo: 36 });
@@ -295,9 +287,9 @@ function tileGarden() {
   for (let b = 32; b < 44; b++) S.line('TRI', b, b % 2 ? bB : bA, { i: K.SUB, lo: 36 });
   S.line('TRI', 44, 'R/4 . /12', { i: K.SUB, lo: 36 });
   // the pulses: glass dust (12.5 %, very soft, the tiles two octaves up, a 16th late) and zips at the turns
-  S.echo('N1', 'P1', 4, 12, 1, { vs: 0.6, tr: 12, i: K.GLASS });
-  S.echo('N2', 'P1', 20, 28, 3, { vs: 0.55, tr: 12, i: K.GLASS });
-  for (const b of [7, 11, 19, 23, 27, 35, 39, 43]) cut(S, 'P2', b * 16 + 12, b * 16 + 16);
+  S.echo('N1', 'P1', 4, 12, 1, { vs: 0.8, tr: 12, i: K.GLASS });
+  S.echo('N1', 'P1', 32, 44, 1, { vs: 0.8, tr: 12, i: K.GLASS });
+  S.echo('N4', 'P1', 20, 28, 3, { vs: 0.7, tr: 12, i: K.GLASS });
   for (const b of [7, 11, 19, 23, 27, 35, 39, 43]) S.put('P2', b, '. /12 c7/1 . /1 g6/1 c7/1', { i: K.ZIP, v: 100 });
   // the drums (DPCM: K kick, S snare; noise: hats, open hats, ticks, shaker, the snare's tail, 32nd rolls)
   const P = { K: [K.DK, 0, 127], S: [K.DK, 1, 127] };
@@ -320,8 +312,8 @@ function tileGarden() {
   run(32, 44, ['K.K...K.S..K.KS.', 'K..K..K.S.K..SKS', 'K.K..KK.S..K.S.S', 'K.K..K..S.KKS.SS'], ['hhhsh.hsnshsh.hT', 'hthsh.Hsn.hsthtT', 'hhhsh.hsnshshhht', 'hthsHhHsn.hsthtT']);
   S.drums('DPCM', 44, 'K.....K.S.......', P); S.drums('NOI', 44, 'h.hsh.hsn.hsh.hs', D); S.drums('NOI', 45, 's.s.s.s.s.s.s.s.', D); S.drums('NOI', 46, 's...s...s.......', D);
   S.done(BARS, 4, [[0, 'Seed', 4], [4, 'Tiles', 0], [12, 'Mallets', 5], [20, 'Voices', 1], [28, 'Build', 6], [32, 'Garden', 2], [44, 'Dew', 3]]);
-  const s = S.s; s.tracks.P1.mix = 88; s.tracks.P2.mix = 80;
-  return fcProject('Tile Garden', { N163: 2 }, I, s, samples);
+  const s = S.s; s.tracks.P1.mix = 70; s.tracks.P2.mix = 70;
+  return fcProject('Tile Garden', { N163: 4 }, I, s, samples);
 }
 
 /* =====================================================================================================================
