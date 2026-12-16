@@ -41,7 +41,18 @@ extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(
 __attribute__((noinline)) void far(u8 bank, void (*f)(void)) { u8 s = get4(); set4(bank); f(); set4(s); }
 
 u8 tmr_last;
-u8 spent(void) { u8 v = 127 - (TMR_CNT & 0x7F); if (v < tmr_last) v = 127; return tmr_last = v; }
+extern volatile u8 snd_tk;               /* sndrv.s: +1 at every timer interrupt (58 counts) */
+static u8 tm_k, tm_c;
+static u8 tnow(u8 *k) { u8 a, c; do { a = snd_tk; c = TMR_CNT & 0x7F; } while (a != snd_tk); *k = a; return c; }
+void tmr_start(void) { tm_c = tnow(&tm_k); tmr_last = 0; }
+u8 spent(void) {
+  u8 k, c = tnow(&k), n = k - tm_k;
+  if (n > 2) return tmr_last = 127;
+  s16 v = (s16)(n == 0 ? 0 : n == 1 ? 58 : 116) + (s16)tm_c - (s16)c;   /* (the counter counts down from 57) */
+  if (v > 127) v = 127;
+  if (v < (s16)tmr_last) v = tmr_last;   /* (the counter went round while its interrupt waited) */
+  return tmr_last = (u8)v;
+}
 static void wait_vbl(void) { u8 f = vbl_count; while (f == vbl_count) ; }
 
 /* colours to the VCE from ROM (bank, offset), at colour `at`; the interrupt also writes the VCE: none meanwhile */
@@ -186,7 +197,8 @@ int main(void) {
   vaddr(0); for (u16 i = 0; i < 0x8000; i++) vw(0);
   vreg(0x0F, 0x0010);                   /* the sprite table: DMA at every blank */
   spr_bank0 = D_SPAT_BANK;
-  IRQ_DIS = 0x05;
+  snd_init();                           /* (the timer: its interrupt plays the sound) */
+  IRQ_DIS = 0x01;
   __asm__ volatile("cli");
   S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = 50000; S.score = 0; S.stage = STAGE0;
   stage_load(STAGE0);
