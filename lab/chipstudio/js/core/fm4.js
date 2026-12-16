@@ -303,15 +303,15 @@ class FM4 {
     }
     return [sL, sR];
   }
+  // each output a sample of the chip's rate, put into the output band-limited (Blip.imp: no held-step droop, the images
+  // above the chip's Nyquist cut before they can fold back), as the OPLL (vrc7.js)
   run(tEnd) {
+    const st = this.step, h = st / 2;
     while (this.next < tEnd) {
       const o = this.tick(), g = this.K * this.g;
-      if (this.R) {
-        const l = o[0] * g, r = o[1] * g;
-        if (l !== this.oL) { this.L.add(this.next, l - this.oL); this.oL = l; }
-        if (r !== this.oR) { this.R.add(this.next, r - this.oR); this.oR = r; }
-      } else { const s = (this.type === 'opn' ? o[0] : (o[0] + o[1]) * 0.5) * g; if (s !== this.oL) { this.L.add(this.next, s - this.oL); this.oL = s; } }
-      this.next += this.step;
+      if (this.R) { this.L.imp(this.next + h, o[0] * g, st); this.R.imp(this.next + h, o[1] * g, st); }
+      else this.L.imp(this.next + h, (this.type === 'opn' ? o[0] : (o[0] + o[1]) * 0.5) * g, st);
+      this.next += st;
     }
   }
   end(len) { this.run(len); this.next -= len; }

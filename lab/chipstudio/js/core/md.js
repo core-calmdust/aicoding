@@ -50,7 +50,7 @@ class SMS {
   constructor(L, R) {
     const u = CS.CPU; this.psg = new CS.SN76489(L, R, CS.SN_CLOCK, u);
     // the FM unit is mono: into both sides through a splitter
-    const both = { add: (t, d) => { L.add(t, d); R.add(t, d); } };
+    const both = { add: (t, d) => { L.add(t, d); R.add(t, d); }, imp: (t, v, per) => { L.imp(t, v, per); R.imp(t, v, per); } };
     this.opll = CS.OPLL ? new CS.OPLL(both) : null; this.chips = {}; this._mute = 0;
   }
   setChips(C) { const was = this.chips; this.chips = Object.assign({}, C || {}); if (this.opll && this.chips.OPLL && !was.OPLL) this.opll.reset(); }
