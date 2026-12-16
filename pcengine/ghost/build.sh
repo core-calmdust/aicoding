@@ -17,8 +17,9 @@ python3 tools/sprites.py > /dev/null
 python3 tools/sign.py > /dev/null
 python3 tools/cleartab.py > /dev/null
 node tools/music.js                      # (the music and effects: build/music.bin, sndtab.s)
-python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin
-$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
+python3 tools/moon.py > /dev/null          # (the skies' moons: sprites, build/moon.bin)
+python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin @moon=build/moon.bin
+$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/moon.c src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)

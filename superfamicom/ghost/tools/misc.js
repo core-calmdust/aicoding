@@ -44,6 +44,11 @@ function small() {
   // the warning lamp by a broken rail in its dark half-blink (game.js: disc r 2 of 'r' inside the '1' ring the world
   // already has; the lit half is the world's own picture): centre at (3, 3)
   add('lampoff', tile((x, y) => { const dy = y - 3, w = Math.floor(Math.sqrt(Math.max(0, 4 - dy * dy))); return Math.abs(dy) <= 2 && Math.abs(x - 3) <= w ? idx6('r') : 0; }));
+  // the BIG JUMP sign's running lights (game.js; the world has them all dark): a marquee bulb (2 × 1 of '7') and the
+  // lit chevron (5 × 8 of 'l': two strokes of 2 meeting at the right)
+  add('bulb', tile((x, y) => y === 0 && x < 2 ? idx7('7') : 0));
+  add('dotlw', tile((x, y) => y === 0 && x < 2 ? idx7('l') : 0));   // (the wheels' sparks at age 2)
+  add('chev', tile((x, y) => { const d = y < 4 ? y : 7 - y; return x >= d && x < d + 2 ? idx7('l') : 0; }));
   return { tiles, names, maps };
 }
 

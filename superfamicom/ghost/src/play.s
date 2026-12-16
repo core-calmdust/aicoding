@@ -255,7 +255,8 @@ DrawCart:
   lsr
   bcc :+
   rtl
-: ; the lean
+: jsr WheelSparks
+  ; the lean
   lda c_rail
   bmi @air
   lda c_s
@@ -492,3 +493,190 @@ Blink:
   rts
 @y: lda #1
   rts
+
+; WheelSparks (browser PR 6634, drawCart): when she races (vx > FAST − 0.15) or brakes hard (← held, vx > SLOW + 0.3) on
+; the rail, a few hot dots are kicked back from each wheel (x − 12, x + 8): dot i of a wheel is born every 10 frames
+; (frame + 2i) % 10 = its age, flies back 1.2-3 px and up 0.4-1.3 px a frame and falls (+0.09 age²); h (game.js hsh)
+; from SPK_H, 0.8 of them shown. '7' 2 px, 'l' (2 px at age 2), then 'm' (the browser's last 'n' has no sprite colour).
+WheelSparks:
+  .a16
+  .i16
+  lda mode
+  cmp #M_PLAY
+  bne @no
+  lda c_rail
+  bmi @no
+  lda st_fast
+  sec
+  sbc #38
+  cmp c_vx
+  bcc @go
+  lda in_bits
+  bit #PAD_LEFT
+  beq @no
+  lda st_slow
+  clc
+  adc #77
+  cmp c_vx
+  bcc @go
+@no: rts
+@go: lda frame
+  sta WRDIVL
+  A8
+  lda #10
+  sta WRDIVB
+  A16
+  stz t3
+  lda #.loword(-12)
+  sta ws_wx
+  lda #38                    ; (wx + 50)
+  sta ws_k
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda RDMPYL
+  sta ws_m                   ; frame % 10
+@wheel:
+  stz ws_i
+@dot: lda ws_i               ; age = (frame + 2i) % 10
+  asl
+  clc
+  adc ws_m
+  cmp #10
+  bcc :+
+  sbc #10
+: sta ws_age
+  lda frame                  ; h = SPK_H[(born + 31i + wx + 50) & 255]
+  sec
+  sbc ws_age
+  clc
+  adc ws_k
+  sta t4
+  lda ws_i
+  asl
+  asl
+  asl
+  asl
+  asl
+  sec
+  sbc ws_i
+  clc
+  adc t4
+  and #$FF
+  tax
+  lda f:SPK_H,x
+  and #$FF
+  cmp #205
+  bcs @next
+  sta ws_h
+  ; x: x + wx − 1 − age × (1.2 + 1.8h)
+  lsr
+  lsr
+  lsr
+  lsr
+  sta t4
+  asl
+  asl
+  asl
+  sec
+  sbc t4
+  sec
+  sbc t4                     ; (h × 13 / 16 ≈ 0.8h)
+  clc
+  adc ws_h
+  adc #307
+  jsr @mul                   ; × age / 256
+  sta t4
+  lda c_sx
+  clc
+  adc ws_wx
+  dec a
+  sec
+  sbc t4
+  sta t0
+  ; y: y − 1 − age × (0.4 + 0.9h) + 0.09 age²
+  lda ws_h
+  lsr
+  lsr
+  lsr
+  sta t4
+  lda ws_h
+  sec
+  sbc t4
+  clc
+  adc #102
+  jsr @mul
+  sta t4
+  lda ws_age
+  asl
+  tax
+  lda f:SPK_FALL,x
+  sec
+  sbc t4
+  clc
+  adc c_sy
+  dec a
+  sta t1
+  ; the dot's colour and width by age
+  lda ws_age
+  asl
+  tax
+  lda f:SPK_TILE,x
+  sta t2
+  jsr SprPut
+@next:
+  inc ws_i
+  lda ws_i
+  cmp #5
+  bcs :+
+  jmp @dot
+: lda ws_wx
+  bpl :+
+  lda #8
+  sta ws_wx
+  lda #58
+  sta ws_k
+  jmp @wheel
+: rts
+@mul: ; A × age / 256 (age ≤ 9)
+  sta t5
+  lda #0
+  ldx ws_age
+  beq @m0
+@ml: clc
+  adc t5
+  dex
+  bne @ml
+@m0: xba
+  and #$FF
+  rts
+SPK_FALL: .word 0, 0, 0, 1, 1, 2, 3, 4, 6, 7          ; 0.09 age²
+SPK_TILE: .word OT_SM+TL_bulb|A_P7, OT_SM+TL_bulb|A_P7, OT_SM+TL_dotlw|A_P7, OT_SM+TL_dotl|A_P7, OT_SM+TL_dotl|A_P7
+          .word OT_SM+TL_dot3|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dot3|A_P7
+SPK_H:
+  .byte 150,133,85,180,45,79,119,236,227,196,211,23,107,39,171,77
+  .byte 249,94,160,9,174,44,1,87,243,182,115,148,18,52,23,185
+  .byte 31,146,146,130,12,133,100,46,60,169,165,65,162,213,36,149
+  .byte 239,67,174,191,116,251,84,200,245,88,0,252,213,183,190,127
+  .byte 13,182,195,251,60,205,251,172,119,159,91,166,8,218,155,229
+  .byte 53,145,2,175,217,252,42,161,149,137,44,202,174,69,111,189
+  .byte 246,105,119,248,142,250,41,43,8,66,158,187,133,254,139,8
+  .byte 77,111,205,240,240,163,209,117,28,103,76,103,16,188,155,36
+  .byte 91,86,54,175,121,35,29,171,67,143,217,147,203,238,253,183
+  .byte 6,211,36,214,16,1,50,225,220,142,222,165,38,103,123,64
+  .byte 45,143,53,215,213,188,71,178,80,59,63,249,3,180,1,180
+  .byte 226,164,3,229,152,138,255,209,108,64,201,240,211,165,89,93
+  .byte 175,1,175,205,253,105,14,91,182,116,3,97,218,3,69,92
+  .byte 120,107,162,6,27,85,133,143,123,249,30,45,218,251,236,91
+  .byte 218,118,192,141,216,201,101,239,91,154,244,158,115,179,238,11
+  .byte 16,31,122,216,90,59,245,189,68,8,169,127,223,102,177,53
+.segment "ZEROPAGE"            ; (the low BSS is full)
+ws_wx: .res 2
+ws_k: .res 2
+ws_m: .res 2
+ws_i: .res 2
+ws_age: .res 2
+ws_h: .res 2
+.segment "CODE"

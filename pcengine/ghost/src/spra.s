@@ -30,7 +30,7 @@ spr_puta:
   jsr .Lp_mawr
 .Lp_loop:
   lda sat_n
-  cmp #64
+  cmp sat_max
   bcc 1f
   rts
 1:
@@ -226,7 +226,7 @@ sr_a: .zero 2
 .global spr_rawa
 spr_rawa:
   lda sat_n
-  cmp #64
+  cmp sat_max
   bcc 8f
   rts
 8:
@@ -321,7 +321,7 @@ wsk_puta:
   sta sp_pal
 .Lw_loop:
   lda sat_n
-  cmp #64
+  cmp sat_max
   bcc 1f
   rts
 1:
@@ -431,4 +431,38 @@ wsk_puta:
   sta sp_pal
   jmp .Lw_loop
 9:
+  rts
+
+; ---- the moon's entries (moon.c moon_frame), in its bank 8: moon_n entries of 4 words from the byte arrays m_*, the y
+; less the camera's (mp_cy), at MAWR (set by the caller, VWR selected)
+.section .zp.bss,"aw",@nobits
+.global mp_cy
+mp_cy: .zero 2
+.section .rom_bank8,"ax",@progbits
+.global moon_puta
+moon_puta:
+  ldx #0
+1:
+  lda m_yl,x
+  sec
+  sbc mp_cy
+  sta $0002
+  lda m_yh,x
+  sbc mp_cy+1
+  sta $0003
+  lda m_xl,x
+  sta $0002
+  lda m_xh,x
+  sta $0003
+  lda m_pl,x
+  sta $0002
+  lda m_ph,x
+  sta $0003
+  lda m_al,x
+  sta $0002
+  lda m_ah,x
+  sta $0003
+  inx
+  cpx moon_n
+  bcc 1b
   rts

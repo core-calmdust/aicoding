@@ -30,7 +30,7 @@ const XF = {
 // in the page: grab(draw, W, H, X, Y) → the picture cropped to what was drawn, with the origin (X, Y) as (ox, oy)
 const GRAB = `window.__grab = (draw, W, H, X, Y, key) => {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const old = BB.D.g; BB.D.g = g; try { draw(g, X, Y); } finally { BB.D.g = old; }
+  const old = BB.D.use(g); try { draw(g, X, Y); } finally { BB.D.use(old); }
   const d = g.getImageData(0, 0, W, H).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] >= 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

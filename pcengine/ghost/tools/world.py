@@ -40,11 +40,23 @@ def sky_rows(sky):
     return rows
 
 MAXPAL = 4
-# the moons of the themes' skies (game.js bakeTheme moon(sg, x, y, r)): left out of the world (a sprite)
-# (x, y, the radius left out: the moon and its halo, game.js moon(): r + 34; the ferris crescent's rings, the stars' great moon)
-MOONS = {'midway': [(258, 46, 49)], 'manor': [(236, 50, 49)], 'carousel': [(60, 58, 47)], 'lake': [(226, 44, 48)], 'grave': [(232, 58, 53)],
-         'belfry': [(250, 52, 50)], 'ferris': [(70, 46, 24)], 'stars': [(236, 172, 68)]}
 SKYROWS = 33   # (the most block rows a column may have: VRAM, 44 columns of them and the sprites' cells)
+
+def specks(m, most=5):
+    """the pixels of m in pieces of at most `most` pixels (8-connected): the stars"""
+    seen = np.zeros(m.shape, bool); out = np.zeros(m.shape, bool); H, W = m.shape
+    for y0, x0 in zip(*np.nonzero(m)):
+        if seen[y0, x0]: continue
+        st = [(y0, x0)]; seen[y0, x0] = True; comp = []
+        while st:
+            y, x = st.pop(); comp.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < H and 0 <= xx < W and m[yy, xx] and not seen[yy, xx]: seen[yy, xx] = True; st.append((yy, xx))
+        if len(comp) <= most:
+            for y, x in comp: out[y, x] = True
+    return out
 
 def reduce_block(block, limit, keep):
     """merge a tile's rarest colours into their nearest until it has at most `limit` (the backdrop 0 not counted;
@@ -61,7 +73,8 @@ def reduce_block(block, limit, keep):
 
 def convert(n):
     info = json.load(open(f'{B}/art/track{n}.json')); t = info['theme']; H = info['H']; T = TH[t]
-    sky = Image.open(f'{B}/art/{t}_sky.png').convert('RGBA')
+    # (the sky without its moon: the moon is a sprite behind the world, fixed on the screen as the browser's sky is: tools/moon.py)
+    sky = Image.open(f'{B}/art/{t}_skynm.png').convert('RGBA')
     far = Image.open(f'{B}/art/{t}_far.png').convert('RGBA')
     mid = Image.open(f'{B}/art/{t}_mid.png').convert('RGBA')
     c = H - 212                                    # the camera's y the scenery is placed for (the bottom of the world)
@@ -93,18 +106,25 @@ def convert(n):
     img = np.where(fma, fmk, img)
     # the sky's own picture (its stars, panels, the clock's window: the browser's fixed sky, here at the track's rate, tiled
     # twice in the 640-px period) where the patterns stood, from the first block row with anything in it (the rows above stay
-    # blank: no VRAM slots, past SKYROWS); the moon and its halo left out (the moon is a sprite: the ROM's sky art)
+    # blank: no VRAM slots, past SKYROWS). The moon is not in it (a sprite behind the world, fixed on the screen: the
+    # world's sky goes by in front of it), and along the rows of its disc the stars are left out (passing in front of the
+    # disc they would show on it; the clouds and streaks stay, as in the browser; the moon goes up and down with the
+    # world's sky, so these rows stay its rows)
     if os.environ.get('SKYART', '1') == '1':
         top = next((r for r in range(R) if (img[r * 8:r * 8 + 8] != -1).any()), R)
         top = min(top, max(0, R - SKYROWS))
         sq = q9(np.array(sky.convert('RGB'))); sk = sq[:, :, 0] * 64 + sq[:, :, 1] * 8 + sq[:, :, 2]
+        import moon
+        if t in moon.MOONS:
+            _, mx, my, mr, _ = moon.MOONS[t]
+            sp = np.array([[srows[y][x & 3] for x in range(320)] for y in range(240)])
+            small = specks(sk != sp)
+            y1 = min(my + mr + 2, moon.LOW.get(t, 240))      # (the stars' great moon: down to the cloud sea)
+            for y in range(max(0, my - mr - 1), min(240, y1)): sk[y] = np.where(small[y], sp[y], sk[y])
         xs = np.arange(640) % 320
         for y in range(top * 8, WH):
             sy = min(239, max(0, y - c + round(c * 0.05)))
             row = sk[sy][xs].astype(np.int32); pat = np.array([pats[y][x & 3] for x in range(640)])
-            for (mx, my, mr) in MOONS.get(t, []):
-                d2 = (xs - mx) ** 2 + (sy - my) ** 2
-                row = np.where(d2 <= mr * mr, pat, row)
             last = y + 1 < WH and back[y + 1] != back[y]
             row = row if last else np.where(row == back[y], -1, row)
             img[y] = np.where(fma[y], fmk[y], row)

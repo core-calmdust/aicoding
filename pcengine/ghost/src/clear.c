@@ -34,6 +34,7 @@ extern u8 sc_nt; u16 spr_reserve(u8 n);
 static void vce_w(u16 c) { VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
 
 /* ---- the dim ---- */
+extern u8 moon_n; extern u16 moon_pal_o;   /* (moon.c) */
 void dim16(u16 at, const u16 *src);   /* dima.s */
 static void dim_pals(u8 spr) {   /* (the world's BG palettes, or its sprites': a frame each) */
   u8 m3 = bg_trk_bank + 1;
@@ -43,6 +44,7 @@ static void dim_pals(u8 spr) {   /* (the world's BG palettes, or its sprites': a
     if (p >= bm_pals && p < 12) continue;
     dim16((u16)p << 4, w + ((u16)p << 4));
   }
+  if (!spr && moon_n) { map3(D_MOON_BANK); dim16(256 + 14 * 16, (const u16 *)(0x6000 + moon_pal_o)); }   /* (the moon with the sky) */
   map3(D_SPAL_BANK); w = (const u16 *)(0x6000 + D_SPAL_OFS);
   if (spr) for (u8 p = 0; p < SPR_WPALS; p++) {
     dim16(256 + ((u16)p << 4), w + ((u16)p << 4));
