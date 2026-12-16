@@ -15,7 +15,7 @@ CS.FDS_MODD = MODD;
 class FDS {
   constructor(bus) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(1); this.reset(); }
   reset() {
-    this.wave = new Uint8Array(64); this.mtab = new Uint8Array(32); this.mw = 0;
+    this.wave = new Uint8Array(64); this.wm = null; this.mtab = new Uint8Array(32); this.mw = 0;
     this.pitch = 0; this.halt = true; this.envOff = false; this.wacc = 0; this.wpos = 0;
     this.vDirect = true; this.vUp = false; this.vSpd = 0; this.vGain = 0; this.vT = 0;
     this.mDirect = true; this.mUp = false; this.mSpd = 0; this.mGain = 0; this.mT = 0;
@@ -44,9 +44,15 @@ class FDS {
     const g = Math.min(32, this.vGain);
     return this.wave[this.wpos] * g * MVOL[this.mvol];
   }
+  // the declick's centre: the wave's average at the volume while it plays; halted or being written, its level now
+  mean(L) {
+    if (this.wren || this.halt || !this.pitch) return L;
+    if (this.wm == null) { let m = 0; for (let j = 0; j < 64; j++) m += this.wave[j]; this.wm = m / 64; }
+    return this.wm * Math.min(32, this.vGain) * MVOL[this.mvol];
+  }
   emit(t) {
     const L = this.level(); this.hold = L; this.lv[0] = L / (63 * 32 * 30);
-    const o = this.mute & 1 ? 0 : L * K;
+    const o = this.mute & 1 ? 0 : (this.dc ? L - this.mean(L) : L) * K;
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   run(tEnd) {
@@ -66,7 +72,7 @@ class FDS {
   }
   write(a, v, t) {
     this.run(t);
-    if (a >= 0x4040 && a <= 0x407F) { if (this.wren) this.wave[a - 0x4040] = v & 63; return; }
+    if (a >= 0x4040 && a <= 0x407F) { if (this.wren) { this.wave[a - 0x4040] = v & 63; this.wm = null; } return; }
     const per = 8 * (this.espd + 1);
     switch (a) {
       case 0x4080: this.vDirect = !!(v & 0x80); this.vUp = !!(v & 0x40); this.vSpd = v & 63; if (this.vDirect) this.vGain = v & 63; this.vT = per * (this.vSpd + 1) / 16; break;

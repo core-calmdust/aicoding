@@ -91,7 +91,7 @@ CS.chipList = proj => {
   const o = []; for (const u of U) for (const chip of CS.HW[u.hw].chips) o.push({ hw: u.hw, copy: u.copy || 1, chip, on: !!u.chips[chip], unit: u }); return o;
 };
 // a unit as a project of its own hardware (what its chips are told), and a song with its channels under their own names
-CS.unitProj = (proj, u) => ({ hw: u.hw, chips: Object.assign({}, u.chips), insts: proj.insts, samples: proj.samples });
+CS.unitProj = (proj, u) => ({ hw: u.hw, chips: Object.assign({}, u.chips), insts: proj.insts, samples: proj.samples, declick: proj.declick });
 CS.unitSong = (proj, song, u) => {
   const tracks = {}, cp = u.copy || 1;
   for (const c of CS.channels(proj)) if (c.hw === u.hw && c.copy === cp) { const tr = song.tracks[c.id]; if (tr) tracks[c.nid] = Object.assign({}, tr, { notes: CS.trackNotes(song, c.id), echo: null }); }

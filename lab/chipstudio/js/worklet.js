@@ -14,9 +14,16 @@ class ChipStudio extends AudioWorkletProcessor {
     this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
   }
   msg(d) {
+    // the declick's transport fades: a stop or a jump while the song sounds waits a few ms for the output to fade out
+    // (what comes meanwhile waits behind it, in order), then the new start fades in: no cut mid-wave
+    if (this.fq) { this.fq.push(d); return; }
+    if ((d.type === 'stop' || d.type === 'play') && this.dc && this.r.seq.playing) { this.fq = [d]; this.fo = this.foN = Math.round(sampleRate * 0.006); return; }
+    this.apply(d);
+  }
+  apply(d) {
     const s = this.r.seq;
     switch (d.type) {
-      case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); break;
+      case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); this.dc = d.proj.declick !== false; break;
       case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); break; }
       case 'play':
         s.load(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
@@ -74,10 +81,15 @@ class ChipStudio extends AudioWorkletProcessor {
       this.monTail = Object.keys(this.mon.seq.live).length ? sampleRate / 4 : this.monTail - n;
     }
     this.clicks(L, R, n);
+    let fN = this.fq ? this.foN : -1, fiN = this.fiN | 0;   // the fade out (fN samples left of fo), then in (fiN of fi)
     for (let i = 0; i < n; i++) {
-      this.g += (this.gT - this.g) * 0.003; const g = this.g, v = L[i] * g, w = R[i] * g;
+      this.g += (this.gT - this.g) * 0.003; let g = this.g;
+      if (fN >= 0) { g *= fN / this.fo; if (fN > 0) fN--; } else if (fiN > 0) { g *= 1 - fiN / this.fi; fiN--; }
+      const v = L[i] * g, w = R[i] * g;
       L[i] = v > 1 ? 1 : v < -1 ? -1 : v; R[i] = w > 1 ? 1 : w < -1 ? -1 : w; const al = v < 0 ? -v : v, ar = w < 0 ? -w : w; if (al > this.pkL) this.pkL = al; if (ar > this.pkR) this.pkR = ar; this.scope[this.sp] = (L[i] + R[i]) * 0.5; this.sp = (this.sp + 1) & 1023;
     }
+    this.fiN = fiN;
+    if (this.fq) { this.foN = fN; if (fN === 0) { const Q = this.fq; this.fq = null; for (const d of Q) this.apply(d); this.fi = this.fiN = Math.round(sampleRate * 0.01); } }
     this.cnt += n;
     if (this.cnt >= sampleRate / 30) {
       this.cnt = 0; const s = this.r.seq;

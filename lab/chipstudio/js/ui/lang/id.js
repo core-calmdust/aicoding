@@ -1,5 +1,7 @@
 /* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
+"declick": "Hapus klik",
+"declickH": "Mencegah bunyi klik di awal dan akhir nada serta saat volume berubah (offset DC tiap kanal dihilangkan; berhenti dan lompat diberi fade singkat). Suaranya sendiri tidak berubah. Berlaku juga untuk ekspor WAV dan video (data NSF, VGM, dll. tidak berubah)",
 "cycle": "Putar berulang (seret di penggaris untuk rentang; seret ujungnya untuk mengubah)",
 "k_cycle": "Putar berulang",
 "dtCyc": "Rentang loop",

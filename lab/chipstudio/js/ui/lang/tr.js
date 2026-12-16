@@ -1,5 +1,7 @@
 /* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
+"declick": "Tık giderici",
+"declickH": "Nota başında, sonunda ve ses değişimlerinde çıkan tıkları önler (her kanalın DC kayması giderilir; durdurma ve atlamalarda kısa geçiş). Sesin kendisi değişmez. WAV ve video dışa aktarımında da geçerli (NSF, VGM vb. veriler değişmez)",
 "cycle": "Döngülü çalma (aralık için cetvelde sürükleyin; değiştirmek için bir ucu sürükleyin)",
 "k_cycle": "Döngülü çalma",
 "dtCyc": "Döngü aralığı",

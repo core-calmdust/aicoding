@@ -116,6 +116,14 @@ class Renderer {
     // a chip switched on starts from power-on (its timers had stood still while it was off)
     for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
+    this.setDeclick(proj.declick !== false);
+  }
+  /* the declick (proj.declick, on unless false): every chip takes each channel's mean level off its output (its level
+     averaged over a cycle while it sounds; silent, its level now), so a note starting, stopping or changing volume
+     makes no DC step, the click the speaker hears. The waves themselves are not changed. */
+  setDeclick(on) {
+    const M = this.mach, L = [this.apu, this.vrc6, this.mmc5, this.n163, this.s5b, this.fds, M, M && M.psg, M && M.scc];
+    for (const c of L) if (c) c.dc = on;
   }
   setMute(mask) {   // mask: set of channel ids kept silent
     if (this.subs) { this.muteSet = mask; this.subs.forEach((r, k) => { const m = new Set(); for (const id of mask) { const w = this.where(id); if (w && w.k === k) m.add(w.nid); } r.setMute(m); }); return; }

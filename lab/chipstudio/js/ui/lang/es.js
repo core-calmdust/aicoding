@@ -1,5 +1,7 @@
 /* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
+"declick": "Anticlics",
+"declickH": "Evita los clics al empezar y terminar las notas y al cambiar el volumen (se compensa la componente continua de cada canal; parar y saltar llevan un fundido corto). El sonido en sí no cambia. También en la exportación WAV y de vídeo (NSF, VGM y demás datos no cambian)",
 "cycle": "Reproducción en bucle (arrastra en la regla para el rango; arrastra un extremo para ajustarlo)",
 "k_cycle": "Reproducción en bucle",
 "dtCyc": "Rango del bucle",

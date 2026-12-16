@@ -1,5 +1,7 @@
 /* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
+"declick": "去除爆音",
+"declickH": "防止音符开始、结束和音量变化时的“噗”声（抵消各声道的直流偏移，停止和跳转时短暂淡出）。音色本身不变。也作用于 WAV 和视频导出（NSF、VGM 等数据不变）",
 "cycle": "循环播放（在标尺上拖动设定范围，拖动两端调整）",
 "k_cycle": "循环播放",
 "dtCyc": "循环范围",

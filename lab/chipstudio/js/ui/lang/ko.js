@@ -1,5 +1,7 @@
 /* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
+"declick": "클릭 노이즈 제거",
+"declickH": "음의 시작·끝·음량 변화에서 나는 \"틱\" 소리를 막습니다 (각 채널의 직류 치우침을 상쇄하고, 정지와 이동은 짧게 페이드). 음색 자체는 바뀌지 않습니다. WAV·동영상 내보내기에도 적용 (NSF·VGM 등 데이터는 그대로)",
 "cycle": "루프 재생 (눈금자를 드래그해 범위 지정, 끝을 드래그해 조절)",
 "k_cycle": "루프 재생",
 "dtCyc": "루프 범위",

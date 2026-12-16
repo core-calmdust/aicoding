@@ -23,7 +23,8 @@ const Audio = {
       this.node = node; for (const m of this.queue) node.port.postMessage(m); this.queue = [];
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
-    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend(); else this.ctx.resume(); });
+    // [12-16 こあ「フォーカス当ててなくても音が鳴り続けてOK」] a hidden tab plays on; back in view, a context the browser stopped is woken
+    document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.ctx.resume(); });
     return this.ready;
   },
   post(m) { if (this.node) this.node.port.postMessage(m); else { if (m.type === 'pos') return; this.queue.push(m); } },

@@ -20,7 +20,8 @@ class MMC5 {
   reset() { for (const c of this.ch) c.reset(); this.pcm = 0; this.fq = QUARTER; this.out = 0; this.lv.fill(0); }
   emit(t) {
     const L = this.lv, m = this.mute; L[0] = this.p1.level(); L[1] = this.p2.level(); L[2] = this.pcm / 255;
-    const o = -(((m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1])) * KP + (m & 4 ? 0 : this.pcm) * KPCM);
+    let o = -(((m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1])) * KP + (m & 4 ? 0 : this.pcm) * KPCM);
+    if (this.dc) { const M = c => { const x = c.mean(); return x ? x[0] * x[1] : 0; }; o += ((m & 1 ? 0 : M(this.p1)) + (m & 2 ? 0 : M(this.p2))) * KP; }   // the declick: the pulses' means off (a linear mix)
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   refresh(t) { for (const c of this.ch) { const a = c.active(); if (a && !c.act) CS.APU_wake(c, t); c.act = a; } }
