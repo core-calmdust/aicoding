@@ -375,11 +375,24 @@ CS.psxEvol = v => Math.round(Math.max(0, Math.min(127, v)) / 127 * 0x7FFF);
    { ar 0-127 the attack's rate (shift << 2 | step: higher slower; 127 never), am its exponential mode, dr 0-15 the decay's
    shift, sl 0-15 the level it decays to ((sl + 1) / 16), sr 0-127 the sustain's rate (127 held), sm exponential, sd
    falling (0 rising), rr 0-31 the release's shift (31 never), rm exponential }; ADSR1 / ADSR2 as the chip takes them */
-CS.PSX_DEF = { ar: 0, am: 0, dr: 6, sl: 15, sr: 127, sm: 1, sd: 1, rr: 14, rm: 1 };
+CS.PSX_DEF = { ar: 0, am: 0, dr: 10, sl: 15, sr: 127, sm: 1, sd: 1, rr: 12, rm: 1 };
 CS.psxNorm = function (S) {
   if (!S || typeof S !== 'object') return CS.PSX_DEF;
   const cl = (v, lo, hi, d) => (v == null || !isFinite(v) ? d : Math.max(lo, Math.min(hi, Math.round(v)))), D = CS.PSX_DEF, b = (v, d) => (v == null ? d : v ? 1 : 0);
   return { ar: cl(S.ar, 0, 127, D.ar), am: b(S.am, D.am), dr: cl(S.dr, 0, 15, D.dr), sl: cl(S.sl, 0, 15, D.sl), sr: cl(S.sr, 0, 127, D.sr), sm: b(S.sm, D.sm), sd: b(S.sd, D.sd), rr: cl(S.rr, 0, 31, D.rr), rm: b(S.rm, D.rm) };
+};
+/* the envelope's phases in milliseconds (what the instrument panel shows), by running the chip's own steps: the attack to
+   full, the decay to the sustain level, the sustain to half (Infinity: held or rising), the release from full to -60 dB */
+CS.psxMs = function (P) {
+  P = CS.psxNorm(P); const V = { env: 0, cnt: 0 }, lim = 20 * 44100, ms = n => (n >= lim ? Infinity : n / 44.1);
+  let n = 0; V.env = 0; V.cnt = 0; if (P.ar === 127) n = lim; else while (V.env < 0x7FFF && n < lim) { V.env = envStep(V, P.am, false, P.ar >> 2, P.ar & 3, false); n++; }
+  const a = ms(n), lvS = (P.sl + 1) * 0x800;
+  n = 0; V.env = 0x7FFF; V.cnt = 0; while (V.env > lvS && n < lim) { V.env = envStep(V, 1, true, P.dr, 0, false); n++; }
+  const d = ms(n), s0 = Math.min(0x7FFF, lvS);
+  n = 0; V.env = s0; V.cnt = 0; if (P.sr === 127 || !P.sd) n = lim; else while (V.env > s0 / 2 && n < lim) { V.env = envStep(V, P.sm, true, P.sr >> 2, P.sr & 3, false); n++; }
+  const su = ms(n);
+  n = 0; V.env = 0x7FFF; V.cnt = 0; if (P.rr === 31) n = lim; else while (V.env > 33 && n < lim) { V.env = envStep(V, P.rm, true, P.rr, 0, false); n++; }
+  return { a, d, s: su, r: ms(n) };
 };
 CS.psxAdsr1 = P => ((P.am ? 0x8000 : 0) | ((P.ar >> 2) << 10) | ((P.ar & 3) << 8) | (P.dr << 4) | P.sl);
 CS.psxAdsr2 = P => ((P.sm ? 0x8000 : 0) | (P.sd ? 0x4000 : 0) | ((P.sr >> 2) << 8) | ((P.sr & 3) << 6) | (P.rm ? 0x20 : 0) | P.rr);

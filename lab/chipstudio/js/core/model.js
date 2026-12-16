@@ -224,16 +224,16 @@ function newPS1() {
   const S = o => Object.assign({}, CS.SPC_DEF, o), E = o => Object.assign({}, CS.PSX_DEF, o);
   const I = (name, c, L) => ({ kind: 'vag', name, color: CS.COLORS[c], layers: Array.isArray(L) ? L : [L] });
   const vib = M([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, -2, -2, -2, -2, -2, -2, 2, 2, 2], 18);
-  const lead = I('Supersaw lead', 0, layer({ spc: S({ smp: at('psx_ssaw') }), psx: E({ ar: 8, dr: 10, sl: 12, rr: 16 }), vol: M([15]), pit: vib }));
-  const ep = I('E.Piano', 4, layer({ spc: S({ smp: at('psx_ep') }), psx: E({ ar: 0, dr: 14, sl: 4, sm: 1, sd: 1, sr: 90, rr: 18 }), vol: M([15]) }));
-  const str = I('Strings', 6, layer({ spc: S({ smp: at('psx_str') }), psx: E({ ar: 40, am: 0, dr: 8, sl: 15, rr: 22 }), vol: M([15]) }));
-  const vox = I('Choir', 9, layer({ spc: S({ smp: at('psx_vox') }), psx: E({ ar: 42, dr: 8, sl: 15, rr: 22 }), vol: M([15]) }));
-  const bass = I('Reese bass', 5, layer({ spc: S({ smp: at('psx_rees'), echo: 0 }), psx: E({ ar: 0, dr: 10, sl: 14, rr: 12 }), vol: M([15]) }));
-  const sub = I('Sub bass', 10, layer({ spc: S({ smp: at('psx_sub'), echo: 0 }), psx: E({ ar: 4, dr: 6, sl: 15, rr: 10 }), vol: M([15]) }));
-  const plk = I('Pluck', 7, layer({ spc: S({ smp: at('psx_plk') }), psx: E({ ar: 0, dr: 13, sl: 2, sr: 96, rr: 16 }), vol: M([15]) }));
-  const glass = I('Glass ping', 8, layer({ spc: S({ smp: at('psx_gls') }), psx: E({ ar: 0, dr: 11, sl: 1, sr: 100, rr: 15 }), vol: M([15]) }));
-  const kit = I('Drum kit', 1, layer({ spc: S({ smp: 0, kit: 1, echo: 0 }), psx: E({ ar: 0, dr: 0, sl: 15, rr: 10 }), vol: M([15]) }));
-  const nz = I('Noise hat', 3, layer({ spc: S({ noi: 1, echo: 0 }), psx: E({ ar: 0, dr: 9, sl: 0, sr: 127, rr: 8 }), vol: M([15]) }));
+  const lead = I('Supersaw lead', 0, layer({ spc: S({ smp: at('psx_ssaw') }), psx: E({ ar: 8, dr: 11, sl: 11, rr: 12 }), vol: M([15]), pit: vib }));
+  const ep = I('E.Piano', 4, layer({ spc: S({ smp: at('psx_ep') }), psx: E({ ar: 0, dr: 13, sl: 5, sr: 60, rr: 12 }), vol: M([15]) }));
+  const str = I('Strings', 6, layer({ spc: S({ smp: at('psx_str') }), psx: E({ ar: 50, sl: 15, rr: 13 }), vol: M([15]) }));
+  const vox = I('Choir', 9, layer({ spc: S({ smp: at('psx_vox') }), psx: E({ ar: 52, sl: 15, rr: 13 }), vol: M([15]) }));
+  const bass = I('Reese bass', 5, layer({ spc: S({ smp: at('psx_rees'), echo: 0 }), psx: E({ ar: 0, sl: 15, rr: 9 }), vol: M([15]) }));
+  const sub = I('Sub bass', 10, layer({ spc: S({ smp: at('psx_sub'), echo: 0 }), psx: E({ ar: 4, sl: 15, rr: 9 }), vol: M([15]) }));
+  const plk = I('Pluck', 7, layer({ spc: S({ smp: at('psx_plk') }), psx: E({ ar: 0, dr: 12, sl: 3, sr: 56, rr: 11 }), vol: M([15]) }));
+  const glass = I('Glass ping', 8, layer({ spc: S({ smp: at('psx_gls') }), psx: E({ ar: 0, dr: 12, sl: 2, sr: 58, rr: 13 }), vol: M([15]) }));
+  const kit = I('Drum kit', 1, layer({ spc: S({ smp: 0, kit: 1, echo: 0 }), psx: E({ ar: 0, sl: 15, rr: 12 }), vol: M([15]) }));
+  const nz = I('Noise hat', 3, layer({ spc: S({ noi: 1, echo: 0 }), psx: E({ ar: 0, dr: 9, sl: 0, sr: 40, rr: 8 }), vol: M([15]) }));
   return { v: 1, av: 2, hw: 'ps1', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, ep, str, vox, bass, sub, plk, glass, kit, nz], samples: [], pcm: K, songs: [newSong('song1')] };
 }
 // the machines whose instruments name the library's samples by number (layer.spc.smp), and the library each starts with
