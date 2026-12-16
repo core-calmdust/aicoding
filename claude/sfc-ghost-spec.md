@@ -158,7 +158,8 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - YES: cont − 1, lives 3, score 0, the stage reloaded at the checkpoint (intro t=60, TRY AGAIN). NO / time out: M_OVER
   (the GAME OVER scene is still to do; for now the last picture stays until the restart).
 - Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7F9000+2n): every frame of the rise ends by line ~195.
-- Known: the HUD centre's 3-second swap (HudCentre, ~120 lines) drops one frame, in play too (to fix).
+- The HUD centre's two faces (STAGE n / name, HI-SCORE / number) are drawn once into hc_cache and copied back on the
+  3-second swap (~20 lines instead of ~120, which dropped a frame); face 1 is redrawn only when its number changes.
 
 ## 10. Sound
 
