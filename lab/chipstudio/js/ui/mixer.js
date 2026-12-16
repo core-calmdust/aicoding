@@ -43,6 +43,8 @@ class Mixer {
     close();
     box.append(this.masterStrip());
     el.append(box);
+    // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
+    requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
     const help = h('i', 'hq mxq', '?'); help.title = T('mixHelp'); el.append(help);
   }
   strip(c) {
@@ -58,9 +60,8 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
-    st.append(nm);
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P)) st.append(this.monoPan(c));   // a stack's mono machine: the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
-    st.append(body, num, btns);
+    st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
     this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
@@ -86,12 +87,12 @@ class Mixer {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
-    st.append(nm); if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
+    if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
     const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
     const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
     m.onclick = () => { bm.has(k) ? bm.delete(k) : bm.add(k); A.sendMute(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); A.sendMute(); this.build(); };
-    btns.append(m, so); st.append(body, num, btns);
+    btns.append(m, so); st.append(body, num, btns, nm);
     const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     const val = () => CS.busVal(A.song(), k);
     const show = v => { knob.style.bottom = (toYb(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
@@ -121,7 +122,7 @@ class Mixer {
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
-    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(nm, pkb, body, num);
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     const show = v => { knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
