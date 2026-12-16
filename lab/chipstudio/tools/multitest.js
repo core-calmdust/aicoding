@@ -28,6 +28,10 @@ for (const hw of CS.HW_LIST) {
   for (let f = 0; f < 3 * (b - a); f++) { r.seq.subs ? 0 : 0; const T = r.subs.map(x => x.seq.tick); ticks.add(T.join(',')); for (const x of r.subs) x.seq.frame([]); }
   const same = [...ticks].every(t => new Set(t.split(',')).size === 1), mx = Math.max(...[...ticks].map(t => +t.split(',')[0]));
   ok(same && mx < b + 1, hw + ': the loop playback turns both units back together (ticks ' + a + '…' + mx + ')');
+  // the state the mixer's meters read: each channel from its own unit (a later unit's idle voices must not hide it)
+  const r2 = new CS.Renderer(SR, 735); r2.setProject(P2); r2.seq.load(CS.compile(P2, s2)); r2.seq.start(a); const B = new Float32Array(735 * 40), B2 = new Float32Array(735 * 40); for (let i = 0; i < 40; i++) r2.render(B, 735, i * 735, B2);
+  const st = r2.seq.state(), live = ids2.filter(id => st[id] && st[id][0] > 0);
+  ok(ids2.every(id => st[id]) && Object.keys(st).every(id => CS.chan(id).hw === hw) && live.some(id => /_2$/.test(id)) && live.some(id => !/_2$/.test(id)), hw + ': the meters\' state: ' + Object.keys(st).length + ' channels, sounding in both units (' + live.length + ')');
 }
 // the VGM of a stack
 function cmds(v) {   // [[sample, cmd, ...bytes]] and the header

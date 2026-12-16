@@ -457,6 +457,8 @@ class App {
     const tm = this.tm(), xa = tx(tm.at(c.a)), xb = tx(tm.at(c.b));
     return Math.abs(x - xb) <= 6 ? 'b' : Math.abs(x - xa) <= 6 ? 'a' : null;
   }
+  // a double click on the ruler inside the range: the loop off (or on again)
+  cycDbl(x, tx) { const c = this.song().cyc; if (!c || !(c.b > c.a)) return false; const tm = this.tm(); if (x < tx(tm.at(c.a)) || x > tx(tm.at(c.b))) return false; this.cycToggle(); return true; }
   // a frame → 16ths on a bar (dir: −1 the bar it is in, 1 the next bar line, 0 the nearest) or on the grid (fine)
   cycSnap(t, fine, dir) {
     const tm = this.tm(), s = this.song(); t = Math.max(0, t);

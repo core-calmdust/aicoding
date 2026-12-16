@@ -35,13 +35,15 @@ class MultiSeq {
   get ended() { const S = this.subs; return S.length > 0 && S.every(r => r.seq.ended); }
   set ended(v) { for (const r of this.subs) r.seq.ended = v; }
   set full(v) { for (const r of this.subs) r.seq.full = v; }
-  get live() { const o = {}; this.subs.forEach((r, k) => { for (const id in r.seq.live) o[this.r.idOf(k, id)] = r.seq.live[id]; }); return o; }
+  // each unit's own channels only (a unit's sequencer has a voice for every channel of every machine, the others idle)
+  mine(k, id) { const c = CS.chan(id), u = this.r.units && this.r.units[k]; return !!(c && u && c.hw === u.hw); }
+  get live() { const o = {}; this.subs.forEach((r, k) => { for (const id in r.seq.live) if (this.mine(k, id)) o[this.r.idOf(k, id)] = r.seq.live[id]; }); return o; }
   load(C) { this._song = C; this.subs.forEach((r, k) => r.seq.load(this.part(C, k))); }
   seek(t) { for (const r of this.subs) r.seq.seek(t); }
   start(at) { for (const r of this.subs) r.seq.start(at); }
   stop() { for (const r of this.subs) r.seq.stop(); }
   setLive(id, ev, insts) { const w = this.r.where(id); if (w) w.r.seq.setLive(w.nid, ev, insts); }
-  state() { const o = {}; this.subs.forEach((r, k) => { const st = r.seq.state(); for (const id in st) o[this.r.idOf(k, id)] = st[id]; }); return o; }
+  state() { const o = {}; this.subs.forEach((r, k) => { const st = r.seq.state(); for (const id in st) if (this.mine(k, id)) o[this.r.idOf(k, id)] = st[id]; }); return o; }
   setChips() {} setSamples() {}
 }
 class Renderer {

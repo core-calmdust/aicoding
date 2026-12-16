@@ -64,4 +64,14 @@ for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [])) 
   }
   ok(!out.length, d.id + ': the lead\'s long notes are chord tones' + (out.length ? ' — ' + out.join('; ') : ''));
 }
+// a note's release ends: a volume macro with a release part fades to 0 there (one that holds a level would sound on
+// after the note's end until the channel's next note, across the loop too)
+{
+  const hang = l => { const v = l && l.vol; if (!v || v.rel == null || v.rel < 0 || v.rel >= v.v.length) return false; return v.loop != null && v.loop >= v.rel ? v.v.slice(v.loop).some(x => x > 0) : v.v[v.v.length - 1] > 0; };
+  const bad = [], chk = (w, insts) => insts.forEach(I => (I.layers || []).forEach(l => { if (!['fm', 'opllr'].includes(I.kind) && hang(l)) bad.push(w + ' ' + I.name); }));
+  for (const hw in CS.DEMOS) for (const d of CS.DEMOS[hw]) chk(hw + '/' + d.id, d.make().insts);
+  for (const hw of CS.HW_PICK) chk('new ' + hw, CS.newProject(hw).insts);
+  chk('preset', CS.PRESETS.map(p => ({ name: p.name, kind: p.fam, layers: p.layers })));
+  ok(!bad.length, 'every release fades to 0 (demos, new projects, presets)' + (bad.length ? ' — ' + bad.join('; ') : ''));
+}
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);

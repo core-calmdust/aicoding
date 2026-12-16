@@ -41,8 +41,8 @@ function parallelRooms() {
     ['OHAT', { kind: 'noise', name: 'Open hat', layers: [Ly({ vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
     // the PC Engine
     ['LEAD', { kind: 'pcewave', name: 'Round lead', layers: [
-      Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9], -1, 9), nw: ROUND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
-      Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 9), nw: ROUND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
+      Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: ROUND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
+      Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: ROUND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
     ] }],
     ['STAB', { kind: 'pcewave', name: 'Glass 60 Hz chord', layers: [Ly({ vol: M([9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 1, 0]), nw: GLASS, duty: M([1, 2, 2, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 })] }],
     ['KICK', { kind: 'pcewave', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [pcw(SIN)], pit: M([128, -48, -32, -24, -24, -16, -16, -12, -12]) })] }],
@@ -57,7 +57,7 @@ function parallelRooms() {
     ['ANSWER', { kind: 'fm', name: 'EP answer', layers: [Ly({ patch: 0, custom: EP, vol: M([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), curve: 0.5 })] }],
     ['KIT', { kind: 'opllr', name: 'FM kit', layers: [Ly({ vol: M([15]) })] }],
     // the MSX: SCC
-    ['PAD', { kind: 'sccwave', name: 'Morph pad', layers: [Ly({ vol: M([3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 10], -1, 10), nw: MORPH, duty: M([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1], 0), pit: vib(30, 1) })] }],
+    ['PAD', { kind: 'sccwave', name: 'Morph pad', layers: [Ly({ vol: M([3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0], -1, 10), nw: MORPH, duty: M([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1], 0), pit: vib(30, 1) })] }],
     ['BELL', { kind: 'sccwave', name: 'Bell', layers: [Ly({ vol: M([13, 11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: BELLW, duty: M([0, 0, 1, 1, 2]) })] }],
   ]);
   const S = Song({ name: 'rooms', title: 'Parallel Rooms', groove: [8, 7] });

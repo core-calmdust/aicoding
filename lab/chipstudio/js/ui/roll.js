@@ -484,6 +484,7 @@ class Roll {
     for (const c of [cv, lane]) c.addEventListener('contextrestored', () => { this.dirty = true; });
     // a right press on the notes or the lane opens the ring of tools (toolring.js)
     if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > this.kw() && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > LANEW); }
+    cv.addEventListener('dblclick', e => { if (e.offsetY < RULER && e.offsetX > this.kw()) this.app.cycDbl(e.offsetX, t => this.tx(t)); });   // the loop range: on / off
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.hredge = null; this.dirty = true; });
     lane.addEventListener('pointerdown', e => this.laneDown(e)); lane.addEventListener('pointermove', e => this.laneMove(e)); lane.addEventListener('pointerup', e => this.laneUp(e));

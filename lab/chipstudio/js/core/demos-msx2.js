@@ -24,12 +24,12 @@ function silkParallax() {
   const I = [], K = {};
   const add = (key, o) => { K[key] = I.length; I.push(Object.assign({ color: CS.COLORS[(I.length * 5) % CS.COLORS.length] }, o)); };
   add('LEAD', { kind: 'sccwave', name: 'Hollow lead', layers: [
-    Ly({ name: 'Soft', vol: M([9, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9], -1, 8), nw: ROUND, duty: M([0, 0, 1]), pit: vib(18, 1) }),
-    Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 8), nw: ROUND, duty: M([0, 0, 0, 1]), pit: vib(14, 1) }),
+    Ly({ name: 'Soft', vol: M([9, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 8), nw: ROUND, duty: M([0, 0, 1]), pit: vib(18, 1) }),
+    Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 12, 12, 12, 11, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 8), nw: ROUND, duty: M([0, 0, 0, 1]), pit: vib(14, 1) }),
   ] });
   // the electric piano: held two-note voicings (third and seventh) with a slow tremolo, one note a channel (no 60 Hz spin)
   add('EP', { kind: 'sccwave', name: 'Tremolo EP', layers: [Ly({ vol: M([13, 12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 9, 9, 9, 8, 8, 7, 7, 7, 8, 8, 8, 7, 7, 6, 6, 6, 7, 7, 7, 6, 6], 20), nw: EPW, duty: M([0, 0, 0, 1, 1, 1, 1, 2]) })] });
-  add('COUNTER', { kind: 'sccwave', name: 'Counter line', layers: [Ly({ vol: M([8, 9, 10, 10, 10, 9, 9, 9, 8, 8], -1, 7), nw: EPW, duty: M([1, 1, 2]), pit: vib(20, 1) })] });
+  add('COUNTER', { kind: 'sccwave', name: 'Counter line', layers: [Ly({ vol: M([8, 9, 10, 10, 10, 9, 9, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 7), nw: EPW, duty: M([1, 1, 2]), pit: vib(20, 1) })] });
   add('BASS', { kind: 'sccwave', name: 'Thumb bass', layers: [Ly({ vol: M([15, 14, 13, 12, 12, 11, 11, 10, 10, 9]), nw: [sw(x => sn(x) + 0.5 * sn(2 * x) + 0.25 * sn(3 * x))] })] });
   add('PKICK', { kind: 'ay', name: 'PSG kick', layers: [Ly({ curve: 0.45, ay: 3, np: 24, vol: M([15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), pit: M([64, -32, -32, -28, -24, -20, -16]), duty: M([3, 1]) })] });
   add('PSNARE', { kind: 'ay', name: 'PSG brush snare', layers: [Ly({ curve: 0.45, ay: 2, np: 6, vol: M([12, 12, 11, 10, 10, 9, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0]) })] });

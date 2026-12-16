@@ -675,6 +675,7 @@ class Arrange {
     if (this.tEdge(e.offsetX, e.offsetY)) { this.setTH(TEMPO0); try { localStorage.removeItem('chipstudio-tempoh'); } catch (er) {} return; }
     if (!this.mini && e.offsetY >= RULER + SECT && e.offsetY < RULER + SECT + this.tH && e.offsetX >= HEAD) { this.tempoDbl(e.offsetX, e.offsetY, e.altKey); return; }
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
+    if (!this.mini && e.offsetY < RULER && e.offsetX >= HEAD && this.app.cycDbl(e.offsetX, t => this.tx(t))) return;
     if (this.mini || e.offsetX < HEAD || e.offsetY < RULER) { if (e.offsetY < RULER && !this.mini) { this.fit = true; this.app.roll.dirty = true; } return; }
     const AT = this.autoAt(e.offsetX, e.offsetY); if (AT) { this.ae.dbl(AT.V, e.offsetX, e.offsetY, e); this.app.roll.dirty = true; return; }
     const A = this.app, { r, b } = this.cell(e.offsetX, e.offsetY), ch = this.rows()[r]; if (!ch) return;
