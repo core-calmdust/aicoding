@@ -603,6 +603,7 @@ T.add('pt', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterH": "Master: o volume de toda a mixagem (clique duplo para 0 dB, roda para passos pequenos). As exportações WAV e de vídeo e o volume do VGM o seguem; o NSF e a ROM mantêm o nível do chip",
 "lanePan": "PAN",
 "lanePanH": "Pan: a posição da esquerda para a direita ao longo do tempo (só hardware estéreo; enquanto houver linha, o pan do mixer a segue; o GB tem esquerda, ambos e direita)",
 "panKnobH": "Arraste para cima/baixo ou esquerda/direita para girar (Ctrl: mais fino), roda para passos pequenos, clique duplo para o centro",

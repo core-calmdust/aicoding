@@ -211,6 +211,12 @@ CS.fxMore = function (fx, kind, id) {
 // chip's volume, so the NSF, the ROM and every export play the same balance. The triangle and DPCM have no volume:
 // for them it is on or off.
 CS.MIX_MAX = 150;
+/* the master fader (proj.master, % like a channel's: 100 as made, 0 silent, up to MASTER_MAX ≈ +6 dB): a gain on the
+   whole mix before the output stage's soft knee (render.js), so the WAV / video exports, the preview and the VGM's
+   volume field follow it. The NSF, the ROM and MIDI are the chip's own registers or notes: they keep their level. */
+CS.MASTER_MAX = 200;
+CS.masterOf = p => (p && p.master != null ? Math.max(0, Math.min(CS.MASTER_MAX, +p.master || 0)) : 100);
+CS.masterDb = v => (v <= 0 ? '−∞ dB' : (v >= 100 ? '+' : '−') + Math.abs(20 * Math.log10(v / 100)).toFixed(1) + ' dB');
 CS.mixOf = function (song, id) {
   const tr = song && song.tracks && song.tracks[id], m = tr && tr.mix != null ? Math.max(0, Math.min(CS.MIX_MAX, tr.mix)) / 100 : 1;
   const c = CH.find(x => x.id === id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (m > 0 ? 1 : 0) : m;
