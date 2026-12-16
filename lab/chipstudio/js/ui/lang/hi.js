@@ -612,7 +612,7 @@ T.add('hi', {
 "demoNone": "इस हार्डवेयर के लिए अभी कोई डेमो गीत नहीं है",
 "demoHint": "सुनने के लिए ▶; प्रोजेक्ट के रूप में खोलने के लिए डबल-क्लिक या «खोलें» (यह मौजूदा प्रोजेक्ट की जगह लेगा)।",
 "demoOpened": "डेमो «{s}» खोला गया",
-"demoGenre": {"stage": "स्टेज थीम", "chiptronica": "चिपट्रॉनिका", "breakbeat": "ब्रेकबीट", "citypop": "सिटी पॉप", "shmup": "शूटिंग", "battle": "RPG युद्ध", "fusion": "फ़्यूज़न", "idm": "IDM", "glitch": "ग्लिच", "glitch": "ग्लिच", "idm": "IDM", "microhouse": "माइक्रोहाउस"},
+"demoGenre": {"stage": "स्टेज थीम", "chiptronica": "चिपट्रॉनिका", "breakbeat": "ब्रेकबीट", "citypop": "सिटी पॉप", "shmup": "शूटिंग", "battle": "RPG युद्ध", "fusion": "फ़्यूज़न", "idm": "IDM", "glitch": "ग्लिच", "demoscene": "डेमोसीन", "glitch": "ग्लिच", "idm": "IDM", "microhouse": "माइक्रोहाउस"},
 "notePan": "पैन (यह नोट)",
 "notePanTrk": "ट्रैक जैसा",
 "notePanH": "केवल यह नोट कहाँ बजे (नोट बाएँ-दाएँ फेंकना)। अगला नोट ट्रैक के पैन पर लौटता है। ट्रैकर 8xy",
