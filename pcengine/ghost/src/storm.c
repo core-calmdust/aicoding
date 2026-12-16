@@ -19,7 +19,7 @@ STRIKE_TAB(TABSEC);
 #define easy boss_easy
 /* v eased toward to by k/256 a frame (16.16; |to − v| under 512 px; k 10, 15 or 18: by shifts, no multiply) */
 static void ease(s32 *v, s32 to, u8 k) {
-  s32 d = (to - *v) >> 8, e = d << 1;   /* (d · k / 256 · 65536 / 65536: d in 1/256 px) */
+  volatile s32 d = (to - *v) >> 8; s32 e = d << 1;   /* (d · k / 256 · 65536 / 65536: d in 1/256 px; volatile, or the shifts become a multiply) */
   e = k == 10 ? (d << 3) + e : k == 15 ? (d << 4) - d : (d << 4) + e;
   *v += e;
 }

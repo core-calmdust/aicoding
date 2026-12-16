@@ -92,15 +92,20 @@ State S NOZP;
 Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
-u8 bm_pals; u16 bm_tile0; u16 bm_vce[8 * 16] NOZP; u8 bm_dirty;   /* the flashlight's (beam.c) */
+u8 bm_pals; u16 bm_tile0; u16 bm_vce[8 * 16] NOZP __attribute__((used));   /* (used: beam_pals names it in assembly) */ u8 bm_dirty;   /* the flashlight's (beam.c) */
 void beam_init(void); void beam_step(void);
 /* the flashlight's lit palettes to the VCE (at the top of the frame, in the blank) */
 static void beam_pals(void) {
   if (!bm_dirty) return;
-  bm_dirty = 0; u16 n = (u16)bm_pals * 32; const u16 *v = bm_vce;
+  bm_dirty = 0; u8 k = bm_pals;
+  /* (a block transfer to the VCE's data port, its two bytes in turn: about 1.6k cycles for the 128 colours; a loop
+      here took 15k, past the blank and into the bands, the interrupts held off: the raster lost its place) */
   __asm__ volatile("sei");
-  VCE_ALO = (u8)(bm_pals << 4); VCE_AHI = 0;
-  for (u16 i = 0; i < n; i++) { u16 c = *v++; VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
+  VCE_ALO = (u8)(k << 4); VCE_AHI = 0;
+  if (k >= 4) __asm__ volatile(".byte 0xE3\n.word bm_vce\n.word 0x0404\n.word 256" ::: "memory");
+  else if (k == 3) __asm__ volatile(".byte 0xE3\n.word bm_vce\n.word 0x0404\n.word 192" ::: "memory");
+  else if (k == 2) __asm__ volatile(".byte 0xE3\n.word bm_vce\n.word 0x0404\n.word 128" ::: "memory");
+  else __asm__ volatile(".byte 0xE3\n.word bm_vce\n.word 0x0404\n.word 64" ::: "memory");
   __asm__ volatile("cli");
 }
 s16 gspd; u16 cap_mul;
@@ -119,11 +124,11 @@ u8 dk_lv, dk_r[8], dk_b[8]; u16 dk_g[8];   /* (each channel's 8 values at dk_lv)
 u16 dim_col(u16 c) {
   if (!dim_lv) return c;
   if (dk_lv != dim_lv) {
-    s8 l = (s8)(dk_lv = dim_lv);
+    s8 l = (s8)((dk_lv = dim_lv) & 15), wh = dim_lv & 0x80;   /* (bit 7: toward white, flash.c) */
     for (s8 v = 0; v < 8; v++) {
-      dk_g[v] = (u16)(u8)(v + (s8)(((DK_G - v) * l + 8) >> 4)) << 6;
-      dk_r[v] = (u8)(v + (s8)(((DK_R - v) * l + 8) >> 4)) << 3;
-      dk_b[v] = (u8)(v + (s8)(((DK_B - v) * l + 8) >> 4));
+      dk_g[v] = (u16)(u8)(v + (s8)((((wh ? 7 : DK_G) - v) * l + 8) >> 4)) << 6;
+      dk_r[v] = (u8)(v + (s8)((((wh ? 7 : DK_R) - v) * l + 8) >> 4)) << 3;
+      dk_b[v] = (u8)(v + (s8)((((wh ? 7 : DK_B) - v) * l + 8) >> 4));
     }
   }
   u8 lo = (u8)c, hi = (u8)(c >> 8);

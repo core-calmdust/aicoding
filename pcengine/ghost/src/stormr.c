@@ -17,15 +17,16 @@ extern u8 scratch[];
 STRIKE_TAB(TABSEC);
 
 /* ---------------- the rides ahead (stormCall's run) ---------------- */
-#define E 28                  /* the frames from the rides' start to the call (they ride the held pace that long, and 22 more) */
+#define E 26                  /* the frames from the rides' start to the call, at the least (they ride the held pace that long, and 22 more) */
 #define REACT (22 + E)
-#define NS 25                 /* samples a ride: frames 0, 8, … 192 (E + 150 + 14) */
+#define NS 25                 /* samples a ride: frames 0, 8, … 192 (E + 150 + 14, and some frames' wait for the call) */
+#define SPF 1                 /* samples a frame (each ride's; the rides are one until REACT) */
 #define K_PULL F(0.03)        /* (cart.c) */
 #define K_SLOPE F(0.05)
 #define K_VMIN V(0.7)
 #define K_VMAX V(3.2)
-typedef struct { s32 x, vx; s16 sl; s8 rail; u8 gi; } Ride;
-#define RD ((Ride *)pxo)                    /* (3 × 12 bytes of pred.c's 52) */
+typedef struct { s32 x, vx; s16 sl; s8 rail; u8 gi, si; } Ride;   /* (si: its segment on its rail, phys.c rail_y's) */
+#define RD ((Ride *)pxo)                    /* (3 × 13 bytes of pred.c's 52) */
 #define SMP(p, k) (((u8 *)ppy)[(p) * NS + (k)])   /* (a sample: bits 0-4 px on since the last, bit 7 off the rail or near broken rail) */
 #define GAPR 43               /* (stormCall's 30 px, and the 13 a sample can step over) */
 
@@ -36,6 +37,21 @@ static u8 near_gap(Ride *r, s16 x) {
   while (r->gi < n && (s16)(g->x + g->w) <= x - GAPR) { r->gi++; g++; }
   for (u8 i = r->gi; i < n && (s16)g->x < x + GAPR; i++, g++) if ((s16)(g->x + g->w) > x - GAPR) return 1;
   return 0;
+}
+/* the ease's slope (phys.c EASES) / 32, for the rides' slope: 8 bits, so a short multiply */
+TABSEC static const u8 ESL[257] = { 0, 2, 3, 5, 6, 8, 9, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 27, 28, 30, 31, 33, 34, 36, 37, 39, 40, 42, 43, 45, 46, 48, 49, 50, 52, 53, 55, 56, 58, 59, 60, 62, 63, 64, 66, 67, 68, 70, 71, 72, 74, 75, 76, 78, 79, 80, 81, 82, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 106, 107, 108, 109, 110, 111, 111, 112, 113, 114, 114, 115, 116, 116, 117, 118, 118, 119, 119, 120, 121, 121, 122, 122, 123, 123, 123, 124, 124, 125, 125, 125, 126, 126, 126, 126, 127, 127, 127, 127, 127, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 128, 127, 127, 127, 127, 127, 126, 126, 126, 126, 125, 125, 125, 124, 124, 123, 123, 123, 122, 122, 121, 121, 120, 119, 119, 118, 118, 117, 116, 116, 115, 114, 114, 113, 112, 111, 111, 110, 109, 108, 107, 106, 106, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 94, 93, 92, 91, 89, 88, 87, 86, 85, 84, 82, 81, 80, 79, 78, 76, 75, 74, 72, 71, 70, 68, 67, 66, 64, 63, 62, 60, 59, 58, 56, 55, 53, 52, 50, 49, 48, 46, 45, 43, 42, 40, 39, 37, 36, 34, 33, 31, 30, 28, 27, 25, 23, 22, 20, 19, 17, 16, 14, 13, 11, 9, 8, 6, 5, 3, 2, 0 };
+/* the rail's slope at x (4.12) for a ride: phys.c rail_y's, without the height, by the ease's step below x and its
+   slope / 32 (its segment kept in the ride: a ride only goes forward) */
+static s16 ride_slope(Ride *r, u8 ri, s32 x) {
+  const LRail *q = &RAILS[ri]; s16 px = PX(x);
+  if (px < q->x0 || px >= q->x1) return 0;
+  const LSeg *s = SEGS(q->seg); u8 n = q->nseg, c = r->si;
+  if (c >= n || s[c].xa > px) c = 0;
+  while ((u8)(c + 1) < n && s[c + 1].xa <= px) c++;
+  r->si = c; s += c;
+  u16 dx = (u16)(px - s->xa);
+  u16 t = dx < 256 ? (u16)(mulu16(dx, s->inv) >> 8) : (u16)(((u32)dx * s->inv) >> 8);   /* (the step: 0 … 255) */
+  return (s16)(muls16(s->k, ESL[t > 256 ? 256 : t]) >> 7);
 }
 /* 8 frames of a ride at the pace want, in one step (0: the rail ends) */
 static u8 rstep(Ride *r, s32 want) {
@@ -50,7 +66,8 @@ static u8 rstep(Ride *r, s32 want) {
     if (!q->nnext) { r->rail = -1; return 0; }
     ri = q->def;
   }
-  r->rail = (s8)ri; r->x = nx; rail_y(ri, nx); r->sl = rail_s;
+  if ((s8)ri != r->rail) r->si = 0;
+  r->rail = (s8)ri; r->x = nx; r->sl = ride_slope(r, ri, nx);
   return 1;
 }
 static s32 pace(u8 k) { return k == 1 ? sp_fast : k == 2 ? sp_slow : sp_cruise; }
@@ -61,20 +78,28 @@ static u8 ride_start(void) {
   if (C.rail < 0 || pkind) return 0;
   BS.th_in = (pad & P_R) ? 1 : (pad & P_L) ? 2 : 0;
   rail_y((u8)C.rail, C.x);
-  for (u8 p = 0; p < 3; p++) { Ride *r = &RD[p]; r->x = C.x; r->vx = C.vx; r->sl = rail_s; r->rail = C.rail; r->gi = 0; SMP(p, 0) = near_gap(r, PX(C.x)) << 7; }
+  for (u8 p = 0; p < 3; p++) { Ride *r = &RD[p]; r->x = C.x; r->vx = C.vx; r->sl = rail_s; r->rail = C.rail; r->gi = 0; r->si = 0; SMP(p, 0) = near_gap(r, PX(C.x)) << 7; }
   pkind = 5; BS.th_k = 1; BS.th_f0 = frame; BS.th_ride = 1;
   return 1;
 }
-/* a sample of each ride (8 frames on) */
-static void ride_sample(void) {
-  u8 k = BS.th_k;
-  for (u8 p = 0; p < 3; p++) {
-    Ride *r = &RD[p]; s16 x0 = PX(r->x);
-    u8 ok = rstep(r, pace(((u16)(k - 1) << 3) < REACT || !p ? BS.th_in : other(BS.th_in, p - 1)));
-    s16 x = PX(r->x);
-    SMP(p, k) = (u8)(x - x0) | (!ok || near_gap(r, x) ? 0x80 : 0);
+/* SPF samples of each ride (8 frames on each); until REACT the three are one (the held pace), so ride 0 alone, copied.
+   0: the held pace runs into broken rail or the air where every call would need it whole (no call from this start) */
+static u8 ride_sample(void) {
+  for (u8 j = 0; j < SPF && BS.th_k < NS; j++) {
+    u8 k = BS.th_k, one = ((u16)(k - 1) << 3) < REACT;
+    for (u8 p = 0; p < 3; p++) {
+      Ride *r = &RD[p];
+      if (one && p) { *r = RD[0]; SMP(p, k) = SMP(0, k); continue; }
+      s16 x0 = PX(r->x);
+      u8 ok = rstep(r, pace(one || !p ? BS.th_in : other(BS.th_in, p - 1)));
+      s16 x = PX(r->x);
+      SMP(p, k) = (u8)(x - x0) | (!ok || near_gap(r, x) ? 0x80 : 0);
+    }
+    BS.th_k = k + 1;
+    /* (call() looks at ride 0 from frame 10 + e to T + e + 14, T ≥ 90: bad anywhere in there for the least wait, none fits) */
+    if ((SMP(0, k) & 0x80) && (u16)(k << 3) >= 10 + E + 8 && (u16)(k << 3) <= 90 + E + 14) return 0;
   }
-  BS.th_k = k + 1;
+  return 1;
 }
 /* the rides' samples as x (scratch: s16 [3][NS], the course's px) */
 #define RX(p, k) (((s16 *)scratch)[(p) * NS + (k)])
@@ -133,18 +158,18 @@ static u8 call(u8 pair) {
    be called while one is still to fall, once that one is close) */
 void storm_ride(void) {
   u8 fast = BS.hp < (BS.max >> 1); s16 t = BS.t;
-  u8 any = 0, far45 = 0;
-  FOR_STRIKES(b) { any = 1; if (b->t > 45) far45 = 1; }
-  if (BS.th_n && t > 20 && t - BS.th_callt > 50 && !far45) {
-    if (!BS.th_ride) { if (ride_start()) { BS.th_pair = fast && !(BS.th_n & 1) && !any; BS.th_x0 = PX(C.x); } }
-    else {
-      if (BS.th_k < NS) ride_sample();   /* (a sample a frame: NS in E frames) */
-      if (BS.th_k >= NS && (u16)(frame - BS.th_f0) >= E) {
-        u8 k = call(BS.th_pair && !any);
-        BS.th_ride = 0; pkind = 0;
-        if (k) { BS.th_n--; BS.th_callt = t; sfx(SFX_SPIT); }
-      }
-    }
-  } else if (BS.th_ride) { BS.th_ride = 0; pkind = 0; }
+  u8 any = 0, far45 = 0, farE = 0;
+  FOR_STRIKES(b) { any = 1; if (b->t > 45) { far45 = 1; if (b->t > 45 + E) farE = 1; } }
+  /* the browser's: a call may be made when n && t > 20 && t − callT > 50 && no strike to fall in more than 45 frames;
+     the rides start E frames before that can first be so, to call as soon as it is */
+  if (!BS.th_n || farE || t <= 20 - E || t - BS.th_callt <= 50 - E) { if (BS.th_ride) { BS.th_ride = 0; pkind = 0; } return; }
+  if (!BS.th_ride) { if (ride_start()) { BS.th_pair = fast && !(BS.th_n & 1) && !any; BS.th_x0 = PX(C.x); } return; }
+  if (BS.th_k < NS) { if (!ride_sample()) { BS.th_ride = 0; pkind = 0; } return; }
+  u16 e = (u16)(frame - BS.th_f0);
+  if (e > 40) { BS.th_ride = 0; pkind = 0; return; }   /* (waited too long: the rides cover too little ahead) */
+  if (e < E || t <= 20 || t - BS.th_callt <= 50 || far45) return;
+  u8 k = call(BS.th_pair && !any);
+  BS.th_ride = 0; pkind = 0;
+  if (k) { BS.th_n--; BS.th_callt = t; sfx(SFX_SPIT); }
 }
 #pragma clang attribute pop

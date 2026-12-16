@@ -4,6 +4,7 @@
    and has not been used for longest. Each frame the game puts its sprites (spr_put) and spr_end writes the sprite
    table into one of two VRAM copies (the VDC shows the other) and has the VDC take it at the blank.
    Finding a cell: a 256-entry open-addressing table, ROM cell → slot (linear probing, backward-shift deletion). */
+#define SPR_TABLES   /* (build/spr.h: the sprite tables are defined here) */
 #include "hw.h"
 #include "bg.h"
 #include "spr.h"
@@ -126,15 +127,9 @@ void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
   u16 c = cell_of(k); if (c == 0xFFFF) return;
   spr_raw(c, x, y, p, a);
 }
-/* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
-extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; void spr_puta(void);   /* spra.s */
-void spr_put(u16 id, s16 x, s16 y, u16 a) {
-  u8 m4 = get4(); set4(SPR_TAB_BANK);           /* (the tables' bank in place of the caller's for the moment) */
-  const SprDef *d = &SPR[id];
-  sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x + 32; sp_y = y + 64; sp_a = a; sp_xf = x + d->w + 16;   /* (biased: spra.s) */
-  spr_puta();
-  set4(m4);
-}
+/* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width: spra.s spr_put */
+_Static_assert(SPR_TAB_BANK == 25, "spra.s spr_put maps bank 25");
+_Static_assert(sizeof(SprPart) == 5, "spra.s spr_puta");
 
 /* the frame's sprites into the VRAM table the VDC does not show, then the VDC takes that one at the blank */
 void spr_end(void) {

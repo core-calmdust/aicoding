@@ -18,6 +18,84 @@ sp_pal: .zero 1
 sp_t: .zero 1
 .global sat_base
 sat_base: .zero 2      ; the VRAM sprite table being filled (spr.c)
+.section .text.spr_put,"ax",@progbits
+.global spr_put
+; void spr_put(u16 id, s16 x, s16 y, u16 a): a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX
+; mirrors it in its width. The tables (build/spr.h, by the sprite: width, parts, the first part's offset) are in
+; bank 25, mapped at 0x8000 for the moment in place of the caller's.
+;   A X: id; __rc2 __rc3: x; __rc4 __rc5: y; __rc6 __rc7: a
+spr_put:
+  tay
+  tma #16
+  pha
+  lda #25
+  tam #16
+  txa
+  bne 1f
+  lda spr_tn,y
+  sta sp_n
+  lda spr_tw,y
+  sta sp_ex
+  lda spr_tol,y
+  sta sp_ey
+  lda spr_toh,y
+  bra 2f
+1:
+  lda spr_tn+256,y
+  sta sp_n
+  lda spr_tw+256,y
+  sta sp_ex
+  lda spr_tol+256,y
+  sta sp_ey
+  lda spr_toh+256,y
+2:
+  ; sp_p = the parts + the offset
+  tax
+  clc
+  lda sp_ey
+  adc #<spr_tparts
+  sta sp_p
+  txa
+  adc #>spr_tparts
+  sta sp_p+1
+  ; sp_xf = x + w + 16, sp_x = x + 32, sp_y = y + 64 (biased: spr_puta)
+  clc
+  lda __rc2
+  adc #16
+  tax
+  lda __rc3
+  adc #0
+  tay
+  clc
+  txa
+  adc sp_ex
+  sta sp_xf
+  tya
+  adc #0
+  sta sp_xf+1
+  clc
+  txa
+  adc #16
+  sta sp_x
+  tya
+  adc #0
+  sta sp_x+1
+  clc
+  lda __rc4
+  adc #64
+  sta sp_y
+  lda __rc5
+  adc #0
+  sta sp_y+1
+  lda __rc6
+  sta sp_a
+  lda __rc7
+  sta sp_a+1
+  jsr spr_puta
+  pla
+  tam #16
+  rts
+
 .section .text.spr_puta,"ax",@progbits
 .global spr_puta
 ; (sp_x, sp_xf come biased by 32 and sp_y by 64, the sprite table's own offsets; the entries go out in one run from

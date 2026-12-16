@@ -43,6 +43,8 @@ static void dots(const s8 *t, u8 n, s16 x, s16 y, u16 v) {
 TABSEC static const u8 RAINX[16] = { 0, 74, 65, 19, 10, 84, 75, 29, 20, 94, 85, 39, 30, 104, 95, 49 };
 TABSEC static const u8 RAINY[16] = { 0, 106, 25, 11, 50, 36, 75, 61, 100, 86, 5, 111, 30, 16, 55, 41 };
 /* the cloud's puffs (drawThunder's puffs: the first five, where the lightning flickers) */
+TABSEC static const u8 FLK[256] = {   /* (the flicker by the frame's low byte: f % 23 < 3 || f % 37 < 2 → 0x80 | (f / 23 % 5) << 4 | f % 7) */
+  128, 129, 130, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 146, 147, 148, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 146, 147, 0, 0, 0, 0, 0, 0, 0, 164, 165, 166, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 182, 176, 177, 0, 0, 180, 181, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 193, 194, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 198, 192, 0, 0, 131, 132, 133, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 149, 150, 144, 0, 0, 0, 0, 0, 0, 0, 145, 146, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 160, 161, 162, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 178, 179, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 196, 197, 198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 197, 198, 0, 0, 0, 0, 0, 0, 134, 128, 129, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 145, 146, 147 };
 TABSEC static const s8 PUFF[5][2] = { { -44, 18 }, { -24, 8 }, { 2, 2 }, { 28, 8 }, { 48, 18 } };
 TABSEC static const s8 SPK[10][20] = {   /* (its sparks by the bolt's frames left, r = 10 + (10 − bolt) × 2 at (cos, 0.6 sin): the odd ones ('l'), then the even ('7')) */
   { -29, -6, -18, -15, 0, -18, 18, -15, 29, -6, -30, 0, -24, -11, -9, -17, 9, -17, 24, -11 },
@@ -106,8 +108,9 @@ static void marks(Shot *b, s16 x, s16 y, s16 sx, s16 sy) {
     s16 w = sx - x; if (w > 500) w = 500; else if (w < -500) w = -500;
     s16 k = (s16)((w << 6) / hh), k6 = (k << 2) + (k << 1), px = (k6 << 3) - (k << 2);   /* (1/64 px from x: across a row; 44 rows down) */
     s8 *t = (s8 *)scratch; u8 n = 0;
+    /* (the rows go by 6, so (yy >> 1) by 3: all lit or none, by the first's) */
+    if ((u16)((u16)((44 + y - PY) >> 1) + (frame >> 1)) % 3) return;
     for (s16 yy = 44; yy < sy - y - 6 && n < 24; yy += 6, px += k6) {
-      if ((u8)((u8)((yy + y - PY) >> 1) + (u8)(frame >> 1)) % 3) continue;
       s16 dx = px >> 6; if (dx < -128 || dx > 127 || yy > 227) continue;
       t[0] = (s8)dx; t[1] = (s8)(yy - 100); t += 2; n++;
     }
@@ -122,7 +125,7 @@ void storm_front(void) {
   u8 ch = BS.st == ST_CHARGE;
   /* the heart in the rent while it charges (and as it falls): its picture streamed into its block */
   if (ch || BS.dead) {
-    u8 p = (u8)(mulu8((u8)frame, 186) >> 8) & 7;   /* (its rays turn a quarter in 7π / 2 frames: 8 pictures) */
+    u8 p = (u8)(mulu8((u8)frame & 0xFE, 186) >> 8) & 7;   /* (its rays turn a quarter in 7π / 2 frames: 8 pictures, a new one every other frame at most, so the block is sent at most every other frame) */
     u8 w = (BS.hit && (frame & 2) ? 16 : (frame >> 2) & 1 ? 8 : 0) + p;
     if (w != (u8)BS.th_hw) { BS.th_hw = (s8)w; BS.nup = 1; }
     u8 c = BS.th_hc; if (c != 255) spr_raw(XCELL(BX_STHRTM0), x - 16, y + 14, BPAL + XPAL[3 + c], 0x1100 | SA_FRONT);
@@ -138,12 +141,14 @@ void storm_front(void) {
   FOR_STRIKES(b) if (!b->c) { any = 1; marks(b, x, y, SX(b->x), SY(b->y)); }
   /* the lightning flickering in it while it charges */
   if (ch && !BS.dead) {
-    u16 f = frame;
-    if (f % 23 < 3 || f % 37 < 2) { u8 k = (u8)((f / 23) % 5); spr_put(SP_STFLK0 + (u8)(f % 7), x + PUFF[k][0] - 8, y + PUFF[k][1] - 22, SA_FRONT); }
+    u8 v = FLK[(u8)frame];   /* (the browser's by the whole frame count: a table by its low byte) */
+    if (v) { u8 k = (v >> 4) & 7; spr_put(SP_STFLK0 + (v & 7), x + PUFF[k][0] - 8, y + PUFF[k][1] - 22, SA_FRONT); }
   }
   /* the rain (16 of its 40 drops, while no strike is about: the entries go to them then) */
   if (!any) {
-    u8 fm = (u8)((u16)frame % 120), f2 = fm << 1; u16 f5 = mulu8(fm, 5);   /* (f × 2, f × 5 mod 120) */
+    u16 r = mulu8((u8)(frame >> 8), 16) + (u8)frame;   /* (frame % 120: 256 ≡ 16, then by subtraction) */
+    for (u16 q = 3840; q >= 120; q >>= 1) if (r >= q) r -= q;
+    u8 fm = (u8)r, f2 = fm << 1; u16 f5 = mulu8(fm, 5);   /* (f × 2, f × 5 mod 120) */
     if (f2 >= 120) f2 -= 120;
     while (f5 >= 120) f5 -= 120;
     s8 *t = (s8 *)scratch;

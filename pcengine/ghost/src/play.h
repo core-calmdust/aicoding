@@ -132,3 +132,4 @@ void sparks(s32 x, s32 y, u8 n, u8 c);
 void pop_add(s32 x, s32 y, u8 t, u8 c, const char *s);
 void add_score(u16 n, s32 x, s32 y, u8 c);
 void die(u8 why);
+void flash_step(void);   /* (flash.c, bank 26) */
