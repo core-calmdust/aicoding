@@ -1,5 +1,6 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"ghostA": "Deckkraft",
 "busH": "Bus des Klangchips: alle seine Kanäle zusammen. Der Fader in dB (0 dB unverändert, bis +6 dB); Doppelklick für 0 dB, Mausrad in 5-%-Schritten. Wirkt auf Wiedergabe, WAV und Video (NSF, VGM und ROM behalten den Pegel des Chips)",
 "busMute": "Diesen Chip ganz stummschalten",
 "busSolo": "Nur diesen Chip hören (Alt+Klick: nur diesen)",

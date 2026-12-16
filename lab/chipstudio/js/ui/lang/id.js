@@ -1,5 +1,6 @@
 /* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
+"ghostA": "Kepekatan",
 "busH": "Bus chip: semua kanal chip ini bersama. Fader dalam dB (0 dB apa adanya, hingga +6 dB); klik ganda untuk 0 dB, roda per 5%. Berlaku untuk pemutaran, WAV, dan video (NSF, VGM, dan ROM tetap pada level chip)",
 "busMute": "Bisukan seluruh chip ini",
 "busSolo": "Dengarkan chip ini saja (Alt+klik: hanya ini)",

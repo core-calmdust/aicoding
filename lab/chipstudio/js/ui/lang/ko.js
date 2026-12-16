@@ -1,5 +1,6 @@
 /* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
+"ghostA": "진하기",
 "busH": "음원 버스: 이 음원의 모든 채널을 합친 출력. 페이더는 dB (0 dB 그대로, 최대 +6 dB), 더블클릭으로 0 dB, 휠로 5%씩. 재생·WAV·동영상에 적용 (NSF·VGM·ROM은 음원 본래 음량 그대로)",
 "busMute": "이 음원 전체 뮤트",
 "busSolo": "이 음원만 듣기 (Alt+클릭: 이것만)",

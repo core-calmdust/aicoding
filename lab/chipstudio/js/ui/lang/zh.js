@@ -1,5 +1,6 @@
 /* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
+"ghostA": "浓度",
 "busH": "音源总线：该音源所有声道合在一起的输出。推子以 dB 表示（0 dB 为原样，最高 +6 dB），双击回到 0 dB，滚轮每次 5%。作用于试听、WAV 和视频（NSF、VGM、ROM 保持音源本身的音量）",
 "busMute": "静音整个音源",
 "busSolo": "只听此音源（Alt+点击：只留这一个）",

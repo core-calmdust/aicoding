@@ -825,3 +825,11 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 /* the channel's name at the strip's foot (こあ 12-16): it wraps; every strip takes the tallest name's height (--mxnh) */
 .mxc .mxn{order:9;min-height:var(--mxnh,auto);margin-top:2px;white-space:normal;text-align:center;line-height:1.15;word-break:break-word;flex-wrap:wrap}
 .mxc .mxn .kg{flex:none}
+/* the mixer wider than its box: it moves sideways (swipe, wheel, a drag on the desk); the page's back-swipe stays out */
+.mixw{overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#2c3646 transparent}
+.mixw.pan,.mixw.pan *{cursor:grabbing!important;user-select:none}
+/* the other channels' strength (こあ 12-16): a slider under its checkbox, set in by the box's width */
+.gha{display:flex;align-items:center;gap:8px;margin:-2px 2px 6px 24px;font-size:13.5px;color:var(--mu)}
+.gha input{flex:1;min-width:60px;accent-color:var(--ac)}
+.gha em{font:600 13px var(--mono);font-style:normal;min-width:34px;text-align:right}
+.gha.off{opacity:.4}

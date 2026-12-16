@@ -219,7 +219,7 @@ class Roll {
       for (const c2 of this.app.channels()) {
         if (c2.id === ch.id || CS.ROWK[c2.kind]) continue;
         const tn = CS.trackNotes(song, c2.id); if (!tn.length) continue;
-        g.fillStyle = rgba(this.app.chipColor(c2.chip), .16);
+        g.fillStyle = rgba(this.app.chipColor(c2.chip), S.ghostA || .16);
         for (const n of this.visible(tn, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }
       }
     }
