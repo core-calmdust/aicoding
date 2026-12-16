@@ -1822,9 +1822,12 @@
     const K = () => window.AtlasKinds && AtlasKinds[g.id], KT = v => { const k = K(); if (!k) return null; const L = k.tx[lang] || k.tx.en || k.tx.ja; return L && L[kKey(g.id, v)]; };
     const art = (v, cls) => { const k = K(), a = (k && k.art[kKey(g.id, v)]) || (ad.kindArt ? ad.kindArt(sid, v) : KART[g.id] ? KART[g.id](sid, v) : ''); return a ? `<span class="${cls} kart">${a}</span>` : `<span class="${cls} kart kic">${g3(g)}</span>`; };
     const nm = o => { const x = KT(o.value); if (x && x.n) return x.n; const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return inf.name || o.textContent; };
-    const paint = () => { const o = sel.options[sel.selectedIndex]; bt.innerHTML = `${art(sel.value, 'vico')}<span>${esc(o ? nm(o) : '')}</span><i>▾</i>`; };
+    // the game's choices that live in this sheet (adapter.cardOpts sheet: true — モグラ's 盤の大きさ): their selects stay hidden on the card
+    const SO = sid === 'bvSize' && ad.cardOpts ? ad.cardOpts.filter(o => o.sheet && $('bvCo_' + o.id)) : [];
+    const soTxt = () => SO.map(o => { const s = $('bvCo_' + o.id), x = s && s.options[s.selectedIndex]; return x ? x.textContent : ''; }).filter(Boolean).join(' · ');
+    const paint = () => { const o = sel.options[sel.selectedIndex], st = soTxt(); bt.innerHTML = `${art(sel.value, 'vico')}<span>${esc(o ? nm(o) : '')}${st ? `<small class="kso">${esc(st)}</small>` : ''}</span><i>▾</i>`; };
     bt._paint = paint;
-    sel.addEventListener('change', paint); paint(); kindsLoad().then(() => { if (bt.isConnected) paint(); });
+    sel.addEventListener('change', paint); SO.forEach(o => $('bvCo_' + o.id).addEventListener('change', paint)); paint(); kindsLoad().then(() => { if (bt.isConnected) paint(); });
     const card = o => { const x = KT(o.value), inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}, tg = x ? x.t || [] : inf.tag ? [inf.tag] : [], d = x && x.d ? x.d : inf.sub;
       return `<button type="button" role="option" data-v="${esc(o.value)}" class="vcard${o.value === sel.value ? ' on' : ''}">${art(o.value, 'vsvg')}<span class="vtx"><span class="vnm">${esc(nm(o))}</span></span>${tg.length ? `<span class="vtgs">${tg.map(z => `<em class="vtg">${esc(z)}</em>`).join('')}</span>` : ''}${d ? `<small>${esc(d)}</small>` : ''}</button>`; };
     bt.onclick = async () => {
@@ -1834,10 +1837,15 @@
       const groups = G && G.length > 1 ? G.map(([h, d, keys]) => [h, d, keys.map(x => byKey.get(String(x))).filter(Boolean)]).filter(x => x[2].length) : [['', '', opts]];
       const used = new Set(groups.flatMap(x => x[2])); const rest = opts.filter(o => !used.has(o)); if (rest.length) groups.push(['', '', rest]);
       const sh = document.createElement('div'); sh.className = 'lvsheet vsheet';
-      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}</div></div>`;
+      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}${SO.map(o => { const s = $('bvCo_' + o.id); return `<div class="vso"><span class="vsol">${esc(o.label(lang))}</span><div class="sidetg" data-so="${esc(o.id)}">${[...s.options].map(x => `<button type="button" data-sv="${esc(x.value)}" class="${x.value === s.value ? 'on' : ''}">${esc(x.textContent)}</button>`).join('')}</div>${ad.optInfo ? `<small class="vsod">${esc((ad.optInfo('bvCo_' + o.id, s.value, lang) || {}).sub || '')}</small>` : ''}</div>`; }).join('')}</div></div>`;
       document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
       const close = () => { if (sh.classList.contains('out')) return; sh.classList.add('out'); sh.classList.remove('on'); setTimeout(() => sh.remove(), 240); };
-      sh.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); try { SFX.tap && SFX.tap(); } catch (x) {} close(); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
+      sh.onclick = e => {
+        const sb = e.target.closest('[data-sv]');
+        if (sb) { const row = sb.closest('[data-so]'), s = $('bvCo_' + row.dataset.so); if (s) { s.value = sb.dataset.sv; s.dispatchEvent(new Event('change')); }
+          row.querySelectorAll('[data-sv]').forEach(x => x.classList.toggle('on', x === sb)); const d = row.parentNode.querySelector('.vsod'); if (d && ad.optInfo) d.textContent = (ad.optInfo('bvCo_' + row.dataset.so, sb.dataset.sv, lang) || {}).sub || '';
+          try { SFX.tap && SFX.tap(); } catch (x) {} return; }
+        const b = e.target.closest('[data-v]'); if (b) { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); try { SFX.tap && SFX.tap(); } catch (x) {} close(); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
     };
   }
   // phones (2026-11-16): the 専用ページ box in one short line
@@ -1916,7 +1924,7 @@
       const body = $('bvMBody');
       const layout = m => {
         if ($('bvVarRow')) $('bvVarRow').hidden = !(m === 'ai' || m === 'pvp' || m === 'rated');
-        if (ad && ad.cardOpts) document.querySelectorAll('#bvMBody .coopt').forEach(el => { el.hidden = m !== 'ai'; });
+        if (ad && ad.cardOpts) document.querySelectorAll('#bvMBody .coopt:not(.cosh)').forEach(el => { el.hidden = m !== 'ai'; });
         { const kr = $('bvMBody') && $('bvMBody').querySelector('.kindrow'); if (kr) { kr.hidden = m === 'puzzle' || m === 'lesson' || m === 'stage' || (m === 'rated' && !MXR && !(ad && ad.rtKinds)) || m === 'daily';
           // (online レート戦 of an ad.olKind game — カーリングリバーシ 2026-12-09 ユーザー「オンラインは種目のところをグレーアウトして『ランダムです』」: the 種目 is drawn per game)
           const olk = !!(ad && ad.olKind && m === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online'), kp = kr.querySelector('.kpick');
@@ -1959,6 +1967,9 @@
       // measure again once the custom pickers below are in place and the web fonts have loaded
       setTimeout(() => window.__bvModeRz && window.__bvModeRz(), 0); if (document.fonts) document.fonts.ready.then(() => window.__bvModeRz && window.__bvModeRz());
     }
+    // a game's own how-to card (adapter.howTo — モグラ 2026-12-16 ユーザー「最初に出る説明を再度出すには」「書斎とか選べるところの右側にでも」):
+    // a chip beside the place chip while its card is up
+    { const hb = $('bvHowBtn'); if (hb) { const on = !!(ad && ad.howTo); hb.hidden = !on; if (on) { $('bvHowLb').textContent = ad.howTo.label(lang); hb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} ad.howTo.open(lang); }; } } }
     if ($('bvRules')) $('bvRules').onclick = ad && ad.ext ? () => (ad.lsList ? lessonSheet(g, 'rules') : ad.ext('rules', { lang })) : startRules;   // (a game played on its own page — 麻雀 riichi, adapter.ext: its rules course there)
     if ($('bvVar') && ad && ad.variants) varBind(g, ad);   // (a game without variants: a #bvVar still in the page is the card sliding out — 2026-11-13, phones: shogi → its neighbour broke the card)
     // (テーブルホッケー's rating row stays above 点数: 種目 → 相手 → 時間 in every tab, 2026-12-05 — it was moved under the size row)
@@ -2061,7 +2072,7 @@
     // the board follows the 種目 when the 種目 is the board (adapter.kindBoard(size) → its look — モグラたたきリバーシ): the 3D view changes with it
     if ($('bvSize') && ad && ad.kindBoard) $('bvSize').addEventListener('change', () => { const k = ad.kindBoard(+$('bvSize').value); pref[id + ':size'] = +$('bvSize').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
       if (cardQuiet || !k || !Table3D.setBoard || !Table3D.BOARDS || !Table3D.BOARDS[id] || Table3D.BOARDS[id].get() === k) return; Table3D.setBoard(id, k); rebuildTable(g, id + '|bd|' + k); });
-    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvOlOpt', 'bvLsK', 'bvShM', 'bvShD'].concat(ad && ad.cardOpts ? ad.cardOpts.map(o => 'bvCo_' + o.id) : []).forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
+    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvOlOpt', 'bvLsK', 'bvShM', 'bvShD'].concat(ad && ad.cardOpts ? ad.cardOpts.filter(o => !o.sheet).map(o => 'bvCo_' + o.id) : []).forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
       { const lb = $(sid).closest('label'), lt = lb ? ((lb.querySelector('.lbt') || {}).textContent || [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')).trim() : '';
         if (((lt && lt === KL && !(MXR && sid === 'bvRuleSel')) || (KF && sid === 'bvSize')) && $(sid).options.length > 1) { kindPick(g, ad, sid, lt); return; } }   // (種目, 2026-11-16: every game as shogi — big cards with a picture and the rule's description)
       // (2026-11-14) data-pick="drop": a small list that drops down right under the button (a few choices: 上海's 難易度)
@@ -2333,7 +2344,9 @@
   // ゲームカードに入れましょう」): [{ id, label(lang), items(lang) → [[value, name]], def, kind (true: on the 種目 row, else after 相手) }];
   // kept as pref[id + ':co:' + opt id], handed to the game as ctx.copts, hidden in レート戦
   const coVal = (id, o) => { const v = pref[id + ':co:' + o.id]; return o.items(lang).some(([x]) => x === v) ? v : o.def; };
-  const coHtml = (id, ad, kind) => ad && ad.cardOpts ? ad.cardOpts.filter(o => !!o.kind === kind).map(o => `<label class="coopt">${esc(o.label(lang))}<select id="bvCo_${o.id}">${o.items(lang).map(([v, n]) => `<option value="${esc(v)}" ${v === coVal(id, o) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('') : '';
+  // (sheet: true — 2026-12-16 ユーザー「ゲームカード内では種目だけで、盤の大きさは種目ボックスの下の方に出すように」: not on the card's
+  // row; a row of buttons at the foot of the 種目 sheet instead, its value shown small on the 種目 button)
+  const coHtml = (id, ad, kind) => ad && ad.cardOpts ? ad.cardOpts.filter(o => !!o.kind === kind).map(o => `<label class="coopt${o.sheet ? ' cosh' : ''}"${o.sheet ? ' hidden' : ''}>${esc(o.label(lang))}<select id="bvCo_${o.id}">${o.items(lang).map(([v, n]) => `<option value="${esc(v)}" ${v === coVal(id, o) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('') : '';
   const coOf = (id, ad) => { const o = {}; if (ad && ad.cardOpts) for (const c of ad.cardOpts) o[c.id] = coVal(id, c); return o; };
   const KF_IDS = { go: 1, dots: 1, hex: 1, breakthrough: 1, gomoku: 1, chaturaji: 1, diamond: 1 }, OWN_LBL = { hockey: 1 };
   const KIND = { ja: '種目', en: 'Game', zh: '棋种', 'zh-TW': '遊戲', ko: '종목', es: 'Variante', fr: 'Variante', pt: 'Variante', de: 'Variante', hi: 'खेल', ar: 'النوع', ru: 'Игра', id: 'Permainan', tr: 'Oyun' };   // (the 種目 row's name: shogi's own word)

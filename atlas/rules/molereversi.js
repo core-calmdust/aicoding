@@ -25,7 +25,7 @@
     { id: 'wrong', b: START, moles: 2 },
     { id: 'wave', b: MID, moles: 1, max: 3 },
     // a mole let go: on its way down it puts the disc itself (waves: one move a wave, whack or not)
-    { id: 'auto', b: MID, moles: 1, max: 1, wave: 1, rule: { LIFE: 2.6 } },
+    { id: 'auto', b: MID, moles: 1, max: 1, wave: 1, rule: { LIFE: 1.9 } },
     { id: 'rally', b: MID, live: 1 },
     { id: 'end', b: END, moles: 1 },
     { id: 'last', b: END, last: true },
@@ -127,7 +127,7 @@
     function setPage() {
       const pg = P(); sub = 0; puts = 0;
       game.tour.set(B(pg.b), { hits: pg.hits || [0, 0], wave: pg.wave, rule: pg.rule });
-      if (pg.moles) later(() => { if (P() === pg && !played) { putMoles(pg.moles, pg.max); if (pg.id === 'wave') { const G = game.tour.G(); best = Math.max(0, ...G.moles.filter(m => !m.gone).map(m => E.flips(G.board, m.sq, 1).length)); } } }, 420);
+      if (pg.moles) later(() => { if (P() === pg && !played) { putMoles(pg.moles, pg.max); if (pg.id === 'wave') { const G = game.tour.G(); best = Math.max(0, ...G.moles.filter(m => !m.gone).map(m => E.flips(G.board, m.sq, 1).length)); } } }, 300);
       if (pg.live) later(() => { if (P() === pg && !played) game.tour.live(pg.live); }, 600);
     }
     function go(nn) {
@@ -144,7 +144,7 @@
       played = true; cnt(tag(`✓ ${text}`, '#e8f8ee', '#16784a')); SNDgood(); buttons();
       if (P().live) game.tour.set(game.tour.G().board, { hits: [0, 0], instant: true });   // (the rally stops: no more moles, no AI)
       if (!P().last) {
-        const s0 = step, ms = 1800 + Math.min(3200, text.replace(/<[^>]+>/g, '').length * 45);
+        const s0 = step, ms = 1100 + Math.min(1700, text.replace(/<[^>]+>/g, '').length * 28);   // (2026-12-16 ユーザー「次へが機能するまでの時間が長い」: shorter, and 次へ works at once)
         if (window.AtlasRgdTimer) AtlasRgdTimer($('[data-a=next]'), ms, () => step === s0);
         later(() => { if (step === s0 && played) go(step + 1); }, ms);
       }
@@ -161,13 +161,13 @@
       if (pg.id === 'wave') {
         if (r.r !== 'put') return;
         if (r.flips.length >= best) return ok(fill(W[2], { n: r.flips.length }));
-        ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 1300);
+        ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 900);
         return;
       }
-      if (pg.id === 'auto') { if (r.r === 'put' || r.r === 'stun') { ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 1300); } return; }
+      if (pg.id === 'auto') { if (r.r === 'put' || r.r === 'stun') { ng(W[3]); later(() => { if (step === s0 && !played) setPage(); }, 900); } return; }
       if (pg.id === 'rally' && r.r === 'put') { puts++; if (puts >= 3) return ok(W[2]); cnt(task('🔨 ' + fill(W[1], { n: puts }))); return; }
       if (pg.id === 'end') return;   // (the count comes with the end of the game)
-      if (r.r === 'stun') { ng(L.wrong[0].replace(/<[^>]+>/g, '').split(/[。.!！]/)[0]); later(() => { if (step === s0 && !played) setPage(); }, 1400); }
+      if (r.r === 'stun') { ng(L.wrong[0].replace(/<[^>]+>/g, '').split(/[。.!！]/)[0]); later(() => { if (step === s0 && !played) setPage(); }, 900); }
     }
     function overDone(r) {
       if (stopped || played || P().id !== 'end') return;
