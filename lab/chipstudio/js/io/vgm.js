@@ -30,8 +30,41 @@ const HW = {
         else if (r === 0x8F) o.push(0xD2, 3, 0, v & 31);
       } else if (k === 5) { if (r < 0x40) o.push(0x51, r, v & 255); }
     } },
+  // MD / GEN: YM2612 at 0x2C → 0x52 / 0x53 aa dd (its two ports), the DAC's samples as a data block read by 0x8n;
+  // SN76489 at 0x0C (the Sega type: feedback 0x0009, a 16-bit shift register) → 0x50 dd
+  md: { ver: 0x161, clocks: p => [[0x2C, 7670453]].concat(p.chips && p.chips.SN76489 === false ? [] : [[0x0C, 3579545]]), sys: 'MD / GEN', sega: true,
+    cmd: (a, v, o, st) => { const k = a >> 16, r = a & 0xFFFF; if (k === 8) snCmd(r, v, o, 0); else if (k === 9 || k === 0xA) o.push(0x51 + k - 8, r & 255, v & 255); else if (k === 0xB) dacCmd(v, st); } },
+  // SMS / GG: SN76489 at 0x0C → 0x50 dd (the GG's stereo 0x4F dd); the FM unit (YM2413) at 0x10 → 0x51 aa dd
+  sms: { ver: 0x161, clocks: p => [[0x0C, 3579545]].concat(p.chips && p.chips.OPLL ? [[0x10, 3579545]] : []), sys: 'SMS / GG', sega: true,
+    cmd: (a, v, o) => { const k = a >> 16, r = a & 0xFFFF; if (k === 8) snCmd(r, v, o, 0); else if (k === 5 && r < 0x40) o.push(0x51, r, v & 255); } },
 };
 CS.VGM_HW = HW;
+// the SN76489's pseudo registers (sn76489.js) as the bytes the chip takes: a tone's latch and data, the noise, an
+// attenuation; the GG's stereo has its own command (the second chip: 0x30 / 0x3F)
+function snCmd(r, v, o, slot) {
+  const c = slot ? 0x30 : 0x50;
+  if (r < 3) o.push(c, 0x80 | (r << 5) | (v & 15), c, (v >> 4) & 0x3F);
+  else if (r === 3) o.push(c, 0xE0 | (v & 7));
+  else if (r < 8) o.push(c, 0x90 | ((r - 4) << 5) | (v & 15));
+  else if (r === 8) o.push(slot ? 0x3F : 0x4F, v & 255);
+}
+// the DAC: a sample's start (0xB0000 = its number, 0xFFFF stops); its bytes are written frame by frame (dacFrame)
+function dacCmd(v, st) { const b = st.bank; if (!b) return; const s = v === 0xFFFF ? null : b.list[v]; st.ds = s && s.len ? { s, i: 0, at: st.now } : null; }
+// the PCM library as one data block (each sample's bytes and a 0x80 after it, for the stop) and where each starts
+function dacBank(proj) {
+  const list = [], parts = []; let n = 0;
+  for (const e of CS.pcmOf(proj)) { const b = CS.pcmU8(e); list.push({ off: n, len: b.length, loop: e.loop != null ? e.loop : -1, sr: e.sr || 22050, b }); parts.push(b, [0x80]); n += b.length + 1; }
+  const mem = new Uint8Array(n); let at = 0; for (const p of parts) { mem.set(p, at); at += p.length; }
+  return { list, mem };
+}
+// this frame's DAC bytes, as md.js streams them: [sample time, slot, offset in the bank (-1: 0x80), byte]
+function dacFrame(st, slot, end, ev) {
+  const d = st.ds; if (!d) return;
+  while (d.at < end) {
+    if (d.i >= d.s.len) { if (d.s.loop >= 0 && d.s.loop < d.s.len) d.i = d.s.loop; else { ev.push([d.at, slot, d.s.off + d.s.len, 0x80]); st.ds = null; return; } }
+    ev.push([d.at, slot, d.s.off + d.i, d.s.b[d.i]]); d.i++; d.at += RATE / d.s.sr;
+  }
+}
 const fits = proj => !!HW[CS.hwOf(proj)] || CS.isMulti(proj);
 
 /* a stack: every unit's writes, each chip VGM knows in its slot (the first or the second of its type: VGM holds two
@@ -39,7 +72,7 @@ const fits = proj => !!HW[CS.hwOf(proj)] || CS.isMulti(proj);
    clock, its registers as 0x20-0x3E and its wave at 0x40-0x7F, the DPCM samples as a RAM block at $C000) and the 5B
    (as a YM2149) are written; its VRC6, VRC7, MMC5 and N163 have no VGM chip and are left out (CS.vgm.omits). */
 const SLOT = {   // the header's clock for each chip type, and its clock
-  nes: [0x84, 1789772], gb: [0x80, 4194304], pce: [0xA4, 3579545], ay: [0x74, 1789772], scc: [0x9C, 1789772], opll: [0x10, 3579545],
+  nes: [0x84, 1789772], gb: [0x80, 4194304], pce: [0xA4, 3579545], ay: [0x74, 1789772], scc: [0x9C, 1789772], opll: [0x10, 3579545], ym2612: [0x2C, 7670453], sn: [0x0C, 3579545],
 };
 // the VGM chips a unit plays on (the order of its writes), and the chips it has that VGM has none of
 function unitNeeds(u) {
@@ -48,6 +81,8 @@ function unitNeeds(u) {
   if (u.hw === 'gb') return { need: C.DMG ? ['gb'] : [], none: [] };
   if (u.hw === 'pce') return { need: C.HuC6280 ? ['pce'] : [], none: [] };
   if (u.hw === 'msx') return { need: (C.PSG ? ['ay'] : []).concat(C.SCC ? ['scc'] : [], C.OPLL ? ['opll'] : []), none: [] };
+  if (u.hw === 'md') return { need: (C.YM2612 ? ['ym2612'] : []).concat(C.SN76489 ? ['sn'] : []), none: [] };
+  if (u.hw === 'sms') return { need: (C.SN76489 !== false ? ['sn'] : []).concat(C.OPLL ? ['opll'] : []), none: [] };
   return { need: [], none: [] };
 }
 // a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)
@@ -78,6 +113,14 @@ function unitCmd(hw, a, v, o, idx, st) {
       else if (r < 0x8F) o.push(0xD2, 2 | h, r - 0x8A, v & 15);
       else if (r === 0x8F) o.push(0xD2, 3 | h, 0, v & 31);
     } else if (k === 5) { if (idx.opll != null && r < 0x40) o.push(idx.opll ? 0xA1 : 0x51, r, v & 255); }
+    return;
+  }
+  if (hw === 'md' || hw === 'sms') {
+    const k = a >> 16, r = a & 0xFFFF;
+    if (k === 8) { if (idx.sn != null) snCmd(r, v, o, idx.sn); }
+    else if (k === 5) { if (hw === 'sms' && idx.opll != null && r < 0x40) o.push(idx.opll ? 0xA1 : 0x51, r, v & 255); }
+    else if (k === 9 || k === 0xA) { if (idx.ym2612 != null) o.push((idx.ym2612 ? 0xA1 : 0x51) + k - 8, r & 255, v & 255); }
+    else if (k === 0xB) { if (idx.ym2612 != null) dacCmd(v, st); }
   }
 }
 // what a stack's VGM leaves out: [chip name …] (the chips VGM has no type for, and a third of a type)
@@ -86,13 +129,15 @@ function plan(proj) {
   const U = CS.unitsOf(proj) || [], used = {}, omit = [];
   const units = U.map(u => {
     const N = unitNeeds(u), idx = {};
-    for (const k of N.need) { const n = used[k] || 0; if (n < 2) { idx[k] = n; used[k] = n + 1; } else omit.push(k === 'ay' ? (u.hw === 'fc' ? '5B' : 'PSG') : k.toUpperCase()); }
+    for (const k of N.need) { const n = used[k] || 0; if (n < 2) { idx[k] = n; used[k] = n + 1; } else omit.push(k === 'ay' ? (u.hw === 'fc' ? '5B' : 'PSG') : k === 'sn' ? 'SN76489' : k.toUpperCase()); }
     for (const c of N.none) omit.push(c);
     return { u, idx };
   });
   return { units, used, omit: Array.from(new Set(omit)) };
 }
 
+// the Sega PSG's header: feedback 0x0009, a 16-bit shift register, a period of 0 as 0x400 (and the GG's stereo on)
+function segaPsg(out) { out[0x28] = 0x09; out[0x29] = 0x00; out[0x2A] = 16; out[0x2B] = 0x01; }
 function u32(b, at, v) { b[at] = v & 255; b[at + 1] = (v >>> 8) & 255; b[at + 2] = (v >>> 16) & 255; b[at + 3] = (v >>> 24) & 255; }
 function waitCmd(o, n) {
   while (n > 0) {
@@ -115,9 +160,13 @@ function render(proj, song) {
   const C = CS.compile(proj, song), dmap = CS.dmcLayout(proj.samples);
   // the players: one sequencer (a stack: one for each unit, with its chips' slots)
   const PL = multi ? plan(proj) : null, seqs = [];
-  const mk = (p, Cc) => { const sq = new CS.Sequencer(); sq.setChips(p.chips, p); sq.setSamples(dmap.map); sq.load(Cc); sq.start(0); return sq; };
+  const mk = (p, Cc) => { const sq = new CS.Sequencer(); sq.setChips(p.chips, p); sq.setSamples(dmap.map); sq.setPcm(CS.pcmOf(proj).length); sq.load(Cc); sq.start(0); return sq; };
   if (multi) PL.units.forEach((x, k) => seqs.push({ sq: mk(CS.unitProj(proj, x.u), C.units[k]), hw: x.u.hw, idx: x.idx, st: {} }));
-  else seqs.push({ sq: mk(proj, C), st: {} });
+  else seqs.push({ sq: mk(proj, C), st: {}, hw: CS.hwOf(proj), idx: { ym2612: 0 } });
+  // the MD's DAC: the PCM library as a data block, when a YM2612 plays the DAC
+  const dacOn = q => q.hw === 'md' && q.idx.ym2612 != null && (multi ? q.u : proj).chips && (multi ? q.u : proj).chips.YM2612 === 'd';
+  if (multi) PL.units.forEach((x, k) => { seqs[k].u = x.u; });
+  const bank = seqs.some(dacOn) ? dacBank(proj) : null; for (const q of seqs) if (bank && dacOn(q)) q.st.bank = bank;
   const loop = C.loop >= 0 && C.loop < C.len ? C.loop : -1, frames = loop >= 0 ? C.len : C.len + 90;
   const o = []; let acc = 0, done = 0, loopAt = -1, loopSmp = 0;
   // the DPCM samples (a stack's 2A03s): a RAM write of $C000 for each, before the first command
@@ -125,10 +174,27 @@ function render(proj, song) {
     const n = dmap.used + 2, d = [0x67, 0x66, 0xC2, n & 255, (n >> 8) & 255, (n >> 16) & 255, ((n >>> 24) & 0x7F) | (x.idx.nes ? 0x80 : 0), 0x00, 0xC0];
     for (let i = 0; i < dmap.used; i++) d.push(dmap.mem[i]); for (const b of d) o.push(b);
   }
+  if (bank && bank.mem.length && seqs.some(q => q.st.bank && !q.idx.ym2612)) {   // the first YM2612's data block (its 0x8n reads it)
+    const n = bank.mem.length; o.push(0x67, 0x66, 0x00, n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255); for (const b of bank.mem) o.push(b);
+  }
+  let dacPtr = -1;
   for (let f = 0; f < frames; f++) {
-    if (f === loop) { loopAt = o.length; loopSmp = done; for (const q of seqs) { q.sq.full = true; q.st.sel = -1; } }   // every register written again where the loop starts (and the channel selected again)
-    for (const q of seqs) { const w = q.sq.frame([]); for (let i = 0; i < w.length; i += 2) { if (multi) unitCmd(q.hw, w[i], w[i + 1], o, q.idx, q.st); else H.cmd(w[i], w[i + 1], o, q.st); } }
-    acc += RATE / CS.FPS; const n = Math.round(acc) - done; waitCmd(o, n); done += n;
+    if (f === loop) { loopAt = o.length; loopSmp = done; for (const q of seqs) { q.sq.full = true; q.st.sel = -1; } dacPtr = -1; }   // every register written again where the loop starts (and the channel selected again)
+    for (const q of seqs) { q.st.now = done; const w = q.sq.frame([]); for (let i = 0; i < w.length; i += 2) { if (multi) unitCmd(q.hw, w[i], w[i + 1], o, q.idx, q.st); else H.cmd(w[i], w[i + 1], o, q.st); } }
+    acc += RATE / CS.FPS; const n = Math.round(acc) - done;
+    // the DAC bytes of this frame, at their moments (the first YM2612 reads its block: 0xE0 seeks, 0x8n writes and waits)
+    const ev = []; for (const q of seqs) if (q.st.ds) dacFrame(q.st, q.idx.ym2612, done + n, ev);
+    if (ev.length) {
+      ev.sort((a, b) => a[0] - b[0]); let cur = done;
+      for (const [t, slot, off, b] of ev) {
+        const at = Math.max(cur, Math.min(done + n, Math.round(t)));
+        if (at > cur) { const last = o.length - 1; if (o[last] === 0x80 && o.lastDac === last && at - cur <= 15) o[last] = 0x80 | (at - cur); else waitCmd(o, at - cur); cur = at; }
+        if (slot) o.push(0xA2, 0x2A, b);
+        else { if (dacPtr !== off) o.push(0xE0, off & 255, (off >> 8) & 255, (off >> 16) & 255, (off >>> 24) & 255); o.push(0x80); o.lastDac = o.length - 1; dacPtr = off + 1; }
+      }
+      const rest = done + n - cur; if (rest > 0) { const last = o.length - 1; if (o[last] === 0x80 && o.lastDac === last && rest <= 15) o[last] = 0x80 | rest; else waitCmd(o, rest); }
+    } else waitCmd(o, n);
+    done += n;
   }
   o.push(0x66);
   const tag = gd3({ track: CS.songTitle(song), game: proj.title || '', sys: H.sys, author: proj.author || '' });
@@ -142,7 +208,9 @@ function render(proj, song) {
   if (multi) {   // each chip type used: its clock, bit 30 for a second one, the 2A03's bit 31 with an FDS; a YM2149 for a 5B alone
     for (const k in PL.used) { const [at, clk] = SLOT[k]; let c = clk; if (PL.used[k] > 1) c |= 0x40000000; if (k === 'nes' && PL.units.some(x => x.u.hw === 'fc' && x.idx.nes != null && x.u.chips.FDS)) c |= 0x80000000; u32(out, at, c >>> 0); }
     if (PL.used.ay) out[0x78] = PL.units.some(x => x.u.hw === 'msx' && x.idx.ay != null) ? 0x00 : 0x10;
-  } else for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
+    if (PL.used.sn) segaPsg(out);
+  } else if (H.sega) segaPsg(out);
+  if (!multi) for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
   out.set(o, HEAD); out.set(tag, HEAD + o.length);
   return out;
 }

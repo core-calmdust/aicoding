@@ -283,7 +283,7 @@ class Tracker {
     });
     if (quiet) return; A.preview(this.clampP(C.ch, p), true, vel); clearTimeout(this.pvT); this.pvT = setTimeout(() => A.preview(null), 260);
   }
-  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (ch.kind === 'opllr') return Math.max(0, Math.min(4, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, this.app.proj().samples.length - 1), p)); return Math.max(0, Math.min(127, p)); }
+  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (ch.kind === 'opllr') return Math.max(0, Math.min(4, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, CS.smpOf(this.app.proj(), ch).length - 1), p)); return Math.max(0, Math.min(127, p)); }
   keyPitch(code) {
     const k = PIANO[code]; if (k == null) return null; const ch = this.C().ch;
     if (ch.kind === 'noise') return 15 - ((k + this.oct * 12) & 15);

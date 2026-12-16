@@ -4,20 +4,22 @@
 //   node lab/chipstudio/tools/presettest.js [--wav DIR]
 const L = require('./load.js'); const CS = L.load(); const fs = require('fs'), path = require('path');
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
-const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1' };
+const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1', fm4: 'Y1' };
 // the GB plays the pulse and noise presets too (the same families): each of those is heard there as well
 const GB_TOO = { pulse: 'G1', noise: 'GN' };
+// and the Sega PSG (SN76489, the SMS / GG's and the MD's): the same families
+const SN_TOO = { pulse: 'T1', noise: 'TN' };
 const CHIP = { vpulse: 'VRC6', saw: 'VRC6', fm: 'VRC7', fds: 'FDS', n163: 'N163', ay: '5B' };
 const bad = [], seen = new Set(); let n = 0;
 // the MSX's own presets (FM on the OPLL, PSG, SCC, the rhythm section) play there
 const MSX_OF = { fm: 'L1', ay: 'A1', sccwave: 'K1', opllr: 'LR' };
-const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, pr.hw === 'msx' ? MSX_OF[pr.fam] : pr.fam === 'pcewave' && pr.layers.some(x => x.noi) ? 'H6' : CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); }
+const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, pr.hw === 'msx' ? MSX_OF[pr.fam] : pr.fam === 'pcewave' && pr.layers.some(x => x.noi) ? 'H6' : CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); if (SN_TOO[pr.fam] && !pr.hw) runs.push([pr, SN_TOO[pr.fam]]); }
 for (const [pr, id] of runs) {
   const c = CS.CH.find(x => x.id === id), key = pr.fam + ':' + pr.name + (c && c.hw !== 'fc' ? ' (' + c.hw + ')' : '');
   if (!c || c.hw === 'fc') { if (seen.has(key)) bad.push('twice: ' + key); seen.add(key); }
   if (!CS.PRESET_CATS.includes(pr.cat)) bad.push('category: ' + key + ' ' + pr.cat);
   if (!c) { bad.push('no channel ' + id); continue; }
-  const p = CS.newProject(c.hw); if (c.hw !== 'msx') { p.chips = {}; if (CHIP[pr.fam]) p.chips[CHIP[pr.fam]] = pr.fam === 'n163' ? 1 : true; }
+  const p = CS.newProject(c.hw); if (c.hw !== 'msx' && c.hw !== 'md') { p.chips = {}; if (CHIP[pr.fam]) p.chips[CHIP[pr.fam]] = pr.fam === 'n163' ? 1 : true; }
   p.insts = [CS.presetInst(p, pr)];
   const s = p.songs[0]; s.loop = -1; s.len = 120; s.tracks = { [id]: { notes: [{ t: 0, d: 60, p: pr.p != null ? pr.p : 60, v: 100, i: 0 }] } };
   const C = CS.compile(p, s), r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage(CS.HW[c.hw].stages[0]);

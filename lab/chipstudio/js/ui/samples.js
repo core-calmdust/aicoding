@@ -10,13 +10,17 @@ const ICON = {
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   dn: '<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
+  kit: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="8" ry="3.2"/><path d="M4 14v3.5c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V14M8 4l3 7M16 4l-3 7"/></svg>',
 };
 const rateLabel = k => k + ' · ' + (CS.dmc.RATES[k] / 1000).toFixed(1) + ' kHz';
 
 class Samples {
   constructor(app, el) { this.app = app; this.el = el; this.sel = 0; }
   proj() { return this.app.proj(); }
+  pcm() { return CS.isPcmCh(this.app.chan()); }
+  list() { return CS.smpOf(this.proj(), this.app.chan()); }
   render() {
+    if (this.pcm()) return this.renderPcm();
     const B = this.el, P = this.proj(), S = P.samples || (P.samples = []); B.innerHTML = '';
     if (this.sel >= S.length) this.sel = Math.max(0, S.length - 1);
     const hd = h('div', 'bh'); hd.append(h('b', '', T('samples')));
@@ -76,24 +80,116 @@ class Samples {
   edit(fn) { this.app.editProj(fn, 'all'); this.app.sendChips(); this.render(); }
   // the sample on the DPCM channel, as a note would play it
   audition(k) {
-    const A = this.app; if (A.chan().kind !== 'dpcm') return; A.preview(k, true); const sm = this.proj().samples[k];
-    clearTimeout(this.auT); this.auT = setTimeout(() => A.preview(null), Math.min(4000, (sm.data || []).length * 8 / CS.dmc.RATES[sm.rate != null ? sm.rate : 15] * 1000 + 60));
+    const A = this.app; if (A.chan().kind !== 'dpcm') return; const sm = this.list()[k]; if (!sm) return; A.preview(k, true);
+    const ms = this.pcm() ? CS.pcmSecs(sm) * 1000 : (sm.data || []).length * 8 / CS.dmc.RATES[sm.rate != null ? sm.rate : 15] * 1000;
+    clearTimeout(this.auT); this.auT = setTimeout(() => A.preview(null), Math.min(this.pcm() ? 8000 : 4000, ms + 60));
   }
   // notes play samples by number: removing or moving one renumbers the DPCM notes of every song
-  renumber(map) { for (const s of this.proj().songs) { const tr = s.tracks.DPCM; if (!tr) continue; tr.notes = tr.notes.filter(n => map(n.p) != null); for (const n of tr.notes) n.p = map(n.p); } }
+  // (the 2A03's DPCM tracks for its samples; every PCM channel's, a stack's second unit's too, for the PCM library)
+  tracksOf(s) { const pcm = this.pcm(); return Object.keys(s.tracks).filter(id => { const c = CS.chan(id); return c && c.kind === 'dpcm' && CS.isPcmCh(c) === pcm; }).map(id => s.tracks[id]); }
+  renumber(map) { for (const s of this.proj().songs) for (const tr of this.tracksOf(s)) { tr.notes = tr.notes.filter(n => map(n.p) != null); for (const n of tr.notes) n.p = map(n.p); } }
   remove() {
-    const P = this.proj(), k = this.sel; if (!P.samples[k]) return;
-    const used = P.songs.some(s => (s.tracks.DPCM || { notes: [] }).notes.some(n => n.p === k)); if (used && !confirm(T('smpDelUsed'))) return;
-    this.edit(() => { P.samples.splice(k, 1); this.renumber(p => (p === k ? null : p > k ? p - 1 : p)); this.sel = Math.max(0, k - 1); });
+    const P = this.proj(), L = this.list(), k = this.sel; if (!L[k]) return;
+    const used = P.songs.some(s => this.tracksOf(s).some(tr => tr.notes.some(n => n.p === k))); if (used && !confirm(T('smpDelUsed'))) return;
+    this.edit(() => { L.splice(k, 1); this.renumber(p => (p === k ? null : p > k ? p - 1 : p)); this.sel = Math.max(0, k - 1); });
   }
   move(dir) {
-    const P = this.proj(), a = this.sel, b = a + dir; if (b < 0 || b >= P.samples.length) return;
-    this.edit(() => { const t = P.samples[a]; P.samples[a] = P.samples[b]; P.samples[b] = t; this.renumber(p => (p === a ? b : p === b ? a : p)); this.sel = b; });
+    const L = this.list(), a = this.sel, b = a + dir; if (b < 0 || b >= L.length) return;
+    this.edit(() => { const t = L[a]; L[a] = L[b]; L[b] = t; this.renumber(p => (p === a ? b : p === b ? a : p)); this.sel = b; });
+  }
+
+  /* ---------- the PCM library (the MD's DAC and the other sample players): 16-bit sounds, each at its own rate ---------- */
+  renderPcm() {
+    const B = this.el, P = this.proj(), S = P.pcm || (P.pcm = []); B.innerHTML = '';
+    if (this.sel >= S.length) this.sel = Math.max(0, S.length - 1);
+    const hd = h('div', 'bh'); hd.append(h('b', '', T('pcmLib')));
+    const q = h('i', 'hq', '?'); q.title = T('pcmLibH'); hd.append(q);
+    const ib = (ico, title, fn, dis) => { const b = h('button', 'ib', ICON[ico]); b.title = title; b.onclick = fn; b.disabled = !!dis; return b; };
+    hd.append(h('span', 'sp'), ib('kit', T('pcmKitAdd'), () => this.addKit()), ib('add', T('smpImport'), () => this.pickFile()), ib('up', T('smpUp'), () => this.move(-1), this.sel <= 0), ib('dn', T('smpDn'), () => this.move(1), this.sel >= S.length - 1), ib('del', T('smpDel'), () => this.remove(), !S.length));
+    B.append(hd);
+    let bytes = 0, secs = 0; for (const e of S) { const n = CS.pcmFloat(e).length; bytes += n; secs += n / (e.sr || 22050); }
+    B.append(h('em', 'smt', T('pcmMem', { kb: (bytes / 1024).toFixed(1), s: secs.toFixed(1) })));
+    if (!S.length) { B.append(h('p', 'hint', T('pcmNone'))); return; }
+    const ul = h('div', 'slist');
+    S.forEach((e, k) => {
+      const r = h('div', 'srow' + (k === this.sel ? ' on' : ''));
+      r.append(h('code', '', k.toString(16).toUpperCase().padStart(2, '0')), h('span', 'nm', ''), h('em', '', (CS.pcmSecs(e) * 1000).toFixed(0) + 'ms · ' + ((e.sr || 22050) / 1000).toFixed(1) + 'k'));
+      r.children[1].textContent = e.name || ('pcm' + k);
+      r.onclick = () => { this.sel = k; this.render(); };
+      r.ondblclick = () => this.audition(k);
+      ul.append(r);
+    });
+    B.append(ul);
+    const e = S[this.sel]; if (!e) return;
+    const ed = h('div', 'sed');
+    const row = (lab, el, tip) => { const w = h('label', 'nf'); w.append(h('span', '', lab), el); if (tip) w.title = tip; ed.append(w); return el; };
+    const nm = h('input'); nm.value = e.name || ''; nm.maxLength = 24; nm.onchange = () => this.edit(() => { e.name = nm.value.trim() || e.name; });
+    row(T('name'), nm);
+    const rs = h('select'); const rates = CS.PCM_RATES.includes(e.sr || 22050) ? CS.PCM_RATES : CS.PCM_RATES.concat([e.sr]).sort((a, b) => a - b);
+    for (const r of rates) { const o = h('option', '', (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz'); o.value = r; rs.append(o); } rs.value = e.sr || 22050;
+    rs.onchange = () => this.edit(() => { e.sr = +rs.value; });
+    row(T('smpRate'), rs, T(e.kit ? 'pcmRateKitH' : 'pcmRateH'));
+    const gw = h('span', 'pair'), gn = h('input'), gl = h('b', 'gv', Math.round((e.g != null ? e.g : 1) * 100) + '%'); gn.type = 'range'; gn.min = 10; gn.max = 200; gn.value = Math.round((e.g != null ? e.g : 1) * 100);
+    gn.oninput = () => { gl.textContent = gn.value + '%'; }; gn.onchange = () => this.edit(() => { const v = +gn.value / 100; if (v === 1) delete e.g; else e.g = v; });
+    gw.append(gn, gl); row(T('smpGain'), gw, T('pcmGainH'));
+    const lp = h('label', 'ck'); const li = h('input'); li.type = 'checkbox'; li.checked = e.loop != null && e.loop >= 0; lp.append(li, h('span', '', T('smpLoop'))); li.onchange = () => this.edit(() => { e.loop = li.checked ? 0 : -1; });
+    ed.append(lp);
+    const cv = h('canvas', 'swave'); ed.append(cv);
+    const pb = h('button', 'tb', ICON.play + '<span>' + T('smpPlay') + '</span>'); pb.onclick = () => this.audition(this.sel);
+    const acts = h('div', 'nacts'); acts.append(pb, h('em', 'note', (CS.pcmSecs(e) * 1000).toFixed(0) + ' ms')); ed.append(acts);
+    B.append(ed);
+    requestAnimationFrame(() => { const x = CS.pcmFloat(e), g = e.g != null ? e.g : 1, d = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) d[i] = Math.max(0, Math.min(127, Math.round(64 + x[i] * g * 63))); this.wave(cv, d); });
+  }
+  // the built-in kit (the sounds it does not have yet) at the end of the library
+  addKit() {
+    const P = this.proj(), have = new Set((P.pcm || []).filter(e => e.kit).map(e => e.kit)), add = CS.pcmKit().filter(e => !have.has(e.kit));
+    if (!add.length) { this.app.toast(T('pcmKitHave')); return; }
+    this.edit(() => { P.pcm = (P.pcm || []).concat(add); this.sel = P.pcm.length - add.length; });
+    this.app.toast(T('pcmKitAdded', { n: add.length }));
+  }
+  importPcm(au, file) {
+    const A = this.app, x = CS.dmc.mono(au), sr = au.sampleRate, secs = x.length / sr;
+    const body = h('div', 'form sform');
+    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
+    const nm = row(T('name'), h('input')); nm.value = file.replace(/\.[^.]+$/, '').slice(0, 24);
+    const rs = row(T('smpRate'), h('select'), T('pcmImpRateH')); for (const r of CS.PCM_RATES) { const o = h('option', '', (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz'); o.value = r; rs.append(o); } rs.value = 22050;
+    const gn = h('input'); gn.type = 'range'; gn.min = 10; gn.max = 200; gn.value = 100; const gl = h('b', 'gv', '100%'); const gw = h('span', 'pair'); gw.append(gn, gl); row(T('smpGain'), gw);
+    const nz = h('label', 'ck'); const nzi = h('input'); nzi.type = 'checkbox'; nzi.checked = true; nz.append(nzi, h('span', '', T('smpNorm'))); body.append(nz);
+    const cv = h('canvas', 'swave big'); body.append(cv);
+    const tw = h('div', 'trim'); const ta = h('input'), tb = h('input'); for (const t of [ta, tb]) { t.type = 'range'; t.min = 0; t.max = 1000; } ta.value = 0; tb.value = 1000; tw.append(h('span', '', T('smpTrim')), ta, tb); body.append(tw);
+    const info = h('p', 'hint'); body.append(info);
+    const MAX = 8;   // seconds: a project keeps its sounds, so not whole songs
+    const src = new Uint8Array(Math.min(4000, x.length)); for (let i = 0; i < src.length; i++) { const j = Math.floor(i * x.length / src.length); src[i] = Math.max(0, Math.min(127, 64 + x[j] * 63)); }
+    let res = null;
+    const run = () => {
+      const a = Math.min(+ta.value, +tb.value - 5) / 1000, b = Math.max(+tb.value, +ta.value + 5) / 1000, to = +rs.value;
+      gl.textContent = gn.value + '%';
+      let y = x.subarray(Math.floor(a * x.length), Math.floor(b * x.length)); const cut = y.length / sr > MAX; if (cut) y = y.subarray(0, MAX * sr);
+      y = CS.pcmResample(Float32Array.from(y), sr, to);
+      let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v)); const g = (nzi.checked && pk > 0 ? 0.97 / pk : 1) * +gn.value / 100;
+      const o = new Float32Array(y.length); for (let i = 0; i < y.length; i++) o[i] = Math.max(-1, Math.min(1, y[i] * g));
+      res = { x: o, sr: to };
+      info.textContent = T('pcmInfo', { ms: (o.length / to * 1000).toFixed(0), kb: (o.length / 1024).toFixed(1) }) + (cut ? '　' + T('pcmCut', { s: MAX }) : '');
+      this.wave(cv, src, a, b);
+    };
+    for (const e of [rs, gn, nzi, ta, tb]) e.oninput = e.onchange = () => { clearTimeout(this.runT); this.runT = setTimeout(run, 40); };
+    const listen = () => {   // as the 8-bit DAC will put it out
+      if (!res) return; const C = window.AudioContext || window.webkitAudioContext; const ctx = this.ctx || (this.ctx = new C()); ctx.resume && ctx.resume();
+      const bf = ctx.createBuffer(1, res.x.length, Math.max(8000, res.sr)), ch = bf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.round(res.x[i] * 127) / 128;
+      const s = ctx.createBufferSource(); s.buffer = bf; s.playbackRate.value = res.sr / bf.sampleRate; s.connect(ctx.destination); s.start();
+    };
+    this.app.dialog(T('smpImport'), body, [[T('cancel')], [T('smpPlay'), () => { listen(); return false; }], [T('smpAdd'), () => {
+      if (!res || !res.x.length) return false; const P = this.proj();
+      this.edit(() => { P.pcm = P.pcm || []; P.pcm.push({ name: nm.value.trim() || 'sample', sr: res.sr, d: CS.pcmEncode(res.x), loop: -1 }); this.sel = P.pcm.length - 1; });
+      A.toast(T('smpAdded'));
+    }, true]]);
+    requestAnimationFrame(run);
   }
   /* ---------- import ---------- */
   pickFile() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,.wav,.mp3,.ogg,.flac,.aif,.aiff';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(buf => this.decode(buf)).then(au => this.importDialog(au, f.name)).catch(e => { alert(T('smpBad') + '\n' + (e && e.message || e)); }); };
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(buf => this.decode(buf)).then(au => (this.pcm() ? this.importPcm(au, f.name) : this.importDialog(au, f.name))).catch(e => { alert(T('smpBad') + '\n' + (e && e.message || e)); }); };
     i.click();
   }
   decode(buf) {
