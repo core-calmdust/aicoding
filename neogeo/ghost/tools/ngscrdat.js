@@ -18,7 +18,7 @@ module.exports = function (Q, A) {
   // the texts the NEOGEO writes on the screens, as pictures in each ink (no shadow): whole words, and the pairs of the
   // characters of numbers (two to a 16 px column: a run of them is a number of any length)
   // a style: its ink, and '.' and its shadow's colour when it has one, ':2' twice the size
-  const STYLES = ['r', 'F', 'f', 'E', 'u', 'n', 'q', 'A', 'm.f', '7.1', 'x.0', 'm.0', 'E.0', 'n.0', '6.0', '7.0', 'm.1', 'm.0:2', '7.0:2'], PAIRC = '0123456789 X/-:.', NP = PAIRC.length;
+  const STYLES = ['r', 'F', 'f', 'E', 'u', 'n', 'q', 'A', 'm.f', '7.1', 'x.0', 'm.0', 'E.0', 'n.0', '6.0', '7.0', 'm.1', 'm.0:2', '7.0:2', '9'], PAIRC = '0123456789 X/-:.', NP = PAIRC.length;
   const sName = k => k.replace(/^([A-Z])/, '$1_').replace('.', '_').replace(':', '_');
   const consts = {};
   function addTexts(list, baked, group) {

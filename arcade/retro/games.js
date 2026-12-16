@@ -99,6 +99,9 @@ window.RETRO_GAMES = [
     // NEOGEO PETTANTAN!; the keyboard is already the arcade's: Z jumps, X lights
     pad: [['b', 'light'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'light' },
+    // the cartridge's own test mode, coins and soft DIP, as the NEOGEO PETTANTAN!'s (こあ 2026-12-16「ゴーストのコインオペ指針も
+    // ぺったんと同じに」): F2 / the menu's テストモード
+    test: true,
   },
   {
     // being made (superfamicom/ghost/, claude/sfc-ghost-spec.md): ?g=ghost-sfc plays it; the box and the shots come with the finished game
