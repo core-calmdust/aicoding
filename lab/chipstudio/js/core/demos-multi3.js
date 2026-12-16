@@ -6,7 +6,7 @@
                                   pings, a sung lead and its DAC kit; the SID's stutter pings, its 60 Hz chords with the
                                   hats between, the lead's echo; in the Fog the C64 alone — its filter bass with the
                                   drums cut into it, its own short theme — before the two answer in thirds.
-     X68K + GG    TIN LANTERN     chiptronica, G minor, 150 BPM: the Game Gear starts alone (a bouncing hook, chords
+     X68K + GG    BIT8YTER        chiptronica, G minor, 150 BPM: the Game Gear starts alone (a bouncing hook, chords
                                   spun at 60 Hz, a noise kit), the X68000's OPM and PCM8 take over (a growl bass, stabs,
                                   quartz pings, a sung theme whose echo the Game Gear throws left and right); the Freeze
                                   is the Game Gear's again.
@@ -274,7 +274,7 @@ function ferryLights() {
 }
 
 /* =====================================================================================================================
-   2. TIN LANTERN — X68K + GG. Chiptronica, G minor, straight 16ths at 150 BPM (6 frames a 16th).
+   2. BiT8YTER — X68K + GG. Chiptronica, G minor, straight 16ths at 150 BPM (6 frames a 16th).
    The X68000: X1 quartz pings, then the lead · X2 the harmony in the Twin · X3 / X4 the stabs left and right · X5 glass
    cells · X6 the growl bass · X7 60 Hz chords, the lead's echo in the Twin · X8 the OPM's noise hat, open on the off-beat
    · XP1 kick · XP2 snare and clap · XP3 shaker · XP4 rim and toms · XP5 crash and the reversed cymbal.
@@ -285,7 +285,7 @@ function tinLantern() {
   const { I, K } = eset([].concat(
     take('x68k', 'quartz', [['LEAD', 'Lead'], ['HARM', 'Harmony'], ['XECHO', 'Echo'], ['QPING', 'Quartz ping'], ['XGLASS', 'Glass'], ['XSTAB', 'Stutter stab'], ['XBASS', 'Growl bass'], ['XARP', '60 Hz chord'], ['NHAT', 'Noise hat'], ['PCM', 'PCM8']]),
     take('sms', 'mint', [['HOOK', 'Lead'], ['SPIN', '60 Hz chord'], ['RUN', 'Run'], ['GLIT', 'Glitter'], ['GBASS', 'Bass'], ['GKICK', 'Kick'], ['GSNARE', 'Snare'], ['GHAT', 'Hat'], ['GOHAT', 'Open hat'], ['ZIP', 'Zip']])));
-  const S = Song({ name: 'lantern', title: 'Tin Lantern', t16: 6 });
+  const S = Song({ name: 'lantern', title: 'BiT8YTER', t16: 6 });
   const P = 'Gm9 | Ebmaj7 | Bbmaj7 | F6 | Gm9 | Ebmaj7 | Cm9 | Dsus4 D7';
   S.chords(`Gm9 | Gm9 | Ebmaj7 | Dsus4 D7 | ${P} | ${P} | Ebmaj7 | Ebmaj7 | Cm9 | Dsus4 D7 | ${P} | Gm9 | Ebmaj7 | Cm9 | Dsus4 D7`);
   const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
@@ -371,7 +371,7 @@ function tinLantern() {
   for (const b of [11, 23]) note(S, 'XP5', b * 16 + 16 - swell, 11, 110, K.PCM, swell);
   const song = S.done(BARS, 4, [[0, 'Boot', 4], [4, 'Run', 0], [12, 'Lantern', 1], [20, 'Freeze', 6], [24, 'Twin', 5], [32, 'Tin', 3]]);
   song.tracks.XP1.mix = 82; song.tracks.X8.mix = 80;
-  return project('Tin Lantern', I, song, [{ hw: 'x68k', copy: 1, chips: { YM2151: true, PCM8: true } }, { hw: 'sms', copy: 1, chips: { SN76489: true } }], pcm);
+  return project('BiT8YTER', I, song, [{ hw: 'x68k', copy: 1, chips: { YM2151: true, PCM8: true } }, { hw: 'sms', copy: 1, chips: { SN76489: true } }], pcm);
 }
 
 /* =====================================================================================================================
@@ -591,7 +591,7 @@ function petalRelay() {
 CS.DEMOS = CS.DEMOS || {};
 (CS.DEMOS.multi = CS.DEMOS.multi || []).push(
   { id: 'ferry', title: 'Ferry Lights', genre: 'chiptronica', key: 'Em', chip: 'MD + C64', make: ferryLights },
-  { id: 'lantern', title: 'Tin Lantern', genre: 'chiptronica', key: 'Gm', chip: 'X68K + GG', make: tinLantern },
+  { id: 'lantern', title: 'BiT8YTER', genre: 'chiptronica', key: 'Gm', chip: 'X68K + GG', make: tinLantern },
   { id: 'linen', title: 'Linen Echo', genre: 'downtempo', key: 'Am', chip: 'SFC + PC-88', make: linenEcho },
   { id: 'petalrelay', title: 'Petal Relay', genre: 'glitch', key: 'Bm', chip: 'AES + PC-98', make: petalRelay },
 );
