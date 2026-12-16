@@ -59,7 +59,7 @@ function palettize(blocks, o) {
   if (left.length) {
     let P = pals.map(s => [...s]);
     for (let it = 0; it < 4; it++) {
-      const asg = blocks.map((b, i) => { if (home[i] >= 0 && it === 0) return home[i]; let bp = 0, be = Infinity; for (let p = 0; p < P.length; p++) { let e = 0; for (const [c, w] of H[i]) e += nearest(c, P[p])[1] * w; if (e < be) { be = e; bp = p; } } return bp; });
+      const asg = blocks.map((b, i) => { if (home[i] >= 0 && (it === 0 || home[i] < nfix)) return home[i]; /* (a block on a fixed palette stays there) */ let bp = 0, be = Infinity; for (let p = 0; p < P.length; p++) { let e = 0; for (const [c, w] of H[i]) e += nearest(c, P[p])[1] * w; if (e < be) { be = e; bp = p; } } return bp; });
       for (let p = nfix; p < P.length; p++) { const m = new Map(); blocks.forEach((b, i) => { if (asg[i] === p) for (const [c, w] of H[i]) m.set(c, (m.get(c) || 0) + w); }); if (m.size) P[p] = kmeans(m, ncol); }
       asg.forEach((p, i) => home[i] = p);
     }
