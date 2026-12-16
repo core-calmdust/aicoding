@@ -22,7 +22,15 @@ const R0 = A.rndOf;
 /* ---------------- the back plane: draw in units (x −32…32, y 0…26 up), fn(g) with g scaled ---------------- */
 function wallPic(fn, o) {
   const w = XW * 2 * WPU, h = WH * WPU;
-  return A.bake(w, h, g => { g.translate(w / 2, h); g.scale(WPU, -WPU); fn(g); }, Object.assign({ ow: 0 }, o));
+  return A.bake(w, h, g => {
+    g.save(); g.translate(w / 2, h); g.scale(WPU, -WPU); fn(g); g.restore();
+    // the light every back plane shares: shade under the ceiling, the floor's bounce at the foot with a dark contact line,
+    // and a fine grain (paint, plaster, stone)
+    const top = g.getImageData(0, 0, w, 1).data; let open = false; for (let i = 3; i < top.length; i += 16) if (top[i] < 128) { open = true; break; }
+    if (!open) H.grad(g, 0, 0, w, h * 0.3, [[0, 'ink', 0.5], [1, 'ink', 0]], 'source-atop');
+    H.grad(g, 0, h - 2.2 * WPU, w, 2.2 * WPU, [[0, 'ink', 0], [0.75, 'ink', 0.22], [1, 'ink', 0.5]], 'source-atop');
+    H.grain(g, w, h, 6, 9);
+  }, Object.assign({ ow: 0 }, o));
 }
 // helpers in wall units (y up): a rect from (x, y) w × h
 const W = {
@@ -77,6 +85,72 @@ function griddle(c) {
   });
 }
 const pick = (L, sp) => L[sp] || L;
+// the other guests of a place, so it is never empty: at each table spot [x, z, table?], two diners eating side by side
+// (fixed species and shirts per spot, so a place looks the same each visit); cloth: the table's colours
+const GUESTS = ['rabbit', 'dog', 'sheep', 'owl', 'frog', 'cat'];
+function diners(props, spots, cloth, seed) {
+  const C = window.PancakeChars; let k = seed || 0;
+  for (const [x, z, table] of spots) {
+    if (table) props.push({ c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, cloth)), x, z });
+    for (const sd of [-1, 1]) {
+      const sp = GUESTS[k % GUESTS.length], c = C.pic('customer', { sp, mood: (k & 1) ? 'eat' : 'happy', c: (k * 3 + 1) % 8 }, 0.95, 50);
+      props.push({ c, x: x + sd * 1.45, z: z - 0.1, flip: sd > 0, sh: 0 }); k++;
+    }
+  }
+}
+
+/* ---------------- things drawn over a place every frame (in front of everything, under the HUD) ---------------- */
+// strings of pennants hung across the square near the camera: each [colours, depth (units in front of the camera), height]
+function bunting(ctx, cam, t, ...rows) {
+  for (const [cols, d, h] of rows) {
+    const s = SC.F / d, y0 = SC.HOR - (h - cam.y) * s, sag = 0.9 * s, span = 9 * s, off = ((-cam.x * s) % span + span) % span - span;
+    for (let x0 = off - span; x0 < 640 + span; x0 += span) {
+      ctx.strokeStyle = PP.ink; ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath();
+      for (let i = 0; i <= 16; i++) { const u = i / 16, x = x0 + u * span, y = y0 + Math.sin(u * Math.PI) * sag; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      for (let i = 1; i < 12; i++) {
+        const u = i / 12, x = x0 + u * span, y = y0 + Math.sin(u * Math.PI) * sag, w = span / 12 * 0.42, fl = Math.sin(t * 0.08 + i + x0 * 0.01) * w * 0.25, c = PP[cols[i % cols.length]];
+        ctx.fillStyle = PP.ink; ctx.beginPath(); ctx.moveTo(x - w - 1, y - 1); ctx.lineTo(x + w + 1, y - 1); ctx.lineTo(x + fl, y + w * 2.2 + 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(x + fl, y + w * 2.2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.2, y); ctx.lineTo(x + fl * 0.6, y + w * 1.6); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+}
+// two or three pigeons crossing the sky now and then
+function pigeons(ctx, cam, t) {
+  for (let k = 0; k < 3; k++) {
+    const per = 900 + k * 230, ph = (t + k * 311) % per; if (ph > 300) continue;
+    const dir = k & 1 ? -1 : 1, x = dir > 0 ? -30 + ph * 2.4 : 670 - ph * 2.4, y = 40 + k * 18 + Math.sin(ph * 0.05) * 6, fl = (t >> 2) & 1;
+    ctx.fillStyle = PP.gy1; ctx.fillRect(Math.round(x) - 3, Math.round(y), 7, 3); ctx.fillStyle = PP.gy3;
+    if (fl) { ctx.fillRect(Math.round(x) - 7, Math.round(y) - 3, 5, 2); ctx.fillRect(Math.round(x) + 3, Math.round(y) - 3, 5, 2); }
+    else { ctx.fillRect(Math.round(x) - 7, Math.round(y) + 2, 5, 2); ctx.fillRect(Math.round(x) + 3, Math.round(y) + 2, 5, 2); }
+  }
+}
+// a string of carnival bulbs looping overhead near the camera, chasing
+function bulbs(ctx, cam, t) {
+  const d = 6, s = SC.F / d, y0 = SC.HOR - (5.9 - cam.y) * s, span = 7 * s, off = ((-cam.x * s) % span + span) % span - span;
+  for (let x0 = off - span; x0 < 640 + span; x0 += span) {
+    ctx.strokeStyle = PP.ink; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 16; i++) { const u = i / 16; const x = x0 + u * span, y = y0 + Math.sin(u * Math.PI) * s * 0.7; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    for (let i = 1; i < 10; i++) {
+      const u = i / 10, x = x0 + u * span, y = y0 + Math.sin(u * Math.PI) * s * 0.7 + 4, on = ((i + (t >> 3)) % 3) !== 0, c = [PP.gd3, PP.pk3, PP.sb3][i % 3];
+      ctx.globalCompositeOperation = 'lighter';
+      if (on) { const gr = ctx.createRadialGradient(x, y, 0, x, y, 18); gr.addColorStop(0, c + '88'); gr.addColorStop(1, c + '00'); ctx.fillStyle = gr; ctx.fillRect(x - 18, y - 18, 36, 36); }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = PP.ink; ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 8); ctx.fillStyle = on ? PP.white : c; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 6);
+      if (on) { ctx.fillStyle = c; ctx.fillRect(Math.round(x) - 2, Math.round(y) + 1, 5, 3); }
+    }
+  }
+}
+// the setting sun over the city: a soft glare and a few streaks across the lens
+function sunGlare(ctx, cam, t) {
+  const off = Math.round(((-cam.x * 2 + t * 0.02) % 320 + 320) % 320) - 160, x = off - 160 + 640, y = SC.HOR - 300 + 276;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, 220); gr.addColorStop(0, 'rgba(255,220,140,0.55)'); gr.addColorStop(0.25, 'rgba(255,150,80,0.22)'); gr.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = gr; ctx.fillRect(x - 220, y - 220, 440, 440);
+  for (const [k, r, a] of [[0.35, 14, 0.16], [0.62, 9, 0.12], [0.85, 22, 0.08]]) { const fx = x + (320 - x) * k * 2, fy = y + (300 - y) * k * 2, g2 = ctx.createRadialGradient(fx, fy, 0, fx, fy, r); g2.addColorStop(0, `rgba(255,200,150,${a})`); g2.addColorStop(1, 'rgba(255,200,150,0)'); ctx.fillStyle = g2; ctx.fillRect(fx - r, fy - r, r * 2, r * 2); }
+  ctx.restore();
+}
 
 /* ===================================================================================================== CAFE FLUFFY */
 SC.places.cafe = (st, train) => {
@@ -98,12 +172,19 @@ SC.places.cafe = (st, train) => {
     // the rug before the counter (an oval of pink with a pancake on it)
     H.ell(g, X(0), Z(10.2), 4.6 * s, 1.4 * s, 'pk1'); H.ell(g, X(0), Z(10.2), 4.3 * s, 1.2 * s, 'pk2'); H.ell(g, X(0), Z(10.2), 3.6 * s, 0.9 * s, 'pk3');
     H.ell(g, X(0), Z(10.2), 1.2 * s, 0.4 * s, 'pc3'); H.ell(g, X(0), Z(10.25), 1.1 * s, 0.32 * s, 'pc4');
-    // morning sun from the two windows: long slanted pools of lighter tile
+    // the room's ambient: a little darker than the sun, so the light can fall in pools
+    H.rect(g, 0, 0, X(32), Z(-18), 'rgba(40,20,50,0.16)');
+    // the glaze of the tiles: the windows, the neon sign and the lamps mirrored as soft streaks toward the camera
+    for (const wx of [-14, 9]) H.beam(g, [X(wx + 0.5), Z(21.9), X(wx + 4.5), Z(21.9), X(wx + 5.5), Z(14), X(wx + 1.5), Z(14)], 'sb4', 0.45, 0, Z(22), 0, Z(14));
+    H.beam(g, [X(-5), Z(21.9), X(5), Z(21.9), X(4), Z(17), X(-4), Z(17)], 'pk3', 0.35, 0, Z(22), 0, Z(17));
+    for (const [x, z] of [[-4, 6], [4, 6], [-4, 12], [4, 12], [0, 18], [-8, 16], [8, 16]]) { H.glow(g, X(x), Z(z), 2.6 * s, 1.4 * s, 'gd3', 0.28); H.glow(g, X(x), Z(z), 0.7 * s, 0.4 * s, 'gd4', 0.35); }
+    // morning sun from the two windows: long slanted pools, brightest by the wall, the window's cross in shade
     for (const wx of [-14, 9]) {
-      g.save(); g.beginPath(); g.moveTo(X(wx), Z(21.8)); g.lineTo(X(wx + 6), Z(21.8)); g.lineTo(X(wx + 10), Z(6)); g.lineTo(X(wx + 4), Z(6)); g.closePath(); g.clip();
-      for (let z = -12; z < 22; z++) for (let x = -11; x < 11; x++) { const on = (x + z) & 1; H.rect(g, X(x) + 1, Z(z + 1) + 1, s - 2, s - 2, on ? 'mn3' : 'white'); }
-      g.restore();
+      H.beam(g, [X(wx), Z(21.8), X(wx + 6), Z(21.8), X(wx + 10), Z(6), X(wx + 4), Z(6)], 'or4', 0.75, 0, Z(22), 0, Z(6));
+      H.beam(g, [X(wx + 2.7), Z(21.8), X(wx + 3.3), Z(21.8), X(wx + 7.3), Z(6), X(wx + 6.7), Z(6)], 'ink', 0.25, 0, Z(22), 0, Z(6), 'source-over');
     }
+    // the shade under the counter and along the booths
+    H.glow(g, X(0), Z(13.2), 6 * s, 1.2 * s, 'ink', 0.45, 'source-over');
   });
   const wall = wallPic(g => {
     // wainscot and the striped paper
@@ -155,6 +236,13 @@ SC.places.cafe = (st, train) => {
     }
     // the booths along the sides (their backs against the wall)
     for (const bx of [-30, -25, 21, 26]) { W.r(g, bx, 0.3, 4, 3.8, 'rd1'); W.r(g, bx + 0.2, 0.3, 3.6, 3.6, 'rd2'); for (let i = 0; i < 4; i++) W.r(g, bx + 0.3 + i * 0.9, 0.5, 0.1, 3.2, 'rd1'); }
+    W.r(g, -32, 0, 64, 26, 'rgba(60,20,60,0.14)');
+    // the light on the wall: sun round the windows, the neon's pink halo, the shade under shelves, awnings and frames
+    for (const wx of [-14, 9]) { H.glow(g, wx + 2.5, 9, 6, 6, 'gd4', 0.35); H.grad(g, wx - 0.6, 11.8, 6.2, 1.2, [[0, 'ink', 0], [1, 'ink', 0.35]], 'source-over'); }
+    H.glow(g, 0, 16.8, 9, 4.5, 'pk3', 0.4); H.glow(g, 0, 16.8, 5, 2.4, 'pk4', 0.3);
+    for (const sx of [-24, 18]) for (let k = 0; k < 2; k++) H.grad(g, sx, 6.0 + k * 3.4, 6, 0.8, [[0, 'ink', 0.4], [1, 'ink', 0]], 'source-over');
+    for (const [px, py] of [[-20, 15], [-27, 13], [14.5, 16], [25, 14]]) H.grad(g, px - 1.2, py - 2.3, 2.8, 0.6, [[0, 'ink', 0.35], [1, 'ink', 0]], 'source-over');
+    H.grad(g, -32, 3.7, 64, 0.8, [[0, 'ink', 0.3], [1, 'ink', 0]], 'source-over');
   });
   const pots = [['wh1', 'wh2', 'wh0'], ['rd1', 'rd2'], ['mn1', 'mn2']], leaves = ['gr1', 'gr2', 'gr3'];
   const lampC = ['mn2', 'mn3'];
@@ -170,12 +258,19 @@ SC.places.cafe = (st, train) => {
     { c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, ['rd1', 'wh2'])), x: -9, z: 9 },
     { c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, ['rd1', 'wh2'])), x: 9, z: 9.5 },
   ];
+  diners(props, [[-9, 9], [9, 9.5], [-13.5, 15, 1], [14, 15.5, 1]], ['rd1', 'wh2'], 1);
   // the pendant lamps hang over the floor
   for (const [x, z] of [[-4, 6], [4, 6], [-4, 12], [4, 12], [0, 18], [-8, 16], [8, 16]]) props.push({ c: prop([-0.8, -3.2, 0.8, 0.3], U, g => P_.lamp(g, lampC)), x, z, y: 5.6 });
   return {
-    floor, wall, props, ceil: PP.pk3,
-    // a sunbeam slanting in from each window, dithered light
-    over(ctx, cam, t) {},
+    floor, wall, props, ceil: PP.pk3, gloss: 0.22,
+    // sunbeams through the windows with dust turning in them, the lamps' warm halos, the neon's glow
+    over: SC.atmo({
+      shafts: [-14, 9].map(wx => ({ q: [[wx, 12.7, 21.9], [wx + 5, 12.7, 21.9], [wx + 9.5, 0, 7], [wx + 4.5, 0, 7]], c: 'gd4', a: 0.4 })),
+      glows: [[-4, 6], [4, 6], [-4, 12], [4, 12], [0, 18], [-8, 16], [8, 16]].map(([x, z]) => ({ x, y: 5.45, z, r: 1.3, c: 'gd3', a: 0.35 }))
+        .concat([{ x: 0, y: 16.8, z: 21.8, r: 4, c: 'pk2', a: 0.18, f: 0.2, fl: 0.04 }]),
+      motes: { c: 'gd4', n: 70, box: [-15, 15, 0.5, 9, 8, 20], a: 0.55 },
+      vign: 0.42, vc: 'pk0', grade: ['or3', 0.18, 'soft-light'],
+    }),
     fog: null,
   };
 };
@@ -218,6 +313,14 @@ SC.places.market = () => {
     // shadows of the awnings, flower petals
     for (const [x0, x1] of [[-20, -11], [11, 20]]) for (let z = 13; z < 22; z += 0.5) for (let x = x0; x < x1; x += 0.25) if (((x * 4 + z * 2) | 0) & 1) H.rect(g, X(x), Z(z), 0.25 * s, 0.5 * s * 0.5, 'gy1');
     for (let i = 0; i < 260; i++) H.rect(g, X(-30 + R() * 60), Z(-16 + R() * 37), 3, 2, ['pk3', 'wh2', 'yl3'][i % 3]);
+    // the noon light: the sun high and a little left, the parasols' and the stalls' soft shade, the lamp posts' short
+    // shadows, a warm bloom on the sandstone, the fountain's wet ring
+    H.grad(g, 0, 0, X(32), Z(-18), [[0, 'gd4', 0.18], [0.5, 'gd4', 0], [1, 'gd4', 0.1]], 'lighter', true);
+    for (const [x, z] of [[-10.5, 9], [10.6, 9]]) H.glow(g, X(x + 0.5), Z(z - 0.3), 3 * s, 1.6 * s, 'ink', 0.55, 'source-over');
+    for (const [x, z] of [[-6.2, 11.5], [10.5, 14], [0, 13.4]]) H.glow(g, X(x + 0.3), Z(z - 0.5), 2.2 * s, 1 * s, 'ink', 0.45, 'source-over');
+    for (const x of [-8.4, 8.4]) H.beam(g, [X(x - 0.15), Z(6), X(x + 0.15), Z(6), X(x + 1.5), Z(4.2), X(x + 1.2), Z(4.2)], 'ink', 0.4, X(x), Z(6), X(x + 1.4), Z(4.2), 'source-over');
+    H.glow(g, X(0), Z(4), 4 * s, 10 * s, 'gd4', 0.16);
+    H.glow(g, X(-3), Z(20.5), 4 * s, 1.6 * s, 'bl1', 0.35, 'source-over');
   });
   const sky = skyCanvas([[0, 'sb1'], [1, 'sb3']], g => {
     bands(g, [[0, 'sb0'], [70, 'sb1'], [170, 'sb2'], [250, 'sb3'], [300, 'sb4'], [480, 'sb4']]);
@@ -268,7 +371,15 @@ SC.places.market = () => {
     { c: prop([-0.8, -3, 0.8, 0], U, g => P_.plant(g, ['br2', 'br3'], ['gr1', 'gr2', 'gr3'])), x: -12, z: 15 },
     { c: prop([-0.8, -3, 0.8, 0], U, g => P_.plant(g, ['br2', 'br3'], ['gr1', 'gr2', 'gr3'])), x: 12.5, z: 4 },
   ];
+  diners(props, [[-10.5, 9], [10.6, 9], [-15, 16, 1]], ['mn1', 'wh2'], 2);
   return { floor, wall, props, sky: skyDraw(sky, 0.05),
+    // the noon sun: a warm haze, the fountain glinting, bunting strung across the square overhead, pigeons
+    over: SC.atmo({
+      glows: [{ x: -3, y: 3.4, z: 21.8, r: 2.2, c: 'sb4', a: 0.3, f: 0.3, fl: 0.15 }, { x: 0, y: 1.2, z: 13.4, r: 1.6, c: 'or3', a: 0.25, f: 0.4, fl: 0.1 }],
+      motes: { c: 'white', n: 26, box: [-12, 12, 0.5, 7, 4, 20], a: 0.35, vy: 0.0003 },
+      grade: ['gd3', 0.16, 'soft-light'], vign: 0.3, vc: 'br1',
+      extra: (ctx, cam, t) => { bunting(ctx, cam, t, [['pk2', 'yl2', 'mn2', 'wh2'], 11, 7.4], [['rd2', 'wh2', 'gd2', 'sb2', 'gr3'], 7, 6.5]); pigeons(ctx, cam, t); },
+    }),
     wallLive(ctx, cam, t, wp, wk) {
       // the fountain's jet: drops rising and falling (on the back plane)
       const fx = wp.x + (-3) * WPU * wk, fy = wp.y - 3.9 * WPU * wk;
@@ -289,7 +400,12 @@ SC.places.carnival = () => {
       for (let z = -18; z < 22; z += 2 + R() * 3) { H.rect(g, X(x), Z(z), 0.7 * s, 2, 'br0'); H.rect(g, X(x) + 4, Z(z) + 4, 2, 2, 'gy3'); H.rect(g, X(x) + 0.7 * s - 6, Z(z) + 4, 2, 2, 'gy3'); }
     }
     // the bulb light pools in the evening (warm patches), confetti
-    for (const [x, z] of [[-8, 7], [8, 7], [-12, 15], [12, 15], [0, 18], [-4, 2], [5, 1]]) { g.save(); g.globalAlpha = 1; for (let r = 3; r > 0; r -= 1) { g.globalAlpha = 0.12; H.ell(g, X(x), Z(z), r * s, r * s * 0.8, 'or3'); } g.restore(); }
+    // night over the boards (blue, darker away from the lights), then the warm pools of the lamp posts, the tents' glow
+    // spilling out along the back, the cannon's and the cart's light, a sheen of the bulbs on the varnish
+    H.rect(g, 0, 0, X(32), Z(-18), 'rgba(22,16,70,0.42)');
+    for (const [x, z, r] of [[-8.4, 4, 4], [8.4, 4, 4], [-12, 15, 3], [12, 15, 3], [0, 18, 3.4], [8.6, 9, 2.6], [1.6, 13.2, 3]]) { H.glow(g, X(x), Z(z), r * s, r * 0.75 * s, 'or3', 0.5); H.glow(g, X(x), Z(z), r * 0.4 * s, r * 0.3 * s, 'gd4', 0.35); }
+    for (const x of [-27.5, -20, 8, 16, 24, 30]) H.beam(g, [X(x - 3), Z(21.9), X(x + 3), Z(21.9), X(x + 2), Z(16), X(x - 2), Z(16)], 'or3', 0.4, 0, Z(22), 0, Z(16));
+    for (let i = 0; i < 40; i++) { const x = -14 + (i * 7.3) % 28, z = 2 + (i * 5.1) % 18; H.glow(g, X(x), Z(z), 0.5 * s, 0.12 * s, ['gd4', 'pk3', 'sb3'][i % 3], 0.4); }
     for (let i = 0; i < 500; i++) H.rect(g, X(-30 + R() * 60), Z(-16 + R() * 37), 3, 3, ['pk2', 'yl2', 'sb2', 'gr3', 'rd2'][i % 5]);
   });
   const sky = skyCanvas([[0, 'pu0'], [1, 'pu2']], g => {
@@ -347,7 +463,22 @@ SC.places.carnival = () => {
     { c: prop([-0.5, -5.2, 0.5, 0], U, g => P_.post(g, 4.4, ['gd0', 'gd1'], 'gd4')), x: -8.4, z: 4 },
     { c: prop([-0.5, -5.2, 0.5, 0], U, g => P_.post(g, 4.4, ['gd0', 'gd1'], 'gd4')), x: 8.4, z: 4 },
   ];
+  diners(props, [[-11.5, 10, 1], [11.5, 10.5, 1], [-15, 17, 1]], ['pu2', 'wh2'], 3);
   return { floor, wall, props, sky: skyDraw(sky, 0),
+    // the fair at night: the bulbs' halos, the lamp posts, the popcorn cart and the cannon's fire, sparks drifting up,
+    // the sky flashing when a firework bursts
+    over: SC.atmo({
+      glows: [[-8.4, 4.6, 4], [8.4, 4.6, 4]].map(([x, y, z]) => ({ x, y, z, r: 2.4, c: 'gd3', a: 0.4, f: 0.11, fl: 0.08 }))
+        .concat([{ x: 8.6, y: 2.2, z: 9, r: 2, c: 'gd4', a: 0.3 }, { x: -1.6, y: 1.2, z: 13.6, r: 1.8, c: 'pk3', a: 0.3 }, { x: 1.6, y: 1.4, z: 13.2, r: 2, c: 'or3', a: 0.25, f: 0.3, fl: 0.2 }])
+        .concat([-27.5, -20, 8, 16, 24, 30].map(x => ({ x, y: 6.5, z: 21.8, r: 4, c: 'gd3', a: 0.16, f: 0.07 }))),
+      motes: { c: 'gd3', n: 40, box: [-14, 14, 0.2, 9, 2, 20], a: 0.6, vy: 0.0012 },
+      grade: ['pu2', 0.22, 'soft-light'], vign: 0.6, vc: 'pu0',
+      extra: (ctx, cam, t) => {
+        // a firework's flash lights the whole fair for a moment
+        for (let k = 0; k < 2; k++) { const per = 170 + k * 60, ph = (t + k * 90) % per; if (ph > 26) continue; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - ph / 26) * 0.12; ctx.fillStyle = [PP.pk3, PP.gd3, PP.sb3, PP.gr4][(Math.floor(t / per) + k) & 3]; ctx.fillRect(0, 0, 640, 480); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+        bulbs(ctx, cam, t);
+      },
+    }),
     wallLive(ctx, cam, t, wp, wk) {
       const c = WHEEL[Math.floor(t / 10) % 6], s = wk, w = Math.round(c.width * s), h = Math.round(c.height * s);
       const x = wp.x + (-11) * WPU * wk, y = wp.y - 11 * WPU * wk;
@@ -373,6 +504,12 @@ SC.places.roof = () => {
     for (let z = -12; z < 22; z += 1) for (let x = -10; x < 10; x += 1) { const c = R() < 0.3 ? 'or1' : R() < 0.6 ? 'or2' : 'sy2'; H.rect(g, X(x) + 1, Z(z + 1) + 1, s - 2, s - 2, c); H.rect(g, X(x) + 2, Z(z + 1) + 2, s - 4, 2, 'or3'); }
     // the long sunset light and the railing's shadow
     for (let z = 19; z < 22; z += 0.25) H.rect(g, 0, Z(z), X(32), 2, 'or0');
+    // the low sun behind the city: the floor glows toward the edge and dims toward the camera, the glare in the middle
+    // where the sun is, the stair hut's and the planters' long shadows reaching forward
+    H.grad(g, 0, Z(22), X(32), Z(-18) - Z(22), [[0, 'gd4', 0.35], [0.35, 'or3', 0.12], [1, 'or3', 0]], 'lighter');
+    H.grad(g, 0, Z(22), X(32), Z(-18) - Z(22), [[0, 'pu1', 0], [0.5, 'pu1', 0.15], [1, 'pu1', 0.4]]);
+    H.glow(g, X(4), Z(19), 8 * s, 6 * s, 'gd4', 0.3);
+    for (const x of [-12, -6, 4, 9, 24, 17.5]) H.beam(g, [X(x - 1.6), Z(21.8), X(x + 1.6), Z(21.8), X(x + 2.5), Z(14), X(x - 0.5), Z(14)], 'pu1', 0.5, 0, Z(22), 0, Z(14), 'source-over');
     for (let i = 0; i < 160; i++) { const x = -30 + R() * 60, z = -16 + R() * 37; H.ell(g, X(x), Z(z), 3, 2, ['gr3', 'yl2', 'or3'][i % 3]); }   // leaves blown about
   });
   const sky = skyCanvas([[0, 'pu1'], [1, 'or3']], g => {
@@ -409,8 +546,16 @@ SC.places.roof = () => {
     { c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, ['or1', 'wh2'])), x: 9.6, z: 11 },
     { c: prop([-0.8, -3, 0.8, 0], U, g => P_.plant(g, ['wh1', 'wh2'], ['gr1', 'gr2', 'gr3'])), x: 12.4, z: 15 },
   ];
+  diners(props, [[-9.5, 10.5], [9.6, 11], [14, 17, 1]], ['or1', 'wh2'], 4);
   // the windsock: its fill follows the wind (S.wind passed through t as an object: see game.js)
   return { floor, wall, props, sky: skyDraw(sky, 0.02),
+    // dusk: the low sun's glare over the city, its warm light on everything, the string lights coming on
+    over: SC.atmo({
+      glows: [{ x: 0, y: 1.2, z: 13.4, r: 1.6, c: 'or3', a: 0.25, f: 0.4, fl: 0.1 }, { x: 19.6, y: 4.6, z: 21.8, r: 1.6, c: 'gd3', a: 0.35 }]
+        .concat(Array.from({ length: 21 }, (_, i) => { const x = -30 + i * 3; return { x, y: 8 - Math.abs(Math.sin(x / 6 * Math.PI)) * 1.2 - 0.2, z: 21.8, r: 0.9, c: 'gd3', a: 0.3, f: 0.09, fl: 0.15 }; })),
+      grade: ['or2', 0.26, 'soft-light'], vign: 0.45, vc: 'pu1',
+      extra: (ctx, cam, t) => { sunGlare(ctx, cam, t); },
+    }),
     wallLive(ctx, cam, t, wp, wk, wind) {
       const x = wp.x + 1.29 * WPU * wk, y = wp.y - 9 * WPU * wk, w = wind || 0, k = Math.min(1, Math.abs(w)), dir = w >= 0 ? 1 : -1;
       for (let i = 0; i < 5; i++) {
@@ -433,7 +578,12 @@ SC.places.castle = () => {
     H.rect(g, X(-2.6), 0, 5.2 * s, Z(-18), 'gd1'); H.rect(g, X(-2.4), 0, 4.8 * s, Z(-18), 'rd1'); H.rect(g, X(-2.1), 0, 4.2 * s, Z(-18), 'rd2');
     for (let z = -18; z < 22; z += 1.2) { H.rect(g, X(-0.3), Z(z), 0.6 * s, 0.1 * s, 'gd2'); H.rect(g, X(-0.1), Z(z) - 0.1 * s, 0.2 * s, 0.3 * s, 'gd2'); }
     // moonlight from the windows: pale bands
-    for (const wx of [-18, -9, 9, 18]) { g.save(); g.beginPath(); g.moveTo(X(wx - 1.5), Z(21.8)); g.lineTo(X(wx + 1.5), Z(21.8)); g.lineTo(X(wx + 3), Z(10)); g.lineTo(X(wx), Z(10)); g.closePath(); g.clip(); for (let z = 10; z < 22; z += 0.2) for (let x = wx - 2; x < wx + 4; x += 0.2) if (((x * 5 + z * 5) | 0) & 1) H.rect(g, X(x), Z(z), 2, 2, 'bl4'); g.restore(); }
+    // night in the hall: the marble dims away from the lights; the chandeliers' warm pools; the moon through the four
+    // windows in long cool bands; the carpet's pile catching the candlelight
+    H.rect(g, 0, 0, X(32), Z(-18), 'rgba(40,20,60,0.4)');
+    for (const [x, z] of [[-4, 7], [4, 7], [0, 16], [-8, 14], [8, 14]]) { H.glow(g, X(x), Z(z), 4.2 * s, 3 * s, 'gd3', 0.42); H.glow(g, X(x), Z(z), 1.4 * s, 1 * s, 'gd4', 0.3); }
+    for (const wx of [-18, -9, 9, 18]) H.beam(g, [X(wx - 1.5), Z(21.8), X(wx + 1.5), Z(21.8), X(wx + 3), Z(10), X(wx), Z(10)], 'bl3', 0.5, 0, Z(22), 0, Z(10));
+    H.grad(g, X(-2.4), 0, 4.8 * s, Z(-18), [[0, 'ink', 0.25], [0.3, 'ink', 0], [0.7, 'ink', 0], [1, 'ink', 0.25]], 'source-over', true);
   });
   const wall = wallPic(g => {
     // stone blocks
@@ -456,6 +606,14 @@ SC.places.castle = () => {
     W.r(g, -2.6, 2.4, 5.2, 6.4, 'gd1'); W.r(g, -2.2, 2.4, 4.4, 6, 'rd2'); H.half(g, 0, 8.8, 2.6, 1.6, 'gd1', false); for (let i = 0; i < 3; i++) H.ell(g, 0, 10.6 + i * 0.6, 1.2 - i * 0.12, 0.3, i === 2 ? 'gd4' : 'gd2');
     // the long banquet tables at the sides with candles
     for (const tx of [-30, -27, 21, 24]) { W.r(g, tx, 0, 6, 1.6, 'wh1'); W.r(g, tx, 1.4, 6, 0.25, 'wh2'); for (let i = 0; i < 3; i++) { W.r(g, tx + 1 + i * 2, 1.65, 0.16, 0.8, 'wh2'); H.ell(g, tx + 1.08 + i * 2, 2.6, 0.12, 0.2, 'gd3'); } }
+    // night in the hall: the stone in shadow, warm where the candles and the chandeliers reach, the moon cold in the
+    // glass, the throne lit from below
+    W.r(g, -32, 0, 64, 26, 'rgba(30,14,50,0.38)');
+    for (const tx of [-30, -27, 21, 24]) for (let i = 0; i < 3; i++) H.glow(g, tx + 1.08 + i * 2, 2.8, 2.6, 2.2, 'gd3', 0.28);
+    for (const x of [-4, 4, 0, -8, 8]) H.glow(g, x * 1.3, 12, 7, 5, 'or3', 0.2);
+    for (const wx of [-18, -9, 9, 18]) { H.glow(g, wx, 10, 4, 7, 'bl3', 0.22); H.grad(g, wx - 2.2, 3.4, 4.4, 0.8, [[0, 'ink', 0], [1, 'ink', 0.4]], 'source-over'); }
+    H.glow(g, 0, 4, 7, 6, 'gd3', 0.3);
+    for (const bx of [-13.5, 13.5, -24, 24]) H.grad(g, bx + 1.2, 9, 0.9, 9, [[0, 'ink', 0.4], [1, 'ink', 0]], 'source-over', true);
   });
   const chand = prop([-1.6, -2.6, 1.6, 0.4], U, g => {
     H.line(g, [0, -1, 0, -3], 'gd1', 0.08); H.ell(g, 0, -0.2, 1.4, 0.3, 'gd1'); H.ell(g, 0, -0.3, 1.2, 0.2, 'gd2');
@@ -474,8 +632,20 @@ SC.places.castle = () => {
     { c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, ['rd1', 'wh2'])), x: -9.5, z: 9 },
     { c: prop([-1.6, -1.7, 1.6, 0], U, g => P_.table(g, ['rd1', 'wh2'])), x: 9.6, z: 9 },
   ];
+  diners(props, [[-9.5, 9], [9.6, 9], [-14, 16, 1], [14, 16, 1]], ['rd1', 'wh2'], 5);
   for (const [x, z] of [[-4, 7], [4, 7], [0, 16], [-8, 14], [8, 14]]) props.push({ c: chand, x, z, y: 6.4 });
-  return { floor, wall, props, ceil: PP.gy1 };
+  return { floor, wall, props, ceil: PP.gy1, gloss: 0.2,
+    // the banquet by candlelight: the chandeliers' warm halos, moonlight slanting through the tall windows with dust in
+    // it, the candles on the long tables flickering
+    over: SC.atmo({
+      shafts: [-18, -9, 9, 18].map(wx => ({ q: [[wx - 1.7, 16, 21.9], [wx + 1.7, 16, 21.9], [wx + 3.4, 0, 10], [wx, 0, 10]], c: 'bl3', a: 0.22 })),
+      glows: [[-4, 7], [4, 7], [0, 16], [-8, 14], [8, 14]].map(([x, z]) => ({ x, y: 5.9, z, r: 2.6, c: 'gd3', a: 0.38, f: 0.13, fl: 0.07 }))
+        .concat([-30, -27, 21, 24].flatMap(tx => [1, 3, 5].map(i => ({ x: tx + i + 0.08, y: 2.6, z: 21.8, r: 0.7, c: 'gd3', a: 0.4, f: 0.3, fl: 0.25 }))))
+        .concat([{ x: 0, y: 1.2, z: 13.4, r: 1.8, c: 'or3', a: 0.3, f: 0.4, fl: 0.1 }, { x: 0, y: 10.8, z: 21.8, r: 3, c: 'gd3', a: 0.2 }]),
+      motes: { c: 'gd4', n: 60, box: [-20, 20, 0.5, 12, 8, 21], a: 0.45 },
+      grade: ['pu1', 0.16, 'soft-light'], vign: 0.55, vc: 'pu0',
+    }),
+  };
 };
 
 window.PancakePlaces = { POS, U, griddle };

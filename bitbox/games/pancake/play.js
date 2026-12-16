@@ -93,21 +93,21 @@ G.drawPlay = function (ctx, demo) {
   this._cam = cam;
   const list = [], st = this.st();
   // Bruno behind his counter, Coco on her crate
-  list.push({ c: C.pic('bruno', { pose: S.mode === 'clear' ? 'cheer' : S.mode === 'down' ? 'oops' : S.bru.pose }, 0.45, 75), x: POS.bruno[0], z: POS.bruno[1] + 0.9 });
-  list.push({ c: C.pic('coco', { pose: S.coco.pose === 'throw' ? 'throw' : 'idle' }, 0.4, 85), x: POS.coco[0], y: st.key === 'cafe' ? 0 : 1.1, z: POS.coco[1] - 0.05 });
+  list.push({ c: C.pic('bruno', { pose: S.mode === 'clear' ? 'cheer' : S.mode === 'down' ? 'oops' : S.bru.pose }, 0.75, 44), x: POS.bruno[0], z: POS.bruno[1] + 0.9 });
+  list.push({ c: C.pic('coco', { pose: S.coco.pose === 'throw' ? 'throw' : 'idle' }, 0.75, 50), x: POS.coco[0], y: st.key === 'cafe' ? 0 : 1.1, z: POS.coco[1] - 0.05 });
   // the Baron, in a puff of smoke
   const b = S.bar;
   if (b && b.st !== 'hide') {
     const at = POS.baron[b.at], pose = b.st === 'throw' ? 'throw' : b.st === 'laugh' ? 'laugh' : 'sneer';
     const vis = b.st === 'up' ? b.t > 10 : b.st === 'down' ? b.t < 6 : true;
-    if (vis) list.push({ c: C.pic('baron', { pose, ph: ((t >> 3) & 3) / 4 }, 0.45, 80), x: at[0], z: at[1], flip: at[0] > 0 });
+    if (vis) list.push({ c: C.pic('baron', { pose, ph: ((t >> 3) & 3) / 4 }, 0.7, 54), x: at[0], z: at[1], flip: at[0] > 0 });
     if ((b.st === 'up' && b.t < 22) || b.st === 'down') { const k = b.st === 'up' ? b.t / 22 : b.t / 14; list.push({ z: at[1] - 0.3, x: at[0], y: 1.2, draw: (g, p) => this.puff(g, p, k) }); }
   }
   // the BURNT-O-MATIC rolling about at the back
   if (S.boss && S.boss.on) {
     const B = S.boss, bx = B.x + Math.sin(B.t * 0.012) * 2.2, heat = (B.warn > 0 && blink(t, 2)) || B.shot > 0 ? 1 : 0;
     list.push({ c: machineC(heat), x: bx, z: B.z, y: B.shot > 0 ? Math.sin(B.shot * 0.8) * 0.06 : 0 });
-    list.push({ c: C.pic('baron', { pose: B.shot > 0 ? 'throw' : B.warn > 0 ? 'laugh' : 'sneer', ph: ((t >> 3) & 3) / 4 }, 0.4, 80), x: bx + 0.1, y: 2.9, z: B.z - 0.3 });
+    list.push({ c: C.pic('baron', { pose: B.shot > 0 ? 'throw' : B.warn > 0 ? 'laugh' : 'sneer', ph: ((t >> 3) & 3) / 4 }, 0.7, 54), x: bx + 0.1, y: 2.9, z: B.z - 0.3 });
     for (let i = 0; i < 4; i++) { const p = ((t + i * 23) % 92) / 92; list.push({ z: B.z + 0.2, x: bx - 1.2 + Math.sin(p * 6 + i) * 0.2, y: 5.6 + p * 3, draw: (g, q) => this.smoke(g, q, p, 0.5 + p) }); }
   }
   // the two tables and whoever sits at them
@@ -119,8 +119,8 @@ G.drawPlay = function (ctx, demo) {
     if (c.st === 'out' || c.st === 'mad') { const k = k01(c.t, 0, c.st === 'mad' ? 50 : 30); cx += sd * k * 4; cy = Math.abs(Math.sin(c.t * 0.5)) * 0.15; if (k >= 1) continue; }
     if (c.st === 'in' && c.t < 30) { cx += sd * (1 - c.t / 30) * 4; cy = Math.abs(Math.sin(c.t * 0.5)) * 0.15; }
     const mood = c.mood === 'angry' && (t >> 3) & 1 ? 'angry' : c.mood;
-    if (c.king) list.push({ c: C.pic('king', { pose: c.st === 'eat' ? 'eat' : c.mood === 'happy' ? 'cheer' : 'sit' }, 0.5, 92), x: cx + sd * 0.3, y: cy, z: tz - 0.1, flip: side === 1, a });
-    else list.push({ c: C.pic('customer', { sp: c.sp, mood, c: c.c }, 0.7, 66), x: cx, y: cy, z: tz - 0.1, flip: side === 1 });
+    if (c.king) list.push({ c: C.pic('king', { pose: c.st === 'eat' ? 'eat' : c.mood === 'happy' ? 'cheer' : 'sit' }, 0.75, 64), x: cx + sd * 0.3, y: cy, z: tz - 0.1, flip: side === 1, a });
+    else list.push({ c: C.pic('customer', { sp: c.sp, mood, c: c.c }, 0.95, 50), x: cx, y: cy, z: tz - 0.1, flip: side === 1 });
     if (S.O && S.O.side === side && c.st === 'in' && !S.srv && c.t >= 30) list.push({ z: tz + 0.29, x: cx, y: c.king ? 2.5 : 1.75, draw: (g, p) => this.bubble(g, p, S.O), o: 4 });
   }
   // dropped pancakes on the floor
@@ -135,6 +135,8 @@ G.drawPlay = function (ctx, demo) {
   for (const f of S.fall) list.push({ c: itemC(f.junk || f.k, Math.floor(f.r) & 7), x: f.x, y: f.y, z: f.z, o: 2 });
   // Pom and her tower
   list.push({ z: P.z, x: P.x, o: 1, draw: (g, p) => this.drawPom(g, p) });
+  // on a polished floor Pom shows in it, faintly (the café's glazed tiles, the palace marble)
+  if (L.gloss) list.push({ z: P.z, x: P.x, o: -4, draw: (g, p) => this.drawPomRefl(g, p, L.gloss) });
   list.push({ z: P.z, x: P.x, o: -3, draw: (g, p) => { const s = A.shadow(0.55 * p.s, 0.55 * p.s * clamp(cam.y / (P.z - cam.z), 0.1, 0.6)); g.drawImage(s, Math.round(p.x - s.width / 2), Math.round(p.y - s.height / 2)); } });
   // the tower on its way to the table / being eaten
   if (S.srv) list.push(this.srvEntry(S.srv));
@@ -156,6 +158,14 @@ G.drawPom = function (g, p) {
   if (!hurt) g.drawImage(c, Math.round(p.x - A.PX * k), Math.round(p.y - A.PY * k), Math.round(c.width * k), Math.round(c.height * k));
   if (pose === 'cheer' || pose === 'oops' || pose === 'serve') return;   // her hands are not under the plate
   this.drawStack(g, S.T.L, P.x + this.hx(), T.HAND, P.z, S.T.u + (S.T.wb || 0), S.T.glue, this.leanK());
+};
+G.drawPomRefl = function (g, p, a) {
+  const S = this.S, P = S.P, t = S.t, k = p.s / POMU;
+  const c = A.pom({ lean: P.lean, leg: P.leg, pose: P.pose, ph: (t * 0.03) % 1 });
+  const w = Math.round(c.width * k), h = Math.round(c.height * k), x = Math.round(p.x - A.PX * k), y0 = Math.round(p.y);
+  g.save(); g.beginPath(); g.rect(x - 4, y0, w + 8, h * 0.45); g.clip();
+  g.globalAlpha = a; g.translate(0, y0 * 2 + Math.round((c.height - A.PY) * k) * 0); g.scale(1, -1);
+  g.drawImage(c, x, Math.round(p.y - A.PY * k), w, h); g.restore();
 };
 // a stack of layers on a plate whose middle is at world (x, y, z); u: the top's sway; L: the layers
 G.drawStack = function (g, L, x, y, z, u, glue, lk, eatN) {

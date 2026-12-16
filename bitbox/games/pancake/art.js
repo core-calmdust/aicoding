@@ -60,19 +60,91 @@ const rndOf = seed => { let s = (seed >>> 0) % 2147483646 + 1; return () => (s =
 for (const h of ALL) if (!BB.RGB[h]) BB.RGB[h] = hex(h);
 
 /* ---------------- dots from paths ---------------- */
-// every pixel to the nearest colour of the list, alpha cut hard, then a dark outline round what is there
-function finish(c, pal, ol, ow) {
-  const w = c.width, h = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h), d = im.data;
-  const cols = (pal || ALL).map(hex), cache = new Map();
+// The board's colour: 15-bit RGB (32,768 colours, like the high-end sprite-scaling boards), so light and shade can be
+// painted in (こあ 2026-12-16「AAAクオリティの書き込みで」: the first version snapped everything to 88 flat colours).
+// finish(): alpha cut hard; on a figure (an outline asked) the light is worked in from its shape (shade()); every pixel
+// to 15 bits (or, with pal, to the nearest colour of that list: the cards keep their flat print look); then the dark
+// 1-dot outline round what is there.
+const q5 = v => { v = v < 0 ? 0 : v > 255 ? 255 : v; return (Math.round(v * 31 / 255) * 255 / 31) | 0; };
+// Light from the upper left on a figure, from its silhouette and its colour areas:
+//  - the form: a rounded bevel from the outline inward (the depth grows with the figure), lit by a light up-left and in
+//    front, so a figure reads as round, not cut from paper;
+//  - the creases: a dot of light on the upper-left edge of each colour area and a dot of shade on its lower-right
+//    (the hand-placed highlight lines of high-end pixel art), and a soft occlusion where an area meets a darker one;
+//  - a cool rim on the lower right, a warm sheen on the upper left.
+function shade(d, w, h, k) {
+  const n = w * h, m = new Uint8Array(n);
+  for (let i = 0; i < n; i++) m[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
+  // chamfer distance to the outside
+  const D = new Float32Array(n), BIG = 1e6;
+  for (let i = 0; i < n; i++) D[i] = m[i] ? BIG : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!m[i]) continue; let v = D[i];
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) v = 1;
+    if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) { v = Math.min(v, D[i - w] + 1); if (x > 0) v = Math.min(v, D[i - w - 1] + 1.414); if (x < w - 1) v = Math.min(v, D[i - w + 1] + 1.414); }
+    D[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; if (!m[i]) continue; let v = D[i];
+    if (x < w - 1) v = Math.min(v, D[i + 1] + 1); if (y < h - 1) { v = Math.min(v, D[i + w] + 1); if (x < w - 1) v = Math.min(v, D[i + w + 1] + 1.414); if (x > 0) v = Math.min(v, D[i + w - 1] + 1.414); }
+    D[i] = v;
+  }
+  let mx = 0; for (let i = 0; i < n; i++) if (D[i] > mx) mx = D[i];
+  const R = Math.max(2.5, Math.min(18, mx * 0.85)), Hh = new Float32Array(n);
+  for (let i = 0; i < n; i++) if (m[i]) { const t = Math.min(1, D[i] / R); Hh[i] = Math.sqrt(1 - (1 - t) * (1 - t)) * R * 0.9; }
+  const lx = -0.55, ly = -0.7, lz = 0.85, ll = Math.hypot(lx, ly, lz), Lx = lx / ll, Ly = ly / ll, Lz = lz / ll;
+  const lum = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const same = (i, j) => Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]) < 24;
+  const out = new Float32Array(n);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!m[i]) continue;
+    const hl = x > 0 ? Hh[i - 1] : 0, hr = x < w - 1 ? Hh[i + 1] : 0, hu = y > 0 ? Hh[i - w] : 0, hd = y < h - 1 ? Hh[i + w] : 0;
+    const nx = (hl - hr) * 0.5, ny = (hu - hd) * 0.5, nl = Math.hypot(nx, ny, 1);
+    let f = ((nx * Lx + ny * Ly + Lz) / nl) / Lz;          // 1 on the flat, more toward the light, less away
+    f = 1 + (f - 1) * 0.55 * k;
+    // the creases between colour areas
+    const L0 = lum(i);
+    const up = y > 0 && m[i - w] && !same(i, i - w), lf = x > 0 && m[i - 1] && !same(i, i - 1);
+    const dn = y < h - 1 && m[i + w] && !same(i, i + w), rt = x < w - 1 && m[i + 1] && !same(i, i + 1);
+    if (up || lf) f += (L0 < 200 ? 0.1 : 0.04) * k;
+    if (dn || rt) f -= 0.1 * k;
+    // occlusion next to a darker area just above (a hem, a brim, a layer over a layer)
+    if (y > 1 && m[i - w] && m[i - 2 * w] && !same(i, i - 2 * w) && lum(i - 2 * w) < L0 - 30) f -= 0.07 * k;
+    out[i] = f;
+  }
+  for (let i = 0; i < n; i++) if (m[i]) {
+    const f = out[i], x = i % w, y = (i / w) | 0;
+    let r = d[i * 4] * f, g2 = d[i * 4 + 1] * f, b = d[i * 4 + 2] * f;
+    // a warm sheen where the light falls full, a cool bounce on the lower right of the form
+    if (f > 1.08) { const s = (f - 1.08) * 160 * k; r += s; g2 += s * 0.9; b += s * 0.6; }
+    const edge = D[i] < 2.5 && ((x < w - 1 && !m[i + 1]) || (y < h - 1 && !m[i + w]));
+    if (edge) { r = r * 0.86 + 18; g2 = g2 * 0.9 + 26; b = b * 0.92 + 46; }
+    d[i * 4] = r; d[i * 4 + 1] = g2; d[i * 4 + 2] = b;
+  }
+}
+function finish(c, pal, ol, ow, sh) {
+  const w = c.width, h = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, w, h);
   const out = new Uint32Array(w * h);
+  // un-premultiply the soft edges first, so the shading sees the colours drawn
+  const d = new Float32Array(im.data.length);
   for (let i = 0, n = w * h; i < n; i++) {
-    const a = d[i * 4 + 3]; if (a < 128) continue;
-    let r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2];
-    if (a < 255) { r = r * 255 / a; gg = gg * 255 / a; b = b * 255 / a; }
-    const key = (r >> 2) << 12 | (gg >> 2) << 6 | (b >> 2);
-    let k = cache.get(key);
-    if (k == null) { let best = 1e9; k = 0; for (let j = 0; j < cols.length; j++) { const q = cols[j], e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < best) { best = e; k = j; } } cache.set(key, k); }
-    out[i] = pack(cols[k]);
+    const a = im.data[i * 4 + 3]; d[i * 4 + 3] = a; if (a < 128) continue;
+    const k = a < 255 ? 255 / a : 1;
+    d[i * 4] = im.data[i * 4] * k; d[i * 4 + 1] = im.data[i * 4 + 1] * k; d[i * 4 + 2] = im.data[i * 4 + 2] * k;
+  }
+  if (sh == null ? ow && !pal : sh) shade(d, w, h, typeof sh === 'number' ? sh : 1);
+  if (pal) {
+    const cols = pal.map(hex), cache = new Map();
+    for (let i = 0, n = w * h; i < n; i++) {
+      if (d[i * 4 + 3] < 128) continue;
+      const r = Math.min(255, d[i * 4]), gg = Math.min(255, d[i * 4 + 1]), b = Math.min(255, d[i * 4 + 2]);
+      const key = (r >> 2) << 12 | (gg >> 2) << 6 | (b >> 2);
+      let k = cache.get(key);
+      if (k == null) { let best = 1e9; k = 0; for (let j = 0; j < cols.length; j++) { const q = cols[j], e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < best) { best = e; k = j; } } cache.set(key, k); }
+      out[i] = pack(cols[k]);
+    }
+  } else {
+    for (let i = 0, n = w * h; i < n; i++) if (d[i * 4 + 3] >= 128) out[i] = pack([q5(d[i * 4]), q5(d[i * 4 + 1]), q5(d[i * 4 + 2])]);
   }
   if (ow) {
     const o = pack(hex(ol || PP.ink)), src = out.slice();
@@ -91,7 +163,7 @@ function toCanvas(d, w, h) {
 function bake(w, h, fn, o) {
   o = o || {};
   const c = cv(w, h), g = c.getContext('2d'); fn(g, w, h);
-  return toCanvas(finish(c, o.pal, o.ol, o.ow == null ? 1 : o.ow), w, h);
+  return toCanvas(finish(c, o.pal, o.ol, o.ow == null ? 1 : o.ow, o.shade), w, h);
 }
 // a canvas flipped left to right
 function flip(c) { const f = cv(c.width, c.height), g = f.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return f; }
@@ -122,6 +194,34 @@ const H = {
   star(g, x, y, r, c, n, k) { n = n || 5; k = k || 0.45; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i & 1 ? r * k : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); H.fill(g, c); },
   heart(g, x, y, r, c) { g.beginPath(); g.moveTo(x, y + r * 0.9); g.bezierCurveTo(x - r * 1.6, y - r * 0.1, x - r * 0.7, y - r * 1.3, x, y - r * 0.45); g.bezierCurveTo(x + r * 0.7, y - r * 1.3, x + r * 1.6, y - r * 0.1, x, y + r * 0.9); H.fill(g, c); },
   rr(g, x, y, w, h, r, c) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); H.fill(g, c); },
+  // light and shade painted over a picture (15-bit colour keeps them): a soft round light (op 'lighter' adds, 'screen'
+  // brightens, 'multiply' darkens) and a straight gradient across a box (stops: [[0..1, colour, alpha], ...])
+  glow(g, x, y, rx, ry, c, a, op) {
+    g.save(); g.globalCompositeOperation = op || 'lighter'; g.translate(x, y); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx), cc = hex(col(c));
+    gr.addColorStop(0, `rgba(${cc},${a})`); gr.addColorStop(0.45, `rgba(${cc},${a * 0.45})`); gr.addColorStop(1, `rgba(${cc},0)`);
+    g.fillStyle = gr; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore();
+  },
+  grad(g, x, y, w, h, stops, op, horiz) {
+    g.save(); g.globalCompositeOperation = op || 'source-over';
+    const gr = horiz ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h);
+    for (const [k, c, a] of stops) gr.addColorStop(k, `rgba(${hex(col(c))},${a})`);
+    g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore();
+  },
+  // a shape of light (a sunbeam through a window, the light under a lamp): pts, colour, alpha, fading along the
+  // way from (fx0, fy0) to (fx1, fy1)
+  beam(g, pts, c, a, fx0, fy0, fx1, fy1, op) {
+    g.save(); g.globalCompositeOperation = op || 'lighter'; g.beginPath(); g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath();
+    const gr = g.createLinearGradient(fx0, fy0, fx1, fy1), cc = hex(col(c));
+    gr.addColorStop(0, `rgba(${cc},${a})`); gr.addColorStop(1, `rgba(${cc},0)`); g.fillStyle = gr; g.fill(); g.restore();
+  },
+  // fine grain over a whole canvas (worn paint, stone, wood: ±amt of brightness a dot, seeded)
+  grain(g, w, h, amt, seed) {
+    const im = g.getImageData(0, 0, w, h), d = im.data, R = rndOf(seed || 5);
+    for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const v = (R() - 0.5) * 2 * amt; d[i] += v; d[i + 1] += v; d[i + 2] += v * 0.9; }
+    g.putImageData(im, 0, 0);
+  },
   // an ordered 2×2 dither of colour c over a rect (for shading baked into a picture)
   dith(g, x, y, w, h, c, lv) {
     g.fillStyle = col(c); const M = [[0, 2], [3, 1]];
@@ -247,23 +347,30 @@ function layer(kind, rx, k, thd, seed) {
   const L = LAYER[kind] || LAYER.plain, R = rndOf(seed * 97 + rx);
   c = bake(w, h, g => {
     if (L.side) {
-      // the side band (rounded at both ends: the top ellipse moved down)
-      H.ell(g, cx, cy + thd, rx, ry, L.side[0]);
-      g.fillStyle = col(L.side[1]); g.fillRect(cx - rx, cy, rx * 2, thd); H.ell(g, cx, cy + thd * 0.6, rx, ry, L.side[1]);
-      H.ell(g, cx - rx * 0.25, cy + thd * 0.5, rx * 0.72, ry * 0.9, L.side[2]);
-      // the fluffy crumb line round the middle of the side
-      if (thd >= 3) { g.beginPath(); g.ellipse(cx, cy + thd * 0.45, rx * 0.985, ry, 0, 0.05, Math.PI - 0.05); g.strokeStyle = col(L.rim); g.lineWidth = Math.max(1, thd * 0.25); g.stroke(); }
-      // the top: dark rim, the browned face, a lighter middle, the rings of the griddle
-      H.ell(g, cx, cy, rx, ry, L.top[0]);
-      H.ell(g, cx, cy - ry * 0.04, rx * 0.93, ry * 0.9, L.top[1]);
-      H.ell(g, cx - rx * 0.12, cy - ry * 0.12, rx * 0.62, ry * 0.58, L.top[2]);
-      if (rx > 10) {
-        g.beginPath(); g.ellipse(cx, cy, rx * 0.5, ry * 0.5, 0, 0, Math.PI * 2); g.strokeStyle = col(L.ring); g.lineWidth = 1; g.stroke();
-        // little bubbles in the face
+      // the side band, lit like a cylinder (light from the upper left): the browned skins top and bottom, the pale fluffy
+      // crumb between them with its little air holes
+      const cyl = (cA, cB, cC) => { const gr = g.createLinearGradient(cx - rx, 0, cx + rx, 0); gr.addColorStop(0, col(cA)); gr.addColorStop(0.28, col(cC)); gr.addColorStop(0.55, col(cB)); gr.addColorStop(1, col(cA)); return gr; };
+      g.fillStyle = cyl(L.side[0], L.side[1], L.side[2]);
+      g.beginPath(); g.ellipse(cx, cy + thd, rx, ry, 0, 0, Math.PI); g.lineTo(cx - rx, cy); g.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true); g.closePath(); g.fill();
+      if (thd >= 3 && kind !== 'burnt') {
+        // the crumb: a paler band round the middle of the side
+        g.save(); g.beginPath(); g.ellipse(cx, cy + thd * 0.72, rx * 0.995, ry, 0, 0, Math.PI); g.lineTo(cx - rx, cy + thd * 0.3); g.ellipse(cx, cy + thd * 0.3, rx * 0.995, ry, 0, Math.PI, 0, true); g.closePath();
+        g.fillStyle = cyl(L.side[1], L.rim, L.rim); g.globalAlpha = 0.75; g.fill(); g.restore();
+        for (let i = 0; i < Math.round(rx / 2.5); i++) { const a = 0.15 + R() * (Math.PI - 0.3); H.rect(g, Math.round(cx + Math.cos(a) * rx * 0.96), Math.round(cy + Math.sin(a) * ry + thd * (0.35 + R() * 0.35)), 1, 1, L.side[1]); }
+      }
+      // the top: the browned face, darkest in the middle where the griddle was hottest, lighter toward the edge,
+      // lacy spots, a soft sheen of butter on the upper left
+      const rg = g.createRadialGradient(cx - rx * 0.1, cy - ry * 0.1, 0, cx, cy, rx);
+      rg.addColorStop(0, col(L.top[0])); rg.addColorStop(0.3, col(L.top[1])); rg.addColorStop(0.62, col(L.top[1])); rg.addColorStop(0.86, col(L.top[2])); rg.addColorStop(1, col(L.top[0]));
+      g.save(); g.translate(cx, cy); g.scale(1, ry / rx); g.translate(-cx, -cy); g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, rx, 0, Math.PI * 2); g.fill(); g.restore();
+      if (rx > 8) {
+        for (let i = 0; i < Math.round(rx * 0.9); i++) { const a = R() * Math.PI * 2, d = Math.sqrt(R()) * 0.7; g.globalAlpha = 0.35 + R() * 0.3; H.ell(g, cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 0.6 + R() * rx * 0.06, (0.6 + R() * rx * 0.06) * Math.max(0.35, k), L.top[0]); }
+        g.globalAlpha = 1;
+        H.glow(g, cx - rx * 0.32, cy - ry * 0.35, rx * 0.5, ry * 0.42, 'white', 0.28);
         for (let i = 0; i < Math.round(rx / 5); i++) { const a = R() * Math.PI * 2, d = 0.3 + R() * 0.55; H.rect(g, Math.round(cx + Math.cos(a) * rx * d), Math.round(cy + Math.sin(a) * ry * d), 1, 1, L.ring); }
       }
       if (kind === 'golden') { H.star(g, cx, cy, Math.min(rx * 0.35, ry * 1.4), 'gd4', 4, 0.3); }
-      if (kind === 'burnt') { for (let i = 0; i < 6; i++) H.ell(g, cx + (R() - 0.5) * rx * 1.4, cy + (R() - 0.5) * ry * 1.2, rx * 0.12, ry * 0.12, 'bu0'); }
+      if (kind === 'burnt') { for (let i = 0; i < 6; i++) H.ell(g, cx + (R() - 0.5) * rx * 1.4, cy + (R() - 0.5) * ry * 1.2, rx * 0.12, ry * 0.12, 'bu0'); for (let i = 0; i < 3; i++) H.glow(g, cx + (R() - 0.5) * rx, cy + (R() - 0.5) * ry, rx * 0.25, ry * 0.25, 'or1', 0.4); }
       return;
     }
     if (kind === 'syrup') {
@@ -296,7 +403,7 @@ function layer(kind, rx, k, thd, seed) {
       else { H.ell(g, x, y, s * 1.2, s * 0.8, 'yl2'); H.ell(g, x, y, s * 0.4, s * 0.25, 'yl1'); }
     }
     if (kind === 'berry') H.ell(g, cx, cy - ry * 0.4, rx * 0.18, rx * 0.12, 'gr3');
-  });
+  }, { shade: 0.45 });
   c.ax = cx; c.ay = cy; LC.set(key, c); return c;
 }
 // the plate: a silver disc with a raised rim, the same projection as a layer
@@ -390,13 +497,17 @@ function item(kind, f) {
 const MISC = {};
 const misc = (k, fn) => MISC[k] || (MISC[k] = fn());
 const SHC = new Map();
-// a shadow: a dithered dark ellipse rx × ry, 50% dots (ink over anything)
+// a shadow: a soft dark ellipse rx × ry (dark in the middle, fading to its edge in four steps, so it stays dots)
 function shadow(rx, ry) {
   rx = Math.max(2, Math.round(rx)); ry = Math.max(1, Math.round(ry)); const key = rx + ',' + ry; let c = SHC.get(key); if (c) return c;
   if (SHC.size > 300) SHC.clear();
-  c = cv(rx * 2 + 1, ry * 2 + 1); const g = c.getContext('2d'); g.fillStyle = PP.ink;
-  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const e = (x * x) / (rx * rx) + (y * y) / (ry * ry); if (e <= 1 && ((x + y) & 1) === 0) g.fillRect(x + rx, y + ry, 1, 1); else if (e <= 0.45) g.fillRect(x + rx, y + ry, 1, 1); }
-  SHC.set(key, c); return c;
+  c = cv(rx * 2 + 1, ry * 2 + 1); const g = c.getContext('2d'), im = g.createImageData(rx * 2 + 1, ry * 2 + 1), d = im.data, ink = P.ink;
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+    const e = (x * x) / (rx * rx) + (y * y) / (ry * ry); if (e > 1) continue;
+    const a = e < 0.3 ? 0.62 : e < 0.55 ? 0.5 : e < 0.8 ? 0.36 : 0.2, i = ((y + ry) * (rx * 2 + 1) + x + rx) * 4;
+    d[i] = ink[0]; d[i + 1] = ink[1]; d[i + 2] = ink[2]; d[i + 3] = a * 255;
+  }
+  g.putImageData(im, 0, 0); SHC.set(key, c); return c;
 }
 function splat(kind) {
   return misc('splat' + kind, () => bake(64, 26, g => {
