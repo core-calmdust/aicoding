@@ -61,7 +61,7 @@ static void lend(void) {
   for (u8 s = 0; s < 16; s++) BS.cur[s] = 255;
   BS.bar_cur = 255; BS.fl_on = 0; BS.xup = 0;
   vce_words(rom(a->pal), 256 + BPAL * 16, (u8)(a->npal * 16)); unrom();
-  BS.nsat = kind() == BK_CLOCK ? BSAT_CLOCK : BSAT_RING;
+  BS.nsat = kind() == BK_CLOCK ? BSAT_CLOCK : kind() == BK_STORM ? BSAT_STORM : BSAT_RING;
   sat_max -= BS.nsat; BS.sat0 = sat_max; BS.kp[0] = BS.kp[1] = 0xFE; BS.nup = 1;   /* (his entries: neither table has them yet; his blocks to send) */
   BS.von = 1;
 }
@@ -124,6 +124,7 @@ void boss_upload(void) {
     vaddr((BS.vc0 + (u16)(a->nslot + BS.xup) * 4 + 8) << 6); blk_src = rom(a->blk + ((u16)(a->xb0 + BS.xup) << 9)); blk_len = 512; vdc_copy(); n += 4;
   }
   unrom();
+  if (BS.k == BK_STORM) far(B_STORMV, storm_upload);   /* (THUNDERHEAD's heart) */
 }
 
 /* ---------------- his shots (one pass; returns 1 while a ball is out) ---------------- */
@@ -204,7 +205,7 @@ static u8 ck_behind(const BossArt *a, s16 bx, s16 by, u8 at) {
 /* ---------------- the approach: his VRAM lent and his blocks sent ahead, a few a frame, the pose kept up with ---------------- */
 void boss_prep(void) {
   if (!BS.von) lend();
-  u8 p = kind() == BK_CLOCK ? BP_CLOCK_CALM : pose_ring(); if (p != BS.pose) { BS.pose = p; BS.nup = 1; }
+  u8 k = kind(), p = k == BK_CLOCK ? BP_CLOCK_CALM : k == BK_STORM ? BP_STORM_L : pose_ring(); if (p != BS.pose) { BS.pose = p; BS.nup = 1; }
 }
 
 /* ---------------- the frame's sprites (after the rest: he is behind them) ---------------- */
@@ -220,10 +221,10 @@ void boss_draw(void) {
   if (S.mode == M_CLEAR || (BS.dead && BS.t2 > 90)) { if (BS.von) release(); return; }
   if (!BS.von) lend();
   if (BS.wait) { u8 t = sat_base == SATB_B; if (BS.kp[t] != 0xFD) { BS.kp[t] = 0xFD; sat_clear(sat_base); } return; }   /* (gone till the cart is back: his entries empty) */
-  const BossArt *a = art(); u8 ck = BS.k == BK_CLOCK;
+  const BossArt *a = art(); u8 ck = BS.k == BK_CLOCK, st = BS.k == BK_STORM;
   u8 any = draw_bshots();
   s16 x = PX(BS.sx + FX_HALF), y = PX(BS.sy + FX_HALF) + PY;
-  if (!ck && BS.st != BS_OPEN && !BS.dead) { scratch[0] = any; far(B_RING, ring_juggle); }   /* (ring.c) */
+  if (BS.k == BK_RING && BS.st != BS_OPEN && !BS.dead) { scratch[0] = any; far(B_RING, ring_juggle); }   /* (ring.c) */
   /* the bar (bossBar: the name and the strength left, at (8, 4) of the play area) */
   if (!BS.dead) {
     if (BS.hit) BS.bar_w = (u8)((mulu16(102, (u16)(BS.hp > 0 ? BS.hp : 0)) + (BS.max >> 1)) / (u16)BS.max);   /* (it only goes down while hit) */
@@ -236,12 +237,13 @@ void boss_draw(void) {
       vce_words(rom(fl ? a->palf : a->pal), 256 + BPAL * 16, (u8)(a->npal * 16)); unrom();
     } }
   /* the pose: its blocks into their slots (sent at the next frame's start), its sprites */
-  u8 pose = ck ? BS.ck_pw & 15 : pose_ring();
+  u8 pose = ck ? BS.ck_pw & 15 : st ? BS.cur[15] : pose_ring();   /* (THUNDERHEAD's: storm.c, in a slot his cloud does not use) */
   if (pose != BS.pose) { BS.pose = pose; BS.nup = 1; }   /* (boss_upload sends what changed) */
   /* (after the fall he fades: shown in fewer frames, game.js's alpha 1 − t2 / 90) */
   u8 hide = BS.dead && (u8)((u8)(frame * 37) % 90) < BS.t2;
   s16 bx = 0, by = 0;
   if (ck) { bx = x + BS.bx; by = y + 52 + BS.by; if (!hide) far(B_CLOCK, clock_front); x += (s8)(BS.ck_pw >> 4) - 1; }
+  else if (st && !hide) far(B_STORMV, storm_front);   /* (stormv.c: the heart, the strikes, the rain) */
   /* his entries, in this table when they changed (spra.s boss_putr); KING CUCKOO's pendulum after the house's, every frame */
   u8 t = sat_base == SATB_B, kp = hide ? 0xFF : pose | (BS.dead ? 0 : 0x80), n = 0;
   u8 same = BS.kx[t] == (u16)x && BS.ky[t] == (u8)y && BS.kp[t] == kp;
