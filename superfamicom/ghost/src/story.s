@@ -120,7 +120,7 @@ StoryAttract:
   bne @title
 @sel:
   SFX SFX_COIN               ; (startNew: Chip.sfx('coin'), the select)
-  jsl MenuSelect
+  jsl SelectRun
   cmp #0
   bne :+
   MUS MUS_TITLE              ; (B: the title again)
@@ -1587,10 +1587,18 @@ StoryBeam:
   asl
   adc t0
   tax
+  lda f:st_sel               ; (the mode select's shapes: select.s)
+  bne @sl
   lda f:ST_BEAM,x
   sta b_p
   lda f:ST_BEAM+1,x
   sta b_p+1
+  bra @bp
+@sl: lda f:SL_BEAM,x
+  sta b_p
+  lda f:SL_BEAM+1,x
+  sta b_p+1
+@bp:
   lda f:st_lx
   sta lamp_sx
   lda f:st_ly
@@ -1599,8 +1607,12 @@ StoryBeam:
   lda f:st_shape
   asl
   tax
+  lda f:st_sel
+  bne :+
   lda f:ST_BMX,x
-  sta t0
+  bra :++
+: lda f:SL_BMX,x
+: sta t0
   and #$FF
   clc
   adc lamp_sx

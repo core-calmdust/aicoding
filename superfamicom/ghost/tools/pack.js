@@ -394,6 +394,8 @@ function bossText(k) {
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
 // the menus: the mode select, the cast, BEST 10, the name entry (tools/menu.js; src/menu.s)
 { const MN = require('./menu'); const r = MN.encode(rom); console.log('menus', JSON.stringify(r)); }
+// the mode select: the park's ticket booth (tools/extract-select.js → build/select/, tools/select.js; src/select.s)
+{ const SL = require('./select'); const r = SL.encode(rom); console.log('select', JSON.stringify(r)); }
 // the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
