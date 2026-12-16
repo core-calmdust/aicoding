@@ -50,6 +50,7 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
+- `-D START_X=x -D START_RAIL=r` (test build) starts the cart at x on rail r.
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
   (`RowWin`). A jump of 3+ rows drops and reloads the columns.
@@ -132,7 +133,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - VRAM for the sheet is borrowed from the game in three areas (free from t=1, 16, 56); uploads are jobs (ring of 256,
   16 a frame), and jobs aimed at an area that isn't free yet wait in a deferred list.
 - tools/rom.js places records first-fit over the data banks (the tally pushed a sequential pack past 124 banks; first
-  fit packs it in 97).
+  fit packs it in 98). putBig's banks count as full, so a later record never lands on tile data.
 - Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
   counter at the end of each frame to $7F8000.
 
