@@ -168,6 +168,14 @@ add('pcewave', 'lead', 'PCE Square Lead', L({ vol: env({ peak: 15, sus: 12, deca
 add('pcewave', 'lead', 'PCE Saw Lead', L({ vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }), nw: [pce('saw')], pit: vib(18, 3, 2) }), 72);
 add('pcewave', 'lead', 'PCE Voice', L({ vol: env({ attack: 4, peak: 15, sus: 13, decay: 4, release: 8 }), nw: [pce('voice')], pit: vib(18, 4, 1) }), 68);
 add('pcewave', 'lead', 'PCE Reed', L({ vol: env({ attack: 3, peak: 14, sus: 12, decay: 4, release: 6 }), nw: [pce('reed')], pit: vib(20, 4, 1) }), 68);
+// Vector Bloom's lead (the PCE demo): a quarter pulse that rounds off as it sings, a late vibrato; Lift from velocity 112
+const BLOOM_W = [[31, 31, 31, 31, 31, 31, 31, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [25, 26, 27, 28, 29, 30, 31, 31, 31, 31, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5],
+  [16, 22, 27, 30, 31, 30, 29, 27, 26, 26, 26, 27, 27, 27, 24, 20, 16, 11, 7, 4, 4, 4, 5, 5, 5, 4, 2, 1, 0, 1, 4, 9]];
+const bloomVib = w => M([...Array(w).fill(0), 2, 2, 1, -1, -2, -2, -2, -2, -1, 1, 2, 2], w);
+add('pcewave', 'lead', 'PCE Bloom Lead', [
+  L({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: BLOOM_W.map(w => w.slice()), duty: M([0, 1, 1, 2]), pit: bloomVib(24) }),
+  L({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: BLOOM_W.map(w => w.slice()), duty: M([0, 0, 1, 1, 2]), pit: bloomVib(20) }),
+], 72);
 add('pcewave', 'bass', 'PCE Tri Bass', L({ vol: env({ peak: 15, sus: 14, decay: 4, release: 2 }), nw: [pce('tri')] }), 40);
 add('pcewave', 'bass', 'PCE Pulse Bass', L({ vol: env({ peak: 15, sus: 12, decay: 6, release: 2 }), nw: [pce('pulse25')] }), 40);
 add('pcewave', 'bass', 'PCE Slap Bass', L({ vol: fall(15, 20, 1.2), nw: [pce('square'), pce('tri')], duty: M([0, 0, 1]) }), 40);

@@ -78,7 +78,9 @@ function pageStamps() {
   }
   // the level (0..16 of black) for a sum of L, for each strength of the dark (the attic's lightning thins it)
   const BASE = [0.86, 0.6, 0.35, 0.1], LVL = [];
-  for (const b of BASE) for (let L = 0; L < 256; L++) LVL.push(Math.round(16 * b * Math.pow(2, -L / 32)));
+  // (no see-through dither, ngart.js FIX_DARK: a cell is black from step 13 or clear, so the levels are only 0 and 16
+  // and a cell is written to the fix layer only when it turns, not at every step of its light)
+  for (const b of BASE) for (let L = 0; L < 256; L++) LVL.push(Math.round(16 * b * Math.pow(2, -L / 32)) >= 13 ? 16 : 0);
   let c = '/* GHOST TRAIN (NEOGEO) — the dark stages\' light, made by tools/ngdark.js from the browser version\'s drawDark. */\n#include "dkdata.h"\n';
   c += `const u8 DK_DATA[${bytes.length}] = {${bytes.join(',')}};\n`;
   c += `const u32 DK_OFF[${offs.length}] = {${offs.join(',')}};\n`;
