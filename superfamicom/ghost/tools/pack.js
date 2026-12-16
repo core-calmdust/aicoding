@@ -101,21 +101,23 @@ for (const s of list) {
   const farMid = mid.tiles.tiles.length === 0;
   if (farMid) mid = L.cutLayer(L.readImg(th + '-far', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
   let longMid = false;
-  if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.splitSky(L.readImg(th + '-sky', 320, 240)).grad); if (r) { mid = r; longMid = true; } }
+  if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.smoothSky(L.splitSky(L.readImg(th + '-sky', 320, 240)).grad, th)); if (r) { mid = r; longMid = true; } }
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   // (a theme with <th>-farfull, extract.js: its sky, gears and well laid into one far strip, shown from the screen's
   // top: no fixed sky, stage flag 128)
   const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba'));
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
+  const g0 = sky.grad; sky.grad = L.smoothSky(g0, th); L.reblendSky(sky.rest, g0, sky.grad, sky.grad.stops || []);   // (the colour pass: the bands as one smooth gradient, layers.js)
   if (fullFar) sky.rest.data.fill(0);
   const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
     const o = (y * 640 + x) * 4;
-    if (!farMid && far.data[o + 3] >= 128) { far.data.copy(comp.data, o, o, o + 4); continue; }
-    const sy = y - 14; if (sy < 0 || sy >= 240) continue;
+    const sy = y - 14, hidden = (d, q) => sy >= 0 && sy < 240 && g0[sy] !== sky.grad[sy] && C.c15(d[q], d[q + 1], d[q + 2]) === g0[sy];   // (a pixel of the old band's colour showed nothing: now the gradient shows)
+    if (!farMid && far.data[o + 3] >= 128 && !hidden(far.data, o)) { far.data.copy(comp.data, o, o, o + 4); continue; }
+    if (sy < 0 || sy >= 240) continue;
     const so = (sy * 320 + (x % 320)) * 4; if (sky.rest.data[so + 3] >= 128) sky.rest.data.copy(comp.data, o, so, so + 4);
   }
   const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)

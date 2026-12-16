@@ -50,6 +50,13 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   shared by every cell using it) and the slot is freed when the count drops to 0.
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
+- The colour pass ① (こあ 2026-12-16): where the browser's skyBands lays flat bands with a 3-row dither between them, the
+  backdrop goes through the bands' colours smoothly line by line (layers.js smoothSky: straight between the bands'
+  middles, each line rounded to 5 bits; lines a theme painted over, and the indoor themes, keep theirs). What lies on
+  the sky (layers.js reblendSky) is fitted to it: the faint pixels of a moon's halo are un-screened from the old band and
+  screened onto the new line, drawn with the colours their 8×8 cell already has or left clear, ordered-dithered; the
+  bands' dither leftovers and sky pixels of the old band's own colour are cleared. The scenery's mist uses the same
+  gradient.
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
 - The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
   the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,

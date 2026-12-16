@@ -46,6 +46,71 @@ function splitSky(sky) {
   }
   return { grad, rest };
 }
+// smoothSky (the colour pass, こあ 2026-12-16): the browser's skyBands lays n flat bands over h rows with a 3-row dither
+// between each two; here the backdrop goes through the bands' colours smoothly line by line instead (straight between
+// the bands' middles, flat above the first and below the last). A line is only changed where it still shows a band
+// colour (or the dither of two): a line the theme painted over (a wall, storm clouds) keeps its colour. Each line is rounded to
+// the nearest 5-bit colour (dithering the lines between two steps showed as fine stripes).
+function skyBandsOf(th) {
+  const src = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/ghost/game.js'), 'utf8');
+  const m = src.match(new RegExp('\\b' + th + ": \\{ sky: \\[([^\\]]*)\\]")); if (!m) return null;
+  let h = 240, n = m[1].split(',').length;
+  const o = src.match(new RegExp("if \\(th === '" + th + "'\\) \\{[^\\n]*\\n\\s*skyBands\\(sg, (\\d+), \\[([^\\]]*)\\]"));
+  if (o) { h = +o[1]; n = o[2].split(',').length; }
+  return { h, n };
+}
+function smoothSky(grad, th) {
+  if (['halls', 'attic', 'clock', 'tunnel', 'circus'].includes(th)) return grad;   // (indoor: the bands are painted over by a wall)
+  const B = skyBandsOf(th); if (!B) return grad;
+  const { h, n } = B, bh = h / n, out = grad.slice();
+  const top = (i) => Math.floor(i * bh), mode = (a, b) => { const m = new Map(); for (let y = a; y < b; y++) m.set(grad[y], (m.get(grad[y]) || 0) + 1); return [...m.entries()].sort((p, q) => q[1] - p[1])[0][0]; };
+  const stop = []; for (let i = 0; i < n; i++) stop.push(mode(top(i) + 1, Math.min(h, top(i + 1)) - 3));
+  const mid = (i) => (top(i) + Math.min(h, top(i + 1))) / 2;
+  const avg = (a, b) => { const A = C.rgbOf(a), Bq = C.rgbOf(b); return C.c15((A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2, (A[2] + Bq[2]) / 2); };
+  for (let y = 0; y < h && y < grad.length; y++) {
+    let i = 0; while (i + 1 < n && y >= top(i + 1)) i++;
+    const ok = grad[y] === stop[i] || (i + 1 < n && (grad[y] === stop[i + 1] || grad[y] === avg(stop[i], stop[i + 1])));
+    let a = i, t = 0; if (y < mid(i)) { a = i - 1; } if (a < 0) { a = 0; t = 0; } else if (a + 1 >= n) { a = n - 1; t = 0; } else t = (y - mid(a)) / (mid(a + 1) - mid(a));
+    const P = C.rgbOf(stop[a]), Q = C.rgbOf(stop[Math.min(n - 1, a + 1)]), v = [0, 1, 2].map(k => (P[k] + (Q[k] - P[k]) * t) * 31 / 255);
+    if (!ok) continue;
+    const q = v.map(x => Math.max(0, Math.min(31, Math.round(x))));
+    out[y] = q[0] | (q[1] << 5) | (q[2] << 10);
+  }
+  out.stops = stop;
+  return out;
+}
+// reblendSky: what is left on the sky's lines (the moons' halos are 'screen'ed onto the band, stars and clouds laid on
+// it) was made against the flat band. Over the smooth gradient, a faint pixel (a halo's) is taken back to what was
+// screened on (1 − (1 − p) / (1 − band)) and screened onto the line's new colour; to keep BG3's few colours, it is
+// then drawn with the colours its 8×8 cell already has, or left clear (the gradient itself), ordered-dithered between
+// the two nearest. Bright pixels (the discs, stars) stay; leftovers of the bands' dither on smoothed lines are cleared.
+function reblendSky(rest, oldG, newG, stops) {
+  const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const at = (x, y) => { const o = (y * rest.w + x) * 4; return rest.data[o + 3] < 128 ? null : [rest.data[o], rest.data[o + 1], rest.data[o + 2]]; };
+  const src = Buffer.from(rest.data);
+  for (let cy = 0; cy < rest.h; cy += 8) for (let cx = 0; cx < rest.w; cx += 8) {
+    let any = false; for (let y = cy; y < cy + 8; y++) if (oldG[y] !== newG[y]) any = true; if (!any) continue;
+    const cell = new Map(); for (let y = cy; y < cy + 8; y++) for (let x = cx; x < cx + 8; x++) { const o = (y * rest.w + x) * 4; if (src[o + 3] >= 128) cell.set(C.c15(src[o], src[o + 1], src[o + 2]), [src[o], src[o + 1], src[o + 2]]); }
+    for (let y = cy; y < cy + 8; y++) {
+      if (oldG[y] === newG[y]) continue;
+      const A = C.rgbOf(oldG[y]), N = C.rgbOf(newG[y]);
+      for (let x = cx; x < cx + 8; x++) {
+        const o = (y * rest.w + x) * 4; if (src[o + 3] < 128) continue;
+        const c15 = C.c15(src[o], src[o + 1], src[o + 2]);
+        if (stops.includes(c15)) { rest.data[o + 3] = 0; continue; }
+        const gl = [0, 1, 2].map(k => { const p = src[o + k] / 255, a = A[k] / 255; return a >= 1 ? p : Math.max(0, 1 - (1 - p) / (1 - a)); });
+        if (Math.max(...gl) > 0.45) continue;
+        const T = gl.map((g, k) => 255 * (1 - (1 - g) * (1 - N[k] / 255)));
+        const cand = [[null, N], ...[...cell.values()].map(v => [v, v])].map(([v, q]) => [v, q, (q[0] - T[0]) ** 2 + (q[1] - T[1]) ** 2 + (q[2] - T[2]) ** 2]).sort((a, b) => a[2] - b[2]);
+        let pick = cand[0];
+        if (cand[1]) { const a = cand[0][1], b = cand[1][1], d = [0, 1, 2].map(k => b[k] - a[k]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+          const t = L2 ? Math.max(0, Math.min(1, ((T[0] - a[0]) * d[0] + (T[1] - a[1]) * d[1] + (T[2] - a[2]) * d[2]) / L2)) : 0;
+          if (t * 16 > BY[(y & 3) * 4 + (x & 3)] + 0.5) pick = cand[1]; }
+        if (pick[0] == null) rest.data[o + 3] = 0; else { rest.data[o] = pick[0][0]; rest.data[o + 1] = pick[0][1]; rest.data[o + 2] = pick[0][2]; rest.data[o + 3] = 255; }
+      }
+    }
+  }
+}
 // reduceTiles: when a layer's tiles do not fit its VRAM slots, the most alike tiles are merged (a cell drawn with the
 // nearest other tile, flipped if that is nearer) until fits(cols) is true; the unused tiles are then dropped.
 // Lossy, so it is only used where the budget demands it (BG3's 2bpp clouds and stars). Returns the merges made, or −1
@@ -81,4 +146,4 @@ function reduceTiles(lay, fits, bpp, maxE) {
   lay.tiles = ts; lay.tpal = tpal;
   return merges;
 }
-module.exports = { readImg, pix, cutLayer, splitSky, reduceTiles, ART };
+module.exports = { readImg, pix, cutLayer, splitSky, smoothSky, reblendSky, reduceTiles, ART };
