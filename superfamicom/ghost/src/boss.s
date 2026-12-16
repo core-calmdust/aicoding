@@ -494,7 +494,7 @@ BossStart:
 : lda bo_k
   asl
   tax
-  lda f:B_HP-2,x
+  jsl BossHpL                ; (by the mode: mode.s)
   sta bo_hp
   sta bo_max
   jsr EnBoss                 ; (the tiles past the ghosts' pool are the boss's now)
@@ -930,12 +930,26 @@ RingStep:
   beq @wind
   ldx #125-26
   ldy bq2
-  beq :+
-  ldx #92-26
-: stx t0
+  bne @w92
+  pha                        ; (EASY: the 2nd throw only when fast)
+  lda f:d_hard
+  beq @w0
+  pla
+  bra @wc
+@w0: pla
+  bra @n3
+@w92: ldx #92-26
+@wc: stx t0
   cmp t0
   beq @wind
+@n3:
   ldy bq2
+  beq @nw
+  pha
+  lda f:d_hard
+  tay
+  pla
+  cpy #0
   beq @nw
   cmp #145-26
   bne @nw
@@ -960,14 +974,8 @@ RingStep:
   bne :+
   jsr RingThrow
 : ; the popcorn waits in the cape (from t 165, 128 when fast) until a long run of whole rail is ahead
-  lda bo_t
-  ldx #165
-  ldy bq2
-  beq :+
-  ldx #128
-: stx t0
-  cmp t0
-  bne :+
+  jsr RingPendAt
+  bcc :+
   lda #1
   sta bo_pend
   jsr PathStart
@@ -1017,7 +1025,7 @@ RingStep:
   jmp @dark
 : lda bo_hp
   sec
-  sbc #16
+  sbc f:EZ+EZ_H12           ; (EASY × 1.2)
   sta bo_hp
   lda #4
   sta bo_hit
@@ -1053,6 +1061,9 @@ RingStep:
   lda bq2
   beq :+
   ldx #64
+: lda f:d_hard
+  bne :+
+  ldx #110                   ; (EASY: a longer look at his face)
 : txa
   cmp bo_t
   bcs :+
@@ -1233,7 +1244,7 @@ ClockStep:
   bcc @dark
   lda bo_hp
   sec
-  sbc #16
+  sbc f:EZ+EZ_H14           ; (EASY × 1.4)
   sta bo_hp
   lda #4
   sta bo_hit
@@ -1287,9 +1298,10 @@ ClockStep:
   sta bo_st
   stz bo_t
   stz ck_cogt
-  lda #2
+  lda bq2                    ; (EASY: 2 always)
+  and f:d_hard
   clc
-  adc bq2
+  adc #2
   sta ck_cog
   SFX SFX_HAT
 @r: rts
@@ -1554,6 +1566,39 @@ MulUB:
   and #$FF
   rts
 
+; CkCapBar: a cog's light (A) as the bar's 0-6 (EASY: × 2, its need is 3)
+CkCapBar:
+  .a16
+  pha
+  lda f:d_hard
+  bne :+
+  pla
+  asl
+  rts
+: pla
+  rts
+
+; RingPendAt: carry set on the frame the popcorn starts to wait (t 165; 128 when fast; EASY 120 and only every 2nd
+; round of tricks unless fast)
+RingPendAt:
+  .a16
+  ldx #128
+  lda bq2
+  bne @at
+  ldx #165
+  lda f:d_hard
+  bne @at
+  lda bo_cyc
+  lsr
+  bcc @no
+  ldx #120
+@at: cpx bo_t
+  bne @no
+  sec
+  rts
+@no: clc
+  rts
+
 ; RingThrow: two balls (three when fast or after the first throw), each timed to come down while the cart is on whole
 ; rail (ringFlight), the first on its front, the others 48 and 92 px further ahead
 RingThrow:
@@ -1561,6 +1606,12 @@ RingThrow:
   lda #2
   ldx bq2
   bne :+
+  pha                        ; (EASY: 2 until he is fast)
+  lda f:d_hard
+  tax
+  pla
+  cpx #0
+  beq :++
   ldx bo_nth
   beq :++
 : lda #3
@@ -2218,6 +2269,12 @@ RingPops:
   lda #4
   ldx bq2
   beq :+
+  pha
+  lda f:d_hard
+  tax
+  pla
+  cpx #0
+  beq :+
   inc a
 : sta bq3                    ; n
   lda pk_id
@@ -2444,7 +2501,7 @@ ShotsStep:
   bcc @cdk
   inc sh_cap,x
   lda sh_cap,x
-  cmp #6
+  cmp f:EZ+EZ_COG            ; (EASY 3)
   bcc @cdk
   stz sh_k,x
   SFX SFX_FIZZ
@@ -2603,7 +2660,7 @@ ShotsStep:
   bcc @dk
   inc sh_cap,x
   lda sh_cap,x
-  cmp #8
+  cmp f:EZ+EZ_BALL           ; (EASY 3)
   bcc @dk
   stz sh_k,x
   SFX SFX_FIZZ
@@ -4562,6 +4619,7 @@ ShotsDraw:
   sta bo_oy
   lda sh_cap,x
   beq :+
+  jsr CkCapBar
   clc
   adc #CK_CB
   jsr BossPose

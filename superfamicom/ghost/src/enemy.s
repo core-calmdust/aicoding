@@ -103,6 +103,15 @@ GxLoad:
   asl
   sec
   sbc t0                     ; × 14
+  pha
+  lda f:gm
+  cmp #GM_ARCADE
+  bne :+
+  pla
+  clc
+  adc #16*14                 ; (ARCADE: the order with its peekaboo, pack.js)
+  pha
+: pla
   sta f:gl_o
   tax
   lda #0
@@ -620,7 +629,8 @@ EnSpawn:
   jsr WvA
   bne :+
   lda #115
-: sta g_vy,x
+: jsl SpMulL                 ; (× spd(): mode.s)
+  sta g_vy,x
   rtl
 @frm:
   cmp #GK_FRAME
@@ -914,7 +924,11 @@ EnMove:
   sbc #18
   sta bq1                    ; dy
   jsr Norm                   ; bq2, bq3 = 141 × (dx, dy) / d
+  lda bq3
+  jsl SpMulL                 ; (× spd(): mode.s)
+  sta bq3
   lda bq2
+  jsl SpMulL
   sec
   sbc #26
   jsr EAddX
@@ -938,7 +952,7 @@ EnMove:
   sta g_x,x
   lda g_y,x
   clc
-  adc #70
+  adc f:SV+SV_BALD
   sta g_y,x
   lda g_x,x
   sta bq8
@@ -963,7 +977,7 @@ EnMove:
 @r: clc
   rtl
 @fl: ; floating: back at 0.35, bobbing 5 (t / 22)
-  lda #90
+  lda f:SV+SV_BALF
   jsr ESubX
   lda g_ang,x
   clc
@@ -1015,7 +1029,7 @@ EnMove:
   cmp #GK_COMET
   bne @frm
   ; across the sky: 2.1 back, vy down; gone past the left edge (30) or under the screen
-  lda #538
+  lda f:SV+SV_COMET
   jsr ESubX
   lda g_vy,x
   jsr BAsr2s
@@ -1059,7 +1073,7 @@ EnMove:
   lda g_ang,x
   inc a
   sta g_ang,x
-  lda #269
+  lda f:SV+SV_FRAME
   jsr ESubX
   lda g_ang,x
   cmp #80
@@ -1222,9 +1236,20 @@ FrameGo:
   stz g_ang,x
   lda g_y,x
   sta g_pn,x                 ; y0
+  lda f:SV+SV_FRAME          ; 40 × 1.05 × spd(): SV_FRAME (8.8) × 40 / 256
+  asl
+  asl
+  clc
+  adc f:SV+SV_FRAME
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr                        ; × 5 / 32
+  sta bq8
   lda g_x,x
   sec
-  sbc #42
+  sbc bq8
   sta bq8
   sta bqx
   lda g_y,x
@@ -2169,7 +2194,7 @@ HzCog:
   lda f:hz_cap,x
   inc a
   sta f:hz_cap,x
-  cmp #6
+  cmp f:EZ+EZ_COG            ; (EASY 3)
   bcc @mv
   SFX SFX_FIZZ
   lda bqy
@@ -2426,7 +2451,7 @@ HzEmber:
   lda f:hz_cap,x
   inc a
   sta f:hz_cap,x
-  cmp #3
+  cmp f:EZ+EZ_EMB            ; (EASY 2)
   bcc @mv
   SFX SFX_FIZZ
   lda bqy
@@ -2527,7 +2552,7 @@ HzHand:
   lda f:hz_cap,x
   inc a
   sta f:hz_cap,x
-  cmp #8
+  cmp f:EZ+EZ_HAND           ; (EASY 4)
   bcc @t50
   SFX SFX_FIZZ
   lda #118
@@ -2722,13 +2747,17 @@ DrCog:
   sec
   sbc #9
   jsr Scr
-  lda f:hz_cap,x             ; its light bar: round(10 × cap / 6)
+  lda f:hz_cap,x             ; its light bar: round(10 × cap / 6) (EASY: / 3)
   beq :+
   asl
   phx
   tax
+  lda f:d_hard
+  beq @ez
   lda f:COG_BAR-2,x
-  plx
+  bra @bz
+@ez: lda f:COG_BARE-2,x
+@bz: plx
   clc
   adc #GXF_COG_BAR0
   jsr GxPut
@@ -2739,6 +2768,7 @@ DrCog:
   adc #GXF_COG_COG0
   jmp GxPut
 COG_BAR: .word 2, 3, 5, 7, 8
+COG_BARE: .word 3, 7
 
 DrShell:
   .a16

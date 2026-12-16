@@ -272,14 +272,17 @@ let smallNames;
   rom.sym('TAB_HANDF', rom.put(hf)); rom.sym('TAB_HAND16', rom.put(h16)); }
 // per stage the ghost kinds to load (ghost.s GhostLoad), in this order: the boss's own (its popcorn: GK_KEEP of them),
 // then the rest by their last wave, latest first (they go into the first rows, which stay the ghosts' when a boss
-// takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF)
-{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(16 * 14, 0xFF);
+// takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF); then the same for ARCADE (mode.s), the peekaboo
+// added last where the stage has none
+{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(32 * 14, 0xFF);
   for (let s = 0; s < 16; s++) {
     const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json'))), last = {};
     for (const w of st.waves) { const k = KM[w[1]]; last[k] = Math.max(last[k] == null ? -1e9 : last[k], w[0]); }
     const keep = st.boss && KEEP[st.boss] != null && last[KM[KEEP[st.boss]]] != null ? [KM[KEEP[st.boss]]] : [];
     const rest = Object.keys(last).map(Number).filter(k => !keep.includes(k)).sort((a, b) => last[b] - last[a]);
     ord[s * 14] = keep.length; keep.concat(rest).forEach((k, i) => ord[s * 14 + 1 + i] = k);
+    const arc = keep.concat(rest); if (!arc.includes(KM.peek)) arc.push(KM.peek);
+    ord[(16 + s) * 14] = keep.length; arc.forEach((k, i) => ord[(16 + s) * 14 + 1 + i] = k);
   }
   rom.sym('GK_ORDER', rom.put(ord)); }
 // a firework's burst (drawShot 'shell', t 41-51): per radius step (r = 2 … 22) its 16 dots (dx, dy)
@@ -384,6 +387,8 @@ function bossText(k) {
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
 // the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
+// the menus: the mode select, the cast, BEST 10, the name entry (tools/menu.js; src/menu.s)
+{ const MN = require('./menu'); const r = MN.encode(rom); console.log('menus', JSON.stringify(r)); }
 // the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
