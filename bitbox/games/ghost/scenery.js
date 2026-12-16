@@ -832,13 +832,14 @@ function D_letter(g, x, y, ch, rot, c) {
 const FOG = { clock: '1', ferris: 'H', stars: '4', pier: '3', storm: '3', grave: '9', halls: '1', attic: '1', manor: '3' };
 function fogBand(g, x, y, it, c, room, f, seed) {
   const [r, gg, b] = BB.RGB[c || '3'], col = a => `rgba(${r},${gg},${b},${a})`, w = it.w, h = it.h, fh = Math.round(h * (room ? 0.3 : 0.36)), top = y + h - fh;
-  const a1 = room ? 0.6 : 0.62;
+  const a1 = room === 'side' ? 0.78 : room ? 0.6 : 0.62;
   let gr = g.createLinearGradient(0, top, 0, y + h); gr.addColorStop(0, col(0)); gr.addColorStop(0.55, col(a1 * 0.6)); gr.addColorStop(1, col(a1));
   g.fillStyle = gr; const ed = 34, ga = g.globalAlpha;                                // feathered at both ends, so the bank has no edge
   for (let sx = -ed; sx < w + ed; sx += 2) { const e = Math.min(1, (sx + ed) / (ed * 2), (w + ed - sx) / (ed * 2)); g.globalAlpha = ga * e * e * (3 - 2 * e); g.fillRect(x + sx, top, 2, fh); }
   g.globalAlpha = ga;
   for (let k = 0; k < Math.ceil(w / 26) + 1; k++) { const px = x + 6 + ((k * 26 + f * (0.12 + hsh(k, seed) * 0.1) + hsh(seed, k) * 26) % (w - 12)), py = top + fh * (0.25 + hsh(k + 3, seed) * 0.35);
     haze(g, px, py, 16 + hsh(k, seed + 5) * 12, 5 + hsh(seed + 5, k) * 4, c || '3', room ? 0.28 : 0.24); }
+  if (room === 'side') for (const [x0, d] of [[x, 1], [x + w, -1]]) { const gs = g.createLinearGradient(x0, 0, x0 + d * 26, 0); gs.addColorStop(0, col(0.85)); gs.addColorStop(1, col(0)); g.fillStyle = gs; g.fillRect(d > 0 ? x0 : x0 - 26, y, 26, h); }
 }
 
 const BAKED = {};
@@ -861,7 +862,7 @@ return {
   draw(game, g, th, layer) {
     const P = PIECES[th]; if (!P || P.layer !== layer) return;
     const f = game.S.frame;
-    P.items.forEach((it, i) => { const at = place(game, th, i); if (!at) return; if (it.under) it.under(g, at[0], at[1], f); g.drawImage(piece(th, i), at[0], at[1]); if (it.live) it.live(g, at[0], at[1], f); fogBand(g, at[0], at[1], it, FOG[th], P.layer === 'mid', f, i); });
+    P.items.forEach((it, i) => { const at = place(game, th, i); if (!at) return; if (it.under) it.under(g, at[0], at[1], f); g.drawImage(piece(th, i), at[0], at[1]); if (it.live) it.live(g, at[0], at[1], f); fogBand(g, at[0], at[1], it, FOG[th], P.layer === 'mid' && (th === 'clock' ? 'open' : 'side'), f, i); });
   },
   PIECES,
 };
