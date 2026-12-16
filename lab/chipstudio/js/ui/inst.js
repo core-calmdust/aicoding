@@ -251,7 +251,7 @@ class Panel {
     requestAnimationFrame(() => { this.drawZones(); this.drawGraph(G); });
   }
   drawSpark(cv, m, key, kind) {
-    const g = this.fit(cv), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawSpark(cv, m, key, kind)), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
     if (!m) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(2, H / 2, W - 4, 1); return; }
     const [lo, hi] = this.range(key, kind, m), n = m.v.length, sw = Math.min(4, (W - 2) / Math.max(n, 1));
     g.fillStyle = I.color;
@@ -269,14 +269,35 @@ class Panel {
     const lim = key === 'arp' ? Math.max(12, Math.ceil(a / 12) * 12) : Math.max(16, Math.ceil(a / 16) * 16);
     return [-lim, lim];
   }
-  fit(cv) { const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const w = Math.max(50, Math.round(r.width)), hh = Math.max(20, Math.round(r.height)); if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
+  /* a canvas's backing store at its size on screen × the device pixel ratio. [12-16 こあ「拡大縮小とかしてたらバグりました」]
+     `re` redraws it: a canvas drawn while its box was still laid out small (or before a browser zoom, which changes the
+     ratio) is drawn again whenever its size on screen or the ratio changes (one ResizeObserver, a resolution query) */
+  fit(cv, re) {
+    const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const mw = Math.round(r.width), mh = Math.round(r.height), w = Math.max(8, mw), hh = Math.max(4, mh);
+    if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; cv._d = d; cv._m = mw + 'x' + mh;
+    if (re) { cv._re = re; if (!cv._ro) { cv._ro = true; this.watch(cv); } }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
+  }
+  watch(cv) {
+    const stale = c => { if (!c.isConnected || !c._re) return false; const r = c.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) !== c._m || (devicePixelRatio || 1) !== c._d; };
+    const again = list => requestAnimationFrame(() => { for (const c of list) if (stale(c)) c._re(); });
+    if (!this.ro) {
+      this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => { const l = []; for (const e of es) { if (e.target.isConnected) l.push(e.target); else this.ro.unobserve(e.target); } again(l); }) : null;
+      this.cvs = new Set();
+      const dpr = () => { const q = matchMedia('(resolution: ' + (devicePixelRatio || 1) + 'dppx)'); q.addEventListener('change', () => { for (const c of this.cvs) if (!c.isConnected) this.cvs.delete(c); again([...this.cvs]); dpr(); }, { once: true }); };
+      if (window.matchMedia) dpr();
+      addEventListener('resize', () => again([...this.cvs]));   // a browser zoom: the page's size in CSS pixels changes too
+    }
+    if (this.cvs.size > 64) for (const c of this.cvs) if (!c.isConnected) { this.cvs.delete(c); if (this.ro) this.ro.unobserve(c); }
+    this.cvs.add(cv); if (this.ro) { try { this.ro.observe(cv, { box: 'device-pixel-content-box' }); } catch (e) { this.ro.observe(cv); } }   // device pixels: a change of the ratio alone is a change too
+  }
   geo(G) {
     const L = this.layer(), m = L[G.key], n = m ? m.v.length : 0, W = G.cv._w, H = G.cv._h;
     const marks = 28, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
     return { m, n, W, H, gh, sw, marks, rng: this.range(G.key, G.kind, m) };
   }
   drawGraph(G) {
-    const g = this.fit(G.cv), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
+    const g = this.fit(G.cv, () => this.drawGraph(G)), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const [lo, hi] = rng, vy = v => 2 + (hi - v) / (hi - lo) * (gh - 4);
     // zero line / grid
@@ -495,7 +516,7 @@ class Panel {
   // a four-operator envelope: attack (AR), decay to SL (DR), the slope while held (SR), release (RR); a modulator's at
   // its depth (TL), a carrier's at full height
   drawEnv4(cv, o, isC) {
-    const g = this.fit(cv), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawEnv4(cv, o, isC)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const t = (r, k) => (r <= 0 ? 1.6 : Math.min(1.6, k * Math.pow(2, -r / 4)));   // seconds-ish, longer for slower rates
     const yTop = 5, yBot = H - 4, top = yTop + (isC ? 0 : (yBot - yTop) * Math.min(1, o.tl / 64)), ys = top + (yBot - top) * Math.min(1, o.sl / 15);
     const parts = [t(o.ar, 6) * 0.6, t(o.dr, 8), 0.7, t(o.rr * 2 + 1, 8)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -513,7 +534,7 @@ class Panel {
   }
   // an operator's envelope as a picture: attack up, decay to the sustain level, a held stretch (if sustained), release
   drawAdsr(cv, op) {
-    const g = this.fit(cv), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawAdsr(cv, op)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const tm = r => r === 0 ? 1 : 0.06 + (15 - r) / 15;   // longer for slower rates (0 = never)
     const ar = op.ar.get(), dr = op.dr.get(), sl = op.sl.get(), rr = op.rr.get(), sus = op.eg.get();
     const parts = [tm(ar) * (ar === 0 ? 1.2 : 1), tm(dr), sus ? 0.6 : 0.25, tm(rr)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -584,7 +605,7 @@ class Panel {
     return m;
   }
   drawWave(G) {
-    const g = this.fit(G.cv), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
+    const g = this.fit(G.cv, () => this.drawWave(G)), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const sw = (W - 4) / n;
     if (G.mod) {   // the modulator's steps: 0 +1 +2 +4 reset -4 -2 -1, drawn as bars from the middle, and the counter they walk
@@ -620,7 +641,7 @@ class Panel {
   }
   /* ---------- velocity zones ---------- */
   drawZones() {
-    const cv = this.zones; if (!cv) return; const g = this.fit(cv), I = this.inst(), W = cv._w, H = cv._h;
+    const cv = this.zones; if (!cv) return; const g = this.fit(cv, () => { if (this.zones === cv) this.drawZones(); }), I = this.inst(), W = cv._w, H = cv._h;
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const xv = v => 6 + v / 127 * (W - 12);
     const Ls = I.layers, nl = Ls.length;
@@ -838,7 +859,7 @@ class Panel {
     B.append(m);
   }
   drawTaps(cv, E, t16) {
-    const g = this.fit(cv), W = cv._w, H = cv._h, acc = getComputedStyle(this.fxBox).getPropertyValue('--acc').trim() || '#5ee0c0';
+    const g = this.fit(cv, () => this.drawTaps(cv, E, t16)), W = cv._w, H = cv._h, acc = getComputedStyle(this.fxBox).getPropertyValue('--acc').trim() || '#5ee0c0';
     g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
     const span = Math.max((E.delay || 1) * ((E.taps || 1) + 1), t16 * 8), x = t => 6 + t / span * (W - 12), fade = (E.fade != null ? E.fade : 45) / 100;
     g.fillStyle = 'rgba(255,255,255,.07)'; for (let t = 0; t <= span; t += t16 * 4) g.fillRect(Math.round(x(t)), 0, 1, H);
