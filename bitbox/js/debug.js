@@ -117,7 +117,7 @@ function post(g) {
     if (!on || held[key] == null || v > held[key]) held[key] = v;   // (the most it has been while on: a 1UP raises it)
     else if (v < held[key]) o[last] = held[key];
   }
-  if (d.cheat) { try { d.cheat.call(g, S, SET); } catch (e) {} }   // (a game's own way: SKY PINBALL's balls)
+  if (d.cheat) { try { d.cheat.call(g, S, SET); } catch (e) {} }   // (a game's own way)
   if (invObj) { const o = invOf(g, d, S); if (o === invObj && o.inv <= 2) o.inv = Math.max(0, invWas - 1); invObj = null; }
 }
 
