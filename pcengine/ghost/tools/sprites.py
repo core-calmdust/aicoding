@@ -41,9 +41,9 @@ for nm in names:
             if (a >= 0).any(): cells.append((nm, cx, cy, a))
 sets = [frozenset(int(v) for v in np.unique(a[a >= 0])) for (_, _, _, a) in cells]
 g1 = [i for i, c in enumerate(cells) if c[0] not in UI]; g2 = [i for i, c in enumerate(cells) if c[0] in UI]
-pals1, ch1 = assign_palettes([sets[i] for i in g1], 15, 7)
+pals1, ch1 = assign_palettes([sets[i] for i in g1], 15, 8)
 NSIGN = 3                     # the bulb sign's palettes (tools/sign.py): lit, dim, hot
-pals2, ch2 = assign_palettes([sets[i] for i in g2], 15, 16 - len(pals1) - NSIGN)
+pals2, ch2 = assign_palettes([sets[i] for i in g2], 15, 15 - len(pals1) - NSIGN)   # (15: the words and sparks, SPAL_TEXT)
 choice = [0] * len(cells)
 for j, i in enumerate(g1): choice[i] = ch1[j]
 for j, i in enumerate(g2): choice[i] = len(pals1) + NSIGN + ch2[j]
