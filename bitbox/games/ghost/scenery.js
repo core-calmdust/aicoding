@@ -105,10 +105,7 @@ const PIECES = {
       for (const cx of [25, 89]) { R(g, cx, 22, 6, 44, '1'); R(g, cx + 1, 22, 4, 44, 'F'); R(g, cx + 1, 22, 1, 44, 'm'); R(g, cx, 21, 6, 2, 'n'); R(g, cx, 64, 6, 2, 'n'); }
       R(g, 34, 24, 52, 40, '1'); R(g, 35, 25, 50, 38, 'F');
       for (const [sx, sy] of [[37, 27], [77, 27], [37, 55], [77, 55]]) { disc(g, sx + 3, sy + 3, 3, 'n'); R(g, sx + 2, sy + 2, 1, 1, 'm'); }
-      disc(g, 60, 44, 19, '1'); disc(g, 60, 44, 18, 'n'); disc(g, 60, 44, 16, 'E'); disc(g, 58, 42, 12, 'D');
-      for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6; R(g, 60 + Math.round(Math.cos(t) * 13), 44 + Math.round(Math.sin(t) * 13), i % 3 ? 1 : 2, i % 3 ? 1 : 2, '1'); }
-      disc(g, 60, 52, 4, 'E'); R(g, 60, 49, 1, 3, '9');                                     // the seconds dial
-      line(g, 60, 44, 53, 35, '1', 2); line(g, 60, 44, 71, 47, '1'); disc(g, 60, 44, 2, 'F');
+      H.clockFace(g, 60, 44, 19, [10, 8], { bez: 0.84, sec: 40 });   // (smooth: こあ 2026-12-16「時計を綺麗に」)
       // the pediment: two scrolls, a plinth between with the finial, cornice under
       R(g, 18, 16, 84, 6, '1'); R(g, 19, 17, 82, 3, 'd'); R(g, 19, 20, 82, 1, 'f');
       for (const sg of [-1, 1]) { poly(g, [[60 + sg * 42, 17], [60 + sg * 42, 9], [60 + sg * 30, 3], [60 + sg * 12, 8], [60 + sg * 10, 17]], '1'); poly(g, [[60 + sg * 40, 16], [60 + sg * 40, 10], [60 + sg * 30, 5], [60 + sg * 14, 9], [60 + sg * 12, 16]], sg < 0 ? 'd' : 'e'); disc(g, 60 + sg * 17, 9, 3, '1'); disc(g, 60 + sg * 17, 9, 2, sg < 0 ? 'd' : 'e'); }
@@ -170,11 +167,19 @@ const PIECES = {
       gear(g, 150, 128, 26, 30, 0.1, 'F', 'n'); gear(g, 114, 70, 18, 22, 0.35, 'F', 'n'); gear(g, 126, 92, 8, 10, 0.2, '9', '8');
       R(g, 100, 68, 60, 4, '1'); R(g, 100, 69, 60, 2, '9'); R(g, 146, 126, 54, 4, '1'); R(g, 146, 127, 54, 2, '9');
       disc(g, 30, 34, 9, '1'); disc(g, 30, 34, 8, '9'); disc(g, 30, 34, 3, '8'); line(g, 22, 36, 32, 100, 'f', 2); line(g, 38, 36, 48, 100, 'e', 2);
-      disc(g, 66, 108, 46, '1'); disc(g, 66, 108, 44, '9'); disc(g, 62, 104, 38, '8'); disc(g, 66, 108, 32, '9');
-      for (let i = 0; i < 28; i++) { const t = i * Math.PI / 14; R(g, 66 + Math.round(Math.cos(t) * 40), 108 + Math.round(Math.sin(t) * 40), 1, 1, '1'); R(g, 66 + Math.round(Math.cos(t) * 40) - 1, 108 + Math.round(Math.sin(t) * 40) - 1, 1, 1, 'E'); }
-      disc(g, 66, 108, 22, '1'); disc(g, 66, 108, 21, '0');
-      for (let t = 0; t < 30; t += 0.05) { const r = 4 + t * 0.6; if (r > 20) break; R(g, 66 + Math.cos(t) * r, 108 + Math.sin(t) * r, 1, 1, Math.cos(t + 0.8) > 0 ? 'n' : 'F'); }
-      disc(g, 66, 108, 4, '1'); disc(g, 66, 108, 3, '8');
+      { // the master barrel, drawn smooth (AA): a riveted iron drum lit from the upper left, its hatch open on the coiled
+        // mainspring (a brass spiral catching the light), the arbor at the middle
+        const X = 66, Y = 108, TAU = Math.PI * 2, C = n => H.PAL[n], rg = (a, b) => 'rgba(' + BB.RGB[a] + ',' + b + ')'; g.save(); g.imageSmoothingEnabled = true;
+        g.fillStyle = C('0'); g.beginPath(); g.arc(X, Y, 47, 0, TAU); g.fill();
+        let gr = g.createRadialGradient(X - 16, Y - 18, 4, X, Y, 46); gr.addColorStop(0, C('E')); gr.addColorStop(0.35, C('8')); gr.addColorStop(0.8, C('9')); gr.addColorStop(1, C('1'));
+        g.fillStyle = gr; g.beginPath(); g.arc(X, Y, 45.5, 0, TAU); g.fill();
+        g.strokeStyle = C('1'); g.lineWidth = 1.2; for (const r0 of [40, 31]) { g.beginPath(); g.arc(X, Y, r0, 0, TAU); g.stroke(); }
+        for (let i = 0; i < 28; i++) { const t = i / 28 * TAU, rx = X + Math.cos(t) * 43, ry = Y + Math.sin(t) * 43, lit = Math.cos(t + 2.3) > 0; g.fillStyle = C('1'); g.beginPath(); g.arc(rx + 0.4, ry + 0.4, 1.3, 0, TAU); g.fill(); g.fillStyle = lit ? C('D') : C('8'); g.beginPath(); g.arc(rx - 0.2, ry - 0.2, 0.9, 0, TAU); g.fill(); }
+        gr = g.createRadialGradient(X, Y, 2, X, Y, 23); gr.addColorStop(0, C('1')); gr.addColorStop(1, C('0')); g.fillStyle = C('1'); g.beginPath(); g.arc(X, Y, 23.5, 0, TAU); g.fill(); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, 22, 0, TAU); g.fill();
+        g.lineCap = 'round'; for (const [c, w, dx] of [['e', 2.2, 0.6], ['n', 1.3, 0], ['l', 0.5, -0.4]]) { g.strokeStyle = C(c); g.lineWidth = w; g.beginPath(); for (let t = 0; t < 34; t += 0.08) { const r = 4 + t * 0.52; if (r > 20.5) break; g.lineTo(X + dx + Math.cos(t) * r, Y + dx + Math.sin(t) * r); } g.stroke(); }
+        g.fillStyle = rg('l', 0.25); g.beginPath(); g.arc(X - 4, Y - 6, 12, 0, TAU); g.fill();
+        gr = g.createRadialGradient(X - 1, Y - 1, 0.5, X, Y, 5); gr.addColorStop(0, C('D')); gr.addColorStop(1, C('9')); g.fillStyle = C('1'); g.beginPath(); g.arc(X, Y, 5, 0, TAU); g.fill(); g.fillStyle = gr; g.beginPath(); g.arc(X, Y, 4, 0, TAU); g.fill();
+        g.restore(); }
       poly(g, [[88, 92], [102, 84], [106, 88], [92, 98]], '1'); poly(g, [[90, 92], [102, 86], [104, 88], [92, 96]], '8');
       R(g, 18, 148, 96, 14, '1'); R(g, 19, 149, 94, 12, '9'); R(g, 19, 149, 94, 1, '8');
       R(g, 0, 160, 200, 10, '1'); for (let x = 0; x < 200; x += 16) { R(g, x + 1, 161, 14, 9, 'f'); R(g, x + 1, 161, 14, 1, 'e'); }
