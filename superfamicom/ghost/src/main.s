@@ -24,3 +24,4 @@
 .include "card.s"
 .include "tally.s"
 .include "scene.s"
+.include "boss.s"

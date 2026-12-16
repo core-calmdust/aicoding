@@ -229,3 +229,21 @@ nearly full).
 box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box, cartridge shell (portal.js draws the MD
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
+
+## 14. Bosses (in progress)
+
+Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
+(KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
+lives the browser slides everything back 2 laps when the cart passes bossX + 3 lap (shiftWorld), and once it is dead
+skips ahead to the last lap (bossDie). 2·lap is a multiple of 8 on all four.
+
+- The loop on SFC: the layers keep scrolling continuously. A per-layer offset (added to the scroll, taken off the source
+  column) absorbs the jump: the world by exactly 2·lap (its laps are copies), the cyclic layers by anything (their
+  picture repeats), a long mid strip by a whole number of its 640 px cycle. Objects shift by −2·lap with the camera.
+- The art: the bosses are too big and too animated for resident OBJ tiles (MR. MIDNIGHT without his aura: ~155 8×8
+  cells, of which the cape's hem and tail change every frame). Each boss is captured from the browser's own draw at
+  quantised states (the flutter on a fixed loop of phases, the face states, the hat raised …), cut into 16×16 pieces on
+  a grid fixed to the boss, de-duplicated; parts that move as a whole (the hat, the juggling balls, shots) are separate
+  sprites. At run time a pose is a list of (cell, piece); a piece cache in OBJ VRAM (the ghost pool's spare double rows
+  and 390-511) loads missing pieces within the NMI budget, showing the previous piece of a cell until its new one is in.
+  The dark aura (a canvas haze) is left out: the colour math is the flashlight's.

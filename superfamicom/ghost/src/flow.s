@@ -164,6 +164,7 @@ StageBegin:
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
+  jsl BossLoad
   jsl HudInit
   ldx #0
 @gg: stz got_g,x
@@ -209,6 +210,7 @@ SpawnAt:
   jsl ThingsClear
   lda cpi
   jsl CartSpawn
+  jsl BossRespawn
   ; ghosts gone; the waves from cp + 260 on
   ldx #0
 @g: stz g_st,x
@@ -275,7 +277,29 @@ StepPlay:
   and #PAD_LIGHT
   beq :+
   stz chain                  ; a new press of the light starts a new chain
-: jsl CartStep
+:
+.ifdef AUTOJUMP
+  ldx c_rail                 ; (a test build: jump AUTOJUMP px before a broken rail's end, held while in the air)
+  cpx #$FFFF
+  bne :+
+  lda #PAD_JUMP
+  tsb in_bits
+  bra :++
+:
+  lda rails+9,x
+  and #$FF
+  bne :+
+  lda rails+2,x
+  sec
+  sbc c_x+1
+  cmp #AUTOJUMP
+  bcs :+
+  lda #PAD_JUMP
+  tsb in_bits
+  tsb in_new
+:
+.endif
+  jsl CartStep
   jsr CartFx
   lda c_inv
   beq :+
@@ -286,6 +310,7 @@ StepPlay:
   jsr ItemStep
   jsl WaveStep
   jsl CamStep
+  jsl BossStep
   jsl GhostStep
   lda hit_flag
   beq :+
@@ -622,6 +647,7 @@ StepCont:
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
+  jsl BossLoad
   jsl HudInit
   jsr SpawnAt
   lda #M_INTRO

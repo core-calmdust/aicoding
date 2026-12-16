@@ -163,7 +163,7 @@ for (const s of list) {
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
   { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60); n16(TKMAX[s] || 0, 62);
-  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
+  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0) | ((['ring', 'clock', 'storm', 'manor'].indexOf(st.boss) + 1) << 4), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);
