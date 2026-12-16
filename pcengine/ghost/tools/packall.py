@@ -63,7 +63,7 @@ for name, r, n in named: h += [f'#define D_{name.upper()}_BANK {r.b}', f'#define
 
 WORLDS = list(range(16)) + [22]
 def world_of(n): return n if n < 16 else (16 if n == 22 else 0)
-NPC = 3
+NPC = 5
 
 def put_world(S, w):
     m = json.load(open(f'{B}/w{w}.info.json'))

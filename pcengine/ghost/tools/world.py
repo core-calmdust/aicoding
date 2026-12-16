@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pcetile import q9, vce, assign_palettes, planar
-import station, scenery
+import station, scenery, rides
 from palettize import palettize
 
 B = os.path.join(os.path.dirname(__file__), '../build')
@@ -142,6 +142,8 @@ def convert(n):
         s_ = Image.new('RGBA', (640, WH)); s_.alpha_composite(im, (0, dy)); return np.array(s_).astype(np.float64)
     pcs = scenery.patches(n, img, back, lambda y, x: pats[y][x & 3], strip(far, -14 - round(c * 0.15) + c),
                           strip(mid, -12 - round(c * 0.35) + c), c, H)
+    # the rides far off (tools/rides.py): patches too, before the pieces
+    pcs = rides.patches(n, img, back, strip(mid, -12 - round(c * 0.35) + c), c, pcs) + pcs
     # the track's colours (entries kept in every palette, from 15 down; one entry for colours that are the same)
     # (six entries even when two colours are the same, so the ROM draws every stage's track with the same entries:
     #  posts 15 and 14, rails 13 12 11, ties 10)
