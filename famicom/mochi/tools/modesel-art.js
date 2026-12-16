@@ -75,7 +75,7 @@ const hint = nud => draw(() => SL.hint(W / 2, HINT_Y, 'E', nud << 4, 'A / START 
    the seal's square (its stars are sprites) ---- */
 const MODES = [
   // (the continues are under the window now, not on the plaques: こあ2 2026-12-15, ARCADE has NORMAL's)
-  { name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: '5 LIVES, 1 ROUND', lv: 1 },
+  { name: 'EASY', ic: 'heart', l1: 'GENTLE YOKAI', l2: 'ONE ROUND ONLY', lv: 1 },
   { name: 'NORMAL', ic: 'heart', l1: 'THE FULL GAME', l2: 'ROUNDS GET FASTER', lv: 2 },
   { name: 'ARCADE', ic: 'skull', l1: '+ KASA-OBAKE', l2: 'FOR EXPERTS', lv: 3 },
   { name: 'TUTORIAL', ic: 'book', l1: 'LEARN BY PLAYING', l2: '10 SHORT LESSONS', lv: 0 }];
