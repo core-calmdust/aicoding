@@ -280,6 +280,7 @@ function chordSample(sym, sr) {
   for (let i = 0; i < n; i++) x[i] = x[i] / pk * 0.95;
   return x;
 }
+CS.demoChordSample = chordSample;
 function petalEngine() {
   const F = {
     glass: fm(4, 3, [op(31, 16, 9, 9, 8, 32, 2, 0, 2), op(31, 13, 7, 9, 6, 5, 1, 1, 2), op(31, 18, 10, 9, 9, 42, 1, 0, 2), op(31, 14, 8, 9, 6, 14, 2, -1, 2)]),

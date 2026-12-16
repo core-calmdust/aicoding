@@ -162,7 +162,7 @@ for (const hw of ['gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes', 'x68k'
     q.declick = false;   // (the VGM holds the chips' own output: compared without the declick)
     const r = new CS.Renderer(44100, 1024); r.setProject(q); r.setStage(CS.HW[hw].stages[0]); const [Lr, Rr] = r.renderSong2(CS.compile(q, qs), P.L.length / 44100);
     // (a noise's crossings, its shift register's phase against whole-sample writes, are allowed more: its level must match)
-    const e = Math.max(env(P.L, Lr), env(P.R, Rr)), lim = CS.chan(id).kind === 'noise' ? 0.15 : 0.06;
+    const e = Math.max(env(P.L, Lr), env(P.R, Rr)), lim = CS.chan(id).kind === 'noise' || CS.chan(id).pcm === 'p' ? 0.15 : 0.06;   // (the X68K's PCM: the file's writes start a sample on a byte's boundary, the ADPCM then quantises its own way)
     errs.push(id + ' ' + e.toFixed(3) + (loop >= 0 && id === H.ids[0] ? ' (loop ' + P.loops + '×)' : '')); if (e >= lim) errs.bad = true;
   }
   ok(!errs.bad, 'each channel played back like the renderer (level / crossings error): ' + errs.join(', '));

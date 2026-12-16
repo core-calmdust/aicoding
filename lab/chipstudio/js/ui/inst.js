@@ -469,6 +469,8 @@ class Panel {
     r0.append(this.knob({ cls: 'h', label: 'LFO', title: T('fm4Lfo'), min: 0, max: 8, val: F.lfo, def: 0, fmt: v => (v ? LFO[v] + 'Hz' : 'OFF'), set: v => { F.lfo = v; } }));
     r0.append(this.knob({ cls: 'h', label: 'PMS', title: T('fm4Pms'), min: 0, max: 7, val: F.pms, def: 0, set: v => { F.pms = v; } }));
     r0.append(this.knob({ cls: 'h', label: 'AMS', title: T('fm4Ams'), min: 0, max: 3, val: F.ams, def: 0, set: v => { F.ams = v; } }));
+    // the OPM's noise (the X68K): channel 8's OP4 as noise, 0 off, 1-32 its rate
+    if (CS.hwOf(this.proj()) === 'x68k' || (CS.isMulti(this.proj()) && CS.unitsOf(this.proj()).some(u => u.hw === 'x68k'))) r0.append(this.knob({ cls: 'h', label: 'NOISE', title: T('fm4Noise'), min: 0, max: 32, val: F.ne || 0, def: 0, fmt: v => (v ? String(v) : 'OFF'), set: v => { if (v) F.ne = v; else delete F.ne; } }));
     m.append(r0);
     const wrap = h('div', 'ops ops4');
     F.ops.forEach((o, k) => {
