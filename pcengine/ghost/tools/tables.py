@@ -16,14 +16,14 @@ open(os.path.join(B, 'tab.h'), 'w').write('\n'.join(o) + '\n')
 open(os.path.join(B, 'cot.inc'), 'w').write(','.join(str(min(65535, round(256 / math.tan(i / 1024 * 2 * math.pi)))) if i else '65535' for i in range(257)) + '\n')
 open(os.path.join(B, 'sqr.inc'), 'w').write(','.join(str(i * i) for i in range(256)) + '\n')
 open(os.path.join(B, 'sqt.inc'), 'w').write(','.join(str(min(255, round(math.sqrt(i * 128 + 64)))) for i in range(177)) + '\n')
-# the flashlight's lit channels (beam2.c): [warm][dip?][level][B R G][c] = c + (7 - c) · L / 7 · α (screen), α .30 / .55,
+# the flashlight's lit channels (beam2.c): [warm][dip?][level][B R G][c] = c + (7 - c) · L / 7 · α (screen), α .31 / .62 (the browser: body ~.4, hotspot .66),
 # × 14/16 in a dip; the light 'l' / 'D' (a weak cell: 'n' / 'm') as B R G of 0..7
 LT = {0: [(4, 7, 7), (7, 7, 7)], 1: [(1, 7, 4), (2, 7, 6)]}
 bl = []
 for warm in (0, 1):
     for dip in (0, 1):
         m = 14 if dip else 16
-        for lv, a in ((0, 5), (1, 9)):
+        for lv, a in ((0, 5), (1, 10)):
             a16 = (a * m + 8) >> 4
             for ch in range(3):
                 L = LT[warm][lv][ch]

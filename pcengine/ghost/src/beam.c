@@ -43,32 +43,24 @@ static s16 edge(s16 dy, s16 ph) {   /* in px · 4 */
 #define CB 8
 extern s16 bc_e1, bc_e2, bc_s1, bc_s2, bc_x1, bc_x2, br_dy, br_lxr; extern u8 bc_f, bc_r, bc_ov, br_n; extern u16 bc_r2;
 extern u8 *br_pa, *br_pb; void beam_rows(void);
+extern u8 bd_ca, bd_cb, bd_o[4], bd_nn[4], bd_ncr, bd_ncr2, bd_n, bd_c[64], bd_l[64]; void beam_diff(void);
+extern u16 ba_adr, ba_t0; extern u8 ba_wb, ba_k0, ba_allsky, ba_sb, ba_sm, ba_roff, ba_p1, ba_p2; void beam_apply(void);
 
-/* the light's tile on BAT (r, c) for level lv (0 = none), from what is there now (e) */
-static u16 lit_entry(u16 e, s16 c, u8 r, u8 lv) {
-  u8 P = bm_pals, p = (u8)(e >> 12);
-  u16 base;
-  if (p == LPAL) {   /* a sky tile the light had: the column's own slot (or the blank tile above the slots) */
-    if (r < bg_rtop) base = 0x00FF;
-    else { u8 s = (u8)(c - colL) + slL; if (s >= NCOL) s -= NCOL; base = colbase[s] + r - bg_rtop; }
-  } else {
-    while (p >= P) p -= P;
-    base = (e & 0x0FFF) | ((u16)p << 12);
-  }
-  if (!lv) return base;
-  u8 sky = r < bg_rtop;
-  if (!sky) { u8 s = (u8)(c - colL) + slL; if (s >= NCOL) s -= NCOL; sky = (bg_sky[s][r >> 3] & SKYBIT[r & 7]) != 0; }
-  if (sky) return ((u16)LPAL << 12) | (bm_tile0 + lv - 1);
-  return (base & 0x0FFF) | ((u16)(p + P * lv) << 12);
-}
-static u16 bat_read(u16 a) { vreg(1, a); vsel(2); u8 lo = VDC_LO; u8 hi = VDC_HI; return lo | ((u16)hi << 8); }
-static void bat_write(u16 a, u16 v) { vaddr(a); vw(v); }
+/* (the tiles themselves: beamr.s beam_apply) */
 
 
+static void beam_cone(void); static void beam_tiles(void);
 void beam_step(void) {
   far(13, beam_pal_step);
-  if (frame & 1) return;   /* (at 30 Hz: the HUD's work takes the other frames) */
-  /* this frame's cone */
+  /* at 30 Hz, in two halves: the cone on even frames, its tiles on odd ones (the HUD's work is on odd frames too,
+     the background's columns on any) */
+  static u8 ph;
+  if (spent() > (ph ? 52 : 44)) return;   /* (no time this frame: the light waits a frame) */
+  if (!ph) beam_cone(); else beam_tiles();
+  ph ^= 1;
+}
+
+static void beam_cone(void) {
   n_r0 = n_r1 = 0;
   u8 on = beam_on && S.mode == M_PLAY && !(S.bat < (15 << 8) && frame % 7 < 2);
   if (on && bm_pals) {
@@ -76,8 +68,8 @@ void beam_step(void) {
     n_base = (s16)(PX(cam_x) + XOFF) >> 3;
     s16 a = S.aim >> 6;                                     /* 1/4 byte-turns */
     s16 h = (s16)(beam_half >> 6);
-    s16 hk[2] = { (s16)((h * 37) >> 5), (s16)((h * 22) >> 5) };   /* the rim ×1.15, the core ×0.7 */
-    s16 Rk[2] = { (s16)((beam_len * 34) >> 5), (s16)((beam_len * 23) >> 5) };   /* ×1.05, ×0.72 */
+    s16 hk[2] = { (s16)((h * 35) >> 5), (s16)((h * 18) >> 5) };   /* tile centres inside: the body ×1.1, the hotspot ×0.55 */
+    s16 Rk[2] = { (s16)((beam_len * 34) >> 5), (s16)((beam_len * 26) >> 5) };   /* ×1.05, ×0.8 */
     /* the rows the rim can reach: from the lamp to its edges' far ends */
     s16 ya = (s16)((sin8((u8)((a - hk[0]) >> 2)) * Rk[0]) >> 8), yb = (s16)((sin8((u8)((a + hk[0] + 3) >> 2)) * Rk[0]) >> 8);
     if (ya > 0) ya = 0; if (yb < 0) yb = 0;
@@ -93,7 +85,7 @@ void beam_step(void) {
         bc_e1 = edge(dy0, p1); bc_e2 = edge(dy0, p2); bc_s1 = edge(8, p1); bc_s2 = edge(8, p2);
         bc_x1 = (bc_s1 < 0 ? -bc_s1 : bc_s1) >> 1; bc_x2 = (bc_s2 < 0 ? -bc_s2 : bc_s2) >> 1;
         bc_f = (p1 > 0 ? 1 : 0) | (p1 < 0 ? 2 : 0) | (p2 > 0 ? 4 : 0) | (p2 < 0 ? 8 : 0);
-        bc_r = (u8)Rk[k]; bc_r2 = mulu8(bc_r, bc_r); bc_ov = !k;
+        bc_r = (u8)Rk[k]; bc_r2 = mulu8(bc_r, bc_r); bc_ov = 0;
         br_dy = dy0; br_lxr = lx - (n_base << 3); br_n = n_r1 - n_r0;
         br_pa = (k ? n_a2 : n_a1) + n_r0; br_pb = (k ? n_b2 : n_b1) + n_r0;
         beam_rows();
@@ -101,7 +93,10 @@ void beam_step(void) {
       for (u8 r = n_r0; r < n_r1; r++) { if (n_a2[r] < n_a1[r]) n_a2[r] = n_a1[r]; if (n_b2[r] > n_b1[r]) n_b2[r] = n_b1[r]; }
     }
   }
-  /* the tiles whose level changed (and all of a column the background has just written again) */
+}
+
+/* the tiles whose level changed (and all of a column the background has just written again) */
+static void beam_tiles(void) {
   s16 nc = bg_newcol, nc2 = bg_newcol2; bg_newcol = bg_newcol2 = -1;
   u8 r0 = 255, r1 = 0;
   if (o_r0 < o_r1) { r0 = o_r0; r1 = o_r1; }
@@ -111,6 +106,7 @@ void beam_step(void) {
   u8 lim0 = (u8)(colL - n_base + CB), lim1 = (u8)(colR + 1 - n_base + CB);
   u8 ncr = nc < 0 || nc < n_base - CB || nc > n_base + 60 ? 255 : (u8)(nc - n_base + CB);
   u8 ncr2 = nc2 < 0 || nc2 < n_base - CB || nc2 > n_base + 60 ? 255 : (u8)(nc2 - n_base + CB);
+  ba_wb = (u8)(n_base - CB) & 63; ba_k0 = slL - lim0; ba_p1 = bm_pals; ba_p2 = bm_pals << 1; ba_t0 = bm_tile0;
   for (u8 r = r0; r < r1; r++) {
     u8 oa1 = 0, ob1 = 0, oa2 = 0, ob2 = 0, na1 = 0, nb1 = 0, na2 = 0, nb2 = 0;
     if (r >= o_r0 && r < o_r1 && o_a1[r] < o_b1[r]) { oa1 = o_a1[r] + sh; ob1 = o_b1[r] + sh; oa2 = o_a2[r] + sh; ob2 = o_b2[r] + sh; }
@@ -121,14 +117,12 @@ void beam_step(void) {
     if (hasn) { if (na1 < ca) ca = na1; if (nb1 > cb) cb = nb1; }
     if (ca < lim0) ca = lim0; if (cb > lim1) cb = lim1;
     u16 adr = (u16)r * 64;
-    for (u8 c = ca; c < cb; c++) {
-      u8 lo = c >= oa2 && c < ob2 ? 2 : c >= oa1 && c < ob1;
-      u8 ln = c >= na2 && c < nb2 ? 2 : c >= na1 && c < nb1;
-      if (lo == ln && c != ncr && c != ncr2) continue;
-      s16 wc = (s16)c - CB + n_base;
-      u16 a = adr + ((u16)wc & 63);
-      u16 e = bat_read(a), v = lit_entry(e, wc, r, ln);
-      if (v != e) bat_write(a, v);
+    bd_ca = ca; bd_cb = cb; bd_o[0] = oa1; bd_o[1] = ob1; bd_o[2] = oa2; bd_o[3] = ob2;
+    bd_nn[0] = na1; bd_nn[1] = nb1; bd_nn[2] = na2; bd_nn[3] = nb2; bd_ncr = ncr; bd_ncr2 = ncr2;
+    beam_diff();
+    if (bd_n) {
+      ba_adr = adr; ba_roff = r - bg_rtop; ba_allsky = r < bg_rtop; ba_sb = r >> 3; ba_sm = SKYBIT[r & 7];
+      beam_apply();
     }
   }
   /* this frame's spans become last frame's */

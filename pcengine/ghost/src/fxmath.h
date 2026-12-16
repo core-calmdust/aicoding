@@ -12,8 +12,9 @@ static __attribute__((unused)) u16 atan2_88(s16 dy, s16 dx) {
   u16 ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
   if (!ax && !ay) return 0;
   u16 a;
-  if (ax >= ay) { u16 r = (u16)(((u32)ay << 6) / ax); a = (u16)ATN[r] << 5; }
-  else { u16 r = (u16)(((u32)ax << 6) / ay); a = (64u << 8) - ((u16)ATN[r] << 5); }
+  while (ax > 1023 || ay > 1023) { ax >>= 1; ay >>= 1; }   /* (the ratio in 16 bits) */
+  if (ax >= ay) { u16 r = (u16)(ay << 6) / ax; a = (u16)ATN[r] << 5; }
+  else { u16 r = (u16)(ax << 6) / ay; a = (64u << 8) - ((u16)ATN[r] << 5); }
   /* a: 0 .. 64·256 in the first quadrant */
   if (dx < 0) a = (128u << 8) - a;
   if (dy < 0) a = (u16)(0 - a);
@@ -27,12 +28,13 @@ static __attribute__((unused)) u16 isqrt32(u32 v) {
   while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; }
   return (u16)r;
 }
-static __attribute__((unused)) u16 hypot16(s16 dx, s16 dy) { return isqrt32((u32)((s32)dx * dx) + (u32)((s32)dy * dy)); }
+static __attribute__((unused)) u16 hypot16(s16 dx, s16 dy) { u16 ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy; return isqrt32(mulu16(ax, ax) + mulu16(ay, ay)); }
 
 static __attribute__((unused)) u8 in_beam(s16 x, s16 y, u8 r) {
   if (!S.lit) return 0;
   s16 dx = x - lamp_x, dy = y - lamp_y;
   if (dx > 200 || dx < -200 || dy > 200 || dy < -200) return 0;
+  { s16 m = (s16)(beam_len + r); if (dx > m || dx < -m || dy > m || dy < -m) return 0; }   /* (far off: no root) */
   u16 d = hypot16(dx, dy);
   if (d > (u16)(beam_len + r)) return 0;
   if (d < (u16)(r + 2)) return 1;

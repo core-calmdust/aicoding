@@ -286,7 +286,7 @@ void bg_update(u16 camx, u16 camy) {
   else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
   if (job_step != JOB_NONE) col_step();
   /* (a fast camera: two steps, so a column is done before the next is needed) */
-  if (job_step != JOB_NONE && (u16)(camx - bg_lastx) >= 3) col_step();
+  if (job_step != JOB_NONE && ((u16)(camx - bg_lastx) >= 3 || spent() < 40)) col_step();
   bg_lastx = camx;
   set4(m4);
 }

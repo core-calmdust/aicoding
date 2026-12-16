@@ -120,6 +120,7 @@ static void items_for(u8 p) {
 static void job_step(void) {
   nit = 0; items_for(jp);
   for (u8 k = 0; k < TILES_A_FRAME; k++) {
+    if (k && spent() > 96) break;   /* (out of time: the rest next frame) */
     put_rowk(jr, jc, jc + 1, 1); jc++;
     if (jc >= jc1) { jc = jc0; if (++jr > P_R1[jp]) { jp = P_NONE; break; } }
   }
@@ -148,7 +149,7 @@ void hud_init(void) {
 void hud_step(void) {
   if (!S.tut) for (u8 i = 0; i < 5 && i + 1 < S.lives; i++) spr_put(SP_LIFE, 36 + i * 9, 0, SA_FRONT);   /* lives after 1UP */
   spr_put(SP_TICKET, 140, 232, SA_FRONT);
-  if (!(frame & 1)) return;   /* (the HUD's tiles on odd frames: the flashlight's work takes the others) */
+  if (spent() > 84) return;   /* (the HUD's tiles wait for a frame with time to spare) */
   if (jp) { job_step(); return; }
   if (S.tut) {
     if (o_tut != S.tut_i * 2 + S.tut_ok) {   /* (between the tutorial's steps: drawn at once) */

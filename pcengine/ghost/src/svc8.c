@@ -23,11 +23,12 @@ static void add_score_(u16 n, s32 x, s32 y, u8 c) {
 /* ---------------- sparks and words ---------------- */
 static void sparks_(s32 x, s32 y, u8 n, u8 c) {
   u8 a0 = (u8)(frame * 41);   /* (the browser turns by the frame number in radians) */
+  u16 st = n ? 256 / n : 0, ac = 0; u8 m3 = 0;
   for (u8 i = 0, j = 0; i < n && j < MAXFX; j++) {
     Spark *f = &fx[j]; if (f->t) continue;
-    u8 a = a0 + (u8)((u16)i * 256 / n);
-    f->x = x; f->y = y; f->vx = (s16)((cos8(a) * 333) >> 8); f->vy = (s16)((sin8(a) * 333) >> 8) - 128;
-    f->t = 18 + (i % 3) * 4; f->c = c; i++;
+    u8 a = a0 + (u8)ac;
+    f->x = x; f->y = y; f->vx = (s16)(muls16(cos8(a), 333) >> 8); f->vy = (s16)(muls16(sin8(a), 333) >> 8) - 128;
+    f->t = 18 + m3 * 4; f->c = c; i++; ac += st; if (++m3 == 3) m3 = 0;
   }
 }
 static void pop_add_(s32 x, s32 y, u8 t, u8 c, const char *s) {

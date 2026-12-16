@@ -24,22 +24,27 @@ extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 static void cell_up(u16 c) { vaddr(c << 6); blk_src = (const u8 *)cellbuf; blk_len = 128; vdc_copy(); }
 static void cell_clear(void) { for (u8 i = 0; i < 64; i++) cellbuf[i] = 0; }
 /* one 16×16 cell of a line of words: characters 2k and 2k+1 of s, colour c (palette SPAL_TEXT), shadow below right */
+static const u8 *glyph(const char *s, u8 n, u8 i) {
+  if (i >= n) return 0;
+  u8 ch = (u8)s[i]; if (ch < 32 || ch > 127) ch = 32;
+  return &FONT[(u16)(ch - 32) << 3];
+}
 static void text_cell(const char *s, u8 n, u8 k, u8 c) {
-  cell_clear();
-  u8 i0 = k * 2; u16 prev = 0;
-  for (u8 r = 0; r < 8; r++) {
+  const u8 *ga = glyph(s, n, k * 2), *gb = glyph(s, n, k * 2 + 1);
+  /* each plane: the letters' bits (colour c) and the shadow's (HC_0), no shifts by a variable */
+  u8 c0 = c & 1, c1 = c & 2, c2 = c & 4, c3 = c & 8;
+  u8 s0 = HC_0 & 1, s1 = HC_0 & 2, s2 = HC_0 & 4, s3 = HC_0 & 8;
+  u16 prev = 0;
+  for (u8 r = 0; r < 9; r++) {
     u16 g = 0;
-    for (u8 j = 0; j < 2; j++) {
-      u8 i = i0 + j; if (i >= n) break;
-      u8 ch = (u8)s[i]; if (ch < 32 || ch > 127) ch = 32;
-      if (r < 7) g |= (u16)FONT[((u16)(ch - 32) << 3) + r] << (j ? 0 : 8);
-    }
+    if (r < 7) { if (ga) g = (u16)ga[r] << 8; if (gb) g |= gb[r]; }
     u16 sh = (prev >> 1) & ~g; prev = g;
-    for (u8 p = 0; p < 4; p++) cellbuf[p * 16 + r] = ((c >> p) & 1 ? g : 0) | ((HC_0 >> p) & 1 ? sh : 0);
+    if (r == 8) g = 0;
+    u16 *e = &cellbuf[r];
+    e[0] = (c0 ? g : 0) | (s0 ? sh : 0); e[16] = (c1 ? g : 0) | (s1 ? sh : 0);
+    e[32] = (c2 ? g : 0) | (s2 ? sh : 0); e[48] = (c3 ? g : 0) | (s3 ? sh : 0);
   }
-  /* the shadow's last row */
-  cellbuf[8] = cellbuf[24] = cellbuf[40] = cellbuf[56] = 0;
-  { u16 sh = prev >> 1; for (u8 p = 0; p < 4; p++) cellbuf[p * 16 + 7] |= (HC_0 >> p) & 1 ? sh : 0; }
+  for (u8 r = 9; r < 16; r++) cellbuf[r] = cellbuf[16 + r] = cellbuf[32 + r] = cellbuf[48 + r] = 0;
 }
 /* words centred on (x, y) (screen px, their top) */
 static u8 made;   /* text cells drawn this frame: one a frame (a word's cells show a frame apart) */
@@ -49,7 +54,7 @@ static void words(u8 slot, const char *s, u8 n, u8 c, s16 x, s16 y) {
     s16 xx = x0 + k * 16; if (xx <= -16 || xx >= 320) continue;
     u16 key = 0x8000 | ((u16)slot << 3) | k;
     u16 cl = spr_dyn(key); if (cl == 0xFFFF) continue;
-    if (spr_fresh) { if (made) { spr_forget(key); continue; } made = 1; text_cell(s, n, k, c); cell_up(cl); }
+    if (spr_fresh) { if (made || spent() > 72) { spr_forget(key); continue; } made = 1; text_cell(s, n, k, c); cell_up(cl); }
     spr_raw(cl, xx, y, SPAL_TEXT, SA_FRONT);
   }
 }

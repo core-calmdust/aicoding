@@ -11,13 +11,13 @@
 #define SATB_A (52 * 64)          /* the two sprite tables: BAT rows 52-55 and 56-59 */
 #define SATB_B (56 * 64)
 #define MAXSLOT 128
-static u16 slot_key[MAXSLOT] NOZP;   /* the ROM cell in it (0xFFFF: none) */
-static u16 slot_cell[MAXSLOT] NOZP;  /* its VRAM address / 64 */
-static u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
-static u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
-static u8 nslot, frame8, satb_b, sat_n;
+u16 slot_key[MAXSLOT] NOZP;   /* the ROM cell in it (0xFFFF: none) */
+u16 slot_cell[MAXSLOT] NOZP;  /* its VRAM address / 64 */
+u8 slot_age[MAXSLOT] NOZP;    /* the frame it was last used */
+u8 hslot[256] NOZP;           /* the table: slot index, 255 empty */
+static u8 nslot, satb_b; u8 frame8, sat_n;   /* (frame8, sat_n, the slots, the table: also spra.s) */
 static u8 sat_prev[2] NOZP;
-static u16 sat[64 * 4] NOZP;
+u16 sat[64 * 4] NOZP;
 u8 spr_bank0;                        /* the first ROM bank of the cells (64 a bank) */
 u8 spr_up_max = 8;                   /* cells a frame may bring in */
 static u8 ups, hand;
@@ -93,12 +93,10 @@ void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) {
   e[0] = (u16)(y + 64); e[1] = (u16)(x + 32); e[2] = c << 1; e[3] = a | p;
 }
 
-/* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
-static u16 cell_of(u16 k) {
-  u8 s = find(k);
-  if (s != 255) { slot_age[s] = frame8; return slot_cell[s]; }
+/* ROM cell k into VRAM (not there: find() missed), its VRAM cell (address / 64); 0xFFFF: no room this frame */
+u16 cell_new(u16 k) {
   if (ups >= spr_up_max) return 0xFFFF;
-  s = take(k); if (s == 255) return 0xFFFF;
+  u8 s = take(k); if (s == 255) return 0xFFFF;
   ups++;
   u16 c = slot_cell[s];
   u8 m4 = get4(); set4(spr_bank0 + (u8)(k >> 6));
@@ -106,6 +104,12 @@ static u16 cell_of(u16 k) {
   blk_src = (const u8 *)(0x8000 + ((k & 63) << 7)); blk_len = 128; vdc_copy();
   set4(m4);
   return c;
+}
+/* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
+static u16 cell_of(u16 k) {
+  u8 s = find(k);
+  if (s != 255) { slot_age[s] = frame8; return slot_cell[s]; }
+  return cell_new(k);
 }
 
 /* a 16×16 cell at screen (x, y): ROM cell k, palette p (0-15), attributes a (SA_*) */
@@ -115,13 +119,11 @@ void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
   spr_raw(c, x, y, p, a);
 }
 /* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
+extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; void spr_puta(void);   /* spra.s */
 void spr_put(u8 id, s16 x, s16 y, u16 a) {
   const SprDef *d = &SPR[id];
-  const SprPart *p = &SPART[d->first];
-  for (u8 i = d->n; i; i--, p++) {
-    s16 px = (a & SA_FLIPX) ? x + d->w - 16 - p->dx : x + p->dx;
-    spr_cell(p->cell, px, y + p->dy, p->pal, a);
-  }
+  sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x; sp_y = y; sp_a = a; sp_xf = x + d->w - 16;
+  spr_puta();
 }
 
 /* the frame's sprites into the VRAM table the VDC does not show, then the VDC takes that one at the blank */

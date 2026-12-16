@@ -162,7 +162,7 @@ int main(void) {
   S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = 50000; S.score = 0; S.stage = STAGE0;
   stage_load(STAGE0);
   for (;;) {
-    PROF = 1;
+    PROF = 1; tmr_start();
     beam_pals();
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
     far(3, play_step);
