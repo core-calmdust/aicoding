@@ -362,9 +362,10 @@ G.drawIntro = function () {
 const ROWS = T => [
   ['FISH', T.fish + '/' + T.fishMax, BP.fs3], ['FLIPS', 'x ' + T.flips, BP.ye2],
   ['AVALANCHE GAP ' + T.gapM + 'M', '+' + T.gapB, T.gapB ? BP.white : BP.sn1],
+  ['PLACE ' + (T.place ? G.ord(T.place) : '-'), T.placeB ? '+' + T.placeB : '----', T.placeB ? BP.ye3 : BP.sn1],
   ['ALL THE FISH', T.all ? '+10000' : '----', T.all ? BP.ye3 : BP.sn1], ['NO MISS', T.clean ? '+5000' : '----', T.clean ? BP.ye3 : BP.sn1],
 ];
-const RANK = T => { const f = T.fish / Math.max(1, T.fishMax); return T.all && T.clean ? 'S' : f > 0.8 && T.gapM > 40 ? 'A' : f > 0.6 ? 'B' : 'C'; };
+const RANK = T => { const f = T.fish / Math.max(1, T.fishMax); return T.all && T.clean && T.place === 1 ? 'S' : f > 0.8 && T.gapM > 40 && T.place <= 3 ? 'A' : f > 0.6 ? 'B' : 'C'; };
 G.drawClear = function () {
   const S = this.S, T = S.tally, t = S.t, g = D.g; if (!T || t < 60) return;
   const tt = t - 60;
@@ -372,23 +373,23 @@ G.drawClear = function () {
   const kb = outB(k01(tt, 4, 26));
   big('COURSE ' + ((S.si || 0) + 1), 320, 28 - Math.round((1 - kb) * 80), BIG('ice', 3, { a: 'c' }));
   big(S.si === 4 ? 'SPLASHDOWN!' : 'FINISH!', 320, 58 - Math.round((1 - kb) * 80), BIG('gold', 5, { a: 'c', ital: 3, fx: i => ({ dy: Math.round(Math.sin(t * 0.15 + i * 0.6) * 2) }) }));
-  const kp = outB(k01(tt, 20, 40)), x = 120, y = 124 + Math.round((1 - kp) * 400), w = 400, h = 250;
+  const kp = outB(k01(tt, 20, 40)), x = 120, y = 112 + Math.round((1 - kp) * 400), w = 400, h = 276;
   panel(x, y, w, h);
   D.text(this.lv.tk.st.name, x + w / 2, y + 14, BP.ic5, { a: 'c', s: 2, sh: BP.ink });
   ROWS(T).forEach((r, i) => {
     const rt = 44 + i * 16; if (tt < rt) return;
-    const yy = y + 46 + i * 30; g.globalAlpha = outQ(k01(tt, rt, rt + 8));
+    const yy = y + 44 + i * 29; g.globalAlpha = outQ(k01(tt, rt, rt + 8));
     if (i === 0) g.drawImage(fx().fish, x + 18, yy - 2);
     D.text(r[0], x + 56, yy + 2, BP.sn4, { sh: BP.ink }); D.text(r[1], x + w - 20, yy - 2, r[2], { a: 'r', s: 2, sh: BP.ink });
     g.globalAlpha = 1;
   });
-  if (tt >= 44 + 5 * 16) {
-    const yy = y + h - 40; D.rect(x + 16, yy - 8, w - 32, 2, BP.ic4);
-    D.text('BONUS', x + 56, yy + 4, BP.ye2, { sh: BP.ink }); D.text(String(Math.round(T.bonus * k01(tt, 124, 150))), x + w - 20, yy, BP.ye3, { a: 'r', s: 2, sh: BP.ink });
+  if (tt >= 44 + 6 * 16) {
+    const yy = y + h - 36; D.rect(x + 16, yy - 8, w - 32, 2, BP.ic4);
+    D.text('BONUS', x + 56, yy + 4, BP.ye2, { sh: BP.ink }); D.text(String(Math.round(T.bonus * k01(tt, 140, 166))), x + w - 20, yy, BP.ye3, { a: 'r', s: 2, sh: BP.ink });
   }
   // the rank: a flag stuck into the snow
-  if (tt >= 156) {
-    const k = outB(k01(tt, 156, 170)), r = RANK(T), fx0 = x + w + 34, fy = y + 70;
+  if (tt >= 172) {
+    const k = outB(k01(tt, 172, 186)), r = RANK(T), fx0 = x + w + 34, fy = y + 70;
     g.save(); g.translate(fx0, fy + Math.round((1 - k) * -120)); g.rotate(-0.1);
     D.rect(-2, -40, 4, 80, BP.wd2); D.rect(2, -40, 48, 34, r === 'S' ? BP.ye2 : r === 'A' ? BP.rd2 : BP.bu1); D.rect(2, -40, 48, 3, BP.white);
     const o = D.use(g); try { big(r, 26, -36, BIG(r === 'S' ? 'red' : 'cream', 3, { a: 'c' })); } finally { D.use(o); }
@@ -398,7 +399,7 @@ G.drawClear = function () {
   if (tt > 120 && nx) D.text('NEXT: ' + nx.name, 320, 420, BP.sn4, { a: 'c', sh: BP.ink });
   if (tt > 110 && blink(t)) D.text('PUSH A', 320, 444, BP.ye2, { a: 'c', s: 2, sh: BP.ink });
 };
-G.clearSfx = function (t) { const tt = t - 60; for (let i = 0; i < 5; i++) if (tt === 44 + i * 16) Chip.sfx('tick'); if (tt === 156) Chip.sfx('stamp'); };
+G.clearSfx = function (t) { const tt = t - 60; for (let i = 0; i < 6; i++) if (tt === 44 + i * 16) Chip.sfx('tick'); if (tt === 172) Chip.sfx('stamp'); };
 G.drawCaught = function () {};
 
 /* =====================================================================================================

@@ -79,6 +79,7 @@ e_phh:    .res NA
 spv:      .res SPT_ROW
 dar_sp:   .res 2
 kasa_rt:  .res 1
+late_n:   .res 1        ; rounds past 5 (0-10; 0 in EASY): the gentle speed-up from round 6 (こあ 2026-12-16)
 ; route search scratch
 rt_best:  .res 2
 rt_py:    .res 1
@@ -651,6 +652,63 @@ act_speeds:
   sta dar_sp
   lda dar_spd+1,y
   sta dar_sp+1
+  ; round 6+: every speed but the kasa-obake's (held at 1.4) and the daruma's × (1 + 6n/256)
+  lda #0
+  ldx g_gm
+  beq @nl                 ; EASY
+  lda g_round
+  sec
+  sbc #5
+  bcs :+
+  lda #0
+: cmp #10
+  bcc @nl
+  lda #10
+@nl:
+  sta late_n
+  beq @late_done
+  asl
+  adc late_n
+  asl
+  sta t3                  ; k = 6n
+  ldx #0
+@ls:
+  cpx #SPT_KASA_BIG
+  beq @lskip
+  cpx #SPT_KASA_SMALL
+  beq @lskip
+  lda spv,x
+  sta m_a
+  lda spv+1,x
+  sta m_a+1
+  lda t3
+  jsr mulq
+  clc
+  lda spv,x
+  adc m_q
+  sta spv,x
+  lda spv+1,x
+  adc m_q+1
+  sta spv+1,x
+@lskip:
+  inx
+  inx
+  cpx #SPT_ROW
+  bne @ls
+  lda dar_sp
+  sta m_a
+  lda dar_sp+1
+  sta m_a+1
+  lda t3
+  jsr mulq
+  clc
+  lda dar_sp
+  adc m_q
+  sta dar_sp
+  lda dar_sp+1
+  adc m_q+1
+  sta dar_sp+1
+@late_done:
   rts
 
 ; ---------------- route: where a chaser wants to go ----------------

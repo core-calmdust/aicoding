@@ -334,7 +334,7 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V, lr, lg, lb) {
     case 'lamp': { const yy = hor - (gy + o.y - C.y) * ss, sw = Math.sin(t * 0.05 + i) * 0.06 * ss; blit(PR.lamp, x + sw, yy, ss, tag, Lr, Lg, Lb, fa); glows.push({ x: x + sw, y: yy + 0.55 * ss, r: 1.7 * ss + 6, col: o.th === 'crystal' || o.th === 'ice' ? BP.cr4 : BP.f4, a: 0.85, k: tag }); return; }
     case 'torch': { blit(PR.torch, x, yb, ss, tag, Lr, Lg, Lb, fa); const fl = 1 + 0.12 * Math.sin(t * 0.5 + i); glows.push({ x, y: yb - 2.3 * ss, r: 1.6 * fl * ss + 6, col: BP.f3, a: 0.85, k: tag }); return; }
     case 'lampPost': { blit(PR.lampPost, x, yb, ss, tag, Lr, Lg, Lb, fa); glows.push({ x, y: yb - 3.1 * ss, r: 1.8 * ss + 6, col: BP.f4, a: 0.9, k: tag }); return; }
-    case 'prop': blit(PR.prop(o.th, o.v), x, yb, ss, tag, Lr, Lg, Lb, fa, o.x > 0); return;
+    case 'prop': blit(PR.prop(o.th, o.v), x, yb, ss, tag, Lr, Lg, Lb, fa, o.x > 0 && o.v !== 1 && o.v !== 4); return;   // mirrored on the right, not the ones with words
     case 'crys': { const sp = PR.crys(o.v); blit(sp, x, yb, ss * (o.wall ? 0.8 : 1.3), tag, Lr, Lg, Lb, fa, o.x > 0); glows.push({ x, y: yb - 0.8 * ss, r: 1.8 * ss + 4, col: o.v & 1 ? BP.vi3 : BP.cr3, a: 0.5 + 0.15 * Math.sin(t * 0.04 + i), k: tag }); return; }
     case 'icl': { const yy = hor - (gy + o.y - C.y) * ss; blit(PR.icicles(o.v), x, yy, ss, tag, Lr, Lg, Lb, fa); return; }
     case 'vent': { blit(PR.vent, x, yb, ss, tag, Lr, Lg, Lb, fa); glows.push({ x, y: yb - 0.8 * ss, r: 1.8 * ss + 4, col: BP.f2, a: 0.6 + 0.2 * Math.sin(t * 0.1 + i), k: tag }); return; }

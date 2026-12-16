@@ -20,8 +20,9 @@ const T = {
   STEER: 0.15, SACC: 0.020,                // sideways: top speed, how fast it gets there
   CLIMB: 0.10, CACC: 0.014,                // up and down
   ALT0: 0.55, ALT1: 9.6, LOW: 1.35,        // lowest, highest, "low flight" under this
-  MP_COST: 34, DASH: 60, MP_GAIN: 0.03,     // magic: a press of A spends MP_COST on a dash of DASH frames (こあ 2026-12-15:
-                                           // one press, a fixed share of the meter; it was held down); regained a frame
+  MP_DRAIN: 0.55, MP_START: 8, MP_GAIN: 0.03,  // magic: held A burns MP_DRAIN a frame (a full meter ≈ 3 s); a dash starts with
+                                           // MP_START or more; regained a frame. こあ 2026-12-16: back to "only while held" (a tap
+                                           // dash of a fixed length carried her too far); 2026-12-15 it was a tap spending 34
   MP_STAR: 10, MP_RING: 9, MP_GOLD: 30,     // magic back: a magic star, a ring, a gold ring; a checkpoint fills it
                                            // a stretch's time: its length at cruise speed × the district's pace (world.js, spec §2)
   CAM_BACK: 4.0, CAM_UP: 1.35, F: 380,
@@ -189,17 +190,18 @@ const G = {
     if (P.hitT > 0) P.hitT--;
     if (P.inv > 0) P.inv--;
     // ---- speed ----
-    if (stun || hover) P.dashT = 0;
-    else if (press('a')) {
-      if (P.mp >= T.MP_COST) {
-        // a dash: a third of the meter at once, a kick of speed and a burst of sparks
-        P.mp -= T.MP_COST; P.dashT = T.DASH; P.dashN = (P.dashN || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.12); Chip.sfx('boost'); S.shake = Math.max(S.shake || 0, 5); P.kick = 14;
+    // the dash: only while A is held, burning the meter
+    const want = !stun && !hover && hold('a');
+    if (want && !P.dashT && press('a')) {
+      if (P.mp >= T.MP_START) {
+        P.dashT = 1; P.dashN = (P.dashN || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.08); Chip.sfx('boost'); S.shake = Math.max(S.shake || 0, 4); P.kick = 12;
         for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; this.fx({ k: 'star', rel: 1, x: Math.cos(a) * 10, y: 30 + Math.sin(a) * 6, vx: Math.cos(a) * 4, vy: Math.sin(a) * 2 + 1, life: 20, c: k & 1 ? BP.pk2 : BP.mg3 }); }
-      } else if (!P.dashT) { Chip.sfx('empty'); this.say('NO MAGIC', BP.mg2, 0, 330); }
+      } else { Chip.sfx('empty'); this.say('NO MAGIC', BP.mg2, 0, 330); }
     }
+    if (P.dashT && (!want || P.mp <= 0)) { if (P.mp <= 0 && want) this.say('NO MAGIC', BP.mg2, 0, 330); P.dashT = 0; }
     const boosting = P.dashT > 0;
-    if (boosting) { P.dashT--; P.boost = Math.min(1, P.boost + 0.12); }
-    else { P.mp = Math.min(100, P.mp + T.MP_GAIN); P.boost = Math.max(0, P.boost - 0.05); }
+    if (boosting) { P.dashT++; P.mp = Math.max(0, P.mp - T.MP_DRAIN); P.boost = Math.min(1, P.boost + 0.12); }
+    else { P.mp = Math.min(100, P.mp + T.MP_GAIN); P.boost = Math.max(0, P.boost - 0.06); }
     const low = P.alt < T.LOW;
     const vt = hover ? 0.03 : stun ? T.V0 * 0.45 : (boosting ? T.VB : T.V0) + (low ? T.VLOW : 0);
     P.v += (vt - P.v) * (vt > P.v ? (boosting ? 0.1 : 0.03) : 0.04);
@@ -581,7 +583,10 @@ const G = {
     const bw = tk.BW[this.seg(P.z)] - 0.8; tx = clamp(tx, -bw, bw);
     const lead = 0.6;
     o.r = tx > P.x + lead * 0.4; o.l = tx < P.x - lead * 0.4; o.u = ta > P.alt + 0.25; o.d = ta < P.alt - 0.25;
-    o.pa = P.mp >= T.MP_COST && !P.dashT && Math.abs(tk.C[this.seg(P.z)]) < 0.003 && !tg;
+    // dash on the straights, in bursts of about a third of the meter
+    const straight = Math.abs(tk.C[this.seg(P.z)]) < 0.003 && !tg;
+    if (!P.dashT) P.apUntil = straight && P.mp >= 40 ? P.mp - 34 : null;
+    o.a = straight && P.apUntil != null && P.mp > P.apUntil; o.pa = o.a && !P.dashT;
     const L = this.lockOf(); o.pb = !!(L && L.g === 'P');
     return o;
   },
@@ -767,11 +772,10 @@ const G = {
       const f = Math.round(w * P.mp / 100), fl = (P.mpFx || 0) > 0 && (t >> 1) & 1;
       D.rect(x, y, f, 8, fl ? BP.mg3 : P.boost > 0.1 ? BP.pk1 : BP.mg1); D.rect(x, y, f, 2, fl ? BP.white : BP.mg3);
       if ((P.mpFx || 0) > 0) D.text('+MAGIC', Math.min(x + f, x + w - 26), y - 22 - (24 - Math.min(24, P.mpFx)) * 0.4, BP.mg3, { a: 'c', sh: BP.ink });
-      // the meter in dashes: a notch at each MP_COST, a lit star over each dash that is ready
-      const nd = Math.floor(P.mp / T.MP_COST);
-      for (let k = 1; k * T.MP_COST < 100; k++) D.rect(x + Math.round(k * T.MP_COST / 100 * w) - 1, y - 2, 2, 12, BP.ink);
-      for (let k = 0; k < Math.floor(100 / T.MP_COST); k++) { const sx = x + Math.round((k + 0.5) * T.MP_COST / 100 * w); D.rect(sx - 3, y - 9, 6, 5, BP.ink); D.rect(sx - 2, y - 8, 4, 3, k < nd ? ((t >> 3) % 2 && k === nd - 1 ? BP.gd3 : BP.gd2) : BP.mg0); }
-      if (nd > 0 && !P.boost && (t >> 5) % 3 === 0 && !demo) D.text('DASH OK', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
+      // quarter marks; the end of the bar sparkles while it burns
+      for (let k = 1; k < 4; k++) D.rect(x + Math.round(k * w / 4) - 1, y + 4, 1, 4, BP.mg0);
+      if (P.dashT && f > 1) { D.rect(x + f - 2, y - 2, 3, 12, (t >> 1) & 1 ? BP.white : BP.pk2); }
+      else if (P.mp >= T.MP_START && (t >> 5) % 3 === 0 && !demo) D.text('HOLD TO DASH', x + w, y - 12, BP.gd2, { a: 'r', sh: BP.ink });
       // altitude, a little column with the hat
       const ax = 626, ay0 = 300, ay1 = 412;
       D.rect(ax - 1, ay0 - 1, 6, ay1 - ay0 + 2, BP.ink); D.rect(ax, ay0, 4, ay1 - ay0, BP.st1);

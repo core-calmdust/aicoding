@@ -19,7 +19,7 @@ const A = window.PenguinArt, W = window.PenguinWorld, { BP } = A;
 const SW = 640, SH = 480, BW = 704, BH = 560, OX = 32, OY = 40, CX = BW / 2, DRAW = 300;
 const TPU = W.TPU, TW = W.TW, WTW = W.WTW, WTH = W.WTH;
 let cvs = null, ctxB = null, img = null, u32 = null, kb = null;
-const PX = new Float32Array(DRAW + 2), PZ = new Float32Array(DRAW + 2), SXa = new Float32Array(DRAW + 2), SYa = new Float32Array(DRAW + 2), SSa = new Float32Array(DRAW + 2), II = new Int32Array(DRAW + 2);
+const YK = new Float32Array(DRAW + 2), PX = new Float32Array(DRAW + 2), PZ = new Float32Array(DRAW + 2), SXa = new Float32Array(DRAW + 2), SYa = new Float32Array(DRAW + 2), SSa = new Float32Array(DRAW + 2), II = new Int32Array(DRAW + 2);
 const glows = [], BINS = [];
 function init() {
   if (cvs) return;
@@ -99,9 +99,10 @@ function draw(g, V) {
   for (let k = 0; k <= DRAW; k++) {
     const ii = base + k; if (!wrap && ii >= N) { last = k - 1; break; }
     const i = idx(ii); II[k] = i;
+    YK[k] = tk.Y[i] + (wrap ? Math.floor(ii / N) * (tk.Y[N] - tk.Y[0]) : 0);   // on the loop, a segment past the seam is a lap's fall lower
     const dz = base + k - cz; PZ[k] = dz; PX[k] = xo;
     const s = f / dz; SSa[k] = s;
-    SXa[k] = CX + (xo - C.x) * s; SYa[k] = hor - (tk.Y[i] - C.y) * s;
+    SXa[k] = CX + (xo - C.x) * s; SYa[k] = hor - (YK[k] - C.y) * s;
     xo += Math.sin(tk.HD[i] + tk.C[i] * 0.5 - hdc);
   }
   const fogA = z => { const q = z / FOG; return q <= 0.2 ? 0 : Math.min(240, ((q - 0.2) / 0.8) ** 1.1 * 240) | 0; };
@@ -230,7 +231,7 @@ function walls(tk, WT, k, i, i2, z1, z2, f, hor, C, fa0, tag) {
   if (!WT) return;
   const R1 = tk.ROOF[i], h1 = R1 || tk.HW[i], h2 = R1 ? (tk.ROOF[i2] || R1) : tk.HW[i2];
   if (h1 < 0.3 && h2 < 0.3) return;
-  const y1 = tk.Y[i], y2 = tk.Y[i + 1 <= tk.N ? i + 1 : i];
+  const y1 = YK[k], y2 = YK[k + 1];
   const iz1 = 1 / z1, iz2 = 1 / z2;
   for (const sd of [-1, 1]) {
     const L1 = sd * tk.BW[i], L2 = sd * tk.BW[i2];
@@ -275,7 +276,7 @@ function walls(tk, WT, k, i, i2, z1, z2, f, hor, C, fa0, tag) {
 function roofRows(tk, RT, k, i, i2, z1, z2, f, hor, C, t) {
   if (!RT) return;
   const R1 = tk.ROOF[i], R2 = tk.ROOF[i2] || R1;
-  const y1 = tk.Y[i] + R1, y2 = tk.Y[i + 1 <= tk.N ? i + 1 : i] + R2;
+  const y1 = YK[k] + R1, y2 = YK[k + 1] + R2;
   const ya = hor - (y1 - C.y) * f / z1, yb = hor - (y2 - C.y) * f / z2;   // ya above yb on the screen
   if (yb <= ya + 0.001) return;
   const ra = Math.max(0, Math.ceil(ya - 0.5)), rb = Math.min(BH - 1, Math.ceil(yb - 0.5) - 1);
@@ -324,7 +325,19 @@ function skyAdd(x, y, r, g, b) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW |
 function liveSky(off, sh, t) {
   const L = LIVE; if (!L) return;
   const dy = sh - PHOR;
-  if (L.sun) { const x = sxOf(L.sun.x, off); if (x > -200 && x < BW + 200) glows.push({ x, y: L.sun.y + dy, r: 90 + Math.sin(t * 0.03) * 6, col: '#fff0c0', a: 0.35, k: SKYK }); }
+  if (L.sun) {
+    const x = sxOf(L.sun.x, off), y = L.sun.y + dy;
+    if (x > -200 && x < BW + 200) {
+      glows.push({ x, y, r: 90 + Math.sin(t * 0.03) * 6, col: '#fff0c0', a: 0.35, k: SKYK });
+      // the lens's flare: a string of soft rings from the sun through the middle of the picture (only while the sun is in view)
+      const q = y * BW + (x | 0), vis = x >= 0 && x < BW && y >= 0 && y < BH && !kb[q];
+      if (vis) {
+        const mx = CX, my = BH * 0.55, ex = mx - x, ey = my - y;
+        for (const [f, r, col, a] of [[0.35, 14, '#ffe8a0', 0.22], [0.6, 26, '#a0d8ff', 0.12], [0.85, 8, '#ffffff', 0.25], [1.15, 40, '#c0a0ff', 0.08], [1.45, 18, '#a0ffd8', 0.12]])
+          glows.push({ x: x + ex * f, y: y + ey * f, r, col, a, k: SKYK });
+      }
+    }
+  }
   // the aurora: bright folds run along each curtain, rippling
   if (L.curtains) for (const c of L.curtains) {
     for (let px = 0; px < c.w; px += 3) {
@@ -340,7 +353,7 @@ function liveSky(off, sh, t) {
 
 /* ---------------- one standing thing ---------------- */
 function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
-  const tk = V.tk, gy = tk.Y[i];
+  const tk = V.tk, gy = YK[k];
   // decor keeps its lane in o.x, a fish in o.f.x, a hazard (rock, seal, walrus, spike…) in o.h.x
   const ox = o.x != null ? o.x : o.f ? o.f.x : o.h ? o.h.x : 0;
   const x = SXa[k] + ox * s, yb = hor - (gy - C.y) * s;
@@ -367,6 +380,7 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
     case 'pole': blit(PR.pole, x, yb, s, tag, fa); return;
     case 'sign': blit(PR.sign[o.v], x, yb, s, tag, fa); return;
     case 'fan': { const f = Math.sin(t * 0.25 + o.ph) > 0 ? 1 : 0, hop = f ? Math.abs(Math.sin(t * 0.25 + o.ph)) * 0.25 * s : 0; blit(PR.fan[o.v][f], x, yb - hop, s, tag, fa); return; }
+    case 'bunting': { const hh = Math.round(Math.min(7, Math.max(3, tk.HW[i] - 0.6))); blit(PR.buntingOf(Math.round(tk.BW[i] * 2) / 2, hh), SXa[k], yb, s, tag, fa); return; }
     case 'gate': { blit(PR.gateOf(tk.BW[i], o.fin), SXa[k], yb, s, tag, fa); if (o.fin || o.cp) for (const sd of [-1, 1]) glows.push({ x: SXa[k] + sd * (tk.BW[i] + 0.7) * s, y: yb - 8.6 * s, r: 1.2 * s, col: BP.ye3, a: 0.5, k: tag }); return; }
     case 'icefall': blit(PR.icefall[o.v], x, yb, s, tag, fa); return;
     case 'tower': blit(PR.tower[o.v], x, yb, s, tag, fa); return;

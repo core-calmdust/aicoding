@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const C = require('./conv'), L = require('./layers'), { Rom, w16, w24 } = require('./rom');
 const { course } = require('./course'), SP = require('./sprpack'), BM = require('./beam');
 const B = path.join(__dirname, '../build');
+const TALLY = JSON.parse(fs.readFileSync(path.join(B, 'cards/tally.json'))), TKMAX = TALLY.tkMax;   // (tools/extract-tally.js)
 const rom = new Rom(0x84);
 const only = process.argv[2] != null ? [+process.argv[2]] : null;
 
@@ -101,7 +102,7 @@ for (const s of list) {
   n16(st.cruise * 256, 41); n16(st.fast * 256, 43); n16(st.slow * 256, 45);
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
-  { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60);
+  { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60); n16(TKMAX[s] || 0, 62);
   n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
@@ -198,6 +199,10 @@ rom.sym('TAB_SIN', rom.put(sn));
   rom.sym('CARD_INTRO', rom.put(tab));
   rom.sym('CARD_BLK', store.blocks.length ? rom.putBig(Buffer.concat(store.blocks)) : 0);
   console.log('cards', nm, 'movies,', store.blocks.length, 'pieces'); }
+// the STAGE CLEAR tally (tools/extract-tally.js → build/cards/tally.json, tools/tally.js)
+{ const TL = require('./tally'); const r = TL.encode(TL.build(TALLY), rom); console.log('tally', JSON.stringify(r)); }
+// CONTINUE? (tools/extract-cont.js → build/cont/, tools/cont.js; src/scene.s)
+{ const CT = require('./cont'); const r = CT.encode(CT.build(), rom); console.log('continue', JSON.stringify(r)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));

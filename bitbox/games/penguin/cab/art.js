@@ -116,6 +116,11 @@ function stand(o = {}) {
     + `<path d="M86 114L96 150L84 152L78 118Z" fill="${scarf}" ${sw(3.2)}/><path d="M84 152L82 160M89 151L88 160M94 150L95 158" stroke="${scarf}" stroke-width="3" stroke-linecap="round"/>`
     + [0, 1, 2, 3, 4, 5, 6].map(i => `<path d="M${38 + i * 11} 106L${40 + i * 11} 116" stroke="${scarfS}" stroke-width="2.2" stroke-linecap="round"/>`).join('')
     + (o.goggles === false ? '' : goggles(70, 40, 1))
+    // a knitted hat with a bobble (the others in the race)
+    + (o.hat ? `<path d="M30 58C30 26 110 26 110 58L110 64C90 58 50 58 30 64Z" fill="${o.hat}" ${sw(3.4)}/>`
+      + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${36 + i * 9.5} 58L${36 + i * 9.5} 63" stroke="${o.hatS}" stroke-width="2.4" stroke-linecap="round"/>`).join('')
+      + `<path d="M44 40C52 32 62 30 70 30" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>`
+      + `<circle cx="70" cy="26" r="11" fill="#fff" ${sw(3.2)}/><circle cx="66" cy="22" r="3.4" fill="#e8f2ff"/>` : '')
   );
 }
 

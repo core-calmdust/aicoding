@@ -199,7 +199,7 @@ function pollPad(padR, padL) {
   IN.ax = Math.abs(ax) > 0.1 ? ax : 0;
   IN.stick1 = Math.hypot(ax, ay) > 0.16 ? [ax, ay] : null; if (IN.stick1) IN.last = 'pad';   // the left stick's sideways push, for a game that steers with it (ZENITH GP)
   // a game with padR: 'a' takes RB/RT and the right-stick click (R3) as A instead (IRON ZEPPELIN: the broadside, こあ 2026-12-12);
-  // with padL: 'b' LB/LT are B as well (SKY PINBALL: the left flipper on the left shoulder, the right one on the right)
+  // with padL: 'b' LB/LT are B as well (made for a pinball: the left flipper on the left shoulder)
   const rA = padR === 'a', rr = b(5) || b(7), lB = padL === 'b' && (b(4) || b(6));
   const pm = IN.padMap, any = l => l.some(b);
   const now = { l: ax < -0.4 || b(14), r: ax > 0.4 || b(15), u: ay < -0.5 || b(12), d: ay > 0.5 || b(13),

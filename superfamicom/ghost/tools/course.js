@@ -46,6 +46,10 @@ function course(st, put) {
   // checkpoints: x and the rail y under it (for the pole)
   const railBelow = (x, y) => { let by = 1e9; for (const r of rails) { if (x < r.x0 || x >= r.x1) continue; const ry = at(r, x).y; if (ry >= y - 1 && ry < by) by = ry; } return by < 1e9 ? by : null; };
   const cpb = Buffer.alloc(1 + st.cps.length * 4); cpb[0] = st.cps.length; st.cps.forEach((x, i) => { cpb.writeUInt16LE(s16(x), 1 + i * 4); cpb.writeUInt16LE(s16(railBelow(x, -999)), 3 + i * 4); });
+  // then the warning lamps by the broken rails (game.js: the disc at gap.x − 5, the rail under gap.x − 6, less 24):
+  // a count and x, y of each lamp's centre
+  const lamps = (st.gaps || []).map(gp => { const rb = railBelow(gp.x - 6, -999); return rb == null ? null : [Math.round(gp.x - 5), Math.round(rb - 24)]; }).filter(Boolean);
+  const lpb = Buffer.alloc(1 + lamps.length * 4); lpb[0] = lamps.length; lamps.forEach(([x, y], i) => { lpb.writeUInt16LE(s16(x), 1 + i * 4); lpb.writeUInt16LE(s16(y), 3 + i * 4); });
   // items: x, y, kind (sorted by x as stages.js makes them)
   const items = st.items.slice().map((it, i) => Object.assign({ i }, it));
   const ib = Buffer.alloc(2 + items.length * 6); ib.writeUInt16LE(items.length, 0);
@@ -61,6 +65,6 @@ function course(st, put) {
     wb.writeUInt16LE(st.gi0 && st.gi0[i] != null ? st.gi0[i] : 0xFFFF, b + 8);
   });
   // gaps (their lamps blink in the world layer: x and the rail y)
-  return { rails: rb, spawns: spb, cps: cpb, items: ib, waves: wb, nRails: rails.length };
+  return { rails: rb, spawns: spb, cps: Buffer.concat([cpb, lpb]), items: ib, waves: wb, nRails: rails.length };
 }
 module.exports = { course, KINDS, ITEMS, RAIL_SZ };

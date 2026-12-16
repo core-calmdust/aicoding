@@ -161,7 +161,7 @@ score_pop:
   ldx sc_sx
   rts
 
-; score_add: score += sc_add (binary, < 65536); extra lives at 20000, 50000, 90000, then every 50000
+; score_add: score += sc_add (binary, < 65536); extra lives at 20000, 50000, 90000, 140000, 190000 and no more
 score_add:
   lda sc_add
   ora sc_add+1
@@ -235,9 +235,16 @@ score_add:
   lda hud_dirty
   ora #HUD_LIVES
   sta hud_dirty
-  ; next: 20000 -> 50000 -> 90000, then +50000 (140000, 190000 ...)
+  ; next: 20000 -> 50000 -> 90000 -> 140000 -> 190000, then none (five at most, こあ 2026-12-16「19万点で打ち止め」)
   lda nl_d
+  beq :+
+  lda nl_d+1
+  cmp #9
   bne @p5
+  lda #10                 ; past 190000: a hundred-thousands digit no score can reach
+  sta nl_d
+  bne @nx
+: lda nl_d
   lda nl_d+1
   cmp #2
   bne :+
@@ -257,6 +264,7 @@ score_add:
   inc nl_d
 @set:
   sta nl_d+1
+@nx:
   lda #SFX_ONEUP
   jsr sfx
   lda #POP_1UP
@@ -1136,7 +1144,8 @@ tengu_step:
 : dec tg_next
   lda tg_next
   ora tg_next+1
-  bne @r
+  beq @wind
+  jmp @r
 @wind:
   ; at most DAR_MAX darumas about: more of them on one floor than the 8-a-line sprites can show only flicker
   ; (the arcade lets them pile up); full, the tengu waits another second
@@ -1189,7 +1198,18 @@ tengu_step:
   sta m_a
   lda throw_base+1,y
   sta m_a+1
-  jsr rand
+  ldy late_n              ; round 6+: a little more often (÷ (1 + n/42))
+  beq :+
+  lda late_slow,y
+  jsr mulq
+  sec
+  lda m_a
+  sbc m_q
+  sta m_a
+  lda m_a+1
+  sbc m_q+1
+  sta m_a+1
+: jsr rand
   lsr
   clc
   adc #192

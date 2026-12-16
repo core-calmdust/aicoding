@@ -14,7 +14,9 @@ BB.defSprites(window.GhostSprites);
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
 // a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
-const EXT1 = 50000, EXTN = 200000;
+// capped at five (こあ 2026-12-16「2週目まででどのくらいのスコアになるか…そこで打ち止め」: the bot ends round 1 at about 600000 and
+// round 2 at about 1.2 million) → 50000, 250000, 500000, 750000, 1000000 and no more
+const EXT1 = 50000, EXTN = 250000, EXTLAST = 1000000;
 const TK_ALL = 5000;
 const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
@@ -38,22 +40,23 @@ const GH = {
 const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
 const RECKEY = 'ghost';
 const OPENING = [
-  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND.', 'THE PARK CLOSED MANY YEARS AGO,', 'AND NO LIGHT HAS SHONE SINCE...'] },
-  { sc: 'train', l: ['BUT TONIGHT THE OLD GHOST TRAIN', 'RATTLED AWAKE ALL BY ITSELF -', 'AND THE GHOSTS GOT OUT!'] },
-  { sc: 'lumi', l: ['STELLA GRABBED HER FLASHLIGHT.', '"CATCH EVERY LAST GHOST, AND', 'BRING THE LIGHTS BACK ON!"'] },
+  // why Stella rides (こあ 2026-12-16「ステラがお化けを戻す動機が弱い」): it is her grandpa's park, and the ghosts ran off with its lights
+  { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND,', "THE PARK STELLA'S GRANDPA BUILT.", 'IT HAS BEEN DARK FOR YEARS...'] },
+  { sc: 'train', l: ['TONIGHT MR. MIDNIGHT WOKE THE', 'OLD GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
+  { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
 const ENDING = [
-  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', 'MOONLIGHT LAND CAME BACK ON.'] },
+  { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', "GRANDPA'S PARK CAME BACK ON."] },
   { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
 ];
 /* JA */
 // the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
 const JA = {
-  park: ['真夜中のムーンライトランド。', 'とっくに閉園した遊園地に、', 'もう何年も明かりはない…'],
-  train: ['なのに今夜、古いおばけ列車が', 'ひとりでに走り出した。', 'おばけたちが逃げ出したのだ！'],
-  lumi: ['ステラは懐中電灯をにぎった。', '「おばけを全部つかまえて、', '明かりを取りもどすんだ！」'],
-  lights: ['屋敷はため息をついて止まった。', 'ムーンライトランドの明かりが', 'ひとつ、またひとつともどる。'],
-  party: ['おばけたちは悪くなかった。', 'ただ乗り物に乗りたかったんだ。', 'また真夜中に会おうね！'],
+  park: ['真夜中のムーンライトランド。', 'ステラのおじいちゃんが作った', '遊園地は、もう何年も真っ暗…'],
+  train: ['ミスター・ミッドナイトのしわざで', 'おばけ列車が目をさまし、', 'おばけは明かりを持ってどこかへ！'],
+  lumi: ['おじいちゃんのライトをにぎって', 'ステラはトロッコに飛びのる。', '「明かり、かえしてもらうからね！」'],
+  lights: ['屋敷は大きなため息をひとつ。', 'おじいちゃんの遊園地に明かりが', 'ひとつ、またひとつともっていく。'],
+  party: ['おばけたちに悪気はなくて、', 'ただ乗り物に乗りたかっただけ。', 'また真夜中に会おうね！'],
   intro: ['出発進行！全部つかまえろ！', 'ぐるぐる回るよ、どこまでも！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！',
     '水の中で何かが動いた…', 'ライトを消すな！', '一秒もむだにできない！', '真夜中の鐘が鳴る！',
     'ここは高いぞ、しっかりつかまれ！', '星の中を走りぬけろ！', '今夜は花火にうってつけ！', '嵐がやってくる！',
@@ -1089,14 +1092,14 @@ const G = {
     if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 90 : L.bossX + 5 * L.lap + 16);   // (こあ「復活で7秒だと長く感じるかも」: the station a second away)
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
-    S.gh = []; S.fx = []; S.pops = []; S.shots = [];
+    S.gh = []; S.fx = []; S.pops = []; S.shots = []; S.flash = 0; S.shake = 0;
     S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
     if (S.boss && !S.boss.dead) this.bossReset();
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === EXT1 ? EXTN - EXT1 : EXTN; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 1e12 : S.nextLife + (S.nextLife === EXT1 ? EXTN - EXT1 : EXTN); Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
@@ -1455,7 +1458,6 @@ const G = {
   stormHeart(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 30 }; },
   stepStorm(B) {
     const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
-    if (S.flash > 0) S.flash--;
     const tx = 188, ty = Math.max(16, csy - 112) + Math.sin(B.t / 37) * 5;
     for (const k of B.strikes) { k.t--; if (k.t === 0) { k.bolt = 10; S.flash = 6; S.shake = 6; Chip.sfx('thud'); } if (k.bolt > 0) { k.bolt--; if (!C.inv && S.mode === 'play' && Math.abs(C.x - k.x) < 13) { this.die('ghost'); return; } } }
     B.strikes = B.strikes.filter(k => k.t > 0 || k.bolt > 0);
@@ -1862,6 +1864,7 @@ const G = {
     for (const p of S.pops) { p.t--; if (p.t > 25) p.y -= 0.4; }
     S.pops = S.pops.filter(p => p.t > 0);
     if (S.shake > 0) S.shake--;
+    if (S.flash > 0) S.flash--;   // (here for every flash: the firework shells' flash used to be left on as a white haze, only the storm counted it down)
   },
 
   /* ================= draw ================= */
@@ -1902,7 +1905,10 @@ const G = {
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
+    const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
+    if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
     strip(B.mid, 0.35, -12);
+    if (SC) SC.draw(this, g, th, 'mid');
     this.drawAmbient(g, th);
     // ground at the bottom of the world
     const gy = Math.round(L.H - cy);
@@ -2246,7 +2252,7 @@ const G = {
           if (px + 18 < gx || px - 18 > gx + 48) continue;
           g.save(); g.beginPath(); g.rect(gx, gy, 48, 112); g.clip(); g.globalAlpha = 0.3;
           g.translate(px, gy + 92); g.scale(-1, 1.5 + 0.25 * Math.sin(f / 20 + k));
-          D.spr('lumi', -15, -28); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+          D.spr('lumi', -15, -28); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7', s: '7', n: '6' } });
           g.restore(); g.globalAlpha = 1;
         }
       }
@@ -2416,8 +2422,17 @@ const G = {
     }
     D.spr((S.frame >> 2) & 1 && C.rail >= 0 ? 'cart1' : 'cart0', -16, -7);
     g.restore();
-    // a headlamp glow at the front of the cart
-    if (C.rail >= 0 && S.mode === 'play') { const k = 0.85 + 0.1 * Math.sin(S.frame * 0.3); glow(g, x + 17, y - 9, 12, 'l', 0.4 * k); glow(g, x + 16, y - 9, 4, '7', 0.7 * k); }
+    // a headlamp glow on the chrome-ringed lamp at the nose (sprites.js CART, cols 26-29)
+    if (C.rail >= 0 && S.mode === 'play') { const k = 0.85 + 0.1 * Math.sin(S.frame * 0.3); glow(g, x + 14, y - 9, 12, 'l', 0.4 * k); glow(g, x + 12, y - 9, 4, '7', 0.7 * k); }
+    // sparks off the wheels when she races (fast) or brakes hard: a few hot dots kicked back along the rail
+    if (C.rail >= 0 && S.mode === 'play' && (C.vx > Ph.K.FAST - 0.15 || (IN.h('l') && C.vx > Ph.K.SLOW + 0.3))) {
+      glow(g, x - 12, y, 5, 'n', 0.35); glow(g, x + 8, y, 5, 'n', 0.35);
+      for (const wx of [-12, 8]) for (let i = 0; i < 5; i++) {
+        const born = S.frame - ((S.frame + i * 2) % 10), h = hsh(born + i * 31, wx + 50), age = S.frame - born; if (h > 0.8) continue;
+        const sx = Math.round(x + wx - 1 - age * (1.2 + h * 1.8)), sy = Math.round(y - 1 - age * (0.4 + h * 0.9) + age * age * 0.09);
+        R(g, sx, sy, age < 3 ? 2 : 1, 1, age < 2 ? '7' : age < 5 ? 'l' : age < 8 ? 'm' : 'n');
+      }
+    }
   },
   // the flashlight as a real light: one smooth falloff (bright hotspot down the middle and near the lens, soft rim, dim far end),
   // drawn per pixel as translucent light (no dither: the opacity itself fades) and added to the scene with 'screen', plus a
@@ -3051,7 +3066,9 @@ const G = {
       D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 23, ty + 27, 'F', { a: 'c', sh: false });
       D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
       D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
-      D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      // the stage's time par, printed on the ticket (こあ 2026-12-16「ステージ開始時に時間のパーがいくらか出るようにして欲しい」)
+      if (S.bonusRun || S.tut) D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      else { const a = 'TIME PAR ', b = this.clock(this.par() * 60), x0 = Math.round(sx + (tx + tw2 - sx) / 2 - (D.tw(a + b) >> 1)); D.text(a, x0, ty + 25, 'F', { sh: false }); D.text(b, x0 + D.tw(a), ty + 25, 'q', { sh: false }); }
       // the conductor (Fuwarin in a peaked cap) swoops in and punches it: the ride is on
       const hx = tx + tw2 - 14, hy = ty + 8, fresh = !(S.bonusRun || again), pt = 64;
       if (!fresh || t >= pt) K.disc(hx, hy, 3, '1');
@@ -3411,7 +3428,7 @@ const G = {
       const x = kx - c * 40; if (x < -40) continue;
       R(g, x + 16, 170, 8, 2, '9');
       for (let p = 0; p < 2; p++) this.ghostAt(x - 6 + p * 12, 160 - ((t + c * 7 + p * 9) >> 4 & 1) * 2, t, c * 2 + p, { flip: false });
-      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(x) - 16, 166, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+      D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', Math.round(x) - 16, 166, { tint: { q: '5', p: '6', r: '4', m: '7', s: '7', n: '6' } });
     }
     g.save(); g.translate(kx + 16, 173); D.spr((t >> 4) & 1 ? 'lumi_cheer' : 'lumi_full', -15, -29); D.spr((t >> 2) & 1 ? 'cart1' : 'cart0', -16, -7); g.restore();
     if (t > 60) {
@@ -3827,8 +3844,8 @@ const G = {
       this.storyRail(151, 0, SW);
       R(g, 20, 100, 70, 52, '1'); R(g, 22, 102, 66, 48, '2'); for (let i = 0; i < 3; i++) R(g, 28 + i * 20, 112, 12, 16, '0'); R(g, 14, 92, 82, 10, '1'); D.text('GHOST TRAIN', 55, 93, '3', { a: 'c', sh: false });
       const on = t > 20 && !(t < 34 && (t & 4)), go = Math.max(0, t - 60), x = 110 + go * go * 0.03 + go * 0.4, shake = t > 34 && t < 60 ? Math.sin(t * 1.9) * 1.5 : 0;
-      if (on && x < 360) this.storyBeam(x + 24, 140, 0, 90, 0.18, 6);
-      if (x < 360) { D.spr('cart0', x - 16 + shake, 124 - (shake ? Math.abs(Math.sin(t * 1.3)) * 1.5 : 0), { s: 2 }); if (on) { K.disc(x + 26, 146, 3, 'l'); } }
+      if (on && x < 360) this.storyBeam(x + 42, 133, 0, 90, 0.18, 6);
+      if (x < 360) { D.spr('cart0', x - 16 + shake, 124 - (shake ? Math.abs(Math.sin(t * 1.3)) * 1.5 : 0), { s: 2 }); if (on) { K.disc(x + 39, 133, 2, 'l'); } }
       if (t > 34 && t < 66) K.pop('RATTLE RATTLE', 140 + shake, 108, '7', t - 34, 32, { sh: '1', squash: 1 });
       // ghosts pop out of the cart one after another and swoop off into the sky
       for (let i = 0; i < 6; i++) {

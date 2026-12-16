@@ -113,6 +113,23 @@ Zero: .word 0
 ; NMI on, wait for the next NMI (the frame's uploads are done), then read the pad.
 WaitFrame:
   AI16
+.ifdef VPROF
+  A8                          ; (a test build: the line the frame's work ended on, a ring of 256 at $7F8000)
+  lda $2137
+  lda $213D
+  xba
+  lda $213D
+  and #1
+  xba
+  A16
+  pha
+  lda mt
+  and #$FF
+  asl
+  tax
+  pla
+  sta f:$7F8000,x
+.endif
   lda hd_set
   sta hd_show
   lda hd6_want
@@ -206,7 +223,22 @@ NmiFast:
   stz frame_ready
   jsr NmiUploads
 @skip:
+  ; the tally's channel 0 (BG2's map and tiles per line) shares its registers with the DMAs above: set it back
   A8
+  lda hd6_show
+  cmp #2
+  bne :+
+  lda #$04
+  sta DMAP0
+  lda #<BG2SC
+  sta BBAD0
+  lda #^tl_hb
+  sta A1B0
+  A16
+  lda tl_hs
+  clc
+  adc #.loword(tl_hb)
+  sta A1T0L
 : A16
   inc nmi_count
   AI16
@@ -294,6 +326,7 @@ NmiUploads:
   iny
   bra @vq
 @vqd:
+  jsl SceneNmi               ; (CONTINUE?: BG2's map read back)
   ; BG1 and BG2 scroll (BG3's comes from HDMA)
   lda sh_bg2h
   sta BG2HOFS
@@ -313,6 +346,8 @@ NmiUploads:
   sta BG1VOFS
   lda sh_inidisp
   sta INIDISP
+  VMARK 15
+  A8
   rts
 
 ; ---- VRAM queue ----
