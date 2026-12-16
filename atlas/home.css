@@ -3089,6 +3089,9 @@ html.skdark .reco{box-shadow:0 6px 0 #c9b48a,0 18px 30px -16px rgba(0,0,0,.6)}
 }
 @media (min-width:561px){.vsheet .lvs-l.vgrid.n3{grid-template-columns:repeat(3,minmax(0,1fr))!important}.vsheet .lvs-in:has(.vgrid.n3){width:min(1120px,95vw)!important}.vsheet .vgrid.n3 .vsvg{height:150px}}   /* (2026-12-16 モグラ ユーザー「カーリングリバーシと同じくらいの説明と盤の選択画面を大きく」: as wide as the 4 × 2 sheet) */   /* (six 種目: 3 × 2, カーリングリバーシ 2026-12-09 ユーザー「種目は3x2表示にしたい」) */
 @media (min-width:561px){.vsheet .lvs-l.vgrid.n4{grid-template-columns:repeat(4,minmax(0,1fr))!important}.vsheet .lvs-in:has(.vgrid.n4){width:min(1080px,95vw)!important}.vsheet .vgrid.n4 .vsvg{height:128px}}   /* (eight 種目: 4 × 2 — カーリングリバーシ 陣取り, 2026-12-09) */
+/* cardOpts rt: fixed in レート戦 (モグラ 速さ, 2026-12-16) */
+.bvi .cofixrow:empty{display:none}
+.bvi .coopt.cofix{color:var(--ink2)}.bvi .coopt.cofix .sidetg{background:#efe9dd;box-shadow:inset 0 0 0 2px #e2d8c4}.bvi .coopt.cofix .sidetg button{cursor:default;color:#a59c8c}.bvi .coopt.cofix .sidetg button.on{background:#f8f4ec;color:var(--ink2);box-shadow:none}
 .bvi .kindrow.kolr > label{color:var(--ink2)}.bvi .kindrow.kolr .kpick:disabled{background:#efe9dd;border-style:dashed;color:var(--ink2);opacity:1}.bvi .kindrow.kolr .kpick:disabled span:not(.vico){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92em}.bvi .kpick .kdice{width:30px!important;height:30px!important;filter:none!important}   /* (online レート戦: the 種目 is drawn per game, ad.olKind) */
 /* (2026-12-10 ユーザー：レート戦の予備選ボックスが暗い → 大百科の結果カード .endc と同じ配色) shared/placement.js の .pl-* は 2D ゲームの暗い盤面用。
    大百科ではクリーム地・白縁・丸ゴシック・コーラル／ゴーストのボタンにする（placement.js が後から <style> を足すので html で詳細度を上げる） */
