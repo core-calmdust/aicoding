@@ -17,7 +17,9 @@ function keysOf(f) {
 function pack(frames, palA, opts) {
   opts = opts || {};
   const mg = opts.merge || {};
-  const pix = frames.map(f => keysOf(f).map(k => k && (mg[k] || k)));
+  // (opts.kmerge: [[key pattern, { key: key }], …] merges for some poses only)
+  const pix = frames.map(f => { const km = (opts.kmerge || []).filter(([re]) => re.test(f.k)).reduce((o, [, m]) => Object.assign(o, m), {});
+    return keysOf(f).map(k => k && (km[k] || mg[k] || k)); });
   // palette B: every colour not in A, then the A colours that most often share a piece with them
   const used = new Map();
   pix.forEach(p => p.forEach(k => { if (k) used.set(k, (used.get(k) || 0) + 1); }));
@@ -38,12 +40,17 @@ function pack(frames, palA, opts) {
     }
   });
   let ph = null;
-  if (opts.perPose) ph = frames.map((f, fi) => { let b = null; for (let gy = 0; gy < 16; gy++) for (let gx = 0; gx < 16; gx++) { let n = 0; cells(gx, gy, () => n++, fi); if (!b || n < b[2]) b = [gx, gy, n]; } return b; });
+  // (opts.bottom: poses whose pieces end at the picture's bottom edge: THE MANOR's mouth, kept off the lines below it)
+  if (opts.perPose) ph = frames.map((f, fi) => { let b = null; const bot = opts.bottom && opts.bottom.test(f.k) ? (((f.h - f.oy) % 16) + 16) % 16 : -1;
+    for (let gy = 0; gy < 16; gy++) for (let gx = 0; gx < 16; gx++) { if (bot >= 0 && gy !== bot) continue; let n = 0; cells(gx, gy, () => n++, fi); if (!b || n < b[2]) b = [gx, gy, n]; } return b; });
   const co = new Map();
   cells(0, 0, (fi, x, y, s) => { if ([...s].some(k => only.includes(k))) for (const k of s) if (palA.includes(k)) co.set(k, (co.get(k) || 0) + 1); });
   const lead = (opts.lead || []).filter(k => used.has(k)), head = lead.concat(only.filter(k => !lead.includes(k)));
   for (const k of opts.extra || []) if (!head.includes(k)) head.push(k);   // (colours only the small parts use)
   const palB = opts.palB || head.concat([...co.keys()].sort((a, b) => co.get(b) - co.get(a)).filter(k => !head.includes(k)).slice(0, 15 - head.length));
+  // (opts.pin: colours at a fixed index of palette B: THE MANOR's 'q' where the ghosts' own palette B has it, so that the
+  // one red pixel of the sheet ghosts it lets out shows right while palette 5 is the boss's)
+  for (const [k, i] of Object.entries(opts.pin || {})) { const j = palB.indexOf(k); if (j >= 0 && j !== i - 1) { while (palB.length < i) palB.push(palB[palB.length - 1]); [palB[i - 1], palB[j]] = [palB[j], palB[i - 1]]; } }
   const pals = [palA, palB], idx = pals.map(pl => { const o = {}; pl.forEach((k, i) => o[k] = i + 1); return o; });
   let best = null;
   for (let gy = 0; gy < 16; gy += 4) for (let gx = 0; gx < 16; gx += 4) {
@@ -71,11 +78,15 @@ function pack(frames, palA, opts) {
   return { palB, pal15B: palB.map(k => C.c15(...PAL[k])), pieces, poses: best.poses, gx: best.gx, gy: best.gy };
 }
 // per boss: the colours folded into others so that the boss fits its own palette (OBJ 5) alone
-const MERGE = { ring: { 0: '1', D: '7', w: '5' }, clock: { 0: '1', 2: '1', I: '1', o: 'd', j: 'i' }, storm: { 0: '1', D: '7' } };
+const MERGE = { ring: { 0: '1', D: '7', w: '5' }, clock: { 0: '1', 2: '1', I: '1', o: 'd', j: 'i' }, storm: { 0: '1', D: '7' },
+  manor: { 0: '1', h: 'i', F: 'e', 4: 'H', 3: 'H', D: '7', B: 'x', p: 'q', c: 'n', d: 'e' } };
 // per boss: colours put first in palette B (KING CUCKOO: its outline at index 1 as in palette A, so that one white
 // palette with index 1 = 'E' flashes the pieces of both)
-const LEAD = { clock: ['1'] }, EXTRA = { clock: ['9'], storm: ['p', '8'] }, PERPOSE = { clock: 1, storm: 1 };   // (PERPOSE: small parts each on its own grid phase)
-module.exports = { pack, keysOf, MERGE, LEAD, EXTRA, PERPOSE };
+const LEAD = { clock: ['1'] }, EXTRA = { clock: ['9'], storm: ['p', '8'], manor: ['7', 'q'] }, PERPOSE = { clock: 1, storm: 1, manor: 1 };   // (PERPOSE: small parts each on its own grid phase)
+// THE MANOR: its body's own merges (the light post and the one white pixel; the panes keep '6'), and the poses drawn
+// as another half a turn on (the furniture's turns 4-7: 0-3 flipped both ways)
+const BMERGE = { manor: { 6: '8', 7: '8' } }, PIN = { manor: { q: 3 } }, BOTTOM = { manor: /^(dm|lit)/ }, KMERGE = { manor: [[/^p[oh]$/, { q: 't', p: 't' }], [/^du/, { 9: '8' }]] }, ROT180 = { manor: k => /^f[cr][4-7]$/.test(k) ? k.slice(0, 2) + (+k[2] - 4) : null };
+module.exports = { pack, keysOf, MERGE, LEAD, EXTRA, PERPOSE, BMERGE, ROT180, PIN, BOTTOM, KMERGE };
 
 if (require.main === module) {
   const fs = require('fs'), path = require('path'), SP = require('./sprpack');

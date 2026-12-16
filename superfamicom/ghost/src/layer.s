@@ -158,6 +158,8 @@ LayerInit:
 @cd: ldx ll
   stz ll_xoff,x
   stz ll_coff,x
+  lda #AH_NONE
+  sta f:ah_c,x
   lda #1
   sta ll_fresh,x
   rtl
@@ -182,7 +184,8 @@ LayerScroll:
   and #7
   bne :+
   dec ls_r
-:
+: lda ls_r
+  sta f:ll_wr,x
   lda ll_fresh,x
   beq @old
   stz ll_fresh,x
@@ -199,11 +202,13 @@ LayerScroll:
   sec
   sbc ls_r
   beq :+
-  bpl @dropall
+  bpl @drop0
 : lda ll_cr,x
   sec
   sbc ls_l
   bpl @dropl
+@drop0:
+  jsr AhDrop
 @dropall:
   ldx ll
   lda ll_cr,x
@@ -231,13 +236,24 @@ LayerScroll:
   lda ll_cr,x
   sec
   sbc ls_r
-  beq @grow
-  bmi @grow
+  beq @ahk
+  bmi @ahk
+  dec a                      ; (one past the right edge stays: LayerAhead's, coming on next)
+  beq @ahk
   lda ll_cr,x
   jsr ColOut
   ldx ll
   dec ll_cr,x
   bra @dropr
+@ahk:
+  ldx ll                     ; the column ahead: still the one after the right edge, else out again
+  lda f:ah_c,x
+  cmp #AH_NONE
+  beq @grow
+  dec a
+  cmp ll_cr,x
+  beq @grow
+  jsr AhDrop
 @grow:
   ldx ll
   lda ll_cr,x
@@ -246,8 +262,13 @@ LayerScroll:
   bpl @growl
   lda ll_cr,x
   inc a
-  jsr ColIn
-  bcs @done
+  cmp f:ah_c,x
+  bne :+
+  lda #0                     ; (come on screen part in: the rest now)
+  jsr AhCells
+  bra :++
+: jsr ColIn
+: bcs @done
   ldx ll
   inc ll_cr,x
   bra @grow
@@ -267,6 +288,230 @@ LayerScroll:
   bra @growl
 @done:
   rtl
+
+.segment "HIBSS"
+ll_wr: .res LL_N*2         ; the right column wanted on screen (LayerScroll): one more may be in, ahead
+ah_c: .res LL_N*2          ; the column after that coming in a few cells a frame ($8000: none; off screen till then)
+ah_k: .res LL_N*2          ;   its cells done (from the record's start)
+ah_buf: .res LL_N*64       ;   its map entries, by map row
+ah_t: .res 2               ; AhCells: 1 = while the frame has time
+.segment "CODE"
+AH_NONE = $8000
+AH_END = 206               ; LayerAhead works on to about this line (its cell ~2.5 lines; the NMI at 225)
+
+; LayerAhead (the frame's end, with the time left): the column after the right edge of each layer comes in a few cells
+; a frame, so that scrolling on finds it in already (a column of the world can take 70 lines in one frame: with two
+; layers' at once it dropped frames). At most 34 columns in then, as tools/pack.js sizes the slots for.
+LayerAhead:
+  AI16
+  lda #3000                  ; the NMI's budget left (StageScroll's, less what came after)
+  sec
+  sbc vq_bytes
+  bcs :+
+  lda #0
+: cmp #1100
+  bcc :+
+  lda #1100
+: sta ll_vmax
+  ldx #0
+@l: stx ll
+  lda ll_fresh,x
+  bne @n
+  lda f:ah_c,x
+  cmp #AH_NONE
+  bne @go                    ; (one under way)
+  lda ll_cr,x
+  cmp f:ll_wr,x
+  bne @n                     ; (not ahead yet, or ahead already)
+  inc a
+  sta f:ah_c,x
+  lda #0
+  sta f:ah_k,x
+  txa                        ; its map entries: blank
+  asl
+  asl
+  asl
+  asl
+  asl
+  tax
+  ldy #32
+  lda #0
+: sta f:ah_buf,x
+  inx
+  inx
+  dey
+  bne :-
+@go: lda #1                  ; (while there is time)
+  jsr AhCells
+  bcs @r
+  ldx ll
+  inc ll_cr,x
+@n: ldx ll
+  inx
+  inx
+  cpx #6
+  bne @l
+@r: rtl
+
+; AhCells: layer ll's column ahead (ah_c), on from cell ah_k; A = 1: only while the frame has time. Carry clear = all
+; in (its map column queued, ah_c none: the caller takes it as in); set = not yet.
+AhCells:
+  .a16
+  .i16
+  sta f:ah_t
+  ldx ll
+  lda f:ah_c,x
+  jsr ColFind
+  ldx ll
+  lda f:ah_k,x
+  beq @cell
+  sta t0                     ; (past the cells done)
+  lda cn
+  sec
+  sbc t0
+  sta cn
+  lda t0
+  asl
+  adc t0
+  adc cp
+  sta cp
+@cell:
+  lda cn
+  beq @done
+  lda f:ah_t
+  beq :++
+  jsr VLine0
+  cmp #232                   ; (232-261: the blank before this frame's work: early)
+  bcs :+
+  cmp #AH_END
+  bcs @no
+: 
+: lda vq_n                   ; (the tile, the map column at the end)
+  clc
+  adc #3
+  cmp #VQ_MAX
+  bcs @no
+  lda ll_vmax
+  cmp #32+64
+  bcc @no
+  dec cn
+  lda [cp]
+  and #$FF
+  sta ci_row
+  ldy #1
+  lda [cp],y
+  sta ci_cell
+  lda cp
+  clc
+  adc #3
+  sta cp
+  ldx ll
+  lda f:ah_k,x
+  inc a
+  sta f:ah_k,x
+  jsr InWin
+  bcs @cell
+  jsr CellIn
+  pha
+  lda ll
+  asl
+  asl
+  asl
+  asl
+  asl
+  sta t0
+  lda ci_row
+  ldx ll
+  clc
+  adc ll_row0,x
+  and #31
+  asl
+  adc t0
+  tax
+  pla
+  sta f:ah_buf,x
+  bra @cell
+@no: sec
+  rts
+@done:
+  lda cb_n                   ; the map column: into a column buffer, queued
+  cmp #CB_MAX
+  bcs @no
+  inc cb_n
+  xba
+  lsr
+  lsr
+  sta ci_buf
+  clc
+  adc #.loword(colbuf)
+  tay
+  lda ll
+  asl
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc #.loword(ah_buf)
+  tax
+  lda #63
+  phb
+  mvn #^ah_buf, #^colbuf
+  plb
+  ldx ll
+  lda #AH_NONE
+  sta f:ah_c,x
+  jsr ColWrite
+  clc
+  rts
+
+; AhDrop: layer ll's column ahead, part in, out again (its first ah_k cells): when it is no longer the one after the
+; right edge, when all go out (no overlap, the world's row window jumping). (The boss loop's shift needs none: its laps
+; are copies of each other, as for the columns in.)
+AhDrop:
+  .a16
+  .i16
+  ldx ll
+  lda f:ah_c,x
+  cmp #AH_NONE
+  beq @r
+  jsr ColFind
+  ldx ll
+  lda f:ah_k,x
+  sta f:ah_t                 ; (cells left to take out)
+  lda #AH_NONE
+  sta f:ah_c,x
+@cell:
+  lda f:ah_t
+  beq @r
+  dec a
+  sta f:ah_t
+  lda [cp]
+  and #$FF
+  sta ci_row
+  jsr InWin
+  bcs :+
+  ldy #1
+  lda [cp],y
+  jsr CellOut
+: lda cp
+  clc
+  adc #3
+  sta cp
+  bra @cell
+@r: rts
+VLine0:
+  .a16
+  A8
+  lda f:$002137
+  lda f:$00213F
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  rts
 
 ; point cp at column A's record (A = column, may be outside the picture); cn = its cells (0 if none)
 ColFind:
@@ -394,6 +639,8 @@ ColIn:
   sta f:colbuf,x
   jmp @cell
 @write:
+; ColWrite: column lc's map entries (colbuf at ci_buf) queued
+ColWrite:
   ldx ll
   lda lc
   and #63
@@ -524,13 +771,16 @@ TileUp:
   .a16
   .i16
   ldx ll
-  lda ll_tshift,x
-  tay
-  lda ci_id
-@sh: lsr
-  dey
-  bne @sh
-  clc
+  lda ci_id                  ; (its bank: id >> 10, or >> 11 for 2bpp)
+  xba
+  and #$FF
+  lsr
+  lsr
+  ldy ll_tshift,x
+  cpy #11
+  bne :+
+  lsr
+: clc
   adc ll_tilesB,x
   sta t7                     ; bank
   lda ll_tw,x
@@ -677,7 +927,8 @@ RowWin:
   inc a
 : cmp #3
   bcc @step
-  ; a jump: out with every column, the new window, in again (LayerScroll brings them)
+  ; a jump: out with every column (the one coming in ahead too), the new window, in again (LayerScroll brings them)
+  jsr AhDrop
 @drop: lda ll_cr
   sec
   sbc ll_cl
@@ -759,7 +1010,51 @@ RowWin:
   bra @cell
 @nc: inc w_c
   bra @col
-@wr: ; the map row (two 32-entry halves)
+@wr: ; the column coming in ahead (LayerAhead): its cells in so far the same, its entry in its own buffer (the map
+  ; row's out and in rows share a map row)
+  lda f:ah_c
+  cmp #AH_NONE
+  beq @wr2
+  jsr ColFind
+  lda f:ah_k
+  sta cn
+  lda w_in
+  and #31
+  asl
+  tax
+  lda #0
+  sta f:ah_buf,x
+@pc: lda cn
+  beq @wr2
+  dec cn
+  lda [cp]
+  and #$FF
+  cmp w_out
+  bne :+
+  ldy #1
+  lda [cp],y
+  jsr CellOut
+  bra @pn
+: cmp w_in
+  bne @pn
+  sta ci_row
+  ldy #1
+  lda [cp],y
+  sta ci_cell
+  jsr CellIn
+  pha
+  lda w_in
+  and #31
+  asl
+  tax
+  pla
+  sta f:ah_buf,x
+@pn: lda cp
+  clc
+  adc #3
+  sta cp
+  bra @pc
+@wr2: ; the map row (two 32-entry halves)
   lda #^rowbuf
   sta t7
   lda #$80

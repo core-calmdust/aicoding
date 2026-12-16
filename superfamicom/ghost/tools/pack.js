@@ -281,7 +281,11 @@ function bossText(k) {
   ['ring', 'clock', 'storm', 'manor'].forEach((k, bi) => {
     const fb = path.join(B, 'spr/boss-' + k + '.json'); if (!fs.existsSync(fb)) return;
     const body = JSON.parse(fs.readFileSync(fb)), sm = JSON.parse(fs.readFileSync(path.join(B, 'spr/boss-' + k + '-sm.json')));
-    const rb = BP.pack(body, palA, { merge: BP.MERGE[k], lead: BP.LEAD[k], extra: BP.EXTRA[k] }), rs = BP.pack(sm, palA, { merge: BP.MERGE[k], palB: rb.palB, perPose: BP.PERPOSE[k] });
+    const rb = BP.pack(body, palA, { merge: Object.assign({}, BP.MERGE[k], BP.BMERGE[k]), lead: BP.LEAD[k], extra: BP.EXTRA[k], pin: BP.PIN[k] }), rot = BP.ROT180[k] || (() => null),
+      rs = BP.pack(sm.filter(f => !rot(f.k)), palA, { merge: BP.MERGE[k], palB: rb.palB, perPose: BP.PERPOSE[k], bottom: BP.BOTTOM[k], kmerge: BP.KMERGE[k] });
+    // (THE MANOR's furniture half a turn on: the pose half a turn before, each piece flipped both ways, bits 6-7 of
+    // its palette byte = OAM's h / v flip)
+    for (const f of sm) { const src = rot(f.k); if (src) rs.poses[f.k] = (rs.poses[src] || []).map(([x, y, p, pl]) => [-x - 16, -y - 16, p, pl | 0xC0]); }
     const nb = rb.pieces.length, keys = body.map(f => f.k).concat(sm.map(f => f.k));
     const poses = keys.map((key, i) => { const ps = i < body.length ? [] : (rs.poses[key] || []).map(([x, y, p, pl]) => [x, y, p + nb, pl]);   // (the body's poses are drawn by cells, below)
       // the cell (the body's 16×16 grid about the boss: a cell keeps showing its last piece while a new one loads; 255 none)
@@ -292,7 +296,7 @@ function bossText(k) {
     const pb = Buffer.alloc(32); rb.pal15B.forEach((c, j) => pb.writeUInt16LE(c, (j + 1) * 2));
     // the hit flash: OBJ palette 5 swapped for this (KING CUCKOO: all white, its outline (index 1 in both palettes,
     // bosspack LEAD) 'E'; THUNDERHEAD: game.js drawThunder fl, the cloud's colours two steps paler)
-    const FL = { storm: { 2: '5', 3: '6', 4: '7', 5: '7', 6: '7' } }[k];
+    const FL = { storm: { 2: '5', 3: '6', 4: '7', 5: '7', 6: '7' }, manor: { v: 'w', w: '7', u: 'w', j: 'w', i: 'w' } }[k];   // (THE MANOR: the boards pale, the face gone)
     for (let j = 1; j < 16; j++) { const key = rb.palB[j - 1]; flash.writeUInt16LE(FL ? (key ? C15(...SP.PAL[FL[key] || key]) : 0) : C15(...SP.PAL[j === 1 ? 'E' : '7']), bi * 32 + j * 2); }
     w24(rom.put(Buffer.concat(rb.pieces.concat(rs.pieces)))).copy(tab, bi * 20);
     w24(rom.put(Buffer.concat([idx].concat(poses)))).copy(tab, bi * 20 + 3);

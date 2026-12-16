@@ -28,8 +28,22 @@ const XF = {
     rep("if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5); disc(g, hx, hy, 10, '1');",
       "if (window.__hglow && (ch || B.dead)) glow(g, x, y + 30, 30 + Math.sin(f / 5) * 3, 'm', 0.5); if (window.__heart) { const hx = x, hy = y + 30, k = window.__hk; disc(g, hx, hy, 10, '1');");
     rep("for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11", "for (let i = 0; i < 4; i++) { const a = window.__ha + i * 1.57; line(g, hx + Math.cos(a) * 11");
+    // THE MANOR: the house taken apart (__mx): no fade (PalFade), the roof's sway from outside (__wob), the rooster on
+    // the vane (__sw: null leaves it out), the smoke, the window's blink (__blink), the door's inside (__mdoor) and the
+    // wheels (__mwheel) only when asked; the parts are cut out of the whole drawing by a clip
+    rep('if (B.dead) { g.globalAlpha = 1 - fx; }', 'if (B.dead && !window.__mx) { g.globalAlpha = 1 - fx; }');
+    rep('wob = run ? Math.sin(S.frame / 4) * 1.5 : 0;', 'wob = window.__mx ? window.__wob : run ? Math.sin(S.frame / 4) * 1.5 : 0;');
+    rep('const sw = Math.round(Math.sin(S.frame / 23) * 2);', 'const sw = window.__mx ? window.__sw : Math.round(Math.sin(S.frame / 23) * 2); if (!window.__mx || window.__sw != null) {');
+    rep("R(g, vx + 3 + sw, vy - 15, 1, 1, 'p'); }", "R(g, vx + 3 + sw, vy - 15, 1, 1, 'p'); } }");
+    rep('if (!B.dead) for (let k = 0; k < 4; k++) { const t = (S.frame + k * 12) % 48', 'if (!B.dead && !window.__mx) for (let k = 0; k < 4; k++) { const t = (S.frame + k * 12) % 48');
+    rep('g.globalAlpha = B.dead ? 1 - fx : 1;', 'g.globalAlpha = B.dead && !window.__mx ? 1 - fx : 1;');
+    rep("(S.frame >> 4) % 3 === i ? 'm' : 'n'", "(window.__mx ? window.__blink : (S.frame >> 4) % 3) === i ? 'm' : 'n'");
+    rep("if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0');", "if (window.__mx && !window.__mdoor) { R(g, dx, dy, 20, 36, window.__mdark ? '0' : 'e'); } else if (B.st === 'door' && B.t > 40) { R(g, dx, dy, 20, 36, '0');");
+    rep('for (const wx of [x + 18, x + 78]) {', 'for (const wx of (window.__mx && !window.__mwheel ? [] : [x + 18, x + 78])) {');
+    rep('for (let k = 0; k < 4; k++) line(g, wx, y + h - 6,', 'if (window.__mwheel !== 2) for (let k = 0; k < 4; k++) line(g, wx, y + h - 6,');
+    rep('if (run && !B.dead) for (let k = 0; k < 3; k++)', 'if (run && !B.dead && window.__mwheel !== 2) for (let k = 0; k < 3; k++)');
     // the drawing helpers for the small sprites
-    rep('BB.add(G);', 'window.__GTD = { R, disc, line, poly, opoly, D, gearCanvas, fill, dither, rgba }; BB.add(G);');
+    rep('BB.add(G);', 'window.__GTD = { R, disc, line, poly, opoly, D, gearCanvas, fill, dither, rgba, canvas }; BB.add(G);');
     return s;
   },
 };
@@ -273,5 +287,97 @@ window.__quant = (g, W, H, keys, mix) => {
   fs.writeFileSync(path.join(OUT, 'boss-storm.json'), JSON.stringify(storm.body));
   fs.writeFileSync(path.join(OUT, 'boss-storm-sm.json'), JSON.stringify(storm.sm));
   console.log('storm: poses', storm.body.length, 'small', storm.sm.length);
+
+  // ---- THE MANOR (manor): game.js drawBoss's house taken apart (__mx). The body: the house with its windows shut, the
+  // door's frame and the vane's post, the roof swaying (3 steps of wob: a step loads a dozen cells). Small sprites cut out of the same drawing by a
+  // clip: a pane (blinking, open with its ghost, the ghost lit, broken), an open shutter's boards, the capture bar, the
+  // door's inside (the mouth's gape, the eye: its pupil, lit, ringed red as it winds up), a wheel (8 turns of its
+  // spokes), the dust behind it, the rooster on the vane (5 swings); and drawn as game.js draws them: the smoke's puffs,
+  // the furniture (8 turns, lit), its lit bar, the mark where it lands, the orbs, the pointer, the battery's canopy.
+  const manor = await page.evaluate(() => {
+    const G = BBX.game; G.newGame('normal'); const S = G.S; S.stage = 15; G.loadStage(true);
+    const { R, disc, D, fill, line } = window.__GTD;
+    G.bossBar = () => {}; S.mode = 'x';
+    const KEYS = ['0', '1', '2', '3', '4', '6', '7', '8', '9', 'd', 'c', 'e', 'F', 'u', 'v', 'w', 'H', 'I', 'j', 'i', 'h', 'l', 'm', 'n', 'q', 'p', 'x', 'B', 'C'];
+    const body = [], sm = [];
+    const grab = (key, draw, w, h, ox, oy) => window.__grab((g, X, Y) => draw(g, X, Y), w, h, ox, oy, key);
+    const boss = o => Object.assign({ k: 'manor', st: 'win', t: 0, hp: 3, max: 3, core: 120, coreMax: 120, sx: 0, sy: 0, my: 0, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0, fw: 0, fq: null, dwind: 0 }, o);
+    // the house at (X, Y) = its (x, manorY()), clipped to [cx, cy, cw, ch] about it when asked
+    const house = (g, X, Y, B, clip) => { S.boss = boss(Object.assign({ sx: X, my: Y }, B)); S.cam.x = 0; S.cam.y = 0;
+      g.save(); if (clip) { g.beginPath(); g.rect(X + clip[0], Y + clip[1], clip[2], clip[3]); g.clip(); } G.drawBoss(g); g.restore(); };
+    window.__mx = 1; window.__sw = null; window.__blink = -1; window.__mdoor = 0; window.__mwheel = 0; window.__qk = KEYS; window.__qm = null;
+    S.frame = 0;
+    // (the wheels' rims and hubs are the body's: only their spokes turn, one 16×16 piece each, so that the lines the
+    // cart shares with the house's bottom carry few sprites; at bay the door's dark inside is the body's too)
+    window.__mwheel = 2;
+    for (const [i, wob] of [-1.5, 0, 1.5].entries()) { window.__wob = wob; body.push(grab('w' + i, (g, X, Y) => house(g, X, Y, {}), 128, 144, 12, 30)); }
+    window.__wob = 0; window.__mdark = 1;
+    body.push(grab('wd', (g, X, Y) => house(g, X, Y, {}), 128, 144, 12, 30));
+    window.__mdark = 0; window.__mwheel = 0;
+    const W0 = G.manorWin(0);
+    // a pane (the left window's), its states
+    // (the blinking one only its lit quarter, over the body's shut pane)
+    for (const [key, B, blink, f] of [['pb', {}, 0, 0], ['po', { wo: 0, open: 20 }, -1, 0], ['ph', { wo: 0, open: 20, hit: 1 }, -1, 0], ['px', { win: [0, 1, 1] }, -1, 0]]) {
+      window.__blink = blink; S.frame = f; sm.push(grab(key, (g, X, Y) => house(g, X - W0.x, Y - W0.y, B, key === 'pb' ? [W0.x - 7, W0.y - 7, 6, 6] : [W0.x - 8, W0.y - 8, 16, 16]), 32, 32, 16, 16)); }
+    window.__blink = -1;
+    // an open shutter's boards (the left one of the left window)
+    sm.push(grab('su', (g, X, Y) => house(g, X - W0.x, Y - W0.y, { wo: 0, open: 20 }, [W0.x - 15 + 1, W0.y - 8, 3, 16]), 32, 32, 16, 16));
+    // the capture bar under the open window: 0 … 16 px by 2
+    for (let k = 0; k <= 8; k++) sm.push(grab('cb' + k, (g, X, Y) => house(g, X - W0.x, Y - W0.y, { wo: 0, open: 20, wcap: [k / 8 * 75 - 0.01, 0, 0] }, [W0.x - 8, W0.y + 10, 16, 2]), 32, 32, 16, 16));
+    // the door's inside (dx = x + 38, dy = y + 54; 20 × 36): the mouth gaping m (idle 2-5, 10 entering, 6-16 by 2 winding up)
+    window.__mdoor = 1;
+    for (const m of [2, 3, 4, 5, 6, 8, 10, 12, 14, 16]) {
+      const B = m <= 5 ? {} : { fw: (24 - m) / 2 }; S.frame = m <= 5 ? 11 * Math.asin((m - 2) / 3) : 0;
+      sm.push(grab('dm' + m, (g, X, Y) => house(g, X - 38, Y - 54, B, [38, 54 + 14 - Math.floor(m / 2), 20, m + 4]), 48, 64, 8, 8)); }
+    // the eye (at dx + 10, dy + 16): the white, ringed red as it winds up; the pupil (drawn over it at ±2, +1 towards
+    // the cart), red or lit
+    for (const w of [0, 1]) sm.push(grab('ew' + w, (g, X, Y) => { if (w) disc(g, X, Y, 11, 'p'); disc(g, X, Y, 9, '7'); }, 32, 32, 16, 16));
+    for (const fl of [0, 1]) sm.push(grab('ep' + fl, (g, X, Y) => { disc(g, X, Y, 5, fl ? 'l' : 'q'); disc(g, X, Y, 2, '0'); }, 32, 32, 16, 16));
+    window.__mdoor = 0; S.C.x = 0;
+    // a wheel (the left one: x + 18, y + 90), 8 turns of its spokes (a = f / 5, a quarter turn repeats)
+    window.__mwheel = 1;
+    for (let p = 0; p < 8; p++) { S.frame = p / 8 * Math.PI / 2 * 5;
+      sm.push(grab('wh' + p, (g, X, Y) => house(g, X - 18, Y - 90, { st: 'door' }, [18 - 7, 90 - 7, 15, 15]), 32, 32, 16, 16)); }
+    // the dust thrown up behind it while it runs: (f + 5k + wx) % 15
+    for (let p = 0; p < 15; p++) { S.frame = p - 18;
+      sm.push(grab('du' + p, (g, X, Y) => house(g, X - 18, Y - 90, { st: 'win' }, [18 - 26, 90 - 4, 16, 8]), 48, 32, 24, 16)); }
+    window.__mwheel = 0;
+    // the rooster on the vane (vx = x + 48, vy = y − 8 + wob), 5 swings
+    for (let sw = -2; sw <= 2; sw++) { window.__sw = sw;
+      sm.push(grab('vn' + (sw + 2), (g, X, Y) => house(g, X - 48, Y + 8, { st: 'door' }, [48 - 8, -8 - 17, 17, 7]), 32, 32, 16, 24)); }
+    window.__sw = null; window.__mx = 0;
+    // the smoke: a puff at t (0-47 by 4) of its rise, standing or running (game.js: r = 2 + (t >> 4) + run, alpha 0.6 − t / 96)
+    window.__qk = ['9'];
+    for (const run of [0, 1]) for (let b = 0; b < 12; b++) { const t = b * 4 + 2;
+      sm.push(grab('sm' + run + b, (g, X, Y) => { g.globalAlpha = 0.6 - t / 96; disc(g, X, Y, 2 + (t >> 4) + run, '9'); g.globalAlpha = 1; }, 32, 32, 16, 16)); }
+    window.__qk = KEYS;
+    // the furniture: chair and wardrobe, 8 turns in the air (about the middle), and lit (upright)
+    for (const kind of ['chair', 'robe']) {
+      for (let r = 0; r < 8; r++) sm.push(grab('f' + kind[0] + r, (g, X, Y) => { const im = G.furnCanvas(kind, false); g.save(); g.translate(X, Y); g.rotate(r * Math.PI / 4); g.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2)); g.restore(); }, 48, 48, 24, 24));
+      sm.push(grab('f' + kind[0] + 'h', (g, X, Y) => { const im = G.furnCanvas(kind, true); g.drawImage(im, X - Math.round(im.width / 2), Y - Math.round(im.height / 2)); }, 48, 48, 24, 24));
+    }
+    window.__qk = null;
+    // its lit bar (14 wide) 0 … 14 by 2
+    for (let k = 0; k <= 7; k++) sm.push(grab('fb' + k, (g, X, Y) => { R(g, X - 7, Y, 14, 2, '1'); R(g, X - 7, Y, k * 2, 2, 'l'); }, 32, 16, 16, 4));
+    // where it will land: the blinking cross on the rail and the "!" over it (chair 8, wardrobe 10)
+    for (const W2 of [8, 10]) for (const on of [0, 1]) sm.push(grab('lm' + (W2 === 10 ? 1 : 0) + on, (g, tx, ty) => {
+      fill(g, on ? 'p' : 'q'); for (let i = -W2; i <= W2; i += 2) g.fillRect(tx + i, ty - 2, 1, 1); R(g, tx - W2 - 1, ty - 4, 1, 4, on ? 'p' : 'q'); R(g, tx + W2 + 1, ty - 4, 1, 4, on ? 'p' : 'q');
+      R(g, tx - 1, ty - 26, 3, 10, on ? 'p' : 'l'); R(g, tx - 1, ty - 13, 3, 3, on ? 'p' : 'l'); }, 32, 40, 16, 32));
+    // the orbs from the eye (game.js drawShot's last case)
+    for (const k of [0, 1]) sm.push(grab('ob' + k, (g, x, y) => { disc(g, x, y, 5, '1'); disc(g, x, y, 4, k ? 'B' : 'C'); disc(g, x - 1, y - 1, 2, '7'); }, 16, 16, 8, 8));
+    // the pointer, its LIGHT IT!, the battery's canopy (as the others')
+    window.__qk = ['1', 'm'];
+    sm.push(grab('ptr', (g, tx, ty) => {
+      fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
+      fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
+      R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm'); }, 40, 32, 24, 16));
+    window.__qk = null;
+    sm.push(grab('lit', (g, x, y) => { const o = D.use(g); D.text('LIGHT IT!', x, y, 'm', { a: 'c' }); D.use(o); }, 96, 24, 48, 4));
+    for (const k of [0, 1]) sm.push(grab('cell' + k, (g, X, Y) => { line(g, X, Y - 14, X - 6, Y - 6, '8'); line(g, X, Y - 14, X + 6, Y - 6, '8'); disc(g, X, Y - 16, 6, k ? '7' : 'D'); }, 32, 40, 16, 28));
+    return { body, sm };
+  });
+  fs.writeFileSync(path.join(OUT, 'boss-manor.json'), JSON.stringify(manor.body));
+  fs.writeFileSync(path.join(OUT, 'boss-manor-sm.json'), JSON.stringify(manor.sm));
+  console.log('manor: poses', manor.body.length, 'small', manor.sm.length);
   await browser.close();
 })();
