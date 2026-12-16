@@ -353,7 +353,10 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V, lr, lg, lb) {
     case 'station': { blit(PR.station(o.th, o.w, o.h, o.n), sx, yb, ss, tag, Lr, Lg, Lb, fa); return; }
     case 'goal': { blit(PR.goal(o.th, o.w, o.h, o.last), sx, yb, ss, tag, Lr, Lg, Lb, fa); glows.push({ x: sx, y: yb - (o.h - 1.2) * ss, r: 3 * ss + 6, col: BP.gd3, a: 0.5 + 0.2 * Math.sin(t * 0.15), k: tag }); return; }
     case 'buffer': blit(PR.buffer, sx, yb, ss, tag, Lr, Lg, Lb, fa); glows.push({ x: sx, y: yb - 1.2 * ss, r: 0.8 * ss + 3, col: BP.rd3, a: (t >> 4) & 1 ? 0.9 : 0.3, k: tag }); return;
-    case 'rock': { const h = o.h; if (S && S.smash && S.smash[h.id]) return; blit(PR.rock(h.v || 0), sx, yb, ss, tag, Lr, Lg, Lb, fa); return; }
+    case 'rock': { const h = o.h; if (S && S.smash && S.smash[h.id]) return; blit(PR.rock(h.v || 0), x, yb, ss, tag, Lr, Lg, Lb, fa); return; }
+    case 'wagon': { const h = o.h; if (S && S.smash && S.smash[h.id]) return; blit(PR.wagon, x, yb, ss, tag, Lr, Lg, Lb, fa); glows.push({ x: x + 0.54 * ss, y: yb - 1.15 * ss, r: 0.7 * ss + 4, col: BP.rd3, a: 0.75 + 0.2 * Math.sin(t * 0.2 + i), k: tag }); return; }
+    case 'gantry': { blit(PR.gantry(o.th, o.w), sx, yb, ss, tag, Lr, Lg, Lb, fa); for (const L of [-W.LS, 0, W.LS]) glows.push({ x: sx + L * ss, y: yb - 3.82 * ss, r: 0.9 * ss + 4, col: BP.em3, a: 0.85, k: tag }); return; }
+    case 'gapPost': { blit(PR.gapPost, x, yb, ss, tag, Lr, Lg, Lb, fa); const on = (t >> 4) & 1; glows.push({ x, y: yb - 1.88 * ss, r: (on ? 1.3 : 0.9) * ss + 5, col: BP.rd3, a: on ? 0.95 : 0.55, k: tag }); return; }
     case 'beam': { const h = o.h; if (S && S.smash && S.smash[h.id]) return; blit(PR.beam(o.th || tk.st.key, tk.WL[i] || 3), sx, yb, ss, tag, Lr, Lg, Lb, fa); return; }
     case 'geyser': {
       const h = o.h; blit(PR.geyser, sx, yb, ss, tag, Lr, Lg, Lb, fa);

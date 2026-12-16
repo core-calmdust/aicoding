@@ -17,6 +17,7 @@ const DWW = 1024, DWH = 128;             // the deep: ±32 units across
 const WWW = 128, WWH = 128;              // walls: 8 segments along, 8 units up
 const RAIL = 0.72, DECK = 1.42;          // rail half-gauge, half width of a trestle deck
 const FORK_S = 3.6, FORK_L = 30;         // the forks: how far apart the two lines end up, the hall's length to the portals
+const LS = 2.7, YIN = 26, YOUT = 26;      // the yards: three lines side by side LS apart; the turnouts in and out
 
 /* ---------------- textures ---------------- */
 // painted with canvas paths, kept as ABGR words with halved copies. Alpha: 0 nothing (see through: a trestle's gaps),
@@ -141,6 +142,43 @@ function forkTex(th, seed) {
   g.fillStyle = col('fe1'); g.fillRect(fx(-0.4), 40, 0.8 * TPU, 40); g.fillStyle = col('fe4'); g.fillRect(fx(-0.1), 44, 2, 30);
   return texOf(c);
 }
+// a yard: three lines side by side (-LS, 0, +LS), repeated every 8 segments
+function yardTex(th, seed) {
+  const c = C(FW, FH), g = c.getContext('2d'), rnd = rndOf(seed);
+  g.fillStyle = col(th.floor[0]); g.fillRect(0, 0, FW, FH);
+  speck(g, 0, FW, 0, FH, 900, th.floor, rnd, 2, 7);
+  speck(g, 0, FW, 0, FH, 120, th.grav, rnd, 1, 3);
+  for (const L of [-LS, 0, LS]) {
+    g.fillStyle = col(th.grav[0]); g.fillRect(fx(L - 1.6), 0, 3.2 * TPU, FH);
+    speck(g, fx(L - 1.6), fx(L + 1.6), 0, FH, 500, th.grav, rnd, 1.5, 3.5);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(fx(L - 1.65), 0, 3, FH); g.fillRect(fx(L + 1.65) - 3, 0, 3, FH);
+    track(g, 0, FH, th, rnd, L);
+  }
+  return texOf(c, th.ore === 'lava' ? isLava : null);
+}
+// the turnouts into a yard (out: the other way round): the middle line straight on, the two side lines leaving it
+function yardEndTex(th, seed, out) {
+  const H0 = YIN * 16, c = C(FW, H0), g = c.getContext('2d'), rnd = rndOf(seed);
+  const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  const xAt = (row, sd) => { const r = out ? H0 - 1 - row : row; return sd * LS * sm((r / 16 - 2) / (YIN - 6)); };
+  g.fillStyle = col(th.floor[0]); g.fillRect(0, 0, FW, H0);
+  speck(g, 0, FW, 0, H0, 3000, th.floor, rnd, 2, 7);
+  speck(g, 0, FW, 0, H0, 400, th.grav, rnd, 1, 3);
+  for (const sd of [-1, 0, 1]) for (let y = 0; y < H0; y++) { const x = fx(xAt(y, sd)); g.fillStyle = col(th.grav[(y * 7 + sd + 3) % 3 === 0 ? 1 : 0]); g.fillRect(x - 1.6 * TPU, y, 3.2 * TPU, 1); }
+  speck(g, fx(-5), fx(5), 0, H0, 1400, th.grav, rnd, 1, 2.5);
+  for (const sd of [-1, 0, 1]) for (let y = 0; y < H0; y += 8) {
+    if (sd && Math.abs(xAt(y, sd)) < 1.0) continue;   // one set of ties where they still lie together
+    const x = fx(xAt(y, sd)), w = 1.3 * TPU;
+    g.fillStyle = col('ink'); g.fillRect(x - w - 1, y + 1, w * 2 + 2, 5); g.fillStyle = col(th.tie[(rnd() * 3) | 0]); g.fillRect(x - w, y + 1, w * 2, 4); g.fillStyle = col(th.tie[2]); g.fillRect(x - w, y + 1, w * 2, 1);
+  }
+  for (const sd of [-1, 0, 1]) for (const r of [-1, 1]) for (let y = 0; y < H0; y++) {
+    const x = fx(xAt(y, sd) + r * RAIL);
+    g.fillStyle = col('fe0'); g.fillRect(x - 3, y, 6, 1); g.fillStyle = col('fe2'); g.fillRect(x - 2, y, 4, 1); g.fillStyle = col('fe5'); g.fillRect(x - 1, y, 2, 1);
+  }
+  // the frogs where the lines part
+  for (const sd of [-1, 1]) { const y = out ? H0 - 96 : 56; g.fillStyle = col('fe1'); g.fillRect(fx(sd * 0.9) - 4, y, 8, 40); g.fillStyle = col('fe4'); g.fillRect(fx(sd * 0.9) - 1, y + 4, 2, 30); }
+  return texOf(c);
+}
 function wallTex(th, seed, kind) {
   const c = C(WWW, WWH), g = c.getContext('2d'), rnd = rndOf(seed);
   // rock strata, darker low down, veins of ore
@@ -217,7 +255,7 @@ function textures(theme) {
   if (TEXC[theme]) return TEXC[theme];
   const th = THEME[theme], s = { copper: 11, crystal: 23, magma: 37, ice: 51, gold: 67 }[theme];
   const T = {
-    floor: { bed: floorTex(th, 'bed', s), deck: floorTex(th, 'deck', s + 1), broken: floorTex(th, 'broken', s + 2), station: floorTex(th, 'station', s + 3), fork: forkTex(th, s + 4), cave: caveFloorTex(th, s + 5) },
+    floor: { bed: floorTex(th, 'bed', s), deck: floorTex(th, 'deck', s + 1), broken: floorTex(th, 'broken', s + 2), station: floorTex(th, 'station', s + 3), fork: forkTex(th, s + 4), cave: caveFloorTex(th, s + 5), yard: yardTex(th, s + 10), yardIn: yardEndTex(th, s + 12, false), yardOut: yardEndTex(th, s + 13, true) },
     wall: { tun: wallTex(th, s + 6, 'tun'), hall: wallTex(th, s + 7, 'hall') },
     ceil: ceilTex(th, s + 8),
     deep: {},
@@ -239,6 +277,9 @@ const ENV = {
   open: { wl: 0, wr: 0, ch: 0, dp: 0, fl: 'bed', bk: 'sky' },
   tres: { wl: 0, wr: 0, ch: 0, dp: 16, fl: 'deck', bk: 'sky' },
   station: { wl: 6.4, wr: 6.4, ch: 6.0, dp: 0, fl: 'station', wt: 'hall', bk: 'dark' },
+  yard: { wl: 6.8, wr: 6.8, ch: 6.4, dp: 0, fl: 'yard', wt: 'hall', bk: 'dark' },     // a switchyard gallery: three lines
+  yardC: { wl: 0, wr: 0, ch: 0, dp: 0, fl: 'yard', bk: 'cave' },                      // … across a cavern floor
+  yardO: { wl: 0, wr: 0, ch: 0, dp: 0, fl: 'yard', bk: 'sky' },                       // … out under the sky
 };
 // per theme: the light of the place, the deep's texture under bridges, the cavern and sky backdrops, the haze
 const LOOK = {
@@ -256,21 +297,21 @@ const LOOK = {
      { fork: [[blocks], [blocks]], sign: ['GEMS', 'SAFE'] } · { cp: 1 } a station (checkpoint) · { goal: 1 }
    ===================================================================================================== */
 const STAGES = [
-  { key: 'copper', name: 'COPPER HOLLOW', time: 26, cps: [16, 17], hint: 1, script: [
+  { key: 'copper', name: 'COPPER HOLLOW', time: 26, cps: [15, 19], hint: 1, script: [
     { e: 'tun', n: 70, c: 'st', s: -0.03, p: ['gl'] },
     { e: 'tun', n: 230, c: 'g', s: -0.05, p: ['gw', 'rk', 'gs', 'bm', 'ga', 'rk', 'gl'] },
     { fork: [[{ e: 'cave', n: 170, c: 'g', s: -0.04, p: ['gw', 'bt', 'ga', 'dm', 'rk', 'gs'] }], [{ e: 'tun', n: 140, c: 'st', s: -0.04, p: ['gl', 'tm', 'gs', 'rk'] }]], sign: ['GEMS', 'SAFE'] },
     { e: 'tun', n: 120, c: 'R', s: -0.06, p: ['gl', 'bm', 'gw'] },
     { cp: 1 },
     { e: 'tres', n: 300, c: 'g', s: -0.03, p: ['gl', 'gp', 'ga', 'gw', 'gp', 'dm', 'gs', 'gp'] },
-    { e: 'tun', n: 220, c: 'w', s: -0.05, p: ['cr', 'gw', 'bm', 'fr', 'gs', 'rk', 'bt'] },
+    { yard: 1, e: 'yard', n: 160, s: -0.03, p: ['W-G', '-WT', 'RWG', '?', '?'] },
     { cp: 1 },
     { e: 'tun', n: 260, c: 'L', s: -0.07, p: ['gl', 'rk', 'gs', 'bm', 'gp', 'ga', 'gw', 'cr'] },
-    { e: 'cave', n: 200, c: 'w', s: -0.05, p: ['gw', 'rk', 'bt', 'ga', 'cr', 'gs', 'bm'] },
+    { yard: 1, e: 'yardC', n: 150, s: -0.04, p: ['?', '?', '?', '?'] },
     { e: 'tun', n: 60, c: 'st', s: -0.01, p: ['gl'] },
     { goal: 1 },
   ] },
-  { key: 'crystal', name: 'CRYSTAL GROTTO', time: 22, cps: [15, 19], hint: 1, script: [
+  { key: 'crystal', name: 'CRYSTAL GROTTO', time: 20, cps: [15, 19], hint: 1, script: [
     { e: 'tun', n: 60, c: 'st', s: -0.03, p: ['gl'] },
     { e: 'cave', n: 220, c: 'w', s: -0.04, p: ['gw', 'bt', 'gs', 'rk', 'ga', 'bm', 'gw'] },
     { e: 'bridge', n: 240, c: 'g', s: -0.02, p: ['gl', 'gp', 'ga', 'cr', 'gw', 'dm', 'gp'] },
@@ -278,69 +319,73 @@ const STAGES = [
     { fork: [[{ e: 'tun', n: 200, c: 'w', s: -0.05, p: ['gw', 'bm', 'fr', 'dm', 'rk', 'bt', 'gs', 'ga'] }], [{ e: 'tun', n: 160, c: 'g', s: -0.05, p: ['gl', 'tm', 'rk', 'gs', 'bm'] }]], sign: ['GEMS', 'SAFE'] },
     { e: 'low', n: 160, c: 'R', s: -0.06, p: ['bm', 'gl', 'bm', 'bt', 'ga'] },
     { cp: 1 },
-    { e: 'cave', n: 200, c: 'w', s: -0.05, p: ['gw', 'fr', 'rk', 'bt', 'gs', 'cr', 'ga'] },
+    { yard: 1, e: 'yardC', n: 150, s: -0.04, p: ['?', '?', '?', '?', '?'] },
     { e: 'bridge', n: 180, c: 'L', s: -0.04, p: ['gl', 'gp', 'gw', 'gp', 'dm'] },
-    { e: 'tun', n: 180, c: 'g', s: -0.06, p: ['bm', 'gw', 'rk', 'cr', 'ga', 'bt'] },
+    { yard: 1, e: 'yard', n: 130, s: -0.05, p: ['?', '?', '?', '?'] },
     { e: 'tun', n: 60, c: 'st', s: -0.01, p: ['gl'] },
     { goal: 1 },
   ] },
-  { key: 'magma', name: 'MAGMA WORKS', time: 21, cps: [16, 19], script: [
+  { key: 'magma', name: 'MAGMA WORKS', time: 17, cps: [16, 16], script: [
     { e: 'tun', n: 60, c: 'st', s: -0.03, p: ['gl'] },
-    { e: 'tun', n: 200, c: 'g', s: -0.05, p: ['gw', 'fb', 'rk', 'gs', 'bm', 'fb', 'ga'] },
+    { yard: 1, e: 'yard', n: 150, s: -0.04, p: ['?', '?', '?', '?', '?'] },
     { e: 'bridge', n: 260, c: 'w', s: -0.03, p: ['gl', 'gy', 'gp', 'fb', 'ga', 'gy', 'dm', 'cr', 'gp'] },
     { cp: 1 },
     { fork: [[{ e: 'bridge', n: 190, c: 'g', s: -0.04, p: ['gw', 'gy', 'gp', 'dm', 'fb', 'cr', 'ga'] }], [{ e: 'tun', n: 160, c: 'g', s: -0.05, p: ['gl', 'tm', 'fb', 'rk', 'gs'] }]], sign: ['GEMS', 'SAFE'] },
     { e: 'tun', n: 200, c: 'L', s: -0.06, p: ['bm', 'gw', 'fr', 'rk', 'fb', 'bt', 'gs'] },
     { cp: 1 },
-    { e: 'cave', n: 220, c: 'w', s: -0.05, p: ['gw', 'gy', 'fb', 'rk', 'fr', 'ga', 'gs', 'cr'] },
+    { yard: 1, e: 'yardC', n: 170, s: -0.04, p: ['?', '?', '?', '?', '?', '?'] },
     { e: 'tun', n: 140, c: 'R', s: -0.07, p: ['gl', 'bm', 'rk', 'gp', 'gw'] },
     { e: 'bridge', n: 200, c: 'g', s: -0.04, p: ['gw', 'gy', 'fb', 'gp', 'ga', 'cr', 'gp'] },
     { e: 'tun', n: 60, c: 'st', s: -0.01, p: ['gl'] },
     { goal: 1 },
   ] },
-  { key: 'ice', name: 'GLACIER VEIN', time: 22, cps: [14, 20], script: [
+  { key: 'ice', name: 'GLACIER VEIN', time: 20, cps: [14, 16], script: [
     { e: 'tun', n: 60, c: 'st', s: -0.03, p: ['gl'] },
     { e: 'tun', n: 200, c: 'w', s: -0.05, p: ['gw', 'ic', 'rk', 'gs', 'bm', 'ic', 'ga'] },
     { e: 'tres', n: 280, c: 'g', s: -0.03, p: ['gl', 'gp', 'bt', 'ga', 'gp', 'dm', 'gw', 'cr', 'gp'] },
     { cp: 1 },
-    { e: 'cave', n: 200, c: 'w', s: -0.05, p: ['gw', 'ic', 'fr', 'rk', 'gs', 'ic', 'bm'] },
+    { yard: 1, e: 'yardC', n: 150, s: -0.04, p: ['?', '?', '?', '?', '?'] },
     { fork: [[{ e: 'tun', n: 200, c: 'w', s: -0.06, p: ['ic', 'gw', 'cr', 'dm', 'bm', 'ga', 'rk', 'bt'] }], [{ e: 'tun', n: 160, c: 'g', s: -0.05, p: ['gl', 'tm', 'ic', 'gs', 'rk'] }]], sign: ['GEMS', 'SAFE'] },
     { cp: 1 },
     { e: 'tres', n: 200, c: 'L', s: -0.04, p: ['gw', 'gp', 'cr', 'gp', 'ga', 'dm'] },
     { e: 'tun', n: 140, c: 'R', s: -0.07, p: ['gl', 'ic', 'bm', 'rk'] },
-    { e: 'cave', n: 200, c: 'w', s: -0.05, p: ['gw', 'ic', 'rk', 'bt', 'gs', 'ic', 'ga'] },
+    { yard: 1, e: 'yard', n: 150, s: -0.05, p: ['?', '?', '?', '?', '?', '?'] },
     { e: 'tun', n: 60, c: 'st', s: -0.01, p: ['gl'] },
     { goal: 1 },
   ] },
-  { key: 'gold', name: 'MOTHER LODE', time: 26, cps: [14, 19], script: [
+  { key: 'gold', name: 'MOTHER LODE', time: 18, cps: [15, 23], script: [
     { e: 'tun', n: 60, c: 'st', s: -0.03, p: ['gl'] },
-    { e: 'cave', n: 220, c: 'w', s: -0.05, p: ['gw', 'fr', 'rk', 'bt', 'gs', 'bm', 'ga', 'fr'] },
+    { yard: 1, e: 'yardC', n: 170, s: -0.04, p: ['?', '?', '?', '?', '?', '?'] },
     { fork: [[{ e: 'bridge', n: 210, c: 'g', s: -0.04, p: ['gw', 'gp', 'dm', 'cr', 'ga', 'gp', 'dm'] }], [{ e: 'tun', n: 170, c: 'g', s: -0.05, p: ['gl', 'tm', 'bm', 'rk', 'gs', 'fr'] }]], sign: ['GEMS', 'SAFE'] },
     { e: 'tun', n: 200, c: 'w', s: -0.06, p: ['bm', 'gw', 'fr', 'cr', 'rk', 'bt', 'gs', 'bm'] },
     { cp: 1 },
     { e: 'bridge', n: 260, c: 'w', s: -0.03, p: ['gl', 'gp', 'ga', 'cr', 'gw', 'gp', 'dm', 'bt', 'gp'] },
     { e: 'low', n: 160, c: 'L', s: -0.07, p: ['bm', 'gl', 'bm', 'rk', 'fr'] },
     { cp: 1 },
-    { e: 'cave', n: 240, c: 'w', s: -0.06, p: ['gw', 'fr', 'rk', 'cr', 'bt', 'gs', 'fr', 'ga', 'rk'] },
+    { yard: 1, e: 'yard', n: 190, s: -0.05, p: ['?', '?', '?', '?', '?', '?', '?'] },
     { e: 'tun', n: 140, c: 'R', s: -0.08, p: ['gl', 'gp', 'bm', 'rk', 'gw'] },
     { e: 'bridge', n: 220, c: 'g', s: -0.05, p: ['gw', 'gp', 'fr', 'dm', 'gp', 'ga', 'rk'] },
     { e: 'tun', n: 60, c: 'st', s: -0.01, p: ['gl'] },
     { goal: 1 },
   ] },
 ];
-// the training line: a loop with every kind of thing on it, one fork (tut.js)
-const TRAIN = { key: 'copper', name: 'PRACTICE SPUR', time: 99, cps: [], hint: 1, loop: 1, script: [
-  // each lesson has a stretch of its own, with a quiet run-in (tut.js TUT: z0 where the cart waits, zEnd where a miss
-  // takes it back to try again)
-  { e: 'tun', n: 40, c: 'st', s: 0, p: [] },
-  { e: 'tun', n: 110, c: 'st', s: 0, p: ['gs', 'gs', 'gs'] },
-  { e: 'tun', n: 110, c: 'g', s: 0, p: ['rk', 'rk', 'rk'] },
-  { e: 'pit', n: 70, c: 'st', s: 0, p: ['gpT'] },
-  { e: 'tun', n: 100, c: 'st', s: 0, p: ['bm', 'bm', 'bm'] },
-  { e: 'tun', n: 100, c: 'R', s: 0, p: ['gl'] },
-  { fork: [[{ e: 'tun', n: 80, c: 'g', s: 0, p: ['gl'] }], [{ e: 'tun', n: 80, c: 'g', s: 0, p: ['gs'] }]], sign: ['GEMS', 'SAFE'] },
-  { e: 'tun', n: 120, c: 'L', s: 0, p: ['gl', 'gw'] },
-] };
+// the training line (tut.js): built as it is ridden, one part after another (the plan); a lesson's part comes round again
+// until the lesson is done, then a quiet stretch and the next lesson's part. Parts only ever get added at the far end, so
+// what the cart has seen never changes (every block keeps its seed by its place in the plan)
+const TRAIN_PARTS = {
+  lead: { e: 'tun', n: 56, c: 'st', s: 0, p: [] },
+  quiet: { e: 'tun', n: 50, c: 'st', s: 0, p: ['gl'] },
+  side: { e: 'tun', n: 96, c: 'st', s: 0, p: ['gs', 'gs'] },
+  rock: { e: 'tun', n: 96, c: 'g', s: 0, p: ['rk', 'rk'] },
+  gap: { e: 'pit', n: 70, c: 'st', s: 0, p: ['gpT'] },
+  duck: { e: 'tun', n: 110, c: 'st', s: 0, p: ['bm', 'bt', 'bm'] },
+  curve: { e: 'tun', n: 100, c: 'R', s: 0, p: ['gl'] },
+  yard: { yard: 1, e: 'yard', n: 120, s: 0, p: ['GWG', 'WGW', 'GWG', 'WGW'] },   // a wagon on the line it is on at every gate
+  fork: { fork: [[{ e: 'tun', n: 70, c: 'g', s: 0, p: ['gl'] }], [{ e: 'tun', n: 70, c: 'g', s: 0, p: ['gs'] }]], sign: ['GEMS', 'SAFE'] },
+  rush: { e: 'tun', n: 110, c: 'st', s: 0, p: ['rk', 'rk', 'rk'] },
+  end: { goal: 1 },
+};
+const trainOf = plan => ({ key: 'copper', name: 'PRACTICE SPUR', time: 99, cps: [], hint: 1, script: plan.map(k => TRAIN_PARTS[k]) });
 
 /* ---------------- what the patterns put on the line (from z0; return the segments used) ---------------- */
 // items: { id, i, x, y, k } gems ('rb' 100 · 'em' 200 · 'cr' 300 · 'dm' 1000 · 'gd' 50), 'tm' a pocket watch (+3 sec)
@@ -372,16 +417,40 @@ const PAT = {
   tm(b, z) { b.item(z + 4, (b.rnd() < 0.5 ? -1 : 1) * 1.25, 1.05, 'tm'); return 8; },
 };
 
+/* ---------------- the yards: gates across the three lines ----------------
+   A gate is a row of three (left, middle, right): W an ore wagon (too tall to jump: change lines, or RUSH through it),
+   R a rock with gems over it, G a run of gems, T a pocket watch, D a diamond, B bats, - nothing. '?' picks one at random
+   from the fair ones: never two wagons side by side, so one hop always reaches a clear line. */
+const GATES = ['W-G', 'G-W', '-WT', 'TW-', 'WRW', 'RWG', 'GWR', 'W-W', 'BWG', 'GWB', 'WGR', 'RGW', 'DW-', '-WD', 'TRW', 'WRT'];
+function yardGates(B, Y, specs, rnd) {
+  const n = specs.length; if (!n) return;
+  const room = Y.b - Y.a - 16, gap = room / n;
+  specs.forEach((sp, k) => {
+    if (sp === '?') sp = GATES[(rnd() * GATES.length) | 0];
+    const z = Y.a + 10 + k * gap;
+    Y.gates.push({ i: z, sp });
+    [-1, 0, 1].forEach((ln, j) => {
+      const x = ln * LS, c = sp[j];
+      if (c === 'W') { B.haz({ k: 'wagon', i: z, x }); B.hint(z, 'lane', x); }
+      else if (c === 'R') { B.haz({ k: 'rock', i: z, x, v: (rnd() * 3) | 0 }); B.hint(z, 'jump', x); for (let q = 0; q < 3; q++) B.item(z - 2 + q * 2, x, 2.2 + (q === 1 ? 0.4 : 0), q === 1 ? 'cr' : 'em'); }
+      else if (c === 'G') { for (let q = 0; q < 5; q++) B.item(z - 4 + q * 2.2, x, 0.95, q === 2 ? 'cr' : GEMK[(rnd() * 4) | 0]); }
+      else if (c === 'T') B.item(z, x, 1.05, 'tm');
+      else if (c === 'D') B.item(z, x, 1.1, 'dm');
+      else if (c === 'B') { B.haz({ k: 'bats', i: z, x, n: 4 }); B.hint(z, 'duck', x); }
+    });
+  });
+}
+
 /* ---------------- the builder ---------------- */
 function build(si, sw, tut) {
-  const st = tut ? TRAIN : STAGES[si], look = LOOK[st.key];
-  const Nmax = 4200;
+  const st = tut ? trainOf(tut) : STAGES[si], look = LOOK[st.key];
+  const Nmax = tut ? 12000 : 4200;
   const tk = {
     si, st, look, tut: !!tut, loop: !!st.loop,
     C: new Float32Array(Nmax), HD: new Float32Array(Nmax + 1), Y: new Float32Array(Nmax + 1), OF: new Float32Array(Nmax + 1),
     WL: new Float32Array(Nmax), WR: new Float32Array(Nmax), CH: new Float32Array(Nmax), DP: new Float32Array(Nmax),
     FT: [], FR: new Int32Array(Nmax), WT: [], DK: [], BK: [], ENV: [],
-    AMB: new Uint16Array(Nmax * 3), OBJ: [], items: [], haz: [], forks: [], cps: [], hints: [], warn: [],
+    AMB: new Uint16Array(Nmax * 3), OBJ: [], items: [], haz: [], forks: [], cps: [], hints: [], warn: [], yards: [], bz: [],
     goal: 0, N: 0,
   };
   let z = 0, y = 0, hd = 0, of = 0, blockN = 0;
@@ -426,8 +495,10 @@ function build(si, sw, tut) {
     return {
       rnd,
       item(zz, x, yy, k) { const it = { id: bid + ':' + (n++), i: zz, x, y: yy, k }; tk.items.push(it); objAt(zz, { k: 'item', x, it }); },   // x: where standing() draws it
-      haz(h) { h.id = bid + ':h' + (n++); tk.haz.push(h); if (h.k === 'gap' || h.k === 'crumble') for (let q = 0; q < h.len; q++) { const i = Math.floor(h.i) + q; tk.DP[i] = Math.max(tk.DP[i], 7); if (h.k === 'gap') tk.FT[i] = 'broken'; else tk.FT[i] = 'deck'; if (!tk.DP0) tk.DP0 = {}; } if (h.k === 'rock' || h.k === 'beam' || h.k === 'geyser') objAt(h.i, { k: h.k, h }); },
-      hint(zz, a) { if (st.hint || true) tk.hints.push({ i: zz, a }); },
+      haz(h) { h.id = bid + ':h' + (n++); tk.haz.push(h); if (h.k === 'gap' || h.k === 'crumble') for (let q = 0; q < h.len; q++) { const i = Math.floor(h.i) + q; tk.DP[i] = Math.max(tk.DP[i], 7); if (h.k === 'gap') tk.FT[i] = 'broken'; else tk.FT[i] = 'deck'; if (!tk.DP0) tk.DP0 = {}; } if (h.k === 'rock' || h.k === 'beam' || h.k === 'geyser' || h.k === 'wagon') objAt(h.i, { k: h.k, x: h.x || 0, h });
+        // a broken span: red lanterns on posts each side, at its near edge
+        if (h.k === 'gap') { for (const sd of [-1, 1]) objAt(h.i - 0.6, { k: 'gapPost', x: sd * 1.75 }); lights.push({ i: h.i - 0.6, c: [255, 70, 50], r: 7, a: 0.9 }); } },
+      hint(zz, a, x) { tk.hints.push({ i: zz, a, x }); },
     };
   }
   const objAt = (zz, o) => { const i = Math.floor(zz); (tk.OBJ[i] || (tk.OBJ[i] = [])).push(Object.assign({ z: zz }, o)); };
@@ -450,6 +521,15 @@ function build(si, sw, tut) {
       if ((e === 'tres' || e === 'bridge') && k % 4 === 1) objAt(i + 0.5, { k: 'bent', dp: env.dp, th, out: e === 'tres' });
       if (e === 'pit' && k % 4 === 1) objAt(i + 0.5, { k: 'bent', dp: env.dp, th });
       if (e === 'hall' && k % 8 === 4) { for (const sd of [-1, 1]) objAt(i, { k: 'pillar', x: sd * 6.6, h: env.ch, th }); }
+      if (e === 'yard') {
+        if (k % 8 === 4) for (const sd of [-1, 1]) objAt(i, { k: 'pillar', x: sd * 6.6, h: env.ch, th });
+        if (k % 16 === 8) for (const L of [-LS, LS]) { objAt(i + 0.5, { k: 'lamp', x: L, y: env.ch - 0.35, hang: 1, th }); lights.push({ i: i + 0.5, c: look.lamp, r: 7, a: 0.45 }); }
+        if (rnd() < 0.05) objAt(i + rnd(), { k: 'prop', x: (rnd() < 0.5 ? -1 : 1) * (5.4 + rnd() * 0.8), v: (rnd() * 8) | 0, th });
+      }
+      if (e === 'yardC' || e === 'yardO') {
+        if (rnd() < 0.1) { const sd = rnd() < 0.5 ? -1 : 1; objAt(i + rnd(), { k: 'big', x: sd * (6.5 + rnd() * 12), v: (rnd() * 6) | 0, th, sd, dp: 0, out: e === 'yardO' }); }
+        if (k % 32 === 10) for (const sd of [-1, 1]) { objAt(i, { k: 'torch', x: sd * 5.2, th }); lights.push({ i, c: look.lamp, r: 9, a: 0.9 }); }
+      }
       if ((e === 'tun' || e === 'low') && th === 'crystal' && rnd() < 0.16) { objAt(i + rnd(), { k: 'crys', x: (rnd() < 0.5 ? -1 : 1) * (env.wl - 0.4), v: (rnd() * 4) | 0, th, wall: 1 }); lights.push({ i, c: [80, 140, 255], r: 4, a: 0.6 }); }
       if ((e === 'tun' || e === 'low') && th === 'ice' && rnd() < 0.2) objAt(i + rnd(), { k: 'icl', x: (rnd() - 0.5) * 4.6, y: env.ch, v: (rnd() * 3) | 0, th });
       if ((e === 'tun' || e === 'low') && th === 'magma' && k % 30 === 14) { const sd = rnd() < 0.5 ? -1 : 1; objAt(i, { k: 'vent', x: sd * (env.wl - 0.3), th }); lights.push({ i, c: [255, 90, 30], r: 7, a: 1 }); }
@@ -468,6 +548,7 @@ function build(si, sw, tut) {
   // ---- the script ----
   let fk = 0;
   st.script.forEach((bl, bi) => {
+    tk.bz[bi] = z;   // where each block of the script starts (the training plan's parts)
     const rnd = rndOf((si + 1) * 7919 + bi * 104729 + (tut ? 5 : 0));
     if (bl.cp) {
       const len = 40, i0 = z; run({ e: 'station', n: len, c: 'st', s: -0.005, p: [] }, rnd, 'c' + bi, 0);
@@ -482,6 +563,20 @@ function build(si, sw, tut) {
       tk.goal = i0 + 30; objAt(i0 + 30, { k: 'goal', w: ENV.station.wl, h: ENV.station.ch, th: st.key, last: si === STAGES.length - 1 && !tut });
       objAt(i0 + 62, { k: 'buffer', th: st.key });
       lights.push({ i: i0 + 26, c: look.lamp, r: 18, a: 1.4 });
+      return;
+    }
+    if (bl.yard) {
+      // a yard: the line parts into three side by side (YIN), runs n segments, and the side lines come back in (YOUT)
+      const i0 = z, n = bl.n, env = ENV[bl.e || 'yard'];
+      run({ e: bl.e || 'yard', n: YIN + n + YOUT, c: bl.c || 'st', s: bl.s || 0, p: [] }, rnd, 'y' + bi, 0);
+      for (let q = 0; q < YIN; q++) { tk.FT[i0 + q] = 'yardIn'; tk.FR[i0 + q] = q * 16; }
+      for (let q = 0; q < n; q++) tk.FR[i0 + YIN + q] = (q % 8) * 16;
+      for (let q = 0; q < YOUT; q++) { tk.FT[i0 + YIN + n + q] = 'yardOut'; tk.FR[i0 + YIN + n + q] = q * 16; }
+      const Y = { i0, a: i0 + YIN, b: i0 + YIN + n, i1: i0 + YIN + n + YOUT, gates: [] };
+      tk.yards.push(Y);
+      objAt(i0 + YIN - 3, { k: 'gantry', w: env.wl > 0 ? env.wl : 6.4, th: st.key });
+      lights.push({ i: i0 + YIN - 3, c: [120, 255, 160], r: 6, a: 0.6 });
+      yardGates(mkB(rnd, 'y' + bi), Y, bl.p || [], rnd);
       return;
     }
     if (bl.fork) {
@@ -508,8 +603,8 @@ function build(si, sw, tut) {
     }
     run(bl, rnd, 'k' + bi, 0);
   });
-  tk.N = z;
-  if (!tk.goal) tk.goal = z - 2;
+  tk.N = z; tk.bz[st.script.length] = z;
+  if (!tk.goal) tk.goal = tut ? 1e9 : z - 2;
   portals(1, z);
   // the light along the line: the place's own, and every lamp's pool
   for (const L of lights) {
@@ -530,5 +625,15 @@ function gapAt(tk, z, S) {
   for (const h of tk.gaps) { if (z < h.i || z >= h.i + h.len) continue; if (h.k === 'gap') return h; if (S && S.cr && S.cr[h.id] != null) { const age = S.t - S.cr[h.id]; const q = Math.floor(z - h.i); if (age > 6 + q * 3) return h; } }
   return null;
 }
-window.CartWorld = { STAGES, TRAIN, ENV, LOOK, THEME, build, textures, gapAt, TPU, FW, FH, DWW, DWH, WWW, WWH, RAIL, DECK, FORK_S, FORK_L };
+// the yard round z, if any
+function yardAt(tk, z) { for (const Y of tk.yards) if (z >= Y.i0 && z < Y.i1) return Y; return null; }
+// where line ln (-1, 0, 1) of a yard lies across at z: out at ±LS along the yard, easing in and out at its turnouts
+function laneX(tk, z, ln) {
+  if (!ln) return 0; const Y = yardAt(tk, z); if (!Y) return 0;
+  const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  if (z < Y.a) return ln * LS * sm((z - Y.i0 - 2) / (YIN - 6));
+  if (z >= Y.b) return ln * LS * sm((YOUT - (z - Y.b) - 2) / (YIN - 6));
+  return ln * LS;
+}
+window.CartWorld = { STAGES, TRAIN_PARTS, ENV, LOOK, THEME, build, textures, gapAt, yardAt, laneX, TPU, FW, FH, DWW, DWH, WWW, WWH, RAIL, DECK, FORK_S, FORK_L, LS, YIN, YOUT };
 })();

@@ -29,6 +29,7 @@ const T = {
   HIT_T: 50, INV: 80, DERAIL_T: 80, FALL_T: 70, FALL_SEC: 3,
   RUSH_T: 240, RUSH_GEM: 4, RUSH_DM: 25,
   CHAIN_T: 100,
+  HOP_T: 22,                                // a hop to the next line of a yard (jump + ←/→): frames across
 };
 const MODES = {
   easy: { time: 1.25, cont: 3, hint: 2 },
@@ -90,7 +91,7 @@ const G = {
     const lv = this.level(true), st = lv.tk.st;
     S.time = Math.round(st.time * 60 * M.time / BB.rk(S, 0.06));
     S.mode = 'intro'; S.t = 0; S.stT = 0;
-    S.P = { z: 4, v: 0, y: 0, vy: 0, lean: 0, duck: 0, tilt: 0, tsd: 0, hitT: 0, inv: 0, dr: 0, fall: 0, rushT: 0, rm: again ? 0 : 0, chain: 0, chainT: 0, brk: 0, air: 0, airMax: 0, land: 0, ph: 0 };
+    S.P = { z: 4, v: 0, y: 0, vy: 0, lean: 0, duck: 0, tilt: 0, tsd: 0, hitT: 0, inv: 0, dr: 0, fall: 0, rushT: 0, rm: again ? 0 : 0, chain: 0, chainT: 0, brk: 0, air: 0, airMax: 0, land: 0, ph: 0, ln: 0, lx: 0, hop: null };
     S.got = {}; S.smash = {}; S.cr = {}; S.fl = {}; S.fx = []; S.msg = []; S.cpDone = [];
     S.hits = 0; S.pass = {}; S.gemN = 0; S.gemMax = lv.tk.items.filter(it => it.k !== 'tm').length; S.dmN = 0; S.tick = -1; S.warnD = {}; S.hintD = {};
     S.cam = { z: 0, x: 0, y: lv.tk.Y[0] + T.CAM_UP, hd: lv.tk.HD[0], f: T.F, hor: T.HOR, roll: 0, shx: 0, shy: 0 };
@@ -99,9 +100,9 @@ const G = {
   },
   // the shaft's line, textures and pictures, made from S.si and the switches
   level(force) {
-    const S = this.S, sw = (S.sw || []).join(','), key = (S.tut ? 'T' : '') + (S.si || 0) + '|' + sw;
+    const S = this.S, sw = (S.sw || []).join(','), plan = S.tut && S.tut.plan, key = (plan ? 'T' + plan.join('.') : '') + (S.si || 0) + '|' + sw;
     if (this.lv && this.lv.key === key && !force) return this.lv;
-    const tk = W.build(S.si || 0, S.sw || [], !!S.tut), tex = W.textures(tk.st.key);
+    const tk = W.build(S.si || 0, S.sw || [], plan || null), tex = W.textures(tk.st.key);
     this.lv = { key, tk, tex };
     return this.lv;
   },
@@ -116,6 +117,16 @@ const G = {
     let x = Math.abs(o1 - o0) > 1.5 ? o0 : o0 + (o1 - o0) * (zz - i);   // (a fork's portal jumps the shift: no easing across it)
     for (const F of tk.forks) if (zz >= F.i0 && zz < F.wall) x += F.side * W.FORK_S * sm((zz - F.i0 - 2) / (W.FORK_L - 6));
     return x;
+  },
+  // the cart's own place across: the line's, and in a yard the line it is on
+  cartX(z) { const P = this.S.P; return this.railX(z) + ((P && P.lx) || 0); },
+  // a hop to the next line in a yard (sd -1 left, 1 right): only along the yard's straight, never off its edge
+  hop(sd) {
+    const S = this.S, P = S.P, tk = this.lv.tk, z = this.wrapZ(P.z), Y = W.yardAt(tk, z);
+    if (!Y || z < Y.a - 4 || z > Y.b - 8 || P.hop) return false;
+    const to = clamp(P.ln + sd, -1, 1); if (to === P.ln) return false;
+    P.hop = { f: P.ln, to, t: 0 }; P.ln = to; S.pass.hop = (S.pass.hop || 0) + 1; Chip.sfx('switch');
+    return true;
   },
 
   /* ================= step ================= */
@@ -153,7 +164,7 @@ const G = {
       if (sec <= 10 && sec !== S.tick && S.time > 0) { S.tick = sec; Chip.sfx('tick'); }
       if (S.time <= 0) { S.time = 0; S.mode = 'timeup'; S.t = 0; Chip.stop(); Chip.play('timeup'); return; }
     }
-    if (!lv.tk.loop && S.P.z >= lv.tk.goal) { this.toClear(); return; }
+    if (!S.tut && S.P.z >= lv.tk.goal) { this.toClear(); return; }
     if (S.tut && this.stepTut) this.stepTut();
   },
 
@@ -197,7 +208,10 @@ const G = {
     if (!hold && !stun && press('a') && P.y <= 0 && P.vy <= 0) {
       P.vy = T.JUMP; P.y = 0.001; P.air = 0; P.airMax = 0; Chip.sfx('jump');
       for (let k = 0; k < 8; k++) this.fx({ k: 'spark', x: 320 + (k - 3.5) * 14, y: 452, vx: (k - 3.5) * 0.6, vy: -1 - (k & 1), life: 16, c: BP.f4 });
+      if (Math.abs(lx) > 0.5) this.hop(Math.sign(lx));
     }
+    // ←/→ just after leaving the rails hops too
+    else if (!hold && P.y > 0 && !P.hop && P.air < 12 && (press('l') || press('r'))) this.hop(press('l') ? -1 : 1);
     // RUSH
     if (!hold && !stun && press('u') && P.rm >= 100 && P.rushT <= 0) {
       P.rushT = T.RUSH_T; P.rm = 0; S.pass.rush = (S.pass.rush || 0) + 1; P.v = Math.max(P.v, T.V0 + 0.1); Chip.sfx('rush'); Chip.play('rush'); S.shake = 8;
@@ -233,6 +247,14 @@ const G = {
     // ---- along the line ----
     P.z += P.v;
     if (tk.loop && P.z >= tk.N) P.z -= tk.N;
+    // across: the yard line it is on, or on its way to the next
+    {
+      const zz = this.wrapZ(P.z);
+      if (P.hop && ++P.hop.t >= T.HOP_T) P.hop = null;
+      const Y = W.yardAt(tk, zz);
+      if (!Y || P.yi !== Y.i0) { P.ln = 0; P.hop = null; P.yi = Y ? Y.i0 : -1; }   // a new yard: in on the middle line
+      P.lx = P.hop ? W.laneX(tk, zz, P.hop.f) + (W.laneX(tk, zz, P.hop.to) - W.laneX(tk, zz, P.hop.f)) * sm(P.hop.t / T.HOP_T) : W.laneX(tk, zz, P.ln);
+    }
     P.ph = (P.ph + P.v * 0.3) % 1;
     // ---- up and down ----
     if (P.y > 0 || P.vy > 0) {
@@ -268,7 +290,7 @@ const G = {
     const S = this.S, P = S.P, C = S.cam, tk = this.lv.tk;
     C.z = P.z - T.CAM_BACK;
     // across: the cart's place relative to the line where the camera is (render.js draws the line from there)
-    const cs = this.seg(C.z), rel = this.railX(P.z) - tk.OF[cs];
+    const cs = this.seg(C.z), rel = this.cartX(P.z) - tk.OF[cs];
     // the frame of reference moves with the line's shift where the camera is (a fork's portal jumps it by FORK_S): move the
     // smoothed camera with it, so only the cart's own drift is eased
     if (!snap && C.of != null) C.x -= tk.OF[cs] - C.of;
@@ -290,7 +312,7 @@ const G = {
   /* ---------------- gems ---------------- */
   reach() { const P = this.S.P; return P.lean * T.REACH; },
   items(z0, z1) {
-    const S = this.S, P = S.P, tk = this.lv.tk, rx = this.reach() + (this.railX(P.z) - tk.OF[this.seg(P.z)]) * 0, lo = P.y + 0.15, hi = P.y + 2.15 - P.duck * 0.85;
+    const S = this.S, P = S.P, tk = this.lv.tk, rx = this.reach() + (P.lx || 0), lo = P.y + 0.15, hi = P.y + 2.15 - P.duck * 0.85;
     const wrapC = tk.loop && z1 < z0;
     for (const it of tk.items) {
       if (S.got[it.id]) continue;
@@ -339,7 +361,7 @@ const G = {
   // bats: a flock round h.i, flapping at head height (positions from the clock alone)
   bats(h) {
     const S = this.S, out = [], t = S.stT || 0;
-    for (let j = 0; j < h.n; j++) { const a = t * 0.09 + j * 2.4; out.push({ z: h.i + Math.sin(a * 0.7 + j) * 1.6, x: Math.sin(a + j * 1.3) * 1.2, y: 1.75 + Math.sin(a * 1.6 + j) * 0.35, f: ((t >> 2) + j) & 1 }); }
+    for (let j = 0; j < h.n; j++) { const a = t * 0.09 + j * 2.4; out.push({ z: h.i + Math.sin(a * 0.7 + j) * 1.6, x: (h.x || 0) + Math.sin(a + j * 1.3) * (h.x != null ? 0.8 : 1.2), y: 1.75 + Math.sin(a * 1.6 + j) * 0.35, f: ((t >> 2) + j) & 1 }); }
     return out;
   },
   // a fireball thrown across the line from a side tunnel: its place across, by how far the cart is
@@ -359,17 +381,20 @@ const G = {
       if (h.k === 'bats' && !S.warnD[h.id] && d < 20 && d > 0) { S.warnD[h.id] = 1; Chip.sfx('bats'); }
       if ((h.k === 'gap' || h.k === 'crumble') && cross(h.i + h.len) && !P.fall) S.pass.gap = (S.pass.gap || 0) + 1;
       if (!cross(h.i)) continue;
+      // in a yard: only what is on the cart's own line
+      if (h.x != null && Math.abs(h.x - (P.lx || 0)) > 1.35) { if (h.k === 'wagon') S.pass.wagon = (S.pass.wagon || 0) + 1; continue; }
       let hit = false, why = h.k, near = false;
       switch (h.k) {
         case 'rock': hit = P.y < 0.7; near = P.y < 1.0; break;
         case 'fall': case 'icicle': { const q = this.dropAt(h); hit = q ? (q.landed ? P.y < 0.7 : q.y < 2.2 + P.y && q.y > P.y - 0.5) : false; near = !hit && q && q.landed && P.y < 1.0; break; }
         case 'beam': hit = !ducked; near = ducked; break;
+        case 'wagon': hit = P.y < 1.75; break;
         case 'bats': hit = !ducked; near = ducked; break;
         case 'fire': hit = !ducked; near = ducked; break;
         case 'geyser': { const u = this.geyser(h); hit = u > 0.3 && P.y < 1.05; near = !hit && u > 0.3; break; }
         default: continue;
       }
-      if (hit && rush && (h.k === 'rock' || h.k === 'beam' || h.k === 'fall' || h.k === 'icicle')) { this.smash(h); continue; }
+      if (hit && rush && (h.k === 'rock' || h.k === 'beam' || h.k === 'fall' || h.k === 'icicle' || h.k === 'wagon')) { this.smash(h); continue; }
       if (hit && rush) continue;
       if (!hit) S.pass[h.k] = (S.pass[h.k] || 0) + 1;
       if (hit) this.crash(why);
@@ -438,6 +463,33 @@ const G = {
     for (const h of tk.hints) { const d = h.i - P.z; if (d > 2 && d < far && (!best || d < best.d)) best = { a: h.a, d }; }
     if (lvl === 1 && best && best.a !== 'duck') { /* on the later shafts, Pico only calls what is hard to see */ const hz = tk.haz.find(q => Math.abs(q.i - (P.z + best.d)) < 0.6); if (!hz || !['fall', 'icicle', 'crumble', 'geyser'].includes(hz.k)) best = null; }
     for (const w of tk.warn) { const d = w.i - P.z; if (d > -w.len * 0.6 && d < 50 && (!best || d < best.d)) best = { a: w.sd > 0 ? 'right' : 'left', d }; }
+    return best;
+  },
+  // the pace note (a rally co-driver's call, drawn as a sign at the top): what comes next on the cart's own line.
+  // { k: icon, w: word, d: how far, far, dirs } · EASY and NORMAL call everything, HARD only the bends and the yards
+  noteNow() {
+    const S = this.S, P = S.P, tk = this.lv.tk, M = MODES[S.gm] || MODES.normal;
+    if (!P || S.demo || P.fall || P.dr > 0) return null;
+    const all = S.tut || M.hint > 0, far = 34 + P.v * 30, lx = P.lx || 0;
+    let best = null;
+    const put = n => { if (!best || n.d < best.d) best = n; };
+    if (all) for (const h of tk.hints) {
+      const d = h.i - P.z; if (d < 1 || d > far) continue;
+      if (h.x != null && Math.abs(h.x - lx) > 1.35) continue;
+      const hz = tk.haz.find(q => Math.abs(q.i - h.i) < 0.6 && (q.x == null || h.x == null || Math.abs(q.x - h.x) < 0.1));
+      if (hz && S.smash[hz.id]) continue;
+      const k = hz ? hz.k : h.a;
+      if (h.a === 'lane') {
+        // a wagon on this line: which way is clear at that gate
+        const Y = W.yardAt(tk, h.i), g = Y && Y.gates.find(q => Math.abs(q.i - h.i) < 0.6), ln = P.ln || 0;
+        const ok = sd => { const l = ln + sd; return l >= -1 && l <= 1 && g && g.sp[l + 1] !== 'W'; };
+        const dirs = [ok(-1) ? -1 : 0, ok(1) ? 1 : 0].filter(v => v);
+        put({ k: 'wagon', w: dirs.length === 2 ? 'HOP' : dirs[0] < 0 ? 'HOP LEFT' : 'HOP RIGHT', d, far, dirs });
+      } else if (h.a === 'duck') put({ k: k === 'bats' ? 'bats' : k === 'fire' ? 'fire' : 'duck', w: 'DUCK', d, far });
+      else put({ k: k === 'gap' || k === 'crumble' ? 'gap' : 'jump', w: k === 'gap' || k === 'crumble' ? 'JUMP GAP' : 'JUMP', d, far });
+    }
+    for (const w of tk.warn) { const d = w.i - P.z; if (d > -w.len * 0.6 && d < 50) put({ k: w.sd > 0 ? 'right' : 'left', w: w.sd > 0 ? 'LEAN RIGHT' : 'LEAN LEFT', d: Math.max(0, d), far: 50 }); }
+    for (const Y of tk.yards) { const d = Y.i0 - P.z; if (d > -6 && d < 60) put({ k: 'yard', w: '3 LINES', d: Math.max(0, d), far: 60, sub: 'JUMP + ←→ = HOP' }); }
     return best;
   },
   // at a fork: the switch follows the lean while the cart is in the hall
@@ -563,10 +615,24 @@ const G = {
   autopilot() {
     const S = this.S, P = S.P, tk = this.lv.tk, o = {};
     let tx = 0, best = 99;
-    for (const it of tk.items) { if (S.got[it.id]) continue; const d = it.i - P.z; if (d > 0 && d < 14 && d < best) { best = d; tx = clamp(it.x / T.REACH, -1, 1); } }
-    let jump = false, duck = false;
+    const lxP = P.lx || 0;
+    for (const it of tk.items) { if (S.got[it.id] || Math.abs(it.x - lxP) > 2.1) continue; const d = it.i - P.z; if (d > 0 && d < 14 && d < best) { best = d; tx = clamp((it.x - lxP) / T.REACH, -1, 1); } }
+    let jump = false, duck = false, hopTo = 0;
+    // in a yard: pick the line for the next gate (a wagon never; a watch, a diamond, gems before nothing) and hop to it
+    const zz = this.wrapZ(P.z), Y = W.yardAt(tk, zz);
+    if (Y && zz >= Y.a - 4 && zz < Y.b - 8 && !P.hop && P.y <= 0) {
+      const g = Y.gates.find(q => q.i - P.z > 4 && q.i - P.z < 40);
+      if (g) {
+        const val = c => ({ W: -100, R: 3, G: 5, T: 8, D: 9, B: 1, '-': 0 }[c] || 0);
+        let bl = P.ln, bv = val(g.sp[P.ln + 1]) + 1.5;
+        for (const l of [P.ln - 1, P.ln + 1]) if (l >= -1 && l <= 1 && val(g.sp[l + 1]) > bv) { bv = val(g.sp[l + 1]); bl = l; }
+        const d = g.i - P.z;
+        if (bl !== P.ln && d > 12 && d < 24) { jump = true; hopTo = bl - P.ln; }
+      }
+    }
     for (const h of tk.haz) {
       if (S.smash[h.id]) continue;
+      if (h.x != null && Math.abs(h.x - lxP) > 1.35) continue;
       const d = h.i - P.z, tj = d / Math.max(0.2, P.v);   // frames till the cart is there
       if (h.k === 'rock' || ((h.k === 'fall' || h.k === 'icicle') && S.fl[h.id] != null)) { if (tj > 10 && tj < 14) jump = true; }
       if (h.k === 'gap' || h.k === 'crumble') { const e = (h.i - P.z) / Math.max(0.2, P.v); if (e > 2 && e < 6) jump = true; }
@@ -576,6 +642,7 @@ const G = {
     for (const w of tk.warn) { const d = w.i - P.z; if (d > -w.len && d < 12) tx = w.sd; }
     for (const F of tk.forks) { const d = F.wall - P.z; if (d > 12 && d < 40) tx = -1; }
     o.l = tx < P.lean - 0.2; o.r = tx > P.lean + 0.2;
+    if (hopTo) { o.l = hopTo < 0; o.r = hopTo > 0; }
     o.pa = jump && P.y <= 0; o.d = duck;
     o.pu = P.rm >= 100 && Math.abs(tk.C[this.seg(P.z)]) < 0.004;
     o.b = P.tilt > 0.5;
@@ -638,7 +705,7 @@ const G = {
         for (let k = 1; k < 5; k++) air.push({ z: h.i, x: x + h.sd * k * 0.35, y: gy + 1.8 + Math.sin((d + k) * 0.3) * 0.2, sp: PR.fire[((t >> 2) + k) & 1], lit: 1, sc: 1 - k * 0.17 });
       }
     }
-    R.draw(ctx, { tk, cam: C, tex: lv.tex, props: PR, S, t: st + (S.demo ? t : 0), air, head: { z: P.z + 0.6, x: this.railX(P.z) - tk.OF[this.seg(C.z)] - C.x + P.lean * 0.2 }, flash: (S.flash || 0) * 6 + (P.rushT > 0 ? 18 : 0), geyser: h => this.geyser(h),
+    R.draw(ctx, { tk, cam: C, tex: lv.tex, props: PR, S, t: st + (S.demo ? t : 0), air, head: { z: P.z + 0.6, x: this.cartX(P.z) - tk.OF[this.seg(C.z)] - C.x + P.lean * 0.2 }, flash: (S.flash || 0) * 6 + (P.rushT > 0 ? 18 : 0), geyser: h => this.geyser(h),
       overlay: (g, o) => { this._proj = o.proj; } });
     this.drawCart(ctx);
     this.drawFx(ctx);
@@ -651,11 +718,11 @@ const G = {
   },
   cartPos() {
     const S = this.S, P = S.P, C = S.cam, tk = this.lv.tk;
-    const rel = this.railX(P.z) - tk.OF[this.seg(C.z)];
+    const rel = this.cartX(P.z) - tk.OF[this.seg(C.z)];
     // project() places x across from the line at P.z (its shift included): give it only what railX adds to that shift
     const zz = this.wrapZ(P.z), i = Math.floor(zz), o0 = tk.OF[i], o1 = tk.OF[Math.min(tk.N, i + 1)];
     const ofz = Math.abs(o1 - o0) > 1.5 ? o0 : o0 + (o1 - o0) * (zz - i);
-    const p = this._proj ? this._proj(P.z, this.railX(P.z) - ofz, this.gy(P.z)) : null;
+    const p = this._proj ? this._proj(P.z, this.cartX(P.z) - ofz, this.gy(P.z)) : null;
     let x = 320 + (rel - C.x) * 110;
     if (p) x = this.toScreen(p.x, p.y)[0];
     const y = 452 - (P.y - (C.y - this.gy(P.z) - T.CAM_UP)) * 70 + (P.fall ? 0 : 0);
@@ -717,10 +784,12 @@ const G = {
   drawHud(ctx, demo) {
     const S = this.S, P = S.P, tk = this.lv.tk, t = S.t;
     if (!P) return;
-    // score and hi-score
-    D.text('SCORE', 16, 12, BP.gd2, { sh: BP.ink });
-    D.text(String(S.score).padStart(8, '0'), 16, 24, BP.white, { s: 2, sh: BP.ink });
-    D.text('HI', 520, 12, BP.rb3, { sh: BP.ink }); D.text(String(this.hiScore()).padStart(8, '0'), 536, 12, BP.cream, { sh: BP.ink });
+    // score and hi-score (the training line has its lesson there instead)
+    if (!S.tut) {
+      D.text('SCORE', 16, 12, BP.gd2, { sh: BP.ink });
+      D.text(String(S.score).padStart(8, '0'), 16, 24, BP.white, { s: 2, sh: BP.ink });
+      D.text('HI', 520, 12, BP.rb3, { sh: BP.ink }); D.text(String(this.hiScore()).padStart(8, '0'), 536, 12, BP.cream, { sh: BP.ink });
+    }
     // the clock: a stick of dynamite whose fuse burns down, the seconds big beside it
     if (!S.tut) {
       const sec = Math.max(0, Math.ceil(S.time / 60)), low = sec <= 10;
@@ -730,7 +799,7 @@ const G = {
       K().big(String(sec).padStart(2, '0'), cx + 18 + wob, 20, { s: 4, fill: low ? [BP.rd3, BP.rd2, BP.rd2, BP.rd1] : [BP.white, BP.gd4, BP.gd3, BP.gd2], ol: BP.ink, ow: 2, sh: BP.ink, sd: 2, a: 'c' });
     }
     // the line: how far, the stations, the forks, the diamonds
-    if (!tk.loop) {
+    if (!S.tut) {
       const x0 = 200, x1 = 440, y = 66, tot = tk.goal;
       D.rect(x0, y, x1 - x0, 3, BP.ink); D.rect(x0, y + 1, x1 - x0, 1, BP.rk4);
       for (let q = x0; q < x1; q += 6) D.rect(q, y + 3, 3, 1, BP.wd2);
@@ -745,8 +814,8 @@ const G = {
       const n = S.gemN || 0;
       ctx.drawImage(this.icon('em'), 14, 420);
       D.text(String(n), 42, 424, BP.white, { s: 2, sh: BP.ink });
-      D.text('/' + S.gemMax, 42 + String(n).length * 16 + 2, 430, BP.cream2, { sh: BP.ink });
-      ctx.drawImage(this.icon('dm'), 14, 446); D.text(S.dmN + '/' + tk.dmN, 42, 452, BP.white, { sh: BP.ink });
+      if (!S.tut) D.text('/' + S.gemMax, 42 + String(n).length * 16 + 2, 430, BP.cream2, { sh: BP.ink });
+      if (!S.tut) { ctx.drawImage(this.icon('dm'), 14, 446); D.text(S.dmN + '/' + tk.dmN, 42, 452, BP.white, { sh: BP.ink }); }
       if (P.chain >= 2) { const mul = Math.min(5, 1 + Math.floor((P.chain - 1) / 5)); D.text('CHAIN ' + P.chain, 16, 400, BP.gd2, { sh: BP.ink }); if (mul > 1) D.text('X' + mul, 104, 396, BP.gd3, { s: 2, sh: BP.ink }); }
     }
     // the speed and the RUSH meter, bottom right
@@ -762,9 +831,10 @@ const G = {
       for (let k = 1; k < 5; k++) D.rect(x + Math.round(k * w / 5) - 1, y, 1, 8, BP.ink);
       if (rdy && !P.rushT && !demo) D.text('↑ RUSH READY', x + w, y - 12, (t >> 3) & 1 ? BP.gd3 : BP.f4, { a: 'r', sh: BP.ink });
     }
-    // the fork: the two signs and the switch
+    // the pace note, or at a fork the two signs and the switch, in the same place
+    if (!demo && !(S.fork && S.fork.open)) this.drawNote(ctx);
     if (S.fork && S.fork.open && !demo) {
-      const F = S.fork, y = 96, l = F.side < 0;
+      const F = S.fork, y = this.noteY() + 16, l = F.side < 0;
       const tw = (s) => s.length * 16;
       const sg = F.sign || ['GEMS', 'SAFE'];
       D.rect(150, y - 6, 340, 34, BP.ink); D.rect(152, y - 4, 336, 30, BP.wd1);
@@ -809,25 +879,59 @@ const G = {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * 0.7); ctx.drawImage(R.glowCv(low ? BP.rd3 : BP.f4, 64), ex - 12, ey - 12, 24, 24); ctx.restore();
     for (let k = 0; k < 5; k++) { const a = t * 0.9 + k * 1.3, r = 2 + ((t + k * 3) % 6); ctx.fillStyle = k & 1 ? BP.f5 : BP.f3; ctx.fillRect(Math.round(ex + Math.cos(a) * r), Math.round(ey + Math.sin(a) * r - 1), 1 + (k & 1), 1 + (k & 1)); }
   },
+  noteY() { return this.S.tut && this.tutPanelH ? 6 + this.tutPanelH() + 12 : 78; },
+  drawNote(ctx) {
+    const S = this.S, t = S.t, n = this.noteNow(); if (!n) { this._note = null; return; }
+    // a new call slides in
+    if (!this._note || this._note.k !== n.k || this._note.w !== n.w) this._note = { k: n.k, w: n.w, t0: t };
+    const age = t - this._note.t0, near = n.d < 12;
+    const col = { jump: BP.gd3, gap: BP.rd3, duck: BP.cr4, bats: BP.vi3, fire: BP.f4, wagon: BP.rd3, left: BP.f4, right: BP.f4, yard: BP.em3 }[n.k] || BP.cream;
+    const tw = n.w.length * 16, w = Math.max(196, 60 + tw + 20), h = n.sub ? 58 : 48, x = Math.round(320 - w / 2), y = this.noteY() - Math.max(0, 10 - age * 2);
+    ctx.globalAlpha = Math.min(1, age / 5);
+    D.rect(x - 3, y - 3, w + 6, h + 6, BP.ink);
+    D.rect(x, y, w, h, near && (t >> 2) & 1 ? BP.rd0 : BP.ink2 || BP.ink);
+    D.rect(x, y, w, 2, col); D.rect(x, y + h - 2, w, 2, col); D.rect(x, y, 2, h, col); D.rect(x + w - 2, y, 2, h, col);
+    ctx.drawImage(this.noteIcon(n.k, n.dirs), x + 8, y + 6);
+    D.text(n.w, x + 60, y + 10, near && (t >> 2) & 1 ? BP.white : col, { s: 2, sh: BP.ink });
+    if (n.sub) D.text(n.sub, x + 60, y + 32, BP.cream2, { sh: BP.ink });
+    // how near: a bar that fills as it comes
+    const f = clamp(1 - n.d / n.far, 0, 1), bw = w - 70;
+    D.rect(x + 60, y + h - 9, bw, 4, BP.ink); D.rect(x + 60, y + h - 9, Math.round(bw * f), 4, col);
+    ctx.globalAlpha = 1;
+  },
+  // the note's picture, 44×36: an arrow for what to do over the thing it is for
+  noteIcon(k, dirs) {
+    const key = k + (dirs ? dirs.join('') : ''), IC = this._nic || (this._nic = {}); if (IC[key]) return IC[key];
+    const c = A.cv(44, 36), g = c.getContext('2d'), H = A.H;
+    const arrowUp = (cx, y0, y1, cc) => { H.rect(g, cx - 3, y1, 6, y0 - y1, cc); H.poly(g, [cx - 9, y1 + 2, cx + 9, y1 + 2, cx, y1 - 8], cc); };
+    const arrowDown = (cx, y0, y1, cc) => { H.rect(g, cx - 3, y0, 6, y1 - y0, cc); H.poly(g, [cx - 9, y1 - 2, cx + 9, y1 - 2, cx, y1 + 8], cc); };
+    if (k === 'jump') { H.blob(g, 22, 31, 14, 6, 'rk3', A.rndOf(5), 9, 0.3); H.blob(g, 20, 30, 8, 3, 'rk4', A.rndOf(6), 8, 0.3); g.beginPath(); g.moveTo(6, 30); g.quadraticCurveTo(22, -2, 36, 22); g.strokeStyle = BP.gd3; g.lineWidth = 4; g.stroke(); H.poly(g, [30, 20, 42, 18, 36, 30], 'gd3'); }
+    else if (k === 'gap') { for (const x0 of [2, 30]) { H.rect(g, x0, 28, 12, 4, 'fe3'); H.rect(g, x0, 31, 12, 2, 'wd2'); } H.rect(g, 15, 26, 14, 10, 'ink'); g.beginPath(); g.moveTo(5, 25); g.quadraticCurveTo(22, -4, 39, 23); g.strokeStyle = BP.rd3; g.lineWidth = 4; g.stroke(); H.poly(g, [33, 21, 44, 18, 39, 30], 'rd3'); }
+    else if (k === 'duck' || k === 'fire' || k === 'bats') {
+      if (k === 'duck') { H.rect(g, 2, 2, 40, 8, 'gd2'); for (let x = 4; x < 40; x += 8) H.poly(g, [x, 2, x + 4, 2, x + 1, 10, x - 3, 10], 'ink'); }
+      else if (k === 'bats') { for (const [bx, by] of [[12, 7], [30, 5]]) { H.poly(g, [bx - 9, by - 3, bx - 3, by, bx, by - 3, bx + 3, by, bx + 9, by - 3, bx + 6, by + 4, bx, by + 2, bx - 6, by + 4], 'vi2'); H.rect(g, bx - 2, by - 1, 1, 1, 'gd4'); H.rect(g, bx + 1, by - 1, 1, 1, 'gd4'); } }
+      else { H.ell(g, 22, 7, 12, 6, 'f2'); H.ell(g, 20, 6, 7, 4, 'f4'); }
+      arrowDown(22, 14, 26, 'cr4');
+    }
+    else if (k === 'left' || k === 'right') {
+      const sd = k === 'right' ? 1 : -1; g.save(); if (sd < 0) { g.translate(44, 0); g.scale(-1, 1); }
+      g.beginPath(); g.moveTo(10, 34); g.lineTo(10, 18); g.quadraticCurveTo(10, 8, 22, 8); g.lineTo(30, 8); g.strokeStyle = BP.f4; g.lineWidth = 7; g.stroke(); H.poly(g, [28, 0, 42, 8, 28, 16], 'f4'); g.restore();
+    }
+    else if (k === 'wagon') {
+      H.rect(g, 14, 14, 16, 14, 'fe2'); H.rect(g, 14, 14, 16, 3, 'fe4'); H.rect(g, 16, 20, 12, 4, 'rd2'); H.ell(g, 17, 30, 3, 3, 'fe0'); H.ell(g, 27, 30, 3, 3, 'fe0'); H.blob(g, 22, 13, 8, 4, 'rk3', A.rndOf(9), 8, 0.3);
+      for (const sd of (dirs && dirs.length ? dirs : [-1, 1])) { g.save(); if (sd < 0) { g.translate(44, 0); g.scale(-1, 1); } H.rect(g, 33, 6, 5, 4, 'em3'); H.poly(g, [36, 1, 44, 8, 36, 15], 'em3'); g.restore(); }
+    }
+    else if (k === 'yard') { for (const x0 of [6, 22, 38]) { H.rect(g, x0 - 4, 4, 2, 30, 'fe4'); H.rect(g, x0 + 2, 4, 2, 30, 'fe4'); for (let y = 6; y < 34; y += 6) H.rect(g, x0 - 5, y, 10, 2, 'wd3'); } g.beginPath(); g.moveTo(8, 22); g.quadraticCurveTo(15, 4, 22, 14); g.strokeStyle = BP.em3; g.lineWidth = 3; g.stroke(); H.poly(g, [18, 12, 26, 10, 22, 19], 'em3'); }
+    return IC[key] = A.toCanvas(A.finish(c, A.ALL, BP.ink, 1, false), 44, 36);
+  },
   drawPico(ctx) {
     const S = this.S, P = S.P, t = S.t;
-    const h = this.hintNow();
+    const h = this.noteNow();
     const cp = this.cartXY || [320, 452];
     let bx = cp[0] + 46 + P.lean * 12, by = cp[1] - 150 + P.duck * 30, pose = '';
-    if (h) {
-      const k = clamp((60 - h.d) / 12, 0, 1);
-      bx += (380 - bx) * k * 0.0; by -= 70 * k; pose = (t >> 3) & 1 ? 'flap' : 'sing';
-      if (k > 0.5) {
-        const word = { jump: 'JUMP!', duck: 'DUCK!', left: '← LEAN', right: 'LEAN →' }[h.a];
-        const col = h.a === 'duck' ? BP.cr4 : h.a === 'jump' ? BP.gd3 : BP.rd3;
-        const wx = Math.round(bx + 18), wy = Math.round(by - 30);
-        const w = word.length * 16 + 12;
-        ctx.fillStyle = BP.ink; ctx.fillRect(wx - 2, wy - 2, w + 4, 24); ctx.fillStyle = BP.cream; ctx.fillRect(wx, wy, w, 20);
-        ctx.fillStyle = BP.ink; ctx.beginPath(); ctx.moveTo(wx + 6, wy + 20); ctx.lineTo(wx - 4, wy + 30); ctx.lineTo(wx + 16, wy + 20); ctx.fill();
-        D.text(word, wx + 6, wy + 3, h.d < 14 && (t >> 2) & 1 ? BP.rd2 : BP.ink2, { s: 2 });
-        void col;
-      }
-    } else if (P.hitT > 0 || P.dr > 0) { by -= 30 + Math.sin(t * 0.4) * 10; pose = 'flap'; }
+    // up and flapping while a call is near (the call itself is the sign at the top)
+    if (h && h.d < 40) { by -= 70 * clamp((40 - h.d) / 12, 0, 1); pose = (t >> 3) & 1 ? 'flap' : 'sing'; }
+    else if (P.hitT > 0 || P.dr > 0) { by -= 30 + Math.sin(t * 0.4) * 10; pose = 'flap'; }
     else if (P.y > 0.05) { by -= 10; pose = 'flap'; }
     const c = A.bird(pose, (t >> 2) & 1);
     ctx.drawImage(c, Math.round(bx - 20), Math.round(by - 30 + (pose ? Math.sin(t * 0.3) * 3 : 0)));
