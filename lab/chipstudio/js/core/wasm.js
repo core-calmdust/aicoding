@@ -41,6 +41,7 @@ function ready(inst) {
     dmem(d) { U().set(d, X.core_dmem(this.p)); }
     write(a, v, t) { X.core_write(this.p, a, v, t); }
     pcmClear() { X.core_pcm_clear(this.p); }
+    lv(kind, ch) { return X.core_lv(this.p, kind, ch); }   // a channel's level for the meters (render.js LV)
     // one sample's data: kind (render.c mach_pcm_add), its array (null: an empty entry), and its numbers
     pcm(kind, d, a, b) {
       if (!d) { X.core_pcm_add(this.p, kind, 0, -1, a || 0, b || 0, 0); return; }

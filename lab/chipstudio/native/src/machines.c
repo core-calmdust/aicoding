@@ -301,3 +301,15 @@ void mach_filter(Mach *M, float *T, int n, int side, double sr) {
   for (int i = 0; i < n; i++) { y += a * (B[i] - y); T[i] = (float)(T[i] + y); }
   b->y = y;
 }
+
+/* a channel's level for the meters (0 - 1), where the chip's own envelope rings on after the note: kind 1 the OPLL,
+   2 the four-operator FM, 3 the SID, 4 the S-DSP; ch the chip's channel. -1: none */
+double mach_lv(Mach *M, int kind, int ch) {
+  switch (kind) {
+    case 1: if (M->hw == HW_MSX) return opll_lv(&M->u.msx.opll, ch); if (M->hw == HW_SMS) return opll_lv(&M->u.sms.opll, ch); break;
+    case 2: if (M->hw == HW_MD) return fm4_lv(&M->u.md.fm, ch); if (M->hw == HW_PC88 || M->hw == HW_PC98 || M->hw == HW_AES) return fm4_lv(&M->u.opn.fm, ch); if (M->hw == HW_X68K) return fm4_lv(&M->u.x.fm, ch); break;
+    case 3: if (M->hw == HW_C64 && ch >= 0 && ch < 3) { SVoice *v = &M->u.sid.v[ch]; return (v->ctrl >> 4) ? v->env / 255.0 : 0; } break;
+    case 4: if (M->hw == HW_SFC && ch >= 0 && ch < 8) return M->u.dsp.v[ch].env / 2047.0; break;
+  }
+  return -1;
+}

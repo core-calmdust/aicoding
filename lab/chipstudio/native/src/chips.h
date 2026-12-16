@@ -103,6 +103,8 @@ void mach_set_mute(Mach *M, int m);
 void mach_set_chips(Mach *M, int flags, int paulaSep);
 void mach_set_dc(Mach *M, int on);
 void mach_set_g(Mach *M, int slot, double g);
+double mach_lv(Mach *M, int kind, int ch);
+double opll_lv(Opll *c, int ch);
 /* the sample data a machine plays (the page prepares it: pcm.js / opn.js / x68k.js / spc.js / paula.js) */
 void mach_pcm_clear(Mach *M);
 void mach_pcm_add(Mach *M, int kind, const void *data, int len, double a, double b, double c);
@@ -168,6 +170,7 @@ typedef struct Fm4 {
   void (*ext)(void *ctx, double *lr); void *extCtx;
 } Fm4;
 void fm4_init(Fm4 *c, int type, double clock, double unit, Blip *L, Blip *R); void fm4_reset(Fm4 *c);
+double fm4_lv(Fm4 *c, int ch);
 void fm4_writeReg(Fm4 *c, int port, int r, int v, double t); void fm4_run(Fm4 *c, double tEnd); void fm4_end(Fm4 *c, double len);
 
 /* ---------------- the OPN family's sample players (opn.c) ---------------- */

@@ -144,3 +144,6 @@ B8_EXPORT(core_render) void core_render(Core *c, double len, int n, int wantR) {
   post(c, T, c->outL, n, 0);
   if (wantR) memcpy(c->outR, c->outL, 4 * n);
 }
+
+/* a channel's level for the mixer's meters (kind 0: the VRC7; else mach_lv) */
+B8_EXPORT(core_lv) double core_lv(Core *c, int kind, int ch) { if (kind == 0) return opll_lv(&c->vrc7, ch); return c->mach ? mach_lv(c->mach, kind, ch) : -1; }

@@ -264,3 +264,6 @@ void opll_writePort(Opll *c, int a, int v, double t) {
   else { if (a == 0x7C) c->adr = v; else if (a == 0x7D) setReg(c, c->adr, v); }
 }
 void opll_end(Opll *c, double len) { opll_run(c, len); c->next -= len; }
+
+/* a channel's level for the meters (0 - 1): its carrier's envelope */
+double opll_lv(Opll *c, int ch) { if (ch < 0 || ch >= c->n) return 0; int e = c->slot[(ch << 1) | 1].egOut; return e > EG_MAX ? 0 : m_pow(10, -e * EG_STEP / 20); }
