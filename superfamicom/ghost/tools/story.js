@@ -81,6 +81,12 @@ function wheelPic(s, FN) {
   return p;
 }
 
+// the wheel's cars (game.js drawFerris: an 8 × 6 box of '2', its window 6 × 2 one row down, '1' or lit 'm'): OBJ
+// tiles 0 (dark) and 1 (lit) in the cars' palette
+function gonTiles(pal) {
+  const t = (w) => { const ix = new Array(64).fill(0); for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) ix[y * 8 + x] = pal.indexOf(y >= 1 && y <= 2 && x >= 1 && x <= 6 ? w : '2') + 1; return S.tile4(ix, 8, 0, 0); };
+  return Buffer.concat([t('1'), t('m')]);
+}
 // ---- the scenes' layers ----
 function build(rom) {
   const P = load('pics'), pc = P.pics.common, FN = P.FN;
@@ -122,9 +128,10 @@ function build(rom) {
     const ss = L.splitSky(crop);
     sc.grad = ss.grad.map((c, y) => name === 'title' && y >= BLACK ? 0 : c);
     sc.skyRest = ss.rest;
+    if (name === 'title') for (let y = BLACK; y < 224; y++) for (let x = 0; x < 256; x++) sc.skyRest.data[(y * 256 + x) * 4 + 3] = 0;   // (black below the track: game.js R(g, 0, 214, ..., '0'))
     // BG2: the front (the panels: frame 0 and the cells that change) or the title's mid strip
     if (name === 'title') {
-      const p = blank(512, 224); over(p, mid, -32, 40 - sy); sc.front = { w: 64, frames: null, pic: p };
+      const p = blank(512, 224); over(p, mid, -32, 40 - sy, (X, Y) => Y < BLACK); sc.front = { w: 64, frames: null, pic: p };
     } else {
       const g = cap.groups.front, frames = [];
       for (let t = 0; t < cap.T; t++) { const m = new Map(); g.frames[t].forEach((id, k) => { if (id < 0) return; const c = (g.x - sx) / 8 + k % g.cols, r = (g.y - sy) / 8 + Math.floor(k / g.cols); if (c < 0 || c > 31 || r < 0 || r > 27) return; m.set(r * 32 + c, id); }); frames.push(m); }
@@ -204,12 +211,12 @@ function encode(rom) {
     } else {
       // the title's lines: PUSH START (on / off by the ROM), HI-SCORE, the digits (the ROM writes them), ©
       const t = P.pics.ttext, put = (k, row) => { const p = picOf(t[k]); const o = []; for (let c = 0; c < 32; c++) { const b = block(p, c, row); if (b) o.push([row * 32 + c, tEnt(b)]); } return o; };
-      sc.start = put('start', 14); for (const [cell, e] of put('hi', 16).concat(put('copy', 27))) map3[cell] = e;
+      sc.row14 = map3.slice(14 * 32, 15 * 32); sc.start = put('start', 14); for (const [cell, e] of put('hi', 16).concat(put('copy', 27))) map3[cell] = e;
       sc.digits = put('digits', 16).filter((_, i) => true).map(([cell, e]) => e);   // (digit d at column 2d)
       if (sc.digits.length !== 10) throw new Error('title digits: ' + sc.digits.length);
       for (const [cell, e] of sc.start) map3[cell] = e;
     }
-    if (ts3.tiles.length > 512) throw new Error(name + ': BG3 tiles ' + ts3.tiles.length);
+    if (ts3.tiles.length > 384) throw new Error(name + ': BG3 tiles ' + ts3.tiles.length);
     sc.bg3 = { tiles: ts3.bytes(), n: ts3.tiles.length, map: map3, pals: PZ.pals };
     // ---- BG1 / BG2 tiles (4bpp, one set), palettes 2-7
     const fr = sc.front, bgBlocks = new Map();   // keyB → { b, set }
@@ -278,9 +285,10 @@ function encode(rom) {
     // the cells (BG1 map words: row × 32 + col), then per step: its tiles (24-bit, count u16), the extra (24-bit, u16),
     // the entries (24-bit)
     const cells = Buffer.alloc(set.dyn.length * 2); set.dyn.forEach((cl, i) => cells.writeUInt16LE(cl.cy * 32 + cl.cx, i * 2));
-    const tab = Buffer.alloc(8 + FN * 13); tab.writeUInt16LE(set.dyn.length, 0); tab.writeUInt16LE(maxU, 2); tab.writeUIntLE(rom.put(cells), 4, 3);
+    const tab = Buffer.alloc(10 + FN * 13); tab.writeUInt16LE(set.dyn.length, 0); tab.writeUInt16LE(maxU, 2); tab.writeUIntLE(rom.put(cells), 4, 3);
+    tab[7] = Math.min(...set.dyn.map(c => c.cy)); tab[8] = Math.max(...set.dyn.map(c => c.cy));
     let bytes = 0;
-    steps.forEach((st, k) => { const o = 8 + k * 13; tab.writeUIntLE(rom.put(st.a.bytes()), o, 3); tab.writeUInt16LE(st.an, o + 3); tab.writeUIntLE(st.en ? rom.put(st.e.bytes()) : 0, o + 5, 3); tab.writeUInt16LE(st.en, o + 8); tab.writeUIntLE(rom.put(st.ents), o + 10, 3);
+    steps.forEach((st, k) => { const o = 10 + k * 13; tab.writeUIntLE(rom.put(st.a.bytes()), o, 3); tab.writeUInt16LE(st.an, o + 3); tab.writeUIntLE(st.en ? rom.put(st.e.bytes()) : 0, o + 5, 3); tab.writeUInt16LE(st.en, o + 8); tab.writeUIntLE(rom.put(st.ents), o + 10, 3);
       bytes += (k <= H ? st.an * 32 : 0) + st.en * 32 + st.ents.length; });
     fsb.push(rom.put(tab));
     stat['wheel' + si] = { cells: set.dyn.length, maxU, bytes, extra: steps.reduce((a, q) => a + q.en, 0) };
@@ -317,10 +325,11 @@ function encode(rom) {
     h(fl, 30);
     H[o + 32] = sc.ferris < 0 ? 0 : sc.ferris; h(sc.bg.dynFirst, 33);
     // the wheel: BG1's scroll at t 0, the cars' centre on screen at t 0
-    const wc = sc.ferris === 0 ? [0, 0, 28, 142] : sc.ferris === 1 ? (sc.name === 'park' ? [16, 4, 112, 92] : [0, 4, 128, 92]) : [0, 0, 0, 0];
+    const wc = sc.ferris === 0 ? [4, 2, 28, 142] : sc.ferris === 1 ? (sc.name === 'park' ? [16, 4, 112, 92] : [0, 4, 128, 92]) : [0, 0, 0, 0];
     h(wc[0], 36); h(wc[1], 38); h(wc[2], 49); h(wc[3], 51);
     p24(sc.txtPtr || 0, 42); h(sc.full || 0, 45); h(sc.fbase || 0, 47);
-    if (sc.name === 'title') { const st = Buffer.alloc(1 + sc.start.length * 4); st[0] = sc.start.length; sc.start.forEach(([cell, e], i) => { st.writeUInt16LE(cell, 1 + i * 4); st.writeUInt16LE(e, 3 + i * 4); }); p24(rom.put(st), 53);
+    if (sc.ferris >= 0) { H[o + 59] = sc.gonPal; p24(rom.put(gonTiles(sc.objPals[sc.gonPal])), 60); }
+    if (sc.name === 'title') { const st = Buffer.alloc(128); sc.row14.forEach((e, i) => st.writeUInt16LE(e, i * 2)); sc.row14.forEach((e, i) => st.writeUInt16LE(e, 64 + i * 2)); sc.start.forEach(([cell, e]) => st.writeUInt16LE(e, 64 + (cell & 31) * 2)); p24(rom.put(st), 53);
       const dg = Buffer.alloc(20); sc.digits.forEach((e, i) => dg.writeUInt16LE(e, i * 2)); p24(rom.put(dg), 56); }
   }
   rom.sym('ST_HDR', rom.put(H));
@@ -328,6 +337,11 @@ function encode(rom) {
   return { W, scenes, stat };
 }
 
+// the beam's lines as the window takes them (one colour a line): the part of a line at least 0.3 of its brightest
+// (beam.js shapeOf takes all ≥ 5 / 255: the long story beams' faint edges made them read much wider than the browser's)
+function shapeRel(rows) {
+  return BM.shapeOf(rows.map(([dy, px]) => { const m = Math.max(0, ...px.map(p => (p[1] + p[2]) / 2)); return [dy, px.filter(p => (p[1] + p[2]) / 2 >= m * 0.3)]; }));
+}
 // ---- a scene's movie: its sprites in 127 slots, records ----
 function encodeMovie(sc, G, rom, W, stat) {
   const cap = sc.cap, T = sc.T, sx = sc.sx, sy = sc.sy;
@@ -365,7 +379,7 @@ function encodeMovie(sc, G, rom, W, stat) {
   for (const [id, [pc, pi]] of palOfPiece) pcAddr.set(id, rom.put(pieceBuf(pc.px, pi)));
   // the beam: shapes by (aim in 0.02 rad, length, half angle, lamp)
   const beam = cap.rec.storyBeam.map((f, t) => { if (!f.length) return null; const [ox, oy, a0, len, h, lv] = f[0]; const a = Math.round(a0 / 0.02) * 0.02, Lr = Math.round(len), key = [a.toFixed(2), Lr, h, Math.round(oy) - sy].join('|');
-    if (!G.shapes.has(key)) G.shapes.set(key, { n: G.shapes.size, buf: BM.encodeShape(BM.shapeOf(BM.fieldLH(a, Lr, h * 0.8, false)).filter(([dy]) => { const y = Math.round(oy) - sy + dy; return y >= 0 && y < BOX_ROW * 8; })) });
+    if (!G.shapes.has(key)) G.shapes.set(key, { n: G.shapes.size, buf: BM.encodeShape(shapeRel(BM.fieldLH(a, Lr, h * 0.8, false)).filter(([dy]) => { const y = Math.round(oy) - sy + dy; return y >= 0 && y < BOX_ROW * 8; })) });
     return { n: G.shapes.get(key).n, x: Math.round(ox) - sx, y: Math.round(oy) - sy, m: Math.min(255, Math.round(32 * lv / 7 * (0.97 + 0.03 * Math.sin(t * 0.23)))) }; });
   sc.frame0 = G.frames.length;
   let prevObjs = [];
@@ -386,6 +400,7 @@ function encodeMovie(sc, G, rom, W, stat) {
     const ub = Buffer.alloc(ups.length * 4); ups.forEach(([sl, a], i) => { ub[i * 4] = sl; ub.writeUIntLE(a, i * 4 + 1, 3); });
     G.frames.push(Buffer.concat([hd, ub, ...runs, ...ops]));
     if (t) nmiMax = Math.max(nmiMax, fixed[t] + ups.length * cost());
+    if (t && ups.length * 2 + runs.length + 12 > 120) throw new Error(sc.name + ': VRAM queue at ' + t + ': ' + (ups.length * 2 + runs.length));
   }
   stat[sc.name] = { T, pieces: palOfPiece.size, objPals: objPals.map(p => p.length).join(','), nmiMax: (nmiMax / 1000).toFixed(1) };
 }

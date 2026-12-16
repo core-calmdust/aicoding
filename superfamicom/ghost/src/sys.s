@@ -105,7 +105,15 @@ FastReset:
   sta rng
   lda #$5678
   sta rng+2
+  lda #$0000                 ; the high score (BCD) until the table is kept
+  sta hi_score
+  lda #$0005
+  sta hi_score+2
+.ifdef STAGE_TEST
   jml GameStart
+.else
+  jml StoryTitle             ; the title (story.s)
+.endif
 
 Zero: .word 0
 

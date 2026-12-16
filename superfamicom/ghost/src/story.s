@@ -1,0 +1,1631 @@
+; GHOST TRAIN (SFC) — the title, the opening (3 panels) and the ending (2 panels), played from the browser game's own
+; drawing (tools/extract-story.js → tools/story.js; claude/sfc-ghost-spec.md §16).
+;   - a scene has its own VRAM and CGRAM, loaded in a forced blank at its start (StLoad);
+;   - BG3: the sky's small things (low priority) and the text box / the title's lines (high); the sky's colour bands are
+;     the backdrop, a colour a line (HDMA channel 4 from ROM);
+;   - BG2: the front (the mid and what stands before it), changed by runs a frame; the title: the mid strip, scrolled;
+;   - BG1: the ferris wheel: its moving cells are re-sent at each step of its turn (32 a spoke, a step every ~11.8
+;     frames) into the bank of tiles and the map not shown (two of each), then shown by BG1SC (NMI: StoryNmi);
+;     the title's logo and its little track (rows 224-239, shown on the lines 192-207 by HDMA channel 1 on BG1's scroll);
+;   - sprites: the movie (127 slots of 16×16, as the CONTINUE? scene), the wheel's 10 cars (8×8);
+;   - the beam: the game's flashlight (beam.s BeamBuild through StoryBeam).
+; Code in bank $83 (CODE3). Called with jsl / jml; the data bank is $80.
+
+VS_BG3 = $4000               ; VRAM (words): BG3 tiles
+VS_M1B = $4C00               ; BG1's second map
+VS_M2 = $5000                ; BG2's map (64 × 32 for the title)
+VS_M1A = $5800               ; BG1's first map
+VS_M3 = $5C00                ; BG3's map
+VS_OBJ = $6000
+VS_BOX = VS_M3 + 20*32       ; the text box's rows 20-27
+SF_TITLE = 1                 ; the header's flags (+30)
+SF_FERRIS = 2
+SF_LIT = 4
+SF_OPEN = 8
+SF_END = 16
+SF_DRIFT = 32
+ST_FN = 32                   ; the wheel's steps a spoke (tools/extract-story.js FN)
+ST_PER = 377                 ; frames a spoke (game.js: a0 = frame / 600, 10 spokes)
+
+.segment "HIBSS"
+st_on: .res 2                ; the story is playing (BeamBuild, NMI)
+st_bg1sc: .res 2             ; NMI: BG1SC (the wheel's map shown)
+
+; the story's own variables: in the CONTINUE? scene's buffers (never at the same time)
+STR = sc_org
+sy_h = STR                   ; the scene's header (ST_HDR: tools/story.js)
+st_t = STR+64                ; the frame in the scene
+st_sc = STR+66
+st_tt = STR+68               ; the text's clock (t, or full once A is pressed)
+st_tk = STR+70               ; letters shown
+st_tot = STR+72              ; letters in all
+st_fl = STR+74
+st_T = STR+76
+st_nobj = STR+78
+st_shape = STR+80
+st_m = STR+82
+st_lx = STR+84
+st_ly = STR+86
+st_lm = STR+88               ; the m the beam's levels were made for
+st_res = STR+90              ; how the scene ended: 0 its end / A, 2 START
+st_txt = STR+92              ; the panel's text (24-bit)
+st_wt = STR+96               ; the wheel's set (ST_FS entry, 24-bit)
+st_ws = STR+100              ; the step shown
+st_wa = STR+102              ; frames × 32 mod 377
+st_wP = STR+104              ; spokes turned (the cars' labels)
+st_wb = STR+106              ; the bank shown (0, 1)
+st_wp = STR+108              ; the next step's making: 0 ready, 1 entries, 2 its tiles, 3 its extra tiles, 4 the map
+st_wo = STR+110              ; bytes of tiles sent
+st_wn = STR+112              ; steps due (the turn ran ahead of the making)
+st_nd = STR+114
+st_mu = STR+116              ; the most tiles a step
+st_df = STR+118              ; the moving cells' first tile
+st_r0 = STR+120              ; their rows
+st_r1 = STR+122
+st_wf = STR+124              ; the wheel's frame (fbase + t)
+st_q8 = STR+126              ; ⌊1.6 t⌋ and its remainder (fifths)
+st_q8r = STR+128
+st_q3 = STR+130              ; ⌊0.3 t⌋ and its remainder (tenths)
+st_q3r = STR+132
+st_cx = STR+134              ; the cars' centre on screen
+st_cy = STR+136
+st_dr = STR+138              ; the park's drift ⌊(t + 4) / 10⌋ and its count
+st_drc = STR+140
+st_bk = STR+142              ; the next step's bank's first tile
+st_onc = STR+144             ; 1: the screen is on
+st_wc = STR+146              ; the moving cells (24-bit: BG1 map words)
+st_obj = STR+256             ; the movie's sprites now: x (s16), y (u8), tile & attributes (5 × 128)
+st_row = STR+1024            ; a BG3 map row (64)
+st_hib = STR+1088            ; OAM's high table being made (32)
+
+.segment "CODE3"
+
+; ---- StoryTitle: the title, START → the opening → the game (from the reset and after GAME OVER) ----
+StoryTitle:
+  AI16
+  ldx #$1FFF
+  txs
+.ifdef STORY_TEST
+  lda #STORY_TEST
+  cmp #4
+  bcc :+
+  jsl StoryEnding
+  jml GameStart
+: cmp #1
+  bcs @op0
+.endif
+@title:
+  lda #0
+  jsr StPlay
+  cmp #2
+  bne @title
+  lda #1
+@op0:
+@op: pha
+  jsr StPlay
+  cmp #2
+  beq @go
+  pla
+  inc a
+  cmp #4
+  bcc @op
+  pha
+@go: pla
+  jsr StOff
+  jml GameStart
+
+; ---- StoryEnding: the two panels after the 16th stage (STAGE CLEAR's end); returns with the screen off ----
+StoryEnding:
+  AI16
+  lda #4
+  jsr StPlay
+  lda #5
+  jsr StPlay
+  jsr StOff
+  rtl
+
+; the story's end: the game's own video set-up back
+StOff:
+  .a16
+  .i16
+  jsl ScreenOff
+  lda #0
+  sta f:st_on
+  jsl VideoInit
+  jsl HdmaInit
+  jsl OamClear
+  stz vq_n
+  stz vq_bytes
+  stz cg_n
+  stz sh_bg1h
+  stz sh_bg1v
+  stz sh_bg2h
+  stz sh_bg2v
+  rts
+
+; ---- StPlay: A = the scene; plays it to its end → A: 0 its end (or A), 2 START ----
+StPlay:
+  .a16
+  .i16
+  jsr StLoad
+@f: jsr StDraw
+  lda f:st_onc
+  bne :+
+  jsl ScreenOn
+  lda #1
+  sta f:st_onc
+: jsl WaitFrame
+  AI16
+  lda f:st_fl
+  bit #SF_TITLE
+  beq @nt
+  lda pad_new
+  and #PAD_START
+  beq @adv
+  bra @start
+@nt: bit #SF_OPEN
+  beq @a
+  lda pad_new
+  and #PAD_START
+  beq @a
+  lda f:st_t
+  cmp #11
+  bcc @a
+@start: lda #2
+  rts
+@a: lda pad_new
+  and #PAD_A
+  beq @adv
+  lda f:st_tt
+  cmp f:sy_h+45
+  bcs @full
+  jsr StTextAll              ; typing: all of it now
+  bra @adv
+@full: beq @adv               ; (A at exactly full: nothing, as the browser)
+  lda #0
+  rts
+@adv: lda f:st_t
+  inc a
+  cmp f:st_T
+  bcc :+
+  lda #0
+  rts
+: sta f:st_t
+  lda f:st_tt
+  inc a
+  sta f:st_tt
+  jsr StFrame
+  jmp @f
+
+; ---- StLoad: A = the scene: its VRAM, CGRAM, registers and HDMA in a forced blank, frame 0 applied ----
+StLoad:
+  .a16
+  .i16
+  pha
+  jsl ScreenOff
+  pla
+  pha
+  asl
+  asl
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc #.loword(ST_HDR)
+  sta p0
+  lda #^ST_HDR
+  sta p0+2
+  ldy #0
+: lda [p0],y
+  tyx
+  sta f:sy_h,x
+  iny
+  iny
+  cpy #64
+  bne :-
+  lda #0
+  ldx #STR+64-STR
+: sta f:STR,x                ; the variables
+  inx
+  inx
+  cpx #256
+  bne :-
+  pla
+  sta f:st_sc
+  lda #$FFFF
+  sta f:st_shape
+  sta f:st_lm
+  lda f:sy_h
+  sta f:st_T
+  lda f:sy_h+30
+  sta f:st_fl
+  jsl HdmaInit
+  lda #1
+  sta f:st_on
+  stz vq_n
+  stz vq_bytes
+  stz cg_n
+  stz hd6_want
+  stz hd6_show
+  ; VRAM all clear
+  A8
+  lda #$80
+  sta VMAIN
+  ldx #0
+  stx VMADDL
+  lda #$09
+  sta DMAP0
+  lda #<VMDATAL
+  sta BBAD0
+  ldx #.loword(Zero)
+  stx A1T0L
+  lda #^Zero
+  sta A1B0
+  ldx #0
+  stx DAS0L
+  lda #1
+  sta MDMAEN
+  A16
+  ; BG3 tiles, map
+  lda f:sy_h+7
+  asl
+  asl
+  asl
+  asl
+  tay
+  lda #VS_BG3
+  ldx #4
+  jsr StDmaH
+  lda #VS_M3
+  ldx #9
+  ldy #28*64
+  jsr StDmaH
+  ; BG1 / BG2 tiles, BG2's map (the title: two halves), BG1's (both maps and the RAM copy)
+  lda f:sy_h+15
+  asl
+  asl
+  asl
+  asl
+  asl
+  tay
+  lda #0
+  ldx #12
+  jsr StDmaH
+  lda #VS_M2
+  ldx #17
+  ldy #28*64
+  jsr StDmaH
+  lda f:sy_h+20
+  and #$FF
+  cmp #64
+  bne :+
+  lda f:sy_h+17
+  clc
+  adc #28*64
+  tax
+  lda f:sy_h+19
+  and #$FF
+  sta t7
+  lda #VS_M2+$400
+  ldy #28*64
+  jsl DmaVram
+: lda #VS_M1A
+  ldx #21
+  ldy #2048
+  jsr StDmaH
+  lda #VS_M1B
+  ldx #21
+  ldy #2048
+  jsr StDmaH
+  lda f:sy_h+23
+  and #$FF
+  sta t7
+  lda f:sy_h+21
+  tax
+  lda #.loword(sc_ref)
+  ldy #2048
+  jsr StDmaW
+  ; the colours
+  lda f:sy_h+26
+  and #$FF
+  sta t7
+  lda f:sy_h+24
+  tax
+  lda #0
+  ldy #512
+  jsl DmaCgram
+  ; the cars' tiles (OBJ 0, 1)
+  lda f:st_fl
+  and #SF_FERRIS
+  beq :+
+  lda #VS_OBJ
+  ldx #60
+  ldy #64
+  jsr StDmaH
+: ; the registers
+  A8
+  lda #$09
+  sta BGMODE
+  lda #(VS_M1A >> 8)
+  sta BG1SC
+  sta f:st_bg1sc
+  lda f:sy_h+20
+  cmp #64
+  lda #(VS_M2 >> 8)
+  bcc :+
+  ora #1
+: sta BG2SC
+  lda #(VS_M3 >> 8)
+  sta BG3SC
+  stz BG12NBA
+  lda #(VS_BG3 >> 12)
+  sta BG34NBA
+  lda #$03
+  sta OBSEL
+  lda #$17
+  sta TM
+  stz TS
+  stz TMW
+  lda #$20                   ; colour math (the beam) inside window 1 only
+  sta WOBJSEL
+  stz WOBJLOG
+  lda #$10
+  sta CGWSEL
+  lda #$37
+  sta CGADSUB
+  stz BG3HOFS
+  stz BG3HOFS
+  stz BG3VOFS
+  stz BG3VOFS
+  lda f:sy_h+29              ; the backdrop's bank (indirect HDMA)
+  sta $4347
+  lda #<BG1HOFS              ; channel 1: BG1's scroll (the title's track band)
+  sta $4311
+  A16
+  ; the scroll
+  lda f:sy_h+36
+  sta sh_bg1h
+  lda f:sy_h+38
+  sta sh_bg1v
+  stz sh_bg2h
+  stz sh_bg2v
+  lda f:sy_h+49
+  sta f:st_cx
+  lda f:sy_h+51
+  sta f:st_cy
+  ; the backdrop's table in both sets: 2 × 112 lines, indirect
+  ldx #0
+  jsr StBack
+  ldx #HDMA_SZ
+  jsr StBack
+  lda f:st_fl
+  and #SF_TITLE
+  beq :+
+  lda #(1<<HD_BG3)
+: ora #(1<<HD_BACK)|(1<<HD_WIN)|(1<<HD_COL)
+  sta f:st_res               ; (kept until the screen goes on)
+  lda #4
+  sta f:st_drc
+  ; the text
+  lda f:sy_h+42
+  sta f:st_txt
+  lda f:sy_h+44
+  and #$FF
+  sta f:st_txt+2
+  beq :+
+  lda f:st_txt
+  sta p0
+  lda f:st_txt+2
+  sta p0+2
+  lda [p0]
+  and #$FF
+  sta f:st_tot
+: ; the title's HI-SCORE
+  lda f:st_fl
+  and #SF_TITLE
+  beq :+
+  jsr StHiScore
+: ; the wheel
+  lda f:st_fl
+  and #SF_FERRIS
+  beq :+
+  jsr StWheelInit
+: jsl OamClear
+  ; frame 0, its uploads now
+  jsr StFrame
+  jsl VqFlush
+  lda f:st_res
+  sta hdma_on
+  lda #0
+  sta f:st_res
+  rts
+
+; the backdrop's indirect table at hd_back + X
+StBack:
+  .a16
+  .i16
+  A8
+  lda #$80|112
+  sta f:hd_back,x
+  sta f:hd_back+3,x
+  lda #0
+  sta f:hd_back+6,x
+  A16
+  lda f:sy_h+27
+  inc a
+  sta f:hd_back+1,x
+  clc
+  adc #449
+  sta f:hd_back+4,x
+  rts
+
+; A = VRAM word address, X = the header's offset of a 24-bit pointer, Y = bytes: DMA now (forced blank)
+StDmaH:
+  .a16
+  .i16
+  pha
+  lda f:sy_h+2,x
+  and #$FF
+  sta t7
+  lda f:sy_h,x
+  tax
+  pla
+  jsl DmaVram
+  rts
+; A = an address in bank $7E, X = source low, Y = bytes, t7 = its bank: DMA to WRAM now
+StDmaW:
+  .a16
+  .i16
+  sta WMADDL
+  A8
+  lda #$7E&1
+  sta WMADDH
+  stz DMAP0
+  lda #<WMDATA
+  sta BBAD0
+  lda t7
+  sta A1B0
+  A16
+  stx A1T0L
+  sty DAS0L
+  A8
+  lda #1
+  sta MDMAEN
+  A16
+  rts
+
+; the title's HI-SCORE: row 16 of BG3's map with hi_score's digits from column 17 (no leading zeros)
+StHiScore:
+  .a16
+  .i16
+  lda f:sy_h+11
+  and #$FF
+  sta p0+2
+  lda f:sy_h+9
+  clc
+  adc #16*64
+  sta p0
+  ldy #0
+: lda [p0],y
+  tyx
+  sta f:st_row,x
+  iny
+  iny
+  cpy #64
+  bne :-
+  lda f:sy_h+58
+  and #$FF
+  sta p1+2
+  lda f:sy_h+56
+  sta p1
+  ldx #17*2                  ; the column's byte
+  ldy #7                     ; digit 7 (the highest) .. 0
+  stz t2                     ; 1 once a digit is shown
+@d: tya
+  jsr StDigit
+  sta t3
+  bne @sh
+  lda t2
+  bne @sh
+  cpy #6                     ; (6 digits at least: D.num)
+  bcs @nx
+@sh: lda #1
+  sta t2
+  lda t3
+  asl
+  phy
+  tay
+  lda [p1],y
+  ply
+  sta f:st_row,x
+  inx
+  inx
+@nx: dey
+  bpl @d
+  lda #$7E
+  sta t7
+  ldx #.loword(st_row)
+  ldy #64
+  lda #VS_M3+16*32
+  jsl DmaVram
+  rts
+; A = digit k (0 the lowest) of hi_score (BCD) → A, flags by it. Keeps Y.
+StDigit:
+  .a16
+  phx
+  pha
+  and #3
+  asl
+  asl
+  tax
+  pla
+  cmp #4
+  lda hi_score
+  bcc :+
+  lda hi_score+2
+: cpx #0
+  beq :++
+: lsr
+  dex
+  bne :-
+: and #$0F
+  plx
+  cmp #0
+  rts
+
+; ---- StFrame: record st_t: the sprites' uploads, BG2's runs, the sprite list, the beam; the text, the wheel ----
+StFrame:
+  .a16
+  .i16
+  lda f:sy_h+2
+  clc
+  adc f:st_t
+  sta t0
+  asl
+  adc t0
+  tax
+  lda f:ST_FR,x
+  sta p0
+  lda f:ST_FR+2,x
+  and #$FF
+  sta p0+2
+  sta t7
+  lda #$80
+  sta t6
+  ; the header
+  lda [p0]
+  and #$FF
+  sta t2                     ; ups
+  ldy #1
+  lda [p0],y
+  and #$FF
+  sta t3                     ; runs
+  iny
+  lda [p0],y
+  and #$FF
+  sta f:st_nobj
+  ldy #4
+  lda [p0],y
+  sta f:st_shape
+  ldy #6
+  lda [p0],y
+  and #$FF
+  sta f:st_m
+  ldy #7
+  lda [p0],y
+  sta f:st_lx
+  ldy #9
+  lda [p0],y
+  sta f:st_ly
+  ldy #11
+  ; the ups: slot (1-127), the piece (24-bit): its top half to the slot's tile, its bottom half 16 tiles on
+@up: lda t2
+  beq @run
+  lda vq_n                   ; (frame 0, in the forced blank: its many pieces sent as the queue fills)
+  cmp #VQ_MAX-4
+  bcc :+
+  phy
+  jsl VqFlush
+  ply
+:   lda [p0],y
+  and #$FF
+  sta t0
+  and #7
+  asl
+  sta t1
+  lda t0
+  and #$78
+  asl
+  asl
+  ora t1                     ; the tile: (k >> 3) × 32 + (k & 7) × 2
+  asl
+  asl
+  asl
+  asl
+  ora #VS_OBJ
+  sta t1                     ; its VRAM word
+  iny
+  lda [p0],y
+  sta t4
+  iny
+  lda [p0],y
+  and #$FF00
+  xba
+  sta t7
+  iny
+  iny
+  phy
+  lda t1
+  ldx t4
+  ldy #64
+  jsl VqPush
+  lda t4
+  clc
+  adc #64
+  tax
+  lda t1
+  clc
+  adc #16*16
+  ldy #64
+  jsl VqPush
+  ply
+  lda p0+2
+  sta t7
+  dec t2
+  bra @up
+  ; BG2's runs (from the record itself)
+@run: lda t3
+  beq @obj
+  lda [p0],y
+  sta t1                     ; the cell
+  iny
+  iny
+  lda [p0],y
+  and #$FF
+  asl
+  sta t4                     ; bytes
+  iny
+  tya
+  clc
+  adc p0
+  tax
+  phy
+  lda t1
+  clc
+  adc #VS_M2
+  ldy t4
+  jsl VqPush
+  pla
+  clc
+  adc t4
+  tay
+  dec t3
+  bra @run
+@obj: ; the sprites as runs against the last frame's list
+  ldx #0                     ; the list's byte
+  stz t2                     ; its sprite
+@ol: lda t2
+  cmp f:st_nobj
+  bcs @od
+  lda [p0],y
+  iny
+  and #$FF
+  bit #$80
+  beq @new
+  and #$7F
+  sta t0
+  clc
+  adc t2
+  sta t2
+  lda t0
+  asl
+  asl
+  adc t0
+  sta t0
+  txa
+  clc
+  adc t0
+  tax
+  bra @ol
+@new: sta t0
+  clc
+  adc t2
+  sta t2
+@nl: lda [p0],y
+  sta f:st_obj,x
+  iny
+  iny
+  lda [p0],y
+  sta f:st_obj+2,x
+  iny
+  lda [p0],y
+  sta f:st_obj+3,x
+  iny
+  iny
+  inx
+  inx
+  inx
+  inx
+  inx
+  dec t0
+  bne @nl
+  bra @ol
+@od:
+  ; the text, the title's lines, the wheel, the scroll
+  lda f:st_fl
+  and #SF_OPEN|SF_END
+  beq :+
+  jsr StText
+: lda f:st_fl
+  and #SF_TITLE
+  beq :+
+  jsr StTitle
+: lda f:st_t
+  bne :+
+  rts
+: lda f:st_fl
+  and #SF_DRIFT
+  beq @nd
+  lda f:st_drc               ; the park: ⌊(t + 4) / 10⌋
+  inc a
+  cmp #10
+  bcc :+
+  lda f:st_dr
+  inc a
+  sta f:st_dr
+  lda #0
+: sta f:st_drc
+  lda f:sy_h+36
+  clc
+  adc f:st_dr
+  sta sh_bg1h
+  lda f:sy_h+49
+  sec
+  sbc f:st_dr
+  sta f:st_cx
+@nd: lda f:st_fl
+  and #SF_FERRIS
+  beq :+
+  jsr StWheel
+: rts
+
+; the text: letters up to ⌊tt / 2⌋ (each its cells' new entries, from ROM)
+StText:
+  .a16
+  .i16
+  lda f:st_txt
+  sta p1
+  lda f:st_txt+2
+  sta p1+2
+  sta t7
+  lda #$80
+  sta t6
+  lda f:st_tt
+  lsr
+  cmp f:st_tot
+  bcc :+
+  lda f:st_tot
+: sta t5
+@k: lda f:st_tk
+  cmp t5
+  bcc :+
+  rts
+: inc a
+  sta f:st_tk
+  dec a
+  asl
+  clc
+  adc #513
+  tay
+  lda [p1],y
+  tay                        ; the step's offset
+  lda [p1],y
+  and #$FF
+  sta t4
+  iny
+@c: lda t4
+  beq @k
+  lda [p1],y
+  and #$FF
+  clc
+  adc #VS_BOX
+  sta t3
+  iny
+  tya
+  clc
+  adc p1
+  tax
+  iny
+  iny
+  phy
+  lda t3
+  ldy #2
+  jsl VqPush
+  ply
+  dec t4
+  bra @c
+; A while typing: the box as it is when all is typed (512 bytes), the clock at full
+StTextAll:
+  .a16
+  .i16
+  lda f:sy_h+45
+  sta f:st_tt
+  lda f:st_tot
+  sta f:st_tk
+  lda f:st_txt+2
+  sta t7
+  lda #$80
+  sta t6
+  lda f:st_txt
+  inc a
+  tax
+  lda #VS_BOX
+  ldy #512
+  jsl VqPush
+  rts
+
+; the title: PUSH START blinks (t >> 5 even: shown), the mid scrolls 0.3 px a frame, the track 1.6
+StTitle:
+  .a16
+  .i16
+  lda f:st_t
+  beq @mv
+  and #31
+  bne @mv
+  lda f:sy_h+55
+  and #$FF
+  sta t7
+  lda #$80
+  sta t6
+  lda f:st_t
+  and #32
+  eor #32
+  asl
+  clc
+  adc f:sy_h+53
+  tax
+  lda #VS_M3+14*32
+  ldy #64
+  jsl VqPush
+@mv: lda f:st_t
+  beq @z
+  lda f:st_q3r
+  clc
+  adc #3
+  cmp #10
+  bcc :+
+  sbc #10
+  pha
+  lda f:st_q3
+  inc a
+  sta f:st_q3
+  pla
+: sta f:st_q3r
+  lda f:st_q8r
+  clc
+  adc #8
+: cmp #5
+  bcc :+
+  sbc #5
+  pha
+  lda f:st_q8
+  inc a
+  sta f:st_q8
+  pla
+  bra :-
+: sta f:st_q8r
+@z: lda f:st_q3
+  sta sh_bg2h
+  rts
+
+; ---- the wheel ----
+; StWheelInit (forced blank): its set, the step at fbase, that step made into bank 0 and both maps, the next started
+StWheelInit:
+  .a16
+  .i16
+  lda f:sy_h+32
+  and #$FF
+  sta t0
+  asl
+  adc t0
+  tax
+  lda f:ST_FS,x
+  sta f:st_wt
+  sta p1
+  lda f:ST_FS+2,x
+  and #$FF
+  sta f:st_wt+2
+  sta p1+2
+  lda [p1]
+  sta f:st_nd
+  ldy #2
+  lda [p1],y
+  sta f:st_mu
+  ldy #4
+  lda [p1],y
+  sta f:st_wc
+  ldy #6
+  lda [p1],y
+  and #$FF
+  sta f:st_wc+2
+  ldy #7
+  lda [p1],y
+  and #$FF
+  sta f:st_r0
+  iny
+  lda [p1],y
+  and #$FF
+  sta f:st_r1
+  lda f:sy_h+33
+  sta f:st_df
+  ; the step at fbase: ⌊f × 32 / 377⌋ mod 32, the spokes turned
+  lda f:sy_h+47
+  sta f:st_wf
+  tax
+  lda #0
+  sta f:st_wa
+  sta f:st_ws
+  sta f:st_wP
+@f: cpx #0
+  beq @fd
+  lda f:st_wa
+  clc
+  adc #ST_FN
+  cmp #ST_PER
+  bcc :+
+  sbc #ST_PER
+  sta f:st_wa
+  jsr StStep
+  bra :++
+: sta f:st_wa
+: dex
+  bra @f
+@fd: ; made now, into bank 0 and both maps
+  lda #0
+  sta f:st_wb
+  lda f:st_df
+  sta f:st_bk
+  lda f:st_ws
+  jsr StWEnt
+  lda f:st_ws
+  jsr StWTab
+  ldy #2
+  lda [p1],y
+  and #$FF
+  sta t7
+  ldy #3
+  lda [p1],y
+  asl
+  asl
+  asl
+  asl
+  asl
+  beq @ne
+  pha
+  lda [p1]
+  tax
+  ply
+  lda f:st_bk
+  asl
+  asl
+  asl
+  asl
+  jsl DmaVram
+@ne: ldy #8
+  lda [p1],y
+  asl
+  asl
+  asl
+  asl
+  asl
+  beq :+
+  pha
+  ldy #7
+  lda [p1],y
+  and #$FF
+  sta t7
+  ldy #3
+  lda [p1],y
+  clc
+  adc f:st_bk
+  asl
+  asl
+  asl
+  asl
+  sta t0
+  ldy #5
+  lda [p1],y
+  tax
+  ply
+  lda t0
+  jsl DmaVram
+: lda #$7E
+  sta t7
+  ldx #.loword(sc_ref)
+  ldy #2048
+  lda #VS_M1A
+  jsl DmaVram
+  ldx #.loword(sc_ref)
+  ldy #2048
+  lda #VS_M1B
+  jsl DmaVram
+  lda #1
+  sta f:st_wp
+  rts
+; the next step (st_ws + 1 mod 32; a spoke more at 0)
+StStep:
+  .a16
+  lda f:st_ws
+  inc a
+  and #ST_FN-1
+  sta f:st_ws
+  bne :+
+  lda f:st_wP
+  inc a
+  sta f:st_wP
+: rts
+; A = a step → p1 its 13 bytes in the set's table. Keeps X.
+StWTab:
+  .a16
+  .i16
+  sta t0
+  asl
+  asl
+  asl
+  asl
+  sec
+  sbc t0
+  sbc t0
+  sbc t0                     ; × 13
+  clc
+  adc #10
+  adc f:st_wt
+  sta p1
+  lda f:st_wt+2
+  sta p1+2
+  rts
+; A = a step: its entries into sc_ref (BG1's map in RAM) for the bank at st_bk
+StWEnt:
+  .a16
+  .i16
+  jsr StWTab
+  ldy #10
+  lda [p1],y
+  sta p2
+  ldy #12
+  lda [p1],y
+  and #$FF
+  sta p2+2
+  lda f:st_wc
+  sta p1
+  lda f:st_wc+2
+  sta p1+2
+  lda f:st_bk
+  dec a
+  sta t1
+  lda f:st_nd
+  asl
+  sta t2
+  ldy #0
+@e: lda [p2],y
+  beq :+
+  clc
+  adc t1
+: sta t0
+  lda [p1],y
+  asl
+  tax
+  lda t0
+  sta f:sc_ref,x
+  iny
+  iny
+  cpy t2
+  bne @e
+  rts
+
+; StWheel (a frame): the turn, a step shown when it is due and made; the next made a part a frame; the cars
+StWheel:
+  .a16
+  .i16
+  lda f:st_wf
+  inc a
+  sta f:st_wf
+  lda f:st_wa
+  clc
+  adc #ST_FN
+  cmp #ST_PER
+  bcc :+
+  sbc #ST_PER
+  pha
+  lda f:st_wn
+  inc a
+  sta f:st_wn
+  pla
+: sta f:st_wa
+  lda f:st_wn
+  beq @mk
+  lda f:st_wp
+  bne @mk
+  ; shown: the bank and the map made
+  lda f:st_wn
+  dec a
+  sta f:st_wn
+  jsr StStep
+  lda f:st_wb
+  eor #1
+  sta f:st_wb
+  beq :+
+  lda #(VS_M1B >> 8)
+  bra :++
+: lda #(VS_M1A >> 8)
+: sta f:st_bg1sc
+  lda #1
+  sta f:st_wp
+  jmp StCars
+@mk: lda f:st_wp
+  asl
+  tax
+  jmp (.loword(@j),x)
+@j: .word .loword(StCars), .loword(@p1), .loword(@p2), .loword(@p3), .loword(@p4)
+@p1: ; the entries, into the bank not shown
+  lda f:st_wb
+  beq :+
+  lda #0
+  bra :++
+: lda f:st_mu
+: clc
+  adc f:st_df
+  sta f:st_bk
+  lda f:st_ws
+  inc a
+  and #ST_FN-1
+  jsr StWEnt
+  lda #0
+  sta f:st_wo
+  lda #2
+  sta f:st_wp
+  jmp StCars
+@p2: ; its tiles, ≤ 1 KB a frame
+  ldy #0
+  jsr StWChunk
+  bcc :+
+  lda #3
+  sta f:st_wp
+: jmp StCars
+@p3: ldy #5
+  jsr StWChunk
+  bcc :+
+  lda #4
+  sta f:st_wp
+: jmp StCars
+@p4: ; the map's rows of moving cells
+  lda #$7E
+  sta t7
+  lda #$80
+  sta t6
+  lda f:st_r0
+  xba
+  lsr
+  lsr                        ; × 64
+  clc
+  adc #.loword(sc_ref)
+  tax
+  lda f:st_r1
+  sec
+  sbc f:st_r0
+  inc a
+  xba
+  lsr
+  lsr
+  tay
+  lda f:st_r0
+  asl
+  asl
+  asl
+  asl
+  asl
+  sta t0
+  lda f:st_wb
+  bne :+
+  lda #VS_M1B
+  bra :++
+: lda #VS_M1A
+: clc
+  adc t0
+  jsl VqPush
+  lda #0
+  sta f:st_wp
+  jmp StCars
+; Y = 0 the step's tiles, 5 its extra tiles: the next ≤ 1024 bytes → carry set when all are sent
+StWChunk:
+  .a16
+  .i16
+  sty t5
+  lda f:st_ws
+  inc a
+  and #ST_FN-1
+  jsr StWTab
+  ldy t5
+  lda [p1],y
+  sta t3                     ; the source
+  iny
+  iny
+  lda [p1],y
+  and #$FF
+  sta t7
+  iny
+  lda [p1],y                 ; the count
+  asl
+  asl
+  asl
+  asl
+  asl
+  sta t2                     ; bytes
+  lda f:st_bk
+  sta t4                     ; the first tile: the bank's, + the step's own count for the extra
+  lda t5
+  beq :+
+  ldy #3
+  lda [p1],y
+  clc
+  adc t4
+  sta t4
+: lda t2
+  sec
+  sbc f:st_wo
+  beq @done
+  bcc @done
+  cmp #1025
+  bcc :+
+  lda #1024
+: sta t1
+  lda #$80
+  sta t6
+  lda t4
+  asl
+  asl
+  asl
+  asl
+  sta t0
+  lda f:st_wo
+  lsr
+  clc
+  adc t0
+  pha
+  lda t3
+  clc
+  adc f:st_wo
+  tax
+  ldy t1
+  pla
+  jsl VqPush
+  lda f:st_wo
+  clc
+  adc t1
+  sta f:st_wo
+  cmp t2
+  bcs @done
+  clc
+  rts
+@done: lda #0
+  sta f:st_wo
+  sec
+  rts
+
+; the cars: OAM's last ten (see StDraw), from the step shown
+StCars:
+  rts
+
+; ---- StDraw: the frame's OAM, HDMA (the title's band, the beam) ----
+StDraw:
+  .a16
+  .i16
+  phb
+  pea $7E7E
+  plb
+  plb
+  ; the movie's sprites (16×16)
+  ldx #0
+: stz st_hib,x
+  inx
+  inx
+  cpx #32
+  bne :-
+  ldx #0                     ; st_obj's byte
+  ldy #0                     ; OAM's byte
+  stz t2                     ; the sprite
+@s: lda t2
+  cmp st_nobj
+  bcs @sd
+  lda st_obj,x
+  A8
+  sta oam,y
+  A16
+  xba
+  and #1
+  ora #2
+  sta t0
+  lda st_obj+2,x             ; y, tile low
+  A8
+  sta oam+1,y
+  A16
+  lda st_obj+3,x
+  sta oam+2,y
+  jsr @hi
+  inx
+  inx
+  inx
+  inx
+  inx
+  iny
+  iny
+  iny
+  iny
+  inc t2
+  bra @s
+@sd: ; the cars (8×8)
+  lda st_fl
+  and #SF_FERRIS
+  bne :+
+  jmp @off
+: lda st_wP
+  sta t5
+  lda st_ws
+  asl
+  sta t3
+  asl
+  asl
+  adc t3                     ; × 10
+  asl                        ; × 2 bytes
+  sta t3
+  lda st_wf
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  sta t6                     ; frame >> 5
+  stz t4                     ; the slot m
+@c: phx
+  ldx t3
+  lda f:ST_GON,x
+  plx
+  pha
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
+: clc
+  adc st_cx
+  sta t0                     ; x
+  pla
+  xba
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
+: clc
+  adc st_cy
+  sta t1                     ; y
+  ; lit: (k + frame >> 5) % 3 = 0, k = (m − spokes) mod 10
+  stz t7
+  lda st_fl
+  and #SF_LIT
+  beq @dk
+  lda t4
+  sec
+  sbc t5
+: bpl :+
+  clc
+  adc #10
+  bra :-
+: clc
+  adc t6
+: cmp #3
+  bcc :+
+  sbc #3
+  bra :-
+: cmp #0
+  bne @dk
+  inc t7
+@dk: lda t1
+  cmp #224
+  bcc :+
+  cmp #$FFF8
+  bcs :+
+  lda #240
+: A8
+  sta oam+1,y
+  lda t0
+  sta oam,y
+  lda t7
+  sta oam+2,y
+  lda sy_h+59
+  asl
+  ora #$20
+  sta oam+3,y
+  A16
+  lda t0
+  xba
+  and #1
+  sta t0
+  jsr @hi
+  iny
+  iny
+  iny
+  iny
+  inc t2
+  inc t3
+  inc t3
+  inc t4
+  lda t4
+  cmp #10
+  beq @off
+  jmp @c
+@off: ; the rest off screen
+  cpy #512
+  bcs @hd
+  lda #$F000
+  sta oam,y
+  iny
+  iny
+  iny
+  iny
+  bra @off
+@hd: ldx #0
+: lda st_hib,x
+  sta oam+512,x
+  inx
+  inx
+  cpx #32
+  bne :-
+  plb
+  ; the title's band: BG1 scrolled to the track's strip on the lines 192-207
+  lda f:st_fl
+  and #SF_TITLE
+  beq @bm
+  ldx hd_set
+  A8
+  lda #127
+  sta f:hd_bg3,x
+  lda #65
+  sta f:hd_bg3+5,x
+  lda #16
+  sta f:hd_bg3+10,x
+  sta f:hd_bg3+15,x
+  lda #0
+  sta f:hd_bg3+20,x
+  A16
+  lda f:sy_h+36
+  sta f:hd_bg3+1,x
+  sta f:hd_bg3+6,x
+  sta f:hd_bg3+16,x
+  lda f:sy_h+38
+  sta f:hd_bg3+3,x
+  sta f:hd_bg3+8,x
+  lda #32
+  sta f:hd_bg3+13,x
+  sta f:hd_bg3+18,x
+  lda f:st_q8
+  clc
+  adc #32
+  and #255
+  sta f:hd_bg3+11,x
+@bm: jsl BeamBuild
+  rts
+; OAM's high bits: t0 (bit 0 x's ninth, bit 1 large) for sprite t2 (DB $7E)
+@hi: lda t2
+  lsr
+  lsr
+  sta t1
+  lda t2
+  and #3
+  beq @h0
+  phx
+  tax
+  lda t0
+: asl
+  asl
+  dex
+  bne :-
+  plx
+  sta t0
+@h0: phx
+  ldx t1
+  A8
+  lda st_hib,x
+  ora t0
+  sta st_hib,x
+  A16
+  plx
+  rts
+
+; ---- StoryBeam (BeamBuild, st_on): the record's beam → b_p, lamp_sx / sy, b_fast, the levels → A ≠ 0 lit ----
+StoryBeam:
+  AI16
+  phx
+  phy
+  lda f:st_shape
+  cmp #$FFFF
+  bne :+
+  ply
+  plx
+  lda #0
+  rtl
+: sta t0
+  asl
+  adc t0
+  tax
+  lda f:ST_BEAM,x
+  sta b_p
+  lda f:ST_BEAM+1,x
+  sta b_p+1
+  lda f:st_lx
+  sta lamp_sx
+  lda f:st_ly
+  sta lamp_sy
+  stz b_fast
+  lda f:st_shape
+  asl
+  tax
+  lda f:ST_BMX,x
+  sta t0
+  and #$FF
+  clc
+  adc lamp_sx
+  sec
+  sbc #32
+  bmi @nf
+  lda t0
+  xba
+  and #$FF
+  clc
+  adc lamp_sx
+  sec
+  sbc #32
+  cmp #256
+  bcs @nf
+  lda lamp_sx
+  sec
+  sbc #32
+  sta b_sx
+  inc b_fast
+@nf: lda f:st_m
+  cmp f:st_lm
+  beq @same
+  sta f:st_lm
+  ldx #0
+  A8
+@s: lda f:st_m
+  sta WRMPYA
+  txa
+  sta WRMPYB
+  nop
+  nop
+  nop
+  nop
+  A16
+  lda RDMPYL
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  cmp #32
+  bcc :+
+  lda #31
+: A8
+  sta b_scl,x
+  ora #$60
+  sta b_s60,x
+  eor #$E0
+  sta b_s80,x
+  inx
+  cpx #32
+  bne @s
+  A16
+@same: ply
+  plx
+  lda #1
+  rtl
