@@ -54,6 +54,8 @@ static void scan(u8 r0, u16 n) {
       *o++ = *w++; }
   }
 }
+/* a front screen: no HUD (every cell blank); it is all drawn again when the ride comes back */
+void hud_off(void) { memset(want, 0, sizeof want); scan(0, 80); hud_reset(); }
 /* Each half is worked out again only when what it shows changed (its key): most frames neither does. */
 static u16 kt[12], kb[6];
 static u8 key(u16 *k, const u16 *n, u8 c) { u8 i, d = !valid; for (i = 0; i < c; i++) if (k[i] != n[i]) { k[i] = n[i]; d = 1; } return d; }

@@ -11,17 +11,17 @@ const ROOT = path.join(__dirname, '../../..');
   const M = await NG.create(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/ngcore.wasm')), new Uint8Array(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/nullbios-aes.zip'))), new Uint8Array(fs.readFileSync(path.join(__dirname, '../ghosttrain.neo'))));
   const plan = []; for (const l of fs.readFileSync(planf, 'utf8').split('\n')) { const m = l.trim().split(/\s+/); if (m[0] && !isNaN(+m[0])) plan.push([+m[0], m.slice(1).reduce((s, k) => s | (NG.BTN[k] || 0), 0)]); }
   let pi = 0, btn = 0, base = null;
-  const read = () => { const r = M.ram(), o = ph - 0x100000, h = new Uint32Array(4096); for (let i = 0; i < 4096; i++) h[i] = r[o + i * 2] << 8 | r[o + i * 2 + 1]; return h; };
-  const acc = new Float64Array(4096); let last = null;
+  const read = () => { const r = M.ram(), o = ph - 0x100000, h = new Uint32Array(1024); for (let i = 0; i < 1024; i++) h[i] = r[o + i * 2] << 8 | r[o + i * 2 + 1]; return h; };
+  const acc = new Float64Array(1024), BASE = 0xA0000; let last = null;
   for (let f = 0; f < +frames; f++) {
     while (pi < plan.length && plan[pi][0] <= f) btn = plan[pi++][1];
     M.setButtons(0, btn); M.runFrame();
-    if (f >= +from && f % 50 === 0) { const h = read(); if (last) for (let i = 0; i < 4096; i++) acc[i] += (h[i] - last[i] + 65536) % 65536; last = h; }
+    if (f >= +from && f % 50 === 0) { const h = read(); if (last) for (let i = 0; i < 1024; i++) acc[i] += (h[i] - last[i] + 65536) % 65536; last = h; }
   }
-  if (process.env.DUMP) { const [a0, a1] = process.env.DUMP.split(",").map(x => parseInt(x, 16)); for (let i = a0 >> 8; i < a1 >> 8; i++) if (acc[i]) console.log((i * 256).toString(16), acc[i]); }
+  if (process.env.DUMP) { const [a0, a1] = process.env.DUMP.split(",").map(x => parseInt(x, 16)); for (let i = (a0 - BASE) >> 8; i < (a1 - BASE) >> 8; i++) if (acc[i]) console.log((BASE + i * 256).toString(16), acc[i]); }
   const per = new Map(); let tot = 0;
-  for (let i = 0; i < 4096; i++) if (acc[i]) {
-    const a = i * 256 + 128; let s = null; for (const c of code) { if (c[0] <= a) s = c; else break; }
+  for (let i = 0; i < 1024; i++) if (acc[i]) {
+    const a = BASE + i * 256 + 128; let s = null; for (const c of code) { if (c[0] <= a) s = c; else break; }
     const k = s ? s[1] : '?'; per.set(k, (per.get(k) || 0) + acc[i]); tot += acc[i];
   }
   const lines = tot / ((+frames - +from) ) ; // samples a frame (one every 3 lines)

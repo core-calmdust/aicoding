@@ -14,16 +14,18 @@ const Ph = sb.GhostPhys, ST = sb.GhostStages, verbose = process.argv.includes('-
 const MIN_WIN = 8, IMP_LAND = 120, IMP_END = 90, CARTX = 100;
 let bad = 0;
 const clone = c => Object.assign({}, c);
-function run(L, C, inp, n) { for (let i = 0; i < n; i++) { Ph.step(C, inp, L); if (C.y > L.H + 40) return false; } return true; }
+// a BIG JUMP (physics.js big) is made at full speed: → is held from BIG_RUN px before it until over it, on every route
+const dash = (L, C, inp) => Ph.bigAhead(L, C.x) ? Object.assign({}, inp, { r: true, l: false }) : inp;
+function run(L, C, inp, n) { for (let i = 0; i < n; i++) { Ph.step(C, dash(L, C, inp), L); if (C.y > L.H + 40) return false; } return true; }
 // from C, does taking off after k frames get the cart onto a rail again (and keep it alive a moment)?
 function tryJump(L, C0, base, k, hold, endX) {
   const C = clone(C0);
   if (!run(L, C, base, k)) return false;
   const was = C.rail;
-  Ph.step(C, Object.assign({}, base, { jp: true, jh: true }), L);
+  Ph.step(C, dash(L, C, Object.assign({}, base, { jp: true, jh: true })), L);
   if (C.rail >= 0) return false;   // could not take off (in the air already, coyote time gone)
   for (let f = 0; f < 240; f++) {
-    Ph.step(C, Object.assign({}, base, { jh: hold }), L);
+    Ph.step(C, dash(L, C, Object.assign({}, base, { jh: hold })), L);
     if (C.y > L.H + 40) return false;
     if (C.rail >= 0) return C.x > endX && run(L, C, base, 20);
   }
@@ -69,14 +71,14 @@ for (let si = 0; si < COURSES.length; si++) {
             if (!free) {
               if (best === 0) break;
               const k = bs + (best >> 1);
-              run(L, C, base, k); Ph.step(C, Object.assign({}, base, { jp: true, jh: true }), L);
-              let f = 0; while (C.rail < 0 && f++ < 300) Ph.step(C, Object.assign({}, base, { jh: true }), L);
+              run(L, C, base, k); Ph.step(C, dash(L, C, Object.assign({}, base, { jp: true, jh: true })), L);
+              let f = 0; while (C.rail < 0 && f++ < 300) Ph.step(C, dash(L, C, Object.assign({}, base, { jh: true })), L);
               continue;
             }
           }
         }
       }
-      Ph.step(C, base, L); frames++;
+      Ph.step(C, dash(L, C, base), L); frames++;
       if (C.y > L.H + 40) { console.log(`  ${lab} route ${route}: fell at x=${Math.round(C.x)}`); bad++; ok = false; break; }
     }
     if (C.x < L.goal && ok) { console.log(`  ${lab} route ${route}: did not reach the goal (x=${Math.round(C.x)})`); bad++; }
@@ -98,7 +100,7 @@ for (let si = 0; si < COURSES.length; si++) {
 // drive a course like the gap check does (take off in the middle of each window), calling each(C, landX) per frame
 function drive(L, base, each) {
   const C = Ph.newCart(L, -200), seen = new Set(); let landX = -1e9, frames = 0;
-  const step = inp => { Ph.step(C, inp, L); frames++; return each(C, landX) !== false && C.y <= L.H + 40; };
+  const step = inp => { Ph.step(C, dash(L, C, inp), L); frames++; return each(C, landX) !== false && C.y <= L.H + 40; };
   while (C.x < L.goal + 40 && frames < 60 * 600) {
     if (C.rail >= 0) {
       const r = L.rails[C.rail];
@@ -159,7 +161,7 @@ function impCheck(L, lab) {
 }
 function tryJumpFree(L, C0, base) {
   const C = clone(C0);
-  for (let f = 0; f < 300; f++) { Ph.step(C, base, L); if (C.y > L.H + 40) return false; if (C.rail >= 0 && C.x > C0.x + 4 && !sameRail(L, C0, C)) return true; }
+  for (let f = 0; f < 300; f++) { Ph.step(C, dash(L, C, base), L); if (C.y > L.H + 40) return false; if (C.rail >= 0 && C.x > C0.x + 4 && !sameRail(L, C0, C)) return true; }
   return false;
 }
 function sameRail(L, a, b) { return a.rail === b.rail; }

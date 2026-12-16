@@ -354,20 +354,22 @@ const SWAN = [
 ];
 // a gear, baked at one angle: teeth round the rim, spokes, a hub; lit from the upper left. P = [outline, body, light, shade]
 function gearCanvas(r, teeth, spokes, ang, P) {
-  const S2 = r * 2 + 8, [c, g] = canvas(S2, S2), o = S2 / 2, th = Math.PI * 2 / teeth;
-  for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) {
-    const dx = x + 0.5 - o, dy = y + 0.5 - o, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - ang, ph = ((a % th) + th) % th / th;
-    const outer = r + (ph > 0.15 && ph < 0.6 ? 3 : 0), rim = r - 4, hub = Math.max(3, r * 0.22);
-    let k = null;
-    if (d < outer) {
-      if (d < rim && d > hub + 1) { const sa = ((a * spokes / (Math.PI * 2)) % 1 + 1) % 1; if (Math.abs(sa - 0.5) > 0.5 - Math.max(0.06, 2.2 / (d + 1) * spokes / 6)) k = 'b'; }
-      else k = 'b';
-    }
-    if (!k) continue;
-    const lit = -(dx + dy) / Math.max(1, d), edge = d > outer - 1.2 || (d < rim + 1 && d > rim - 0.2) || (d < hub + 1.2 && d > hub);
-    R(g, x, y, 1, 1, edge ? P[0] : lit > 0.45 && d > rim - 1 ? P[2] : lit < -0.45 && d > rim - 1 ? P[3] : P[1]);
-  }
-  disc(g, o, o, 2, P[0]); R(g, o - 1, o - 1, 1, 1, P[2]);
+  // a cog drawn smooth (AA, こあ 2026-12-16「部分的にAA」): trapezoid teeth, the body shaded from the lit upper left (P[2]) to
+  // the shadowed lower right (P[3]), windows cut between the spokes, a dark edge (P[0]) all round, a boss at the hub
+  const S2 = Math.ceil(r * 2 + 10), [c, g] = canvas(S2, S2), o = S2 / 2, th = Math.PI * 2 / teeth, TAU = Math.PI * 2, tip = r + 3;
+  g.imageSmoothingEnabled = true; g.lineJoin = 'round';
+  const outline = () => { g.beginPath(); for (let i = 0; i < teeth; i++) { const a0 = ang + i * th; for (const [f, rr] of [[0, r], [0.18, tip], [0.48, tip], [0.66, r]]) { const a = a0 + f * th; g.lineTo(o + Math.cos(a) * rr, o + Math.sin(a) * rr); } } g.closePath(); };
+  let gr = g.createLinearGradient(o - r, o - r, o + r, o + r); gr.addColorStop(0, PAL[P[2]]); gr.addColorStop(0.45, PAL[P[1]]); gr.addColorStop(1, PAL[P[3]]);
+  outline(); g.fillStyle = gr; g.fill(); g.strokeStyle = PAL[P[0]]; g.lineWidth = 1.2; g.stroke();
+  // the windows between the spokes
+  const rim = r - Math.max(3, r * 0.14), hub = Math.max(3, r * 0.24), sw = Math.max(1.3, r * 0.075);
+  const win = (k) => { const a0 = ang + k / spokes * TAU, a1 = ang + (k + 1) / spokes * TAU; g.beginPath(); g.arc(o, o, rim, a0 + sw / rim, a1 - sw / rim); g.arc(o, o, hub + 1.5, a1 - sw / (hub + 1.5), a0 + sw / (hub + 1.5), true); g.closePath(); };
+  if (r >= 8) for (let k = 0; k < spokes; k++) { win(k); g.save(); g.globalCompositeOperation = 'destination-out'; g.fill(); g.restore(); win(k); g.strokeStyle = PAL[P[0]]; g.lineWidth = 1; g.stroke(); }
+  // a lit line round the rim's upper left, the hub's boss
+  g.strokeStyle = rgba(P[2], 0.7); g.lineWidth = 0.8; g.beginPath(); g.arc(o, o, rim + 1, Math.PI * 1.05, Math.PI * 1.65); g.stroke();
+  gr = g.createRadialGradient(o - hub * 0.4, o - hub * 0.4, 0.5, o, o, hub); gr.addColorStop(0, PAL[P[2]]); gr.addColorStop(1, PAL[P[3]]);
+  g.fillStyle = PAL[P[0]]; g.beginPath(); g.arc(o, o, hub + 0.8, 0, TAU); g.fill(); g.fillStyle = gr; g.beginPath(); g.arc(o, o, hub, 0, TAU); g.fill();
+  g.fillStyle = PAL[P[0]]; g.beginPath(); g.arc(o, o, Math.max(1, hub * 0.35), 0, TAU); g.fill();
   return c;
 }
 const THEMES = {
@@ -482,28 +484,74 @@ function clockSky(sg) {
   dither(sg, 0, 0, 320, 30, '0', 0); R(sg, 0, 0, 320, 12, '0');
   R(sg, 0, 150, 320, 8, '0'); R(sg, 0, 151, 320, 2, 'F'); R(sg, 0, 151, 320, 1, 'E'); for (let x = 0; x < 320; x += 6) { R(sg, x, 154, 4, 3, 'e'); R(sg, x, 156, 4, 1, '1'); }
   for (let x = 0; x < 320; x += 40) { R(sg, x, 158, 40, 82, '1'); R(sg, x + 2, 160, 36, 80, 'e'); R(sg, x + 6, 166, 28, 40, '1'); R(sg, x + 7, 167, 26, 38, 'f'); R(sg, x + 7, 167, 26, 1, 'd'); R(sg, x + 7, 167, 1, 38, 'd'); R(sg, x + 9, 169, 22, 34, 'e'); dither(sg, x + 9, 169, 22, 34, 'f', 1); R(sg, x + 2, 160, 1, 80, 'd'); }
-  const cx0 = 160, cy0 = 72, rr = 50;
-  disc(sg, cx0, cy0, rr + 7, '0'); disc(sg, cx0, cy0, rr + 5, 'F'); disc(sg, cx0, cy0, rr + 4, 'n'); disc(sg, cx0, cy0, rr + 2, 'F'); disc(sg, cx0, cy0, rr, '1');
-  for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * (rr + 3)), Math.round(cy0 + Math.sin(a) * (rr + 3)), 1, 1, k % 4 ? 'e' : 'l'); }
-  // the glass: night blue, brighter round the moon; segments in two rings of colour
-  for (let dy = -rr + 1; dy < rr; dy++) for (let dx = -rr + 1; dx < rr; dx++) { const d = Math.hypot(dx, dy); if (d >= rr - 1) continue; const dm = Math.hypot(dx - 14, dy + 12), a = Math.atan2(dy, dx), seg = Math.floor((a + Math.PI) / (Math.PI / 6));
-    let c = d > rr - 12 ? ((seg & 1) ? 'H' : 'v') : d > 18 ? '2' : 'I'; if (d <= rr - 12 && d > 18 && dm < 40) c = dm < 20 ? '4' : dm < 30 ? '3' : '2'; if (((dx + dy) & 1) === 0 && c === '2' && dm < 44) c = '3';
-    sg.fillStyle = PAL[c]; sg.fillRect(cx0 + dx, cy0 + dy, 1, 1); }
-  disc(sg, cx0 + 14, cy0 - 12, 10, 'E'); disc(sg, cx0 + 13, cy0 - 13, 9, 'D'); disc(sg, cx0 + 11, cy0 - 15, 2, 'E'); disc(sg, cx0 + 17, cy0 - 9, 2, 'E');
-  // the leading: a ring at 12 and 18 px from the rim, twelve spokes, the hub
-  for (const r0 of [rr - 12, 18]) for (let k = 0; k < 160; k++) { const a = k / 160 * Math.PI * 2; R(sg, Math.round(cx0 + Math.cos(a) * r0), Math.round(cy0 + Math.sin(a) * r0), 1, 1, '1'); }
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; line(sg, cx0 + Math.cos(a) * 18, cy0 + Math.sin(a) * 18, cx0 + Math.cos(a) * (rr - 1), cy0 + Math.sin(a) * (rr - 1), '1');
-    // the numeral plates, mirrored: a dark plate with bars for the numeral
-    const px = Math.round(cx0 + Math.cos(a - Math.PI / 2) * (rr - 6)), py = Math.round(cy0 + Math.sin(a - Math.PI / 2) * (rr - 6)); R(sg, px - 3, py - 3, 7, 7, '1'); R(sg, px - 2, py - 2, 5, 5, 'F'); for (let k = 0; k < 1 + (i % 3); k++) R(sg, px + 1 - k * 2, py - 2, 1, 5, '1'); }
-  // the hands' shadows and the hub
-  line(sg, cx0, cy0, cx0 - 26, cy0 - 22, '0', 3); line(sg, cx0, cy0, cx0 + 6, cy0 + 36, '0', 2); disc(sg, cx0, cy0, 5, '1'); disc(sg, cx0, cy0, 3, 'F'); R(sg, cx0 - 1, cy0 - 1, 1, 1, 'l');
+  // the great clock window, drawn smooth (AA): seen from inside the tower, the moon behind the glass, a brass bezel, two
+  // rings of stained glass round a clear night centre, the leading, the numeral plates and the hands' shadows (mirrored)
+  const cx0 = 160, cy0 = 72, rr = 50, TAU = Math.PI * 2;
+  sg.save(); sg.imageSmoothingEnabled = true;
+  sg.fillStyle = PAL['0']; sg.beginPath(); sg.arc(cx0, cy0, rr + 8, 0, TAU); sg.fill();
+  let gr = sg.createLinearGradient(cx0 - rr, cy0 - rr, cx0 + rr, cy0 + rr); gr.addColorStop(0, PAL.l); gr.addColorStop(0.3, PAL.m); gr.addColorStop(0.65, PAL.n); gr.addColorStop(1, PAL.e);
+  sg.strokeStyle = gr; sg.lineWidth = 5; sg.beginPath(); sg.arc(cx0, cy0, rr + 4, 0, TAU); sg.stroke();
+  sg.strokeStyle = PAL.e; sg.lineWidth = 1; sg.beginPath(); sg.arc(cx0, cy0, rr + 1.5, 0, TAU); sg.stroke(); sg.strokeStyle = rgba('l', 0.6); sg.beginPath(); sg.arc(cx0, cy0, rr + 6.4, Math.PI * 1.05, Math.PI * 1.6); sg.stroke();
+  for (let k = 0; k < 48; k++) { const a = k / 48 * TAU; sg.fillStyle = k % 4 ? PAL.e : PAL.l; sg.beginPath(); sg.arc(cx0 + Math.cos(a) * (rr + 4), cy0 + Math.sin(a) * (rr + 4), k % 4 ? 0.7 : 1, 0, TAU); sg.fill(); }
+  sg.save(); sg.beginPath(); sg.arc(cx0, cy0, rr, 0, TAU); sg.clip();
+  // the night through the glass, lightest round the moon
+  gr = sg.createRadialGradient(cx0 + 14, cy0 - 12, 4, cx0 + 6, cy0 - 4, rr + 10); gr.addColorStop(0, PAL['5']); gr.addColorStop(0.25, PAL['4']); gr.addColorStop(0.55, PAL['3']); gr.addColorStop(1, PAL.I);
+  sg.fillStyle = gr; sg.fillRect(cx0 - rr, cy0 - rr, rr * 2, rr * 2);
+  gr = sg.createRadialGradient(cx0 + 14, cy0 - 12, 8, cx0 + 14, cy0 - 12, 26); gr.addColorStop(0, rgba('6', 0.6)); gr.addColorStop(1, rgba('6', 0)); sg.fillStyle = gr; sg.fillRect(cx0 - rr, cy0 - rr, rr * 2, rr * 2);
+  gr = sg.createRadialGradient(cx0 + 12, cy0 - 14, 1, cx0 + 14, cy0 - 12, 10); gr.addColorStop(0, PAL['7']); gr.addColorStop(0.6, PAL.D); gr.addColorStop(1, PAL.E); sg.fillStyle = gr; sg.beginPath(); sg.arc(cx0 + 14, cy0 - 12, 10, 0, TAU); sg.fill();
+  sg.fillStyle = rgba('E', 0.8); for (const [mx, my, mr] of [[10, -16, 2], [18, -8, 2.4], [15, -14, 1.2]]) { sg.beginPath(); sg.arc(cx0 + mx, cy0 + my, mr, 0, TAU); sg.fill(); }
+  // stained glass: the outer ring in alternate violet and plum panes, the second ring amber and teal, translucent over the night
+  for (let i = 0; i < 24; i++) { const a0 = i / 24 * TAU, a1 = (i + 1) / 24 * TAU; sg.fillStyle = rgba(i % 2 ? 'H' : 'u', 0.72); sg.beginPath(); sg.arc(cx0, cy0, rr, a0, a1); sg.arc(cx0, cy0, rr - 11, a1, a0, true); sg.closePath(); sg.fill();
+    sg.fillStyle = rgba(i % 4 === 0 ? 'm' : i % 2 ? 'z' : 'w', 0.42); sg.beginPath(); sg.arc(cx0, cy0, rr - 11, a0, a1); sg.arc(cx0, cy0, rr - 20, a1, a0, true); sg.closePath(); sg.fill(); }
+  gr = sg.createLinearGradient(cx0 - rr, cy0 - rr, cx0 + rr * 0.3, cy0 + rr * 0.3); gr.addColorStop(0, rgba('7', 0.18)); gr.addColorStop(0.5, rgba('7', 0.04)); gr.addColorStop(1, rgba('7', 0)); sg.fillStyle = gr; sg.fillRect(cx0 - rr, cy0 - rr, rr * 2, rr * 2);   // the old glass's sheen
+  sg.restore();
+  // the leading: rings and twelve spokes, smooth, dark
+  sg.strokeStyle = PAL['1']; sg.lineCap = 'round';
+  for (const [r0, w] of [[rr - 11, 1.6], [rr - 20, 1.2], [18, 1.6], [rr - 0.5, 1.4]]) { sg.lineWidth = w; sg.beginPath(); sg.arc(cx0, cy0, r0, 0, TAU); sg.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r0 = i % 2 ? rr - 20 : 18; sg.lineWidth = i % 2 ? 0.9 : 1.6; sg.beginPath(); sg.moveTo(cx0 + Math.cos(a) * r0, cy0 + Math.sin(a) * r0); sg.lineTo(cx0 + Math.cos(a) * (rr - 1), cy0 + Math.sin(a) * (rr - 1)); sg.stroke(); }
+  // the numeral plates (back to front), small brass plates in the outer ring
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU - Math.PI / 2, px = cx0 + Math.cos(a) * (rr - 5.5), py = cy0 + Math.sin(a) * (rr - 5.5);
+    sg.save(); sg.translate(px, py); sg.rotate(a + Math.PI / 2); sg.fillStyle = PAL['1']; sg.fillRect(-4, -3.5, 8, 7); sg.fillStyle = PAL.F; sg.fillRect(-3.3, -2.8, 6.6, 5.6); sg.fillStyle = PAL['1'];
+    const n = i === 0 ? 12 : i; const bars = n <= 3 ? n : n === 4 ? 2 : n < 9 ? 1 + (n - 5) : n === 9 ? 2 : n === 12 ? 3 : 1 + (n - 10); for (let k = 0; k < bars; k++) sg.fillRect(-2.5 + k * 1.6, -2, 0.8, 4); sg.restore(); }
+  // the hands, seen from behind as silhouettes on the glass (the hour at eleven, the minute near twelve: midnight close)
+  const hand = (a, len, w) => { const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca; sg.beginPath(); sg.moveTo(cx0 - ca * 8 + px * w * 0.6, cy0 - sa * 8 + py * w * 0.6); sg.lineTo(cx0 + ca * len * 0.7 + px * w, cy0 + sa * len * 0.7 + py * w); sg.lineTo(cx0 + ca * len, cy0 + sa * len); sg.lineTo(cx0 + ca * len * 0.7 - px * w, cy0 + sa * len * 0.7 - py * w); sg.lineTo(cx0 - ca * 8 - px * w * 0.6, cy0 - sa * 8 - py * w * 0.6); sg.closePath(); sg.fill(); };
+  sg.fillStyle = rgba('0', 0.85); hand(-Math.PI / 2 - Math.PI / 6 * 1.05, 30, 2.6); hand(-Math.PI / 2 + 0.12, 42, 1.8);
+  gr = sg.createRadialGradient(cx0 - 2, cy0 - 2, 1, cx0, cy0, 6); gr.addColorStop(0, PAL.l); gr.addColorStop(0.5, PAL.n); gr.addColorStop(1, PAL.e); sg.fillStyle = PAL['1']; sg.beginPath(); sg.arc(cx0, cy0, 6.5, 0, TAU); sg.fill(); sg.fillStyle = gr; sg.beginPath(); sg.arc(cx0, cy0, 5.5, 0, TAU); sg.fill();
+  sg.restore();
   // chains with counterweights hanging down the wall either side
   for (const chx of [40, 278]) { for (let y = 0; y < 128; y += 3) { R(sg, chx, y, 2, 2, (y % 6) ? 'F' : 'e'); R(sg, chx, y, 1, 1, 'E'); } R(sg, chx - 5, 128, 12, 20, '1'); R(sg, chx - 4, 129, 10, 18, 'e'); R(sg, chx - 4, 129, 2, 18, 'F'); for (let y = 132; y < 146; y += 4) R(sg, chx - 4, y, 10, 1, '1'); }
+}
+// a clock face drawn smooth (anti-aliased: こあ 2026-12-16「7面はもうちょっと時計を綺麗に…部分的にAA」): a brass bezel lit from
+// the upper left, an ivory enamel face shaded toward the rim, the chapter ring with hour batons and minute dots, slender
+// spade hands, the centre boss, and a sheen of glass across it. hm: the time as [hour, minute] (the hands' angles).
+function clockFace(g, x, y, r, hm, o) {
+  o = o || {}; const [h, m] = hm || [10, 9], TAU = Math.PI * 2;
+  g.save(); g.imageSmoothingEnabled = true;
+  let gr = g.createLinearGradient(x - r, y - r, x + r, y + r); gr.addColorStop(0, PAL.l); gr.addColorStop(0.35, PAL.m); gr.addColorStop(0.7, PAL.n); gr.addColorStop(1, PAL.e);
+  g.fillStyle = PAL['0']; g.beginPath(); g.arc(x, y, r + 1, 0, TAU); g.fill();
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  const fr = r * (o.bez || 0.8);
+  gr = g.createRadialGradient(x - fr * 0.3, y - fr * 0.35, fr * 0.1, x, y, fr); gr.addColorStop(0, PAL.D); gr.addColorStop(0.75, PAL.D); gr.addColorStop(1, PAL.E);
+  g.fillStyle = PAL.F; g.beginPath(); g.arc(x, y, fr + 0.7, 0, TAU); g.fill();
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, fr, 0, TAU); g.fill();
+  if (r >= 9) { g.strokeStyle = rgba('1', 0.55); g.lineWidth = 0.6; g.beginPath(); g.arc(x, y, fr * 0.84, 0, TAU); g.stroke(); }
+  g.strokeStyle = PAL['1'];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, big = i % 3 === 0; g.lineWidth = r >= 9 ? (big ? 1.4 : 0.9) : 0.8; const r0 = fr * (big ? 0.66 : 0.74), r1 = fr * 0.92; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); }
+  if (r >= 14) { g.fillStyle = rgba('1', 0.6); for (let i = 0; i < 60; i++) if (i % 5) { const a = i / 60 * TAU; g.fillRect(x + Math.cos(a) * fr * 0.88 - 0.3, y + Math.sin(a) * fr * 0.88 - 0.3, 0.6, 0.6); } }
+  const hand = (a, len, w, c) => { const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca; g.fillStyle = c; g.beginPath(); g.moveTo(x - ca * len * 0.18 + px * w * 0.5, y - sa * len * 0.18 + py * w * 0.5); g.lineTo(x + ca * len * 0.72 + px * w, y + sa * len * 0.72 + py * w); g.lineTo(x + ca * len, y + sa * len); g.lineTo(x + ca * len * 0.72 - px * w, y + sa * len * 0.72 - py * w); g.lineTo(x - ca * len * 0.18 - px * w * 0.5, y - sa * len * 0.18 - py * w * 0.5); g.closePath(); g.fill(); };
+  const am = m / 60 * TAU - Math.PI / 2, ah = (h % 12 + m / 60) / 12 * TAU - Math.PI / 2;
+  hand(ah, fr * 0.55, Math.max(0.7, r * 0.07), PAL['1']); hand(am, fr * 0.82, Math.max(0.55, r * 0.05), PAL['1']);
+  if (o.sec != null) { const as = o.sec / 60 * TAU - Math.PI / 2; g.strokeStyle = PAL.q; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - Math.cos(as) * fr * 0.2, y - Math.sin(as) * fr * 0.2); g.lineTo(x + Math.cos(as) * fr * 0.86, y + Math.sin(as) * fr * 0.86); g.stroke(); }
+  g.fillStyle = PAL.n; g.beginPath(); g.arc(x, y, Math.max(1, r * 0.09), 0, TAU); g.fill();
+  // the glass: a soft sheen across the upper left, translucent
+  gr = g.createLinearGradient(x - fr, y - fr, x + fr * 0.2, y + fr * 0.2); gr.addColorStop(0, rgba('7', 0.32)); gr.addColorStop(0.5, rgba('7', 0.08)); gr.addColorStop(1, rgba('7', 0));
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, fr, Math.PI * 0.85, Math.PI * 1.75); g.quadraticCurveTo(x - fr * 0.1, y - fr * 0.1, x + Math.cos(Math.PI * 0.85) * fr, y + Math.sin(Math.PI * 0.85) * fr); g.fill();
+  g.restore();
 }
 // a wall clock of the gallery: k 0 a regulator (long case, pendulum window), 1 a sunburst clock, 2 a lantern clock
 function wallClock(g, x, y, k) {
   if (k === 0) { R(g, x - 9, y - 22, 19, 58, '0'); R(g, x - 8, y - 21, 17, 56, 'e'); R(g, x - 8, y - 21, 1, 56, 'd'); poly(g, [[x - 10, y - 21], [x, y - 29], [x + 10, y - 21]], '0'); poly(g, [[x - 8, y - 22], [x, y - 27], [x + 8, y - 22]], 'e'); R(g, x - 1, y - 32, 3, 3, 'F');
-    disc(g, x, y - 11, 7, '0'); disc(g, x, y - 11, 6, 'F'); disc(g, x, y - 11, 5, 'E'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(g, Math.round(x + Math.cos(a) * 4), Math.round(y - 11 + Math.sin(a) * 4), 1, 1, '1'); } line(g, x, y - 11, x + 2, y - 14, '1'); line(g, x, y - 11, x - 1, y - 7, '1');
+    clockFace(g, x, y - 11, 7, [1, 50]);
     R(g, x - 5, y - 1, 11, 30, '0'); R(g, x - 4, y, 9, 28, '1'); dither(g, x - 4, y, 9, 28, 'f', 0); R(g, x - 4, y, 1, 28, '3'); R(g, x - 3, y + 30, 7, 3, 'e'); R(g, x - 1, y + 36, 3, 3, '0'); }
   else if (k === 1) { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r1 = i & 1 ? 13 : 17; line(g, x, y, x + Math.cos(a) * r1, y + Math.sin(a) * r1, i & 1 ? 'F' : 'n'); R(g, Math.round(x + Math.cos(a) * r1), Math.round(y + Math.sin(a) * r1), 1, 1, i & 1 ? 'n' : 'l'); }
     disc(g, x, y, 8, '0'); disc(g, x, y, 7, 'F'); disc(g, x, y, 6, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(g, Math.round(x + Math.cos(a) * 5), Math.round(y + Math.sin(a) * 5), 1, 1, i % 3 ? 'E' : '1'); } line(g, x, y, x - 3, y - 3, '1'); line(g, x, y, x + 4, y + 1, '1'); }
@@ -515,7 +563,7 @@ function clockFar(fg) {
   for (let x = 0; x < 640; x += 128) { const cx0 = x + 40, y0 = 104; poly(fg, [[cx0 - 17, y0], [cx0, y0 - 15], [cx0 + 17, y0]], '0'); poly(fg, [[cx0 - 14, y0 - 1], [cx0, y0 - 12], [cx0 + 14, y0 - 1]], 'e');
     for (let k = 0; k < 4; k++) R(fg, cx0 - 12 + k * 3, y0 - 3 - k * 2, 24 - k * 6, 1, 'f');
     R(fg, cx0 - 12, y0, 24, 26, '0'); R(fg, cx0 - 11, y0, 22, 25, 'e'); R(fg, cx0 - 11, y0, 1, 25, 'd'); for (let k = 0; k < 5; k++) { disc(fg, cx0 - 9 + k * 4.5, y0 + 25, 2, '0'); disc(fg, cx0 - 9 + k * 4.5, y0 + 25, 1, 'd'); }
-    disc(fg, cx0, y0 + 14, 7, '0'); disc(fg, cx0, y0 + 14, 6, 'D'); for (let i = 0; i < 12; i += 3) { const a = i / 12 * Math.PI * 2; R(fg, Math.round(cx0 + Math.cos(a) * 4), Math.round(y0 + 14 + Math.sin(a) * 4), 1, 1, '1'); } line(fg, cx0, y0 + 14, cx0 + 3, y0 + 11, '1'); line(fg, cx0, y0 + 14, cx0, y0 + 9, '1');
+    clockFace(fg, cx0, y0 + 14, 7, [x / 128 * 2 + 1, (x / 4) % 60], { bez: 0.86 });
     for (const s0 of [-1, 1]) { R(fg, cx0 + s0 * 11, y0 + 4, 2, 2, 'i'); R(fg, cx0 + s0 * 12, y0 + 7, 2, 2, 'h'); }
     R(fg, cx0 - 4, y0 + 2, 8, 6, '0');
     for (const dx of [-4, 4]) { for (let yy = y0 + 27; yy < y0 + 40; yy += 2) R(fg, cx0 + dx, yy, 1, 1, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 3, 6, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 1, 6, 'n'); }
@@ -550,8 +598,7 @@ function grandClock(mg, cx0) {
   for (const s0 of [-1, 1]) { const px = cx0 + s0 * 12 - (s0 > 0 ? 1 : 0); R(mg, px - 1, 118, 3, 27, '0'); for (let y = 119; y < 144; y++) R(mg, px, y, 1, 1, (y >> 1) & 1 ? 'n' : 'F'); R(mg, px - 1, 118, 3, 1, 'm'); R(mg, px - 1, 144, 3, 1, 'm'); }
   // the dial: square brass plate with spandrels, the arch above with the moon disc
   R(mg, cx0 - 10, 124, 20, 20, '0'); R(mg, cx0 - 9, 125, 18, 18, 'n'); for (const [dx, dy] of [[-8, 126], [6, 126], [-8, 140], [6, 140]]) { R(mg, cx0 + dx, dy, 2, 2, 'm'); R(mg, cx0 + dx, dy, 1, 1, 'l'); }
-  disc(mg, cx0, 134, 8, '0'); disc(mg, cx0, 134, 7, 'D'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; R(mg, Math.round(cx0 + Math.cos(a) * 6), Math.round(134 + Math.sin(a) * 6), 1, 1, i % 3 ? 'E' : '1'); }
-  line(mg, cx0, 134, cx0 - 3, 129, '1'); line(mg, cx0, 134, cx0 + 4, 136, '1'); R(mg, cx0, 134, 1, 1, 'q');
+  clockFace(mg, cx0, 134, 9, [11, 58], { bez: 0.86 });
   for (let dy = 0; dy < 8; dy++) { const w = Math.round(Math.sqrt(64 - (8 - dy) ** 2)); R(mg, cx0 - w, 117 + dy, w * 2, 1, dy > 6 ? '0' : 'A'); } disc(mg, cx0 + 3, 121, 2, 'D'); R(mg, cx0 - 4, 119, 1, 1, '6'); R(mg, cx0 - 6, 122, 1, 1, '6');
   // the broken pediment, three gilt finials
   poly(mg, [[cx0 - 17, 117], [cx0 - 4, 106], [cx0 - 4, 110], [cx0 - 13, 117]], '0'); poly(mg, [[cx0 + 17, 117], [cx0 + 4, 106], [cx0 + 4, 110], [cx0 + 13, 117]], '0');
@@ -1405,7 +1452,7 @@ const G = {
   bossStart() {
     const S = this.S, L = this.L;
     S.boss = L.boss === 'storm'
-      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(300, 220), max: this.bossHp(300, 220), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
+      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(400, 280), max: this.bossHp(400, 280), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
       : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
@@ -1519,14 +1566,18 @@ const G = {
   // if speeding up or braking (starting REACT frames late) gets it CLR px clear of the spot at T on whole rail, and the
   // rail round the spot and on all three ways there is whole
   stormCall(pair) {
-    const S = this.S, L = this.L, REACT = 22, CLR = 26, gaps = L.marks.filter(m => m.k === 'gap');
-    const run = (inp, n) => { const C = Object.assign({}, S.C), out = []; for (let i = 0; i <= n; i++) { out.push({ x: C.x, air: C.rail < 0 }); Ph.step(C, i < REACT ? {} : inp, L); } return out; };
+    const S = this.S, L = this.L, REACT = 22, CLR = 26, gaps = L.marks.filter(m => m.k === 'gap'), curIn = IN.h('r') ? { r: 1 } : IN.h('l') ? { l: 1 } : {};   // (for REACT frames the player is still on the old pace)
+    const run = (inp, n, c0) => { const C = Object.assign({}, S.C), out = []; for (let i = 0; i <= n; i++) { out.push({ x: C.x, air: C.rail < 0 }); Ph.step(C, i < REACT ? (c0 || curIn) : inp, L); } return out; };
     const bad = (p, a, b) => { for (let k = a; k <= b; k++) { const q = p[k]; if (!q || q.air || gaps.some(m => m.x + m.w > q.x - 30 && m.x < q.x + 30)) return true; } return false; };
     // a way that runs into a bolt already called (while it falls, with room to spare) is no way out
     const hit = p => B0.some(k => { for (let i = Math.max(0, k.t - 2); i <= k.t + 12 && i < p.length; i++) if (Math.abs(p[i].x - k.x) < 20) return true; return false; });
     const B0 = S.boss.strikes;
+    // aimed at the pace the cart is held at now (こあ 2026-12-16「ずっとFASTにしてると狙いがズレて初見で倒せました」: it
+    // used to aim at the cruise, so a cart kept on → was never there): the way out is a change of pace, faster or slower
+    const cur = IN.h('r') ? { r: 1 } : IN.h('l') ? { l: 1 } : {}, other = cur.r ? [{}, { l: 1 }] : cur.l ? [{ r: 1 }, {}] : [{ r: 1 }, { l: 1 }];
     for (const T of [110, 100, 120, 90, 130, 140, 150]) {
-      const n = run({}, T + 14), f = run({ r: 1 }, T + 14), sl = run({ l: 1 }, T + 14), x = n[T].x;
+      const n = run(cur, T + 14), o = other.map(q => run(q, T + 14)), x = n[T].x;
+      const f = o.reduce((a, b) => b[T].x > a[T].x ? b : a), sl = o.reduce((a, b) => b[T].x < a[T].x ? b : a);
       if (bad(n, 10, T + 14)) continue;
       const spot = sx => !gaps.some(m => m.x + m.w > sx - 40 && m.x < sx + 40) && Ph.railBelow(L, sx, S.cam.y - 60);
       if (pair) {
@@ -1940,7 +1991,7 @@ const G = {
     strip(B.far, 0.15, -14);
     if (th === 'clock') this.drawPit(g, cx, cy);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
-    const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
+    const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL, clockFace }) : null);
     if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
     strip(B.mid, 0.35, -12);
     if (SC) SC.draw(this, g, th, 'mid');
@@ -1956,6 +2007,15 @@ const G = {
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
     for (const gp of L.gaps) { const lx = gp.x - 6 - wx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
+    // the BIG JUMP sign (physics.js big): full speed (→) and hold A all the way; its chevrons run toward the gap
+    for (const sg of L.dashes || []) { const x = Math.round(sg.x - wx); if (x < -50 || x > SW + 50) continue; const y = Math.round(sg.y - cy);
+      R(g, x - 22, y - 30, 2, 30, '9'); R(g, x + 21, y - 30, 2, 30, '9'); R(g, x - 22, y - 30, 1, 30, '8'); R(g, x + 21, y - 30, 1, 30, '8');
+      glow(g, x, y - 44, 40, 'n', 0.14 + 0.06 * Math.sin(S.frame / 10));
+      R(g, x - 36, y - 60, 73, 31, '1'); R(g, x - 35, y - 59, 71, 29, 'n'); R(g, x - 33, y - 57, 67, 25, '1'); R(g, x - 35, y - 59, 71, 1, 'l');
+      for (let i = 0; i < 14; i++) { const on = ((S.frame >> 2) + i) % 5 === 0; R(g, x - 34 + i * 5, y - 59, 2, 1, on ? '7' : 'm'); R(g, x - 34 + i * 5, y - 31, 2, 1, on ? '7' : 'm'); }
+      D.text('BIG JUMP', x - 32, y - 55, 'm', { sh: false });
+      for (let k = 0; k < 3; k++) { const on = ((S.frame >> 3) % 3) === k, ax = x - 28 + k * 7; for (let d = 0; d < 4; d++) { R(g, ax + d, y - 45 + d, 2, 1, on ? 'l' : 'o'); R(g, ax + d, y - 38 - d, 2, 1, on ? 'l' : 'o'); } }
+      D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); D.text('A', x + 11, y - 45, '7', { sh: false }); }
     for (const sg of L.signs) { const x = sg.x - wx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
     L.cps.forEach((x0, i) => { const x = x0 - wx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     // items
@@ -2168,14 +2228,18 @@ const G = {
         R(g, x, y, 1, 10, '9'); glow(g, x, y + 15, 26 * fl, 'n', 0.3); glow(g, x, y + 15, 9, 'm', 0.45 * fl);
         R(g, x - 3, y + 10, 7, 2, '0'); R(g, x - 3, y + 11, 7, 1, 'F'); R(g, x - 3, y + 12, 7, 8, '0'); R(g, x - 2, y + 12, 5, 8, 'n'); R(g, x - 1, y + 13, 3, 6, 'l'); R(g, x, y + 14, 1, 3, '7'); R(g, x - 3, y + 15, 7, 1, '0'); R(g, x - 3, y + 20, 7, 2, '0'); R(g, x - 2, y + 20, 5, 1, 'F'); }
     }
+    // depth: a cold dusty air laid over the gallery and the well, thicker low down, so the near clocks stand in front (translucent)
+    { const gr = g.createLinearGradient(0, 80, 0, SH); gr.addColorStop(0, rgba('I', 0)); gr.addColorStop(0.45, rgba('I', 0.22)); gr.addColorStop(1, rgba('0', 0.38)); g.fillStyle = gr; g.fillRect(0, 80, SW, SH - 80); }
   },
   drawGears(g, cx, cy) {
     const f = this.S.frame, GC = this._gearC || (this._gearC = {}), P0 = ['0', 'F', 'n', 'e'], P1 = ['0', 'e', 'F', 'f'];
     const pre = !GC.done; GC.done = 1;
-    const gear = (x, y, r, teeth, spokes, speed, P, key) => { if (pre) for (let j = 0; j < 16; j++) if (!GC[key + j]) GC[key + j] = gearCanvas(r, teeth, spokes, j / 16 * Math.PI * 2 / spokes, P); if (x < -r - 8 || x > SW + r + 8) return; const per = Math.PI * 2 / spokes, n = 16, a = ((f * speed) % per + per) % per, i = Math.floor(a / per * n) % n, k = key + i; const im = GC[k] || (GC[k] = gearCanvas(r, teeth, spokes, i / n * per, P)); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); };
+    const gear = (x, y, r, teeth, spokes, speed, P, key) => { if (pre) for (let j = 0; j < 32; j++) if (!GC[key + j]) GC[key + j] = gearCanvas(r, teeth, spokes, j / 32 * Math.PI * 2 / spokes, P); if (x < -r - 8 || x > SW + r + 8) return; const per = Math.PI * 2 / spokes, n = 32, a = ((f * speed) % per + per) % per, i = Math.floor(a / per * n) % n, k = key + i; const im = GC[k] || (GC[k] = gearCanvas(r, teeth, spokes, i / n * per, P)); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); };
     // far wheels, dim, slow (parallax 0.08)
     const ox = ((cx * 0.08) % 600 + 600) % 600, oy = -cy * 0.08;
+    g.save(); g.globalAlpha = 0.55;   // (depth: the far wheels show through as if behind dusty air, translucent)
     for (const k of [0, 1]) { const b = k * 600 - ox; gear(b + 60, 150 + oy, 54, 24, 6, 0.004, P1, 'A'); gear(b + 60 + 84, 150 + oy - 50, 28, 12, 6, -0.008, P1, 'B'); gear(b + 330, 70 + oy, 40, 18, 6, -0.005, P1, 'C'); gear(b + 330 + 62, 70 + oy + 22, 20, 9, 3, 0.01, P1, 'D'); gear(b + 480, 190 + oy, 60, 24, 6, 0.0035, P1, 'E'); }
+    g.restore();
     // nearer wheels, brass (parallax 0.12)
     const ox2 = ((cx * 0.12) % 760 + 760) % 760, oy2 = -cy * 0.12;
     for (const k of [0, 1]) { const b = k * 760 - ox2; gear(b + 220, 150 + oy2, 44, 20, 5, 0.006, P0, 'F'); gear(b + 220 + 70, 150 + oy2 - 18, 24, 10, 5, -0.012, P0, 'G'); gear(b + 600, 110 + oy2, 36, 16, 4, -0.0075, P0, 'H'); }

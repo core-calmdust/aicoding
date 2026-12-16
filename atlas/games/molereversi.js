@@ -26,6 +26,7 @@
     aino: ['AIは打てる場所がない！', 'The AI has no move!', 'AI没有可下的位置！', 'AI沒有可下的位置！', 'AI는 둘 곳이 없다!', '¡La IA no tiene jugada!', 'L’IA n’a aucun coup !', 'A IA não tem lance!', 'Die KI hat keinen Zug!', 'ИИ некуда ходить!', 'YZ’nin hamlesi yok!', 'AI tak punya langkah!', 'AI की कोई चाल नहीं!', 'الذكاء بلا نقلة!'],
     go: ['スタート！', 'Go!', '开始！', '開始！', '시작!', '¡Ya!', 'Partez !', 'Já!', 'Los!', 'Старт!', 'Başla!', 'Mulai!', 'शुरू!', 'انطلق!'],
     end: ['そこまで！', 'That’s it!', '结束！', '結束！', '끝!', '¡Se acabó!', 'Terminé !', 'Acabou!', 'Ende!', 'Конец!', 'Bitti!', 'Selesai!', 'ख़त्म!', 'انتهى!'],
+    olK: ['オンラインのレート戦は種目がランダム（部屋では選べます）', 'Rated online games draw the board at random (rooms let you choose)', '在线等级分对局的项目随机决定（房间对局可自选）', '線上積分對局的項目隨機決定（房間對局可自選）', '온라인 레이팅전은 종목이 랜덤이에요(방에서는 고를 수 있어요)', 'En las partidas puntuadas en línea el tablero es al azar (en salas puedes elegirlo)', 'En partie classée en ligne, le plateau est tiré au sort (au choix dans les salons)', 'Nas partidas ranqueadas online o tabuleiro é sorteado (nas salas você escolhe)', 'In gewerteten Online-Partien wird das Brett ausgelost (in Räumen frei wählbar)', 'В рейтинговых играх по сети поле выбирается случайно (в комнатах — на выбор)', 'Puanlı çevrimiçi oyunlarda tahta rastgele seçilir (odalarda seçebilirsin)', 'Di laga berperingkat daring, papan dipilih acak (di ruang bisa dipilih)', 'ऑनलाइन रेटेड खेल में बोर्ड यादृच्छिक चुना जाता है (रूम में आप चुन सकते हैं)', 'في المباريات المصنّفة عبر الإنترنت تُختار اللوحة عشوائيًا (ويمكنك اختيارها في الغرف)'],
     how: ['あそびかた', 'How to play', '玩法', '玩法', '하는 법', 'Cómo jugar', 'Comment jouer', 'Como jogar', 'So spielst du', 'Как играть', 'Nasıl oynanır', 'Cara bermain', 'कैसे खेलें', 'طريقة اللعب'],
     ok: ['はじめる', 'Start', '开始', '開始', '시작', 'Empezar', 'Jouer', 'Começar', 'Los', 'Начать', 'Başla', 'Mulai', 'शुरू करें', 'ابدأ'],
     close: ['閉じる', 'Close', '关闭', '關閉', '닫기', 'Cerrar', 'Fermer', 'Fechar', 'Schließen', 'Закрыть', 'Kapat', 'Tutup', 'बंद करें', 'إغلاق'],
@@ -237,7 +238,11 @@
     // (2026-12-16 ユーザー「種目で盤一覧＋大きさ、相手、速さ、をゲームカードに入れましょう」) the card's 種目 is the board (ctx.size 1…6 =
     // LOOKS), its 大きさ and 速さ come as ctx.copts; a game opened from the card goes straight to the 3-2-1 (no picker)
     const CO = ctx.copts || null, cardLook = !fixed && !RS && CO && +ctx.size >= 1 && +ctx.size <= LOOKS.length ? LOOKS[+ctx.size - 1] : null;
-    let look = RO && LOOKS.includes(RO.b) ? RO.b : fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
+    // (2026-12-16 ユーザー「レート戦でも…種目『オンラインはランダムです』的な表示でグレーアウト（速さもグレーアウト）」, as カーリングリバーシ): レート戦 against
+    // the AI plays the card's 種目 (adapter rtKinds), an online レート戦 draws it from the game id — both screens the same; 8×8 and ふつう stay
+    const gh = x => { let h = 2166136261; for (const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+    const rtLook = TOUR || RO ? null : online ? LOOKS[gh('look:' + M.gid) % LOOKS.length] : rated && +ctx.size >= 1 && +ctx.size <= LOOKS.length ? LOOKS[+ctx.size - 1] : null;
+    let look = RO && LOOKS.includes(RO.b) ? RO.b : rtLook && LOOKS.includes(rtLook) ? rtLook : fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
     if (cardLook) try { if (T3.setBoard && T3.BOARDS.molereversi.get() !== look) T3.setBoard('molereversi', look); } catch (e) {}
     let speed = RO && E.SPEEDS[RO.s] ? RO.s : fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
     let size = RO ? (RO.z === '6' ? 6 : 8) : fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
@@ -260,7 +265,6 @@
 
     // the game (a saved one goes on from its board and hits)
     const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
-    const gh = x => { let h = 2166136261; for (const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
     let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size, seed: online ? gh('mole:' + M.gid) || 1 : 0 }, TOUR ? {} : twist()));
     const S = online ? Sync.create(E, G) : null, G0 = online ? E.clone(G) : null;   // (G0: the start, for the final count from the record)
     if (online) G = S.G;
@@ -698,7 +702,7 @@
       if (stopped) return;
       if (fixed || cardLook || !window.AtlasBoardPick) { countdown(); return; }
       const L = k => tr(k, lang);
-      pk = window.AtlasBoardPick({ lang, list: LOOKS, cur: look, color: '#2f8a3c', sub: L('bpSub'),
+      pk = window.AtlasBoardPick({ lang, list: (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.list : LOOKS).filter(k => LOOKS.includes(k)), cur: look, color: '#2f8a3c', sub: L('bpSub'),
         name: k => T3.boardName ? T3.boardName(k, lang, 'molereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('molereversi', k) : '',
         pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=3', location.href).href, desc: k => L(KDESC[k] || 'kLawn'),
         opts: [{ id: 'speed', name: L('oSpeed'), choices: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: L(n), d: L(d) })), val: speed },
@@ -779,6 +783,8 @@
     return api;
   }
 
+  // (2026-12-16 ユーザー「年内はクリスマスマップを一番最初に持ってくる」: 雪の庭 first and the default through 2026-12-31 — the 種目 numbers stay, only the order; as tables3d.js BOARDS)
+  const XMAS = (d => d.getFullYear() === 2026 && d.getMonth() === 11)(new Date()), CARD_ORDER = XMAS ? [4, 1, 2, 3, 5, 6] : [1, 2, 3, 4, 5, 6];
   const CARD_LOOKS = ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], CARD_DESC = { lawn: 'kLawn', fair: 'kFair', farm: 'kFarm', snow: 'kSnow', beach: 'kBeach', isle: 'kIsle' };
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.molereversi = {
@@ -787,11 +793,12 @@
     // online (2026-12-16, atlas/online3d.js rt): レート戦 on the lawn, 8×8, the usual pace; a room's maker picks the board (or ランダム),
     // the size and the pace (M.opts b · z · s)
     online: { lens: l => [['std', window.Online3D ? Online3D.tr(l, 'rtTag') : 'Real time']],
-      room: (l, T3) => [{ id: 'b', label: window.Online3D ? Online3D.tr(l, 'board') : 'Board', rnd: true, def: 'lawn', items: CARD_LOOKS.map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k, img: 'img/pick/molereversi-' + k + '.webp?v=3', desc: tr(CARD_DESC[k], l) })) },
+      room: (l, T3) => [{ id: 'b', label: window.Online3D ? Online3D.tr(l, 'board') : 'Board', rnd: true, def: XMAS ? 'snow' : 'lawn', items: CARD_ORDER.map(z => CARD_LOOKS[z - 1]).map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k, img: 'img/pick/molereversi-' + k + '.webp?v=3', desc: tr(CARD_DESC[k], l) })) },
         { id: 'z', label: tr('oSize', l), def: '8', items: [{ v: '8', name: '8×8', tag: '' }, { v: '6', name: '6×6', desc: tr('d6', l) }] },
         { id: 's', label: tr('oSpeed', l), def: 'normal', items: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: tr(n, l), desc: tr(d, l), tag: v === 'normal' ? '' : tr(n, l) })) }] },
     // the card (atlas/app.js): 種目 = the board (a sheet of pictures), 大きさ beside it, 速さ after 相手
-    kindFirst: true, sizes: CARD_LOOKS.map((k, i) => i + 1), size0: 1, sizeName: (z, l) => { const k = CARD_LOOKS[z - 1] || 'lawn', T3 = window.Table3D; return T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k; },
+    rtKinds: true, rtKindTop: true, olKind: l => tr('olK', l),
+    kindFirst: true, sizes: CARD_ORDER, size0: CARD_ORDER[0], sizeName: (z, l) => { const k = CARD_LOOKS[z - 1] || 'lawn', T3 = window.Table3D; return T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k; },
     kindBoard: z => CARD_LOOKS[z - 1] || null,
     kindArt: (sid, v) => sid === 'bvSize' ? `<img src="img/pick/molereversi-${CARD_LOOKS[+v - 1] || 'lawn'}.webp?v=3" alt="" class="kimg">` : '',
     optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: tr(CARD_DESC[CARD_LOOKS[+v - 1]] || 'kLawn', l) } : sid === 'bvCo_speed' ? { sub: tr({ slow: 'dSlow', normal: 'dNorm', fast: 'dFast' }[v] || 'dNorm', l) } : sid === 'bvCo_bsz' ? { sub: tr(v === '6' ? 'd6' : 'd8', l) } : null,
@@ -799,7 +806,7 @@
     howTo: { label: l => tr('how', l), open: l => { if (!document.querySelector('.mrhw')) howCard(l, false); } },
     // (2026-12-16 ユーザー「ゲームカード内では種目だけで、盤の大きさは種目ボックスの下の方に出す」) 大きさ at the foot of the 種目 sheet
     cardOpts: [{ id: 'bsz', kind: true, sheet: true, label: l => tr('oSize', l), items: () => [['8', '8×8'], ['6', '6×6']], def: '8' },
-      { id: 'speed', label: l => tr('oSpeed', l), items: l => [['slow', tr('sSlow', l)], ['normal', tr('sNorm', l)], ['fast', tr('sFast', l)]], def: 'normal' }],
+      { id: 'speed', rt: 'normal', label: l => tr('oSpeed', l), items: l => [['slow', tr('sSlow', l)], ['normal', tr('sNorm', l)], ['fast', tr('sFast', l)]], def: 'normal' }],
     _cur: () => current,
   };
 })();

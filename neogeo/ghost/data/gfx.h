@@ -335,6 +335,69 @@ extern const u16 SCG_CONTINUE[3][10][3];   /* the letters 0-9 in each style: pic
 extern const ScVar SCV_OVER[1];
 #define SCV_OVER_OVER 0
 extern const u16 SCG_OVER[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_TUTCAP[61];
+#define SCV_TUTCAP_L0_00 0
+#define SCV_TUTCAP_L0_01 1
+#define SCV_TUTCAP_L0_10 2
+#define SCV_TUTCAP_L0_11 3
+#define SCV_TUTCAP_L1_00 4
+#define SCV_TUTCAP_L1_01 5
+#define SCV_TUTCAP_L1_10 6
+#define SCV_TUTCAP_L1_11 7
+#define SCV_TUTCAP_L2_00 8
+#define SCV_TUTCAP_L2_01 9
+#define SCV_TUTCAP_L2_10 10
+#define SCV_TUTCAP_L2_11 11
+#define SCV_TUTCAP_L3_00 12
+#define SCV_TUTCAP_L3_01 13
+#define SCV_TUTCAP_L3_10 14
+#define SCV_TUTCAP_L3_11 15
+#define SCV_TUTCAP_L4_00 16
+#define SCV_TUTCAP_L4_01 17
+#define SCV_TUTCAP_L4_10 18
+#define SCV_TUTCAP_L4_11 19
+#define SCV_TUTCAP_L5_00 20
+#define SCV_TUTCAP_L5_01 21
+#define SCV_TUTCAP_L5_10 22
+#define SCV_TUTCAP_L5_11 23
+#define SCV_TUTCAP_L6_00 24
+#define SCV_TUTCAP_L6_01 25
+#define SCV_TUTCAP_L6_10 26
+#define SCV_TUTCAP_L6_11 27
+#define SCV_TUTCAP_L7_00 28
+#define SCV_TUTCAP_L7_01 29
+#define SCV_TUTCAP_L7_10 30
+#define SCV_TUTCAP_L7_11 31
+#define SCV_TUTCAP_L8_00 32
+#define SCV_TUTCAP_L8_01 33
+#define SCV_TUTCAP_L8_10 34
+#define SCV_TUTCAP_L8_11 35
+#define SCV_TUTCAP_L9_00 36
+#define SCV_TUTCAP_L9_01 37
+#define SCV_TUTCAP_L9_10 38
+#define SCV_TUTCAP_L9_11 39
+#define SCV_TUTCAP_LES0_0 40
+#define SCV_TUTCAP_LES0_1 41
+#define SCV_TUTCAP_LES1_0 42
+#define SCV_TUTCAP_LES1_1 43
+#define SCV_TUTCAP_LES2_0 44
+#define SCV_TUTCAP_LES2_1 45
+#define SCV_TUTCAP_LES3_0 46
+#define SCV_TUTCAP_LES3_1 47
+#define SCV_TUTCAP_LES4_0 48
+#define SCV_TUTCAP_LES4_1 49
+#define SCV_TUTCAP_LES5_0 50
+#define SCV_TUTCAP_LES5_1 51
+#define SCV_TUTCAP_LES6_0 52
+#define SCV_TUTCAP_LES6_1 53
+#define SCV_TUTCAP_LES7_0 54
+#define SCV_TUTCAP_LES7_1 55
+#define SCV_TUTCAP_LES8_0 56
+#define SCV_TUTCAP_LES8_1 57
+#define SCV_TUTCAP_LES9_0 58
+#define SCV_TUTCAP_LES9_1 59
+#define SCV_TUTCAP_TCLR 60
+extern const u16 SCG_TUTCAP[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */
 extern const ScWord SC_WORD[59];
 #define SC_NWORD 59
@@ -348,13 +411,187 @@ extern const ScWord SC_WORD[59];
 #define SCS_A_ 7
 #define SCS_m_f 8
 #define SCS_7_1 9
-#define SC_PAIRC "0123456789 X/-:"
-extern const s16 SC_PAIR_1[225][3];
-extern const s16 SC_PAIR_6[225][3];
-extern const s16 SC_PAIR_7[225][3];
-extern const s16 SC_PAIR_8[225][3];
-extern const s16 SC_PAIR_9[225][3];
-#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9}
+#define SCS_x_0 10
+#define SCS_m_0 11
+#define SCS_E__0 12
+#define SCS_n_0 13
+#define SCS_6_0 14
+#define SCS_7_0 15
+#define SCS_m_1 16
+#define SCS_m_0_2 17
+#define SCS_7_0_2 18
+#define SC_PAIRC "0123456789 X/-:."
+#define SC_NPC 16
+#define SC_NSTYLE 19
+extern const s16 SC_PAIR_1[256][3];
+extern const s16 SC_PAIR_6[256][3];
+extern const s16 SC_PAIR_7[256][3];
+extern const s16 SC_PAIR_8[256][3];
+extern const s16 SC_PAIR_9[256][3];
+#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9,0,0,0,0,0,0,0,0,0}
+extern const ScCol FB_COL[]; extern const ScFrame FB_FR[];
+extern const ScVar SCV_STORY[5];
+#define SCV_STORY_O0 0
+#define SCV_STORY_O1 1
+#define SCV_STORY_O2 2
+#define SCV_STORY_E0 3
+#define SCV_STORY_E1 4
+extern const u16 SCG_STORY[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_MAP[88];
+#define SCV_MAP_BG 0
+#define SCV_MAP_TITLE 1
+#define SCV_MAP_TITLER 2
+#define SCV_MAP_W0_0 3
+#define SCV_MAP_W1_0 4
+#define SCV_MAP_W2_0 5
+#define SCV_MAP_W0_1 6
+#define SCV_MAP_W1_1 7
+#define SCV_MAP_W2_1 8
+#define SCV_MAP_W0_2 9
+#define SCV_MAP_W1_2 10
+#define SCV_MAP_W2_2 11
+#define SCV_MAP_W0_3 12
+#define SCV_MAP_W1_3 13
+#define SCV_MAP_W2_3 14
+#define SCV_MAP_W0_4 15
+#define SCV_MAP_W1_4 16
+#define SCV_MAP_W2_4 17
+#define SCV_MAP_W0_5 18
+#define SCV_MAP_W1_5 19
+#define SCV_MAP_W2_5 20
+#define SCV_MAP_W0_6 21
+#define SCV_MAP_W1_6 22
+#define SCV_MAP_W2_6 23
+#define SCV_MAP_W0_7 24
+#define SCV_MAP_W1_7 25
+#define SCV_MAP_W2_7 26
+#define SCV_MAP_W0_8 27
+#define SCV_MAP_W1_8 28
+#define SCV_MAP_W2_8 29
+#define SCV_MAP_W0_9 30
+#define SCV_MAP_W1_9 31
+#define SCV_MAP_W2_9 32
+#define SCV_MAP_W0_10 33
+#define SCV_MAP_W1_10 34
+#define SCV_MAP_W2_10 35
+#define SCV_MAP_W0_11 36
+#define SCV_MAP_W1_11 37
+#define SCV_MAP_W2_11 38
+#define SCV_MAP_W0_12 39
+#define SCV_MAP_W1_12 40
+#define SCV_MAP_W2_12 41
+#define SCV_MAP_W0_13 42
+#define SCV_MAP_W1_13 43
+#define SCV_MAP_W2_13 44
+#define SCV_MAP_W0_14 45
+#define SCV_MAP_W1_14 46
+#define SCV_MAP_W2_14 47
+#define SCV_MAP_W0_15 48
+#define SCV_MAP_W1_15 49
+#define SCV_MAP_W2_15 50
+#define SCV_MAP_BAT0 51
+#define SCV_MAP_BAT1 52
+#define SCV_MAP_GH0 53
+#define SCV_MAP_GH1 54
+#define SCV_MAP_FLASH 55
+#define SCV_MAP_CART0 56
+#define SCV_MAP_CART1 57
+#define SCV_MAP_CART2 58
+#define SCV_MAP_CART3 59
+#define SCV_MAP_CART4 60
+#define SCV_MAP_CART5 61
+#define SCV_MAP_CART6 62
+#define SCV_MAP_CART7 63
+#define SCV_MAP_CART8 64
+#define SCV_MAP_CART9 65
+#define SCV_MAP_CART10 66
+#define SCV_MAP_CART11 67
+#define SCV_MAP_CART12 68
+#define SCV_MAP_CART13 69
+#define SCV_MAP_CART14 70
+#define SCV_MAP_CART15 71
+#define SCV_MAP_NAME0 72
+#define SCV_MAP_NAME1 73
+#define SCV_MAP_NAME2 74
+#define SCV_MAP_NAME3 75
+#define SCV_MAP_NAME4 76
+#define SCV_MAP_NAME5 77
+#define SCV_MAP_NAME6 78
+#define SCV_MAP_NAME7 79
+#define SCV_MAP_NAME8 80
+#define SCV_MAP_NAME9 81
+#define SCV_MAP_NAME10 82
+#define SCV_MAP_NAME11 83
+#define SCV_MAP_NAME12 84
+#define SCV_MAP_NAME13 85
+#define SCV_MAP_NAME14 86
+#define SCV_MAP_NAME15 87
+extern const u16 SCG_MAP[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_ENTRY[3];
+#define SCV_ENTRY_N0 0
+#define SCV_ENTRY_N1 1
+#define SCV_ENTRY_N2 2
+extern const u16 SCG_ENTRY[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_THEEND[1];
+#define SCV_THEEND_END 0
+extern const u16 SCG_THEEND[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_SEL[30];
+#define SCV_SEL_BG 0
+#define SCV_SEL_SIGN 1
+#define SCV_SEL_BOOTH 2
+#define SCV_SEL_TKOFF0 3
+#define SCV_SEL_TKOFF1 4
+#define SCV_SEL_TKOFF2 5
+#define SCV_SEL_TKOFF3 6
+#define SCV_SEL_TKON0 7
+#define SCV_SEL_TKON1 8
+#define SCV_SEL_TKON2 9
+#define SCV_SEL_TKON3 10
+#define SCV_SEL_GO0 11
+#define SCV_SEL_GO1 12
+#define SCV_SEL_GO2 13
+#define SCV_SEL_GO3 14
+#define SCV_SEL_LUMI 15
+#define SCV_SEL_LUMIJ 16
+#define SCV_SEL_VFRAME 17
+#define SCV_SEL_RIDE0 18
+#define SCV_SEL_RIDE1 19
+#define SCV_SEL_RIDE2 20
+#define SCV_SEL_RIDE3 21
+#define SCV_SEL_CURT 22
+#define SCV_SEL_PLATE0 23
+#define SCV_SEL_PLATE1 24
+#define SCV_SEL_PLATE2 25
+#define SCV_SEL_PLATE3 26
+#define SCV_SEL_PLATE3D 27
+#define SCV_SEL_HINT 28
+#define SCV_SEL_CLOCK 29
+extern const u16 SCG_SEL[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_TITLE[1];
+#define SCV_TITLE_TITLE 0
+extern const u16 SCG_TITLE[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_CAST[1];
+#define SCV_CAST_CAST 0
+extern const u16 SCG_CAST[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScVar SCV_SCORES[3];
+#define SCV_SCORES_NORMAL 0
+#define SCV_SCORES_ARCADE 1
+#define SCV_SCORES_EASY 2
+extern const u16 SCG_SCORES[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const ScWord FB_WORD[201];
+#define FB_NWORD 201
+extern const s16 FB_PAIR_10[256][3];
+extern const s16 FB_PAIR_11[256][3];
+extern const s16 FB_PAIR_12[256][3];
+extern const s16 FB_PAIR_13[256][3];
+extern const s16 FB_PAIR_14[256][3];
+extern const s16 FB_PAIR_15[256][3];
+extern const s16 FB_PAIR_16[256][3];
+extern const s16 FB_PAIR_1[256][3];
+#define FB_PAIRS {0,FB_PAIR_1,0,0,0,0,0,0,0,0,FB_PAIR_10,FB_PAIR_11,FB_PAIR_12,FB_PAIR_13,FB_PAIR_14,FB_PAIR_15,FB_PAIR_16,0,0}
+extern const s16 STORY_FULL[5];
+extern const s16 TUT_CAPH[10];
+extern const u16 SC_FRONT_PAL[2032];
 #define SCT_ROUND 0
 #define SCT_NO 1
 #define SCT_NAME 2
@@ -386,6 +623,14 @@ extern const s16 SC_PAIR_9[225][3];
 #define SCT_VAL5 28
 #define SCT_VAL6 29
 #define SCT_VAL7 30
+#define SCT_HILINE 31
+#define SCT_HSR 32
+#define SCT_HSN 33
+#define SCT_HSS 34
+#define SCT_BEST 35
+#define SCT_MROUND 36
+#define SCT_ESCORE 37
+#define SCT_ELTR 38
 extern const u8 FONT_IDX[128];
 extern const u16 GL_G1S[], GL_G1[], GL_G2S[];
 #endif

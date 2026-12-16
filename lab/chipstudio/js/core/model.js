@@ -1,13 +1,13 @@
 /* BIT8YTE — the project: a module of songs that share instruments and DPCM samples (as a FamiTracker module,
    or as a BITBOX game's music.js does).
      proj  = { v, hw ('fc' the Famicom / NES, 'gb' the handheld: CS.HW), title, author, copyright,
-               chips: { VRC6, VRC7, FDS, MMC5, N163, 5B } (fc), insts, samples, songs, bitbox? }
+               chips: { VRC6, VRC7, FDS, MMC5, N163, 5B } (fc), { SCC, OPLL (true: 9 FM, 'r': 6 FM + rhythm) } (msx), insts, samples, songs, bitbox? }
      inst  = { name, kind (the channel family, CS.IFAM), color, layers: [layer, …] }  the layer a note uses is the last whose `from` ≤ its velocity
      layer = { from, name, vol, arp, pit, duty: { v: [..], loop, rel } | null, d (duty without a macro), mode (noise),
                velVol (velocity sets the volume, default true), curve (velocity curve, 1 = linear),
                patch (VRC7 0-15, 0 = custom), custom (8 bytes), sus (VRC7 sustain),
                fdsw ([64 × 0-63] waves), fmod { tab: 32 × 0-7, depth, rate, rel (rate × pitch / 16), delay },
-               nw ([n × 0-15] N163 waves; GB wave: 32 × 0-15; PC Engine: 32 × 0-31), noi (PC Engine CH5-6: noise), ay (5B mixer bits: 1 tone, 2 noise, 4 envelope), np (noise 0-31),
+               nw ([n × 0-15] N163 waves; GB wave: 32 × 0-15; PC Engine: 32 × 0-31; SCC: 32 × 0-255, 128 the middle), noi (PC Engine CH5-6: noise), ay (5B mixer bits: 1 tone, 2 noise, 4 envelope), np (noise 0-31),
                env (5B envelope shape 8-15, 0 none), envX (envelope speed in octaves above the note) }
      chips.N163 is the number of N163 channels (1-8).
      song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … },
@@ -70,10 +70,33 @@ function newPCE() {
   const brass = { kind: 'pcewave', name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13), nw: [saw] })] };
   return { v: 1, av: 2, hw: 'pce', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
 }
+// a new module for the MSX with its SCC and FM cartridges (the rhythm section on): the same roles as the Famicom's —
+// the SCC's waves lead and arp, an FM bass and pad, the FM drums, the PSG's envelope as a sawtooth brass
+function newMSX() {
+  const W = f => Array.from({ length: 32 }, (_, i) => Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * f(i / 32)))));
+  const sq = W(x => (x < 0.5 ? 1 : -1)), p25 = W(x => (x < 0.25 ? 1 : -1)), saw = W(x => 1 - 2 * x);
+  const lead = { kind: 'sccwave', name: 'Lead', color: CS.COLORS[0], layers: [
+    layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), nw: [sq] }),
+    layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), nw: [p25, sq], duty: M([0, 0, 1]) }),
+    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [saw, sq], duty: M([0, 0, 1]) }),
+  ] };
+  const chord = { kind: 'sccwave', name: 'Fast arp', color: CS.COLORS[4], layers: [
+    layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), nw: [p25] }),
+    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
+  ] };
+  const bass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[5], layers: [layer({ patch: 13, vol: M([15]) }), layer({ from: 100, name: 'Wood', patch: 14, vol: M([15]) })] };
+  const kick = { kind: 'opllr', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([15]) })] };
+  const snare = { kind: 'opllr', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([14]) })] };
+  const hat = { kind: 'opllr', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([10]) }), layer({ from: 96, name: 'Accent', vol: M([13]) })] };
+  const pad = { kind: 'fm', name: 'FM strings', color: CS.COLORS[6], layers: [layer({ patch: 1, sus: true, vol: M([13]) })] };
+  const brass = { kind: 'ay', name: 'PSG saw brass', color: CS.COLORS[7], layers: [layer({ ay: 4, env: 8, envX: 0, vol: M([15]) })] };
+  return { v: 1, av: 2, hw: 'msx', title: 'Untitled', author: '', copyright: '', chips: { SCC: true, OPLL: 'r' }, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
+}
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
 function newProject(hw) {
   if (hw === 'gb') return newGB();
   if (hw === 'pce') return newPCE();
+  if (hw === 'msx') return newMSX();
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
@@ -109,10 +132,10 @@ CS.newProject = newProject;
 /* An instrument is made for one family of channels (inst.kind): the channel kinds that read the same settings.
    The 2A03 and MMC5 pulses share one; DPCM plays samples and takes none. Only an instrument of the channel's
    family is offered for its notes. */
-CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', dpcm: null };
+CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', sccwave: 'sccwave', opllr: 'opllr', dpcm: null };
 CS.famOf = chKind => CS.IFAM[chKind] || null;
 CS.instFits = (I, chKind) => !!I && I.kind === CS.famOf(chKind);
-CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'VRC7 FM', fds: 'FDS', n163: 'N163', ay: '5B', gbwave: 'GB Wave', pcewave: 'PCE Wave' };
+CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'FM', fds: 'FDS', n163: 'N163', ay: 'PSG', gbwave: 'GB Wave', pcewave: 'PCE Wave', sccwave: 'SCC Wave', opllr: 'Rhythm' };
 // a new instrument's first zone for a family
 CS.instLayer = fam => {
   const M = CS.mac;
@@ -123,6 +146,8 @@ CS.instLayer = fam => {
   if (fam === 'n163') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.N163_WAVE.slice()] });
   if (fam === 'gbwave') return layer({ vol: M([15]), nw: [CS.GB_WAVE.slice()] });
   if (fam === 'pcewave') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.PCE_WAVE.slice()] });
+  if (fam === 'sccwave') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.SCC_WAVE.slice()] });
+  if (fam === 'opllr') return layer({ vol: M([15]) });
   if (fam === 'ay') return layer({ ay: 1, vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) });
   return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), d: fam === 'vpulse' ? 3 : 2 });
 };

@@ -605,3 +605,80 @@ dk_levels:
 33: addq.w  #1, %d1
     dbra    %d0, 30b
     bra.w   9b
+
+| void scr_pic_f(const ScFrame *F, const ScCol *cols, s16 x, s16 y): a front screen's picture into the sprite list
+| (scr.c scr_pic, without the HUD to hide): only its columns on the screen; ScFrame { dx, nc, c }, ScCol { dy, n, e, hv },
+| SprCol { e, t0, x, y, n, fl, pal, pad, pad2 }
+    .globl  scr_pic_f
+scr_pic_f:
+    movem.l %d2-%d7/%a2-%a4, -(%sp) | (the arguments are now 36 further)
+    move.l  40(%sp), %a0            | F
+    move.l  44(%sp), %a2            | the columns' table
+    move.w  50(%sp), %d1            | x
+    add.w   (%a0), %d1              | + dx
+    add.w   spr_dx, %d1
+    move.w  54(%sp), %d2            | y
+    add.w   spr_dy, %d2
+    move.w  2(%a0), %d3             | nc
+    move.l  4(%a0), %a1             | its column ids
+    cmp.w   #-16, %d1
+    bgt.s   1f
+    move.w  %d1, %d4                | wholly left of the screen: skip (-x) >> 4 columns
+    neg.w   %d4
+    lsr.w   #4, %d4
+    cmp.w   %d3, %d4
+    bcc     9f
+    sub.w   %d4, %d3
+    move.w  %d4, %d5
+    lsl.w   #4, %d5
+    add.w   %d5, %d1
+    add.w   %d4, %d4
+    adda.w  %d4, %a1
+1:  cmp.w   #320, %d1
+    bge     9f
+    move.w  #335, %d4               | at most ceil((320 - x) / 16) columns
+    sub.w   %d1, %d4
+    lsr.w   #4, %d4
+    cmp.w   %d4, %d3
+    bls.s   2f
+    move.w  %d4, %d3
+2:  move.w  spr_ncol, %d6
+    move.l  spr_cols, %a3
+    move.w  %d6, %d7
+    lsl.w   #4, %d7
+    lea     0(%a3,%d7.w), %a3
+    subq.w  #1, %d3
+    bmi.s   8f
+3:  moveq   #0, %d0
+    move.w  (%a1)+, %d0             | the column's id (0: an empty one)
+    beq.s   5f
+    move.l  %d0, %d4                | × 12
+    add.l   %d4, %d4
+    add.l   %d0, %d4
+    lsl.l   #2, %d4
+    lea     0(%a2,%d4.l), %a4
+    move.w  (%a4), %d5              | its top on the screen
+    add.w   %d2, %d5
+    cmp.w   #224, %d5
+    bge.s   5f
+    move.w  2(%a4), %d4             | n tiles
+    move.w  %d4, %d0
+    lsl.w   #4, %d0
+    add.w   %d5, %d0
+    ble.s   5f
+    cmp.w   #227, %d6               | (MAX_COLS)
+    bcc.s   8f
+    move.l  4(%a4), (%a3)+          | e
+    clr.w   (%a3)+                  | t0
+    move.w  %d1, (%a3)+             | x
+    move.w  %d5, (%a3)+             | y
+    move.b  %d4, (%a3)+             | n
+    clr.b   (%a3)+                  | fl
+    clr.w   (%a3)+                  | pal, pad
+    addq.l  #2, %a3                 | pad2
+    addq.w  #1, %d6
+5:  add.w   #16, %d1
+    dbra    %d3, 3b
+8:  move.w  %d6, spr_ncol
+9:  movem.l (%sp)+, %d2-%d7/%a2-%a4
+    rts
