@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
 
@@ -25,7 +25,7 @@ class App {
     this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
-    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; this.ui(); };
+    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
@@ -45,6 +45,9 @@ class App {
     this.midi = new window.StudioMidi(this); this.midi.auto(); this.recording = false; this.recArmed = false; this.posStamp = 0;
     try { const m = localStorage.getItem('chipstudio-recmode'); if (m === 'step' || m === 'live') this.S.recMode = m; } catch (e) {}
     if (!this.S.recMode) this.S.recMode = 'live';
+    // automation recording (autorec.js): off, touch or latch
+    this.S.autoRec = 'off'; try { const m = localStorage.getItem('chipstudio-autorec'); if (m === 'touch' || m === 'latch') this.S.autoRec = m; } catch (e) {}
+    this.autoRec = new window.StudioAutoRec(this);
     this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
     try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
@@ -57,7 +60,7 @@ class App {
   proj() { return this.P; }
   song() { return this.P.songs[this.S.song] || this.P.songs[0]; }
   channels() { return CS.channels(this.P); }
-  chan() { return CS.CH.find(c => c.id === this.S.ch) || CS.CH[0]; }
+  chan() { return CS.CH.find(c => c.id === this.S.ch) || this.channels()[0]; }
   track(id) { const s = this.song(); id = id || this.S.ch; if (!s.tracks[id]) s.tracks[id] = { notes: [] }; return s.tracks[id]; }
   // the grid in 16ths (0 = frames); snapping and lengths go through the song's tempo map (CS.TM)
   gs() { const s = this.song(), k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; if (k[0] === 'bar') return s.bar; if (k[0] === 'f') return 0; return k[1]; }
@@ -65,6 +68,10 @@ class App {
   snapT(t, round) { return this.tm().snap(t, this.gs(), round); }
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
+  // what the sound needs of the project: its hardware, chips and samples
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, samples: this.P.samples }; }
+  // the output stage, one the project's hardware has (a GB project has no Famicom stage)
+  fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
   // a length from frame t, as bars.beats.16ths (and +frames): 0.1.0 is a beat
@@ -97,11 +104,11 @@ class App {
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
     this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = 0; this.S.pos = 0;
-    const first = this.channels().find(c => (this.song().tracks[c.id] || { notes: [] }).notes.length) || CS.CH[0]; this.S.ch = first.id;
+    const first = this.channels().find(c => (this.song().tracks[c.id] || { notes: [] }).notes.length) || this.channels()[0]; this.S.ch = first.id;
     this.pickUsedInst();
     this.undoS = []; this.redoS = []; this.stop();
     if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.left = 0; this.trk.blk = null; this.trk.pend = null; this.trk.B = null; }
-    this.audio.post({ type: 'project', proj: { chips: p.chips, samples: p.samples } });
+    this.audio.post({ type: 'project', proj: this.sndProj() }); this.fitStage();
     this.fitView(); this.refreshAll(); if (!quiet) this.save();
   }
   // the instrument the channel uses most (what a new note there most likely wants)
@@ -123,9 +130,10 @@ class App {
     return this.S.inst;
   }
   fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 72) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
-  demo() {
+  demo(hw) {
     // a short tune so the first visit has something to hear: lead with velocity accents, the fast arp, bass and drums
-    const p = CS.newProject(), s = p.songs[0]; s.name = 'demo'; s.len = 6 * 16 * 4; s.loop = 0;
+    // (hw 'gb': the same tune on the handheld: pulses, the wave's bass, the noise, the arp panned right)
+    const p = CS.newProject(hw), s = p.songs[0]; s.name = 'demo'; s.len = 6 * 16 * 4; s.loop = 0;
     const N = (id, arr) => { s.tracks[id] = { notes: arr.map(([t, d, pp, v, i]) => ({ t: t * 6, d: d * 6, p: pp, v, i })) }; };
     N('P1', [[0, 3, 76, 110, 0], [4, 2, 79, 80, 0], [6, 2, 81, 60, 0], [8, 6, 83, 116, 0], [16, 3, 81, 100, 0], [20, 2, 79, 70, 0], [22, 2, 76, 60, 0], [24, 8, 74, 90, 0],
       [32, 3, 76, 110, 0], [36, 2, 79, 80, 0], [38, 2, 81, 70, 0], [40, 6, 83, 120, 0], [48, 2, 86, 100, 0], [50, 2, 84, 70, 0], [52, 4, 83, 90, 0], [56, 8, 81, 112, 0]]);
@@ -138,6 +146,16 @@ class App {
     N('SAW', [[12, 4, 59, 100, 7], [28, 4, 57, 100, 7], [44, 4, 59, 100, 7], [60, 4, 62, 100, 7]]);
     s.tracks.P2.notes.forEach(n => { n.d -= 1; });
     p.title = 'BIT8YTE demo';
+    if (hw === 'gb') {
+      const T = s.tracks, mv = (a, b, di) => { T[b] = T[a]; delete T[a]; if (di) for (const n of T[b].notes) n.i += di; };
+      mv('P1', 'G1'); mv('P2', 'G2'); mv('TRI', 'GW'); mv('NOI', 'GN', 1); delete T.V1; delete T.SAW; T.G2.pan = 100;
+    }
+    if (hw === 'pce') {   // six waves: the pad and the brass get channels of their own, the drums are pitched (kick, snare, hat)
+      const T = s.tracks, mv = (a, b) => { T[b] = T[a]; delete T[a]; };
+      mv('P1', 'H1'); mv('P2', 'H2'); mv('V1', 'H3'); mv('TRI', 'H4'); mv('SAW', 'H5'); mv('NOI', 'H6');
+      for (const n of T.H6.notes) n.p = n.i === 3 ? 36 : n.i === 4 ? 76 : 96;
+      T.H2.pan = -40; T.H3.pan = 40;
+    }
     return p;
   }
   /* ---------- undo ---------- */
@@ -157,7 +175,7 @@ class App {
   }
   undo() { const u = this.undoS.pop(); if (!u) return; this.put(u.scope, u.song, u.before); this.redoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
   redo() { const u = this.redoS.pop(); if (!u) return; this.put(u.scope, u.song, u.after); this.undoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
-  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; if (!this.instFits(this.S.inst)) this.pickUsedInst(); this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); this.refreshAll(); this.changed(); }
+  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; if (!this.instFits(this.S.inst)) this.pickUsedInst(); this.audio.post({ type: 'project', proj: this.sndProj() }); this.refreshAll(); this.changed(); }
   editProj(fn, scope) { this.begin(scope || 'all'); fn(); this.commit(); this.panel.refresh(); this.refreshTracks(); this.roll.dirty = true; }
   editNotes(fn) { this.begin(); fn(); this.commit(); this.panel.refresh(['note']); this.roll.dirty = true; }
   beginInst() { this.begin('insts'); }
@@ -384,7 +402,7 @@ class App {
     this.ensureAudio();
     let at = from != null ? from : this.S.pos, pre = 0;
     if (count) { const tm = this.tm(), s = this.song(), b = tm.step(at) - count * s.bar; if (b >= 0) at = tm.at(b); else { pre = Math.round(-b * (tm.at(4) - tm.at(0)) / 4); at = 0; } }
-    this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } });
+    this.audio.post({ type: 'project', proj: this.sndProj() });
     this.sendMute();
     this.audio.post({ type: 'play', song: CS.compile(this.P, this.song()), at, pre, beats: this.beats(pre), metro: this.S.metro });
     this.playing = true; this.playAt = at - pre; this.ui();
@@ -402,7 +420,7 @@ class App {
     try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
     this.ui();
   }
-  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.ui(); this.roll.dirty = true; }
+  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
   // the frame being heard now: the last position the worklet sent, moved on by the time since
   livePos() {
@@ -423,6 +441,11 @@ class App {
     this.ui();
   }
   stepArmed() { return this.recArmed && this.S.recMode === 'step'; }
+  setAutoRec(m) {
+    if (!['off', 'touch', 'latch'].includes(m) || m === this.S.autoRec) return;
+    if (m === 'off') this.autoRec.stopped(); this.S.autoRec = m; try { localStorage.setItem('chipstudio-autorec', m); } catch (e) {}
+    this.toast(T('ar_' + m)); this.ui();
+  }
   setRecMode(m) {
     if (m === this.S.recMode) return; const was = this.recArmed;
     if (was) this.recToggle(); this.S.recMode = m; try { localStorage.setItem('chipstudio-recmode', m); } catch (e) {}
@@ -468,12 +491,12 @@ class App {
   }
   onPos(d) {
     if (!this.playing) return;
-    if (!d.playing) { this.playing = false; this.ui(); return; }
+    if (!d.playing) { this.playing = false; this.autoRec.stopped(); this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
-    this.meters(d.st); this.drawScope(d.scope); this.posUI();
+    this.autoRec.tick(); this.meters(d.st); this.drawScope(d.scope); this.posUI();
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
@@ -482,11 +505,13 @@ class App {
   preview(p, on, vel, chord) {
     if (p == null || !on) { this.audio.post({ type: 'live', ch: this.S.ch, ev: null }); this.lit = null; this.roll.dirty = true; return; }
     this.ensureAudio(); vel = vel != null ? vel : this.S.vel;
-    const I = this.P.insts[this.S.inst] || this.P.insts[0]; const li = CS.layerOf(I, vel), L = I.layers[li];
+    const I = this.tryInst || this.P.insts[this.S.inst] || this.P.insts[0]; const li = CS.layerOf(I, vel), L = I.layers[li];
     const vol = this.chan().kind === 'dpcm' ? 15 : (L.velVol === false ? 15 : CS.velVol(vel, L.curve || 1));
     this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0, chord || null], insts: [CS.resolve(I)[li]] });
     this.lit = p; this.roll.dirty = true;
   }
+  // an instrument not in the project (a preset) heard on the channel: one note, let go after ms
+  audition(I, p, ms) { this.tryInst = I; this.preview(p, true, this.S.vel); this.tryInst = null; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
   auditionLayer(ii, li) {
     const I = this.P.insts[ii]; const L = I.layers[li], b = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, v = Math.round((L.from + b) / 2);
     const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
@@ -525,6 +550,7 @@ class App {
     $('#btnMetro').onclick = () => this.setMetro(!S.metro);
     { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
     $('#btnRec').onclick = () => this.recToggle();
+    { const ar = $('#autoRecSel'); for (const m of ['off', 'touch', 'latch']) { const o = document.createElement('option'); o.value = m; o.dataset.i18n = 'ar_' + m; o.textContent = T('ar_' + m); ar.append(o); } ar.onchange = () => { this.setAutoRec(ar.value); ar.blur(); }; }
     { const rm = $('#recMode'); for (const [v, k] of [['live', 'recLive'], ['step', 'recStep']]) { const o = document.createElement('option'); o.value = v; o.dataset.i18n = k; o.textContent = T(k); rm.append(o); } rm.value = this.S.recMode; rm.onchange = () => { this.setRecMode(rm.value); rm.blur(); }; }
     $('#btnMidi').onclick = () => { this.ensureAudio(); this.midi.toggle(); };
     $('#btnView').onclick = () => this.setView(S.view === 'tracker' ? 'roll' : 'tracker');
@@ -643,7 +669,7 @@ class App {
     const S = this.S;
     this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); $('#btnSide').setAttribute('aria-pressed', !window.StudioSplit.folded($('#sideSplit'))); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -662,7 +688,7 @@ class App {
     this.P.songs.forEach((s, k) => { const o = h('option', '', CS.songTitle(s)); o.value = k; sel.append(o); });
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
-  refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
+  refreshAll() { this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); if (this.S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
   pickSong(k) { this.S.song = k; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
   addSong() { this.editProj(() => { const s = CS.newSong('song' + (this.P.songs.length + 1)); const cur = this.song(); s.t16 = cur.t16; s.bar = cur.bar; this.P.songs.push(s); this.S.song = this.P.songs.length - 1; }); this.refreshAll(); }
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
@@ -681,8 +707,8 @@ class App {
     const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song();
     let chip = null;
     // the chips switched on first (in their usual order), then the ones off
-    const rank = c => CS.CHIPS.indexOf(c) + (c === '2A03' || CS.chipOn(this.P, c) ? 0 : 100);
-    const list = CS.CH.slice().sort((a, b) => rank(a.chip) - rank(b.chip) || CS.CH.indexOf(a) - CS.CH.indexOf(b));
+    const HC = CS.hwChips(this.P), rank = c => HC.indexOf(c) + (c === HC[0] || CS.chipOn(this.P, c) ? 0 : 100);
+    const list = CS.CH.filter(c => HC.includes(c.chip)).sort((a, b) => rank(a.chip) - rank(b.chip) || CS.CH.indexOf(a) - CS.CH.indexOf(b));
     for (const c of list) {
       if (c.chip !== chip) {
         chip = c.chip; const on = CS.chipOn(this.P, chip), cp = chip;   // cp: this header's chip (the handlers below must not see the loop's later value)
@@ -700,7 +726,7 @@ class App {
           ns.onchange = () => { this.editProj(() => { this.P.chips.N163 = +ns.value; const cc = CS.CH.find(x => x.id === S.ch); if (cc.chip === 'N163' && cc.idx >= +ns.value) S.ch = 'N1'; }); this.sendChips(); };
           hd.append(ns);
         }
-        if (chip !== '2A03') { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = 'P1'; }); this.sendChips(); }; hd.append(tg); }
+        if (chip !== HC[0]) { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = this.channels()[0].id; }); this.sendChips(); }; hd.append(tg); }
         B.append(hd);
         if (!on) continue;
       }
@@ -726,7 +752,7 @@ class App {
     }
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
     const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
-    const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of ['fc', 'nes', 'flat']) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
+    const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
     stg.append(h('span', '', T('stage')), ss);
     B.append(gh, rq, stg);
   }
@@ -789,8 +815,8 @@ class App {
     } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
     else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
     else if (kind === 'fm') { if (!f) return null; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = (Math.sin(a) * 0.85 + Math.sin(2 * a) * 0.15) * lvl; } }
-    else if (kind === 'n163' || kind === 'fds') {
-      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : 15;
+    else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave') {
+      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : 15;
       for (let x = 0; x < W; x++) out[x] = ((w[Math.floor(ph(x) * w.length) % w.length] / mx) * 2 - 1) * lvl;
     } else if (kind === 'noise') {
       // the period index (0 low … 15 high) sets how long each random level holds
@@ -819,8 +845,8 @@ class App {
   fileMenu(btn) {
     const m = $('#menu'); m.innerHTML = '';
     const item = (k, fn, ico) => { const b = h('button', 'row', (ico || '') + '<span>' + T(k) + '</span>'); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); };
-    item('newProj', () => { if (confirm(T('newProj') + '?')) this.load(CS.newProject()); });
-    item('openDemo', () => { if (confirm(T('openDemoQ'))) this.load(this.demo()); });
+    item('newProj', () => this.newDialog());
+    item('openDemo', () => { if (confirm(T('openDemoQ'))) this.load(this.demo(CS.hwOf(this.P))); });
     item('open', () => this.openFile());
     item('save', () => this.saveFile());
     m.append(h('hr'));
@@ -829,10 +855,9 @@ class App {
     item('importMidi', () => this.midiImport());
     item('importNSF', () => this.nsfImport());
     m.append(h('hr'));
-    item('exportNsf', () => this.nsfDialog());
-    item('exportRom', () => this.romDialog());
-    item('exportBB', () => this.bbDialog());
-    item('exportFT', () => this.ftExport());
+    const fc = CS.hwOf(this.P) === 'fc';   // the Famicom's own files: NSF, the ROM, BITBOX, FamiTracker
+    if (fc) { item('exportNsf', () => this.nsfDialog()); item('exportRom', () => this.romDialog()); item('exportBB', () => this.bbDialog()); item('exportFT', () => this.ftExport()); }
+    if (CS.vgm && CS.vgm.fits(this.P)) item('exportVgm', () => this.vgmExport());
     item('exportMidi', () => this.midiExport());
     item('exportWav', () => this.wavExport());
     item('exportVideo', () => this.videoDialog());
@@ -960,7 +985,7 @@ class App {
     const tsel = h('select'); { const a = h('option', '', T('midiTempoKeep', { n: nCh })); a.value = 'keep'; const b2 = h('option', '', T('midiTempoOne', { b: bpm })); b2.value = 'one'; tsel.append(a, b2); tsel.value = nCh > 64 ? 'one' : 'keep'; tsel.disabled = nCh === 0; }
     const r2 = h('label', 'fr'); r2.append(h('span', '', T('midiTempo')), tsel); body.append(r2);
     const tbl = h('div', 'mparts'); body.append(tbl);
-    const target = () => dest.value === 'add' ? this.P : CS.newProject();
+    const target = () => dest.value === 'add' ? this.P : CS.newProject(CS.hwOf(this.P));
     let rows = [];
     const build = () => {
       const P = target(), map = CS.smf.guess(M, P); tbl.innerHTML = ''; rows = [];
@@ -971,7 +996,7 @@ class App {
         const info = T('midiInfo', { n: part.notes.length, r: part.drums ? T('midiDrums') : CS.noteName(part.lo) + '–' + CS.noteName(part.hi) }) + (part.poly > 1 ? ' · ' + T('midiPoly', { n: part.poly }) : '');
         const lab = h('div', 'mpn'); lab.append(h('b', '', nm.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')), h('small', '', info));
         const cs = h('select'); const o0 = h('option', '', '—'); o0.value = ''; cs.append(o0);
-        for (const chip of CS.CHIPS) { const g = h('optgroup'); g.label = T('chipName')[chip] || chip; for (const c of CS.CH.filter(x => x.chip === chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
+        for (const chip of CS.hwChips(P)) { const g = h('optgroup'); g.label = T('chipName')[chip] || chip; for (const c of CS.CH.filter(x => x.chip === chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
         cs.value = map[part.key] || '';
         const is = h('select'); const fill = () => { const kind = (CS.CH.find(c => c.id === cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { if (!CS.instFits(I, kind)) return; const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
         cs.onchange = fill; fill();
@@ -983,11 +1008,11 @@ class App {
     this.dialog(T('importMidi'), body, [[T('cancel')], [T('midiGo'), () => {
       const map = {}, insts = {}; for (const r of rows) { map[r.part.key] = r.cs.value; insts[r.part.key] = +r.is.value; }
       if (!Object.values(map).some(Boolean)) return false;
-      const add = dest.value === 'add', P = add ? this.P : CS.newProject();
+      const add = dest.value === 'add', P = add ? this.P : CS.newProject(CS.hwOf(this.P));
       const go = () => {
         const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value }); CS.fixKinds(P);
         // turn on the chips the chosen channels need
-        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === '2A03') continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else P.chips[c.chip] = true; }
+        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else P.chips[c.chip] = true; }
         if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
         else { P.title = M.title || fname; P.songs = [res.song]; }
         return res;
@@ -1125,7 +1150,7 @@ class App {
       this.toast(T('imported', { g: g[2], n: proj.songs.length }) + (warn.length ? '　' + T('warnArpX', { s: warn.join(', ') }) : ''), 4000);
     })).catch(e => { alert(String(e)); });
   }
-  sendChips() { this.audio.post({ type: 'project', proj: { chips: this.P.chips, samples: this.P.samples } }); this.sendSong(); }
+  sendChips() { this.audio.post({ type: 'project', proj: this.sndProj() }); this.sendSong(); }
   usesOther() { return Object.keys(this.P.chips || {}).filter(k => this.P.chips[k] && !BB_CHIPS.includes(k)); }
   bbDialog() {
     const body = h('div', 'form'), bb = this.P.bitbox || {};
@@ -1242,6 +1267,26 @@ class App {
     const goBtn = C.querySelector('.btns .go');
     const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (busy) return; if (oc) oc(e); };
   }
+  vgmExport() {
+    try { const v = CS.vgm.render(this.P, this.song()); this.download(this.safeName(CS.songTitle(this.song())) + '.vgm', v, 'audio/x-vgm'); this.toast(T('exported')); }
+    catch (e) { alert(String(e.message || e)); }
+  }
+  /* a new project: the hardware it is made for is picked here and stays (its channels, its instruments, its files) */
+  newDialog() {
+    const body = h('div', 'hwpick'); let pick = CS.hwOf(this.P);
+    const cards = CS.HW_LIST.map(k => {
+      const b = h('button', 'hwc' + (k === pick ? ' on' : '')); b.type = 'button';
+      const chs = CS.CH.filter(c => c.hw === k && c.chip === CS.HW[k].chips[0]).map(c => c.short).join(' · ');
+      b.append(h('b', '', T('hwName')[k]), h('span', '', T('hwDesc')[k]), h('small', '', chs + (CS.HW[k].stereo ? ' · STEREO' : '')));
+      b.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]]);
+      b.onclick = () => { pick = k; cards.forEach(x => x.classList.toggle('on', x === b)); };
+      b.ondblclick = () => { go(); $('#dlg').hidden = true; };
+      body.append(b); return b;
+    });
+    body.append(h('p', 'hint', T('hwHint')));
+    const go = () => { this.load(CS.newProject(pick)); };
+    this.dialog(T('newProj'), body, [[T('cancel')], [T('hwGo'), go, true]]);
+  }
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
   keys() {
@@ -1279,6 +1324,7 @@ class App {
       case 'barPrev': case 'barNext': this.barStep(a === 'barNext' ? 1 : -1); return;
       case 'solo': case 'mute': this.toggleMS(a); return;
       case 'metro': this.setMetro(!S.metro); return;
+      case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
       case 'follow': S.follow = !S.follow; this.ui(); return;
       case 'undo': this.undo(); return;
       case 'redo': this.redo(); return;

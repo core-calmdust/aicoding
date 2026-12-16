@@ -245,7 +245,12 @@ StageLoad:
   stz ll_row0,x
   lda #30
   sta ll_nrows,x
-  lda #1
+  lda st_flags               ; (flag 8: one long strip with the set pieces baked in, not the 640 px picture repeated)
+  and #8
+  eor #8
+  lsr
+  lsr
+  lsr
   sta ll_cyc,x
   lda #LUT1
   sta ll_lut,x

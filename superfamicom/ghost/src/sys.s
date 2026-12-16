@@ -251,6 +251,7 @@ NmiFast:
 
 ; in vblank: OAM, the VRAM queue, palettes, scroll, HDMA, brightness
 NmiUploads:
+  VMARK 20
   A8
   lda #$80
   sta INIDISP
@@ -298,34 +299,43 @@ NmiUploads:
   stx DAS0L
   lda #1
   sta MDMAEN
-  ; VRAM queue
+  VMARK 21
+  ; VRAM queue (the direct page on the DMA registers: an entry is about a quarter of a line of CPU besides its bytes)
   lda #<VMDATAL
   sta BBAD0
   lda #$01
   sta DMAP0
-  ldy #0
-@vq: cpy vq_n
-  bcs @vqd
   A16
-  tya
+  lda vq_n
   asl
-  tax
+  sta nmi_vqe
+  ldx #0
+  phd
+  lda #$4300
+  tcd
+@vq: cpx a:nmi_vqe            ; (absolute: D is on the DMA registers)
+  bcs @vqd
   lda vq_addr,x
   sta VMADDL
   lda vq_src,x
-  sta A1T0L
+  sta $02                    ; A1T0
   lda vq_len,x
-  sta DAS0L
+  sta $05                    ; DAS0
   A8
   lda vq_bank,x
-  sta A1B0
+  sta $04                    ; A1B0
   lda vq_mode,x
   sta VMAIN
   lda #1
   sta MDMAEN
-  iny
+  A16
+  inx
+  inx
   bra @vq
 @vqd:
+  pld
+  A8
+  VMARK 23
   jsl SceneNmi               ; (CONTINUE?: BG2's map read back)
   ; BG1 and BG2 scroll (BG3's comes from HDMA)
   lda sh_bg2h

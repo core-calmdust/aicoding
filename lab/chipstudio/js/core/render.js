@@ -5,7 +5,15 @@
 (function (G) {
 'use strict';
 const CS = G.CS || (G.CS = {});
-const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000] };
+// the output stages: high-pass, a second high-pass, low-pass (Hz). GB: the DMG's output capacitor (≈ 28 Hz)
+const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000] };
+CS.STAGES = STAGES;
+/* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
+   stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
+CS.MACHINES = {
+  gb: { clock: () => CS.GB_CLOCK, make: (L, R) => new CS.GBAPU(L, R), ids: ['G1', 'G2', 'GW', 'GN'] },
+  pce: { clock: () => CS.PCE_CLOCK, make: (L, R) => new CS.PCEPSG(L, R), ids: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'] },
+};
 class Renderer {
   constructor(sr, block) {
     this.sr = sr; this.block = block || 1024;
@@ -23,15 +31,27 @@ class Renderer {
     this.seq = new CS.Sequencer();
     this.chips = { VRC6: true };
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
+    // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
+    this.hw = 'fc'; this.mach = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
     this.gain = 1.35; this.setStage('fc');
     this.log = null;   // when an array: every frame's writes are kept (tests)
   }
   setStage(k) {
     const s = STAGES[k] || STAGES.fc; this.stage = k;
     const sr = this.sr; this.h1 = 1 / (1 + 2 * Math.PI * s[0] / sr); this.h2 = s[1] ? 1 / (1 + 2 * Math.PI * s[1] / sr) : 0;
-    this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.x1 = this.y1 = this.x2 = this.y2 = this.lp = 0;
+    this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.fl = [new Float64Array(5), new Float64Array(5)];   // each side's filter state
   }
   setProject(proj) {
+    const hw = CS.hwOf(proj);
+    if (hw !== this.hw) {
+      this.hw = hw; this.stereo = !!CS.HW[hw].stereo;
+      const M = CS.MACHINES[hw];
+      if (M) {
+        const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
+        this.mach = M.make(this.blipL, this.blipR); this.machIds = M.ids; if (this.muteSet) this.setMute(this.muteSet);
+      } else this.mach = null;
+      if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
+    }
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
     // a chip switched on starts from power-on (its timers had stood still while it was off)
     for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
@@ -39,6 +59,7 @@ class Renderer {
   }
   setMute(mask) {   // mask: set of channel ids kept silent
     const b = ids => ids.reduce((m, id, i) => m | (mask.has(id) ? 1 << i : 0), 0);
+    this.muteSet = mask; if (this.mach) this.mach.mute = b(this.machIds);
     this.apu.mute = b(['P1', 'P2', 'TRI', 'NOI', 'DPCM']); this.vrc6.mute = b(['V1', 'V2', 'SAW']);
     if (this.vrc7) this.vrc7.mute = b(['F1', 'F2', 'F3', 'F4', 'F5', 'F6']);
     if (this.fds) this.fds.mute = b(['FDS']);
@@ -49,6 +70,7 @@ class Renderer {
   // a write as the CPU makes it (the 6502 address), or one of the sequencer's pseudo addresses for chips written
   // through an address / data pair: 0x10000|r VRC7 register, 0x20000|a N163 RAM, 0x30000|r 5B register
   write(a, v, t) {
+    if (this.mach) { this.mach.write(a, v, t * this.mF); return; }
     const C = this.chips;
     if (a >= 0x10000) {
       const k = a >> 16, r = a & 0xFFFF;
@@ -67,6 +89,7 @@ class Renderer {
   }
   // the chips that run: the 2A03 always, an expansion only while it is on (an idle chip costs nothing)
   ends(len) {
+    if (this.mach) { this.mach.end(len * this.mF); return; }
     const C = this.chips; this.apu.end(len); this.vrc6.end(len);
     if (C.VRC7 && this.vrc7) this.vrc7.end(len); else if (this.vrc7) this.vrc7.next = 0;
     if (C.FDS && this.fds) this.fds.end(len); else if (this.fds) this.fds.next = 0;
@@ -74,7 +97,9 @@ class Renderer {
     if (C.N163 && this.n163) this.n163.end(len); else if (this.n163) this.n163.next = 0;
     if (C['5B'] && this.s5b) this.s5b.end(len); else if (this.s5b) this.s5b.next = 0;
   }
-  render(out, n, off) {
+  /* n samples into out[off ..]; with outR the right side goes there (a mono machine copies), else stereo hardware
+     is folded to mono */
+  render(out, n, off, outR) {
     off = off || 0;
     const len = n / this.blip.f;
     while (this.nextFrame < len) {
@@ -85,21 +110,33 @@ class Renderer {
       if (this.onFrame) this.onFrame();
     }
     this.ends(len); this.nextFrame -= len;
-    const T = this.tmp; T.fill(0, 0, n); this.blip.read(T, n, 1);
+    const T = this.tmp; T.fill(0, 0, n);
+    if (this.mach) {
+      const R = this.tmpR; R.fill(0, 0, n); this.blipL.read(T, n, 1); this.blipR.read(R, n, 1);
+      if (outR) { this.post(T, out, off, n, this.fl[0]); this.post(R, outR, off, n, this.fl[1]); }
+      else { for (let i = 0; i < n; i++) T[i] = (T[i] + R[i]) * 0.5; this.post(T, out, off, n, this.fl[0]); }
+      return;
+    }
+    this.blip.read(T, n, 1);
     if (this.chips.FDS && this.fds) {   // the FDS's RC low-pass, then into the mix
       const F = this.tmpF; F.fill(0, 0, n); this.blipF.read(F, n, 1); const a = this.fdsA; let y = this.fdsLp;
       for (let i = 0; i < n; i++) { y += a * (F[i] - y); T[i] += y; } this.fdsLp = y;
     }
+    this.post(T, out, off, n, this.fl[0]);
+    if (outR) outR.set(out.subarray(off, off + n), off);
+  }
+  // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
+  post(T, out, off, n, F) {
     const h1 = this.h1, h2 = this.h2, a = this.lpA, g = this.gain;
-    let x1 = this.x1, y1 = this.y1, x2 = this.x2, y2 = this.y2, lp = this.lp;
+    let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4];
     for (let i = 0; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;
       if (h2) { const z = h2 * (y2 + y - x2); x2 = y; y2 = z; y = z; }
       lp += a * (y - lp); let o = lp * g;
-      if (o > 0.8 || o < -0.8) { const m = Math.abs(o) - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); }   // a soft knee, so many chips at once bend instead of clipping
+      if (o > 0.8 || o < -0.8) { const m = Math.abs(o) - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); }
       out[off + i] = o;
     }
-    this.x1 = x1; this.y1 = y1; this.x2 = x2; this.y2 = y2; this.lp = lp;
+    F[0] = x1; F[1] = y1; F[2] = x2; F[3] = y2; F[4] = lp;
   }
   // a whole song offline (WAV export, tests): seconds, or the song once through plus its loop `loops` times
   renderSong(song, secs) {
@@ -107,6 +144,13 @@ class Renderer {
     const N = Math.round(secs * this.sr), out = new Float32Array(N);
     for (let i = 0; i < N; i += this.block) this.render(out, Math.min(this.block, N - i), i);
     return out;
+  }
+  // the same, both sides: [left, right]
+  renderSong2(song, secs) {
+    this.seq.load(song); this.seq.start(0);
+    const N = Math.round(secs * this.sr), L = new Float32Array(N), R = new Float32Array(N);
+    for (let i = 0; i < N; i += this.block) this.render(L, Math.min(this.block, N - i), i, R);
+    return [L, R];
   }
 }
 CS.Renderer = Renderer;

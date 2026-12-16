@@ -1,4 +1,4 @@
-/* BIT8YTE — WAV export: the song rendered offline by the same renderer the page plays (44.1 kHz, 16-bit, mono).
+/* BIT8YTE — WAV export: the song rendered offline by the same renderer the page plays (44.1 kHz, 16-bit; mono, or stereo for hardware that pans).
    A looping song plays once through and its loop once more, fading out over the last 4 seconds. */
 (function (G) {
 'use strict';
@@ -13,12 +13,14 @@ function finish(out, sr, C) {
 }
 function render(proj, song, opts) {
   opts = opts || {}; const sr = opts.sr || 44100;
-  const C = CS.compile(proj, song), r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(opts.stage || 'fc');
-  const out = r.renderSong(C, span(C) / CS.FPS), g = finish(out, sr, C);
-  const n = out.length, b = new DataView(new ArrayBuffer(44 + n * 2)), ws = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
-  ws(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); ws(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); ws(36, 'data'); b.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(out[i] * g * 32767))), true);
+  const C = CS.compile(proj, song), r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(opts.stage || CS.HW[CS.hwOf(proj)].stages[0]);
+  // stereo hardware (its channels panned) is written as two channels, the Famicom as one
+  const sides = r.stereo ? r.renderSong2(C, span(C) / CS.FPS) : [r.renderSong(C, span(C) / CS.FPS)];
+  const g = Math.min(...sides.map(x => finish(x, sr, C))), k = sides.length;
+  const n = sides[0].length, b = new DataView(new ArrayBuffer(44 + n * 2 * k)), ws = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); b.setUint32(4, 36 + n * 2 * k, true); ws(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, k, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2 * k, true); b.setUint16(32, 2 * k, true); b.setUint16(34, 16, true); ws(36, 'data'); b.setUint32(40, n * 2 * k, true);
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) b.setInt16(44 + (i * k + j) * 2, Math.max(-32768, Math.min(32767, Math.round(sides[j][i] * g * 32767))), true);
   return new Uint8Array(b.buffer);
 }
 CS.wav = { render, span, finish };
