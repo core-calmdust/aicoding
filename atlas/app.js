@@ -2074,7 +2074,7 @@
           const r = bt.getBoundingClientRect(), dd = document.createElement('div'); dd.className = 'lvdrop'; dd.setAttribute('role', 'listbox');
           dd.innerHTML = [...sel.options].map(o => { const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return `<button type="button" role="option" data-v="${esc(o.value)}" class="${o.value === sel.value ? 'on' : ''}"><b>${inf.icon || ''}${esc(o.textContent)}</b>${inf.sub ? `<small>${esc(inf.sub)}</small>` : ''}</button>`; }).join('') + (sel.dataset.note ? `<p class="lvnote">${esc(sel.dataset.note)}</p>` : '');   // (data-note: a line under the choices — カーリングリバーシ 2026-12-16 ユーザー「プルダウンを開いたときにルールはランダムという内容を一番下に」)
           document.body.appendChild(dd); const w = Math.max(r.width, 240), h = dd.offsetHeight, below = innerHeight - r.bottom - 10;
-          dd.style.minWidth = w + 'px'; dd.style.left = Math.max(8, Math.min(innerWidth - dd.offsetWidth - 8, r.left)) + 'px'; dd.style.top = (h <= below || r.top < h ? r.bottom + 6 : r.top - h - 6) + 'px';
+          dd.style.minWidth = w + 'px'; if (sel.dataset.note) dd.style.width = w + 'px'; dd.style.left = Math.max(8, Math.min(innerWidth - dd.offsetWidth - 8, r.left)) + 'px'; dd.style.top = (h <= below || r.top < h ? r.bottom + 6 : r.top - h - 6) + 'px';
           const off = ev => { if (!dd.contains(ev.target)) { dd.remove(); document.removeEventListener('pointerdown', off, true); } };
           document.addEventListener('pointerdown', off, true);
           dd.onclick = ev => { const b = ev.target.closest('[data-v]'); if (!b) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); dd.remove(); document.removeEventListener('pointerdown', off, true); };
