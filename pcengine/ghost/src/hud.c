@@ -117,16 +117,22 @@ static void items_for(u8 p) {
   }
 }
 /* the job's next tiles */
+/* the centre (the stage's name, the high score by turns) changes all over: its tiles are out of sight (the BAT on a
+   blank tile) while they are made, a few frames, and come back whole */
+static void centre_bat(u8 show) {
+  for (u8 r = 0; r < 2; r++) { vaddr((u16)(60 + r) * 64 + 12); for (u8 c = 12; c < 28; c++) vw(show ? 0xF000 | (hud_t0 + r * 40 + c) : 0xF0FF); }
+}
 static void job_step(void) {
   nit = 0; items_for(jp);
-  for (u8 k = 0; k < TILES_A_FRAME; k++) {
+  u8 n = jp == P_CENTER ? 16 : TILES_A_FRAME;
+  for (u8 k = 0; k < n; k++) {
     if (k && spent() > 96) break;   /* (out of time: the rest next frame) */
     put_rowk(jr, jc, jc + 1, 1); jc++;
-    if (jc >= jc1) { jc = jc0; if (++jr > P_R1[jp]) { jp = P_NONE; break; } }
+    if (jc >= jc1) { jc = jc0; if (++jr > P_R1[jp]) { if (jp == P_CENTER) centre_bat(1); jp = P_NONE; break; } }
   }
   nit = 0;
 }
-static void jobc(u8 p, u8 c0, u8 c1) { jp = p; jr = P_R0[p]; jc = jc0 = c0; jc1 = c1; job_step(); }
+static void jobc(u8 p, u8 c0, u8 c1) { jp = p; jr = P_R0[p]; jc = jc0 = c0; jc1 = c1; if (p == P_CENTER) centre_bat(0); job_step(); }
 static void job(u8 p) { jobc(p, P_C0[p], P_C1[p]); }
 
 /* the HUD's BAT rows and palette, everything to be drawn */
