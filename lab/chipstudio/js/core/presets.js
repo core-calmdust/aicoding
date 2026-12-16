@@ -194,7 +194,65 @@ add('ay', 'kick', '5B Kick', L({ ay: 3, np: 20, vol: fall(15, 8, 1.2), pit: M([4
 add('ay', 'snare', '5B Snare', L({ ay: 2, np: 6, vol: fall(15, 12, 1.3) }), 60);
 add('ay', 'hat', '5B Hat', L({ ay: 2, np: 1, vol: M([12, 8, 4, 2, 0]) }), 60);
 
+// the FM and PSG families are shared by two machines whose sounds differ (VRC7 / OPLL patches, 5B / PSG names):
+// everything so far is the Famicom's; the MSX's own follow (the list shows a project only its machine's, CS.presetsFor)
+for (const p of P) if (p.fam === 'fm' || p.fam === 'ay') p.hw = 'fc';
+const msx = (fam, cat, name, layers, p) => { add(fam, cat, name, layers, p); P[P.length - 1].hw = 'msx'; };
+
+/* ---------- MSX SCC (32 steps of a signed byte, kept as 0-255) ---------- */
+const scc = k => wave(32, 255, W[k]);
+msx('sccwave', 'lead', 'SCC Square Lead', L({ vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }), nw: [scc('square')] }), 72);
+msx('sccwave', 'lead', 'SCC Saw Lead', L({ vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }), nw: [scc('saw')], pit: vib(18, 3, 2) }), 72);
+msx('sccwave', 'lead', 'SCC Voice', L({ vol: env({ attack: 4, peak: 15, sus: 13, decay: 4, release: 8 }), nw: [scc('voice')], pit: vib(18, 4, 1) }), 68);
+msx('sccwave', 'lead', 'SCC Reed', L({ vol: env({ attack: 3, peak: 14, sus: 12, decay: 4, release: 6 }), nw: [scc('reed')], pit: vib(20, 4, 1) }), 68);
+msx('sccwave', 'lead', 'SCC Thin Pulse', L({ vol: env({ peak: 14, sus: 11, decay: 6, release: 4 }), nw: [wave(32, 255, x => (x < 0.125 ? 1 : -1))] }), 76);
+msx('sccwave', 'bass', 'SCC Tri Bass', L({ vol: env({ peak: 15, sus: 14, decay: 4, release: 2 }), nw: [scc('tri')] }), 40);
+msx('sccwave', 'bass', 'SCC Pulse Bass', L({ vol: env({ peak: 15, sus: 12, decay: 6, release: 2 }), nw: [scc('pulse25')] }), 40);
+msx('sccwave', 'bass', 'SCC Slap Bass', L({ vol: fall(15, 20, 1.2), nw: [scc('square'), scc('tri')], duty: M([0, 0, 1]) }), 40);
+msx('sccwave', 'pad', 'SCC Organ', L({ vol: env({ peak: 14, sus: 14, release: 6 }), nw: [scc('organ')] }), 64);
+msx('sccwave', 'pad', 'SCC Soft Pad', L({ vol: env({ attack: 14, peak: 13, sus: 12, decay: 4, release: 18 }), nw: [scc('soft')], pit: vib(24, 5, 1) }), 64);
+msx('sccwave', 'pad', 'SCC Strings', L({ vol: env({ attack: 10, peak: 13, sus: 12, decay: 4, release: 14 }), nw: [wave(32, 255, x => 0.7 * (1 - 2 * x) + 0.3 * Math.sin(4 * Math.PI * x))], pit: vib(14, 4, 1) }), 64);
+msx('sccwave', 'keys', 'SCC Piano', L({ vol: fall(15, 30, 1.6), nw: [scc('pulse25'), scc('soft')], duty: M([0, 0, 0, 1]) }), 72);
+msx('sccwave', 'bell', 'SCC Bell', L({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [wave(32, 255, x => 0.6 * Math.sin(2 * Math.PI * x) + 0.4 * Math.sin(2 * Math.PI * 3.5 * x))] }), 76);
+msx('sccwave', 'brass', 'SCC Saw Brass', L({ vol: env({ attack: 5, peak: 14, sus: 12, decay: 4, release: 6 }), nw: [scc('saw')], pit: M([-32, 8, 8, 8, 8]) }), 64);
+msx('sccwave', 'arp', 'SCC Chord Arp', L({ vol: env({ peak: 13, sus: 11, decay: 6, release: 6 }), nw: [scc('pulse25')], arp: M([0, 4, 7], 0) }), 64);
+msx('sccwave', 'kick', 'SCC Kick', L({ vol: M([15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [scc('sine')], pit: M([96, -48, -32, -24, -24, -16, -16]) }), 36);
+msx('sccwave', 'tom', 'SCC Tom', L({ vol: fall(15, 16, 1.2), nw: [scc('sine')], pit: M([32, -8, -8, -8, -6, -6, -4, -4]) }), 52);
+msx('sccwave', 'fx', 'SCC Laser', L({ vol: fall(15, 16, 1), nw: [scc('saw')], pit: M([0, -12, -16, -20, -24, -28, -32], 6) }), 84);
+
+/* ---------- MSX FM (the OPLL's 15 built-in sounds; patch 0 is the instrument's own) ---------- */
+const om = (cat, name, patch, sus, p, more) => msx('fm', cat, name, L(Object.assign({ patch, sus, vol: M([15]) }, more || {})), p);
+om('pad', 'FM Violin', 1, true, 64, { pit: vib(20, 3, 1) });
+om('keys', 'FM Guitar', 2, false, 60);
+om('keys', 'FM Piano', 3, false, 64);
+om('lead', 'FM Flute', 4, true, 72, { pit: vib(16, 3, 1) });
+om('lead', 'FM Clarinet', 5, true, 64);
+om('lead', 'FM Oboe', 6, true, 72);
+om('brass', 'FM Trumpet', 7, true, 68);
+om('pad', 'FM Organ', 8, true, 64);
+om('brass', 'FM Horn', 9, true, 60);
+om('lead', 'FM Synth', 10, true, 72);
+om('keys', 'FM Harpsichord', 11, false, 64);
+om('bell', 'FM Vibraphone', 12, false, 72);
+om('bass', 'FM Synth Bass', 13, false, 40);
+om('bass', 'FM Wood Bass', 14, false, 40);
+om('lead', 'FM Electric Guitar', 15, true, 60);
+om('bass', 'FM Punch Bass', 0, false, 40, { custom: [0x01, 0x02, 0xD3, 0x05, 0xC9, 0x95, 0x03, 0x02] });
+
+/* ---------- MSX PSG (the 5B's sibling: the same tone, noise and envelope) ---------- */
+for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'PSG '), p: p.p, layers: CS.clone(p.layers), hw: 'msx' });
+
+/* ---------- MSX rhythm (the note's row is the drum; the instrument sets its volume, the zones by velocity) ---------- */
+msx('opllr', 'kick', 'Rhythm Kick', L({ vol: M([15]) }), 4);
+msx('opllr', 'snare', 'Rhythm Snare', L({ vol: M([14]) }), 3);
+msx('opllr', 'tom', 'Rhythm Tom', L({ vol: M([14]) }), 2);
+msx('opllr', 'hat', 'Rhythm Hat', [L({ vol: M([10]) }), L({ from: 96, name: 'Accent', vol: M([13]) })], 0);
+msx('opllr', 'cymbal', 'Rhythm Cymbal', L({ vol: M([13]) }), 1);
+msx('opllr', 'perc', 'Rhythm Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 3);
+
 CS.PRESETS = P;
+// the presets a project of the machine `hw` can use for a family
+CS.presetsFor = (fam, hw) => P.filter(p => p.fam === fam && (!p.hw || p.hw === (hw || 'fc')));
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
 // a preset made an instrument of the project (a copy, with a colour of the list)
 CS.presetInst = (proj, pr) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: CS.clone(pr.layers) });

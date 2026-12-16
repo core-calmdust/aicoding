@@ -17,6 +17,19 @@ const HW = {
     if (k < 6 && st.sel !== k) { o.push(0xB9, 0, k); st.sel = k; }
     o.push(0xB9, r, v & 255); if (r === 0) st.sel = v & 7;
   } },
+  // MSX: VGM 1.61, AY-3-8910 at 0x74 (type 0 at 0x78) → 0xA0 aa dd; SCC (K051649) at 0x9C → 0xD2 pp aa dd
+  // (port 0 wave 00-7F, 1 period, 2 volume, 3 key bits); FM (YM2413) at 0x10 → 0x51 aa dd. Only the chips that are on get a clock.
+  msx: { ver: 0x161, clocks: p => [[0x74, 1789772], [0x78, 0]].concat(p.chips && p.chips.SCC ? [[0x9C, 1789772]] : [], p.chips && p.chips.OPLL ? [[0x10, 3579545]] : []),
+    sys: 'MSX', cmd: (a, v, o) => {
+      const k = a >> 16, r = a & 0xFFFF;
+      if (k === 6) { if (r < 16) o.push(0xA0, r, v & 255); }
+      else if (k === 7) {
+        if (r < 0x80) o.push(0xD2, 0, r, v & 255);
+        else if (r < 0x8A) o.push(0xD2, 1, r - 0x80, v & 255);
+        else if (r < 0x8F) o.push(0xD2, 2, r - 0x8A, v & 15);
+        else if (r === 0x8F) o.push(0xD2, 3, 0, v & 31);
+      } else if (k === 5) { if (r < 0x40) o.push(0x51, r, v & 255); }
+    } },
 };
 CS.VGM_HW = HW;
 const fits = proj => !!HW[CS.hwOf(proj)];
@@ -56,7 +69,7 @@ function render(proj, song) {
   u32(out, 0x14, HEAD + o.length - 0x14); u32(out, 0x18, done);
   if (loopAt >= 0) { u32(out, 0x1C, HEAD + loopAt - 0x1C); u32(out, 0x20, done - loopSmp); }
   u32(out, 0x24, 60); u32(out, 0x34, HEAD - 0x34);
-  for (const [at, clk] of H.clocks) u32(out, at, clk);
+  for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
   out.set(o, HEAD); out.set(tag, HEAD + o.length);
   return out;
 }

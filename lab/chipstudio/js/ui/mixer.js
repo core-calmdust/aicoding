@@ -34,7 +34,7 @@ class Mixer {
     const box = h('div', 'mxs');
     let grp = null, chip = null;
     for (const c of CS.CH) {
-      if (!CS.chipOn(P, c.chip) || (c.chip === 'N163' && c.idx >= CS.n163Count(P.chips))) continue;
+      if (!CS.chipOn(P, c.chip) || !CS.chanOn(P.chips, c)) continue;
       if (c.chip !== chip) { chip = c.chip; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(chip)); const hd = h('div', 'mxh', T('chipName')[chip] || chip); grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; box.append(grp); }
       grp.row.append(this.strip(c));
     }
@@ -43,7 +43,7 @@ class Mixer {
   }
   strip(c) {
     const A = this.app, S = A.S, st = h('div', 'mxc' + (c.id === S.ch ? ' on' : '') + (this.onOff(c) ? ' oo' : ''));
-    const nm = h('b', 'mxn'); nm.textContent = CS.trackName(A.song(), c); nm.title = c.short + ' · ' + CS.KIND[c.kind].label; { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
+    const nm = h('b', 'mxn'); nm.textContent = CS.trackName(A.song(), c); nm.title = c.short + ' · ' + CS.kindLabel(c); { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
     nm.onclick = () => A.pickChannel(c.id);
     const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
     fd.append(rail, uni, knob); body.append(meter, fd);
