@@ -1,0 +1,540 @@
+; GHOST TRAIN (SFC) — the game's flow: a stage from its intro through play, a miss, the station (game.js loadStage /
+; spawnAt / step / stepPlay / die / stepDying / stepClear)
+
+M_INTRO = 0
+M_PLAY = 1
+M_DYING = 2
+M_CLEAR = 3
+M_OVER = 4
+WHY_GHOST = 0
+WHY_FALL = 1
+MAX_ITEMS = 160
+
+.segment "BSS"
+mode: .res 2
+mt: .res 2                ; frames in this mode
+stage: .res 2
+round: .res 2
+lives: .res 2
+tickets: .res 2
+cpi: .res 2               ; checkpoints passed
+cp_x: .res 2              ; the last one's x (-200 = the start)
+miss: .res 2
+why: .res 2
+t_play: .res 4            ; the stage clock (frames)
+next_life: .res 4         ; BCD
+it_got: .res MAX_ITEMS
+d_vy: .res 2              ; dying: the cart's flight (8.8)
+it_i0: .res 2             ; the first item not left behind
+.segment "CODE"
+
+GameStart:
+  AI16
+  jsl ScreenOff
+  jsl VideoInit
+  jsl HdmaInit
+  stz stage
+.ifdef STAGE_TEST
+  lda #STAGE_TEST           ; (a test build: start at this stage)
+  sta stage
+.endif
+  lda #1
+  sta round
+  lda #3
+  sta lives
+  stz score
+  stz score+2
+  lda #$0000                 ; the high score (BCD) until the table is kept
+  sta hi_score
+  lda #$0005
+  sta hi_score+2
+  lda #$0000                 ; first extra life at 50000, then every 200000 (BCD; bitbox-ghost-spec §7)
+  sta next_life
+  lda #$0005
+  sta next_life+2
+@stage:
+  jsl StageBegin
+@loop:
+  AI16
+  lda pad
+  sta in_bits
+  lda pad_new
+  sta in_new
+  inc mt
+  lda mode
+  asl
+  tax
+  jsr (.loword(MODES),x)
+  jsl CardStep
+  ; the picture
+  jsr PopStep
+  jsr FxStep
+  jsl StageScroll
+  jsl OamBegin
+  jsl CardDraw               ; (first: in front of all)
+  jsr HudSprites
+  lda card_on                ; a card borrows the pops' font and the ghosts' tiles and palettes
+  bne :+
+  jsr PopDraw
+: jsr FxDraw
+  jsl DrawCart
+  jsl BeamBuild
+  jsl CardHdma
+  lda card_on
+  bne :+
+  jsl GhostDraw
+: jsr ItemsDraw
+  lda card_on
+  and card_fresh             ; (a stage's first card borrows the checkpoint's tiles too)
+  bne :+
+  jsr CpDraw
+: jsl HudUpdate
+  jsl OamEnd
+  jsl CardTick
+  inc frame
+  jsl WaitFrame
+  lda mode
+  cmp #M_OVER
+  bne :+
+  lda mt
+  cmp #300
+  bcc :+
+  jml GameStart
+: lda next_st
+  bne :+
+  jmp @loop
+: stz next_st
+  jmp @stage
+MODES: .word .loword(StepIntro), .loword(StepPlay), .loword(StepDying), .loword(StepClear), .loword(StepOver)
+
+.segment "BSS"
+next_st: .res 2
+.segment "CODE"
+
+; ---- a stage from the start (loadStage(true)) ----
+StageBegin:
+  AI16
+  jsl ScreenOff
+  lda stage
+  jsl StageLoad
+  jsl SprLoad
+  jsl GhostLoad
+  jsl ThingsLoad
+  jsl HudInit
+  ldx #0
+@gg: stz got_g,x
+  inx
+  inx
+  cpx #GOT_MAX
+  bne @gg
+  stz uniq
+  stz tier_f
+  ldx #0
+@g: stz it_got,x
+  inx
+  inx
+  cpx #MAX_ITEMS
+  bne @g
+  stz cpi
+  stz it_i0
+  lda #.loword(-200)
+  sta cp_x
+  stz tickets
+  stz caught
+  stz miss
+  stz t_play
+  stz t_play+2
+  lda #BAT_FULL
+  sta bat
+  jsr SpawnAt
+  stz mode
+  stz mt
+  jsl StageScrollNow
+  jsl ObjBackup
+  lda stage
+  asl
+  jsl CardStart
+  jsl ScreenOn
+  rtl
+
+; SpawnAt: the cart at the last checkpoint with a clean screen (spawnAt)
+SpawnAt:
+  .a16
+  .i16
+  stz it_i0
+  jsl ThingsClear
+  lda cpi
+  jsl CartSpawn
+  ; ghosts gone; the waves from cp + 260 on
+  ldx #0
+@g: stz g_st,x
+  inx
+  inx
+  cpx #MAXG*2
+  bne @g
+  stz wi
+@w: lda wi
+  cmp [waves_p]
+  bcs @wd
+  asl
+  sta t0
+  asl
+  asl
+  adc t0
+  inc a
+  inc a
+  tay
+  lda cp_x
+  clc
+  adc #260
+  sta t0
+  lda [waves_p],y
+  sec
+  sbc t0
+  bpl @wd
+  inc wi
+  bra @w
+@wd:
+  lda #.loword(-20)
+  sta aim
+  stz lit
+  stz chain
+  lda bat
+  cmp #60*256
+  bcs :+
+  lda #60*256
+  sta bat
+: jsl CamSnap
+  rts
+
+; ---- the intro: the camera settles, the card (130 frames) ----
+StepIntro:
+  .a16
+  stz lit
+  jsl CamStep
+  lda mt
+  cmp intro_len
+  bcc :+
+  lda #M_PLAY
+  sta mode
+  stz mt
+: rts
+
+; ---- play (stepPlay) ----
+StepPlay:
+  .a16
+  ; the clock
+  inc t_play
+  bne :+
+  inc t_play+2
+: lda in_new
+  and #PAD_LIGHT
+  beq :+
+  stz chain                  ; a new press of the light starts a new chain
+: jsl CartStep
+  jsr CartFx
+  lda c_inv
+  beq :+
+  dec c_inv
+: jsl Light
+  jsl BatStep
+  jsr CpStep
+  jsr ItemStep
+  jsl WaveStep
+  jsl CamStep
+  jsl GhostStep
+  lda hit_flag
+  beq :+
+  lda #WHY_GHOST
+  jmp Die
+: ; fell off the bottom
+  lda st_h
+  clc
+  adc #24
+  asl
+  asl
+  asl
+  asl
+  asl
+  asl
+  cmp c_y
+  bcs :+
+  lda #WHY_FALL
+  jmp Die
+: ; the station
+  lda st_goal
+  beq :+
+  lda c_x+1
+  sec
+  sbc st_goal
+  bmi :+
+  lda #M_CLEAR
+  sta mode
+  stz mt
+  stz lit
+: rts
+
+; checkpoints: passing one moves the restart there
+CpStep:
+  .a16
+  lda [cps_p]
+  and #$FF
+  cmp cpi
+  beq @d
+  bcc @d
+  lda cpi
+  asl
+  asl
+  inc a
+  tay
+  lda [cps_p],y
+  sta t0
+  lda c_x+1
+  sec
+  sbc t0
+  bmi @d
+  lda t0
+  sta cp_x
+  inc cpi
+  lda c_y
+  jsr Asr6s
+  sec
+  sbc #70
+  tay
+  ldx cp_x
+  lda #PK_CHECK
+  jmp PopAdd
+@d: rts
+
+; items: |x − C.x| < 14 and C.y − 34 < y < C.y + 4 (they are in x order: it_i0 is the first not yet left behind)
+ItemStep:
+  .a16
+  lda c_y
+  jsr Asr6s
+  sta t2                     ; cart y (px)
+  ; move it_i0 past the items far behind
+@b: lda it_i0
+  cmp [items_p]
+  bcs @go
+  asl
+  sta t0
+  asl
+  adc t0
+  inc a
+  inc a
+  tay
+  lda [items_p],y
+  clc
+  adc #40
+  sec
+  sbc c_x+1
+  bpl @go
+  inc it_i0
+  bra @b
+@go: ldx it_i0
+  txa
+  asl
+  sta t0
+  asl
+  adc t0
+  inc a
+  inc a
+  tay
+@i: txa
+  cmp [items_p]
+  bcc :+
+  rts
+: lda [items_p],y
+  sec
+  sbc c_x+1
+  cmp #14
+  bmi :+
+  rts                        ; the rest are further on
+: cmp #.loword(-13)
+  bmi @n
+  lda it_got,x
+  and #$FF
+  bne @n
+  iny
+  iny
+  lda [items_p],y
+  dey
+  dey
+  sec
+  sbc t2
+  cmp #.loword(-33)
+  bmi @n
+  cmp #4
+  bpl @n
+  ; got it
+  A8
+  lda #1
+  sta it_got,x
+  A16
+  phx
+  phy
+  lda [items_p],y
+  sta ig_x
+  iny
+  iny
+  lda [items_p],y
+  sta ig_y
+  dey
+  dey
+  iny
+  iny
+  iny
+  iny
+  lda [items_p],y
+  and #$FF
+  jsr ItemGet
+  ply
+  plx
+@n: inx
+  iny
+  iny
+  iny
+  iny
+  iny
+  iny
+  bra @i
+; A = kind: 0 ticket, 1 battery, 2 candy (500), 3 apple (1000)
+ItemGet:
+  .a16
+  cmp #0
+  bne @nt
+  inc tickets
+  lda #3
+  sta t0
+  lda #SC_S
+  bra @sp
+@nt: cmp #1
+  bne @pts
+  lda bat
+  clc
+  adc #35*256
+  cmp #BAT_FULL
+  bcc @b
+  lda #BAT_FULL
+@b: sta bat
+  lda ig_y
+  sec
+  sbc #8
+  tay
+  ldx ig_x
+  lda #PK_POWER
+  jsr PopAdd
+  lda #10
+  sta t0
+  lda #SC_H
+  bra @sp
+@pts: ldy #$1000
+  cmp #2
+  bne :+
+  ldy #$0500
+: lda #PK_NUMG
+  sta sp_k
+  lda ig_y
+  sec
+  sbc #10
+  sta t0
+  tya
+  ldy t0
+  ldx ig_x
+  jsr AddScoreAt
+  lda #10
+  sta t0
+  lda #SC_M
+@sp: ldx ig_x
+  ldy ig_y
+  jmp Sparks
+.segment "BSS"
+ig_x: .res 2
+ig_y: .res 2
+.segment "CODE"
+
+; Die: A = why (die)
+Die:
+  .a16
+  sta why
+  lda #M_DYING
+  sta mode
+  stz mt
+  stz lit
+  inc miss
+  lda #.loword(-896)         ; −3.5
+  sta d_vy
+  rts
+
+; ---- a miss (stepDying): the cart is thrown up and tumbles; 150 frames, then the last checkpoint or the end ----
+StepDying:
+  .a16
+  lda why
+  cmp #WHY_FALL
+  beq @w
+  lda c_x                    ; x += 1.2
+  clc
+  adc #307
+  sta c_x
+  bcc :+
+  inc c_x+2
+: lda d_vy                   ; y += vy (8.8 → 10.6), vy += 0.18
+  jsr Asr2
+  clc
+  adc c_y
+  sta c_y
+  lda d_vy
+  clc
+  adc #46
+  sta d_vy
+@w: ldx #0                   ; the ghosts' clocks run on
+@g: inc g_t,x
+  inx
+  inx
+  cpx #MAXG*2
+  bne @g
+  lda mt
+  cmp #150
+  bcc @d
+  dec lives
+  bne :+
+  lda #M_OVER
+  sta mode
+  stz mt
+  rts
+: jsl ScreenOff
+  jsr SpawnAt
+  lda #M_INTRO
+  sta mode
+  lda #60
+  sta mt
+  jsl StageScrollNow
+  lda stage
+  asl
+  ora #1
+  jsl CardStart              ; the card again (TRY AGAIN!), from its frame 60
+  jsl ScreenOn
+@d: rts
+
+; ---- the station (stepClear): the cart rolls on; the tally comes later ----
+StepClear:
+  .a16
+  stz in_bits
+  stz in_new
+  jsl CartStep
+  jsl CamStep
+  lda mt
+  cmp #300
+  bcc :+
+  inc stage
+  lda stage
+  cmp #16
+  bcc @n
+  stz stage
+@n: lda #1
+  sta next_st
+: rts
+
+StepOver:
+  .a16
+  rts

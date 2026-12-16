@@ -243,7 +243,7 @@ function c11() {
   const o = t.done();
   o.waves = [
     [430, 'sheet', 80], [640, 'pop', 60, { n: 5 }], [900, 'balloon', 0, { dx: 20 }], [1150, 'sheet', 40], [1350, 'imp', 0],
-    [1600, 'peek', 60], [1800, 'pop', 72, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
+    [1600, 'peek', 60], [1800, 'pop', 84, { n: 5 }], [2000, 'sheet', 110], [2200, 'balloon', 0], [2450, 'imp', 0, { route: 'down' }],
     [2700, 'pop', 76, { n: 5 }], [2950, 'sheet', 40], [3150, 'peek', 70], [3400, 'balloon', 0, { dx: -20 }], [3650, 'pop', 70, { n: 5 }],
     [3900, 'sheet', 50], [4350, 'sheet', 90], [4400, 'imp', 0], [4550, 'pop', 60, { n: 4 }],
     [1250, 'comet', 40],
@@ -560,7 +560,7 @@ const DEFS16 = [
   { make: c1, name: 'MOONLIT MIDWAY', theme: 'midway', music: 'st1', par: 60, q: 'ALL ABOARD! CATCH THEM ALL!' },
   { make: c6, name: 'CAROUSEL CIRCLE', theme: 'carousel', music: 'st1', par: 65, q: 'ROUND AND ROUND THEY GO!' },
   { make: c2, name: 'HALL OF MIRRORS', theme: 'mirror', music: 'st2', par: 60, q: 'NOTHING IS WHAT IT SEEMS...' },
-  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 60, q: 'THE SHOW MUST GO ON!' },
+  { make: c3, name: 'BIG TOP', theme: 'circus', music: 'st3', par: 66, q: 'THE SHOW MUST GO ON!' },
   { make: c7, name: 'SWAN LAKE', theme: 'lake', music: 'st2', par: 60, q: 'SOMETHING STIRS IN THE WATER...', nw: 'splash' },
   { make: c4, name: 'TUNNEL OF TERROR', theme: 'tunnel', music: 'st4', par: 55, q: 'KEEP THE LIGHT ON!' },
   { make: c8, name: 'CLOCKWORK HALL', theme: 'clock', music: 'st4', par: 65, q: 'EVERY SECOND COUNTS!', nw: 'cog' },
@@ -572,7 +572,7 @@ const DEFS16 = [
   { make: c14, name: 'THE GRAVEYARD', theme: 'grave', music: 'st2', par: 70, q: 'REST IN PEACE? NOT TONIGHT!', nw: 'hand' },
   { make: c15, name: 'MANOR HALLS', theme: 'halls', music: 'st5', par: 62, q: 'THEY ARE WATCHING YOU...', nw: 'frame' },
   { make: c16, name: 'THE ATTIC', theme: 'attic', music: 'st4', par: 55, q: 'WHAT WAS THAT NOISE UPSTAIRS?', nw: 'spider' },
-  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 80, q: 'THE MANOR IS AWAKE!' },
+  { make: c5, name: 'HAUNTED MANOR', theme: 'manor', music: 'st5', par: 88, q: 'THE MANOR IS AWAKE!' },
 ];
 const MAP16 = { boss: [3, 7, 11, 15] };
 DEFS.splice(0, DEFS.length, ...DEFS16);

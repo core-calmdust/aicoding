@@ -1,0 +1,136 @@
+# GHOST TRAIN — Super Famicom version (superfamicom/ghost/)
+
+A Super Famicom / SNES ROM of BITBOX's GHOST TRAIN (`bitbox/games/ghost`, spec `bitbox-ghost-spec.md`). The ROM is built
+from the browser game itself: tools run the game's own code in headless Chromium and convert what it draws (backgrounds,
+sprites, the stage cards) and its numbers (courses, waves, items). When the browser game changes, re-running the tools
+brings the ROM along. Status: in progress (see §12). Not yet on the site's player.
+
+## 1. Build and test
+
+- Assembler: ca65 / ld65 (apt `cc65`), 65816. No GPL code or libraries anywhere in the ROM or the tools.
+- `NODE_PATH=$(npm root -g) node tools/extract.js` → `build/art/` (layers, worlds, courses from the browser game).
+- `NODE_PATH=$(npm root -g) node tools/extract-cards.js` → `build/cards/` (the stage cards, §9).
+- `node tools/pack.js [stage]` → `build/data.bin` + `build/data.inc` (data banks from $84). One stage only is quick for
+  testing; all 16 take ~30 s and fill the 4 MB LoROM almost to the end (121 of 124 data banks).
+- `sh build.sh` → `ghosttrain.sfc` (LoROM, FastROM, 4 MB). `DEFS="-D STAGE_TEST=n" sh build.sh` starts at stage n.
+- Test runner: `tools/lakerun.c` = LakeSnes (MIT) with no window. `LAKE=<LakeSnes checkout> sh tools/run.sh plan.txt`.
+  Plan lines: `frames buttons [png]` (buttons `BYESUDLRAXlr`, `-` none), `M <24-bit hex> <len> <file>` memory dump,
+  `P <7Exxxx> <byte>` poke, `V <file>` VRAM+CGRAM+OAM dump (`tools/vview.js` draws a BG map from it). Labels for dumps are
+  in `build/labels.txt`. `tools/dview.js` draws a packed layer straight from data.bin (checks the packing apart from the ROM).
+- Timing check: write the V counter (`$2137` then `$213D` twice) to RAM at points of the main loop or the NMI and dump it.
+  The CPU has only ~200 cycles a line; budget every per-frame loop.
+
+## 2. Video memory
+
+Screen 256×224: top HUD lines 0-15, world lines 16-214, separator 215, bottom HUD 216-223. Mode 1.
+
+| VRAM (words) | Use |
+|---|---|
+| $0000-$0FFF | BG1-only tile slots 0-255 (slot 0 blank) |
+| $1000-$1FFF | shared BG1/BG2 slots 256-511 (256 = BG2's blank tile 0) |
+| $2000-$27FF | BG2 map 64×32 (rows 30-31 hold a stage card's caption) |
+| $2800-$2FFF | shared slots 640-767 |
+| $3000-$3FFF | shared slots 768-1023 |
+| $4000-$4FFF | BG3 2bpp tiles: far + sky 1-415, HUD 416-511 |
+| $5000-$57FF | BG1 map 64×32 |
+| $5800-$5FFF | BG3 map 64×32 (rows 0-11 sky, 12-31 far; HUD in the right half's rows 0-2) |
+| $6000-$7FFF | OBJ tiles 0-511 (8×8 / 16×16) |
+
+OBJ tiles: 0-31 Stella, 32-63 cart, 64-95 arm, 96-127 ring slots, 128-287 ghost pool, 288-319 checkpoint, 320-377 small
+tiles (pop font first), 384/386/388 the items' frames, 390-511 free.
+
+CGRAM: 0-23 BG3 (6 palettes of 3), 24-31 HUD, 32-47 world (BG1), 48-127 BG2 (up to 5 palettes; 112-127 free unless
+used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by a stage card), 6-7 items/effects/HUD.
+
+## 3. Background layers (src/layer.s, tools/layers.js)
+
+- A layer is cut into 8×8 tiles (deduped with flips) and stored per column: the rows that hold a tile. Only the columns
+  on screen have their tiles in VRAM: a tile gets a slot from a free-slot stack when a column comes in (a count per slot,
+  shared by every cell using it) and the slot is freed when the count drops to 0.
+- World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
+  The backdrop colour per line (the sky's bands) comes from HDMA (§5).
+- A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
+- Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
+  `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
+  (`RowWin`). A jump of 3+ rows drops and reloads the columns.
+- BG3's far and sky share one tile set, one lut and one pool (slots 1-415). Where the sky plus any 34-column far window
+  would need more than 415 tiles, `reduceTiles` merges the most alike tiles (lossy; today clockwork, stars, storm and
+  manor need it).
+- An empty layer (no tiles) must not clear its lut (a loop of 0 would wipe bank $7F).
+
+## 4. Stage data (tools/pack.js)
+
+Stage header, 64 bytes: 11 × 24-bit pointers (world, mid, far, sky, palettes, backdrop colours, rails, spawns,
+checkpoints, items, waves), then words: 33 X0, 35 H, 37 goal, 39 x1, 41/43/45 cruise/fast/slow (8.8), 47 total ghosts,
+49 flags (1 dark, 2 boss, 4 far strip on BG2), 51 bossX, 53 lap, 55 ghost kinds mask, 57 name (24-bit), 60 par.
+Backdrop data: per entry CGADD, CGADD, colour (HDMA mode 3 indirect): black, the separator, 240 sky lines, then the
+card caption band's colour '1' (offset 968).
+
+## 5. HDMA
+
+Two table sets, built in the one not shown (`hd_set`) and handed over at NMI.
+
+| Ch | Use |
+|---|---|
+| 1 | BG3 scroll per band (HUD, sky, far, HUD) |
+| 2 | CGRAM writes: the bottom HUD's colours on lines 200-204; during a card palette 4 line by line |
+| 3 | TM per band (HUD lines, world; a card's caption band) |
+| 4 | backdrop colour per line (indirect into the stage's backdrop data) |
+| 5 | window 1: the flashlight's cone |
+| 6 | COLDATA (the flashlight's light); during a card BG2's scroll instead (the caption) |
+| 7 | window 2: lets the HUD's sprites through on the HUD lines |
+
+NMI order matters: HUD colours (CGRAM 24-31), HDMA hand-over, CGRAM queue, OAM, VRAM queue. A CGRAM DMA still running
+at line 0 is broken by channel 2/4's CGADD writes, so all CGRAM goes first. The VRAM budget per frame is 3000 bytes for
+the layers less what a stage card queued.
+
+## 6. Sprites
+
+`SprPut` (t0 x, t1 y, t2 tile|attr, t3 size) for single sprites; `DrawFrame` for metasprites made by tools/sprpack.js
+(16×16 pieces, a double row of 32 tiles per actor). 128 sprites, 32 per line, 34 8-pixel slivers per line: a card plus
+the game's sprites stays within that on all stages (worst ~17 card sprites on a line).
+
+## 7. Game rules
+
+Follow the browser game (bitbox-ghost-spec.md). Extra lives at 50000, then every 200000 (BCD in `LifeCheck`).
+
+## 8. Flow
+
+`StageBegin` (forced blank): load the stage, sprites, ghosts, items, HUD, the camera, then `ObjBackup` and
+`CardStart(stage×2)`. A miss: forced blank, back to the checkpoint, `CardStart(stage×2+1)` (TRY AGAIN!). The intro lasts
+the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
+
+## 9. Stage cards (src/card.s, tools/cardcap.js, tools/cards.js)
+
+- Capture: the browser's `drawIntro` is run frame by frame with a Proxy context that routes each drawing call to a group
+  canvas by its line number in game.js: chain, board, peek, ticket, cond (the conductor), caption, plate. The groups'
+  motions (drop, slide, out) are taken out and replayed by the ROM as offsets (`mot`).
+- Conversion: each group is cut into 16×16 cells (sprites, palette 4 = board/ticket, 5 = chain/peek/conductor). Pieces
+  that change are uploaded ahead of need into the borrowed sprite slots (`CARD_SLOTS`: ring slots, ghost pool, free
+  rows, font row, spare pieces; the checkpoint's only for a stage's first card) with Belady eviction, ≤18 a frame.
+- The marquee's bulbs are palette entries animated per frame (classes); palette 4 changes down the screen between the
+  marquee's colours and the ticket's (channel 2, one colour a line).
+- Caption: the browser's text in the G7 font as BG2 tiles on map rows 30-31 (two lines if wider than 240 px), shown in
+  a band of colour '1' where TM shows only BG2's text lines (channel 6 sets BG2's scroll per line).
+- Movie format: see the comment at `encode` in tools/cards.js (header 82 bytes).
+- Drawing: only the shown cells (a list per group, kept by `CellSet`), with the data bank at $7E; ~100 sprites in ~40
+  lines.
+- After a card: the ghost palettes, the pool and the font are put back (a copy taken at the stage's start, $7FC000).
+- Not yet: the NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15), Japanese captions; the conductor's CLICK! runs off
+  the right edge (the browser's screen is 320 wide; the ROM shows x 32-287).
+
+## 10. Sound
+
+To do: an SPC700 driver of our own and the browser's music.js / chip.js converted (the title and story tunes of
+PR 6610).
+
+## 11. Known differences
+
+- The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
+  mist, swan boats …) are not drawn yet.
+- Lossy BG3 tile merging softens the sky on stages 10, 12, 16.
+
+## 12. To do
+
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, tally, game over, bosses, ARCADE mode,
+story, title, ending, tutorial, bonus stage, name entry, SRAM, sound, the site's player (arcade/retro/, LakeSnes wasm).
