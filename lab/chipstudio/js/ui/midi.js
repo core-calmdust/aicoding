@@ -38,6 +38,9 @@ class Midi {
     if (st === 0x90 && d[2] > 0) this.noteOn(d[1], d[2]);
     else if (st === 0x80 || (st === 0x90 && d[2] === 0)) this.noteOff(d[1]);
     else if (st === 0xB0 && (d[1] === 123 || d[1] === 120)) this.allOff();
+    // controllers and the bend wheel: written into the picked channel's lines while automation is recorded (autorec.js)
+    else if (st === 0xB0 && this.app.autoRec) this.app.autoRec.cc(d[1], d[2]);
+    else if (st === 0xE0 && this.app.autoRec) this.app.autoRec.bend((d[2] << 7) | d[1]);
   }
   // the pitch a key plays on this channel: noise rows are 0-15, DPCM rows the samples
   pitch(k) { const kind = this.app.chan().kind; if (kind === 'noise') return Math.max(0, Math.min(15, k - 48)); if (kind === 'dpcm') return Math.max(0, Math.min(this.app.P.samples.length - 1, k - 36)); return k; }
