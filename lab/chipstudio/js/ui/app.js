@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2', Paula: '#ff9e6b' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -591,7 +591,7 @@ class App {
     {
       o.onchange = () => { this.trk.oct = +o.value; this.trk.keep(); o.blur(); }; st.onchange = () => { this.trk.step = +st.value; this.trk.keep(); st.blur(); };
     }
-    o.value = this.trk.oct; st.value = this.trk.step; $('#trkHelp').title = T('trkHelp') + (CS.HW[CS.hwOf(this.P)].stereo ? ' ' + T('trkPan') : '');
+    o.value = this.trk.oct; st.value = this.trk.step; $('#trkHelp').title = T('trkHelp') + (CS.hwPans(CS.hwOf(this.P)) ? ' ' + T('trkPan') : '');
   }
   /* ---------- the header ---------- */
   header() {
@@ -848,6 +848,15 @@ class App {
           const eb = h('button', 'nch echo' + (CS.echoOf(song).on ? ' on' : ''), 'ECHO'); eb.title = T('spcEchoSetH'); eb.onclick = e => { e.stopPropagation(); this.echoDialog(); };
           hd.append(ram, eb);
         }
+        if (cp === 'Paula' && on) {   // Paula: the chip RAM the samples take (512 KB), the stereo separation, the song's LED filter
+          const kb = CS.amigaRam(P) / 1024, ram = h('em', 'ram' + (kb * 1024 > CS.AMIGA_CHIP ? ' warn' : ''), kb.toFixed(0) + 'K'); ram.title = T('amgRam', { kb: kb.toFixed(1) }) + '\n' + T('amgRamH');
+          const ns = h('select', 'nch sep'); ns.title = T('amgSepH'); for (const v of [100, 75, 50, 0]) { const o = h('option', '', v + '%'); o.value = String(v); ns.append(o); }
+          ns.value = String(CS.paulaSep(u.chips)); ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { u.chips.Paula = ns.value === '100' ? true : ns.value; }); this.sendChips(); };
+          const lb = h('button', 'nch echo' + (song.led ? ' on' : ''), 'LED'); lb.title = T('amgLedH'); lb.setAttribute('aria-pressed', !!song.led);
+          lb.onclick = e => { e.stopPropagation(); this.begin(); if (song.led) delete song.led; else song.led = 1; this.commit(); this.refreshTracks(); };
+          if (kb * 1024 > CS.AMIGA_CHIP) hd.append(ram); hd.append(ns, lb);   // (the RAM only once it is over: the header is narrow; the sample list always shows it)
+        }
         if (cp === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
           const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
           ns.value = CS.opllRhythm(u.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
@@ -970,6 +979,11 @@ class App {
       const y = Bk.__x, rate = Bk.sr * f / (440 * Math.pow(2, (Bk.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), lp = Bk.loopB * 16, len = y.length - lp;
       if (at >= y.length && Bk.loopB < 0) return null;
       for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (Bk.loopB < 0) { out[x] = 0; continue; } i = lp + (i - y.length) % Math.max(1, len); } out[x] = y[i] / 32768 * lvl; }
+    } else if (kind === 'paula') {   // Paula: its 8-bit sample where the note has got to, at the note's rate
+      const e = CS.pcmOf(this.P)[s[6]], Pd = e && CS.paulaOf ? CS.paulaOf(e) : null; if (!Pd || !f) return null;
+      const y = Pd.d, rate = Pd.sr * f / (440 * Math.pow(2, (Pd.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), ls = Pd.ls, len = Pd.len - ls;
+      if (at >= Pd.len && ls < 0) return null;
+      for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= Pd.len) { if (ls < 0) { out[x] = 0; continue; } i = ls + (i - Pd.len) % Math.max(1, len); } out[x] = y[i] / 128 * lvl; }
     } else if (kind === 'dpcm' && CS.isPcmCh(CS.chan(this.oscCh))) {   // a PCM sample: its stretch now playing
       const e = CS.pcmOf(this.P)[s[6]]; if (!e) return null; const y = CS.pcmFloat(e), sr = e.sr || 22050, n = sr * T, at = Math.floor(s[7] * sr * T);
       if (at >= y.length && !(e.loop >= 0)) return null;

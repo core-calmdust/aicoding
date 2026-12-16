@@ -16,7 +16,7 @@ const BIT = { U: 1, D: 2, L: 4, R: 8, J: 0x10, F: 0x40 };
 const enc = s => { const o = []; for (const x of s.split(';').map(t => t.trim()).filter(Boolean)) { const [n, b = '-'] = x.split(/\s+/); let k = 0; for (const ch of b) if (ch !== '-') k |= BIT[ch]; for (let l = +n; l > 0; l -= 255) o.push(Math.min(255, l), k); } o.push(0, 0); return o; };
 const lessons = () => { const L = []; let cur; for (const ln of fs.readFileSync(path.join(__dirname, '../data/howto.txt'), 'utf8').split('\n')) { const t = ln.replace(/#.*/, '').trim(); if (!t) continue; const m = /^lesson\s+(\d+)$/.exec(t); if (m) { cur = L[+m[1] - 1] = []; continue; } cur.push(t); } return L.map(a => a.join(';')); };
 async function run(les, plan, shots) {
-  const M = await NG.create(fs.readFileSync(ROOT + '/arcade/retro/ng/ngcore.wasm'), new Uint8Array(fs.readFileSync(ROOT + '/arcade/retro/ng/nullbios-aes.zip')), new Uint8Array(fs.readFileSync(rom)));
+  const M = await NG.create(fs.readFileSync(ROOT + '/arcade/retro/ng/ngcore.wasm'), new Uint8Array(fs.readFileSync(ROOT + '/arcade/retro/ng/calmbios-aes.zip')), new Uint8Array(fs.readFileSync(rom)));
   const r = () => M.ram(), s32 = a => { const m = r(); return m[a] << 24 | m[a + 1] << 16 | m[a + 2] << 8 | m[a + 3]; };
   const st = () => ({ mode: r()[SA], ti: r()[SA + 2980], ok: r()[SA + 2981], x: (s32(SA + 84) / 256).toFixed(1), y: (s32(SA + 88) / 256).toFixed(1), got: [...r().slice(SA + 28, SA + 40)].filter(Boolean).length, ht: r()[HT] });
   const snap = '/tmp/howto-snap' + les + '.bin';

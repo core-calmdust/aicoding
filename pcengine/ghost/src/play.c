@@ -44,6 +44,7 @@ static void step_fx(void) {
   }
   for (Pop *p = pops; p < pops + MAXPOP; p++) { if (!p->t) continue; if (--p->t > 25) p->y -= V(0.4); }
   if (S.shake) S.shake--;
+  { extern u8 dim_lv; if (S.flash) S.flash--; if (S.flash || (dim_lv & 0x80)) far(26, flash_step); }   /* (the flash: flash.c) */
 }
 
 /* ---------------- the stage ---------------- */
@@ -160,7 +161,7 @@ static void step_play(void) {
   }
   beam_on = on;
   /* the boss (boss.c) */
-  if (!BS.k && (LV(LH_BOSS) == BK_RING || LV(LH_BOSS) == BK_CLOCK)) {
+  if (!BS.k && (LV(LH_BOSS) == BK_RING || LV(LH_BOSS) == BK_CLOCK || LV(LH_BOSS) == BK_STORM)) {
     s16 d = PX(C.x) - (s16)LV(LH_BOSSX);
     if (d >= 0) far(B_BOSS, boss_begin);
     else if (d >= -240) far(B_BOSSV, boss_prep);   /* (his pictures into VRAM ahead of him, a few blocks a frame) */

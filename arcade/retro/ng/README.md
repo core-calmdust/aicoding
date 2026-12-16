@@ -1,7 +1,7 @@
-# ngcore (NEOGEO AES core) and nullbios
+# ngcore (NEOGEO AES core) and the CALMDUST BIOS
 
-No SNK BIOS or any other file that may not be redistributed is used or needed: the console boots the open-source
-nullbios, and the only cartridge is our own (`neogeo/mochi/pettantan.neo`).
+No SNK BIOS or any other file that may not be redistributed is used or needed: the console boots our own small
+BIOS, and the cartridges are our own (`neogeo/mochi/pettantan.neo`, `neogeo/ghost/ghosttrain.neo`).
 
 ## `ngcore.wasm`
 
@@ -27,13 +27,11 @@ Licences of what is inside (texts in `licenses/`):
 | miniz | MIT | `miniz.txt` |
 | Speex resampler | BSD-3-Clause | `speex.txt` |
 
-## `nullbios-aes.zip`
+## `calmbios-aes.zip`
 
-nullbios, the open-source replacement BIOS of [ngdevkit](https://github.com/dciabrin/ngdevkit) (Damien Ciabrini,
-LGPL-3.0, texts in `licenses/ngdevkit-*.txt`), built unchanged from commit
-`6962480b4aaab53c85235a383ff6ab8d59330bc1`. `sh neogeo/mochi/tools/ngdk.sh` fetches that commit and builds it with
-Ubuntu's `gcc-m68k-linux-gnu` and `sdcc`; this file is its `nullbios/rom/aes.zip` (same bytes, sha1 `f50011a9…`).
-The source is at the commit above.
-
-The game links ngdevkit's C runtime (crt0, link script, `libngdevkit`, LGPL-3.0) from the same commit; the whole game
-is public source with its build script (`neogeo/mochi/build.sh`), so it can be relinked against a changed runtime.
+The CALMDUST BIOS, written for this site (`neogeo/common/bios/`: `bios.S`, `sh build.sh` makes this file): a 128 KB
+system ROM (`neo-epo.bin`, `neo-po.bin`) that sets the console up, hands the vectors to the cartridge and enters its
+USER routine (request 0, then 2), with the fixed entry points a cartridge jumps to; and `000-lo.lo`, the sprites'
+vertical-shrink line table, made by `mkbios.py` from the rule the console's L0 ROM follows. No logo, menus, card
+manager or coin handling: the games do those themselves. The cartridges' start-up and link script are ours too
+(`neogeo/common/crt0.S`, `cart.ld`).

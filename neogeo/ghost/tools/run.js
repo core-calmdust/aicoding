@@ -1,4 +1,4 @@
-// GHOST TRAIN (NEOGEO): run the cartridge in the site's own core (arcade/retro/ng/ngcore.wasm + nullbios) under node.
+// GHOST TRAIN (NEOGEO): run the cartridge in the site's own core (arcade/retro/ng/ngcore.wasm + the CALMDUST BIOS) under node.
 //   node tools/run.js [rom] [frames] [--png out.png] [--png-every N dir] [--wav out.wav] [--plan plan.txt]
 // plan lines: "<frame> <buttons>" with buttons from u d l r a b c x st (held from that frame until the next line)
 const fs = require('fs'), path = require('path');
@@ -10,7 +10,7 @@ async function main() {
   const pos = a.filter((s, i) => !s.startsWith('--') && !(a[i - 1] || '').startsWith('--'));
   const rom = new Uint8Array(fs.readFileSync(pos[0] || path.join(__dirname, '../ghosttrain.neo')));
   const frames = +(pos[1] || 300);
-  const M = await NG.create(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/ngcore.wasm')), new Uint8Array(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/nullbios-aes.zip'))), rom);
+  const M = await NG.create(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/ngcore.wasm')), new Uint8Array(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/calmbios-aes.zip'))), rom);
   const plan = []; const pf = flag('--plan'); if (pf) for (const l of fs.readFileSync(pf[0], 'utf8').split('\n')) { const m = l.trim().split(/\s+/); if (m[0] && !isNaN(+m[0])) plan.push([+m[0], m.slice(1).reduce((s, k) => s | (NG.BTN[k] || 0), 0)]); }
   const every = flag('--png-every', 2); if (every) fs.mkdirSync(every[1], { recursive: true });
   const wav = flag('--wav'); const aud = [];

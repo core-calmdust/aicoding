@@ -26,7 +26,13 @@ FLASH = {'ring': '567'}             # (the face's colours: drawMidnight's fc, fh
 # (KING CUCKOO's flash: drawCuckoo's fl draws the house white, 'E' where it is dark: every colour but '1' as '7')
 FLASHALL = {'clock': ('7', 'E')}
 # (KING CUCKOO: his bob's five looks and the two left quarters of its glow, blocks of his own, bossv.c / clock.c)
-EXTRA = {'clock': ['ckglowt', 'ckglowb', 'ckbobl', 'ckboblh', 'ckbobd', 'ckwt']}
+EXTRA = {'clock': ['ckglowt', 'ckglowb', 'ckbobl', 'ckboblh', 'ckbobd', 'ckwt'],
+         'storm': ['sthrtm0', 'stcol01', 'stcol23']}   # (THUNDERHEAD: the heart's slot, the strikes' columns: two strengths a block)
+# (blocks streamed into an extra one's VRAM while he fights, not kept: THUNDERHEAD's heart, its 8 turns lit, lit, white;
+#  BQ_<name> its block's number)
+STREAM = {'storm': ['sthrt%s%d' % (c, p) for c in 'mlw' for p in range(8)]}
+# (THUNDERHEAD's flash: drawThunder's fl turns the cloud's colours lighter, its charge's '3' '4' and the teeth '5' '6')
+FLASHMAP = {'storm': {'3': '5', '4': '6', '5': '7', '6': '7'}}
 SH = json.load(open(B + '/art/shots.json'))
 HUD = '1237mpxl8Chs9n0'             # (the words' palette, SPAL_TEXT: tools/defs.js HUD order, entries 1..)
 
@@ -117,7 +123,7 @@ for bi, (k, Bd) in enumerate(J.items()):
         uses.append((nm, pp))
     # (its extra blocks: after the poses')
     xb0 = len(blocks)
-    for nm in EXTRA.get(k, []):
+    for nm in EXTRA.get(k, []) + STREAM.get(k, []):
         rows = SH[nm]; e = np.full((32, 32), -1, np.int32)
         for y, r in enumerate(rows):
             for x, c in enumerate(r):
@@ -148,6 +154,7 @@ for bi, (k, Bd) in enumerate(J.items()):
                 for c, e in lut[p].items():
                     if fl and k in FLASHALL: c = key9(FLASHALL[k][1] if c == key9('1') else FLASHALL[k][0])
                     elif fl and c in fk: c = key9('l')
+                    elif fl and k in FLASHMAP: c = {key9(a): key9(b) for a, b in FLASHMAP[k].items()}.get(c, c)
                     ws[e] = vce((c >> 6, (c >> 3) & 7, c & 7))
             o += np.array(ws, '<u2').tobytes()
         return o
@@ -189,10 +196,12 @@ for bi, (k, Bd) in enumerate(J.items()):
     assert bar_o + 2048 <= 8192, 'a boss\'s tables and bar past its first 8 KB (bossv.c reads them through one bank)'
     assert len(blocks) < 255, 'a boss with 255 blocks or more (bossv.c keeps them as u8)'
     open(f'{B}/boss_{k}.bin', 'wb').write(out)
-    arts.append((0, palf_o, slots_o, parts_o, poses_o, xpal_o, bar_o, blk_o, cid_o, len(sl), len(pals), len(blocks) - xb0, xb0))
+    arts.append((0, palf_o, slots_o, parts_o, poses_o, xpal_o, bar_o, blk_o, cid_o, len(sl), len(pals), len(EXTRA.get(k, [])), xb0))
     hdr.append(f'#define BOSS_{k.upper()} {bi}')
     for j, (nm, _) in enumerate(uses): hdr.append(f'#define BP_{k.upper()}_{nm.upper()} {j}')
     for j, nm in enumerate(EXTRA.get(k, [])): hdr.append(f'#define BX_{nm.upper()} {j}')
+    hdr.append(f'#define BOSS_{k.upper()}_NSLOT {len(sl)}\n#define BOSS_{k.upper()}_BLK {blk_o}\n#define BOSS_{k.upper()}_XPAL {{' + ','.join(str(c) for c in ch[xb0:]) + '}   /* (its extra and streamed blocks\' palettes, for a bank of its own) */')
+    if k in STREAM: hdr.append(f'#define BQ_{STREAM[k][0].upper()} {xb0 + len(EXTRA[k])}   /* (its streamed blocks from here, in STREAM order) */')
     print(k, 'poses', len(uses), 'slots', len(sl), 'blocks', len(blocks), 'cells', len(cidx), 'palettes', len(pals),  'KB', len(out) // 1024)
 hdr.append('static const BossArt BART[] BOSS_TAB = {' + ', '.join('{' + ','.join(map(str, a)) + '}' for a in arts) + '};')
 hdr.append('#define BOSS_MAXSLOT %d' % max(a[8] for a in arts))

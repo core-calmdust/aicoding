@@ -31,7 +31,7 @@ static unsigned in_dip(void) { return 0xff; }
 EXPORT uint8_t *ng_alloc(size_t n) { return malloc(n); }
 EXPORT void ng_free(void *p) { free(p); }
 
-/* bios: a zip with neo-epo.bin, 000-lo.lo, sfix.sfix, sm1.sm1 (nullbios). rom: a .neo file. */
+/* bios: a zip with neo-epo.bin / neo-po.bin and 000-lo.lo (the CALMDUST BIOS, neogeo/common/bios). rom: a .neo file. */
 EXPORT int ng_load(uint8_t *biosz, size_t bsz, uint8_t *neo, size_t nsz) {
     geo_log_set_callback(nolog);
     geo_rtc_set_callback(NULL);
@@ -60,7 +60,7 @@ EXPORT int ng_load(uint8_t *biosz, size_t bsz, uint8_t *neo, size_t nsz) {
 }
 /* bits (1 = pressed): up 1 down 2 left 4 right 8 A 16 B 32 C 64 D 128 START 256 SELECT 512, and on player 1 the
    cabinet's own (the game's own test mode and coins, こあ2 2026-12-15): COIN 1024 on REG_STATUS_A bit 3 (an MVS's coin
-   slot 3: nullbios watches slots 1 and 2 and resets to the title on a coin there), SERVICE 2048 on bit 2, TEST 4096 on
+   slot 3: a console's own BIOS may act on slots 1 and 2), SERVICE 2048 on bit 2, TEST 4096 on
    REG_SYSTYPE bit 7, as on an MVS board */
 EXPORT void ng_set_input(int p, unsigned m) {
     pad[p & 1] = ~m & 0xff;

@@ -3,8 +3,8 @@
 // beamPix) in the page that tools/page.js opens, read back as RGBA and turned into NEOGEO sprite frames.
 // See-through light (glows, mist, the beam) has no hardware blending on the NEOGEO. It is not forced in as a dither
 // (こあ 2026-12-16「無理に半透明を入れなくて良いです」): what is nearly opaque stays opaque, the rest is left out; the
-// beam keeps its bright core every frame and its body every other frame (beamSolid, beamBody; 「ライトの表現だけは
-// いい感じに」).
+// beam alone is see-through as an ordered dither, as in the first take (こあ 2026-12-16「トレインのライトは最初の半透明
+// アプローチの方が良いかも（ライトだけ」: the flicker of its body every other frame went back out).
 //   const A = require('./ngact.js'); const frames = await A.capture(p);   // [{ name, w, h, ox, oy, d (RGBA), mode }]
 'use strict';
 
@@ -452,7 +452,6 @@ function pageCaptures(which) {
       const bf = G.beamPix.call(o, 160, 120, a, len, h, 0.96, bat < 25, false, 240);
       const x0 = bf.x - 160, y0 = bf.y - 120;
       cap(`beam_${b * 27 + q}`, bf.w || 1, bf.h || 1, x0, y0, g => { g.drawImage(o._bc[0], bf.x, bf.y, bf.w, bf.h, x0, y0, bf.w, bf.h); });
-      cap(`beamb_${b * 27 + q}`, bf.w || 1, bf.h || 1, x0, y0, g => { g.drawImage(o._bc[0], bf.x, bf.y, bf.w, bf.h, x0, y0, bf.w, bf.h); });
     }
   }
   return out;
@@ -464,15 +463,13 @@ const SOLID = 176;
 function solidAlpha(d, w, h) {
   for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= SOLID ? 255 : 0;
 }
-// the beam: its bright core (the browser's opacity 128 up), shown every frame; its body is beamBody
-function beamSolid(d, w, h) {
-  for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= 128 ? 255 : 0;
-}
-// the beam's body (こあ 2026-12-16「ライトの表現だけはいい感じに」): the cone between its core and its faint end, solid,
-// shown every other frame (draw.c draw_beam) — the NEOGEO's own see-through, half the light over the stage under it
-const BODY_LO = 48;
-function beamBody(d, w, h) {
-  for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= BODY_LO && d[o] < 128 ? 255 : 0;
+// the beam: its see-through pixels become an ordered dither of opaque ones (the first take's)
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function ditherAlpha(d, w, h) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 4, a = d[o + 3];
+    d[o + 3] = a >= 250 ? 255 : a > (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) * 16 ? 255 : 0;
+  }
 }
 // the beam's colours (256 steps from pale yellow to white, beamPix) onto one ramp of 15, so that every beam tile shares one
 // palette: the nearest of 15 colours spaced along the ramp's own path
@@ -520,8 +517,7 @@ async function capture(p, which) {
   for (const f of r) { const d = Buffer.from(f.d, 'base64'), k = group(f.name); let m = gmax[k] || 0; for (let o = 3; o < d.length; o += 4) if (d[o] > m) m = d[o]; gmax[k] = m; }
   return r.map(f => {
     const d = Buffer.from(f.d, 'base64'), k = group(f.name);
-    if (f.name.startsWith('beam_')) { rampBeam(d); beamSolid(d, f.w, f.h); }
-    else if (f.name.startsWith('beamb_')) { rampBeam(d); beamBody(d, f.w, f.h); }
+    if (f.name.startsWith('beam_')) { rampBeam(d); ditherAlpha(d, f.w, f.h); }
     else if (k === 'th_wc') warnCol(d, f.w, f.h, +f.name.slice(6) >> 1);
     else if (SPARKS.test(f.name)) {   /* (each frame by its own strongest; the faint last frames of a fade left out) */
       let m = 0; for (let o = 3; o < d.length; o += 4) if (d[o] > m) m = d[o];

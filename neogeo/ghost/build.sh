@@ -1,13 +1,12 @@
 #!/bin/sh
-# GHOST TRAIN (NEOGEO) — build the cartridge. Needs gcc-m68k-linux-gnu, sdcc, python3, node, git, autoconf (apt).
+# GHOST TRAIN (NEOGEO) — build the cartridge. Needs gcc-m68k-linux-gnu, sdcc, python3, node (apt).
 #   node tools/gtstages.js && node tools/ngart.js     (the courses and the art: data/*.c, build/c.bin, build/s.bin)
 #   sh neogeo/ghost/build.sh                            -> neogeo/ghost/ghosttrain.neo
 set -e
 cd "$(dirname "$0")"
-NGDK=$(sh ../mochi/tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
-CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B -I$NGDK/include"
+CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B"
 for v in SONGTEST SFXTEST GOALTEST NOANIM NOLAY PROF PERF NOMEMO NOSND STAGETEST BOSSTEST AUTOJUMP NODIE DEBUG HUDOFF CALIB MANORDOOR SCRTEST NOBOOT; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 if [ -f tools/ngmusic.js ] && [ -z "$NOSND" ]; then
   node tools/ngmusic.js
@@ -34,6 +33,8 @@ else
   CFLAGS="$CFLAGS -DNOSND=1"
 fi
 OBJS="$B/lib68k.o $B/spra.o"
+# the start-up and the link: ours (neogeo/common: the vectors, the header, USER, the V-blank; cart.ld)
+$CC -m68000 -x assembler-with-cpp -DNG_NGH=0x0452 '-DNG_NAME="GHOST TRAIN     "' -c ../common/crt0.S -o $B/crt0.o
 $CC -m68000 -c src/spra.s -o $B/spra.o
 $CC -m68000 -c src/lib68k.s -o $B/lib68k.o
 if [ -n "$PROF" ]; then $CC -m68000 -c src/prof.s -o $B/prof.o; OBJS="$OBJS $B/prof.o"; fi
@@ -45,8 +46,7 @@ $CC $CFLAGS -iquote src -iquote data -c data/bank1/scrfront.c -o $B/scrfront.o
 printf 'SECTIONS { . = 0x200000; .rodata : { *(.rodata .rodata.* .data .data.*) } /DISCARD/ : { *(.comment) *(.note*) *(.text*) *(.bss*) } }\n' > $B/bank1.ld
 $CC -m68000 -nostdlib -T $B/bank1.ld $B/scrfront.o -o $B/bank1.elf
 m68k-linux-gnu-objcopy -O binary -j .rodata $B/bank1.elf $B/bank1.bin
-R=$NGDK/runtime
-$CC -m68000 -nostdlib -Wl,--just-symbols=$B/bank1.elf -T $R/ngdevkit.ld -L$R $R/ngdevkit-crt0.o $R/ngdevkit-crti.o $OBJS $R/ngdevkit-crtn.o -lngdevkit \
+$CC -m68000 -nostdlib -Wl,--just-symbols=$B/bank1.elf -T ../common/cart.ld $B/crt0.o $OBJS \
   -o $B/rom.elf -Wl,-Map=$B/rom.map -Wl,--build-id=none -Wl,-z,noexecstack
 m68k-linux-gnu-objcopy -O binary -S -R .comment $B/rom.elf $B/p.bin
 # the program sees the second P ROM at 0x200000 (data/*__bank.c: the pictures' tables): P1 (1 MB) then P2

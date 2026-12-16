@@ -48,6 +48,31 @@ async function open() {
         ["const ma = f / (chime ? 3 : 12)", (m) => '} ' + m],
         ["line(g, dx0, dy0, dx0 + Math.cos(ma) * 9, dy0 + Math.sin(ma) * 9, '1');", (m) => 'if (!O.mhand) ' + m],
         ["line(g, dx0, dy0, dx0 + Math.cos(ha) * 6, dy0 + Math.sin(ha) * 6, '1', 2); R(g, dx0, dy0, 1, 1, 'n');", (m) => 'if (!O.hhand) { ' + m + ' }']];
+      // (THUNDERHEAD's parts, the same way: O.rain, O.body (the cloud and its face drawn to a canvas of nowhere, but for the mouth's glow), O.mglow, O.flick,
+      //  O.hglow, O.hdisc, O.rays, and a strike's O.col, O.outl, O.num, O.crk, O.dots, O.ring, O.mark, O.hint)
+      const TH = [['drawThunder(g, x, y, B, fl) {', (m) => m + ' const O = window.GhostOff || {};'],
+        ["fill(g, '3'); for (let i = 0; i < 40; i++)", () => "if (!O.rain) for (let i = 0, _f = fill(g, '3'); i < 40; i++)"],
+        ['const puffs = [', (m) => 'const g0 = g; if (O.body) g = document.createElement(\'canvas\').getContext(\'2d\'); ' + m],
+        ['if (ch && (f % 23 < 3 || f % 37 < 2))', () => 'if (!O.flick && ch && (f % 23 < 3 || f % 37 < 2))'],
+        ["if (ch) { glow(g, x, my + 5, 14, 'n', 0.55 + 0.15 * Math.sin(f / 3)); haze(g, x, my + 5, 18, 5, 'l', 0.6); }",
+          () => "if (ch && !O.mglow) { const gm = O.body ? g0 : g; glow(gm, x, my + 5, 14, 'n', 0.55 + 0.15 * Math.sin(f / 3)); haze(gm, x, my + 5, 18, 5, 'l', 0.6); }"],
+        ['// the heart in a rent of the cloud while it charges', (m) => 'g = g0; ' + m],
+        ["glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5);", (m) => 'if (!O.hglow) ' + m],
+        ["disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7');", (m) => 'if (!O.hdisc) { ' + m + ' }'],
+        ['for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57;', (m) => 'if (!O.rays) ' + m],
+        ["if (hgt > 0) { g.fillStyle = rgba('p', a0);", (m) => m.replace('if (hgt > 0)', 'if (!O.col && hgt > 0)')],
+        ['if (on || u < 0.7) { g.globalAlpha = 0.85; dash(', (m) => m.replace('if (on || u < 0.7)', 'if (!O.outl && (on || u < 0.7))')],
+        ['D.text(String(n), sx, sy - 34,', (m) => 'if (!O.num) ' + m],
+        ["if (u > 0.45) { fill(g, u > 0.75 && on ? 'l' : 'n');", (m) => m.replace('if (u > 0.45)', 'if (!O.crk && u > 0.45)')],
+        ['for (let yy = y + 44; yy < sy - 6; yy += 6) {', (m) => 'if (!O.dots) ' + m],
+        ['const rr = 12 - Math.round(u * 4); for (let i = 0; i < 12; i++)', (m) => m.replace('; for', '; if (!O.ring) for')],
+        ["R(g, sx - 1, sy - 22, 3, 12, on ? 'l' : 'n'); R(g, sx - 1, sy - 8, 3, 3, on ? 'l' : 'n');", (m) => 'if (!O.mark) { ' + m + ' }'],
+        ["if (B.cyc < 2) { D.text('", (m) => m.replace('if (B.cyc < 2)', 'if (!O.hint && B.cyc < 2)')]];
+      { const a = s2.indexOf('drawThunder(g, x, y, B, fl) {'), b = s2.indexOf('pineCone(g, x, y) {', a);
+        if (a < 0 || b < 0) throw new Error('game.js: drawThunder not found');
+        let f = s2.slice(a, b);
+        for (const [k, to] of TH) { if (f.split(k).length !== 2) throw new Error('game.js drawThunder changed: ' + k); f = f.replace(k, to); }
+        s2 = s2.slice(0, a) + f + s2.slice(b); }
       { const a = s2.indexOf('drawCuckoo(g, x, y, B, fl) {'), b = s2.indexOf('ringOpen(B)', a);
         if (a < 0 || b < 0) throw new Error('game.js: drawCuckoo not found');
         let f = s2.slice(a, b);

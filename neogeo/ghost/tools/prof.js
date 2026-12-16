@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '../../..');
   const syms = cp.execSync(`m68k-linux-gnu-nm -n ${__dirname}/../build/rom.elf`).toString().split('\n').map(l => l.split(' ')).filter(a => a.length === 3 && /[tTbBdD]/.test(a[1])).map(a => [parseInt(a[0], 16), a[2], a[1]]);
   const ph = syms.find(s => s[1] === 'prof_h')[0];
   const code = syms.filter(s => /[tT]/.test(s[2]));
-  const M = await NG.create(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/ngcore.wasm')), new Uint8Array(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/nullbios-aes.zip'))), new Uint8Array(fs.readFileSync(path.join(__dirname, '../ghosttrain.neo'))));
+  const M = await NG.create(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/ngcore.wasm')), new Uint8Array(fs.readFileSync(path.join(ROOT, 'arcade/retro/ng/calmbios-aes.zip'))), new Uint8Array(fs.readFileSync(path.join(__dirname, '../ghosttrain.neo'))));
   const plan = []; for (const l of fs.readFileSync(planf, 'utf8').split('\n')) { const m = l.trim().split(/\s+/); if (m[0] && !isNaN(+m[0])) plan.push([+m[0], m.slice(1).reduce((s, k) => s | (NG.BTN[k] || 0), 0)]); }
   let pi = 0, btn = 0, base = null;
   const read = () => { const r = M.ram(), o = ph - 0x100000, h = new Uint32Array(1024); for (let i = 0; i < 1024; i++) h[i] = r[o + i * 2] << 8 | r[o + i * 2 + 1]; return h; };
