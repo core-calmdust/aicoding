@@ -173,6 +173,22 @@ const ART = {
     <path d="M184 86 C192 86 194 76 190 70" stroke="#4a4237" stroke-width="2" fill="none"/>
     <rect x="180" y="58" width="16" height="14" rx="3" fill="#2a2620"/><rect x="186" y="40" width="4" height="20" rx="2" fill="#8e95a0"/><circle cx="188" cy="39" r="4.4" fill="#2a2620"/><circle cx="183" cy="60" r="2" fill="#d9483b"/>
     <rect x="4" y="22" width="40" height="18" rx="3" fill="#3a3f48"/><rect x="9" y="26" width="30" height="9" rx="2" fill="#14171c"/><circle cx="17" cy="30.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="31" cy="30.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/>`),
+  // a rounded grey console with a cartridge in its top slot and two slide switches, and a rounded pad with four buttons in a diamond
+  sfc: S(`
+    <path d="M18 64 Q18 54 30 54 H132 Q144 54 144 64 V94 Q144 102 134 102 H28 Q18 102 18 94Z" fill="#c9cbd0"/>
+    <path d="M18 86 H144 V94 Q144 102 134 102 H28 Q18 102 18 94Z" fill="#a7aab1"/>
+    <rect x="44" y="50" width="70" height="14" rx="5" fill="#b3b6bd"/><rect x="50" y="55" width="58" height="4" rx="2" fill="#7e828b"/>
+    <rect x="52" y="20" width="54" height="36" rx="4" fill="#8e929b"/><rect x="52" y="20" width="54" height="5" rx="3" fill="#a5a9b1"/>
+    <rect x="58" y="27" width="42" height="22" rx="2" fill="currentColor"/>
+    <rect x="62" y="31" width="34" height="3" fill="#fff" opacity=".8"/><rect x="62" y="37" width="22" height="3" fill="#fff" opacity=".55"/><rect x="62" y="43" width="28" height="3" fill="#fff" opacity=".4"/>
+    <rect x="26" y="70" width="16" height="6" rx="3" fill="#8e929b"/><rect x="27" y="71" width="7" height="4" rx="2" fill="#5d6169"/>
+    <rect x="120" y="70" width="16" height="6" rx="3" fill="#8e929b"/><rect x="128" y="71" width="7" height="4" rx="2" fill="#5d6169"/>
+    <circle cx="34" cy="92" r="2.2" fill="currentColor"/><g fill="#8e929b"><rect x="60" y="90" width="14" height="4" rx="2"/><rect x="88" y="90" width="14" height="4" rx="2"/></g>
+    <path d="M144 88 C152 88 150 96 156 96" stroke="#a7aab1" stroke-width="2" fill="none"/>
+    <path d="M154 88 Q154 80 164 80 H184 Q196 80 196 92 Q196 106 184 106 H166 Q154 106 154 96Z" fill="#c9cbd0"/>
+    <rect x="160" y="79" width="10" height="3" rx="1.5" fill="#a7aab1"/><rect x="180" y="79" width="10" height="3" rx="1.5" fill="#a7aab1"/>
+    <path d="M159 91h3.2v-3.2h3.2v3.2h3.2v3.2h-3.2v3.2h-3.2v-3.2h-3.2z" fill="#5d6169"/>
+    <circle cx="186" cy="86.5" r="2.4" fill="currentColor"/><circle cx="191" cy="92" r="2.4" fill="currentColor" opacity=".85"/><circle cx="181" cy="92" r="2.4" fill="currentColor" opacity=".7"/><circle cx="186" cy="97.5" r="2.4" fill="currentColor" opacity=".55"/>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -204,6 +220,8 @@ const WAVE = {
   x68k: { f: x => Math.sin(2 * Math.PI * x + 1.2 * Math.sin(2 * Math.PI * x) + 0.5 * Math.sin(4 * Math.PI * x)) * 0.92, q: 0, steps: 64 },
   // the C64: a pulse through the resonant low pass (the ring at each edge)
   c64: { f: x => { const e = x < 0.5 ? x : x - 0.5, s = x < 0.5 ? 1 : -1; return (s * (1 - Math.exp(-e * 14)) * 0.75 + s * 0.35 * Math.exp(-e * 9) * Math.cos(2 * Math.PI * 5 * e)) * 0.95; }, q: 0, steps: 64 },
+  // the SFC: a sampled tone through the chip's soft interpolation, the echo's faint copy behind it
+  sfc: { f: x => (Math.sin(2 * Math.PI * x) * 0.7 + Math.sin(4 * Math.PI * x + 0.6) * 0.22 + Math.sin(6 * Math.PI * x + 1.1) * 0.08) * 0.95, q: 0, steps: 48 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -221,8 +239,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

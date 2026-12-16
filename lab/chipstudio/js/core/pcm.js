@@ -97,7 +97,9 @@ CS.pcmFloat = function (e) {
   const key = e.kit ? 'kit:' + e.kit + ':' + (e.sr || KIT_SR) : e.d ? 'd:' + e.d.length + ':' + e.d.slice(0, 64) + e.d.slice(-64) : '';
   if (cache.has(key)) return cache.get(key);
   let o;
-  if (e.kit && KIT[e.kit]) { const K = KIT[e.kit]; o = K.make(e.sr || KIT_SR, rng(0x5EED + CS.PCM_KIT.indexOf(e.kit) * 7919)); let pk = 0; for (const v of o) pk = Math.max(pk, Math.abs(v)); if (pk > 0) for (let i = 0; i < o.length; i++) o[i] = o[i] / pk * 0.97; }
+  const XK = CS.PCM_XKIT && CS.PCM_XKIT[e.kit];   // (an instrument made by a machine's own file: spc.js's)
+  if (e.kit && XK) o = XK.make();
+  else if (e.kit && KIT[e.kit]) { const K = KIT[e.kit]; o = K.make(e.sr || KIT_SR, rng(0x5EED + CS.PCM_KIT.indexOf(e.kit) * 7919)); let pk = 0; for (const v of o) pk = Math.max(pk, Math.abs(v)); if (pk > 0) for (let i = 0; i < o.length; i++) o[i] = o[i] / pk * 0.97; }
   else if (e.d) { const b = b64dec(e.d), n = b.length >> 1; o = new Float32Array(n); const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let i = 0; i < n; i++) o[i] = dv.getInt16(2 * i, true) / 32768; }
   else o = new Float32Array(0);
   if (cache.size > 64) cache.clear();

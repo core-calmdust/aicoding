@@ -277,5 +277,21 @@ CS.PRESETS = P;
 CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || [].concat(p.hw).some(x => H.includes(x)))); };   // hw: one, or a stack's list
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
 // a preset made an instrument of the project (a copy, with a colour of the list)
-CS.presetInst = (proj, pr) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: CS.clone(pr.layers) });
+CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' ? CS.spcLayers(proj, pr.layers, look) : CS.clone(pr.layers) });
+/* an S-DSP preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or
+   (unless look: only to hear it) put there from the SFC's set (a kit preset: the drums it reaches, in order) */
+CS.spcLayers = (proj, layers, look) => {
+  const Ls = CS.clone(layers), lib = proj.pcm || (look ? [] : (proj.pcm = [])), K = CS.sfcKit ? CS.sfcKit() : [];
+  for (const L of Ls) {
+    const S = L.spc; if (!S) continue; const k = S.smpKit; delete S.smpKit; if (!k) continue;
+    let i = lib.findIndex(e => e.kit === k);
+    if (i < 0 && !look) {
+      if (S.kit) { const at = K.findIndex(e => e.kit === k); for (const e of K.slice(at).filter(e => !(CS.SFC_WAVES || []).includes(e.kit))) if (!lib.some(x => x.kit === e.kit)) lib.push(Object.assign({}, e)); }
+      else { const e = K.find(x => x.kit === k); if (e) lib.push(Object.assign({}, e)); }
+      i = lib.findIndex(e => e.kit === k);
+    }
+    S.smp = Math.max(0, i);
+  }
+  return Ls;
+};
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -70,8 +70,8 @@ class Panel {
         if (st.sort === 'cat' && p.cat !== last) { last = p.cat; list.append(h('h6', '', cn(p.cat))); }
         const row = h('div', 'plr'), nm = h('b', '', ''), tag = h('small', '', cn(p.cat)), play = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'), plus = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
         nm.textContent = p.name; play.title = T('presetPlay'); plus.title = T('presetAdd');
-        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
-        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); A.toast(T('presetAdded', { n: p.name })); };
+        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' ? CS.spcLayers(A.P, p.layers, true) : p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
+        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); if (p.fam === 'brr') A.sendChips(); A.toast(T('presetAdded', { n: p.name })); };
         play.onclick = e => { e.stopPropagation(); hear(); }; plus.onclick = e => { e.stopPropagation(); take(); };
         row.onclick = hear; row.ondblclick = take;
         row.append(nm, tag, play, plus); list.append(row);
@@ -402,6 +402,7 @@ class Panel {
     if (kind === 'fm') return this.fmModule(B, L);
     if (kind === 'fm4') return this.fm4Module(B, L);
     if (kind === 'sid') return this.sidModule(B, L);
+    if (kind === 'brr') return this.spcModule(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
     if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
@@ -551,6 +552,81 @@ class Panel {
     f.append(r4);
     if (!S.flt) f.classList.add('dim');
     return m;
+  }
+  /* the S-DSP voice (spc.js): its sample from the PCM library (a kit: the note picks it; or the chip's noise), the
+     chip's envelope (ADSR, or a fixed GAIN level), the release (the chip's 8 ms, or a GAIN fade), the echo, the pitch
+     modulation from the voice before, the surround (the right side inverted) */
+  spcModule(B, L) {
+    if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
+    const S = L.spc, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
+    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
+    const m = this.mod(B, T('spcSmp'), [lb], T('spcH'));
+    const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
+    lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
+    if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
+    sel.value = Math.min(S.smp, Math.max(0, lib.length - 1)); sel.disabled = !!S.noi || !lib.length; sel.onchange = () => this.app.editProj(() => { S.smp = +sel.value; });
+    r0.append(sel, this.led('KIT', S.kit, v => { S.kit = v ? 1 : 0; if (v) S.noi = 0; }, T('spcKit')), this.led('NOISE', S.noi, v => { S.noi = v ? 1 : 0; if (v) S.kit = 0; }, T('spcNoi')));
+    m.append(r0);
+    const e0 = !S.noi ? lib[S.smp] : null, B0 = e0 && CS.brrOf ? CS.brrOf(e0) : null;
+    if (B0) {
+      const cv = h('canvas', 'spwave'); m.append(cv); requestAnimationFrame(() => this.drawBrr(cv, B0));
+      const top = CS.noteName(Math.min(127, Math.floor(B0.root + 12 * Math.log2(0x3FFF * 32000 / 4096 / B0.sr))));
+      m.append(h('em', 'note spinf', T(S.kit ? 'spcInfoKit' : 'spcInfo', { kb: (B0.bytes / 1024).toFixed(1), sr: (B0.sr / 1000).toFixed(1), root: CS.noteName(Math.round(B0.root)), top })));
+    } else if (S.noi) m.append(h('em', 'note spinf', T('spcNoiInfo')));
+    // the envelope
+    const AT = a => { const r = a * 2 + 1; return r === 31 ? '0ms' : fmtS(64 * CS.SDSP_ENV_RATE[r] / 32000); };
+    const fmtS = t => (t < 0.0995 ? Math.round(t * 1000) + 'ms' : t < 9.95 ? t.toFixed(t < 1 ? 2 : 1) + 's' : Math.round(t) + 's');
+    const expT = (rate, from, to) => { const p = CS.SDSP_ENV_RATE[rate]; if (!p) return Infinity; let e = from, n = 0; while (e > to && n < 5000) { e -= ((e - 1) >> 8) + 1; n++; } return n * p / 32000; };
+    const em = this.mod(B, T('spcEnv'), [this.led('ADSR', S.adsr, v => { S.adsr = v ? 1 : 0; }, T('spcAdsr'))], T('spcEnvH'));
+    const env = h('canvas', 'adsr'); em.append(env); const redraw = () => this.drawSpcEnv(env, S); requestAnimationFrame(redraw);
+    const r1 = h('div', 'krow');
+    if (S.adsr) {
+      r1.append(this.knob({ cls: 'h', label: 'A', title: T('sidA'), min: 0, max: 15, val: S.a, def: 15, fmt: AT, set: v => { S.a = v; redraw(); } }));
+      r1.append(this.knob({ cls: 'h', label: 'D', title: T('sidD'), min: 0, max: 7, val: S.d, def: 7, fmt: v => fmtS(expT(v * 2 + 16, 0x7FF, (S.sl + 1) * 256)), set: v => { S.d = v; redraw(); } }));
+      r1.append(this.knob({ cls: 'h', label: 'SL', title: T('spcSl'), min: 0, max: 7, val: S.sl, def: 7, fmt: v => Math.round((v + 1) / 8 * 100) + '%', set: v => { S.sl = v; redraw(); } }));
+      r1.append(this.knob({ cls: 'h', label: 'SR', title: T('spcSr'), min: 0, max: 31, val: S.sr, def: 0, fmt: v => (v ? fmtS(expT(v, (S.sl + 1) * 256, 16)) : T('spcHold')), set: v => { S.sr = v; redraw(); } }));
+    } else r1.append(this.knob({ cls: 'h', label: 'GAIN', title: T('spcGain'), min: 0, max: 127, val: S.gain, def: 127, fmt: v => Math.round(v / 127 * 100) + '%', set: v => { S.gain = v; redraw(); } }));
+    r1.append(this.knob({ cls: 'h', label: 'REL', title: T('spcRel'), min: 0, max: 31, val: S.rel, def: 0, fmt: v => (v ? fmtS(expT(v, 0x7FF, 16)) : '8ms'), set: v => { S.rel = v; redraw(); } }));
+    em.append(r1);
+    const r2 = h('div', 'krow');
+    r2.append(this.led('ECHO', S.echo, v => { S.echo = v ? 1 : 0; }, T('spcEcho')), this.led('PMOD', S.pmod, v => { S.pmod = v ? 1 : 0; }, T('spcPmod')), this.led('SURR', S.sur, v => { S.sur = v ? 1 : 0; }, T('spcSur')));
+    const eb = h('button', 'tb sm', T('spcEchoSet')); eb.title = T('spcEchoSetH'); eb.onclick = () => this.app.echoDialog(); r2.append(h('span', 'sp'), eb);
+    em.append(r2);
+    return m;
+  }
+  // a sample as the chip holds it (BRR decoded): the whole sound, its loop shaded
+  drawBrr(cv, Bk) {
+    const g = this.fit(cv, () => this.drawBrr(cv, Bk)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const n = Bk.blocks * 16, x = CS.brr.decode(Bk, n), col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
+    if (Bk.loopB >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = Bk.loopB * 16 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    g.strokeStyle = col; g.beginPath();
+    for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1; i++) { const v = x[i] / 32768; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
+    g.stroke();
+  }
+  // the S-DSP's envelope as the chip runs it (its steps and rates), held for a while, then the release
+  drawSpcEnv(cv, S) {
+    const g = this.fit(cv, () => this.drawSpcEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const R = CS.SDSP_ENV_RATE, pts = []; let e = 0, t = 0, mode = 0; const dt = 32;   // (32 samples a point: 1 ms)
+    const run = (until, rel) => {
+      while (t < until) {
+        for (let k = 0; k < dt; k++) {
+          if (rel) { if (S.rel) { const p = R[S.rel]; if ((t + k) % p === 0) e -= ((e - 1) >> 8) + 1; } else e -= 8; }
+          else if (!S.adsr) e = S.gain << 4;
+          else if (mode === 0) { const r = S.a * 2 + 1; if ((t + k) % R[r] === 0) e += r === 31 ? 1024 : 32; if (e >= 0x7E0) { e = Math.min(e, 0x7FF); mode = 1; } }
+          else if (mode === 1) { if ((t + k) % R[S.d * 2 + 16] === 0) e -= ((e - 1) >> 8) + 1; if ((e >> 8) <= S.sl) mode = 2; }
+          else if (S.sr && (t + k) % R[S.sr] === 0) e -= ((e - 1) >> 8) + 1;
+          e = Math.max(0, Math.min(0x7FF, e));
+        }
+        t += dt; pts.push(e);
+      }
+    };
+    const hold = 32000 * Math.min(3, Math.max(0.35, S.adsr ? 64 * (R[S.a * 2 + 1] || 0) / 32000 + 0.5 : 0.4)); run(hold, false); const kx = pts.length; run(hold + 32000 * (S.rel ? 1.6 : 0.05), true);
+    const sx = (W - 8) / pts.length, y = v => H - 4 - (H - 9) * v / 0x7FF;
+    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    g.beginPath(); g.moveTo(4, H - 4); pts.forEach((v, i) => g.lineTo(4 + i * sx, y(v))); g.lineTo(4 + pts.length * sx, H - 4); g.closePath();
+    const gr = g.createLinearGradient(0, 5, 0, H - 4); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(4 + i * sx, y(v)) : g.moveTo(4, y(v)))); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(4 + kx * sx, 5, 1, H - 9);
   }
   // the SID's envelope as a picture: the attack (straight), the decay to the sustain level and the release (both curved)
   drawSidEnv(cv, S) {
@@ -863,7 +939,7 @@ class Panel {
     B.append(acts);
   }
   // the DPCM channel plays samples, not instruments: its panel is the sample list
-  dpcmView() { const on = this.app.chan().kind === 'dpcm'; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
+  dpcmView() { const k = this.app.chan().kind, on = k === 'dpcm' || (k === 'brr' && !!this.smpOpen); if (k !== 'brr') this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();
