@@ -206,6 +206,7 @@ TallyStep:
   jsr DivU8
   cpx #0
   bne @st
+  SFX SFX_TALLY
   jsr TlAdd
 @st: ; the stamp: its slam's tiles, then at rest on the paper
   lda tl_stamp

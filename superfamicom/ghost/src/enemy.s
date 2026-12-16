@@ -766,6 +766,7 @@ EnWait:
   beq @go
   bcs @r
 @go:
+  SFX SFX_BOING
   ; on a rail the cart may ride a higher one: the same height over the cart
   lda c_rail
   cmp #$FFFF
@@ -1049,7 +1050,8 @@ EnMove:
   bcs :+
   clc
   rtl
-: jsr FrameGo
+: SFX SFX_SPIT
+  jsr FrameGo
   clc
   rtl
 @fly:
@@ -1981,6 +1983,12 @@ HzStep:
 : jsr ShellTry
 : plx
   bcs @qf
+  cpx #0                     ; (cogQ: Chip.sfx('toss'); shellQ: Chip.sfx('spit'))
+  bne :+
+  SFX SFX_TOSS
+  bra :++
+: SFX SFX_SPIT
+:
   lda f:hz_q,x
   dec a
   sta f:hz_q,x
@@ -2163,6 +2171,7 @@ HzCog:
   sta f:hz_cap,x
   cmp #6
   bcc @mv
+  SFX SFX_FIZZ
   lda bqy
   sec
   sbc #16
@@ -2304,7 +2313,7 @@ HzShell:
   cmp #40
   beq :+
   rts
-:
+: SFX SFX_THUD
   ; the burst: sparks, and the embers fall from there
   lda #16
   sta t0
@@ -2419,6 +2428,7 @@ HzEmber:
   sta f:hz_cap,x
   cmp #3
   bcc @mv
+  SFX SFX_FIZZ
   lda bqy
   sec
   sbc #8
@@ -2513,11 +2523,13 @@ HzHand:
   lda #7
   jsr HzLit
   bcc @t50
+  jsl SndHit6
   lda f:hz_cap,x
   inc a
   sta f:hz_cap,x
   cmp #8
   bcc @t50
+  SFX SFX_FIZZ
   lda #118
   sta f:hz_t,x
   lda bqy
@@ -2538,6 +2550,7 @@ HzHand:
   lda f:hz_t,x
   cmp #50
   bne @h
+  SFX SFX_THUD
   lda shake
   cmp #3
   bcs :+

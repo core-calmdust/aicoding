@@ -246,10 +246,35 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - Known differences: the torch's beam is left out in the dark (t ≥ 120); the dark is a smooth subtract (the browser
   dithers); the sign moves in 8 px steps; in the busiest frames (t ~175-215) some pictures are a frame late (NMI time).
 
-## 10. Sound
+## 10. Sound (src/spc/driver.spc, src/snd.s, tools/sound.js, tools/spcasm.js, tools/spcrun.c)
 
-To do: an SPC700 driver of our own and the browser's music.js / chip.js converted (the title and story tunes of
-PR 6610).
+The browser's music.js / chip.js (the 2A03-style chip, PR 6610's title and story tunes included) are converted, not
+re-composed. All 14 songs (st1-st5, boss, ending, story, start, clear, title, miss, over, entry) and the 53 sound
+effects are rendered by tools/sound.js into a token stream per voice that the driver plays.
+
+- Voices: the 8 DSP voices are the browser's P1 P2 T N D V1 V2 S. The sfx lines A / B / N take voices 6 / 7 / 3 only
+  while they sound; the music under an effect is ducked 210/256.
+- Timing: timer 0 at 120 Hz. Music and effects step on alternate half ticks with their own parity (the browser's
+  60 Hz frame); token C4 sets a pitch for the half tick (fast arpeggios).
+- Waves: one zero-mean BRR cycle per duty / triangle shape, peak to peak 16384, length 64, 32 or 16 (the longest
+  whose top pitch fits) so P = f·L·4096/32000. Noise is the DSP noise at the rate nearest the NES one; the DPCM drums
+  are Chip.SAMPLES resampled (windowed sinc) to one-shot BRR. Level 0-127 is direct GAIN, the per-wave VOL keeps the
+  browser's loudness (+2.3 dB on noise). Vibrato is done in the driver (64-step sine table).
+- Tokens: 00-7F level, 80-BF hold n+1, C0 off, C1 pitch delta, C2 pitch, C3 wave+level, C4 half pitch, C5 / D1-FF
+  back references (LZ, 5 deep), C6 end (loop or stop), C7 vibrato, C8 vibrato phase, C9 level+delta, CA level+pitch,
+  CB wave+level+pitch, CC drum. tools/sound.js decodes every stream back as the driver would and compares it with the
+  browser's states before writing build/spc.bin and build/snd.inc (MUS_*, SFX_*).
+- tools/spcasm.js is our own SPC700 assembler (no outside code). The image (driver, tables, data, sample directory,
+  samples; about 50 KB from $0200) goes up through the IPL ROM at power on (about 1.3 s of black).
+- CPU side (src/snd.s, CODE1): SndPlay / SndStop / SndSfx / SndPause / SndStopSfx queue a command; SndPump (in
+  WaitFrame) sends one when the driver has echoed the last ($2141 type, $2142 argument, $2140 sequence). Macros MUS n
+  and SFX n. START during play pauses (sound paused, screen dimmed, START again to go on).
+- Hooks follow the browser's calls one for one (game.js, the bosses, the hazards, the ticket chain tk0-11 within 50
+  frames, the battery hum and low warning, the cart's clacks and landings, the tally rows, the continue count).
+- Check: tools/spcrun.c runs build/spc.bin on LakeSnes' APU alone (`cc -O2 -I<lake> tools/spcrun.c
+  <lake>/snes/{apu,spc,dsp,statehandler}.c`, plan lines `c type arg` and `f frames`) to a WAV; the ROM run's plan line
+  `W file.wav` records the game. Against the browser (60 s each): songs within +0.3..+1.2 dB and ±2 dB per octave
+  band, jingles' envelopes correlate 0.98; the effects 0.93-0.999.
 
 ## 11. Known differences
 
@@ -265,7 +290,7 @@ PR 6610).
 ## 12. To do
 
 Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), ARCADE mode,
-the cast and BEST 10 pages, the parade after the ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
+the cast and BEST 10 pages, the parade after the ending, tutorial, bonus stage, name entry, SRAM; sound done (§10). Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are

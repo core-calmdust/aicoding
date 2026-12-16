@@ -93,6 +93,15 @@ Light:
 @add: clc
   adc aim
   sta aim
+  lda in_new                 ; (a press: the click, or the dud of a flat cell)
+  and #PAD_LIGHT
+  beq @np
+  lda bat
+  beq :+
+  SFX SFX_CLICK
+  bra @np
+: SFX SFX_DUD
+@np:
   stz lit
   lda in_bits
   and #PAD_LIGHT

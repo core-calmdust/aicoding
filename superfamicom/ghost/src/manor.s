@@ -157,6 +157,11 @@ ManorStep:
   ; ---- it comes up from behind and leaps clean over the cart: k = t / 110 eased (k² (3 − 2k)), x −140 → 146, up
   ; sin(k π) × 76
   lda bo_t
+  cmp #50
+  bne @n50
+  SFX SFX_ROAR
+@n50:
+  lda bo_t
   cmp #110
   bcc :+
   lda #110*16
@@ -167,6 +172,7 @@ ManorStep:
   stz bo_t
   lda #14
   sta shake
+  SFX SFX_THUD
   rts
 : A8
   sta WRMPYA
@@ -340,6 +346,7 @@ ManorStep:
   lsr
   sta mn_wo
   stz mn_open
+  SFX SFX_CREAK
 @open:
   inc mn_open
   lda mn_wo
@@ -373,6 +380,7 @@ ManorStep:
   sta f:mn_wc,x
   lda #3
   sta bo_hit
+  jsl SndHit6
 @dk:
   lda mn_wo
   asl
@@ -383,6 +391,10 @@ ManorStep:
   jmp @whole
 @lj2:
   ; the glass breaks: +2000, a window less (to the door with none left)
+  SFX SFX_GLASS
+  lda mn_wo
+  asl
+  tax
   lda bo_t
   clc
   adc #90
@@ -442,6 +454,7 @@ ManorStep:
   sta mn_fq
 : stz mn_fw
   stz mn_fp
+  SFX SFX_ROAR
   lda #2                     ; at bay: the eye's core full
   sta bo_st
   stz bo_t
@@ -457,6 +470,7 @@ ManorStep:
   lda #90                    ; at 60 its ghost comes out (if the way is clear)
   jsr MnClear
   bcc :+
+  SFX SFX_SPIT
   jsr MnSheet
   bra @furn
 : lda mn_open
@@ -505,6 +519,7 @@ ManorStep:
   inc bq2
 : jsr FurnLaunch
   bcs @fw
+  SFX SFX_CREAK
   stz mn_fp
   lda #20
   sta mn_fw
@@ -514,6 +529,7 @@ ManorStep:
   beq :+
   dec mn_fw
   bne :+
+  SFX SFX_TOSS
   ldx mn_fq
   jsr FurnThrow
   inc mn_fn
@@ -546,6 +562,7 @@ MnDoor:
   jsr MnClear
   bcc @w
   stz bo_pend
+  SFX SFX_HAT
   lda #24
   sta bo_wind
 @w: lda bo_wind
@@ -566,6 +583,7 @@ MnDoor:
   jsr Div8
   cpx #0
   bne @eye
+  SFX SFX_SPIT
   jsr MnOrb
   lda f:mn_dq
   dec a
@@ -592,6 +610,7 @@ MnDoor:
   sta bo_hp
   lda #4
   sta bo_hit
+  jsl SndHit6
   lda frame
   and #3
   bne @dark
@@ -1076,6 +1095,7 @@ MnShot:
   stz sh_xf,x
   stz sh_yf,x
   stz sh_g,x
+  SFX SFX_THUD
   lda shake
   cmp #4
   bcs :+
@@ -1109,11 +1129,13 @@ MnShot:
   jsl InBeamL
   plx
   bcc @dk
+  jsl SndHit6
   inc sh_cap,x
   lda sh_cap,x
   cmp bqf
   bcc @dk
   stz sh_k,x
+  SFX SFX_GLASS
   phx
   lda #PK_NUM
   sta bqb
@@ -1251,6 +1273,7 @@ MnOrbStep:
   cmp #4
   bcc @dk
   stz sh_k,x
+  SFX SFX_FIZZ
   phx
   lda #PK_NUM
   sta bqb

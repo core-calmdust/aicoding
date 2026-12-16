@@ -846,6 +846,11 @@ GhostStep:
   ; frozen in the light, the ring fills
   inc g_cap,x
   inc g_cap,x
+  lda g_cap,x                ; (the first frame lit: Chip.sfx('freeze'))
+  cmp #2
+  bne @nfz
+  SFX SFX_FREEZE
+@nfz:
   lda g_k,x
   asl
   tay
@@ -960,6 +965,7 @@ GhostStep:
   sta g_st,x
   lda #.loword(-666)         ; −2.6
   sta g_vy,x
+  SFX SFX_BOING
   bra @hit
 @hop:
   lda #179                   ; 0.7
@@ -1137,6 +1143,13 @@ ImpLand:
   bmi @d
   lda t2
   sta g_y,x
+  lda g_x,x                  ; (a hop on screen: Chip.sfx('boing'))
+  sec
+  sbc cam_x+2
+  cmp #330
+  bpl @nb
+  SFX SFX_BOING
+@nb:
   ; −2.4 − (t % 3) × 0.3
   lda g_t,x
   phx
@@ -1234,6 +1247,14 @@ Catch:
   jsr PopAdd
   plx
   inc chain
+  lda chain                  ; (Chip.sfx('catch' + min(4, chain − 1)))
+  dec a
+  cmp #4
+  bcc :+
+  lda #4
+: clc
+  adc #SFX_CATCH0
+  jsl SndSfx
   ; the battery +4
   lda bat
   clc

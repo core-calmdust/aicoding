@@ -128,6 +128,7 @@ StormStep:
   bne @kn
   lda #10
   sta sk_b,x
+  SFX SFX_THUD
   lda frame                  ; (its jags from this frame)
   sta sk_T,x
   lda th_fla
@@ -285,6 +286,7 @@ StormStep:
   lda #2
   sta bo_st
   stz bo_t
+  SFX SFX_HAT
   lda #3
   clc
   adc th_fast
@@ -313,6 +315,7 @@ StormStep:
   sta bo_hp
   lda #4
   sta bo_hit
+  jsl SndHit6
   lda frame
   and #3
   bne @dark
@@ -373,7 +376,8 @@ StormStep:
   sbc #39
   sta th_ct                  ; (12 frames)
   bra @end
-: dec th_n
+: SFX SFX_SPIT
+  dec th_n
   lda bo_t
   sta th_ct
   bra @end
