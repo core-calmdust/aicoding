@@ -515,6 +515,8 @@ dk_levels:
     beq.s   1f
     subq.w  #1, %d1
     beq.w   10f
+    subq.w  #1, %d1
+    bne.w   40f                     | mode 3
     move.l  %a0, %d1                | mode 2: T is the first cell's number, the cells one after another
     bra.w   30f
 1:  move.w  (%a0)+, %d1             | i
@@ -550,6 +552,34 @@ dk_levels:
     lsr.w   #2, %d0
     movem.l (%sp)+, %d2-%d5/%a2-%a6
     rts
+40: move.w  (%a0)+, %d1             | mode 3: as mode 0, acc kept (dark.c dark_mid)
+    moveq   #0, %d2
+    move.b  0(%a2,%d1.w), %d2
+    move.w  %d1, %d3
+    add.w   %d3, %d3
+    add.w   0(%a1,%d3.w), %d2
+    cmp.w   #255, %d2
+    bls.s   42f
+    move.w  #255, %d2
+42: move.b  0(%a3,%d2.w), %d4
+    cmp.b   0(%a4,%d1.w), %d4
+    beq.s   43f
+    move.b  %d4, 0(%a4,%d1.w)
+    move.w  %d1, %d3
+    mulu.w  #1639, %d3
+    swap    %d3
+    mulu.w  #1279, %d3
+    move.w  %d1, %d2
+    lsl.w   #5, %d2
+    sub.w   %d3, %d2
+    add.w   #0x7004, %d2
+    move.w  %d2, (%a5)+
+    moveq   #0, %d2
+    move.b  %d4, %d2
+    add.w   %d2, %d2
+    move.w  0(%a6,%d2.w), (%a5)+
+43: dbra    %d0, 40b
+    bra.w   9b
 10: move.w  (%a0)+, %d1
     move.w  %d1, %d3
     add.w   %d3, %d3

@@ -122,11 +122,15 @@ u8 in_beam(fx x, fx y, fx r) {
   if (!S.lit) return 0;
   lamp(&ox, &oy); dx = x - ox; dy = y - oy;
   if (dx > FXI(200) || dx < -FXI(200) || dy > FXI(200) || dy < -FXI(200)) return 0;
+  { /* (out of reach, told in whole pixels with two mulu: fhypot and fdiv are dear, most ghosts are out of reach) */
+    s16 ix = FINT(dx), iy = FINT(dy), lim = FINT(beam_len() + r) + 2; u16 ax = ix < 0 ? -ix : ix, ay = iy < 0 ? -iy : iy;
+    if (lim > 0 && mulu16(ax, ax) + mulu16(ay, ay) > mulu16((u16)lim, (u16)lim)) return 0; }
   d = fhypot(dx, dy);
   if (d > beam_len() + r) return 0;
   if (d < r + FXI(2)) return 1;
   da = (s16)(atan2b(dy, dx) - (u16)S.aim); if (da < 0) da = -da;
-  lim = beam_half() + asinb(fdiv(r, d));
+  { u16 rr = (u16)(r >> 8), dd = (u16)(d >> 8);   /* r / d for asinb (it reads 8 bits of it): one divu, not fdiv */
+    lim = beam_half() + (rr >= dd ? 16384 : asinb((fx)(udiv16((u32)rr << 16, dd)))); }
   return (u16)da <= lim;
 }
 u8 hits_cart(fx x, fx y, fx r) {
@@ -352,7 +356,7 @@ static void step_ghosts(u8 on) {
     case GK_PEEK: {
       fx dx = C->x + FXI(4) - g->x, dy = C->y - FXI(18) - g->y, d = fhypot(dx, dy);
       if (!d) d = FXI(1);
-      if (g->x > C->x - FXI(10)) { fx v = fmul(FX(0.55), sp); g->x += fmul(fdiv(dx, d), v) - FX(0.1); g->y += fmul(fdiv(dy, d), v); }
+      if (g->x > C->x - FXI(10)) { fx k = fdiv(fmul(FX(0.55), sp), d); g->x += fmul(dx, k) - FX(0.1); g->y += fmul(dy, k); }   /* (one fdiv: v / d) */
       else g->x -= FX(0.4);
       break; }
     case GK_BAL:

@@ -200,6 +200,10 @@ function pageScreens() {
         ["D.text(r[1] + ' x ' + Math.abs(r[2]), rx - 48, yy, 'F', { a: 'r', sh: false });", "D.text(r[1] + ' x ' + Math.abs(r[2]), rx - 48, yy, 'F', { a: 'r', sh: false, tag: 'cnt' + i });"],
         ["r[0] === 'TIME OVER' ? 'A' : 'q', { a: 'r', sh: false });", "r[0] === 'TIME OVER' ? 'A' : 'q', { a: 'r', sh: false, tag: 'val' + i });"],
         ['    // the rubber stamp, slammed on askew', '    __L.e();\n    // the rubber stamp, slammed on askew'],
+        // (the stamp drawn straight on its own canvas, then turned with no smoothing: turned as it is drawn, its 1 px
+        // strokes came out half see-through and were lost, the letters broken; and opaque as it lands, not 0.6)
+        ["g.rotate(-0.1); g.scale(sc, sc); g.globalAlpha = k < 1 ? 0.6 : 0.9;\n      D.frame(-w / 2, -8, w, 16, 'q'); D.frame(-w / 2 + 2, -6, w - 4, 12, 'q'); D.text(st[0], 0, -3, 'q', { a: 'c', sh: false });",
+         "g.rotate(-0.1); g.scale(sc, sc);\n      { const cv = document.createElement('canvas'); cv.width = w + 4; cv.height = 20; const cg = cv.getContext('2d'); cg.translate(w / 2 + 2, 10); const og = D.use(cg);\n        D.frame(-w / 2, -8, w, 16, 'q'); D.frame(-w / 2 + 2, -6, w - 4, 12, 'q'); D.text(st[0], 0, -3, 'q', { a: 'c', sh: false }); D.use(og);\n        g.imageSmoothingEnabled = false; g.drawImage(cv, -w / 2 - 2, -10); }"],
       ]]],
       setup(v) { G.newGame('normal'); const S = G.S; S.stage = 0; G.loadStage(true); if (v.bonus) S.bonusRun = 1; S.mode = 'clear'; S.t = 0; S.tPlay = 3600; S.tickets = 12;
         const rows = []; for (let i = 0; i < v.n; i++) rows.push(v.stamp && i === v.n - 1 ? [v.bonus ? 'PERFECT!' : 'NO MISS', 1, 5000] : [v.bonus ? 'GHOSTS' : 'TICKETS', 12, 100]);
