@@ -52,7 +52,7 @@ class FDS {
   }
   emit(t) {
     const L = this.level(); this.hold = L; this.lv[0] = L / (63 * 32 * 30);
-    const o = this.mute & 1 ? 0 : (this.dc ? L - this.mean(L) : L) * K;
+    const o = this.mute & 1 ? 0 : (this.dc ? L - this.mean(L) : L) * K * this.g;
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   run(tEnd) {
@@ -90,5 +90,6 @@ class FDS {
   }
   end(len) { this.run(len); this.next -= len; }
 }
+FDS.prototype.g = 1;   // the bus fader's gain (Renderer.setBus)
 CS.FDS = FDS;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

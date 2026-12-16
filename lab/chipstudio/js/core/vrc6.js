@@ -39,7 +39,7 @@ class VRC6 {
     for (let i = 0; i < 3; i++) L[i] = this.ch[i].level();
     let o = ((m & 1 ? 0 : L[0]) + (m & 2 ? 0 : L[1]) + (m & 4 ? 0 : L[2])) * K;
     if (this.dc) o -= ((m & 1 ? 0 : this.p1.mean()) + (m & 2 ? 0 : this.p2.mean()) + (m & 4 ? 0 : this.saw.mean())) * K;   // the declick
-    if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    o *= this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   refresh(t) { for (const c of this.ch) { const a = c.active() && !this.halt; if (a && !c.act) wake(c, t); c.act = a; } }
   run(tEnd) {
@@ -70,5 +70,6 @@ class VRC6 {
   }
   end(len) { this.run(len); for (const c of this.ch) c.next -= len; }
 }
+VRC6.prototype.g = 1;
 CS.VRC6 = VRC6; CS.VRC6_K = K;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,5 +1,8 @@
 /* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
+"busH": "Bus del chip: todos sus canales juntos. El fader en dB (0 dB tal cual, hasta +6 dB); doble clic para 0 dB, la rueda mueve de 5 % en 5 %. Se aplica a la reproducción, WAV y vídeo (NSF, VGM y ROM mantienen el nivel del chip)",
+"busMute": "Silenciar todo este chip",
+"busSolo": "Escuchar solo este chip (Alt+clic: solo este)",
 "declick": "Anticlics",
 "declickH": "Evita los clics al empezar y terminar las notas y al cambiar el volumen (se compensa la componente continua de cada canal; parar y saltar llevan un fundido corto). El sonido en sí no cambia. También en la exportación WAV y de vídeo (NSF, VGM y demás datos no cambian)",
 "cycle": "Reproducción en bucle (arrastra en la regla para el rango; arrastra un extremo para ajustarlo)",
