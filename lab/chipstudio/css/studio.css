@@ -860,3 +860,19 @@ svg.alg .md{fill:#0c1118;stroke:var(--acc2,#4fd6ff);stroke-width:1}
 .ops4 .krow.tight.leds{gap:2px}
 select.ssg{height:20px;max-width:100%;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);font:600 11px var(--mono);padding:0 2px}
 .mod.dim .krow{opacity:.45}
+/* the SFC's S-DSP: the sound RAM and echo on its chip header, the sample in its instrument, the echo dialog */
+.chip em.ram{font:600 12.5px 'JetBrains Mono',monospace;font-style:normal;color:var(--mu);background:rgba(255,255,255,.06);border-radius:6px;padding:1px 6px}.chip em.ram.warn{color:#ff8f80;background:rgba(255,90,70,.14)}
+.chip button.nch.echo{height:22px;font:700 11.5px var(--mono);letter-spacing:.06em;padding:0 7px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--mu);cursor:pointer}
+.chip button.nch.echo.on{color:#0b0f15;background:#7fe0c2;border-color:#7fe0c2}
+select.spsel{flex:1;min-width:0;height:28px;font:500 14px var(--mono)}
+canvas.spwave{width:100%;height:40px;display:block;border-radius:6px;margin:4px 0 2px}
+em.spinf{display:block;font-size:13px;opacity:.8}
+.srow.idle .nm{opacity:.55}.smem.warn i{background:linear-gradient(90deg,#ff8f80,#ff5a5a)}
+.form.echo{min-width:min(460px,86vw)}.form.echo .pair input[type=range]{flex:1}
+.firbox{display:flex;gap:10px;align-items:stretch;margin:6px 0}
+.firtaps{display:flex;gap:2px;align-items:center;height:96px}
+.firtaps input{writing-mode:vertical-lr;direction:rtl;width:18px;height:92px;margin:0}
+canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
+.form.echo em.note.warn{color:#ff8f80}
+.chip b{white-space:nowrap}.chip em.ram{font-size:11px;padding:1px 4px}.chip button.nch.echo{padding:0 5px;font-size:10.5px}
+.form.echo .pair b.gv{min-width:142px;text-align:right;white-space:nowrap}
