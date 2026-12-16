@@ -57,6 +57,7 @@ void svc_init(void) {
 /* ---------------- coins and credits ---------------- */
 extern u8 ht_on; void ht_wake(void);
 u8 svc_coinop(void) { return sv.d[D_COIN] != 0; }
+u8 svc_diff(void) { return sv.d[D_DIFF]; }
 u8 svc_credits(void) { return credits; }
 u8 svc_flash(void) { return flash; }
 void svc_noc(void) { flash = 60; }   /* START with no credit (howto.c): INSERT COIN flashes */

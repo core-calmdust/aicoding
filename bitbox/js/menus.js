@@ -230,6 +230,7 @@ function how(g, dev, T, padl) {
 const I = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ICON = {
   play: I('<path class="f" d="M8 5.2v13.6l10.6-6.8z"/>'),
+  power: I('<path d="M12 3.5v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/>'),
   restart: I('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path class="f" d="M3.6 3.6l.6 5.4 5.3-.8z"/>'),
   how: I('<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.8 2.5c-.8.4-1.2 1-1.2 1.9M12 16.6v.2"/>'),
   pad: I('<path d="M7.2 7h9.6c2.4 0 3.9 1.8 4.3 4.3l.8 5.1c.3 2-1.6 3.4-3.2 2.1L16.2 16H7.8l-2.5 2.5c-1.6 1.3-3.5-.1-3.2-2.1l.8-5.1C3.3 8.8 4.8 7 7.2 7z"/><path d="M7.5 10v4M5.5 12h4"/><circle class="f" cx="15.6" cy="10.6" r="1.1"/><circle class="f" cx="17.8" cy="13" r="1.1"/>'),

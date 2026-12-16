@@ -9,7 +9,9 @@
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 // [action, default keys, group]
 const ACTIONS = [
-  ['play', ['Space'], 'trans'], ['home', ['Home'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['follow', ['KeyF'], 'trans'],
+  ['play', ['Space'], 'trans'], ['home', ['Home', 'KeyW'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['follow', ['KeyF'], 'trans'],
+  ['barPrev', ['Comma'], 'trans'], ['barNext', ['Period'], 'trans'],
+  ['solo', ['KeyS'], 'track'], ['mute', ['KeyM'], 'track'],
   ['undo', ['Mod+KeyZ'], 'edit'], ['redo', ['Mod+Shift+KeyZ', 'Mod+KeyY'], 'edit'],
   ['copy', ['Mod+KeyC'], 'edit'], ['cut', ['Mod+KeyX'], 'edit'], ['paste', ['Mod+KeyV'], 'edit'], ['pasteLink', ['Mod+Shift+KeyV'], 'edit'],
   ['dup', ['Mod+KeyD'], 'edit'], ['link', ['Mod+KeyL'], 'edit'], ['unlink', ['Mod+Shift+KeyL'], 'edit'],
@@ -17,7 +19,7 @@ const ACTIONS = [
   ['up', ['ArrowUp'], 'move'], ['down', ['ArrowDown'], 'move'], ['left', ['ArrowLeft'], 'move'], ['right', ['ArrowRight'], 'move'],
   ['upX', ['Shift+ArrowUp'], 'move'], ['downX', ['Shift+ArrowDown'], 'move'], ['leftX', ['Shift+ArrowLeft'], 'move'], ['rightX', ['Shift+ArrowRight'], 'move'],
   ['zoomXIn', ['Mod+ArrowRight'], 'view'], ['zoomXOut', ['Mod+ArrowLeft'], 'view'], ['zoomYIn', ['Mod+ArrowUp'], 'view'], ['zoomYOut', ['Mod+ArrowDown'], 'view'],
-  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'],
+  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['autoView', ['F3'], 'view'],
   ['ring', ['Tab'], 'tool'],
   ['tool_select', ['KeyV'], 'tool'], ['tool_draw', ['KeyB'], 'tool'], ['tool_erase', ['KeyE'], 'tool'], ['tool_scissors', ['KeyC'], 'tool'],
   ['tool_glue', ['KeyJ'], 'tool'], ['tool_curve', ['KeyU'], 'tool'], ['tool_velocity', ['KeyY'], 'tool'], ['tool_zoom', ['KeyZ'], 'tool'],
@@ -53,5 +55,7 @@ function set(a, list) {
 }
 function owner(c) { if (!map) build(); return map[c] || null; }
 function reset() { user = {}; save(); }
-G.StudioKeys = { ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a] };
+// a Mac's Control-click (the browser may call it the right button): here it is a left press with Control held
+const ctrlClick = e => MAC && e.ctrlKey && e.button === 2;
+G.StudioKeys = { ctrlClick, ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -152,13 +152,18 @@ module.exports = function (X) {
     if (x1 >= 0) {
       const tw = Math.ceil((x1 - x0 + 1) / 8), th = Math.ceil((y1 - y0 + 1) / 8);
       for (let c = 0; c < tw; c += BW) for (let r = 0; r < th; r += BH) {
-        const pw = Math.min(BW, tw - c), ph = Math.min(BH, th - r); let any = false;
-        for (let y = 0; y < ph * 8 && !any; y++) for (let x = 0; x < pw * 8; x++) if (cv.get(x0 + c * 8 + x, y0 + r * 8 + y) != null) { any = true; break; }
-        if (!any) continue;
+        let pw = Math.min(BW, tw - c), ph = Math.min(BH, th - r);
+        // the part trimmed to the cells that hold something (a corner of the King's crown: no empty column or row of tiles)
+        const full = (cx, cy) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (cv.get(x0 + (c + cx) * 8 + x, y0 + (r + cy) * 8 + y) != null) return true; return false; };
+        let a0 = pw, a1 = -1, b0 = ph, b1 = -1; for (let cx = 0; cx < pw; cx++) for (let cy = 0; cy < ph; cy++) if (full(cx, cy)) { a0 = Math.min(a0, cx); a1 = Math.max(a1, cx); b0 = Math.min(b0, cy); b1 = Math.max(b1, cy); }
+        if (a1 < 0) continue;
+        if (!o.trim) { a0 = b0 = 0; a1 = pw - 1; b1 = ph - 1; }
+        const C0 = c, R0 = r; c += a0; r += b0; pw = a1 - a0 + 1; ph = b1 - b0 + 1;
         let best = 0, be = 1e18; if (!o.pal) for (let p = 0; p < 2; p++) { let e = 0; for (let y = 0; y < ph * 8; y++) for (let x = 0; x < pw * 8; x++) { const l = cv.get(x0 + c * 8 + x, y0 + r * 8 + y); if (l != null) e += near(l, SLS[p])[1]; } if (e < be) { be = e; best = p; } }
         const t = []; for (let cx = 0; cx < pw; cx++) for (let cy = 0; cy < ph; cy++) t.push((o.pal ? cutL(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, o.pal[0]) : cutL(cv, x0 + (c + cx) * 8, y0 + (r + cy) * 8, SLS[best])) || [0, 0, 0, 0, 0, 0, 0, 0]);
         f.parts.push({ dx: x0 - ox + c * 8, dy: y0 - oy + r * 8, w: pw, h: ph, pal: best, hw: o.pal ? o.pal[1] : 2 + best, lo: !!o.lo, t });
         f.tiles += pw * ph;
+        c = C0; r = R0;
       }
     }
     SS.fid.set(name, SS.frames.length); SS.frames.push(f); return f;
@@ -277,7 +282,7 @@ module.exports = function (X) {
   const GB = sframe('cloudb', 208, 64, 0, 0, () => D.g.drawImage(cloudB, 0, 0), 0, { bw: 4, bh: 2, pal: [GP0, 0], lo: 1 });
   // the Mochi King, three times his size (low priority: behind the front bank), and his eyes as they laugh (king1 differs
   // from king0 in those six pixels: a small frame over him)
-  const GK = sframe('king', 96, 96, 0, 0, () => D.spr('king0', 0, 0, { s: 3 }), 4, { pal: [GP1, 1], lo: 1 });
+  const GK = sframe('king', 96, 96, 0, 0, () => D.spr('king0', 0, 0, { s: 3 }), 4, { pal: [GP1, 1], lo: 1, trim: 1 });
   const GKE = sframe('kingeye', 96, 96, 0, 0, () => { D.spr('king1', 0, 0, { s: 3 }); const G2 = D.g; for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const cy = y >> 3, cx = x >> 3; if (!(cy === 8 && (cx === 3 || cx === 4 || cx === 7 || cx === 8))) G2.clearRect(x, y, 1, 1); } }, 2, { pal: [GP1, 1], lo: 1 });
   const GKI1 = K2('idle1');
   const GHA = ['m', 'n'].map(c => sframe('ha_' + c, 24, 16, 0, 0, () => D.text('HA', 0, 0, c, { sh: '1' }), 2, { lo: 1 }));

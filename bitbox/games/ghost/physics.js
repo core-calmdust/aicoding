@@ -104,7 +104,8 @@ function railBelow(L, x, y) { let best = null, by = 1e9; for (const r of L.rails
 
 /* ---------------- track builder (stages.js) ---------------- */
 // new Track(x, y).flat(96).hill(128, 40).gap(48).dip(96, 30).fork(t => t.hill(..), t => t.dip(..)).flat(64) ...
-function Track(x, y, main, out) { this.x = x; this.y = y; this.main = main !== false; this.out = out || { rails: [], marks: [] }; this.pts = [[x, y]]; }
+// rt: the route a piece of track is on ('' the main line; inside a fork '/<fork>a' or '/<fork>b' added per level), kept on its marks
+function Track(x, y, main, out, rt) { this.x = x; this.y = y; this.main = main !== false; this.out = out || { rails: [], marks: [], forks: [] }; this.rt = rt || ''; this.pts = [[x, y]]; }
 Track.prototype = {
   to(x, y) { this.pts.push([x, y]); this.x = x; this.y = y; return this; },
   flat(n) { return this.to(this.x + n, this.y); },
@@ -112,17 +113,17 @@ Track.prototype = {
   hill(n, h) { const y = this.y; this.to(this.x + n / 2, y - h); return this.to(this.x + n / 2, y); },
   dip(n, d) { const y = this.y; this.to(this.x + n / 2, y + d); return this.to(this.x + n / 2, y); },
   waves(k, n, h) { for (let i = 0; i < k; i++) this.hill(n, h); return this; },
-  end() { if (this.pts.length > 1) this.out.rails.push(prep({ pts: this.pts, main: this.main })); this.pts = [[this.x, this.y]]; return this; },
+  end() { if (this.pts.length > 1) this.out.rails.push(prep({ pts: this.pts, main: this.main, rt: this.rt })); this.pts = [[this.x, this.y]]; return this; },
   gap(n, dy) { this.end(); this.x += n; this.y += dy || 0; this.pts = [[this.x, this.y]]; this.out.marks.push({ k: 'gap', x: this.x - n, w: n }); return this; },
   // two routes from here that meet again at the same point (each function must end at the same x and y)
   fork(fa, fb) {
     this.end();
-    const a = new Track(this.x, this.y, this.main, this.out), b = new Track(this.x, this.y, false, this.out);
+    const id = (this.out.forks = this.out.forks || []).push(this.rt) - 1, a = new Track(this.x, this.y, this.main, this.out, this.rt + '/' + id + 'a'), b = new Track(this.x, this.y, false, this.out, this.rt + '/' + id + 'b');
     fa(a); a.end(); fb(b); b.end();
     if (Math.abs(a.x - b.x) > 0.01 || Math.abs(a.y - b.y) > 0.01) throw new Error('fork routes end apart: ' + a.x + ',' + a.y + ' / ' + b.x + ',' + b.y);
     this.x = a.x; this.y = a.y; this.pts = [[this.x, this.y]]; this.out.marks.push({ k: 'fork', x: a.pts[0][0] }); return this;
   },
-  mark(k, o) { this.out.marks.push(Object.assign({ k, x: this.x, y: this.y }, o || {})); return this; },
+  mark(k, o) { this.out.marks.push(Object.assign({ k, x: this.x, y: this.y, rt: this.rt }, o || {})); return this; },
   done() { this.end(); return this.out; },
 };
 
