@@ -164,8 +164,21 @@ const H = {
         'fall' (flailing, seen from above as he drops), squash (0..1) }
    ===================================================================================================== */
 const PW = 160, PH = 150, PX = 80, PY = 112;
+// the kits: 0 is Pino's; the rest dress the penguins racing him down (game.js rivals)
+const KITS = [
+  { scarf: ['rd0', 'rd1', 'rd2'], goggles: 1 },
+  { scarf: ['bu0', 'bu1', 'bu2'], hat: ['bu0', 'bu1', 'bu2'], stripe: 'white' },
+  { scarf: ['gn1', 'gn1', 'gn2'], stripe: 'ye2' },
+  { scarf: ['ye1', 'ye2', 'ye3'], hat: ['rd1', 'rd2', 'rd3'] },
+  { scarf: ['pk1', 'pk1', 'pk2'], hat: ['pk1', 'pk1', 'pk2'], stripe: 'white' },
+  { scarf: ['ss0', 'ap1', 'ap2'], stripe: 'ye3' },
+  { scarf: ['ln0', 'ln1', 'ln2'], hat: ['ye1', 'ye2', 'ye3'] },
+  { scarf: ['or0', 'or1', 'or2'], hat: ['gn1', 'gn1', 'gn2'], stripe: 'white' },
+];
 function drawPino(g, o) {
   const ph = (o.ph || 0) * Math.PI * 2, lean = o.lean || 0, pose = o.pose || 'slide', sq = o.squash || 0;
+  // the kit: Pino's red scarf and brass goggles; a rival wears its own scarf colours and maybe a knitted hat (KITS)
+  const kit = o.kit || KITS[0], SC = kit.scarf;
   const sw = Math.sin(ph), sw2 = Math.sin(ph * 2 + 1), cw = Math.cos(ph);
   g.save(); g.translate(PX, PY);
   if (pose === 'cheer') { drawPinoStand(g, o); g.restore(); return; }
@@ -219,25 +232,39 @@ function drawPino(g, o) {
   // cheeks: the white of his face peeking at the sides
   H.ell(g, hx - 12, hy + 3, 3, 5, 'bl1'); H.ell(g, hx + 12, hy + 3, 3, 5, 'bl1');
   // the goggles' strap round the back of his head, the brass rims peeking out at the sides
-  g.beginPath(); g.ellipse(hx, hy + 1, 14.2, 5.5, 0, 0.05, Math.PI - 0.05); g.lineWidth = 3.6; g.strokeStyle = BP.ink; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = BP.wd2; g.stroke();
-  H.ell(g, hx - 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx - 13.5, hy + 1, 2.6, 3.2, 'gl2'); H.ell(g, hx + 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx + 13.5, hy + 1, 2.6, 3.2, 'gl2');
-  H.rect(g, hx - 2, hy + 3.5, 4, 2, 'gl1');   // the buckle
-  // the tuft: three curly feathers on top, bobbing
-  for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'ink', 3.4);
-  for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'pg2', 1.6);
+  if (kit.goggles) {
+    g.beginPath(); g.ellipse(hx, hy + 1, 14.2, 5.5, 0, 0.05, Math.PI - 0.05); g.lineWidth = 3.6; g.strokeStyle = BP.ink; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = BP.wd2; g.stroke();
+    H.ell(g, hx - 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx - 13.5, hy + 1, 2.6, 3.2, 'gl2'); H.ell(g, hx + 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx + 13.5, hy + 1, 2.6, 3.2, 'gl2');
+    H.rect(g, hx - 2, hy + 3.5, 4, 2, 'gl1');   // the buckle
+  }
+  if (kit.hat) {
+    // a knitted hat pulled down over the crown: ribbed brim, a bobble on top that bounces
+    const HC = kit.hat;
+    g.beginPath(); g.ellipse(hx, hy - 2, 14.5, 12, 0, Math.PI, 0); g.lineTo(hx + 14.5, hy + 1); g.lineTo(hx - 14.5, hy + 1); g.closePath(); H.fill(g, 'ink');
+    g.beginPath(); g.ellipse(hx, hy - 2, 13, 10.6, 0, Math.PI, 0); g.closePath(); H.fill(g, HC[1]);
+    H.ell(g, hx - 4, hy - 7, 5, 3, HC[2]);
+    for (let k = -4; k <= 4; k++) H.rect(g, hx + k * 3 - 0.5, hy - 1.5, 1, 3.5, k & 1 ? HC[0] : HC[2]);
+    H.rect(g, hx - 14, hy - 2, 28, 1, 'ink');
+    const by = hy - 14 - Math.abs(sw) * 1.5;
+    H.ell(g, hx + sw, by, 5.2, 4.8, 'ink'); H.ell(g, hx + sw, by, 4.2, 3.8, 'white'); H.ell(g, hx + sw - 1.2, by - 1.2, 1.8, 1.4, 'sn3');
+  } else {
+    // the tuft: three curly feathers on top, bobbing
+    for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'ink', 3.4);
+    for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'pg2', 1.6);
+  }
   // ---- the scarf: red wool round his neck, two long tails flying back at us ----
   const ny = hy + 12;
-  H.ell(g, hx, ny, 15, 5.5, 'ink'); H.ell(g, hx, ny, 13.5, 4.4, 'rd1'); H.ell(g, hx - 2, ny - 1, 9, 2.2, 'rd2');
-  for (let k = -5; k <= 5; k++) H.rect(g, hx + k * 2.4 - 0.4, ny - 3, 0.9, 6, k & 1 ? 'rd0' : 'rd1');   // the knit ribs
+  H.ell(g, hx, ny, 15, 5.5, 'ink'); H.ell(g, hx, ny, 13.5, 4.4, SC[1]); H.ell(g, hx - 2, ny - 1, 9, 2.2, SC[2]);
+  for (let k = -5; k <= 5; k++) H.rect(g, hx + k * 2.4 - 0.4, ny - 3, 0.9, 6, k & 1 ? SC[0] : SC[1]);   // the knit ribs
   for (const [sd, ln, off] of [[1, 1, 0], [-1, 0.78, 1.7]]) {
     const pts = [hx + sd * 5, ny + 2];
     for (let i = 1; i <= 5; i++) { const t = i / 5; pts.push(hx + sd * (5 + t * 12) + Math.sin(ph * 1.2 + off + t * 4) * 7 * t, ny + 2 + t * 40 * ln + Math.cos(ph + off + t * 5) * 3 * t); }
-    H.curve(g, pts, 'ink', 9.5); H.curve(g, pts, 'rd1', 6.6);
-    const p2 = pts.slice(); for (let i = 0; i < p2.length; i += 2) p2[i] -= sd * 1.6; H.curve(g, p2, 'rd2', 2.4);
+    H.curve(g, pts, 'ink', 9.5); H.curve(g, pts, SC[1], 6.6);
+    const p2 = pts.slice(); for (let i = 0; i < p2.length; i += 2) p2[i] -= sd * 1.6; H.curve(g, p2, SC[2], 2.4);
     // the stripes across the tail and the fringe at its end
-    for (let i = 1; i < 5; i += 2) { const x = pts[i * 2], y = pts[i * 2 + 1]; H.ell(g, x, y, 3.6, 1.4, 'cream', 0.2 * sd); }
+    for (let i = 1; i < 5; i += 2) { const x = pts[i * 2], y = pts[i * 2 + 1]; H.ell(g, x, y, 3.6, 1.4, kit.stripe || 'cream', 0.2 * sd); }
     const ex = pts[pts.length - 2], ey = pts[pts.length - 1];
-    for (let i = -1; i <= 1; i++) H.line(g, [ex, ey, ex + i * 2.5 + sd * 1.5, ey + 5], 'rd2', 1.6);
+    for (let i = -1; i <= 1; i++) H.line(g, [ex, ey, ex + i * 2.5 + sd * 1.5, ey + 5], SC[2], 1.6);
   }
   g.restore();
 }
@@ -284,6 +311,18 @@ function pino(lean, ph, pose, squash, si) {
   return c;
 }
 
+// a rival as a world sprite (it stands in the run, behind rocks and in front of them): Pino's picture in another kit, at
+// Pino's own size (86 dots a unit is the slider's scale at the camera's distance), baked per (kit, lean, phase, pose, light)
+const RCACHE = new Map();
+function rival(kit, lean, ph, pose, si) {
+  const key = kit + '|' + lean + '|' + ph + '|' + pose + '|' + (si || 0);
+  let s = RCACHE.get(key); if (s) return s;
+  if (RCACHE.size > 400) RCACHE.clear();
+  const U = 86, pal = PPAL.concat(KITS[kit].scarf.concat(KITS[kit].hat || [], [KITS[kit].stripe || 'cream']).map(k => BP[k]));
+  s = sprite(PW / U, PH / U, PX / U, PY / U, U, (g, uu) => { g.scale(1 / U, 1 / U); drawPino(g, { lean: lean / 2, ph: ph / 4, pose, kit: KITS[kit] }); }, { pal, G: gradeOf(si || 0), min: 6 });
+  RCACHE.set(key, s); return s;
+}
+
 // Pino on his feet, waving (the mode select, the screens): baked per phase step (8), anchor at his feet (60, 116)
 const SCACHE = [];
 function pinoStand(ph) {
@@ -291,5 +330,5 @@ function pinoStand(ph) {
   const can = cv(120, 124), g = can.getContext('2d'); g.translate(60, 116); drawPinoStand(g, { ph: i / 8 });
   return SCACHE[i] = toCanvas(finish(can, PPAL, BP.ink, 1), 120, 124);
 }
-window.PenguinArt = { BP, P, ALL, hex, pack, unpack, mix, css, INK, rndOf, finish, toCanvas, sprite, H, GRADE, gradeOf, gradeWord, gradeData, gradeCss, pino, pinoStand, drawPino, PW, PH, PX, PY, cv };
+window.PenguinArt = { BP, P, ALL, hex, pack, unpack, mix, css, INK, rndOf, finish, toCanvas, sprite, H, GRADE, gradeOf, gradeWord, gradeData, gradeCss, pino, pinoStand, drawPino, rival, KITS, PW, PH, PX, PY, cv };
 })();
