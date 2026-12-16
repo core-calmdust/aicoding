@@ -848,7 +848,7 @@ function piece(th, i) {
 function place(game, th, i) {
   const S = game.S, L = game.L, it = PIECES[th].items[i];
   const run = L.bossX || L.goal || 3000;
-  let x = SW / 2 - it.w / 2 + (it.at * run - S.cam.x - 60) * it.p;   // (at: where in the run it stands square in the middle of the view)
+  let x = SW / 2 - it.w / 2 + (it.at * run - game.bgX() - 60) * it.p;   // (at: where in the run it stands square in the middle of the view)
   if (it.stay != null && x < it.stay) x = it.stay;
   if (x > SW + 2 || x + it.w < -2) return null;
   return [Math.round(x), Math.round(it.dy - it.h - S.cam.y * it.p)];
