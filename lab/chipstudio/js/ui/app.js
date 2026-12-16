@@ -6,7 +6,7 @@
 const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
-const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
+const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -610,18 +610,21 @@ class App {
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
   autoToggle() {
-    const S = this.S, tr = this.song().tracks[S.ch], has = LANES.filter(k => k !== 'vel' && tr && tr.auto && tr.auto[k] && tr.auto[k].length);
-    const list = ['vel'].concat(has.length ? has : ['vol']), m = list[(list.indexOf(S.laneMode) + 1) % list.length];
+    const S = this.S, tr = this.song().tracks[S.ch], has = LANES.filter(k => k !== 'vel' && CS.autoFits(k, S.ch) && tr && tr.auto && tr.auto[k] && tr.auto[k].length);
+    const list = ['vel'].concat(has.length ? has : ['vol']), m = list[(list.indexOf(this.laneK()) + 1) % list.length];
     this.setLane(m); if (this.arr) this.arr.setAk(m === 'vel' ? null : m);
     this.toast(T('lane' + m[0].toUpperCase() + m.slice(1)), 1000);
   }
+  // the lane shown: the one picked, where the channel has it (the pan only on stereo hardware), else the velocities
+  laneK() { const m = this.S.laneMode; return CS.autoFits(m, this.S.ch) ? m : 'vel'; }
+  laneList() { return LANES.filter(m => CS.autoFits(m, this.S.ch)); }
   setLane(m) { if (!LANES.includes(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
   // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
   laneUI() {
-    const S = this.S, sel = $('#laneSel'), k = S.laneMode, tr = this.song().tracks[S.ch], o = $('#laneOpt');
+    const S = this.S, sel = $('#laneSel'), k = this.laneK(), tr = this.song().tracks[S.ch], o = $('#laneOpt'), list = this.laneList();
     const key = k + '|' + T.lang() + '|' + S.ch + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '');
     if (sel.dataset.key === key) return; sel.dataset.key = key;
-    if (sel.options.length !== LANES.length || sel.dataset.lang !== T.lang()) { sel.innerHTML = ''; for (const m of LANES) { const op = h('option', '', T('lane' + m[0].toUpperCase() + m.slice(1))); op.value = m; sel.append(op); } sel.dataset.lang = T.lang(); }
+    if (sel.options.length !== list.length || sel.dataset.lang !== T.lang()) { sel.innerHTML = ''; for (const m of list) { const op = h('option', '', T('lane' + m[0].toUpperCase() + m.slice(1))); op.value = m; sel.append(op); } sel.dataset.lang = T.lang(); }
     sel.value = k; sel.title = T('laneSel') + '\n' + T('lane' + k[0].toUpperCase() + k.slice(1) + 'H') + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
     sel.className = 'lm-' + k; o.innerHTML = '';
     const pick = (label, title, vals, cur, fmt, set) => {
@@ -1417,7 +1420,7 @@ class App {
         this.begin(); const add = sel.map(n => Object.assign(CS.clone(n), { t: n.t + w })); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;
       }
       case 'del':
-        if (S.laneMode !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.roll.autoDelete(); return; }
+        if (this.laneK() !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.roll.autoDelete(); return; }
         if (!sel.length) return false; this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return;
       case 'quant': if (!sel.length) return false; this.quantize(); return;
       case 'desel': S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return;

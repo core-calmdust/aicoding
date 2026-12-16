@@ -21,7 +21,8 @@ class Mixer {
   /* a fader taken and let go: one undo step; while automation is being recorded (autorec.js) the move writes the
      volume line at the play position instead, and letting go ends the touch */
   grab() { this.rec = !!(this.app.autoRec && this.app.autoRec.on()); if (!this.rec) this.app.begin('song'); }
-  drop(id) { if (this.rec) this.app.autoRec.release(id, 'vol'); else this.app.commit(); this.rec = false; }
+  drop(id) { this.dropK(id, 'vol'); }
+  dropK(id, k) { if (this.rec) this.app.autoRec.release(id, k); else this.app.commit(); this.rec = false; }
   // a fader moved: track.mix; with a volume line, the whole line moves up or down by as much (a trim)
   put(id, v) {
     const A = this.app; if (this.rec && A.autoRec.write(id, 'vol', v, 'fader')) return;
@@ -30,7 +31,7 @@ class Mixer {
     if (v === UNITY) delete tr.mix; else tr.mix = v;
   }
   build() {
-    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {};
+    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!k.endsWith('m')) delete this.pans[k];
     const box = h('div', 'mxs');
     let grp = null, chip = null;
     for (const c of CS.CH) {
@@ -73,26 +74,49 @@ class Mixer {
     fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
-  /* stereo hardware: where the channel sounds, left, both or right (the GB's NR51 has just those three) */
-  pan(c) {
-    const A = this.app, v = CS.panOf(A.song(), c.id);
-    if (CS.HW[CS.hwOf(A.P)].pan === 'fine') {   // a pan in fine steps (PC Engine): a slider, double-click for the middle
-      const box = h('div', 'mxpf'), r = h('input'), lab = h('em', '', ''); r.type = 'range'; r.min = -100; r.max = 100; r.step = 5; r.value = v; box.title = T('panFH');
-      const show = x => { lab.textContent = x === 0 ? 'C' : (x < 0 ? 'L' : 'R') + Math.abs(x); };
-      const put = x => { const tr = A.track(c.id); if (x) tr.pan = x; else delete tr.pan; A.sendSong(); show(x); };
-      let held = false;
-      r.oninput = () => { if (!held) { A.begin('song'); held = true; } put(+r.value); };
-      r.onchange = () => { if (held) { A.commit(); held = false; A.save(); } };
-      box.ondblclick = () => { if (!CS.panOf(A.song(), c.id)) return; A.begin('song'); put(0); r.value = 0; A.commit(); A.save(); };
-      show(v); box.append(r, lab); return box;
-    }
-    const box = h('div', 'mxp'), at = v < -33 ? -100 : v > 33 ? 100 : 0;
-    box.title = T('panH');
-    for (const [k, lab] of [[-100, 'L'], [0, 'C'], [100, 'R']]) {
-      const b = h('button', at === k ? 'on' : '', lab); b.title = T('pan_' + lab);
-      b.onclick = () => { if (k === at) return; A.begin('song'); const tr = A.track(c.id); if (k) tr.pan = k; else delete tr.pan; A.commit(); A.sendSong(); A.save(); this.build(); };
-      box.append(b);
-    }
+  /* stereo hardware: the panner, a knob for where the channel sounds (-100 left … 100 right). The GB's NR51 has
+     left, both and right only, so there it clicks to those three. Drag up / right for the right (Ctrl: finer), the
+     wheel moves it by 5 (the GB: a third), double-click for the middle. With a pan line (automation) the knob follows
+     the line at the play position and a turn moves the whole line (as the fader trims a volume line); while
+     automation is being recorded (autorec.js) the turn writes the line. */
+  panVal(id) { const A = this.app, p = A.playPos(); return CS.panAt(A.song(), id, p != null ? p : A.S.pos || 0); }
+  lcr() { return CS.HW[CS.hwOf(this.app.P)].pan === 'lcr'; }
+  putPan(id, v) {
+    const A = this.app; if (this.rec && A.autoRec.write(id, 'pan', v, 'fader')) return;
+    const tr = A.track(id), P = CS.autoPts(A.song(), id, 'pan');
+    if (P) { const d = v - this.panVal(id); if (d) for (const q of P) q[1] = Math.max(-100, Math.min(100, Math.round(q[1] + d))); return; }
+    if (v) tr.pan = v; else delete tr.pan;
+  }
+  pan(c, small) {
+    const A = this.app, lcr = this.lcr(), R = small ? 9 : 16, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
+    const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
+    sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
+    const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    const arc = (d0, d1, r) => { const [x0, y0] = pt(d0, r), [x1, y1] = pt(d1, r); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+    const el = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); sv.append(e); return e; };
+    el('path', { d: arc(A0, -A0, R + 1.5), class: 'pt' });
+    if (lcr) for (const d of [A0, 0, -A0]) { const [x0, y0] = pt(d, R + 0.5), [x1, y1] = pt(d, R + 3.5); el('line', { x1: x0, y1: y0, x2: x1, y2: y1, class: 'pk' }); }
+    const val = el('path', { d: '', class: 'pv' });
+    el('circle', { cx, cy, r: R - 2.5, class: 'pb' });
+    const ptr = el('line', { x1: cx, y1: cy, x2: cx, y2: cy, class: 'pp' });
+    box.append(sv, lab); box.title = T(lcr ? 'panH' : 'panFH') + '\n' + T('panKnobH');
+    const show = v => {
+      const d = v / 100 * -A0, [x, y] = pt(d, R - 4.5); ptr.setAttribute('x2', x.toFixed(2)); ptr.setAttribute('y2', y.toFixed(2));
+      val.setAttribute('d', Math.abs(d) < 0.5 ? '' : arc(Math.min(0, d), Math.max(0, d), R + 1.5));
+      lab.textContent = lcr ? (v < 0 ? 'L' : v > 0 ? 'R' : 'C') : CS.panLabel(v); box.classList.toggle('auto', !!CS.autoPts(A.song(), c.id, 'pan'));
+    };
+    show(this.panVal(c.id)); (this.pans || (this.pans = {}))[c.id + (small ? 'm' : '')] = show; if (this.fv) delete this.fv['p' + c.id + (small ? 'm' : '')];
+    const snap = v => { v = Math.max(-100, Math.min(100, v)); return lcr ? (v < -33 ? -100 : v > 33 ? 100 : 0) : Math.abs(v) <= 2 ? 0 : Math.round(v); };
+    const set = (v, live) => { this.putPan(c.id, v); const w = this.panVal(c.id); for (const k of [c.id, c.id + 'm']) if (this.pans[k]) this.pans[k](w); A.sendSong(); A.roll.dirty = true; if (!live) A.save(); };
+    box.onclick = e => e.stopPropagation();
+    sv.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); sv.setPointerCapture(e.pointerId); this.grab();
+      let raw = this.panVal(c.id), lx = e.clientX, ly = e.clientY; box.classList.add('held');
+      sv.onpointermove = ev => { const f = ev.ctrlKey || ev.metaKey ? 0.25 : 1; raw = Math.max(-100, Math.min(100, raw + ((ev.clientX - lx) - (ev.clientY - ly)) * 1.6 * f)); lx = ev.clientX; ly = ev.clientY; const v = snap(raw); if (v !== this.panVal(c.id)) set(v, true); };
+      sv.onpointerup = sv.onpointercancel = () => { sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; box.classList.remove('held'); this.dropK(c.id, 'pan'); };
+    };
+    sv.ondblclick = lab.ondblclick = e => { e.stopPropagation(); if (!this.panVal(c.id)) return; this.grab(); set(0); this.dropK(c.id, 'pan'); };
+    box.onwheel = e => { e.preventDefault(); e.stopPropagation(); const v0 = this.panVal(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = lcr ? snap(v0 + 100 * d) : Math.max(-100, Math.min(100, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.dropK(c.id, 'pan'); };
     return box;
   }
   /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
@@ -100,6 +124,7 @@ class Mixer {
   mini(c) {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
+    if (CS.HW[CS.hwOf(A.P)].stereo) box.append(this.pan(c, true));
     const show = v => { box.classList.toggle('auto', this.auto(c.id)); knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
     show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show; if (this.fv) delete this.fv['m' + c.id];
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
@@ -123,6 +148,8 @@ class Mixer {
     const go = (id, fn, key) => { const a = !!CS.autoPts(s, id, 'vol'), v = this.val(id), k = (a ? 'a' : 'm') + Math.round(v * 10); if (seen[key] === k) return; seen[key] = k; fn(v); };
     for (const id in this.strips) go(id, this.strips[id].show, 's' + id);
     for (const id in this.minis || {}) go(id, this.minis[id], 'm' + id);
+    // the panners of channels with a pan line, the same way
+    for (const k in this.pans || {}) { const id = k.endsWith('m') ? k.slice(0, -1) : k, a = !!CS.autoPts(s, id, 'pan'), v = this.panVal(id), key = 'p' + k, kk = (a ? 'a' : 'm') + Math.round(v); if (seen[key] === kk) continue; seen[key] = kk; this.pans[k](v); }
   }
   // the meters, from the state the worklet sends: what the channel plays now (its 0-15 level), falling back slowly
   meters(st) {
