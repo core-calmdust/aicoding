@@ -611,6 +611,16 @@ class App {
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
+    // [12-16 こあ「この部分をワンセットで中央寄せ」] the LCD, its options and the view buttons as one set in the header's
+    // middle: on the screen's centre when the sides leave room, else in the middle of the space between them
+    const top = $('#top'), mid = $('#top .tsd.c'), lft = $('#top .tsd.l'), rgt = $('#top .tsd.r');
+    const centre = () => {
+      const cs = getComputedStyle(top), g = parseFloat(cs.columnGap) || 0, W = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const L = lft.scrollWidth, R = rgt.scrollWidth, S = mid.scrollWidth, free = W - L - R - S - 4 * g;   // the two spacer columns share it
+      const want = (W - S) / 2 - L - 2 * g;   // the left spacer that puts the set on the centre
+      top.style.setProperty('--tg', free <= 0 ? '0px' : (want >= 0 && want <= free ? want : free / 2) + 'px');
+    };
+    new ResizeObserver(centre).observe(top); for (const e of [lft, mid, rgt]) new ResizeObserver(centre).observe(e);
     this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear')) m.hidden = true; }, true);
