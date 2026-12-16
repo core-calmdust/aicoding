@@ -455,8 +455,8 @@ class Voice {
     if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; this.dAge = 0; return; }
     // a slur keeps the macros running; with a slide too it glides there (a legato portamento), else it jumps
-    if (n[9] && wasOn) { this.rel = false; if (this.kind === 'pulse' && this.sw) this.gtrig = true; if (n[7] > 0) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; } if (this.kind === 'fm') this.key = true; return; }
-    this.rel = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0; this.gtrig = true;
+    if (n[9] && wasOn) { this.rel = false; this.wrap = false; if (this.kind === 'pulse' && this.sw) this.gtrig = true; if (n[7] > 0) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; } if (this.kind === 'fm') this.key = true; return; }
+    this.rel = false; this.wrap = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0; this.gtrig = true;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
     if (x && x.ns) { this.target = this.target + x.ns; this.slide = x.nss || 16; }
     if (this.kind === 'noise') this.mode = inst.mode ? 1 : 0;
@@ -494,7 +494,7 @@ class Voice {
     let iv = 15;
     if (inst.vol) {
       const [val, nx] = seq(inst.vol, this.iv, this.rel); iv = val;
-      if (this.rel && nx === this.iv && val === 0 && k !== 'fm') { this.on = false; this.outVol = 0; return; }
+      if (this.rel && nx === this.iv && (val === 0 || this.wrap) && k !== 'fm') { this.on = false; this.outVol = 0; return; }   // wrap: let go at the loop playback's turn, a release that holds a level ends there too (Sequencer.cycle)
       this.iv = nx;
     }
     let vol = this.vol;
@@ -743,7 +743,7 @@ class Sequencer {
       if (this.live[id] && this.live[id] !== 'off') continue;
       const v = this.voices[id], ev = s.ch[id], q = (this.ptr[id] || 0) - 1, n = q >= 0 ? ev[q] : null;
       if (n && v.kind !== 'dpcm' && n[0] + n[2] > a) { const m = n.slice(); m[2] = n[0] + n[2] - a; m[7] = 0; m[9] = 0; v.trigger(m, s.insts); }
-      else if (v.on && v.kind !== 'dpcm') v.release();
+      else if (v.on && v.kind !== 'dpcm') { if (!v.rel) v.release(); v.wrap = true; }   // its tail plays out, then ends
     }
   }
   start(at) { for (const id in this.voices) this.voices[id].reset(); this.seek(at || 0); this.playing = true; this.full = true; this.init = true; this.ended = false; }
