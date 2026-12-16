@@ -624,8 +624,8 @@ function vectorBloom() {
     ] }],
     // the chords at 60 Hz: a glassy narrow pulse that widens and rounds as it rings, played up and down (rootless voicings)
     ['CHORD', { kind: 'pcewave', name: 'Glass 60 Hz chord', layers: [
-      Ly({ name: 'Ring', vol: M([11, 12, 12, 11, 11, 10, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5]), nw: GLASS, duty: M([0, 0, 1, 1, 2, 2, 3, 3, 3, 2, 2, 1, 1], 1), cspd: 1, cdir: 2 }),
-      Ly({ from: 100, name: 'Bright', vol: M([14, 13, 13, 12, 12, 11, 11, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6]), nw: GLASS, duty: M([0, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 1, 1], 3), cspd: 1, cdir: 2 }),
+      Ly({ name: 'Ring', vol: M([8, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3]), nw: GLASS, duty: M([2, 2, 3, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
+      Ly({ from: 100, name: 'Bright', vol: M([10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4]), nw: GLASS, duty: M([1, 2, 2, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
     ] }],
     ['SWELL', { kind: 'pcewave', name: 'Slow-spin chord', layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 11], -1, 10), nw: GLASS, duty: M([3, 3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2], 0), cspd: 3, cdir: 0, pit: vib(24, 1) })] }],
     // the arpeggiator: single notes, a plucked pulse that rounds off
@@ -633,7 +633,6 @@ function vectorBloom() {
       Ly({ name: 'Pluck', vol: M([13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLASS, duty: M([0, 1, 2, 3]) }),
       Ly({ from: 108, name: 'Accent', vol: M([15, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLASS, duty: M([0, 0, 1, 2, 3]) }),
     ] }],
-    ['PAD', { kind: 'pcewave', name: 'Pad', layers: [Ly({ vol: M([2, 4, 5, 6, 7, 7, 8, 8, 8]), nw: PW.brass, duty: M([0, 0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 1], 0), pit: vib(30, 1) })] }],
     ['BASS', { kind: 'pcewave', name: 'Round bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12]), nw: [pw(norm(x => SIN(x) + 0.4 * SIN(2 * x) + 0.15 * SIN(3 * x)))] })] }],
     ['BELL', { kind: 'pcewave', name: 'Bell', layers: [Ly({ vol: M([12, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [PW.bell] })] }],
   ]));
@@ -659,7 +658,7 @@ function vectorBloom() {
   const STAB = ['X-..x-...x-.x-..', '..x-..x-.x-..x-.'];
   const UP = ['R', '5', '9', '3+', '7+', '9+'], DOWN = ['9+', '7+', '5+', '3+', '9', '5'], SKIP = ['R', '9', '5', '3+', '9', '7+', '5+', '9+'];
   const arp = (a, b, pat, tones, o) => cellLine(S, 'H3', a, b, pat, tones, Object.assign({ lo: 56, i: K.ARP, v: 88, acc: 108, pan: k => (k % 2 ? 28 : -28) }, o));
-  for (let b = 0; b < 2; b++) S.comp('H3', b, 'x-------x-------', { i: K.PAD, v: 104, acc: 110, lo: 60 });
+  arp(0, 2, 'x..x..x.x.x..x..', ['3', '7', '9', '5+', '9', '7'], { v: 70, acc: 86 });               // the intro: a slow phrase first
   arp(2, 4, 'x.x.xxx.x.x.xx.x', UP, { v: 74, acc: 92 });                                       // the intro: the arpeggiator wakes
   for (let b = 4; b < 12; b++) {                                                                  // Drift: stabs, the phrase ends handed over
     if (b === 7) arp(7, 8, 'xxxxxxxxxxxxyyyy', DOWN);
@@ -669,7 +668,7 @@ function vectorBloom() {
   arp(12, 15, 'x', UP, { acc: 112 }); voiced(15, 'X---------------', { i: K.SWELL, v: 108, acc: 112 });   // Bloom: the arpeggiator carries it,
   arp(16, 18, 'xx.xx.xx', SKIP, { acc: 112 }); voiced(18, 'x-x-..x-.x-.X-..', { i: K.CHORD, v: 90, acc: 106, gate: 0.85 });
   voiced(19, 'X-------x-------', { i: K.SWELL, v: 108, acc: 112 });                                // the swells breathe between
-  for (let b = 20; b < 24; b++) S.comp('H3', b, 'x-------x-------', { i: K.PAD, v: 104, acc: 110, lo: 60 });
+  arp(20, 24, 'x.....x...x.....', ['3', '9', '7', '5+'], { v: 72, acc: 84, pan: k => (k % 2 ? -40 : 40) });   // the break: a few notes, far apart
   for (let b = 24; b < 32; b++) {                                                                 // Return: two bars each way, a cascade to end
     const ph = Math.floor((b - 24) / 2);
     if (b >= 30) arp(b, b + 1, b === 31 ? 'yyyyyyyyyyyyyyyy' : 'xxxxxxxxyyyyyyyy', b === 31 ? DOWN : UP, { acc: 116 });
