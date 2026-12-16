@@ -667,15 +667,14 @@ function vectorBloom() {
     else voiced(b, STAB[b % 2], { i: K.CHORD, v: 86, acc: 104, gate: 0.85 });
   }
   // Bloom: under the theme a short counter-phrase in the arpeggiator's voice, the same rhythm each bar (an answer, not a
-  // run of 16ths: こあ 12-16「ここだけ異常に目立つ」), the swells breathing between
+  // run of 16ths, nor the slow-spun swells that sounded as one: こあ 12-16「ここだけ異常に目立つ」「30秒〜の高速アルペジオ」)
   const CP = { 12: '. /2 c5/1 eb5/1 . /2 g5/2 . /1 f5/1 eb5/2 c5/2 . /2', 13: '. /2 ab4/1 c5/1 . /2 f5/2 . /1 eb5/1 c5/2 ab4/2 . /2',
     14: '. /2 f4/1 ab4/1 . /2 c5/2 . /1 db5/1 c5/2 ab4/2 . /2', 16: '. /2 c5/1 eb5/1 . /2 g5/2 . /1 ab5/1 g5/2 eb5/1 c5/1 . /2',
-    17: '. /2 ab4/1 c5/1 . /2 f5/2 . /1 ab5/1 f5/2 eb5/1 c5/1 . /2' };
+    17: '. /2 ab4/1 c5/1 . /2 f5/2 . /1 ab5/1 f5/2 eb5/1 c5/1 . /2',
+    15: '. /2 g4/1 bb4/1 . /2 eb5/2 . /1 d5/1 eb5/2 g5/4', 19: '. /2 bb4/1 eb5/1 . /2 ab5/2 . /1 g5/1 f5/2 eb5/1 bb4/1 . /2' };
   for (const b in CP) S.put('H3', +b, CP[b], { i: K.ARP, v: 96, at: 0 });
-  for (const e of S.raw.H3) if (e.s >= 12 * 16 && e.s < 18 * 16 && e.i === K.ARP) { const j = e.s % 16; e.pan = j % 4 < 2 ? -28 : 28; if (j === 2) e.v = 110; }
-  voiced(15, 'X---------------', { i: K.SWELL, v: 108, acc: 112 });
+  for (const e of S.raw.H3) if (e.s >= 12 * 16 && e.s < 20 * 16 && e.i === K.ARP) { const j = e.s % 16; e.pan = j % 4 < 2 ? -28 : 28; if (j === 2) e.v = 110; }
   voiced(18, 'x-x-..x-.x-.X-..', { i: K.CHORD, v: 90, acc: 106, gate: 0.85 });
-  voiced(19, 'X-------x-------', { i: K.SWELL, v: 108, acc: 112 });                                // the swells breathe between
   arp(20, 24, 'x.....x...x.....', ['3', '9', '7', '5+'], { v: 72, acc: 84, pan: k => (k % 2 ? -40 : 40) });   // the break: a few notes, far apart
   for (let b = 24; b < 32; b++) {                                                                 // Return: two bars each way, a cascade to end
     const ph = Math.floor((b - 24) / 2);
