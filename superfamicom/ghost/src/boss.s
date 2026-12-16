@@ -132,7 +132,14 @@ bc_have: .res 2*64           ;   the piece in it (bit 15: palette A), $FFFF none
 bc_want: .res 2*64           ;   the piece the pose wants
 bc_q: .res 2*64              ;   1 = queued
 bo_q: .res 2*64             ; the cells to load (× 2), in order
-path_x: .res 2*202          ; the cart's x over the next 200 frames if left to ride (cartPath)
+PATH_N = 230
+path_x: .res 2*PATH_N       ; the cart's x frame by frame from ps_snap if left to ride (cartPath), while its speed eases
+ps_n: .res 2                ; the frames in path_x; the ride goes on from (ps_w, ps_f, ps_v):
+ps_w: .res 2                ;   x (whole px)
+ps_f: .res 2                ;   its fraction
+ps_v: .res 2                ;   the speed (8.8)
+ps_st: .res 2               ; 1: the speed is steady (the rest is a straight line)
+ps_snap: .res 2             ; the frame path_x starts at
 bt_maps: .res 128           ; the text maps 'p', 'm' (ASCII − 32 → tile − OT_SM)
 bt_name: .res 24            ; the bar's name, the entrance pop, the fall pop
 bt_in: .res 24
@@ -306,12 +313,13 @@ BossStep:
   beq :+
   jmp @dead
 : lda bo_wait
-  beq :+
+  beq :++
   lda c_x+1
   sec
   sbc st_bossx
-  bmi @loop
-  stz bo_wait
+  bpl :+
+  jmp @loop
+: stz bo_wait
 : inc bo_t
   lda bo_hit
   beq :+
@@ -504,7 +512,7 @@ WorldShift:
   jsr ParOff
   ldx #4
   jsr ParOff
-  rts
+  jmp PathStart              ; (the cart's ride from its new place)
 
 ; ParOff: X = layer×2 (mid / far): its offset by −dx at its parallax (LayerX's factors). A layer that repeats needs
 ; nothing else; the long mid strip (stage flag 8) takes its source columns back by whole 640 px cycles, the nearest
@@ -813,6 +821,7 @@ RingStep:
   cmp #145-26
   bne @nw
 @wind:
+  jsr PathStart              ; (the cart's ride from now, made over the wind-up's frames)
   lda #26
   sta bo_wind
   ldx #0
@@ -841,7 +850,10 @@ RingStep:
   bne :+
   lda #1
   sta bo_pend
-: lda bo_pend
+  jsr PathStart
+: lda #12
+  jsr PathStep
+  lda bo_pend
   beq :+
   lda bo_t
   and #3
@@ -879,8 +891,9 @@ RingStep:
   sta t2
   ldx #0
   jsl InBeamL
-  bcc @dark
-  lda bo_hp
+  bcs :+
+  jmp @dark
+: lda bo_hp
   sec
   sbc #16
   sta bo_hp
@@ -945,7 +958,6 @@ RingWhere:
 ; rail (ringFlight), the first on its front, the others 48 and 92 px further ahead
 RingThrow:
   .a16
-  jsr PathBuild
   lda #2
   ldx bq2
   bne :+
@@ -977,9 +989,7 @@ RingThrow:
   ; where the cart is when it comes down, and the rail there
   clc
   adc bq6
-  asl
-  tax
-  lda f:path_x,x
+  jsr PathAt
   sta bq8
   jsr RailNear
   bcc :+
@@ -1244,9 +1254,7 @@ Clear:
   cmp #201
   bcc :+
   lda #200
-: asl
-  tax
-  lda f:path_x,x
+: jsr PathAt
   clc
   adc #28
   sta bqe                    ; to
@@ -1260,9 +1268,7 @@ Clear:
   ldx c_rail
   cpx #$FFFF
   beq @no
-: asl
-  tax
-  lda f:path_x,x
+: jsr PathAt
   sec
   sbc #28
   sta bqf                    ; from
@@ -1276,13 +1282,13 @@ PopClear:
   ldx c_rail
   cpx #$FFFF
   beq @no
-  lda #120
-  jsr PathTo
-  lda f:path_x+20
+  lda #10
+  jsr PathAt
   sec
   sbc #28
   sta bqf
-  lda f:path_x+240
+  lda #120
+  jsr PathAt
   clc
   adc #28
   sta bqe
@@ -1336,48 +1342,163 @@ GapsClear:
 @yes: sec
   rts
 
-; PathBuild / PathTo (cartPath): path_x[0 … A] = the cart's x if left to ride: its speed eases to the cruise (1/32 a
-; frame, as OnRail with no input)
-PathBuild:
+; The cart's ride if left to itself (cartPath: its speed eases to the cruise, 1/32 a frame, as OnRail with no input),
+; made a few frames a frame from a snapshot (PathStart at a wind-up or when the popcorn starts to wait) and asked for
+; by PathAt. Once the speed is steady (cruise − v in 0-31: the easing adds nothing more) the rest is a straight line.
+PathStart:
   .a16
-  lda #200
-PathTo:
-  .a16
-  asl
-  sta bqd
+  .i16
   lda c_x
   and #$FF
-  sta t0                     ; fraction
+  sta f:ps_f
   lda c_x+1
-  sta t1                     ; whole
+  sta f:ps_w
   lda c_vx
-  sta t2
-  ldx #0
-@k: lda t1
-  sta f:path_x,x
-  lda t0
-  clc
-  adc t2
-  sta t0
-  jsr BAsr8
-  clc
-  adc t1
-  sta t1
-  lda t0
-  and #$FF
-  sta t0
+  sta f:ps_v
+  lda #0
+  sta f:ps_n
+  sta f:ps_st
+  lda frame
+  sta f:ps_snap
+  rts
+
+; PathStep: A = frames at most to add to path_x. Keeps X, Y.
+PathStep:
+  .a16
+  .i16
+  phx
+  phb
+  pea $7E7E
+  plb
+  plb
+  sta bqi
+  ldx ps_n
+  lda ps_st
+  bne @d
+@k: cpx #PATH_N
+  bcs @d
   lda st_cruise
   sec
-  sbc t2
-  jsr BAsr5
+  sbc ps_v
+  cmp #32
+  bcc @steady
+  pha
+  txa
+  asl
+  tay
+  lda ps_w
+  sta path_x,y
+  lda ps_f
   clc
-  adc t2
-  sta t2
+  adc ps_v
+  pha
+  xba
+  and #$FF
+  clc
+  adc ps_w
+  sta ps_w
+  pla
+  and #$FF
+  sta ps_f
+  pla
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
+  cmp #$8000
+  ror
+  clc
+  adc ps_v
+  sta ps_v
   inx
-  inx
-  cpx bqd
-  bcc @k
-  beq @k
+  dec bqi
+  bne @k
+  bra @d
+@steady:
+  lda #1
+  sta ps_st
+@d: stx ps_n
+  plb
+  plx
+  rts
+
+; PathAt: A = frames from now (0-200) → A = the cart's x then. Keeps X, Y.
+PathAt:
+  .a16
+  .i16
+  phx
+  phy
+  sta bqj
+  lda frame
+  sec
+  sbc f:ps_snap
+  cmp #40
+  bcc :+
+  jsr PathStart              ; (an old snapshot: from now)
+  lda #0
+: clc
+  adc bqj
+  sta bqj                    ; its frame in the path
+@more:
+  cmp f:ps_n
+  bcc @tab
+  lda f:ps_st
+  bne @lin
+  lda f:ps_n
+  cmp #PATH_N
+  bcs @lin
+  lda #32
+  jsr PathStep
+  lda bqj
+  bra @more
+@tab:
+  asl
+  tax
+  lda f:path_x,x
+  ply
+  plx
+  rts
+@lin:
+  ; x = w + (f + m × v) >> 8, m = frames past the table (≤ 255)
+  lda bqj
+  sec
+  sbc f:ps_n
+  cmp #256
+  bcc :+
+  lda #255
+: sta bqi
+  A8
+  sta WRMPYA
+  lda f:ps_v
+  sta WRMPYB
+  A16
+  nop
+  nop
+  lda RDMPYL
+  sta bqj                    ; m × v low
+  A8
+  lda bqi
+  sta WRMPYA
+  lda f:ps_v+1
+  sta WRMPYB
+  A16
+  nop
+  nop
+  lda f:ps_f
+  clc
+  adc bqj
+  xba
+  and #$FF
+  clc
+  adc RDMPYL                 ; m × v high
+  clc
+  adc f:ps_w
+  ply
+  plx
   rts
 
 ; RailNear: bq8 = x → A = the y of the rail there nearest the cart's (whole px), carry clear (set: none)

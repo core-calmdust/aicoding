@@ -539,6 +539,9 @@ ig_y: .res 2
 ; Die: A = why (die)
 Die:
   .a16
+.ifdef NODIE
+  rts                        ; (a test build: no misses)
+.endif
   sta why
   lda #M_DYING
   sta mode
