@@ -770,7 +770,7 @@ function bakeTheme(th) {
   if (th === 'halls') { // the long gallery's far wall: dark red damask between gilt-edged pilasters, a carved cornice, the wainscot below
     R(sg, 0, 0, 320, 240, '1');
     for (let y = 14; y < 176; y++) for (let x = 0; x < 320; x++) { const u = x % 20, v = (y - 14) % 28, d = Math.abs(u - 10) / 10 + Math.abs(v - 14) / 14, m = Math.abs(Math.sin(u / 20 * Math.PI * 2) * 5 - (v - 14) * 0.4);
-      if ((d > 0.55 && d < 0.75) || (d < 0.28 && m < 2.2)) { if ((x + y) & 1) R(sg, x, y, 1, 1, 'r'); } else if (((x + y) & 1) === 0 && ((x >> 1) + y) % 3 === 0) R(sg, x, y, 1, 1, 'r'); }
+      if ((d > 0.55 && d < 0.75) || (d < 0.28 && m < 2.2)) { if ((x + y) & 1) R(sg, x, y, 1, 1, 'r'); } }
     for (let x = 0; x < 320; x += 80) { R(sg, x, 14, 10, 162, 'f'); R(sg, x + 1, 14, 1, 162, 'F'); R(sg, x + 8, 14, 1, 162, 'e'); for (let y = 26; y < 170; y += 24) R(sg, x + 3, y, 4, 8, 'e'); }
     R(sg, 0, 0, 320, 10, 'f'); R(sg, 0, 10, 320, 2, 'F'); R(sg, 0, 12, 320, 2, 'e'); for (let x = 2; x < 320; x += 6) R(sg, x, 6, 3, 4, 'e'); R(sg, 0, 4, 320, 1, 'e');
     R(sg, 0, 176, 320, 64, 'f'); R(sg, 0, 176, 320, 2, 'F'); R(sg, 0, 180, 320, 1, 'e'); for (let x = 6; x < 320; x += 40) { R(sg, x, 186, 30, 40, 'e'); R(sg, x + 1, 187, 28, 38, 'f'); R(sg, x + 1, 187, 28, 1, 'F'); }
@@ -1023,6 +1023,11 @@ function bakeTheme(th) {
     for (const x of [50, 230, 430, 600]) web(mg, x, 108, 22);
   } else if (th === 'manor') {
     manorFar(fg); manorMid(mg);
+  }
+  if (th === 'halls') {   // the gallery by night: the wall and the windows sink into the dark, the near props a little less (こあ 2026-12-16「背景が明るい」)
+    for (const [cv, a0, a1] of [[o.sky, 0.42, 0.5], [o.far, 0.34, 0.42], [o.mid, 0.16, 0.24]]) { const g = cv.getContext('2d'); g.save(); g.globalCompositeOperation = 'source-atop';
+      const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, rgba('0', a0)); gr.addColorStop(0.6, rgba('1', a0 * 0.8)); gr.addColorStop(1, rgba('0', a1)); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
+    { const g = o.far.getContext('2d'); for (const x of [60, 220, 380, 540]) { disc(g, x + 30, 56, 7, 'E'); disc(g, x + 29, 55, 6, 'D'); } }   // (the moons stay bright)
   }
   return o;
 }
@@ -2331,7 +2336,7 @@ const G = {
       // moonlight falls through the windows in long shafts with dust turning in it, the candles flicker, and the eyes
       // in the portraits follow the cart down the gallery
       const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15), mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35);
-      for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; const y = 60 + fy; shaft(g, x0 + 4, x0 + 40, y, x0 + 4 + 108, x0 + 40 + 108, y + 120, '6', 0.26); }
+      for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; const y = 60 + fy; shaft(g, x0 + 4, x0 + 40, y, x0 + 4 + 108, x0 + 40 + 108, y + 120, '6', 0.15); }
       fill(g, '6'); for (let i = 0; i < 24; i++) { const base = fo + (i % 2) * 640, wx = [60, 220, 380, 540][i % 4], yy = (i * 29 + (f >> 1)) % 120, x = base + wx + 8 + yy * 0.9 + (i * 13) % 28 + Math.sin(f / 40 + i) * 2, y = 60 + fy + yy; if (x > -2 && x < SW + 2 && ((f >> 4) + i) % 3) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       for (const base of [mo, mo + 640]) for (const tx of [270, 590, 30]) { const x = base + tx; if (x < -20 || x > SW + 20) continue; for (const dx of [-8, 0, 8]) { const y = 214 - 58 + (dx ? 4 : 0) + my, k = (f + dx * 3 + tx) % 11 < 5; R(g, x + dx, y - 3, 1, 3, k ? 'n' : 'm'); R(g, x + dx, y - 2, 1, 2, 'l'); if (k) R(g, x + dx + (dx < 0 ? -1 : 1) * 0, y - 4, 1, 1, 'n');
         glow(g, x + dx, y - 2, k ? 11 : 10, 'm', 0.42); } }
