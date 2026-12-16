@@ -138,7 +138,7 @@ function exportGame(proj, opts) {
         if ((fx.port || 0) !== cur.port) { mml += ' p' + (fx.port || 0); cur.port = fx.port || 0; }
         const du = fx.duty != null ? fx.duty : -1; if (du !== cur.duty) { mml += du < 0 ? ' y-' : ' y' + du; cur.duty = du; }
         if (fx.slur) mml += ' &';
-        if (CS.fxMore(fx, (CS.CH.find(c => c.id === id) || {}).kind) && !warn.includes(s.name + ' fx')) warn.push(s.name + ' fx');   // the game's player has no such effects
+        if (CS.fxMore(fx, (CS.chan(id) || {}).kind) && !warn.includes(s.name + ' fx')) warn.push(s.name + ' fx');   // the game's player has no such effects
         const slot = Math.max(1, next - n.t);
         // a note held into the next one keeps its key-off time (' in chip.js): the next note retriggers it, as in the game
         if (n.d > slot) { mml += (id === 'NOI' ? ' #' : ' =') + n.p + ' ' + slot + "'" + n.d; t = n.t + slot; }

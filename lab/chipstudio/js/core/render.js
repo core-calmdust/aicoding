@@ -19,6 +19,30 @@ CS.MACHINES = {
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
 const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25 };
+/* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
+   its name in the project (a second copy's G1 is G1_2) */
+const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
+class MultiSeq {
+  constructor(r) { this.r = r; this._song = null; }
+  get subs() { return this.r.subs || []; }
+  part(C, k) { return C ? (C.units && C.units[k]) || Object.assign({}, NOSONG, { len: C.len }) : null; }
+  get song() { return this._song; }
+  set song(C) { this._song = C; this.subs.forEach((r, k) => { r.seq.song = this.part(C, k); }); }
+  get tick() { const s = this.subs[0]; return s ? s.seq.tick : 0; }
+  get playing() { return this.subs.some(r => r.seq.playing); }
+  set playing(v) { for (const r of this.subs) r.seq.playing = v; }
+  get ended() { const S = this.subs; return S.length > 0 && S.every(r => r.seq.ended); }
+  set ended(v) { for (const r of this.subs) r.seq.ended = v; }
+  set full(v) { for (const r of this.subs) r.seq.full = v; }
+  get live() { const o = {}; this.subs.forEach((r, k) => { for (const id in r.seq.live) o[this.r.idOf(k, id)] = r.seq.live[id]; }); return o; }
+  load(C) { this._song = C; this.subs.forEach((r, k) => r.seq.load(this.part(C, k))); }
+  seek(t) { for (const r of this.subs) r.seq.seek(t); }
+  start(at) { for (const r of this.subs) r.seq.start(at); }
+  stop() { for (const r of this.subs) r.seq.stop(); }
+  setLive(id, ev, insts) { const w = this.r.where(id); if (w) w.r.seq.setLive(w.nid, ev, insts); }
+  state() { const o = {}; this.subs.forEach((r, k) => { const st = r.seq.state(); for (const id in st) o[this.r.idOf(k, id)] = st[id]; }); return o; }
+  setChips() {} setSamples() {}
+}
 class Renderer {
   constructor(sr, block) {
     this.sr = sr; this.block = block || 1024;
@@ -33,7 +57,8 @@ class Renderer {
     this.mmc5 = CS.MMC5 ? new CS.MMC5(this.blip) : null;
     this.n163 = CS.N163 ? new CS.N163(this.blip) : null;
     this.s5b = CS.S5B ? new CS.S5B(this.blip) : null;
-    this.seq = new CS.Sequencer();
+    this.seq = this.seq0 = new CS.Sequencer();
+    this.subs = null; this.raw = false;   // a stack: a renderer per unit (raw: its output before the master and the knee)
     this.chips = { VRC6: true };
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
@@ -43,12 +68,36 @@ class Renderer {
     this.log = null;   // when an array: every frame's writes are kept (tests)
   }
   setStage(k) {
+    if (this.subs) { this.stage = k; for (const r of this.subs) r.setStage(k === 'flat' ? 'flat' : CS.HW[r.hw].stages[0]); return; }   // a stack: each unit's own stage, or all flat
     const s = STAGES[k] || STAGES.fc; this.stage = k;
     const sr = this.sr; this.h1 = 1 / (1 + 2 * Math.PI * s[0] / sr); this.h2 = s[1] ? 1 / (1 + 2 * Math.PI * s[1] / sr) : 0;
     this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.fl = [new Float64Array(5), new Float64Array(5)];   // each side's filter state
   }
+  // a stack: a renderer per unit, made again when the units change (their order or hardware)
+  setMulti(proj) {
+    const U = CS.unitsOf(proj), key = U.map(u => u.hw + (u.copy || 1)).join();
+    if (!this.subs || this.subsKey !== key) {
+      const was = this.seq && this.seq.song, play = this.seq && this.seq.playing, at = this.seq ? this.seq.tick : 0;
+      this.subs = U.map(u => { const r = new Renderer(this.sr, this.block); r.raw = true; return r; }); this.subsKey = key; this.units = U.map(u => ({ hw: u.hw, copy: u.copy || 1 }));
+      if (this.subs[0]) this.subs[0].onFrame = () => { this.frames = this.subs[0].frames; if (this.onFrame) this.onFrame(); };
+      this.seq = new MultiSeq(this); this.hw = 'multi'; this.stereo = true; this.hwG = 1; this.mach = null;
+      if (!this.tmpA || this.tmpA.length < this.block) { this.tmpA = new Float32Array(this.block); this.tmpB = new Float32Array(this.block); }
+      this.subs.forEach((r, k) => r.setProject(CS.unitProj(proj, U[k])));
+      if (this.muteSet) this.setMute(this.muteSet);
+      // what was playing goes on (the page sends the song compiled for the new stack right after)
+      if (was && was.units && was.units.length === U.length) this.seq.load(was);
+      if (play) { for (const r of this.subs) { r.seq.playing = true; r.seq.full = true; r.seq.tick = at; } this.seq.seek(at); }
+    } else this.subs.forEach((r, k) => r.setProject(CS.unitProj(proj, U[k])));
+    this.master = CS.masterOf(proj) / 100;
+    this.setStage(this.stage === 'flat' ? 'flat' : 'auto');
+  }
+  // a channel's unit and its name there (G1_2 → the second handheld's G1), and back
+  where(id) { const c = CS.chan(id); if (!c || !this.units) return null; const k = this.units.findIndex(u => u.hw === c.hw && u.copy === c.copy); return k < 0 ? null : { r: this.subs[k], k, nid: c.nid }; }
+  idOf(k, nid) { const u = this.units[k]; return u && u.copy > 1 ? nid + '_' + u.copy : nid; }
   setProject(proj) {
     const hw = CS.hwOf(proj);
+    if (hw === 'multi') { this.setMulti(proj); return; }
+    if (this.subs) { this.subs = null; this.units = null; this.seq = this.seq0; this.hw = null; this.hwG = 1; }
     if (hw !== this.hw) {
       this.hw = hw; this.stereo = !!CS.HW[hw].stereo; this.hwG = HW_GAIN[hw] || 1;
       const M = CS.MACHINES[hw];
@@ -66,6 +115,7 @@ class Renderer {
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
   }
   setMute(mask) {   // mask: set of channel ids kept silent
+    if (this.subs) { this.muteSet = mask; this.subs.forEach((r, k) => { const m = new Set(); for (const id of mask) { const w = this.where(id); if (w && w.k === k) m.add(w.nid); } r.setMute(m); }); return; }
     const b = ids => ids.reduce((m, id, i) => m | (mask.has(id) ? 1 << i : 0), 0);
     this.muteSet = mask; if (this.mach) this.mach.mute = b(this.machIds);
     this.apu.mute = b(['P1', 'P2', 'TRI', 'NOI', 'DPCM']); this.vrc6.mute = b(['V1', 'V2', 'SAW']);
@@ -109,6 +159,13 @@ class Renderer {
      is folded to mono */
   render(out, n, off, outR) {
     off = off || 0;
+    if (this.subs) {   // a stack: every unit (both sides), summed, then the master and the knee
+      const L = this.tmp, R = this.tmpR, a = this.tmpA, b = this.tmpB; L.fill(0, 0, n); R.fill(0, 0, n);
+      for (const r of this.subs) { r.render(a, n, 0, b); for (let i = 0; i < n; i++) { L[i] += a[i]; R[i] += b[i]; } }
+      if (!this.subs.length && this.onFrame) this.onFrame();
+      this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
+      return;
+    }
     const len = n / this.blip.f;
     while (this.nextFrame < len) {
       const t = this.nextFrame, w = this.seq.frame([]);
@@ -134,15 +191,18 @@ class Renderer {
     this.post(T, out, off, n, this.fl[0]);
     if (outR) outR.set(out.subarray(off, off + n), off);
   }
+  // a stack's end: the master, the soft knee, the peak (each side)
+  knee1(x, sd) { let o = x * this.master; const ab = o < 0 ? -o : o; if (ab > this.peak[sd]) this.peak[sd] = ab; if (o > 0.8 || o < -0.8) { const m = ab - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); } return o; }
+  knee(T, out, off, n, sd) { for (let i = 0; i < n; i++) out[off + i] = this.knee1(T[i], sd); }
   // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
   post(T, out, off, n, F) {
-    const h1 = this.h1, h2 = this.h2, a = this.lpA, g = this.gain * this.hwG * this.master;
+    const h1 = this.h1, h2 = this.h2, a = this.lpA, raw = this.raw, g = this.gain * this.hwG * (raw ? 1 : this.master);
     let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0;
     for (let i = 0; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;
       if (h2) { const z = h2 * (y2 + y - x2); x2 = y; y2 = z; y = z; }
       lp += a * (y - lp); let o = lp * g; const ab = o < 0 ? -o : o; if (ab > pk) pk = ab;
-      if (o > 0.8 || o < -0.8) { const m = Math.abs(o) - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); }
+      if (!raw && (o > 0.8 || o < -0.8)) { const m = Math.abs(o) - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); }
       out[off + i] = o;
     }
     F[0] = x1; F[1] = y1; F[2] = x2; F[3] = y2; F[4] = lp;

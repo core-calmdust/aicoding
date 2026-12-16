@@ -42,7 +42,7 @@ class Panel {
      or by name) above, the list grouped by category. A click hears it on the channel, a double-click or + adds a copy
      to the project's instruments (and picks it); the dialog stays open to add more. */
   presetDialog(fam) {
-    const A = this.app, all = CS.presetsFor(fam, CS.hwOf(this.proj())), cats = CS.PRESET_CATS.filter(c => all.some(p => p.cat === c));
+    const A = this.app, all = CS.presetsFor(fam, CS.isMulti(this.proj()) ? CS.unitsOf(this.proj()).map(u => u.hw) : CS.hwOf(this.proj())), cats = CS.PRESET_CATS.filter(c => all.some(p => p.cat === c));
     const st = this.presetSt || (this.presetSt = { cat: 'all', sort: 'cat', q: '' }); if (st.cat !== 'all' && !cats.includes(st.cat)) st.cat = 'all';
     const body = h('div', 'plib'), top = h('div', 'plt'), side = h('div', 'pls'), list = h('div', 'pll');
     const fl = h('span', 'ifam', CS.famName(fam));
@@ -391,7 +391,7 @@ class Panel {
       m.append(r); return m;
     }
     if (kind === 'ay') {
-      const m = this.mod(B, CS.curHw === 'msx' ? 'PSG' : '5B', null, T(CS.curHw === 'msx' ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
+      const aym = CS.hwFor(this.proj(), 'ay', this.app.chan()) === 'msx', m = this.mod(B, aym ? 'PSG' : '5B', null, T(aym ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
       r.append(this.led('TONE', mode & 1, v => bit(1, v), T('ayTone')), this.led('NOISE', mode & 2, v => bit(2, v), T('ayNoise')), this.led('ENV', mode & 4, v => bit(4, v), T('ayEnv')));
       r.append(this.knob({ cls: 'h', label: 'N', title: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));
@@ -408,7 +408,7 @@ class Panel {
   // VRC7: the built-in instrument as a preset strip, or the custom one as two operators with knobs and their envelopes
   fmModule(B, L) {
     const sus = this.led('SUS', L.sus, v => { L.sus = v; }, T('fmSus'));
-    const hw = CS.hwOf(this.proj()), om = hw === 'msx', ROM = CS.fmRom(hw), nms = T(om ? 'opll' : 'vrc7');
+    const hw = CS.hwFor(this.proj(), 'fm', this.app.chan()), om = hw === 'msx', ROM = CS.fmRom(hw), nms = T(om ? 'opll' : 'vrc7');
     const m = this.mod(B, T(om ? 'opllPatch' : 'vrc7Patch'), [sus], T(om ? 'fmSharedO' : 'fmShared')), pt = L.patch != null ? L.patch : 1;
     // the instrument as a pull-down (one row), with copy-to-custom beside it for the built-in ones
     const row = h('div', 'fmsel'), sel = h('select');
@@ -472,7 +472,7 @@ class Panel {
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
     const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : sc ? T('sccWaveH') : gb ? T('gbWaveH') : null);
-    if (sc && this.app.chan().id === 'K5') m.append(h('small', 'warn', T('sccK5')));   // the SCC's fifth voice reads the fourth's wave
+    if (sc && this.app.chan().nid === 'K5') m.append(h('small', 'warn', T('sccK5')));   // the SCC's fifth voice reads the fourth's wave
     if (pc) {   // the PC Engine's CH5-6 play noise instead of the wave (the note sets its rate)
       const r = h('div', 'krow'); r.append(this.led('NOISE', !!L.noi, v => { L.noi = v; }, T('pceNoi')));
       const ch = this.app.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
@@ -689,7 +689,7 @@ class Panel {
     }
     field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
     if (fits('pan')) {   // the note's own pan (stereo hardware): as the track, or left / both / right (the PC Engine also between)
-      const ps = h('select'), fine = CS.HW[CS.hwOf(P)].pan === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
+      const ps = h('select'), fine = CS.panKind(this.app.chan()) === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
       const cur = same(n => (n.fx && n.fx.pan != null ? String(n.fx.pan) : ''));
       for (const [v, l] of opts) { const o = h('option', '', l); o.value = v; ps.append(o); }
       if (cur !== '' && !opts.some(o => o[0] === cur)) { const o = h('option', '', cur); o.value = cur; ps.append(o); }

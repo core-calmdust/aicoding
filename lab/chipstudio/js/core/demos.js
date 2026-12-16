@@ -561,6 +561,7 @@ function cellLine(S, id, a, b, pat, tones, o) {
   }
   return kt;
 }
+CS.demoCell = cellLine;
 const pceDrumSet = () => [
   ['KICK', { kind: 'pcewave', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [PW.sine], pit: M([128, -48, -32, -24, -24, -16, -16, -12, -12]) })] }],
   ['SNARE', { kind: 'pcewave', name: 'Snare', layers: [Ly({ noi: true, vol: M([14, 12, 10, 8, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -3, -5]) })] }],

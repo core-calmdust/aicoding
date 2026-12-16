@@ -122,7 +122,7 @@ function build(proj, opts) {
   if (list.length > 64) throw new Error('ROM:SONGS');
   // the expansion chip: the one whose channels hold notes (a chip switched on but silent is left out)
   const used = new Set();
-  for (const s of list) for (const id in s.tracks) if ((s.tracks[id].notes || []).length) { const c = CS.CH.find(x => x.id === id); if (c && c.chip !== '2A03') used.add(c.chip); }
+  for (const s of list) for (const id in s.tracks) if ((s.tracks[id].notes || []).length) { const c = CS.chan(id); if (c && c.chip !== '2A03') used.add(c.chip); }
   if (used.has('FDS')) throw new Error('ROM:FDS');
   if (used.size > 1) throw new Error('ROM:MULTI:' + [...used].join('+'));
   const chip = used.size ? [...used][0] : null, B = BOARDS[chip || 'none'];

@@ -252,7 +252,7 @@ msx('opllr', 'perc', 'Rhythm Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), 
 
 CS.PRESETS = P;
 // the presets a project of the machine `hw` can use for a family
-CS.presetsFor = (fam, hw) => P.filter(p => p.fam === fam && (!p.hw || p.hw === (hw || 'fc')));
+CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || H.includes(p.hw))); };   // hw: one, or a stack's list
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
 // a preset made an instrument of the project (a copy, with a colour of the list)
 CS.presetInst = (proj, pr) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: CS.clone(pr.layers) });

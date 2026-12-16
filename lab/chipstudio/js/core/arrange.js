@@ -12,7 +12,7 @@
 'use strict';
 const CS = G.CS;
 const tone = k => (k === 'noise' || k === 'dpcm' ? k : 'tone');
-const chOf = id => CS.CH.find(c => c.id === id);
+const chOf = id => CS.chan(id);
 const sortN = tr => tr.notes.sort((x, y) => x.t - y.t || x.p - y.p);
 const echoes = (song, id) => { const tr = song.tracks[id]; return !!(tr && tr.echo && tr.echo.src); };
 const opt8 = nb => (nb >= 32 ? 8 : nb >= 12 ? 4 : nb >= 4 ? 2 : 1);

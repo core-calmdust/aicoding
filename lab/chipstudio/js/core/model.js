@@ -93,7 +93,45 @@ function newMSX() {
   return { v: 1, av: 2, hw: 'msx', title: 'Untitled', author: '', copyright: '', chips: { SCC: true, OPLL: 'r' }, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
 }
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
-function newProject(hw) {
+// a stack (CS.HW.multi): the units given (default: the Famicom and the handheld), and the instruments of each
+// hardware's new project (one of a name and family once; another of the same name gets its hardware's tag)
+const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX' };
+function newMulti(units) {
+  units = CS.normUnits(units || [{ hw: 'fc', copy: 1, chips: { '2A03': true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }]);
+  const insts = [], seen = new Set();
+  for (const u of units) {
+    if (seen.has(u.hw)) continue; seen.add(u.hw);
+    for (const I of newProject(u.hw).insts) {
+      if (insts.some(J => J.name === I.name && J.kind === I.kind)) continue;
+      if (insts.some(J => J.name === I.name)) I.name += ' ' + HW_TAG[u.hw];
+      insts.push(I);
+    }
+  }
+  insts.forEach((I, k) => { I.color = CS.COLORS[k % CS.COLORS.length]; });
+  return { v: 1, av: 2, hw: 'multi', title: 'Untitled', author: '', copyright: '', chips: {}, units, insts, samples: [], songs: [newSong('song1')] };
+}
+// a stack given another hardware: its new project's instruments of a family the project has none of
+CS.mergeInsts = function (p, hw) {
+  const have = new Set(p.insts.map(I => I.kind));
+  for (const I of newProject(hw).insts) { if (have.has(I.kind)) continue; if (p.insts.some(J => J.name === I.name)) I.name += ' ' + HW_TAG[hw]; I.color = CS.COLORS[p.insts.length % CS.COLORS.length]; p.insts.push(I); }
+};
+// a stack's units made sound: known hardware, each copy once (at most CS.MAX_COPY of a hardware), some chip on
+CS.normUnits = function (U) {
+  const out = [], used = {};
+  for (const u of Array.isArray(U) ? U : []) {
+    if (!u || !CS.HW[u.hw] || CS.HW[u.hw].multi) continue;
+    const have = used[u.hw] || (used[u.hw] = new Set()); let cp = u.copy | 0;
+    if (cp < 1 || cp > CS.MAX_COPY || have.has(cp)) { cp = 0; for (let k = 1; k <= CS.MAX_COPY; k++) if (!have.has(k)) { cp = k; break; } }
+    if (!cp) continue; have.add(cp);
+    const chips = {}; for (const c of CS.HW[u.hw].chips) if (u.chips && u.chips[c]) chips[c] = u.chips[c];
+    out.push({ hw: u.hw, copy: cp, chips });
+  }
+  if (!out.length) out.push({ hw: 'fc', copy: 1, chips: { '2A03': true } });
+  if (!out.some(u => Object.keys(u.chips).length)) out[0].chips[CS.HW[out[0].hw].chips[0]] = true;
+  return out;
+};
+function newProject(hw, units) {
+  if (hw === 'multi') return newMulti(units);
   if (hw === 'gb') return newGB();
   if (hw === 'pce') return newPCE();
   if (hw === 'msx') return newMSX();
@@ -168,7 +206,7 @@ function guessFam(I) {
    family. Returns the number of copies made. */
 function fixKinds(p) {
   const use = p.insts.map(() => ({})), at = (k, fam, n) => { if (fam && p.insts[k]) use[k][fam] = (use[k][fam] || 0) + n; };
-  const famCh = id => { const c = CS.CH.find(x => x.id === id); return c ? CS.famOf(c.kind) : null; };
+  const famCh = id => { const c = CS.chan(id); return c ? CS.famOf(c.kind) : null; };
   for (const s of p.songs) for (const id in s.tracks) {
     const tr = s.tracks[id], f = famCh(id); if (!f) continue;
     const c = {}; for (const n of tr.notes) c[n.i] = (c[n.i] || 0) + 1;
@@ -195,7 +233,7 @@ CS.fixKinds = fixKinds;
 function normalize(p) {
   // automation before av 2 had one line, track.auto.vol, a gain that left the fader alone: now that is expression
   const av1 = !(p && p.av >= 2);
-  p = Object.assign(newProject(p && p.hw), p || {}); p.chips = p.chips || {}; p.av = 2; if (p.master != null) { const m = CS.masterOf(p); if (m === 100) delete p.master; else p.master = Math.round(m * 10) / 10; } if (!CS.HW[p.hw]) p.hw = 'fc';
+  p = Object.assign(newProject(p && p.hw), p || {}); p.chips = p.chips || {}; p.av = 2; if (p.master != null) { const m = CS.masterOf(p); if (m === 100) delete p.master; else p.master = Math.round(m * 10) / 10; } if (!CS.HW[p.hw]) p.hw = 'fc'; if (p.hw === 'multi') p.units = CS.normUnits(p.units); else delete p.units;
   if (av1) for (const s of p.songs || []) for (const id in s.tracks || {}) { const A = s.tracks[id].auto; if (A && A.vol && !A.exp) { A.exp = A.vol; delete A.vol; } }
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }

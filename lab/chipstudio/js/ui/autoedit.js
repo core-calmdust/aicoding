@@ -45,9 +45,9 @@ class AutoEdit {
     const R = CS.AUTO[V.k]; let v = Math.max(R.lo, Math.min(R.hi, Math.round(V.v(y))));
     if (V.k === 'pb') { const tr = this.app.song().tracks[V.id]; if (tr && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; }
     if (V.k === 'vol' && Math.abs(v - 100) <= 2) v = 100;
-    if (V.k === 'pan') { if (CS.HW[CS.hwOf(this.app.P)].pan === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; else if (Math.abs(v) <= 2) v = 0; }   // the GB: left, both or right
+    if (V.k === 'pan') { if (CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; else if (Math.abs(v) <= 2) v = 0; }   // the GB: left, both or right
     // the triangle and DPCM have no volume: their volume lines are on (100) or off (0)
-    if ((V.k === 'vol' || V.k === 'exp') && /^(TRI|DMC|DPCM)$/.test(V.id)) { const c = CS.CH.find(x => x.id === V.id); if (c && (c.kind === 'tri' || c.kind === 'dpcm')) v = v >= 50 ? 100 : 0; }
+    if ((V.k === 'vol' || V.k === 'exp') && /^(TRI|DMC|DPCM)(_2)?$/.test(V.id)) { const c = CS.chan(V.id); if (c && (c.kind === 'tri' || c.kind === 'dpcm')) v = v >= 50 ? 100 : 0; }
     return v;
   }
   // a value as the scale reads it: % / 0-127 / semitones
@@ -157,14 +157,14 @@ class AutoEdit {
         lo = Math.max(lo, (j >= 0 ? P[j][0] + 1 : 0) - t0); hi = Math.min(hi, (m < P.length ? P[m][0] - 1 : V.len) - t0);
       }
       dt = Math.max(lo, Math.min(hi, dt));
-      const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; if (V.k === 'pan' && CS.HW[CS.hwOf(this.app.P)].pan === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; return v; };
+      const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; if (V.k === 'pan' && CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; return v; };
       for (const [q, t0, v0] of D.orig) { q[0] = t0 + dt; q[1] = snapV(v0 + dv); }
       P.sort((a, b) => a[0] - b[0]);
     } else if (D.mode === 'lift') {
       // the segment's two ends by the same amount, kept in the range together (so the line keeps its shape)
       const R = CS.AUTO[V.k]; let dv = V.v(y) - V.v(D.y0);
       for (const [, v0] of D.orig) dv = Math.max(R.lo - v0, Math.min(R.hi - v0, dv));
-      const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; if (V.k === 'pan' && CS.HW[CS.hwOf(this.app.P)].pan === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; return v; };
+      const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; if (V.k === 'pan' && CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; return v; };
       for (const [q, v0] of D.orig) q[1] = snapV(v0 + dv);
     } else if (D.mode === 'bend') {
       const c = Math.max(-1, Math.min(1, D.c0 + (y - D.y0) / 70 * (D.up ? 1 : -1)));

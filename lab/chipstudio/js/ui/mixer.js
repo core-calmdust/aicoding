@@ -33,10 +33,10 @@ class Mixer {
   build() {
     const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!k.endsWith('m')) delete this.pans[k];
     const box = h('div', 'mxs');
-    let grp = null, chip = null;
-    for (const c of CS.CH) {
-      if (!CS.chipOn(P, c.chip) || !CS.chanOn(P.chips, c)) continue;
-      if (c.chip !== chip) { chip = c.chip; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(chip)); const hd = h('div', 'mxh', T('chipName')[chip] || chip); grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; box.append(grp); }
+    let grp = null, chip = null; const multi = CS.isMulti(P);
+    for (const c of CS.channels(P)) {
+      const key = c.hw + c.copy + c.chip;
+      if (key !== chip) { chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; box.append(grp); }
       grp.row.append(this.strip(c));
     }
     box.append(this.masterStrip());
@@ -57,7 +57,7 @@ class Mixer {
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
     st.append(nm);
-    if (CS.HW[CS.hwOf(A.P)].stereo) st.append(this.pan(c));   // the panner above the fader, as on a desk
+    if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P)) st.append(this.monoPan(c));   // a stack's mono machine: the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns);
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
@@ -111,15 +111,20 @@ class Mixer {
      the line at the play position and a turn moves the whole line (as the fader trims a volume line); while
      automation is being recorded (autorec.js) the turn writes the line. */
   panVal(id) { const A = this.app, p = A.playPos(); return CS.panAt(A.song(), id, p != null ? p : A.S.pos || 0); }
-  lcr() { return CS.HW[CS.hwOf(this.app.P)].pan === 'lcr'; }
+  lcr(c) { return CS.panKind(c) === 'lcr'; }
   putPan(id, v) {
     const A = this.app; if (this.rec && A.autoRec.write(id, 'pan', v, 'fader')) return;
     const tr = A.track(id), P = CS.autoPts(A.song(), id, 'pan');
     if (P) { const d = v - this.panVal(id); if (d) for (const q of P) q[1] = Math.max(-100, Math.min(100, Math.round(q[1] + d))); return; }
     if (v) tr.pan = v; else delete tr.pan;
   }
+  monoPan(c) {
+    const box = h('div', 'mxpn mono'); box.title = T('hwName')[c.hw] + ' · MONO';
+    box.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="13.5" class="pb"/><circle cx="20" cy="20" r="3" class="pm"/></svg><em>MONO</em>';
+    return box;
+  }
   pan(c, small) {
-    const A = this.app, lcr = this.lcr(), R = small ? 9 : 16, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
+    const A = this.app, lcr = this.lcr(c), R = small ? 9 : 16, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
     const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
     sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
     const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
@@ -155,7 +160,7 @@ class Mixer {
   mini(c) {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
-    if (CS.HW[CS.hwOf(A.P)].stereo) box.append(this.pan(c, true));
+    if (CS.panKind(c)) box.append(this.pan(c, true));
     const show = v => { box.classList.toggle('auto', this.auto(c.id)); knob.style.left = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; box.classList.toggle('off', v <= 0); };
     show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show; if (this.fv) delete this.fv['m' + c.id];
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
@@ -192,7 +197,7 @@ class Mixer {
       const top = Math.max(p[0], p[1]); if (top > M.top) { M.top = top; this.peakShow(); }
     }
     for (const id in this.strips) {
-      const s = st && st[id], c = CS.CH.find(x => x.id === id);
+      const s = st && st[id], c = CS.chan(id);
       let v = 0; if (s) v = c.kind === 'tri' ? (s[0] > 0 && s[2] ? 0.8 : 0) : c.kind === 'dpcm' ? (s[2] && s[6] >= 0 && s[7] < 30 ? 0.85 * (1 - s[7] / 40) : 0) : s[0] / 15;
       const L = this.lv[id] = Math.max(v, (this.lv[id] || 0) * 0.82);
       this.strips[id].meter.style.setProperty('--v', L.toFixed(3));

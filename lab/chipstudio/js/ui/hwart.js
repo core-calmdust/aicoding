@@ -64,6 +64,20 @@ const ART = {
       <rect x="146" y="78" width="10" height="6" rx="1"/><rect x="140" y="86" width="10" height="6" rx="1"/><rect x="152" y="86" width="10" height="6" rx="1"/></g>
     <path d="M172 92 C180 92 178 100 184 100" stroke="#2c323c" stroke-width="2" fill="none"/>
     <rect x="176" y="98" width="18" height="8" rx="3" fill="#383f4a"/><rect x="183" y="82" width="4" height="17" rx="2" fill="#5a6270"/><circle cx="185" cy="81" r="4.5" fill="currentColor"/>`),
+  // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
+  multi: S(`
+    <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
+    <g fill="#8e95a0"><circle cx="44" cy="30" r="2"/><circle cx="156" cy="30" r="2"/><circle cx="44" cy="96" r="2"/><circle cx="156" cy="96" r="2"/></g>
+    <rect x="50" y="26" width="100" height="22" rx="3" fill="#d9dce2"/><rect x="50" y="26" width="6" height="22" rx="2" fill="#ff7a6b"/>
+    <rect x="62" y="31" width="22" height="12" rx="1.5" fill="#22272f"/><g fill="#8e95a0"><rect x="66" y="29" width="2" height="2"/><rect x="72" y="29" width="2" height="2"/><rect x="78" y="29" width="2" height="2"/><rect x="66" y="43" width="2" height="2"/><rect x="72" y="43" width="2" height="2"/><rect x="78" y="43" width="2" height="2"/></g>
+    <polyline points="92,42 92,32 100,32 100,42 108,42 108,32 116,32 116,42" fill="none" stroke="#ff7a6b" stroke-width="2"/><circle cx="138" cy="37" r="5" fill="#3a404b"/><circle cx="138" cy="37" r="2" fill="#ff7a6b"/>
+    <rect x="50" y="52" width="100" height="22" rx="3" fill="#cfd3d8"/><rect x="50" y="52" width="6" height="22" rx="2" fill="#9bd35a"/>
+    <rect x="62" y="57" width="22" height="12" rx="1.5" fill="#22272f"/><g fill="#8e95a0"><rect x="66" y="55" width="2" height="2"/><rect x="72" y="55" width="2" height="2"/><rect x="78" y="55" width="2" height="2"/><rect x="66" y="69" width="2" height="2"/><rect x="72" y="69" width="2" height="2"/><rect x="78" y="69" width="2" height="2"/></g>
+    <polyline points="92,68 96,58 100,68 104,58 108,68 112,58 116,68" fill="none" stroke="#9bd35a" stroke-width="2"/><circle cx="138" cy="63" r="5" fill="#3a404b"/><circle cx="138" cy="63" r="2" fill="#9bd35a"/>
+    <rect x="50" y="78" width="100" height="20" rx="3" fill="#c3c8cf"/><rect x="50" y="78" width="6" height="20" rx="2" fill="#ff6f91"/>
+    <rect x="62" y="82" width="22" height="12" rx="1.5" fill="#22272f"/>
+    <path d="M92 88 Q96 80 100 88 T108 88 T116 88" fill="none" stroke="#ff6f91" stroke-width="2"/><circle cx="138" cy="88" r="5" fill="#3a404b"/><circle cx="138" cy="88" r="2" fill="currentColor"/>
+    <path d="M164 37 C182 37 182 63 164 63" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M164 63 C178 63 178 88 164 88" stroke="currentColor" stroke-width="2.4" fill="none" opacity=".7"/>`),
 };
 // the wave each one is known for, one period over 0..1 → -1..1, and how many steps its level has (0: smooth)
 const WAVE = {
@@ -71,6 +85,7 @@ const WAVE = {
   gb: { f: x => (x < 0.5 ? 4 * x - 1 : 3 - 4 * x), q: 16 },
   pce: { f: x => Math.sin(2 * Math.PI * x), q: 32, steps: 32 },
   msx: { f: x => 0.72 * Math.sin(2 * Math.PI * x) + 0.28 * Math.sin(6 * Math.PI * x), q: 0, steps: 32 },
+  multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
 function wavePath(hw, w, h, per) {
@@ -90,5 +105,5 @@ CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="non
 const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
