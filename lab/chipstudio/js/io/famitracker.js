@@ -32,7 +32,7 @@ function ftChannels(chips) {
 // which tracker instrument type a channel plays
 const INST_OF = { '2A03': 'INST2A03', MMC5: 'INST2A03', VRC6: 'INSTVRC6', VRC7: 'INSTVRC7', FDS: 'INSTFDS', N163: 'INSTN163', '5B': 'INSTS5B' };
 const MAC_OF = { INST2A03: 'MACRO', INSTVRC6: 'MACROVRC6', INSTN163: 'MACRON163', INSTS5B: 'MACROS5B' };
-const chOf = id => CS.CH.find(c => c.id === id);
+const chOf = id => CS.chan(id);
 
 /* ---------------- reading ---------------- */
 function tokens(line) {   // words, "quoted strings" ("" inside is a quote)

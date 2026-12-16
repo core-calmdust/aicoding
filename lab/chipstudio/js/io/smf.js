@@ -131,7 +131,7 @@ function guess(M, proj) {
   const chans = CS.channels(proj).map(c => c.id), map = {};
   const mel = M.parts.filter(P => !P.drums).sort((a, b) => b.notes.length - a.notes.length);
   const bass = mel.length > 1 ? mel.slice().sort((a, b) => a.avg - b.avg)[0] : null;
-  const HM = CS.HW[CS.hwOf(proj)].midi, order = HM.order.filter(id => chans.includes(id)), BASS = HM.bass, DRUM = HM.drum;
+  const HM = CS.midiPlan(proj), order = HM.order.filter(id => chans.includes(id)), BASS = HM.bass, DRUM = HM.drum;
   const used = new Set();
   // a file this program wrote: tracks are named PU1, VP2 (2) …
   for (const P of M.parts) { const m = /^(\S+?)(?: \(\d+\))?$/.exec(P.name || ''), c = m && CS.channels(proj).find(x => x.short === m[1]); if (c) { map[P.key] = c.id; used.add(c.id); } }
@@ -179,7 +179,7 @@ function toSong(M, proj, map, insts, name, opts) {
   const maxL = Math.max(...CS.tempoSegs(song).map(g => g.groove ? Math.max(...g.groove) : g.t16));
   song.len = Math.ceil((bars * song.bar + 1) * maxL); song.len = Math.max(1, TM().at(bars * song.bar));
   song.loop = 0;
-  const kindOf = id => (CS.CH.find(c => c.id === id) || {}).kind;
+  const kindOf = id => (CS.chan(id) || {}).kind;
   for (const P of M.parts) {
     const id = map[P.key]; if (!id) continue;
     const kind = kindOf(id); if (!kind) continue;
@@ -217,7 +217,7 @@ function toSong(M, proj, map, insts, name, opts) {
         const b = line((P.pb || []).slice().sort((a, b) => a[0] - b[0]), x => Math.round(x / 8192 * 1000) / 10, 0); if (b) A.pb = b;
       }
       // the pan (CC 10, stereo hardware): one value from the start is the channel's pan, a moving one its pan line
-      if (CS.HW[CS.hwOf(proj)].stereo) {
+      if (CS.panKind(CS.chan(id))) {
         const pn = line(cc(10), x => Math.max(-100, Math.min(100, Math.round((x - 64) / (x >= 64 ? 63 : 64) * 100))), 0);
         if (pn && pn.length === 1 && pn[0][0] === 0) { if (pn[0][1]) tr.pan = pn[0][1]; } else if (pn) A.pan = pn;
       }
@@ -266,7 +266,7 @@ function write(proj, song) {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
     // stereo hardware: the channel's pan (and its pan line) as CC 10
-    if (CS.HW[CS.hwOf(proj)].stereo) {
+    if (CS.panKind(c)) {
       const cc10 = v => Math.max(0, Math.min(127, Math.round(64 + v * (v < 0 ? 64 : 63) / 100))), N = CS.autoPts(song, c.id, 'pan');
       if (!N) { const pan = CS.panOf(song, c.id); if (pan) ev.push([0, 1, [0xB0 | lch, 10, cc10(pan)]]); }
       else { let last = 64; const ts = new Set([0]); for (let k = 0; k < N.length; k++) { ts.add(N[k][0]); if (k + 1 < N.length && N[k + 1][1] !== N[k][1]) for (let t = N[k][0] + 2; t < N[k + 1][0]; t += 2) ts.add(t); }

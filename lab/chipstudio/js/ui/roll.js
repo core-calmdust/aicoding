@@ -268,7 +268,7 @@ class Roll {
       }
     });
     if (echo) {   // which part this channel repeats
-      const tx = T('echoFrom', { s: CS.trackName(song, CS.CH.find(c => c.id === echo.src) || { id: echo.src, short: echo.src }) });
+      const tx = T('echoFrom', { s: CS.trackName(song, CS.chan(echo.src) || { id: echo.src, short: echo.src }) });
       g.font = '700 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; const tw = g.measureText(tx).width + 18;
       g.fillStyle = 'rgba(11,15,21,.85)'; roundRect(g, this.kw() + 8, RULER + 8, tw, 22, 6); g.fill();
       g.strokeStyle = this.app.chipColor(ch.chip); roundRect(g, this.kw() + 8.5, RULER + 8.5, tw - 1, 21, 6); g.stroke();

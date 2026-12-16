@@ -146,7 +146,7 @@ class Scene {
     // how much of the song the roll shows: two bars, kept between 3 and 7 seconds
     const barF = this.tm.at(song.bar) - this.tm.at(0);
     this.view = Math.max(3 * CS.FPS, Math.min(7 * CS.FPS, barF * 2));
-    const HC = CS.hwChips(proj); this.chips = [HC[0]].concat(HC.slice(1).filter(k => proj.chips && proj.chips[k] && snd.chans.some(c => c.chip === k)));
+    const HC = CS.hwChips(proj); this.chips = CS.isMulti(proj) ? HC.filter(k => snd.chans.some(c => c.chip === k)) : [HC[0]].concat(HC.slice(1).filter(k => proj.chips && proj.chips[k] && snd.chans.some(c => c.chip === k)));
     this.layout();
   }
   // every string the frames may draw (a helper loads the font pieces for them before the first frame)

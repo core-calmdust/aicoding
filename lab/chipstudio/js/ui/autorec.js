@@ -24,7 +24,7 @@ class AutoRec {
      written (the mode is off, the song stands): the caller does what it does otherwise */
   write(id, k, v, src) {
     const A = this.app; if (!this.on()) return false;
-    const c = CS.CH.find(x => x.id === id); if (!c) return false;
+    const c = CS.chan(id); if (!c) return false;
     const tr0 = A.song().tracks[id]; if (tr0 && tr0.echo && tr0.echo.src) return false;
     const R = CS.AUTO[k]; v = Math.max(R.lo, Math.min(R.hi, Math.round(v * 10) / 10));
     const key = id + ':' + k, t = Math.max(0, Math.round(A.livePos()));

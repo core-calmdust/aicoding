@@ -45,6 +45,12 @@ for (let i = 0; i < 5; i++) CH.push({ id: 'K' + (i + 1), chip: 'SCC', kind: 'scc
 for (let i = 0; i < 9; i++) CH.push({ id: 'L' + (i + 1), chip: 'OPLL', kind: 'fm', hw: 'msx', idx: i, short: 'FM' + (i + 1), label: 'OPLL FM' });
 CH.push({ id: 'LR', chip: 'OPLL', kind: 'opllr', hw: 'msx', idx: 9, short: 'RHY' });
 CS.CH = CH;
+/* A stacked project (hw 'multi', proj.units) may hold the same hardware twice: the second copy's channels are these,
+   named <id>_2 (G1_2 …) with a ² on their short name. CS.CH keeps the one copy every single-hardware project uses. */
+for (const c of CH) { c.copy = 1; c.nid = c.id; }
+const CHX = CH.slice(); for (const c of CH) CHX.push(Object.assign({}, c, { id: c.id + '_2', copy: 2, short: c.short + '\u00B2' }));
+const CHM = new Map(CHX.map(c => [c.id, c]));
+CS.CHX = CHX; CS.chan = id => CHM.get(id) || null;
 // what a channel is called by its kind (a channel may name its own: the MSX's FM is not the VRC7's)
 CS.kindLabel = c => c.label || CS.KIND[c.kind].label;
 // the rhythm section's drums, top row first: each one's key bit in register $0E is 1 << row
@@ -64,9 +70,34 @@ CS.HW = {
   msx: { chips: ['PSG', 'SCC', 'OPLL'], stereo: false, stages: ['msx', 'flat'],
     midi: { order: ['K1', 'K2', 'K3', 'K4', 'K5', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'A1', 'A2'], bass: 'A3', drum: 'LR' } },
 };
+/* the stack (12-16 こあ「マルチ音源モード」「使いたい音源をスタック」): any of the hardware above, each with the chips it
+   has switched on (its first one too), up to CS.MAX_COPY of each. proj.units = [{ hw, copy, chips }]; every unit is
+   played by its own chips (render.js), the units side by side. Stereo: a stereo unit's channels have their pan. */
+CS.HW.multi = { chips: [], stereo: true, pan: 'fine', stages: ['auto', 'flat'], multi: true, midi: null };
 CS.HW_LIST = ['fc', 'gb', 'pce', 'msx'];
+CS.HW_PICK = CS.HW_LIST.concat(['multi']);   // what a new project can be made for
+CS.MAX_COPY = 2;
 CS.hwOf = proj => (proj && CS.HW[proj.hw] ? proj.hw : 'fc');
-CS.hwChips = proj => CS.HW[CS.hwOf(proj)].chips;
+CS.isMulti = proj => CS.hwOf(proj) === 'multi';
+CS.unitsOf = proj => (CS.isMulti(proj) ? (proj.units || []).filter(u => u && CS.HW[u.hw] && !CS.HW[u.hw].multi) : null);
+// the unit a channel belongs to in a stacked project (null: not in it)
+CS.unitOf = (proj, c) => { const U = CS.unitsOf(proj); return U ? U.find(u => u.hw === c.hw && (u.copy || 1) === c.copy) || null : null; };
+// the chips switched on where a channel is (a unit's own in a stack)
+CS.chipsOf = (proj, c) => { const u = CS.unitOf(proj, c); return u ? u.chips : proj.chips; };
+// every chip of a project, in order: [{ hw, copy, chip, on, unit }] (a stack: each unit's chips)
+CS.chipList = proj => {
+  const U = CS.unitsOf(proj);
+  if (!U) return CS.hwChips(proj).map(chip => ({ hw: CS.hwOf(proj), copy: 1, chip, on: CS.chipOn(proj, chip), unit: null }));
+  const o = []; for (const u of U) for (const chip of CS.HW[u.hw].chips) o.push({ hw: u.hw, copy: u.copy || 1, chip, on: !!u.chips[chip], unit: u }); return o;
+};
+// a unit as a project of its own hardware (what its chips are told), and a song with its channels under their own names
+CS.unitProj = (proj, u) => ({ hw: u.hw, chips: Object.assign({}, u.chips), insts: proj.insts, samples: proj.samples });
+CS.unitSong = (proj, song, u) => {
+  const tracks = {}, cp = u.copy || 1;
+  for (const c of CS.channels(proj)) if (c.hw === u.hw && c.copy === cp) { const tr = song.tracks[c.id]; if (tr) tracks[c.nid] = Object.assign({}, tr, { notes: CS.trackNotes(song, c.id), echo: null }); }
+  return Object.assign({}, song, { tracks });
+};
+CS.hwChips = proj => (CS.isMulti(proj) ? Array.from(new Set(CS.chipList(proj).filter(x => x.on).map(x => x.chip))) : CS.HW[CS.hwOf(proj)].chips);
 CS.CHIPS = CS.HW.fc.chips;
 CS.chipOn = (proj, chip) => { const C = CS.hwChips(proj), i = C.indexOf(chip); return i === 0 || (i > 0 && !!(proj.chips && proj.chips[chip])); };
 CS.baseChip = proj => CS.hwChips(proj)[0];
@@ -78,7 +109,29 @@ CS.n163Count = chips => { const n = chips && chips.N163; return !n ? 0 : n === t
 CS.opllRhythm = chips => !!chips && chips.OPLL === 'r';
 // whether a channel of a chip that is on is there: the N163's count, the OPLL's rhythm section in place of FM 7-9
 CS.chanOn = (chips, c) => (c.chip !== 'N163' || c.idx < CS.n163Count(chips)) && (c.chip !== 'OPLL' || (c.idx < 6 ? true : c.idx < 9 ? !CS.opllRhythm(chips) : CS.opllRhythm(chips)));
-CS.channels = proj => CH.filter(c => CS.chipOn(proj, c.chip) && CS.chanOn(proj.chips, c));
+CS.channels = proj => {
+  const U = CS.unitsOf(proj); if (!U) return CH.filter(c => CS.chipOn(proj, c.chip) && CS.chanOn(proj.chips, c));
+  const o = []; for (const u of U) for (const c of CHX) if (c.hw === u.hw && c.copy === (u.copy || 1) && u.chips[c.chip] && CS.chanOn(u.chips, c)) o.push(c); return o;
+};
+// whether a channel is in a project (on a chip that is switched on)
+CS.chOn = (proj, c) => { if (!c) return false; if (CS.isMulti(proj)) { const u = CS.unitOf(proj, c); return !!u && !!u.chips[c.chip] && CS.chanOn(u.chips, c); } return c.copy === 1 && CS.chipOn(proj, c.chip) && CS.chanOn(proj.chips, c); };
+// what MIDI import / export maps parts to: the melodic channels in order, the bass and the drums (a stack: each unit's in turn)
+CS.midiPlan = proj => {
+  const U = CS.unitsOf(proj); if (!U) return CS.HW[CS.hwOf(proj)].midi;
+  const sx = (u, id) => ((u.copy || 1) > 1 ? id + '_' + u.copy : id), on = new Set(CS.channels(proj).map(c => c.id));
+  let order = [], bass = null, drum = null;
+  for (const u of U) { const M = CS.HW[u.hw].midi; order = order.concat(M.order.map(id => sx(u, id))); if (!bass && on.has(sx(u, M.bass))) bass = sx(u, M.bass); if (!drum && on.has(sx(u, M.drum))) drum = sx(u, M.drum); }
+  return { order: order.filter(id => id !== bass && id !== drum), bass: bass || order[0], drum: drum || '' };
+};
+// the hardware an instrument of a family is heard on (the FM's built-in sounds, the PSG / 5B): the project's; in a
+// stack the channel's when it is of that family, else the first channel of the family there
+CS.hwFor = (proj, fam, c) => {
+  if (!CS.isMulti(proj)) return CS.hwOf(proj);
+  if (c && CS.famOf && CS.famOf(c.kind) === fam) return c.hw;
+  const d = CS.channels(proj).find(x => CS.famOf && CS.famOf(x.kind) === fam); return d ? d.hw : 'fc';
+};
+// a channel's pan kind: 'lcr' (GB), 'fine', or null where its hardware is mono
+CS.panKind = c => { const H = c && CS.HW[c.hw]; return H && H.stereo ? H.pan || 'fine' : null; };
 // the range of each macro, per channel kind
 CS.KIND = {
   pulse: { duty: [0, 3], vol: 15, label: 'Pulse' },
@@ -156,6 +209,11 @@ CS.dmcLayout = dmcLayout;
 // ($4001), doff / dz the DPCM sample's start (64-byte steps) and its delta counter, dcut
 // the DPCM sample stopped where its note ends (else it plays on), rtg a retrigger every rtg frames.
 function compile(proj, song) {
+  if (CS.isMulti(proj)) {   // a stack: each unit compiled as its own hardware; ch keeps every channel under its own name
+    const U = CS.unitsOf(proj), units = U.map(u => compile(CS.unitProj(proj, u), CS.unitSong(proj, song, u))), ch = {};
+    U.forEach((u, k) => { const sx = (u.copy || 1) > 1 ? '_' + u.copy : ''; for (const id in units[k].ch) if (units[k].ch[id].length) ch[id + sx] = units[k].ch[id]; });
+    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true };
+  }
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
   const ch = {}, hw = CS.hwOf(proj);
@@ -194,7 +252,7 @@ CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg', 'pa
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind, id) {
   if (k === 'sw') return kind === 'pulse' && id !== 'G2';   // the GB's second pulse has no sweep
-  if (k === 'pan') { const c = CH.find(x => x.id === id); return !!c && !!CS.HW[c.hw] && CS.HW[c.hw].stereo; }   // a note's own pan: stereo hardware
+  if (k === 'pan') { const c = CS.chan(id); return !!c && !!CS.HW[c.hw] && CS.HW[c.hw].stereo; }   // a note's own pan: stereo hardware
   if (k === 'doff' || k === 'dz' || k === 'dcut') return kind === 'dpcm';
   if (kind === 'dpcm') return k === 'rtg';
   if (kind === 'noise' && k === 'fine') return false;
@@ -219,7 +277,7 @@ CS.masterOf = p => (p && p.master != null ? Math.max(0, Math.min(CS.MASTER_MAX, 
 CS.masterDb = v => (v <= 0 ? '−∞ dB' : (v >= 100 ? '+' : '−') + Math.abs(20 * Math.log10(v / 100)).toFixed(1) + ' dB');
 CS.mixOf = function (song, id) {
   const tr = song && song.tracks && song.tracks[id], m = tr && tr.mix != null ? Math.max(0, Math.min(CS.MIX_MAX, tr.mix)) / 100 : 1;
-  const c = CH.find(x => x.id === id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (m > 0 ? 1 : 0) : m;
+  const c = CS.chan(id); return c && (c.kind === 'tri' || c.kind === 'dpcm') ? (m > 0 ? 1 : 0) : m;
 };
 /* Volume automation: a line drawn over time on a channel (track.auto.vol = [[tick, %], ...], sorted, 0-150 with 100
    as written), a gain on top of the fader that changes while a note sounds (a fade, a swell). Straight lines between
@@ -240,7 +298,7 @@ CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb', 'pan'];
 CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 }, pan: { lo: -100, hi: 100 } };
 CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0);
 // whether channel id can have line k: the pan only where the hardware is stereo
-CS.autoFits = (k, id) => { if (k !== 'pan') return true; const c = CH.find(x => x.id === id); return !!c && !!CS.HW[c.hw] && !!CS.HW[c.hw].stereo; };
+CS.autoFits = (k, id) => { if (k !== 'pan') return true; const c = CS.chan(id); return !!c && !!CS.HW[c.hw] && !!CS.HW[c.hw].stereo; };
 // a pan as the panner reads it: C, L50, R100
 CS.panLabel = v => { v = Math.round(v); return v === 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v); };
 // the pan at a tick: its pan line where it has one, else track.pan
@@ -271,7 +329,7 @@ CS.autoCut = function (P, t) {
 // the fader and the automation together at a tick, as a gain (where one number a note is wanted: BITBOX, the tracker)
 CS.gainAt = function (song, id, t) {
   const V = CS.autoPts(song, id, 'vol'), m = V ? Math.max(0, Math.min(CS.MIX_MAX, CS.autoAt(V, t))) / 100 : CS.mixOf(song, id), P = CS.autoPts(song, id, 'exp');
-  const c = CH.find(x => x.id === id), oo = c && (c.kind === 'tri' || c.kind === 'dpcm'); if (oo && V) return m > 0 ? 1 : 0;
+  const c = CS.chan(id), oo = c && (c.kind === 'tri' || c.kind === 'dpcm'); if (oo && V) return m > 0 ? 1 : 0;
   if (!P || m <= 0) return m; const g = CS.autoAt(P, t) / 100; return oo ? (g > 0 ? m : 0) : m * g;
 };
 // the fader at a tick: its volume line where it has one, else track.mix (%)
@@ -312,7 +370,7 @@ CS.trackNotes = function (song, id, seen) {
   const tr = song.tracks && song.tracks[id]; if (!tr) return [];
   const E = tr.echo; if (!E || !E.src || E.src === id) return tr.notes || [];
   seen = seen || new Set([id]); if (seen.has(E.src)) return []; seen.add(E.src);
-  const cA = CH.find(c => c.id === id), cB = CH.find(c => c.id === E.src); if (!cA || !cB || !CS.echoOK(cA.kind, cB.kind)) return [];
+  const cA = CS.chan(id), cB = CS.chan(E.src); if (!cA || !cB || !CS.echoOK(cA.kind, cB.kind)) return [];
   const src = CS.trackNotes(song, E.src, seen); if (!src.length) return [];
   const taps = Math.max(1, Math.min(4, E.taps || 1)), delay = Math.max(1, E.delay || 1), fade = Math.max(0.05, Math.min(1, (E.fade != null ? E.fade : 50) / 100));
   const tone = cA.kind !== 'noise' && cA.kind !== 'dpcm', tr2 = tone ? (E.tr || 0) : 0, len = song.len, byT = new Map();

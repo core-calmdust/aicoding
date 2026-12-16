@@ -161,7 +161,7 @@ class Arrange {
   // the tag beside a region edge drag (the arrangement's or the roll's)
   edgeTag(D, a2, e2, cv, x, y) {
     const A = this.app, R = this.rows(), d = D.side === 'a' ? D.to - D.Rg.a : D.to - D.Rg.e, bars = n => n + '.0.0';
-    A.tag({ title: T('dtRegion'), color: R[D.r] ? ROWC[CS.CH.indexOf(R[D.r]) % ROWC.length] : '#5ee0c0', cv, x, y, rows: [
+    A.tag({ title: T('dtRegion'), color: R[D.r] ? ROWC[CS.CHX.indexOf(R[D.r]) % ROWC.length] : '#5ee0c0', cv, x, y, rows: [
       [T('dtPos'), A.fmtPos(this.barAt(a2))], [T('dtEndPos'), A.fmtPos(this.barAt(e2))], [T('dtLenL'), bars(e2 - a2)], [T('dtDelta'), (d > 0 ? '+' : d < 0 ? '−' : '±') + bars(Math.abs(d)), true]] });
   }
   edgeSpan(D) { return D.side === 'a' ? [D.to, D.Rg.e] : [D.Rg.a, D.to]; }
@@ -245,7 +245,7 @@ class Arrange {
     for (let k = 0; k < R.length; k++) {
       const ch = R[k], y = this.ry(k); if (y > H || y + rh < top) continue;
       const { list, N, echo } = this.regions(song, ch.id, Math.max(nb, bB), cuts); if (!list.length) continue;
-      const col = ROWC[CS.CH.indexOf(ch) % ROWC.length], muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id);
+      const col = ROWC[CS.CHX.indexOf(ch) % ROWC.length], muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id);
       let lo = 127, hi = 0; for (const n of N) { if (n.p < lo) lo = n.p; if (n.p > hi) hi = n.p; }
       const span = Math.max(1, hi - lo), head = !mini && rh >= 22 ? 10 : 0, y0 = y + (mini ? 0 : 1), h0 = rh - (mini ? 0 : 2);
       const ny0 = y0 + head + 2, ih = h0 - head - 4, nh = Math.max(1, Math.min(3, ih / (span + 1) * 1.6));
@@ -297,10 +297,10 @@ class Arrange {
     if (this.hcut && !this.drag && !mini) { const x = Math.round(this.tx(this.barAt(this.hcut.c))) + .5, y = this.ry(this.hcut.r); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rh); g.stroke(); g.setLineDash([]); }
     if (this.drag && this.drag.type === 'zoom') { const D = this.drag; g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(Math.min(D.x0, D.x1) + .5, Math.min(D.y0, D.y1) + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
     // a region being drawn
-    const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
+    const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CHX.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
     // a region edge being dragged: the region's new size, and the tag
     if (DN && DN.type === 'edge' && !mini && R[DN.r]) {
-      const [a2, e2] = this.edgeSpan(DN), x0 = this.tx(this.barAt(a2)), x1 = this.tx(this.barAt(e2)), y = this.ry(DN.r), col = ROWC[CS.CH.indexOf(R[DN.r]) % ROWC.length];
+      const [a2, e2] = this.edgeSpan(DN), x0 = this.tx(this.barAt(a2)), x1 = this.tx(this.barAt(e2)), y = this.ry(DN.r), col = ROWC[CS.CHX.indexOf(R[DN.r]) % ROWC.length];
       g.fillStyle = rgba(col, .22); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]);
       const xe = DN.side === 'a' ? x0 : x1; g.fillStyle = '#fff'; g.fillRect(Math.round(xe) - 1, y, 2, rh); g.lineWidth = 1;
       this.edgeTag(DN, a2, e2, this.cv, xe, y + rh);

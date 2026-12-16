@@ -61,7 +61,7 @@ class App {
   proj() { return this.P; }
   song() { return this.P.songs[this.S.song] || this.P.songs[0]; }
   channels() { return CS.channels(this.P); }
-  chan() { return CS.CH.find(c => c.id === this.S.ch) || this.channels()[0]; }
+  chan() { return CS.chan(this.S.ch) || this.channels()[0]; }
   track(id) { const s = this.song(); id = id || this.S.ch; if (!s.tracks[id]) s.tracks[id] = { notes: [] }; return s.tracks[id]; }
   // the grid in 16ths (0 = frames); snapping and lengths go through the song's tempo map (CS.TM)
   gs() { const s = this.song(), k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; if (k[0] === 'bar') return s.bar; if (k[0] === 'f') return 0; return k[1]; }
@@ -70,7 +70,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, samples: this.P.samples, master: this.P.master }; }
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, master: this.P.master }; }
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -104,7 +104,7 @@ class App {
   rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (k === 'opllr') return CS.rhyName(p); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
-    this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = 0; this.S.pos = 0;
+    this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = this.velLayer(0); this.S.pos = 0;
     const first = this.channels().find(c => (this.song().tracks[c.id] || { notes: [] }).notes.length) || this.channels()[0]; this.S.ch = first.id;
     this.pickUsedInst();
     this.undoS = []; this.redoS = []; this.stop();
@@ -219,7 +219,7 @@ class App {
   arrInsts(clip, ids) {
     const P = this.P, pick = {};
     clip.rows.forEach((r, k) => {
-      const ch = CS.CH.find(c => c.id === ids[k]); if (!ch || ch.kind === 'dpcm' || pick[ch.id] != null || !r.notes.some(n => !CS.instFits(P.insts[n.i], ch.kind))) return;
+      const ch = CS.chan(ids[k]); if (!ch || ch.kind === 'dpcm' || pick[ch.id] != null || !r.notes.some(n => !CS.instFits(P.insts[n.i], ch.kind))) return;
       const c = {}; for (const n of (this.song().tracks[ch.id] || { notes: [] }).notes) if (CS.instFits(P.insts[n.i], ch.kind)) c[n.i] = (c[n.i] || 0) + 1;
       let j = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; j = j != null ? +j : P.insts.findIndex(I => CS.instFits(I, ch.kind));
       if (j < 0) { const fam = CS.famOf(ch.kind); this.editProj(() => { P.insts.push(CS.newInst(P, fam, CS.famName(fam) + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); }); j = this.P.insts.length - 1; }
@@ -349,7 +349,7 @@ class App {
   normalizeTrack() {
     const s = this.song();
     for (const id in s.tracks) {
-      const tr = s.tracks[id]; this.sortTrack(tr); const N = tr.notes, out = [], mono = id === 'DPCM';
+      const tr = s.tracks[id]; this.sortTrack(tr); const N = tr.notes, out = [], mono = (CS.chan(id) || {}).kind === 'dpcm';
       for (let i = 0; i < N.length; i++) {
         const n = N[i]; n.t = Math.max(0, Math.round(n.t)); n.d = Math.max(1, Math.round(n.d)); n.v = Math.max(0, Math.min(127, Math.round(n.v)));
         const k = out.findIndex(m => m.t === n.t && (mono || m.p === n.p));
@@ -542,7 +542,7 @@ class App {
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
-  sendMute() { const S = this.S, ids = CS.CH.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
+  sendMute() { const S = this.S, ids = CS.CHX.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
   // a note by hand: the current channel, the current instrument at the velocity given
   preview(p, on, vel, chord) {
     if (p == null || !on) { this.audio.post({ type: 'live', ch: this.S.ch, ev: null }); this.lit = null; this.roll.dirty = true; return; }
@@ -753,62 +753,89 @@ class App {
     const k = CS.hwOf(this.P), H = CS.HW[k]; let b = $('#hwBadge'); CS.curHw = k;
     if (!b) { b = h('div', 'hwb'); b.id = 'hwBadge'; const g = $('#top .grp.song'); if (g) g.prepend(b); }
     if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = CS.hwArt(k) + '<b>' + T('hwName')[k] + '</b>'; }
-    b.title = T('hwDesc')[k]; b.style.setProperty('--c', CHIP_COL[H.chips[0]]);
-    const cols = H.chips.map(c => CHIP_COL[c]); document.documentElement.style.setProperty('--hwbar', cols.length > 1 ? 'linear-gradient(90deg,' + cols.join(',') + ')' : cols[0]);
+    b.title = T('hwDesc')[k]; b.style.setProperty('--c', H.multi ? '#5ee0c0' : CHIP_COL[H.chips[0]]);
+    // the hairline: the chips (a stack: the chips switched on in its units)
+    const cols = (H.multi ? CS.chipList(this.P).filter(x => x.on).map(x => x.chip) : H.chips).map(c => CHIP_COL[c]); document.documentElement.style.setProperty('--hwbar', cols.length > 1 ? 'linear-gradient(90deg,' + cols.join(',') + ')' : cols[0]);
   }
   /* ---------- the channel list ---------- */
+  // a channel's row in the list: its scope, meter, name, note count, mute / solo, compact fader
+  trackRow(c, song) {
+    const S = this.S;
+    const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
+    const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
+    const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.chan(tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
+    const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
+    const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.kindLabel(c)}</small>`;
+    nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
+    const cnt = h('em', 'tc', n && !ec ? String(n) : '');
+    const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
+    const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
+    m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
+    so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
+    const mt = h('i', 'mt'); mt.dataset.ch = c.id;
+    const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
+    row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
+    row.onclick = () => this.pickChannel(c.id);
+    return row;
+  }
   refreshTracks() {
-    const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song();
-    let chip = null;
-    // the chips switched on first (in their usual order), then the ones off
-    const HC = CS.hwChips(this.P), rank = c => HC.indexOf(c) + (c === HC[0] || CS.chipOn(this.P, c) ? 0 : 100);
-    const list = CS.CH.filter(c => HC.includes(c.chip)).sort((a, b) => rank(a.chip) - rank(b.chip) || CS.CH.indexOf(a) - CS.CH.indexOf(b));
-    for (const c of list) {
-      if (c.chip !== chip) {
-        chip = c.chip; const on = CS.chipOn(this.P, chip), cp = chip;   // cp: this header's chip (the handlers below must not see the loop's later value)
-        const fold = on && !!S.fold[cp];
-        const hd = h('div', 'chip' + (on ? '' : ' off') + (fold ? ' fold' : '')); hd.style.setProperty('--c', CHIP_COL[chip]);
+    const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song(), P = this.P, U = CS.unitsOf(P);
+    // a group: the hardware's chips (one; a stack: one a unit, under the unit's own header)
+    const groups = U ? U : [{ hw: CS.hwOf(P), copy: 1, chips: P.chips, single: true }];
+    const leave = (pred) => { const cc = CS.chan(S.ch); if (!cc || pred(cc)) { const f = this.channels()[0]; if (f) S.ch = f.id; } };
+    for (const u of groups) {
+      const HC = CS.HW[u.hw].chips, cpn = u.copy || 1, sup = cpn > 1 ? '²' : '';
+      const isOn = chip => (u.single ? CS.chipOn(P, chip) : !!u.chips[chip]);
+      if (!u.single) {   // the unit: its hardware, the copy, a button that takes it off the stack
+        const uh = h('div', 'unit'); uh.style.setProperty('--c', CHIP_COL[HC[0]]);
+        uh.append(h('i', 'ua', CS.hwArt(u.hw)), h('b', '', T('hwName')[u.hw] + sup));
+        const x = h('button', 'ux', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('unitDel'); x.disabled = U.length < 2;
+        x.onclick = () => { this.editProj(() => { P.units = P.units.filter(v => v !== u); P.units = CS.normUnits(P.units); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+        uh.append(x); B.append(uh);
+      }
+      // the chips switched on first (in their usual order), then the ones off
+      const rank = c => HC.indexOf(c) + (isOn(c) ? 0 : 100), chips = HC.slice().sort((a, b) => rank(a) - rank(b));
+      for (const cp of chips) {
+        const on = isOn(cp), fk = (u.single ? '' : u.hw + cpn + ':') + cp, fold = on && !!S.fold[fk];
+        const mine = CS.CHX.filter(c => c.hw === u.hw && c.copy === cpn && c.chip === cp);
+        const hd = h('div', 'chip' + (on ? '' : ' off') + (fold ? ' fold' : '') + (u.single ? '' : ' inu')); hd.style.setProperty('--c', CHIP_COL[cp]);
         // a click on the chip's name folds its channels away (the one being edited stays in sight)
         const fb = h('button', 'fold', '<svg viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></svg>'); fb.title = T('fold'); fb.disabled = !on;
-        const b = h('b', '', T('chipName')[chip] || chip);
-        const tg2 = () => { if (!on) return; S.fold[cp] = !S.fold[cp]; try { localStorage.setItem('chipstudio-fold', JSON.stringify(S.fold)); } catch (e) {} this.refreshTracks(); };
+        const b = h('b', '', (T('chipName')[cp] || cp) + sup);
+        const tg2 = () => { if (!on) return; S.fold[fk] = !S.fold[fk]; try { localStorage.setItem('chipstudio-fold', JSON.stringify(S.fold)); } catch (e) {} this.refreshTracks(); };
         fb.onclick = tg2; b.onclick = tg2; hd.append(fb, b);
-        if (fold) { const used = CS.CH.filter(x => x.chip === cp && (song.tracks[x.id] || { notes: [] }).notes.length).length; if (used) hd.append(h('em', 'fc', String(used))); }
-        if (chip === 'N163' && on) {   // how many N163 channels: more channels share the chip's time, each gets quieter and its wave shorter
+        if (fold) { const used = mine.filter(x => (song.tracks[x.id] || { notes: [] }).notes.length).length; if (used) hd.append(h('em', 'fc', String(used))); }
+        if (cp === 'N163' && on) {   // how many N163 channels: more channels share the chip's time, each gets quieter and its wave shorter
           const ns = h('select', 'nch'); ns.title = T('n163ch'); for (let i = 1; i <= 8; i++) { const o = h('option', '', i + 'ch'); o.value = i; ns.append(o); }
-          ns.value = CS.n163Count(this.P.chips); ns.onclick = e => e.stopPropagation();
-          ns.onchange = () => { this.editProj(() => { this.P.chips.N163 = +ns.value; const cc = CS.CH.find(x => x.id === S.ch); if (cc.chip === 'N163' && cc.idx >= +ns.value) S.ch = 'N1'; }); this.sendChips(); };
+          ns.value = CS.n163Count(u.chips); ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { u.chips.N163 = +ns.value; leave(c => !CS.chOn(P, c)); }); this.sendChips(); };
           hd.append(ns);
         }
-        if (chip === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
+        if (cp === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
           const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
-          ns.value = CS.opllRhythm(this.P.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
-          ns.onchange = () => { this.editProj(() => { this.P.chips.OPLL = ns.value === 'r' ? 'r' : true; const cc = CS.CH.find(x => x.id === S.ch); if (!CS.chanOn(this.P.chips, cc)) S.ch = 'L1'; }); this.sendChips(); };
+          ns.value = CS.opllRhythm(u.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { u.chips.OPLL = ns.value === 'r' ? 'r' : true; leave(c => !CS.chOn(P, c)); }); this.sendChips(); };
           hd.append(ns);
         }
-        if (chip !== HC[0]) { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = this.channels()[0].id; }); this.sendChips(); }; hd.append(tg); }
+        // a chip switched on or off (a stack: its first chip too, while some other chip of the stack stays on)
+        const canOff = u.single ? cp !== HC[0] : !on || CS.channels(P).some(c => !(c.hw === u.hw && c.copy === cpn && c.chip === cp));
+        if (!u.single || cp !== HC[0]) {
+          const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.disabled = !canOff;
+          tg.onclick = () => { this.editProj(() => { u.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : true; if (!u.chips[cp]) delete u.chips[cp]; leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+          hd.append(tg);
+        }
         B.append(hd);
         if (!on) continue;
+        for (const c of mine) {
+          if (!CS.chOn(P, c)) continue;
+          if (S.fold[fk] && c.id !== S.ch) continue;
+          B.append(this.trackRow(c, song));
+        }
       }
-      if (!CS.chipOn(this.P, c.chip)) continue;
-      if (!CS.chanOn(this.P.chips, c)) continue;
-      if (S.fold[c.chip] && c.id !== S.ch) continue;
-      const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
-      const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
-      const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.CH.find(x => x.id === tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
-      const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
-      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.kindLabel(c)}</small>`;
-      nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
-      const cnt = h('em', 'tc', n && !ec ? String(n) : '');
-      const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
-      const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo');
-      m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
-      so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
-      const mt = h('i', 'mt'); mt.dataset.ch = c.id;
-      const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
-      row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
-      row.onclick = () => this.pickChannel(c.id);
-      B.append(row);
+    }
+    if (U) {   // another unit on the stack
+      const add = h('button', 'uadd', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' + T('unitAdd')); add.title = T('unitAddH');
+      add.onclick = () => this.unitDialog(); B.append(add);
     }
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost'))); gi.onchange = () => { S.ghost = gi.checked; this.roll.dirty = true; };
     const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
@@ -1033,7 +1060,7 @@ class App {
           const Q = this.P, i0 = Q.insts.length, s0 = Q.samples.length;
           Q.insts.push(...P.insts); Q.samples.push(...P.samples);
           for (const kc in P.chips) { if (kc === 'N163') Q.chips.N163 = Math.max(CS.n163Count(Q.chips), CS.n163Count(P.chips)); else if (P.chips[kc]) Q.chips[kc] = kc === 'OPLL' && (P.chips.OPLL === 'r' || Q.chips.OPLL === 'r') ? 'r' : true; }
-          for (const s of P.songs) { for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (id === 'DPCM') n.p += s0; else n.i += i0; } Q.songs.push(s); }
+          for (const s of P.songs) { for (const id in s.tracks) for (const n of s.tracks[id].notes) { if ((CS.chan(id) || {}).kind === 'dpcm') n.p += s0; else n.i += i0; } Q.songs.push(s); }
           this.S.song = Q.songs.length - P.songs.length;
         });
         this.sendChips(); this.refreshAll();
@@ -1050,7 +1077,7 @@ class App {
     const tsel = h('select'); { const a = h('option', '', T('midiTempoKeep', { n: nCh })); a.value = 'keep'; const b2 = h('option', '', T('midiTempoOne', { b: bpm })); b2.value = 'one'; tsel.append(a, b2); tsel.value = nCh > 64 ? 'one' : 'keep'; tsel.disabled = nCh === 0; }
     const r2 = h('label', 'fr'); r2.append(h('span', '', T('midiTempo')), tsel); body.append(r2);
     const tbl = h('div', 'mparts'); body.append(tbl);
-    const target = () => dest.value === 'add' ? this.P : CS.newProject(CS.hwOf(this.P));
+    const fresh = () => CS.newProject(CS.hwOf(this.P), CS.clone(this.P.units || null)), target = () => dest.value === 'add' ? this.P : fresh();
     let rows = [];
     const build = () => {
       const P = target(), map = CS.smf.guess(M, P); tbl.innerHTML = ''; rows = [];
@@ -1061,9 +1088,9 @@ class App {
         const info = T('midiInfo', { n: part.notes.length, r: part.drums ? T('midiDrums') : CS.noteName(part.lo) + '–' + CS.noteName(part.hi) }) + (part.poly > 1 ? ' · ' + T('midiPoly', { n: part.poly }) : '');
         const lab = h('div', 'mpn'); lab.append(h('b', '', nm.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')), h('small', '', info));
         const cs = h('select'); const o0 = h('option', '', '—'); o0.value = ''; cs.append(o0);
-        for (const chip of CS.hwChips(P)) { const g = h('optgroup'); g.label = T('chipName')[chip] || chip; for (const c of CS.CH.filter(x => x.chip === chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
+        for (const x of CS.chipList(P)) { const g = h('optgroup'); g.label = (T('chipName')[x.chip] || x.chip) + (x.copy > 1 ? '\u00B2' : ''); for (const c of CS.CHX.filter(y => y.hw === x.hw && y.copy === x.copy && y.chip === x.chip)) { const o = h('option', '', c.short); o.value = c.id; g.append(o); } cs.append(g); }
         cs.value = map[part.key] || '';
-        const is = h('select'); const fill = () => { const kind = (CS.CH.find(c => c.id === cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { if (!CS.instFits(I, kind)) return; const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
+        const is = h('select'); const fill = () => { const kind = (CS.chan(cs.value) || {}).kind; is.innerHTML = ''; const a = h('option', '', T('midiAuto')); a.value = '-1'; is.append(a); P.insts.forEach((I, k) => { if (!CS.instFits(I, kind)) return; const o = h('option', '', I.name); o.value = k; is.append(o); }); is.disabled = !cs.value || kind === 'dpcm'; };
         cs.onchange = fill; fill();
         r.append(lab, cs, is); tbl.append(r); rows.push({ part, cs, is, P });
       }
@@ -1073,11 +1100,11 @@ class App {
     this.dialog(T('importMidi'), body, [[T('cancel')], [T('midiGo'), () => {
       const map = {}, insts = {}; for (const r of rows) { map[r.part.key] = r.cs.value; insts[r.part.key] = +r.is.value; }
       if (!Object.values(map).some(Boolean)) return false;
-      const add = dest.value === 'add', P = add ? this.P : CS.newProject(CS.hwOf(this.P));
+      const add = dest.value === 'add', P = add ? this.P : fresh();
       const go = () => {
         const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value }); CS.fixKinds(P);
         // turn on the chips the chosen channels need
-        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else if (c.chip === 'OPLL') { const ids = Object.values(map); P.chips.OPLL = ids.includes('LR') || !ids.some(x => /^L[789]$/.test(x)) ? 'r' : true; } else P.chips[c.chip] = true; }
+        for (const id of Object.values(map)) { const c = CS.chan(id); if (!c) continue; const u = CS.unitOf(P, c), K = u ? u.chips : P.chips; if (!u && c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') K.N163 = Math.max(CS.n163Count(K), c.idx + 1); else if (c.chip === 'OPLL') { const ids = Object.values(map).map(x => (CS.chan(x) || {}).nid); K.OPLL = ids.includes('LR') || !ids.some(x => /^L[789]$/.test(x)) ? 'r' : true; } else K[c.chip] = true; }
         if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
         else { P.title = M.title || fname; P.songs = [res.song]; }
         return res;
@@ -1333,30 +1360,68 @@ class App {
     const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (busy) return; if (oc) oc(e); };
   }
   vgmExport() {
-    try { const v = CS.vgm.render(this.P, this.song()); this.download(this.safeName(CS.songTitle(this.song())) + '.vgm', v, 'audio/x-vgm'); this.toast(T('exported')); }
+    try { const v = CS.vgm.render(this.P, this.song()), om = CS.vgm.omits ? CS.vgm.omits(this.P) : []; this.download(this.safeName(CS.songTitle(this.song())) + '.vgm', v, 'audio/x-vgm'); this.toast(om.length ? T('vgmOmit', { c: om.map(c => T('chipName')[c] || c).join('・') }) : T('exported'), om.length ? 5000 : 2200); }
     catch (e) { alert(String(e.message || e)); }
   }
   /* a new project: the hardware it is made for is picked here and stays (its channels, its instruments, its files) */
   newDialog() {
     const body = h('div', 'hwpick'); let pick = CS.hwOf(this.P);
     const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    const cards = CS.HW_LIST.map(k => {
-      const H = CS.HW[k], base = H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '')); b.type = 'button';
-      const nBase = CS.CH.filter(c => c.hw === k && c.chip === base).length, nExp = CS.CH.filter(c => c.hw === k && c.chip !== base && c.kind !== 'opllr').length;   // the most voices at once (the OPLL's drums take three of its nine)
-      b.style.setProperty('--c', CHIP_COL[base]); b.title = T('hwDesc')[k];
+    // a stack's units: how many of each hardware (0 … CS.MAX_COPY); this project's own when it is a stack
+    const cnt = { fc: 0, gb: 0, pce: 0, msx: 0 }; for (const u of CS.unitsOf(this.P) || [{ hw: 'fc' }, { hw: 'gb' }]) cnt[u.hw]++;
+    const stackUnits = () => { const U = []; for (const k of CS.HW_LIST) for (let i = 1; i <= cnt[k]; i++) U.push({ hw: k, copy: i, chips: { [CS.HW[k].chips[0]]: true } }); return U; };
+    const baseN = k => CS.CH.filter(c => c.hw === k && c.chip === CS.HW[k].chips[0]).length;
+    let multiNum = null;
+    const cards = CS.HW_PICK.map(k => {
+      const H = CS.HW[k], multi = !!H.multi, base = multi ? null : H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '') + (multi ? ' multi' : '')); b.type = 'button';
+      const nBase = multi ? 0 : baseN(k), nExp = multi ? 0 : CS.CH.filter(c => c.hw === k && c.chip !== base && c.kind !== 'opllr').length;   // the most voices at once (the OPLL's drums take three of its nine)
+      b.style.setProperty('--c', multi ? '#5ee0c0' : CHIP_COL[base]); b.title = T('hwDesc')[k];
       const art = h('div', 'hwa', CS.hwArt(k)); art.append(h('i', 'ok', tick));
       const st = H.stereo ? '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg>STEREO' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>MONO';
-      const num = h('div', 'hwn', `<em>${nBase}</em><span>CH</span>` + (nExp ? `<small>+${nExp} EXP</small>` : ''));
-      const tags = h('div', 'hwt', `<span class="cp">${base === '2A03' ? '2A03' : (T('chipName')[base] || base)}</span><span class="st">${st}</span>`);
+      const num = h('div', 'hwn', multi ? '' : `<em>${nBase}</em><span>CH</span>` + (nExp ? `<small>+${nExp} EXP</small>` : '')); if (multi) multiNum = num;
+      const tags = h('div', 'hwt', `<span class="cp">${multi ? 'STACK' : base === '2A03' ? '2A03' : (T('chipName')[base] || base)}</span><span class="st">${st}</span>`);
       const files = h('div', 'hwf'); for (const f of CS.HW_FILES[k] || []) files.append(h('span', '', f));
       b.append(art, h('div', 'hww', CS.hwWave(k, 240, 26)), h('div', 'hwi', '<b>' + T('hwName')[k] + '</b>'), num, tags, files);
-      b.onclick = () => { pick = k; cards.forEach(x => x.classList.toggle('on', x === b)); };
-      b.ondblclick = () => { go(); $('#dlg').hidden = true; };
+      b.onclick = () => { pick = k; cards.forEach(x => x.classList.toggle('on', x === b)); stack.hidden = !multi; };
+      b.ondblclick = () => { if (go() !== false) $('#dlg').hidden = true; };
       body.append(b); return b;
     });
+    // the stack: each hardware's count, − and +
+    const stack = h('div', 'stackp'); stack.hidden = pick !== 'multi';
+    const head = h('p', 'sth', T('stackH')); stack.append(head); const row = h('div', 'str'); stack.append(row);
+    const show = () => {
+      let n = 0, any = 0; for (const k of CS.HW_LIST) { n += cnt[k] * baseN(k); any += cnt[k]; }
+      multiNum.innerHTML = `<em>${n}</em><span>CH</span><small>${any} ${T('stackUnits')}</small>`;
+      for (const k of CS.HW_LIST) { const e = row.querySelector(`[data-k="${k}"]`); e.querySelector('em').textContent = cnt[k]; e.classList.toggle('on', cnt[k] > 0); e.querySelector('.mn').disabled = !cnt[k] || any <= 1; e.querySelector('.pl').disabled = cnt[k] >= CS.MAX_COPY; }
+    };
+    for (const k of CS.HW_LIST) {
+      const e = h('div', 'stu'); e.dataset.k = k; e.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]]);
+      const mn = h('button', 'mn', '−'), pl = h('button', 'pl', '+'); mn.type = pl.type = 'button';
+      mn.onclick = () => { cnt[k]--; show(); }; pl.onclick = () => { cnt[k]++; show(); };
+      e.append(h('i', 'ua', CS.hwArt(k)), h('b', '', T('hwName')[k]), mn, h('em', '', '0'), pl); row.append(e);
+    }
+    stack.append(h('p', 'stn', T('stackNote')));
+    body.append(stack); show();
     body.append(h('p', 'hint', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' + T('hwHint')));
-    const go = () => { this.load(CS.newProject(pick)); };
+    const go = () => { if (pick === 'multi' && !stackUnits().length) return false; this.load(pick === 'multi' ? CS.newProject('multi', stackUnits()) : CS.newProject(pick)); };
     this.dialog(T('newProj'), body, [[T('cancel')], [T('hwGo'), go, true]]).classList.add('hwdlg');
+  }
+  /* a stack: another unit (the hardware's first chip on; its instruments join the project's when it has none of
+     their family). The same hardware a second time: its channels are named with a ². */
+  unitDialog() {
+    const P = this.P, U = CS.unitsOf(P), body = h('div', 'hwpick small');
+    for (const k of CS.HW_LIST) {
+      const have = U.filter(u => u.hw === k).length, base = CS.HW[k].chips[0], b = h('button', 'hwc'); b.type = 'button'; b.disabled = have >= CS.MAX_COPY;
+      b.style.setProperty('--c', CHIP_COL[base]); b.title = T('hwDesc')[k];
+      b.append(h('div', 'hwa', CS.hwArt(k)), h('div', 'hwi', '<b>' + T('hwName')[k] + (have ? '²' : '') + '</b>'), h('div', 'hwt', `<span class="cp">${T('chipName')[base] || base}</span>` + (have >= CS.MAX_COPY ? `<span class="st">${T('stackMax')}</span>` : '')));
+      b.onclick = () => {
+        let cp = 1; while (U.some(u => u.hw === k && u.copy === cp)) cp++;
+        this.editProj(() => { P.units.push({ hw: k, copy: cp, chips: { [base]: true } }); P.units = CS.normUnits(P.units); CS.mergeInsts(P, k); });
+        $('#dlg').hidden = true; this.sendChips(); this.refreshAll(); this.toast(T('unitAdded', { n: T('hwName')[k] + (cp > 1 ? '²' : '') }));
+      };
+      body.append(b);
+    }
+    this.dialog(T('unitAdd'), body, [[T('cancel')]]).classList.add('hwdlg');
   }
   /* the demo songs: the hardware on the left, its songs on the right (CS.DEMOS). A song can be heard here before it is
      opened (the preview plays it through the worklet with its own hardware; the project comes back when it stops). */
@@ -1367,9 +1432,9 @@ class App {
     const bpm = s => { const g = s.groove && s.groove.length ? s.groove.reduce((a, b) => a + b, 0) / s.groove.length : s.t16 || 6; return Math.round(CS.FPS * 60 / (4 * g)); };
     const dur = s => { const t = Math.round(s.len / CS.FPS); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
     const sel = k => { pick = (CS.DEMOS[hw] || [])[k] || null; rows.forEach((r, j) => r.classList.toggle('on', j === k)); goBtn.disabled = !pick; };
-    const hwBtns = CS.HW_LIST.map(k => {
+    const hwBtns = CS.HW_PICK.map(k => {
       const n = (CS.DEMOS[k] || []).length, b = h('button', 'dhw' + (n ? '' : ' none')); b.type = 'button';
-      b.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]] || '#9aa');
+      b.style.setProperty('--c', CS.HW[k].multi ? '#5ee0c0' : CHIP_COL[CS.HW[k].chips[0]] || '#9aa');
       const tx = h('span', 'dht'); tx.append(h('b', '', T('hwName')[k]), h('small', '', n ? T('demoCount', { n }) : '—'));
       b.append(h('span', 'dha', CS.hwArt ? CS.hwArt(k) : ''), tx);
       b.onclick = () => show(k); side.append(b); return [k, b];
@@ -1404,7 +1469,7 @@ class App {
     C.classList.add('demo'); body.after(h('p', 'hint dhint', T('demoHint')));
     const goBtn = C.querySelector('.btns .go');
     const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (e.target === D) this.demoStop(); if (oc) oc(e); };
-    show(CS.DEMOS[hw] && CS.DEMOS[hw].length ? hw : CS.HW_LIST.find(k => (CS.DEMOS[k] || []).length) || hw);
+    show(CS.DEMOS[hw] && CS.DEMOS[hw].length ? hw : CS.HW_PICK.find(k => (CS.DEMOS[k] || []).length) || hw);
   }
   // a demo heard in the dialog: its hardware and song go to the worklet (the project's own come back in demoStop)
   demoPlay(d, row) {

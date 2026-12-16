@@ -32,7 +32,66 @@ const HW = {
     } },
 };
 CS.VGM_HW = HW;
-const fits = proj => !!HW[CS.hwOf(proj)];
+const fits = proj => !!HW[CS.hwOf(proj)] || CS.isMulti(proj);
+
+/* a stack: every unit's writes, each chip VGM knows in its slot (the first or the second of its type: VGM holds two
+   of a chip, the second's writes marked and its clock's bit 30 set). The Famicom's 2A03 (with the FDS: bit 31 of its
+   clock, its registers as 0x20-0x3E and its wave at 0x40-0x7F, the DPCM samples as a RAM block at $C000) and the 5B
+   (as a YM2149) are written; its VRC6, VRC7, MMC5 and N163 have no VGM chip and are left out (CS.vgm.omits). */
+const SLOT = {   // the header's clock for each chip type, and its clock
+  nes: [0x84, 1789772], gb: [0x80, 4194304], pce: [0xA4, 3579545], ay: [0x74, 1789772], scc: [0x9C, 1789772], opll: [0x10, 3579545],
+};
+// the VGM chips a unit plays on (the order of its writes), and the chips it has that VGM has none of
+function unitNeeds(u) {
+  const C = u.chips || {};
+  if (u.hw === 'fc') return { need: (C['2A03'] || C.FDS ? ['nes'] : []).concat(C['5B'] ? ['ay'] : []), none: ['VRC6', 'VRC7', 'MMC5', 'N163'].filter(k => C[k]) };
+  if (u.hw === 'gb') return { need: C.DMG ? ['gb'] : [], none: [] };
+  if (u.hw === 'pce') return { need: C.HuC6280 ? ['pce'] : [], none: [] };
+  if (u.hw === 'msx') return { need: (C.PSG ? ['ay'] : []).concat(C.SCC ? ['scc'] : [], C.OPLL ? ['opll'] : []), none: [] };
+  return { need: [], none: [] };
+}
+// a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)
+function unitCmd(hw, a, v, o, idx, st) {
+  const hi = k => (idx[k] ? 0x80 : 0);
+  if (hw === 'fc') {
+    if (idx.nes != null) {
+      if (a >= 0x4000 && a <= 0x401F) { o.push(0xB4, (a - 0x4000) | hi('nes'), v & 255); return; }
+      if (a >= 0x4040 && a <= 0x407F) { o.push(0xB4, (a - 0x4000) | hi('nes'), v & 255); return; }   // the FDS wave
+      if (a >= 0x4080 && a <= 0x409E) { o.push(0xB4, (0x20 + a - 0x4080) | hi('nes'), v & 255); return; }
+    }
+    if (idx.ay != null && a >= 0x30000 && a < 0x30010) o.push(0xA0, (a & 15) | hi('ay'), v & 255);
+    return;
+  }
+  if (hw === 'gb') { if (idx.gb != null && a >= 0xFF10 && a <= 0xFF3F) o.push(0xB3, (a - 0xFF10) | hi('gb'), v & 255); return; }
+  if (hw === 'pce') {
+    if (idx.pce == null || a < 0x40000) return; const k = (a >> 4) & 15, r = a & 15;
+    if (k < 6 && st.sel !== k) { o.push(0xB9, 0 | hi('pce'), k); st.sel = k; }
+    o.push(0xB9, r | hi('pce'), v & 255); if (r === 0) st.sel = v & 7; return;
+  }
+  if (hw === 'msx') {
+    const k = a >> 16, r = a & 0xFFFF;
+    if (k === 6) { if (idx.ay != null && r < 16) o.push(0xA0, r | hi('ay'), v & 255); }
+    else if (k === 7) {
+      if (idx.scc == null) return; const h = hi('scc');
+      if (r < 0x80) o.push(0xD2, 0 | h, r, v & 255);
+      else if (r < 0x8A) o.push(0xD2, 1 | h, r - 0x80, v & 255);
+      else if (r < 0x8F) o.push(0xD2, 2 | h, r - 0x8A, v & 15);
+      else if (r === 0x8F) o.push(0xD2, 3 | h, 0, v & 31);
+    } else if (k === 5) { if (idx.opll != null && r < 0x40) o.push(idx.opll ? 0xA1 : 0x51, r, v & 255); }
+  }
+}
+// what a stack's VGM leaves out: [chip name …] (the chips VGM has no type for, and a third of a type)
+function omits(proj) { return plan(proj).omit; }
+function plan(proj) {
+  const U = CS.unitsOf(proj) || [], used = {}, omit = [];
+  const units = U.map(u => {
+    const N = unitNeeds(u), idx = {};
+    for (const k of N.need) { const n = used[k] || 0; if (n < 2) { idx[k] = n; used[k] = n + 1; } else omit.push(k === 'ay' ? (u.hw === 'fc' ? '5B' : 'PSG') : k.toUpperCase()); }
+    for (const c of N.none) omit.push(c);
+    return { u, idx };
+  });
+  return { units, used, omit: Array.from(new Set(omit)) };
+}
 
 function u32(b, at, v) { b[at] = v & 255; b[at + 1] = (v >>> 8) & 255; b[at + 2] = (v >>> 16) & 255; b[at + 3] = (v >>> 24) & 255; }
 function waitCmd(o, n) {
@@ -52,14 +111,23 @@ function gd3(f) {
 }
 // proj, song → Uint8Array (a .vgm file)
 function render(proj, song) {
-  const H = HW[CS.hwOf(proj)]; if (!H) throw new Error('VGM: not for this hardware');
-  const C = CS.compile(proj, song), sq = new CS.Sequencer();
-  sq.setChips(proj.chips, proj); sq.setSamples(CS.dmcLayout(proj.samples).map); sq.load(C); sq.start(0);
+  const multi = CS.isMulti(proj), H = multi ? { ver: 0x161, sys: 'BIT8YTE STACK' } : HW[CS.hwOf(proj)]; if (!H) throw new Error('VGM: not for this hardware');
+  const C = CS.compile(proj, song), dmap = CS.dmcLayout(proj.samples);
+  // the players: one sequencer (a stack: one for each unit, with its chips' slots)
+  const PL = multi ? plan(proj) : null, seqs = [];
+  const mk = (p, Cc) => { const sq = new CS.Sequencer(); sq.setChips(p.chips, p); sq.setSamples(dmap.map); sq.load(Cc); sq.start(0); return sq; };
+  if (multi) PL.units.forEach((x, k) => seqs.push({ sq: mk(CS.unitProj(proj, x.u), C.units[k]), hw: x.u.hw, idx: x.idx, st: {} }));
+  else seqs.push({ sq: mk(proj, C), st: {} });
   const loop = C.loop >= 0 && C.loop < C.len ? C.loop : -1, frames = loop >= 0 ? C.len : C.len + 90;
-  const o = [], st = {}; let acc = 0, done = 0, loopAt = -1, loopSmp = 0;
+  const o = []; let acc = 0, done = 0, loopAt = -1, loopSmp = 0;
+  // the DPCM samples (a stack's 2A03s): a RAM write of $C000 for each, before the first command
+  if (multi) for (const x of PL.units) if (x.u.hw === 'fc' && x.idx.nes != null && dmap.used) {
+    const n = dmap.used + 2, d = [0x67, 0x66, 0xC2, n & 255, (n >> 8) & 255, (n >> 16) & 255, ((n >>> 24) & 0x7F) | (x.idx.nes ? 0x80 : 0), 0x00, 0xC0];
+    for (let i = 0; i < dmap.used; i++) d.push(dmap.mem[i]); for (const b of d) o.push(b);
+  }
   for (let f = 0; f < frames; f++) {
-    if (f === loop) { loopAt = o.length; loopSmp = done; sq.full = true; st.sel = -1; }   // every register written again where the loop starts (and the channel selected again)
-    const w = sq.frame([]); for (let i = 0; i < w.length; i += 2) H.cmd(w[i], w[i + 1], o, st);
+    if (f === loop) { loopAt = o.length; loopSmp = done; for (const q of seqs) { q.sq.full = true; q.st.sel = -1; } }   // every register written again where the loop starts (and the channel selected again)
+    for (const q of seqs) { const w = q.sq.frame([]); for (let i = 0; i < w.length; i += 2) { if (multi) unitCmd(q.hw, w[i], w[i + 1], o, q.idx, q.st); else H.cmd(w[i], w[i + 1], o, q.st); } }
     acc += RATE / CS.FPS; const n = Math.round(acc) - done; waitCmd(o, n); done += n;
   }
   o.push(0x66);
@@ -71,9 +139,12 @@ function render(proj, song) {
   u32(out, 0x24, 60); u32(out, 0x34, HEAD - 0x34);
   // the master fader as the header's volume modifier (0x7C: the player's volume × 2^(v/32), v −63…192)
   const mv = CS.masterOf(proj) / 100; if (mv !== 1) { const v = mv <= 0 ? -63 : Math.max(-63, Math.min(192, Math.round(32 * Math.log2(mv)))); out[0x7C] = v & 255; }
-  for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
+  if (multi) {   // each chip type used: its clock, bit 30 for a second one, the 2A03's bit 31 with an FDS; a YM2149 for a 5B alone
+    for (const k in PL.used) { const [at, clk] = SLOT[k]; let c = clk; if (PL.used[k] > 1) c |= 0x40000000; if (k === 'nes' && PL.units.some(x => x.u.hw === 'fc' && x.idx.nes != null && x.u.chips.FDS)) c |= 0x80000000; u32(out, at, c >>> 0); }
+    if (PL.used.ay) out[0x78] = PL.units.some(x => x.u.hw === 'msx' && x.idx.ay != null) ? 0x00 : 0x10;
+  } else for (const [at, clk] of (typeof H.clocks === 'function' ? H.clocks(proj) : H.clocks)) u32(out, at, clk);
   out.set(o, HEAD); out.set(tag, HEAD + o.length);
   return out;
 }
-CS.vgm = { render, fits, RATE };
+CS.vgm = { render, fits, omits, RATE };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
