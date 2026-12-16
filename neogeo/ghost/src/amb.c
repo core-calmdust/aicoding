@@ -95,7 +95,7 @@ static void lake(u16 f, s16 cx, s16 cy) {
 /* the gallery's portraits: their eyes follow the cart */
 static void halls(s16 cx, s16 cy) {
   static const s16 P[4][3] = { { 53, 130, 8 }, { 223, 129, 8 }, { 431, 131, 8 }, { 570, 131, 0 } };
-  s16 mo = -pmod(parx(cx, 35), 640), my = -12 - pary(cy, 35), ccx = FINT(S.C.x) - cx, ccy = FINT(S.C.y) - cy - 14; u8 b, j;
+  s16 mo = -pmod(parx(cx, 35), 640), my = -12 - pary(cy, 35), ccx = FINT(S.C.x - S.camx), ccy = FINT(S.C.y) - cy - 14; u8 b, j;
   for (b = 0; b < 2; b++) for (j = 0; j < 4; j++) {
     s16 x = mo + (b ? 640 : 0) + P[j][0], y = P[j][1] + my, dx, dy;
     if (x < -20 || x > 340) continue;
@@ -132,7 +132,7 @@ static void manor(u16 f, s16 cy) {
 }
 /* the funhouse mirrors: their panes show Stella and her cart, flipped and stretched tall (cut to the pane) */
 static void mirror(u16 f, s16 cx, s16 cy) {
-  s16 ox = -pmod(parx(cx, 15), 640), oy = -14 - pary(cy, 15), px = FINT(S.C.x) - cx; s8 k;
+  s16 ox = -pmod(parx(cx, 15), 640), oy = -14 - pary(cy, 15), px = FINT(S.C.x - S.camx); s8 k;
   if (S.mode == M_DYING) return;
   for (k = -1; k < 9; k++) {
     s16 gx = ox + k * 80 + 16, xa = gx - px, ci; u8 sl;
@@ -154,7 +154,7 @@ static void circus(u16 f) {
   }
 }
 void amb_draw(void) {
-  u16 f = S.frame; s16 cx = FINT(S.camx), cy = FINT(S.camy);
+  u16 f = S.frame; s16 cx = FINT(S.camx - S.wrapx), cy = FINT(S.camy);
   amb_flash = 0;
   if (S.bonusRun) fw_parade(f);
   switch (L->theme) {

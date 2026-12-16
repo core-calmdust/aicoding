@@ -26,6 +26,8 @@ function amb() {
     return T.ev(`(function (g) { const S = this.S, f = S.frame, cx = S.cam.x; ${pat(src.slice(b0 + 1, i), pats || [])} })`);
   };
   const ph = (f, P, n) => f / P * PI2 * (n || 1);   // an angle that goes round n times in the clock's period P
+  // f / N as the browser has it, bent to a whole number of turns in the clock's period window.__P (the nearest, at least one)
+  window.__W = (f, N) => f / window.__P * PI2 * Math.max(1, Math.round(window.__P / (PI2 * N)));
   const A = {};
 
   // MOONLIT MIDWAY: the ferris wheel behind the far strip turns (its cars dark on the first stage: the park's lights
@@ -52,11 +54,17 @@ function amb() {
   { const P = 480;
     window.__gs = (sp, per) => { const k = Math.max(1, Math.round(P * Math.abs(sp) / per)); return window.__f / P * k * per * Math.sign(sp); };
     const gears = method('drawGears', [['(f * speed) % per', 'window.__gs(speed, per) % per'], ['k * 600 - ox', 'k * 640 - ox'], ['k * 760 - ox2', 'k * 640 - ox2']]);
-    const cuck = amb('clock', [['const sw = Math.sin', 'const sw0 = Math.sin'], ['for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213)', 'if (0) for (;;)']]);
-    const pend = amb('clock', [['const sw = Math.sin(f / 30 * Math.PI)', 'const sw = Math.sin(window.__p)'], ['const cuck = (f % 240) < 60', 'const cuck = 0']]);
+    const MOON = '{ const sy = -Math.round(S.cam.y * 0.05);', noMoon = [MOON, 'if (0) { const sy = 0;'];
+    const cuck = amb('clock', [['const sw = Math.sin', 'const sw0 = Math.sin'], ['for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213)', 'if (0) for (;;)'], noMoon]);
+    const pend = amb('clock', [['const sw = Math.sin(f / 30 * Math.PI)', 'const sw = Math.sin(window.__p)'], ['const cuck = (f % 240) < 60', 'const cuck = 0'], noMoon]);
+    // the moonlight from the great clock window (still on the screen, as the moon is): its halo, two shafts, the dust in them
+    const moon = amb('clock', [['for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213)', 'if (0) for (;;)'], ['const cuck = (f % 240) < 60', 'const cuck = 0'], ['Math.sin(f / 40 + i)', 'Math.sin(__W(f, 40) + i)']]);
+    // the well under the gallery (drawPit): the two great pendulums, the oil lanterns, between the far strip and the near
+    const pit = method('drawPit', [['Math.sin(f / 52 + ph)', 'Math.sin(__W(f, 52) + ph)'], ['Math.cos(f / 52 + ph)', 'Math.cos(__W(f, 52) + ph)'], ['Math.sin(f / 7 + lx) * Math.sin(f / 13 + lx * 2)', 'Math.sin(__W(f, 7) + lx) * Math.sin(__W(f, 13) + lx * 2)']]);
     A.clock = {
-      farsky: { nph: 32, step: 15, back(g, f) { window.__f = f; shift(g, 14, () => gears.call(at(f), g, 0, 0)); }, front(g, f) { shift(g, 14, () => cuck.call(at(f), g)); } },
+      farsky: { nph: 32, step: 15, back(g, f) { window.__f = f; shift(g, 14, () => gears.call(at(f), g, 0, 0)); }, front(g, f) { window.__P = P; shift(g, 14, () => { pit.call(at(f), g, 0, 0); cuck.call(at(f), g); }); } },
       mid: { nph: 20, step: 3, front(g, f) { window.__p = ph(f, 60); shift(g, 12, () => pend.call(at(f), g)); } },
+      moon: { nph: 70, step: 8, front(g, f) { window.__P = 560; moon.call(at(f), g); } },
     };
   }
   // FERRIS WHEEL: the giant wheel behind the far strip (two spokes' turn a period, so that the hub's star comes round
@@ -70,7 +78,7 @@ function amb() {
     A.grave = { mid: { nph: 32, step: 14, back(g, f) { const s = at(f); wrap(250, x => gate.call(s, g, x, 216, ph(f, P) * 70)); }, front(g) { shift(g, 12, () => mist.call(at(0), g)); } } };
   }
   // MANOR HALLS: the moonlight's shafts (still), the candelabras' flames flickering
-  { const P = 11, halls = amb('halls', [['fill(g, \'6\'); for (let i = 0; i < 24; i++)', 'if (0) for (let i = 0; i < 24; i++)'], ['const ccx = S.C.x - cx', 'return; const ccx = S.C.x - cx']]);
+  { const P = 11, halls = amb('halls', [['fill(g, \'6\'); for (let i = 0; i < 24; i++)', 'if (0) for (let i = 0; i < 24; i++)'], ['const ccx = S.C.x - S.cam.x', 'return; const ccx = S.C.x - S.cam.x']]);
     A.halls = { mid: { nph: 11, step: 1, front(g, f) { shift(g, 12, () => halls.call(at(f), g)); } } };
   }
   // HALL OF MIRRORS: the chandeliers' candles flicker
@@ -81,11 +89,14 @@ function amb() {
   { const P = 288, tr = method('drawTrapeze', [['f / 46', 'window.__t']]);
     A.circus = { mid: { nph: 36, step: 8, front(g, f) { window.__t = ph(f, P); const s = at(f); for (let k = 0; k < 2; k++) wrap(k * 320 + 80, x => tr.call(s, g, x, 0, k)); } } };
   }
-  // SWAN LAKE: the moon's road shimmers on the water (under the still moon); the mist lies low over the water
-  { const P = 192, road = amb('lake', [['f / 30', 'window.__r'], ['for (let k = 0; k < 5; k++)', 'if (0) for (;;)'], ['for (let k = 0; k < 3; k++)', 'if (0) for (;;)'], ['for (let i = 0; i < 10; i++)', 'if (0) for (;;)']]);
-    const mist = amb('lake', [['for (let i = 0; i < 16; i++)', 'if (0) for (;;)'], ['for (let k = 0; k < 3; k++)', 'if (0) for (;;)'], ['for (let i = 0; i < 10; i++)', 'if (0) for (;;)']]);
+  // SWAN LAKE: the moon's road on the water (under the still moon): its soft column, the glints that swell and die away
+  // on it and out across the lake; the mist lies low over the water
+  { const P = 384, off = [['for (let k = 0; k < 5; k++)', 'if (0) for (;;)'], ['for (let k = 0; k < 3; k++)', 'if (0) for (;;)'], ['for (let i = 0; i < 10; i++)', 'if (0) for (;;)']];
+    const road = amb('lake', off.concat([['Math.sin(f / 50 + y', 'Math.sin(__W(f, 50) + y'], ['ph = f / (34 + (i % 7) * 6)', 'ph = __W(f, 34 + (i % 7) * 6)'], ['Math.sin(f / 40 + i * 1.3)', 'Math.sin(__W(f, 40) + i * 1.3)'],
+      ['Math.sin(f / (50 + (i % 5) * 9)', 'Math.sin(__W(f, 50 + (i % 5) * 9)'], ['Math.sin(f / 60 + i) * 2', 'Math.sin(__W(f, 60) + i) * 2']]));
+    const mist = amb('lake', [['for (let y = 141; y < 240; y += 6)', 'if (0) for (;;)'], ['glow(g, 226, 141 + sy, 14,', 'if (0) glow(g, 226, 141 + sy, 14,'], ['for (let i = 0; i < 80; i++)', 'if (0) for (;;)'], ['for (let i = 0; i < 36; i++)', 'if (0) for (;;)'], ['for (let k = 0; k < 3; k++)', 'if (0) for (;;)'], ['for (let i = 0; i < 10; i++)', 'if (0) for (;;)']]);
     A.lake = {
-      moon: { nph: 24, step: 8, front(g, f) { window.__r = ph(f, P); road.call(at(f), g); } },
+      moon: { nph: 64, step: 6, front(g, f) { window.__P = P; road.call(at(f), g); } },
       mid: { front(g) { shift(g, 12, () => mist.call(at(0), g)); } },
     };
   }

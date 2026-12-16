@@ -12,7 +12,7 @@
 const { px } = require('./page.js');
 
 // the clock of each theme (frames): a multiple of the blinks' and the sparks' own cycles where it can be
-const PER = { clock: 360, grave: 480 }, STEP = 6;
+const PER = { clock: 360, grave: 480, halls: 360 }, STEP = 6;   // (halls: the fireplace's embers rise on 120)
 
 async function bake(p, th) {
   const r = await p.evaluate(([th, P, STEP]) => {
@@ -54,7 +54,7 @@ async function bake(p, th) {
       its.forEach((it, i) => { const x = X[i] - x0, y = it.dy - it.h - y0; if (it.under) it.under(g, x, y, f); g.drawImage(baked[i], x, y); if (it.live) it.live(g, x, y, f);
         // the mist (scenery.js fogBand), still: its banks drift a few px a second in the browser, and drawn phase by phase
         // they would make the whole foot of each piece new pictures in every phase (tens of thousands of tiles)
-        SC.fogBand(g, x, y, it, SC.FOG[th], PC.layer === 'mid', 0, i); });
+        SC.fogBand(g, x, y, it, SC.FOG[th], PC.layer === 'mid' && (th === 'attic' ? 'side' : 'open'), 0, i); });
       ims.push(c);
     }
     window.__scp = ims;
