@@ -9,9 +9,10 @@ button,select,input{font:inherit;color:inherit}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #app{display:flex;flex-direction:column;height:100vh;height:100lvh}
 /* header */
-#top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:10px;padding:7px 12px;background:var(--p1);border-bottom:1px solid var(--line);flex:none;min-height:58px}
+#top{display:grid;grid-template-columns:max-content var(--tg,1fr) auto 1fr max-content;align-items:center;gap:10px;padding:7px 12px;background:var(--p1);border-bottom:1px solid var(--line);flex:none;min-height:58px}
 #top .tsd{display:flex;align-items:center;gap:inherit;min-width:0}
 #top .tsd.r{justify-content:flex-end}
+#top .tsd.l{grid-column:1}#top .tsd.c{grid-column:3}#top .tsd.r{grid-column:5}
 #top::-webkit-scrollbar{display:none}
 /* a sideways swipe on a trackpad never turns into the browser's back / forward */
 html,body,#app,#app *{overscroll-behavior-x:none}
