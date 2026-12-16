@@ -29,6 +29,30 @@ async function open() {
         if (!re.test(s2)) throw new Error('game.js: a moon to leave out not found: ' + re);
         s2 = s2.replace(re, to);
       }
+      // (KING CUCKOO's parts one at a time, for tools/dump-boss.js and dump-shots.js: window.GhostOff = { part: 1 } leaves
+      //  that part out of drawCuckoo; each piece of its source checked, so a change to it is not missed)
+      const CK = [['drawCuckoo(g, x, y, B, fl) {', (m) => m + ' const O = window.GhostOff || {};'],
+        ['for (let yy = -6; yy < 66; yy++) for (let xx = -44;', (m) => 'if (!O.ring) ' + m],
+        ['for (const [dx, ph] of [[-15, 0], [15, 2]])', (m) => 'if (!O.weights) ' + m],
+        ['const wy = y + 70 + Math.round(Math.sin(f / 30 + ph) * 3);', (m) => m.replace('const wy = ', 'const wy = O.wy ? y + O.wy : ')],
+        ["R(g, x + dx - 1, wy - 3, 3, 3, '9'); g.drawImage(this.baked('pinecone', 12, 22, 6, 0, (h, cx) => this.pineCone(h, cx, 0)), x + dx - 6, wy);", (m) => 'if (!O.cone) { ' + m + ' }'],
+        ["line(g, px, py, bx, by, '1', 2); line(g, px, py, bx, by, 'F');", (m) => 'if (!O.rod) { ' + m + ' }'],
+        ['if (live) { glow(g, bx, by,', (m) => m.replace('if (live)', 'if (live && !O.glow)')],
+        ["disc(g, bx, by, 9, '1');", (m) => 'if (!O.bob) { ' + m],
+        ["R(g, bx, by + 3, 1, 1, live ? 'q' : 'e'); }", (m) => m + ' }'],
+        ["g.drawImage(this.baked(fl ? 'cuckooF'", (m) => 'if (!O.house) ' + m],
+        ['if (((f >> 3) % 5) === 0) {', (m) => 'if (!O.twinkle && ((f >> 3) % 5) === 0) {'],
+        ['{ const tw = chime ? f / 6 : f / 40;', (m) => 'if (!O.dancers) ' + m],
+        ["R(g, X - 6, y + 1, 12, 12, '1');", (m) => 'if (!O.door) { ' + m],
+        ["const dx0 = X, dy0 = y + 31;", (m) => '} ' + m + ' if (!O.dial) {'],
+        ["const ma = f / (chime ? 3 : 12)", (m) => '} ' + m],
+        ["line(g, dx0, dy0, dx0 + Math.cos(ma) * 9, dy0 + Math.sin(ma) * 9, '1');", (m) => 'if (!O.mhand) ' + m],
+        ["line(g, dx0, dy0, dx0 + Math.cos(ha) * 6, dy0 + Math.sin(ha) * 6, '1', 2); R(g, dx0, dy0, 1, 1, 'n');", (m) => 'if (!O.hhand) { ' + m + ' }']];
+      { const a = s2.indexOf('drawCuckoo(g, x, y, B, fl) {'), b = s2.indexOf('ringOpen(B)', a);
+        if (a < 0 || b < 0) throw new Error('game.js: drawCuckoo not found');
+        let f = s2.slice(a, b);
+        for (const [k, to] of CK) { if (f.split(k).length !== 2) throw new Error('game.js drawCuckoo changed: ' + k); f = f.replace(k, to); }
+        s2 = s2.slice(0, a) + f + s2.slice(b); }
       body = Buffer.from(s2);
     }
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });

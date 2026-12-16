@@ -10,5 +10,6 @@ const PAL = Function('return ' + m[1])();
 // (and the hazards drawn by game.js drawShot: tools/dump-shots.js)
 const S = Object.assign({}, globalThis.GhostSprites);
 const SH = path.join(__dirname, '../build/art/shots.json');
-if (fs.existsSync(SH)) Object.assign(S, JSON.parse(fs.readFileSync(SH, 'utf8')));
+// (KING CUCKOO's bob, its glow and its weights are blocks of the boss's own: tools/boss.py)
+if (fs.existsSync(SH)) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(SH, 'utf8')))) if (!/^ck(bob|glow|wt)/.test(k)) S[k] = v;
 process.stdout.write(JSON.stringify({ PAL, S }));

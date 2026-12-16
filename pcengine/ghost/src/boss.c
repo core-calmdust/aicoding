@@ -52,7 +52,12 @@ void boss_begin(void) {
   u8 k = (u8)LV(LH_BOSS);
   BS.k = k; BS.st = BS_ENTER; BS.t = 0; BS.wait = 0; BS.dead = 0; BS.hit = 0; BS.cyc = 0; BS.wind = 0; BS.pend = 0; BS.thr = 0; BS.tq = 0; BS.kill = 0;
   BS.sx = V(360); BS.sy = V(50);
-  BS.hp = BS.max = boss_hp(250, 180); BS.bar_w = 102;   /* (the bar full: bossv.c works it out again while he is hit) */
+  if (k == BK_CLOCK) { BS.hp = BS.max = boss_hp(360, 260); BS.sy = V(30); BS.ck_pa = 0; BS.ck_ph = 0; BS.bx = 0; BS.by = 50; }
+  else BS.hp = BS.max = boss_hp(250, 180);
+#ifdef BOSSHP   /* (a test build: his strength, tenths) */
+  BS.hp = BOSSHP;
+#endif
+  BS.bar_w = 102;   /* (the bar full: bossv.c works it out again while he is hit) */
   music_stop(); music(MUS_BOSS); sfx(SFX_ROAR);
   pop_add(cam_x + V(160), cam_y + V(70), 120, HC_P, k == BK_RING ? LW_MIDNIGHT : k == BK_CLOCK ? LW_CUCKOO : k == BK_STORM ? LW_THUNDER : LW_MANOR);
 }
@@ -111,8 +116,11 @@ void boss_step(void) {
     Shot *b = shot_new(); if (b) { b->k = SK_CELL; sh_kinds |= SHK(SK_CELL); b->vx = (s32)(230 + ((rnd8() * 60) >> 8)) << FX; b->x = cam_x + b->vx; b->y = cam_y - V(10); }
   }
   if (BS.dead) { BS.t2++; if (BS.t2 == 150 && S.mode == M_PLAY) music((u8)LV(LH_MUSIC)); return; }   /* (the stage's song again 2.5 s on) */
-  far(B_RING, ring_step);   /* (and his shots: called from here, one far() less deep on the soft stack) */
-  if (!BS.kill && S.mode == M_PLAY) far(B_RINGB, ring_balls);
+  if (BS.k == BK_CLOCK) far(B_CLOCK, clock_step);   /* (his cogs: the stage's, shots.c) */
+  else {
+    far(B_RING, ring_step);   /* (and his shots: called from here, one far() less deep on the soft stack) */
+    if (!BS.kill && S.mode == M_PLAY) far(B_RINGB, ring_balls);
+  }
   if (BS.kill) { boss_die(); return; }
   if (S.mode == M_PLAY) step_cells();
 }

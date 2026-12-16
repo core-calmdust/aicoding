@@ -17,7 +17,7 @@
 extern u16 sc_c0; extern u8 sc_nt, nslot; u16 spr_reserve(u8 n);
 extern u16 sr_c, sr_a; extern s16 sr_x, sr_y; void spr_rawa(void);   /* spra.s */
 extern const u8 *sp_p; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a, sp_k; extern u8 sp_n; void conf_puta(void), boss_putr(void);   /* spra.s */
-extern u16 sat_base; extern u8 sat_max;
+extern u16 sat_base; extern u8 sat_max, sat_n;
 #define SATB_A (52 * 64)   /* (moon.c) */
 #define SATB_B (56 * 64)
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
@@ -45,25 +45,33 @@ static void vce_word(u16 at, u16 v) {
   __asm__ volatile("cli");
 }
 static const BossArt *art(void) { return &BART[(BS.k ? BS.k : (u8)LV(LH_BOSS)) - 1]; }   /* (before he comes: boss_prep) */
+static u8 kind(void) { return BS.k ? BS.k : (u8)LV(LH_BOSS); }
+/* a pose's first part and parts (its bin's table) */
+static u16 pose_first; static u8 pose_n;
+static void pose_get(const BossArt *a, u8 p) { const u8 *q = rom(a->poses + (u16)p * 3); pose_first = q[0] | (q[1] << 8); pose_n = q[2]; }
 
 /* his VRAM and palettes, lent for the fight */
 static void lend(void) {
   const BossArt *a = art();
-  u16 need = (u16)a->nslot * 4 + 8, end = sc_c0 + sc_nt, first = (end - need) & ~3u;
-  BS.vn = (u8)(end - first); BS.vc0 = spr_reserve(BS.vn);
+  /* (his cells: the slots', the bar's 8, his extra blocks') */
+  u16 need = (u16)(a->nslot + a->nxb) * 4 + 8, end = sc_c0 + sc_nt, first = (end - need) & ~3u;
+  /* (where the stage's world leaves VRAM past the cache's 128 cells, there; else the cache's last cells) */
+  if (sc_c0 + 128 + need + 3 <= 512) { BS.vn = 0; BS.vc0 = (512 - need) & ~3u; }
+  else { BS.vn = (u8)(end - first); BS.vc0 = spr_reserve(BS.vn); }
   for (u8 s = 0; s < 16; s++) BS.cur[s] = 255;
-  BS.bar_cur = 255; BS.fl_on = 0;
+  BS.bar_cur = 255; BS.fl_on = 0; BS.xup = 0;
   vce_words(rom(a->pal), 256 + BPAL * 16, (u8)(a->npal * 16)); unrom();
-  sat_max -= BSAT; BS.sat0 = sat_max; BS.kp[0] = BS.kp[1] = 0xFE; BS.nup = 1;   /* (his entries: neither table has them yet; his blocks to send) */
+  BS.nsat = kind() == BK_CLOCK ? BSAT_CLOCK : BSAT_RING;
+  sat_max -= BS.nsat; BS.sat0 = sat_max; BS.kp[0] = BS.kp[1] = 0xFE; BS.nup = 1;   /* (his entries: neither table has them yet; his blocks to send) */
   BS.von = 1;
 }
-static void sat_clear(u16 tb) { vaddr(tb + (u16)BS.sat0 * 4); for (u8 i = 0; i < BSAT * 4; i++) vw(0); }
+static void sat_clear(u16 tb) { vaddr(tb + (u16)BS.sat0 * 4); for (u8 i = 0; i < BS.nsat * 4; i++) vw(0); }
 /* … and given back (the sprites' own palettes from their ROM, the cells to the cache) */
 static void release(void) {
   map3(D_SPAL_BANK + (u8)((D_SPAL_OFS + BPAL * 32) >> 13));
   vce_words((const u8 *)(0x6000 + ((D_SPAL_OFS + BPAL * 32) & 0x1FFF)), 256 + BPAL * 16, 5 * 16); unrom();
-  sc_nt += BS.vn; nslot += BS.vn; spr_flush();
-  sat_clear(SATB_A); sat_clear(SATB_B); sat_max += BSAT;
+  if (BS.vn) { sc_nt += BS.vn; nslot += BS.vn; spr_flush(); }
+  sat_clear(SATB_A); sat_clear(SATB_B); sat_max += BS.nsat;
   BS.von = 0; BS.nup = 0;
 }
 
@@ -92,9 +100,10 @@ void boss_upload(void) {
   }
   /* the pose's blocks (in slot order: top rows first) */
   /* (only the cells that differ from the slot's block in VRAM: the same cell has the same id, tools/boss.py) */
-  const BPose *ps = &BPOSES[BS.pose]; const BPart *pt = &BPARTS[ps->first]; u8 n = 0, max = BS.k ? MAXUP : MAXUP / 2;
-  for (u8 i = 0; i < ps->n; i++, pt++) {
-    u8 s = pt->slot, b = (u8)pt->blk, o = BS.cur[s]; if (b == o) continue;
+  pose_get(a, BS.pose); u8 n = 0, max = BS.k ? MAXUP : MAXUP / 2;
+  for (u8 i = 0; i < pose_n; i++) {
+    const u8 *pt = rom(a->parts + (pose_first + i) * 4);
+    u8 s = pt[0], b = pt[2], o = BS.cur[s]; if (b == o) continue;
     if (n >= max) { BS.nup = 1; break; }   /* (more than a frame's worth: the rest at the next) */
     u8 m = 15;
     if (o != 255) {   /* (the ids may sit in another 8 KB than the cells: read first) */
@@ -108,6 +117,11 @@ void boss_upload(void) {
     for (u8 q = 0; q < 4; q++, c += 64, src += 128, m >>= 1)
       if (m & 1) { vaddr(c); blk_src = src; blk_len = 128; vdc_copy(); n++; }
     BS.cur[s] = b;
+  }
+  /* his extra blocks (once: they stay all fight) */
+  for (; BS.xup < a->nxb; BS.xup++) {
+    if (n >= max) { BS.nup = 1; break; }
+    vaddr((BS.vc0 + (u16)(a->nslot + BS.xup) * 4 + 8) << 6); blk_src = rom(a->blk + ((u16)(a->xb0 + BS.xup) << 9)); blk_len = 512; vdc_copy(); n += 4;
   }
   unrom();
 }
@@ -158,39 +172,58 @@ static u8 pose_ring(void) {
   if (BS.st != BS_OPEN) return BP_RING_C0 + a;
   return BS.t < 5 ? BP_RING_R3 : BS.t < 9 ? BP_RING_R7 : BP_RING_O0 + a;
 }
-/* his juggling while the hat is down, faster and higher in the wind-up, with a "!" over his hand */
-static void juggle(s16 x, s16 y, u8 any) {
-  u8 wind = BS.wind > 0;
-  if (!any) {
-    u8 a0 = wind ? (u8)(mulu16(frame, 3477) >> 8) : (u8)(mulu16(frame, 1490) >> 8);   /* f / 3, f / 7 (radians) */
-    for (u8 k = 0; k < 3; k++) {
-      u8 a = a0 + (u8)(k * 85);
-      s16 bx = x - 32 + (s16)((cos8(a) * (wind ? 9 : 7)) >> 8), by = y + (wind ? 20 : 28) + (s16)((sin8(a) * (wind ? 16 : 12)) >> 8);
-      spr_put(SP_JBALLP + k, bx - 4, by - 4, SA_FRONT);
-      if (wind) spr_put((frame >> 1) & 1 ? SP_JGLOWL : SP_JGLOWM, bx - 6, by - 6, SA_FRONT);
-    }
+/* ---------------- KING CUCKOO (drawCuckoo: the house, its door and dial in his poses; the rest sprites, clock.c) ---------------- */
+/* behind the house, in his own entries after its parts: the bob (his extra block for its look), clock.c's rod and
+   weights, then the bob's glow (two quarters, mirrored); returns the entries written */
+static u8 ck_behind(const BossArt *a, s16 bx, s16 by, u8 at) {
+  u8 live = BS.st == BS_SWING && !BS.dead, n = 1;
+  u16 c = BS.vc0 + (u16)a->nslot * 4 + 8;   /* (his extra blocks' cells) */
+  u8 bl = live ? (BS.hit ? BX_CKBOBLH : BX_CKBOBL) : BX_CKBOBD;   /* (flashed: the hit one, in his flashed palettes) */
+  const u8 *xp = rom(a->xpal); u16 pq = 0x1180 | (BPAL + xp[bl]), pg = 0x1180 | (BPAL + xp[BX_CKGLOWT]), pb = 0x1180 | (BPAL + xp[BX_CKGLOWB]);
+  u8 pw = BPAL + xp[BX_CKWT];
+  unrom();
+  /* (a 32×32 entry: y, x biased; its cell × 2; in front of the scenery, 32 wide and high) */
+  vw(by - 10 + 64); vw(bx - 10 + 32); vw((c + (u16)bl * 4) << 1); vw(pq);
+  /* (the rod and the weights: sprites of the cache and a block of his, clock.c, ahead of the glow: on a crowded line
+     the VDC leaves out the later entries, and the glow's dither is the one to lose) */
+  CK_WC = c + BX_CKWT * 4; CK_WP = pw;
+  u8 n0 = sat_n, m0 = sat_max; sat_n = at + n; sat_max = BS.sat0 + BS.nsat - 4;
+  far(B_CLOCK, clock_back);
+  n = sat_n - at; sat_n = n0; sat_max = m0;
+  vaddr(sat_base + (u16)(at + n) * 4);
+  if (live) {
+    u16 gt = (c + BX_CKGLOWT * 4) << 1, gb = (c + BX_CKGLOWB * 4) << 1;
+    vw(by - 26 + 64); vw(bx - 26 + 32); vw(gt); vw(pg);
+    vw(by - 26 + 64); vw(bx - 5 + 32); vw(gt); vw(pg | SA_FLIPX);
+    vw(by + 64); vw(bx - 26 + 32); vw(gb); vw(pb);
+    vw(by + 64); vw(bx - 5 + 32); vw(gb); vw(pb | SA_FLIPX); n += 4;
   }
-  if (wind) spr_put(SP_JWIND0 + ((frame >> 2) & 1), x - 32 - 8, y - 6 - ((frame >> 2) & 1) - 8, SA_FRONT);
+  return n;
 }
 
 /* ---------------- the approach: his VRAM lent and his blocks sent ahead, a few a frame, the pose kept up with ---------------- */
 void boss_prep(void) {
   if (!BS.von) lend();
-  u8 p = pose_ring(); if (p != BS.pose) { BS.pose = p; BS.nup = 1; }
+  u8 p = kind() == BK_CLOCK ? BP_CLOCK_CALM : pose_ring(); if (p != BS.pose) { BS.pose = p; BS.nup = 1; }
 }
 
 /* ---------------- the frame's sprites (after the rest: he is behind them) ---------------- */
 void boss_draw(void) {
   cx = PX(cam_x + FX_HALF); cy = PX(cam_y + FX_HALF);
-  if (BS.dead && S.mode != M_CLEAR) confetti();
+  /* (fallen: the confetti may have his bar's 4 entries too, the rest of them emptied) */
+  if (BS.dead && S.mode != M_CLEAR) {
+    u8 m0 = sat_max; if (BS.von) sat_max = BS.sat0 + 4;
+    confetti();
+    if (BS.von) { vaddr(sat_base + (u16)sat_n * 4); for (u8 i = sat_n; i < sat_max; i++) { vw(0); vw(0); vw(0); vw(0); } }
+    sat_max = m0;
+  }
   if (S.mode == M_CLEAR || (BS.dead && BS.t2 > 90)) { if (BS.von) release(); return; }
   if (!BS.von) lend();
   if (BS.wait) { u8 t = sat_base == SATB_B; if (BS.kp[t] != 0xFD) { BS.kp[t] = 0xFD; sat_clear(sat_base); } return; }   /* (gone till the cart is back: his entries empty) */
-  const BossArt *a = art();
+  const BossArt *a = art(); u8 ck = BS.k == BK_CLOCK;
   u8 any = draw_bshots();
   s16 x = PX(BS.sx + FX_HALF), y = PX(BS.sy + FX_HALF) + PY;
-  u8 open = BS.st == BS_OPEN;
-  if (!open && !BS.dead) juggle(x, y, any);
+  if (!ck && BS.st != BS_OPEN && !BS.dead) { scratch[0] = any; far(B_RING, ring_juggle); }   /* (ring.c) */
   /* the bar (bossBar: the name and the strength left, at (8, 4) of the play area) */
   if (!BS.dead) {
     if (BS.hit) BS.bar_w = (u8)((mulu16(102, (u16)(BS.hp > 0 ? BS.hp : 0)) + (BS.max >> 1)) / (u16)BS.max);   /* (it only goes down while hit) */
@@ -200,28 +233,35 @@ void boss_draw(void) {
   { u8 fl = BS.hit && (frame & 2);
     if (fl != BS.fl_on) {
       BS.fl_on = fl;
-      const u8 *e = BFLASH[BS.k - 1]; const u16 *pw = (const u16 *)rom(a->pal);
-      for (u8 i = 0; i < a->nflash; i++) { u8 p = e[i * 2], n = e[i * 2 + 1]; vce_word(256 + (BPAL + p) * 16 + n, fl ? BOSS_FLASH_W : pw[p * 16 + n]); }
-      unrom();
+      vce_words(rom(fl ? a->palf : a->pal), 256 + BPAL * 16, (u8)(a->npal * 16)); unrom();
     } }
   /* the pose: its blocks into their slots (sent at the next frame's start), its sprites */
-  u8 pose = pose_ring();
+  u8 pose = ck ? BS.ck_pw & 15 : pose_ring();
   if (pose != BS.pose) { BS.pose = pose; BS.nup = 1; }   /* (boss_upload sends what changed) */
   /* (after the fall he fades: shown in fewer frames, game.js's alpha 1 − t2 / 90) */
   u8 hide = BS.dead && (u8)((u8)(frame * 37) % 90) < BS.t2;
-  /* his entries, in this table when they changed (spra.s boss_putr) */
-  u8 t = sat_base == SATB_B, kp = hide ? 0xFF : pose | (BS.dead ? 0 : 0x80);
-  if (BS.kx[t] == (u16)x && BS.ky[t] == (u8)y && BS.kp[t] == kp) return;
-  BS.kx[t] = (u16)x; BS.ky[t] = (u8)y; BS.kp[t] = kp;
-  vaddr(sat_base + (u16)BS.sat0 * 4);
-  if (!BS.dead) { u16 c = (BS.vc0 + (u16)a->nslot * 4) << 1; for (u8 k = 0; k < 4; k++) { vw(PY + 4 + 64); vw(8 + k * 32 + 32); vw(c + k * 4); vw(SA_FRONT | 0x0100 | SPAL_TEXT); } }
-  else for (u8 k = 0; k < 16; k++) vw(0);
-  u8 n = 0;
-  if (!hide) {
-    const BPose *ps = &BPOSES[pose]; n = ps->n;
-    sp_p = (const u8 *)&BPARTS[ps->first]; sp_n = n; sp_xf = (s16)(u16)&BSLOTS[a->slot0]; sp_x = x + 32; sp_y = y + 64; sp_k = BS.vc0; sp_a = SA_FRONT | 0x1100 | BPAL;
-    boss_putr();   /* (spra.s) */
+  s16 bx = 0, by = 0;
+  if (ck) { bx = x + BS.bx; by = y + 52 + BS.by; if (!hide) far(B_CLOCK, clock_front); x += (s8)(BS.ck_pw >> 4) - 1; }
+  /* his entries, in this table when they changed (spra.s boss_putr); KING CUCKOO's pendulum after the house's, every frame */
+  u8 t = sat_base == SATB_B, kp = hide ? 0xFF : pose | (BS.dead ? 0 : 0x80), n = 0;
+  u8 same = BS.kx[t] == (u16)x && BS.ky[t] == (u8)y && BS.kp[t] == kp;
+  if (same && !ck) return;
+  if (!same) {
+    BS.kx[t] = (u16)x; BS.ky[t] = (u8)y; BS.kp[t] = kp;
+    if (!BS.dead) { vaddr(sat_base + (u16)BS.sat0 * 4); u16 c = (BS.vc0 + (u16)a->nslot * 4) << 1; for (u8 k = 0; k < 4; k++) { vw(PY + 4 + 64); vw(8 + k * 32 + 32); vw(c + k * 4); vw(SA_FRONT | 0x0100 | SPAL_TEXT); } }
+    else vaddr(sat_base + (u16)(BS.sat0 + 4) * 4);   /* (fallen: the bar's entries the confetti's, above) */
+    if (!hide) {
+      pose_get(a, pose); n = pose_n;
+      sp_p = rom(a->parts + pose_first * 4); sp_n = n; sp_xf = (s16)(u16)rom(a->slots); sp_x = x + 32; sp_y = y + 64; sp_k = BS.vc0; sp_a = SA_FRONT | 0x1100 | BPAL;
+      boss_putr();   /* (spra.s: his tables in MPR3, all in its first 8 KB) */
+      unrom();
+    }
+    if (ck) for (; n < a->nslot; n++) { vw(0); vw(0); vw(0); vw(0); }
   }
-  for (; n < 16; n++) { vw(0); vw(0); vw(0); vw(0); }
+  if (ck) {
+    n = a->nslot; vaddr(sat_base + (u16)(BS.sat0 + 4 + n) * 4);
+    if (!hide) n += ck_behind(a, bx, by, BS.sat0 + 4 + n);
+  }
+  for (; n < BS.nsat - 4; n++) { vw(0); vw(0); vw(0); vw(0); }
 }
 #pragma clang attribute pop

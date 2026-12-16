@@ -26,7 +26,8 @@ static u8 ups, hand;
 
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 
-static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8); return (u8)k ^ h ^ (u8)(h << 3) ^ (u8)(h << 5); }
+/* (lo << 5: cells of one sprite, numbered in a row, spread over the table, not one long run to probe through) */
+static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8), l = (u8)k; return l ^ (u8)(l << 5) ^ h ^ (u8)(h << 3) ^ (u8)(h << 5); }
 
 /* the free VRAM for this stage: from tile t0 to the end, and the BAT rows under the world */
 void spr_init(u16 t0) {

@@ -44,10 +44,30 @@ for (const c of ['p', 'm', 'x']) SPECS.push([`jball${c}`, 8, 8, 4, 4, { k: 'jbal
 for (const c of ['l', 'm']) SPECS.push([`jglow${c}`, 12, 12, 6, 6, { k: 'jglow', c }, 0]);
 for (const k of [0, 1]) SPECS.push([`jwind${k}`, 16, 16, 8, 8, { k: 'jwind', on: k }, 0]);
 for (const k of [0, 1]) SPECS.push([`cell${k}`, 16, 28, 8, 24, { k: 'cell' }, k * 8]);
+// KING CUCKOO's (stage 8's boss) moving parts, each drawn alone by drawCuckoo (page.js GhostOff leaves out the rest; the
+// house with its door and dial: tools/dump-boss.js). [x, y]: drawCuckoo's (x, y) in the canvas. The pendulum's rod by a
+// piece of it 16 px long through the middle, at 33 angles (-0.96 .. 0.96: bossv.c puts three along it); its bob (lit
+// while it swings, hit; dark on the hour; flashed: the hit one in his flashed palettes); its glow (two 'screen' glows) dithered, the top and bottom left
+// quarters (the right ones mirrored); a weight (cap and pine cone) and the chain above it; a dancer; the minute and
+// the hour hands at 32 angles each (the dial's middle at 16, 16); the crown's twinkle; the "LIGHT IT!" arrow and words
+const ck = (part, B, extra) => Object.assign({ k: 'clock', part, B: Object.assign({ st: 'swing', t: 0, hp: 10, max: 10, hit: 0, dead: 0, pa: 0 }, B) }, extra || {});
+for (let j = 0; j <= 32; j++) SPECS.push([`ckrod${j}`, 16, 16, 0, 0, ck('rod', { pa: -0.96 + j * 0.06 }, { rod: 25 }), 0]);
+for (const [nm, B, fl] of [['l', {}, 0], ['lh', { hit: 4 }, 0], ['d', { st: 'chime', t: 30 }, 0]])
+  SPECS.push([`ckbob${nm}`, 20, 20, 10, 10 - 102, ck('bob', B, { fl }), 0]);
+SPECS.push(['ckglowt', 26, 26, 26, 26 - 102, ck('glow', {}, { dither: 1 }), 0]);
+SPECS.push(['ckglowb', 26, 26, 26, -102, ck('glow', {}, { dither: 1 }), 0]);
+SPECS.push(['ckwt', 32, 32, 16 + 15, 8 - 70, ck('weights', {}), 0]);   // (the left one at its middle, wy = y + 70, at (16, 8); its chain from 8 rows over its cap: above that the house has it, dump-boss.js)
+SPECS.push(['ckdancer', 8, 8, 19, -43, ck('dancers', {}), 0]);
+for (let i = 0; i < 32; i++) SPECS.push([`ckmh${i}`, 32, 32, 16, 16 - 31, ck('mhand', {}), i / 32 * Math.PI * 2 * 12]);
+for (let i = 0; i < 32; i++) SPECS.push([`ckhh${i}`, 32, 32, 16, 16 - 31, ck('hhand', {}), i / 32 * Math.PI * 2 * 70]);
+SPECS.push(['cktwinkle', 4, 4, 1, 32, ck('twinkle', {}), 0]);
+SPECS.push(['ckarrow', 18, 15, 0, 0, { k: 'ckarrow', part: 'arrow' }, 8]);
+SPECS.push(['cklight', 72, 10, 0, 0, { k: 'ckarrow', part: 'words' }, 8]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
     const G = BBX.game, S0 = G.S, inv = {};
+    const CKPARTS = ['ring', 'weights', 'rod', 'glow', 'bob', 'house', 'twinkle', 'dancers', 'door', 'dial', 'mhand', 'hhand'];
     for (const k in BB.PAL) { const h = BB.PAL[k]; inv[parseInt(h.slice(1, 7), 16)] = k; }
     const out = {};
     for (const [nm, w, h, x, y, b0, f] of SPECS) {
@@ -92,6 +112,35 @@ for (const k of [0, 1]) SPECS.push([`cell${k}`, 16, 28, 8, 24, { k: 'cell' }, k 
           const k = Math.min(1, b.crackT / 30); g.fillStyle = BB.PAL['1'];
           for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(x + i, y - 1 + (i & 1), 1, 1);
           g.fillRect(x - 2, y - 3, 1, 2); g.fillRect(x + 3, y - 2, 1, 1);
+        } else if (b.k === 'clock') {   // (one part of drawCuckoo, the rest left out)
+          const B = Object.assign({}, b.B, { sx: x, sy: y }), off = {}; for (const p of CKPARTS) if (p !== b.part) off[p] = 1;
+          G.S.cam = { x: 0, y: 0 };
+          if (b.rod != null) {   // (the rod's middle: drawn with the pivot where its point 25 px on falls mid-canvas)
+            const s = Math.sin(B.pa), c = Math.cos(B.pa); B.sx = 8 - Math.round(25 * s); B.sy = 8 - 52 - Math.round(25 * c);
+          }
+          if (b.dither) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); }
+          window.GhostOff = off;
+          try { G.drawCuckoo(g, Math.round(B.sx), Math.round(B.sy), B, b.fl || 0); } finally { window.GhostOff = null; }
+          if (b.chain) { const d = g.getImageData(0, 0, w, h); g.clearRect(0, 0, w, h); g.putImageData(d, 0, 0); g.clearRect(0, 0, x - 16, h); g.clearRect(x - 13, 0, w, h); }
+          if (b.dither) {   // (the glow, added over black: a pixel's share of the brightest, by a 4 × 4 ordered dither, in the nearest colour)
+            const d = g.getImageData(0, 0, w, h), D = d.data, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], L = parseInt(BB.PAL['l'].slice(1, 3), 16);
+            for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+              const p = (yy * w + xx) * 4, m = Math.max(D[p], D[p + 1], D[p + 2]), a = Math.min(1, m / L);
+              // (dithered against the quarter's place in the whole glow: the bottom one starts at the middle row)
+              if (a * 16 > BY[((yy & 3) << 2) | (xx & 3)] + 0.5 && a > 0.06) { const k = 255 / Math.max(1, m); D[p] = Math.min(255, D[p] * k | 0); D[p + 1] = Math.min(255, D[p + 1] * k | 0); D[p + 2] = Math.min(255, D[p + 2] * k | 0); D[p + 3] = 255; }
+              else D[p + 3] = 0;
+            }
+            g.putImageData(d, 0, 0);
+          }
+        } else if (b.k === 'ckarrow') {   // (drawBoss: the arrow at the bob while it can be lit, "LIGHT IT!" under it)
+          const big = document.createElement('canvas'); big.width = 320; big.height = 240; const g2 = big.getContext('2d'); g2.imageSmoothingEnabled = false;
+          const B = { k: 'clock', st: 'swing', t: 0, hp: 10, max: 10, hit: 0, dead: 0, pa: 0, sx: 160, sy: 40, cyc: 0 };
+          G.S = { cam: { x: 0, y: 0 }, frame: 8, gm: 'normal', boss: B, mode: 'play' };
+          const off = {}; for (const p of CKPARTS) off[p] = 1; window.GhostOff = off;
+          const o2 = BB.D.use(g2); try { G.drawBoss(g2); } finally { BB.D.use(o2); window.GhostOff = null; }
+          const bb = G.clockBob(B), tx = Math.round(bb.x) - 13, ty = Math.round(bb.y);
+          if (b.part === 'arrow') g.drawImage(big, tx - 16, ty - 7, 18, 15, 0, 0, 18, 15);
+          else g.drawImage(big, tx - 12 - 36, ty + 12, 72, 10, 0, 0, 72, 10);
         } else G.drawShot(g, b);
       } finally { BB.D.use(o); G.S = S0; }
       // (a pixel the glow has brightened: the palette colour nearest to it)
