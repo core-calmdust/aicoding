@@ -202,7 +202,7 @@ T.add('es', {
 "fir_soft": "Suave",
 "fir_dark": "Oscuro",
 "fir_hall": "Sala",
-"fir_band": "Paso banda",
+"fir_band": "Paso banda", "fir_crisp": "Nítido (lo habitual en juegos)", "fir_thin": "Fino (sin graves)",
 "fir_custom": "Personalizado",
 "echoLoop": "Ganancia por vuelta (pico): {g}% (desde 100% sigue creciendo)",
 "sidH": "La voz del SID: sus ondas (varias a la vez se mezclan), modulación en anillo y hard sync con la voz anterior, el ADSR del chip, el ancho de pulso y su barrido. El SID no tiene volumen por voz: la velocidad fija el nivel de sustain, un 0 en la macro de volumen suelta la puerta y el siguiente nivel reinicia la nota. La macro de onda (0-15) cambia las ondas cuadro a cuadro (1 triángulo, 2 sierra, 4 pulso, 8 ruido)",

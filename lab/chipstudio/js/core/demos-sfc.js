@@ -150,7 +150,7 @@ function glassAtrium() {
   grain(32, 40, '..x.x..x.', [96, 84, 104]);
   const song = S.done(BARS, 4, [[0, 'Atrium', 4], [4, 'Grain', 0], [12, 'Theme', 1], [20, 'Drift', 6], [24, 'Return', 5], [32, 'Prism', 3]],
     { D2: 35, D3: -45, D4: 45, D6: -30, D8: 20 });
-  song.dspEcho = { on: 1, edl: 12, efb: 64, evl: 40, evr: 46, fir: CS.FIR_PRESETS.soft.slice() };
+  song.dspEcho = { on: 1, edl: 12, efb: 72, evl: 40, evr: 46, fir: CS.FIR_PRESETS.crisp.slice() };
   return { v: 1, av: 2, hw: 'sfc', title: 'Glass Atrium', author: 'BIT8YTE', copyright: '', chips: {}, master: 100, insts: I, samples: [], pcm: lib, songs: [song] };
 }
 
