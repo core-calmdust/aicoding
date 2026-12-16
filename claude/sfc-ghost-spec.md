@@ -93,6 +93,13 @@ Two table sets, built in the one not shown (`hd_set`) and handed over at NMI.
 | 6 | COLDATA (the flashlight's light); during a card BG2's scroll instead (the caption) |
 | 7 | window 2: lets the HUD's sprites through on the HUD lines |
 
+The flashlight (src/beam.s): the game's shapes (tools/beam.js encodeGame, 27 aims × 26 battery steps) hold per line a
+window word (lo + 32, hi + 32) and the COLDATA pair already scaled for the browser's mean flicker (× 0.96). When the
+whole cone is on screen across, a line is one 16-bit add of (lamp x − 32) × 257 plus a word copy (BeamBuild ~27 lines
+for the longest beams, was ~115: the flashlight used to halve the frame rate); else each line is clamped. A dip of the
+flicker (~3 % of frames) dims the copied colours through BEAM_DIP (m 31 → 27); the browser's slow ±3 % wobble (≤ 1
+level) is left out.
+
 NMI order matters: HUD colours (CGRAM 24-31), HDMA hand-over, CGRAM queue, OAM, VRAM queue. A CGRAM DMA still running
 at line 0 is broken by channel 2/4's CGADD writes, so all CGRAM goes first. The VRAM budget per frame is 3000 bytes for
 the layers less what a stage card queued.

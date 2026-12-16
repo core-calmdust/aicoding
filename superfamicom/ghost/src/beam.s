@@ -18,6 +18,11 @@ b_tw: .res 4              ; $7E long base for the colour table
 b_ww: .res 4              ; BeamFast: the window table's line
 b_tc: .res 4              ; BeamFast: the colour table's line
 b_sx: .res 2              ; BeamFast: lamp_sx − 32
+b_pw: .res 4              ; the game's beam: its windows (the first line drawn)
+b_pc: .res 4              ;   and its colours (the flicker's)
+b_n: .res 2               ;   its lines
+b_v: .res 2               ;   a dip in the flicker (the colours through BEAM_DIP)
+b_dd: .res 2              ;   (lamp_sx − 32) × 257: added to a window word
 .segment "CODE"
 
 BAT_FULL = 100*256
@@ -150,49 +155,17 @@ BeamBuild:
 : clc
   adc c_sy
   sta lamp_sy
-  ; the flicker: levels × m (m in 32nds, a dip now and then, more often when weak)
-  lda frame
-  and #$FF
-  tax
-  lda f:TAB_FLICK,x
-  and #$FF
-  sta t1
+  ; the flicker (game.js: × 0.96 with a slow wobble, a dip now and then): the shape's colours are made for the mean;
+  ; a dip (≈ 3 % of frames, as the browser's) dims them as they are copied
+  stz b_v
   jsr Rand16
   and #$FF
-  cmp #8                     ; ≈ 3 %
+  cmp #8
   bcs :+
-  lda t1
-  sec
-  sbc #4
-  sta t1
-: ldx #0
-@sc: A8
-  txa
-  sta WRMPYA
-  lda t1
-  sta WRMPYB
-  nop
-  nop
-  nop
-  nop
-  A16
-  lda RDMPYL
-  lsr
-  lsr
-  lsr
-  lsr
-  lsr
-  cmp #32
-  bcc :+
-  lda #31
-: A8
-  sta b_scl,x
-  A16
-  inx
-  cpx #32
-  bne @sc
-  ply
+  inc b_v
+: ply
   plx
+  jmp GameLines
 @lines:
   ; lines: first = lamp_sy + y0, clipped to the world lines
   lda [b_p]
@@ -367,6 +340,11 @@ BeamBuild:
   lda #88
   jsr EmptyRun
 @end:
+  jmp BeamEnd
+; the bottom HUD: window 1 round the ticket icon (lets its sprite through; no light), the tables' ends
+BeamEnd:
+  .a16
+  .i16
   ; the bottom HUD: window 1 round the ticket icon (lets its sprite through; no light)
   A8
   lda #9
@@ -392,6 +370,227 @@ BeamBuild:
   sta [b_tw],y
   A16
   rtl
+
+; GameLines (BeamBuild, the game's beam: b_p, lamp_sx / sy, b_v set; X, Y the tables): the empty lines, the beam's
+; lines in one block (≤ 114), the rest. All of it on screen across (mostly): one 16-bit add a line for the window
+; (tools/beam.js encodeGame) and the colours copied; else each line clamped to the screen.
+GameLines:
+  .a16
+  .i16
+  lda [b_p]
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
+: clc
+  adc lamp_sy
+  sta t2                     ; first line
+  lda [b_p]
+  xba
+  and #$FF
+  sta t3                     ; lines
+  sta b_n
+  stz t4                     ; lines skipped at the top
+  lda t2
+  cmp #16
+  bpl @top
+  lda #16
+  sec
+  sbc t2
+  cmp t3
+  bcc :+
+  jmp @none
+: sta t4
+  lda t3
+  sec
+  sbc t4
+  sta t3
+  lda #16
+  sta t2
+@top:
+  lda t2
+  clc
+  adc t3
+  cmp #215
+  bmi :+++
+  lda #215
+  sec
+  sbc t2
+  beq :+
+  bpl :++
+: jmp @none
+: sta t3
+: lda t3
+  bne :+
+  jmp @none
+: lda t2
+  jsr EmptyRun
+  ; the sources: windows from line t4, colours from the flicker's set
+  lda t4
+  asl
+  sta t4
+  clc
+  adc #4
+  adc b_p
+  sta b_pw
+  lda b_p+2
+  sta b_pw+2
+  sta b_pc+2
+  lda b_n
+  asl
+  clc
+  adc t4
+  adc #4
+  adc b_p
+  sta b_pc
+  ; the block's count, and where its lines go
+  lda t3
+  ora #$80
+  A8
+  sta f:$7E0000,x
+  sta [b_tw],y
+  A16
+  inx
+  iny
+  stx b_ww
+  sty b_tc
+  lda #$7E
+  sta b_ww+2
+  sta b_tc+2
+  lda t3
+  asl
+  sta t6
+  lda lamp_sx
+  sec
+  sbc #32
+  sta t0                     ; d
+  xba
+  and #$FF00
+  clc
+  adc t0
+  sta b_dd                   ; d × 257
+  ; on screen across?
+  ldy #2
+  lda [b_p],y
+  and #$FF
+  clc
+  adc t0
+  bmi @part
+  lda [b_p],y
+  xba
+  and #$FF
+  clc
+  adc t0
+  cmp #256
+  bcs @part
+  ldy #0
+  lda b_v
+  bne @fd
+@f: lda [b_pw],y
+  clc
+  adc b_dd
+  sta [b_ww],y
+  lda [b_pc],y
+  sta [b_tc],y
+  iny
+  iny
+  cpy t6
+  bne @f
+  bra @done
+@fd: lda [b_pw],y             ; (a dip: the windows, then the colours through the table)
+  clc
+  adc b_dd
+  sta [b_ww],y
+  iny
+  iny
+  cpy t6
+  bne @fd
+  jsr ColDip
+  bra @done
+@part:
+  ldy #0
+@p: lda [b_pw],y
+  and #$FF
+  clc
+  adc t0
+  sta t1                     ; left
+  lda [b_pw],y
+  xba
+  and #$FF
+  clc
+  adc t0                     ; right
+  bmi @e
+  cmp #256
+  bmi :+
+  lda #255
+: sta t5
+  lda t1
+  cmp #256
+  bpl @e
+  cmp #0
+  bpl :+
+  lda #0
+: sta t1
+  lda t5
+  xba
+  ora t1
+  sta [b_ww],y
+  lda [b_pc],y
+  sta [b_tc],y
+  bra @n
+@e: lda #$00FF               ; (left 255, right 0: nothing)
+  sta [b_ww],y
+  lda #$E0E0
+  sta [b_tc],y
+@n: iny
+  iny
+  cpy t6
+  bne @p
+  lda b_v
+  beq @done
+  jsr ColDip
+@done:
+  lda b_ww
+  clc
+  adc t6
+  tax
+  lda b_tc
+  clc
+  adc t6
+  tay
+  lda t2
+  clc
+  adc t3
+  sta t2
+  lda #215
+  sec
+  sbc t2
+  jsr EmptyRun
+  jmp BeamEnd
+@none:
+  stz beam_on
+  lda #127
+  jsr EmptyRun
+  lda #88
+  jsr EmptyRun
+  jmp BeamEnd
+
+; ColDip: the t6 colour bytes just written at [b_tc] dimmed by BEAM_DIP (a dip of the flicker)
+ColDip:
+  .a16
+  .i16
+  lda #0                     ; (B stays 0: tax takes the byte alone)
+  A8
+  ldy #0
+@l: lda [b_tc],y
+  tax
+  lda f:BEAM_DIP,x
+  sta [b_tc],y
+  iny
+  cpy t6
+  bne @l
+  A16
+  rts
 
 ; BeamFast: t6 lines of the shape from t4 into the window (X) and colour (Y) tables, the span known to be on screen
 ; (CONTINUE?: SceneBeam checked it with CT_BMX); then X, Y, t4, t2 past them. About half BeamBuild's own lines' time
