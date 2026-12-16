@@ -124,3 +124,23 @@ PAD_B = $8000
   .a16
   .i16
 .endmacro
+
+; VMARK n: (a VPROF test build) the line now → $7F9000 + 2n (A 16-bit after; keeps X, Y)
+.macro VMARK n
+.ifdef VPROF
+  php
+  AI16
+  pha
+  A8
+  lda f:$002137
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  sta f:$7F9000+2*n
+  pla
+  plp
+.endif
+.endmacro

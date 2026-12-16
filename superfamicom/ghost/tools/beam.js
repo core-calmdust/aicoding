@@ -18,8 +18,10 @@ for (let i = 0; i < 72; i++) { const u = i / 50, e = u < 0.55 ? 1 : u > 1.4 ? 0 
 for (let i = 0; i < 130; i++) { const r = Math.sqrt(i / 100), z = r > 0.84 ? Math.max(0, (1.1 - r) / 0.26) : 1; Q[i] = z * z * (3 - 2 * z) / (1 + r * r * 1.9); }
 
 // the light of one shape: per line (dy from the lamp's row) the pixels' added colour (screen ≈ add on the dark)
-function field(a, bat) {
-  const len = 40 + bat * 0.9, h = (10 + bat * 0.08) * Math.PI / 180, warm = bat < 25, LV = LVs[warm ? 1 : 0];
+function field(a, bat) { return fieldLH(a, 40 + bat * 0.9, (10 + bat * 0.08) * Math.PI / 180, bat < 25); }
+// the same for a length and half-angle given (the story scenes' beam: game.js storyBeam)
+function fieldLH(a, len, h, warm) {
+  const LV = LVs[warm ? 1 : 0];
   const ca = Math.cos(a), sa = Math.sin(a), tH = Math.tan(h), R2 = len * 1.1;
   const iL2 = 100 / (len * len), iT = 50 / tH, k8 = 8.6 / 8 * 255;
   const rows = [];
@@ -40,9 +42,10 @@ function field(a, bat) {
 }
 // → lines [dy, lo, hi, rg, b] (5-bit colours) : the span holds the pixels with light worth one step; its colour is
 // the line's light spread over the span, lifted toward the brightest pixel (the hotspot stays a hotspot)
-function shape(a, bat) {
+function shape(a, bat) { return shapeOf(field(a, bat)); }
+function shapeOf(rows) {
   const out = [];
-  for (const [dy, px] of field(a, bat)) {
+  for (const [dy, px] of rows) {
     const on = px.filter(p => (p[1] + p[2]) / 2 >= 5);
     if (!on.length) continue;
     const lo = Math.min(...on.map(p => p[0])), hi = Math.max(...on.map(p => p[0]));
@@ -55,15 +58,18 @@ function shape(a, bat) {
 // ROM: index (NAIM × NBAT × 3-byte pointers) and the shapes: y0 (s8), n (u8), then n × (lo + 32, w, rg, b)
 function shapes() {
   const recs = [];
-  for (let ai = 0; ai < NAIM; ai++) for (let bl = 0; bl < NBAT; bl++) {
-    const s = shape(A0 + ai * DA, bl * 4), y0 = s.length ? s[0][0] : 0;
-    const b = Buffer.alloc(2 + s.length * 4); b.writeInt8(y0, 0); b[1] = s.length;
-    s.forEach(([dy, lo, hi, rg, bb], i) => { if (dy !== y0 + i) throw new Error('gap in a beam'); if (lo + 32 < 0 || lo + 32 > 255 || hi - lo + 1 > 255) throw new Error('beam span'); b[2 + i * 4] = lo + 32; b[3 + i * 4] = hi - lo + 1; b[4 + i * 4] = rg; b[5 + i * 4] = bb; });
-    recs.push(b);
-  }
+  for (let ai = 0; ai < NAIM; ai++) for (let bl = 0; bl < NBAT; bl++) recs.push(encodeShape(shape(A0 + ai * DA, bl * 4)));
   return recs;
 }
-module.exports = { shapes, shape, NAIM, NBAT, A0, DA };
+function encodeShape(s) {
+  {
+    const y0 = s.length ? s[0][0] : 0;
+    const b = Buffer.alloc(2 + s.length * 4); b.writeInt8(y0, 0); b[1] = s.length;
+    s.forEach(([dy, lo, hi, rg, bb], i) => { if (dy !== y0 + i) throw new Error('gap in a beam'); if (lo + 32 < 0 || lo + 32 > 255 || hi - lo + 1 > 255) throw new Error('beam span'); b[2 + i * 4] = lo + 32; b[3 + i * 4] = hi - lo + 1; b[4 + i * 4] = rg; b[5 + i * 4] = bb; });
+    return b;
+  }
+}
+module.exports = { shapes, shape, shapeOf, fieldLH, encodeShape, NAIM, NBAT, A0, DA };
 
 if (require.main === module) {
   // a preview: a few shapes over a dark blue night, added as the SNES adds them

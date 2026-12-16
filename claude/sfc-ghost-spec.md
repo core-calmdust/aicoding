@@ -140,6 +140,26 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
   counter at the end of each frame to $7F8000.
 
+## 9c. CONTINUE? (src/scene.s, tools/scenecap.js, tools/extract-cont.js, tools/cont.js)
+
+- The browser's drawContinue is captured per frame (scenecap / extract-cont → build/cont/*.bin) and played back as a
+  movie: the booth on BG2 (palettes 6-7, slots from stack 1), everything else as sprites (OBJ palettes 0-5, slots 0-71,
+  the tickets at OBJ tile 384, the arrow 288). The beam is the game's flashlight (BeamBuild via SceneBeam, shapes per
+  aim/length, CT_BMX lets the whole-on-screen case use BeamFast, about half the time a line).
+- Set-up in the miss's last frames (mt 128-146, ScPrep): slots (CT_HDR+32 = 181 + CREDIT 2's 3; the worst stage seen,
+  16, had 184 free on stack 1), alignment to BG2's scroll, BG2's map read back into sc_org (NMI, half a frame), and six
+  dim levels made ahead into bank $7F (sky HDMA data at DIM_G, BG colours at DIM_P). The dim is a flip of the backdrop
+  HDMA's bank/table and a CGRAM push per level (min(12, t) / 2).
+- The booth rises in 16 frames: its picture at rest is kept in RAM (sc_ref row-major, sc_refc column-major) and written
+  during the 8 pre frames; its tiles are pinned for t < 13 (PIN_T). While it moves each column goes down by DMA
+  (VMAIN $81) from sc_refc, written straight into the VRAM queue per row group (CT_BCOL: r0, r1, k, columns).
+- Records (CT_FR, 10-byte header): bg/sprite uploads, ref runs (bulbs), screen runs (cells | $8000 = the mid's own from
+  sc_org), sprite list. `CT_STAT=1` prints the encoder's numbers, `CT_BGS=n` tries another slot count.
+- YES: cont − 1, lives 3, score 0, the stage reloaded at the checkpoint (intro t=60, TRY AGAIN). NO / time out: M_OVER
+  (the GAME OVER scene is still to do; for now the last picture stays until the restart).
+- Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7F9000+2n): every frame of the rise ends by line ~195.
+- Known: the HUD centre's 3-second swap (HudCentre, ~120 lines) drops one frame, in play too (to fix).
+
 ## 10. Sound
 
 To do: an SPC700 driver of our own and the browser's music.js / chip.js converted (the title and story tunes of
@@ -155,5 +175,5 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over, bosses, ARCADE mode,
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over (CONTINUE? done, §9c), bosses, ARCADE mode,
 story, title, ending, tutorial, bonus stage, name entry, SRAM, sound, the site's player (arcade/retro/, LakeSnes wasm).
