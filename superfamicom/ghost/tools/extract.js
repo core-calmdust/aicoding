@@ -23,23 +23,28 @@ const OUT = path.join(__dirname, '../build/art');
       const blank = document.createElement('canvas'); blank.width = 2; blank.height = 2;
       const keep = G.bgs[th]; G.bgs[th] = { sky: blank, far: blank, mid: blank };
       const noop = () => {}, saved = {};
-      for (const k of ['drawAmbient', 'drawFerris', 'drawCarousel', 'drawSwinger', 'drawHelter', 'drawGears', 'drawBigWheel', 'drawGraveGate', 'drawCP', 'drawCart', 'drawBoss', 'drawDark', 'drawBeam']) { saved[k] = G[k]; G[k] = noop; }
-      const dark = L.dark; L.dark = 0;
+      for (const k of ['drawAmbient', 'drawFerris', 'drawCarousel', 'drawSwinger', 'drawHelter', 'drawGears', 'drawPit', 'drawBigWheel', 'drawGraveGate', 'drawCP', 'drawCart', 'drawBoss', 'drawDark', 'drawBeam']) { saved[k] = G[k]; G[k] = noop; }
+      const dark = L.dark; L.dark = 0; const scn = G.scenery; G.scenery = { draw: noop };   // (the set pieces are tools/extract-scenery.js's)
       S.mode = 'play'; S.got = L.items.map(() => 1); S.gh = []; S.shots = []; S.fx = []; S.pops = []; S.boss = null; S.lit = 0; S.frame = 0; S.tchainT = 0; S.flash = 0;
       let xmin = 1e9; for (const q of L.rails) xmin = Math.min(xmin, q.x0);
       const X0 = Math.floor(xmin / 8) * 8 - 64, X1 = Math.ceil(L.x1 / 8) * 8 + 64, H = Math.ceil((L.H + 40) / 8) * 8;
       const world = document.createElement('canvas'); world.width = X1 - X0; world.height = H; const wg = world.getContext('2d');
       const ch = document.createElement('canvas'); ch.width = 320; ch.height = H; const cg = ch.getContext('2d');
-      const oldG = BB.D.g; BB.D.g = cg;
+      const oldG = BB.D.use(cg);   // (D.g is a getter: the text goes where D.use says)
       for (let x = X0; x < X1; x += 256) {
         cg.clearRect(0, 0, 320, H); S.cam = { x, y: 0 };
         G.drawWorld(cg);
         wg.drawImage(ch, 0, 0, 256, H, x - X0, 0, 256, H);
       }
-      BB.D.g = oldG; for (const k in saved) G[k] = saved[k]; G.bgs[th] = keep; L.dark = dark;
+      // the BIG JUMP signs are baked dark (frame 0 lights bulbs 0, 5, 10 and the first chevron: their neighbours' dark
+      // pixels are copied over them); things.s DashDraw lights the running bulbs and chevron with sprites
+      for (const sg of L.dashes || []) { const x = Math.round(sg.x) - X0, y = Math.round(sg.y), cp = (sx, sy, w, h, dx) => wg.putImageData(wg.getImageData(sx, sy, w, h), dx, sy);
+        for (const i of [0, 5, 10]) for (const yy of [y - 59, y - 31]) cp(x - 34 + (i + 1) * 5, yy, 2, 1, x - 34 + i * 5);
+        cp(x - 21, y - 45, 5, 8, x - 28); }
+      BB.D.use(oldG); G.scenery = scn; for (const k in saved) G[k] = saved[k]; G.bgs[th] = keep; L.dark = dark;
       const course = { name: L.name, theme: th, music: L.music, H: L.H, x1: L.x1, X0, cruise: L.cruise, fast: L.fast, slow: L.slow,
         rails: L.rails.map(q => ({ pts: q.pts, main: q.main })), items: L.items, waves: L.waves, gi0: L.gi0, total: L.total,
-        cps: L.cps, tkMax: L.tkMax, gaps: L.gaps, signs: L.signs, goal: L.goal, bossX: L.bossX, lap: L.lap, boss: L.boss, dark: L.dark, tups: L.tups,
+        cps: L.cps, tkMax: L.tkMax, gaps: L.gaps, signs: L.signs, dashes: L.dashes || [], goal: L.goal, bossX: L.bossX, lap: L.lap, boss: L.boss, dark: L.dark, tups: L.tups,
         marks: L.marks, par: window.GhostStages.DEFS[i].par, def: Object.assign({}, window.GhostStages.DEFS[i], { make: undefined }) };
       return { th, layers, world: raw(world), course };
     }, i);

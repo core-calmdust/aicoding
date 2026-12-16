@@ -67,6 +67,9 @@ function course(st, put) {
   // then the gaps (L.gaps: x, w; the bosses keep their throws and popcorn away from them): a count byte, x and x + w
   const gaps = st.gaps || [], gpb = Buffer.alloc(1 + gaps.length * 4); gpb[0] = gaps.length;
   gaps.forEach((gp, i) => { gpb.writeUInt16LE(s16(Math.round(gp.x)), 1 + i * 4); gpb.writeUInt16LE(s16(Math.round(gp.x + gp.w)), 3 + i * 4); });
-  return { rails: rb, spawns: spb, cps: Buffer.concat([cpb, lpb, gpb]), items: ib, waves: wb, nRails: rails.length };
+  // then the BIG JUMP signs (L.dashes: the foot of the sign, on the rail under it): a count byte, x and y
+  const ds = st.dashes || [], dsb = Buffer.alloc(1 + ds.length * 4); dsb[0] = ds.length;
+  ds.forEach((d, i) => { dsb.writeUInt16LE(s16(Math.round(d.x)), 1 + i * 4); dsb.writeUInt16LE(s16(Math.round(d.y)), 3 + i * 4); });
+  return { rails: rb, spawns: spb, cps: Buffer.concat([cpb, lpb, gpb, dsb]), items: ib, waves: wb, nRails: rails.length };
 }
 module.exports = { course, KINDS, ITEMS, RAIL_SZ };
