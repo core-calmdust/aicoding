@@ -4,7 +4,7 @@
      X68K  QUARTZ GARDEN  glitch house, B♭ minor, ≈ 129 BPM: the OPM's eight channels (pings, a stab spread left, middle
                           and right, glass bouncing between the sides, a bass, chords spun at 60 Hz, the noise of channel 8
                           for the hats) and the PCM8 driver's eight ADPCM channels (the drums, chords sampled here and
-                          chopped, a reversed cymbal); a sung lead with its harmony and its echo.
+                          chopped, a reversed cymbal); a sequenced line with its harmony and its echo.
    Written with the tools of js/core/demos.js (CS.demoSong, CS.demoCell), demos-fc.js (CS.demoPat) and demos-opn.js
    (CS.demoChordSample). */
 (function (G) {
@@ -58,8 +58,8 @@ const FILL = 'R/1! R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 O/1 O/1 O/1 N/1 N/1 N/1 N/1';
 /* =====================================================================================================================
    X68K 1. QUARTZ GARDEN — glitch house, B♭ minor, straight 16ths at ≈ 129 BPM (7 frames a 16th), stereo (the OPM's
    left, both, right; the PCM8 in the middle).
-   X1 pings, then the lead · X2 X3 X4 the stab spread right, middle, left, X2 the lead's harmony in the Return ·
-   X5 glass bouncing between the sides · X6 the bass · X7 60 Hz chords, then the lead's echo · X8 the hats (noise) ·
+   X1 pings, then the sequence · X2 X3 X4 the stab spread right, middle, left, X2 the sequence's harmony in the Return ·
+   X5 glass bouncing between the sides · X6 the bass · X7 60 Hz chords, then the sequence's echo · X8 the hats (noise) ·
    XP1 kick · XP2 snare and clap · XP3 shaker · XP4 rim and toms · XP5 crash and the reversed cymbal ·
    XP6 chords sampled here and chopped (one sample a chord) · XP7 a second chop a 16th late, an octave of grain.
    ===================================================================================================================== */
@@ -79,9 +79,11 @@ function quartzGarden() {
     pad: fm(4, 6, [op(31, 8, 2, 9, 3, 34, 1, 0, 1), op(31, 4, 1, 9, 2, 8, 1, 1, 1), op(31, 8, 2, 9, 3, 44, 1, -1, 1), op(31, 4, 1, 9, 2, 14, 1, 0, 1)]),
   };
   const { I, K } = eset([
-    ['LEAD', { kind: 'fm4', name: 'Lead', layers: [Ly({ fm: F.lead, vol: M([15]), duty: M([6, 5, 4, 3, 2, 1, 0], -1, -1), pit: vib(16, 1) })] }],
-    ['HARM', { kind: 'fm4', name: 'Harmony', layers: [Ly({ fm: F.lead, vol: M([13]), duty: M([3]), pit: vib(18, 1) })] }],
-    ['ECHO', { kind: 'fm4', name: 'Echo', layers: [Ly({ fm: F.lead, vol: M([12, 12, 11, 11, 10, 9, 9, 8, 7, 5, 3, 0], -1, 8), duty: M([2]), pit: vib(18, 1) })] }],
+    // the sequence (the Bloom and the Return): the lead's voice cut short, its brightness falling within a 16th; the accent brighter and an octave flick
+    ['SEQ', { kind: 'fm4', name: 'Sequence', layers: [Ly({ fm: F.lead, vol: M([15, 14, 12, 10, 8, 6, 4, 2, 0]), duty: M([5, 3, 2, 1, 0], -1, -1) }),
+      Ly({ from: 116, name: 'Accent', fm: F.lead, vol: M([15, 15, 13, 11, 9, 7, 5, 3, 1, 0]), duty: M([8, 6, 4, 2, 1, 0], -1, -1), arp: M([12, 0]) })] }],
+    ['HARM', { kind: 'fm4', name: 'Harmony', layers: [Ly({ fm: F.lead, vol: M([13, 12, 10, 8, 6, 4, 2, 0]), duty: M([3, 2, 1, 0], -1, -1) })] }],
+    ['ECHO', { kind: 'fm4', name: 'Echo', layers: [Ly({ fm: F.lead, vol: M([12, 11, 9, 7, 5, 3, 1, 0]), duty: M([2, 1, 0], -1, -1) })] }],
     ['PING', { kind: 'fm4', name: 'Quartz ping', layers: [Ly({ fm: F.ping, vol: M([15, 9, 13, 7, 10, 5, 6, 2, 3, 0]) }), Ly({ from: 116, name: 'Flick', fm: F.ping, vol: M([15, 9, 13, 7, 10, 5, 6, 2, 3, 0]), arp: M([12, 12, 0]) })] }],
     ['GLASS', { kind: 'fm4', name: 'Glass', layers: [Ly({ fm: F.glass, vol: M([15]) }), Ly({ from: 116, name: 'Flick', fm: F.glass, vol: M([15]), arp: M([12, 12, 0]) })] }],
     ['STAB', { kind: 'fm4', name: 'Stutter stab', layers: [Ly({ fm: F.stab, vol: M([15, 9, 14, 8, 12, 7, 10, 6, 7, 4, 5, 2, 3, 1, 0]), duty: M([5, 3, 2, 1, 0], -1, -1) })] }],
@@ -112,14 +114,16 @@ function quartzGarden() {
     chop('XP6', b, b < 2 ? 'X.......x.......' : CHP[b % 4], s === 0 ? 90 : 100);
     if (s === 1 || s === 5) chop('XP7', b, '.x.......x....x.', 72);
   }
-  // ---- X1: pings in cycles of 11 slots; the lead in the Bloom and the Return ----
+  // ---- X1: pings in cycles of 11 slots; the sequence in the Bloom and the Return ----
   pat(S, 'X1', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 75, 6), ord: [0, 2, 4, 1, 3], oct: [0, 12, 0, 0, 12, 0], mask: 'x.xX.x..x.x', vel: [92, 84, 104], i: K.PING, l: [1, 2, 1] });
   pat(S, 'X1', 20, 24, { tones: (b, h) => tones(S.chordAt(b, h), 80, 4), ord: [0, 2, 1, 3], mask: 'x.....x...x.....', vel: [96, 88, 108], i: K.PING, l: [2] });
   pat(S, 'X1', 32, 40, { tones: (b, h) => tones(S.chordAt(b, h), 75, 6), ord: [0, 2, 4, 1, 3], oct: [0, 12, 0, 0, 12, 0], mask: 'x.xX.x..x.x', vel: [92, 84, 104], i: K.PING, l: [1, 2, 1] });
-  const LD = ['db6/2 f6/2 ab6/4 bb6/1 ab6/1 f6/2 c7/4', '. /2 bb6/2 ab6/2 f6/2 db6/6 eb6/2', 'f6/2 ab6/2 c7/4 db7/1 c7/1 ab6/2 f6/4', '. /2 eb6/2 f6/2 ab6/2 c7/6 bb6/2',
-    'f6/2 ab6/2 bb6/4 c7/1 db7/1 c7/2 ab6/4', '. /2 db7/2 bb6/2 gb6/2 f6/6 db6/2', 'gb6/2 bb6/2 db7/4 eb7/1 db7/1 bb6/2 f6/4', '. /2 c7/2 bb6/2 f6/2 a6/6 c7/2'];
-  S.bars('X1', 12, LD, { i: K.LEAD, v: 108, acc: 122 });
-  S.bars('X1', 24, LD.map((t, k) => (k === 7 ? '. /2 c7/2 bb6/2 f6/2 a6/2 c7/2 eb7/2 f7/2' : t)), { i: K.LEAD, v: 112, acc: 124 });
+  /* the sequence in the Bloom and the Return (こあ 2026-12-16「Bloom と Return のメロをシーケンスパターンに」): a 16-step
+     rhythm, the chord's tones taken in a cycle of seven and the octaves in a cycle of five, so the line turns over
+     against the bar and never repeats the same bar twice; the Return's steps busier and an octave of accents higher */
+  const seqT = lo => (b, h) => tones(S.chordAt(b, h), lo, 5);
+  pat(S, 'X1', 12, 20, { tones: seqT(70), ord: [0, 2, 4, 1, 3, 4, 2], oct: [0, 0, 12, 0, 12], mask: 'X.xx.x.xX.x.xx.x', vel: [104, 92, 98, 88], i: K.SEQ, l: [1, 1, 2] });
+  pat(S, 'X1', 24, 32, { tones: seqT(70), ord: [0, 3, 1, 4, 2, 4, 3], oct: [0, 12, 0, 12, 24], mask: 'X.xxX.xxX.xx.xXx', vel: [106, 94, 100, 90], i: K.SEQ, l: [1, 1, 2, 1] });
   // the harmony a third below in B♭ minor (the scale's pitch classes from C upwards: C D♭ E♭ F G♭ A♭ B♭)
   S.harm('X1', 'X2', 24, 32, [0, 1, 3, 5, 6, 8, 10], -2, { i: K.HARM, vs: 0.8, pan: 0 });
   S.echo('X1', 'X7', 12, 20, 3, { vs: 0.72, i: K.ECHO, pan: 100 });
