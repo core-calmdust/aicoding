@@ -325,7 +325,7 @@ function build(si, tut) {
   if (!tut) for (let k = 0; k < 8; k++) KIND[k] = KI.start;
   else KIND[0] = KI.snow;
   // rollers: small humps over the fall of the slope (felt more than seen)
-  for (let k = 1; k <= N; k++) Y[k] += Math.sin(k * 0.055) * 0.35 + Math.sin(k * 0.021 + 1) * 0.6;
+  for (let k = tut ? 0 : 1; k <= N; k++) Y[k] += Math.sin(k * 0.055) * 0.35 + Math.sin(k * 0.021 + 1) * 0.6;   // the loop rolls from 0 too: no step at its seam
   for (let k = 0; k <= N; k++) HD[k + 1 <= N ? k + 1 : N] = (k ? HD[k] : 0) + C[Math.min(k, N - 1)];
   HD[0] = 0; for (let k = 1; k <= N; k++) HD[k] = HD[k - 1] + C[k - 1];
   if (tut) {   // the practice loop closes: its heading and height come round
