@@ -248,7 +248,8 @@ G.bubble = function (g, p, O) {
 /* ---------------- the HUD ---------------- */
 G.drawHud = function (ctx, demo) {
   const S = this.S, t = S.t, O = S.O;
-  // the score, top middle
+  // the score, top middle (not in training: the lesson takes the top there)
+  if (!S.tut) {
   D.text('SCORE', 320, 6, PP.pk3, { a: 'c', sh: PP.ink });
   D.text(String(S.score || 0).padStart(8, '0'), 320, 16, PP.white, { a: 'c', s: 2, sh: PP.ink });
   if (!demo) D.text('HI ' + String(this.hiScore()).padStart(8, '0'), 320, 36, PP.gd3, { a: 'c', sh: PP.ink });
@@ -256,10 +257,11 @@ G.drawHud = function (ctx, demo) {
   const nh = S.tut ? 0 : Math.max(0, S.lives || 0);
   for (let i = 0; i < Math.min(nh, 8); i++) this.heart(612 - i * 22, 14, PP.rd3);
   if (nh > 8) D.text('x' + nh, 612 - 8 * 22, 10, PP.white, { a: 'r', sh: PP.ink });
-  D.text(S.tut ? 'TRAINING' : 'STAGE ' + ((S.si || 0) + 1), 626, 32, PP.wh2, { a: 'r', sh: PP.ink });
-  if (S.combo >= 3) { const mult = Math.min(5, 1 + Math.floor(S.combo / 5)); D.text(S.combo + ' COMBO' + (mult > 1 ? ' x' + mult : ''), 626, 46, mult > 1 ? PP.pk3 : PP.wh1, { a: 'r', sh: PP.ink }); }
+  D.text('STAGE ' + ((S.si || 0) + 1), 626, 32, PP.wh2, { a: 'r', sh: PP.ink });
+  }
+  if (S.combo >= 3 && !S.tut) { const mult = Math.min(5, 1 + Math.floor(S.combo / 5)); D.text(S.combo + ' COMBO' + (mult > 1 ? ' x' + mult : ''), 626, 46, mult > 1 ? PP.pk3 : PP.wh1, { a: 'r', sh: PP.ink }); }
   // the order ticket, top left
-  this.ticket(10, 6, O, t);
+  if (!S.tut) this.ticket(10, 6, O, t);
   // the syrup bottle, bottom left
   this.bottle(14, 386, t);
   // the balance level, bottom middle
