@@ -615,7 +615,7 @@ T.add('pt', {
 "demoNone": "Ainda não há músicas de demonstração para este hardware",
 "demoHint": "▶ para ouvir; clique duplo ou «Abrir» para abri-la como projeto (substitui o atual).",
 "demoOpened": "Demo «{s}» aberta",
-"demoGenre": {"stage": "Tema de fase", "chiptronica": "Chiptronica", "breakbeat": "Breakbeat", "citypop": "City pop", "shmup": "Shoot ’em up", "battle": "Batalha de RPG", "fusion": "Fusion", "idm": "IDM", "glitch": "Glitch", "glitch": "Glitch", "idm": "IDM", "microhouse": "Microhouse"},
+"demoGenre": {"stage": "Tema de fase", "chiptronica": "Chiptronica", "breakbeat": "Breakbeat", "citypop": "City pop", "shmup": "Shoot ’em up", "battle": "Batalha de RPG", "fusion": "Fusion", "idm": "IDM", "glitch": "Glitch", "demoscene": "Demoscene", "glitch": "Glitch", "idm": "IDM", "microhouse": "Microhouse"},
 "notePan": "Pan (esta nota)",
 "notePanTrk": "Como a faixa",
 "notePanH": "Onde só esta nota soa (notas jogadas para a esquerda e a direita). A próxima nota volta ao pan da faixa. Tracker 8xy",

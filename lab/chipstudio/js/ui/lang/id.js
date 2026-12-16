@@ -615,7 +615,7 @@ T.add('id', {
 "demoNone": "Belum ada lagu demo untuk perangkat keras ini",
 "demoHint": "▶ untuk mendengarkan; klik ganda atau «Buka» untuk membukanya sebagai proyek (menggantikan proyek sekarang).",
 "demoOpened": "Demo «{s}» dibuka",
-"demoGenre": {"stage": "Lagu stage", "chiptronica": "Chiptronica", "breakbeat": "Breakbeat", "citypop": "City pop", "shmup": "Tembak-tembakan", "battle": "Pertarungan RPG", "fusion": "Fusion", "idm": "IDM", "glitch": "Glitch", "glitch": "Glitch", "idm": "IDM", "microhouse": "Microhouse"},
+"demoGenre": {"stage": "Lagu stage", "chiptronica": "Chiptronica", "breakbeat": "Breakbeat", "citypop": "City pop", "shmup": "Tembak-tembakan", "battle": "Pertarungan RPG", "fusion": "Fusion", "idm": "IDM", "glitch": "Glitch", "demoscene": "Demoscene", "glitch": "Glitch", "idm": "IDM", "microhouse": "Microhouse"},
 "notePan": "Pan (not ini)",
 "notePanTrk": "Seperti trek",
 "notePanH": "Tempat not ini saja berbunyi (not dilempar ke kiri dan kanan). Not berikutnya kembali ke pan trek. Tracker 8xy",

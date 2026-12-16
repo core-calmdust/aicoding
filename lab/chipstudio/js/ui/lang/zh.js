@@ -615,7 +615,7 @@ T.add('zh', {
 "demoNone": "这个硬件还没有示范曲",
 "demoHint": "按 ▶ 试听，双击或「打开」作为项目打开（会替换当前项目）。",
 "demoOpened": "已打开示范曲「{s}」",
-"demoGenre": {"stage": "关卡曲", "chiptronica": "芯片电子", "breakbeat": "碎拍", "citypop": "城市流行", "shmup": "射击", "battle": "RPG 战斗", "fusion": "融合爵士", "idm": "IDM", "glitch": "故障音乐", "glitch": "故障音乐", "idm": "IDM", "microhouse": "微浩室"},
+"demoGenre": {"stage": "关卡曲", "chiptronica": "芯片电子", "breakbeat": "碎拍", "citypop": "城市流行", "shmup": "射击", "battle": "RPG 战斗", "fusion": "融合爵士", "idm": "IDM", "glitch": "故障音乐", "demoscene": "Demoscene 芯片音乐", "glitch": "故障音乐", "idm": "IDM", "microhouse": "微浩室"},
 "notePan": "声像（此音符）",
 "notePanTrk": "跟随音轨",
 "notePanH": "只改变这个音符的发声位置（左右甩音等）。下一个音符回到音轨的声像。音轨器 8xy",
