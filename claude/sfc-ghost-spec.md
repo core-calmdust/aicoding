@@ -515,16 +515,43 @@ ARCADE × 1.2 (`BossHpL`). ARCADE: a peekaboo every 420 frames (210 in), not wit
 the goal; the pools read the ARCADE kinds (GK_ORDER's second half: the peekaboo added). EASY: one round, then the name
 entry. Test builds: `GM_TEST=n`, `ROUND_TEST=n`.
 
-The menus (game.js drawSelect / drawAttract cast, scores / drawEntry, BBSel.entryClock): mode 1, BG1 a 4bpp canvas in
-WRAM ($7F0000, 28 rows × 1024; the game's layer tables at other times) under palette 2 (3: the clock, 4 / 5: the
-select's rows, 4: BEST 10's blinking row), BG3 the night's dots (a dot's twinkle class is its BG3 palette, the palettes
+The menus (game.js drawAttract cast, scores / drawEntry, BBSel.entryClock): mode 1, BG1 a 4bpp canvas in
+WRAM ($7F0000, 28 rows × 1024; the game's layer tables at other times) under palette 2 (3: the clock, 4: BEST 10's blinking row), BG3 the night's dots (a dot's twinkle class is its BG3 palette, the palettes
 remade every 16 frames), sprites (tools/sprites.js menu1 / menu2: Stella, the faces, the shadows, '?'). The static
 pages are drawn by tools/menu.js (the same font and shadow as D.text) and stored as their non-blank cells (deduped
 tiles), sent to the canvas by DMA (a page is up in about 6 frames). What comes later (the cast's rows, its foot) is
-kept off by the map (tile 0 blank); the select changes palettes only. BEST 10's rows, the entry's letters, score and
+kept off by the map (tile 0 blank). BEST 10's rows, the entry's letters, score and
 clock are drawn by the ROM (the HUD's shifted font rows). Layout on 256 × 224: the browser's x − 32, y − 8; the cast's
 lines start at 68 and two are shortened, the points end at the screen's edge, Stella's light is Y; the entry's clock at
-(215, 4); the select has no TUTORIAL row (its three rows 20 lower).
+(215, 4).
+
+### 17b. The mode select: the park's ticket booth (src/select.s, tools/extract-select.js, tools/select.js)
+
+The browser's select.js (the booth at night: the bulb sign, the tickets on the counter, Stella hopping from ticket to
+ticket, the peep-show playing each mode's ride, the conductor punching the ticket) captured from the browser and played
+back. The layout is made again for 256 × 224 by changing select.js's constants on the way in (extract-select.js XF):
+the booth 170 wide with tickets 140 wide (stub 18, 40 px apart), the peep-show 70 wide (its ride 4 px to the left),
+no TUTORIAL row (3 tickets), the best and the continues on one line under the booth, the clock small at (226, 172).
+- BG2: the whole picture less the moving things as one map; tracks of map runs: the bulbs (24 phases of 4 frames: a
+  step a frame when the VRAM queue is free), the hint (gone once chosen), the curtains (19 whole states: a new choice
+  can come mid-swish), the plate (the mode's name). The frame and the curtains have the priority bit (inside the
+  window only the curtains' cells): the ride's sprites (priority 2) go behind them.
+- BG1 (64 × 32, the right half empty): the tickets off always there; the chosen one's look (on, then punched at go 7,
+  torn at go 17) in two slots of tiles (on / torn, punched), its tiles and map sent in the frame of the change (the
+  NMI ends by line 255). Each ticket's band of lines has its own scroll by HDMA (channel 1 on BG1HOFS/VOFS): the
+  entry's slide (t 4 + 5i … 20 + 5i), the pop (back easing over 14 frames), the others leaving (go 2-22) and the
+  torn one's flight (go 24-44, its band moved up with it). BG1 is hidden in window 2 (the peep-show's x 180-249):
+  the tickets pass under the peep-show.
+- Sprites: every picture's 8 × 8 pieces stay in VRAM (500 of 512 tiles): Stella (standing, jumping while the cursor
+  slides, cheering on the go), the ride's loop (480 frames a mode, the old mode's until the curtains shut), the
+  conductor with PUNCH! and the falling stub (53 frames a mode), the shine (modesel.js shine, 110 frames, drawn as
+  pictures per frame; left out from x 174), the best's digits (SRAM board, 6-8 digits) and the continues (EASY 2,
+  else contStock), the clock (20 s, ticks over the last 5, at 0 the cursor's mode is taken).
+- The beam: the game's flashlight from the ride's records (StoryBeam with st_sel: SL_BEAM / SL_BMX), colour math in
+  window 1 AND window 2.
+- Entry: a 15-frame fade in with the tickets sliding in (the browser's sign, booth and peep-show slides are one layer
+  here); the go's dark is the brightness (go 30-50). A / START after go 10 skips the rest, as the browser.
+Test: press START on the title; `GM_TEST` / SRAM's last mode set the starting row.
 
 Flow: title → cast (480 frames) → BEST 10 (480, the boards in turn: ARCADE, EASY, NORMAL) → title …; START anywhere →
 the select (A / START after 6 frames, B back to the title) → the opening → the game. GAME OVER's end (EASY: the ending's)

@@ -14,6 +14,7 @@ const OUT = path.join(__dirname, '../build/select');
 const SX = 32, SY = 8, SW = 256, SH = 224;
 // the ride loops: frames recorded per mode (the browser's ride repeats roughly; the SFC plays this many and starts again)
 const RIDE_T = 480, GO_T = 53;
+const CKX = 226, CKY = 172;   // the time's clock (small) on the SFC screen
 
 const XF = {
   'games/ghost/select.js': (s) => {
@@ -30,8 +31,8 @@ const XF = {
     rep("D.rect(x0, VY, VW, VH, 'I'); K.dith(x0, VY, VW, 30, '2', 6);", "__m('rb'); D.rect(VX, VY, VW, VH, 'I'); K.dith(VX, VY, VW, 30, '2', 6);");
     rep('  g.storyRail(ry, x0, x1);\n', "  g.storyRail(ry, x0, x1);\n  __m('ro');\n");
     rep("if (r.board) { SL.icon('crown', VX + 4, ny + 20, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 14, ny + 20, 'm', { sh: '1' });\n          SL.icon('heart', VX + 4, ny + 30, 'q', 's'); D.text('CONTINUE x' + r.cont, VX + 14, ny + 30, 'D', { sh: '1' }); }",
-        "if (r.board) { const lx = 160 - 106, ly = BY + BH + 14; SL.icon('crown', lx, ly, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), lx + 10, ly, 'm', { sh: '1' });\n          SL.icon('heart', lx + 112, ly, 'q', 's'); D.text('CONTINUE x' + r.cont, lx + 122, ly, 'D', { sh: '1' }); }");
-    rep('SL.hint(BX + BW / 2, H - 13,', "__m('hi'); SL.hint(BX + BW / 2, H - 20,");
+        "if (r.board) { const lx = 160 - 106, ly = BY + BH + 14; SL.icon('crown', lx, ly, 'm', 'n'); D.text('BEST', lx + 10, ly, 'm', { sh: '1' });\n          SL.icon('heart', lx + 112, ly, 'q', 's'); D.text('CONTINUE x', lx + 122, ly, 'D', { sh: '1' }); }");
+    rep('if (!go) SL.hint(BX + BW / 2, H - 13,', "__m('hi'); if (!go) SL.hint(BX + BW / 2, H - 20,");
     // the sections
     rep("    D.clear('0');\n", "    __m('bk'); D.clear('0');\n");
     rep('    // ---- the tickets\n', "    __m('tk');\n");
@@ -62,10 +63,11 @@ const XF = {
   },
 };
 
-(async () => {
+module.exports = { XF };
+if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { browser, page } = await open(XF);
-  const r = await page.evaluate(([SX, SY, SW, SH, RIDE_T, GO_T]) => {
+  const r = await page.evaluate(([SX, SY, SW, SH, RIDE_T, GO_T, CKX, CKY]) => {
     const G = BBX.game, K = BBCard, D = BB.D, W = 320, H = 240;
     const real = D.g, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
     const DRAW = new Set(['fillRect', 'drawImage', 'putImageData', 'fill', 'strokeRect', 'fillText', 'stroke', 'clearRect']);
@@ -91,9 +93,13 @@ const XF = {
     const BGSKIP = { tk: 1, st: 1, co: 1, ro: 1, stub: 1, dm: 1, sh: 1 };
     for (let s = 0; s < 3; s++) for (let p = 0; p < 24; p++) out.bg[`s${s}p${p}c18`] = draw(BGSKIP, s, 96 + 4 * p);
     for (let c = 0; c < 18; c++) out.bg[`s0p0c${c}`] = draw(BGSKIP, 0, 96, { selT: 96 - c, selOld: 0, selFrom: 0 });
+    out.bg.go = draw(BGSKIP, 0, 96, { go: 1, selT: 0 });
     // the front (BG2's high priority: the ride's sprites go behind it): the peep-show's frame, its bulbs, the curtains
     const FRSKIP = Object.assign({}, BGSKIP, { bk: 1, rb: 1, pl: 1, hi: 1 });
     out.front = {}; for (let c = 0; c <= 18; c++) out.front[`c${c}`] = draw(FRSKIP, 0, 96, c < 18 ? { selT: 96 - c, selOld: 0, selFrom: 0 } : {});
+    // (the frame is a filled box under the window: inside the window only the curtains are in front)
+    const CUSKIP = Object.assign({}, FRSKIP, { fr: 1 });
+    out.curt = {}; for (let c = 0; c <= 18; c++) out.curt[`c${c}`] = draw(CUSKIP, 0, 96, c < 18 ? { selT: 96 - c, selOld: 0, selFrom: 0 } : {});
     // ---- BG1: each ticket alone: off, on (no shine), and for the go: punched (the hole), torn (the body without its stub)
     const TKSKIP = { bk: 1, st: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 };
     for (let s = 0; s < 3; s++) {
@@ -135,7 +141,7 @@ const XF = {
         out.ride.push({ frames: fr, beams: bm }); }
       // Stella (the cursor): her three looks
       { const SS = { bk: 1, tk: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 }; out.stella = {};
-        for (const [k, o] of [['lumi', {}], ['lumi_jump', { selT: 197, selFrom: 0, selOld: 0 }], ['lumi_cheer', { go: 8, selT: 0 }]]) {
+        for (const [k, o] of [['lumi', {}], ['lumi_jump', { go: 16, selT: 0 }], ['lumi_cheer', { go: 8, selT: 0 }]]) {
           rec = []; beamNow = null; st0(1, 200, o); window.SKIP = SS; target = cx; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); G.drawSelect(); out.stella[k] = rec[0]; } }
       const GSKIP = { bk: 1, tk: 1, st: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, sh: 1 };
       for (let s = 0; s < 3; s++) { const fr = [], stub = [];
@@ -151,10 +157,29 @@ const XF = {
           stub.push([idOf(hx), x0 - SX, y0 - SY]);
         }
         out.go.push({ frames: fr, stub }); }
+      // whole pictures drawn by fn alone (the digits of the best and the continues, the time's clock)
+      const pic = (fn) => { cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); window.SKIP = {}; target = cx; fn();
+        const d = cx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const w = x1 - x0 + 1, h = y1 - y0 + 1; let hx = w + 'x' + h + ':';
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = (y * W + x) * 4; hx += d[o + 3] >= 128 ? d[o].toString(16).padStart(2, '0') + d[o + 1].toString(16).padStart(2, '0') + d[o + 2].toString(16).padStart(2, '0') + '.' : '-'; }
+        return [idOf(hx), x0 - SX, y0 - SY]; };
+      rec = null; D.use(cx);
+      const lx = 160 - 106, ly = 50 + 140 + 14;   // (XF: BY + BH + 14)
+      out.best = [...Array(10).keys()].map(dg => pic(() => D.text(String(dg), lx + 10 + D.tw('BEST '), ly, 'm', { sh: '1' })));
+      out.cont = [...Array(10).keys()].map(dg => pic(() => D.text(String(dg), lx + 122 + D.tw('CONTINUE x'), ly, 'D', { sh: '1' })));
+      // the clock (BBSel.clock, small): at the SFC's x 226, y 172
+      const CX = CKX + SX, CY = CKY + SY, bw = 26, bh = 20, ccx = CX + 14;
+      out.ckBox = pic(() => BBSel.box(CX, CY, bw, bh, '0', '3', '1', '1'));
+      out.ckL = {}; out.ckR = {};
+      for (const c of ['m', 'p']) { out.ckL[c] = [...Array(10).keys()].map(dg => pic(() => D.text(dg + ' ', ccx, CY + 2, c, { a: 'c', s: 2, sh: '1' })));
+        out.ckR[c] = [...Array(10).keys()].map(dg => pic(() => D.text(' ' + dg, ccx, CY + 2, c, { a: 'c', s: 2, sh: '1' }))); }
+      out.ck = { x: CKX, y: CKY, bx: CKX + 3, by: CKY + bh - 3, bw: bw - 6 };
+      D.use(fake);
     } finally { Object.assign(G, { storyCart: saved.storyCart, conductor: saved.conductor, storyBeam: saved.storyBeam }); delete G.__lamp; D.spr = saved.spr; D.text = saved.text; K.spark = saved.spark; D.use(real); }
     out.imgs = [...imgs.keys()];
     return out;
-  }, [SX, SY, SW, SH, RIDE_T, GO_T]);
+  }, [SX, SY, SW, SH, RIDE_T, GO_T, CKX, CKY]);
   await browser.close();
   r.T = RIDE_T; r.GO_T = GO_T;
   fs.writeFileSync(path.join(OUT, 'cap.bin'), v8.serialize(r));

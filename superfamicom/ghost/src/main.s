@@ -33,3 +33,4 @@
 .include "snd.s"
 .include "mode.s"
 .include "menu.s"
+.include "select.s"

@@ -1,4 +1,4 @@
-// GHOST TRAIN (SFC): the menus' data (src/menu.s, claude/sfc-ghost-spec.md §17): the mode select, the cast page, BEST 10
+// GHOST TRAIN (SFC): the menus' data (src/menu.s, claude/sfc-ghost-spec.md §17): the cast page, BEST 10
 // and the name entry, as game.js draws them (drawSelect, drawAttract 'cast' / 'scores', drawEntry, BBSel's clock),
 // laid out for the SFC's 256 × 224 (the browser's 320 × 240 less 32 left, 8 top; the lines that do not fit are noted).
 //
@@ -60,19 +60,9 @@ function dots() {
 }
 
 // ---- the screens
-// the mode select (drawSelect): the browser's four rows less TUTORIAL (not on the SFC), the three moved down 20 to sit
-// where the four did
-const SEL_ROWS = [['EASY', 'CONTINUE X 2', 'SLOWER GHOSTS - 1 ROUND'], ['NORMAL', 'CONTINUE X #', 'THE REAL RIDE'], ['ARCADE', 'CONTINUE X #', 'FAST GHOSTS + PEEKABOO']];
+// the old mode select's colours (palettes 4 and 5; the select itself is tools/select.js now)
 const SEL_Y = (i) => 64 + i * 41;
-// each row is drawn once in its own colours 1-6 (the fill, the frame, the three lines, the shadow) and shown in BG palette
-// 4 (chosen) or 5: its tile rows are its own (rows 7-11, 12-16, 17-21), so a move only changes the map's palettes
 const SEL_ON = ['2', 'x', 'm', 'x', '7', '0'], SEL_OFF = ['0', '9', '8', '9', '9', '0'];
-function selRow(i) {
-  const r = SEL_ROWS[i], y = SEL_Y(i), L = List(), o = { sh: 6 };
-  L.rect(48, y, 224, 38, 1).frame(48, y, 224, 38, 2);
-  L.text(r[0], 84, y + 4, 3, { s: 2, sh: 6 }).text(r[1], 84, y + 20, 4, o).text(r[2], 84, y + 29, 5, o);
-  return L.bytes();
-}
 // the cast (drawAttract 'cast'); the SFC's lines start at 68 (the browser's 76) and two are shortened to fit 256; the
 // points go to the screen's right edge; Stella's light is Y here
 const CAST = [['STELLA', 'GHOST CATCHER - Y = LIGHT', 'm', 0], ['FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['POPCORN', 'FLIES IN A FLOCK - ALL 1000', 'l', 100],
@@ -139,10 +129,7 @@ function encode(rom) {
     st[g] = r.frames.length + ' frames, ' + r.pal.length + ' palettes';
   });
   // the select
-  { const h = List().text('SELECT MODE', 160, 22, 'x', { a: 'c', s: 2 }).text('A / START = GO', 160, 212, '8', { a: 'c' }).bytes();
-    const L = [h, selRow(0), selRow(1), selRow(2)];
-    rom.sym('MN_PG_SEL1', rom.put(page(L, 1))); rom.sym('MN_PG_SEL2', rom.put(page(L, 2)));
-    const sp = Buffer.alloc(64); [SEL_ON, SEL_OFF].forEach((P, j) => P.forEach((k, i) => sp.writeUInt16LE(C.c15(...SP.PAL[k]), j * 32 + (i + 1) * 2)));
+  { const sp = Buffer.alloc(64); [SEL_ON, SEL_OFF].forEach((P, j) => P.forEach((k, i) => sp.writeUInt16LE(C.c15(...SP.PAL[k]), j * 32 + (i + 1) * 2)));
     rom.sym('MN_SELP', rom.put(sp)); rom.sym('MN_SELY0', SEL_Y(0) - SY); rom.sym('MN_SELDY', 41); }
   // the cast: its title; per row its text; the faces to come; the two lines at the foot
   { const L = [List().text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 }).bytes()];
