@@ -179,6 +179,12 @@ CS.psxBank = function (lib) {
   for (const e of lib) if (e && e.loop >= 0) for (let oct = 1; oct <= CS.PSX_UP; oct++) o.push(CS.vagOf(CS.psxUpOf(e, oct)));
   return o;
 };
+// the chip's sample `n` of a library (one of the entries, or a copy): as the chip holds it, and its entry's number
+CS.psxSrc = function (lib, n) {
+  if (n < lib.length) return lib[n] ? { V: CS.vagOf(lib[n]), k: n } : null;
+  for (let k = 0; k < lib.length; k++) { const a = CS.psxUpAt(lib, k, 1); if (a >= 0 && n >= a && n < a + CS.PSX_UP) return { V: CS.vagOf(CS.psxUpOf(lib[k], n - a + 1)), k }; }
+  return null;
+};
 // how many octaves up a note of a sample needs its copy (0: the sample itself), and the highest note it reaches with them
 CS.psxOct = function (e, note) {
   const V = CS.vagOf(e); if (!V) return 0; const top = CS.psxTop(V);
@@ -393,6 +399,12 @@ CS.psxMs = function (P) {
   const su = ms(n);
   n = 0; V.env = 0x7FFF; V.cnt = 0; if (P.rr === 31) n = lim; else while (V.env > 33 && n < lim) { V.env = envStep(V, P.rm, true, P.rr, 0, false); n++; }
   return { a, d, s: su, r: ms(n) };
+};
+// the envelope as a picture: its level every `every` samples, held for `hold` samples then let go for `rel` (the chip's steps)
+CS.psxCurve = function (P, hold, rel, every) {
+  const a1 = CS.psxAdsr1(CS.psxNorm(P)), a2 = CS.psxAdsr2(CS.psxNorm(P)), V = { a1, a2, env: 0, ph: ATT, cnt: 0 }, o = [];
+  for (let t = 0; t < hold + rel; t++) { if (t === hold) { V.ph = REL; V.cnt = 0; } SPU.prototype.envTick(V); if (t % every === 0) o.push(V.env); }
+  return o;
 };
 CS.psxAdsr1 = P => ((P.am ? 0x8000 : 0) | ((P.ar >> 2) << 10) | ((P.ar & 3) << 8) | (P.dr << 4) | P.sl);
 CS.psxAdsr2 = P => ((P.sm ? 0x8000 : 0) | (P.sd ? 0x4000 : 0) | ((P.sr >> 2) << 8) | ((P.sr & 3) << 6) | (P.rm ? 0x20 : 0) | P.rr);
