@@ -603,6 +603,7 @@ T.add('fr', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterH": "Master : le niveau de tout le mix (double-clic pour 0 dB, molette par petits pas). Les exports WAV et vidéo et le volume du VGM le suivent ; le NSF et la ROM gardent le niveau de la puce",
 "lanePan": "PAN",
 "lanePanH": "Panoramique : la position gauche–droite au fil du temps (matériel stéréo uniquement ; tant qu’il y a une ligne, le panoramique de la console la suit ; la GB n’a que gauche, les deux et droite)",
 "panKnobH": "Glissez vers le haut/bas ou la gauche/droite pour tourner (Ctrl : plus fin), molette pour de petits pas, double-clic pour le centre",

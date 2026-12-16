@@ -69,7 +69,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, samples: this.P.samples }; }
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, samples: this.P.samples, master: this.P.master }; }
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -470,7 +470,7 @@ class App {
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
-    this.autoRec.tick(); this.meters(d.st); this.drawScope(d.scope); this.posUI();
+    this.autoRec.tick(); this.meters(d.st, d.pk); this.drawScope(d.scope); this.posUI();
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
@@ -770,9 +770,9 @@ class App {
     inp.onblur = () => fin(true); inp.onclick = e => e.stopPropagation(); inp.ondblclick = e => e.stopPropagation();
   }
   pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); this.roll.dirty = true; }
-  meters(st) {
+  meters(st, pk) {
     if (!st) return;
-    if (this.S.view === 'mixer') this.mix.meters(st);
+    if (this.S.view === 'mixer') this.mix.meters(st, pk);
     document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
     this.oscs(st);
   }

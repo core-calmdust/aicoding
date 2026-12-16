@@ -603,6 +603,7 @@ T.add('tr', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterH": "Master: tüm miksin seviyesi (0 dB için çift tıklama, küçük adımlar için tekerlek). WAV ve video dışa aktarımı ile VGM sesi onu izler; NSF ve ROM çipin kendi seviyesinde kalır",
 "lanePan": "PAN",
 "lanePanH": "Pan: soldan sağa konumun zamanla değişimi (yalnızca stereo donanım; çizgi varken mikserdeki pan düğmesi onu izler; GB’de sol, ikisi ve sağ vardır)",
 "panKnobH": "Çevirmek için yukarı/aşağı ya da sola/sağa sürükleyin (Ctrl: daha ince), küçük adımlar için tekerlek, orta için çift tıklama",

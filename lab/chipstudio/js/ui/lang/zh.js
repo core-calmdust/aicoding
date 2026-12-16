@@ -603,6 +603,7 @@ T.add('zh', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterH": "主控：整首曲子的音量（双击回到 0 dB，滚轮小步调整）。WAV、视频导出和 VGM 音量都会跟随；NSF 和 ROM 保持芯片本身的音量",
 "lanePan": "PAN",
 "lanePanH": "声像：随时间变化的左右位置（仅立体声机型；有线时调音台的声像旋钮跟随它；GB 只有左、两侧、右三种）",
 "panKnobH": "上下或左右拖动旋转（Ctrl 更精细），滚轮小步调整，双击回到中间",

@@ -603,6 +603,7 @@ T.add('de', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterH": "Master: die Lautstärke des ganzen Mixes (Doppelklick = 0 dB, Mausrad in kleinen Schritten). WAV- und Videoexport sowie die VGM-Lautstärke folgen ihm; NSF und ROM behalten den Pegel des Chips",
 "lanePan": "PAN",
 "lanePanH": "Panorama: die Position links–rechts im Zeitverlauf (nur Stereo-Hardware; solange eine Linie da ist, folgt ihr der Panoramaregler im Mixer; der GB kennt links, beidseitig und rechts)",
 "panKnobH": "Zum Drehen nach oben/unten oder links/rechts ziehen (Strg: feiner), Mausrad für kleine Schritte, Doppelklick = Mitte",
