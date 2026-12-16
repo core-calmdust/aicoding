@@ -16,6 +16,7 @@ class MD {
   constructor(L, R) {
     const u = CS.CPU; this.L = L; this.R = R;
     this.fm = new CS.FM4('opn2', CS.MD_CLOCK, u, L, R); this.psg = new CS.SN76489(L, R, CS.SN_CLOCK, u);
+    this.psg.K = CS.SN76489.prototype.K * 2.2;   // the PSG against the FM as the console mixes them (a square at full ≈ 7 dB under a loud FM voice)
     this.chips = {}; this._mute = 0; this.pcm = []; this.ds = null;
   }
   setChips(C) { const was = this.chips; this.chips = Object.assign({}, C || {}); if (this.chips.SN76489 && !was.SN76489) this.psg.reset(); }

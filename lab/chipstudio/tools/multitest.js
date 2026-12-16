@@ -29,23 +29,24 @@ for (const hw of CS.HW_LIST) {
   const same = [...ticks].every(t => new Set(t.split(',')).size === 1), mx = Math.max(...[...ticks].map(t => +t.split(',')[0]));
   ok(same && mx < b + 1, hw + ': the loop playback turns both units back together (ticks ' + a + '…' + mx + ')');
   // the state the mixer's meters read: each channel from its own unit (a later unit's idle voices must not hide it)
-  const r2 = new CS.Renderer(SR, 735); r2.setProject(P2); r2.seq.load(CS.compile(P2, s2)); r2.seq.start(a); const B = new Float32Array(735 * 40), B2 = new Float32Array(735 * 40); for (let i = 0; i < 40; i++) r2.render(B, 735, i * 735, B2);
-  const st = r2.seq.state(), live = ids2.filter(id => st[id] && st[id][0] > 0);
+  const r2 = new CS.Renderer(SR, 735); r2.setProject(P2); r2.seq.load(CS.compile(P2, s2)); r2.seq.start(a); const B = new Float32Array(735 * 40), B2 = new Float32Array(735 * 40); const heard = new Set();
+  for (let i = 0; i < 40; i++) { r2.render(B, 735, i * 735, B2); const q = r2.seq.state(); for (const id in q) if (q[id][0] > 0) heard.add(id); }   // (sounding at some frame of the 40)
+  const st = r2.seq.state(), live = ids2.filter(id => heard.has(id));
   ok(ids2.every(id => st[id]) && Object.keys(st).every(id => CS.chan(id).hw === hw) && live.some(id => /_2$/.test(id)) && live.some(id => !/_2$/.test(id)), hw + ': the meters\' state: ' + Object.keys(st).length + ' channels, sounding in both units (' + live.length + ')');
 }
 // the VGM of a stack
 function cmds(v) {   // [[sample, cmd, ...bytes]] and the header
   const u32 = a => (v[a] | (v[a + 1] << 8) | (v[a + 2] << 16) | (v[a + 3] << 24)) >>> 0;
   let pos = 0x34 + u32(0x34), t = 0; const out = [];
-  const LEN = { 0xB3: 2, 0xB4: 2, 0xB9: 2, 0xA0: 2, 0x51: 2, 0xA1: 2, 0xD2: 3 };
+  const LEN = { 0xB3: 2, 0xB4: 2, 0xB9: 2, 0xA0: 2, 0x51: 2, 0xA1: 2, 0xD2: 3, 0x52: 2, 0x53: 2, 0xA2: 2, 0xA3: 2, 0x50: 1, 0x30: 1, 0x4F: 1, 0x3F: 1, 0xE0: 4 };
   while (pos < v.length) {
     const c = v[pos];
     if (LEN[c]) { out.push([t, c, ...v.subarray(pos + 1, pos + 1 + LEN[c])]); pos += 1 + LEN[c]; continue; }
     if (c === 0x61) { t += v[pos + 1] | (v[pos + 2] << 8); pos += 3; } else if (c === 0x62) { t += 735; pos++; } else if (c === 0x63) { t += 882; pos++; }
     else if (c >= 0x70 && c <= 0x7F) { t += c - 0x6F; pos++; }
+    else if (c >= 0x80 && c <= 0x8F) { out.push([t, 0x80]); t += c & 15; pos++; }   // the first YM2612's DAC byte from its data block
     else if (c === 0x66) break;
     else if (c === 0x67) { const n = u32(pos + 3) & 0x7FFFFFFF; out.push([t, 0x67, v[pos + 2], v[pos + 6] & 0x80]); pos += 7 + n; }
-    else if (c === 0x4F || c === 0x50) pos += 2;
     else throw new Error('command ' + c.toString(16) + ' at ' + pos);
   }
   return { out, u32 };
@@ -79,5 +80,25 @@ function norm(e) { const c = e[1]; if (c === 0xA1) return [1, [e[0], 0x51, e[2],
   // VGM has no VRC6: left out, and said so
   const F = CS.normalize({ hw: 'multi', units: [{ hw: 'fc', copy: 1, chips: { '2A03': true, VRC6: true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }] });
   ok(JSON.stringify(CS.vgm.omits(F)) === '["VRC6"]', 'VGM: a stack with the VRC6 leaves it out (' + JSON.stringify(CS.vgm.omits(F)) + ')');
+}
+// the Sega machines on a stack: two MDs (the second YM2612 and SN76489 marked, its DAC written byte by byte), an MD
+// and an SMS (two SN76489s, the second's GG stereo as 0x3F)
+{
+  const T = demo('md'), Mi = demo('sms'), cnt = (o, c, r) => o.filter(e => e[1] === c && (r == null || e[2] === r)).length;
+  const P = CS.normalize({ hw: 'multi', units: [{ hw: 'md', copy: 1, chips: { YM2612: 'd', SN76489: true } }, { hw: 'md', copy: 2, chips: { YM2612: 'd', SN76489: true } }], insts: T.insts, pcm: T.pcm, songs: [CS.clone(T.songs[0])] });
+  const s = P.songs[0]; for (const id in T.songs[0].tracks) s.tracks[id + '_2'] = CS.clone(T.songs[0].tracks[id]);
+  s.len = 60 * 12; s.loop = -1; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes.filter(n => n.t + n.d <= s.len);
+  const { out, u32 } = cmds(CS.vgm.render(P, s));
+  const t1 = CS.normalize(CS.clone(T)); t1.songs[0] = CS.clone(s); for (const id in t1.songs[0].tracks) if (/_2$/.test(id)) delete t1.songs[0].tracks[id]; const one = cmds(CS.vgm.render(t1, t1.songs[0])).out;
+  ok(u32(0x2C) === ((7670453 | 0x40000000) >>> 0) && u32(0x0C) === ((3579545 | 0x40000000) >>> 0) && out.some(e => e[1] === 0x67 && e[2] === 0), 'VGM: two MDs: YM2612 and SN76489 dual in the header, the DAC\'s data block');
+  const dac1 = cnt(out, 0x80), dac2 = cnt(out, 0xA2, 0x2A), dac0 = cnt(one, 0x80);
+  ok(dac1 > 1000 && dac1 === dac0 && dac2 === dac1, 'VGM: two MDs: the DAC bytes, the first from the block (' + dac1 + '), the second written (' + dac2 + '), as one MD (' + dac0 + ')');
+  ok(cnt(out, 0x52) === cnt(one, 0x52) && cnt(out, 0xA2) - dac2 === cnt(one, 0x52) && cnt(out, 0x53) === cnt(one, 0x53) && cnt(out, 0xA3) === cnt(one, 0x53) && cnt(out, 0x50) === cnt(one, 0x50) && cnt(out, 0x30) === cnt(one, 0x50), 'VGM: two MDs: each copy\'s FM and PSG writes as one MD\'s (' + cnt(one, 0x52) + ' + ' + cnt(one, 0x53) + ' FM, ' + cnt(one, 0x50) + ' PSG)');
+  const Q = CS.normalize({ hw: 'multi', units: [{ hw: 'md', copy: 1, chips: { YM2612: 'd', SN76489: true } }, { hw: 'sms', copy: 1, chips: { SN76489: true, OPLL: 'r' } }], insts: T.insts.concat(Mi.insts), pcm: T.pcm, songs: [CS.clone(T.songs[0])] });
+  const q = Q.songs[0], off = T.insts.length; for (const id in Mi.songs[0].tracks) { const t = CS.clone(Mi.songs[0].tracks[id]); t.notes.forEach(n => { n.i += off; }); q.tracks[id] = t; }
+  q.len = 60 * 12; q.loop = -1; for (const id in q.tracks) q.tracks[id].notes = q.tracks[id].notes.filter(n => n.t + n.d <= q.len);
+  const R = cmds(CS.vgm.render(Q, q));
+  ok(R.u32(0x0C) === ((3579545 | 0x40000000) >>> 0) && R.u32(0x10) === 3579545 && cnt(R.out, 0x3F) > 0 && cnt(R.out, 0x4F) === 0 && cnt(R.out, 0x30) > 0 && cnt(R.out, 0x50) > 0, 'VGM: an MD and an SMS: two SN76489s, the SMS\'s the second (its stereo 0x3F), the FM unit\'s clock');
+  ok(JSON.stringify(CS.vgm.omits(CS.normalize({ hw: 'multi', units: [{ hw: 'md', copy: 1, chips: { YM2612: 'd', SN76489: true } }, { hw: 'md', copy: 2, chips: { YM2612: 'd', SN76489: true } }, { hw: 'sms', copy: 1, chips: { SN76489: true } }] }))) === '["SN76489"]', 'VGM: a third SN76489 is left out, and said so');
 }
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);

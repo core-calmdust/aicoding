@@ -23,7 +23,7 @@ CS.MACHINES = {
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
-const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 1.3, sms: 1.6 };
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };

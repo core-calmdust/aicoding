@@ -317,7 +317,7 @@ class FM4 {
   end(len) { this.run(len); this.next -= len; }
 }
 FM4.prototype.g = 1;
-FM4.prototype.K = 0.32;   // a channel's full swing against a full 2A03 square (render.js's balance)
+FM4.prototype.K = 0.16;   // a channel's full swing against a full 2A03 square (render.js's balance)
 CS.FM4 = FM4;
 CS.FM4_SLOT = [0, 2, 1, 3];   // OP k → register slot
 })(typeof globalThis !== 'undefined' ? globalThis : this);
