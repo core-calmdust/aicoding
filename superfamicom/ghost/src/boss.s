@@ -13,7 +13,8 @@ B_DEAD = 2
 RDMPYH = $4217
 BMISS = 12                  ; pieces wanted and not in VRAM, a frame (the first BLOAD are loaded)
 BLOAD = 6
-BSLOTS = 80
+BL_LATE = 70                ; BossUpload: past this line, one piece a frame
+BSLOTS = 96
 NPH = 6                     ; the flutter's phases (tools/extract-boss.js)
 BSHOT = 5
 OT_BTX = 480                ; the boss's text: the bar's 16 tiles, then letters (tools/pack.js bossText)
@@ -25,6 +26,50 @@ RP_JB = 65                  ; + 4 × colour: jb, jw l, jw m, shot
 RP_BANG = 77
 RP_MARK = 79
 RP_CELL = 83
+; KING CUCKOO's poses: the body 0-3 (red eyes × 2 + door open), then the small ones
+CK_MH = 4                   ; + 2 × the minute hand's angle (12)
+CK_HH = 5                   ; + 2 × the hour hand's
+CK_ROD = 28                 ; + slant (12)
+CK_BL = 40                  ; the bob: live, wincing, lit, dark, dark wincing
+CK_BW = 41
+CK_BF = 42
+CK_BD = 43
+CK_BE = 44
+CK_WC = 45                  ; a weight's chain
+CK_WK = 46                  ; a weight's cone (16 + d below the chain's top)
+CK_DN = 47
+CK_TW = 48
+CK_PR = 49                  ; + out / 2 − 1
+CK_BIRD = 56                ; + beak open
+CK_COG = 58                 ; + turn (8)
+CK_CB = 66                  ; + its light (0-6)
+CK_PTR = 73
+CK_LIT = 74
+CK_CK = 75
+CK_CELL = 76
+
+.segment "ZEROPAGE"
+bo_gr: .res 2               ; 1 = the capture rings' slots are the boss's too
+bo_oo: .res 2               ; BossPose: the OAM offset
+bo_barh: .res 2             ; BarDraw: the hp its fill is for
+bo_pk: .res 2               ; PoolSlots: the kinds and radii wanted at its last pass
+bo_pr: .res 2
+bo_oxb: .res 2              ; BossPose: the origin − 128, bo_shy + 128
+bo_oyb: .res 2
+bo_shyb: .res 2
+bo_fo: .res 2               ; BodyDraw: or'ed into the cells' attributes (the flash: palette 4 → 5)
+ck_ph: .res 2               ; KING CUCKOO: the pendulum's phase (8.8 steps)
+ck_pa: .res 2               ;   its angle (8.8 steps, signed)
+ck_sn: .res 2                ;   sin, cos of it (× 256)
+ck_cs: .res 2
+ck_bx: .res 2               ;   the bob about the pivot (px)
+ck_by: .res 2
+ck_cog: .res 2              ;   cogs still to kick on this hour
+ck_cogt: .res 2             ;   the hour's frame of the last
+ck_tt: .res 2               ;   "CUCKOO!": frames left, x, y (world, 12.4)
+ck_tx: .res 2
+ck_ty: .res 2
+ck_fl: .res 2               ;   1: OBJ palette 5 is the white one
 
 .segment "BSS"
 bo_k: .res 2                 ; the stage's boss: 0 none, 1 ring, 2 clock, 3 storm, 4 manor
@@ -119,9 +164,13 @@ sh_ly: .res 2*BSHOT
 sh_cap: .res 2*BSHOT
 
 .segment "HIBSS"
+bo_nnm: .res 2             ; the name's sprites in bo_bar
+bo_own: .res 48             ; PoolSlots: the owner of each slot of the pool (scratch)
+bo_giv: .res 48             ; 1 = the slot is the boss's
 pc_slot: .res 2*512         ; a small piece → its slot × 2 + 2 (0 = not in VRAM)
+pc_attr: .res 2*512         ;   its OAM word (tile | attributes; 0 = not in VRAM)
+pc_used: .res 2*512         ;   the frame it was last drawn
 sl_piece: .res 2*BSLOTS     ; slot → its small piece
-sl_used: .res 2*BSLOTS      ; the frame its small piece was last drawn
 sl_tile: .res 2*BSLOTS      ; its OBJ tile
 sl_free: .res 2*BSLOTS      ; the free slots (× 2), a stack
 sm_list: .res 2*BSLOTS      ; the small pieces in VRAM
@@ -160,9 +209,12 @@ BossLoad:
   lda #.loword(-128)
   sta bo_shy
   sta bo_shy2
+  stz bo_shyb
   stz bo_on
   stz bo_wait
   stz bo_pal
+  stz ck_fl
+  stz ck_tt
   stz bo_txt
   stz bo_nmiss
   jsr ShotsOff
@@ -278,11 +330,22 @@ BossRespawn:
   bne :-
   jsr ShotsOff
   stz bo_pal
+  stz ck_fl
+  stz ck_tt
   stz bo_txt
   stz bo_nmiss
   stz bo_wind
   stz bo_pend
-  lda bo_on
+  lda bo_gr                  ; (the capture rings' slots held boss pieces: drawn again)
+  beq :++
+  ldx #0
+: stz rs_key,x
+  inx
+  inx
+  cpx #RS_MAX*2
+  bne :-
+  stz bo_gr
+: lda bo_on
   beq @r
   jsr CacheInit
   lda bo_on
@@ -346,6 +409,10 @@ BossStep:
   cmp #1
   bne :+
   jsr RingStep
+  bra :++
+: cmp #2
+  bne :+
+  jsr ClockStep
 : jsr ShotsStep
   lda bo_on
   cmp #B_FIGHT
@@ -381,6 +448,10 @@ BossStart:
   stz bo_cyc
   stz bo_wind
   stz bo_pend
+  stz ck_ph
+  stz ck_pa
+  stz ck_tt
+  stz ck_cog
   lda #324*16                ; (the browser's 360)
   sta bo_sx
   lda #50*16
@@ -957,6 +1028,463 @@ RingWhere:
   clc
   adc cam_y+2
   sta bo_wy
+  rts
+
+; ---- KING CUCKOO (game.js stepClock, cogLaunch) ----
+; bo_st: 0 enter, 1 swing (the bob is the weak point), 2 chime (the cuckoo kicks cogs down the rail)
+ClockStep:
+  .a16
+  .i16
+  ; the "CUCKOO!" pop (50 frames, rising 0.4 a frame for the first 25)
+  lda ck_tt
+  beq :+
+  dec ck_tt
+  cmp #27
+  bcc :+
+  lda frame
+  and #1
+  clc
+  adc #6
+  eor #$FFFF
+  sec
+  adc ck_ty
+  sta ck_ty
+:
+  ; fast: under half its life
+  stz bq2
+  lda bo_max
+  lsr
+  cmp bo_hp
+  beq :+
+  bcc :+
+  inc bq2
+: ; the pendulum: a free swing (2π / 120 a frame, 0.8 rad; fast 2π / 96, 0.95), held still a moment on the hour
+  lda bo_st
+  cmp #2
+  bne @sw
+  lda ck_pa                  ; × 0.9
+  ldy #26
+  jsr MulF2
+  eor #$FFFF
+  sec
+  adc ck_pa
+  sta ck_pa
+  bra @pd
+@sw: lda #546
+  ldy bq2
+  beq :+
+  lda #683
+: clc
+  adc ck_ph
+  sta ck_ph
+  jsr SinI
+  ldy #65                    ; (0.8 rad = 32.6 steps: × 65 / 2)
+  ldx bq2
+  beq :+
+  ldy #77
+: jsr Mul8
+  cmp #$8000
+  ror
+  sta ck_pa                  ; (8.8 steps)
+@pd: jsr ClockBob
+  ; the cart on screen (world lines) and the target height over it: ty = max(24, csy − 124) + sin(t / 46) × 4
+  lda c_y
+  jsr BAsr6
+  sec
+  sbc cam_y+2
+  sec
+  sbc #124
+  cmp #24
+  bpl :+
+  lda #24
+: sta bq0
+  lda bo_t
+  ldy #$00E3
+  jsr Ang
+  jsr SinA
+  ldy #4
+  jsr MulF2
+  clc
+  adc bq0
+  asl
+  asl
+  asl
+  asl
+  sta bq0                    ; ty (12.4)
+  lda bo_st
+  bne @fly
+  ; entering: eases in (0.04) to 196 (here 160), at its height
+  lda #160*16
+  sec
+  sbc bo_sx
+  ldy #10
+  jsr MulF2
+  clc
+  adc bo_sx
+  sta bo_sx
+  lda bq0
+  sta bo_sy
+  jsr RingWhere
+  lda bo_t
+  cmp #91
+  bcc :+
+  lda #1
+  sta bo_st
+  stz bo_t
+: rts
+@fly:
+  ; sways about it (sin(t / 80) × 14), easing 0.05 / 0.08
+  lda bo_t
+  ldy #$0082
+  jsr Ang
+  jsr SinA
+  ldy #14
+  jsr MulF2
+  clc
+  adc #160
+  asl
+  asl
+  asl
+  asl
+  sec
+  sbc bo_sx
+  ldy #13
+  jsr MulF2
+  clc
+  adc bo_sx
+  sta bo_sx
+  lda bq0
+  sec
+  sbc bo_sy
+  ldy #20
+  jsr MulF2
+  clc
+  adc bo_sy
+  sta bo_sy
+  jsr RingWhere
+  lda bo_st
+  cmp #2
+  bne :+
+  jmp @chime
+:
+  ; ---- swing: light the bob ----
+  lda bo_wx
+  clc
+  adc ck_bx
+  sta bqx
+  sta t0
+  lda bo_wy
+  clc
+  adc #52
+  adc ck_by
+  sta bqy
+  sta t1
+  lda #9
+  sta t2
+  ldx #0
+  jsl InBeamL
+  bcc @dark
+  lda bo_hp
+  sec
+  sbc #16
+  sta bo_hp
+  lda #4
+  sta bo_hit
+  lda frame
+  and #3
+  bne @dark
+  lda #2
+  sta t0
+  lda frame                  ; ± 6 about the bob
+  asl
+  asl
+  asl
+  eor frame
+  and #15
+  cmp #12
+  bcc :+
+  sbc #4
+: sec
+  sbc #6
+  clc
+  adc bqx
+  tax
+  ldy bqy
+  lda #SC_L
+  jsl SparksL
+@dark:
+  lda bo_hp
+  beq :+
+  bpl :++
+: lda bqx                    ; (bossDie at the bob)
+  sta bo_wx
+  lda bqy
+  sec
+  sbc #18
+  sta bo_wy
+  jmp BossDie
+: ; on the hour (250 frames, 200 when fast) it chimes: 2 cogs, 3 when fast
+  ldx #250
+  lda bq2
+  beq :+
+  ldx #200
+: txa
+  cmp bo_t
+  bcs @r
+  lda #2
+  sta bo_st
+  stz bo_t
+  stz ck_cogt
+  lda #2
+  clc
+  adc bq2
+  sta ck_cog
+@r: rts
+@chime:
+  ; the cuckoo bursts out (frames 10 …): "CUCKOO!" at 12, then the cogs one by one, each only when it can be met fairly
+  lda bo_t
+  cmp #12
+  bne :+
+  lda #50
+  sta ck_tt
+  lda bo_wx
+  sec
+  sbc #4
+  sta ck_tx
+  lda bo_wy
+  sec
+  sbc #20
+  asl
+  asl
+  asl
+  asl
+  sta ck_ty
+: lda bo_t
+  cmp #25
+  bcc @end
+  lda ck_cog
+  beq @end
+  lda bo_t
+  sec
+  sbc ck_cogt
+  cmp #27
+  bcc @end
+  jsr CogLaunch
+  bcs @end
+  dec ck_cog
+  lda bo_t
+  sta ck_cogt
+@end:
+  ; back to the swing after 24 + 26 × 3 + 40 frames, or 30 after the last cog
+  lda bo_t
+  cmp #24+26*3+40+1
+  bcs @back
+  lda ck_cog
+  bne :+
+  lda bo_t
+  sec
+  sbc ck_cogt
+  cmp #31
+  bcs @back
+: rts
+@back:
+  lda #1
+  sta bo_st
+  stz bo_t
+  stz ck_cog
+  inc bo_cyc
+  rts
+
+; ClockBob: ck_bx / ck_by = the bob about the pivot (sin, cos of the pendulum × 50, rounded), ck_sn / ck_cs (× 256)
+ClockBob:
+  .a16
+  .i16
+  lda ck_pa
+  jsr SinI
+  sta ck_sn
+  ldy #50
+  jsr Mul8
+  clc
+  adc #128
+  jsr BAsr8
+  sta ck_bx
+  lda ck_pa
+  clc
+  adc #$4000
+  jsr SinI
+  sta ck_cs
+  ldy #50
+  jsr Mul8
+  clc
+  adc #128
+  jsr BAsr8
+  sta ck_by
+  rts
+
+; SinI: A = an angle (8.8 steps, 256 a turn) → sin × 256, between the table's steps. Keeps Y.
+SinI:
+  .a16
+  .i16
+  sta bqi
+  phy
+  xba
+  and #$FF
+  asl
+  tax
+  lda f:TAB_SIN,x
+  sta bqj                    ; s0
+  txa
+  inc a
+  inc a
+  and #$1FF
+  tax
+  lda f:TAB_SIN,x
+  sec
+  sbc bqj
+  asl
+  pha
+  lda bqi
+  and #$FF
+  lsr a
+  tay
+  pla
+  jsr MulF2                  ; (s1 − s0) × 2 × (f / 2) / 256
+  clc
+  adc bqj
+  ply
+  rts
+
+; Mul8: A (signed 16) × Y (signed 8) → A = the product's low 16 bits
+Mul8:
+  .a16
+  .i16
+  A8
+  sta M7A
+  xba
+  sta M7A
+  tya
+  sta M7B
+  A16
+  lda MPYL
+  rts
+
+; CogLaunch (cogLaunch): a cog onto the rail 228 px ahead of the cart's place on the screen (the browser's cam.x + 328),
+; rolling back at 0.9 a frame; only where it meets the cart (within 6 px, frames 50-139) on whole rail with no broken
+; rail near from 30 frames before to 12 after, no gap on its way, no imp hopping in within 120. Carry clear: thrown.
+CogLaunch:
+  .a16
+  .i16
+  lda cam_x+2
+  clc
+  adc #292
+  sta bqb                    ; sx
+  lda #50
+  sta bqc                    ; t
+@t: lda bqc
+  jsr PathAt
+  sta bq9                    ; the cart's x then
+  ldy #230                   ; meet = sx − 0.9 t
+  lda bqc
+  jsr MulUB
+  eor #$FFFF
+  sec
+  adc bqb
+  sta bqa
+  sec
+  sbc bq9
+  bmi :+
+  cmp #7
+  bcc @try
+  bra @n                     ; (not reached it yet)
+: cmp #.loword(-6)
+  bcs @try
+@no: sec                     ; (past the cart: no later t meets it)
+  rts
+@n: inc bqc
+  lda bqc
+  cmp #140
+  bcc @t
+  sec
+  rts
+@try:
+  lda bqc
+  jsr Clear
+  bcc @n
+  lda bqa
+  sec
+  sbc #20
+  sta bqf
+  lda bqb
+  clc
+  adc #10
+  sta bqe
+  jsr GapsClear
+  bcc @n
+  ; no imp (bolton) hopping in near it
+  ldx #0
+@g: lda g_st,x
+  beq @gn
+  cmp #GST_CAUGHT
+  beq @gn
+  lda g_k,x
+  cmp #GK_IMP
+  bne @gn
+  lda g_x,x
+  sec
+  sbc bqa
+  bpl :+
+  eor #$FFFF
+  inc a
+: cmp #120
+  bcc @n
+@gn: inx
+  inx
+  cpx #MAXG*2
+  bne @g
+  ; the rail under its start
+  lda bqb
+  sta bq8
+  lda cam_y+2
+  sec
+  sbc #40
+  sta bqd
+  jsr RailBelow
+  bcs @n
+  pha
+  jsr ShotFree
+  pla
+  bcs @no
+  sta sh_y,x
+  lda #3
+  sta sh_k,x
+  lda bqb
+  sta sh_x,x
+  stz sh_xf,x
+  stz sh_yf,x
+  stz sh_vy,x
+  stz sh_vx,x
+  stz sh_g,x
+  stz sh_cap,x
+  stz sh_t,x
+  stz sh_c,x
+  lda #$8000
+  sta sh_lx,x
+  clc
+  rts
+
+; MulUB: A (0-255) × Y (0-255) / 256 → A (the CPU's multiplier)
+MulUB:
+  .a16
+  A8
+  sta WRMPYA
+  tya
+  sta WRMPYB
+  A16
+  nop
+  nop
+  lda RDMPYL
+  xba
+  and #$FF
   rts
 
 ; RingThrow: two balls (three when fast or after the first throw), each timed to come down while the cart is on whole
@@ -1737,7 +2265,10 @@ ShotsStep:
   bne :+
   jmp @n
 : inc sh_t,x
-  cmp #2
+  cmp #3
+  bne :+
+  jmp @cog
+: cmp #2
   beq :+
   jmp @ball
 :
@@ -1826,6 +2357,161 @@ ShotsStep:
   jsl SparksL
   plx
 @nc: jmp @n
+@cog:
+  ; a cog (KING CUCKOO): lit 6 frames it breaks (+100); rolls back along the rail at 0.9, falls off its end
+  lda sh_x,x
+  sta t0
+  lda sh_y,x
+  sec
+  sbc #9
+  sta t1
+  lda #9
+  sta t2
+  jsl InBeamL
+  bcc @cdk
+  inc sh_cap,x
+  lda sh_cap,x
+  cmp #6
+  bcc @cdk
+  stz sh_k,x
+  phx
+  sed
+  clc
+  lda score
+  adc #$0100
+  sta score
+  lda score+2
+  adc #0
+  sta score+2
+  cld
+  jsl LifeCheckL
+  plx
+  phx
+  lda sh_y,x
+  sec
+  sbc #16
+  tay
+  lda sh_x,x
+  tax
+  lda #$0100
+  sta t0
+  stz t1
+  lda #PK_NUM
+  jsl PopAddL
+  plx
+  phx
+  lda #8
+  sta t0
+  lda sh_y,x
+  sec
+  sbc #7
+  tay
+  lda sh_x,x
+  tax
+  lda #SC_M
+  jsl SparksL
+  plx
+  jmp @n
+@cdk:
+  lda sh_xf,x                ; x − 0.9
+  sec
+  sbc #230
+  sta t0
+  and #$FF
+  sta sh_xf,x
+  lda t0
+  jsr BAsr8
+  clc
+  adc sh_x,x
+  sta sh_x,x
+  lda sh_c,x                 ; its turn (8 to a quarter turn: rot −= 0.9 / 7)
+  clc
+  adc #168
+  sta sh_c,x
+  ; on the rail (within 10 below it) or falling (0.2 a frame²)
+  lda sh_x,x
+  sta bq8
+  lda sh_y,x
+  sec
+  sbc #12
+  sta bqd
+  phx
+  jsr RailBelow
+  plx
+  bcs @fall
+  sta t0
+  sec
+  sbc sh_y,x
+  cmp #10
+  bpl @fall
+  lda t0
+  sta sh_y,x
+  stz sh_yf,x
+  stz sh_vy,x
+  bra @chit
+@fall:
+  lda sh_vy,x
+  clc
+  adc #205
+  sta sh_vy,x
+  clc
+  adc sh_yf,x
+  sta t0
+  and #1023
+  sta sh_yf,x
+  lda t0
+  jsr BAsr10
+  clc
+  adc sh_y,x
+  sta sh_y,x
+@chit:
+  ; the cart (hitsCart(x, y − 9, 6))
+  lda c_inv
+  bne @cout
+  lda c_x+1
+  sec
+  sbc #14+6
+  cmp sh_x,x
+  bpl @cout
+  clc
+  adc #30+12
+  cmp sh_x,x
+  bmi @cout
+  beq @cout
+  lda c_y
+  jsr BAsr6
+  sta t0
+  lda sh_y,x
+  sec
+  sbc #9
+  sta t1
+  lda t0
+  sec
+  sbc #26+6
+  cmp t1
+  bpl @cout
+  lda t0
+  clc
+  adc #4
+  cmp t1
+  bmi @cout
+  beq @cout
+  lda #1
+  sta bo_kill
+@cout:
+  lda sh_x,x
+  sec
+  sbc cam_x+2
+  cmp #.loword(-30)
+  bpl :+
+  jmp @gone
+: lda cam_y+2
+  clc
+  adc #212+30
+  cmp sh_y,x
+  bpl :+
+  jmp @gone
+: jmp @n
 @ball:
   lda sh_t,x
   beq @skip
@@ -2119,17 +2805,42 @@ SinA:
 
 ; CacheInit: the slots (the free pieces of the items' row, two double rows from 416; CacheGrow adds more), all free,
 ; the cells empty
+; SpareSlots: A = the first spare tile of a double row's top: the slots up to its end at X (× 2) on
+SpareSlots:
+  .a16
+  bit #15
+  beq @x
+: sta f:sl_tile,x
+  inx
+  inx
+  inc a
+  inc a
+  bit #15
+  bne :-
+@x: rts
+
 CacheInit:
   .a16
   .i16
   stz bo_gp
+  stz bo_gr
   stz bo_gc
+  lda #$FFFF
+  sta bo_pk
+  ldx #0
+  lda #0
+: sta f:bo_giv,x
+  inx
+  inx
+  cpx #48
+  bne :-
   stz bo_nq
   stz bo_nmiss
   stz bo_nsm
   lda #$FFFF
   sta bo_pose
   sta bo_barw
+  sta bo_barh
   ldx #0
   lda #390
 : sta f:sl_tile,x
@@ -2155,6 +2866,13 @@ CacheInit:
   adc #2
   cmp #464
   bcc :-
+  ; (and the pieces Stella's, the cart's and the arm's double rows never use: their frames are at most *_MAXP pieces)
+  lda #OT_STELLA+STELLA_MAXP*2
+  jsr SpareSlots
+  lda #OT_CART+CART_MAXP*2
+  jsr SpareSlots
+  lda #OT_ARM+ARM_MAXP*2
+  jsr SpareSlots
   stx bo_ns
   ; all free: the stack holds slot × 2
   ldx #0
@@ -2168,6 +2886,7 @@ CacheInit:
   ldx #0
   lda #0
 : sta f:pc_slot,x
+  sta f:pc_attr,x
   inx
   inx
   cpx #512*2
@@ -2348,8 +3067,14 @@ BossUpload:
   ldx bo_tx
   lda #VR_OBJ+OT_BTX*16
   jsl VqPush
-: lda #BLOAD
-  sta bq0                    ; loads left
+: jsr VLine                  ; loads left: BLOAD, or one when this frame's work so far ran long (the rest next frame)
+  ldx #BLOAD
+  cmp #BL_LATE
+  bcc :+
+  cmp #225                   ; (225-261: still the last frame's blank, early)
+  bcs :+
+  ldx #1
+: stx bq0
   ; the cells, in the order they were queued
   ldx #0
 @q: cpx bo_nq
@@ -2420,6 +3145,8 @@ BossUpload:
   beq @md
   phx
   lda bo_miss,x
+  sta bq6                    ; (bit 15: palette B)
+  and #$7FFF
   sta bq2
   asl
   tax
@@ -2435,9 +3162,20 @@ BossUpload:
   inc a
   inc a
   sta f:pc_slot,x
-  ldx bq3
   lda frame
-  sta f:sl_used,x
+  sta f:pc_used,x
+  phx
+  ldx bq3
+  lda f:sl_tile,x
+  plx
+  ldy #A_B4
+  asl bq6
+  bcc :+
+  ldy #A_B5
+: sty bq5
+  ora bq5
+  sta f:pc_attr,x
+  ldx bq3
   lda bq2
   sta f:sl_piece,x
   ; on the list of small pieces in VRAM
@@ -2499,9 +3237,28 @@ PieceUp:
   plx
   rts
 
+; VLine: A = the line the beam is on now (0-261)
+VLine:
+  .a16
+  A8
+  lda f:$002137
+  lda f:$00213F              ; (the low/high toggle back to low)
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  rts
+
 ; SmallFree: the small pieces not drawn in the last two frames give their slots back
 SmallFree:
   .a16
+  lda bo_nfree               ; (only when the pieces wanted outnumber the free slots: a piece stays while there is room)
+  cmp bo_nmiss
+  bcc :+
+  rts
+:
   ldx #0
 @l: cpx bo_nsm
   bcs @d
@@ -2510,20 +3267,19 @@ SmallFree:
   tay                        ; (piece × 2)
   phx
   tyx
+  lda frame
+  sec
+  sbc f:pc_used,x
+  bmi @keep                  ; (kept ahead: BossTouch)
+  cmp #2
+  bcc @keep
   lda f:pc_slot,x
   dec a
   dec a
-  tax
-  lda frame
-  sec
-  sbc f:sl_used,x
-  cmp #2
-  bcc @keep
-  txa
   jsr SlotPush
-  tyx
   lda #0
   sta f:pc_slot,x
+  sta f:pc_attr,x
   ; off the list: the last one in its place
   plx
   phx
@@ -2547,7 +3303,12 @@ SmallFree:
 CacheGrow:
   .a16
   .i16
-  lda bo_gp
+  lda bo_k
+  cmp #1
+  beq :+
+  jsr PoolSlots
+  jmp @r
+: lda bo_gp
   bne @cp
   ldx #0
 : lda g_st,x
@@ -2590,19 +3351,8 @@ CacheGrow:
 @cp:
   lda bo_gc
   bne @r
-  lda [cps_p]
-  and #$FF
-  beq @r
-  dec a
-  asl
-  asl
-  inc a
-  tay
-  lda [cps_p],y
-  sec
-  sbc cam_x+2
-  cmp #.loword(-40)
-  bpl @r
+  jsr CpPast
+  bcc @r
   lda #1
   sta bo_gc
   lda #OT_CP
@@ -2621,7 +3371,291 @@ CacheGrow:
   adc #2
   cmp #OT_CP+16
   bcc :-
-@r: rts
+@r:
+  ; the capture rings' double row (RS_TILE) once no ghost at all is about and the boss makes none (not MR. MIDNIGHT's
+  ; popcorn)
+  lda bo_gr
+  bne @r2
+  lda bo_k
+  cmp #1
+  beq @r2
+  ldx #0
+: lda g_st,x
+  bne @r2
+  inx
+  inx
+  cpx #MAXG*2
+  bne :-
+  lda #1
+  sta bo_gr
+  lda #RS_TILE
+: ldx bo_ns
+  cpx #BSLOTS*2
+  bcs @r2
+  sta f:sl_tile,x
+  pha
+  txa
+  jsr SlotPush
+  inx
+  inx
+  stx bo_ns
+  pla
+  clc
+  adc #2
+  cmp #RS_TILE+16
+  bcc :-
+@r2: rts
+
+; CpPast: C = the stage's last checkpoint is 40 px off screen to the left (the loop never comes back to it)
+CpPast:
+  .a16
+  lda [cps_p]
+  and #$FF
+  beq @n
+  dec a
+  asl
+  asl
+  inc a
+  tay
+  lda [cps_p],y
+  sec
+  sbc cam_x+2
+  cmp #.loword(-40)
+  bpl @n
+  sec
+  rts
+@n: clc
+  rts
+
+; PoolSlots (a boss without popcorn of its own): each 16×16 slot of the ghost pool (and of the checkpoint after it)
+; whose owner is no longer wanted: a kind's frames (ghost.s KindsLoad) once none of the kind is about and no wave
+; still to come has it, a radius's full ring quadrants (RingLoad) once no such kind is wanted, the pool's unused end,
+; and the checkpoint's own pieces once it is behind for good. (The owner of a slot: the last frame or ring that
+; starts at or before it, in the order they were put; the pool may run on into the checkpoint's slots.)
+POOL_SL = 48                 ; 40 in the pool, 8 in the checkpoint's double row
+PoolSlots:
+  .a16
+  .i16
+  lda bo_gc
+  bne :+
+  jsr CpPast
+  bcc :+
+  lda #1
+  sta bo_gc
+  bra @go                    ; (now)
+: lda frame                  ; (every 8 frames)
+  and #7
+  beq @go
+  rts
+@go:
+  stz t0
+  ldx #0
+@g: lda g_st,x
+  beq :+
+  lda g_k,x
+  jsr Bit1
+  tsb t0
+: inx
+  inx
+  cpx #MAXG*2
+  bne @g
+  lda wi
+@w: cmp [waves_p]
+  bcs @wd
+  pha
+  asl
+  sta t1
+  asl
+  asl
+  adc t1
+  clc
+  adc #4                     ; (2 + 10 i + 2: its kind)
+  tay
+  lda [waves_p],y
+  and #$FF
+  jsr Bit1
+  tsb t0
+  pla
+  inc a
+  bra @w
+@wd:
+  ; the radii of the kinds wanted
+  stz t4
+  ldx #0
+@rk: txa
+  lsr
+  jsr Bit1
+  bit t0
+  beq :+
+  lda K_RING,x
+  jsr Bit1
+  tsb t4
+: inx
+  inx
+  cpx #18
+  bne @rk
+  ; (nothing new since the last pass: done)
+  lda t0
+  cmp bo_pk
+  bne :+
+  lda t4
+  cmp bo_pr
+  bne :+
+  lda bo_gc
+  cmp #1
+  beq :+
+  rts
+: lda t0
+  sta bo_pk
+  lda t4
+  sta bo_pr
+  ; the owners' first slots
+  ldx #0
+  lda #0
+: sta f:bo_own,x
+  inx
+  inx
+  cpx #POOL_SL
+  bne :-
+  ldx #0                     ; (kind × 6 + frame) × 2
+  lda #1
+  sta t5                     ; owner: kind + 1
+@fk: ldy #6
+@fo: lda g_tile,x
+  beq :+
+  jsr @set
+: inx
+  inx
+  dey
+  bne @fo
+  inc t5
+  cpx #9*6*2
+  bcc @fk
+  ldx #0
+  lda #16
+  sta t5                     ; owner: 16 + radius
+: lda ring_full,x
+  beq :+
+  jsr @set
+: inc t5
+  inx
+  inx
+  cpx #8
+  bne :--
+  ; each slot: its owner wanted?
+  stz t5                     ; owner so far
+  ldx #0                     ; slot
+@s: txa
+  cmp s_next
+  bcc :+
+  stz t5                     ; (past the pool's end: no frame or ring)
+: A8
+  lda f:bo_own,x
+  A16
+  and #$FF
+  beq :+
+  sta t5
+: lda f:bo_giv,x
+  and #$FF
+  bne @sn                    ; (given)
+  lda t5
+  bne :+
+  cpx #40                    ; nobody's: the pool's end, or the checkpoint's own pieces once it is behind
+  bcc @give
+  lda bo_gc
+  bne @give
+  bra @sn
+: cmp #16
+  bcs :+
+  dec a                      ; a kind's frames
+  jsr Bit1
+  bit t0
+  bne @sn
+  bra @give
+: sec                        ; a radius's ring
+  sbc #16
+  jsr Bit1
+  bit t4
+  bne @sn
+@give:
+  ldy bo_ns
+  cpy #BSLOTS*2
+  bcs @sn
+  A8
+  lda #1
+  sta f:bo_giv,x
+  A16
+  txa                        ; the slot's tile: 128 + (s >> 3) × 32 + (s & 7) × 2
+  and #7
+  asl
+  sta t3
+  txa
+  and #$FFF8
+  asl
+  asl
+  clc
+  adc t3
+  adc #OT_POOL
+  phx
+  tyx
+  sta f:sl_tile,x
+  txa
+  jsr SlotPush
+  inx
+  inx
+  stx bo_ns
+  plx
+@sn: inx
+  cpx #POOL_SL
+  bcs :+
+  jmp @s
+: lda bo_gc
+  cmp #1
+  bne :+
+  inc bo_gc                  ; (2: done)
+: rts
+@set: ; A = a tile of the pool → bo_own[its slot] = t5
+  phx
+  sec
+  sbc #OT_POOL
+  pha
+  and #31
+  lsr
+  sta t3
+  pla
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  asl
+  asl
+  asl
+  clc
+  adc t3
+  cmp #POOL_SL
+  bcs :+
+  tax
+  A8
+  lda t5
+  sta f:bo_own,x
+  A16
+: plx
+  rts
+
+; Bit1: A (0-15) → 1 << A. Keeps X, Y.
+Bit1:
+  .a16
+  phx
+  tax
+  lda #1
+  cpx #0
+  beq :++
+: asl
+  dex
+  bne :-
+: plx
+  rts
 
 ; BossDraw (after the world's sprites: behind them all): its shots, the bar, the boss
 BossDraw:
@@ -2634,6 +3668,7 @@ BossDraw:
   lda card_on
   beq :+
   stz bo_pal                 ; (a card borrows the palette)
+  stz ck_fl
   rtl
 : lda bo_pal
   bne @go
@@ -2694,10 +3729,22 @@ BossDraw:
   clc
   adc #OBJ_TOP
   sta bo_oy
+  lda oam_n
+  pha
   lda bo_k
   cmp #1
-  bne @r2
+  bne :+
   jsr MidDraw
+  bra @hb
+: cmp #2
+  bne @hb
+  jsr ClockDraw
+@hb: plx
+  jsr HiBig
+.ifdef OAMDBG
+  lda oam_n
+  sta f:$7FE800
+.endif
 @r2: rtl
 
 ; BodyDraw: the body's cells at bo_ox / bo_oy (behind what was drawn already)
@@ -2759,7 +3806,9 @@ BodyDraw:
   pea $7E7E
   plb
   plb
-@f: lda bo_vpos,x
+  lda bo_fo
+  bne @ff
+@f: lda bo_vpos,x            ; (the plain run: the flash's palette needs the other)
   clc
   adc t3
   sta oam,y
@@ -2774,11 +3823,28 @@ BodyDraw:
   cpx t2
   bne @f
   plb
+  bra @fd
+@ff: lda bo_vpos,x
+  clc
+  adc t3
+  sta oam,y
+  lda bo_vtile,x
+  ora bo_fo
+  sta oam+2,y
+  iny
+  iny
+  iny
+  iny
+  inx
+  inx
+  cpx t2
+  bne @ff
+  plb
 @fd: tya
   lsr
   lsr
   sta oam_n
-  jmp @hi
+  rts
 @part:
   lda bo_cd
   sta p2
@@ -2842,6 +3908,7 @@ BodyDraw:
   bcs @e
   lda bc_tile,x               ; (bank $7E: the cells and the OAM copy)
   beq @n
+  ora bo_fo
   sta oam+2,y
   lda bc_pos,x
   clc
@@ -2862,53 +3929,61 @@ BodyDraw:
   bcc :+
   lda #128
 : sta oam_n
-  ; the high table: 16×16, x < 256 for all of them (bits 10 each)
-@hi: ldx t4
-@h: cpx oam_n
-  bcs @none
-  txa
-  and #3
-  bne :+
-  txa
-  clc
-  adc #4
-  cmp oam_n
-  beq :+
-  bcs :+
-  txa                        ; four of them at once
-  lsr
-  lsr
-  tay
-  A8
-  lda #$AA
-  sta oam+512,y
-  A16
-  inx
-  inx
-  inx
-  inx
-  bra @h
-: txa
-  and #3
-  phx
-  tax
-  lda f:HI_SZ,x
-  and #$FF
-  sta t5
-  plx
-  txa
-  lsr
-  lsr
-  tay
-  A8
-  lda oam+512,y
-  ora t5
-  sta oam+512,y
-  A16
-  inx
-  bra @h
 @none: rts
-HI_SZ: .byte $02, $08, $20, $80
+
+; HiBig: the size bits (16×16) of sprites X … oam_n − 1 (the x bits stay): a byte holds four sprites' bits
+HiBig:
+  .a16
+  .i16
+  cpx oam_n
+  bcs @r
+  txa
+  lsr
+  lsr
+  tay                        ; the first byte
+  txa
+  and #3
+  tax
+  lda f:HI_FROM,x
+  and #$FF
+  sta bqi                    ; its mask
+  lda oam_n
+  dec a
+  pha
+  and #3
+  tax
+  lda f:HI_TO,x
+  and #$FF
+  sta bqj                    ; the last byte's mask
+  pla
+  lsr
+  lsr
+  sta bqk                    ; the last byte
+  cpy bqk
+  bne :+
+  lda bqi                    ; (one byte: both)
+  and bqj
+  bra @last
+: A8
+  lda bqi
+  ora oam+512,y
+  sta oam+512,y
+@mid: iny
+  cpy bqk
+  beq :+
+  lda #$AA
+  ora oam+512,y
+  sta oam+512,y
+  bra @mid
+: A16
+  lda bqj
+@last: A8
+  ora oam+512,y
+  sta oam+512,y
+  A16
+@r: rts
+HI_FROM: .byte $AA, $A8, $A0, $80
+HI_TO: .byte $02, $0A, $2A, $AA
 
 ; VisBuild: the cells that show something, in order (BodyDraw's list)
 VisBuild:
@@ -3018,7 +4093,12 @@ PalFade:
 BarDraw:
   .a16
   .i16
-  ; the fill: 102 × hp / max
+  ; the fill: 102 × hp / max (when hp changes)
+  lda bo_hp
+  cmp bo_barh
+  bne :+
+  jmp @copy
+: sta bo_barh
   lda bo_hp
   bpl :+
   lda #0
@@ -3041,27 +4121,34 @@ BarDraw:
   adc bq3
   adc bq3                    ; + × 6
   sta bq1                    ; hp × 102
+  lda bq1
+  sta WRDIVL
   lda bo_max
   lsr
   lsr
   lsr
   lsr
-  sta bq2
-  ldx #16
-  lda #0
-@dv: asl bq1
-  rol a
-  cmp bq2
-  bcc :+
-  sbc bq2
-  inc bq1
-: dex
-  bne @dv
-  lda bq1                    ; w (0-102)
+  A8
+  sta WRDIVB                 ; (16 cycles)
+  A16
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda RDDIVL                 ; w (0-102)
   cmp bo_barw
   beq @copy
+  ldx bo_barw
   sta bo_barw
-  jsr BarBuild
+  cpx #$FFFF
+  beq :+
+  jsr BarFill                ; (the name stays)
+  bra @copy
+: jsr BarBuild
 @copy:
   ; bo_nbar × 4 bytes to the OAM (the high table's bits are 0: 8×8, x < 256)
   lda oam_n
@@ -3088,6 +4175,45 @@ BarDraw:
   adc bo_nbar
   sta oam_n
 @r: rts
+
+; BarFill: the bar's 13 tiles again after the name (BarBuild made it)
+; (X = the old fill: only the tiles about the old and the new fills' ends)
+BarFill:
+  .a16
+  .i16
+  txa
+  cmp bo_barw
+  bcc :+
+  lda bo_barw                ; the smaller
+: lsr
+  lsr
+  lsr
+  dec a
+  bpl :+
+  lda #0
+: sta bq4                    ; the first tile
+  clc
+  adc f:bo_nnm
+  sta bo_nbar
+  txa
+  cmp bo_barw
+  bcs :+
+  lda bo_barw                ; the larger
+: lsr
+  lsr
+  lsr
+  inc a
+  inc a
+  cmp #13
+  bcc :+
+  lda #13
+: sta bq6                    ; past the last
+  jsr BarT
+  lda f:bo_nnm
+  clc
+  adc #13
+  sta bo_nbar
+  rts
 
 ; BarBuild: bo_bar = the name's letters then 13 bar tiles (w = bo_barw)
 BarBuild:
@@ -3129,8 +4255,14 @@ BarBuild:
   iny
   bra @c
 @bar:
+  lda bo_nbar
+  sta f:bo_nnm
   ; 13 tiles from x 8: the fill over [a, b) of each (a = 1 in the first), b = 9 + w − x
+BarTiles:
   stz bq4                    ; j
+  lda #13
+  sta bq6
+BarT:
 @t: lda bq4
   asl
   asl
@@ -3172,8 +4304,8 @@ BarBuild:
   inc bo_nbar
   inc bq4
   lda bq4
-  cmp #13
-  bne @t
+  cmp bq6
+  bcc @t
   rts
 
 ; ShotsDraw: the balls in flight and where they come down, the battery
@@ -3184,7 +4316,10 @@ ShotsDraw:
   bne :+
   jmp @n
 : phx
-  cmp #2
+  cmp #3
+  bne :+
+  jmp @cog
+: cmp #2
   bne @ball
   ; the battery: the canopy, then the item's own frame
   lda sh_x,x
@@ -3197,13 +4332,16 @@ ShotsDraw:
   clc
   adc #OBJ_TOP
   sta bo_oy
+  lda bo_k
+  asl
+  tax
   lda frame
   lsr
   lsr
   lsr
   and #1
   clc
-  adc #RP_CELL
+  adc f:CELL_P-2,x
   jsr BossPose
   lda it_tile
   sta spr_tile
@@ -3273,6 +4411,32 @@ ShotsDraw:
   adc t0
   adc #RP_MARK
   jsr BossPose
+  bra @d
+@cog:
+  ; a cog: its turn, its light bar while lit
+  lda sh_x,x
+  sec
+  sbc cam_x+2
+  sta bo_ox
+  lda sh_y,x
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  sta bo_oy
+  lda sh_cap,x
+  beq :+
+  clc
+  adc #CK_CB
+  jsr BossPose
+  lda 1,s
+  tax
+: lda sh_c,x
+  xba
+  and #7
+  clc
+  adc #CK_COG
+  jsr BossPose
 @d: plx
 @n: inx
   inx
@@ -3280,6 +4444,8 @@ ShotsDraw:
   beq :+
   jmp @s
 : rts
+
+CELL_P: .word RP_CELL, CK_CELL, 0, 0   ; the battery's canopy, per boss
 
 ; MidDraw (drawMidnight): in front first: the "!" of a wind-up, the juggled balls, the raised hat; then the body
 MidDraw:
@@ -3429,6 +4595,8 @@ MidDraw:
   sta bo_shy2
   lda #.loword(-44)
   sta bo_shy
+  lda #128-44
+  sta bo_shyb
   lda bo_t
   cmp #10
   bcc :+
@@ -3446,6 +4614,7 @@ MidDraw:
   lda #.loword(-128)
   sta bo_shy
   sta bo_shy2
+  stz bo_shyb
 @body:
   lda bq6
   sta bo_ox
@@ -3503,8 +4672,466 @@ MidDraw:
   jsr BodyPose
   jmp BodyDraw
 
+; ClockDraw (drawCuckoo): in front first: the pointer at the bob and its LIGHT IT!, the "CUCKOO!" pop, the hands, the
+; cuckoo on its perch, the dancers, the crown's twinkle; then the body (the house, the door, the dial: cells); behind
+; it the bob (and its glow), the rod, the weights. The hit flash: OBJ palette 5 white and the body's palette A pieces
+; drawn in it (bo_fo).
+ClockDraw:
+  .a16
+  .i16
+  lda bo_ox
+  sta bq6                    ; x
+  lda bo_oy
+  sta bq7                    ; y
+  ; the flash (hit, every other 2 frames)
+  stz bq3
+  lda bo_on
+  cmp #B_FIGHT
+  bne :+
+  lda bo_hit
+  beq :+
+  lda frame
+  and #2
+  beq :+
+  inc bq3
+: lda bq3
+  cmp ck_fl
+  beq @pal
+  sta ck_fl
+  lda bq3
+  beq :+
+  lda #^BOSS_FLASH
+  sta t7
+  ldx #.loword(BOSS_FLASH)
+  bra :++
+: lda bo_pl+2
+  sta t7
+  ldx bo_pl
+: ldy #32
+  lda #208
+  jsl CgPush
+@pal:
+  ; the wobble on the hour (round(sin(f / 2)))
+  stz bq5
+  lda bo_st
+  cmp #2
+  bne :+
+  lda frame
+  ldy #$1460
+  jsr Ang
+  jsr SinA
+  clc
+  adc #128
+  jsr BAsr8
+  sta bq5
+: lda bq6
+  clc
+  adc bq5
+  sta bq4                    ; X (wobbling)
+  lda bq6
+  clc
+  adc ck_bx
+  sta bq8                    ; the bob
+  lda bq7
+  clc
+  adc #52
+  adc ck_by
+  sta bq9
+  ; the pointer while it swings live (blinking every 8 frames), LIGHT IT! the first two times
+  lda bo_on
+  cmp #B_FIGHT
+  bne @np
+  lda bo_hit
+  bne @np
+  lda bo_st
+  cmp #1
+  bne @np
+  lda frame
+  and #8
+  bne :+
+  lda #CK_PTR                ; (blinked off: its pieces kept in VRAM all the same)
+  jsr BossTouch
+  lda #CK_LIT
+  jsr BossTouch
+  bra @np
+: lda bq8
+  sec
+  sbc #13
+  sta bo_ox
+  lda bq9
+  sta bo_oy
+  lda #CK_PTR
+  jsr BossPose
+  lda bo_cyc
+  cmp #2
+  bcs @np
+  lda bq8
+  sec
+  sbc #25
+  sta bo_ox
+  lda bq9
+  clc
+  adc #12
+  sta bo_oy
+  lda #CK_LIT
+  jsr BossPose
+@np:
+  lda ck_tt
+  beq :+
+  lda ck_tx
+  sec
+  sbc cam_x+2
+  sta bo_ox
+  lda ck_ty
+  jsr BAsr4
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP-8
+  sta bo_oy
+  lda #CK_CK
+  jsr BossPose
+:
+  ; the hands about the dial (X, y + 31): the minute hand f / 12 (f / 3 on the hour), the hour hand f / 70
+  lda bq4
+  sta bo_ox
+  lda bq7
+  clc
+  adc #31
+  sta bo_oy
+  lda frame
+  ldy #$0365
+  ldx bo_st
+  cpx #2
+  bne :+
+  ldy #$0D95
+: jsr Ang
+  jsr Hand12
+  asl
+  clc
+  adc #CK_MH
+  jsr BossPose
+  lda frame
+  ldy #$0095
+  jsr Ang
+  jsr Hand12
+  asl
+  clc
+  adc #CK_HH
+  jsr BossPose
+  ; the cuckoo out of its door by out = min(14, (t − 8) × 2, (142 − t) × 2) px on the hour, beak snapping (f >> 2)
+  stz bqa
+  lda bo_st
+  cmp #2
+  bne @nob
+  lda bo_t
+  sec
+  sbc #8
+  asl
+  sta bqa
+  lda #142
+  sec
+  sbc bo_t
+  asl
+  cmp bqa
+  bpl :+
+  sta bqa
+: lda bqa
+  bpl :+
+  lda #0
+: cmp #15
+  bcc :+
+  lda #14
+: sta bqa
+  beq @nob
+  lda bq4
+  sec
+  sbc bqa
+  sta bo_ox
+  lda bq7
+  sta bo_oy
+  lda frame
+  lsr
+  lsr
+  and #1
+  clc
+  adc #CK_BIRD
+  jsr BossPose
+  lda bq4
+  sta bo_ox
+  lda bqa
+  lsr
+  dec a
+  clc
+  adc #CK_PR
+  jsr BossPose
+@nob:
+  ; the dancers on the balcony (X ∓ 17 ± round(sin(tw) × 6), y + 50; tw = f / 40, f / 6 on the hour)
+  lda frame
+  ldy #$0105
+  ldx bo_st
+  cpx #2
+  bne :+
+  ldy #$06CA
+: jsr Ang
+  jsr SinA
+  sta bqd                    ; × 6
+  asl
+  clc
+  adc bqd
+  asl
+  clc
+  adc #128
+  jsr BAsr8
+  sta bqb
+  lda bq7
+  clc
+  adc #50
+  sta bo_oy
+  lda bq4
+  sec
+  sbc #17
+  clc
+  adc bqb
+  sta bo_ox
+  lda #CK_DN
+  jsr BossPose
+  lda bq7
+  clc
+  adc #50
+  sta bo_oy
+  lda bq4
+  clc
+  adc #17
+  sec
+  sbc bqb
+  sta bo_ox
+  lda #CK_DN
+  jsr BossPose
+  ; the crown's twinkle when (f >> 3) % 5 = 0
+  lda frame
+  lsr
+  lsr
+  lsr
+  sta WRDIVL
+  A8
+  lda #5
+  sta WRDIVB
+  A16
+  lda bq4                    ; (16 cycles)
+  sta bo_ox
+  lda bq7
+  sec
+  sbc #30
+  sta bo_oy
+  nop
+  nop
+  nop
+  lda RDMPYL                 ; (the remainder)
+  bne :+
+  lda #CK_TW
+  jsr BossPose
+:
+  ; the body: the eyes (red when angry or chiming), the door (open while the cuckoo is out)
+  stz bqb
+  lda bo_st
+  cmp #2
+  beq @red
+  lda bo_max
+  lsr
+  cmp bo_hp
+  beq :+
+  bcs @red
+: bra :+
+@red: inc bqb
+  inc bqb
+: lda bqa
+  beq :+
+  inc bqb
+: lda bq4
+  sta bo_ox
+  lda bq7
+  sta bo_oy
+  lda bq3
+  beq :+
+  lda #$0200
+: sta bo_fo
+  lda bqb
+  jsr BodyPose
+  jsr BodyDraw
+  stz bo_fo
+  lda bo_pp                  ; (BossPose reads p1)
+  sta p1
+  lda bo_pp+2
+  sta p1+2
+  ; the bob: lit (flash), live (wincing while hit), dark after it falls; its glow while it swings live
+  lda bq8
+  sta bo_ox
+  lda bq9
+  sta bo_oy
+  ldx #0                     ; live
+  lda bo_on
+  cmp #B_FIGHT
+  bne :+
+  lda bo_st
+  cmp #1
+  bne :+
+  inx
+: stx bqb
+  lda #CK_BF
+  ldy bq3
+  bne @bob
+  lda bo_hit
+  beq :+
+  lda #CK_BW
+  ldy bqb
+  bne @bob
+  lda #CK_BE
+  bra @bob
+: lda #CK_BL
+  ldy bqb
+  bne @bob
+  lda #CK_BD
+@bob: jsr BossPose            ; (live: with its glow)
+  lda bqb                    ; (the other state's pictures kept in VRAM: no frame without the bob when it changes)
+  bne :+
+  lda #CK_BL
+  jsr BossTouch
+  lda #CK_BW
+  jsr BossTouch
+  bra :++
+: lda #CK_BD
+  jsr BossTouch
+  lda #CK_BE
+  jsr BossTouch
+:
+  ; the rod: three 16 px stretches at 8, 24, 40 from the pivot, at the nearest of 12 slants
+  lda ck_pa
+  ldy #36
+  jsr MulF2
+  clc
+  adc #1408+128
+  bpl :+
+  lda #0
+: jsr BAsr8
+  cmp #12
+  bcc :+
+  lda #11
+: clc
+  adc #CK_ROD
+  sta bqc
+  ; (d × sin and d × cos for d = 8, 24, 40: from 8 × them, adding 16 × them)
+  lda ck_sn
+  asl
+  asl
+  asl
+  sta bqd
+  asl
+  sta bqe
+  lda ck_cs
+  asl
+  asl
+  asl
+  sta bqf
+  asl
+  sta bqg
+  lda #3
+  sta bqb
+@rod: lda bqd
+  clc
+  adc #128
+  jsr BAsr8
+  clc
+  adc bq6
+  sta bo_ox
+  lda bqf
+  clc
+  adc #128
+  jsr BAsr8
+  clc
+  adc bq7
+  adc #52
+  sta bo_oy
+  lda bqc
+  jsr BossPose
+  lda bqd
+  clc
+  adc bqe
+  sta bqd
+  lda bqf
+  clc
+  adc bqg
+  sta bqf
+  dec bqb
+  bne @rod
+  ; the weights on their chains (x ∓ 15; the cone at y + 70 + round(sin(f / 30 + ph) × 3), ph 0 / 2)
+  lda frame
+  ldy #$015C
+  jsr Ang
+  sta bqh
+  stz bqb
+@wt: lda bqh
+  ldx bqb
+  beq :+
+  clc
+  adc #81                    ; (2 rad)
+: jsr SinA
+  sta bqd                    ; × 3
+  asl
+  clc
+  adc bqd
+  clc
+  adc #128
+  jsr BAsr8
+  sta bqc                    ; d
+  lda #.loword(-15)
+  ldx bqb
+  beq :+
+  lda #15
+: clc
+  adc bq6
+  sta bo_ox
+  lda bq7
+  clc
+  adc #54+16
+  adc bqc
+  sta bo_oy
+  lda #CK_WK                 ; (in front of its chain)
+  jsr BossPose
+  lda bq7
+  clc
+  adc #54
+  sta bo_oy
+  lda #CK_WC
+  jsr BossPose
+  inc bqb
+  lda bqb
+  cmp #2
+  bcc @wt
+  rts
+
+; Hand12: A = an angle in steps (0-255) → the nearest of 12 (0-11)
+Hand12:
+  .a16
+  sta t0
+  asl
+  adc t0
+  clc
+  adc #32
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  lsr
+  cmp #12
+  bcc :+
+  lda #0
+: rts
+
 ; BossPose: A = a small picture's pose, bo_ox / bo_oy = its origin on screen. Each 16×16 piece from its slot, or
 ; wanted (bo_miss: loaded by BossUpload). Pieces above bo_shy2 / bo_shy are shifted bo_shx2 / bo_shx (the hat's tilt).
+; (The slots' tables in the high RAM by long addressing; OAM and the rest in the low RAM.)
 BossPose:
   .a16
   .i16
@@ -3517,88 +5144,221 @@ BossPose:
   bne :+
   rts
 : sta bo_e
-  iny
-@e: sty bo_y
-  lda [p1],y                 ; dx
-  and #$FF
-  cmp #$80
+  clc                        ; (no more than OAM still takes: no check per piece)
+  adc oam_n
+  cmp #129
   bcc :+
-  ora #$FF00
-: clc
-  adc bo_ox
-  sta t0
-  iny
-  lda [p1],y                 ; dy
-  and #$FF
-  cmp #$80
-  bcc :+
-  ora #$FF00
-: cmp bo_shy2                ; (the hat's tilt)
-  bpl :+
+  lda #128
+  sec
+  sbc oam_n
+  beq @x0
+  bmi @x0
+  sta bo_e
+: iny
+  ; (the offsets are stored + 128: the origin − 128, the tilt's rows + 128)
+  lda bo_ox
+  sec
+  sbc #128
+  sta bo_oxb
+  lda bo_oy
+  sec
+  sbc #128
+  sta bo_oyb
+  lda oam_n                  ; (the OAM offset while it runs; bo_shyb = bo_shy + 128 is set with bo_shy)
+  asl
+  asl
+  sta bo_oo
+  bra @e
+@x0: rts
+@tilt:
+  ; A = dy + 128 (above bo_shy): shifted bo_shx, or above bo_shy2 bo_shx2
   pha
+  sec
+  sbc #128
+  cmp bo_shy2
+  bpl :+
   lda t0
   clc
   adc bo_shx2
-  sta t0
-  pla
   bra :++
-: cmp bo_shy
-  bpl :+
-  pha
-  lda t0
+: lda t0
   clc
   adc bo_shx
-  sta t0
+: sta t0
   pla
-: clc
-  adc bo_oy
-  sta t1
-  lda t0                     ; on screen at all?
+  bra @ty
+@pm: lda [p1],y              ; (missing: the piece | its palette << 15, for BossUpload)
+  and #$1FF
+  sta bo_pc0
+  iny
+  iny
+  lda [p1],y
+  dey
+  dey
+  lsr
+  bcc :+
+  lda #$8000
+  tsb bo_pc0
+: dey
+  dey
+@miss:
+  lda bo_nmiss
+  cmp #BMISS*2
+  bcs @sk
+  ldx #0
+: cpx bo_nmiss
+  beq :+
+  lda bo_miss,x
+  cmp bo_pc0
+  beq @sk
+  inx
+  inx
+  bra :-
+: lda bo_pc0
+  sta bo_miss,x
+  inx
+  inx
+  stx bo_nmiss
+  bra @sk
+
+@sk: jmp @n
+; each piece: Y = its entry (dx + 128, dy + 128, piece, palette, cell)
+@e: lda [p1],y
+  tax
+  and #$FF
   clc
-  adc #16
+  adc bo_oxb
+  sta t0
+  clc
+  adc #16                    ; on screen at all? (x −16 … 255)
   cmp #256+16
   bcs @n
-  lda t1
+  txa
+  xba
+  and #$FF
+  cmp bo_shyb                ; (the hat's tilt: only above bo_shy)
+  bcc @tilt
+@ty: clc
+  adc bo_oyb
+  sta t1
   clc
   adc #16
   cmp #224+16
   bcs @n
   iny
-  lda [p1],y
-  sta bo_pc0                 ; the piece
+  iny
+  lda [p1],y                 ; the piece
   asl
   tax
-  lda f:pc_slot,x
-  beq @miss
-  dec a
-  dec a
-  tax
-  lda frame
-  sta f:sl_used,x
-  iny
-  iny
-  lda [p1],y                 ; palette 0 / 1
-  and #$FF
-  beq :+
-  lda #A_B5
-  bra :++
-: lda #A_B4
-: ora f:sl_tile,x
+  lda f:pc_attr,x            ; (its tile and attributes while in VRAM)
+  beq @pm
   sta t2
-  lda #1
-  sta t3
-  jsr BossPut
-@n: lda bo_y
+  lda frame
+  sta f:pc_used,x
+  ldx bo_oo
+  lda t2
+  sta oam+2,x
+  A8
+  lda t0
+  sta oam,x
+  lda t1
+  sta oam+1,x
+  A16
+  txa
+  clc
+  adc #4
+  sta bo_oo
+  lda t0+1                   ; x bit 8 when left of the screen (the size bits: HiBig, after the boss's sprites)
+  lsr
+  bcs @xb
+@xr: iny
+  iny
+  iny
+  iny
+  dec bo_e
+  bne @e
+  bra @d
+@n: tya                      ; (Y at the entry's start: the next)
   clc
   adc #6
   tay
   dec bo_e
-  beq :+
+  beq @d
   jmp @e
-:
+@d: lda bo_oo
+  lsr
+  lsr
+  sta oam_n
   rts
-@miss:
-  lda bo_nmiss
+@xb: txa
+  lsr
+  lsr
+  lsr
+  lsr
+  pha
+  txa
+  and #12
+  ora #1
+  tax
+  A8
+  lda f:HIB,x
+  plx
+  ora oam+512,x
+  sta oam+512,x
+  A16
+  bra @xr
+; BossTouch: A = a small picture's pose not drawn this frame (blinking): its pieces in VRAM count as used
+BossTouch:
+  .a16
+  .i16
+  tax                        ; (every 8 frames: kept for the 8 to come)
+  lda frame
+  and #7
+  beq :+
+  rts
+: txa
+  asl
+  tay
+  lda [p1],y
+  tay
+  lda [p1],y
+  and #$FF
+  beq @r
+  sta bo_e
+  iny
+@l: iny
+  iny
+  lda [p1],y
+  and #$1FF
+  asl
+  tax
+  lda f:pc_attr,x
+  beq @w
+  lda frame
+  clc
+  adc #8
+  sta f:pc_used,x
+@n: iny
+  iny
+  iny
+  iny
+  dec bo_e
+  bne @l
+@r: rts
+@w: ; (not in: wanted, as BossPose's misses, after them)
+  txa
+  lsr
+  sta bo_pc0
+  iny
+  iny
+  lda [p1],y                 ; its palette
+  dey
+  dey
+  lsr
+  bcc :+
+  lda #$8000
+  tsb bo_pc0
+: lda bo_nmiss
   cmp #BMISS*2
   bcs @n
   ldx #0

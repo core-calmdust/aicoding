@@ -247,7 +247,7 @@ box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box,
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
 
-## 14. Bosses (MR. MIDNIGHT done; KING CUCKOO, THUNDERHEAD, THE MANOR to come)
+## 14. Bosses (MR. MIDNIGHT, KING CUCKOO done; THUNDERHEAD, THE MANOR to come)
 
 Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
 (KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
@@ -279,3 +279,33 @@ Made (src/boss.s, CODE2, called with jsl, DB = $80):
 - A boss whose BOSS_TAB entry is missing is no boss (BossLoad: bo_k = 0): the course runs on through its laps to the
   station, as before the bosses.
 - Checked: the fight to BRAVO!, the station and STAGE CLEAR; with the light held ~2 % of frames late.
+
+KING CUCKOO (stage 8, bo_k 2; ClockStep / ClockDraw / CogLaunch, shots kind 3 = the cogs):
+- The body is the house (4 poses: eyes amber / red, door shut / open; 38 cells). Everything that moves is a small
+  picture: the hands (12 angles each), the rod (12 slants, three 16 px stretches end to end), the bob (live with its
+  dithered glow, wincing, flash, dark), the weights (one chain and one cone shared by both: the cone drawn 16 + d below
+  the chain's top in front of it), the dancers, the twinkle, the cuckoo and its perch, the cogs (8 turns) and their
+  light bars, "LIGHT IT!" and its pointer, "CUCKOO!". The ghostly glow ring round the house is left out (its cells do
+  not fit beside the rest). A few colours are folded so that a small picture is one sprite: the chain's dark links and
+  the dancers' feet (bosspack MERGE / LEAD / EXTRA; PERPOSE: each small picture on its own best grid phase).
+- The hit flash: OBJ palette 5 swapped for BOSS_FLASH (colour 1 'E', the rest '7') every other 2 frames; the body's
+  palette-A cells are drawn with palette 5 then (bo_fo), so the whole house goes white.
+- Slots: besides the 21 of CacheInit, the pieces Stella's / the cart's / the arm's double rows never use (their frames
+  are at most *_MAXP pieces, pack.js), and PoolSlots: each 16×16 slot of the ghost pool (and of the checkpoint's row,
+  where the pool may run on) whose owner is no longer wanted — a kind's frames once none of it is about and no wave to
+  come has it, a radius's full ring quadrants likewise, the checkpoint's own pieces once it is behind. The capture
+  rings' row once no ghost is about. A piece stays in VRAM while there is room: SmallFree frees pieces not drawn for
+  2 frames only when the misses outnumber the free slots. Pictures shown by turns (the blinking pointer, the bob's
+  other state) are kept in by BossTouch.
+- Speed: BossPose writes OAM directly (its OAM word kept per piece: pc_attr), the size bits of all the boss's sprites
+  in one pass after them (HiBig), the bar's fill by the hardware divider and only its changed tiles (BarFill), the rod's
+  and the weights' offsets without multiplies. BossUpload runs after the layers and loads one piece only when the frame
+  is already past line 70; with a boss on the layers take about one column a frame (ll_vmax ≤ 1100).
+- Checked: the swing, the chime with the cuckoo and the cogs (a cog kills the cart), the flash, the kill (15000,
+  TIME'S UP!) and the run to the station. With the light held all the time on the boss: 38 of 290 frames late with 4
+  stage ghosts about, ~30 without (most of what is left: a layer column coming in on the same frame as the boss's
+  heaviest draws).
+- Known (to do with the missing ghost kinds): a stage whose kinds' frames and rings pass the pool's 40 slots runs on into
+  the checkpoint's row (stage 8: two ring rows at 288 / 296), where the checkpoint's frames overwrite them.
+- (Found on the way, all stages: the stage card's per-line colours of its last frame wrote palette 4 over the restored
+  ghosts' colours; CardEnd now puts them back again for 2 frames after, card_rp.)
