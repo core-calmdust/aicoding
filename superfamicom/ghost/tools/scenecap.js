@@ -12,9 +12,9 @@
 const fs = require('fs'), path = require('path');
 const GAME = path.join(__dirname, '../../../bitbox/games/ghost/game.js');
 
-function fnLines(fn, groups) {
+function fnLines(fn, groups, soft) {
   const L = fs.readFileSync(GAME, 'utf8').split('\n');
-  const start = L.findIndex(l => new RegExp('^  ' + fn + '\\(\\) \\{').test(l)) + 1; if (!start) throw new Error('no ' + fn);
+  const start = L.findIndex(l => new RegExp('^  ' + fn + '\\([^)]*\\) \\{').test(l)) + 1; if (!start) throw new Error('no ' + fn);
   let end = start; while (!/^  \},?$/.test(L[end])) end++; end++;   // 1-based, the closing line
   const map = {};   // line → group
   for (const g of groups) {
@@ -23,25 +23,33 @@ function fnLines(fn, groups) {
       hit++; map[l] = g.name;
       if (g.to) { const re2 = new RegExp(g.to); for (let m = l + 1; m <= end && !re2.test(L[m - 1]); m++) map[m] = g.name; }
     }
-    if (!hit) throw new Error(fn + ': no line for ' + g.name + ' /' + g.re + '/');
+    if (!hit && !soft) throw new Error(fn + ': no line for ' + g.name + ' /' + g.re + '/');
+    if (hit) g._hit = 1;
   }
   return { start, end, map };
 }
+const checkHits = (groups) => { for (const g of groups) if (!g._hit) throw new Error('no line for ' + g.name + ' /' + g.re + '/'); };
 
+// (spec.fns: more functions whose lines are mapped to the groups, as the story scenes (openArt from drawStory); spec.call:
+// code run each frame in place of G[fn]() (G, K, D, S, t); spec.grid: the 'bg' groups' grid origin [x, y] (mod 8),
+// default [0, 6]; an 'obj' group's wrap may name a method of K ('K.pop'); split: each drawing call is an instance)
 async function capture(page, spec) {
-  const ln = fnLines(spec.fn, spec.groups);
+  const fns = [spec.fn, ...(spec.fns || [])];
+  const lns = fns.map(f => fnLines(f, spec.groups.filter(g => !g.fn || g.fn === f), true));
+  const ln = { ranges: lns.map(l => [l.start, l.end]), map: Object.assign({}, ...lns.map(l => l.map)) };
+  checkHits(spec.groups); spec.groups.forEach(g => delete g._hit);
   return page.evaluate(([spec, ln]) => {
-    const G = BBX.game, K = BBCard, D = BB.D, W = 320, H = 240;
+    const G = BBX.game, K = BBCard, D = BB.D, W = 320, H = 240, M = spec.margin || 0, OW = W + 2 * M, OH = H + 2 * M;   // (margin: the moving things' canvases reach M past the screen: no clipped looks)
     if (spec.setup) (new Function('G', 'K', 'D', spec.setup))(G, K, D);
     const S = G.S;
-    const names = spec.groups.map(g => g.name), kind = {}; for (const g of spec.groups) kind[g.name] = g.kind;
+    const names = spec.groups.map(g => g.name), kind = {}, split = {}; for (const g of spec.groups) { kind[g.name] = g.kind; split[g.name] = !!g.split; }
     const cv = {}, cx = {};
     for (const n of names) { cv[n] = document.createElement('canvas'); cv[n].width = W; cv[n].height = H; cx[n] = cv[n].getContext('2d'); cx[n].imageSmoothingEnabled = false; }
     const all = names.map(n => cx[n]);
     const groupOf = () => {
       const st = new Error().stack.split('\n');
       for (const s of st) { const m = s.match(/games\/ghost\/game\.js[^:]*:(\d+):/); if (!m) continue; const l = +m[1];
-        if (l < ln.start || l > ln.end) continue; return ln.map[l] || 'none'; }
+        if (!ln.ranges.some(([a, b]) => l >= a && l <= b)) continue; return ln.map[l] || 'none'; }
       return 'none';
     };
     const ROUTE = new Set(['fillRect', 'drawImage', 'putImageData', 'fill', 'strokeRect', 'fillText', 'stroke']);
@@ -52,28 +60,30 @@ async function capture(page, spec) {
         if (k === 'canvas') return cv[names[0]];
         const v = cx[names[0]][k];
         if (typeof v !== 'function') return v;
-        if (ROUTE.has(k)) return (...a) => { const n = groupOf(); if (n === 'none') return; if (kind[n] === 'obj') { const i = inst[n]; drawn[n].add(i); objDraw(n, i, k, a); return; } return cx[n][k](...a); };
-        return (...a) => { let r; for (const c of all) { const q = c[k](...a); if (c === cx[names[0]]) r = q; } for (const c of objAll) c[k](...a); return r; };
+        if (ROUTE.has(k)) return (...a) => { const n = groupOf(); if (n === 'none') return; if (kind[n] === 'obj') { if (split[n]) inst[n]++; const i = inst[n]; drawn[n].add(i); objDraw(n, i, k, a); return; } return cx[n][k](...a); };
+        return (...a) => { let r; for (const c of all) { const q = c[k](...a); if (c === cx[names[0]]) r = q; }
+          for (const c of objAll) { if (M && k === 'setTransform') { if (a.length === 6) c.setTransform(a[0], a[1], a[2], a[3], a[4] + M, a[5] + M); else c.setTransform(new DOMMatrix().translate(M, M).multiply(a[0])); } else if (M && k === 'resetTransform') c.setTransform(1, 0, 0, 1, M, M); else c[k](...a); }
+          return r; };
       },
       set(_, k, v) { for (const c of all) c[k] = v; for (const c of objAll) c[k] = v; return true; },
     });
     // obj instances: a canvas each
     const objCv = {}, objAll = [];
-    const objCtx = (n, i) => { const key = n + '#' + i; if (!objCv[key]) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const objCtx = (n, i) => { const key = n + '#' + i; if (!objCv[key]) { const c = document.createElement('canvas'); c.width = OW; c.height = OH; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
       // (copy the transform and state of the main context)
-      const m = cx[names[0]]; x.setTransform(m.getTransform()); x.fillStyle = m.fillStyle; x.strokeStyle = m.strokeStyle; x.lineWidth = m.lineWidth; x.globalAlpha = m.globalAlpha; x.globalCompositeOperation = m.globalCompositeOperation; x.font = m.font; x.textAlign = m.textAlign; x.textBaseline = m.textBaseline;
+      const m = cx[names[0]]; x.setTransform(new DOMMatrix().translate(M, M).multiply(m.getTransform())); x.fillStyle = m.fillStyle; x.strokeStyle = m.strokeStyle; x.lineWidth = m.lineWidth; x.globalAlpha = m.globalAlpha; x.globalCompositeOperation = m.globalCompositeOperation; x.font = m.font; x.textAlign = m.textAlign; x.textBaseline = m.textBaseline;
       objCv[key] = { c, x }; objAll.push(x); } return objCv[key].x; };
     const objDraw = (n, i, k, a) => objCtx(n, i)[k](...a);
     // the instances: wrap the methods
-    const saved = {};
+    const saved = {}, savedO = [];
     for (const g of spec.groups) if (g.kind === 'obj') {
       inst[g.name] = -1; drawn[g.name] = new Set();
-      if (g.wrap) { const m0 = G[g.wrap]; saved[g.wrap] = m0; G[g.wrap] = function () { inst[g.name]++; return m0.apply(this, arguments); }; }
+      if (g.wrap) { const [o, m] = g.wrap.startsWith('K.') ? [K, g.wrap.slice(2)] : [G, g.wrap]; const m0 = o[m]; savedO.push([o, m, m0]); o[m] = function () { inst[g.name]++; return m0.apply(this, arguments); }; }
     }
     // recorded calls
     const rec = {}; for (const m of spec.rec || []) { rec[m] = []; saved[m] = G[m]; }
     let recNow = {};
-    for (const m of spec.rec || []) G[m] = function () { (recNow[m] = recNow[m] || []).push([...arguments].map(v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)); };
+    for (const m of spec.rec || []) G[m] = function () { (recNow[m] = recNow[m] || []).push([...arguments].map(v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : typeof v === 'object' ? null : v)); };
     if (spec.quant && spec.quant.aim) { const sc = G.storyCart; saved.storyCart = saved.storyCart || sc; const q = spec.quant.aim; G.storyCart = function (x, ry, t, o) { o = Object.assign({}, o, { aim: Math.round(o.aim / q) * q }); return sc.call(this, x, ry, t, o); }; }
     const k0 = K.k, sw0 = K.swing;
     // (quant.swing: { 'per,damp': step }: those swings rounded, so a swinging picture comes back to the same few looks)
@@ -92,21 +102,21 @@ async function capture(page, spec) {
       for (let t = 0; t < spec.T; t++) {
         S.t = t; S.frame = t; if (spec.each) (new Function('S', 't', spec.each))(S, t);
         for (const c of all) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); }
-        for (const key in objCv) { objCv[key].x.setTransform(1, 0, 0, 1, 0, 0); objCv[key].x.clearRect(0, 0, W, H); }
+        for (const key in objCv) { objCv[key].x.setTransform(1, 0, 0, 1, 0, 0); objCv[key].x.clearRect(0, 0, OW, OH); objCv[key].x.setTransform(1, 0, 0, 1, M, M); }
         for (const n in inst) { inst[n] = -1; drawn[n] = new Set(); }
         recNow = {};
-        G[spec.fn]();
+        if (spec.call) (new Function('G', 'K', 'D', 'S', 't', spec.call))(G, K, D, S, t); else G[spec.fn]();
         for (const m in rec) rec[m].push(recNow[m] || []);
         const fr = {};
         for (const g of spec.groups) {
           if (g.kind === 'obj') {
             const list = [];
             for (const i of [...drawn[g.name]].sort((a, b) => a - b)) {
-              const c = objCv[g.name + '#' + i].x, d = c.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-              for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+              const c = objCv[g.name + '#' + i].x, d = c.getImageData(0, 0, OW, OH).data; let x0 = OW, y0 = OH, x1 = -1, y1 = -1;
+              for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) if (d[(y * OW + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
               if (x1 < 0) continue;
-              const w = x1 - x0 + 1, h = y1 - y0 + 1, hex = w + 'x' + h + ':' + hexOf(d, x0, y0, w, h, W);
-              list.push([i, idOf(imgs, hex), x0, y0]);
+              const w = x1 - x0 + 1, h = y1 - y0 + 1, hex = w + 'x' + h + ':' + hexOf(d, x0, y0, w, h, OW);
+              list.push([i, idOf(imgs, hex), x0 - M, y0 - M]);
             }
             out.groups[g.name].frames.push(list);
           } else { fr[g.name] = cx[g.name].getImageData(0, 0, W, H).data;
@@ -117,7 +127,7 @@ async function capture(page, spec) {
       // bg / grid groups: the grid over the group's box (bg: the SFC screen's 8×8 grid, browser x ≡ 0, y ≡ 6 (mod 8))
       for (const g of spec.groups) {
         if (g.kind === 'obj') continue; const b = box[g.name]; if (b[2] < 0) { out.groups[g.name].empty = 1; continue; }
-        const s = g.kind === 'bg' ? 8 : 16, ox = g.kind === 'bg' ? 0 : b[0], oy = g.kind === 'bg' ? 6 : b[1];
+        const gr = spec.grid || [0, 6], s = g.kind === 'bg' ? 8 : 16, ox = g.kind === 'bg' ? gr[0] : b[0], oy = g.kind === 'bg' ? gr[1] : b[1];
         const gx0 = ox + Math.floor((b[0] - ox) / s) * s, gy0 = oy + Math.floor((b[1] - oy) / s) * s, cols = Math.ceil((b[2] + 1 - gx0) / s), rows = Math.ceil((b[3] + 1 - gy0) / s);
         Object.assign(out.groups[g.name], { x: gx0, y: gy0, cols, rows, size: s });
         const m = s === 8 ? tiles8 : cells16;
@@ -130,7 +140,7 @@ async function capture(page, spec) {
             ids.push(idOf(m, hx)); }
           out.groups[g.name].frames.push(ids); }
       }
-    } finally { D.use(old); K.k = k0; K.swing = sw0; for (const m in saved) G[m] = saved[m]; }
+    } finally { D.use(old); K.k = k0; K.swing = sw0; for (const m in saved) G[m] = saved[m]; for (const [o, m, f] of savedO.reverse()) o[m] = f; }
     out.rec = rec;
     if (spec.calc) out.calc = (new Function('G', 'K', 'D', 'S', spec.calc))(G, K, D, S);
     out.tiles8 = [...tiles8.keys()]; out.cells16 = [...cells16.keys()]; out.imgs = [...imgs.keys()];

@@ -276,7 +276,9 @@ TallyStep:
   lda stage
   cmp #16
   bcc :+
+  jsl StoryEnding            ; the ending (story.s), then the next round from stage 1
   stz stage
+  inc round
 : lda #1
   sta next_st
 @r: rts

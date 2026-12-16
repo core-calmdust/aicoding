@@ -2017,6 +2017,12 @@ SceneBeam:
 SceneNmi:
   .a8
   .i16
+  lda f:st_on                ; the story: the wheel's map shown (story.s)
+  beq :+
+  lda f:st_bg1sc
+  sta BG1SC
+  rtl
+:
   lda f:sc_dk                ; GAME OVER's dark: colour math (taking F off BG1-3 and the backdrop) outside both
   beq @nd                    ; windows: 1 the sign's box (CT_SGW), 2 the round of light (and the HUD's lines)
   lda #$FF

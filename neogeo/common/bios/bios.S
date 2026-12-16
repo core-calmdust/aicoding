@@ -66,35 +66,48 @@ reset:
     move.w  #0, REG_LSPCMODE            | the timer off
     move.b  %d0, REG_NOSHADOW
     move.b  %d0, REG_CRTFIX
-    lea     0x100000, %a0               | the work RAM to zero (the start is the same every time)
-    move.w  #0x10000 / 16 - 1, %d1
-1:  clr.l   (%a0)+
-    clr.l   (%a0)+
-    clr.l   (%a0)+
-    clr.l   (%a0)+
+    moveq   #0, %d1                     | zeros for the block clears (d1-d7, a0 is the pointer: 7 longs a move)
+    moveq   #0, %d2
+    moveq   #0, %d3
+    moveq   #0, %d4
+    moveq   #0, %d5
+    moveq   #0, %d6
+    moveq   #0, %d7
+    lea     0x110000, %a0               | the BIOS's own RAM (0x10F300 up) zeroed; the game's part is the game's (its
+    move.w  #(0x110000 - 0x10F300) / 28, %d0   | start-up zeroes its BSS)
+1:  movem.l %d1-%d7, -(%a0)
+    dbra    %d0, 1b
     move.b  %d0, REG_WATCHDOG
-    dbra    %d1, 1b
-    lea     STACK_TOP, %sp
-    move.b  %d0, REG_PALBANK1           | both palette banks black
+    move.b  %d0, REG_PALBANK1           | both palette banks black (8 KB each, from the top down)
+    lea     PALRAM + 0x2000, %a0
     bsr.w   pal_clear
     move.b  %d0, REG_PALBANK0
+    lea     PALRAM + 0x2000, %a0
     bsr.w   pal_clear
-    move.w  #1, REG_VRAMMOD             | the VRAM zeroed: no tiles, no sprites, the fix layer blank
-    move.w  #0, REG_VRAMADDR
-    lea     REG_VRAMRW, %a1
-    lea     REG_WATCHDOG, %a2
-    moveq   #0, %d2
-    move.w  #0x8800 / 8 - 1, %d1
-2:  move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.w  %d2, (%a1)
-    move.b  %d0, (%a2)
-    dbra    %d1, 2b
+    move.w  #1, REG_VRAMMOD             | no sprites (every height 0: SCB3) and the fix layer blank; the rest of the VRAM
+    lea     REG_VRAMRW, %a1             | is drawn only where those point, and the game fills it before it shows
+    move.w  #0x8200, REG_VRAMADDR
+    move.w  #0x200 / 8 - 1, %d0
+2:  move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    dbra    %d0, 2b
+    move.w  #0x7000, REG_VRAMADDR
+    move.w  #0x500 / 8 - 1, %d0
+3:  move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    move.w  %d1, (%a1)
+    dbra    %d0, 3b
     move.b  #0, BIOS_MVS_FLAG           | a home console (AES)
     move.b  #0, BIOS_COUNTRY_CODE
     move.b  #0, BIOS_SYSTEM_MODE        | the BIOS is in charge
@@ -117,11 +130,11 @@ sys_return:
     jmp     CART_USER.l
 1:  bra     reset                       | (the game gave control back: start again)
 
-pal_clear:
-    lea     PALRAM, %a0
-    move.w  #0x1000 - 1, %d1
-1:  clr.w   (%a0)+
-    dbra    %d1, 1b
+pal_clear:                              | a0: the end of 8 KB to zero
+    move.w  #0x2000 / 28 - 1, %d0
+1:  movem.l %d1-%d7, -(%a0)
+    dbra    %d0, 1b
+    movem.l %d1-%d4, -(%a0)             | (8192 = 292 × 28 + 16)
     rts
 
 int1:

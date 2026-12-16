@@ -249,6 +249,7 @@ om('bass', 'FM Punch Bass', 0, false, 40, { custom: [0x01, 0x02, 0xD3, 0x05, 0xC
 
 /* ---------- MSX PSG (the 5B's sibling: the same tone, noise and envelope) ---------- */
 for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'PSG '), p: p.p, layers: CS.clone(p.layers), hw: 'msx' });
+for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'PSG '), p: p.p, layers: CS.clone(p.layers), hw: 'bubble' });   // (the bubble-memory board's two AYs)
 
 /* ---------- MSX rhythm (the note's row is the drum; the instrument sets its volume, the zones by velocity) ---------- */
 msx('opllr', 'kick', 'Rhythm Kick', L({ vol: M([15]) }), 4);
@@ -272,16 +273,19 @@ opna('cymbal', 'OPNA Top', L({ vol: M([12]) }), 1);
 opna('hat', 'OPNA Hat', [L({ vol: M([10]) }), L({ from: 112, name: 'Accent', vol: M([13]) })], 0);
 opna('perc', 'OPNA Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 4);
 
+/* ---------- the K005289 (the bubble-memory board): the PCE's waves at its 4 bits (0-15), without the PCE's noise ---------- */
+for (const p of P.filter(x => x.fam === 'pcewave' && !x.layers.some(l => l.noi))) P.push({ fam: 'kwave', cat: p.cat, name: p.name.replace(/^PCE /, 'K5 '), p: p.p, layers: CS.clone(p.layers).map(l => Object.assign(l, l.nw ? { nw: l.nw.map(w => w.map(v => v >> 1)) } : {})), hw: 'bubble' });
+
 CS.PRESETS = P;
 // the presets a project of the machine `hw` can use for a family (a preset's hw: one machine, or a list of them)
 CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || [].concat(p.hw).some(x => H.includes(x)))); };   // hw: one, or a stack's list
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
 // a preset made an instrument of the project (a copy, with a colour of the list)
-CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' ? CS.spcLayers(proj, pr.layers, look) : CS.clone(pr.layers) });
-/* an S-DSP preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or
+CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' || pr.fam === 'paula' ? CS.spcLayers(proj, pr.layers, look, pr.fam) : CS.clone(pr.layers) });
+/* an S-DSP (or Paula) preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or
    (unless look: only to hear it) put there from the SFC's set (a kit preset: the drums it reaches, in order) */
-CS.spcLayers = (proj, layers, look) => {
-  const Ls = CS.clone(layers), lib = proj.pcm || (look ? [] : (proj.pcm = [])), K = CS.sfcKit ? CS.sfcKit() : [];
+CS.spcLayers = (proj, layers, look, fam) => {   // (fam 'paula': the Amiga's set, CS.amigaKit)
+  const Ls = CS.clone(layers), lib = proj.pcm || (look ? [] : (proj.pcm = [])), K = fam === 'paula' && CS.amigaKit ? CS.amigaKit() : CS.sfcKit ? CS.sfcKit() : [];
   for (const L of Ls) {
     const S = L.spc; if (!S) continue; const k = S.smpKit; delete S.smpKit; if (!k) continue;
     let i = lib.findIndex(e => e.kit === k);

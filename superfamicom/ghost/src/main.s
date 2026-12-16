@@ -28,3 +28,4 @@
 .include "storm.s"
 .include "manor.s"
 .include "enemy.s"
+.include "story.s"

@@ -16,7 +16,12 @@ const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000],
   // the C64's audio out (its 6581 / 8580 output stage, a gentle low-pass)
   c64: [16, 0, 15000],
   // the SFC's audio out (after the DSP's own interpolation, which already rounds the top off)
-  sfc: [12, 0, 16000] };
+  sfc: [12, 0, 16000],
+  // the Amiga: the A500's output (its RC low-pass, 360 Ω × 0.1 µF ≈ 4.4 kHz; the coupling capacitor ≈ 5 Hz) and the
+  // A1200's (its low-pass ≈ 34 kHz, above the band); the LED filter is Paula's machine's (paula.js), switched by the song
+  a500: [5, 0, 4421], a1200: [5, 0, 34000],
+  // the bubble-memory arcade board's amplifier (the second AY's own switchable low pass is the machine's, bubble.js)
+  bubble: [14, 0, 12000] };
 CS.STAGES = STAGES;
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
@@ -38,10 +43,14 @@ CS.MACHINES = {
   c64: { clock: () => CS.CPU, make: L => new CS.C64M(L), ids: ['C1', 'C2', 'C3'] },
   // the SFC (spc.js): the S-DSP's eight voices
   sfc: { clock: () => CS.CPU, make: (L, R) => new CS.SFCM(L, R), ids: ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'] },
+  // the Amiga (paula.js): Paula's four channels, at the PAL colour clock
+  amiga: { clock: () => CS.PAULA_CLOCK, make: (L, R) => new CS.AmigaM(L, R), ids: ['J1', 'J2', 'J3', 'J4'] },
+  // the bubble-memory arcade board (bubble.js): the two AYs' six channels, the K005289's two; mono
+  bubble: { clock: () => CS.CPU, make: (L, R) => new CS.BubbleM(L, R), ids: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'E1', 'E2'] },
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
-const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1 };
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1, amiga: 1, bubble: 1.2 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
@@ -202,7 +211,7 @@ class Renderer {
   setBus(G, sfx) {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
     at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
-    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); }
+    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); else if (CS.AmigaM && M instanceof CS.AmigaM) at('Paula', M.p); else if (CS.BubbleM && M instanceof CS.BubbleM) { at('AY8910', M.ay1); at('AY8910', M.ay2); at('K005289', M.k); } }
   }
   render(out, n, off, outR) {
     off = off || 0;
@@ -226,8 +235,9 @@ class Renderer {
     this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n);
     if (this.mach) {
-      if (this.mach.mono) { this.blipL.read(T, n, 1); this.post(T, out, off, n, this.fl[0]); if (outR) outR.set(out.subarray(off, off + n), off); return; }
+      if (this.mach.mono) { this.blipL.read(T, n, 1); if (this.mach.filter) this.mach.filter(T, n, 0, this.sr); this.post(T, out, off, n, this.fl[0]); if (outR) outR.set(out.subarray(off, off + n), off); return; }
       const R = this.tmpR; R.fill(0, 0, n); this.blipL.read(T, n, 1); this.blipR.read(R, n, 1);
+      if (this.mach.filter) { this.mach.filter(T, n, 0, this.sr); this.mach.filter(R, n, 1, this.sr); }   // (the Amiga's LED filter)
       if (outR) { this.post(T, out, off, n, this.fl[0]); this.post(R, outR, off, n, this.fl[1]); }
       else { for (let i = 0; i < n; i++) T[i] = (T[i] + R[i]) * 0.5; this.post(T, out, off, n, this.fl[0]); }
       return;

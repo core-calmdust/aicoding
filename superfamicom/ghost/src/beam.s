@@ -65,10 +65,14 @@ BeamBuild:
   stz b_tw
   stz beam_on
   stz b_fast
-  lda f:sc_on                ; CONTINUE?: the scene's beam (scene.s)
+  lda f:st_on                ; the title / the story (story.s)
+  beq @ns
+  jsl StoryBeam
+  bra @sb
+@ns: lda f:sc_on              ; CONTINUE?: the scene's beam (scene.s)
   beq @game
   jsl SceneBeam
-  bne :+
+@sb: bne :+
   jmp @none
 : inc beam_on
   jmp @lines

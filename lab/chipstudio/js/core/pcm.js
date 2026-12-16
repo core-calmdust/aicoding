@@ -98,12 +98,22 @@ CS.pcmFloat = function (e) {
   if (cache.has(key)) return cache.get(key);
   let o;
   const XK = CS.PCM_XKIT && CS.PCM_XKIT[e.kit];   // (an instrument made by a machine's own file: spc.js's)
-  if (e.kit && XK) o = XK.make();
+  if (e.kit && XK) { o = XK.make(); if (e.dec > 1) o = CS.pcmDecim(o, e.dec | 0, XK.loopAt); }   // (the Amiga's: at a lower rate, CS.amigaKit)
   else if (e.kit && KIT[e.kit]) { const K = KIT[e.kit]; o = K.make(e.sr || KIT_SR, rng(0x5EED + CS.PCM_KIT.indexOf(e.kit) * 7919)); let pk = 0; for (const v of o) pk = Math.max(pk, Math.abs(v)); if (pk > 0) for (let i = 0; i < o.length; i++) o[i] = o[i] / pk * 0.97; }
   else if (e.d) { const b = b64dec(e.d), n = b.length >> 1; o = new Float32Array(n); const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let i = 0; i < n; i++) o[i] = dv.getInt16(2 * i, true) / 32768; }
   else o = new Float32Array(0);
   if (cache.size > 64) cache.clear();
   cache.set(key, o); return o;
+};
+/* a sound taken down to 1/k of its rate (a windowed-sinc low-pass at 0.45 of the new Nyquist); from `ls` on it repeats
+   (a looped instrument), so the filter reads across the loop's turn as the chip will play it, and the loop stays seamless */
+CS.pcmDecim = function (x, k, ls) {
+  const n = Math.floor(x.length / k), out = new Float32Array(n), H = 8 * k, fc = 0.45 / k, L = ls >= 0 ? x.length - ls : 0, w = [];
+  for (let j = -H; j <= H; j++) { const u = j / (H + 1), win = 0.42 + 0.5 * Math.cos(Math.PI * u) + 0.08 * Math.cos(2 * Math.PI * u); w.push((j === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * j) / (Math.PI * j)) * win); }
+  const at = i => (i < 0 ? 0 : i < x.length ? x[i] : L > 0 ? x[ls + ((i - ls) % L)] : 0);
+  let sum = 0; for (const v of w) sum += v;
+  for (let o = 0; o < n; o++) { let a = 0; const c = o * k; for (let j = -H; j <= H; j++) a += w[j + H] * at(c + j); out[o] = a / sum; }
+  return out;
 };
 // sound (-1 … 1) to the stored form
 CS.pcmEncode = function (x) { const b = new Uint8Array(x.length * 2), dv = new DataView(b.buffer); for (let i = 0; i < x.length; i++) dv.setInt16(2 * i, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), true); return b64enc(b); };

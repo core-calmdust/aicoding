@@ -91,12 +91,25 @@ game:
     move.w  #0x2700, %sr
     lea     STACK_TOP, %sp
     move.b  %d0, REG_WATCHDOG
-    lea     __bss_start, %a0        | the C runtime: zero the BSS, copy the initialised data from the ROM
-    lea     __bss_end, %a1
-1:  cmp.l   %a1, %a0
-    bcc.s   2f
-    clr.w   (%a0)+
+    lea     __bss_start, %a1        | the C runtime: zero the BSS (32 bytes a move from the top, then the longs left),
+    lea     __bss_end, %a0          | copy the initialised data from the ROM
+    moveq   #0, %d0
+    moveq   #0, %d1
+    moveq   #0, %d2
+    moveq   #0, %d3
+    moveq   #0, %d4
+    moveq   #0, %d5
+    moveq   #0, %d6
+    moveq   #0, %d7
+    lea     32(%a1), %a2
+1:  cmp.l   %a2, %a0
+    bcs.s   5f
+    movem.l %d0-%d7, -(%a0)
     bra.s   1b
+5:  cmp.l   %a1, %a0
+    bls.s   2f
+    clr.l   -(%a0)
+    bra.s   5b
 2:  lea     __data_load, %a0
     lea     __data_start, %a1
     lea     __data_end, %a2
