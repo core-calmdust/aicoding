@@ -50,6 +50,11 @@ function floorTex(fn, pal) {
   const c = cv(FW, FH), g = c.getContext('2d');
   const X = x => (x + XW) * FPU, Z = z => (ZW - z) * FPU;
   fn(g, X, Z);
+  // the light every floor shares: the floor darkens into the foot of the back plane (contact shade), a little toward the
+  // far sides, and a fine grain so no tile is a flat colour
+  H.grad(g, 0, Z(ZW), FW, 3.2 * FPU, [[0, 'ink', 0.55], [0.35, 'ink', 0.22], [1, 'ink', 0]]);
+  H.grad(g, 0, 0, FW, FH, [[0, 'ink', 0.35], [0.22, 'ink', 0], [0.78, 'ink', 0], [1, 'ink', 0.35]], 'source-over', true);
+  H.grain(g, FW, FH, 7, 3);
   const d = A.finish(c, pal, null, 0);
   // halves for the far rows (a box filter of the snapped colours, then snapped again: no colours outside the palette)
   const lv = [{ w: FW, h: FH, d, ppu: FPU }];
@@ -129,15 +134,82 @@ function render(ctx, L, cam, list, t, ex) {
   // what stands, far to near
   const all = L.props.concat(list);
   all.sort((a, b) => b.z - a.z || (a.o || 0) - (b.o || 0));
+  // the soft contact shadow under everything that stands on the floor in the place (tables, plants, stalls)
+  for (const b of L.props) {
+    if (b.y || !b.c || b.sh === 0 || b.z - cam.z < 0.4) continue;
+    const p = proj(cam, b.x, 0, b.z); if (!p) continue;
+    const k = p.s / b.c.ppu, rx = Math.min(b.c.width * k * 0.42, (b.shw || 99) * p.s), tilt = clamp(cam.y / (b.z - cam.z), 0.08, 0.5);
+    b.shz = A.shadow(rx, rx * tilt * 1.3); b.shp = p;
+  }
   for (const b of all) {
     if (b.z - cam.z < 0.4) continue;
+    if (b.shz && b.shp && !b.draw) { const sc = b.shz; ctx.globalAlpha = 0.8; ctx.drawImage(sc, Math.round(b.shp.x - sc.width / 2), Math.round(b.shp.y - sc.height / 2)); ctx.globalAlpha = 1; b.shz = null; }
     if (b.draw) { const p = proj(cam, b.x || 0, b.y || 0, b.z); if (p) b.draw(ctx, p); }
     else drawBill(ctx, cam, b);
   }
   if (L.over) L.over(ctx, cam, t);
 }
 
-window.PancakeScene = { STAGES, TRAIN, F, HOR, ZW, ZMIN, XW, FPU, WPU, WH, proj, floorTex, drawFloor, drawBill, prop, render, places: {},
+/* ---------------- the air: light over the whole picture (drawn after the place, under the HUD) ---------------- */
+// o: { shafts: [{ q: [[x, y, z] × 4] world corners (top two first), c, a }], motes: { c, n, box: [x0, x1, y0, y1, z0, z1] },
+//      glows: [{ x, y, z, r, c, a }] (a light's halo, its size in units), vign: alpha, grade: [colour, alpha, op] }
+const VIG = {};
+function vignette(a, c) {
+  const key = a + c; if (VIG[key]) return VIG[key];
+  const v = cv(640, 480), g = v.getContext('2d'), gr = g.createRadialGradient(320, 250, 170, 320, 250, 470), cc = A.hex(A.col(c || 'ink'));
+  gr.addColorStop(0, `rgba(${cc},0)`); gr.addColorStop(0.6, `rgba(${cc},${a * 0.45})`); gr.addColorStop(1, `rgba(${cc},${a})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 640, 480); return VIG[key] = v;
+}
+function atmo(o) {
+  return (ctx, cam, t) => {
+    ctx.save();
+    for (const sh of o.shafts || []) {
+      const P = sh.q.map(q => proj(cam, q[0], q[1], q[2])); if (P.some(p => !p)) continue;
+      const fl = 1 + Math.sin(t * 0.021 + sh.q[0][0]) * 0.12, cc = A.hex(A.col(sh.c));
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createLinearGradient(0, Math.min(P[0].y, P[1].y), 0, Math.max(P[2].y, P[3].y));
+      gr.addColorStop(0, `rgba(${cc},${sh.a * fl})`); gr.addColorStop(1, `rgba(${cc},0)`);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.lineTo(P[2].x, P[2].y); ctx.lineTo(P[3].x, P[3].y); ctx.closePath(); ctx.fill();
+    }
+    for (const gl of o.glows || []) {
+      const p = proj(cam, gl.x, gl.y, gl.z); if (!p) continue;
+      const r = gl.r * p.s * (1 + Math.sin(t * (gl.f || 0.05) + gl.x * 3) * (gl.fl || 0.06)), cc = A.hex(A.col(gl.c));
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      gr.addColorStop(0, `rgba(${cc},${gl.a})`); gr.addColorStop(0.35, `rgba(${cc},${gl.a * 0.4})`); gr.addColorStop(1, `rgba(${cc},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+    }
+    if (o.motes) {
+      const m = o.motes, [x0, x1, y0, y1, z0, z1] = m.box; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = A.col(m.c);
+      for (let i = 0; i < m.n; i++) {
+        const h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12345.678, h3 = Math.sin(i * 39.425) * 9876.54;
+        const fx = h1 - Math.floor(h1), fz = h2 - Math.floor(h2), fy = h3 - Math.floor(h3);
+        const y = y0 + (((fy + t * (m.vy || 0.0007) * (0.5 + fx)) % 1) + 1) % 1 * (y1 - y0);
+        const x = x0 + fx * (x1 - x0) + Math.sin(t * 0.013 + i) * 0.3, z = z0 + fz * (z1 - z0);
+        const p = proj(cam, x, y, z); if (!p) continue;
+        ctx.globalAlpha = (m.a || 0.5) * (0.5 + 0.5 * Math.sin(t * 0.05 + i * 1.7)); const sz = p.s > 34 ? 2 : 1;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), sz, sz);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // steam off the hot plates: soft puffs rising and spreading, a few at a time
+    for (const st of o.steam || []) {
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 6; i++) {
+        const ph = ((t * 0.006 + i / 6) % 1), x = st.x + Math.sin(t * 0.02 + i * 2.1) * 0.3 * ph + (i - 2.5) * 0.25, y = st.y + ph * 2.6, p = proj(cam, x, y, st.z); if (!p) continue;
+        const r = (0.25 + ph * 0.7) * p.s, a = Math.sin(ph * Math.PI) * (st.a || 0.22), gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        gr.addColorStop(0, `rgba(255,250,240,${a})`); gr.addColorStop(1, 'rgba(255,250,240,0)'); ctx.fillStyle = gr; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+    }
+    if (o.grade) { ctx.globalCompositeOperation = o.grade[2] || 'soft-light'; ctx.globalAlpha = o.grade[1]; ctx.fillStyle = A.col(o.grade[0]); ctx.fillRect(0, 0, 640, 480); ctx.globalAlpha = 1; }
+    ctx.globalCompositeOperation = 'source-over';
+    if (o.vign) ctx.drawImage(vignette(o.vign, o.vc), 0, 0);
+    if (o.extra) o.extra(ctx, cam, t);
+    ctx.restore();
+  };
+}
+
+window.PancakeScene = { atmo, vignette, STAGES, TRAIN, F, HOR, ZW, ZMIN, XW, FPU, WPU, WH, proj, floorTex, drawFloor, drawBill, prop, render, places: {},
   // a place made from S.si (or the training kitchen): its floor, back plane, sky and props (cached, one at a time)
   build(si, train) {
     const st = train ? TRAIN : STAGES[si] || STAGES[0], key = (train ? 'T' : '') + si;
