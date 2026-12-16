@@ -37,7 +37,25 @@ const HW = {
   // SMS / GG: SN76489 at 0x0C → 0x50 dd (the GG's stereo 0x4F dd); the FM unit (YM2413) at 0x10 → 0x51 aa dd
   sms: { ver: 0x161, clocks: p => [[0x0C, 3579545]].concat(p.chips && p.chips.OPLL ? [[0x10, 3579545]] : []), sys: 'SMS / GG', sega: true,
     cmd: (a, v, o) => { const k = a >> 16, r = a & 0xFFFF; if (k === 8) snCmd(r, v, o, 0); else if (k === 5 && r < 0x40) o.push(0x51, r, v & 255); } },
+  // the OPN family (opn.js writes the chips' own ports): PC-88 YM2203 at 0x44 → 0x55 aa dd; PC-98 YM2608 at 0x48 →
+  // 0x56 / 0x57 (its ADPCM RAM as a 0x81 block); AES YM2610 at 0x4C → 0x58 / 0x59 (its ADPCM-A and -B ROMs, 0x82 / 0x83)
+  pc88: { ver: 0x161, clocks: [[0x44, 3993600]], sys: 'PC-88 (OPN)', cmd: (a, v, o) => { if (a >> 16 === 9) o.push(0x55, a & 255, v & 255); } },
+  pc98: { ver: 0x161, clocks: [[0x48, 7987200]], sys: 'PC-98 (OPNA)', roms: { b: 0x81 }, cmd: (a, v, o) => { const k = a >> 16; if (k === 9 || k === 0xA) o.push(0x56 + k - 9, a & 255, v & 255); } },
+  aes: { ver: 0x161, clocks: [[0x4C, 8000000]], sys: 'AES (OPNB)', roms: { a: 0x82, b: 0x83 }, cmd: (a, v, o) => { const k = a >> 16; if (k === 9 || k === 0xA) o.push(0x58 + k - 9, a & 255, v & 255); } },
 };
+// the ADPCM memories as VGM data blocks: 0x67 0x66 tt, the size (+ 8; bit 31 the second chip's), the memory's
+// whole size, the start, the bytes (the PC-98's RAM is 256 KB)
+function romBlocks(hw, proj, o, second) {
+  const H = HW[hw], R = H && H.roms; if (!R) return;
+  const list = CS.pcmOf(proj), M = CS.pcmMaps(hw, list); if (!M) return;
+  for (const k of ['a', 'b']) {
+    if (!R[k] || !M[k]) continue; const rom = CS.pcmRom(list, M[k], k); if (!rom.length) continue;
+    const n = rom.length + 8, whole = hw === 'pc98' ? 0x40000 : rom.length;
+    o.push(0x67, 0x66, R[k], n & 255, (n >> 8) & 255, (n >> 16) & 255, ((n >>> 24) & 0x7F) | (second ? 0x80 : 0));
+    for (const v of [whole, 0]) o.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255);
+    for (const b of rom) o.push(b);
+  }
+}
 CS.VGM_HW = HW;
 // the SN76489's pseudo registers (sn76489.js) as the bytes the chip takes: a tone's latch and data, the noise, an
 // attenuation; the GG's stereo has its own command (the second chip: 0x30 / 0x3F)
@@ -73,7 +91,9 @@ const fits = proj => !!HW[CS.hwOf(proj)] || CS.isMulti(proj);
    (as a YM2149) are written; its VRC6, VRC7, MMC5 and N163 have no VGM chip and are left out (CS.vgm.omits). */
 const SLOT = {   // the header's clock for each chip type, and its clock
   nes: [0x84, 1789772], gb: [0x80, 4194304], pce: [0xA4, 3579545], ay: [0x74, 1789772], scc: [0x9C, 1789772], opll: [0x10, 3579545], ym2612: [0x2C, 7670453], sn: [0x0C, 3579545],
+  ym2203: [0x44, 3993600], ym2608: [0x48, 7987200], ym2610: [0x4C, 8000000],
 };
+const OPN_SLOT = { pc88: 'ym2203', pc98: 'ym2608', aes: 'ym2610' }, OPN_CMD = { pc88: 0x55, pc98: 0x56, aes: 0x58 };
 // the VGM chips a unit plays on (the order of its writes), and the chips it has that VGM has none of
 function unitNeeds(u) {
   const C = u.chips || {};
@@ -83,6 +103,7 @@ function unitNeeds(u) {
   if (u.hw === 'msx') return { need: (C.PSG ? ['ay'] : []).concat(C.SCC ? ['scc'] : [], C.OPLL ? ['opll'] : []), none: [] };
   if (u.hw === 'md') return { need: (C.YM2612 ? ['ym2612'] : []).concat(C.SN76489 ? ['sn'] : []), none: [] };
   if (u.hw === 'sms') return { need: (C.SN76489 !== false ? ['sn'] : []).concat(C.OPLL ? ['opll'] : []), none: [] };
+  if (OPN_SLOT[u.hw]) return { need: [OPN_SLOT[u.hw]], none: [] };
   return { need: [], none: [] };
 }
 // a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)
@@ -114,6 +135,10 @@ function unitCmd(hw, a, v, o, idx, st) {
       else if (r === 0x8F) o.push(0xD2, 3 | h, 0, v & 31);
     } else if (k === 5) { if (idx.opll != null && r < 0x40) o.push(idx.opll ? 0xA1 : 0x51, r, v & 255); }
     return;
+  }
+  if (OPN_SLOT[hw]) {   // (a second chip: the command + 0x50, the YM2203's 0x55 → 0xA5)
+    const k = a >> 16, x = idx[OPN_SLOT[hw]]; if (x == null || (k !== 9 && k !== 0xA) || (hw === 'pc88' && k !== 9)) return;
+    o.push(OPN_CMD[hw] + (k - 9) + (x ? 0x50 : 0), a & 255, v & 255); return;
   }
   if (hw === 'md' || hw === 'sms') {
     const k = a >> 16, r = a & 0xFFFF;
@@ -160,7 +185,7 @@ function render(proj, song) {
   const C = CS.compile(proj, song), dmap = CS.dmcLayout(proj.samples);
   // the players: one sequencer (a stack: one for each unit, with its chips' slots)
   const PL = multi ? plan(proj) : null, seqs = [];
-  const mk = (p, Cc) => { const sq = new CS.Sequencer(); sq.setChips(p.chips, p); sq.setSamples(dmap.map); sq.setPcm(CS.pcmOf(proj).length); sq.load(Cc); sq.start(0); return sq; };
+  const mk = (p, Cc) => { const sq = new CS.Sequencer(); sq.setChips(p.chips, p); sq.setSamples(dmap.map); sq.setPcm(CS.pcmOf(proj).length, CS.pcmOf(proj)); sq.load(Cc); sq.start(0); return sq; };
   if (multi) PL.units.forEach((x, k) => seqs.push({ sq: mk(CS.unitProj(proj, x.u), C.units[k]), hw: x.u.hw, idx: x.idx, st: {} }));
   else seqs.push({ sq: mk(proj, C), st: {}, hw: CS.hwOf(proj), idx: { ym2612: 0 } });
   // the MD's DAC: the PCM library as a data block, when a YM2612 plays the DAC
@@ -174,6 +199,9 @@ function render(proj, song) {
     const n = dmap.used + 2, d = [0x67, 0x66, 0xC2, n & 255, (n >> 8) & 255, (n >> 16) & 255, ((n >>> 24) & 0x7F) | (x.idx.nes ? 0x80 : 0), 0x00, 0xC0];
     for (let i = 0; i < dmap.used; i++) d.push(dmap.mem[i]); for (const b of d) o.push(b);
   }
+  // the ADPCM machines' sample memories
+  if (multi) PL.units.forEach(x => { const k = OPN_SLOT[x.u.hw]; if (k && x.idx[k] != null) romBlocks(x.u.hw, proj, o, x.idx[k] === 1); });
+  else romBlocks(CS.hwOf(proj), proj, o, false);
   if (bank && bank.mem.length && seqs.some(q => q.st.bank && !q.idx.ym2612)) {   // the first YM2612's data block (its 0x8n reads it)
     const n = bank.mem.length; o.push(0x67, 0x66, 0x00, n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255); for (const b of bank.mem) o.push(b);
   }

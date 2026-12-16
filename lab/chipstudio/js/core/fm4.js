@@ -159,7 +159,7 @@ class FM4 {
   setOPN(port, r, v) {
     if (r < 0x30) {
       if (port) return;
-      if (r === 0x22) { this.lfoRate = v & 15; if (!(v & 8)) { this.lfoC = 0; this.lfoAm = 0; } }
+      if (r === 0x22) { if (this.type === 'opn') return; this.lfoRate = v & 15; if (!(v & 8)) { this.lfoC = 0; this.lfoAm = 0; } }
       else if (r === 0x28) {
         let c = v & 3; if (c === 3) return; if (v & 4) c += 3; if (c >= this.n) return;
         if (this.type === 'opn' && (v & 4)) return;
@@ -189,7 +189,7 @@ class FM4 {
       case 0xA4: C.hi = v & 0x3F; break;
       case 0xA0: C.fnum = ((C.hi & 7) << 8) | v; C.blk = (C.hi >> 3) & 7; C.kc = opnKc((C.blk << 11) | C.fnum); for (const o of this.opsOf(c)) o.update(C.kc); break;
       case 0xB0: C.fb = (v >> 3) & 7; C.alg = v & 7; break;
-      case 0xB4: C.l = v >> 7 & 1; C.r = v >> 6 & 1; C.ams = (v >> 4) & 3; C.pms = v & 7; break;
+      case 0xB4: if (this.type === 'opn') break; C.l = v >> 7 & 1; C.r = v >> 6 & 1; C.ams = (v >> 4) & 3; C.pms = v & 7; break;
     }
   }
   setOPM(r, v) {
@@ -301,6 +301,7 @@ class FM4 {
       if (m >> c & 1) continue;
       if (C.l) sL += v; if (C.r) sR += v;
     }
+    if (this.ext) { const e = this.ext(); sL += e[0]; sR += e[1]; }   // what the chip mixes in before its DAC (the OPNA's / OPNB's ADPCM)
     return [sL, sR];
   }
   // each output a sample of the chip's rate, put into the output band-limited (Blip.imp: no held-step droop, the images

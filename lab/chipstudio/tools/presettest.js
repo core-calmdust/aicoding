@@ -13,7 +13,9 @@ const CHIP = { vpulse: 'VRC6', saw: 'VRC6', fm: 'VRC7', fds: 'FDS', n163: 'N163'
 const bad = [], seen = new Set(); let n = 0;
 // the MSX's own presets (FM on the OPLL, PSG, SCC, the rhythm section) play there
 const MSX_OF = { fm: 'L1', ay: 'A1', sccwave: 'K1', opllr: 'LR' };
-const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, pr.hw === 'msx' ? MSX_OF[pr.fam] : pr.fam === 'pcewave' && pr.layers.some(x => x.noi) ? 'H6' : CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); if (SN_TOO[pr.fam] && !pr.hw) runs.push([pr, SN_TOO[pr.fam]]); }
+// the OPN family's: the SSG presets on the PC-98's SSG (they play alike on the three), the rhythm on its rhythm section
+const OPN_OF = { ay: 'WS1', opnar: 'WR' };
+const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, Array.isArray(pr.hw) || pr.hw === 'pc98' ? OPN_OF[pr.fam] : pr.hw === 'msx' ? MSX_OF[pr.fam] : pr.fam === 'pcewave' && pr.layers.some(x => x.noi) ? 'H6' : CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); if (SN_TOO[pr.fam] && !pr.hw) runs.push([pr, SN_TOO[pr.fam]]); }
 for (const [pr, id] of runs) {
   const c = CS.CH.find(x => x.id === id), key = pr.fam + ':' + pr.name + (c && c.hw !== 'fc' ? ' (' + c.hw + ')' : '');
   if (!c || c.hw === 'fc') { if (seen.has(key)) bad.push('twice: ' + key); seen.add(key); }
@@ -40,6 +42,8 @@ for (const [pr, id] of runs) {
 const fams = [...new Set(CS.PRESETS.map(p => p.fam))];
 for (const f of Object.keys(CH_OF)) if (!fams.includes(f)) bad.push('no presets for ' + f);
 for (const f of Object.keys(MSX_OF)) if (!CS.presetsFor(f, 'msx').length) bad.push('no MSX presets for ' + f);
+for (const f of Object.keys(OPN_OF)) if (!CS.presetsFor(f, 'pc98').length) bad.push('no PC-98 presets for ' + f);
+if (CS.presetsFor('ay', 'pc88').some(p => p.hw === 'fc' || p.hw === 'msx') || CS.presetsFor('ay', 'fc').some(p => Array.isArray(p.hw))) bad.push('ay: the SSG and the 5B / PSG presets mixed');
 for (const f of ['fm', 'ay']) if (CS.presetsFor(f, 'fc').some(p => p.hw === 'msx') || CS.presetsFor(f, 'msx').some(p => p.hw === 'fc')) bad.push(f + ': a machine is shown the other\'s presets');
 console.log(CS.PRESETS.length + ' presets (' + n + ' runs), ' + fams.length + ' families');
 for (const b of bad) console.log('FAIL ' + b);

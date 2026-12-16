@@ -258,9 +258,23 @@ msx('opllr', 'hat', 'Rhythm Hat', [L({ vol: M([10]) }), L({ from: 112, name: 'Ac
 msx('opllr', 'cymbal', 'Rhythm Cymbal', L({ vol: M([13]) }), 1);
 msx('opllr', 'perc', 'Rhythm Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 3);
 
+/* ---------- the OPN family's SSG (the same tone, noise and envelope again; one list for the three machines) ---------- */
+const OPN = ['pc88', 'pc98', 'aes'];
+for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'SSG '), p: p.p, layers: CS.clone(p.layers), hw: OPN });
+
+/* ---------- the OPNA's rhythm section (PC-98): the row is the drum (BD SD TOP HH TOM RIM, CS.RHY6), the instrument its level ---------- */
+const opna = (cat, name, layers, p) => { add('opnar', cat, name, layers, p); P[P.length - 1].hw = 'pc98'; };
+opna('kick', 'OPNA Kick', L({ vol: M([15]) }), 5);
+opna('snare', 'OPNA Snare', L({ vol: M([14]) }), 4);
+opna('perc', 'OPNA Rim', L({ vol: M([13]) }), 3);
+opna('tom', 'OPNA Tom', L({ vol: M([14]) }), 2);
+opna('cymbal', 'OPNA Top', L({ vol: M([12]) }), 1);
+opna('hat', 'OPNA Hat', [L({ vol: M([10]) }), L({ from: 112, name: 'Accent', vol: M([13]) })], 0);
+opna('perc', 'OPNA Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 4);
+
 CS.PRESETS = P;
-// the presets a project of the machine `hw` can use for a family
-CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || H.includes(p.hw))); };   // hw: one, or a stack's list
+// the presets a project of the machine `hw` can use for a family (a preset's hw: one machine, or a list of them)
+CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || [].concat(p.hw).some(x => H.includes(x)))); };   // hw: one, or a stack's list
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
 // a preset made an instrument of the project (a copy, with a colour of the list)
 CS.presetInst = (proj, pr) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: CS.clone(pr.layers) });

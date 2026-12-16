@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -104,7 +104,7 @@ class App {
   }
   fmtTime(f) { if (f < 0) return '-' + this.fmtTime(-f); const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
   fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
-  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = CS.smpOf(this.P, this.chan())[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (k === 'opllr') return CS.rhyName(p); return CS.noteName(p); }
+  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = CS.smpOf(this.P, this.chan())[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (CS.isDrumK(k)) return CS.drumName(k, p); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
     this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = this.velLayer(0); this.S.pos = 0;
@@ -369,7 +369,7 @@ class App {
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
   quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
-  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'opllr' ? 4 : this.chan().kind === 'dpcm' ? CS.smpOf(this.P, this.chan()).length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
+  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : CS.isDrumK(this.chan().kind) ? CS.drumN(this.chan().kind) - 1 : this.chan().kind === 'dpcm' ? CS.smpOf(this.P, this.chan()).length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
   /* ---------- the sound ---------- */
@@ -565,7 +565,7 @@ class App {
   audition(I, p, ms) { this.tryInst = I; this.preview(p, true, this.S.vel); this.tryInst = null; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
   auditionLayer(ii, li) {
     const I = this.P.insts[ii]; const L = I.layers[li], b = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, v = Math.round((L.from + b) / 2);
-    const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'opllr' ? 4 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
+    const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'opllr' ? 4 : k === 'opnar' ? 5 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
     const keep = this.S.inst; this.S.inst = ii; this.preview(p, true, v); this.S.inst = keep;
     clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), 600);
   }
@@ -941,9 +941,9 @@ class App {
     else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') {
       const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : kind === 'sccwave' ? 255 : 15;
       for (let x = 0; x < W; x++) out[x] = ((w[Math.floor(ph(x) * w.length) % w.length] / mx) * 2 - 1) * lvl;
-    } else if (kind === 'opllr') {
+    } else if (CS.isDrumK(kind)) {
       // the drums that sound: the kick and toms a low swell, the snare, hats and cymbal a noise on top
-      const d = s[1] | 0; if (!d) return null; let r = seed || 1, v = 0; const low = (d & 0x14) ? 1 : 0, hi = (d & 0x0B) ? 1 : 0, hold = Math.max(1, Math.round(W / 90));
+      const d = s[1] | 0; if (!d) return null; let r = seed || 1, v = 0; const low = (d & (kind === 'opnar' ? 0x24 : 0x14)) ? 1 : 0, hi = (d & (kind === 'opnar' ? 0x1B : 0x0B)) ? 1 : 0, hold = Math.max(1, Math.round(W / 90));
       for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 8) / 8388608 - 1; } out[x] = (low * Math.sin(x / W * 2 * Math.PI * 3) * 0.75 + hi * v * (low ? 0.45 : 1)) * lvl; }
     } else if (kind === 'noise') {
       // the period index (0 low … 15 high) sets how long each random level holds
@@ -1408,14 +1408,14 @@ class App {
     const body = h('div', 'hwpick'); let pick = CS.hwOf(this.P);
     const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     // a stack's units: how many of each hardware (0 … CS.MAX_COPY); this project's own when it is a stack
-    const cnt = { fc: 0, gb: 0, pce: 0, msx: 0, md: 0, sms: 0 }; for (const u of CS.unitsOf(this.P) || [{ hw: 'fc' }, { hw: 'gb' }]) cnt[u.hw]++;
+    const cnt = {}; for (const k of CS.HW_LIST) cnt[k] = 0; for (const u of CS.unitsOf(this.P) || [{ hw: 'fc' }, { hw: 'gb' }]) cnt[u.hw]++;
     const stackUnits = () => { const U = []; for (const k of CS.HW_LIST) for (let i = 1; i <= cnt[k]; i++) U.push({ hw: k, copy: i, chips: CS.unitChips(k) }); return U; };
     const isBase = (k, c) => (CS.HW[k].base || [CS.HW[k].chips[0]]).includes(c.chip) && !(c.chip === 'YM2612' && c.kind === 'dpcm');   // the DAC takes FM6's place
     const baseN = k => CS.CH.filter(c => c.hw === k && isBase(k, c)).length;
     let multiNum = null;
     const cards = CS.HW_PICK.map(k => {
       const H = CS.HW[k], multi = !!H.multi, base = multi ? null : H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '') + (multi ? ' multi' : '')); b.type = 'button';
-      const nBase = multi ? 0 : baseN(k), nExp = multi ? 0 : CS.CH.filter(c => c.hw === k && !isBase(k, c) && c.kind !== 'opllr' && !(c.chip === 'YM2612' && c.kind === 'dpcm')).length;   // the most voices at once (the OPLL's drums take three of its nine)
+      const nBase = multi ? 0 : baseN(k), nExp = multi ? 0 : CS.CH.filter(c => c.hw === k && !isBase(k, c) && !CS.isDrumK(c.kind) && !(c.chip === 'YM2612' && c.kind === 'dpcm')).length;   // the most voices at once (the OPLL's drums take three of its nine)
       b.style.setProperty('--c', multi ? '#5ee0c0' : CHIP_COL[base]); b.title = T('hwDesc')[k];
       const art = h('div', 'hwa', CS.hwArt(k)); art.append(h('i', 'ok', tick));
       const st = H.stereo ? '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg>STEREO' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>MONO';

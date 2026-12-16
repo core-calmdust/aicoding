@@ -43,7 +43,7 @@ class Midi {
     else if (st === 0xE0 && this.app.autoRec) this.app.autoRec.bend((d[2] << 7) | d[1]);
   }
   // the pitch a key plays on this channel: noise rows are 0-15, DPCM rows the samples
-  pitch(k) { const kind = this.app.chan().kind; if (kind === 'opllr') return CS.gmRhy(k); if (kind === 'noise') return Math.max(0, Math.min(15, k - 48)); if (kind === 'dpcm') return Math.max(0, Math.min(CS.smpOf(this.app.P, this.app.chan()).length - 1, k - 36)); return k; }
+  pitch(k) { const kind = this.app.chan().kind; if (CS.isDrumK(kind)) return CS.gmDrum(kind, k); if (kind === 'noise') return Math.max(0, Math.min(15, k - 48)); if (kind === 'dpcm') return Math.max(0, Math.min(CS.smpOf(this.app.P, this.app.chan()).length - 1, k - 36)); return k; }
   noteOn(k, vel) {
     const A = this.app; A.ensureAudio();
     // a MIDI key is not a gesture: before the first click or key on the page the browser keeps the sound off

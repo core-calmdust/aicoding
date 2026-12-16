@@ -18,6 +18,7 @@ class Samples {
   constructor(app, el) { this.app = app; this.el = el; this.sel = 0; }
   proj() { return this.app.proj(); }
   pcm() { return CS.isPcmCh(this.app.chan()); }
+  adpcm() { const c = this.app.chan(); return !!(c && c.pcm); }   // (the OPN family's ADPCM: 4-bit, each note its level)
   list() { return CS.smpOf(this.proj(), this.app.chan()); }
   render() {
     if (this.pcm()) return this.renderPcm();
@@ -103,7 +104,7 @@ class Samples {
     const B = this.el, P = this.proj(), S = P.pcm || (P.pcm = []); B.innerHTML = '';
     if (this.sel >= S.length) this.sel = Math.max(0, S.length - 1);
     const hd = h('div', 'bh'); hd.append(h('b', '', T('pcmLib')));
-    const q = h('i', 'hq', '?'); q.title = T('pcmLibH'); hd.append(q);
+    const q = h('i', 'hq', '?'); q.title = T(this.adpcm() ? 'pcmLibAH' : 'pcmLibH'); hd.append(q);
     const ib = (ico, title, fn, dis) => { const b = h('button', 'ib', ICON[ico]); b.title = title; b.onclick = fn; b.disabled = !!dis; return b; };
     hd.append(h('span', 'sp'), ib('kit', T('pcmKitAdd'), () => this.addKit()), ib('add', T('smpImport'), () => this.pickFile()), ib('up', T('smpUp'), () => this.move(-1), this.sel <= 0), ib('dn', T('smpDn'), () => this.move(1), this.sel >= S.length - 1), ib('del', T('smpDel'), () => this.remove(), !S.length));
     B.append(hd);
@@ -131,7 +132,7 @@ class Samples {
     row(T('smpRate'), rs, T(e.kit ? 'pcmRateKitH' : 'pcmRateH'));
     const gw = h('span', 'pair'), gn = h('input'), gl = h('b', 'gv', Math.round((e.g != null ? e.g : 1) * 100) + '%'); gn.type = 'range'; gn.min = 10; gn.max = 200; gn.value = Math.round((e.g != null ? e.g : 1) * 100);
     gn.oninput = () => { gl.textContent = gn.value + '%'; }; gn.onchange = () => this.edit(() => { const v = +gn.value / 100; if (v === 1) delete e.g; else e.g = v; });
-    gw.append(gn, gl); row(T('smpGain'), gw, T('pcmGainH'));
+    gw.append(gn, gl); row(T('smpGain'), gw, T(this.adpcm() ? 'pcmGainAH' : 'pcmGainH'));
     const lp = h('label', 'ck'); const li = h('input'); li.type = 'checkbox'; li.checked = e.loop != null && e.loop >= 0; lp.append(li, h('span', '', T('smpLoop'))); li.onchange = () => this.edit(() => { e.loop = li.checked ? 0 : -1; });
     ed.append(lp);
     const cv = h('canvas', 'swave'); ed.append(cv);

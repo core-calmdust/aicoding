@@ -22,7 +22,9 @@ const DAC = [0, 0.00999465934234, 0.0144502937362, 0.0210574502174, 0.0307011520
 const DAC_AVG = DAC.reduce((a, b) => a + b) / 16;
 const K_PSG = 95.88 / (8128 / 15 + 100);   // a channel at full volume ≈ a full 2A03 square
 class AYPSG {
-  constructor(bus) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(3); this.reset(); }
+  // clock: the chip's (the MSX's 1.79 MHz unless given: the OPN family's SSG runs at its own); the counters step every
+  // 8 of its cycles, `st` of the caller's units (CS.CPU)
+  constructor(bus, clock) { this.bus = bus; this.mute = 0; this.lv = new Float32Array(3); this.st = clock ? 8 * CS.CPU / clock : 8; this.reset(); }
   reset() {
     this.reg = new Uint8Array(16); this.reg[7] = 0xBF; this.tc = [0, 0, 0]; this.tb = [0, 0, 0];
     this.nc = 0; this.nh = false; this.lfsr = 1; this.nb = 0; this.ec = 0; this.eh = false; this.es = 0; this.ehold = false;
@@ -51,12 +53,12 @@ class AYPSG {
   emit(t) {
     let o = 0; const m = this.mute;
     for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += this.dc ? L - this.mean(k) : L; }
-    o *= K_PSG * this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    o *= K_PSG * this.g * this.kk; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the counters move every 8 cycles: tone half-period 8 × P, noise 16 × P, an envelope step 16 × P
   run(tEnd) {
     while (this.next < tEnd) {
-      const t = this.next; this.next += 8; let ch = false;
+      const t = this.next; this.next += this.st; let ch = false;
       for (let k = 0; k < 3; k++) if (++this.tc[k] >= this.per(k)) { this.tc[k] = 0; this.tb[k] ^= 1; ch = true; }
       this.nh = !this.nh;
       if (this.nh) {
@@ -78,7 +80,7 @@ class AYPSG {
   }
   end(len) { this.run(len); this.next -= len; }
 }
-AYPSG.prototype.g = 1;
+AYPSG.prototype.g = 1; AYPSG.prototype.kk = 1;   // kk: the machine's balance (the bus gain g is the mixer's)
 CS.AYPSG = AYPSG;
 
 /* ---------------- SCC (K051649) ---------------- */

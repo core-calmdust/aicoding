@@ -8,7 +8,7 @@
 'use strict';
 const CS = G.CS || (G.CS = {});
 const SR = 48000, SR_S = 16000, WIN = 0.026;   // the mix's rate; the scopes' rate and window (seconds)
-const DRUM = { noise: 1, dpcm: 1, opllr: 1 };
+const DRUM = { noise: 1, dpcm: 1, opllr: 1, opnar: 1 };
 const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -48,7 +48,7 @@ async function sound(proj, song, stage, onp, stop) {
 
 /* ---------- helpers side by side (js/ui/vworker.js): the sound's parts and the frames, a few at a time ---------- */
 // what a helper loads: the core, the WAV finish and this file, each at the version the page loaded
-const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'engine', 'dmc', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js']);
+const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'engine', 'dmc', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js']);
 const WMAX = 8;
 function scriptSrc(path) { const d = G.document; if (!d) return null; for (const s of d.scripts) if (s.src && new URL(s.src).pathname.endsWith('/' + path)) return s.src; return null; }
 // the page's @font-face rules for the families the video uses, with their files as full addresses (a helper has its
@@ -156,6 +156,7 @@ class Scene {
     for (const I of this.P.insts || []) if (I) a.push(I.name);
     for (const x of this.P.samples || []) if (x) a.push(x.name);
     for (let r = 0; r < (CS.RHY || []).length; r++) a.push(CS.rhyName(r));
+    for (let r = 0; r < (CS.RHY6 || []).length; r++) a.push(CS.drumName('opnar', r));
     return a.filter(Boolean).join(' ');
   }
   prep(c) { const notes = this.S.tracks[c.id].notes.slice().sort((a, b) => a.t - b.t); let md = 0; for (const n of notes) md = Math.max(md, n.d); return { c, notes, md, col: this.col[c.id] }; }
@@ -313,7 +314,7 @@ class Scene {
       const cw = g.measureText(c.short).width;
       g.fillStyle = this.opt.chipColor(c.chip); g.fillRect(x + 12 * k, y + 31 * k, cw, 2 * k);
       if (nt && live) {
-        const I = this.P.insts[nt.i], nm = DRUM[c.kind] ? (c.kind === 'dpcm' ? (CS.smpOf(this.P, c)[nt.p] || {}).name || '' : c.kind === 'opllr' ? CS.rhyName(nt.p) : '') : NOTE[nt.p % 12] + (Math.floor(nt.p / 12) - 1);
+        const I = this.P.insts[nt.i], nm = DRUM[c.kind] ? (c.kind === 'dpcm' ? (CS.smpOf(this.P, c)[nt.p] || {}).name || '' : CS.isDrumK(c.kind) ? CS.drumName(c.kind, nt.p) : '') : NOTE[nt.p % 12] + (Math.floor(nt.p / 12) - 1);
         g.font = `600 ${14 * k}px ${MO}`; g.fillStyle = '#e6ebf2'; g.textAlign = 'right'; g.fillText(nm, x + tw - 12 * k, y + 11 * k);
         const iw = g.measureText(nm).width;
         if (I && c.kind !== 'dpcm') { g.font = `500 ${14 * k}px ${UI}`; g.fillStyle = '#8b97a8'; g.fillText(I.name, x + tw - 18 * k - iw, y + 11 * k, Math.max(0, tw - cw - iw - 44 * k)); }

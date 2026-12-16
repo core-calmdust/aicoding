@@ -215,7 +215,7 @@ class Panel {
     if (kind === 'dpcm') return;
     // the voice: what this channel kind has; the chord arpeggio shares its module as a second row
     const vm = this.voiceModule(B, kind, L);
-    if (kind !== 'noise' && kind !== 'opllr') {
+    if (kind !== 'noise' && !CS.isDrumK(kind)) {
       const r = h('div', 'krow arp'); r.append(h('span', 'rl', T('chordArp')));
       r.append(this.knob({ cls: 'h', label: T('chordSpd'), title: T('chordSpd') + ' (' + T('frames') + ')', min: 1, max: 8, val: L.cspd || 1, def: 1, fmt: v => v + 'f', set: v => { L.cspd = v; } }));
       const dirs = [[0, 'M5 18L9 13L13 9L17 5', 'up'], [1, 'M5 5L9 9L13 13L17 18', 'down'], [2, 'M3 18L8 11L12 5L16 11L21 18', 'updown'], [3, 'M3 5L8 12L12 18L16 12L21 5', 'downup']];
@@ -225,7 +225,7 @@ class Panel {
     }
     // macros: tabs (each with its macro in miniature) and one display; length and clear sit in the header
     // the OPLL's drums have a volume only (their pitch and tone are fixed in the chip)
-    const keys = MACROS.filter(([key]) => kind === 'opllr' ? key === 'vol' : !(key === 'duty' && (kind === 'tri' || kind === 'saw' || kind === 'sn')));   // (the SN76489's squares have no width)
+    const keys = MACROS.filter(([key]) => CS.isDrumK(kind) ? key === 'vol' : !(key === 'duty' && (kind === 'tri' || kind === 'saw' || kind === 'sn')));   // (the SN76489's squares have no width)
     if (!keys.find(k => k[0] === this.S.mac)) this.S.mac = 'vol';
     const key = this.S.mac, m = L[key];
     const len = h('span', 'len'); len.textContent = m ? m.v.length : '—'; len.title = T('steps');
@@ -381,18 +381,18 @@ class Panel {
     if (kind === 'fm') return this.fmModule(B, L);
     if (kind === 'fm4') return this.fm4Module(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
-    if (kind === 'opllr') {   // the drums as pads: a click plays that drum with this instrument
-      const m = this.mod(B, CS.famName('opllr'), null, T('rhyH')), r = h('div', 'rhy');
-      const icon = ['M4 9h16M7 9l5 9 5-9', 'M3 10c3-3 15-3 18 0M12 10v9', 'M5 8h14v8H5zM5 8c0 2 14 2 14 0', 'M5 9h14v7H5zM5 12h14', 'M12 4a8 8 0 1 0 0.01 0M12 8a4 4 0 1 0 0.01 0'];
-      for (let k = 4; k >= 0; k--) {
-        const b = h('button', 'pad', `<svg viewBox="0 0 24 24"><path d="${icon[k]}"/></svg><b>${CS.RHY[k]}</b><small>${CS.rhyName(k)}</small>`); b.title = CS.rhyName(k);
+    if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
+      const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
+      const ic = { HH: 'M4 9h16M7 9l5 9 5-9', CYM: 'M3 10c3-3 15-3 18 0M12 10v9', TOP: 'M3 10c3-3 15-3 18 0M12 10v9', TOM: 'M5 8h14v8H5zM5 8c0 2 14 2 14 0', SD: 'M5 9h14v7H5zM5 12h14', RIM: 'M5 9h14v7H5zM4 9l16-4', BD: 'M12 4a8 8 0 1 0 0.01 0M12 8a4 4 0 1 0 0.01 0' }, keys = CS.drumKeys(kind);
+      for (let k = keys.length - 1; k >= 0; k--) {
+        const b = h('button', 'pad', `<svg viewBox="0 0 24 24"><path d="${ic[keys[k]]}"/></svg><b>${keys[k]}</b><small>${CS.drumName(kind, k)}</small>`); b.title = CS.drumName(kind, k);
         b.onpointerdown = () => { this.app.preview(k, true, this.app.S.vel); clearTimeout(this.app.audT); this.app.audT = setTimeout(() => this.app.preview(null), 400); };
         r.append(b);
       }
       m.append(r); return m;
     }
     if (kind === 'ay') {
-      const aym = CS.hwFor(this.proj(), 'ay', this.app.chan()) === 'msx', m = this.mod(B, aym ? 'PSG' : '5B', null, T(aym ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
+      const hf = CS.hwFor(this.proj(), 'ay', this.app.chan()), ssg = /^(pc88|pc98|aes)$/.test(hf), aym = hf === 'msx' || ssg, m = this.mod(B, ssg ? 'SSG' : aym ? 'PSG' : '5B', null, T(aym ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
       r.append(this.led('TONE', mode & 1, v => bit(1, v), T('ayTone')), this.led('NOISE', mode & 2, v => bit(2, v), T('ayNoise')), this.led('ENV', mode & 4, v => bit(4, v), T('ayEnv')));
       r.append(this.knob({ cls: 'h', label: 'N', title: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));

@@ -100,6 +100,50 @@ const ART = {
     <rect x="76" y="97" width="44" height="12" rx="3" fill="#2a2d33"/>
     <path d="M81 101h2.5v-2.5h2.5v2.5h2.5v2.5h-2.5v2.5h-2.5v-2.5h-2.5z" fill="#454a54"/>
     <circle cx="106" cy="103" r="2.3" fill="currentColor"/><circle cx="113" cy="103" r="2.3" fill="currentColor"/>`),
+  // a desktop computer: a monitor with the wave on its screen over a low box with two floppy drives, its keyboard in front
+  pc88: S(`
+    <rect x="44" y="12" width="76" height="56" rx="6" fill="#d8d4c8"/><rect x="44" y="60" width="76" height="8" rx="3" fill="#c4bfb2"/>
+    <rect x="51" y="18" width="62" height="40" rx="4" fill="#1d2530"/><rect x="51" y="18" width="62" height="40" rx="4" fill="currentColor" opacity=".12"/>
+    <polyline points="56,46 62,46 62,32 70,32 70,46 76,46 76,32 84,32 84,46 90,46 90,32 98,32 98,46 104,46 104,32 109,32" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="70" y="68" width="24" height="5" fill="#b3ad9f"/>
+    <rect x="18" y="72" width="128" height="20" rx="3" fill="#e2ded3"/><rect x="18" y="86" width="128" height="6" rx="2" fill="#c9c4b7"/>
+    <g fill="#3a3f48"><rect x="26" y="77" width="44" height="5" rx="1"/><rect x="94" y="77" width="44" height="5" rx="1"/></g>
+    <rect x="44" y="79" width="8" height="1.6" fill="currentColor"/><rect x="112" y="79" width="8" height="1.6" fill="currentColor" opacity=".5"/>
+    <circle cx="80" cy="80" r="2.2" fill="currentColor"/>
+    <path d="M24 96 L34 92 H158 L170 96 V106 H24Z" fill="#d1ccc0"/>
+    <g fill="#a49e90"><rect x="38" y="95" width="114" height="2.4" rx="1"/><rect x="36" y="99" width="118" height="2.4" rx="1"/><rect x="60" y="103" width="70" height="2" rx="1"/></g>
+    <rect x="152" y="40" width="34" height="52" rx="3" fill="#d8d4c8"/><rect x="156" y="46" width="26" height="4" rx="1" fill="#3a3f48"/><rect x="156" y="54" width="26" height="4" rx="1" fill="#3a3f48"/>
+    <g fill="currentColor"><circle cx="160" cy="70" r="3"/><circle cx="170" cy="70" r="3" opacity=".6"/><circle cx="180" cy="70" r="3" opacity=".35"/></g>
+    <g fill="#a49e90"><rect x="158" y="80" width="22" height="2" rx="1"/><rect x="158" y="84" width="22" height="2" rx="1"/></g>`),
+  // a desktop box with its sound board (an FM chip and its jacks) lifted out above it
+  pc98: S(`
+    <rect x="16" y="62" width="132" height="38" rx="4" fill="#dcd9d0"/><rect x="16" y="90" width="132" height="10" rx="4" fill="#c7c3b8"/>
+    <g fill="#3a3f48"><rect x="82" y="68" width="56" height="6" rx="1.5"/><rect x="82" y="78" width="56" height="6" rx="1.5"/></g>
+    <rect x="104" y="70" width="12" height="2" fill="currentColor"/><rect x="104" y="80" width="12" height="2" fill="currentColor" opacity=".5"/>
+    <g fill="#b0ab9e"><rect x="24" y="70" width="48" height="2"/><rect x="24" y="75" width="48" height="2"/><rect x="24" y="80" width="48" height="2"/></g>
+    <circle cx="28" cy="92" r="2.2" fill="currentColor"/>
+    <path d="M34 54 L40 16 H150 L144 54Z" fill="#245a3e"/><path d="M40 16 H150 L149 22 H39Z" fill="#2f7350"/>
+    <g fill="#c9a640"><rect x="46" y="50" width="4" height="8"/><rect x="54" y="50" width="4" height="8"/><rect x="62" y="50" width="4" height="8"/><rect x="70" y="50" width="4" height="8"/><rect x="78" y="50" width="4" height="8"/><rect x="86" y="50" width="4" height="8"/><rect x="94" y="50" width="4" height="8"/><rect x="102" y="50" width="4" height="8"/><rect x="110" y="50" width="4" height="8"/><rect x="118" y="50" width="4" height="8"/></g>
+    <rect x="58" y="24" width="40" height="20" rx="2" fill="#1b1e24"/><g fill="#9aa1ab"><rect x="61" y="21" width="2" height="3"/><rect x="67" y="21" width="2" height="3"/><rect x="73" y="21" width="2" height="3"/><rect x="79" y="21" width="2" height="3"/><rect x="85" y="21" width="2" height="3"/><rect x="91" y="21" width="2" height="3"/><rect x="61" y="44" width="2" height="3"/><rect x="67" y="44" width="2" height="3"/><rect x="73" y="44" width="2" height="3"/><rect x="79" y="44" width="2" height="3"/><rect x="85" y="44" width="2" height="3"/><rect x="91" y="44" width="2" height="3"/></g>
+    <path d="M62 38 Q68 26 74 34 T86 32 T94 30" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="106" y="28" width="12" height="9" rx="1.5" fill="#1b1e24"/><rect x="124" y="28" width="14" height="14" rx="1.5" fill="#d0d4da"/>
+    <rect x="144" y="18" width="8" height="38" rx="1" fill="#b8bdc5"/><circle cx="148" cy="28" r="2.4" fill="#22262d"/><circle cx="148" cy="38" r="2.4" fill="#22262d"/><circle cx="148" cy="48" r="2.4" fill="currentColor"/>
+    <path d="M148 56 C160 66 172 66 180 60" stroke="currentColor" stroke-width="2.2" fill="none"/>
+    <rect x="170" y="44" width="22" height="34" rx="4" fill="#2a2f37"/><circle cx="181" cy="56" r="6" fill="#1b1e24"/><circle cx="181" cy="56" r="2.4" fill="currentColor"/><circle cx="181" cy="70" r="3.4" fill="#1b1e24"/>`),
+  // a large console with a tall cartridge in its top, a stick and four buttons
+  aes: S(`
+    <rect x="18" y="56" width="118" height="46" rx="5" fill="#1f2228"/><rect x="18" y="90" width="118" height="12" rx="5" fill="#15171c"/>
+    <path d="M18 66 H136" stroke="currentColor" stroke-width="2.4"/>
+    <rect x="44" y="52" width="66" height="8" rx="2" fill="#121418"/>
+    <rect x="48" y="10" width="58" height="46" rx="3" fill="#2c3038"/><rect x="48" y="10" width="58" height="6" rx="2" fill="#3c414b"/>
+    <rect x="54" y="20" width="46" height="28" rx="2" fill="currentColor"/>
+    <path d="M58 40 L66 26 L74 40 L82 26 L90 40 L96 30" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>
+    <g fill="#3a3f48"><rect x="26" y="74" width="16" height="4" rx="2"/><rect x="26" y="81" width="16" height="4" rx="2"/></g>
+    <circle cx="122" cy="78" r="4" fill="currentColor"/><rect x="88" y="76" width="22" height="5" rx="2.5" fill="#3a3f48"/>
+    <path d="M136 84 C146 84 146 94 152 94" stroke="#1f2228" stroke-width="2.4" fill="none"/>
+    <rect x="146" y="82" width="50" height="24" rx="5" fill="#2a2e35"/><rect x="146" y="96" width="50" height="10" rx="5" fill="#1f2228"/>
+    <rect x="157" y="72" width="3" height="16" rx="1.5" fill="#8e95a0"/><circle cx="158.5" cy="71" r="5" fill="#d9483b"/>
+    <g><circle cx="172" cy="91" r="3" fill="#e0c24a"/><circle cx="179" cy="88" r="3" fill="#4ab0e0"/><circle cx="186" cy="88" r="3" fill="#6ad16a"/><circle cx="191" cy="92" r="3" fill="currentColor"/></g>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -123,6 +167,10 @@ const WAVE = {
   msx: { f: x => 0.72 * Math.sin(2 * Math.PI * x) + 0.28 * Math.sin(6 * Math.PI * x), q: 0, steps: 32 },
   md: { f: x => Math.sin(2 * Math.PI * x + 1.1 * Math.sin(2 * Math.PI * x)), q: 512, steps: 64 },
   sms: { f: x => (x < 0.5 ? 1 : -1) * (0.55 + 0.45 * Math.cos(Math.PI * x * 2) ** 2), q: 16, steps: 32 },
+  // the OPN family: an FM tone with its feedback edge (PC-88), a brighter two-operator stack (PC-98), a sample's stepped burst (AES)
+  pc88: { f: x => Math.sin(2 * Math.PI * x + 0.9 * Math.sin(2 * Math.PI * x + 0.6 * Math.sin(2 * Math.PI * x))), q: 0, steps: 64 },
+  pc98: { f: x => Math.sin(2 * Math.PI * x + 1.6 * Math.sin(4 * Math.PI * x)) * 0.9, q: 0, steps: 64 },
+  aes: { f: x => Math.exp(-2.2 * x) * Math.sin(2 * Math.PI * 3 * x) * 1.1, q: 16, steps: 48 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -140,8 +188,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', fm4: 'fm', sn: 'sq' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

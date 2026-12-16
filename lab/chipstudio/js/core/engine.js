@@ -55,6 +55,20 @@ for (let i = 0; i < 3; i++) CH.push({ id: 'T' + (i + 1), chip: 'SN76489', kind: 
 CH.push({ id: 'TN', chip: 'SN76489', kind: 'noise', hw: 'sms', idx: 3, short: 'NOI', label: 'PSG Noise' });
 for (let i = 0; i < 9; i++) CH.push({ id: 'U' + (i + 1), chip: 'OPLL', kind: 'fm', hw: 'sms', idx: i, short: 'FM' + (i + 1), label: 'OPLL FM' });
 CH.push({ id: 'UR', chip: 'OPLL', kind: 'opllr', hw: 'sms', idx: 9, short: 'RHY' });
+// the OPN family (opn.js). The SSG (ssg) is the AY's three channels inside the chip, at the chip's port 0 registers 00-0F.
+// PC-88: the YM2203's three FM channels and the SSG
+for (let i = 0; i < 3; i++) CH.push({ id: 'O' + (i + 1), chip: 'YM2203', kind: 'fm4', hw: 'pc88', idx: i, short: 'FM' + (i + 1) });
+for (let i = 0; i < 3; i++) CH.push({ id: 'OS' + (i + 1), chip: 'YM2203', kind: 'ay', hw: 'pc88', idx: i, ssg: true, short: 'SSG' + (i + 1), label: 'SSG' });
+// PC-98: the YM2608's six FM channels, the SSG, the rhythm section (one channel, a row per drum) and the ADPCM-B
+for (let i = 0; i < 6; i++) CH.push({ id: 'W' + (i + 1), chip: 'YM2608', kind: 'fm4', hw: 'pc98', idx: i, short: 'FM' + (i + 1) });
+for (let i = 0; i < 3; i++) CH.push({ id: 'WS' + (i + 1), chip: 'YM2608', kind: 'ay', hw: 'pc98', idx: i, ssg: true, short: 'SSG' + (i + 1), label: 'SSG' });
+CH.push({ id: 'WR', chip: 'YM2608', kind: 'opnar', hw: 'pc98', idx: 9, short: 'RHY' });
+CH.push({ id: 'WB', chip: 'YM2608', kind: 'dpcm', hw: 'pc98', idx: 10, pcm: 'b', lvl: true, short: 'ADPCM', label: 'ADPCM-B' });
+// AES: the YM2610's four FM channels (the chip's 2, 3, 5, 6: idx is the chip's channel), the SSG, six ADPCM-A and the ADPCM-B
+[1, 2, 4, 5].forEach((ci, i) => CH.push({ id: 'Z' + (i + 1), chip: 'YM2610', kind: 'fm4', hw: 'aes', idx: ci, short: 'FM' + (i + 1) }));
+for (let i = 0; i < 3; i++) CH.push({ id: 'ZS' + (i + 1), chip: 'YM2610', kind: 'ay', hw: 'aes', idx: i, ssg: true, short: 'SSG' + (i + 1), label: 'SSG' });
+for (let i = 0; i < 6; i++) CH.push({ id: 'ZA' + (i + 1), chip: 'YM2610', kind: 'dpcm', hw: 'aes', idx: 10 + i, pcm: 'a', pj: i, lvl: true, short: 'PCM' + (i + 1), label: 'ADPCM-A' });
+CH.push({ id: 'ZB', chip: 'YM2610', kind: 'dpcm', hw: 'aes', idx: 16, pcm: 'b', lvl: true, short: 'ADPCM', label: 'ADPCM-B' });
 CS.CH = CH;
 /* A stacked project (hw 'multi', proj.units) may hold the same hardware twice: the second copy's channels are these,
    named <id>_2 (G1_2 …) with a ² on their short name. CS.CH keeps the one copy every single-hardware project uses. */
@@ -67,7 +81,19 @@ CS.kindLabel = c => c.label || CS.KIND[c.kind].label;
 // the rhythm section's drums, top row first: each one's key bit in register $0E is 1 << row
 CS.RHY = ['HH', 'CYM', 'TOM', 'SD', 'BD'];
 // channels whose rows are named, not keyed (the piano roll draws a lane per row): noise periods, DPCM samples, the OPLL's drums
-CS.ROWK = { noise: 1, dpcm: 1, opllr: 1 };
+CS.ROWK = { noise: 1, dpcm: 1, opllr: 1, opnar: 1 };
+// the OPNA's rhythm section, top row first (opn.js; its key bit in register $10: CS.RHY6_BIT[row])
+CS.RHY6 = ['HH', 'TOP', 'TOM', 'RIM', 'SD', 'BD'];
+CS.RHY6_BIT = [3, 2, 4, 5, 1, 0];
+// a drum channel's rows: how many, and each one's name
+CS.isDrumK = k => k === 'opllr' || k === 'opnar';
+CS.drumN = k => (k === 'opnar' ? 6 : 5);
+CS.drumKeys = k => (k === 'opnar' ? CS.RHY6 : CS.RHY);
+CS.drumName = (k, r) => { const key = CS.drumKeys(k)[r], T = typeof G !== 'undefined' && G.T, n = T ? T('rhy') : null; return (n && typeof n === 'object' && n[key]) || key || '#' + r; };
+// a General MIDI drum key → a drum row of the channel's kind; and back
+CS.gmDrum = (k, key) => (k === 'opnar' ? CS.gmRhy6(key) : CS.gmRhy(key));
+CS.gmRhy6 = k => k === 35 || k === 36 ? 5 : k === 38 || k === 40 ? 4 : k === 37 || k === 39 ? 3 : k === 42 || k === 44 || k === 46 ? 0 : k === 49 || k === 51 || k === 52 || k === 55 || k === 57 || k === 53 || k === 59 ? 1 : k >= 41 && k <= 50 ? 2 : [5, 3, 4, 3, 4, 2, 0, 2, 0, 2, 0, 1][((k % 12) + 12) % 12];
+CS.drumGM = (k, r) => (k === 'opnar' ? [42, 49, 45, 37, 38, 36] : [42, 49, 45, 38, 36])[r] || 42;
 // a General MIDI drum key → the OPLL drum row it is nearest to (a MIDI keyboard or file playing the rhythm part)
 CS.gmRhy = k => k === 35 || k === 36 ? 4 : k >= 37 && k <= 40 ? 3 : k === 42 || k === 44 || k === 51 || k === 53 || k === 59 ? 0 : k === 46 || k === 49 || k === 52 || k === 55 || k === 57 ? 1 : k >= 41 && k <= 50 ? 2 : [4, 1, 3, 1, 2, 2, 0, 2, 0, 2, 0, 1][((k % 12) + 12) % 12];
 CS.rhyName = r => { const T = typeof G !== 'undefined' && G.T, n = T ? T('rhy') : null; return (n && typeof n === 'object' && n[CS.RHY[r]]) || CS.RHY[r] || '#' + r; };
@@ -86,12 +112,18 @@ CS.HW = {
   // the SMS / GG: the PSG, and the FM unit (chips.OPLL as the MSX's); the pan is the GG's (left, both, right)
   sms: { chips: ['SN76489', 'OPLL'], stereo: true, pan: 'lcr', stages: ['sms', 'gg', 'flat'],
     midi: { order: ['U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7', 'U8', 'U9', 'T1', 'T2'], bass: 'T3', drum: 'TN' } },
+  // the OPN family (opn.js): the PC-88 (mono), the PC-98 and the AES (stereo: each FM channel left, both, right)
+  pc88: { chips: ['YM2203'], stereo: false, stages: ['pc88', 'flat'], midi: { order: ['O1', 'O2', 'OS1', 'OS2'], bass: 'O3', drum: 'OS3' } },
+  pc98: { chips: ['YM2608'], stereo: true, pan: 'lcr', stages: ['pc98', 'flat'], pcm: true,
+    midi: { order: ['W1', 'W2', 'W3', 'W4', 'W5', 'WS1', 'WS2', 'WS3'], bass: 'W6', drum: 'WR' } },
+  aes: { chips: ['YM2610'], stereo: true, pan: 'lcr', stages: ['aes', 'flat'], pcm: true,
+    midi: { order: ['Z1', 'Z2', 'Z3', 'ZS1', 'ZS2', 'ZS3'], bass: 'Z4', drum: 'ZA1' } },
 };
 /* the stack (12-16 こあ「マルチ音源モード」「使いたい音源をスタック」): any of the hardware above, each with the chips it
    has switched on (its first one too), up to CS.MAX_COPY of each. proj.units = [{ hw, copy, chips }]; every unit is
    played by its own chips (render.js), the units side by side. Stereo: a stereo unit's channels have their pan. */
 CS.HW.multi = { chips: [], stereo: true, pan: 'fine', stages: ['auto', 'flat'], multi: true, midi: null };
-CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms'];
+CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes'];
 CS.HW_PICK = CS.HW_LIST.concat(['multi']);   // what a new project can be made for
 CS.MAX_COPY = 2;
 // a unit's chips when it is put on the stack: its first one (the MD's YM2612 with the DAC, and its PSG)
@@ -174,6 +206,7 @@ CS.KIND = {
   pcewave: { duty: [0, 15], vol: 15, label: 'PCE Wave', wave: 'pcewave' }, // the same, 32 × 0-31; the layer's noi: noise (CH5-6)
   sccwave: { duty: [0, 15], vol: 15, label: 'SCC Wave', wave: 'sccwave' }, // the same, 32 × 0-255 (a signed sample + 128)
   opllr: { duty: null, vol: 15, label: 'Rhythm', drum: true },        // the OPLL's drums: a note's row picks the drum (CS.RHY)
+  opnar: { duty: null, vol: 15, label: 'Rhythm', drum: true },        // the OPNA's six drums (CS.RHY6), each struck at the note's level
   fm4: { duty: [0, 15], vol: 15, label: 'FM', fm4: true },           // four operators (fm4.js); duty macro: brightness (the modulators' level down)
   sn: { duty: null, vol: 15, label: 'PSG' },                         // the SN76489's square: no duty (reads the pulse instruments)
 };
@@ -279,7 +312,7 @@ function compile(proj, song) {
     for (const g of CS.chordGroups(notes, c.kind === 'dpcm')) {
       const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);
       const inst = proj.insts[n.i] || null, li = inst ? layerOf(inst, top.v) : 0, L = inst ? inst.layers[li] : null;
-      const vol = CS.noteVol(c.kind === 'dpcm', L, top) * fader;   // (the mixer's fader: a finer step than 0-15 here; with volume automation it moves frame by frame instead)
+      const vol = CS.noteVol(c.kind === 'dpcm' && !c.lvl, L, top) * fader;   // (the mixer's fader: a finer step than 0-15 here; with volume automation it moves frame by frame instead)
       const fx = n.fx || {};
       ev.push([n.t, n.p, Math.max(1, d), inst ? fi(n.i, li) : fi(0, 0), vol, fx.vd || 0, fx.vs || 0, fx.port || 0, fx.duty != null ? fx.duty : -1, fx.slur ? 1 : 0, g.length > 1 ? g.map(m => m.p - n.p) : null, CS.fxMore(fx, c.kind, c.id)]);
     }
@@ -528,11 +561,11 @@ class Voice {
     if (this.kind === 'fm4') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (!this.slide) this.blk = -1; }
     if (this.kind === 'fds') this.modReset = true;
     if (this.kind === 'ay' && inst.env) this.envPend = true;
-    if (this.kind === 'opllr') { this.cseq = null; let b = 0; for (const o of n[10] || [0]) { const r = n[1] + o; if (r >= 0 && r < 5) b |= 1 << r; } this.drums = b; this.dtrig = true; }
+    if (CS.isDrumK(this.kind)) { this.cseq = null; const N = CS.drumN(this.kind); let b = 0; for (const o of n[10] || [0]) { const r = n[1] + o; if (r >= 0 && r < N) b |= 1 << r; } this.drums = b; this.dtrig = true; }
   }
   release() {
     const v = this.inst && this.inst.vol;
-    if (this.kind === 'opllr') { this.on = false; this.outVol = 0; return; }   // the drum rings on by itself
+    if (CS.isDrumK(this.kind)) { this.on = false; this.outVol = 0; return; }   // the drum rings on by itself
     if (this.kind === 'fm' || this.kind === 'fm4') { this.key = false; if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; } return; }   // the chip's own release rings on
     if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; }
     else { this.on = false; this.outVol = 0; }
@@ -588,7 +621,7 @@ class Voice {
     // the channel's modulation (a vibrato its automation sets the depth of) and pitch bend
     if (this.modD > 0) { this.modP += this.modS / 64; vib += Math.sin(this.modP * 2 * Math.PI) * this.modD; } else this.modP = 0;
     if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch + this.bend) + arp)); this.outVol = out; return; }
-    if (k === 'opllr') { this.outVol = out; return; }
+    if (CS.isDrumK(k)) { this.outVol = out; return; }
     const f = mtof(this.pitch + arp + this.pacc / 16 + vib + this.bend + (x && x.fine ? x.fine / 16 : 0));
     this.fHz = f;
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
@@ -620,7 +653,7 @@ class Voice {
     } else if (k === 'gbwave' || k === 'pcewave' || k === 'sccwave') {
       const W = inst.nw || [k === 'gbwave' ? CS.GB_WAVE : k === 'pcewave' ? CS.PCE_WAVE : CS.SCC_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))], k === 'gbwave' ? 15 : k === 'pcewave' ? 31 : 255);
       if (k === 'sccwave') this.per = Math.max(9, Math.min(4095, Math.round(CS.MSX_CLOCK / (32 * f) - 1)));   // the SCC counts at the slot's 3.58 MHz
-    } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / ((this.c.chip === 'PSG' ? 16 : 32) * f))));
+    } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(this.c.ssg ? CS.SSG_CLOCK[this.c.chip] / (16 * f) : CPU / ((this.c.chip === 'PSG' ? 16 : 32) * f))));
     else this.per = Math.max(8, Math.min(k === 'vpulse' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1)));
     this.outVol = k === 'tri' ? (out > 0 ? 1 : 0) : out;
   }
@@ -636,6 +669,7 @@ class Voice {
     if (this.c.chip === 'HuC6280') return this.regsPCE(w, wf);
     if (this.kind === 'sccwave') return this.regsSCC(w, wf);
     if (this.kind === 'opllr') return this.regsRhy(w, wf);
+    if (this.kind === 'opnar') return this.regsRhy6(w, wf);
     const c = this.c, v = this.outVol, p = this.per, inst = this.inst || {}, full = this.dirty; this.dirty = false;
     switch (this.kind) {
       case 'pulse': {
@@ -687,13 +721,15 @@ class Voice {
         break;
       }
       case 'ay': {
-        // the 5B (0x30000) and the MSX's PSG (0x60000): the same registers; the PSG's noise runs twice as fast for a period
-        const msx = c.chip === 'PSG', R = msx ? 0x60000 : 0x30000, i = c.idx, mode = this.on && v > 0 ? this.duty & 7 : 0;
+        // the 5B (0x30000), the MSX's PSG (0x60000) and the OPN family's SSG (its chip's port 0, 0x90000): the same
+        // registers; the noise period scaled by the clock, so a noise sounds alike on each (the 5B's runs at 0.89 MHz)
+        const ssg = !!c.ssg, msx = c.chip === 'PSG', R = ssg ? 0x90000 : msx ? 0x60000 : 0x30000, i = c.idx, mode = this.on && v > 0 ? this.duty & 7 : 0;
+        const clk = ssg ? CS.SSG_CLOCK[c.chip] : msx ? CPU : 0;
         w(R | (2 * i), p & 255); w(R | (2 * i + 1), (p >> 8) & 15);
-        if (mode & 2) w(R | 6, msx ? Math.min(31, ((inst.np | 0) & 31) * 2) : (inst.np | 0) & 31);
+        if (mode & 2) w(R | 6, clk ? Math.max(1, Math.min(31, Math.round(((inst.np | 0) & 31) * clk / (CPU / 2)))) : (inst.np | 0) & 31);
         if (mode & 4 && inst.env) {
           // a ramp as long as the note's period (the PSG's: 256 × EP cycles; the 5B's: 16 × its tone period)
-          const ep = Math.max(1, Math.min(65535, Math.round((msx ? CPU / (256 * Math.max(1, this.fHz || 1)) : p / 16) / Math.pow(2, inst.envX || 0))));
+          const ep = Math.max(1, Math.min(65535, Math.round((clk ? clk / (256 * Math.max(1, this.fHz || 1)) : p / 16) / Math.pow(2, inst.envX || 0))));
           w(R | 11, ep & 255); w(R | 12, ep >> 8);
           if (this.envPend || full) { wf(R | 13, inst.env & 15); this.envPend = false; }
           w(R | (8 + i), 16);
@@ -800,6 +836,17 @@ class Voice {
     const keys = v > 0 ? this.drums & 31 : 0;
     if (this.dtrig && keys) { wf(R | 0x0E, 0x20); wf(R | 0x0E, 0x20 | keys); this.dtrig = false; } else w(R | 0x0E, 0x20 | keys);
   }
+  /* The OPNA's rhythm section, at its port 0 registers: 11 the total level (kept full), 18-1D each drum's sides and
+     level (0-31, 0.75 dB a step: the note's 0-15 to the step nearest its loudness), 10 the key (one write strikes the
+     drums its bits name; each rings on by itself). */
+  regsRhy6(w, wf) {
+    const R = 0x90000, v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, il = v ? Math.max(0, 31 - Math.round(-20 * Math.log10(v / 15) / 0.75)) : 0;
+    const pan = this.pan || 0, lr = (pan <= 33 ? 0x80 : 0) | (pan >= -33 ? 0x40 : 0);
+    w(R | 0x11, 0x3F);
+    let keys = 0;
+    for (let r = 0; r < 6; r++) if (this.drums >> r & 1) { const b = CS.RHY6_BIT[r]; keys |= 1 << b; w(R | (0x18 + b), lr | il); }
+    if (this.dtrig) { if (keys && v) wf(R | 0x10, keys); this.dtrig = false; }
+  }
   /* PC Engine registers, as 0x40000 | channel << 4 | register (the chip selects the channel). The volume is an
      attenuation in 1.5 dB steps: the note's 0-15 becomes the step nearest its loudness. A new wave is written with the
      channel off (DDA on and off resets its position), then the channel plays again. Noise (CH5-6, the layer's noi)
@@ -849,7 +896,27 @@ class Sequencer {
     const n = CS.n163Count(this.chips); for (const id in this.voices) if (this.voices[id].kind === 'n163') { this.voices[id].nC = n || 1; this.voices[id].wLoaded = null; }
   }
   setSamples(map) { this.dmap = map || []; }
-  setPcm(n) { this.npcm = n | 0; }
+  // the PCM library: its size, and (the ADPCM machines) where each sample is in the chip's memory (CS.pcmMaps)
+  setPcm(n, list) { this.npcm = n | 0; this.pcmList = list || null; this.pcmMap = list && CS.pcmMaps ? CS.pcmMaps(this.hw || 'fc', list) : null; }
+  /* a sample struck on an ADPCM channel: its place in memory, its level and side, then the key (ADPCM-A: one of six,
+     the OPNB's port 1; ADPCM-B: the OPNB's port 0 10-1B, the OPNA's port 1 00-0B, its RAM read as 8-bit units). A
+     sample that is not there (none, or past the memory's end) stops the channel. */
+  pcmKey(v, out) {
+    const c = v.c, M = this.pcmMap, m = M && M[c.pcm] && v.dmc >= 0 ? M[c.pcm][v.dmc] : null;
+    const vol = Math.max(0, Math.min(15, v.vol == null ? 15 : v.vol)), pan = v.panO != null ? v.panO : v.panA != null ? v.panA : ((this.song && this.song.pan) || {})[c.id] || 0, lr = (pan <= 33 ? 0x80 : 0) | (pan >= -33 ? 0x40 : 0);
+    if (c.pcm === 'a') {
+      const j = c.pj, P = 0xA0000;
+      if (!m) { out.push(P, 0x80 | (1 << j)); return; }
+      const il = vol ? Math.max(0, 31 - Math.round(-20 * Math.log10(vol / 15) / 0.75)) : 0;
+      out.push(P | (0x10 + j), m.s & 255, P | (0x18 + j), m.s >> 8, P | (0x20 + j), m.e & 255, P | (0x28 + j), m.e >> 8, P | (0x08 + j), lr | il, P, 1 << j);
+      return;
+    }
+    const opna = c.chip === 'YM2608', P = opna ? 0xA0000 : 0x90010, smp = (this.pcmList || [])[v.dmc] || {};
+    out.push(P, 0x01);
+    if (!m || !vol) { out.push(P, 0x00); return; }
+    const lv = Math.round(255 * vol / 15);
+    out.push(P | 1, lr | (opna ? 0x02 : 0), P | 2, m.s & 255, P | 3, m.s >> 8, P | 4, m.e & 255, P | 5, m.e >> 8, P | 9, m.dn & 255, P | 10, m.dn >> 8, P | 11, lv, P, (opna ? 0xA0 : 0x80) | (smp.loop >= 0 ? 0x10 : 0));
+  }
   load(song) { this.song = song; this.seek(0); }
   seek(t) {
     const s = this.song; if (!s) return;
@@ -904,16 +971,17 @@ class Sequencer {
     if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
     for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
     // DPCM: a cut stops the sample, a trigger restarts it
-    for (const id in this.voices) { const v = this.voices[id]; if (v.dmcStop) { v.dmcStop = false; if (!trig.includes(v)) { if (v.c.chip === 'YM2612') out.push(0xB0000, 0xFFFF); else out.push(0x4015, 0x0F); } } }
+    for (const id in this.voices) { const v = this.voices[id]; if (v.dmcStop) { v.dmcStop = false; if (!trig.includes(v)) { if (v.c.chip === 'YM2612') out.push(0xB0000, 0xFFFF); else if (v.c.pcm === 'a') out.push(0xA0000, 0x80 | (1 << v.c.pj)); else if (v.c.pcm) out.push(v.c.chip === 'YM2608' ? 0xA0000 : 0x90010, 0x01); else out.push(0x4015, 0x0F); } } }
     for (const v of trig) {
       if (v.c.chip === 'YM2612') { out.push(0xB0000, v.dmc >= 0 && v.dmc < (this.npcm | 0) ? v.dmc : 0xFFFF); continue; }   // the MD's DAC: its sample streams from the library
+      if (v.c.pcm) { this.pcmKey(v, out); continue; }
       const m = this.dmap[v.dmc]; if (!m) continue; const x = v.x || {}, off = Math.max(0, Math.min(m.l >> 2, x.doff | 0));
       out.push(0x4015, 0x0F, 0x4010, (m.loop ? 0x40 : 0) | m.rate, 0x4012, (m.a + off) & 255, 0x4013, Math.max(0, m.l - off * 4));
       if (x.dz != null) out.push(0x4011, x.dz & 127); else if (m.dac != null) out.push(0x4011, m.dac);
       out.push(0x4015, 0x1F);
     }
     const hw = this.hw || 'fc', base = this.base || '2A03';
-    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else if (hw === 'msx') out.unshift(0x60007, 0xBF, 0x7008F, 0x00); else if (hw === 'md') out.unshift(0x90022, 0x00, 0x90027, 0x00); else if (hw === 'sms') out.unshift(0x80008, 0xFF); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
+    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else if (hw === 'msx') out.unshift(0x60007, 0xBF, 0x7008F, 0x00); else if (hw === 'md') out.unshift(0x90022, 0x00, 0x90027, 0x00); else if (hw === 'sms') out.unshift(0x80008, 0xFF); else if (hw === 'pc88') out.unshift(0x90027, 0x00, 0x90007, 0xBF); else if (hw === 'pc98') out.unshift(0x90029, 0x80, 0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0x90011, 0x3F, 0xA0000, 0x01, 0xA0001, 0xC2); else if (hw === 'aes') out.unshift(0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0xA0001, 0x3F, 0x90010, 0x01, 0x90011, 0xC0); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
     const full = this.full; this.full = false; const sh = this.shadow, C = this.chips;
     const w = (a, val) => { if (!full && sh.get(a) === val) return; sh.set(a, val); out.push(a, val); };
     const wf = (a, val) => { sh.set(a, val); out.push(a, val); };
@@ -937,7 +1005,11 @@ class Sequencer {
       let lf = 0; for (let i = 1; i <= 6; i++) { const vo = this.voices['Y' + i]; if (vo.on && vo.inst && vo.inst.fm && vo.inst.fm.lfo > lf) lf = vo.inst.fm.lfo; }
       if (lf) this.lfoKeep = lf; w(0x90022, this.lfoKeep ? 0x08 | (this.lfoKeep - 1) : 0x00);
     }
-    if (hw === 'pce' || hw === 'md') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
+    if (hw === 'pc98' || hw === 'aes') {   // the LFO, as the MD's
+      let lf = 0; for (const c of CH) if (c.hw === hw && c.kind === 'fm4') { const vo = this.voices[c.id]; if (vo.on && vo.inst && vo.inst.fm && vo.inst.fm.lfo > lf) lf = vo.inst.fm.lfo; }
+      if (lf) this.lfoKeep = lf; w(0x90022, this.lfoKeep ? 0x08 | (this.lfoKeep - 1) : 0x00);
+    }
+    if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
     if ((hw === 'msx' || hw === 'sms') && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
       const rh = CS.opllRhythm(C), R = 0x50000;
       if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }
@@ -959,6 +1031,11 @@ class Sequencer {
       for (let i = 0; i < 3; i++) { const m = this.voices['S' + (i + 1)].ayMode | 0; if (m & 1) r7 &= ~(1 << i); if (m & 2) r7 &= ~(8 << i); }
       w(0x30007, r7);
     }
+    if (hw === 'pc88' || hw === 'pc98' || hw === 'aes') {   // the SSG's mixer (its I/O ports' bits as the machines keep them)
+      let r7 = 0xBF;
+      for (const c of CH) if (c.hw === hw && c.ssg) { const m = this.voices[c.id].ayMode | 0; if (m & 1) r7 &= ~(1 << c.idx); if (m & 2) r7 &= ~(8 << c.idx); }
+      w(0x90007, r7);
+    }
     if (hw === 'msx') {   // the PSG's mixer (bit 7: its port B an output, as the MSX keeps it) and the SCC's key-on bits
       let r7 = 0xBF;
       for (let i = 0; i < 3; i++) { const m = this.voices['A' + (i + 1)].ayMode | 0; if (m & 1) r7 &= ~(1 << i); if (m & 2) r7 &= ~(8 << i); }
@@ -971,7 +1048,7 @@ class Sequencer {
   // what the editor shows per channel: volume, pitch (for the meters and the keyboard)
   // what the page shows of each channel: [level, pitch (noise: period index), on, frequency Hz, duty, wave (N163 / FDS),
   // DPCM sample, frames since the DPCM sample started]
-  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.kind === 'opllr' ? v.drums | 0 : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' || v.kind === 'sccwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
+  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : CS.isDrumK(v.kind) ? v.drums | 0 : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' || v.kind === 'sccwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
 }
 CS.Sequencer = Sequencer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

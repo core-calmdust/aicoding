@@ -241,7 +241,7 @@ class Tracker {
     g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, this.HDR / 2);
   }
   playingRow(C, r) { return this.playing(C, this.rt(r)); }
-  noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'opllr') return ['H.H', 'CYM', 'TOM', 'S.D', 'B.D'][p] || '???'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
+  noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'opllr') return ['H.H', 'CYM', 'TOM', 'S.D', 'B.D'][p] || '???'; if (ch.kind === 'opnar') return ['H.H', 'TOP', 'TOM', 'RIM', 'S.D', 'B.D'][p] || '???'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
   block() { const b = this.blk; if (!b) return null; return { r0: Math.min(b.r0, b.r1), r1: Math.max(b.r0, b.r1), c0: Math.min(b.c0, b.c1), c1: Math.max(b.c0, b.c1) }; }
   /* ---------- editing ---------- */
   C() { return (this.B || this.build())[this.ci]; }
@@ -283,12 +283,12 @@ class Tracker {
     });
     if (quiet) return; A.preview(this.clampP(C.ch, p), true, vel); clearTimeout(this.pvT); this.pvT = setTimeout(() => A.preview(null), 260);
   }
-  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (ch.kind === 'opllr') return Math.max(0, Math.min(4, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, CS.smpOf(this.app.proj(), ch).length - 1), p)); return Math.max(0, Math.min(127, p)); }
+  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (CS.isDrumK(ch.kind)) return Math.max(0, Math.min(CS.drumN(ch.kind) - 1, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, CS.smpOf(this.app.proj(), ch).length - 1), p)); return Math.max(0, Math.min(127, p)); }
   keyPitch(code) {
     const k = PIANO[code]; if (k == null) return null; const ch = this.C().ch;
     if (ch.kind === 'noise') return 15 - ((k + this.oct * 12) & 15);
     if (ch.kind === 'dpcm') return k;
-    if (ch.kind === 'opllr') return CS.gmRhy(36 + k);
+    if (CS.isDrumK(ch.kind)) return CS.gmDrum(ch.kind, 36 + k);
     return (this.oct + 1) * 12 + k;
   }
   // a cut (---) at the cursor: the note sounding there stops at this row
