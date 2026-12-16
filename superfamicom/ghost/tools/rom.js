@@ -1,14 +1,21 @@
 // GHOST TRAIN (SFC): the data banks. A sequential writer over LoROM banks ($84 on, 32 KB each at $8000-$FFFF) that
 // never splits a record across a bank, and a symbol list written out as a ca65 include (constants = 24-bit addresses).
-const fs = require('fs');
+const fs = require('fs'), crypto = require('crypto');
 class Rom {
-  constructor(firstBank) { this.bank = firstBank; this.off = 0; this.banks = [Buffer.alloc(0x8000, 0xFF)]; this.first = firstBank; this.syms = []; this.used = [0]; }
+  constructor(firstBank) { this.bank = firstBank; this.off = 0; this.banks = [Buffer.alloc(0x8000, 0xFF)]; this.first = firstBank; this.syms = []; this.used = [0]; this.seen = new Map(); }
   addr() { return (this.bank << 16) | (0x8000 + this.off); }
   nextBank() { this.bank++; this.off = 0; this.banks.push(Buffer.alloc(0x8000, 0xFF)); }
   // place bytes (≤ 32 KB) without crossing a bank, first fit over the banks so far (no record relies on being next to
   // another); returns the 24-bit address
+  // a record with the same bytes (and alignment) as one placed before shares its address (the column maps, courses and
+  // boss pieces repeat a lot: ~600 KB)
   put(buf, align) {
     if (buf.length > 0x8000) throw new Error('record over 32 KB: ' + buf.length);
+    const key = (align || 0) + ':' + crypto.createHash('sha1').update(buf).digest('base64'), had = this.seen.get(key);
+    if (had !== undefined) return had;
+    const a = this.put1(buf, align); this.seen.set(key, a); return a;
+  }
+  put1(buf, align) {
     this.used[this.bank - this.first] = this.off;
     for (let i = 0; i < this.banks.length; i++) {
       let u = this.used[i] || 0; if (align && u % align) u += align - u % align;
@@ -17,7 +24,7 @@ class Rom {
       if (i === this.bank - this.first) this.off = this.used[i];
       return ((this.first + i) << 16) | (0x8000 + u);
     }
-    this.nextBank(); this.used[this.bank - this.first] = 0; return this.put(buf, align);
+    this.nextBank(); this.used[this.bank - this.first] = 0; return this.put1(buf, align);
   }
   // a big block that may run over many banks, starting at a bank's start (tile data: tile n at bank+(n>>10), (n&1023)*32)
   putBig(buf) {
