@@ -183,7 +183,12 @@ BossLoad:
   asl
   adc t0
   tax                        ; × 20: its BOSS_TAB record
-  lda f:BOSS_TAB,x
+  lda f:BOSS_TAB+2,x         ; (a boss not made yet: none, the course runs on to the station)
+  and #$FF
+  bne :+
+  stz bo_k
+  rtl
+: lda f:BOSS_TAB,x
   sta bo_pc
   lda f:BOSS_TAB+2,x
   and #$FF

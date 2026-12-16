@@ -247,7 +247,7 @@ box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box,
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
 
-## 14. Bosses (in progress)
+## 14. Bosses (MR. MIDNIGHT done; KING CUCKOO, THUNDERHEAD, THE MANOR to come)
 
 Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
 (KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
@@ -264,3 +264,18 @@ skips ahead to the last lap (bossDie). 2·lap is a multiple of 8 on all four.
   sprites. At run time a pose is a list of (cell, piece); a piece cache in OBJ VRAM (the ghost pool's spare double rows
   and 390-511) loads missing pieces within the NMI budget, showing the previous piece of a cell until its new one is in.
   The dark aura (a canvas haze) is left out: the colour math is the flashlight's.
+
+Made (src/boss.s, CODE2, called with jsl, DB = $80):
+- tools/extract-boss.js draws the boss in the browser (the flutter on a loop of NPH = 6 phases, the face states, the hat
+  apart) → build/spr/boss-<k>.json and -sm.json (small parts: balls, the wind-up "!", the target mark, the battery's
+  parachute). tools/bosspack.js cuts the poses into 16×16 pieces; pack.js writes BOSS_TAB (per boss: pieces, poses,
+  palette, text tiles, the cells) and the body's cells: 16×16 places about the boss sorted by x (≤ 64), each with its
+  own OBJ slot. A pose sets each cell's wanted piece (BodyPose); BossUpload loads up to BLOAD = 6 a frame in the NMI
+  budget, and a cell shows its old piece until the new one is in. BodyDraw puts the cells from a list rebuilt only when
+  their tiles change (VisBuild); BossPut writes OAM with a table for the high bits.
+- The fight follows game.js stepRing/bossDie: the loop (WorldShift by −2·lap past bossX + 3·lap; dead: skips ahead by
+  2·lap steps so the station is near), the throws only where a ball meets the cart on whole rail: the cart's path is a
+  snapshot (PathStart at the wind-up, PathStep 12 frames a step, PathAt reads it k frames on, linear past its end).
+- A boss whose BOSS_TAB entry is missing is no boss (BossLoad: bo_k = 0): the course runs on through its laps to the
+  station, as before the bosses.
+- Checked: the fight to BRAVO!, the station and STAGE CLEAR; with the light held ~2 % of frames late.
