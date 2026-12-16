@@ -20,7 +20,7 @@ function bytes(s) {
 }
 const M = Math, IMP = { m: { sin: M.sin, cos: M.cos, tan: M.tan, exp: M.exp, log: M.log, log2: M.log2, pow: M.pow, tanh: M.tanh, random: M.random } };
 // the machines by their number in the engine (render.c HW_…)
-const HWN = { fc: 0, gb: 1, pce: 2, msx: 3, md: 4, sms: 5, pc88: 6, pc98: 7, aes: 8, x68k: 9, c64: 10, sfc: 11, amiga: 12, bubble: 13 };
+const HWN = { fc: 0, gb: 1, pce: 2, msx: 3, md: 4, sms: 5, pc88: 6, pc98: 7, aes: 8, x68k: 9, c64: 10, sfc: 11, amiga: 12, bubble: 13, ps1: 14 };
 function ready(inst) {
   const X = inst.exports, mem = X.memory;
   let f32 = null, u8 = null;

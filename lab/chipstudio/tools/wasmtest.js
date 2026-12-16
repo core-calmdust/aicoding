@@ -36,7 +36,7 @@ for (const [hw, d] of songs) {
 // the controls: one song a hardware, each changed
 const tweaks = {
   mute: (r, C, p) => { const ids = CS.channels(p).map(c => c.id); r.setMute(new Set(ids.filter((_, i) => i % 2))); },
-  bus: (r, C) => { const B = {}; for (const k of Object.keys(C.bus || {}).concat(['2A03', 'VRC6', 'DMG', 'HuC6280', 'PSG', 'SCC', 'OPLL', 'YM2612', 'SN76489', 'YM2203', 'YM2608', 'YM2610', 'YM2151', 'PCM8', 'SID', 'S-DSP', 'Paula', 'AY8910', 'K005289'])) B[k] = 0.37; C.bus = B; },
+  bus: (r, C) => { const B = {}; for (const k of Object.keys(C.bus || {}).concat(['2A03', 'VRC6', 'DMG', 'HuC6280', 'PSG', 'SCC', 'OPLL', 'YM2612', 'SN76489', 'YM2203', 'YM2608', 'YM2610', 'YM2151', 'PCM8', 'SID', 'S-DSP', 'Paula', 'AY8910', 'K005289', 'SPU'])) B[k] = 0.37; C.bus = B; },
   declick: r => r.setDeclick(false),
   flat: r => r.setStage('flat'),
   master: r => { r.master = 1.7; },

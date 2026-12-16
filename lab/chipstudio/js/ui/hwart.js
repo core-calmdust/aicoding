@@ -227,6 +227,24 @@ const ART = {
     <rect x="100" y="26" width="56" height="30" rx="3" fill="#3a3f48"/><rect x="104" y="30" width="48" height="20" rx="2" fill="#22262c"/>
     <rect x="108" y="34" width="40" height="12" rx="1.5" fill="currentColor"/><rect x="112" y="38" width="22" height="2.4" fill="#fff" opacity=".75"/><rect x="112" y="42" width="14" height="2" fill="#fff" opacity=".5"/>
     <circle cx="56" cy="66" r="2.6" fill="currentColor"/><circle cx="64" cy="66" r="2.6" fill="#5b6068"/>`),
+  // a 32-bit disc console, flat and grey: the round lid of its disc drive on top (a disc showing through), the open, power
+  // and reset buttons, two controller ports in front; and a pad with its two grips
+  ps1: S(`
+    <path d="M18 34 Q18 26 26 26 H136 Q144 26 144 34 V84 Q144 92 136 92 H26 Q18 92 18 84Z" fill="#c9ccd2"/>
+    <path d="M18 78 H144 V84 Q144 92 136 92 H26 Q18 92 18 84Z" fill="#aeb2b9"/>
+    <circle cx="66" cy="54" r="23" fill="#b9bcc3"/><circle cx="66" cy="54" r="20" fill="#d6d9de"/>
+    <circle cx="66" cy="54" r="15" fill="currentColor" opacity=".22"/><circle cx="66" cy="54" r="15" fill="none" stroke="#9fa3aa" stroke-width="1"/>
+    <path d="M56 44 A14 14 0 0 1 76 44" stroke="#fff" stroke-width="2" fill="none" opacity=".55"/><circle cx="66" cy="54" r="4" fill="#9fa3aa"/>
+    <circle cx="110" cy="42" r="5.2" fill="#a2a6ad"/><circle cx="110" cy="42" r="3.6" fill="#d6d9de"/>
+    <circle cx="124" cy="62" r="4.2" fill="#a2a6ad"/><circle cx="124" cy="62" r="2.8" fill="currentColor"/>
+    <circle cx="110" cy="62" r="4.2" fill="#a2a6ad"/><circle cx="110" cy="62" r="2.8" fill="#d6d9de"/>
+    <rect x="34" y="82" width="22" height="6" rx="2" fill="#7f838a"/><rect x="62" y="82" width="22" height="6" rx="2" fill="#7f838a"/>
+    <rect x="98" y="82" width="10" height="4" rx="1.5" fill="#8c9097"/><rect x="112" y="82" width="10" height="4" rx="1.5" fill="#8c9097"/>
+    <path d="M84 88 C96 100 140 96 150 88" stroke="#8c9097" stroke-width="1.8" fill="none"/>
+    <path d="M150 80 Q150 72 158 72 H180 Q188 72 188 80 L192 100 Q193 108 186 108 Q180 108 178 100 L176 94 H162 L160 100 Q158 108 152 108 Q145 108 146 100Z" fill="#c9ccd2"/>
+    <path d="M158 79 h3 v-3 h3 v3 h3 v3 h-3 v3 h-3 v-3 h-3z" fill="#7f838a"/>
+    <g fill="currentColor"><circle cx="181" cy="77.5" r="1.8"/><circle cx="185" cy="81.5" r="1.8" opacity=".85"/><circle cx="177" cy="81.5" r="1.8" opacity=".7"/><circle cx="181" cy="85.5" r="1.8" opacity=".55"/></g>
+    <rect x="165" y="86" width="4" height="1.8" rx=".9" fill="#7f838a"/><rect x="171" y="86" width="4" height="1.8" rx=".9" fill="#7f838a"/>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -258,6 +276,8 @@ const WAVE = {
   x68k: { f: x => Math.sin(2 * Math.PI * x + 1.2 * Math.sin(2 * Math.PI * x) + 0.5 * Math.sin(4 * Math.PI * x)) * 0.92, q: 0, steps: 64 },
   // the C64: a pulse through the resonant low pass (the ring at each edge)
   c64: { f: x => { const e = x < 0.5 ? x : x - 0.5, s = x < 0.5 ? 1 : -1; return (s * (1 - Math.exp(-e * 14)) * 0.75 + s * 0.35 * Math.exp(-e * 9) * Math.cos(2 * Math.PI * 5 * e)) * 0.95; }, q: 0, steps: 64 },
+  // the PS1: a long recording at 44.1 kHz (a detuned saw ensemble, smooth), its reverb's tail behind it
+  ps1: { f: x => (Math.sin(2 * Math.PI * x) * 0.55 + Math.sin(4 * Math.PI * x + 0.3) * 0.25 + Math.sin(6 * Math.PI * x + 0.9) * 0.14 + Math.sin(8 * Math.PI * x + 1.7) * 0.08 + Math.sin(2 * Math.PI * x * 1.01 + 2) * 0.12) * 0.9, q: 0, steps: 96 },
   // the SFC: a sampled tone through the chip's soft interpolation, the echo's faint copy behind it
   sfc: { f: x => (Math.sin(2 * Math.PI * x) * 0.7 + Math.sin(4 * Math.PI * x + 0.6) * 0.22 + Math.sin(6 * Math.PI * x + 1.1) * 0.08) * 0.95, q: 0, steps: 48 },
   // the Amiga: an 8-bit sample of a few dozen bytes a cycle, held step by step (no interpolation)
@@ -281,8 +301,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp', paula: 'smp', kwave: 'wav' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp', paula: 'smp', vag: 'smp', kwave: 'wav' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], amiga: ['WAV'], bubble: ['WAV'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], amiga: ['WAV'], bubble: ['WAV'], ps1: ['WAV'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

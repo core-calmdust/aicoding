@@ -11,13 +11,14 @@ if (wavDir) fs.mkdirSync(wavDir, { recursive: true });
 // a sample (SFC / AMG) note above the highest its chip reaches (its pitch register at the top: out of tune): the layer the
 // velocity picks, its arpeggio's highest step and its pitch macro's highest point counted
 function sampleTop(p, n) {
-  const I = p.insts[n.i]; if (!I || (I.kind !== 'brr' && I.kind !== 'paula')) return null;
+  const I = p.insts[n.i]; if (!I || (I.kind !== 'brr' && I.kind !== 'paula' && I.kind !== 'vag')) return null;
   const L = I.layers[CS.layerOf(I, n.v == null ? 100 : n.v)], S = CS.spcNorm(L.spc); if (S.noi) return null;
   let pu = 0, a = 0; for (const v of (L.pit && L.pit.v) || []) { a += v; pu = Math.max(pu, a); }
   const up = Math.max(0, ...((L.arp && L.arp.v) || [0])) + pu / 16;
   for (const q of n.ps || [n.p]) {
-    const e = CS.pcmOf(p)[S.kit ? S.smp + q - CS.SFC_KIT_BASE : S.smp]; if (!e || !e.sr) continue;
-    const root = e.root != null ? e.root : 60, top = I.kind === 'paula' ? CS.paulaTop(e) : root + 12 * Math.log2(0x3FFF * CS.SDSP_RATE / 4096 / e.sr);
+    const e = CS.pcmOf(p)[S.kit ? S.smp + q - (I.kind === 'vag' ? CS.PSX_KIT_BASE : CS.SFC_KIT_BASE) : S.smp]; if (!e || !e.sr) continue;
+    // (the PS1: a looped sample reaches two octaves more on its copies, CS.psxBank)
+    const root = e.root != null ? e.root : 60, top = I.kind === 'paula' ? CS.paulaTop(e) : I.kind === 'vag' ? (S.kit ? CS.psxTop(e) : CS.psxTopNote(e)) : root + 12 * Math.log2(0x3FFF * CS.SDSP_RATE / 4096 / e.sr);
     if ((S.kit ? root : q) + up > top + 0.3) return CS.noteName(q) + ' > ' + CS.noteName(Math.floor(top));
   }
   return null;
@@ -68,8 +69,8 @@ for (const hw of CS.HW_PICK) {
 }
 // the harmony check of the GB, PCE and MSX songs written from chords (demoSong keeps the chords): the lead's notes of a beat or
 // more that start on a beat are tones of the chord (or its 9th) sounding then
-for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [], CS.DEMOS.md || [], CS.DEMOS.sms || [], CS.DEMOS.pc88 || [], CS.DEMOS.pc98 || [], CS.DEMOS.aes || [], CS.DEMOS.x68k || [], CS.DEMOS.c64 || [], CS.DEMOS.sfc || [], CS.DEMOS.amiga || [], CS.DEMOS.bubble || [])) {
-  const p = d.make(), s = p.songs[0], tm = CS.TM(s), lead = s.tracks[p.hw === 'gb' ? 'G1' : p.hw === 'msx' ? (s.tracks.K1 ? 'K1' : 'L1') : p.hw === 'md' ? 'Y1' : p.hw === 'sms' ? 'T1' : p.hw === 'pc88' ? 'O1' : p.hw === 'pc98' ? 'W1' : p.hw === 'aes' ? 'Z1' : p.hw === 'x68k' ? 'X1' : p.hw === 'c64' ? 'C1' : p.hw === 'sfc' ? 'D1' : p.hw === 'amiga' ? 'J1' : p.hw === 'bubble' ? 'E1' : 'H1'].notes.filter(n => /^(Lead|Lead guitar|Synth sax)$/.test(p.insts[n.i].name)), out = [];
+for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [], CS.DEMOS.md || [], CS.DEMOS.sms || [], CS.DEMOS.pc88 || [], CS.DEMOS.pc98 || [], CS.DEMOS.aes || [], CS.DEMOS.x68k || [], CS.DEMOS.c64 || [], CS.DEMOS.sfc || [], CS.DEMOS.amiga || [], CS.DEMOS.bubble || [], CS.DEMOS.ps1 || [])) {
+  const p = d.make(), s = p.songs[0], tm = CS.TM(s), lead = s.tracks[p.hw === 'gb' ? 'G1' : p.hw === 'msx' ? (s.tracks.K1 ? 'K1' : 'L1') : p.hw === 'md' ? 'Y1' : p.hw === 'sms' ? 'T1' : p.hw === 'pc88' ? 'O1' : p.hw === 'pc98' ? 'W1' : p.hw === 'aes' ? 'Z1' : p.hw === 'x68k' ? 'X1' : p.hw === 'c64' ? 'C1' : p.hw === 'sfc' ? 'D1' : p.hw === 'amiga' ? 'J1' : p.hw === 'bubble' ? 'E1' : p.hw === 'ps1' ? Object.keys(s.tracks).find(id => s.tracks[id].notes.some(n => p.insts[n.i].name === 'Lead')) : 'H1'].notes.filter(n => /^(Lead|Lead guitar|Synth sax)$/.test(p.insts[n.i].name)), out = [];
   const S = CS.demoChords[s.name]; if (!S) continue;
   for (const n of lead) {
     const st = tm.step(n.t); if (Math.abs(st - Math.round(st)) > 1e-6 || Math.round(st) % 4) continue;

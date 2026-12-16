@@ -124,7 +124,8 @@ function unitNeeds(u) {
   if (u.hw === 'c64') return { need: [], none: C.SID ? ['SID'] : [] };   // (VGM has no SID)
   if (u.hw === 'sfc') return { need: [], none: ['S-DSP'] };   // (VGM has no S-DSP)
   if (u.hw === 'amiga') return { need: [], none: ['Paula'] };   // (VGM has no Paula)
-  if (u.hw === 'bubble') return { need: [], none: ['AY8910', 'K005289'] };   // (VGM has no K005289; the two AYs are left out with it)
+  if (u.hw === 'bubble') return { need: [], none: ['AY8910', 'K005289'] };
+  if (u.hw === 'ps1') return { need: [], none: ['SPU'] };   // (VGM has no PS1 SPU)   // (VGM has no K005289; the two AYs are left out with it)
   return { need: [], none: [] };
 }
 // a write of a unit as VGM: idx[type] is its chip's slot (0 / 1; none: not written)

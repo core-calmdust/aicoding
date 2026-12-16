@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2', Paula: '#ff9e6b', AY8910: '#7ec4ff', K005289: '#ffd166' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2', Paula: '#ff9e6b', SPU: '#9db4ff', AY8910: '#7ec4ff', K005289: '#ffd166' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -849,6 +849,11 @@ class App {
           const eb = h('button', 'nch echo' + (CS.echoOf(song).on ? ' on' : ''), 'ECHO'); eb.title = T('spcEchoSetH'); eb.onclick = e => { e.stopPropagation(); this.echoDialog(); };
           hd.append(ram, eb);
         }
+        if (cp === 'SPU' && on) {   // the SPU: the sound RAM the song takes (512 KB: the samples, the reverb's work area), the song's reverb
+          const R = CS.psxRam(P, song), ram = h('em', 'ram' + (R.all > CS.SPU_RAM ? ' warn' : ''), (R.all / 1024).toFixed(0) + 'K'); ram.title = T('psxRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), rev: (R.rev / 1024).toFixed(0) }) + '\n' + T('psxRamH');
+          const rb = h('button', 'nch echo' + (CS.psxRevOf(song).on ? ' on' : ''), 'REV'); rb.title = T('psxRevSetH'); rb.onclick = e => { e.stopPropagation(); this.reverbDialog(); };
+          hd.append(ram, rb);
+        }
         if (cp === 'Paula' && on) {   // Paula: the chip RAM the samples take (512 KB), the stereo separation, the song's LED filter
           const kb = CS.amigaRam(P) / 1024, ram = h('em', 'ram' + (kb * 1024 > CS.AMIGA_CHIP ? ' warn' : ''), kb.toFixed(0) + 'K'); ram.title = T('amgRam', { kb: kb.toFixed(1) }) + '\n' + T('amgRamH');
           const ns = h('select', 'nch sep'); ns.title = T('amgSepH'); for (const v of [100, 75, 50, 0]) { const o = h('option', '', v + '%'); o.value = String(v); ns.append(o); }
@@ -985,6 +990,13 @@ class App {
       const y = Bk.__x, rate = Bk.sr * f / (440 * Math.pow(2, (Bk.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), lp = Bk.loopB * 16, len = y.length - lp;
       if (at >= y.length && Bk.loopB < 0) return null;
       for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (Bk.loopB < 0) { out[x] = 0; continue; } i = lp + (i - y.length) % Math.max(1, len); } out[x] = y[i] / 32768 * lvl; }
+    } else if (kind === 'vag') {   // the SPU: its sample (as SPU-ADPCM) where the note has got to, at the note's rate; or the noise
+      if (s[6] === -2) { let r = seed || 1, v = 0; const hold = Math.max(1, Math.round(W / 160)); for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 8) / 8388608 - 1; } out[x] = v * lvl; } return out; }
+      const Q = CS.psxSrc ? CS.psxSrc(CS.pcmOf(this.P), s[6]) : null, Vk = Q && Q.V; if (!Vk || !f) return null;
+      if (!Vk.__x) Object.defineProperty(Vk, '__x', { value: CS.vag.decode(Vk, Vk.blocks * 28), enumerable: false });
+      const y = Vk.__x, rate = Vk.sr * f / (440 * Math.pow(2, (Vk.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), lp = Vk.loopB * 28, len = y.length - lp;
+      if (at >= y.length && Vk.loopB < 0) return null;
+      for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (Vk.loopB < 0) { out[x] = 0; continue; } i = lp + (i - y.length) % Math.max(1, len); } out[x] = y[i] / 32768 * lvl; }
     } else if (kind === 'paula') {   // Paula: its 8-bit sample where the note has got to, at the note's rate
       const e = CS.pcmOf(this.P)[s[6]], Pd = e && CS.paulaOf ? CS.paulaOf(e) : null; if (!Pd || !f) return null;
       const y = Pd.d, rate = Pd.sr * f / (440 * Math.pow(2, (Pd.root - 69) / 12)), n = rate * T, at = Math.floor(s[7] * n), ls = Pd.ls, len = Pd.len - ls;
@@ -1240,6 +1252,26 @@ class App {
     };
     this.dialog(T('echoTitle'), body, [[T('close')]]);
     requestAnimationFrame(draw);
+  }
+  /* the SPU's reverb of this song (song.psxRev): on, the preset (the work area's size and the 32 registers of the system
+     library's, as the hardware notes give them), the return left and right; the voices sent to it are the instruments'
+     (REV). Changes are heard at once; each is one undo step. */
+  reverbDialog() {
+    const s = this.song(), body = h('div', 'form echo'), E0 = CS.psxRevOf(s);
+    const put = fn => { this.begin(); const E = CS.psxRevOf(s); s.psxRev = { on: E.on, type: E.type, vl: E.vl, vr: E.vr }; fn(s.psxRev); this.commit(); this.refreshTracks(); info(); };
+    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
+    const on = h('label', 'ck'); const oi = h('input'); oi.type = 'checkbox'; oi.checked = !!E0.on; on.append(oi, h('span', '', T('revOn'))); oi.onchange = () => put(E => { E.on = oi.checked ? 1 : 0; }); body.append(on);
+    const ps = h('select'); for (const k of CS.PSX_REV_KEYS) { const o = h('option', '', T('rev_' + k) + '  ·  ' + Math.round(CS.PSX_REV[k][0] / 1024) + ' KB'); o.value = k; ps.append(o); }
+    ps.value = E0.type; ps.onchange = () => put(E => { E.type = ps.value; }); row(T('revType'), ps, T('revTypeH'));
+    const rng = (lab, tip, k) => {
+      const w = h('span', 'pair'), r = h('input'), b = h('b', 'gv'); r.type = 'range'; r.min = 0; r.max = 127; r.value = E0[k]; const sh = () => { b.textContent = Math.round(+r.value / 127 * 100) + '%'; }; sh();
+      r.oninput = sh; r.onchange = () => put(E => { E[k] = +r.value; }); w.append(r, b); row(lab, w, tip); return r;
+    };
+    rng(T('echoVolL'), T('revVolH'), 'vl'); rng(T('echoVolR'), T('revVolH'), 'vr');
+    const note = h('em', 'note'); body.append(note);
+    const info = () => { const R = CS.psxRam(this.P, s); note.textContent = T('psxRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), rev: (R.rev / 1024).toFixed(0) }); note.classList.toggle('warn', R.all > CS.SPU_RAM); };
+    info();
+    this.dialog(T('revTitle'), body, [[T('close')]]);
   }
   songDialog() {
     const s = this.song(), body = h('div', 'form'), tm0 = CS.TM(s);

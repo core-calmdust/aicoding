@@ -217,21 +217,54 @@ function newAmiga() {
   const kit = I('Drum kit', 1, layer({ spc: P({ smp: 0, kit: 1 }), vol: M([15]) }));
   return { v: 1, av: 2, hw: 'amiga', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, ep, str, vox, bass, plk, glass, kit], samples: [], pcm: K, songs: [newSong('song1')] };
 }
+/* the PS1: the SPU's instruments from the samples made for it (psx.js: 44.1 / 22.05 kHz, long loops), each with its own
+   ADSR (the chip's); a kit on one channel (C2 the kick), the noise; the reverb on the melodic ones */
+function newPS1() {
+  const K = CS.psxKit(), at = k => Math.max(0, K.findIndex(e => e.kit === k));
+  const S = o => Object.assign({}, CS.SPC_DEF, o), E = o => Object.assign({}, CS.PSX_DEF, o);
+  const I = (name, c, L) => ({ kind: 'vag', name, color: CS.COLORS[c], layers: Array.isArray(L) ? L : [L] });
+  const vib = M([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, -2, -2, -2, -2, -2, -2, 2, 2, 2], 18);
+  const lead = I('Supersaw lead', 0, layer({ spc: S({ smp: at('psx_ssaw') }), psx: E({ ar: 8, dr: 11, sl: 11, rr: 12 }), vol: M([15]), pit: vib }));
+  const ep = I('E.Piano', 4, layer({ spc: S({ smp: at('psx_ep') }), psx: E({ ar: 0, dr: 13, sl: 5, sr: 60, rr: 12 }), vol: M([15]) }));
+  const str = I('Strings', 6, layer({ spc: S({ smp: at('psx_str') }), psx: E({ ar: 50, sl: 15, rr: 13 }), vol: M([15]) }));
+  const vox = I('Choir', 9, layer({ spc: S({ smp: at('psx_vox') }), psx: E({ ar: 52, sl: 15, rr: 13 }), vol: M([15]) }));
+  const bass = I('Reese bass', 5, layer({ spc: S({ smp: at('psx_rees'), echo: 0 }), psx: E({ ar: 0, sl: 15, rr: 9 }), vol: M([15]) }));
+  const sub = I('Sub bass', 10, layer({ spc: S({ smp: at('psx_sub'), echo: 0 }), psx: E({ ar: 4, sl: 15, rr: 9 }), vol: M([15]) }));
+  const plk = I('Pluck', 7, layer({ spc: S({ smp: at('psx_plk') }), psx: E({ ar: 0, dr: 12, sl: 3, sr: 56, rr: 11 }), vol: M([15]) }));
+  const glass = I('Glass ping', 8, layer({ spc: S({ smp: at('psx_gls') }), psx: E({ ar: 0, dr: 12, sl: 2, sr: 58, rr: 13 }), vol: M([15]) }));
+  const kit = I('Drum kit', 1, layer({ spc: S({ smp: 0, kit: 1, echo: 0 }), psx: E({ ar: 0, sl: 15, rr: 12 }), vol: M([15]) }));
+  const nz = I('Noise hat', 3, layer({ spc: S({ noi: 1, echo: 0 }), psx: E({ ar: 0, dr: 9, sl: 0, sr: 40, rr: 8 }), vol: M([15]) }));
+  return { v: 1, av: 2, hw: 'ps1', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, ep, str, vox, bass, sub, plk, glass, kit, nz], samples: [], pcm: K, songs: [newSong('song1')] };
+}
+// the machines whose instruments name the library's samples by number (layer.spc.smp), and the library each starts with
+const SMP_HW = { sfc: 1, amiga: 1, ps1: 1 };
+const LIB_WAVES = () => (CS.SFC_WAVES || []).concat(CS.PSX_WAVES || []);
+/* instruments made against a library K (a new project's) moved to the library p.pcm: each sample found by its kit id or
+   put there (a kit instrument: the drums from its first on, not the instruments' samples) */
+function adoptLib(p, K, insts) {
+  for (const I of insts) for (const L of I.layers) if (L.spc && !L.spc.noi) {
+    const e = K[L.spc.smp]; if (!e) continue; let k = p.pcm.findIndex(x => x.kit && x.kit === e.kit);
+    if (k < 0) { if (L.spc.kit) { const W = LIB_WAVES(); for (const d of K.slice(L.spc.smp)) if (!W.includes(d.kit) && !p.pcm.some(x => x.kit === d.kit)) p.pcm.push(Object.assign({}, d)); k = p.pcm.findIndex(x => x.kit === e.kit); } else { p.pcm.push(Object.assign({}, e)); k = p.pcm.length - 1; } }
+    L.spc.smp = k;
+  }
+}
 // the PCM library a new project of a hardware starts with (the SFC's has its instruments' samples after the drums)
-CS.pcmFor = hw => (hw === 'amiga' && CS.amigaKit ? CS.amigaKit() : hw === 'sfc' && CS.sfcKit ? CS.sfcKit() : CS.pcmKit ? CS.pcmKit() : []);
+CS.pcmFor = hw => (hw === 'ps1' && CS.psxKit ? CS.psxKit() : hw === 'amiga' && CS.amigaKit ? CS.amigaKit() : hw === 'sfc' && CS.sfcKit ? CS.sfcKit() : CS.pcmKit ? CS.pcmKit() : []);
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
 // a stack (CS.HW.multi): the units given (default: the Famicom and the handheld), and the instruments of each
 // hardware's new project (one of a name and family once; another of the same name gets its hardware's tag)
-const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS', pc88: 'PC88', pc98: 'PC98', aes: 'AES', x68k: 'X68K', c64: 'C64', sfc: 'SFC', amiga: 'AMIGA', bubble: 'BBL' };
+const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS', pc88: 'PC88', pc98: 'PC98', aes: 'AES', x68k: 'X68K', c64: 'C64', sfc: 'SFC', amiga: 'AMIGA', bubble: 'BBL', ps1: 'PS1' };
 function newMulti(units) {
   // (a unit given without any chip of its machine — no chips, or only names it does not have — starts with the chips a
   // unit added on the screen gets, CS.unitChips: the machine's own chip, the MD's FM and PSG, the X68K's FM and PCM)
   if (Array.isArray(units)) units = units.map(u => (u && CS.HW[u.hw] && !(u.chips && CS.HW[u.hw].chips.some(c => u.chips[c])) ? Object.assign({}, u, { chips: CS.unitChips(u.hw) }) : u));
   units = CS.normUnits(units || [{ hw: 'fc', copy: 1, chips: { '2A03': true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }]);
-  const insts = [], seen = new Set();
+  const insts = [], seen = new Set(), sh = units.find(u => SMP_HW[u.hw]), lib = { pcm: sh ? CS.pcmFor(sh.hw) : null };
   for (const u of units) {
     if (seen.has(u.hw)) continue; seen.add(u.hw);
-    for (const I of newProject(u.hw).insts) {
+    const N = newProject(u.hw);
+    if (lib.pcm && SMP_HW[u.hw] && u.hw !== sh.hw) adoptLib(lib, N.pcm || [], N.insts);   // (a second sampling machine's instruments moved to the library the first's begins)
+    for (const I of N.insts) {
       if (insts.some(J => J.name === I.name && J.kind === I.kind)) continue;
       if (insts.some(J => J.name === I.name)) I.name += ' ' + HW_TAG[u.hw];
       insts.push(I);
@@ -239,21 +272,14 @@ function newMulti(units) {
   }
   insts.forEach((I, k) => { I.color = CS.COLORS[k % CS.COLORS.length]; });
   const o = { v: 1, av: 2, hw: 'multi', title: 'Untitled', author: '', copyright: '', chips: {}, units, insts, samples: [], songs: [newSong('song1')] };
-  if (units.some(u => CS.HW[u.hw].pcm) && CS.pcmKit) o.pcm = CS.pcmFor(units.some(u => u.hw === 'sfc') ? 'sfc' : units.some(u => u.hw === 'amiga') ? 'amiga' : '');
+  if (units.some(u => CS.HW[u.hw].pcm) && CS.pcmKit) o.pcm = lib.pcm || CS.pcmFor('');
   return o;
 }
 // a stack given another hardware: its new project's instruments of a family the project has none of
 CS.mergeInsts = function (p, hw) {
   if (CS.HW[hw] && CS.HW[hw].pcm && !(p.pcm && p.pcm.length) && CS.pcmKit) p.pcm = CS.pcmFor(hw);
   const have = new Set(p.insts.map(I => I.kind)), N = newProject(hw);
-  if (hw === 'sfc' || hw === 'amiga') {   // the SFC's (and the Amiga's) instruments name their samples by number: the library given the ones it lacks, the numbers moved
-    const K = N.pcm || [];
-    for (const I of N.insts) for (const L of I.layers) if (L.spc && !L.spc.noi) {
-      const e = K[L.spc.smp]; if (!e) continue; let k = p.pcm.findIndex(x => x.kit && x.kit === e.kit);
-      if (k < 0) { if (L.spc.kit) { k = p.pcm.length; for (const d of K) if (!CS.SFC_WAVES.includes(d.kit) && !p.pcm.some(x => x.kit === d.kit)) p.pcm.push(Object.assign({}, d)); k = p.pcm.findIndex(x => x.kit === e.kit); } else { p.pcm.push(Object.assign({}, e)); k = p.pcm.length - 1; } }
-      L.spc.smp = k;
-    }
-  }
+  if (SMP_HW[hw]) adoptLib(p, N.pcm || [], N.insts);   // the SFC's, the Amiga's, the PS1's instruments name their samples by number: the library given the ones it lacks, the numbers moved
   for (const I of N.insts) { if (have.has(I.kind)) continue; if (p.insts.some(J => J.name === I.name)) I.name += ' ' + HW_TAG[hw]; I.color = CS.COLORS[p.insts.length % CS.COLORS.length]; p.insts.push(I); }
 };
 // a stack's units made sound: known hardware, each copy once (at most CS.MAX_COPY of a hardware), some chip on
@@ -285,6 +311,7 @@ function newProject(hw, units) {
   if (hw === 'sfc') return newSFC();
   if (hw === 'amiga') return newAmiga();
   if (hw === 'bubble') return newBubble();
+  if (hw === 'ps1') return newPS1();
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
@@ -320,10 +347,10 @@ CS.newProject = newProject;
 /* An instrument is made for one family of channels (inst.kind): the channel kinds that read the same settings.
    The 2A03 and MMC5 pulses share one; DPCM plays samples and takes none. Only an instrument of the channel's
    family is offered for its notes. */
-CS.IFAM = { brr: 'brr', paula: 'paula', kwave: 'kwave', pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', sccwave: 'sccwave', opllr: 'opllr', opnar: 'opnar', fm4: 'fm4', sid: 'sid', sn: 'pulse', dpcm: null };
+CS.IFAM = { brr: 'brr', paula: 'paula', vag: 'vag', kwave: 'kwave', pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', sccwave: 'sccwave', opllr: 'opllr', opnar: 'opnar', fm4: 'fm4', sid: 'sid', sn: 'pulse', dpcm: null };
 CS.famOf = chKind => CS.IFAM[chKind] || null;
 CS.instFits = (I, chKind) => !!I && I.kind === CS.famOf(chKind);
-CS.FAM_LABEL = { kwave: 'K005289', pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'FM', fds: 'FDS', n163: 'N163', ay: 'PSG', gbwave: 'GB Wave', pcewave: 'PCE Wave', sccwave: 'SCC Wave', opllr: 'Rhythm', opnar: 'Rhythm', fm4: 'FM 4op', sid: 'SID', brr: 'S-DSP', paula: 'Paula' };
+CS.FAM_LABEL = { kwave: 'K005289', pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'FM', fds: 'FDS', n163: 'N163', ay: 'PSG', gbwave: 'GB Wave', pcewave: 'PCE Wave', sccwave: 'SCC Wave', opllr: 'Rhythm', opnar: 'Rhythm', fm4: 'FM 4op', sid: 'SID', brr: 'S-DSP', paula: 'Paula', vag: 'SPU' };
 // a new instrument's first zone for a family
 CS.instLayer = fam => {
   const M = CS.mac;
@@ -340,6 +367,7 @@ CS.instLayer = fam => {
   if (fam === 'fm4') return layer({ fm: CS.clone(CS.FM4_DEF), vol: M([15]) });
   if (fam === 'sid') return layer({ sid: Object.assign({}, CS.SID_DEF), vol: M([15]) });
   if (fam === 'brr') return layer({ spc: Object.assign({}, CS.SPC_DEF, { rel: 16 }), vol: M([15]) });
+  if (fam === 'vag') return layer({ spc: Object.assign({}, CS.SPC_DEF, { smp: 0 }), psx: Object.assign({}, CS.PSX_DEF), vol: M([15]) });
   if (fam === 'paula') return layer({ spc: Object.assign({}, CS.SPC_DEF), vol: M([15, 15, 14, 13, 12, 8, 4, 1, 0], 4, 5) });
   if (fam === 'ay') return layer({ ay: 1, vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) });
   return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), d: fam === 'vpulse' ? 3 : 2 });
@@ -350,6 +378,7 @@ function guessFam(I) {
   const Ls = I.layers || [];
   if (Ls.some(L => L.fm)) return 'fm4';
   if (Ls.some(L => L.sid)) return 'sid';
+  if (Ls.some(L => L.psx)) return 'vag';
   if (Ls.some(L => L.spc)) return 'brr';
   if (Ls.some(L => L.custom || (L.patch != null && L.patch > 0))) return 'fm';
   if (Ls.some(L => L.fdsw || L.fmod)) return 'fds';

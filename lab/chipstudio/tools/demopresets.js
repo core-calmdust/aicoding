@@ -41,13 +41,13 @@ for (const hw of order) for (const d of CS.DEMOS[hw]) {
   for (const id in s.tracks) { const c = CS.chan(id); if (!c) continue; for (const n of s.tracks[id].notes) { const u = use.get(n.i) || use.set(n.i, { c, ps: [] }).get(n.i); u.ps.push(n.p); } }
   for (const [i, u] of use) {
     const I = P.insts[i]; if (!I) continue;
-    const fam = I.kind || CS.famOf(u.c.kind); if (!fam || !CS.FAM_LABEL[fam] && !['brr', 'paula'].includes(fam)) continue;
+    const fam = I.kind || CS.famOf(u.c.kind); if (!fam || !CS.FAM_LABEL[fam] && !['brr', 'paula', 'vag'].includes(fam)) continue;
     let name = I.name; if (hw === 'fc' && d.id === 'zeppelin4') { if (!ZEP[name]) continue; name = ZEP[name]; }
     if (SKIP.test(name) || CS.isDrumK(u.c.kind) || u.c.kind === 'dpcm') continue;
     const layers = CS.clone(I.layers);
     let ok = true;
-    if (fam === 'brr' || fam === 'paula') for (const Ly of layers) {   // the sample by its kit id (CS.spcLayers finds it in a project, or gives it)
-      if (!Ly.spc) continue; const e = (P.pcm || [])[Ly.spc.smp]; if (!e || !e.kit) { ok = false; break; } Ly.spc.smpKit = e.kit; delete Ly.spc.smp;
+    if (fam === 'brr' || fam === 'paula' || fam === 'vag') for (const Ly of layers) {   // the sample by its kit id (CS.spcLayers finds it in a project, or gives it)
+      if (!Ly.spc) continue; const e = (P.pcm || [])[Ly.spc.smp]; if (!e || !e.kit) { ok = false; break; } Ly.spc.smpKit = e.kit; if (fam === 'vag') Ly.spc.smp = CS.SPC_DEF.smp; else delete Ly.spc.smp;   // (the PS1's library keeps the default number beside the kit id)
     }
     if (!ok) continue;
     const key = fam + sig(layers); if (have.has(key)) continue; have.add(key);
