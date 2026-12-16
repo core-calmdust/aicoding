@@ -64,6 +64,42 @@ const ART = {
       <rect x="146" y="78" width="10" height="6" rx="1"/><rect x="140" y="86" width="10" height="6" rx="1"/><rect x="152" y="86" width="10" height="6" rx="1"/></g>
     <path d="M172 92 C180 92 178 100 184 100" stroke="#2c323c" stroke-width="2" fill="none"/>
     <rect x="176" y="98" width="18" height="8" rx="3" fill="#383f4a"/><rect x="183" y="82" width="4" height="17" rx="2" fill="#5a6270"/><circle cx="185" cy="81" r="4.5" fill="currentColor"/>`),
+  // a low, wide console with a cartridge standing in its top slot, a round vent on its top, and a curved pad with three buttons
+  md: S(`
+    <rect x="16" y="58" width="128" height="42" rx="7" fill="#22262d"/>
+    <rect x="16" y="86" width="128" height="14" rx="6" fill="#171a1f"/>
+    <ellipse cx="96" cy="66" rx="40" ry="9" fill="#2d323b"/><ellipse cx="96" cy="66" rx="31" ry="6.5" fill="#1a1d23"/>
+    <g stroke="#3a404b" stroke-width="1.4"><path d="M70 66h52"/><path d="M73 62.5h46"/><path d="M73 69.5h46"/></g>
+    <rect x="26" y="52" width="46" height="10" rx="2" fill="#15181c"/>
+    <rect x="30" y="18" width="38" height="40" rx="3" fill="#30353e"/><rect x="30" y="18" width="38" height="5" rx="2" fill="#454b56"/>
+    <rect x="35" y="26" width="28" height="20" rx="1.5" fill="currentColor"/>
+    <rect x="38" y="30" width="22" height="3" fill="#fff" opacity=".8"/><rect x="38" y="36" width="14" height="3" fill="#fff" opacity=".55"/>
+    <rect x="24" y="90" width="22" height="3" rx="1.5" fill="currentColor" opacity=".9"/>
+    <circle cx="132" cy="80" r="3" fill="currentColor"/><rect x="104" y="77" width="18" height="6" rx="3" fill="#3a404b"/>
+    <path d="M144 88 C154 88 152 96 158 96" stroke="#22262d" stroke-width="2" fill="none"/>
+    <path d="M150 90 Q150 82 162 82 H182 Q194 82 194 93 Q194 106 184 106 Q178 106 175 100 H167 Q164 106 158 106 Q150 106 150 96Z" fill="#2a2f37"/>
+    <path d="M156 92h3.5v-3.5h3.5v3.5h3.5v3.5h-3.5v3.5h-3.5v-3.5h-3.5z" fill="#454b56"/>
+    <circle cx="175" cy="95" r="2.6" fill="currentColor"/><circle cx="181" cy="92" r="2.6" fill="currentColor"/><circle cx="187" cy="89" r="2.6" fill="currentColor"/>`),
+  // a slim console with a card slot and a two-button pad, a landscape handheld beside it (its stereo)
+  sms: S(`
+    <path d="M14 62 L24 52 H118 L128 62 V100 H14Z" fill="#26292f"/>
+    <rect x="14" y="84" width="114" height="16" rx="3" fill="#1b1d22"/>
+    <path d="M24 52 H118 L128 62 H14Z" fill="#30343b"/>
+    <path d="M14 76 H128" stroke="currentColor" stroke-width="2.2"/>
+    <rect x="38" y="57" width="52" height="4" rx="1.5" fill="#15171b"/>
+    <g fill="#3a3f48"><rect x="96" y="66" width="22" height="3" rx="1.5"/><rect x="96" y="71" width="22" height="3" rx="1.5"/></g>
+    <circle cx="24" cy="92" r="2.4" fill="currentColor"/><rect x="32" y="90" width="14" height="4" rx="2" fill="#3a3f48"/>
+    <rect x="128" y="34" width="66" height="44" rx="12" fill="#2a2d33"/>
+    <rect x="146" y="39" width="30" height="24" rx="2" fill="#11151b"/>
+    <rect x="146" y="39" width="30" height="24" rx="2" fill="currentColor" opacity=".22"/>
+    <path d="M149 57 Q154 44 158 51 T167 49 T173 46" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M133 53h3v-3h3v3h3v3h-3v3h-3v-3h-3z" fill="#454a54"/>
+    <circle cx="183" cy="57" r="2.8" fill="currentColor"/><circle cx="189" cy="51" r="2.8" fill="currentColor"/>
+    <g fill="#454a54"><circle cx="150" cy="71" r="1.2"/><circle cx="155" cy="71" r="1.2"/><circle cx="167" cy="71" r="1.2"/><circle cx="172" cy="71" r="1.2"/></g>
+    <path d="M60 100 C62 106 72 104 78 104" stroke="#26292f" stroke-width="2" fill="none"/>
+    <rect x="76" y="97" width="44" height="12" rx="3" fill="#2a2d33"/>
+    <path d="M81 101h2.5v-2.5h2.5v2.5h2.5v2.5h-2.5v2.5h-2.5v-2.5h-2.5z" fill="#454a54"/>
+    <circle cx="106" cy="103" r="2.3" fill="currentColor"/><circle cx="113" cy="103" r="2.3" fill="currentColor"/>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -85,6 +121,8 @@ const WAVE = {
   gb: { f: x => (x < 0.5 ? 4 * x - 1 : 3 - 4 * x), q: 16 },
   pce: { f: x => Math.sin(2 * Math.PI * x), q: 32, steps: 32 },
   msx: { f: x => 0.72 * Math.sin(2 * Math.PI * x) + 0.28 * Math.sin(6 * Math.PI * x), q: 0, steps: 32 },
+  md: { f: x => Math.sin(2 * Math.PI * x + 1.1 * Math.sin(2 * Math.PI * x)), q: 512, steps: 64 },
+  sms: { f: x => (x < 0.5 ? 1 : -1) * (0.55 + 0.45 * Math.cos(Math.PI * x * 2) ** 2), q: 16, steps: 32 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -102,8 +140,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', fm4: 'fm', sn: 'sq' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
