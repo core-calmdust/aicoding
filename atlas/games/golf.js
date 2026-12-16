@@ -995,22 +995,8 @@
 
     /* ---------- how to play (first time) ---------- */
     const HK = 'atlas-golf-howto';
-    function howtoCard(done) {
-      const w = L('hw'), m = mousey(), G = COLOR, FL = (x, y) => `<path d="M${x} ${y}v-20" stroke="#6b7080" stroke-width="2" stroke-linecap="round"/><path d="M${x} ${y - 20}l12 4-12 5z" fill="#ff5d5d"/><ellipse cx="${x}" cy="${y}" rx="7" ry="2.6" fill="#2b3a2e"/>`,
-        BALL = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>`, FIN = '<circle r="8" fill="#ff8a1f" opacity=".28"/><circle r="4.5" fill="#ff8a1f"/>';
-      const pic = [   // pull back (the finger draws away, the aim runs the other way) · the gauge fills · let go: the ball flies to the cup
-        `<svg viewBox="0 0 120 84">${FL(60, 16)}<path d="M60 36V22" stroke="${G}" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M54 25l6-8 6 8z" fill="${G}"/><path class="gfh-l" d="M60 44v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/>${BALL(60, 44)}<g transform="translate(60 46)"><g class="gfh-f">${FIN}</g></g></svg>`,
-        `<svg viewBox="0 0 120 84"><path class="gfh-l" d="M60 20v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round" style="transform-origin:60px 20px"/>${BALL(60, 20)}<g transform="translate(60 22)"><g class="gfh-f">${FIN}</g></g><rect x="20" y="62" width="80" height="12" rx="6" fill="#dfe3ea"/><clipPath id="gfhc"><rect x="22" y="64" width="76" height="8" rx="4"/></clipPath><g clip-path="url(#gfhc)"><g transform="translate(0 64)"><rect class="gfh-b" x="22" y="0" width="76" height="8" fill="url(#gfhg)"/></g></g><linearGradient id="gfhg"><stop offset="0" stop-color="#5cc04a"/><stop offset=".6" stop-color="#ffc83a"/><stop offset="1" stop-color="#ff5d5d"/></linearGradient><text x="108" y="72" font-size="11" font-weight="900" fill="#5b6272" text-anchor="middle">%</text></svg>`,
-        `<svg viewBox="0 0 120 84">${FL(96, 62)}<path id="gfhp" d="M22 62Q58 2 94 58" fill="none" stroke="${G}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="22" cy="62" r="9" fill="none" stroke="#ff8a1f" stroke-width="2" opacity=".5"><animate attributeName="r" values="5;13" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle><g><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.15;.8;1" calcMode="linear"><mpath href="#gfhp"/></animateMotion>${BALL(0, 0)}</g></svg>`];
-      const OI = { rot: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2v4h-4"/></svg>`, pan: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14M10 3l-2 2M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/></svg>`, club: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L8 15"/><path d="M8 15c-2 0-4 .6-4 1.6S6 18 8.5 17.4z" fill="${G}"/><circle cx="15" cy="15" r="1.6" fill="${G}"/></svg>` };
-      const ops = (m ? [['rot', w[6]], ['pan', w[7]]] : [['rot', w[8]]]).concat([['club', w[9]]]);
-      const d = document.createElement('div'); d.className = 'gfhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${pic.map((x, i) => `<li><i>${i + 1}</i>${x}<b>${esc(w[i * 2])}</b><span>${esc(w[i * 2 + 1])}</span></li>`).join('')}</ol><div class="ops">${ops.map(([k, x]) => `<span${k === 'club' || !m ? ' class="w"' : ''}>${OI[k]}${esc(x)}</span>`).join('')}</div><div class="ft"><label><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p></div><button type="button">${esc(L('ok'))}</button></div>`;
-      const close = () => { if (d.querySelector('input').checked) ls.set(HK, 'off'); d.remove(); cardEl = null; done(); };
-      d.querySelector('button').onclick = close;
-      ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
-      document.body.appendChild(d); cardEl = d;
-    }
+    function howtoCard(done) { cardEl = howCardM(lang, t, () => { cardEl = null; done && done(); }); }
+
 
     /* ---------- go ---------- */
     // (2026-12-07 ユーザー：フォーカスが外れている時は描画を止める — the 12-05 `__focusGate.keep` (keep moving behind another window) is withdrawn; an online round still runs on, as on every game)
@@ -1149,7 +1135,25 @@
   }
 
   window.Atlas3D = window.Atlas3D || {};
-  window.Atlas3D.golf = { ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]],
+  // the how-to card at module level: the first hole, and the card's 「あそびかた」 chip (atlas/app.js ad.howTo, 2026-12-16 ユーザー「開始時に表示が出るものは付けてください」)
+  function howCardM(lang, t, done, never) {
+    css(); const L = (k, o) => tx(lang, k, o);
+    const w = L('hw'), m = mousey(), G = COLOR, FL = (x, y) => `<path d="M${x} ${y}v-20" stroke="#6b7080" stroke-width="2" stroke-linecap="round"/><path d="M${x} ${y - 20}l12 4-12 5z" fill="#ff5d5d"/><ellipse cx="${x}" cy="${y}" rx="7" ry="2.6" fill="#2b3a2e"/>`,
+      BALL = (x, y) => `<circle cx="${x}" cy="${y}" r="6.5" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>`, FIN = '<circle r="8" fill="#ff8a1f" opacity=".28"/><circle r="4.5" fill="#ff8a1f"/>';
+    const pic = [   // pull back (the finger draws away, the aim runs the other way) · the gauge fills · let go: the ball flies to the cup
+      `<svg viewBox="0 0 120 84">${FL(60, 16)}<path d="M60 36V22" stroke="${G}" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/><path d="M54 25l6-8 6 8z" fill="${G}"/><path class="gfh-l" d="M60 44v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round"/>${BALL(60, 44)}<g transform="translate(60 46)"><g class="gfh-f">${FIN}</g></g></svg>`,
+      `<svg viewBox="0 0 120 84"><path class="gfh-l" d="M60 20v24" stroke="#ff8a1f" stroke-width="3" stroke-linecap="round" style="transform-origin:60px 20px"/>${BALL(60, 20)}<g transform="translate(60 22)"><g class="gfh-f">${FIN}</g></g><rect x="20" y="62" width="80" height="12" rx="6" fill="#dfe3ea"/><clipPath id="gfhc"><rect x="22" y="64" width="76" height="8" rx="4"/></clipPath><g clip-path="url(#gfhc)"><g transform="translate(0 64)"><rect class="gfh-b" x="22" y="0" width="76" height="8" fill="url(#gfhg)"/></g></g><linearGradient id="gfhg"><stop offset="0" stop-color="#5cc04a"/><stop offset=".6" stop-color="#ffc83a"/><stop offset="1" stop-color="#ff5d5d"/></linearGradient><text x="108" y="72" font-size="11" font-weight="900" fill="#5b6272" text-anchor="middle">%</text></svg>`,
+      `<svg viewBox="0 0 120 84">${FL(96, 62)}<path id="gfhp" d="M22 62Q58 2 94 58" fill="none" stroke="${G}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="22" cy="62" r="9" fill="none" stroke="#ff8a1f" stroke-width="2" opacity=".5"><animate attributeName="r" values="5;13" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle><g><animateMotion dur="2.4s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.15;.8;1" calcMode="linear"><mpath href="#gfhp"/></animateMotion>${BALL(0, 0)}</g></svg>`];
+    const OI = { rot: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M14.5 2v4h-4"/></svg>`, pan: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14M10 3l-2 2M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/></svg>`, club: `<svg viewBox="0 0 20 20" fill="none" stroke="${G}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L8 15"/><path d="M8 15c-2 0-4 .6-4 1.6S6 18 8.5 17.4z" fill="${G}"/><circle cx="15" cy="15" r="1.6" fill="${G}"/></svg>` };
+    const ops = (m ? [['rot', w[6]], ['pan', w[7]]] : [['rot', w[8]]]).concat([['club', w[9]]]);
+    const d = document.createElement('div'); d.className = 'gfhow'; d.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    d.innerHTML = `<div class="gfhow-c" role="dialog" aria-modal="true"><h2>${esc(L('howT'))}</h2><ol>${pic.map((x, i) => `<li><i>${i + 1}</i>${x}<b>${esc(w[i * 2])}</b><span>${esc(w[i * 2 + 1])}</span></li>`).join('')}</ol><div class="ops">${ops.map(([k, x]) => `<span${k === 'club' || !m ? ' class="w"' : ''}>${OI[k]}${esc(x)}</span>`).join('')}</div><div class="ft"><label${never === false ? ' style="display:none"' : ''}><input type="checkbox"> ${esc(L('never'))}</label><p class="n">${esc(L('note', { r: t('bv.rules') }))}</p></div><button type="button">${esc(L('ok'))}</button></div>`;
+    const close = () => { if (d.querySelector('input').checked) ls.set('atlas-golf-howto', 'off'); d.remove(); done && done(); };
+    d.querySelector('button').onclick = close;
+    ['pointerdown', 'pointermove', 'pointerup'].forEach(k => d.addEventListener(k, e => e.stopPropagation()));
+    document.body.appendChild(d); return d;
+  }
+  window.Atlas3D.golf = { howTo: { open: (l, t) => { if (!document.querySelector('.gfhow')) howCardM(l, t || (k => k), null, false); } }, ownPlace: true, goSub: (m, l) => m === 'ai' || m === 'rated' || m === 'pvp' ? '' : tx(l, 'goSub'), online: { lens: l => [['h3', tx(l, 'holesN', { n: 3 })], ['h9', tx(l, 'holesN', { n: 9 })]],
     // the room's own settings (atlas/online3d.js): the course (ランダム too) and the rule (items or none)
     room: (l, T3) => [{ id: 'c', label: tx(l, 'stages'), rnd: true, def: '*', items: COURSES.map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'golf') : k, img: T3 && T3.boardThumb ? T3.boardThumb('golf', k) : '' })) },
       { id: 'i', label: tx(l, 'rule'), def: 'items', items: RULES.map(v => ({ v, name: tx(l, v) })) }] }, mx: true, levels: 20, sides: true, modes: ['ai', 'rated', 'pvp'], table: true, tableModes: ['ai', 'pvp'], rule,
