@@ -75,7 +75,18 @@ class Mixer {
   }
   /* stereo hardware: where the channel sounds, left, both or right (the GB's NR51 has just those three) */
   pan(c) {
-    const A = this.app, box = h('div', 'mxp'), v = CS.panOf(A.song(), c.id), at = v < -33 ? -100 : v > 33 ? 100 : 0;
+    const A = this.app, v = CS.panOf(A.song(), c.id);
+    if (CS.HW[CS.hwOf(A.P)].pan === 'fine') {   // a pan in fine steps (PC Engine): a slider, double-click for the middle
+      const box = h('div', 'mxpf'), r = h('input'), lab = h('em', '', ''); r.type = 'range'; r.min = -100; r.max = 100; r.step = 5; r.value = v; box.title = T('panFH');
+      const show = x => { lab.textContent = x === 0 ? 'C' : (x < 0 ? 'L' : 'R') + Math.abs(x); };
+      const put = x => { const tr = A.track(c.id); if (x) tr.pan = x; else delete tr.pan; A.sendSong(); show(x); };
+      let held = false;
+      r.oninput = () => { if (!held) { A.begin('song'); held = true; } put(+r.value); };
+      r.onchange = () => { if (held) { A.commit(); held = false; A.save(); } };
+      box.ondblclick = () => { if (!CS.panOf(A.song(), c.id)) return; A.begin('song'); put(0); r.value = 0; A.commit(); A.save(); };
+      show(v); box.append(r, lab); return box;
+    }
+    const box = h('div', 'mxp'), at = v < -33 ? -100 : v > 33 ? 100 : 0;
     box.title = T('panH');
     for (const [k, lab] of [[-100, 'L'], [0, 'C'], [100, 'R']]) {
       const b = h('button', at === k ? 'on' : '', lab); b.title = T('pan_' + lab);

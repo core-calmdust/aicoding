@@ -102,6 +102,7 @@ class GBAPU {
     if (c.k === 0) { c.shadow = c.x; c.swT = c.swPace || 8; c.swOn = !!(c.swPace || c.swStep); if (c.swStep) this.sweepCalc(c); }
   }
   write(a, v, t) {
+    if (a < 0xFF10 || a > 0xFF3F) return;
     this.run(t);
     const r = a - 0xFF10;
     if (a >= 0xFF30 && a <= 0xFF3F) { this.wave[a - 0xFF30] = v; this.emit(t); return; }

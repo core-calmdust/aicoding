@@ -235,7 +235,7 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
@@ -261,7 +261,7 @@ class Panel {
     if (key === 'duty') {
       const L = this.layer();
       if (kind === 'fds') return [0, Math.max(1, ((L && L.fdsw) || [0]).length - 1)];
-      if (kind === 'n163' || kind === 'gbwave') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
+      if (kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
       const d = CS.KIND[kind] && CS.KIND[kind].duty; return d ? d.slice() : [0, 3];
     }
     let a = 0; if (m) for (const x of m.v) a = Math.max(a, Math.abs(x));
@@ -329,7 +329,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -347,7 +347,7 @@ class Panel {
       m.append(r); return m;
     }
     if (kind === 'fm') return this.fmModule(B, L);
-    if (kind === 'fds' || kind === 'n163' || kind === 'gbwave') return this.waveModule(B, kind, L);
+    if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return this.waveModule(B, kind, L);
     if (kind === 'ay') {
       const m = this.mod(B, '5B', null, T('ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
@@ -419,15 +419,21 @@ class Panel {
   // FDS / N163: the wave as an LCD you draw on, the zone's waves as tabs, shapes to start from; the FDS modulator
   waveModule(B, kind, L) {
     const ed = f => this.app.editProj(f);
-    const fds = kind === 'fds', gb = kind === 'gbwave', key = fds ? 'fdsw' : 'nw', top = fds ? 63 : 15;
-    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : gb ? CS.GB_WAVE : CS.N163_WAVE).slice()];
+    // GB / PC Engine: always 32 steps (0-15 / 0-31)
+    const fds = kind === 'fds', pc = kind === 'pcewave', gb = kind === 'gbwave' || pc, key = fds ? 'fdsw' : 'nw', top = fds ? 63 : pc ? 31 : 15;
+    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : pc ? CS.PCE_WAVE : gb ? CS.GB_WAVE : CS.N163_WAVE).slice()];
     const W = L[key]; this.S.wave = Math.min(this.S.wave || 0, W.length - 1); const wi = this.S.wave;
     const tabs = h('div', 'wl');
     W.forEach((_, k) => { const b = h('button', 'wt' + (k === wi ? ' on' : ''), String(k)); b.onclick = () => { this.S.wave = k; this.renderEditor(); }; tabs.append(b); });
     const add = h('button', 'wt', '+'); add.title = T('addWave'); add.onclick = () => ed(() => { W.push(W[wi].slice()); this.S.wave = W.length - 1; });
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
-    const m = this.mod(B, T('waves'), [tabs], gb ? T('gbWaveH') : null);
+    const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : gb ? T('gbWaveH') : null);
+    if (pc) {   // the PC Engine's CH5-6 play noise instead of the wave (the note sets its rate)
+      const r = h('div', 'krow'); r.append(this.led('NOISE', !!L.noi, v => { L.noi = v; }, T('pceNoi')));
+      const ch = this.app.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
+      m.append(r);
+    }
     const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top }; this.waveG = G; this.bindWave(G);
     const pr = h('div', 'wpre');
     const shapes = [['sine', i => Math.sin(2 * Math.PI * i), 'M2 12C5 2 8 2 12 12S19 22 22 12'], ['tri', i => 1 - 4 * Math.abs(Math.round(i - 0.25) - (i - 0.25)), 'M2 12L7 4L17 20L22 12'], ['saw', i => 2 * i - 1, 'M2 20L22 4V20'], ['square', i => i < 0.5 ? 1 : -1, 'M2 5H12V19H22'], ['pulse', i => i < 0.25 ? 1 : -1, 'M2 5H7V19H22']];

@@ -162,6 +162,27 @@ add('gbwave', 'bell', 'Wave Bell', L({ vol: M([15, 15, 15, 10, 10, 10, 10, 10, 1
 add('gbwave', 'kick', 'Wave Kick', L({ vol: M([15, 15, 15, 15, 15, 10, 10, 5, 0]), nw: [gbw('sine')], pit: M([96, -48, -32, -24, -24, -16, -16]) }), 36);
 add('gbwave', 'fx', 'Wave Zap', L({ vol: M([15, 15, 15, 15, 15, 15, 15, 15, 10, 10, 5, 0]), nw: [gbw('saw')], pit: M([0, -24], 1) }), 84);
 
+/* ---------- PC Engine (a 32-step wave of 0-31; CH5-6 can play noise, the layer's noi) ---------- */
+const pce = k => wave(32, 31, W[k]);
+add('pcewave', 'lead', 'PCE Square Lead', L({ vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }), nw: [pce('square')] }), 72);
+add('pcewave', 'lead', 'PCE Saw Lead', L({ vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }), nw: [pce('saw')], pit: vib(18, 3, 2) }), 72);
+add('pcewave', 'lead', 'PCE Voice', L({ vol: env({ attack: 4, peak: 15, sus: 13, decay: 4, release: 8 }), nw: [pce('voice')], pit: vib(18, 4, 1) }), 68);
+add('pcewave', 'lead', 'PCE Reed', L({ vol: env({ attack: 3, peak: 14, sus: 12, decay: 4, release: 6 }), nw: [pce('reed')], pit: vib(20, 4, 1) }), 68);
+add('pcewave', 'bass', 'PCE Tri Bass', L({ vol: env({ peak: 15, sus: 14, decay: 4, release: 2 }), nw: [pce('tri')] }), 40);
+add('pcewave', 'bass', 'PCE Pulse Bass', L({ vol: env({ peak: 15, sus: 12, decay: 6, release: 2 }), nw: [pce('pulse25')] }), 40);
+add('pcewave', 'bass', 'PCE Slap Bass', L({ vol: fall(15, 20, 1.2), nw: [pce('square'), pce('tri')], duty: M([0, 0, 1]) }), 40);
+add('pcewave', 'pad', 'PCE Organ', L({ vol: env({ peak: 14, sus: 14, release: 6 }), nw: [pce('organ')] }), 64);
+add('pcewave', 'pad', 'PCE Soft Pad', L({ vol: env({ attack: 14, peak: 13, sus: 12, decay: 4, release: 18 }), nw: [pce('soft')], pit: vib(24, 5, 1) }), 64);
+add('pcewave', 'keys', 'PCE Piano', L({ vol: fall(15, 30, 1.6), nw: [pce('pulse25'), pce('soft')], duty: M([0, 0, 0, 1]) }), 72);
+add('pcewave', 'bell', 'PCE Bell', L({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[16, 31, 25, 8, 0, 6, 22, 31, 18, 4, 2, 14, 29, 27, 12, 2, 4, 19, 31, 23, 6, 0, 10, 25, 29, 17, 4, 6, 21, 27, 15, 8]] }), 84);
+add('pcewave', 'brass', 'PCE Saw Brass', L({ vol: env({ attack: 5, peak: 14, sus: 12, decay: 4, release: 6 }), nw: [pce('saw')], pit: M([-32, 8, 8, 8, 8]) }), 64);
+add('pcewave', 'arp', 'PCE Chord Arp', L({ vol: env({ peak: 13, sus: 11, decay: 6, release: 6 }), nw: [pce('pulse25')], arp: M([0, 4, 7], 0) }), 64);
+add('pcewave', 'kick', 'PCE Kick', L({ vol: M([15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [pce('sine')], pit: M([96, -48, -32, -24, -24, -16, -16]) }), 36);
+add('pcewave', 'snare', 'PCE Noise Snare', L({ noi: true, vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -2, -2, -4]) }), 76);
+add('pcewave', 'hat', 'PCE Noise Hat', L({ noi: true, vol: M([10, 6, 3, 1, 0]) }), 96);
+add('pcewave', 'cymbal', 'PCE Crash', L({ noi: true, vol: M([15, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0]) }), 90);
+add('pcewave', 'fx', 'PCE Laser', L({ vol: fall(15, 16, 1), nw: [pce('saw')], pit: M([0, -12, -16, -20, -24, -28, -32], 6) }), 84);
+
 /* ---------- 5B (tone 1 · noise 2 · envelope 4; the envelope's shape and speed make the buzz) ---------- */
 add('ay', 'lead', '5B Square Lead', L({ ay: 1, vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }) }), 72);
 add('ay', 'lead', '5B Vibrato Lead', L({ ay: 1, vol: env({ attack: 3, peak: 14, sus: 12, decay: 4, release: 6 }), pit: vib(16, 3, 2) }), 72);

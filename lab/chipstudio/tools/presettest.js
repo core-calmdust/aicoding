@@ -4,12 +4,12 @@
 //   node lab/chipstudio/tools/presettest.js [--wav DIR]
 const L = require('./load.js'); const CS = L.load(); const fs = require('fs'), path = require('path');
 const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
-const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW' };
+const CH_OF = { pulse: 'P1', vpulse: 'V1', tri: 'TRI', noise: 'NOI', saw: 'SAW', fm: 'F1', fds: 'FDS', n163: 'N1', ay: 'S1', gbwave: 'GW', pcewave: 'H1' };
 // the GB plays the pulse and noise presets too (the same families): each of those is heard there as well
 const GB_TOO = { pulse: 'G1', noise: 'GN' };
 const CHIP = { vpulse: 'VRC6', saw: 'VRC6', fm: 'VRC7', fds: 'FDS', n163: 'N163', ay: '5B' };
 const bad = [], seen = new Set(); let n = 0;
-const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); }
+const runs = []; for (const pr of CS.PRESETS) { runs.push([pr, pr.fam === 'pcewave' && pr.layers.some(x => x.noi) ? 'H6' : CH_OF[pr.fam]]); if (GB_TOO[pr.fam]) runs.push([pr, GB_TOO[pr.fam]]); }
 for (const [pr, id] of runs) {
   const c = CS.CH.find(x => x.id === id), key = pr.fam + ':' + pr.name + (c && c.hw !== 'fc' ? ' (' + c.hw + ')' : '');
   if (!c || c.hw === 'fc') { if (seen.has(key)) bad.push('twice: ' + key); seen.add(key); }

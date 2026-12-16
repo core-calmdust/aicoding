@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
 
@@ -149,6 +149,12 @@ class App {
     if (hw === 'gb') {
       const T = s.tracks, mv = (a, b, di) => { T[b] = T[a]; delete T[a]; if (di) for (const n of T[b].notes) n.i += di; };
       mv('P1', 'G1'); mv('P2', 'G2'); mv('TRI', 'GW'); mv('NOI', 'GN', 1); delete T.V1; delete T.SAW; T.G2.pan = 100;
+    }
+    if (hw === 'pce') {   // six waves: the pad and the brass get channels of their own, the drums are pitched (kick, snare, hat)
+      const T = s.tracks, mv = (a, b) => { T[b] = T[a]; delete T[a]; };
+      mv('P1', 'H1'); mv('P2', 'H2'); mv('V1', 'H3'); mv('TRI', 'H4'); mv('SAW', 'H5'); mv('NOI', 'H6');
+      for (const n of T.H6.notes) n.p = n.i === 3 ? 36 : n.i === 4 ? 76 : 96;
+      T.H2.pan = -40; T.H3.pan = 40;
     }
     return p;
   }
@@ -809,8 +815,8 @@ class App {
     } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
     else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
     else if (kind === 'fm') { if (!f) return null; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = (Math.sin(a) * 0.85 + Math.sin(2 * a) * 0.15) * lvl; } }
-    else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave') {
-      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : 15;
+    else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave') {
+      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : 15;
       for (let x = 0; x < W; x++) out[x] = ((w[Math.floor(ph(x) * w.length) % w.length] / mx) * 2 - 1) * lvl;
     } else if (kind === 'noise') {
       // the period index (0 low … 15 high) sets how long each random level holds

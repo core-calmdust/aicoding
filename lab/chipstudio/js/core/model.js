@@ -7,7 +7,7 @@
                velVol (velocity sets the volume, default true), curve (velocity curve, 1 = linear),
                patch (VRC7 0-15, 0 = custom), custom (8 bytes), sus (VRC7 sustain),
                fdsw ([64 × 0-63] waves), fmod { tab: 32 × 0-7, depth, rate, rel (rate × pitch / 16), delay },
-               nw ([n × 0-15] N163 waves; GB wave: 32 × 0-15), ay (5B mixer bits: 1 tone, 2 noise, 4 envelope), np (noise 0-31),
+               nw ([n × 0-15] N163 waves; GB wave: 32 × 0-15; PC Engine: 32 × 0-31), noi (PC Engine CH5-6: noise), ay (5B mixer bits: 1 tone, 2 noise, 4 envelope), np (noise 0-31),
                env (5B envelope shape 8-15, 0 none), envX (envelope speed in octaves above the note) }
      chips.N163 is the number of N163 channels (1-8).
      song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … },
@@ -47,9 +47,33 @@ function newGB() {
   const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
   return { v: 1, av: 2, hw: 'gb', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, pad, kick, snare, hat], samples: [], songs: [newSong('song1')] };
 }
+// a new module for the PC Engine: the same roles as the Famicom's (lead, arp, bass, drums, pad, brass), all waves;
+// the drums' snare and hat are noise (CH5-6)
+function newPCE() {
+  const W = f => Array.from({ length: 32 }, (_, i) => Math.max(0, Math.min(31, Math.round(15.5 + 15.5 * f(i / 32)))));
+  const saw = W(x => 1 - 2 * x), sq = W(x => (x < 0.5 ? 1 : -1)), p25 = W(x => (x < 0.25 ? 1 : -1)), sine = W(x => Math.sin(2 * Math.PI * x));
+  const tri = W(x => (x < 0.25 ? 4 * x : x < 0.75 ? 2 - 4 * x : 4 * x - 4)), organ = W(x => 0.62 * Math.sin(2 * Math.PI * x) + 0.26 * Math.sin(4 * Math.PI * x) + 0.18 * Math.sin(6 * Math.PI * x));
+  const lead = { kind: 'pcewave', name: 'Lead', color: CS.COLORS[0], layers: [
+    layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), nw: [sq] }),
+    layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), nw: [p25, sq], duty: M([0, 0, 1]) }),
+    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [p25, sq], duty: M([1, 1, 0]) }),
+  ] };
+  const chord = { kind: 'pcewave', name: 'Fast arp', color: CS.COLORS[4], layers: [
+    layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), nw: [p25] }),
+    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
+  ] };
+  const bass = { kind: 'pcewave', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15, 15, 14, 14, 13], -1, -1), nw: [tri] }), layer({ from: 100, name: 'Blip', vol: M([15]), nw: [tri], pit: M([64, -24, -24, -16]) })] };
+  const kick = { kind: 'pcewave', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [sine], pit: M([96, -48, -32, -24, -24, -16, -16]) })] };
+  const snare = { kind: 'pcewave', name: 'Snare', color: CS.COLORS[2], layers: [layer({ noi: true, vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -2, -2, -4]) })] };
+  const hat = { kind: 'pcewave', name: 'Hat', color: CS.COLORS[3], layers: [layer({ noi: true, vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', noi: true, vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const pad = { kind: 'pcewave', name: 'Organ pad', color: CS.COLORS[6], layers: [layer({ vol: M([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0], -1, 15), nw: [organ] })] };
+  const brass = { kind: 'pcewave', name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13), nw: [saw] })] };
+  return { v: 1, av: 2, hw: 'pce', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
+}
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
 function newProject(hw) {
   if (hw === 'gb') return newGB();
+  if (hw === 'pce') return newPCE();
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
@@ -85,10 +109,10 @@ CS.newProject = newProject;
 /* An instrument is made for one family of channels (inst.kind): the channel kinds that read the same settings.
    The 2A03 and MMC5 pulses share one; DPCM plays samples and takes none. Only an instrument of the channel's
    family is offered for its notes. */
-CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', dpcm: null };
+CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', dpcm: null };
 CS.famOf = chKind => CS.IFAM[chKind] || null;
 CS.instFits = (I, chKind) => !!I && I.kind === CS.famOf(chKind);
-CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'VRC7 FM', fds: 'FDS', n163: 'N163', ay: '5B', gbwave: 'GB Wave' };
+CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'VRC7 FM', fds: 'FDS', n163: 'N163', ay: '5B', gbwave: 'GB Wave', pcewave: 'PCE Wave' };
 // a new instrument's first zone for a family
 CS.instLayer = fam => {
   const M = CS.mac;
@@ -98,6 +122,7 @@ CS.instLayer = fam => {
   if (fam === 'fds') return layer({ vol: M([15, 14, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.slice()] });
   if (fam === 'n163') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.N163_WAVE.slice()] });
   if (fam === 'gbwave') return layer({ vol: M([15]), nw: [CS.GB_WAVE.slice()] });
+  if (fam === 'pcewave') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.PCE_WAVE.slice()] });
   if (fam === 'ay') return layer({ ay: 1, vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) });
   return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), d: fam === 'vpulse' ? 3 : 2 });
 };

@@ -10,6 +10,13 @@ const RATE = 44100;
 const HW = {
   // GB: VGM 1.61, DMG clock at 0x80, 0xB3 aa dd (aa: the register from $FF10)
   gb: { ver: 0x161, clocks: [[0x80, 4194304]], sys: 'GB (DMG)', cmd: (a, v, o) => { if (a >= 0xFF10 && a <= 0xFF3F) o.push(0xB3, a - 0xFF10, v & 255); } },
+  // PC Engine: VGM 1.61, HuC6280 clock at 0xA4, 0xB9 aa dd (aa: the register, $0800 + aa); the sequencer's channel
+  // writes (0x40000 | ch << 4 | r) select the channel first, when it is not the one selected
+  pce: { ver: 0x161, clocks: [[0xA4, 3579545]], sys: 'PCE / TG-16', cmd: (a, v, o, st) => {
+    if (a < 0x40000) return; const k = (a >> 4) & 15, r = a & 15;
+    if (k < 6 && st.sel !== k) { o.push(0xB9, 0, k); st.sel = k; }
+    o.push(0xB9, r, v & 255); if (r === 0) st.sel = v & 7;
+  } },
 };
 CS.VGM_HW = HW;
 const fits = proj => !!HW[CS.hwOf(proj)];
@@ -36,10 +43,10 @@ function render(proj, song) {
   const C = CS.compile(proj, song), sq = new CS.Sequencer();
   sq.setChips(proj.chips, proj); sq.setSamples(CS.dmcLayout(proj.samples).map); sq.load(C); sq.start(0);
   const loop = C.loop >= 0 && C.loop < C.len ? C.loop : -1, frames = loop >= 0 ? C.len : C.len + 90;
-  const o = []; let acc = 0, done = 0, loopAt = -1, loopSmp = 0;
+  const o = [], st = {}; let acc = 0, done = 0, loopAt = -1, loopSmp = 0;
   for (let f = 0; f < frames; f++) {
-    if (f === loop) { loopAt = o.length; loopSmp = done; sq.full = true; }   // every register written again where the loop starts
-    const w = sq.frame([]); for (let i = 0; i < w.length; i += 2) H.cmd(w[i], w[i + 1], o);
+    if (f === loop) { loopAt = o.length; loopSmp = done; sq.full = true; st.sel = -1; }   // every register written again where the loop starts (and the channel selected again)
+    const w = sq.frame([]); for (let i = 0; i < w.length; i += 2) H.cmd(w[i], w[i + 1], o, st);
     acc += RATE / CS.FPS; const n = Math.round(acc) - done; waitCmd(o, n); done += n;
   }
   o.push(0x66);

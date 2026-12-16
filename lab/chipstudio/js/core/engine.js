@@ -36,15 +36,18 @@ for (const c of CH) c.hw = 'fc';
 // noise read the same instruments as the Famicom's (the same four duties, the noise's 16 rows), the wave its own.
 CH.push({ id: 'G1', chip: 'DMG', kind: 'pulse', hw: 'gb', idx: 0, short: 'SQ1' }, { id: 'G2', chip: 'DMG', kind: 'pulse', hw: 'gb', idx: 1, short: 'SQ2' },
   { id: 'GW', chip: 'DMG', kind: 'gbwave', hw: 'gb', idx: 2, short: 'WAV' }, { id: 'GN', chip: 'DMG', kind: 'noise', hw: 'gb', idx: 3, short: 'NOI' });
+// the PC Engine / TurboGrafx-16: six 32-step 5-bit wave channels, the last two can play noise
+for (let i = 0; i < 6; i++) CH.push({ id: 'H' + (i + 1), chip: 'HuC6280', kind: 'pcewave', hw: 'pce', idx: i, short: 'CH' + (i + 1) });
 CS.CH = CH;
 /* The hardware a project is made for (proj.hw, chosen when it is made): its chips (the first always on, the others
    switched per project), whether it is stereo (a pan per channel), its output stages and its exports. */
 CS.HW = {
   fc: { chips: ['2A03', 'VRC6', 'VRC7', 'FDS', 'MMC5', 'N163', '5B'], stereo: false, stages: ['fc', 'nes', 'flat'],
     midi: { order: ['P1', 'P2', 'V1', 'V2', 'SAW', 'M1', 'M2', 'FDS', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'S1', 'S2', 'S3'], bass: 'TRI', drum: 'NOI' } },
-  gb: { chips: ['DMG'], stereo: true, stages: ['gb', 'flat'], midi: { order: ['G1', 'G2', 'GW'], bass: 'GW', drum: 'GN' } },
+  gb: { chips: ['DMG'], stereo: true, pan: 'lcr', stages: ['gb', 'flat'], midi: { order: ['G1', 'G2', 'GW'], bass: 'GW', drum: 'GN' } },
+  pce: { chips: ['HuC6280'], stereo: true, pan: 'fine', stages: ['pce', 'flat'], midi: { order: ['H1', 'H2', 'H3', 'H5', 'H4'], bass: 'H4', drum: 'H6' } },
 };
-CS.HW_LIST = ['fc', 'gb'];
+CS.HW_LIST = ['fc', 'gb', 'pce'];
 CS.hwOf = proj => (proj && CS.HW[proj.hw] ? proj.hw : 'fc');
 CS.hwChips = proj => CS.HW[CS.hwOf(proj)].chips;
 CS.CHIPS = CS.HW.fc.chips;
@@ -69,12 +72,15 @@ CS.KIND = {
   n163: { duty: [0, 15], vol: 15, label: 'N163', wave: 'n163' },
   ay: { duty: [0, 7], vol: 15, label: '5B', ay: true },              // duty macro: bit 0 tone · 1 noise · 2 envelope
   gbwave: { duty: [0, 15], vol: 15, label: 'GB Wave', wave: 'gbwave' }, // duty macro: which of the layer's waves (32 × 0-15)
+  pcewave: { duty: [0, 15], vol: 15, label: 'PCE Wave', wave: 'pcewave' }, // the same, 32 × 0-31; the layer's noi: noise (CH5-6)
 };
 // default waves: a sine (FDS 64 × 0-63, N163 32 × 0-15)
 CS.sineWave = (n, top) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + (top / 2) * Math.sin(2 * Math.PI * i / n)))));
 CS.FDS_WAVE = CS.sineWave(64, 63); CS.N163_WAVE = CS.sineWave(32, 15);
 // the GB wave's default: a triangle (the handheld's usual bass)
 CS.GB_WAVE = Array.from({ length: 32 }, (_, i) => (i < 16 ? i : 31 - i));
+// the PC Engine's default: a sine of 0-31
+CS.PCE_WAVE = CS.sineWave(32, 31);
 // a gentle triangle LFO for the FDS modulator: the counter climbs 8, falls 16, climbs 8 (entries are 0..7: 0 +1 +2 +4 reset -4 -2 -1)
 CS.FDS_MOD = [...Array(8).fill(1), ...Array(16).fill(7), ...Array(8).fill(1)];
 
@@ -89,7 +95,7 @@ function resolve(inst) {
     patch: L.patch != null ? L.patch : 1, custom: L.custom || null, sus: !!L.sus,
     fdsw: L.fdsw && L.fdsw.length ? L.fdsw : [CS.FDS_WAVE], fmod: L.fmod || null, fmv: L.fmv || 0,
     nw: L.nw && L.nw.length ? L.nw : null,
-    ay: L.ay != null ? L.ay : 1, np: L.np != null ? L.np : 8, env: L.env || 0, envX: L.envX || 0,
+    ay: L.ay != null ? L.ay : 1, noi: !!L.noi, np: L.np != null ? L.np : 8, env: L.env || 0, envX: L.envX || 0,
     // a chord on one channel plays as a fast arpeggio: frames a step, and the order (0 up, 1 down, 2 up-down, 3 as written low first then …)
     cspd: Math.max(1, L.cspd || 1), cdir: L.cdir || 0,
   }));
@@ -318,7 +324,7 @@ function fitWave(w, max) {
 }
 CS.fitWave = fitWave;
 // a GB wave: always 32 samples of 0-15
-function fit32(w) { if (w.length === 32) return w; const o = []; for (let i = 0; i < 32; i++) o.push(w[Math.floor(i * w.length / 32)] & 15); return o; }
+function fit32(w, top) { if (w.length === 32) return w; const o = []; for (let i = 0; i < 32; i++) o.push(Math.min(top || 15, w[Math.floor(i * w.length / 32)] | 0)); return o; }
 /* GB noise: the 16 rows a noise channel has (0 the highest) on the nearest of the DMG's clock settings (NR43: the
    divider r and the shift s, 262144 / r / 2^s Hz, r 0 = ½), so a drum written for one plays alike on the other */
 const GB_NOISE = (function () {
@@ -400,7 +406,7 @@ class Voice {
       if (this.ip < L) { this.pacc += p.v[this.ip]; this.ip++; if (this.ip >= L && p.loop != null && p.loop >= 0) this.ip = p.loop; }
     }
     // the duty macro: pulse width, noise mode, the VRC7 instrument, the FDS / N163 wave, the 5B mixer
-    const dflt = k === 'fm' ? inst.patch : k === 'fds' || k === 'n163' || k === 'gbwave' ? 0 : k === 'ay' ? inst.ay : (inst.d != null ? inst.d : 2);
+    const dflt = k === 'fm' ? inst.patch : k === 'fds' || k === 'n163' || k === 'gbwave' || k === 'pcewave' ? 0 : k === 'ay' ? inst.ay : (inst.d != null ? inst.d : 2);
     if (inst.duty) { const [val, nx] = seq(inst.duty, this.id, this.rel); this.duty = val; this.id = nx; }
     else this.duty = dflt;
     if (this.dutyO >= 0) this.duty = this.dutyO;
@@ -432,8 +438,8 @@ class Voice {
     } else if (k === 'n163') {
       const W = inst.nw || [CS.N163_WAVE]; this.wave = fitWave(W[Math.min(W.length - 1, Math.max(0, this.duty))], this.room());
       this.per = Math.max(0, Math.min(0x3FFFF, Math.round(f * 15 * 65536 * this.nC * this.wave.length / CPU)));
-    } else if (k === 'gbwave') {
-      const W = inst.nw || [CS.GB_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))]);
+    } else if (k === 'gbwave' || k === 'pcewave') {
+      const W = inst.nw || [k === 'gbwave' ? CS.GB_WAVE : CS.PCE_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))], k === 'gbwave' ? 15 : 31);
     } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (32 * f))));
     else this.per = Math.max(8, Math.min(k === 'vpulse' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1)));
     this.outVol = k === 'tri' ? (out > 0 ? 1 : 0) : out;
@@ -444,6 +450,7 @@ class Voice {
   // this voice's registers as they should stand now; wf writes even when the value is unchanged
   regs(w, wf, ws) {
     if (this.c.chip === 'DMG') return this.regsGB(w, wf, ws);
+    if (this.c.chip === 'HuC6280') return this.regsPCE(w, wf);
     const c = this.c, v = this.outVol, p = this.per, inst = this.inst || {}, full = this.dirty; this.dirty = false;
     switch (this.kind) {
       case 'pulse': {
@@ -546,6 +553,24 @@ class Voice {
     if (trig && this.on) { wf(0xFF1A, 0x00); wf(0xFF1A, 0x80); wf(0xFF1D, x & 255); wf(0xFF1E, 0x80 | (x >> 8)); ws(0xFF1E, x >> 8); }   // the DAC off and on first: no wave-RAM corruption on a playing channel
     else { w(0xFF1A, 0x80); w(0xFF1D, x & 255); w(0xFF1E, x >> 8); }
   }
+  /* PC Engine registers, as 0x40000 | channel << 4 | register (the chip selects the channel). The volume is an
+     attenuation in 1.5 dB steps: the note's 0-15 becomes the step nearest its loudness. A new wave is written with the
+     channel off (DDA on and off resets its position), then the channel plays again. Noise (CH5-6, the layer's noi)
+     runs at 32 × the note's frequency, the rate a wave of the note would step at. */
+  regsPCE(w, wf) {
+    const c = this.c, P = 0x40000 | (c.idx << 4), inst = this.inst || {}, full = this.dirty; this.dirty = false;
+    const v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, f = this.fHz || 0;
+    const al = v ? Math.max(0, Math.min(31, 31 - Math.round(-20 * Math.log10(v / 15) / 1.5))) : 0;
+    const W = this.wave || CS.PCE_WAVE;
+    if (full || W !== this.wLoaded) { wf(P | 4, 0x40); wf(P | 4, 0x00); for (let j = 0; j < 32; j++) wf(P | 6, W[j] & 31); this.wLoaded = W; this.shad4 = 0; }
+    const per = Math.max(1, Math.min(4095, Math.round(CS.PCE_CLOCK / (32 * Math.max(1, f)))));
+    w(P | 2, per & 255); w(P | 3, per >> 8);
+    // the pan: each side's balance, in 3 dB steps from the middle (both 15) down as the channel moves away
+    const pan = this.pan || 0, bal = g => (g >= 1 ? 15 : g <= 0 ? 0 : Math.max(0, 15 - Math.round(-20 * Math.log10(g) / 3)));
+    w(P | 5, (bal((100 - Math.max(0, pan)) / 100) << 4) | bal((100 + Math.min(0, pan)) / 100));
+    if (c.idx >= 4) { const noi = v && inst.noi, st = Math.max(1, Math.min(31, Math.round(CS.PCE_CLOCK / (64 * 32 * Math.max(1, f))))); w(P | 7, noi ? 0x80 | (st ^ 31) : 0); }
+    w(P | 4, v ? 0x80 | al : 0);
+  }
 }
 
 /* ---------------- the sequencer ---------------- */
@@ -608,7 +633,7 @@ class Sequencer {
       out.push(0x4015, 0x1F);
     }
     const hw = this.hw || 'fc', base = this.base || '2A03';
-    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
+    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
     const full = this.full; this.full = false; const sh = this.shadow, C = this.chips;
     const w = (a, val) => { if (!full && sh.get(a) === val) return; sh.set(a, val); out.push(a, val); };
     const wf = (a, val) => { sh.set(a, val); out.push(a, val); };
@@ -618,6 +643,7 @@ class Sequencer {
       for (const c of CH) if (c.hw === 'gb') { const p = pan[c.id] || 0; if (p <= 33) r51 |= 0x10 << c.idx; if (p >= -33) r51 |= 1 << c.idx; }
       w(0xFF25, r51);
     }
+    if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') this.voices[c.id].pan = pan[c.id] || 0; }
     if (full && hw === 'fc') {   // the chips' own setup, and every voice writes all it holds (waves, the VRC7 user instrument …)
       if (C.MMC5) w(0x5015, 0x03);
       if (C.FDS) { w(0x4089, 0x00); w(0x408A, 0xE8); w(0x4083, 0x00); }
@@ -640,7 +666,7 @@ class Sequencer {
   // what the editor shows per channel: volume, pitch (for the meters and the keyboard)
   // what the page shows of each channel: [level, pitch (noise: period index), on, frequency Hz, duty, wave (N163 / FDS),
   // DPCM sample, frames since the DPCM sample started]
-  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
+  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
 }
 CS.Sequencer = Sequencer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
