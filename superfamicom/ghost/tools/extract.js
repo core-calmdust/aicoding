@@ -39,7 +39,7 @@ const OUT = path.join(__dirname, '../build/art');
       BB.D.g = oldG; for (const k in saved) G[k] = saved[k]; G.bgs[th] = keep; L.dark = dark;
       const course = { name: L.name, theme: th, music: L.music, H: L.H, x1: L.x1, X0, cruise: L.cruise, fast: L.fast, slow: L.slow,
         rails: L.rails.map(q => ({ pts: q.pts, main: q.main })), items: L.items, waves: L.waves, gi0: L.gi0, total: L.total,
-        cps: L.cps, gaps: L.gaps, signs: L.signs, goal: L.goal, bossX: L.bossX, lap: L.lap, boss: L.boss, dark: L.dark, tups: L.tups,
+        cps: L.cps, tkMax: L.tkMax, gaps: L.gaps, signs: L.signs, goal: L.goal, bossX: L.bossX, lap: L.lap, boss: L.boss, dark: L.dark, tups: L.tups,
         marks: L.marks, par: window.GhostStages.DEFS[i].par, def: Object.assign({}, window.GhostStages.DEFS[i], { make: undefined }) };
       return { th, layers, world: raw(world), course };
     }, i);
