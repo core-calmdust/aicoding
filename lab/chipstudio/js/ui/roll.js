@@ -84,13 +84,14 @@ class Roll {
   rows() {
     const k = this.kind();
     if (k === 'noise') return { n: 16, pitch: r => r, row: p => p, label: r => '#' + r.toString(16).toUpperCase() + (r === 0 ? ' ▲' : r === 15 ? ' ▼' : ''), black: r => r % 2 === 1 };
+    if (k === 'opllr') return { n: 5, pitch: r => r, row: p => p, label: r => CS.rhyName(r), black: r => r % 2 === 1 };
     if (k === 'dpcm') { const S = this.app.proj().samples; const n = Math.max(1, S.length); return { n, pitch: r => r, row: p => p, label: r => S[r] ? S[r].name : '—', black: r => r % 2 === 1 }; }
     return { n: 128, pitch: r => 127 - r, row: p => 127 - p, label: r => { const p = 127 - r; return p % 12 === 0 ? CS.noteName(p) : ''; }, black: r => isBlack(127 - r) };
   }
   setZy(v) { const h = this.cv._h - RULER, c = this.sy + h / 2 / this.zy; this.zy = v; this.sy = c - h / 2 / this.zy; this.clampScroll(); this.drawNow(); }
-  drumZy() { const k = this.kind(); if (k !== 'noise' && k !== 'dpcm') return this.zy; return Math.max(this.zy, Math.min(34, (this.cv._h - RULER) / this.rows().n)); }
+  drumZy() { const k = this.kind(); if (!CS.ROWK[k]) return this.zy; return Math.max(this.zy, Math.min(34, (this.cv._h - RULER) / this.rows().n)); }
   // noise / DPCM rows are named, not keyed: their column is as wide as the lane's head
-  kw() { const k = this.kind(); return k === 'noise' || k === 'dpcm' ? LANEW : KEYW; }
+  kw() { return CS.ROWK[this.kind()] ? LANEW : KEYW; }
   tx(t) { return this.kw() + (t - this.sx) * this.zx; }
   // the tempo map before the top: the first beat's length carried back
   stepX(tm, t) { return t >= 0 ? tm.step(t) : t * 4 / (tm.at(4) - tm.at(0)); }
@@ -111,7 +112,7 @@ class Roll {
   // bar 0: one bar before the song's top, the run-up a recording counts in over (nothing is written there)
   preT() { const s = this.app.song(), tm = CS.TM(s); return Math.round(s.bar * (tm.at(4) - tm.at(0)) / 4); }
   centerOn(notes) {
-    const R = this.rows(); if (R.n <= 16 || this.kind() === 'dpcm') { this.sy = 0; return; }
+    const R = this.rows(); if (R.n <= 16 || CS.ROWK[this.kind()]) { this.sy = 0; return; }
     if (!notes.length) { this.sy = R.row(76); return; }
     let lo = 127, hi = 0; for (const n of notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     const vis = (this.cv._h - RULER) / this.zy; this.sy = R.row(Math.round((lo + hi) / 2)) - vis / 2; this.clampScroll();
@@ -212,7 +213,7 @@ class Roll {
     const cl = (x) => Math.max(this.kw(), x);
     if (S.ghost && R.n === 128) {
       for (const c2 of this.app.channels()) {
-        if (c2.id === ch.id || c2.kind === 'noise' || c2.kind === 'dpcm') continue;
+        if (c2.id === ch.id || CS.ROWK[c2.kind]) continue;
         const tn = CS.trackNotes(song, c2.id); if (!tn.length) continue;
         g.fillStyle = rgba(this.app.chipColor(c2.chip), .16);
         for (const n of this.visible(tn, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }

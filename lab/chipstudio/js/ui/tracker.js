@@ -240,7 +240,7 @@ class Tracker {
     g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.fillText(this.rlen(this.top) + 'f', 6, this.HDR / 2);
   }
   playingRow(C, r) { return this.playing(C, this.rt(r)); }
-  noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
+  noteText(ch, p) { if (ch.kind === 'noise') return hx(15 - (p & 15), 1) + '-#'; if (ch.kind === 'opllr') return ['H.H', 'CYM', 'TOM', 'S.D', 'B.D'][p] || '???'; if (ch.kind === 'dpcm') return 'S' + hx(p, 2); return NOTE[((p % 12) + 12) % 12] + Math.max(0, Math.floor(p / 12) - 1); }
   block() { const b = this.blk; if (!b) return null; return { r0: Math.min(b.r0, b.r1), r1: Math.max(b.r0, b.r1), c0: Math.min(b.c0, b.c1), c1: Math.max(b.c0, b.c1) }; }
   /* ---------- editing ---------- */
   C() { return (this.B || this.build())[this.ci]; }
@@ -282,11 +282,12 @@ class Tracker {
     });
     if (quiet) return; A.preview(this.clampP(C.ch, p), true, vel); clearTimeout(this.pvT); this.pvT = setTimeout(() => A.preview(null), 260);
   }
-  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, this.app.proj().samples.length - 1), p)); return Math.max(0, Math.min(127, p)); }
+  clampP(ch, p) { if (ch.kind === 'noise') return Math.max(0, Math.min(15, p)); if (ch.kind === 'opllr') return Math.max(0, Math.min(4, p)); if (ch.kind === 'dpcm') return Math.max(0, Math.min(Math.max(0, this.app.proj().samples.length - 1), p)); return Math.max(0, Math.min(127, p)); }
   keyPitch(code) {
     const k = PIANO[code]; if (k == null) return null; const ch = this.C().ch;
     if (ch.kind === 'noise') return 15 - ((k + this.oct * 12) & 15);
     if (ch.kind === 'dpcm') return k;
+    if (ch.kind === 'opllr') return CS.gmRhy(36 + k);
     return (this.oct + 1) * 12 + k;
   }
   // a cut (---) at the cursor: the note sounding there stops at this row
@@ -366,7 +367,7 @@ class Tracker {
       // the high digit first: keep the low one when that instrument fits the channel, else the first that fits there
       if (col === 1 && !CS.instFits(P.insts[i], kind)) { for (let j = v << 4; j < (v << 4) + 16; j++) if (CS.instFits(P.insts[j], kind)) { i = j; break; } }
       if (!P.insts[i]) { A.toast(T('trkNoInst', { n: hx(i, 2) }), 1800); return; }
-      if (kind !== 'dpcm' && !CS.instFits(P.insts[i], kind)) { A.toast(T('instNotFor', { n: hx(i, 2), k: T('fam')[P.insts[i].kind] || P.insts[i].kind }), 2200); return; }
+      if (kind !== 'dpcm' && !CS.instFits(P.insts[i], kind)) { A.toast(T('instNotFor', { n: hx(i, 2), k: CS.famName(P.insts[i].kind) }), 2200); return; }
       this.edit(() => { for (const m of st.g) m.i = i; }); A.S.inst = i; A.S.layer = 0; A.panel.refresh(['list', 'ed']); this.advance(); return;
     }
     if (col === 3 || col === 4) {
