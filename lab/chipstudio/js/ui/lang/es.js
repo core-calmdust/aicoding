@@ -367,7 +367,7 @@ T.add('es', {
 "close": "Cerrar",
 "ok": "Aceptar",
 "cancel": "Cancelar",
-"chipName": {"2A03": "2A03 (consola)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "FM (YM2612)", "SN76489": "PSG"},
+"chipName": {"2A03": "2A03 (consola)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "YM2612", "SN76489": "PSG"},
 "drawHint": "arrastra para dibujar",
 "chipToggle": "Usar este chip",
 "n163ch": "Canales N163 (más canales: cada uno más bajo y con ondas más cortas)",

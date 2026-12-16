@@ -225,7 +225,7 @@ class Panel {
     }
     // macros: tabs (each with its macro in miniature) and one display; length and clear sit in the header
     // the OPLL's drums have a volume only (their pitch and tone are fixed in the chip)
-    const keys = MACROS.filter(([key]) => kind === 'opllr' ? key === 'vol' : !(key === 'duty' && (kind === 'tri' || kind === 'saw')));
+    const keys = MACROS.filter(([key]) => kind === 'opllr' ? key === 'vol' : !(key === 'duty' && (kind === 'tri' || kind === 'saw' || kind === 'sn')));   // (the SN76489's squares have no width)
     if (!keys.find(k => k[0] === this.S.mac)) this.S.mac = 'vol';
     const key = this.S.mac, m = L[key];
     const len = h('span', 'len'); len.textContent = m ? m.v.length : '—'; len.title = T('steps');
@@ -483,7 +483,7 @@ class Panel {
       if (opm) r3.append(kn('DT2', 'dt2', 3, T('fm4Dt2')));
       r3.append(this.led('AM', !!o.am, v => { o.am = v ? 1 : 0; }, T('fm_AM')));
       if (!opm) {   // SSG-EG: the envelope repeating (the OPN family's)
-        const sg = h('select', 'ssg'); sg.title = T('fm4Ssg'); const lab = ['OFF', '\\\\', '\___', '\/\/', '\‾‾‾', '////', '/‾‾‾', '/\/\', '/___'];
+        const sg = h('select', 'ssg'); sg.title = T('fm4Ssg'); const lab = ['OFF', '╲╲╲╲', '╲___', '╲╱╲╱', '╲‾‾‾', '╱╱╱╱', '╱‾‾‾', '╱╲╱╲', '╱___'];
         lab.forEach((t, i) => { const op_ = h('option', '', t); op_.value = i ? 7 + i : 0; sg.append(op_); }); sg.value = o.ssg || 0;
         sg.onchange = () => this.app.editProj(() => { o.ssg = +sg.value; }); r3.append(sg);
       }

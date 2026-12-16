@@ -367,7 +367,7 @@ T.add('ar', {
 "close": "إغلاق",
 "ok": "موافق",
 "cancel": "إلغاء",
-"chipName": {"2A03": "2A03 (الجهاز)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "FM (YM2612)", "SN76489": "PSG"},
+"chipName": {"2A03": "2A03 (الجهاز)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "YM2612", "SN76489": "PSG"},
 "drawHint": "اسحب للرسم",
 "chipToggle": "استخدام هذه الشريحة",
 "n163ch": "قنوات N163 (قنوات أكثر: كل قناة أخفت وموجتها أقصر)",

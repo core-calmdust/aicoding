@@ -367,7 +367,7 @@ T.add('hi', {
 "close": "बंद करें",
 "ok": "ठीक है",
 "cancel": "रद्द करें",
-"chipName": {"2A03": "2A03 (कंसोल)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "FM (YM2612)", "SN76489": "PSG"},
+"chipName": {"2A03": "2A03 (कंसोल)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "YM2612", "SN76489": "PSG"},
 "drawHint": "बनाने के लिए खींचें",
 "chipToggle": "यह चिप इस्तेमाल करें",
 "n163ch": "N163 चैनल (ज़्यादा चैनल: हर चैनल धीमा, तरंग छोटी)",

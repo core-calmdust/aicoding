@@ -367,7 +367,7 @@ T.add('zh', {
 "close": "关闭",
 "ok": "确定",
 "cancel": "取消",
-"chipName": {"2A03": "2A03（主机）", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "FM (YM2612)", "SN76489": "PSG"},
+"chipName": {"2A03": "2A03（主机）", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "YM2612", "SN76489": "PSG"},
 "drawHint": "拖动绘制",
 "chipToggle": "使用此音源",
 "n163ch": "N163 声道数（越多每个声道越小、波形越短）",

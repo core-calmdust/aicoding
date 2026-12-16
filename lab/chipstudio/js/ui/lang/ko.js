@@ -367,7 +367,7 @@ T.add('ko', {
 "close": "닫기",
 "ok": "확인",
 "cancel": "취소",
-"chipName": {"2A03": "2A03(본체)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "FM (YM2612)", "SN76489": "PSG"},
+"chipName": {"2A03": "2A03(본체)", "VRC6": "VRC6", "VRC7": "VRC7", "FDS": "FDS", "MMC5": "MMC5", "N163": "N163", "5B": "5B", "DMG": "GB APU", "HuC6280": "PCE PSG", "PSG": "PSG", "SCC": "SCC", "OPLL": "FM", "YM2612": "YM2612", "SN76489": "PSG"},
 "drawHint": "드래그해서 그리기",
 "chipToggle": "이 음원 사용",
 "n163ch": "N163 채널 수(많을수록 채널마다 작아지고 파형이 짧아집니다)",
