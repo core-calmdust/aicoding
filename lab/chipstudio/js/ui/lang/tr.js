@@ -589,5 +589,17 @@ T.add('tr', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Yeni bölge (seçim)",
-"helpReg": "<b>Bölgeler</b>: kalemle boş bir yeri sürükleyince yeni bölge olur. Bölgeye tıklamak onu bütünüyle seçer, hemen sürükleyince taşınır. Makas bölgeyi tıklanan ölçüde ikiye keser, yapıştırıcı sonrakine bağlar. Silgiyle tıklamak bölgeyi notalarıyla siler. Sol veya sağ kenarını sürükleyerek uzatın ya da kısaltın (dışarıda kalan notalar silinir)."
+"helpReg": "<b>Bölgeler</b>: kalemle boş bir yeri sürükleyince yeni bölge olur. Bölgeye tıklamak onu bütünüyle seçer, hemen sürükleyince taşınır. Makas bölgeyi tıklanan ölçüde ikiye keser, yapıştırıcı sonrakine bağlar. Silgiyle tıklamak bölgeyi notalarıyla siler. Sol veya sağ kenarını sürükleyerek uzatın ya da kısaltın (dışarıda kalan notalar silinir).",
+"demos": "Demo şarkılar",
+"demoOpen": "Aç",
+"demoPlay": "Dinle (durdurmak için tekrar bas)",
+"demoCount": "{n} şarkı",
+"demoNone": "Bu donanım için henüz demo şarkı yok",
+"demoHint": "Dinlemek için ▶; proje olarak açmak için çift tıkla ya da «Aç» (mevcut projenin yerini alır).",
+"demoOpened": "«{s}» demosu açıldı",
+"demoGenre": {"tour": "Özellik turu", "action": "Aksiyon", "citypop": "City pop", "boss": "Son boss", "ending": "Kapanış", "shmup": "Shoot ’em up", "battle": "RPG savaşı", "fusion": "Füzyon"},
+"notePan": "Pan (bu nota)",
+"notePanTrk": "Parça gibi",
+"notePanH": "Yalnız bu notanın çaldığı yer (notaları sola ve sağa atmak). Sonraki nota parçanın panına döner. Tracker 8xy",
+"trkPan": "8xy bu notanın panı (10 sol · 01 sağ · 11 ikisi)."
 });

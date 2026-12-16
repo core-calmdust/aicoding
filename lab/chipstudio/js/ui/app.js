@@ -130,34 +130,8 @@ class App {
     return this.S.inst;
   }
   fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 72) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
-  demo(hw) {
-    // a short tune so the first visit has something to hear: lead with velocity accents, the fast arp, bass and drums
-    // (hw 'gb': the same tune on the handheld: pulses, the wave's bass, the noise, the arp panned right)
-    const p = CS.newProject(hw), s = p.songs[0]; s.name = 'demo'; s.len = 6 * 16 * 4; s.loop = 0;
-    const N = (id, arr) => { s.tracks[id] = { notes: arr.map(([t, d, pp, v, i]) => ({ t: t * 6, d: d * 6, p: pp, v, i })) }; };
-    N('P1', [[0, 3, 76, 110, 0], [4, 2, 79, 80, 0], [6, 2, 81, 60, 0], [8, 6, 83, 116, 0], [16, 3, 81, 100, 0], [20, 2, 79, 70, 0], [22, 2, 76, 60, 0], [24, 8, 74, 90, 0],
-      [32, 3, 76, 110, 0], [36, 2, 79, 80, 0], [38, 2, 81, 70, 0], [40, 6, 83, 120, 0], [48, 2, 86, 100, 0], [50, 2, 84, 70, 0], [52, 4, 83, 90, 0], [56, 8, 81, 112, 0]]);
-    N('P2', [[0, 8, 64, 60, 1], [8, 8, 62, 60, 1], [16, 8, 60, 100, 1], [24, 8, 62, 100, 1], [32, 8, 64, 60, 1], [40, 8, 62, 60, 1], [48, 8, 60, 100, 1], [56, 8, 62, 110, 1]]);
-    const B = []; [52, 50, 48, 50].forEach((r, k) => { for (let i = 0; i < 8; i++) B.push([k * 16 + i * 2, 1.5, i % 4 === 3 ? r + 12 : r, i === 0 ? 110 : 80, 2]); });
-    N('TRI', B.concat(B.map(b => [b[0] + 64, b[1], b[2], b[3], b[4]])).filter(b => b[0] < 64));
-    const D = []; for (let i = 0; i < 64; i += 2) { if (i % 8 === 0) D.push([i, 1, 12, 100, 3]); else if (i % 8 === 4) D.push([i, 1, 6, 100, 4]); else D.push([i, 1, 1, i % 4 === 2 ? 110 : 70, 5]); }
-    N('NOI', D);
-    N('V1', [[0, 16, 71, 90, 6], [16, 16, 67, 90, 6], [32, 16, 71, 90, 6], [48, 16, 69, 90, 6]]);
-    N('SAW', [[12, 4, 59, 100, 7], [28, 4, 57, 100, 7], [44, 4, 59, 100, 7], [60, 4, 62, 100, 7]]);
-    s.tracks.P2.notes.forEach(n => { n.d -= 1; });
-    p.title = 'BIT8YTE demo';
-    if (hw === 'gb') {
-      const T = s.tracks, mv = (a, b, di) => { T[b] = T[a]; delete T[a]; if (di) for (const n of T[b].notes) n.i += di; };
-      mv('P1', 'G1'); mv('P2', 'G2'); mv('TRI', 'GW'); mv('NOI', 'GN', 1); delete T.V1; delete T.SAW; T.G2.pan = 100;
-    }
-    if (hw === 'pce') {   // six waves: the pad and the brass get channels of their own, the drums are pitched (kick, snare, hat)
-      const T = s.tracks, mv = (a, b) => { T[b] = T[a]; delete T[a]; };
-      mv('P1', 'H1'); mv('P2', 'H2'); mv('V1', 'H3'); mv('TRI', 'H4'); mv('SAW', 'H5'); mv('NOI', 'H6');
-      for (const n of T.H6.notes) n.p = n.i === 3 ? 36 : n.i === 4 ? 76 : 96;
-      T.H2.pan = -40; T.H3.pan = 40;
-    }
-    return p;
-  }
+  // the first visit's tune (the FC demo); the demo songs of every hardware are in the demo dialog (demoDialog)
+  demo() { return CS.demoFC(); }
   /* ---------- undo ---------- */
   begin(scope) { this.pend = { scope: scope || 'song', song: this.S.song, before: this.snap(scope || 'song') }; }
   snap(scope) { return JSON.stringify(scope === 'insts' ? this.P.insts : scope === 'all' ? this.P : this.song()); }
@@ -539,7 +513,7 @@ class App {
     {
       o.onchange = () => { this.trk.oct = +o.value; this.trk.keep(); o.blur(); }; st.onchange = () => { this.trk.step = +st.value; this.trk.keep(); st.blur(); };
     }
-    o.value = this.trk.oct; st.value = this.trk.step; $('#trkHelp').title = T('trkHelp');
+    o.value = this.trk.oct; st.value = this.trk.step; $('#trkHelp').title = T('trkHelp') + (CS.HW[CS.hwOf(this.P)].stereo ? ' ' + T('trkPan') : '');
   }
   /* ---------- the header ---------- */
   header() {
@@ -846,7 +820,7 @@ class App {
     const m = $('#menu'); m.innerHTML = '';
     const item = (k, fn, ico) => { const b = h('button', 'row', (ico || '') + '<span>' + T(k) + '</span>'); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); };
     item('newProj', () => this.newDialog());
-    item('openDemo', () => { if (confirm(T('openDemoQ'))) this.load(this.demo(CS.hwOf(this.P))); });
+    item('openDemo', () => { this.demoDialog(); });
     item('open', () => this.openFile());
     item('save', () => this.saveFile());
     m.append(h('hr'));
@@ -1287,6 +1261,77 @@ class App {
     body.append(h('p', 'hint', T('hwHint')));
     const go = () => { this.load(CS.newProject(pick)); };
     this.dialog(T('newProj'), body, [[T('cancel')], [T('hwGo'), go, true]]);
+  }
+  /* the demo songs: the hardware on the left, its songs on the right (CS.DEMOS). A song can be heard here before it is
+     opened (the preview plays it through the worklet with its own hardware; the project comes back when it stops). */
+  demoDialog() {
+    const body = h('div', 'demopick'), side = h('div', 'dside'), main = h('div', 'dmain'); body.append(side, main);
+    let hw = CS.hwOf(this.P), pick = null, rows = [];
+    const made = d => d._p || (d._p = d.make());
+    const bpm = s => { const g = s.groove && s.groove.length ? s.groove.reduce((a, b) => a + b, 0) / s.groove.length : s.t16 || 6; return Math.round(CS.FPS * 60 / (4 * g)); };
+    const dur = s => { const t = Math.round(s.len / CS.FPS); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+    const sel = k => { pick = (CS.DEMOS[hw] || [])[k] || null; rows.forEach((r, j) => r.classList.toggle('on', j === k)); goBtn.disabled = !pick; };
+    const hwBtns = CS.HW_LIST.map(k => {
+      const n = (CS.DEMOS[k] || []).length, b = h('button', 'dhw' + (n ? '' : ' none')); b.type = 'button';
+      b.style.setProperty('--c', CHIP_COL[CS.HW[k].chips[0]] || '#9aa');
+      b.append(h('b', '', T('hwName')[k]), h('small', '', n ? T('demoCount', { n }) : '—'));
+      b.onclick = () => show(k); side.append(b); return [k, b];
+    });
+    const show = k => {
+      hw = k; for (const [kk, b] of hwBtns) b.classList.toggle('on', kk === k);
+      main.innerHTML = ''; rows = []; pick = null;
+      const list = CS.DEMOS[k] || [];
+      if (!list.length) { main.append(h('p', 'dnone', T('demoNone'))); if (goBtn) goBtn.disabled = true; return; }
+      list.forEach((d, i) => {
+        const p = made(d), s = p.songs[0], row = h('div', 'drow'); row.tabIndex = 0;
+        const pl = h('button', 'dplay'); pl.type = 'button'; pl.title = T('demoPlay');
+        pl.onclick = e => { e.stopPropagation(); sel(i); if (this.demoPrev === d) this.demoStop(); else this.demoPlay(d, row); };
+        const info = h('div', 'dinfo'), meta = [T('demoGenre')[d.genre] || d.genre, d.key, bpm(s) + ' BPM', dur(s)].filter(Boolean).join(' · ');
+        info.append(h('b', '', d.title), h('span', 'dmeta', meta));
+        if (s.sections && s.sections.length) info.append(h('span', 'dsec', s.sections.map(x => x.name).join(' › ')));
+        row.append(pl, info, h('i', 'dprog'));
+        row.onclick = () => sel(i); row.ondblclick = () => { if (go() !== false) $('#dlg').hidden = true; };
+        row.onkeydown = e => { if (e.key === 'Enter') row.ondblclick(); else if (e.key === ' ') { e.preventDefault(); pl.onclick(e); } };
+        main.append(row); rows.push(row);
+        if (this.demoPrev === d) { this.demoRow = row; row.classList.add('play'); }
+      });
+      sel(0);
+    };
+    const go = () => {
+      if (!pick) return false;
+      const cur = this.P, used = cur.songs.some(x => Object.values(x.tracks || {}).some(t => t.notes && t.notes.length));
+      if (used && !(cur.demo && !this.undoS.length) && !confirm(T('openDemoQ'))) return false;
+      this.demoStop(); const p = CS.normalize(CS.clone(pick.make())); p.demo = pick.id; this.load(p); this.toast(T('demoOpened', { s: pick.title }));
+    };
+    const C = this.dialog(T('demos'), body, [[T('close'), () => { this.demoStop(); }], [T('demoOpen'), go, true]]);
+    C.classList.add('demo'); body.after(h('p', 'hint dhint', T('demoHint')));
+    const goBtn = C.querySelector('.btns .go');
+    const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (e.target === D) this.demoStop(); if (oc) oc(e); };
+    show(CS.DEMOS[hw] && CS.DEMOS[hw].length ? hw : CS.HW_LIST.find(k => (CS.DEMOS[k] || []).length) || hw);
+  }
+  // a demo heard in the dialog: its hardware and song go to the worklet (the project's own come back in demoStop)
+  demoPlay(d, row) {
+    this.ensureAudio(); if (this.playing) this.stop(); if (this.demoPrev) this.demoStop(true);
+    const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
+    this.audio.post({ type: 'project', proj: { hw, chips: p.chips, samples: p.samples } });
+    this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
+    this.audio.last = null; this.audio.post({ type: 'play', song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
+    this.demoPrev = d; this.demoRow = row; row.classList.add('play');
+    const bar = row.querySelector('.dprog'), t0 = performance.now(), len = s.len, loop = s.loop;
+    const step = () => {
+      if (this.demoPrev !== d) { bar.style.width = '0'; return; }
+      // the frame heard now: the worklet's, once it reports (else counted from the press)
+      const a = this.audio.last; let f = a && a.playing && a.tick >= 0 ? a.tick : (performance.now() - t0) / 1000 * CS.FPS;
+      if (f >= len && loop >= 0) f = loop + (f - loop) % (len - loop);
+      bar.style.width = Math.min(100, 100 * f / len) + '%'; requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  demoStop(keep) {
+    if (!this.demoPrev) return; this.demoPrev = null; if (this.demoRow) { this.demoRow.classList.remove('play'); this.demoRow = null; }
+    this.audio.post({ type: 'stop' });
+    if (keep) return;
+    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage }); this.sendMute(); this.sendSong();
   }
   wavExport() { this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30); }
   /* ---------- keys ---------- */
