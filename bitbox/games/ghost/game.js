@@ -14,7 +14,9 @@ BB.defSprites(window.GhostSprites);
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
 // a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
-const EXT1 = 50000, EXTN = 200000;
+// capped at five (こあ 2026-12-16「2週目まででどのくらいのスコアになるか…そこで打ち止め」: the bot ends round 1 at about 600000 and
+// round 2 at about 1.2 million) → 50000, 250000, 500000, 750000, 1000000 and no more
+const EXT1 = 50000, EXTN = 250000, EXTLAST = 1000000;
 const TK_ALL = 5000;
 const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
@@ -1090,14 +1092,14 @@ const G = {
     if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 90 : L.bossX + 5 * L.lap + 16);   // (こあ「復活で7秒だと長く感じるかも」: the station a second away)
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
-    S.gh = []; S.fx = []; S.pops = []; S.shots = [];
+    S.gh = []; S.fx = []; S.pops = []; S.shots = []; S.flash = 0; S.shake = 0;
     S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
     if (S.boss && !S.boss.dead) this.bossReset();
   },
   addScore(n, x, y, c) {
     const S = this.S; S.score += n; if (x != null) S.pops.push({ x, y, t: 50, n: String(n), c: c || '7' });
-    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife += S.nextLife === EXT1 ? EXTN - EXT1 : EXTN; Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
+    if (S.score >= S.nextLife * BB.ext(S)) { S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 1e12 : S.nextLife + (S.nextLife === EXT1 ? EXTN - EXT1 : EXTN); Chip.sfx('oneup'); S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 90, t: 80, n: '1UP!', c: 'm' }); }
   },
   resumeSong(S) { return S.boss && !S.boss.dead && S.boss.st !== 'wait' ? 'boss' : ST.DEFS[S.stage].music; },   // (no saving in the tutorial or the bonus stage)
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + (S.round > 1 ? ' / ROUND ' + S.round : ''); },
@@ -1456,7 +1458,6 @@ const G = {
   stormHeart(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 30 }; },
   stepStorm(B) {
     const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
-    if (S.flash > 0) S.flash--;
     const tx = 188, ty = Math.max(16, csy - 112) + Math.sin(B.t / 37) * 5;
     for (const k of B.strikes) { k.t--; if (k.t === 0) { k.bolt = 10; S.flash = 6; S.shake = 6; Chip.sfx('thud'); } if (k.bolt > 0) { k.bolt--; if (!C.inv && S.mode === 'play' && Math.abs(C.x - k.x) < 13) { this.die('ghost'); return; } } }
     B.strikes = B.strikes.filter(k => k.t > 0 || k.bolt > 0);
@@ -1863,6 +1864,7 @@ const G = {
     for (const p of S.pops) { p.t--; if (p.t > 25) p.y -= 0.4; }
     S.pops = S.pops.filter(p => p.t > 0);
     if (S.shake > 0) S.shake--;
+    if (S.flash > 0) S.flash--;   // (here for every flash: the firework shells' flash used to be left on as a white haze, only the storm counted it down)
   },
 
   /* ================= draw ================= */
@@ -1903,7 +1905,10 @@ const G = {
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
+    const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
+    if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
     strip(B.mid, 0.35, -12);
+    if (SC) SC.draw(this, g, th, 'mid');
     this.drawAmbient(g, th);
     // ground at the bottom of the world
     const gy = Math.round(L.H - cy);

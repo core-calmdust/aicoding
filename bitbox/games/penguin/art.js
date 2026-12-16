@@ -164,111 +164,197 @@ const H = {
         'fall' (flailing, seen from above as he drops), squash (0..1) }
    ===================================================================================================== */
 const PW = 160, PH = 150, PX = 80, PY = 112;
+// the kits: 0 is Pino's; the rest dress the penguins racing him down (game.js rivals)
+const KITS = [
+  { scarf: ['rd0', 'rd1', 'rd2'], goggles: 1 },
+  { scarf: ['bu0', 'bu1', 'bu2'], hat: ['bu0', 'bu1', 'bu2'], stripe: 'white' },
+  { scarf: ['gn1', 'gn1', 'gn2'], stripe: 'ye2' },
+  { scarf: ['ye1', 'ye2', 'ye3'], hat: ['rd1', 'rd2', 'rd3'] },
+  { scarf: ['pk1', 'pk1', 'pk2'], hat: ['pk1', 'pk1', 'pk2'], stripe: 'white' },
+  { scarf: ['ss0', 'ap1', 'ap2'], stripe: 'ye3' },
+  { scarf: ['ln0', 'ln1', 'ln2'], hat: ['ye1', 'ye2', 'ye3'] },
+  { scarf: ['or0', 'or1', 'or2'], hat: ['gn1', 'gn1', 'gn2'], stripe: 'white' },
+];
 function drawPino(g, o) {
   const ph = (o.ph || 0) * Math.PI * 2, lean = o.lean || 0, pose = o.pose || 'slide', sq = o.squash || 0;
-  const sw = Math.sin(ph), sw2 = Math.sin(ph * 2 + 1), cw = Math.cos(ph);
+  // the kit: Pino's red scarf and brass goggles; a rival wears its own scarf colours and maybe a knitted hat (KITS)
+  const kit = o.kit || KITS[0], SC = kit.scarf;
+  const sw = Math.sin(ph), sw2 = Math.sin(ph * 2 + 1);
   g.save(); g.translate(PX, PY);
   if (pose === 'cheer') { drawPinoStand(g, o); g.restore(); return; }
-  g.rotate(lean * 0.32);
-  g.scale(1 + sq * 0.18, 1 - sq * 0.22);
-  const air = pose === 'air' || pose === 'fall', tuck = pose === 'tuck', brake = pose === 'brake';
-  // ---- the snow spray from his belly (only on the snow) ----
-  // (drawn by the game as particles)
-  // ---- feet, kicking behind (nearest to us) ----
-  for (const sd of [-1, 1]) {
-    const kick = air ? -6 : sd * sw * 5, fx = sd * (11 + (air ? 6 : 0)), fy = 30 + kick * 0.6;
-    g.save(); g.translate(fx, fy); g.rotate(sd * (0.35 + (air ? 0.4 : 0)) + kick * 0.03);
-    H.poly(g, [-1, -6, 9 * sd, 10, 3 * sd, 14, -4 * sd, 14, -9 * sd, 9], 'ink');
-    H.poly(g, [0, -4, 7.5 * sd, 9.5, 2.5 * sd, 12.5, -3.5 * sd, 12.5, -7.5 * sd, 8.5], 'or1');
-    H.poly(g, [0, -3, 4 * sd, 9, 0, 11.5, -4 * sd, 8.5], 'or2');
-    // webs and toes
-    H.line(g, [0, -2, 6 * sd, 10.5], 'or0', 0.8); H.line(g, [0, -2, -6 * sd, 9.5], 'or0', 0.8); H.line(g, [0, -2, 0, 12], 'or3', 0.6);
+  g.rotate(lean * 0.26);
+  g.scale(1 + sq * 0.16, 1 - sq * 0.2);
+  const air = pose === 'air', fall = pose === 'fall', tuck = pose === 'tuck', brake = pose === 'brake';
+  // a plump little body, a big round head held up to look down the run (chibi: the head is nearly as wide as the body)
+  const bx = 0, by = -20, brx = tuck ? 24 : 27, bry = tuck ? 31 : 29;
+  const hx = lean * 5, hy = by - bry - 8 + (tuck ? 6 : 0) - (air ? 3 : 0), hr = 21;
+  // ---- flippers: chunky round paddles, white on their trailing edge ----
+  const flipper = sd => {
+    let a = sd * (1.55 + sw2 * 0.07), len = 27, wd = 9;
+    if (tuck) { a = sd * 2.7; len = 25; }
+    if (brake) { a = sd * 1.85; len = 28; }
+    if (air) a = sd * (1.05 + sw * 0.18);
+    if (fall) a = sd * (0.6 + Math.sin(ph * 3 + sd) * 0.5);
+    if (lean * sd > 0.3) a += sd * 0.22;
+    const ox = sd * (brx - 7), oy = by - 10;
+    g.save(); g.translate(ox, oy); g.rotate(a);
+    // the paddle points up (−y) at rotation 0: a rounded blade
+    g.beginPath(); g.moveTo(-wd * 0.7, 2); g.quadraticCurveTo(-wd - 1, -len * 0.55, -1, -len - 2); g.quadraticCurveTo(wd + 1, -len * 0.5, wd * 0.8, 2); g.closePath(); H.fill(g, 'ink');
+    g.beginPath(); g.moveTo(-wd * 0.7 + 1.5, 1); g.quadraticCurveTo(-wd + 0.5, -len * 0.55, -1, -len); g.quadraticCurveTo(wd - 0.5, -len * 0.5, wd * 0.8 - 1.5, 1); g.closePath(); H.fill(g, 'pg1');
+    // the trailing edge (toward us) shows the white underside
+    g.beginPath(); g.moveTo(sd * (wd * 0.8 - 2), 0); g.quadraticCurveTo(sd * (wd - 1), -len * 0.5, -1, -len + 1); g.quadraticCurveTo(sd * (wd - 3.5), -len * 0.45, sd * (wd * 0.8 - 4.5), 0); g.closePath(); H.fill(g, 'bl1');
+    // the light along its leading edge
+    H.curve(g, [-sd * (wd * 0.5), -2, -sd * (wd * 0.55), -len * 0.5, -1, -len + 3], 'pg3', 1.6);
     g.restore();
+    if (brake) for (let k = 0; k < 5; k++) { const ex = ox + Math.sin(a) * len, ey = oy - Math.cos(a) * len; H.ell(g, ex + (k - 2) * 3.4, ey + 3 + (k & 1) * 2, 2.8, 2, k & 1 ? 'sn4' : 'white'); }
+  };
+  flipper(-1); flipper(1);
+  // ---- the head (farther off than the body: drawn first, the shoulders and the scarf come over its chin) ----
+  {
+    const turn = Math.max(-1, Math.min(1, lean * 1.25)), td = Math.sign(turn), ta = Math.abs(turn);
+    H.ell(g, hx, hy, hr + 1.6, hr - 0.4, 'ink');
+    // the face's white showing at the cheeks (more on the side he looks to)
+    for (const sd of [-1, 1]) { const k = sd === td ? ta : 0; H.ell(g, hx + sd * (hr - 3 - k * 2), hy + 4, 4.5 + k * 4, 8 + k * 2, 'bl2'); H.ell(g, hx + sd * (hr - 2.5 - k * 2), hy + 6, 2.5 + k * 2, 5, 'bl0'); }
+    // the back of his head: black with a blue sheen, a lighter crown, the sky's shine
+    g.beginPath(); g.ellipse(hx - turn * 3, hy, hr - 1, hr - 2, 0, 0, Math.PI * 2); H.fill(g, 'pg1');
+    H.ell(g, hx - turn * 3, hy + 6, hr - 4, hr - 10, 'pg0');
+    H.ell(g, hx - turn * 3, hy - 1, hr - 3, hr - 6, 'pg1');
+    H.ell(g, hx - turn * 3 - 4, hy - 6, 11, 8, 'pg2');
+    H.ell(g, hx - turn * 3 - 7, hy - 10, 5, 3.4, 'pg3', -0.4); H.ell(g, hx - turn * 3 - 9, hy - 11.5, 2, 1.3, 'pg4', -0.4);
+    // feather texture: soft little crescents over the back of the head
+    for (const [fx, fy] of [[-8, 4], [0, 6], [8, 4], [-4, 10], [4, 10], [-11, -1], [11, -1]]) H.curve(g, [hx - turn * 3 + fx - 2.2, hy + fy, hx - turn * 3 + fx, hy + fy + 1.4, hx - turn * 3 + fx + 2.2, hy + fy], 'pg2', 1);
+    // looking into the turn: one big glossy eye, the blush, the tip of the beak past his cheek
+    if (ta > 0.25) {
+      const ex = hx + td * (hr - 6), ey = hy + 1, s = Math.min(1, (ta - 0.25) / 0.6);
+      H.ell(g, ex, ey, 2.8 * s + 0.8, 3.6 * s + 0.8, 'ink'); H.ell(g, ex - td * 0.6, ey - 1.4, 1.1 * s + 0.3, 1.2 * s + 0.3, 'white');
+      H.ell(g, ex + td * 1, ey + 5.5, 3.2 * s, 1.8 * s, 'pk2');
+      H.poly(g, [hx + td * (hr - 1), hy + 4, hx + td * (hr + 4 + 5 * s), hy + 6.5, hx + td * (hr - 1), hy + 9], 'ink');
+      H.poly(g, [hx + td * (hr - 0.5), hy + 5, hx + td * (hr + 2.5 + 5 * s), hy + 6.6, hx + td * (hr - 0.5), hy + 8], 'or2');
+    }
+    if (kit.goggles) {
+      // the goggles: a stitched leather strap round the back of his head, the brass rims riding at his temples
+      g.beginPath(); g.ellipse(hx, hy - 1, hr - 0.5, 7, 0, 0.08, Math.PI - 0.08); g.lineWidth = 5; g.strokeStyle = BP.ink; g.stroke(); g.lineWidth = 3.2; g.strokeStyle = BP.wd2; g.stroke();
+      g.beginPath(); g.ellipse(hx, hy - 1.6, hr - 0.5, 6.4, 0, 0.3, Math.PI - 0.3); g.lineWidth = 0.8; g.strokeStyle = BP.wd3; g.setLineDash([1.6, 1.6]); g.stroke(); g.setLineDash([]);
+      H.rect(g, hx - 3, hy + 4, 6, 3.4, 'ink'); H.rect(g, hx - 2.2, hy + 4.6, 4.4, 2.2, 'gl2'); H.rect(g, hx - 0.6, hy + 4.6, 1.2, 2.2, 'gl0');   // the buckle
+      for (const sd of [-1, 1]) {
+        const rx = hx + sd * (hr - 1.5) + turn * 2, ry = hy - 2;
+        H.ell(g, rx, ry, 5.4, 6.2, 'ink'); H.ell(g, rx, ry, 4.4, 5.2, 'gl1'); H.ell(g, rx - 0.8, ry - 0.8, 3.2, 4, 'gl2'); H.ell(g, rx + sd * 1.2, ry, 2.2, 3.2, 'ln1'); H.ell(g, rx + sd * 0.8, ry - 1.2, 0.9, 1.3, 'ln2');
+        H.ell(g, rx - 1.6, ry - 3.2, 0.9, 0.7, 'gl3');
+      }
+    }
+    if (kit.hat) {
+      // a knitted hat pulled down over the crown: ribbed brim, a bobble on top that bounces
+      const HC = kit.hat;
+      g.beginPath(); g.ellipse(hx, hy - 3, hr + 0.5, hr - 4, 0, Math.PI, 0); g.lineTo(hx + hr + 0.5, hy + 1); g.lineTo(hx - hr - 0.5, hy + 1); g.closePath(); H.fill(g, 'ink');
+      g.beginPath(); g.ellipse(hx, hy - 3, hr - 1, hr - 5.5, 0, Math.PI, 0); g.closePath(); H.fill(g, HC[1]);
+      H.ell(g, hx - 6, hy - 10, 7, 4.4, HC[2]);
+      for (let k = -3; k <= 3; k++) H.curve(g, [hx + k * 5, hy - 3, hx + k * 4.4, hy - 10, hx + k * 3, hy - 16], HC[0], 0.8);
+      g.beginPath(); g.rect(hx - hr, hy - 3, hr * 2, 5); H.fill(g, 'ink'); g.beginPath(); g.rect(hx - hr + 1, hy - 2.2, hr * 2 - 2, 3.4); H.fill(g, HC[2]);
+      for (let k = -6; k <= 6; k++) H.rect(g, hx + k * 3 - 0.5, hy - 2.2, 1, 3.4, HC[0]);
+      const by2 = hy - hr - 1 - Math.abs(sw) * 2;
+      H.ell(g, hx + sw * 1.5, by2, 6.4, 6, 'ink'); H.ell(g, hx + sw * 1.5, by2, 5.2, 4.8, 'white'); H.ell(g, hx + sw * 1.5 + 1.2, by2 + 1.4, 3, 2.4, 'sn3'); H.ell(g, hx + sw * 1.5 - 1.6, by2 - 1.6, 1.8, 1.4, 'white');
+    } else {
+      // the cowlick: three springy feathers on his crown, bobbing as he goes
+      for (let k = -1; k <= 1; k++) {
+        const pts = [hx + k * 3, hy - hr + 4, hx + k * 5 + sw * 1.6, hy - hr - 4, hx + k * 8 + sw * 2.6, hy - hr - 6 + Math.abs(k) * 2, hx + k * 9 + sw * 2.4, hy - hr - 2 + Math.abs(k) * 2];
+        H.curve(g, pts, 'ink', 4.6); H.curve(g, pts, 'pg2', 2.4); H.curve(g, pts.slice(0, 4), 'pg3', 0.9);
+      }
+    }
+  }
+  // ---- the body: a plump egg, the back black with a blue sheen, the white belly bulging out at his sides ----
+  // the white belly fills his silhouette; the black back lies over it, narrower, so the white shows as crescents at his
+  // sides (wider on the side he rolls away from)
+  H.ell(g, bx, by + 1, brx + 2, bry + 2, 'ink');
+  H.ell(g, bx, by + 1, brx, bry, 'bl2');
+  H.ell(g, bx, by + 7, brx - 1, bry - 6, 'bl1'); H.ell(g, bx, by + 13, brx - 3, bry - 12, 'bl0');
+  const bk = bx - lean * 3.5, bkw = brx - 4.5 - Math.abs(lean) * 1.5;
+  H.ell(g, bk, by - 1, bkw + 1.2, bry + 0.4, 'ink');
+  H.ell(g, bk, by - 1, bkw, bry - 0.8, 'pg1');
+  H.ell(g, bk, by + 7, bkw - 3, bry - 9, 'pg0');
+  H.ell(g, bk, by - 3, bkw - 3, bry - 4, 'pg1');
+  H.ell(g, bk - 3, by - 8, bkw - 8, bry - 11, 'pg2');
+  // feathers: rows of soft scallops down his back
+  for (let r = 0; r < 6; r++) {
+    const y = by - 16 + r * 7, ww = (bkw - 5) * Math.sqrt(Math.max(0.1, 1 - ((y - by) / (bry - 2)) ** 2));
+    for (let x = -ww; x <= ww + 0.1; x += 6) H.curve(g, [bk + x + (r & 1) * 3 - 2.4, y, bk + x + (r & 1) * 3, y + 1.6, bk + x + (r & 1) * 3 + 2.4, y], r < 2 ? 'pg3' : 'pg0', 1);
+  }
+  // the sky's shine along his back (shifted with the lean) and a rim of light round the top
+  H.ell(g, bk - 8, by - 10, 4.6, 12, 'pg3', -0.25); H.ell(g, bk - 9, by - 15, 2, 5.5, 'pg4', -0.25);
+  g.beginPath(); g.ellipse(bk, by - 1, bkw - 1.5, bry - 2, 0, Math.PI * 1.15, Math.PI * 1.85); g.lineWidth = 1.3; g.strokeStyle = BP.pg3; g.stroke();
+  // ---- the scarf: chunky wool round his neck, a knot, two long tails streaming back at us ----
+  const ny = hy + hr - 5;
+  H.ell(g, hx * 0.6, ny, 19, 7.5, 'ink'); H.ell(g, hx * 0.6, ny, 17.5, 6, SC[1]); H.ell(g, hx * 0.6 - 2, ny - 2, 12, 2.6, SC[2]);
+  for (let k = -6; k <= 6; k++) { const x = hx * 0.6 + k * 2.6; H.line(g, [x - 0.6, ny - 4.2, x + 0.6, ny + 4.2], k & 1 ? SC[0] : SC[2], 0.9); }
+  H.ell(g, hx * 0.6 + 3, ny + 4, 6, 4.6, 'ink'); H.ell(g, hx * 0.6 + 3, ny + 4, 4.8, 3.6, SC[1]); H.ell(g, hx * 0.6 + 2, ny + 3, 2.4, 1.6, SC[2]);   // the knot
+  // both tails stream out to one side (away from the turn), the long one outside, the short one tucked in
+  const dir = lean > 0.12 ? -1 : 1;
+  for (const [sd, ln, off, spread] of [[dir, 0.72, 1.7, 0.4], [dir, 1, 0, 1]]) {
+    const x0 = hx * 0.6 + 3 + sd * 2, y0 = ny + 6, pts = [x0, y0];
+    for (let i = 1; i <= 6; i++) { const t = i / 6; pts.push(x0 + sd * (4 + t * 30 * spread) + Math.sin(ph * 1.3 + off + t * 4.5) * 6 * t, y0 + t * 34 * ln + Math.cos(ph + off + t * 5) * 4 * t); }
+    H.curve(g, pts, 'ink', 11); H.curve(g, pts, SC[1], 8);
+    const p2 = pts.slice(); for (let i = 0; i < p2.length; i += 2) p2[i] -= sd * 2; H.curve(g, p2, SC[2], 2.6);
+    const p3 = pts.slice(); for (let i = 0; i < p3.length; i += 2) p3[i] += sd * 2.6; H.curve(g, p3, SC[0], 1.6);
+    // knit stripes across the tail
+    for (let i = 2; i <= 5; i += 1.5) { const j = Math.floor(i) * 2, x = pts[j], y = pts[j + 1]; H.ell(g, x, y, 4.2, 1.5, i % 3 < 1 ? SC[0] : (kit.stripe || 'cream'), 0.25 * sd); }
+    // the tassel at its end
+    const ex = pts[pts.length - 2], ey = pts[pts.length - 1];
+    for (let i = -1.5; i <= 1.5; i++) { H.line(g, [ex, ey - 1, ex + i * 2.4 + sd * 1.2, ey + 6.5], 'ink', 2.6); H.line(g, [ex, ey - 1, ex + i * 2.4 + sd * 1.2, ey + 6], SC[2], 1.3); }
   }
   // ---- the tail: a little fan of stiff feathers ----
-  H.poly(g, [-7, 22, 0, 33, 7, 22, 0, 18], 'ink'); H.poly(g, [-5, 22, 0, 30, 5, 22, 0, 19], 'pg1');
-  // ---- the body: a long teardrop pointing away, the back black with a blue sheen ----
-  const bodyLen = tuck ? 48 : 44, bw = tuck ? 20 : 22;
-  g.beginPath(); g.ellipse(0, -4, bw + 2, bodyLen / 2 + 8, 0, 0, Math.PI * 2); H.fill(g, 'ink');
-  // the white belly showing at his sides (more on the side he leans away from)
-  const showR = Math.max(0, lean) * 5 + 2, showL = Math.max(0, -lean) * 5 + 2;
-  H.ell(g, -bw + 2 - showL * 0.2, 0, 4 + showL, 20, 'bl1'); H.ell(g, bw - 2 + showR * 0.2, 0, 4 + showR, 20, 'bl1');
-  H.ell(g, -bw + 3, 4, 2 + showL * 0.5, 14, 'bl0'); H.ell(g, bw - 3, 4, 2 + showR * 0.5, 14, 'bl0');
-  H.ell(g, 0, -4, bw, bodyLen / 2 + 6, 'pg1');
-  H.ell(g, 0, -6, bw - 4, bodyLen / 2 + 2, 'pg2');
-  // feathers: rows of soft scallops down the back
-  for (let r = 0; r < 6; r++) { const y = -22 + r * 7, w2 = (bw - 6) * Math.sqrt(Math.max(0.15, 1 - ((y + 4) / (bodyLen / 2 + 4)) ** 2)); for (let x = -w2; x <= w2; x += 6) H.ell(g, x + (r & 1) * 3, y, 2.6, 1.6, r < 2 ? 'pg3' : 'pg1'); }
-  // the sheen of the sky on his back (a long highlight, shifted by the lean)
-  H.ell(g, -6 - lean * 4, -12, 5, 14, 'pg3', -0.15); H.ell(g, -7 - lean * 4, -16, 2, 7, 'pg4', -0.15);
-  // ---- flippers, out like little wings (back for the dash, down into the snow for the brake, up in the air) ----
+  H.poly(g, [-8, by + bry - 2, 0, by + bry + 9, 8, by + bry - 2, 0, by + bry - 6], 'ink'); H.poly(g, [-6, by + bry - 2, 0, by + bry + 6.5, 6, by + bry - 2, 0, by + bry - 4.5], 'pg1');
+  H.line(g, [0, by + bry - 3, 0, by + bry + 5], 'pg3', 0.9);
+  // ---- feet, nearest to us: plump orange paddles kicking, the soles with their pink pads turned to us ----
   for (const sd of [-1, 1]) {
-    let a0 = sd * (1.25 + sw2 * 0.08), len = 22;
-    if (tuck) { a0 = sd * 2.55; len = 20; }
-    if (brake) { a0 = sd * 1.45; len = 23; }
-    if (air) a0 = sd * (0.95 + sw * 0.25);
-    if (lean * sd > 0.3) a0 += sd * 0.2;   // the outer flipper lifts in a turn
-    const ox = sd * (bw - 6), oy = -12, ex = ox + Math.sin(a0) * len, ey = oy - Math.cos(a0) * len;
-    g.beginPath(); g.moveTo(ox - 4, oy - 4); g.quadraticCurveTo(ox + (ex - ox) * 0.6 - 4, oy + (ey - oy) * 0.6 - 3, ex, ey); g.quadraticCurveTo(ox + (ex - ox) * 0.6 + 4, oy + (ey - oy) * 0.6 + 4, ox + 3, oy + 6); g.closePath();
-    g.lineWidth = 3; g.strokeStyle = BP.ink; g.stroke(); H.fill(g, 'pg1');
-    g.beginPath(); g.moveTo(ox - 2, oy - 2); g.quadraticCurveTo(ox + (ex - ox) * 0.55 - 2, oy + (ey - oy) * 0.55 - 2, ex, ey); g.lineTo(ox + (ex - ox) * 0.6, oy + (ey - oy) * 0.6 + 1); g.closePath(); H.fill(g, 'pg3');
-    if (brake) for (let k = 0; k < 4; k++) H.ell(g, ex + (k - 1.5) * 3, ey + 2 + (k & 1), 2.4, 1.6, 'sn4');   // snow kicked up
-  }
-  // ---- the head, far end, seen from behind and above: a round black crown, goggles' strap, a tuft ----
-  const hy = -bodyLen / 2 - 14 - (air ? 2 : 0), hx = lean * 2;
-  H.ell(g, hx, hy, 15, 14, 'ink'); H.ell(g, hx, hy, 13.5, 12.5, 'pg1'); H.ell(g, hx - 4, hy - 4, 7, 5, 'pg2'); H.ell(g, hx - 5, hy - 6, 3, 2, 'pg4');
-  // cheeks: the white of his face peeking at the sides
-  H.ell(g, hx - 12, hy + 3, 3, 5, 'bl1'); H.ell(g, hx + 12, hy + 3, 3, 5, 'bl1');
-  // the goggles' strap round the back of his head, the brass rims peeking out at the sides
-  g.beginPath(); g.ellipse(hx, hy + 1, 14.2, 5.5, 0, 0.05, Math.PI - 0.05); g.lineWidth = 3.6; g.strokeStyle = BP.ink; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = BP.wd2; g.stroke();
-  H.ell(g, hx - 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx - 13.5, hy + 1, 2.6, 3.2, 'gl2'); H.ell(g, hx + 13.5, hy + 1, 3.6, 4.2, 'ink'); H.ell(g, hx + 13.5, hy + 1, 2.6, 3.2, 'gl2');
-  H.rect(g, hx - 2, hy + 3.5, 4, 2, 'gl1');   // the buckle
-  // the tuft: three curly feathers on top, bobbing
-  for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'ink', 3.4);
-  for (let k = -1; k <= 1; k++) H.curve(g, [hx + k * 3, hy - 11, hx + k * 5 + sw * 1.5, hy - 17, hx + k * 7 + sw * 2.5, hy - 19 + Math.abs(k)], 'pg2', 1.6);
-  // ---- the scarf: red wool round his neck, two long tails flying back at us ----
-  const ny = hy + 12;
-  H.ell(g, hx, ny, 15, 5.5, 'ink'); H.ell(g, hx, ny, 13.5, 4.4, 'rd1'); H.ell(g, hx - 2, ny - 1, 9, 2.2, 'rd2');
-  for (let k = -5; k <= 5; k++) H.rect(g, hx + k * 2.4 - 0.4, ny - 3, 0.9, 6, k & 1 ? 'rd0' : 'rd1');   // the knit ribs
-  for (const [sd, ln, off] of [[1, 1, 0], [-1, 0.78, 1.7]]) {
-    const pts = [hx + sd * 5, ny + 2];
-    for (let i = 1; i <= 5; i++) { const t = i / 5; pts.push(hx + sd * (5 + t * 12) + Math.sin(ph * 1.2 + off + t * 4) * 7 * t, ny + 2 + t * 40 * ln + Math.cos(ph + off + t * 5) * 3 * t); }
-    H.curve(g, pts, 'ink', 9.5); H.curve(g, pts, 'rd1', 6.6);
-    const p2 = pts.slice(); for (let i = 0; i < p2.length; i += 2) p2[i] -= sd * 1.6; H.curve(g, p2, 'rd2', 2.4);
-    // the stripes across the tail and the fringe at its end
-    for (let i = 1; i < 5; i += 2) { const x = pts[i * 2], y = pts[i * 2 + 1]; H.ell(g, x, y, 3.6, 1.4, 'cream', 0.2 * sd); }
-    const ex = pts[pts.length - 2], ey = pts[pts.length - 1];
-    for (let i = -1; i <= 1; i++) H.line(g, [ex, ey, ex + i * 2.5 + sd * 1.5, ey + 5], 'rd2', 1.6);
+    const kick = (air || fall) ? -4 : sd * sw * 5, fx = sd * (12 + (air ? 5 : 0) + (fall ? 8 : 0)), fy = by + bry - 4 + kick * 0.5;
+    g.save(); g.translate(fx, fy); g.rotate(sd * (0.32 + (air ? 0.45 : 0)) + kick * 0.03 + (fall ? sd * Math.sin(ph * 3) * 0.4 : 0));
+    g.beginPath(); g.moveTo(-sd * 4, -3); g.quadraticCurveTo(-sd * 10, 8, -sd * 7, 15); g.quadraticCurveTo(0, 19, sd * 8, 15); g.quadraticCurveTo(sd * 10, 8, sd * 4, -3); g.closePath(); H.fill(g, 'ink');
+    g.beginPath(); g.moveTo(-sd * 3, -2); g.quadraticCurveTo(-sd * 8.6, 8, -sd * 6, 13.6); g.quadraticCurveTo(0, 17.4, sd * 7, 13.6); g.quadraticCurveTo(sd * 8.6, 8, sd * 3, -2); g.closePath(); H.fill(g, 'or1');
+    H.ell(g, 0, 7, 5.4, 6, 'or2'); H.ell(g, -sd * 1.4, 5, 2.4, 3, 'or3');
+    // the pads: one round sole, three toe beans
+    H.ell(g, 0, 8.4, 3.4, 2.8, 'pk2'); for (const tx of [-4.4, 0, 4.4]) H.ell(g, tx, 14, 1.7, 1.4, 'pk2');
+    H.line(g, [-sd * 2.8, 2, -sd * 4.6, 12], 'or0', 0.7); H.line(g, [sd * 2.8, 2, sd * 4.6, 12], 'or0', 0.7);
+    g.restore();
   }
   g.restore();
 }
-// Pino up on his feet (the finish, the clear): from behind, turning to wave
+// Pino up on his feet (the finish, the clear, the mode select): from behind, his head turned to us over his shoulder,
+// one flipper waving. Chibi like the portraits: a big round head on a plump egg of a body
 function drawPinoStand(g, o) {
-  const ph = (o.ph || 0) * Math.PI * 2, sw = Math.sin(ph * 2);
+  const ph = (o.ph || 0) * Math.PI * 2, sw = Math.sin(ph * 2), bob = Math.abs(Math.sin(ph * 2)) * 1.2;
   // feet
-  for (const sd of [-1, 1]) { H.ell(g, sd * 8, 4, 8, 4, 'ink'); H.ell(g, sd * 8, 3.4, 6.6, 3, 'or1'); H.ell(g, sd * 7, 2.6, 3, 1.4, 'or2'); }
-  // body: a standing egg, back to us
-  H.ell(g, 0, -26, 22, 30, 'ink'); H.ell(g, 0, -26, 20.5, 28.5, 'pg1'); H.ell(g, -6, -34, 9, 16, 'pg2'); H.ell(g, -8, -38, 3, 8, 'pg3');
-  H.ell(g, -19, -20, 3, 14, 'bl1'); H.ell(g, 19, -20, 3, 14, 'bl1');
-  // flippers: the left down, the right up and waving
-  H.ell(g, -21, -24, 6, 16, 'ink', 0.3); H.ell(g, -21, -24, 4.6, 14.6, 'pg1', 0.3);
-  g.save(); g.translate(18, -40); g.rotate(-2.3 + sw * 0.35); H.ell(g, 0, 12, 6, 16, 'ink'); H.ell(g, 0, 12, 4.6, 14.6, 'pg1'); H.ell(g, -1, 8, 2, 8, 'pg3'); g.restore();
-  // head turned a little to us: the white cheek, an eye, the beak
-  const hy = -62;
-  H.ell(g, 0, hy, 16, 15, 'ink'); H.ell(g, 0, hy, 14.5, 13.5, 'pg1'); H.ell(g, -4, hy - 5, 7, 5, 'pg2');
-  H.ell(g, 9, hy + 2, 7, 8, 'bl2'); H.ell(g, 11, hy, 2.2, 2.8, 'ink'); H.ell(g, 11.6, hy - 1, 0.9, 1, 'white');
-  H.poly(g, [14, hy + 3, 24, hy + 5, 14, hy + 8], 'ink'); H.poly(g, [14.5, hy + 4, 22, hy + 5.2, 14.5, hy + 7], 'or2');
-  H.ell(g, 8, hy + 7, 2.6, 1.6, 'pk2');
-  // goggles pushed up on his head
-  H.ell(g, -3, hy - 11, 14, 4, 'ink'); H.ell(g, -3, hy - 11, 12.6, 3, 'wd2');
-  for (const dx of [-8, 4]) { H.ell(g, dx, hy - 12, 6, 5, 'ink'); H.ell(g, dx, hy - 12, 4.8, 3.8, 'gl2'); H.ell(g, dx, hy - 12, 3.4, 2.6, 'ln1'); H.ell(g, dx - 1, hy - 13, 1.2, 1, 'ln2'); }
-  for (let k = -1; k <= 1; k++) H.curve(g, [k * 3, hy - 13, k * 5, hy - 20, k * 7 + 1, hy - 22], 'ink', 3.2);
-  // scarf
-  H.ell(g, 0, hy + 13, 15, 5, 'ink'); H.ell(g, 0, hy + 13, 13.5, 4, 'rd1');
-  H.curve(g, [-6, hy + 15, -10, hy + 28 + sw * 2, -12 - sw * 3, hy + 40], 'ink', 9); H.curve(g, [-6, hy + 15, -10, hy + 28 + sw * 2, -12 - sw * 3, hy + 40], 'rd1', 6);
-  H.ell(g, -10, hy + 28, 3.4, 1.4, 'cream');
+  for (const sd of [-1, 1]) { H.ell(g, sd * 9, 3, 9, 4.4, 'ink'); H.ell(g, sd * 9, 2.4, 7.6, 3.2, 'or1'); H.ell(g, sd * 8, 1.6, 3.6, 1.4, 'or2'); }
+  g.save(); g.translate(0, -bob);
+  // the left flipper down at his side
+  H.ell(g, -23, -22, 7, 15, 'ink', 0.35); H.ell(g, -23, -22, 5.6, 13.6, 'pg1', 0.35); H.ell(g, -21, -18, 2, 8, 'bl1', 0.35);
+  // body: a plump egg, back to us, the white of his belly showing at the sides
+  H.ell(g, 0, -22, 23, 25, 'ink'); H.ell(g, 0, -22, 21.5, 23.5, 'bl2');
+  H.ell(g, -1, -23, 18, 22.5, 'pg1'); H.ell(g, -4, -28, 10, 13, 'pg2'); H.ell(g, -7, -32, 3, 7, 'pg3');
+  for (let r = 0; r < 3; r++) for (let x = -8; x <= 8; x += 6) H.curve(g, [x + (r & 1) * 3 - 2, -18 + r * 6, x + (r & 1) * 3, -16.6 + r * 6, x + (r & 1) * 3 + 2, -18 + r * 6], 'pg0', 0.9);
+  H.poly(g, [-5, -1, 0, 5, 5, -1], 'ink'); H.poly(g, [-3.6, -1, 0, 3, 3.6, -1], 'pg1');   // the tail
+  // the right flipper up, waving
+  g.save(); g.translate(19, -38); g.rotate(-2.4 + sw * 0.4); H.ell(g, 0, 13, 7, 16, 'ink'); H.ell(g, 0, 13, 5.6, 14.6, 'pg1'); H.ell(g, 2, 13, 2, 10, 'bl1'); H.ell(g, -2, 9, 1.6, 7, 'pg3'); g.restore();
+  // the head, turned to us over his right shoulder: the white face with a big eye, a blush, the beak
+  const hy = -58;
+  H.ell(g, 1, hy, 19.5, 18, 'ink'); H.ell(g, 1, hy, 18, 16.6, 'pg1'); H.ell(g, -5, hy - 6, 9, 6, 'pg2'); H.ell(g, -8, hy - 9, 3.4, 2, 'pg3');
+  H.blob(g, [3, hy + 4, 7, hy - 8, 15, hy - 9, 19, hy - 2, 18, hy + 8, 10, hy + 14], 'bl2');
+  H.ell(g, 12, hy - 1, 3.6, 4.6, 'ink'); H.ell(g, 12.4, hy, 2.4, 3, 'pg3'); H.ell(g, 12.2, hy - 1.2, 2.2, 2.6, 'ink'); H.ell(g, 11, hy - 2.8, 1.4, 1.6, 'white'); H.ell(g, 13.4, hy + 1.6, 0.7, 0.7, 'white');
+  H.ell(g, 11, hy + 7, 3.6, 2.2, 'pk2'); H.ell(g, 12.4, hy + 6.2, 0.8, 0.5, 'white');
+  H.blob(g, [17, hy + 2, 25, hy + 4.5, 17, hy + 7], 'or2'); H.ell(g, 19, hy + 3, 2, 0.8, 'or3');
+  // the goggles pushed up, their strap round the back of his head
+  H.curve(g, [-18, hy - 4, -6, hy - 12, 8, hy - 14, 18, hy - 10], 'ink', 5); H.curve(g, [-18, hy - 4, -6, hy - 12, 8, hy - 14, 18, hy - 10], 'wd2', 3);
+  for (const dx of [-2, 10]) { H.ell(g, dx, hy - 14, 6.4, 5.4, 'ink'); H.ell(g, dx, hy - 14, 5.4, 4.4, 'gl2'); H.ell(g, dx, hy - 14, 3.6, 2.8, 'ln1'); H.ell(g, dx - 1.2, hy - 15, 1.2, 1, 'ln2'); }
+  // the cowlick
+  for (let k = -1; k <= 1; k++) { const pts = [k * 3, hy - 16, k * 4 + 1, hy - 23, k * 6 + 3, hy - 25 + Math.abs(k)]; H.curve(g, pts, 'ink', 3.6); H.curve(g, pts, 'pg2', 1.6); }
+  // the scarf, a tail blowing out to the side
+  H.ell(g, 1, hy + 16, 16, 5.4, 'ink'); H.ell(g, 1, hy + 16, 14.6, 4.2, 'rd1'); H.ell(g, -2, hy + 14.6, 9, 1.8, 'rd2');
+  for (let k = -5; k <= 5; k++) H.rect(g, 1 + k * 2.6 - 0.4, hy + 13, 0.8, 6, 'rd0');
+  const tp = [-6, hy + 18, -14, hy + 26 + sw * 2, -20 - sw * 3, hy + 38];
+  H.curve(g, tp, 'ink', 9); H.curve(g, tp, 'rd1', 6); H.curve(g, [-7, hy + 18, -15, hy + 26 + sw * 2], 'rd2', 2);
+  H.ell(g, -14, hy + 27 + sw * 2, 3.4, 1.4, 'cream'); for (let k = -1; k <= 1; k++) H.line(g, [-20 - sw * 3, hy + 38, -20 - sw * 3 + k * 2.4, hy + 43], 'rd2', 1.4);
+  g.restore();
 }
 const PPAL = ['ink', 'ink2', 'ink3', 'pg0', 'pg1', 'pg2', 'pg3', 'pg4', 'bl0', 'bl1', 'bl2', 'or0', 'or1', 'or2', 'or3', 'rd0', 'rd1', 'rd2', 'rd3', 'gl0', 'gl1', 'gl2', 'gl3',
-  'ln0', 'ln1', 'ln2', 'wd1', 'wd2', 'cream', 'cream2', 'white', 'sn3', 'sn4', 'pk2'].map(k => BP[k]);
+  'ln0', 'ln1', 'ln2', 'wd1', 'wd2', 'wd3', 'cream', 'cream2', 'white', 'sn3', 'sn4', 'pk1', 'pk2'].map(k => BP[k]);
 const PCACHE = new Map();
 const LEANS = 9, PHASES = 8;
 // the slider as a screen picture, baked per (lean step, phase, pose, squash step, course light) and kept
@@ -284,6 +370,18 @@ function pino(lean, ph, pose, squash, si) {
   return c;
 }
 
+// a rival as a world sprite (it stands in the run, behind rocks and in front of them): Pino's picture in another kit, at
+// Pino's own size (86 dots a unit is the slider's scale at the camera's distance), baked per (kit, lean, phase, pose, light)
+const RCACHE = new Map();
+function rival(kit, lean, ph, pose, si) {
+  const key = kit + '|' + lean + '|' + ph + '|' + pose + '|' + (si || 0);
+  let s = RCACHE.get(key); if (s) return s;
+  if (RCACHE.size > 400) RCACHE.clear();
+  const U = 86, pal = PPAL.concat(KITS[kit].scarf.concat(KITS[kit].hat || [], [KITS[kit].stripe || 'cream']).map(k => BP[k]));
+  s = sprite(PW / U, PH / U, PX / U, PY / U, U, (g, uu) => { g.scale(1 / U, 1 / U); drawPino(g, { lean: lean / 2, ph: ph / 4, pose, kit: KITS[kit] }); }, { pal, G: gradeOf(si || 0), min: 6 });
+  RCACHE.set(key, s); return s;
+}
+
 // Pino on his feet, waving (the mode select, the screens): baked per phase step (8), anchor at his feet (60, 116)
 const SCACHE = [];
 function pinoStand(ph) {
@@ -291,5 +389,5 @@ function pinoStand(ph) {
   const can = cv(120, 124), g = can.getContext('2d'); g.translate(60, 116); drawPinoStand(g, { ph: i / 8 });
   return SCACHE[i] = toCanvas(finish(can, PPAL, BP.ink, 1), 120, 124);
 }
-window.PenguinArt = { BP, P, ALL, hex, pack, unpack, mix, css, INK, rndOf, finish, toCanvas, sprite, H, GRADE, gradeOf, gradeWord, gradeData, gradeCss, pino, pinoStand, drawPino, PW, PH, PX, PY, cv };
+window.PenguinArt = { BP, P, ALL, hex, pack, unpack, mix, css, INK, rndOf, finish, toCanvas, sprite, H, GRADE, gradeOf, gradeWord, gradeData, gradeCss, pino, pinoStand, drawPino, rival, KITS, PW, PH, PX, PY, cv };
 })();

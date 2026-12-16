@@ -15,7 +15,7 @@
   'use strict';
   const A = window.AtlasNPC = window.AtlasNPC || {};
   A.LEVELS = { uttt: 20, breakthrough: 20, chaturaji: 15, diamond: 20, chess: 33, shogi: 30, go: 37, reversi: 36, gomoku: 20, checkers: 20, xiangqi: 20, janggi: 23, tafl: 30, ur: 20, senet: 20, morris: 11,
-    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, icereversi: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
+    riichi: 10, gbmj: 20, connect4: 9, dots: 12, mancala: 11, backgammon: 10, hex: 20, fanorona: 20, ugolki: 28, agon: 28, konane: 26, latrunculi: 26, foxgeese: 20, patolli: 20, ludo: 20, carrom: 20, crokinole: 20, hockey: 20, botao: 20, alquerque: 20, amazons: 28, hitblow: 20, cube4: 12, golf: 20, icereversi: 20, molereversi: 20, sugoroku: 20, goose: 20, liubo: 20, domino: 20, liarsdice: 20 };
   const N = s => { const p = s.split('|'), k = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'ru', 'hi', 'ar'], o = {}; k.forEach((l, i) => { o[l] = p[i] || p[1]; }); ['es', 'fr', 'pt', 'de', 'id', 'tr'].forEach(l => { o[l] = o.en; }); return o; };
   const b = (v, m, n) => ({ v, m, n: N(n) });
   // colours: [body, belly / face, accent]
@@ -378,6 +378,18 @@
       b('icereversi6', { body: 'wall', c: [0xa8dcf4, 0x9a6a50, 0xf4ecd8] }, 'カベイウチ|Wallrus|冰墙海象|冰牆海象|카베이우치|Уоллрус|वॉलरस|والروس'),
       b('icereversi7', { body: 'ailsa', c: [0x8a8e94, 0xf6f4ee, 0xf07020] }, 'エイルサフィン|Ailsaffin|艾莎海鹦|艾莎海鸚|에일사핀|Эйлсаффин|एल्साफ़िन|إيلسافين'),
     ],
+    // モグラたたきリバーシ (2026-12-16 ユーザー「アトラモの整備」): every boss IS a thing of the game — the squeaky hammer's head, the miner's
+    // helmet (half black, half white), the lawn lid over a hole, a reversi disc, the lawn board, the dizzy star, and (UR) a 1970s
+    // whack-a-mole machine of the game halls with a star-nosed mole popping out. Bodies: atlas/avatars/boss/molereversi.js
+    molereversi: [
+      b('molereversi1', { body: 'hammer', c: [0xf0483c, 0xfff6e0, 0xe8a85a] }, 'ハンマスター|Hammster|锤锤仓鼠|錘錘倉鼠|한마스터|Хаммстер|हैमस्टर|هامستر'),
+      b('molereversi2', { body: 'helmet', c: [0x1c1d22, 0xf4f1e8, 0xffd34a] }, 'ヘルマジロ|Helmadillo|头盔犰犰|頭盔犰犰|헤루마지로|Хелмадилло|हेल्माडिलो|هيلماديلو'),
+      b('molereversi3', { body: 'lid', c: [0x6cc04a, 0xeaf4c8, 0x5fb04d] }, 'フタケロ|Lidribbit|盖盖呱呱|蓋蓋呱呱|후타케로|Лидриббит|लिडरिबिट|ليدريبيت'),
+      b('molereversi4', { body: 'disc', c: [0x8ccf7a, 0x1c1d22, 0xf4f1e8] }, 'ウラガメ|Flipshell|翻翻龟龟|翻翻龜龜|우라가메|Флипшелл|फ़्लिपशेल|فليبشيل'),
+      b('molereversi5', { body: 'board', c: [0x4c9a3d, 0xfbf7ee, 0xf4e6d6] }, 'シバメェ|Lawnlamb|草坪咩咩|草坪咩咩|시바메에|Лонлэмб|लॉनलैम्ब|لونلامب'),
+      b('molereversi6', { body: 'stars', c: [0xffd84a, 0xfff4c0, 0xf49a24] }, 'ピヨボシ|Starpeep|晕星啾啾|暈星啾啾|피요보시|Старпип|स्टारपीप|ستاربيب'),
+      b('molereversi7', { body: 'arcade', c: [0xc08048, 0x3a3036, 0xf49aae] }, 'アーケモグ|Arcamole|街机鼹鼹|街機鼴鼴|아케모구|Аркамоул|आर्कामोल|أركامول'),
+    ],
     crokinole: [   // クロキノール (2026-12-05, ゴルフ水準に作り直し): every boss IS a thing of the game — a stack of discs, a rubber-sleeved peg, the ditch, the scoring rings, a quarter of the board with its pegs, a black disc, and the octagonal board of 1876 (UR). Bodies: atlas/avatars/boss/crokinole.js
       b('crokinole1', { body: 'stack', c: [0xf0d8a8, 0xf0dcc0, 0xc8282e] }, 'ログビバー|Cabeaver|木屋狸狸|木屋狸狸|로구비바|Кабивер|कैबीवर|كابيفر'),
       b('crokinole2', { body: 'peg', c: [0xd8b080, 0xffffff, 0x2a6ad8] }, 'カンジキピョン|Snowshoebun|雪鞋兔兔|雪鞋兔兔|간지키퐁|Сноушубан|स्नोशूबन|سنوشوبن'),
@@ -539,7 +551,7 @@
   A.CEL = { reversi: 28, konane: 23, ugolki: 23, agon: 23, amazons: 23, janggi: 20, latrunculi: 20, tafl: 25, chess: 25, shogi: 26, go: 32, connect4: 8, mancala: 10, dots: 10, morris: 10 };   // (2026-11-17: every game with 天上 levels)
   // per-game revisions (2026-12-05): av = the bosses' image version (bump when a game's boss pictures are redrawn: …webp?v=<av>),
   // v = the version of the game's own boss voices (npc/v/<lang>/<game>.js). Bump these instead of the shared numbers.
-  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g5', v: 1 }, chaturaji: { av: 'c7', v: 1 }, cube4: { av: 'c5', v: 4 }, liarsdice: { av: 'l5', v: 4 }, domino: { av: 'd7', v: 1 }, diamond: { av: 'd7', v: 1 }, uttt: { av: 'u6', v: 2 }, breakthrough: { av: 'b6', v: 2 }, hitblow: { av: 'h6', v: 2 } , hockey: { av: 'h7', v: 1 }, botao: { av: 'b7', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't5', v: 4 }, patolli: { av: 'p5', v: 4 }, sugoroku: { av: 's5', v: 4 }, foxgeese: { av: 'f6', v: 2 }, carrom: { av: 'c7', v: 1 }, crokinole: { av: 'k7', v: 1 }, icereversi: { av: 'i3', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g7', v: 1 }, liubo: { av: 'l6', v: 2 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u6', v: 2 }, ludo: { av: 'l7', v: 1 }, ur: { av: 'u7', v: 1 }, agon: { av: 'a6', v: 2 }, senet: { av: 'n5', v: 4 }, fanorona: { av: 'f5', v: 4 }, alquerque: { av: 'q5', v: 4 } };
+  A.REV = { golf: { av: 'g3', v: 1 }, riichi: { av: 'r4', v: 1 }, gbmj: { av: 'g5', v: 1 }, chaturaji: { av: 'c7', v: 1 }, cube4: { av: 'c5', v: 4 }, liarsdice: { av: 'l5', v: 4 }, domino: { av: 'd7', v: 1 }, diamond: { av: 'd7', v: 1 }, uttt: { av: 'u6', v: 2 }, breakthrough: { av: 'b6', v: 2 }, hitblow: { av: 'h6', v: 2 } , hockey: { av: 'h7', v: 1 }, botao: { av: 'b7', v: 1 }, amazons: { av: 'a6', v: 1 }, latrunculi: { av: 't5', v: 4 }, patolli: { av: 'p5', v: 4 }, sugoroku: { av: 's5', v: 4 }, foxgeese: { av: 'f6', v: 2 }, carrom: { av: 'c7', v: 1 }, crokinole: { av: 'k7', v: 1 }, icereversi: { av: 'i3', v: 1 }, molereversi: { av: 'm1', v: 1 }, peg: { av: 'p5', v: 1 }, goose: { av: 'g7', v: 1 }, liubo: { av: 'l6', v: 2 }, janggi: { av: 'j6', v: 1 }, konane: { av: 'k6', v: 1 }, ugolki: { av: 'u6', v: 2 }, ludo: { av: 'l7', v: 1 }, ur: { av: 'u7', v: 1 }, agon: { av: 'a6', v: 2 }, senet: { av: 'n5', v: 4 }, fanorona: { av: 'f5', v: 4 }, alquerque: { av: 'q5', v: 4 } };
   A.avv = g => (A.REV[g] && A.REV[g].av) || '';
   A.isCel = (g, lv) => !!A.CEL[g] && (lv | 0) > A.CEL[g];
   const nb = g => { const L = A.BOSSES[g] || []; return L.length - (L.length && L[L.length - 1].cel ? 1 : 0); };   // the bosses people play

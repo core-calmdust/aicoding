@@ -33,6 +33,9 @@ words('dar_spd', dar);
 // tengu throw interval base: throwEvery * 1.45 / spd * (hurry ? 0.7 : 1) frames (x 0.75..1.25 at random in the ROM)
 const thr = []; for (let si = 0; si < SPD.length; si++) for (let h = 0; h < 2; h++) for (let st = 0; st < 5; st++) thr.push(Math.round(STAGES[st].throwEvery * 1.45 / SPD[si] * (h ? 0.7 : 1)));
 words('throw_base', thr);
+// rounds 6+ (こあ 2026-12-16「6周目以降も緩やかに」): spd = 2.1 + 0.05n = 2.1 * (1 + n/42), n = round - 5 up to 10.
+// The ROM scales round 5's row: speed += speed * 6n / 256, and the throw interval -= interval * late_slow[n] / 256 (= 1/(1 + n/42))
+bytes('late_slow', Array.from({ length: 11 }, (_, n) => Math.round(256 * n / (42 + n))));
 // oniHaste: 1 + (round - 1) * 0.2 (round 1..12, then held), EASY 0.8 → 65536 / haste for wait = base / haste
 const inv = []; for (let r = 1; r <= 12; r++) inv.push(Math.min(65535, Math.round(65536 / (1 + (r - 1) * 0.2)))); inv.push(Math.round(65536 / 0.8));
 out.push('; index 0-11 = round 1-12+, 12 = EASY (65536/0.8 does not fit: stored as 0 and handled as x1.25)');
