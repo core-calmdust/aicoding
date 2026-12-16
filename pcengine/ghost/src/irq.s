@@ -29,13 +29,31 @@ irq_vdc:
   phx
   lda $0000
   bit #$04
-  bne raster
+  beq 9f
+  jmp raster
+9:
   bit #$20
   bne 0f
   jmp done
 0:
   ; ---- vertical blank ----
   inc vbl_count
+  ; the timer now (sndrv.s tmr_vbl): its count, + 1 if its interrupt waits (the counter went round), and the counter
+1: lda $1403
+  and #4
+  sta vb_c
+  ldx $0C00
+  lda $1403
+  and #4
+  cmp vb_c
+  bne 1b
+  cmp #4
+  lda snd_tk
+  adc #0
+  sta vb_k
+  txa
+  and #$7F
+  sta vb_c
   lda spl_ready
   beq 2f
   ; take the new table
