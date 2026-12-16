@@ -18,11 +18,11 @@ const WTW = 512, WTH = 512;                   // walls: 32 units along, 32 units
 // av: the avalanche — gap0 (units behind at the start), v (its speed a frame), band (the gap it hangs back to);
 // len: the run's length in segments. The words are arcade English on every screen.
 const STAGES = [
-  { key: 'summit', name: 'SNOWCAP SUMMIT', sub: 'THE MORNING RUN', sky: 'day', fog: '#cfe2f8', FOG: 330, len: 1640, wall: 'snowice', av: { gap0: 60, v: 0.300, band: 48 } },
-  { key: 'cavern', name: 'CRYSTAL CAVERN', sub: 'INTO THE GLACIER', sky: 'cave', fog: '#0a2244', FOG: 150, len: 1720, wall: 'crystal', av: { gap0: 54, v: 0.312, band: 42 } },
-  { key: 'gorge', name: 'AURORA GORGE', sub: 'BRIDGES IN THE NIGHT', sky: 'aurora', fog: '#0d1b3c', FOG: 230, len: 1820, wall: 'rock', av: { gap0: 50, v: 0.322, band: 38 } },
-  { key: 'pass', name: 'BLIZZARD PASS', sub: 'WHITE OUT', sky: 'storm', fog: '#c2ccda', FOG: 120, len: 1880, wall: 'snowice', av: { gap0: 46, v: 0.330, band: 34 } },
-  { key: 'falls', name: 'GLACIER FALLS', sub: 'JUMP FOR THE SEA', sky: 'sunset', fog: '#f0a882', FOG: 300, len: 1960, wall: 'serac', av: { gap0: 46, v: 0.340, band: 32 } },
+  { key: 'summit', name: 'SNOWCAP SUMMIT', sub: 'THE MORNING RUN', sky: 'day', fog: '#cfe2f8', FOG: 330, len: 1640, wall: 'snowice', av: { gap0: 52, v: 0.300, band: 36 } },
+  { key: 'cavern', name: 'CRYSTAL CAVERN', sub: 'INTO THE GLACIER', sky: 'cave', fog: '#0a2244', FOG: 150, len: 1720, wall: 'crystal', av: { gap0: 50, v: 0.312, band: 35 } },
+  { key: 'gorge', name: 'AURORA GORGE', sub: 'BRIDGES IN THE NIGHT', sky: 'aurora', fog: '#0d1b3c', FOG: 230, len: 1820, wall: 'rock', av: { gap0: 46, v: 0.322, band: 31 } },
+  { key: 'pass', name: 'BLIZZARD PASS', sub: 'WHITE OUT', sky: 'storm', fog: '#c2ccda', FOG: 120, len: 1880, wall: 'snowice', av: { gap0: 42, v: 0.330, band: 28 } },
+  { key: 'falls', name: 'GLACIER FALLS', sub: 'JUMP FOR THE SEA', sky: 'sunset', fog: '#f0a882', FOG: 300, len: 1960, wall: 'serac', av: { gap0: 42, v: 0.340, band: 26 } },
 ];
 const TRAIN = { key: 'train', name: 'PRACTICE SLOPE', sub: 'SLIDING SCHOOL', sky: 'day', fog: '#cfe2f8', FOG: 300, len: 560, wall: 'snowice', loop: true, si: 5 };
 const KINDS = ['snow', 'ice', 'powder', 'cave', 'ramp', 'sea', 'bridge', 'start', 'storm', 'dusk'];
@@ -290,11 +290,11 @@ const LEGS = {
 // what each course is made of: the patterns it draws on (with weights that change over the run: [early, late]), its
 // decorations and the hard parts' sizes
 const MIX = {
-  summit: { pats: { fish: [5, 3], fishWeave: [3, 3], rocks: [3, 4], slalom: [1, 3], seal: [2, 2], kicker: [2, 3], creSide: [2, 2], creFull: [1, 2], ice: [2, 2], powder: [1, 2], pines: [0, 0] }, cre: 2.6, deco: 'pine' },
-  cavern: { pats: { fish: [4, 3], fishWeave: [3, 3], spikes: [3, 4], icicles: [2, 4], creFull: [2, 3], creSide: [2, 2], seal: [1, 1], ice: [3, 3], kicker: [1, 1] }, cre: 3.0, deco: 'crystal' },
-  gorge: { pats: { fish: [3, 3], fishWeave: [3, 3], bridge: [2, 3], creFull: [2, 3], rocks: [2, 3], walrus: [2, 3], kicker: [2, 2], seal: [1, 2], fall: [0, 0] }, cre: 3.4, deco: 'gorge' },
-  pass: { pats: { fish: [3, 3], fishWeave: [3, 3], snowballs: [2, 4], rocks: [3, 3], walrus: [1, 2], powder: [2, 3], creFull: [1, 2], creSide: [2, 2], gust: [2, 3], kicker: [1, 2] }, cre: 3.4, deco: 'pass' },
-  falls: { pats: { fish: [3, 3], fishWeave: [3, 3], serac: [2, 4], creFull: [2, 3], bridge: [1, 2], kicker: [2, 3], ice: [2, 2], walrus: [1, 2], rocks: [2, 2] }, cre: 3.8, deco: 'falls' },
+  summit: { pats: { fish: [3, 1], fishWeave: [2, 2], rocks: [4, 5], slalom: [2, 3], seal: [2, 2], kicker: [2, 3], creSide: [2, 3], creFull: [1, 3], iceRocks: [2, 3], squeeze: [2, 4], powder: [1, 2] }, cre: 2.6, deco: 'pine' },
+  cavern: { pats: { fish: [2, 1], fishWeave: [2, 2], spikes: [4, 5], icicles: [2, 4], creFull: [2, 3], creSide: [2, 3], seal: [1, 1], iceRocks: [3, 3], squeeze: [2, 3], iceChute: [1, 3], kicker: [1, 1] }, cre: 3.0, deco: 'crystal' },
+  gorge: { pats: { fish: [2, 1], fishWeave: [2, 2], bridge: [2, 3], creFull: [2, 3], rocks: [3, 4], walrus: [2, 3], kicker: [2, 2], seal: [1, 2], squeeze: [2, 4], iceRocks: [1, 2] }, cre: 3.4, deco: 'gorge' },
+  pass: { pats: { fish: [2, 1], fishWeave: [2, 2], snowballs: [2, 4], rocks: [3, 4], walrus: [1, 2], powder: [2, 3], creFull: [1, 2], creSide: [2, 3], gust: [2, 3], kicker: [1, 2], squeeze: [2, 3], iceRocks: [1, 2] }, cre: 3.4, deco: 'pass' },
+  falls: { pats: { fish: [2, 1], fishWeave: [2, 2], serac: [2, 4], creFull: [2, 3], bridge: [1, 2], kicker: [2, 3], iceRocks: [2, 3], walrus: [1, 2], rocks: [2, 3], squeeze: [2, 3], iceChute: [1, 3] }, cre: 3.8, deco: 'falls' },
 };
 
 function build(si, tut) {
@@ -303,7 +303,7 @@ function build(si, tut) {
   let N = 0; for (const l of legs) N += l[0];
   if (!tut) N = st.len + 220;   // the run, and the run-out past the goal
   const C = new Float32Array(N), HD = new Float32Array(N + 1), Y = new Float32Array(N + 2), BW = new Float32Array(N + 1), HW = new Float32Array(N + 1), ROOF = new Float32Array(N + 1);
-  const KIND = new Uint8Array(N + 1), ZONE = new Array(N + 1).fill(null), OBJ = new Array(N + 1).fill(null);
+  const KIND = new Uint8Array(N + 1), NARROW = new Uint8Array(N + 1), ZONE = new Array(N + 1).fill(null), OBJ = new Array(N + 1).fill(null);
   // ---- the legs, eased ----
   let cur = { c: 0, s: 0.08, w: 11, h: 5, roof: 0, k: 'snow' }, i = 0;
   const legAt = [];
@@ -333,7 +333,7 @@ function build(si, tut) {
     for (let k = 0; k < N; k++) C[k] = HD[k + 1] - HD[k];
   }
   BW[N] = BW[N - 1]; HW[N] = HW[N - 1]; KIND[N] = KIND[N - 1]; Y[N + 1] = Y[N];
-  const tk = { st, si: tut ? 5 : si, key, N, C, HD, Y, BW, HW, ROOF, KIND, ZONE, OBJ, loop: !!tut, fish: [], haz: [], cre: [], cps: [], kickers: [], gusts: [], kinds: new Set(['snow', 'ramp', 'start', 'bridge']), goal: tut ? N : st.len, wallKind: st.wall };
+  const tk = { st, si: tut ? 5 : si, key, N, C, HD, Y, BW, HW, ROOF, KIND, ZONE, OBJ, NARROW, joins: [], loop: !!tut, fish: [], haz: [], cre: [], cps: [], kickers: [], gusts: [], kinds: new Set(['snow', 'ramp', 'start', 'bridge']), goal: tut ? N : st.len, wallKind: st.wall };
   const add = (i, o) => { if (i < 0 || i > N) return o; (OBJ[i] || (OBJ[i] = [])).push(o); return o; };
   const zone = (i, a, b, t) => { if (i < 0 || i > N) return; (ZONE[i] || (ZONE[i] = [])).push({ a, b, t }); };
   tk.add = add;
@@ -363,11 +363,23 @@ function build(si, tut) {
   };
   const progressAt = i => Math.min(1, i / tk.goal);
   const weights = p => Object.entries(M.pats).map(([k, v]) => [k, v[0] + (v[1] - v[0]) * p]).filter(([, v]) => v > 0);
-  const pickPat = p => { const ws = weights(p); let s = 0; for (const [, v] of ws) s += v; let r = rnd() * s; for (const [k, v] of ws) { r -= v; if (r <= 0) return k; } return ws[0][0]; };
+  const recent = [];
+  const pickPat = p => { const ws = weights(p).map(([k, v]) => [k, recent.includes(k) ? v * 0.15 : v]); let s = 0; for (const [, v] of ws) s += v; let r = rnd() * s; for (const [k, v] of ws) { r -= v; if (r <= 0) return k; } return ws[0][0]; };
+  const rockKind = () => key === 'cavern' ? 'spike' : 'rock';
   const lane = () => Math.round((rnd() - 0.5) * 2) * 3;   // -3, 0, 3 (lanes a player can see)
   const PAT = {
-    fish(i) { const x = (rnd() - 0.5) * (w(i) - 3) * 1.4, n = 7 + (rnd() * 4 | 0); for (let k = 0; k < n; k++) fish(i + k * 3, x, 0.45, k === n - 1 && rnd() < 0.3); return i + n * 3 + 10; },
-    fishWeave(i) { const n = 12, amp = Math.min(4.5, w(i) - 3), ph = rnd() * 6; for (let k = 0; k < n; k++) fish(i + k * 3, Math.sin(k * 0.5 + ph) * amp, 0.45, k === 6 && rnd() < 0.4); return i + n * 3 + 10; },
+    // a line of fish (later on, rocks set close beside it: stay on the line)
+    fish(i) {
+      const x = (rnd() - 0.5) * (w(i) - 3) * 1.4, n = 7 + (rnd() * 4 | 0); for (let k = 0; k < n; k++) fish(i + k * 3, x, 0.45, k === n - 1 && rnd() < 0.3);
+      if (rnd() < 0.35 + progressAt(i) * 0.5) for (let k = 1; k < n; k += 3) { const sd = (k >> 1) & 1 ? 1 : -1, rx = x + sd * 2.3; if (Math.abs(rx) < w(i) - 1.2) haz({ k: rockKind(), i: i + k * 3 + 1, x: rx, r: 0.95, h: 1.0, v: k % 3 }); }
+      return i + n * 3 + 10;
+    },
+    fishWeave(i) {
+      const n = 12, amp = Math.min(4.5, w(i) - 3), ph = rnd() * 6; for (let k = 0; k < n; k++) fish(i + k * 3, Math.sin(k * 0.5 + ph) * amp, 0.45, k === 6 && rnd() < 0.4);
+      // rocks in the bends' insides: the weave is the way round them
+      if (rnd() < 0.3 + progressAt(i) * 0.5) for (let k = 2; k < n; k += 3) { const fx = Math.sin(k * 0.5 + ph) * amp; if (Math.abs(fx) > amp * 0.6) haz({ k: rockKind(), i: i + k * 3, x: fx - Math.sign(fx) * 2.6, r: 0.95, h: 1.0, v: k % 3 }); }
+      return i + n * 3 + 10;
+    },
     rocks(i) {
       const p = progressAt(i), n = 2 + (p > 0.5 ? 2 : 1), free = lane();
       for (let k = 0; k < n; k++) { let x; do x = (rnd() - 0.5) * 2 * (w(i) - 1.5); while (Math.abs(x - free) < 2.4); haz({ k: 'rock', i: i + k * 7 + (rnd() * 4 | 0), x, r: 0.95, h: 1.0, v: rnd() * 3 | 0 }); }
@@ -413,6 +425,46 @@ function build(si, tut) {
     powder(i) { const sd = rnd() < 0.5 ? -1 : 1, len = 44; for (let k = 0; k < len; k++) zone(i + k, sd < 0 ? -BW[i + k] - 2 : 1.2, sd < 0 ? -1.2 : BW[i + k] + 2, 'powder'); tk.kinds.add('powder'); for (let k = 0; k < 6; k++) fish(i + 6 + k * 6, -sd * 3.2, 0.45); return i + len + 10; },
     snowballs(i) { for (let k = 0; k < 3; k++) haz({ k: 'snowball', i: i + 30 + k * 22, x: (k & 1 ? 1 : -1) * 2.6, r: 1.3, h: 1.5, sd: k & 1 ? -1 : 1, v: 0 }); fish(i + 20, 0, 0.45); fish(i + 42, 0, 0.45); fish(i + 64, 0, 0.45); return i + 100; },
     gust(i) { const len = 60, dir = rnd() < 0.5 ? -1 : 1; tk.gusts.push({ i, i1: i + len, dir }); add(i - 20, { k: 'sign', x: dir < 0 ? (w(i) - 1.2) : -(w(i) - 1.2), v: 'wind' }); for (let k = 0; k < 6; k++) fish(i + 6 + k * 8, dir * 2.5, 0.45); return i + len + 12; },
+    // a squeeze: the walls close in to a chute 6–7 units wide (over 12 segments), rocks set in it turn by turn — or, in
+    // an ice chute, blue ice the whole way (no rocks: the walls and the others in the race are enough)
+    squeeze(i, ice) {
+      const p = progressAt(i), E = 20, len = (ice ? 40 : 30) + (rnd() * 14 | 0) + Math.round(p * 24), nw = si === 0 && p < 0.35 ? 3.8 : 3.2;
+      for (let k = 0; k < len + E * 2; k++) {
+        const j = i + k; if (j > N) break;
+        const e = k < E ? k / E : k > len + E ? (len + 2 * E - k) / E : 1, s = e * e * (3 - 2 * e);
+        BW[j] += (Math.min(BW[j], nw) - BW[j]) * s; NARROW[j] = 1;
+        if (ice && k >= E - 4 && k <= len + E + 4) zone(j, -BW[j] - 2, BW[j] + 2, 'ice');
+      }
+      if (ice) tk.kinds.add('ice');
+      for (const sd of [-1, 1]) add(i - 24, { k: 'sign', x: sd * (w(i - 24) - 1.2), v: ice ? 'ice' : 'narrow' });
+      const a = i + E, n = ice ? 0 : Math.floor((len - 6) / 11);
+      let sd = rnd() < 0.5 ? -1 : 1;
+      for (let q = 0; q < n; q++, sd = -sd) {
+        const z = a + 6 + q * 11;
+        haz({ k: 'rock', i: z, x: sd * (nw - 1.65), r: 0.95, h: 1.0, v: q % 3 });
+        fish(z - 3, -sd * 1.5, 0.45); fish(z, -sd * 1.6, 0.45);
+      }
+      if (ice) for (let k = 0; k < 9; k++) fish(a + 2 + k * 4, Math.sin(k * 0.9) * 1.6, 0.45, k === 8);
+      return i + len + E * 2 + 6;
+    },
+    iceChute(i) { return PAT.squeeze(i, true); },
+    // a field of blue ice with rocks pinned in it: the way through drifts, and on ice he turns slowly — steer early
+    iceRocks(i) {
+      const p = progressAt(i), len = 52 + Math.round(p * 16);
+      for (let k = -2; k < len + 2; k++) zone(i + k, -BW[i + k] - 2, BW[i + k] + 2, 'ice');
+      tk.kinds.add('ice');
+      for (const sd of [-1, 1]) add(i - 24, { k: 'sign', x: sd * (w(i - 24) - 1.2), v: 'ice' });
+      let free = lane() * 0.6;
+      const n = Math.floor((len - 8) / 9);
+      for (let q = 0; q < n; q++) {
+        const z = i + 8 + q * 9, W = w(z) - 1.4;
+        free = Math.max(-W + 1, Math.min(W - 1, free + (rnd() - 0.5) * 2.0));
+        const m = 1 + (rnd() < 0.3 + p * 0.4 ? 1 : 0);
+        for (let r = 0; r < m; r++) { let x, tries = 0; do x = (rnd() - 0.5) * 2 * W; while (Math.abs(x - free) < 2.5 && ++tries < 20); if (tries < 20) haz({ k: 'rock', i: z + r * 3, x, r: 0.95, h: 1.0, v: rnd() * 3 | 0 }); }
+        fish(z - 2, free, 0.45);
+      }
+      return i + len + 8;
+    },
     serac(i) { const sd = rnd() < 0.5 ? -1 : 1; haz({ k: 'serac', i, x: sd * (w(i) - 0.5), r: 0, h: 99, sd, span: 5.2 }); fish(i - 4, -sd * 3.4, 0.45); fish(i, -sd * 3.4, 0.45); fish(i + 4, -sd * 3.4, 0.45); return i + 36; },
   };
   // the run: checkpoints at a third and two thirds; patterns between, more of them (and harder) as it goes on
@@ -437,14 +489,23 @@ function build(si, tut) {
       const p = progressAt(at), pat = pickPat(p);
       // no hard part right after another hard part early on (the summit eases you in)
       const hard = ['creFull', 'bridge', 'serac', 'snowballs', 'walrus'].includes(pat);
-      if (hard && tk.lastHard != null && at - tk.lastHard < (si === 0 ? 160 : 90) - p * 40) { at += 10; continue; }
+      if (hard && tk.lastHard != null && at - tk.lastHard < (si === 0 ? 110 : 70) - p * 30) { at += 10; continue; }
+      // no squeeze straight into a squeeze, nor in the cave's mouth
+      if ((pat === 'squeeze' || pat === 'iceChute') && ((tk.lastSq != null && at - tk.lastSq < 120) || !ROOF[at] !== !ROOF[at + 80])) { at += 10; continue; }
+      if (pat === 'squeeze' || pat === 'iceChute') tk.lastSq = at;
       if ((pat === 'creFull' || pat === 'creSide' || pat === 'bridge') && (ROOF[at] && pat === 'bridge')) { at += 10; continue; }
       if (pat === 'kicker' && ROOF[at] && ROOF[at] < 8) { at += 10; continue; }
-      const nx = PAT[pat](at);
+      const nx = PAT[pat](at); (tk.pats || (tk.pats = [])).push(pat + '@' + at);
+      recent.push(pat); if (recent.length > 2) recent.shift();
       if (hard) tk.lastHard = at;
-      at = nx + Math.round((1 - p) * (si === 0 ? 28 : 18)) + (rnd() * 10 | 0);
+      at = nx + Math.round((1 - p) * (si === 0 ? 14 : 8)) + (rnd() * 8 | 0);
+      // between the patterns: a stray rock or two (never across the whole run)
+      if (at - nx >= 8 && !NARROW[nx] && rnd() < 0.3 + p * 0.45) { const m = 1 + (rnd() < p ? 1 : 0), sd = rnd() < 0.5 ? -1 : 1; for (let q = 0; q < m; q++) haz({ k: rockKind(), i: nx + 3 + q * 4, x: (q ? -sd : sd) * (1 + rnd() * (w(nx) - 2.6)), r: 0.95, h: 1.0, v: rnd() * 3 | 0 }); }
     }
     for (const c of [cp1, cp2]) { tk.cps.push(c); add(c, { k: 'gate', x: 0, cp: 1 }); }
+    // where more penguins join the race from the side gullies (game.js rivals): every 130–200 segments, more later on
+    const jr = rndOf(3301 + si * 17);
+    for (let j = 150 + (jr() * 40 | 0); j < tk.goal - 110; j += 130 + (jr() * 70 | 0)) tk.joins.push({ i: j, n: 2 + (jr() < 0.3 + progressAt(j) * 0.5 ? 1 : 0), sd: jr() < 0.5 ? -1 : 1, r: jr() * 1000 | 0 });
     // the finish: an ice gate with the colony's banners, flags along the run-out; GLACIER FALLS ends in the jump into the sea
     if (key === 'falls') {
       const g0 = tk.goal - 40;
@@ -468,6 +529,7 @@ function decorate(tk, rnd, key) {
   const busy = new Uint8Array(N + 1);
   for (const h of tk.haz) for (let k = h.i - 3; k <= h.i + 3; k++) if (k >= 0 && k <= N) busy[k] = 1;
   for (let i = 12; i < N; i++) {
+    if (tk.NARROW[i]) { if (rnd() < 0.08) { const sd = rnd() < 0.5 ? -1 : 1; add(i, { k: 'bank', x: sd * (tk.BW[i] - 0.3), v: rnd() * 3 | 0 }); } continue; }
     if (tk.ROOF[i]) {
       // the cavern: crystals at the foot of the walls, icicles from the roof
       if (rnd() < 0.10) { const sd = rnd() < 0.5 ? -1 : 1; add(i, { k: 'crystal', x: sd * (tk.BW[i] - 0.4 - rnd() * 0.8), v: rnd() * 3 | 0, ph: rnd() * 6 }); }
