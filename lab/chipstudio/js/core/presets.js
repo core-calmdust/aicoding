@@ -148,6 +148,20 @@ add('n163', 'bass', 'N163 Bass', L({ vol: env({ peak: 15, sus: 13, decay: 6, rel
 add('n163', 'keys', 'N163 Pluck', L({ vol: fall(15, 16, 1.5), nw: [n163('pulse25'), n163('soft')], duty: M([0, 0, 0, 1]) }), 72);
 add('n163', 'bell', 'N163 Bell', L({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[8, 12, 15, 15, 13, 10, 8, 6, 9, 12, 13, 11, 7, 3, 1, 0, 1, 3, 6, 9, 10, 8, 5, 2, 2, 4, 7, 9, 8, 6, 5, 6]] }), 84);
 
+/* ---------- GB wave (32 steps of 0-15; its level has only four steps: off, 25, 50, 100 %) ---------- */
+const gbw = k => wave(32, 15, W[k]);
+add('gbwave', 'bass', 'Wave Tri Bass', L({ vol: M([15, 15, 0], -1, 2), nw: [gbw('tri')] }), 40);
+add('gbwave', 'bass', 'Wave Square Bass', L({ vol: M([15, 15, 15, 15, 15, 15, 10, 0], -1, 6), nw: [gbw('square')] }), 40);
+add('gbwave', 'bass', 'Wave Saw Bass', L({ vol: M([15, 15, 15, 10, 10, 10, 0], -1, 3), nw: [gbw('saw')] }), 40);
+add('gbwave', 'bass', 'Wave Pluck Bass', L({ vol: M([15, 15, 15, 15, 10, 10, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 0]), nw: [gbw('pulse25'), gbw('tri')], duty: M([0, 0, 1]) }), 40);
+add('gbwave', 'lead', 'Wave Organ Lead', L({ vol: M([15, 15, 0], -1, 2), nw: [gbw('organ')], pit: vib(20, 3, 2) }), 72);
+add('gbwave', 'lead', 'Wave Reed', L({ vol: M([10, 15, 15, 0], -1, 3), nw: [gbw('reed')], pit: vib(18, 4, 1) }), 68);
+add('gbwave', 'pad', 'Wave Soft Pad', L({ vol: M([5, 5, 5, 10, 10, 10, 10, 15, 15, 10, 10, 10, 10, 5, 0], -1, 9), nw: [gbw('soft')] }), 64);
+add('gbwave', 'keys', 'Wave E.Piano', L({ vol: M([15, 15, 15, 15, 10, 10, 10, 10, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 0]), nw: [gbw('voice'), gbw('sine')], duty: M([0, 0, 0, 1]) }), 72);
+add('gbwave', 'bell', 'Wave Bell', L({ vol: M([15, 15, 15, 10, 10, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 0]), nw: [[8, 15, 12, 4, 0, 3, 11, 15, 9, 2, 1, 7, 14, 13, 6, 1, 2, 9, 15, 11, 3, 0, 5, 12, 14, 8, 2, 3, 10, 13, 7, 4]] }), 84);
+add('gbwave', 'kick', 'Wave Kick', L({ vol: M([15, 15, 15, 15, 15, 10, 10, 5, 0]), nw: [gbw('sine')], pit: M([96, -48, -32, -24, -24, -16, -16]) }), 36);
+add('gbwave', 'fx', 'Wave Zap', L({ vol: M([15, 15, 15, 15, 15, 15, 15, 15, 10, 10, 5, 0]), nw: [gbw('saw')], pit: M([0, -24], 1) }), 84);
+
 /* ---------- 5B (tone 1 · noise 2 · envelope 4; the envelope's shape and speed make the buzz) ---------- */
 add('ay', 'lead', '5B Square Lead', L({ ay: 1, vol: env({ peak: 15, sus: 12, decay: 8, release: 5 }) }), 72);
 add('ay', 'lead', '5B Vibrato Lead', L({ ay: 1, vol: env({ attack: 3, peak: 14, sus: 12, decay: 4, release: 6 }), pit: vib(16, 3, 2) }), 72);
