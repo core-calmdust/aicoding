@@ -356,17 +356,66 @@ function beam(th, w) {
     if (th === 'crystal') for (let k = 0; k < 4; k++) { const x = 0.6 + rnd() * (w * 2 - 0.8); H.poly(g, [x, y0 - 0.55, x + 0.2, y0 - 0.55, x + 0.1, y0 - 1.0], 'cr4'); }
   }));
 }
+// an ore wagon left on a yard line (seen from behind): too tall to jump, so change lines; its red tail lamp burns
+const wagonS = () => memo(M, 'wagon', () => SP(1.9, 2.1, 0.95, 2.1, 40, (g) => {
+  const rnd = rndOf(141);
+  // the load of ore heaped over the rim
+  H.blob(g, 0.95, 0.55, 0.78, 0.4, 'rk2', rnd, 12, 0.3); H.blob(g, 0.8, 0.45, 0.5, 0.28, 'rk3', rnd, 10, 0.35); H.blob(g, 1.25, 0.5, 0.3, 0.2, 'cu2', rnd, 8, 0.3);
+  for (let k = 0; k < 5; k++) H.ell(g, 0.45 + rnd() * 1.0, 0.4 + rnd() * 0.3, 0.06, 0.05, 'cu3');
+  // the box: riveted iron, rusted, a band and a coupling
+  H.poly(g, [0.1, 0.62, 1.8, 0.62, 1.7, 1.72, 0.2, 1.72], 'fe1');
+  H.poly(g, [0.1, 0.62, 1.8, 0.62, 1.78, 0.78, 0.12, 0.78], 'fe3');
+  H.rect(g, 0.16, 1.12, 1.58, 0.1, 'fe0');
+  for (const y of [0.88, 1.5]) for (let k = 0; k < 7; k++) H.rect(g, 0.28 + k * 0.22, y, 0.05, 0.05, 'fe4');
+  for (let k = 0; k < 6; k++) H.ell(g, 0.3 + rnd() * 1.3, 0.9 + rnd() * 0.7, 0.08 + rnd() * 0.1, 0.05, 'rs1');
+  // the hazard board across its back: red and white
+  H.rect(g, 0.22, 1.24, 1.46, 0.24, 'cream');
+  for (let k = 0; k < 6; k++) H.poly(g, [0.22 + k * 0.26, 1.24, 0.36 + k * 0.26, 1.24, 0.24 + k * 0.26, 1.48, 0.1 + k * 0.26, 1.48].map((v, i) => i % 2 ? v : Math.max(0.22, Math.min(1.68, v))), 'rd2');
+  // the wheels and the buffer
+  for (const x of [0.35, 1.55]) { H.ell(g, x, 1.86, 0.2, 0.22, 'fe0'); H.ell(g, x, 1.86, 0.1, 0.12, 'fe3'); }
+  H.rect(g, 0.75, 1.72, 0.4, 0.14, 'fe2'); H.ell(g, 0.95, 1.86, 0.12, 0.08, 'fe4');
+  // the tail lamp
+  H.rect(g, 1.36, 0.82, 0.26, 0.26, 'ink'); H.ell(g, 1.49, 0.95, 0.1, 0.1, 'rd3'); H.ell(g, 1.46, 0.92, 0.04, 0.04, 'white');
+}));
+// the signal bridge over a yard's turnouts: three lamps and arrows, one over each line
+function gantry(th, w) {
+  return memo(M, 'gantry' + th + w, () => SP(w * 2, 5.6, w, 5.6, 20, (g) => {
+    const rnd = rndOf(151), cx = w, iron = th === 'magma' || th === 'ice';
+    for (const sd of [-1, 1]) { if (iron) { H.rect(g, cx + sd * (w - 0.4) - 0.2, 0.6, 0.4, 5.0, 'fe1'); H.rect(g, cx + sd * (w - 0.4) - 0.2, 0.6, 0.1, 5.0, 'fe3'); } else post(g, cx + sd * (w - 0.4), 0.6, 5.6, 0.42, rnd); }
+    if (iron) { H.rect(g, 0.2, 0.5, w * 2 - 0.4, 0.5, 'fe1'); H.rect(g, 0.2, 0.5, w * 2 - 0.4, 0.1, 'fe3'); }
+    else plank(g, 0.2, 0.5, w * 2 - 0.4, 0.5, rnd);
+    for (const L of [-2.7, 0, 2.7]) {
+      const x = cx + L;
+      H.rect(g, x - 0.05, 1.0, 0.1, 0.35, 'fe1');
+      H.rect(g, x - 0.62, 1.3, 1.24, 0.95, 'ink'); H.rect(g, x - 0.56, 1.36, 1.12, 0.83, 'fe1');
+      H.ell(g, x, 1.78, 0.3, 0.3, 'ink'); H.ell(g, x, 1.78, 0.24, 0.24, 'em2'); H.ell(g, x - 0.06, 1.72, 0.08, 0.08, 'em3');
+      H.poly(g, [x - 0.3, 2.0, x + 0.3, 2.0, x, 2.18], 'gd3');
+    }
+  }, { min: 4 }));
+}
+// red lanterns on posts each side of a broken span: the warning that the rails stop
+const gapPostS = () => memo(M, 'gapPost', () => SP(0.9, 2.2, 0.45, 2.2, 34, (g) => {
+  H.rect(g, 0.36, 0.6, 0.18, 1.6, 'wd1'); H.rect(g, 0.36, 0.6, 0.06, 1.6, 'wd3');
+  for (let y = 0.8; y < 2.1; y += 0.36) H.poly(g, [0.36, y, 0.54, y - 0.12, 0.54, y + 0.04, 0.36, y + 0.16], 'cream');
+  for (let y = 0.98; y < 2.1; y += 0.36) H.poly(g, [0.36, y, 0.54, y - 0.12, 0.54, y + 0.04, 0.36, y + 0.16], 'rd2');
+  H.rect(g, 0.2, 0.04, 0.5, 0.56, 'ink'); H.rect(g, 0.25, 0.1, 0.4, 0.44, 'rd2'); H.rect(g, 0.31, 0.16, 0.28, 0.32, 'rd3'); H.rect(g, 0.36, 0.2, 0.1, 0.12, 'white');
+  H.rect(g, 0.15, 0.0, 0.6, 0.08, 'fe2');
+}));
 const geyserS = () => memo(M, 'geyser', () => SP(1.6, 0.5, 0.8, 0.5, 40, (g) => {
   H.ell(g, 0.8, 0.3, 0.75, 0.18, 'fe1'); H.ell(g, 0.8, 0.28, 0.6, 0.13, 'f1'); H.ell(g, 0.8, 0.28, 0.4, 0.08, 'f3');
   for (let k = 0; k < 6; k++) H.rect(g, 0.25 + k * 0.2, 0.18, 0.06, 0.22, 'fe0');
 }));
 const spoutS = () => memo(M, 'spout', () => SP(1.0, 1.0, 0.5, 0.5, 30, (g) => { H.ell(g, 0.5, 0.5, 0.42, 0.42, 'f2'); H.ell(g, 0.45, 0.45, 0.28, 0.3, 'f3'); H.ell(g, 0.4, 0.38, 0.12, 0.14, 'f5'); }));
 // what flies or falls (game.js): bats (2 frames), a fireball, a dropping rock, a falling icicle, shards of rock
-const batS = () => memo(M, 'bat', () => [0, 1].map(f => SP(1.2, 0.7, 0.6, 0.35, 40, (g) => {
-  const up = f ? -0.22 : 0.12;
-  for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(0.6, 0.35); g.lineTo(0.6 + sd * 0.25, 0.2 + up * 0.5); g.lineTo(0.6 + sd * 0.55, 0.15 + up); g.lineTo(0.6 + sd * 0.45, 0.38 + up * 0.4); g.lineTo(0.6 + sd * 0.32, 0.32); g.lineTo(0.6 + sd * 0.2, 0.42); g.closePath(); H.fill(g, 'vi0'); H.line(g, [0.6 + sd * 0.1, 0.32, 0.6 + sd * 0.5, 0.18 + up], 'vi1', 0.025); }
-  H.ell(g, 0.6, 0.38, 0.12, 0.14, 'ink3'); H.ell(g, 0.6, 0.25, 0.09, 0.08, 'ink3'); H.poly(g, [0.53, 0.2, 0.55, 0.1, 0.58, 0.19], 'ink3'); H.poly(g, [0.62, 0.19, 0.65, 0.1, 0.67, 0.2], 'ink3');
-  H.rect(g, 0.55, 0.24, 0.03, 0.03, 'rd3'); H.rect(g, 0.62, 0.24, 0.03, 0.03, 'rd3');
+const batS = () => memo(M, 'bat', () => [0, 1].map(f => SP(1.6, 0.9, 0.8, 0.45, 40, (g) => {
+  const up = f ? -0.3 : 0.16, cx = 0.8, cy = 0.45;
+  for (const sd of [-1, 1]) {
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sd * 0.32, cy - 0.2 + up * 0.5); g.lineTo(cx + sd * 0.74, cy - 0.28 + up); g.lineTo(cx + sd * 0.62, cy + 0.04 + up * 0.4); g.lineTo(cx + sd * 0.44, cy - 0.04); g.lineTo(cx + sd * 0.28, cy + 0.08); g.closePath(); H.fill(g, 'vi1');
+    H.line(g, [cx + sd * 0.12, cy - 0.06, cx + sd * 0.7, cy - 0.27 + up], 'vi3', 0.04); H.line(g, [cx + sd * 0.3, cy - 0.12 + up * 0.3, cx + sd * 0.44, cy - 0.04], 'vi2', 0.03); H.line(g, [cx + sd * 0.5, cy - 0.18 + up * 0.6, cx + sd * 0.62, cy + 0.04 + up * 0.4], 'vi2', 0.03);
+  }
+  H.ell(g, cx, cy + 0.04, 0.15, 0.18, 'vi0'); H.ell(g, cx, cy - 0.13, 0.12, 0.1, 'vi0'); H.poly(g, [cx - 0.1, cy - 0.18, cx - 0.07, cy - 0.33, cx - 0.03, cy - 0.2], 'vi0'); H.poly(g, [cx + 0.03, cy - 0.2, cx + 0.07, cy - 0.33, cx + 0.1, cy - 0.18], 'vi0');
+  H.rect(g, cx - 0.08, cy - 0.16, 0.05, 0.05, 'gd4'); H.rect(g, cx + 0.03, cy - 0.16, 0.05, 0.05, 'gd4');
+  H.poly(g, [cx - 0.04, cy - 0.06, cx - 0.02, cy - 0.01, cx, cy - 0.06], 'white'); H.poly(g, [cx, cy - 0.06, cx + 0.02, cy - 0.01, cx + 0.04, cy - 0.06], 'white');
 })));
 const fireS = () => memo(M, 'fire', () => [0, 1].map(f => SP(1.2, 1.2, 0.6, 0.6, 30, (g) => {
   for (let k = 0; k < 5; k++) H.ell(g, 0.6 + (k - 2) * 0.08, 0.6 + k * 0.05 + (f ? 0.03 : 0), 0.44 - k * 0.05, 0.4 - k * 0.04, ['f1', 'f2', 'f3', 'f4', 'f5'][k]);
@@ -392,7 +441,7 @@ function itemS(k) {
 window.CartProps = {
   set, get lamp() { return lampS(); }, get torch() { return torchS(); }, get lampPost() { return lampPostS(); }, prop, crys, icicles,
   get vent() { return ventS(); }, get statue() { return statueS(); }, pillar, big, far, bent, portal, forkwall, switchStand, station, goal,
-  get buffer() { return bufferS(); }, rock, beam, get geyser() { return geyserS(); }, get spout() { return spoutS(); },
+  get buffer() { return bufferS(); }, rock, beam, get wagon() { return wagonS(); }, gantry, get gapPost() { return gapPostS(); }, get geyser() { return geyserS(); }, get spout() { return spoutS(); },
   get bat() { return batS(); }, get fire() { return fireS(); }, get icdrop() { return icdropS(); }, get shard() { return shardS(); },
   item: new Proxy({}, { get: (_, k) => itemS(k) }),
 };
