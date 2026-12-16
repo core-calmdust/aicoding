@@ -100,6 +100,9 @@ function step(C, inp, L) {
   return ev;
 }
 // the rail under x nearest below y (for drawing shadows, placing things)
+// a BIG JUMP ahead of x within d px, or under the cart (the bots and the check tools hold → from BIG_RUN px out)
+const BIG_RUN = 260, BIG_SIGN = 200;
+function bigAhead(L, x, d) { for (const g of L.gaps || []) if (g.big && g.x + g.w - x > 0 && g.x - x <= (d || BIG_RUN)) return g; return null; }   // (also while over it)
 function railBelow(L, x, y) { let best = null, by = 1e9; for (const r of L.rails) { if (x < r.x0 || x >= r.x1) continue; const ry = yAt(r, x); if (ry >= y - 1 && ry < by) { by = ry; best = r; } } return best ? { r: best, y: by } : null; }
 
 /* ---------------- track builder (stages.js) ---------------- */
@@ -115,6 +118,10 @@ Track.prototype = {
   waves(k, n, h) { for (let i = 0; i < k; i++) this.hill(n, h); return this; },
   end() { if (this.pts.length > 1) this.out.rails.push(prep({ pts: this.pts, main: this.main, rt: this.rt })); this.pts = [[this.x, this.y]]; return this; },
   gap(n, dy) { this.end(); this.x += n; this.y += dy || 0; this.pts = [[this.x, this.y]]; this.out.marks.push({ k: 'gap', x: this.x - n, w: n }); return this; },
+  // a BIG JUMP (こあ 2026-12-16「長押しジャンプを使う幅広のステージ」): a gap too wide for a cruising jump (80..96px), made
+  // only with → (full speed) and A held all the way; a BIG JUMP sign stands BIG_RUN px before it. Leave at least
+  // BIG_RUN px without another gap in front of it, so there is room to get up to speed.
+  big(n, dy) { const x0 = this.x; this.gap(n, dy); const m = this.out.marks[this.out.marks.length - 1]; m.big = true; this.out.marks.push({ k: 'dash', x: x0 - BIG_SIGN, rt: this.rt }); return this; },
   // two routes from here that meet again at the same point (each function must end at the same x and y)
   fork(fa, fb) {
     this.end();
@@ -127,5 +134,5 @@ Track.prototype = {
   done() { this.end(); return this.out; },
 };
 
-root.GhostPhys = { K, at, yAt, nexts, pick, newCart, step, railBelow, Track, prep };
+root.GhostPhys = { K, at, yAt, nexts, pick, newCart, step, railBelow, bigAhead, BIG_RUN, Track, prep };
 })(typeof window !== 'undefined' ? window : globalThis);
