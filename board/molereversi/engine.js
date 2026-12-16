@@ -23,7 +23,7 @@
   // WAVE > 0: the waves (2026-12-10 ユーザー「ただただ慌ただしいだけ」→ 案A): every WAVE seconds WN moles come up together and
   // stay LIFE seconds; each side may whack once a wave (a put, or a whack at the other side's mole). WAVE 0: the old free
   // spawner (a mole every SPAWN seconds) with the one-move lead lock (LEAD / REL).
-  const RULE = { GOLD: 0, OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2, AUTO: 1, KEEP: 1, REFILL: 2 };
+  const RULE = { GOLD: 0, BIG: 0, CHEST: 3, MELT: [8, 14], OPEN: 4, SPAWN: .35, LIFE: 1.8, RISE: .12, STUN: .6, LEAD: 1, REL: 1, SWING: .22, COOL: .35, MAXUP: 5, WAVE: 2.6, WN: 4, WMIN: 2, AUTO: 1, KEEP: 1, REFILL: 2 };
 
   function rng(seed) { let s = (seed >>> 0) || 1; const f = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.state = () => s; f.set = v => { s = v >>> 0; }; return f; }
 
@@ -58,16 +58,29 @@
   // 6×6: one pair on its edge
   const CROW8 = [10, 11, 12, 13, 17, 22, 25, 30, 33, 38, 41, 46, 50, 51, 52, 53, 2, 3, 4, 5, 16, 24, 32, 40, 23, 31, 39, 47, 58, 59, 60, 61];
   const CROW6 = [11, 12, 25, 33, 52, 51, 38, 30];
-  function crows(b, pairs, r) {
-    const cand = b[0] === 3 ? CROW6 : CROW8, out = [];
+  // pairs of squares for a board's twist, point-symmetric and never side by side (scarecrows, snowmen, chests)
+  function pairsOf(b, pairs, r, cand) {
+    const out = [];
     const near = (a, c) => Math.abs((a >> 3) - (c >> 3)) <= 1 && Math.abs((a & 7) - (c & 7)) <= 1;
     for (let tries = 0; out.length < pairs * 2 && tries < 200; tries++) {
       const s = cand[Math.floor(r() * cand.length)], t = 63 - s;
       if (b[s] || b[t] || out.some(x => near(x, s) || near(x, t)) || near(s, t)) continue;
       out.push(s, t);
     }
-    for (const s of out) b[s] = 3;
     return out;
+  }
+  function crows(b, pairs, r) { const out = pairsOf(b, pairs, r, b[0] === 3 ? CROW6 : CROW8); for (const s of out) b[s] = 3; return out; }
+  // the 宝島 board's chests (2026-12-16 ユーザー「全部で6種になるようにしましょう」): squares worth CHEST more discs to whoever holds
+  // them at the end — any square but a corner, an X square or the four in the middle
+  function chestCand(b) {
+    const six = b[0] === 3, a = [], lo = six ? 1 : 0, hi = six ? 6 : 7;
+    for (let s = 0; s < 64; s++) {
+      const r = s >> 3, k = s & 7; if (r < lo || r > hi || k < lo || k > hi || b[s]) continue;
+      const er = r === lo || r === hi, ek = k === lo || k === hi, xr = r === lo + 1 || r === hi - 1, xk = k === lo + 1 || k === hi - 1;
+      if ((er && ek) || (xr && xk)) continue;
+      a.push(s);
+    }
+    return a;
   }
 
   /* ---------- the game ---------- */
@@ -81,6 +94,13 @@
       moles: [], nextSpawn: (+o.t || 0) + .7, wave: 0, used: [-1, -1, -1], denied: [null, [], []], stun: [0, 0, 0], swing: [0, 0, 0], cool: new Float64Array(64), over: false, id: 0, kinds: null, n: 0,
     };
     if (!o.board && o.crows) crows(G.board, o.crows, G.rnd);
+    // 雪の庭: snowmen — squares nobody plays that melt (become empty) at the waves in R.MELT, a pair at a time
+    if (!o.board && o.snow) { const sq = pairsOf(G.board, o.snow, G.rnd, G.board[0] === 3 ? CROW6 : CROW8); for (const x of sq) G.board[x] = 3; G.melt = []; for (let i = 0; i < sq.length; i += 2) G.melt.push({ at: (G.R.MELT || [8, 14])[i / 2] || 99, sqs: [sq[i], sq[i + 1]] }); }
+    else if (o.melt) G.melt = o.melt.map(x => ({ at: x.at, sqs: x.sqs.slice() }));
+    // 宝島: the chests
+    if (o.chests && !o.board) G.chest = pairsOf(G.board, o.chests, G.rnd, chestCand(G.board));
+    else if (o.chest) G.chest = o.chest.slice();
+    G.extra = [0, 0, 0]; G.big = false;
     G.n = G.board.reduce((a, x) => a + (x === 1 || x === 2 ? 1 : 0), 0) - 4;
     G.size = G.board[0] === 3 ? 6 : 8;
     refresh(G);
@@ -113,11 +133,15 @@
       if (G.over) return;
     }
     G.wave++; G.nextSpawn += G.R.WAVE; G.denied = [null, [], []];
+    if (G.melt) for (const x of G.melt) if (x.at === G.wave) { for (const s of x.sqs) if (G.board[s] === 3) G.board[s] = 0; refresh(G); ev.push({ e: 'melt', sqs: x.sqs.slice() }); }   // (雪の庭: a pair of snowmen melts)
+    // 海辺: every BIG-th wave is a big wave — more moles, and each side may whack twice
+    G.big = !!(G.R.BIG && G.wave % G.R.BIG === 0); G.extra = [0, 0, 0];
+    const WN = G.big ? G.R.WN + 2 : G.R.WN, WMIN = G.big ? G.R.WMIN + 1 : G.R.WMIN;
     const cand = []; for (let s = 0; s < 64; s++) if (G.kinds[s] && !moleAt(G, s)) cand.push(s);
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(G.rnd() * (i + 1)); const x = cand[i]; cand[i] = cand[j]; cand[j] = x; }
     const pick = [], has = c => pick.filter(s => G.kinds[s] & c).length;
-    for (const c of [1, 2]) for (const s of cand) { if (has(c) >= G.R.WMIN) break; if ((G.kinds[s] & c) && !pick.includes(s)) pick.push(s); }
-    for (const s of cand) { if (pick.length >= G.R.WN) break; if (!pick.includes(s)) pick.push(s); }
+    for (const c of [1, 2]) for (const s of cand) { if (has(c) >= WMIN) break; if ((G.kinds[s] & c) && !pick.includes(s)) pick.push(s); }
+    for (const s of cand) { if (pick.length >= WN) break; if (!pick.includes(s)) pick.push(s); }
     // the 遊園地 board's gold mole (GOLD = its chance a wave): a half-and-half one (both sides may race for it); whoever whacks
     // it puts their disc and keeps the whack of the wave — one more move. One of the wave's halves turns gold, or a half
     // square comes up gold besides them; none when no square is open to both
@@ -128,7 +152,7 @@
       else { const o3 = cand.filter(s => G.kinds[s] === 3 && !pick.includes(s)); if (o3.length) { gold = o3[Math.floor(G.rnd() * o3.length)]; pick.push(gold); } }
     }
     pick.forEach(s => { const m = popMole(G, s, null); if (s === gold) m.gold = true; ev.push({ e: 'up', m }); });
-    if (pick.length) ev.push({ e: 'wave', n: pick.length, gold: gold >= 0 });
+    if (pick.length) ev.push({ e: 'wave', n: pick.length, gold: gold >= 0, big: G.big });
   }
   // no square of its own to play: a pass. Its hammer does nothing then, not even whack the other side's moles away
   // (2026-12-12 ユーザー「自分が取れない場合も妨害は出来ますが、無意味な行為なので行動不能に」: the other side is put down
@@ -190,11 +214,13 @@
       ev.push({ e: 'auto', c, sq, m, flips: r.flips, ducks: r.ducks });
     }
   }
-  function place(G, c, sq) {
+  // the whack of the wave is spent (a big wave: the first of two only uses up the extra one)
+  function spend(G, c) { if (!G.R.WAVE) return; if (G.big && !G.extra[c]) G.extra[c] = 1; else G.used[c] = G.wave; }
+  function place(G, c, sq, free) {
     const fl = flips(G.board, sq, c);
     G.board[sq] = c; for (const x of fl) G.board[x] = c;
     G.hits[c]++; G.n++; G.last = sq; G.lastBy = c;
-    if (G.R.WAVE) G.used[c] = G.wave;
+    if (!free) spend(G, c);
     refresh(G);
     const ducks = [];
     const morph = [];
@@ -216,14 +242,13 @@
     G.swing[c] = G.t + G.R.SWING;
     if (!(m.k & c)) {   // not yours: it ducks, your hammer is stunned (waves: this wave's whack is spent on it)
       m.gone = 'bonk'; m.t1 = G.t; m.by = c; G.cool[sq] = G.t + G.R.COOL;
-      if (G.R.WAVE) { G.used[c] = G.wave; if (G.denied) G.denied[m.k].push(sq); } else G.stun[c] = G.t + G.R.STUN;
+      if (G.R.WAVE) { spend(G, c); if (G.denied) G.denied[m.k].push(sq); } else G.stun[c] = G.t + G.R.STUN;
       return { r: 'stun', m, flips: [] };
     }
     const fl = flips(G.board, sq, c);
     if (!fl.length) { m.gone = 'bonk'; m.t1 = G.t; G.stun[c] = G.t + G.R.STUN; return { r: 'stun', m, flips: [] }; }   // (cannot happen: moles follow the board)
     m.gone = 'hit'; m.t1 = G.t; m.by = c;
-    const { ducks, morph } = place(G, c, sq);
-    if (m.gold && G.R.WAVE) G.used[c] = -1;   // (the gold mole: the whack of the wave is not spent)
+    const { ducks, morph } = place(G, c, sq, m.gold && G.R.WAVE);   // (the gold mole: the whack of the wave is not spent)
     if (!G.R.WAVE && lead(G, c) >= G.R.LEAD) G.lockAcc = 0;   // a move ahead: locked (until the other side hits, or has had its chances)
     // waves: the other side, its whack not yet spent, has lost every mole of its own to this put → one comes up for it
     // (so the quicker side does not take the slower one's move away: each side gets its move in every wave)
@@ -239,7 +264,10 @@
     }
     return { r: 'put', m, flips: fl, ducks, ups, morph, gold: !!m.gold };
   }
-  function result(G) { const b = count(G.board, 1), w = count(G.board, 2); return { b, w, win: b > w ? 1 : w > b ? 2 : 0 }; }
+  // the score: the discs, and on 宝島 CHEST more for each chest square held
+  const chestOf = (G, c) => G.chest ? G.chest.filter(s => G.board[s] === c).length : 0;
+  function score(G, c) { return count(G.board, c) + chestOf(G, c) * G.R.CHEST; }
+  function result(G) { const b = score(G, 1), w = score(G, 2); return { b, w, cb: chestOf(G, 1), cw: chestOf(G, 2), win: b > w ? 1 : w > b ? 2 : 0 }; }
 
   /* ---------- evaluation (the AI and the hints) ---------- */
   const PW = [
@@ -318,8 +346,12 @@
   })();
   const geoOf = b => b[0] === 3 ? G6 : G8;   // (a scarecrow is never on a corner: a 3 there is the 6×6 ring)
   function stableRuns(b, c, Q) { let n = 0; for (const [s, d] of Q.EDGES) { if (b[s] !== c) continue; let p = s; for (let i = 0; i < Q.n - 1 && b[p] === c; i++) { n++; p += d; } } return n; }
+  // 宝島: the chest squares of the game being read (set by the AI's tick): each counts CHEST more discs, and the square is worth
+  // holding (a bonus on its square value)
+  let BON = null, BONW = 3;
   function evalK(b, c) {
     const o = 3 - c, Q = geoOf(b), SQ = Q.SQV; let my = 0, op = 0, d = 0, mf = 0, of = 0, empt = 0;
+    if (BON) for (const s of BON) { if (b[s] === c) { my += BONW; d += 6; } else if (b[s] === o) { op += BONW; d -= 6; } }
     for (let i = 0; i < 64; i++) {
       const x = b[i]; if (!x) { empt++; continue; } if (x === 3) continue;
       if (x === c) { my++; d += SQ[i]; } else { op++; d -= SQ[i]; }
@@ -347,7 +379,7 @@
       if (n && r >= 0 && r < 8 && k >= 0 && k < 8 && b[r * 8 + k] === c) { let rr = r0 + dr, kk = c0 + dc; for (let i = 0; i < n; i++) { out.push(rr * 8 + kk); rr += dr; kk += dc; } } }
     b[sq] = c; for (const x of out) b[x] = c; return out; }
   function undoMove(b, sq, c, fl) { b[sq] = 0; for (const x of fl) b[x] = 3 - c; }
-  const final = (b, c) => { let my = 0, op = 0; for (let i = 0; i < 64; i++) { if (b[i] === c) my++; else if (b[i] === 3 - c) op++; } return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50; };
+  const final = (b, c) => { let my = 0, op = 0; for (let i = 0; i < 64; i++) { if (b[i] === c) my++; else if (b[i] === 3 - c) op++; } if (BON) for (const s of BON) { if (b[s] === c) my += BONW; else if (b[s] === 3 - c) op += BONW; } return (my > op ? 1e4 : my < op ? -1e4 : 0) + (my - op) * 50; };
   let NODES = 0;
   // negamax from c's side; ply = the stack slot for the flips
   function nega(b, c, depth, al, be, passed, ply) {
@@ -440,7 +472,8 @@
     };
   }
   // level → s (fitted: tools/ladder.js)
-  const LVS = [0, 0, .3, .37, .41, .44, .47, .505, .539, .577, .62, .667, .714, .758, .797, .838, .891, .926, .954, .978, 1];  // 2026-12-12 ユーザー「調整でだいぶ強くなったので、今のLv5をLv8にするくらいの感じで」：v1.3 の表の Lv5（s .539）を Lv8 に。Lv1〜8 は s 0〜.539 に広げ、Lv8〜20 は旧 Lv5〜20 を詰めた（Lv20 は同じ）。s 0〜.3 はほぼでたらめ打ちで差が出ない（見送っても自動で置かれるため、それより弱くはできない）
+  const LVS = [0, 0, .3, .37, .41, .44, .47, .505, .539, .565, .594, .626, .661, .706, .752, .798, .848, .893, .934, .968, 1];  // 2026-12-16 ユーザー「Lv10から急に強くなる印象」：隣のレベルへの勝率が Lv8〜11 で 65〜68% あったので、Lv9〜12 の刻みを細かく（約58〜62%）、Lv13 以上で詰め直した（Lv20 は同じ）。前の表は [0, 0, .3, .37, .41, .44, .47, .505, .539, .577, .62, .667, .714, .758, .797, .838, .891, .926, .954, .978, 1]
+  // 2026-12-12 ユーザー「調整でだいぶ強くなったので、今のLv5をLv8にするくらいの感じで」：v1.3 の表の Lv5（s .539）を Lv8 に。Lv1〜8 は s 0〜.539 に広げ、Lv8〜20 は旧 Lv5〜20 を詰めた（Lv20 は同じ）。s 0〜.3 はほぼでたらめ打ちで差が出ない（見送っても自動で置かれるため、それより弱くはできない）
   function lvS(level) { const L = Math.max(1, Math.min(20, +level || 1)), i = Math.min(19, Math.floor(L)), f = L - i; return lerp(LVS[i], LVS[Math.min(20, i + 1)], f); }
   const LV = [null]; for (let n = 1; n <= 20; n++) LV.push(prof(lvS(n)));
   function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
@@ -480,6 +513,7 @@
       P,
       tick(G) {
         if (G.over) return -1;
+        BON = G.chest && G.chest.length ? G.chest : null; BONW = G.R.CHEST;
         if (plan) {
           const m = moleAt(G, plan.sq);
           if (!m || m.id !== plan.id || G.n !== plan.n || (hd && plan.u !== (G.used[o] === G.wave))) plan = null;
@@ -541,7 +575,7 @@
   // a whole game between two AIs (the balance tools): returns { win, b, w, t, hits }
   function selfplay(lvB, lvW, seed, o) {
     o = o || {};
-    const G = create({ seed, rule: o.rule, size: o.size, crows: o.crows });
+    const G = create({ seed, rule: o.rule, size: o.size, crows: o.crows, snow: o.snow, chests: o.chests });
     const A = [null, ai(lvB, 1, seed * 7 + 1, o.overB), ai(lvW, 2, seed * 13 + 5, o.overW)], dt = 1 / 30;
     while (!G.over && G.t < 400) {
       step(G, dt);
@@ -552,12 +586,12 @@
   }
 
   // the save (途中セーブ): the board, the hits, the clock, the spawner's state
-  function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave, rule: { WAVE: G.R.WAVE, LIFE: G.R.LIFE, GOLD: G.R.GOLD } }; }
-  function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule: Object.assign({}, o.rule || {}, rule || {}) }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
+  function snap(G) { return { board: Array.from(G.board), hits: G.hits.slice(1), t: G.t, lockAcc: G.lockAcc, last: G.last, rs: G.rnd.state(), wave: G.wave, rule: { WAVE: G.R.WAVE, LIFE: G.R.LIFE, GOLD: G.R.GOLD, BIG: G.R.BIG }, melt: G.melt || null, chest: G.chest || null }; }
+  function restore(o, rule) { const G = create({ board: o.board, hits: o.hits, t: o.t, seed: 1, rule: Object.assign({}, o.rule || {}, rule || {}), melt: o.melt, chest: o.chest }); if (o.rs) G.rnd.set(o.rs); G.lockAcc = +o.lockAcc || 0; G.last = o.last == null ? -1 : +o.last; G.wave = +o.wave || 0; G.nextSpawn = G.t + .8; return G; }
 
   // the speeds (2026-12-16 オプション「速さ」): the waves' interval and how long the moles stay up
   const SPEEDS = { slow: { WAVE: 3.4, LIFE: 2.4 }, normal: {}, fast: { WAVE: 2.0, LIFE: 1.4 } };
-  const API = { SPEEDS, geoOf, crows, RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
+  const API = { SPEEDS, geoOf, crows, score, chestOf, RULE, LV, LVS, prof, lvS, lockOf, lockFrac, waveFrac, startWave, create, step, hit, result, legal, flips, canPlay, kindAt, count, startBoard, lead, locked, lockLeft, ready, noMove, moleAt, hittable, refresh, evalB, values, evalK, valuesK, handValues, denyValue, nodes: () => NODES, ai, selfplay, snap, restore, rng, PW };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.MoleEngine = API;
 })(typeof self !== 'undefined' ? self : this);
