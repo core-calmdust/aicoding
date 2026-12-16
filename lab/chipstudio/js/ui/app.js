@@ -73,7 +73,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, master: this.P.master, declick: this.P.declick }; }
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, pcm: this.P.pcm, master: this.P.master, declick: this.P.declick }; }   // (pcm: the MD's DAC and the ADPCM machines' samples)
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -1516,7 +1516,7 @@ class App {
   demoPlay(d, row) {
     this.ensureAudio(); if (this.playing) this.stop(); if (this.demoPrev) this.demoStop(true);
     const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
-    this.audio.post({ type: 'project', proj: { hw, chips: p.chips, samples: p.samples } });
+    this.audio.post({ type: 'project', proj: { hw, chips: p.chips, units: p.units, samples: p.samples, pcm: p.pcm, master: p.master } });
     this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
     this.audio.last = null; this.audio.post({ type: 'play', song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
     this.demoPrev = d; this.demoRow = row; row.classList.add('play');
