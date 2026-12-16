@@ -52,10 +52,10 @@ static u16 dot2(u8 c) {
 static void grave_glow(s16 x, s16 y) {
   u16 cl = spr_dyn(0x8183); if (cl == 0xFFFF) return;
   if (spr_fresh) {
+    /* (dx² + dy² < 56 about (8, 8), every other pixel: made once, as computing it took 140k cycles, a dropped frame) */
+    static const u16 GLOW[16] TABSEC = { 0x0000, 0x02A0, 0x0550, 0x0AA8, 0x1554, 0x2AAA, 0x5555, 0x2AAA, 0x5555, 0x2AAA, 0x5555, 0x2AAA, 0x1554, 0x0AA8, 0x0550, 0x02A0 };
     cell_clear();
-    for (u8 r = 0; r < 16; r++) { s8 dy = (s8)r - 8; u16 m = 0;
-      for (u8 c = 0; c < 16; c++) { s8 dx = (s8)c - 8; if (dx * dx + dy * dy < 56 && ((r + c) & 1)) m |= 0x8000 >> c; }
-      for (u8 p = 0; p < 4; p++) if ((HC_CC >> p) & 1) cellbuf[p * 16 + r] = m; }
+    for (u8 r = 0; r < 16; r++) for (u8 p = 0; p < 4; p++) if ((HC_CC >> p) & 1) cellbuf[p * 16 + r] = GLOW[r];
     cell_up(cl);
   }
   spr_raw(cl, x - 8, y - 8, SPAL_TEXT, SA_FRONT);

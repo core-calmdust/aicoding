@@ -173,6 +173,7 @@
     tycoon: { ja: '大富豪 3D', en: 'Tycoon 3D', zh: '大富豪 3D', ko: '대부호 3D', es: 'Magnate 3D', fr: 'Magnat 3D', pt: 'Magnata 3D', de: 'Tycoon 3D', hi: 'रईस 3D', ar: 'الثري ثلاثي', ru: 'Магнат 3D', 'zh-TW': '大富豪 3D', id: '3D Konglomerat', tr: 'Milyoner 3D' },
   };
   const BGSK = { marq: 'marquetry', scarlet: 'scarlet', oak: 'classic', butterfly: 'midnight', marble: 'marble', croc: 'classic' };   // backgammon: the 3D board → its 2D skin
+  const MOLE_XMAS = (d => d.getFullYear() === 2026 && d.getMonth() === 11)(new Date());   // モグラ: 雪の庭 first through 2026-12-31 (below)
   const BOARDS = {
     // chess (atlas/models/chess.js, 2026-11-15 v2): 'atlas-chess-look' — 高級ラッカー (the default) · バール · 陶器と金継ぎ · ジュエリー ·
     // 真鍮彫り · ネオン. Before: 'atlas-chess-pc' = the piece set ('1' lux · 'wood' · '0' the 2D pieces), '-bd' = the board's wood — read once
@@ -285,7 +286,8 @@
     // 'atlas-molereversi-look' — 芝の庭 (the default, the plain rules) · 夜の遊園地 (gold moles) · 畑 (scarecrows) · 雪の庭 (snowmen that
     // melt) · 夏の海辺 (big waves) · 宝島 (chest squares; 2026-12-16 ユーザー「全部で6種になるようにしましょう」). As カーリングリバーシ:
     // the game opens with the picker, レート戦 is always 芝の庭
-    molereversi: { list: ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], get: () => { const v = ls.get('atlas-molereversi-look'); return BOARDS.molereversi.list.includes(v) ? v : 'lawn'; }, set: k => ls.set('atlas-molereversi-look', k) },
+    // (2026-12-16 ユーザー「年内はクリスマスマップを一番最初に持ってくる（盤面表示のデフォをそれにする）」: until the year ends, 雪の庭 first and the default)
+    molereversi: { list: MOLE_XMAS ? ['snow', 'lawn', 'fair', 'farm', 'beach', 'isle'] : ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], get: () => { const v = ls.get('atlas-molereversi-look'); return BOARDS.molereversi.list.includes(v) ? v : MOLE_XMAS ? 'snow' : 'lawn'; }, set: k => ls.set('atlas-molereversi-look', k) },
     cube4: { list: ['plywood', 'walnut', 'acrylic', 'marble', 'neon', 'candy'], get: () => { const v = ls.get('atlas-cube4-look'); return BOARDS.cube4.list.includes(v) ? v : 'plywood'; }, set: k => ls.set('atlas-cube4-look', k) },
     // ludo (atlas/models/ludo.js, atlas/skin/ludo.js): 'atlas-ludo-look' ('classic' the default | 'marble' | 'street' | 'peg' | 'mondrian' | 'cutout'); pachisi keeps its cloth
     ludo: { list: ['classic', 'peg', 'street', 'mondrian', 'cutout', 'marble'], get: () => { const v = ls.get('atlas-ludo-look'); return ['marble', 'street', 'peg', 'mondrian', 'cutout'].includes(v) ? v : 'classic'; }, set: k => ls.set('atlas-ludo-look', k) },

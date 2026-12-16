@@ -12,10 +12,12 @@ extern u8 bg_st_b, bg_st_n, bg_st_r0, bg_st_nr, bg_st_tb; extern u16 bg_st_o, bg
 #define NPC 3   /* (build/data.h) */
 #endif
 extern u8 bg_pc_n, bg_pc_tb, bg_pc_mb, bg_pc_w[], bg_pc_r0[], bg_pc_nr[]; extern u16 bg_pc_c0[], bg_pc_o[];   /* the set pieces' patches */
-void bg_init(u16 camx, u16 camy);
-void bg_update(u16 camx, u16 camy);
+__attribute__((noinline)) void bg_init(u16 camx, u16 camy);   /* (noinline: it maps banks, and is called from bank code) */
+__attribute__((noinline)) void bg_update(u16 camx, u16 camy);   /* (these three map banks over 0x8000:
+                                                                       never inlined into code in a bank) */
 u16 bg_tiles_end(void);    /* the first tile after the column slots */
+__attribute__((noinline)) void bg_idle(void);        /* more of a column on its way, in what is left of the frame */
 /* for the flashlight (beam.c): the columns in VRAM, their slots, the bare-sky rows, the column streamed last */
 extern s16 colL, colR; extern u8 slL; extern u16 colbase[NCOL]; extern u8 bg_sky[NCOL][5]; extern const u8 SKYBIT[8]; extern s16 bg_newcol, bg_newcol2;
 
-void bg_settle(void);
+__attribute__((noinline)) void bg_settle(void);

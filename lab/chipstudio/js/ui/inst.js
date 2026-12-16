@@ -42,10 +42,10 @@ class Panel {
      or by name) above, the list grouped by category. A click hears it on the channel, a double-click or + adds a copy
      to the project's instruments (and picks it); the dialog stays open to add more. */
   presetDialog(fam) {
-    const A = this.app, all = CS.PRESETS.filter(p => p.fam === fam), cats = CS.PRESET_CATS.filter(c => all.some(p => p.cat === c));
+    const A = this.app, all = CS.presetsFor(fam, CS.hwOf(this.proj())), cats = CS.PRESET_CATS.filter(c => all.some(p => p.cat === c));
     const st = this.presetSt || (this.presetSt = { cat: 'all', sort: 'cat', q: '' }); if (st.cat !== 'all' && !cats.includes(st.cat)) st.cat = 'all';
     const body = h('div', 'plib'), top = h('div', 'plt'), side = h('div', 'pls'), list = h('div', 'pll');
-    const fl = h('span', 'ifam', T('fam')[fam] || fam);
+    const fl = h('span', 'ifam', CS.famName(fam));
     const q = h('input', 'plq'); q.type = 'search'; q.placeholder = T('presetSearch'); q.value = st.q; q.spellcheck = false;
     const so = h('select', 'plo'); for (const [v, k] of [['cat', 'presetSortCat'], ['name', 'presetSortName']]) { const o = h('option', '', T(k)); o.value = v; so.append(o); } so.value = st.sort;
     const hint = h('i', 'hq', '?'); hint.title = T('presetH');
@@ -87,9 +87,9 @@ class Panel {
     // only the instruments made for the channel's family (CS.IFAM): a pulse instrument is not offered on the triangle
     const kind = this.app.chan().kind, fam = CS.famOf(kind);
     const hd = h('div', 'bh'); hd.append(h('b', '', T('insts')));
-    if (fam) { const f = h('span', 'ifam', T('fam')[fam] || fam); f.title = T('famHelp'); hd.append(f); }
+    if (fam) { const f = h('span', 'ifam', CS.famName(fam)); f.title = T('famHelp'); hd.append(f); }
     const add = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'); add.title = T('addInst');
-    add.onclick = () => { if (!fam) return; this.app.editProj(() => { P.insts.push(CS.newInst(P, fam, T('fam')[fam] + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = P.insts.length - 1; this.S.layer = 0; }); };
+    add.onclick = () => { if (!fam) return; this.app.editProj(() => { P.insts.push(CS.newInst(P, fam, CS.famName(fam) + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = P.insts.length - 1; this.S.layer = 0; }); };
     const dup = h('button', 'ib', '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>'); dup.title = T('dupInst');
     dup.onclick = () => { const I = this.inst(); if (!I) return; this.app.editProj(() => { const c = CS.clone(I); c.name = I.name + ' 2'; P.insts.splice(this.S.inst + 1, 0, c); this.app.shiftInst(this.S.inst + 1, 1); this.S.inst++; }); };
     const del = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'); del.title = T('delInst');
@@ -136,7 +136,7 @@ class Panel {
       if (r.samples.length) { P.samples = P.samples || []; P.samples.push(...r.samples); }
     });
     const w = r.warn.map(k => T('ftw_' + k)); if (r.samples.length) w.push(T('ftiDpcm', { n: r.samples.length }));
-    this.app.toast(T(here ? 'ftiLoaded' : 'ftiElse', { s: r.inst.name, f: T('fam')[r.inst.kind] || r.inst.kind }) + (w.length ? '　' + w.join(' / ') : ''), w.length ? 5000 : 2200);
+    this.app.toast(T(here ? 'ftiLoaded' : 'ftiElse', { s: r.inst.name, f: CS.famName(r.inst.kind) }) + (w.length ? '　' + w.join(' / ') : ''), w.length ? 5000 : 2200);
   }
   ftiOut() {
     const I = this.inst(), ch = this.app.chan(); if (!I || !CS.instFits(I, ch.kind)) return;
@@ -198,7 +198,7 @@ class Panel {
     const sw = h('i', 'sw big'); sw.style.background = I.color;
     const nm = h('input', 'nmIn'); nm.value = I.name; nm.setAttribute('aria-label', T('instName'));
     nm.onchange = () => this.app.editProj(() => { I.name = nm.value.slice(0, 24) || I.name; });
-    const badge = h('span', 'kind', CS.KIND[kind].label);
+    const badge = h('span', 'kind', CS.kindLabel(this.app.chan()));
     const pv = h('button', 'ib play', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); pv.title = T('play'); pv.onclick = () => this.app.auditionLayer(this.S.inst, this.S.layer);
     top.append(sw, nm, badge, pv); B.append(top);
     // velocity zones (articulation): the zone strip, then one row of name, split / remove, velocity → volume and its curve
@@ -215,7 +215,7 @@ class Panel {
     if (kind === 'dpcm') return;
     // the voice: what this channel kind has; the chord arpeggio shares its module as a second row
     const vm = this.voiceModule(B, kind, L);
-    if (kind !== 'noise') {
+    if (kind !== 'noise' && kind !== 'opllr') {
       const r = h('div', 'krow arp'); r.append(h('span', 'rl', T('chordArp')));
       r.append(this.knob({ cls: 'h', label: T('chordSpd'), title: T('chordSpd') + ' (' + T('frames') + ')', min: 1, max: 8, val: L.cspd || 1, def: 1, fmt: v => v + 'f', set: v => { L.cspd = v; } }));
       const dirs = [[0, 'M5 18L9 13L13 9L17 5', 'up'], [1, 'M5 5L9 9L13 13L17 18', 'down'], [2, 'M3 18L8 11L12 5L16 11L21 18', 'updown'], [3, 'M3 5L8 12L12 18L16 12L21 5', 'downup']];
@@ -224,7 +224,8 @@ class Panel {
       (vm || this.mod(B, T('chordArp'))).append(r);
     }
     // macros: tabs (each with its macro in miniature) and one display; length and clear sit in the header
-    const keys = MACROS.filter(([key]) => !(key === 'duty' && (kind === 'tri' || kind === 'saw')));
+    // the OPLL's drums have a volume only (their pitch and tone are fixed in the chip)
+    const keys = MACROS.filter(([key]) => kind === 'opllr' ? key === 'vol' : !(key === 'duty' && (kind === 'tri' || kind === 'saw')));
     if (!keys.find(k => k[0] === this.S.mac)) this.S.mac = 'vol';
     const key = this.S.mac, m = L[key];
     const len = h('span', 'len'); len.textContent = m ? m.v.length : '—'; len.title = T('steps');
@@ -235,14 +236,14 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
     }
     mm.append(tabs);
     const box = h('div', 'mac');
-    const cv = h('canvas', 'graph'); cv.style.height = '92px'; box.append(cv);
+    const cv = h('canvas', 'graph'); cv.style.height = '112px'; box.append(cv);
     const tx = h('input', 'mtx'); tx.value = toText(m); tx.placeholder = T('none'); tx.spellcheck = false; tx.title = T('macroHelp');
     tx.onchange = () => this.app.editProj(() => { L[key] = fromText(tx.value); });
     box.append(tx); mm.append(box);
@@ -261,7 +262,7 @@ class Panel {
     if (key === 'duty') {
       const L = this.layer();
       if (kind === 'fds') return [0, Math.max(1, ((L && L.fdsw) || [0]).length - 1)];
-      if (kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
+      if (kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
       const d = CS.KIND[kind] && CS.KIND[kind].duty; return d ? d.slice() : [0, 3];
     }
     let a = 0; if (m) for (const x of m.v) a = Math.max(a, Math.abs(x));
@@ -271,7 +272,7 @@ class Panel {
   fit(cv) { const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const w = Math.max(50, Math.round(r.width)), hh = Math.max(20, Math.round(r.height)); if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
   geo(G) {
     const L = this.layer(), m = L[G.key], n = m ? m.v.length : 0, W = G.cv._w, H = G.cv._h;
-    const marks = 12, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
+    const marks = 28, gh = H - marks, slots = Math.max(n + 1, 8), sw = Math.max(3, Math.min(16, (W - 4) / slots));
     return { m, n, W, H, gh, sw, marks, rng: this.range(G.key, G.kind, m) };
   }
   drawGraph(G) {
@@ -290,32 +291,63 @@ class Panel {
       g.fillRect(x, Math.min(y, y0), Math.max(1, sw - 1), Math.max(1.5, Math.abs(y0 - y)));
       if (sw >= 11 && G.key !== 'vol') { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
     }
-    // loop / release marks
-    const my = gh + 1;
-    g.fillStyle = '#121822'; g.fillRect(0, gh, W, H - gh);
-    if (m && m.loop >= 0) { const x = 2 + m.loop * sw; g.fillStyle = '#5ee0c0'; g.fillRect(x, my, Math.max(2, (m.rel >= 0 && m.rel > m.loop ? m.rel - m.loop : n - m.loop) * sw - 1), 4); g.fillRect(x, 0, 1, gh); }
-    if (m && m.rel >= 0) { const x = 2 + m.rel * sw; g.fillStyle = '#ff9d6b'; g.fillRect(x, my + 5, Math.max(2, (n - m.rel) * sw - 1), 4); g.fillRect(x, 0, 1, gh); }
+    // loop / release lanes under the bars: upper = loop, lower = release (a flag at the step, the span after it)
+    const lh = (H - gh) / 2, lane = (y, set, at, end, c, name, hint) => {
+      g.fillStyle = '#121822'; g.fillRect(0, y, W, lh - 1);
+      g.font = '700 9.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+      if (!set) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillText(hint, 6, y + lh / 2); return; }
+      const x = 2 + at * sw, w = Math.max(sw, (end - at) * sw - 1);
+      g.fillStyle = c + '38'; g.fillRect(x, y + 1, w, lh - 3);
+      g.fillStyle = c; g.fillRect(x, y + 1, 3, lh - 3); g.fillRect(x, 0, 1, gh);
+      g.beginPath(); g.moveTo(x + 3, y + 1); g.lineTo(x + 9, y + 1 + (lh - 3) / 2); g.lineTo(x + 3, y + lh - 2); g.fill();
+      if (w > 40) { g.fillText(name, x + 12, y + lh / 2); }
+    };
+    lane(gh, m && m.loop >= 0, m ? m.loop : 0, m && m.rel > m.loop ? m.rel : n, '#5ee0c0', T('macLoop'), T('macLoopH'));
+    lane(gh + lh, m && m.rel >= 0, m ? m.rel : 0, n, '#ff9d6b', T('macRel'), T('macRelH'));
     g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(2 + n * sw, 0, sw - 1, gh);
   }
   bindGraph(G) {
     const cv = G.cv; let drag = null;
     cv.addEventListener('contextmenu', e => e.preventDefault());
     const at = e => {
+      if (!cv._w) this.fit(cv);   // a click before the first frame has drawn it
       const gm = this.geo(G), x = e.offsetX, y = e.offsetY, i = Math.max(0, Math.floor((x - 2) / gm.sw));
       const [lo, hi] = gm.rng, v = Math.round(hi - (y - 2) / (gm.gh - 4) * (hi - lo));
-      return { i, v: Math.max(lo, Math.min(hi, v)), mark: y > gm.gh, gm };
+      return { i, y, v: Math.max(lo, Math.min(hi, v)), mark: y > gm.gh, gm };
     };
+    const lane = p => p.mark ? (p.y < p.gm.gh + (p.gm.H - p.gm.gh) / 2 ? 'loop' : 'rel') : null;
     cv.addEventListener('pointerdown', e => {
-      cv.setPointerCapture(e.pointerId); const p = at(e), L = this.layer();
-      if (p.mark) {   // the strip under the bars: upper half loop, lower half release (click again to clear)
-        this.app.editProj(() => { let m = L[G.key]; if (!m) return; const which = e.offsetY < p.gm.gh + 6 ? 'loop' : 'rel'; if (p.i >= m.v.length) return; m[which] = m[which] === p.i ? -1 : p.i; });
-        return;
+      cv.setPointerCapture(e.pointerId); const p = at(e), L = this.layer(), m = L[G.key];
+      const which = lane(p);
+      if (which) {   // a lane: click sets the mark, drag moves it, a click on the mark or a right-click clears it
+        if (!m || !m.v.length) return;
+        this.app.beginInst();
+        const i = Math.min(p.i, m.v.length - 1);
+        if (e.button === 2) { m[which] = -1; drag = { mark: which, done: true }; }
+        else { drag = { mark: which, was: m[which], moved: false }; m[which] = i; }
+        this.markMoved(G); return;
       }
       this.app.beginInst(); drag = { last: null, zero: e.button === 2 }; this.paint(G, p, drag);
     });
-    cv.addEventListener('pointermove', e => { if (!drag) return; this.paint(G, at(e), drag); });
-    cv.addEventListener('pointerup', () => { if (!drag) return; drag = null; this.app.commitInst(); this.renderEditor(); });
+    cv.addEventListener('pointermove', e => {
+      const p = at(e);
+      if (!drag) { cv.style.cursor = p.mark ? 'ew-resize' : 'crosshair'; cv.title = p.mark ? T('macroHelp') : ''; return; }
+      if (drag.mark) {
+        if (drag.done) return;
+        const m = this.layer()[G.key]; if (!m) return;
+        const i = Math.max(0, Math.min(m.v.length - 1, p.i));
+        if (i !== m[drag.mark]) { m[drag.mark] = i; drag.moved = true; this.markMoved(G); }
+        return;
+      }
+      this.paint(G, p, drag);
+    });
+    cv.addEventListener('pointerup', () => {
+      if (!drag) return;
+      if (drag.mark && !drag.done && !drag.moved && drag.was === this.layer()[G.key][drag.mark]) { this.layer()[G.key][drag.mark] = -1; this.markMoved(G); }
+      drag = null; this.app.commitInst(); this.renderEditor();
+    });
   }
+  markMoved(G) { const m = this.layer()[G.key]; G.tx.value = toText(m); this.drawGraph(G); this.app.instTouched(); }
   paint(G, p, drag) {
     const L = this.layer(); let m = L[G.key];
     const v = drag.zero ? (G.key === 'vol' ? 0 : G.key === 'duty' ? this.dutyDefault(G.kind, L) : 0) : p.v;
@@ -329,7 +361,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -347,9 +379,19 @@ class Panel {
       m.append(r); return m;
     }
     if (kind === 'fm') return this.fmModule(B, L);
-    if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return this.waveModule(B, kind, L);
+    if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
+    if (kind === 'opllr') {   // the drums as pads: a click plays that drum with this instrument
+      const m = this.mod(B, CS.famName('opllr'), null, T('rhyH')), r = h('div', 'rhy');
+      const icon = ['M4 9h16M7 9l5 9 5-9', 'M3 10c3-3 15-3 18 0M12 10v9', 'M5 8h14v8H5zM5 8c0 2 14 2 14 0', 'M5 9h14v7H5zM5 12h14', 'M12 4a8 8 0 1 0 0.01 0M12 8a4 4 0 1 0 0.01 0'];
+      for (let k = 4; k >= 0; k--) {
+        const b = h('button', 'pad', `<svg viewBox="0 0 24 24"><path d="${icon[k]}"/></svg><b>${CS.RHY[k]}</b><small>${CS.rhyName(k)}</small>`); b.title = CS.rhyName(k);
+        b.onpointerdown = () => { this.app.preview(k, true, this.app.S.vel); clearTimeout(this.app.audT); this.app.audT = setTimeout(() => this.app.preview(null), 400); };
+        r.append(b);
+      }
+      m.append(r); return m;
+    }
     if (kind === 'ay') {
-      const m = this.mod(B, '5B', null, T('ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
+      const m = this.mod(B, CS.curHw === 'msx' ? 'PSG' : '5B', null, T(CS.curHw === 'msx' ? 'ayHelpM' : 'ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
       r.append(this.led('TONE', mode & 1, v => bit(1, v), T('ayTone')), this.led('NOISE', mode & 2, v => bit(2, v), T('ayNoise')), this.led('ENV', mode & 4, v => bit(4, v), T('ayEnv')));
       r.append(this.knob({ cls: 'h', label: 'N', title: T('ayNp'), min: 0, max: 31, val: L.np != null ? L.np : 8, def: 8, set: v => { L.np = v; } }));
@@ -366,17 +408,18 @@ class Panel {
   // VRC7: the built-in instrument as a preset strip, or the custom one as two operators with knobs and their envelopes
   fmModule(B, L) {
     const sus = this.led('SUS', L.sus, v => { L.sus = v; }, T('fmSus'));
-    const m = this.mod(B, T('vrc7Patch'), [sus], T('fmShared')), pt = L.patch != null ? L.patch : 1;
+    const hw = CS.hwOf(this.proj()), om = hw === 'msx', ROM = CS.fmRom(hw), nms = T(om ? 'opll' : 'vrc7');
+    const m = this.mod(B, T(om ? 'opllPatch' : 'vrc7Patch'), [sus], T(om ? 'fmSharedO' : 'fmShared')), pt = L.patch != null ? L.patch : 1;
     // the instrument as a pull-down (one row), with copy-to-custom beside it for the built-in ones
     const row = h('div', 'fmsel'), sel = h('select');
-    T('vrc7').forEach((nm, i) => { const o = h('option', '', i + '  ' + nm); o.value = i; sel.append(o); });
-    sel.value = pt; sel.title = T('vrc7Patch');
-    sel.onchange = () => this.app.editProj(() => { const i = +sel.value; L.patch = i; if (i === 0 && !L.custom) L.custom = CS.VRC7_ROM[Math.max(0, pt - 1)].slice(); });
+    (Array.isArray(nms) ? nms : CS.fmNames(hw)).forEach((nm, i) => { const o = h('option', '', i + '  ' + nm); o.value = i; sel.append(o); });
+    sel.value = pt; sel.title = T(om ? 'opllPatch' : 'vrc7Patch');
+    sel.onchange = () => this.app.editProj(() => { const i = +sel.value; L.patch = i; if (i === 0 && !L.custom) L.custom = ROM[Math.max(0, pt - 1)].slice(); });
     row.append(sel);
-    if (pt !== 0) { const cp = h('button', 'tb s', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = CS.VRC7_ROM[pt - 1].slice(); L.patch = 0; }); row.append(cp); }
+    if (pt !== 0) { const cp = h('button', 'tb s', T('fmCopy')); cp.onclick = () => this.app.editProj(() => { L.custom = ROM[pt - 1].slice(); L.patch = 0; }); row.append(cp); }
     m.append(row);
     if (pt !== 0) return m;
-    const d = L.custom = (L.custom && L.custom.length === 8 ? L.custom : CS.VRC7_ROM[0].slice());
+    const d = L.custom = (L.custom && L.custom.length === 8 ? L.custom : ROM[0].slice());
     const F = (byte, sh, bits) => ({ get: () => (d[byte] >> sh) & ((1 << bits) - 1), put: v => { const mx = (1 << bits) - 1; d[byte] = (d[byte] & ~(mx << sh)) | ((v & mx) << sh); }, mx: (1 << bits) - 1 });
     const ops = [
       { name: T('fmMod'), ml: F(0, 0, 4), ar: F(4, 4, 4), dr: F(4, 0, 4), sl: F(6, 4, 4), rr: F(6, 0, 4), ksl: F(2, 6, 2), tl: F(2, 0, 6), fb: F(3, 0, 3), wv: F(3, 3, 1), am: F(0, 7, 1), vib: F(0, 6, 1), eg: F(0, 5, 1), ksr: F(0, 4, 1) },
@@ -419,22 +462,23 @@ class Panel {
   // FDS / N163: the wave as an LCD you draw on, the zone's waves as tabs, shapes to start from; the FDS modulator
   waveModule(B, kind, L) {
     const ed = f => this.app.editProj(f);
-    // GB / PC Engine: always 32 steps (0-15 / 0-31)
-    const fds = kind === 'fds', pc = kind === 'pcewave', gb = kind === 'gbwave' || pc, key = fds ? 'fdsw' : 'nw', top = fds ? 63 : pc ? 31 : 15;
-    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : pc ? CS.PCE_WAVE : gb ? CS.GB_WAVE : CS.N163_WAVE).slice()];
+    // GB / PC Engine / SCC: always 32 steps (0-15 / 0-31 / a signed byte, kept as 0-255)
+    const fds = kind === 'fds', pc = kind === 'pcewave', sc = kind === 'sccwave', gb = kind === 'gbwave' || pc || sc, key = fds ? 'fdsw' : 'nw', top = fds ? 63 : pc ? 31 : sc ? 255 : 15;
+    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : pc ? CS.PCE_WAVE : sc ? CS.SCC_WAVE : gb ? CS.GB_WAVE : CS.N163_WAVE).slice()];
     const W = L[key]; this.S.wave = Math.min(this.S.wave || 0, W.length - 1); const wi = this.S.wave;
     const tabs = h('div', 'wl');
     W.forEach((_, k) => { const b = h('button', 'wt' + (k === wi ? ' on' : ''), String(k)); b.onclick = () => { this.S.wave = k; this.renderEditor(); }; tabs.append(b); });
     const add = h('button', 'wt', '+'); add.title = T('addWave'); add.onclick = () => ed(() => { W.push(W[wi].slice()); this.S.wave = W.length - 1; });
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
-    const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : gb ? T('gbWaveH') : null);
+    const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : sc ? T('sccWaveH') : gb ? T('gbWaveH') : null);
+    if (sc && this.app.chan().id === 'K5') m.append(h('small', 'warn', T('sccK5')));   // the SCC's fifth voice reads the fourth's wave
     if (pc) {   // the PC Engine's CH5-6 play noise instead of the wave (the note sets its rate)
       const r = h('div', 'krow'); r.append(this.led('NOISE', !!L.noi, v => { L.noi = v; }, T('pceNoi')));
       const ch = this.app.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
       m.append(r);
     }
-    const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top }; this.waveG = G; this.bindWave(G);
+    const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top, signed: sc }; this.waveG = G; this.bindWave(G);
     const pr = h('div', 'wpre');
     const shapes = [['sine', i => Math.sin(2 * Math.PI * i), 'M2 12C5 2 8 2 12 12S19 22 22 12'], ['tri', i => 1 - 4 * Math.abs(Math.round(i - 0.25) - (i - 0.25)), 'M2 12L7 4L17 20L22 12'], ['saw', i => 2 * i - 1, 'M2 20L22 4V20'], ['square', i => i < 0.5 ? 1 : -1, 'M2 5H12V19H22'], ['pulse', i => i < 0.25 ? 1 : -1, 'M2 5H7V19H22']];
     for (const [nm, fn, d] of shapes) {
@@ -487,7 +531,10 @@ class Panel {
       return;
     }
     g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = 1; k < 4; k++) g.fillRect(0, Math.round(k * H / 4), W, 1);
-    for (let i = 0; i < n; i++) { const v = a[i], x = 2 + i * sw, y = 2 + (1 - v / G.top) * (H - 4); g.fillStyle = I.color; g.fillRect(x, y, Math.max(1, sw - (sw > 4 ? 1 : 0)), H - 2 - y); }
+    // a signed wave (the SCC's) stands on its zero line, the others on the floor
+    const y0 = G.signed ? 2 + (1 - 128 / G.top) * (H - 4) : H - 2;
+    if (G.signed) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, Math.round(y0), W, 1); }
+    for (let i = 0; i < n; i++) { const v = a[i], x = 2 + i * sw, y = 2 + (1 - v / G.top) * (H - 4); g.fillStyle = I.color; g.fillRect(x, Math.min(y, y0), Math.max(1, sw - (sw > 4 ? 1 : 0)), Math.max(1, Math.abs(y0 - y))); }
   }
   bindWave(G) {
     const cv = G.cv; let last = null;

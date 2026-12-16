@@ -71,114 +71,50 @@ vc_op:
   .word 0, 0x0002, 0
   rts
 
-; patch helper: A = low byte of an array's address + fx_y (the arrays sit inside one page each, see proto.c)
+; the world tile at fx_src under the overlay's rows fx_y .. fx_y+7 to the VDC, the rows then cleared. Unrolled, the
+; row in X (no self-modified addresses): about 950 cycles. (In the fixed bank: the code does not change itself.)
+.section .text.tile_comp,"ax",@progbits
 .global tile_comp
 tile_comp:
-  lda #<om
-  clc
-  adc fx_y
-  sta p_om1+1
-  sta p_om2+1
-  sta p_om3+1
-  lda #>om
-  adc #0
-  sta p_om1+2
-  sta p_om2+2
-  sta p_om3+2
-  lda #<o0
-  clc
-  adc fx_y
-  sta p_o0+1
-  sta p_c0+1
-  lda #>o0
-  adc #0
-  sta p_o0+2
-  sta p_c0+2
-  lda #<o1
-  clc
-  adc fx_y
-  sta p_o1+1
-  sta p_c1+1
-  lda #>o1
-  adc #0
-  sta p_o1+2
-  sta p_c1+2
-  lda #<o2
-  clc
-  adc fx_y
-  sta p_o2+1
-  sta p_c2+1
-  lda #>o2
-  adc #0
-  sta p_o2+2
-  sta p_c2+2
-  lda #<om
-  clc
-  adc fx_y
-  sta p_o3+1
-  lda #>om
-  adc #0
-  sta p_o3+2
-  ; planes 0 and 1, rows 0-7
-  ldx #0
+  ldx fx_y
   ldy #0
-1:
-p_om1:
-  lda $FFFF,x
+  ; planes 0 and 1: (world & ~om) | o0, | o1
+.irp r, 0, 1, 2, 3, 4, 5, 6, 7
+  lda om+\r,x
   eor #$FF
   sta fx_m
-  lda (fx_src),y
-  and fx_m
-p_o0:
-  ora $FFFF,x
+  and (fx_src),y
+  ora o0+\r,x
   sta $0002
   iny
   lda (fx_src),y
   and fx_m
-p_o1:
-  ora $FFFF,x
+  ora o1+\r,x
   sta $0003
   iny
-  inx
-  cpx #8
-  bne 1b
-  ; planes 2 and 3
-  ldx #0
-2:
-p_om2:
-  lda $FFFF,x
+.endr
+  ; planes 2 and 3 (plane 3 is set in every track colour: | om)
+.irp r, 0, 1, 2, 3, 4, 5, 6, 7
+  lda om+\r,x
   eor #$FF
-  sta fx_m
-  lda (fx_src),y
-  and fx_m
-p_o2:
-  ora $FFFF,x
+  and (fx_src),y
+  ora o0+256+\r,x
   sta $0002
   iny
   lda (fx_src),y
-p_o3:
-  ora $FFFF,x           ; (plane 3: om)
+  ora om+\r,x
   sta $0003
   iny
-  inx
-  cpx #8
-  bne 2b
-  ; clear the rows
-  ldx #7
-3:
-p_om3:
-  stz $FFFF,x
-p_c0:
-  stz $FFFF,x
-p_c1:
-  stz $FFFF,x
-p_c2:
-  stz $FFFF,x
-  dex
-  bpl 3b
+.endr
+.irp r, 0, 1, 2, 3, 4, 5, 6, 7
+  stz om+\r,x
+  stz o0+\r,x
+  stz o1+\r,x
+  stz o0+256+\r,x
+.endr
   rts
 
-
+.section .data.fast,"aw",@progbits
 ; tile_cpost: tile_comp with posts all down the tile under the overlay: fx_pm (their pixels), fx_p0 (of them entry 15)
 .global tile_cpost
 tile_cpost:

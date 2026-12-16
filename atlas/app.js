@@ -1829,8 +1829,10 @@
     const art = (v, cls) => { const k = K(), a = (k && k.art[kKey(g.id, v)]) || (ad.kindArt ? ad.kindArt(sid, v) : KART[g.id] ? KART[g.id](sid, v) : ''); return a ? `<span class="${cls} kart">${a}</span>` : `<span class="${cls} kart kic">${g3(g)}</span>`; };
     const nm = o => { const x = KT(o.value); if (x && x.n) return x.n; const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return inf.name || o.textContent; };
     // the game's choices that live in this sheet (adapter.cardOpts sheet: true — モグラ's 盤の大きさ): their selects stay hidden on the card
-    const SO = sid === 'bvSize' && ad.cardOpts ? ad.cardOpts.filter(o => o.sheet && $('bvCo_' + o.id)) : [];
-    const soTxt = () => SO.map(o => { const s = $('bvCo_' + o.id), x = s && s.options[s.selectedIndex]; return x ? x.textContent : ''; }).filter(Boolean).join(' · ');
+    const SO0 = sid === 'bvSize' && ad.cardOpts ? ad.cardOpts.filter(o => o.sheet && $('bvCo_' + o.id)) : [];
+    const soOn = () => !($('bvMode') && $('bvMode').dataset.v === 'rated');   // (レート戦: the sheet's own choices are the game's fixed ones — モグラ 8×8)
+    let SO = SO0;
+    const soTxt = () => (soOn() ? SO0 : []).map(o => { const s = $('bvCo_' + o.id), x = s && s.options[s.selectedIndex]; return x ? x.textContent : ''; }).filter(Boolean).join(' · ');
     const paint = () => { const o = sel.options[sel.selectedIndex], st = soTxt(); bt.innerHTML = `${art(sel.value, 'vico')}<span>${esc(o ? nm(o) : '')}${st ? `<small class="kso">${esc(st)}</small>` : ''}</span><i>▾</i>`; };
     bt._paint = paint;
     sel.addEventListener('change', paint); SO.forEach(o => $('bvCo_' + o.id).addEventListener('change', paint)); paint(); kindsLoad().then(() => { if (bt.isConnected) paint(); });
@@ -1838,7 +1840,7 @@
       return `<button type="button" role="option" data-v="${esc(o.value)}" class="vcard${o.value === sel.value ? ' on' : ''}">${art(o.value, 'vsvg')}<span class="vtx"><span class="vnm">${esc(nm(o))}</span></span>${tg.length ? `<span class="vtgs">${tg.map(z => `<em class="vtg">${esc(z)}</em>`).join('')}</span>` : ''}${d ? `<small>${esc(d)}</small>` : ''}</button>`; };
     bt.onclick = async () => {
       try { SFX.tap && SFX.tap(); } catch (x) {}
-      await kindsLoad();
+      await kindsLoad(); SO = soOn() ? SO0 : [];
       const k = K(), G = k && (k.grp[lang] || k.grp.en || k.grp.ja), opts = [...sel.options], byKey = new Map(opts.map(o => [String(kKey(g.id, o.value)), o]));
       const groups = G && G.length > 1 ? G.map(([h, d, keys]) => [h, d, keys.map(x => byKey.get(String(x))).filter(Boolean)]).filter(x => x[2].length) : [['', '', opts]];
       const used = new Set(groups.flatMap(x => x[2])); const rest = opts.filter(o => !used.has(o)); if (rest.length) groups.push(['', '', rest]);
@@ -1931,8 +1933,17 @@
       const layout = m => {
         if ($('bvVarRow')) $('bvVarRow').hidden = !(m === 'ai' || m === 'pvp' || m === 'rated');
         if (ad && ad.cardOpts) document.querySelectorAll('#bvMBody .coopt:not(.cosh)').forEach(el => { el.hidden = m !== 'ai'; });
+        // (a cardOpts choice with rt: its value is fixed in レート戦 — shown greyed with that value, モグラ 2026-12-16 ユーザー「速さもグレーアウト」)
+        if (ad && ad.cardOpts) ad.cardOpts.forEach(o => { const s = o.rt != null && $('bvCo_' + o.id), lb = s && s.closest('.coopt'); if (!lb) return;
+          const fx = m === 'rated'; if (fx) lb.hidden = false; lb.classList.toggle('cofix', fx);
+          // (bvOpts — 相手 and the AI-only choices — is hidden in レート戦: the fixed row stands under 相手 meanwhile, then goes home)
+          if (!lb._home) lb._home = [lb.parentNode, lb.nextSibling];
+          if (fx) { let fr = $('bvCoFix'); if (!fr) { fr = document.createElement('div'); fr.id = 'bvCoFix'; fr.className = 'opts cofixrow'; ($('bvOlRow') || $('bvMNote')).after(fr); } if (lb.parentNode !== fr) fr.appendChild(lb); }
+          else if (lb.parentNode !== lb._home[0]) lb._home[0].insertBefore(lb, lb._home[1] && lb._home[1].parentNode === lb._home[0] ? lb._home[1] : null); if ((s.dataset.fix || '') !== (fx ? String(o.rt) : '')) { if (fx) s.dataset.fix = String(o.rt); else delete s.dataset.fix; s.dispatchEvent(new Event('co-fix')); } });
         { const kr = $('bvMBody') && $('bvMBody').querySelector('.kindrow'); if (kr) { kr.hidden = m === 'puzzle' || m === 'lesson' || m === 'stage' || (m === 'rated' && !MXR && !(ad && ad.rtKinds)) || m === 'daily';
           // (online レート戦 of an ad.olKind game — カーリングリバーシ 2026-12-09 ユーザー「オンラインは種目のところをグレーアウトして『ランダムです』」: the 種目 is drawn per game)
+          // (ad.rtKinds: 種目 the top row in レート戦 too, above the rating and 相手 — モグラ 2026-12-16 ユーザー「ゲームカード一番上は種目」)
+          if (ad && ad.rtKinds && ad.rtKindTop && $('bvOlRow')) { const ol = $('bvOlRow'); if (m === 'rated') { if (kr.nextElementSibling !== ol) ol.before(kr); } else if ($('bvMNote') && $('bvMNote').nextElementSibling !== kr) $('bvMNote').after(kr); }
           const olk = !!(ad && ad.olKind && m === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online'), kp = kr.querySelector('.kpick');
           kr.classList.toggle('kolr', olk);
           // (an ad.olOpt game — カーリングリバーシ 2026-12-10 ユーザー「種目はランダムで、種目のところをガードレールあり、なしの二択（デフォはあり）」: the 種目
@@ -2118,7 +2129,8 @@
         return;
       }
       const sel = $(sid), tg = document.createElement('div'); tg.className = 'sidetg'; sel.hidden = true; sel.after(tg);
-      const paint = () => { tg.innerHTML = [...sel.options].map(o => `<button type="button" data-v="${o.value}" class="${o.value === sel.value ? 'on' : ''}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join(''); };
+      const paint = () => { const fx = sel.dataset.fix; tg.innerHTML = [...sel.options].map(o => `<button type="button" data-v="${o.value}" class="${o.value === (fx || sel.value) ? 'on' : ''}"${o.disabled || fx ? ' disabled' : ''}>${esc(o.textContent)}</button>`).join(''); };
+      sel.addEventListener('co-fix', paint);   // (cardOpts rt: fixed in レート戦)
       tg.onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); paint(); if (window.AtlasSfx) try { AtlasSfx.tap(); } catch (x) {} };
       paint();
     });
