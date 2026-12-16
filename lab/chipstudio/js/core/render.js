@@ -50,6 +50,17 @@ CS.MACHINES = {
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
+// each machine's bus faders as the engine numbers them (render.c G_M0 …: the machine itself '.', or its chip)
+const MACH_G = { gb: ['.'], pce: ['.'], msx: ['psg', 'scc', 'opll'], md: ['fm', 'psg'], sms: [null, 'psg', 'opll'], pc88: ['fm', 'ssg'], pc98: ['fm', 'ssg'], aes: ['fm', 'ssg'],
+  x68k: ['fm', 'pcm'], c64: ['sid'], sfc: ['dsp'], amiga: ['p'], bubble: ['ay1', 'ay2', 'k'] };
+/* the channels whose chip's own envelope rings on after the note (the sequencer's level stands still there): for the
+   mixer's meters, each machine channel's (CS.MACHINES ids order) chip and its channel there — 1 the OPLL, 2 the
+   four-operator FM, 3 the SID, 4 the S-DSP (the FC's VRC7 is 0) */
+const LV = { msx: i => (i >= 8 && i < 17 ? [1, i - 8] : null), sms: i => (i >= 4 && i < 13 ? [1, i - 4] : null), md: i => (i < 6 ? [2, i] : null),
+  pc88: i => (i < 3 ? [2, i] : null), pc98: i => (i < 6 ? [2, i] : null), aes: i => (i < 4 ? [2, [1, 2, 4, 5][i]] : null), x68k: i => (i < 8 ? [2, i] : null),
+  c64: i => [3, i], sfc: i => [4, i] };
+const OPLL_LV = (C, ch) => { const S = C && C.slot[(ch << 1) | 1]; return !S || S.egOut > 123 ? 0 : Math.pow(10, -S.egOut * 0.375 / 20); };
+const FM4_LV = (F, ch) => { if (!F || ch >= F.n) return 0; const O = F.opsOf(ch), A = CS.FM4_CARRIERS[F.ch[ch].alg & 7]; let e = 0x3FF; for (let j = 0; j < 4; j++) if (A[j] && O[j].env < e) e = O[j].env; return e > 0x380 ? 0 : Math.pow(10, -e * 0.09375 / 20); };
 const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1, amiga: 1, bubble: 1.2 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
@@ -101,18 +112,26 @@ class Renderer {
     this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = 1; this.setStage('fc');
     this.peak = [0, 0];   // the loudest sample before the soft knee, each side (the master's peak display)
     this.log = null;   // when an array: every frame's writes are kept (tests)
+    // the engine in WebAssembly (wasm.js) when it is ready: the same samples, faster. The scripts' chips above stay
+    // (they are what it falls back to), told everything, but not run. A stack's renderer uses its units' instead.
+    this.w = CS.W && !CS.noWasm ? new CS.W.Core(sr, this.block) : null;
+    if (this.w) { this.w.stage(this.h1, this.h2, this.lpA, true); this.wSt = [this.h1, this.h2, this.lpA]; }
   }
+  // the engine's memory given back now (it is also when the renderer is collected)
+  free() { if (this.w) { this.w.free(); this.w = null; } if (this.subs) for (const r of this.subs) r.free(); }
   setStage(k) {
     if (this.subs) { this.stage = k; for (const r of this.subs) r.setStage(k === 'flat' ? 'flat' : CS.HW[r.hw].stages[0]); return; }   // a stack: each unit's own stage, or all flat
     const s = STAGES[k] || STAGES.fc; this.stage = k;
     const sr = this.sr; this.h1 = 1 / (1 + 2 * Math.PI * s[0] / sr); this.h2 = s[1] ? 1 / (1 + 2 * Math.PI * s[1] / sr) : 0;
     this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.fl = [new Float64Array(5), new Float64Array(5)];   // each side's filter state
+    if (this.w) { this.w.stage(this.h1, this.h2, this.lpA, true); this.wSt = [this.h1, this.h2, this.lpA]; }
   }
   // a stack: a renderer per unit, made again when the units change (their order or hardware)
   setMulti(proj) {
     const U = CS.unitsOf(proj), key = U.map(u => u.hw + (u.copy || 1)).join();
     if (!this.subs || this.subsKey !== key) {
       const was = this.seq && this.seq.song, play = this.seq && this.seq.playing, at = this.seq ? this.seq.tick : 0;
+      if (this.subs) for (const r of this.subs) r.free();
       this.subs = U.map(u => { const r = new Renderer(this.sr, this.block); r.raw = true; return r; }); this.subsKey = key; this.units = U.map(u => ({ hw: u.hw, copy: u.copy || 1 }));
       if (this.subs[0]) this.subs[0].onFrame = () => { this.frames = this.subs[0].frames; if (this.onFrame) this.onFrame(); };
       this.seq = new MultiSeq(this); this.hw = 'multi'; this.stereo = true; this.hwG = 1; this.mach = null;
@@ -132,7 +151,7 @@ class Renderer {
   setProject(proj) {
     const hw = CS.hwOf(proj); this.busB = this.busM = undefined;   // (the chips may be new: the bus gains go again)
     if (hw === 'multi') { this.setMulti(proj); return; }
-    if (this.subs) { this.subs = null; this.units = null; this.seq = this.seq0; this.hw = null; this.hwG = 1; }
+    if (this.subs) { for (const r of this.subs) r.free(); this.subs = null; this.units = null; this.seq = this.seq0; this.hw = null; this.hwG = 1; }
     if (hw !== this.hw) {
       this.hw = hw; this.stereo = !!CS.HW[hw].stereo; this.hwG = HW_GAIN[hw] || 1;
       const M = CS.MACHINES[hw];
@@ -140,6 +159,7 @@ class Renderer {
         const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
         this.mach = M.make(this.blipL, this.blipR); this.machIds = M.ids; if (this.muteSet) this.setMute(this.muteSet);
       } else this.mach = null;
+      if (this.w) { this.w.hw(this.mach ? hw : 'fc', this.stereo, this.hwG); this.wPcm = null; if (this.muteSet) this.setMute(this.muteSet); }
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
     this.master = CS.masterOf(proj) / 100;
@@ -149,7 +169,30 @@ class Renderer {
     for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
     if (this.mach && this.mach.setPcm) this.mach.setPcm(CS.pcmOf(proj)); this.seq.setPcm(CS.pcmOf(proj).length, CS.pcmOf(proj));
+    if (this.w) { this.wChips(); this.w.dmem(this.dmem); this.wSamples(); }
     this.setDeclick(proj.declick !== false);
+  }
+  /* the engine told what the scripts' chips were told: the chips switched on (render.c C_… bits; the Amiga's
+     separation), and the sample data the machine made of the library (each machine's own form, sent again only when
+     it is new: the same objects the scripts' machine plays) */
+  wChips() {
+    const C = this.chips, f = (C.VRC6 ? 1 : 0) | (C.VRC7 ? 2 : 0) | (C.FDS ? 4 : 0) | (C.MMC5 ? 8 : 0) | (C.N163 ? 16 : 0) | (C['5B'] ? 32 : 0) |
+      (C.SCC ? 64 : 0) | (C.OPLL ? 128 : 0) | (C.SN76489 ? 256 : 0) | (C.SID === '8580' ? 512 : 0);
+    this.w.chips(f, CS.paulaSep ? CS.paulaSep(C) : 100);
+  }
+  wSamples() {
+    const M = this.mach, W = this.w; if (!M) return;
+    const P = this.wPcm || (this.wPcm = {}), was = k => P[k], now = (k, x) => { const n = P[k] !== x; P[k] = x; return n; };
+    if (CS.MD && M instanceof CS.MD) { if (now('l', M.pcm)) { W.pcmClear(); for (const e of M.pcm) W.pcm(1, e.b, e.sr, e.loop); } }
+    else if (CS.OPNM && M instanceof CS.OPNM) {
+      if (M.ada && now('a', M.ada.rom)) W.pcm(10, M.ada.rom);
+      if (M.ada && M.ada.tab && now('t', M.ada.tab)) W.pcm(12, Int32Array.from([].concat(...M.ada.tab)));
+      if (M.adb && now('b', M.adb.rom)) W.pcm(11, M.adb.rom);
+    }
+    else if (CS.X68M && M instanceof CS.X68M) { if (now('l', M.pcm.wav)) { W.pcmClear(); for (const e of M.pcm.wav) W.pcm(20, e.d, e.rate); } }
+    else if (CS.SFCM && M instanceof CS.SFCM) { if (now('l', M.dsp.smp)) { W.pcmClear(); for (const e of M.dsp.smp) W.pcm(30, e ? e.d : null, e ? e.loopB : 0); } }
+    else if (CS.AmigaM && M instanceof CS.AmigaM) { if (now('l', M.p.smp)) { W.pcmClear(); for (const e of M.p.smp) W.pcm(40, e ? e.d : null, e ? e.ls : 0, e ? e.le : 0); } }
+    void was;
   }
   /* the declick (proj.declick, on unless false): every chip takes each channel's mean level off its output (its level
      averaged over a cycle while it sounds; silent, its level now), so a note starting, stopping or changing volume
@@ -157,6 +200,7 @@ class Renderer {
   setDeclick(on) {
     const M = this.mach, L = [this.apu, this.vrc6, this.mmc5, this.n163, this.s5b, this.fds, M, M && M.psg, M && M.scc, M && M.fm];
     for (const c of L) if (c) c.dc = on;
+    if (this.w) this.w.dc(on);
   }
   setMute(mask) {   // mask: set of channel ids kept silent
     if (this.subs) { this.muteSet = mask; this.subs.forEach((r, k) => { const m = new Set(); for (const id of mask) { const w = this.where(id); if (w && w.k === k) m.add(w.nid); } r.setMute(m); }); return; }
@@ -168,6 +212,8 @@ class Renderer {
     if (this.mmc5) this.mmc5.mute = b(['M1', 'M2']);
     if (this.n163) this.n163.mute = b(['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8']);
     if (this.s5b) this.s5b.mute = b(['S1', 'S2', 'S3']);
+    const W = this.w;
+    if (W) { W.mute(0, this.apu.mute); W.mute(1, this.vrc6.mute); if (this.vrc7) W.mute(2, this.vrc7.mute); if (this.fds) W.mute(3, this.fds.mute); if (this.mmc5) W.mute(4, this.mmc5.mute); if (this.n163) W.mute(5, this.n163.mute); if (this.s5b) W.mute(6, this.s5b.mute); if (this.mach) W.mute(7, b(this.machIds)); }
   }
   // a write as the CPU makes it (the 6502 address), or one of the sequencer's pseudo addresses for chips written
   // through an address / data pair: 0x10000|r VRC7 register, 0x20000|a N163 RAM, 0x30000|r 5B register
@@ -212,6 +258,9 @@ class Renderer {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
     at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
     if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); else if (CS.AmigaM && M instanceof CS.AmigaM) at('Paula', M.p); else if (CS.BubbleM && M instanceof CS.BubbleM) { at('AY8910', M.ay1); at('AY8910', M.ay2); at('K005289', M.k); } }
+    const W = this.w; if (!W) return;
+    [this.apu, this.vrc6, this.vrc7, this.fds, this.mmc5, this.n163, this.s5b].forEach((c, k) => { if (c) W.gain(k, c.g); });
+    const S = M && MACH_G[this.hw]; if (S) S.forEach((k, i) => { const c = k === '.' ? M : k && M[k]; if (c) W.gain(7 + i, c.g); });
   }
   render(out, n, off, outR) {
     off = off || 0;
@@ -224,13 +273,21 @@ class Renderer {
       this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
       return;
     }
-    const len = n / this.blip.f;
+    const len = n / this.blip.f, W = this.w;
     while (this.nextFrame < len) {
       const t = this.nextFrame, w = this.seq.frame([]);
-      for (let i = 0; i < w.length; i += 2) this.write(w[i], w[i + 1], t);
+      if (W) for (let i = 0; i < w.length; i += 2) W.write(w[i], w[i + 1], t);
+      else for (let i = 0; i < w.length; i += 2) this.write(w[i], w[i + 1], t);
       if (this.log) this.log.push(w);
       this.nextFrame += CS.FRAME; this.frames++;
       if (this.onFrame) this.onFrame();
+    }
+    if (W) {   // the engine: the chips to the block's end, its buffers, the machine's filters and the output stage
+      const St = this.wSt; if (St[0] !== this.h1 || St[1] !== this.h2 || St[2] !== this.lpA) { W.stage(this.h1, this.h2, this.lpA, false); this.wSt = [this.h1, this.h2, this.lpA]; }
+      W.master(this.master, this.raw);
+      const pk = W.render(len, n, out, off, outR || null); this.nextFrame -= len;
+      if (pk[0] > this.peak[0]) this.peak[0] = pk[0]; if (pk[1] > this.peak[1]) this.peak[1] = pk[1];
+      return;
     }
     this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n);
@@ -249,6 +306,24 @@ class Renderer {
     }
     this.post(T, out, off, n, this.fl[0]);
     if (outR) outR.set(out.subarray(off, off + n), off);
+  }
+  /* the levels of the channels whose chip rings on by itself (LV), 0 - 1, by channel id: the mixer's meters follow
+     them after the note */
+  levels() {
+    const o = {};
+    if (this.subs) { this.subs.forEach((r, k) => { const L = r.levels(); for (const id in L) if (this.seq.mine(k, id)) o[this.idOf(k, id)] = L[id]; }); return o; }
+    const W = this.w, M = this.mach;
+    if (M) { const f = LV[this.hw]; if (!f) return o; this.machIds.forEach((id, i) => { const q = f(i); if (!q) return; const x = W ? W.lv(q[0], q[1]) : this.lvJS(q[0], q[1]); if (x >= 0) o[id] = x; }); }
+    else if (this.chips.VRC7 && this.vrc7) ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].forEach((id, i) => { o[id] = W ? W.lv(0, i) : OPLL_LV(this.vrc7, i); });
+    return o;
+  }
+  lvJS(kind, ch) {
+    const M = this.mach;
+    if (kind === 1) return OPLL_LV(M.opll, ch);
+    if (kind === 2) return FM4_LV(M.fm, ch);
+    if (kind === 3) { const v = M.sid && M.sid.v[ch]; return v ? (v.ctrl >> 4 ? v.env / 255 : 0) : -1; }
+    if (kind === 4) { const v = M.dsp && M.dsp.v[ch]; return v ? v.env / 2047 : -1; }
+    return -1;
   }
   // a stack's end: the master, the soft knee, the peak (each side)
   knee1(x, sd) { let o = x * this.master; const ab = o < 0 ? -o : o; if (ab > this.peak[sd]) this.peak[sd] = ab; if (o > 0.8 || o < -0.8) { const m = ab - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); } return o; }

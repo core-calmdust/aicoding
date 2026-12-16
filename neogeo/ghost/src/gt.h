@@ -42,7 +42,7 @@ typedef struct { u8 k, c; s16 t; fx x, y, vx, vy; } Fx;      /* k 0 spark, 1 con
 typedef struct { s16 t; u8 msg, c; fx x, y; u32 n; } Pop;   /* msg POP_*: a word, or a number (n) */
 enum { POP_NUM, POP_GOTCHA, POP_CHECK, POP_POWER, POP_ALLCAUGHT, POP_1UP, POP_SPEEDUP, POP_OK, POP_TRYAGAIN, POP_OUTOFPOWER,
        POP_BOSS0, POP_BOSS1, POP_BOSS2, POP_BOSS3,
-       POP_DIE0, POP_DIE1, POP_DIE2, POP_DIE3, POP_CUCKOO, POP_LIGHTIT, POP_SLOWFAST, N_POP };
+       POP_DIE0, POP_DIE1, POP_DIE2, POP_DIE3, POP_CUCKOO, POP_LIGHTIT, POP_SLOWFAST, POP_PAUSE, N_POP };
 #define MAX_GH 32
 #define MAX_SH 40
 #define MAX_FX 64
@@ -82,7 +82,7 @@ typedef struct { u8 n, i, stars; u8 row[8]; u16 cnt[8]; u32 pts[8]; } Tally;
 typedef struct {
   u8 mode, gm, stage, round, lives, cont, conts, lit, chain, why, cpi, sp, sel, cs, fin, dead;
   u8 tchain, shake, flash, bonusRun, bonusOut, miss, tickets, caught, caught0, uniq, wi, cogQ, shellQ, pack;
-  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK, tkFx;
+  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK, tkFx, paused;
   s16 t, litT, tchainT, cogQt, shellQt, tut_okT;
   u16 frame, stageF, tPlay, tierF, tkF;
   u32 score, nextLife, seed, tierP;
@@ -145,6 +145,11 @@ extern u8 amb_flash;
 u8 tier_n(u8 i);
 u8 wk_of(u8 gk);
 fx spd(void);
+/* the cabinet's side (svc.c, as the NEOGEO PETTANTAN!'s): the soft DIP, coins and credits, the test mode */
+void svc_init(void); void svc_poll(void); void svc_gate(void); void svc_track(void); void svc_test(void); u8 svc_want_test(void);
+u8 svc_coinop(void); u8 svc_credits(void); u8 svc_flash(void); u8 svc_quiet(void); u8 svc_demo_off(void); u8 svc_diff(void);
+u8 svc_pay(void); u8 svc_cont(u8 def); u8 svc_start_pause(void); u8 svc_fixed_mode(void); u32 svc_ext(u32 n); u16 svc_sel_frames(void);
+extern s16 dip_rk8, dip_rk6; extern u8 dip_lv0, svc_skip;
 fx cap_mul(void);
 u8 easy(void);
 #define EXT1 50000UL     /* the extends: 50000, 250000, 500000, 750000, 1000000 and no more (game.js EXT1, EXTN, EXTLAST) */

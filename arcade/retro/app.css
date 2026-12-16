@@ -2,6 +2,7 @@
 :root{--bg:#07050f;--panel:#151030;--line:rgba(190,170,255,.18);--text:#efeaff;--muted:#a49bd0;--yel:#ffd23f;--cyan:#2ec4e6;--pink:#ff4d6d;--grn:#45d6a0;--hdr:46px}
 *{box-sizing:border-box;touch-action:manipulation}   /* no double-tap zoom anywhere (iOS Safari reads it per element), see app.js tapT */
 [hidden]{display:none!important}
+body.nocur,body.nocur *{cursor:none!important}   /* the pointer hidden over the screen and in full screen (app.js curCheck) */
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'DotGothic16',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{user-select:text;-webkit-user-select:text}
 body.playing{overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}

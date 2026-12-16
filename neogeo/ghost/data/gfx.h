@@ -8,6 +8,13 @@ typedef struct { const LBand *b; const u8 *ix; u8 nph, step; } LAnim;   /* a lay
 typedef struct { const LCol *c; const LAnim *a; u16 nc; s16 ox, oy, omax; u8 pp, mid; } PieceArt;   /* the set pieces (tools/ngsc.js): a strip at pp/100 of the scroll, its x at camera 0 is -ox, its row 0 at oy; it stops at omax; mid: in front of the near strip */
 typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; const LAnim *fa, *ma, *oa; const PieceArt *pc; u8 skyb, so; } ThemeArt;   /* skyb: the moon layer is the still sky, behind the farsky, its row 0 the sky row so (tools/ngbg.js) */
 typedef struct { const LCol *c; u16 nc; s16 x0; } RailArt;
+extern const u16 TEST_FONT[64]; extern const u8 TEST_FIDX[128];   /* the test mode's letters (fix tiles; palette: 1 paper, 15 ink) */
+extern const u16 TEST_FIX[34];   /* solid 1..15, the hatch's edges ×16, its dot, a box, a lamp */
+#define TF_SOLID(k) TEST_FIX[(k) - 1]
+#define TF_EDGE(e) TEST_FIX[15 + (e)]
+#define TF_DOT TEST_FIX[31]
+#define TF_BOX TEST_FIX[32]
+#define TF_LAMP TEST_FIX[33]
 extern const u16 FIX_DARK[17];   /* fix tiles (palette 0): black, 0..16 of 16 */
 #define HE_TOP_ONEUP 0
 #define HE_TOP_LIVES 1
@@ -238,12 +245,12 @@ extern const u16 NG_ENT[]; extern const NgCol NG_COL[]; extern const NgFrame NG_
 #define F_AFLASH 3638
 #define F_ROUND 3640
 #define F_POPW 3648
-#define F_CHAINX 3668
-#define F_DPAIR 3679
-#define F_DSING 3779
-#define F_EXCL 3789
-#define F_BOOT_MARK 3790
-#define N_FRAMES 3845
+#define F_CHAINX 3669
+#define F_DPAIR 3680
+#define F_DSING 3780
+#define F_EXCL 3790
+#define F_BOOT_MARK 3791
+#define N_FRAMES 3846
 #define TXPAL0 16
 #define ACTPAL0 32
 #define TXC "7mxCphls8n2qrj9B"
@@ -529,15 +536,16 @@ extern const ScWord SC_WORD[59];
 #define SCS_m_1 16
 #define SCS_m_0_2 17
 #define SCS_7_0_2 18
+#define SCS_9 19
 #define SC_PAIRC "0123456789 X/-:."
 #define SC_NPC 16
-#define SC_NSTYLE 19
+#define SC_NSTYLE 20
 extern const s16 SC_PAIR_1[256][3];
 extern const s16 SC_PAIR_6[256][3];
 extern const s16 SC_PAIR_7[256][3];
 extern const s16 SC_PAIR_8[256][3];
 extern const s16 SC_PAIR_9[256][3];
-#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9,0,0,0,0,0,0,0,0,0}
+#define SC_PAIRS {0,SC_PAIR_1,0,0,0,0,SC_PAIR_6,SC_PAIR_7,SC_PAIR_8,SC_PAIR_9,0,0,0,0,0,0,0,0,0,0}
 extern const ScCol FB_COL[]; extern const ScFrame FB_FR[];
 extern const ScVar SCV_STORY[10];
 #define SCV_STORY_O0 0
@@ -695,8 +703,9 @@ extern const ScVar SCV_SCORES[3];
 #define SCV_SCORES_ARCADE 1
 #define SCV_SCORES_EASY 2
 extern const u16 SCG_SCORES[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
-extern const ScWord FB_WORD[201];
-#define FB_NWORD 201
+extern const ScWord FB_WORD[212];
+#define FB_NWORD 212
+extern const s16 FB_PAIR_19[256][3];
 extern const s16 FB_PAIR_10[256][3];
 extern const s16 FB_PAIR_11[256][3];
 extern const s16 FB_PAIR_12[256][3];
@@ -705,7 +714,7 @@ extern const s16 FB_PAIR_14[256][3];
 extern const s16 FB_PAIR_15[256][3];
 extern const s16 FB_PAIR_16[256][3];
 extern const s16 FB_PAIR_1[256][3];
-#define FB_PAIRS {0,FB_PAIR_1,0,0,0,0,0,0,0,0,FB_PAIR_10,FB_PAIR_11,FB_PAIR_12,FB_PAIR_13,FB_PAIR_14,FB_PAIR_15,FB_PAIR_16,0,0}
+#define FB_PAIRS {0,FB_PAIR_1,0,0,0,0,0,0,0,0,FB_PAIR_10,FB_PAIR_11,FB_PAIR_12,FB_PAIR_13,FB_PAIR_14,FB_PAIR_15,FB_PAIR_16,0,0,FB_PAIR_19}
 extern const s16 STORY_FULL[5];
 extern const s16 TUT_CAPH[10];
 extern const s16 TUT_CAPH_JA[10];
@@ -749,6 +758,8 @@ extern const u16 SC_FRONT_PAL[2032];
 #define SCT_MROUND 36
 #define SCT_ESCORE 37
 #define SCT_ELTR 38
+#define SCT_START 39
+#define SCT_COIN 40
 extern const u16 BOOT_DL[], BOOT_DLO[], BOOT_PAL[5][160], BOOT_WARM[12];
 #define BOOT_END 166
 #define BOOT_NPAL 10

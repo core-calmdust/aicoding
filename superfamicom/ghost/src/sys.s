@@ -105,10 +105,14 @@ FastReset:
   sta rng
   lda #$5678
   sta rng+2
-  lda #$0000                 ; the high score (BCD) until the table is kept
-  sta hi_score
-  lda #$0005
-  sta hi_score+2
+  jsl SramCheck              ; the scores kept (menu.s), hi_score NORMAL's best
+.ifdef ENTRY_TEST
+  lda #$3450                 ; (a test build: the name entry after a game of 123450)
+  sta score
+  lda #$0012
+  sta score+2
+  jml AfterGame
+.endif
 .ifdef STAGE_TEST
   jml GameStart
 .else

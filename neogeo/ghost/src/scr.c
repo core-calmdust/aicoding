@@ -179,7 +179,18 @@ static void scr_text(u8 tag, s16 x, s16 y, u8 st, u8 al) {
   case SCT_ELTR: {   /* the name entry's letters (twice the size): the one being written blinks */
     u8 i = (u8)udiv16(x - 136, 20); b[0] = S.name[i]; b[1] = 0;
     scr_str(b, x, y, i == S.ni && (S.t >> 3) & 1 ? SCS_m_0_2 : SCS_7_0_2, al); break; }
-  case SCT_CREDIT: num(S.cont, cat(b, "CREDIT ")); scr_str(b, x, y, st, al); break;
+  case SCT_CREDIT:   /* (coin play: the credits in the cabinet, blinking quickly while YES waits for one; core.js contN) */
+    if (svc_coinop() && svc_flash() && (S.t >> 2) & 1) break;
+    num(svc_coinop() ? svc_credits() : S.cont, cat(b, "CREDIT ")); scr_str(b, x, y, st, al); break;
+  case SCT_START:   /* the title's PUSH START or INSERT COIN (core.js startTxt): every other 32 frames, every other 4 while asked for */
+    if ((svc_flash() ? (S.t >> 2) : (S.t >> 5)) & 1) break;
+    scr_str(svc_coinop() && !svc_credits() ? "INSERT COIN" : "PUSH START", x, y, st, al); break;
+  case SCT_COIN: {   /* FREE PLAY or CREDIT nn, and over it the rank when the DIFFICULTY is not LEVEL-4 (core.js coinTxt, rankTxt) */
+    static const char *const RK[8] = { "RANK 1 EASIEST", "RANK 2 EASIER", "RANK 3 EASY", "", "RANK 5 HARD", "RANK 6 HARDER", "RANK 7 VERY HARD", "RANK 8 HARDEST" };
+    if (svc_diff() != 3) scr_str(RK[svc_diff() & 7], x, y - 10, st, al);
+    if (svc_coinop()) { char *o = cat(b, "CREDIT "); u8 k = svc_credits(); *o++ = '0' + k / 10; *o++ = '0' + k % 10; *o = 0; scr_str(b, x, y, st, al); }
+    else scr_str("FREE PLAY", x, y, st, al);
+    break; }
   case SCT_SCORE: {   /* D.num: six digits at least */
     char d[12], *o = cat(b, "SCORE "); u8 n = (u8)(num(S.score, d) - d), k;
     if (!S.score) return;
@@ -287,8 +298,9 @@ static void scr_attract(void) {
   else if (S.mode == M_CAST) scr_put(&SCV_CAST[lang_ja ? SCV_CAST_CASTJ : SCV_CAST_CAST], S.t, 0, 0);
   else {
     tx_key = 0x100 | (FS.board << 6) | (FS.hl < 10 ? ((FS.hl << 1 | ((S.t >> 3) & 1)) + 2) : 0);
+    sy_ = 12;   /* (the list 12 px lower than the browser's 8 px cut: as much room above BEST 10 as below 10th, こあ 2026-12-16) */
     scr_put(&SCV_SCORES[FS.board == GM_ARCADE ? SCV_SCORES_ARCADE : FS.board == GM_EASY ? SCV_SCORES_EASY : SCV_SCORES_NORMAL], S.t, 0, 0);
-    tx_key = 0;
+    sy_ = 0; tx_key = 0;
   }
 }
 /* the mode select (select.js draw), front to back: the clock, the hint, the ride's plate and the peep-show window, the
@@ -302,7 +314,8 @@ static void scr_select(void) {
   s16 sdy = -(s16)(((s32)(256 - ez_out(ez_k(t, 0, 18))) * 50 + 128) >> 8);
   s16 ek = ez_out(ez_k(t, 8, 26)), vy = (s16)(((s32)(256 - ek) * 200) >> 8);
   u8 sel = FS.sel, show = since < 9 ? FS.old : sel;
-  if (!(FS.go && !FS.forced)) scr_part(&V[SCV_SEL_CLOCK], FS.clk, 0, 4);
+  { u16 lim = svc_sel_frames();   /* (the DIP's SELECT TIME: the browser's 20 s clock from where 10 s are left; 30 s holds it full for the first 10; none, no clock) */
+    if (lim && !(FS.go && !FS.forced)) scr_part(&V[SCV_SEL_CLOCK], lim <= 1200 ? 1200 - lim + FS.clk : FS.clk < 600 ? 0 : FS.clk - 600, 0, 4); }
   if (!FS.go) scr_part(&V[SCV_SEL_HINT], t & 31, 0, -4);
   if (ek >= 256) {
     if (sel < 3) scr_part(&V[SCV_SEL_PLATE0 + sel], 0, 0, 0);

@@ -12,6 +12,7 @@ class ChipStudio extends AudioWorkletProcessor {
     this.port.onmessage = e => this.msg(e.data);
     this.cnt = 0; this.pkL = 0; this.pkR = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
     this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
+    this.port.postMessage({ type: 'engine', wasm: !!this.r.w });   // (which engine sounds: the page notes it, Audio.engine)
   }
   msg(d) {
     // the declick's transport fades: a stop or a jump while the song sounds waits a few ms for the output to fade out
@@ -95,7 +96,9 @@ class ChipStudio extends AudioWorkletProcessor {
     if (this.cnt >= sampleRate / 30) {
       this.cnt = 0; const s = this.r.seq;
       const sc = new Float32Array(512); for (let i = 0; i < 512; i++) sc[i] = this.scope[(this.sp - 512 + i) & 1023];
-      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st: s.state(), scope: sc, pk: [this.pkL, this.pkR], pre: [Math.max(this.r.peak[0], this.mon.peak[0]) * this.g, Math.max(this.r.peak[1], this.mon.peak[1]) * this.g] }, [sc.buffer]); this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0;
+      // the channels whose chip rings on after the note (FM, SID, S-DSP): their level follows the chip's envelope
+      const st = s.state(), lv = this.r.levels(); for (const id in lv) if (st[id]) st[id][0] *= lv[id];
+      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st, scope: sc, pk: [this.pkL, this.pkR], pre: [Math.max(this.r.peak[0], this.mon.peak[0]) * this.g, Math.max(this.r.peak[1], this.mon.peak[1]) * this.g] }, [sc.buffer]); this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0;
     }
     return true;
   }

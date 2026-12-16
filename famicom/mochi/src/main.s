@@ -30,6 +30,20 @@ main:
   lda #4
   jsr far_call
 .endif
+.ifdef STORY_TEST           ; (a test build straight into the throne's choice: ca65 -D STORY_TEST)
+  lda #1
+  sta t0
+  lda #<game_new_a
+  sta far_ptr
+  lda #>game_new_a
+  sta far_ptr+1
+  lda #0
+  jsr far_call
+  lda #2
+  jsr set_bank8
+  lda #SC_THRONE
+  jsr story_enter
+.endif
 @loop:
   jsr read_pad
   ldx g_mode

@@ -101,22 +101,29 @@ for (const s of list) {
   const farMid = mid.tiles.tiles.length === 0;
   if (farMid) mid = L.cutLayer(L.readImg(th + '-far', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
   let longMid = false;
-  if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.splitSky(L.readImg(th + '-sky', 320, 240)).grad); if (r) { mid = r; longMid = true; } }
+  if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.smoothSky(L.splitSky(L.readImg(th + '-sky', 320, 240)).grad, th)); if (r) { mid = r; longMid = true; } }
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   // (a theme with <th>-farfull, extract.js: its sky, gears and well laid into one far strip, shown from the screen's
   // top: no fixed sky, stage flag 128)
   const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba'));
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
+  const g0 = sky.grad; sky.grad = L.smoothSky(g0, th); L.reblendSky(sky.rest, g0, sky.grad, sky.grad.stops || []);   // (the colour pass: the bands as one smooth gradient, layers.js)
   if (fullFar) sky.rest.data.fill(0);
+  // (the moon's halo on fixed shades: layers.js; twice, as the sky's top cuts its rows from line 0 and the far strip below
+  // from line 2 (strip y 80 = sky y 66): each on its own grid)
+  const restFar = { w: sky.rest.w, h: sky.rest.h, data: Buffer.from(sky.rest.data) };
+  const moonPals = fullFar ? null : L.moonHalo(sky.rest, sky.grad, th, 240);
+  if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2); else restFar.data = sky.rest.data;
   const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
     const o = (y * 640 + x) * 4;
-    if (!farMid && far.data[o + 3] >= 128) { far.data.copy(comp.data, o, o, o + 4); continue; }
-    const sy = y - 14; if (sy < 0 || sy >= 240) continue;
-    const so = (sy * 320 + (x % 320)) * 4; if (sky.rest.data[so + 3] >= 128) sky.rest.data.copy(comp.data, o, so, so + 4);
+    const sy = y - 14, hidden = (d, q) => sy >= 0 && sy < 240 && g0[sy] !== sky.grad[sy] && C.c15(d[q], d[q + 1], d[q + 2]) === g0[sy];   // (a pixel of the old band's colour showed nothing: now the gradient shows)
+    if (!farMid && far.data[o + 3] >= 128 && !hidden(far.data, o)) { far.data.copy(comp.data, o, o, o + 4); continue; }
+    if (sy < 0 || sy >= 240) continue;
+    const so = (sy * 320 + (x % 320)) * 4; if (restFar.data[so + 3] >= 128) restFar.data.copy(comp.data, o, so, so + 4);
   }
   const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)
                   data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
@@ -127,7 +134,7 @@ for (const s of list) {
   both.data = Buffer.alloc(both.w * both.h * 4);
   for (let y = 0; y < farCut.h; y++) farCut.data.copy(both.data, y * both.w * 4, y * 640 * 4, (y + 1) * 640 * 4);
   for (let y = 0; y < skyTop.h; y++) skyTop.data.copy(both.data, (y * both.w + 640) * 4, y * 256 * 4, (y + 1) * 256 * 4);
-  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3 });
+  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3, fixed: moonPals || undefined });
   // far and sky share BG3's slots 1-415 (416-511 are the HUD's): the sky stays in whole, the far strip a window of
   // 34 columns at a time; a theme with too many tiles (clouds, stars) has its most alike tiles merged
   const BG3_SLOTS = 415, winMax = (cols, w, cyc) => { let m = 0; const n = cols.length; for (let c = 0; c < (cyc ? n : Math.max(1, n - w)); c++) { const u = new Set(); for (let k = 0; k < w; k++) { const cc = cyc ? (c + k) % n : c + k; if (cc < n) for (const e of cols[cc]) u.add(e[1]); } m = Math.max(m, u.size); } return m; };
@@ -270,14 +277,17 @@ let smallNames;
   rom.sym('TAB_HANDF', rom.put(hf)); rom.sym('TAB_HAND16', rom.put(h16)); }
 // per stage the ghost kinds to load (ghost.s GhostLoad), in this order: the boss's own (its popcorn: GK_KEEP of them),
 // then the rest by their last wave, latest first (they go into the first rows, which stay the ghosts' when a boss
-// takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF)
-{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(16 * 14, 0xFF);
+// takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF); then the same for ARCADE (mode.s), the peekaboo
+// added last where the stage has none
+{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(32 * 14, 0xFF);
   for (let s = 0; s < 16; s++) {
     const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json'))), last = {};
     for (const w of st.waves) { const k = KM[w[1]]; last[k] = Math.max(last[k] == null ? -1e9 : last[k], w[0]); }
     const keep = st.boss && KEEP[st.boss] != null && last[KM[KEEP[st.boss]]] != null ? [KM[KEEP[st.boss]]] : [];
     const rest = Object.keys(last).map(Number).filter(k => !keep.includes(k)).sort((a, b) => last[b] - last[a]);
     ord[s * 14] = keep.length; keep.concat(rest).forEach((k, i) => ord[s * 14 + 1 + i] = k);
+    const arc = keep.concat(rest); if (!arc.includes(KM.peek)) arc.push(KM.peek);
+    ord[(16 + s) * 14] = keep.length; arc.forEach((k, i) => ord[(16 + s) * 14 + 1 + i] = k);
   }
   rom.sym('GK_ORDER', rom.put(ord)); }
 // a firework's burst (drawShot 'shell', t 41-51): per radius step (r = 2 … 22) its 16 dots (dx, dy)
@@ -382,6 +392,10 @@ function bossText(k) {
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
 // the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
+// the menus: the mode select, the cast, BEST 10, the name entry (tools/menu.js; src/menu.s)
+{ const MN = require('./menu'); const r = MN.encode(rom); console.log('menus', JSON.stringify(r)); }
+// the mode select: the park's ticket booth (tools/extract-select.js → build/select/, tools/select.js; src/select.s)
+{ const SL = require('./select'); const r = SL.encode(rom); console.log('select', JSON.stringify(r)); }
 // the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());

@@ -30,7 +30,9 @@ cc -O3 -DNATIVE $(netflags "$WORK/site.bin") -w -o "$WORK/usimatch" "$HERE/usima
 cd "$WORK"; NO=$(grep -c . "$OPS")
 for i in $(seq 1 $P); do
   R=$(( (i - 1) * G / 2 % NO )); tail -n +$((R + 1)) "$OPS" > op$i.txt; if [ $R -gt 0 ]; then head -n $R "$OPS" >> op$i.txt; fi
-  OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $ON "$WORK/yo-ours" "$WORK" $G --opt BookFile=no_book --opt USI_Hash=64 --opt Threads=1 --opt NodesLimit=$N --opt NetworkDelay=0 --opt NetworkDelay2=0 --openings op$i.txt --byoyomi 60000 > log$i.txt 2>&1 &
+  OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $ON "$WORK/yo-ours" "$WORK" $G --opt BookFile=no_book --opt USI_Hash=64 --opt Threads=1 --opt NodesLimit=$N --opt NetworkDelay=0 --opt NetworkDelay2=0 ${ADJ:+--adjudicate $ADJ} --openings op$i.txt --byoyomi 60000 > log$i.txt 2>&1 &
 done; wait; W=0; L=0; D=0
 for i in $(seq 1 $P); do T=$(grep total log$i.txt | tail -1 | sed 's/.*total //'); set -- $T; W=$((W + ${1#+})); L=$((L + ${2#-})); D=$((D + ${3#=})); done
 echo "ours ($ON nodes) vs YaneuraOu's search with our evaluation ($N nodes): +$W -$L =$D"
+# (2026-12-17) by pairs of games (the same opening, colours swapped): nElo and its range; SPRT=lo,hi for the sequential test
+python3 "$HERE/pairstat.py" ${SPRT:+--sprt $SPRT} $(for i in $(seq 1 $P); do echo log$i.txt; done) | tail -n +2

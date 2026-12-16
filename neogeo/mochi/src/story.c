@@ -12,6 +12,8 @@ static u8 scene(void) { return S.mode == M_OPENING ? S.sp : S.mode == M_ENDING ?
 static u8 rv_scene(void) { u8 sc = scene(), r3 = S.round > 2 ? 2 : 0; if (S.round > 1) { if (sc == SC_THRONE) return 7 + r3; if (sc == SC_TEAR) return 8 + r3; } return sc; }   /* round 2: the King rattled, 3 on: his bluster gone (game.js ENDING2 / 3, TEAR2 / 3) */
 static u16 line_rv(u8 i) { return ST_RV[rv_scene() * 6 + (S.ja ? 3 : 0) + i]; }
 static u16 full_len(void) { return (u16)(NG_RV[line_rv(0)].n + NG_RV[line_rv(1)].n + NG_RV[line_rv(2)].n) * 2 + 20; }
+#define EC_T (10 * 60)   /* the contract: 10 s to serve or tear it up */
+void ms_clock(u16 f, u16 lim);
 static u8 st_sc = 0xFF; static u16 st_look;
 void scr_story_enter(void) { full_screen(); screen_kind = SK_STORY; st_sc = 0xFF; }
 static void to_first_stage(void) {
@@ -38,6 +40,9 @@ void scr_story_step(void) {
     if (a && S.t < full) { S.t = full; return; }
     if (S.t <= full) return;
     if (pad_p & (B_LF | B_RT | B_UP | B_DN)) { S.ec ^= 1; snd_sfx(SFX_MOVE); }
+    /* 10 s to choose on the mode select's clock, ticking over the last 5; at 0 the one the cursor is on is taken (TEAR IT
+       UP unless moved: game.js EC_LIM, こあ 2026-12-16) */
+    { u16 used = S.t - full; if (used < EC_T) { u16 left = EC_T - used; if (left <= 300 && umod32_16(left, 60) == 0) snd_sfx(SFX_TICK); } else a = 1; }
     if (a || (pad_p & B_ST)) {
       snd_stop();
       if (S.ec == 0) { S.mode = M_ESERVE; S.t = 0; snd_play(MU_OVER); }
@@ -112,6 +117,7 @@ void scr_story_draw(void) {
   spr_dx = spr_dy = 0;
   /* the text box, typed out */
   if (S.mode == M_ENDING && t > full) {
+    ms_clock(t - full < EC_T ? EC_T - (t - full) : 0, EC_T);   /* the 10 s to choose */
     for (i = 0; i < 2; i++) {
       u8 on = S.ec == i; s16 x = i ? 210 : 110, ww = S.ja ? (i ? ST_CH_JA_W1 : ST_CH_JA_W0) : (i ? ST_CH_EN_W1 : ST_CH_EN_W0);
       if (on && ((t >> 3) & 1)) spr_text(">", x - ww / 2 - 10, 147 + Y, TP_m_, 0, 1, 1);

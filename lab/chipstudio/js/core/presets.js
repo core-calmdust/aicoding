@@ -176,6 +176,7 @@ add('pcewave', 'lead', 'PCE Bloom Lead', [
   L({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: BLOOM_W.map(w => w.slice()), duty: M([0, 1, 1, 2]), pit: bloomVib(24) }),
   L({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: BLOOM_W.map(w => w.slice()), duty: M([0, 0, 1, 1, 2]), pit: bloomVib(20) }),
 ], 72);
+P[P.length - 1].genre = 'demoscene';   // (Vector Bloom's: a demoscene song)
 add('pcewave', 'bass', 'PCE Tri Bass', L({ vol: env({ peak: 15, sus: 14, decay: 4, release: 2 }), nw: [pce('tri')] }), 40);
 add('pcewave', 'bass', 'PCE Pulse Bass', L({ vol: env({ peak: 15, sus: 12, decay: 6, release: 2 }), nw: [pce('pulse25')] }), 40);
 add('pcewave', 'bass', 'PCE Slap Bass', L({ vol: fall(15, 20, 1.2), nw: [pce('square'), pce('tri')], duty: M([0, 0, 1]) }), 40);
@@ -280,6 +281,11 @@ CS.PRESETS = P;
 // the presets a project of the machine `hw` can use for a family (a preset's hw: one machine, or a list of them)
 CS.presetsFor = (fam, hw) => { const H = Array.isArray(hw) ? hw : [hw || 'fc']; return P.filter(p => p.fam === fam && (!p.hw || [].concat(p.hw).some(x => H.includes(x)))); };   // hw: one, or a stack's list
 CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick', 'snare', 'hat', 'cymbal', 'tom', 'perc', 'fx'];
+/* the genres the library is sorted by (12-16 こあ: by genre first, the everyday sounds as Generic): a preset's genre, or
+   Generic when it has none. The songs' own sounds (js/core/presets-demo.js) take their song's genre; the order here is the
+   order of the dialog's genre tabs (translated: pg_<genre>) */
+CS.PRESET_GENRES = ['edm', 'dubstep', 'house', 'electronica', 'breaks', 'demoscene', 'citypop', 'game', 'generic'];
+CS.presetGenre = p => (p && p.genre && CS.PRESET_GENRES.includes(p.genre) ? p.genre : 'generic');
 // a preset made an instrument of the project (a copy, with a colour of the list)
 CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' || pr.fam === 'paula' ? CS.spcLayers(proj, pr.layers, look, pr.fam) : CS.clone(pr.layers) });
 /* an S-DSP (or Paula) preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or

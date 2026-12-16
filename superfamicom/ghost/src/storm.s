@@ -287,9 +287,10 @@ StormStep:
   sta bo_st
   stz bo_t
   SFX SFX_HAT
-  lda #3
+  lda th_fast                ; (EASY: 3 always)
+  and f:d_hard
   clc
-  adc th_fast
+  adc #3
   sta th_n
   lda #.loword(-99)
   sta th_ct
@@ -311,7 +312,7 @@ StormStep:
   bcc @dark
   lda bo_hp
   sec
-  sbc #16
+  sbc f:EZ+EZ_H14           ; (EASY × 1.4)
   sta bo_hp
   lda #4
   sta bo_hit

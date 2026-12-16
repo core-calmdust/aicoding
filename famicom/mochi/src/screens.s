@@ -17,6 +17,9 @@ en_name:   .res 3          ; name entry: letter indexes (0-29)
 en_i:      .res 1
 en_rank:   .res 1
 fin_on:    .res 1
+ck_l:      .res 2          ; the throne's clock: frames left of the 10 s
+ck_sec:    .res 1          ; the seconds shown (ceil(ck_l / 60))
+ck_sub:    .res 1          ; ck_l mod 60
 
 SC_BITE   = 0
 SC_KING   = 1
@@ -811,6 +814,7 @@ story_enter:               ; A = scene
   bne :+
   lda #1
   sta st_ec
+  jmp ec_init
 : rts
 story_step:
   inc g_t
@@ -901,10 +905,12 @@ story_step:
   lda #SFX_MOVE
   jsr sfx
 : jsr throne_choice
+  jsr ec_clock            ; C: the 10 s are up, the one the cursor is on is taken
+  bcs :+
   lda pad_new
   and #BTN_A|BTN_ST
   beq @r
-  jsr mus_stop
+: jsr mus_stop
   lda st_ec
   bne :+
   lda #MUS_OVER
@@ -1024,6 +1030,304 @@ throne_choice:
   sta vbuf+1,x
   rts
 cur_cell: .byte 2, 16, 3, 15     ; the > of SERVE / TEAR (Japanese, English)
+
+; ---- the throne's 10 s (こあ 2026-12-16「10秒の時限制に」; game.js EC_LIM on js/modesel.js limTick / limClock) ----
+; The arcade's clock in the top right: a box with TIME, the seconds at 2x and a bar running down, red over the last
+; 5 s with the digits shaking, ticking each of those seconds; at 0 the one the cursor is on is taken (TEAR IT UP unless
+; moved). Sprites from CHR_CLOCK (tools/clock.py) at R4 (the throne's picture has none of its own), slots 0-15; the
+; box's black is the blank tile, written under it on the first frame.
+CK_X = 216
+CK_Y = 12
+ec_init:                  ; (story_enter, the throne)
+  lda #<600
+  sta ck_l
+  lda #>600
+  sta ck_l+1
+  lda #10
+  sta ck_sec
+  lda #0
+  sta ck_sub
+  lda #CHR_CLOCK
+  sta chr_bank+4
+  ldx #15                 ; the sprite palettes
+: lda ck_pal,x
+  sta pal_buf+16,x
+  dex
+  bne :-
+  lda #1
+  sta pal_dirty
+  rts
+; 0: the light edge, TIME, the digits; 1: the same over the last 5 s (red); 2 / 3: the bar, orange / red
+ck_pal: .byte $0F, $01, $32, $38,  $0F, $01, $26, $26,  $0F, $27, $27, $27,  $0F, $16, $16, $16
+; ec_clock: a frame of the choice (after the lines are typed out); C set when the time is up
+ec_clock:
+  lda ck_l
+  ora ck_l+1
+  bne :+
+  sec                     ; (already 0)
+  rts
+: lda ck_l                ; the first frame: the cells under the box to the blank tile (columns 27-31, rows 1-5)
+  cmp #<600
+  bne @run
+  lda ck_l+1
+  cmp #>600
+  bne @run
+  lda #27
+  sta t2
+@blk:
+  lda #1
+  jsr row_addr
+  lda ptr
+  clc
+  adc t2
+  sta ptr
+  lda #5
+  ldy #$80
+  jsr vb_open
+  lda #0
+  sta vbuf,x
+  sta vbuf+1,x
+  sta vbuf+2,x
+  sta vbuf+3,x
+  sta vbuf+4,x
+  inc t2
+  lda t2
+  cmp #32
+  bne @blk
+@run:
+  ; a frame less: ck_l, its seconds (rounded up) and the frames into the second
+  lda ck_l
+  bne :+
+  dec ck_l+1
+: dec ck_l
+  lda ck_sub
+  bne :+
+  lda #59                 ; 60k -> 60k - 1: the same second
+  sta ck_sub
+  bne @counted
+: dec ck_sub
+  bne @counted
+  dec ck_sec              ; 60k + 1 -> 60k: a second gone
+  lda ck_sec
+  beq @counted
+  cmp #6
+  bcs @counted
+  lda #SFX_TICK           ; each of the last 5
+  jsr sfx
+@counted:
+  ; the palette: 0, or 1 over the last 5 s (the bar's: 2 / 3)
+  ldy #0
+  lda ck_sec
+  cmp #6
+  bcs :+
+  iny
+: sty t3
+  ; the shake: the digits 1 dot right over the last 5 s while ck_sub > 50 (and frames are left)
+  lda #0
+  sta t4
+  cpy #0
+  beq :+
+  lda ck_l
+  ora ck_l+1
+  beq :+
+  lda ck_sub
+  cmp #51
+  bcc :+
+  inc t4
+: ldx #0
+  ; the top: 5 sprites from y - 5
+  ldy #0
+@top:
+  lda #CK_Y - 5 - 1
+  sta oam,x
+  tya
+  asl
+  ora #1
+  sta oam+1,x
+  lda t3
+  sta oam+2,x
+  tya
+  asl
+  asl
+  asl
+  adc #CK_X
+  sta oam+3,x
+  inx
+  inx
+  inx
+  inx
+  iny
+  cpy #5
+  bne @top
+  ; the left edge below it, twice (y + 11, y + 14: to the box's last line)
+  lda #CK_Y + 11 - 1
+  sta oam,x
+  lda #CK_Y + 14 - 1
+  sta oam+4,x
+  lda #5 * 2 + 1
+  sta oam+1,x
+  sta oam+5,x
+  lda t3
+  sta oam+2,x
+  sta oam+6,x
+  lda #CK_X
+  sta oam+3,x
+  sta oam+7,x
+  txa
+  clc
+  adc #8
+  tax
+  ; the digits: the tens (0 or 1) at x + 4, the ones at x + 20
+  lda ck_sec
+  ldy #0
+  cmp #10
+  bcc :+
+  sbc #10
+  iny
+: sta t5
+  lda #CK_X + 4
+  sta t8
+  tya
+  jsr @dig
+  lda #CK_X + 20
+  sta t8
+  lda t5
+  jsr @dig
+  ; the bar: fw = round(31 * ck_l / 600) = (31 * ck_l + 300) / 600
+  lda #<300
+  sta t6
+  lda #>300
+  sta t7
+  ldy #31
+: lda t6
+  clc
+  adc ck_l
+  sta t6
+  lda t7
+  adc ck_l+1
+  sta t7
+  dey
+  bne :-
+: lda t6                  ; / 600
+  sec
+  sbc #<600
+  sta t0
+  lda t7
+  sbc #>600
+  bcc :+
+  sta t7
+  lda t0
+  sta t6
+  iny
+  bne :-
+: sty t6                  ; fw
+  lda #CK_X + 3
+  sta t7                  ; where the next piece goes
+  cpy #8
+  bcc @short
+@full:                    ; 8-dot pieces, the last one moved back to end at x + 3 + fw
+  lda t6
+  cmp #8
+  bcc @fend
+  lda t7
+  jsr @bar8
+  lda t7
+  clc
+  adc #8
+  sta t7
+  lda t6
+  sec
+  sbc #8
+  sta t6
+  jmp @full
+@fend:
+  lda t6
+  beq @hide
+  clc
+  adc t7
+  sec
+  sbc #8
+  jsr @bar8
+  jmp @hide
+@short:
+  cpy #4
+  bcc @dots
+  lda #CK_X + 3           ; 4-7: two 4-dot pieces
+  ldy #7 * 2 + 1
+  jsr @bar
+  lda t6
+  clc
+  adc #CK_X + 3 - 4
+  ldy #7 * 2 + 1
+  jsr @bar
+  jmp @hide
+@dots:                    ; 1-3: single dots
+  lda t6
+  beq @hide
+  dec t6
+  lda t7
+  inc t7
+  ldy #8 * 2 + 1
+  jsr @bar
+  jmp @dots
+@hide:
+  lda #$FF                ; the rest of the clock's 16 sprites
+: cpx #16 * 4
+  bcs :+
+  sta oam,x
+  inx
+  inx
+  inx
+  inx
+  bne :-
+: lda ck_l                ; C: the last frame of the 10 s
+  ora ck_l+1
+  beq :+
+  clc
+  rts
+: sec
+  rts
+@bar8:
+  ldy #6 * 2 + 1
+@bar:                     ; A = x, Y = tile
+  sta oam+3,x
+  tya
+  sta oam+1,x
+  lda #CK_Y + 27 - 1
+  sta oam,x
+  lda t3
+  ora #2
+  sta oam+2,x
+  inx
+  inx
+  inx
+  inx
+  rts
+@dig:                     ; A = digit: its two halves (pairs 9 + 2d, 10 + 2d) at t8 (+ the shake)
+  asl
+  asl
+  clc
+  adc #9 * 2 + 1
+  sta oam+1,x
+  adc #2
+  sta oam+5,x
+  lda #CK_Y + 12 - 1
+  sta oam,x
+  sta oam+4,x
+  lda t3
+  sta oam+2,x
+  sta oam+6,x
+  lda t8
+  clc
+  adc t4
+  sta oam+3,x
+  adc #8
+  sta oam+7,x
+  txa
+  clc
+  adc #8
+  tax
+  rts
 to_first_stage:
   jsr mus_stop
   lda #MUS_START

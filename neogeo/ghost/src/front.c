@@ -8,12 +8,13 @@ u32 hi_score(void) { return sav_scores(S.gm)[0].s; }
 /* the attract from its title (game.js attractState), the title song on */
 void attract(void) {
   memset(&S, 0, sizeof S); S.mode = M_TITLE; S.t = 0; FS.hl = 255;
-  snd_stop(); snd_play(SONG_TITLE);
+  snd_stop(); if (!svc_quiet()) snd_play(SONG_TITLE);   /* (DEMO SOUND OFF: a silent attract, svc.c) */
 }
 void new_game(u8 gm) {
   memset(&S, 0, sizeof S);
-  S.gm = gm; S.mode = M_OPENING; S.t = 0; S.sp = 0; S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = EXT1;
-  S.seed = 0x1234567UL ^ vframe; S.cont = 2;   /* (the browser: 1 at first, 2 from the third play on; an arcade cabinet has its credits) */
+  S.gm = gm; S.mode = M_OPENING; S.t = 0; S.sp = 0; S.stage = 0; S.round = 1; S.score = 0; S.lives = dip_lv0; S.nextLife = EXT1;
+  S.seed = 0x1234567UL ^ vframe; S.cont = svc_cont(2);   /* (the browser: 1 at first, 2 from the third play on; an arcade cabinet has its credits. The DIP's
+     LIVES and CONTINUE: svc.c) */
   sav_add_play(gm);
   snd_stop(); snd_play(SONG_STORY);
 #ifdef STAGETEST
@@ -43,13 +44,18 @@ static void select_mode(void) {
 }
 void end_tutorial(u8 done) {
   if (done) sav_set_tut();
+  if (svc_coinop()) { attract(); return; }   /* (coin play: a credit's tutorial, then the title, as PETTANTAN!'s) */
   select_mode(); if (done) FS.sel = 1;
   snd_stop(); snd_play(SONG_TITLE);
 }
 /* title 660 frames, cast and the best 10 480 each; the best 10 turns NORMAL, ARCADE, EASY. START: the mode select */
 void step_attract(void) {
   s16 len = S.mode == M_TITLE ? 660 : 480;
-  if (pad_p & B_ST) { snd_sfx(SFX_COIN); select_mode(); return; }
+  if (pad_p & B_ST) {   /* (svc_gate took a credit, or kept START from coming here without one) */
+    u8 fx = svc_fixed_mode(); snd_sfx(SFX_COIN);
+    if (fx) { svc_skip = 1; new_game(fx == 1 ? GM_EASY : fx == 3 ? GM_ARCADE : GM_NORMAL); return; }   /* (GAME MODE fixed: no select) */
+    if (svc_demo_off() && !snd_playing()) snd_play(SONG_TITLE);   /* (DEMO SOUND OFF: the song starts at the select) */
+    select_mode(); return; }
   if (S.mode == M_TITLE && (pad_p & (B_LF | B_RT))) { sav_set_lang(!lang_ja); snd_sfx(SFX_MOVE); }   /* the language (as PETTANTAN!'s) */
   if (S.t > len) {
     S.mode = S.mode == M_TITLE ? M_CAST : S.mode == M_CAST ? M_SCORES : M_TITLE; S.t = 0;
@@ -74,7 +80,7 @@ void step_select(void) {
     return;
   }
   FS.clk++;
-  { s16 left = 1200 - (s16)FS.clk;
+  if (svc_sel_frames()) { s16 left = (s16)svc_sel_frames() - (s16)FS.clk;   /* (the DIP's SELECT TIME: 20 s, 10, 30 or none) */
     if (left > 0 && left <= 300 && !umod32_16(left, 60)) snd_sfx(SFX_TICK);
     if (left <= 0) { FS.go = 1; FS.forced = 1; snd_sfx(SFX_COIN); return; } }
   if (pad_p & (B_UP | B_LF)) FS.sel = (FS.sel + 3) & 3;
@@ -131,7 +137,8 @@ void step_continue(void) {
   if (pad_p & (B_LF | B_RT)) { S.cs ^= 1; snd_sfx(SFX_MOVE); }
   if (umod32_16(S.t, 60) == 1) snd_sfx(SFX_TICK);
   if (pad_p & (B_JUMP | B_ST)) {
-    if (!S.cs) { S.cont--; S.conts++; S.lives = 3; S.score = 0; S.nextLife = EXT1; snd_sfx(SFX_COIN); spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_START); return; }
+    if (!S.cs) { if (!svc_pay()) return;   /* (coin play: a credit; none, INSERT COIN, YES does nothing) */
+      if (S.cont < 9) S.cont--; S.conts++; S.lives = dip_lv0; S.score = 0; S.nextLife = EXT1; snd_sfx(SFX_COIN); spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_START); return; }
     game_over(); return;
   }
   if ((pad_p & B_LIGHT) || S.t > 600) game_over();

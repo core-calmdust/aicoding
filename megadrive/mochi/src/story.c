@@ -37,6 +37,29 @@ static void story_scene_load(u8 sc);
 static void story_scene_draw(u8 sc, u16 t);
 extern u8 st_disp_on;
 static Canvas bn;                 /* BAD END, over the king (plane A, rows 3..7) */
+/* the throne's choice has 10 s (こあ 2026-12-16「10秒の時限制に」), on the arcade's clock (js/modesel.js clock: TIME and
+   the seconds in a bevelled box in the top right, red and shaking over the last 5, the bar under them running down);
+   at 0 the one the cursor is on is taken (TEAR IT UP unless moved). Its own small canvas, in the cells and VRAM the
+   BAD END's takes in the next scene */
+#define EC_T (10 * 60)
+static Canvas ck; static u16 ck_key;
+static void st_clock(u16 f) {
+  u16 sec = udiv16(f + 59, 60), fw = f ? udiv16((u32)62 * f + EC_T, EC_T * 2) : 0; u8 last = sec <= 5, sh = last && f && umod32_16(f, 60) > 50;
+  u16 key = sec | (sh << 7) | (fw << 8);
+  const s16 bw = 37, bh = 30, x = 320 - bw - 4, y = 4, cx = x + bw / 2 + 1;
+  char b[3];
+  if (key == ck_key) return;
+  ck_key = key;
+  cv_rect(&ck, x - 1, y, bw + 2, bh, PC('1')); cv_rect(&ck, x, y - 1, bw, bh + 2, PC('1'));
+  cv_rect(&ck, x, y, bw, bh, PC_BLACK);
+  cv_rect(&ck, x, y, bw, 1, PC('3')); cv_rect(&ck, x, y, 1, bh, PC('3'));
+  cv_rect(&ck, x, y + bh - 1, bw, 1, PC('1')); cv_rect(&ck, x + bw - 1, y, 1, bh, PC('1'));
+  cv_text(&ck, "TIME", cx, y + 3, last ? PC('p') : PC('6'), 1, 1, 0);
+  b[0] = '0' + udiv16(sec, 10); b[1] = '0' + umod32_16(sec, 10); b[2] = 0;
+  cv_text(&ck, b, cx + sh, y + 12, last ? PC('p') : PC('m'), 1, 2, 1);
+  if (fw) cv_rect(&ck, x + 3, y + bh - 3, fw, 1, last ? PC('q') : PC('n'));
+  cv_flush(&ck);
+}
 void scr_story_enter(void) {
   story_scene_enter();
   SL.key = 0;
@@ -69,8 +92,9 @@ void scr_story_step(void) {
     if (a && S.t < full) { S.t = full; return; }
     if (S.t <= full) return;
     if (pad_p & (B_LF | B_RT | B_UP | B_DN)) { S.ec ^= 1; snd_sfx(SFX_MOVE); }
+    { u16 used = S.t - full; if (used < EC_T) { u16 left = EC_T - used; if (left <= 300 && umod32_16(left, 60) == 0) snd_sfx(SFX_TICK); } else a = 1; }
     if (a || (pad_p & B_ST)) {
-      snd_stop();
+      snd_stop(); cv_hide(&ck);
       if (S.ec == 0) { S.mode = M_ESERVE; S.t = 0; snd_play(MU_OVER); }
       else { S.mode = M_ETEAR; S.t = 0; S.shake = 20; snd_sfx(SFX_BONK); snd_sfx(SFX_KICK); }
     }
@@ -110,6 +134,9 @@ void scr_story_draw(void) {
       }
       typed[i] = (u8)want;
     }
+  }
+  if (S.mode == M_ENDING && t > full) {
+    st_clock(t - full < EC_T ? EC_T - (t - full) : 0);   /* the 10 s to choose */
   }
   if (S.mode == M_ENDING && t > full) {
     u8 key = S.ec | (((t >> 3) & 1) << 1);
@@ -168,6 +195,7 @@ static void story_scene_load(u8 sc) {
   st_vhalf = v; st_half = -1;
   if (sc == SC_TEAR) v += ST_MAXHALF * 4;
   st_vbn = v;
+  if (sc == SC_THRONE) { cv_init(&ck, VR_PLANEA, 34, 0, 6, 5, st_vbn, big_ram + 4950, 1); ck_key = 0xFFFF; }
   if (sc == SC_SERVE) cv_init(&bn, VR_PLANEA, 11, 3, 18, 5, st_vbn, big_ram + 4950, 1);
   for (r = 0; r < ST_ROWS; r++) {
     st_base_row(s, r);

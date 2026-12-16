@@ -50,6 +50,25 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   shared by every cell using it) and the slot is freed when the count drops to 0.
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
+- The colour pass ① (こあ 2026-12-16): where the browser's skyBands lays flat bands with a 3-row dither between them, the
+  backdrop goes through the bands' colours smoothly line by line (layers.js smoothSky: straight between the bands'
+  middles, each line rounded to 5 bits; lines a theme painted over, and the indoor themes, keep theirs). What lies on
+  the sky (layers.js reblendSky) is fitted to it: the faint pixels of a moon's halo are un-screened from the old band and
+  screened onto the new line, drawn with the colours their 8×8 cell already has or left clear, ordered-dithered; the
+  bands' dither leftovers and sky pixels of the old band's own colour are cleared. The scenery's mist uses the same
+  gradient.
+- The moon's halo (こあ 2026-12-17「月の周囲がモザイク状なのは治せますか？」; layers.js moonHalo, the moons of game.js):
+  BG3 has 3 colours a tile, and the palettizer's nearest-of-its-own-colours made the halo blocks and stripes. Now three
+  of BG3's six palettes are fixed for it: [h0 h1 h2] the outer halo, [h2 h3 D] the inner halo and the disc's edge cells,
+  [h3 D E] the cells the disc fills (h0-h3: k-means of the halo; D, E: the disc's two colours). Each 8×8 cell takes the
+  palette that suits it best, each pixel ordered-dithered (Bayer 4×4) between its two nearest (the clear backdrop is a
+  shade too). The moon is moved by up to 4 px so the disc sits on whole cells (the grave's 16 px higher with the thin
+  clouds right of x 140, so its disc stays above line 66 where the far strip, with its own parallax, takes the sky's
+  rows over; the far strip gets the halo cut again on its own grid, 2 lines down). Pixels that are not the halo (per
+  distance from the moon, far from the ring's median: bunting, clouds) are drawn on their nearest shade when it is
+  close, else the cell is left to the palettizer. The palettizer keeps a block on a fixed palette there, and the tile
+  merge (reduceTiles) weighs 2×2 means more than single pixels, so dithers of one shade merge first. OBJ VRAM is full,
+  so no sprites for it.
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
 - The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
   the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
@@ -289,8 +308,9 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), ARCADE mode,
-the cast and BEST 10 pages, the parade after the ending, tutorial, bonus stage, name entry, SRAM; sound done (§10). Then the colour pass (こあ 2026-12-16, after the game
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), the modes,
+the cast and BEST 10 pages, name entry and SRAM done (§17); the mode select as the browser's ticket booth (select.js;
+§17 has the plain one), EASY's THE END page, the parade after the ending, tutorial, bonus stage; sound done (§10); packed load-time data (§18). Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
@@ -452,11 +472,11 @@ moves follow stepGhosts / stepShots line by line (speeds in 8.8, y in 10.6); spa
 
 ## 16. The title, the opening and the ending (src/story.s, tools/extract-story.js, tools/story.js)
 
-Flow: reset → the title (game.js drawAttract, 660 frames, then again from its start; the cast and BEST 10 pages are not
-made) → START → the opening (OPENING: park, train, lumi; START after t 10 skips it, A while typing shows all the text,
+Flow: reset → the title (game.js drawAttract, 660 frames) → the cast → BEST 10 → the title … (§17) → START → the mode
+select (§17) → the opening (OPENING: park, train, lumi; START after t 10 skips it, A while typing shows all the text,
 A after it the next panel, else the panel ends at full + 220) → the game. GAME OVER's end → the title. After the 16th
 stage's STAGE CLEAR → the ending (ENDING: lights, party) → round + 1 from stage 1 (the browser's bonus parade is not
-made). Test builds: `STAGE_TEST` skips the title as before; `STORY_TEST=n` starts at scene n (0 title, 1-3 the opening,
+made; EASY: the name entry instead, §17). Test builds: `STAGE_TEST` skips the title as before; `STORY_TEST=n` starts at scene n (0 title, 1-3 the opening,
 4 the ending).
 
 Capture: `node tools/extract-story.js` (≈1.5 min) records each scene in the browser (tools/scenecap.js: groups of BG
@@ -479,5 +499,103 @@ A scene is loaded in a forced blank with its own VRAM and CGRAM (one black frame
   priority 2: before the wheel, behind the mid; lit in the ending as (k + frame >> 5) % 3 = 0).
 - The beam: the flashlight's window and per-line colour (beam.s through StoryBeam), shapes by (aim in 0.02 rad, length,
   half angle, lamp y), the part of each line at least 0.3 of its brightest.
-- The title shows HI-SCORE (hi_score, 6 digits at least) in place of the browser's NORMAL / ARCADE pair (no ARCADE mode).
+- The title shows HI-SCORE (NORMAL's best, 6 digits at least) in place of the browser's NORMAL / ARCADE pair.
 ROM ≈ 360 KB (the wheel ≈ 87 KB, the sprites' pieces ≈ 62 KB, the frames' records ≈ 100 KB).
+
+## 17. The modes, the menus and the kept scores (src/mode.s, src/menu.s, tools/menu.js)
+
+Modes (game.js): gm 0 NORMAL, 1 EASY, 2 ARCADE in bank $7F at $E700 (`DIF`, kept through the title). `DifInit`
+(StageLoad, after the header) works out per stage: spd() (EASY 0.8, else 1 + 0.2 (round − 1) up to 2, ARCADE × 1.15),
+capMul() (EASY 0.7, else 1 + 0.15 (round − 1)), the battery's drain (0.3 × (EASY 0.7, else 1 + 0.1 (round − 1))),
+roundScale on the cart's speeds (1, 1.1, 1.2 from round 3; EASY: cruise 1.45), the ghosts' speeds × spd() (`SV`), the
+capture times × capMul() (`KCAP`), and EASY's halved needs (`EZ`: cogs, embers, hands, MR. MIDNIGHT's balls, THE
+MANOR's furniture; boss hits × 1.2 / 1.4, the windows' light 1.375 a frame) and `d_hard` (the bosses' extra throws,
+popcorn, strikes, cogs and wardrobes only off EASY, and MR. MIDNIGHT's longer open hat on EASY). Boss HP: EASY its own,
+ARCADE × 1.2 (`BossHpL`). ARCADE: a peekaboo every 420 frames (210 in), not with the boss about, 400 px or more before
+the goal; the pools read the ARCADE kinds (GK_ORDER's second half: the peekaboo added). EASY: one round, then the name
+entry. Test builds: `GM_TEST=n`, `ROUND_TEST=n`.
+
+The menus (game.js drawAttract cast, scores / drawEntry, BBSel.entryClock): mode 1, BG1 a 4bpp canvas in
+WRAM ($7F0000, 28 rows × 1024; the game's layer tables at other times) under palette 2 (3: the clock, 4: BEST 10's blinking row), BG3 the night's dots (a dot's twinkle class is its BG3 palette, the palettes
+remade every 16 frames), sprites (tools/sprites.js menu1 / menu2: Stella, the faces, the shadows, '?'). The static
+pages are drawn by tools/menu.js (the same font and shadow as D.text) and stored as their non-blank cells (deduped
+tiles), sent to the canvas by DMA (a page is up in about 6 frames). What comes later (the cast's rows, its foot) is
+kept off by the map (tile 0 blank). BEST 10's rows, the entry's letters, score and
+clock are drawn by the ROM (the HUD's shifted font rows). Layout on 256 × 224: the browser's x − 32, y − 8; the cast's
+lines start at 68 and two are shortened, the points end at the screen's edge, Stella's light is Y; the entry's clock at
+(215, 4).
+
+### 17b. The mode select: the park's ticket booth (src/select.s, tools/extract-select.js, tools/select.js)
+
+The browser's select.js (the booth at night: the bulb sign, the tickets on the counter, Stella hopping from ticket to
+ticket, the peep-show playing each mode's ride, the conductor punching the ticket) captured from the browser and played
+back. The layout is made again for 256 × 224 by changing select.js's constants on the way in (extract-select.js XF):
+the booth 170 wide with tickets 140 wide (stub 18, 40 px apart), the peep-show 70 wide (its ride 4 px to the left),
+no TUTORIAL row (3 tickets), the best and the continues on one line under the booth, the clock small at (226, 172).
+- BG2: the whole picture less the moving things as one map; tracks of map runs: the bulbs (24 phases of 4 frames: a
+  step a frame when the VRAM queue is free), the hint (gone once chosen), the curtains (19 whole states: a new choice
+  can come mid-swish), the plate (the mode's name). The frame and the curtains have the priority bit (inside the
+  window only the curtains' cells): the ride's sprites (priority 2) go behind them.
+- BG1 (64 × 32, the right half empty): the tickets off always there; the chosen one's look (on, then punched at go 7,
+  torn at go 17) in two slots of tiles (on / torn, punched), its tiles and map sent in the frame of the change (the
+  NMI ends by line 255). Each ticket's band of lines has its own scroll by HDMA (channel 1 on BG1HOFS/VOFS): the
+  entry's slide (t 4 + 5i … 20 + 5i), the pop (back easing over 14 frames), the others leaving (go 2-22) and the
+  torn one's flight (go 24-44, its band moved up with it). BG1 is hidden in window 2 (the peep-show's x 180-249):
+  the tickets pass under the peep-show.
+- Sprites: every picture's 8 × 8 pieces stay in VRAM (500 of 512 tiles): Stella (standing, jumping while the cursor
+  slides, cheering on the go), the ride's loop (480 frames a mode, the old mode's until the curtains shut), the
+  conductor with PUNCH! and the falling stub (53 frames a mode), the shine (modesel.js shine, 110 frames, drawn as
+  pictures per frame; left out from x 174), the best's digits (SRAM board, 6-8 digits) and the continues (EASY 2,
+  else contStock), the clock (20 s, ticks over the last 5, at 0 the cursor's mode is taken).
+- The beam: the game's flashlight from the ride's records (StoryBeam with st_sel: SL_BEAM / SL_BMX), colour math in
+  window 1 AND window 2.
+- Entry: a 15-frame fade in with the tickets sliding in (the browser's sign, booth and peep-show slides are one layer
+  here); the go's dark is the brightness (go 30-50). A / START after go 10 skips the rest, as the browser.
+Test: press START on the title; `GM_TEST` / SRAM's last mode set the starting row.
+
+Flow: title → cast (480 frames) → BEST 10 (480, the boards in turn: ARCADE, EASY, NORMAL) → title …; START anywhere →
+the select (A / START after 6 frames, B back to the title) → the opening → the game. GAME OVER's end (EASY: the ending's)
+→ `AfterGame`: a score over the board's 10th → the name entry (↑→ / ↓← the letter of ABC…Z.-♥★, A next, B back,
+START done, 20 s with ticks over the last 5) → BEST 10 with the new row blinking → the title. Test build:
+`ENTRY_TEST` (the entry after a game of 123450).
+
+SRAM (8 KB, battery; $700000): 'GHST', version 1, plays (16 bit), the last mode, the last name, then 3 boards (gm) ×
+10 × (name 3, 0, BCD score 4) from 14, a sum at 254 (bad → the browser's ten made-up scores). A game start counts a play,
+keeps the mode for the select and sets the continues (EASY 2, else 1 + plays / 3 up to 2: contStock after the play is
+counted) and hi_score (the mode's best).
+
+
+## 18. Packed data (src/lz.s, tools/lz.js)
+
+Data a screen loads once, in a forced blank at its start, is kept packed with our own LZ (こあ 2026-12-17: the ROM
+stays 4 MB; where room still runs short, cut animation frames). Packed: the story scenes' BG3 tiles and map, BG1/BG2
+tiles, BG2's and BG1's maps (§16; the title's HI-SCORE row is kept from the unpacked map in st_r16), the ticket booth's
+SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 KB saved (data 122 → 119 of 124 banks).
+- Format: u16 the unpacked length (≤ 24 KB), then groups of a flag byte (bit 0 first: 0 a literal, 1 a match) and its
+  8 items. Match: b0 = n << 4 | hi, n = 1..15 → length n + 2, distance ((hi << 8) | b1) + 1 (≤ 4096); n = 0 → hi
+  0..14: length hi + 3, hi 15: a byte e, length e + 18 (≤ 273); then distance − 1 as a word. Optimal parse; the packer
+  checks the round trip.
+- LzUnpack (p0 → $7F8000-$7FDFFF, Y = length; matches by MVN), LzVram (DmaVram's arguments, packed source). The buffer
+  overlaps the game's layer tables, the boss paths and the card's sprite copy, so only screens outside the game use it
+  (not the tally, CONTINUE? or GAME OVER, which run inside a game).
+- Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
+  steps): those are read piecemeal each frame.
+
+## 19. EASY's THE END (story scene 6, SF_FIN)
+
+After the ending, an EASY game shows game.js drawTheEnd before the name entry (tally.s → StoryTheEnd, music
+'ending'). It is a story scene like §16, captured by tools/extract-story.js (`theend`, t 0-180; the browser's flicker
+and the sweep are switched off in the capture and redone here), converted by tools/story.js:
+- The sign: BG2 front; its bulbs are drawn in 6 colour classes, each its own CGRAM entry, and every 4 frames the
+  chase's phase ((t >> 2) mod 3) writes them again (ST_END_BULB, one CgPush). The sweep (a letter hot each 3 frames
+  from t 51, 17 steps) swaps that letter's cells between its plain and hot pictures (ST_END_SW, VqPush runs).
+- The ticket (ADMIT ONE / THANKS FOR RIDING! / SCORE): BG2 rows 28-31, shown on lines 186-217 by an HDMA of BG2HOFS
+  that slides it in over t 60-76 (ST_END_TKX, K.back); the score's digits are written into the map at load.
+- The fireworks: 5 bursts on sprites, cycling as the browser's (place +113 / +41, colour +1 mod 5); each look is a
+  quarter picture mirrored four ways (radius quantized: 22 looks, 38 pieces of 16 × 16), uploaded ≤ 2 bursts a frame
+  into slots 108+; the rocket is one 8 × 8 tile; the palette per burst is OBJ palette 3 + b.
+- From t 149 the movie loops t 149-180; the page ends with A / START after t 150, or by itself at t 900.
+- Converter note: the front runs' tiles are made before dynFirst is fixed (all scenes), so lamp glows and other
+  BG2 runs never overlap the wheel's slots.
+- Test: `DEFS="-D STORY_TEST=6" sh build.sh` (THE END, then the game). The score is 0 there; poke 7E0E12-14 (BCD) to
+  see digits.

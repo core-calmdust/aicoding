@@ -46,6 +46,71 @@ function splitSky(sky) {
   }
   return { grad, rest };
 }
+// smoothSky (the colour pass, こあ 2026-12-16): the browser's skyBands lays n flat bands over h rows with a 3-row dither
+// between each two; here the backdrop goes through the bands' colours smoothly line by line instead (straight between
+// the bands' middles, flat above the first and below the last). A line is only changed where it still shows a band
+// colour (or the dither of two): a line the theme painted over (a wall, storm clouds) keeps its colour. Each line is rounded to
+// the nearest 5-bit colour (dithering the lines between two steps showed as fine stripes).
+function skyBandsOf(th) {
+  const src = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/ghost/game.js'), 'utf8');
+  const m = src.match(new RegExp('\\b' + th + ": \\{ sky: \\[([^\\]]*)\\]")); if (!m) return null;
+  let h = 240, n = m[1].split(',').length;
+  const o = src.match(new RegExp("if \\(th === '" + th + "'\\) \\{[^\\n]*\\n\\s*skyBands\\(sg, (\\d+), \\[([^\\]]*)\\]"));
+  if (o) { h = +o[1]; n = o[2].split(',').length; }
+  return { h, n };
+}
+function smoothSky(grad, th) {
+  if (['halls', 'attic', 'clock', 'tunnel', 'circus'].includes(th)) return grad;   // (indoor: the bands are painted over by a wall)
+  const B = skyBandsOf(th); if (!B) return grad;
+  const { h, n } = B, bh = h / n, out = grad.slice();
+  const top = (i) => Math.floor(i * bh), mode = (a, b) => { const m = new Map(); for (let y = a; y < b; y++) m.set(grad[y], (m.get(grad[y]) || 0) + 1); return [...m.entries()].sort((p, q) => q[1] - p[1])[0][0]; };
+  const stop = []; for (let i = 0; i < n; i++) stop.push(mode(top(i) + 1, Math.min(h, top(i + 1)) - 3));
+  const mid = (i) => (top(i) + Math.min(h, top(i + 1))) / 2;
+  const avg = (a, b) => { const A = C.rgbOf(a), Bq = C.rgbOf(b); return C.c15((A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2, (A[2] + Bq[2]) / 2); };
+  for (let y = 0; y < h && y < grad.length; y++) {
+    let i = 0; while (i + 1 < n && y >= top(i + 1)) i++;
+    const ok = grad[y] === stop[i] || (i + 1 < n && (grad[y] === stop[i + 1] || grad[y] === avg(stop[i], stop[i + 1])));
+    let a = i, t = 0; if (y < mid(i)) { a = i - 1; } if (a < 0) { a = 0; t = 0; } else if (a + 1 >= n) { a = n - 1; t = 0; } else t = (y - mid(a)) / (mid(a + 1) - mid(a));
+    const P = C.rgbOf(stop[a]), Q = C.rgbOf(stop[Math.min(n - 1, a + 1)]), v = [0, 1, 2].map(k => (P[k] + (Q[k] - P[k]) * t) * 31 / 255);
+    if (!ok) continue;
+    const q = v.map(x => Math.max(0, Math.min(31, Math.round(x))));
+    out[y] = q[0] | (q[1] << 5) | (q[2] << 10);
+  }
+  out.stops = stop;
+  return out;
+}
+// reblendSky: what is left on the sky's lines (the moons' halos are 'screen'ed onto the band, stars and clouds laid on
+// it) was made against the flat band. Over the smooth gradient, a faint pixel (a halo's) is taken back to what was
+// screened on (1 − (1 − p) / (1 − band)) and screened onto the line's new colour; to keep BG3's few colours, it is
+// then drawn with the colours its 8×8 cell already has, or left clear (the gradient itself), ordered-dithered between
+// the two nearest. Bright pixels (the discs, stars) stay; leftovers of the bands' dither on smoothed lines are cleared.
+function reblendSky(rest, oldG, newG, stops) {
+  const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const at = (x, y) => { const o = (y * rest.w + x) * 4; return rest.data[o + 3] < 128 ? null : [rest.data[o], rest.data[o + 1], rest.data[o + 2]]; };
+  const src = Buffer.from(rest.data);
+  for (let cy = 0; cy < rest.h; cy += 8) for (let cx = 0; cx < rest.w; cx += 8) {
+    let any = false; for (let y = cy; y < cy + 8; y++) if (oldG[y] !== newG[y]) any = true; if (!any) continue;
+    const cell = new Map(); for (let y = cy; y < cy + 8; y++) for (let x = cx; x < cx + 8; x++) { const o = (y * rest.w + x) * 4; if (src[o + 3] >= 128) cell.set(C.c15(src[o], src[o + 1], src[o + 2]), [src[o], src[o + 1], src[o + 2]]); }
+    for (let y = cy; y < cy + 8; y++) {
+      if (oldG[y] === newG[y]) continue;
+      const A = C.rgbOf(oldG[y]), N = C.rgbOf(newG[y]);
+      for (let x = cx; x < cx + 8; x++) {
+        const o = (y * rest.w + x) * 4; if (src[o + 3] < 128) continue;
+        const c15 = C.c15(src[o], src[o + 1], src[o + 2]);
+        if (stops.includes(c15)) { rest.data[o + 3] = 0; continue; }
+        const gl = [0, 1, 2].map(k => { const p = src[o + k] / 255, a = A[k] / 255; return a >= 1 ? p : Math.max(0, 1 - (1 - p) / (1 - a)); });
+        if (Math.max(...gl) > 0.45) continue;
+        const T = gl.map((g, k) => 255 * (1 - (1 - g) * (1 - N[k] / 255)));
+        const cand = [[null, N], ...[...cell.values()].map(v => [v, v])].map(([v, q]) => [v, q, (q[0] - T[0]) ** 2 + (q[1] - T[1]) ** 2 + (q[2] - T[2]) ** 2]).sort((a, b) => a[2] - b[2]);
+        let pick = cand[0];
+        if (cand[1]) { const a = cand[0][1], b = cand[1][1], d = [0, 1, 2].map(k => b[k] - a[k]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+          const t = L2 ? Math.max(0, Math.min(1, ((T[0] - a[0]) * d[0] + (T[1] - a[1]) * d[1] + (T[2] - a[2]) * d[2]) / L2)) : 0;
+          if (t * 16 > BY[(y & 3) * 4 + (x & 3)] + 0.5) pick = cand[1]; }
+        if (pick[0] == null) rest.data[o + 3] = 0; else { rest.data[o] = pick[0][0]; rest.data[o + 1] = pick[0][1]; rest.data[o + 2] = pick[0][2]; rest.data[o + 3] = 255; }
+      }
+    }
+  }
+}
 // reduceTiles: when a layer's tiles do not fit its VRAM slots, the most alike tiles are merged (a cell drawn with the
 // nearest other tile, flipped if that is nearer) until fits(cols) is true; the unused tiles are then dropped.
 // Lossy, so it is only used where the budget demands it (BG3's 2bpp clouds and stars). Returns the merges made, or −1
@@ -55,9 +120,12 @@ function reduceTiles(lay, fits, bpp, maxE) {
   const T = lay.tiles.tiles.map(dec), N = T.length;
   const rgb = (i, v) => v ? C.rgbOf(lay.pals[lay.tpal[i] || 0][v - 1]) : null;
   const px = T.map((t, i) => t.map(v => rgb(i, v)));
-  const cost = (a, b, f) => { let e = 0; const B = px[b]; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+  // (the cost: per pixel a quarter, and per 2×2 the mean in full: two dithers of the same shade merge cheaply, as they
+  // look alike from a step back, the moon's halo above all)
+  const cost = (a, b, f) => { let e = 0; const B = px[b], S = new Float64Array(48); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
       const p = px[a][y * 8 + x], q = B[(f & 2 ? 7 - y : y) * 8 + (f & 1 ? 7 - x : x)];
-      if (!p !== !q) e += 200000; else if (p) e += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; } return e; };
+      if (!p !== !q) e += 200000; else if (p) { e += ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2) / 4; const k = ((y >> 1) * 4 + (x >> 1)) * 3; for (let i = 0; i < 3; i++) S[k + i] += p[i] - q[i]; } }
+    for (let k = 0; k < 48; k++) e += S[k] ** 2 / 4; return e; };
   const alive = new Array(N).fill(true), to = new Array(N).fill(null);
   const used = new Set(); for (const c of lay.cols) for (const e of c) used.add(e[1]);
   for (let i = 0; i < N; i++) if (!used.has(i)) alive[i] = false;
@@ -81,4 +149,102 @@ function reduceTiles(lay, fits, bpp, maxE) {
   lay.tiles = ts; lay.tpal = tpal;
   return merges;
 }
-module.exports = { readImg, pix, cutLayer, splitSky, reduceTiles, ART };
+// moonHalo (こあ 2026-12-17「月の周囲がモザイク状なのは治せますか？」): BG3 has 3 colours a tile, and the palettizer took
+// the nearest of each tile's own few, so the halo came out in blocks and stray patterns. The halo (game.js moon(): three
+// 'screen' glows out to r + 34) is drawn here on fixed steps instead: five shades of it (k-means of the halo as it lies on
+// the gradient) in three palettes that overlap ([h1 h2 h3] [h3 h4 h5] [h5 D E], the last with the disc's colours), each
+// 8×8 cell on the palette that suits it best, each pixel ordered-dithered between its two nearest (the clear backdrop
+// counts as a shade: the gradient line). → the fixed palettes for cutLayer (BG3 keeps 3 of its 6 for the far strip).
+const MOONS = { midway: [258, 46, 15], carousel: [60, 58, 13], lake: [226, 44, 14], grave: [232, 58, 19, { up: 16, x0: 140 }], belfry: [250, 52, 16], manor: [236, 50, 15] };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function moonHalo(rest, grad, th, rows, yoff = 0) {
+  const m = MOONS[th]; if (!m) return null;
+  const [ox, oy, mr, mo] = m, R = mr + 34, H = Math.min(rows, rest.h);
+  // the moon moved (≤4 px) so the disc sits on whole cells: then the cells that hold the disc hold little halo
+  // (mo.up: a moon low enough to reach line 66, where the far strip takes over the sky (with its own parallax), goes up
+  // with everything right of mo.x0 (the grave's thin clouds across it), so the disc is never shown twice)
+  const mx = Math.round(ox / 8) * 8, my = Math.round(oy / 8) * 8 - ((mo && mo.up) || 0), dx = mx - ox, dy = my - oy;
+  if (dx || dy) {
+    const src = Uint8ClampedArray.from(rest.data), cl = mo && mo.x0 != null ? (x, y) => x >= mo.x0 && y >= 0 : (x, y) => (x - ox) ** 2 + (y - oy) ** 2 <= (R + 2) ** 2;
+    const rect = mo && mo.x0 != null, ya = rect ? 0 : Math.max(0, oy - R - 8), yb = rect ? H : Math.min(H, oy + R + 8), xa = rect ? mo.x0 : Math.max(0, ox - R - 8), xb = rect ? rest.w : Math.min(rest.w, ox + R + 8);
+    for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+      const o = (y * rest.w + x) * 4, sx = x - dx, sy = y - dy;
+      if (cl(sx, sy) && sx >= 0 && sy >= 0 && sx < rest.w && sy < H) { const so = (sy * rest.w + sx) * 4; for (let i = 0; i < 4; i++) rest.data[o + i] = src[so + i]; }
+      else if (cl(x, y)) rest.data[o + 3] = 0;
+    }
+  }
+  const at = (x, y) => { const o = (y * rest.w + x) * 4; return rest.data[o + 3] >= 128 ? C.c15(rest.data[o], rest.data[o + 1], rest.data[o + 2]) : grad[y]; };
+  const inHalo = (x, y) => (x - mx) ** 2 + (y - my) ** 2 <= R * R, inDisc = (x, y) => (x - mx + 0.5) ** 2 + (y - my + 0.5) ** 2 <= (mr + 0.5) ** 2,
+    inRim = (x, y) => (x - mx + 0.5) ** 2 + (y - my + 0.5) ** 2 <= (mr + 2) ** 2;   // (the disc's soft edge: kept out of the halo's shades)
+  // what is not the halo (bunting, clouds, cloud streaks, stars): the halo is round, so per distance from the moon its
+  // light over the gradient is the median of that ring; a pixel far from it is the theme's own. A cell with several such
+  // pixels is left as it is (to the palettizer), one with a stray star or two is drawn as halo.
+  const rr = (x, y) => Math.round(Math.sqrt((x - mx) ** 2 + (y - my) ** 2));
+  const ring = Array.from({ length: R + 2 }, () => [[], [], []]);
+  for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
+    if (!inHalo(x, y)) continue; const c = C.rgbOf(at(x, y)), g = C.rgbOf(grad[y]), d = rr(x, y); for (let i = 0; i < 3; i++) ring[d][i].push(c[i] - g[i]); }
+  const med = ring.map(r => r.map(v => { v.sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }));
+  const decor = (x, y) => { if (inRim(x, y)) return false; const c = C.rgbOf(at(x, y)), g = C.rgbOf(grad[y]), m = med[rr(x, y)]; let e = 0; for (let i = 0; i < 3; i++) e += Math.abs(c[i] - g[i] - m[i]); return e > 60; };
+  // the halo's shades (the disc's own two colours apart)
+  const hh = new Map(); let dc = new Map();
+  for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
+    if (!inHalo(x, y)) continue; const c = at(x, y);
+    if (inDisc(x, y)) { dc.set(c, (dc.get(c) || 0) + 1); continue; }
+    if (inRim(x, y) || decor(x, y)) continue;
+    if (c === grad[y]) continue; hh.set(c, (hh.get(c) || 0) + 1);
+  }
+  const lum = (c) => { const [r, g, b] = C.rgbOf(c); return r * 0.3 + g * 0.59 + b * 0.11; };
+  const h = C.kmeans(hh, 4).sort((a, b) => lum(a) - lum(b));
+  while (h.length < 4) h.push(h[h.length - 1]);
+  const discAll = [...dc.entries()].sort((a, b) => b[1] - a[1]);
+  const disc = discAll.slice(0, 2).map(e => e[0]);
+  // the disc's cells: their halo (what lies just round the disc) gets a shade of its own, the mean of it
+  const hd = new Map(), dcell = (x, y) => { for (let yy = y & ~7; yy < (y & ~7) + 8; yy++) for (let xx = x & ~7; xx < (x & ~7) + 8; xx++) if (inDisc(xx, yy)) return true; return false; };
+  for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
+    if (!inHalo(x, y) || inRim(x, y)) continue; const c = at(x, y); if (c === grad[y] || !dcell(x, y)) continue; hd.set(c, (hd.get(c) || 0) + 1); }
+  const X = h[3];
+  // [h0 h1 h2] the outer halo, [h2 h3 D] the inner halo and the disc's edge cells, [X D E] the cells the disc fills
+  const PALS = [[h[0], h[1], h[2]], [h[2], h[3], disc[0]], [X, ...disc]];
+  const lin = (c) => C.rgbOf(c);
+  // per cell its palette, per pixel the dither between its two nearest (null = clear)
+  // (yoff: the cells' rows start at yoff + 8k: the far strip takes the sky's lower rows on a grid 2 lines down, pack.js)
+  const rowsAt = []; if (yoff) rowsAt.push([0, yoff]); for (let y = yoff; y < H; y += 8) rowsAt.push([y, Math.min(H, y + 8)]);
+  for (const [y0, y1] of rowsAt) for (let cx = 0; cx * 8 < rest.w; cx++) {
+    let any = false; for (let y = y0; y < y1; y++) for (let x = cx * 8; x < cx * 8 + 8; x++) if (inHalo(x, y)) any = true;
+    if (!any) continue;
+    let nd = 0, dsk = false; for (let y = y0; y < y1; y++) for (let x = cx * 8; x < cx * 8 + 8; x++) { if (inHalo(x, y) && decor(x, y)) nd++; if (inDisc(x, y)) dsk = true; }
+    // (a cell with the theme's own pixels in it (cloud streaks, cloud edges) is drawn on the halo's shades too, those
+    // pixels on their nearest shade undithered, when the shades can show them; else (the bunting) it is left alone)
+    if (nd && !dsk) { let ok = true; for (let y = y0; y < y1 && ok; y++) for (let x = cx * 8; x < cx * 8 + 8; x++) if (inHalo(x, y) && decor(x, y)) {
+      const t = C.rgbOf(at(x, y)); let e = Infinity; for (const c of [grad[y], ...PALS[0], ...PALS[1].slice(0, 2)]) { const v = C.rgbOf(c); e = Math.min(e, Math.abs(v[0] - t[0]) + Math.abs(v[1] - t[1]) + Math.abs(v[2] - t[2])); }
+      if (e > 60) { ok = false; break; } }
+      if (!ok) continue; }
+    const px = []; let hasDisc = false;
+    for (let y = y0; y < y1; y++) for (let x = cx * 8; x < cx * 8 + 8; x++) { if (!inHalo(x, y)) { px.push(null); continue; } const d = inRim(x, y); if (inDisc(x, y)) hasDisc = true; px.push({ x, y, c: at(x, y), d, rim: d && !inDisc(x, y), dec: !d && decor(x, y) }); }
+    // a cell that also holds pixels outside the halo (stars): those stay as they were only if the palette has them
+    // (in the disc's cells, which the disc almost fills, the halo dithers between its own shade and the disc's darker colour)
+    const cand = (p, y) => (p === 2 ? [PALS[2][0], PALS[2][2]].map(c => ({ c })) : [{ c: grad[y], clear: true }].concat((p === 1 ? PALS[1].slice(0, 2) : PALS[0]).map(c => ({ c }))));
+    const pick = (q, cs) => { const t = lin(q.c); let a = null, b = null, da = Infinity, db = Infinity;
+      for (const k of cs) { const v = lin(k.c), d = (v[0] - t[0]) ** 2 + (v[1] - t[1]) ** 2 + (v[2] - t[2]) ** 2; if (d < da) { b = a; db = da; a = k; da = d; } else if (d < db) { b = k; db = d; } }
+      if (!b || da === 0 || q.dec) return a;
+      const va = lin(a.c), vb = lin(b.c), ab = [vb[0] - va[0], vb[1] - va[1], vb[2] - va[2]], L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+      const u = L2 ? Math.max(0, Math.min(1, ((t[0] - va[0]) * ab[0] + (t[1] - va[1]) * ab[1] + (t[2] - va[2]) * ab[2]) / L2)) : 0;
+      return u * 16 > BAYER[(q.y & 3) * 4 + (q.x & 3)] + 0.5 ? b : a; };
+    const discCol = (q, p) => { const cs = (q.rim ? [grad[q.y]] : []).concat(PALS[p]), n = C.nearest(q.c, cs)[0]; return q.rim && n === 0 ? null : cs[n]; };   // (the disc never clear, its rim may be)
+    let best = -1, be = Infinity;
+    for (let p = 0; p < 3; p++) {
+      if (hasDisc ? p === 0 : p === 2) continue;
+      let e = 0; for (const q of px) if (q) { const k = q.d ? { c: discCol(q, p) || grad[q.y] } : pick(q, cand(p, q.y)); const v = lin(k.c), t = lin(q.c); e += (v[0] - t[0]) ** 2 + (v[1] - t[1]) ** 2 + (v[2] - t[2]) ** 2; }
+      if (e < be) { be = e; best = p; }
+    }
+    for (const q of px) if (q) {
+      const o = (q.y * rest.w + q.x) * 4;
+      let c;
+      if (q.d) { c = discCol(q, best); if (c === null) { rest.data[o + 3] = 0; continue; } }
+      else { const k = pick(q, cand(best, q.y)); if (k.clear) { rest.data[o + 3] = 0; continue; } c = k.c; }
+      const [r, g, b] = C.rgbOf(c); rest.data[o] = Math.round(r); rest.data[o + 1] = Math.round(g); rest.data[o + 2] = Math.round(b); rest.data[o + 3] = 255;
+    }
+  }
+  return PALS;
+}
+module.exports = { readImg, pix, cutLayer, splitSky, smoothSky, reblendSky, reduceTiles, moonHalo, ART };

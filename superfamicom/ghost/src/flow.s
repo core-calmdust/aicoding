@@ -40,11 +40,17 @@ GameStart:
   sta stage
 .endif
   lda #1
+.ifdef ROUND_TEST
+  lda #ROUND_TEST           ; (a test build: start in this round)
+.endif
   sta round
+.ifdef GM_TEST
+  lda #GM_TEST              ; (a test build: this mode)
+  sta f:gm
+.endif
   lda #3
   sta lives
-  lda #1
-  sta cont
+  jsl MnGameStart            ; (menu.s: the continues, the mode's best, the play counted)
   lda #0
   sta f:sc_on
   sta f:sc_rd
@@ -172,7 +178,7 @@ GameStart:
 .ifdef STAGE_TEST
   jml GameStart
 .else
-  jml StoryTitle
+  jml AfterGame              ; (menu.s: the name entry, BEST 10, the title)
 .endif
 : lda next_st
   bne :+

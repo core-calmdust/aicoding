@@ -94,8 +94,8 @@ function hudPics() {
 // the texts of the screens that the NEOGEO writes (tools/ngscr.js dyn): their tags
 const SCR_TAGS = ['round', 'no', 'name', 'time', 'par', 'credit', 'score'];
 for (const k of ['lbl', 'cnt', 'val']) for (let i = 0; i < 8; i++) SCR_TAGS.push(k + i);
-SCR_TAGS.push('hiline', 'hsr', 'hsn', 'hss', 'best', 'mround', 'escore', 'eltr');   // the front screens: the title's best scores, the BEST 10's rows
-const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!', 'BRAVO!', "TIME'S UP!", 'CLEAR SKIES!', 'THE MANOR FALLS!', 'CUCKOO!', 'LIGHT IT!', '← SLOW   FAST →'];
+SCR_TAGS.push('hiline', 'hsr', 'hsn', 'hss', 'best', 'mround', 'escore', 'eltr', 'start', 'coin');   // the front screens: the title's best scores, the BEST 10's rows
+const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED UP!', 'OK!', 'TRY AGAIN!', 'OUT OF POWER!', 'MR. MIDNIGHT!', 'KING CUCKOO!', 'THUNDERHEAD!', 'THE MANOR AWAKES!', 'BRAVO!', "TIME'S UP!", 'CLEAR SKIES!', 'THE MANOR FALLS!', 'CUCKOO!', 'LIGHT IT!', '← SLOW   FAST →', 'PAUSE'];   // (PAUSE: START in free play, src/game.c)
 
 // a layer that may move: one picture per phase (and 8 of what the hardware steps through over it). Each column keeps
 // the rows drawn in any phase; the rows where some phase differs from the first are its band, kept for every phase.
@@ -179,7 +179,11 @@ function layA(g, name, L) {
     const W = [['NORMAL', 'x.0'], ['ARCADE', 'x.0'], ['BEST', 'm.1'], ['ROUND', 'x.0'], ['SCORE', 'm.0'], ['SCORE', 'F']], AL = 'ABCDEFGHIJKLMNOPQRSTUVWYZ♥★';   // (X . - are in the pairs)
     for (const st of ['m.0', 'E.0', 'n.0', '6.0', '7.0']) for (const ch of AL) W.push([ch, st]);
     for (const st of ['m.0:2', '7.0:2']) for (const ch of AL + 'X.-') W.push([ch, st]);   // (the name entry's big letters)
-    const list = SD.textList(W, ['x.0', 'm.0', 'E.0', 'n.0', '6.0', '7.0', 'm.1', 'F']); SD.addTexts(list, await require('./ngscr.js').bake(p, list.map(it => [it.s, it.c, it.sh || '', it.ex, it.sc])), 'front'); }
+    // the title's coins (src/svc.c, as BITBOX's core.js startTxt / coinTxt / rankTxt): PUSH START or INSERT COIN, FREE PLAY or
+    // CREDIT nn, and the rank over them when the DIFFICULTY is not LEVEL-4
+    W.push(['PUSH START', 'm.0'], ['INSERT COIN', 'm.0'], ['FREE PLAY', '9'], ['CREDIT', '9']);
+    ['EASIEST', 'EASIER', 'EASY', 'NORMAL', 'HARD', 'HARDER', 'VERY HARD', 'HARDEST'].forEach((n, d) => { if (d !== 3) W.push(['RANK ' + (d + 1) + ' ' + n, '9']); });
+    const list = SD.textList(W, ['x.0', 'm.0', 'E.0', 'n.0', '6.0', '7.0', 'm.1', 'F', '9']); SD.addTexts(list, await require('./ngscr.js').bake(p, list.map(it => [it.s, it.c, it.sh || '', it.ex, it.sc])), 'front'); }
   for (let n = 2; n <= 9; n++) textFrame('round_' + (n - 2), 'ROUND ' + n);
   // sprite text: the pops' words; digits two to a tile (a number is a run of pair tiles), the chain's ×n
   POPS.forEach((w, i) => { if (w) textFrame('popw_' + (i - 1), w); });
@@ -244,6 +248,21 @@ function layA(g, name, L) {
   // light thins it, so that all the browser lets one make out (dimly) is seen here; the edge falls on the 8 px grid
   const darkT = [];
   for (let k = 0; k <= 16; k++) { const ix = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) ix.push(k >= 13 ? HUDC.indexOf('0') + 1 : 0); darkT.push(stile(ix)); }
+  // the test mode's (src/svc.c): the font (7×7 on a cell of colour 1, ink 15; the palette sets the colours) and its tiles —
+  // solid in each of the colours 1..15, the cross hatch's lines (each set of edges: bit 1 top, 2 left, 4 right, 8 bottom),
+  // the hatch's dot, an empty lamp (a box), a lamp (as ぺったんたん！'s, neogeo/mochi/tools/ngart.js)
+  { const FCH = [' '].concat(Object.keys(FONT)).slice(0, 64), SYM = { '♥': 1, '★': 2, '©': 3, '↑': 4, '↓': 5, '→': 6, '←': 7 }, idx = new Array(128).fill(0);
+    FCH.forEach((ch, i) => { const code = SYM[ch] || ch.charCodeAt(0); if (code < 128) idx[code] = i; });
+    const tf = FCH.map(ch => { const px = new Array(64).fill(1), g = FONT[ch]; if (g) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#') px[r * 8 + q] = 15; return stile(px); });
+    const T = [];
+    for (let k = 1; k < 16; k++) T.push(stile(new Array(64).fill(k)));
+    for (let e = 0; e < 16; e++) { const px = new Array(64).fill(0); for (let i = 0; i < 8; i++) { if (e & 1) px[i] = 15; if (e & 2) px[i * 8] = 15; if (e & 4) px[i * 8 + 7] = 15; if (e & 8) px[56 + i] = 15; } T.push(stile(px)); }
+    { const px = new Array(64).fill(0); px[0] = px[1] = px[8] = px[9] = 15; T.push(stile(px)); }
+    { const px = new Array(64).fill(0); for (let y = 1; y < 7; y++) for (let x = 1; x < 7; x++) if (y === 1 || y === 6 || x === 1 || x === 6) px[y * 8 + x] = 15; T.push(stile(px)); }
+    { const px = new Array(64).fill(0); for (let y = 1; y < 7; y++) for (let x = 1; x < 7; x++) px[y * 8 + x] = 15; T.push(stile(px)); }
+    c += `const u16 TEST_FONT[${tf.length}] = {${tf}};\nconst u8 TEST_FIDX[128] = {${idx}};\nconst u16 TEST_FIX[${T.length}] = {${T}};\n`;
+    h += `extern const u16 TEST_FONT[${tf.length}]; extern const u8 TEST_FIDX[128];   /* the test mode's letters (fix tiles; palette: 1 paper, 15 ink) */\n`;
+    h += `extern const u16 TEST_FIX[${T.length}];   /* solid 1..15, the hatch's edges ×16, its dot, a box, a lamp */\n#define TF_SOLID(k) TEST_FIX[(k) - 1]\n#define TF_EDGE(e) TEST_FIX[15 + (e)]\n#define TF_DOT TEST_FIX[31]\n#define TF_BOX TEST_FIX[32]\n#define TF_LAMP TEST_FIX[33]\n`; }
   c += `const u16 FIX_DARK[17] = {${darkT}};\n`; h += 'extern const u16 FIX_DARK[17];   /* fix tiles (palette 0): black, 0..16 of 16 */\n';
   if (stiles.length > 4096) throw new Error('S ROM full');
   { const out = Buffer.alloc(128 * 1024); stiles.forEach((ix, t) => { const o = t * 32; for (let y = 0; y < 8; y++) [0x10, 0x18, 0x00, 0x08].forEach((f, pp) => { out[o + f + y] = ix[y * 8 + 2 * pp] | (ix[y * 8 + 2 * pp + 1] << 4); }); }); SBIN = out; }

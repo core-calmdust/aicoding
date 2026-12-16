@@ -10,6 +10,6 @@ grep -v '^#' "$1" | grep -v '^ *$' | while read -r line; do
   key="[$line] $OURS vs $NODES"
   if grep -qF "$key" "$OUT"; then grep -F "$key" "$OUT" | tail -n 1; continue; fi
   p="$line"; [ "$p" = "-" ] && p=""
-  r=$(PARAMS="$p" bash "$HERE/yo-ours.sh" $NODES $OURS $G $P | tail -n 1 | sed 's/.*: //')
+  r=$(PARAMS="$p" bash "$HERE/yo-ours.sh" $NODES $OURS $G $P | grep "^ours " | tail -n 1 | sed 's/.*: //')
   echo "$key: $r" | tee -a "$OUT"
 done

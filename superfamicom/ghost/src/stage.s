@@ -117,6 +117,7 @@ CourseLoad:
   ldy #60
   lda [hdr],y
   sta st_par
+  jsl DifInit                ; (the mode and the round: mode.s)
   rts
 
 ; the pools of the layers ($7F bank: lut / counts / free stacks)

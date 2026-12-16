@@ -111,7 +111,7 @@ if [ "$OPP" = micro ]; then
     if [ -n "$OPENINGS" ]; then OPF="$OPENINGS"; [ -e "$OPF" ] || OPF="$HERE/$OPENINGS"; NOP=$(grep -c . "$OPF"); R=$(( (i - 1) * (GAMES + 1) / 2 % NOP )); else OPF="$HERE/openings.txt"; R=$(( (i - 1) * 7 % 100 )); fi
     tail -n +$(( R + 1 )) "$OPF" > "g-op-$i.txt"; if [ $R -gt 0 ]; then head -n $R "$OPF" >> "g-op-$i.txt"; fi
     if [ "$US" = site ]; then USARG=""; elif [ "$US" = kp ]; then USARG="--us $KP $WORK --usopt Nodes=$NODES"; else USARG="--us $YOO $WORK --usopt BookFile=no_book --usopt USI_Hash=256 --usopt Threads=1 --usopt NodesLimit=$NODES --usopt NetworkDelay=0 --usopt NetworkDelay2=0"; fi
-    OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $NODES "$OYO" "$WORK" $GAMES --opt BookFile=no_book --opt USI_Hash=256 --opt Threads=1 --opt NodesLimit=$ONODES \
+    OURNET="$WORK/site.bin" OURSCALE=${OURSCALE:-100} ./usimatch site.bin $NODES "$OYO" "$WORK" $GAMES ${ADJ:+--adjudicate $ADJ} --opt BookFile=no_book --opt USI_Hash=256 --opt Threads=1 --opt NodesLimit=$ONODES \
       --opt NetworkDelay=0 --opt NetworkDelay2=0 $OOPT --openings "g-op-$i.txt" --byoyomi 60000 $USARG > "g-$TAG-$i.log" 2>&1 &
     i=$((i + 1))
   done
@@ -120,6 +120,7 @@ if [ "$OPP" = micro ]; then
     { w += $1; lo += $2; d += $3 }
     END { n = w + lo + d; if (!n) { print "no games finished"; exit 1 } s = (w + d / 2) / n; c = s; if (c < 0.01) c = 0.01; if (c > 0.99) c = 0.99;
           printf "%s: +%d -%d =%d  score %.3f  Elo %+.0f  (%d minutes)\n", l, w, lo, d, s, -400 * log(1 / c - 1) / log(10), m }'
+  python3 "$HERE/pairstat.py" ${SPRT:+--sprt $SPRT} g-$TAG-*.log | tail -n +2   # (2026-12-17) by pairs of games: nElo, SPRT=lo,hi
   echo "(logs: $WORK/g-$TAG-*.log)"; exit 0
 fi
 echo "== $WHAT, $NODES nodes a move, vs Gikou ($FULL ms a move): $P processes x $GAMES games"

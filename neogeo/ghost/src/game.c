@@ -21,12 +21,13 @@ static const u16 ITEM_PTS[4] = { 10, 0, 500, 1000 };
 u8 easy(void) { return S.gm == GM_EASY; }
 fx spd(void) {   /* (ARCADE: × 1.15, game.js arcK) */
   fx v; if (easy()) return FX(0.8); v = S.round >= 6 ? FX(2) : FXI(1) + (S.round - 1) * FX(0.2);
-  return S.gm == GM_ARCADE ? fmul(v, FX(1.15)) : v;
+  if (S.gm == GM_ARCADE) v = fmul(v, FX(1.15));
+  return (fx)((v >> 8) * dip_rk8);   /* (× the DIP rank: game.js BB.rk(S, 0.08)) */
 }
 fx cap_mul(void) { return easy() ? FX(0.7) : FXI(1) + (S.round - 1) * FX(0.15); }
 static fx drain(void) {
   if (S.bonusRun) return FX(0.5);
-  return easy() ? FX(0.21) : fmul(FX(0.3), FXI(1) + (S.round - 1) * FX(0.1));
+  return (fx)(((easy() ? FX(0.21) : fmul(FX(0.3), FXI(1) + (S.round - 1) * FX(0.1))) >> 8) * dip_rk6);   /* (BB.rk(S, 0.06)) */
 }
 u32 rng(void) {   /* (core.js rng: the same mixer) */
   u32 t; S.seed = ((S.seed ^ (S.seed >> 15)) * 0x2c1b3c6dUL + 0x9e3779b9UL); t = S.seed;
@@ -79,13 +80,15 @@ void spawn_at(fx x) {
 }
 void pop_add(u8 msg, fx x, fx y, s16 t, u8 c) {
   Pop *p;
+  if (msg == POP_GOTCHA) {   /* (one GOTCHA! at a time: a chain's words lay over each other as a smear and cost a frame's lines) */
+    u8 i, j; for (i = j = 0; i < S.npop; i++) if (S.pops[i].msg != POP_GOTCHA) { if (i != j) S.pops[j] = S.pops[i]; j++; } S.npop = j; }
   if (S.npop >= MAX_POP) { memcpy(&S.pops[0], &S.pops[1], sizeof(Pop) * (MAX_POP - 1)); S.npop--; }
   p = &S.pops[S.npop++]; p->msg = msg; p->x = x; p->y = y; p->t = t; p->c = c; p->n = 0;
 }
 void add_score(u32 n, fx x, fx y, u8 c) {
   S.score += n;
   if (y != NOPOS) { pop_add(POP_NUM, x, y, 50, c ? c : '7'); S.pops[S.npop - 1].n = n; }
-  if (S.score >= S.nextLife) {
+  if (S.score >= svc_ext(S.nextLife)) {   /* (the DIP's EXTEND: game.js nextLife × BB.ext) */
     S.lives++; S.nextLife = S.nextLife >= EXTLAST ? 0xFFFFFFFFUL : S.nextLife + (S.nextLife == EXT1 ? EXTN - EXT1 : EXTN); snd_sfx(SFX_ONEUP);
     pop_add(POP_1UP, S.camx + FXI(160), S.camy + FXI(90), 80, 'm');
   }
@@ -291,6 +294,7 @@ static void imp_land(Ghost *g) {
 static void catch_ghost(Ghost *g) {
   u8 mult = S.chain >= 4 ? 16 : 1 << S.chain;
   g->st = GS_CAUGHT; g->ct = 0; if (S.chain < 255) S.chain++;
+  if (S.chain > 1) { u8 i, j; for (i = j = 0; i < S.npop; i++) if (S.pops[i].msg != POP_NUM) { if (i != j) S.pops[j] = S.pops[i]; j++; } S.npop = j; }   /* (a chain's scores: the newest stands for the run) */
   add_score((u32)GH[g->k].pts * mult, g->x, g->y - FXI(12), mult >= 4 ? 'm' : '7');
   pop_add(POP_GOTCHA, g->x, g->y - FXI(22), 40, 'x');
   S.bat += FXI(S.bonusRun ? 7 : 4); if (S.bat > FXI(100)) S.bat = FXI(100);
@@ -304,7 +308,7 @@ static void catch_ghost(Ghost *g) {
   }
   if (S.tut && (L->tkind == 255 || L->tkind == wk_of(g->k))) S.tut_c++;
   snd_sfx(SFX_CATCH0 + (S.chain - 1 > 4 ? 4 : S.chain - 1));
-  sparks(g->x, g->y, 10, 'l');
+  sparks(g->x, g->y, S.chain > 1 ? 5 : 10, 'l');
   if (g->k == GK_POP) {
     u8 p = g->pack & 63;
     if (++S.packCaught[p] == g->n) { add_score(1000, g->x, g->y - FXI(34), 'm'); pop_add(POP_ALLCAUGHT, g->x, g->y - FXI(44), 70, 'm'); snd_sfx(SFX_ITEM); }
@@ -592,7 +596,12 @@ static void step_play(void) {
   if (C->inv > 0) C->inv--;
   if (S.bonusRun) C->inv = 2;
   /* the light */
-  want = JOY_U ? AIM_U : JOY_D ? AIM_D : AIM_N; d = want - S.aim;
+  want = JOY_U ? AIM_U : JOY_D ? AIM_D : AIM_N;
+#ifdef AUTOAIM
+  { fx ox, oy, bd = FXI(160); lamp(&ox, &oy); for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; fx dx = g->x - ox, dy = g->y - oy;   /* (a test bot: the light on the nearest ghost ahead) */
+      if (g->gone || g->st == GS_CAUGHT || dx < 0 || dx > bd) continue; bd = dx; want = (s16)atan2b(dy, dx); } }
+#endif
+  d = want - S.aim;
   if (d > ANG(0.12)) d = ANG(0.12); if (d < -ANG(0.12)) d = -ANG(0.12); S.aim += d;
   on = (pad_h & B_LIGHT) && S.bat > 0;
   if (pad_p & B_LIGHT) { snd_sfx(S.bat > 0 ? SFX_CLICK : SFX_DUD); S.chain = 0; }
@@ -749,6 +758,11 @@ static void step_clear(void) {
 
 /* one frame of the game (game.js step) */
 void game_step(void) {
+  /* START pauses the ride in free play; in coin play it doesn't (the player's menu does: こあ 2026-12-16, svc.c) */
+  if (S.mode == M_PLAY) {
+    if ((pad_p & B_ST) && svc_start_pause()) { S.paused ^= 1; if (S.paused) { snd_sfx(SFX_PAUSE); snd_pause(1); } else snd_pause(0); }
+    if (S.paused) return;
+  }
   S.t++;
   switch (S.mode) {
   case M_TITLE: case M_CAST: case M_SCORES: step_attract(); return;

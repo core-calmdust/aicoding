@@ -43,6 +43,7 @@ const OPENING = [
   { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'THE YOKAI BELOW WHO COULDN\'T PAY -', 'I ROLLED THEIR SOULS INTO DANGO.'] },
   { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
 ];
+const EC_LIM = 10 * 60;   // the contract: 10 s to serve or tear it up (こあ 2026-12-16)
 const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
 const ENDS = {
   serve: { sc: 'serve', l: ['TSUKIMI BOWED AND KEPT HER WORD.', 'NOW SHE COLLECTS FOR THE KING,', 'AND NO ONE ON EARTH SEES HER SMILE.'] },
@@ -1646,7 +1647,8 @@ const G = {
       if (a && S.t < full) { S.t = full; return; }
       if (S.t <= full) return;
       if (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d')) { S.ec ^= 1; Chip.sfx('move'); }
-      if (a || IN.p('st')) {
+      // 10 s to choose (こあ 2026-12-16), on the name entry's clock; at 0 the one the cursor is on is taken (TEAR IT UP unless moved)
+      if (a || IN.p('st') || BBSel.limTick(S.t - full, EC_LIM)) {
         Chip.stop();
         if (S.ec === 0) { S.mode = 'eserve'; S.t = 0; Chip.play('over'); }
         else { S.mode = 'etear'; S.t = 0; S.shake = 20; Chip.sfx('bonk'); Chip.sfx('kick'); }
@@ -1819,6 +1821,7 @@ const G = {
         if (on && (t >> 3) & 1) D.text('>', x - ww / 2 - 10, 147, 'm');
       });
     }
+    if (S.mode === 'ending' && t > full) BBSel.limClock(this, t - full, EC_LIM);   // the 10 s to choose
     if (S.mode === 'eserve' && t > full) this.banner('BAD END', 'q', -60);
   },
   drawAttract() {
