@@ -16,7 +16,7 @@ for (const [rd, easy] of [[1, false], [2, false], [3, false], [1, true]]) for (l
   for (const _ of fx) { const n = []; for (const c of combos) for (const o of [{}, { u: 1 }, { d: 1 }]) n.push(c.concat([o])); combos.length = 0; combos.push(...n); }
   for (const spd of [{}, { r: 1 }, { l: 1 }]) for (const combo of combos) {
     const C = Ph.newCart(L, 0), mine = new Set(); let plan = null, falls = 0, base = {}, voluntary = 0;
-    const routeAt = x => { let k = fx.findIndex(f => f > x - 4); return Object.assign({}, spd, k < 0 ? {} : combo[k]); };
+    const routeAt = x => { let k = fx.findIndex(f => f > x - 4); return Object.assign({}, spd, k < 0 ? {} : combo[k], Ph.bigAhead(L, x) ? { r: 1, l: 0 } : {}); };   // (→ held up to and over a BIG JUMP)
     const lands = k => { const J = clone(C), g = new Set(), see = () => { for (const it of tks) if (hit(it, J) && !mine.has(it)) g.add(it); }; for (let q = 0; q < k; q++) { see(); Ph.step(J, routeAt(J.x), L); if (J.rail < 0) return false; } Ph.step(J, Object.assign({}, routeAt(J.x), { jp: true, jh: true }), L); if (J.rail >= 0) return false; for (let q = 0; q < 240; q++) { see(); Ph.step(J, Object.assign({}, routeAt(J.x), { jh: true }), L); if (J.y > L.H + 40) return false; if (J.rail >= 0) { for (let w = 0; w < 30; w++) { see(); Ph.step(J, routeAt(J.x), L); } return g.size + 1; } } return false; };
     for (let f = 0; f < 30000 && C.x < (L.goal || L.x1); f++) {
       for (const it of tks) if (hit(it, C)) mine.add(it);

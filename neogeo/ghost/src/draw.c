@@ -314,6 +314,7 @@ extern u8 pal_flash;
 void draw_play(void) {
   u8 i;
   spr_dx = 0; spr_dy = 0;
+  if (S.tut) scr_tutcap(SY(S.C.y));   /* the lesson's caption, LESSON n, TUTORIAL CLEAR!, in front of all (scr.c) */
   if (S.mode == M_INTRO) { scr_intro(); spr_hold(1, 0); }   /* the stage card in front (scr.c) */
   else if (S.mode == M_CLEAR) { scr_clear(); spr_hold(1, 0); }
   else if (S.mode == M_CONTINUE) { scr_continue(); spr_hold(1, 0); }

@@ -205,7 +205,7 @@ function c10() {
   const t = new Track(-240, 160);
   t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
     .ramp(160, -48).flat(48).gap(44).mark('arc', { n: 5, w: 44, h: 38 }).flat(80).ramp(160, 48).flat(64)
-    .hill(256, 64).mark('bat', { dx: -128, h: 82 }).flat(48).gap(48, 10).flat(96)
+    .hill(256, 64).mark('bat', { dx: -128, h: 82 }).flat(48).big(88, 10).mark('arc', { n: 6, w: 88, h: 52, big: true }).flat(96)
     .waves(3, 104, 22).flat(64).gap(44).flat(56).gap(44).flat(112).mark('cp')
     .ramp(192, -64).flat(64).mark('tk', { n: 5, sp: 14, h: 20, dx: -64 }).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).dip(176, 30).flat(48).ramp(192, 64).flat(80)
     .gap(40).flat(48).gap(40).flat(48).gap(40).mark('candy', { dx: -20, h: 50 }).flat(144).mark('bat', { dx: -60, h: 24 })
@@ -230,15 +230,15 @@ function c10() {
 function c11() {
   const t = new Track(-240, 170);
   t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
-    .hill(288, 76).mark('arc', { n: 7, w: 160, h: 70, dx: -228 }).flat(48).gap(52, 10).mark('arc', { n: 5, w: 52, h: 44 }).flat(96)
+    .hill(288, 76).mark('arc', { n: 7, w: 160, h: 70, dx: -228 }).flat(48).big(88, 10).mark('arc', { n: 6, w: 88, h: 52, big: true }).flat(96)
     .dip(256, 60).flat(48).waves(3, 112, 26).flat(64).gap(48).flat(56).gap(48).mark('bat', { dx: -24, h: 50 }).flat(112).mark('cp')
     .mark('sign').flat(64)
     .fork(a => a.flat(96).waves(2, 112, 16).gap(40).flat(96).dip(160, 22).flat(112),
           b => b.ramp(144, -96).flat(32).mark('tk', { n: 6, sp: 14, h: 20 }).gap(56).mark('arc', { n: 6, w: 56, h: 50 }).flat(48).hill(128, 30).gap(48).mark('candy', { dx: -24, h: 46 }).flat(32).ramp(144, 96).flat(96))
     .flat(64).mark('cp')
-    .hill(320, 84).flat(48).dip(288, 64).flat(48).gap(52, -4).mark('arc', { n: 6, w: 52, h: 48 }).flat(96).mark('bat', { dx: -48, h: 24 })
+    .hill(320, 84).flat(48).dip(288, 64).flat(48).big(80, -4).mark('arc', { n: 6, w: 80, h: 50, big: true }).flat(96).mark('bat', { dx: -48, h: 24 })
     .waves(4, 96, 22).flat(64).gap(44).flat(48).gap(44).flat(48).gap(44).mark('apple', { dx: -40, h: 60 }).flat(128)
-    .hill(256, 64).flat(48).gap(60, 6).mark('arc', { n: 6, w: 60, h: 52 }).flat(160)
+    .hill(256, 64).flat(48).big(84, 6).mark('arc', { n: 6, w: 84, h: 52, big: true }).flat(160)
     .flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
@@ -264,7 +264,7 @@ function c12() {
   const t = new Track(-240, 160);
   t.flat(520).mark('tk', { n: 5, sp: 14, h: 20, dx: -160 })
     .gap(40).mark('arc', { n: 4, w: 40, h: 34 }).flat(64).gap(40).flat(64).gap(40).flat(128)
-    .hill(208, 44).flat(48).dip(192, 40).flat(48).gap(48, 8).mark('arc', { n: 5, w: 48, h: 40 }).flat(112).mark('bat', { dx: -56, h: 24 })
+    .hill(208, 44).flat(48).dip(192, 40).flat(48).big(84, 8).mark('arc', { n: 6, w: 84, h: 50, big: true }).flat(112).mark('bat', { dx: -56, h: 24 })
     .waves(3, 96, 18).flat(64).mark('cp')
     .mark('sign').flat(64)
     .fork(a => a.flat(112).hill(160, 30).flat(64).gap(44).flat(112).dip(160, 24).flat(80),
@@ -273,11 +273,11 @@ function c12() {
     .gap(44).flat(48).gap(44).flat(48).gap(44).flat(48).gap(44).mark('tk', { n: 3, sp: 14, h: 24, dx: -40 }).flat(128).mark('bat', { dx: -60, h: 24 })
     .hill(256, 60).flat(48).ramp(128, -36).flat(48).gap(52).mark('arc', { n: 5, w: 52, h: 44 }).flat(64).ramp(128, 36).flat(64)
     .waves(2, 128, 24).flat(64).gap(48).flat(56).gap(48, -6).mark('apple', { dx: -60, h: 50 }).flat(112)
-    .dip(192, 40).flat(64).gap(56, 8).mark('arc', { n: 6, w: 56, h: 48 }).flat(160)
+    .dip(192, 40).flat(64).big(84, 8).mark('arc', { n: 6, w: 84, h: 50, big: true }).flat(160)
     .flat(320).mark('goal').flat(560);
   const o = t.done();
   o.waves = [
-    [430, 'sheet', 70], [640, 'pop', 60, { n: 5 }], [900, 'sheet', 40], [1150, 'peek', 70], [1400, 'imp', 0],
+    [430, 'sheet', 70], [640, 'pop', 60, { n: 5 }], [900, 'sheet', 40], [1150, 'peek', 70], [1440, 'imp', 0],
     [1600, 'pop', 60, { n: 5 }], [1850, 'balloon', 0, { dx: 10 }], [2050, 'sheet', 100], [2250, 'peek', 80], [2500, 'pop', 66, { n: 5 }],
     [2750, 'sheet', 60], [3000, 'balloon', 0], [3250, 'pop', 70, { n: 5 }], [3500, 'sheet', 30], [3700, 'peek', 60], [3850, 'imp', 0], [3950, 'sheet', 50],
     [4150, 'pop', 60, { n: 5 }], [4400, 'balloon', 0, { dx: -20 }], [4600, 'sheet', 70],
@@ -490,17 +490,17 @@ function c5() {
 // resolve the marks into things in the world
 // the cart's path over the gap that ends at an 'arc' mark's x: ride its broken rail at cruise, find the frames to take off
 // from (A held) that land beyond, jump on the middle one and keep the flight's points
-function jumpPath(L, m, v) {
+function jumpPath(L, m, v, dash) {   // (dash: a BIG JUMP, made at full speed with → held)
   const r = L.rails.find(q => Math.abs(q.x1 - (m.x - m.w)) < 1.5 && !Ph.nexts(L, q).length); if (!r) return null;
   const x0 = Math.max(r.x0, r.x1 - 140), start = () => ({ x: x0, y: Ph.yAt(r, x0), vx: v, vy: 0, rail: L.rails.indexOf(r), coy: 0, buf: 0, jumping: false, air: 0, tick: 0 });
   const c0 = L.cruise; L.cruise = v;
-  const fly = (k, keep) => { const C = start(), pts = []; for (let i = 0; i < k; i++) { Ph.step(C, {}, L); if (C.rail < 0) return null; }
-    Ph.step(C, { jp: true, jh: true }, L); if (C.rail >= 0) return null;
-    for (let i = 0; i < 240; i++) { if (keep) pts.push([C.x, C.y]); Ph.step(C, { jh: true }, L); if (C.y > L.H + 40) return null; if (C.rail >= 0) return C.x > m.x ? pts : null; } return null; };
+  const I = o => Object.assign({ r: !!dash }, o), fly = (k, keep) => { const C = start(), pts = []; for (let i = 0; i < k; i++) { Ph.step(C, I({}), L); if (C.rail < 0) return null; }
+    Ph.step(C, I({ jp: true, jh: true }), L); if (C.rail >= 0) return null;
+    for (let i = 0; i < 240; i++) { if (keep) pts.push([C.x, C.y]); Ph.step(C, I({ jh: true }), L); if (C.y > L.H + 40) return null; if (C.rail >= 0) return C.x > m.x ? pts : null; } return null; };
   const ok = []; for (let k = 0; k < 120; k++) { if (fly(k, false)) ok.push(k); else if (ok.length) break; }
   const out = ok.length ? fly(ok[ok.length >> 1], true) : null; L.cruise = c0; return out;
 }
-const ARC_V = [1.6, 1.76, 1.92, 1.45], PATHS = {};   // (the paths are kept: a stage is built again after every miss)   // K.CRUISE × roundScale (1, 1.1, 1.2) and EASY's cruise (setSpeeds)
+const ARC_V = [1.6, 1.76, 1.92, 1.45], ARC_VF = [2.4, 2.64, 2.88, 2.4], PATHS = {};   // (the paths are kept: a stage is built again after every miss)   // K.CRUISE × roundScale (1, 1.1, 1.2) and EASY's cruise (setSpeeds); ARC_VF: K.FAST at the same scales, for the BIG JUMPs
 function pathY(pts, x) { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= x && pts[i - 1][0] <= x) { const a = pts[i - 1], b = pts[i], t = (x - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return null; }
 function finish(o, def) {
   const L = Object.assign(o, def); L.join = Ph.K.JOIN; L.H = L.H || 212;
@@ -513,7 +513,7 @@ function finish(o, def) {
   for (const m of L.marks) {
     const x0 = m.x + (m.dx || 0);
     if (m.k === 'tk') for (let i = 0; i < m.n; i++) { const x = x0 + i * m.sp, y = (m.route === 'down' ? bot : top)(x, m.rt || ''); if (y != null) L.items.push({ k: 'tk', x, y: y - m.h, rt: m.rt }); }
-    else if (m.k === 'arc') { const paths = ARC_V.map(v => { const key = [L.name, L.rails.length, L.x1 || 0, m.x, m.w, m.rt, v].join('|'); return key in PATHS ? PATHS[key] : (PATHS[key] = jumpPath(L, m, v)); }); for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = x0 - 4 + f * (m.w + 8), base = (top(x0 - 1, m.rt || '') || m.y); let y = base - 12 - Math.sin(Math.PI * f) * m.h;
+    else if (m.k === 'arc') { const paths = (m.big ? ARC_VF : ARC_V).map(v => { const key = [L.name, L.rails.length, L.x1 || 0, m.x, m.w, m.rt, v, !!m.big].join('|'); return key in PATHS ? PATHS[key] : (PATHS[key] = jumpPath(L, m, v, m.big)); }); for (let i = 0; i < m.n; i++) { const f = (i + 0.5) / m.n, x = x0 - 4 + f * (m.w + 8), base = (top(x0 - 1, m.rt || '') || m.y); let y = base - 12 - Math.sin(Math.PI * f) * m.h;
       // kept within reach of the jump that clears this gap (cruise speed, A held, taken off in the middle of the window), so
       // that jump takes the whole arc: ALL TICKETS must be possible on every stage (こあ 2026-12-16)
       // (every speed the ride can have here: cruise on the 1st, 2nd and 3rd loop and on EASY; where they disagree, cruise's)
@@ -525,7 +525,8 @@ function finish(o, def) {
     else if (m.k === 'tup') (L.tups = L.tups || []).push({ x: m.x, y: m.y });
     else if (m.k === 'goal') L.goal = m.x;
     else if (m.k === 'sign') L.signs.push({ x: m.x, y: m.y });
-    else if (m.k === 'gap') L.gaps.push({ x: m.x, w: m.w });
+    else if (m.k === 'gap') L.gaps.push({ x: m.x, w: m.w, big: !!m.big });
+    else if (m.k === 'dash') { const y = top(m.x, m.rt || ''); if (y != null) (L.dashes = L.dashes || []).push({ x: m.x, y }); }
     else if (m.k === 'boss') { L.bossX = m.x; L.lap = m.lap; }
   }
   L.x1 = Math.max(...L.rails.map(r => r.x1));

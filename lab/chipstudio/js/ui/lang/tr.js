@@ -608,7 +608,7 @@ T.add('tr', {
 "demoNone": "Bu donanım için henüz demo şarkı yok",
 "demoHint": "Dinlemek için ▶; proje olarak açmak için çift tıkla ya da «Aç» (mevcut projenin yerini alır).",
 "demoOpened": "«{s}» demosu açıldı",
-"demoGenre": {"tour": "Özellik turu", "action": "Aksiyon", "citypop": "City pop", "boss": "Son boss", "ending": "Kapanış", "shmup": "Shoot ’em up", "battle": "RPG savaşı", "fusion": "Füzyon"},
+"demoGenre": {"stage": "Bölüm müziği", "chiptronica": "Chiptronica", "technopop": "Technopop", "breakbeat": "Breakbeat", "acid": "Acid techno", "citypop": "City pop", "shmup": "Shoot ’em up", "battle": "RPG savaşı", "fusion": "Füzyon"},
 "notePan": "Pan (bu nota)",
 "notePanTrk": "Parça gibi",
 "notePanH": "Yalnız bu notanın çaldığı yer (notaları sola ve sağa atmak). Sonraki nota parçanın panına döner. Tracker 8xy",

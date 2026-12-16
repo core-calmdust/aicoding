@@ -9,17 +9,17 @@ window.GTBOT = function (stage, frames, o) {
   if (o.cont) {} else if (o.tut) G.startTutorial(); else if (o.bonus) { G.newGame('normal'); G.S.stage = 4; G.S.bonusRun = 1; G.S.caught0 = 0; G.loadStage(true); } else { G.newGame(o.gm || 'normal'); G.S.stage = stage; G.loadStage(true); G.S.lives = o.lives || 9; }
   let lastI = -1, lastLoad = 0;
   let jumpAt = -1, holdJ = 0;
-  const plan = (fast) => { const dg = (o._dodgeOn && o._dodge) || {}; const I = (x) => Object.assign({ r: fast || dg.r || o.spd === 'r', l: dg.l || o.spd === 'l' }, x);
+  const plan = (fast) => { const dg = (o._dodgeOn && o._dodge) || {}; const I = (x, c) => Object.assign({ r: fast || dg.r || o.spd === 'r' || !!Ph.bigAhead(G.L, (c || G.S.C).x), l: (dg.l || o.spd === 'l') && !Ph.bigAhead(G.L, (c || G.S.C).x) }, x);
     // look for the best frame to jump within the next 120 frames, from a clone
     const S = G.S, L = G.L, C = S.C; if (C.rail < 0) return -1;
     const r = L.rails[C.rail]; if (Ph.nexts(L, r).length || r.x1 - C.x > 160) return -1;
     const good = [];
     for (let k = 0; k < 120; k++) {
       const c = Object.assign({}, C); let ok = true;
-      for (let i = 0; i < k; i++) { Ph.step(c, I({}), L); if (c.rail < 0) { ok = false; break; } }
+      for (let i = 0; i < k; i++) { Ph.step(c, I({}, c), L); if (c.rail < 0) { ok = false; break; } }
       if (!ok) break;
-      Ph.step(c, I({ jp: true, jh: true }), L);
-      let f = 0; while (c.rail < 0 && f++ < 200 && c.y < L.H + 30) Ph.step(c, I({ jh: true }), L);
+      Ph.step(c, I({ jp: true, jh: true }, c), L);
+      let f = 0; while (c.rail < 0 && f++ < 200 && c.y < L.H + 30) Ph.step(c, I({ jh: true }, c), L);
       if (c.rail >= 0 && c.x > r.x1) good.push(k);
     }
     if (!good.length) return -1;
@@ -32,7 +32,7 @@ window.GTBOT = function (stage, frames, o) {
     if (S.mode === 'play') {
       const fast = !!(S.boss && S.boss.k === 'manor' && S.boss.st === 'chase' && !S.boss.waitLap);
       if (jumpAt < 0) { jumpAt = plan(fast || !!o.fastAll); }
-      if (fast || o.fastAll) IN.held.r = 1; if (o.spd) IN.held[o.spd] = 1;
+      if (fast || o.fastAll) IN.held.r = 1; if (o.spd) IN.held[o.spd] = 1; if (Ph.bigAhead(G.L, S.C.x)) { IN.held.r = 1; IN.held.l = 0; }   // (a BIG JUMP: → held up to it)
       // furniture on the rail (the manor): jump it with a held jump when it is close (a person would)
       if (S.C.rail >= 0) for (const b of S.shots) if (b.k === 'furn' && b.t >= (o.lag || 0) && b.tx - S.C.x > 24 && b.tx - S.C.x < 32) { IN.down('a', 1); holdJ = 60; jumpAt = -1; }
       if (jumpAt === 0) { IN.down('a', 1); holdJ = 60; jumpAt = -1; }
