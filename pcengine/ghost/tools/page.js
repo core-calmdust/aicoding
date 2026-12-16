@@ -1,7 +1,7 @@
 // GHOST TRAIN (PC Engine): open the browser version in headless Chromium and hand back the page, so the tools can run
 // the game's own drawing code (the same canvases the browser bakes) and read its stages. Files are served straight from
 // the repository (http://t.local/...). game.js is served with THEMES exposed as window.GhostTHEMES, and its R, disc and
-// line as window.GhostR, GhostDisc, GhostLine.
+// line as window.GhostR, GhostDisc, GhostLine, and the helpers scenery.js is given as window.GhostSceneryH().
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../..');
@@ -15,7 +15,7 @@ async function open() {
     if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
     if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(p);
-    if (p.endsWith(path.join('ghost', 'game.js'))) body = Buffer.from(body.toString().replace('const THEMES = {', 'window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation;\nconst THEMES = window.GhostTHEMES = {'));
+    if (p.endsWith(path.join('ghost', 'game.js'))) body = Buffer.from(body.toString().replace('const THEMES = {', 'window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation; window.GhostSceneryH = () => ({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL });\nconst THEMES = window.GhostTHEMES = {'));
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
   });
   const pg = await ctx.newPage();
