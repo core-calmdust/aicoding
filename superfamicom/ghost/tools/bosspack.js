@@ -26,7 +26,10 @@ function pack(frames, palA, opts) {
   if (!opts.palB && only.length > 15) throw new Error('boss: ' + only.length + ' colours outside palette A: ' + only.join(''));
   // the grid: the phase (relative to the boss's origin) that needs the fewest pieces over all poses
   const at = (f, p, x, y) => (x < 0 || y < 0 || x >= f.w || y >= f.h) ? null : p[y * f.w + x];
-  const cells = (gx, gy, fn) => frames.forEach((f, fi) => {
+  // (opts.perPose: each pose on the grid phase that needs the fewest sprites for it: small parts drawn on their own)
+  const cells = (gx, gy, fn, only1) => frames.forEach((f, fi) => {
+    if (only1 != null && fi !== only1) return;
+    if (opts.perPose && ph) { gx = ph[fi][0]; gy = ph[fi][1]; }
     const x0 = Math.floor((-f.ox - gx) / 16) * 16 + gx + f.ox, y0 = Math.floor((-f.oy - gy) / 16) * 16 + gy + f.oy;
     for (let y = y0 - 16; y < f.h; y += 16) for (let x = x0 - 16; x < f.w; x += 16) {
       if (x + 16 <= 0 || y + 16 <= 0) continue;
@@ -34,9 +37,13 @@ function pack(frames, palA, opts) {
       if (s.size) fn(fi, x, y, s);
     }
   });
+  let ph = null;
+  if (opts.perPose) ph = frames.map((f, fi) => { let b = null; for (let gy = 0; gy < 16; gy++) for (let gx = 0; gx < 16; gx++) { let n = 0; cells(gx, gy, () => n++, fi); if (!b || n < b[2]) b = [gx, gy, n]; } return b; });
   const co = new Map();
   cells(0, 0, (fi, x, y, s) => { if ([...s].some(k => only.includes(k))) for (const k of s) if (palA.includes(k)) co.set(k, (co.get(k) || 0) + 1); });
-  const palB = opts.palB || only.concat([...co.keys()].sort((a, b) => co.get(b) - co.get(a)).slice(0, 15 - only.length));
+  const lead = (opts.lead || []).filter(k => used.has(k)), head = lead.concat(only.filter(k => !lead.includes(k)));
+  for (const k of opts.extra || []) if (!head.includes(k)) head.push(k);   // (colours only the small parts use)
+  const palB = opts.palB || head.concat([...co.keys()].sort((a, b) => co.get(b) - co.get(a)).filter(k => !head.includes(k)).slice(0, 15 - head.length));
   const pals = [palA, palB], idx = pals.map(pl => { const o = {}; pl.forEach((k, i) => o[k] = i + 1); return o; });
   let best = null;
   for (let gy = 0; gy < 16; gy += 4) for (let gx = 0; gx < 16; gx += 4) {
@@ -45,6 +52,7 @@ function pack(frames, palA, opts) {
       const f = frames[fi], p = pix[fi];
       const pi = [1, 0].find(i => [...s].every(k => idx[i][k]));
       if (pi == null && !palA.length) throw new Error('boss: colour not in palette');   // (B first: the boss's own)
+      for (const k of s) if (!idx[0][k] && !idx[1][k]) throw new Error('boss: colour ' + k + ' in neither palette (' + f.k + ')');
       const parts = pi != null ? [[pi, null]] : [[0, k => !!idx[0][k] && !idx[1][k]], [1, k => !!idx[1][k]]];
       for (const [pl, keep] of parts) {
         const b = Buffer.alloc(128);
@@ -63,16 +71,19 @@ function pack(frames, palA, opts) {
   return { palB, pal15B: palB.map(k => C.c15(...PAL[k])), pieces, poses: best.poses, gx: best.gx, gy: best.gy };
 }
 // per boss: the colours folded into others so that the boss fits its own palette (OBJ 5) alone
-const MERGE = { ring: { 0: '1', D: '7', w: '5' } };
-module.exports = { pack, keysOf, MERGE };
+const MERGE = { ring: { 0: '1', D: '7', w: '5' }, clock: { 0: '1', 2: '1', I: '1', o: 'd', j: 'i' } };
+// per boss: colours put first in palette B (KING CUCKOO: its outline at index 1 as in palette A, so that one white
+// palette with index 1 = 'E' flashes the pieces of both)
+const LEAD = { clock: ['1'] }, EXTRA = { clock: ['9'] }, PERPOSE = { clock: 1 };   // (PERPOSE: small parts each on its own grid phase)
+module.exports = { pack, keysOf, MERGE, LEAD, EXTRA, PERPOSE };
 
 if (require.main === module) {
   const fs = require('fs'), path = require('path'), SP = require('./sprpack');
   const palA = SP.packGroup(SP.load('ghosts')).palKeys[0];
   for (const k of process.argv.slice(2)) {
     const fr = JSON.parse(fs.readFileSync(path.join(__dirname, '../build/spr/boss-' + k + '.json')));
-    const body = k.endsWith('-sm') ? pack(JSON.parse(fs.readFileSync(path.join(__dirname, '../build/spr/boss-' + k.replace(/-sm$/, '') + '.json'))), palA, { merge: MERGE[k.replace(/-sm$/, '')] }) : null;
-    const r = pack(fr, palA, { merge: MERGE[k.replace(/-sm$/, '')], palB: body && body.palB });
+    const body = k.endsWith('-sm') ? pack(JSON.parse(fs.readFileSync(path.join(__dirname, '../build/spr/boss-' + k.replace(/-sm$/, '') + '.json'))), palA, { merge: MERGE[k.replace(/-sm$/, '')], lead: LEAD[k.replace(/-sm$/, '')], extra: EXTRA[k.replace(/-sm$/, '')] }) : null;
+    const r = pack(fr, palA, { merge: MERGE[k.replace(/-sm$/, '')], lead: LEAD[k.replace(/-sm$/, '')], extra: EXTRA[k.replace(/-sm$/, '')], perPose: body && PERPOSE[k.replace(/-sm$/, '')], palB: body && body.palB });
     const n = Object.values(r.poses).map(p => p.length);
     console.log(k, 'palette B', r.palB.join(''), 'pieces', r.pieces.length, 'per pose', Math.min(...n), '-', Math.max(...n), 'grid', r.gx, r.gy);
   }

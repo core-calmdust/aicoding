@@ -67,6 +67,7 @@ cq_nx8: .res 2
 cq_x8l: .res 64*2           ; OAM offsets of sprites left of the screen (x bit 8)
 cl_n: .res CARD_NG*2        ; a group's shown cells × 2
 .segment "HIBSS"
+card_rp: .res 2             ; frames the ghosts' palettes are put back again after a card (its last HDMA frame)
 card_tw: .res 256*2         ; a cell's value → OAM tile and attributes
 cc_x: .res CARD_NG*CARD_NC*2  ; a cell's place in its group, its tile now
 cc_y: .res CARD_NG*CARD_NC*2
@@ -685,7 +686,13 @@ CardStep:
 CardTick:
   AI16
   lda card_on
+  bne :+
+  lda f:card_rp              ; (the card's per-line colours of its last frame wrote over the restored ones)
   beq @d
+  dec a
+  sta f:card_rp
+  jmp CardPal
+: 
   inc card_t
   lda card_t
   cmp card_T
@@ -697,13 +704,28 @@ CardEnd:
   .a16
   .i16
   stz card_on
-  ; the ghosts' palettes back
+  lda #2
+  sta f:card_rp
+  jsr CardPal0
+  bra CardEnd2
+; the ghosts' palettes back
+CardPal:
+  jsr CardPal0
+  stz bo_pal                 ; (the boss's own into OBJ 5 again when it may)
+  stz ck_fl
+  rtl
+CardPal0:
+  .a16
   lda #^SPR_GHOSTS_PAL
   sta t7
   lda #192
   ldx #.loword(SPR_GHOSTS_PAL)
   ldy #64
   jsl CgPush
+  rts
+CardEnd2:
+  .a16
+  .i16
   ; the caption's map rows cleared, its slots back on the stack
   ldx #0
 : stz card_tmp,x

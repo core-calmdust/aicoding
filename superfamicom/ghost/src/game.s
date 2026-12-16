@@ -144,6 +144,11 @@ StageScroll:
   sbc vq_bytes
   bcs :+
   lda #0
+: ldx bo_on                  ; (a boss on: about one column a frame, the work spread out; ≥ the tallest column's
+  beq :+                     ; 32 × 32 + 64 bytes so that it always goes in)
+  cmp #1100
+  bcc :+
+  lda #1100
 : sta ll_vmax
   ldx #0
 @l: phx

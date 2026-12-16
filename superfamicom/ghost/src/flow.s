@@ -85,9 +85,9 @@ GameStart:
   bne :-
 .endif
   VMARK 44
-  jsl BossUpload
-  VMARK 45
   jsl StageScroll
+  VMARK 45
+  jsl BossUpload             ; (after the columns: it loads less when they took long)
   VMARK 3
   jsl OamBegin
   jsl CardDraw               ; (first: in front of all)
