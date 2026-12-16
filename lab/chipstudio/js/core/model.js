@@ -34,17 +34,17 @@ function newGB() {
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 11, 10, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([14, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
-    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), duty: M([1, 1, 2]) }),
+    layer({ from: 112, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), duty: M([1, 1, 2]) }),
   ] };
   const chord = { kind: 'pulse', name: 'Fast arp', color: CS.COLORS[4], layers: [
     layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), d: 1 }),
-    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), d: 1 }),
+    layer({ from: 112, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), d: 1 }),
   ] };
-  const bass = { kind: 'gbwave', name: 'Wave bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]), nw: [tri] }), layer({ from: 100, name: 'Square', vol: M([15]), nw: [sq] })] };
+  const bass = { kind: 'gbwave', name: 'Wave bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]), nw: [tri] }), layer({ from: 112, name: 'Square', vol: M([15]), nw: [sq] })] };
   const pad = { kind: 'gbwave', name: 'Wave saw', color: CS.COLORS[6], layers: [layer({ vol: M([15, 15, 15, 15, 10, 10, 10, 10, 10, 10, 4], -1, -1), nw: [saw] })] };
   const kick = { kind: 'noise', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([13, 10, 7, 4, 2, 0]), arp: M([0, 1, 2, 3]) })] };
   const snare = { kind: 'noise', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, 1, 1, 2]) })] };
-  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 112, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
   return { v: 1, av: 2, hw: 'gb', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, pad, kick, snare, hat], samples: [], songs: [newSong('song1')] };
 }
 // a new module for the PC Engine: the same roles as the Famicom's (lead, arp, bass, drums, pad, brass), all waves;
@@ -56,16 +56,16 @@ function newPCE() {
   const lead = { kind: 'pcewave', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), nw: [sq] }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), nw: [p25, sq], duty: M([0, 0, 1]) }),
-    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [p25, sq], duty: M([1, 1, 0]) }),
+    layer({ from: 112, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [p25, sq], duty: M([1, 1, 0]) }),
   ] };
   const chord = { kind: 'pcewave', name: 'Fast arp', color: CS.COLORS[4], layers: [
     layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), nw: [p25] }),
-    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
+    layer({ from: 112, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
   ] };
-  const bass = { kind: 'pcewave', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15, 15, 14, 14, 13], -1, -1), nw: [tri] }), layer({ from: 100, name: 'Blip', vol: M([15]), nw: [tri], pit: M([64, -24, -24, -16]) })] };
+  const bass = { kind: 'pcewave', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15, 15, 14, 14, 13], -1, -1), nw: [tri] }), layer({ from: 112, name: 'Blip', vol: M([15]), nw: [tri], pit: M([64, -24, -24, -16]) })] };
   const kick = { kind: 'pcewave', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [sine], pit: M([96, -48, -32, -24, -24, -16, -16]) })] };
   const snare = { kind: 'pcewave', name: 'Snare', color: CS.COLORS[2], layers: [layer({ noi: true, vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -2, -2, -4]) })] };
-  const hat = { kind: 'pcewave', name: 'Hat', color: CS.COLORS[3], layers: [layer({ noi: true, vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', noi: true, vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const hat = { kind: 'pcewave', name: 'Hat', color: CS.COLORS[3], layers: [layer({ noi: true, vol: M([9, 5, 3, 1, 0]) }), layer({ from: 112, name: 'Open', noi: true, vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
   const pad = { kind: 'pcewave', name: 'Organ pad', color: CS.COLORS[6], layers: [layer({ vol: M([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0], -1, 15), nw: [organ] })] };
   const brass = { kind: 'pcewave', name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13), nw: [saw] })] };
   return { v: 1, av: 2, hw: 'pce', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
@@ -78,16 +78,16 @@ function newMSX() {
   const lead = { kind: 'sccwave', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), nw: [sq] }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), nw: [p25, sq], duty: M([0, 0, 1]) }),
-    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [saw, sq], duty: M([0, 0, 1]) }),
+    layer({ from: 112, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), nw: [saw, sq], duty: M([0, 0, 1]) }),
   ] };
   const chord = { kind: 'sccwave', name: 'Fast arp', color: CS.COLORS[4], layers: [
     layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), nw: [p25] }),
-    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
+    layer({ from: 112, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), nw: [p25] }),
   ] };
-  const bass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[5], layers: [layer({ patch: 13, vol: M([15]) }), layer({ from: 100, name: 'Wood', patch: 14, vol: M([15]) })] };
+  const bass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[5], layers: [layer({ patch: 13, vol: M([15]) }), layer({ from: 112, name: 'Wood', patch: 14, vol: M([15]) })] };
   const kick = { kind: 'opllr', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([15]) })] };
   const snare = { kind: 'opllr', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([14]) })] };
-  const hat = { kind: 'opllr', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([10]) }), layer({ from: 96, name: 'Accent', vol: M([13]) })] };
+  const hat = { kind: 'opllr', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([10]) }), layer({ from: 112, name: 'Accent', vol: M([13]) })] };
   const pad = { kind: 'fm', name: 'FM strings', color: CS.COLORS[6], layers: [layer({ patch: 1, sus: true, vol: M([13]) })] };
   const brass = { kind: 'ay', name: 'PSG saw brass', color: CS.COLORS[7], layers: [layer({ ay: 4, env: 8, envX: 0, vol: M([15]) })] };
   return { v: 1, av: 2, hw: 'msx', title: 'Untitled', author: '', copyright: '', chips: { SCC: true, OPLL: 'r' }, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
@@ -100,30 +100,30 @@ function newProject(hw) {
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
-    layer({ from: 100, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), duty: M([1, 1, 2]) }),
+    layer({ from: 112, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]), duty: M([1, 1, 2]) }),
   ] };
   const chord = { kind: 'pulse', name: 'Fast arp', color: CS.COLORS[4], layers: [
     layer({ name: 'Major', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0), duty: M([2, 2, 1]) }),
-    layer({ from: 80, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), duty: M([2, 2, 1]) }),
+    layer({ from: 112, name: 'Wide', vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 7, 12, 16, 19, 24], 0), duty: M([2, 2, 1]) }),
   ] };
-  const bass = { kind: 'tri', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]) }), layer({ from: 100, name: 'Blip', vol: M([15]), pit: M([64, -24, -24, -16]) })] };
+  const bass = { kind: 'tri', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15]) }), layer({ from: 112, name: 'Blip', vol: M([15]), pit: M([64, -24, -24, -16]) })] };
   const kick = { kind: 'noise', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([13, 10, 7, 4, 2, 0]), arp: M([0, 1, 2, 3]) })] };
   const snare = { kind: 'noise', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, 1, 1, 2]) })] };
-  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 96, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 112, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
   const vrc = { kind: 'vpulse', name: 'VRC pad', color: CS.COLORS[6], layers: [layer({ vol: M([2, 4, 6, 7, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0], -1, 15), duty: M([5]) })] };
   const saw = { kind: 'saw', name: 'Saw brass', color: CS.COLORS[7], layers: [layer({ vol: M([8, 10, 11, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 6, 3, 1, 0], -1, 13) })] };
   // the expansion chips (each zone keeps its own chip settings, so one instrument can play anywhere)
   const flute = { kind: 'fm', name: 'FM flute', color: CS.COLORS[8], layers: [
     layer({ name: 'Flute', patch: 4, sus: true, vol: M([15]) }),
-    layer({ from: 100, name: 'Brass', patch: 12, sus: true, vol: M([15]), pit: M([-24, 8, 8, 8]) }),
+    layer({ from: 112, name: 'Brass', patch: 12, sus: true, vol: M([15]), pit: M([-24, 8, 8, 8]) }),
   ] };
   const fmBass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[9], layers: [layer({ patch: 0, custom: [0x01, 0x02, 0xD3, 0x05, 0xC9, 0x95, 0x03, 0x02], vol: M([15]) })] };
   const fdsLead = { kind: 'fds', name: 'FDS lead', color: CS.COLORS[10], layers: [
     layer({ vol: M([15, 14, 13, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.map((v, i) => Math.max(0, Math.min(63, Math.round(v * 0.8 + (i < 32 ? 12 : 0)))))] }),
-    layer({ from: 90, name: 'Vibrato', vol: M([15, 14, 13, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.slice()], fmod: { tab: CS.FDS_MOD.slice(), depth: 14, rate: 40, rel: false, delay: 18 } }),
+    layer({ from: 112, name: 'Vibrato', vol: M([15, 14, 13, 13, 12, 12, 11], -1, -1), fdsw: [CS.FDS_WAVE.slice()], fmod: { tab: CS.FDS_MOD.slice(), depth: 14, rate: 40, rel: false, delay: 18 } }),
   ] };
   const nBell = { kind: 'n163', name: 'N163 bell', color: CS.COLORS[11], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [[8, 12, 15, 15, 13, 10, 8, 6, 9, 12, 13, 11, 7, 3, 1, 0, 1, 3, 6, 9, 10, 8, 5, 2, 2, 4, 7, 8, 7, 5, 4, 5]] })] };
-  const buzz = { kind: 'ay', name: '5B buzz bass', color: CS.COLORS[2], layers: [layer({ ay: 4, env: 10, envX: 0, vol: M([15]) }), layer({ from: 100, name: 'Square', ay: 1, vol: M([15, 13, 12, 11, 11, 10]) })] };
+  const buzz = { kind: 'ay', name: '5B buzz bass', color: CS.COLORS[2], layers: [layer({ ay: 4, env: 10, envX: 0, vol: M([15]) }), layer({ from: 112, name: 'Square', ay: 1, vol: M([15, 13, 12, 11, 11, 10]) })] };
   return { v: 1, av: 2, hw: 'fc', title: 'Untitled', author: '', copyright: '', chips: { VRC6: true }, insts: [lead, chord, bass, kick, snare, hat, vrc, saw, flute, fmBass, fdsLead, nBell, buzz], samples: [], songs: [newSong('song1')] };
 }
 CS.newProject = newProject;
