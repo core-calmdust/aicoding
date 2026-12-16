@@ -1434,6 +1434,12 @@
     if (n >= 1) pref['icereversi:lv'] = n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : n <= 11 ? 4 : Math.min(20, 4 + Math.round((n - 11) * 16 / 9));
     pref['icereversi:lvV'] = 3; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
   }
+  // 2026-12-16 (ユーザー「Lv1〜3が弱すぎなので4〜をLv1に、Lv12くらいまでを程よく慣らして」): Lv1–12 now spread the former Lv4–12 (engine.js LEVELS)
+  if (pref['icereversi:lvV'] === 3) {
+    const n = Math.round(+pref['icereversi:lv']) || 0;
+    if (n >= 1 && n < 12) pref['icereversi:lv'] = Math.max(1, Math.round(1 + (n - 4) * 11 / 8));
+    pref['icereversi:lvV'] = 4; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+  }
   if (pref['reversi:lvV'] !== 3) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = { 17: 18, 18: 19, 19: 20, 20: 21, 21: 21, 22: 23, 23: 24, 24: 26, 25: 28 };
     if (M[n]) pref['reversi:lv'] = M[n];
@@ -2480,7 +2486,7 @@
     "botao": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900],
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
-    "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
+    "icereversi": [0, 775, 815, 855, 905, 975, 1050, 1115, 1170, 1230, 1300, 1375, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md; 2026-12-16: Lv1–12 re-spread over the former Lv4–12, their points eased between the former ones)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — board/molereversi/tools/ladder.js)
   };
