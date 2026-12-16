@@ -9,10 +9,12 @@
 #include "play.h"
 #include "snd.h"
 #include "../build/dataaddr.h"
-extern u8 desc_n; extern LevelDesc cur_ld; extern WorldDesc cur_wd; void desc_get(void);   /* desc.c (bank 15) */
+extern u8 desc_n; void desc_get(void);   /* desc.c (bank 15): the level's and world's descriptions into scratch[] */
+extern u8 scratch[];
 #include "../build/defs.h"
 #define CLRSEC
 #include "../build/clear.h"
+#include "boss.h"
 PCE_ROM_FIXED_BANK_SIZE(3);
 /* the overlay banks (physical 3-17), each mapped at 0x8000 */
 asm(".global __rom_bank3\n.global __rom_bank3_size\n.equ __rom_bank3, (4 << 13)\n.equ __rom_bank3_size, (1 << 13)\n");
@@ -30,6 +32,10 @@ asm(".global __rom_bank14\n.global __rom_bank14_size\n.equ __rom_bank14, (4 << 1
 asm(".global __rom_bank15\n.global __rom_bank15_size\n.equ __rom_bank15, (4 << 13)\n.equ __rom_bank15_size, (1 << 13)\n");
 asm(".global __rom_bank16\n.global __rom_bank16_size\n.equ __rom_bank16, (4 << 13)\n.equ __rom_bank16_size, (1 << 13)\n");
 asm(".global __rom_bank17\n.global __rom_bank17_size\n.equ __rom_bank17, (4 << 13)\n.equ __rom_bank17_size, (1 << 13)\n");
+asm(".global __rom_bank18\n.global __rom_bank18_size\n.equ __rom_bank18, (4 << 13)\n.equ __rom_bank18_size, (1 << 13)\n");
+asm(".global __rom_bank19\n.global __rom_bank19_size\n.equ __rom_bank19, (4 << 13)\n.equ __rom_bank19_size, (1 << 13)\n");
+asm(".global __rom_bank20\n.global __rom_bank20_size\n.equ __rom_bank20, (4 << 13)\n.equ __rom_bank20_size, (1 << 13)\n");
+asm(".global __rom_bank21\n.global __rom_bank21_size\n.equ __rom_bank21, (4 << 13)\n.equ __rom_bank21_size, (1 << 13)\n");
 
 
 u16 vdc_cr;
@@ -128,7 +134,7 @@ __attribute__((noinline)) static void blk_far(u8 b) { u8 s = get4(); set4(b); bl
 static u8 sl_n;
 void moon_init(void), moon_frame(void); extern u8 moon_n;   /* (moon.c) */
 __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void) {
-  desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = &cur_ld; const WorldDesc *w = &cur_wd;
+  desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = (const LevelDesc *)scratch; const WorldDesc *w = (const WorldDesc *)(scratch + sizeof(LevelDesc));
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
   *(volatile u8 *)(0xFFF0 + ld->page) = 0;                  /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
   blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_far(ld->lvl_b);
@@ -136,6 +142,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   bg_st_tb = ST_TILES_BANK; bg_pc_n = w->pc_n; bg_pc_tb = w->pc_tb; bg_pc_mb = w->pc_mb;
   for (u8 i = 0; i < NPC; i++) { bg_pc_c0[i] = w->pc_c0[i]; bg_pc_w[i] = w->pc_w[i]; bg_pc_r0[i] = w->pc_r0[i]; bg_pc_nr[i] = w->pc_nr[i]; bg_pc_o[i] = w->pc_o[i]; }
   bg_st_b = ld->st_b; bg_st_o = ld->st_o; bg_st_c0 = ld->st_c0; bg_st_n = ld->st_n; bg_st_r0 = ld->st_r0; bg_st_nr = ld->st_nr;
+  boss_bank = w->boss_b;
   cur_world = ld->world; bg_blank_top = w->blank_top; bands_b = w->bands_b; bands_o = w->bands_o; nbands = w->nbands; H = w->H;
   lvx = (const u8 *)ld->lvx;
   lvr = LV(LH_ORAILS) < ld->lvl_len ? lvl : lvx; lvs = LV(LH_OSEGS) < ld->lvl_len ? lvl : lvx;
@@ -144,7 +151,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   lvl_speeds(S.round, S.gm == 1);
   far(3, play_start1);
-  bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
+  bg_toff = 0; bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
   camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
   hud_t0 = bg_tiles_end();
   bm_tile0 = hud_t0 + 120;
@@ -205,6 +212,7 @@ int main(void) {
   for (;;) {
     PROF = 1; tmr_start();
     beam_pals();
+    if (BS.nup) far(B_BOSSV, boss_upload);   /* (the boss's blocks that changed: in the blank, ahead of the beam; bossv.c) */
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
     far(3, play_step);
     if (play_result == 1) {   /* the station: the next stage */
@@ -213,23 +221,24 @@ int main(void) {
     }
     if (play_result == 2) { S.lives = 3; S.score = 0; S.next_life = EXT1; stage_load(S.stage); continue; }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
-    if ((u16)(cx + XOFF - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,
+    if ((u16)(cx + XOFF + bg_toff - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,
                                                     the screen off meanwhile (about a third of a second; streamed a column a
                                                     frame, the old world would show through for most of a second) */
       vdc_cr = 0; vreg(5, 0);
-      bg_init((u16)(cx + XOFF), (u16)cy);
+      bg_init((u16)(cx + XOFF + bg_toff), (u16)cy);
       vdc_cr = 0x00CC; vreg(5, vdc_cr);
     }
-    camx = (u16)(cx + XOFF); camy = (u16)cy;
-    bg_update((u16)(cx + XOFF), (u16)cy);
+    camx = (u16)(cx + XOFF + bg_toff); camy = (u16)cy;
+    bg_update(camx, (u16)cy);
     if (S.mode != M_CLEAR || S.t < 60) far(12, beam_step);   /* (at the station: off, its tiles back, before the ticket takes palette 11) */
 #ifndef BGTEST
     far(4, view_draw);
     far(5, hud_step);
+    if (BS.k) far(B_BOSSV, boss_draw);   /* (behind the rest) */
 #endif
     if (moon_n) far(15, moon_frame);   /* (the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
-    bands((u16)(cx + XOFF), (u16)cy);
+    bands(camx, (u16)cy);
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
     else bg_idle();
     PROF = 2;

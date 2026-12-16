@@ -50,11 +50,13 @@ static void text_cell(const char *s, u8 n, u8 k, u8 c) {
 }
 /* words centred on (x, y) (screen px, their top) */
 static u8 made;   /* text cells drawn this frame: one a frame (a word's cells show a frame apart) */
+static const char LONGW[6][18] TABSEC = { "MR. MIDNIGHT!", "KING CUCKOO!", "THUNDERHEAD!", "THE MANOR AWAKES!", "CLEAR SKIES!", "THE MANOR FALLS!" };
 static void words(u8 slot, const char *s, u8 n, u8 c, s16 x, s16 y) {
+  if ((u8)s[0] < 32) { s = LONGW[(u8)s[0] - 1]; for (n = 0; s[n]; n++) ; }   /* (play.h LW_*) */
   s16 x0 = x - ((s16)(n * 8 - 1) >> 1);
   for (u8 k = 0; k * 2 < n; k++) {
     s16 xx = x0 + k * 16; if (xx <= -16 || xx >= 320) continue;
-    u16 key = 0x8000 | ((u16)slot << 3) | k;
+    u16 key = 0x8000 | ((u16)slot << 4) | k;
     u16 cl = spr_dyn(key); if (cl == 0xFFFF) continue;
     if (spr_fresh) { if (made || spent() > 72) { spr_forget(key); continue; } made = 1; text_cell(s, n, k, c); cell_up(cl); }
     spr_raw(cl, xx, y, SPAL_TEXT, SA_FRONT);
@@ -146,7 +148,7 @@ void view_draw(void) {
   if (S.tchain_t && S.tchain >= 3) {   /* a run of tickets: ×4 … ×12 over the cart */
     static u8 shown;
     u8 v = S.tchain + 1; char b[4] = { 'X', (char)(v >= 10 ? '1' : '0' + v), (char)(v >= 10 ? '0' + v - 10 : 0), 0 };
-    if (shown != v) { for (u8 k = 0; k < 2; k++) spr_forget(0x8000 | (8 << 3) | k); shown = v; }
+    if (shown != v) { for (u8 k = 0; k < 2; k++) spr_forget(0x8000 | (8 << 4) | k); shown = v; }
     words(8, b, v >= 10 ? 3 : 2, HC_M, SX(C.x), SY(C.y) - 44);
   }
   for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(f->x + (f->xf >> 7) - cx, f->y + (f->yf >> 7) - cy + PY, f->t > 8 ? f->c : HC_7); }   /* (rounded) */

@@ -4,6 +4,9 @@
    of the HUD is drawn again only when what it shows changes. Runs from overlay bank 5 (far()). */
 #include "play.h"
 #include "spr.h"
+#include "boss.h"
+/* (a boss is drawn after the HUD: the time he takes, kept back) */
+#define HUD_RES (BS.von ? 12 : 0)
 #include "../build/defs.h"
 #pragma clang section text=".rom_bank5" rodata=".rom_bank5.rodata"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
@@ -126,7 +129,7 @@ static void job_step(void) {
   nit = 0; items_for(jp);
   u8 n = jp == P_CENTER ? 16 : TILES_A_FRAME;
   for (u8 k = 0; k < n; k++) {
-    if (k && spent() > 96) break;   /* (out of time: the rest next frame) */
+    if (k && spent() > 96 - HUD_RES) break;   /* (out of time: the rest next frame) */
     put_rowk(jr, jc, jc + 1, 1); jc++;
     if (jc >= jc1) { jc = jc0; if (++jr > P_R1[jp]) { if (jp == P_CENTER) centre_bat(1); jp = P_NONE; break; } }
   }
@@ -155,7 +158,7 @@ void hud_init(void) {
 void hud_step(void) {
   if (!S.tut) for (u8 i = 0; i < 5 && i + 1 < S.lives; i++) spr_put(SP_LIFE, 36 + i * 9, 0, SA_FRONT);   /* lives after 1UP */
   spr_put(SP_TICKET, 140, 232, SA_FRONT);
-  if (spent() > 84) return;   /* (the HUD's tiles wait for a frame with time to spare) */
+  if (spent() > 84 - HUD_RES) return;   /* (the HUD's tiles wait for a frame with time to spare) */
   if (jp) { job_step(); return; }
   if (S.tut) {
     if (o_tut != S.tut_i * 2 + S.tut_ok) {   /* (between the tutorial's steps: drawn at once) */

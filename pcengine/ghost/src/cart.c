@@ -17,6 +17,8 @@
 #define K_COYOTE 6
 #define K_BUFFER 8
 
+/* the slope under the cart where the last step left it on a rail (the next step starts there: one rail_y less) */
+static s32 cs_x; static s16 cs_s; static s8 cs_r = -1;
 /* one 60 Hz step; returns the events (EV_*) */
 static u8 cart_step_(Cart *c, u8 in) {
   u8 ev = 0;
@@ -24,8 +26,9 @@ static u8 cart_step_(Cart *c, u8 in) {
   if (in & IN_JP) c->buf = K_BUFFER;
   if (c->rail >= 0) {
     u8 ri = (u8)c->rail;
-    rail_y(ri, c->x);
-    s16 sl = rail_s;
+    s16 sl;
+    if (cs_r == c->rail && cs_x == c->x) sl = cs_s; else { rail_y(ri, c->x); sl = rail_s; }
+    cs_r = -1;
     c->vx += mulfx(want - c->vx, K_PULL) + (muls16(K_SLOPE, sl) >> 8);
     if (c->vx < K_VMIN) c->vx = K_VMIN; else if (c->vx > K_VMAX) c->vx = K_VMAX;
     if (c->buf) {
@@ -47,7 +50,7 @@ static u8 cart_step_(Cart *c, u8 in) {
       if (r->nnext > 1) ev |= EV_FORK;
       ri = q; c->rail = (s8)q;
     }
-    s32 ox = c->x; c->x = nx; c->y = rail_y(ri, nx);
+    s32 ox = c->x; c->x = nx; c->y = rail_y(ri, nx); cs_r = (s8)ri; cs_x = nx; cs_s = rail_s;
     if ((s16)(nx >> (FX + 4)) != (s16)(ox >> (FX + 4))) ev |= EV_CLACK;
     return ev;
   }

@@ -4,6 +4,8 @@
 #include "snd.h"
 #include "spr.h"
 #include "../build/defs.h"
+#include "bg.h"
+#include "boss.h"
 void marks_init(void);   /* view2.c (bank 13) */
 #pragma clang section text=".rom_bank3" rodata=".rom_bank3.rodata"
 #define TABSEC __attribute__((section(".rom_bank3.rodata")))
@@ -46,11 +48,14 @@ static void step_fx(void) {
 
 /* ---------------- the stage ---------------- */
 static void spawn_at(s16 x) {
+  if (BS.k) { bs_x = x; far(B_BOSS, boss_respawn); x = bs_x; }   /* (after he fell: near the station; else he waits) */
+  bg_toff = 0;
   cart_new(&C, x); C.inv = 90;
   cam_x = C.x - ((s32)CARTX << FX);
   { s16 ty = PX(C.y) - 140, H = (s16)LV(LH_H); if (ty > H - PH) ty = H - PH; if (ty < 0) ty = 0; cam_y = (s32)ty << FX; }
   for (u8 i = 0; i < MAXGH; i++) gh[i].st = 0;
   for (u8 i = 0; i < MAXSH; i++) sh[i].k = 0;
+  sh_kinds = 0;
   for (u8 i = 0; i < MAXFX; i++) fx[i].t = 0;
   for (u8 i = 0; i < MAXPOP; i++) pops[i].t = 0;
   const LWave *w = WAVES; u8 n = (u8)LV(LH_NWAVES);
@@ -74,6 +79,7 @@ void play_start(u8 fresh) {
     S.par = S.gm == 1 ? (u16)(((u32)p * 64 / 29 + 1) >> 1) : r == 2 ? (u16)(((u32)p * 20 / 11 + 1) >> 1) : r >= 3 ? (u16)(((u32)p * 10 / 6 + 1) >> 1) : p; }
   tune();
   if (fresh) {
+    { u8 *b = (u8 *)&BS; for (u8 i = 0; i < sizeof(Boss); i++) b[i] = 0; }
     for (u8 i = 0; i < 8; i++) S.got[i] = 0; it_lo = 0;
     for (u8 i = 0; i < 16; i++) S.gotg[i] = 0;
     S.cp = -200; S.cpi = 0; S.tickets = 0; S.tk_on = 0; S.tier_on = 0; S.caught = 0; S.uniq = 0; S.miss = 0; S.bat = 100 << 8; S.tplay = 0;
@@ -153,6 +159,13 @@ static void step_play(void) {
     wave_arg.x = 0; wave_arg.kind = W_PEEK; wave_arg.y = (s16)(PX(cam_y) + 40 + (rnd8() * 80 >> 8)); wave_arg.p = 0; wave_gi = 255; far(B_SPAWN, ghosts_spawn);
   }
   beam_on = on;
+  /* the boss (boss.c) */
+  if (!BS.k && LV(LH_BOSS) == BK_RING) {
+    s16 d = PX(C.x) - (s16)LV(LH_BOSSX);
+    if (d >= 0) far(B_BOSS, boss_begin);
+    else if (d >= -240) far(B_BOSSV, boss_prep);   /* (his pictures into VRAM ahead of him, a few blocks a frame) */
+  }
+  if (BS.k) { far(B_BOSS, boss_step); if (S.mode != M_PLAY) return; }
   far(B_GHOST, ghosts_step); if (S.mode != M_PLAY) return;
   far(B_SHOTS, shots_step); if (S.mode != M_PLAY) return;
   if (PX(C.y) > (s16)LV(LH_H) + 24) { die(0); return; }
@@ -161,7 +174,7 @@ static void step_play(void) {
     if ((S.bonus_out && ++S.bonus_out > 80) || (LV(LH_GOAL) && PX(C.x) >= (s16)LV(LH_GOAL))) { S.mode = M_CLEAR; S.t = 0; music(MUS_CLEAR); }
     return;
   }
-  if (LV(LH_GOAL) && PX(C.x) >= (s16)LV(LH_GOAL)) { S.mode = M_CLEAR; S.t = 0; music(MUS_CLEAR); }
+  if (LV(LH_GOAL) && PX(C.x) >= (s16)LV(LH_GOAL) && (!BS.k || BS.dead)) { S.mode = M_CLEAR; S.t = 0; music(MUS_CLEAR); }
 }
 
 u8 it_lo;
@@ -195,7 +208,7 @@ void play_step(void) {
     lamp(); step_cam();
     if (S.t > 130) { S.mode = M_PLAY; S.t = 0; music(LV(LH_MUSIC)); }
     break;
-  case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); break;
+  case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam); break;
   case M_DYING:
     if (S.t == 30 && !S.tut) music(MUS_MISS);
     if (S.why) { C.x += S.dvx; C.y += S.dvy; S.dvy += V(0.18); S.rot += 6; }

@@ -3,7 +3,7 @@
 // Per stage: the layers (tools/layers.js) as streamed columns, the palettes, the backdrop line colours, and the course.
 const fs = require('fs'), path = require('path');
 const C = require('./conv'), L = require('./layers'), { Rom, w16, w24 } = require('./rom');
-const { course } = require('./course'), SP = require('./sprpack'), BM = require('./beam');
+const { course } = require('./course'), SP = require('./sprpack'), BM = require('./beam'), GX = require('./gx');
 const B = path.join(__dirname, '../build');
 const TALLY = JSON.parse(fs.readFileSync(path.join(B, 'cards/tally.json'))), TKMAX = TALLY.tkMax;   // (tools/extract-tally.js)
 const rom = new Rom(0x84);
@@ -183,7 +183,7 @@ const tb = Buffer.alloc(16 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || 
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
 let stellaPals = null;
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
-  const r = SP.packGroup(SP.load(g)), G = g.toUpperCase();
+  const r = SP.packGroup(SP.load(g), g === 'arm' ? { pals: [GX.ARM_PAL] } : undefined), G = g.toUpperCase();   // (the arm's palette carries the ghosts' extras' colours too)
   if (g === 'stella') stellaPals = r.palKeys;
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
@@ -244,6 +244,48 @@ let smallNames;
 { const G = JSON.parse(fs.readFileSync(path.join(B, 'spr/ghosts.json'))).map(f => f.k), t = Buffer.alloc(9 * 6);
   ['sheet', 'pop', 'imp', 'peek', 'bal', 'splash', 'comet', 'frame', 'spider'].forEach((k, i) => { const f = n => G.indexOf(k + n); const f1 = f('1') >= 0 ? f('1') : f('0'); [f('0'), f1, f('_lit'), f('_c0.75'), f('_c0.5'), f('_c0.3')].forEach((v, j) => t[i * 6 + j] = v); });
   rom.sym('TAB_GFR', rom.put(t)); }
+// the ghosts' extras (tools/gx.js): per kind 0-11 (course.js KINDS) its 8×8 tiles as a frame of 16×16 pieces for
+// FrameUpload (GX_SETS, 24-bit, 0 none: n, n × 3 unused, the pieces' top halves then their bottom halves by rows of 8;
+// tile t of the set is piece t >> 2, (t & 3) → +0, +1, +16, +17) and its frames (GX_FR: a table of 24-bit pointers per
+// kind; a frame: n, n × (dx, dy, attr, tile), m; a dynamic one (the cog, the hand, the ripples) then its own m tiles).
+// GXF_<KIND>_<NAME>: a frame's number in its kind.
+{ const X = GX.extras(), sets = Buffer.alloc(12 * 3), frs = Buffer.alloc(12 * 3);
+  for (const kn in X.kinds) {
+    const k = X.KN[kn], K = X.kinds[kn], np = Math.ceil(K.tiles.length / 4);
+    if (np > 8) throw new Error('gx ' + kn + ': ' + np + ' pieces (a set must fit one row)');
+    if (np) { const head = Buffer.alloc(1 + np * 3); head[0] = np; const top = [], bot = [];
+      for (let j = 0; j < np; j++) { const t = i => K.tiles[j * 4 + i] || Buffer.alloc(32); top.push(t(0), t(1)); bot.push(t(2), t(3)); }
+      w24(rom.put(Buffer.concat([head, ...top, ...bot]))).copy(sets, k * 3); }
+    const fa = K.frames.map(f => rom.put(f.tiles ? Buffer.concat([f.buf, ...f.tiles]) : f.buf));
+    w24(rom.put(Buffer.concat(fa.map(w24)))).copy(frs, k * 3);
+    K.frames.forEach((f, i) => rom.sym('GXF_' + kn.toUpperCase() + '_' + f.name.toUpperCase().replace(/-/g, 'M').replace(/[^A-Z0-9]/g, '_'), i));
+    console.log('gx', kn, 'tiles', K.tiles.length, 'pieces', np, 'frames', K.frames.length);
+  }
+  rom.sym('GX_SETS', rom.put(sets)); rom.sym('GX_FR', rom.put(frs));
+  // the hand's frame per height (0-16) and heat: the height shown or the next lower one there is, $FF none (first
+  // finger still); and at 16, per heat, the finger at −1, 0, +1
+  const KH = X.kinds.hand, fi = n => KH.frames.findIndex(f => f.name === n), hf = Buffer.alloc(17 * 2, 0xFF), h16 = Buffer.alloc(6);
+  for (let h = 0; h <= 16; h++) for (const hot of [0, 1]) { const hs = GX.HAND_H.filter(v => v <= h); if (hs.length) hf[h * 2 + hot] = fi('h' + hs[hs.length - 1] + '_' + hot + '_1'); }
+  for (const hot of [0, 1]) for (let w = 0; w < 3; w++) h16[hot * 3 + w] = fi('h16_' + hot + '_' + w);
+  rom.sym('TAB_HANDF', rom.put(hf)); rom.sym('TAB_HAND16', rom.put(h16)); }
+// per stage the ghost kinds to load (ghost.s GhostLoad), in this order: the boss's own (its popcorn: GK_KEEP of them),
+// then the rest by their last wave, latest first (they go into the first rows, which stay the ghosts' when a boss
+// takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF)
+{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(16 * 14, 0xFF);
+  for (let s = 0; s < 16; s++) {
+    const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json'))), last = {};
+    for (const w of st.waves) { const k = KM[w[1]]; last[k] = Math.max(last[k] == null ? -1e9 : last[k], w[0]); }
+    const keep = st.boss && KEEP[st.boss] != null && last[KM[KEEP[st.boss]]] != null ? [KM[KEEP[st.boss]]] : [];
+    const rest = Object.keys(last).map(Number).filter(k => !keep.includes(k)).sort((a, b) => last[b] - last[a]);
+    ord[s * 14] = keep.length; keep.concat(rest).forEach((k, i) => ord[s * 14 + 1 + i] = k);
+  }
+  rom.sym('GK_ORDER', rom.put(ord)); }
+// a firework's burst (drawShot 'shell', t 41-51): per radius step (r = 2 … 22) its 16 dots (dx, dy)
+{ const b = Buffer.alloc(11 * 32); for (let j = 0; j < 11; j++) { const r = (j + 1) * 2; for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; b.writeInt8(Math.round(Math.cos(t) * r), j * 32 + a * 2); b.writeInt8(Math.round(Math.sin(t) * r), j * 32 + a * 2 + 1); } }
+  rom.sym('TAB_BURST', rom.put(b)); }
+// the dangler's yo-yo (stepGhosts 'spider'): per frame c of its 140 the y below its perch (hy), × 64
+{ const b = Buffer.alloc(140 * 2); for (let c = 0; c < 140; c++) { const v = c < 50 ? Math.sin(c / 8) * 2 : c < 68 ? 49 * ((c - 50) / 18) ** 2 : c < 104 ? 49 : 49 - 49 * ((c - 104) / 36); b.writeInt16LE(Math.round(v * 64), c * 2); }
+  rom.sym('TAB_SPID', rom.put(b)); }
 // sine × 256, 256 steps a turn (signed words)
 // round(sin × 1.5), 256 steps a turn (the items' bob)
 { const b = Buffer.alloc(256); for (let i = 0; i < 256; i++) b.writeInt8(Math.round(Math.sin(i / 256 * Math.PI * 2) * 1.5), i); rom.sym('TAB_BOB', rom.put(b)); }

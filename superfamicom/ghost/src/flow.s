@@ -88,6 +88,7 @@ GameStart:
   jsl StageScroll
   VMARK 45
   jsl BossUpload             ; (after the columns: it loads less when they took long)
+  jsl GxFrame                ; (the ghosts' tiles the stage card borrowed: back)
   VMARK 3
   jsl OamBegin
   jsl CardDraw               ; (first: in front of all)
@@ -232,6 +233,7 @@ SpawnAt:
   lda cpi
   jsl CartSpawn
   jsl BossRespawn
+  jsl EnReset                ; (the hazards gone, none waiting)
   ; ghosts gone; the waves from cp + 260 on
   ldx #0
 @g: stz g_st,x

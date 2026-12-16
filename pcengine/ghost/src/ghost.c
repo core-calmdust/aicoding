@@ -15,10 +15,10 @@ const u8 GH_R[G_COUNT] = { 7, 4, 6, 7, 6, 6, 5, 7, 5, 4 };
 #define NTIER 5
 static s32 sp(s32 v) { return muls16((s16)(v >> 4), gspd) >> 8; }   /* v (< 8 px) × the ghosts' speed */
 /* the speeds the ghosts here use, × gspd: made again when gspd changes (a new game or loop) */
-enum { SP045, SP012, SP09, SP055, SP11, SP035, SPN };
+enum { SP045, SP012, SP09, SP055, SP11, SP035, SP099, SPN };
 static s32 spk[SPN] NOZP; static s16 spk_g = -1;
 static void spk_make(void) {
-  static const s32 V0[SPN] = { V(0.45), V(0.12), V(0.9), V(0.55), V(1.1), V(0.35) };
+  static const s32 V0[SPN] = { V(0.45), V(0.12), V(0.9), V(0.55), V(1.1), V(0.35), V(0.99) };
   for (u8 i = 0; i < SPN; i++) spk[i] = sp(V0[i]);
   spk_g = gspd;
 }
@@ -90,7 +90,8 @@ static void step_ghosts(u8 on) {
       g->y = g->by + bob(sin8(ph8((u16)g->t, 2, 67, g->ph)), 9);   /* ((t · 579 + ph) >> 8) */
       break;
     case G_POP:
-      g->x -= spk[SP09]; g->y = g->by + bob(sin8(ph8((u16)g->t, 3, 34, 0)), 18);   /* ((t · 802) >> 8) */
+      g->x -= spk[g->e ? SP099 : SP09];   /* (e: MR. MIDNIGHT's, × 1.1) */
+      g->y = g->by + bob(sin8(ph8((u16)g->t, 3, 34, 0)), 18);   /* ((t · 802) >> 8) */
       break;
     case G_PEEK:
       if (gx > cx - 10) {
