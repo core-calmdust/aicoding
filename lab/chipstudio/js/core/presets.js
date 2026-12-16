@@ -249,6 +249,7 @@ om('bass', 'FM Punch Bass', 0, false, 40, { custom: [0x01, 0x02, 0xD3, 0x05, 0xC
 
 /* ---------- MSX PSG (the 5B's sibling: the same tone, noise and envelope) ---------- */
 for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'PSG '), p: p.p, layers: CS.clone(p.layers), hw: 'msx' });
+for (const p of P.filter(x => x.fam === 'ay' && x.hw === 'fc')) P.push({ fam: 'ay', cat: p.cat, name: p.name.replace(/^5B /, 'PSG '), p: p.p, layers: CS.clone(p.layers), hw: 'bubble' });   // (the bubble-memory board's two AYs)
 
 /* ---------- MSX rhythm (the note's row is the drum; the instrument sets its volume, the zones by velocity) ---------- */
 msx('opllr', 'kick', 'Rhythm Kick', L({ vol: M([15]) }), 4);
@@ -271,6 +272,9 @@ opna('tom', 'OPNA Tom', L({ vol: M([14]) }), 2);
 opna('cymbal', 'OPNA Top', L({ vol: M([12]) }), 1);
 opna('hat', 'OPNA Hat', [L({ vol: M([10]) }), L({ from: 112, name: 'Accent', vol: M([13]) })], 0);
 opna('perc', 'OPNA Velocity Kit', [L({ name: 'Ghost', vol: M([7]) }), L({ from: 64, name: 'Normal', vol: M([12]) }), L({ from: 104, name: 'Accent', vol: M([15]) })], 4);
+
+/* ---------- the K005289 (the bubble-memory board): the PCE's waves at its 4 bits (0-15), without the PCE's noise ---------- */
+for (const p of P.filter(x => x.fam === 'pcewave' && !x.layers.some(l => l.noi))) P.push({ fam: 'kwave', cat: p.cat, name: p.name.replace(/^PCE /, 'K5 '), p: p.p, layers: CS.clone(p.layers).map(l => Object.assign(l, l.nw ? { nw: l.nw.map(w => w.map(v => v >> 1)) } : {})), hw: 'bubble' });
 
 CS.PRESETS = P;
 // the presets a project of the machine `hw` can use for a family (a preset's hw: one machine, or a list of them)
