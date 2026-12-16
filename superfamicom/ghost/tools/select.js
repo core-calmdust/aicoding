@@ -14,14 +14,14 @@
 //         digits and the continues, the clock.
 // ROM (symbols):
 //   SL_CG     CGRAM (512 bytes): BG palettes 1-7, OBJ palettes 0-7
-//   SL_BGT    the BG tiles always there (SL_BGN of them); SL_ONS / SL_GOS the first tile of the two slots
-//   SL_M2     BG2's map, 28 rows (mode 0's plate, phase 0, curtains at rest); SL_M1 BG1's (tickets off)
+//   SL_BGT    (packed: tools/lz.js) the BG tiles always there (SL_BGN of them); SL_ONS / SL_GOS the first tile of the two slots
+//   SL_M2     (packed) BG2's map, 28 rows (mode 0's plate, phase 0, curtains at rest); SL_M1 BG1's (tickets off)
 //   SL_PH     24 × 3-byte pointers: the map runs from phase p − 1 to p; SL_HI the same for the hint; SL_CU 19: curtain
 //             state c whole; SL_PL 3: the plate of mode m. Runs: n (u8), then n × (map cell u16 (row × 32 + column),
 //             k (u8), k entries (u16)). These and the placed pictures (SL_BEST …) are in one bank each group.
 //   SL_TK     3 tickets × 3 looks (on, punched, torn) × 3-byte pointers: tiles n (u16), the 5 rows' map (320 bytes,
 //             entries numbered from the look's slot), n tiles (32 bytes each)
-//   SL_OBJT   OBJ tiles (SL_OBJN); SL_IMG 3-byte pointers per picture: n (u8), n × (dx u8, dy u8, attributes u16)
+//   SL_OBJT   (packed) OBJ tiles (SL_OBJN); SL_IMG 3-byte pointers per picture: n (u8), n × (dx u8, dy u8, attributes u16)
 //   SL_RIDE   3 × 3-byte pointers (a mode each) to SL_T frames' 3-byte pointers, each frame: n (u8), beam shape (u16,
 //             $FFFF none), m (u8), lamp x (s16), y (s16), then n × (picture u16, x s16, y s16)
 //   SL_GO     3 × 3-byte pointers to SL_GT frames' pointers (go = 1 … SL_GT), each: n (u8), n × (picture u16, x s16,
@@ -33,7 +33,7 @@
 //   SL_EN, SL_POP, SL_SLD, SL_FLX, SL_FLY, SL_OUT, SL_HOP, SL_GOY, SL_DIM  the moves' easings by frame
 //   SL_BEAM / SL_BMX  the beam's shapes (tools/beam.js) and their spans, as the story's (ST_BEAM, ST_BMX)
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const C = require('./conv'), SP = require('./sprpack'), S = require('./scene'), BM = require('./beam');
+const LZ = require('./lz'), C = require('./conv'), SP = require('./sprpack'), S = require('./scene'), BM = require('./beam');
 const w24 = (a) => { const b = Buffer.alloc(3); b.writeUIntLE(a, 0, 3); return b; };
 const W = 256, H = 224, ROWS = 28;
 const TK_ROW0 = 7, TK_ROWS = 5;            // the tickets' tile rows: 7 + 5r … 11 + 5r
@@ -134,9 +134,9 @@ function encode(rom) {
   const ONS = NPERM, GOS = ONS + maxOn;
   if (GOS + maxGo > 1024) throw new Error('select: BG tiles ' + (GOS + maxGo));
   st.bgTiles = NPERM + '+' + maxOn + '+' + maxGo;
-  rom.sym('SL_BGT', rom.putBig(Buffer.concat(T0.tiles))); rom.sym('SL_BGN', NPERM); rom.sym('SL_ONS', ONS); rom.sym('SL_GOS', GOS);
+  rom.sym('SL_BGT', rom.put(LZ.pack(Buffer.concat(T0.tiles)))); rom.sym('SL_BGN', NPERM); rom.sym('SL_ONS', ONS); rom.sym('SL_GOS', GOS);
   // the maps
-  const k0 = kOf(0, 0, 18), m2 = Buffer.alloc(NC * 2); E2[k0].forEach((e, c) => m2.writeUInt16LE(e, c * 2)); rom.sym('SL_M2', rom.put(m2));
+  const k0 = kOf(0, 0, 18), m2 = Buffer.alloc(NC * 2); E2[k0].forEach((e, c) => m2.writeUInt16LE(e, c * 2)); rom.sym('SL_M2', rom.put(LZ.pack(m2)));
   const m1 = Buffer.alloc(NC * 2); for (const [c, e] of off) m1.writeUInt16LE(e, c * 2); rom.sym('SL_M1', rom.put(m1));
   // the tracks
   let maxRuns = 0;
@@ -186,7 +186,7 @@ function encode(rom) {
     b.writeUInt8(p.dx, 1 + i * 4); b.writeUInt8(p.dy, 2 + i * 4); b.writeUInt16LE(t.n | (pi << 9) | ((t.f & 1) << 14) | ((t.f >> 1) << 15), 3 + i * 4); }); return b; });
   if (OT.tiles.length > 512) throw new Error('select: OBJ tiles ' + OT.tiles.length);
   st.obj = OT.tiles.length + ' tiles, ' + pics.length + ' pictures, palettes ' + pals.map(p => p.length).join(',');
-  rom.sym('SL_OBJT', rom.putBig(Buffer.concat(OT.tiles))); rom.sym('SL_OBJN', OT.tiles.length);
+  rom.sym('SL_OBJT', rom.put(LZ.pack(Buffer.concat(OT.tiles)))); rom.sym('SL_OBJN', OT.tiles.length);
   rom.sym('SL_IMG', rom.put(Buffer.concat(imgBufs.map(b => w24(rom.put(b))))));
   const u16s = (a) => { const b = Buffer.alloc(a.length * 2); a.forEach((v, i) => b.writeUInt16LE(v & 0xFFFF, i * 2)); return b; };
   const s8s = (a) => { const b = Buffer.alloc(a.length); a.forEach((v, i) => b.writeInt8(v, i)); return b; };

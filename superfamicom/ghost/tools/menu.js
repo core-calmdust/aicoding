@@ -12,7 +12,7 @@
 //   3 x y w h c           its outline
 //   0                     the end
 const fs = require('fs'), path = require('path');
-const C = require('./conv'), SP = require('./sprpack');
+const LZ = require('./lz'), C = require('./conv'), SP = require('./sprpack');
 const w24 = (a) => { const b = Buffer.alloc(3); b.writeUIntLE(a, 0, 3); return b; };
 
 // canvas palette 0 (BG1 colours 1-15) and palette 1 (the entry's clock box)
@@ -117,7 +117,7 @@ function encode(rom) {
   const P1 = (k) => PAL1.indexOf(k) + 1;
   for (const k of PAL1) rom.sym('MN_K1_' + k, P1(k));
   for (const k of PAL0) rom.sym('MN_K_' + k, ci(k));
-  const d = dots(); rom.sym('MN_DOTT', rom.put(d.tiles)); rom.sym('MN_DOTM', rom.put(d.map)); rom.sym('MN_DOTN', d.n); st.dots = d.n;
+  const d = dots(); rom.sym('MN_DOTT', rom.put(LZ.pack(d.tiles))); rom.sym('MN_DOTM', rom.put(LZ.pack(d.map))); rom.sym('MN_DOTN', d.n); st.dots = d.n;   // (packed: tools/lz.js)
   // sprites: menu1 (Stella) OBJ palettes 0-1, menu2 (the faces) 2-3
   ['menu1', 'menu2'].forEach((g, gi) => {
     const r = SP.packGroup(SP.load(g)), G = g.toUpperCase(), keys = SP.load(g).map(f => f.k);
