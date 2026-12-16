@@ -63,10 +63,10 @@ class Arrange {
     s.onpointerdown = e => e.stopPropagation(); return s;
   }
   // the line shown on the tracks: the one picked, where the hardware has it (the pan only on stereo hardware)
-  get ak() { const k = this._ak; return k && (k !== 'pan' || CS.HW[CS.hwOf(this.app.P)].stereo) ? k : null; }
+  get ak() { const k = this._ak; return k && (k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P))) ? k : null; }
   setAk(k) { this._ak = CS.AUTO[k] ? k : null; try { localStorage.setItem('chipstudio-arrauto', this._ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
   pickerUI() {
-    const s = this.akSel; if (!s) return; const st = CS.HW[CS.hwOf(this.app.P)].stereo, lang = T.lang() + (st ? '|st' : '');
+    const s = this.akSel; if (!s) return; const st = CS.hwPans(CS.hwOf(this.app.P)), lang = T.lang() + (st ? '|st' : '');
     if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS.filter(k => k !== 'pan' || st)]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
     s.value = this.ak || ''; s.className = 'arrauto' + (this.ak ? ' on lm-' + this.ak : ''); s.hidden = this.mini;
     s.title = T('arrAutoH') + (this.ak ? '\n\n' + T('lane' + this.ak[0].toUpperCase() + this.ak.slice(1) + 'H') + '\n' + T('laneEditH') : '');

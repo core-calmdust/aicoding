@@ -189,6 +189,29 @@ const ART = {
     <rect x="160" y="79" width="10" height="3" rx="1.5" fill="#a7aab1"/><rect x="180" y="79" width="10" height="3" rx="1.5" fill="#a7aab1"/>
     <path d="M159 91h3.2v-3.2h3.2v3.2h3.2v3.2h-3.2v3.2h-3.2v-3.2h-3.2z" fill="#5d6169"/>
     <circle cx="186" cy="86.5" r="2.4" fill="currentColor"/><circle cx="191" cy="92" r="2.4" fill="currentColor" opacity=".85"/><circle cx="181" cy="92" r="2.4" fill="currentColor" opacity=".7"/><circle cx="186" cy="97.5" r="2.4" fill="currentColor" opacity=".55"/>`),
+  // a home computer with the keyboard built in, flat and wide (a floppy slot in its right side), a monitor showing four
+  // columns of notes (a pattern), and a two-button mouse
+  amiga: S(`
+    <rect x="56" y="6" width="88" height="56" rx="5" fill="#d8d6ce"/><rect x="63" y="12" width="74" height="42" rx="3" fill="#14171c"/>
+    <rect x="63" y="12" width="74" height="42" rx="3" fill="currentColor" opacity=".12"/>
+    <g fill="currentColor"><rect x="67" y="16" width="14" height="2.2"/><rect x="85" y="16" width="14" height="2.2" opacity=".6"/><rect x="103" y="16" width="14" height="2.2"/><rect x="121" y="16" width="12" height="2.2" opacity=".5"/>
+    <rect x="67" y="22" width="10" height="2.2" opacity=".5"/><rect x="103" y="22" width="14" height="2.2" opacity=".7"/>
+    <rect x="67" y="28" width="14" height="2.2"/><rect x="85" y="28" width="14" height="2.2"/><rect x="121" y="28" width="12" height="2.2" opacity=".8"/>
+    <rect x="85" y="34" width="12" height="2.2" opacity=".5"/><rect x="103" y="34" width="14" height="2.2"/>
+    <rect x="67" y="40" width="14" height="2.2" opacity=".7"/><rect x="85" y="40" width="14" height="2.2"/><rect x="121" y="40" width="12" height="2.2"/>
+    <rect x="103" y="46" width="14" height="2.2" opacity=".6"/></g>
+    <rect x="64" y="27.4" width="72" height="3.4" fill="#fff" opacity=".12"/>
+    <rect x="88" y="62" width="24" height="6" fill="#b9b7af"/><rect x="78" y="67" width="44" height="4" rx="2" fill="#c8c6be"/>
+    <path d="M14 82 L20 72 H168 L174 82 V98 Q174 104 168 104 H20 Q14 104 14 98Z" fill="#dedcd4"/>
+    <path d="M14 96 H174 V98 Q174 104 168 104 H20 Q14 104 14 98Z" fill="#bdbbb3"/>
+    <rect x="22" y="76" width="124" height="18" rx="1.5" fill="#bfbdb5"/>
+    <g fill="#efeee8"><rect x="24" y="78" width="6" height="3.6" rx=".8"/><rect x="31.5" y="78" width="6" height="3.6" rx=".8"/><rect x="39" y="78" width="6" height="3.6" rx=".8"/><rect x="46.5" y="78" width="6" height="3.6" rx=".8"/><rect x="54" y="78" width="6" height="3.6" rx=".8"/><rect x="64" y="78" width="6" height="3.6" rx=".8"/><rect x="71.5" y="78" width="6" height="3.6" rx=".8"/><rect x="79" y="78" width="6" height="3.6" rx=".8"/><rect x="86.5" y="78" width="6" height="3.6" rx=".8"/><rect x="94" y="78" width="6" height="3.6" rx=".8"/>
+    <rect x="24" y="83" width="120" height="3.6" rx=".8" opacity=".9"/><rect x="26" y="88" width="116" height="3.6" rx=".8" opacity=".8"/></g>
+    <rect x="152" y="80" width="16" height="2.4" rx="1" fill="#6f6d66"/><rect x="160" y="84" width="6" height="2" rx="1" fill="currentColor"/>
+    <circle cx="152" cy="92" r="1.8" fill="currentColor"/><circle cx="158" cy="92" r="1.8" fill="#8e8c85"/>
+    <path d="M174 90 C184 90 184 80 186 76" stroke="#8e8c85" stroke-width="1.8" fill="none"/>
+    <path d="M178 82 Q178 74 186 74 Q194 74 194 82 V92 Q194 100 186 100 Q178 100 178 92Z" fill="#dedcd4"/>
+    <path d="M178 82 Q178 74 186 74 V84 H178Z" fill="#c8c6be"/><path d="M186 74 Q194 74 194 82 V84 H186Z" fill="currentColor" opacity=".85"/>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -222,6 +245,8 @@ const WAVE = {
   c64: { f: x => { const e = x < 0.5 ? x : x - 0.5, s = x < 0.5 ? 1 : -1; return (s * (1 - Math.exp(-e * 14)) * 0.75 + s * 0.35 * Math.exp(-e * 9) * Math.cos(2 * Math.PI * 5 * e)) * 0.95; }, q: 0, steps: 64 },
   // the SFC: a sampled tone through the chip's soft interpolation, the echo's faint copy behind it
   sfc: { f: x => (Math.sin(2 * Math.PI * x) * 0.7 + Math.sin(4 * Math.PI * x + 0.6) * 0.22 + Math.sin(6 * Math.PI * x + 1.1) * 0.08) * 0.95, q: 0, steps: 48 },
+  // the Amiga: an 8-bit sample of a few dozen bytes a cycle, held step by step (no interpolation)
+  amiga: { f: x => (Math.sin(2 * Math.PI * x) * 0.6 + (x < 0.5 ? 0.35 : -0.35) + Math.sin(6 * Math.PI * x) * 0.1) * 0.9, q: 24, steps: 24 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -239,8 +264,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp', paula: 'smp' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], amiga: ['WAV'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

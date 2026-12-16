@@ -206,6 +206,9 @@ CS.pcmFor = hw => (hw === 'amiga' && CS.amigaKit ? CS.amigaKit() : hw === 'sfc' 
 // hardware's new project (one of a name and family once; another of the same name gets its hardware's tag)
 const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS', pc88: 'PC88', pc98: 'PC98', aes: 'AES', x68k: 'X68K', c64: 'C64', sfc: 'SFC', amiga: 'AMIGA' };
 function newMulti(units) {
+  // (a unit given without any chip of its machine — no chips, or only names it does not have — starts with the chips a
+  // unit added on the screen gets, CS.unitChips: the machine's own chip, the MD's FM and PSG, the X68K's FM and PCM)
+  if (Array.isArray(units)) units = units.map(u => (u && CS.HW[u.hw] && !(u.chips && CS.HW[u.hw].chips.some(c => u.chips[c])) ? Object.assign({}, u, { chips: CS.unitChips(u.hw) }) : u));
   units = CS.normUnits(units || [{ hw: 'fc', copy: 1, chips: { '2A03': true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }]);
   const insts = [], seen = new Set();
   for (const u of units) {
