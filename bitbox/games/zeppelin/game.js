@@ -150,8 +150,8 @@ const BOSSNAME = { thunder: 'THUNDERHEAD', maelstrom: 'MAELSTROM', goliath: 'IRO
 /* ---------------- TRAINING ---------------- */
 const TUT = [
   { key: 'zTut1', goal: 'kill', n: 5 },     // the guns fire on their own: move and shoot
-  { key: 'zTut2', keyT: 'zTut2T', goal: 'aim', n: 3 },   // hold B, point the lever: the turrets turn (planes from behind); on a touch screen the right stick (keyT)
-  { key: 'zTut3', keyT: 'zTut3T', goal: 'bside', n: 1 },    // A: broadside, catch 3 in one
+  { key: 'zTut2', keyT: 'zTut2T', keyP: 'zTut2T', goal: 'aim', n: 3 },   // planes from behind, aim with the twin stick: the mouse (or B + lever) on a PC, the right stick on a pad (keyP) or a touch screen (keyT)
+  { key: 'zTut3', keyT: 'zTut3T', keyP: 'zTut3P', goal: 'bside', n: 1 },    // broadside (A or a click; on a pad A, on a touch screen a double tap of the right stick), catch 3 in one
   { key: 'zTut4', goal: 'fix', n: 1 },      // a gun is hit, the crew fixes it: keep fire off that spot
   { key: 'zTut5', goal: 'man', n: 2 },      // catch the airmen
   { key: 'zTut6', goal: 'item', n: 1 },     // the carrier's P crate
@@ -161,10 +161,11 @@ const TUT = [
 // (こあ 2026-12-12「トレーニングの言葉はもっとゲームのフォントっぽく」; tools/bitbox-jpfont.py … zeppelin keeps only these characters)
 const JA = {
   tutT: { 1: ['後ろから敵機！', '右のスティックを後ろへ向けると', '砲塔が回る。３機落とそう'], 2: ['メーターが満タン。右のスティックを', '２回タップでブロードサイド！', '一度に３機巻き込もう'] },   // on a touch screen (the aim stick)
+  tutP: { 1: ['後ろから敵機！', '右のスティックを後ろへ向けると', '砲塔が回る。３機落とそう'], 2: ['メーターが満タン。', '{J}でブロードサイド！', '一度に３機巻き込もう'] },   // with a pad (the right stick aims)
   tut: [
     ['砲塔は自動で撃つ。', '船を動かして５機落とそう'],
-    ['後ろから敵機！', '{F}を押したままレバーを向けると', '砲塔が回る。３機落とそう'],
-    ['メーターが満タン。', '{J}でブロードサイド！', '一度に３機巻き込もう'],
+    ['後ろから敵機！マウスを後ろへ向けると', '砲塔が回る（{F}＋レバーでも）', '３機落とそう'],
+    ['メーターが満タン。', '{J}かクリックでブロードサイド！', '一度に３機巻き込もう'],
     ['上の砲塔が被弾！乗組員が直しに走る', '直るまでそこに弾を当てさせないで'],
     ['飛行士が脱出した！', '船で触れて救助しよう。乗組員が増える'],
     ['補給気球を撃って', 'Ｐの箱を取ろう。砲が強くなる'],
@@ -993,9 +994,9 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
-    const tw = touchNow(), i = S.tut.i;
-    if (this.ja()) return { ja: 1, l: (tw && JA.tutT[i] || JA.tut[i]).map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
-    const raw = this.tutStr(tw && TUT[i].keyT || TUT[i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    const tw = touchNow(), pad = !tw && IN.last === 'pad', i = S.tut.i;   // the twin stick differs by device: mouse (PC), right stick (pad), aim stick (touch)
+    if (this.ja()) return { ja: 1, l: (tw && JA.tutT[i] || pad && JA.tutP[i] || JA.tut[i]).map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
+    const raw = this.tutStr(tw && TUT[i].keyT || pad && TUT[i].keyP || TUT[i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
     // letters the arcade font lacks (hangul, hanzi, devanagari, arabic): the hall's dot letters (js/tutfont.js, { u: 1, l })
     for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 296);
     const out = []; let cur = '';

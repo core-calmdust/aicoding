@@ -66,6 +66,17 @@ METEOR SURF が「わかりにくい」でボツになった反省から、**操
 タイトル（コースを滑る背景、PENGUIN 氷色／SLIDER 赤のロゴ）・物語4場面（コロニー→ノルダと亀裂→カイと雪崩→ピーノ出発）・コース紹介（地図・3-2-1）・
 クリア集計（ランクの旗 S/A/B/C）・コンティニュー（氷づけのピーノ）・ゲームオーバー・ネーム入力・エンディング4場面・キャスト・スコア（FASTEST BELLIES）。
 
+### 4.1 絵の方針（2026-12-16 こあ「キャラをはるかに可愛く、主人公はディティール不足」「グラフィックをゴリゴリにAAA」）
+
+- ピーノ（art.js drawPino）：ちびキャラの比率（卵形の丸い胴・大きな頭を高めに）。白いお腹は輪郭の内側の三日月、背中の黒は細め。羽のうろこ模様・つや・
+  くせ毛・ゴーグルのベルトと縁・太い編みマフラー（結び目と房、2本の端は同じ側へなびく。X字やサスペンダーに見えるので左右に分けない）・尾羽・足の裏はピンク。
+  左右に傾くと頭がその向きへ回り、目・ほっぺ・くちばしが見える。立ち姿（drawPinoStand）は肩越しに振り向いて手を振る。
+- ライバルは同じ絵に KITS（マフラー色・毛糸の帽子とぼんぼん・しま）。顔絵（faces.js）は目に光沢と2つのハイライト・ほっぺ・ふわ毛。
+  ノルダ＝赤いリボンのおだんご髪・鎖つき眼鏡・房つきショール・鈴の杖。カイ＝背中は濃い色のマント状＋白い胸・目元の灰色・細いクリーム色のくちばし（先が灰色の鉤）・水兵帽を斜めに。
+- コース：ガーランドの旗（props.js bunting、峡谷を渡す、110〜170区画ごと、屋根の下・狭い所には出さない、絵はステージ読み込み時に作る）・
+  太陽が見えるときのレンズフレア（render.js liveSky）・ピーノとライバルの接地影（常時、空中は小さく）・速いとき（v>0.40 かダッシュ）の集中線・画面四隅の減光（drawVignette）。
+- 重さ：headless で描画の平均 5.7〜7.5ms/フレーム（前の版と同等以下）。20フレームごとに見える 30ms 前後の山は swiftshader の GPU の吐き出しで、前の版にもある。
+
 ## 5. 音（music.js）
 
 ほうき急便の道具（gen/arps/accomp/guide/bassline/harmony/piece）を流用した VRC6 風の曲。title D・story・select・st0 G・st1 Em・st2 Bm（ギャロップ）・
@@ -76,6 +87,6 @@ st3 Dm・st4 A・train・intro・clear・splash・caught・cont・over・entry�
 - 世界観：極地の夕暮れにオーロラ、氷の峡谷へ流れこむ雪崩。パネルの枠はピーノのマフラーの編み目（knit）、値段はリフト券（ticket）、紋章 SUMMIT COLONY。
 - cab/art.js（window.PENGUIN_ART）：腹ばいのピーノ（slide）・立ち姿（stand：wave/cheer/マフラーの色違いでコロニーの仲間）・ノルダ・カイ・魚・金の魚・
   岩・アザラシ・セイウチ・雪玉・ジャンプ台・クレバス・つらら・レバー・ボタン・メダル。
-- cab/cabinet.js（window.PENGUIN_CAB）：TX 14言語、カード L＝あそびかた・操作・¥100、R＝コロニーのなかま・コースにあるもの・得点。marquee・side・panel。
+- cab/cabinet.js（window.PENGUIN_CAB）：TX 14言語、カード L＝あそびかた・操作・¥100、R＝コロニーのなかま・コースにあるもの（ライバルのペンギン rival を含む）・得点（1位 20000）。stand() は o.hat で毛糸の帽子。marquee・side・panel。
 - フォント：python3 tools/bitbox-cabfont.py DelaGothicOne-Regular.ttf MPLUSRounded1c-ExtraBold.ttf penguin（TX を変えたら作り直す）。
 - 下見：cab/_cab.html?l=ja&v=cards|big|other。筐体の色は js/cabinet3d.js の penguin（氷河の青・マフラーの赤・金の魚のボール）。

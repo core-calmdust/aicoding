@@ -297,6 +297,25 @@ function gate(w, fin, G) {
     if (fin) for (let k = 0; k < 8; k++) H.rect(g, bx + 0.2 + k * (bw - 0.4) / 8, by + 1.35, (bw - 0.4) / 16, 0.35, k & 1 ? 'white' : 'ink');
   }, { G, min: 4 });
 }
+// the colony's bunting strung across the canyon from wall top to wall top (hangs in a sag, pennants fluttering)
+function bunting(w, hgt, G) {
+  const W = w * 2 + 1.2, Hh = hgt + 0.4;
+  return sprite(W, Hh, W / 2, Hh, 10, g => {
+    const x0 = 0.4, x1 = W - 0.4, sag = Math.min(2.2, W * 0.09), yA = 0.3;
+    const yAt = x => yA + sag * (1 - ((2 * (x - x0) / (x1 - x0)) - 1) ** 2);
+    g.beginPath(); for (let x = x0; x <= x1 + 0.01; x += 0.25) g.lineTo(x, yAt(x)); g.lineWidth = 0.09; g.strokeStyle = BP.ink2; g.stroke();
+    const cols = ['rd2', 'ye2', 'bu2', 'gn2', 'white', 'pk2'];
+    let n = 0;
+    for (let x = x0 + 0.5; x < x1 - 0.3; x += 0.95, n++) {
+      const y = yAt(x), c = cols[n % cols.length], dx = 0.36;
+      H.poly(g, [x - dx, y, x + dx, y + (yAt(x + dx) - y), x + 0.04, y + 0.95], 'ink');
+      H.poly(g, [x - dx + 0.07, y + 0.05, x + dx - 0.07, y + 0.05 + (yAt(x + dx) - y), x + 0.04, y + 0.83], c);
+      H.poly(g, [x - dx + 0.07, y + 0.05, x - 0.05, y + 0.05, x, y + 0.6], c === 'white' ? 'sn3' : 'white');
+    }
+    // the ties at the wall tops: a stake with a snow cap
+    for (const x of [x0, x1]) { H.rect(g, x - 0.12, yA - 0.2, 0.24, 1.2, 'wd1'); H.ell(g, x, yA - 0.2, 0.3, 0.14, 'sn5'); }
+  }, { G, min: 4 });
+}
 // the face of the glacier round a cave's mouth: blue ice with a dark arch, icicles over the opening
 function mouth(w, roof, G) {
   const W = w * 2 + 14, Hh = roof + 16, r = rndOf(77);
@@ -386,6 +405,7 @@ function forStage(st, si) {
     block: block(G), rubble: rubble(G), snowball: [0, 1, 2, 3].map(f => snowball(f, G)), cairn: cairn(G), span: {},
   };
   S.gateOf = (w, fin) => { const k = 'g' + w.toFixed(1) + (fin ? 'f' : ''); return S.span[k] || (S.span[k] = gate(w, fin, G)); };
+  S.buntingOf = (w, h) => { const k = 'b' + w.toFixed(1) + '|' + h.toFixed(0); return S.span[k] || (S.span[k] = bunting(w, h, G)); };
   S.mouthOf = (w, roof) => { const k = 'm' + w.toFixed(1) + '|' + roof.toFixed(1); return S.span[k] || (S.span[k] = mouth(w, roof, G)); };
   CACHE[key] = S;
   for (const k in CACHE) if (k !== key) delete CACHE[k];   // one course's pictures at a time

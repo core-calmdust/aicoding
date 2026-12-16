@@ -101,6 +101,8 @@ const G = {
     const tk = W.build(S.si || 0, !!S.tut), tex = W.textures(tk), props = PRP.forStage(tk.st, tk.si);
     W.dropTextures(tk.si);
     this.lv = { key, tk, tex, props, wall: W.wallTex(tk.wallKind, tk.si), roof: W.roofTex(tk.si) };
+    // the bunting across the canyon: its pictures made now (one per width), not in the middle of the run
+    for (let i = 0; i <= tk.N; i++) if (tk.OBJ[i]) for (const o of tk.OBJ[i]) if (o.k === 'bunting') props.buntingOf(Math.round(tk.BW[i] * 2) / 2, Math.round(Math.min(7, Math.max(3, tk.HW[i] - 0.6))));
     return this.lv;
   },
   wz(z) { const tk = this.lv.tk, N = tk.N; return tk.loop ? ((z % N) + N) % N : clamp(z, 0, N - 0.001); },
@@ -635,7 +637,8 @@ const G = {
       }
     }
     this.rivalsDraw(air, shadows);
-    if (P && P.air && P.alt > 0.15 && !P.fall) shadows.push({ z: P.z, x: P.x, rx: 0.8 - Math.min(0.4, P.alt * 0.08), gy: this.gy(P.z) });
+    // his shadow on the snow (a soft contact shadow sliding, a smaller one under him in the air)
+    if (P && !P.fall) shadows.push({ z: P.z, x: P.x, rx: P.air ? 0.7 - Math.min(0.35, P.alt * 0.07) : 0.46, gy: this.gy(P.z) });
     R.draw(ctx, { tk, cam: C, props: PR, tex: lv.tex, wall: lv.wall, roof: lv.roof, t, S, air, shadows,
       overlay: (g, o) => { this._proj = o.proj; } });
     // the slider, onto the screen
@@ -646,6 +649,8 @@ const G = {
     if (P) this.drawPino(ctx, px, py, sc);
     this.drawFx(ctx, px, py);
     this.drawWeather(ctx);
+    if (P && S.mode === 'play') this.drawSpeed(ctx, P);
+    this.drawVignette(ctx);
     if (S.danger > 0.01 && (S.mode === 'play' || S.mode === 'caught')) this.drawAvalanche(ctx, S.mode === 'caught' ? 1 : S.danger);
     if (S.mode === 'caught') this.drawWhiteout(ctx);
     this.drawHud(ctx, demo);
@@ -694,6 +699,25 @@ const G = {
       else if (f.k === 'shard' && this._proj) { const p = this._proj(f.z, f.x + f.vx * f.t, this.gy(f.z) + f.y + f.vy * f.t - 0.01 * f.t * f.t); if (p) { const q = this.toScreen(p.x, p.y); ctx.globalAlpha = a; ctx.fillStyle = BP.ic6; ctx.fillRect(Math.round(q[0]), Math.round(q[1]), 3, 3); } }
     }
     ctx.globalAlpha = 1;
+  },
+  // speed: streaks of snow rushing out from the vanishing point when he is flying along (always in a dash)
+  drawSpeed(ctx, P) {
+    const S = this.S, C = S.cam, k = Math.max(P.dashT > 0 ? 1 : 0, (P.v - 0.40) / 0.12); if (k <= 0) return;
+    const a = Math.min(1, k), cx = 320, cy = C.hor - 40, t = S.t;
+    ctx.save(); ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let n = 0; n < 26; n++) {
+      const h = Math.imul(n * 7 + 3, 2654435761) >>> 0, an = (h & 1023) / 1023 * Math.PI * 2, ph = ((t * 0.09 + (h >>> 10 & 255) / 255) % 1);
+      const r0 = 120 + ph * 360, r1 = r0 + 30 + ph * 90;
+      if (Math.sin(an) < -0.55) continue;   // not across the sky
+      ctx.moveTo(cx + Math.cos(an) * r0, cy + Math.sin(an) * r0 * 0.7); ctx.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.7);
+    }
+    ctx.stroke(); ctx.restore();
+  },
+  // a soft darkening at the corners (the picture's frame), made once
+  drawVignette(ctx) {
+    const v = this.vigCv || (this.vigCv = (() => { const c = BB.cv(SW, SH), g = c.getContext('2d'), rg = g.createRadialGradient(SW / 2, SH * 0.55, SH * 0.42, SW / 2, SH * 0.55, SH * 0.95); rg.addColorStop(0, 'rgba(8,14,40,0)'); rg.addColorStop(1, 'rgba(8,14,40,0.38)'); g.fillStyle = rg; g.fillRect(0, 0, SW, SH); return c; })());
+    ctx.drawImage(v, 0, 0);
   },
   // the air of each course: diamond dust on the summit, ice dust in the cavern, the blizzard's snow, the sunset's motes
   drawWeather(ctx) {
@@ -787,7 +811,7 @@ const G = {
       D.rect(x1 + 2, yy - 7, 2, 11, BP.sn4); for (let k = 0; k < 3; k++) D.rect(x1 + 4 + k * 2, yy - 7 + (k & 1) * 2, 2, 2, BP.ink), D.rect(x1 + 4 + k * 2, yy - 5 - (k & 1) * 2, 2, 2, BP.white);
     }
     // the place in the race, top right
-    if (!S.tut && S.rv && S.rv.length) {
+    if (!S.tut && S.rv && S.rv.length && S.mode !== 'clear') {
       const pl = this.rivalsPlace(), col = pl === 1 ? BP.ye3 : pl <= 3 ? BP.ye2 : BP.white;
       if (this._plPrev != null && pl !== this._plPrev) this._plFlash = 24; this._plPrev = pl;
       D.text('PLACE', 520, 30, BP.ic5, { sh: BP.ink });
