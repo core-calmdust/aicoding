@@ -617,70 +617,72 @@ const PIECES = {
      chandelier come down through the floor beside a broken grand piano; a wall blown open to the night garden. */
   halls: { layer: 'mid', items: [
     { at: 0.2, p: 0.44, w: 200, h: 170, dy: 212, bake(g) {
-      // the landing at the top, on its columns; the flight rising from the left; its middle gone, steps hanging
-      R(g, 120, 30, 80, 8, '1'); R(g, 121, 31, 78, 6, 'e'); R(g, 121, 31, 78, 1, 'd');
-      for (const x of [126, 190]) { R(g, x, 38, 6, 132, '1'); R(g, x + 1, 38, 4, 132, 'f'); R(g, x + 1, 38, 1, 132, 'e'); }
-      const step = (i) => { const x = 4 + i * 10, yy = 162 - i * 10; R(g, x, yy, 14, 10, '1'); R(g, x + 1, yy + 1, 12, 3, 'q'); R(g, x + 1, yy + 4, 12, 5, 'f'); R(g, x + 1, yy + 1, 12, 1, 'p'); };
-      for (let i = 0; i < 5; i++) step(i);
-      for (let i = 10; i < 13; i++) step(i);
-      // the broken middle: two steps hang on their carpet, the stringer splintered
-      for (const [i, dx, dy, r] of [[5, 2, 6, 0.4], [6, 4, 18, 0.8]]) { g.save(); g.translate(8 + i * 10, 166 - i * 10 + dy); g.rotate(r); R(g, 0, 0, 14, 9, '1'); R(g, 1, 1, 12, 3, 'q'); R(g, 1, 4, 12, 4, 'f'); g.restore(); }
-      beam(g, 54, 118, 70, 150, 3, 'e', 'd', '1'); beam(g, 96, 66, 84, 92, 3, 'e', 'd', '1');
-      // the banister: spindles all along, broken over the gap and dangling
-      for (let i = 0; i < 13; i++) { const x = 8 + i * 10, yy = 162 - i * 10; if (i >= 5 && i < 10) { if (i === 6) line(g, x, yy - 18, x + 6, yy + 8, 'e'); continue; } R(g, x + 3, yy - 14, 2, 14, 'e'); R(g, x + 3, yy - 14, 1, 14, 'd'); }
-      line(g, 6, 148, 56, 98, '1', 3); line(g, 104, 48, 132, 22, '1', 3); line(g, 6, 147, 56, 97, 'd', 1); line(g, 56, 98, 64, 112, 'e', 2);
-      R(g, 120, 22, 80, 3, '1'); for (let x = 124; x < 198; x += 6) R(g, x, 25, 2, 5, 'e');
-      // the newel post at the foot, its lamp's glass gone
-      R(g, 0, 128, 10, 42, '1'); R(g, 1, 128, 8, 42, 'e'); R(g, -1, 124, 12, 5, '1'); R(g, 3, 112, 4, 12, '9');
-      rubble(g, 80, 170, 80, 12, ['f', 'e', 'd', 'q', '1'], 23);
-      air(g, 200, 170, '1', 0.2, 0.4);
-    }, live(g, x, y, f) { const k = 0.8 + 0.2 * Math.sin(f / 7) * Math.sin(f / 19); glow(g, x + 5, y + 110, 16, 'n', 0.4 * k); R(g, x + 4, y + 108, 2, 3, 'l'); } },
+      // the great staircase: a flight sweeping up from the left to a landing on columns, a red runner on it, the banister
+      // riding it with turned spindles down to a newel post and its lamp; behind, a tall window and portraits up the stair.
+      R(g, 18, 24, 172, 146, 'r'); for (let x = 18; x < 190; x += 8) for (let y = 26; y < 120; y += 10) R(g, x + ((y / 10) & 1) * 4, y, 2, 2, 'q');
+      R(g, 18, 20, 172, 5, '1'); R(g, 18, 21, 172, 3, 'F'); R(g, 18, 21, 172, 1, 'n');
+      R(g, 18, 120, 172, 50, '1'); R(g, 18, 121, 172, 49, 'e'); for (let x = 22; x < 188; x += 20) { R(g, x, 126, 17, 30, '1'); R(g, x + 1, 127, 15, 28, 'f'); R(g, x + 1, 127, 15, 1, 'd'); } R(g, 18, 120, 172, 2, 'd');
+      win(g, 134, 34, 30, 60, 'dark', 'e', 3, true); R(g, 134, 52, 30, 1, 'e'); R(g, 134, 72, 30, 1, 'e');
+      R(g, 128, 30, 5, 66, '1'); R(g, 129, 31, 3, 64, 'q'); R(g, 165, 30, 5, 66, '1'); R(g, 166, 31, 3, 64, 'q'); R(g, 126, 28, 46, 3, '1'); R(g, 127, 28, 44, 1, 'n');
+      for (const [fx, fy] of [[30, 70], [58, 52], [88, 36]]) { R(g, fx, fy, 18, 22, '1'); R(g, fx + 1, fy + 1, 16, 20, 'F'); R(g, fx + 1, fy + 1, 16, 1, 'n'); R(g, fx + 3, fy + 3, 12, 16, 'j'); disc(g, fx + 9, fy + 10, 4, 'b'); R(g, fx + 5, fy + 14, 8, 5, '1'); }
+      R(g, 114, 94, 76, 8, '1'); R(g, 115, 95, 74, 6, 'e'); R(g, 115, 95, 74, 1, 'd');
+      for (const cx of [122, 176]) { R(g, cx, 102, 8, 58, '1'); R(g, cx + 1, 102, 6, 58, 'e'); R(g, cx + 1, 102, 2, 58, 'd'); R(g, cx - 1, 102, 10, 3, '1'); }
+      for (let k = 0; k < 18; k++) { const sx = 8 + k * 6, sy = 156 - k * 3.4; R(g, sx, sy, 8, 6, '1'); R(g, sx + 1, sy, 7, 2, 'd'); R(g, sx + 1, sy + 2, 7, 3, 'f'); R(g, sx + 2, sy - 1, 6, 2, 'q'); R(g, sx + 2, sy + 1, 1, 1, 'n'); }
+      poly(g, [[6, 168], [8, 162], [116, 100], [116, 108]], '1');
+      for (let k = 0; k < 36; k++) { const bx = 10 + k * 3, by = 152 - k * 1.7; R(g, bx, by - 18, 1, 16, '1'); R(g, bx, by - 12, 1, 3, 'd'); }
+      line(g, 8, 136, 116, 76, '1', 3); line(g, 8, 136, 116, 76, 'd');
+      R(g, 116, 76, 74, 3, '1'); R(g, 116, 76, 74, 1, 'd'); for (let x = 118; x < 190; x += 4) R(g, x, 79, 1, 15, '1');
+      R(g, 2, 136, 10, 30, '1'); R(g, 3, 137, 8, 29, 'e'); R(g, 3, 137, 2, 29, 'd'); disc(g, 7, 134, 5, '1'); disc(g, 7, 134, 4, 'e');
+      R(g, 6, 110, 2, 22, '1'); disc(g, 7, 108, 3, '1'); disc(g, 7, 108, 2, 'l');
+      air(g, 200, 170, '1', 0.3, 0.46);
+    }, live(g, x, y, f) { const k = 0.8 + 0.2 * Math.sin(f / 7) * Math.sin(f / 19); glow(g, x + 7, y + 108, 16, 'n', 0.4 * k); } },
     { at: 0.5, p: 0.44, w: 210, h: 170, dy: 212, bake(g) {
-      // the hole in the ceiling it came through: broken laths and plaster round a dark gap
-      R(g, 70, 0, 70, 10, '0'); for (let x = 66; x < 146; x += 3) R(g, x, 6 + hsh(x, 3) * 8, 2, 4, 'E');
-      // the piano: a grand on two legs, its third leg snapped so it lies on its corner, lid up and cracked
-      poly(g, [[6, 132], [96, 120], [104, 132], [92, 142], [10, 148]], '1'); poly(g, [[8, 132], [94, 121], [100, 131], [90, 140], [12, 146]], '0'); poly(g, [[8, 132], [94, 121], [95, 124], [10, 135]], '2');
-      poly(g, [[16, 130], [60, 86], [66, 88], [24, 131]], '1'); poly(g, [[18, 129], [60, 89], [63, 90], [23, 130]], '2'); line(g, 40, 112, 62, 120, '9');   // lid on its prop
-      for (let k = 0; k < 18; k++) R(g, 12 + k * 4, 144 - k * 0.6, 3, 4, k % 3 === 2 ? '1' : 'D');                     // keys, some gone
-      R(g, 18, 148, 4, 22, '1'); R(g, 86, 140, 4, 30, '1'); beam(g, 96, 158, 110, 170, 4, '1', '2', '0');
-      // the chandelier, crashed down: a dished ring of brass with crystals scattered round it
-      fill(g, '1'); g.beginPath(); g.ellipse(150, 160, 44, 10, 0, 0, Math.PI * 2); g.fill(); fill(g, 'F'); g.beginPath(); g.ellipse(150, 158, 42, 8, 0, Math.PI, Math.PI * 2); g.fill();
-      for (let k = 0; k < 9; k++) { const a = Math.PI + k * Math.PI / 8, ax = 150 + Math.cos(a) * 40, ay = 158 + Math.sin(a) * 8; line(g, 150, 136, ax, ay, 'F'); R(g, ax - 1, ay - 4, 3, 4, '1'); R(g, ax, ay - 3, 1, 2, 'l'); }
-      R(g, 146, 126, 8, 12, '1'); R(g, 147, 127, 6, 10, 'm'); R(g, 149, 122, 2, 4, 'F');
-      for (let k = 0; k < 30; k++) { const cx = 110 + hsh(k, 9) * 96, cy = 156 + hsh(9, k) * 14; R(g, cx, cy, 1, 2, k % 3 ? '6' : '7'); }
-      // floorboards split and pushed up under it
-      for (let k = 0; k < 6; k++) beam(g, 112 + k * 12, 168, 118 + k * 12 + (k % 2 ? 6 : -4), 150 + (k % 3) * 4, 2, 'e', 'd', '1');
+      // the ballroom: cream pilasters between long mirrors, swagged curtains, a gilt cornice; the grand piano with its lid
+      // propped high and its stool; the chandelier hangs above (drawn live).
+      R(g, 0, 20, 210, 150, 'r'); for (let x = 0; x < 210; x += 6) for (let y = 24; y < 150; y += 8) R(g, x + ((y / 8) & 1) * 3, y, 1, 1, 'q');
+      R(g, 0, 12, 210, 9, '1'); R(g, 0, 13, 210, 7, 'F'); for (let x = 0; x < 210; x += 6) R(g, x, 14, 3, 5, 'n'); R(g, 0, 20, 210, 2, '1');
+      for (const px of [4, 70, 136, 200]) { R(g, px, 22, 9, 128, '1'); R(g, px + 1, 22, 7, 128, 'E'); R(g, px + 1, 22, 2, 128, 'D'); R(g, px - 1, 22, 11, 4, 'n'); }
+      for (const mx of [24, 156]) { R(g, mx, 32, 30, 104, '1'); R(g, mx + 1, 33, 28, 102, 'n'); R(g, mx + 3, 35, 24, 98, 'A'); R(g, mx + 3, 35, 6, 98, 'z'); for (let k = 0; k < 18; k++) R(g, mx + 8 + Math.round(k * 0.4), 40 + k * 2, 1, 1, 'x'); }
+      for (const cx of [84, 114]) { R(g, cx, 22, 12, 128, '1'); for (let i = 1; i < 11; i++) R(g, cx + i, 22, 1, 128, i % 3 ? 'q' : 'r'); }
+      fill(g, '1'); g.beginPath(); g.ellipse(105, 22, 28, 10, 0, 0, Math.PI); g.fill(); fill(g, 'q'); g.beginPath(); g.ellipse(105, 22, 26, 8, 0, 0, Math.PI); g.fill(); fill(g, 'p'); g.beginPath(); g.ellipse(100, 22, 18, 4, 0, 0, Math.PI); g.fill();
+      R(g, 0, 150, 210, 20, '1'); boards(g, 0, 151, 210, 19, 'e', 'f', false, 3); R(g, 0, 151, 210, 1, 'd');
+      poly(g, [[58, 110], [152, 110], [166, 102], [162, 124], [58, 124]], '1'); poly(g, [[60, 111], [150, 111], [163, 104], [160, 123], [60, 123]], '2'); R(g, 60, 111, 90, 1, '3');
+      poly(g, [[62, 110], [150, 110], [126, 52]], '1'); poly(g, [[66, 109], [146, 109], [126, 56]], '2'); poly(g, [[66, 109], [126, 56], [127, 60], [72, 109]], '3'); line(g, 110, 110, 118, 72, 'n');
+      R(g, 58, 124, 32, 5, '1'); for (let k = 0; k < 15; k++) R(g, 59 + k * 2, 125, 1, 3, k % 3 === 2 ? '1' : 'D');
+      for (const lx of [64, 104, 146]) { R(g, lx, 128, 5, 22, '1'); R(g, lx + 1, 128, 3, 22, '2'); R(g, lx - 1, 146, 7, 4, '1'); R(g, lx, 147, 5, 2, 'n'); }
+      R(g, 70, 138, 16, 5, '1'); R(g, 71, 138, 14, 2, 'q'); R(g, 72, 143, 2, 7, '1'); R(g, 82, 143, 2, 7, '1');
       air(g, 210, 170, '1', 0.3, 0.46);
     }, live(g, x, y, f) {
-      // the snapped chain still hangs from the hole, swaying; the crystals catch the light by turns
-      const a = Math.sin(f / 46) * 0.08; for (let k = 0; k < 14; k++) R(g, x + 105 + Math.sin(a) * k * 4, y + 8 + k * 4, 2, 3, k % 2 ? '9' : '8');
-      for (let k = 0; k < 4; k++) { const i = ((f >> 4) + k * 7) % 30, cx = x + 110 + hsh(i, 9) * 96, cy = y + 156 + hsh(9, i) * 14; glow(g, cx, cy, 4, '6', 0.6); }
+      const a = Math.sin(f / 46) * 0.06, cx = x + 105 + Math.sin(a) * 40, cy = y + 56;
+      for (let k = 0; k < 10; k++) R(g, x + 105 + Math.sin(a) * k * 4, y + 6 + k * 4, 1, 3, k % 2 ? 'F' : 'n');
+      fill(g, '1'); g.beginPath(); g.ellipse(cx, cy, 25, 6, 0, 0, Math.PI * 2); g.fill(); fill(g, 'F'); g.beginPath(); g.ellipse(cx, cy, 23, 4, 0, 0, Math.PI * 2); g.fill(); fill(g, 'n'); g.beginPath(); g.ellipse(cx, cy - 1, 21, 2, 0, Math.PI, Math.PI * 2); g.fill();
+      for (let k = 0; k < 7; k++) { const t = k / 6, px = cx - 21 + t * 42, py = cy - 3 - Math.sin(t * Math.PI) * 2; R(g, px, py - 5, 1, 4, 'D'); R(g, px, py - 7, 1, 2, 'l'); glow(g, px, py - 7, 5, 'n', 0.35); }
+      for (let k = 0; k < 9; k++) { const t = k / 8; R(g, cx - 20 + t * 40, cy + 5 + (k % 2) * 2, 1, 3, '6'); }
+      glow(g, cx, cy, 34, 'n', 0.12);
+      for (let k = 0; k < 3; k++) { const i = ((f >> 4) + k * 7) % 30; glow(g, cx - 20 + hsh(i, 9) * 40, cy + 6, 3, '6', 0.6); }
     } },
     { at: 0.8, p: 0.44, w: 190, h: 170, dy: 212, bake(g) {
-      // the wall: panelled below, papered above; a great ragged hole blown through it to the night
-      R(g, 0, 10, 190, 160, 'r'); for (let x = 0; x < 190; x += 12) { R(g, x, 10, 1, 100, 'q'); for (let yy = 14; yy < 110; yy += 12) R(g, x + 5, yy, 2, 2, 'q'); }
-      boards(g, 0, 110, 190, 60, 'f', '1', true, 4); R(g, 0, 108, 190, 3, 'e');
-      const hole = [[40, 20], [80, 12], [130, 18], [160, 44], [150, 96], [164, 140], [120, 152], [70, 150], [30, 130], [36, 90], [22, 54]];
-      g.save(); g.globalCompositeOperation = 'destination-out'; poly(g, hole, '0'); g.restore();
-      // the brick showing round the edge of the hole, lath and broken plaster
-      for (let k = 0; k < hole.length; k++) { const [x0, y0] = hole[k], [x1, y1] = hole[(k + 1) % hole.length], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i < n; i += 3) { const t = i / n, x = x0 + (x1 - x0) * t, yy = y0 + (y1 - y0) * t; R(g, x - 3 + hsh(i, k) * 2, yy - 2, 5, 3, hsh(k, i) < 0.5 ? 'd' : 'e'); R(g, x - 3, yy - 3, 4, 1, 'D'); } }
-      // a fallen portrait leaning by the hole, its canvas slashed
-      poly(g, [[166, 170], [172, 120], [190, 122], [186, 170]], '1'); poly(g, [[168, 168], [173, 123], [188, 125], [184, 168]], 'F'); poly(g, [[170, 164], [174, 128], [185, 130], [182, 164]], '2'); line(g, 172, 140, 184, 154, '0');
-      rubble(g, 96, 170, 150, 22, ['d', 'e', 'D', 'r', '1'], 41);
+      // the garden room: green paper over a panelled dado, a pair of tall French doors open onto the night garden (the moon
+      // and a bare tree through them), red curtains tied back, a portrait askew, a palm in its pot.
+      R(g, 0, 10, 190, 160, 'j'); for (let x = 0; x < 190; x += 8) for (let y = 12; y < 118; y += 12) { R(g, x + ((y / 12) & 1) * 4, y, 1, 3, 'i'); R(g, x + ((y / 12) & 1) * 4 - 1, y + 1, 3, 1, 'i'); }
+      R(g, 0, 118, 190, 52, '1'); R(g, 0, 119, 190, 51, 'e'); for (let x = 4; x < 190; x += 22) { R(g, x, 124, 19, 40, '1'); R(g, x + 1, 125, 17, 38, 'f'); R(g, x + 1, 125, 17, 1, 'd'); } R(g, 0, 118, 190, 2, 'd');
+      R(g, 0, 4, 190, 7, '1'); R(g, 0, 5, 190, 5, 'e'); R(g, 0, 5, 190, 1, 'd');
+      R(g, 58, 28, 74, 142, '1'); fill(g, '1'); g.beginPath(); g.arc(95, 30, 37, Math.PI, 0); g.fill();
+      R(g, 62, 32, 66, 138, 'I'); fill(g, 'I'); g.beginPath(); g.arc(95, 32, 33, Math.PI, 0); g.fill();
+      disc(g, 114, 42, 10, '6'); disc(g, 112, 40, 8, '7'); disc(g, 116, 44, 2, '6');
+      R(g, 62, 140, 66, 30, 'k'); for (let x = 62; x < 128; x += 2) R(g, x, 139 - (hsh(x, 3) < 0.5 ? 1 : 0), 1, 2, 'j');
+      line(g, 80, 170, 82, 96, '1', 3); for (let k = 0; k < 7; k++) line(g, 81, 116 - k * 4, 81 + (k % 2 ? 1 : -1) * (8 + k * 2), 104 - k * 6, '1', 1);
+      for (let k = 0; k < 4; k++) R(g, 66 + k * 16, 150 + (k % 2) * 2, 10, 4, '1');
+      for (const [dx, d] of [[44, -1], [132, 1]]) { R(g, dx, 34, 16, 136, '1'); R(g, dx + 1, 35, 14, 134, 'e'); for (let r = 0; r < 6; r++) { R(g, dx + 2, 38 + r * 22, 12, 19, '1'); R(g, dx + 3, 39 + r * 22, 10, 17, 'A'); R(g, dx + 3, 39 + r * 22, 3, 17, 'z'); } }
+      for (const [cx, d] of [[34, -1], [146, 1]]) { R(g, cx, 26, 12, 144, '1'); for (let i = 1; i < 11; i++) R(g, cx + i, 26, 1, 144, i % 3 ? 'q' : 'r'); R(g, cx - 1, 96, 14, 3, 'n'); }
+      R(g, 56, 24, 78, 5, '1'); R(g, 57, 25, 76, 3, 'F'); R(g, 57, 25, 76, 1, 'n');
+      g.save(); g.translate(16, 50); g.rotate(-0.12); R(g, -10, -14, 22, 28, '1'); R(g, -9, -13, 20, 26, 'F'); R(g, -7, -11, 16, 22, 'v'); disc(g, 1, -3, 4, 'b'); R(g, -3, 2, 8, 7, '1'); g.restore();
+      R(g, 158, 140, 18, 26, '1'); R(g, 159, 141, 16, 25, 'd'); R(g, 159, 141, 4, 25, 'c'); R(g, 156, 138, 22, 4, '1');
+      for (let k = 0; k < 7; k++) { const a = -0.4 - k * 0.38; line(g, 167, 138, 167 + Math.cos(a) * 22, 138 + Math.sin(a) * 26, '1', 2); line(g, 167, 138, 167 + Math.cos(a) * 20, 138 + Math.sin(a) * 24, 'h'); }
       air(g, 190, 170, '1', 0.3, 0.46);
-    }, under(g, x, y, f) {
-      // the garden through the hole: the moon and a dead tree
-      g.save(); g.beginPath(); g.moveTo(x + 40, y + 20); for (const [a, b] of [[80, 12], [130, 18], [160, 44], [150, 96], [164, 140], [120, 152], [70, 150], [30, 130], [36, 90], [22, 54]]) g.lineTo(x + a, y + b); g.closePath(); g.clip();
-      R(g, x, y, 190, 170, 'I'); R(g, x, y + 60, 190, 50, 'H'); for (let i = 0; i < 14; i++) R(g, x + 30 + hsh(i, 4) * 130, y + 16 + hsh(4, i) * 70, 1, 1, i % 4 ? '5' : '6');
-      glow(g, x + 112, y + 48, 30, '5', 0.4); disc(g, x + 112, y + 48, 12, 'E'); disc(g, x + 111, y + 47, 11, 'D'); disc(g, x + 107, y + 45, 2, 'E');
-      for (let k = 0; k < 9; k++) disc(g, x + 20 + k * 20, y + 104 - (k % 2) * 3, 10, '0');   // the hedges along the far side of the lawn
-      R(g, x + 100, y + 86, 4, 18, '0'); disc(g, x + 102, y + 84, 6, '0'); R(g, x + 92, y + 102, 20, 4, '0');   // a topiary, the urn of a dry fountain
-      R(g, x, y + 104, 190, 66, 'k'); R(g, x, y + 104, 190, 1, 'j'); for (let i = 0; i < 40; i++) R(g, x + hsh(i, 6) * 190, y + 106 + hsh(6, i) * 60, 2, 1, 'j');
-      line(g, x + 60, y + 150, x + 66, y + 60, '0', 3); line(g, x + 64, y + 90, x + 40, y + 60, '0', 2); line(g, x + 66, y + 74, x + 90, y + 50, '0', 2);
-      g.restore();
     }, live(g, x, y, f) {
-      // the moon's light falling in over the rubble
-      H.shaft(g, x + 90, x + 140, y + 30, x + 60, x + 170, y + 168, '5', 0.12);
+      H.shaft(g, x + 64, x + 126, y + 34, x + 50, x + 160, y + 168, '5', 0.12);
+      const a = Math.sin(f / 50) * 0.2; for (const [cx, d] of [[60, 1], [130, -1]]) for (let k = 0; k < 4; k++) R(g, x + cx + d * (k * 2 + Math.sin(f / 20 + k) * 2 * (1 + a)), y + 100 + k * 10, 2, 8, 'q');
     } },
   ] },
 
@@ -689,61 +691,69 @@ const PIECES = {
      onto a crushed trunk and a rocking horse missing its head. */
   attic: { layer: 'mid', items: [
     { at: 0.2, p: 0.44, w: 200, h: 180, dy: 214, bake(g) {
-      // the hole in the roof slope: a ragged ring of boards and battens round it, snapped rafters across it, tiles hanging off
-      const HOLE = [[56, 100], [84, 58], [126, 34], [156, 46], [128, 82], [84, 110]];
-      g.save(); g.translate(0, 0);
-      for (let d = 8; d >= 0; d -= 2) poly(g, HOLE.map(([a, b]) => [a + (a - 106) * d / 40, b + (b - 72) * d / 40]), d ? (d > 4 ? 'f' : 'e') : '0');
-      g.restore();
-      for (let k = 0; k < 10; k++) { const t = k / 10, a = t * Math.PI * 2, x = 106 + Math.cos(a) * 58, yy = 72 + Math.sin(a) * 36 - Math.cos(a) * 14; R(g, x, yy, 6, 2, 'd'); }
-      g.save(); g.globalCompositeOperation = 'destination-out'; poly(g, HOLE, '0'); g.restore();
-      for (const [x0, y0, x1, y1] of [[62, 104, 84, 74], [96, 96, 110, 66], [126, 80, 132, 56], [150, 50, 136, 62]]) beam(g, x0, y0, x1, y1, 4, 'e', 'd', '1');
-      for (let k = 0; k < 8; k++) { const x = 62 + k * 10, yy = 102 - k * 7 + (k % 2) * 3; R(g, x, yy, 7, 3, '1'); R(g, x + 1, yy, 5, 2, k % 3 ? 'q' : 'r'); }
-      // the heap below: tiles, laths, a broken rafter end, dust
-      rubble(g, 100, 180, 120, 20, ['q', 'r', 'e', 'f', '1'], 17); beam(g, 60, 178, 150, 160, 5, 'e', 'd', '1');
-      air(g, 200, 180, '1', 0.3, 0.46);
-    }, under(g, x, y, f) {
-      // the night through the hole (under the broken boards and rafters): sky, a few stars, the moon
-      g.save(); g.beginPath(); g.moveTo(x + 56, y + 100); for (const [a, b] of [[84, 58], [126, 34], [156, 46], [128, 82], [84, 110]]) g.lineTo(x + a, y + b); g.closePath(); g.clip();
-      R(g, x, y, 200, 180, 'H'); R(g, x, y + 80, 200, 100, 'v'); for (let i = 0; i < 10; i++) R(g, x + 66 + hsh(i, 2) * 84, y + 40 + hsh(2, i) * 64, 1, 1, i % 3 ? '6' : '7'); glow(g, x + 128, y + 52, 18, '6', 0.5); disc(g, x + 128, y + 52, 6, 'E'); disc(g, x + 127, y + 51, 5, 'D'); g.restore();
+      // under the roof slope, a dormer window with the moon in it; rafters and battens either side, and below it the attic's
+      // keepings: a domed trunk, a dress form, a birdcage, a stack of hatboxes, a rolled rug.
+      R(g, 0, 0, 200, 180, 'f'); for (let x = 0; x < 200; x += 4) R(g, x, 0, 1, 150, 'e');
+      for (let k = 0; k < 6; k++) { const x0 = 6 + k * 36; line(g, x0, 0, x0 + 30, 150, '1', 6); line(g, x0 + 1, 0, x0 + 31, 150, 'e', 3); line(g, x0 + 1, 0, x0 + 31, 150, 'd'); }
+      R(g, 56, 18, 88, 96, '1'); R(g, 58, 20, 84, 92, 'e'); R(g, 58, 20, 84, 4, 'd');
+      fill(g, '1'); g.beginPath(); g.arc(100, 54, 32, Math.PI, 0); g.fill(); R(g, 68, 54, 64, 52, '1');
+      fill(g, 'I'); g.beginPath(); g.arc(100, 54, 29, Math.PI, 0); g.fill(); R(g, 71, 54, 58, 50, 'I'); R(g, 71, 80, 58, 24, '1');
+      for (let k = 0; k < 14; k++) R(g, 74 + hsh(k, 3) * 52, 30 + hsh(3, k) * 46, 1, 1, '6'); disc(g, 112, 46, 9, '6'); disc(g, 110, 44, 7, '7'); disc(g, 114, 48, 2, '6');
+      R(g, 99, 26, 3, 80, '1'); R(g, 71, 64, 58, 3, '1'); R(g, 99, 26, 1, 80, 'e'); R(g, 71, 64, 58, 1, 'e');
+      R(g, 64, 104, 72, 6, '1'); R(g, 65, 105, 70, 2, 'd');
+      R(g, 0, 150, 200, 30, '1'); boards(g, 0, 151, 200, 29, 'e', 'f', false, 7); R(g, 0, 151, 200, 1, 'd');
+      R(g, 30, 128, 40, 24, '1'); R(g, 31, 129, 38, 22, 'e'); R(g, 31, 136, 38, 2, 'F'); R(g, 31, 146, 38, 2, 'F'); fill(g, '1'); g.beginPath(); g.ellipse(50, 129, 20, 7, 0, Math.PI, 0); g.fill(); fill(g, 'd'); g.beginPath(); g.ellipse(50, 129, 18, 5, 0, Math.PI, 0); g.fill(); R(g, 48, 134, 4, 4, 'n');
+      R(g, 143, 112, 2, 38, '1'); fill(g, '1'); g.beginPath(); g.ellipse(144, 118, 11, 14, 0, 0, Math.PI * 2); g.fill(); fill(g, 'E'); g.beginPath(); g.ellipse(144, 118, 9, 12, 0, 0, Math.PI * 2); g.fill(); fill(g, 'D'); g.beginPath(); g.ellipse(141, 115, 5, 8, 0, 0, Math.PI * 2); g.fill(); R(g, 138, 148, 12, 2, '1');
+      for (let k = 0; k < 3; k++) { R(g, 160 + k, 148 - (k + 1) * 9, 22 - k * 2, 9, '1'); R(g, 161 + k, 149 - (k + 1) * 9, 20 - k * 2, 7, ['q', 'v', 'z'][k]); R(g, 161 + k, 149 - (k + 1) * 9, 20 - k * 2, 1, ['p', 'u', 'y'][k]); }
+      line(g, 100, 110, 100, 116, '1'); fill(g, '1'); g.beginPath(); g.arc(100, 128, 10, Math.PI, 0); g.fill(); R(g, 90, 128, 21, 12, '1'); for (let x = 91; x < 110; x += 3) R(g, x, 120, 1, 19, 'F'); R(g, 90, 138, 21, 2, 'F');
+      R(g, 4, 140, 24, 10, '1'); R(g, 5, 141, 22, 8, 'q'); for (let x = 7; x < 26; x += 4) R(g, x, 141, 1, 8, 'r'); disc(g, 6, 145, 4, '1'); disc(g, 6, 145, 3, 'q');
+      air(g, 200, 180, '1', 0.18, 0.36);
     }, live(g, x, y, f) {
-      // its light pours down onto the heap, dust turning in it
-      H.shaft(g, x + 80, x + 130, y + 70, x + 60, x + 170, y + 176, '5', 0.16);
-      for (let i = 0; i < 12; i++) { const t = (f * 0.2 + i * 17) % 100; R(g, x + 80 + i * 7 + Math.sin(t / 9 + i) * 4, y + 80 + t, 1, 1, '6'); }
+      H.shaft(g, x + 72, x + 128, y + 60, x + 60, x + 170, y + 176, '5', 0.14);
+      for (let i = 0; i < 12; i++) { const t = (f * 0.2 + i * 17) % 100; R(g, x + 74 + i * 7 + Math.sin(t / 9 + i) * 4, y + 76 + t, 1, 1, '6'); }
     } },
     { at: 0.5, p: 0.44, w: 190, h: 150, dy: 212, bake(g) {
-      // the dollhouse, lying over on its side: its front swung open, the rooms inside with tiny furniture fallen sideways
-      g.save(); g.translate(96, 120); g.rotate(-0.28);
-      R(g, -70, -70, 140, 70, '1'); R(g, -69, -69, 138, 68, 'v'); bricks(g, -69, -69, 138, 68, 'u', 'v', 's', 5, 'H');
-      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const rx = -64 + c * 44, ry = -64 + r * 33; R(g, rx, ry, 40, 29, '1'); R(g, rx + 1, ry + 1, 38, 27, r ? 'E' : 'G'); R(g, rx + 1, ry + 22, 38, 6, 'e'); }
-      R(g, -60, -42, 10, 6, 'q'); R(g, -14, -42, 12, 4, 'F'); R(g, 34, -46, 6, 10, 'y'); R(g, -58, -12, 8, 8, '2'); R(g, -10, -14, 14, 6, 'n'); R(g, 32, -10, 10, 8, 'q');
-      poly(g, [[-76, -70], [0, -112], [76, -70]], '1'); poly(g, [[-70, -72], [0, -108], [70, -72]], 'q'); poly(g, [[-70, -72], [0, -108], [2, -104], [-64, -72]], 'p');
-      poly(g, [[20, -98], [46, -84], [40, -78], [18, -90]], '1');                     // a corner of the roof broken in
-      g.restore();
-      // the front, swung open and torn half off its hinges, lying on the boards
-      poly(g, [[110, 150], [176, 120], [190, 132], [126, 150]], '1'); poly(g, [[114, 149], [175, 123], [186, 131], [127, 148]], 'u');
-      for (let k = 0; k < 4; k++) R(g, 130 + k * 13, 140 - k * 6, 6, 5, '1');
-      rubble(g, 40, 150, 60, 8, ['u', 'v', 'q', '1'], 9);
-      air(g, 190, 150, '1', 0.3, 0.46);
+      // the dollhouse: the manor in small, on a low table, its front swung open on the rooms (tiny beds, a staircase, a
+      // kitchen range, a lamp lit in one of them), a little porch, chimneys, a slate roof; a toy soldier and a ball beside it.
+      R(g, 20, 124, 150, 6, '1'); R(g, 21, 125, 148, 3, 'd'); for (const lx of [26, 158]) { R(g, lx, 130, 6, 20, '1'); R(g, lx + 1, 130, 4, 20, 'e'); }
+      R(g, 40, 50, 110, 74, '1'); R(g, 41, 51, 108, 72, 'r');
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const rx = 44 + c * 35, ry = 54 + r * 23; R(g, rx, ry, 32, 20, '1'); R(g, rx + 1, ry + 1, 30, 18, ['G', 'E', 'b', 'a', 'D'][(r * 3 + c) % 5]); R(g, rx + 1, ry + 14, 30, 5, 'd'); }
+      R(g, 48, 62, 10, 6, '1'); R(g, 49, 63, 8, 3, 'E'); R(g, 49, 61, 3, 3, 'D');                  // a bed
+      for (let k = 0; k < 6; k++) R(g, 82 + k * 4, 87 - k * 3, 5, 2, 'f');                        // a stair
+      R(g, 116, 94, 12, 10, '1'); R(g, 117, 95, 10, 4, '9'); R(g, 118, 92, 3, 2, '1');              // a range
+      R(g, 72, 60, 1, 6, '1'); R(g, 70, 66, 5, 3, 'n');                                              // the lamp
+      R(g, 120, 58, 14, 10, '1'); R(g, 121, 59, 12, 8, 'z');                                          // a picture
+      poly(g, [[34, 52], [95, 18], [156, 52]], '1'); poly(g, [[39, 50], [95, 21], [151, 50]], '2'); for (let y = 25; y < 50; y += 3) { const hw = (y - 21) * 56 / 29; R(g, 95 - hw, y, hw * 2, 1, 'I'); }
+      for (const cx of [62, 128]) { R(g, cx, 20, 8, 20, '1'); R(g, cx + 1, 21, 6, 19, 'd'); R(g, cx - 1, 18, 10, 3, '1'); }
+      R(g, 150, 52, 34, 70, '1'); R(g, 151, 53, 32, 68, 'q'); R(g, 151, 53, 2, 68, 'p');                 // the front, swung open
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { R(g, 156 + c * 14, 60 + r * 20, 9, 12, '1'); R(g, 157 + c * 14, 61 + r * 20, 7, 10, '2'); }
+      R(g, 6, 136, 6, 14, '1'); R(g, 7, 137, 4, 6, 'q'); R(g, 7, 133, 4, 4, '1'); R(g, 7, 134, 4, 2, 'b'); R(g, 7, 143, 4, 6, 'A');
+      disc(g, 182, 144, 6, '1'); disc(g, 182, 144, 5, 'p'); R(g, 177, 143, 10, 2, 'E');
+      R(g, 0, 148, 190, 2, '1');
+      air(g, 190, 150, '1', 0.22, 0.4);
     }, live(g, x, y, f) {
-      // a tiny lamp still lit in one of the little rooms
-      const k = 0.7 + 0.3 * Math.sin(f / 13); glow(g, x + 74, y + 72, 8, 'n', 0.45 * k); R(g, x + 73, y + 71, 2, 2, 'l');
+      const k = 0.7 + 0.3 * Math.sin(f / 13); glow(g, x + 72, y + 67, 9, 'n', 0.45 * k); R(g, x + 71, y + 66, 2, 2, 'l');
     } },
     { at: 0.8, p: 0.44, w: 170, h: 180, dy: 214, bake(g) {
-      // the chimney stack: rising through the floor and out at the roof, its face bulging and bricks fallen out
-      R(g, 50, 0, 56, 180, '1'); bricks(g, 51, 0, 54, 180, 'd', 'f', 'c', 61, '1');
-      poly(g, [[58, 60], [92, 54], [102, 90], [86, 112], [56, 104]], '1'); for (let yy = 60; yy < 108; yy += 4) R(g, 60, yy, 36, 1, 'e');   // the hole in it
-      for (let k = 0; k < 4; k++) disc(g, 70 + k * 6, 104, 2, 'o');                                          // embers in the old flue
-      crack(g, 70, 4, 50, '1', 21); crack(g, 96, 120, 50, '1', 23);
-      // the trunk, crushed under fallen bricks; the rocking horse, headless, still on its rockers
-      R(g, 4, 150, 46, 26, '1'); R(g, 5, 151, 44, 24, 'e'); R(g, 5, 151, 44, 3, 'f'); R(g, 5, 160, 44, 2, 'F'); R(g, 24, 158, 6, 6, 'm');
-      rubble(g, 30, 152, 50, 12, ['d', 'c', 'f', '1'], 25); rubble(g, 90, 180, 110, 16, ['d', 'c', 'f', '1'], 27);
-      g.save(); g.translate(138, 160); R(g, -20, -16, 34, 10, '1'); R(g, -19, -15, 32, 8, 'E'); R(g, -19, -15, 32, 2, 'D'); for (const lx of [-16, 8]) { R(g, lx, -6, 3, 12, '1'); R(g, lx + 1, -6, 1, 12, 'E'); }
-      R(g, -14, -18, 16, 3, 'q'); fill(g, '1'); for (let t = -1; t <= 1; t += 0.02) g.fillRect(Math.round(t * 28) - 2, Math.round(10 - (1 - t * t) * 6), 3, 2); R(g, 12, -22, 4, 6, 'E'); line(g, 14, -22, 18, -26, 'f'); g.restore();
-      air(g, 170, 180, '1', 0.3, 0.46);
+      // the chimney stack rising through the attic from the floor to the roof, a little iron stove set against it with its
+      // pipe, embers glowing; beside it a strapped trunk, a rocking horse on its bow rockers, a coal scuttle.
+      R(g, 0, 0, 170, 180, 'f'); for (let x = 0; x < 170; x += 4) R(g, x, 0, 1, 150, 'e');
+      for (let k = 0; k < 5; k++) { const x0 = -10 + k * 40; line(g, x0, 0, x0 + 30, 150, '1', 6); line(g, x0 + 1, 0, x0 + 31, 150, 'e', 3); }
+      R(g, 56, 0, 48, 152, '1'); bricks(g, 57, 0, 46, 152, 'd', '1', 'c', 11); R(g, 57, 0, 3, 152, 'c');
+      for (const yy of [40, 90]) { R(g, 54, yy, 52, 4, '1'); R(g, 55, yy, 50, 2, 'c'); }
+      R(g, 62, 108, 36, 40, '1'); R(g, 63, 109, 34, 38, '2'); R(g, 63, 109, 34, 2, '3'); R(g, 70, 116, 20, 16, '1'); R(g, 71, 117, 18, 14, 'e');
+      for (let x = 72; x < 88; x += 3) R(g, x, 118, 1, 12, '1'); R(g, 66, 146, 4, 6, '1'); R(g, 90, 146, 4, 6, '1'); R(g, 76, 96, 8, 12, '1'); R(g, 77, 96, 6, 12, '3');
+      R(g, 0, 150, 170, 30, '1'); boards(g, 0, 151, 170, 29, 'e', 'f', false, 9); R(g, 0, 151, 170, 1, 'd');
+      R(g, 6, 124, 42, 26, '1'); R(g, 7, 125, 40, 24, 'e'); R(g, 7, 125, 40, 2, 'd'); for (const sx of [14, 38]) { R(g, sx, 125, 3, 24, 'f'); R(g, sx, 136, 3, 2, 'F'); } R(g, 25, 132, 4, 4, 'n');
+      fill(g, '1'); g.beginPath(); g.ellipse(134, 150, 26, 6, 0, Math.PI, 0); g.fill(); fill(g, 'd'); g.beginPath(); g.ellipse(134, 150, 24, 4, 0, Math.PI, 0); g.fill();
+      R(g, 120, 126, 30, 12, '1'); R(g, 121, 127, 28, 10, 'E'); for (let k = 0; k < 6; k++) R(g, 123 + k * 4, 129 + (k % 2) * 3, 2, 2, '1');
+      R(g, 144, 112, 10, 18, '1'); R(g, 145, 113, 8, 16, 'E'); R(g, 150, 108, 8, 8, '1'); R(g, 151, 109, 6, 5, 'E'); R(g, 144, 112, 4, 12, 'q');
+      R(g, 152, 112, 1, 1, '1'); R(g, 124, 138, 2, 8, '1'); R(g, 144, 138, 2, 8, '1'); R(g, 121, 126, 4, 3, 'q');
+      R(g, 108, 136, 10, 14, '1'); R(g, 109, 137, 8, 13, '2'); R(g, 109, 137, 8, 2, '9');
+      air(g, 170, 180, '1', 0.16, 0.34);
     }, live(g, x, y, f) {
-      // the embers breathe; soot sifts down out of the hole
-      const k = 0.6 + 0.4 * Math.sin(f / 17); glow(g, x + 80, y + 104, 14, 'o', 0.4 * k);
-      for (let i = 0; i < 6; i++) { const t = (f * 0.3 + i * 23) % 70; R(g, x + 62 + i * 6, y + 108 + t, 1, 1, '9'); }
+      const k = 0.6 + 0.4 * Math.sin(f / 17); glow(g, x + 80, y + 124, 14, 'o', 0.4 * k); R(g, x + 72, y + 126, 16, 3, k > 0.7 ? 'n' : 'o');
+      for (let i = 0; i < 4; i++) { const t = ((f * 0.3 + i * 25) % 100) / 100; haze(g, x + 80 + Math.sin(t * 6 + i) * 3, y + 92 - t * 60, 2 + t * 4, 2 + t * 3, '9', 0.18 * (1 - t)); }
     } },
   ] },
 
@@ -752,40 +762,59 @@ const PIECES = {
      the whole fight, the family's folly tower, broken off half way. */
   manor: { layer: 'far', items: [
     { at: 0.25, p: 0.28, w: 190, h: 150, dy: 178, bake(g) {
-      // two gate towers: the left whole with its pointed cap, the right broken off and spilled; an arch between them, cracked
-      R(g, 10, 40, 40, 110, '1'); bricks(g, 11, 41, 38, 109, '2', '1', '3', 3, '0'); poly(g, [[6, 42], [30, 6], [54, 42]], '1'); poly(g, [[10, 40], [30, 10], [50, 40]], 'I'); poly(g, [[10, 40], [30, 10], [32, 13], [16, 40]], 'H');
-      win(g, 22, 60, 14, 20, 'lit', '3', 1, true); win(g, 22, 100, 14, 20, 'dark', '3', 2, true);
-      R(g, 140, 70, 40, 80, '1'); bricks(g, 141, 71, 38, 79, '2', '1', '3', 7, '0'); tear(g, 140, 60, 180, 90, 6, 4); win(g, 152, 108, 14, 20, 'board', '3', 3, true);
-      R(g, 50, 60, 90, 20, '1'); bricks(g, 50, 61, 90, 18, '2', '1', '3', 9, '0');
-      g.save(); g.globalCompositeOperation = 'destination-out'; fill(g, '0'); g.beginPath(); g.ellipse(95, 150, 36, 74, 0, Math.PI, 0); g.fill(); g.restore();
-      fill(g, '1'); for (let a = Math.PI; a <= Math.PI * 2; a += 0.01) g.fillRect(Math.round(95 + Math.cos(a) * 37), Math.round(150 + Math.sin(a) * 75), 2, 2);
-      crack(g, 96, 76, 18, '0', 2); poly(g, [[118, 60], [140, 70], [140, 84], [124, 78]], '0');
-      R(g, 78, 62, 34, 9, '1'); R(g, 79, 63, 32, 7, '3'); D_letter(g, 82, 63, 'M', 0, '1'); D_letter(g, 92, 63, 'L', 0, '1'); D_letter(g, 102, 63, '.', 0, '1');
-      rubble(g, 160, 150, 70, 22, ['2', '3', '1', 'I'], 11);
-      air(g, 190, 150, 'I', 0.3, 0.45);
-    }, live(g, x, y, f) { const k = 0.7 + 0.3 * Math.sin(f / 10); glow(g, x + 29, y + 70, 10, 'n', 0.4 * k); } },
+      // the lodge at the gate: two round gate towers with pointed slate caps and weathervanes, a Gothic arch between them with
+      // the family crest, iron gates standing ajar, a lit window in the left tower where the lodge-keeper sits up.
+      for (const [tx, seed] of [[10, 3], [134, 5]]) {
+        R(g, tx, 50, 46, 100, '1'); bricks(g, tx + 1, 51, 44, 99, '3', '2', '4', seed); R(g, tx + 1, 51, 6, 99, '4'); R(g, tx + 38, 51, 7, 99, '2');
+        R(g, tx - 2, 46, 50, 5, '1'); R(g, tx - 1, 47, 48, 2, '4'); for (let x = tx - 1; x < tx + 46; x += 4) R(g, x, 49, 2, 3, '1');
+        poly(g, [[tx - 4, 46], [tx + 23, 2], [tx + 50, 46]], '1'); poly(g, [[tx, 45], [tx + 23, 6], [tx + 46, 45]], '2'); poly(g, [[tx, 45], [tx + 23, 6], [tx + 23, 45]], '3');
+        for (let y = 12; y < 45; y += 4) { const hw = (y - 6) * 23 / 39; R(g, tx + 23 - hw, y, hw * 2, 1, 'I'); }
+        R(g, tx + 22, -4, 2, 8, '1'); poly(g, [[tx + 24, -4], [tx + 31, -2], [tx + 24, 0]], '9');
+        win(g, tx + 18, 90, 10, 16, seed === 3 ? 'lit' : 'dark', '3', seed, true); R(g, tx + 6, 120, 4, 10, '1'); R(g, tx + 36, 120, 4, 10, '1'); }
+      R(g, 56, 60, 78, 90, '1'); bricks(g, 57, 61, 76, 89, '3', '2', '4', 9);
+      fill(g, '1'); g.beginPath(); g.moveTo(66, 150); g.lineTo(66, 98); g.quadraticCurveTo(66, 74, 95, 66); g.quadraticCurveTo(124, 74, 124, 98); g.lineTo(124, 150); g.fill();
+      fill(g, 'I'); g.beginPath(); g.moveTo(69, 150); g.lineTo(69, 98); g.quadraticCurveTo(69, 77, 95, 70); g.quadraticCurveTo(121, 77, 121, 98); g.lineTo(121, 150); g.fill();
+      for (let x = 70; x < 92; x += 4) R(g, x, 92, 1, 58, '9'); R(g, 70, 100, 22, 1, '8'); R(g, 70, 120, 22, 1, '8');
+      for (let k = 0; k < 6; k++) R(g, 100 + k * 5, 94 + k * 2, 1, 56 - k * 2, '9'); line(g, 100, 102, 124, 112, '8');
+      R(g, 54, 56, 82, 5, '1'); R(g, 55, 57, 80, 2, '4'); for (let x = 55; x < 135; x += 6) R(g, x, 52, 4, 5, '1');
+      disc(g, 95, 62, 8, '1'); disc(g, 95, 62, 7, 'v'); R(g, 91, 58, 8, 8, 'n'); R(g, 92, 59, 6, 6, 'v'); R(g, 94, 60, 2, 4, 'n');
+      for (let k = 0; k < 60; k++) { const x = [12, 140][k % 2] + hsh(k, 41) * 16, y = 150 - Math.pow(hsh(41, k), 0.7) * 60; R(g, x, y, 2, 1, k % 4 ? 'i' : 'h'); }
+      R(g, 0, 148, 190, 2, 'k');
+      air(g, 190, 150, '1', 0.24, 0.42);
+    }, live(g, x, y, f) { const k = 0.7 + 0.3 * Math.sin(f / 10); glow(g, x + 33, y + 96, 10, 'n', 0.4 * k); } },
     { at: 0.55, p: 0.28, w: 210, h: 130, dy: 172, bake(g) {
-      // a long glasshouse with a domed middle: a low brick base, iron ribs, most of the panes gone, the dome caved
-      R(g, 0, 110, 210, 20, '1'); bricks(g, 1, 111, 208, 19, '2', '1', '3', 13, '0');
-      for (let x = 0; x <= 210; x += 10) { const top = x > 70 && x < 140 ? 40 : 60; R(g, x, top, 2, 110 - top, '8'); }
-      poly(g, [[0, 62], [70, 40], [70, 44], [0, 66]], '8'); poly(g, [[140, 40], [210, 62], [210, 66], [140, 44]], '8');
-      fill(g, '8'); for (let a = Math.PI; a <= Math.PI * 2; a += 0.01) { const r = a > Math.PI * 1.45 && a < Math.PI * 1.75 ? 30 : 36; g.fillRect(Math.round(105 + Math.cos(a) * r), Math.round(46 + Math.sin(a) * r), 2, 2); }
-      for (let k = 1; k < 6; k++) { const a = Math.PI + k * Math.PI / 6; line(g, 105, 46, 105 + Math.cos(a) * 34, 46 + Math.sin(a) * 34, '9'); }
-      for (let x = 2; x < 208; x += 10) for (let yy = 66; yy < 108; yy += 12) { const k = hsh(x, yy); if (k < 0.3) { R(g, x + 1, yy, 8, 11, '4'); R(g, x + 1, yy, 2, 4, '6'); } else if (k < 0.45) poly(g, [[x + 2, yy], [x + 9, yy], [x + 3, yy + 8]], '4'); }
-      // a dead palm through the broken roof, fronds hanging
-      line(g, 112, 110, 118, 20, 'f', 4); for (let k = 0; k < 6; k++) { const a = -2.6 + k * 0.5; for (let t = 0; t < 26; t++) R(g, 118 + Math.cos(a) * t, 20 + Math.sin(a) * t + t * t * 0.04, 2, 1, 'e'); }
-      rubble(g, 60, 130, 60, 10, ['4', '6', '8', '2'], 31);
-      air(g, 210, 130, 'I', 0.3, 0.44);
-    }, live(g, x, y, f) { for (let k = 0; k < 3; k++) { const i = ((f >> 5) + k * 11) % 40, gx = x + 4 + hsh(i, 2) * 200, gy = y + 66 + hsh(2, i) * 40; glow(g, gx, gy, 4, '6', 0.5); } } },
+      // the glasshouse: a long low house of glass on a brick base, iron ribs and glazing bars, a domed middle with a lantern on
+      // top and a weathervane; inside, palms and ferns pressing at the glass, a lamp left burning among them.
+      R(g, 4, 104, 202, 26, '1'); bricks(g, 5, 105, 200, 25, 'd', '1', 'c', 13); R(g, 4, 102, 202, 3, '1'); R(g, 5, 103, 200, 1, '8');
+      R(g, 6, 56, 198, 46, '1'); R(g, 7, 57, 196, 45, 'A');
+      for (let k = 0; k < 14; k++) { const px = 22 + k * 13 + hsh(k, 7) * 6, h0 = 20 + hsh(7, k) * 24; line(g, px, 102, px + (hsh(k, 2) - 0.5) * 6, 102 - h0, 'j', 2); for (let j = 0; j < 4; j++) { const a = -Math.PI / 2 + (j - 1.5) * 0.7; line(g, px, 102 - h0, px + Math.cos(a) * 10, 102 - h0 + Math.sin(a) * 6 + 6, 'i', 1); } }
+      for (let x = 7; x < 203; x += 3) for (let y = 57; y < 102; y += 2) if (hsh(x >> 2, y >> 2) < 0.3) R(g, x, y, 1, 1, 'z');
+      for (let x = 6; x < 205; x += 10) R(g, x, 56, 1, 46, '1'); for (const yy of [70, 86]) R(g, 6, yy, 198, 1, '1');
+      poly(g, [[0, 58], [30, 40], [180, 40], [210, 58]], '1'); poly(g, [[4, 57], [31, 42], [179, 42], [206, 57]], 'A'); for (let x = 12; x < 200; x += 10) line(g, x, 57, 30 + (x - 12) * 150 / 188, 42, '1');
+      for (let k = 0; k < 20; k++) R(g, 34 + k * 7, 44 + (k % 3), 3, 1, 'y');
+      fill(g, '1'); g.beginPath(); g.arc(105, 42, 34, Math.PI, 0); g.fill(); fill(g, 'A'); g.beginPath(); g.arc(105, 42, 32, Math.PI, 0); g.fill();
+      fill(g, 'z'); g.beginPath(); g.arc(105, 42, 32, Math.PI, Math.PI * 1.35); g.lineTo(105, 42); g.fill();
+      for (let k = 1; k < 8; k++) { const a = Math.PI + k * Math.PI / 8; line(g, 105, 42, 105 + Math.cos(a) * 32, 42 + Math.sin(a) * 32, '1'); } for (const r of [14, 24]) { for (let a = Math.PI; a < Math.PI * 2; a += 0.02) R(g, 105 + Math.cos(a) * r, 42 + Math.sin(a) * r, 1, 1, '1'); }
+      R(g, 98, 0, 14, 10, '1'); R(g, 99, 1, 12, 8, 'z'); for (let x = 101; x < 110; x += 3) R(g, x, 1, 1, 8, '1'); poly(g, [[96, 2], [105, -6], [114, 2]], '1'); R(g, 104, -10, 2, 6, '1');
+      R(g, 0, 128, 210, 2, 'k');
+      air(g, 210, 130, '1', 0.22, 0.4);
+    }, live(g, x, y, f) {
+      for (let k = 0; k < 3; k++) { const i = ((f >> 5) + k * 11) % 40, gx = x + 8 + hsh(i, 2) * 194, gy = y + 58 + hsh(2, i) * 40; glow(g, gx, gy, 4, '6', 0.5); }
+      const k = 0.75 + 0.25 * Math.sin(f / 12); glow(g, x + 140, y + 90, 12, 'n', 0.35 * k); R(g, x + 139, y + 88, 2, 3, 'l');
+    } },
     { at: 0.97, p: 0.28, w: 80, h: 170, dy: 176, stay: 4, bake(g) {
-      // the folly: a round tower of dark stone, broken off in a jagged crown, a spiral of slit windows, ivy up one side
-      R(g, 14, 30, 50, 140, '1'); bricks(g, 15, 31, 48, 139, '2', '1', '3', 17, '0'); R(g, 15, 31, 8, 139, '3');
-      tear(g, 10, 40, 70, 20, 10, 6);
-      for (let k = 0; k < 6; k++) R(g, 30 + (k % 3) * 8, 150 - k * 20, 3, 8, k === 2 ? 'n' : '0');
-      for (let k = 0; k < 40; k++) R(g, 54 + Math.sin(k / 4) * 3, 60 + k * 2.5, 2, 2, k % 3 ? 'i' : 'j');
-      beam(g, 2, 160, 30, 150, 3, '2', '3', '1'); rubble(g, 40, 170, 80, 12, ['2', '3', '1'], 35);
-      air(g, 80, 170, 'I', 0.3, 0.44);
-    }, live(g, x, y, f) { const k = 0.7 + 0.3 * Math.sin(f / 9); glow(g, x + 47, y + 114, 8, 'n', 0.4 * k); } },
+      // the family's folly: a tall round tower of dark stone with a crenellated crown on corbels, a spiral of slit windows,
+      // a lit room near the top, a little turret clinging to its side, ivy up one flank.
+      R(g, 14, 34, 52, 136, '1'); bricks(g, 15, 35, 50, 135, '2', '1', '3', 17); R(g, 15, 35, 8, 135, '3'); R(g, 56, 35, 9, 135, 'I');
+      for (let k = 0; k < 6; k++) { const wx = 24 + (k % 3) * 12, wy = 150 - k * 20; R(g, wx, wy, 3, 9, '1'); R(g, wx + 1, wy + 1, 1, 7, '0'); }
+      win(g, 34, 104, 10, 16, 'lit', '2', 4, true);
+      R(g, 8, 28, 64, 7, '1'); R(g, 9, 29, 62, 3, '3'); for (let x = 10; x < 70; x += 6) { R(g, x, 35, 3, 4, '1'); } for (let x = 8; x < 72; x += 10) { R(g, x, 18, 6, 11, '1'); R(g, x + 1, 19, 4, 9, '3'); R(g, x + 1, 19, 4, 1, '4'); }
+      R(g, 58, 60, 16, 40, '1'); R(g, 59, 61, 14, 39, '2'); poly(g, [[56, 60], [66, 42], [76, 60]], '1'); poly(g, [[59, 59], [66, 45], [73, 59]], 'I'); poly(g, [[60, 100], [72, 100], [66, 110]], '1');
+      R(g, 64, 70, 2, 6, '1');
+      R(g, 39, 4, 2, 14, '1'); poly(g, [[41, 4], [50, 6], [41, 9]], 'q');
+      for (let k = 0; k < 90; k++) { const x = 14 + hsh(k, 51) * 16, y = 170 - Math.pow(hsh(51, k), 0.8) * 110; R(g, x, y, 2, 1, k % 4 ? 'i' : 'h'); }
+      air(g, 80, 170, '1', 0.24, 0.42);
+    }, live(g, x, y, f) { const k = 0.7 + 0.3 * Math.sin(f / 9); glow(g, x + 39, y + 112, 9, 'n', 0.4 * k); } },
   ] },
 };
 
