@@ -6,6 +6,7 @@
    the selected instrument's layer borders are drawn across the lane, so a velocity is seen as the sound it chooses. */
 (function () {
 'use strict';
+const FRAMEZ = 6;   // px a frame from which every frame has its grid line and the notes snap to frames
 const KEYW = 72, RULER = 26;
 // the lane under the roll keeps a wider head (its line's picker, settings and scale, in a larger type) over the
 // run-up before bar 1: the time axis is the roll's
@@ -117,7 +118,9 @@ class Roll {
     let lo = 127, hi = 0; for (const n of notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     const vis = (this.cv._h - RULER) / this.zy; this.sy = R.row(Math.round((lo + hi) / 2)) - vis / 2; this.clampScroll();
   }
-  snap(t, round) { return this.app.snapT(t, round); }
+  // [12-16 こあ「細かいグリッド間をノートが移動できない」] zoomed in far enough that every frame has its line (FRAMEZ), the
+  // notes go to those lines: the grid is what is drawn
+  snap(t, round) { if (this.zx >= FRAMEZ) return round ? Math.round(t) : Math.floor(t + 1e-9); return this.app.snapT(t, round); }
   /* ---------- hit testing ---------- */
   // an echo channel's own notes are put aside: nothing to pick or edit, and what it plays is drawn instead (shown())
   echo() { const tr = this.app.song().tracks[this.app.S.ch]; return tr && tr.echo && tr.echo.src ? tr.echo : null; }
@@ -196,7 +199,7 @@ class Roll {
       g.stroke();
     };
     g.lineWidth = 1;
-    if (this.zx >= 6) lineAt(0, 'rgba(255,255,255,.025)');
+    if (this.zx >= FRAMEZ) lineAt(0, 'rgba(255,255,255,.045)');   // (every frame: the snap then)
     if (gsn) lineAt(gsn, 'rgba(255,255,255,.05)'); lineAt(4, 'rgba(255,255,255,.09)'); lineAt(song.bar, 'rgba(160,190,255,.22)');
     // tempo changes: a mark on the ruler's line
     const tch = (song.tempo || []).filter(c => c && c.at > 0);
@@ -499,6 +502,7 @@ class Roll {
       else this.sy += e.deltaY / this.drumZy() * 0.6;
       this.clampScroll(); this.dirty = true; this.app.onView();
     };
+    for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, e => { if (this.drag && this.drag.type === 'move' && (e.key === 'Meta' || e.key === 'Control')) this.copyMode(e); });   // ⌘ pressed or let go mid-drag
     cv.addEventListener('wheel', wheel, { passive: false }); lane.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) wheel(e); else e.preventDefault(); }, { passive: false });
   }
   pt(e) { return { x: e.offsetX, y: e.offsetY }; }
@@ -591,10 +595,19 @@ class Roll {
     const S = this.S, A = this.app;
     if (!S.sel.has(n)) { if (!e.shiftKey && !e.ctrlKey) S.sel.clear(); S.sel.add(n); } else if (e.ctrlKey && !e.altKey) {}
     A.begin();
-    const copy = e.ctrlKey || e.metaKey;
-    if (copy) { const copies = A.duplicateNotes([...S.sel]); S.sel.clear(); copies.forEach(c => S.sel.add(c)); n = copies[0] || n; }
-    this.drag = { copy, type: 'move', base: [...S.sel].map(m => [m, m.t, m.p]), t0: this.xt(x), r0: this.yr(y), lead: n, lp: n.p };
+    this.drag = { copy: false, type: 'move', base: [...S.sel].map(m => [m, m.t, m.p]), t0: this.xt(x), r0: this.yr(y), lead: n, lp: n.p };
+    this.copyMode(e);
     A.onSel(); A.preview(n.p, true, n.v); this.dirty = true;
+  }
+  /* [12-16 こあ「ノートをcommandキーを押しながら移動するとコピー」] a move with ⌘ (Ctrl) held is a copy, whenever the key
+     is held during the drag (pressed before or after the drag starts; let go, it is a move again): the notes being
+     dragged go where they are dropped, and copies stay where they were */
+  copyMode(e) {
+    const D = this.drag, A = this.app; if (!D || D.type !== 'move') return;
+    const on = !!(e.metaKey || e.ctrlKey); if (on === D.copy) return;
+    if (on) { D.left = A.duplicateNotes(D.base.map(([m]) => m)); D.left.forEach((c, i) => { c.t = D.base[i][1]; c.p = D.base[i][2]; }); A.sortTrack(A.track()); }
+    else if (D.left) { A.removeNotes(D.left); D.left = null; }
+    D.copy = on; A.touched(); this.dirty = true;
   }
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
@@ -616,6 +629,7 @@ class Roll {
       A.touched();
     }
     else if (D.type === 'move') {
+      this.copyMode(e);
       const lt = D.base.find(b => b[0] === D.lead) || D.base[0]; let dt = this.snap(lt[1] + (t - D.t0), true) - lt[1]; const dr = this.yr(y) - D.r0;
       let minT = Infinity; for (const [, t0] of D.base) minT = Math.min(minT, t0); if (minT + dt < 0) dt = -minT;
       for (const [m, t0, p0] of D.base) { m.t = t0 + dt; const r = Math.max(0, Math.min(R.n - 1, R.row(p0) + dr)); m.p = R.pitch(r); }
