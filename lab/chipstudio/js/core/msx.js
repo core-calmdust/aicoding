@@ -51,7 +51,7 @@ class AYPSG {
   emit(t) {
     let o = 0; const m = this.mute;
     for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += this.dc ? L - this.mean(k) : L; }
-    o *= K_PSG; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    o *= K_PSG * this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the counters move every 8 cycles: tone half-period 8 × P, noise 16 × P, an envelope step 16 × P
   run(tEnd) {
@@ -78,6 +78,7 @@ class AYPSG {
   }
   end(len) { this.run(len); this.next -= len; }
 }
+AYPSG.prototype.g = 1;
 CS.AYPSG = AYPSG;
 
 /* ---------------- SCC (K051649) ---------------- */
@@ -97,7 +98,7 @@ class SCC {
       const s = this.sample(k) * this.vol[k] / 15; this.lv[k] = Math.abs(s) / 128;
       if (!(m >> k & 1)) o += this.dc && this.live(k) ? s - this.wmean(k) * this.vol[k] / 15 : this.dc ? 0 : s;   // the declick: the wave's mean off (a channel that stands holds its level: nothing)
     }
-    o *= K_SCC; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    o *= K_SCC * this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the declick's centre: a wave's average (cached until its RAM is written; 4 and 5 share one)
   wmean(k) {
@@ -132,6 +133,7 @@ class SCC {
   }
   end(len) { this.run(len); for (let k = 0; k < 5; k++) this.nx[k] = Math.max(0, this.nx[k] - len); }
 }
+SCC.prototype.g = 1;
 CS.SCC = SCC;
 
 /* ---------------- the machine: the three into one (mono) buffer ---------------- */

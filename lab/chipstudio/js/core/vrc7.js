@@ -269,7 +269,7 @@ class OPLLCore {
   }
   run(tEnd) {
     while (this.next < tEnd) {
-      const o = this.tick() * K;
+      const o = this.tick() * K * this.g;
       if (o !== this.out) { this.bus.add(this.next, o - this.out); this.out = o; }
       this.next += STEP;
     }
@@ -286,6 +286,7 @@ class OPLL extends OPLLCore {
   constructor(bus) { super(bus, 9, ROM_2413, RHY_2413); }
   write(a, v, t) { this.run(t); if (a === 0x7C) this.adr = v; else if (a === 0x7D) this.setReg(this.adr, v); }   // the MSX's I/O ports
 }
+OPLLCore.prototype.g = 1;   // the bus fader's gain (Renderer.setBus)
 CS.OPLL = OPLL;
 CS.VRC7 = VRC7;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

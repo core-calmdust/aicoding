@@ -1,5 +1,8 @@
 /* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
+"busH": "音源总线：该音源所有声道合在一起的输出。推子以 dB 表示（0 dB 为原样，最高 +6 dB），双击回到 0 dB，滚轮每次 5%。作用于试听、WAV 和视频（NSF、VGM、ROM 保持音源本身的音量）",
+"busMute": "静音整个音源",
+"busSolo": "只听此音源（Alt+点击：只留这一个）",
 "declick": "去除爆音",
 "declickH": "防止音符开始、结束和音量变化时的“噗”声（抵消各声道的直流偏移，停止和跳转时短暂淡出）。音色本身不变。也作用于 WAV 和视频导出（NSF、VGM 等数据不变）",
 "cycle": "循环播放（在标尺上拖动设定范围，拖动两端调整）",

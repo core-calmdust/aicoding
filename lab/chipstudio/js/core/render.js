@@ -98,7 +98,7 @@ class Renderer {
   where(id) { const c = CS.chan(id); if (!c || !this.units) return null; const k = this.units.findIndex(u => u.hw === c.hw && u.copy === c.copy); return k < 0 ? null : { r: this.subs[k], k, nid: c.nid }; }
   idOf(k, nid) { const u = this.units[k]; return u && u.copy > 1 ? nid + '_' + u.copy : nid; }
   setProject(proj) {
-    const hw = CS.hwOf(proj);
+    const hw = CS.hwOf(proj); this.busB = this.busM = undefined;   // (the chips may be new: the bus gains go again)
     if (hw === 'multi') { this.setMulti(proj); return; }
     if (this.subs) { this.subs = null; this.units = null; this.seq = this.seq0; this.hw = null; this.hwG = 1; }
     if (hw !== this.hw) {
@@ -168,8 +168,22 @@ class Renderer {
   }
   /* n samples into out[off ..]; with outR the right side goes there (a mono machine copies), else stereo hardware
      is folded to mono */
+  /* the bus faders: each chip's gain from the song (compile's bus, CS.busOf) and the buses kept silent (busMute: the
+     mixer's bus M / S, a set of keys). A stack hands each unit its chips' (a second copy's keys end in _2). */
+  busGains() {
+    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null;
+    if (B === this.busB && M === this.busM) return null; this.busB = B; this.busM = M;
+    const G = {}; for (const k in B || {}) G[k] = B[k]; for (const k of M || []) G[k] = 0; return G;
+  }
+  setBus(G, sfx) {
+    const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
+    at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
+    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } }
+  }
   render(out, n, off, outR) {
     off = off || 0;
+    const BG = this.raw ? null : this.busGains();   // (a stack's unit: its parent sets it)
+    if (BG) { if (this.subs) this.subs.forEach((r, k) => { const c = this.units[k].copy || 1; r.setBus(BG, c > 1 ? '_' + c : ''); }); else this.setBus(BG, ''); }
     if (this.subs) {   // a stack: every unit (both sides), summed, then the master and the knee
       const L = this.tmp, R = this.tmpR, a = this.tmpA, b = this.tmpB; L.fill(0, 0, n); R.fill(0, 0, n);
       for (const r of this.subs) { r.render(a, n, 0, b); for (let i = 0; i < n; i++) { L[i] += a[i]; R[i] += b[i]; } }

@@ -33,14 +33,18 @@ class Mixer {
   build() {
     const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!k.endsWith('m')) delete this.pans[k];
     const box = h('div', 'mxs');
-    let grp = null, chip = null; const multi = CS.isMulti(P);
+    let grp = null, chip = null; const multi = CS.isMulti(P); this.buses = {};
+    const close = () => { if (grp) grp.row.append(this.busStrip(grp.bk, grp.ids, grp.pn)); };
     for (const c of CS.channels(P)) {
       const key = c.hw + c.copy + c.chip;
-      if (key !== chip) { chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; box.append(grp); }
-      grp.row.append(this.strip(c));
+      if (key !== chip) { close(); chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; grp.bk = CS.busKey(c); grp.ids = []; grp.pn = false; box.append(grp); }
+      grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi) grp.pn = true;
     }
+    close();
     box.append(this.masterStrip());
     el.append(box);
+    // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
+    requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
     const help = h('i', 'hq mxq', '?'); help.title = T('mixHelp'); el.append(help);
   }
   strip(c) {
@@ -56,9 +60,8 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
-    st.append(nm);
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P)) st.append(this.monoPan(c));   // a stack's mono machine: the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
-    st.append(body, num, btns);
+    st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
     this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
@@ -75,6 +78,40 @@ class Mixer {
     fd.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
+  /* a chip's bus (12-16 こあ「音源ごとにバストラック」): at the right of its channels, the chip's whole output — a fader
+     in dB (song.bus, CS.busVal: 0 … CS.BUS_MAX %, 100 = 0 dB, double-click for 0 dB, the wheel by 5 %), its meter
+     (the loudest of its channels, times the fader) and M / S for the whole chip (S.busMute / busSolo, as the channels'
+     are: not saved). It sets the chip's output level (Renderer.setBus), so the playback, the WAV and the video follow;
+     the NSF, VGM and ROM keep the chip's own level. */
+  busStrip(k, ids, pn) {
+    const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
+    const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
+    if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
+    const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
+    const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
+    m.onclick = () => { bm.has(k) ? bm.delete(k) : bm.add(k); A.sendMute(); this.build(); };
+    so.onclick = e => { if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); A.sendMute(); this.build(); };
+    btns.append(m, so); st.append(body, num, btns, nm);
+    const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
+    const val = () => CS.busVal(A.song(), k);
+    const show = v => { knob.style.bottom = (toYb(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
+    show(val());
+    const set = (v, live) => { const sg = A.song(); if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; show(v); A.sendSong(); if (!live) A.save(); };
+    const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYb(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
+    const once = v => { if (v === val()) return; A.begin('song'); set(v); A.commit(); };
+    fd.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); fd.setPointerCapture(e.pointerId); A.begin('song'); set(at(e), true);
+      fd.onpointermove = ev => set(at(ev), true);
+      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.save(); };
+    };
+    fd.ondblclick = num.ondblclick = () => once(100);
+    fd.onwheel = e => { e.preventDefault(); const v0 = val(), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
+    this.buses[k] = { meter, ids, show, val, lv: 0 };
+    return st;
+  }
+  // a bus kept silent: muted, or another bus soloed
+  busSilent(k) { const S = this.app.S, bs = S.busSolo; return bs && bs.size ? !bs.has(k) : !!(S.busMute && S.busMute.has(k)); }
   /* the master fader: the whole mix (proj.master, CS.masterOf), at the right end on its own. Its meters are the
      mix's peaks, left and right, in dB (−48 … 0), taken before the output's soft knee; above them the highest peak
      so far in dB (red above 0: the knee is bending it, the CLIP light comes on) holds until clicked or played again. The WAV and the video
@@ -85,7 +122,7 @@ class Mixer {
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
-    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(nm, pkb, body, num);
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     const show = v => { knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
@@ -176,7 +213,7 @@ class Mixer {
     box.onwheel = e => { e.preventDefault(); const v0 = this.val(c.id), d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) > 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); };
     return box;
   }
-  refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); }
+  refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); for (const k in this.buses || {}) this.buses[k].show(this.buses[k].val()); }
   // the faders of channels with a volume line follow it (to the play position, playing or not); a channel whose line
   // was just taken away goes back to its own level. Only a changed value touches the page.
   follow() {
@@ -202,11 +239,15 @@ class Mixer {
       const L = this.lv[id] = Math.max(v, (this.lv[id] || 0) * 0.82);
       this.strips[id].meter.style.setProperty('--v', L.toFixed(3));
     }
+    for (const k in this.buses || {}) {   // a bus: its loudest channel, times its fader (silent when muted)
+      const B = this.buses[k]; let v = 0; if (!this.busSilent(k)) { for (const id of B.ids) v = Math.max(v, this.lv[id] || 0); v = Math.min(1, v * B.val() / 100); }
+      B.lv = v; B.meter.style.setProperty('--v', v.toFixed(3));
+    }
   }
   // the highest peak since the last reset, in dB (one decimal), red with the CLIP light above 0 dB
   peakShow() { const M = this.master; if (!M) return; const t = M.top, d = t > 1e-5 ? 20 * Math.log10(t) : -Infinity; M.pkn.textContent = d === -Infinity ? '−∞' : (d >= 0.05 ? '+' : d <= -0.05 ? '−' : '') + Math.abs(d).toFixed(1); const over = d >= 0; M.pkb.classList.toggle('over', over); M.clip.classList.toggle('on', over); }
   peakReset() { const M = this.master; if (!M) return; M.top = 0; this.peakShow(); }
-  quiet() { for (const id in this.strips) { this.lv[id] = 0; this.strips[id].meter.style.setProperty('--v', 0); } const M = this.master; if (M) { M.lv = [0, 0]; M.mL.style.setProperty('--v', 0); M.mR.style.setProperty('--v', 0); } }
+  quiet() { for (const id in this.strips) { this.lv[id] = 0; this.strips[id].meter.style.setProperty('--v', 0); } for (const k in this.buses || {}) this.buses[k].meter.style.setProperty('--v', 0); const M = this.master; if (M) { M.lv = [0, 0]; M.mL.style.setProperty('--v', 0); M.mR.style.setProperty('--v', 0); } }
 }
 CS.Mixer = Mixer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

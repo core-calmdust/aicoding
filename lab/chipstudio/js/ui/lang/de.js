@@ -1,5 +1,8 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"busH": "Bus des Klangchips: alle seine Kanäle zusammen. Der Fader in dB (0 dB unverändert, bis +6 dB); Doppelklick für 0 dB, Mausrad in 5-%-Schritten. Wirkt auf Wiedergabe, WAV und Video (NSF, VGM und ROM behalten den Pegel des Chips)",
+"busMute": "Diesen Chip ganz stummschalten",
+"busSolo": "Nur diesen Chip hören (Alt+Klick: nur diesen)",
 "declick": "Klickfilter",
 "declickH": "Verhindert Klicks bei Notenbeginn, -ende und Lautstärkewechseln (der Gleichanteil jedes Kanals wird ausgeglichen; Stopp und Sprünge werden kurz ausgeblendet). Der Klang selbst bleibt gleich. Gilt auch für WAV- und Video-Export (NSF, VGM usw. bleiben unverändert)",
 "cycle": "Loop-Wiedergabe (Bereich auf dem Lineal ziehen, Enden ziehen zum Ändern)",

@@ -212,7 +212,7 @@ function compile(proj, song) {
   if (CS.isMulti(proj)) {   // a stack: each unit compiled as its own hardware; ch keeps every channel under its own name
     const U = CS.unitsOf(proj), units = U.map(u => compile(CS.unitProj(proj, u), CS.unitSong(proj, song, u))), ch = {};
     U.forEach((u, k) => { const sx = (u.copy || 1) > 1 ? '_' + u.copy : ''; for (const id in units[k].ch) if (units[k].ch[id].length) ch[id + sx] = units[k].ch[id]; });
-    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true };
+    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song) };
   }
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -245,9 +245,17 @@ function compile(proj, song) {
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
   if (CS.HW[CS.hwOf(proj)].stereo) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length) (pan || (pan = {}))[c.id] = p; }
-  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan };
+  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song) };
 }
 CS.compile = compile;
+/* the bus faders (12-16 こあ「音源ごとにバストラック」): a fader for each sound chip of the song (a stack's second copy
+   its own: '<chip>_2'), song.bus[key] in % (100 = 0 dB, 0 … CS.BUS_MAX; 100 not stored). It is the chip's output
+   level (Renderer.setBus: each chip's gain), so the playback, the WAV and the video follow; the NSF, VGM and ROM
+   carry the chips' registers and keep their level (as the master fader). */
+CS.BUS_MAX = 200;
+CS.busKey = c => c.chip + ((c.copy || 1) > 1 ? '_' + c.copy : '');
+CS.busVal = (song, k) => { const v = song && song.bus && song.bus[k]; return v != null ? Math.max(0, Math.min(CS.BUS_MAX, +v || 0)) : 100; };
+CS.busOf = song => { const B = song && song.bus; if (!B) return null; let o = null; for (const k in B) { const v = CS.busVal(song, k); if (v !== 100) (o || (o = {}))[k] = v / 100; } return o; };
 CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg', 'pan'];
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind, id) {

@@ -544,7 +544,11 @@ class App {
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
     this.roll.dirty = true;
   }
-  sendMute() { const S = this.S, ids = CS.CHX.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids }); }
+  sendMute() {
+    const S = this.S, ids = CS.CHX.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids });
+    const bm = S.busMute || new Set(), bs = S.busSolo || new Set(), keys = [...new Set(CS.channels(this.P).map(CS.busKey))].filter(k => bs.size ? !bs.has(k) : bm.has(k));
+    this.audio.post({ type: 'bus', keys });   // the buses kept silent (the mixer's bus M / S)
+  }
   // a note by hand: the current channel, the current instrument at the velocity given
   preview(p, on, vel, chord) {
     if (p == null || !on) { this.audio.post({ type: 'live', ch: this.S.ch, ev: null }); this.lit = null; this.roll.dirty = true; return; }

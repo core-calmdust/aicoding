@@ -41,7 +41,7 @@ class S5B {
   emit(t) {
     let o = 0; const m = this.mute;
     for (let k = 0; k < 3; k++) { const L = this.level(k); this.lv[k] = L; if (!(m >> k & 1)) o += this.dc ? L - this.mean(k) : L; }
-    o *= K; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
+    o *= K * this.g; if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   // the generators move every 16 CPU cycles (tone: half-period 16 × P; noise: 32 × P; envelope step: 16 × P)
   run(tEnd) {
@@ -67,5 +67,6 @@ class S5B {
   write(a, v, t) { if (a === 0xC000) this.adr = v & 15; else if (a === 0xE000) this.setReg(this.adr, v, t); }
   end(len) { this.run(len); this.next -= len; }
 }
+S5B.prototype.g = 1;
 CS.S5B = S5B;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
