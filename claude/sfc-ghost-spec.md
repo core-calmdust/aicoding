@@ -96,7 +96,7 @@ the game's sprites stays within that on all stages (worst ~17 card sprites on a 
 
 ## 7. Game rules
 
-Follow the browser game (bitbox-ghost-spec.md). Extra lives at 50000, then every 200000 (BCD in `LifeCheck`).
+Follow the browser game (bitbox-ghost-spec.md). Extra lives at 50000, 250000, 500000, 750000 and 1000000, then no more (BCD in `LifeCheck`).
 
 ## 8. Flow
 
