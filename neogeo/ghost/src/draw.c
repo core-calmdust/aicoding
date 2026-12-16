@@ -50,6 +50,9 @@ static void draw_beam(void) {
   q = sdiv16((s32)S.aim - AIM_U + 209, 417); if (q < 0) q = 0; if (q > 26) q = 26;   /* (0.04 rad steps) */
   b = sdiv16(FINT(S.bat), 10); if (b < 0) b = 0; if (b > 9) b = 9;
   spr_frame(F_BEAM + b * 27 + q, SX(ox), SY(oy), 0);
+  /* its body every other frame drawn (not the game's frame: a late one would hold it): half the light over the stage,
+     the NEOGEO's own see-through (こあ 2026-12-16「ライトの表現だけはいい感じに」) */
+  { static u8 ph; if ((ph ^= 1)) spr_frame(F_BEAMB + b * 27 + q, SX(ox), SY(oy), 0); }
 }
 /* the sparks and the confetti: one-tile sprites straight into the list (spr_frame's call costs ~1000 cycles a dot; 40 dots
    of confetti were ~55 lines a frame). Their frames: one tile each, the entries looked up once */
@@ -85,13 +88,17 @@ static u32 hsh(s32 a, s32 b) { u32 h = (u32)a * 374761393UL + (u32)b * 668265263
 static void wheel_sparks(s16 x, s16 y) {
   static const s8 WX[2] = { -12, 8 }; static u16 cb[2][5]; static u8 chh[2][5], cv; u8 w, i;
   SprCol *o = spr_cols + spr_ncol, *const oe = spr_cols + MAX_COLS;
+  static const u16 SQ23[10] = { 0, 23, 92, 207, 368, 575, 828, 1127, 1472, 1863 };   /* age² × 23 */
+  u16 a0 = umod32_16(S.frame, 10);   /* (once a frame: spark i is 2i frames on, mod 10) */
   for (w = 0; w < 2; w++) for (i = 0; i < 5; i++) {
-    u16 age = umod32_16(S.frame + i * 2, 10); u16 born = S.frame - age, h8; s16 sx, sy; u8 c, k; const DotCol *d;
+    u16 age = a0 + i * 2; u16 born, h8; s16 sx, sy; u8 c, k; const DotCol *d;
+    if (age >= 10) age -= 10;
+    born = S.frame - age;
     if (cb[w][i] != born || !cv) { cb[w][i] = born; chh[w][i] = (u8)(hsh((s32)born + i * 31, WX[w] + 50) >> 24); }   /* (a spark's hash holds for its 10 frames) */
     h8 = chh[w][i];
     if (h8 > 204) continue;   /* (h > 0.8) */
     sx = x + WX[w] - 1 - (s16)((mulu16(age, 307 + (u16)(mulu16(h8, 461) >> 8)) + 128) >> 8);
-    sy = y - 1 + (s16)((-(s32)mulu16(age, 102 + (u16)(mulu16(h8, 230) >> 8)) + (s32)mulu16(age * age, 23) + 128) >> 8);
+    sy = y - 1 + (s16)((-(s32)mulu16(age, 102 + (u16)(mulu16(h8, 230) >> 8)) + (s32)SQ23[age] + 128) >> 8);
     c = age < 2 ? '7' : age < 5 ? 'l' : age < 8 ? 'm' : 'n'; d = &dot_cols[0][dotf(c) - F_DOT];
     for (k = 0; k < (age < 3 ? 2 : 1) && o < oe; k++) {
       s16 px = sx + k + d->dx + spr_dx, py = sy + d->dy + spr_dy;
@@ -273,18 +280,20 @@ static void draw_track_things(void) {
   }
 }
 /* the dark stages: the lights that cut the dark (game.js drawDark; dark.c) */
-void dark_stamp(u16 id, s16 ax, s16 ay); void dark_static(u8 n, const u16 *id, const s16 *x, const s16 *y); void dark_begin(u8 strength); void dark_end(void); void dark_off(void);
+void dark_stamp(u16 id, s16 ax, s16 ay); void dark_static(u8 n, const u16 *id, const s16 *x, const s16 *y); void dark_begin(u8 strength); void dark_mid(void); void dark_end(void); void dark_off(void);
 u8 attic_flash(void) { u16 t = umod32_16(S.frame, 420); return t < 4 ? 3 : t < 8 ? 1 : t > 14 && t < 18 ? 2 : t >= 18 && t < 26 ? 1 : 0; }
-/* The dark takes two frames: its lights are stamped on even frames, its cells' levels worked out on odd ones (the
-   68000 has not the time for both in one frame of the busier dark stages). So that it does not trail what it lights,
-   each light is stamped where it will be a frame on (the camera's and the cart's last step again). */
-static s16 dk_pcx, dk_pcy, dk_pkx, dk_pky;
-static s16 clamp8(s16 v) { return v > 8 ? 8 : v < -8 ? -8 : v; }
+/* The dark goes round three frames (dark.c): its lights stamped, the cells they light, the cells left dark. So that it
+   does not trail what it lights, each light is stamped where it will be two frames on (the camera's and the cart's last
+   step twice again). */
+static s16 dk_pcx, dk_pcy, dk_pkx, dk_pky; static u8 dk_ph;
+static s16 clamp16(s16 v) { v <<= 1; return v > 16 ? 16 : v < -16 ? -16 : v; }
 static void draw_dark(void) {
   u8 i; s16 cx = FINT(S.camx), cy = FINT(S.camy), kx = SX(S.C.x), ky = SY(S.C.y);
-  s16 wx = clamp8(dk_pcx - cx), wy = clamp8(dk_pcy - cy), ex = clamp8(kx - dk_pkx), ey = clamp8(ky - dk_pky);
+  s16 wx = clamp16(dk_pcx - cx), wy = clamp16(dk_pcy - cy), ex = clamp16(kx - dk_pkx), ey = clamp16(ky - dk_pky);
   dk_pcx = cx; dk_pcy = cy; dk_pkx = kx; dk_pky = ky;
-  if (S.frame & 1) { TM(21, dark_end()); return; }
+  if (++dk_ph >= 3) dk_ph = 0;
+  if (dk_ph == 1) { dark_mid(); return; }
+  if (dk_ph == 2) { TM(21, dark_end()); return; }
   TM(22, dark_begin(L->attic ? attic_flash() : 0));
   if (L->attic) {   /* the round windows (with the far strip: 0.15) */
     s16 fo = -(s16)umod32_16((u32)(cx > 0 ? cx : 0) * 15 / 100, 640), fy = -14 - (s16)((cy * 15 + (cy >= 0 ? 50 : -50)) / 100), b, k;

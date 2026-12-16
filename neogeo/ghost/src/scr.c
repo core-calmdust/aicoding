@@ -248,7 +248,11 @@ static u32 ov_state(void) {
 }
 /* a card over the ride: its key for the whole card (ov_key) and for its run of texts (tx_key: the texts come after the
    card's lights and glows, which change every frame) */
-static void ov_on(void) { u32 h = ov_state(); ov_key = h; tx_key = (u16)(h ^ (h >> 16)) | 0x8000; }
+static void ov_on(void) {
+#ifdef NOMEMO
+  return;
+#endif
+  { u32 h = ov_state(); ov_key = h; tx_key = (u16)(h ^ (h >> 16)) | 0x8000; } }
 /* frame i (from 0, held at its last) of a part, moved by (dx, dy) */
 static void scr_part(const ScVar *v, s16 i, s16 dx, s16 dy) {
   if (i >= (s16)v->nt) i = v->nt - 1;

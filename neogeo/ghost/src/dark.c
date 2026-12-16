@@ -84,10 +84,15 @@ static void levels(const u16 *T, u16 n, const u8 *S0, const u8 *LV, u16 mode) {
     T = mode == 2 ? (const u16 *)((u32)T + k) : T + k; n -= k;
   }
 }
+/* The dark goes round three frames (the busier dark stages had no time for it in two): its lights stamped
+   (draw.c), then the cells they light (dark_mid, their sums kept), then the cells the last round's left dark and the
+   sums cleared (dark_end). Between the two the light is where it was and where it goes, never less. */
+void dark_mid(void) {
+  levels(tl[cur], tn[cur], SA[sa], DK_LVL + (base << 8), 3);
+}
 void dark_end(void) {
   const u8 *LV = DK_LVL + (base << 8), *S0 = SA[sa]; u16 *T = tl[cur], *P = tl[cur ^ 1];
-  /* the cells the last frame lit that this one did not: back to the still lights' level (or the plain dark); then
-     this frame's (their sums cleared as they go) */
+  /* the cells the last round lit that this one did not: back to the still lights' level (or the plain dark) */
   levels(P, tn[cur ^ 1], S0, LV, 1);
   if (sst >= 2) {   /* the still lights moved (or the dark's strength changed): their cells, then the ones they left */
     u16 *N = sl[sa], nn = sn[sa], no = sst == 2 ? sn[sa ^ 1] : 0, *O = sl[sa ^ 1], e = sp + 64;
@@ -96,7 +101,7 @@ void dark_end(void) {
     if (sp >= nn + no) sst = 0;
   }
   if (da < DH * DW) { u16 n = DH * DW - da > 160 ? 160 : DH * DW - da; levels((const u16 *)(u32)da, n, S0, LV, 2); da += n; }
-  levels(T, tn[cur], S0, LV, 0);
+  { u16 n = tn[cur]; while (n--) acc[*T++] = 0; }   /* (this round's sums, for the next) */
 }
 
 void dark_off(void) {
@@ -104,6 +109,7 @@ void dark_off(void) {
   if (!on) return;
   on = 0;
   for (r = 0; r < DH; r++) for (c = 0; c < DW; c++) fix_put(c, r + 2, 0);
+  { u16 n = tn[cur], *T = tl[cur]; while (n--) acc[*T++] = 0; }   /* (left mid-round: its sums) */
   tn[0] = tn[1] = 0;
   { u8 b; u16 m; for (b = 0; b < 2; b++) { for (m = 0; m < sn[b]; m++) SA[b][sl[b][m]] = 0; sn[b] = 0; } ssig[0] = -1; sst = 0; }
 }

@@ -3,7 +3,8 @@
 // beamPix) in the page that tools/page.js opens, read back as RGBA and turned into NEOGEO sprite frames.
 // See-through light (glows, mist, the beam) has no hardware blending on the NEOGEO. It is not forced in as a dither
 // (こあ 2026-12-16「無理に半透明を入れなくて良いです」): what is nearly opaque stays opaque, the rest is left out; the
-// beam keeps its outline and its bright core (beamSolid).
+// beam keeps its bright core every frame and its body every other frame (beamSolid, beamBody; 「ライトの表現だけは
+// いい感じに」).
 //   const A = require('./ngact.js'); const frames = await A.capture(p);   // [{ name, w, h, ox, oy, d (RGBA), mode }]
 'use strict';
 
@@ -451,6 +452,7 @@ function pageCaptures(which) {
       const bf = G.beamPix.call(o, 160, 120, a, len, h, 0.96, bat < 25, false, 240);
       const x0 = bf.x - 160, y0 = bf.y - 120;
       cap(`beam_${b * 27 + q}`, bf.w || 1, bf.h || 1, x0, y0, g => { g.drawImage(o._bc[0], bf.x, bf.y, bf.w, bf.h, x0, y0, bf.w, bf.h); });
+      cap(`beamb_${b * 27 + q}`, bf.w || 1, bf.h || 1, x0, y0, g => { g.drawImage(o._bc[0], bf.x, bf.y, bf.w, bf.h, x0, y0, bf.w, bf.h); });
     }
   }
   return out;
@@ -462,15 +464,15 @@ const SOLID = 176;
 function solidAlpha(d, w, h) {
   for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= SOLID ? 255 : 0;
 }
-// the beam: its bright core (the browser's opacity 128 up) and its outline (a 1 px edge where it fades below 32), so
-// that it shows where it reaches without hiding the stage under a sheet of yellow
+// the beam: its bright core (the browser's opacity 128 up), shown every frame; its body is beamBody
 function beamSolid(d, w, h) {
-  const a = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3], out = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = a(x, y); if (v < 32) continue;
-    out[y * w + x] = v >= 128 || a(x - 1, y) < 32 || a(x + 1, y) < 32 || a(x, y - 1) < 32 || a(x, y + 1) < 32 ? 255 : 0;
-  }
-  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = out[i];
+  for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= 128 ? 255 : 0;
+}
+// the beam's body (こあ 2026-12-16「ライトの表現だけはいい感じに」): the cone between its core and its faint end, solid,
+// shown every other frame (draw.c draw_beam) — the NEOGEO's own see-through, half the light over the stage under it
+const BODY_LO = 48;
+function beamBody(d, w, h) {
+  for (let o = 3; o < d.length; o += 4) d[o] = d[o] >= BODY_LO && d[o] < 128 ? 255 : 0;
 }
 // the beam's colours (256 steps from pale yellow to white, beamPix) onto one ramp of 15, so that every beam tile shares one
 // palette: the nearest of 15 colours spaced along the ramp's own path
@@ -519,6 +521,7 @@ async function capture(p, which) {
   return r.map(f => {
     const d = Buffer.from(f.d, 'base64'), k = group(f.name);
     if (f.name.startsWith('beam_')) { rampBeam(d); beamSolid(d, f.w, f.h); }
+    else if (f.name.startsWith('beamb_')) { rampBeam(d); beamBody(d, f.w, f.h); }
     else if (k === 'th_wc') warnCol(d, f.w, f.h, +f.name.slice(6) >> 1);
     else if (SPARKS.test(f.name)) {   /* (each frame by its own strongest; the faint last frames of a fade left out) */
       let m = 0; for (let o = 3; o < d.length; o += 4) if (d[o] > m) m = d[o];
