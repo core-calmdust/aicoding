@@ -19,7 +19,7 @@ for (const hw of CS.HW_LIST) {
   let d = 0; for (let i = 0; i < L0.length; i++) d = Math.max(d, Math.abs(L0[i] - L1[i]), Math.abs(R0[i] - R1[i]));
   ok(d < 1e-6 && CS.channels(P1).length === CS.channels(P0).length, hw + ': a stack of one ' + hw + ' sounds the same (max diff ' + d.toExponential(1) + ', ' + CS.channels(P1).length + ' channels)');
   const P2 = stack(P0, 2), s2 = CS.clone(s); for (const id in s.tracks) s2.tracks[id + '_2'] = CS.clone(s.tracks[id]);
-  P2.master = 50;   // (half the master: the two copies' sum before the knee)
+  P2.master = CS.masterOf(P0) / 2;   // (half the master: the two copies' sum before the knee)
   const [L2] = rend(P2, s2, 5), ids2 = CS.channels(P2).map(c => c.id);
   ok(ids2.length === 2 * CS.channels(P0).length && ids2.filter(id => /_2$/.test(id)).length === CS.channels(P0).length && Math.abs(rms(L2) / rms(L1) - 1) < 0.08, hw + ': two copies: ' + ids2.length + ' channels, the sum at half the master ' + (rms(L2) / rms(L1)).toFixed(3) + ' × one');
   // the loop playback: every unit back at the range's start together
