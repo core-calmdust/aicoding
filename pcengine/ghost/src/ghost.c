@@ -14,6 +14,23 @@ static const u16 GH_PTS[G_COUNT] = { 200, 100, 300, 500, 300, 300, 800, 400, 300
 const u8 GH_R[G_COUNT] = { 7, 4, 6, 7, 6, 6, 5, 7, 5, 4 };
 #define NTIER 5
 static s32 sp(s32 v) { return muls16((s16)(v >> 4), gspd) >> 8; }   /* v (< 8 px) × the ghosts' speed */
+/* the speeds the ghosts here use, × gspd: made again when gspd changes (a new game or loop) */
+enum { SP045, SP012, SP09, SP055, SP11, SP035, SPN };
+static s32 spk[SPN] NOZP; static s16 spk_g = -1;
+static void spk_make(void) {
+  static const s32 V0[SPN] = { V(0.45), V(0.12), V(0.9), V(0.55), V(1.1), V(0.35) };
+  for (u8 i = 0; i < SPN; i++) spk[i] = sp(V0[i]);
+  spk_g = gspd;
+}
+/* bits 8-15 of t · (kh · 256 + kl) + add, by 8-bit multiplies (llvm-mos folds shifts and adds back into __mulhi3) */
+static u8 ph8(u16 t, u8 kh, u8 kl, u16 add) {
+  u8 tl = (u8)t, th = (u8)(t >> 8);
+  u8 h = (u8)((mulu8(tl, kl) + add) >> 8) + (u8)mulu8(tl, kh);
+  if (th) h += (u8)mulu8(th, kl);
+  return h;
+}
+/* sin8(a) · k · 256 (k small: no multiply) */
+static inline s32 bob(s16 s, u8 k) { s16 r = k == 9 ? (s16)((s << 3) + s) : k == 18 ? (s16)((s << 4) + (s << 1)) : (s16)((s << 2) + s); return (s32)r << 8; }
 static u8 tier_n(u8 i) { u16 n = ((u16)LV(LH_TOTAL) * (i + 1) + 4) / 5; return n ? (u8)n : 1; }
 /* ---------------- the ghosts ---------------- */
 Ghost gh[MAXGH] NOZP;
@@ -43,6 +60,7 @@ static void catch_ghost(Ghost *g) {
 
 static void step_ghosts(u8 on) {
   s16 cx = PX(C.x), cy = PX(C.y);
+  if (spk_g != gspd) spk_make();
   for (Ghost *g = gh; g < gh + MAXGH; g++) {
     if (!g->st) continue;
     g->t++;
@@ -67,27 +85,27 @@ static void step_ghosts(u8 on) {
     switch (g->k) {
     case G_SPLASH: case G_FRAME: case G_SPIDER: case G_IMP: cg = g; far(B_GHOST2, ghost_move2); break;
     case G_SHEET:
-      g->x -= sp(V(0.45));
-      if (g->st != GS_FIX && gx > cx) { s32 d = sp(V(0.12)); s32 ty = C.y - ((s32)20 << FX); if (ty > g->by) g->by += d; else if (ty < g->by) g->by -= d; }
-      g->y = g->by + muls16(sin8((u8)(((u16)g->t * 579 + g->ph) >> 8)), 9 * 256);
+      g->x -= spk[SP045];
+      if (g->st != GS_FIX && gx > cx) { s32 d = spk[SP012]; s32 ty = C.y - ((s32)20 << FX); if (ty > g->by) g->by += d; else if (ty < g->by) g->by -= d; }
+      g->y = g->by + bob(sin8(ph8((u16)g->t, 2, 67, g->ph)), 9);   /* ((t · 579 + ph) >> 8) */
       break;
     case G_POP:
-      g->x -= sp(V(0.9)); g->y = g->by + muls16(sin8((u8)(((u16)g->t * 802) >> 8)), 18 * 256);
+      g->x -= spk[SP09]; g->y = g->by + bob(sin8(ph8((u16)g->t, 3, 34, 0)), 18);   /* ((t · 802) >> 8) */
       break;
     case G_PEEK:
       if (gx > cx - 10) {
         s16 dx = cx + 4 - gx, dy = cy - 18 - PX(g->y); u16 d = hypot16(dx, dy); if (!d) d = 1;
-        s32 v = sp(V(0.55));
+        s32 v = spk[SP055];
         s16 k = (s16)((u16)((u16)(v >> 4) << 4) / d);   /* (the speed over the distance, × 16) */
         g->x += muls16(dx, k) - V(0.1); g->y += muls16(dy, k);
       } else g->x -= V(0.4);
       break;
     case G_BAL:
       if (g->st == GS_DOWN) {
-        g->x = cam_x + ((s32)g->e << FX); g->y += sp(V(1.1));
+        g->x = cam_x + ((s32)g->e << FX); g->y += spk[SP11];
         s16 r = rb(PX(g->x), PX(g->y)); s16 fl = r != 0x7FFF ? r - 26 : PX(cam_y) + 150;
         if (PX(g->y) >= fl) { g->st = GS_FLOAT; g->by = g->y; }
-      } else { g->x -= sp(V(0.35)); g->y = g->by + muls16(sin8((u8)(((u16)g->t * 474) >> 8)), 5 * 256); }
+      } else { g->x -= spk[SP035]; g->y = g->by + bob(sin8(ph8((u16)g->t, 1, 218, 0)), 5);   /* ((t · 474) >> 8) */ }
       break;
     case G_COMET:
       g->x += g->vx; g->y += g->vy;

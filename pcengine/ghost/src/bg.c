@@ -277,7 +277,7 @@ static void col_step(void) {
   vaddr((u16)c & 63);
   for (u8 r = bg_rtop; r; r--) vw(0x00FF);
   cl_base = colbase[sc]; cl_r = bg_rtop; cl_end = bg_rows; bat_col();
-  bg_newcol2 = bg_newcol; bg_newcol = c;          /* (the flashlight lights it again) */
+  if (c <= colR) { bg_newcol2 = bg_newcol; bg_newcol = c; }   /* (the flashlight lights it again; a column made early: as it comes in) */
   vinc(0);
   job_step = JOB_NONE;
   bg_colw = bg_w > 220 ? 220 : (u8)bg_w;
@@ -285,6 +285,7 @@ static void col_step(void) {
 static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
 void bg_settle(void) { u8 m4 = get4(); map2(bg_trk_bank); map3(bg_trk_bank + 1); job_finish(); set4(m4); }   /* (a column on its way: finished now) */
 static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; bg_w = 0; }
+static s16 col_top;                               /* the last column begun: colR, or colR + 1 once bg_idle has begun it */
 
 void bg_init(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();
@@ -298,26 +299,34 @@ void bg_init(u16 camx, u16 camy) {
   { s16 l = bg_gy - (s16)ovr0 * 8; ovlim = l > 255 ? 255 : (u8)l; }
   bg_rtop = bg_blank_top < ovr0 ? bg_blank_top : ovr0;
   for (u8 i = 0; i < NCOL; i++) colbase[i] = SLOT0 + (u16)i * (bg_rows - bg_rtop);
-  colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 1; slL = (u8)((u16)colL % NCOL);
+  colL = (s16)(camx >> 3) - 1; if (colL < 0) colL = 0; colR = colL + NCOL - 2; slL = (u8)((u16)colL % NCOL);
   job_step = JOB_NONE;
   for (s16 c = colL; c <= colR; c++) { stream_col(c); job_finish(); }
+  col_top = colR;
   set4(m4);
 }
 
 /* keep the VRAM up with the camera: colL..colR = the screen's columns and one each side (the screen shows the last
-   frame's camera while this one streams). A new column is streamed a step a call; when the camera needs another
-   before it is done, it is finished at once. */
+   frame's camera while this one streams), and colR + 1 in the last slot when bg_idle has had time for it. A new
+   column is streamed a step a call; when the camera needs another before it is done, it is finished at once. */
 void bg_update(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();   /* (MPR4: the caller's code bank, put back at the end) */
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   s16 l = (s16)(camx >> 3) - 1; if (l < 0) l = 0;
-  if (l > colL) { colL++; colR++; if (++slL == NCOL) slL = 0; stream_col(colR); }
-  else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
+  if (l > colL) {
+    colL++; colR++; if (++slL == NCOL) slL = 0;
+    if (col_top < colR) { stream_col(colR); col_top = colR; }               /* (not begun early) */
+    else if (job_step == JOB_NONE) { bg_newcol2 = bg_newcol; bg_newcol = colR; }   /* (made early: the flashlight lights it) */
+  } else if (l < colL) {
+    /* (back: the new colL takes the last slot, colR + 1's; a column begun there early is dropped) */
+    if (col_top > colR && job_step != JOB_NONE) job_step = JOB_NONE;
+    colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); col_top = colR + 1;
+  }
   /* a column is about 40k to 130k cycles: done at a steady rate as the camera crosses its 8 px, the work so far at
      least the last column's work (the guess for this one, an eighth more) times the camera's pixels into it over 8
      (when it is not done as the camera reaches the next column, stream_col finishes it then); bg_idle does more when
      the frame has time left */
-  if (job_step != JOB_NONE) {
+  if (job_step != JOB_NONE && job_c <= colR) {   /* (colR + 1, begun early: bg_idle only) */
     u16 cred = mulu8(bg_colw + (bg_colw >> 3), (u8)((camx & 7) + 1));
     while (job_step != JOB_NONE && (bg_w << 3) + (step_w() << 2) <= cred) col_step();
   }
@@ -326,10 +335,17 @@ void bg_update(u16 camx, u16 camy) {
 /* at the end of the frame (the sprites and the HUD done): more steps while they fit in what is left of it, so the
    next frames have less to do (spent() counts thousands of cycles; a frame is about 119) */
 void bg_idle(void) {
-  if (job_step == JOB_NONE) return;
+  if (job_step == JOB_NONE && col_top > colR) return;
   u8 m4 = get4();
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
-  while (job_step != JOB_NONE && spent() + step_w() < BG_IDLE_END) col_step();
+  for (;;) {
+    if (job_step == JOB_NONE) {                   /* the next column, early, into the last slot */
+      if (col_top > colR || spent() + 13 >= BG_IDLE_END) break;
+      col_top = colR + 1; job_c = col_top; job_sc = slot_of(job_c); job_step = 0; bg_w = 0;
+    }
+    if (spent() + step_w() >= BG_IDLE_END) break;
+    col_step();
+  }
   set4(m4);
 }
 u16 bg_tiles_end(void) { return SLOT0 + (u16)NCOL * (bg_rows - bg_rtop); }

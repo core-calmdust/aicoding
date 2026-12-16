@@ -39,7 +39,7 @@ typedef struct {
 extern Shot sh[MAXSH];
 
 /* sparks and floating words */
-typedef struct { s32 x, y; s16 vx, vy; u8 t, c; } Spark;   /* vx, vy 8.8 */
+typedef struct { s16 x, y; s16 vx, vy; u8 xf, yf, t, c; } Spark;   /* world px + 1/256 px (xf, yf); vx, vy 8.8 */
 #define MAXFX 24
 extern Spark fx[MAXFX];
 typedef struct { s32 x, y; u8 t, c, n; char s[11]; } Pop;  /* y 16.16; s: the words */
