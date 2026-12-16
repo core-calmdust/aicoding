@@ -827,13 +827,13 @@ MnLoad:
   lda #MN_VB3T
   ldx #.loword(MN_DOTT)
   ldy #MN_DOTN*16
-  jsl DmaVram
+  jsl LzVram
   lda #^MN_DOTM
   sta t7
   lda #MN_VB3M
   ldx #.loword(MN_DOTM)
   ldy #32*28*2
-  jsl DmaVram
+  jsl LzVram
   ; the sprites: menu1 frame k at tile 32k, menu2 at 128 + 32k
   ldy #0
 @f1: phy

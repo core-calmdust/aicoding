@@ -310,7 +310,7 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), the modes,
 the cast and BEST 10 pages, name entry and SRAM done (§17); the mode select as the browser's ticket booth (select.js;
-§17 has the plain one), EASY's THE END page, the parade after the ending, tutorial, bonus stage; sound done (§10). Then the colour pass (こあ 2026-12-16, after the game
+§17 has the plain one), EASY's THE END page, the parade after the ending, tutorial, bonus stage; sound done (§10); packed load-time data (§18). Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
@@ -564,3 +564,19 @@ SRAM (8 KB, battery; $700000): 'GHST', version 1, plays (16 bit), the last mode,
 keeps the mode for the select and sets the continues (EASY 2, else 1 + plays / 3 up to 2: contStock after the play is
 counted) and hi_score (the mode's best).
 
+
+## 18. Packed data (src/lz.s, tools/lz.js)
+
+Data a screen loads once, in a forced blank at its start, is kept packed with our own LZ (こあ 2026-12-17: the ROM
+stays 4 MB; where room still runs short, cut animation frames). Packed: the story scenes' BG3 tiles and map, BG1/BG2
+tiles, BG2's and BG1's maps (§16; the title's HI-SCORE row is kept from the unpacked map in st_r16), the ticket booth's
+SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 KB saved (data 122 → 119 of 124 banks).
+- Format: u16 the unpacked length (≤ 24 KB), then groups of a flag byte (bit 0 first: 0 a literal, 1 a match) and its
+  8 items. Match: b0 = n << 4 | hi, n = 1..15 → length n + 2, distance ((hi << 8) | b1) + 1 (≤ 4096); n = 0 → hi
+  0..14: length hi + 3, hi 15: a byte e, length e + 18 (≤ 273); then distance − 1 as a word. Optimal parse; the packer
+  checks the round trip.
+- LzUnpack (p0 → $7F8000-$7FDFFF, Y = length; matches by MVN), LzVram (DmaVram's arguments, packed source). The buffer
+  overlaps the game's layer tables, the boss paths and the card's sprite copy, so only screens outside the game use it
+  (not the tally, CONTINUE? or GAME OVER, which run inside a game).
+- Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
+  steps): those are read piecemeal each frame.

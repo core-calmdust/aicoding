@@ -77,6 +77,7 @@ st_wc = STR+146              ; the moving cells (24-bit: BG1 map words)
 st_obj = STR+256             ; the movie's sprites now: x (s16), y (u8), tile & attributes (5 × 128)
 st_row = STR+1024            ; a BG3 map row (64)
 st_hib = STR+1088            ; OAM's high table being made (32)
+st_r16 = STR+1120            ; BG3's map row 16 as loaded (64: the title's HI-SCORE row; the map is packed)
 
 .segment "CODE3"
 
@@ -297,65 +298,53 @@ StLoad:
   lda #1
   sta MDMAEN
   A16
-  ; BG3 tiles, map
-  lda f:sy_h+7
-  asl
-  asl
-  asl
-  asl
-  tay
+  ; BG3 tiles, map; BG1 / BG2 tiles, BG2's map (the title: two halves), BG1's (both maps and the RAM copy): packed
+  ; (tools/lz.js), unpacked into LZBUF and sent from there
   lda #VS_BG3
   ldx #4
-  jsr StDmaH
+  jsr StLzH
   lda #VS_M3
   ldx #9
-  ldy #28*64
-  jsr StDmaH
-  ; BG1 / BG2 tiles, BG2's map (the title: two halves), BG1's (both maps and the RAM copy)
-  lda f:sy_h+15
-  asl
-  asl
-  asl
-  asl
-  asl
-  tay
+  jsr StLzH
+  phb
+  ldx #.loword(LZBUF)+16*64
+  ldy #.loword(st_r16)
+  lda #63
+  mvn #^LZBUF, #^st_r16
+  plb
   lda #0
   ldx #12
-  jsr StDmaH
-  lda #VS_M2
+  jsr StLzH
   ldx #17
+  jsr StLzU
+  lda #VS_M2
+  ldx #.loword(LZBUF)
   ldy #28*64
-  jsr StDmaH
+  jsl DmaVram
   lda f:sy_h+20
   and #$FF
   cmp #64
   bne :+
-  lda f:sy_h+17
-  clc
-  adc #28*64
-  tax
-  lda f:sy_h+19
-  and #$FF
-  sta t7
   lda #VS_M2+$400
+  ldx #.loword(LZBUF)+28*64
   ldy #28*64
   jsl DmaVram
-: lda #VS_M1A
-  ldx #21
+: ldx #21
+  jsr StLzU
+  lda #VS_M1A
+  ldx #.loword(LZBUF)
   ldy #2048
-  jsr StDmaH
+  jsl DmaVram
   lda #VS_M1B
-  ldx #21
+  ldx #.loword(LZBUF)
   ldy #2048
-  jsr StDmaH
-  lda f:sy_h+23
-  and #$FF
-  sta t7
-  lda f:sy_h+21
-  tax
-  lda #.loword(sc_ref)
-  ldy #2048
-  jsr StDmaW
+  jsl DmaVram
+  phb
+  ldx #.loword(LZBUF)
+  ldy #.loword(sc_ref)
+  lda #2047
+  mvn #^LZBUF, #^sc_ref
+  plb
   ; the colours
   lda f:sy_h+26
   and #$FF
@@ -503,6 +492,32 @@ StDmaH:
   pla
   jsl DmaVram
   rts
+; X = the header's offset of a 24-bit pointer to a packed record: unpacked into LZBUF (Y = its length; the
+; bank of LzBUF left in t7)
+StLzU:
+  .a16
+  .i16
+  lda f:sy_h,x
+  sta p0
+  lda f:sy_h+2,x
+  and #$FF
+  sta p0+2
+  jsl LzUnpack
+  lda #^LZBUF
+  sta t7
+  rts
+; A = VRAM word address, X = the header's offset of a 24-bit pointer to a packed record: unpacked and sent whole
+StLzH:
+  .a16
+  .i16
+  pha
+  jsr StLzU
+  pla
+  cpy #0
+  beq :+
+  ldx #.loword(LZBUF)
+  jsl DmaVram
+: rts
 ; A = an address in bank $7E, X = source low, Y = bytes, t7 = its bank: DMA to WRAM now
 StDmaW:
   .a16
@@ -529,21 +544,12 @@ StDmaW:
 StHiScore:
   .a16
   .i16
-  lda f:sy_h+11
-  and #$FF
-  sta p0+2
-  lda f:sy_h+9
-  clc
-  adc #16*64
-  sta p0
-  ldy #0
-: lda [p0],y
-  tyx
+  ldx #62
+: lda f:st_r16,x
   sta f:st_row,x
-  iny
-  iny
-  cpy #64
-  bne :-
+  dex
+  dex
+  bpl :-
   lda f:sy_h+58
   and #$FF
   sta p1+2

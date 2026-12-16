@@ -191,13 +191,13 @@ SlLoad:
   lda #0
   ldx #.loword(SL_BGT)
   ldy #SL_BGN*32
-  jsl DmaVram
+  jsl LzVram
   lda #^SL_M2
   sta t7
   lda #VS_SM2
   ldx #.loword(SL_M2)
   ldy #28*64
-  jsl DmaVram
+  jsl LzVram
   lda #^SL_M1
   sta t7
   lda #VS_SM1
@@ -209,7 +209,7 @@ SlLoad:
   lda #VS_SOBJ
   ldx #.loword(SL_OBJT)
   ldy #SL_OBJN*32
-  jsl DmaVram
+  jsl LzVram
   lda #^SL_CG
   sta t7
   lda #0

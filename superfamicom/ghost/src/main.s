@@ -34,3 +34,4 @@
 .include "mode.s"
 .include "menu.s"
 .include "select.s"
+.include "lz.s"

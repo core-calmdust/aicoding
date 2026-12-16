@@ -34,7 +34,7 @@
 //           20-27), then per letter k (1..total) a 16-bit offset (from the panel's start) of its step: n (u8),
 //           n × (cell u8 = row × 32 + col in the box, entry u16)
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const S = require('./scene'), SC = require('./scenecap'), SP = require('./sprpack'), C = require('./conv'), BM = require('./beam'), L = require('./layers');
+const LZ = require('./lz'), S = require('./scene'), SC = require('./scenecap'), SP = require('./sprpack'), C = require('./conv'), BM = require('./beam'), L = require('./layers');
 const B = path.join(__dirname, '../build/story');
 const load = (n) => v8.deserialize(fs.readFileSync(path.join(B, n + '.bin')));
 const NAMES = ['title', 'park', 'train', 'lumi', 'lights', 'party'];
@@ -311,12 +311,12 @@ function encode(rom) {
   for (const sc of scenes) {
     const o = sc.si * 64, h = (v, at) => H.writeUInt16LE(v & 0xFFFF, o + at), p24 = (v, at) => H.writeUIntLE(v, o + at, 3);
     h(sc.T, 0); h(sc.frame0, 2);
-    p24(rom.put(sc.bg3.tiles), 4); h(sc.bg3.n, 7);
-    const m3 = Buffer.alloc(28 * 64); for (let i = 0; i < 28 * 32; i++) m3.writeUInt16LE(sc.bg3.map[i], i * 2); p24(rom.put(m3), 9);
-    p24(rom.put(sc.bg.tiles), 12); h(sc.bg.n, 15);
+    p24(rom.put(LZ.pack(sc.bg3.tiles)), 4); h(sc.bg3.n, 7);
+    const m3 = Buffer.alloc(28 * 64); for (let i = 0; i < 28 * 32; i++) m3.writeUInt16LE(sc.bg3.map[i], i * 2); p24(rom.put(LZ.pack(m3)), 9);
+    p24(rom.put(LZ.pack(sc.bg.tiles)), 12); h(sc.bg.n, 15);
     const w2 = sc.front.w, m2 = Buffer.alloc(28 * 64 * (w2 / 32)); for (let half = 0; half < w2 / 32; half++) for (let i = 0; i < 28 * 32; i++) m2.writeUInt16LE(sc.bg.map2[half * 1024 + i], (half * 28 * 32 + i) * 2);
-    p24(rom.put(m2), 17); H[o + 20] = w2;
-    const m1 = Buffer.alloc(32 * 64); for (let i = 0; i < 1024; i++) m1.writeUInt16LE(sc.bg.map1[i], i * 2); p24(rom.put(m1), 21);
+    p24(rom.put(LZ.pack(m2)), 17); H[o + 20] = w2;
+    const m1 = Buffer.alloc(32 * 64); for (let i = 0; i < 1024; i++) m1.writeUInt16LE(sc.bg.map1[i], i * 2); p24(rom.put(LZ.pack(m1)), 21);
     p24(rom.put(sc.cg), 24);
     // the backdrop: HDMA (CGADD, CGADD, CGDATA, CGDATA), a colour a line: 2 × (repeat 112 lines), end
     const bk = Buffer.alloc(2 + 224 * 4 + 1); let q = 0; for (let half = 0; half < 2; half++) { bk[q++] = 0x80 | 112; for (let y = half * 112; y < half * 112 + 112; y++) { bk[q++] = 0; bk[q++] = 0; bk.writeUInt16LE(sc.grad[y], q); q += 2; } } bk[q] = 0;
