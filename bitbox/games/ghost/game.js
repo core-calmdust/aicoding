@@ -1955,10 +1955,9 @@ const G = {
     // rails, ties, trestles
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
-<<<<<<< HEAD
-    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
+    for (const gp of L.gaps) { const lx = gp.x - 6 - wx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
     // the BIG JUMP sign (physics.js big): full speed (→) and hold A all the way; its chevrons run toward the gap
-    for (const sg of L.dashes || []) { const x = Math.round(sg.x - cx); if (x < -50 || x > SW + 50) continue; const y = Math.round(sg.y - cy);
+    for (const sg of L.dashes || []) { const x = Math.round(sg.x - wx); if (x < -50 || x > SW + 50) continue; const y = Math.round(sg.y - cy);
       R(g, x - 22, y - 30, 2, 30, '9'); R(g, x + 21, y - 30, 2, 30, '9'); R(g, x - 22, y - 30, 1, 30, '8'); R(g, x + 21, y - 30, 1, 30, '8');
       glow(g, x, y - 44, 40, 'n', 0.14 + 0.06 * Math.sin(S.frame / 10));
       R(g, x - 36, y - 60, 73, 31, '1'); R(g, x - 35, y - 59, 71, 29, 'n'); R(g, x - 33, y - 57, 67, 25, '1'); R(g, x - 35, y - 59, 71, 1, 'l');
@@ -1966,13 +1965,8 @@ const G = {
       D.text('BIG JUMP', x - 32, y - 55, 'm', { sh: false });
       for (let k = 0; k < 3; k++) { const on = ((S.frame >> 3) % 3) === k, ax = x - 28 + k * 7; for (let d = 0; d < 4; d++) { R(g, ax + d, y - 45 + d, 2, 1, on ? 'l' : 'o'); R(g, ax + d, y - 38 - d, 2, 1, on ? 'l' : 'o'); } }
       D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); D.text('A', x + 11, y - 45, '7', { sh: false }); }
-    for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
-    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
-=======
-    for (const gp of L.gaps) { const lx = gp.x - 6 - wx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
     for (const sg of L.signs) { const x = sg.x - wx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
     L.cps.forEach((x0, i) => { const x = x0 - wx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
->>>>>>> origin/main
     // items
     L.items.forEach((it, i) => {
       if (S.got[i]) return; const x = it.x - wx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
