@@ -620,15 +620,15 @@ function vectorBloom() {
   const GLASS = [pw(x => (x < 0.125 ? 1 : -1)), pw(x => (x < 0.25 ? 1 : -0.85)), pw(norm(x => (x < 0.33 ? 0.9 : -0.7) + 0.35 * SIN(2 * x))), pw(norm(x => SIN(x) + 0.35 * SIN(2 * x) + 0.2 * SIN(4 * x)))];
   const { I, K } = eset(pceDrumSet().concat([
     ['LEAD', { kind: 'pcewave', name: 'Round lead', layers: [
-      Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9], -1, 9), nw: RND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
-      Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10], -1, 9), nw: RND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
+      Ly({ name: 'Soft', vol: M([8, 10, 11, 12, 12, 12, 11, 11, 11, 10, 10, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: RND, duty: M([0, 1, 1, 2]), pit: vib(24, 1) }),
+      Ly({ from: 112, name: 'Lift', vol: M([12, 13, 13, 13, 12, 12, 12, 11, 11, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], -1, 9), nw: RND, duty: M([0, 0, 1, 1, 2]), pit: vib(20, 1) }),
     ] }],
     // the chords at 60 Hz: a glassy narrow pulse that widens and rounds as it rings, played up and down (rootless voicings)
     ['CHORD', { kind: 'pcewave', name: 'Glass 60 Hz chord', layers: [
       Ly({ name: 'Ring', vol: M([8, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3]), nw: GLASS, duty: M([2, 2, 3, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
       Ly({ from: 100, name: 'Bright', vol: M([10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 5, 4]), nw: GLASS, duty: M([1, 2, 2, 3, 3, 3, 2, 2, 3, 3], 2), cspd: 1, cdir: 2 }),
     ] }],
-    ['SWELL', { kind: 'pcewave', name: 'Slow-spin chord', layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 11], -1, 10), nw: GLASS, duty: M([3, 3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2], 0), cspd: 3, cdir: 0, pit: vib(24, 1) })] }],
+    ['SWELL', { kind: 'pcewave', name: 'Slow-spin chord', layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0], -1, 10), nw: GLASS, duty: M([3, 3, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2], 0), cspd: 3, cdir: 0, pit: vib(24, 1) })] }],
     // the arpeggiator: single notes, a plucked pulse that rounds off
     ['ARP', { kind: 'pcewave', name: 'Arpeggiator', layers: [
       Ly({ name: 'Pluck', vol: M([13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: GLASS, duty: M([0, 1, 2, 3]) }),
