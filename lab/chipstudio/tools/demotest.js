@@ -42,9 +42,10 @@ for (const hw of CS.HW_PICK) {
       let pk = 0, rms = 0, n = 0; for (const x of out) for (let i = 0; i < x.length; i++) { pk = Math.max(pk, Math.abs(x[i])); rms += x[i] * x[i]; n++; }
       rms = Math.sqrt(rms / n);
       ok(pk > 0.2 && pk <= 1.0, d.id + ': level peak ' + pk.toFixed(2) + ', rms ' + rms.toFixed(3) + (r.stereo ? ' (stereo)' : ''));
-      if (r.stereo) { let dL = 0, dR = 0, dd = 0; for (let i = 0; i < out[0].length; i++) { dd += Math.abs(out[0][i] - out[1][i]); dL += Math.abs(out[0][i]); dR += Math.abs(out[1][i]); } ok(dd / (dL + dR) > 0.05, d.id + ': the sides differ (' + (100 * dd / (dL + dR)).toFixed(0) + ' %)'); }
+      const mono = p.hw === 'multi' && p.units.every(u => !CS.HW[u.hw].stereo);   // (a stack of mono machines: both sides the same)
+      if (r.stereo && !mono) { let dL = 0, dR = 0, dd = 0; for (let i = 0; i < out[0].length; i++) { dd += Math.abs(out[0][i] - out[1][i]); dL += Math.abs(out[0][i]); dR += Math.abs(out[1][i]); } ok(dd / (dL + dR) > 0.05, d.id + ': the sides differ (' + (100 * dd / (dL + dR)).toFixed(0) + ' %)'); }
       const heard = chans.filter(id => (s.tracks[id] || { notes: [] }).notes.length);
-      ok(heard.length === chans.filter(id => CS.chan(id).kind !== 'dpcm').length || hw === 'fc', d.id + ': channels with notes ' + heard.join(' '));
+      ok(heard.filter(id => CS.chan(id).kind !== 'dpcm').length === chans.filter(id => CS.chan(id).kind !== 'dpcm').length || hw === 'fc', d.id + ': channels with notes ' + heard.join(' '));
       if (CS.vgm.fits(p)) { const v = CS.vgm.render(p, s); ok(v.length > 1000 && String.fromCharCode(...v.subarray(0, 4)) === 'Vgm ', d.id + ': VGM ' + v.length + ' bytes'); }
       if (wavDir) fs.writeFileSync(path.join(wavDir, hw + '-' + d.id + '.wav'), CS.wav.render(p, s));
     }
