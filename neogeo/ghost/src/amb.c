@@ -130,6 +130,29 @@ static void manor(u16 f, s16 cy) {
     spr_frame(F_CROWM + ((t >> 3) & 1), x, y + VY0, 0);
   }
 }
+/* the funhouse mirrors: their panes show Stella and her cart, flipped and stretched tall (cut to the pane) */
+static void mirror(u16 f, s16 cx, s16 cy) {
+  s16 ox = -pmod(parx(cx, 15), 640), oy = -14 - pary(cy, 15), px = FINT(S.C.x) - cx; s8 k;
+  if (S.mode == M_DYING) return;
+  for (k = -1; k < 9; k++) {
+    s16 gx = ox + k * 80 + 16, xa = gx - px, ci; u8 sl;
+    if (px + 18 < gx || px - 18 > gx + 48) continue;
+    if (xa > -16) ci = 1 + ((xa + 15) >> 1) - 0;        /* its left edge cuts her: xa -14..18 */
+    else if (xa + 48 < 16) ci = 18 + ((xa + 48 + 19) >> 1);   /* its right edge: -18..14 */
+    else ci = 0;
+    if (ci < 0) ci = 0; if (ci > 34) ci = 34;
+    sl = (u8)((muls16(fsin((u16)(mulu16(f, 522) + (u16)muls16(k, 10430))), 3) + 16384 * 3 + 16384) >> 15);   /* round((sin + 1) × 1.5) */
+    spr_frame(F_MREF0 + sl * (F_MREF1 - F_MREF0) + ci, px, oy + 54 + 92 + VY0, 0);
+  }
+}
+/* the circus: two spotlights sweep the ring */
+static void circus(u16 f) {
+  u8 k;
+  for (k = 0; k < 2; k++) {
+    s16 q = fsin((u16)(mulu16(f, 116) + mulu16(k, 20861)));
+    spr_frame(F_SPOT + (u8)((muls16(q, 31) + 16384 * 31 + 16384) >> 15), k ? 280 : 40, VY0, 0);
+  }
+}
 void amb_draw(void) {
   u16 f = S.frame; s16 cx = FINT(S.camx), cy = FINT(S.camy);
   amb_flash = 0;
@@ -143,5 +166,7 @@ void amb_draw(void) {
   case TH_ATTIC: attic(f, cx, cy); break;
   case TH_STORM: storm(f); break;
   case TH_MANOR: manor(f, cy); break;
+  case TH_MIRROR: mirror(f, cx, cy); break;
+  case TH_CIRCUS: circus(f); break;
   }
 }

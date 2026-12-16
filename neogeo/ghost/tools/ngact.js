@@ -405,6 +405,20 @@ function pageCaptures(which) {
     for (const sep of [8, 0]) for (let dy = 0; dy < 2; dy++) for (let dx = -1; dx <= 1; dx++) cap(`peye${sep ? 0 : 1}_${dy * 3 + dx + 1}`, 16, 16, -4, -4, g => { for (const ex of sep ? [0, sep] : [0]) { R(g, ex - 1, 0, 3, 2, 'D'); R(g, ex + dx, dy, 1, 1, '0'); } });
     // the attic's round windows: rain streaming down the glass (14 steps), the lightning (fl 3, fl 1-2)
     for (let p = 0; p < 14; p++) cap(`arain_${p}`, 32, 32, -16, -16, g => { g.fillStyle = BB.PAL['5']; for (let i = 0; i < 10; i++) { const rx = -14 + (i * 7) % 28, ry = -14 + ((p * 2 + i * 13) % 28); if (rx * rx + ry * ry < 196) g.fillRect(rx, ry, 1, 3); } });
+    // the funhouse mirrors (mirror): Stella and her cart, flipped, stretched tall (4 stretches) at 0.3, cut to the pane:
+    // 18 cuts on the left (the pane's left edge at xa = -16..18 from her), 17 on the right (its right edge -18..14), whole
+    // (origin: her x, the pane's y + 92)
+    { const cuts = [[-999, 999]]; for (let xa = -14; xa <= 18; xa += 2) cuts.push([xa, xa + 48]); for (let xb = -18; xb <= 14; xb += 2) cuts.push([xb - 48, xb]);
+      for (let sl = 0; sl < 4; sl++) cuts.forEach((c, ci) => cap(`mref${sl}_${ci}`, 64, 96, -32, -88, g => {
+        g.save(); g.beginPath(); g.rect(Math.max(-32, c[0]), -92, Math.min(32, c[1]) - Math.max(-32, c[0]), 112); g.clip(); g.globalAlpha = 0.3;
+        g.scale(-1, 1.25 + sl * 0.5 / 3); D.spr('lumi', -15, -28); D.spr('cart0', -16, -14, { tint: { q: '5', p: '6', r: '4', m: '7' } });
+        g.restore(); g.globalAlpha = 1; })); }
+    // the circus's spotlights: a cone from the top, 32 angles (π/2 ± 0.6) (origin: its apex)
+    for (let j = 0; j < 32; j++) cap(`spot_${j}`, 448, 208, -224, 0, g => {
+      const a = Math.PI / 2 + (j / 31 * 2 - 1) * 0.6;
+      const gr = g.createRadialGradient(0, 0, 4, 0, 0, 300); gr.addColorStop(0, 'rgba(' + BB.RGB.l + ',0.3)'); gr.addColorStop(0.6, 'rgba(' + BB.RGB.l + ',0.14)'); gr.addColorStop(1, 'rgba(' + BB.RGB.l + ',0)'); g.fillStyle = gr;
+      for (const [w, al] of [[0.12, 1], [0.16, 0.45]]) { g.globalAlpha = al; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * 300, Math.sin(a - w) * 300); g.lineTo(Math.cos(a + w) * 300, Math.sin(a + w) * 300); g.fill(); }
+      g.globalAlpha = 1; });
     for (const hi of [0, 1]) cap(`aflash_${hi}`, 96, 96, -48, -48, g => { glow(g, 0, 0, 40, '6', hi ? 0.6 : 0.4); disc(g, 0, 0, 16, hi ? '7' : '6'); R(g, -16, -1, 33, 2, '1'); R(g, -1, -16, 2, 33, '1'); });
   }
   if (which === 'beam') {
