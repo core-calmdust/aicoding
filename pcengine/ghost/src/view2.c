@@ -17,6 +17,30 @@ extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 static void cell_up(u16 c) { vaddr(c << 6); blk_src = (const u8 *)cellbuf; blk_len = 128; vdc_copy(); }
 static void cell_clear(void) { for (u8 i = 0; i < 64; i++) cellbuf[i] = 0; }
 
+/* the wheels' sparks (game.js drawCart): ten dots a frame from a 40-frame table (tools/tables.py), drawn by spra.s
+   wsk_puta in five cells of their own (wsk_init, at the stage's start: 2 px white, 2 px light, light, mid, dim) */
+static const s8 WSPK[40 * 20] TABSEC = {
+#include "../build/wspk.inc"
+};
+u16 wsk_c0; s16 wsk_x, wsk_y;
+extern const s8 *sp_p; extern s16 sp_x, sp_y; extern u16 sp_a, sp_k; extern u8 sp_t; void wsk_puta(void);
+static u16 ws_f; static u8 ws_m;   /* (the frame mod 40, kept by steps) */
+void wheel_sparks(void) {
+  u16 d = frame - ws_f; ws_f = frame; if (d > 40) d = 0;
+  ws_m += (u8)d; if (ws_m >= 40) ws_m -= 40;
+  u8 a = ws_m; while (a >= 10) a -= 10;
+  sp_p = WSPK + mulu8(ws_m, 20); sp_x = wsk_x + 32; sp_y = wsk_y + 64; sp_a = SA_FRONT | SPAL_TEXT; sp_k = wsk_c0; sp_t = a;
+  wsk_puta();
+}
+void wsk_init(void) {
+  static const u8 C[5] = { HC_7, HC_L, HC_L, HC_M, HC_N };
+  for (u8 k = 0; k < 5; k++) {
+    cell_clear(); u16 px = k < 2 ? 0xC000 : 0x8000;
+    for (u8 p = 0; p < 4; p++) cellbuf[p * 16] = (C[k] >> p) & 1 ? px : 0;
+    cell_up(wsk_c0 + k);
+  }
+}
+
 /* ---------------- the shots (game.js drawShot) ---------------- */
 /* a little bar of w px (colour 1), its first v lit (colour l): a cell of its own for each (w, v) */
 static void bar(s16 x, s16 y, u8 w, u8 v) {

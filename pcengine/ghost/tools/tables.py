@@ -14,6 +14,20 @@ o.append('static const u16 ASN[65] TABSEC = {' + ','.join(str(round(math.asin(i 
 open(os.path.join(B, 'tab.h'), 'w').write('\n'.join(o) + '\n')
 # cot(φ) for φ = i / 4 byte-turns (i = 0 .. 256), 8.8, capped at 0xFFFF (beam.c)
 open(os.path.join(B, 'cot.inc'), 'w').write(','.join(str(min(65535, round(256 / math.tan(i / 1024 * 2 * math.pi)))) if i else '65535' for i in range(257)) + '\n')
+# the wheels' sparks (game.js drawCart): at frame F particle i of wheel w (x -12, 8) is age (F + 2i) % 10, of the batch born
+# at 10k - 2i with k = (F + 2i) // 10, its spread h = hsh(10k + 29i, w + 50); k mod 4 here (a 40-frame cycle). [phase][w][i]:
+# its place from the cart's (x, y) as s8 dx, dy (dx -128: h > 0.8, not drawn)
+import subprocess, json
+hs = json.loads(subprocess.run(['node', '-e', '''const hsh = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const o = []; for (const w of [-12, 8]) for (let k = 0; k < 4; k++) for (let i = 0; i < 5; i++) o.push(hsh(10 * k + 29 * i, w + 50)); console.log(JSON.stringify(o));'''], capture_output=True, text=True, check=True).stdout)
+ws = []
+for p in range(40):
+    for wi, w in enumerate((-12, 8)):
+        for i in range(5):
+            f = p + 2 * i; age, k = f % 10, (f // 10) % 4; h = hs[wi * 20 + k * 5 + i]
+            if h > 0.8: ws += [-128, 0]; continue
+            ws += [w - 1 + math.floor(-age * (1.2 + h * 1.8) + 0.5), -1 + math.floor(-age * (0.4 + h * 0.9) + age * age * 0.09 + 0.5)]
+open(os.path.join(B, 'wspk.inc'), 'w').write(','.join(map(str, ws)) + '\n')
 open(os.path.join(B, 'sqr.inc'), 'w').write(','.join(str(i * i) for i in range(256)) + '\n')
 open(os.path.join(B, 'sqt.inc'), 'w').write(','.join(str(min(255, round(math.sqrt(i * 128 + 64)))) for i in range(177)) + '\n')
 # the flashlight's lit channels (beam2.c): [warm][dip?][level][B R G][c] = c + (7 - c) · L / 7 · α (screen), α .31 / .62 (the browser: body ~.4, hotspot .66),
