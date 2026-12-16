@@ -70,8 +70,8 @@ class Panel {
         if (st.sort === 'cat' && p.cat !== last) { last = p.cat; list.append(h('h6', '', cn(p.cat))); }
         const row = h('div', 'plr'), nm = h('b', '', ''), tag = h('small', '', cn(p.cat)), play = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'), plus = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
         nm.textContent = p.name; play.title = T('presetPlay'); plus.title = T('presetAdd');
-        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' ? CS.spcLayers(A.P, p.layers, true) : p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
-        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); if (p.fam === 'brr') A.sendChips(); A.toast(T('presetAdded', { n: p.name })); };
+        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
+        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); if (p.fam === 'brr' || p.fam === 'paula') A.sendChips(); A.toast(T('presetAdded', { n: p.name })); };
         play.onclick = e => { e.stopPropagation(); hear(); }; plus.onclick = e => { e.stopPropagation(); take(); };
         row.onclick = hear; row.ondblclick = take;
         row.append(nm, tag, play, plus); list.append(row);
@@ -403,6 +403,7 @@ class Panel {
     if (kind === 'fm4') return this.fm4Module(B, L);
     if (kind === 'sid') return this.sidModule(B, L);
     if (kind === 'brr') return this.spcModule(B, L);
+    if (kind === 'paula') return this.paulaModule(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
     if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
@@ -593,6 +594,36 @@ class Panel {
     const eb = h('button', 'tb sm', T('spcEchoSet')); eb.title = T('spcEchoSetH'); eb.onclick = () => this.app.echoDialog(); r2.append(h('span', 'sp'), eb);
     em.append(r2);
     return m;
+  }
+  /* Paula's channel (paula.js): the sample (or a kit: the note picks it), as the chip holds it (signed bytes), where it
+     reaches on the keyboard; no envelope of its own (the volume macro is one) */
+  paulaModule(B, L) {
+    if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
+    const S = L.spc, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
+    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
+    const m = this.mod(B, T('spcSmp'), [lb], T('amgH'));
+    const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
+    lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
+    if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
+    sel.value = Math.min(S.smp, Math.max(0, lib.length - 1)); sel.disabled = !lib.length; sel.onchange = () => this.app.editProj(() => { S.smp = +sel.value; });
+    r0.append(sel, this.led('KIT', S.kit, v => { S.kit = v ? 1 : 0; }, T('spcKit')));
+    m.append(r0);
+    const e0 = lib[S.smp], P0 = e0 && CS.paulaOf ? CS.paulaOf(e0) : null;
+    if (P0) {
+      const cv = h('canvas', 'spwave'); m.append(cv); requestAnimationFrame(() => this.drawPaula(cv, P0));
+      const top = CS.noteName(Math.min(127, Math.floor(CS.paulaTop(e0))));
+      m.append(h('em', 'note spinf', T(S.kit ? 'spcInfoKit' : 'spcInfo', { kb: (P0.bytes / 1024).toFixed(1), sr: (P0.sr / 1000).toFixed(1), root: CS.noteName(Math.round(P0.root)), top })));
+    }
+    m.append(h('em', 'note spinf', T('amgEnv')));
+    return m;
+  }
+  drawPaula(cv, P) {
+    const g = this.fit(cv, () => this.drawPaula(cv, P)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const n = P.len, x = P.d, col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
+    if (P.ls >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = P.ls / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    g.strokeStyle = col; g.beginPath();
+    for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1 && i < n; i++) { const v = x[i] / 128; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
+    g.stroke();
   }
   // a sample as the chip holds it (BRR decoded): the whole sound, its loop shaded
   drawBrr(cv, Bk) {
@@ -939,7 +970,7 @@ class Panel {
     B.append(acts);
   }
   // the DPCM channel plays samples, not instruments: its panel is the sample list
-  dpcmView() { const k = this.app.chan().kind, on = k === 'dpcm' || (k === 'brr' && !!this.smpOpen); if (k !== 'brr') this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
+  dpcmView() { const k = this.app.chan().kind, sk = k === 'brr' || k === 'paula', on = k === 'dpcm' || (sk && !!this.smpOpen); if (!sk) this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();
