@@ -436,10 +436,10 @@ class Roll {
     if (this.drag && this.drag.type === 'vel' && this.drag.rel) { const D = this.drag, x = this.tx(D.held.t), y = vy(D.held.v); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = D.held.v + ((D.dv || 0) ? '  (' + (D.dv > 0 ? '+' : '') + D.dv + ')' : ''), lx = Math.min(W - 100, x + 8), ly = Math.max(18, y - 4), tw = g.measureText(tx).width; g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 15, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
-  /* ---------- the channel's automation lines in the lane (track.auto[k]: vol / exp / mod / pb; autoedit.js) ---------- */
-  autoOn() { return this.S.laneMode !== 'vel'; }
+  /* ---------- the channel's automation lines in the lane (track.auto[k]: vol / exp / mod / pb / pan; autoedit.js) ---------- */
+  autoOn() { return this.app.laneK() !== 'vel'; }
   laneV() {
-    const A = this.app, k = this.S.laneMode, H = this.lane._h, G = window.StudioAutoEdit.geom(k, 8, H - 6), song = A.song();
+    const A = this.app, k = A.laneK(), H = this.lane._h, G = window.StudioAutoEdit.geom(k, 8, H - 6), song = A.song();
     return Object.assign({ id: this.S.ch, k, track: () => A.track(), tx: t => this.tx(t), xt: x => this.xt(x), x0: LANEW, x1: this.lane._w, len: song.len, snap: t => this.snap(t, true) }, G);
   }
   autoSelOf() { return this.ae.selOf(this.laneV()); }

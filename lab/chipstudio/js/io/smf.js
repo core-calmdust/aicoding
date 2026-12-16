@@ -64,7 +64,7 @@ function read(buf) {
       if (e.st == null) continue;
       const P = part(e.ch);
       if (e.st === 0xC0 && P.program < 0) P.program = e.a;
-      if (e.st === 0xB0 && (e.a === 7 || e.a === 11 || e.a === 1)) P.cc.push([e.tick, e.a, e.b]);
+      if (e.st === 0xB0 && (e.a === 7 || e.a === 11 || e.a === 1 || e.a === 10)) P.cc.push([e.tick, e.a, e.b]);
       if (e.st === 0xB0 && (e.a === 101 || e.a === 100)) P.rpn = Object.assign(P.rpn || {}, { [e.a === 101 ? 'hi' : 'lo']: e.b });
       if (e.st === 0xB0 && e.a === 6 && P.rpn && P.rpn.hi === 0 && P.rpn.lo === 0) P.pbr = e.b;   // RPN 0: the bend range
       if (e.st === 0xE0) (P.pb || (P.pb = [])).push([e.tick, ((e.b << 7) | e.a) - 8192]);
@@ -216,6 +216,11 @@ function toSong(M, proj, map, insts, name, opts) {
         if (P.pbr > 0) tr.pbr = Math.min(24, P.pbr);
         const b = line((P.pb || []).slice().sort((a, b) => a[0] - b[0]), x => Math.round(x / 8192 * 1000) / 10, 0); if (b) A.pb = b;
       }
+      // the pan (CC 10, stereo hardware): one value from the start is the channel's pan, a moving one its pan line
+      if (CS.HW[CS.hwOf(proj)].stereo) {
+        const pn = line(cc(10), x => Math.max(-100, Math.min(100, Math.round((x - 64) / (x >= 64 ? 63 : 64) * 100))), 0);
+        if (pn && pn.length === 1 && pn[0][0] === 0) { if (pn[0][1]) tr.pan = pn[0][1]; } else if (pn) A.pan = pn;
+      }
       if (Object.keys(A).length) tr.auto = A;
     }
   }
@@ -260,8 +265,13 @@ function write(proj, song) {
     layers.forEach((Lr, li) => {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
-    const pan = CS.HW[CS.hwOf(proj)].stereo ? CS.panOf(song, c.id) : 0;   // stereo hardware: the channel's pan as CC 10
-    if (pan) ev.push([0, 1, [0xB0 | lch, 10, Math.max(0, Math.min(127, Math.round(64 + pan * 63 / 100)))]]);
+    // stereo hardware: the channel's pan (and its pan line) as CC 10
+    if (CS.HW[CS.hwOf(proj)].stereo) {
+      const cc10 = v => Math.max(0, Math.min(127, Math.round(64 + v * (v < 0 ? 64 : 63) / 100))), N = CS.autoPts(song, c.id, 'pan');
+      if (!N) { const pan = CS.panOf(song, c.id); if (pan) ev.push([0, 1, [0xB0 | lch, 10, cc10(pan)]]); }
+      else { let last = 64; const ts = new Set([0]); for (let k = 0; k < N.length; k++) { ts.add(N[k][0]); if (k + 1 < N.length && N[k + 1][1] !== N[k][1]) for (let t = N[k][0] + 2; t < N[k + 1][0]; t += 2) ts.add(t); }
+        for (const t of [...ts].sort((a, b) => a - b)) { const v = cc10(CS.panAt(song, c.id, t)); if (v !== last) ev.push([tick(t), 1, [0xB0 | lch, 10, v]]); last = v; } }
+    }
     // the fader (and its volume line) as the channel's volume (CC 7, 100 = as written), expression as CC 11 (127 =
     // 100 %), modulation as CC 1, the bend as pitch bend (with its range as RPN 0): at the start, at each point, and
     // along a slope every 2 frames, where the value changes
