@@ -212,6 +212,21 @@ const ART = {
     <path d="M174 90 C184 90 184 80 186 76" stroke="#8e8c85" stroke-width="1.8" fill="none"/>
     <path d="M178 82 Q178 74 186 74 Q194 74 194 82 V92 Q194 100 186 100 Q178 100 178 92Z" fill="#dedcd4"/>
     <path d="M178 82 Q178 74 186 74 V84 H178Z" fill="#c8c6be"/><path d="M186 74 Q194 74 194 82 V84 H186Z" fill="currentColor" opacity=".85"/>`),
+  // an arcade board in its frame (the sound section: two round-cornered chips and a wave chip), and on it the metal box
+  // the games were loaded from: a cassette in its slot, the heater's vents, a lamp that shows it warming up
+  bubble: S(`
+    <rect x="14" y="70" width="172" height="32" rx="3" fill="#2f5a3c"/><rect x="14" y="96" width="172" height="6" rx="2" fill="#244a30"/>
+    <g fill="#c7a64a"><rect x="20" y="98" width="3" height="4"/><rect x="26" y="98" width="3" height="4"/><rect x="32" y="98" width="3" height="4"/><rect x="38" y="98" width="3" height="4"/><rect x="44" y="98" width="3" height="4"/><rect x="50" y="98" width="3" height="4"/><rect x="56" y="98" width="3" height="4"/><rect x="62" y="98" width="3" height="4"/></g>
+    <g fill="#16181c"><rect x="24" y="76" width="26" height="10" rx="1.5"/><rect x="56" y="76" width="26" height="10" rx="1.5"/><rect x="88" y="78" width="16" height="8" rx="1.5"/></g>
+    <g fill="#8e95a0"><rect x="27" y="74" width="2" height="2"/><rect x="32" y="74" width="2" height="2"/><rect x="37" y="74" width="2" height="2"/><rect x="42" y="74" width="2" height="2"/><rect x="59" y="74" width="2" height="2"/><rect x="64" y="74" width="2" height="2"/><rect x="69" y="74" width="2" height="2"/><rect x="74" y="74" width="2" height="2"/></g>
+    <rect x="88" y="78" width="16" height="8" rx="1.5" fill="currentColor" opacity=".35"/>
+    <polyline points="112,86 116,78 120,86 124,78 128,86" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <rect x="40" y="14" width="124" height="58" rx="4" fill="#9aa0a8"/><rect x="40" y="14" width="124" height="7" rx="3" fill="#b3b9c1"/>
+    <rect x="40" y="62" width="124" height="10" rx="2" fill="#80868e"/>
+    <g fill="#6d737b"><rect x="50" y="28" width="40" height="2.4" rx="1"/><rect x="50" y="33" width="40" height="2.4" rx="1"/><rect x="50" y="38" width="40" height="2.4" rx="1"/><rect x="50" y="43" width="40" height="2.4" rx="1"/><rect x="50" y="48" width="40" height="2.4" rx="1"/></g>
+    <rect x="100" y="26" width="56" height="30" rx="3" fill="#3a3f48"/><rect x="104" y="30" width="48" height="20" rx="2" fill="#22262c"/>
+    <rect x="108" y="34" width="40" height="12" rx="1.5" fill="currentColor"/><rect x="112" y="38" width="22" height="2.4" fill="#fff" opacity=".75"/><rect x="112" y="42" width="14" height="2" fill="#fff" opacity=".5"/>
+    <circle cx="56" cy="66" r="2.6" fill="currentColor"/><circle cx="64" cy="66" r="2.6" fill="#5b6068"/>`),
   // a stack: three sound modules in a rack, each with its chip and its own colour, cables between them
   multi: S(`
     <rect x="36" y="16" width="128" height="88" rx="6" fill="#2a3039"/><rect x="36" y="16" width="128" height="6" rx="3" fill="#3a414c"/>
@@ -247,6 +262,8 @@ const WAVE = {
   sfc: { f: x => (Math.sin(2 * Math.PI * x) * 0.7 + Math.sin(4 * Math.PI * x + 0.6) * 0.22 + Math.sin(6 * Math.PI * x + 1.1) * 0.08) * 0.95, q: 0, steps: 48 },
   // the Amiga: an 8-bit sample of a few dozen bytes a cycle, held step by step (no interpolation)
   amiga: { f: x => (Math.sin(2 * Math.PI * x) * 0.6 + (x < 0.5 ? 0.35 : -0.35) + Math.sin(6 * Math.PI * x) * 0.1) * 0.9, q: 24, steps: 24 },
+  // the bubble-memory board: a 4-bit wave of 32 steps (the K005289) over a square
+  bubble: { f: x => (Math.sin(2 * Math.PI * x) * 0.55 + (x < 0.5 ? 0.25 : -0.25) + Math.sin(4 * Math.PI * x) * 0.15) * 0.95, q: 16, steps: 32 },
   multi: { f: x => (x < 0.25 ? 0.9 : x < 0.5 ? 0.9 - 7.2 * (x - 0.25) : Math.sin(4 * Math.PI * x) * 0.55), q: 0 },
 };
 // a path of `per` periods over w × h (stepped where the chip's wave is)
@@ -264,8 +281,8 @@ CS.hwArt = hw => ART[hw] || ART.fc;
 // a strip with the wave twice its width, for a scrolling loop
 CS.hwWave = (hw, w, h) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="hwwave" aria-hidden="true"><g class="mv"><polyline points="${wavePath(hw, w * 2, h, 6)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></g></svg>`;
 // a channel kind's little wave glyph (CSS .kg[data-k])
-const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp', paula: 'smp' };
+const GLYPH = { pulse: 'sq', vpulse: 'sq', mpulse: 'sq', ay: 'sq', tri: 'tri', noise: 'noi', saw: 'saw', fm: 'fm', fds: 'wav', n163: 'wav', gbwave: 'wav', pcewave: 'wav', sccwave: 'wav', dpcm: 'smp', opllr: 'drm', opnar: 'drm', fm4: 'fm', sn: 'sq', sid: 'saw', brr: 'smp', paula: 'smp', kwave: 'wav' };
 CS.glyphOf = kind => GLYPH[kind] || 'sq';
 // what a card lists: the files it writes (MIDI, WAV and video are everyone's)
-CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], amiga: ['WAV'], multi: ['VGM'] };
+CS.HW_FILES = { fc: ['NSF', 'ROM', 'BITBOX', 'FT'], gb: ['VGM'], pce: ['VGM'], msx: ['VGM'], md: ['VGM'], sms: ['VGM'], pc88: ['VGM'], pc98: ['VGM'], aes: ['VGM'], x68k: ['VGM'], c64: ['WAV'], sfc: ['WAV'], amiga: ['WAV'], bubble: ['WAV'], multi: ['VGM'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
