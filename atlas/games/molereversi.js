@@ -400,6 +400,7 @@
       if (phase === 'play' && !over) {
         const ev = E.step(G, dt);
         if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
+        if (ctx.onTurn && !TOUR && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
         for (const x of ev) if (x.e === 'auto') autoFx(x);
         const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
         // a side with nothing to play

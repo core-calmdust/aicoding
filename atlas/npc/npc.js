@@ -16,7 +16,7 @@
   const A = window.AtlasNPC = window.AtlasNPC || {};
   if (A.skin) return;
   const SRC = (document.currentScript && document.currentScript.src) || location.href;
-  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '65';
+  const BASE = new URL('./', SRC).href, ATLAS = new URL('../', BASE).href, IMG = new URL('../images/atlas/', ATLAS).href, V = '66';
   const LANGS = ['ja', 'en', 'zh', 'zh-TW', 'ko', 'es', 'fr', 'pt', 'de', 'ru', 'tr', 'id', 'hi', 'ar'];
   const loaded = {};
   const load = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }));
@@ -472,7 +472,7 @@ html[lang=ar] .npc-tx,html[lang=ar] .npc-nm{direction:rtl;text-align:right}
     if (urCache.k !== k) { urCache.k = k; urCache.h = null; try { const s = G('curState')(); if (s && E && E.winProb) { const p = E.winProb(s); urCache.h = s.turn === g.human ? 2 * p - 1 : 1 - 2 * p; } } catch (e) {} }
     return { gid: g, level: st.level, ply, h: urCache.h, live: true };
   }
-  const PACE = { backgammon: 2.2, sugoroku: 2.2, ludo: 2, ur: 1.6, senet: 1.6, dots: 1.4, go: 1.6, connect4: .8 };
+  const PACE = { backgammon: 2.2, sugoroku: 2.2, ludo: 2, ur: 1.6, senet: 1.6, dots: 1.4, go: 1.6, connect4: .8, molereversi: 1.5 };
   const EARLY = { chess: 14, shogi: 20, go: 30, reversi: 16, gomoku: 10, connect4: 8, dots: 12, morris: 10, mancala: 10, hex: 14 };
 
   /* ---------------- host: a portal skin page ---------------- */
