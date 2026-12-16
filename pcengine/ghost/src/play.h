@@ -32,18 +32,30 @@ extern Ghost gh[MAXGH];
 enum { SK_NONE, SK_BALL, SK_ORB, SK_COG, SK_SHELL, SK_EMBER, SK_HAND, SK_CELL, SK_FURN };
 typedef struct {
   s32 x, y, vx, vy;      /* 16.16 */
-  s16 t, a, b;           /* a, b: per kind (shell y0 by, hand phase, ember colour) */
+  s16 t, a, b;           /* a, b: per kind (shell y0 by, hand phase, ember colour; a ball's target x, y) */
   u8 k, cap, c;
 } Shot;
 #define MAXSH 16
 extern Shot sh[MAXSH];
+/* the kinds that may be out (bit k: set when one is made, cleared by a pass over them that finds none): the passes over
+   sh[] skip what is not there */
+extern u16 sh_kinds;
+#define SHK(k) (1u << (k))
+#define SHK_STAGE (SHK(SK_HAND) | SHK(SK_COG) | SHK(SK_SHELL) | SHK(SK_EMBER))
 
 /* sparks and floating words */
 typedef struct { s16 x, y; s16 vx, vy; u8 xf, yf, t, c; } Spark;   /* world px + 1/256 px (xf, yf); vx, vy 8.8 */
-#define MAXFX 24
+#define MAXFX 22
 extern Spark fx[MAXFX];
-typedef struct { s32 x, y; u8 t, c, n; char s[11]; } Pop;  /* y 16.16; s: the words */
+typedef struct { s32 x, y; u8 t, c, n; char s[11]; } Pop;  /* y 16.16; s: the words (10 at most; or s[0] < 32: LONGW[s[0]], view.c) */
 #define MAXPOP 8
+/* the words too long for a pop (view.c LONGW): pop_add() them by these codes */
+#define LW_MIDNIGHT "\x01"
+#define LW_CUCKOO "\x02"
+#define LW_THUNDER "\x03"
+#define LW_MANOR "\x04"
+#define LW_SKIES "\x05"
+#define LW_FALLS "\x06"
 extern Pop pops[MAXPOP];
 
 enum { M_INTRO, M_PLAY, M_DYING, M_CLEAR, M_CONTINUE, M_OVER };

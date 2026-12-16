@@ -64,6 +64,7 @@ for name, r, n in named: h += [f'#define D_{name.upper()}_BANK {r.b}', f'#define
 WORLDS = list(range(16)) + [22]
 def world_of(n): return n if n < 16 else (16 if n == 22 else 0)
 NPC = 5
+BOSSW = {3: 'ring', 7: 'clock', 11: 'storm', 15: 'manor'}   # (the boss stages' worlds)
 
 def put_world(S, w):
     m = json.load(open(f'{B}/w{w}.info.json'))
@@ -81,7 +82,9 @@ def put_world(S, w):
     while top < R and all(int(v) & 0x7FF in blank for v in wm[top]): top += 1
     if m.get('st'): top = min(top, m['st']['top'])     # (the station's patch: tools/station.py)
     for p in pcs: top = min(top, p['r0'])                # (the pieces' patches: tools/scenery.py)
-    return (pr, mr, br, len(bands) // 4, tb, m['H'], m['rows'], top, m['pals'], pcs, ptb, pmr)
+    bf = f'{B}/boss_{BOSSW[w]}.bin' if w in BOSSW else None   # (the boss's pictures: tools/boss.py)
+    bsr = S.put(open(bf, 'rb').read(), align=True) if bf and os.path.exists(bf) else None
+    return (pr, mr, br, len(bands) // 4, tb, m['H'], m['rows'], top, m['pals'], pcs, ptb, pmr, bsr)
 
 def put_level(S, n):
     # the level: its header (and, when the window has no room, its rails and segments) goes to RAM (lvl); the rest stays in
@@ -104,6 +107,7 @@ def gsize(w):
     ws = WORLDS[w]
     s = sum(os.path.getsize(f'{B}/w{ws}.{k}.bin') for k in ('pal', 'map', 'bands', 'tiles')) + 16384
     if os.path.exists(f'{B}/w{ws}.ptiles.bin'): s += os.path.getsize(f'{B}/w{ws}.ptiles.bin') + os.path.getsize(f'{B}/w{ws}.pc.bin') + 8192
+    if ws in BOSSW and os.path.exists(f'{B}/boss_{BOSSW[ws]}.bin'): s += os.path.getsize(f'{B}/boss_{BOSSW[ws]}.bin') + 8192
     return s + sum(16384 + 8192 for _ in groups[w])
 pages = []; wd = {}; ld = {}; page_of = {}
 for w in sorted(groups, key=lambda w: -gsize(w)):
@@ -124,15 +128,15 @@ def pcf(pcs, ptb, pmr):
     return '%d,%d,%d,%s,%s,%s,%s,%s' % (len(pcs), ptb.b if ptb else 0, pmr.b if pmr else 0, arr(c0), arr(nn), arr(r0), arr(nr), arr(o))
 WD = []
 for w in range(len(WORLDS)):
-    pr, mr, br, nb, tb, H, rows, top, pals, pcs, ptb, pmr = wd[w]
-    WD.append('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s}' % (*V(pr), *V(mr), *V(br), nb, tb.b, H, rows, top, pals, pcf(pcs, ptb, pmr)))
+    pr, mr, br, nb, tb, H, rows, top, pals, pcs, ptb, pmr, bsr = wd[w]
+    WD.append('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%d}' % (*V(pr), *V(mr), *V(br), nb, tb.b, H, rows, top, pals, pcf(pcs, ptb, pmr), bsr.b if bsr else 0))
 LD = []
 for n in range(27):
     w, tb, lr, rl, lvx, st = ld[n]
     LD.append('{%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d}' % ((w, page_of[w], tb.b, *V(lr), rl, lvx) + ((*V(st[0]), *st[1:]) if st else (0, 0, 0, 0, 0, 0))))
 h.append(f'#define NPC {NPC}   /* the set pieces a world can have (tools/scenery.py) */')
 h.append('typedef struct { u8 pal_b; u16 pal_o; u8 map_b; u16 map_o; u8 bands_b; u16 bands_o; u8 nbands; u8 tiles_b; u16 H; u8 rows, blank_top, pals;'
-         ' u8 pc_n, pc_tb, pc_mb; u16 pc_c0[NPC]; u8 pc_w[NPC], pc_r0[NPC], pc_nr[NPC]; u16 pc_o[NPC]; } WorldDesc;')
+         ' u8 pc_n, pc_tb, pc_mb; u16 pc_c0[NPC]; u8 pc_w[NPC], pc_r0[NPC], pc_nr[NPC]; u16 pc_o[NPC]; u8 boss_b; } WorldDesc;')
 h.append('typedef struct { u8 world, page, trk_b, lvl_b; u16 lvl_o, lvl_len, lvx; u8 st_b; u16 st_o, st_c0; u8 st_n, st_r0, st_nr; } LevelDesc;')
 h.append('static const WorldDesc WORLD[%d] = {' % len(WD) + ', '.join(WD) + '};')
 h.append('static const LevelDesc LEVEL[%d] = {' % len(LD) + ', '.join(LD) + '};')

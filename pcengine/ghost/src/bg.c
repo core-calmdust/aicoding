@@ -16,6 +16,7 @@ u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 b
 u8 bg_rows; s16 bg_gy; u16 bg_H;
 u8 bg_st_b, bg_st_n, bg_st_r0, bg_st_nr, bg_st_tb; u16 bg_st_o, bg_st_c0;   /* the station's patch (tools/station.py) */
 u8 bg_pc_n, bg_pc_tb, bg_pc_mb, bg_pc_w[NPC], bg_pc_r0[NPC], bg_pc_nr[NPC]; u16 bg_pc_c0[NPC], bg_pc_o[NPC];   /* the set pieces' (tools/scenery.py) */
+s16 bg_toff;
 u8 bg_rtop, bg_blank_top;          /* rows above bg_rtop are blank sky everywhere (the blank tile 255; no slots) */
 s16 colL, colR;             /* the world columns in VRAM */
 
@@ -237,13 +238,13 @@ static void col_step(void) {
   if (job_step == 0) {
     set4(bg_map_bank);
     blk_src = (const u8 *)(WMAP + mulu8((u8)((u16)c % 80u), bg_rows)); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
-    { u16 k = (u16)c - bg_st_c0;                  /* the station's columns: their rows from its patch */
+    { u16 k = (u16)(c - (bg_toff >> 3)) - bg_st_c0;   /* the station's columns (on the track: bg_toff): their rows from its patch */
       if (k < bg_st_n) { set4(bg_st_b); blk_src = (const u8 *)(0x8000 + bg_st_o + mulu8((u8)k, bg_st_nr) * 2); blk_dst = (u8 *)(mcol + bg_st_r0); blk_len = (u16)bg_st_nr * 2; blk_copy(); st_bank = bg_st_tb; } }
     for (u8 i = 0; i < bg_pc_n; i++) {           /* a set piece's columns: the same from its patch, its tiles from its banks */
       u16 k = (u16)c - bg_pc_c0[i];
       if (k < bg_pc_w[i]) { set4(bg_pc_mb); blk_src = (const u8 *)(0x8000 + bg_pc_o[i] + mulu8((u8)k, bg_pc_nr[i]) * 2); blk_dst = (u8 *)(mcol + bg_pc_r0[i]); blk_len = (u16)bg_pc_nr[i] * 2; blk_copy(); st_bank = bg_pc_tb; }
     }
-    build_recipe(c * 8, rec); exec_begin(rec);
+    build_recipe((s16)((u16)c * 8u - (u16)bg_toff), rec); exec_begin(rec);
     job_step = 1;
     return;
   }
@@ -347,5 +348,12 @@ void bg_idle(void) {
     col_step();
   }
   set4(m4);
+}
+/* (the boss loop, boss.c: the background's x 10240 px back, the columns in VRAM with it: 1280 columns, a whole number
+   of the map's 80 and of the BAT's 64) */
+__attribute__((section(".rom_bank18"))) void bg_rebase(void) {
+  bg_toff -= 10240; colL -= 1280; colR -= 1280; col_top -= 1280; job_c -= 1280;
+  if (bg_newcol >= 0) bg_newcol -= 1280;
+  if (bg_newcol2 >= 0) bg_newcol2 -= 1280;
 }
 u16 bg_tiles_end(void) { return SLOT0 + (u16)NCOL * (bg_rows - bg_rtop); }

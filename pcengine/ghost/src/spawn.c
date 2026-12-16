@@ -36,7 +36,7 @@ static void spawn_wave(const LWave *w, u8 gi) {
     made[nm++] = g; break;
   case W_POP: {
     u8 n = p ? (u8)p : 4; S.packs++;
-    for (u8 i = 0; i < n; i++) { if (!(g = gnew(G_POP))) break; g->x = ex + ((s32)(i * 16) << FX); g->y = g->by = (s32)w->y << FX; g->t = -(s16)(i * 8); g->st = GS_FREE; g->pack = S.packs & 7; g->n = n; if (nm < 6) made[nm++] = g; }
+    for (u8 i = 0; i < n; i++) { if (!(g = gnew(G_POP))) break; g->x = ex + ((s32)(i * 16) << FX); g->y = g->by = (s32)w->y << FX; g->t = -(s16)(i * 8); g->e = 0; g->st = GS_FREE; g->pack = S.packs & 7; g->n = n; if (nm < 6) made[nm++] = g; }
     S.pack_caught[S.packs & 7] = 0;
     break; }
   case W_PEEK:
@@ -63,7 +63,7 @@ static void spawn_wave(const LWave *w, u8 gi) {
   case W_HAND: {
     s16 hx = PX(cam_x) + 290 + p; s16 r = rb(hx, cy - 40);
     if (r != 0x7FFF && !gap_near(hx - 50, hx + 50)) {
-      for (u8 i = 0; i < MAXSH; i++) if (!sh[i].k) { Shot *b = &sh[i]; b->k = SK_HAND; b->x = (s32)hx << FX; b->y = (s32)r << FX; b->t = 0; b->cap = 0; b->a = hx % 3; break; }
+      for (u8 i = 0; i < MAXSH; i++) if (!sh[i].k) { Shot *b = &sh[i]; b->k = SK_HAND; sh_kinds |= SHK(SK_HAND); b->x = (s32)hx << FX; b->y = (s32)r << FX; b->t = 0; b->cap = 0; b->a = hx % 3; break; }
     }
     return; }
   case W_BALLOON:

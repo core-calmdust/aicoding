@@ -11,7 +11,7 @@ typedef struct { s16 xa, ya, dy; u16 w, inv; s16 k; } LSeg;
 typedef struct { u16 x; u8 kind, gi; s16 y, p; } LWave;
 typedef struct { u8 k, pad; u16 x; s16 y; } LItem;
 typedef struct { u16 x, w; } LGap;
-#define LVL_MAX 400                    /* ≥ packall.py's LVL_RAM (main.c checks) */
+#define LVL_MAX 380                    /* ≥ packall.py's LVL_RAM (main.c checks) */
 extern u8 lvl[LVL_MAX];                /* the header (and the rails and segments when the track's window has no room) */
 extern const u8 *lvx;                  /* the rest stays in ROM after the track (MPR2/3): lvx + its header offset */
 extern const u8 *lvr, *lvs;            /* where the rails and the segments are (lvl or lvx) */

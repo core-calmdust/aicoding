@@ -105,6 +105,6 @@ static void glints(void) {
 void moon_frame(void) {
   u8 t = sat_base == SATB_B;
   /* (a late frame leaves them: this table shows them a frame behind the sky, and gets them again next time round) */
-  if (moon_cy[t] != camy && spent() < 104) { moon_cy[t] = mp_cy = camy; vaddr(sat_base + (u16)sat_max * 4); moon_puta(); }
+  if (moon_cy[t] != camy && spent() < 104) { moon_cy[t] = mp_cy = camy; vaddr(sat_base + (u16)(64 - moon_n) * 4); moon_puta(); }   /* (the last moon_n entries: a boss's are before them) */
   if (gl_e0 && S.mode != M_CLEAR) glints();
 }

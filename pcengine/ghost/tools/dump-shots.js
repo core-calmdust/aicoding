@@ -35,6 +35,15 @@ SPECS.push(['sign', 32, 48, 13, 47, { k: 'sign' }, 0]);
 SPECS.push(['dash', 76, 31, 36, 60, { k: 'dash', part: 'base' }, 0]);
 SPECS.push(['dashpost', 48, 29, 24, 29, { k: 'dash', part: 'post' }, 0]);   // (its posts apart: the board's cells keep to one palette)
 SPECS.push(['dashchev', 5, 8, 0, 0, { k: 'dash', part: 'chev' }, 0]);
+// MR. MIDNIGHT's (stage 4's boss): his juggling balls (drawShot: p m x), where each comes down (the target's blink and
+// bob: frame bits 2 and 3), the balls he juggles and their glow in the wind-up, the wind-up's "!" (drawMidnight), and
+// the battery that floats down on its parachute in every boss fight (drawShot 'cell', its two blinks)
+for (const c of ['p', 'm', 'x']) SPECS.push([`ball${c}`, 10, 10, 5, 5, { k: 'ball', t: 1, c, lx: null }, 0]);
+for (const on of [0, 1]) for (const bob of [0, 1]) SPECS.push([`bmark${on}${bob}`, 20, 16, 10, 0, { k: 'ball', t: -1, c: 'p', lx: 10, ly: 15 }, on * 4 + bob * 8]);
+for (const c of ['p', 'm', 'x']) SPECS.push([`jball${c}`, 8, 8, 4, 4, { k: 'jball', c }, 0]);
+for (const c of ['l', 'm']) SPECS.push([`jglow${c}`, 12, 12, 6, 6, { k: 'jglow', c }, 0]);
+for (const k of [0, 1]) SPECS.push([`jwind${k}`, 16, 16, 8, 8, { k: 'jwind', on: k }, 0]);
+for (const k of [0, 1]) SPECS.push([`cell${k}`, 16, 28, 8, 24, { k: 'cell' }, k * 8]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
@@ -74,6 +83,11 @@ SPECS.push(['dashchev', 5, 8, 0, 0, { k: 'dash', part: 'chev' }, 0]);
             for (let k = 0; k < 3; k++) { const ax = x - 28 + k * 7; for (let d = 0; d < 4; d++) { R(g, ax + d, y - 45 + d, 2, 1, 'o'); R(g, ax + d, y - 38 - d, 2, 1, 'o'); } }
             BB.D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); BB.D.text('A', x + 11, y - 45, '7', { sh: false });
           }
+        } else if (b.k === 'jball') {   // (drawMidnight: a juggled ball)
+          const disc = window.GhostDisc, R = window.GhostR; disc(g, x, y, 3, '1'); disc(g, x, y, 2, b.c); R(g, x - 1, y - 1, 1, 1, '7');
+        } else if (b.k === 'jglow') { window.GhostDisc(g, x, y, 5, b.c);
+        } else if (b.k === 'jwind') {   // (drawMidnight: the wind-up's ball over his hand, "!")
+          const disc = window.GhostDisc, R = window.GhostR; disc(g, x, y, 7, '1'); disc(g, x, y, 6, b.on ? 'q' : 'p'); R(g, x - 1, y - 4, 3, 5, '7'); R(g, x - 1, y + 2, 3, 2, '7');
         } else if (b.crackT != null) {   // only the cracks: drawShot's first lines, with the glow left out
           const k = Math.min(1, b.crackT / 30); g.fillStyle = BB.PAL['1'];
           for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(x + i, y - 1 + (i & 1), 1, 1);

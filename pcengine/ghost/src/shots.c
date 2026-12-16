@@ -9,10 +9,14 @@
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
 /* ---------------- the shots (stage hazards; the bosses' own are in boss.c) ---------------- */
 Shot sh[MAXSH] NOZP;
+u16 sh_kinds;
 static const u8 SHELL_C[4] = { HC_P, HC_M, HC_X, HC_CC };   /* (the colours game.js picks from: p m x C) */
 static void step_shots(u8 on) {
+  if (!(sh_kinds & SHK_STAGE)) return;
+  u16 seen = 0;
   for (Shot *b = sh; b < sh + MAXSH; b++) {
-    if (!b->k) continue;
+    u16 m = SHK(b->k); if (!(m & SHK_STAGE)) continue;   /* (none, or a boss's: boss.c and its banks move those) */
+    seen |= m;
     b->t++;
     s16 bx = PX(b->x), by = PX(b->y);
     switch (b->k) {
@@ -47,7 +51,7 @@ static void step_shots(u8 on) {
       if (b->t == 40) {
         S.flash = 3; sfx(SFX_THUD); sparks(b->x, (s32)b->a << FX, 16, SHELL_C[b->c]);
         for (u8 i = 0; i < 7; i++) for (Shot *e = sh; e < sh + MAXSH; e++) if (!e->k) {
-          e->k = SK_EMBER; e->x = b->x; e->y = (s32)b->a << FX; e->t = 0; e->cap = 0; e->c = b->c; e->b = 0x7FFF;
+          e->k = SK_EMBER; seen |= SHK(SK_EMBER); e->x = b->x; e->y = (s32)b->a << FX; e->t = 0; e->cap = 0; e->c = b->c; e->b = 0x7FFF;
           e->vx = (s32)((s16)i - 3) * V(0.16) + (s32)((s16)rnd8() - 128) * 15;   /* +- 0.03 */
           e->vy = -V(0.55) + (s32)rnd8() * 25;                                  /* + 0 .. 0.1 */
           break;
@@ -67,6 +71,7 @@ static void step_shots(u8 on) {
       break;
     }
   }
+  sh_kinds &= ~SHK_STAGE | seen;
 }
 
 

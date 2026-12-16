@@ -466,3 +466,358 @@ moon_puta:
   cpx moon_n
   bcc 1b
   rts
+
+; ---- a boss's confetti (bossv.c confetti), in its bank 19: a row of tools/boss.py conf.bin, 40 × (dx s8, dy s16,
+; colour n), dy's high byte $80: gone. Each bit in the play area: an entry of cell scratch[128 + 2n] ($FFFF: none).
+;   in: sp_p (the row), sp_x / sp_y (where he fell, + 32 / + 64), sp_xf / sp_k (the play area's rows, + 64: from, to),
+;       sp_a (attributes | palette)
+.section .rom_bank19,"ax",@progbits
+.global conf_puta
+conf_puta:
+  jsr .Lp_mawr
+  ldy #0
+.Lc_loop:
+  lda sat_n
+  cmp sat_max
+  bcc 1f
+  rts
+1:
+  iny
+  iny
+  lda (sp_p),y              ; (dy's high byte)
+  cmp #$80
+  bne .Lcn1
+  jmp .Lc_skip2
+.Lcn1:
+  dey
+  lda (sp_p),y
+  clc
+  adc sp_y
+  sta sp_ey
+  iny
+  lda (sp_p),y
+  adc sp_y+1
+  sta sp_ey+1
+  ; (in the play area's rows: sp_xf <= y < sp_k)
+  lda sp_ey
+  cmp sp_xf
+  lda sp_ey+1
+  sbc sp_xf+1
+  bcs .Lcn2
+  jmp .Lc_skip2
+.Lcn2:
+  lda sp_ey
+  cmp sp_k
+  lda sp_ey+1
+  sbc sp_k+1
+  bcc .Lcn3
+  jmp .Lc_skip2
+.Lcn3:
+  dey
+  dey
+  lda (sp_p),y              ; (dx)
+  sta sp_c
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_c
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  ; (x + 32 in [32, 352))
+  bne 3f
+  lda sp_ex
+  cmp #32
+  bcs .Lcn4
+  jmp .Lc_skip0
+.Lcn4:
+  bra 4f
+3:
+  cmp #1
+  beq .Lcn5
+  jmp .Lc_skip0
+.Lcn5:
+  lda sp_ex
+  cmp #$60
+  bcc .Lcn6
+  jmp .Lc_skip0
+.Lcn6:
+4:
+  iny
+  iny
+  iny
+  lda (sp_p),y              ; (its colour's cell)
+  asl a
+  tax
+  lda scratch+129,x
+  cmp #$FF
+  bne .Lcn7
+  jmp .Lc_skip3
+.Lcn7:
+  sta sp_c+1
+  lda scratch+128,x
+  sta sp_c
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  asl a
+  sta $0002
+  lda sp_c+1
+  rol a
+  sta $0003
+  lda sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  inc sat_n
+  bra .Lc_skip3
+.Lc_skip0:
+  iny
+.Lc_skip1:
+  iny
+.Lc_skip2:
+  iny
+.Lc_skip3:
+  iny
+  cpy #160
+  bcs 9f
+  jmp .Lc_loop
+9:
+  rts
+
+; ---- a boss's pose (bossv.c boss_draw), in its bank 19: its parts (tools/boss.py BPARTS: slot, palette, block) as
+; 32×32 sprites, each at its slot's place (BSLOTS: dx, dy) from the anchor, its slot's cells (sp_k + 4 · slot).
+;   in: sp_p (the first part), sp_n (parts), sp_xf (the boss's first slot), sp_x / sp_y (the anchor + 32 / + 64),
+;       sp_k (his first cell), sp_a (attributes | his first palette)
+.section .rom_bank19,"ax",@progbits
+.global boss_puta
+boss_puta:
+  lda sp_n
+  bne 0f
+  rts
+0:
+  jsr .Lp_mawr
+.Lb_loop:
+  lda sat_n
+  cmp sat_max
+  bcc 1f
+  rts
+1:
+  lda (sp_p)                ; (the slot)
+  asl a
+  tay
+  lda (sp_xf),y             ; (dx)
+  sta sp_c
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_c
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  iny
+  lda (sp_xf),y             ; (dy)
+  sta sp_c
+  clc
+  adc sp_y
+  sta sp_ey
+  lda sp_c
+  and #$80
+  beq 3f
+  lda #$FF
+3:
+  adc sp_y+1
+  sta sp_ey+1
+  ; (on the screen, as spr_rawa: x + 32 in [17, 351], y + 64 in [49, 303])
+  lda sp_ex
+  sec
+  sbc #17
+  tax
+  lda sp_ex+1
+  sbc #0
+  beq 4f
+  cmp #1
+  bne .Lb_next
+  cpx #$4F
+  bcs .Lb_next
+4:
+  lda sp_ey
+  sec
+  sbc #49
+  tax
+  lda sp_ey+1
+  sbc #0
+  bne .Lb_next
+  cpx #255
+  beq .Lb_next
+  ; its cells: sp_k + 4 · slot
+  lda (sp_p)
+  asl a
+  asl a
+  clc
+  adc sp_k
+  sta sp_c
+  lda sp_k+1
+  adc #0
+  sta sp_c+1
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  asl a
+  sta $0002
+  lda sp_c+1
+  rol a
+  sta $0003
+  ldy #1
+  lda (sp_p),y              ; (its palette)
+  clc
+  adc sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  inc sat_n
+.Lb_next:
+  lda sp_p
+  clc
+  adc #4
+  sta sp_p
+  bcc 5f
+  inc sp_p+1
+5:
+  dec sp_n
+  beq 9f
+  jmp .Lb_loop
+9:
+  rts
+
+; ---- the same, into his own entries at the end of the table (bossv.c, MAWR and VWR set by the caller): every part an
+; entry (an empty one off the screen)
+.section .rom_bank19,"ax",@progbits
+.global boss_putr
+boss_putr:
+  lda sp_n
+  bne .Lr_loop
+  rts
+.Lr_loop:
+  lda (sp_p)                ; (the slot)
+  asl a
+  tay
+  lda (sp_xf),y             ; (dx)
+  sta sp_c
+  clc
+  adc sp_x
+  sta sp_ex
+  lda sp_c
+  and #$80
+  beq 2f
+  lda #$FF
+2:
+  adc sp_x+1
+  sta sp_ex+1
+  iny
+  lda (sp_xf),y             ; (dy)
+  sta sp_c
+  clc
+  adc sp_y
+  sta sp_ey
+  lda sp_c
+  and #$80
+  beq 3f
+  lda #$FF
+3:
+  adc sp_y+1
+  sta sp_ey+1
+  ; (on the screen, as spr_rawa: x + 32 in [17, 351], y + 64 in [49, 303])
+  lda sp_ex
+  sec
+  sbc #17
+  tax
+  lda sp_ex+1
+  sbc #0
+  beq 4f
+  cmp #1
+  bne .Lr_next
+  cpx #$4F
+  bcs .Lr_next
+4:
+  lda sp_ey
+  sec
+  sbc #49
+  tax
+  lda sp_ey+1
+  sbc #0
+  bne .Lr_next
+  cpx #255
+  beq .Lr_next
+  ; its cells: sp_k + 4 · slot
+  lda (sp_p)
+  asl a
+  asl a
+  clc
+  adc sp_k
+  sta sp_c
+  lda sp_k+1
+  adc #0
+  sta sp_c+1
+  lda sp_ey
+  sta $0002
+  lda sp_ey+1
+  sta $0003
+  lda sp_ex
+  sta $0002
+  lda sp_ex+1
+  sta $0003
+  lda sp_c
+  asl a
+  sta $0002
+  lda sp_c+1
+  rol a
+  sta $0003
+  ldy #1
+  lda (sp_p),y              ; (its palette)
+  clc
+  adc sp_a
+  sta $0002
+  lda sp_a+1
+  sta $0003
+  bra .Lr_adv
+.Lr_next:
+  stz $0002                 ; (off the screen: an empty entry, the region's place kept)
+  stz $0003
+  stz $0002
+  stz $0003
+  stz $0002
+  stz $0003
+  stz $0002
+  stz $0003
+.Lr_adv:
+  lda sp_p
+  clc
+  adc #4
+  sta sp_p
+  bcc 5f
+  inc sp_p+1
+5:
+  dec sp_n
+  beq 9f
+  jmp .Lr_loop
+9:
+  rts

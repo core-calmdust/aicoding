@@ -142,9 +142,11 @@ static u8 dash_ph = 255;   /* the BIG JUMP bulbs' phase in the VCE */
 #define VCE_A(a) do { VCE_ALO = (u8)(a); VCE_AHI = (u8)((a) >> 8); } while (0)
 static void vce_w(u16 c) { VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }
 void marks_draw(void) {
-  { const LGap *g = GAPS; u8 n = (u8)LV(LH_NGAPS);
-    for (u8 i = 0; i < n && i < MAXMK; i++, g++) {
-      s16 x = (s16)g->x - 6 - cx; if (x < -10 || x > 330 || gp_y[i] == 0x7FFF) continue;
+  { const LGap *G = GAPS; u8 n = (u8)LV(LH_NGAPS); if (n > MAXMK) n = MAXMK;
+    /* (in x order, tools/level.js: from the first one not left of the screen, till one right of it) */
+    u8 i = 0; { u8 hi = n; s16 x0 = cx + 4; while (i < hi) { u8 m = (u8)(i + hi) >> 1; if ((s16)G[m].x < x0) i = m + 1; else hi = m; } }
+    for (const LGap *g = G + i; i < n; i++, g++) {
+      s16 x = (s16)g->x - 6 - cx; if (x > 330) break; if (gp_y[i] == 0x7FFF) continue;
       spr_put((frame & 31) < 16 ? SP_LAMP1 : SP_LAMP0, x - 1, gp_y[i] - cy + PY - 30, SA_FRONT);
     } }
   /* the BIG JUMP signs (drawWorld L.dashes): the board and its posts, the lit one of its three chevrons (every 8 frames)
@@ -176,6 +178,6 @@ void marks_draw(void) {
     } }
 }
 
-void shots_draw(void) { for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) draw_shot(b); }
+void shots_draw(void) { if (sh_kinds & SHK_STAGE) for (Shot *b = sh; b < sh + MAXSH; b++) if (b->k) draw_shot(b); }
 
 #pragma clang attribute pop

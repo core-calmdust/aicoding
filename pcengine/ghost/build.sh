@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 CC=${LLVM_MOS:-/opt/llvm-mos}/bin/mos-pce-clang
-CB=18                                  # code banks: 3 fixed (0xA000-0xFFFF) + 15 overlays (0x8000)
+CB=22                                  # code banks: 3 fixed (0xA000-0xFFFF) + 19 overlays (0x8000)
 mkdir -p build
 node tools/level.js > /dev/null
 node tools/trackbin.js > /dev/null
@@ -13,14 +13,20 @@ node tools/defs.js
 node tools/font.js > /dev/null
 [ -f build/art/shots.json ] || node tools/dump-shots.js   # (the hazards: drawn by the browser version, needs Chromium)
 [ -f build/art/card.json ] || node tools/dump-card.js     # (the clear screen's sign, conductor, stamp: the same)
+[ -f build/art/boss.json ] || node tools/dump-boss.js     # (the bosses: the same)
 python3 tools/sprites.py > /dev/null
 python3 tools/sign.py > /dev/null
 python3 tools/cleartab.py > /dev/null
 node tools/music.js                      # (the music and effects: build/music.bin, sndtab.s)
 python3 tools/moon.py > /dev/null          # (the skies' moons: sprites, build/moon.bin)
-python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin @moon=build/moon.bin
-$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/moon.c src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
+python3 tools/boss.py > /dev/null          # (the bosses' blocks: build/boss_<k>.bin, into their stages' pages)
+python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin @moon=build/moon.bin @conf=build/conf.bin
+$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/moon.c src/boss.c src/bossv.c src/ring.c src/ringb.c src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB
+# the soft stack grows down from $4000 over nothing: the RAM's variables (with the static stack, .noinit) must end
+# 112 bytes below it (the deepest seen: about 70, a boss's balls in a far() in a far() with an interrupt on top)
+HS=$(/opt/llvm-mos/bin/llvm-nm build/code.pce.elf | awk '$3=="__heap_start"{print $1}')
+if [ $((0x$HS & 0xFFFF)) -gt $((0x4000 - 112)) ]; then echo "error: RAM too full for the soft stack (variables end at \$$(printf %X $((0x$HS & 0xFFFF))), over \$3F90)"; exit 1; fi
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)
 # (the sound driver's tables, data in its code bank, are skipped)
