@@ -502,7 +502,7 @@ class Roll {
       else this.sy += e.deltaY / this.drumZy() * 0.6;
       this.clampScroll(); this.dirty = true; this.app.onView();
     };
-    for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, e => { if (this.drag && this.drag.type === 'move' && (e.key === 'Meta' || e.key === 'Control')) this.copyMode(e); });   // ⌘ pressed or let go mid-drag
+    for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, e => { if (this.drag && this.drag.type === 'move' && e.key === 'Alt') { e.preventDefault(); this.copyMode(e); } });   // ⌥ pressed or let go mid-drag (not to the menu bar)
     cv.addEventListener('wheel', wheel, { passive: false }); lane.addEventListener('wheel', e => { if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) wheel(e); else e.preventDefault(); }, { passive: false });
   }
   pt(e) { return { x: e.offsetX, y: e.offsetY }; }
@@ -599,12 +599,12 @@ class Roll {
     this.copyMode(e);
     A.onSel(); A.preview(n.p, true, n.v); this.dirty = true;
   }
-  /* [12-16 こあ「ノートをcommandキーを押しながら移動するとコピー」] a move with ⌘ (Ctrl) held is a copy, whenever the key
+  /* [12-16 こあ「ノートのコピーは command じゃなくて alt option＋ドラッグ」] a move with Alt (⌥) held is a copy, whenever the key
      is held during the drag (pressed before or after the drag starts; let go, it is a move again): the notes being
      dragged go where they are dropped, and copies stay where they were */
   copyMode(e) {
     const D = this.drag, A = this.app; if (!D || D.type !== 'move') return;
-    const on = !!(e.metaKey || e.ctrlKey); if (on === D.copy) return;
+    const on = !!e.altKey; if (on === D.copy) return;
     if (on) { D.left = A.duplicateNotes(D.base.map(([m]) => m)); D.left.forEach((c, i) => { c.t = D.base[i][1]; c.p = D.base[i][2]; }); A.sortTrack(A.track()); }
     else if (D.left) { A.removeNotes(D.left); D.left = null; }
     D.copy = on; A.touched(); this.dirty = true;
