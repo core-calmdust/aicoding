@@ -3051,7 +3051,9 @@ const G = {
       D.text('No.' + (S.bonusRun ? '7' : String(S.stage + 1)), tx + 23, ty + 27, 'F', { a: 'c', sh: false });
       D.text(def.name, sx + (tx + tw2 - sx) / 2, ty + 9, 'r', { a: 'c', sh: false });
       D.rect(sx + 10, ty + 20, tx + tw2 - sx - 20, 1, 'E');
-      D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      // the stage's time par, printed on the ticket (こあ 2026-12-16「ステージ開始時に時間のパーがいくらか出るようにして欲しい」)
+      if (S.bonusRun || S.tut) D.text('MOONLIGHT LAND', sx + (tx + tw2 - sx) / 2, ty + 25, 'F', { a: 'c', sh: false });
+      else { const a = 'TIME PAR ', b = this.clock(this.par() * 60), x0 = Math.round(sx + (tx + tw2 - sx) / 2 - (D.tw(a + b) >> 1)); D.text(a, x0, ty + 25, 'F', { sh: false }); D.text(b, x0 + D.tw(a), ty + 25, 'q', { sh: false }); }
       // the conductor (Fuwarin in a peaked cap) swoops in and punches it: the ride is on
       const hx = tx + tw2 - 14, hy = ty + 8, fresh = !(S.bonusRun || again), pt = 64;
       if (!fresh || t >= pt) K.disc(hx, hy, 3, '1');
