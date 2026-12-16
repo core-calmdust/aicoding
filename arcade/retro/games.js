@@ -5,7 +5,8 @@
      id: the key games use in `sys` · tab: the label on the rack's tab (こあ 2026-12-12「ファミコン＝FC / NES、メガドラ＝
      MD / GEN、ネオジオ＝AES / MVS 表記」) · bits: printed on the box · color: the console's accent (tab, spine, chips)
      box: the package's size in mm-ish units (w × h × depth; form 'card' = the landscape card box of the 8-bit era), cart: which cartridge shell portal.js draws (fc / md / aes)
-     emu: false while the site has no emulator for it (then the rack shows, the play button does not)
+     emu: false while the site has no emulator for it (then the rack shows, the play button does not) · dev: true keeps the
+       rack itself off the shelves (?dev=1 shows it)
    RETRO_GAMES — one per ROM.
      id · sys · series: the same game across consoles shares it (the detail card links the other versions)
      title: { ja, en, … } (missing languages fall back to en) · sortKey: { ja: reading } for sorting by title
@@ -25,6 +26,8 @@ window.RETRO_SYSTEMS = [
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
+  // dev: the rack stays off the shelves until its first game is done (?dev=1 shows it; its cartridge shell and box are still to draw)
+  { id: 'sfc', tab: 'SFC / SNES', bits: 16, color: '#9b8cd8', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true, dev: true },
 ];
 window.RETRO_GAMES = [
   {
@@ -80,5 +83,17 @@ window.RETRO_GAMES = [
     keys: { KeyX: 'a', KeyZ: 'b' },   // X jumps, Z fans, as on BITBOX ARCADE and the Mega Drive version (こあ2 2026-12-14)
     // the cartridge's own test mode, coins and soft DIP, as on an MVS (こあ2 2026-12-15): F2 / the menu's テストモード
     test: true,
+  },
+  {
+    // being made (superfamicom/ghost/, claude/sfc-ghost-spec.md): ?g=ghost-sfc plays it; the box and the shots come with the finished game
+    id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', dev: true,
+    title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
+    genre: 'action', players: 1, released: '2026-12-16', code: 'BBC-S001', mbit: 32,
+    box: { key: 'images/ghost-sfc-1.webp?v=1', logo: { ja: 'images/ghost-sfc-1.webp?v=1', en: 'images/ghost-sfc-1.webp?v=1' }, y: 0.5 },
+    cart: { color: '#b9b4c8', ink: '#9b8cd8' }, shots: ['images/ghost-sfc-1.webp?v=1'],
+    arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'おばけ', 'スーファミ', 'super famicom', 'snes'],
+    spec: 'SUPER FAMICOM · LoROM FastROM · 32 Mbit · Battery RAM',
+    // B jumps, Y (and A) the flashlight, as the ROM reads them (src/play.s PAD_JUMP / PAD_LIGHT)
+    pad: [['y', 'light'], ['b', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { a: 'light' },
   },
 ];
