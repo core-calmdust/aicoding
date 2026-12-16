@@ -196,6 +196,10 @@ def main():
     ap.add_argument('--form', default='', choices=['', 'pair'])   # pair: PairNet (--l1 8 --l2 64 are its N1, N2)
     ap.add_argument('--report', type=int, default=20_000_000); ap.add_argument('--warmup', type=int, default=500)
     a = ap.parse_args()
+    # (2026-12-16) Ctrl+C did not stop a run: Python only notices it between its own steps, and the main thread sits inside the
+    # GPU's calls. The system's own handling ends the process at once; the .ckpt is at most 10 minutes old and is replaced
+    # in one step (never half written), so the same command goes on from there.
+    import signal; signal.signal(signal.SIGINT, signal.SIG_DFL)
     global SCALE; SCALE = a.scale
     dev = torch.device(a.device or ('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu'))
     if a.bench: paths, out = a.train, None
