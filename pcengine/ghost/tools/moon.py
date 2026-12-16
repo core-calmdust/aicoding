@@ -10,8 +10,9 @@
 # colour rows (not its stars: those are the world's), checked against the browser's own sky, then cut into 32×32
 # blocks: as many as the stage's free VRAM holds (the BAT rows under its world, and some of the sprites' cells), the
 # ones that show most, a block that is another's mirror image costing nothing (the halo's left half: its right half
-# flipped). Output: build/moon.bin (the palettes, 16 VCE words each, in its first 512 bytes; then the blocks, each 4
-# cells of 64 words, 512 bytes), build/moon.h (each world's blocks: src/moon.c).
+# flipped). With the lake's moon road (road()). Output: build/moon.bin (the palettes, 16 VCE words each, in its first
+# 512 bytes; the glints' tables to 1536; then the blocks, each 4 cells of 64 words (or 2, padded), 512 bytes),
+# build/moon.h (each world's blocks: src/moon.c).
 import sys, os, json
 import numpy as np
 from PIL import Image
@@ -151,16 +152,133 @@ def fit(t):
     k = np.where((diff >= 6) & (k != bq), k, -1)          # (-1: clear, the sky shows)
     return k, diff
 
+import math
+def _i32(x):
+    n = int(math.trunc(x)) % (1 << 32); return n - (1 << 32) if n >= (1 << 31) else n
+def _u32(x): return int(math.trunc(x)) % (1 << 32)
+def hsh(a, b):
+    """game.js hsh() exactly (its products are doubles, as in JS)"""
+    h = _i32(a * 374761393 + b * 668265263)
+    h = float(h ^ (_u32(h) >> 13)) * 1274126177
+    return _u32(_i32(h) ^ (_u32(h) >> 16)) / 4294967296
+
+# ---- the lake's moon road (game.js drawWorld, th === 'lake'; PR 6670): a soft column of moonlight on the water under the
+# moon, widening toward the shore, and 80 glints on it that swell and fade. Here: the column and the glints at their
+# places (the browser's small sway left out) in 32×16 sprites behind the background under the moon (with it: fixed on the
+# screen across, with the world up and down), five rows of them, four patterns (the rest are flipped copies: so the
+# column's faint light only at the shore, where its block is its own); each glint
+# is one of six groups, and each group's two shades (its middle row and its ends, its faint rows) are entries of the
+# road's palette that the ROM sets frame by frame from a table: the glint swells and fades as the browser's (life³)
+GL_N = 6
+GL_COLS = ['6', 'D', '5']                         # (the tables' colours)
+GL_P = [34 + 6 * g for g in range(GL_N)]          # (each group's period in frames, as the browser's 34 + (i % 7) · 6)
+GL_C = [1 if g == 0 else 0 if g % 2 else 2 for g in range(GL_N)]   # (its colour: one group 'D', the odd ones '6', the rest '5')
+ROAD_X, ROAD_Y0 = 226, 134                         # (the column's x; its sprites' first sky row: the glow at the shore)
+ROAD_ROWS = [(134, [-16]), (150, [-32, 0]), (166, [-32, 0]), (182, [-48, -16, 16]), (198, [-48, -16, 16])]
+# (which pattern each place shows, flipped across or not: pattern 0 the shore's own, 1-3 the rows' own middle ones)
+ROAD_USE = [[(0, 0)], [(1, 0), (1, 1)], [(2, 1), (2, 0)], [(1, 0), (3, 0), (2, 1)], [(3, 1), (1, 1), (3, 0)]]
+ROAD_SRC = {1: (150, -32), 2: (166, 0), 3: (182, -16)}
+
+def glints():
+    """the browser's 80 glints: (x, y, w, group, colour)"""
+    out = []
+    for i in range(80):
+        y = 141 + int(math.floor(hsh(i, 61) * 98)); k = (y - 141) / 98; half = 5 + k * 27
+        x = 226 + (hsh(i, 62) * 2 - 1) * half * 0.9; w = 4 + k * 16 + hsh(i, 63) * 10
+        out.append((x, y, w, i % GL_N))
+    return out
+
+def streak_a(w):
+    """game.js streakSpr(): the 64×3 picture scaled to w × 3 (bilinear): each pixel's alpha, from its left"""
+    st = []
+    for i in range(9):
+        u = i / 8; e = 1 - abs(u - 0.5) * 2; st.append(e * e * (3 - 2 * e))
+    src = np.interp((np.arange(64) + 0.5) / 64, [i / 8 for i in range(9)], st)
+    W = int(round(w)); xs = (np.arange(W) + 0.5) * 64 / W - 0.5
+    return np.interp(xs, np.arange(64), src)
+
+def road(t, base_q):
+    """the lake's road: (blocks' cell words, entries (x from ROAD_X, sky y, block, attr high byte), palette, tables)"""
+    water = rgb('1')
+    img = np.tile(water, (240, 320, 1)).astype(float)
+    for y in range(141, 240, 6):
+        k = (y - 141) / 98
+        # (softBlit: the soft disc squeezed to (16 + 70k) × 9, at 0.13 - 0.06k)
+        w = 16 + k * 70; h = 9; a = 0.13 - k * 0.06
+        py, px = np.mgrid[0:240, 0:320]
+        u = (px + 0.5 - (ROAD_X - w / 2)) * 64 / w - 0.5; v = (py + 0.5 - (y + 3 - h / 2)) * 64 / h - 0.5
+        ins = (u > -1) & (u < 64) & (v > -1) & (v < 64)
+        uu = np.clip(np.round(u).astype(int), 0, 63); vv = np.clip(np.round(v).astype(int), 0, 63)
+        al = np.where(ins, GT[vv, uu], 0) * a
+        img += al[:, :, None] * rgb('5')[None, None, :] * (1 - img)
+    glow(img, ROAD_X, 141, 14, '6', 0.3)
+    # the column: dithered to 9 bits; clear where it is the water's own colour
+    D2 = np.array([[0.125, 0.625], [0.875, 0.375]]); py, px = np.mgrid[0:240, 0:320]
+    lv = np.clip(np.floor(img * 7 + D2[py & 1, px & 1][:, :, None]), 0, 7).astype(int)
+    k = lv[:, :, 0] * 64 + lv[:, :, 1] * 8 + lv[:, :, 2]
+    wk = int(q9(np.round(water * 255).astype(np.int32)) @ np.array([64, 8, 1]))
+    k = np.where(k != wk, k, -1)
+    # (the column's soft light only round the shore, under the moon (its own block, round): the other blocks are shown in
+    #  more than one place, and the faint light would show their edges; there the glints are the road)
+    d = np.hypot(px + 0.5 - ROAD_X, py + 0.5 - 141)
+    k = np.where((d < 12) | ((d < 15) & (D2[py & 1, px & 1] < (15 - d) / 3)), k, -1)
+    # the glints: each pixel its group's entry, its middle row and middle half the bright one
+    g = np.full((240, 320), -1)
+    for (x, y, w, grp) in glints():
+        a = streak_a(w); x0 = int(round(x - w / 2))
+        for dy, m in ((-1, 0.22), (0, 1), (1, 0.22)):
+            for j, aa in enumerate(a):
+                s_ = aa * m
+                if s_ < 0.12: continue
+                X, Y = x0 + j, y + dy
+                if 0 <= X < 320 and 0 <= Y < 240: g[Y, X] = max(g[Y, X], grp * 2 + (0 if s_ >= 0.45 else 1))
+    sv = sorted(set(int(q) for q in k[k >= 0]))
+    while len(sv) > 15 - 2 * GL_N:      # (the column's own colours: what the glints leave)
+        v_, m_ = np.unique(k[k >= 0], return_counts=True); q = int(v_[m_.argmin()]); k[k == q] = -1; sv.remove(q)
+    lut = {q: i + 1 for i, q in enumerate(sv)}; E0 = len(sv) + 1
+    pix = np.where(g >= 0, E0 + g, np.vectorize(lambda q: lut.get(int(q), 0))(k))
+    def cells(x0, y0):
+        words = []
+        for cx in (0, 16):
+            for plane in range(4):
+                for yy in range(16):
+                    val = 0
+                    for xx in range(16):
+                        X = x0 + cx + xx; Y = y0 + yy
+                        e = pix[Y, X] if 0 <= X < 320 and 0 <= Y < 240 else 0
+                        if (e >> plane) & 1: val |= 0x8000 >> xx
+                    words.append(val)
+        return words
+    pats = [cells(ROAD_X - 16, ROAD_ROWS[0][0])] + [cells(ROAD_X + ROAD_SRC[i][1], ROAD_SRC[i][0]) for i in (1, 2, 3)]
+    ent = []
+    for (y0, xs), use in zip(ROAD_ROWS, ROAD_USE):
+        for x, (pt, fl) in zip(xs, use): ent.append((x, y0, pt, 0x01 | (0x08 if fl else 0)))
+    pal = [0] + [vce(tuple(int(z) for z in ((q >> 6), (q >> 3) & 7, q & 7))) for q in sv] + [0] * (2 * GL_N) + [0] * (15 - len(sv) - 2 * GL_N)
+    pal = pal[:16]
+    # the tables: for each colour and shade, 64 steps of a period: the water with the glint added ('screen')
+    tabs = []
+    for c in GL_COLS:
+        for lvl in (0, 1):
+            row = []
+            for j in range(64):
+                life = math.sin(j / 64 * 2 * math.pi); a = life ** 3 if life > 0.15 else 0
+                col = water.copy(); m = 1.0 if lvl == 0 else 0.3
+                col = col + 0.9 * a * m * rgb(c) * (1 - col)
+                if lvl == 0 and a > 0.45: col = col + min(1, (a - 0.45) * 1.4) * rgb('6' if c != 'D' else 'D') * (1 - col)
+                q = q9(np.round(col * 255).astype(np.int32)); row.append(vce(tuple(int(z) for z in q)))
+            tabs.append(row)
+    return pats, ent, pal, E0, tabs
+
 def main():
     info = {}
     for n in list(range(16)) + [22]:
         i = json.load(open(f'{B}/w{n}.info.json')); info[n] = (i['theme'], i['rows'])
     out = bytearray(); h = ['/* generated by tools/moon.py */', '#pragma once',
-                            'typedef struct { s8 x, y; u8 b; u8 a; } MoonBlk;   /* (x, y: from the moon\'s centre; b: its block; a: 0x08 = flipped) */']
-    W = []; blks = []; pals = []
+                            'typedef struct { s8 x; s16 y; u8 b, a, p; } MoonBlk;   /* (x, y: from the moon\'s centre (y in the sky\'s rows); b: its block; a: its attributes\' high byte (size, flip); p: its palette) */']
+    W = []; blks = []; pals = []; road_tabs = []
     for n in sorted(info):
         t, rows = info[n]
-        if t not in MOONS: W.append('{0,0,0,0,0,0,0}'); continue
+        if t not in MOONS: W.append('{0,0,0,0,0,0,0,255,0,0}'); continue
         draw, mx, my, r, sym = MOONS[t]
         e = check(t, draw); print(t, 'against the browser: mean %.1f, 99%% %.1f (of 255)' % e)
         k, diff = fit(t)
@@ -268,16 +386,26 @@ def main():
             if not any(wd): continue
             if wd in blks[b0:]: bi = blks.index(wd, b0)
             else: bi = len(blks); blks.append(wd)
-            ent.append((cxo, y0 - my, bi - b0, 0x08 if flip else 0))
+            ent.append((cxo, y0 - my, bi - b0, 0x11 | (0x08 if flip else 0), 14))
         nu = len(blks) - b0
+        # the lake's moon road: its 32×16 blocks after the moon's (padded to 512 bytes), its palette after the moon's
+        nu2 = 0; rpal = 255; ge0 = 0
+        if t == 'lake':
+            pats, rent, rp, ge0, tabs = road(t, None)
+            for pw in pats: blks.append(pw + [0] * 128)
+            nu2 = len(pats); rpal = len(pals) + 1
+            for (x, y0, pt, a) in rent: ent.append((x + ROAD_X - mx, y0 - my, nu + pt, a, 13))
+            road_tabs[:] = tabs
+            print(t, 'road', len(rent), 'sprites,', nu2 * 2, 'cells, glints from entry', ge0)
         assert nu <= budget, (t, nu, budget)
         print(t, 'world', n, 'rows', rows, 'blocks', len(ent), 'cells', nu * 4, 'budget', budget * 4, 'colours', len(v),
               'covered %.0f%%' % (100 * best[0] / max(1, wgt.sum())))
-        h.append('static const MoonBlk MOONB%d[%d] = {' % (n, len(ent)) + ', '.join('{%d,%d,%d,%d}' % e_ for e_ in ent) + '};')
+        h.append('static const MoonBlk MOONB%d[%d] = {' % (n, len(ent)) + ', '.join('{%d,%d,%d,%d,%d}' % e_ for e_ in ent) + '};')
         # (its world row: the world's sky is the browser's as seen with the camera at the bottom, c; the moon goes up and
         #  down with it, as the world's sky colours and stars do)
-        W.append('{%d,%d,%d,%d,%d,%d,MOONB%d}' % (len(ent), nu, b0, mx, my + c - round(c * 0.05), len(pals), n))
+        W.append('{%d,%d,%d,%d,%d,%d,%d,%d,%d,MOONB%d}' % (len(ent), nu, nu2, b0, mx, my + c - round(c * 0.05), len(pals), rpal, ge0, n))
         pals.append(pal)
+        if nu2: pals.append(rp)
         # (a picture of it, for looking at: build/moon_<theme>.png)
         pv = np.zeros((240, 320, 3), np.uint8)
         for y in range(240):
@@ -288,11 +416,19 @@ def main():
     # (the palettes first, 32 bytes each, in the first 512; then the blocks, 512 bytes each: none across a bank)
     for pal in pals: out += np.array(pal, '<u2').tobytes()
     assert len(out) <= 512; out += bytes(512 - len(out))
+    # (then the glints' tables: colour c, shade l (0 bright, 1 faint): 64 VCE words from 512 + (c · 2 + l) · 128)
+    for row in road_tabs: out += np.array(row, '<u2').tobytes()
+    out += bytes(1536 - len(out))
     for wd in blks: out += np.array(wd, '<u2').tobytes()
     open(f'{B}/moon.bin', 'wb').write(bytes(out))
-    h.append('typedef struct { u8 n, nu; u16 b0; s16 x, y; u8 pal; const MoonBlk *e; } MoonDef;   /* (x: on the screen; y: its world row; b0: its first block in moon.bin, after the palettes; pal: its palette) */')
+    h.append('typedef struct { u8 n, nu4, nu2; u16 b0; s16 x, y; u8 pal, rpal, ge0; const MoonBlk *e; } MoonDef;   /* (nu4, nu2: its 32×32 blocks, then its 32×16 ones; x: on the screen; y: its world row; b0: its first block in moon.bin, after the palettes and tables; pal: the moon\'s palette, rpal: the road\'s (255: none), ge0: the road\'s first glint entry) */')
+    h.append('#define GL_N %d   /* the glints\' groups: entries ge0 + 2g (bright), + 1 (faint) */' % GL_N)
+    h.append('static const u16 GL_STEP[%d] = {%s};   /* (8.8: 64 steps a period) */' % (GL_N, ','.join(str(round(64 * 256 / P)) for P in GL_P)))
+    h.append('static const u8 GL_COL[%d] = {%s};' % (GL_N, ','.join(str(c) for c in GL_C)))
+    h.append('static const u8 GL_PH0[%d] = {%s};' % (GL_N, ','.join(str(int(hsh(61, g) * 64)) for g in range(GL_N))))
     h.append('static const MoonDef MOON[17] = {' + ', '.join(W) + '};   /* (the worlds w0..w15, w22) */')
     open(f'{B}/moon.h', 'w').write('\n'.join(h) + '\n')
+    assert len(out) <= 65536, 'moon.bin over 64 KB (moon.c offsets are 16-bit)'
     print('moon.bin', len(out), 'bytes')
 
 if __name__ == '__main__': main()
