@@ -21,7 +21,9 @@ const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000],
   // A1200's (its low-pass ≈ 34 kHz, above the band); the LED filter is Paula's machine's (paula.js), switched by the song
   a500: [5, 0, 4421], a1200: [5, 0, 34000],
   // the bubble-memory arcade board's amplifier (the second AY's own switchable low pass is the machine's, bubble.js)
-  bubble: [14, 0, 12000] };
+  bubble: [14, 0, 12000],
+  // the PS1's line out (its DAC's own filter near the top of the band)
+  ps1: [10, 0, 20000] };
 CS.STAGES = STAGES;
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
@@ -47,21 +49,23 @@ CS.MACHINES = {
   amiga: { clock: () => CS.PAULA_CLOCK, make: (L, R) => new CS.AmigaM(L, R), ids: ['J1', 'J2', 'J3', 'J4'] },
   // the bubble-memory arcade board (bubble.js): the two AYs' six channels, the K005289's two; mono
   bubble: { clock: () => CS.CPU, make: (L, R) => new CS.BubbleM(L, R), ids: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'E1', 'E2'] },
+  // the PS1 (psx.js): the SPU's twenty-four voices
+  ps1: { clock: () => CS.CPU, make: (L, R) => new CS.PSXM(L, R), ids: Array.from({ length: 24 }, (_, i) => 'R' + (i + 1)) },
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
 // each machine's bus faders as the engine numbers them (render.c G_M0 …: the machine itself '.', or its chip)
 const MACH_G = { gb: ['.'], pce: ['.'], msx: ['psg', 'scc', 'opll'], md: ['fm', 'psg'], sms: [null, 'psg', 'opll'], pc88: ['fm', 'ssg'], pc98: ['fm', 'ssg'], aes: ['fm', 'ssg'],
-  x68k: ['fm', 'pcm'], c64: ['sid'], sfc: ['dsp'], amiga: ['p'], bubble: ['ay1', 'ay2', 'k'] };
+  x68k: ['fm', 'pcm'], c64: ['sid'], sfc: ['dsp'], amiga: ['p'], bubble: ['ay1', 'ay2', 'k'], ps1: ['spu'] };
 /* the channels whose chip's own envelope rings on after the note (the sequencer's level stands still there): for the
    mixer's meters, each machine channel's (CS.MACHINES ids order) chip and its channel there — 1 the OPLL, 2 the
-   four-operator FM, 3 the SID, 4 the S-DSP (the FC's VRC7 is 0) */
+   four-operator FM, 3 the SID, 4 the S-DSP, 5 the SPU (the FC's VRC7 is 0) */
 const LV = { msx: i => (i >= 8 && i < 17 ? [1, i - 8] : null), sms: i => (i >= 4 && i < 13 ? [1, i - 4] : null), md: i => (i < 6 ? [2, i] : null),
   pc88: i => (i < 3 ? [2, i] : null), pc98: i => (i < 6 ? [2, i] : null), aes: i => (i < 4 ? [2, [1, 2, 4, 5][i]] : null), x68k: i => (i < 8 ? [2, i] : null),
-  c64: i => [3, i], sfc: i => [4, i] };
+  c64: i => [3, i], sfc: i => [4, i], ps1: i => [5, i] };
 const OPLL_LV = (C, ch) => { const S = C && C.slot[(ch << 1) | 1]; return !S || S.egOut > 123 ? 0 : Math.pow(10, -S.egOut * 0.375 / 20); };
 const FM4_LV = (F, ch) => { if (!F || ch >= F.n) return 0; const O = F.opsOf(ch), A = CS.FM4_CARRIERS[F.ch[ch].alg & 7]; let e = 0x3FF; for (let j = 0; j < 4; j++) if (A[j] && O[j].env < e) e = O[j].env; return e > 0x380 ? 0 : Math.pow(10, -e * 0.09375 / 20); };
-const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1, amiga: 1, bubble: 1.2 };
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, pc88: 1, pc98: 0.8, aes: 0.8, x68k: 0.8, c64: 1, sfc: 1, amiga: 1, bubble: 1.2, ps1: 1 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
@@ -191,6 +195,7 @@ class Renderer {
     }
     else if (CS.X68M && M instanceof CS.X68M) { if (now('l', M.pcm.wav)) { W.pcmClear(); for (const e of M.pcm.wav) W.pcm(20, e.d, e.rate); } }
     else if (CS.SFCM && M instanceof CS.SFCM) { if (now('l', M.dsp.smp)) { W.pcmClear(); for (const e of M.dsp.smp) W.pcm(30, e ? e.d : null, e ? e.loopB : 0); } }
+    else if (CS.PSXM && M instanceof CS.PSXM) { if (now('l', M.spu.smp)) { W.pcmClear(); for (const e of M.spu.smp) W.pcm(50, e ? e.d : null, e ? e.blocks : 0); } }
     else if (CS.AmigaM && M instanceof CS.AmigaM) { if (now('l', M.p.smp)) { W.pcmClear(); for (const e of M.p.smp) W.pcm(40, e ? e.d : null, e ? e.ls : 0, e ? e.le : 0); } }
     void was;
   }
@@ -257,7 +262,7 @@ class Renderer {
   setBus(G, sfx) {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
     at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
-    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); else if (CS.AmigaM && M instanceof CS.AmigaM) at('Paula', M.p); else if (CS.BubbleM && M instanceof CS.BubbleM) { at('AY8910', M.ay1); at('AY8910', M.ay2); at('K005289', M.k); } }
+    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); else if (CS.PSXM && M instanceof CS.PSXM) at('SPU', M.spu); else if (CS.AmigaM && M instanceof CS.AmigaM) at('Paula', M.p); else if (CS.BubbleM && M instanceof CS.BubbleM) { at('AY8910', M.ay1); at('AY8910', M.ay2); at('K005289', M.k); } }
     const W = this.w; if (!W) return;
     [this.apu, this.vrc6, this.vrc7, this.fds, this.mmc5, this.n163, this.s5b].forEach((c, k) => { if (c) W.gain(k, c.g); });
     const S = M && MACH_G[this.hw]; if (S) S.forEach((k, i) => { const c = k === '.' ? M : k && M[k]; if (c) W.gain(7 + i, c.g); });
@@ -323,6 +328,7 @@ class Renderer {
     if (kind === 2) return FM4_LV(M.fm, ch);
     if (kind === 3) { const v = M.sid && M.sid.v[ch]; return v ? (v.ctrl >> 4 ? v.env / 255 : 0) : -1; }
     if (kind === 4) { const v = M.dsp && M.dsp.v[ch]; return v ? v.env / 2047 : -1; }
+    if (kind === 5) { const v = M.spu && M.spu.v[ch]; return v ? v.env / 32767 : -1; }
     return -1;
   }
   // a stack's end: the master, the soft knee, the peak (each side)
