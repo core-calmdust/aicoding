@@ -41,6 +41,7 @@ def patches(n, img, back, sky_key, far, mid, c, H):
     backdrop key; sky_key(y, x): the sky's colour there; far, mid: the strips as world-row RGBA arrays, 640 wide).
     Returns [{'c0', 'r0', 'k'}]: each patch's first world column (absolute) and row, and its colour keys."""
     J = json.load(open(f'{B}/art/scenery.json'))
+    if n >= len(J['stages']): return []          # (the tutorial's tall lesson, w22: no pieces)
     st = J['stages'][n]; th = st['theme']
     if th not in J['themes']: return []
     T = J['themes'][th]; FE = J['fe']; run = st['run']; WH = img.shape[0]

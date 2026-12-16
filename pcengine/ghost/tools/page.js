@@ -19,7 +19,17 @@ async function open() {
       // (the helpers scenery.js is given: the same object literal the game passes it, taken from its source)
       const src = body.toString(), hm = src.match(/window\.GhostScenery\((\{[^}]*\})\)/);
       if (!hm) throw new Error('game.js: the GhostScenery(...) call not found');
-      body = Buffer.from(src.replace('const THEMES = {', `window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation; window.GhostSceneryH = () => (${hm[1]});\nconst THEMES = window.GhostTHEMES = {`));
+      // (the sky without its moon, for tools/dump-themes.js: window.GhostNoMoon leaves out moon(), the ferris crescent and
+      //  its rings, the stars' great moon and the cemetery moon's ring of haze; the ROM's moon is a sprite, tools/moon.py)
+      let s2 = src.replace('const THEMES = {', `window.GhostR = R; window.GhostDisc = disc; window.GhostLine = line; window.GhostBakeStation = bakeStation; window.GhostBakeTheme = bakeTheme; window.GhostSceneryH = () => (${hm[1]});\nconst THEMES = window.GhostTHEMES = {`);
+      for (const [re, to] of [[/function moon\(g, x, y, r\) \{/, (m) => m + ' if (window.GhostNoMoon) return;'],
+        [/crescent\(sg, (\d+), (\d+), (\d+), -?\d+, -?\d+, '\w'\); for \(let k = 2;/, (m) => 'if (!window.GhostNoMoon) ' + m.replace('; for', '; if (!window.GhostNoMoon) for')],
+        [/\{ const mx = \d+, my = \d+, r = \d+; for \(let k = 3;/, (m) => 'if (!window.GhostNoMoon) ' + m],
+        [/\{ const gr = sg\.createRadialGradient\(\d+, \d+, \d+, \d+, \d+, \d+\);/, (m) => 'if (!window.GhostNoMoon) ' + m]]) {
+        if (!re.test(s2)) throw new Error('game.js: a moon to leave out not found: ' + re);
+        s2 = s2.replace(re, to);
+      }
+      body = Buffer.from(s2);
     }
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
   });
