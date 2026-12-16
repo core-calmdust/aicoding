@@ -79,6 +79,14 @@ GameStart:
   jsr PopStep
   jsr FxStep
   VMARK 2
+.ifdef SLOW
+  ldx #SLOW
+: dex
+  bne :-
+.endif
+  VMARK 44
+  jsl BossUpload
+  VMARK 45
   jsl StageScroll
   VMARK 3
   jsl OamBegin
@@ -120,7 +128,10 @@ GameStart:
   bne :+
   jsr CpDraw
   jsr LampDraw
-: 
+: VMARK 40
+  jsl BossDraw
+  VMARK 41
+
 @hud: jsl HudUpdate
   VMARK 7
   jsl TallyPrio
@@ -129,11 +140,11 @@ GameStart:
   jsl CardTick
 .ifdef VPROF
   lda vq_bytes               ; (a test build: the frame's uploads)
-  sta f:$7F9030
+  sta f:$7FE030
   lda vq_n
-  sta f:$7F9032
+  sta f:$7FE032
   lda cg_n
-  sta f:$7F9034
+  sta f:$7FE034
 .endif
   inc frame
   jsl WaitFrame
@@ -164,6 +175,7 @@ StageBegin:
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
+  jsl BossLoad
   jsl HudInit
   ldx #0
 @gg: stz got_g,x
@@ -209,6 +221,7 @@ SpawnAt:
   jsl ThingsClear
   lda cpi
   jsl CartSpawn
+  jsl BossRespawn
   ; ghosts gone; the waves from cp + 260 on
   ldx #0
 @g: stz g_st,x
@@ -275,7 +288,29 @@ StepPlay:
   and #PAD_LIGHT
   beq :+
   stz chain                  ; a new press of the light starts a new chain
-: jsl CartStep
+:
+.ifdef AUTOJUMP
+  ldx c_rail                 ; (a test build: jump AUTOJUMP px before a broken rail's end, held while in the air)
+  cpx #$FFFF
+  bne :+
+  lda #PAD_JUMP
+  tsb in_bits
+  bra :++
+:
+  lda rails+9,x
+  and #$FF
+  bne :+
+  lda rails+2,x
+  sec
+  sbc c_x+1
+  cmp #AUTOJUMP
+  bcs :+
+  lda #PAD_JUMP
+  tsb in_bits
+  tsb in_new
+:
+.endif
+  jsl CartStep
   jsr CartFx
   lda c_inv
   beq :+
@@ -287,7 +322,11 @@ StepPlay:
   jsl WaveStep
   jsl CamStep
   jsl GhostStep
+  VMARK 42
+  jsl BossStep
+  VMARK 43
   lda hit_flag
+  ora bo_kill
   beq :+
   lda #WHY_GHOST
   jmp Die
@@ -500,6 +539,9 @@ ig_y: .res 2
 ; Die: A = why (die)
 Die:
   .a16
+.ifdef NODIE
+  rts                        ; (a test build: no misses)
+.endif
   sta why
   lda #M_DYING
   sta mode
@@ -622,6 +664,7 @@ StepCont:
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
+  jsl BossLoad
   jsl HudInit
   jsr SpawnAt
   lda #M_INTRO

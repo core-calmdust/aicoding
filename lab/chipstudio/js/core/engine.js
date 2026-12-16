@@ -178,7 +178,7 @@ function compile(proj, song) {
   const auto = {};
   for (const c of CH) {
     if (!ch[c.id].length) continue; const tr = song.tracks[c.id]; let o = null;
-    for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, c.id, k); if (P) (o || (o = {}))[k] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
+    for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, c.id, k); if (P && CS.autoFits(k, c.id)) (o || (o = {}))[k] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
     if (o && o.vol && (c.kind === 'tri' || c.kind === 'dpcm')) o.vol = o.vol.map(q => [q[0], q[1] > 0 ? 100 : 0]);
     if (o && o.mod) { o.mr = CS.modRate(tr); o.md = CS.modDepth(tr); }
     if (o && o.pb) { o.pr = CS.pbRange(tr); o.ps = !!(tr && tr.pbs); }
@@ -226,10 +226,19 @@ CS.AUTO_MAX = 150;
    exp  expression, a gain on top of the fader that leaves the fader alone (100 as written),
    mod  modulation 0-127: a vibrato whose depth goes with it (track.modR its speed, track.modD the depth in semitones
         at 127),
-   pb   pitch bend -100..100 % of the bend range (track.pbr semitones, 1-24); track.pbs bends in whole semitones (steps). */
-CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb'];
-CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 } };
-CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : 0);
+   pb   pitch bend -100..100 % of the bend range (track.pbr semitones, 1-24); track.pbs bends in whole semitones (steps),
+   pan  the pan, -100 (left) … 100 (right), on stereo hardware only (CS.autoFits): the mixer's panner moving over time
+        (while it has a line the panner follows it; the GB has left, both and right, so the line is read in thirds).
+        A note's own pan (fx.pan) still wins while it holds. */
+CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb', 'pan'];
+CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 }, pan: { lo: -100, hi: 100 } };
+CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0);
+// whether channel id can have line k: the pan only where the hardware is stereo
+CS.autoFits = (k, id) => { if (k !== 'pan') return true; const c = CH.find(x => x.id === id); return !!c && !!CS.HW[c.hw] && !!CS.HW[c.hw].stereo; };
+// a pan as the panner reads it: C, L50, R100
+CS.panLabel = v => { v = Math.round(v); return v === 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v); };
+// the pan at a tick: its pan line where it has one, else track.pan
+CS.panAt = function (song, id, t) { const P = CS.autoPts(song, id, 'pan'); return P ? Math.max(-100, Math.min(100, CS.autoAt(P, t, 0))) : CS.panOf(song, id); };
 CS.modRate = tr => (tr && tr.modR > 0 ? Math.min(32, tr.modR) : 6);
 CS.modDepth = tr => (tr && tr.modD > 0 ? Math.min(2, tr.modD) : 0.5);
 CS.pbRange = tr => (tr && tr.pbr > 0 ? Math.min(24, Math.round(tr.pbr)) : 2);
@@ -370,7 +379,7 @@ class Voice {
     this.cseq = null; this.cAge = 0; this.ag = 1; this.bend = 0; this.modD = 0; this.modS = 0; this.modP = 0;
     this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
     this.drums = 0; this.dtrig = false; this.dat = null;   // the OPLL's rhythm section: the drums struck, their attenuations
-    this.gtrig = false; this.gv = -1; this.panO = null;   // GB: a trigger is due; the volume the channel was last started at
+    this.gtrig = false; this.gv = -1; this.panO = null; this.panA = null;   // GB: a trigger is due; the volume the channel was last started at
   }
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
@@ -684,7 +693,8 @@ class Sequencer {
           const tk = this.tick; v.ag = (A.vol ? Math.max(0, CS.autoAt(A.vol, tk)) / 100 : 1) * (A.exp ? CS.autoAt(A.exp, tk) / 100 : 1);
           let b = A.pb ? CS.autoAt(A.pb, tk, 0) / 100 * A.pr : 0; if (A.ps) b = Math.round(b); v.bend = b;
           v.modD = A.mod ? CS.autoAt(A.mod, tk, 0) / 127 * A.md : 0; v.modS = A.mr || 6;
-        } else { v.ag = 1; v.bend = 0; v.modD = 0; }
+          v.panA = A.pan ? Math.max(-100, Math.min(100, CS.autoAt(A.pan, tk, 0))) : null;
+        } else { v.ag = 1; v.bend = 0; v.modD = 0; v.panA = null; }
         while (p < ev.length && ev[p][0] <= this.tick) {
           if (!this.live[id] || this.live[id] === 'off') { if (ev[p][1] < 0) v.release(); else if (v.kind === 'dpcm' && v.ag <= 0) { /* automation at 0: the sample is not played */ } else { v.trigger(ev[p], s.insts); if (v.kind === 'dpcm') trig.push(v); } }
           p++;
@@ -692,7 +702,7 @@ class Sequencer {
         this.ptr[id] = p;
       }
     }
-    if (!this.playing || !s) for (const id in this.voices) { const v = this.voices[id]; v.ag = 1; v.bend = 0; v.modD = 0; }
+    if (!this.playing || !s) for (const id in this.voices) { const v = this.voices[id]; v.ag = 1; v.bend = 0; v.modD = 0; v.panA = null; }
     if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
     for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
     // DPCM: a cut stops the sample, a trigger restarts it
@@ -711,10 +721,10 @@ class Sequencer {
     const ws = (a, val) => { sh.set(a, val); };   // what a register holds after a write whose trigger bit does not stay
     if (hw === 'gb') {   // NR51: each channel to the left, the right or both, from its pan
       const pan = (s && s.pan) || {}; let r51 = 0;
-      for (const c of CH) if (c.hw === 'gb') { const vo = this.voices[c.id], p = vo.panO != null ? vo.panO : pan[c.id] || 0; if (p <= 33) r51 |= 0x10 << c.idx; if (p >= -33) r51 |= 1 << c.idx; }
+      for (const c of CH) if (c.hw === 'gb') { const vo = this.voices[c.id], p = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; if (p <= 33) r51 |= 0x10 << c.idx; if (p >= -33) r51 |= 1 << c.idx; }
       w(0xFF25, r51);
     }
-    if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : pan[c.id] || 0; } }
+    if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
     if (hw === 'msx' && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
       const rh = CS.opllRhythm(C), R = 0x50000;
       if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }

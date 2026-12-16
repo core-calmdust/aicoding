@@ -93,6 +93,13 @@ Two table sets, built in the one not shown (`hd_set`) and handed over at NMI.
 | 6 | COLDATA (the flashlight's light); during a card BG2's scroll instead (the caption) |
 | 7 | window 2: lets the HUD's sprites through on the HUD lines |
 
+The flashlight (src/beam.s): the game's shapes (tools/beam.js encodeGame, 27 aims × 26 battery steps) hold per line a
+window word (lo + 32, hi + 32) and the COLDATA pair already scaled for the browser's mean flicker (× 0.96). When the
+whole cone is on screen across, a line is one 16-bit add of (lamp x − 32) × 257 plus a word copy (BeamBuild ~27 lines
+for the longest beams, was ~115: the flashlight used to halve the frame rate); else each line is clamped. A dip of the
+flicker (~3 % of frames) dims the copied colours through BEAM_DIP (m 31 → 27); the browser's slow ±3 % wobble (≤ 1
+level) is left out.
+
 NMI order matters: HUD colours (CGRAM 24-31), HDMA hand-over, CGRAM queue, OAM, VRAM queue. A CGRAM DMA still running
 at line 0 is broken by channel 2/4's CGADD writes, so all CGRAM goes first. The VRAM budget per frame is 3000 bytes for
 the layers less what a stage card queued.
@@ -108,6 +115,16 @@ absolute). VMARK 20/21/23 mark the NMI's start, OAM's end and the queue's end; m
 `SprPut` (t0 x, t1 y, t2 tile|attr, t3 size) for single sprites; `DrawFrame` for metasprites made by tools/sprpack.js
 (16×16 pieces, a double row of 32 tiles per actor). 128 sprites, 32 per line, 34 8-pixel slivers per line: a card plus
 the game's sprites stays within that on all stages (worst ~17 card sprites on a line).
+
+CPU time (the main loop has ~254 lines, from ~232 after the NMI to 225): `DrawFrame` takes a fast way (no clipping,
+no x bit 8, the size bits set a group of 4 at a time) when the actor is well inside the screen; `spr_m` says how far
+its pieces reach (default 64: sprpack.js refuses pieces beyond −64 … +47; SPRM_16 the ghosts, SPRM_32 the cart; one
+call). The HUD's sprites are copied from last frame's OAM entries while what they show is unchanged (hk_*). The ghosts'
+bob uses the PPU's signed multiply (M7A/M7B, as the beam's Cross). Div16 uses the hardware divider for divisors < 256.
+HUD (BG3) redraws only what changed: the battery bar is mixed from an empty and a full picture drawn at the stage's
+start, numbers redraw only the changed characters (HudDiff, a neighbour each side for the dots that cross cells), and
+the centre's HI-SCORE face is drawn and kept at the stage's start. Before these, holding the light lost ~3 % of frames
+on a quiet stretch and 40 % with 12 ghosts, a checkpoint and sparks on screen; now 0 % and ~12 %.
 
 ## 7. Game rules
 
@@ -153,7 +170,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - tools/rom.js places records first-fit over the data banks (the tally pushed a sequential pack past 124 banks; first
   fit packs it in 98). putBig's banks count as full, so a later record never lands on tile data.
 - Check: build/labels.txt changes every build, so plans that poke RAM are generated from it. `-D VPROF` logs the V
-  counter at the end of each frame to $7F8000.
+  counter at the end of each frame to $7FF000.
 
 ## 9c. CONTINUE? (src/scene.s, tools/scenecap.js, tools/extract-cont.js, tools/cont.js)
 
@@ -178,7 +195,7 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   one budget, what the frame shows first, then ahead; ScUpOnce's first three frames counted too, `c.up`). A tile that
   cannot be in VRAM in time keeps the frame before's look a frame longer (a sprite picture: all its pieces).
   `CT_STAT=1/3/4` print the NMI lines, the frames over, the late pictures.
-- Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7F9000+2n): every frame of the rise ends by line ~195.
+- Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7FE000+2n): every frame of the rise ends by line ~195.
 - The HUD centre's two faces (STAGE n / name, HI-SCORE / number) are drawn once into hc_cache and copied back on the
   3-second swap (~20 lines instead of ~120, which dropped a frame); face 1 is redrawn only when its number changes.
 
@@ -229,3 +246,36 @@ nearly full).
 box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box, cartridge shell (portal.js draws the MD
 shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
+
+## 14. Bosses (MR. MIDNIGHT done; KING CUCKOO, THUNDERHEAD, THE MANOR to come)
+
+Plan (2026-12-16). The browser's bosses (game.js bossStart … bossDie, drawBoss): stages 4 ring (MR. MIDNIGHT), 8 clock
+(KING CUCKOO), 12 storm (THUNDERHEAD), 16 manor (THE MANOR). Past bossX the course repeats every `lap`; while the boss
+lives the browser slides everything back 2 laps when the cart passes bossX + 3 lap (shiftWorld), and once it is dead
+skips ahead to the last lap (bossDie). 2·lap is a multiple of 8 on all four.
+
+- The loop on SFC: the layers keep scrolling continuously. A per-layer offset (added to the scroll, taken off the source
+  column) absorbs the jump: the world by exactly 2·lap (its laps are copies), the cyclic layers by anything (their
+  picture repeats), a long mid strip by a whole number of its 640 px cycle. Objects shift by −2·lap with the camera.
+- The art: the bosses are too big and too animated for resident OBJ tiles (MR. MIDNIGHT without his aura: ~155 8×8
+  cells, of which the cape's hem and tail change every frame). Each boss is captured from the browser's own draw at
+  quantised states (the flutter on a fixed loop of phases, the face states, the hat raised …), cut into 16×16 pieces on
+  a grid fixed to the boss, de-duplicated; parts that move as a whole (the hat, the juggling balls, shots) are separate
+  sprites. At run time a pose is a list of (cell, piece); a piece cache in OBJ VRAM (the ghost pool's spare double rows
+  and 390-511) loads missing pieces within the NMI budget, showing the previous piece of a cell until its new one is in.
+  The dark aura (a canvas haze) is left out: the colour math is the flashlight's.
+
+Made (src/boss.s, CODE2, called with jsl, DB = $80):
+- tools/extract-boss.js draws the boss in the browser (the flutter on a loop of NPH = 6 phases, the face states, the hat
+  apart) → build/spr/boss-<k>.json and -sm.json (small parts: balls, the wind-up "!", the target mark, the battery's
+  parachute). tools/bosspack.js cuts the poses into 16×16 pieces; pack.js writes BOSS_TAB (per boss: pieces, poses,
+  palette, text tiles, the cells) and the body's cells: 16×16 places about the boss sorted by x (≤ 64), each with its
+  own OBJ slot. A pose sets each cell's wanted piece (BodyPose); BossUpload loads up to BLOAD = 6 a frame in the NMI
+  budget, and a cell shows its old piece until the new one is in. BodyDraw puts the cells from a list rebuilt only when
+  their tiles change (VisBuild); BossPut writes OAM with a table for the high bits.
+- The fight follows game.js stepRing/bossDie: the loop (WorldShift by −2·lap past bossX + 3·lap; dead: skips ahead by
+  2·lap steps so the station is near), the throws only where a ball meets the cart on whole rail: the cart's path is a
+  snapshot (PathStart at the wind-up, PathStep 12 frames a step, PathAt reads it k frames on, linear past its end).
+- A boss whose BOSS_TAB entry is missing is no boss (BossLoad: bo_k = 0): the course runs on through its laps to the
+  station, as before the bosses.
+- Checked: the fight to BRAVO!, the station and STAGE CLEAR; with the light held ~2 % of frames late.

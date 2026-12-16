@@ -19,7 +19,7 @@ st_cruise: .res 2         ; 8.8
 st_fast: .res 2
 st_slow: .res 2
 st_total: .res 2
-st_flags: .res 2          ; 1 dark, 2 boss, 4 the far strip is on BG2 (no mid strip)
+st_flags: .res 2          ; 1 dark, 2 boss, 4 the far strip is on BG2 (no mid strip), 8 a long mid, bits 4-6 the boss (1 ring 2 clock 3 storm 4 manor)
 st_bossx: .res 2
 st_lap: .res 2
 st_par: .res 2             ; par (s)
