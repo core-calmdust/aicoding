@@ -143,7 +143,7 @@ function layA(g, name, L) {
   h += 'typedef struct { u8 col, b0, bn, pad; const u16 *e; } LBand;   /* the rows of a column that change: from b0 (below the column\'s r0), bn tiles, e = (tile, attr) × bn for each phase */\n';
   h += 'typedef struct { const LBand *b; const u8 *ix; u8 nph, step; } LAnim;   /* a layer\'s clock: nph phases of step frames; ix: each column\'s band (255 none) */\n';
   h += 'typedef struct { const LCol *c; const LAnim *a; u16 nc; s16 ox, oy, omax; u8 pp, mid; } PieceArt;   /* the set pieces (tools/ngsc.js): a strip at pp/100 of the scroll, its x at camera 0 is -ox, its row 0 at oy; it stops at omax; mid: in front of the near strip */\n';
-  h += 'typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; const LAnim *fa, *ma, *oa; const PieceArt *pc; } ThemeArt;\n';
+  h += 'typedef struct { const LCol *farsky, *mid, *moon; const u16 *pal; const LAnim *fa, *ma, *oa; const PieceArt *pc; u8 skyb, so; } ThemeArt;   /* skyb: the moon layer is the still sky, behind the farsky, its row 0 the sky row so (tools/ngbg.js) */\n';
   h += 'typedef struct { const LCol *c; u16 nc; s16 x0; } RailArt;\n';
   const ent = r => [r.t & 0xFFFF, Q.attr(r)];
   const themeRows = [], railRows = new Array(ncourse).fill(null);
@@ -153,7 +153,7 @@ function layA(g, name, L) {
     const t0 = Date.now();
     const g = Q.group(th, BGNPAL, BGPAL0), B = await BG.bake(p, th);
     const lay = (name, im) => { const cols = BG.columns(im, 0, im.w).map(col => ({ r0: col.r0, refs: col.rows.map(t => t ? g.tile(t) : { t: 0, pal: 0, fl: 0 }) })); layers.push({ name, cols }); return name; };
-    themeRows[ti] = { g, fs: layA(g, 'fs_' + th, B.farsky), mid: layA(g, 'mid_' + th, B.mid), moon: layA(g, 'moon_' + th, B.moon) };
+    themeRows[ti] = { skyb: B.skyb ? 1 : 0, so: B.so || 0, g, fs: layA(g, 'fs_' + th, B.farsky), mid: layA(g, 'mid_' + th, B.mid), moon: layA(g, 'moon_' + th, B.moon) };
     { const P = await SCN.bake(p, th); if (P) { themeRows[ti].pc = Object.assign({ name: layA(g, 'pc_' + th, P) }, P); delete themeRows[ti].pc.ims; } }
     for (let ci = 0; ci < ncourse; ci++) if (courseTheme(ci) === th) { const R = await BG.rails(p, ci, th); railRows[ci] = { name: lay('rl' + ci, R), x0: BG.X0 }; }
     console.log(th, 'baked in', Date.now() - t0, 'ms');
@@ -284,7 +284,7 @@ function layA(g, name, L) {
   themeRows.forEach((r, ti) => { if (!r) return; const w = []; for (let i = 0; i < BGNPAL; i++) { const P = r.g.pals[i] || []; w.push(0); for (let k = 0; k < 15; k++) w.push(P[k] != null ? Q.ngWord(P[k]) : 0); } c += `static const u16 pal_${THEMES[ti]}[${w.length}] = {${w.join(',')}};\n`; });
   const anOf = n => { const L = layers.find(l => l.name === n); return L && L.anim ? '&' + n + '_a' : '0'; };
   themeRows.forEach(r => { if (r && r.pc) { const P = r.pc; c += `static const PieceArt ${P.name}_p = {${P.name},${anOf(P.name)},${layers.find(l => l.name === P.name).cols.length},${P.ox},${P.oy},${P.pomax},${P.pp},${P.mid}};\n`; } });
-  c += `const ThemeArt TH_ART[${THEMES.length}] = {${themeRows.map((r, ti) => r ? `{fs_${THEMES[ti]},mid_${THEMES[ti]},moon_${THEMES[ti]},pal_${THEMES[ti]},${anOf('fs_' + THEMES[ti])},${anOf('mid_' + THEMES[ti])},${anOf('moon_' + THEMES[ti])},${r.pc ? '&' + r.pc.name + '_p' : '0'}}` : '{0,0,0,0,0,0,0,0}').join(',')}};\n`;
+  c += `const ThemeArt TH_ART[${THEMES.length}] = {${themeRows.map((r, ti) => r ? `{fs_${THEMES[ti]},mid_${THEMES[ti]},moon_${THEMES[ti]},pal_${THEMES[ti]},${anOf('fs_' + THEMES[ti])},${anOf('mid_' + THEMES[ti])},${anOf('moon_' + THEMES[ti])},${r.pc ? '&' + r.pc.name + '_p' : '0'},${r.skyb},${r.so}}` : '{0,0,0,0,0,0,0,0,0,0}').join(',')}};\n`;
   c += `const RailArt RAIL_ART[${ncourse}] = {${railRows.map(r => r ? `{${r.name},${layers.find(l => l.name === r.name).cols.length},${r.x0}}` : '{0,0,0}').join(',')}};\n`;
   h += `extern const ThemeArt TH_ART[]; extern const RailArt RAIL_ART[];\n#define BG_PAL0 ${BGPAL0}\n#define BG_NPAL ${BGNPAL}\n`;
   // the global palettes (actors, fix): none yet beyond black

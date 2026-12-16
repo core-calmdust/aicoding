@@ -124,7 +124,8 @@ void layers_draw(u8 th, u8 course, s32 cx, s32 bx, s32 cy, u32 f) {   /* bx: the
     const PieceArt *pc = T->pc;
     /* the set pieces behind the near strip, or in front of it ('mid'): the two swap their sprites */
     PO[2] = pc && !pc->mid ? 3 : 2; PO[4] = pc && !pc->mid ? 2 : 3;
-    LY[2].spr0 = (u8)(SPR_BG0 + PO[2] * NS); LY[4].spr0 = (u8)(SPR_BG0 + PO[4] * NS);
+    PO[0] = T->skyb ? 1 : 0; PO[1] = T->skyb ? 0 : 1;   /* (the still sky with its moon behind the farsky: tools/ngbg.js skyb) */
+    for (i = 0; i < NL; i++) if (i != 3) LY[i].spr0 = (u8)(SPR_BG0 + PO[i] * NS);
     lay_set(&LY[0], T->farsky, 40, 1, T->fa); lay_set(&LY[1], T->moon, 20, 0, T->oa); lay_set(&LY[2], T->mid, 40, 1, T->ma);
     if (pc) lay_set(&LY[4], pc->c, pc->nc, 0, pc->a); else lay_set(&LY[4], 0, 0, 0, 0);
   }
@@ -132,7 +133,7 @@ void layers_draw(u8 th, u8 course, s32 cx, s32 bx, s32 cy, u32 f) {   /* bx: the
   for (i = 0; i < 3; i++) lay_phase(&LY[i], f);
   lay_phase(&LY[4], f);
   lay_at(&LY[0], sdiv16(muls16(x, 15), 100), (s16)(VY0 - 14 - y15));
-  lay_at(&LY[1], 0, (s16)(VY0 - y5));
+  lay_at(&LY[1], 0, (s16)(VY0 - y5 + TH_ART[th].so));
   lay_at(&LY[2], sdiv16(muls16(x, 35), 100), (s16)(VY0 - 12 - y35));
   lay_at(&LY[3], cx - RAIL_ART[course].x0, (s16)(VY0 - y));
   { const PieceArt *pc = TH_ART[th].pc;   /* scenery.js place(): at pp/100 of the scroll; stopped at omax */
