@@ -177,7 +177,7 @@ class Mixer {
     return box;
   }
   pan(c, small) {
-    const A = this.app, lcr = this.lcr(c), R = small ? 9 : 16, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
+    const A = this.app, lcr = this.lcr(c), R = small ? 9 : 21, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
     const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
     sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
     const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
