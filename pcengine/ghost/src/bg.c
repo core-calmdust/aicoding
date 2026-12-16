@@ -14,7 +14,8 @@ u8 bg_trk_bank, bg_map_bank; u16 bg_map_ofs;           /* the stage's track (2 b
 #define WMAP ((const u16 *)(0x8000 + bg_map_ofs))       /* MPR4: the world map (columns of `rows` words) */
 
 u8 bg_rows; s16 bg_gy; u16 bg_H;
-u8 bg_st_b, bg_st_n, bg_st_r0, bg_st_nr; u16 bg_st_o, bg_st_c0;   /* the station's patch (tools/station.py) */
+u8 bg_st_b, bg_st_n, bg_st_r0, bg_st_nr, bg_st_tb; u16 bg_st_o, bg_st_c0;   /* the station's patch (tools/station.py) */
+u8 bg_pc_n, bg_pc_tb, bg_pc_mb, bg_pc_w[NPC], bg_pc_r0[NPC], bg_pc_nr[NPC]; u16 bg_pc_c0[NPC], bg_pc_o[NPC];   /* the set pieces' (tools/scenery.py) */
 u8 bg_rtop, bg_blank_top;          /* rows above bg_rtop are blank sky everywhere (the blank tile 255; no slots) */
 s16 colL, colR;             /* the world columns in VRAM */
 
@@ -204,14 +205,27 @@ void merge_group(u8 g) {
    see bg_update): 0 the column's map and recipe, 1 the track into the overlay, then the tiles CHUNK rows a step, and the BAT */
 static s16 job_c; static u8 job_sc, job_step, job_r;
 #define JOB_NONE 255
-#define CHUNK 10                               /* tile rows a step */
+#define CHUNK 5                               /* tile rows a step */
+static u8 bg_w;                                  /* the work done this frame (thousands of cycles, as chunk_w) */
+static u8 chunk_w(u8 r0) { return r0 >= ovr0 ? 11 : r0 + CHUNK > ovr0 ? 8 : 4; }   /* (rows with the track cost more) */
+static u8 step_w(void) { return job_step == 0 ? 8 : job_step == 1 ? 16 : chunk_w(job_r); }
+static u8 work_left(void) {
+  u8 w = job_step == 0 ? 24 : job_step == 1 ? 16 : 0;
+  for (u8 r = job_step >= 2 ? job_r : bg_rtop; r < bg_rows; r += CHUNK) w += chunk_w(r);
+  return w;
+}
 static void col_step(void) {
   u8 sc = job_sc; s16 c = job_c;
+  bg_w += step_w();
   if (job_step == 0) {
     set4(bg_map_bank);
     blk_src = (const u8 *)(WMAP + mulu8((u8)((u16)c % 80u), bg_rows)); blk_dst = (u8 *)mcol; blk_len = (u16)bg_rows * 2; blk_copy();
     { u16 k = (u16)c - bg_st_c0;                  /* the station's columns: their rows from its patch */
-      if (k < bg_st_n) { set4(bg_st_b); blk_src = (const u8 *)(0x8000 + bg_st_o + mulu8((u8)k, bg_st_nr) * 2); blk_dst = (u8 *)(mcol + bg_st_r0); blk_len = (u16)bg_st_nr * 2; blk_copy(); } }
+      if (k < bg_st_n) { set4(bg_st_b); blk_src = (const u8 *)(0x8000 + bg_st_o + mulu8((u8)k, bg_st_nr) * 2); blk_dst = (u8 *)(mcol + bg_st_r0); blk_len = (u16)bg_st_nr * 2; blk_copy(); st_bank = bg_st_tb; } }
+    for (u8 i = 0; i < bg_pc_n; i++) {           /* a set piece's columns: the same from its patch, its tiles from its banks */
+      u16 k = (u16)c - bg_pc_c0[i];
+      if (k < bg_pc_w[i]) { set4(bg_pc_mb); blk_src = (const u8 *)(0x8000 + bg_pc_o[i] + mulu8((u8)k, bg_pc_nr[i]) * 2); blk_dst = (u8 *)(mcol + bg_pc_r0[i]); blk_len = (u16)bg_pc_nr[i] * 2; blk_copy(); st_bank = bg_pc_tb; }
+    }
     build_recipe(c * 8, rec);
     job_step = 1;
     return;
@@ -284,11 +298,20 @@ void bg_update(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();   /* (MPR4: the caller's code bank, put back at the end) */
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
   s16 l = (s16)(camx >> 3) - 1; if (l < 0) l = 0;
+  bg_w = 0;
   if (l > colL) { colL++; colR++; if (++slL == NCOL) slL = 0; stream_col(colR); }
   else if (l < colL) { colL--; colR--; slL = slL ? slL - 1 : NCOL - 1; stream_col(colL); job_finish(); }
-  if (job_step != JOB_NONE) col_step();
-  /* (a fast camera: two steps, so a column is done before the next is needed) */
-  if (job_step != JOB_NONE && ((u16)(camx - bg_lastx) >= 3 || spent() < 40)) col_step();
+  /* the work it takes to finish the column before the camera needs the next one (about 60k cycles: done at once it
+     would not fit a frame), spread evenly over the frames left, by the steps' costs (step_w); then more steps while
+     time is spare. (A column the camera needed before it was done was finished above: its work counts.) */
+  if (job_step != JOB_NONE) {
+    u8 v = (u8)(camx - bg_lastx); if (v > 16) v = 0;            /* (still, or going back: no hurry) */
+    u8 quota = bg_w + 1;
+    if (v) { u8 px = 8 - (camx & 7), fr = (u8)(px + v - 1) / v;   /* (frames that step, this one too, before the next column) */
+      quota = (u8)(work_left() + fr - 1) / fr; }
+    if (bg_w + step_w() / 2 <= quota) do col_step(); while (job_step != JOB_NONE && bg_w + step_w() / 2 <= quota);
+    while (job_step != JOB_NONE && spent() < 40) col_step();
+  }
   bg_lastx = camx;
   set4(m4);
 }

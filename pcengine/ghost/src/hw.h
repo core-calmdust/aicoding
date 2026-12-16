@@ -13,14 +13,14 @@ typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16
 #define VCE_DHI  (*(volatile u8 *)0x0405)
 #define PAD      (*(volatile u8 *)0x1000)
 #define IRQ_DIS  (*(volatile u8 *)0x1402)
-/* the timer (its IRQ stays off): the main loop restarts it at the top of a frame; spent() = the frame's time so far,
-   in 1024-cycle ticks (a frame: 116). The work that can wait (the HUD's tiles, a word's cell, the flashlight's
-   half-steps, a column's extra step) asks it first */
+/* the timer runs the sound (sndrv.s: an interrupt every 58 counts of 1024 cycles); tmr_start() marks the top of a
+   frame, spent() = the frame's time since, in 1024-cycle ticks (a frame: 116). The work that can wait (the HUD's
+   tiles, a word's cell, the flashlight's half-steps, a column's extra step) asks it first */
 #define TMR_CNT  (*(volatile u8 *)0x0C00)
 #define TMR_CTL  (*(volatile u8 *)0x0C01)
 extern u8 tmr_last;
-static inline void tmr_start(void) { TMR_CTL = 0; TMR_CNT = 127; TMR_CTL = 1; tmr_last = 0; }
-u8 spent(void);   /* main.c (it stays at 127 once the timer has gone round: a frame of 131k cycles or more) */
+void tmr_start(void);   /* sndrv.s */
+u8 spent(void);   /* sndrv.s (at most 127) */
 extern volatile u8 vdc_ar;               /* the register the main code selected (the IRQ puts it back) */
 static inline void vsel(u8 r) { vdc_ar = r; VDC_AR = r; }
 static inline void vw(u16 v) { VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8); }

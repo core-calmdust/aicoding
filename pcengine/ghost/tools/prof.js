@@ -14,4 +14,4 @@ const ex = m.exec.bind(m);
 m.exec = function () { const pc = this.cpu.pc, c0 = this.cyc; ex(); if (on) { const k = name(pc, this.mpr[4]); cnt[k] = (cnt[k] || 0) + this.cyc - c0; } };
 for (let i = 0; i < n; i++) { on = i >= from; m.runFrame(); m.takeSamples(); }
 const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
-Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 15).forEach(([k, v]) => console.log(k.padEnd(24), v, (v / tot * 100).toFixed(1) + '%'));
+Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.TOP||15)).forEach(([k, v]) => console.log(k.padEnd(24), v, (v / tot * 100).toFixed(1) + '%'));

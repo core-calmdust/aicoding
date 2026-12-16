@@ -19,12 +19,13 @@ const PAL = ['#ff6b8b', '#ffb347', '#5aa9ff', '#7be07b', '#ffe066', '#9d8cff', '
 
 /* ---------- the sound: the mix and every channel alone ---------- */
 // a renderer through a song in slices, giving the page time to breathe (progress, cancel)
-async function renderAsync(proj, C, secs, sr, stage, mute, onp, stop) {
+async function renderAsync(proj, C, secs, sr, stage, mute, onp, stop, right) {
   const r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(stage); if (mute) r.setMute(mute);
   r.seq.load(C); r.seq.start(0);
-  const N = Math.round(secs * sr), out = new Float32Array(N); let t0 = performance.now();
+  const N = Math.round(secs * sr), out = new Float32Array(N), R = right && r.stereo ? new Float32Array(N) : null; let t0 = performance.now();
+  if (R) out.right = R;   // stereo hardware: the right side rides along
   for (let i = 0; i < N; i += 1024) {
-    r.render(out, Math.min(1024, N - i), i);
+    r.render(out, Math.min(1024, N - i), i, R);
     if (performance.now() - t0 > 40) { onp(i / N); await sleep(0); if (stop()) throw new Error('cancel'); t0 = performance.now(); }
   }
   return out;
@@ -33,8 +34,8 @@ async function sound(proj, song, stage, onp, stop) {
   const C = CS.compile(proj, song), frames = CS.wav.span(C), secs = frames / CS.FPS, S = song;
   const chans = CS.channels(proj).filter(c => (S.tracks[c.id] && (S.tracks[c.id].notes.length || S.tracks[c.id].echo)));
   const steps = 1 + chans.length * 0.4;   // a channel alone at the scopes' rate costs about 0.4 of the mix
-  const mix = await renderAsync(proj, C, secs, SR, stage, null, p => onp(p / steps), stop);
-  const g = CS.wav.finish(mix, SR, C); if (g !== 1) for (let i = 0; i < mix.length; i++) mix[i] *= g;
+  const mix = await renderAsync(proj, C, secs, SR, stage, null, p => onp(p / steps), stop, true), mixR = mix.right || null;
+  const g = Math.min(CS.wav.finish(mix, SR, C), mixR ? CS.wav.finish(mixR, SR, C) : 1); if (g !== 1) for (let i = 0; i < mix.length; i++) { mix[i] *= g; if (mixR) mixR[i] *= g; }
   const all = CS.channels(proj).map(c => c.id), solo = {};
   for (let k = 0; k < chans.length; k++) {
     const id = chans[k].id, out = await renderAsync(proj, C, secs, SR_S, stage, new Set(all.filter(x => x !== id)), p => onp((1 + (k + p) * 0.4) / steps), stop);
@@ -42,7 +43,7 @@ async function sound(proj, song, stage, onp, stop) {
     const q = new Int16Array(out.length), sc = pk > 1e-4 ? 32000 / pk : 0; for (let i = 0; i < out.length; i++) q[i] = out[i] * sc;
     solo[id] = { pcm: q, live: pk > 1e-4 };
   }
-  return { C, frames, secs, mix, chans, solo };
+  return { C, frames, secs, mix, mixR, chans, solo };
 }
 
 /* ---------- the picture ---------- */
@@ -62,7 +63,7 @@ class Scene {
     // how much of the song the roll shows: two bars, kept between 3 and 7 seconds
     const barF = this.tm.at(song.bar) - this.tm.at(0);
     this.view = Math.max(3 * CS.FPS, Math.min(7 * CS.FPS, barF * 2));
-    this.chips = ['2A03'].concat(['VRC6', 'VRC7', 'FDS', 'MMC5', 'N163', '5B'].filter(k => proj.chips && proj.chips[k] && snd.chans.some(c => c.chip === k)));
+    const HC = CS.hwChips(proj); this.chips = [HC[0]].concat(HC.slice(1).filter(k => proj.chips && proj.chips[k] && snd.chans.some(c => c.chip === k)));
     this.layout();
   }
   prep(c) { const notes = this.S.tracks[c.id].notes.slice().sort((a, b) => a.t - b.t); let md = 0; for (const n of notes) md = Math.max(md, n.d); return { c, notes, md, col: this.col[c.id] }; }
@@ -283,10 +284,10 @@ async function make(proj, song, o) {
   const ach = []; let adesc = null, aerr = null;
   const ae = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); ach.push({ data: d, ts: c.timestamp, dur: c.duration || 0 }); if (m && m.decoderConfig && m.decoderConfig.description && !adesc) { const x = m.decoderConfig.description; adesc = new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength)); } }, error: e => { aerr = e; } });
   ae.configure(acfg);
-  const mix = snd.mix, B = 4800;
+  const mix = snd.mix, mixR = snd.mixR || mix, B = 4800;
   try {
     for (let i = 0; i < mix.length; i += B) {
-      const n = Math.min(B, mix.length - i), buf = new Float32Array(n * 2); buf.set(mix.subarray(i, i + n), 0); buf.set(mix.subarray(i, i + n), n);
+      const n = Math.min(B, mix.length - i), buf = new Float32Array(n * 2); buf.set(mix.subarray(i, i + n), 0); buf.set(mixR.subarray(i, i + n), n);
       const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: buf });
       ae.encode(ad); ad.close(); if (aerr) throw aerr;
       if (ae.encodeQueueSize > 16) await sleep(1);
@@ -307,7 +308,7 @@ async function record(proj, song, o) {
   const snd = await sound(proj, song, o.stage, p => o.onp('sound', p), stop);
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { alpha: false });
   const scene = new Scene(proj, song, snd, W, H, o);
-  const ac = new (G.AudioContext || G.webkitAudioContext)({ sampleRate: SR }), buf = ac.createBuffer(1, snd.mix.length, SR); buf.getChannelData(0).set(snd.mix);
+  const ac = new (G.AudioContext || G.webkitAudioContext)({ sampleRate: SR }), buf = ac.createBuffer(snd.mixR ? 2 : 1, snd.mix.length, SR); buf.getChannelData(0).set(snd.mix); if (snd.mixR) buf.getChannelData(1).set(snd.mixR);
   const src = ac.createBufferSource(); src.buffer = buf; const dst = ac.createMediaStreamDestination(); src.connect(dst);
   const st = cv.captureStream(fps); for (const t of dst.stream.getAudioTracks()) st.addTrack(t);
   const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: H >= 1080 ? 7e6 : 4e6, audioBitsPerSecond: 192000 }), parts = [];

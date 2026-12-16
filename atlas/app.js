@@ -1434,6 +1434,12 @@
     if (n >= 1) pref['icereversi:lv'] = n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : n <= 11 ? 4 : Math.min(20, 4 + Math.round((n - 11) * 16 / 9));
     pref['icereversi:lvV'] = 3; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
   }
+  // 2026-12-16 (ユーザー「Lv1〜3が弱すぎなので4〜をLv1に、Lv12くらいまでを程よく慣らして」): Lv1–12 now spread the former Lv4–12 (engine.js LEVELS)
+  if (pref['icereversi:lvV'] === 3) {
+    const n = Math.round(+pref['icereversi:lv']) || 0;
+    if (n >= 1 && n < 12) pref['icereversi:lv'] = Math.max(1, Math.round(1 + (n - 4) * 11 / 8));
+    pref['icereversi:lvV'] = 4; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
+  }
   if (pref['reversi:lvV'] !== 3) {
     const n = Math.round(+pref['reversi:lv']) || 0, M = { 17: 18, 18: 19, 19: 20, 20: 21, 21: 21, 22: 23, 23: 24, 24: 26, 25: 28 };
     if (M[n]) pref['reversi:lv'] = M[n];
@@ -1822,9 +1828,12 @@
     const K = () => window.AtlasKinds && AtlasKinds[g.id], KT = v => { const k = K(); if (!k) return null; const L = k.tx[lang] || k.tx.en || k.tx.ja; return L && L[kKey(g.id, v)]; };
     const art = (v, cls) => { const k = K(), a = (k && k.art[kKey(g.id, v)]) || (ad.kindArt ? ad.kindArt(sid, v) : KART[g.id] ? KART[g.id](sid, v) : ''); return a ? `<span class="${cls} kart">${a}</span>` : `<span class="${cls} kart kic">${g3(g)}</span>`; };
     const nm = o => { const x = KT(o.value); if (x && x.n) return x.n; const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return inf.name || o.textContent; };
-    const paint = () => { const o = sel.options[sel.selectedIndex]; bt.innerHTML = `${art(sel.value, 'vico')}<span>${esc(o ? nm(o) : '')}</span><i>▾</i>`; };
+    // the game's choices that live in this sheet (adapter.cardOpts sheet: true — モグラ's 盤の大きさ): their selects stay hidden on the card
+    const SO = sid === 'bvSize' && ad.cardOpts ? ad.cardOpts.filter(o => o.sheet && $('bvCo_' + o.id)) : [];
+    const soTxt = () => SO.map(o => { const s = $('bvCo_' + o.id), x = s && s.options[s.selectedIndex]; return x ? x.textContent : ''; }).filter(Boolean).join(' · ');
+    const paint = () => { const o = sel.options[sel.selectedIndex], st = soTxt(); bt.innerHTML = `${art(sel.value, 'vico')}<span>${esc(o ? nm(o) : '')}${st ? `<small class="kso">${esc(st)}</small>` : ''}</span><i>▾</i>`; };
     bt._paint = paint;
-    sel.addEventListener('change', paint); paint(); kindsLoad().then(() => { if (bt.isConnected) paint(); });
+    sel.addEventListener('change', paint); SO.forEach(o => $('bvCo_' + o.id).addEventListener('change', paint)); paint(); kindsLoad().then(() => { if (bt.isConnected) paint(); });
     const card = o => { const x = KT(o.value), inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}, tg = x ? x.t || [] : inf.tag ? [inf.tag] : [], d = x && x.d ? x.d : inf.sub;
       return `<button type="button" role="option" data-v="${esc(o.value)}" class="vcard${o.value === sel.value ? ' on' : ''}">${art(o.value, 'vsvg')}<span class="vtx"><span class="vnm">${esc(nm(o))}</span></span>${tg.length ? `<span class="vtgs">${tg.map(z => `<em class="vtg">${esc(z)}</em>`).join('')}</span>` : ''}${d ? `<small>${esc(d)}</small>` : ''}</button>`; };
     bt.onclick = async () => {
@@ -1834,10 +1843,15 @@
       const groups = G && G.length > 1 ? G.map(([h, d, keys]) => [h, d, keys.map(x => byKey.get(String(x))).filter(Boolean)]).filter(x => x[2].length) : [['', '', opts]];
       const used = new Set(groups.flatMap(x => x[2])); const rest = opts.filter(o => !used.has(o)); if (rest.length) groups.push(['', '', rest]);
       const sh = document.createElement('div'); sh.className = 'lvsheet vsheet';
-      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}</div></div>`;
+      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}${SO.map(o => { const s = $('bvCo_' + o.id); return `<div class="vso"><span class="vsol">${esc(o.label(lang))}</span><div class="sidetg" data-so="${esc(o.id)}">${[...s.options].map(x => `<button type="button" data-sv="${esc(x.value)}" class="${x.value === s.value ? 'on' : ''}">${esc(x.textContent)}</button>`).join('')}</div>${ad.optInfo ? `<small class="vsod">${esc((ad.optInfo('bvCo_' + o.id, s.value, lang) || {}).sub || '')}</small>` : ''}</div>`; }).join('')}</div></div>`;
       document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
       const close = () => { if (sh.classList.contains('out')) return; sh.classList.add('out'); sh.classList.remove('on'); setTimeout(() => sh.remove(), 240); };
-      sh.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); try { SFX.tap && SFX.tap(); } catch (x) {} close(); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
+      sh.onclick = e => {
+        const sb = e.target.closest('[data-sv]');
+        if (sb) { const row = sb.closest('[data-so]'), s = $('bvCo_' + row.dataset.so); if (s) { s.value = sb.dataset.sv; s.dispatchEvent(new Event('change')); }
+          row.querySelectorAll('[data-sv]').forEach(x => x.classList.toggle('on', x === sb)); const d = row.parentNode.querySelector('.vsod'); if (d && ad.optInfo) d.textContent = (ad.optInfo('bvCo_' + row.dataset.so, sb.dataset.sv, lang) || {}).sub || '';
+          try { SFX.tap && SFX.tap(); } catch (x) {} return; }
+        const b = e.target.closest('[data-v]'); if (b) { sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); try { SFX.tap && SFX.tap(); } catch (x) {} close(); return; } if (e.target === sh || e.target.closest('.lvs-x')) close(); };
     };
   }
   // phones (2026-11-16): the 専用ページ box in one short line
@@ -1882,7 +1896,7 @@
       <div class="tags">${g.tags.filter(k => k !== 'mobile').map(tagHtml).join('')}</div>
       <p class="bvab">${esc(t('about.' + id))}</p>
       ${rows.length ? `<div class="pgl">${rows.map(([l, a, b]) => `<span>${l}</span><span class="bar" style="--c:${g.color}"><i style="width:${Math.min(100, a / b * 100)}%"></i></span><b>${Math.min(a, b)}/${b}</b>`).join('')}</div>` : ''}
-      </div><div class="R">${modes ? `<div class="mtab3${MX ? ' mtab4' : ''}" id="bvMode">${modes.map(m => `<button type="button" data-m="${m}" class="${m === mode ? 'on' : ''}">${MX ? (ad && ad.tabName && ad.tabName(m, lang)) || (m === 'puzzle' ? pzLbl(g) : t(MX_LBL[m])) : STX ? esc(ad.modeName(m, lang)) : PZX ? (m === 'puzzle' ? t('pg.pz') : PEG_FREE[lang] || PEG_FREE.en) : (ad && ad.modeName && typeof ad.modeName(m, lang) === 'string' && ad.modeName(m, lang)) || t('bv.m.' + m)}</button>`).join('')}</div>` : ''}${ad ? `<div class="mbody" id="bvMBody">${OL3 ? `<div class="olrows" id="bvOlRow" hidden><div class="opts vopts rtonly"><span class="rtnow2" id="bvOl3Now"></span><button type="button" class="mxb mxic rtrec" id="bvOl3Rec" aria-label="${esc(t('bv.rtRec'))}" title="${esc(t('bv.rtRec'))}"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button></div><div class="opts olopp"><label>${t('bv.opp')}<select id="bvRtOpp"><option value="ai" ${rtOpp(id) === 'ai' ? 'selected' : ''}>AI</option><option value="online" ${rtOpp(id) === 'online' ? 'selected' : ''}${ol3Soon(id) ? ' disabled' : ''}>${esc(ol3Soon(id) ? SOON[lang] || SOON.en : t('bv.online'))}</option></select></label></div></div>` : ''}${modes ? `<div class="mnote" id="bvMNote"></div>` : ''}${ad.variants ? `<div class="opts vopts" id="bvVarRow"><label class="vrow">${esc(ad.variants.label(lang))}<button type="button" class="lvpick vpick" id="bvVar" data-v="${esc(vcur)}"></button></label><span class="rtnow2" id="bvRtNow" hidden></span></div>` : ''}${KF ? `<div class="opts rulerow kindrow">${ruleHtml}${sizeOnly}${coHtml(id, ad, true)}${ad.olOpt ? `<span class="olopt" hidden><span class="vico kart kdice" title="${esc(ad.olKind ? ad.olKind(lang) : '')}">${KDICE}</span><select id="bvOlOpt">${ad.olOpt.items(lang).map(([v, nm]) => `<option value="${esc(v)}" ${v === olOptV(id, ad) ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></span>` : ''}</div>` : MXR ? `<div class="opts vopts rulerow kindrow mxkind">${ruleHtml}${ad.aiOnly ? '' : '<span class="rtnow2" id="bvRtNow" hidden></span>'}</div>` : ''}<div class="opts" id="bvOpts">${ad.levels ? `<label>${t('bv.opp')}<select id="bvLv">${MX && !ad.noPvp ? `<option value="0" ${lv === 0 ? 'selected' : ''}>${esc(t('bv.m.pvp'))}</option>` : ''}${Array.from({ length: ad.levels }, (_, i) => `<option value="${i + 1}" ${i + 1 === lv ? 'selected' : ''}>Lv.${i + 1}${ad.levelInfo && lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels) ? ' ' + esc(lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels)) : ''}</option>`).join('')}</select></label>` : ''}${coHtml(id, ad, false)}
+      </div><div class="R">${modes ? `<div class="mtab3${MX ? ' mtab4' : ''}" id="bvMode">${modes.map(m => `<button type="button" data-m="${m}" class="${m === mode ? 'on' : ''}">${MX ? (ad && ad.tabName && ad.tabName(m, lang)) || (m === 'puzzle' ? pzLbl(g) : t(MX_LBL[m])) : STX ? esc(ad.modeName(m, lang)) : PZX ? (m === 'puzzle' ? t('pg.pz') : PEG_FREE[lang] || PEG_FREE.en) : (ad && ad.modeName && typeof ad.modeName(m, lang) === 'string' && ad.modeName(m, lang)) || t('bv.m.' + m)}</button>`).join('')}</div>` : ''}${ad ? `<div class="mbody" id="bvMBody">${OL3 ? `<div class="olrows" id="bvOlRow" hidden><div class="opts vopts rtonly"><span class="rtnow2" id="bvOl3Now"></span><button type="button" class="mxb mxic rtrec" id="bvOl3Rec" aria-label="${esc(t('bv.rtRec'))}" title="${esc(t('bv.rtRec'))}"><span class="hb-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 3 3.6M16 6h2.5a2.5 2.5 0 0 1-3 3.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4l.5 3.5h-5z"/></svg></span></button></div><div class="opts olopp"><label>${t('bv.opp')}<select id="bvRtOpp"><option value="ai" ${rtOpp(id) === 'ai' ? 'selected' : ''}>AI</option><option value="online" ${rtOpp(id) === 'online' ? 'selected' : ''}${ol3Soon(id) ? ' disabled' : ''}>${esc(ol3Soon(id) ? SOON[lang] || SOON.en : t('bv.online'))}</option></select></label></div></div>` : ''}${modes ? `<div class="mnote" id="bvMNote"></div>` : ''}${ad.variants ? `<div class="opts vopts" id="bvVarRow"><label class="vrow">${esc(ad.variants.label(lang))}<button type="button" class="lvpick vpick" id="bvVar" data-v="${esc(vcur)}"></button></label><span class="rtnow2" id="bvRtNow" hidden></span></div>` : ''}${KF ? `<div class="opts rulerow kindrow">${ruleHtml}${sizeOnly}${coHtml(id, ad, true)}${ad.olOpt ? `<span class="olopt" hidden><select id="bvOlOpt" data-pick="drop" data-note="${esc(ad.olKind ? ad.olKind(lang) : '')}">${ad.olOpt.items(lang).map(([v, nm]) => `<option value="${esc(v)}" ${v === olOptV(id, ad) ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></span>` : ''}</div>` : MXR ? `<div class="opts vopts rulerow kindrow mxkind">${ruleHtml}${ad.aiOnly ? '' : '<span class="rtnow2" id="bvRtNow" hidden></span>'}</div>` : ''}<div class="opts" id="bvOpts">${ad.levels ? `<label>${t('bv.opp')}<select id="bvLv">${MX && !ad.noPvp ? `<option value="0" ${lv === 0 ? 'selected' : ''}>${esc(t('bv.m.pvp'))}</option>` : ''}${Array.from({ length: ad.levels }, (_, i) => `<option value="${i + 1}" ${i + 1 === lv ? 'selected' : ''}>Lv.${i + 1}${ad.levelInfo && lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels) ? ' ' + esc(lvNm(lvInfo(ad, id, i + 1, lang), i + 1, lang, ad.levels)) : ''}</option>`).join('')}</select></label>` : ''}${coHtml(id, ad, false)}
         ${ad.sides ? `<label>${t('bv.side')}<select id="bvSide"${ad.sideOpts ? ' data-pick="drop"' : ''}>${(ad.sideOpts ? ad.sideOpts(lang) : [[1, t('bv.first')], [2, t('bv.second')]]).map(([v, n]) => `<option value="${v}" ${side === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
         ${ad.sizes && !(ad.table && TCS[ad.clock]) && !ad.house && !RU && !KF ? sizeHtml : ''}${ad.house ? `<button type="button" class="hrb" id="bvHouse"><span>${esc(ad.house.label(lang))}</span><b></b><i aria-hidden="true">⚙</i></button>` : ''}</div>
         ${RU && !KF && !MXR ? `<div class="opts rulerow">${ruleHtml}</div>${!(ad.table && TCS[ad.clock]) ? `<div class="opts szrow">${sizeOnly}</div>` : ''}` : ''}
@@ -1916,13 +1930,13 @@
       const body = $('bvMBody');
       const layout = m => {
         if ($('bvVarRow')) $('bvVarRow').hidden = !(m === 'ai' || m === 'pvp' || m === 'rated');
-        if (ad && ad.cardOpts) document.querySelectorAll('#bvMBody .coopt').forEach(el => { el.hidden = m !== 'ai'; });
+        if (ad && ad.cardOpts) document.querySelectorAll('#bvMBody .coopt:not(.cosh)').forEach(el => { el.hidden = m !== 'ai'; });
         { const kr = $('bvMBody') && $('bvMBody').querySelector('.kindrow'); if (kr) { kr.hidden = m === 'puzzle' || m === 'lesson' || m === 'stage' || (m === 'rated' && !MXR && !(ad && ad.rtKinds)) || m === 'daily';
           // (online レート戦 of an ad.olKind game — カーリングリバーシ 2026-12-09 ユーザー「オンラインは種目のところをグレーアウトして『ランダムです』」: the 種目 is drawn per game)
           const olk = !!(ad && ad.olKind && m === 'rated' && $('bvRtOpp') && $('bvRtOpp').value === 'online'), kp = kr.querySelector('.kpick');
           kr.classList.toggle('kolr', olk);
           // (an ad.olOpt game — カーリングリバーシ 2026-12-10 ユーザー「種目はランダムで、種目のところをガードレールあり、なしの二択（デフォはあり）」: the 種目
-          // stays random — the dice says so — and the row picks the game's own online choice instead, carried to the lobby: Online3D lob)
+          // stays random — the drop-down's note says so (2026-12-16 ユーザー「ガードレール有無はプルダウンで・謎のサイコロはなくして・ルールはランダムという内容を一番下に」) — and the row picks the game's own online choice instead, carried to the lobby: Online3D lob)
           const oo = kr.querySelector('.olopt'); if (oo) { oo.hidden = !olk; if (kp) kp.hidden = olk; kr.classList.toggle('kolo', olk); }
           if (kp && !oo) { kp.disabled = olk; if (olk) kp.innerHTML = `<span class="vico kart kdice">${KDICE}</span><span>${esc(ad.olKind(lang))}</span><i>▾</i>`; else if (kp._paint) kp._paint(); } } }   // (ad.rtKinds — カーリングリバーシ 2026-12-09 user 「レート戦でも種目を選べるように」: the 種目 row in レート戦 against the AI too; one rating for every 種目 since 2026-12-10)   // (種目 first: not for puzzles / lessons, nor rated games — their rule set is fixed: tafl Copenhagen, ur Finkel …)   // (online games too: every variant, 2026-11-12)
         if (rtNowHook) rtNowHook();   // (種目: AI games, two players, rated games against the AI)
@@ -1959,6 +1973,9 @@
       // measure again once the custom pickers below are in place and the web fonts have loaded
       setTimeout(() => window.__bvModeRz && window.__bvModeRz(), 0); if (document.fonts) document.fonts.ready.then(() => window.__bvModeRz && window.__bvModeRz());
     }
+    // a game's own how-to card (adapter.howTo — モグラ 2026-12-16 ユーザー「最初に出る説明を再度出すには」「書斎とか選べるところの右側にでも」):
+    // a chip beside the place chip while its card is up
+    { const hb = $('bvHowBtn'); if (hb) { const on = !!(ad && ad.howTo); hb.hidden = !on; if (on) { $('bvHowLb').textContent = ad.howTo.label(lang); hb.onclick = () => { try { SFX.tap && SFX.tap(); } catch (x) {} ad.howTo.open(lang); }; } } }
     if ($('bvRules')) $('bvRules').onclick = ad && ad.ext ? () => (ad.lsList ? lessonSheet(g, 'rules') : ad.ext('rules', { lang })) : startRules;   // (a game played on its own page — 麻雀 riichi, adapter.ext: its rules course there)
     if ($('bvVar') && ad && ad.variants) varBind(g, ad);   // (a game without variants: a #bvVar still in the page is the card sliding out — 2026-11-13, phones: shogi → its neighbour broke the card)
     // (テーブルホッケー's rating row stays above 点数: 種目 → 相手 → 時間 in every tab, 2026-12-05 — it was moved under the size row)
@@ -2061,7 +2078,7 @@
     // the board follows the 種目 when the 種目 is the board (adapter.kindBoard(size) → its look — モグラたたきリバーシ): the 3D view changes with it
     if ($('bvSize') && ad && ad.kindBoard) $('bvSize').addEventListener('change', () => { const k = ad.kindBoard(+$('bvSize').value); pref[id + ':size'] = +$('bvSize').value; try { localStorage.setItem('atlas-play', JSON.stringify(pref)); } catch (e) {}
       if (cardQuiet || !k || !Table3D.setBoard || !Table3D.BOARDS || !Table3D.BOARDS[id] || Table3D.BOARDS[id].get() === k) return; Table3D.setBoard(id, k); rebuildTable(g, id + '|bd|' + k); });
-    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvOlOpt', 'bvLsK', 'bvShM', 'bvShD'].concat(ad && ad.cardOpts ? ad.cardOpts.map(o => 'bvCo_' + o.id) : []).forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
+    ['bvRuleSel', 'bvSide', 'bvSize', 'bvRtOpp', 'bvOlOpt', 'bvLsK', 'bvShM', 'bvShD'].concat(ad && ad.cardOpts ? ad.cardOpts.filter(o => !o.sheet).map(o => 'bvCo_' + o.id) : []).forEach(sid => { if (!ad || !$(sid) || (sid === 'bvRtOpp' && ad.aiOnly)) return;   // (no 3D adapter: no choices of its own to dress — never another game's)
       { const lb = $(sid).closest('label'), lt = lb ? ((lb.querySelector('.lbt') || {}).textContent || [...lb.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('')).trim() : '';
         if (((lt && lt === KL && !(MXR && sid === 'bvRuleSel')) || (KF && sid === 'bvSize')) && $(sid).options.length > 1) { kindPick(g, ad, sid, lt); return; } }   // (種目, 2026-11-16: every game as shogi — big cards with a picture and the rule's description)
       // (2026-11-14) data-pick="drop": a small list that drops down right under the button (a few choices: 上海's 難易度)
@@ -2072,9 +2089,9 @@
         sel.addEventListener('change', paint); paint();
         bt.onclick = e => { e.stopPropagation(); if (document.querySelector('.lvdrop')) { document.querySelector('.lvdrop').remove(); return; }
           const r = bt.getBoundingClientRect(), dd = document.createElement('div'); dd.className = 'lvdrop'; dd.setAttribute('role', 'listbox');
-          dd.innerHTML = [...sel.options].map(o => { const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return `<button type="button" role="option" data-v="${esc(o.value)}" class="${o.value === sel.value ? 'on' : ''}"><b>${inf.icon || ''}${esc(o.textContent)}</b>${inf.sub ? `<small>${esc(inf.sub)}</small>` : ''}</button>`; }).join('');
+          dd.innerHTML = [...sel.options].map(o => { const inf = ad.optInfo ? ad.optInfo(sid, o.value, lang) || {} : {}; return `<button type="button" role="option" data-v="${esc(o.value)}" class="${o.value === sel.value ? 'on' : ''}"><b>${inf.icon || ''}${esc(o.textContent)}</b>${inf.sub ? `<small>${esc(inf.sub)}</small>` : ''}</button>`; }).join('') + (sel.dataset.note ? `<p class="lvnote">${esc(sel.dataset.note)}</p>` : '');   // (data-note: a line under the choices — カーリングリバーシ 2026-12-16 ユーザー「プルダウンを開いたときにルールはランダムという内容を一番下に」)
           document.body.appendChild(dd); const w = Math.max(r.width, 240), h = dd.offsetHeight, below = innerHeight - r.bottom - 10;
-          dd.style.minWidth = w + 'px'; dd.style.left = Math.max(8, Math.min(innerWidth - dd.offsetWidth - 8, r.left)) + 'px'; dd.style.top = (h <= below || r.top < h ? r.bottom + 6 : r.top - h - 6) + 'px';
+          dd.style.minWidth = w + 'px'; if (sel.dataset.note) dd.style.width = w + 'px'; dd.style.left = Math.max(8, Math.min(innerWidth - dd.offsetWidth - 8, r.left)) + 'px'; dd.style.top = (h <= below || r.top < h ? r.bottom + 6 : r.top - h - 6) + 'px';
           const off = ev => { if (!dd.contains(ev.target)) { dd.remove(); document.removeEventListener('pointerdown', off, true); } };
           document.addEventListener('pointerdown', off, true);
           dd.onclick = ev => { const b = ev.target.closest('[data-v]'); if (!b) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event('change')); dd.remove(); document.removeEventListener('pointerdown', off, true); };
@@ -2333,7 +2350,9 @@
   // ゲームカードに入れましょう」): [{ id, label(lang), items(lang) → [[value, name]], def, kind (true: on the 種目 row, else after 相手) }];
   // kept as pref[id + ':co:' + opt id], handed to the game as ctx.copts, hidden in レート戦
   const coVal = (id, o) => { const v = pref[id + ':co:' + o.id]; return o.items(lang).some(([x]) => x === v) ? v : o.def; };
-  const coHtml = (id, ad, kind) => ad && ad.cardOpts ? ad.cardOpts.filter(o => !!o.kind === kind).map(o => `<label class="coopt">${esc(o.label(lang))}<select id="bvCo_${o.id}">${o.items(lang).map(([v, n]) => `<option value="${esc(v)}" ${v === coVal(id, o) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('') : '';
+  // (sheet: true — 2026-12-16 ユーザー「ゲームカード内では種目だけで、盤の大きさは種目ボックスの下の方に出すように」: not on the card's
+  // row; a row of buttons at the foot of the 種目 sheet instead, its value shown small on the 種目 button)
+  const coHtml = (id, ad, kind) => ad && ad.cardOpts ? ad.cardOpts.filter(o => !!o.kind === kind).map(o => `<label class="coopt${o.sheet ? ' cosh' : ''}"${o.sheet ? ' hidden' : ''}>${esc(o.label(lang))}<select id="bvCo_${o.id}">${o.items(lang).map(([v, n]) => `<option value="${esc(v)}" ${v === coVal(id, o) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('') : '';
   const coOf = (id, ad) => { const o = {}; if (ad && ad.cardOpts) for (const c of ad.cardOpts) o[c.id] = coVal(id, c); return o; };
   const KF_IDS = { go: 1, dots: 1, hex: 1, breakthrough: 1, gomoku: 1, chaturaji: 1, diamond: 1 }, OWN_LBL = { hockey: 1 };
   const KIND = { ja: '種目', en: 'Game', zh: '棋种', 'zh-TW': '遊戲', ko: '종목', es: 'Variante', fr: 'Variante', pt: 'Variante', de: 'Variante', hi: 'खेल', ar: 'النوع', ru: 'Игра', id: 'Permainan', tr: 'Oyun' };   // (the 種目 row's name: shogi's own word)
@@ -2467,7 +2486,7 @@
     "botao": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "hitblow": [0, 400, 450, 515, 580, 650, 725, 800, 875, 955, 1035, 1115, 1200, 1285, 1370, 1455, 1545, 1630, 1720, 1810, 1900],
     "cube4": [0, 100, 250, 400, 560, 730, 900, 1100, 1350, 1650, 1950, 2250, 2500],
-    "icereversi": [0, 300, 515, 640, 775, 830, 885, 985, 1090, 1165, 1245, 1350, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md)
+    "icereversi": [0, 775, 815, 855, 905, 975, 1050, 1115, 1170, 1230, 1300, 1375, 1450, 1495, 1540, 1580, 1615, 1725, 1830, 1915, 2000],   // (2026-12-09: from the levels' win rates, CPU vs CPU — claude/icereversi-spec.md; 2026-12-16: Lv1–12 re-spread over the former Lv4–12, their points eased between the former ones)
     "golf": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100],
     "molereversi": [0, 300, 360, 435, 515, 600, 690, 780, 870, 965, 1060, 1160, 1260, 1360, 1465, 1565, 1670, 1775, 1885, 1990, 2100]   // (2026-12-10: the levels were set to equal steps by AI-vs-AI ratings — board/molereversi/tools/ladder.js)
   };
@@ -2480,7 +2499,7 @@
     lv: [0, 400, 720, 1030, 1130, 1230, 1330, 1410, 1490, 1580, 1600, 1630, 1650, 1680, 1700, 1730, 1760, 1800, 1830, 1870, 1900] };
   RTG.hitblow.randSide = true; RTG.cube4.randSide = true;   // (立体四目並べ: the first player has the edge — sides at random, 2026-11-30)   // (ヒット＆ブロー: the second guesser has one more row of clues — sides at random, 2026-11-16)
   const FULL_AI_RT = { latrunculi: 1, foxgeese: 1, riichi: 1, gbmj: 1 };   // rated games against the AI in the full game, and online play (2026-11-19): 相手 = AI / オンライン
-  const RT_NO_ONLINE = { molereversi: 1, hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
+  const RT_NO_ONLINE = { hockey: 1, hitblow: 1, cube4: 1, diamond: 1, chaturaji: 1 };   // (diamond・chaturaji: no online on their pages (body.no-online) — 2026-12-09 sweep: あそぶ said フル機能 but opened the AI table)   // (carrom, crokinole, botao (2026-11-17): online on the table since 2026-11-16 — Atlas3D[id].online)
   // 種目 (2026-11-12): each variant has a rating of its own — the standard game keeps the full game's store, a variant 'mini'
   // is stored under '<key>:mini' (the 3D table only; the same ladder of levels, which the variants map onto their own AI steps)
   // (2026-12-10 ユーザー「vsAIのレートは種目問わず共通にしてほしい」: one rating per game whatever the 種目 — v no longer picks the store;

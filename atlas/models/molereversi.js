@@ -380,7 +380,14 @@
       snow: X.M({ color: 0xf2f7ff, roughness: .82, sheen: new TT.Color(0x9ab8e0), bumpScale: .01 }),
       coal: X.M({ color: 0x1b1a1e, roughness: .55 }), carrot: X.M({ color: 0xf07a22, roughness: .5, clearcoat: .3 }),
       scarf: X.M({ color: 0xd2343c, roughness: .8, sheen: new TT.Color(0xff8080) }), twig: X.M({ color: 0x5e3e24, roughness: .9 }),
-      hat: X.M({ color: 0x2a5aa8, roughness: .85, sheen: new TT.Color(0x7aa0ff) }), pom: X.M({ color: 0xf8f8f8, roughness: 1 }),
+      hat: X.M({ color: 0xc8202c, roughness: .85, sheen: new TT.Color(0xff7a7a) }), pom: X.M({ color: 0xf8f8f8, roughness: 1, sheen: new TT.Color(0xffffff) }),
+      scarfG: X.M({ color: 0x2f7d44, roughness: .85, sheen: new TT.Color(0x8ad89a) }),
+      // the Christmas things (2026-12-16 ユーザー「クリスマス仕様の盤にして欲しい」)
+      orn: [X.M({ color: 0xd0202e, roughness: .18, clearcoat: 1, clearcoatRoughness: .05 }), X.M({ color: 0xe8b64a, metalness: .9, roughness: .22 }), X.M({ color: 0xc8d4e4, metalness: .9, roughness: .2 })],
+      star: X.M({ color: 0xffd44a, metalness: .75, roughness: .25, emissive: 0xffb020, emissiveIntensity: .45 }),
+      gift: [X.M({ color: 0xc42430, roughness: .55, sheen: new TT.Color(0xff8a8a) }), X.M({ color: 0x2c7a48, roughness: .55, sheen: new TT.Color(0x9af0b0) }), X.M({ color: 0xf2ece0, roughness: .6 })],
+      ribbon: [X.M({ color: 0xe8b64a, metalness: .6, roughness: .3 }), X.M({ color: 0xd8242e, roughness: .35, clearcoat: .6 })],
+      holly: X.M({ color: 0x1f6a34, roughness: .35, clearcoat: .8, side: TT.DoubleSide }), berry: X.M({ color: 0xd01822, roughness: .2, clearcoat: 1 }),
       pine: X.M({ color: 0x2e5a3c, roughness: .8 }), bark: X.M({ color: 0x6a4428, roughness: .9 }),
       ice: X.M({ color: 0xd8f0ff, roughness: .08, transmission: .6, thickness: .2, ior: 1.31, clearcoat: 1 }),
       puddle: new TT.MeshStandardMaterial({ color: 0x9cc4e8, roughness: .06, metalness: .1, transparent: true, opacity: .7, depthWrite: false }),
@@ -396,14 +403,18 @@
     for (const sx of [-1, 1]) { b.add(X.mesh(G('smEye', () => new TT.SphereGeometry(.022, 8, 6)), m.coal, sx * .058, .9, .145)); }
     for (let i = 0; i < 3; i++) b.add(X.mesh(G('smBtn', () => new TT.SphereGeometry(.024, 8, 6)), m.coal, 0, .5 + i * .085, .205 - Math.abs(i - 1) * .006));
     const nose = X.mesh(G('smNose', () => new TT.ConeGeometry(.03, .16, 10)), m.carrot, 0, .86, .22); nose.rotation.x = Math.PI / 2; b.add(nose);
-    const sc = X.mesh(G('smScarf', () => new TT.TorusGeometry(.15, .04, 6, 16)), m.scarf, 0, .74, 0); sc.rotation.x = Math.PI / 2; b.add(sc);
-    const tail = X.mesh(G('smTail', () => new TT.BoxGeometry(.07, .2, .025)), m.scarf, .08, .64, .15); tail.rotation.z = .25; tail.rotation.x = -.2; b.add(tail);
+    // the scarf (2026-12-16 ユーザー「雪だるまのマフラーが切れてるのでちゃんと出るように」: the thin ring sank into the two balls at
+    // its sides): a fat roll sitting on the neck, clear of both balls all round, a knot in front and two tails
+    const sc = X.mesh(G('smScarf2', () => { const t = new TT.TorusGeometry(.148, .052, 8, 20); t.rotateX(Math.PI / 2); t.scale(1, .82, 1); return t; }), m.scarfG, 0, .742, 0); b.add(sc);
+    const kn = X.mesh(G('smKnot', () => new TT.SphereGeometry(.05, 8, 6)), m.scarfG, .075, .728, .158); kn.scale.set(1, .85, .8); b.add(kn);
+    const tail = X.mesh(G('smTail2', () => { const t = new TT.BoxGeometry(.075, .24, .03); t.translate(0, -.12, 0); return t; }), m.scarfG, .09, .72, .175); tail.rotation.set(-.32, 0, .22); b.add(tail);
+    const tail2 = X.mesh(G('smTail2', () => null), m.scarfG, .055, .72, .18); tail2.rotation.set(-.28, 0, -.08); tail2.scale.set(.9, .8, 1); b.add(tail2);
     for (const sx of [-1, 1]) {
       const a = X.mesh(G('smArm', () => new TT.CylinderGeometry(.012, .016, .36, 6)), m.twig, sx * .34, .66, 0); a.rotation.z = sx * -(Math.PI / 2 - .5); b.add(a);
       const f = X.mesh(G('smFing', () => new TT.CylinderGeometry(.008, .01, .1, 5)), m.twig, sx * .47, .78, 0); f.rotation.z = sx * -.3; b.add(f);
     }
     const cap = X.mesh(G('smCap', () => new TT.SphereGeometry(.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)), m.hat, 0, .95, 0); cap.scale.y = 1.15; b.add(cap);
-    const cuff = X.mesh(G('smCuff', () => new TT.TorusGeometry(.148, .03, 5, 16)), m.hat, 0, .955, 0); cuff.rotation.x = Math.PI / 2; b.add(cuff);
+    const cuff = X.mesh(G('smCuff', () => new TT.TorusGeometry(.148, .03, 5, 16)), m.pom, 0, .955, 0); cuff.rotation.x = Math.PI / 2; b.add(cuff);
     b.add(X.mesh(G('smPom', () => new TT.SphereGeometry(.05, 10, 8)), m.pom, 0, 1.13, 0));
     if (X.mergeStatic) { try { X.mergeStatic(b); } catch (e) {} }
     g.userData.keep = true;   // (it melts: not joined with the board)
@@ -416,8 +427,57 @@
       g.add(X.mesh(G('pnCone' + i, () => new TT.ConeGeometry(r, h, 12)), m.pine, 0, y, 0));
       const cap = X.mesh(G('pnSnow' + i, () => { const c = new TT.ConeGeometry(r * .72, h * .42, 12); c.translate(0, h * .29, 0); return c; }), m.snow, 0, y + .004, 0); g.add(cap);
     });
+    // a Christmas tree (2026-12-16 ユーザー「クリスマス仕様の盤にして欲しい」): baubles (red, gold, silver) on each tier and a gold star
+    const ob = G('xmOrn', () => new TT.SphereGeometry(.034, 7, 5));
+    let k = 0;
+    [[.3, .34, .32, 5], [.24, .3, .52, 4], [.17, .26, .7, 3]].forEach(([r, h, y, n], i) => {
+      for (let j = 0; j < n; j++) {
+        const a = (j + i * .5) / n * Math.PI * 2 + s, yy = y - h * .5 + h * (.18 + (j % 2) * .12), rr = r * (1 - (yy - (y - h / 2)) / h) + .012;
+        g.add(X.mesh(ob, m.orn[k++ % 3], Math.cos(a) * rr, yy, Math.sin(a) * rr));
+      }
+    });
+    const st = X.mesh(G('xmStar', () => { const sh = new TT.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .034 : .08; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath(); const e = new TT.ExtrudeGeometry(sh, { depth: .025, bevelEnabled: false }); e.translate(0, 0, -.0125); return e; }), m.star, 0, .9, 0);
+    g.add(st);
     g.scale.setScalar(s); if (X.mergeStatic) { try { X.mergeStatic(g); } catch (e) {} }
     return g;
+  }
+  // a wrapped present: the box, a ribbon both ways round it and a bow on top
+  function gift(w, h, d, ci, ri) {
+    const TT = T(), m = snowMats(), g = new TT.Group(), bx = G('xmBox', () => { const b = new TT.BoxGeometry(1, 1, 1); b.translate(0, .5, 0); return b; });
+    const box = X.mesh(bx, m.gift[ci]); box.scale.set(w, h, d); g.add(box);
+    const r1 = X.mesh(bx, m.ribbon[ri]); r1.scale.set(w * .2, h + .006, d + .006); r1.position.y = -.003; g.add(r1);
+    const r2 = X.mesh(bx, m.ribbon[ri]); r2.scale.set(w + .006, h + .006, d * .2); r2.position.y = -.003; g.add(r2);
+    const lp = G('xmLoop', () => new TT.TorusGeometry(.03, .011, 5, 10)), bs = Math.min(w, d) / .15;
+    for (const sx of [-1, 1]) { const l = X.mesh(lp, m.ribbon[ri], sx * .026 * bs, h + .022 * bs, 0); l.scale.setScalar(bs); l.rotation.set(0, 0, sx * .5); l.scale.y *= .8; g.add(l); }
+    if (X.mergeStatic) { try { X.mergeStatic(g); } catch (e) {} }
+    return g;
+  }
+  // a holly sprig: two glossy spiked leaves and three berries
+  function holly() {
+    const TT = T(), m = snowMats(), g = new TT.Group();
+    const lf = G('xmLeaf', () => { const sh = new TT.Shape(), L = .2, W = .055; sh.moveTo(0, 0); for (let i = 1; i <= 4; i++) { const x = L * (i - .5) / 4; sh.lineTo(x, W * (i % 2 ? .55 : 1) * Math.sin(Math.PI * x / L) + .012); } sh.lineTo(L, 0); for (let i = 4; i >= 1; i--) { const x = L * (i - .5) / 4; sh.lineTo(x, -(W * (i % 2 ? .55 : 1) * Math.sin(Math.PI * x / L) + .012)); } sh.closePath(); const e = new TT.ShapeGeometry(sh); e.rotateX(-Math.PI / 2); return e; });
+    [[.35, .12], [2.75, .1]].forEach(([a, tilt]) => { const l = X.mesh(lf, m.holly); l.rotation.set(0, a, tilt); l.position.y = .01; g.add(l); });
+    const bb = G('xmBerry', () => new TT.SphereGeometry(.026, 8, 6));
+    [[0, .034, 0], [.03, .026, .024], [-.026, .026, .022]].forEach(([x, y, z]) => g.add(X.mesh(bb, m.berry, x, y, z)));
+    if (X.mergeStatic) { try { X.mergeStatic(g); } catch (e) {} }
+    return g;
+  }
+  // a string of coloured fairy lights on the snow of the bezel, twinkling softly (not by the corner trees)
+  function xmasLights(g, L, tick) {
+    const TT = T(), R = (L.O + L.I) / 2 + .2, pts = [], step = .34, side = Math.round(2 * R / step);
+    for (let s = 0; s < 4; s++) for (let i = 1; i < side; i++) {
+      const t = -R + i * 2 * R / side; if (Math.abs(t) > R - .5) continue;
+      pts.push(s === 0 ? [t, -R] : s === 1 ? [R, t] : s === 2 ? [-t, R] : [-R, -t]);
+    }
+    const im = new TT.InstancedMesh(new TT.SphereGeometry(.04, 7, 5), new TT.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), pts.length);
+    im.userData.keep = true; im.castShadow = false;
+    const COL = [0xff4a4a, 0xffd25a, 0x58d878, 0x6aa8ff].map(lin), C0 = new TT.Color(), M4 = new TT.Matrix4();
+    pts.forEach(([x, z], i) => { M4.makeTranslation(x, FY + .158, z); im.setMatrixAt(i, M4); im.setColorAt(i, COL[i % 4]); });
+    g.add(im);
+    let ph = -1;
+    tick.push(t => { const p = Math.floor(t * 1.6); if (p === ph) return false; ph = p;
+      for (let i = 0; i < pts.length; i++) { const k = (Math.sin(i * 12.9898 + p * 78.233) * 43758.5453) % 1; C0.copy(COL[i % 4]).multiplyScalar(Math.abs(k) < .3 ? .35 : 1); im.setColorAt(i, C0); }
+      im.instanceColor.needsUpdate = true; return true; });
   }
   // a lumpy band of snow along the bezel, and icicles off its outer edge
   function snowCap(g, L) {
@@ -758,7 +818,19 @@
       // (2026-12-16 ユーザー「かぼちゃ、せっかくなので四隅に置いて欲しい」) one on each corner of the bezel, inside its rounding
       [[-1, -1, 1.05, .7], [1, -1, .95, 2.1], [-1, 1, .9, -.9], [1, 1, 1, -.4]].forEach(([sx, sz, sc, ry]) => { const p = pumpkin(sc); p.position.set(sx * (O - .3), FY + .1, sz * (O - .3)); p.rotation.y = ry; g.add(p); });
     }
-    if (look === 'snow') { const p1 = pine(1.15); p1.position.set(-O + .3, FY + .12, -O + .3); g.add(p1); const p2 = pine(.85); p2.position.set(O - .3, FY + .12, O - .3); p2.rotation.y = 1; g.add(p2); const p3 = pine(.7); p3.position.set(O - .3, FY + .12, -O + .32); g.add(p3); }
+    // (2026-12-16 ユーザー「これも四隅に置いて欲しいのと、クリスマス仕様の盤にして欲しい」) a Christmas tree on each corner, presents
+    // at their feet, holly in the middle of each side, fairy lights along the snow
+    if (look === 'snow') {
+      [[-1, -1, 1.15, .2], [1, -1, .95, 1.3], [-1, 1, 1, -.7], [1, 1, 1.05, 2.4]].forEach(([sx, sz, sc, ry], i) => {
+        const p = pine(sc); p.position.set(sx * (O - .3), FY + .12, sz * (O - .3)); p.rotation.y = ry; g.add(p);
+        const along = i % 2 ? [0, 1] : [1, 0], gx = sx * (O - .3) - sx * along[0] * .44, gz = sz * (O - .3) - sz * along[1] * .44;
+        const g1 = gift(.24, .18, .21, i % 3, i % 2); g1.position.set(gx, FY + .13, gz); g1.rotation.y = ry * .7; g.add(g1);
+        const g2 = gift(.15, .12, .15, (i + 1) % 3, (i + 1) % 2); g2.position.set(gx - sx * along[0] * .23 + sx * along[1] * .02, FY + .13, gz - sz * along[1] * .23 + sz * along[0] * .02); g2.rotation.y = -ry; g.add(g2);
+      });
+      const r = (O + I) / 2 + .06;
+      [[0, -r, 0], [r, 0, -Math.PI / 2], [0, r, Math.PI], [-r, 0, Math.PI / 2]].forEach(([x, z, a]) => { const h = holly(); h.scale.setScalar(1.6); h.position.set(x, FY + .17, z); h.rotation.y = a + .4; g.add(h); });
+      xmasLights(g, L, ticks);
+    }
     if (look === 'beach') {
       const ps = parasol(); ps.position.set(-O + .3, FY + .1, -O + .3); g.add(ps);
       const sf = starfish(1.5); sf.position.set(O - .32, FY + .13, O - .3); sf.rotation.y = .5; g.add(sf);

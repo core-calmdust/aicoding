@@ -8,7 +8,7 @@
 //   capture(page, spec) → { T, groups: { name: … }, imgs: [{ w, h, b64 }], tiles8: [hex], cells16: [hex], rec: {...} }
 // spec: { fn (the game's method), T, setup (code run in the page before), rest: [[a, b, value]] (BBCard.k(t, a, b) held),
 //   groups: [{ name, kind, re (a line of fn), to (re: the group runs to this line, exclusive), wrap (obj: a method of the
-//   game whose calls are the instances) }], quant: { aim: step } (storyCart's aim rounded), rec: ['storyBeam'] }
+//   game whose calls are the instances) }], quant: { aim: step } (storyCart's aim rounded), { swing: { 'per,damp': step } }, rec: ['storyBeam'] }
 const fs = require('fs'), path = require('path');
 const GAME = path.join(__dirname, '../../../bitbox/games/ghost/game.js');
 
@@ -76,6 +76,8 @@ async function capture(page, spec) {
     for (const m of spec.rec || []) G[m] = function () { (recNow[m] = recNow[m] || []).push([...arguments].map(v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)); };
     if (spec.quant && spec.quant.aim) { const sc = G.storyCart; saved.storyCart = saved.storyCart || sc; const q = spec.quant.aim; G.storyCart = function (x, ry, t, o) { o = Object.assign({}, o, { aim: Math.round(o.aim / q) * q }); return sc.call(this, x, ry, t, o); }; }
     const k0 = K.k, sw0 = K.swing;
+    // (quant.swing: { 'per,damp': step }: those swings rounded, so a swinging picture comes back to the same few looks)
+    if (spec.quant && spec.quant.swing) K.swing = (t, p, d) => { const v = sw0(t, p, d), q = spec.quant.swing[p + ',' + d]; return q ? Math.round(v / q) * q : v; };
     if (spec.rest) K.k = (t, a, b) => { for (const [ra, rb, v] of spec.rest) if (a === ra && b === rb) return v; return k0(t, a, b); };
     // results
     const tiles8 = new Map(), cells16 = new Map(), imgs = new Map();

@@ -44,11 +44,14 @@ PRES_GONE = 300000      # presence: t older than this = owner gone
 # The host game keeps its data at the root. At most MAX_SHARED games per database (the published rules must stay under 256 KiB;
 # one game is about 45 KB). Groups: shogi ← chess, xiangqi, janggi · reversi ← go, gomoku, hex · checkers ← ugolki, fanorona,
 # alquerque · tafl ← agon, latrunculi, foxgeese (full: 4) · backgammon ← ur, senet, icereversi (full: 4) ·
+# reversi ← go, gomoku, hex, molereversi (full: 5, MAX_OF) ·
 # morris ← mancala, connect4, dots · konane ← amazons, ludo, golf, uttt (full: 5, MAX_OF).
 MAX_SHARED = 4
 # (2026-12-09) konane-multiplay holds a 5th game, Ultimate Tic-Tac-Toe (ユーザーが Konane-Group の DB を指定): its rules stay under
 # 95 % of the limit (minified about 231 KB). Exceptions to MAX_SHARED / the 90 % margin go here: host → (games, share of RULES_MAX).
-MAX_OF = {'konane': (5, 0.95)}
+MAX_OF = {'konane': (5, 0.95),
+          # (2026-12-16) every database held 4 games: モグラたたきリバーシ goes to the lightest one, the Reversi project (a reversi too)
+          'reversi': (5, 0.95)}
 RULES_MAX = 256 * 1024
 # Host-only databases (2026-11-16): a project whose root has no game — only the nodes of the games that name it as their host.
 # name → the rules file to paste (written like the hosts' <game>/database.rules.json). 'flick' = connect4-multiplay re-used
@@ -60,7 +63,10 @@ HOSTS = {'flick': 'shared/flick.database.rules.json'}
 # free = free seconds per action (backgammon delay); extra immutable primitive fields; draw / abandon = statuses offered;
 # hist = players/<uid>/hist entries; moves_max = max length of the move record;
 # nt = the record names the player to move next (games with extra turns: turn order and timeout / abandon claims follow it);
-# dkey = sync/<uid>/k holds the player's private dice key (games with commit–reveal dice).
+# dkey = sync/<uid>/k holds the player's private dice key (games with commit–reveal dice);
+# rt = a real-time game without turns (モグラたたきリバーシ, board/molereversi/sync.js): moves stays '' — each side appends its whacks
+# (6-character tokens: frame + square) to its own string hb / hw, no clocks; t / lm change only by the abandon ping (an absent
+# opponent: 45 s, then 'abandon'); no timeout; the result is agreed by both reports ('over').
 GAMES = {
     # reversi / shogi: 'fis' = Fischer 5 min + 10 s per move (2026-11-08); fisprobe adds the readable node secf, by which the
     # clients know that these rules accept it (with the older rules they do not offer it)
@@ -208,6 +214,12 @@ GAMES = {
     'domino': dict(host=('flick', 'domino'), first='b', alt=False, nt=True, tckey='tc', tcs={'d100': (0, 0, 0), 'b100': (0, 0, 0), 'f150': (0, 0, 0)},
                    legacy_byo=None, free=45000, imm=['tc', 'v', 'k'], draw=False, abandon=True, hist=True, moves_max=20000, bg=False,
                    variant=('v', ['d100', 'b100', 'f150']), state=True, xs=True),
+    # モグラたたきリバーシ (2026-12-16, atlas/games/molereversi.js): real time, no turns (rt, see above). Under the node molereversi/
+    # of the Reversi project (reversi-multiplay). v = tc = 'std' (no time control; the board / size / speed come from the room or the
+    # game id). A game lasts 2–4 minutes: 12000 characters = 2000 whacks a side.
+    'molereversi': dict(host=('reversi', 'molereversi'), first='b', alt=False, tckey='tc', tcs={'std': (0, 0, 0)},
+                        legacy_byo=None, free=0, imm=['tc', 'v', 'o'], draw=False, abandon=True, hist=True, moves_max=12000, bg=False,
+                        variant=('v', ['std']), rt=True),
 }
 XS_MAX = 24000          # one message of the dominoes' hidden deal (an encrypted deck of 28 + 7 peels: about 18 KB)
 
@@ -394,6 +406,8 @@ def build(name, P):
     charge = AND(f"{EL} <= {M} + {P['free']} + {BYO} + {SLACK}", f"{NM} <= {REM} + {INC} + {SLACK}")
     legacy = f"{EL} <= {P['legacy_byo'] + SLACK}" if P['legacy_byo'] else 'true'
     moved = "newData.child('moves').val() !== data.child('moves').val()"
+    RT = P.get('rt')
+    hsame = "newData.child('hb').val() === data.child('hb').val() && newData.child('hw').val() === data.child('hw').val()" if RT else None
     tmoved = "newData.child('t').val() !== data.child('t').val()"
     if P['bg']:   # accepting a resignation (token x1..y3) is the one move that does not charge the mover
         clock_on_move = f"(!({moved}) || newData.child('moves').val().matches(/[xy][123]$/) || !({clocked}) || {charge})"
@@ -421,9 +435,9 @@ def build(name, P):
     LK = f"({loser} === data.child('b').val() ? 'mb' : 'mw')"
     LBYO = BYO
     tout_time = f"({clocked} ? {EL} >= data.child({LK}).val() + {P['free']} + {LBYO} : {EL} >= {P['legacy_byo'] or 0})"
-    timeout_ok = AND(other, myturn_over, tout_time, "newData.child('moves').val() === data.child('moves').val()")
+    timeout_ok = AND(other, myturn_over, tout_time, "newData.child('moves').val() === data.child('moves').val()") if not RT else 'false'
     abandon_ok = AND(other, myturn_over, f"{EL} >= 45000", f"!root.child('presence').child({loser}).exists()",
-                     "newData.child('moves').val() === data.child('moves').val()") if P['abandon'] else 'false'
+                     "newData.child('moves').val() === data.child('moves').val()", hsame) if P['abandon'] else 'false'
     draw_ok = AND("data.child('offer').child('by').isString()", "data.child('offer').child('by').val() !== auth.uid",
                   OR("data.child('offer').child('by').val() === data.child('b').val()", "data.child('offer').child('by').val() === data.child('w').val()")) if P['draw'] else 'false'
     nst = "newData.child('status').val()"
@@ -437,7 +451,7 @@ def build(name, P):
                  "newData.child('mw').val() === data.child('mw').val()",
                  "newData.child('mo').val() === data.child('mo').val()" if P['bg'] else None,
                  "newData.child('nt').val() === data.child('nt').val()" if NT else None,
-                 "newData.child('s').val() === data.child('s').val()" if P.get('state') else None)
+                 "newData.child('s').val() === data.child('s').val()" if P.get('state') else None, hsame)
     imm_fields = ['b', 'w', 'bn', 'wn', 'br', 'wr', 'rated', 'created', 'room', 'host'] + P['imm']
     immut = AND(*[f"newData.child('{f}').val() === data.child('{f}').val()" for f in imm_fields],
                 *([f"newData.child('sc').child('{i}').val() === data.child('sc').child('{i}').val()" for i in (0, 1)] if P['bg'] else []))
@@ -446,8 +460,13 @@ def build(name, P):
     tstamp = f"(!({tmoved}) || (newData.child('t').val() === now && newData.child('lm').val() === auth.uid))"
     lm_keep = f"({tmoved} || newData.child('lm').val() === data.child('lm').val())"
     state_keep = f"({moved} || newData.child('s').val() === data.child('s').val())" if P.get('state') else None   # the state changes only with a move
+    # rt: each side's whacks only grow, and only by their own side (moves stays '')
+    rt_keep = AND("newData.child('moves').val() === ''",
+                  "newData.child('hb').val().beginsWith(data.child('hb').val())", "newData.child('hw').val().beginsWith(data.child('hw').val())",
+                  "(newData.child('hb').val() === data.child('hb').val() || data.child('b').val() === auth.uid)",
+                  "(newData.child('hw').val() === data.child('hw').val() || data.child('w').val() === auth.uid)") if RT else None
     update = AND(immut, keeps, tstamp, lm_keep,
-                 f"(data.child('status').val() !== 'play' ? {frozen} : {AND('newData.child(' + q('moves') + ').val().beginsWith(data.child(' + q('moves') + ').val())', leave_play, turn, clock_on_move, clock_keep, draw_flag, state_keep)})")
+                 f"(data.child('status').val() !== 'play' ? {frozen} : {AND('newData.child(' + q('moves') + ').val().beginsWith(data.child(' + q('moves') + ').val())', leave_play, turn, clock_on_move, clock_keep, draw_flag, state_keep, rt_keep)})")
     # creation
     bn = "newData.child('b').val()"
     wn = "newData.child('w').val()"
@@ -475,6 +494,7 @@ def build(name, P):
                    "newData.child('b').isString()", "newData.child('w').isString()",
                    "!newData.child('loser').exists()", "!newData.child('res').exists()", "!newData.child('lm').exists()",
                    "!newData.child('nt').exists()" if NT else None,
+                   "newData.child('hb').val() === '' && newData.child('hw').val() === ''" if RT else None,
                    f"(!newData.child('mb').exists() || newData.child('mb').val() <= {MAINN})", f"(!newData.child('mw').exists() || newData.child('mw').val() <= {MAINN})",
                    f"(newData.child('rated').val() !== true || ({rated_ok} && {NRg}.child('open').child({bn}).val() === $gid && {NRg}.child('open').child({wn}).val() === $gid))")
     vfield = P.get('variant')
@@ -486,7 +506,8 @@ def build(name, P):
                 "(!newData.child('sd').exists() || (newData.child('sd').isString() && newData.child('sd').val().length <= 32))" if name == 'shogi' else None,
                 "newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 6" if name == 'dots' else None,
                 "(!newData.child('s').exists() || (newData.child('s').isString() && newData.child('s').val().length <= 6000))" if P.get('state') else None,
-                "newData.child('k').isNumber() && newData.child('k').val() >= 1 && newData.child('k').val() <= 1.5" if P.get('state') else None)
+                "newData.child('k').isNumber() && newData.child('k').val() >= 1 && newData.child('k').val() <= 1.5" if P.get('state') else None,
+                f"newData.child('hb').isString() && newData.child('hw').isString() && newData.child('hb').val().length <= {P['moves_max']} && newData.child('hw').val().length <= {P['moves_max']}" if RT else None)
     part = "(data.child('b').val() === auth.uid || data.child('w').val() === auth.uid)"
     games = {
         '$gid': {
@@ -494,6 +515,7 @@ def build(name, P):
             '.write': OR(AND('auth != null', '!data.exists()', OR(f"{bn} === auth.uid", f"{wn} === auth.uid")),
                          AND('auth != null', part, 'newData.exists()'),
                          AND('auth != null', part, '!newData.exists()', "data.child('status').val() === 'play'", "data.child('moves').val() === ''",
+                             "(!data.child('hb').exists() || (data.child('hb').val() === '' && data.child('hw').val() === ''))" if P.get('rt') else None,
                              OR("data.child('rated').val() !== true", AND("!data.child('j').exists()", "!data.child('pv').exists()")))),
             '.validate': AND(shape, f"(!data.exists() ? {create_g} : {update})"),
             'res': {

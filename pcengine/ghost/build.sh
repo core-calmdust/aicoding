@@ -16,11 +16,14 @@ node tools/font.js > /dev/null
 python3 tools/sprites.py > /dev/null
 python3 tools/sign.py > /dev/null
 python3 tools/cleartab.py > /dev/null
-python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin
-$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
+node tools/music.js                      # (the music and effects: build/music.bin, sndtab.s)
+python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin
+$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} -o build/code.pce src/main.c src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB
 # llvm-mos: an array it puts in the zero page can come out as "abs,x/y $00xx" (the I/O page on the PC Engine, whose zero
 # page is at $2000): refuse such code (mark the array NOZP, src/hw.h)
-if /opt/llvm-mos/bin/llvm-objdump -d build/code.pce.elf | grep -E ": [0-9a-f]{2} [0-9a-f]{2} 00[[:space:]]+[a-z]+[[:space:]]+.[0-9a-f]{1,2},[xy]"; then
+# (the sound driver's tables, data in its code bank, are skipped)
+T0=$(/opt/llvm-mos/bin/llvm-nm build/code.pce.elf | awk '$3=="snd_tab"{print $1}'); T1=$(/opt/llvm-mos/bin/llvm-nm build/code.pce.elf | awk '$3=="snd_tab_end"{print $1}')
+if /opt/llvm-mos/bin/llvm-objdump -d build/code.pce.elf | grep -E ": [0-9a-f]{2} [0-9a-f]{2} 00[[:space:]]+[a-z]+[[:space:]]+.[0-9a-f]{1,2},[xy]" | awk -v a=$((0x$T0)) -v b=$((0x$T1)) '{ split($1, p, ":"); v = 0; h = p[1]; for (i = 1; i <= length(h); i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1; if (v < a || v >= b) { print; n++ } } END { exit !n }'; then
   echo "error: zero-page array accessed as abs,x/y at \$00xx (mark it NOZP)"; exit 1
 fi

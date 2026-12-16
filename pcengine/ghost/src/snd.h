@@ -9,3 +9,5 @@ enum { SFX_JUMP, SFX_LAND, SFX_CLACK, SFX_CLACK2, SFX_FORK, SFX_CLICK, SFX_DUD, 
 void sfx(u8 id);
 void music(u8 id);
 void music_stop(void);
+void music_pause(u8 on);
+void snd_init(void);

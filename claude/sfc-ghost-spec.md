@@ -3,7 +3,8 @@
 A Super Famicom / SNES ROM of BITBOX's GHOST TRAIN (`bitbox/games/ghost`, spec `bitbox-ghost-spec.md`). The ROM is built
 from the browser game itself: tools run the game's own code in headless Chromium and convert what it draws (backgrounds,
 sprites, the stage cards) and its numbers (courses, waves, items). When the browser game changes, re-running the tools
-brings the ROM along. Status: in progress (see §12). Not yet on the site's player.
+brings the ROM along. Status: in progress (see §12). Playable on the site's player at `arcade/retro/?g=ghost-sfc` (off the shelves: `dev`,
+§13).
 
 ## 1. Build and test
 
@@ -50,6 +51,14 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
+- The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
+  the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
+  ll_cyc 0), the 640-px mid picture repeated with the pieces baked in where the camera meets them. 'far' pieces go under
+  the mid's picture, 'mid' (indoor) pieces over it; the mist's alpha is blended with the line's sky colour (or the mid's
+  pixel) and dithered out where thin. A piece goes in only if BG1 + BG2 leave CONTINUE? / GAME OVER their 184 slots of
+  stack 1 (575) at every camera place, merging alike tiles (reduceTiles, up to SCN_MAXE) where needed; the long mid uses
+  BG palettes 3-6 (7 is the stage card's and the tally's). Today stages 7, 9-15 have all three, 16 (manor) none: its
+  mid strip alone leaves no room. `SCN_DUMP=1 node tools/pack.js` writes build/art/<theme>-long.rgba to look at.
 - `-D START_X=x -D START_RAIL=r` (test build) starts the cart at x on rail r.
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
@@ -87,6 +96,12 @@ Two table sets, built in the one not shown (`hd_set`) and handed over at NMI.
 NMI order matters: HUD colours (CGRAM 24-31), HDMA hand-over, CGRAM queue, OAM, VRAM queue. A CGRAM DMA still running
 at line 0 is broken by channel 2/4's CGADD writes, so all CGRAM goes first. The VRAM budget per frame is 3000 bytes for
 the layers less what a stage card queued.
+
+NMI time (LakeSnes, `-D VPROF`): NMI starts at line 225, OAM is done by 230, and the VRAM queue costs about
+0.42 line per entry (the CPU setting up each DMA) plus 1 line per 194 bytes; it must end by line ~259 or the top lines
+of the next frame go black. So many small entries cost more than their bytes: the scenes (§9c, §9d) budget lines, not
+bytes (cont.js NMI_LIM 27 lines). The queue loop runs with the direct page on $4300 (nmi_vqe = the end × 2, read
+absolute). VMARK 20/21/23 mark the NMI's start, OAM's end and the queue's end; marks 16-19 are ScApply's.
 
 ## 6. Sprites
 
@@ -155,11 +170,33 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   (VMAIN $81) from sc_refc, written straight into the VRAM queue per row group (CT_BCOL: r0, r1, k, columns).
 - Records (CT_FR, 10-byte header): bg/sprite uploads, ref runs (bulbs), screen runs (cells | $8000 = the mid's own from
   sc_org), sprite list. `CT_STAT=1` prints the encoder's numbers, `CT_BGS=n` tries another slot count.
-- YES: cont − 1, lives 3, score 0, the stage reloaded at the checkpoint (intro t=60, TRY AGAIN). NO / time out: M_OVER
-  (the GAME OVER scene is still to do; for now the last picture stays until the restart).
+- YES: cont − 1, lives 3, score 0, the stage reloaded at the checkpoint (intro t=60, TRY AGAIN). NO / time out: the
+  GAME OVER scene (§9d).
+- The movie player is shared by the scenes: CT_HDR (64 bytes a scene, copied to sc_h at SceneStart(A = scene id)),
+  CT_PAL (256 bytes a scene), CT_FR / CT_BCOL concatenated. cont.js encodes each scene twice: a dry run gives each frame's
+  map and column entries, then the uploads get what is left of the frame's NMI lines (BG tiles and sprite pieces from
+  one budget, what the frame shows first, then ahead; ScUpOnce's first three frames counted too, `c.up`). A tile that
+  cannot be in VRAM in time keeps the frame before's look a frame longer (a sprite picture: all its pieces).
+  `CT_STAT=1/3/4` print the NMI lines, the frames over, the late pictures.
 - Timing (LakeSnes, `-D VPROF`, VMARK n logs the V counter to $7F9000+2n): every frame of the rise ends by line ~195.
 - The HUD centre's two faces (STAGE n / name, HI-SCORE / number) are drawn once into hc_cache and copied back on the
   3-second swap (~20 lines instead of ~120, which dropped a frame); face 1 is redrawn only when its number changes.
+
+## 9d. GAME OVER (src/scene.s, tools/extract-over.js, tools/cont.js buildOver)
+
+- The browser's drawOver (300 frames) as scene 1 of the movie player: the sign drops from above (rise bias 128, R
+  signed) in whole tiles, the left group (cart, Stella, stars, torch, ghosts, BOO!, grin, HA HA HA!) moved 28 px right
+  (the browser's x 32-287 would put Stella and her round of light off the left edge). The CLOSED plate's swing is
+  captured in steps of 0.03 rad (scenecap quant.swing) so its turned looks come back.
+- From CONTINUE?'s NO (SceneStart 1; ScUpOver puts BG2's rows 2-26 back from sc_org in two frames) or straight on the
+  last miss with no continue left. End: t ≥ 300, or A / START after t 60 → M_OVER, mt 300 → the title's restart.
+- The dark (t ≥ 121): colour math subtracts COLDATA (BG1-3 and the backdrop; not OBJ) outside window 1 (the sign's box,
+  CT_SGW) and window 2 (the round of light round Stella, an HDMA table a frame: CT_HOLE). COLDATA per channel is the
+  '1' colour × lv / 16, so the browser's dim haze is taken off like its black dither does; the rail outside the round
+  gets the browser's Bayer dither baked in its tiles.
+- SCORE: 8×8 sprites (OBJ 384+) from CT_SCT (SCORE, first digits, digit pairs, the shadow cell) at t ≥ 71.
+- Known differences: the torch's beam is left out in the dark (t ≥ 120); the dark is a smooth subtract (the browser
+  dithers); the sign moves in 8 px steps; in the busiest frames (t ~175-215) some pictures are a frame late (NMI time).
 
 ## 10. Sound
 
@@ -168,6 +205,8 @@ PR 6610).
 
 ## 11. Known differences
 
+- The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their lamps and swings are still (frame
+  0), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
 - The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
   mist, swan boats …) are not drawn yet.
 - The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
@@ -176,5 +215,17 @@ PR 6610).
 
 ## 12. To do
 
-Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over (CONTINUE? done, §9c), bosses, ARCADE mode,
-story, title, ending, tutorial, bonus stage, name entry, SRAM, sound, the site's player (arcade/retro/, LakeSnes wasm).
+Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses, ARCADE mode,
+story, title, ending, tutorial, bonus stage, name entry, SRAM, sound. Then the colour pass (こあ 2026-12-16, after the game
+plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
+upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
+mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
+nearly full).
+
+## 13. The site's player
+
+`arcade/retro/`: `sfc.js` (the machine) over `sfc/sfccore.wasm` (LakeSnes for wasm32, `sfc/README.md`, `sfc/build.sh`).
+`games.js` has the system `sfc` and the game `ghost-sfc`, both `dev: true` until the game is finished (the rack and the
+box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box, cartridge shell (portal.js draws the MD
+shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
+as in BITBOX (Z = B, X = A), A = Y.

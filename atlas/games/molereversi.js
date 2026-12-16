@@ -28,11 +28,18 @@
     end: ['そこまで！', 'That’s it!', '结束！', '結束！', '끝!', '¡Se acabó!', 'Terminé !', 'Acabou!', 'Ende!', 'Конец!', 'Bitti!', 'Selesai!', 'ख़त्म!', 'انتهى!'],
     how: ['あそびかた', 'How to play', '玩法', '玩法', '하는 법', 'Cómo jugar', 'Comment jouer', 'Como jogar', 'So spielst du', 'Как играть', 'Nasıl oynanır', 'Cara bermain', 'कैसे खेलें', 'طريقة اللعب'],
     ok: ['はじめる', 'Start', '开始', '開始', '시작', 'Empezar', 'Jouer', 'Começar', 'Los', 'Начать', 'Başla', 'Mulai', 'शुरू करें', 'ابدأ'],
+    close: ['閉じる', 'Close', '关闭', '關閉', '닫기', 'Cerrar', 'Fermer', 'Fechar', 'Schließen', 'Закрыть', 'Kapat', 'Tutup', 'बंद करें', 'إغلاق'],
     never: ['もう表示しない', 'Don’t show again', '不再显示', '不再顯示', '다시 보지 않기', 'No volver a mostrar', 'Ne plus afficher', 'Não mostrar de novo', 'Nicht mehr zeigen', 'Больше не показывать', 'Bir daha gösterme', 'Jangan tampilkan lagi', 'फिर न दिखाएँ', 'لا تعرض مجددًا'],
     // the boards and the オプション (2026-12-16 ユーザー「1、2、で、3はルール違いになったりすると面白いかも」)
     gold: ['金のモグラ！もう1回叩ける', 'A gold mole! Whack once more', '金鼹鼠！还能再敲一次', '金鼴鼠！還能再敲一次', '황금 두더지! 한 번 더 칠 수 있다', '¡Topo de oro! Golpea otra vez', 'Taupe dorée ! Encore un coup', 'Toupeira dourada! Mais um golpe', 'Goldmaulwurf! Noch ein Schlag', 'Золотой крот! Ещё один удар', 'Altın köstebek! Bir vuruş daha', 'Tikus emas! Pukul sekali lagi', 'सुनहरा छछूंदर! एक वार और', 'خُلد ذهبي! ضربة أخرى'],
     goldAi: ['AIが金のモグラを取った！', 'The AI got the gold mole!', 'AI抢到了金鼹鼠！', 'AI搶到了金鼴鼠！', 'AI가 황금 두더지를 잡았다!', '¡La IA atrapó el topo de oro!', 'L’IA a eu la taupe dorée !', 'A IA pegou a toupeira dourada!', 'Die KI hat den Goldmaulwurf!', 'ИИ взял золотого крота!', 'YZ altın köstebeği kaptı!', 'AI dapat tikus emas!', 'AI ने सुनहरा छछूंदर ले लिया!', 'أخذ الذكاء الخُلد الذهبي!'],
     bpSub: ['盤ごとにルールが少しちがうよ', 'Each board bends the rules a little', '每个棋盘的规则都略有不同', '每個棋盤的規則都略有不同', '보드마다 규칙이 조금씩 달라', 'Cada tablero cambia un poco las reglas', 'Chaque plateau change un peu les règles', 'Cada tabuleiro muda um pouco as regras', 'Jedes Brett ändert die Regeln ein wenig', 'На каждом поле правила чуть другие', 'Her tahtada kurallar biraz farklı', 'Tiap papan aturannya sedikit beda', 'हर बोर्ड पर नियम थोड़े अलग हैं', 'لكل لوحة قواعد مختلفة قليلًا'],
+    kLawn: ["基本のルール。2.6秒ごとにモグラが4匹出て、1つの波で叩けるのは1回だけ。自分の色のヘルメットのモグラを叩くと、そのマスに石が置ける", "The basic rules. Every 2.6 s four moles pop up, and you get one whack per wave. Whack a mole in your colour’s helmet to put your disc on its square", "基本规则。每2.6秒冒出4只鼹鼠，每一波只能敲1次。敲戴着自己颜色头盔的鼹鼠，就能在那一格落子", "基本規則。每2.6秒冒出4隻鼴鼠，每一波只能敲1次。敲戴著自己顏色頭盔的鼴鼠，就能在那一格落子", "기본 규칙. 2.6초마다 두더지 4마리가 나오고, 한 웨이브에 한 번만 칠 수 있다. 내 색 헬멧 두더지를 치면 그 칸에 돌을 둔다", "Las reglas básicas. Cada 2,6 s salen cuatro topos y solo puedes golpear una vez por oleada. Golpea un topo con el casco de tu color para poner tu ficha en su casilla", "Les règles de base. Toutes les 2,6 s, quatre taupes sortent et vous ne tapez qu’une fois par vague. Tapez une taupe au casque de votre couleur pour poser votre pion sur sa case", "As regras básicas. A cada 2,6 s saem quatro toupeiras e você bate só uma vez por onda. Acerte uma toupeira com o capacete da sua cor para pôr sua peça na casa dela", "Die Grundregeln. Alle 2,6 s kommen vier Maulwürfe hoch, pro Welle hast du einen Schlag. Triff einen Maulwurf mit dem Helm deiner Farbe, um deinen Stein auf sein Feld zu setzen", "Базовые правила. Каждые 2,6 с вылезают четыре крота, за волну можно ударить один раз. Ударь крота в каске своего цвета — и твоя фишка встанет на его клетку", "Temel kurallar. Her 2,6 saniyede dört köstebek çıkar ve her dalgada bir kez vurabilirsin. Kendi renginde kasklı köstebeğe vurursan taşın o kareye konur", "Aturan dasar. Tiap 2,6 detik muncul empat tikus tanah, dan tiap gelombang kamu hanya boleh memukul sekali. Pukul tikus berhelm warnamu untuk menaruh keping di petaknya", "बुनियादी नियम। हर 2.6 सेकंड में चार छछूँदर निकलते हैं और हर लहर में एक ही वार। अपने रंग के हेलमेट वाले छछूँदर पर वार करो तो उस खाने पर तुम्हारी गोटी रखी जाती है", "القواعد الأساسية. كل 2.6 ثانية يخرج أربعة خُلد، ولك ضربة واحدة في كل موجة. اضرب خُلدًا بخوذة لونك لتضع حجرك في مربعه"],
+    kFair: ["ときどき金色のモグラが出る。白黒どちらも叩ける早い者勝ちで、叩くと石を置いたうえ、その波にもう1回叩ける。ほかは標準と同じ", "Now and then a golden mole pops up. Either side may whack it — first come, first served — and it puts your disc and gives you one more whack that wave. Otherwise the basic rules", "不时会冒出金色鼹鼠。黑白双方都能敲，先到先得：敲中就能落子，而且这一波还能再敲1次。其余与标准规则相同", "不時會冒出金色鼴鼠。黑白雙方都能敲，先到先得：敲中就能落子，而且這一波還能再敲1次。其餘與標準規則相同", "가끔 황금 두더지가 나온다. 흑백 모두 칠 수 있는 선착순으로, 치면 돌을 두고 그 웨이브에 한 번 더 칠 수 있다. 나머지는 기본 규칙과 같다", "De vez en cuando sale un topo dorado. Los dos pueden golpearlo —gana el más rápido— y pone tu ficha y te da otro golpe en esa oleada. Lo demás, como las reglas básicas", "De temps en temps, une taupe dorée sort. Les deux camps peuvent la taper — premier arrivé, premier servi — : elle pose votre pion et vous donne un coup de plus dans la vague. Sinon, règles de base", "De vez em quando sai uma toupeira dourada. Os dois podem acertá-la — quem chegar primeiro leva — e ela põe sua peça e dá mais uma batida nessa onda. O resto como nas regras básicas", "Ab und zu kommt ein goldener Maulwurf. Beide dürfen ihn treffen – wer zuerst kommt –, er setzt deinen Stein und gibt dir in dieser Welle einen Schlag mehr. Sonst die Grundregeln", "Иногда вылезает золотой крот. Бить его могут оба — кто первый, тот и успел: фишка ставится, и в этой волне можно ударить ещё раз. В остальном базовые правила", "Arada bir altın köstebek çıkar. İki taraf da vurabilir — ilk gelen alır —; taşını koyar ve o dalgada bir vuruş daha kazandırır. Gerisi temel kurallar", "Sesekali muncul tikus tanah emas. Kedua pihak boleh memukulnya — siapa cepat dia dapat — kepingmu ditaruh dan kamu dapat satu pukulan lagi di gelombang itu. Selebihnya aturan dasar", "कभी-कभी सुनहरा छछूँदर निकलता है। दोनों उस पर वार कर सकते हैं — जो पहले, वही जीते — गोटी रखी जाती है और उस लहर में एक वार और मिलता है। बाक़ी बुनियादी नियम", "أحيانًا يخرج خُلد ذهبي. يستطيع الطرفان ضربه، والأسرع يفوز: يضع حجرك ويمنحك ضربة أخرى في تلك الموجة. والباقي كالقواعد الأساسية"],
+    kFarm: ["カカシのマスが4つ（6×6は2つ）。そこには石が置けず、挟む並びもそこで止まる。カカシは盤の中心に対して点対称に立つ", "Four squares hold scarecrows (two on 6×6). No disc goes there, and a line of flips stops at them. They stand point-symmetric about the centre", "有4个稻草人格（6×6为2个）。那里不能落子，夹子的连线也在那里中断。稻草人以盘面中心点对称排列", "有4個稻草人格（6×6為2個）。那裡不能落子，夾子的連線也在那裡中斷。稻草人以盤面中心點對稱排列", "허수아비 칸이 4개(6×6은 2개). 돌을 둘 수 없고, 뒤집는 줄도 거기서 끊긴다. 허수아비는 판 중심에 대해 점대칭으로 선다", "Cuatro casillas tienen espantapájaros (dos en 6×6). Ahí no va ninguna ficha y las líneas para voltear se cortan en ellas. Están en simetría respecto al centro", "Quatre cases portent un épouvantail (deux en 6×6). On n’y pose rien et les lignes de retournement s’y arrêtent. Ils sont symétriques par rapport au centre", "Quatro casas têm espantalhos (duas no 6×6). Ali não entra peça e as linhas de virada param nelas. Eles ficam simétricos em relação ao centro", "Vier Felder tragen Vogelscheuchen (zwei auf 6×6). Dort kommt kein Stein hin, und Reihen zum Umdrehen enden an ihnen. Sie stehen punktsymmetrisch zur Mitte", "На четырёх клетках стоят пугала (на 6×6 — на двух). Туда нельзя ставить, и линии переворота на них обрываются. Пугала стоят симметрично относительно центра", "Dört karede korkuluk var (6×6’da iki). Oraya taş konmaz, çevirme sıraları da orada kesilir. Korkuluklar merkeze göre simetrik durur", "Empat petak berisi orang-orangan sawah (dua di 6×6). Keping tak bisa ditaruh di sana dan barisan pembalik terputus di situ. Letaknya simetris terhadap pusat", "चार खानों पर बिजूके हैं (6×6 में दो)। वहाँ गोटी नहीं रखी जा सकती और पलटने वाली कतार वहीं रुक जाती है। ये बीच के बिंदु के सापेक्ष सममित खड़े हैं", "في أربعة مربعات فزّاعات (مربعان في 6×6). لا يوضع فيها حجر، وتنقطع عندها صفوف القلب. وهي متناظرة حول المركز"],
+    kSnow: ["雪だるまのマスには石が置けず、挟む並びもそこで止まる。雪だるまは8波目と14波目に1組ずつとけて、空きマスになる（6×6は8波目に1組）", "Snowman squares take no disc, and a line of flips stops at them. A pair melts at wave 8 and another at wave 14, leaving empty squares (6×6: one pair, at wave 8)", "雪人格不能落子，夹子的连线也在那里中断。第8波和第14波各融化一对，变成空格（6×6在第8波融化一对）", "雪人格不能落子，夾子的連線也在那裡中斷。第8波和第14波各融化一對，變成空格（6×6在第8波融化一對）", "눈사람 칸에는 돌을 둘 수 없고 뒤집는 줄도 거기서 끊긴다. 8번째와 14번째 웨이브에 한 쌍씩 녹아 빈칸이 된다(6×6은 8번째에 한 쌍)", "En las casillas con muñeco de nieve no va ficha y las líneas para voltear se cortan. Un par se derrite en la oleada 8 y otro en la 14 y quedan vacías (6×6: un par, en la 8)", "Les cases à bonhomme de neige ne prennent pas de pion et arrêtent les lignes. Une paire fond à la vague 8, une autre à la 14 : les cases se libèrent (6×6 : une paire, à la vague 8)", "As casas com boneco de neve não recebem peça e cortam as linhas de virada. Um par derrete na onda 8 e outro na 14, deixando casas vazias (6×6: um par, na onda 8)", "Auf Schneemann-Felder kommt kein Stein, und Reihen enden an ihnen. In Welle 8 und Welle 14 schmilzt je ein Paar und die Felder werden frei (6×6: ein Paar, in Welle 8)", "На клетки со снеговиками ставить нельзя, линии переворота на них обрываются. На 8-й и 14-й волне тает по паре, и клетки освобождаются (6×6: одна пара, на 8-й)", "Kardan adam karelerine taş konmaz, çevirme sıraları da orada kesilir. 8. ve 14. dalgada birer çift erir ve kareler boşalır (6×6: bir çift, 8. dalgada)", "Petak manusia salju tak bisa diisi keping, dan barisan pembalik terputus di sana. Sepasang meleleh di gelombang 8 dan sepasang lagi di gelombang 14, petaknya jadi kosong (6×6: sepasang, di gelombang 8)", "हिममानव वाले खानों पर गोटी नहीं रखी जाती और पलटने वाली कतार वहीं रुकती है। 8वीं और 14वीं लहर में एक-एक जोड़ी पिघलकर खाली खाने बन जाती है (6×6 में 8वीं लहर में एक जोड़ी)", "مربعات رجل الثلج لا يوضع فيها حجر، وتنقطع عندها صفوف القلب. يذوب زوج في الموجة 8 وزوج آخر في الموجة 14 فتصبح فارغة (في 6×6 زوج واحد في الموجة 8)"],
+    kBeach: ["3波ごとに大波が来る。大波ではモグラが2匹多く出て、白黒どちらもその波は2回叩ける。ほかは標準と同じ", "Every third wave is a big wave: two more moles come up, and both sides may whack twice that wave. Otherwise the basic rules", "每3波来一次大浪：多冒出2只鼹鼠，这一波黑白双方都能敲2次。其余与标准规则相同", "每3波來一次大浪：多冒出2隻鼴鼠，這一波黑白雙方都能敲2次。其餘與標準規則相同", "3웨이브마다 큰 파도가 온다. 두더지가 2마리 더 나오고, 그 웨이브는 흑백 모두 두 번 칠 수 있다. 나머지는 기본 규칙과 같다", "Cada tercera oleada es una ola grande: salen dos topos más y los dos pueden golpear dos veces en ella. Lo demás, como las reglas básicas", "Une vague sur trois est une grosse vague : deux taupes de plus sortent et chaque camp tape deux fois. Sinon, règles de base", "A cada três ondas vem uma onda grande: saem duas toupeiras a mais e os dois batem duas vezes nela. O resto como nas regras básicas", "Jede dritte Welle ist eine große Welle: zwei Maulwürfe mehr, und beide dürfen zweimal schlagen. Sonst die Grundregeln", "Каждая третья волна — большая: кротов на два больше, и оба игрока бьют дважды. В остальном базовые правила", "Her üç dalgada bir büyük dalga gelir: iki köstebek fazla çıkar ve iki taraf da o dalgada iki kez vurur. Gerisi temel kurallar", "Tiap gelombang ketiga adalah ombak besar: dua tikus tanah lebih banyak muncul dan kedua pihak boleh memukul dua kali. Selebihnya aturan dasar", "हर तीसरी लहर बड़ी लहर होती है: दो छछूँदर ज़्यादा निकलते हैं और उस लहर में दोनों दो बार वार कर सकते हैं। बाक़ी बुनियादी नियम", "كل موجة ثالثة موجة كبيرة: يخرج خُلدان إضافيان ويضرب كل طرف مرتين فيها. والباقي كالقواعد الأساسية"],
+    kIsle: ["宝箱のマスが4つ（6×6は2つ）。終局でそのマスに自分の石があれば、石4個ぶんとして数える。宝箱は点対称に置かれる", "Four squares hold chests (two on 6×6). A chest square with your disc on it at the end counts as 4 discs. The chests lie point-symmetric", "有4个宝箱格（6×6为2个）。终局时宝箱格上是自己的棋子，就算作4颗。宝箱以点对称摆放", "有4個寶箱格（6×6為2個）。終局時寶箱格上是自己的棋子，就算作4顆。寶箱以點對稱擺放", "보물상자 칸이 4개(6×6은 2개). 끝날 때 그 칸에 내 돌이 있으면 돌 4개로 센다. 보물상자는 점대칭으로 놓인다", "Cuatro casillas tienen cofres (dos en 6×6). Un cofre con tu ficha encima al final cuenta como 4 fichas. Están en simetría respecto al centro", "Quatre cases portent un coffre (deux en 6×6). Un coffre sous votre pion à la fin compte pour 4 pions. Ils sont symétriques par rapport au centre", "Quatro casas têm baús (duas no 6×6). Um baú com sua peça no fim vale 4 peças. Eles ficam simétricos em relação ao centro", "Vier Felder tragen Schatztruhen (zwei auf 6×6). Liegt am Ende dein Stein darauf, zählt er als 4 Steine. Die Truhen liegen punktsymmetrisch", "На четырёх клетках сундуки (на 6×6 — на двух). Сундук под твоей фишкой в конце считается за 4 фишки. Они стоят симметрично", "Dört karede sandık var (6×6’da iki). Oyun sonunda üstünde senin taşın olan sandık 4 taş sayılır. Sandıklar merkeze göre simetrik", "Empat petak berisi peti harta (dua di 6×6). Di akhir, peti yang ditempati kepingmu dihitung 4 keping. Letaknya simetris terhadap pusat", "चार खानों पर ख़ज़ाने के संदूक हैं (6×6 में दो)। अंत में जिस संदूक पर तुम्हारी गोटी हो, वह 4 गोटियों के बराबर गिना जाता है। संदूक सममित रखे जाते हैं", "في أربعة مربعات صناديق كنز (مربعان في 6×6). الصندوق الذي عليه حجرك في النهاية يُحسب 4 أحجار. وهي متناظرة حول المركز"],
     dLawn: ['ふつうのルール', 'The plain rules', '标准规则', '標準規則', '기본 규칙', 'Las reglas de siempre', 'Les règles de base', 'As regras normais', 'Die normalen Regeln', 'Обычные правила', 'Normal kurallar', 'Aturan biasa', 'सामान्य नियम', 'القواعد العادية'],
     dFair: ['ときどき金のモグラ。早い者勝ちで、叩くとその波にもう1回叩ける', 'Now and then a gold mole: first to whack it gets one more whack that wave', '不时出现金鼹鼠：先敲到的人这一波还能再敲一次', '不時出現金鼴鼠：先敲到的人這一波還能再敲一次', '가끔 황금 두더지: 먼저 친 쪽은 그 웨이브에 한 번 더', 'A veces un topo de oro: quien lo golpea primero tiene otro golpe en la oleada', 'Parfois une taupe dorée : la première à la taper a un coup de plus dans la vague', 'Às vezes uma toupeira dourada: quem martelar primeiro ganha mais um golpe na onda', 'Ab und zu ein Goldmaulwurf: Wer ihn zuerst trifft, hat in der Welle noch einen Schlag', 'Иногда золотой крот: кто ударит первым, бьёт в волне ещё раз', 'Arada altın köstebek: ilk vuran o dalgada bir kez daha vurur', 'Kadang tikus emas: yang pertama memukulnya dapat satu pukulan lagi di gelombang itu', 'कभी-कभी सुनहरा छछूंदर: पहले ठोकने वाले को उस लहर में एक वार और', 'أحيانًا خُلد ذهبي: من يضربه أولًا يحصل على ضربة أخرى في الموجة'],
     dFarm: ['カカシのマスには石が置けず、並びもそこで止まる', 'Scarecrows hold squares: no disc goes there, and a line stops at them', '稻草人占着格子：那里不能落子，连线也在那里中断', '稻草人佔著格子：那裡不能落子，連線也在那裡中斷', '허수아비 칸에는 돌을 못 두고, 줄도 거기서 끊긴다', 'Los espantapájaros ocupan casillas: ahí no va ficha y las líneas se cortan', 'Des épouvantails gardent des cases : on n’y pose rien et les lignes s’y arrêtent', 'Espantalhos ocupam casas: ali não entra peça e as linhas param neles', 'Vogelscheuchen besetzen Felder: Dort kommt kein Stein hin, Reihen enden dort', 'Пугала занимают клетки: туда не ставят фишку, линии на них обрываются', 'Korkuluklar kare tutar: oraya taş konmaz, sıra orada kesilir', 'Orang-orangan sawah menempati petak: tak bisa diisi, garis berhenti di sana', 'बिजूके खाने घेरते हैं: वहाँ गोटी नहीं लगती और लाइन वहीं रुकती है', 'الفزّاعات تحتل خانات: لا يوضع فيها حجر ويتوقف الخط عندها'],
@@ -50,6 +57,13 @@
     dFast: ['波は2秒ごと、モグラは1.4秒出ている', 'A wave every 2 s; moles stay up 1.4 s', '每2秒一波，鼹鼠停留1.4秒', '每2秒一波，鼴鼠停留1.4秒', '2초마다 웨이브, 두더지는 1.4초', 'Una oleada cada 2 s; los topos duran 1,4 s', 'Une vague toutes les 2 s ; taupes 1,4 s', 'Uma onda a cada 2 s; toupeiras ficam 1,4 s', 'Alle 2 s eine Welle, Maulwürfe 1,4 s oben', 'Волна каждые 2 с, кроты 1,4 с', '2 sn’de bir dalga, köstebek 1,4 sn', 'Gelombang tiap 2 dtk, tikus 1,4 dtk', 'हर 2 सेकंड लहर, छछूंदर 1.4 सेकंड', 'موجة كل 2 ث، والخُلد 1.4 ث'],
     oSize: ['盤の大きさ', 'Board size', '棋盘大小', '棋盤大小', '보드 크기', 'Tamaño del tablero', 'Taille du plateau', 'Tamanho do tabuleiro', 'Brettgröße', 'Размер поля', 'Tahta boyutu', 'Ukuran papan', 'बोर्ड का आकार', 'حجم اللوحة'],
     d8: ['いつものリバーシの盤', 'The usual reversi board', '常规的黑白棋棋盘', '常規的黑白棋棋盤', '일반 리버시 판', 'El tablero de reversi de siempre', 'Le plateau de reversi habituel', 'O tabuleiro de reversi de sempre', 'Das übliche Reversi-Brett', 'Обычное поле реверси', 'Bildik reversi tahtası', 'Papan reversi biasa', 'आम रिवर्सी बोर्ड', 'لوحة الريفرسي المعتادة'],
+    // online (2026-12-16 ユーザー「Aの形を取れるのであればぜひ実装してほしい」): the other side is a person
+    chanceOl: ['相手はもう叩いた。じっくり選ぼう', 'Your opponent has whacked: take your pick', '对手已经敲了，慢慢挑', '對手已經敲了，慢慢挑', '상대는 이미 때렸어. 천천히 골라', 'Tu rival ya golpeó: elige con calma', 'L’adversaire a tapé : choisis tranquillement', 'O rival já martelou: escolha com calma', 'Der Gegner hat gehauen: wähl in Ruhe', 'Соперник уже ударил: выбирай спокойно', 'Rakip vurdu: acele etmeden seç', 'Lawan sudah memukul: pilih pelan-pelan', 'विरोधी ठोक चुका: आराम से चुनो', 'الخصم ضرب: اختر على مهل'],
+    goldOp: ['相手が金のモグラを取った！', 'Your opponent got the gold mole!', '对手抢到了金鼹鼠！', '對手搶到了金鼴鼠！', '상대가 황금 두더지를 잡았다!', '¡Tu rival atrapó el topo de oro!', 'L’adversaire a eu la taupe dorée !', 'O rival pegou a toupeira de ouro!', 'Der Gegner hat den goldenen Maulwurf!', 'Соперник поймал золотого крота!', 'Rakip altın köstebeği kaptı!', 'Lawan dapat tikus tanah emas!', 'विरोधी ने सुनहरा छछूंदर ले लिया!', 'الخصم أخذ الخُلد الذهبي!'],
+    opNo: ['相手は打てる場所がない！', 'Your opponent has no move!', '对手没有可下的位置！', '對手沒有可下的位置！', '상대는 둘 곳이 없다!', '¡Tu rival no tiene jugada!', 'L’adversaire n’a aucun coup !', 'O rival não tem lance!', 'Der Gegner hat keinen Zug!', 'У соперника нет хода!', 'Rakibin hamlesi yok!', 'Lawan tidak punya langkah!', 'विरोधी के पास कोई चाल नहीं!', 'الخصم بلا نقلة!'],
+    olB: ['あなたは黒', 'You are black', '你执黑', '你執黑', '당신은 흑', 'Juegas con negras', 'Tu as les noirs', 'Você joga de pretas', 'Du spielst Schwarz', 'Вы играете чёрными', 'Siyahsın', 'Kamu hitam', 'तुम काले हो', 'أنت بالأسود'],
+    olW: ['あなたは白', 'You are white', '你执白', '你執白', '당신은 백', 'Juegas con blancas', 'Tu as les blancs', 'Você joga de brancas', 'Du spielst Weiß', 'Вы играете белыми', 'Beyazsın', 'Kamu putih', 'तुम सफ़ेद हो', 'أنت بالأبيض'],
+    olAway: ['相手の接続が切れた… {s}秒以内に戻らなければ勝ち', 'Your opponent lost the connection… back within {s} s, or you win', '对手断线了… {s}秒内不回来你就赢了', '對手斷線了… {s}秒內不回來你就贏了', '상대 연결이 끊겼다… {s}초 안에 안 돌아오면 승리', 'Tu rival se desconectó… si no vuelve en {s} s, ganas', 'L’adversaire est déconnecté… s’il ne revient pas sous {s} s, tu gagnes', 'O rival caiu… se não voltar em {s} s, você vence', 'Der Gegner ist weg… kommt er nicht binnen {s} s zurück, gewinnst du', 'Соперник отключился… не вернётся за {s} с — победа твоя', 'Rakibin bağlantısı koptu… {s} sn içinde dönmezse kazanırsın', 'Lawan terputus… kalau tidak kembali dalam {s} dtk, kamu menang', 'विरोधी का कनेक्शन टूटा… {s} सेकंड में न लौटा तो तुम जीते', 'انقطع اتصال الخصم… إن لم يعد خلال {s} ث تفوز'],
     d6: ['すぐ終わる小さな盤（約半分の時間）', 'A small board for a quick game (about half the time)', '很快结束的小棋盘（约一半时间）', '很快結束的小棋盤（約一半時間）', '금방 끝나는 작은 판(약 절반 시간)', 'Tablero pequeño para una partida rápida (la mitad de tiempo)', 'Petit plateau pour une partie rapide (moitié moins longue)', 'Tabuleiro pequeno para uma partida rápida (metade do tempo)', 'Kleines Brett für ein schnelles Spiel (halb so lang)', 'Маленькое поле для быстрой партии (вдвое короче)', 'Hızlı oyun için küçük tahta (yarı süre)', 'Papan kecil untuk main cepat (sekitar separuh waktu)', 'जल्दी ख़त्म होने वाला छोटा बोर्ड (लगभग आधा समय)', 'لوحة صغيرة لمباراة سريعة (نحو نصف الوقت)'],
   };
   // the how-to card (2026-12-16 [こあ]「グラフィカルに読みやすく」): four picture cards, each [a short headline, one line under it] —
@@ -147,13 +161,67 @@
   })();
 
   const HOWKEY = 'atlas-molereversi-how';
+  // the pictures (viewBox 200 × 110 on a strip of lawn): a mole in its hole, the squeaky hammer, discs on squares
+  const helmIn = k => `<circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/>`;
+  const moleP = (x, y, k, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="16" rx="23" ry="7" fill="#2b1a10"/><ellipse cx="0" cy="14.5" rx="23" ry="6" fill="none" stroke="#3f8a35" stroke-width="2"/><g transform="translate(-30 -38)">${helmIn(k)}</g><ellipse cx="-12" cy="16" rx="5" ry="3" fill="#c98b6a"/><ellipse cx="12" cy="16" rx="5" ry="3" fill="#c98b6a"/></g>`;
+  const hamP = (x, y, a, blue, s) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s || 1})"><rect x="-2.6" y="-40" width="5.2" height="40" rx="2.6" fill="#ffd23a" stroke="#b8901a" stroke-width=".8"/><rect x="-15" y="-52" width="30" height="16" rx="5" fill="${blue ? '#3c7ff0' : '#f0483c'}"/><path d="M-9 -52v16M-3 -52v16M3 -52v16M9 -52v16" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/><rect x="-19" y="-51" width="5" height="14" rx="2" fill="#fff6e0"/><rect x="14" y="-51" width="5" height="14" rx="2" fill="#fff6e0"/></g>`;
+  const bang = (x, y) => `<path transform="translate(${x} ${y})" d="M0-9l2.6 5.4 5.8-2.4-2.6 5.6 5.6 2.8-6 1.6 1.4 6-5-3.4-3.6 5-.6-6.2-6 .2 4.4-4.2-4.4-4.2 6 .2z" fill="#ffd34a" stroke="#e39a14" stroke-width="1"/>`;
+  const discP = (x, y, c, r) => `<ellipse cx="${x}" cy="${y + 2.5}" rx="${r || 10}" ry="${(r || 10) * .55}" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="${r || 10}" fill="${c ? '#f4f1e8' : '#1c1d22'}" stroke="${c ? '#9a9a90' : '#000'}" stroke-width="1"/>`;
+  const arrowP = (x, y) => `<path transform="translate(${x} ${y})" d="M0-5h9v-6l12 11-12 11v-6H0z" fill="#fff" stroke="#2f6b2a" stroke-width="1.4" stroke-linejoin="round"/>`;
+  const lawn = inner => `<svg viewBox="0 0 200 110" aria-hidden="true"><rect width="200" height="110" rx="12" fill="#5fb04d"/><path d="M0 74h200M0 37h200M50 0v110M100 0v110M150 0v110" stroke="#4c9a3d" stroke-width="1.6"/>${inner}</svg>`;
+  const cells = '<rect x="122" y="44" width="72" height="28" rx="4" fill="#4fa23f" stroke="#1f5a1c" stroke-width="1.4"/><path d="M146 44v28M170 44v28" stroke="#1f5a1c" stroke-width="1.4"/>';
+  const PICS = [
+    // 1: whack your own (black) mole → your disc goes in and the flanked one turns
+    lawn(moleP(42, 60, 1, 1.05) + hamP(80, 66, -52) + bang(38, 22) + arrowP(92, 58) + cells + `<circle cx="134" cy="58" r="12.5" fill="none" stroke="#ffd34a" stroke-width="2.6"/>` + discP(134, 58, 0) + `<clipPath id="mrhc"><rect x="148" y="40" width="10" height="30"/></clipPath>` + discP(158, 58, 1) + `<circle cx="158" cy="58" r="10" fill="#1c1d22" clip-path="url(#mrhc)"/>` + discP(182, 58, 0) + `<path d="M150 38q8-10 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M162 33l4.6 5.4-6.6.6z" fill="#fff"/>`),
+    // 2: whack theirs (white) → it vanishes, but your whack of the wave is spent (−1)
+    lawn(moleP(42, 60, 2, 1.05) + hamP(80, 66, -52) + bang(38, 22) + arrowP(92, 58) + `<ellipse cx="148" cy="76" rx="24" ry="7" fill="#2b1a10"/><g fill="#fff" opacity=".92"><circle cx="138" cy="60" r="9"/><circle cx="150" cy="54" r="11"/><circle cx="161" cy="62" r="8"/><circle cx="147" cy="66" r="8"/></g>` + `<rect x="148" y="10" width="46" height="22" rx="11" fill="#e0563a"/>` + hamP(162, 30, 35, false, .34) + `<text x="181" y="26.5" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">−1</text>`),
+    // 3: the split helmet: both hammers race for it
+    lawn(moleP(100, 64, 3, 1.15) + hamP(52, 72, 52) + hamP(148, 72, -52, true) + `<path d="M64 24l-10-5M62 34l-12 0M150 24l10-5M152 34l12 0" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M100 4l3 7h-6z" fill="#ffd34a"/><text x="100" y="22" text-anchor="middle" font-size="16" font-weight="900" fill="#ffd34a" stroke="#8a5a10" stroke-width=".8" font-family="system-ui,sans-serif">!</text>`),
+    // 4: a wave of moles, one whack per wave
+    lawn(`<path d="M6 94q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/>` + [[30, 1], [76, 2], [122, 3], [168, 1]].map(([x, k]) => moleP(x, 70, k, .78)).join('') + hamP(64, 40, 64, false, .5) + `<rect x="80" y="8" width="40" height="22" rx="11" fill="#fff" stroke="#e0563a" stroke-width="2"/><text x="100" y="24.5" text-anchor="middle" font-size="15" font-weight="900" fill="#e0563a" font-family="system-ui,sans-serif">×1</text>`)
+  ];
+  // the how-to card (four pictures): before the first game, and from the 3D view's あそびかた button by the room picker
+  // (2026-12-16 ユーザー「最初に出る説明を再度出すには」「ゲームカードから見れる方がいいかも」「書斎とか選べるところの右側にでも」).
+  // never: the 「もう表示しない」 box (only before a game)
+  const HOWCSS = `.mrhw{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px;-webkit-user-select:none;user-select:none}
+.mrhw-c{background:#fffdf7;color:#2a1d12;border-radius:26px;box-shadow:0 0 0 4px #8a5a3c,0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(560px,100%);max-height:100%;overflow:auto}
+.mrhw h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:#8a5a3c}
+.mrhw ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mrhw li{display:flex;flex-direction:column;background:#fff3df;border-radius:16px;padding:7px 7px 9px;box-shadow:inset 0 0 0 2px #ecd3b0}
+.mrhw li svg{display:block;width:100%;height:auto;aspect-ratio:200/110;border-radius:11px}
+.mrhw li b{margin:8px 4px 3px;font-size:16px;font-weight:900;line-height:1.3;color:#6a3d1c}
+.mrhw li span{margin:0 4px;font-size:13px;font-weight:700;line-height:1.45;color:#4a3a2c}
+.mrhw label{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 12px;font-size:15px;font-weight:800;cursor:pointer}.mrhw label input{width:20px;height:20px;accent-color:#8a5a3c}
+.mrhw button{display:block;width:100%;padding:13px;border:0;border-radius:99px;background:#e0563a;color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #a83a22}
+@media (min-width:900px) and (min-height:700px) and (hover:hover){.mrhw-c{width:min(820px,84vw);padding:26px 30px 22px}.mrhw h2{font-size:30px}.mrhw ol{gap:14px}.mrhw li{padding:9px 9px 12px}.mrhw li b{font-size:20px;margin:10px 6px 4px}.mrhw li span{font-size:15.5px;margin:0 6px}.mrhw button{font-size:22px;padding:15px}}
+@media (max-width:420px){.mrhw-c{padding:16px 12px 14px}.mrhw h2{font-size:21px;margin-bottom:10px}.mrhw ol{gap:8px}.mrhw li{padding:5px 5px 7px;border-radius:13px}.mrhw li b{font-size:14.5px;margin:6px 3px 2px}.mrhw li span{font-size:12px;margin:0 3px}}
+@media (max-height:520px) and (min-width:600px){.mrhw-c{width:min(900px,100%);padding:14px 16px 12px}.mrhw h2{font-size:20px;margin-bottom:8px}.mrhw ol{grid-template-columns:repeat(4,1fr);gap:8px}.mrhw li b{font-size:13.5px;margin:6px 3px 2px}.mrhw li span{font-size:11px}.mrhw label{margin:8px 0}.mrhw button{padding:9px;font-size:17px}}
+.mrhw-sp{height:16px}`;
+  function howCard(lang, never, done) {
+    if (!document.getElementById('mrHowCss')) { const c = document.createElement('style'); c.id = 'mrHowCss'; c.textContent = HOWCSS; document.head.appendChild(c); }
+    const H = HOW[lang] || HOW.en, el = document.createElement('div'); el.className = 'mrhw'; el.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    el.innerHTML = `<div class="mrhw-c"><h2>${esc(tr('how', lang))}</h2><ol>${PICS.map((s, i) => `<li>${s}<b>${esc(H[i][0])}</b><span>${esc(H[i][1])}</span></li>`).join('')}</ol>${never ? `<label><input type="checkbox" id="mrNever">${esc(tr('never', lang))}</label>` : '<div class="mrhw-sp"></div>'}<button type="button" id="mrGo">${esc(tr(never ? 'ok' : 'close', lang))}</button></div>`;
+    ['pointerdown', 'pointerup', 'wheel', 'keydown'].forEach(k => el.addEventListener(k, e => e.stopPropagation()));
+    document.body.appendChild(el);
+    const off = () => { try { if (never && el.querySelector('#mrNever').checked) localStorage.setItem(HOWKEY, '1'); } catch (e) {} el.remove(); if (done) done(); };
+    el.querySelector('#mrGo').addEventListener('click', off);
+    if (!never) el.addEventListener('click', e => { if (e.target === el) off(); });
+    return el;
+  }
+
   // (test hook, Playwright) the running game
   let current = null;
 
   function start(ctx) {
     const T3 = ctx.Table3D, TH = window.THREE, E = window.MoleEngine, lang = ctx.lang, MD = T3.MODELS.molereversi;
-    const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = 1, AIC = 2;
+    // online (2026-12-16 ユーザー「Aの形を取れるのであればぜひ実装してほしい」, atlas/online3d.js rt): M = the game. No turns: both
+    // screens run the same game (the seed from the game's id, the database's clock from the record's created + LEAD) and only the
+    // whacks go over the wire (board/molereversi/sync.js — a whack lands DELAY frames after the click; a late one rolls back)
+    const M = ctx.mode === 'online' && ctx.online && ctx.online.rt ? ctx.online : null, online = !!M, Sync = window.MoleSync;
+    if (online && T3.live) T3.live(true);   // (keeps playing while the window is behind)
+    const level = Math.max(1, Math.min(20, ctx.level || 1)), HUM = online ? M.me + 1 : 1, AIC = 3 - HUM;   // (online: AIC = the other person)
     const rated = ctx.mode === 'rated';
+    const OPK = { chance: 'chanceOl', goldAi: 'goldOp', aino: 'opNo' }, ot = k => tr(online && OPK[k] ? OPK[k] : k, lang);
     // ctx.tour (the rules course, atlas/rules/molereversi.js): no spawner, no AI, no countdown — the course puts the moles
     // itself (api.tour) and hears every whack (tour.onHit(colour, sq, result))
     const TOUR = ctx.tour || null;
@@ -162,15 +230,17 @@
     // 畑 scarecrows (engine crows); 速さ = the waves' pace (engine SPEEDS), 盤の大きさ 8×8 or 6×6 (engine size). レート戦 and the
     // rules course: always the lawn, 8×8, the usual pace. A saved game keeps all of them (the snap's look, rule and board)
     const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
-    const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR;
+    const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR || online;
+    // online: レート戦 always the lawn, 8×8, the usual pace; a room's game as its maker set it (M.opts: b · z · s, online.room below)
+    const RO = online && M.opts ? M.opts : null;
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // (2026-12-16 ユーザー「種目で盤一覧＋大きさ、相手、速さ、をゲームカードに入れましょう」) the card's 種目 is the board (ctx.size 1…6 =
     // LOOKS), its 大きさ and 速さ come as ctx.copts; a game opened from the card goes straight to the 3-2-1 (no picker)
     const CO = ctx.copts || null, cardLook = !fixed && !RS && CO && +ctx.size >= 1 && +ctx.size <= LOOKS.length ? LOOKS[+ctx.size - 1] : null;
-    let look = fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
+    let look = RO && LOOKS.includes(RO.b) ? RO.b : fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
     if (cardLook) try { if (T3.setBoard && T3.BOARDS.molereversi.get() !== look) T3.setBoard('molereversi', look); } catch (e) {}
-    let speed = fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
-    let size = fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
+    let speed = RO && E.SPEEDS[RO.s] ? RO.s : fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
+    let size = RO ? (RO.z === '6' ? 6 : 8) : fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
     // (2026-12-16 ユーザー「全部で6種になるようにしましょう」) 雪の庭 snowmen that melt (engine snow / MELT), 夏の海辺 a big wave every
     // third wave (engine BIG), 宝島 chest squares worth 3 discs (engine chests / CHEST)
     const ruleOf = () => Object.assign({}, E.SPEEDS[speed] || {}, look === 'fair' ? { GOLD: .3 } : look === 'beach' ? { BIG: 3 } : {});
@@ -179,6 +249,7 @@
     const snowOf = G => G.melt ? [].concat(...G.melt.map(x => x.sqs)).filter(s => G.board[s] === 3) : [];
     const blockOf = G => { const on = MD.lay(G.size).on, sn = new Set(snowOf(G)), a = []; for (let s = 0; s < 64; s++) if (G.board[s] === 3 && on(s) && !sn.has(s)) a.push(s); return a; };
     const modelOpt = G => ({ look, n: G.size, block: blockOf(G), snow: snowOf(G), chests: G.chest || [] });
+    const KDESC = { lawn: 'kLawn', fair: 'kFair', farm: 'kFarm', snow: 'kSnow', beach: 'kBeach', isle: 'kIsle' };   // (the long ones: the picker and the card — 2026-12-16 ユーザー「カーリングリバーシと同じくらいの説明」)
     const DESC = { lawn: 'dLawn', fair: 'dFair', farm: 'dFarm', snow: 'dSnow', beach: 'dBeach', isle: 'dIsle' };
     const port = () => innerHeight > innerWidth * 1.1;   // (baseFit reads SZ: the 6×6 board is framed closer)
     const baseFit = () => port() ? { w: SZ + 1.5, d: SZ + 1.9, y: FY, pitch: 1.3 } : { w: SZ + 2.6, d: SZ + 2.4, y: FY, pitch: 1.12 };
@@ -189,10 +260,13 @@
 
     // the game (a saved one goes on from its board and hits)
     const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
-    let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size }, TOUR ? {} : twist()));
+    const gh = x => { let h = 2166136261; for (const ch of String(x)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+    let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size, seed: online ? gh('mole:' + M.gid) || 1 : 0 }, TOUR ? {} : twist()));
+    const S = online ? Sync.create(E, G) : null, G0 = online ? E.clone(G) : null;   // (G0: the start, for the final count from the record)
+    if (online) G = S.G;
     if (RS) size = G.size;
     if (TOUR) G.nextSpawn = 1e12;
-    let AI = TOUR ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
+    let AI = TOUR || online ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
     // the board: the model's own parts are swapped in place when the board, its size or its scarecrows change (the discs, the
     // moles and the hammers stay on the group)
     const board = MD(true, modelOpt(G)); T3.show('molereversi', board);
@@ -217,23 +291,11 @@
 .hud .mrm{width:228px;height:34px;justify-content:center}.hud .mrm>span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}.hud .mrm .bar:empty,.hud .mrm .bar.no{visibility:hidden}
 .hud .hs b{display:inline-block;min-width:1.3em;text-align:center}
 @media (max-width:560px){.hud .mrm{width:44px}.hud .mrm>span:first-child{display:none}.hud .mrm .bar{width:40px}}   /* phones: the bar only (the message is in the toast) */
+.mrtoast.mraway{top:calc(128px + var(--sat,env(safe-area-inset-top)));box-shadow:0 0 0 2.5px #d1451f,0 8px 20px rgba(0,0,0,.3);white-space:normal;text-align:center;max-width:min(94vw,520px)}
 .mrtoast{position:fixed;left:50%;top:calc(78px + var(--sat,env(safe-area-inset-top)));transform:translateX(-50%);z-index:90;padding:9px 20px;border-radius:99px;background:#fff;color:#1d2133;font-weight:900;font-size:16px;box-shadow:0 0 0 2.5px #8a5a3c,0 8px 20px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}
 .mrbig{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:90;font-weight:900;font-size:min(16vw,96px);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 24px rgba(255,255,255,.6);pointer-events:none;animation:mrPop .6s cubic-bezier(.2,1.6,.4,1);-webkit-user-select:none;user-select:none;white-space:nowrap}
 .mrbig.g{color:#ffd23a;-webkit-text-stroke:2px #8a5a3c}@keyframes mrPop{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
 .mrfx{position:fixed;z-index:80;pointer-events:none;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 10px rgba(0,0,0,.35);transform:translate(-50%,-50%);animation:mrUp .8s ease-out forwards;white-space:nowrap;-webkit-user-select:none;user-select:none}@keyframes mrUp{to{transform:translate(-50%,-160%);opacity:0}}
-.mrhw{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(10,12,22,.55);padding:16px;-webkit-user-select:none;user-select:none}
-.mrhw-c{background:#fffdf7;color:#2a1d12;border-radius:26px;box-shadow:0 0 0 4px #8a5a3c,0 18px 50px rgba(0,0,0,.45);padding:22px 22px 18px;width:min(560px,100%);max-height:100%;overflow:auto}
-.mrhw h2{margin:0 0 14px;font-size:24px;font-weight:900;text-align:center;color:#8a5a3c}
-.mrhw ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mrhw li{display:flex;flex-direction:column;background:#fff3df;border-radius:16px;padding:7px 7px 9px;box-shadow:inset 0 0 0 2px #ecd3b0}
-.mrhw li svg{display:block;width:100%;height:auto;aspect-ratio:200/110;border-radius:11px}
-.mrhw li b{margin:8px 4px 3px;font-size:16px;font-weight:900;line-height:1.3;color:#6a3d1c}
-.mrhw li span{margin:0 4px;font-size:13px;font-weight:700;line-height:1.45;color:#4a3a2c}
-.mrhw label{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 12px;font-size:15px;font-weight:800;cursor:pointer}.mrhw label input{width:20px;height:20px;accent-color:#8a5a3c}
-.mrhw button{display:block;width:100%;padding:13px;border:0;border-radius:99px;background:#e0563a;color:#fff;font:inherit;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #a83a22}
-@media (min-width:900px) and (min-height:700px) and (hover:hover){.mrhw-c{width:min(820px,84vw);padding:26px 30px 22px}.mrhw h2{font-size:30px}.mrhw ol{gap:14px}.mrhw li{padding:9px 9px 12px}.mrhw li b{font-size:20px;margin:10px 6px 4px}.mrhw li span{font-size:15.5px;margin:0 6px}.mrhw button{font-size:22px;padding:15px}}
-@media (max-width:420px){.mrhw-c{padding:16px 12px 14px}.mrhw h2{font-size:21px;margin-bottom:10px}.mrhw ol{gap:8px}.mrhw li{padding:5px 5px 7px;border-radius:13px}.mrhw li b{font-size:14.5px;margin:6px 3px 2px}.mrhw li span{font-size:12px;margin:0 3px}}
-@media (max-height:520px) and (min-width:600px){.mrhw-c{width:min(900px,100%);padding:14px 16px 12px}.mrhw h2{font-size:20px;margin-bottom:8px}.mrhw ol{grid-template-columns:repeat(4,1fr);gap:8px}.mrhw li b{font-size:13.5px;margin:6px 3px 2px}.mrhw li span{font-size:11px}.mrhw label{margin:8px 0}.mrhw button{padding:9px;font-size:17px}}
 .mrlkv{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 0 7px rgba(47,134,200,.9),inset 0 0 110px 36px rgba(47,134,200,.6);background:rgba(30,90,150,.1)}
 .mrlkv.on{opacity:1;animation:mrLkPulse 1.1s ease-in-out infinite}@keyframes mrLkPulse{50%{box-shadow:inset 0 0 0 7px rgba(47,134,200,.65),inset 0 0 150px 50px rgba(47,134,200,.42)}}
 .mrlkp{position:fixed;left:50%;top:42%;z-index:91;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);animation:mrLkIn .9s cubic-bezier(.2,1.5,.4,1) forwards;-webkit-user-select:none;user-select:none}
@@ -270,6 +332,7 @@
 
     /* ---------- HUD ---------- */
     const names = [null, tr('you', lang), tr('ai', lang)];
+    if (online) { names[HUM] = tr('you', lang); names[AIC] = M.names[1 - M.me] || '?'; }
     let hudKey = '', barEl = null;
     function hud() {
       if (stopped || !ctx.hud) return;
@@ -278,7 +341,7 @@
       if (phase !== 'play') msg = '';
       else if (G.t < G.stun[HUM]) { cls = 'st'; msg = tr('stun', lang); bar = (G.stun[HUM] - G.t) / G.R.STUN; }
       else if (E.locked(G, HUM)) { cls = 'lk'; msg = tr('wait', lang); bar = E.lockFrac(G, HUM); }
-      else if (E.locked(G, AIC)) { cls = 'ch'; msg = tr('chance', lang); }
+      else if (E.locked(G, AIC)) { cls = 'ch'; msg = ot('chance'); }
       else if (!E.legal(G.board, HUM).length && E.legal(G.board, AIC).length) { cls = 'lk'; msg = tr('nomove', lang); }
       else msg = tr('free', lang);
       if (G.R.WAVE && phase === 'play' && G.wave > 0) bar = E.waveFrac(G);   // (waves: the bar is the time to the next wave, always)
@@ -325,7 +388,7 @@
     }
     const anims = [];   // running tweens: { t0, dur, f(k), done }
     function anim(dur, f, done, delay) { anims.push({ t0: performance.now() + (delay || 0), dur, f, done }); }
-    function dropDisc(sq, color, delay) { const d = makeDisc(sq, color); d.outer.position.y = FY + DH + 2; d.outer.visible = false; anim(220, k => { d.outer.visible = true; d.outer.position.y = FY + DH + (1 - k) * (1 - k) * 1.6; }, () => { if (!stopped) SND.put(); }, delay); }
+    function dropDisc(sq, color, delay, quiet) { const d = makeDisc(sq, color); d.outer.position.y = FY + DH + 2; d.outer.visible = false; anim(220, k => { d.outer.visible = true; d.outer.position.y = FY + DH + (1 - k) * (1 - k) * 1.6; }, () => { if (!stopped && !quiet) SND.put(); }, delay); }
     function flipDisc(sq, color, delay, i) {
       const d = discs[sq]; if (!d) return; d.color = color;
       const to = color === 1 ? Math.PI : 0; let from = null;
@@ -380,7 +443,7 @@
 
     /* ---------- hammers: a swing onto the mole's head (yours from the near side, the AI's from the far side) ---------- */
     const swings = [];
-    function swing(sq, ai, onHit) {
+    function swing0(sq, ai, onHit) {
       const h = MD.hammer(ai ? 'blue' : 'red'), L = h.userData.L, [x, z] = pos(sq), hy = FY + .62;
       // the grip sits back toward its player (and a little to the side, as a right hand would)
       const side = ai ? -1 : 1;
@@ -416,15 +479,18 @@
       hudKey = '';
       if (TOUR && TOUR.onAuto) TOUR.onAuto(c, sq, x);
     }
-    function applyHit(c, sq) {
-      const r = E.hit(G, c, sq);
+    function applyHit(c, sq) { const r = E.hit(G, c, sq); hitFx(c, sq, r); return r; }
+    // what a whack looks and sounds like (the engine has decided it). pre: my own hammer is already swinging (online: it starts on
+    // the click, the whack lands DELAY frames later)
+    function hitFx(c, sq, r, pre) {
+      const swing = pre ? (s, ai, f) => { if (f) f(); } : swing0;
       if (r.r === 'put') {
         const fl = r.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
         swing(sq, c === AIC, () => { SND.piko(c === AIC); });
         dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i)); chestFx([sq].concat(r.flips), 420);
         if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
         if (!G.R.WAVE && c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
-        if (r.gold) { later(() => SND.gold(), 150); toast(tr(c === HUM ? 'gold' : 'goldAi', lang), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
+        if (r.gold) { later(() => SND.gold(), 150); toast(c === HUM ? tr('gold', lang) : ot('goldAi'), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
       } else if (r.r === 'stun') {
         swing(sq, c === AIC, () => { SND.piko(c === AIC); if (!G.R.WAVE) later(() => SND.dizzy(), 60); else SND.duck(); });
         if (c === HUM) { toast(tr('wrong', lang)); fxAt(sq, '💫'); }
@@ -433,7 +499,6 @@
       else if (r.r === 'miss' && c === HUM) { swing(sq, false, () => SND.whiff()); }
       hudKey = ''; hud();
       if (TOUR && TOUR.onHit) TOUR.onHit(c, sq, r);
-      return r;
     }
 
     /* ---------- input: the nearest mole to the pointer (on screen), or the hole under it ---------- */
@@ -445,35 +510,44 @@
       const a0 = pr(0, 0, FY), a1 = pr(CW, 0, FY), rad = Math.max(24, Math.hypot(a1.x - a0.x, a1.y - a0.y) * .62);
       let best = null, bd = 1e9;
       for (const m of G.moles) { if (m.gone || !E.hittable(G, m)) continue; const [x, z] = pos(m.sq); for (const hy of [.3, .55]) { const p = pr(x, z, FY + hy), d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = m; } } }
-      if (best && bd <= rad) { applyHit(HUM, best.sq); return; }
+      if (best && bd <= rad) { whack(best.sq); return; }
       const p = T3.pick(e, FY); if (!p) return;
       const n = U.n, off = (8 - n) / 2, c = Math.floor((p.x + SZ / 2) / CW), r = Math.floor((p.z + SZ / 2) / CW);
       if (c < 0 || c >= n || r < 0 || r >= n) return;
       const sq = (r + off) * 8 + c + off; if (G.board[sq]) return;
-      applyHit(HUM, sq);
+      whack(sq);
     }
+    const whack = sq => { if (online) olWhack(sq); else applyHit(HUM, sq); };
     ctx.el.addEventListener('pointerdown', onDown);
 
     /* ---------- the loop ---------- */
     let noMoveSaid = 0, aiNoSaid = 0;
+    // the clock's events: moles up and down, the waves, the moles that put their discs themselves
+    function stepFx(ev) {
+      if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
+      if (ctx.onTurn && !TOUR && !online && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
+      for (const x of ev) {
+        if (x.e === 'auto') autoFx(x);
+        else if (x.e === 'melt') { if (U.melt) U.melt(x.sqs); SND.melt(); toast(tr('melt', lang), 2200); hudKey = ''; }   // (雪の庭: a pair of snowmen melts — the squares open)
+        else if (x.e === 'wave' && x.big) { if (U.surge) U.surge(); SND.surge(); toast(tr('bigWave', lang), 2200); }   // (夏の海辺)
+      }
+    }
+    // a side with nothing to play
+    function passSay() {
+      if (TOUR) return;
+      const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
+      if (!am && hm && aiNoSaid !== G.n) { aiNoSaid = G.n; toast(ot('aino')); }
+      if (!hm && am && noMoveSaid !== G.n) { noMoveSaid = G.n; toast(tr('nomove', lang)); }
+    }
     function frame(now) {
       if (stopped) return;
       raf = requestAnimationFrame(frame);
       const dt = Math.min(.05, Math.max(0, (now - (last || now)) / 1000)); last = now;
-      if (phase === 'play' && !over) {
-        const ev = E.step(G, dt);
-        if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
-        if (ctx.onTurn && !TOUR && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
-        for (const x of ev) {
-          if (x.e === 'auto') autoFx(x);
-          else if (x.e === 'melt') { if (U.melt) U.melt(x.sqs); SND.melt(); toast(tr('melt', lang), 2200); hudKey = ''; }   // (雪の庭: a pair of snowmen melts — the squares open)
-          else if (x.e === 'wave' && x.big) { if (U.surge) U.surge(); SND.surge(); toast(tr('bigWave', lang), 2200); }   // (夏の海辺)
-        }
+      if (online) olFrame();
+      else if (phase === 'play' && !over) {
+        stepFx(E.step(G, dt));
         const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
-        // a side with nothing to play
-        const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
-        if (!TOUR && !am && hm && aiNoSaid !== G.n) { aiNoSaid = G.n; toast(tr('aino', lang)); }
-        if (!TOUR && !hm && am && noMoveSaid !== G.n) { noMoveSaid = G.n; toast(tr('nomove', lang)); }
+        passSay();
         if (G.over) finishGame();
         if (ctx.hud) hud();
       }
@@ -484,6 +558,119 @@
       kick(120);
     }
 
+
+    /* ---------- online (atlas/online3d.js rt · board/molereversi/sync.js) ---------- */
+    // The game's frame 0 is LEAD ms after the record was made (both screens load the table meanwhile); frame n is n / 60 s later
+    // on the database's clock. Each frame both screens play the same whacks: mine as I click them (they land DELAY frames on), the
+    // opponent's as the record brings them (normally before their frame; a late one rolls the game back and plays it again quietly)
+    const LEAD = 6000, T0 = online ? M.t0 + LEAD : 0, OT = k => window.Online3D ? Online3D.tr(lang, k) : k;
+    let mine = '', endShown = false, overSent = false, olEnded = false;
+    const preSw = new Set();
+    const nowS = () => M.net.now();
+    // play the game on to frame f with its looks and sounds (or quietly: a catch-up, a replay after a late whack)
+    function olStep(f, quiet) {
+      if (f <= S.F) return;
+      Sync.stepTo(S, f, quiet ? null : (k, a, b, c) => {
+        G = S.G;
+        if (k === 'hit') { const key = S.F + ':' + b, pre = a === HUM && preSw.has(key); if (pre) preSw.delete(key); hitFx(a, b, c, pre); }
+        else stepFx(a);
+      });
+      G = S.G;
+    }
+    // the table to the game as it stands, after a quiet stretch: discs that differ flip (or drop / go), moles that came back up again
+    function olResync(hard) {
+      if (hard) { rebuild(); vis.forEach(v => freeMole(v.g)); vis.clear(); }
+      else for (let sq = 0; sq < 64; sq++) {
+        const want = G.board[sq] === 1 || G.board[sq] === 2 ? G.board[sq] : 0, d = discs[sq];
+        if (!want && d) { board.remove(d.outer); delete discs[sq]; }
+        else if (want && !d) dropDisc(sq, want, 0, true);
+        else if (want && d.color !== want) flipDisc(sq, want, 0, 0);
+      }
+      vis.forEach((v, id) => { const m = G.moles.find(x => x.id === id); if (!m || (v.gone && !m.gone)) { freeMole(v.g); vis.delete(id); } });
+      hudKey = ''; hud(); kick(300);
+    }
+    function olFrame() {
+      const now = nowS();
+      if (phase === 'count' && now >= T0) { phase = 'play'; hudKey = ''; }
+      if (phase !== 'play' && phase !== 'end') return;
+      const target = Math.floor((now - T0) * Sync.FPS / 1000);
+      if (target - S.F > 90) { olStep(target, true); olResync(true); }   // (behind by more than 1.5 s — a late start, the window was away)
+      else olStep(target, false);
+      if (!olEnded) passSay();
+      // the game is over on the board: そこまで, then the record's end once the last whacks have surely come in
+      if (S.endF >= 0 && !endShown) { endShown = true; phase = 'end'; SND.bgmStop(1.2); later(() => big(tr('end', lang), 'g', 1000), 300); }
+      else if (S.endF < 0 && endShown) { endShown = false; phase = 'play'; }   // (a late whack took the end back)
+      if (S.endF >= 0 && !overSent && now >= T0 + S.endF * 1000 / Sync.FPS + 2500) { overSent = true; M.over(E.result(G).win).catch(() => { overSent = false; }); }
+      awayTick();
+      if (ctx.hud) hud();
+    }
+    // a click: the whack goes into the game DELAY frames on and into the record now; my hammer starts at once
+    function olWhack(sq) {
+      if (phase !== 'play' || G.over || olEnded) return;
+      const t = S.tk[HUM]; if (t.length && t[t.length - 1].f >= S.F) return;   // (one whack in the air at a time)
+      if (G.t < G.stun[HUM] || G.t < G.swing[HUM]) return;
+      if (E.noMove(G, HUM)) { SND.lock(); toast(tr('nomove', lang)); return; }
+      const m = E.moleAt(G, sq);
+      if (m && E.hittable(G, m) && E.locked(G, HUM)) { SND.lock(); lockPop('nudge'); return; }
+      if (mine.length + Sync.TOK > 12000) return;
+      const f = Sync.push(S, HUM, S.F + Sync.DELAY, sq); G = S.G;
+      mine += Sync.enc(f, sq); M.put(mine).catch(e => console.warn(e));
+      preSw.add(f + ':' + sq); swing0(sq, false, null);
+    }
+    // the record changed: the opponent's whacks (all of them: the rules let the string only grow), or the end
+    function olRecord() {
+      if (stopped || olEnded || !M.g) return;
+      const list = Sync.dec(M.toks(1 - M.me));
+      if (!list) { M.dispute(); return; }
+      const F0 = S.F, r = Sync.setTokens(S, AIC, list);
+      if (r.bad) { M.dispute(); return; }
+      if (r.late && r.late.length) { G = S.G; olStep(F0, true); olResync(false); }
+      if (M.g.status !== 'play') finishOnline();
+    }
+    // the opponent gone (presence): 3 s grace, then the ping (the record's t = now: the rules count ABANDON_MS from it), a notice
+    // with the seconds left, the claim. The game goes on meanwhile (their moles put their discs themselves: engine AUTO)
+    let oppIn = true, awayAt = 0, pingAt = 0, claimAt = 0, awayEl = null;
+    const offPres = online ? M.oppHere(h => { oppIn = h; if (h) { awayAt = pingAt = 0; awayShow(-1); } else if (!awayAt) awayAt = Date.now(); }) : null;
+    function awayShow(sec) {
+      if (sec < 0) { if (awayEl) { awayEl.remove(); awayEl = null; } return; }
+      if (!awayEl) { awayEl = document.createElement('div'); awayEl.className = 'mrtoast mraway'; document.body.appendChild(awayEl); }
+      const txt = tr('olAway', lang).replace('{s}', sec); if (awayEl.textContent !== txt) awayEl.textContent = txt;
+    }
+    function awayTick() {
+      if (oppIn || !awayAt || olEnded || !M.g || M.g.status !== 'play') return;
+      if (!pingAt) { if (Date.now() - awayAt < 3000) return; pingAt = nowS(); M.ping().catch(() => { pingAt = 0; }); }
+      const g = M.g, from = g.lm === M.net.uid && typeof g.t === 'number' ? g.t : pingAt, left = M.net.ABANDON_MS - (nowS() - from);
+      awayShow(Math.max(0, Math.ceil(left / 1000)));
+      if (left <= 0 && Date.now() - claimAt > 2500) { claimAt = Date.now(); M.abandon().catch(() => {}); }
+    }
+    // the record's end (over on the board · resign · abandon · a dispute): the count is played again from the record's own whacks —
+    // both screens then count the same game, whatever reached either of them late
+    function finishOnline() {
+      const R = M.result(); if (olEnded || !R) return;
+      olEnded = true; over = true; ended = true; phase = 'end'; awayShow(-1); if (T3.live) T3.live(false);
+      const why = R.why, reason = why === 'resign' ? (R.mine ? 'youResigned' : 'oppResigned') : why === 'abandon' ? (R.mine ? 'youAbandon' : 'oppAbandon') : why === 'bad' ? 'illegal' : '';
+      let own;
+      if (why === 'board') {
+        const lb = Sync.dec(M.toks(0)), lw = Sync.dec(M.toks(1)), F = Sync.create(E, G0);
+        if (lb && lw) { Sync.setTokens(F, 1, lb); Sync.setTokens(F, 2, lw); for (let n = 0; !F.G.over && n < 1200; n++) Sync.stepTo(F, F.F + 30, null); }
+        if (F.G.over) { G = F.G; olResync(false); const w = E.result(G).win; own = w === 0 ? .5 : w === HUM ? 1 : 0; } else own = null;
+      }
+      const rt = M.finish(own), r = E.result(G), me = HUM === 1 ? r.b : r.w, op = HUM === 1 ? r.w : r.b;
+      SND.bgmStop(.6); hudKey = ''; hud();
+      if (why === 'board' && !endShown) big(tr('end', lang), 'g', 1000);
+      later(() => { (R.s === 1 ? SND.win : SND.lose)(); ctx.onEnd({ online: true, win: R.s === 1, draw: R.s === .5, level: 0, score: me + ' - ' + op, why: reason ? OT(reason) : '', rt, rated: M.rated, opp: M.names[1 - M.me], side: M.me }); }, why === 'board' ? 1300 : 400);
+    }
+    // the start: the 3-2-1 on the database's clock (whatever of it is left), then the game
+    function olGo() {
+      phase = 'count'; hud();
+      toast(tr(HUM === 1 ? 'olB' : 'olW', lang) + (lang === 'ja' ? '・' : ' · ') + 'vs ' + (M.names[1 - M.me] || '?'), 2600);
+      const left = T0 - nowS();
+      [3, 2, 1].forEach((n, i) => { const at = left - (3 - i) * 650; if (at > 0) later(() => { big(String(n)); SND.beep(false); }, at); });
+      later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); }, Math.max(0, left));
+      if (look !== 'lawn') later(() => toast(tr(DESC[look], lang), 3200), Math.max(0, left) + 700);
+      M.on(olRecord); olRecord();
+    }
+
     /* ---------- the start: how-to (first time), 3-2-1 ---------- */
     function countdown() {
       phase = 'count'; hud();
@@ -491,33 +678,8 @@
       later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
       if (look !== 'lawn') later(() => toast(tr(DESC[look], lang), 3200), 3 * 650 + 700);   // (the board's twist, once more as it starts)
     }
-    // the pictures (viewBox 200 × 110 on a strip of lawn): a mole in its hole, the squeaky hammer, discs on squares
-    const helmIn = k => `<circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/>`;
-    const moleP = (x, y, k, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="16" rx="23" ry="7" fill="#2b1a10"/><ellipse cx="0" cy="14.5" rx="23" ry="6" fill="none" stroke="#3f8a35" stroke-width="2"/><g transform="translate(-30 -38)">${helmIn(k)}</g><ellipse cx="-12" cy="16" rx="5" ry="3" fill="#c98b6a"/><ellipse cx="12" cy="16" rx="5" ry="3" fill="#c98b6a"/></g>`;
-    const hamP = (x, y, a, blue, s) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s || 1})"><rect x="-2.6" y="-40" width="5.2" height="40" rx="2.6" fill="#ffd23a" stroke="#b8901a" stroke-width=".8"/><rect x="-15" y="-52" width="30" height="16" rx="5" fill="${blue ? '#3c7ff0' : '#f0483c'}"/><path d="M-9 -52v16M-3 -52v16M3 -52v16M9 -52v16" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/><rect x="-19" y="-51" width="5" height="14" rx="2" fill="#fff6e0"/><rect x="14" y="-51" width="5" height="14" rx="2" fill="#fff6e0"/></g>`;
-    const bang = (x, y) => `<path transform="translate(${x} ${y})" d="M0-9l2.6 5.4 5.8-2.4-2.6 5.6 5.6 2.8-6 1.6 1.4 6-5-3.4-3.6 5-.6-6.2-6 .2 4.4-4.2-4.4-4.2 6 .2z" fill="#ffd34a" stroke="#e39a14" stroke-width="1"/>`;
-    const discP = (x, y, c, r) => `<ellipse cx="${x}" cy="${y + 2.5}" rx="${r || 10}" ry="${(r || 10) * .55}" fill="rgba(0,0,0,.25)"/><circle cx="${x}" cy="${y}" r="${r || 10}" fill="${c ? '#f4f1e8' : '#1c1d22'}" stroke="${c ? '#9a9a90' : '#000'}" stroke-width="1"/>`;
-    const arrowP = (x, y) => `<path transform="translate(${x} ${y})" d="M0-5h9v-6l12 11-12 11v-6H0z" fill="#fff" stroke="#2f6b2a" stroke-width="1.4" stroke-linejoin="round"/>`;
-    const lawn = inner => `<svg viewBox="0 0 200 110" aria-hidden="true"><rect width="200" height="110" rx="12" fill="#5fb04d"/><path d="M0 74h200M0 37h200M50 0v110M100 0v110M150 0v110" stroke="#4c9a3d" stroke-width="1.6"/>${inner}</svg>`;
-    const cells = '<rect x="122" y="44" width="72" height="28" rx="4" fill="#4fa23f" stroke="#1f5a1c" stroke-width="1.4"/><path d="M146 44v28M170 44v28" stroke="#1f5a1c" stroke-width="1.4"/>';
-    const PICS = [
-      // 1: whack your own (black) mole → your disc goes in and the flanked one turns
-      lawn(moleP(42, 60, 1, 1.05) + hamP(80, 66, -52) + bang(38, 22) + arrowP(92, 58) + cells + `<circle cx="134" cy="58" r="12.5" fill="none" stroke="#ffd34a" stroke-width="2.6"/>` + discP(134, 58, 0) + `<clipPath id="mrhc"><rect x="148" y="40" width="10" height="30"/></clipPath>` + discP(158, 58, 1) + `<circle cx="158" cy="58" r="10" fill="#1c1d22" clip-path="url(#mrhc)"/>` + discP(182, 58, 0) + `<path d="M150 38q8-10 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M162 33l4.6 5.4-6.6.6z" fill="#fff"/>`),
-      // 2: whack theirs (white) → it vanishes, but your whack of the wave is spent (−1)
-      lawn(moleP(42, 60, 2, 1.05) + hamP(80, 66, -52) + bang(38, 22) + arrowP(92, 58) + `<ellipse cx="148" cy="76" rx="24" ry="7" fill="#2b1a10"/><g fill="#fff" opacity=".92"><circle cx="138" cy="60" r="9"/><circle cx="150" cy="54" r="11"/><circle cx="161" cy="62" r="8"/><circle cx="147" cy="66" r="8"/></g>` + `<rect x="148" y="10" width="46" height="22" rx="11" fill="#e0563a"/>` + hamP(162, 30, 35, false, .34) + `<text x="181" y="26.5" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="system-ui,sans-serif">−1</text>`),
-      // 3: the split helmet: both hammers race for it
-      lawn(moleP(100, 64, 3, 1.15) + hamP(52, 72, 52) + hamP(148, 72, -52, true) + `<path d="M64 24l-10-5M62 34l-12 0M150 24l10-5M152 34l12 0" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M100 4l3 7h-6z" fill="#ffd34a"/><text x="100" y="22" text-anchor="middle" font-size="16" font-weight="900" fill="#ffd34a" stroke="#8a5a10" stroke-width=".8" font-family="system-ui,sans-serif">!</text>`),
-      // 4: a wave of moles, one whack per wave
-      lawn(`<path d="M6 94q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/>` + [[30, 1], [76, 2], [122, 3], [168, 1]].map(([x, k]) => moleP(x, 70, k, .78)).join('') + hamP(64, 40, 64, false, .5) + `<rect x="80" y="8" width="40" height="22" rx="11" fill="#fff" stroke="#e0563a" stroke-width="2"/><text x="100" y="24.5" text-anchor="middle" font-size="15" font-weight="900" fill="#e0563a" font-family="system-ui,sans-serif">×1</text>`)
-    ];
     let howEl = null;
-    function showHow() {
-      const H = HOW[lang] || HOW.en;
-      howEl = document.createElement('div'); howEl.className = 'mrhw'; howEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-      howEl.innerHTML = `<div class="mrhw-c"><h2>${esc(tr('how', lang))}</h2><ol>${PICS.map((s, i) => `<li>${s}<b>${esc(H[i][0])}</b><span>${esc(H[i][1])}</span></li>`).join('')}</ol><label><input type="checkbox" id="mrNever">${esc(tr('never', lang))}</label><button type="button" id="mrGo">${esc(tr('ok', lang))}</button></div>`;
-      document.body.appendChild(howEl);
-      howEl.querySelector('#mrGo').addEventListener('click', () => { try { if (howEl.querySelector('#mrNever').checked) localStorage.setItem(HOWKEY, '1'); } catch (e) {} howEl.remove(); howEl = null; pick(); });
-    }
+    function showHow() { howEl = howCard(lang, true, () => { howEl = null; pick(); }); }
     let howOff = false; try { howOff = localStorage.getItem(HOWKEY) === '1'; } catch (e) {}
     if (ctx.hud) hud();
     if (ctx.onTurn) ctx.onTurn(-1);
@@ -538,7 +700,7 @@
       const L = k => tr(k, lang);
       pk = window.AtlasBoardPick({ lang, list: LOOKS, cur: look, color: '#2f8a3c', sub: L('bpSub'),
         name: k => T3.boardName ? T3.boardName(k, lang, 'molereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('molereversi', k) : '',
-        pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=2', location.href).href, desc: k => L(DESC[k] || 'dLawn'),
+        pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=3', location.href).href, desc: k => L(KDESC[k] || 'kLawn'),
         opts: [{ id: 'speed', name: L('oSpeed'), choices: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: L(n), d: L(d) })), val: speed },
           { id: 'size', name: L('oSize'), choices: [{ v: '8', name: '8×8', d: L('d8') }, { v: '6', name: '6×6', d: L('d6') }], val: String(size) }],
         onOpt: (id, v) => { if (id === 'speed' && E.SPEEDS[v]) { speed = v; keep('atlas-molereversi-speed', v); newGame(); } else if (id === 'size') { size = v === '6' ? 6 : 8; keep('atlas-molereversi-size', String(size)); newGame(); } },
@@ -546,7 +708,7 @@
         onBack: () => { pk = null; const q = document.getElementById('bvQuit'); if (q) q.click(); } });
     }
     function setLook(k) { if (!LOOKS.includes(k) || stopped) return; if (k !== look) { look = k; try { if (T3.setBoard) T3.setBoard('molereversi', k); } catch (e) {} newGame(); } }
-    if (TOUR) {} else if (RS) later(countdown, 500); else if (howOff) later(pick, 350); else later(showHow, 350);
+    if (TOUR) {} else if (online) olGo(); else if (RS) later(countdown, 500); else if (howOff) later(pick, 350); else later(showHow, 350);
 
     /* ---------- the end ---------- */
     function finishGame() {
@@ -570,11 +732,12 @@
     const api = {
       human: 0, noBar: true, noUndo: true, noHint: true, noResign: true,
       canUndo: () => false, undo() {}, canHint: () => false, hint: () => Promise.resolve(false),
-      canResign: () => !over, resign() { finish('resign'); }, timeout() { finish('time'); },
+      canResign: () => !over, resign() { if (online) { M.resign(); return; } finish('resign'); }, timeout() { if (!online) finish('time'); },
       // 途中セーブ (atlas/app.js · shared/gamesave.js): the board, the hits, the clock — the game goes on after a fresh 3-2-1
-      canSave: () => !stopped && !over && !rated && G.n > 0,
-      snap: () => stopped || over || rated || !G.n ? null : Object.assign(E.snap(G), { ply: G.n, look }),
+      canSave: () => !stopped && !over && !rated && !online && G.n > 0,
+      snap: () => stopped || over || rated || online || !G.n ? null : Object.assign(E.snap(G), { ply: G.n, look }),
       stop() {
+        if (online) { if (!olEnded && M.g && M.g.status === 'play') M.resign(); M.stop(); if (offPres) offPres(); awayShow(-1); if (T3.live) T3.live(false); }   // (leaving a game in progress = resigning it)
         stopped = true; current = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
         SND.bgmStop(.3); removeEventListener('blur', bgmH); removeEventListener('focus', bgmH); document.removeEventListener('visibilitychange', bgmH);
         ctx.el.removeEventListener('pointerdown', onDown); removeEventListener('resize', onResize);
@@ -583,7 +746,7 @@
         document.querySelectorAll('.mrbig,.mrfx').forEach(el => el.remove());
         swings.forEach(s => board.remove(s.h)); vis.forEach(v => board.remove(v.g)); INST.forEach(im => { board.remove(im); im.dispose(); });
       },
-      _debug: { G: () => G, phase: () => phase, noAI: () => { AI = null; }, rebuild: () => rebuild(), look: () => look, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
+      _debug: { G: () => G, phase: () => phase, sync: () => S, online: () => online ? { me: M.me, F: S.F, endF: S.endF, mine: mine.length, rolled: S.rolled, status: M.g && M.g.status } : null, noAI: () => { AI = null; }, rebuild: () => rebuild(), look: () => look, hit: sq => applyHit(HUM, sq), at: (sq, h) => { const [x, z] = pos(sq); return T3.project(x, z, FY + (h || 0)); }, start: () => { if (howEl) { howEl.remove(); howEl = null; } if (phase === 'intro') countdown(); } },
     };
     /* the rules course's hold on the table */
     if (TOUR) api.tour = {
@@ -594,12 +757,13 @@
         G.nextSpawn = 1e12; if (o.wave) G.wave = o.wave;   // (wave > 0: a mole let go puts its disc itself — the course's 'let it go' page)
         if (o.lockAcc != null) G.lockAcc = o.lockAcc;
         over = false; ended = false; phase = 'play';
-        vis.forEach(v => freeMole(v.g)); vis.clear();
+        vis.forEach(v => freeMole(v.g)); vis.clear(); let nDrop = 0;
         for (let sq = 0; sq < 64; sq++) {
           const d = discs[sq], want = G.board[sq];
           if (d && (!want || d.color !== want)) { board.remove(d.outer); delete discs[sq]; }
-          if (want && !discs[sq]) { if (o.instant) makeDisc(sq, want); else dropDisc(sq, want, 60); }
+          if (want && !discs[sq]) { if (o.instant) makeDisc(sq, want); else { dropDisc(sq, want, 60, true); nDrop++; } }
         }
+        if (nDrop) later(() => SND.put(), 280);   // (2026-12-16 ユーザー「駒が置かれる時の音が一気に鳴るのでうるさい」: one sound for the whole position)
         if (o.ai) { AI = E.ai(o.ai, AIC, 7); } else AI = null;
         hudKey = ''; if (ctx.hud) hud(); kick(300);
       },
@@ -615,17 +779,26 @@
     return api;
   }
 
-  const CARD_LOOKS = ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], CARD_DESC = { lawn: 'dLawn', fair: 'dFair', farm: 'dFarm', snow: 'dSnow', beach: 'dBeach', isle: 'dIsle' };
+  const CARD_LOOKS = ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], CARD_DESC = { lawn: 'kLawn', fair: 'kFair', farm: 'kFarm', snow: 'kSnow', beach: 'kBeach', isle: 'kIsle' };
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.molereversi = {
     saveInfo: (d, lang) => { const x = d.snap && d.snap.board; if (!x) return ''; const b = x.filter(v => v === 1).length, w = x.filter(v => v === 2).length; return 'AI Lv.' + (d.level || 1) + ' · ' + b + ' − ' + w; },
-    levels: 20, sides: false, modes: ['ai'], table: true, aiOnly: true, tableModes: ['ai'], levelInfo, start, SND,
+    levels: 20, sides: false, modes: ['ai'], table: true, tableModes: ['ai'], levelInfo, start, SND,
+    // online (2026-12-16, atlas/online3d.js rt): レート戦 on the lawn, 8×8, the usual pace; a room's maker picks the board (or ランダム),
+    // the size and the pace (M.opts b · z · s)
+    online: { lens: l => [['std', window.Online3D ? Online3D.tr(l, 'rtTag') : 'Real time']],
+      room: (l, T3) => [{ id: 'b', label: window.Online3D ? Online3D.tr(l, 'board') : 'Board', rnd: true, def: 'lawn', items: CARD_LOOKS.map(k => ({ v: k, name: T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k, img: 'img/pick/molereversi-' + k + '.webp?v=3', desc: tr(CARD_DESC[k], l) })) },
+        { id: 'z', label: tr('oSize', l), def: '8', items: [{ v: '8', name: '8×8', tag: '' }, { v: '6', name: '6×6', desc: tr('d6', l) }] },
+        { id: 's', label: tr('oSpeed', l), def: 'normal', items: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: tr(n, l), desc: tr(d, l), tag: v === 'normal' ? '' : tr(n, l) })) }] },
     // the card (atlas/app.js): 種目 = the board (a sheet of pictures), 大きさ beside it, 速さ after 相手
     kindFirst: true, sizes: CARD_LOOKS.map((k, i) => i + 1), size0: 1, sizeName: (z, l) => { const k = CARD_LOOKS[z - 1] || 'lawn', T3 = window.Table3D; return T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k; },
     kindBoard: z => CARD_LOOKS[z - 1] || null,
-    kindArt: (sid, v) => sid === 'bvSize' ? `<img src="img/pick/molereversi-${CARD_LOOKS[+v - 1] || 'lawn'}.webp?v=2" alt="" class="kimg">` : '',
-    optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: tr(CARD_DESC[CARD_LOOKS[+v - 1]] || 'dLawn', l) } : sid === 'bvCo_speed' ? { sub: tr({ slow: 'dSlow', normal: 'dNorm', fast: 'dFast' }[v] || 'dNorm', l) } : sid === 'bvCo_bsz' ? { sub: tr(v === '6' ? 'd6' : 'd8', l) } : null,
-    cardOpts: [{ id: 'bsz', kind: true, label: l => tr('oSize', l), items: () => [['8', '8×8'], ['6', '6×6']], def: '8' },
+    kindArt: (sid, v) => sid === 'bvSize' ? `<img src="img/pick/molereversi-${CARD_LOOKS[+v - 1] || 'lawn'}.webp?v=3" alt="" class="kimg">` : '',
+    optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: tr(CARD_DESC[CARD_LOOKS[+v - 1]] || 'kLawn', l) } : sid === 'bvCo_speed' ? { sub: tr({ slow: 'dSlow', normal: 'dNorm', fast: 'dFast' }[v] || 'dNorm', l) } : sid === 'bvCo_bsz' ? { sub: tr(v === '6' ? 'd6' : 'd8', l) } : null,
+    // the how-to card again, from the 3D view (atlas/app.js: a chip beside the place chip)
+    howTo: { label: l => tr('how', l), open: l => { if (!document.querySelector('.mrhw')) howCard(l, false); } },
+    // (2026-12-16 ユーザー「ゲームカード内では種目だけで、盤の大きさは種目ボックスの下の方に出す」) 大きさ at the foot of the 種目 sheet
+    cardOpts: [{ id: 'bsz', kind: true, sheet: true, label: l => tr('oSize', l), items: () => [['8', '8×8'], ['6', '6×6']], def: '8' },
       { id: 'speed', label: l => tr('oSpeed', l), items: l => [['slow', tr('sSlow', l)], ['normal', tr('sNorm', l)], ['fast', tr('sFast', l)]], def: 'normal' }],
     _cur: () => current,
   };

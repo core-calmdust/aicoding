@@ -235,7 +235,7 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
@@ -261,7 +261,7 @@ class Panel {
     if (key === 'duty') {
       const L = this.layer();
       if (kind === 'fds') return [0, Math.max(1, ((L && L.fdsw) || [0]).length - 1)];
-      if (kind === 'n163') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
+      if (kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return [0, Math.max(1, ((L && L.nw) || [0]).length - 1)];
       const d = CS.KIND[kind] && CS.KIND[kind].duty; return d ? d.slice() : [0, 3];
     }
     let a = 0; if (m) for (const x of m.v) a = Math.max(a, Math.abs(x));
@@ -329,7 +329,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -347,7 +347,7 @@ class Panel {
       m.append(r); return m;
     }
     if (kind === 'fm') return this.fmModule(B, L);
-    if (kind === 'fds' || kind === 'n163') return this.waveModule(B, kind, L);
+    if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave') return this.waveModule(B, kind, L);
     if (kind === 'ay') {
       const m = this.mod(B, '5B', null, T('ayHelp')), r = h('div', 'krow'), mode = L.ay != null ? L.ay : 1;
       const bit = (b, v) => { L.ay = ((L.ay != null ? L.ay : 1) & ~b) | (v ? b : 0); if (b === 4 && v && !L.env) L.env = 8; };
@@ -419,15 +419,21 @@ class Panel {
   // FDS / N163: the wave as an LCD you draw on, the zone's waves as tabs, shapes to start from; the FDS modulator
   waveModule(B, kind, L) {
     const ed = f => this.app.editProj(f);
-    const fds = kind === 'fds', key = fds ? 'fdsw' : 'nw', top = fds ? 63 : 15;
-    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : CS.N163_WAVE).slice()];
+    // GB / PC Engine: always 32 steps (0-15 / 0-31)
+    const fds = kind === 'fds', pc = kind === 'pcewave', gb = kind === 'gbwave' || pc, key = fds ? 'fdsw' : 'nw', top = fds ? 63 : pc ? 31 : 15;
+    if (!L[key] || !L[key].length) L[key] = [(fds ? CS.FDS_WAVE : pc ? CS.PCE_WAVE : gb ? CS.GB_WAVE : CS.N163_WAVE).slice()];
     const W = L[key]; this.S.wave = Math.min(this.S.wave || 0, W.length - 1); const wi = this.S.wave;
     const tabs = h('div', 'wl');
     W.forEach((_, k) => { const b = h('button', 'wt' + (k === wi ? ' on' : ''), String(k)); b.onclick = () => { this.S.wave = k; this.renderEditor(); }; tabs.append(b); });
     const add = h('button', 'wt', '+'); add.title = T('addWave'); add.onclick = () => ed(() => { W.push(W[wi].slice()); this.S.wave = W.length - 1; });
     const rm = h('button', 'wt', '−'); rm.title = T('delWave'); rm.disabled = W.length <= 1; rm.onclick = () => ed(() => { W.splice(wi, 1); this.S.wave = Math.max(0, wi - 1); });
     tabs.append(add, rm);
-    const m = this.mod(B, T('waves'), [tabs]);
+    const m = this.mod(B, T('waves'), [tabs], pc ? T('pceWaveH') : gb ? T('gbWaveH') : null);
+    if (pc) {   // the PC Engine's CH5-6 play noise instead of the wave (the note sets its rate)
+      const r = h('div', 'krow'); r.append(this.led('NOISE', !!L.noi, v => { L.noi = v; }, T('pceNoi')));
+      const ch = this.app.chan(); if (L.noi && ch.idx < 4) r.append(h('small', 'warn', T('pceNoiCh')));
+      m.append(r);
+    }
     const cv = h('canvas', 'wave'); m.append(cv); const G = { cv, arr: () => L[key][this.S.wave], top }; this.waveG = G; this.bindWave(G);
     const pr = h('div', 'wpre');
     const shapes = [['sine', i => Math.sin(2 * Math.PI * i), 'M2 12C5 2 8 2 12 12S19 22 22 12'], ['tri', i => 1 - 4 * Math.abs(Math.round(i - 0.25) - (i - 0.25)), 'M2 12L7 4L17 20L22 12'], ['saw', i => 2 * i - 1, 'M2 20L22 4V20'], ['square', i => i < 0.5 ? 1 : -1, 'M2 5H12V19H22'], ['pulse', i => i < 0.25 ? 1 : -1, 'M2 5H7V19H22']];
@@ -439,7 +445,7 @@ class Panel {
     inv.onclick = () => ed(() => { const a = L[key][this.S.wave]; for (let i = 0; i < a.length; i++) a[i] = top - a[i]; }); pr.append(inv);
     const sm = h('button', 'shp', '<svg viewBox="0 0 24 24"><path d="M2 14C6 14 6 8 10 8S14 16 18 16S22 12 22 12"/></svg>'); sm.title = T('w_smooth');
     sm.onclick = () => ed(() => { const a = L[key][this.S.wave], n = a.length, o = a.slice(); for (let i = 0; i < n; i++) a[i] = Math.round((o[(i + n - 1) % n] + 2 * o[i] + o[(i + 1) % n]) / 4); }); pr.append(sm);
-    if (!fds) {
+    if (!fds && !gb) {   // the GB's wave is always 32 steps
       const n = W[wi].length, nc = CS.n163Count(this.proj().chips) || 4, room = Math.floor((128 - 8 * nc) / nc) * 2 & ~3;
       const lens = []; for (let k = 4; k <= 64; k += 4) lens.push(k);
       const s = h('select'); lens.forEach(k => { const o = h('option', '', k + (k > room ? ' ' + T('tooLong') : '')); o.value = k; s.append(o); }); s.value = n;
@@ -604,7 +610,7 @@ class Panel {
     if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; })); }
     const fx = k => same(n => (n.fx || {})[k] || 0);
     const setFx = (n, k, v) => { n.fx = n.fx || {}; if (v) n.fx[k] = v; else delete n.fx[k]; if (!Object.keys(n.fx).length) delete n.fx; };
-    const k0 = ch.kind, fits = k => CS.fxFits(k, k0), tone = k0 !== 'dpcm';
+    const k0 = ch.kind, fits = k => CS.fxFits(k, k0, ch.id), tone = k0 !== 'dpcm';
     if (tone) {
       const vd = num(fx('vd'), 0, 64, (n, v) => setFx(n, 'vd', v)), vs = num(fx('vs'), 0, 64, (n, v) => setFx(n, 'vs', v));
       const vb = h('span', 'pair'); vb.append(vd, vs); field(T('vib'), vb);
@@ -635,6 +641,15 @@ class Panel {
       field('', ck);
     }
     field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
+    if (fits('pan')) {   // the note's own pan (stereo hardware): as the track, or left / both / right (the PC Engine also between)
+      const ps = h('select'), fine = CS.HW[CS.hwOf(P)].pan === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
+      const cur = same(n => (n.fx && n.fx.pan != null ? String(n.fx.pan) : ''));
+      for (const [v, l] of opts) { const o = h('option', '', l); o.value = v; ps.append(o); }
+      if (cur !== '' && !opts.some(o => o[0] === cur)) { const o = h('option', '', cur); o.value = cur; ps.append(o); }
+      ps.value = cur;
+      ps.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.fx = n.fx || {}; if (ps.value === '') delete n.fx.pan; else n.fx.pan = +ps.value; if (!Object.keys(n.fx).length) delete n.fx; }));
+      field(T('notePan'), ps).title = T('notePanH');
+    }
     if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise' || ch.kind === 'mpulse') {
       const ds = h('select'); const mx = ch.kind === 'vpulse' ? 7 : ch.kind === 'noise' ? 1 : 3; const o0 = h('option', '', T('none')); o0.value = -1; ds.append(o0);
       for (let i = 0; i <= mx; i++) { const o = h('option', '', String(i)); o.value = i; ds.append(o); }
