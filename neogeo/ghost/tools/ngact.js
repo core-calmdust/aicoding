@@ -129,6 +129,13 @@ function pageCaptures(which) {
     for (let i = 0; i < DOTC.length; i++) cap(`conf_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 2, 1, DOTC[i]));
     for (let i = 0; i < DOTC.length; i++) cap(`confv_${i}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 2, DOTC[i]));
     // the fork sign
+    // the BIG JUMP sign (game.js drawWorld, L.dashes): its bulbs and chevrons run on 20 and 24 frames, so 120 pictures (the
+    // glow's swell bent to two turns in them)
+    { const src = G.drawWorld.toString(), i0 = src.indexOf('for (const sg of L.dashes || [])'); if (i0 < 0) throw new Error('dash: no L.dashes loop');
+      let d = 0, i = src.indexOf('{', i0); for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && !--d) break; }
+      let body = src.slice(i0, i + 1); if (!body.includes('Math.sin(S.frame / 10)')) throw new Error('dash: the glow'); body = body.split('Math.sin(S.frame / 10)').join('Math.sin(S.frame / 60 * Math.PI * 2)');
+      const fn = GT.ev('(function (g, S, L, wx, cy) { ' + body + ' })');
+      for (let k = 0; k < 120; k++) cap(`dash_${k}`, 96, 96, -48, -88, g => fn(g, { frame: k }, { dashes: [{ x: 0, y: 0 }] }, 0, 0)); }
     cap('sign', 32, 48, -16, -46, g => { R(g, 0, -34, 2, 34, '8'); R(g, -12, -46, 26, 14, '1'); R(g, -11, -45, 24, 12, 'm'); D.text('↑', -8, -43, '1', { sh: false }); D.text('↓', 4, -43, '1', { sh: false }); });
   }
   if (which === 'shots') {
@@ -297,6 +304,16 @@ function pageCaptures(which) {
         R(g, 8 - w + ((p + 5 * r) % M), v * 16 + r, 1, 1, c);
       } });
     }
+    // the mark's warning column (PR 6675): the red veil the bolt will fill, |x| < 13, its two edges a little stronger; 11
+    // strengths (a0 = 0.06 + 0.03 lev), the left and right 16 px of it, cut into a strip like th_ck (boss.c storm_warn)
+    for (let lev = 0; lev < 11; lev++) for (const side of [0, 1]) cap(`th_wc_${lev * 2 + side}`, 16, 496, 0, 0, g => {
+      const a0 = 0.06 + lev * 0.03, ae = Math.min(0.7, a0 * 2.2), x0 = side ? 0 : 3, w = 13, ex = side ? 12 : 3;
+      for (let v = 0; v < 31; v++) { const r0 = v >= 1 && v <= 15 ? v : 0, r1 = v >= 16 ? v - 15 : 16; if (r1 <= r0) continue;
+        g.globalAlpha = a0; R(g, x0, v * 16 + r0, w, r1 - r0, 'p'); g.globalAlpha = ae; R(g, ex, v * 16 + r0, 1, r1 - r0, 'p'); }
+      g.globalAlpha = 1; });
+    // the cart's dashed outline standing in the column ("at this pace you will be here")
+    cap('th_wout', 32, 32, -16, -24, g => { g.globalAlpha = 0.85; const dash = (x0, y0, w, h) => { for (let i = 0; i < w; i += 3) { R(g, x0 + i, y0, 2, 1, 'p'); R(g, x0 + i, y0 + h - 1, 2, 1, 'p'); } for (let i = 0; i < h; i += 3) { R(g, x0, y0 + i, 1, 2, 'p'); R(g, x0 + w - 1, y0 + i, 1, 2, 'p'); } };
+      dash(-12, -16, 26, 13); disc(g, -6, -3, 3, '1'); disc(g, 8, -3, 3, '1'); g.globalAlpha = 1; });
     ['5', 'l'].forEach((c, k) => cap(`th_cd_${k}`, 16, 16, 0, 0, g => R(g, 0, 0, 1, 2, c)));
     for (const hot of [0, 1]) for (let dx = -16; dx <= 16; dx++) cap(`th_seg_${hot * 33 + dx + 16}`, 48, 24, -20, -2, g => { g.globalAlpha = hot ? 0.45 : 0.25; line(g, 0, 0, dx, 8, 'l', 7); g.globalAlpha = 1; line(g, 0, 0, dx, 8, 'l', hot ? 4 : 3); line(g, 0, 0, dx, 8, '7', hot ? 2 : 1); });
     for (const hot of [0, 1]) for (const dir of [-1, 1]) cap(`th_fork_${hot * 2 + (dir > 0 ? 1 : 0)}`, 48, 24, -24, -2, g => { let fx = 0, fy = 0; for (let m = 0; m < 3; m++) { const nx = fx + dir * (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, hot ? '7' : 'l'); fx = nx; fy = ny; } });

@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
 
@@ -100,7 +100,7 @@ class App {
   }
   fmtTime(f) { if (f < 0) return '-' + this.fmtTime(-f); const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
   fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
-  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); return CS.noteName(p); }
+  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (k === 'opllr') return CS.rhyName(p); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
     this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = 0; this.S.pos = 0;
@@ -126,7 +126,7 @@ class App {
   ensureInst() {
     const kind = this.chan().kind; if (kind === 'dpcm' || this.instFits(this.S.inst)) return this.S.inst;
     this.pickUsedInst(); if (this.instFits(this.S.inst)) { this.panel.refresh(['list', 'ed']); return this.S.inst; }
-    const fam = CS.famOf(kind); this.editProj(() => { this.P.insts.push(CS.newInst(this.P, fam, T('fam')[fam] + ' ' + (this.P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = this.P.insts.length - 1; this.S.layer = 0; });
+    const fam = CS.famOf(kind); this.editProj(() => { this.P.insts.push(CS.newInst(this.P, fam, CS.famName(fam) + ' ' + (this.P.insts.filter(x => x.kind === fam).length + 1))); this.S.inst = this.P.insts.length - 1; this.S.layer = 0; });
     return this.S.inst;
   }
   fitView() { const s = this.song(), R = this.roll; R.zx = Math.max(0.6, Math.min(8, (R.cv._w - 72) / Math.max(s.bar * s.t16 * 5, Math.min(s.len, s.bar * s.t16 * 8) + s.bar * s.t16))); R.sx = -R.preT(); R.centerOn(this.track().notes); }
@@ -219,7 +219,7 @@ class App {
       const ch = CS.CH.find(c => c.id === ids[k]); if (!ch || ch.kind === 'dpcm' || pick[ch.id] != null || !r.notes.some(n => !CS.instFits(P.insts[n.i], ch.kind))) return;
       const c = {}; for (const n of (this.song().tracks[ch.id] || { notes: [] }).notes) if (CS.instFits(P.insts[n.i], ch.kind)) c[n.i] = (c[n.i] || 0) + 1;
       let j = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; j = j != null ? +j : P.insts.findIndex(I => CS.instFits(I, ch.kind));
-      if (j < 0) { const fam = CS.famOf(ch.kind); this.editProj(() => { P.insts.push(CS.newInst(P, fam, T('fam')[fam] + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); }); j = this.P.insts.length - 1; }
+      if (j < 0) { const fam = CS.famOf(ch.kind); this.editProj(() => { P.insts.push(CS.newInst(P, fam, CS.famName(fam) + ' ' + (P.insts.filter(x => x.kind === fam).length + 1))); }); j = this.P.insts.length - 1; }
       pick[ch.id] = j;
     });
     return { inst: (n, ch) => (ch.kind === 'dpcm' || CS.instFits(this.P.insts[n.i], ch.kind) ? n.i : pick[ch.id] != null ? pick[ch.id] : n.i) };
@@ -363,7 +363,7 @@ class App {
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
   quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
-  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'dpcm' ? this.P.samples.length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
+  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'opllr' ? 4 : this.chan().kind === 'dpcm' ? this.P.samples.length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
   /* ---------- the sound ---------- */
@@ -488,7 +488,7 @@ class App {
   audition(I, p, ms) { this.tryInst = I; this.preview(p, true, this.S.vel); this.tryInst = null; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
   auditionLayer(ii, li) {
     const I = this.P.insts[ii]; const L = I.layers[li], b = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, v = Math.round((L.from + b) / 2);
-    const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
+    const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'opllr' ? 4 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;
     const keep = this.S.inst; this.S.inst = ii; this.preview(p, true, v); this.S.inst = keep;
     clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), 600);
   }
@@ -678,7 +678,7 @@ class App {
   onView() {}
   // the hardware in the header: its picture and name beside the song, and a hairline of its chips' colours under the bar
   hwUi() {
-    const k = CS.hwOf(this.P), H = CS.HW[k]; let b = $('#hwBadge');
+    const k = CS.hwOf(this.P), H = CS.HW[k]; let b = $('#hwBadge'); CS.curHw = k;
     if (!b) { b = h('div', 'hwb'); b.id = 'hwBadge'; const g = $('#top .grp.song'); if (g) g.prepend(b); }
     if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = CS.hwArt(k) + '<b>' + T('hwName')[k] + '</b>'; }
     b.title = T('hwDesc')[k]; b.style.setProperty('--c', CHIP_COL[H.chips[0]]);
@@ -708,18 +708,24 @@ class App {
           ns.onchange = () => { this.editProj(() => { this.P.chips.N163 = +ns.value; const cc = CS.CH.find(x => x.id === S.ch); if (cc.chip === 'N163' && cc.idx >= +ns.value) S.ch = 'N1'; }); this.sendChips(); };
           hd.append(ns);
         }
-        if (chip !== HC[0]) { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = this.channels()[0].id; }); this.sendChips(); }; hd.append(tg); }
+        if (chip === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
+          const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
+          ns.value = CS.opllRhythm(this.P.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { this.P.chips.OPLL = ns.value === 'r' ? 'r' : true; const cc = CS.CH.find(x => x.id === S.ch); if (!CS.chanOn(this.P.chips, cc)) S.ch = 'L1'; }); this.sendChips(); };
+          hd.append(ns);
+        }
+        if (chip !== HC[0]) { const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.onclick = () => { this.editProj(() => { this.P.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : true; if (on && CS.CH.find(x => x.id === S.ch).chip === cp) S.ch = this.channels()[0].id; }); this.sendChips(); }; hd.append(tg); }
         B.append(hd);
         if (!on) continue;
       }
       if (!CS.chipOn(this.P, c.chip)) continue;
-      if (c.chip === 'N163' && c.idx >= CS.n163Count(this.P.chips)) continue;
+      if (!CS.chanOn(this.P.chips, c)) continue;
       if (S.fold[c.chip] && c.id !== S.ch) continue;
       const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
       const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
       const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.CH.find(x => x.id === tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
       const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
-      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.KIND[c.kind].label}</small>`;
+      const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.kindLabel(c)}</small>`;
       nm.title = (own ? own + ' (' + c.short + ')\n' : '') + T('trkRename'); nm.ondblclick = e => { e.stopPropagation(); this.renameTrack(c, nm); };
       const cnt = h('em', 'tc', n && !ec ? String(n) : '');
       const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
@@ -797,9 +803,13 @@ class App {
     } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
     else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
     else if (kind === 'fm') { if (!f) return null; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = (Math.sin(a) * 0.85 + Math.sin(2 * a) * 0.15) * lvl; } }
-    else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave') {
-      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : 15;
+    else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') {
+      const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : kind === 'sccwave' ? 255 : 15;
       for (let x = 0; x < W; x++) out[x] = ((w[Math.floor(ph(x) * w.length) % w.length] / mx) * 2 - 1) * lvl;
+    } else if (kind === 'opllr') {
+      // the drums that sound: the kick and toms a low swell, the snare, hats and cymbal a noise on top
+      const d = s[1] | 0; if (!d) return null; let r = seed || 1, v = 0; const low = (d & 0x14) ? 1 : 0, hi = (d & 0x0B) ? 1 : 0, hold = Math.max(1, Math.round(W / 90));
+      for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 8) / 8388608 - 1; } out[x] = (low * Math.sin(x / W * 2 * Math.PI * 3) * 0.75 + hi * v * (low ? 0.45 : 1)) * lvl; }
     } else if (kind === 'noise') {
       // the period index (0 low … 15 high) sets how long each random level holds
       const hold = Math.max(1, Math.round(W / (8 + (s[1] | 0) * 10))); let r = seed || 1, v = 0;
@@ -950,7 +960,7 @@ class App {
         this.editProj(() => {
           const Q = this.P, i0 = Q.insts.length, s0 = Q.samples.length;
           Q.insts.push(...P.insts); Q.samples.push(...P.samples);
-          for (const kc in P.chips) { if (kc === 'N163') Q.chips.N163 = Math.max(CS.n163Count(Q.chips), CS.n163Count(P.chips)); else if (P.chips[kc]) Q.chips[kc] = true; }
+          for (const kc in P.chips) { if (kc === 'N163') Q.chips.N163 = Math.max(CS.n163Count(Q.chips), CS.n163Count(P.chips)); else if (P.chips[kc]) Q.chips[kc] = kc === 'OPLL' && (P.chips.OPLL === 'r' || Q.chips.OPLL === 'r') ? 'r' : true; }
           for (const s of P.songs) { for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (id === 'DPCM') n.p += s0; else n.i += i0; } Q.songs.push(s); }
           this.S.song = Q.songs.length - P.songs.length;
         });
@@ -995,7 +1005,7 @@ class App {
       const go = () => {
         const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value }); CS.fixKinds(P);
         // turn on the chips the chosen channels need
-        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else P.chips[c.chip] = true; }
+        for (const id of Object.values(map)) { const c = CS.CH.find(x => x.id === id); if (!c || c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') P.chips.N163 = Math.max(CS.n163Count(P.chips), c.idx + 1); else if (c.chip === 'OPLL') { const ids = Object.values(map); P.chips.OPLL = ids.includes('LR') || !ids.some(x => /^L[789]$/.test(x)) ? 'r' : true; } else P.chips[c.chip] = true; }
         if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
         else { P.title = M.title || fname; P.songs = [res.song]; }
         return res;
@@ -1260,7 +1270,7 @@ class App {
     const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const cards = CS.HW_LIST.map(k => {
       const H = CS.HW[k], base = H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '')); b.type = 'button';
-      const nBase = CS.CH.filter(c => c.hw === k && c.chip === base).length, nExp = CS.CH.filter(c => c.hw === k && c.chip !== base).length;
+      const nBase = CS.CH.filter(c => c.hw === k && c.chip === base).length, nExp = CS.CH.filter(c => c.hw === k && c.chip !== base && c.kind !== 'opllr').length;   // the most voices at once (the OPLL's drums take three of its nine)
       b.style.setProperty('--c', CHIP_COL[base]); b.title = T('hwDesc')[k];
       const art = h('div', 'hwa', CS.hwArt(k)); art.append(h('i', 'ok', tick));
       const st = H.stereo ? '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg>STEREO' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>MONO';

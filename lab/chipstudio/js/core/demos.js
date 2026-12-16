@@ -229,7 +229,8 @@ const eDrums = () => [
 
 /* ---------------- 1. QUIET SPIRAL — chiptronica, D dorian, swung 16ths ≈ 112 BPM ----------------
    Five chord tones turn on the second pulse against the four 16ths of a beat (the accent walks, the pan turns left,
-   middle, right); a sub bass; clicks and blips panned in the noise; a breathing 12.5 % lead; gaps where it all stops. */
+   middle, right); the first pulse plays patterns of its own length (7, 3, 6) rather than a tune; a sub bass; clicks
+   and blips panned in the noise; gaps where all but the patterns stop. */
 function quietSpiral() {
   const { I, K } = eset(eDrums().concat([
     ['GLASS', { kind: 'pulse', name: 'Glass', layers: [
@@ -259,6 +260,18 @@ function quietSpiral() {
     }
     return k;
   };
+  // a pattern of L sixteenths ('x' a note, held to the next) walking through chord degrees: R 3 5 7 9 8 (an octave), + an octave up
+  const cells = (id, a, b, pat, tones, o) => {
+    const L = pat.length, A = a * 16, B = b * 16; let kt = 0;
+    const deg = (c, t) => { const up = t.endsWith('+') ? 12 : 0, d = t.replace('+', ''); return up + (d === 'R' ? 0 : d === '3' ? c.iv[1] : d === '5' ? c.iv[2] : d === '7' ? (c.iv[3] != null ? c.iv[3] : 12) : d === '9' ? 14 : 12); };
+    for (let st = A; st < B; st++) {
+      if (pat[(st - A) % L] !== 'x') continue;
+      let d = 1; while (st + d < B && pat[(st + d - A) % L] !== 'x') d++;
+      const c = chordOf(S.chordAt(Math.floor(st / 16))); let r = c.pc; while (r < o.lo) r += 12;
+      S.add(id, st, { s: 0, l: d, ps: [r + deg(c, tones[kt % tones.length])], v: kt % tones.length ? o.v : o.acc, slur: false, port: 0, gate: o.gate || 1 }, { i: o.i });
+      kt++;
+    }
+  };
   let k = spiral(0, 20, 0);
   k = spiral(20, 24, k, { step: 2, v: 70, acc: 96 });
   k = spiral(24, 32, k);
@@ -270,14 +283,13 @@ function quietSpiral() {
   S.bars('GW', 20, ['d5/4 . /2 f5/2 a5/6 . /2', 'g5/8 . /4 bb4/4', 'f5/4 . /2 a5/2 c6/6 . /2', 'b5/8 a5/4 e5/4'], { i: K.BELL, v: 100 });
   for (let b = 24; b < 32; b++) S.line('GW', b, b % 2 ? bB : bA, { i: K.SUB, v: 116, soft: 88 });
   S.line('GW', 32, 'R/16', { i: K.SUB, v: 100 }); S.line('GW', 33, 'R/8 . /8', { i: K.SUB, v: 90 });
-  // the lead
-  const A = ['. /4 a5/4 e5/6 f5/2', 'd5/12 . /4', '. /2 c6/2 a5/4 f5/6 g5/2', 'a5/8 d5/8', '. /4 bb5/4 a5/6 f5/2', 'g5/10 . /2 d5/2 f5/2', 'e5/6 g5/2 a5/4 c6/4', 'b5/12 . /4'];
-  const B = ['d6/6 c6/2 a5/4 e6/4', 'f6/8 e6/4 c6/4', 'd6/6 c6/2 bb5/4 f5/4', 'a5/16', 'bb5/6 a5/2 g5/4 d6/4', 'f6/8 d6/4 bb5/4', 'c6/6 b5/2 a5/4 e5/4', 'g5/4 a5/12'];
-  S.bars('G1', 4, A, { i: K.LEAD, v: 88 });
-  S.bars('G1', 12, B, { i: K.LEAD, v: 104 });
+  // the first pulse: patterns too, not a tune — a few chord tones in a cycle of their own length (7, 3, 6 sixteenths)
+  // over the spiral's five and the bar's sixteen, so the three keep meeting in new places
+  cells('G1', 4, 12, 'x..x.x.', ['5', '9', '8'], { lo: 50, i: K.LEAD, v: 76, acc: 88, gate: 0.85 });
+  cells('G1', 12, 20, 'x..', ['3+', '9', '5+', '8'], { lo: 62, i: K.LEAD, v: 92, acc: 106, gate: 0.7 });
   S.bars('G1', 20, ['bb4/16', 'a4/16', 'a4/16', 'g4/8 e4/8'], { i: K.LEAD, v: 64 });
-  S.bars('G1', 24, A.map(x => x.replace(/([a-g]b?)(\d)/g, (m, n, o) => n + (+o + 1))), { i: K.LEAD, v: 100 });
-  S.bars('G1', 32, ['d6/16', 'a5/16'], { i: K.LEAD, v: 76 });
+  cells('G1', 24, 32, 'x.x..x', ['9', '5+', '3+', '7', '8'], { lo: 62, i: K.LEAD, v: 100, acc: 112, gate: 0.8 });
+  cells('G1', 32, 36, 'x..x.x.', ['5', '9', '8'], { lo: 50, i: K.LEAD, v: 64, acc: 72, gate: 0.85 });
   // the rhythm: one sound at a time
   ['c.......c.....C.', 'c..C....c..C..cc', 'k..c..h.k.c.h..C', 'k..c..h.k.c.hcBB'].forEach((g, b) => S.drums('GN', b, g, D));
   const gA = 'K..h.ch.K.h.S.hc', gA2 = 'K..h.ch.K.hKS.hC', gB = 'K.hhc.hOK.hhS.hO', gB2 = 'K.hhc.hOK.h.S.bB', gap = 'K..h.ch.........', fill = 'K..h.ch.S.SsSsCc';
@@ -295,56 +307,7 @@ function quietSpiral() {
   return gbProject('Quiet Spiral', I, S.s);
 }
 
-/* ---------------- 2. NIGHT TRANSIT — techno-pop, A minor, ≈ 129 BPM ----------------
-   A machine: a staccato octave bass on the wave, a 16th sequencer of the chord on the second pulse (right), a square
-   lead that sings, electronic drums; at the end the second pulse leaves the sequence and sings a third below. */
-function nightTransit() {
-  const { I, K } = eset(eDrums().concat([
-    ['LEAD', { kind: 'pulse', name: 'Lead', layers: [
-      Ly({ name: 'Square', vol: M([12, 13, 13, 12, 12, 12, 11, 11, 11, 11, 10]), duty: M([2]), pit: vib(22, 1) }),
-      Ly({ from: 110, name: 'Bright', vol: M([15, 14, 13, 13, 12, 12, 12, 11, 11, 11, 11, 10]), duty: M([1, 2]), pit: vib(18, 1) }),
-    ] }],
-    ['SEQ', { kind: 'pulse', name: 'Sequencer', layers: [
-      Ly({ name: 'Tick', vol: M([12, 10, 8, 6, 4, 2, 0]), duty: M([1]) }),
-      Ly({ from: 104, name: 'Tock', vol: M([15, 12, 10, 8, 6, 4, 2, 0]), duty: M([2, 1]) }),
-    ] }],
-    ['BASS', { kind: 'gbwave', name: 'Seq bass', layers: [Ly({ vol: M([15, 15, 8, 8, 4, 0]), nw: [SQW] })] }],
-    ['VOX', { kind: 'pulse', name: 'Vox', layers: [Ly({ vol: M([6, 8, 9, 10, 10, 10, 9, 9, 9, 8]), duty: M([2, 2, 1, 1], 0), pit: vib(16, 1) })] }],
-  ]));
-  const S = Song({ name: 'transit', title: 'Night Transit', t16: 7 });
-  const D = { K: [K.KICK, 6, 118], k: [K.KICK, 6, 84], h: [K.HAT, 0, 62], H: [K.HAT, 0, 100], O: [K.OHAT, 1, 92], X: [K.CLAP, 3, 112], x: [K.CLAP, 3, 70],
-    b: [K.BLIP, 4, 96, 100], c: [K.CLICK, 1, 88, -100] };
-  const A = 'Am7 | Am7 | Fmaj7 | G | Am7 | Am7 | Dm7 | Esus4';
-  S.chords(`Am7 | Am7 | Am7 | Am7 | ${A} | Fmaj7 | G | Em7 | Am7 | Fmaj7 | G | Esus4 | E | Dm7 | Dm7 | Fmaj7 | G | ${A}`);
-  const seq = 'R/1! R/1 O/1 R/1 R/1 O/1 R/1 R/1! O/1 R/1 R/1 O/1 R/1 F/1 O/1 R/1';
-  for (let b = 0; b < 32; b++) S.line('GW', b, b === 19 ? 'R/1! R/1 O/1 R/1 R/1 O/1 R/1 R/1! O/1 R/1 N/1 N/1 N/1 N/1 N/1 N/1' : seq, { i: K.BASS, v: 72, acc: 112 });
-  // the sequencer: the chord climbing and turning, two times a bar
-  const arp = (a, b, o) => {
-    for (let bar = a; bar < b; bar++) {
-      const c = chordOf(S.chordAt(bar)); let r = c.pc; while (r < 64) r += 12;
-      const t = [0, 7, 12, c.iv[1] + 12, c.iv[2] + 12, (c.iv[3] || 12) + 12].map(x => r + x), ix = [0, 2, 1, 3, 2, 4, 3, 5];
-      S.put('G2', bar, ix.concat(ix).map((n, j) => t[n] + '/1' + (j % 4 === 0 ? '!' : '')).join(' '), { i: K.SEQ, v: (o && o.v) || 84, acc: 108 });
-    }
-  };
-  arp(2, 24);
-  const MA = ['e5/4 g5/2 a5/2 c6/4 a5/4', 'g5/6 e5/2 c5/4 e5/4', 'f5/4 a5/2 c6/2 e6/8', 'd6/6 b5/2 g5/8', 'e5/4 g5/2 a5/2 c6/4 e6/4', 'd6/2 c6/2 a5/4 g5/8', 'f5/4 a5/2 c6/2 d6/4 c6/4', 'b5/12 . /4'];
-  const MB = ['a5/6 g5/2 f5/4 c6/4', 'b5/6 a5/2 g5/4 d6/4', 'e6/8 d6/4 b5/4', 'c6/6 b5/2 a5/8', 'a5/6 g5/2 f5/4 a5/4', 'b5/6 c6/2 d6/4 g6/4', 'e6/8 a5/4 b5/4', 'g#5/12 . /4'];
-  S.bars('G1', 4, MA, { i: K.LEAD, v: 100, acc: 118 });
-  S.bars('G1', 12, MB, { i: K.LEAD, v: 112, acc: 120 });
-  S.bars('G1', 20, ['a5/16', 'f5/16', 'e5/16', 'd5/16'], { i: K.VOX, v: 100 });
-  S.bars('G1', 24, MA, { i: K.LEAD, v: 112, acc: 120 });
-  S.harm('G1', 'G2', 24, 32, [9, 11, 0, 2, 4, 5, 7], -2, { vs: 0.8, i: K.LEAD, pan: 100 });
-  ['K.......K.......', 'K.......K.....h.', 'K.h.X.h.K.h.X.h.', 'K.h.X.h.K.hhX.XX'].forEach((g, b) => S.drums('GN', b, g, D));
-  for (let b = 4; b < 32; b++) {
-    let g = b < 12 || b >= 24 ? (b % 4 === 3 ? 'KhHhXhHhKhKhXXbb' : 'KhHhXhHhKhHhXhHb') : b < 20 ? (b % 4 === 3 ? 'KhOhXhOhKhKhXXbb' : 'KhOhXhOhKhOhXhOb') : null;
-    if (b >= 20 && b < 24) g = ['K.......X.......', 'K...c...X...c...', 'K.c.c.c.X.c.c.c.', 'K.c.X.c.KcXcXXXX'][b - 20];
-    S.drums('GN', b, g, D);
-  }
-  S.done(32, 4, [[0, 'Departure', 4], [4, 'Line A', 0], [12, 'Line B', 1], [20, 'Tunnel', 6], [24, 'Arrival', 5]], { G2: 100 });
-  return gbProject('Night Transit', I, S.s);
-}
-
-/* ---------------- 3. PRISM BREAKS — breakbeat chip, F minor, 180 BPM ----------------
+/* ---------------- 2. PRISM BREAKS — breakbeat chip, F minor, 180 BPM ----------------
    Chopped breaks with ghost notes and 32nd rolls, hats thrown left and right; a dub bass that slides; offbeat skank
    chords on the second pulse that, in the second part, turns into the lead's twin (a few cents sharp, the other side):
    two channels as one sound; a breakdown of sparks; the lead echoed across at the end. */
@@ -399,11 +362,12 @@ function prismBreaks() {
   return gbProject('Prism Breaks', I, S.s);
 }
 
-/* ---------------- 4. LIME ACID — techno, E minor, ≈ 129 BPM ----------------
-   An acid line on the wave: waves drawn from a resonant saw down to a sine, rewritten frame by frame (the accent opens
-   the filter wider), slides between notes; the kick on the second pulse (a falling pitch) with the echoes of the stabs
-   between the beats; hats, claps and open hats on the noise. */
-function limeAcid() {
+/* ---------------- 3. ACID LATTICE — electronica, F phrygian over a pedal, 112 BPM ----------------
+   The acid line stays on F and turns in cycles of 7, 5 and 9 sixteenths (b2 and minor-third steps, slides), its
+   waves rewritten frame by frame and opening wider section by section; the chords move above the pedal (Fm9, Dbmaj7,
+   Gbmaj7, an open fifth on C). The kick is on the second pulse in a broken pattern, with the echoes of the cold
+   stabs between its hits; the noise plays hats in fives against a half-time snare; a ghost tone floats in the middle. */
+function acidLattice() {
   const { I, K } = eset(eDrums().concat([
     ['ACID', { kind: 'gbwave', name: 'Acid', layers: [
       Ly({ name: 'Shut', vol: M([15]), nw: ACID, duty: M([4, 5, 6]) }),
@@ -411,42 +375,60 @@ function limeAcid() {
       Ly({ from: 115, name: 'Accent', vol: M([15]), nw: ACID, duty: M([0, 0, 1, 2, 3, 4, 5]) }),
     ] }],
     ['PKICK', { kind: 'pulse', name: 'Pulse kick', layers: [Ly({ vol: M([15, 15, 13, 10, 7, 4, 2, 0]), arp: M([36, 24, 15, 9, 5, 2, 0]), duty: M([2]) })] }],
-    ['STAB', { kind: 'pulse', name: 'Stab', layers: [Ly({ vol: M([14, 12, 9, 6, 4, 2, 0]), duty: M([2, 1]), cspd: 1 })] }],
-    ['BLEEP', { kind: 'pulse', name: 'Bleep', layers: [Ly({ vol: M([15, 13, 11, 9, 7, 5, 3, 1, 0]), duty: M([0, 1]) })] }],
+    ['STAB', { kind: 'pulse', name: 'Cold stab', layers: [Ly({ vol: M([14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), duty: M([1, 0]), cspd: 1 })] }],
+    ['GHOST', { kind: 'pulse', name: 'Ghost', layers: [Ly({ vol: M([3, 4, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 13, 12, 12, 12, 11, 11]), duty: M([0]), pit: vib(30, 1) })] }],
   ]));
-  const S = Song({ name: 'acid', title: 'Lime Acid', t16: 7 });
-  const D = { h: [K.HAT, 0, 60, -100], H: [K.HAT, 0, 92, 100], O: [K.OHAT, 1, 96], X: [K.CLAP, 3, 112], c: [K.CLICK, 2, 90, 100] };
-  const cyc = 'Em7 | Em7 | Em7 | Em7 | Cmaj7 | Cmaj7 | D | D';
-  S.chords(`Em7 | Em7 | Em7 | Em7 | ${cyc} | ${cyc} | Em7 | Em7 | Cmaj7 | D | ${cyc}`);
-  const kick = (a, b, g) => { for (let bar = a; bar < b; bar++) S.put('G2', bar, g || 'c2/4 c2/4 c2/4 c2/4', { i: K.PKICK, v: 120 }); };
-  // the acid: R root, O octave, T minor third, F fifth, B seventh; ! opens the filter wide, ? keeps it shut
-  const aA = 'R/1 R/1! O/1 R/1? T/1 R/1 ^O/1! R/1? F/1 R/1 B/1! R/1? ^O/1 R/1 T/1! F/1';
-  const aB = 'R/1! . /1 R/1? O/1! R/1 R/1? ^B/1 O/1! R/1 . /1 F/1! R/1? ^T/1 R/1! O/1? R/1';
-  for (let b = 2; b < 20; b++) S.line('GW', b, b % 2 ? aB : aA, { i: K.ACID, v: 100, acc: 124, soft: 70, lo: 40 });
-  for (let b = 20; b < 24; b++) S.line('GW', b, aA, { i: K.ACID, v: 72, acc: 96, soft: 60, lo: 40 });
-  for (let b = 24; b < 32; b++) S.line('GW', b, b % 2 ? aB : aA, { i: K.ACID, v: 104, acc: 127, soft: 74, lo: 40 });
-  // stabs on G1, their echoes between the kicks on G2
-  kick(0, 20); kick(24, 32);
-  for (let b = 4; b < 12; b++) S.comp('G1', b, b % 2 ? '......x.....x...' : '..x.......x..x..', { i: K.STAB, v: 116, lo: 60 });
-  S.echo('G1', 'G2', 4, 12, 3, { vs: 0.55, pan: 100, spill: 0 });
-  const riff = ['e5/1 . /1 b5/1 . /1 d6/1 e5/1 . /2 g5/1 . /1 b5/2 a5/1 g5/1 . /2', 'e5/1 . /1 b5/1 . /1 d6/1 e6/1 . /2 d6/1 . /1 b5/2 g5/1 a5/1 . /2'];
-  for (let b = 12; b < 20; b++) S.put('G1', b, riff[b % 2], { i: K.BLEEP, v: 116, pan: -100 });
-  for (let b = 20; b < 24; b++) S.comp('G1', b, b === 23 ? 'x.......x.x.x.x.' : 'x...............', { i: K.STAB, v: 92, lo: 60 });
-  S.echo('G1', 'G2', 20, 24, 3, { vs: 0.6, pan: 100 }); S.echo('G1', 'G2', 20, 24, 6, { vs: 0.35, pan: -100 }); S.echo('G1', 'G2', 20, 24, 9, { vs: 0.2, pan: 100 });
-  for (let b = 24; b < 32; b++) S.put('G1', b, riff[b % 2], { i: K.BLEEP, v: 120, pan: -100 });
-  S.echo('G1', 'G2', 24, 32, 3, { vs: 0.5, pan: 100 });
-  S.raw.G2 = S.raw.G2.filter(e => e.i === K.PKICK || e.s % 4 || e.s >= 20 * 16 && e.s < 24 * 16);   // an echo on a kick's beat gives way (but in the fog, where the kick rests)
-  // the noise: no kick there (the pulse has it), so every 16th is free for the hats and claps
-  ['..O...O...O...O.', '..O...O...O...O.', 'h.O.h.O.h.O.h.Oh', 'h.O.X.O.h.O.X.OX'].forEach((g, b) => S.drums('GN', b, g, D));
-  for (let b = 4; b < 32; b++) {
-    const g = b >= 20 && b < 24 ? ['....X.......X...', '....X.......X...', 'c.c.X.c.c.c.X.c.', 'X.X.X.X.XXXXXXXX'][b - 20] : b % 8 === 7 ? 'hhOhXhOhhhOhXXXX' : b % 2 ? 'hhOhXhOhhhOhXhOc' : 'hhOhXhOhhhOhXhOh';
-    S.drums('GN', b, g, D);
-  }
-  S.done(32, 4, [[0, 'Pulse', 4], [4, 'Stabs', 0], [12, 'Bleeps', 1], [20, 'Fog', 6], [24, 'Lime', 5]], { G2: 0 });
-  return gbProject('Lime Acid', I, S.s);
+  const S = Song({ name: 'lattice', title: 'Acid Lattice', t16: 8 });
+  const D = { h: [K.HAT, 0, 70, -100], H: [K.HAT, 0, 100, 100], O: [K.OHAT, 1, 96, 100], S: [K.SNARE, 4, 104], X: [K.CLAP, 3, 100], c: [K.CLICK, 2, 84, 100], C: [K.CLICK, 1, 76, -100], b: [K.BLIP, 7, 90, -100] };
+  const cyc = 'Fm9 | Fm9 | Fm9 | Fm9 | Dbmaj7 | Dbmaj7 | Gbmaj7 | C5';
+  S.chords(`Fm9 | Fm9 | Fm9 | Fm9 | ${cyc} | ${cyc} | Dbmaj7 | Dbmaj7 | Gbmaj7 | Gbmaj7 | ${cyc}`);
+  // the acid on the pedal: [semitones from F, ! wide / ? shut, slide]; null a rest
+  const F2 = 41, nm = p => ['c', 'c#', 'd', 'eb', 'e', 'f', 'f#', 'g', 'ab', 'a', 'bb', 'b'][p % 12] + (Math.floor(p / 12) - 1);   // (a name: a number after ^ would be read as the slide's speed)
+  const acid = (a, b, cyc7, o) => {
+    let k = 0;
+    for (let bar = a; bar < b; bar++) {
+      const t = [];
+      for (let j = 0; j < 16; j++, k++) { const c = cyc7[k % cyc7.length]; t.push(c ? (c[2] ? '^' : '') + nm(F2 + c[0]) + '/1' + (c[1] || '') : './1'); }
+      S.put('GW', bar, t.join(' '), { i: K.ACID, v: o.v, acc: o.acc, soft: o.soft });
+    }
+  };
+  const A7 = [[0, '!'], [0, '?'], [12, ''], null, [1, '', 1], [0, '?'], [7, '!']];
+  const A5 = [[0, '!'], [13, '', 1], [12, '?'], [3, '!'], [0, '?']];
+  const A9 = [[0, '!'], [0, '?'], [12, '!', 1], [10, ''], [0, '?'], [1, '!', 1], [7, ''], [12, '?'], [15, '!', 1]];
+  acid(0, 4, A7, { v: 70, acc: 92, soft: 60 });
+  acid(4, 12, A7, { v: 92, acc: 116, soft: 66 });
+  acid(12, 20, A5, { v: 100, acc: 124, soft: 70 });
+  acid(20, 24, A7, { v: 66, acc: 84, soft: 58 });
+  acid(24, 32, A9, { v: 104, acc: 127, soft: 72 });
+  // the kick: broken, on the second pulse
+  const kA = 'x.....x...x.....', kB = 'x..x......x..x..', kick = (a, b, g) => { for (let bar = a; bar < b; bar++) { const P = g(bar); for (let j = 0; j < 16; j++) if (P[j] === 'x') S.add('G2', bar * 16 + j, { s: 0, l: 1, ps: [36], v: 120, slur: false, port: 0, gate: 1 }, { i: K.PKICK }); } };
+  kick(4, 20, b => (b % 2 ? kB : kA)); kick(24, 32, b => (b % 4 === 3 ? 'x..x..x...x.xxxx' : b % 2 ? kB : kA));
+  // cold stabs, echoed on the second pulse between the kicks
+  for (let b = 4; b < 12; b++) S.comp('G1', b, b % 2 ? '.....x-......x--' : '..x--.......x---', { i: K.STAB, v: 120, lo: 60 });
+  for (let b = 20; b < 24; b++) S.comp('G1', b, b % 2 ? '................' : 'x---------------', { i: K.STAB, v: 124, lo: 60 });
+  for (let b = 24; b < 28; b++) S.comp('G1', b, b % 2 ? '.....x-......x--' : '..x--.......x---', { i: K.STAB, v: 127, lo: 60 });
+  S.echo('G1', 'G2', 4, 12, 3, { vs: 0.5, pan: 100 });
+  S.echo('G1', 'G2', 20, 24, 6, { vs: 0.55, pan: 100 }); S.echo('G1', 'G2', 20, 24, 12, { vs: 0.35, pan: -100 }); S.echo('G1', 'G2', 20, 24, 18, { vs: 0.2, pan: 100 });
+  S.echo('G1', 'G2', 24, 28, 3, { vs: 0.5, pan: 100 });
+  // the ghost: a slow tone that swells and wavers
+  S.bars('G1', 12, ['c6/16', 'eb6/8 c6/8', 'ab5/16', 'g5/16', 'f5/16', 'c6/16', 'bb5/16', 'g5/16'], { i: K.GHOST, v: 100, pan: -100 });
+  S.bars('G1', 28, ['ab5/16', 'f5/8 c6/8', 'db6/16', 'c6/8 g5/8'], { i: K.GHOST, v: 104, pan: -100 });
+  S.echo('G1', 'G2', 12, 20, 6, { vs: 0.45, pan: 100, spill: 0 }); S.echo('G1', 'G2', 28, 32, 6, { vs: 0.45, pan: 100 });
+  // where a kick falls, the echoes give way
+  const kt = new Set(S.raw.G2.filter(e => e.i === K.PKICK).map(e => e.s));
+  S.raw.G2 = S.raw.G2.filter(e => e.i === K.PKICK || !kt.has(e.s));
+  // the noise: hats in a cycle of five over a half-time snare (the bar's grid wins where it has a hit)
+  const noise = (a, b, base, five) => { let k = 0; for (let bar = a; bar < b; bar++) { const g = typeof base === 'function' ? base(bar) : base; let o = ''; for (let j = 0; j < 16; j++, k++) o += g[j] !== '.' ? g[j] : five[k % five.length]; S.drums('GN', bar, o, D); } };
+  noise(0, 4, b => (b === 3 ? '............bbbb' : '................'), 'c....');
+  noise(4, 12, b => (b % 4 === 3 ? '........S...S.SS' : '........S.......'), 'h.hC.');
+  noise(12, 20, b => (b % 4 === 3 ? '....X...S..XS.SS' : '....X...S.......'), 'h.Hh.O..h.');
+  noise(20, 24, '................', 'c......');
+  noise(24, 32, b => (b % 4 === 3 ? '....X...S..XSSSS' : '....X...S.......'), 'hHh.O');
+  S.done(32, 4, [[0, 'Pedal', 4], [4, 'Lattice', 0], [12, 'Ghost', 1], [20, 'Void', 6], [24, 'Wide', 5]], { G2: 0 });
+  return gbProject('Acid Lattice', I, S.s);
 }
 
-/* ---------------- 5. NEON SKYLINE — city pop, F# minor, swung 16ths ≈ 129 BPM ---------------- */
+/* ---------------- 4. NEON SKYLINE — city pop, F# minor, swung 16ths ≈ 129 BPM ---------------- */
 function neonSkyline() {
   const { I, K } = kit([
     ['BASS', { kind: 'gbwave', name: 'Slap bass', color: CS.COLORS[5], layers: [Ly({ vol: M([15, 15, 15, 15, 9], -1, -1), arp: M([12, 0]), nw: [W.slap] })] }],
@@ -543,108 +525,104 @@ function pceProject(title, insts, song) {
 // the drum grids of a bar on the two drum channels
 const kit2 = (S, D, b, k, c) => { S.drums('H5', b, k, D); S.drums('H6', b, c, D); };
 
-/* ---------------- PCE 1. TURBO HORIZON — a shooter's first stage, C minor, 180 BPM ---------------- */
-function turboHorizon() {
-  const { I, K } = pceKit([
-    ['BASS', { kind: 'pcewave', name: 'Slap bass', color: CS.COLORS[5], layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12], -1, -1), nw: PW.slap, duty: M([0, 0, 1, 1, 1, 2]), arp: M([12, 0]) })] }],
-    ['STR', { kind: 'pcewave', name: 'Strings', color: CS.COLORS[6], layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 9, 6, 3, 1, 0], -1, 10), nw: [PW.string], pit: vib(20) })] }],
-  ]);
-  const S = Song({ name: 'horizon', title: 'Turbo Horizon', t16: 5 }), D = pceDrums(K);
-  S.chords(`Cm | Ab | Bb | G7 |
-    Cm | Ab | Bb | Gm | Cm | Ab | Fm7 | G7 |
-    Abmaj7 | Bb | Gm7 | Cm | Fm7 | Bb | Ebmaj7 | G7 |
-    Ab | Bb | Gm | Cm | Ab | Bb | G | G7 |
-    Fm | Gm | Ab | Bb | Fm | Gm | Ab Bb | G7`);
-  // intro: the engines start — a rising chord roll, the bass climbing, toms
-  for (let b = 0; b < 4; b++) S.comp('H3', b, 'x-x-x-x-x-x-x-x-', { i: K.ARP, v: 70 + b * 10, lo: 60, pan: -45 });
-  S.line('H4', 0, 'R/4 R/4 R/4 R/4 R/2 R/2 R/2 R/2 R/2 R/2 R/2 R/2 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 N/1 N/1 N/1 N/1', { i: K.BASS, v: 90 });
-  S.bars('H1', 0, ['', '', 'd6/4 f6/4 bb6/4 d7/4', 'b6/16'], { i: K.LEAD, v: 100 });
-  for (let b = 0; b < 4; b++) kit2(S, D, b, b < 2 ? 'K.......K.......' : b === 2 ? 'K...K...K...K...' : 'K.K.K.K.S.S.SSSS', b < 3 ? (b === 0 ? 'C...............' : '..h...h...h...h.') : 'TTMMtt..........');
-  // A: the theme; CH2 doubles the lead a few cents sharp on the right — the chorus
-  const A = ['g5/2 c6/2 d6/2 eb6/4 d6/2 c6/2 g5/2', 'c6/6 bb5/2 ab5/4 eb5/4', 'd6/4 f6/4 bb6/6 ab6/1 g6/1', 'g6/12 f6/2 d6/2',
-    'g5/2 c6/2 d6/2 eb6/4 f6/2 g6/2 c7/2', 'c7/6 bb6/2 ab6/4 eb6/4', 'f6/4 ab6/4 c7/4 bb6/2 ab6/2', 'b6/8 g6/4 d6/2 f6/2'];
-  S.bars('H1', 4, A, { i: K.LEAD, v: 104, pan: -20 });
-  S.echo('H1', 'H2', 4, 12, 0, { vs: 0.78, pan: 70, fx: { fine: 3 } });
-  for (let b = 4; b < 12; b++) {
-    S.comp('H3', b, '..X-..x-..X-..x-', { i: K.ARP, acc: 112, v: 96, lo: 57, pan: -55 });
-    S.line('H4', b, b % 4 === 3 ? 'R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 F/1 F/1 O/1 F/1 N/1 N/1 +/1 N/1' : 'R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 B/1 B/1 O/1 B/1', { i: K.BASS, v: 90, soft: 70 });
-    kit2(S, D, b, b === 11 ? 'K..KS..KK.K.SSSS' : 'K..KS..KK.K.S..K', b === 4 ? 'C.h.O.h.h.h.O.h.' : 'h.h.O.h.h.h.O.h.');
+/* ---------------- the PC Engine's electronica: six channels for patterns, micro-percussion and space ---------------- */
+// a pattern of L sixteenths ('x' a note held to the next, 'y' a 32nd pair) walking through chord degrees R 3 5 7 9 8 (+ an
+// octave up); o.pan(k) the pan of the k-th note (the PC Engine's balance is fine: any value from -100 to 100)
+function cellLine(S, id, a, b, pat, tones, o) {
+  const L = pat.length, A = a * S.s.bar, B = b * S.s.bar; let kt = o.k0 || 0;
+  const deg = (c, t) => { const up = t.endsWith('+') ? 12 : 0, d = t.replace('+', ''); return up + (d === 'R' ? 0 : d === '3' ? c.iv[1] : d === '5' ? c.iv[2] : d === '7' ? (c.iv[3] != null ? c.iv[3] : 12) : d === '9' ? 14 : 12); };
+  for (let st = A; st < B; st++) {
+    const ch = pat[(st - A + (o.off || 0)) % L]; if (ch !== 'x' && ch !== 'y') continue;
+    let d = 1; while (st + d < B && !'xy'.includes(pat[(st + d - A + (o.off || 0)) % L])) d++;
+    const c = chordOf(S.chordAt(Math.floor(st / S.s.bar))); let r = c.pc; while (r < o.lo) r += 12;
+    const p = r + deg(c, tones[kt % tones.length]), v = kt % tones.length ? o.v : o.acc, pan = o.pan ? Math.round(o.pan(kt)) : null;
+    if (ch === 'y') { for (const h of [0, 0.5]) S.add(id, st + h, { s: 0, l: 0.5, ps: [p], v: h ? v * 0.7 : v, slur: false, port: 0, gate: 1, pan }, { i: o.i }); }
+    else S.add(id, st, { s: 0, l: d, ps: [p], v, slur: false, port: 0, gate: o.gate || 1, pan }, { i: o.i });
+    kt++;
   }
-  // B: the bridge — the strings take the tune, the lead answers from the left, CH2 a third under it
-  const B = ['eb6/2 g6/2 c7/4 bb6/2 g6/2 eb6/4', 'f6/2 bb6/2 d7/4 c7/2 bb6/2 f6/4', 'd6/2 f6/2 bb6/4 g6/2 f6/2 d6/4', 'eb6/12 d6/2 c6/2',
-    'c6/2 f6/2 ab6/4 g6/2 f6/2 c6/4', 'd6/2 f6/2 bb6/4 ab6/2 f6/2 d6/4', 'g6/6 f6/2 eb6/4 bb6/4', 'b5/4 d6/4 f6/4 g6/4!'];
-  S.bars('H1', 12, B, { i: K.LEAD, v: 98, pan: -20 });
-  S.harm('H1', 'H2', 12, 20, [0, 2, 3, 5, 7, 8, 10], -2, { vs: 0.74, pan: 60, chrom: -4 });
-  for (let b = 12; b < 20; b++) {
-    S.comp('H3', b, 'x---------------', { i: K.STR, v: 110, lo: 55, pan: -60 });
-    S.line('H4', b, 'R/2 . /1 R/1 O/2 R/2 . /1 R/1 O/2 F/2 R/2', { i: K.BASS, v: 90 });
-    kit2(S, D, b, b === 19 ? 'K.S.K.S.SSSSSSSS' : 'K...S...K.K.S...', b === 12 ? 'C.h.h.h.h.h.h.hO' : b === 19 ? '........TTMMttMM' : 'h.h.h.h.h.h.h.hO');
+  return kt;
+}
+const pceDrumSet = () => [
+  ['KICK', { kind: 'pcewave', name: 'Kick', layers: [Ly({ vol: M([15, 15, 15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [PW.sine], pit: M([128, -48, -32, -24, -24, -16, -16, -12, -12]) })] }],
+  ['SNARE', { kind: 'pcewave', name: 'Snare', layers: [Ly({ noi: true, vol: M([14, 12, 10, 8, 6, 5, 4, 3, 2, 1, 0]), arp: M([0, 0, -3, -5]) })] }],
+  ['TICK', { kind: 'pcewave', name: 'Tick', layers: [Ly({ noi: true, vol: M([10, 4, 1, 0]) })] }],
+  ['OHAT', { kind: 'pcewave', name: 'Open hat', layers: [Ly({ noi: true, vol: M([9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0]) })] }],
+  ['CLICK', { kind: 'pcewave', name: 'Click', layers: [Ly({ vol: M([15, 6, 0]), nw: [pw(x => (x < 0.12 ? 1 : x < 0.5 ? -0.3 : 0.2))] })] }],
+];
+
+/* ---------------- PCE 1. MICRO SIGNAL — glitch house, G minor, ≈ 129 BPM ----------------
+   Clicks and ticks on three channels, placed in the stereo field note by note; a sine bass that slides; cut-up chord
+   stabs that stutter in 32nds; high sine pings in a cycle of five; a drop where only the bass and the clicks remain. */
+function microSignal() {
+  const { I, K } = eset(pceDrumSet().concat([
+    ['STAB', { kind: 'pcewave', name: 'Cut stab', layers: [Ly({ vol: M([15, 14, 12, 10, 8, 6, 4, 2, 0]), nw: [PW.bell, PW.sine], duty: M([0, 1]), cspd: 2 })] }],
+    ['PING', { kind: 'pcewave', name: 'Ping', layers: [Ly({ vol: M([13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0]), nw: [PW.sine] })] }],
+    ['BASS', { kind: 'pcewave', name: 'Sine bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12]), nw: [pw(norm(x => SIN(x) + 0.22 * SIN(2 * x)))] })] }],
+    ['GRAIN', { kind: 'pcewave', name: 'Grain', layers: [Ly({ vol: M([12, 5, 0]), nw: [pw(x => (x < 0.06 ? 1 : x < 0.3 ? -1 : 0))] })] }],
+  ]));
+  const S = Song({ name: 'micro', title: 'Micro Signal', t16: 7 });
+  const D = { K: [K.KICK, 40, 112], k: [K.KICK, 40, 80], S: [K.SNARE, 76, 96], s: [K.SNARE, 76, 56],
+    t: [K.TICK, 100, 60, -70], T: [K.TICK, 100, 96, 70], O: [K.OHAT, 92, 84, 40], c: [K.CLICK, 72, 92, -40], C: [K.CLICK, 79, 100, 50] };
+  const cyc = 'Gm9 | Gm9 | Gm9 | Gm9 | Ebmaj7 | Ebmaj7 | Cm9 | Cm9';
+  S.chords(`Gm9 | Gm9 | Gm9 | Gm9 | ${cyc} | ${cyc} | Gm9 | Gm9 | Ebmaj7 | Cm9 | ${cyc}`);
+  // H5: the kick (and a soft snare) · H6: ticks in a cycle of seven against the bar, clicks thrown wide
+  const seven = (a, b, base) => { let k = 0; for (let bar = a; bar < b; bar++) { const g = base(bar); let o = ''; for (let j = 0; j < 16; j++, k++) o += g[j] !== '.' ? g[j] : 'tT.tc.T'[k % 7]; S.drums('H6', bar, o, D); } };
+  seven(0, 32, b => (b >= 20 && b < 24 ? '................' : b % 4 === 3 ? '..O...O...O.CCCC' : '..O...O...O...O.'));
+  for (let b = 4; b < 32; b++) {
+    if (b >= 20 && b < 24) { S.drums('H5', b, b === 23 ? 'K...............' : '................', D); continue; }
+    S.drums('H5', b, b % 4 === 3 ? 'K..k..K...K.S.SS' : b % 2 ? 'K.....K..kK.S...' : 'K..k..K...K.S...', D);
   }
-  // C: the chorus — the lead with its chorus double, 60 Hz chords pushing the off-beats, the kick on every beat
-  const Cc = ['c7/6 bb6/2 c7/4 eb7/4', 'd7/6 c7/2 bb6/4 f6/4', 'g6/4 bb6/4 d7/4 c7/2 bb6/2', 'c7/12 g6/2 bb6/2',
-    'ab6/6 g6/2 ab6/4 c7/4', 'bb6/6 ab6/2 bb6/4 d7/4', 'b6/4 d7/4 g7/4 f7/2 d7/2', 'b6/16!'];
-  S.bars('H1', 20, Cc, { i: K.LEAD, v: 114, acc: 124, pan: -20 });
-  S.echo('H1', 'H2', 20, 28, 0, { vs: 0.8, pan: 70, fx: { fine: 3 } });
-  for (let b = 20; b < 28; b++) {
-    S.comp('H3', b, 'x-----x-----x---', { i: K.ARP, v: 94, lo: 60, pan: -55 });
-    S.line('H4', b, 'R/1 R/1 O/1 R/1 R/1 O/1 R/1 R/1 O/1 R/1 R/1 O/1 R/1 F/1 O/1 N/1', { i: K.BASS, v: 90, soft: 70 });
-    kit2(S, D, b, b === 27 ? 'K.K.S.K.SSSSSSSS' : 'K...S...K...S...', b === 20 || b === 24 ? 'C.hhO.hhh.hhO.hh' : 'h.hhO.hhh.hhO.hh');
-  }
-  // D: the bass solo — 16th arpeggios thrown left and right note by note, the strings sustain
-  const sol = ['R/2 . /1 O/1 R/1 F/1 O/2 R/1 B/1 O/1 F/1 R/2 B/2', 'R/1 R/1 O/2 . /1 R/1 F/1 O/1 B/2 O/1 F/1 R/1 F/1 B/1 O/1'];
-  for (let b = 28; b < 36; b++) {
-    const c = chordOf(S.chordAt(b)); let r = c.pc; while (r < 67) r += 12;
-    const n = [r, r + c.iv[1], r + c.iv[2], r + 12], seq = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 2, 3, 2];
-    for (let j = 0; j < 16; j++) S.add('H1', b * 16 + j, { s: 0, l: 1, ps: [n[seq[j]] + (S.ch[b].length > 1 && j >= 8 ? chordOf(S.ch[b][1]).pc - c.pc : 0)], v: j % 4 ? 78 : 100, slur: false, port: 0, gate: 1, pan: Math.round(80 * Math.sin(j * Math.PI / 4)) }, { i: K.PLUCK });
-    S.comp('H3', b, 'x---------------', { i: K.STR, v: 100, lo: 55, pan: -60 });
-    S.line('H4', b, sol[b & 1], { i: K.BASS, v: 96, soft: 74 });
-    kit2(S, D, b, b === 35 ? 'K.......SSSSSSSS' : 'K.......S.....K.', b === 28 ? 'C...O...h...O...' : b === 35 ? 'h.h.h.h.TTTTMMtt' : 'h...O...h...O...');
-  }
-  S.echo('H1', 'H2', 28, 36, 3, { vs: 0.55, flip: true, i: K.PLUCK });
-  S.done(36, 4, [[0, 'Launch', 3], [4, 'Stage 1', 0], [12, 'Clouds', 5], [20, 'Boost', 1], [28, 'Bass solo', 6]], { H2: 70, H3: -55 });
-  return pceProject('Turbo Horizon', I, S.s);
+  // H3: grains — short bright blips in 32nds, a different place each bar
+  const grain = ['y...x..y....x.y.', '..y...x...y..y..', 'x..y...y..x...y.', '...y.x...y...yy.'];
+  for (let b = 0; b < 32; b++) if (b < 12 || b >= 20) cellLine(S, 'H3', b, b + 1, grain[b % 4], ['8+', '5+', '9+'], { lo: 67, i: K.GRAIN, v: 80, acc: 96, pan: k => [-80, 60, -30, 90, -60, 20][k % 6] });
+  // H4: the bass, slides between the beats
+  const bA = 'R/2 . /1 R/1 . /2 ^O/1 R/1 . /2 R/1 F/1 . /2 ^B/2', bB = 'R/3 . /1 R/1 . /1 O/1 R/1 . /2 T/1 F/1 ^R/2 . /2';
+  for (let b = 4; b < 32; b++) S.line('H4', b, b >= 20 && b < 24 ? (b % 2 ? 'R/16' : 'R/8 ^O/4 R/4') : b % 2 ? bB : bA, { i: K.BASS, v: 112, lo: 31 });
+  // H1: cut stabs, some of them stuttering in 32nds; panned left / right by turns
+  const stab = (a, b, grids) => { for (let bar = a; bar < b; bar++) S.comp('H1', bar, grids[bar % grids.length], { i: K.STAB, v: 112, acc: 124, lo: 62, pan: bar % 2 ? 45 : -45 }); };
+  stab(4, 20, ['..X.....x.....x.', '....x.x....X....']); stab(24, 32, ['..X.....x.....x.', '....x.x....X..x.']);
+  for (const b of [7, 11, 15, 19, 27, 31]) { const c = chordOf(S.chordAt(b)); let r = c.pc; while (r < 62) r += 12; S.raw.H1 = S.raw.H1.filter(e => e.s < b * 16 + 12 || e.s >= (b + 1) * 16); for (let j = 0; j < 8; j++) S.add('H1', b * 16 + 12 + j / 2, { s: 0, l: 0.5, ps: c.iv.slice(0, 3).map(x => r + x), v: 120 - j * 8, slur: false, port: 0, gate: 1, pan: j % 2 ? 70 : -70 }, { i: K.STAB }); }
+  // H2: pings, five against the bar, sweeping across
+  cellLine(S, 'H2', 12, 20, 'x..x.', ['9+', '5+', '3+', '8+', '7+'], { lo: 67, i: K.PING, v: 100, acc: 114, pan: k => 80 * Math.sin(k * 0.7) });
+  cellLine(S, 'H2', 24, 32, 'x..x.', ['9+', '5+', '3+', '8+', '7+'], { lo: 67, i: K.PING, v: 106, acc: 120, pan: k => 80 * Math.sin(k * 0.7) });
+  S.done(32, 4, [[0, 'Boot', 4], [4, 'Signal', 0], [12, 'Pings', 1], [20, 'Drop', 6], [24, 'Return', 5]]);
+  return pceProject('Micro Signal', I, S.s);
 }
 
-/* ---------------- PCE 2. CRIMSON BLADE — an RPG battle, A minor, ≈ 163 BPM ---------------- */
-function crimsonBlade() {
-  const { I, K } = pceKit([
-    ['BASS', { kind: 'pcewave', name: 'Pick bass', color: CS.COLORS[5], layers: [Ly({ vol: M([15, 15, 14, 13, 13, 12], -1, -1), nw: [PW.brass[4], PW.string], duty: M([0, 1]) })] }],
-    ['ORGAN', { kind: 'pcewave', name: 'Organ', color: CS.COLORS[6], layers: [Ly({ vol: M([13, 13, 12, 12, 12, 12, 11, 8, 5, 2, 0], -1, 7), nw: [PW.organ], cspd: 1 })] }],
-    ['GUIT', { kind: 'pcewave', name: 'Lead guitar', color: CS.COLORS[7], layers: [
-      Ly({ vol: M([14, 15, 15, 14, 14, 13, 13, 10, 7, 4, 2, 0], -1, 7), nw: [PW.brass[4], PW.brass[3], PW.string], duty: M([0, 1, 2]), pit: vib(10, 1.5) }),
-      Ly({ from: 112, name: 'Bend', vol: M([15, 15, 15, 14, 14, 13, 13, 10, 7, 4, 2, 0], -1, 7), nw: [PW.brass[4], PW.string], duty: M([0, 0, 1]), pit: M([-32, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 0, 0, 0, 2, 3, 1, -1, -3, -3, -3, -3, -1, 1, 3, 3], 14) }),
-    ] }],
-  ]);
-  const S = Song({ name: 'crimson', title: 'Crimson Blade', groove: [6, 5] }), D = pceDrums(K);
-  S.chords(`Am | Am |
-    Am | F | G | Am | Am | F | G | E |
-    Dm | Em | F | G | Dm | Em | F | E7 |
-    F | G | Em | Am | F | G | E7 | E7`);
-  // the riff, in unison on the guitar, its double and the bass
-  const riff = 'a4/1 a4/1 c5/1 a4/1 d5/1 a4/1 e5/2 g5/1 e5/1 d5/1 c5/1 d5/1 c5/1 a4/2';
-  for (let b = 0; b < 2; b++) { S.put('H1', b, riff, { i: K.GUIT, v: 110, pan: -25 }); S.put('H2', b, riff, { i: K.GUIT, v: 100, tr: -12, pan: 35 }); S.put('H4', b, riff, { i: K.BASS, v: 96, tr: -24 }); }
-  kit2(S, D, 0, 'K.K.S.K.K.K.S.K.', 'C.h.h.h.h.h.h.h.'); kit2(S, D, 1, 'K.K.S.K.K.K.SSSS', 'h.h.h.h.h.h.TTtt');
-  // A: the guitar sings, the organ holds the chords, the second channel answers a 16th later
-  const A = ['e5/4 a5/4 c6/6 b5/2', 'a5/4 f5/4 c6/8', 'b5/4 d6/4 g6/6 f6/2', 'e6/12 d6/2 c6/2', 'e5/4 a5/4 c6/4 e6/4', 'f6/6 e6/2 c6/4 a5/4', 'd6/4 g6/4 b6/4 a6/2 g6/2', 'g#6/8 e6/4 b5/4'];
-  S.bars('H1', 2, A, { i: K.GUIT, v: 104, acc: 118, pan: -25 });
-  S.echo('H1', 'H2', 2, 10, 1, { vs: 0.55, pan: 60 });
-  // B: the march — the organ stabs, the guitar climbs, its third underneath
-  const B = ['f6/6 e6/2 d6/4 a5/4', 'g6/6 e6/2 b5/4 e6/4', 'a6/6 g6/2 f6/4 c6/4', 'b6/8 d7/4 g6/4', 'a6/6 f6/2 d6/4 f6/4', 'g6/4 b6/4 e7/8!', 'c7/6 a6/2 f6/4 a6/4', 'g#6/4 b6/4 d7/4 e7/4!'];
-  S.bars('H1', 10, B, { i: K.GUIT, v: 104, acc: 120, pan: -25 });
-  S.harm('H1', 'H2', 10, 18, [9, 11, 0, 2, 4, 5, 7], -2, { vs: 0.72, pan: 55, chrom: -4 });
-  // C: the chorus — the guitar an octave lower, the second channel the octave above: a wall
-  const Cc = ['c7/8 a6/4 c7/4', 'd7/8 b6/4 g6/4', 'e7/6 d7/2 b6/4 g6/4', 'a6/12 c7/2 e7/2', 'f7/6 e7/2 c7/4 a6/4', 'd7/6 b6/2 g6/4 d7/4', 'e7/4 g#6/4 b6/4 d7/4', 'e7/16!'];
-  S.bars('H1', 18, Cc, { i: K.GUIT, v: 112, acc: 122, tr: -12, pan: -25 });
-  S.echo('H1', 'H2', 18, 26, 0, { vs: 0.6, tr: 12, pan: 55 });
-  for (let b = 2; b < 26; b++) {
-    const sec = b < 10 ? 0 : b < 18 ? 1 : 2;
-    S.comp('H3', b, sec === 1 ? 'X--.X--.X-.X--.-' : 'x---------------', { i: K.ORGAN, v: 100, acc: 108, lo: 57, pan: -50 });
-    S.line('H4', b, sec === 1 ? 'R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 O/1 R/1 F/1 N/1' : b % 4 === 1 ? 'R/2 R/1 R/1 O/2 R/1 R/1 F/2 R/1 R/1 N/1 N/1 -/1 N/1' : 'R/2 R/1 R/1 O/2 R/1 R/1 F/2 R/1 R/1 O/2 B/2', { i: K.BASS, v: 92, lo: 33 });
-    const last = b === 9 || b === 17 || b === 25;
-    kit2(S, D, b, last ? 'K.K.S.K.SSSSSSSS' : sec === 2 ? 'KKS.KKS.KKS.KKSK' : 'K.K.S..KK.K.S..K', (b === 2 || b === 10 || b === 18) ? 'C.h.O.h.h.h.O.h.' : last ? 'h.h.h.h.TTMMttMM' : 'h.h.O.h.h.h.O.h.');
-  }
-  S.done(26, 2, [[0, 'Encounter', 2], [2, 'Clash', 0], [10, 'March', 5], [18, 'Resolve', 1]], { H2: 55, H3: -50 });
-  return pceProject('Crimson Blade', I, S.s);
+/* ---------------- PCE 2. PHASE GARDEN — chiptronica, A dorian, swung 16ths ≈ 112 BPM ----------------
+   Three wave channels play chord-tone cycles of 7, 5 and 3 sixteenths, each in a wave of its own and a place of its
+   own; a pad whose wave morphs slowly from a sine to a saw and back (the driver now keeps its phase, so it is smooth);
+   a round bass; a kick and snare kept simple; ticks and an open hat in fives. */
+function phaseGarden() {
+  const { I, K } = eset(pceDrumSet().concat([
+    ['PLUCK', { kind: 'pcewave', name: 'Pluck', layers: [Ly({ vol: M([14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0]), nw: PW.pluck, duty: M([0, 1, 2]) })] }],
+    ['BELL', { kind: 'pcewave', name: 'Bell', layers: [Ly({ vol: M([13, 11, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]), nw: [PW.bell] })] }],
+    ['GLASS', { kind: 'pcewave', name: 'Glass', layers: [Ly({ vol: M([10, 8, 6, 5, 4, 3, 2, 1, 0]), nw: [PW.sine] })] }],
+    ['PAD', { kind: 'pcewave', name: 'Morph pad', layers: [Ly({ vol: M([3, 5, 7, 8, 9, 10, 10, 11, 11, 11, 10]), nw: PW.brass, duty: M([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1], 0), pit: vib(30, 1) })] }],
+    ['BASS', { kind: 'pcewave', name: 'Round bass', layers: [Ly({ vol: M([15, 15, 14, 14, 13]), nw: [pw(norm(x => SIN(x) + 0.35 * SIN(2 * x) + 0.1 * SIN(3 * x)))] })] }],
+  ]));
+  const S = Song({ name: 'garden', title: 'Phase Garden', groove: [9, 7] });
+  const D = { K: [K.KICK, 40, 108], k: [K.KICK, 40, 76], S: [K.SNARE, 76, 92], s: [K.SNARE, 76, 50],
+    t: [K.TICK, 100, 68, -60], T: [K.TICK, 100, 96, 60], O: [K.OHAT, 92, 88, 30], c: [K.CLICK, 72, 92, -50] };
+  const cyc = 'Am9 | Am9 | Fmaj7 | Fmaj7 | Dm9 | Dm9 | Em7 | Em7';
+  S.chords(`Am9 | Am9 | Fmaj7 | Fmaj7 | ${cyc} | ${cyc} | Dm9 | Dm9 | Fmaj7 | Em7 | ${cyc} | Am9 | Am9 | Fmaj7 | Fmaj7`);
+  let k1 = 0, k2 = 0, k3 = 0;
+  k2 = cellLine(S, 'H2', 0, 36, 'x', ['3', '5', '7', '9', '3+'], { lo: 57, i: K.BELL, v: 86, acc: 108, pan: k => [-60, -20, 20, 60, 20, -20][k % 6] });
+  k1 = cellLine(S, 'H1', 4, 20, 'x..x.x.', ['5', '9', '8'], { lo: 50, i: K.PLUCK, v: 100, acc: 116, pan: () => -35 });
+  cellLine(S, 'H1', 24, 36, 'x..x.x.', ['5', '9', '8'], { lo: 50, i: K.PLUCK, v: 100, acc: 116, pan: () => -35, k0: k1 });
+  k3 = cellLine(S, 'H3', 12, 20, 'x..', ['9+', '5+', '8+', '3+'], { lo: 64, i: K.GLASS, v: 80, acc: 92, pan: () => 55 });
+  cellLine(S, 'H3', 24, 32, 'x.x..x', ['9+', '5+', '3+', '7+', '8+'], { lo: 64, i: K.GLASS, v: 84, acc: 96, pan: () => 55, k0: k3 });
+  // the pad: the chord's third and seventh held two bars, an octave below the cycles (it takes the bass's place in the gap)
+  for (let b = 20; b < 24; b++) { const c = chordOf(S.chordAt(b)); let r = c.pc; while (r < 57) r += 12; S.add('H4', b * 16, { s: 0, l: 16, ps: [r + (b % 2 ? c.iv[3] || 11 : c.iv[1])], v: 110, slur: false, port: 0, gate: 1, pan: 0 }, { i: K.PAD }); }
+  const bA = 'R/3 . /3 R/2? . /2 O/1? R/1 . /2 F/2?', bB = 'R/4 . /2 R/2? . /4 f/2 N/2';
+  for (let b = 2; b < 20; b++) S.line('H4', b, b % 2 ? bB : bA, { i: K.BASS, v: 116, soft: 92, lo: 33 });
+  for (let b = 24; b < 34; b++) S.line('H4', b, b >= 32 ? 'R/16' : b % 2 ? bB : bA, { i: K.BASS, v: 116, soft: 92, lo: 33 });
+  // H5: kick and snare, simple; H6: ticks in fives, an open hat
+  for (let b = 4; b < 34; b++) { if (b >= 20 && b < 24) continue; S.drums('H5', b, b % 4 === 3 ? 'K.....k.S...k.Ss' : 'K.....k.S.......', D); }
+  let k = 0; for (let b = 0; b < 36; b++) { let o = ''; const base = b >= 20 && b < 24 ? '................' : '......O.......O.'; for (let j = 0; j < 16; j++, k++) o += base[j] !== '.' ? base[j] : (b < 2 || b >= 34) && k % 5 ? '.' : 't.Tc.'[k % 5]; S.drums('H6', b, o, D); }
+  // where the bass rests (the gap), the pad's morph is heard alone with the bell
+  S.done(36, 4, [[0, 'Seed', 4], [4, 'Cycles', 0], [12, 'Glass', 1], [20, 'Morph', 6], [24, 'Garden', 5], [32, 'Dusk', 3]]);
+  return pceProject('Phase Garden', I, S.s);
 }
 
 /* ---------------- PCE 3. MOONLIT BAZAAR — fusion, F minor, swung ≈ 138 BPM ---------------- */
@@ -686,6 +664,236 @@ function moonlitBazaar() {
   return pceProject('Moonlit Bazaar', I, S.s);
 }
 
+/* ---------------- the MSX's sounds ----------------
+   Three songs, three set-ups of the machine: the SCC cartridge alone (a shooter: the wave lead whose waves open like a
+   filter, its chorus double, 60 Hz chords, a slap bass on CH4 with its octave ghost on CH5 — the two share one wave
+   memory, as on the chip — and the PSG's drums, square echo and buzz), the FM cartridge alone (city pop: the OPLL's
+   synth lead, piano chords spread over three voices, strings, synth bass and the rhythm section, the PSG's sparkle,
+   echo and shaker) and both (an RPG battle on fifteen channels). */
+const sw = f => Array.from({ length: 32 }, (_, i) => Math.max(0, Math.min(255, Math.round(127.5 + 127.5 * f(i / 32)))));
+const SQ = x => (x < 0.5 ? 1 : -1);
+const SW = {
+  brass: [0, 0.35, 0.65, 0.9].map(k => sw(norm(blend(SIN, SAW, k)))),                       // the filter opens
+  slap: [sw(norm(x => 0.55 * SAW(x) + 0.6 * SQ(x))), sw(norm(x => SIN(x) + 0.45 * SIN(2 * x) + 0.25 * SIN(3 * x))), sw(norm(x => SIN(x) + 0.15 * SIN(2 * x)))],
+  pluck: [sw(x => (x < 0.25 ? 1 : -1)), sw(x => (x < 0.375 ? 0.85 : -0.85)), sw(norm(x => SIN(x) + 0.3 * SIN(3 * x)))],
+  string: sw(norm(x => SAW(x) * 0.8 + 0.3 * SIN(x))),
+  bell: sw(norm(x => SIN(x) + 0.5 * SIN(4 * x) + 0.25 * SIN(7 * x))),
+};
+function msxKit(extra) {
+  const C = CS.COLORS, I = [], K = {};
+  const add = (key, o) => { I.push(o); K[key] = I.length - 1; };
+  for (const [key, o] of extra) add(key, o);
+  return { I, K, add };
+}
+const SCC_LEAD = () => ({ kind: 'sccwave', name: 'Lead', color: CS.COLORS[0], layers: [
+  Ly({ name: 'Soft', vol: M([10, 12, 12, 12, 11, 11, 10, 7, 4, 2, 0], -1, 7), nw: SW.brass, duty: M([0, 1, 2, 2, 1]), pit: vib(16) }),
+  Ly({ from: 64, name: 'Brass', vol: M([12, 14, 15, 15, 14, 14, 13, 10, 7, 4, 2, 0], -1, 7), nw: SW.brass, duty: M([0, 1, 2, 3, 3, 2]), pit: vib(14) }),
+  Ly({ from: 112, name: 'Accent', vol: M([15, 15, 15, 15, 14, 14, 13, 10, 7, 4, 2, 0], -1, 7), nw: SW.brass, duty: M([3, 3, 2, 3, 3, 2]), pit: M([-16, 8, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, -1, -2, -2, -2, -2, -1, 1, 2, 2], 14) }),
+] });
+const PSG_KIT = () => [
+  ['PKICK', { kind: 'ay', name: 'PSG kick', color: CS.COLORS[1], layers: [Ly({ ay: 3, np: 20, vol: M([15, 15, 13, 11, 9, 7, 5, 3, 1, 0]), pit: M([48, -24, -24, -24, -24, -16]), duty: M([3, 3, 1]) })] }],
+  ['PSNARE', { kind: 'ay', name: 'PSG snare', color: CS.COLORS[2], layers: [Ly({ ay: 3, np: 6, vol: M([15, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), pit: M([24, -12, -12]), duty: M([3, 2]) })] }],
+  ['PHAT', { kind: 'ay', name: 'PSG hat', color: CS.COLORS[3], layers: [Ly({ ay: 2, np: 1, vol: M([11, 7, 4, 2, 0]) })] }],
+  ['POHAT', { kind: 'ay', name: 'PSG open hat', color: CS.COLORS[10], layers: [Ly({ ay: 2, np: 1, vol: M([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]) })] }],
+];
+// PSG drums on one channel (the PSG has one noise): [instrument, pitch, velocity]
+const psgDrums = K => ({ K: [K.PKICK, 36, 120], k: [K.PKICK, 36, 90], S: [K.PSNARE, 60, 118], s: [K.PSNARE, 60, 72], h: [K.PHAT, 60, 80], H: [K.PHAT, 60, 112], O: [K.POHAT, 60, 104] });
+// the OPLL's drums: a character → the rows struck together (0 HH · 1 CYM · 2 TOM · 3 SD · 4 BD) and the velocity
+const RHY = {
+  K: [[4], 120], k: [[4], 92], S: [[3], 118], s: [[3], 70], h: [[0], 78], H: [[0], 110], c: [[1], 96], C: [[1, 4], 124],
+  X: [[0, 4], 112], Y: [[0, 3], 116], T: [[2], 118], t: [[2], 96], R: [[3], 88],
+};
+function rhythm(S, id, bar, grid, i) {
+  const g = grid.replace(/\s+/g, ''); if (g.length % S.s.bar) S.long.push(id + ' rhythm bar ' + (bar + 1));
+  for (let k = 0; k < g.length; k++) { const d = RHY[g[k]]; if (d) S.add(id, bar * S.s.bar + k, { s: 0, l: 1, ps: d[0], v: d[1], slur: false, port: 0, gate: 1 }, { i }); }
+}
+// a chord's tones spread over several channels (FM chords: one voice a channel, no arpeggio): X accent, x hit, - held
+function spread(S, ids, bar, grid, o) {
+  const g = grid.replace(/\s+/g, ''), half = S.s.bar / 2;
+  for (let k = 0; k < g.length; k++) {
+    if (g[k] !== 'X' && g[k] !== 'x') continue;
+    let l = 1; while (k + l < g.length && g[k + l] === '-') l++;
+    const c = chordOf(S.chordAt(bar + Math.floor(k / S.s.bar), (k % S.s.bar) >= half)); let r = c.pc; while (r < (o.lo || 57)) r += 12;
+    const tones = c.iv.length > 3 && !o.root ? c.iv.slice(1) : c.iv;   // a seventh chord: its 3rd, 5th and 7th (the bass has the root)
+    ids.forEach((id, j) => { const iv = tones[j % tones.length] + 12 * Math.floor(j / tones.length); S.add(id, bar * S.s.bar + k, { s: 0, l, ps: [r + iv], v: g[k] === 'X' ? (o.acc || 116) : (o.v || 92), slur: false, port: 0, gate: o.gate || 1 }, o); });
+  }
+}
+// a held voice on a chord tone (0 root · 1 third · 2 fifth · 3 seventh) near `lo`, a note a chord (half bars when two)
+function guide(S, id, bar, deg, o) {
+  const two = (S.ch[bar] || []).length > 1;
+  for (let h = 0; h < (two ? 2 : 1); h++) {
+    const c = chordOf(S.chordAt(bar, h === 1)); let p = c.pc + c.iv[Math.min(deg, c.iv.length - 1)]; while (p < (o.lo || 60)) p += 12;
+    S.add(id, bar * S.s.bar + h * S.s.bar / 2, { s: 0, l: two ? S.s.bar / 2 : S.s.bar, ps: [p], v: o.v || 90, slur: false, port: 0, gate: 1 }, o);
+  }
+}
+// 16th arpeggios of the bar's chord, up and down (the PSG's sparkle)
+function sparkle(S, id, bar, o) {
+  const half = S.s.bar / 2, seq = o.seq || [0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 2, 1, 2, 3];
+  for (let j = 0; j < 16; j++) {
+    const c = chordOf(S.chordAt(bar, j >= half)); let r = c.pc; while (r < (o.lo || 72)) r += 12;
+    const n = [r, r + c.iv[1], r + c.iv[2], r + 12];
+    S.add(id, bar * S.s.bar + j, { s: 0, l: 1, ps: [n[seq[j]]], v: j % 4 ? (o.soft || 70) : (o.v || 92), slur: false, port: 0, gate: o.gate || 1 }, o);
+  }
+}
+function msxProject(title, insts, song, chips) {
+  return { v: 1, av: 2, hw: 'msx', title, author: 'BIT8YTE', copyright: '', chips, insts, samples: [], songs: [song] };
+}
+
+/* ---------------- MSX 1. STARLIGHT SORTIE — the SCC cartridge, a shooter, D minor, 180 BPM ---------------- */
+function starlightSortie() {
+  const { I, K } = msxKit([['LEAD', SCC_LEAD()],
+    ['ARP', { kind: 'sccwave', name: 'Chord', color: CS.COLORS[4], layers: [
+      Ly({ name: 'Pad', vol: M([9, 11, 12, 12, 12, 11, 11, 8, 5, 3, 1, 0], -1, 7), nw: SW.pluck, duty: M([0, 1, 2], -1), cspd: 1 }),
+      Ly({ from: 100, name: 'Stab', vol: M([15, 14, 12, 11, 10, 9, 8, 6, 4, 2, 0]), nw: SW.pluck, duty: M([0, 0, 1, 2]), cspd: 1 })] }],
+    ['BASS', { kind: 'sccwave', name: 'Slap bass', color: CS.COLORS[5], layers: [Ly({ vol: M([15, 15, 14, 14, 13, 13, 12], -1, -1), nw: SW.slap, duty: M([0, 0, 1, 1, 1, 2]), arp: M([12, 0]) })] }],
+    ['STR', { kind: 'sccwave', name: 'Strings', color: CS.COLORS[6], layers: [Ly({ vol: M([4, 6, 8, 9, 10, 11, 11, 12, 12, 12, 9, 6, 3, 1, 0], -1, 10), nw: [SW.string], pit: vib(20) })] }],
+    ...PSG_KIT(),
+    ['ECHO', { kind: 'ay', name: 'Square echo', color: CS.COLORS[7], layers: [Ly({ ay: 1, vol: M([13, 13, 12, 12, 11, 11, 10, 10, 9, 8, 6, 4, 0]), pit: vib(12), curve: 0.4 })] }],
+    ['BUZZ', { kind: 'ay', name: 'Buzz', color: CS.COLORS[8], layers: [Ly({ ay: 4, env: 8, envX: 0, vol: M([15]) })] }],
+  ]);
+  const S = Song({ name: 'sortie', title: 'Starlight Sortie', t16: 5 }), D = psgDrums(K);
+  S.chords(`Dm | Bb | C | A7 |
+    Dm | Bb | C | Dm | Gm | Bb | A | A7 |
+    Bb | C | Am | Dm | Gm | C | F | A7 |
+    Dm | C | Bb | A | Dm | C | Bb A | Dm`);
+  // intro: the chords roll in, the bass and the buzz climb, the lead rises
+  for (let b = 0; b < 4; b++) S.comp('K3', b, 'x-x-x-x-x-x-x-x-', { i: K.ARP, v: 66 + b * 10, lo: 62 });
+  S.line('K4', 0, 'R/4 R/4 R/4 R/4 R/2 R/2 R/2 R/2 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1', { i: K.BASS, v: 96 });
+  S.line('K4', 2, 'R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 N/1 N/1 N/1 N/1 -/1 -/1 -/1 -/1', { i: K.BASS, v: 100 });
+  S.line('K5', 2, '. /2 O/2 . /2 O/2 . /2 O/2 . /2 O/2 . /2 O/2 . /2 O/2 . /2 O/2 O/1 O/1 O/1 O/1', { i: K.BASS, v: 72 });
+  S.line('A3', 0, 'R/16 R/16 R/8 R/8 N/16', { i: K.BUZZ, v: 100, lo: 38 });
+  S.bars('K1', 2, ['c6/4 e6/4 g6/4 c7/4', 'c#7/8 a6/4 e6/4'], { i: K.LEAD, v: 100 });
+  S.echo('K1', 'K2', 2, 4, 0, { vs: 0.72, fx: { fine: 3 } });
+  ['K...............', 'K.......K.......', 'K...h...K...h.h.', 'K.h.S.h.K.SsS.SS'].forEach((g, b) => S.drums('A1', b, g, D));
+  S.put('A2', 0, '. /16', {});
+  for (let b = 0; b < 4; b++) guide(S, 'A2', b, 1, { i: K.ECHO, v: 70, lo: 64 });
+  // A: the theme, doubled a few cents sharp (the SCC's chorus); the square echoes it an octave up, 3 16ths late
+  const A = ['d5/2 f5/2 a5/2 d6/6 c6/2 a5/2', 'bb5/6 a5/2 f5/4 d5/4', 'e5/4 g5/4 c6/6 bb5/2', 'a5/12 f5/2 e5/2',
+    'g5/2 bb5/2 d6/2 g6/6 f6/2 d6/2', 'f6/6 d6/2 bb5/4 f5/4', 'e6/4 c#6/4 a5/4 e5/4', 'c#6/8 e6/4 g6/4'];
+  S.bars('K1', 4, A, { i: K.LEAD, v: 104, acc: 118 });
+  S.echo('K1', 'K2', 4, 12, 0, { vs: 0.72, fx: { fine: 3 } });
+  S.echo('K1', 'A2', 4, 12, 3, { vs: 0.6, tr: 12, i: K.ECHO });
+  // B: the strings take the chords, the lead climbs with its third underneath
+  const B = ['d6/6 c6/2 bb5/4 f5/4', 'e6/6 d6/2 c6/4 g5/4', 'c6/4 e6/4 a6/6 g6/2', 'f6/12 e6/2 d6/2',
+    'd6/4 g6/4 bb6/6 a6/2', 'g6/6 f6/2 e6/4 c6/4', 'a6/4 f6/4 c6/4 a5/4', 'c#6/4 e6/4 g6/4 a6/4!'];
+  S.bars('K1', 12, B, { i: K.LEAD, v: 100, acc: 120 });
+  S.harm('K1', 'K2', 12, 20, [2, 4, 5, 7, 9, 10, 0], -2, { vs: 0.72, chrom: -4 });
+  for (let b = 12; b < 20; b++) guide(S, 'A2', b, 2, { i: K.ECHO, v: 64, lo: 69 });
+  // C: the chorus — 60 Hz chords pushing the off-beats, the buzz under the bass at the turns
+  const Cc = ['a6/6 g6/2 f6/4 d6/4', 'e6/6 f6/2 g6/4 e6/4', 'f6/6 d6/2 bb5/4 d6/4', 'c#6/8 a5/4 e6/4',
+    'd6/2 f6/2 a6/2 d7/6 c7/2 a6/2', 'g6/6 e6/2 c6/4 g6/4', 'f6/4 d6/4 e6/4 c#6/4', 'd6/16!'];
+  S.bars('K1', 20, Cc, { i: K.LEAD, v: 112, acc: 124 });
+  S.echo('K1', 'K2', 20, 28, 0, { vs: 0.74, fx: { fine: 3 } });
+  S.echo('K1', 'A2', 20, 28, 3, { vs: 0.55, tr: 12, i: K.ECHO });
+  for (let b = 4; b < 28; b++) {
+    const sec = b < 12 ? 0 : b < 20 ? 1 : 2, turn = b % 4 === 3;
+    if (sec === 1) S.comp('K3', b, 'x---------------', { i: K.STR, v: 108, lo: 57 });
+    else S.comp('K3', b, sec === 2 ? 'x-----x-----x---' : '..X-..x-..X-..x-', { i: K.ARP, acc: 112, v: 94, lo: 60 });
+    S.line('K4', b, turn ? 'R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 F/1 F/1 O/1 F/1 N/1 N/1 +/1 N/1' : 'R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 R/1 R/1 O/1 R/1 B/1 B/1 O/1 B/1', { i: K.BASS, v: 92, soft: 72 });
+    S.line('K5', b, '. /2 O/1 . /3 O/1 . /3 O/1 . /3 O/1 . /1', { i: K.BASS, v: 66 });
+    if (turn) S.line('A3', b, '. /8 R/4 N/4', { i: K.BUZZ, v: 100, lo: 38 });
+    S.drums('A1', b, b === 27 ? 'K.K.S.K.SsSsSSSS' : turn ? 'K..KS..KK.K.SsSS' : sec === 2 ? 'K.hKS.h.K.hKS.hh' : 'K.h.S.hKK.h.S.h.', D);
+  }
+  S.done(28, 4, [[0, 'Launch', 3], [4, 'Stage 1', 0], [12, 'Nebula', 5], [20, 'Boost', 1]]);
+  return msxProject('Starlight Sortie', I, S.s, { SCC: true, OPLL: false });
+}
+
+/* ---------------- MSX 2. HARBOR LIGHTS — the FM cartridge, city pop, F major, swung ≈ 120 BPM ---------------- */
+function harborLights() {
+  const { I, K } = msxKit([
+    ['LEAD', { kind: 'fm', name: 'Lead', color: CS.COLORS[0], layers: [Ly({ patch: 10, sus: true, vol: M([14, 15], -1, -1), pit: vib(18), curve: 0.4 }), Ly({ from: 112, name: 'Accent', patch: 10, sus: true, vol: M([15]), pit: M([-12, 4, 4, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, -1, -2, -2, -2, -2, -1, 1, 2, 2], 18) })] }],
+    ['BASS', { kind: 'fm', name: 'Synth bass', color: CS.COLORS[5], layers: [Ly({ patch: 13, vol: M([15]) })] }],
+    ['EP', { kind: 'fm', name: 'Piano', color: CS.COLORS[11], layers: [Ly({ patch: 3, vol: M([11]), curve: 0.6 }), Ly({ from: 110, name: 'Stab', patch: 3, vol: M([13]), curve: 0.6 })] }],
+    ['STR', { kind: 'fm', name: 'Strings', color: CS.COLORS[6], layers: [Ly({ patch: 1, sus: true, vol: M([8, 10, 12, 13, 14, 14, 15]), pit: vib(24), curve: 0.5 })] }],
+    ['KIT', { kind: 'opllr', name: 'Kit', color: CS.COLORS[1], layers: [Ly({ vol: M([13]) })] }],
+    ['SPARK', { kind: 'ay', name: 'Sparkle', color: CS.COLORS[4], layers: [Ly({ ay: 1, vol: M([12, 11, 10, 9, 8, 7, 6, 5]), curve: 0.4 })] }],
+    ['ECHO', { kind: 'ay', name: 'Square echo', color: CS.COLORS[7], layers: [Ly({ ay: 1, vol: M([13, 13, 13, 12, 12, 12, 11, 11, 10, 9, 8, 6, 4, 0]), pit: vib(14), curve: 0.4 })] }],
+    ['SHAKE', { kind: 'ay', name: 'Shaker', color: CS.COLORS[3], layers: [Ly({ ay: 2, np: 0, vol: M([11, 9, 7, 0]), curve: 0.4 }), Ly({ from: 100, name: 'Accent', ay: 2, np: 0, vol: M([13, 11, 9, 7, 0]), curve: 0.4 })] }],
+  ]);
+  const S = Song({ name: 'harbor', title: 'Harbor Lights', groove: [8, 7] });
+  S.chords(`Bbmaj7 | Am7 | Gm7 | C7 |
+    Fmaj7 | Em7 A7 | Dm7 | Cm7 F7 | Bbmaj7 | Am7 | Gm7 | C7 |
+    Bbmaj7 | C | Am7 | Dm7 | Gm7 | C7 | Fmaj7 | A7`);
+  const A = ['a5/6 g5/2 a5/4 c6/4', 'b5/6 a5/2 c#6/4 e6/4', 'd6/12 c6/2 a5/2', 'g5/4 bb5/4 a5/4 c6/4',
+    'd6/6 c6/2 bb5/4 f5/4', 'e6/6 d6/2 c6/4 a5/4', 'f6/4 d6/4 bb5/6 a5/2', 'g5/8 bb5/4 e6/4'];
+  const B = ['f6/6 d6/2 a6/4 f6/4', 'g6/6 e6/2 c6/4 g6/4', 'e6/4 g6/4 c7/6 a6/2', 'a6/12 f6/2 d6/2',
+    'bb6/6 a6/2 g6/4 d6/4', 'e6/4 g6/4 bb6/4 c7/4', 'a6/8 c7/4 e7/4!', 'c#7/8 a6/4 e6/4'];
+  S.bars('L1', 3, ['. /8 c6/2 d6/2 e6/2 g6/2'], { i: K.LEAD, v: 96 });
+  S.bars('L1', 4, A, { i: K.LEAD, v: 100, acc: 118 });
+  S.bars('L1', 12, B, { i: K.LEAD, v: 104, acc: 120 });
+  S.echo('L1', 'A2', 4, 20, 3, { vs: 0.6, tr: 12, i: K.ECHO });
+  S.put('A2', 0, '. /16', {});
+  for (let b = 0; b < 3; b++) guide(S, 'A2', b, 1, { i: K.ECHO, v: 64, lo: 69 });
+  for (let b = 0; b < 20; b++) {
+    const sec = b < 4 ? 0 : b < 12 ? 1 : 2, turn = b % 4 === 3;
+    // the piano's chords over three voices, pushed; the bass with ghost notes; the strings hold a third
+    spread(S, ['L3', 'L4', 'L5'], b, sec === 0 ? 'x---------------' : b % 2 ? '..x-..X-...x-.x-' : 'X--x---x..x-..x-', { i: K.EP, v: 86, acc: 112, lo: 60 });
+    S.line('L2', b, sec === 0 ? 'R/6 R/2 O/4 R/4' : turn ? 'R/2 . /1 O/1 R/2 F/2 O/1 R/1 B/2 N/2 +/2' : 'R/3 R/1 O/2 R/2 F/3 R/1 O/2 F/2', { i: K.BASS, v: 104, lo: 29 });
+    guide(S, 'L6', b, sec === 2 ? 3 : 1, { i: K.STR, v: 100, lo: 64 });
+    sparkle(S, 'A1', b, { i: K.SPARK, v: sec ? 84 : 72, soft: 60, lo: 76 });
+    S.drums('A3', b, 'h.h.H.h.h.h.H.hh', { h: [K.SHAKE, 60, 80], H: [K.SHAKE, 60, 112] });
+    rhythm(S, 'LR', b, sec === 0 ? (b === 3 ? 'K.......S.R.SSTT' : 'K.....h.K.h.....') : b === 4 || b === 12 ? 'C.h.Y.h.X.h.Y.hc' : turn ? 'X.h.Y.hKX.h.YSTt' : 'X.h.Y.hkX.hKY.h.', K.KIT);
+  }
+  S.done(20, 4, [[0, 'Dusk', 4], [4, 'Promenade', 0], [12, 'Lights', 1]]);
+  return msxProject('Harbor Lights', I, S.s, { SCC: false, OPLL: 'r' });
+}
+
+/* ---------------- MSX 3. CRYSTAL KNIGHT — everything at once (PSG, SCC, FM and its drums), an RPG battle, A minor, 150 BPM ---------------- */
+function crystalKnight() {
+  const { I, K } = msxKit([['LEAD', SCC_LEAD()],
+    ['ARP', { kind: 'sccwave', name: 'Chord', color: CS.COLORS[4], layers: [Ly({ vol: M([12, 11, 10, 10, 9, 9, 9, 8, 6, 4, 2, 0], -1, 8), nw: SW.pluck, duty: M([0, 1, 2]), cspd: 1 })] }],
+    ['BASS', { kind: 'sccwave', name: 'Pick bass', color: CS.COLORS[5], layers: [Ly({ vol: M([15, 15, 14, 13, 13, 12], -1, -1), nw: [SW.brass[3], SW.string], duty: M([0, 1]) })] }],
+    ['BRASS', { kind: 'fm', name: 'Brass', color: CS.COLORS[7], layers: [Ly({ patch: 7, sus: true, vol: M([11]) }), Ly({ from: 110, name: 'Stab', patch: 7, vol: M([13]) })] }],
+    ['STR', { kind: 'fm', name: 'Strings', color: CS.COLORS[6], layers: [Ly({ patch: 1, sus: true, vol: M([9, 11, 13, 14, 15]), pit: vib(24), curve: 0.5 })] }],
+    ['HORN', { kind: 'fm', name: 'Horn', color: CS.COLORS[9], layers: [Ly({ patch: 9, sus: true, vol: M([15]), pit: vib(20), curve: 0.5 })] }],
+    ['FBASS', { kind: 'fm', name: 'Wood bass', color: CS.COLORS[8], layers: [Ly({ patch: 14, vol: M([14]) })] }],
+    ['KIT', { kind: 'opllr', name: 'Kit', color: CS.COLORS[1], layers: [Ly({ vol: M([15]) })] }],
+    ['SPARK', { kind: 'ay', name: 'Sparkle', color: CS.COLORS[3], layers: [Ly({ ay: 1, vol: M([12, 11, 10, 9, 8, 7, 6]), curve: 0.4 })] }],
+    ['ECHO', { kind: 'ay', name: 'Square echo', color: CS.COLORS[10], layers: [Ly({ ay: 1, vol: M([13, 13, 12, 12, 11, 11, 10, 10, 9, 8, 6, 4, 0]), pit: vib(12), curve: 0.4 })] }],
+    ['SHAKE', { kind: 'ay', name: 'Shaker', color: CS.COLORS[2], layers: [Ly({ ay: 2, np: 1, vol: M([11, 9, 7, 0]), curve: 0.4 })] }],
+  ]);
+  const S = Song({ name: 'knight', title: 'Crystal Knight', t16: 6 });
+  S.chords(`Am | F | G | E |
+    Am | G | F | E | Am | G | F G | Am |
+    Dm | G | C | Am | Dm | E | F | E7 |
+    F | G | Em | Am | F | G | E | E7`);
+  S.bars('K1', 2, ['g5/4 b5/4 d6/4 g6/4', 'g#6/8 e6/4 b5/4'], { i: K.LEAD, v: 104 });
+  const A = ['e5/2 a5/2 c6/2 e6/6 d6/2 c6/2', 'd6/6 b5/2 g5/4 b5/4', 'c6/6 a5/2 f5/4 a5/4', 'b5/8 g#5/4 e5/4',
+    'a5/2 c6/2 e6/2 a6/6 g6/2 e6/2', 'g6/6 f6/2 d6/4 b5/4', 'a6/4 f6/4 g6/4 b6/4', 'a6/12 . /4'];
+  const B = ['f6/6 e6/2 d6/4 a5/4', 'b5/6 c6/2 d6/4 g6/4', 'e6/6 d6/2 c6/4 g5/4', 'a5/8 c6/4 e6/4',
+    'd6/4 f6/4 a6/6 g6/2', 'g#6/6 f6/2 e6/4 b5/4', 'c7/6 a6/2 f6/4 a6/4', 'g#6/4 b6/4 d7/4 e7/4!'];
+  const Cc = ['a6/6 g6/2 a6/4 c7/4', 'b6/6 a6/2 g6/4 d7/4', 'b6/4 g6/4 e6/6 f#6/2', 'e6/12 c6/2 d6/2',
+    'f6/6 e6/2 f6/4 a6/4', 'g6/6 f6/2 g6/4 b6/4', 'g#6/4 b6/4 e7/4 d7/2 b6/2', 'e7/16!'];
+  S.bars('K1', 4, A, { i: K.LEAD, v: 104, acc: 118 }); S.bars('K1', 12, B, { i: K.LEAD, v: 104, acc: 120 }); S.bars('K1', 20, Cc, { i: K.LEAD, v: 112, acc: 124 });
+  S.echo('K1', 'K2', 2, 12, 0, { vs: 0.72, fx: { fine: 3 } });
+  S.harm('K1', 'K2', 12, 20, [9, 11, 0, 2, 4, 5, 7], -2, { vs: 0.7, chrom: -4 });
+  S.echo('K1', 'K2', 20, 28, 0, { vs: 0.74, fx: { fine: 3 } });
+  S.echo('K1', 'A2', 4, 28, 3, { vs: 0.55, tr: 12, i: K.ECHO });
+  // the horn answers a sixth below in the chorus, a third below in the march
+  S.harm('K1', 'L5', 12, 20, [9, 11, 0, 2, 4, 5, 7], -2, { vs: 0.8, i: K.HORN, chrom: -4 });
+  S.harm('K1', 'L5', 20, 28, [9, 11, 0, 2, 4, 5, 7], -5, { vs: 0.8, i: K.HORN, chrom: -8 });
+  for (let b = 0; b < 4; b++) guide(S, 'L5', b, 0, { i: K.HORN, v: 90, lo: 57 });
+  for (let b = 4; b < 12; b++) guide(S, 'L5', b, 2, { i: K.HORN, v: 84, lo: 60 });
+  S.put('A2', 0, '. /16', {});
+  for (let b = 0; b < 4; b++) guide(S, 'A2', b, 2, { i: K.ECHO, v: 66, lo: 72 });
+  for (let b = 0; b < 28; b++) {
+    const sec = b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : 3, turn = b % 4 === 3, last = b === 11 || b === 19 || b === 27;
+    // the brass stabs over three FM voices; the strings hold; the SCC rolls 60 Hz chords
+    spread(S, ['L1', 'L2', 'L3'], b, sec === 0 ? 'X-----X-----X---' : sec === 2 ? 'X--.X--.X-.X--.-' : 'X---------x-x---', { i: K.BRASS, v: 92, acc: 114, lo: 57, root: true });
+    guide(S, 'L4', b, sec === 3 ? 2 : 1, { i: K.STR, v: 100, lo: 64 });
+    S.comp('K3', b, sec === 1 ? '..x-..x-..x-..x-' : 'x-x-x-x-x-x-x-x-', { i: K.ARP, v: sec === 0 ? 70 + b * 8 : 84, lo: 64 });
+    const bl = sec === 2 ? 'R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 R/1 O/1 R/1 F/1 N/1' : turn ? 'R/2 R/1 R/1 O/2 R/1 R/1 F/2 R/1 R/1 N/1 N/1 -/1 N/1' : 'R/2 R/1 R/1 O/2 R/1 R/1 F/2 R/1 R/1 O/2 B/2';
+    S.line('K4', b, bl, { i: K.BASS, v: 94, lo: 33 });
+    S.line('K5', b, '. /2 O/1 . /3 O/1 . /3 O/1 . /3 O/1 . /1', { i: K.BASS, v: 64, lo: 33 });
+    S.line('L6', b, sec === 0 ? 'R/16' : 'R/4 R/4 R/4 R/4', { i: K.FBASS, v: 96, lo: 33 });
+    sparkle(S, 'A1', b, { i: K.SPARK, v: 80, soft: 58, lo: 81 });
+    S.drums('A3', b, sec === 2 ? 'h.h.h.h.h.h.h.h.' : 'hhhhhhhhhhhhhhhh', { h: [K.SHAKE, 60, 76] });
+    rhythm(S, 'LR', b, sec === 0 ? (b === 3 ? 'K.K.S.K.SSSSTTtt' : 'C.....h.K.h.....') : last ? 'X.X.Y.X.SRSRTTtt' : (b % 8 === 4) ? 'C.h.Y.hkX.hkY.h.' : sec === 2 ? 'X.hKY.hKX.hKYKhK' : 'X.hkY.hkX.hkY.hK', K.KIT);
+  }
+  S.done(28, 4, [[0, 'Encounter', 2], [4, 'Crystal', 0], [12, 'March', 5], [20, 'Resolve', 1]]);
+  return msxProject('Crystal Knight', I, S.s, { SCC: true, OPLL: 'r' });
+}
+
 /* ---------------- FC: IRON ZEPPELIN's stage 4 (BITBOX), the first visit's song too (js/core/demo-zep.js) ---------------- */
 CS.demoFC = function () {
   const Z = CS.DEMO_ZEP, p = CS.newProject('fc'), s = Z.song;
@@ -700,15 +908,19 @@ CS.DEMOS = {
   fc: [{ id: 'zeppelin4', title: 'IRON ZEPPELIN — Stage 4', genre: 'stage', key: '', make: () => CS.demoFC() }],
   gb: [
     { id: 'spiral', title: 'Quiet Spiral', genre: 'chiptronica', key: 'Dm', make: quietSpiral },
-    { id: 'transit', title: 'Night Transit', genre: 'technopop', key: 'Am', make: nightTransit },
     { id: 'prism', title: 'Prism Breaks', genre: 'breakbeat', key: 'Fm', make: prismBreaks },
-    { id: 'acid', title: 'Lime Acid', genre: 'acid', key: 'Em', make: limeAcid },
+    { id: 'lattice', title: 'Acid Lattice', genre: 'idm', key: 'Fm', make: acidLattice },
     { id: 'skyline', title: 'Neon Skyline', genre: 'citypop', key: 'F#m', make: neonSkyline },
   ],
   pce: [
-    { id: 'horizon', title: 'Turbo Horizon', genre: 'shmup', key: 'Cm', make: turboHorizon },
-    { id: 'crimson', title: 'Crimson Blade', genre: 'battle', key: 'Am', make: crimsonBlade },
+    { id: 'micro', title: 'Micro Signal', genre: 'glitch', key: 'Gm', make: microSignal },
+    { id: 'garden', title: 'Phase Garden', genre: 'chiptronica', key: 'Am', make: phaseGarden },
     { id: 'bazaar', title: 'Moonlit Bazaar', genre: 'fusion', key: 'Fm', make: moonlitBazaar },
+  ],
+  msx: [
+    { id: 'sortie', title: 'Starlight Sortie', genre: 'shmup', key: 'Dm', make: starlightSortie },
+    { id: 'harbor', title: 'Harbor Lights', genre: 'citypop', key: 'F', make: harborLights },
+    { id: 'knight', title: 'Crystal Knight', genre: 'battle', key: 'Am', make: crystalKnight },
   ],
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

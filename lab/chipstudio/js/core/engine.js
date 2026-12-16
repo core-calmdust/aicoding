@@ -38,7 +38,22 @@ CH.push({ id: 'G1', chip: 'DMG', kind: 'pulse', hw: 'gb', idx: 0, short: 'SQ1' }
   { id: 'GW', chip: 'DMG', kind: 'gbwave', hw: 'gb', idx: 2, short: 'WAV' }, { id: 'GN', chip: 'DMG', kind: 'noise', hw: 'gb', idx: 3, short: 'NOI' });
 // the PC Engine / TurboGrafx-16: six 32-step 5-bit wave channels, the last two can play noise
 for (let i = 0; i < 6; i++) CH.push({ id: 'H' + (i + 1), chip: 'HuC6280', kind: 'pcewave', hw: 'pce', idx: i, short: 'CH' + (i + 1) });
+// the MSX: the PSG (AY-3-8910) every one has, the SCC cartridge (five 32-step 8-bit waves) and the FM cartridge (OPLL:
+// nine FM channels, or six and the rhythm section, one channel LR whose rows are its five drums)
+for (let i = 0; i < 3; i++) CH.push({ id: 'A' + (i + 1), chip: 'PSG', kind: 'ay', hw: 'msx', idx: i, short: 'PSG' + (i + 1), label: 'PSG' });
+for (let i = 0; i < 5; i++) CH.push({ id: 'K' + (i + 1), chip: 'SCC', kind: 'sccwave', hw: 'msx', idx: i, short: 'SCC' + (i + 1) });
+for (let i = 0; i < 9; i++) CH.push({ id: 'L' + (i + 1), chip: 'OPLL', kind: 'fm', hw: 'msx', idx: i, short: 'FM' + (i + 1), label: 'OPLL FM' });
+CH.push({ id: 'LR', chip: 'OPLL', kind: 'opllr', hw: 'msx', idx: 9, short: 'RHY' });
 CS.CH = CH;
+// what a channel is called by its kind (a channel may name its own: the MSX's FM is not the VRC7's)
+CS.kindLabel = c => c.label || CS.KIND[c.kind].label;
+// the rhythm section's drums, top row first: each one's key bit in register $0E is 1 << row
+CS.RHY = ['HH', 'CYM', 'TOM', 'SD', 'BD'];
+// channels whose rows are named, not keyed (the piano roll draws a lane per row): noise periods, DPCM samples, the OPLL's drums
+CS.ROWK = { noise: 1, dpcm: 1, opllr: 1 };
+// a General MIDI drum key → the OPLL drum row it is nearest to (a MIDI keyboard or file playing the rhythm part)
+CS.gmRhy = k => k === 35 || k === 36 ? 4 : k >= 37 && k <= 40 ? 3 : k === 42 || k === 44 || k === 51 || k === 53 || k === 59 ? 0 : k === 46 || k === 49 || k === 52 || k === 55 || k === 57 ? 1 : k >= 41 && k <= 50 ? 2 : [4, 1, 3, 1, 2, 2, 0, 2, 0, 2, 0, 1][((k % 12) + 12) % 12];
+CS.rhyName = r => { const T = typeof G !== 'undefined' && G.T, n = T ? T('rhy') : null; return (n && typeof n === 'object' && n[CS.RHY[r]]) || CS.RHY[r] || '#' + r; };
 /* The hardware a project is made for (proj.hw, chosen when it is made): its chips (the first always on, the others
    switched per project), whether it is stereo (a pan per channel), its output stages and its exports. */
 CS.HW = {
@@ -46,8 +61,10 @@ CS.HW = {
     midi: { order: ['P1', 'P2', 'V1', 'V2', 'SAW', 'M1', 'M2', 'FDS', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'S1', 'S2', 'S3'], bass: 'TRI', drum: 'NOI' } },
   gb: { chips: ['DMG'], stereo: true, pan: 'lcr', stages: ['gb', 'flat'], midi: { order: ['G1', 'G2', 'GW'], bass: 'GW', drum: 'GN' } },
   pce: { chips: ['HuC6280'], stereo: true, pan: 'fine', stages: ['pce', 'flat'], midi: { order: ['H1', 'H2', 'H3', 'H5', 'H4'], bass: 'H4', drum: 'H6' } },
+  msx: { chips: ['PSG', 'SCC', 'OPLL'], stereo: false, stages: ['msx', 'flat'],
+    midi: { order: ['K1', 'K2', 'K3', 'K4', 'K5', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'A1', 'A2'], bass: 'A3', drum: 'LR' } },
 };
-CS.HW_LIST = ['fc', 'gb', 'pce'];
+CS.HW_LIST = ['fc', 'gb', 'pce', 'msx'];
 CS.hwOf = proj => (proj && CS.HW[proj.hw] ? proj.hw : 'fc');
 CS.hwChips = proj => CS.HW[CS.hwOf(proj)].chips;
 CS.CHIPS = CS.HW.fc.chips;
@@ -57,7 +74,11 @@ CS.baseChip = proj => CS.hwChips(proj)[0];
 CS.panOf = (song, id) => { const tr = song && song.tracks && song.tracks[id]; return tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0; };
 // N163: chips.N163 is the number of channels (1-8; true from an older file = 4)
 CS.n163Count = chips => { const n = chips && chips.N163; return !n ? 0 : n === true ? 4 : Math.max(1, Math.min(8, n | 0)); };
-CS.channels = proj => CH.filter(c => CS.chipOn(proj, c.chip) && (c.chip !== 'N163' || c.idx < CS.n163Count(proj.chips)));
+// the FM cartridge's rhythm section: chips.OPLL 'r' (on, channels 7-9 are the drums), true (nine FM channels)
+CS.opllRhythm = chips => !!chips && chips.OPLL === 'r';
+// whether a channel of a chip that is on is there: the N163's count, the OPLL's rhythm section in place of FM 7-9
+CS.chanOn = (chips, c) => (c.chip !== 'N163' || c.idx < CS.n163Count(chips)) && (c.chip !== 'OPLL' || (c.idx < 6 ? true : c.idx < 9 ? !CS.opllRhythm(chips) : CS.opllRhythm(chips)));
+CS.channels = proj => CH.filter(c => CS.chipOn(proj, c.chip) && CS.chanOn(proj.chips, c));
 // the range of each macro, per channel kind
 CS.KIND = {
   pulse: { duty: [0, 3], vol: 15, label: 'Pulse' },
@@ -73,6 +94,8 @@ CS.KIND = {
   ay: { duty: [0, 7], vol: 15, label: '5B', ay: true },              // duty macro: bit 0 tone · 1 noise · 2 envelope
   gbwave: { duty: [0, 15], vol: 15, label: 'GB Wave', wave: 'gbwave' }, // duty macro: which of the layer's waves (32 × 0-15)
   pcewave: { duty: [0, 15], vol: 15, label: 'PCE Wave', wave: 'pcewave' }, // the same, 32 × 0-31; the layer's noi: noise (CH5-6)
+  sccwave: { duty: [0, 15], vol: 15, label: 'SCC Wave', wave: 'sccwave' }, // the same, 32 × 0-255 (a signed sample + 128)
+  opllr: { duty: null, vol: 15, label: 'Rhythm', drum: true },        // the OPLL's drums: a note's row picks the drum (CS.RHY)
 };
 // default waves: a sine (FDS 64 × 0-63, N163 32 × 0-15)
 CS.sineWave = (n, top) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + (top / 2) * Math.sin(2 * Math.PI * i / n)))));
@@ -81,6 +104,8 @@ CS.FDS_WAVE = CS.sineWave(64, 63); CS.N163_WAVE = CS.sineWave(32, 15);
 CS.GB_WAVE = Array.from({ length: 32 }, (_, i) => (i < 16 ? i : 31 - i));
 // the PC Engine's default: a sine of 0-31
 CS.PCE_WAVE = CS.sineWave(32, 31);
+// the SCC's default: a sine of 0-255 (128 the middle)
+CS.SCC_WAVE = CS.sineWave(32, 255);
 // a gentle triangle LFO for the FDS modulator: the counter climbs 8, falls 16, climbs 8 (entries are 0..7: 0 +1 +2 +4 reset -4 -2 -1)
 CS.FDS_MOD = [...Array(8).fill(1), ...Array(16).fill(7), ...Array(8).fill(1)];
 
@@ -344,6 +369,7 @@ class Voice {
     this.wave = null; this.wLoaded = null; this.ph = 0; this.pcOn = false; this.phPer = 0; this.modLoaded = null; this.modReset = false; this.age = 0; this.envPend = false; this.dirty = true;
     this.cseq = null; this.cAge = 0; this.ag = 1; this.bend = 0; this.modD = 0; this.modS = 0; this.modP = 0;
     this.x = null; this.vacc = 0; this.rtgAt = 0; this.sw = 0; this.swPend = false; this.perForce = false; this.retrigDmc = false;
+    this.drums = 0; this.dtrig = false; this.dat = null;   // the OPLL's rhythm section: the drums struck, their attenuations
     this.gtrig = false; this.gv = -1; this.panO = null;   // GB: a trigger is due; the volume the channel was last started at
   }
   trigger(n, insts) {
@@ -364,9 +390,11 @@ class Voice {
     if (this.kind === 'fm') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (inst.patch === 0 && inst.custom) this.custPend = true; if (!this.slide) this.blk = -1; }
     if (this.kind === 'fds') this.modReset = true;
     if (this.kind === 'ay' && inst.env) this.envPend = true;
+    if (this.kind === 'opllr') { this.cseq = null; let b = 0; for (const o of n[10] || [0]) { const r = n[1] + o; if (r >= 0 && r < 5) b |= 1 << r; } this.drums = b; this.dtrig = true; }
   }
   release() {
     const v = this.inst && this.inst.vol;
+    if (this.kind === 'opllr') { this.on = false; this.outVol = 0; return; }   // the drum rings on by itself
     if (this.kind === 'fm') { this.key = false; if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; } return; }   // the chip's own release rings on
     if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; }
     else { this.on = false; this.outVol = 0; }
@@ -408,7 +436,7 @@ class Voice {
       if (this.ip < L) { this.pacc += p.v[this.ip]; this.ip++; if (this.ip >= L && p.loop != null && p.loop >= 0) this.ip = p.loop; }
     }
     // the duty macro: pulse width, noise mode, the VRC7 instrument, the FDS / N163 wave, the 5B mixer
-    const dflt = k === 'fm' ? inst.patch : k === 'fds' || k === 'n163' || k === 'gbwave' || k === 'pcewave' ? 0 : k === 'ay' ? inst.ay : (inst.d != null ? inst.d : 2);
+    const dflt = k === 'fm' ? inst.patch : k === 'fds' || k === 'n163' || k === 'gbwave' || k === 'pcewave' || k === 'sccwave' ? 0 : k === 'ay' ? inst.ay : (inst.d != null ? inst.d : 2);
     if (inst.duty) { const [val, nx] = seq(inst.duty, this.id, this.rel); this.duty = val; this.id = nx; }
     else this.duty = dflt;
     if (this.dutyO >= 0) this.duty = this.dutyO;
@@ -422,6 +450,7 @@ class Voice {
     // the channel's modulation (a vibrato its automation sets the depth of) and pitch bend
     if (this.modD > 0) { this.modP += this.modS / 64; vib += Math.sin(this.modP * 2 * Math.PI) * this.modD; } else this.modP = 0;
     if (k === 'noise') { this.nidx = Math.max(0, Math.min(15, Math.round(this.pitch + this.bend) + arp)); this.outVol = out; return; }
+    if (k === 'opllr') { this.outVol = out; return; }
     const f = mtof(this.pitch + arp + this.pacc / 16 + vib + this.bend + (x && x.fine ? x.fine / 16 : 0));
     this.fHz = f;
     if (k === 'tri') this.per = Math.max(2, Math.min(2047, Math.round(CPU / (32 * f) - 1)));
@@ -440,9 +469,10 @@ class Voice {
     } else if (k === 'n163') {
       const W = inst.nw || [CS.N163_WAVE]; this.wave = fitWave(W[Math.min(W.length - 1, Math.max(0, this.duty))], this.room());
       this.per = Math.max(0, Math.min(0x3FFFF, Math.round(f * 15 * 65536 * this.nC * this.wave.length / CPU)));
-    } else if (k === 'gbwave' || k === 'pcewave') {
-      const W = inst.nw || [k === 'gbwave' ? CS.GB_WAVE : CS.PCE_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))], k === 'gbwave' ? 15 : 31);
-    } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / (32 * f))));
+    } else if (k === 'gbwave' || k === 'pcewave' || k === 'sccwave') {
+      const W = inst.nw || [k === 'gbwave' ? CS.GB_WAVE : k === 'pcewave' ? CS.PCE_WAVE : CS.SCC_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))], k === 'gbwave' ? 15 : k === 'pcewave' ? 31 : 255);
+      if (k === 'sccwave') this.per = Math.max(9, Math.min(4095, Math.round(CPU / (32 * f) - 1)));
+    } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / ((this.c.chip === 'PSG' ? 16 : 32) * f))));
     else this.per = Math.max(8, Math.min(k === 'vpulse' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1)));
     this.outVol = k === 'tri' ? (out > 0 ? 1 : 0) : out;
   }
@@ -453,6 +483,8 @@ class Voice {
   regs(w, wf, ws) {
     if (this.c.chip === 'DMG') return this.regsGB(w, wf, ws);
     if (this.c.chip === 'HuC6280') return this.regsPCE(w, wf);
+    if (this.kind === 'sccwave') return this.regsSCC(w, wf);
+    if (this.kind === 'opllr') return this.regsRhy(w, wf);
     const c = this.c, v = this.outVol, p = this.per, inst = this.inst || {}, full = this.dirty; this.dirty = false;
     switch (this.kind) {
       case 'pulse': {
@@ -470,7 +502,7 @@ class Voice {
       case 'mpulse': w(c.base, ((this.duty & 3) << 6) | 0x30 | (v > 0 && p ? v : 0));
         if (p) { w(c.base + 2, p & 255); w(c.base + 3, (p >> 8) | 0xF8); } break;
       case 'fm': {
-        const R = 0x10000, i = c.idx;
+        const R = c.chip === 'OPLL' ? 0x50000 : 0x10000, i = c.idx;
         if (this.custPend || (full && this.patch === 0 && inst.custom)) { const C = inst.custom || []; for (let r = 0; r < 8; r++) w(R | r, C[r] | 0); this.custPend = false; }
         w(R | (0x30 + i), (this.patch << 4) | (15 - Math.max(0, Math.min(15, this.on ? v : 0))));
         w(R | (0x10 + i), this.fnum & 255);
@@ -504,11 +536,13 @@ class Voice {
         break;
       }
       case 'ay': {
-        const R = 0x30000, i = c.idx, mode = this.on && v > 0 ? this.duty & 7 : 0;
+        // the 5B (0x30000) and the MSX's PSG (0x60000): the same registers; the PSG's noise runs twice as fast for a period
+        const msx = c.chip === 'PSG', R = msx ? 0x60000 : 0x30000, i = c.idx, mode = this.on && v > 0 ? this.duty & 7 : 0;
         w(R | (2 * i), p & 255); w(R | (2 * i + 1), (p >> 8) & 15);
-        if (mode & 2) w(R | 6, (inst.np | 0) & 31);
+        if (mode & 2) w(R | 6, msx ? Math.min(31, ((inst.np | 0) & 31) * 2) : (inst.np | 0) & 31);
         if (mode & 4 && inst.env) {
-          const ep = Math.max(1, Math.min(65535, Math.round(p / 16 / Math.pow(2, inst.envX || 0))));
+          // a ramp as long as the note's period (the PSG's: 256 × EP cycles; the 5B's: 16 × its tone period)
+          const ep = Math.max(1, Math.min(65535, Math.round((msx ? CPU / (256 * Math.max(1, this.fHz || 1)) : p / 16) / Math.pow(2, inst.envX || 0))));
           w(R | 11, ep & 255); w(R | 12, ep >> 8);
           if (this.envPend || full) { wf(R | 13, inst.env & 15); this.envPend = false; }
           w(R | (8 + i), 16);
@@ -554,6 +588,24 @@ class Voice {
     const x = Math.max(0, Math.min(2047, Math.round(2048 - 65536 / Math.max(1, f))));
     if (trig && this.on) { wf(0xFF1A, 0x00); wf(0xFF1A, 0x80); wf(0xFF1D, x & 255); wf(0xFF1E, 0x80 | (x >> 8)); ws(0xFF1E, x >> 8); }   // the DAC off and on first: no wave-RAM corruption on a playing channel
     else { w(0xFF1A, 0x80); w(0xFF1D, x & 255); w(0xFF1E, x >> 8); }
+  }
+  /* SCC registers, as 0x70000 | its $9800 window: 32 bytes of wave each (CH5 reads CH4's: it writes them only when
+     CH4 has no part in the song, sccOwn), the period, the volume; the key-on bits are one register (the sequencer's) */
+  regsSCC(w, wf) {
+    const c = this.c, R = 0x70000, i = c.idx, full = this.dirty; this.dirty = false;
+    const v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, W = this.wave || CS.SCC_WAVE;
+    if ((i < 4 || this.sccOwn) && (full || W !== this.wLoaded)) { const at = Math.min(3, i) * 32; for (let j = 0; j < 32; j++) w(R | (at + j), (W[j] - 128) & 255); this.wLoaded = W; }
+    const p = this.per || 0; w(R | (0x80 + 2 * i), p & 255); w(R | (0x81 + 2 * i), (p >> 8) & 15);
+    w(R | (0x8A + i), v); this.key = v > 0 && p > 0;
+  }
+  /* the OPLL's rhythm section: each drum's volume (an attenuation: $36 BD · $37 HH | SD · $38 TOM | CYM) and the key
+     bits in $0E; a new hit lets its drums go and strikes them again in the same moment */
+  regsRhy(w, wf) {
+    const R = 0x50000, v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, at = 15 - v, A = this.dat || (this.dat = [15, 15, 15, 15, 15]);
+    for (let r = 0; r < 5; r++) if (this.drums >> r & 1) A[r] = at;
+    w(R | 0x36, A[4]); w(R | 0x37, (A[0] << 4) | A[3]); w(R | 0x38, (A[2] << 4) | A[1]);
+    const keys = v > 0 ? this.drums & 31 : 0;
+    if (this.dtrig && keys) { wf(R | 0x0E, 0x20); wf(R | 0x0E, 0x20 | keys); this.dtrig = false; } else w(R | 0x0E, 0x20 | keys);
   }
   /* PC Engine registers, as 0x40000 | channel << 4 | register (the chip selects the channel). The volume is an
      attenuation in 1.5 dB steps: the note's 0-15 becomes the step nearest its loudness. A new wave is written with the
@@ -652,7 +704,7 @@ class Sequencer {
       out.push(0x4015, 0x1F);
     }
     const hw = this.hw || 'fc', base = this.base || '2A03';
-    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
+    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else if (hw === 'msx') out.unshift(0x60007, 0xBF, 0x7008F, 0x00); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
     const full = this.full; this.full = false; const sh = this.shadow, C = this.chips;
     const w = (a, val) => { if (!full && sh.get(a) === val) return; sh.set(a, val); out.push(a, val); };
     const wf = (a, val) => { sh.set(a, val); out.push(a, val); };
@@ -663,6 +715,12 @@ class Sequencer {
       w(0xFF25, r51);
     }
     if (hw === 'pce') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === 'pce') { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : pan[c.id] || 0; } }
+    if (hw === 'msx' && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
+      const rh = CS.opllRhythm(C), R = 0x50000;
+      if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }
+      else w(R | 0x0E, 0x00);
+    }
+    if (hw === 'msx' && C.SCC) { const own = !((s && s.ch.K4) || []).length; this.voices.K5.sccOwn = own; }
     if (full && hw === 'fc') {   // the chips' own setup, and every voice writes all it holds (waves, the VRC7 user instrument …)
       if (C.MMC5) w(0x5015, 0x03);
       if (C.FDS) { w(0x4089, 0x00); w(0x408A, 0xE8); w(0x4083, 0x00); }
@@ -672,6 +730,7 @@ class Sequencer {
     for (const c of CH) {
       if (c.hw !== hw || (c.chip !== base && !C[c.chip])) continue;
       if (c.chip === 'N163' && c.idx >= nC) continue;
+      if (c.chip === 'OPLL' && !CS.chanOn(C, c)) continue;
       this.voices[c.id].regs(w, wf, ws);
     }
     if (hw === 'fc' && C['5B']) {   // the 5B mixer is one register for all three channels: 0 lets tone / noise through
@@ -679,13 +738,19 @@ class Sequencer {
       for (let i = 0; i < 3; i++) { const m = this.voices['S' + (i + 1)].ayMode | 0; if (m & 1) r7 &= ~(1 << i); if (m & 2) r7 &= ~(8 << i); }
       w(0x30007, r7);
     }
+    if (hw === 'msx') {   // the PSG's mixer (bit 7: its port B an output, as the MSX keeps it) and the SCC's key-on bits
+      let r7 = 0xBF;
+      for (let i = 0; i < 3; i++) { const m = this.voices['A' + (i + 1)].ayMode | 0; if (m & 1) r7 &= ~(1 << i); if (m & 2) r7 &= ~(8 << i); }
+      w(0x60007, r7);
+      if (C.SCC) { let k = 0; for (let i = 0; i < 5; i++) if (this.voices['K' + (i + 1)].key) k |= 1 << i; w(0x7008F, k); }
+    }
     if (this.playing && s) this.tick++;
     return out;
   }
   // what the editor shows per channel: volume, pitch (for the meters and the keyboard)
   // what the page shows of each channel: [level, pitch (noise: period index), on, frequency Hz, duty, wave (N163 / FDS),
   // DPCM sample, frames since the DPCM sample started]
-  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
+  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : v.kind === 'opllr' ? v.drums | 0 : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' || v.kind === 'sccwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : -1, v.dAge || 0]; } return o; }
 }
 CS.Sequencer = Sequencer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

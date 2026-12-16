@@ -114,8 +114,8 @@ static void lay_words(Lay *L, LyP *p) {
   p->cs = L->cs; p->y7 = (u16)(496 - L->y0 - spr_dy) << 7; p->d = d;
   p->xw = (u16)((s16)(d << 4) - L->sub + spr_dx) << 7;
 }
-void layers_draw(u8 th, u8 course, s32 cx, s32 cy, u32 f) {
-  s16 x = (s16)cx, y = (s16)cy;   /* (a course is at most ~13000 px: a word) */
+void layers_draw(u8 th, u8 course, s32 cx, s32 bx, s32 cy, u32 f) {   /* bx: the scenery's camera (game.js bgX) */
+  s16 x = (s16)bx, y = (s16)cy;   /* (a course is at most ~13000 px: a word) */
   s16 y35 = sdiv16(muls16(y, 35) + 50, 100), y15 = sdiv16(muls16(y, 15) + 50, 100), y5 = sdiv16(muls16(y, 5) + 50, 100);
   u8 i;
   while (ly_ready) { }
