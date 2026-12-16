@@ -111,7 +111,7 @@ function Kit(w, h) {
   const at = (x, y) => (x | 0) + (y | 0) * w, inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   // the drawing frame: a stack of shears and bows, so a whole storey can lean, a roof ridge sag or a spire curve, and every
   // brick, window and plank drawn inside it follows (rows and columns only shift, so no holes open in the paint)
-  const TF = [];
+  const TF = []; let MASK = null;
   const map = (x, y) => { for (let k = TF.length - 1; k >= 0; k--) { const T = TF[k], dy = y - (T.y0 || 0), dx = x - (T.x0 || 0);
     x = x + (T.kx || 0) * dy + (T.bx || 0) * dy * dy / 100 + (T.tx || 0); y = y + (T.ky || 0) * dx + (T.by || 0) * dx * dx / 100 + (T.ty || 0); } return [Math.round(x), Math.round(y)]; };
   const K = {
@@ -119,7 +119,9 @@ function Kit(w, h) {
     // draw fn() inside a frame: kx shears x by y (a lean, about the row y0), bx bows it (a curve), ky / by do the same for y by x
     with(T, fn) { TF.push(T); fn(); TF.pop(); },
     // set one pixel; v is the level on the ramp (0 = its darkest)
-    px(x, y, r, v) { [x, y] = map(x, y); if (!inb(x, y)) return; const i = at(x, y); RM[i] = rid(r); LV[i] = v; },
+    // clip(pts, fn): what fn paints lands only inside the polygon pts (a roof's slates stay on the roof)
+    clip(pts, fn) { const old = MASK; MASK = (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }; fn(); MASK = old; },
+    px(x, y, r, v) { [x, y] = map(x, y); if (!inb(x, y) || (MASK && !MASK(x + 0.5, y + 0.5))) return; const i = at(x, y); RM[i] = rid(r); LV[i] = v; },
     lift(x, y, dv) { [x, y] = map(x, y); if (!inb(x, y)) return; const i = at(x, y); if (RM[i] >= 0) LV[i] += dv; },
     has(x, y) { [x, y] = map(x, y); return inb(x, y) && RM[at(x, y)] >= 0; },
     clear(x, y) { [x, y] = map(x, y); if (inb(x, y)) RM[at(x, y)] = -1; },
@@ -175,7 +177,7 @@ function Kit(w, h) {
       tw = tw || 6; th = th || 4;
       for (let j = 0; j < hh; j++) for (let i = 0; i < ww; i++) { const row = (j / th) | 0, off = (row & 1) * (tw >> 1), ti = ((i + off) / tw) | 0, tx = (i + off) % tw, ty = j % th;
         let lv = v + (hsh(ti, row + seed) - 0.5) * 0.8; if (ty === 0) lv -= 1.0; else if (ty === 1) lv += 0.5; if (tx === 0) lv -= 0.6;
-        if (hsh(ti * 7 + seed, row) < 0.03) continue;                                           // a tile missing (the dark under it shows)
+        if (hsh(ti * 7 + seed, row) < 0.008) continue;                                           // a tile missing (the dark under it shows)
         K.px(x + i, y + j, r, lv); }
     },
     // riveted plates: panels with a lit top edge and a rivet row (a bright head over a dark tail)
@@ -258,7 +260,7 @@ const PIECES = {
   /* 7 CLOCKWORK HALL: the hall's own clockwork, wrecked. A giant regulator whose case has split and spilled its gears; a
      workshop mezzanine that has given way, its floor hanging down at a slant; the master mainspring burst out of its drum. */
   clock: { layer: 'mid', items: [
-    { at: 0.2, p: 0.42, w: 120, h: 176, dy: 214, air: ['1', 0.26, 0.44], paint(K) {
+    { at: 0.2, p: 0.42, w: 120, h: 176, dy: 214, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
       // the hall's great regulator: a walnut case of raised panels on a moulded plinth, a glazed trunk door with the
       // pendulum behind it, a hood with turned brass columns, a silvered dial and a broken-arch pediment with brass finials.
       // Old and neglected: one finial gone, a crack across the trunk glass, dust and a couple of loose wheels at its foot.
@@ -300,7 +302,7 @@ const PIECES = {
       disc(g, bx, by, 5, 'f'); disc(g, bx, by, 4, 'F'); disc(g, bx - 1, by - 1, 2, 'n');
       if (Math.abs(a) > 0.14) glow(g, bx - 1, by - 1, 5, 'n', 0.25);
     } },
-    { at: 0.5, p: 0.42, w: 220, h: 150, dy: 214, air: ['1', 0.3, 0.5], paint(K) {
+    { at: 0.5, p: 0.42, w: 220, h: 150, dy: 214, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
       // the workshop: a plastered wall over a panelled dado, a gallery on turned posts with a spindle rail, a stair up to it.
       // Upstairs the bench under its lamp and a wall of cuckoo clocks; below, a cabinet of little drawers, crates of parts,
       // a stool. Worn: the plaster blown in two places to the brick, a few spindles gone, a step broken.
@@ -343,7 +345,7 @@ const PIECES = {
       line(g, x + 172, y + 16, lx, ly - 3, '1'); poly(g, [[lx - 4, ly], [lx, ly - 4], [lx + 4, ly]], '9');
       glow(g, lx, ly + 2, 22, 'n', 0.32); glow(g, lx, ly + 1, 6, 'l', 0.6);
     } },
-    { at: 0.8, p: 0.42, w: 200, h: 170, dy: 214, air: ['1', 0.3, 0.5], paint(K) {
+    { at: 0.8, p: 0.42, w: 200, h: 170, dy: 214, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
       // the spring room: under an iron girder with a chain hoist, the master barrel (a riveted drum, its inspection hatch open
       // on the coiled mainspring), a train of great wheels on their shafts behind it, a belt to a line shaft, a tall arched
       // window to the night. The spring has started out of the hatch a little; otherwise it is all still here.
@@ -388,7 +390,7 @@ const PIECES = {
   /* 9 FERRIS WHEEL: the far side of the fair, gone to ruin. The great entrance arch with its marquee slumped; a second, older
      wheel that came down and lies against its own tower; the funhouse with its clown face caved in. */
   ferris: { layer: 'far', items: [
-    { at: 0.18, p: 0.3, w: 200, h: 140, dy: 150, air: ['I', 0.28, 0.46], paint(K) {
+    { at: 0.18, p: 0.3, w: 200, h: 140, dy: 150, soft: 0.68, air: ['H', 0.3, 0.42], paint(K) {
       // the fair's great gate: two brick piers with stone caps and lamp globes, an iron arch between them carrying a painted
       // board, FUNFAIR in gilt, a row of bulbs along it; under it a ticket booth with a striped awning and turnstiles, bills
       // pasted up on the piers. Tired rather than ruined: a letter fallen and hanging by its wire, bills torn, paint gone dull.
@@ -421,7 +423,7 @@ const PIECES = {
       for (const gx of [23, 177]) glow(g, x + gx, y + 10, 10, 'n', 0.3);
       const a = Math.sin(f / 36) * 0.2, hx = x + 98, hy = y + 50; line(g, hx, hy, hx + Math.sin(a) * 12, hy + 12, '9'); D_letter(g, Math.round(hx + Math.sin(a) * 12) - 4, hy + 12, 'F', a, 'n');
     } },
-    { at: 0.5, p: 0.3, w: 230, h: 160, dy: 160, air: ['I', 0.28, 0.48], paint(K) {
+    { at: 0.5, p: 0.3, w: 230, h: 160, dy: 160, soft: 0.68, air: ['H', 0.3, 0.42], paint(K) {
       // the carousel: a striped tent roof on a ring of rounding boards set with mirrors, a mirrored centre column, a round
       // deck on a panelled skirt; the horses go round on their brass poles (drawn live). Faded and patched, one pole empty.
       const CX = 115;
@@ -460,7 +462,7 @@ const PIECES = {
       for (let i = 0; i < 15; i++) { const bx = x + 14 + i * 14, on = i !== 3 && i !== 11 && (i !== 8 || hsh(i, f >> 2) < 0.6); R(g, bx, y + 66, 2, 2, on ? 'l' : '2'); if (on) glow(g, bx + 1, y + 67, 5, 'n', 0.32); }
       glow(g, x + 215, y + 128, 9, 'n', 0.3);
     } },
-    { at: 0.8, p: 0.3, w: 190, h: 150, dy: 150, air: ['I', 0.28, 0.46], paint(K) {
+    { at: 0.8, p: 0.3, w: 190, h: 150, dy: 150, soft: 0.68, air: ['H', 0.3, 0.42], paint(K) {
       // the funhouse: a striped clapboard front under a scalloped gable, a turret with an onion cap and a pennant, and over the
       // door a great plaster clown face whose grin is the way in. Shabby: boards loose, paint peeling, a crack across the face.
       K.planks(10, 60, 170, 90, 'cream', 2.2, false, 3, 4);
@@ -497,7 +499,7 @@ const PIECES = {
   /* 10 STAR COASTER: up in the sky the park's old space rides drift on lumps of rock and cloud. An observatory on a floating
      rock, its dome caved; a coaster loop snapped in half, a car stuck at the top; the rocket ride nosed into a cloud bank. */
   stars: { layer: 'far', items: [
-    { at: 0.18, p: 0.22, w: 160, h: 150, dy: 176, lx: 1, air: ['I', 0.26, 0.44], paint(K) {
+    { at: 0.18, p: 0.22, w: 160, h: 150, dy: 176, lx: 1, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) {
       // the observatory on its floating rock: a drum of dressed stone with pilasters and round-headed windows, a copper dome
       // ribbed and greened, its shutter open and the great telescope looking out; a little annex with a door and a lamp, a
       // railing round the terrace. Under the rock, strata, roots and an old chain trail down into the dark.
@@ -527,7 +529,7 @@ const PIECES = {
       for (let i = 0; i < 14; i++) { const t = (f * 0.6 + i * 9) % 70; R(g, x + 144 + Math.sin(i) * 2, y + 84 + t, 1, 2, t < 30 ? '6' : '5'); }
       glow(g, x + 80, y + 56, 10, 'n', 0.3); glow(g, x + 135, y + 56, 6, 'n', 0.45);
     } },
-    { at: 0.5, p: 0.22, w: 200, h: 170, dy: 172, air: ['I', 0.26, 0.42], paint(K) {
+    { at: 0.5, p: 0.22, w: 200, h: 170, dy: 172, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) {
       // the great loop: twin rails on cross-ties round a vertical circle, painted girders bracing it to a lattice trestle; a
       // car parked at the top of the loop (upside down, its riders long gone), the foot of it all wrapped in cloud.
       const CX = 100, CY = 76, RR = 58;
@@ -548,7 +550,7 @@ const PIECES = {
       // a red warning lamp blinks on the top of the trestle
       if ((f >> 4) & 1) { R(g, x + 100, y + 135, 3, 2, 'p'); glow(g, x + 101, y + 135, 8, 'p', 0.5); }
     } },
-    { at: 0.8, p: 0.22, w: 210, h: 160, dy: 150, air: ['I', 0.26, 0.42], paint(K) {
+    { at: 0.8, p: 0.22, w: 210, h: 160, dy: 150, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) {
       // the rocket ride on its cloud: a central mast with brass bands and a beacon, four arms out to little rockets (cream with
       // red fins and a porthole), a round deck with a fence, the ticket hut and its neon sign. One arm hangs low, one rocket gone.
       for (let i = 0; i < 12; i++) K.ell(40 + i * 13, 146 - Math.abs(i - 5.5) * 1.6, 14 + (i % 2) * 3, 11, 'stone', (u, v) => 3.0 - v * 1.6 - u * 0.3);
@@ -626,64 +628,74 @@ const PIECES = {
       // a string of lights from the dome down to the deck: a few still blink
       for (let i = 0; i < 12; i++) { const t = i / 11, lx = x + 100 + t * 96, ly = y + 30 + t * 74 + Math.sin(t * Math.PI) * 10; const on = hsh(i, f >> 4) < 0.55; R(g, lx, ly, 2, 2, on ? ['l', 'p', 'x'][i % 3] : '2'); if (on) glow(g, lx + 1, ly + 1, 4, ['n', 'p', 'y'][i % 3], 0.4); }
     } },
-    { at: 0.8, p: 0.26, w: 160, h: 170, dy: 168, soft: 0.66, air: ['A', 0.3, 0.42], paint(K) {
-      // the harbour light, drawn bold: a whitewashed tower with red bands that bows like a candle in the warm, held in iron
-      // hoops, its lantern room cocked to one side under a copper cap; at its foot the keeper's house, its timber upper storey
-      // jutting out over the stone one and leaning, a crooked chimney, and a jetty on stilts with a little crane.
-      const CX = 100, T0 = 44, T1 = 146, hw = y => 10 + (y - T0) / (T1 - T0) * 8;
-      const cyl = (x, y, lo, hi) => { const u = (x - (CX - hw(y))) / (2 * hw(y)); return lo + (hi - lo) * Math.max(0, Math.cos((u - 0.28) * 2.4)); };
-      for (const [x, yy, rx, ry, sd] of [[16, 156, 24, 14, 1], [58, 152, 26, 16, 2], [104, 150, 34, 18, 3], [144, 158, 18, 12, 4], [82, 162, 20, 9, 5]])
-        K.ell(x, yy, rx, ry, 'stone', (u, v) => 2.3 - v * 1.3 - u * 0.5 + (hsh(Math.round(u * 9) + sd, Math.round(v * 7)) - 0.5) * 0.9);
-      K.with({ y0: T1, kx: 0.03, bx: -0.09 }, () => {
-        K.poly([[CX - hw(T0), T0], [CX + hw(T0), T0], [CX + hw(T1), T1], [CX - hw(T1), T1]], 'cream', (x, y) => cyl(x, y, 0.6, 3.6) + (y % 5 === 4 ? -0.6 : 0) + (hsh(Math.floor((x + (Math.floor(y / 5) & 1) * 4) / 8), Math.floor(y / 5)) - 0.5) * 0.4);
-        for (let y = T0; y < T1; y++) for (let x = Math.round(CX - hw(y)); x < Math.round(CX + hw(y)); x++) {
-          if ((y >= 62 && y < 76) || (y >= 100 && y < 114)) K.px(x, y, 'red', cyl(x, y, 0.4, 3.4) + (y % 5 === 4 ? -0.5 : 0));
-          else if (hsh(Math.floor(x / 3) + 77, Math.floor(y / 4)) < 0.05) K.px(x, y, 'stone', cyl(x, y, 1.0, 3.6)); }
-        for (const yy of [58, 88, 124]) { const w2 = hw(yy) + 1; K.rect(CX - w2, yy, w2 * 2, 2, 'iron', (i) => 2.8 - i / w2 * 0.9); K.rect(CX - w2 + 2, yy - 1, 2, 4, 'iron', 3.0); }   // the iron hoops
-        K.rect(CX - 14, 140, 26, 6, 'stone', (i, j) => 3.0 - j * 0.35); K.door(CX - 6, 118, 10, 22, 'wood', 2.0, true);
-        for (const [wy, kind] of [[78, 'dark'], [48, 'lit']]) { K.window(CX - 3, wy, 5, 9, kind, 'cream', 2.4, true, wy); K.grime(CX - 4, wy + 12, 7, 10, wy, 0.6); }
-        K.grime(CX - 16, 116, 34, 18, 63, 0.4);
-        for (let x = CX - 13; x <= CX + 11; x += 4) K.poly([[x, T0], [x + 3, T0], [x + 2, T0 + 5], [x + 1, T0 + 5]], 'cream', 2.6);
-        // the lantern room, cocked over: gallery, glass, lens, cap, ball, rod
-        K.with({ y0: T0, kx: 0.22, tx: -2 }, () => {
-          K.rect(CX - 19, T0 - 3, 38, 3, 'iron', (i, j) => 3.2 - j - i * 0.03);
-          K.rect(CX - 18, T0 - 13, 36, 1, 'iron', 2.8); for (let x = CX - 18; x <= CX + 18; x += 4) K.rect(x, T0 - 13, 1, 10, 'iron', 2.4);
-          K.rect(CX - 10, T0 - 28, 20, 2, 'iron', 2.6); K.rect(CX - 9, T0 - 26, 18, 22, 'sea', (i, j) => 1.2 + (i < 5 ? 0.8 : 0));
-          K.ell(CX, T0 - 15, 4, 6, 'lamp', (u, v) => 4.6 - (u * u + v * v) * 2.6);
-          for (let k = 0; k < 4; k++) K.rect(CX - 9 + k * 6, T0 - 26, 1, 22, 'iron', 2.0); K.planks(CX + 4, T0 - 25, 5, 20, 'wood', 2.0, false, 5, 3);
-          K.ell(CX, T0 - 28, 14, 12, 'green', (u, v) => 3.2 - u * 1.4 - v * 0.6, -Math.PI, 0); K.rect(CX - 15, T0 - 28, 30, 2, 'green', 1.4);
-          K.ell(CX, T0 - 42, 3, 3, 'brass', (u, v) => 3.4 - u - v); K.line(CX, T0 - 56, CX, T0 - 44, 'iron', 2.6);
-        });
-      });
-      // the keeper's house: a stone ground floor, a timber storey jutting over it and leaning, a crooked chimney
-      K.stones(6, 118, 48, 28, 'cream', 2.6, 71, 5, 8); K.rect(6, 118, 2, 28, 'cream', 3.6);
-      K.door(28, 126, 8, 20, 'wood', 2.2, false); K.window(12, 124, 10, 10, 'lit', 'cream', 2.4, false, 5);
-      K.with({ y0: 118, kx: -0.12 }, () => {
-        for (let k = 0; k < 4; k++) K.poly([[4 + k * 16, 118], [10 + k * 16, 118], [8 + k * 16, 124]], 'wood', 2.2);
-        K.planks(0, 94, 60, 24, 'wood', 2.2, true, 7, 4); K.rect(0, 116, 60, 2, 'wood', 1.2);
-        K.window(8, 100, 9, 10, 'dark', 'wood', 2.0, false, 2); K.window(38, 100, 9, 10, 'lit', 'wood', 2.0, false, 3);
-        K.poly([[-4, 96], [24, 66], [64, 96]], 'slate', (x) => x < 24 ? 3.0 : 2.0); K.tiles(0, 68, 62, 28, 'slate', 2.4, 73, 6, 3); K.cut([[-4, 60], [24, 60], [24, 66], [-4, 96]]); K.cut([[24, 60], [70, 60], [70, 96], [64, 96], [24, 66]]);
-        K.rect(-4, 95, 68, 2, 'slate', 1.0);
-        K.with({ y0: 80, kx: 0.3 }, () => { K.bricks(40, 60, 8, 20, 'brick', 2.4, 3); K.rect(39, 58, 10, 2, 'brick', 3.4); K.rect(41, 54, 3, 4, 'brick', 2.8); });
-      });
-      K.ivy(4, 130, 12, 16, 79, 0.2);
-      // the jetty on its stilts, a little crane with a lantern on its rope, a dinghy
-      K.planks(116, 136, 44, 4, 'wood', 2.6, false, 11, 3); for (let x = 118; x < 160; x += 9) K.rect(x, 140, 2, 22, 'wood', 1.4);
-      K.line(150, 136, 152, 104, 'wood', 2.4, 2); K.line(152, 104, 136, 100, 'wood', 2.6, 2); K.line(150, 120, 140, 102, 'wood', 1.6);
-      K.poly([[118, 150], [144, 148], [140, 155], [122, 156]], 'red', (x, y) => 2.6 - (y - 148) * 0.3); K.rect(121, 149, 20, 1, 'wood', 3.2);
-      K.rect(0, 160, 160, 10, 'sea', (i, j) => 1.8 - j * 0.12 + (hsh(i >> 2, j) < 0.15 ? 0.8 : 0));
-      for (let x = 0; x < 160; x++) if (hsh(x, 5) < 0.45) K.px(x, 159 + Math.round(hsh(5, x) * 3), 'grey', 4.2 + hsh(x, 9));
+    { at: 0.8, p: 0.26, w: 170, h: 170, dy: 168, soft: 0.72, air: ['A', 0.28, 0.4], paint(K) {
+      // the harbour light on its rocks, three-quarters on with the moon at the upper left: a whitewashed tower rounded in
+      // light and shade with two red bands, a corbelled gallery and the lantern room's glazing under a ribbed copper cap;
+      // the keeper's cottage beside it, its moonlit gable to us, a chimney throwing its shadow down the slates; a jetty on
+      // piles with a hand crane and a dinghy; the sea working at the rocks.
+      const CX = 104, T0 = 50, T1 = 150, hw = y => 11 + (y - T0) / (T1 - T0) * 7;
+      const cyl = (x, y, lo, hi) => { const u = (x - (CX - hw(y))) / (2 * hw(y)); return lo + (hi - lo) * Math.max(0, Math.cos((u - 0.28) * 2.3)); };
+      // the rocks: faceted boulders, lit planes up and to the left, dark and wet low down
+      for (const [x, yy, rx, ry, sd] of [[60, 150, 26, 14, 2], [106, 152, 36, 16, 3], [148, 156, 20, 12, 4], [86, 162, 24, 8, 5], [30, 158, 22, 10, 1]])
+        K.ell(x, yy, rx, ry, 'stone', (u, v) => { const fa = Math.floor((Math.atan2(v, u) + Math.PI) / (Math.PI / 3) + sd) % 3; return 2.2 - v * 1.6 - u * 0.8 + (fa - 1) * 0.5 + (v > 0.5 ? -0.6 : 0); });
+      // the tower
+      K.poly([[CX - hw(T0), T0], [CX + hw(T0), T0], [CX + hw(T1), T1], [CX - hw(T1), T1]], 'cream', (x, y) => cyl(x, y, 0.6, 3.8) + (y % 5 === 4 ? -0.5 : 0) + (hsh(Math.floor((x + (Math.floor(y / 5) & 1) * 4) / 8), Math.floor(y / 5)) - 0.5) * 0.35);
+      for (let y = T0; y < T1; y++) for (let x = Math.round(CX - hw(y)); x < Math.round(CX + hw(y)); x++) if ((y >= 68 && y < 80) || (y >= 106 && y < 118)) K.px(x, y, 'red', cyl(x, y, 0.3, 3.4) + (y % 5 === 4 ? -0.5 : 0));
+      for (const yy of [80, 118]) for (let x = Math.round(CX - hw(yy)); x < Math.round(CX + hw(yy)); x++) { K.px(x, yy, 'cream', cyl(x, yy, 0.2, 1.6)); K.px(x, yy + 1, 'cream', cyl(x, yy, 0.6, 2.4)); }   // the bands' shadow lines
+      for (const [wx, wy, kind] of [[CX - 6, 90, 'dark'], [CX + 3, 58, 'lit'], [CX - 4, 124, 'dark']]) { K.window(wx, wy, 4, 8, kind, 'cream', 2.6, true, wy); K.grime(wx - 1, wy + 11, 6, 10, wy, 0.5); }
+      K.rect(CX - 12, 144, 22, 6, 'stone', (i, j) => 3.2 - j * 0.3 - i * 0.04); K.rect(CX - 9, 140, 16, 4, 'stone', (i, j) => 3.4 - j * 0.3 - i * 0.04);
+      K.door(CX - 4, 122, 9, 18, 'wood', 2.0, true); K.rect(CX - 8, 124, 2, 2, 'iron', 2.6);
+      K.grime(CX - 17, 82, 34, 18, 61, 0.4); K.grime(CX - 18, 120, 36, 16, 63, 0.35);
+      // the gallery: corbels, a deck seen from just below, the rail round it (the far side dimmer)
+      for (let k = -4; k <= 4; k++) { const cx = CX + k * 2.6, l = Math.cos(k / 4 * 1.2); K.poly([[cx - 1, T0], [cx + 1, T0], [cx + 0.5, T0 + 5], [cx - 0.5, T0 + 5]], 'cream', 1.0 + l * 2.6 - (k > 0 ? k * 0.3 : 0)); }
+      K.ell(CX, T0 - 1, 20, 4, 'iron', (u, v) => 3.2 - u * 1.2 - v * 1.0);
+      for (let k = 0; k <= 16; k++) { const t = Math.PI + k * Math.PI / 16, rx = CX + Math.cos(t) * 19, ry = T0 - 2 + Math.sin(t) * 3; K.rect(rx, ry - 9, 1, 9, 'iron', 1.6); }
+      // the lantern: glass panes round the lens, mullions drawn round the curve, a ribbed cap, the vent ball, the vane
+      K.rect(CX - 11, T0 - 30, 22, 2, 'iron', (i) => 3.2 - i * 0.1);
+      K.rect(CX - 10, T0 - 28, 20, 24, 'sea', (i, j) => 1.2 + Math.max(0, Math.cos((i / 19 - 0.25) * 2.6)) * 1.4 + (j < 3 ? 0.4 : 0));
+      K.ell(CX - 1, T0 - 16, 5, 7, 'lamp', (u, v) => 4.6 - (u * u + v * v) * 2.6);
+      for (let k = 0; k < 6; k++) { const xx = CX + Math.round(Math.cos(Math.PI - k * Math.PI / 5) * 10); K.rect(xx, T0 - 28, 1, 24, 'iron', 2.0 + (k < 2 ? 0.8 : 0)); }
+      for (let k = 0; k < 5; k++) K.px(CX - 7 + k, T0 - 26 + k * 3, 'sea', 4.4);
+      for (let k = 0; k <= 16; k++) { const t = k * Math.PI / 16, rx = CX + Math.cos(t) * 19, ry = T0 - 2 + Math.sin(t) * 3; K.rect(rx, ry - 9, 1, 9, 'iron', 2.8 - Math.cos(t) * 0.6); }
+      K.with({ y0: T0 - 3, x0: CX, by: 0.6 }, () => K.rect(CX - 20, T0 - 11, 41, 1, 'iron', (i) => 3.4 - i * 0.04));   // the rail's top bar, round the curve
+      K.ell(CX, T0 - 30, 14, 12, 'green', (u, v) => { const rib = Math.abs(Math.round(u * 5) - u * 5) < 0.18; return 3.4 - u * 1.4 - v * 0.8 + (rib ? 0.7 : 0); }, -Math.PI, 0);
+      K.ell(CX, T0 - 30, 14, 2, 'green', (u) => 1.6 - u * 0.5);
+      K.ell(CX, T0 - 44, 3, 3, 'brass', (u, v) => 3.6 - u - v); K.rect(CX, T0 - 58, 1, 12, 'iron', 2.6); K.poly([[CX + 1, T0 - 56], [CX + 7, T0 - 55], [CX + 1, T0 - 54]], 'iron', 3.0);
+      // the cottage: its long front, the moonlit gable end to the left, the roof's near slope, a chimney and its shadow
+      const DX = -16, DY = -8, FX0 = 26, FX1 = 70, EV = 116, GB = 146, GH = 28, AX = FX0 + DX / 2, AY = EV + DY / 2 - GH;
+      K.clip([[FX0, GB], [FX0, EV], [AX, AY], [FX0 + DX, EV + DY], [FX0 + DX, GB + DY]], () => K.stones(FX0 + DX, AY, -DX, GB - AY, 'cream', 3.6, 71, 5, 7));
+      K.ell(AX, EV - 10, 3, 4, 'slate', 0.8); K.rect(AX - 3, EV - 7, 7, 1, 'cream', 4.2);
+      K.with({ x0: FX0, ky: DY / DX }, () => K.window(FX0 + DX + 4, 124, 7, 9, 'dark', 'cream', 3.4, false, 1));
+      K.stones(FX0, EV, FX1 - FX0, GB - EV, 'cream', 2.4, 73, 5, 8); K.shade(FX0, EV, FX1 - FX0, 6, (i, j) => -1.2 + j * 0.2);
+      K.window(32, 124, 9, 10, 'lit', 'cream', 2.4, false, 5); K.window(56, 124, 9, 10, 'lit', 'cream', 2.4, false, 6);
+      K.door(45, 126, 8, 20, 'wood', 1.8, false); K.poly([[42, 124], [56, 124], [54, 120], [44, 120]], 'slate', 2.8);
+      const ROOF = [[FX0 - 2, EV + 1], [FX1 + 2, EV + 1], [FX1 + DX / 2 + 2, AY], [AX, AY]];
+      K.clip(ROOF, () => { K.tiles(FX0 + DX, AY, FX1 - FX0 - DX + 4, EV - AY + 2, 'slate', 2.6, 73, 6, 3); });
+      K.line(FX0 - 2, EV + 1, AX, AY, 'slate', 4.2); K.rect(FX0 - 2, EV, FX1 - FX0 + 4, 2, 'slate', 1.2);
+      K.rect(AX, AY - 1, FX1 + DX / 2 - AX + 2, 2, 'slate', 3.4);
+      K.clip(ROOF, () => K.poly([[62, AY], [68, AY], [72, AY + 22], [66, AY + 22]], 'slate', 1.0));   // the chimney's shadow down the slates
+      K.bricks(56, AY - 16, 8, 18, 'brick', 3.0, 3); K.bricks(64, AY - 18, 4, 18, 'brick', 1.6, 4); K.rect(55, AY - 18, 10, 2, 'brick', 3.8); K.rect(58, AY - 22, 3, 4, 'brick', 3.2);
+      K.cyl(72, 134, 8, 12, 'wood', 1.4, 3.2); K.rect(72, 137, 8, 1, 'iron', 2.2); K.rect(72, 142, 8, 1, 'iron', 2.2);   // a water butt
+      for (let x = 2; x < 26; x += 3) { K.rect(x, 140, 1, 8, 'cream', 3.2); K.px(x, 139, 'cream', 3.8); } K.rect(2, 142, 24, 1, 'cream', 2.8);
+      // the jetty on its piles, the hand crane with its block, a dinghy at the steps
+      K.planks(122, 136, 48, 4, 'wood', 2.8, false, 11, 3); K.rect(122, 140, 48, 1, 'wood', 0.8);
+      for (let x = 124; x < 170; x += 9) { K.rect(x, 141, 2, 22, 'wood', 1.6); K.rect(x, 141, 1, 22, 'wood', 2.6); }
+      K.rect(156, 104, 3, 32, 'wood', (i) => 3.0 - i * 0.6); K.line(157, 104, 138, 100, 'wood', 3.0, 2); K.line(157, 118, 146, 102, 'wood', 2.0);
+      K.poly([[124, 152], [150, 150], [146, 157], [128, 158]], 'red', (x, y) => 2.8 - (y - 150) * 0.3 - (x - 124) * 0.02); K.rect(127, 151, 20, 1, 'wood', 3.6);
+      // the sea: dark swell with long glints, foam where it breaks
+      K.rect(0, 160, 170, 10, 'sea', (i, j) => 1.6 - j * 0.1 + (hsh(i >> 3, j) < 0.12 ? 1.0 : 0));
+      for (let x = 0; x < 170; x++) if (hsh(x, 5) < 0.45) K.px(x, 159 + Math.round(hsh(5, x) * 3), 'grey', 4.0 + hsh(x, 9));
     }, live(g, x, y, f) {
       // the lamp still turns: a beam sweeping out to sea and back, flaring when it faces us; smoke from the crooked chimney;
       // the lantern on the crane's rope swings
-      const lx = x + 79, ly = y + 29;
+      const lx = x + 103, ly = y + 34;
       const a = (f / 60) % (Math.PI * 2), face = Math.cos(a);
       glow(g, lx, ly, 8 + Math.max(0, face) * 16, 'l', 0.5 + Math.max(0, face) * 0.4);
       const dir = Math.sin(a) > 0 ? 1 : -1, len = 70 + Math.abs(Math.sin(a)) * 110;
       if (Math.abs(Math.sin(a)) > 0.15) H.shaft(g, lx - 1, lx + 1, ly, lx + dir * len - 12, lx + dir * len + 12, ly + 10, 'l', 0.22 * Math.abs(Math.sin(a)));
-      glow(g, x + 17, y + 129, 9, 'n', 0.3); glow(g, x + 40, y + 105, 7, 'n', 0.28);
-      for (let i = 0; i < 5; i++) { const t = ((f * 0.4 + i * 24) % 120) / 120; haze(g, x + 50 + t * 22 + Math.sin(t * 6 + i) * 3, y + 52 - t * 40, 3 + t * 7, 2 + t * 4, '8', 0.2 * (1 - t)); }
-      const sw = Math.sin(f / 40) * 0.25, cx = x + 136 + Math.sin(sw) * 14, cy = y + 100 + Math.cos(sw) * 14; line(g, x + 136, y + 100, cx, cy, '9'); R(g, cx - 1, cy, 3, 4, 'n'); glow(g, cx, cy + 2, 8, 'n', 0.4);
+      glow(g, x + 36, y + 129, 9, 'n', 0.3); glow(g, x + 60, y + 129, 9, 'n', 0.3);
+      for (let i = 0; i < 5; i++) { const t = ((f * 0.4 + i * 24) % 120) / 120; haze(g, x + 59 + t * 22 + Math.sin(t * 6 + i) * 3, y + 64 - t * 40, 3 + t * 7, 2 + t * 4, '8', 0.2 * (1 - t)); }
+      const sw = Math.sin(f / 40) * 0.25, cx = x + 139 + Math.sin(sw) * 14, cy = y + 101 + Math.cos(sw) * 14; line(g, x + 139, y + 101, cx, cy, '9'); R(g, cx - 1, cy, 3, 4, 'n'); glow(g, cx, cy + 2, 8, 'n', 0.4);
     } },
   ] },
 
@@ -691,57 +703,86 @@ const PIECES = {
      park's advertising blimp, torn and sinking; and, behind the THUNDERHEAD, the weather station's mast bent over, its cups
      still spinning. */
   storm: { layer: 'far', items: [
-    { at: 0.25, p: 0.24, w: 140, h: 130, dy: 150, bake(g) {
-      // the clod of earth it was ripped from, roots trailing
-      poly(g, [[16, 92], [124, 84], [112, 104], [80, 120], [40, 112]], '1'); poly(g, [[18, 93], [122, 86], [110, 102], [80, 116], [42, 110]], 'e');
-      for (const [x0, l] of [[50, 26], [76, 30], [96, 18], [62, 22]]) for (let k = 0; k < l; k++) R(g, x0 + Math.round(Math.sin(k / 3 + x0) * 2), 106 + k, 1, 1, 'f');
-      // the cottage, tilted: brick walls, the roof's left half torn away to the rafters, shutters hanging
-      g.save(); g.translate(70, 88); g.rotate(-0.16);
-      R(g, -36, -40, 72, 40, '1'); bricks(g, -35, -39, 70, 38, '2', '1', '3', 12, '0');
-      win(g, -26, -30, 12, 14, 'lit', '9', 3); win(g, 12, -30, 12, 14, 'smash', '9', 4);
-      R(g, -6, -22, 10, 22, '1'); R(g, -5, -21, 8, 21, 'f');
-      poly(g, [[-42, -40], [0, -72], [42, -40]], '1'); poly(g, [[-2, -68], [38, -42], [0, -42]], 'H'); for (let k = 0; k < 6; k++) R(g, 2 + k * 6, -64 + k * 4, 6, 1, 'I');
-      for (let k = 0; k < 5; k++) line(g, -38 + k * 8, -42, -2, -68, '9');                     // the bare rafters
-      R(g, 20, -66, 8, 18, '1'); R(g, 21, -65, 6, 16, '2');                                   // the chimney
-      g.restore();
-      air(g, 140, 130, '1', 0.2, 0.34);
+    { at: 0.25, p: 0.24, w: 150, h: 140, dy: 150, soft: 0.66, air: ['2', 0.3, 0.42], paint(K) {
+      // a whole cottage carried off by the storm on its clod of garden: a brick ground floor, a timber upper storey jutting
+      // out over it, a tall crooked chimney, the picket fence and the washing line still on the lawn. The whole lot rides
+      // tilted, and each storey leans its own way, but it hangs together: tie plates, a prop under the jetty.
+      K.poly([[10, 100], [138, 92], [124, 112], [90, 132], [46, 124]], 'brick', (x, y) => 2.2 - (y - 92) * 0.06);
+      for (const [x0, l] of [[50, 26], [76, 30], [96, 18], [62, 22], [112, 12]]) for (let k = 0; k < l; k++) K.px(x0 + Math.sin(k / 3 + x0) * 2, 110 + k, 'wood', 1.6);
+      K.with({ x0: 74, y0: 96, ky: -0.06, kx: 0.14 }, () => {
+        K.rect(12, 94, 124, 5, 'green', (i, j) => 2.4 - j * 0.3 + (hsh(i, j) < 0.2 ? 0.8 : 0));
+        for (let x = 14; x < 52; x += 4) { K.rect(x, 86, 2, 9, 'cream', 3.0); K.px(x, 85, 'cream', 3.4); } K.rect(14, 89, 38, 1, 'cream', 2.6);
+        K.bricks(52, 66, 56, 28, 'brick', 2.4, 3); K.rect(52, 66, 2, 28, 'brick', 3.4);
+        K.window(60, 72, 10, 12, 'lit', 'brick', 2.0, false, 2); K.door(82, 74, 10, 20, 'wood', 2.2, false); K.window(96, 72, 8, 12, 'dark', 'brick', 2.0, false, 4);
+        K.with({ y0: 66, kx: -0.2 }, () => {
+          for (let k = 0; k < 5; k++) K.poly([[48 + k * 14, 66], [54 + k * 14, 66], [52 + k * 14, 70]], 'wood', 2.2);
+          K.planks(46, 44, 68, 22, 'wood', 2.2, true, 7, 4); K.rect(46, 64, 68, 2, 'wood', 1.2);
+          K.window(54, 48, 9, 10, 'dark', 'wood', 2.0, false, 6); K.window(90, 48, 9, 10, 'lit', 'wood', 2.0, false, 7);
+          K.poly([[40, 46], [80, 14], [120, 46]], 'red', (x) => x < 80 ? 3.0 : 2.0); K.tiles(42, 16, 78, 30, 'red', 2.4, 11, 6, 3);
+          K.cut([[30, 0], [80, 0], [80, 14], [40, 46], [30, 46]]); K.cut([[80, 0], [130, 0], [130, 46], [120, 46], [80, 14]]); K.rect(38, 45, 84, 2, 'red', 1.2);
+          K.with({ y0: 30, kx: 0.25 }, () => { K.bricks(98, 4, 9, 22, 'brick', 2.4, 9); K.rect(97, 2, 11, 2, 'brick', 3.4); K.rect(99, -2, 3, 4, 'brick', 2.8); });
+        });
+        K.line(112, 92, 112, 66, 'wood', 2.0, 2);                                            // the prop under the jetty
+        K.line(18, 74, 50, 72, 'iron', 2.4); K.rect(24, 75, 5, 7, 'cream', 3.2); K.rect(34, 74, 6, 6, 'red', 2.6);   // the washing line
+        K.rect(16, 74, 1, 20, 'wood', 2.2);
+      });
     }, live(g, x, y, f) {
-      // a shutter flaps on one hinge; bits of thatch and slates whirl away
-      const a = Math.sin(f / 7) * 0.6; g.save(); g.translate(x + 92, y + 58); g.rotate(a); R(g, 0, 0, 6, 14, '1'); R(g, 1, 1, 4, 12, 'f'); g.restore();
-      for (let i = 0; i < 6; i++) { const t = (f * 1.3 + i * 30) % 160; R(g, x + 70 + t * 1.2, y + 30 - Math.sin(t / 10 + i) * 10 - t * 0.2, 2, 1, i % 2 ? '9' : 'e'); }
+      // a shutter flaps on one hinge; slates and leaves whirl away; the lit window flickers
+      const a = Math.sin(f / 7) * 0.6; g.save(); g.translate(x + 116, y + 52); g.rotate(a); R(g, 0, 0, 6, 12, 'f'); R(g, 1, 1, 4, 10, 'e'); g.restore();
+      for (let i = 0; i < 6; i++) { const t = (f * 1.3 + i * 30) % 160; R(g, x + 90 + t * 1.2, y + 20 - Math.sin(t / 10 + i) * 10 - t * 0.2, 2, 1, i % 2 ? 'q' : 'j'); }
+      glow(g, x + 66, y + 80, 8, 'n', 0.3 + 0.1 * Math.sin(f / 5));
     } },
-    { at: 0.6, p: 0.24, w: 210, h: 120, dy: 140, bake(g) {
-      // the blimp: a long envelope gone slack, its tail fins crumpled, a big tear with the ribs showing, nose drooping
-      fill(g, '1'); g.beginPath(); g.ellipse(100, 46, 94, 30, 0.12, 0, Math.PI * 2); g.fill();
-      fill(g, '3'); g.beginPath(); g.ellipse(100, 46, 92, 28, 0.12, 0, Math.PI * 2); g.fill();
-      fill(g, '4'); g.beginPath(); g.ellipse(96, 38, 84, 16, 0.12, Math.PI, Math.PI * 2); g.fill();
-      for (let k = 0; k < 8; k++) { fill(g, '2'); for (let t = -1; t <= 1; t += 0.02) { const xx = 100 + Math.cos(0.12) * (k - 3.5) * 22 - Math.sin(0.12) * t * 28, yy = 46 + Math.sin(0.12) * (k - 3.5) * 22 + Math.cos(0.12) * t * 28 * Math.sqrt(1 - ((k - 3.5) / 4.3) ** 2); g.fillRect(Math.round(xx), Math.round(yy), 1, 1); } }
-      poly(g, [[110, 40], [150, 46], [156, 64], [120, 70], [104, 58]], '1'); for (let k = 0; k < 6; k++) line(g, 112 + k * 7, 44 + k, 116 + k * 6, 66, '2');   // the tear
-      poly(g, [[180, 46], [206, 26], [204, 44], [196, 60]], '1'); poly(g, [[182, 48], [202, 32], [200, 44], [194, 56]], 'q');   // crumpled fin
-      poly(g, [[176, 62], [204, 84], [190, 84]], '1'); poly(g, [[178, 64], [200, 82], [192, 82]], 'r');
-      // the lettering: half of it left (...ARK), the rest gone with the tear
-      R(g, 34, 34, 56, 14, '1'); R(g, 35, 35, 54, 12, 'r'); D_letter(g, 38, 38, 'P', 0.1, 'm'); D_letter(g, 48, 39, 'A', 0.1, 'm'); D_letter(g, 58, 40, 'R', 0.1, 'm'); D_letter(g, 68, 41, 'K', 0.1, 'm'); D_letter(g, 78, 42, '!', 0.1, 'm');
-      // the gondola hanging by two of its four lines, tipped
-      line(g, 80, 70, 70, 96, '9'); line(g, 120, 74, 92, 104, '9');
-      g.save(); g.translate(80, 102); g.rotate(0.35); R(g, -16, -6, 32, 12, '1'); R(g, -15, -5, 30, 10, '9'); for (let k = 0; k < 4; k++) R(g, -12 + k * 7, -3, 4, 4, '1'); R(g, -15, -5, 30, 1, '8'); g.restore();
-      air(g, 210, 120, '1', 0.24, 0.36);
+    { at: 0.6, p: 0.24, w: 220, h: 130, dy: 144, soft: 0.66, air: ['2', 0.3, 0.42], paint(K) {
+      // the park's advertising airship: a fat striped envelope that bellies down in the middle, tail fins braced with wires,
+      // PARK! in big letters on its flank, a gondola slung under on its cables with a propeller and sandbags. Riding the
+      // storm nose down, patched where it has torn, but still up.
+      K.with({ x0: 104, by: 0.18, ky: 0.12 }, () => {
+        K.ell(104, 50, 96, 32, 'cream', (u, v) => 3.4 - v * 1.6 - u * 0.4 - (u * u) * 0.6);
+        for (let k = -4; k <= 4; k++) for (let j = -32; j <= 32; j++) { const xx = 104 + k * 20 * Math.sqrt(Math.max(0, 1 - (j / 32) ** 2)); if (k & 1) continue; K.px(xx, 50 + j, 'cream', 1.6); }
+        for (let yy = 18; yy < 82; yy++) for (let xx = 8; xx < 200; xx++) { if (!K.has(xx, yy)) continue; const band = Math.floor((yy - 18) / 8); if (band % 2 === 1 && Math.abs((xx - 104) / 96) ** 2 + ((yy - 50) / 32) ** 2 < 0.98) K.px(xx, yy, 'red', 2.8 - (yy - 50) / 32 * 1.4 - (xx - 104) / 96 * 0.4); }
+        K.rect(36, 38, 72, 18, 'plum', (i, j) => 2.4 - j * 0.06); K.rect(36, 38, 72, 1, 'brass', 3.0); K.rect(36, 55, 72, 1, 'brass', 2.0);
+        K.planks(120, 30, 16, 12, 'cream', 2.4, false, 3, 3);                                    // a patch sewn over a tear
+        for (const [fx, fy, d] of [[190, 34, -1], [190, 66, 1]]) K.poly([[fx - 18, fy], [fx + 18, fy + d * 22], [fx + 14, fy + d * 2]], 'red', 2.4 + (d < 0 ? 0.6 : -0.3));
+        K.line(172, 34, 204, 12, 'iron', 2.4); K.line(172, 66, 204, 88, 'iron', 2.4);
+      });
+      // the gondola on its cables, the propeller, sandbags
+      for (const [x0, x1] of [[80, 84], [130, 120], [104, 102]]) K.line(x0, 80, x1, 104, 'iron', 2.2);
+      K.with({ y0: 108, kx: -0.1, x0: 100, ky: 0.08 }, () => {
+        K.planks(76, 102, 56, 14, 'wood', 2.2, false, 5, 4); K.rect(76, 102, 56, 1, 'wood', 3.4);
+        for (let k = 0; k < 5; k++) K.window(80 + k * 10, 105, 6, 5, k === 2 ? 'lit' : 'dark', 'wood', 2.0, false, k);
+        K.rect(132, 106, 6, 4, 'iron', 2.6);
+        for (const sx of [82, 96, 116]) { K.line(sx, 116, sx, 122, 'iron', 2.0); K.ell(sx, 124, 3, 3, 'cream', (u, v) => 2.6 - u - v); }
+      });
+    }, over(g) {
+      for (const [i, ch] of [[0, 'P'], [1, 'A'], [2, 'R'], [3, 'K'], [4, '!']]) D_letter(g, 44 + i * 13, 43 + i * 1.6, ch, 0.12, 'm');
     }, live(g, x, y, f) {
-      // its running lights still blink, red and green, and a lightning flash lights it from behind now and then
-      if ((f >> 5) & 1) { R(g, x + 12, y + 44, 2, 2, 'p'); glow(g, x + 13, y + 45, 6, 'p', 0.5); } else { R(g, x + 190, y + 50, 2, 2, 'h'); glow(g, x + 191, y + 51, 6, 'h', 0.5); }
+      // its running lights blink red and green; the propeller spins
+      if ((f >> 5) & 1) { R(g, x + 10, y + 40, 2, 2, 'p'); glow(g, x + 11, y + 41, 6, 'p', 0.5); } else { R(g, x + 200, y + 74, 2, 2, 'h'); glow(g, x + 201, y + 75, 6, 'h', 0.5); }
+      const pr = Math.abs(Math.sin(f * 0.7)) * 7; R(g, x + 140, y + 112 - pr, 1, pr * 2 + 1, '8');
     } },
-    { at: 0.97, p: 0.24, w: 120, h: 160, dy: 160, stay: 2, bake(g) {
-      // the weather station's mast, torn up with its hut and the slab it stood on, bent over in the wind
-      poly(g, [[10, 140], [110, 132], [100, 150], [24, 156]], '1'); poly(g, [[12, 141], [108, 134], [98, 148], [26, 153]], '9');
-      R(g, 60, 108, 36, 30, '1'); boards(g, 61, 109, 34, 28, '2', '1', false, 4); win(g, 66, 116, 10, 8, 'lit', '9', 1); poly(g, [[56, 110], [78, 96], [100, 110]], '1');
-      // the lattice mast: straight to half way, then kinked over to the left
-      const A = [[40, 136], [44, 70], [20, 20]];
-      for (let s = 0; s < 2; s++) { const [x0, y0] = A[s], [x1, y1] = A[s + 1]; line(g, x0 - 3, y0, x1 - 3, y1, '1', 2); line(g, x0 + 3, y0, x1 + 3, y1, '1', 2); const n = 6; for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n; line(g, x0 - 3 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + 3 + (x1 - x0) * t1, y0 + (y1 - y0) * t1, '9'); } }
-      for (const [x, y0] of [[30, 30], [52, 78]]) R(g, x, y0, 2, 2, 'p');
-      air(g, 120, 160, '1', 0.2, 0.32);
+    { at: 0.97, p: 0.24, w: 120, h: 170, dy: 166, stay: 2, soft: 0.66, air: ['2', 0.3, 0.42], paint(K) {
+      // the weather station on its knuckle of rock: a lattice mast that bows like a fishing rod in the wind, held by guy wires
+      // to iron rings in the rock, the observer's hut clinging at its foot with a barometer by the door and a lamp lit.
+      K.poly([[6, 150], [116, 140], [104, 160], [70, 170], [24, 166]], 'stone', (x, y) => 2.6 - (y - 140) * 0.06 + (x - 60) * -0.006);
+      for (let k = 0; k < 30; k++) { const x = 10 + hsh(k, 3) * 100, yy = 148 + hsh(3, k) * 14; if (K.has(x, yy)) K.rect(x, yy, 3, 1, 'stone', 3.4); }
+      K.with({ y0: 146, bx: -0.55, kx: 0.05 }, () => {
+        for (const sx of [-4, 4]) K.line(44 + sx * 1.6, 146, 44 + sx * 0.4, 10, 'iron', 2.8 - (sx > 0 ? 0.8 : 0), 2);
+        for (let k = 0; k < 14; k++) { const y0 = 146 - k * 10, w0 = 6.4 - k * 0.12; K.line(44 - w0, y0, 44 + w0 - 1, y0 - 10, 'iron', 1.8); K.rect(44 - w0, y0 - 1, w0 * 2, 1, 'iron', 2.4); }
+        K.rect(40, 30, 10, 3, 'iron', 2.8); K.rect(43, 6, 2, 8, 'iron', 2.6);
+        K.rect(50, 60, 10, 2, 'iron', 2.6); K.rect(58, 56, 3, 6, 'red', 2.8);                  // a wind vane arm
+      });
+      for (const [gx, gy] of [[4, 150], [94, 144]]) { K.line(gx, gy, 30, 70, 'iron', 2.0); K.ell(gx, gy, 2, 2, 'iron', 3.0); }
+      K.with({ y0: 146, kx: 0.12 }, () => {
+        K.planks(62, 112, 40, 34, 'wood', 2.2, true, 4, 4); K.rect(62, 112, 2, 34, 'wood', 3.4);
+        K.poly([[56, 114], [82, 96], [108, 114]], 'slate', (x) => x < 82 ? 3.0 : 2.0); K.tiles(58, 98, 50, 16, 'slate', 2.4, 15, 5, 3); K.cut([[50, 90], [82, 90], [82, 96], [56, 114], [50, 114]]); K.cut([[82, 90], [112, 90], [112, 114], [108, 114], [82, 96]]);
+        K.window(70, 120, 10, 9, 'lit', 'wood', 2.0, false, 1); K.door(88, 124, 8, 22, 'wood', 1.8, false);
+        K.ell(84, 128, 2, 3, 'brass', 3.0); K.rect(68, 134, 14, 2, 'wood', 3.0);
+      });
     }, live(g, x, y, f) {
-      // the anemometer at the tip: three cups whirling; the lightning rod above it sparks when the boss strikes
-      const cx = x + 20, cy = y + 16, a = f * 0.4; for (let k = 0; k < 3; k++) { const t = a + k * Math.PI * 2 / 3, ex = cx + Math.cos(t) * 9, ey = cy + Math.sin(t) * 3; line(g, cx, cy, ex, ey, '9'); disc(g, ex, ey, 2, Math.cos(t) > 0 ? '8' : '9'); }
-      R(g, cx, cy - 14, 1, 12, '8'); if ((f % 150) < 8) { glow(g, cx, cy - 14, 10, '6', 0.7); for (let i = 0; i < 4; i++) R(g, cx + Math.sin(i * 2 + f) * 4, cy - 14 + Math.cos(i * 3 + f) * 4, 1, 1, '7'); }
+      // the anemometer at the tip: three cups whirling; the lightning rod above it sparks now and then
+      const cx = x + 28, cy = y + 16, a = f * 0.4; for (let k = 0; k < 3; k++) { const t = a + k * Math.PI * 2 / 3, ex = cx + Math.cos(t) * 9, ey = cy + Math.sin(t) * 3; line(g, cx, cy, ex, ey, '9'); disc(g, ex, ey, 2, Math.cos(t) > 0 ? '8' : '9'); }
+      R(g, cx, cy - 12, 1, 10, '8'); if ((f % 150) < 8) { glow(g, cx, cy - 12, 10, '6', 0.7); for (let i = 0; i < 4; i++) R(g, cx + Math.sin(i * 2 + f) * 4, cy - 12 + Math.cos(i * 3 + f) * 4, 1, 1, '7'); }
+      glow(g, x + 78, y + 124, 8, 'n', 0.3);
     } },
   ] },
 
@@ -749,180 +790,240 @@ const PIECES = {
      broken shoulder; a mausoleum with its pillars toppled and an angel who has lost a wing; the gravedigger's cottage, sagging,
      its window lit and its chimney smoking (someone is still in there). */
   grave: { layer: 'far', items: [
-    { at: 0.2, p: 0.27, w: 220, h: 176, dy: 176, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) {
-      // the chapel, drawn as an illustration rather than a survey: a squat nave under a huge sagging slate roof, a tall tower
-      // leaning in against it and strapped with iron, a timber belfry perched on top and leaning back the other way, and a
-      // witch's-hat spire that curls over to its weathervane. A lean-to porch, a ladder up the roof, timber shores against the
-      // wall: everything is off true, and everything is propped, patched or tied so that it stands.
-      const G = 'grey', W = 'wood', GY = 172;
-      // the nave: a low wall, lancets, and that roof
-      K.with({ y0: GY, kx: -0.05 }, () => {
-        K.stones(34, 100, 112, GY - 100, G, 2.5, 11, 6, 11); K.rect(30, GY - 6, 120, 6, G, 1.8); K.rect(30, GY - 7, 120, 1, G, 3.4);
-        for (const [wx, kind] of [[50, 'dark'], [80, 'lit'], [110, 'dark']]) { K.window(wx, 116, 9, 28, kind, G, 2.5, true, wx); K.grime(wx - 1, 148, 11, 14, wx, 0.6); }
-        K.with({ x0: 90, by: -0.14 }, () => {                                                      // the roof, sagging in the middle
-          K.poly([[22, 104], [66, 40], [150, 40], [154, 104]], 'slate', 2.2); K.tiles(24, 42, 130, 62, 'slate', 2.4, 5, 7, 4);
-          K.cut([[0, 0], [66, 0], [66, 40], [22, 104], [0, 104]]);
-          K.planks(96, 62, 22, 18, W, 2.0, false, 9, 3);                                           // a patch of boards
-          K.rect(18, 102, 140, 3, 'slate', 1.2); K.rect(18, 102, 140, 1, 'slate', 3.4);            // the eaves, deep
-          K.rect(66, 38, 84, 2, 'iron', 2.6); for (let x = 68; x < 148; x += 5) K.px(x, 36, 'iron', 2.6);
-          K.poly([[62, 70], [74, 56], [86, 70]], 'slate', (x) => x < 74 ? 3.2 : 2.0); K.rect(66, 70, 16, 12, G, 2.8); K.window(70, 72, 8, 8, 'dark', G, 2.6, false, 4);   // a dormer
-        });
+    { at: 0.2, p: 0.27, w: 220, h: 176, dy: 176, lx: 1, soft: 0.72, air: ['3', 0.28, 0.4], paint(K) {
+      // the chapel, seen three-quarters on with the moon behind it to the right: the long side of the nave toward us in shade,
+      // its lancets glowing warm between stepped buttresses whose cheeks catch the moon; the west gable turned to the moon,
+      // pale, with a rose window and the door ajar; a tower behind at the left with louvred belfry lights, a clock and a
+      // broach spire; a vestry tucked at its foot, a low wall and railing, a few stones. Old, kept, a little mossy.
+      const G = 'grey', GY = 170, DX = 28, DY = 14;
+      // the tower (behind everything)
+      const TX0 = 20, TX1 = 48, TT = 60, tdx = 16, tdy = 8;
+      K.stones(TX0, TT, TX1 - TX0, GY - TT, G, 1.9, 29, 6, 9);                                        // its front, in shade
+      K.clip([[TX1, GY], [TX1, TT], [TX1 + tdx, TT - tdy], [TX1 + tdx, GY - tdy]], () => K.stones(TX1, TT - tdy, tdx, GY - TT + tdy, G, 3.4, 31, 6, 5));   // its moonlit side
+      K.shade(TX0, TT, TX1 - TX0, 4, -0.6);
+      for (const yy of [92, 126]) { K.rect(TX0 - 1, yy, TX1 - TX0 + 1, 2, G, 2.6); K.rect(TX0 - 1, yy + 2, TX1 - TX0 + 1, 1, G, 1.0); K.poly([[TX1, yy], [TX1 + tdx, yy - tdy], [TX1 + tdx, yy - tdy + 2], [TX1, yy + 2]], G, 4.2); }   // string courses
+      for (const [ox, w0, face] of [[TX0 + 5, 7, 0], [TX0 + 16, 7, 0], [TX1 + 3, 4, 1], [TX1 + 10, 4, 1]]) {   // the belfry lights, louvred
+        const yo = face ? -(ox - TX1) * tdy / tdx : 0; K.rect(ox, TT + 8 + yo, w0, 20, G, face ? 2.2 : 0.8); K.ell(ox + w0 / 2 - 0.5, TT + 8 + yo, w0 / 2, 3, G, face ? 2.2 : 0.8, -Math.PI, 0);
+        for (let k = 0; k < 6; k++) { K.rect(ox, TT + 10 + yo + k * 3, w0, 1, 'wood', face ? 2.6 : 1.4); K.rect(ox, TT + 11 + yo + k * 3, w0, 1, 'wood', face ? 1.6 : 0.6); } }
+      K.ell(34, 108, 7, 7, G, 1.2); K.ell(34, 108, 6, 6, 'cream', (u, v) => 2.6 - v * 0.6 + u * 0.5);       // the clock, gilt hands
+      for (let k = 0; k < 12; k++) { const t = k * Math.PI / 6; K.px(34 + Math.cos(t) * 4.5, 108 + Math.sin(t) * 4.5, 'iron', 0.8); }
+      K.line(34, 108, 33, 104, 'brass', 3.0); K.line(34, 108, 37, 109, 'brass', 3.0);
+      K.rect(TX0 - 2, TT - 3, TX1 - TX0 + 4, 3, G, 2.4); K.poly([[TX1 + 2, TT - 3], [TX1 + tdx + 2, TT - tdy - 3], [TX1 + tdx + 2, TT - tdy], [TX1 + 2, TT]], G, 4.4);   // the parapet
+      for (const [px_, py_, lit] of [[TX0 - 2, TT - 3, 0], [TX1 - 1, TT - 3, 1], [TX1 + tdx - 1, TT - tdy - 3, 1]]) { K.rect(px_, py_ - 8, 3, 8, G, lit ? 2.8 : 1.6); K.rect(px_ + 2, py_ - 8, 1, 8, G, lit ? 4.2 : 2.4); K.poly([[px_, py_ - 8], [px_ + 1.5, py_ - 14], [px_ + 3, py_ - 8]], G, lit ? 3.8 : 2.2); }
+      // the broach spire: its front face in shade, its right face lit, slates on both, two little lucarnes
+      const AX = 41, AY = 4;
+      K.poly([[TX0 + 1, TT - 3], [TX1 + 1, TT - 3], [AX, AY]], 'slate', (x, y) => 1.6 + (y - AY) * 0.004);
+      K.poly([[TX1 + 1, TT - 3], [TX1 + tdx + 1, TT - tdy - 3], [AX, AY]], 'slate', (x, y) => 3.4 - (y - AY) * 0.006);
+      for (let yy = AY + 4; yy < TT - 3; yy += 3) for (let x = 0; x < 220; x++) if (K.has(x, yy) && x > TX0 - 3 && x < TX1 + tdx + 3 && (x + (yy >> 1)) % 4 === 0) K.lift(x, yy, -0.5);
+      for (let yy = AY + 6; yy < TT - 3; yy += 3) for (let x = TX0; x < TX1 + tdx + 2; x++) if (K.has(x, yy) && x > 10) K.lift(x, yy, -0.45);
+      K.line(TX1 + 1, TT - 4, AX, AY + 1, 'slate', 4.0); K.line(TX0 + 1, TT - 4, AX - 1, AY + 2, 'slate', 2.6);   // the hips catch the light
+      K.poly([[33, 40], [36, 33], [39, 40]], 'slate', 2.2); K.rect(34, 37, 4, 3, 'lamp', 1.0);
+      K.poly([[50, 34], [53, 28], [56, 32]], 'slate', 3.8); K.rect(51, 31, 3, 3, 'slate', 0.6);
+      K.rect(AX, AY - 6, 1, 8, 'iron', 2.6); K.rect(AX - 2, AY - 4, 5, 1, 'iron', 2.6); K.poly([[AX + 1, AY - 6], [AX + 7, AY - 5], [AX + 1, AY - 4]], 'brass', 3.0);
+      // the vestry at the tower's foot: a lean-to with a little chimney and a lit window
+      K.stones(2, 132, 22, GY - 132, G, 1.8, 37, 5, 7); K.clip([[0, 134], [24, 118], [24, 124], [0, 140]], () => K.tiles(0, 118, 24, 22, 'slate', 2.0, 39, 5, 3));
+      K.window(8, 146, 7, 9, 'lit', G, 1.8, false, 3); K.rect(4, 112, 4, 16, 'brick', 2.0); K.rect(4, 112, 1, 16, 'brick', 1.2); K.rect(3, 110, 6, 2, 'brick', 2.6);
+      // the nave: the near roof slope, then the long wall in shade
+      const NX0 = 46, NX1 = 150, EV = 106, GH = 42, RX = NX1 + DX / 2, RY = EV - DY / 2 - GH;
+      const ROOF = [[NX0 - 4, EV + 2], [NX1 + 2, EV + 2], [RX + 1, RY], [NX0 + DX / 2 - 3, RY]];
+      K.clip(ROOF, () => { K.tiles(NX0 - 4, RY, NX1 - NX0 + DX, EV - RY + 2, 'slate', 2.2, 5, 7, 4);
+        for (let k = 0; k < 26; k++) { const mx = NX0 + hsh(k, 71) * 116, my = EV - 2 - Math.pow(hsh(71, k), 2) * 30; for (let i = 0; i < 4 + (k % 4); i++) K.px(mx + i, my + (i % 2), 'green', 1.6 + hsh(i, k) * 0.8); } });   // moss creeping up from the eaves
+      for (let k = 0; k < 9; k++) { const x0 = NX0 + 6 + k * 12; for (let yy = RY + 2; yy < EV; yy++) { const xx = x0 + (yy - RY) * -0.27; if (K.has(xx, yy)) K.lift(xx, yy, -0.25); } }   // the slight wave of the old slates
+      K.rect(NX0 + DX / 2 - 3, RY - 2, RX - NX0 - DX / 2 + 4, 2, 'iron', 2.4); for (let x = NX0 + 14; x < RX; x += 5) { K.px(x, RY - 4, 'iron', 2.6); K.px(x, RY - 3, 'iron', 2.0); }
+      K.stones(NX0, EV, NX1 - NX0, GY - EV, G, 2.0, 11, 6, 11);
+      K.shade(NX0, EV, NX1 - NX0, 8, (i, j) => -1.2 + j * 0.15);                                       // the shadow under the eaves
+      K.rect(NX0 - 4, EV + 1, NX1 - NX0 + 6, 2, 'slate', 1.0); K.rect(NX0 - 4, EV + 3, NX1 - NX0 + 6, 1, 'iron', 2.2);   // the gutter
+      K.rect(NX1 - 4, EV + 4, 2, GY - EV - 4, 'iron', 1.8); K.rect(NX1 - 3, EV + 4, 1, GY - EV - 4, 'iron', 2.8);
+      for (const [wx, kind] of [[52, 'lit'], [80, 'lit'], [108, 'dark'], [134, 'lit']]) {
+        K.ell(wx + 4, 120, 7, 6, G, 2.6, -Math.PI, 0); K.ell(wx + 4, 121, 6, 5, G, 1.6, -Math.PI, 0);   // the drip mould
+        K.window(wx, 124, 9, 28, kind, G, 2.0, true, wx); K.grime(wx, 155, 9, 12, wx, 0.5); }
+      for (const bx of [70, 98, 126]) {                                                               // stepped buttresses: shaded faces, moonlit cheeks
+        K.rect(bx, 118, 7, GY - 118, G, 2.2); K.rect(bx + 7, 117, 3, GY - 117, G, 3.8);
+        for (const [yy, d] of [[140, 2]]) { K.rect(bx - 1, yy, 9, GY - yy, G, 2.0); K.rect(bx + 8, yy - 1, 4, GY - yy + 1, G, 3.6); K.poly([[bx - 1, yy], [bx + 8, yy], [bx + 12, yy - 1], [bx + 7, yy - 5]], G, 4.2); }
+        K.poly([[bx, 118], [bx + 7, 118], [bx + 10, 117], [bx + 6, 110]], G, 4.0); K.grime(bx, 150, 7, 16, bx, 0.4); }
+      K.rect(NX0, GY - 6, NX1 - NX0, 6, G, 1.4); K.rect(NX0, GY - 7, NX1 - NX0, 1, G, 2.6);           // the plinth
+      // the west gable, turned to the moon: pale stone, the verge's barge board, a rose window, the door ajar on lamplight
+      K.clip([[NX1, GY], [NX1, EV], [RX, RY + 2], [NX1 + DX, EV - DY], [NX1 + DX, GY - DY]], () => K.stones(NX1, RY, DX, GY - RY, G, 3.6, 23, 6, 7));
+      K.line(NX1 + 2, EV + 2, RX + 1, RY - 1, 'slate', 3.2, 2); K.line(RX + 1, RY - 1, NX1 + DX + 2, EV - DY + 2, 'slate', 4.0, 2);
+      K.rect(RX - 1, RY - 10, 3, 10, G, 4.2); K.rect(RX - 4, RY - 7, 9, 2, G, 4.2);                 // the cross on the apex
+      K.ell(RX, 100, 8, 8, G, 2.6); K.ell(RX, 100, 7, 7, 'slate', (u, v) => 0.8 + u * 0.4);
+      for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; K.line(RX, 100, RX + Math.cos(t) * 6, 100 + Math.sin(t) * 6, G, 3.4); } K.ell(RX, 100, 2, 2, G, 3.8);
+      K.with({ y0: 0, ky: -DY / DX, x0: NX1 }, () => {
+        K.rect(RX - 6, GY - 32, 12, 28, G, 2.4); K.ell(RX, GY - 32, 6, 5, G, 2.4, -Math.PI, 0);
+        K.rect(RX - 5, GY - 31, 10, 27, 'lamp', (i, j) => 1.2 + j * 0.06); K.ell(RX, GY - 31, 5, 4, 'lamp', 1.2, -Math.PI, 0);
+        K.planks(RX - 5, GY - 31, 4, 27, 'wood', 2.4, true, 3, 2);                                     // the door, ajar
+        K.rect(RX - 9, GY - 4, 18, 3, G, 4.2); K.rect(RX + 8, GY - 30, 4, 1, 'iron', 2.6); K.rect(RX + 10, GY - 29, 1, 3, 'iron', 2.2);
       });
-      // a ladder up onto the roof, and an iron tie from the tower to the roof truss
-      for (let k = 0; k < 2; k++) K.line(118 + k * 7, GY - 2, 134 + k * 7, 72, W, 2.6);
-      for (let t = 0.08; t < 1; t += 0.09) K.line(118 + 16 * t, GY - 2 - (GY - 74) * t, 125 + 16 * t, GY - 2 - (GY - 74) * t, W, 2.2);
-      K.line(122, 46, 150, 66, 'iron', 2.2); K.rect(148, 64, 4, 4, 'iron', 3.0);
-      // the tower, in front of the nave roof's end, leaning in against it
-      K.with({ y0: GY, kx: 0.07, tx: 6 }, () => { K.with({ y0: 64, ty: 10, x0: 0 }, () => {
-        K.stones(146, 64, 34, GY - 64, G, 2.6, 29, 6, 9); K.rect(146, 64, 3, GY - 64, G, 3.6); K.rect(177, 64, 3, GY - 64, G, 1.6);
-        for (const yy of [84, 112, 140]) { K.rect(145, yy, 36, 2, 'iron', 1.8); K.rect(145, yy, 36, 1, 'iron', 2.8); for (const xx of [147, 162, 177]) K.rect(xx, yy - 1, 3, 4, 'iron', 2.6); }   // iron straps
-        K.ell(163, 98, 8, 8, G, 1.6); K.ell(163, 98, 7, 7, 'cream', (u, v) => 3.0 - v * 0.8 - u * 0.4);
-        for (let k = 0; k < 12; k++) { const t = k * Math.PI / 6; K.px(163 + Math.cos(t) * 5, 98 + Math.sin(t) * 5, 'iron', 1.0); }
-        K.line(163, 98, 161, 93, 'iron', 0.6); K.line(163, 98, 167, 100, 'iron', 0.6);
-        K.window(159, 122, 8, 16, 'dark', G, 2.6, true, 7);
-        // the belfry: a timber cage wider than the tower, on brackets, leaning back the other way
-        K.with({ y0: 64, kx: -0.16 }, () => {
-          for (const bx of [142, 182]) K.poly([[bx, 64], [bx + (bx < 160 ? 6 : -6), 64], [bx + (bx < 160 ? 6 : -6), 72]], W, 2.0);
-          K.planks(138, 40, 50, 24, W, 2.2, true, 31, 5); K.rect(136, 62, 54, 3, W, 3.0); K.rect(136, 38, 54, 3, W, 3.0);
-          for (const ax of [144, 160, 176]) { K.rect(ax, 44, 10, 16, 'slate', 0.4); K.ell(ax + 4.5, 44, 5, 4, 'slate', 0.4, -Math.PI, 0); }
-          K.ell(165, 52, 4, 5, 'brass', (u, v) => 3.0 - u - v * 0.6); K.rect(161, 56, 9, 2, 'brass', 2.4);   // the bell
-          K.line(136, 38, 190, 64, W, 1.6); 
-          // the spire: a steep hat of slates, curling over at the top to the weathervane
-          K.with({ y0: 38, bx: 0.75 }, () => {
-            K.poly([[132, 38], [163, -4], [194, 38]], 'slate', (x, y) => 2.2 + (x < 163 ? 0.8 : -0.3));
-            K.tiles(134, 0, 60, 38, 'slate', 2.4, 37, 5, 3); K.cut([[120, 38], [120, -10], [163, -10], [163, -4], [132, 38]]); K.cut([[200, 38], [200, -10], [163, -10], [163, -4], [194, 38]]);
-            K.rect(130, 36, 66, 3, 'slate', 1.4); K.rect(130, 36, 66, 1, 'slate', 3.4);
-            for (const [lx, ly] of [[150, 26], [170, 18]]) { K.poly([[lx, ly], [lx + 4, ly - 7], [lx + 8, ly]], 'slate', 3.4); K.rect(lx + 2, ly - 4, 4, 4, 'lamp', 1.0); }
+      K.grime(NX1 + 2, EV - 4, DX - 4, 30, 57, 0.35);
+      // ivy up the tower and the vestry, moss along the plinth
+      K.ivy(TX0, 120, 14, 40, 41, 0.22); K.ivy(0, 140, 12, 30, 43, 0.18); K.ivy(NX0, 150, 24, 20, 47, 0.12);
+      for (let x = NX0; x < NX1 + DX; x++) if (hsh(x, 61) < 0.35) K.px(x, GY - 7 - (x > NX1 ? (x - NX1) * DY / DX : 0), 'green', 2.0 + hsh(x, 3));
+      // the churchyard wall and its railing, gravestones, grass
+      K.rect(0, GY - 2, 220, 6, 'green', (i, j) => 1.8 - j * 0.25 + (hsh(i, j) < 0.2 ? 0.6 : 0));
+      for (const [gx, gh, lit] of [[60, 9, 0], [118, 7, 0], [186, 12, 1], [204, 9, 1]]) { K.rect(gx, GY - gh, 5, gh, G, 2.0); K.rect(gx + 5, GY - gh - 1, 2, gh + 1, G, 3.8); K.ell(gx + 3, GY - gh, 3, 2, G, 3.0, -Math.PI, 0); }
+      for (let x = 160; x < 220; x += 3) { K.rect(x, GY - 14, 1, 12, 'iron', 2.2); K.px(x, GY - 15, 'iron', 3.4); } K.rect(160, GY - 12, 60, 1, 'iron', 2.8); K.rect(160, GY - 5, 60, 1, 'iron', 2.2);
+    }, live(g, x, y, f) {
+      // candlelight in the lancets and through the door, breathing; a thread of smoke from the vestry chimney
+      const k = 0.75 + 0.25 * Math.sin(f / 9) * Math.sin(f / 23);
+      for (const wx of [56, 84, 138]) glow(g, x + wx, y + 138, 12, 'n', 0.22 * k);
+      glow(g, x + 164, y + 150, 16, 'n', 0.3 * k); glow(g, x + 11, y + 150, 7, 'n', 0.3 * k);
+      for (let i = 0; i < 5; i++) { const t = ((f * 0.3 + i * 22) % 110) / 110; haze(g, x + 6 - t * 8 + Math.sin(t * 5 + i) * 2, y + 106 - t * 40, 2 + t * 5, 2 + t * 3, '8', 0.18 * (1 - t)); }
+    } },
+    { at: 0.5, p: 0.27, w: 170, h: 176, dy: 196, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) { K.with({ ty: 26 }, () => {
+      // the family mausoleum, top-heavy and proud: a deep pediment on four columns that splay a little under the weight, a
+      // drum and a small dome above with an angel at the top leaning out over the path, iron gates, urns on the steps. Iron
+      // ties across the portico hold the columns in; moss in every joint.
+      const G = 'grey', B = 150;
+      K.rect(20, B - 14, 130, 14, G, (i, j) => 3.2 - (j % 5 === 0 ? -0.6 : 0) - j * 0.05); for (let k = 0; k < 3; k++) K.rect(24 + k * 5, B - 14 + k * 5, 122 - k * 10, 1, G, 3.8);
+      K.stones(40, 64, 90, B - 78, G, 2.3, 13, 6, 10);
+      K.rect(70, 88, 30, B - 102, 'slate', 0.4); K.ell(85, 88, 15, 12, 'slate', 0.4, -Math.PI, 0);
+      for (let x = 72; x < 99; x += 4) K.rect(x, 82, 1, B - 96, 'iron', 2.4); K.rect(70, 108, 30, 1, 'iron', 2.8); K.rect(70, 96, 30, 1, 'iron', 2.2);
+      for (const [cx, kx] of [[34, 0.07], [56, 0.03], [110, 0.0], [132, -0.06]]) K.with({ y0: B - 14, kx }, () => {
+        K.cyl(cx, 64, 8, B - 78, G, 1.6, 4.0); for (let yy = 70; yy < B - 14; yy += 12) K.rect(cx, yy, 8, 1, G, 1.4);
+        K.rect(cx - 2, 60, 12, 4, G, 3.6); K.rect(cx - 2, B - 18, 12, 4, G, 3.0); });
+      K.rect(26, 74, 118, 2, 'iron', 2.6); for (const xx of [28, 140]) K.rect(xx, 72, 3, 6, 'iron', 3.0);
+      // the entablature and the big pediment, overhanging on both sides
+      K.rect(16, 52, 138, 9, G, (i, j) => 3.4 - j * 0.25); K.rect(16, 60, 138, 2, G, 1.4);
+      for (let x = 18; x < 152; x += 6) K.rect(x, 54, 3, 3, G, 2.2);
+      K.poly([[8, 52], [85, 18], [162, 52]], G, (x) => x < 85 ? 3.4 : 2.4); K.poly([[22, 48], [85, 24], [148, 48]], G, (x) => x < 85 ? 2.6 : 1.8);
+      K.ell(85, 40, 7, 5, G, (u, v) => 3.4 - u - v); K.ell(85, 40, 4, 3, 'slate', 1.0);
+      // the drum, the dome, the angel leaning out
+      K.with({ y0: 24, kx: -0.1 }, () => {
+        K.stones(70, 6, 30, 18, G, 2.6, 19, 5, 6); for (let x = 72; x < 98; x += 7) K.window(x, 10, 3, 9, 'dark', G, 2.6, true, x);
+        K.ell(85, 6, 17, 10, 'green', (u, v) => 3.0 - u * 1.2 - v * 0.5, -Math.PI, 0);
+      });
+      K.with({ y0: -2, kx: 0.0, x0: 80, ky: 0 }, () => {
+        K.rect(87, -12, 4, 10, G, 3.4); K.ell(89, -14, 2, 2, G, 3.8);
+        K.poly([[88, -10], [72, -22], [80, -8]], G, 3.8); K.poly([[90, -10], [100, -24], [96, -6]], G, 3.0);
+      });
+      for (const ux of [24, 140]) { K.rect(ux - 3, B - 20, 10, 6, G, 3.0); K.ell(ux + 2, B - 26, 6, 6, G, (u, v) => 3.6 - u - v); K.rect(ux, B - 34, 4, 3, G, 3.4); K.ivy(ux - 6, B - 40, 14, 16, ux, 0.3); }
+      K.ivy(36, 90, 20, 46, 61, 0.16); K.ivy(118, 100, 20, 36, 63, 0.14); K.grime(16, 62, 138, 18, 65, 0.5);
+      K.rect(0, B - 2, 170, 4, 'green', (i, j) => 1.8 - j * 0.2 + (hsh(i, j) < 0.2 ? 0.6 : 0));
+    }); }, live(g, x, y, f) {
+      // a wisp drifts out between the gates and back
+      const t = (f % 240) / 240, k = Math.sin(t * Math.PI); glow(g, x + 85 + Math.sin(f / 20) * 6, y + 138 - k * 18, 10, 'C', 0.4 * k); R(g, x + 84 + Math.sin(f / 20) * 6, y + 137 - k * 18, 2, 2, 'B');
+    } },
+    { at: 0.8, p: 0.27, w: 170, h: 140, dy: 168, soft: 0.68, air: ['3', 0.3, 0.42], paint(K) {
+      // the gravedigger's cottage: tall and thin and crooked, a timber upper floor jutting over a stone ground floor, a tall
+      // chimney wandering up the gable, a lean-to shed with tools hung on its wall; a wheelbarrow, a spade in a mound. The
+      // window is lit: someone is still at home.
+      const GY = 136;
+      K.with({ y0: GY, kx: 0.06 }, () => {
+        K.stones(30, 96, 70, GY - 96, 'grey', 2.4, 3, 5, 8); K.rect(30, 96, 2, GY - 96, 'grey', 3.6);
+        K.window(42, 104, 12, 12, 'lit', 'grey', 2.4, false, 2); K.door(70, 108, 12, 28, 'wood', 2.2, true);
+        K.with({ y0: 96, kx: -0.16 }, () => {
+          for (let k = 0; k < 5; k++) K.poly([[28 + k * 17, 96], [34 + k * 17, 96], [32 + k * 17, 102]], 'wood', 2.2);
+          K.planks(24, 62, 84, 34, 'wood', 2.2, true, 5, 4); K.rect(24, 94, 84, 2, 'wood', 1.2);
+          for (let k = 0; k < 4; k++) K.line(24 + k * 28, 62, 24 + k * 28 + 14, 94, 'wood', 3.0, 2);   // the half-timbering's braces
+          K.window(36, 70, 10, 12, 'dark', 'wood', 2.0, false, 4); K.window(78, 70, 10, 12, 'dark', 'wood', 2.0, false, 6);
+          K.with({ x0: 64, by: -0.06 }, () => {
+            K.poly([[14, 64], [64, 18], [116, 64]], 'slate', (x) => x < 64 ? 3.0 : 2.0); K.tiles(16, 20, 100, 44, 'slate', 2.3, 21, 6, 3);
+            K.cut([[0, 0], [64, 0], [64, 18], [14, 64], [0, 64]]); K.cut([[64, 0], [130, 0], [130, 64], [116, 64], [64, 18]]); K.rect(12, 63, 106, 2, 'slate', 1.0);
           });
+          K.with({ y0: 40, bx: 0.9 }, () => { K.bricks(100, 4, 10, 40, 'brick', 2.4, 5); K.rect(99, 2, 12, 2, 'brick', 3.4); K.rect(101, -2, 3, 4, 'brick', 2.8); K.rect(106, -1, 3, 3, 'brick', 2.2); });
         });
-      }); });
-      K.rect(184, 8, 1, 6, 'iron', 2.4); K.poly([[185, 9], [194, 11], [185, 13]], 'iron', 2.8);   // the weathervane
-      // timber shores against the nave wall, each on a wedge
-      for (const [x0, x1] of [[4, 42], [98, 70]]) { K.line(x0, GY - 2, x1, 120, W, (t) => 2.8 - t * 0.6, 3); K.poly([[x0 - 4, GY], [x0 + 6, GY], [x0 + 6, GY - 4]], W, 2.4); }
-      // the porch: a lean-to with a lopsided roof, a pointed door, a lantern bracket, a stove pipe
-      K.with({ y0: GY, kx: 0.12 }, () => {
-        K.stones(6, 128, 30, GY - 128, G, 2.7, 23, 5, 7); K.rect(6, 128, 2, GY - 128, G, 3.6);
-        K.door(14, 140, 12, 30, W, 2.2, true);
-        K.poly([[0, 130], [42, 110], [44, 116], [2, 136]], 'slate', 2.8); K.tiles(2, 112, 42, 22, 'slate', 2.6, 51, 5, 3); K.cut([[0, 100], [42, 100], [42, 110], [0, 130]]); K.cut([[0, 136], [44, 116], [44, 140], [0, 140]]);
-        K.rect(4, 132, 1, 1, 'slate', 1);
-        K.rect(28, 136, 6, 2, 'iron', 2.4); K.rect(32, 138, 1, 3, 'iron', 2.0);
       });
-      K.with({ y0: 116, kx: -0.25 }, () => { K.cyl(30, 96, 4, 20, 'iron', 1.4, 3.0); K.poly([[27, 96], [32, 90], [37, 96]], 'iron', 2.6); });
-      // ivy, grass and a few stones in front
-      K.ivy(146, 120, 16, 52, 41, 0.22); K.ivy(4, 140, 14, 32, 43, 0.2); K.ivy(54, 150, 30, 22, 47, 0.14);
-      K.rect(0, GY, 220, 4, 'green', (i, j) => 1.8 - j * 0.2 + (hsh(i, j) < 0.2 ? 0.6 : 0));
-      for (const [gx, gh] of [[60, 9], [196, 12], [208, 8]]) { K.rect(gx, GY - gh, 6, gh, G, 2.8); K.ell(gx + 2.5, GY - gh, 3, 2, G, 3.2, -Math.PI, 0); K.rect(gx + 4, GY - gh, 2, gh, G, 1.8); }
+      // the shed: a lean-to of boards, tools on its wall, a lantern hook
+      K.with({ y0: GY, kx: -0.12 }, () => {
+        K.planks(100, 100, 40, 36, 'wood', 1.8, true, 9, 5); K.poly([[98, 102], [140, 92], [142, 98], [100, 106]], 'slate', 2.8);
+        K.line(108, 108, 108, 130, 'wood', 2.6); K.rect(105, 128, 7, 4, 'iron', 2.8);           // a spade
+        K.line(118, 106, 124, 130, 'wood', 2.6); for (let k = 0; k < 4; k++) K.rect(121 + k, 128, 1, 4, 'iron', 2.6);   // a rake
+        K.ell(132, 114, 4, 4, 'iron', 2.2); K.ell(132, 114, 2, 2, 'iron', 0.4);                   // a coil of rope
+      });
+      // a wheelbarrow, a mound and a spade in it, a picket gate
+      K.ell(18, 132, 14, 6, 'brick', (u, v) => 2.4 - v * 1.2, -Math.PI, 0); K.line(16, 128, 22, 106, 'wood', 2.8); K.rect(19, 106, 6, 2, 'wood', 3.0);
+      K.poly([[140, 126], [164, 122], [160, 132], [144, 132]], 'wood', 2.4); K.ell(146, 134, 3, 3, 'iron', 2.4); K.line(160, 124, 168, 116, 'wood', 2.6);
+      K.ivy(30, 110, 12, 26, 71, 0.22);
+      K.rect(0, GY, 170, 4, 'green', (i, j) => 1.8 - j * 0.2 + (hsh(i, j) < 0.2 ? 0.6 : 0));
     }, live(g, x, y, f) {
-      const k = 0.7 + 0.3 * Math.sin(f / 9) * Math.sin(f / 23); glow(g, x + 85, y + 130, 12, 'n', 0.32 * k); glow(g, x + 33, y + 141, 6, 'n', 0.45 * k);
-      R(g, x + 33, y + 141, 2, 3, 'n');
-      const s = Math.sin(f / 30) * 0.4; for (let i = 0; i < 4; i++) { const t = ((f * 0.3 + i * 20) % 80) / 80; haze(g, x + 20 + t * 10 + s * t * 6, y + 88 - t * 30, 2 + t * 5, 2 + t * 3, '8', 0.18 * (1 - t)); }
-    } },
-    { at: 0.5, p: 0.27, w: 170, h: 140, dy: 170, bake(g) {
-      // the tomb: a pediment over four columns, two of them fallen and broken in drums on the steps; a black doorway
-      R(g, 20, 120, 130, 20, '1'); for (let k = 0; k < 3; k++) { R(g, 20 + k * 6, 120 + k * 6, 130 - k * 12, 6, k % 2 ? '8' : '9'); }
-      R(g, 28, 54, 114, 66, '1'); R(g, 29, 55, 112, 65, '9'); R(g, 70, 72, 30, 48, '1'); R(g, 71, 73, 28, 47, '0');
-      for (const x of [34, 54]) { R(g, x, 58, 10, 62, '1'); R(g, x + 1, 58, 8, 62, '8'); R(g, x + 1, 58, 2, 62, 'E'); for (let yy = 62; yy < 118; yy += 6) R(g, x + 5, yy, 1, 4, '9'); }
-      for (const [x, yy, r] of [[118, 126, 0.3], [138, 130, -0.2], [104, 132, 1.4]]) { g.save(); g.translate(x, yy); g.rotate(r); R(g, -6, -5, 12, 10, '1'); R(g, -5, -4, 10, 8, '8'); R(g, -5, -4, 2, 8, 'E'); g.restore(); }
-      poly(g, [[22, 54], [85, 26], [148, 54]], '1'); poly(g, [[26, 52], [85, 29], [144, 52]], '8'); poly(g, [[26, 52], [85, 29], [86, 31], [30, 52]], 'E');
-      poly(g, [[118, 40], [148, 54], [134, 54]], '0');                                        // a corner of the pediment broken off
-      R(g, 64, 44, 42, 8, '9'); D_letter(g, 66, 45, 'R', 0, '1'); D_letter(g, 76, 45, 'I', 0, '1'); D_letter(g, 86, 45, 'P', 0, '1');
-      // the angel on top: one wing up, the other snapped and lying on the steps
-      g.save(); g.translate(85, 26); R(g, -3, -20, 6, 20, '1'); R(g, -2, -19, 4, 18, 'E'); disc(g, 0, -23, 3, 'E'); poly(g, [[-2, -18], [-16, -34], [-12, -16]], 'D'); poly(g, [[-2, -18], [-16, -34], [-14, -30], [-4, -18]], 'E'); g.restore();
-      poly(g, [[118, 116], [136, 108], [132, 118]], 'D');
-      for (let k = 0; k < 18; k++) { const x = 30 + hsh(k, 8) * 110, y0 = 54 + hsh(8, k) * 50; for (let t = 0; t < 6 + k % 5; t++) R(g, x + Math.sin(t / 2 + k), y0 + t, 1, 1, 'i'); }   // ivy
-      air(g, 170, 140, '1', 0.36, 0.5);
-    }, live(g, x, y, f) {
-      // a wisp drifts out of the black doorway and back
-      const t = (f % 240) / 240, k = Math.sin(t * Math.PI); glow(g, x + 85 + Math.sin(f / 20) * 6, y + 96 - k * 16, 10, 'C', 0.4 * k); R(g, x + 84 + Math.sin(f / 20) * 6, y + 95 - k * 16, 2, 2, 'B');
-    } },
-    { at: 0.8, p: 0.27, w: 170, h: 130, dy: 168, bake(g) {
-      // the cottage: crooked walls, a roof sagging in the middle with slates gone, a lean-to collapsed against the side
-      poly(g, [[20, 130], [24, 66], [130, 60], [134, 130]], '1'); boards(g, 25, 66, 104, 64, 'f', '1', true, 6);
-      for (let x = 26; x < 128; x += 5) R(g, x, 66, 3, 64, (x >> 2) % 3 ? 'f' : 'e');
-      poly(g, [[12, 68], [44, 28], [78, 40], [112, 24], [142, 62]], '1'); poly(g, [[16, 66], [44, 31], [78, 43], [112, 27], [138, 61]], '2');
-      for (let r = 0; r < 6; r++) for (let k = 0; k < 18; k++) { const x = 20 + k * 6 + (r & 1) * 3, yy = 60 - r * 5 - Math.abs(x - 78) * -0.0 + (Math.abs(x - 78) < 18 ? 4 : 0); if (hsh(k, r) < 0.15) continue; R(g, x, yy, 5, 2, '3'); }
-      poly(g, [[56, 40], [80, 46], [86, 56], [64, 54]], '1'); for (let k = 0; k < 4; k++) line(g, 58 + k * 6, 42 + k, 62 + k * 6, 54, 'e');   // a hole through to the rafters
-      R(g, 100, 10, 12, 26, '1'); bricks(g, 101, 11, 10, 25, 'd', '1', 'c', 3, '0');          // the chimney
-      win(g, 40, 82, 18, 16, 'lit', 'e', 3); win(g, 94, 84, 16, 14, 'board', 'e', 5);
-      R(g, 66, 92, 14, 38, '1'); R(g, 67, 93, 12, 37, 'e'); R(g, 76, 110, 1, 2, 'm');
-      poly(g, [[134, 130], [134, 86], [168, 110], [168, 130]], '1'); beam(g, 136, 90, 166, 120, 3, 'e', 'd', '1'); beam(g, 140, 104, 168, 96, 3, 'f', 'e', '1');   // the lean-to, collapsed
-      // a spade in the earth, a wheelbarrow tipped up, a heap of soil
-      R(g, 8, 104, 2, 26, 'f'); R(g, 6, 124, 6, 6, '9'); rubble(g, 150, 130, 40, 8, ['e', 'f', '1'], 2);
-      air(g, 170, 130, '1', 0.24, 0.4);
-    }, live(g, x, y, f) {
-      const k = 0.75 + 0.25 * Math.sin(f / 11); glow(g, x + 49, y + 90, 14, 'n', 0.4 * k);
-      for (let i = 0; i < 6; i++) { const t = (f * 0.35 + i * 20) % 110; haze(g, x + 106 + t * 0.35 + Math.sin(t / 12) * 3, y + 8 - t * 0.7, 6 + t * 0.12, 5 + t * 0.08, '9', 0.35 * (1 - t / 110)); }
+      const k = 0.75 + 0.25 * Math.sin(f / 11); glow(g, x + 50, y + 110, 14, 'n', 0.4 * k);
+      for (let i = 0; i < 6; i++) { const t = (f * 0.35 + i * 20) % 110; haze(g, x + 104 + t * 0.35 + Math.sin(t / 12) * 3, y + 2 - t * 0.5, 6 + t * 0.12, 5 + t * 0.08, '9', 0.3 * (1 - t / 110)); }
     } },
   ] },
 
   /* 14 MANOR HALLS: the house's grand rooms, falling in. The great staircase with its middle flight collapsed; the ballroom
      chandelier come down through the floor beside a broken grand piano; a wall blown open to the night garden. */
   halls: { layer: 'mid', items: [
-    { at: 0.2, p: 0.44, w: 200, h: 170, dy: 212, bake(g) {
-      // the landing at the top, on its columns; the flight rising from the left; its middle gone, steps hanging
-      R(g, 120, 30, 80, 8, '1'); R(g, 121, 31, 78, 6, 'e'); R(g, 121, 31, 78, 1, 'd');
-      for (const x of [126, 190]) { R(g, x, 38, 6, 132, '1'); R(g, x + 1, 38, 4, 132, 'f'); R(g, x + 1, 38, 1, 132, 'e'); }
-      const step = (i) => { const x = 4 + i * 10, yy = 162 - i * 10; R(g, x, yy, 14, 10, '1'); R(g, x + 1, yy + 1, 12, 3, 'q'); R(g, x + 1, yy + 4, 12, 5, 'f'); R(g, x + 1, yy + 1, 12, 1, 'p'); };
-      for (let i = 0; i < 5; i++) step(i);
-      for (let i = 10; i < 13; i++) step(i);
-      // the broken middle: two steps hang on their carpet, the stringer splintered
-      for (const [i, dx, dy, r] of [[5, 2, 6, 0.4], [6, 4, 18, 0.8]]) { g.save(); g.translate(8 + i * 10, 166 - i * 10 + dy); g.rotate(r); R(g, 0, 0, 14, 9, '1'); R(g, 1, 1, 12, 3, 'q'); R(g, 1, 4, 12, 4, 'f'); g.restore(); }
-      beam(g, 54, 118, 70, 150, 3, 'e', 'd', '1'); beam(g, 96, 66, 84, 92, 3, 'e', 'd', '1');
-      // the banister: spindles all along, broken over the gap and dangling
-      for (let i = 0; i < 13; i++) { const x = 8 + i * 10, yy = 162 - i * 10; if (i >= 5 && i < 10) { if (i === 6) line(g, x, yy - 18, x + 6, yy + 8, 'e'); continue; } R(g, x + 3, yy - 14, 2, 14, 'e'); R(g, x + 3, yy - 14, 1, 14, 'd'); }
-      line(g, 6, 148, 56, 98, '1', 3); line(g, 104, 48, 132, 22, '1', 3); line(g, 6, 147, 56, 97, 'd', 1); line(g, 56, 98, 64, 112, 'e', 2);
-      R(g, 120, 22, 80, 3, '1'); for (let x = 124; x < 198; x += 6) R(g, x, 25, 2, 5, 'e');
-      // the newel post at the foot, its lamp's glass gone
-      R(g, 0, 128, 10, 42, '1'); R(g, 1, 128, 8, 42, 'e'); R(g, -1, 124, 12, 5, '1'); R(g, 3, 112, 4, 12, '9');
-      rubble(g, 80, 170, 80, 12, ['f', 'e', 'd', 'q', '1'], 23);
-      air(g, 200, 170, '1', 0.2, 0.4);
-    }, live(g, x, y, f) { const k = 0.8 + 0.2 * Math.sin(f / 7) * Math.sin(f / 19); glow(g, x + 5, y + 110, 16, 'n', 0.4 * k); R(g, x + 4, y + 108, 2, 3, 'l'); } },
-    { at: 0.5, p: 0.44, w: 210, h: 170, dy: 212, bake(g) {
-      // the hole in the ceiling it came through: broken laths and plaster round a dark gap
-      R(g, 70, 0, 70, 10, '0'); for (let x = 66; x < 146; x += 3) R(g, x, 6 + hsh(x, 3) * 8, 2, 4, 'E');
-      // the piano: a grand on two legs, its third leg snapped so it lies on its corner, lid up and cracked
-      poly(g, [[6, 132], [96, 120], [104, 132], [92, 142], [10, 148]], '1'); poly(g, [[8, 132], [94, 121], [100, 131], [90, 140], [12, 146]], '0'); poly(g, [[8, 132], [94, 121], [95, 124], [10, 135]], '2');
-      poly(g, [[16, 130], [60, 86], [66, 88], [24, 131]], '1'); poly(g, [[18, 129], [60, 89], [63, 90], [23, 130]], '2'); line(g, 40, 112, 62, 120, '9');   // lid on its prop
-      for (let k = 0; k < 18; k++) R(g, 12 + k * 4, 144 - k * 0.6, 3, 4, k % 3 === 2 ? '1' : 'D');                     // keys, some gone
-      R(g, 18, 148, 4, 22, '1'); R(g, 86, 140, 4, 30, '1'); beam(g, 96, 158, 110, 170, 4, '1', '2', '0');
-      // the chandelier, crashed down: a dished ring of brass with crystals scattered round it
-      fill(g, '1'); g.beginPath(); g.ellipse(150, 160, 44, 10, 0, 0, Math.PI * 2); g.fill(); fill(g, 'F'); g.beginPath(); g.ellipse(150, 158, 42, 8, 0, Math.PI, Math.PI * 2); g.fill();
-      for (let k = 0; k < 9; k++) { const a = Math.PI + k * Math.PI / 8, ax = 150 + Math.cos(a) * 40, ay = 158 + Math.sin(a) * 8; line(g, 150, 136, ax, ay, 'F'); R(g, ax - 1, ay - 4, 3, 4, '1'); R(g, ax, ay - 3, 1, 2, 'l'); }
-      R(g, 146, 126, 8, 12, '1'); R(g, 147, 127, 6, 10, 'm'); R(g, 149, 122, 2, 4, 'F');
-      for (let k = 0; k < 30; k++) { const cx = 110 + hsh(k, 9) * 96, cy = 156 + hsh(9, k) * 14; R(g, cx, cy, 1, 2, k % 3 ? '6' : '7'); }
-      // floorboards split and pushed up under it
-      for (let k = 0; k < 6; k++) beam(g, 112 + k * 12, 168, 118 + k * 12 + (k % 2 ? 6 : -4), 150 + (k % 3) * 4, 2, 'e', 'd', '1');
-      air(g, 210, 170, '1', 0.3, 0.46);
+    { at: 0.2, p: 0.44, w: 200, h: 170, dy: 212, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
+      // the great staircase, drawn with a flourish: a flight that sweeps up from the left in a bowed curve to a landing on
+      // columns, the banister riding it with a scrolled end, a red runner held by brass rods; behind it a bay of panelled
+      // wall under an arch, a tall window, portraits hung up the stair, each a little more askew than the last.
+      const W = 'wood';
+      K.rect(20, 10, 170, 150, 'plum', (i, j) => 1.2 + (((i >> 3) + (j >> 4)) % 2 ? 0.25 : 0) - j * 0.004);
+      K.cut([[19, 9], [100, 9], [19, 40]]); K.cut([[100, 9], [191, 9], [191, 40]]); K.with({ x0: 105, by: 0.5 }, () => K.rect(20, 40, 170, 1, W, 3.0));
+      for (const px_ of [20, 184]) { K.cyl(px_, 30, 6, 130, W, 1.0, 3.0); K.rect(px_ - 1, 28, 8, 3, W, 3.4); }
+      K.rect(20, 128, 170, 32, W, 1.5); for (let x = 24; x < 186; x += 20) K.panel(x, 132, 17, 24, W, 1.7); K.rect(20, 126, 170, 2, W, 3.0);
+      K.window(132, 34, 30, 60, 'dark', 'plum', 1.4, true, 3); for (const yy of [52, 72]) K.rect(132, yy, 30, 1, W, 2.4);
+      K.rect(128, 34, 4, 62, 'red', (i, j) => 2.0 + (i % 2) * 0.6); K.rect(162, 34, 4, 62, 'red', (i, j) => 1.6 + (i % 2) * 0.6);
+      for (const [fx, fy, rot] of [[34, 70, -0.08], [62, 52, 0.06], [92, 34, -0.12]]) K.with({ x0: fx + 8, ky: rot, y0: fy + 10, kx: -rot }, () => {
+        K.rect(fx, fy, 16, 20, 'brass', (i, j) => 2.4 + (i < 2 || j < 2 ? 0.8 : 0) - (i > 13 || j > 17 ? 0.8 : 0)); K.rect(fx + 2, fy + 2, 12, 16, 'green', (i, j) => 1.0 + (j < 8 ? 0.4 : 0));
+        K.ell(fx + 8, fy + 8, 3, 4, 'cream', 2.4); });
+      // the landing on columns, the flight curving up to it
+      K.rect(116, 96, 74, 6, W, (i, j) => 3.0 - j * 0.3); K.rect(116, 102, 74, 2, W, 1.0);
+      for (const cx of [124, 176]) { K.cyl(cx, 104, 6, 56, W, 1.0, 3.0); K.rect(cx - 1, 104, 8, 2, W, 3.2); }
+      K.with({ x0: 10, by: -0.4, y0: 0 }, () => {
+        for (let k = 0; k < 18; k++) { const sx = 10 + k * 6, sy = 156 - k * 3.4; K.rect(sx, sy, 8, 2, W, 3.0); K.rect(sx, sy + 2, 8, 4, W, 1.6); K.rect(sx + 1, sy - 1, 7, 2, 'red', 2.4); K.px(sx + 1, sy + 1, 'brass', 3.2); }
+        K.poly([[10, 162], [8, 158], [116, 96], [118, 104]], W, 1.2);
+        for (let k = 0; k < 36; k++) { const bx = 12 + k * 3, by = 156 - k * 1.7; K.rect(bx, by - 18, 1, 16, W, 2.4); }
+        K.line(10, 138, 118, 78, W, (t) => 3.4 - t * 0.6, 3);
+      });
+      K.rect(118, 78, 72, 3, W, 3.2); for (let x = 120; x < 190; x += 4) K.rect(x, 81, 1, 15, W, 2.4);
+      K.ell(8, 136, 5, 5, W, (u, v) => 3.2 - u - v); K.rect(4, 138, 9, 24, W, (i) => 2.8 - i * 0.18);   // the newel post and its scroll
+      K.rect(6, 112, 1, 22, 'brass', 3.0); K.ell(6, 110, 3, 3, 'lamp', 3.6);
+    }, live(g, x, y, f) { const k = 0.8 + 0.2 * Math.sin(f / 7) * Math.sin(f / 19); glow(g, x + 6, y + 110, 16, 'n', 0.4 * k); R(g, x + 5, y + 108, 2, 3, 'l'); } },
+    { at: 0.5, p: 0.44, w: 210, h: 170, dy: 212, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
+      // the ballroom: pilasters and long mirrors, swagged curtains, a gilt cornice; the grand piano on its three legs (one
+      // shimmed with a book, so it stands, just), its lid propped up high; the chandelier hangs above (drawn live).
+      const W = 'wood';
+      K.rect(0, 20, 210, 150, 'red', (i, j) => 0.8 + (((i >> 2) + (j >> 2)) % 3 === 0 ? 0.3 : 0) - j * 0.004);
+      K.rect(0, 12, 210, 8, 'brass', (i, j) => 2.6 - j * 0.2 + (i % 6 < 2 ? 0.5 : 0)); K.rect(0, 20, 210, 2, 'brass', 1.2);
+      for (const px_ of [4, 70, 136, 200]) { K.rect(px_, 22, 8, 130, 'cream', (i) => 3.0 - i * 0.2); K.rect(px_ - 1, 22, 10, 4, 'brass', 2.8); }
+      for (const mx of [24, 156]) { K.rect(mx, 34, 30, 100, 'brass', 2.0); K.rect(mx + 2, 36, 26, 96, 'sea', (i, j) => 1.4 + (i < 6 ? 0.8 : 0) + (j < 8 ? 0.4 : 0)); for (let k = 0; k < 20; k++) K.px(mx + 6 + k * 0.4, 40 + k * 2, 'sea', 3.6); }
+      for (const cx of [86, 120]) { K.rect(cx, 22, 12, 130, 'plum', (i, j) => 2.2 + Math.sin(i * 1.4) * 0.6); }
+      K.with({ x0: 104, by: 0.4 }, () => K.rect(80, 22, 50, 8, 'plum', (i, j) => 2.6 - j * 0.15));
+      K.rect(0, 150, 210, 20, W, (i, j) => 1.6 + (i % 18 === 0 ? -0.8 : 0) + (j === 0 ? 1.2 : 0));
+      // the piano: case, lid propped, keyboard, legs, the book under the short one
+      K.with({ x0: 110, y0: 150, ky: -0.05 }, () => {
+        K.poly([[60, 112], [150, 112], [164, 104], [160, 124], [60, 124]], 'slate', (x, y) => 1.6 + (y < 114 ? 1.6 : 0) - (x - 60) * 0.004);
+        K.poly([[64, 112], [150, 112], [126, 54]], 'slate', (x, y) => 2.0 - (y - 54) * 0.008 + (x < 110 ? 0.6 : 0)); K.line(110, 112, 118, 70, 'brass', 2.8);
+        K.rect(60, 124, 30, 4, 'cream', (i) => 3.6 - (i % 3 === 2 ? 2.4 : 0)); for (let k = 0; k < 10; k++) K.rect(61 + k * 3, 124, 1, 2, 'slate', 0.4);
+        for (const lx of [64, 146]) { K.rect(lx, 128, 4, 22, 'slate', 2.0); K.rect(lx - 1, 146, 6, 3, 'brass', 2.8); }
+        K.rect(104, 128, 4, 16, 'slate', 2.0); K.rect(100, 144, 12, 6, 'red', (i, j) => 2.6 - j * 0.3); K.rect(100, 146, 12, 1, 'cream', 3.4);
+      });
+      K.rect(70, 140, 14, 6, W, 2.6); K.rect(72, 146, 2, 4, W, 1.4); K.rect(80, 146, 2, 4, W, 1.4);   // the stool
     }, live(g, x, y, f) {
-      // the snapped chain still hangs from the hole, swaying; the crystals catch the light by turns
-      const a = Math.sin(f / 46) * 0.08; for (let k = 0; k < 14; k++) R(g, x + 105 + Math.sin(a) * k * 4, y + 8 + k * 4, 2, 3, k % 2 ? '9' : '8');
-      for (let k = 0; k < 4; k++) { const i = ((f >> 4) + k * 7) % 30, cx = x + 110 + hsh(i, 9) * 96, cy = y + 156 + hsh(9, i) * 14; glow(g, cx, cy, 4, '6', 0.6); }
+      // the chandelier: a brass hoop of candles on its chain, swaying a little; crystals catching the light by turns
+      const a = Math.sin(f / 46) * 0.06, cx = x + 105 + Math.sin(a) * 40, cy = y + 52;
+      for (let k = 0; k < 10; k++) R(g, x + 105 + Math.sin(a) * k * 4, y + 2 + k * 4, 1, 3, k % 2 ? 'F' : 'n');
+      fill(g, 'F'); g.beginPath(); g.ellipse(cx, cy, 24, 5, 0, 0, Math.PI * 2); g.fill(); fill(g, 'n'); g.beginPath(); g.ellipse(cx, cy - 1, 22, 3, 0, 0, Math.PI); g.fill();
+      for (let k = 0; k < 7; k++) { const t = k / 6, px = cx - 22 + t * 44, py = cy - 2 - Math.sin(t * Math.PI) * 2; R(g, px, py - 5, 1, 4, 'D'); R(g, px, py - 7, 1, 2, 'l'); glow(g, px, py - 7, 5, 'n', 0.35); }
+      for (let k = 0; k < 9; k++) { const t = k / 8, px = cx - 20 + t * 40; R(g, px, cy + 4 + (k % 2) * 2, 1, 3, '6'); }
+      glow(g, cx, cy, 34, 'n', 0.12);
+      for (let k = 0; k < 3; k++) { const i = ((f >> 4) + k * 7) % 30, gx = cx - 20 + hsh(i, 9) * 40, gy = cy + 5; glow(g, gx, gy, 3, '6', 0.6); }
     } },
-    { at: 0.8, p: 0.44, w: 190, h: 170, dy: 212, bake(g) {
-      // the wall: panelled below, papered above; a great ragged hole blown through it to the night
-      R(g, 0, 10, 190, 160, 'r'); for (let x = 0; x < 190; x += 12) { R(g, x, 10, 1, 100, 'q'); for (let yy = 14; yy < 110; yy += 12) R(g, x + 5, yy, 2, 2, 'q'); }
-      boards(g, 0, 110, 190, 60, 'f', '1', true, 4); R(g, 0, 108, 190, 3, 'e');
-      const hole = [[40, 20], [80, 12], [130, 18], [160, 44], [150, 96], [164, 140], [120, 152], [70, 150], [30, 130], [36, 90], [22, 54]];
-      g.save(); g.globalCompositeOperation = 'destination-out'; poly(g, hole, '0'); g.restore();
-      // the brick showing round the edge of the hole, lath and broken plaster
-      for (let k = 0; k < hole.length; k++) { const [x0, y0] = hole[k], [x1, y1] = hole[(k + 1) % hole.length], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i < n; i += 3) { const t = i / n, x = x0 + (x1 - x0) * t, yy = y0 + (y1 - y0) * t; R(g, x - 3 + hsh(i, k) * 2, yy - 2, 5, 3, hsh(k, i) < 0.5 ? 'd' : 'e'); R(g, x - 3, yy - 3, 4, 1, 'D'); } }
-      // a fallen portrait leaning by the hole, its canvas slashed
-      poly(g, [[166, 170], [172, 120], [190, 122], [186, 170]], '1'); poly(g, [[168, 168], [173, 123], [188, 125], [184, 168]], 'F'); poly(g, [[170, 164], [174, 128], [185, 130], [182, 164]], '2'); line(g, 172, 140, 184, 154, '0');
-      rubble(g, 96, 170, 150, 22, ['d', 'e', 'D', 'r', '1'], 41);
-      air(g, 190, 170, '1', 0.3, 0.46);
-    }, under(g, x, y, f) {
-      // the garden through the hole: the moon and a dead tree
-      g.save(); g.beginPath(); g.moveTo(x + 40, y + 20); for (const [a, b] of [[80, 12], [130, 18], [160, 44], [150, 96], [164, 140], [120, 152], [70, 150], [30, 130], [36, 90], [22, 54]]) g.lineTo(x + a, y + b); g.closePath(); g.clip();
-      R(g, x, y, 190, 170, 'I'); R(g, x, y + 60, 190, 50, 'H'); for (let i = 0; i < 14; i++) R(g, x + 30 + hsh(i, 4) * 130, y + 16 + hsh(4, i) * 70, 1, 1, i % 4 ? '5' : '6');
-      glow(g, x + 112, y + 48, 30, '5', 0.4); disc(g, x + 112, y + 48, 12, 'E'); disc(g, x + 111, y + 47, 11, 'D'); disc(g, x + 107, y + 45, 2, 'E');
-      for (let k = 0; k < 9; k++) disc(g, x + 20 + k * 20, y + 104 - (k % 2) * 3, 10, '0');   // the hedges along the far side of the lawn
-      R(g, x + 100, y + 86, 4, 18, '0'); disc(g, x + 102, y + 84, 6, '0'); R(g, x + 92, y + 102, 20, 4, '0');   // a topiary, the urn of a dry fountain
-      R(g, x, y + 104, 190, 66, 'k'); R(g, x, y + 104, 190, 1, 'j'); for (let i = 0; i < 40; i++) R(g, x + hsh(i, 6) * 190, y + 106 + hsh(6, i) * 60, 2, 1, 'j');
-      line(g, x + 60, y + 150, x + 66, y + 60, '0', 3); line(g, x + 64, y + 90, x + 40, y + 60, '0', 2); line(g, x + 66, y + 74, x + 90, y + 50, '0', 2);
-      g.restore();
+    { at: 0.8, p: 0.44, w: 190, h: 170, dy: 212, soft: 0.78, air: ['f', 0.3, 0.44], paint(K) {
+      // the garden room: a panelled wall papered above, and a pair of tall French doors flung open onto the night garden, the
+      // curtains blowing in; a portrait hangs askew by them and a palm stands in its pot. Through the doors, the moon and a
+      // bare tree. The doors lean and the frame is a little out of square, but it all still opens and shuts.
+      const W = 'wood';
+      K.rect(0, 10, 190, 160, 'green', (i, j) => 1.0 + (((i >> 3) & 1) ? 0.3 : 0) + (hsh(i >> 3, j >> 3) < 0.1 ? 0.4 : 0));
+      K.rect(0, 120, 190, 50, W, 1.5); for (let x = 4; x < 190; x += 22) K.panel(x, 124, 19, 40, W, 1.7); K.rect(0, 118, 190, 2, W, 3.0);
+      K.rect(0, 6, 190, 6, W, (i, j) => 3.0 - j * 0.3);
+      K.with({ y0: 168, kx: 0.05 }, () => {
+        K.rect(60, 30, 70, 140, W, 2.6); K.ell(95, 30, 35, 22, W, 2.6, -Math.PI, 0);
+        K.rect(64, 34, 62, 136, 'slate', 0.2); K.ell(95, 34, 31, 19, 'slate', 0.2, -Math.PI, 0);
+        K.ell(112, 40, 9, 9, 'grey', (u, v) => 4.2 - u * 0.5 - v * 0.5);
+        K.line(80, 170, 82, 90, W, 0.8, 2); for (let k = 0; k < 7; k++) K.line(81, 110 - k * 4, 81 + (k % 2 ? 1 : -1) * (8 + k * 2), 100 - k * 6, W, 0.8);
+        K.rect(64, 150, 62, 20, 'green', (i, j) => 0.6 + (hsh(i, j) < 0.2 ? 0.6 : 0));
+        for (const [dx, sk] of [[46, 0.12], [128, -0.1]]) K.with({ x0: dx, ky: sk }, () => {
+          K.rect(dx, 36, 16, 132, W, 2.4); for (let r = 0; r < 6; r++) K.rect(dx + 2, 40 + r * 21, 12, 18, 'sea', (i, j) => 1.0 + (i < 3 ? 0.8 : 0)); });
+      });
+      for (const [cx, d] of [[52, -1], [138, 1]]) K.with({ y0: 30, bx: d * 0.5 }, () => K.rect(cx, 26, 14, 140, 'red', (i, j) => 2.2 + Math.sin(i * 1.3 + j * 0.05) * 0.6));
+      K.with({ x0: 20, y0: 50, kx: 0.15, ky: -0.12 }, () => { K.rect(10, 34, 26, 32, 'brass', 2.6); K.rect(13, 37, 20, 26, 'plum', 1.4); K.ell(23, 46, 5, 6, 'cream', 2.4); K.rect(17, 54, 12, 9, 'slate', 1.0); });
+      K.cyl(160, 140, 16, 26, 'brick', 1.2, 3.0); for (let k = 0; k < 7; k++) K.line(168, 140, 168 + Math.cos(-0.4 - k * 0.38) * 20, 140 + Math.sin(-0.4 - k * 0.38) * 26, 'green', 2.4, 2);
     }, live(g, x, y, f) {
-      // the moon's light falling in over the rubble
-      H.shaft(g, x + 90, x + 140, y + 30, x + 60, x + 170, y + 168, '5', 0.12);
+      // the moon's light falling in through the doors
+      H.shaft(g, x + 66, x + 126, y + 36, x + 50, x + 160, y + 168, '5', 0.12);
     } },
   ] },
 
