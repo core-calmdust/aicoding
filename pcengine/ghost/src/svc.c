@@ -3,8 +3,6 @@
 #include "play.h"
 #include "snd.h"
 #include "spr.h"
-#define EXT1 50000UL
-#define EXTN 200000UL
 /* this frame's lamp and beam (course px; angles 8.8 byte-turns) */
 s16 lamp_x, lamp_y, beam_len; u16 beam_half; u8 beam_on;
 
