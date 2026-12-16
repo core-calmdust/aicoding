@@ -1903,7 +1903,10 @@ const G = {
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
+    const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
+    if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
     strip(B.mid, 0.35, -12);
+    if (SC) SC.draw(this, g, th, 'mid');
     this.drawAmbient(g, th);
     // ground at the bottom of the world
     const gy = Math.round(L.H - cy);
