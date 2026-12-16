@@ -28,6 +28,7 @@ u16 rnd16(void) { return (u16)(rnd32(&S.seed) >> 8); }
 #define DIP_EXT(n) (n)
 #define DIP_PAY() 1
 #define DIP_CONT_USE() (S.cont--)
+#define DIP_START_PAUSE() 1
 #endif
 /* ---- helpers ---- */
 static s32 spd(void) { if (S.gm == GM_EASY) return DIP_PACE(184); { s32 v = S.round <= 5 ? 256 + (S.round - 1) * 72 : 538 + (S.round - 5) * 13; return DIP_PACE(v > 666 ? 666 : v); } }   /* from round 6 +0.05 a round to 2.6 (こあ 2026-12-16) */
@@ -777,7 +778,7 @@ static void step(void) {
 void game_frame(void) {
   u8 m;
   /* pause (START during play) */
-  if ((S.mode == M_PLAY || S.mode == M_BPLAY) && (pad_p & B_ST)) { S.paused ^= 1; snd_pause(S.paused); snd_sfx(SFX_PAUSE); }
+  if ((S.mode == M_PLAY || S.mode == M_BPLAY) && (pad_p & B_ST) && DIP_START_PAUSE()) { S.paused ^= 1; snd_pause(S.paused); snd_sfx(SFX_PAUSE); }
   if (S.paused) { draw_play(); return; }
 #ifdef BTPROF
   { extern void bp_mark(u8 k); bp_mark(0); }

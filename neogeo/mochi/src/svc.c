@@ -40,7 +40,8 @@ static u8 sv_sum(void) { const u8 *p = (const u8 *)&sv; u16 i; u8 s = 0xA5; for 
 static void sv_write(void) { sv.sum = sv_sum(); card_write(DIP_AT, &sv, sizeof sv); }
 static void apply(void) {
   dip_rk8 = 256 + 20 * ((s16)sv.d[D_DIFF] - 3);   /* (0.08 × 256 = 20.48: LEVEL-1 ×0.77 … LEVEL-8 ×1.31) */
-  dip_lv0 = 2 + sv.d[D_LIVES]; dip_contall = sv.d[D_CONT] == 1;
+  /* coin play: AS THE MODE is as many continues as coins (こあ 2026-12-16「コインオペの時はコンティニュー回数無制限（投入すればOK）」) */
+  dip_lv0 = 2 + sv.d[D_LIVES]; dip_contall = sv.d[D_CONT] == 1 || (sv.d[D_CONT] == 0 && sv.d[D_COIN]);
 }
 static void books_clear(void) { sv.coins = sv.svcs = sv.plays = sv.conts = sv.tuts = sv.frames = sv.longest = 0; sv.modes[0] = sv.modes[1] = sv.modes[2] = 0; }
 static void factory(void) { u8 i; for (i = 0; i < N_D; i++) sv.d[i] = D0[i]; }
@@ -81,7 +82,8 @@ u8 svc_pay(void) {   /* a continue: in coin play it costs a credit (none: INSERT
   sv.conts++;
   return 1;
 }
-u8 svc_cont(u8 def) { u8 c = sv.d[D_CONT]; return c == 0 ? def : c == 1 ? 9 : c == 2 ? 3 : 0; }
+u8 svc_cont(u8 def) { u8 c = sv.d[D_CONT]; return c == 0 ? (dip_contall ? 9 : def) : c == 1 ? 9 : c == 2 ? 3 : 0; }
+u8 svc_start_pause(void) { return !svc_coinop(); }   /* coin play: START doesn't pause (the player's menu does; こあ 2026-12-16) */
 u32 svc_ext(u32 n) { u8 e = sv.d[D_EXT]; return e == 0 ? n : e == 1 ? n >> 1 : e == 2 ? n << 1 : 0xFFFFFFFFUL; }
 u8 svc_fixed_mode(void) { return sv.d[D_MODE]; }   /* 0 the player chooses, 1 EASY, 2 NORMAL, 3 ARCADE only */
 u16 svc_sel_frames(void) { return SEL_SEC[sv.d[D_TIME]] * 60; }
@@ -323,7 +325,7 @@ static const char *val(u8 k) {
     case D_LIVES: b[0] = '2' + sv.d[k]; b[1] = 0; return b;
     case D_EXT: return EXT_N[sv.d[k]];
     case D_MODE: return MODE_N[sv.d[k]];
-    case D_CONT: return CONT_N[sv.d[k]];
+    case D_CONT: return !sv.d[k] && sv.d[D_COIN] ? "UNLIMITED (COIN)" : CONT_N[sv.d[k]];
     case D_TIME: return TIME_N[sv.d[k]];
     case D_COIN: return COIN_N[sv.d[k]];
     default: return sv.d[k] ? "OFF" : "ON";
@@ -337,7 +339,10 @@ static void pg_settings(u8 first, u8 n, u8 back) {
   if (p1p & T_UP) { cur = (cur + rows - 1) % rows; snd_sfx(SFX_MOVE); }
   if (p1p & T_DN) { cur = (cur + 1) % rows; snd_sfx(SFX_MOVE); }
   if (cur < n && (p1p & (T_LF | T_RT | T_A))) {
-    u8 k = first + cur; sv.d[k] = (sv.d[k] + (p1p & T_LF ? DN[k] - 1 : 1)) % DN[k]; apply(); dirty_set = 1; snd_sfx(SFX_MOVE);
+    u8 k = first + cur, was = sv.d[k]; sv.d[k] = (sv.d[k] + (p1p & T_LF ? DN[k] - 1 : 1)) % DN[k];
+    /* FREE PLAY to coin play: GAME MODE goes to ARCADE ONLY (it can be changed again; こあ 2026-12-16) */
+    if (k == D_COIN && !was && sv.d[k]) sv.d[D_MODE] = 3;
+    apply(); dirty_set = 1; snd_sfx(SFX_MOVE);
   }
   if ((p1p & (T_A | T_ST)) && cur == n) { for (i = 0; i < n; i++) sv.d[first + i] = D0[first + i]; apply(); dirty_set = 1; snd_sfx(SFX_SELECT); }
   if (((p1p & (T_A | T_ST)) && cur == n + 1) || (p1p & T_B)) { if (dirty_set) { sv_write(); dirty_set = 0; } snd_sfx(SFX_SELECT); go(PG_MAIN); cur = back; return; }

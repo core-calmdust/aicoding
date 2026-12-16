@@ -37,8 +37,11 @@ void scr_attract_step(void) {
     if (S.mode == M_SCORES) { board_turn = (board_turn + 1) % 3; S.board = board_turn == 0 ? GM_NORMAL : board_turn == 1 ? GM_ARCADE : GM_EASY; S.hlrank = 0xFF; }
   }
 }
+/* the best 10 sits 14 px lower than the browser's (whose top is the screen's top here): centred, with room above it
+   (こあ 2026-12-16「上にピッタリくっついているので、中央寄せな感じで上に少し余裕を」) */
+#define BEST_DY 14
 static void score_row(u8 i, u16 t) {
-  ScoreRow *R = sav_scores(S.board); s16 y = 44 + i * 17 + FDY; char b[8], nm[4];
+  ScoreRow *R = sav_scores(S.board); s16 y = 44 + i * 17 + FDY + BEST_DY; char b[8], nm[4];
   static const u8 TOP[3] = { TP_m_, TP_E, TP_n_ };
   u8 c = S.hlrank == i ? (((t >> 3) & 1) ? TP_m_ : TP_C7) : i < 3 ? TOP[i] : TP_C6;
   b[0] = i == 9 ? '1' : ' '; b[1] = '0' + (i + 1) % 10; b[2] = '.'; b[3] = 0;
@@ -81,8 +84,8 @@ void scr_attract_draw(void) {
         spr_frame(f, f == F_ONI0 || f == F_TG_IDLE0 ? 36 : 40, y - (f == F_ONI0 ? 8 : f == F_TG_IDLE0 ? 6 : 0), 0); }
       if (t > 220) spr_frame(F_M_CAST_FOOT, 0, 0, 0);
     } else {
-      spr_frame(F_M_BEST, 0, 0, 0);
-      spr_frame(S.board == GM_ARCADE ? F_M_BOARD_ARCADE : S.board == GM_EASY ? F_M_BOARD_EASY : F_M_BOARD_NORMAL, 0, 0, 0);
+      spr_frame(F_M_BEST, 0, BEST_DY, 0);
+      spr_frame(S.board == GM_ARCADE ? F_M_BOARD_ARCADE : S.board == GM_EASY ? F_M_BOARD_EASY : F_M_BOARD_NORMAL, 0, BEST_DY, 0);
       for (i = 0; i < 10; i++) score_row(i, t);
     }
   }
