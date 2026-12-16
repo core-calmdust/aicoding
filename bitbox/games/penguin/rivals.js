@@ -181,7 +181,7 @@ G.rivalsDraw = function (air, shadows) {
     if (r.fall) { pose = 'fall'; lean = 0; ph = 0; }
     const sp = A.rival(r.kit, lean, ph, pose, si);
     air.push({ z: r.z, x: r.x, y, sp, flip, vs, sc: r.fall ? Math.max(0.1, 1 - r.fall / 40) : 1 });
-    if (r.air && r.alt > 0.15 && !r.fall) shadows.push({ z: r.z, x: r.x, rx: 0.7, gy: this.gy(r.z) });
+    if (!r.fall && dz < 60) shadows.push({ z: r.z, x: r.x, rx: r.air ? 0.4 : 0.46, gy: this.gy(r.z) });
   }
 };
 })();

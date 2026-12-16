@@ -528,6 +528,8 @@ function decorate(tk, rnd, key) {
   const N = tk.N, add = tk.add, deco = MIX[key] ? MIX[key].deco : 'pine';
   const busy = new Uint8Array(N + 1);
   for (const h of tk.haz) for (let k = h.i - 3; k <= h.i + 3; k++) if (k >= 0 && k <= N) busy[k] = 1;
+  // the colony's bunting across the canyon now and then (open sky, walls high enough to tie it to)
+  if (deco === 'pine' || deco === 'pass' || deco === 'falls') for (let i = 90; i < Math.min(N - 10, tk.goal); i += 110 + (rnd() * 60 | 0)) if (!tk.ROOF[i] && tk.HW[i] > 2.6) add(i, { k: 'bunting' });
   for (let i = 12; i < N; i++) {
     if (tk.NARROW[i]) { if (rnd() < 0.08) { const sd = rnd() < 0.5 ? -1 : 1; add(i, { k: 'bank', x: sd * (tk.BW[i] - 0.3), v: rnd() * 3 | 0 }); } continue; }
     if (tk.ROOF[i]) {

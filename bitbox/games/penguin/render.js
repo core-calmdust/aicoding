@@ -325,7 +325,19 @@ function skyAdd(x, y, r, g, b) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= BW |
 function liveSky(off, sh, t) {
   const L = LIVE; if (!L) return;
   const dy = sh - PHOR;
-  if (L.sun) { const x = sxOf(L.sun.x, off); if (x > -200 && x < BW + 200) glows.push({ x, y: L.sun.y + dy, r: 90 + Math.sin(t * 0.03) * 6, col: '#fff0c0', a: 0.35, k: SKYK }); }
+  if (L.sun) {
+    const x = sxOf(L.sun.x, off), y = L.sun.y + dy;
+    if (x > -200 && x < BW + 200) {
+      glows.push({ x, y, r: 90 + Math.sin(t * 0.03) * 6, col: '#fff0c0', a: 0.35, k: SKYK });
+      // the lens's flare: a string of soft rings from the sun through the middle of the picture (only while the sun is in view)
+      const q = y * BW + (x | 0), vis = x >= 0 && x < BW && y >= 0 && y < BH && !kb[q];
+      if (vis) {
+        const mx = CX, my = BH * 0.55, ex = mx - x, ey = my - y;
+        for (const [f, r, col, a] of [[0.35, 14, '#ffe8a0', 0.22], [0.6, 26, '#a0d8ff', 0.12], [0.85, 8, '#ffffff', 0.25], [1.15, 40, '#c0a0ff', 0.08], [1.45, 18, '#a0ffd8', 0.12]])
+          glows.push({ x: x + ex * f, y: y + ey * f, r, col, a, k: SKYK });
+      }
+    }
+  }
   // the aurora: bright folds run along each curtain, rippling
   if (L.curtains) for (const c of L.curtains) {
     for (let px = 0; px < c.w; px += 3) {
@@ -368,6 +380,7 @@ function standing(o, k, i, s, z, C, hor, tag, fa, PR, t, V) {
     case 'pole': blit(PR.pole, x, yb, s, tag, fa); return;
     case 'sign': blit(PR.sign[o.v], x, yb, s, tag, fa); return;
     case 'fan': { const f = Math.sin(t * 0.25 + o.ph) > 0 ? 1 : 0, hop = f ? Math.abs(Math.sin(t * 0.25 + o.ph)) * 0.25 * s : 0; blit(PR.fan[o.v][f], x, yb - hop, s, tag, fa); return; }
+    case 'bunting': { const hh = Math.round(Math.min(7, Math.max(3, tk.HW[i] - 0.6))); blit(PR.buntingOf(Math.round(tk.BW[i] * 2) / 2, hh), SXa[k], yb, s, tag, fa); return; }
     case 'gate': { blit(PR.gateOf(tk.BW[i], o.fin), SXa[k], yb, s, tag, fa); if (o.fin || o.cp) for (const sd of [-1, 1]) glows.push({ x: SXa[k] + sd * (tk.BW[i] + 0.7) * s, y: yb - 8.6 * s, r: 1.2 * s, col: BP.ye3, a: 0.5, k: tag }); return; }
     case 'icefall': blit(PR.icefall[o.v], x, yb, s, tag, fa); return;
     case 'tower': blit(PR.tower[o.v], x, yb, s, tag, fa); return;
