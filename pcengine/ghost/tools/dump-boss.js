@@ -14,6 +14,14 @@ const BOSSES = {
 for (let a = 0; a < 8; a++) BOSSES.ring.poses.push([`c${a}`, { st: 'closed', t: 0 }, a * 8]);
 for (const o of [3, 7]) BOSSES.ring.poses.push([`r${o}`, { st: 'open', t: o }, 0]);   // (the hat going up)
 for (let a = 0; a < 8; a++) BOSSES.ring.poses.push([`o${a}`, { st: 'open', t: 20 }, a * 8]);
+// KING CUCKOO: the house with its door and its dial, its ring of glow and the tops of its chains (to 2 px over a
+// weight's cap at its highest: wy 66; drawCuckoo with its other parts left out: page.js GhostOff; they are
+// sprites of their own, tools/dump-shots.js). Its eyes calm or angry; on the hour the cuckoo out (out 2 .. 14: t = 8 + out
+// / 2) with its beak shut or open (frame bit 2). (The frame is picked so the house does not shake: chime's wobble 0.)
+BOSSES.clock = { w: 128, h: 112, x: 64, y: 36, name: 'KING CUCKOO', off: { wy: 66, cone: 1, rod: 1, glow: 1, bob: 1, twinkle: 1, dancers: 1, mhand: 1, hhand: 1 }, poses: [] };
+{ const fr = (op) => { for (let f = 0; ; f++) if (((f >> 2) & 1) === op && Math.round(Math.sin(f / 2)) === 0) return f; };
+  BOSSES.clock.poses.push(['calm', { st: 'swing', t: 0, hp: 10, max: 10 }, 0], ['angry', { st: 'swing', t: 0, hp: 1, max: 10 }, 0]);
+  for (let out = 2; out <= 14; out += 2) for (const op of [0, 1]) BOSSES.clock.poses.push([`out${out}${op}`, { st: 'chime', t: 8 + out / 2, hp: 10, max: 10 }, fr(op)]); }
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((BOSSES) => {
@@ -31,8 +39,11 @@ for (let a = 0; a < 8; a++) BOSSES.ring.poses.push([`o${a}`, { st: 'open', t: 20
         G.S = { cam: { x: 0, y: 0 }, frame: f, gm: 'normal', shots: [{ k: 'ball' }] };   // (a ball out: no juggling)
         const B = Object.assign({ wind: 0, dead: 0, hit: 0 }, b);
         const D0 = BB.D.use(g);
-        try { if (k === 'ring') G.drawMidnight(g, Bd.x, Bd.y, B, B.st === 'open', G.ringOpen(B), 0); }
-        finally { BB.D.use(D0); G.S = S0; }
+        window.GhostOff = Bd.off || null;
+        try {
+          if (k === 'ring') G.drawMidnight(g, Bd.x, Bd.y, B, B.st === 'open', G.ringOpen(B), 0);
+          else if (k === 'clock') { B.sx = Bd.x; B.sy = Bd.y; B.pa = 0; G.drawCuckoo(g, Bd.x, Bd.y, B, 0); }
+        } finally { BB.D.use(D0); G.S = S0; window.GhostOff = null; }
         const rd = read(g, Bd.w, Bd.h); o.poses[nm] = rd.rows; o.bad += rd.bad;
       }
       // the bar: full and empty (bossBar at (8, 4) of the world: here at (0, 0) of a 128 × 16 canvas)

@@ -98,7 +98,7 @@ spr_puta:
   iny
   lda (sp_p),y
   sta sp_pal
-  ; the cell's slot: hof(k) = lo ^ h ^ (h << 3) ^ (h << 5)
+  ; the cell's slot: hof(k) = lo ^ (lo << 5) ^ h ^ (h << 3) ^ (h << 5)
   lda sp_k+1
   asl a
   asl a
@@ -109,6 +109,14 @@ spr_puta:
   eor sp_t
   eor sp_k+1
   eor sp_k
+  sta sp_t
+  lda sp_k
+  asl a
+  asl a
+  asl a
+  asl a
+  asl a
+  eor sp_t
   tax
 .Lp_find:
   ldy hslot,x
@@ -594,122 +602,11 @@ conf_puta:
 9:
   rts
 
-; ---- a boss's pose (bossv.c boss_draw), in its bank 19: its parts (tools/boss.py BPARTS: slot, palette, block) as
-; 32×32 sprites, each at its slot's place (BSLOTS: dx, dy) from the anchor, its slot's cells (sp_k + 4 · slot).
+; ---- a boss's pose (bossv.c boss_draw), in its bank 19, into his own entries at the end of the table (MAWR and VWR set
+; by the caller): its parts (tools/boss.py: slot, palette, block) as 32×32 sprites, each at its slot's place (dx, dy)
+; from the anchor, its slot's cells (sp_k + 4 · slot); every part an entry (an empty one off the screen).
 ;   in: sp_p (the first part), sp_n (parts), sp_xf (the boss's first slot), sp_x / sp_y (the anchor + 32 / + 64),
 ;       sp_k (his first cell), sp_a (attributes | his first palette)
-.section .rom_bank19,"ax",@progbits
-.global boss_puta
-boss_puta:
-  lda sp_n
-  bne 0f
-  rts
-0:
-  jsr .Lp_mawr
-.Lb_loop:
-  lda sat_n
-  cmp sat_max
-  bcc 1f
-  rts
-1:
-  lda (sp_p)                ; (the slot)
-  asl a
-  tay
-  lda (sp_xf),y             ; (dx)
-  sta sp_c
-  clc
-  adc sp_x
-  sta sp_ex
-  lda sp_c
-  and #$80
-  beq 2f
-  lda #$FF
-2:
-  adc sp_x+1
-  sta sp_ex+1
-  iny
-  lda (sp_xf),y             ; (dy)
-  sta sp_c
-  clc
-  adc sp_y
-  sta sp_ey
-  lda sp_c
-  and #$80
-  beq 3f
-  lda #$FF
-3:
-  adc sp_y+1
-  sta sp_ey+1
-  ; (on the screen, as spr_rawa: x + 32 in [17, 351], y + 64 in [49, 303])
-  lda sp_ex
-  sec
-  sbc #17
-  tax
-  lda sp_ex+1
-  sbc #0
-  beq 4f
-  cmp #1
-  bne .Lb_next
-  cpx #$4F
-  bcs .Lb_next
-4:
-  lda sp_ey
-  sec
-  sbc #49
-  tax
-  lda sp_ey+1
-  sbc #0
-  bne .Lb_next
-  cpx #255
-  beq .Lb_next
-  ; its cells: sp_k + 4 · slot
-  lda (sp_p)
-  asl a
-  asl a
-  clc
-  adc sp_k
-  sta sp_c
-  lda sp_k+1
-  adc #0
-  sta sp_c+1
-  lda sp_ey
-  sta $0002
-  lda sp_ey+1
-  sta $0003
-  lda sp_ex
-  sta $0002
-  lda sp_ex+1
-  sta $0003
-  lda sp_c
-  asl a
-  sta $0002
-  lda sp_c+1
-  rol a
-  sta $0003
-  ldy #1
-  lda (sp_p),y              ; (its palette)
-  clc
-  adc sp_a
-  sta $0002
-  lda sp_a+1
-  sta $0003
-  inc sat_n
-.Lb_next:
-  lda sp_p
-  clc
-  adc #4
-  sta sp_p
-  bcc 5f
-  inc sp_p+1
-5:
-  dec sp_n
-  beq 9f
-  jmp .Lb_loop
-9:
-  rts
-
-; ---- the same, into his own entries at the end of the table (bossv.c, MAWR and VWR set by the caller): every part an
-; entry (an empty one off the screen)
 .section .rom_bank19,"ax",@progbits
 .global boss_putr
 boss_putr:
@@ -745,6 +642,19 @@ boss_putr:
 3:
   adc sp_y+1
   sta sp_ey+1
+  ; (a block with its top half empty: a 32×16 entry 16 lower, its cells' bottom two)
+  ldy #1
+  lda (sp_p),y              ; (its palette | $20: its bottom half empty, | $40: its top)
+  sta sp_t
+  and #$40
+  beq 1f
+  lda sp_ey
+  clc
+  adc #16
+  sta sp_ey
+  bcc 1f
+  inc sp_ey+1
+1:
   ; (on the screen, as spr_rawa: x + 32 in [17, 351], y + 64 in [49, 303])
   lda sp_ex
   sec
@@ -768,9 +678,19 @@ boss_putr:
   cpx #255
   beq .Lr_next
   ; its cells: sp_k + 4 · slot
+  lda sp_t
+  and #$40
+  lsr a
+  lsr a
+  lsr a
+  lsr a
+  lsr a                     ; (2 for the bottom half)
+  sta sp_c
   lda (sp_p)
   asl a
   asl a
+  clc
+  adc sp_c
   clc
   adc sp_k
   sta sp_c
@@ -791,12 +711,20 @@ boss_putr:
   lda sp_c+1
   rol a
   sta $0003
-  ldy #1
-  lda (sp_p),y              ; (its palette)
+  lda sp_t                  ; (its palette)
+  and #$0F
   clc
   adc sp_a
   sta $0002
+  lda sp_t
+  and #$60
+  beq 6f
   lda sp_a+1
+  and #$EF                  ; (half a block: 16 high)
+  bra 7f
+6:
+  lda sp_a+1
+7:
   sta $0003
   bra .Lr_adv
 .Lr_next:

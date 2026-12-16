@@ -5,6 +5,8 @@
 #include "play.h"
 #include "snd.h"
 #include "boss.h"
+#include "spr.h"
+#include "../build/spr.h"
 #include "../build/defs.h"
 #pragma clang section text=".rom_bank20" rodata=".rom_bank20.rodata"
 #define TABSEC __attribute__((section(".rom_bank20.rodata")))
@@ -118,4 +120,20 @@ static void ring_moves(void) {
 }
 
 void ring_step(void) { ring_moves(); }   /* (the balls: ringb.c, boss.c calls it) */
+/* his juggling while the hat is down, faster and higher in the wind-up, with a "!" over his hand */
+void ring_juggle(void) {
+  s16 x = PX(BS.sx + FX_HALF), y = PX(BS.sy + FX_HALF) + PY; u8 any = scratch[0];   /* (bossv.c: a shot of his drawn) */
+  u8 wind = BS.wind > 0;
+  if (!any) {
+    u8 a0 = wind ? (u8)(mulu16(frame, 3477) >> 8) : (u8)(mulu16(frame, 1490) >> 8);   /* f / 3, f / 7 (radians) */
+    for (u8 k = 0; k < 3; k++) {
+      u8 a = a0 + (u8)(k * 85);
+      s16 bx = x - 32 + (s16)((cos8(a) * (wind ? 9 : 7)) >> 8), by = y + (wind ? 20 : 28) + (s16)((sin8(a) * (wind ? 16 : 12)) >> 8);
+      spr_put(SP_JBALLP + k, bx - 4, by - 4, SA_FRONT);
+      if (wind) spr_put((frame >> 1) & 1 ? SP_JGLOWL : SP_JGLOWM, bx - 6, by - 6, SA_FRONT);
+    }
+  }
+  if (wind) spr_put(SP_JWIND0 + ((frame >> 2) & 1), x - 32 - 8, y - 6 - ((frame >> 2) & 1) - 8, SA_FRONT);
+}
+
 #pragma clang attribute pop
