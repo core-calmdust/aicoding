@@ -95,4 +95,14 @@ for (const hw of ['gb', 'pce', 'msx']) for (const loop of [0, -1]) {
     const q = song(hw, loop); q.chips = { SCC: false, OPLL: false }; ok(C(q) === String(0x74), 'MSX with the PSG only: only its clock in the header');
     ok(C(song(hw, loop)) === [0x10, 0x74, 0x9C].join(','), 'MSX full: PSG, SCC and FM clocks'); }
 }
+// the SCC's pitch as players and the chip read it: VGM's K051649 at its 1789772 field steps at twice that (libvgm,
+// MAME), the chip itself at the slot's 3579545 / (32 × (period + 1)) — A4 must be period 253
+{
+  const p = CS.normalize(CS.clone(CS.newProject('msx'))), s = p.songs[0]; for (const id in s.tracks) s.tracks[id].notes = [];
+  s.len = 60; s.loop = -1; p.chips = { SCC: true, OPLL: false };
+  const k = p.insts.findIndex(I => I.kind === 'sccwave'); s.tracks.K1 = { notes: [{ t: 0, d: 50, p: 69, v: 127, i: k < 0 ? 0 : k }] };
+  const b = CS.vgm.render(p, s); let lo = -1, hi = -1; for (let i = 0x100; i < b.length - 3; i++) { if (b[i] === 0xD2 && b[i + 1] === 1 && b[i + 2] === 0) lo = b[i + 3]; if (b[i] === 0xD2 && b[i + 1] === 1 && b[i + 2] === 1) hi = b[i + 3]; }
+  const P = lo | (hi << 8), clk = u32(b, 0x9C), f = clk / (16 * (P + 1));
+  ok(P === 253 && Math.abs(f - 440) < 2, `SCC A4: period ${P}, ${f.toFixed(1)} Hz as the VGM players play it (clock ${clk})`);
+}
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);
