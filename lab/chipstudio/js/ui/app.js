@@ -119,10 +119,12 @@ class App {
     const kind = this.chan().kind; if (kind === 'dpcm') return;
     const c = {}; for (const n of this.track().notes) if (CS.instFits(this.P.insts[n.i], kind)) c[n.i] = (c[n.i] || 0) + 1;
     const k = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
-    if (k != null) { this.S.inst = +k; this.S.layer = 0; return; }
+    if (k != null) { this.S.inst = +k; this.S.layer = this.velLayer(); return; }
     if (this.instFits(this.S.inst)) return;
-    const j = this.P.insts.findIndex(I => CS.instFits(I, kind)); if (j >= 0) { this.S.inst = j; this.S.layer = 0; }
+    const j = this.P.insts.findIndex(I => CS.instFits(I, kind)); if (j >= 0) { this.S.inst = j; this.S.layer = this.velLayer(); }
   }
+  // the layer of the instrument picked that a note drawn now plays (the input velocity): the one the panel opens on
+  velLayer(k) { const I = this.P.insts[k != null ? k : this.S.inst]; return I ? CS.layerOf(I, this.S.vel) : 0; }
   // before a new note: an instrument of the channel's family (a new one when the module has none yet, its own undo step)
   ensureInst() {
     const kind = this.chan().kind; if (kind === 'dpcm' || this.instFits(this.S.inst)) return this.S.inst;
@@ -604,7 +606,7 @@ class App {
     $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
-    const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; };
+    const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
     this.lcdUI();
@@ -738,7 +740,7 @@ class App {
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
   setEnd(t) { this.song().len = t; this.roll.dirty = true; }
   commitSong() { this.begin(); this.commit(); }
-  onSel() { this.panel.refresh(['note']); const n = [...this.S.sel][0]; if (n && this.chan().kind === 'dpcm' && this.panel.samples.sel !== n.p) { this.panel.samples.sel = n.p; this.panel.samples.render(); } if (n && n.i !== this.S.inst && this.P.insts[n.i]) { this.S.inst = n.i; this.S.layer = CS.layerOf(this.P.insts[n.i], n.v); this.panel.refresh(['list', 'ed']); } }
+  onSel() { this.panel.refresh(['note']); const n = [...this.S.sel][0]; if (n && this.chan().kind === 'dpcm' && this.panel.samples.sel !== n.p) { this.panel.samples.sel = n.p; this.panel.samples.render(); } if (n && this.P.insts[n.i]) { const li = CS.layerOf(this.P.insts[n.i], n.v); if (n.i !== this.S.inst || li !== this.S.layer) { this.S.inst = n.i; this.S.layer = li; this.panel.refresh(['list', 'ed']); } } }
   instPicked() {
     // picking an instrument while notes are selected gives them that instrument
     if (this.S.sel.size) this.editNotes(() => { for (const n of this.S.sel) n.i = this.S.inst; });
