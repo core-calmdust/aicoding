@@ -89,6 +89,11 @@ nullbios、Geolith のコア）で、ゲームの処理はブラウザ版 game.j
 
 - YM2610。曲・効果音はブラウザ版 music.js を tools/ngmusic.js で変換（全14曲・効果音53）。
 
-## 5. 残り
+## 5. サイトへの登録（2026-12-16 こあ「Pre-Alphaで」）
 
-- arcade/retro/ への登録（dev: true）、ROM の置き場、公開時に NEW。
+- arcade/retro/games.js の ghost-ng（pre: true＝棚と詳細に PRE-ALPHA の印、portal.js）。ROM は neogeo/ghost/ghosttrain.neo
+  をコミットする（作り直したら上書きしてコミット）。
+- 箱の絵は tools/retro-boxart-ghost.html（筐体の側面のポスター cabinet.js side() の上半分＋屋敷とテント）を
+  `PAGE=retro-boxart-ghost.html node tools/retro-boxart.js` で ghost-ng・ghost-ng-case・ghost-logo に。画面写真は ROM から5枚
+  （arcade/retro/images/ghost-ng-N.webp、640×448）。説明文・売りの4行は i18n.js の d_ghost・p1〜p4_ghost（14言語）。
+- 残り：正式版の前に箱の絵を専用に描き起こすか、こあに確認。
