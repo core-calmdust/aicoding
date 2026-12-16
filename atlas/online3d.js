@@ -14,6 +14,10 @@
      (status 'over', win 1 = b / 2 = w / 0 = draw); both report their own result (res/<uid>) and settle.
    · ?mock=1: an in-browser database (localStorage, shared between tabs) for tests; &olsoon=1 shows the 準備中 state;
      &delay=<ms> / &abandon=<ms> / &clk=<ms> (the reserve of the clocked games) shorten the clocks.
+   · Real time (GAMES rt — モグラたたきリバーシ 2026-12-16): no turns, no clock. Both screens run the same game on the database's
+     clock (board/molereversi/sync.js); each side appends its whacks to its own string hb / hw (the rules: only grows, only its
+     owner). The adapter watches the opponent's presence and pings / claims the abandonment itself (m.ping / m.abandon), and writes
+     the end of a game played out on the board (m.over); the count comes from the record's whacks on both screens.
    Per game: Online3D.net(game) → the backend; Online3D.match(net, gid) → one game for the adapter; Online3D.open(o) → the lobby.
    ===================================================================== */
 (function () {
