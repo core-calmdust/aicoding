@@ -43,7 +43,7 @@ class Mixer {
   }
   strip(c) {
     const A = this.app, S = A.S, st = h('div', 'mxc' + (c.id === S.ch ? ' on' : '') + (this.onOff(c) ? ' oo' : ''));
-    const nm = h('b', 'mxn'); nm.textContent = CS.trackName(A.song(), c); nm.title = c.short + ' · ' + CS.KIND[c.kind].label;
+    const nm = h('b', 'mxn'); nm.textContent = CS.trackName(A.song(), c); nm.title = c.short + ' · ' + CS.KIND[c.kind].label; { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
     nm.onclick = () => A.pickChannel(c.id);
     const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
     fd.append(rail, uni, knob); body.append(meter, fd);

@@ -235,8 +235,10 @@ class Roll {
         g.strokeStyle = rgba(col, 0.9); g.setLineDash([4, 3]); roundRect(g, xs + 0.5, y + 1.5, ws - 1, zy - 3, Math.min(4, zy / 3)); g.stroke(); g.setLineDash([]);
         continue;
       }
-      roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill();
+      const fs = g.fillStyle; g.fillStyle = 'rgba(0,0,0,.35)'; roundRect(g, xs + 1, y + 2.5, ws, zy - 2, Math.min(4, zy / 3)); g.fill();   // a shadow under it
+      g.fillStyle = fs; roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill();
       g.fillStyle = on ? shade(col, -0.2) : 'rgba(0,0,0,.28)'; g.fillRect(xs, y + zy - 3, ws, 2);
+      if (!on && ws > 6 && zy >= 8) { g.fillStyle = 'rgba(255,255,255,.26)'; g.fillRect(xs + 3, y + 2, ws - 6, 1); }   // the light along its top
       if (on) { g.strokeStyle = shade(col, 0.1); g.lineWidth = 1.5; roundRect(g, xs + 0.75, y + 1.75, ws - 1.5, zy - 3.5, 3); g.stroke(); g.lineWidth = 1; }
       if (n.fx && (n.fx.slur || n.fx.port)) { g.fillStyle = on ? '#000' : 'rgba(255,255,255,.8)'; g.fillRect(xs, y + 2, 2, zy - 4); }
       if (w > 34 && zy >= 11) { g.fillStyle = on ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.62)'; const lab = R.n === 128 ? CS.noteName(n.p) : R.label(n.p); g.fillText(lab, xs + 4, y + zy / 2); }
