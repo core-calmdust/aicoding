@@ -330,11 +330,13 @@ const STAGES = [
 ];
 // the training line: a loop with every kind of thing on it, one fork (tut.js)
 const TRAIN = { key: 'copper', name: 'PRACTICE SPUR', time: 99, cps: [], hint: 1, loop: 1, script: [
-  { e: 'tun', n: 60, c: 'st', s: 0, p: ['gs'] },
-  { e: 'tun', n: 90, c: 'g', s: 0, p: ['gs', 'rk', 'gs'] },
-  { e: 'tun', n: 90, c: 'st', s: 0, p: ['rk', 'ga'] },
+  // each lesson has a stretch of its own, with a quiet run-in (tut.js TUT: z0 where the cart waits, zEnd where a miss
+  // takes it back to try again)
+  { e: 'tun', n: 40, c: 'st', s: 0, p: [] },
+  { e: 'tun', n: 110, c: 'st', s: 0, p: ['gs', 'gs', 'gs'] },
+  { e: 'tun', n: 110, c: 'g', s: 0, p: ['rk', 'rk', 'rk'] },
   { e: 'pit', n: 70, c: 'st', s: 0, p: ['gpT'] },
-  { e: 'tun', n: 80, c: 'st', s: 0, p: ['bm', 'bm'] },
+  { e: 'tun', n: 100, c: 'st', s: 0, p: ['bm', 'bm', 'bm'] },
   { e: 'tun', n: 100, c: 'R', s: 0, p: ['gl'] },
   { fork: [[{ e: 'tun', n: 80, c: 'g', s: 0, p: ['gl'] }], [{ e: 'tun', n: 80, c: 'g', s: 0, p: ['gs'] }]], sign: ['GEMS', 'SAFE'] },
   { e: 'tun', n: 120, c: 'L', s: 0, p: ['gl', 'gw'] },
@@ -423,7 +425,7 @@ function build(si, sw, tut) {
     let n = 0;
     return {
       rnd,
-      item(zz, x, yy, k) { const it = { id: bid + ':' + (n++), i: zz, x, y: yy, k }; tk.items.push(it); objAt(zz, { k: 'item', it }); },
+      item(zz, x, yy, k) { const it = { id: bid + ':' + (n++), i: zz, x, y: yy, k }; tk.items.push(it); objAt(zz, { k: 'item', x, it }); },   // x: where standing() draws it
       haz(h) { h.id = bid + ':h' + (n++); tk.haz.push(h); if (h.k === 'gap' || h.k === 'crumble') for (let q = 0; q < h.len; q++) { const i = Math.floor(h.i) + q; tk.DP[i] = Math.max(tk.DP[i], 7); if (h.k === 'gap') tk.FT[i] = 'broken'; else tk.FT[i] = 'deck'; if (!tk.DP0) tk.DP0 = {}; } if (h.k === 'rock' || h.k === 'beam' || h.k === 'geyser') objAt(h.i, { k: h.k, h }); },
       hint(zz, a) { if (st.hint || true) tk.hints.push({ i: zz, a }); },
     };

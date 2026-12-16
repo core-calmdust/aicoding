@@ -103,7 +103,13 @@ const G = {
     return this.lv;
   },
   wz(z) { const tk = this.lv.tk, N = tk.N; return tk.loop ? ((z % N) + N) % N : clamp(z, 0, N - 0.001); },
-  gy(z) { const tk = this.lv.tk; z = this.wz(z); const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[i + 1] - tk.Y[i]) * f; },
+  // the ground's height. On the practice loop the run keeps falling lap after lap: a z past the seam (or before 0) is
+  // on the next (previous) lap, a whole lap's fall D lower (higher), so the slope runs on smoothly across the seam
+  gy(z) {
+    const tk = this.lv.tk; let lap = 0;
+    if (tk.loop) { lap = Math.floor(z / tk.N); z -= lap * tk.N; } else z = this.wz(z);
+    const i = Math.floor(z), f = z - i; return tk.Y[i] + (tk.Y[i + 1] - tk.Y[i]) * f + (lap ? lap * (tk.Y[tk.N] - tk.Y[0]) : 0);
+  },
   seg(z) { return Math.floor(this.wz(z)); },
   headAt(z) { const tk = this.lv.tk; z = this.wz(z); const i = Math.floor(z); return tk.HD[i] + tk.C[i] * (z - i); },
   // the zone under a place (the abyss of a crevasse, blue ice, powder), or null
@@ -211,8 +217,9 @@ const G = {
     if (P.wall > 0) P.wall--;
     // ---- up and down: the ground, the kickers, jumps, flips ----
     P.z += P.v;
-    if (tk.loop && P.z >= tk.N) P.z -= tk.N;
-    const g1 = this.gy(P.z), gvel = (g1 - ground);   // the ground's rise this frame
+    const g1 = this.gy(P.z), gvel = (g1 - ground);   // the ground's rise this frame (measured before the loop's seam wraps z)
+    // round the practice loop: back to its start, the camera lifted by the lap's fall so nothing jumps
+    if (tk.loop && P.z >= tk.N) { P.z -= tk.N; S.cam.y -= tk.Y[tk.N] - tk.Y[0]; }
     if (!P.air) {
       P.alt = 0;
       // the ground falls away faster than he can follow: off the lip (a kicker's lip throws him up)
