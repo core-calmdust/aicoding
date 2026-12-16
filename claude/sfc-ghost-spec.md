@@ -50,6 +50,14 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
 - World (BG1, one palette) scrolls with the camera; mid (BG2) at 0.35; far (BG3) at 0.15; sky (BG3 rows 0-11) fixed.
   The backdrop colour per line (the sky's bands) comes from HDMA (§5).
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
+- The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
+  the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
+  ll_cyc 0), the 640-px mid picture repeated with the pieces baked in where the camera meets them. 'far' pieces go under
+  the mid's picture, 'mid' (indoor) pieces over it; the mist's alpha is blended with the line's sky colour (or the mid's
+  pixel) and dithered out where thin. A piece goes in only if BG1 + BG2 leave CONTINUE? / GAME OVER their 184 slots of
+  stack 1 (575) at every camera place, merging alike tiles (reduceTiles, up to SCN_MAXE) where needed; the long mid uses
+  BG palettes 3-6 (7 is the stage card's and the tally's). Today stages 7, 9-15 have all three, 16 (manor) none: its
+  mid strip alone leaves no room. `SCN_DUMP=1 node tools/pack.js` writes build/art/<theme>-long.rgba to look at.
 - `-D START_X=x -D START_RAIL=r` (test build) starts the cart at x on rail r.
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
@@ -196,7 +204,8 @@ PR 6610).
 
 ## 11. Known differences
 
-- The browser's passing set pieces (scenery.js, PR 6638/6641, redrawn in PR 6657) are not in yet.
+- The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their lamps and swings are still (frame
+  0), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
 - The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, gears, bells, fireworks, rain,
   mist, swan boats …) are not drawn yet.
 - The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the

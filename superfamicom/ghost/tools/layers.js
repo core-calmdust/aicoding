@@ -48,8 +48,9 @@ function splitSky(sky) {
 }
 // reduceTiles: when a layer's tiles do not fit its VRAM slots, the most alike tiles are merged (a cell drawn with the
 // nearest other tile, flipped if that is nearer) until fits(cols) is true; the unused tiles are then dropped.
-// Lossy, so it is only used where the budget demands it (BG3's 2bpp clouds and stars). Returns the merges made.
-function reduceTiles(lay, fits, bpp) {
+// Lossy, so it is only used where the budget demands it (BG3's 2bpp clouds and stars). Returns the merges made, or −1
+// when the next merge would cost more than maxE (the layer is then half merged: cut it again).
+function reduceTiles(lay, fits, bpp, maxE) {
   const dec = (b) => { const o = new Array(64); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { let v = 0; for (let q = 0; q < bpp; q++) v |= ((b[(q >> 1) * 16 + y * 2 + (q & 1)] >> (7 - x)) & 1) << q; o[y * 8 + x] = v; } return o; };
   const T = lay.tiles.tiles.map(dec), N = T.length;
   const rgb = (i, v) => v ? C.rgbOf(lay.pals[lay.tpal[i] || 0][v - 1]) : null;
@@ -68,6 +69,7 @@ function reduceTiles(lay, fits, bpp) {
   while (!fits(lay.cols)) {
     let a = -1; for (let i = 0; i < N; i++) if (alive[i] && best[i] && (a < 0 || best[i].e < best[a].e)) a = i;
     if (a < 0) throw new Error('reduceTiles: cannot fit');
+    if (maxE != null && best[a].e > maxE) return -1;   // (the next merge would show: give up, the caller drops something)
     const { b, f } = best[a]; alive[a] = false; merges++;
     for (const c of lay.cols) for (const e of c) if (e[1] === a) { e[1] = b; e[2] ^= f & 1; e[3] ^= f >> 1; }
     for (let i = 0; i < N; i++) if (alive[i] && best[i] && (best[i].b === a || i === b)) findBest(i);

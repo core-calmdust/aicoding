@@ -27,6 +27,64 @@ function putLayer(name, lay, bpp, attrOf) {
   const a = rom.put(d); rom.sym(name, a);
   return a;
 }
+// --- the set pieces a ride passes (browser scenery.js; tools/extract-scenery.js): on a stage with them the mid strip
+// (BG2) is one long strip, the 640-px picture repeated, with the pieces baked in where the camera meets them (they cross
+// at the mid's 0.35, not their own speed; a 'stay' piece does not stay). 'far' pieces go under the mid's picture, 'mid'
+// pieces over it; their alpha (the mist) is blended with the sky's colour of the line, or the mid's pixel under it, and
+// dithered out where it is thin. A piece goes in only if BG1 + BG2 still leave CONTINUE? / GAME OVER their slots
+// (stack 1: 575 slots, 184 for the scenes) at every camera place, after merging alike tiles up to MAXE; else it is left out.
+const SCN = fs.existsSync(path.join(L.ART, 'scenery.json')) ? JSON.parse(fs.readFileSync(path.join(L.ART, 'scenery.json'))) : null;
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const ST1 = 575, SC_NEED = 184 + 8, MAXE = +(process.env.SCN_MAXE || 64 * 3 * 18 * 18);
+function sceneryMid(st, th, T, world, mid640, grad) {
+  const run = st.bossX || st.goal || 3000;
+  const W = Math.ceil(((st.x1 + 64) * 90 / 256 + 264) / 8) * 8;
+  const base = { w: W, h: 240, data: Buffer.alloc(W * 240 * 4) };
+  for (let y = 0; y < 240; y++) for (let x = 0; x < W; x += 640) mid640.data.copy(base.data, (y * W + x) * 4, y * 640 * 4, (y * 640 + Math.min(640, W - x)) * 4);
+  const pics = T.items.map((it, i) => ({ it, im: { w: it.pw, h: it.ph, data: fs.readFileSync(path.join(L.ART, th + '-piece' + i + '.rgba')) },
+    // (its left in the strip: square in the middle of the SFC's view (cart at 64, not the browser's 100) when cam = at × run − 60)
+    x: 124 - it.w / 2 - it.ed + Math.floor((it.at * run - 24) * 90 / 256) }));
+  const make = (on) => {
+    const im = { w: W, h: 240, data: Buffer.from(base.data) };
+    for (const { it, im: p, x: X0 } of pics.filter((_, i) => on.includes(i))) for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) {
+      const po = (py * p.w + px) * 4, a = p.data[po + 3] / 255; if (!a) continue;
+      const X = X0 + px, Y = it.y + py; if (X < 0 || X >= W) continue;
+      const o = (Y * W + X) * 4, m = im.data[o + 3] >= 128;
+      if (T.layer === 'far' && m) continue;
+      const u = m ? [im.data[o], im.data[o + 1], im.data[o + 2]] : C.rgbOf(grad[Math.min(239, Y)]);
+      if (!m && a < 0.12 + 0.55 * BAYER[(Y & 3) * 4 + (X & 3)] / 16) continue;
+      const k = Math.min(1, a * 1.25);
+      for (let c = 0; c < 3; c++) im.data[o + c] = Math.round(p.data[po + c] * k + u[c] * (1 - k));
+      im.data[o + 3] = 255;
+    }
+    return im;
+  };
+  // BG1 + BG2 slots from stack 1 per camera place (BG1 has 255 of its own)
+  const winU = (cols, j) => { const u = new Set(); for (let k = j; k < j + 34 && k < cols.length; k++) for (const e of cols[k]) u.add(e[1]); return u.size; };
+  const wU = world.cols.map((_, j) => Math.max(0, winU(world.cols, j) - 255));
+  const need = (cols) => { const mU = new Map(); let mx = 0;
+    for (let c = Math.max(0, st.X0 + 36); c <= st.x1; c += 8) { const j = ((c * 90) >> 8) >> 3, wj = (c - st.X0) >> 3; if (!mU.has(j)) mU.set(j, winU(cols, j)); mx = Math.max(mx, (wU[Math.min(wU.length - 1, Math.max(0, wj))] || 0) + mU.get(j)); }
+    return mx; };
+  // (4 palettes, 3-6: BG palette 7 is the stage card's caption gold and the tally's)
+  const cut = (im) => L.cutLayer(im, { bpp: 4, npal: 4, ncol: 15 });
+  const cap = ST1 - SC_NEED;
+  let lay = cut(make([])), on = [];
+  const n0 = need(lay.cols);
+  for (let i = 0; i < pics.length; i++) {
+    const tryOn = [...on, i], t = cut(make(tryOn));
+    const r = need(t.cols) <= cap ? 0 : L.reduceTiles(t, (cols) => need(cols) <= cap, 4, MAXE);
+    console.log('  piece', i, r < 0 ? 'left out' : 'in' + (r ? ' (' + r + ' tiles merged)' : ''));
+    if (r >= 0) { on = tryOn; lay = t; }
+  }
+  if (process.env.SCN_DUMP) {   // (a look at the strip as the SFC will show it: build/art/<theme>-long.rgba, W × 240)
+    const out = Buffer.alloc(W * 240 * 4);
+    lay.cols.forEach((col, cx) => { for (const [cy, n, h, v] of col) { const b = lay.tiles.tiles[n], pal = lay.pals[lay.tpal[n] || 0];
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { let q = 0; for (let k = 0; k < 4; k++) q |= ((b[(k >> 1) * 16 + y * 2 + (k & 1)] >> (7 - x)) & 1) << k; if (!q) continue;
+        const X = cx * 8 + (h ? 7 - x : x), Y = cy * 8 + (v ? 7 - y : y), rgb = C.rgbOf(pal[q - 1]), o = (Y * W + X) * 4; out[o] = rgb[0]; out[o + 1] = rgb[1]; out[o + 2] = rgb[2]; out[o + 3] = 255; } } });
+    fs.writeFileSync(path.join(L.ART, th + '-long.rgba'), out); fs.writeFileSync(path.join(L.ART, th + '-long.json'), JSON.stringify({ W, xs: pics.map(p => p.x), ws: pics.map(p => p.it.pw), on })); }
+  console.log('  scenery: stack 1 at most', n0, '→', need(lay.cols), 'of', cap, 'pieces', on.join(',') || '-');
+  return on.length ? lay : null;
+}
 const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc(n * 2); p.forEach((c, i) => b.writeUInt16LE(c, (i + 1) * 2)); return b; }));
 
 const list = only || [...Array(16).keys()];
@@ -42,6 +100,8 @@ for (const s of list) {
   let mid = L.cutLayer(L.readImg(th + '-mid', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
   const farMid = mid.tiles.tiles.length === 0;
   if (farMid) mid = L.cutLayer(L.readImg(th + '-far', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
+  let longMid = false;
+  if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.splitSky(L.readImg(th + '-sky', 320, 240)).grad); if (r) { mid = r; longMid = true; } }
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
@@ -103,14 +163,14 @@ for (const s of list) {
   const KM = require('./course').KINDS; let km = 0; for (const w of st.waves) if (KM[w[1]] < 9) km |= 1 << KM[w[1]];
   n16(km, 55);
   { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60); n16(TKMAX[s] || 0, 62);
-  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
+  n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);
   rom.sym(P + 'MIDTILES', mid.tiles.tiles.length);
   rom.sym(P + 'BG3TILES', bg3.tiles.tiles.length);
   const skyU = new Set(); for (const c of skyL.cols) for (const e of c) skyU.add(e[1]);
-  console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, true), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
+  console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, !longMid), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
 // the stage table
