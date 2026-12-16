@@ -202,7 +202,7 @@ T.add('fr', {
 "fir_soft": "Doux",
 "fir_dark": "Sombre",
 "fir_hall": "Salle",
-"fir_band": "Passe-bande",
+"fir_band": "Passe-bande", "fir_crisp": "Net (l'usage des jeux)", "fir_thin": "Fin (sans les graves)",
 "fir_custom": "Personnalisé",
 "echoLoop": "Gain par tour (crête) : {g}% (à partir de 100% il grossit sans fin)",
 "sidH": "La voix du SID : ses ondes (plusieurs à la fois se mêlent), modulation en anneau et hard sync avec la voix précédente, l'ADSR de la puce, la largeur d'impulsion et son balayage. Le SID n'a pas de volume par voix : la vélocité règle le niveau de maintien, un 0 dans la macro de volume relâche la porte et le niveau suivant relance la note. La macro d'onde (0-15) change les ondes image par image (1 triangle, 2 dent de scie, 4 impulsion, 8 bruit)",

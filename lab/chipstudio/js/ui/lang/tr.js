@@ -202,7 +202,7 @@ T.add('tr', {
 "fir_soft": "Yumuşak",
 "fir_dark": "Koyu",
 "fir_hall": "Salon",
-"fir_band": "Bant geçiren",
+"fir_band": "Bant geçiren", "fir_crisp": "Net (oyunlarda yaygın)", "fir_thin": "İnce (bassız)",
 "fir_custom": "Özel",
 "echoLoop": "Tur başına kazanç (tepe): {g}% (%100 ve üstü büyümeye devam eder)",
 "sidH": "SID sesi: dalgaları (aynı anda birkaçı karışır), önceki sesle halka modülasyonu ve hard sync, çipin ADSR'si, darbe genişliği ve salınımı. SID'de ses başına seviye yoktur: vuruş gücü sustain seviyesini belirler, ses makrosundaki 0 kapıyı bırakır, sonraki değer notayı yeniden başlatır. Dalga makrosu (0-15) dalgaları kare kare değiştirir (1 üçgen, 2 testere, 4 darbe, 8 gürültü)",

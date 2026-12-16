@@ -22,16 +22,28 @@ CS.SDSP_RATE = 32000;
 // the envelope's 32 rates: samples between steps (0: never)
 const RATE = [0, 2048, 1536, 1280, 1024, 768, 640, 512, 384, 320, 256, 192, 160, 128, 96, 80, 64, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3, 2, 1];
 CS.SDSP_ENV_RATE = RATE;
-// the interpolation's 512 weights: index i is a distance of (511 - i) / 256 (i ≥ 256) or 2 - i / 256 samples
+// the interpolation's 512 weights: index i is a distance of (511 - i) / 256 (i ≥ 256) or 2 - i / 256 samples. The chip's
+// curve is near a Gaussian but with thinner tails (nothing past 1.94 samples): the outer half follows the chip's published
+// curve (points 16 apart, log-interpolated), the inner half a fitted bell exp(-1.1424 d² - 0.1073 d⁴) scaled so that the
+// four weights of every position add to 2048, as the chip's do (its muffling: -3 dB near 5 kHz, -17 dB at 16 kHz)
 const GAUSS = new Int32Array(512);
 (function () {
-  const sg = 0.63, k = d => Math.exp(-d * d / (2 * sg * sg));
-  let tot = 0; for (let f = 0; f < 256; f++) { const u = f / 256; tot += k(1 + u) + k(u) + k(1 - u) + k(2 - u); }
-  const sc = 2048 / (tot / 256);
-  for (let i = 0; i < 512; i++) { const d = i >= 256 ? (511 - i) / 256 : 2 - i / 256; GAUSS[i] = Math.round(k(d) * sc); }
+  const A = [[15, 0], [16, 1], [32, 2], [48, 6], [64, 11], [80, 18], [96, 28], [112, 41], [128, 58], [144, 78], [160, 104], [176, 134], [192, 171], [208, 212], [224, 260], [240, 314], [255, 370]];
+  for (let i = 0; i < 256; i++) {
+    if (i < 16) { GAUSS[i] = 0; continue; }
+    let k = 1; while (A[k][0] < i) k++;
+    const [a, va] = A[k - 1], [b, vb] = A[k], t = (i - a) / (b - a);
+    GAUSS[i] = va > 0 ? Math.round(Math.exp(Math.log(va) * (1 - t) + Math.log(vb) * t)) : vb;
+  }
+  const bell = d => Math.exp(-1.1424 * d * d - 0.1073 * d * d * d * d);
+  for (let f = 0; f < 256; f++) {
+    const want = 2048 - GAUSS[f] - GAUSS[255 - f], p = bell((255 - f) / 256), q = bell(f / 256), sc = want / (p + q);
+    GAUSS[256 + f] = Math.round(p * sc); GAUSS[511 - f] = want - Math.round(p * sc);
+  }
 })();
 CS.SDSP_GAUSS = GAUSS;
 const c16 = v => (v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+const w16 = v => (v << 16) >> 16;   // the chip's adders that wrap round at 16 bits (no clipping)
 
 /* ---------------- BRR ---------------- */
 // one 4-bit step decoded: the shift (13-15: the chip's odd cases), the filter on the two samples before (p1, p2:
@@ -242,8 +254,12 @@ CS.FIR_PRESETS = {
   dark: [26, 28, 26, 20, 13, 7, 4, 2],
   hall: [96, 22, -10, -6, 6, 4, -4, 0],
   band: [70, 0, -38, 0, 18, 0, -8, 0],
+  // as the games' drivers mostly set it: flat to about 5 kHz, then a steep cut (the echo stays as gritty as the voices)
+  crisp: [-7, 7, 37, 56, 41, 8, -10, -6],
+  // the lows taken out: a thin, hissing echo above about 3 kHz
+  thin: [-10, -13, -15, 98, -16, -15, -13, -9],
 };
-CS.ECHO_DEF = { on: 1, edl: 5, efb: 56, evl: 44, evr: 40, fir: CS.FIR_PRESETS.soft.slice() };
+CS.ECHO_DEF = { on: 1, edl: 5, efb: 56, evl: 44, evr: 40, fir: CS.FIR_PRESETS.crisp.slice() };
 CS.echoOf = function (song) {
   const E = song && song.dspEcho, D = CS.ECHO_DEF; if (!E) return D;
   const cl = (v, lo, hi, d) => (v == null || !isFinite(v) ? d : Math.max(lo, Math.min(hi, Math.round(v))));
@@ -273,7 +289,7 @@ class SDSP {
     this.r = new Uint8Array(128); for (const V of this.v) V.reset();
     this.r[0x6C] = 0xE0; this.mvl = 0; this.mvr = 0; this.evl = 0; this.evr = 0; this.efb = 0; this.fir = new Int32Array(8);
     this.eon = 0; this.non = 0; this.pmon = 0; this.koff = 0; this.flg = 0xE0; this.noise = 0x4000; this.ncnt = 0;
-    this.setEdl(0); this.fhL = new Int32Array(8); this.fhR = new Int32Array(8); this.fp = 0;
+    this.edlW = 0; this.setEdl(0); this.fhL = new Int32Array(8); this.fhR = new Int32Array(8); this.fp = 0;
   }
   setEdl(n) { this.edl = n; const len = Math.max(1, n * 512); if (!this.eb || this.eb.length !== len * 2) { this.eb = new Int16Array(len * 2); this.ep = 0; } }
   setSamples(list) { this.smp = list; }
@@ -292,7 +308,7 @@ class SDSP {
     else if (r === 0x5C) { this.koff = v; for (let k = 0; k < 8; k++) if (v >> k & 1) this.v[k].mode = REL; }
     else if (r === 0x6C) { this.flg = v; if (v & 0x80) { for (const W of this.v) { W.mode = REL; W.env = 0; } } }
     else if (r === 0x0D) this.efb = this.sv(v); else if (r === 0x2D) this.pmon = v & 0xFE; else if (r === 0x3D) this.non = v; else if (r === 0x4D) this.eon = v;
-    else if (r === 0x7D) this.setEdl(v & 15);
+    else if (r === 0x7D) this.edlW = v & 15;   // (the chip changes the delay's length only at the buffer's turn)
   }
   keyOn(k) {
     const V = this.v[k], B = this.smp[V.srcn] || null;
@@ -347,8 +363,9 @@ class SDSP {
       if (this.non >> k & 1) s = ((this.noise << 1) << 16) >> 16;
       else {
         const f = (V.frac >> 4) & 0xFF;
-        s = (GAUSS[255 - f] * V.h0 >> 11) + (GAUSS[511 - f] * V.h1 >> 11) + (GAUSS[256 + f] * V.h2 >> 11) + (GAUSS[f] * V.h3 >> 11);
-        s = c16(s) & ~1;
+        // the first three products added with a 16-bit wrap, the last one clipped (as the chip does)
+        s = w16((GAUSS[255 - f] * V.h0 >> 11) + (GAUSS[511 - f] * V.h1 >> 11) + (GAUSS[256 + f] * V.h2 >> 11));
+        s = c16(s + (GAUSS[f] * V.h3 >> 11)) & ~1;
       }
       this.envStep(V);
       const o = ((s * V.env) >> 11) & ~1; V.out = o; prev = o;
@@ -363,10 +380,12 @@ class SDSP {
     // the echo: the delay read, through the FIR (tap 0 the oldest), fed back with the voices into the delay
     const eb = this.eb, n = eb.length >> 1, at = this.ep * 2;
     const fp = this.fp = (this.fp + 1) & 7; this.fhL[fp] = eb[at] >> 1; this.fhR[fp] = eb[at + 1] >> 1;
-    let fL = 0, fR = 0; for (let i = 0; i < 8; i++) { const j = (fp + 1 + i) & 7; fL += this.fir[i] * this.fhL[j] >> 6; fR += this.fir[i] * this.fhR[j] >> 6; }
-    fL = c16(fL) & ~1; fR = c16(fR) & ~1;
+    // (the 15-bit samples times the 8-bit taps, >> 6; the first seven added with a 16-bit wrap, the eighth clipped: an
+    // echo driven hard through a FIR whose taps add past 128 cracks over, as on the chip)
+    let fL = 0, fR = 0; for (let i = 0; i < 7; i++) { const j = (fp + 1 + i) & 7; fL += this.fir[i] * this.fhL[j] >> 6; fR += this.fir[i] * this.fhR[j] >> 6; }
+    fL = c16(w16(fL) + (this.fir[7] * this.fhL[fp] >> 6)) & ~1; fR = c16(w16(fR) + (this.fir[7] * this.fhR[fp] >> 6)) & ~1;
     if (!(F & 0x20)) { eb[at] = c16(eL + ((fL * this.efb) >> 7)) & ~1; eb[at + 1] = c16(eR + ((fR * this.efb) >> 7)) & ~1; }
-    this.ep = (this.ep + 1) % n;
+    if (++this.ep >= n) { this.ep = 0; if (this.edlW !== this.edl) this.setEdl(this.edlW); }   // a new delay takes hold when the pointer comes round
     if (F & 0x40) { this.o16L = this.o16R = 0; return; }
     this.o16L = c16(((mL * this.mvl) >> 7) + ((fL * this.evl) >> 7)); this.o16R = c16(((mR * this.mvr) >> 7) + ((fR * this.evr) >> 7));
   }

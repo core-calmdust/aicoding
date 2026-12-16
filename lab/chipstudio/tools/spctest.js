@@ -102,6 +102,23 @@ for (const k of ['sfc_saw', 'sfc_sq', 'sfc_str', 'sfc_ep', 'sfc_bas', 'sfc_flt']
   const off = play(voice(0, at('sfc_sine'), 440, 0x8F, 0xE0).concat([[0, 0x7D, 4], [0, 0x2C, 100], [0, 0x3C, 100], [0, 0x4D, 0], [0.05, 0x4C, 1], [0.07, 0x5C, 1]]), 0.3);
   ok(pk(off.L, S(0.11), S(0.14)) < 1e-3, 'a voice without its echo bit leaves nothing in the delay');
 }
+// the chip's integer behaviour: the interpolation's weights (each position's four add to 2048, nothing past 1.94
+// samples, the centre 1301-1305), the FIR's first seven taps wrapping at 16 bits (a loud echo through taps adding past
+// 128 cracks over to the other sign), a new delay taking hold only at the buffer's turn
+{
+  const Gs = CS.SDSP_GAUSS; let dev = 0; for (let f = 0; f < 256; f++) dev = Math.max(dev, Math.abs(Gs[255 - f] + Gs[511 - f] + Gs[256 + f] + Gs[f] - 2048));
+  ok(dev === 0 && Gs.slice(0, 16).every(v => v === 0) && Gs[511] >= 1295 && Gs[511] <= 1310 && Gs[256] > 360 && Gs[256] < 390, 'the interpolation\'s weights: the four add to 2048, the far tail 0, the centre ' + Gs[511]);
+  const D = new CS.SDSP({ add() {} }, { add() {} }, CS.CPU), fill = v => { D.eb.fill(v); D.fhL.fill(v >> 1); D.fhR.fill(v >> 1); };
+  D.write(0x7D, 1); D.tick(); for (let i = 0; i < 2; i++) D.tick();
+  ok(D.edl === 1, 'the delay set at the buffer\'s turn (EDL ' + D.edl + ')');
+  D.write(0x7D, 3); D.tick(); ok(D.edl === 1, 'a new delay waits for the pointer to come round (' + D.edl + ')');
+  for (let i = 0; i < 520; i++) D.tick(); ok(D.edl === 3, 'and then takes hold (' + D.edl + ')');
+  D.write(0x6C, 0x20); D.write(0x2C, 127); D.write(0x0C, 0);
+  [100, 100, 0, 0, 0, 0, 0, 0].forEach((v, i) => D.write(0x0F + 16 * i, v)); fill(30000); D.tick();
+  ok(D.o16L < 0, 'two taps adding to 200/128 on a loud echo wrap round (' + D.o16L + ')');
+  [0, 0, 0, 0, 0, 0, 100, 100].forEach((v, i) => D.write(0x0F + 16 * i, v)); fill(30000); D.tick();
+  ok(D.o16L > 20000, 'the last tap clips instead (' + D.o16L + ')');
+}
 // the noise: broad; its rate from FLG
 {
   const r = play(voice(0, at('sfc_sq'), 440, 0x8F, 0xE0).concat([[0, 0x3D, 1], [0, 0x6C, 0x20 | 28], [0.01, 0x4C, 1]]), 0.3); let z = 0;
