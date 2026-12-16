@@ -603,6 +603,7 @@ T.add('fr', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "Crête : le moment le plus fort depuis le début de la lecture (dB ; à 0 commence l’écrêtage). Au-dessus de 0 il passe au rouge et CLIP s’allume. Cliquez pour remettre à zéro (le début de lecture le fait aussi)",
 "masterH": "Master : le niveau de tout le mix (double-clic pour 0 dB, molette par petits pas). Les exports WAV et vidéo et le volume du VGM le suivent ; le NSF et la ROM gardent le niveau de la puce",
 "lanePan": "PAN",
 "lanePanH": "Panoramique : la position gauche–droite au fil du temps (matériel stéréo uniquement ; tant qu’il y a une ligne, le panoramique de la console la suit ; la GB n’a que gauche, les deux et droite)",

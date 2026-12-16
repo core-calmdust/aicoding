@@ -603,6 +603,7 @@ T.add('tr', {
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
+"masterPkH": "Tepe: çalma başladığından beri en yüksek an (dB; 0’da kırpma başlar). 0’ın üstünde kırmızı olur ve CLIP yanar. Sıfırlamak için tıklayın (çalmayı başlatmak da sıfırlar)",
 "masterH": "Master: tüm miksin seviyesi (0 dB için çift tıklama, küçük adımlar için tekerlek). WAV ve video dışa aktarımı ile VGM sesi onu izler; NSF ve ROM çipin kendi seviyesinde kalır",
 "lanePan": "PAN",
 "lanePanH": "Pan: soldan sağa konumun zamanla değişimi (yalnızca stereo donanım; çizgi varken mikserdeki pan düğmesi onu izler; GB’de sol, ikisi ve sağ vardır)",
