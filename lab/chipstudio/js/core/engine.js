@@ -69,6 +69,9 @@ CH.push({ id: 'WB', chip: 'YM2608', kind: 'dpcm', hw: 'pc98', idx: 10, pcm: 'b',
 for (let i = 0; i < 3; i++) CH.push({ id: 'ZS' + (i + 1), chip: 'YM2610', kind: 'ay', hw: 'aes', idx: i, ssg: true, short: 'SSG' + (i + 1), label: 'SSG' });
 for (let i = 0; i < 6; i++) CH.push({ id: 'ZA' + (i + 1), chip: 'YM2610', kind: 'dpcm', hw: 'aes', idx: 10 + i, pcm: 'a', pj: i, lvl: true, short: 'PCM' + (i + 1), label: 'ADPCM-A' });
 CH.push({ id: 'ZB', chip: 'YM2610', kind: 'dpcm', hw: 'aes', idx: 16, pcm: 'b', lvl: true, short: 'ADPCM', label: 'ADPCM-B' });
+// the X68K (x68k.js): the OPM's eight FM channels; the eight PCM channels of the driver (one MSM6258, mono)
+for (let i = 0; i < 8; i++) CH.push({ id: 'X' + (i + 1), chip: 'YM2151', kind: 'fm4', hw: 'x68k', idx: i, short: 'FM' + (i + 1) });
+for (let i = 0; i < 8; i++) CH.push({ id: 'XP' + (i + 1), chip: 'PCM8', kind: 'dpcm', hw: 'x68k', idx: 8 + i, pcm: 'p', pj: i, lvl: true, short: 'PCM' + (i + 1), label: 'PCM8' });
 CS.CH = CH;
 /* A stacked project (hw 'multi', proj.units) may hold the same hardware twice: the second copy's channels are these,
    named <id>_2 (G1_2 …) with a ² on their short name. CS.CH keeps the one copy every single-hardware project uses. */
@@ -118,16 +121,19 @@ CS.HW = {
     midi: { order: ['W1', 'W2', 'W3', 'W4', 'W5', 'WS1', 'WS2', 'WS3'], bass: 'W6', drum: 'WR' } },
   aes: { chips: ['YM2610'], stereo: true, pan: 'lcr', stages: ['aes', 'flat'], pcm: true,
     midi: { order: ['Z1', 'Z2', 'Z3', 'ZS1', 'ZS2', 'ZS3'], bass: 'Z4', drum: 'ZA1' } },
+  // the X68K: the OPM (stereo: each channel left, both, right) and the PCM driver's eight channels (in the middle)
+  x68k: { chips: ['YM2151', 'PCM8'], stereo: true, pan: 'lcr', stages: ['x68k', 'flat'], pcm: true,
+    midi: { order: ['X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7'], bass: 'X8', drum: 'XP1' } },
 };
 /* the stack (12-16 こあ「マルチ音源モード」「使いたい音源をスタック」): any of the hardware above, each with the chips it
    has switched on (its first one too), up to CS.MAX_COPY of each. proj.units = [{ hw, copy, chips }]; every unit is
    played by its own chips (render.js), the units side by side. Stereo: a stereo unit's channels have their pan. */
 CS.HW.multi = { chips: [], stereo: true, pan: 'fine', stages: ['auto', 'flat'], multi: true, midi: null };
-CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes'];
+CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes', 'x68k'];
 CS.HW_PICK = CS.HW_LIST.concat(['multi']);   // what a new project can be made for
 CS.MAX_COPY = 2;
 // a unit's chips when it is put on the stack: its first one (the MD's YM2612 with the DAC, and its PSG)
-CS.unitChips = hw => (hw === 'md' ? { YM2612: 'd', SN76489: true } : { [CS.HW[hw].chips[0]]: true });
+CS.unitChips = hw => (hw === 'md' ? { YM2612: 'd', SN76489: true } : hw === 'x68k' ? { YM2151: true, PCM8: true } : { [CS.HW[hw].chips[0]]: true });
 CS.hwOf = proj => (proj && CS.HW[proj.hw] ? proj.hw : 'fc');
 CS.isMulti = proj => CS.hwOf(proj) === 'multi';
 CS.unitsOf = proj => (CS.isMulti(proj) ? (proj.units || []).filter(u => u && CS.HW[u.hw] && !CS.HW[u.hw].multi) : null);
@@ -233,8 +239,12 @@ CS.fm4Norm = function (F) {
     q.dt = cl(a.dt, -3, 3, 0); q.ssg = a.ssg >= 8 ? cl(a.ssg, 8, 15, 0) : 0;
     o.ops.push(q);
   }
+  if (F.ne) o.ne = cl(F.ne, 0, 32, 0);   // the OPM's noise in channel 8's OP4 (0 off, 1-32 its rate)
   return o;
 };
+// the OPM's LFRQ nearest one of the OPN's eight LFO rates (Hz: 3.98 … 72.2); the OPM's LFO: f = rate × (16 + lo) × 2^hi / 2^30
+CS.OPN_LFO_HZ = [3.98, 5.56, 6.02, 6.37, 6.88, 9.63, 48.1, 72.2];
+CS.opmLfrq = lfo => { const f = CS.OPN_LFO_HZ[Math.max(1, Math.min(8, lfo)) - 1], fs = 4000000 / 64; let best = 0, bd = 1e9; for (let r = 0; r < 256; r++) { const g = fs * (16 + (r & 15)) * Math.pow(2, r >> 4) / 1073741824, d = Math.abs(Math.log(g / f)); if (d < bd) { bd = d; best = r; } } return best; };
 CS.FM4_SLOT_OF = [0, 2, 1, 3];   // OP k → the chip's register slot (OPN S1 S3 S2 S4, OPM M1 M2 C1 C2)
 // default waves: a sine (FDS 64 × 0-63, N163 32 × 0-15)
 CS.sineWave = (n, top) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(top, Math.round(top / 2 + (top / 2) * Math.sin(2 * Math.PI * i / n)))));
@@ -634,6 +644,13 @@ class Voice {
       while (this.blk < 7 && fn(this.blk) > 511.5) this.blk++;
       while (this.blk > 0 && fn(this.blk) < 128) this.blk--;
       this.fnum = Math.max(0, Math.min(511, Math.round(fn(this.blk))));
+    } else if (k === 'fm4' && this.c.chip === 'YM2151') {
+      // the OPM's key code and fraction: 64ths of a semitone from its C#0 (at 3.58 MHz: A4 = KC 0x4A, KF 0), the
+      // X68K's 4 MHz clock taken back out
+      const NC = [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14];
+      let idx = Math.round(64 * (56 + 12 * Math.log2(Math.max(1, f) * 3579545 / CS.OPM_CLOCK / 440)));
+      idx = Math.max(0, Math.min(8 * 768 - 1, idx)); const oc = Math.floor(idx / 768), w = idx % 768;
+      this.kc = (oc << 4) | NC[w >> 6]; this.kf = w & 63;
     } else if (k === 'fm4') {
       // the OPN's fnum (11 bits) and block: f = fnum × 2^block × rate / 2^21; the block kept while the fnum fits
       const fs = CS.FM4_FS[this.c.chip] || 53267, fn = b => f * 2097152 / (fs * Math.pow(2, b));
@@ -663,7 +680,7 @@ class Voice {
   // this voice's registers as they should stand now; wf writes even when the value is unchanged
   regs(w, wf, ws) {
     if (this.kind === 'dpcm') return;   // (the MD's DAC: its sample streams, the sequencer starts it)
-    if (this.kind === 'fm4') return this.regsFM4(w, wf);
+    if (this.kind === 'fm4') return this.c.chip === 'YM2151' ? this.regsOPM(w, wf) : this.regsFM4(w, wf);
     if (this.c.chip === 'SN76489') return this.regsSN(w, wf);
     if (this.c.chip === 'DMG') return this.regsGB(w, wf, ws);
     if (this.c.chip === 'HuC6280') return this.regsPCE(w, wf);
@@ -766,6 +783,31 @@ class Voice {
     const code = ch | (i >= 3 ? 4 : 0), kon = this.key && this.on ? 0xF0 : 0;
     if (this.retrig) { wf(0x90028, code); this.kOn = 0; this.retrig = false; }
     if (full || kon !== this.kOn) { wf(0x90028, kon | code); this.kOn = kon; }
+  }
+  /* The OPM (YM2151, the X68K's), as 0xD0000 | r: the patch to the four operators (40 + slot × 8: DT1 MUL, 60 TL,
+     80 KS AR, A0 AMS-EN D1R, C0 DT2 D2R, E0 D1L RR), 20 the sides, feedback and algorithm, 38 PMS AMS, 28 the key
+     code, 30 its fraction, 08 the key (the channel and its four operators' bits). Channel 8's OP4 may be the noise. */
+  regsOPM(w, wf) {
+    const c = this.c, ch = c.idx, R = 0xD0000, inst = this.inst || {}, F = inst.fm || CS.FM4_DEF, full = this.dirty; this.dirty = false;
+    const v = this.on && this.outVol > 0 ? Math.min(15, this.outVol) : 0, car = CS.FM4_CARRIERS[F.alg & 7];
+    const att = v ? Math.round(-20 * Math.log10(v / 15) / 0.75) : 127, br = (this.duty | 0) * 3;
+    for (let k = 0; k < 4; k++) {
+      const o = F.ops[k], r = CS.FM4_SLOT_OF[k] * 8 + ch;
+      w(R | (0x40 + r), ((o.dt < 0 ? 4 - o.dt : o.dt) << 4) | (o.ml & 15));
+      w(R | (0x60 + r), Math.min(127, (o.tl | 0) + (car[k] ? att : br)));
+      w(R | (0x80 + r), ((o.ks & 3) << 6) | (o.ar & 31));
+      w(R | (0xA0 + r), (o.am ? 0x80 : 0) | (o.dr & 31));
+      w(R | (0xC0 + r), ((o.dt2 & 3) << 6) | (o.sr & 31));
+      w(R | (0xE0 + r), ((o.sl & 15) << 4) | (o.rr & 15));
+    }
+    const pan = this.pan || 0;
+    w(R | (0x20 + ch), (pan >= -33 ? 0x80 : 0) | (pan <= 33 ? 0x40 : 0) | ((F.fb & 7) << 3) | (F.alg & 7));
+    w(R | (0x38 + ch), ((F.pms & 7) << 4) | (F.ams & 3));
+    if (ch === 7) w(R | 0x0F, F.ne ? 0x80 | ((F.ne - 1) & 31) : 0);
+    if (full || this.kc !== this.kcW || this.kf !== this.kfW) { wf(R | (0x28 + ch), this.kc & 127); wf(R | (0x30 + ch), (this.kf & 63) << 2); this.kcW = this.kc; this.kfW = this.kf; }
+    const kon = this.key && this.on ? 0x78 : 0;
+    if (this.retrig) { wf(R | 0x08, ch); this.kOn = 0; this.retrig = false; }
+    if (full || kon !== this.kOn) { wf(R | 0x08, kon | ch); this.kOn = kon; }
   }
   /* The SN76489, as 0x80000 | r: a tone's period and attenuation (2 dB a step, 15 silent); the noise's register (white
      or periodic, its rate) and attenuation. The noise's 16 rows: where tone 3 has no part in the song the noise runs at
@@ -902,6 +944,11 @@ class Sequencer {
      the OPNB's port 1; ADPCM-B: the OPNB's port 0 10-1B, the OPNA's port 1 00-0B, its RAM read as 8-bit units). A
      sample that is not there (none, or past the memory's end) stops the channel. */
   pcmKey(v, out) {
+    if (v.c.pcm === 'p') {   // the X68K's PCM driver: the sample's number, its volume, the key (one without a sample stops)
+      const P = 0xE0000 | (v.c.pj << 4), n = v.dmc, ok = n >= 0 && n < ((this.pcmList || []).length), vol = Math.max(0, Math.min(15, v.vol == null ? 15 : v.vol));
+      if (!ok || !vol) { out.push(P | 3, 0); return; }
+      out.push(P, n & 255, P | 1, (n >> 8) & 255, P | 2, vol, P | 3, 1); return;
+    }
     const c = v.c, M = this.pcmMap, m = M && M[c.pcm] && v.dmc >= 0 ? M[c.pcm][v.dmc] : null;
     const vol = Math.max(0, Math.min(15, v.vol == null ? 15 : v.vol)), pan = v.panO != null ? v.panO : v.panA != null ? v.panA : ((this.song && this.song.pan) || {})[c.id] || 0, lr = (pan <= 33 ? 0x80 : 0) | (pan >= -33 ? 0x40 : 0);
     if (c.pcm === 'a') {
@@ -971,7 +1018,7 @@ class Sequencer {
     if (this.livePend) { for (const id of this.livePend) trig.push(this.voices[id]); this.livePend = null; }
     for (const id in this.voices) { const v = this.voices[id]; v.frame(); if (v.retrigDmc) { v.retrigDmc = false; if (!trig.includes(v)) trig.push(v); } if (this.live[id] === 'off' && !v.on) delete this.live[id]; }
     // DPCM: a cut stops the sample, a trigger restarts it
-    for (const id in this.voices) { const v = this.voices[id]; if (v.dmcStop) { v.dmcStop = false; if (!trig.includes(v)) { if (v.c.chip === 'YM2612') out.push(0xB0000, 0xFFFF); else if (v.c.pcm === 'a') out.push(0xA0000, 0x80 | (1 << v.c.pj)); else if (v.c.pcm) out.push(v.c.chip === 'YM2608' ? 0xA0000 : 0x90010, 0x01); else out.push(0x4015, 0x0F); } } }
+    for (const id in this.voices) { const v = this.voices[id]; if (v.dmcStop) { v.dmcStop = false; if (!trig.includes(v)) { if (v.c.chip === 'YM2612') out.push(0xB0000, 0xFFFF); else if (v.c.pcm === 'a') out.push(0xA0000, 0x80 | (1 << v.c.pj)); else if (v.c.pcm === 'p') out.push(0xE0003 | (v.c.pj << 4), 0); else if (v.c.pcm) out.push(v.c.chip === 'YM2608' ? 0xA0000 : 0x90010, 0x01); else out.push(0x4015, 0x0F); } } }
     for (const v of trig) {
       if (v.c.chip === 'YM2612') { out.push(0xB0000, v.dmc >= 0 && v.dmc < (this.npcm | 0) ? v.dmc : 0xFFFF); continue; }   // the MD's DAC: its sample streams from the library
       if (v.c.pcm) { this.pcmKey(v, out); continue; }
@@ -981,7 +1028,7 @@ class Sequencer {
       out.push(0x4015, 0x1F);
     }
     const hw = this.hw || 'fc', base = this.base || '2A03';
-    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else if (hw === 'msx') out.unshift(0x60007, 0xBF, 0x7008F, 0x00); else if (hw === 'md') out.unshift(0x90022, 0x00, 0x90027, 0x00); else if (hw === 'sms') out.unshift(0x80008, 0xFF); else if (hw === 'pc88') out.unshift(0x90027, 0x00, 0x90007, 0xBF); else if (hw === 'pc98') out.unshift(0x90029, 0x80, 0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0x90011, 0x3F, 0xA0000, 0x01, 0xA0001, 0xC2); else if (hw === 'aes') out.unshift(0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0xA0001, 0x3F, 0x90010, 0x01, 0x90011, 0xC0); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
+    if (this.init) { this.init = false; if (hw === 'gb') out.unshift(0xFF26, 0x80, 0xFF24, 0x77); else if (hw === 'pce') out.unshift(0x400F1, 0xFF, 0x400F9, 0x00); else if (hw === 'msx') out.unshift(0x60007, 0xBF, 0x7008F, 0x00); else if (hw === 'md') out.unshift(0x90022, 0x00, 0x90027, 0x00); else if (hw === 'sms') out.unshift(0x80008, 0xFF); else if (hw === 'pc88') out.unshift(0x90027, 0x00, 0x90007, 0xBF); else if (hw === 'pc98') out.unshift(0x90029, 0x80, 0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0x90011, 0x3F, 0xA0000, 0x01, 0xA0001, 0xC2); else if (hw === 'x68k') out.unshift(0xD0001, 0x00, 0xD001B, 0x02); else if (hw === 'aes') out.unshift(0x90022, 0x00, 0x90027, 0x00, 0x90007, 0xBF, 0xA0001, 0x3F, 0x90010, 0x01, 0x90011, 0xC0); else out.unshift(0x4017, 0x40, 0x4015, 0x0F); }
     const full = this.full; this.full = false; const sh = this.shadow, C = this.chips;
     const w = (a, val) => { if (!full && sh.get(a) === val) return; sh.set(a, val); out.push(a, val); };
     const wf = (a, val) => { sh.set(a, val); out.push(a, val); };
@@ -1009,7 +1056,12 @@ class Sequencer {
       let lf = 0; for (const c of CH) if (c.hw === hw && c.kind === 'fm4') { const vo = this.voices[c.id]; if (vo.on && vo.inst && vo.inst.fm && vo.inst.fm.lfo > lf) lf = vo.inst.fm.lfo; }
       if (lf) this.lfoKeep = lf; w(0x90022, this.lfoKeep ? 0x08 | (this.lfoKeep - 1) : 0x00);
     }
-    if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
+    if (hw === 'x68k') {   // the OPM's LFO: the rate the sounding patches ask (the OPN's eight, as the OPM's nearest), a triangle
+      let lf = 0; for (const c of CH) if (c.hw === hw && c.kind === 'fm4') { const vo = this.voices[c.id]; if (vo.on && vo.inst && vo.inst.fm && vo.inst.fm.lfo > lf) lf = vo.inst.fm.lfo; }
+      if (lf) this.lfoKeep = lf; const r = this.lfoKeep ? CS.opmLfrq(this.lfoKeep) : 0;
+      w(0xD0018, r); w(0xD0019, this.lfoKeep ? 0x40 : 0); w(0xD0119, this.lfoKeep ? 0xC0 : 0x80);
+    }
+    if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes' || hw === 'x68k') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
     if ((hw === 'msx' || hw === 'sms') && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
       const rh = CS.opllRhythm(C), R = 0x50000;
       if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }

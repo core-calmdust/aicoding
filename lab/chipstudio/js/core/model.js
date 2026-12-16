@@ -141,10 +141,21 @@ function newOPN(hw) {
   if (CS.HW[hw].pcm && CS.pcmKit) o.pcm = CS.pcmKit();
   return o;
 }
+// a new module for the X68K: the OPM's lead, bass, keys, strings, brass, a kick, the noise hat (channel 8's OP4); the
+// PCM driver with the built-in kit
+function newX68K() {
+  const F = CS.FM4_PRESETS || {}, I = (name, k, c, o) => ({ kind: 'fm4', name, color: CS.COLORS[c], layers: [layer(Object.assign({ fm: CS.clone(F[k] || CS.FM4_DEF), vol: M([15]) }, o || {}))] });
+  const lead = I('Saw lead', 'saw', 0, { pit: M([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, -3, -3, -3, -3, -3, -3, 3, 3, 3], 18) });
+  const bass = I('Slap bass', 'slap', 5), ep = I('Soft EP', 'ep', 4), str = I('Strings', 'strings', 6), brass = I('Brass', 'brass', 7), kickFM = I('FM kick', 'kick', 1, { pit: M([0, -40, -40, -32, -24, -16, -16, -8, -8]) });
+  const nz = { alg: 7, fb: 0, ams: 0, pms: 0, lfo: 0, ne: 28, ops: [0, 1, 2, 3].map(k => ({ ar: 31, dr: 0, sr: 0, rr: 15, sl: 0, tl: 127, ks: 0, ml: 1, dt: 0, dt2: 0, am: 0, ssg: 0 })) };
+  nz.ops[3] = { ar: 31, dr: 18, sr: 12, rr: 12, sl: 4, tl: 4, ks: 0, ml: 1, dt: 0, dt2: 0, am: 0, ssg: 0 };
+  const hat = { kind: 'fm4', name: 'Noise hat', color: CS.COLORS[3], layers: [layer({ fm: nz, vol: M([15]) })] };
+  return { v: 1, av: 2, hw: 'x68k', title: 'Untitled', author: '', copyright: '', chips: { PCM8: true }, insts: [lead, bass, ep, str, brass, kickFM, hat], samples: [], pcm: CS.pcmKit ? CS.pcmKit() : [], songs: [newSong('song1')] };
+}
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
 // a stack (CS.HW.multi): the units given (default: the Famicom and the handheld), and the instruments of each
 // hardware's new project (one of a name and family once; another of the same name gets its hardware's tag)
-const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS', pc88: 'PC88', pc98: 'PC98', aes: 'AES' };
+const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS', pc88: 'PC88', pc98: 'PC98', aes: 'AES', x68k: 'X68K' };
 function newMulti(units) {
   units = CS.normUnits(units || [{ hw: 'fc', copy: 1, chips: { '2A03': true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }]);
   const insts = [], seen = new Set();
@@ -191,6 +202,7 @@ function newProject(hw, units) {
   if (hw === 'md') return newMD();
   if (hw === 'sms') return newSMS();
   if (hw === 'pc88' || hw === 'pc98' || hw === 'aes') return newOPN(hw);
+  if (hw === 'x68k') return newX68K();
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),

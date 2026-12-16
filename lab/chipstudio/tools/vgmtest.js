@@ -71,6 +71,14 @@ const SONGS = {
     N('ZA2', [[4, 1, 2, 100, 0], [12, 1, 5, 100, 0], [20, 1, 2, 100, 0], [28, 1, 5, 120, 0]]);
     N('ZB', [[0, 1, 9, 100, 0], [16, 1, 11, 100, 0]]); p.pcm.push({ name: 'loop', kit: 'shaker', sr: 16000, loop: 0, g: 0.6 });
   } },
+  // the X68K: the OPM's lead, bass (panned) and noise hat; the PCM driver's kit on two channels, a looping sample
+  x68k: { ids: ['X1', 'X2', 'X8', 'XP1', 'XP2'], clockAt: 0x30, clock: 4000000, make(p, s, N) {
+    N('X1', [[0, 4, 72, 110, 0], [4, 4, 76, 90, 0], [8, 4, 79, 80, 0], [12, 4, 84, 120, 0], [16, 8, 83, 100, 0], [24, 8, 79, 70, 0], [32, 8, 72, 100, 0], [40, 16, 76, 100, 0]]); s.tracks.X1.pan = -100;
+    N('X2', [[0, 2, 40, 100, 1], [4, 2, 40, 100, 1], [8, 2, 43, 100, 1], [12, 2, 45, 110, 1], [16, 2, 38, 100, 1], [24, 30, 43, 100, 1]]); s.tracks.X2.pan = 100;
+    N('X8', [[0, 1, 60, 100, 6], [4, 1, 60, 80, 6], [8, 1, 60, 100, 6], [12, 1, 60, 120, 6], [16, 1, 60, 100, 6], [20, 1, 60, 110, 6], [24, 1, 60, 100, 6], [28, 1, 60, 100, 6]]);
+    N('XP1', [[0, 1, 0, 100, 0], [8, 1, 2, 100, 0], [16, 1, 0, 80, 0], [24, 1, 11, 100, 0]]); p.pcm.push({ name: 'loop', kit: 'shaker', sr: 16000, loop: 0, g: 0.6 });
+    N('XP2', [[4, 1, 5, 100, 0], [12, 1, 5, 100, 0], [20, 1, 6, 100, 0], [28, 1, 5, 120, 0]]);
+  } },
 };
 function song(hw, loop) {
   const p = CS.newProject(hw), s = p.songs[0]; s.len = 6 * 16 * 4; s.loop = loop; s.title = 'テスト曲'; p.title = hw.toUpperCase() + ' テスト'; p.author = 'BIT8YTE';
@@ -85,6 +93,11 @@ function play(hw, v, extra) {
   const r = new CS.Renderer(SR, 1024); r.setProject({ hw, chips: {} }); r.setStage(CS.HW[hw].stages[0]);
   const Lo = new Float32Array(N), Ro = new Float32Array(N), TL = new Float32Array(1024), TR = new Float32Array(1024);
   let pos = data, t = 0, blk = 0, loops = 0; const F = CLK / SR;
+  // the MSM6258 (0xB7): its latched byte read a nibble a sample (the low first), decoded, its output held
+  const ok6 = { on: false, data: 0, sh: 0, st: { v: -2, i: 0 }, o: 0, k: 0, t0: 0 }, P8 = SR / 15625;
+  const okiRun = upto => { if (!ok6.on) return; for (;;) { const ts = ok6.t0 + ok6.k * P8; if (ts >= upto) break;
+    const n = (ok6.data >> ok6.sh) & 15; ok6.sh ^= 4; const o = CS.oki.dec(ok6.st, n) / 2048 * CS.X68M.PCM_K; ok6.k++;
+    if (o !== ok6.o) { const d = o - ok6.o; chip.L.add((ts - blk) * F, d); if (chip.R) chip.R.add((ts - blk) * F, d); ok6.o = o; } } };
   let bank = new Uint8Array(0), ptr = 0; const sn = { ch: 0, lo: [0, 0, 0] };   // the YM2612's data block and its pointer; the SN76489's latch
   const snByte = (b, at) => {   // the chip's bytes back to sn76489.js's registers
     if (b & 0x80) { const c = (b >> 5) & 3; sn.ch = c; if (b & 0x10) chip.write(0x80004 + c, b & 15, at); else if (c === 3) chip.write(0x80003, b & 7, at); else sn.lo[c] = b & 15; }
@@ -100,6 +113,11 @@ function play(hw, v, extra) {
     if (c === 0xB9) { chip.writeReg(v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
     if (c === 0x52 || c === 0x53) { chip.write((c === 0x52 ? 0x90000 : 0xA0000) | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
     if (c >= 0x55 && c <= 0x59) { chip.write((c === 0x57 || c === 0x59 ? 0xA0000 : 0x90000) | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c === 0x54) { chip.write(0xD0000 | v[pos + 1], v[pos + 2], (t - blk) * F); pos += 3; continue; }
+    if (c === 0xB7) { const a = v[pos + 1] & 0x7F, d = v[pos + 2]; okiRun(t);
+      if (a === 0) { if (d & 1) ok6.on = false; else if (d & 2 && !ok6.on) { ok6.on = true; ok6.st = { v: -2, i: 0 }; ok6.sh = 0; ok6.t0 = t; ok6.k = 0; } }
+      else if (a === 1) { ok6.data = d; ok6.sh = 0; }
+      pos += 3; continue; }
     if (c === 0x50) { snByte(v[pos + 1], (t - blk) * F); pos += 2; continue; }
     if (c === 0x4F) { chip.write(0x80008, v[pos + 1], (t - blk) * F); pos += 2; continue; }
     if (c === 0x67) { const n = u32(v, pos + 3) & 0x7FFFFFFF; if (v[pos + 2] === 0) { const b = new Uint8Array(bank.length + n); b.set(bank); b.set(v.subarray(pos + 7, pos + 7 + n), bank.length); bank = b; }
@@ -115,14 +133,14 @@ function play(hw, v, extra) {
     else if (c === 0x66) { if (!loopOff) break; pos = loopOff; loops++; continue; }
     else throw new Error('command ' + c.toString(16) + ' at ' + pos);
     // a wait may cross blocks: the writes so far go into this block
-    let left = Math.min(w, N - t); while (left > 0) { const room = blk + 1024 - t, k = Math.min(left, room); t += k; left -= k; flush(false); }
+    let left = Math.min(w, N - t); while (left > 0) { const room = blk + 1024 - t, k = Math.min(left, room); okiRun(t + k); t += k; left -= k; flush(false); }
   }
   flush(true);
   if (chip.mono) Ro.set(Lo);
   return { L: Lo.subarray(0, Math.min(N, blk)), R: Ro.subarray(0, Math.min(N, blk)), loops };
 }
 function gd3(v) { const at = 0x14 + u32(v, 0x14), n = u32(v, at + 8), s = []; for (let i = 0; i < n; i += 2) s.push(v[at + 12 + i] | (v[at + 13 + i] << 8)); return String.fromCharCode(...s).split('\0'); }
-for (const hw of ['gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes']) for (const loop of [0, -1]) {
+for (const hw of ['gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes', 'x68k']) for (const loop of [0, -1]) {
   const H = SONGS[hw], p = song(hw, loop), s = p.songs[0], v = CS.vgm.render(p, s);
   ok(String.fromCharCode(...v.subarray(0, 4)) === 'Vgm ' && u32(v, 4) === v.length - 4 && u32(v, 8) === 0x161 && u32(v, H.clockAt) === H.clock, hw + ' header (loop ' + loop + '): Vgm, EOF, 1.61, the chip\'s clock');
   const frames = loop >= 0 ? s.len : s.len + 90, want = Math.round(frames * 44100 / CS.FPS);
@@ -136,7 +154,7 @@ for (const hw of ['gb', 'pce', 'msx', 'md', 'sms', 'pc88', 'pc98', 'aes']) for (
   const env = (a, b) => { const W = 441, n = Math.min(a.length, b.length); let d = 0, e = 0, zd = 0, zn = 0;
     for (let i = 0; i + W <= n; i += W) { let ea = 0, eb = 0, za = 0, zb = 0; for (let k = i; k < i + W; k++) { ea += a[k] * a[k]; eb += b[k] * b[k]; if (k > i) { if ((a[k - 1] < 0) !== (a[k] < 0)) za++; if ((b[k - 1] < 0) !== (b[k] < 0)) zb++; } }
       ea = Math.sqrt(ea / W); eb = Math.sqrt(eb / W); d += (ea - eb) ** 2; e += eb * eb; if (eb > 0.01) { zd += Math.abs(za - zb); zn += zb; } }
-    return Math.max(Math.sqrt(d / Math.max(1e-12, e)), zd / Math.max(1, zn)); };
+    return Math.max(Math.sqrt(d / Math.max(1e-5 * n / W, e)), zd / Math.max(1, zn)); };   // (a side that is all but silent: measured against a floor, -50 dB)
   const errs = [];
   for (const id of H.ids) {
     const q = song(hw, loop), qs = q.songs[0]; for (const k in qs.tracks) if (k !== id) delete qs.tracks[k];
