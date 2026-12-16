@@ -47,7 +47,10 @@ static u16 lift(u16 w) {
 }
 static const u16 *th_pal;   /* the stage's backdrop palettes (128..254) */
 #define DIM0_ (32 * 16)
-void pal_load(u16 pal0, const u16 *w, u16 npal) { pq_src = w; pq_dst = pal0 * 16; pq_n = npal * 16; if (pal0 == BG_PAL0) th_pal = w; }
+static u8 pq_lift;
+/* palettes into bank 0 at the next V-blank (and lifted into bank 1 after, for the flash: not for the front screens, lift 0) */
+void pal_load_l(u16 pal0, const u16 *w, u16 npal, u8 lift) { pq_src = w; pq_dst = pal0 * 16; pq_n = npal * 16; pq_lift = lift; if (pal0 == BG_PAL0) th_pal = w; }
+void pal_load(u16 pal0, const u16 *w, u16 npal) { pal_load_l(pal0, w, npal, 1); }
 /* ---- the dim of the screens over the ride (K.dim: game.js darkens the play behind the stage clear, CONTINUE?, GAME
    OVER with a dither of '1'): the palettes of what is behind (the actors 32-127, the backdrop 128-255) go toward '1' by
    lv/16, in place in bank 0 (on show: no bank to switch, nothing flickers); the screens' own palettes (5-15) and the
@@ -77,22 +80,35 @@ void pal_dim_work(void) {
 static void pal_upload(void) {
   if (pq_n) { volatile u16 *d = PALRAM + pq_dst; const u16 *s = pq_src; u16 n = pq_n;
     REG_PALBANK0 = 0; while (n--) *d++ = *s++;
-    fl_src = pq_src; fl_dst = pq_dst; fl_n = pq_n; pq_n = 0; pal_flash = 0; if (dim_lv) dim_left = 4096 - DIM0_; }
-  else if (fl_n) { volatile u16 *d = PALRAM + fl_dst; const u16 *s = fl_src; u16 n = fl_n > 64 ? 64 : fl_n;
+    fl_src = pq_src; fl_dst = pq_dst; fl_n = pq_lift ? pq_n : 0; pq_n = 0; pal_flash = 0; if (dim_lv) dim_left = 4096 - DIM0_; }
+  else if (fl_n) { volatile u16 *d = PALRAM + fl_dst; const u16 *s = fl_src; u16 n = fl_n > 16 ? 16 : fl_n;   /* (a palette a V-blank: bank 1 shows while it is written, so this has to end before the screen starts) */
     fl_src += n; fl_dst += n; fl_n -= n;
     REG_PALBANK1 = 0; while (n--) *d++ = lift(*s++);
     if (fl_n) pal_flash = 0; }
   if (pal_flash) REG_PALBANK1 = 0; else REG_PALBANK0 = 0;
 }
 
+/* ---- the P ROM's banks (0x200000-0x2FFFFF): bank 0 the art's tables (data/..__bank.c files), bank 1 the front screens'
+   (data/bank1/scrfront.c). The main loop takes bank 1 in only while it builds a front screen's sprite list (scr_front);
+   the V-blank puts in the bank of the list it uploads (vb_bank) for the sprites, bank 0 for the rest, and leaves the
+   bank as it found it */
+#define BANKREG (*(volatile u16 *)0x2FFFF0)
+u8 bank_cur, vb_bank; static u8 vb_last;
+void bank_set(u8 b) { bank_cur = b; BANKREG = b; }
 void rom_callback_VBlank(void) {
   u16 l0 = REG_LINE;
   vframe++;
   if (vflag) {   /* the main loop finished its frame: its sprites, palettes and fix cells go up now */
+    pal_upload();   /* (first: the copy into the lifted bank shows that bank while it writes, so it must end inside the V-blank) */
+    if (vb_bank != vb_last) {   /* (a column's tiles are kept by where they come from: the same address in the other bank is other tiles) */
+      extern const u16 *spr_ce[]; u16 i; for (i = 0; i < MAX_COLS; i++) spr_ce[i] = (const u16 *)1;
+      vb_last = vb_bank; }
+    if (vb_bank != bank_cur) BANKREG = vb_bank;
     TM(16,spr_upload());
+    if (vb_bank) BANKREG = 0;
     TM(17,layers_upload());
-    pal_upload();
     TM(18,fix_upload());
+    if (bank_cur) BANKREG = bank_cur;
     vflag = 0;
     { u16 l1 = REG_LINE; vb_lines = l1 >= l0 ? l1 - l0 : l1 + 264 - l0; if (vb_lines > vb_max) vb_max = vb_lines; }
   } else lag++;
