@@ -32,6 +32,7 @@ typedef struct {
   s8 arp; s16 pitch, pacc;
   const u8 *base; u16 pos, wait, delay; u8 sinst, svol, sgate, svd, svs, live, svo, vo;
   u8 kon, keyed, hw_patch, hw_tl; u16 hw_freq;
+  u8 sslide, slide; s16 sl;   /* portamento: the stream's speed ($89), this note's, and how far (1/16 semitones) the pitch still is from the note */
 } Voice;
 #define N_MUS 10
 static Voice mus[N_MUS], sfx[3];
@@ -104,10 +105,14 @@ static u8 drum_go, drum_n, drum_ch, nz_go, nz_s, nz_lv, nz_ch, nz_live;
 static void voff(Voice *v) { v->on = 0; v->out = 0; }
 static void release(Voice *v) { if (v->in && v->in->rel != 255) { v->rel = 1; v->iv = v->in->rel; } else voff(v); }
 static void trigger(Voice *v, u8 note) {
+  u8 was = v->on && v->out;
   v->in = &SND_INST[v->sinst]; v->vo = v->svo; v->gate = v->sgate; v->vol = v->svol; v->vibd = v->svd; v->vibs = v->svs;
   v->rel = 0; v->iv = v->ia = v->ip = 0; v->pacc = 0; v->on = 1;
   if (v->kind == K_D) { if (note < N_DRUMS) { drum_n = note; drum_go = 1; } return; }
   if (v->kind == K_N && v == &mus[3]) { u8 s = SND_NZS[v->sinst]; if (s != 255) { nz_s = s; nz_lv = SND_ALV[v->vol & 15]; nz_go = 1; } }
+  /* portamento (the worklet's slide): from where the sounding note's pitch is, toward the new one at slide/16 semitone a frame */
+  if (v->sslide && was) { s16 d = v->sl + ((s16)v->pitch - (s16)note) * 16; v->sl = d > 1536 ? 1536 : d < -1536 ? -1536 : d; v->slide = v->sslide; }
+  else { v->sl = 0; v->slide = 0; }
   v->pitch = note; v->kon = 1;
 }
 /* frame and stream (below) run for every voice every tick: by hand, with IX on the voice (SDCC's code for them took
@@ -288,7 +293,7 @@ fr_ret:
   __endasm;
 }
 static s16 p16(Voice *v) {
-  s16 p = (v->pitch + v->arp) * 16 + v->pacc;
+  s16 p = (v->pitch + v->arp) * 16 + v->pacc + v->sl;
   if (v->vibd) p += SND_VIB[v->vibd > 3 ? 2 : v->vibd - 1][v->vibp];
   return p;
 }
@@ -409,10 +414,17 @@ st_c6:
     jp st_r0
 st_c8:
     sub a, #2
-    jp nz, st_jmp
+    jp nz, st_c9
     ld a, (hl)
     inc hl
     ld 33 (ix), a
+    jp st_lp
+st_c9:
+    dec a
+    jp nz, st_jmp
+    ld a, (hl)
+    inc hl
+    ld 41 (ix), a
     jp st_lp
 st_jmp:
     ld e, (hl)
@@ -434,7 +446,8 @@ st_save:
 typedef char VOICE_OFS[(__builtin_offsetof(Voice, out) == 13 && __builtin_offsetof(Voice, pacc) == 17 && __builtin_offsetof(Voice, base) == 19
   && __builtin_offsetof(Voice, pos) == 21 && __builtin_offsetof(Voice, wait) == 23 && __builtin_offsetof(Voice, delay) == 25
   && __builtin_offsetof(Voice, sinst) == 27 && __builtin_offsetof(Voice, live) == 32 && __builtin_offsetof(Voice, svo) == 33
-  && __builtin_offsetof(Voice, svd) == 30 && __builtin_offsetof(Voice, sgate) == 29 && __builtin_offsetof(Voice, vibp) == 12) ? 1 : -1];
+  && __builtin_offsetof(Voice, svd) == 30 && __builtin_offsetof(Voice, sgate) == 29 && __builtin_offsetof(Voice, vibp) == 12
+  && __builtin_offsetof(Voice, sslide) == 41) ? 1 : -1];
 static void au_set(u8 cmd, u8 val) {
   Auto *a; u8 ch = cmd >> 4;
   if (ch == 7) { lfo_reg = val; return; }
@@ -481,6 +494,8 @@ static void step_music(void) {
   au_tick();
   for (c = 0; c < N_MUS; c++) stream(&mus[c]);
   for (c = 0; c < N_MUS; c++) frame(&mus[c]);
+  for (c = 0; c < N_MUS; c++) { Voice *v = &mus[c]; s16 d = v->slide;   /* the portamentos' step */
+    if (!v->sl) continue; if (v->sl > 0) v->sl = v->sl > d ? v->sl - d : 0; else v->sl = v->sl < -d ? v->sl + d : 0; }
   tick++;
 }
 static u8 step_sfx(void) {

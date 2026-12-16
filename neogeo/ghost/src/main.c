@@ -12,6 +12,13 @@ int main(void) {
 #ifndef NOSND
   snd_init();
 #endif
+#ifdef SFXTEST
+  { u8 i, k; for (i = 0; i < N_SFX; i++) { snd_sfx(i); for (k = 0; k < 40; k++) wait_vblank(); } for (;;) wait_vblank(); }
+#endif
+#ifdef SONGTEST
+  snd_play(SONGTEST - 1);   /* (1 = the first song: SONG_TITLE is 0) */
+  for (;;) wait_vblank();
+#endif
   new_game(GM_NORMAL);
 #ifdef PROF
   { extern void prof_init(void); prof_init(); }

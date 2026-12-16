@@ -8,11 +8,12 @@ NGDK=$(sh ../mochi/tools/ngdk.sh)
 CC=m68k-linux-gnu-gcc
 B=build; mkdir -p $B
 CFLAGS="-m68000 -mstrict-align -fno-store-merging -fdisable-rtl-combine -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -nostdlib -Wall -Wno-unused-function -Wno-misleading-indentation -fno-pic -fno-asynchronous-unwind-tables -Isrc -Idata -I$B -I$NGDK/include"
-for v in GOALTEST NOANIM NOLAY PROF PERF NOSND STAGETEST BOSSTEST AUTOJUMP NODIE DEBUG HUDOFF CALIB MANORDOOR; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
+for v in SONGTEST SFXTEST GOALTEST NOANIM NOLAY PROF PERF NOSND STAGETEST BOSSTEST AUTOJUMP NODIE DEBUG HUDOFF CALIB MANORDOOR; do eval "x=\${$v}"; [ -n "$x" ] && CFLAGS="$CFLAGS -D$v=$x"; done
 if [ -f tools/ngmusic.js ] && [ -z "$NOSND" ]; then
   node tools/ngmusic.js
   sdasz80 -o $B/crt0.rel z80/crt0.s
-  sdcc -mz80 -c --opt-code-speed --max-allocs-per-node ${ZALLOC:-3000} -I$B z80/snd.c -o $B/zsnd.rel
+  ZF=; [ -n "$SOLO" ] && ZF="-DSOLO=$SOLO"
+  sdcc -mz80 -c --opt-code-speed --max-allocs-per-node ${ZALLOC:-3000} $ZF -I$B z80/snd.c -o $B/zsnd.rel
   sdcc -mz80 -c -I$B $B/zdata.c -o $B/zdata.rel
   sdcc -mz80 --no-std-crt0 --code-loc 0x0200 --data-loc 0xF910 $B/crt0.rel $B/zsnd.rel $B/zdata.rel -o $B/drv.ihx
   python3 - "$B" <<'PY'
