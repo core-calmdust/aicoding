@@ -36,6 +36,11 @@
     dLawn: ['ふつうのルール', 'The plain rules', '标准规则', '標準規則', '기본 규칙', 'Las reglas de siempre', 'Les règles de base', 'As regras normais', 'Die normalen Regeln', 'Обычные правила', 'Normal kurallar', 'Aturan biasa', 'सामान्य नियम', 'القواعد العادية'],
     dFair: ['ときどき金のモグラ。早い者勝ちで、叩くとその波にもう1回叩ける', 'Now and then a gold mole: first to whack it gets one more whack that wave', '不时出现金鼹鼠：先敲到的人这一波还能再敲一次', '不時出現金鼴鼠：先敲到的人這一波還能再敲一次', '가끔 황금 두더지: 먼저 친 쪽은 그 웨이브에 한 번 더', 'A veces un topo de oro: quien lo golpea primero tiene otro golpe en la oleada', 'Parfois une taupe dorée : la première à la taper a un coup de plus dans la vague', 'Às vezes uma toupeira dourada: quem martelar primeiro ganha mais um golpe na onda', 'Ab und zu ein Goldmaulwurf: Wer ihn zuerst trifft, hat in der Welle noch einen Schlag', 'Иногда золотой крот: кто ударит первым, бьёт в волне ещё раз', 'Arada altın köstebek: ilk vuran o dalgada bir kez daha vurur', 'Kadang tikus emas: yang pertama memukulnya dapat satu pukulan lagi di gelombang itu', 'कभी-कभी सुनहरा छछूंदर: पहले ठोकने वाले को उस लहर में एक वार और', 'أحيانًا خُلد ذهبي: من يضربه أولًا يحصل على ضربة أخرى في الموجة'],
     dFarm: ['カカシのマスには石が置けず、並びもそこで止まる', 'Scarecrows hold squares: no disc goes there, and a line stops at them', '稻草人占着格子：那里不能落子，连线也在那里中断', '稻草人佔著格子：那裡不能落子，連線也在那裡中斷', '허수아비 칸에는 돌을 못 두고, 줄도 거기서 끊긴다', 'Los espantapájaros ocupan casillas: ahí no va ficha y las líneas se cortan', 'Des épouvantails gardent des cases : on n’y pose rien et les lignes s’y arrêtent', 'Espantalhos ocupam casas: ali não entra peça e as linhas param neles', 'Vogelscheuchen besetzen Felder: Dort kommt kein Stein hin, Reihen enden dort', 'Пугала занимают клетки: туда не ставят фишку, линии на них обрываются', 'Korkuluklar kare tutar: oraya taş konmaz, sıra orada kesilir', 'Orang-orangan sawah menempati petak: tak bisa diisi, garis berhenti di sana', 'बिजूके खाने घेरते हैं: वहाँ गोटी नहीं लगती और लाइन वहीं रुकती है', 'الفزّاعات تحتل خانات: لا يوضع فيها حجر ويتوقف الخط عندها'],
+    dSnow: ['雪だるまのマスは置けず並びも止まる。途中でとけて空きマスに', 'Snowmen hold squares and stop lines, until they melt and free them', '雪人占着格子、挡住连线，融化后变成空格', '雪人佔著格子、擋住連線，融化後變成空格', '눈사람 칸은 못 두고 줄도 막히지만, 녹으면 빈칸이 된다', 'Los muñecos de nieve ocupan casillas y cortan líneas, hasta que se derriten', 'Les bonshommes de neige bloquent cases et lignes, puis fondent et les libèrent', 'Bonecos de neve ocupam casas e cortam linhas, até derreterem', 'Schneemänner besetzen Felder und stoppen Reihen, bis sie schmelzen', 'Снеговики занимают клетки и рвут линии, пока не растают', 'Kardan adamlar kare tutar ve sırayı keser, eriyince kare boşalır', 'Manusia salju menempati petak dan memutus garis, sampai meleleh', 'हिममानव खाने घेरते हैं और लाइन रोकते हैं, पिघलने पर खाना खाली', 'رجال الثلج يحتلون خانات ويقطعون الخطوط حتى يذوبوا'],
+    dBeach: ['3波ごとに大波：モグラが増えて、その波は2回叩ける', 'Every third wave is a big one: more moles, and two whacks each', '每三波来一次大浪：鼹鼠更多，这一波能敲两次', '每三波來一次大浪：鼴鼠更多，這一波能敲兩次', '3번째 웨이브마다 큰 파도: 두더지가 늘고 두 번 칠 수 있다', 'Cada tercera oleada es grande: más topos y dos golpes cada uno', 'Une vague sur trois est une grosse : plus de taupes et deux coups chacun', 'A cada três ondas, uma onda grande: mais toupeiras e dois golpes', 'Jede dritte Welle ist groß: mehr Maulwürfe, zwei Schläge für jeden', 'Каждая третья волна большая: кротов больше, по два удара', 'Her üç dalgada bir büyük dalga: daha çok köstebek, ikişer vuruş', 'Tiap gelombang ketiga besar: tikus lebih banyak, dua pukulan', 'हर तीसरी लहर बड़ी: ज़्यादा छछूंदर, उस लहर में दो वार', 'كل ثالث موجة كبيرة: خُلد أكثر وضربتان لكل لاعب'],
+    dIsle: ['宝箱のマスは、最後に持っていると石4個ぶんになる', 'A chest square you hold at the end counts as 4 discs', '终局时占着宝箱格，算作4颗棋子', '終局時佔著寶箱格，算作4顆棋子', '마지막에 보물상자 칸을 가지면 돌 4개로 센다', 'Una casilla de cofre tuya al final vale 4 fichas', 'Une case coffre tenue à la fin compte pour 4 pions', 'Uma casa de baú sua no fim vale 4 peças', 'Ein Schatzfeld zählt am Ende als 4 Steine', 'Клетка с сундуком в конце стоит 4 фишки', 'Sonda elindeki sandık karesi 4 taş sayılır', 'Petak peti milikmu di akhir bernilai 4 keping', 'अंत में आपका संदूक वाला खाना 4 गोटियों के बराबर', 'خانة الصندوق التي تملكها في النهاية تُحسب 4 أحجار'],
+    melt: ['雪だるまがとけた！', 'The snowmen melted!', '雪人融化了！', '雪人融化了！', '눈사람이 녹았다!', '¡Los muñecos se derritieron!', 'Les bonshommes ont fondu !', 'Os bonecos derreteram!', 'Die Schneemänner sind geschmolzen!', 'Снеговики растаяли!', 'Kardan adamlar eridi!', 'Manusia salju meleleh!', 'हिममानव पिघल गए!', 'ذاب رجال الثلج!'],
+    bigWave: ['大波！この波は2回叩ける', 'Big wave! Two whacks this wave', '大浪！这一波能敲两次', '大浪！這一波能敲兩次', '큰 파도! 이번엔 두 번 칠 수 있다', '¡Gran oleada! Dos golpes', 'Grosse vague ! Deux coups', 'Onda grande! Dois golpes', 'Große Welle! Zwei Schläge', 'Большая волна! Два удара', 'Büyük dalga! İki vuruş', 'Gelombang besar! Dua pukulan', 'बड़ी लहर! इस बार दो वार', 'موجة كبيرة! ضربتان'],
     oSpeed: ['速さ', 'Speed', '速度', '速度', '속도', 'Velocidad', 'Vitesse', 'Velocidade', 'Tempo', 'Скорость', 'Hız', 'Kecepatan', 'रफ़्तार', 'السرعة'],
     sSlow: ['ゆっくり', 'Slow', '慢', '慢', '느리게', 'Lenta', 'Lente', 'Lenta', 'Langsam', 'Медленно', 'Yavaş', 'Lambat', 'धीमी', 'بطيئة'],
     sNorm: ['ふつう', 'Normal', '普通', '普通', '보통', 'Normal', 'Normale', 'Normal', 'Normal', 'Обычно', 'Normal', 'Normal', 'सामान्य', 'عادية'],
@@ -110,6 +115,9 @@
       put: () => at((a, t) => { tone(a, t, 260, 110, .09, .2); noise(a, t, .035, .45, 2600, 1.3); }),
       flip: i => at((a, t) => { const k = Math.pow(1.06, Math.min(i, 14)); noise(a, t, .025, .26, 4200 * k, 2); tone(a, t, 900 * k, 600 * k, .05, .045, 'triangle'); }),
       dizzy: () => at((a, t) => { for (let i = 0; i < 4; i++) tone(a, t + i * .09, i % 2 ? 1320 : 1760, 0, .08, .05, 'triangle'); }),
+      melt: () => at((a, t) => { [1568, 1319, 1175, 988, 784].forEach((f, i) => tone(a, t + i * .07, f, f * .97, .2, .035, 'sine')); noise(a, t, .5, .05, 1200, .6); }),
+      surge: () => at((a, t) => { noise(a, t, 1.1, .16, 500, .7); noise(a, t + .25, .9, .12, 1600, .5); }),
+      coin: () => at((a, t) => { tone(a, t, 1976, 0, .12, .04, 'triangle'); tone(a, t + .06, 2637, 0, .2, .04, 'triangle'); }),
       gold: () => at((a, t) => { [1319, 1568, 2093, 2637].forEach((f, i) => tone(a, t + i * .06, f, 0, .22, .06, 'triangle')); }),
       lock: () => at((a, t) => { tone(a, t, 620, 0, .06, .06, 'square'); tone(a, t + .07, 460, 0, .09, .05, 'square'); }),
       beep: hi => at((a, t) => { tone(a, t, hi ? 1320 : 660, 0, hi ? .32 : .15, .09, 'square'); }),
@@ -156,12 +164,22 @@
     const RS = !rated && ctx.resume && Array.isArray(ctx.resume.board) && ctx.resume.board.length === 64 ? ctx.resume : null;
     const LOOKS = MD.LOOKS || ['lawn'], fixed = rated || !!TOUR;
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-    let look = fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
-    let speed = fixed ? 'normal' : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
-    let size = fixed ? 8 : pref('atlas-molereversi-size', '8') === '6' ? 6 : 8;
-    const ruleOf = () => Object.assign({}, E.SPEEDS[speed] || {}, look === 'fair' ? { GOLD: .3 } : {});
-    const crowsOf = () => look === 'farm' ? (size === 6 ? 1 : 2) : 0;
-    const blockOf = G => { const on = MD.lay(G.size).on, a = []; for (let s = 0; s < 64; s++) if (G.board[s] === 3 && on(s)) a.push(s); return a; };
+    // (2026-12-16 ユーザー「種目で盤一覧＋大きさ、相手、速さ、をゲームカードに入れましょう」) the card's 種目 is the board (ctx.size 1…6 =
+    // LOOKS), its 大きさ and 速さ come as ctx.copts; a game opened from the card goes straight to the 3-2-1 (no picker)
+    const CO = ctx.copts || null, cardLook = !fixed && !RS && CO && +ctx.size >= 1 && +ctx.size <= LOOKS.length ? LOOKS[+ctx.size - 1] : null;
+    let look = fixed ? 'lawn' : RS ? (LOOKS.includes(RS.look) ? RS.look : 'lawn') : cardLook || (T3.BOARDS && T3.BOARDS.molereversi ? T3.BOARDS.molereversi.get() : 'lawn');
+    if (cardLook) try { if (T3.setBoard && T3.BOARDS.molereversi.get() !== look) T3.setBoard('molereversi', look); } catch (e) {}
+    let speed = fixed ? 'normal' : CO && CO.speed ? CO.speed : pref('atlas-molereversi-speed', 'normal'); if (!E.SPEEDS[speed]) speed = 'normal';
+    let size = fixed ? 8 : (CO && CO.bsz ? CO.bsz : pref('atlas-molereversi-size', '8')) === '6' ? 6 : 8;
+    // (2026-12-16 ユーザー「全部で6種になるようにしましょう」) 雪の庭 snowmen that melt (engine snow / MELT), 夏の海辺 a big wave every
+    // third wave (engine BIG), 宝島 chest squares worth 3 discs (engine chests / CHEST)
+    const ruleOf = () => Object.assign({}, E.SPEEDS[speed] || {}, look === 'fair' ? { GOLD: .3 } : look === 'beach' ? { BIG: 3 } : {});
+    const pairs = () => size === 6 ? 1 : 2;
+    const twist = () => ({ crows: look === 'farm' ? pairs() : 0, snow: look === 'snow' ? pairs() : 0, chests: look === 'isle' ? pairs() : 0 });
+    const snowOf = G => G.melt ? [].concat(...G.melt.map(x => x.sqs)).filter(s => G.board[s] === 3) : [];
+    const blockOf = G => { const on = MD.lay(G.size).on, sn = new Set(snowOf(G)), a = []; for (let s = 0; s < 64; s++) if (G.board[s] === 3 && on(s) && !sn.has(s)) a.push(s); return a; };
+    const modelOpt = G => ({ look, n: G.size, block: blockOf(G), snow: snowOf(G), chests: G.chest || [] });
+    const DESC = { lawn: 'dLawn', fair: 'dFair', farm: 'dFarm', snow: 'dSnow', beach: 'dBeach', isle: 'dIsle' };
     const port = () => innerHeight > innerWidth * 1.1;   // (baseFit reads SZ: the 6×6 board is framed closer)
     const baseFit = () => port() ? { w: SZ + 1.5, d: SZ + 1.9, y: FY, pitch: 1.3 } : { w: SZ + 2.6, d: SZ + 2.4, y: FY, pitch: 1.12 };
     const onResize = () => { if (T3.fit) T3.fit(baseFit()); };
@@ -171,19 +189,19 @@
 
     // the game (a saved one goes on from its board and hits)
     const STILL = { SPAWN: 1e9, LIFE: 1e9 };   // (the course: moles stay up until whacked)
-    let G = RS ? E.restore(RS) : E.create({ rule: TOUR ? STILL : ruleOf(), size, crows: crowsOf() });
+    let G = RS ? E.restore(RS) : E.create(Object.assign({ rule: TOUR ? STILL : ruleOf(), size }, TOUR ? {} : twist()));
     if (RS) size = G.size;
     if (TOUR) G.nextSpawn = 1e12;
     let AI = TOUR ? null : E.ai(level, AIC, (Math.random() * 1e9) | 0);
     // the board: the model's own parts are swapped in place when the board, its size or its scarecrows change (the discs, the
     // moles and the hammers stay on the group)
-    const board = MD(true, { look, n: G.size, block: blockOf(G) }); T3.show('molereversi', board);
+    const board = MD(true, modelOpt(G)); T3.show('molereversi', board);
     let modelKids = new Set(board.children), U = board.userData;
     const FY = U.FY;
     let SZ = U.S, cell = U.cell, CW = SZ / U.n;
     if (T3.fit) T3.fit(baseFit());
     function swapModel() {
-      const nb = MD(true, { look, n: G.size, block: blockOf(G) });
+      const nb = MD(true, modelOpt(G));
       modelKids.forEach(c => board.remove(c)); modelKids = new Set(nb.children); [...nb.children].forEach(c => board.add(c));
       board.userData = U = nb.userData; SZ = U.S; cell = U.cell; CW = SZ / U.n;
       if (T3.fit) T3.fit(baseFit()); kick(400);
@@ -255,7 +273,7 @@
     let hudKey = '', barEl = null;
     function hud() {
       if (stopped || !ctx.hud) return;
-      const b = E.count(G.board, 1), w = E.count(G.board, 2);
+      const b = E.score(G, 1), w = E.score(G, 2);   // (宝島: the chests count)
       let cls = '', msg = '', bar = -1;
       if (phase !== 'play') msg = '';
       else if (G.t < G.stun[HUM]) { cls = 'st'; msg = tr('stun', lang); bar = (G.stun[HUM] - G.t) / G.R.STUN; }
@@ -388,9 +406,11 @@
     /* ---------- the hits (both sides call this; the engine has already decided) ---------- */
     // a side that let its moles go: one of them puts the disc itself (engine AUTO)
     let autoN = 0;
+    // 宝島: a chest square taken (put or turned): its worth pops up over it
+    function chestFx(sqs, ms) { if (!G.chest) return; for (const s of sqs) if (G.chest.includes(s)) later(() => { fxAt(s, '+' + (1 + G.R.CHEST), '#ffd34a'); SND.coin(); }, ms); }
     function autoFx(x) {
       const sq = x.sq, c = x.c, fl = x.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
-      dropDisc(sq, c, 160); fl.forEach((s, i) => flipDisc(s, c, 340 + i * 60, i));
+      dropDisc(sq, c, 160); fl.forEach((s, i) => flipDisc(s, c, 340 + i * 60, i)); chestFx([sq].concat(x.flips), 460);
       if (x.ducks && x.ducks.length) later(() => SND.duck(), 180);
       if (c === HUM) { if (autoN++ < 3) toast(tr('auto', lang), 2200); later(() => fxAt(sq, '💨'), 120); }
       hudKey = '';
@@ -401,7 +421,7 @@
       if (r.r === 'put') {
         const fl = r.flips.slice().sort((a, b) => Math.hypot((a & 7) - (sq & 7), (a >> 3) - (sq >> 3)) - Math.hypot((b & 7) - (sq & 7), (b >> 3) - (sq >> 3)));
         swing(sq, c === AIC, () => { SND.piko(c === AIC); });
-        dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i));
+        dropDisc(sq, c, 120); fl.forEach((s, i) => flipDisc(s, c, 300 + i * 60, i)); chestFx([sq].concat(r.flips), 420);
         if (r.ducks && r.ducks.length) later(() => SND.duck(), 140);
         if (!G.R.WAVE && c === HUM && E.lead(G, HUM) >= G.R.LEAD && E.legal(G.board, AIC).length) later(() => SND.lock(), 260);
         if (r.gold) { later(() => SND.gold(), 150); toast(tr(c === HUM ? 'gold' : 'goldAi', lang), 2000); fxAt(sq, '✨', '#ffd34a'); }   // (遊園地: one more whack this wave)
@@ -444,7 +464,11 @@
         const ev = E.step(G, dt);
         if (ev.some(x => x.e === 'up')) SND.pop();   // (a wave: one pop for the lot)
         if (ctx.onTurn && !TOUR && ev.some(x => x.e === 'wave')) ctx.onTurn(-1, { ply: G.wave, human: false });   // (each wave is a 'turn' for the boss's talk — atlas/npc/npc.js; PACE.molereversi)
-        for (const x of ev) if (x.e === 'auto') autoFx(x);
+        for (const x of ev) {
+          if (x.e === 'auto') autoFx(x);
+          else if (x.e === 'melt') { if (U.melt) U.melt(x.sqs); SND.melt(); toast(tr('melt', lang), 2200); hudKey = ''; }   // (雪の庭: a pair of snowmen melts — the squares open)
+          else if (x.e === 'wave' && x.big) { if (U.surge) U.surge(); SND.surge(); toast(tr('bigWave', lang), 2200); }   // (夏の海辺)
+        }
         const sq = AI ? AI.tick(G) : -1; if (sq >= 0) applyHit(AIC, sq);
         // a side with nothing to play
         const hm = E.legal(G.board, HUM).length, am = E.legal(G.board, AIC).length;
@@ -465,7 +489,7 @@
       phase = 'count'; hud();
       [3, 2, 1].forEach((n, i) => later(() => { big(String(n)); SND.beep(false); }, i * 650));
       later(() => { big(tr('go', lang), 'g', 900); SND.beep(true); SND.bgmStart(); phase = 'play'; last = 0; hudKey = ''; hud(); if (ctx.onTurn) ctx.onTurn(-1); }, 3 * 650);
-      if (look !== 'lawn') later(() => toast(tr(look === 'fair' ? 'dFair' : 'dFarm', lang), 3200), 3 * 650 + 700);   // (the board's twist, once more as it starts)
+      if (look !== 'lawn') later(() => toast(tr(DESC[look], lang), 3200), 3 * 650 + 700);   // (the board's twist, once more as it starts)
     }
     // the pictures (viewBox 200 × 110 on a strip of lawn): a mole in its hole, the squeaky hammer, discs on squares
     const helmIn = k => `<circle cx="30" cy="38" r="17" fill="#9a6a44"/><circle cx="23" cy="38" r="2.6" fill="#1a1414"/><circle cx="37" cy="38" r="2.6" fill="#1a1414"/><ellipse cx="30" cy="45" rx="4" ry="3" fill="#f28aa0"/><path d="M12 30a18 18 0 0 1 36 0z" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width="1"/>${k === 3 ? '<path d="M30 12a18 18 0 0 1 18 18H30z" fill="#f4f1e8" stroke="#555" stroke-width="1"/>' : ''}<rect x="10" y="29" width="40" height="3.4" rx="1.7" fill="${k === 2 ? '#f4f1e8' : '#1c1d22'}" stroke="#555" stroke-width=".8"/>`;
@@ -504,17 +528,17 @@
     if (!TOUR) { SND.bgmLoad(); addEventListener('blur', bgmH); addEventListener('focus', bgmH); document.addEventListener('visibilitychange', bgmH); }
     /* ---------- the board and the オプション, picked before the 3-2-1 (not in レート戦, not when going on from a save) ---------- */
     function newGame() {
-      G = E.create({ rule: ruleOf(), size, crows: crowsOf() }); AI = E.ai(level, AIC, (Math.random() * 1e9) | 0);
+      G = E.create(Object.assign({ rule: ruleOf(), size }, twist())); AI = E.ai(level, AIC, (Math.random() * 1e9) | 0);
       vis.forEach(v => freeMole(v.g)); vis.clear(); lidWant.fill(0); swapModel(); rebuild(); hudKey = ''; hud();
     }
     let pk = null;
     function pick() {
       if (stopped) return;
-      if (fixed || !window.AtlasBoardPick) { countdown(); return; }
+      if (fixed || cardLook || !window.AtlasBoardPick) { countdown(); return; }
       const L = k => tr(k, lang);
       pk = window.AtlasBoardPick({ lang, list: LOOKS, cur: look, color: '#2f8a3c', sub: L('bpSub'),
         name: k => T3.boardName ? T3.boardName(k, lang, 'molereversi') : k, thumb: k => T3.boardThumb ? T3.boardThumb('molereversi', k) : '',
-        pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=1', location.href).href, desc: k => L(k === 'fair' ? 'dFair' : k === 'farm' ? 'dFarm' : 'dLawn'),
+        pick: k => new URL('img/pick/molereversi-' + k + '.webp?v=2', location.href).href, desc: k => L(DESC[k] || 'dLawn'),
         opts: [{ id: 'speed', name: L('oSpeed'), choices: [['slow', 'sSlow', 'dSlow'], ['normal', 'sNorm', 'dNorm'], ['fast', 'sFast', 'dFast']].map(([v, n, d]) => ({ v, name: L(n), d: L(d) })), val: speed },
           { id: 'size', name: L('oSize'), choices: [{ v: '8', name: '8×8', d: L('d8') }, { v: '6', name: '6×6', d: L('d6') }], val: String(size) }],
         onOpt: (id, v) => { if (id === 'speed' && E.SPEEDS[v]) { speed = v; keep('atlas-molereversi-speed', v); newGame(); } else if (id === 'size') { size = v === '6' ? 6 : 8; keep('atlas-molereversi-size', String(size)); newGame(); } },
@@ -591,10 +615,18 @@
     return api;
   }
 
+  const CARD_LOOKS = ['lawn', 'fair', 'farm', 'snow', 'beach', 'isle'], CARD_DESC = { lawn: 'dLawn', fair: 'dFair', farm: 'dFarm', snow: 'dSnow', beach: 'dBeach', isle: 'dIsle' };
   window.Atlas3D = window.Atlas3D || {};
   window.Atlas3D.molereversi = {
     saveInfo: (d, lang) => { const x = d.snap && d.snap.board; if (!x) return ''; const b = x.filter(v => v === 1).length, w = x.filter(v => v === 2).length; return 'AI Lv.' + (d.level || 1) + ' · ' + b + ' − ' + w; },
     levels: 20, sides: false, modes: ['ai'], table: true, aiOnly: true, tableModes: ['ai'], levelInfo, start, SND,
+    // the card (atlas/app.js): 種目 = the board (a sheet of pictures), 大きさ beside it, 速さ after 相手
+    kindFirst: true, sizes: CARD_LOOKS.map((k, i) => i + 1), size0: 1, sizeName: (z, l) => { const k = CARD_LOOKS[z - 1] || 'lawn', T3 = window.Table3D; return T3 && T3.boardName ? T3.boardName(k, l, 'molereversi') : k; },
+    kindBoard: z => CARD_LOOKS[z - 1] || null,
+    kindArt: (sid, v) => sid === 'bvSize' ? `<img src="img/pick/molereversi-${CARD_LOOKS[+v - 1] || 'lawn'}.webp?v=2" alt="" class="kimg">` : '',
+    optInfo: (sid, v, l) => sid === 'bvSize' ? { sub: tr(CARD_DESC[CARD_LOOKS[+v - 1]] || 'dLawn', l) } : sid === 'bvCo_speed' ? { sub: tr({ slow: 'dSlow', normal: 'dNorm', fast: 'dFast' }[v] || 'dNorm', l) } : sid === 'bvCo_bsz' ? { sub: tr(v === '6' ? 'd6' : 'd8', l) } : null,
+    cardOpts: [{ id: 'bsz', kind: true, label: l => tr('oSize', l), items: () => [['8', '8×8'], ['6', '6×6']], def: '8' },
+      { id: 'speed', label: l => tr('oSpeed', l), items: l => [['slow', tr('sSlow', l)], ['normal', tr('sNorm', l)], ['fast', tr('sFast', l)]], def: 'normal' }],
     _cur: () => current,
   };
 })();
