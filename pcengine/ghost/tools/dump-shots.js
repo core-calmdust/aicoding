@@ -63,6 +63,30 @@ for (let i = 0; i < 32; i++) SPECS.push([`ckhh${i}`, 32, 32, 16, 16 - 31, ck('hh
 SPECS.push(['cktwinkle', 4, 4, 1, 32, ck('twinkle', {}), 0]);
 SPECS.push(['ckarrow', 18, 15, 0, 0, { k: 'ckarrow', part: 'arrow' }, 8]);
 SPECS.push(['cklight', 72, 10, 0, 0, { k: 'ckarrow', part: 'words' }, 8]);
+// THUNDERHEAD's (stage 12's boss), by drawThunder with the rest left out (page.js GhostOff) or drawn as it draws them:
+// the heart and its rays (8 turns of their quarter-turn, 11 frames: f = 11 p / 8 + 11 m picks the disc's blink; lit,
+// lit, flashed white) in a block of his own streamed in (32 × 32, the heart at its middle); the column a strike's bolt
+// will fill (its four strengths with the crackle, 16 rows of it; translucent: dithered over black), the cart's dashed
+// outline, the count, the mark and its ring of dots (5 sizes, 3 turns of its twelfth, lit or not), the dots down from
+// the cloud, the hint; the lightning flickering in the cloud (f % 7); a rain drop; the bolt by 8-row steps (dx −24 … 24
+// by 4, hot or not: its glow dithered), its forks, the burst where it hits and its sparks
+const st = (part, o) => Object.assign({ k: 'storm', part }, o || {});
+for (const [c, fl, k] of [['m', 0, 0], ['l', 0, 1], ['w', 1, 0]]) for (let p = 0; p < 8; p++) {
+  let f = 7 * Math.PI / 2 * p / 8; while (((f >> 2) & 1) !== k) f += 7 * Math.PI / 2;   // (a quarter-turn of the rays: the same picture)
+  SPECS.push([`sthrt${c}${p}`, 32, 32, 16, -14, st('heart', { fl }), f]); }
+for (const [L, u, f] of [[0, 0.3, 0], [1, 0.6, 0], [2, 0.8, 0], [3, 0.9, 2]]) SPECS.push([`stcolh${L}`, 32, 16, 16, 0, st('col', { u }), f]);
+SPECS.push(['stcart', 32, 16, 16, 16, st('outl', { u: 0.3 }), 0]);
+for (let n = 1; n <= 4; n++) for (const [c, u] of [['p', 0.8], ['l', 0.5]]) SPECS.push([`stn${n}${c}`, 16, 16, 8, 38, st('num', { u, t: n * 40 - 5 }), 0]);
+SPECS.push(['sthint', 128, 16, 64, 52, st('hint', { u: 0.3 }), 0]);
+for (let rr = 8; rr <= 12; rr++) for (let p = 0; p < 3; p++) for (const on of [0, 1]) SPECS.push([`string${rr}${p}${on}`, 32, 16, 16, 8, st('ring', { rr, ph: p * Math.PI / 18, on }), 0]);
+for (const on of [0, 1]) SPECS.push([`stmark${on}`, 3, 17, 0, 0, st('mark', { on }), 0]);
+for (const on of [0, 1]) SPECS.push([`stdot${on}`, 1, 2, 0, 0, st('dot', { on }), 0]);
+for (let j = 0; j < 7; j++) SPECS.push([`stflk${j}`, 24, 32, 0, 16, st('flick'), j]);
+SPECS.push(['stdrop', 1, 4, 0, 0, st('drop'), 0]);
+for (const hot of [0, 1]) for (let dx = -24; dx <= 24; dx += 4) SPECS.push([`stbs${hot}${(dx + 24) / 4}`, 32, 16, Math.max(0, -dx), 0, st('seg', { dx, hot }), 0]);
+for (const hot of [0, 1]) SPECS.push([`stfork${hot}`, 22, 19, 0, 0, st('fork', { hot }), 0]);
+for (const hot of [0, 1]) SPECS.push([`stburst${hot}`, 20, 20, 9, 9, st('burst', { hot }), 0]);
+for (const hot of [0, 1]) SPECS.push([`stspk${hot}`, 2, 2, 0, 0, st('spk', { hot }), 0]);
 (async () => {
   const P = await open();
   const r = await P.pg.evaluate((SPECS) => {
@@ -112,6 +136,37 @@ SPECS.push(['cklight', 72, 10, 0, 0, { k: 'ckarrow', part: 'words' }, 8]);
           const k = Math.min(1, b.crackT / 30); g.fillStyle = BB.PAL['1'];
           for (let i = -6; i <= 6; i++) if (Math.abs(i) < 6 * k) g.fillRect(x + i, y - 1 + (i & 1), 1, 1);
           g.fillRect(x - 2, y - 3, 1, 2); g.fillRect(x + 3, y - 2, 1, 1);
+        } else if (b.k === 'storm') {   // (THUNDERHEAD's parts)
+          const R = window.GhostR, line = window.GhostLine, disc = window.GhostDisc, P = b.part;
+          const ALL = { rain: 1, body: 1, flick: 1, hglow: 1, mglow: 1, hdisc: 1, rays: 1, col: 1, outl: 1, num: 1, crk: 1, dots: 1, ring: 1, mark: 1, hint: 1 };
+          const thunder = (on, B, gg) => { const off = Object.assign({}, ALL); for (const k of on) delete off[k]; window.GhostOff = off; G.S.C = { x: 0 };
+            try { G.drawThunder(gg || g, B.x, B.y, Object.assign({ st: 'charge', t: 0, hp: 10, max: 10, hit: 0, dead: 0, cyc: 0, strikes: [] }, B), B.fl || 0); } finally { window.GhostOff = null; } };
+          const strike = (u, t, sy) => { const T = t != null ? Math.round(t / (1 - u)) : 100; return { x, y: sy != null ? sy : y, t: t != null ? t : Math.round(T * (1 - u)), T, bolt: 0 }; };
+          if (P === 'heart') thunder(['hdisc', 'rays'], { x, y, fl: b.fl });
+          else if (P === 'col') {   // (over black, dithered; the crackle as it is)
+            g.fillStyle = '#000'; g.fillRect(0, 0, w, h); thunder(['col', 'crk'], { x, y: -300, strikes: [strike(b.u, null, 400)] });
+            const d = g.getImageData(0, 0, w, h), D = d.data, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], Pr = parseInt(BB.PAL['p'].slice(1, 3), 16);
+            for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4, v = (D[p] << 16) | (D[p + 1] << 8) | D[p + 2];
+              if (v && inv[v] && inv[v] !== 'p') continue;
+              const a = Math.min(1, D[p] / Pr); if (v && a * 16 > BY[((yy & 3) << 2) | (xx & 3)] + 0.5) { const q = parseInt(BB.PAL['p'].slice(1, 7), 16); D[p] = q >> 16; D[p + 1] = (q >> 8) & 255; D[p + 2] = q & 255; D[p + 3] = 255; } else D[p + 3] = 0; }
+            g.putImageData(d, 0, 0);
+          } else if (P === 'outl' || P === 'num' || P === 'hint') thunder([P], { x: x, y: -300, strikes: [strike(b.u, b.t)] });
+          else if (P === 'ring') { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + b.ph; R(g, Math.round(x + Math.cos(a) * b.rr), Math.round(y + Math.sin(a) * b.rr * 0.4), 1, 1, b.on ? 'l' : 'n'); } }
+          else if (P === 'mark') { R(g, 0, 0, 3, 12, b.on ? 'l' : 'n'); R(g, 0, 14, 3, 3, b.on ? 'l' : 'n'); }
+          else if (P === 'dot') R(g, 0, 0, 1, 2, b.on ? 'l' : '5');
+          else if (P === 'drop') R(g, 0, 0, 1, 4, '3');
+          else if (P === 'flick') { let bx = x, by = y; for (let k = 0; k < 4; k++) { const nx = bx + 5, ny = by + ((k * 7 + f) % 7) - 3; line(g, bx, by, nx, ny, '7'); bx = nx; by = ny; } }
+          else if (P === 'seg') {   // (the glow over black, dithered under the core)
+            const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const g2 = c2.getContext('2d');
+            g2.fillStyle = '#000'; g2.fillRect(0, 0, w, h); g2.globalAlpha = b.hot ? 0.45 : 0.25; line(g2, x, y, x + b.dx, y + 8, 'l', 7); g2.globalAlpha = 1;
+            line(g, x, y, x + b.dx, y + 8, 'l', b.hot ? 4 : 3); line(g, x, y, x + b.dx, y + 8, '7', b.hot ? 2 : 1);
+            const d = g.getImageData(0, 0, w, h), D = d.data, E = g2.getImageData(0, 0, w, h).data, BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], Lr = parseInt(BB.PAL['l'].slice(1, 3), 16), q = parseInt(BB.PAL['l'].slice(1, 7), 16);
+            for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; if (D[p + 3]) continue; const a = E[p] / Lr;
+              if (a > 0.06 && a * 16 > BY[((yy & 3) << 2) | (xx & 3)] + 0.5) { D[p] = q >> 16; D[p + 1] = (q >> 8) & 255; D[p + 2] = q & 255; D[p + 3] = 255; } }
+            g.putImageData(d, 0, 0);
+          } else if (P === 'fork') { let fx = 0, fy = 0; for (let m = 0; m < 3; m++) { const nx = fx + (5 + m * 2), ny = fy + 6; line(g, fx, fy, nx, ny, b.hot ? '7' : 'l'); fx = nx; fy = ny; } }
+          else if (P === 'burst') { disc(g, x, y, b.hot ? 9 : 6, 'l'); disc(g, x, y, b.hot ? 5 : 3, '7'); }
+          else if (P === 'spk') R(g, 0, 0, 2, 2, b.hot ? '7' : 'l');
         } else if (b.k === 'clock') {   // (one part of drawCuckoo, the rest left out)
           const B = Object.assign({}, b.B, { sx: x, sy: y }), off = {}; for (const p of CKPARTS) if (p !== b.part) off[p] = 1;
           G.S.cam = { x: 0, y: 0 };
@@ -146,11 +201,12 @@ SPECS.push(['cklight', 72, 10, 0, 0, { k: 'ckarrow', part: 'words' }, 8]);
       // (a pixel the glow has brightened: the palette colour nearest to it)
       const near = (r, gg, bb) => { let best = '?', bd = 1e9; for (const k in BB.PAL) { const v = parseInt(BB.PAL[k].slice(1, 7), 16), e = ((v >> 16) - r) ** 2 + (((v >> 8) & 255) - gg) ** 2 + ((v & 255) - bb) ** 2; if (e < bd) { bd = e; best = k; } } return best; };
       const [y0, hh] = b.crop || [0, h], d = g.getImageData(0, y0, w, hh).data, rows = [];
-      for (let yy = 0; yy < hh; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < 250 ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || near(d[p], d[p + 1], d[p + 2])); } rows.push(s); }
+      for (let yy = 0; yy < hh; yy++) { let s = ''; for (let xx = 0; xx < w; xx++) { const p = (yy * w + xx) * 4; s += d[p + 3] < (b.k === 'storm' ? 128 : 250) ? '.' : (inv[(d[p] << 16) | (d[p + 1] << 8) | d[p + 2]] || near(d[p], d[p + 1], d[p + 2])); } rows.push(s); }
       out[nm] = rows;
     }
     return out;
   }, SPECS);
+  for (const [a, b2, nm] of [['stcolh0', 'stcolh1', 'stcol01'], ['stcolh2', 'stcolh3', 'stcol23']]) { r[nm] = r[a].concat(r[b2]); delete r[a]; delete r[b2]; }   // (two strengths a block)
   let bad = 0; for (const k in r) if (r[k].join('').includes('?')) { console.log('off-palette pixels in', k); bad++; }
   fs.writeFileSync(path.join(OUT, 'shots.json'), JSON.stringify(r));
   console.log('shots', Object.keys(r).length, bad ? `(${bad} with off-palette pixels)` : '');

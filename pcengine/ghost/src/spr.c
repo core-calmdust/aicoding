@@ -114,7 +114,7 @@ u16 cell_new(u16 k) {
   return c;
 }
 /* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
-static u16 cell_of(u16 k) {
+u16 cell_of(u16 k) {
   u8 s = find(k);
   if (s != 255) { slot_age[s] = frame8; return slot_cell(s); }
   return cell_new(k);
@@ -128,7 +128,7 @@ void spr_cell(u16 k, s16 x, s16 y, u8 p, u16 a) {
 }
 /* a sprite of tools/sprites.py (its parts), top-left at (x, y); SA_FLIPX mirrors it in its width */
 extern const SprPart *sp_p; extern u8 sp_n; extern s16 sp_x, sp_y, sp_xf; extern u16 sp_a; void spr_puta(void);   /* spra.s */
-void spr_put(u8 id, s16 x, s16 y, u16 a) {
+void spr_put(u16 id, s16 x, s16 y, u16 a) {
   u8 m4 = get4(); set4(SPR_TAB_BANK);           /* (the tables' bank in place of the caller's for the moment) */
   const SprDef *d = &SPR[id];
   sp_p = &SPART[d->first]; sp_n = d->n; sp_x = x + 32; sp_y = y + 64; sp_a = a; sp_xf = x + d->w + 16;   /* (biased: spra.s) */

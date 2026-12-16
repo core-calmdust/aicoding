@@ -17,7 +17,7 @@
 #define K_VMAX V(3.2)
 static Cart pc;               /* the copy */
 static s16 psl;               /* its rail's slope where it is (rail_s) */
-static u8 pk; u8 pkind;       /* the samples made; what it is for (1 a cog, 2 a shell, 3 the boss (4: made, not read yet); 0: none) */
+static u8 pk; u8 pkind;       /* the samples made; what it is for (1 a cog, 2 a shell, 3 the boss (4: made, not read yet); 5 THUNDERHEAD's own; 0: none) */
 u8 pred_req;                  /* the boss asks for one (boss.c) */
 u16 pf0;                      /* the frame it started on */
 s16 ppx0;                     /* its x at the start; then each sample's from it (PXK: 10 bits, the low 8 in pxo, the high 2 in
@@ -118,6 +118,7 @@ static u8 try_shell(u16 d) {
 /* a frame's part of the work (shots_step) */
 void pred_tick(void) {
   if (S.mode != M_PLAY) { pkind = 0; return; }
+  if (pkind == 5) return;   /* (THUNDERHEAD's rides have the buffers: stormr.c) */
   if (!pkind) {
     if (S.shell_q) pkind = 2; else if (S.cog_q) pkind = 1; else if (pred_req) { pkind = 3; pred_req = 0; } else return;
     pc = C; pk = 0; pf0 = frame; if (pc.rail >= 0) { rail_y((u8)pc.rail, pc.x); psl = rail_s; }
