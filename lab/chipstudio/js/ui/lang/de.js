@@ -1,5 +1,9 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"cycle": "Loop-Wiedergabe (Bereich auf dem Lineal ziehen, Enden ziehen zum Ändern)",
+"k_cycle": "Loop-Wiedergabe",
+"dtCyc": "Loop-Bereich",
+"cycHint": "4 Takte im Loop. Den Bereich auf den Taktzahlen ziehen (Enden ziehen zum Ändern; Strg: am Raster)",
 "viewSide": "Instrumentenleiste zeigen / einklappen",
 "k_viewSide": "Instrumentenleiste",
 "tool_select": "Auswahl",

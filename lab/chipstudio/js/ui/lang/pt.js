@@ -1,5 +1,9 @@
 /* BIT8YTE — Português (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('pt', {
+"cycle": "Reprodução em loop (arraste na régua para o intervalo; arraste uma ponta para ajustar)",
+"k_cycle": "Reprodução em loop",
+"dtCyc": "Intervalo do loop",
+"cycHint": "Loop de 4 compassos. Arraste sobre os números dos compassos para definir o intervalo (arraste uma ponta para ajustar; Ctrl: na grade)",
 "viewSide": "Mostrar / recolher o painel de instrumentos",
 "k_viewSide": "Painel de instrumentos",
 "tool_select": "Selecionar",

@@ -1,5 +1,9 @@
 /* BIT8YTE — 繁體中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh-TW', {
+"cycle": "循環播放（在尺規上拖曳設定範圍，拖曳兩端調整）",
+"k_cycle": "循環播放",
+"dtCyc": "循環範圍",
+"cycHint": "正在循環 4 小節。在小節編號一欄拖曳即可設定範圍（拖曳兩端調整，Ctrl：依格線）",
 "viewSide": "顯示／收合音色面板",
 "k_viewSide": "音色面板",
 "tool_select": "選取",

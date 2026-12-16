@@ -201,6 +201,7 @@ class Roll {
     // tempo changes: a mark on the ruler's line
     const tch = (song.tempo || []).filter(c => c && c.at > 0);
     // loop region marker
+    { const C = this.app.cycF(); if (C) { const xa = Math.max(this.kw(), this.tx(C[0])), xb = Math.min(W, this.tx(C[1])); if (xb > xa) { g.fillStyle = 'rgba(255,205,80,.035)'; g.fillRect(xa, RULER, xb - xa, H - RULER); g.fillStyle = 'rgba(255,205,80,.42)'; if (this.tx(C[0]) >= this.kw()) g.fillRect(Math.round(xa), RULER, 1, H - RULER); if (this.tx(C[1]) <= W) g.fillRect(Math.round(xb) - 1, RULER, 1, H - RULER); } } }
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= this.kw() && xl <= W) { g.fillStyle = 'rgba(94,224,192,.5)'; g.fillRect(Math.round(xl), RULER, 1.5, H); } }
     // linked patterns of this channel: a faint band over each place
     const links = this.echo() ? [] : (song.links || []).filter(L => L.ch === ch.id);
@@ -275,6 +276,7 @@ class Roll {
     }
     // the drawing in progress
     const D = this.drag;
+    if (D && D.type === 'cyc') { const C = this.app.cycF(true); if (C) this.app.cycTag(this.cv, Math.max(this.kw(), Math.min(W, this.tx(C[D.k === 'a' ? 0 : 1]))), RULER - 6); }
     if (D && D.type === 'rubber') { const x0 = Math.min(D.x0, D.x1), y0 = Math.min(D.y0, D.y1); g.fillStyle = 'rgba(94,224,192,.12)'; g.strokeStyle = 'rgba(94,224,192,.8)'; g.fillRect(x0, y0, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.strokeRect(x0 + .5, y0 + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); }
     // while a note is moved, drawn or stretched: the help tag (what is done, where the note is, its pitch and length, how
     // far it went)
@@ -327,6 +329,7 @@ class Roll {
     g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(this.kw() - 1, RULER, 1, H);
     // ruler
     g.fillStyle = '#10151d'; g.fillRect(0, 0, W, RULER); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, RULER - 1, W, 1);
+    this.app.cycBand(g, q => this.tx(q), this.kw(), W, 0, RULER);
     g.font = '600 14px Outfit, system-ui'; g.fillStyle = '#8b97a8';
     const bstep = bar * this.zx < 34 ? (bar * this.zx < 12 ? 8 : 4) : 1;
     for (let b = Math.max(-1, Math.floor(this.stepX(tm, tA) / song.bar)); this.atX(tm, b * song.bar) <= tB; b++) {
@@ -506,7 +509,8 @@ class Roll {
       const song = A.song(), xl = this.tx(song.loop), xe = this.tx(song.len);
       if (song.loop >= 0 && Math.abs(x - xl - 4) < 8) this.drag = { type: 'loop' };
       else if (Math.abs(x - xe + 4) < 8) this.drag = { type: 'end' };
-      else { this.drag = { type: 'seek' }; A.seek(Math.max(0, this.snap(this.xt(x), true))); }
+      else if (A.cycHit(x, t => this.tx(t))) this.drag = { type: 'cyc', k: A.cycHit(x, t => this.tx(t)) };
+      else { this.drag = { type: 'seek', x0: x }; A.seek(Math.max(0, this.snap(this.xt(x), true))); }
       return;
     }
     const tg = (this.tags || []).find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
@@ -594,10 +598,11 @@ class Roll {
   move(e) {
     const { x, y } = this.pt(e), D = this.drag, A = this.app, R = this.rows();
     if (!D && (this.tags || []).some(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) { this.cv.style.cursor = 'grab'; if (this.hover) { this.hover = null; this.dirty = true; } return; }
-    if (!D) { if (x > this.kw() && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; const he = !n && (tl === 'select' || tl === 'draw') && !this.edgeAt(x, y) ? this.redgeAt(x, y) : null; this.hredge = he; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) || he ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.hredge = null; this.cv.style.cursor = y < RULER ? 'pointer' : 'default'; } this.dirty = true; return; }
+    if (!D) { if (x > this.kw() && y > RULER) { const r = this.yr(y); const n = this.noteAt(x, y), tl = this.S.toolL; this.hover = { t: Math.max(0, tl === 'scissors' ? this.snap(this.xt(x), true) : this.snap(this.xt(x))), r, n: tl === 'scissors' ? n : null }; const he = !n && (tl === 'select' || tl === 'draw') && !this.edgeAt(x, y) ? this.redgeAt(x, y) : null; this.hredge = he; this.cv.style.cursor = ['select', 'draw', 'curve'].includes(tl) ? (this.edgeAt(x, y) || he ? 'ew-resize' : n ? 'grab' : tl === 'draw' ? 'crosshair' : 'default') : tl === 'velocity' && n ? 'ns-resize' : window.StudioRing.cursor(tl); } else { this.hover = null; this.hredge = null; this.cv.style.cursor = y < RULER ? (x > this.kw() && A.cycHit(x, q => this.tx(q)) ? 'ew-resize' : 'pointer') : 'default'; } this.dirty = true; return; }
     if (D.type === 'redge') { A.arr.edgeTo(D, A.arr.barNearT(this.xt(x))); this.dirty = true; return; }
     const t = this.xt(x);
-    if (D.type === 'seek') { A.seek(Math.max(0, this.snap(t, true))); }
+    if (D.type === 'seek' && Math.abs(x - D.x0) > 5) { D.type = 'cyc'; D.k = 'new'; D.t0 = this.xt(D.x0); }   // a drag on the ruler: the loop range
+    if (D.type === 'cyc') { A.cycDrag(D, t, e.ctrlKey || e.metaKey); this.dirty = true; return; }
     else if (D.type === 'loop') { A.setLoop(Math.max(0, Math.min(A.song().len - 1, this.snap(t, true)))); }
     else if (D.type === 'end') { A.setEnd(Math.max(A.tm().at(4), this.snap(t, true))); }
     else if (D.type === 'key') { const p = R.pitch(this.yr(y)); if (p !== D.p && p != null && this.yr(y) >= 0 && this.yr(y) < R.n) { D.p = p; A.preview(p, true); } }
@@ -644,6 +649,7 @@ class Roll {
     else if (D.type === 'velo') { A.preview(null); A.commit(); }
     else if (D.type === 'zoom') this.zoomTo(D);
     else if (D.type === 'loop' || D.type === 'end') A.commitSong();
+    else if (D.type === 'cyc') A.cycUp();
     else if (D.type === 'place' && D.b != null && D.b !== D.a) A.movePlace(D.L, D.k, D.b, D.copy);
     this.dirty = true;
   }

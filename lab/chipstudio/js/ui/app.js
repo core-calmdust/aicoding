@@ -9,6 +9,7 @@ const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) 
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
+const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
 
 /* ---------------- saving (IndexedDB) ---------------- */
@@ -368,7 +369,7 @@ class App {
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
   /* ---------- the sound ---------- */
   ensureAudio() { this.audio.init(); this.audio.resume(); }
-  sendSong() { if (this.sendQ) return; this.sendQ = true; requestAnimationFrame(() => { this.sendQ = false; this.audio.post({ type: 'song', song: CS.compile(this.P, this.song()) }); this.save(); }); }
+  sendSong() { if (this.sendQ) return; this.sendQ = true; requestAnimationFrame(() => { this.sendQ = false; this.audio.post({ type: 'song', song: this.comp() }); this.save(); }); }
   changed() { this.sendSong(); this.save(); this.roll.dirty = true; }
   save() { clearTimeout(this.saveT); this.saveT = setTimeout(() => { DB.set('current', this.P); }, 700); }
   // count: bars to play before `from` (a count-in; before the song's top the metronome counts alone)
@@ -378,7 +379,7 @@ class App {
     if (count) { const tm = this.tm(), s = this.song(), b = tm.step(at) - count * s.bar; if (b >= 0) at = tm.at(b); else { pre = Math.round(-b * (tm.at(4) - tm.at(0)) / 4); at = 0; } }
     this.audio.post({ type: 'project', proj: this.sndProj() });
     this.sendMute();
-    this.audio.post({ type: 'play', song: CS.compile(this.P, this.song()), at, pre, beats: this.beats(pre), metro: this.S.metro });
+    this.audio.post({ type: 'play', song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
     this.playing = true; this.playAt = at - pre; this.ui();
   }
   // the metronome's beats (frames; true on a bar's first beat), and before the top as many as a count-in needs
@@ -400,6 +401,7 @@ class App {
   livePos() {
     if (!this.playing) return this.S.pos;
     const s = this.song(); let t = this.playAt + Math.max(0, Math.min(0.1, (performance.now() - this.posStamp) / 1000)) * CS.FPS;
+    const C = this.cycF(); if (C && this.playAt < C[1] && t >= C[1]) t = C[0] + (t - C[1]);
     if (t >= s.len && s.loop >= 0 && s.len > s.loop) t = s.loop + (t - s.loop) % (s.len - s.loop);
     return Math.max(0, t);
   }
@@ -441,7 +443,71 @@ class App {
   recStop() { if (!this.recording) return; this.recording = false; this.recArmed = false; this.midi.allOff(); if (this.pend && this.pend.scope === 'song') this.commit(); else { this.normalizeTrack(); this.changed(); } this.syncLen(); this.ui(); this.roll.dirty = true; this.panel.refresh(['note']); }
   recNote(n) { const tr = this.track(); tr.notes.push(n); this.sortTrack(tr); this.recTouched(); return n; }
   recTouched() { this.sendSong(); this.roll.dirty = true; }
-  toggle() { if (this.playing) this.stop(); else this.play(); }
+  toggle() {
+    if (this.playing) { this.stop(); return; }
+    const C = this.cycF(), p = this.S.pos; this.play(C && (p < C[0] || p >= C[1]) ? C[0] : null);   // the loop on: from its start, unless the position is in it
+  }
+  /* the ruler's part (the roll and the arrangement): a press near an end of the range takes that end ('a' / 'b'); a
+     drag from elsewhere (past a few pixels; a click moves the play position) makes a new range. The ends go to the
+     bars (Ctrl: to the grid). tx: the view's frame → x */
+  cycHit(x, tx) {
+    const c = this.song().cyc; if (!c || !(c.b > c.a)) return null;
+    const tm = this.tm(), xa = tx(tm.at(c.a)), xb = tx(tm.at(c.b));
+    return Math.abs(x - xb) <= 6 ? 'b' : Math.abs(x - xa) <= 6 ? 'a' : null;
+  }
+  // a frame → 16ths on a bar (dir: −1 the bar it is in, 1 the next bar line, 0 the nearest) or on the grid (fine)
+  cycSnap(t, fine, dir) {
+    const tm = this.tm(), s = this.song(); t = Math.max(0, t);
+    if (fine) return tm.step(this.snapT(t, true));
+    const b = tm.step(t) / s.bar; return (dir < 0 ? Math.floor(b + 1e-6) : dir > 0 ? Math.ceil(b - 1e-6) : Math.round(b)) * s.bar;
+  }
+  // D: { k: 'new' | 'a' | 'b', t0 (new: where the drag began) }; t: the frame under the pointer now
+  cycDrag(D, t, fine) {
+    const s = this.song(), c = s.cyc || { a: 0, b: 0 }; let a, b;
+    if (D.k === 'new') { const lo = Math.min(D.t0, t), hi = Math.max(D.t0, t); a = this.cycSnap(lo, fine, -1); b = this.cycSnap(hi, fine, 1); if (b <= a) { const tm = this.tm(), ta = tm.at(a); b = fine ? tm.step(ta + this.grid(ta)) : a + s.bar; } }
+    else { const v = this.cycSnap(t, fine, 0); a = D.k === 'a' ? v : c.a; b = D.k === 'b' ? v : c.b; if (a === b) return; if (a > b) { [a, b] = [b, a]; D.k = D.k === 'a' ? 'b' : 'a'; } }
+    if (s.cyc && s.cyc.on && s.cyc.a === a && s.cyc.b === b) return;
+    this.dragCyc = true; s.cyc = { a, b, on: true }; this.cycChanged();
+  }
+  cycUp() { this.dragCyc = false; this.cycChanged(); }
+  // the help tag while the range is dragged
+  cycTag(cv, x, y) { const R = this.cycF(true); if (R) this.tag({ title: T('dtCyc'), color: CYC, rows: [[T('dtPos'), this.fmtPos(R[0])], [T('dtEndPos'), this.fmtPos(R[1])], [T('dtLenL'), this.fmtLen(R[0], R[1] - R[0]), true]], cv, x, y }); }
+  // the range on a ruler (x0..x1 the ruler's visible part): bright while the loop is on, grey while it is off
+  cycBand(g, tx, x0, x1, y, h) {
+    const c = this.song().cyc; if (!c || !(c.b > c.a)) return;
+    const tm = this.tm(), on = !!c.on, xa = tx(tm.at(c.a)), xb = tx(tm.at(c.b)); if (xb < x0 || xa > x1) return;
+    const a = Math.max(x0, xa), b = Math.min(x1, xb), col = on ? '255,205,80' : '150,160,176';
+    g.fillStyle = 'rgba(' + col + ',' + (on ? .16 : .08) + ')'; g.fillRect(a, y, b - a, h);
+    g.fillStyle = 'rgba(' + col + ',' + (on ? .95 : .45) + ')'; g.fillRect(a, y + h - 4, b - a, 3);
+    for (const [xe, d] of [[xa, 1], [xb, -1]]) if (xe >= x0 - 1 && xe <= x1 + 1) { const xr = Math.round(xe); g.fillRect(d > 0 ? xr : xr - 2, y + 2, 2, h - 3); g.fillRect(d > 0 ? xr : xr - 5, y + 2, 5, 2); }
+  }
+  /* ---------- the loop playback (song.cyc { a, b, on }: 16ths, dragged on the ruler; the button by the play button) ---------- */
+  // the song as the worklet plays it: with the loop range when the loop is on
+  comp() { const C = CS.compile(this.P, this.song()), R = this.cycF(); if (R) C.range = R; return C; }
+  // the range in frames while the loop is on (inside the song; null when it is off or empty)
+  cycF(on) {
+    const s = this.song(), c = s.cyc; if (!c || (!c.on && !on)) return null;
+    const tm = this.tm(), a = Math.round(tm.at(c.a)), b = Math.min(s.len, Math.round(tm.at(c.b)));
+    return b > a ? [a, b] : null;
+  }
+  // a new range (16ths; a drag on the ruler turns the loop on), or the loop switched on / off
+  setCycle(a, b) {
+    const s = this.song(); a = Math.max(0, a); if (b < a) [a, b] = [b, a];
+    s.cyc = { a, b, on: true }; this.cycChanged();
+  }
+  cycToggle() {
+    const s = this.song(), tm = this.tm();
+    if (!s.cyc || !(s.cyc.b > s.cyc.a)) {   // none yet: the 4 bars from the bar being played (and a word on the drag)
+      const b0 = Math.floor(tm.step(Math.max(0, this.playPos() || 0)) / s.bar + 1e-6), nb = Math.max(1, Math.round(tm.step(s.len) / s.bar)), a = Math.min(b0, nb - 1);
+      s.cyc = { a: a * s.bar, b: Math.min(nb, a + 4) * s.bar, on: true }; this.toast(T('cycHint'), 3200);
+    } else s.cyc.on = !s.cyc.on;
+    this.cycChanged();
+  }
+  cycChanged() {
+    this.sendSong(); this.save(); this.ui(); this.roll.dirty = true;
+    // playing past the new range's end: back to its start (before it, the song plays on into it)
+    const C = this.cycF(); if (C && this.playing && !this.dragCyc && this.playAt >= C[1]) this.play(C[0]);
+  }
   seek(t) { this.S.pos = t; if (this.playing) this.play(t); this.ui(); this.roll.dirty = true; }
   // , and . : the play position to the start of the bar before / after (from a bar's start: the whole bar), brought
   // into the editor when it leaves it
@@ -522,6 +588,7 @@ class App {
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
     $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
     $('#btnMetro').onclick = () => this.setMetro(!S.metro);
+    $('#btnCyc').onclick = () => this.cycToggle();
     { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
     $('#btnRec').onclick = () => this.recToggle();
     { const ar = $('#autoRecSel'); for (const m of ['off', 'touch', 'latch']) { const o = document.createElement('option'); o.value = m; o.dataset.i18n = 'ar_' + m; o.textContent = T('ar_' + m); ar.append(o); } ar.onchange = () => { this.setAutoRec(ar.value); ar.blur(); }; }
@@ -646,7 +713,7 @@ class App {
     const S = this.S;
     this.laneUI();
     $('#btnPlay').classList.toggle('on', this.playing);
-    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#countSel').value = S.countIn;
+    $('#btnFollow').setAttribute('aria-pressed', S.follow); $('#btnRec').setAttribute('aria-pressed', this.recArmed); $('#btnRec').classList.toggle('live', this.recording); $('#btnRec').classList.toggle('step', this.stepArmed()); $('#recMode').value = S.recMode; { const ar = $('#autoRecSel'); ar.value = S.autoRec; ar.classList.toggle('arm', S.autoRec !== 'off'); } $('#btnMetro').setAttribute('aria-pressed', S.metro); $('#btnCyc').setAttribute('aria-pressed', !!this.cycF()); $('#countSel').value = S.countIn;
     $('#btnMidi').setAttribute('aria-pressed', !!(this.midi && this.midi.on)); $('#btnMidi').classList.toggle('has', !!(this.midi && this.midi.inputs.length)); $('#btnView').setAttribute('aria-pressed', S.view === 'tracker'); $('#btnMix').setAttribute('aria-pressed', S.view === 'mixer'); $('#btnArr').setAttribute('aria-pressed', !!S.arrOpen); $('#btnSide').setAttribute('aria-pressed', !window.StudioSplit.folded($('#sideSplit'))); this.toolUI();
     $('#btnUndo').disabled = !this.undoS.length; $('#btnRedo').disabled = !this.redoS.length;
     this.posUI();
@@ -1398,6 +1465,7 @@ class App {
       case 'barPrev': case 'barNext': this.barStep(a === 'barNext' ? 1 : -1); return;
       case 'solo': case 'mute': this.toggleMS(a); return;
       case 'metro': this.setMetro(!S.metro); return;
+      case 'cycle': this.cycToggle(); return;
       case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
       case 'follow': S.follow = !S.follow; this.ui(); return;
       case 'undo': this.undo(); return;
