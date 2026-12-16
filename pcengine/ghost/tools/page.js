@@ -22,6 +22,7 @@ async function open() {
   pg.on('pageerror', (e) => console.error('page error:', e.message));
   await pg.goto('http://t.local/bitbox/index.html'); await pg.waitForTimeout(1200);
   await pg.evaluate(() => BBX.goGame('ghost', 0)); await pg.waitForTimeout(2000);
+  for (let k = 0; k < 40 && !(await pg.evaluate(() => !!(window.BBX && BBX.game && BBX.game.drawWorld))); k++) await pg.waitForTimeout(500);   // (the game can take longer to come up)
   return { browser, pg, close: () => browser.close() };
 }
 // a data: URL to a Buffer
