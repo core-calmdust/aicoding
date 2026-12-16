@@ -600,5 +600,17 @@ T.add('fr', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Nouvelle région (la sélection)",
-"helpReg": "<b>Régions</b> : glissez au crayon sur un endroit vide pour une nouvelle région. Un clic sur une région la prend entière ; glissez aussitôt pour la déplacer. Les ciseaux la coupent en deux à la mesure cliquée, la colle la joint à la suivante. Un clic à la gomme efface la région et ses notes. Faites glisser son bord gauche ou droit pour l’allonger ou la raccourcir (les notes laissées dehors sont supprimées)."
+"helpReg": "<b>Régions</b> : glissez au crayon sur un endroit vide pour une nouvelle région. Un clic sur une région la prend entière ; glissez aussitôt pour la déplacer. Les ciseaux la coupent en deux à la mesure cliquée, la colle la joint à la suivante. Un clic à la gomme efface la région et ses notes. Faites glisser son bord gauche ou droit pour l’allonger ou la raccourcir (les notes laissées dehors sont supprimées).",
+"demos": "Morceaux de démo",
+"demoOpen": "Ouvrir",
+"demoPlay": "Écouter (appuyer à nouveau pour arrêter)",
+"demoCount": "{n} morceaux",
+"demoNone": "Pas encore de morceaux de démo pour ce matériel",
+"demoHint": "▶ pour écouter ; double-clic ou « Ouvrir » pour l’ouvrir comme projet (il remplace le projet actuel).",
+"demoOpened": "Démo « {s} » ouverte",
+"demoGenre": {"tour": "Visite guidée", "action": "Action", "citypop": "City pop", "boss": "Boss final", "ending": "Fin", "shmup": "Shoot them up", "battle": "Combat RPG", "fusion": "Fusion"},
+"notePan": "Panoramique (cette note)",
+"notePanTrk": "Comme la piste",
+"notePanH": "Où sonne cette note seule (notes lancées à gauche et à droite). La note suivante reprend le panoramique de la piste. Tracker 8xy",
+"trkPan": "8xy panoramique de cette note (10 gauche · 01 droite · 11 les deux)."
 });

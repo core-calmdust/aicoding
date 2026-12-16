@@ -128,8 +128,9 @@ const PIECES = {
     { at: 0.5, p: 0.42, w: 220, h: 150, dy: 214, bake(g) {
       // the workshop: a plastered bay between timber posts, a gallery on them with a turned rail and a stair up; upstairs the
       // bench under its lamp and a wall of cuckoo clocks; below, a cabinet of little drawers, crates of parts, a stool.
-      R(g, 0, 10, 220, 140, 'f'); for (let k = 0; k < 40; k++) R(g, hsh(k, 3) * 216, 12 + hsh(3, k) * 90, 3, 1, 'e');
-      R(g, 0, 104, 220, 46, '1'); R(g, 0, 105, 220, 45, 'e'); for (let x = 2; x < 220; x += 20) { R(g, x, 110, 17, 34, '1'); R(g, x + 1, 111, 15, 32, 'f'); R(g, x + 1, 111, 15, 1, 'd'); } R(g, 0, 104, 220, 2, 'd');
+      // (only the loft has a back wall: below the gallery it stands open to the hall, so it reads as a structure, not a box)
+      poly(g, [[-2, 8], [110, -2 + 2], [222, 8]], '1'); poly(g, [[2, 7], [110, 1], [218, 7]], 'e'); line(g, 4, 7, 110, 1.5, 'd');   // a low gable over the loft
+      R(g, 0, 10, 220, 42, 'f'); for (let k = 0; k < 24; k++) R(g, hsh(k, 3) * 216, 12 + hsh(3, k) * 36, 3, 1, 'e'); for (let x = 0; x < 220; x += 22) R(g, x, 10, 1, 42, '1');
       R(g, 0, 6, 220, 5, '1'); R(g, 0, 7, 220, 3, 'e'); R(g, 0, 7, 220, 1, 'd');               // the ceiling beam
       for (const [cx, cy, c] of [[124, 20, 0], [148, 30, 1], [174, 18, 2], [200, 26, 0], [22, 22, 1], [54, 16, 2]]) {
         poly(g, [[cx - 9, cy], [cx, cy - 8], [cx + 9, cy]], '1'); poly(g, [[cx - 7, cy - 1], [cx, cy - 6], [cx + 7, cy - 1]], 'd'); R(g, cx - 7, cy, 14, 12, '1'); R(g, cx - 6, cy, 12, 11, 'e');
@@ -162,8 +163,9 @@ const PIECES = {
     { at: 0.8, p: 0.42, w: 200, h: 170, dy: 214, bake(g) {
       // the spring room: under an iron girder with a chain hoist, the master barrel (a riveted drum, its hatch open on the
       // coiled mainspring) on its cradle, a train of great wheels behind it, a belt up to the line shaft, a tall arched window.
-      R(g, 0, 24, 200, 146, 'f'); bricks(g, 0, 24, 200, 146, 'f', '1', 'e', 21);
-      win(g, 134, 44, 30, 54, 'dark', 'e', 3, true); R(g, 130, 98, 38, 3, '1'); R(g, 131, 98, 36, 1, '9');
+      // an iron frame standing in the hall (no wall behind it): two riveted columns with knee braces under the girder
+      for (const cx of [2, 186]) { R(g, cx, 22, 12, 140, '1'); R(g, cx + 1, 22, 10, 140, '9'); R(g, cx + 1, 22, 2, 140, '8'); R(g, cx + 9, 22, 2, 140, '1'); for (let y = 30; y < 160; y += 10) { R(g, cx + 4, y, 1, 1, '1'); R(g, cx + 7, y, 1, 1, '1'); } }
+      line(g, 14, 40, 34, 24, '1', 3); line(g, 14, 40, 34, 24, '9'); line(g, 186, 40, 166, 24, '1', 3); line(g, 186, 40, 166, 24, '9');
       R(g, 0, 8, 200, 16, '1'); R(g, 0, 9, 200, 14, '9'); R(g, 0, 9, 200, 2, '8'); for (let x = 4; x < 200; x += 8) { R(g, x, 12, 1, 1, '1'); R(g, x, 19, 1, 1, '1'); } R(g, 0, 22, 200, 2, '1');
       gear(g, 150, 128, 26, 30, 0.1, 'F', 'n'); gear(g, 114, 70, 18, 22, 0.35, 'F', 'n'); gear(g, 126, 92, 8, 10, 0.2, '9', '8');
       R(g, 100, 68, 60, 4, '1'); R(g, 100, 69, 60, 2, '9'); R(g, 146, 126, 54, 4, '1'); R(g, 146, 127, 54, 2, '9');
@@ -179,8 +181,7 @@ const PIECES = {
       R(g, 166, 140, 24, 20, '1'); boards(g, 167, 141, 22, 19, 'e', 'f', false, 4); for (let k = 0; k < 3; k++) { R(g, 168 + k * 7, 132, 5, 8, '1'); R(g, 169 + k * 7, 133, 3, 7, 'q'); }
       air(g, 200, 170, '1', 0.3, 0.48);
     }, live(g, x, y, f) {
-      // moonlight down through the window; the chain hoist sways; a frayed cable spits a spark now and then
-      H.shaft(g, x + 135, x + 163, y + 46, x + 112, x + 190, y + 166, '5', 0.13);
+      // the chain hoist sways; a frayed cable spits a spark now and then
       const a = Math.sin(f / 60) * 0.06; for (let k = 0; k < 14; k++) R(g, x + 186 + Math.sin(a) * k * 4, y + 24 + k * 4, 1, 3, k % 2 ? '9' : '8');
       R(g, x + 183 + Math.sin(a) * 56, y + 80, 6, 4, '9'); R(g, x + 185 + Math.sin(a) * 56, y + 84, 2, 4, '9');
       const k = f % 110; if (k < 14) { for (let i = 0; i < 5; i++) { const t = k + i * 2; R(g, x + 30 + Math.sin(i * 2.1) * t * 0.6, y + 26 + t * t * 0.08, 1, 1, i % 2 ? 'l' : '7'); } glow(g, x + 30, y + 26, 6, 'l', 0.5 * (1 - k / 14)); }
@@ -618,13 +619,9 @@ const PIECES = {
   halls: { layer: 'mid', items: [
     { at: 0.2, p: 0.44, w: 200, h: 170, dy: 212, bake(g) {
       // the great staircase: a flight sweeping up from the left to a landing on columns, a red runner on it, the banister
-      // riding it with turned spindles down to a newel post and its lamp; behind, a tall window and portraits up the stair.
-      R(g, 18, 24, 172, 146, 'r'); for (let x = 18; x < 190; x += 8) for (let y = 26; y < 120; y += 10) R(g, x + ((y / 10) & 1) * 4, y, 2, 2, 'q');
-      R(g, 18, 20, 172, 5, '1'); R(g, 18, 21, 172, 3, 'F'); R(g, 18, 21, 172, 1, 'n');
-      R(g, 18, 120, 172, 50, '1'); R(g, 18, 121, 172, 49, 'e'); for (let x = 22; x < 188; x += 20) { R(g, x, 126, 17, 30, '1'); R(g, x + 1, 127, 15, 28, 'f'); R(g, x + 1, 127, 15, 1, 'd'); } R(g, 18, 120, 172, 2, 'd');
-      win(g, 134, 34, 30, 60, 'dark', 'e', 3, true); R(g, 134, 52, 30, 1, 'e'); R(g, 134, 72, 30, 1, 'e');
-      R(g, 128, 30, 5, 66, '1'); R(g, 129, 31, 3, 64, 'q'); R(g, 165, 30, 5, 66, '1'); R(g, 166, 31, 3, 64, 'q'); R(g, 126, 28, 46, 3, '1'); R(g, 127, 28, 44, 1, 'n');
-      for (const [fx, fy] of [[30, 70], [58, 52], [88, 36]]) { R(g, fx, fy, 18, 22, '1'); R(g, fx + 1, fy + 1, 16, 20, 'F'); R(g, fx + 1, fy + 1, 16, 1, 'n'); R(g, fx + 3, fy + 3, 12, 16, 'j'); disc(g, fx + 9, fy + 10, 4, 'b'); R(g, fx + 5, fy + 14, 8, 5, '1'); }
+      // riding it with turned spindles down to a newel post and its lamp. It stands free in the gallery (no wall of its own:
+      // a wall made it read as a box pasted on the hall, こあ 2026-12-16).
+      R(g, 116, 102, 74, 58, '1'); for (let y = 104; y < 160; y += 2) R(g, 118, y, 70, 1, (y >> 1) % 3 ? '1' : 'f');   // the dark under the landing
       R(g, 114, 94, 76, 8, '1'); R(g, 115, 95, 74, 6, 'e'); R(g, 115, 95, 74, 1, 'd');
       for (const cx of [122, 176]) { R(g, cx, 102, 8, 58, '1'); R(g, cx + 1, 102, 6, 58, 'e'); R(g, cx + 1, 102, 2, 58, 'd'); R(g, cx - 1, 102, 10, 3, '1'); }
       for (let k = 0; k < 18; k++) { const sx = 8 + k * 6, sy = 156 - k * 3.4; R(g, sx, sy, 8, 6, '1'); R(g, sx + 1, sy, 7, 2, 'd'); R(g, sx + 1, sy + 2, 7, 3, 'f'); R(g, sx + 2, sy - 1, 6, 2, 'q'); R(g, sx + 2, sy + 1, 1, 1, 'n'); }
@@ -637,14 +634,12 @@ const PIECES = {
       air(g, 200, 170, '1', 0.3, 0.46);
     }, live(g, x, y, f) { const k = 0.8 + 0.2 * Math.sin(f / 7) * Math.sin(f / 19); glow(g, x + 7, y + 108, 16, 'n', 0.4 * k); } },
     { at: 0.5, p: 0.44, w: 210, h: 170, dy: 212, bake(g) {
-      // the ballroom: cream pilasters between long mirrors, swagged curtains, a gilt cornice; the grand piano with its lid
-      // propped high and its stool; the chandelier hangs above (drawn live).
-      R(g, 0, 20, 210, 150, 'r'); for (let x = 0; x < 210; x += 6) for (let y = 24; y < 150; y += 8) R(g, x + ((y / 8) & 1) * 3, y, 1, 1, 'q');
-      R(g, 0, 12, 210, 9, '1'); R(g, 0, 13, 210, 7, 'F'); for (let x = 0; x < 210; x += 6) R(g, x, 14, 3, 5, 'n'); R(g, 0, 20, 210, 2, '1');
-      for (const px of [4, 70, 136, 200]) { R(g, px, 22, 9, 128, '1'); R(g, px + 1, 22, 7, 128, 'E'); R(g, px + 1, 22, 2, 128, 'D'); R(g, px - 1, 22, 11, 4, 'n'); }
-      for (const mx of [24, 156]) { R(g, mx, 32, 30, 104, '1'); R(g, mx + 1, 33, 28, 102, 'n'); R(g, mx + 3, 35, 24, 98, 'A'); R(g, mx + 3, 35, 6, 98, 'z'); for (let k = 0; k < 18; k++) R(g, mx + 8 + Math.round(k * 0.4), 40 + k * 2, 1, 1, 'x'); }
-      for (const cx of [84, 114]) { R(g, cx, 22, 12, 128, '1'); for (let i = 1; i < 11; i++) R(g, cx + i, 22, 1, 128, i % 3 ? 'q' : 'r'); }
-      fill(g, '1'); g.beginPath(); g.ellipse(105, 22, 28, 10, 0, 0, Math.PI); g.fill(); fill(g, 'q'); g.beginPath(); g.ellipse(105, 22, 26, 8, 0, 0, Math.PI); g.fill(); fill(g, 'p'); g.beginPath(); g.ellipse(100, 22, 18, 4, 0, 0, Math.PI); g.fill();
+      // the music corner of the ballroom: a parquet dais, the grand piano with its lid propped high and its stool, cheval
+      // mirrors either side; the chandelier hangs above (drawn live).
+      // two tall cheval mirrors on their stands either side of the piano (the room stands free: no wall behind it)
+      for (const mx of [16, 164]) { R(g, mx + 4, 138, 3, 12, '1'); R(g, mx + 23, 138, 3, 12, '1'); R(g, mx, 148, 30, 3, '1'); R(g, mx + 1, 148, 28, 1, 'F');
+        R(g, mx + 2, 40, 26, 100, '1'); fill(g, '1'); g.beginPath(); g.arc(mx + 15, 42, 13, Math.PI, 0); g.fill(); R(g, mx + 3, 41, 24, 98, 'n'); fill(g, 'n'); g.beginPath(); g.arc(mx + 15, 42, 12, Math.PI, 0); g.fill();
+        R(g, mx + 5, 43, 20, 94, 'A'); fill(g, 'A'); g.beginPath(); g.arc(mx + 15, 43, 10, Math.PI, 0); g.fill(); R(g, mx + 5, 43, 5, 94, 'z'); for (let k = 0; k < 18; k++) R(g, mx + 10 + Math.round(k * 0.4), 46 + k * 2, 1, 1, 'x'); R(g, mx + 3, 41, 1, 98, 'm'); disc(g, mx + 15, 29, 2, 'm'); }
       R(g, 0, 150, 210, 20, '1'); boards(g, 0, 151, 210, 19, 'e', 'f', false, 3); R(g, 0, 151, 210, 1, 'd');
       poly(g, [[58, 110], [152, 110], [166, 102], [162, 124], [58, 124]], '1'); poly(g, [[60, 111], [150, 111], [163, 104], [160, 123], [60, 123]], '2'); R(g, 60, 111, 90, 1, '3');
       poly(g, [[62, 110], [150, 110], [126, 52]], '1'); poly(g, [[66, 109], [146, 109], [126, 56]], '2'); poly(g, [[66, 109], [126, 56], [127, 60], [72, 109]], '3'); line(g, 110, 110, 118, 72, 'n');
@@ -662,27 +657,29 @@ const PIECES = {
       for (let k = 0; k < 3; k++) { const i = ((f >> 4) + k * 7) % 30; glow(g, cx - 20 + hsh(i, 9) * 40, cy + 6, 3, '6', 0.6); }
     } },
     { at: 0.8, p: 0.44, w: 190, h: 170, dy: 212, bake(g) {
-      // the garden room: green paper over a panelled dado, a pair of tall French doors open onto the night garden (the moon
-      // and a bare tree through them), red curtains tied back, a portrait askew, a palm in its pot.
-      R(g, 0, 10, 190, 160, 'j'); for (let x = 0; x < 190; x += 8) for (let y = 12; y < 118; y += 12) { R(g, x + ((y / 12) & 1) * 4, y, 1, 3, 'i'); R(g, x + ((y / 12) & 1) * 4 - 1, y + 1, 3, 1, 'i'); }
-      R(g, 0, 118, 190, 52, '1'); R(g, 0, 119, 190, 51, 'e'); for (let x = 4; x < 190; x += 22) { R(g, x, 124, 19, 40, '1'); R(g, x + 1, 125, 17, 38, 'f'); R(g, x + 1, 125, 17, 1, 'd'); } R(g, 0, 118, 190, 2, 'd');
-      R(g, 0, 4, 190, 7, '1'); R(g, 0, 5, 190, 5, 'e'); R(g, 0, 5, 190, 1, 'd');
-      R(g, 58, 28, 74, 142, '1'); fill(g, '1'); g.beginPath(); g.arc(95, 30, 37, Math.PI, 0); g.fill();
-      R(g, 62, 32, 66, 138, 'I'); fill(g, 'I'); g.beginPath(); g.arc(95, 32, 33, Math.PI, 0); g.fill();
-      disc(g, 114, 42, 10, '6'); disc(g, 112, 40, 8, '7'); disc(g, 116, 44, 2, '6');
-      R(g, 62, 140, 66, 30, 'k'); for (let x = 62; x < 128; x += 2) R(g, x, 139 - (hsh(x, 3) < 0.5 ? 1 : 0), 1, 2, 'j');
-      line(g, 80, 170, 82, 96, '1', 3); for (let k = 0; k < 7; k++) line(g, 81, 116 - k * 4, 81 + (k % 2 ? 1 : -1) * (8 + k * 2), 104 - k * 6, '1', 1);
-      for (let k = 0; k < 4; k++) R(g, 66 + k * 16, 150 + (k % 2) * 2, 10, 4, '1');
-      for (const [dx, d] of [[44, -1], [132, 1]]) { R(g, dx, 34, 16, 136, '1'); R(g, dx + 1, 35, 14, 134, 'e'); for (let r = 0; r < 6; r++) { R(g, dx + 2, 38 + r * 22, 12, 19, '1'); R(g, dx + 3, 39 + r * 22, 10, 17, 'A'); R(g, dx + 3, 39 + r * 22, 3, 17, 'z'); } }
-      for (const [cx, d] of [[34, -1], [146, 1]]) { R(g, cx, 26, 12, 144, '1'); for (let i = 1; i < 11; i++) R(g, cx + i, 26, 1, 144, i % 3 ? 'q' : 'r'); R(g, cx - 1, 96, 14, 3, 'n'); }
-      R(g, 56, 24, 78, 5, '1'); R(g, 57, 25, 76, 3, 'F'); R(g, 57, 25, 76, 1, 'n');
-      g.save(); g.translate(16, 50); g.rotate(-0.12); R(g, -10, -14, 22, 28, '1'); R(g, -9, -13, 20, 26, 'F'); R(g, -7, -11, 16, 22, 'v'); disc(g, 1, -3, 4, 'b'); R(g, -3, 2, 8, 7, '1'); g.restore();
-      R(g, 158, 140, 18, 26, '1'); R(g, 159, 141, 16, 25, 'd'); R(g, 159, 141, 4, 25, 'c'); R(g, 156, 138, 22, 4, '1');
-      for (let k = 0; k < 7; k++) { const a = -0.4 - k * 0.38; line(g, 167, 138, 167 + Math.cos(a) * 22, 138 + Math.sin(a) * 26, '1', 2); line(g, 167, 138, 167 + Math.cos(a) * 20, 138 + Math.sin(a) * 24, 'h'); }
+      // the great fireplace: a marble chimneypiece on fluted columns, the iron grate with a low fire (drawn live), the hearth
+      // slab, a gilt overmantel mirror, a bracket clock and candlesticks on the shelf. A shape that stands on its own.
+      R(g, 50, 6, 90, 62, '1'); R(g, 51, 7, 88, 60, 'n'); R(g, 52, 8, 86, 58, 'm'); R(g, 54, 10, 82, 54, 'F'); R(g, 56, 12, 78, 50, 'A'); R(g, 56, 12, 12, 50, 'z');   // the overmantel mirror
+      for (let k = 0; k < 20; k++) R(g, 70 + Math.round(k * 0.5), 16 + k * 2, 1, 1, 'x'); R(g, 51, 7, 88, 1, 'l'); poly(g, [[86, 6], [95, -2 + 2], [104, 6]], 'n'); disc(g, 95, 3, 2, 'm');
+      R(g, 14, 66, 162, 8, '1'); R(g, 15, 67, 160, 5, 'E'); R(g, 15, 67, 160, 1, 'D'); R(g, 15, 72, 160, 1, '8');   // the mantel shelf
+      for (const cx of [22, 148]) { R(g, cx, 74, 20, 80, '1'); R(g, cx + 1, 74, 18, 80, 'E'); R(g, cx + 1, 74, 3, 80, 'D'); R(g, cx + 16, 74, 3, 80, '8'); for (let k = 0; k < 4; k++) R(g, cx + 6 + k * 3, 80, 1, 66, '8'); R(g, cx - 2, 74, 24, 4, '1'); R(g, cx - 1, 75, 22, 2, 'E'); R(g, cx - 2, 150, 24, 4, '1'); R(g, cx - 1, 151, 22, 2, 'E'); }
+      R(g, 42, 74, 106, 14, '1'); R(g, 42, 75, 106, 12, 'E'); R(g, 42, 75, 106, 1, 'D'); R(g, 42, 86, 106, 1, '8'); disc(g, 95, 81, 5, '1'); disc(g, 95, 81, 4, 'n'); disc(g, 95, 81, 2, 'm');   // the frieze and its cartouche
+      R(g, 42, 88, 106, 66, '0'); R(g, 46, 92, 98, 62, '1'); for (let y = 96; y < 150; y += 6) for (let x = 48; x < 142; x += 10) R(g, x + ((y / 6) & 1) * 5, y, 8, 5, '0');   // the firebox, sooty brick
+      R(g, 60, 136, 70, 4, '1'); for (let x = 62; x < 128; x += 5) R(g, x, 128, 2, 12, '1'); R(g, 60, 136, 70, 1, '9');   // the grate
+      for (const ax of [54, 132]) { R(g, ax, 132, 4, 22, '1'); disc(g, ax + 2, 130, 3, '1'); disc(g, ax + 2, 130, 2, 'n'); }
+      R(g, 6, 154, 178, 16, '1'); R(g, 7, 155, 176, 4, 'E'); R(g, 7, 155, 176, 1, 'D'); R(g, 7, 159, 176, 11, '8'); for (let x = 7; x < 183; x += 22) R(g, x, 159, 1, 11, '9');   // the hearth
+      R(g, 84, 50, 22, 16, '1'); R(g, 85, 51, 20, 15, 'e'); R(g, 85, 51, 20, 1, 'd'); disc(g, 95, 58, 5, '1'); disc(g, 95, 58, 4, 'D'); line(g, 95, 58, 95, 55, '1'); line(g, 95, 58, 97, 59, '1'); R(g, 90, 48, 10, 2, 'n');   // the bracket clock
+      for (const sx of [30, 158]) { R(g, sx - 3, 64, 7, 2, 'n'); R(g, sx - 1, 50, 3, 14, 'n'); R(g, sx - 1, 50, 1, 14, 'm'); R(g, sx - 3, 50, 7, 2, 'n'); R(g, sx, 42, 1, 8, 'D'); }
+      for (const vx of [58, 126]) { R(g, vx - 4, 58, 9, 8, '1'); R(g, vx - 3, 58, 7, 7, 'z'); R(g, vx - 3, 58, 2, 7, 'x'); R(g, vx - 2, 56, 5, 2, '1'); }
       air(g, 190, 170, '1', 0.3, 0.46);
     }, live(g, x, y, f) {
-      H.shaft(g, x + 64, x + 126, y + 34, x + 50, x + 160, y + 168, '5', 0.12);
-      const a = Math.sin(f / 50) * 0.2; for (const [cx, d] of [[60, 1], [130, -1]]) for (let k = 0; k < 4; k++) R(g, x + cx + d * (k * 2 + Math.sin(f / 20 + k) * 2 * (1 + a)), y + 100 + k * 10, 2, 8, 'q');
+      // the low fire: tongues of flame over the coals, a warm translucent glow on the hearth and the marble; the candles
+      const k = 0.85 + 0.15 * Math.sin(f / 6) * Math.sin(f / 15);
+      glow(g, x + 95, y + 130, 58 * k, 'o', 0.22); glow(g, x + 95, y + 134, 26, 'n', 0.45 * k);
+      for (let i = 0; i < 9; i++) { const fx = x + 66 + i * 7, h = 6 + Math.abs(Math.sin(f / 5 + i * 1.7)) * 9 + (i % 3) * 2; poly(g, [[fx - 3, y + 136], [fx + 1 + Math.sin(f / 4 + i) * 1.5, y + 136 - h], [fx + 4, y + 136]], i % 2 ? 'o' : 'n'); R(g, fx, y + 132 - h * 0.3, 1, Math.max(1, h * 0.3), 'l'); }
+      R(g, x + 62, y + 134, 66, 2, 'o'); for (let i = 0; i < 14; i++) if ((f + i * 7) % 13 < 9) R(g, x + 63 + i * 5, y + 134 + (i & 1), 2, 1, 'l');
+      for (let i = 0; i < 3; i++) { const t = (f + i * 40) % 120; if (t < 60) R(g, x + 80 + i * 14 + Math.sin(t / 8 + i) * 3, y + 124 - t * 0.5, 1, 1, t < 30 ? 'l' : 'n'); }
+      for (const sx of [30, 158]) { const fl = (f + sx) % 11 < 6; R(g, x + sx, y + 39, 1, 3, fl ? 'l' : 'n'); glow(g, x + sx, y + 40, fl ? 9 : 8, 'n', 0.35); }
     } },
   ] },
 
@@ -831,14 +828,14 @@ function D_letter(g, x, y, ch, rot, c) {
 const FOG = { clock: '1', ferris: 'H', stars: '4', pier: '3', storm: '3', grave: '9', halls: '1', attic: '1', manor: '3' };
 function fogBand(g, x, y, it, c, room, f, seed) {
   const [r, gg, b] = BB.RGB[c || '3'], col = a => `rgba(${r},${gg},${b},${a})`, w = it.w, h = it.h, fh = Math.round(h * (room ? 0.3 : 0.36)), top = y + h - fh;
-  const a1 = room ? 0.78 : 0.62;
+  const a1 = room === 'side' ? 0.78 : room ? 0.6 : 0.62;
   let gr = g.createLinearGradient(0, top, 0, y + h); gr.addColorStop(0, col(0)); gr.addColorStop(0.55, col(a1 * 0.6)); gr.addColorStop(1, col(a1));
   g.fillStyle = gr; const ed = 34, ga = g.globalAlpha;                                // feathered at both ends, so the bank has no edge
   for (let sx = -ed; sx < w + ed; sx += 2) { const e = Math.min(1, (sx + ed) / (ed * 2), (w + ed - sx) / (ed * 2)); g.globalAlpha = ga * e * e * (3 - 2 * e); g.fillRect(x + sx, top, 2, fh); }
   g.globalAlpha = ga;
   for (let k = 0; k < Math.ceil(w / 26) + 1; k++) { const px = x + 6 + ((k * 26 + f * (0.12 + hsh(k, seed) * 0.1) + hsh(seed, k) * 26) % (w - 12)), py = top + fh * (0.25 + hsh(k + 3, seed) * 0.35);
     haze(g, px, py, 16 + hsh(k, seed + 5) * 12, 5 + hsh(seed + 5, k) * 4, c || '3', room ? 0.28 : 0.24); }
-  if (room) for (const [x0, d] of [[x, 1], [x + w, -1]]) { const gs = g.createLinearGradient(x0, 0, x0 + d * 26, 0); gs.addColorStop(0, col(0.85)); gs.addColorStop(1, col(0)); g.fillStyle = gs; g.fillRect(d > 0 ? x0 : x0 - 26, y, 26, h); }
+  if (room === 'side') for (const [x0, d] of [[x, 1], [x + w, -1]]) { const gs = g.createLinearGradient(x0, 0, x0 + d * 26, 0); gs.addColorStop(0, col(0.85)); gs.addColorStop(1, col(0)); g.fillStyle = gs; g.fillRect(d > 0 ? x0 : x0 - 26, y, 26, h); }
 }
 
 const BAKED = {};
@@ -851,7 +848,7 @@ function piece(th, i) {
 function place(game, th, i) {
   const S = game.S, L = game.L, it = PIECES[th].items[i];
   const run = L.bossX || L.goal || 3000;
-  let x = SW / 2 - it.w / 2 + (it.at * run - S.cam.x - 60) * it.p;   // (at: where in the run it stands square in the middle of the view)
+  let x = SW / 2 - it.w / 2 + (it.at * run - game.bgX() - 60) * it.p;   // (at: where in the run it stands square in the middle of the view)
   if (it.stay != null && x < it.stay) x = it.stay;
   if (x > SW + 2 || x + it.w < -2) return null;
   return [Math.round(x), Math.round(it.dy - it.h - S.cam.y * it.p)];
@@ -861,7 +858,7 @@ return {
   draw(game, g, th, layer) {
     const P = PIECES[th]; if (!P || P.layer !== layer) return;
     const f = game.S.frame;
-    P.items.forEach((it, i) => { const at = place(game, th, i); if (!at) return; if (it.under) it.under(g, at[0], at[1], f); g.drawImage(piece(th, i), at[0], at[1]); if (it.live) it.live(g, at[0], at[1], f); fogBand(g, at[0], at[1], it, FOG[th], P.layer === 'mid', f, i); });
+    P.items.forEach((it, i) => { const at = place(game, th, i); if (!at) return; if (it.under) it.under(g, at[0], at[1], f); g.drawImage(piece(th, i), at[0], at[1]); if (it.live) it.live(g, at[0], at[1], f); fogBand(g, at[0], at[1], it, FOG[th], P.layer === 'mid' && (th === 'attic' ? 'side' : 'open'), f, i); });
   },
   PIECES,
 };

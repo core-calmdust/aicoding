@@ -600,5 +600,17 @@ T.add('id', {
 "laneMod": "MOD",
 "lanePb": "PB",
 "regNew": "Region baru (pilihan)",
-"helpReg": "<b>Region</b>: seret dengan pena di tempat kosong untuk region baru. Klik region untuk memilihnya utuh, langsung seret untuk memindahkannya. Gunting memotongnya jadi dua di birama yang diklik, lem menyambungnya ke region berikutnya. Klik dengan penghapus menghapus region beserta notnya. Seret tepi kiri atau kanannya untuk memperpanjang atau memperpendek (not yang tertinggal di luar dihapus)."
+"helpReg": "<b>Region</b>: seret dengan pena di tempat kosong untuk region baru. Klik region untuk memilihnya utuh, langsung seret untuk memindahkannya. Gunting memotongnya jadi dua di birama yang diklik, lem menyambungnya ke region berikutnya. Klik dengan penghapus menghapus region beserta notnya. Seret tepi kiri atau kanannya untuk memperpanjang atau memperpendek (not yang tertinggal di luar dihapus).",
+"demos": "Lagu demo",
+"demoOpen": "Buka",
+"demoPlay": "Dengarkan (tekan lagi untuk berhenti)",
+"demoCount": "{n} lagu",
+"demoNone": "Belum ada lagu demo untuk perangkat keras ini",
+"demoHint": "▶ untuk mendengarkan; klik ganda atau «Buka» untuk membukanya sebagai proyek (menggantikan proyek sekarang).",
+"demoOpened": "Demo «{s}» dibuka",
+"demoGenre": {"tour": "Tur fitur", "action": "Aksi", "citypop": "City pop", "boss": "Bos terakhir", "ending": "Penutup", "shmup": "Tembak-tembakan", "battle": "Pertarungan RPG", "fusion": "Fusion"},
+"notePan": "Pan (not ini)",
+"notePanTrk": "Seperti trek",
+"notePanH": "Tempat not ini saja berbunyi (not dilempar ke kiri dan kanan). Not berikutnya kembali ke pan trek. Tracker 8xy",
+"trkPan": "8xy pan not ini (10 kiri · 01 kanan · 11 keduanya)."
 });

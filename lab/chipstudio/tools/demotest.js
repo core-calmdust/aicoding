@@ -1,0 +1,67 @@
+// BIT8YTE test: the demo songs (js/core/demos.js). Every demo of every hardware is made and checked: the channels
+// are the hardware's, each note's instrument fits its channel, notes never overlap on a channel (but chords), the
+// lengths and loops land on bars, every channel sounds, the lead's long notes on the beat are tones of the bar's chord,
+// and the song renders (no clipping before the export's level) and exports (VGM for the hardware that writes it).
+//   node lab/chipstudio/tools/demotest.js [--wav DIR]   (DIR: the songs written as WAV to listen to)
+const fs = require('fs'), path = require('path');
+const L = require('./load.js'); const CS = L.load();
+let fail = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
+const wavDir = process.argv.includes('--wav') ? process.argv[process.argv.indexOf('--wav') + 1] : null;
+if (wavDir) fs.mkdirSync(wavDir, { recursive: true });
+for (const hw of CS.HW_LIST) {
+  const list = CS.DEMOS[hw] || [];
+  ok(list.length > 0, hw + ': ' + list.length + ' demo(s)');
+  const ids = new Set();
+  for (const d of list) {
+    ok(!ids.has(d.id) && /^[\w-]+$/.test(d.id), hw + '/' + d.id + ': a unique id'); ids.add(d.id);
+    const p = CS.normalize(JSON.parse(JSON.stringify(d.make())));
+    ok(p.hw === hw && CS.hwOf(p) === hw, d.id + ': made for ' + hw);
+    ok(!CS.demoClash[p.songs[0].name], d.id + ': no two notes written on one tick of a channel (' + (CS.demoClash[p.songs[0].name] || 0) + ')');
+    for (const s of p.songs) {
+      const tm = CS.TM(s), bars = tm.step(s.len) / s.bar;
+      ok(Math.abs(bars - Math.round(bars)) < 1e-6 && (s.loop < 0 || Math.abs(tm.step(s.loop) / s.bar - Math.round(tm.step(s.loop) / s.bar)) < 1e-6), d.id + ': ' + Math.round(bars) + ' bars, ' + (s.len / CS.FPS).toFixed(1) + ' s, the loop on a bar');
+      const chans = CS.channels(p).map(c => c.id); let bad = [];
+      for (const id in s.tracks) {
+        const c = CS.CH.find(x => x.id === id), N = s.tracks[id].notes;
+        if (!chans.includes(id)) { if (N.length) bad.push(id + ' is not a channel of ' + hw); continue; }
+        if (!N.length) bad.push(id + ' has no notes');
+        for (const n of N) {
+          if (c.kind !== 'dpcm' && !CS.instFits(p.insts[n.i], c.kind)) bad.push(id + ' note at ' + n.t + ': instrument ' + n.i + ' does not fit');
+          if (c.kind === 'noise' && (n.p < 0 || n.p > 15)) bad.push(id + ' noise row ' + n.p);
+          if (c.kind === 'opllr' && (n.p < 0 || n.p > 4)) bad.push(id + ' drum row ' + n.p);
+          if (n.d < 1 || n.t < 0 || n.t + n.d > s.len) bad.push(id + ' note at ' + n.t + ' out of the song');
+        }
+        // one voice a channel: a note ends by the next start (a chord shares its start)
+        const st = [...new Set(N.map(n => n.t))].sort((a, b) => a - b);
+        for (const n of N) { const nx = st.find(t => t > n.t); if (nx != null && n.t + n.d > nx) bad.push(id + ' note at ' + n.t + ' overlaps ' + nx); }
+      }
+      ok(!bad.length, d.id + ': channels, instruments, ranges, no overlaps' + (bad.length ? ' — ' + bad.slice(0, 6).join('; ') : ''));
+      // the render: every channel heard, nothing clips past the export's level
+      const C = CS.compile(p, s), r = new CS.Renderer(44100, 1024); r.setProject(p); r.setStage(CS.HW[hw].stages[0]);
+      const span = CS.wav.span(C) / CS.FPS, out = r.stereo ? r.renderSong2(C, span) : [r.renderSong(C, span)];
+      let pk = 0, rms = 0, n = 0; for (const x of out) for (let i = 0; i < x.length; i++) { pk = Math.max(pk, Math.abs(x[i])); rms += x[i] * x[i]; n++; }
+      rms = Math.sqrt(rms / n);
+      ok(pk > 0.2 && pk <= 1.0, d.id + ': level peak ' + pk.toFixed(2) + ', rms ' + rms.toFixed(3) + (r.stereo ? ' (stereo)' : ''));
+      if (r.stereo) { let dL = 0, dR = 0, dd = 0; for (let i = 0; i < out[0].length; i++) { dd += Math.abs(out[0][i] - out[1][i]); dL += Math.abs(out[0][i]); dR += Math.abs(out[1][i]); } ok(dd / (dL + dR) > 0.05, d.id + ': the sides differ (' + (100 * dd / (dL + dR)).toFixed(0) + ' %)'); }
+      const heard = chans.filter(id => (s.tracks[id] || { notes: [] }).notes.length);
+      ok(heard.length === chans.filter(id => CS.CH.find(c => c.id === id).kind !== 'dpcm').length || hw === 'fc', d.id + ': channels with notes ' + heard.join(' '));
+      if (CS.vgm.fits(p)) { const v = CS.vgm.render(p, s); ok(v.length > 1000 && String.fromCharCode(...v.subarray(0, 4)) === 'Vgm ', d.id + ': VGM ' + v.length + ' bytes'); }
+      if (wavDir) fs.writeFileSync(path.join(wavDir, hw + '-' + d.id + '.wav'), CS.wav.render(p, s));
+    }
+  }
+}
+// the harmony check of the GB, PCE and MSX songs written from chords (demoSong keeps the chords): the lead's notes of a beat or
+// more that start on a beat are tones of the chord (or its 9th) sounding then
+for (const d of [].concat(CS.DEMOS.gb, CS.DEMOS.pce || [], CS.DEMOS.msx || [])) {
+  const p = d.make(), s = p.songs[0], tm = CS.TM(s), lead = s.tracks[p.hw === 'gb' ? 'G1' : p.hw === 'msx' ? (s.tracks.K1 ? 'K1' : 'L1') : 'H1'].notes.filter(n => /^(Lead|Lead guitar|Synth sax)$/.test(p.insts[n.i].name)), out = [];
+  const S = CS.demoChords[s.name]; if (!S) continue;
+  for (const n of lead) {
+    const st = tm.step(n.t); if (Math.abs(st - Math.round(st)) > 1e-6 || Math.round(st) % 4) continue;
+    if (tm.step(n.t + n.d) - st < 4) continue;
+    const b = Math.floor(st / s.bar), half = (st % s.bar) >= s.bar / 2, cs = S[b] || ['C'], c = CS.demoChord(cs[Math.min(cs.length - 1, half ? 1 : 0)]);
+    const iv = ((n.p - c.pc) % 12 + 12) % 12, tones = c.iv.map(x => x % 12).concat([2]);
+    if (!tones.includes(iv)) out.push('bar ' + (b + 1) + ' ' + CS.noteName(n.p) + ' over ' + cs.join(' '));
+  }
+  ok(!out.length, d.id + ': the lead\'s long notes are chord tones' + (out.length ? ' — ' + out.join('; ') : ''));
+}
+console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);

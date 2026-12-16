@@ -14,7 +14,8 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pcetile import q9, vce, assign_palettes, planar
-import station
+import station, scenery
+from palettize import palettize
 
 B = os.path.join(os.path.dirname(__file__), '../build')
 J = json.load(open(f'{B}/art/themes.json')); TH = J['themes']; PAL = J['pal']
@@ -48,9 +49,10 @@ def reduce_block(block, limit, keep):
         v, n = np.unique(b, return_counts=True)
         cols = [(int(c), int(m)) for c, m in zip(v, n) if c >= 0 and int(c) not in keep]
         if len(cols) <= limit: return b
-        c, _ = min(cols, key=lambda t: t[1])
-        others = [int(x) for x in v if x >= 0 and int(x) != c]
-        b[b == c] = min(others, key=lambda o: dist(o, c))
+        # (the one whose loss shows least: few pixels and a near colour to take them)
+        def near(c): return min((int(x) for x in v if x >= 0 and int(x) != c), key=lambda o: dist(o, c))
+        c, _ = min(cols, key=lambda t: t[1] * dist(t[0], near(t[0])))
+        b[b == c] = near(c)
 
 def convert(n):
     info = json.load(open(f'{B}/art/track{n}.json')); t = info['theme']; H = info['H']; T = TH[t]
@@ -84,27 +86,30 @@ def convert(n):
         last = y + 1 < WH and back[y + 1] != back[y]     # a band's last row: no backdrop (it changes during this row)
         img[y] = row if last else np.where(row == back[y], -1, row)       # -1: the backdrop (colour 0)
     img = np.where(fma, fmk, img)
+    # the set pieces (tools/scenery.py): patches of the map past the 640-px period, their colours worked in below
+    def strip(im, dy):
+        s_ = Image.new('RGBA', (640, WH)); s_.alpha_composite(im, (0, dy)); return np.array(s_).astype(np.float64)
+    pcs = scenery.patches(n, img, back, lambda y, x: pats[y][x & 3], strip(far, -14 - round(c * 0.15) + c),
+                          strip(mid, -12 - round(c * 0.35) + c), c, H)
     # the track's colours (entries kept in every palette, from 15 down; one entry for colours that are the same)
     # (six entries even when two colours are the same, so the ROM draws every stage's track with the same entries:
     #  posts 15 and 14, rails 13 12 11, ties 10)
     tc = [key(hex9(PAL[x])) for x in TRACK_COLS(T)]
     tkeys = list(tc)
     free = 15 - len(tkeys)
-    blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
-    blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
-    sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
-    # at most MAXPAL palettes: the flashlight lights the scenery with two brighter copies of each (3 · MAXPAL + the
-    # light's own and the HUD's ≤ 16); a stage with more colours loses its rarest ones into their nearest, all over
-    while True:
-        try: pals, ch = assign_palettes(sets, free, MAXPAL, fixed=tkeys); break
-        except ValueError:
-            v, cnt = np.unique(img[img >= 0], return_counts=True)
-            cols = [(int(c), int(m)) for c, m in zip(v, cnt) if int(c) not in tkeys]
-            c, _ = min(cols, key=lambda t: t[1])
-            img[img == c] = min((int(o) for o in v if int(o) != c), key=lambda o: dist(o, c))
-            blocks = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
-            blocks = [reduce_block(b, free, set(tkeys)) for b in blocks]
-            sets = [frozenset(int(v) for v in np.unique(b) if v >= 0) for b in blocks]
+    NW = (WH // 8) * 80                                # (the world's blocks; the pieces' after them)
+    bl = [img[y:y + 8, x:x + 8] for y in range(0, WH, 8) for x in range(0, 640, 8)]
+    for pc in pcs:
+        k = pc['k']; bl += [k[y:y + 8, x:x + 8] for y in range(0, k.shape[0], 8) for x in range(0, k.shape[1], 8)]
+    # at most MAXPAL palettes (the flashlight lights the scenery with two brighter copies of each: 3 · MAXPAL + the
+    # light's own and the HUD's ≤ 16), fitted to the tiles (tools/palettize.py)
+    # (as few as draw it about as well as MAXPAL: each palette more costs the flashlight's time)
+    runs = []
+    for P in range(1, MAXPAL + 1):
+        runs.append((palettize(bl, free, P, tkeys), palettize.err))
+    best = min(e for _, e in runs); px = sum(int((b >= 0).sum()) for b in bl)
+    (pals, ch, blocks), _ = next(r for r in runs if r[1] <= best * 1.1 + 0.005 * px)
+    pals = [set(P) for P in pals]
     pal_list = []
     for P in pals:
         P = sorted(P - set(tkeys))
@@ -118,7 +123,29 @@ def convert(n):
     def tile(block, p):
         lut = {v: pal_list[p].index(v) for v in np.unique(block).tolist() if v >= 0}; lut[-1] = 0
         return tile_of(block, lut)
-    wmap = [tile(blocks[i], ch[i]) | (ch[i] << 12) for i in range(len(blocks))]
+    wmap = [tile(blocks[i], ch[i]) | (ch[i] << 12) for i in range(NW)]
+    # the pieces' tiles: the world's where one is the same, else their own set (bit 11, tools/scenery.py)
+    ptiles, pidx = [], {}
+    pcinfo, pcmap, bi = [], [], NW
+    for pc in pcs:
+        hh, ww = pc['k'].shape[0] // 8, pc['k'].shape[1] // 8
+        words = np.zeros((ww, hh), np.uint16)
+        for ty in range(hh):
+            for tx in range(ww):
+                b, p = blocks[bi], ch[bi]; bi += 1
+                lut = {v: pal_list[p].index(v) for v in np.unique(b).tolist() if v >= 0}; lut[-1] = 0
+                w = tuple(planar(b.tolist(), lut))
+                if w in tidx: words[tx, ty] = tidx[w] | (p << 12)
+                else:
+                    if w not in pidx: pidx[w] = len(ptiles); ptiles.append(w)
+                    words[tx, ty] = pidx[w] | 0x800 | (p << 12)
+        # (the rows at its top that show nothing of it: left out)
+        top = 0
+        while top < hh - 1 and all(int(words[x, top]) == int(wmap[(pc['r0'] + top) * 80 + (pc['c0'] + x) % 80]) for x in range(ww)): top += 1
+        words = words[:, top:]
+        pcinfo.append({'c0': pc['c0'], 'n': ww, 'r0': pc['r0'] + top, 'nr': hh - top, 'o': sum(len(m) for m in pcmap)})
+        pcmap.append(words.tobytes())
+    assert len(ptiles) <= 2048, len(ptiles)
     # the station at the goal (tools/station.py): its edge tiles join the world's, its palettes are 12 and 13
     spals, st = station.patch(n, img, pal_list, tkeys, tile_of, wmap, R)
     # backdrop bands
@@ -132,12 +159,14 @@ def convert(n):
     if spals:
         for i, p in enumerate(spals): pw[(station.SPAL + i) * 16:(station.SPAL + i + 1) * 16] = [vce(unkey(k)) if k >= 0 else 0 for k in p]
     open(out + '.pal.bin', 'wb').write(np.array(pw, '<u2').tobytes())
+    open(out + '.pc.bin', 'wb').write(b''.join(pcmap))
+    open(out + '.ptiles.bin', 'wb').write(np.array([w for tl in ptiles for w in tl], '<u2').tobytes())
     open(out + '.tiles.bin', 'wb').write(np.array([w for tl in tiles for w in tl], '<u2').tobytes())
     # (column by column: the ROM reads a column's rows in a row)
     open(out + '.map.bin', 'wb').write(np.array(wmap, '<u2').reshape(R, 80).T.copy().tobytes())
     open(out + '.bands.bin', 'wb').write(np.array([v for y, k in bands for v in (y, vce(unkey(k)))], '<u2').tobytes())
     meta = {'stage': n, 'theme': t, 'H': H, 'rows': R, 'tiles': len(tiles), 'pals': len(pal_list), 'free': free,
-            'track_entry': track_entry, 'bands': len(bands), 'st': st}
+            'track_entry': track_entry, 'bands': len(bands), 'st': st, 'pc': pcinfo, 'ptiles': len(ptiles)}
     json.dump(meta, open(out + '.info.json', 'w'))
     return meta
 

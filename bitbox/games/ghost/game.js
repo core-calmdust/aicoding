@@ -262,6 +262,21 @@ function shaft(g, x0, x1, y0, x2, x3, y1, c, a) {
   g.fillStyle = gr; for (const [k, f] of [[0, 1], [3, 0.5]]) { g.globalAlpha = f; g.beginPath(); g.moveTo(x0 - k, y0); g.lineTo(x1 + k, y0); g.lineTo(x3 + k * 2, y1); g.lineTo(x2 - k * 2, y1); g.closePath(); g.fill(); }
   g.restore();
 }
+// a short horizontal glint of light on water: bright in the middle, fading to nothing at both ends (and a faint line
+// above and below), added with 'screen'
+function streakSpr(c) {
+  const key = 'st' + c; if (GLOWC[key]) return GLOWC[key];
+  const [cv, g] = canvas(64, 3), rgb = BB.RGB[c];
+  for (const [y, m] of [[0, 0.22], [1, 1], [2, 0.22]]) { const gr = g.createLinearGradient(0, 0, 64, 0);
+    for (let i = 0; i <= 8; i++) { const u = i / 8, e = 1 - Math.abs(u - 0.5) * 2, a = e * e * (3 - 2 * e) * m; gr.addColorStop(u, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); }
+    g.fillStyle = gr; g.fillRect(0, y, 64, 1); }
+  return (GLOWC[key] = cv);
+}
+function streak(g, x, y, w, c, a) {
+  if (a <= 0.004 || w < 1) return;
+  g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true;
+  g.drawImage(streakSpr(c), Math.round(x - w / 2), Math.round(y) - 1, Math.round(w), 3); g.restore();
+}
 // a crisp polygon (scanline, no anti-aliasing), and one with a 1px outline
 function poly(g, pts, c) {
   fill(g, c); let y0 = 1e9, y1 = -1e9; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
@@ -462,8 +477,8 @@ function belfryMid(mg) {
 function clockSky(sg) {
   // the hall's back wall: riveted copper plates above, carved wood panelling below, a cornice between; the great clock
   // window (the tower clock's face seen from inside, the moon behind it) with stained-glass segments and numeral plates
-  R(sg, 0, 0, 320, 240, 'f');
-  for (let y = 0; y < 150; y += 25) for (let x = ((y / 25) & 1) * 20; x < 320; x += 40) { R(sg, x, y, 39, 24, '1'); R(sg, x + 1, y + 1, 37, 22, 'f'); R(sg, x + 1, y + 1, 37, 1, 'e'); R(sg, x + 1, y + 1, 1, 22, 'e'); dither(sg, x + 2, y + 2, 36, 20, '1', (x + y) >> 2); for (const [rx, ry] of [[3, 3], [35, 3], [3, 20], [35, 20], [19, 3], [19, 20]]) { R(sg, x + rx, y + ry, 2, 2, 'F'); R(sg, x + rx, y + ry, 1, 1, 'E'); } }
+  R(sg, 0, 0, 320, 240, '1');
+  for (let y = 0; y < 150; y += 25) for (let x = ((y / 25) & 1) * 20; x < 320; x += 40) { R(sg, x, y, 39, 24, '0'); R(sg, x + 1, y + 1, 37, 22, 'I'); R(sg, x + 1, y + 1, 37, 1, 'H'); R(sg, x + 1, y + 1, 1, 22, 'H'); R(sg, x + 1, y + 22, 37, 1, '1'); dither(sg, x + 2, y + 12, 36, 10, '1', (x + y) >> 2); for (const [rx, ry] of [[3, 3], [35, 3], [3, 20], [35, 20], [19, 3], [19, 20]]) { R(sg, x + rx, y + ry, 2, 2, '9'); R(sg, x + rx, y + ry, 1, 1, '8'); } }
   dither(sg, 0, 0, 320, 30, '0', 0); R(sg, 0, 0, 320, 12, '0');
   R(sg, 0, 150, 320, 8, '0'); R(sg, 0, 151, 320, 2, 'F'); R(sg, 0, 151, 320, 1, 'E'); for (let x = 0; x < 320; x += 6) { R(sg, x, 154, 4, 3, 'e'); R(sg, x, 156, 4, 1, '1'); }
   for (let x = 0; x < 320; x += 40) { R(sg, x, 158, 40, 82, '1'); R(sg, x + 2, 160, 36, 80, 'e'); R(sg, x + 6, 166, 28, 40, '1'); R(sg, x + 7, 167, 26, 38, 'f'); R(sg, x + 7, 167, 26, 1, 'd'); R(sg, x + 7, 167, 1, 38, 'd'); R(sg, x + 9, 169, 22, 34, 'e'); dither(sg, x + 9, 169, 22, 34, 'f', 1); R(sg, x + 2, 160, 1, 80, 'd'); }
@@ -506,7 +521,15 @@ function clockFar(fg) {
     for (const dx of [-4, 4]) { for (let yy = y0 + 27; yy < y0 + 40; yy += 2) R(fg, cx0 + dx, yy, 1, 1, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 3, 6, 'F'); R(fg, cx0 + dx - 1, y0 + 40, 1, 6, 'n'); }
     const ox = x + 104; wallClock(fg, ox, 96, (x / 128) % 3); }
   for (let x = 0; x < 640; x += 128) { const sx = x + 76; R(fg, sx - 12, 136, 26, 3, '0'); R(fg, sx - 11, 136, 24, 1, 'd'); for (let k = 0; k < 2; k++) { const hx = sx - 6 + k * 13; R(fg, hx - 3, 125, 7, 2, 'e'); R(fg, hx - 3, 134, 7, 2, 'e'); for (let yy = 0; yy < 7; yy++) { const w = Math.abs(yy - 3); R(fg, hx - w, 127 + yy, w * 2 + 1, 1, yy > 3 ? 'm' : '3'); } R(fg, hx - 3, 127, 1, 7, 'F'); R(fg, hx + 3, 127, 1, 7, 'F'); } }
-  R(fg, 0, 164, 640, 76, '0');
+  // under the gallery: the well of the tower going down into the dark: the floor joists, great posts with X braces,
+  // a tie beam, the clock's driving weights on their chains (the pendulums and the lanterns are drawn live: drawPit)
+  R(fg, 0, 164, 640, 76, '0'); for (let y = 164; y < 196; y++) for (let x = (y & 1); x < 640; x += 2) if (hsh(x >> 3, y) < 0.62 - (y - 164) / 52) R(fg, x, y, 1, 1, '1');
+  for (let x = 0; x < 640; x += 8) { R(fg, x + 1, 164, 5, 4, '1'); R(fg, x + 2, 164, 3, 3, 'f'); }
+  for (let x = 0; x < 640; x += 64) { for (const [a, b] of [[[x + 6, 172], [x + 64, 232]], [[x + 64, 172], [x + 6, 232]]]) { line(fg, a[0], a[1], b[0], b[1], '0', 4); line(fg, a[0], a[1], b[0], b[1], 'f', 2); line(fg, a[0], a[1] - 1, b[0], b[1] - 1, 'f'); } }
+  R(fg, 0, 199, 640, 6, '0'); R(fg, 0, 200, 640, 4, 'f'); R(fg, 0, 200, 640, 1, 'e'); R(fg, 0, 203, 640, 1, '1'); for (let x = 10; x < 640; x += 32) { R(fg, x, 201, 2, 2, '9'); R(fg, x, 201, 1, 1, '8'); }
+  for (let x = 0; x < 640; x += 64) { R(fg, x - 1, 164, 10, 76, '0'); R(fg, x, 164, 8, 76, 'f'); R(fg, x, 164, 1, 76, 'e'); R(fg, x + 6, 164, 2, 76, '1'); for (let y = 168; y < 240; y += 9) R(fg, x + 2, y, 3, 1, '1'); for (const y of [174, 214]) { R(fg, x + 2, y, 2, 2, '9'); R(fg, x + 2, y, 1, 1, '8'); } }
+  for (let y = 214; y < 240; y++) for (let x = (y & 1); x < 640; x += 2) if (y > 226 || (x + (y >> 1)) % 4 === 0) R(fg, x, y, 1, 1, '0');
+  for (const wx of [150, 470, 600]) { for (let y = 164; y < 206; y += 3) { R(fg, wx, y, 2, 2, (y % 6) ? 'F' : 'e'); R(fg, wx, y, 1, 1, 'E'); } R(fg, wx - 5, 206, 12, 22, '0'); R(fg, wx - 4, 207, 10, 20, 'e'); R(fg, wx - 4, 207, 2, 20, 'F'); R(fg, wx - 2, 207, 1, 20, 'n'); for (let y = 211; y < 227; y += 5) R(fg, wx - 4, y, 10, 1, '1'); R(fg, wx - 3, 228, 8, 2, '0'); }
   R(fg, 0, 146, 640, 4, '0'); R(fg, 0, 147, 640, 2, 'e'); R(fg, 0, 147, 640, 1, 'd');
   for (let x = 0; x < 640; x += 8) { R(fg, x + 2, 150, 4, 14, '0'); R(fg, x + 3, 151, 2, 3, 'e'); disc(fg, x + 4, 156, 1, 'e'); R(fg, x + 3, 159, 2, 4, 'e'); }
   for (let x = 0; x < 640; x += 64) { R(fg, x, 140, 6, 24, '0'); R(fg, x + 1, 141, 4, 22, 'e'); R(fg, x + 1, 141, 1, 22, 'd'); disc(fg, x + 3, 139, 3, '0'); disc(fg, x + 3, 139, 2, 'F'); }
@@ -720,7 +743,6 @@ function bakeTheme(th) {
   if (th === 'lake') { // a still lake under the moon: the sky above the far shore, the water below it with the moon's road on it
     skyBands(sg, 138, ['0', '1', '1', '2']); stars(sg, 130, 150, 21); moon(sg, 226, 44, 14);
     R(sg, 0, 138, 320, 102, '1'); dither(sg, 0, 138, 320, 6, '2', 0); for (let y = 144; y < 240; y += 1) { const k = (y - 144) / 96; if (hsh(y, 5) < 0.5 - k * 0.3) { const x = Math.floor(hsh(y, 9) * 320), w = 6 + Math.floor(hsh(9, y) * 30); R(sg, x, y, w, 1, '2'); } }
-    for (let y = 140; y < 240; y++) { const k = (y - 140) / 100, w = Math.round(6 + k * 26 + Math.sin(y * 1.7) * 3); for (let x = -w; x < w; x += 1) if (((x + y) & 1) === 0 || Math.abs(x) < w * 0.4) { if (hsh(x + 400, y) < 0.32 - k * 0.2) R(sg, 226 + x, y, 1, 1, Math.abs(x) < w * 0.3 ? '5' : '3'); } }
   }
   if (th === 'storm') { // a storm high up: low heavy cloud, no stars, a sick moon glow behind the cloud
     for (let k = 3; k >= 1; k--) { fill(sg, k === 3 ? '2' : k === 2 ? '3' : '4'); for (let dy = -40; dy <= 40; dy++) for (let dx = -40; dx <= 40; dx++) { const d = Math.hypot(dx, dy); if (d < 12 + k * 9 && ((dx + dy) & 1) === 0 && (k === 3 || ((dx >> 1) + dy) & 1)) sg.fillRect(250 + dx, 40 + dy, 1, 1); } }
@@ -748,7 +770,7 @@ function bakeTheme(th) {
   if (th === 'halls') { // the long gallery's far wall: dark red damask between gilt-edged pilasters, a carved cornice, the wainscot below
     R(sg, 0, 0, 320, 240, '1');
     for (let y = 14; y < 176; y++) for (let x = 0; x < 320; x++) { const u = x % 20, v = (y - 14) % 28, d = Math.abs(u - 10) / 10 + Math.abs(v - 14) / 14, m = Math.abs(Math.sin(u / 20 * Math.PI * 2) * 5 - (v - 14) * 0.4);
-      if ((d > 0.55 && d < 0.75) || (d < 0.28 && m < 2.2)) { if ((x + y) & 1) R(sg, x, y, 1, 1, 'r'); } else if (((x + y) & 1) === 0 && ((x >> 1) + y) % 3 === 0) R(sg, x, y, 1, 1, 'r'); }
+      if ((d > 0.55 && d < 0.75) || (d < 0.28 && m < 2.2)) { if ((x + y) & 1) R(sg, x, y, 1, 1, 'r'); } }
     for (let x = 0; x < 320; x += 80) { R(sg, x, 14, 10, 162, 'f'); R(sg, x + 1, 14, 1, 162, 'F'); R(sg, x + 8, 14, 1, 162, 'e'); for (let y = 26; y < 170; y += 24) R(sg, x + 3, y, 4, 8, 'e'); }
     R(sg, 0, 0, 320, 10, 'f'); R(sg, 0, 10, 320, 2, 'F'); R(sg, 0, 12, 320, 2, 'e'); for (let x = 2; x < 320; x += 6) R(sg, x, 6, 3, 4, 'e'); R(sg, 0, 4, 320, 1, 'e');
     R(sg, 0, 176, 320, 64, 'f'); R(sg, 0, 176, 320, 2, 'F'); R(sg, 0, 180, 320, 1, 'e'); for (let x = 6; x < 320; x += 40) { R(sg, x, 186, 30, 40, 'e'); R(sg, x + 1, 187, 28, 38, 'f'); R(sg, x + 1, 187, 28, 1, 'F'); }
@@ -1002,6 +1024,11 @@ function bakeTheme(th) {
   } else if (th === 'manor') {
     manorFar(fg); manorMid(mg);
   }
+  if (th === 'halls') {   // the gallery by night: the wall and the windows sink into the dark, the near props a little less (こあ 2026-12-16「背景が明るい」)
+    for (const [cv, a0, a1] of [[o.sky, 0.42, 0.5], [o.far, 0.34, 0.42], [o.mid, 0.16, 0.24]]) { const g = cv.getContext('2d'); g.save(); g.globalCompositeOperation = 'source-atop';
+      const gr = g.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, rgba('0', a0)); gr.addColorStop(0.6, rgba('1', a0 * 0.8)); gr.addColorStop(1, rgba('0', a1)); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
+    { const g = o.far.getContext('2d'); for (const x of [60, 220, 380, 540]) { disc(g, x + 30, 56, 7, 'E'); disc(g, x + 29, 55, 6, 'D'); } }   // (the moons stay bright)
+  }
   return o;
 }
 
@@ -1091,7 +1118,7 @@ const G = {
     // 「倒した直後に落下死すると、復活後ボスが出ずにループする」)
     if (S.boss && S.boss.dead && L.lap) x = Math.max(x, L.goal ? L.goal - 90 : L.bossX + 5 * L.lap + 16);   // (こあ「復活で7秒だと長く感じるかも」: the station a second away)
     S.C = Ph.newCart(L, x); S.C.inv = 90;
-    S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) };
+    S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) }; S.wrapX = 0;
     S.gh = []; S.fx = []; S.pops = []; S.shots = []; S.flash = 0; S.shake = 0;
     S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
@@ -1192,10 +1219,12 @@ const G = {
   // the boss loop: the course repeats lap after lap, so everything slides back two laps at once
   shiftWorld(dx) {
     const S = this.S, L = this.L, C = S.C; C.x += dx; S.cam.x += dx;
+    S.wrapX = (S.wrapX || 0) + dx;   // the scenery behind the rails does not jump with it (bgX): it keeps rolling on, so the lap does not show (こあ 2026-12-16「ループしてる感が出ちゃってる」)
     // the cart moves onto the same piece of rail one or more laps away (the laps are copies of each other)
     if (C.rail >= 0) { const r = L.rails[C.rail], i = L.rails.findIndex(q => Math.abs(q.x0 - (r.x0 + dx)) < 1 && Math.abs(q.x1 - (r.x1 + dx)) < 1 && Math.abs(q.y0 - r.y0) < 1); if (i >= 0) C.rail = i; else { const rb = Ph.railBelow(L, C.x, C.y - 4); C.rail = rb ? L.rails.indexOf(rb.r) : -1; } }
     for (const a of [S.gh, S.fx, S.pops, S.shots]) for (const o of a) { o.x += dx; if (o.lx != null) o.lx += dx; }
     if (S.boss && S.boss.wx != null) S.boss.wx += dx;
+    if (S.boss && S.boss.strikes) for (const k of S.boss.strikes) k.x += dx;   // THUNDERHEAD's marked spots go with the rail (they were left behind, and vanished, at the wrap)
   },
   spawnWave(w, gi) {   // gi: the stage's number of the wave's first ghost (L.gi0), for the ★ count; none for extras
     const S = this.S, L = this.L, [x, k, y, o] = w, sp = this.spd(), cy = S.cam.y, n0 = S.gh.length;
@@ -1458,11 +1487,16 @@ const G = {
   stormHeart(B) { return { x: this.S.cam.x + B.sx, y: this.S.cam.y + B.sy + 30 }; },
   stepStorm(B) {
     const S = this.S, C = S.C, csy = C.y - S.cam.y, fast = B.hp < B.max / 2, hard = !this.easy();
-    const tx = 188, ty = Math.max(16, csy - 112) + Math.sin(B.t / 37) * 5;
+    // while it drifts it rides high; to charge it comes down over the cart (kept at its side, whatever the pace), so the
+    // heart it bares is in reach of the light even on a low battery or with → / ← held (こあ 2026-12-16「移動ボタンを
+    // 入れているとダメージが入りません」: the heart rode 100 px off, past a short beam, and the cart's place on the screen
+    // shifts with its pace)
+    const ch = B.st === 'charge', csx = C.x - S.cam.x;
+    const tx = ch ? csx + 60 : 188, ty = (ch ? csy - 90 : Math.max(16, csy - 112)) + Math.sin(B.t / 37) * (ch ? 3 : 5);
     for (const k of B.strikes) { k.t--; if (k.t === 0) { k.bolt = 10; S.flash = 6; S.shake = 6; Chip.sfx('thud'); } if (k.bolt > 0) { k.bolt--; if (!C.inv && S.mode === 'play' && Math.abs(C.x - k.x) < 13) { this.die('ghost'); return; } } }
     B.strikes = B.strikes.filter(k => k.t > 0 || k.bolt > 0);
     if (B.st === 'enter') { B.sx += (tx - B.sx) * 0.04; B.sy = ty; if (B.t > 90) { B.st = 'drift'; B.t = 0; } return; }
-    B.sx += (tx + Math.sin(B.t / 90) * 22 - B.sx) * 0.04; B.sy += (ty - B.sy) * 0.06;
+    B.sx += (tx + Math.sin(B.t / 90) * (ch ? 8 : 22) - B.sx) * (ch ? 0.07 : 0.04); B.sy += (ty - B.sy) * 0.06;
     if (B.st === 'drift') {
       if (B.t > (fast ? 45 : 70)) { B.st = 'charge'; B.t = 0; B.n = fast && hard ? 4 : 3; B.callT = -99; Chip.sfx('hat'); }
     } else if (B.st === 'charge') {
@@ -1895,7 +1929,7 @@ const G = {
     if (S.mode === 'continue') this.drawContinue();
   },
   drawWorld(ctx) {
-    const S = this.S, L = this.L, th = this.def().theme, T = THEMES[th], B = this.bg(th), cx = S.cam.x, cy = S.cam.y, g = ctx;
+    const S = this.S, L = this.L, th = this.def().theme, T = THEMES[th], B = this.bg(th), cx = this.bgX(), cy = S.cam.y, g = ctx;   // cx: the scenery's camera (bgX) down to the ground; the rails and all on them use S.cam.x (wx)
     // sky and parallax strips
     g.drawImage(B.sky, 0, -Math.round(cy * 0.05));
     if (th === 'midway') this.drawFerris(g, 70 - ((cx * 0.08) % 900), 96 - cy * 0.08);
@@ -1904,6 +1938,7 @@ const G = {
     if (th === 'ferris') { const ox = ((cx * 0.2) % 900 + 900) % 900; for (const k of [0, 1]) this.drawBigWheel(g, 170 - ox + k * 900, 118 - cy * 0.2); }
     const strip = (c, p, oy) => { const ox = -Math.floor((cx * p) % 640); g.drawImage(c, ox, oy - Math.round(cy * p)); g.drawImage(c, ox + 640, oy - Math.round(cy * p)); };
     strip(B.far, 0.15, -14);
+    if (th === 'clock') this.drawPit(g, cx, cy);
     if (th === 'grave') { const ox = ((cx * 0.25) % 880 + 880) % 880; for (const k of [0, 1]) this.drawGraveGate(g, 250 - ox + k * 880, 216 - 12 - Math.round(cy * 0.25), S.frame); }
     const SC = this.scenery || (this.scenery = window.GhostScenery ? window.GhostScenery({ R, fill, disc, line, dither, poly, opoly, glow, haze, shaft, hsh, canvas, PAL }) : null);
     if (SC) SC.draw(this, g, th, 'far');   // the big ruins the ride passes (scenery.js)
@@ -1914,17 +1949,18 @@ const G = {
     const gy = Math.round(L.H - cy);
     R(g, 0, gy, SW, 40, T.ground[0]); R(g, 0, gy, SW, 1, T.ground[1]);
     for (let x = -((cx | 0) % 16); x < SW; x += 16) R(g, x, gy + 3, 8, 1, T.ground[1]);
+    const wx = S.cam.x;
     // the station, behind the rails
-    if (L.goal) this.drawGate(g, L.goal - cx, cy);
+    if (L.goal) this.drawGate(g, L.goal - wx, cy);
     // rails, ties, trestles
     for (const r of L.rails) this.drawRail(g, r, T);
     // gap lamps, signs, checkpoints, the goal
-    for (const gp of L.gaps) { const lx = gp.x - 6 - cx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
-    for (const sg of L.signs) { const x = sg.x - cx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
-    L.cps.forEach((x0, i) => { const x = x0 - cx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
+    for (const gp of L.gaps) { const lx = gp.x - 6 - wx; if (lx < -10 || lx > SW + 10) continue; const rb = Ph.railBelow(L, gp.x - 6, -999); if (!rb) continue; const y = rb.y - cy; R(g, lx, y - 22, 2, 22, '9'); const ph = (S.frame % 32) / 32, on = ph < 0.5, k = Math.max(0, Math.sin(ph * Math.PI * 2)); disc(g, lx + 1, y - 24, 3, '1'); disc(g, lx + 1, y - 24, 2, on ? 'p' : 'r'); if (k > 0.05) glow(g, lx + 1, y - 24, 9 + 3 * k, 'p', 0.35 * k); if (on) R(g, lx + 1, y - 25, 1, 1, '7'); }   // the warning lamp by a broken rail: a slow blink whose glow swells and fades (こあ 2026-12-16「地面のチカチカ」: it used to flash its glow hard on and off 4 times a second)
+    for (const sg of L.signs) { const x = sg.x - wx; if (x < -30 || x > SW + 30) continue; const y = sg.y - cy; R(g, x, y - 34, 2, 34, '8'); R(g, x - 12, y - 46, 26, 14, '1'); R(g, x - 11, y - 45, 24, 12, 'm'); D.text('↑', x - 8, y - 43, '1', { sh: false }); D.text('↓', x + 4, y - 43, '1', { sh: false }); }
+    L.cps.forEach((x0, i) => { const x = x0 - wx; if (x < -20 || x > SW + 20) return; const rb = Ph.railBelow(L, x0, -999); if (!rb) return; const y = rb.y - cy, done = S.cpi > i; this.drawCP(g, Math.round(x), Math.round(y), done); });
     // items
     L.items.forEach((it, i) => {
-      if (S.got[i]) return; const x = it.x - cx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
+      if (S.got[i]) return; const x = it.x - wx, y = it.y - cy; if (x < -16 || x > SW + 16) return;
       const bob = Math.round(Math.sin((S.frame + i * 7) / 10) * 1.5);
       if (it.k === 'tk') D.spr((S.frame >> 4) + i & 1 ? 'ticket' : 'ticket1', x - 4, y - 3 + bob);
       else if (it.k === 'bat') { D.spr('glow', x - 7, y - 7 + bob, { a: 0.25 + 0.15 * Math.sin(S.frame / 6), tint: 'g' }); D.spr('battery', x - 4, y - 6 + bob); }
@@ -1939,13 +1975,13 @@ const G = {
     // the cart
     this.drawCart(g);
     // particles, pops
-    for (const f of S.fx) { const x = f.x - cx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
+    for (const f of S.fx) { const x = f.x - wx, y = f.y - cy; if (f.k === 'conf') R(g, x, y, (f.t >> 2) & 1 ? 2 : 1, (f.t >> 2) & 1 ? 1 : 2, f.c); else R(g, x, y, 1, 1, f.t > 8 ? f.c : '7'); }
     if (dark) this.drawDark(g);
     if (S.flash > 0) { g.globalAlpha = S.flash / 10; R(g, 0, 0, SW, PH, '7'); g.globalAlpha = 1; }
     // the beam goes on top of the dark
     if (S.lit && (S.mode === 'play')) this.drawBeam(g);
-    for (const p of S.pops) D.text(p.n, p.x - cx, p.y - cy - 8, p.c, { a: 'c' });
-    if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - cx, S.C.y - cy - 44, 'm', { a: 'c' });
+    for (const p of S.pops) D.text(p.n, p.x - wx, p.y - cy - 8, p.c, { a: 'c' });
+    if (S.tchainT > 0 && S.tchain >= 3) D.text('x' + (S.tchain + 1), S.C.x - wx, S.C.y - cy - 44, 'm', { a: 'c' });
   },
   par() { return Math.round(ST.DEFS[this.S.stage].par * (Ph.K.CRUISE / ((this.L && this.L.cruise) || Ph.K.CRUISE))); },   // seconds (EASY rides slower)
   clock(f) { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
@@ -2118,6 +2154,21 @@ const G = {
       R(g, gx, gy, 1, 4, '1'); R(g, gx - 6 + sw, gy + 4, 13, 2, '1'); R(g, gx - 5 + sw, gy + 6, 11, 8, '1'); R(g, gx - 4 + sw, gy + 6, 9, 6, k % 3 ? 'H' : 'r'); R(g, gx - 3 + sw, gy + 7, 7, 3, (k + (f >> 6)) % 4 ? 'n' : 'l'); R(g, gx - 5 + sw, gy + 13, 11, 1, '2');
       if (k % 5 === 2) { R(g, gx - 2 + sw, gy + 7, 4, 3, '7'); R(g, gx - 1 + sw, gy + 8, 1, 1, '1'); R(g, gx + 1 + sw, gy + 8, 1, 1, '1'); } }
   },
+  // the well under the clock gallery (clockFar): two great pendulums swing slowly in the dark, their bobs catching the
+  // light, and oil lanterns hang from the joists with warm translucent glows (drawn before the near strip)
+  drawPit(g, cx, cy) {
+    const f = this.S.frame, fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15);
+    for (const base of [fo, fo + 640]) {
+      for (const [px, ph] of [[96, 0], [416, 1.7]]) { const x = base + px, y = 167 + fy; if (x < -40 || x > SW + 40) continue;
+        const a = Math.sin(f / 52 + ph) * 0.24, ex = x + Math.sin(a) * 54, ey = y + Math.cos(a) * 54;
+        R(g, x - 4, y - 3, 9, 4, '0'); R(g, x - 3, y - 3, 7, 2, 'F'); line(g, x, y, ex, ey, '0', 3); line(g, x, y, ex, ey, 'F', 1);
+        glow(g, ex, ey, 16, 'n', 0.22 + 0.1 * Math.abs(Math.cos(f / 52 + ph)));
+        disc(g, Math.round(ex), Math.round(ey), 9, '0'); disc(g, Math.round(ex), Math.round(ey), 8, 'F'); disc(g, Math.round(ex) - 1, Math.round(ey) - 1, 6, 'n'); disc(g, Math.round(ex) - 2, Math.round(ey) - 2, 3, 'm'); R(g, Math.round(ex) - 3, Math.round(ey) - 4, 2, 1, 'l'); }
+      for (const lx of [32, 256, 352, 544]) { const x = base + lx, y = 164 + fy; if (x < -30 || x > SW + 30) continue; const fl = 0.9 + 0.1 * Math.sin(f / 7 + lx) * Math.sin(f / 13 + lx * 2);
+        R(g, x, y, 1, 10, '9'); glow(g, x, y + 15, 26 * fl, 'n', 0.3); glow(g, x, y + 15, 9, 'm', 0.45 * fl);
+        R(g, x - 3, y + 10, 7, 2, '0'); R(g, x - 3, y + 11, 7, 1, 'F'); R(g, x - 3, y + 12, 7, 8, '0'); R(g, x - 2, y + 12, 5, 8, 'n'); R(g, x - 1, y + 13, 3, 6, 'l'); R(g, x, y + 14, 1, 3, '7'); R(g, x - 3, y + 15, 7, 1, '0'); R(g, x - 3, y + 20, 7, 2, '0'); R(g, x - 2, y + 20, 5, 1, 'F'); }
+    }
+  },
   drawGears(g, cx, cy) {
     const f = this.S.frame, GC = this._gearC || (this._gearC = {}), P0 = ['0', 'F', 'n', 'e'], P1 = ['0', 'e', 'F', 'f'];
     const pre = !GC.done; GC.done = 1;
@@ -2166,8 +2217,10 @@ const G = {
     line(g, ax - 8, top - 1, bx - 8, byy, 'E'); line(g, ax + 8, top - 1, bx + 8, byy, 'E');
     R(g, Math.round(bx) - 10, Math.round(byy), 21, 2, 'm'); R(g, Math.round(bx) - 10, Math.round(byy) + 1, 21, 1, 'n');
   },
+  // the camera for the scenery behind the rails: the boss loop's jumps back by whole laps taken out
+  bgX() { const S = this.S; return S.cam.x - (S.wrapX || 0); },
   drawAmbient(g, th) {
-    const S = this.S, f = S.frame, cx = S.cam.x;
+    const S = this.S, f = S.frame, cx = this.bgX();
     if (S.bonusRun) {   // the parade: fireworks over the park, now that its lights are back on
       for (let k = 0; k < 3; k++) {
         const per = 150 + k * 37, t = (f + k * 61) % per, n = Math.floor((f + k * 61) / per), x = 40 + ((n * 97 + k * 83) % 240), y = 30 + ((n * 53 + k * 29) % 50), col = 'pmxlCt'[(n + k) % 6];
@@ -2231,13 +2284,29 @@ const G = {
       // the grandfather clocks' pendulums swing in step (tick, tock), the cuckoo doors fly open on the hour
       const mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35), fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15);
       const sw = Math.sin(f / 30 * Math.PI) * 0.32;
+      { const sy = -Math.round(S.cam.y * 0.05);   // moonlight from the great clock window: a cool halo, two shafts falling across the hall, dust turning in them
+        glow(g, 160, 72 + sy, 66, '4', 0.2); glow(g, 174, 60 + sy, 22, '6', 0.25);
+        shaft(g, 118, 176, 100 + sy, 10, 150, 240 + sy, '5', 0.13); shaft(g, 150, 196, 104 + sy, 170, 290, 240 + sy, '5', 0.08);
+        fill(g, '6'); for (let i = 0; i < 26; i++) { const t = ((i * 37 + f * 0.25) % 140) / 140, lane = hsh(i, 33), x = 120 + lane * 60 + t * (-80 + lane * 40) + Math.sin(f / 40 + i) * 3, y = 104 + t * 136 + sy; if (((f >> 4) + i) % 4) { g.globalAlpha = 0.7 * Math.sin(t * Math.PI); g.fillRect(Math.round(x), Math.round(y), 1, 1); } } g.globalAlpha = 1; }
       for (const base of [mo, mo + 640]) for (let x = 0; x < 640; x += 213) { const px = base + x + 70, py = 150 + my; if (px < -20 || px > SW + 20) continue; const ex = px + Math.sin(sw) * 34, ey = py + Math.cos(sw) * 34; line(g, px, py, ex, ey, 'n'); disc(g, Math.round(ex), Math.round(ey), 5, '1'); disc(g, Math.round(ex), Math.round(ey), 4, 'n'); disc(g, Math.round(ex) - 1, Math.round(ey) - 1, 2, 'm'); R(g, Math.round(ex) - 2, Math.round(ey) - 2, 1, 1, 'l'); }
       const cuck = (f % 240) < 60;
       for (const base of [fo, fo + 640]) for (let x = 0; x < 640; x += 128) { const cx0 = base + x + 40, y0 = 104 + fy; if (cx0 < -20 || cx0 > SW + 20) continue; if (cuck) { const out = Math.min(6, (f % 240) >> 1, (60 - f % 240) >> 1); R(g, cx0 - 5, y0 + 2, 1, 6, 'F'); R(g, cx0 + 4, y0 + 2, 1, 6, 'F'); R(g, cx0 - 1, y0 + 3 - 0, 4 + out, 1, '9'); R(g, cx0 + out - 1, y0, 6, 6, '1'); R(g, cx0 + out, y0 + 1, 5, 4, 'D'); R(g, cx0 + out + 3, y0 + 2, 1, 1, '1'); R(g, cx0 + out + 5, y0 + 3, 2, 1, 'n'); } }
     } else if (th === 'lake') {
-      // the moon's road shimmers, swan boats glide across with their lanterns lit, fireflies over the reeds
+      // the moon's road: a soft column of moonlight on the water, widening toward the shore, and on it (and thinner across
+      // the whole lake) glints of light that swell and fade on the ripples, translucent and added with 'screen'
       const sy = -Math.round(S.cam.y * 0.05);
-      for (let i = 0; i < 16; i++) { const y = 146 + i * 5 + ((f >> 3) + i * 3) % 4, w = 4 + i * 1.5, x = 226 + Math.round(Math.sin(f / 30 + i * 1.9) * (3 + i * 0.6)); if ((i + (f >> 4)) % 4 === 3) continue; R(g, Math.round(x - w / 2), y + sy, Math.round(w), 1, i < 5 ? 'D' : i < 10 ? '6' : '5'); }
+      for (let y = 141; y < 240; y += 6) { const k = (y - 141) / 98; softBlit(g, '5', 226 + Math.sin(f / 50 + y * 0.3) * k * 2, y + 3 + sy, 16 + k * 70, 9, 0.13 - k * 0.06, 'screen'); }
+      glow(g, 226, 141 + sy, 14, '6', 0.3);
+      for (let i = 0; i < 80; i++) { const y = 141 + Math.floor(hsh(i, 61) * 98), k = (y - 141) / 98, half = 5 + k * 27,
+          ph = f / (34 + (i % 7) * 6) + hsh(61, i) * 6.3, life = Math.sin(ph), a = life * life * life;   // each glint swells and dies away
+        if (life <= 0.15) continue;
+        const x = 226 + (hsh(i, 62) * 2 - 1) * half * 0.9 + Math.sin(f / 40 + i * 1.3) * (1 + k * 3), w = 4 + k * 16 + hsh(i, 63) * 10;
+        streak(g, x, y + sy, w, i % 5 === 0 ? 'D' : i % 2 ? '6' : '5', 0.9 * a);
+        if (a > 0.45) { g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = (a - 0.45) * 1.4; fill(g, i % 3 ? '6' : 'D'); g.fillRect(Math.round(x - w * 0.18), y + sy, Math.max(1, Math.round(w * 0.36)), 1); g.restore(); }
+        if (i % 6 === 0 && a > 0.7) { glow(g, x, y + sy, 5 + k * 3, '6', 0.4 * a); R(g, Math.round(x), y + sy, 1, 1, '7'); } }
+      for (let i = 0; i < 36; i++) { const y = 144 + Math.floor(hsh(i, 71) * 95), k = (y - 144) / 95, life = Math.sin(f / (50 + (i % 5) * 9) + hsh(71, i) * 6.3);   // the moon caught on ripples out across the lake
+        if (life <= 0.3) continue; const span = 460, x = ((hsh(i, 72) * span - cx * (0.06 + k * 0.1) + Math.sin(f / 60 + i) * 2) % span + span) % span - 70;
+        if (Math.abs(x - 226) < 24 + k * 26) continue; streak(g, x, y + sy, 5 + k * 12, k > 0.5 ? '5' : '4', 0.45 * (life - 0.3) / 0.7); }
       // mist drifting low over the water
       for (let k = 0; k < 5; k++) { const mx = ((k * 130 + f * (0.15 + k * 0.02) - cx * 0.2) % 560 + 560) % 560 - 120, my = 150 + k * 6 + sy - Math.round(S.cam.y * 0.15), mw = 110 + k * 24; haze(g, mx + mw / 2, my, mw * 1.3, 14 + k * 2, '5', 0.22 + 0.05 * Math.sin(f / 70 + k)); haze(g, mx + mw * 0.4, my + 1, mw * 0.7, 8, '6', 0.14); }
       for (let k = 0; k < 3; k++) { const span = 760, x = ((k * 270 + f * (0.12 + k * 0.03) - cx * 0.22) % span + span) % span - 120, y = 168 + k * 9 + sy - Math.round(S.cam.y * 0.15); this.drawSwanBoat(g, Math.round(x), y, k, f); }
@@ -2246,7 +2315,7 @@ const G = {
       // funhouse mirrors: the panes show Stella and her cart, stretched tall
       const ox = -Math.floor((cx * 0.15) % 640), oy = -14 - Math.round(S.cam.y * 0.15), C = S.C;
       if (C && S.mode !== 'dying') {
-        const px = C.x - cx, py = C.y - S.cam.y;
+        const px = C.x - S.cam.x, py = C.y - S.cam.y;
         for (let k = -1; k < 9; k++) {
           const gx = ox + k * 80 + 16, gy = oy + 54;
           if (px + 18 < gx || px - 18 > gx + 48) continue;
@@ -2277,11 +2346,11 @@ const G = {
       // moonlight falls through the windows in long shafts with dust turning in it, the candles flicker, and the eyes
       // in the portraits follow the cart down the gallery
       const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(S.cam.y * 0.15), mo = -Math.floor((cx * 0.35) % 640), my = -12 - Math.round(S.cam.y * 0.35);
-      for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; const y = 60 + fy; shaft(g, x0 + 4, x0 + 40, y, x0 + 4 + 108, x0 + 40 + 108, y + 120, '6', 0.26); }
+      for (const base of [fo, fo + 640]) for (const wx of [60, 220, 380, 540]) { const x0 = base + wx; if (x0 < -160 || x0 > SW + 20) continue; const y = 60 + fy; shaft(g, x0 + 4, x0 + 40, y, x0 + 4 + 108, x0 + 40 + 108, y + 120, '6', 0.15); }
       fill(g, '6'); for (let i = 0; i < 24; i++) { const base = fo + (i % 2) * 640, wx = [60, 220, 380, 540][i % 4], yy = (i * 29 + (f >> 1)) % 120, x = base + wx + 8 + yy * 0.9 + (i * 13) % 28 + Math.sin(f / 40 + i) * 2, y = 60 + fy + yy; if (x > -2 && x < SW + 2 && ((f >> 4) + i) % 3) g.fillRect(Math.round(x), Math.round(y), 1, 1); }
       for (const base of [mo, mo + 640]) for (const tx of [270, 590, 30]) { const x = base + tx; if (x < -20 || x > SW + 20) continue; for (const dx of [-8, 0, 8]) { const y = 214 - 58 + (dx ? 4 : 0) + my, k = (f + dx * 3 + tx) % 11 < 5; R(g, x + dx, y - 3, 1, 3, k ? 'n' : 'm'); R(g, x + dx, y - 2, 1, 2, 'l'); if (k) R(g, x + dx + (dx < 0 ? -1 : 1) * 0, y - 4, 1, 1, 'n');
         glow(g, x + dx, y - 2, k ? 11 : 10, 'm', 0.42); } }
-      const ccx = S.C.x - cx, ccy = S.C.y - S.cam.y - 14;
+      const ccx = S.C.x - S.cam.x, ccy = S.C.y - S.cam.y - 14;
       for (const base of [mo, mo + 640]) for (const [px, py, sep] of [[40 + 13, 112 + 18, 8], [210 + 13, 112 + 17, 8], [420 + 11, 116 + 15, 8], [540 + 30, 120 + 11, 0]]) { const x = base + px, y = py + my; if (x < -20 || x > SW + 20) continue;
         const dx = Math.max(-1, Math.min(1, Math.round((ccx - x) / 50))), dy = Math.max(0, Math.min(1, Math.round((ccy - y) / 60)));
         for (const ex of sep ? [0, sep] : [0]) { R(g, x + ex - 1, y, 3, 2, 'D'); R(g, x + ex + dx, y + dy, 1, 1, '0'); } }
@@ -2652,7 +2721,7 @@ const G = {
         fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
         fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
         R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
-        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+        if (B.cyc < 2) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
       }
       if (!B.dead) this.bossBar('THUNDERHEAD', B.hp / B.max);
     } else if (B.k === 'clock') {
@@ -2664,7 +2733,7 @@ const G = {
         fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
         fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
         R(g, tx - 16, ty - 2, 8, 4, '1'); R(g, tx - 15, ty - 1, 7, 2, 'm');
-        if (B.cyc === 0) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
+        if (B.cyc < 2) D.text('LIGHT IT!', tx - 12, ty + 12, 'm', { a: 'c' });
       }
       if (!B.dead) this.bossBar('KING CUCKOO', B.hp / B.max);
     } else if (B.k === 'ring') {
@@ -2786,12 +2855,20 @@ const G = {
         for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI - Math.PI, rr = 10 + (10 - k.bolt) * 2; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.6), 2, 2, i & 1 ? 'l' : '7'); }
         continue; }
       const u = 1 - k.t / k.T, on = (f >> (u > 0.7 ? 1 : 2)) & 1;
+      // what the mark means, read at a glance (こあ 2026-12-16「サンダーヘッドの攻撃が意味わからない」): the column the bolt
+      // will fill, exactly as wide as the strike (|x| < 13), reddening as it nears; the cart's outline standing in it ("at
+      // this pace you will be here"); and the count down to the fall
+      { const top = y + 40, hgt = sy - top, a0 = 0.06 + 0.22 * u * u + (u > 0.75 && on ? 0.08 : 0);
+        if (hgt > 0) { g.fillStyle = rgba('p', a0); g.fillRect(sx - 13, top, 26, hgt); g.fillStyle = rgba('p', Math.min(0.7, a0 * 2.2)); g.fillRect(sx - 13, top, 1, hgt); g.fillRect(sx + 12, top, 1, hgt); }
+        const gx = sx - 14, gy = sy - 26, dash = (x0, y0, w, h) => { for (let i = 0; i < w; i += 3) { R(g, x0 + i, y0, 2, 1, 'p'); R(g, x0 + i, y0 + h - 1, 2, 1, 'p'); } for (let i = 0; i < h; i += 3) { R(g, x0, y0 + i, 1, 2, 'p'); R(g, x0 + w - 1, y0 + i, 1, 2, 'p'); } };
+        if (on || u < 0.7) { g.globalAlpha = 0.85; dash(gx + 2, gy + 10, 26, 13); disc(g, gx + 8, gy + 23, 3, '1'); disc(g, gx + 22, gy + 23, 3, '1'); g.globalAlpha = 1; }
+        const n = Math.max(1, Math.ceil(k.t / 40)); D.text(String(n), sx, sy - 34, u > 0.7 ? 'p' : 'l', { a: 'c' }); }
       // the air over the spot starts to crackle: a faint column of light that thickens as the bolt nears
       if (u > 0.45) { fill(g, u > 0.75 && on ? 'l' : 'n'); const w = u > 0.75 ? 4 : 2; for (let yy = y + 46; yy < sy - 4; yy += 2) if (((yy >> 1) + (f >> 1)) % (u > 0.75 ? 2 : 4) === 0) g.fillRect(sx - w + ((yy * 5 + f) % (w * 2 + 1)), yy, 1, 1); }
       for (let yy = y + 44; yy < sy - 6; yy += 6) { const t2 = (yy - y) / Math.max(1, sy - y), px = Math.round(x + (sx - x) * t2); if (((yy >> 1) + (f >> 1)) % 3 === 0) R(g, px, yy, 1, 2, u > 0.6 ? 'l' : '5'); }
       const rr = 12 - Math.round(u * 4); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + f / 10; R(g, Math.round(sx + Math.cos(a) * rr), Math.round(sy - 3 + Math.sin(a) * rr * 0.4), 1, 1, on ? 'l' : 'n'); }
       R(g, sx - 1, sy - 22, 3, 12, on ? 'l' : 'n'); R(g, sx - 1, sy - 8, 3, 3, on ? 'l' : 'n');
-      if (B.cyc === 0 && B.n >= 1) { D.text('← SLOW   FAST →', sx, sy - 40, 'l', { a: 'c' }); }
+      if (B.cyc < 2) { D.text('← SLOW   FAST →', sx, sy - 48, 'l', { a: 'c' }); }   // the first two rounds of strikes, every bolt
     }
   },
   // KING CUCKOO: a carved cuckoo clock house (gabled roof with leaves and a bird, a door for the cuckoo, a dial with

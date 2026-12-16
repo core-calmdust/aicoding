@@ -657,6 +657,15 @@ class Panel {
       field('', ck);
     }
     field(T('fxRtg'), num(fx('rtg'), 0, 255, (n, v) => setFx(n, 'rtg', v))).title = T('fxRtgH');
+    if (fits('pan')) {   // the note's own pan (stereo hardware): as the track, or left / both / right (the PC Engine also between)
+      const ps = h('select'), fine = CS.HW[CS.hwOf(P)].pan === 'fine', opts = [['', T('notePanTrk')], ['-100', T('pan_L')]].concat(fine ? [['-50', T('pan_L') + ' 50']] : [], [['0', T('pan_C')]], fine ? [['50', T('pan_R') + ' 50']] : [], [['100', T('pan_R')]]);
+      const cur = same(n => (n.fx && n.fx.pan != null ? String(n.fx.pan) : ''));
+      for (const [v, l] of opts) { const o = h('option', '', l); o.value = v; ps.append(o); }
+      if (cur !== '' && !opts.some(o => o[0] === cur)) { const o = h('option', '', cur); o.value = cur; ps.append(o); }
+      ps.value = cur;
+      ps.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.fx = n.fx || {}; if (ps.value === '') delete n.fx.pan; else n.fx.pan = +ps.value; if (!Object.keys(n.fx).length) delete n.fx; }));
+      field(T('notePan'), ps).title = T('notePanH');
+    }
     if (ch.kind === 'pulse' || ch.kind === 'vpulse' || ch.kind === 'noise' || ch.kind === 'mpulse') {
       const ds = h('select'); const mx = ch.kind === 'vpulse' ? 7 : ch.kind === 'noise' ? 1 : 3; const o0 = h('option', '', T('none')); o0.value = -1; ds.append(o0);
       for (let i = 0; i <= mx; i++) { const o = h('option', '', String(i)); o.value = i; ds.append(o); }

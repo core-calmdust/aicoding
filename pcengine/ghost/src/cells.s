@@ -6,7 +6,8 @@
 .section .zp.bss,"aw",@nobits
 .global cl_r, cl_end, cl_ovr0, wt_bank, st_bank
 wt_bank: .zero 1        ; the stage's first world-tile bank
-st_bank: .zero 1        ; the station's tiles (map words with bit 11, tools/station.py)
+st_bank: .zero 1        ; the tiles of map words with bit 11, from this bank + (hi & 7): the station's (tools/station.py)
+                        ; or the set pieces' (tools/scenery.py), set by bg.c for the column
 cl_r: .zero 1
 cl_end: .zero 1
 cl_ovr0: .zero 1
@@ -19,7 +20,7 @@ cells:
   bcc 1f
   rts
 1:
-  ; the tile: bank wt_bank + (hi & 7), address 0x8000 + lo · 32
+  ; the tile: bank wt_bank + (hi & 7) (bit 11: st_bank + (hi & 7)), address 0x8000 + lo · 32
   asl
   tax
   lda mcol+1,x
@@ -30,7 +31,9 @@ cells:
   adc wt_bank
   bra 1f
 2:
-  lda st_bank
+  and #7
+  clc
+  adc st_bank
 1:
   tam #16
   lda mcol,x
