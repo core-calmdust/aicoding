@@ -1843,7 +1843,7 @@
       const groups = G && G.length > 1 ? G.map(([h, d, keys]) => [h, d, keys.map(x => byKey.get(String(x))).filter(Boolean)]).filter(x => x[2].length) : [['', '', opts]];
       const used = new Set(groups.flatMap(x => x[2])); const rest = opts.filter(o => !used.has(o)); if (rest.length) groups.push(['', '', rest]);
       const sh = document.createElement('div'); sh.className = 'lvsheet vsheet';
-      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}${SO.map(o => { const s = $('bvCo_' + o.id); return `<div class="vso"><span class="vsol">${esc(o.label(lang))}</span><div class="sidetg" data-so="${esc(o.id)}">${[...s.options].map(x => `<button type="button" data-sv="${esc(x.value)}" class="${x.value === s.value ? 'on' : ''}">${esc(x.textContent)}</button>`).join('')}</div>${ad.optInfo ? `<small class="vsod">${esc((ad.optInfo('bvCo_' + o.id, s.value, lang) || {}).sub || '')}</small>` : ''}</div>`; }).join('')}</div></div>`;
+      sh.innerHTML = `<div class="lvs-in" role="listbox"><div class="lvs-h">${esc(head)}<button type="button" class="lvs-x" aria-label="${esc(t('bv.close'))}">✕</button></div><div class="vgrps">${groups.map(([h, d, os]) => `${h ? `<div class="vgh">${esc(h)}${d ? `<small>${esc(d)}</small>` : ''}</div>` : ''}<div class="lvs-l vgrid${os.length === 6 ? ' n3' : os.length === 8 ? ' n4' : ''}">${os.map(card).join('')}</div>`).join('')}</div>${SO.length ? '<div class="vsof">' : ''}${SO.map(o => { const s = $('bvCo_' + o.id); return `<div class="vso"><span class="vsol">${esc(o.label(lang))}</span><div class="sidetg" data-so="${esc(o.id)}">${[...s.options].map(x => `<button type="button" data-sv="${esc(x.value)}" class="${x.value === s.value ? 'on' : ''}">${esc(x.textContent)}</button>`).join('')}</div>${ad.optInfo ? `<small class="vsod">${esc((ad.optInfo('bvCo_' + o.id, s.value, lang) || {}).sub || '')}</small>` : ''}</div>`; }).join('')}${SO.length ? '</div>' : ''}</div>`;
       document.body.appendChild(sh); requestAnimationFrame(() => sh.classList.add('on'));
       const close = () => { if (sh.classList.contains('out')) return; sh.classList.add('out'); sh.classList.remove('on'); setTimeout(() => sh.remove(), 240); };
       sh.onclick = e => {
@@ -3670,7 +3670,13 @@
     Table3D.setShift(on ? ((rtl !== left) ? w / 2 : -w / 2) : 0);
   }
   // the places (tables3d.js) arrive after the page (index.html AtlasPlaces): the chip, the labels and the open page follow
-  addEventListener('atlas-places', () => { try { renderPlace(); } catch (e) {} try { const go = document.querySelector('#today [data-go]'); if (go) go.textContent = placeT('go') + ' ▶'; } catch (e) {} try { if (page === 'dress') renderDress(); } catch (e) {} });   // (only きせかえ (its 台 tab) shows the places: re-rendering the open page here made the home jump a few seconds after load with nothing touched, 2026-11-11)
+  addEventListener('atlas-places', () => { try { renderPlace(); } catch (e) {} try { const go = document.querySelector('#today [data-go]'); if (go) go.textContent = placeT('go') + ' ▶'; } catch (e) {} try { if (page === 'dress') renderDress(); } catch (e) {} try { relabelSizes(); } catch (e) {} });
+  // 種目 names that come from the places (モグラ's boards: Table3D.boardName) read 'lawn' until tables3d.js arrives — Safari opened the card first (2026-12-16 ユーザー「safari: 種目が英語になってる？」)
+  function relabelSizes() {
+    const sz = $('bvSize'), ad = bvGame && window.Atlas3D && Atlas3D[bvGame.id]; if (!sz || !ad || !ad.sizeName) return;
+    [...sz.options].forEach(o => { const n = ad.sizeName(+o.value, lang); if (n && n !== o.textContent) o.textContent = n; });
+    const bt = sz.nextElementSibling; if (bt && bt._paint) bt._paint();
+  }   // (only きせかえ (its 台 tab) shows the places: re-rendering the open page here made the home jump a few seconds after load with nothing touched, 2026-11-11)
   function renderPlace() {
     const X = P3(), btn = $('bvPlBtn'); if (!btn) return;
     if (!X) { btn.hidden = true; return; }
