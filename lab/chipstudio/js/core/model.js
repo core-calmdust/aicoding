@@ -92,10 +92,39 @@ function newMSX() {
   const brass = { kind: 'ay', name: 'PSG saw brass', color: CS.COLORS[7], layers: [layer({ ay: 4, env: 8, envX: 0, vol: M([15]) })] };
   return { v: 1, av: 2, hw: 'msx', title: 'Untitled', author: '', copyright: '', chips: { SCC: true, OPLL: 'r' }, insts: [lead, chord, bass, kick, snare, hat, pad, brass], samples: [], songs: [newSong('song1')] };
 }
+// a new module for the MD / GEN: FM bass, keys, lead, strings and brass on the YM2612, the PSG's square lead, arp and
+// noise hat, and the built-in drum kit on the DAC (pcm.js)
+function newMD() {
+  const F = CS.FM4_PRESETS || {}, I = (name, k, c, o) => ({ kind: 'fm4', name, color: CS.COLORS[c], layers: [layer(Object.assign({ fm: CS.clone(F[k] || CS.FM4_DEF), vol: M([15]) }, o || {}))] });
+  const lead = I('Saw lead', 'saw', 0, { pit: M([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, -3, -3, -3, -3, -3, -3, 3, 3, 3], 18) });
+  const bass = I('Slap bass', 'slap', 5), ep = I('Soft EP', 'ep', 4), str = I('Strings', 'strings', 6), brass = I('Brass', 'brass', 7), kickFM = I('FM kick', 'kick', 1, { pit: M([0, -40, -40, -32, -24, -16, -16, -8, -8]) });
+  const psg = { kind: 'pulse', name: 'PSG lead', color: CS.COLORS[8], layers: [layer({ vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10) })] };
+  const arp = { kind: 'pulse', name: 'PSG arp', color: CS.COLORS[9], layers: [layer({ vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0) })] };
+  const hat = { kind: 'noise', name: 'Noise hat', color: CS.COLORS[3], layers: [layer({ vol: M([10, 6, 3, 1, 0]) }), layer({ from: 112, name: 'Open', vol: M([10, 9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  return { v: 1, av: 2, hw: 'md', title: 'Untitled', author: '', copyright: '', chips: { YM2612: 'd', SN76489: true }, insts: [lead, bass, ep, str, brass, psg, arp, hat, kickFM], samples: [], pcm: CS.pcmKit ? CS.pcmKit() : [], songs: [newSong('song1')] };
+}
+// a new module for the SMS / GG: the PSG's lead, arp, bass and noise drums; the FM unit's (switched off until wanted)
+// bass, strings and drums
+function newSMS() {
+  const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
+    layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1) }),
+    layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10) }),
+    layer({ from: 112, name: 'Accent', vol: M([15, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), arp: M([12, 12, 7, 7, 0]) }),
+  ] };
+  const chord = { kind: 'pulse', name: 'Fast arp', color: CS.COLORS[4], layers: [layer({ vol: M([12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7, 5, 3, 1, 0], -1, 12), arp: M([0, 4, 7], 0) })] };
+  const bass = { kind: 'pulse', name: 'Bass', color: CS.COLORS[5], layers: [layer({ vol: M([15, 15, 14, 14, 13, 13, 12], -1, -1) })] };
+  const kick = { kind: 'noise', name: 'Kick', color: CS.COLORS[1], layers: [layer({ vol: M([15, 12, 9, 6, 3, 1, 0]), arp: M([8, 10, 12, 13, 14]) })] };
+  const snare = { kind: 'noise', name: 'Snare', color: CS.COLORS[2], layers: [layer({ vol: M([15, 13, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]), arp: M([4, 4, 5, 5, 6]) })] };
+  const hat = { kind: 'noise', name: 'Hat', color: CS.COLORS[3], layers: [layer({ vol: M([9, 5, 3, 1, 0]) }), layer({ from: 112, name: 'Open', vol: M([9, 8, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0]) })] };
+  const fmBass = { kind: 'fm', name: 'FM bass', color: CS.COLORS[6], layers: [layer({ patch: 13, vol: M([15]) })] };
+  const fmStr = { kind: 'fm', name: 'FM strings', color: CS.COLORS[7], layers: [layer({ patch: 1, sus: true, vol: M([13]) })] };
+  const rk = { kind: 'opllr', name: 'FM drums', color: CS.COLORS[9], layers: [layer({ vol: M([15]) })] };
+  return { v: 1, av: 2, hw: 'sms', title: 'Untitled', author: '', copyright: '', chips: {}, insts: [lead, chord, bass, kick, snare, hat, fmBass, fmStr, rk], samples: [], songs: [newSong('song1')] };
+}
 // a new module: a small set of instruments that shows what layers do (hw: the hardware, CS.HW; the Famicom unless said)
 // a stack (CS.HW.multi): the units given (default: the Famicom and the handheld), and the instruments of each
 // hardware's new project (one of a name and family once; another of the same name gets its hardware's tag)
-const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX' };
+const HW_TAG = { fc: 'FC', gb: 'GB', pce: 'PCE', msx: 'MSX', md: 'MD', sms: 'SMS' };
 function newMulti(units) {
   units = CS.normUnits(units || [{ hw: 'fc', copy: 1, chips: { '2A03': true } }, { hw: 'gb', copy: 1, chips: { DMG: true } }]);
   const insts = [], seen = new Set();
@@ -108,10 +137,13 @@ function newMulti(units) {
     }
   }
   insts.forEach((I, k) => { I.color = CS.COLORS[k % CS.COLORS.length]; });
-  return { v: 1, av: 2, hw: 'multi', title: 'Untitled', author: '', copyright: '', chips: {}, units, insts, samples: [], songs: [newSong('song1')] };
+  const o = { v: 1, av: 2, hw: 'multi', title: 'Untitled', author: '', copyright: '', chips: {}, units, insts, samples: [], songs: [newSong('song1')] };
+  if (units.some(u => CS.HW[u.hw].pcm) && CS.pcmKit) o.pcm = CS.pcmKit();
+  return o;
 }
 // a stack given another hardware: its new project's instruments of a family the project has none of
 CS.mergeInsts = function (p, hw) {
+  if (CS.HW[hw] && CS.HW[hw].pcm && !(p.pcm && p.pcm.length) && CS.pcmKit) p.pcm = CS.pcmKit();
   const have = new Set(p.insts.map(I => I.kind));
   for (const I of newProject(hw).insts) { if (have.has(I.kind)) continue; if (p.insts.some(J => J.name === I.name)) I.name += ' ' + HW_TAG[hw]; I.color = CS.COLORS[p.insts.length % CS.COLORS.length]; p.insts.push(I); }
 };
@@ -136,6 +168,8 @@ function newProject(hw, units) {
   if (hw === 'gb') return newGB();
   if (hw === 'pce') return newPCE();
   if (hw === 'msx') return newMSX();
+  if (hw === 'md') return newMD();
+  if (hw === 'sms') return newSMS();
   const lead = { kind: 'pulse', name: 'Lead', color: CS.COLORS[0], layers: [
     layer({ name: 'Soft', vol: M([10, 12, 11, 10, 10, 9, 9, 9, 8], -1, -1), duty: M([1]) }),
     layer({ from: 64, name: 'Normal', vol: M([13, 15, 14, 13, 12, 12, 11, 11, 11, 10, 7, 5, 3, 1, 0], -1, 10), duty: M([2, 2, 1]) }),
@@ -171,10 +205,10 @@ CS.newProject = newProject;
 /* An instrument is made for one family of channels (inst.kind): the channel kinds that read the same settings.
    The 2A03 and MMC5 pulses share one; DPCM plays samples and takes none. Only an instrument of the channel's
    family is offered for its notes. */
-CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', sccwave: 'sccwave', opllr: 'opllr', dpcm: null };
+CS.IFAM = { pulse: 'pulse', mpulse: 'pulse', vpulse: 'vpulse', tri: 'tri', noise: 'noise', saw: 'saw', fm: 'fm', fds: 'fds', n163: 'n163', ay: 'ay', gbwave: 'gbwave', pcewave: 'pcewave', sccwave: 'sccwave', opllr: 'opllr', fm4: 'fm4', sn: 'pulse', dpcm: null };
 CS.famOf = chKind => CS.IFAM[chKind] || null;
 CS.instFits = (I, chKind) => !!I && I.kind === CS.famOf(chKind);
-CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'FM', fds: 'FDS', n163: 'N163', ay: 'PSG', gbwave: 'GB Wave', pcewave: 'PCE Wave', sccwave: 'SCC Wave', opllr: 'Rhythm' };
+CS.FAM_LABEL = { pulse: 'Pulse', vpulse: 'VRC6 Pulse', tri: 'Triangle', noise: 'Noise', saw: 'Sawtooth', fm: 'FM', fds: 'FDS', n163: 'N163', ay: 'PSG', gbwave: 'GB Wave', pcewave: 'PCE Wave', sccwave: 'SCC Wave', opllr: 'Rhythm', fm4: 'FM 4op' };
 // a new instrument's first zone for a family
 CS.instLayer = fam => {
   const M = CS.mac;
@@ -187,6 +221,7 @@ CS.instLayer = fam => {
   if (fam === 'pcewave') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.PCE_WAVE.slice()] });
   if (fam === 'sccwave') return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), nw: [CS.SCC_WAVE.slice()] });
   if (fam === 'opllr') return layer({ vol: M([15]) });
+  if (fam === 'fm4') return layer({ fm: CS.clone(CS.FM4_DEF), vol: M([15]) });
   if (fam === 'ay') return layer({ ay: 1, vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1) });
   return layer({ vol: M([15, 14, 13, 12, 11, 10, 9, 9, 8], -1, -1), d: fam === 'vpulse' ? 3 : 2 });
 };
@@ -194,6 +229,7 @@ CS.newInst = (proj, fam, name) => ({ name: name || ((CS.FAM_LABEL[fam] || 'Inst'
 // the family an unused instrument without one looks made for
 function guessFam(I) {
   const Ls = I.layers || [];
+  if (Ls.some(L => L.fm)) return 'fm4';
   if (Ls.some(L => L.custom || (L.patch != null && L.patch > 0))) return 'fm';
   if (Ls.some(L => L.fdsw || L.fmod)) return 'fds';
   if (Ls.some(L => L.nw)) return 'n163';

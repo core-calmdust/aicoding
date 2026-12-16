@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 // what the lane under the roll shows: the velocities, or one of the channel's automation lines (CS.AUTO_KEYS)
 const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
-const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff' };
+const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
 const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
@@ -102,7 +102,7 @@ class App {
   }
   fmtTime(f) { if (f < 0) return '-' + this.fmtTime(-f); const s = f / CS.FPS; const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); }
   fmtPos(t) { const s = this.song(), tm = this.tm(), st = tm.step(t) + 1e-9, i = Math.floor(st), b = Math.floor(i / s.bar), q = i - b * s.bar, r = Math.round(t - tm.at(i)); return (b + 1) + '.' + (Math.floor(q / 4) + 1) + (q % 4 || r ? '.' + (q % 4 + 1) + (r ? '+' + r : '') : ''); }
-  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = this.P.samples[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (k === 'opllr') return CS.rhyName(p); return CS.noteName(p); }
+  rowName(p) { const k = this.chan().kind; if (k === 'dpcm') { const s = CS.smpOf(this.P, this.chan())[p]; return s ? s.name : '#' + p; } if (k === 'noise') return '#' + p.toString(16).toUpperCase(); if (k === 'opllr') return CS.rhyName(p); return CS.noteName(p); }
   bpm() { return 3600 / CS.FPS * CS.FPS / (4 * this.song().t16) * (CS.FPS / 60); }
   load(p, quiet) {
     this.P = p; this.S.song = 0; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.inst = 0; this.S.layer = this.velLayer(0); this.S.pos = 0;
@@ -367,7 +367,7 @@ class App {
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
   quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
-  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'opllr' ? 4 : this.chan().kind === 'dpcm' ? this.P.samples.length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
+  transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : this.chan().kind === 'opllr' ? 4 : this.chan().kind === 'dpcm' ? CS.smpOf(this.P, this.chan()).length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
   /* ---------- the sound ---------- */
@@ -829,6 +829,12 @@ class App {
           ns.onchange = () => { this.editProj(() => { u.chips.N163 = +ns.value; leave(c => !CS.chOn(P, c)); }); this.sendChips(); };
           hd.append(ns);
         }
+        if (cp === 'YM2612' && on) {   // the YM2612: six FM voices, or five and the DAC (samples from the PCM library)
+          const ns = h('select', 'nch'); ns.title = T('ymModeH'); for (const [v, lab] of [['6', '6ch'], ['d', '5ch+DAC']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
+          ns.value = CS.mdDac(u.chips) ? 'd' : '6'; ns.onclick = e => e.stopPropagation();
+          ns.onchange = () => { this.editProj(() => { u.chips.YM2612 = ns.value === 'd' ? 'd' : true; if (ns.value === 'd' && !(P.pcm && P.pcm.length) && CS.pcmKit) P.pcm = CS.pcmKit(); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+          hd.append(ns);
+        }
         if (cp === 'OPLL' && on) {   // the OPLL: nine FM voices, or six and the rhythm section (bass drum, snare, tom, cymbal, hi-hat)
           const ns = h('select', 'nch'); ns.title = T('opllModeH'); for (const [v, lab] of [['9', '9ch'], ['r', '6ch+R']]) { const o = h('option', '', lab); o.value = v; ns.append(o); }
           ns.value = CS.opllRhythm(u.chips) ? 'r' : '9'; ns.onclick = e => e.stopPropagation();
@@ -839,7 +845,7 @@ class App {
         const canOff = u.single ? cp !== HC[0] : !on || CS.channels(P).some(c => !(c.hw === u.hw && c.copy === cpn && c.chip === cp));
         if (!u.single || cp !== HC[0]) {
           const tg = h('button', 'sw2' + (on ? ' on' : '')); tg.setAttribute('aria-pressed', on); tg.title = T('chipToggle'); tg.disabled = !canOff;
-          tg.onclick = () => { this.editProj(() => { u.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : true; if (!u.chips[cp]) delete u.chips[cp]; leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
+          tg.onclick = () => { this.editProj(() => { u.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : cp === 'YM2612' ? 'd' : true; if (!u.chips[cp]) delete u.chips[cp]; leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
           hd.append(tg);
         }
         B.append(hd);
@@ -903,7 +909,7 @@ class App {
   oscs(st) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), seed = (this.oscSeed = ((this.oscSeed || 1) * 1103515245 + 12345) >>> 0);
     document.querySelectorAll('#tracks canvas.osc').forEach(cv => {
-      const s = st[cv.dataset.ch], kind = cv.dataset.kind;
+      const s = st[cv.dataset.ch], kind = cv.dataset.kind; this.oscCh = cv.dataset.ch;
       const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return;
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
@@ -921,11 +927,12 @@ class App {
     if (!s || lvl <= 0) return null;
     const f = s[3], out = new Float32Array(W), T = 1 / 60;
     const ph = x => (x / W * T * f) % 1;
-    if (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse' || kind === 'ay') {
-      if (!f) return null; const duty = kind === 'ay' ? 0.5 : kind === 'vpulse' ? ((s[4] & 7) + 1) / 16 : [0.125, 0.25, 0.5, 0.75][s[4] & 3];
+    if (kind === 'pulse' || kind === 'mpulse' || kind === 'vpulse' || kind === 'ay' || kind === 'sn') {
+      if (!f) return null; const duty = kind === 'ay' || kind === 'sn' ? 0.5 : kind === 'vpulse' ? ((s[4] & 7) + 1) / 16 : [0.125, 0.25, 0.5, 0.75][s[4] & 3];
       for (let x = 0; x < W; x++) out[x] = (ph(x) < duty ? 1 : -1) * lvl;
     } else if (kind === 'tri') { if (!f) return null; for (let x = 0; x < W; x++) { const p = ph(x); out[x] = (p < 0.5 ? 4 * p - 1 : 3 - 4 * p) * lvl; } }
     else if (kind === 'saw') { if (!f) return null; for (let x = 0; x < W; x++) out[x] = (2 * ph(x) - 1) * lvl; }
+    else if (kind === 'fm4') { if (!f) return null; const b = 0.25 + (s[0] / 15) * 0.35; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = Math.sin(a + b * 2.2 * Math.sin(a)) * lvl; } }
     else if (kind === 'fm') { if (!f) return null; for (let x = 0; x < W; x++) { const a = ph(x) * 2 * Math.PI; out[x] = (Math.sin(a) * 0.85 + Math.sin(2 * a) * 0.15) * lvl; } }
     else if (kind === 'n163' || kind === 'fds' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') {
       const w = s[5]; if (!f || !w || !w.length) return null; const mx = kind === 'fds' ? 63 : kind === 'pcewave' ? 31 : kind === 'sccwave' ? 255 : 15;
@@ -938,6 +945,10 @@ class App {
       // the period index (0 low … 15 high) sets how long each random level holds
       const hold = Math.max(1, Math.round(W / (8 + (s[1] | 0) * 10))); let r = seed || 1, v = 0;
       for (let x = 0; x < W; x++) { if (x % hold === 0) { r = (r * 1664525 + 1013904223) >>> 0; v = (r >>> 31) ? 1 : -1; } out[x] = v * lvl; }
+    } else if (kind === 'dpcm' && CS.isPcmCh(CS.chan(this.oscCh))) {   // a PCM sample: its stretch now playing
+      const e = CS.pcmOf(this.P)[s[6]]; if (!e) return null; const y = CS.pcmFloat(e), sr = e.sr || 22050, n = sr * T, at = Math.floor(s[7] * sr * T);
+      if (at >= y.length && !(e.loop >= 0)) return null;
+      for (let x = 0; x < W; x++) { let i = at + Math.floor(x / W * n); if (i >= y.length) { if (!(e.loop >= 0)) { out[x] = 0; continue; } i = e.loop + (i - y.length) % Math.max(1, y.length - e.loop); } out[x] = y[i]; }
     } else if (kind === 'dpcm') {
       const sm = (this.P.samples || [])[s[6]]; if (!sm || !sm.data || !sm.data.length) return null;
       const key = sm.data.length + ':' + (sm.dac != null ? sm.dac : 64) + ':' + sm.data[0] + ':' + sm.data[sm.data.length - 1];
@@ -1129,7 +1140,7 @@ class App {
       const go = () => {
         const res = CS.smf.toSong(M, P, map, insts, add ? fname : (M.title || fname), { tempo: tsel.value }); CS.fixKinds(P);
         // turn on the chips the chosen channels need
-        for (const id of Object.values(map)) { const c = CS.chan(id); if (!c) continue; const u = CS.unitOf(P, c), K = u ? u.chips : P.chips; if (!u && c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') K.N163 = Math.max(CS.n163Count(K), c.idx + 1); else if (c.chip === 'OPLL') { const ids = Object.values(map).map(x => (CS.chan(x) || {}).nid); K.OPLL = ids.includes('LR') || !ids.some(x => /^L[789]$/.test(x)) ? 'r' : true; } else K[c.chip] = true; }
+        for (const id of Object.values(map)) { const c = CS.chan(id); if (!c) continue; const u = CS.unitOf(P, c), K = u ? u.chips : P.chips; if (!u && c.chip === CS.baseChip(P)) continue; if (c.chip === 'N163') K.N163 = Math.max(CS.n163Count(K), c.idx + 1); else if (c.chip === 'OPLL') { const ids = Object.values(map).map(x => (CS.chan(x) || {}).nid); K.OPLL = ids.includes('LR') || ids.includes('UR') || !ids.some(x => /^[LU][789]$/.test(x)) ? 'r' : true; } else K[c.chip] = true; }
         if (add) { P.songs.push(res.song); this.S.song = P.songs.length - 1; }
         else { P.title = M.title || fname; P.songs = [res.song]; }
         return res;
@@ -1393,13 +1404,14 @@ class App {
     const body = h('div', 'hwpick'); let pick = CS.hwOf(this.P);
     const tick = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     // a stack's units: how many of each hardware (0 … CS.MAX_COPY); this project's own when it is a stack
-    const cnt = { fc: 0, gb: 0, pce: 0, msx: 0 }; for (const u of CS.unitsOf(this.P) || [{ hw: 'fc' }, { hw: 'gb' }]) cnt[u.hw]++;
-    const stackUnits = () => { const U = []; for (const k of CS.HW_LIST) for (let i = 1; i <= cnt[k]; i++) U.push({ hw: k, copy: i, chips: { [CS.HW[k].chips[0]]: true } }); return U; };
-    const baseN = k => CS.CH.filter(c => c.hw === k && c.chip === CS.HW[k].chips[0]).length;
+    const cnt = { fc: 0, gb: 0, pce: 0, msx: 0, md: 0, sms: 0 }; for (const u of CS.unitsOf(this.P) || [{ hw: 'fc' }, { hw: 'gb' }]) cnt[u.hw]++;
+    const stackUnits = () => { const U = []; for (const k of CS.HW_LIST) for (let i = 1; i <= cnt[k]; i++) U.push({ hw: k, copy: i, chips: CS.unitChips(k) }); return U; };
+    const isBase = (k, c) => (CS.HW[k].base || [CS.HW[k].chips[0]]).includes(c.chip) && !(c.chip === 'YM2612' && c.kind === 'dpcm');   // the DAC takes FM6's place
+    const baseN = k => CS.CH.filter(c => c.hw === k && isBase(k, c)).length;
     let multiNum = null;
     const cards = CS.HW_PICK.map(k => {
       const H = CS.HW[k], multi = !!H.multi, base = multi ? null : H.chips[0], b = h('button', 'hwc' + (k === pick ? ' on' : '') + (multi ? ' multi' : '')); b.type = 'button';
-      const nBase = multi ? 0 : baseN(k), nExp = multi ? 0 : CS.CH.filter(c => c.hw === k && c.chip !== base && c.kind !== 'opllr').length;   // the most voices at once (the OPLL's drums take three of its nine)
+      const nBase = multi ? 0 : baseN(k), nExp = multi ? 0 : CS.CH.filter(c => c.hw === k && !isBase(k, c) && c.kind !== 'opllr' && !(c.chip === 'YM2612' && c.kind === 'dpcm')).length;   // the most voices at once (the OPLL's drums take three of its nine)
       b.style.setProperty('--c', multi ? '#5ee0c0' : CHIP_COL[base]); b.title = T('hwDesc')[k];
       const art = h('div', 'hwa', CS.hwArt(k)); art.append(h('i', 'ok', tick));
       const st = H.stereo ? '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/></svg>STEREO' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>MONO';
@@ -1441,7 +1453,7 @@ class App {
       b.append(h('div', 'hwa', CS.hwArt(k)), h('div', 'hwi', '<b>' + T('hwName')[k] + (have ? '²' : '') + '</b>'), h('div', 'hwt', `<span class="cp">${T('chipName')[base] || base}</span>` + (have >= CS.MAX_COPY ? `<span class="st">${T('stackMax')}</span>` : '')));
       b.onclick = () => {
         let cp = 1; while (U.some(u => u.hw === k && u.copy === cp)) cp++;
-        this.editProj(() => { P.units.push({ hw: k, copy: cp, chips: { [base]: true } }); P.units = CS.normUnits(P.units); CS.mergeInsts(P, k); });
+        this.editProj(() => { P.units.push({ hw: k, copy: cp, chips: CS.unitChips(k) }); P.units = CS.normUnits(P.units); CS.mergeInsts(P, k); });
         $('#dlg').hidden = true; this.sendChips(); this.refreshAll(); this.toast(T('unitAdded', { n: T('hwName')[k] + (cp > 1 ? '²' : '') }));
       };
       body.append(b);

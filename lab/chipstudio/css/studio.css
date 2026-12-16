@@ -838,3 +838,24 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .mxbt .ms{width:34px;height:28px;font-size:15px;border-radius:7px}
 .mxpn svg{width:54px;height:54px}
 .mxpn em{font-size:13px}
+/* the four-operator FM (YM2612 family): eight algorithm pictures, four operators side by side */
+.insted{--acc2:#4fd6ff}
+.seg.algs .sg{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%}
+.seg.algs .sg button{height:auto;padding:3px 1px 1px;flex-direction:column;gap:0;min-width:0}
+.seg.algs svg.alg{width:100%;height:22px;display:block}
+.seg.algs small{font:600 11px var(--mono);color:var(--mu);line-height:1}
+svg.alg .al{stroke:#5c6878;stroke-width:1.1;fill:none}
+svg.alg .fb{fill:none;stroke:#7d8899;stroke-width:.9}
+svg.alg .cr{fill:var(--acc);stroke:none}
+svg.alg .md{fill:#0c1118;stroke:var(--acc2,#4fd6ff);stroke-width:1}
+.seg.algs button.on svg.alg .al{stroke:#a9b4c3}
+.ops.ops4{grid-template-columns:repeat(4,1fr);gap:4px}
+.ops4 .op{padding:4px 3px 5px;min-width:0}
+.ops4 .op.car{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.ops4 .oph{display:flex;align-items:baseline;gap:4px;margin-bottom:2px}
+.ops4 .oph .opn{margin:0}
+.ops4 .opr{font:600 10.5px var(--mono);font-style:normal;color:var(--acc2,#4fd6ff);letter-spacing:.04em;margin-left:auto}
+.ops4 .op.car .opr{color:var(--acc)}
+.ops4 .krow.tight{grid-template-columns:repeat(2,1fr)}
+.ops4 .krow.tight.leds{gap:2px}
+select.ssg{height:20px;max-width:100%;border-radius:5px;border:1px solid var(--line2);background:#0c1118;color:var(--mu);font:600 11px var(--mono);padding:0 2px}

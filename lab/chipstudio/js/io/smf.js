@@ -189,7 +189,7 @@ function toSong(M, proj, map, insts, name, opts) {
       let p = n.p, i;
       if (kind === 'noise') { const d = P.drums ? drumOf(n.p) : { p: Math.max(0, Math.min(15, Math.round((n.p - 36) / 3))), role: '' }; p = d.p; i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, d.role); }
       else if (kind === 'opllr') { const d = drumOf(n.p), row = { kick: 4, snare: 3, hat: 0, open: 1, tom: 2 }[d.role]; p = row != null ? row : 0; i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, d.role); }
-      else if (kind === 'dpcm') { const S = proj.samples || []; if (!S.length) { warn.add('noSamples'); continue; } const d = drumOf(n.p).role, re = { kick: /kick|bd/i, snare: /snare|sd/i, hat: /hat|hh/i, open: /crash|cym|open/i, tom: /tom/i }[d]; let k = re ? S.findIndex(s => re.test(s.name)) : -1; if (k < 0) k = n.p % S.length; p = k; i = 0; }
+      else if (kind === 'dpcm') { const S = CS.smpOf(proj, CS.chan(id)); if (!S.length) { warn.add('noSamples'); continue; } const d = drumOf(n.p).role, re = { kick: /kick|bd/i, snare: /snare|sd/i, hat: /hat|hh/i, open: /crash|cym|open/i, tom: /tom/i }[d]; let k = re ? S.findIndex(s => re.test(s.name)) : -1; if (k < 0) k = n.p % S.length; p = k; i = 0; }
       else { i = insts && insts[P.key] != null && insts[P.key] >= 0 ? insts[P.key] : instFor(proj, kind, ''); if (p < 24 || p > 108) warn.add('range'); }
       if (P.drums && kind !== 'noise' && kind !== 'dpcm' && kind !== 'opllr') warn.add('drumsTonal');
       tr.notes.push({ t, d: Math.max(1, e - t), p, v: Math.max(1, Math.min(127, n.v)), i });
@@ -291,7 +291,7 @@ function write(proj, song) {
       let key = n.p;
       if (c.kind === 'noise') key = n.p <= 4 ? 36 : n.p <= 10 ? 38 : n.p <= 13 ? 46 : 42;
       else if (c.kind === 'opllr') key = [42, 49, 45, 38, 36][n.p] || 42;
-      else if (c.kind === 'dpcm') key = dpcmDrum(((proj.samples || [])[n.p] || {}).name || '', n.p);
+      else if (c.kind === 'dpcm') key = dpcmDrum((CS.smpOf(proj, c)[n.p] || {}).name || '', n.p);
       key = Math.max(0, Math.min(127, key));
       const a = tick(n.t), b = Math.max(a + 1, tick(Math.min(song.len, n.t + n.d)));
       ev.push([a, 2, [0x90 | lch, key, Math.max(1, Math.min(127, n.v | 0))]], [b, 0, [0x80 | lch, key, 0]]);

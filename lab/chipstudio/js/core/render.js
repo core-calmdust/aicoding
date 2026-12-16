@@ -6,7 +6,9 @@
 'use strict';
 const CS = G.CS || (G.CS = {});
 // the output stages: high-pass, a second high-pass, low-pass (Hz). GB: the DMG's output capacitor (≈ 28 Hz)
-const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000], msx: [20, 0, 16000] };
+const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000], gb: [28, 0, 18000], pce: [16, 0, 18000], msx: [20, 0, 16000],
+  // the MD: the model 2's output (≈ 7.5 kHz) and the first model's softer one (its RC low-pass near 3.4 kHz); the SMS, the GG's speaker-less line out
+  md2: [16, 0, 7600], md: [16, 0, 3390], sms: [18, 0, 12000], gg: [24, 0, 16000] };
 CS.STAGES = STAGES;
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
@@ -15,10 +17,13 @@ CS.MACHINES = {
   pce: { clock: () => CS.PCE_CLOCK, make: (L, R) => new CS.PCEPSG(L, R), ids: ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'] },
   // the MSX: mono, its chips at the Famicom's CPU clock (the PSG and SCC at 3.58 MHz / 2, the OPLL a step every 36)
   msx: { clock: () => CS.CPU, make: L => new CS.MSX(L), ids: ['A1', 'A2', 'A3', 'K1', 'K2', 'K3', 'K4', 'K5', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'LR'] },
+  // the MD (stereo: the YM2612's left / right, the PSG in the middle) and the SMS / GG, in the Famicom's CPU cycles
+  md: { clock: () => CS.CPU, make: (L, R) => new CS.MD(L, R), ids: ['Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', 'YD', 'Q1', 'Q2', 'Q3', 'QN'] },
+  sms: { clock: () => CS.CPU, make: (L, R) => new CS.SMS(L, R), ids: ['T1', 'T2', 'T3', 'TN', 'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U7', 'U8', 'U9', 'UR'] },
 };
 /* each hardware's level against the Famicom's, so a song sounds about as loud whichever it is made on (the handheld
    and the PC Engine come out of their chips some 5 dB quieter); the master fader (CS.masterOf) goes on top */
-const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25 };
+const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 1.3, sms: 1.6 };
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
@@ -116,13 +121,14 @@ class Renderer {
     // a chip switched on starts from power-on (its timers had stood still while it was off)
     for (const [k, c] of [['VRC7', this.vrc7], ['FDS', this.fds], ['MMC5', this.mmc5], ['N163', this.n163], ['5B', this.s5b]]) if (c && this.chips[k] && !was[k]) { c.reset(); c.next = 0; }
     const L = CS.dmcLayout(proj.samples); this.dmem.set(L.mem); this.seq.setSamples(L.map);
+    if (this.mach && this.mach.setPcm) this.mach.setPcm(CS.pcmOf(proj)); this.seq.setPcm(CS.pcmOf(proj).length);
     this.setDeclick(proj.declick !== false);
   }
   /* the declick (proj.declick, on unless false): every chip takes each channel's mean level off its output (its level
      averaged over a cycle while it sounds; silent, its level now), so a note starting, stopping or changing volume
      makes no DC step, the click the speaker hears. The waves themselves are not changed. */
   setDeclick(on) {
-    const M = this.mach, L = [this.apu, this.vrc6, this.mmc5, this.n163, this.s5b, this.fds, M, M && M.psg, M && M.scc];
+    const M = this.mach, L = [this.apu, this.vrc6, this.mmc5, this.n163, this.s5b, this.fds, M, M && M.psg, M && M.scc, M && M.fm];
     for (const c of L) if (c) c.dc = on;
   }
   setMute(mask) {   // mask: set of channel ids kept silent
@@ -178,7 +184,7 @@ class Renderer {
   setBus(G, sfx) {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
     at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
-    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } }
+    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } }
   }
   render(out, n, off, outR) {
     off = off || 0;

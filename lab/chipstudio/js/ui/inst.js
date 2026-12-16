@@ -236,7 +236,7 @@ class Panel {
     const mm = this.mod(B, T('macros'), [clr, minus, len, plus], T('macroHelp'));
     const tabs = h('div', 'mtabs');
     for (const [k2, lab] of keys) {
-      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
+      const title = k2 !== 'duty' ? T(lab) : kind === 'noise' ? T('m_mode') : kind === 'fm' ? T('m_patch') : kind === 'fm4' ? T('m_bright') : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? T('m_wave') : kind === 'ay' ? T('m_mix') : T(lab);
       const b = h('button', 'mtab' + (k2 === key ? ' on' : '') + (L[k2] ? ' has' : '')); const sp = h('canvas', 'spark'); b.append(h('span', '', title), sp); b.title = title;
       b.onclick = () => { this.S.mac = k2; this.renderEditor(); };
       tabs.append(b); requestAnimationFrame(() => this.drawSpark(sp, L[k2], k2, kind));
@@ -361,7 +361,7 @@ class Panel {
     this.drawGraph(G); this.app.instTouched();
   }
   // what the duty macro holds when nothing is drawn: the zone's own setting for that channel kind
-  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
+  dutyDefault(kind, L) { return kind === 'fm' ? (L.patch != null ? L.patch : 1) : kind === 'fm4' ? 0 : kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' ? 0 : kind === 'ay' ? (L.ay != null ? L.ay : 1) : (L.d != null ? L.d : 2); }
   /* ---------- the voice module: each channel kind's own settings ---------- */
   voiceModule(B, kind, L) {
     const pulseGlyph = f => { const x = 3 + 18 * f; return `<svg viewBox="0 0 24 24"><path d="M2 17H3V7H${x.toFixed(1)}V17H22"/></svg>`; };
@@ -379,6 +379,7 @@ class Panel {
       m.append(r); return m;
     }
     if (kind === 'fm') return this.fmModule(B, L);
+    if (kind === 'fm4') return this.fm4Module(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave') return this.waveModule(B, kind, L);
     if (kind === 'opllr') {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName('opllr'), null, T('rhyH')), r = h('div', 'rhy');
@@ -440,6 +441,75 @@ class Panel {
       requestAnimationFrame(redraw);
     }
     m.append(wrap); return m;
+  }
+  /* the four-operator patch (fm4: the YM2612 and its family): the algorithm as eight pictures (the carriers, the ones
+     heard, filled), feedback and the LFO; then the four operators side by side, each with its envelope drawn (attack,
+     decay to the sustain level, the slope while held, release) and its knobs. A carrier's level is the note's
+     loudness; a modulator's is the tone's brightness. */
+  fm4Module(B, L) {
+    if (!L.fm || L.fm === CS.FM4_DEF) L.fm = CS.clone(CS.FM4_DEF); else { const n = CS.fm4Norm(L.fm); Object.assign(L.fm, n); }
+    const F = L.fm, opm = (this.app.chan() || {}).chip === 'YM2151', car = () => CS.FM4_CARRIERS[F.alg & 7];
+    const m = this.mod(B, T('fm4'), null, T('fm4H'));
+    // the algorithms: where each operator's output goes (1 is the top-left; a ring on 1 is its feedback)
+    const POS = [[[3, 12], [13, 12], [23, 12], [33, 12]], [[5, 6], [5, 18], [17, 12], [29, 12]], [[17, 5], [5, 18], [17, 18], [29, 12]], [[5, 6], [17, 6], [17, 18], [29, 12]],
+      [[8, 6], [24, 6], [8, 18], [24, 18]], [[7, 12], [25, 4], [25, 12], [25, 20]], [[7, 4], [23, 4], [23, 12], [23, 20]], [[5, 12], [14, 12], [23, 12], [32, 12]]];
+    const LINK = [[[0, 1], [1, 2], [2, 3]], [[0, 2], [1, 2], [2, 3]], [[0, 3], [1, 2], [2, 3]], [[0, 1], [1, 3], [2, 3]], [[0, 1], [2, 3]], [[0, 1], [0, 2], [0, 3]], [[0, 1]], []];
+    const algSvg = a => {
+      const P = POS[a], C = CS.FM4_CARRIERS[a]; let g = '';
+      for (const [i, j] of LINK[a]) g += `<path d="M${P[i][0] + 3} ${P[i][1]}L${P[j][0] - 3} ${P[j][1]}" class="al"/>`;
+      g += `<circle cx="${P[0][0]}" cy="${P[0][1] - 4.5}" r="2" class="fb"/>`;
+      P.forEach(([x, y], k) => { g += `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1.2" class="${C[k] ? 'cr' : 'md'}"/>`; });
+      return `<svg viewBox="0 0 38 24" class="alg">${g}</svg>`;
+    };
+    const items = []; for (let a = 0; a < 8; a++) items.push({ v: a, title: T('fm4Alg') + ' ' + a, html: algSvg(a) + '<small>' + a + '</small>' });
+    m.append(this.seg({ cls: 'icons algs', val: F.alg, set: v => { F.alg = v; }, items }));
+    const LFO = ['OFF', '3.98', '5.56', '6.02', '6.37', '6.88', '9.63', '48.1', '72.2'];
+    const r0 = h('div', 'krow');
+    r0.append(this.knob({ cls: 'h', label: 'FB', title: T('fm_FB'), min: 0, max: 7, val: F.fb, def: 0, set: v => { F.fb = v; } }));
+    r0.append(this.knob({ cls: 'h', label: 'LFO', title: T('fm4Lfo'), min: 0, max: 8, val: F.lfo, def: 0, fmt: v => (v ? LFO[v] + 'Hz' : 'OFF'), set: v => { F.lfo = v; } }));
+    r0.append(this.knob({ cls: 'h', label: 'PMS', title: T('fm4Pms'), min: 0, max: 7, val: F.pms, def: 0, set: v => { F.pms = v; } }));
+    r0.append(this.knob({ cls: 'h', label: 'AMS', title: T('fm4Ams'), min: 0, max: 3, val: F.ams, def: 0, set: v => { F.ams = v; } }));
+    m.append(r0);
+    const wrap = h('div', 'ops ops4');
+    F.ops.forEach((o, k) => {
+      const isC = car()[k], box = h('div', 'op' + (isC ? ' car' : ''));
+      const hd = h('div', 'oph'); hd.append(h('b', 'opn', 'OP' + (k + 1)), h('em', 'opr', T(isC ? 'fm4Car' : 'fm4Mod'))); box.append(hd);
+      const env = h('canvas', 'adsr'); box.append(env);
+      const redraw = () => this.drawEnv4(env, o, isC);
+      const kn = (lab, key, mx, title, x) => this.knob(Object.assign({ cls: 'xs', label: lab, title, min: 0, max: mx, val: o[key], set: v => { o[key] = v; redraw(); } }, x || {}));
+      const r1 = h('div', 'krow tight'); r1.append(kn('AR', 'ar', 31, T('fm_AR')), kn('DR', 'dr', 31, T('fm4D1')), kn('SR', 'sr', 31, T('fm4D2')), kn('RR', 'rr', 15, T('fm_RR')));
+      const r2 = h('div', 'krow tight'); r2.append(kn('SL', 'sl', 15, T('fm_SL')), kn('TL', 'tl', 127, T(isC ? 'fm4TlC' : 'fm_TL')), kn('MUL', 'ml', 15, T('fm_ML'), { fmt: v => (v ? '×' + v : '×½') }), this.knob({ cls: 'xs', label: 'DT', title: T('fm4Dt'), min: -3, max: 3, val: o.dt, def: 0, fmt: v => (v > 0 ? '+' + v : String(v)), set: v => { o.dt = v; } }));
+      const r3 = h('div', 'krow tight leds xs'); r3.append(kn('KS', 'ks', 3, T('fm_KSR')));
+      if (opm) r3.append(kn('DT2', 'dt2', 3, T('fm4Dt2')));
+      r3.append(this.led('AM', !!o.am, v => { o.am = v ? 1 : 0; }, T('fm_AM')));
+      if (!opm) {   // SSG-EG: the envelope repeating (the OPN family's)
+        const sg = h('select', 'ssg'); sg.title = T('fm4Ssg'); const lab = ['OFF', '\\\\', '\___', '\/\/', '\‾‾‾', '////', '/‾‾‾', '/\/\', '/___'];
+        lab.forEach((t, i) => { const op_ = h('option', '', t); op_.value = i ? 7 + i : 0; sg.append(op_); }); sg.value = o.ssg || 0;
+        sg.onchange = () => this.app.editProj(() => { o.ssg = +sg.value; }); r3.append(sg);
+      }
+      box.append(r1, r2, r3); wrap.append(box);
+      requestAnimationFrame(redraw);
+    });
+    m.append(wrap); return m;
+  }
+  // a four-operator envelope: attack (AR), decay to SL (DR), the slope while held (SR), release (RR); a modulator's at
+  // its depth (TL), a carrier's at full height
+  drawEnv4(cv, o, isC) {
+    const g = this.fit(cv), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const t = (r, k) => (r <= 0 ? 1.6 : Math.min(1.6, k * Math.pow(2, -r / 4)));   // seconds-ish, longer for slower rates
+    const yTop = 5, yBot = H - 4, top = yTop + (isC ? 0 : (yBot - yTop) * Math.min(1, o.tl / 64)), ys = top + (yBot - top) * Math.min(1, o.sl / 15);
+    const parts = [t(o.ar, 6) * 0.6, t(o.dr, 8), 0.7, t(o.rr * 2 + 1, 8)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
+    const fallSus = o.sr ? Math.min(1, 0.7 / t(o.sr, 8)) : 0;
+    let x = 4; const pts = [[x, yBot]];
+    x += parts[0] * sx; pts.push([x, o.ar ? top : yBot]);
+    x += parts[1] * sx; pts.push([x, o.ar ? (o.dr ? ys : top) : yBot]);
+    x += parts[2] * sx; const y3 = o.ar ? pts[2][1] + (yBot - pts[2][1]) * fallSus : yBot; pts.push([x, y3]);
+    x += parts[3] * sx; pts.push([x, yBot]);
+    const col = getComputedStyle(this.edBox).getPropertyValue(isC ? '--acc' : '--acc2').trim() || (isC ? '#b68cff' : '#4fd6ff');
+    g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath();
+    const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(pts[3][0], yTop, 1, yBot - yTop);   // the key-off point
   }
   // an operator's envelope as a picture: attack up, decay to the sustain level, a held stretch (if sustained), release
   drawAdsr(cv, op) {
