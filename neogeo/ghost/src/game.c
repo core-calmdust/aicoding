@@ -69,7 +69,7 @@ void load_stage(u8 fresh) {
 void spawn_at(fx x) {
   if (S.hasBoss && S.boss.dead && L->lap) { fx m = L->goal ? FXI(L->goal - 90) : FXI(L->bossX + 5 * L->lap + 16); if (x < m) x = m; }
   phys_new_cart(&S.C, L, x); S.C.inv = 90;
-  S.camx = S.C.x - FXI(CARTX);
+  S.camx = S.C.x - FXI(CARTX); S.wrapx = 0;
   { fx ty = S.C.y - FXI(140); if (ty > FXI(L->H - PH)) ty = FXI(L->H - PH); if (ty < 0) ty = 0; S.camy = ty; }
   S.ngh = 0; S.nfx = 0; S.npop = 0; S.nsh = 0; S.flash = 0; S.shake = 0;
   S.wi = 0; while (S.wi < L->nwave && FXI(L->waves[S.wi].x) < x + FXI(260)) S.wi++;
@@ -554,7 +554,8 @@ void step_cam(void) {
 }
 void shift_world(fx dx) {
   Cart *C = &S.C; u8 i;
-  C->x += dx; S.camx += dx;
+  C->x += dx; S.camx += dx; S.wrapx += dx;   /* (the scenery keeps rolling on: the lap does not show) */
+  if (S.camx - S.wrapx > FXI(25600)) S.wrapx += FXI(12800);   /* (kept in a word: 12800 px is a whole number of turns of the far (0.15) and mid (0.35) strips, 640 px each) */
   if (C->rail >= 0) {
     const Rail *r = &L->rails[C->rail]; s16 d = FINT(dx); s8 k = -1; fx ry;
     for (i = 0; i < L->nrail; i++) { const Rail *q = &L->rails[i]; if (q->x0 == r->x0 + d && q->x1 == r->x1 + d && q->y0 == r->y0) { k = i; break; } }

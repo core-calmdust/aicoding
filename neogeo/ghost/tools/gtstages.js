@@ -37,7 +37,7 @@ typedef struct { s16 x, w; } Gap;
 typedef struct { s16 x, y; } XY;
 typedef struct {
   const Rail *rails; u8 nrail; const Item *items; u8 nitem; const Wave *waves; u8 nwave;
-  const s16 *cps; u8 ncp; const XY *signs; u8 nsign; const Gap *gaps; u8 ngap; const XY *tups; u8 ntup;
+  const s16 *cps; u8 ncp; const XY *signs; u8 nsign; const Gap *gaps; u8 ngap; const XY *tups; u8 ntup; const XY *dashes; u8 ndash;
   s16 goal, bossX, lap, x1, H; u8 boss, dark, attic, total, theme, music, par, nw, tgoal, tn, tkind, tbat, bonus, tkMax; const char *name, *q;
 } Course;
 extern const Course COURSE[];
@@ -72,9 +72,11 @@ courses.forEach(({ L, d, tut, bonus }, ci) => {
   c += `static const Gap GP${ci}[${Math.max(1, L.gaps.length)}] = {${L.gaps.map(g => `{${s16(g.x)},${s16(g.w)}}`).join(',') || '{0}'}};\n`;
   const tups = L.tups || [];
   c += `static const XY TU${ci}[${Math.max(1, tups.length)}] = {${tups.map(s => `{${s16(s.x)},${s16(s.y)}}`).join(',') || '{0}'}};\n`;
+  const dashes = L.dashes || [];   // the BIG JUMP signs (physics.js big)
+  c += `static const XY DS${ci}[${Math.max(1, dashes.length)}] = {${dashes.map(s => `{${s16(s.x)},${s16(s.y)}}`).join(',') || '{0}'}};\n`;
   if (L.total > 255 || W.length > 255 || L.items.length > 255) throw new Error('too many');
   const q = (d.q || '');
-  courses[ci].row = `{R${ci},${rails.length},I${ci},${L.items.length},W${ci},${W.length},CP${ci},${L.cps.length},SG${ci},${L.signs.length},GP${ci},${L.gaps.length},TU${ci},${tups.length},` +
+  courses[ci].row = `{R${ci},${rails.length},I${ci},${L.items.length},W${ci},${W.length},CP${ci},${L.cps.length},SG${ci},${L.signs.length},GP${ci},${L.gaps.length},TU${ci},${tups.length},DS${ci},${dashes.length},` +
     `${L.goal || 0},${L.bossX || 0},${L.lap || 0},${L.x1},${L.H},${idx(BOSS, L.boss || null, 'boss')},${L.dark ? 1 : 0},${L.attic ? 1 : 0},${L.total},` +
     `${idx(THEMES, d.theme, 'theme')},${idx(MUSIC, d.music, 'music')},${d.par || 0},${idx(NW, d.nw || null, 'nw')},` +
     `${tut ? idx(TGOAL, tut.goal, 'tgoal') : 0},${tut ? tut.n || 0 : 0},${tut && tut.kind ? idx(WK, tut.kind, 'kind') : 255},${tut && tut.bat != null ? tut.bat : 100},${bonus ? 1 : 0},${!tut && !bonus && L.tkMax ? L.tkMax : 0},${str(d.name)},${str(q)}}`;

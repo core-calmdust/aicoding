@@ -9,7 +9,7 @@ typedef struct { s16 x, w; } Gap;
 typedef struct { s16 x, y; } XY;
 typedef struct {
   const Rail *rails; u8 nrail; const Item *items; u8 nitem; const Wave *waves; u8 nwave;
-  const s16 *cps; u8 ncp; const XY *signs; u8 nsign; const Gap *gaps; u8 ngap; const XY *tups; u8 ntup;
+  const s16 *cps; u8 ncp; const XY *signs; u8 nsign; const Gap *gaps; u8 ngap; const XY *tups; u8 ntup; const XY *dashes; u8 ndash;
   s16 goal, bossX, lap, x1, H; u8 boss, dark, attic, total, theme, music, par, nw, tgoal, tn, tkind, tbat, bonus, tkMax; const char *name, *q;
 } Course;
 extern const Course COURSE[];

@@ -398,24 +398,24 @@
   // a red scarf, twig arms, a knitted cap
   function snowman() {
     const TT = T(), m = snowMats(), g = new TT.Group(), b = new TT.Group(); g.add(b);
-    const ball = (r, y, sx) => { const s = X.mesh(G('smBall', () => new TT.SphereGeometry(1, 16, 10)), m.snow, 0, y, 0); s.scale.set(r * (sx || 1), r * .94, r); b.add(s); };
+    const ball = (r, y, sx) => { const s = X.mesh(G('smBall', () => new TT.SphereGeometry(1, 13, 8)), m.snow, 0, y, 0); s.scale.set(r * (sx || 1), r * .94, r); b.add(s); };
     ball(.29, .22, 1.04); ball(.215, .58); ball(.165, .86);
-    for (const sx of [-1, 1]) { b.add(X.mesh(G('smEye', () => new TT.SphereGeometry(.022, 8, 6)), m.coal, sx * .058, .9, .145)); }
-    for (let i = 0; i < 3; i++) b.add(X.mesh(G('smBtn', () => new TT.SphereGeometry(.024, 8, 6)), m.coal, 0, .5 + i * .085, .205 - Math.abs(i - 1) * .006));
+    for (const sx of [-1, 1]) { b.add(X.mesh(G('smEye', () => new TT.SphereGeometry(.022, 6, 4)), m.coal, sx * .058, .9, .145)); }
+    for (let i = 0; i < 3; i++) b.add(X.mesh(G('smBtn', () => new TT.SphereGeometry(.024, 6, 4)), m.coal, 0, .5 + i * .085, .205 - Math.abs(i - 1) * .006));
     const nose = X.mesh(G('smNose', () => new TT.ConeGeometry(.03, .16, 10)), m.carrot, 0, .86, .22); nose.rotation.x = Math.PI / 2; b.add(nose);
     // the scarf (2026-12-16 ユーザー「雪だるまのマフラーが切れてるのでちゃんと出るように」: the thin ring sank into the two balls at
     // its sides): a fat roll sitting on the neck, clear of both balls all round, a knot in front and two tails
-    const sc = X.mesh(G('smScarf2', () => { const t = new TT.TorusGeometry(.148, .052, 8, 20); t.rotateX(Math.PI / 2); t.scale(1, .82, 1); return t; }), m.scarfG, 0, .742, 0); b.add(sc);
-    const kn = X.mesh(G('smKnot', () => new TT.SphereGeometry(.05, 8, 6)), m.scarfG, .075, .728, .158); kn.scale.set(1, .85, .8); b.add(kn);
+    const sc = X.mesh(G('smScarf2', () => { const t = new TT.TorusGeometry(.148, .052, 6, 16); t.rotateX(Math.PI / 2); t.scale(1, .82, 1); return t; }), m.scarfG, 0, .742, 0); b.add(sc);
+    const kn = X.mesh(G('smKnot', () => new TT.SphereGeometry(.05, 7, 5)), m.scarfG, .075, .728, .158); kn.scale.set(1, .85, .8); b.add(kn);
     const tail = X.mesh(G('smTail2', () => { const t = new TT.BoxGeometry(.075, .24, .03); t.translate(0, -.12, 0); return t; }), m.scarfG, .09, .72, .175); tail.rotation.set(-.32, 0, .22); b.add(tail);
     const tail2 = X.mesh(G('smTail2', () => null), m.scarfG, .055, .72, .18); tail2.rotation.set(-.28, 0, -.08); tail2.scale.set(.9, .8, 1); b.add(tail2);
     for (const sx of [-1, 1]) {
       const a = X.mesh(G('smArm', () => new TT.CylinderGeometry(.012, .016, .36, 6)), m.twig, sx * .34, .66, 0); a.rotation.z = sx * -(Math.PI / 2 - .5); b.add(a);
       const f = X.mesh(G('smFing', () => new TT.CylinderGeometry(.008, .01, .1, 5)), m.twig, sx * .47, .78, 0); f.rotation.z = sx * -.3; b.add(f);
     }
-    const cap = X.mesh(G('smCap', () => new TT.SphereGeometry(.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)), m.hat, 0, .95, 0); cap.scale.y = 1.15; b.add(cap);
-    const cuff = X.mesh(G('smCuff', () => new TT.TorusGeometry(.148, .03, 5, 16)), m.pom, 0, .955, 0); cuff.rotation.x = Math.PI / 2; b.add(cuff);
-    b.add(X.mesh(G('smPom', () => new TT.SphereGeometry(.05, 10, 8)), m.pom, 0, 1.13, 0));
+    const cap = X.mesh(G('smCap', () => new TT.SphereGeometry(.15, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2)), m.hat, 0, .95, 0); cap.scale.y = 1.15; b.add(cap);
+    const cuff = X.mesh(G('smCuff', () => new TT.TorusGeometry(.148, .03, 4, 14)), m.pom, 0, .955, 0); cuff.rotation.x = Math.PI / 2; b.add(cuff);
+    b.add(X.mesh(G('smPom', () => new TT.SphereGeometry(.05, 7, 5)), m.pom, 0, 1.13, 0));
     if (X.mergeStatic) { try { X.mergeStatic(b); } catch (e) {} }
     g.userData.keep = true;   // (it melts: not joined with the board)
     return g;
@@ -425,10 +425,10 @@
     g.add(X.mesh(G('pnTrunk', () => new TT.CylinderGeometry(.04, .05, .2, 8)), m.bark, 0, .1, 0));
     [[.3, .34, .32], [.24, .3, .52], [.17, .26, .7]].forEach(([r, h, y], i) => {
       g.add(X.mesh(G('pnCone' + i, () => new TT.ConeGeometry(r, h, 12)), m.pine, 0, y, 0));
-      const cap = X.mesh(G('pnSnow' + i, () => { const c = new TT.ConeGeometry(r * .72, h * .42, 12); c.translate(0, h * .29, 0); return c; }), m.snow, 0, y + .004, 0); g.add(cap);
+      const cap = X.mesh(G('pnSnow' + i, () => { const c = new TT.ConeGeometry(r * .72, h * .42, 12, 1, true); c.translate(0, h * .29, 0); return c; }), m.snow, 0, y + .004, 0); g.add(cap);
     });
     // a Christmas tree (2026-12-16 ユーザー「クリスマス仕様の盤にして欲しい」): baubles (red, gold, silver) on each tier and a gold star
-    const ob = G('xmOrn', () => new TT.SphereGeometry(.034, 7, 5));
+    const ob = G('xmOrn', () => new TT.SphereGeometry(.034, 6, 4));
     let k = 0;
     [[.3, .34, .32, 5], [.24, .3, .52, 4], [.17, .26, .7, 3]].forEach(([r, h, y, n], i) => {
       for (let j = 0; j < n; j++) {
@@ -447,7 +447,7 @@
     const box = X.mesh(bx, m.gift[ci]); box.scale.set(w, h, d); g.add(box);
     const r1 = X.mesh(bx, m.ribbon[ri]); r1.scale.set(w * .2, h + .006, d + .006); r1.position.y = -.003; g.add(r1);
     const r2 = X.mesh(bx, m.ribbon[ri]); r2.scale.set(w + .006, h + .006, d * .2); r2.position.y = -.003; g.add(r2);
-    const lp = G('xmLoop', () => new TT.TorusGeometry(.03, .011, 5, 10)), bs = Math.min(w, d) / .15;
+    const lp = G('xmLoop', () => new TT.TorusGeometry(.03, .011, 4, 8)), bs = Math.min(w, d) / .15;
     for (const sx of [-1, 1]) { const l = X.mesh(lp, m.ribbon[ri], sx * .026 * bs, h + .022 * bs, 0); l.scale.setScalar(bs); l.rotation.set(0, 0, sx * .5); l.scale.y *= .8; g.add(l); }
     if (X.mergeStatic) { try { X.mergeStatic(g); } catch (e) {} }
     return g;
@@ -457,7 +457,7 @@
     const TT = T(), m = snowMats(), g = new TT.Group();
     const lf = G('xmLeaf', () => { const sh = new TT.Shape(), L = .2, W = .055; sh.moveTo(0, 0); for (let i = 1; i <= 4; i++) { const x = L * (i - .5) / 4; sh.lineTo(x, W * (i % 2 ? .55 : 1) * Math.sin(Math.PI * x / L) + .012); } sh.lineTo(L, 0); for (let i = 4; i >= 1; i--) { const x = L * (i - .5) / 4; sh.lineTo(x, -(W * (i % 2 ? .55 : 1) * Math.sin(Math.PI * x / L) + .012)); } sh.closePath(); const e = new TT.ShapeGeometry(sh); e.rotateX(-Math.PI / 2); return e; });
     [[.35, .12], [2.75, .1]].forEach(([a, tilt]) => { const l = X.mesh(lf, m.holly); l.rotation.set(0, a, tilt); l.position.y = .01; g.add(l); });
-    const bb = G('xmBerry', () => new TT.SphereGeometry(.026, 8, 6));
+    const bb = G('xmBerry', () => new TT.SphereGeometry(.026, 6, 4));
     [[0, .034, 0], [.03, .026, .024], [-.026, .026, .022]].forEach(([x, y, z]) => g.add(X.mesh(bb, m.berry, x, y, z)));
     if (X.mergeStatic) { try { X.mergeStatic(g); } catch (e) {} }
     return g;
@@ -469,7 +469,7 @@
       const t = -R + i * 2 * R / side; if (Math.abs(t) > R - .5) continue;
       pts.push(s === 0 ? [t, -R] : s === 1 ? [R, t] : s === 2 ? [-t, R] : [-R, -t]);
     }
-    const im = new TT.InstancedMesh(new TT.SphereGeometry(.04, 7, 5), new TT.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), pts.length);
+    const im = new TT.InstancedMesh(new TT.IcosahedronGeometry(.04, 0), new TT.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), pts.length);
     im.userData.keep = true; im.castShadow = false;
     const COL = [0xff4a4a, 0xffd25a, 0x58d878, 0x6aa8ff].map(lin), C0 = new TT.Color(), M4 = new TT.Matrix4();
     pts.forEach(([x, z], i) => { M4.makeTranslation(x, FY + .158, z); im.setMatrixAt(i, M4); im.setColorAt(i, COL[i % 4]); });
@@ -490,11 +490,11 @@
       for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i / 6 * Math.PI / 2; pts.push(new TT.Vector3(...(() => { const p = rot(c + Math.cos(a) * rr, -c + Math.sin(a) * rr); return [p[0], 0, p[1]]; })())); }
     }
     const curve = new TT.CatmullRomCurve3(pts, true), W = (O - I) * .5 + .04;
-    const tg = new TT.TubeGeometry(curve, 180, 1, 8, true), P = tg.attributes.position, Nz = X.makeNoise(19);
+    const SEG = 120, RS = 6, tg = new TT.TubeGeometry(curve, SEG, 1, RS, true), P = tg.attributes.position, Nz = X.makeNoise(19);
     // the tube's cross-section: a flattened mound (wide, low), lumps along the length
     const tmp = new TT.Vector3(), ctr = new TT.Vector3();
     for (let i = 0; i < P.count; i++) {
-      const u = Math.floor(i / 9) / 180; curve.getPointAt(Math.min(1, u), ctr);
+      const u = Math.floor(i / (RS + 1)) / SEG; curve.getPointAt(Math.min(1, u), ctr);
       tmp.set(P.getX(i) - ctr.x, P.getY(i), P.getZ(i) - ctr.z);
       const lump = 1 + (Nz(u * 60, 3.3, 2) - .5) * .5, h = Math.max(0, tmp.y) * .09 * lump - Math.max(0, -tmp.y) * .02, k = W * (.92 + (Nz(u * 40, 7.1, 2) - .5) * .18);
       P.setXYZ(i, ctr.x + tmp.x * k, FY + .1 + h, ctr.z + tmp.z * k);

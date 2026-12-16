@@ -21,7 +21,7 @@ u16 dotf(u8 c) {   /* a one-pixel frame in colour c (a table: the search cost ~4
   return F_DOT + lut[c & 127];
 }
 /* a number centred on x (sprite text, two digits a tile) */
-static void num_pop(u32 n, s16 x, s16 y, u8 pal) {
+void num_pop(u32 n, s16 x, s16 y, u8 pal) {
   char b[10]; s8 k = 0, i; s16 w, x0;
   do { b[k++] = '0' + (u8)umod32_16(n, 10); n = udiv32_16(n, 10); } while (n && k < 9);
   w = k * 8 - 1; x0 = x - ((w + 1) >> 1);
@@ -256,6 +256,7 @@ static void draw_track_things(void) {
     else { s16 v = fsin((u16)(S.frame * 1304U)); spr_frame(F_CPG + (v > 5461 ? 2 : v < -5461 ? 0 : 1), x, ry - 54, 0); }
   }
   for (i = 0; i < L->nsign; i++) { s16 x = L->signs[i].x - cx; if (x < -30 || x > 350) continue; spr_frame(F_SIGN, x, L->signs[i].y - FINT(S.camy) + VY0, 0); }
+  for (i = 0; i < L->ndash; i++) { s16 x = L->dashes[i].x - cx; if (x < -50 || x > 370) continue; spr_frame(F_DASH + (u16)umod32_16(S.frame, 120), x, L->dashes[i].y - FINT(S.camy) + VY0, 0); }   /* the BIG JUMP sign (L.dashes) */
   for (i = 0; i < L->ngap; i++) {
     s16 gx = L->gaps[i].x - 6, x = gx - cx, ry;
     if (x < -10 || x > 330) continue;
@@ -333,6 +334,6 @@ void draw_play(void) {
   TM(11, draw_items());
   TM(12, draw_track_things());
   spr_dx = 0;
-  TM(13, layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camy), S.frame));
+  TM(13, layers_draw(L->theme, L_ci, FINT(S.camx), FINT(S.camx - S.wrapx), FINT(S.camy), S.frame));
   TM(14, if (L->dark) draw_dark(); else dark_off());
 }
