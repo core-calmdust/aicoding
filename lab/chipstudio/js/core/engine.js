@@ -480,7 +480,7 @@ class Voice {
       this.per = Math.max(0, Math.min(0x3FFFF, Math.round(f * 15 * 65536 * this.nC * this.wave.length / CPU)));
     } else if (k === 'gbwave' || k === 'pcewave' || k === 'sccwave') {
       const W = inst.nw || [k === 'gbwave' ? CS.GB_WAVE : k === 'pcewave' ? CS.PCE_WAVE : CS.SCC_WAVE]; this.wave = fit32(W[Math.min(W.length - 1, Math.max(0, this.duty))], k === 'gbwave' ? 15 : k === 'pcewave' ? 31 : 255);
-      if (k === 'sccwave') this.per = Math.max(9, Math.min(4095, Math.round(CPU / (32 * f) - 1)));
+      if (k === 'sccwave') this.per = Math.max(9, Math.min(4095, Math.round(CS.MSX_CLOCK / (32 * f) - 1)));   // the SCC counts at the slot's 3.58 MHz
     } else if (k === 'ay') this.per = Math.max(1, Math.min(4095, Math.round(CPU / ((this.c.chip === 'PSG' ? 16 : 32) * f))));
     else this.per = Math.max(8, Math.min(k === 'vpulse' ? 4095 : 2047, Math.round(CPU / (16 * f) - 1)));
     this.outVol = k === 'tri' ? (out > 0 ? 1 : 0) : out;

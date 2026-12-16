@@ -4,11 +4,12 @@
            envelope's 16-step ramp moves a step every 16 × period cycles. Its 16 levels are the AY's DAC as measured
            (ayumi's table, MIT). Register 7: a 0 bit lets tone / noise through.
      SCC   Konami's wave chip (K051649) in its cartridges: five channels, each a 32-step wave of signed 8-bit samples
-           played at clock / (32 × (period + 1)) Hz (12-bit period), a 4-bit volume (linear) and a key-on bit. Channels
-           4 and 5 read the same wave RAM.
+           played at 3579545 / (32 × (period + 1)) Hz (the cartridge slot's clock; 12-bit period, below 9 it stands),
+           a 4-bit volume (linear) and a key-on bit. Channels 4 and 5 read the same wave RAM. A write to a period
+           starts the step under way again (its place in the wave stays), as openMSX and libvgm have it.
      OPLL  the YM2413 (vrc7.js), the FM sound cartridge: 9 FM channels or 6 and the rhythm section.
-   All three are mono and run at the same CPU clock here (the PSG and the SCC are clocked at 3.58 MHz / 2 = the
-   Famicom's CPU clock, the OPLL at twice it). The sequencer writes 0x60000 | r (PSG), 0x70000 | a (SCC, a as in its
+   All three are mono. Time here is in the Famicom's CPU cycles (1.79 MHz = the PSG's clock, 3.58 MHz / 2); the SCC
+   and the OPLL run at 3.58 MHz, twice that. The sequencer writes 0x60000 | r (PSG), 0x70000 | a (SCC, a as in its
    $9800 window: 00-7F waves, 80-89 periods, 8A-8E volumes, 8F key-on) and 0x50000 | r (OPLL). */
 (function (G) {
 'use strict';
@@ -78,7 +79,7 @@ class SCC {
     this.wave = new Int8Array(128); this.freq = new Uint16Array(5); this.vol = new Uint8Array(5); this.keys = 0;
     this.idx = new Uint8Array(5); this.nx = new Float64Array(5); this.out = 0; this.lv.fill(0);
   }
-  per(k) { return (this.freq[k] & 0xFFF) + 1; }
+  per(k) { return ((this.freq[k] & 0xFFF) + 1) / 2; }   // in 1.79 MHz cycles: the chip steps every period + 1 of its 3.58 MHz
   sample(k) { return this.wave[(k < 4 ? k : 3) * 32 + this.idx[k]]; }
   emit(t) {
     let o = 0; const m = this.mute;
@@ -104,9 +105,9 @@ class SCC {
     this.run(t);
     if (a < 0x80) this.wave[a] = (v << 24) >> 24;
     else if (a < 0x8A) {
-      const k = (a - 0x80) >> 1; const was = this.live(k);
+      const k = (a - 0x80) >> 1;
       this.freq[k] = a & 1 ? (this.freq[k] & 0xFF) | ((v & 15) << 8) : (this.freq[k] & 0xF00) | v;
-      if (!was && this.live(k)) this.nx[k] = t + this.per(k);
+      if (this.live(k)) this.nx[k] = t + this.per(k);   // the step under way starts again
     } else if (a < 0x8F) this.vol[a - 0x8A] = v & 15;
     else if (a === 0x8F) {
       const old = this.keys; this.keys = v & 31;
