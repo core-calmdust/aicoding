@@ -42,6 +42,7 @@ void spr_hold(u8 id, u16 b) {
   spr_pad(b + hold_n[id]);
 }
 /* the frame is done: hand its list to the V-blank and build the next one in the other */
+void spr_hold_reset(u8 id0) { u8 i; for (i = id0; i < NHOLD; i++) hold_n[i] = hold_m[i] = 0; }
 void spr_end(void) {
   SprCol *t;
   while (up_ready) { }   /* (the last list has not gone up yet: wait_vblank does this anyway) */

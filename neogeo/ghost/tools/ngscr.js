@@ -18,9 +18,10 @@
 function pageRecorder() {
   if (window.__REC) return;
   const GT = window.__GT, G = BBX.game, D = BB.D, K = BBCard;
-  const CW = 512, CH = 400, OX = 96, OY = 96;   // a layer's canvas; its origin at (OX, OY)
+  // a layer's canvas (CW: 512, or the spec's cw for wide pictures: a strip that scrolls); its origin at (OX, OY)
+  let CW = 512; const CH = 400, OX = 96, OY = 96;
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; return { c, g }; };
-  const pool = []; const take = () => pool.pop() || mk(); const give = x => { x.g.setTransform(1, 0, 0, 1, 0, 0); x.g.globalAlpha = 1; x.g.globalCompositeOperation = 'source-over'; x.g.clearRect(0, 0, CW, CH); pool.push(x); };
+  const pools = {}; const take = () => (pools[CW] || []).pop() || mk(); const give = x => { x.g.setTransform(1, 0, 0, 1, 0, 0); x.g.globalAlpha = 1; x.g.globalCompositeOperation = 'source-over'; x.g.clearRect(0, 0, x.c.width, CH); (pools[x.c.width] = pools[x.c.width] || []).push(x); };
   // the context the drawing sees: every call and property goes to the canvas in use
   let cur = null;
   const P = new Proxy({}, {
@@ -34,9 +35,13 @@ function pageRecorder() {
   // a canvas's drawing as a picture: its box, its key; (sx, sy): the screen point at its origin
   // (the base: only what lies on the screen)
   const shot = (L, sx, sy) => {
-    const b = L === base, RX = b ? OX : 0, RY = b ? OY : 0, RW = b ? 320 : CW, RH = b ? 240 : CH;
+    const b = L === base, RX = b ? OX : 0, RY = b ? OY : 0, RW = b ? 320 : L.c.width, RH = b ? 240 : CH;
     const d = L.g.getImageData(RX, RY, RW, RH).data; let x0 = RW, y0 = RH, x1 = -1, y1 = -1;
     const u = new Uint32Array(d.buffer);
+    if (spec && spec.clip) {   // only what lies inside the box (screen x, y, w, h): what the browser draws under a clip
+      const [cx, cy, cw, ch] = spec.clip, ox = b ? 0 : sx - OX, oy = b ? 0 : sy - OY;
+      for (let y = 0; y < RH; y++) { const yy = oy + y, out = yy < cy || yy >= cy + ch; for (let x = 0; x < RW; x++) if (out || ox + x < cx || ox + x >= cx + cw) u[y * RW + x] = 0; }
+    }
     for (let y = 0; y < RH; y++) { const r = y * RW; let any = false; for (let x = 0; x < RW; x++) if (u[r + x]) { any = true; if (x < x0) x0 = x; break; } if (!any) continue; if (y < y0) y0 = y; y1 = y; for (let x = RW - 1; x >= 0; x--) if (u[r + x]) { if (x > x1) x1 = x; break; } }
     if (x1 < 0) return;
     const w = x1 - x0 + 1, h = y1 - y0 + 1, c = new Uint8ClampedArray(w * h * 4);
@@ -49,7 +54,7 @@ function pageRecorder() {
   // the screen's own drawing outside the layers goes on in one canvas (its state, saves and transforms stay whole); when
   // a layer, a sprite or a text comes in front of it, what it holds so far becomes a picture (a segment) and it is cleared
   let base = null;
-  const cut = () => { shot(base, 0, 0); const g = base.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, CW, CH); g.restore(); };
+  const cut = () => { shot(base, 0, 0); const g = base.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, base.c.width, CH); g.restore(); };
   // a user point (x, y) on the screen, under the base's transform
   const onScreen = (x, y) => { const m = base.g.getTransform(); if (m.b || m.c || m.a !== 1 || m.d !== 1) throw new Error('a layer under a rotation/scale'); return [Math.round(x + m.e - OX), Math.round(y + m.f - OY)]; };
   // the marks: a layer from here to __L.e(), its origin at the user's (x, y)
@@ -107,7 +112,7 @@ function pageRecorder() {
       if (cur !== base) throw new Error('a layer was left open');
       shot(base, 0, 0); give(base); base = null; const out = { e: ents, dim: dimLv }; ents = null; return out;
     },
-    use(s) { spec = s; },
+    use(s) { spec = s; CW = s && s.cw || 512; },
     // the entries put back together (pictures only) against the real drawing (no dim, no dynamic texts): pixels that differ
     check(fn, out) {
       const ids = new Map(); for (const [k, v] of imgs) ids.set(v, k);
@@ -123,7 +128,7 @@ function pageRecorder() {
     },
     take() { return news.splice(0); },
     // texts drawn alone (left at 0, 0): [str, ink, sh, extra] -> [picture, dx, dy]; extra 'ul': the GHOST BONUS line under it
-    bake(list) { const out = list.map(([str, ink, sh, ex]) => { ents = []; base = take(); base.g.setTransform(1, 0, 0, 1, OX, OY); const o = D.use(base.g); text0.call(D, str, 0, 0, ink, { sh: sh || false }); if (ex === 'ul') D.rect(0, 8, 87, 1, 'D'); D.use(o); shot(base, 0, 0); give(base); base = null; const e = ents[0]; ents = null; return e ? [e[1], e[2], e[3]] : null; }); return { out, news: news.splice(0) }; },
+    bake(list) { const out = list.map(([str, ink, sh, ex, sc]) => { ents = []; base = take(); base.g.setTransform(1, 0, 0, 1, OX, OY); const o = D.use(base.g); text0.call(D, str, 0, 0, ink, { sh: sh || false, s: sc || 1 }); if (ex === 'ul') D.rect(0, 8, 87, 1, 'D'); D.use(o); shot(base, 0, 0); give(base); base = null; const e = ents[0]; ents = null; return e ? [e[1], e[2], e[3]] : null; }); return { out, news: news.splice(0) }; },
     // the letters in each style kept by K.big (spec.glyph): [style][char] -> a picture id
     glyphs(chars) { const out = []; for (const [sk, si] of styles) { const st = JSON.parse(sk); out[si] = [...chars].map(ch => { ents = []; base = take(); base.g.setTransform(1, 0, 0, 1, OX, OY); base.g.drawImage(K.glyph(ch, st), 0, 0); shot(base, 0, 0); give(base); base = null; const e = ents[0]; ents = null; return e ? [e[1], e[2], e[3]] : null; }); } return { g: out, news: news.splice(0) }; },
     P,
@@ -153,9 +158,19 @@ function pageScreens() {
         ['const g = D.g; R(g, x0, ry, x1 - x0, 1,', '__L.b(x0, ry); const g = D.g; R(g, x0, ry, x1 - x0, 1,'],
         ["R(g, x0, ry + 5, x1 - x0, 1, '2');", "R(g, x0, ry + 5, x1 - x0, 1, '2'); __L.e();"],
       ]], ['storyCart', [
-        ['if (o.beam > 0) this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7);', 'if (o.beam > 0) { __L.b(x + 9, ry - 21); this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7); __L.e(); }'],
+        ['if (o.beam > 0) this.storyBeam(x + 9, ry - 21, o.aim, o.beam, 0.32, o.lv || 7);', 'if (o.beam > 0) { __L.b(x + 9, ry - 21); this.storyBeam(x + 9, ry - 21, Math.round(o.aim / 0.04) * 0.04, o.beam, 0.32, o.lv || 7); __L.e(); }'],
+        ['const a = o.aim, sx = x + 2', 'const a = Math.round(o.aim / 0.04) * 0.04, sx = x + 2'],   // (the aim in steps of 0.04 rad: few pictures)
         ['if (o.light !== false) {', '__L.b(x, ry); if (o.light !== false) {'],
         ["    D.spr(o.roll ? ", "    __L.e(); D.spr(o.roll ? "],
+      ]], ['drawFerris', [
+        // the big wheel: its spokes and cars turn as a layer of their own over the rim and under the legs, the angle in steps
+        // of 1/48 of a car's spacing (one picture a step: the cars are all alike, so 48 pictures turn it for good)
+        ['a0 = S.frame / 600,', 'a0 = Math.round(S.frame / 600 / (Math.PI / 240)) * (Math.PI / 240),'],
+        ['    for (let k = 0; k < 10; k++) {', '    __L.b(x, y); for (let k = 0; k < 10; k++) {'],
+        ["    line(g, x, y, x - 30, y + 110, '2', 2);", "    __L.e(); line(g, x, y, x - 30, y + 110, '2', 2);"],
+      ]], ['nightBack', [
+        ['{ for (let i = 0; i < 60; i++)', '{ __L.b(0, 0); for (let i = 0; i < 60; i++)'],
+        ["D.px(x, y, i % 3 ? '2' : '4'); } }", "D.px(x, y, i % 3 ? '2' : '4'); } __L.e(); }"],
       ]]],
     },
     intro: {
@@ -233,9 +248,185 @@ function pageScreens() {
       draw(v, t) { G.S.t = t; G.drawOver(); },
       dyn(str) { return /^SCORE /.test(str) ? 'score' : null; },
     },
+    // ---- the mode select (select.js, BBSel): taken in parts that src/front.c puts together where the select's state
+    // says (the sliding in, the cursor, the chosen ticket, the confirm): v.p names the part (window.__SP: the patched
+    // draw draws only it), at its place when everything has come in. The rows' continues: 2 (the NEOGEO's)
+    sel: {
+      setup(v) { G.contStock = () => 2; },
+      draw(v, t) {
+        const o = window.__SELO, rows = o.rows(G), P = v.p, sel = v.sel | 0;
+        window.__SP = { [P]: 1 }; if (P === 'tk') __SP.tk = v.i; if (P === 'ride') __SP.ride = v.i;
+        G.S = { mode: 'select', t, sel, frame: 0 };
+        if (P === 'clock') { BBSel.clock(320, { selLim: 1200, selClk: t }, o); return; }
+        const go = P === 'go';
+        o.draw(G, { t, n: rows.length, sel, rows, cur: sel, pop: 1, enter: () => 1, go: go ? Math.min(1, t / 52) : 0, gf: go ? t : 0, old: sel, since: P === 'curt' ? t : v.since != null ? v.since : 999, best: () => 0, done: !!v.done });
+      },
+      dyn(str) { return /^BEST \d+$/.test(str) ? 'best' : null; },
+    },
+    // ---- the story (game.js drawStory, openArt): a panel a variant (the opening's three, the ending's two), t from 0
+    // to the end of its wait. What moves goes in layers of its own (the wheel drifting by whole dots, the swinging CLOSED
+    // sign in steps of 0.02 rad, the leaves, the bat, the beams with their aim in steps of 0.04 rad, the words that pop),
+    // so that the rest of the scene is one picture; the text box types out as a layer (a column of it new a letter)
+    story: {
+      patches: [['drawStory', [
+        ['S.frame = (S.frame || 0) + 1;', 'S.frame = t;'],
+        ["if (sc !== 'park') { for (let i = 0; i < 30; i++)", "if (sc !== 'park') { __L.b(0, 0); for (let i = 0; i < 30; i++)"],
+        ["R(g, x, y, 2, 2, 'lmpxC'[i % 5]); } }", "R(g, x, y, 2, 2, 'lmpxC'[i % 5]); } __L.e(); }"],
+        ["    D.rect(8, 170, 304, 60, '0');", "    __L.b(8, 170); D.rect(8, 170, 304, 60, '0');"],
+        ["    if (S.mode === 'opening') D.text('START = SKIP'", "    __L.e();\n    if (S.mode === 'opening') D.text('START = SKIP'"],
+        // (the NEOGEO shows rows 8..231: under the text box there is no room, so the hint goes to the top left, clear of the moon)
+        ["D.text('START = SKIP', 312, 232, '9', { a: 'r', sh: false })", "D.text('START = SKIP', 8, 12, '9', { sh: false })"],
+      ]], ['openArt', [
+        ['{ const fx = 160 - t * 0.1, fr = fx - Math.round(fx); g.save(); g.translate(fr, 0); this.drawFerris(g, Math.round(fx), 100); g.restore(); }',
+         '{ const fx = Math.round(160 - t * 0.1); __L.b(fx, 100); this.drawFerris(g, fx, 100); __L.e(); }'],
+        ["if (fl) { K.disc(61, 74, 10, 'n'); K.disc(61, 74, 4, 'l'); }", "if (fl) { __L.b(61, 74); K.disc(61, 74, 10, 'n'); K.disc(61, 74, 4, 'l'); __L.e(); }"],
+        ["K.ftext('...', 74, 62, '8', t, 120, 170, { sh: '1', f: 12 });", "__L.b(74, 62); K.ftext('...', 74, 62, '8', t, 120, 170, { sh: '1', f: 12 }); __L.e();"],
+        ['const sw = Math.sin(t / 18) * 0.25; g.save();', '__L.b(250, 98); const sw = Math.round(Math.sin(t / 18) * 0.25 / 0.02) * 0.02; g.save();'],
+        ["D.text('CLOSED', 0, 5, 'D', { a: 'c', sh: false }); g.restore();", "D.text('CLOSED', 0, 5, 'D', { a: 'c', sh: false }); g.restore(); __L.e();"],
+        ["K.alpha(K.clamp((Math.abs(Math.sin(t / 18)) - 0.8) / 0.15, 0, 1), () => D.text('CREAK...', 250, 128, '8', { a: 'c', sh: '1' }));",
+         "__L.b(250, 128); K.alpha(Math.round(K.clamp((Math.abs(Math.sin(t / 18)) - 0.8) / 0.15, 0, 1) * 4) / 4, () => D.text('CREAK...', 250, 128, '8', { a: 'c', sh: '1' })); __L.e();"],
+        ["R(g, x, y, 2, 1, i & 1 ? 'f' : 'e'); }", "__L.b(Math.round(x), Math.round(y)); R(g, Math.round(x), Math.round(y), 2, 1, i & 1 ? 'f' : 'e'); __L.e(); }"],
+        ['{ const bx = 340 - (t * 1.4) % 420, by = 40 + Math.sin(t / 6) * 6, w = (t >> 2) & 1;', '{ const bx = Math.round(340 - (t * 1.4) % 420), by = Math.round(40 + Math.sin(t / 6) * 6), w = (t >> 2) & 1; __L.b(bx, by);'],
+        ["R(g, bx + 4, by - w * 2, 5, 2, '1'); }", "R(g, bx + 4, by - w * 2, 5, 2, '1'); __L.e(); }"],
+        ['x = 110 + go * go * 0.03 + go * 0.4, shake = t > 34 && t < 60 ? Math.sin(t * 1.9) * 1.5 : 0;', 'x = Math.round(110 + go * go * 0.03 + go * 0.4), shake = t > 34 && t < 60 ? Math.round(Math.sin(t * 1.9) * 1.5) : 0;'],
+        ['if (on && x < 360) this.storyBeam(x + 42, 133, 0, 90, 0.18, 6);', 'if (on && x < 360) { __L.b(x + 42, 133); this.storyBeam(x + 42, 133, 0, 90, 0.18, 6); __L.e(); }'],
+        ["if (x < 360) { D.spr('cart0',", "if (x < 360) { __L.b(x, 124); D.spr('cart0',"],
+        ["if (on) { K.disc(x + 39, 133, 2, 'l'); } }", "if (on) { K.disc(x + 39, 133, 2, 'l'); } __L.e(); }"],
+        ["if (t > 34 && t < 66) K.pop('RATTLE RATTLE', 140 + shake, 108, '7', t - 34, 32, { sh: '1', squash: 1 });", "if (t > 34 && t < 66) { __L.b(140 + shake, 108); K.pop('RATTLE RATTLE', 140 + shake, 108, '7', t - 34, 32, { sh: '1', squash: 1 }); __L.e(); }"],
+        ["if (q < 24) K.pop(i % 2 ? 'BOO!' : 'WHEE!', gx, gy - 12, 'D', q, 24, { sh: '1' });", "if (q < 24) { const px = Math.round(gx), py = Math.round(gy) - 12; __L.b(px, py); K.pop(i % 2 ? 'BOO!' : 'WHEE!', px, py, 'D', q, 24, { sh: '1' }); __L.e(); }"],
+        ['if (t > 150) this.midnightGrin(250, 40, Math.min(16, (t - 150) / 3), t);', 'if (t > 150) { __L.b(250, 40); this.midnightGrin(250, 40, Math.min(16, Math.round((t - 150) / 3)), t); __L.e(); }'],
+        ["if (run > 0 && run < 0.4) K.alpha(Math.min(1, run * 12, (0.4 - run) * 10), () => D.text('EEK!', hx + run * 140, hy - 20 - run * 10, 'D', { a: 'c', sh: '1' }));",
+         "if (run > 0 && run < 0.4) { const ex = Math.round(hx + run * 140), ey = Math.round(hy - 20 - run * 10); __L.b(ex, ey); K.alpha(Math.round(Math.min(1, run * 12, (0.4 - run) * 10) * 4) / 4, () => D.text('EEK!', ex, ey, 'D', { a: 'c', sh: '1' })); __L.e(); }"],
+        ['if (on) this.storyBeam(122, 136, a, 220, 0.28, 7);', 'if (on) { __L.b(122, 136); this.storyBeam(122, 136, Math.round(a / 0.04) * 0.04, 220, 0.28, 7); __L.e(); }'],
+        ["D.spr(blinkAt(t + 30) ? 'lumi_full_blink' : 'lumi_full', 80, 96, { s: 2 });", "__L.b(80, 96); D.spr(blinkAt(t + 30) ? 'lumi_full_blink' : 'lumi_full', 80, 96, { s: 2 }); __L.e();"],
+        ["if (t > 18 && t < 44) K.pop('CLICK!', 140, 112, 'm', t - 18, 26, { sh: '1' });", "if (t > 18 && t < 44) { __L.b(140, 112); K.pop('CLICK!', 140, 112, 'm', t - 18, 26, { sh: '1' }); __L.e(); }"],
+        ["if (t > 90) K.pop(\"HERE I COME!\", 100, 88 + K.bob(t, 30, 2), 'x', t - 90, 40, { sh: '1' });", "if (t > 90) { __L.b(100, 88); K.pop(\"HERE I COME!\", 100, 88 + K.bob(t, 30, 2), 'x', t - 90, 40, { sh: '1' }); __L.e(); }"],
+        ["if (ride < 50) K.pop('ALL ABOARD!', cx + 20, 100, 'x', ride, 50, { sh: '1' });", "if (ride < 50) { const px = Math.round(cx + 20); __L.b(px, 100); K.pop('ALL ABOARD!', px, 100, 'x', ride, 50, { sh: '1' }); __L.e(); }"],
+      ]], ['storyBeam', [['(0.97 + 0.03 * Math.sin(f * 0.23))', '0.985']]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.mode = v.mode; S.sp = v.sp; S.t = 0; S.frame = 0; },
+      draw(v, t) { const S = G.S; S.mode = v.mode; S.sp = v.sp; S.t = t; S.stage = 0; G.drawStory(); },
+    },
+    // ---- the manor map between stages (game.js drawMap): in parts that src/scr.c puts together for the stage just
+    // cleared (the windows' states, the cart riding on, the ghosts flying home). The windows' glow is held still (its
+    // breath of ±0.04 is lost in the dither); the eyes in the next stage's window blink on a 48-frame round (not 50)
+    map: {
+      patches: [['drawMapWin', [["if (((t + ex * 7) % 50) > 6)", "if (((t + ex * 7) % 48) > 6)"], ["0.42 + 0.04 * Math.sin(t / 9 + i)", "0.42"]]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.mode = 'map'; S.round = v.round || 1; S.lit = 0; },
+      draw(v, t) {
+        const S = G.S, g = D.g, P = v.p; S.t = t; S.round = v.round || 1;
+        if (P === 'bg') { if (!G._map) G._map = G.bakeMap(); g.drawImage(G._map, 0, 0); }
+        else if (P === 'title') { D.text('MOONLIGHT MANOR', 160, 2, 'm', { a: 'c' }); if (S.round > 1) D.text('ROUND ' + S.round, 300, 2, 'x', { a: 'r' }); }
+        else if (P === 'win') G.drawMapWin(g, v.i, v.st, t);
+        else if (P === 'bat') { const f = v.f; __GT.R(g, -1, 0, 3, 2, '1'); __GT.R(g, -4, -(f ? 2 : 0), 3, 1, '1'); __GT.R(g, 2, -(f ? 2 : 0), 3, 1, '1'); }
+        else if (P === 'gh') D.spr(v.f ? 'sheet1' : 'sheet0', 0, 0, { s: 0.5 });
+        else if (P === 'flash') { g.globalAlpha = 1 - t / 10; __GT.disc(g, 0, 0, 16, 'l'); g.globalAlpha = 1; }
+        else if (P === 'cart') {   // drawMap's cart from window done - 1 to done, and the lamp's light once it is there
+          const done = v.done, just = done - 1, rideA = 70, rideB = 150, from = Math.max(0, just), to = Math.min(15, done), Pt = G.mapPath(from, to), R = __GT.R;
+          const k = done === 0 ? 1 : Math.max(0, Math.min(1, (t - rideA) / (rideB - rideA))), e = k * k * (3 - 2 * k), [cx, cy] = Pt.at(e).map(Math.round), bob = k > 0 && k < 1 ? ((t >> 2) & 1) : 0;
+          __L.b(cx, cy);
+          R(g, cx - 6, cy - 6 - bob, 12, 5, '1'); R(g, cx - 5, cy - 5 - bob, 10, 3, 'q'); R(g, cx - 5, cy - 5 - bob, 10, 1, 'p');
+          R(g, cx - 4, cy - 1 - bob, 2, 2, '1'); R(g, cx + 2, cy - 1 - bob, 2, 2, '1');
+          R(g, cx - 2, cy - 10 - bob, 5, 4, '1'); R(g, cx - 1, cy - 9 - bob, 3, 3, 'G'); R(g, cx - 2, cy - 11 - bob, 6, 2, 'm'); R(g, cx - 4, cy - 9 - bob, 2, 3, 'd');
+          if (k >= 1 && (t >> 4) & 1) { g.globalAlpha = 0.5; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(cx + 3, cy - 8); g.lineTo(cx + 18, cy - 13); g.lineTo(cx + 18, cy - 3); g.fill(); g.globalAlpha = 1; }
+          __L.e();
+        } else if (P === 'name') {   // the stage's line at the foot, blinking
+          const done = v.done, d = GhostStages.DEFS[Math.min(done, GhostStages.count - 1)], fl = ['1F', '2F', '3F', '4F'][done >> 2];
+          __GT.R(g, 40, 228, 240, 12, '1'); D.text(fl + '  STAGE ' + (done + 1) + '  ' + d.name, 160, 230, (t >> 4) & 1 ? 'l' : '7', { a: 'c' });
+        }
+      },
+      dyn(str) { return /^ROUND \d+$/.test(str) ? 'mround' : null; },
+    },
+    // ---- the name entry (game.js drawEntry): the place being written (ni 0-2) a variant, t to the 20 s; the letters and
+    // the score are the NEOGEO's
+    entry: {
+      // (the clock 5 px lower than the browser's: its top would be off the NEOGEO's screen)
+      patches: [['drawEntry', [['BBSel.entryClock(this);', 'D.g.save(); D.g.translate(0, 5); BBSel.entryClock(this); D.g.restore();']]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.mode = 'entry'; S.score = 12340; S.name = ['A', 'A', 'A']; },
+      draw(v, t) { const S = G.S; S.t = t; S.ni = v.ni; G.drawEntry(); },
+      dyn(str, x, y) { return /^SCORE /.test(str) ? 'escore' : y === 116 ? 'eltr' : null; },
+    },
+    // ---- THE END (game.js drawTheEnd): the wheel held still (the frame does not run on the game over), each firework
+    // a layer (its burst in 40 steps), each lamp a layer, the train's couplings, the ticket with the score (the NEOGEO's)
+    theend: {
+      patches: [['drawTheEnd', [
+        ["if (ph < 12) { D.rect(x, y + (12 - ph) * 4, 1, 3, 'm'); continue; }", "__L.b(x, y); if (ph < 12) { D.rect(x, y + (12 - ph) * 4, 1, 3, 'm'); __L.e(); continue; }"],
+        ['const k = (ph - 12) / (per - 12), rad', 'const k = Math.round((ph - 12) / (per - 12) * 40) / 40, rad'],
+        ['if (k > 0.85 && (t & 1)) continue;', 'if (k > 0.85 && (t & 1)) { __L.e(); continue; }'],
+        ["if (k < 0.15) K.disc(x, y, 3 - k * 18, 'D');", "if (k < 0.15) K.disc(x, y, 3 - k * 18, 'D'); __L.e();"],
+        ["R(g, lx, 140, 2, 40, '8');", "__L.b(lx, 140); R(g, lx, 140, 2, 40, '8');"],
+        ["else { K.disc(lx + 1, 134, 3, '9'); }", "else { K.disc(lx + 1, 134, 3, '9'); } __L.e();"],
+        ["R(g, x + 16, 170, 8, 2, '9');", "__L.b(Math.round(x) + 16, 170); R(g, Math.round(x) + 16, 170, 8, 2, '9'); __L.e();"],
+        ["this.ticketCard(tx, ty, 196, 30, 48, { bg: '0' });", "__L.b(tx, ty); this.ticketCard(tx, ty, 196, 30, 48, { bg: '0' });"],
+        ["D.text('SCORE ' + D.num(S.score), tx + 122, ty + 17, 'F', { a: 'c', sh: false });", "D.text('SCORE ' + D.num(S.score), tx + 122, ty + 17, 'F', { a: 'c', sh: false }); __L.e();"],
+      ]]],
+      setup(v) { G.newGame('normal'); const S = G.S; S.mode = 'gameover'; S.fin = 1; S.stage = 15; S.frame = 0; S.score = 123450; },
+      draw(v, t) { const S = G.S; S.t = t; G.drawTheEnd(); },
+      dyn(str) { return /^SCORE /.test(str) ? 'escore' : null; },
+    },
+    // ---- the tutorial's caption over the lesson (game.js drawTutCap): each lesson's, as it is (ok 0) and done (ok 1),
+    // clear or see-through (under: the cart or a ghost behind it)
+    tutcap: {
+      setup(v) { G.tutKeys = () => ({ J: 'A', F: 'B' }); G.startTutorial(); },   // (the NEOGEO's buttons: A jumps, B lights)
+      draw(v, t) { const S = G.S;
+        if (v.les != null) { D.text('LESSON ' + (v.les + 1), 160, 120, v.b ? 'm' : '7', { a: 'c', s: 2 }); return; }   // (the intro's, blinking)
+        if (v.clr) { if (t > 30) G.banner('TUTORIAL CLEAR!', 'm', -16); if (t > 90) D.text('NOW PICK A MODE AND RIDE!', 160, 136, '7', { a: 'c' }); return; }
+        S.mode = 'play'; S.tut.i = v.i; S.tut.ok = v.ok; S.C = { y: v.under ? -1000 : 9999 }; S.cam = { y: 0 }; G.drawTutCap(); },
+    },
+    // ---- the attract: the title, the cast, the best 10 (game.js drawAttract) ----
+    // the title: the midway's sky, the big wheel, the midway strip scrolling (one picture, two copies), the loop of
+    // track (one long picture of two of its waves, shifted: it repeats every 160π px, 63 sleepers' worth), Stella's cart
+    // and the ghosts (sprites), the logo; the best scores are the NEOGEO's
+    title: {
+      cw: 1024,
+      patches: [['drawAttract', [
+        ["g.drawImage(B.mid, -((t * 0.3) % 640), 40); g.drawImage(B.mid, 640 - ((t * 0.3) % 640), 40);",
+         "{ const mx = -Math.round((t * 0.3) % 640); __L.b(mx, 40); g.drawImage(B.mid, mx, 40); __L.e(); __L.b(mx + 640, 40); g.drawImage(B.mid, mx + 640, 40); __L.e(); }"],
+        ["for (let x = 0; x < SW; x++) { const y = 206 + Math.round(Math.sin((x + t * 1.6) / 40) * 4); R(g, x, y - 1, 1, 1, '7'); R(g, x, y, 1, 1, '8'); R(g, x, y + 1, 1, 1, '9'); if ((x + (t * 1.6 | 0)) % 8 < 2) R(g, x, y + 2, 1, 2, 'e'); }",
+         "{ const ph = Math.round((t * 1.6) % (160 * Math.PI)) % 504; __L.b(-ph, 200); for (let x = 0; x < SW + 504; x++) { const y = 206 + Math.round(Math.sin(x / 40) * 4); R(g, x - ph, y - 1, 1, 1, '7'); R(g, x - ph, y, 1, 1, '8'); R(g, x - ph, y + 1, 1, 1, '9'); if (x % 8 < 2) R(g, x - ph, y + 2, 1, 2, 'e'); } __L.e(); }"],
+        // (the screen is 16 px shorter: the copyright keeps to the bottom (oy -12), the logo comes 4 px down so its top stays on)
+        ["this.logo(160, 22);", "this.logo(160, 26);"],
+      ]]],
+      setup(v) { G.S = G.attractState(); },
+      draw(v, t) { G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },
+      dyn(str) { return /^NORMAL \d+ +ARCADE \d+$/.test(str) ? 'hiline' : null; },
+    },
+    cast: {
+      setup(v) { G.S = G.attractState(); },
+      draw(v, t) { G.S.mode = 'cast'; G.S.t = t; G.drawAttract(); },
+    },
+    // the best 10 of a board: its heading; the rows are the NEOGEO's (rank, name, score: by where the browser writes them)
+    scores: {
+      setup(v) { G.S = G.attractState(); },
+      draw(v, t) { const S = G.S; S.mode = 'scores'; S.t = t; S.board = v.board; S.hl = null; G.drawAttract(); },
+      dyn(str, x, y) { return y < 44 ? null : x === 76 ? 'hsr' : x === 116 ? 'hsn' : x === 244 ? 'hss' : null; },
+    },
   };
 }
 
+// select.js with its draw cut into parts (window.__SP says which to draw), run again in the page with BBSel.install
+// caught: window.__SELO is its options (rows, draw)
+function selectSource() {
+  let s = require('fs').readFileSync(require('path').join(__dirname, '../../../bitbox/games/ghost/select.js'), 'utf8');
+  for (const [a, b] of [
+    ["    D.clear('0');", "    if (__SP.bg) { D.clear('0');"],
+    ["bulbString(200, 26, 324, 34, 9, t + 7, 12);", "bulbString(200, 26, 324, 34, 9, t + 7, 12); }"],
+    ["g.bulbSign('SELECT MODE', 4 - Math.round((1 - tk) * 50), t,", "if (__SP.sign) g.bulbSign('SELECT MODE', 4, t,"],
+    ["const by = BY + Math.round((1 - K.out(K.k(t, 2, 16))) * 200);", "const by = BY; if (__SP.booth) {"],
+    ["D.rect(BX - 4, by + BH + 2, BW + 8, 1, 'c');", "D.rect(BX - 4, by + BH + 2, BW + 8, 1, 'c'); }"],
+    ["rows.forEach((r, i) => {", "rows.forEach((r, i) => { if (!__SP.go && __SP.tk !== i) return;"],
+    ["if (st.enter(0) > 0.5) {", "if ((__SP.stella || __SP.go) && st.enter(0) > 0.5) {"],
+    ["vy = Math.round((1 - ek) * 200);", "vy = 0;"],
+    ["D.rect(VX - 6, VY - 6, VW + 12, VH + 12, 'q');", "if (__SP.vframe) { D.rect(VX - 6, VY - 6, VW + 12, VH + 12, 'q');"],
+    ["{ bulb(x, VY - 5); bulb(x, VY + VH + 4); }", "{ bulb(x, VY - 5); bulb(x, VY + VH + 4); } }"],
+    ["ride(g, show, t);", "if (__SP.ride != null) ride(g, __SP.ride, t);"],
+    ["const shut = st.since < 18", "if (__SP.curt) { const shut = st.since < 18"],
+    ["K.disc(VX + k + 4, VY + 6, 4, 'r'); D.rect(VX, VY, VW, 1, 'm');", "K.disc(VX + k + 4, VY + 6, 4, 'r'); D.rect(VX, VY, VW, 1, 'm'); }"],
+    ["if (ek >= 1) {", "if (__SP.plate && ek >= 1) {"],
+    ["if (!go) SL.hint(", "if (__SP.hint) SL.hint("],
+    ["if (go) K.dim(", "if (false) K.dim("],
+  ]) { if (s.split(a).length !== 2) throw new Error('select.js: ' + a); s = s.replace(a, b); }
+  return s;
+}
 async function install(p) {
   await p.evaluate(pageRecorder);
 }
@@ -249,7 +440,7 @@ async function record(p, screen, variants) {
       const SC = eval('(' + src + ')')(); const sp = SC[screen];
       if (!window.__SCRP) window.__SCRP = {};
       if (!window.__SCRP[screen]) { for (const [fn, ed] of (window.__SCRP.common ? [] : SC.common.patches).concat(sp.patches || [])) { let s = BBX.game[fn].toString(); for (const [a, b] of ed) { if (!s.includes(a)) throw new Error(fn + ': no ' + a.slice(0, 50)); s = s.replace(a, b); } BBX.game[fn] = window.__GT.ev('(function ' + s.replace(/^\s*[a-zA-Z_$]+\s*\(/, '(') + ')'); } window.__SCRP[screen] = 1; window.__SCRP.common = 1; }
-      __REC.use({ dim: 1, dyn: sp.dyn, lift: sp.lift, glyph: sp.glyph });
+      __REC.use({ dim: 1, dyn: sp.dyn, lift: sp.lift, glyph: sp.glyph, cw: sp.cw, clip: V.clip });
       sp.setup(V.v);
       const frames = [];
       let bad = 0;
@@ -275,9 +466,10 @@ async function bake(p, list) {
 // intro: each stage fresh (t 0..110, + 84 with a NEW! plate) and after a miss (from 60), the parade, and round 2 (its
 // digit is the NEOGEO's: every round from 2 on); variant index (src/scr.c): stage * 4 + again * 2 + (round > 1), 64 the parade
 async function capture(p, which) {
+  const want = k => !which || which.split(',').includes(k);
   const ST = await p.evaluate(() => ({ n: GhostStages.count, nw: GhostStages.DEFS.map(d => !!(d.nw && window.__GT.NWF[d.nw])) }));
   const out = [];
-  if (!which || which === 'intro') {
+  if (want('intro')) {
     const V = [];
     for (let s = 0; s < ST.n; s++) for (const again of [0, 1]) for (const r of [1, 2]) V.push({ name: `s${s}${again ? 'a' : ''}${r > 1 ? 'r' : ''}`, v: { stage: s, again, round: r }, t0: again ? 60 : 0, t1: 110 + (!again && r === 1 && ST.nw[s] ? 84 : 0) });
     V.push({ name: 'bonus', v: { stage: 0, bonus: 1 }, t0: 0, t1: 110 });
@@ -285,7 +477,7 @@ async function capture(p, which) {
   }
   // clear: n plain rows (3-7), the stamp row last or not; the parade: 1 row, or 2 with PERFECT!. Index (src/scr.c):
   // n - 3; 5 + n - 4 with the stamp; 9, 10 the parade
-  if (!which || which === 'clear') {
+  if (want('clear')) {
     const V = [], T = n => 90 + 24 * n + 125;
     for (let n = 3; n <= 7; n++) V.push({ name: 'n' + n, v: { n }, t0: 24, t1: T(n) });
     for (let n = 4; n <= 7; n++) V.push({ name: 'n' + n + 's', v: { n, stamp: 1 }, t0: 24, t1: T(n) });
@@ -293,8 +485,59 @@ async function capture(p, which) {
     out.push({ name: 'clear', oy: -8, rec: await record(p, 'clear', V) });
   }
   // the continue: YES or NO picked (0, 1), t 0..600; the game over: t 0..300
-  if (!which || which === 'continue') out.push({ name: 'continue', oy: -8, rec: await record(p, 'continue', [0, 1].map(cs => ({ name: 'cs' + cs, v: { cs }, t0: 0, t1: 601 }))) });
-  if (!which || which === 'over') out.push({ name: 'over', oy: -8, rec: await record(p, 'over', [{ name: 'over', v: {}, t0: 0, t1: 301 }]) });
+  if (want('continue')) out.push({ name: 'continue', oy: -8, rec: await record(p, 'continue', [0, 1].map(cs => ({ name: 'cs' + cs, v: { cs }, t0: 0, t1: 601 }))) });
+  if (want('over')) out.push({ name: 'over', oy: -8, rec: await record(p, 'over', [{ name: 'over', v: {}, t0: 0, t1: 301 }]) });
+  // ---- the story, the map, the name entry, THE END (front screens), the tutorial's caption (over the ride) ----
+  if (want('story')) {
+    const V = [], FULL = []; for (const [mode, n] of [['opening', 3], ['ending', 2]]) for (let sp = 0; sp < n; sp++) {
+      const full = await p.evaluate(([m, sp]) => { const pn = (m === 'opening' ? __GT.OPENING : __GT.ENDING)[sp]; return pn.l.join('').length * 2 + 20; }, [mode, sp]);
+      FULL.push(full); V.push({ name: mode[0] + sp, v: { mode, sp }, t0: 0, t1: full + 221 }); }
+    const rec = await record(p, 'story', V); rec.consts = { STORY_FULL: FULL };
+    out.push({ name: 'story', oy: -8, group: 'front', rec });
+  }
+  if (want('map')) {
+    const V = [{ name: 'bg', v: { p: 'bg' }, t0: 0, t1: 0 }, { name: 'title', v: { p: 'title' }, t0: 0, t1: 0 }, { name: 'titler', v: { p: 'title', round: 2 }, t0: 0, t1: 0 }];
+    for (let i = 0; i < 16; i++) V.push({ name: 'w0_' + i, v: { p: 'win', i, st: 0 }, t0: 0, t1: 0 }, { name: 'w1_' + i, v: { p: 'win', i, st: 1 }, t0: 0, t1: 47 }, { name: 'w2_' + i, v: { p: 'win', i, st: 2 }, t0: 0, t1: 31 });
+    V.push({ name: 'bat0', v: { p: 'bat', f: 0 }, t0: 0, t1: 0 }, { name: 'bat1', v: { p: 'bat', f: 1 }, t0: 0, t1: 0 }, { name: 'gh0', v: { p: 'gh', f: 0 }, t0: 0, t1: 0 }, { name: 'gh1', v: { p: 'gh', f: 1 }, t0: 0, t1: 0 }, { name: 'flash', v: { p: 'flash' }, t0: 0, t1: 9 });
+    for (let d = 0; d < 16; d++) V.push({ name: 'cart' + d, v: { p: 'cart', done: d }, t0: 0, t1: 182 });
+    for (let d = 0; d < 16; d++) V.push({ name: 'name' + d, v: { p: 'name', done: d }, t0: 0, t1: 31 });
+    out.push({ name: 'map', oy: -8, group: 'front', rec: await record(p, 'map', V) });
+  }
+  if (want('entry')) out.push({ name: 'entry', oy: -8, group: 'front', rec: await record(p, 'entry', [0, 1, 2].map(ni => ({ name: 'n' + ni, v: { ni }, t0: 0, t1: 1200 }))) });
+  if (want('theend')) out.push({ name: 'theend', oy: -8, group: 'front', rec: await record(p, 'theend', [{ name: 'end', v: {}, t0: 0, t1: 900 }]) });
+  if (want('tutcap')) {
+    const V = []; for (let i = 0; i < 10; i++) for (const ok of [0, 1]) for (const under of [0, 1]) V.push({ name: `l${i}_${ok}${under}`, v: { i, ok, under }, t0: 0, t1: 0 });
+    for (let i = 0; i < 10; i++) for (const b of [0, 1]) V.push({ name: `les${i}_${b}`, v: { les: i, b }, t0: 0, t1: 0 });
+    V.push({ name: 'tclr', v: { clr: 1 }, t0: 0, t1: 91 });
+    const rec = await record(p, 'tutcap', V);
+    rec.consts = { TUT_CAPH: await p.evaluate(() => { const G = BBX.game, out = []; for (let i = 0; i < 10; i++) { G.S.tut.i = i; G.S.mode = 'play'; const T = G.tutLines(); const big = T.ja || T.u; out.push(T.l.length * (big ? 18 : 10) + (big ? 6 : 8)); } return out; }) };
+    out.push({ name: 'tutcap', oy: -8, rec });
+  }
+  // ---- the front screens (their own palettes) ----
+  // the mode select: its parts (src/front.c draw_select); index names (SCV_SEL_*) as the variants'
+  if (want('select')) {
+    await p.evaluate(src => { const SL0 = BBSel.install; BBSel.install = (G, o) => { window.__SELO = o; }; try { (0, eval)(src); } finally { BBSel.install = SL0; } }, selectSource());
+    const V = [{ name: 'bg', v: { p: 'bg' }, t0: 0, t1: 1279 }, { name: 'sign', v: { p: 'sign' }, t0: 0, t1: 295 }, { name: 'booth', v: { p: 'booth' }, t0: 30, t1: 30 }];
+    for (let i = 0; i < 4; i++) V.push({ name: 'tkoff' + i, v: { p: 'tk', i, sel: (i + 1) % 4 }, t0: 0, t1: 0 });
+    for (let i = 0; i < 4; i++) V.push({ name: 'tkon' + i, v: { p: 'tk', i, sel: i }, t0: 0, t1: 109 });
+    for (let i = 0; i < 4; i++) V.push({ name: 'go' + i, v: { p: 'go', sel: i }, t0: 0, t1: 52 });
+    V.push({ name: 'lumi', v: { p: 'stella' }, t0: 0, t1: 0 }, { name: 'lumij', v: { p: 'stella', since: 0 }, t0: 0, t1: 0 }, { name: 'vframe', v: { p: 'vframe' }, t0: 0, t1: 11 });
+    const VC = [212, 54, 100, 90];   // the peep-show window (select.js VX, VY, VW, VH): its clip
+    for (let i = 0; i < 4; i++) V.push({ name: 'ride' + i, v: { p: 'ride', i }, t0: 0, t1: 1279, clip: VC });
+    V.push({ name: 'curt', v: { p: 'curt' }, t0: 0, t1: 18, clip: VC });
+    for (let i = 0; i < 3; i++) V.push({ name: 'plate' + i, v: { p: 'plate', sel: i }, t0: 40, t1: 40 });
+    V.push({ name: 'plate3', v: { p: 'plate', sel: 3 }, t0: 32, t1: 63 }, { name: 'plate3d', v: { p: 'plate', sel: 3, done: 1 }, t0: 40, t1: 40 });
+    V.push({ name: 'hint', v: { p: 'hint' }, t0: 0, t1: 31 }, { name: 'clock', v: { p: 'clock' }, t0: 0, t1: 1200 });
+    out.push({ name: 'sel', oy: -8, group: 'front', rec: await record(p, 'sel', V) });
+  }
+  // the attract: the title (t 0..660, 12 px up: the bottom line clear of the edge), the cast (0..480), the best 10 of
+  // each board (0..480)
+  if (want('attract')) {
+    await p.waitForFunction(() => window.GHOST_CAB && GHOST_CAB.ready, null, { timeout: 60000 });   // (the logo: the printed one in dots)
+    out.push({ name: 'title', oy: -12, group: 'front', rec: await record(p, 'title', [{ name: 'title', v: {}, t0: 0, t1: 660 }]) });
+    out.push({ name: 'cast', oy: -8, group: 'front', rec: await record(p, 'cast', [{ name: 'cast', v: {}, t0: 0, t1: 480 }]) });
+    out.push({ name: 'scores', oy: -8, group: 'front', rec: await record(p, 'scores', ['normal', 'arcade', 'easy'].map(board => ({ name: board, v: { board }, t0: 0, t1: 480 }))) });
+  }
   return out;
 }
-module.exports = { record, install, capture, bake };
+module.exports = { record, install, capture, bake, selectSource };
