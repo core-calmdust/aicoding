@@ -71,8 +71,9 @@ static void opUpdate(FOp *o, int kc) {
 #undef EFF
   o->sus = (o->sl | ((o->sl + 1) & 0x10)) << 5;
 }
+/* restart: the SSG-EG's loop; a key-on only on the key's edge (fm4.js attack) */
 static void opAttack(FOp *o, int restart) {
-  if (o->st == ATT) return;
+  if (restart ? o->st == ATT : o->st != REL) return;
   o->st = ATT;
   if (!restart) { o->inv = !!(o->ssg & 8) && !!(o->ssg & 4); o->phase = 0; }
   if (o->rates[ATT] >= 62) o->env = 0;

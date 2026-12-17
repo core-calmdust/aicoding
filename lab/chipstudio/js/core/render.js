@@ -128,6 +128,7 @@ class Renderer {
     // (they are what it falls back to), told everything, but not run. A stack's renderer uses its units' instead.
     this.w = CS.W && !CS.noWasm ? new CS.W.Core(sr, this.block) : null;
     if (this.w) { this.w.stage(this.h1, this.h2, this.lpA, true); this.wSt = [this.h1, this.h2, this.lpA]; }
+    this.setl = 0; this.settle();   // (the Famicom's chips at rest: the DMC's level is 0.37 of full)
   }
   // the engine's memory given back now (it is also when the renderer is collected)
   free() { if (this.w) { this.w.free(); this.w = null; } if (this.subs) for (const r of this.subs) r.free(); }
@@ -135,8 +136,11 @@ class Renderer {
     if (this.subs) { this.stage = k; for (const r of this.subs) r.setStage(k === 'flat' ? 'flat' : CS.HW[r.hw].stages[0]); return; }   // a stack: each unit's own stage, or all flat
     const s = STAGES[k] || STAGES.fc; this.stage = k;
     const sr = this.sr; this.h1 = 1 / (1 + 2 * Math.PI * s[0] / sr); this.h2 = s[1] ? 1 / (1 + 2 * Math.PI * s[1] / sr) : 0;
-    this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr); this.fl = [new Float64Array(5), new Float64Array(5)];   // each side's filter state
-    if (this.w) { this.w.stage(this.h1, this.h2, this.lpA, true); this.wSt = [this.h1, this.h2, this.lpA]; }
+    this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr);
+    /* each side's filter state: made once, kept when the stage changes ([12-18 こあ「起動時にブツ音」] made new it dropped
+       what the output was at to 0: a thump, each time a stack's project came, while it played too) */
+    if (!this.fl) this.fl = [new Float64Array(5), new Float64Array(5)];
+    if (this.w) { this.w.stage(this.h1, this.h2, this.lpA, false); this.wSt = [this.h1, this.h2, this.lpA]; }
   }
   // a stack: a renderer per unit, made again when the units change (their order or hardware)
   setMulti(proj) {
@@ -165,7 +169,7 @@ class Renderer {
     if (hw === 'multi') { this.setMulti(proj); return; }
     if (this.subs) { for (const r of this.subs) r.free(); this.subs = null; this.units = null; this.seq = this.seq0; this.hw = null; this.hwG = 1; }
     if (hw !== this.hw) {
-      this.hw = hw; this.stereo = !!CS.HW[hw].stereo; this.hwG = HW_GAIN[hw] || 1;
+      this.hw = hw; this.settle(); this.stereo = !!CS.HW[hw].stereo; this.hwG = HW_GAIN[hw] || 1;
       const M = CS.MACHINES[hw];
       if (M) {
         const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
@@ -183,6 +187,18 @@ class Renderer {
     if (this.mach && this.mach.setPcm) this.mach.setPcm(CS.pcmOf(proj)); this.seq.setPcm(CS.pcmOf(proj).length, CS.pcmOf(proj));
     if (this.w) { this.wChips(); this.w.dmem(this.dmem); this.wSamples(); }
     this.setDeclick(proj.declick !== false);
+  }
+  /* [12-18 こあ「起動時にブツ音が出ることがある（Abyssal を読んでる時とか）」] chips just made are not at 0 at rest: the
+     2A03's DMC level, the MD's YM2612 (its DAC's crossover step, +3 / 256 a channel), others' DC. From the output's 0
+     that is a step and the high-pass makes it a thump. So a machine just made is not heard for its first 20 ms (its
+     first writes, the Blip's delay) and the output stage takes the level it comes to as its rest. Not while something
+     sounds: a song started or a key played in that time ends it at once (the chips themselves are not touched). */
+  settle() { this.setl = Math.round(this.sr * 0.02); if (this.w) this.w.settle(this.setl); }
+  // the block's share of it (sk: samples from the block's start the output stage only follows)
+  settling(n) {
+    const S = this.seq;
+    if (this.setl > 0 && (S.playing || (S.live && Object.keys(S.live).some(id => S.live[id] === true)))) { this.setl = 0; if (this.w) this.w.settle(0); }
+    this.sk = Math.min(n, this.setl); this.setl -= this.sk;
   }
   /* the engine told what the scripts' chips were told: the chips switched on (render.c C_… bits; the Amiga's
      separation), and the sample data the machine made of the library (each machine's own form, sent again only when
@@ -316,7 +332,7 @@ class Renderer {
       this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
       return;
     }
-    const len = n / this.blip.f, W = this.w;
+    const len = n / this.blip.f, W = this.w; this.settling(n);
     while (this.nextFrame < len) {
       const t = this.nextFrame, w = this.seq.frame([]);
       if (W) for (let i = 0; i < w.length; i += 2) W.write(w[i], w[i + 1], t);
@@ -375,8 +391,10 @@ class Renderer {
   // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
   post(T, out, off, n, F) {
     const h1 = this.h1, h2 = this.h2, a = this.lpA, raw = this.raw || this.dry, g = this.gain * this.hwG * (raw ? 1 : this.master);
-    let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0;
-    for (let i = 0; i < n; i++) {
+    let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0, i = 0;
+    for (const k = this.sk | 0; i < k; i++) { x1 = T[i]; out[off + i] = 0; }   // (settling: the input followed, nothing out)
+    if (i) y1 = x2 = y2 = lp = 0;
+    for (; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;
       if (h2) { const z = h2 * (y2 + y - x2); x2 = y; y2 = z; y = z; }
       lp += a * (y - lp); let o = lp * g; const ab = o < 0 ? -o : o; if (ab > pk) pk = ab;
