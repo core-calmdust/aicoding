@@ -73,6 +73,9 @@ const LW = [[], [], [], []]; for (let x = 0; x < 256; x++) {
 }
 const ATT = 0, DEC = 1, SUS = 2, REL = 3;
 
+/* an operator at rest: released and at the envelope's floor, where the clocks leave it (SSG-EG too: it puts a released
+   operator back at the floor) and it puts out nothing */
+const silent = o => o.st === REL && o.env === 0x3FF;
 class Op {
   constructor() { this.reset(); }
   reset() {
@@ -273,7 +276,18 @@ class FM4 {
     for (let c = 0; c < n; c++) {
       if (this.type === 'opnb' && (c === 0 || c === 3)) continue;
       if (this.type === 'opna' && !this.mode6 && c >= 3) continue;
-      const C = this.ch[c], O = this.opsOf(c), am = this.amOf(C), A = ALG[C.alg];
+      const C = this.ch[c], O = this.opsOf(c);
+      if (C.fb0 === 0 && C.fb1 === 0 && silent(O[0]) && silent(O[1]) && silent(O[2]) && silent(O[3])) {
+        /* a channel at rest (every operator released to the floor): it would put out 0 till a key-on, which starts each
+           operator it keys from phase 0 (what the skipped ticks would have moved does not reach the output) */
+        const res = opn2 && c === 5 && this.dacOn ? this.dac << 6 : 0; let v;
+        if (opn2) { v = res >> 5; v += v < 0 ? -2 : 3; v /= 256; } else v = res / 8192;
+        this.lv[c] = Math.min(1, Math.abs(res) / 8192);
+        if (m >> c & 1) continue;
+        if (C.l) sL += v; if (C.r) sR += v;
+        continue;
+      }
+      const am = this.amOf(C), A = ALG[C.alg];
       for (let k = 0; k < 4; k++) {
         const o = O[k];
         if (!this.opm) { if (o.ssg & 8) o.ssgClock(); else o.inv = false; }

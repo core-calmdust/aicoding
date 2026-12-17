@@ -75,6 +75,17 @@ void blip_imp(Blip *b, double t, double v, double per) {
   int N = R->n; const float *H = R->k; int b0 = p * N, b1 = b0 + N; float *I = b->ibuf; double w = v * R->r;
   for (int k = 0; k < N; k++) { double h0 = H[b0 + k]; I[i + k] = (float)(I[i + k] + w * (h0 + (H[b1 + k] - h0) * a)); }
 }
+/* blip_imp on two buffers of the same rate at once (a stereo chip's left and right): the kernel's interpolated taps
+   worked out once for both; each side's sum the same, to the bit, as blip_imp's */
+void blip_imp2(Blip *b, Blip *c, double t, double vl, double vr, double per) {
+  if (vl == 0 || vr == 0) { blip_imp(b, t, vl, per); blip_imp(c, t, vr, per); return; }
+  if (!b->hasR || b->R.per != per) blip_resamp(b, per);
+  if (!c->hasR || c->R.per != per) blip_resamp(c, per);
+  const Resamp *R = &b->R;
+  double x = t * b->f; int i = toi32(x); double q = (x - i) * R->ph; int p = toi32(q); double a = q - p;
+  int N = R->n; const float *H = R->k; int b0 = p * N, b1 = b0 + N; float *I = b->ibuf + i, *J = c->ibuf + i; double wl = vl * R->r, wr = vr * c->R.r;
+  for (int k = 0; k < N; k++) { double h0 = H[b0 + k], h = h0 + (H[b1 + k] - h0) * a; I[k] = (float)(I[k] + wl * h); J[k] = (float)(J[k] + wr * h); }
+}
 void blip_read(Blip *b, float *out, int n, double g, int off) {
   float *B = b->buf; double a = b->acc;
   for (int i = 0; i < n; i++) { a += B[i]; out[off + i] = (float)(out[off + i] + a * g); }

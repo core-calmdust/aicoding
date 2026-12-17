@@ -160,9 +160,9 @@ void sn_setReg(Sn *c, int r, int v, double t); void sn_run(Sn *c, double tEnd); 
 /* ---------------- the four-operator FM (fm4.c) ---------------- */
 enum { T_OPN2, T_OPN, T_OPNA, T_OPNB, T_OPM };
 typedef struct FOp {
-  int dt, mul, tl, ks, ar, am, d1r, d2r, sl, rr, ssg, dt2; int phase, env, st, key, inv, rates[4], sus, kc;
+  int dt, mul, tl, ks, ar, am, d1r, d2r, sl, rr, ssg, dt2; int phase, env, st, key, inv, rates[4], sus, kc, stp;
 } FOp;
-typedef struct FCh { int fnum, blk, kc, kf, alg, fb, l, r, ams, pms, fb0, fb1, hi; } FCh;
+typedef struct FCh { int fnum, blk, kc, kf, alg, fb, l, r, ams, pms, fb0, fb1, hi, spm, sok; } FCh;
 typedef struct Fm4 {
   int type, opm, n; Blip *L, *R; double clock, step; int mute; double g, K;
   FOp op[32]; FCh ch[8]; double next; int64_t ecnt; double lfoC; int lfoAm, lfoPm, lfoRate, lfrq, amd, pmd, lw, noise, noiseLfsr, noiseCnt;
