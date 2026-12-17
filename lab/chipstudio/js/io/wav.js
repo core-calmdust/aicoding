@@ -15,7 +15,7 @@ function finish(out, sr, C) {
 }
 function render(proj, song, opts) {
   opts = opts || {}; const sr = opts.sr || 44100;
-  const C = CS.compile(proj, song), r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(opts.stage || CS.HW[CS.hwOf(proj)].stages[0]);
+  const C = CS.compile(proj, song), r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(opts.stage || CS.HW[CS.hwOf(proj)].stages[0]); r.setFx(proj);   // (the master's inserts)
   // stereo hardware (its channels panned) is written as two channels, the Famicom as one
   const sides = r.stereo ? r.renderSong2(C, span(C) / CS.FPS) : [r.renderSong(C, span(C) / CS.FPS)];
   const g = Math.min(...sides.map(x => finish(x, sr, C))), k = sides.length;

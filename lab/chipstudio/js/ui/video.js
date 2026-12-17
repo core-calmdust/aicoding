@@ -20,8 +20,8 @@ const PAL = ['#ff6b8b', '#ffb347', '#5aa9ff', '#7be07b', '#ffe066', '#9d8cff', '
 /* ---------- the sound: the mix and every channel alone ---------- */
 // a renderer through a song in slices, giving the page time to breathe (progress, cancel)
 async function renderAsync(proj, C, secs, sr, stage, mute, onp, stop, right) {
-  const r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(stage); if (mute) r.setMute(mute);
-  r.seq.load(C); r.seq.start(0);
+  const r = new CS.Renderer(sr, 1024); r.setProject(proj); r.setStage(stage); if (mute) r.setMute(mute); else r.setFx(proj);   // (the mix: the master's inserts)
+  r.seq.load(C); r.seq.start(0); r.prime();
   const N = Math.round(secs * sr), out = new Float32Array(N), R = right && r.stereo ? new Float32Array(N) : null; let t0 = performance.now();
   if (R) out.right = R;   // stereo hardware: the right side rides along
   for (let i = 0; i < N; i += 1024) {
@@ -48,7 +48,7 @@ async function sound(proj, song, stage, onp, stop) {
 
 /* ---------- helpers side by side (js/ui/vworker.js): the sound's parts and the frames, a few at a time ---------- */
 // what a helper loads: the core, the WAV finish and this file, each at the version the page loaded
-const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js']);
+const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'mfx', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js']);
 const WMAX = 8;
 function scriptSrc(path) { const d = G.document; if (!d) return null; for (const s of d.scripts) if (s.src && new URL(s.src).pathname.endsWith('/' + path)) return s.src; return null; }
 // the page's @font-face rules for the families the video uses, with their files as full addresses (a helper has its

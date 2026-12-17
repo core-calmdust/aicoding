@@ -420,7 +420,7 @@ CS.fixKinds = fixKinds;
 function normalize(p) {
   // automation before av 2 had one line, track.auto.vol, a gain that left the fader alone: now that is expression
   const av1 = !(p && p.av >= 2);
-  p = Object.assign(newProject(p && p.hw), p || {}); p.chips = p.chips || {}; p.av = 2; if (p.master != null) { const m = CS.masterOf(p); if (m === 100) delete p.master; else p.master = Math.round(m * 10) / 10; } if (p.declick !== false) delete p.declick; if (!CS.HW[p.hw]) p.hw = 'fc'; if (p.hw === 'multi') p.units = CS.normUnits(p.units); else delete p.units;
+  p = Object.assign(newProject(p && p.hw), p || {}); p.chips = p.chips || {}; p.av = 2; if (p.master != null) { const m = CS.masterOf(p); if (m === 100) delete p.master; else p.master = Math.round(m * 10) / 10; } if (p.declick !== false) delete p.declick; if (p.mfx && CS.mfxNorm) { const m = {}; for (const k of ['eq', 'comp', 'lim']) if (p.mfx[k]) m[k] = CS.mfxNorm(k, p.mfx[k]); if (Object.keys(m).length) p.mfx = m; else delete p.mfx; } else if (p.mfx && typeof p.mfx !== 'object') delete p.mfx; if (!CS.HW[p.hw]) p.hw = 'fc'; if (p.hw === 'multi') p.units = CS.normUnits(p.units); else delete p.units;
   if (av1) for (const s of p.songs || []) for (const id in s.tracks || {}) { const A = s.tracks[id].auto; if (A && A.vol && !A.exp) { A.exp = A.vol; delete A.vol; } }
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }

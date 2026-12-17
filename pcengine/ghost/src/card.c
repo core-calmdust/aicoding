@@ -120,7 +120,7 @@ void card_begin(void) {   /* (card2.c card_step, at the intro's first frame) */
     u8 r = S.round; if (r > 1) { if (r >= 10) t[l++] = '0' + r / 10; t[l++] = '0' + r % 10; t[l++] = '-'; }
     u8 s = S.stage + 1; if (s >= 10) t[l++] = '1', s -= 10; t[l++] = '0' + s;
   }
-  CD.len = l; CD.n = l + 2;
+  CD.len = l; CD.n = l + 2; tk_rows = 0; tk_mcell = 0xFFFF;   /* (the ticket: card5.c; its masks, cardB.c) */
   pw = (CD.n << 4) - 2; ph = 28;
   /* the VRAM: the still world's three column slots out of sight, then the sprite cache's */
   bg_settle(); col_top = colR + 1;       /* (the slot ahead counts as made: bg_idle leaves it) */
@@ -131,7 +131,7 @@ void card_begin(void) {   /* (card2.c card_step, at the intro's first frame) */
   CD.redo = 2 | left;
   add_run(colbase[sR], colbase[sR] + per); add_run(colbase[s1], colbase[s1] + per); if (left) add_run(colbase[slL], colbase[slL] + per);
   if (sR + 2 == slL) { CD.ng = 0; add_run(colbase[sR], colbase[slL] + (left ? per : 0)); }   /* (one run: more whole groups) */
-  u8 need = (CD.n + 1) >> 1;
+  u8 need = (CD.n + 3) >> 1;             /* (and a group for the ticket's paper tiles: card5.c) */
   if (CD.ng < need) {
     u8 more = (need - CD.ng) * 4 + 3;
     u16 c = (spr_reserve(more) + 3) & ~3u; CD.res = more;

@@ -1299,9 +1299,16 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 #tracks .trk.bus.tall .brk{display:block}
 /* (a one-line row: its toggle only while the lanes are open, on the track being edited or under the mouse, so the names keep their room) */
 #tracks .trk.one .tak:not(.on){display:none}#tracks .trk.one.on .tak,#tracks .trk.one:hover .tak{display:grid}
+/* [12-18] the edit bar fits the editor's own width (the inspector and the side panel take the window's): labels go first, then the sliders narrow */
+.ebar{container:ebar/inline-size}
+@container ebar (max-width:1340px){#ebar .mini>span,#ebar .qck>span{display:none}}
+@container ebar (max-width:1120px){#ebar .qsl>span{display:none}#ebar .qsl input{width:52px}#ebar .mini.vel input{width:60px}#ebar .qbar{gap:6px;padding:0 6px}}
+@container ebar (max-width:960px){#ebar .qv,#ebar .mini.vel b,#ebar .trkonly .hq{display:none}#ebar .ebl,#ebar .ebc,#ebar .ebr{gap:5px}}
+@container ebar (max-width:820px){#ebar .qsl input{width:34px}#ebar .mini.vel input{width:40px}#ebar .ib.tsel #toolName{display:none}}
 /* [12-17 こあ] the lane's settings (bend range, modulation): the inspector's drag field */
 .lopt .lo .inum{flex:1;height:24px;border-color:var(--line2);background:#0c1118;font:600 14px var(--mono,monospace);color:#e6ebf2}
 .lopt .lo .inum .inv{flex:1;text-align:right;font-weight:600}
+.latnow{font:12px var(--mono);color:var(--mu);margin:-1px 2px 6px;text-align:right}.isec .ibd .latnow{font-size:11.5px;margin:-1px 1px 4px}
 /* ---------- the meters (js/ui/meter.js): a floating plug-in window, opened from the small scope ---------- */
 #scope{cursor:pointer;transition:border-color .12s,box-shadow .12s}
 #scope:hover{border-color:rgba(94,224,192,.5);box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 0 3px rgba(94,224,192,.08)}
@@ -1348,6 +1355,12 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 @container (max-width:430px){.mtseg[data-k=slope]{display:none}}
 @container (max-width:330px){.mtseg[data-k=target] button:last-child{font-size:0}.mtseg[data-k=target] button:last-child::before{content:'−9';font-size:9.5px}}
 @container (max-width:380px){.mtseg[data-k=vuRef] button:last-child{font-size:0}.mtseg[data-k=vuRef] button:last-child::before{content:'−12';font-size:9.5px}}
+/* [12-17 こあ] automation 1 on the track itself: its picker in the track's header under the fader; lanes 2… are rows of
+   their own (any height: their foot dragged), without volume or pan */
+#tracks .trk.akon{flex-wrap:wrap;align-content:center;row-gap:4px}
+#tracks .trk .alane.a0{order:30;flex:1 1 100%;height:26px;padding:0;background:none;border:0;gap:4px}
+#tracks .trk .alane.a0::before{display:none}
+#tracks .alane:not(.a0){min-height:24px;overflow:hidden}
 
 /* the studio's own confirm / alert (App.ask / App.notice): above any dialog, below the toast */
 .ask{position:fixed;inset:0;z-index:65;display:grid;place-items:center;padding:16px;background:rgba(4,6,10,0);transition:background .16s}

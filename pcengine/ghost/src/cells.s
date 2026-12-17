@@ -9,6 +9,10 @@ wt_bank: .zero 1        ; the stage's first world-tile bank
 st_bank: .zero 1        ; the tiles of map words with bit 11, from this bank + (hi & 7): the station's (tools/station.py)
                         ; or the set pieces' (tools/scenery.py), set by bg.c for the column
 cl_r: .zero 1
+.global job_rs, job_re, tk_cr
+job_rs: .zero 1          ; (bg.c: a column job's rows job_rs .. job_re - 1; here for the RAM, which is full)
+job_re: .zero 1
+tk_cr: .zero 2           ; (signvram.c tk_clip: the ticket's right, from its left)
 cl_end: .zero 1
 cl_ovr0: .zero 1
 cl_g: .zero 1

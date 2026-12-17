@@ -33,6 +33,34 @@ h.append('static const s8 CARD_Y[%d] CARDSEC = {' % len(ys) + ','.join(map(str, 
 # the ghost peeking round its right edge from frame 31: x + round(out(k(t, 30, 44)) · 10), y + round(sin(t / 8) · 2)
 h.append('static const u8 PEEK_DX[14] CARDSEC = {' + ','.join(str(round(eo(k(t, 30, 44)) * 10)) for t in range(31, 45)) + '};')
 h.append('static const s8 PEEK_DY[51] CARDSEC = {' + ','.join(str(round(math.sin(t / 8) * 2)) for t in range(0, 51)) + '};   /* (period 50.3: t % 50) */')
+# the conductor (drawIntro, t 47..93): her place from the hole (dx, dy: (1 - k) · 90 + lv · 80, -12 - (1 - k) · 30 - lv · 40,
+# k = out(k(t, 46, 60)), lv = inn(k(t, 76, 94)), 4 down while she punches at 64), her cap's bob (sin(t / 9 + 5.1) · 2)
+ct = range(47, 94)
+cdx = [round((1 - eo(k(t, 46, 60))) * 90 + ei(k(t, 76, 94)) * 80) for t in ct]
+cdy = [round(-12 - (1 - eo(k(t, 46, 60))) * 30 - ei(k(t, 76, 94)) * 40 + (4 if 64 <= t < 68 else 0)) for t in ct]
+cbb = [round(math.sin(t / 9 + 5.1) * 2) for t in ct]
+h.append('static const u8 COND_IX[47] CARDSEC = {' + ','.join(map(str, cdx)) + '};')
+h.append('static const s8 COND_IY[47] CARDSEC = {' + ','.join(map(str, cdy)) + '};')
+h.append('static const s8 COND_IB[47] CARDSEC = {' + ','.join(map(str, cbb)) + '};')
+# the stage card's ticket (drawIntro; card7.c): its fixed things as ticket.c's items (k, x, y, c, a, b: 9 bytes), the
+# ticket's width w added to x (bit 0 of TKI_F) or to a (bit 1), o1 to a (bit 2: the words ADMIT and ONE, at o1 0 and 5)
+K_BOX, K_TXT, K_MASK, K_DOTS = 0, 1, 2, 3
+TK_K, TK_DU, TK_Q, TK_S, TK_FU, TK_EU = 1, 2, 3, 4, 5, 6
+TH, SX = 38, 44
+it = []
+def box(x, y, a, b, c, f=0): it.append((K_BOX, x, y, c, a, b, f))
+box(0, 0, 0, TH, TK_DU, 2); box(0, 2, 2, TH, TK_K, 1); box(2, TH, -2, 2, TK_K, 2)
+for (o, c) in ((2, TK_Q), (3, TK_S)):
+    box(o, o, -2 * o, 1, c, 2); box(o, TH - 1 - o, -2 * o, 1, c, 2); box(o, o, 1, TH - 2 * o, c); box(-1 - o, o, 1, TH - 2 * o, c, 1)
+box(SX + 10, 20, -SX - 20, 1, TK_EU, 2)
+it.append((K_DOTS, SX, 3, TK_FU, TH - 3, 0, 0))
+for (x, y, f) in ((0, 0, 0), (-1, 0, 1), (0, TH - 1, 0), (-1, TH - 1, 1), (SX, -1, 0), (SX, TH, 0)): it.append((K_MASK, x, y, TK_K, 1, 0, f))
+it.append((K_TXT, 23 - (5 * 8 - 1) // 2, 7, TK_Q, 0, 5, 4)); it.append((K_TXT, 23 - (3 * 8 - 1) // 2, 16, TK_Q, 5, 3, 4))
+by = []
+for (k, x, y, c, a, b, f) in it: by += [k, x & 255, (x >> 8) & 255, y & 255, (y >> 8) & 255, c, a & 255, (a >> 8) & 255, b]
+h.append('#define TKI_N %d' % len(it))
+h.append('static const u8 TKI_T[%d] CARDSEC = {' % len(by) + ','.join(map(str, by)) + '};')
+h.append('static const u8 TKI_F[%d] CARDSEC = {' % len(it) + ','.join(str(e[6]) for e in it) + '};')
 # the sign's three palettes and its bulbs' colours (tools/sign.py's; an array of its own size, so that LTO keeps it
 # apart from sign.h's in STAGE CLEAR's bank)
 import re

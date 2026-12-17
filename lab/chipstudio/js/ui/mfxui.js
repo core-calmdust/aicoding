@@ -1,0 +1,610 @@
+/* BIT8YTE — the master's inserts as plugin windows (js/core/mfx.js does the sound; plug.js the frame and the controls):
+   - the slots on the mixer's master strip (EQ / COMP / LIMIT, in the chain's order): a click inserts one and opens its
+     window, the LED switches it on / off (bypassed it still runs, so it comes back without a click), the right button
+     a menu (open, bypass, remove). proj.mfx keeps the inserted ones; each change is one undo step and is heard at once;
+   - MASTER EQ: eight bands on a spectrum (the inserts' input and the EQ's output), nodes dragged for frequency and
+     gain, the wheel for Q (a cut's slope), double-click to add a band, Alt+click on / off, the right button its menu;
+     natural or linear phase, a band on both sides, the mid or the side;
+   - MASTER COMP: the level going in and out and the gain reduction over time, the static curve with the level on it,
+     one parameter set (stereo, or linked) or two (L / R, M / S), the side chain's filter and emphasis, the character;
+   - MASTER LIMIT: the output and the slow / fast / clip reduction over time, the three detection bands on the
+     spectrum (their crossovers dragged, each band's look-ahead), the release and the transients, loudness (LUFS
+     momentary, short-term, integrated) and true peak. */
+(function () {
+'use strict';
+const h = window.PlugH, P = window.Plugs, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const ACC = { eq: '#4fd6ff', comp: '#ffb547', lim: '#ff5f7e' };
+const NAME = { eq: 'MASTER EQ', comp: 'MASTER COMP', lim: 'MASTER LIMIT' };
+const A = () => P.app;
+const FX = k => { const m = A().P.mfx; return m && m[k] ? m[k] : null; };
+const SR = () => (A().audio && A().audio.ctx ? A().audio.ctx.sampleRate : 48000);
+let rafPost = 0;
+const send = () => { if (rafPost) return; rafPost = requestAnimationFrame(() => { rafPost = 0; A().audio.post({ type: 'mfx', mfx: A().P.mfx }); }); };
+const sendNow = () => { if (rafPost) { cancelAnimationFrame(rafPost); rafPost = 0; } A().audio.post({ type: 'mfx', mfx: A().P.mfx }); };
+// a change to an insert's parameters (k: eq / comp / lim) with the undo, the sound and the windows following
+const change = (k, fn, ph) => P.edit('all', () => { const p = FX(k); if (p) fn(p); }, ph, live => { if (live) send(); else sendNow(); const W = P.wins['mfx-' + k]; if (W) W.sync(); slotsUpd(); });
+// the latest report from the sound (the meters), once per report
+const fxNow = () => { const L = A().audio && A().audio.last; return L && L.fx ? L : null; };
+
+/* ---------------- the slots on the master strip ---------------- */
+let slotsEl = null;
+function slotsUpd() {
+  if (!slotsEl || !slotsEl.isConnected) return;
+  for (const b of slotsEl.children) { const k = b.dataset.k, p = FX(k); b.classList.toggle('ins', !!p); b.classList.toggle('on', !!(p && p.on)); b.classList.toggle('open', P.isOpen('mfx-' + k)); b.querySelector('em').textContent = p ? (p.on ? 'ON' : 'BYP') : ''; }
+}
+function insert(k) {
+  const a = A(); a.begin('all'); a.P.mfx = a.P.mfx || {}; a.P.mfx[k] = CS.mfxNorm(k, k === 'lim' ? {} : {}); a.commit(); a.save(); sendNow(); slotsUpd();
+}
+function remove(k) {
+  P.close('mfx-' + k); const a = A(); a.begin('all'); if (a.P.mfx) { delete a.P.mfx[k]; if (!Object.keys(a.P.mfx).length) delete a.P.mfx; } a.commit(); a.save(); sendNow(); slotsUpd();
+}
+function slots() {
+  const box = h('div', 'mxfx'); slotsEl = box;
+  for (const k of ['eq', 'comp', 'lim']) {
+    const b = h('button', 'mxfs'); b.dataset.k = k; b.style.setProperty('--fc', ACC[k]);
+    const led = h('i', 'l'); b.append(led, h('span', '', k === 'eq' ? 'EQ' : k === 'comp' ? 'COMP' : 'LIMIT'), h('em', '', ''));
+    b.title = T('mfxSlotH');
+    b.onclick = e => {
+      const p = FX(k);
+      if (p && e.target === led) { change(k, q => { q.on = !q.on; }); return; }
+      if (!p) insert(k);
+      open(k);
+    };
+    b.oncontextmenu = e => {
+      e.preventDefault(); const p = FX(k), m = h('div', 'pwmenu'); m.style.setProperty('--pa', ACC[k]);
+      const it = (lab, fn, cls) => { const x = h('button', cls || '', ''); x.textContent = lab; x.onclick = () => { m.remove(); fn(); }; m.append(x); };
+      if (!p) it(T('mfxInsert'), () => { insert(k); open(k); });
+      else { it(T('mfxOpen'), () => open(k)); it(p.on ? T('mfxBypass') : T('mfxEnable'), () => change(k, q => { q.on = !q.on; })); m.append(h('hr')); it(T('mfxRemove'), () => remove(k), 'warn'); }
+      P.menu(m, b);
+    };
+    box.append(b);
+  }
+  slotsUpd(); return box;
+}
+function open(k) { if (!FX(k)) insert(k); const W = P.open('mfx-' + k, () => (k === 'eq' ? eqWin() : k === 'comp' ? compWin() : limWin())); slotsUpd(); return W; }
+// the window's frame options every insert shares
+function frame(k, o) {
+  return Object.assign({
+    id: 'mfx-' + k, name: NAME[k], acc: ACC[k], valid: () => !!FX(k),
+    power: { get: () => !!(FX(k) && FX(k).on), set: on => change(k, p => { p.on = on; }) },
+    get: () => FX(k), norm: v => CS.mfxNorm(k, v),
+    set: v => { const a = A(); a.begin('all'); const on = FX(k).on; a.P.mfx[k] = CS.mfxNorm(k, v); a.P.mfx[k].on = on; a.commit(); a.save(); sendNow(); slotsUpd(); },
+    onClose: () => setTimeout(slotsUpd, 0),
+  }, o);
+}
+// a knob on an insert's parameter (path: a getter and a setter on the insert's object)
+const kk = (k, o) => P.knob(Object.assign({ set: (v, ph) => { if (ph === 'start') return P.edit('all', null, 'start'); change(k, p => o.put(p, v), ph); }, get: () => { const p = FX(k); return p ? o.at(p) : o.def; } }, o));
+const sg = (k, o) => P.seg(Object.assign({ get: () => { const p = FX(k); return p ? o.at(p) : null; }, set: v => change(k, p => o.put(p, v)) }, o));
+const ld = (k, o) => P.led(Object.assign({ get: () => { const p = FX(k); return p ? o.at(p) : false; }, set: v => change(k, p => o.put(p, v)) }, o));
+const fmtDb = (v, d) => P.fmtDb(v, d) + ' dB';
+const fmtMs = v => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)) + ' ms';
+const fmtHzS = v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + 'k' : Math.round(v) + '');
+
+/* ---------------- MASTER EQ ---------------- */
+const BC = ['#ff6b6b', '#ffa94d', '#ffd43b', '#8ce99a', '#38d9a9', '#4dabf7', '#9775fa', '#f783ac'];
+const BT_ICON = {
+  hp: 'M1 11C4 11 5 3 8 3H15', ls: 'M1 9H5C7 9 8 4 10 4H15', pk: 'M1 8H5C7 8 7 2 8 2S9 8 11 8H15', hs: 'M1 8H6C8 8 9 3 11 3H15', lp: 'M1 3H8C11 3 12 11 15 11',
+};
+const ico = t => `<svg viewBox="0 0 16 12"><path d="${BT_ICON[t]}"/></svg>`;
+const BT_NAME = { hp: 'LOW CUT', ls: 'LOW SHELF', pk: 'BELL', hs: 'HIGH SHELF', lp: 'HIGH CUT' };
+const EQP = (n, bands, x, g) => ({ n, g, v: Object.assign({ bands: [0, 1, 2, 3, 4, 5, 6, 7].map(i => Object.assign({}, CS.MFX_DEF.eq.bands[i], bands[i] || {})) }, x || {}) });
+const EQ_PRESETS = [
+  EQP('Init', {}, null, 'Basic'),
+  EQP('Sub Cleanup', { 0: { on: true, f: 28, s: 24 } }, null, 'Basic'),
+  EQP('Gentle Air', { 0: { on: true, f: 22, s: 12 }, 6: { on: true, f: 12000, g: 1.5, q: 0.6 } }, null, 'Tone'),
+  EQP('Warm Master', { 0: { on: true, f: 24, s: 18 }, 1: { on: true, f: 110, g: 1.2, q: 0.7 }, 4: { on: true, f: 3200, g: -1, q: 0.9 }, 7: { on: true, f: 19000, s: 12 } }, null, 'Tone'),
+  EQP('Bright Master', { 0: { on: true, f: 26, s: 18 }, 3: { on: true, f: 320, g: -1, q: 1.1 }, 6: { on: true, f: 9000, g: 2, q: 0.65 } }, null, 'Tone'),
+  EQP('Smile', { 0: { on: true, f: 24, s: 18 }, 1: { on: true, f: 90, g: 2, q: 0.7 }, 4: { on: true, f: 1800, g: -1.5, q: 0.6 }, 6: { on: true, f: 10000, g: 2.5, q: 0.7 } }, null, 'Tone'),
+  EQP('Chip Smooth', { 4: { on: true, f: 2800, g: -2, q: 1.2 }, 5: { on: true, f: 6500, g: -1.5, q: 1.6 }, 7: { on: true, f: 16000, s: 12 } }, null, 'Chiptune'),
+  EQP('Square Tamer', { 3: { on: true, f: 1200, g: -1, q: 1.5 }, 4: { on: true, f: 3600, g: -2.5, q: 2 }, 5: { on: true, f: 7200, g: -2, q: 2.5 } }, null, 'Chiptune'),
+  EQP('FM Body', { 1: { on: true, f: 140, g: 1.5, q: 0.8 }, 2: { on: true, f: 420, g: -1.2, q: 1.2 }, 6: { on: true, f: 11000, g: 1.5, q: 0.7 } }, null, 'Chiptune'),
+  EQP('Mono Bass (side cut)', { 0: { on: true, f: 140, s: 12, ch: 's' } }, null, 'M/S'),
+  EQP('Wide Air (side shelf)', { 0: { on: true, f: 140, s: 12, ch: 's' }, 6: { on: true, f: 8000, g: 2.5, q: 0.7, ch: 's' } }, null, 'M/S'),
+  EQP('Focus Center', { 3: { on: true, f: 900, g: 1.2, q: 0.8, ch: 'm' }, 4: { on: true, f: 3000, g: -1.2, q: 0.9, ch: 's' } }, null, 'M/S'),
+  EQP('Linear Master', { 0: { on: true, f: 25, s: 24 }, 1: { on: true, f: 100, g: 1, q: 0.7 }, 6: { on: true, f: 11000, g: 1.5, q: 0.7 } }, { ph: 'lin' }, 'Linear phase'),
+];
+function eqWin() {
+  const k = 'eq', body = h('div', 'peq'), cv = P.canvas('pdisp'); body.append(cv);
+  let pref = {}; try { pref = JSON.parse(localStorage.getItem('chipstudio-eqview') || '{}') || {}; } catch (e) { /* */ }
+  const V = { sel: 0, hov: -1, drag: -1, an: pref.an || 'both', R: pref.R || 12, curves: null, ck: '', cols: null, specIn: null, specEq: null, mx: -1, my: -1 };
+  const savePref = () => { try { localStorage.setItem('chipstudio-eqview', JSON.stringify({ an: V.an, R: V.R })); } catch (e) { /* */ } };
+  const F0 = 15, F1 = 24000, LF0 = Math.log(F0), LF = Math.log(F1) - LF0;
+  const X = f => (Math.log(f) - LF0) / LF * cv.W, Fx = x => Math.exp(LF0 + clamp(x / cv.W, 0, 1) * LF);
+  const Y = g => cv.H / 2 - g / V.R * (cv.H / 2 - 16), Gy = y => clamp((cv.H / 2 - y) / (cv.H / 2 - 16) * V.R, -30, 30);
+  const band = i => FX(k).bands[i];
+  const isCut = b => b.t === 'hp' || b.t === 'lp';
+  // the response curves (each band, the mid / both, the side), computed again only when the EQ or the size changes
+  const curves = () => {
+    const eq = FX(k), key = JSON.stringify(eq) + cv.W + 'x' + cv.H + V.R; if (key === V.ck) return V.curves; V.ck = key;
+    const N = Math.max(2, Math.round(cv.W / 2)), fs = new Float64Array(N + 1); for (let i = 0; i <= N; i++) fs[i] = Fx(i / N * cv.W);
+    const per = eq.bands.map(b => { const a = new Float64Array(N + 1); for (let i = 0; i <= N; i++) a[i] = 20 * Math.log10(CS.mfxBandMag(b, fs[i])); return a; });
+    const ms = eq.bands.some(b => b.on && b.ch !== 'st'), sum = side => { const a = new Float64Array(N + 1).fill(eq.out); eq.bands.forEach((b, j) => { if (b.on && (b.ch === 'st' || b.ch === side)) for (let i = 0; i <= N; i++) a[i] += per[j][i]; }); return a; };
+    V.curves = { N, fs, per, ms, M: sum(ms ? 'm' : 'st'), S: ms ? sum('s') : null };
+    return V.curves;
+  };
+  const nodeXY = i => { const b = band(i); return [X(b.f), isCut(b) ? Y(clamp(20 * Math.log10(CS.mfxBandMag(b, b.f)), -V.R, V.R)) : Y(clamp(b.g, -V.R * 1.05, V.R * 1.05))]; };
+  const hit = (x, y) => { let best = -1, bd = 13 * 13; for (let i = 7; i >= 0; i--) { const b = band(i); if (!b.on && i !== V.sel) continue; const [nx, ny] = nodeXY(i), d = (nx - x) ** 2 + (ny - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; };
+  // the spectrum of one tap: log columns, the bins' maximum (or between two bins), a 4.5 dB/oct tilt, smoothed
+  const spec = (an, prev) => {
+    if (!an) return null; const n = an.frequencyBinCount; if (!V.buf || V.buf.length !== n) V.buf = new Float32Array(n);
+    an.getFloatFrequencyData(V.buf); const bw = an.context.sampleRate / an.fftSize, W = Math.max(2, Math.round(cv.W / 2)), out = prev && prev.length === W + 1 ? prev : new Float32Array(W + 1).fill(-140), B = V.buf;
+    for (let i = 0; i <= W; i++) {
+      const x = i / W * cv.W, f = Fx(x), fa = Fx(x - 1), fb = Fx(x + 1), b0 = fa / bw, b1 = fb / bw; let v;
+      if (b1 - b0 < 2) { const b = f / bw, j = Math.floor(b), t = b - j; v = j + 1 < n ? B[j] * (1 - t) + B[j + 1] * t : -140; }
+      else { v = -200; for (let j = Math.floor(b0); j <= Math.min(n - 1, Math.ceil(b1)); j++) if (B[j] > v) v = B[j]; }
+      v += 4.5 * Math.log2(f / 1000);
+      const p = out[i]; out[i] = v > p ? p + (v - p) * 0.55 : p + (v - p) * 0.11;
+    }
+    return out;
+  };
+  const SY = v => (-6 - v) / 94 * cv.H;   // the spectrum's scale: −6 … −100 dB (tilted 4.5 dB/oct about 1 kHz)
+  const drawSpec = (g, S, fill, line) => {
+    const N = S.length - 1; g.beginPath(); g.moveTo(0, cv.H);
+    for (let i = 0; i <= N; i++) g.lineTo(i / N * cv.W, clamp(SY(S[i]), -2, cv.H + 2));
+    g.lineTo(cv.W, cv.H); g.closePath(); g.fillStyle = fill; g.fill();
+    g.beginPath(); for (let i = 0; i <= N; i++) { const y = clamp(SY(S[i]), -2, cv.H + 2); if (i) g.lineTo(i / N * cv.W, y); else g.moveTo(0, y); } g.strokeStyle = line; g.lineWidth = 1; g.stroke();
+  };
+  const path = (g, a, N) => { g.beginPath(); for (let i = 0; i <= N; i++) { const y = Y(a[i]); if (i) g.lineTo(i / N * cv.W, y); else g.moveTo(0, y); } };
+  const draw = () => {
+    if (!FX(k)) return;
+    const g = cv.fit(), W = cv.W, H = cv.H; if (!W) return;
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0c1016'); bg.addColorStop(1, '#080a0e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // the grid: decades and their 2 / 5, the dB lines
+    g.lineWidth = 1;
+    for (const f of [20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 20000]) {
+      const x = Math.round(X(f)) + 0.5, major = [100, 1000, 10000].includes(f), mid = [20, 50, 200, 500, 2000, 5000, 20000].includes(f);
+      g.strokeStyle = major ? 'rgba(255,255,255,.085)' : mid ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.022)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+    }
+    const st = V.R <= 6 ? 1 : V.R <= 12 ? 3 : 6;
+    for (let d = -V.R; d <= V.R + 1e-9; d += st) { const y = Math.round(Y(d)) + 0.5; g.strokeStyle = d === 0 ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.035)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    // the spectra
+    const au = A().audio;
+    if (V.an !== 'off' && au && au.node) {
+      if (V.an === 'both') { V.specIn = spec(au.analyser('in'), V.specIn); if (V.specIn) drawSpec(g, V.specIn, 'rgba(120,135,155,.10)', 'rgba(150,165,185,.22)'); }
+      V.specEq = spec(au.analyser('eq'), V.specEq);
+      if (V.specEq) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(79,214,255,.30)'); gr.addColorStop(1, 'rgba(79,214,255,.02)'); drawSpec(g, V.specEq, gr, 'rgba(120,225,255,.45)'); }
+    }
+    // the curves: each band (the selected one filled), then the whole
+    const C = curves(), N = C.N, eq = FX(k);
+    eq.bands.forEach((b, i) => {
+      if (!b.on) return; const a = C.per[i], col = BC[i];
+      if (i === V.sel || i === V.hov || i === V.drag) {
+        g.beginPath(); g.moveTo(0, Y(0)); for (let j = 0; j <= N; j++) g.lineTo(j / N * W, Y(clamp(a[j], -V.R * 1.6, V.R * 1.6))); g.lineTo(W, Y(0)); g.closePath();
+        g.fillStyle = col + '26'; g.fill();
+      }
+      path(g, Array.from(a, v => clamp(v, -V.R * 1.6, V.R * 1.6)), N); g.strokeStyle = col + (i === V.sel ? 'cc' : '66'); g.lineWidth = 1.2; g.stroke();
+    });
+    g.save(); g.shadowColor = 'rgba(79,214,255,.55)'; g.shadowBlur = 10;
+    path(g, Array.from(C.M, v => clamp(v, -V.R * 1.6, V.R * 1.6)), N); g.strokeStyle = '#f3f8fc'; g.lineWidth = 2.2; g.stroke();
+    g.restore();
+    if (C.S) {
+      g.save(); g.setLineDash([6, 4]); path(g, Array.from(C.S, v => clamp(v, -V.R * 1.6, V.R * 1.6)), N); g.strokeStyle = '#ffa8e0'; g.lineWidth = 1.8; g.stroke(); g.restore();
+      g.font = '700 10px Outfit, sans-serif'; g.fillStyle = '#f3f8fc'; g.fillText('MID', W - 34, clamp(Y(C.M[N]) - 6, 12, H - 18)); g.fillStyle = '#ffa8e0'; g.fillText('SIDE', W - 34, clamp(Y(C.S[N]) + 14, 24, H - 6));
+    }
+    // the labels
+    g.font = '600 10px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(200,210,222,.42)'; g.textAlign = 'center';
+    for (const [f, t] of [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']]) g.fillText(t, X(f), H - 6);
+    g.textAlign = 'right'; for (let d = -V.R; d <= V.R + 1e-9; d += st * (V.R > 12 ? 2 : 1)) { if (d === -V.R) continue; g.fillText((d > 0 ? '+' : '') + d, W - 6, Y(d) - 3); }
+    g.textAlign = 'left';
+    // the nodes
+    for (let i = 0; i < 8; i++) {
+      const b = eq.bands[i]; if (!b.on && i !== V.sel) continue;
+      const [x, y] = nodeXY(i), col = BC[i], act = i === V.sel || i === V.hov || i === V.drag;
+      if (act) { g.beginPath(); g.arc(x, y, 15, 0, 7); g.fillStyle = col + '22'; g.fill(); }
+      g.beginPath(); g.arc(x, y, 8.5, 0, 7);
+      if (b.on) { g.fillStyle = col; g.fill(); } else { g.fillStyle = '#0c1016'; g.fill(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
+      if (i === V.sel) { g.beginPath(); g.arc(x, y, 11.5, 0, 7); g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.stroke(); }
+      g.fillStyle = b.on ? '#0a0d12' : col; g.font = '700 10px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText(String(i + 1), x, y + 3.5); g.textAlign = 'left';
+      if (b.ch !== 'st') { g.font = '700 8.5px Outfit, sans-serif'; g.fillStyle = col; g.fillText(b.ch === 'm' ? 'M' : 'S', x + 10, y - 8); }
+    }
+    // the readout of the band under the pointer (or being moved)
+    const ri = V.drag >= 0 ? V.drag : V.hov;
+    if (ri >= 0) {
+      const b = eq.bands[ri], [x, y] = nodeXY(ri), L = [BT_NAME[b.t] + (b.ch !== 'st' ? ' · ' + (b.ch === 'm' ? 'MID' : 'SIDE') : ''), P.fmtHz(b.f) + '  ' + P.note(b.f), isCut(b) ? b.s + ' dB/oct' : P.fmtDb(b.g, 1) + ' dB   Q ' + b.q.toFixed(2)];
+      g.font = '600 11px "JetBrains Mono", monospace'; const w = Math.max(...L.map(t => g.measureText(t).width)) + 18, hh = 50;
+      let bx = x + 16, by = y - hh - 10; if (bx + w > W - 4) bx = x - 16 - w; if (by < 4) by = y + 16;
+      g.fillStyle = 'rgba(14,18,24,.92)'; g.strokeStyle = BC[ri] + '88'; g.lineWidth = 1; g.beginPath(); g.roundRect(bx, by, w, hh, 7); g.fill(); g.stroke();
+      g.fillStyle = BC[ri]; g.font = '700 9.5px Outfit, sans-serif'; g.fillText(L[0], bx + 9, by + 15);
+      g.fillStyle = '#e6ebf2'; g.font = '600 11px "JetBrains Mono", monospace'; g.fillText(L[1], bx + 9, by + 30); g.fillText(L[2], bx + 9, by + 44);
+    } else if (V.mx >= 0 && V.drag < 0) {   // the frequency under the pointer
+      g.font = '600 10px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(220,230,240,.55)'; const f = Fx(V.mx), t = P.fmtHz(f) + ' · ' + P.note(f).split(' ')[0];
+      g.fillText(t, clamp(V.mx + 8, 4, W - g.measureText(t).width - 4), 14);
+    }
+  };
+  // ---- the pointer on the display
+  let dragS = null, wheelT = 0;
+  cv.onpointermove = e => {
+    const [x, y] = cv.xy(e); V.mx = x; V.my = y;
+    if (dragS) {
+      const b0 = dragS.b, fine = e.shiftKey ? 0.15 : 1, dx = (x - dragS.x) * fine, dy = (y - dragS.y) * fine;
+      const f = clamp(Math.exp(Math.log(b0.f) + dx / cv.W * LF), 10, 30000), gg = isCut(b0) ? b0.g : clamp(b0.g + (Gy(dragS.y0 + dy) - Gy(dragS.y0)), -30, 30);
+      change(k, p => { const b = p.bands[dragS.i]; b.f = +f.toPrecision(4); if (!isCut(b)) b.g = Math.round(gg * 10) / 10; }, 'move'); return;
+    }
+    const i = hit(x, y); if (i !== V.hov) { V.hov = i; cv.style.cursor = i >= 0 ? 'grab' : 'crosshair'; }
+  };
+  cv.onpointerleave = () => { if (!dragS) { V.hov = -1; V.mx = -1; } };
+  cv.onpointerdown = e => {
+    if (e.button !== 0) return; const [x, y] = cv.xy(e), i = hit(x, y); if (i < 0) return;
+    e.preventDefault(); V.sel = i; selUpd();
+    if (e.altKey) { change(k, p => { p.bands[i].on = !p.bands[i].on; }); return; }
+    if (!band(i).on) { change(k, p => { p.bands[i].on = true; }); return; }
+    cv.setPointerCapture(e.pointerId); V.drag = i; cv.style.cursor = 'grabbing';
+    dragS = { i, x, y, y0: nodeXY(i)[1], b: Object.assign({}, band(i)) }; P.edit('all', null, 'start');
+    cv.onpointerup = cv.onpointercancel = () => { cv.onpointerup = cv.onpointercancel = null; dragS = null; V.drag = -1; cv.style.cursor = 'grab'; change(k, () => {}, 'end'); };
+  };
+  cv.ondblclick = e => {
+    const [x, y] = cv.xy(e), i = hit(x, y);
+    if (i >= 0) { change(k, p => { p.bands[i].on = false; }); return; }
+    // a new band where it was asked for: the free slot whose kind fits the place best
+    const f = Fx(x), eq = FX(k), free = eq.bands.map((b, j) => j).filter(j => !eq.bands[j].on); if (!free.length) return;
+    const want = f < 40 ? 'hp' : f > 16000 ? 'lp' : 'pk';
+    let j = free.find(q => eq.bands[q].t === want); if (j == null) j = free.find(q => eq.bands[q].t === 'pk'); if (j == null) j = free[0];
+    change(k, p => { const b = p.bands[j]; b.on = true; b.f = +f.toPrecision(4); if (b.t !== want && want !== 'pk' && b.t !== 'hp' && b.t !== 'lp') b.t = 'pk'; if (!isCut(b)) b.g = Math.round(Gy(y) * 10) / 10; });
+    V.sel = j; selUpd();
+  };
+  cv.onwheel = e => {
+    const [x, y] = cv.xy(e), i = hit(x, y) >= 0 ? hit(x, y) : -1; if (i < 0) return;
+    e.preventDefault(); const up = e.deltaY < 0, b = band(i);
+    if (!wheelT) P.edit('all', null, 'start'); clearTimeout(wheelT);
+    change(k, p => { const q = p.bands[i]; if (isCut(q)) { const L = CS.MFX_SLOPES, n = L.indexOf(q.s); q.s = L[clamp(n + (up ? 1 : -1), 0, L.length - 1)]; } else q.q = +clamp(q.q * (up ? 1.08 : 1 / 1.08), 0.1, 30).toPrecision(3); }, 'move');
+    wheelT = setTimeout(() => { wheelT = 0; change(k, () => {}, 'end'); }, 450);
+    V.sel = i; selUpd(); void b;
+  };
+  cv.oncontextmenu = e => {
+    e.preventDefault(); const [x, y] = cv.xy(e), i = hit(x, y); if (i < 0) return; V.sel = i; selUpd();
+    const m = h('div', 'pwmenu'); m.style.setProperty('--pa', BC[i]); const b = band(i);
+    const it = (lab, on, fn, cls) => { const q = h('button', (on ? 'on ' : '') + (cls || ''), ''); q.textContent = lab; q.onclick = () => { m.remove(); fn(); }; m.append(q); };
+    m.append(h('div', 'pwmg', 'BAND ' + (i + 1)));
+    for (const t of CS.MFX_BT) it(BT_NAME[t], b.t === t, () => change(k, p => { p.bands[i].t = t; }));
+    m.append(h('hr'));
+    for (const [c, lab] of [['st', 'STEREO'], ['m', 'MID'], ['s', 'SIDE']]) it(lab, b.ch === c, () => change(k, p => { p.bands[i].ch = c; }));
+    m.append(h('hr'));
+    it(b.on ? T('mfxBandOff') : T('mfxBandOn'), false, () => change(k, p => { p.bands[i].on = !p.bands[i].on; }));
+    it(T('mfxBandReset'), false, () => change(k, p => { const d = CS.MFX_DEF.eq.bands[i]; Object.assign(p.bands[i], d, { on: p.bands[i].on }); }), 'warn');
+    const r = cv.getBoundingClientRect(); const fake = { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY }) }; void r; P.menu(m, fake);
+  };
+  // ---- the panel under the display: the bands, the selected band, the output
+  const bandsEl = h('div', 'peqbands'), bbs = [];
+  for (let i = 0; i < 8; i++) {
+    const b = h('button', ''); b.style.setProperty('--bc', BC[i]); b.append(h('i'), h('span', '', String(i + 1)), h('b', '', '')); b.title = T('mfxBandH');
+    b.onclick = e => { V.sel = i; if (e.altKey) change(k, p => { p.bands[i].on = !p.bands[i].on; }); selUpd(); };
+    b.ondblclick = () => change(k, p => { p.bands[i].on = !p.bands[i].on; });
+    bbs.push(b); bandsEl.append(b);
+  }
+  const bk = o => kk(k, Object.assign({}, o, { at: p => o.at(p.bands[V.sel]), put: (p, v) => o.put(p.bands[V.sel], v), dis: o.dis ? () => o.dis(band(V.sel)) : null }));
+  const ctl = [
+    P.led({ label: 'ON', get: () => band(V.sel).on, set: v => change(k, p => { p.bands[V.sel].on = v; }) }),
+    P.seg({ items: CS.MFX_BT.map(t => [t, `<span style="display:inline-grid">${ico(t)}</span>`, BT_NAME[t]]), get: () => band(V.sel).t, set: v => change(k, p => { p.bands[V.sel].t = v; }) }),
+  ];
+  const kF = bk({ label: 'FREQ', size: 'l', min: 10, max: 30000, def: 1000, map: 'log', fmt: v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + 'k' : v.toFixed(v < 100 ? 1 : 0)), parse: s => { const v = parseFloat(s); return /k/i.test(s) ? v * 1000 : v; }, at: b => b.f, put: (b, v) => { b.f = +v.toPrecision(4); } });
+  const kG = bk({ label: 'GAIN', size: 'l', min: -30, max: 30, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1), at: b => b.g, put: (b, v) => { b.g = v; }, dis: b => b.t === 'hp' || b.t === 'lp' });
+  const kQ = bk({ label: 'Q', size: 'l', min: 0.1, max: 30, def: 1, map: 'log', fmt: v => v.toFixed(2), at: b => b.q, put: (b, v) => { b.q = +v.toPrecision(3); }, dis: b => b.t === 'hp' || b.t === 'lp' });
+  const sS = P.seg({ items: CS.MFX_SLOPES.map(s => [s, String(s)]), get: () => band(V.sel).s, set: v => change(k, p => { p.bands[V.sel].s = v; }), dis: () => !isCut(band(V.sel)) });
+  const sC = P.seg({ items: [['st', 'STEREO'], ['m', 'MID'], ['s', 'SIDE']], get: () => band(V.sel).ch, set: v => change(k, p => { p.bands[V.sel].ch = v; }) });
+  const selHd = h('div', 'psh'), sel = h('div', 'psec peqsel');
+  const rowA = h('div', 'psr'); rowA.append(...ctl); const rowB = h('div', 'psr'); rowB.style.alignItems = 'center';
+  const slope = h('div', 'pcol'); slope.style.gap = '4px'; slope.append(h('span', 'plbl', 'SLOPE dB/oct'), sS, h('span', 'plbl', 'PLACEMENT'), sC);
+  rowB.append(kF, kG, kQ, slope); sel.append(selHd, rowA, rowB);
+  const kO = kk(k, { label: 'OUTPUT', size: 'l', min: -24, max: 24, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1), at: p => p.out, put: (p, v) => { p.out = v; } });
+  const sPh = sg(k, { items: [['nat', 'NATURAL', T('mfxNatH')], ['lin', 'LINEAR', T('mfxLinH')]], at: p => p.ph, put: (p, v) => { p.ph = v; } });
+  const sAn = P.seg({ items: [['both', 'PRE+POST'], ['post', 'POST'], ['off', 'OFF']], get: () => V.an, set: v => { V.an = v; savePref(); } });
+  const sR = P.seg({ items: [[6, '±6'], [12, '±12'], [30, '±30']], get: () => V.R, set: v => { V.R = v; savePref(); } });
+  const right = h('div', 'psec'); right.append(h('div', 'psh', 'GLOBAL'));
+  const rr = h('div', 'psr'); rr.style.alignItems = 'center'; const rc = h('div', 'pcol'); rc.style.gap = '4px';
+  rc.append(h('span', 'plbl', 'PHASE'), sPh, h('span', 'plbl', 'ANALYZER'), sAn, h('span', 'plbl', 'RANGE'), sR); rr.append(kO, rc); right.append(rr);
+  const left = h('div', 'psec'); left.append(h('div', 'psh', 'BANDS'), bandsEl);
+  const bottom = h('div', 'peqb'); bottom.append(left, sel, right); body.append(bottom);
+  const lat = h('b', '', ''), hint = h('span', '', T('mfxEqHint'));
+  const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'LATENCY'), lat, h('span', 'sp'), hint);
+  const ctls = [...ctl, kF, kG, kQ, sS, sC, kO, sPh, sAn, sR];
+  function selUpd() {
+    const b = band(V.sel); sel.style.setProperty('--bc', BC[V.sel]); selHd.textContent = 'BAND ' + (V.sel + 1) + ' · ' + BT_NAME[b.t];
+    bbs.forEach((x, i) => { const q = band(i); x.classList.toggle('on', q.on); x.classList.toggle('sel', i === V.sel); x.lastChild.innerHTML = ico(q.t); });
+    for (const c of ctls) c.upd();
+  }
+  return frame(k, {
+    w: 960, kind: 'BIT8YTE · 8-BAND MASTERING EQ', body, foot, presets: EQ_PRESETS, help: T('mfxEqH'),
+    sync: () => { selUpd(); const eq = FX(k), sr = SR(), L = eq.ph === 'lin' ? 512 + (sr <= 50000 ? 16384 : sr <= 100000 ? 32768 : 65536) / 2 : sr < 88200 ? 127 : 0; lat.textContent = (L / sr * 1000).toFixed(1) + ' ms (' + L + ')'; },
+    tick: () => draw(),
+  });
+}
+
+/* ---------------- MASTER COMP ---------------- */
+const CPP = (n, p, x, g) => ({ n, g, v: Object.assign({ p: [Object.assign({}, CS.MFX_CP, p), Object.assign({}, CS.MFX_CP, (x && x.p1) || p)] }, x ? Object.assign({}, x, { p1: undefined }) : {}) });
+const COMP_PRESETS = [
+  CPP('Init', {}, null, 'Basic'),
+  CPP('Master Glue', { thr: -20, ratio: 1.6, att: 30, rel: 300, knee: 8, gain: 1.5, hpf: 60 }, null, 'Mastering'),
+  CPP('Gentle 2:1', { thr: -18, ratio: 2, att: 25, rel: 400, knee: 6, gain: 1 }, null, 'Mastering'),
+  CPP('Transparent Leveler', { thr: -26, ratio: 1.5, att: 80, rel: 1200, knee: 12, relax: 40, curve: 80, gain: 2 }, null, 'Mastering'),
+  CPP('Warm Glue (Hygge)', { thr: -16, ratio: 2, att: 30, rel: 350, knee: 8, hygge: true, gain: 1 }, null, 'Mastering'),
+  CPP('Bass Friendly', { thr: -20, ratio: 2, att: 30, rel: 300, knee: 8, hpf: 120, gain: 1 }, null, 'Mastering'),
+  CPP('Chip Tamer (dip 3k)', { thr: -20, ratio: 2.5, att: 15, rel: 250, knee: 6, emT: 'dip', emF: 3000, emG: 6, gain: 1.5 }, null, 'Chiptune'),
+  CPP('Square Lead Control', { thr: -22, ratio: 3, att: 8, rel: 180, knee: 4, emT: 'emph', emF: 2500, emG: 6, gain: 2 }, null, 'Chiptune'),
+  CPP('Punchy Drums', { thr: -22, ratio: 4, att: 40, rel: 120, knee: 4, gain: 3 }, null, 'Character'),
+  CPP('Parallel Smash', { thr: -36, ratio: 8, att: 5, rel: 80, knee: 3, mix: 35, gain: 6 }, null, 'Character'),
+  CPP('Fast Peak Catch', { thr: -10, ratio: 6, att: 2, rel: 60, knee: 2 }, null, 'Character'),
+  CPP('M/S Width Control', { thr: -20, ratio: 2, att: 25, rel: 300, knee: 6 }, { mode: 'ms', link: false, p1: { thr: -26, ratio: 3, att: 15, rel: 250, knee: 6 } }, 'M/S · L/R'),
+  CPP('Dual Mono Glue', { thr: -20, ratio: 1.8, att: 30, rel: 300, knee: 8 }, { mode: 'lr', link: true }, 'M/S · L/R'),
+];
+function compWin() {
+  const k = 'comp', body = h('div', 'pcmp');
+  const hist = P.canvas('pdisp hist'), tf = P.canvas('pdisp tf'), mt = P.canvas('pdisp');
+  const top = h('div', 'prow'); top.append(tf, hist, mt); mt.style.cssText = 'width:150px;height:170px;flex:none'; body.append(top);
+  const HN = 300, H = { i: new Float32Array(HN).fill(-120), o: new Float32Array(HN).fill(-120), g0: new Float32Array(HN), g1: new Float32Array(HN), n: 0, last: null };
+  const BI = [P.ballistics(), P.ballistics()], BO = [P.ballistics(), P.ballistics()], BG = [P.ballistics(40), P.ballistics(40)];
+  const p = () => FX(k);
+  const dual = () => p().mode !== 'st' && !p().link;
+  const names = () => (p().mode === 'ms' ? ['MID', 'SIDE'] : p().mode === 'lr' ? ['LEFT', 'RIGHT'] : ['STEREO', '']);
+  // one parameter set's knobs (j: 0 / 1; linked or stereo: the first, both written)
+  const pk = (j, o) => kk(k, Object.assign({}, o, { at: q => o.at(q.p[j]), put: (q, v) => { o.put(q.p[j], v); if (!dual() && j === 0) o.put(q.p[1], v); } }));
+  const panel = j => {
+    const s = h('div', 'psec'), hd = h('div', 'psh'), hb = h('b', '', ''); hd.append(hb); s.append(hd);
+    s.style.setProperty('--cc', j ? '#ffd08a' : ACC.comp); if (j) s.style.setProperty('--pa', '#ffd08a');
+    const r = h('div', 'psr');
+    const ks = [
+      pk(j, { label: 'THRESHOLD', size: 'l', min: -60, max: 0, def: -18, step: 0.1, fmt: v => P.fmtDb(v, 1), at: c => c.thr, put: (c, v) => { c.thr = v; } }),
+      pk(j, { label: 'RATIO', size: 'l', min: 1, max: 20, def: 2, map: 'log', fmt: v => v.toFixed(v < 10 ? 2 : 1) + ':1', at: c => c.ratio, put: (c, v) => { c.ratio = +v.toFixed(2); } }),
+      pk(j, { label: 'ATTACK', size: 'm', min: 0, max: 250, def: 25, map: 'pow', k: 3, fmt: fmtMs, at: c => c.att, put: (c, v) => { c.att = +v.toPrecision(3); } }),
+      pk(j, { label: 'RELEASE', size: 'm', min: 5, max: 2500, def: 400, map: 'log', fmt: fmtMs, at: c => c.rel, put: (c, v) => { c.rel = +v.toPrecision(3); } }),
+      pk(j, { label: 'KNEE', size: 'm', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.knee, put: (c, v) => { c.knee = v; } }),
+      pk(j, { label: 'MAKEUP', size: 'm', min: -20, max: 20, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1), at: c => c.gain, put: (c, v) => { c.gain = v; } }),
+      pk(j, { label: 'MIX', size: 'm', min: 0, max: 100, def: 100, step: 1, fmt: v => Math.round(v) + '%', at: c => c.mix, put: (c, v) => { c.mix = v; } }),
+    ];
+    const au = P.led({ label: 'AUTO', title: T('mfxAutoH'), get: () => !!p().p[j].auto, set: v => change(k, q => { q.p[j].auto = v; if (!dual()) q.p[1].auto = v; }) });
+    const so = P.led({ label: 'SOLO', title: T('mfxSoloH'), get: () => !!p().p[j].solo, set: v => change(k, q => { q.p[j].solo = v; }), dis: () => p().mode === 'st' });
+    const side = h('div', 'pcol'); side.style.gap = '5px'; side.append(au, so);
+    r.append(...ks, side); s.append(r);
+    s.upd = () => { const N = names(); hb.textContent = j ? N[1] : N[0]; for (const x of ks) x.upd(); au.upd(); so.upd(); so.hidden = p().mode === 'st'; };
+    return s;
+  };
+  const P0 = panel(0), P1 = panel(1), chs = h('div', 'pcmpch'); chs.append(P0, P1); body.append(chs);
+  // the side chain and the character, for the set chosen by the tab (two sets) or the one
+  let adv = 0; const tab = P.seg({ items: [[0, 'A'], [1, 'B']], get: () => adv, set: v => { adv = v; upd(); } });
+  const ak = o => kk(k, Object.assign({}, o, { at: q => o.at(q.p[dual() ? adv : 0]), put: (q, v) => { const j = dual() ? adv : 0; o.put(q.p[j], v); if (!dual()) o.put(q.p[1], v); } }));
+  const aset = fn => change(k, q => { const j = dual() ? adv : 0; fn(q.p[j]); if (!dual()) fn(q.p[1]); });
+  const kHp = ak({ label: 'SC HPF', size: 's', min: 0, max: 500, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: c => c.hpf, put: (c, v) => { c.hpf = v < 1 ? 0 : Math.round(v); } });
+  const sEm = P.seg({ items: [['off', 'OFF'], ['emph', 'EMPH'], ['dip', 'DIP'], ['lp', 'LP']], get: () => p().p[dual() ? adv : 0].emT, set: v => aset(c => { c.emT = v; }) });
+  const kEf = ak({ label: 'SC FREQ', size: 's', min: 100, max: 16000, def: 2500, map: 'log', fmt: v => fmtHzS(v), at: c => c.emF, put: (c, v) => { c.emF = Math.round(v); }, dis: () => p().p[dual() ? adv : 0].emT === 'off' });
+  const kEg = ak({ label: 'SC GAIN', size: 's', min: 0, max: 18, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.emG, put: (c, v) => { c.emG = v; }, dis: () => { const t = p().p[dual() ? adv : 0].emT; return t === 'off' || t === 'lp'; } });
+  const kRx = ak({ label: 'RELAX', size: 's', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: c => c.relax, put: (c, v) => { c.relax = v; } });
+  const kGl = ak({ label: 'GR LIMIT', size: 's', min: 0, max: 30, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: c => c.grl, put: (c, v) => { c.grl = v < 0.05 ? 0 : v; } });
+  const kCv = ak({ label: 'CURVE', size: 's', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 1 ? 'LIN' : v > 99 ? 'LOG' : Math.round(v) + '%'), at: c => c.curve, put: (c, v) => { c.curve = v; } });
+  const lHy = P.led({ label: 'HYGGE', title: T('mfxHyggeH'), get: () => !!p().p[dual() ? adv : 0].hygge, set: v => aset(c => { c.hygge = v; }) });
+  const emc = h('div', 'pcol'); emc.style.gap = '4px'; emc.append(h('span', 'plbl', 'SC EMPHASIS'), sEm);
+  const sc = P.sec('SIDE CHAIN', kHp, emc, kEf, kEg), ch = P.sec('CHARACTER', kRx, kGl, kCv, lHy);
+  const advRow = h('div', 'prow'); advRow.append(sc, ch); sc.style.flex = '1'; ch.style.flex = '1';
+  const tabBox = h('div', 'pcol'); tabBox.style.cssText = 'justify-content:center;gap:4px;flex:none'; tabBox.append(h('span', 'plbl', 'EDIT'), tab); advRow.prepend(tabBox);
+  body.append(advRow);
+  // the footer: mode, link, quality, listen
+  const sM = sg(k, { items: [['st', 'STEREO', T('mfxStH')], ['lr', 'L / R', T('mfxLrH')], ['ms', 'M / S', T('mfxMsH')]], at: q => q.mode, put: (q, v) => { q.mode = v; } });
+  const lL = ld(k, { label: 'LINK', title: T('mfxLinkH'), at: q => q.link, put: (q, v) => { q.link = v; if (v) q.p[1] = Object.assign({}, q.p[0]); }, dis: () => p().mode === 'st' });
+  const sQ = sg(k, { items: [[1, 'NORMAL'], [2, 'HIGH ×2'], [4, 'ULTRA ×4']], at: q => q.q, put: (q, v) => { q.q = v; } }); sQ.title = T('mfxQH');
+  const lS = ld(k, { label: 'SC LISTEN', title: T('mfxSclH'), at: q => q.scl, put: (q, v) => { q.scl = v; } }); lS.style.setProperty('--lc', '#ff8d80');
+  const lat = h('b', '', '');
+  const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'MODE'), sM, lL, h('span', '', 'QUALITY'), sQ, lS, h('span', 'sp'), h('span', '', 'LATENCY'), lat);
+  const ctl = [sM, lL, sQ, lS, tab, kHp, sEm, kEf, kEg, kRx, kGl, kCv, lHy];
+  function upd() {
+    const d = dual(); P1.hidden = !d; tabBox.hidden = !d; P0.upd(); if (d) P1.upd(); for (const c of ctl) c.upd();
+    const N = names(); tab.children[0].textContent = d ? N[0].slice(0, 1) + (N[0] === 'MID' ? 'ID' : N[0] === 'LEFT' ? '' : '') : 'A'; tab.children[1].textContent = d ? N[1].slice(0, 1) : 'B';
+    const sr = SR(), q = p().q, L = q === 1 ? 0 : q === 2 ? 127 : 137; lat.textContent = (L / sr * 1000).toFixed(2) + ' ms (' + L + ')';
+  }
+  // ---- drawing: the history (in, out, reduction), the static curve, the meters
+  const dbY = (db, h0) => (1 - P.mY(db, -60)) * h0;
+  const draw = t => {
+    const q = p(); if (!q) return;
+    const L = fxNow(), dt = H.t0 ? Math.min(0.1, (t - H.t0) / 1000) : 0; H.t0 = t;
+    if (L && L !== H.last) {
+      H.last = L; const io = L.fx.io && L.fx.io.comp, gr = L.fx.comp || [0, 0];
+      const ii = io ? Math.max(io[0], io[1]) : -120, oo = io ? Math.max(io[2], io[3]) : -120;
+      H.n = (H.n + 1) % HN; H.i[H.n] = ii; H.o[H.n] = oo; H.g0[H.n] = gr[0]; H.g1[H.n] = gr[1];
+      if (io) { BI[0].feed(io[0], t); BI[1].feed(io[1], t); BO[0].feed(io[2], t); BO[1].feed(io[3], t); } BG[0].feed(gr[0], t); BG[1].feed(gr[1], t);
+    }
+    for (const b of [...BI, ...BO, ...BG]) b.step(dt, t);
+    // history
+    let g = hist.fit(); const W = hist.W, Hh = hist.H; if (!W) return;
+    g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, Hh);
+    for (const d of [-6, -12, -18, -24, -36, -48]) { const y = Math.round(dbY(d, Hh)) + 0.5; g.strokeStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = 'rgba(200,210,222,.3)'; g.font = '600 9.5px "JetBrains Mono", monospace'; g.fillText(String(d), 4, y - 2); }
+    const area = (arr, fill, line) => {
+      g.beginPath(); g.moveTo(W, Hh);
+      for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, dbY(arr[j], Hh)); }
+      g.lineTo(0, Hh); g.closePath(); g.fillStyle = fill; g.fill();
+      if (line) { g.beginPath(); for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN, x = W - i / (HN - 1) * W, y = dbY(arr[j], Hh); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = line; g.lineWidth = 1; g.stroke(); }
+    };
+    area(H.i, 'rgba(140,152,170,.16)', 'rgba(170,182,200,.28)');
+    const og = g.createLinearGradient(0, 0, 0, Hh); og.addColorStop(0, 'rgba(255,181,71,.42)'); og.addColorStop(1, 'rgba(255,181,71,.05)'); area(H.o, og, 'rgba(255,200,120,.65)');
+    // the threshold(s)
+    const thr = [q.p[0].thr, dual() ? q.p[1].thr : null];
+    thr.forEach((T0, j) => { if (T0 == null) return; const y = Math.round(dbY(T0, Hh)) + 0.5; g.save(); g.setLineDash([4, 4]); g.strokeStyle = j ? 'rgba(255,208,138,.55)' : 'rgba(255,181,71,.6)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.restore(); g.fillStyle = j ? '#ffd08a' : ACC.comp; g.font = '700 9px Outfit, sans-serif'; g.fillText('THR ' + P.fmtDb(T0, 1), W - 64, y - 3); });
+    // the reduction from the top (×4 scale: 15 dB the whole height's quarter)
+    const gy = d => Math.min(Hh, d / 24 * Hh);
+    [[H.g0, '#ff6a5c'], [dual() ? H.g1 : null, '#ff9ce0']].forEach(([arr, col]) => {
+      if (!arr) return; g.beginPath(); g.moveTo(W, 0);
+      for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, gy(arr[j])); }
+      g.lineTo(0, 0); g.closePath(); g.fillStyle = col + '30'; g.fill();
+      g.beginPath(); for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN, x = W - i / (HN - 1) * W, y = gy(arr[j]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+    });
+    g.fillStyle = 'rgba(255,120,110,.65)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('GAIN REDUCTION', 6, 12);
+    g.textAlign = 'right'; g.font = '600 9px "JetBrains Mono", monospace'; for (const d of [3, 6, 12]) { const y = gy(d); g.fillStyle = 'rgba(255,120,110,.18)'; g.fillRect(W - 26, Math.round(y), 26, 1); g.fillStyle = 'rgba(255,140,130,.55)'; g.fillText('−' + d, W - 4, y - 2); } g.textAlign = 'left';
+    // the static curve, with the level now on it
+    g = tf.fit(); const S = tf.W, sy = d => (1 - (d + 60) / 66) * S, sx = d => (d + 60) / 66 * S;
+    g.fillStyle = '#080a0e'; g.fillRect(0, 0, S, S);
+    for (let d = -60; d <= 6; d += 12) { g.strokeStyle = d === 0 ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(sx(d) + 0.5, 0); g.lineTo(sx(d) + 0.5, S); g.moveTo(0, sy(d) + 0.5); g.lineTo(S, sy(d) + 0.5); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(sx(-60), sy(-60)); g.lineTo(sx(6), sy(6)); g.stroke(); g.setLineDash([]);
+    [[q.p[0], ACC.comp], [dual() ? q.p[1] : null, '#ffd08a']].forEach(([c, col]) => {
+      if (!c) return; const mk = CS.mfxCompMk(c);
+      g.beginPath(); for (let i = 0; i <= 132; i++) { const x = -60 + i / 2, y = x - CS.mfxCompGR(c, x) + mk; if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
+      g.save(); g.shadowColor = col; g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.restore();
+    });
+    const lv = Math.max(BI[0].v, BI[1].v); if (lv > -60) { const c = q.p[0], y = lv - CS.mfxCompGR(c, lv) + CS.mfxCompMk(c); g.beginPath(); g.arc(sx(lv), sy(y), 4.5, 0, 7); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0; }
+    g.fillStyle = 'rgba(200,210,222,.35)'; g.font = '700 8.5px Outfit, sans-serif'; g.fillText('IN →', S - 30, S - 6); g.save(); g.translate(10, 34); g.rotate(-Math.PI / 2); g.fillText('OUT →', 0, 0); g.restore();
+    // the meters: in L R, GR, out L R
+    meters(mt, [['IN', BI, '#9aa6b6'], ['GR', BG, '#ff6a5c', true], ['OUT', BO, ACC.comp]]);
+  };
+  return frame(k, { w: 880, kind: 'BIT8YTE · MASTERING COMPRESSOR', body, foot, presets: COMP_PRESETS, help: T('mfxCompH'), sync: upd, tick: draw });
+}
+// a set of vertical meters: [label, [ballistics ×2], colour, reduction (from the top)]
+function meters(cv, groups) {
+  const g = cv.fit(), W = cv.W, H = cv.H; if (!W) return;
+  g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, H);
+  const top = 16, bot = H - 18, n = groups.length, gw = W / n;
+  groups.forEach(([lab, B, col, gr], gi) => {
+    const x0 = gi * gw + 6, bw = (gw - 16) / 2;
+    g.fillStyle = 'rgba(200,210,222,.45)'; g.font = '700 8.5px Outfit, sans-serif'; g.textAlign = 'center'; g.fillText(lab, gi * gw + gw / 2, 10);
+    B.forEach((b, j) => {
+      const x = x0 + j * (bw + 4); g.fillStyle = '#0f1318'; g.fillRect(x, top, bw, bot - top);
+      if (gr) { const hh = Math.min(1, b.v / 24) * (bot - top); g.fillStyle = col; g.fillRect(x, top, bw, hh); if (b.pk > 0.05) { const ph = Math.min(1, b.pk / 24) * (bot - top); g.fillStyle = '#fff'; g.fillRect(x, top + ph - 1, bw, 1.5); } }
+      else {
+        const u = P.mY(b.v, -60), hh = u * (bot - top), gd = g.createLinearGradient(0, bot, 0, top); gd.addColorStop(0, col + '99'); gd.addColorStop(0.75, col); gd.addColorStop(0.92, '#ffd43b'); gd.addColorStop(1, '#ff5f5f');
+        g.fillStyle = gd; g.fillRect(x, bot - hh, bw, hh); const py = bot - P.mY(b.pk, -60) * (bot - top); g.fillStyle = b.pk > 0 ? '#ff5f5f' : '#e6ebf2'; g.fillRect(x, py - 1, bw, 1.5);
+      }
+    });
+    const pk = gr ? Math.max(B[0].pk, B[1].pk) : Math.max(B[0].pk, B[1].pk);
+    g.fillStyle = gr ? '#ff9d92' : pk > 0 ? '#ff6b6b' : '#c9d2dc'; g.font = '600 9.5px "JetBrains Mono", monospace';
+    g.fillText(gr ? (pk > 0.05 ? '−' + pk.toFixed(1) : '0.0') : P.fmtDb(pk, 1), gi * gw + gw / 2, H - 5); g.textAlign = 'left';
+  });
+}
+
+/* ---------------- MASTER LIMIT ---------------- */
+const LMP = (n, v, g) => ({ n, g, v });
+const LIM_PRESETS = [
+  LMP('Init', {}, 'Basic'),
+  LMP('Transparent −1 dBTP', { gain: 4, out: -1, rel: 400, auto: 70, bal: 55 }, 'Basic'),
+  LMP('Loud & Clean', { gain: 8, out: -1, rel: 220, auto: 70, bal: 40 }, 'Loud'),
+  LMP('Aggressive', { gain: 12, out: -0.8, rel: 120, auto: 60, clip: 2, tClip: 30 }, 'Loud'),
+  LMP('Club −0.3', { gain: 9, out: -0.3, rel: 80, auto: 80, bal: 35 }, 'Loud'),
+  LMP('Punch Preserve', { gain: 6, out: -1, tThr: 4, tBoost: 30, tFast: 40 }, 'Transients'),
+  LMP('Soft Clip Edge', { gain: 6, out: -1, clip: 3, ca: 3000 }, 'Transients'),
+  LMP('Streaming Safe', { gain: 5, out: -1, rel: 350, auto: 75, bal: 50 }, 'Delivery'),
+  LMP('Chiptune Safe', { gain: 3, out: -0.5, fa: 120, rel: 300 }, 'Delivery'),
+  LMP('Bass-Stable (Fast Above)', { gain: 7, out: -1, fa: 180, rel: 250 }, 'Delivery'),
+];
+function limWin() {
+  const k = 'lim', body = h('div', 'plim'), p = () => FX(k);
+  const hist = P.canvas('pdisp hist'), bands = P.canvas('pdisp bands'), mt = P.canvas('pdisp');
+  const HN = 360, Hs = { o: new Float32Array(HN).fill(-120), s: new Float32Array(HN), f: new Float32Array(HN), c: new Float32Array(HN), n: 0, last: null };
+  const BO = [P.ballistics(), P.ballistics()], BS = [P.ballistics(30), P.ballistics(30)], BF = [P.ballistics(30), P.ballistics(30)], BC2 = [P.ballistics(30), P.ballistics(30)];
+  let loud = null, tpMax = -120;
+  // left: gain and ceiling
+  const kGn = kk(k, { label: 'GAIN', size: 'xl', min: 0, max: 24, def: 0, step: 0.1, fmt: v => '+' + v.toFixed(1) + ' dB', at: q => q.gain, put: (q, v) => { q.gain = v; } });
+  const kOt = kk(k, { label: 'OUTPUT', size: 'l', min: -12, max: 0, def: -1, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: q => q.out, put: (q, v) => { q.out = v; } });
+  const lTp = ld(k, { label: 'TRUE PEAK', title: T('mfxTpH'), at: q => q.tp, put: (q, v) => { q.tp = v; } });
+  const L = h('div', 'plimL'); L.append(kGn, kOt, lTp);
+  // centre: history, bands, sections
+  const C = h('div', 'pcol'); C.style.flex = '1';
+  C.append(hist, bands);
+  const kRl = kk(k, { label: 'RELEASE', size: 'm', min: 10, max: 8000, def: 300, map: 'log', fmt: fmtMs, at: q => q.rel, put: (q, v) => { q.rel = +v.toPrecision(3); } });
+  const kAu = kk(k, { label: 'AUTO REL', size: 'm', min: 0, max: 100, def: 60, step: 1, fmt: v => Math.round(v) + '%', at: q => q.auto, put: (q, v) => { q.auto = v; } });
+  const kBl = kk(k, { label: 'BALANCE', size: 'm', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 50 ? 'SLOW ' + (50 - v) * 2 : v > 50 ? 'FAST ' + (v - 50) * 2 : 'MID'), at: q => q.bal, put: (q, v) => { q.bal = v; }, title: T('mfxBalH') });
+  const kCl = kk(k, { label: 'CLIPPER', size: 'm', min: 0, max: 6, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: q => q.clip, put: (q, v) => { q.clip = v < 0.05 ? 0 : v; } });
+  const kTt = kk(k, { label: 'THRESH', size: 'm', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: q => q.tThr, put: (q, v) => { q.tThr = v; }, title: T('mfxTrH') });
+  const kTb = kk(k, { label: 'BOOST', size: 'm', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tBoost, put: (q, v) => { q.tBoost = v; } });
+  const kTf = kk(k, { label: 'TO FAST', size: 'm', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tFast, put: (q, v) => { q.tFast = v; } });
+  const kTc = kk(k, { label: 'TO CLIP', size: 'm', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tClip, put: (q, v) => { q.tClip = v; } });
+  const kFa = kk(k, { label: 'FAST ABOVE', size: 's', min: 0, max: 2000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: q => q.fa, put: (q, v) => { q.fa = v < 1 ? 0 : Math.round(v); }, title: T('mfxFaH') });
+  const kCa = kk(k, { label: 'CLIP ABOVE', size: 's', min: 0, max: 8000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : fmtHzS(v)), at: q => q.ca, put: (q, v) => { q.ca = v < 1 ? 0 : Math.round(v); }, title: T('mfxCaH') });
+  const secs = h('div', 'prow'); const s1 = P.sec('DYNAMICS', kRl, kAu, kBl, kCl), s2 = P.sec('TRANSIENTS', kTt, kTb, kTf, kTc), s3 = P.sec('FILTER', kFa, kCa);
+  s1.style.flex = s2.style.flex = '1'; secs.append(s1, s2, s3); C.append(secs);
+  // right: meters and loudness
+  const R = h('div', 'plimR'); R.append(mt);
+  const lu = h('div', 'plufs'), cell = (lab, cls) => { const d = h('div', cls || ''), n = h('span', 'pnum', '—'); d.append(h('span', 'plbl', lab), n); lu.append(d); return n; };
+  const nI = cell('INTEGRATED LUFS', 'big'), nS = cell('SHORT-TERM'), nM = cell('MOMENTARY'), nT = cell('TRUE PEAK'), nR = cell('REDUCTION');
+  const rst = h('button', 'pbtn', 'RESET'); rst.title = T('mfxLoudReset'); rst.onclick = () => { A().audio.post({ type: 'mfx', mfx: A().P.mfx, resetLoud: true }); tpMax = -120; BO.forEach(b => { b.pk = -120; b.cl = false; }); };
+  R.append(lu, rst);
+  const top = h('div', 'prow'); top.append(L, C, R); body.append(top);
+  // footer
+  const sOs = sg(k, { items: [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], at: q => q.os, put: (q, v) => { q.os = v; } }); sOs.title = T('mfxOsH');
+  const lD = ld(k, { label: 'DELTA', title: T('mfxDeltaH'), at: q => q.delta, put: (q, v) => { q.delta = v; } }); lD.style.setProperty('--lc', '#ff8d80');
+  const lG = ld(k, { label: 'GAIN MATCH', title: T('mfxGmH'), at: q => q.gm, put: (q, v) => { q.gm = v; } });
+  const lat = h('b', '', '');
+  const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'OVERSAMPLING'), sOs, lD, lG, h('span', 'sp'), h('span', '', 'LATENCY'), lat);
+  const ctl = [kGn, kOt, lTp, kRl, kAu, kBl, kCl, kTt, kTb, kTf, kTc, kFa, kCa, sOs, lD, lG];
+  const upd = () => {
+    for (const c of ctl) c.upd();
+    const q = p(), sr = SR(), Ls = Math.round(0.005 * sr), Df = Math.round(0.01 * sr), os = { 1: 0, 2: 127, 4: 137, 8: 140 }[q.os], Lz = Math.round(0.001 * sr);
+    const lt = (8 + Ls - 1) + (8 + Df) + os + (96 + Lz - 1); lat.textContent = (lt / sr * 1000).toFixed(1) + ' ms';
+  };
+  // the bands strip: the spectrum of the output, the crossovers (dragged), each band's look-ahead (drag up / down; Alt: its transient time)
+  const F0 = 20, F1 = 20000, LF0 = Math.log(F0), LF = Math.log(F1) - LF0, X = f => (Math.log(f) - LF0) / LF * bands.W, Fx = x => Math.exp(LF0 + clamp(x / bands.W, 0, 1) * LF);
+  let spec = null, bdrag = null, buf = null;
+  const bandAt = x => { const q = p(), f = Fx(x); return f < q.x1 ? 0 : f < q.x2 ? 1 : 2; };
+  bands.onpointerdown = e => {
+    if (e.button !== 0) return; const [x, y] = bands.xy(e), q = p(), d1 = Math.abs(x - X(q.x1)), d2 = Math.abs(x - X(q.x2)); e.preventDefault(); bands.setPointerCapture(e.pointerId);
+    P.edit('all', null, 'start');
+    if (Math.min(d1, d2) < 8) bdrag = { kind: d1 < d2 ? 'x1' : 'x2' };
+    else { const b = bandAt(x), tr = y > bands.H / 2; bdrag = { kind: 'la', b, tr, y, v: (tr ? q.lt : q.la)[b] }; }
+    bands.onpointermove = ev => {
+      const [x2, y2] = bands.xy(ev);
+      if (bdrag.kind === 'la') { const v = clamp(bdrag.v + (bdrag.y - y2) * (ev.shiftKey ? 0.005 : 0.03), 0, 10); change(k, q2 => { (bdrag.tr ? q2.lt : q2.la)[bdrag.b] = Math.round(v * 100) / 100; }, 'move'); }
+      else { const f = Fx(x2); change(k, q2 => { if (bdrag.kind === 'x1') q2.x1 = Math.round(clamp(f, 40, Math.min(1200, q2.x2 / 1.5))); else q2.x2 = Math.round(clamp(f, Math.max(800, q2.x1 * 1.5), 12000)); }, 'move'); }
+    };
+    bands.onpointerup = bands.onpointercancel = () => { bands.onpointermove = bands.onpointerup = bands.onpointercancel = null; bdrag = null; change(k, () => {}, 'end'); };
+  };
+  bands.onmousemove = e => { const [x] = bands.xy(e), q = p(); bands.style.cursor = Math.min(Math.abs(x - X(q.x1)), Math.abs(x - X(q.x2))) < 8 ? 'ew-resize' : 'ns-resize'; };
+  bands.ondblclick = e => { const [x, y] = bands.xy(e), b = bandAt(x), tr = y > bands.H / 2; change(k, q => { (tr ? q.lt : q.la)[b] = (tr ? CS.MFX_DEF.lim.lt : CS.MFX_DEF.lim.la)[b]; }); };
+  bands.title = T('mfxBandsH');
+  const draw = t => {
+    const q = p(); if (!q) return;
+    const Lr = fxNow(), dt = Hs.t0 ? Math.min(0.1, (t - Hs.t0) / 1000) : 0; Hs.t0 = t;
+    if (Lr && Lr !== Hs.last) {
+      Hs.last = Lr; const io = Lr.fx.io && Lr.fx.io.lim, m = Lr.fx.lim || { s: 0, f: 0, c: 0 };
+      Hs.n = (Hs.n + 1) % HN; Hs.o[Hs.n] = io ? Math.max(io[2], io[3]) : -120; Hs.s[Hs.n] = m.s; Hs.f[Hs.n] = m.f; Hs.c[Hs.n] = m.c;
+      if (io) { BO[0].feed(io[2], t); BO[1].feed(io[3], t); } BS[0].feed(m.s, t); BF[0].feed(m.f, t); BC2[0].feed(m.c, t); BS[1].feed(m.s, t); BF[1].feed(m.f, t); BC2[1].feed(m.c, t);
+      loud = Lr.fx.loud; if (loud && loud.tp > tpMax) tpMax = loud.tp;
+    }
+    for (const b of [...BO, ...BS, ...BF, ...BC2]) b.step(dt, t);
+    // history: the output's level (as a waveform's envelope, mirrored) and the reduction from the top
+    let g = hist.fit(); const W = hist.W, H = hist.H; if (!W) return;
+    g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, H);
+    const cy = H * 0.62, amp = H * 0.36, ly = db => P.mY(db, -48) * amp;
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, cy + 0.5); g.lineTo(W, cy + 0.5); g.stroke();
+    const ceil = ly(q.out); g.save(); g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,95,126,.55)'; g.beginPath(); g.moveTo(0, cy - ceil); g.lineTo(W, cy - ceil); g.moveTo(0, cy + ceil); g.lineTo(W, cy + ceil); g.stroke(); g.restore();
+    g.fillStyle = ACC.lim; g.font = '700 9px Outfit, sans-serif'; g.fillText('CEILING ' + P.fmtDb(q.out, 1) + (q.tp ? ' dBTP' : ' dB'), W - 108, cy - ceil - 4);
+    const og = g.createLinearGradient(0, cy - amp, 0, cy + amp); og.addColorStop(0, 'rgba(150,200,255,.55)'); og.addColorStop(0.5, 'rgba(150,200,255,.16)'); og.addColorStop(1, 'rgba(150,200,255,.55)');
+    g.beginPath(); for (let i = 0; i < HN; i++) { const j = (Hs.n - i + HN) % HN, x = W - i / (HN - 1) * W; g.lineTo(x, cy - ly(Hs.o[j])); } for (let i = HN - 1; i >= 0; i--) { const j = (Hs.n - i + HN) % HN, x = W - i / (HN - 1) * W; g.lineTo(x, cy + ly(Hs.o[j])); } g.closePath(); g.fillStyle = og; g.fill();
+    // reduction: slow (deep red), fast on top of it (bright), clip marks
+    const gy = d => Math.min(H * 0.48, d / 12 * H * 0.48);
+    const red = (arr, base, col, fillA) => {
+      g.beginPath(); g.moveTo(W, gy(base ? base[Hs.n] : 0));
+      for (let i = 0; i < HN; i++) { const j = (Hs.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, gy(arr[j] + (base ? base[j] : 0))); }
+      for (let i = HN - 1; i >= 0; i--) { const j = (Hs.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, gy(base ? base[j] : 0)); }
+      g.closePath(); g.fillStyle = col + fillA; g.fill();
+    };
+    red(Hs.s, null, '#c2253f', 'cc'); red(Hs.f, Hs.s, '#ff5f7e', 'ee');
+    for (let i = 0; i < HN; i++) { const j = (Hs.n - i + HN) % HN; if (Hs.c[j] > 0.05) { const x = W - i / (HN - 1) * W; g.fillStyle = '#ffd43b'; g.fillRect(x - 1, 0, 2, 4 + Math.min(10, Hs.c[j] * 4)); } }
+    g.fillStyle = 'rgba(255,140,160,.7)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('SLOW', 6, 12); g.fillStyle = '#ff9db0'; g.fillText('FAST', 40, 12); g.fillStyle = '#ffd43b'; g.fillText('CLIP', 74, 12);
+    // the bands strip
+    g = bands.fit(); const BW = bands.W, BH = bands.H; if (!BW) return;
+    g.fillStyle = '#080a0e'; g.fillRect(0, 0, BW, BH);
+    const au = A().audio, an = au && au.node ? au.analyser('out') : null;
+    if (an) {
+      const n = an.frequencyBinCount; if (!buf || buf.length !== n) buf = new Float32Array(n); an.getFloatFrequencyData(buf); const bw = an.context.sampleRate / an.fftSize, N = Math.round(BW / 2);
+      if (!spec || spec.length !== N + 1) spec = new Float32Array(N + 1).fill(-140);
+      for (let i = 0; i <= N; i++) { const f = Fx(i / N * BW), fa = Fx((i - 1) / N * BW), fb = Fx((i + 1) / N * BW); let v = -200; const b0 = Math.floor(fa / bw), b1 = Math.min(n - 1, Math.ceil(fb / bw)); if (b1 - b0 < 2) { const b = f / bw, j = Math.floor(b), tt = b - j; v = j + 1 < n ? buf[j] * (1 - tt) + buf[j + 1] * tt : -140; } else for (let j = b0; j <= b1; j++) if (buf[j] > v) v = buf[j]; v += 4.5 * Math.log2(f / 1000); spec[i] = v > spec[i] ? spec[i] + (v - spec[i]) * 0.5 : spec[i] + (v - spec[i]) * 0.1; }
+      const sy = v => clamp((6 - v) / 96 * BH, 0, BH);
+      g.beginPath(); g.moveTo(0, BH); for (let i = 0; i <= N; i++) g.lineTo(i / N * BW, sy(spec[i])); g.lineTo(BW, BH); g.closePath(); g.fillStyle = 'rgba(255,95,126,.14)'; g.fill();
+    }
+    const xs = [0, X(q.x1), X(q.x2), BW], cols = ['#ff8a5c', '#ff5f7e', '#c77dff'];
+    for (let b = 0; b < 3; b++) {
+      const x0 = xs[b], x1 = xs[b + 1], cx = (x0 + x1) / 2;
+      g.fillStyle = cols[b] + '12'; g.fillRect(x0, 0, x1 - x0, BH);
+      g.textAlign = 'center'; g.fillStyle = cols[b]; g.font = '700 8.5px Outfit, sans-serif'; g.fillText(['LOW', 'MID', 'HIGH'][b] + ' LOOK-AHEAD', cx, 13);
+      g.font = '600 14px "JetBrains Mono", monospace'; g.fillStyle = '#eef2f6'; g.fillText(q.la[b].toFixed(2) + ' ms', cx, 34);
+      g.font = '700 8.5px Outfit, sans-serif'; g.fillStyle = 'rgba(200,210,222,.5)'; g.fillText('TRANSIENT', cx, BH / 2 + 16); g.font = '600 12px "JetBrains Mono", monospace'; g.fillStyle = '#c9d2dc'; g.fillText(q.lt[b].toFixed(2) + ' ms', cx, BH / 2 + 32);
+      g.textAlign = 'left';
+    }
+    for (const [x, f] of [[X(q.x1), q.x1], [X(q.x2), q.x2]]) { g.fillStyle = '#eef2f6'; g.fillRect(Math.round(x) - 1, 0, 2, BH); g.font = '600 9.5px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(238,242,246,.75)'; g.fillText(fmtHzS(f), x + 4, BH - 5); }
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, BH / 2 + 0.5); g.lineTo(BW, BH / 2 + 0.5); g.stroke();
+    // meters: out L R, slow, fast, clip
+    meters(mt, [['OUT', BO, '#96c8ff'], ['SLOW', BS, '#c2253f', true], ['FAST', BF, '#ff5f7e', true]]);
+    // loudness numbers (written only when they change)
+    if (loud) {
+      const f = v => (v > -70 ? v.toFixed(1) : '—'), set = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+      set(nI, f(loud.i)); set(nS, f(loud.s)); set(nM, f(loud.m)); set(nT, tpMax > -120 ? P.fmtDb(tpMax, 1) : '—'); nT.parentNode.classList.toggle('warn', tpMax > q.out + 0.05);
+      set(nR, (BS[0].pk + BF[0].pk > 0.05 ? '−' + (BS[0].v + BF[0].v).toFixed(1) : '0.0'));
+    }
+  };
+  return frame(k, { w: 1000, kind: 'BIT8YTE · MASTERING LIMITER', body, foot, presets: LIM_PRESETS, help: T('mfxLimH'), sync: upd, tick: draw });
+}
+
+window.MFXUI = { slots, slotsUpd, open, insert, remove, ACC };
+})();
