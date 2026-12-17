@@ -12,6 +12,9 @@ b_left: .res 2
 b_fast: .res 2            ; CONTINUE?: the beam is all on screen across (BeamFast)
 b_s60: .res 32            ; b_scl | $60 (red, green)
 b_s80: .res 32            ; b_scl | $80 (blue)
+.segment "HIBSS"
+sf_want: .res 2             ; the storm's lightning lights the sky this frame (StormSky; WaitFrame hands it on)
+
 .segment "ZEROPAGE"
 b_p: .res 4               ; the shape
 b_tw: .res 4              ; $7E long base for the colour table
@@ -88,6 +91,8 @@ BeamBuild:
   stz b_tw
   stz beam_on
   stz b_fast
+  lda #0
+  sta f:sf_want
   lda f:st_on                ; the title / the story (story.s)
   beq @ns
   jsl StoryBeam
@@ -100,6 +105,7 @@ BeamBuild:
 : inc beam_on
   jmp @lines
 @game:
+  jsr StormSky
   lda lit
   bne :+
   jmp @none
@@ -362,10 +368,8 @@ BeamBuild:
   bra @end
 @none:
   stz beam_on
-  lda #127
-  jsr EmptyRun
-  lda #88
-  jsr EmptyRun
+  lda #215
+  jsr TopRun
 @end:
   jmp BeamEnd
 ; the bottom HUD: window 1 round the ticket icon (lets its sprite through; no light), the tables' ends
@@ -451,7 +455,7 @@ GameLines:
   bne :+
   jmp @none
 : lda t2
-  jsr EmptyRun
+  jsr TopRun
   ; the sources: windows from line t4, colours from the flicker's set
   lda t4
   asl
@@ -596,11 +600,85 @@ GameLines:
   jmp BeamEnd
 @none:
   stz beam_on
-  lda #127
-  jsr EmptyRun
-  lda #88
-  jsr EmptyRun
+  lda #215
+  jsr TopRun
   jmp BeamEnd
+
+; StormSky (BeamBuild, the game): the storm's lightning deep in the far clouds (game.js drawAmbient 'storm': f % 211
+; under 10, on 2 frames of 4: the top 120 lines of the screen washed 35 % with '4'): the fixed colour added over the
+; world's lines 16-135 (window 1 the whole width there) down to the beam's first line (the beam stays whole). Not while
+; THUNDERHEAD's own bolt flashes.
+STORM_ST = 11
+StormSky:
+  .a16
+  .i16
+  lda stage
+  cmp #STORM_ST
+  bne @d
+  lda th_fla
+  and #$FF
+  bne @d
+  phx
+  phy
+  lda frame
+  ldx #211
+  jsr DivU8
+  txa
+  ply
+  plx
+  cmp #10
+  bcs @d
+  and #3
+  cmp #2
+  bcs @d
+  lda #1
+  sta f:sf_want
+@d: rts
+
+; TopRun: A = the lines from the top before what follows (≥ 16): empty, or under the lightning 16 empty, then lit to
+; line 135 or to what follows, the rest empty (X, Y the tables, as EmptyRun)
+TopRun:
+  .a16
+  .i16
+  sec
+  sbc #16
+  pha                        ; (the lines after the HUD's)
+  lda f:sf_want
+  bne :+
+  pla
+  clc
+  adc #16
+  jmp EmptyRun
+: lda #16
+  jsr EmptyRun
+  lda 1,s
+  cmp #120
+  bcc :+
+  lda #120
+: sta t5
+  beq @e
+  A8
+  sta f:$7E0000,x
+  sta [b_tw],y
+  lda #0                     ; window 1: the whole width
+  sta f:$7E0001,x
+  lda #255
+  sta f:$7E0002,x
+  lda #$60|4                 ; '4' (91, 95, 181) × 0.35: R 4, G 4, B 8 (of 31)
+  iny
+  sta [b_tw],y
+  lda #$80|8
+  iny
+  sta [b_tw],y
+  iny
+  A16
+  inx
+  inx
+  inx
+@e: pla
+  sec
+  sbc t5
+  jmp EmptyRun
 
 ; ColDip: the t6 colour bytes just written at [b_tc] dimmed by BEAM_DIP (a dip of the flicker)
 ColDip:

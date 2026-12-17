@@ -155,6 +155,19 @@ GameStage:
   jsl OamEnd
   VMARK 8
   jsl CardTick
+  lda f:sc_on                ; the set pieces' bulbs (lamps.s; not under the tally's palettes nor CONTINUE?'s)
+  bne @lx
+  lda #16
+  jsr TlAfter
+  bne :+
+  jsl LampsStep
+  bra :+
+@lx: lda #$FFFF
+  sta f:lm_st                ; (after the scene: all again)
+  sta f:lm_st+2
+  sta f:lm_st+4
+  sta f:lm_st+6
+:
   lda mode                   ; (in play: a column ahead, when the frame has time)
   cmp #M_PLAY
   bne :+
@@ -207,6 +220,7 @@ StageBegin:
   jsl ScreenOff
   lda stage
   jsl StageLoad
+  jsl LampsInit
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
@@ -787,6 +801,7 @@ StepCont:
   jsl ScreenOff
   lda stage
   jsl StageLoad
+  jsl LampsInit
   jsl SprLoad
   jsl GhostLoad
   jsl ThingsLoad
