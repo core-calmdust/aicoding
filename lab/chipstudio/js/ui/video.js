@@ -432,6 +432,63 @@ async function make(proj, song, o) {
   const pl = await pool(o);
   try { return await make2(proj, song, o, pl, W, H, fps, stop, vcfg, acfg); } finally { if (pl) pl.kill(); }
 }
+/* [12-18 こあ「クリップしてないのに動画にすると OVR」] the codec (AAC, Opus) rebuilds the waveform from its bands, and a chip's
+   square edges come back from it as much as 2 dB above the samples it was given (the WAV's level is the same; only the
+   peaks between and on the samples grow). So the encoded sound is decoded and measured, and if it passes AUD_TOP it is
+   encoded again just under it: the level stays as the WAV's unless the codec would push it over. */
+const AUD_TOP = 0.891;   // -1 dBFS: room for the player's resampling (-1 dBTP, as streaming services ask)
+async function audioEnc(acfg, mix, mixR, g) {
+  const ach = []; let adesc = null, aerr = null;
+  const ae = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); ach.push({ data: d, ts: c.timestamp, dur: c.duration || 0 }); if (m && m.decoderConfig && m.decoderConfig.description && !adesc) { const x = m.decoderConfig.description; adesc = new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength)); } }, error: e => { aerr = e; } });
+  ae.configure(acfg);
+  const B = 4800;
+  try {
+    for (let i = 0; i < mix.length; i += B) {
+      const n = Math.min(B, mix.length - i), buf = new Float32Array(n * 2); buf.set(mix.subarray(i, i + n), 0); buf.set(mixR.subarray(i, i + n), n);
+      if (g !== 1) for (let j = 0; j < buf.length; j++) buf[j] *= g;
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: buf });
+      ae.encode(ad); ad.close(); if (aerr) throw aerr;
+      if (ae.encodeQueueSize > 16) await sleep(1);
+    }
+    await ae.flush(); if (aerr) throw aerr;
+  } finally { if (ae.state !== 'closed') ae.close(); }
+  return { ach, adesc };
+}
+// the loudest sample of the encoded sound as a player decodes it (null: this browser cannot decode it)
+async function audioPeak(acfg, ach, adesc) {
+  if (!G.AudioDecoder) return null;
+  const cfg = { codec: acfg.codec, sampleRate: SR, numberOfChannels: 2 }; if (adesc) cfg.description = adesc;
+  try { if (!(await AudioDecoder.isConfigSupported(cfg)).supported) return null; } catch (e) { return null; }
+  let pk = 0, err = null; const tmp = new Float32Array(8192);
+  const ad = new AudioDecoder({ output: d => { const n = d.numberOfFrames, t = n > tmp.length ? new Float32Array(n) : tmp; for (let c = 0; c < d.numberOfChannels; c++) { d.copyTo(t, { planeIndex: c, format: 'f32-planar' }); for (let i = 0; i < n; i++) { const a = t[i] < 0 ? -t[i] : t[i]; if (a > pk) pk = a; } } d.close(); }, error: e => { err = e; } });
+  try {
+    ad.configure(cfg);
+    for (const c of ach) { ad.decode(new EncodedAudioChunk({ type: 'key', timestamp: c.ts, duration: c.dur || undefined, data: c.data })); if (ad.decodeQueueSize > 32) await sleep(0); if (err) return null; }
+    await ad.flush();
+  } catch (e) { return null; } finally { if (ad.state !== 'closed') ad.close(); }
+  return err ? null : pk;
+}
+async function audioFit(acfg, mix, mixR) {
+  let g = 1, r = await audioEnc(acfg, mix, mixR, g);
+  for (let k = 0; k < 3; k++) {
+    const pk = await audioPeak(acfg, r.ach, r.adesc);
+    if (pk == null) { if (k === 0) { g = Math.min(1, AUD_TOP / (truePeak(mix, mixR) * 1.12)); if (g < 1) r = await audioEnc(acfg, mix, mixR, g); } break; }   // (no decoder: the peaks between the samples, and 1 dB for the codec)
+    if (G.CS_VIDEO_LOG) G.CS_VIDEO_LOG.push({ audioPeak: pk, gain: g });
+    if (pk <= AUD_TOP) break;
+    g *= AUD_TOP / pk * 0.995; r = await audioEnc(acfg, mix, mixR, g);
+  }
+  return r;
+}
+// the peak between the samples too (4 times over, a windowed sinc): what a player's resampling can reach
+function truePeak(L, R) {
+  const K = 8, W = []; for (let f = 1; f < 4; f++) { const w = []; for (let k = -K + 1; k <= K; k++) { const u = f / 4 - k; w.push(Math.sin(Math.PI * u) / (Math.PI * u) * (0.5 + 0.5 * Math.cos(Math.PI * u / K))); } W.push(w); }
+  let m = 0;
+  for (const x of R && R !== L ? [L, R] : [L]) for (let i = K; i < x.length - K; i++) {
+    const a = x[i] < 0 ? -x[i] : x[i]; if (a > m) m = a; if (a < m * 0.7) continue;
+    for (const w of W) { let s = 0; for (let k = 0; k < w.length; k++) s += x[i - K + 1 + k] * w[k]; if (s > m) m = s; else if (-s > m) m = -s; }
+  }
+  return m;
+}
 async function make2(proj, song, o, pl, W, H, fps, stop, vcfg, acfg) {
   const snd = await soundAny(pl, proj, song, o, stop), t00 = performance.now();
   if (o.style && o.style !== 'roll') snd.env = envelope(snd);
@@ -463,21 +520,9 @@ async function make2(proj, song, o, pl, W, H, fps, stop, vcfg, acfg) {
     await ve.flush(); if (err) throw err;
   } finally { if (ve.state !== 'closed') ve.close(); }
   if (G.CS_VIDEO_LOG) G.CS_VIDEO_LOG.push({ frames: N, ms: performance.now() - t00, helpers: drawn ? pl.ws.length : 0 });
-  // the audio, in tenths of a second
+  // the audio, in tenths of a second: encoded, decoded again and measured (audioFit)
   o.onp('mux', 0);
-  const ach = []; let adesc = null, aerr = null;
-  const ae = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); ach.push({ data: d, ts: c.timestamp, dur: c.duration || 0 }); if (m && m.decoderConfig && m.decoderConfig.description && !adesc) { const x = m.decoderConfig.description; adesc = new Uint8Array(x instanceof ArrayBuffer ? x : x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength)); } }, error: e => { aerr = e; } });
-  ae.configure(acfg);
-  const mix = snd.mix, mixR = snd.mixR || mix, B = 4800;
-  try {
-    for (let i = 0; i < mix.length; i += B) {
-      const n = Math.min(B, mix.length - i), buf = new Float32Array(n * 2); buf.set(mix.subarray(i, i + n), 0); buf.set(mixR.subarray(i, i + n), n);
-      const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: buf });
-      ae.encode(ad); ad.close(); if (aerr) throw aerr;
-      if (ae.encodeQueueSize > 16) await sleep(1);
-    }
-    await ae.flush(); if (aerr) throw aerr;
-  } finally { if (ae.state !== 'closed') ae.close(); }
+  const { ach, adesc } = await audioFit(acfg, snd.mix, snd.mixR || snd.mix);
   const opus = acfg.codec === 'opus';
   for (const c of ach) if (!c.dur) c.dur = opus ? 20000 : 1024 / SR * 1e6;
   const spec = { w: W, h: H, fps, dur: N * 1e6 / fps, video: { codec: vcfg.codec, desc: vdesc, chunks: vch, wcodec: /^vp8/.test(vcfg.codec) ? 'V_VP8' : 'V_VP9' }, audio: { codec: opus ? 'opus' : 'aac', sr: SR, ch: 2, desc: adesc, chunks: ach } };
@@ -494,6 +539,7 @@ async function record(proj, song, o) {
   if (o.style && o.style !== 'roll') snd.env = envelope(snd);
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { alpha: false });
   const sc = scene(o.style, proj, song, snd, W, H, o);
+  { const g = Math.min(1, AUD_TOP / (truePeak(snd.mix, snd.mixR) * 1.12)); if (g < 1) for (const x of [snd.mix, snd.mixR]) if (x) for (let i = 0; i < x.length; i++) x[i] *= g; }   // (the recorder's codec: room as audioFit leaves, guessed)
   const ac = new (G.AudioContext || G.webkitAudioContext)({ sampleRate: SR }), buf = ac.createBuffer(snd.mixR ? 2 : 1, snd.mix.length, SR); buf.getChannelData(0).set(snd.mix); if (snd.mixR) buf.getChannelData(1).set(snd.mixR);
   const src = ac.createBufferSource(); src.buffer = buf; const dst = ac.createMediaStreamDestination(); src.connect(dst);
   const st = cv.captureStream(fps); for (const t of dst.stream.getAudioTracks()) st.addTrack(t);
@@ -512,5 +558,5 @@ async function record(proj, song, o) {
   if (stop()) throw new Error('cancel');
   return { parts, mime: mime.split(';')[0], ext: /mp4/.test(mime) ? 'mp4' : 'webm', frames: Math.round(snd.secs * fps), w: W, h: H };
 }
-CS.video = { make, record, support, Scene, scene, envelope, sound, preview, _pool: pool, _soundAny: soundAny, DRUM, NOTE, PAL, hex, mixc, rr };
+CS.video = { audioFit, audioPeak, truePeak, make, record, support, Scene, scene, envelope, sound, preview, _pool: pool, _soundAny: soundAny, DRUM, NOTE, PAL, hex, mixc, rr };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
