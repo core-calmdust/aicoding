@@ -326,13 +326,29 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   page on the menus' canvas: STAGE 1-16 / BONUS, MODE, ROUND, LIVES, NO MISS (ghosts and hazards do nothing, the cart
   jumps the gaps by itself), MUSIC / SOUND (B plays, A on MUSIC stops), START GAME, EXIT. Up / down, left / right,
   B, A back. State at $7FDE00 (kept until the power goes; GameStart takes the choices once, dbg_go).
-- The miss's close-up (src/ouch.s, tools/ouch.js; こあ「正面の方に拡大しながら飛んでくる」): from 8 frames into a
-  miss that is not a fall, Stella's ouch picture turns and grows (16 frames, 1× → 3.6×, upright at the last; at most
-  24 pieces in tiles 0-95, so the cart and the arm are not drawn meanwhile) as it flies to the screen's middle over 48
-  frames, hangs 24, then drops away. DrawFrame's piece tiles go on by double rows past 16 pieces.
+- The miss's close-up (src/ouch.s, tools/ouch.js; こあ「正面の方に拡大しながら飛んでくる」「トロッコごと」): from 8
+  frames into a miss that is not a fall, the cart with Stella's ouch pose on it (one 32 × 28 picture) turns and grows
+  (16 frames, 1× → 2.4×, upright at the last; at most 24 pieces in tiles 0-95, so the cart, Stella and the arm are not
+  drawn meanwhile; palettes 0-1 hers and 2 the cart's, a piece mixing them drawn once per palette, sprpack) as it
+  flies to the screen's middle over 48 frames, hangs 24, then drops away. The size is the ROM's: about 28KB. DrawFrame's piece tiles go on by double rows past 16 pieces.
 - The boss after a miss or a continue (every machine alike, claude/bitbox-ghost-spec.md): EASY and NORMAL keep what
   was taken and get a tenth of the most back (THE MANOR: a broken window stays broken, a whole one's light 75 → − 8,
   at bay the eye a tenth); ARCADE starts full (THE MANOR three windows, no light, the eye whole). A continue keeps the
   boss as it was (BossSnapL / BossKeepL; a fallen boss stays fallen). boss.s BossHeal.
 - Stage 2's bandstand: its dome one green, its inside one dark (the dome's bulbs and the lattice's dither made a
   mosaic of BG3's palettes; こあ「モザイクになるようであれば一色の方がまだいい」); the helter-skelter's glow dots off.
+
+## 25. Frames running late (こあ 2026-12-17「連続お化けで主に遅延する」)
+
+- The SNES's CPU runs at 3.58 MHz at most (the ROM is FastROM from the start), and RAM at 2.68 MHz, so the busiest
+  scenes (stage 11's popcorn with the firework shells, ghosts caught one after another) overran the frame.
+- Sparks (things.s, the burst when a ghost is caught or a shell bursts): speed × 1.3 from a table (pack.js TAB_S13,
+  as MulS16 by 333 gave), the angle by a running sum (one divide a burst), the life by a counter, the free slots
+  searched on from the last: about a quarter of the time.
+- The hazards' 8×8 pieces (enemy.s GxGo): tools/gx.js writes dx, dy + 128 and a set's tile already as its place in the
+  set's VRAM (no SETT table), the OAM offset stays in X, oam_n once at the end.
+- Shedding (flow.s): when an NMI went by while the frame ran (it is late), ld_shed ($7FDE82) is set for 90 frames;
+  meanwhile the wheels' sparks rest, the burst sparks (things.s FxDraw) and a shell's burst dots (1 in 4) show by
+  turns, and a shell's warning dashes half a frame each by turns (gx_half, $7FDE84, read by GxGo).
+- Measured (NODIE, light by turns, 2400 frames): all stages 258 → 194 late frames; stage 11 66 → 42, stage 8 48 → 25
+  (the rest of it the boss's load). The runs of late frames in stages 8 and 17 are loads, not play.

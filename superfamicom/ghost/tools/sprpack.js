@@ -49,7 +49,13 @@ function packGroup(frames, opts) {
         if (!s.size) continue;
         const pi = idxs.findIndex(ix => [...s].every(k => ix[k]));
         if (pi >= 0) pcs.push([x, y, pi, null]);
-        else { const inA = k => !!idxs[0][k]; pcs.push([x, y, 0, inA], [x, y, 1, k => !inA(k)]); }
+        else if (idxs.length < 3) { const inA = k => !!idxs[0][k]; pcs.push([x, y, 0, inA], [x, y, 1, k => !inA(k)]); }
+        else {   // (3+ palettes) drawn once per palette:
+          const left = new Set(s), own = new Map();   // the palette that holds the most of what is left, again and again
+          while (left.size) { let q = 0, n = -1; idxs.forEach((ix, i) => { const m = [...left].filter(k => ix[k]).length; if (m > n) { n = m; q = i; } });
+            for (const k of [...left]) if (idxs[q][k]) { own.set(k, q); left.delete(k); } }
+          for (const q of [...new Set(own.values())].sort()) pcs.push([x, y, q, k => own.get(k) === q]);
+        }
       }
       if (!best || pcs.length < best.length) best = pcs;
     }
