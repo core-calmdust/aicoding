@@ -9,11 +9,7 @@
                 vowels' formants and the drive, high-passed above the sine sub. Strings, choir and grains in the
                 studio's reverb, a pluck motif and its echo, vocal chops, a breakdown on the keys and a breath lead,
                 the riddim, a double-time switch, the full drop.
-     ABYSSAL    (a stack: PS1 + X68K + C64; 12-17 こあ: "keep Undertow, make the ultimate dubstep with the PS1 on the
-                Multi", "the recent songs are alike, built the same: make it different") F minor, 150 BPM, its own form:
-                a cold open on the bass alone, a sung verse over a two-step, a halt, a drop that hands each bar from
-                machine to machine, a chorale in threes, a rise of the kick alone, a drop led by the chips, the drop
-                of all three between F minor and E major, stop-time to the end (see below).
+     ABYSSAL    (a stack: PS1 + X68K + MD; 12-17 こあ) F minor, 150 BPM, its own form, the movement in FM (see below).
    Written with the tools of js/core/demos.js (CS.demoSong) and js/core/demos-fc.js (CS.demoPat, CS.demoTones). */
 (function (G) {
 'use strict';
@@ -126,13 +122,22 @@ function voice(name, vow, root, len, o) {
 function bassSound(name, o) {
   const BO = o.out || OUT, GS = BO * DEC, n = Math.round(GS * o.len), x = new Float32Array(n), f0 = hz(o.p), det = o.det || 0, ph = [0, 0.37, 0.71], R = [-det, 0, det].map(c => Math.pow(2, c / 1200));
   let pq = 0, pc = 0, pm = 0; const L1 = SVF(GS), L2 = SVF(GS), FF = [SVF(GS), SVF(GS), SVF(GS)], H = SVF(GS), H2 = SVF(GS), T = SVF(GS);
-  const CB = o.comb ? new Float32Array(Math.ceil(GS * 0.02) + 4) : null; let cw = 0;
+  const CB = o.comb ? new Float32Array(Math.ceil(GS * 0.02) + 4) : null; let cw = 0, q3 = 0, q2 = 0, qc = 0, qd = 0.25, fb0 = 0, fb1 = 0;
   for (let i = 0; i < n; i++) {
     const t = i / GS, u = Math.max(0, Math.min(1, o.lfo(t))), f = f0 * Math.pow(2, (o.bend ? o.bend(t) : 0) / 12);
     let s = 0;
     if (o.saw) { let a = 0; for (let k = 0; k < 3; k++) { const dt = f * R[k] / GS; a += sawAt(ph[k], dt); ph[k] += dt; if (ph[k] >= 1) ph[k] -= 1; } s += o.saw * a / 3; }
     if (o.sq) { const dt = f * (o.sqR || 1) / GS; s += o.sq * sqAt(pq, dt) * 0.5; pq += dt; if (pq >= 1) pq -= 1; }
     if (o.fm) { const idx = o.idx[0] + (o.idx[1] - o.idx[0]) * (o.fmU ? o.fmU(t) : u); pm += f * (o.fmR || 1) / GS; pc += f / GS; if (pm >= 1) pm -= 1; if (pc >= 1) pc -= 1; s += o.fm * Math.sin(2 * Math.PI * pc + idx * Math.sin(2 * Math.PI * pm)); }
+    if (o.op3) {   // three operators in a stack (feedback on the top one), as an FM chip's growl: m2 → m1 → the carrier(s)
+      const Q = o.op3, i1 = Q.i[0] + (Q.i[1] - Q.i[0]) * (o.idxU ? o.idxU(t) : u);
+      q3 += f * Q.r[1] / GS; q2 += f * Q.r[0] / GS; qc += f / GS; qd += f * Math.pow(2, (Q.det || 0) / 1200) / GS;
+      if (q3 >= 1) q3 -= 1; if (q2 >= 1) q2 -= 1; if (qc >= 1) qc -= 1; if (qd >= 1) qd -= 1;
+      const m2 = Math.sin(2 * Math.PI * q3 + Q.fb * (fb0 + fb1) / 2); fb1 = fb0; fb0 = m2;
+      const m1 = Math.sin(2 * Math.PI * q2 + Q.i2 * m2);
+      let c = Math.sin(2 * Math.PI * qc + i1 * m1); if (Q.det) c = 0.6 * (c + Math.sin(2 * Math.PI * qd + i1 * m1));
+      s += (Q.g || 1) * c;
+    }
     if (CB) {   // the comb: the sound and itself a few ms later, the delay swept by the movement (a flanger's metal kept low)
       const d = (o.comb[0] + (o.comb[1] - o.comb[0]) * (o.combU ? o.combU(t) : u)) * GS / 1000, r = cw - d, j = Math.floor(r), fr = r - j, L = CB.length;
       const a = CB[((j % L) + L) % L], b = CB[(((j + 1) % L) + L) % L], dl = a + (b - a) * fr, y = s + o.cfb * dl; CB[cw % L] = y; cw++; s = 0.6 * (s + dl);
@@ -164,6 +169,13 @@ const BASS = {
   H: { name: 'Horn', saw: 1, fm: 0.5, fmR: 2, idx: [0.5, 2.5], det: 11, cut: [400, 3400], q: 1.3, fmix: 0.6, vow: ['o', 'a'], drive: 3, lfo: null },
   V: { name: 'Yah', saw: 1, sq: 0.6, det: 12, cut: [500, 4200], q: 1.1, fmix: 0.82, vow: ['i', 'a'], drive: 3, lfo: null },
   K: { name: 'Chainsaw', sq: 1, saw: 0.6, det: 22, comb: [0.8, 3.2], cfb: 0.8, combU: cosU(16), cut: [900, 5200], cutU: cosU(16), q: 1.6, fmix: 0.3, vow: ['e', 'a'], vowU: cosU(8), drive: 5, lfo: () => 0 },
+  // (Abyssal's: the movement in an FM index, not a filter on a plain wave — 12-17 こあ: "no simple waves wobbling, FM hard")
+  M8: { name: 'FM wobble 1/8', op3: { r: [1, 2], i: [0.3, 6.5], i2: 1.6, fb: 1.3 }, saw: 0.2, det: 8, cut: [900, 9000], q: 0.9, fmix: 0.35, vow: ['u', 'a'], drive: 3.2, rate: 5 },
+  M16: { name: 'FM wobble 1/16', op3: { r: [1, 2], i: [0.4, 6], i2: 1.6, fb: 1.3 }, saw: 0.2, det: 8, cut: [900, 9000], q: 0.9, fmix: 0.35, vow: ['u', 'a'], drive: 3.2, rate: 10 },
+  MT: { name: 'FM wobble 1/8T', op3: { r: [1, 1], i: [0.4, 6], i2: 2.2, fb: 1.6 }, saw: 0.2, det: 7, cut: [900, 9000], q: 0.9, fmix: 0.3, vow: ['o', 'a'], drive: 3.4, rate: 7.5 },
+  O: { name: 'FM neuro', op3: { r: [1, 1], i: [1, 5], i2: 2.5, fb: 1.6, det: 9 }, comb: [1.2, 6], cfb: 0.7, combU: cosU(2.5), cut: [900, 7000], cutU: cosU(5), q: 1, fmix: 0.3, vow: ['o', 'e'], vowU: cosU(2.5), drive: 3.4, lfo: () => 0, idxU: cosU(5) },
+  X: { name: 'FM riddim', op3: { r: [1, 1], i: [2, 6.5], i2: 3, fb: 2.2 }, cut: [400, 4200], q: 2.2, fmix: 0.3, vow: ['e', 'a'], drive: 4.5, rate: 7.5 },
+  Q: { name: 'FM chainsaw', op3: { r: [1, 3], i: [1, 6], i2: 2, fb: 2 }, comb: [0.8, 3], cfb: 0.75, combU: cosU(16), cut: [1200, 8000], cutU: cosU(16), q: 1.4, fmix: 0.25, vow: ['e', 'a'], vowU: cosU(8), drive: 5, lfo: () => 0, idxU: cosU(16) },
   S: { name: 'Screech', saw: 1, fm: 0.6, fmR: 2, idx: [1, 3.5], det: 18, cut: [1400, 5600], q: 3.5, fmix: 0.5, vow: ['e', 'i'], drive: 4, rate: 12, hp: 400, up: 24, bend: t => 0.6 * Math.min(1, t / 0.05) },
 };
 const bassOpts = (k, p, len) => {
@@ -365,66 +377,70 @@ function undertow() {
 }
 
 /* =====================================================================================================================
-   2. ABYSSAL — a stack: PS1 + X68K (the OPM) + C64 (8580). Dubstep, F minor, 150 BPM (6 frames a 16th). Shaped unlike
-   the other dubstep demos (12-17 こあ: "the recent songs sound alike, every one built the same — make it different"):
-   no pad intro, no snare-roll build, no piano breakdown. It opens on the bass alone; a sung verse over a two-step; a
-   halt (the voice stutters, the bass dives, silence); a drop where the machines hand the bar on (the PS1's resampled
-   growls → the OPM alone → the SID's filter alone → all three in unison on a chromatic E major); a chorale in threes
-   (3 + 3 + 3 + 3 + 4) on the choir, the OPM's lead and toms; a rise that is only the kick speeding up; a drop led by
-   the chips (the OPM's growl and the SID's wobble, the PS1 cutting in with riddim and chainsaw); the drop of all of
-   it between F minor and E major; it ends on stop-time hits and the reverb's tail.
+   2. ABYSSAL — a stack: PS1 + X68K (the OPM) + MD (the YM2612): fourteen FM voices beside the SPU. Dubstep, F minor,
+   150 BPM (6 frames a 16th). Shaped unlike the other dubstep demos (12-17 こあ: "the recent songs sound alike, every
+   one built the same — make it different"), and then (12-17 こあ: "the gap between the cool parts and the rest is too
+   wide; no simple waves wobbling; use the FM hard") with every section at full weight and the movement made in FM:
+   the PS1's resampled bass drawn from three-operator FM stacks with feedback (the index moves, not a filter on a saw),
+   the OPM's growls and its brass, the YM2612's wobbles, reese and lead.
+   The form: the bass alone; a sung verse over a two-step, the MD's reese and the OPM's brass stabs; a halt (the voice
+   stutters, the bass dives, silence); a drop that hands the bar on (the PS1's resampled bass → the OPM alone → the
+   MD alone → all of them in unison on a chromatic E major); a chorale in threes (3 + 3 + 3 + 3 + 4) of FM brass, the
+   choir and the MD's lead over the half-time; a rise that is only the kick speeding up; a drop led by the FM chips
+   (the PS1 cutting in with the FM riddim and chainsaw); the drop of all of it with the MD's lead between F minor and
+   E major; stop-time hits of everything and the reverb's tail.
    PS1: R1 / R2 the resampled bass by turns · R3 kick · R4 snare · R5 hats · R6 snaps, shaker · R7 crash · R8 the sub
    drop · R9 risers, sweeps · R10 toms · R11 / R12 strings · R13 / R14 choir · R15 vocal chops · R16 their echo · R17
    the sung lead · R18 its echo · R19 the keys in threes · R20 the high pluck of the last drop · R21 its echo on the
    mallet · R22 grains · R23 the chops' fifth · R24 the sine sub (verse, chorale). In the studio's large reverb.
-   X68K: X1 the FM sub · X2 / X3 the FM growl and yoi hard left / right · X4 the screech · X5 stabs, the rise's
-   tremolo · X6 the chorale's lead · X7 the FM riser, lasers · X8 the verse's pluck.  C64: C1 the filter wobbles, the
-   verse's arpeggio · C2 lasers, zaps · C3 the riser, the siren.
+   X68K: X1 the FM sub · X2 / X3 the FM growl and yoi hard left / right · X4 the screech · X5-X8 the FM brass (chords).
+   MD: Y1 / Y2 its wobbles and reese (Y2 an octave up, detuned) · Y3 / Y4 the FM lead and its octave · Y5 / Y6 hits,
+   risers.
    ===================================================================================================================== */
 const Ab2 = 44, C3b = 48, Db2 = 37, C2b = 36, G2b = 43, E2 = 40;   // (F2 Bb2 Eb2 above)
 const Y_BARS = 64;
-// the sections: 0 cold open · 1 verse · 2 halt · 3 drop (relay) · 4 chorale · 5 rise · 6 drop (chips) · 7 drop (all) · 8 stop-time
+// the sections: 0 cold open · 1 verse · 2 halt · 3 drop (relay) · 4 chorale · 5 rise · 6 drop (FM) · 7 drop (all) · 8 stop-time
 const ySec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 16 ? 2 : b < 28 ? 3 : b < 36 ? 4 : b < 40 ? 5 : b < 52 ? 6 : b < 60 ? 7 : 8);
-/* the bass, a bar a row: [16th, length, note, sound]. Sounds: the PS1's (W8 W16 WT G Y Z N P H V T S R K), the OPM's
-   (fg its growl, fy its yoi), the SID's (s8 s16 sT its wobbles) */
+/* the bass, a bar a row: [16th, length, note, sound]. Sounds: the PS1's resampled FM (M8 M16 MT G Y Z O P H V T S X Q),
+   the OPM's (fg its growl, fy its yoi), the MD's (m8 m16 mT its wobbles, mr its reese) */
 const ROWS = {
   open: [
-    [[0, 6, F2, 'W8'], [6, 2, Ab2, 'Y'], [8, 4, F2, 'N'], [12, 4, F2, 'P']],
+    [[0, 6, F2, 'M8'], [6, 2, Ab2, 'Y'], [8, 4, F2, 'O'], [12, 4, F2, 'P']],
     [[0, 3, F2, 'G'], [3, 1, F2, 'G'], [4, 4, F2, 'H'], [8, 2, C3b, 'Y'], [10, 2, F2, 'Z'], [12, 4, F2, 'V']],
-    [[0, 4, F2, 'WT'], [4, 4, F2, 'T'], [8, 2, F2, 'G'], [10, 2, Ab2, 'Y'], [12, 4, E2, 'H']],
-    [[0, 8, E2, 'W8']],
+    [[0, 4, F2, 'MT'], [4, 4, F2, 'T'], [8, 2, F2, 'G'], [10, 2, Ab2, 'Y'], [12, 4, E2, 'H']],
+    [[0, 8, E2, 'M8']],
   ],
-  relay: {   // A the PS1 alone, B the OPM alone, C the SID alone, D all three in unison
-    A: [[[0, 3, F2, 'W8'], [3, 1, F2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, F2, 'G'], [8, 2, F2, 'V'], [10, 2, F2, 'G'], [12, 4, C2b, 'WT']],
-      [[0, 2, F2, 'Z'], [2, 2, F2, 'G'], [4, 4, F2, 'N'], [8, 3, F2, 'W16'], [11, 1, Ab2, 'G'], [12, 2, C3b, 'Y'], [14, 2, F2, 'P']],
-      [[0, 4, F2, 'H'], [4, 2, F2, 'Z'], [6, 2, Ab2, 'Y'], [8, 6, F2, 'W8'], [14, 2, F2, 'G']]],
+  relay: {   // A the PS1 alone, B the OPM alone, C the MD alone, D all of them in unison
+    A: [[[0, 3, F2, 'M8'], [3, 1, F2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, F2, 'G'], [8, 2, F2, 'V'], [10, 2, F2, 'G'], [12, 4, C2b, 'MT']],
+      [[0, 2, F2, 'Z'], [2, 2, F2, 'G'], [4, 4, F2, 'O'], [8, 3, F2, 'M16'], [11, 1, Ab2, 'G'], [12, 2, C3b, 'Y'], [14, 2, F2, 'P']],
+      [[0, 4, F2, 'H'], [4, 2, F2, 'Z'], [6, 2, Ab2, 'Y'], [8, 6, F2, 'M8'], [14, 2, F2, 'G']]],
     B: [[[0, 2, F2, 'fg'], [2, 1, F2, 'fg'], [3, 1, Ab2, 'fg'], [4, 4, F2, 'fy'], [8, 2, F2, 'fg'], [10, 2, Eb2, 'fg'], [12, 4, F2, 'fy']],
       [[0, 4, F2, 'fy'], [4, 2, F2, 'fg'], [6, 2, Ab2, 'fg'], [8, 1, F2, 'fg'], [9, 1, F2, 'fg'], [10, 2, C3b, 'fy'], [12, 2, F2, 'fg'], [14, 2, Eb2, 'fg']],
       [[0, 2, F2, 'fg'], [2, 2, F2, 'fg'], [4, 2, Ab2, 'fy'], [6, 2, F2, 'fg'], [8, 4, F2, 'fy'], [12, 1, F2, 'fg'], [13, 1, Ab2, 'fg'], [14, 1, Bb2, 'fg'], [15, 1, C3b, 'fg']]],
-    C: [[[0, 4, Db2, 's8'], [4, 4, Db2, 'sT'], [8, 4, Db2, 's16'], [12, 4, Db2, 's8']],
-      [[0, 6, Db2, 'sT'], [6, 2, F2, 's16'], [8, 8, Db2, 's8']],
-      [[0, 4, Db2, 's16'], [4, 4, Db2, 's8'], [8, 4, Db2, 'sT'], [12, 4, Ab2 - 12, 's16']]],
+    C: [[[0, 4, Db2, 'm8'], [4, 2, Db2, 'mr'], [6, 2, F2, 'mr'], [8, 4, Db2, 'm16'], [12, 4, Db2, 'mT']],
+      [[0, 6, Db2, 'mT'], [6, 2, F2, 'mr'], [8, 4, Db2, 'm8'], [12, 2, Db2, 'mr'], [14, 2, Eb2, 'mr']],
+      [[0, 4, Db2, 'm16'], [4, 4, Db2, 'm8'], [8, 2, Db2, 'mr'], [10, 2, F2, 'mr'], [12, 4, Ab2 - 12, 'm16']]],
     D: [[[0, 3, E2, 'G'], [3, 3, Ab2, 'Y'], [6, 4, E2, 'H'], [10, 3, E2, 'G'], [13, 3, E2, 'V']],
-      [[0, 3, E2, 'Z'], [3, 3, E2, 'G'], [6, 4, E2, 'N'], [10, 3, Ab2, 'Y'], [13, 3, E2, 'G']],
+      [[0, 3, E2, 'Z'], [3, 3, E2, 'G'], [6, 4, E2, 'O'], [10, 3, Ab2, 'Y'], [13, 3, E2, 'G']],
       [[0, 3, E2, 'G'], [3, 3, Ab2, 'Y'], [6, 4, E2, 'H'], [10, 2, E2, 'Z'], [12, 4, E2, 'S']]],
   },
-  chips: [   // the chips lead; the PS1 cuts in with the riddim's square and the chainsaw
-    [[0, 4, F2, 's8'], [4, 2, F2, 'fy'], [6, 2, F2, 'fg'], [8, 2, F2, 'R'], [10, 1, F2, 'R'], [11, 1, F2, 'R'], [12, 2, F2, 'R'], [14, 2, Ab2, 'fy']],
-    [[0, 2, F2, 'fg'], [2, 2, F2, 'fg'], [4, 4, F2, 'sT'], [8, 2, F2, 'R'], [10, 2, F2, 'R'], [12, 4, F2, 'K']],
-    [[0, 4, Db2, 's8'], [4, 2, Db2, 'fy'], [6, 2, F2, 'fg'], [8, 2, Db2, 'R'], [10, 1, Db2, 'R'], [11, 1, Db2, 'R'], [12, 4, Db2, 'K']],
-    [[0, 2, Eb2, 'fg'], [2, 2, Eb2, 'fg'], [4, 4, Eb2, 's16'], [8, 2, Eb2, 'R'], [10, 2, G2b, 'fy'], [12, 1, Eb2, 'fg'], [13, 1, F2, 'fg'], [14, 1, G2b, 'fg'], [15, 1, Ab2, 'fg']],
+  chips: [   // the FM chips lead; the PS1 cuts in with the FM riddim and chainsaw
+    [[0, 4, F2, 'm8'], [4, 2, F2, 'fy'], [6, 2, F2, 'fg'], [8, 2, F2, 'X'], [10, 1, F2, 'X'], [11, 1, F2, 'X'], [12, 2, F2, 'X'], [14, 2, Ab2, 'fy']],
+    [[0, 2, F2, 'fg'], [2, 2, F2, 'fg'], [4, 4, F2, 'mT'], [8, 2, F2, 'X'], [10, 2, F2, 'X'], [12, 4, F2, 'Q']],
+    [[0, 4, Db2, 'm8'], [4, 2, Db2, 'fy'], [6, 2, F2, 'fg'], [8, 2, Db2, 'X'], [10, 1, Db2, 'X'], [11, 1, Db2, 'X'], [12, 4, Db2, 'Q']],
+    [[0, 2, Eb2, 'fg'], [2, 2, Eb2, 'fg'], [4, 4, Eb2, 'm16'], [8, 2, Eb2, 'X'], [10, 2, G2b, 'fy'], [12, 1, Eb2, 'fg'], [13, 1, F2, 'fg'], [14, 1, G2b, 'fg'], [15, 1, Ab2, 'fg']],
   ],
   all: [   // F minor and E major by turns (the chords of 52-60: Fm E Fm E Db E Fm Fm)
-    [[0, 3, F2, 'W8'], [3, 1, F2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, F2, 'G'], [8, 4, F2, 'N'], [12, 2, C3b, 'Y'], [14, 2, F2, 'P']],
-    [[0, 3, E2, 'W8'], [3, 1, E2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, E2, 'G'], [8, 4, E2, 'N'], [12, 4, E2, 'S']],
-    [[0, 2, F2, 'Z'], [2, 2, F2, 'G'], [4, 4, F2, 'H'], [8, 3, F2, 'W16'], [11, 1, Ab2, 'G'], [12, 2, C3b, 'Y'], [14, 2, F2, 'V']],
-    [[0, 4, E2, 'WT'], [4, 2, Ab2, 'Y'], [6, 2, E2, 'Z'], [8, 4, E2, 'H'], [12, 4, E2, 'T']],
-    [[0, 6, Db2, 'W8'], [6, 2, F2, 'Y'], [8, 4, Db2, 'H'], [12, 4, Db2, 'P']],
+    [[0, 3, F2, 'M8'], [3, 1, F2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, F2, 'G'], [8, 4, F2, 'O'], [12, 2, C3b, 'Y'], [14, 2, F2, 'P']],
+    [[0, 3, E2, 'M8'], [3, 1, E2, 'G'], [4, 2, Ab2, 'Y'], [6, 2, E2, 'G'], [8, 4, E2, 'O'], [12, 4, E2, 'S']],
+    [[0, 2, F2, 'Z'], [2, 2, F2, 'G'], [4, 4, F2, 'H'], [8, 3, F2, 'M16'], [11, 1, Ab2, 'G'], [12, 2, C3b, 'Y'], [14, 2, F2, 'V']],
+    [[0, 4, E2, 'MT'], [4, 2, Ab2, 'Y'], [6, 2, E2, 'Z'], [8, 4, E2, 'H'], [12, 4, E2, 'T']],
+    [[0, 6, Db2, 'M8'], [6, 2, F2, 'Y'], [8, 4, Db2, 'H'], [12, 4, Db2, 'P']],
     [[0, 3, E2, 'G'], [3, 3, Ab2, 'Y'], [6, 4, E2, 'H'], [10, 3, E2, 'G'], [13, 3, E2, 'V']],
-    [[0, 4, F2, 'WT'], [4, 2, F2, 'Y'], [6, 2, Ab2, 'G'], [8, 2, C3b, 'Y'], [10, 2, F2, 'Z'], [12, 4, F2, 'S']],
-    [[0, 2, F2, 'K'], [2, 2, F2, 'K'], [4, 4, F2, 'N'], [8, 2, F2, 'Z'], [10, 2, Ab2, 'Y'], [12, 1, F2, 'G'], [13, 1, Ab2, 'G'], [14, 1, Bb2, 'G'], [15, 1, C3b, 'G']],
+    [[0, 4, F2, 'MT'], [4, 2, F2, 'Y'], [6, 2, Ab2, 'G'], [8, 2, C3b, 'Y'], [10, 2, F2, 'Z'], [12, 4, F2, 'S']],
+    [[0, 2, F2, 'Q'], [2, 2, F2, 'Q'], [4, 4, F2, 'O'], [8, 2, F2, 'Z'], [10, 2, Ab2, 'Y'], [12, 1, F2, 'G'], [13, 1, Ab2, 'G'], [14, 1, Bb2, 'G'], [15, 1, C3b, 'G']],
   ],
-  stop: [[[0, 3, F2, 'H']], [[0, 2, E2, 'G'], [6, 2, Ab2, 'Y']], [[0, 2, F2, 'Z'], [3, 2, F2, 'Z'], [6, 2, F2, 'Z']], [[0, 8, F2, 'W8']]],
+  stop: [[[0, 3, F2, 'H']], [[0, 2, E2, 'G'], [6, 2, Ab2, 'Y']], [[0, 2, F2, 'Z'], [3, 2, F2, 'Z'], [6, 2, F2, 'Z']], [[0, 8, F2, 'M8']]],
 };
 const yRow = b => {
   const s = ySec(b);
@@ -437,6 +453,13 @@ const yRow = b => {
 };
 const Y_PICK = { [15 * 16 + 12]: [F2, 'Y', 4], [39 * 16 + 12]: [F2, 'V', 4] };
 const Y_DIVE = [14 * 16 + 10, F2, 'P', 6];   // the halt's dive
+// the FM patches of this song (an operator: attack, decay, sustain rate, release, sustain level, total level, multiple, detune)
+const OP = (ar, dr, sr, rr, sl, tl, ml, dt) => ({ ar, dr, sr, rr, sl, tl, ml, dt: dt || 0, ks: 1, dt2: 0, am: 0, ssg: 0 });
+const FMP = (alg, fb, ops, x) => Object.assign({ alg, fb, ams: 0, pms: 0, lfo: 0, ops }, x || {});
+// the brass: two detuned saw-like pairs (feedback on the first), bright at the attack, closing (the duty macro: brightness)
+const BRASS = FMP(4, 6, [OP(31, 5, 2, 7, 3, 19, 1, 1), OP(30, 2, 0, 7, 1, 4, 1, 0), OP(31, 7, 2, 7, 4, 25, 2, -1), OP(30, 2, 0, 7, 1, 7, 1, 2)]);
+// the lead: a saw pair and a square-ish pair (the second modulator at 2), vibrato from the chip's LFO
+const LEAD = FMP(4, 7, [OP(31, 3, 0, 7, 1, 17, 1, 1), OP(31, 1, 0, 7, 1, 5, 1, 0), OP(31, 4, 0, 7, 2, 27, 2, -1), OP(31, 1, 0, 7, 1, 8, 1, 2)], { pms: 3, lfo: 5 });
 function abyssalSamples() {
   if (KEEP.abyssal) return KEEP.abyssal;
   const pcm = [], at = {}, put = (key, e) => { at[key] = pcm.length; pcm.push(e); };
@@ -461,7 +484,7 @@ function abyssal() {
   const X = abyssalSamples(), base = CS.psxKit(), B0 = base.length, pcm = base.concat(X.pcm.map(e => Object.assign({}, e))), at = k => B0 + X.at[k];
   const D = at('KICK'), dn = k => KB + at(k) - D, bn = (w, p) => KB + at('B:' + w + ':' + p) - at('BASS0'), ln = k => KB + base.findIndex(e => e.kit === k);
   const fm = (name, as, tweak) => { const p = CS.PRESETS.find(x => x.fam === 'fm4' && x.name === name); if (!p) throw new Error('demos-psx: no preset ' + name); const I = { kind: 'fm4', name: as, layers: CS.clone(p.layers) }; if (tweak) tweak(I.layers); return I; };
-  const sid = (name, as, tweak) => { const p = CS.PRESETS.find(x => x.fam === 'sid' && x.name === name); if (!p) throw new Error('demos-psx: no preset ' + name); const I = { kind: 'sid', name: as, layers: CS.clone(p.layers) }; if (tweak) tweak(I.layers); return I; };
+  const own4 = (name, F, o) => ({ kind: 'fm4', name, layers: [Ly(Object.assign({ fm: CS.clone(F), vol: M([15]) }, o || {}))] });
   const { I, K } = eset([
     ['KIT', own('Drum kit', D, true, { rr: 10 }, { echo: 0 })], ['KITR', own('Drum kit (room)', D, true, { rr: 12 }, { echo: 1 })], ['LIB', own('Toms, shaker', 0, true, { rr: 11 }, { echo: 1 })],
     ['BASS', own('Bass (resampled)', at('BASS0'), true, { rr: 5 }, { echo: 0 })], ['BASSR', own('Bass (in the room)', at('BASS0'), true, { rr: 9 }, { echo: 1 })],
@@ -471,12 +494,12 @@ function abyssal() {
     ['VOX', own('Vox ah', at('VOXA'), false, { ar: 0, dr: 12, sl: 9, sr: 60, rr: 10 })], ['VOX2', own('Vox oh-ee', at('VOXO'), false, { ar: 0, dr: 12, sl: 9, sr: 60, rr: 10 })],
     ['SING', own('Sung lead', at('VOXL'), false, { ar: 12, dr: 13, sl: 11, sr: 66, rr: 11 })],
     ['SWEEP', pre('Noise sweep', 'Sweep')], ['CRASH', pre('Crash')],
-    ['FSUB', fm('FM Sub', 'FM sub')], ['FGROWL', fm('FM Growl', 'FM growl')], ['FYOI', fm('FM Yoi Bass', 'FM yoi')], ['FSCREECH', fm('FM Screech Lead', 'FM screech')],
-    ['FSTAB', fm('FM Supersaw Stab', 'FM stab')], ['FLEAD', fm('FM Big Room Lead', 'FM lead')], ['FRISER', fm('FM Riser', 'FM riser')], ['FLASER', fm('FM Laser', 'FM laser')], ['FPLUCK', fm('FM EDM Pluck', 'FM pluck')],
-    ['SW8', sid('SID Wobble 1/8', 'SID wobble 1/8')], ['SW16', sid('SID Wobble 1/16', 'SID wobble 1/16')], ['SWT', sid('SID Wobble 1/8T', 'SID wobble 1/8T')],
-    ['SARP', sid('SID EDM Pluck', 'SID arp', L => { L[0].sid.flt = 0; L[0].sid.w = 4; L[0].sid.pw = 900; L[0].sid.pwd = 600; L[0].sid.pws = 36; })],
-    ['LASER', sid('Laser', 'Laser')], ['ZAP', sid('Zap', 'Zap')], ['SRISE', sid('SID Riser', 'SID riser', L => { L[0].sid.flt = 0; })],
-    ['SIREN', { kind: 'sid', name: 'Siren', layers: [Ly({ sid: Object.assign({}, CS.SID_DEF, { w: 2, a: 2, d: 9, s: 12, r: 5 }), vol: M([15]), pit: M([...Array(12).fill(5), ...Array(12).fill(-5)], 0) })] }],
+    ['FSUB', fm('FM Sub', 'FM sub')], ['FGROWL', fm('FM Growl', 'FM growl')], ['FYOI', fm('FM Yoi Bass', 'FM yoi')], ['FSCREECH', fm('FM Screech Lead', 'FM screech')], ['FRISER', fm('FM Riser', 'FM riser')],
+    ['MW8', fm('FM Wobble 1/8', 'MD wobble 1/8')], ['MW16', fm('FM Wobble 1/16', 'MD wobble 1/16')], ['MWT', fm('FM Wobble 1/8T', 'MD wobble 1/8T')], ['MREESE', fm('FM Reese', 'MD reese')],
+    // the brass: a hit (bright, closing over a quarter) and held (opening at the attack, held bright); the lead
+    ['BRASS', own4('FM brass', BRASS, { duty: M([0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10, 10, 11]) })],
+    ['BRASSH', own4('FM brass held', BRASS, { duty: M([6, 4, 3, 2, 1, 1, 0]) })],
+    ['FLEAD', own4('FM lead', LEAD, { duty: M([3, 1, 0]), pit: M([-24, 6, 6, 6, 6, ...Array(14).fill(0), 2, 2, -2, -2, -2, -2, 2, 2], 19) })],
   ]);
   const S = Song({ name: 'abyssal', title: 'Abyssal', t16: 6 });
   S.chords(['Fm | Fm | Fm | E', 'Fm9 | Dbmaj7 | Ab | E | Fm9 | Dbmaj7 | Ab | E', 'Fm | Fm | E | E',
@@ -487,19 +510,19 @@ function abyssal() {
   const ps1 = (t0, l, p, w, v, room) => { note(S, turn ? 'R2' : 'R1', t0, bn(w, p), v || (w === 'S' ? 112 : 124), room ? K.BASSR : K.BASS, l); turn ^= 1; };
   const hit = (b, k, l, p, w) => {
     const t0 = b * 16 + k, s = ySec(b);
-    if (/^s/.test(w)) { note(S, 'C1', t0, p + 12, 120, { s8: K.SW8, s16: K.SW16, sT: K.SWT }[w], l); return; }
-    if (w === 'fg' || w === 'fy') { const i = w === 'fg' ? K.FGROWL : K.FYOI; if (w === 'fy') { note(S, 'X2', t0, p + 12, 112, i, l); note(S, 'X3', t0, p + 12, 112, i, l); } else { note(S, side ? 'X3' : 'X2', t0, p + 12, 116, i, l); side ^= 1; } return; }
+    if (/^m/.test(w)) { const i = { m8: K.MW8, m16: K.MW16, mT: K.MWT, mr: K.MREESE }[w]; note(S, 'Y1', t0, p + 12, 124, i, l); note(S, 'Y2', t0, p + 24, 112, i, l); return; }
+    if (w === 'fg' || w === 'fy') { const i = w === 'fg' ? K.FGROWL : K.FYOI; if (w === 'fy') { note(S, 'X2', t0, p + 12, 116, i, l); note(S, 'X3', t0, p + 12, 116, i, l); } else { note(S, side ? 'X3' : 'X2', t0, p + 12, 120, i, l); side ^= 1; } return; }
     ps1(t0, l, p, w, null, s === 0 && k + l === 16 || s === 8);   // (the cold open's and the stop-time's last hits ring in the room)
     if (s === 0) return;   // (the cold open: the PS1 alone)
-    // the OPM's edges beside the PS1's bass, hard left and right
-    if ((w === 'G' || w === 'P' || w === 'Z') && l <= 2) { note(S, side ? 'X3' : 'X2', t0, p + 12, 70, K.FGROWL, l); side ^= 1; }
-    if (w === 'Y' || w === 'V') { note(S, 'X2', t0, p + 12, 66, K.FYOI, l); note(S, 'X3', t0, p + 12, 66, K.FYOI, l); }
+    // the OPM's edges beside the PS1's bass, hard left and right; the MD's reese an octave up under the long ones
+    if ((w === 'G' || w === 'P' || w === 'Z') && l <= 2) { note(S, side ? 'X3' : 'X2', t0, p + 12, 76, K.FGROWL, l); side ^= 1; }
+    if (w === 'Y' || w === 'V') { note(S, 'X2', t0, p + 12, 70, K.FYOI, l); note(S, 'X3', t0, p + 12, 70, K.FYOI, l); }
     if (w === 'S') note(S, 'X4', t0, p + 24, 100, K.FSCREECH, l, (b % 2) ? -60 : 60);
-    // the relay's unison bar: the SID on the same rhythm
-    if (s === 3 && (b - 16) % 4 === 3) note(S, 'C1', t0, p + 12, 112, K.SW16, l);
+    if (l >= 4 && s === 7) note(S, 'Y2', t0, p + 24, 70, K.MREESE, l);
+    if (s === 3 && (b - 16) % 4 === 3) note(S, 'Y1', t0, p + 12, 110, K.MW16, l);   // (the unison bar: the MD on the same rhythm)
   };
   for (let b = 0; b < Y_BARS; b++) for (const [k, l, p, w] of yRow(b) || []) hit(b, k, l, p, w);
-  for (const t in Y_PICK) { const [p, w, l] = Y_PICK[t]; ps1(+t, l, p, w, 124); note(S, 'X2', +t, p + 12, 76, K.FYOI, l); note(S, 'X3', +t, p + 12, 76, K.FYOI, l); }
+  for (const t in Y_PICK) { const [p, w, l] = Y_PICK[t]; ps1(+t, l, p, w, 124); note(S, 'X2', +t, p + 12, 80, K.FYOI, l); note(S, 'X3', +t, p + 12, 80, K.FYOI, l); }
   ps1(Y_DIVE[0], Y_DIVE[3], Y_DIVE[1], Y_DIVE[2], 120, true);
   // the sub (X1, the OPM's sine) under the drops and the cold open: the root, again after the snare; the stop-time on its hits
   for (let b = 0; b < Y_BARS; b++) {
@@ -508,101 +531,114 @@ function abyssal() {
     if (s === 3 || s === 6 || s === 7) { note(S, 'X1', b * 16, r, 122, K.FSUB, 8); note(S, 'X1', b * 16 + 10, r, 112, K.FSUB, 6); }
     if (s === 8) for (const [k, l] of yRow(b)) note(S, 'X1', b * 16 + k, r, 120, K.FSUB, l);
   }
-  // ================= the verse (4-12): the sung lead and its echo, the OPM's offbeat pluck, the SID's arpeggio, the sine sub, a two-step =================
+  // the FM brass (X5-X8): a chord of four, hard and closing; held swells
+  const brass = (t0, b, h, l, v, held, lo) => { const vc = voicing(S, b, h, lo || 60); ['X5', 'X6', 'X7', 'X8'].forEach((id, j) => note(S, id, t0, vc[j] + (j === 3 && vc[3] === vc[0] + 12 ? 0 : 0), v - j * 3, held ? K.BRASSH : K.BRASS, l, [-70, -25, 25, 70][j])); };
+  // ================= the verse (4-12): the sung lead and its echo, the MD's reese in 8ths, the OPM's brass stabs, the sine sub, a two-step =================
   const SUNG = ['c6/3 ab5/3 f5/2 g5/3 ab5/3 c6/2', 'db6/3 c6/3 ab5/2 f5/6 . /2', 'eb5/3 f5/3 ab5/2 c6/4 eb6/4', 'e5/3 g#5/3 b5/2 g#5/8',
     'c6/3 ab5/3 f5/2 g5/3 ab5/3 eb6/2', 'f6/3 eb6/3 c6/2 ab5/6 . /2', 'eb6/3 c6/3 ab5/2 eb5/4 f5/4', 'b5/3 g#5/3 e5/2 g#5/4 b5/4'];
-  S.bars('R17', 4, SUNG, { i: K.SING, v: 112, tr: -12, pan: -10 });
+  S.bars('R17', 4, SUNG, { i: K.SING, v: 116, tr: -12, pan: -10 });
   S.echo('R17', 'R18', 4, 12, 4, { vs: 0.5, pan: 65, spill: 4 });
   for (let b = 4; b < 12; b++) {
-    const vc = voicing(S, b, false, 60);
-    for (const k of [2, 6, 10, 14]) note(S, 'X8', b * 16 + k, vc[(k >> 2) % 3 + 1], k === 2 ? 92 : 80, K.FPLUCK, 2, (k >> 2) % 2 ? 40 : -40);
-    note(S, 'R24', b * 16, rootOf(S, b, false, 29), 104, K.SUBP, 12);
+    const r = rootOf(S, b, false, 29);
+    for (const [k, l, up] of [[0, 3, 12], [3, 3, 12], [6, 2, 24], [8, 2, 12], [10, 2, 12], [12, 2, 24], [14, 2, 12]]) note(S, 'Y1', b * 16 + k, r + up, k ? 90 : 104, K.MREESE, l);
+    for (const k of [3, 6, 11, 14]) brass(b * 16 + k, b, k >= 8, 2, k === 3 || k === 11 ? 108 : 96, false);
+    note(S, 'R24', b * 16, r, 100, K.SUBP, 12);
   }
-  pat(S, 'C1', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 65, 4), ord: [0, 1, 2, 3, 2, 1], mask: 'x.xxx.x.xx.x.xxx', vel: [78, 64, 70], i: K.SARP, l: [1] });
   // ================= the halt (12-16): the chops stutter faster, the drums stop, the bass dives, silence, the pickup =================
   for (let b = 12; b < 15; b++) { const st = b === 12 ? 2 : b === 13 ? 1 : 0.5, end = b === 14 ? 8 : 16; for (let k = 0; k < end; k += st) note(S, 'R15', b * 16 + k, 65 + (b === 14 ? Math.floor(k / 2) : 0), 92 + (b - 12) * 8 + k, K.VOX, st, k % (2 * st) ? 30 : -30); }
-  note(S, 'C3', 12 * 16, 60, 100, K.SRISE, 32); note(S, 'R9', 13 * 16, dn('RISE'), 112, K.KIT, 24);
+  for (let b = 12; b < 14; b++) brass(b * 16, b, false, 16, 92, true);
+  note(S, 'Y5', 12 * 16, 53, 104, K.FRISER, 40); note(S, 'R9', 13 * 16, dn('RISE'), 112, K.KIT, 24);
   note(S, 'R22', 15 * 16, 89, 96, K.GRAIN, 4); note(S, 'R23', 15 * 16 + 4, 84, 90, K.VOX2, 4);
-  // ================= the relay drop (16-28): the tops of each machine's bar =================
+  // ================= the relay drop (16-28): each machine's bar topped =================
   for (let b = 16; b < 28; b++) {
     const r = (b - 16) % 4, vc = voicing(S, b, false, 60);
-    if (r === 0) { note(S, 'R11', b * 16, vc[0], 96, K.STAB, 2, -45); note(S, 'R12', b * 16, vc[1], 92, K.STAB, 2, 45); note(S, 'R13', b * 16, vc[2] + 12, 88, K.CSTAB, 4, 30); }
-    if (r === 1) note(S, 'X7', b * 16 + 12, 84, 104, K.FLASER, 4, -40);
-    if (r === 2) { note(S, 'C2', b * 16 + 6, 91, 104, K.ZAP, 2, 50); note(S, 'C2', b * 16 + 14, 86, 108, K.LASER, 2, -50); }
-    if (r === 3) for (const k of [0, 3, 6, 10, 13]) { note(S, 'X5', b * 16 + k, vc[1] + 12, 104, K.FSTAB, 2, 0); note(S, 'R14', b * 16 + k, vc[0] + 12, 92, K.CSTAB, 3, -30); }
+    if (r === 0) { note(S, 'R11', b * 16, vc[0], 96, K.STAB, 2, -45); note(S, 'R12', b * 16, vc[1], 92, K.STAB, 2, 45); note(S, 'R13', b * 16, vc[2] + 12, 88, K.CSTAB, 4, 30); brass(b * 16, b, false, 3, 112); }
+    if (r === 1) for (const k of [6, 14]) brass(b * 16 + k, b, false, 2, 100);
+    if (r === 2) { note(S, 'Y5', b * 16 + 6, vc[2] + 12, 104, K.BRASS, 2, 50); note(S, 'Y6', b * 16 + 14, vc[0] + 12, 104, K.BRASS, 2, -50); }
+    if (r === 3) for (const k of [0, 3, 6, 10, 13]) { brass(b * 16 + k, b, false, 2, 116); note(S, 'R14', b * 16 + k, vc[0] + 12, 92, K.CSTAB, 3, -30); }
   }
   const chop = (b, grid, i, base, v5) => { const g = grid.replace(/\s+/g, ''); for (let k = 0; k < 16; k++) if ('xhH'.includes(g[k])) { const p = base + (g[k] === 'h' ? 7 : g[k] === 'H' ? 12 : 0), l = g[k + 1] === '-' ? 3 : 1; note(S, 'R15', b * 16 + k, p, g[k] === 'x' ? 100 : 112, i, l, -25); if (v5) note(S, 'R23', b * 16 + k, p + 7, 84, i, l, 35); } };
   for (const b of [17, 21, 25]) chop(b, '............x.hH', K.VOX2, 65, true);
-  // ================= the chorale (28-36): in threes (3 + 3 + 3 + 3 + 4): stabs of strings and choir, the OPM's lead, toms, keys =================
+  // ================= the chorale (28-36): in threes (3 + 3 + 3 + 3 + 4) — FM brass, strings, choir, the MD's lead and its octave, half-time drums =================
   const TRI = [0, 3, 6, 9, 12];
   const CHO = ['f5/3 ab5/3 c6/3 db6/3 c6/4', 'eb6/3 c6/3 ab5/3 eb5/3 f5/4', 'db6/3 f6/3 db6/3 bb5/3 c6/4', 'e6/3 c6/3 g5/3 e5/3 g5/4',
     'f5/3 ab5/3 c6/3 f6/3 eb6/4', 'g#5/3 b5/3 e6/3 g#6/3 e6/4', 'f6/3 eb6/3 c6/3 ab5/3 g5/4', 'e5/3 g5/3 c6/3 e6/3 g6/4'];
-  S.bars('X6', 28, CHO, { i: K.FLEAD, v: 104, acc: 116, tr: -12, pan: -15 });
+  S.bars('Y3', 28, CHO, { i: K.FLEAD, v: 106, acc: 114, tr: -12, pan: -15 });
+  S.bars('Y4', 32, CHO.slice(4), { i: K.FLEAD, v: 92, acc: 100, tr: -24, pan: 25 });
   S.bars('R17', 32, CHO.slice(4), { i: K.SING, v: 96, tr: -12, pan: 20 });
   for (let b = 28; b < 36; b++) {
     const vc = voicing(S, b, false, 58);
     TRI.forEach((k, j) => {
       const l = j === 4 ? 4 : 3, acc = j === 0 || j === 4;
+      brass(b * 16 + k, b, false, l, acc ? 104 : 88, false, 56);
       note(S, 'R11', b * 16 + k, vc[0], acc ? 100 : 84, K.STAB, l, -45); note(S, 'R12', b * 16 + k, vc[1], acc ? 96 : 80, K.STAB, l, 45);
       note(S, 'R13', b * 16 + k, vc[2] + 12, acc ? 92 : 78, K.CSTAB, l, 30); note(S, 'R14', b * 16 + k, vc[1] + 12, acc ? 86 : 72, K.CSTAB, l, -30);
       if (j % 2) note(S, 'R10', b * 16 + k, dn('SNAP'), 84, K.KITR, l, 40); else note(S, 'R10', b * 16 + k, ln('ltom'), acc ? 118 : 100, K.LIB, l, -30);
       note(S, 'R19', b * 16 + k + 1, vc[(j + 1) % 4] + 12, 80, K.EP, 2, 20);
     });
-    note(S, 'R24', b * 16, rootOf(S, b, false, 29), 96, K.SUBP, 16);
-    if (b >= 32) { note(S, 'R3', b * 16, dn('KICK'), 110, K.KIT, 1); note(S, 'R4', b * 16 + 12, dn('SNARE'), 96, K.KITR, 1); }
+    const r = rootOf(S, b, false, 29); note(S, 'R24', b * 16, r, 80, K.SUBP, 16);
+    TRI.forEach((k, j) => note(S, 'Y1', b * 16 + k, r + 12, j ? 86 : 102, K.MREESE, j === 4 ? 4 : 3));
+    note(S, 'R3', b * 16, dn('KICK'), 118, K.KIT, 1); note(S, 'R3', b * 16 + 9, dn('KICK'), 104, K.KIT, 1); note(S, 'R4', b * 16 + 6, dn('SNARE'), 118, K.KITR, 1); if (b % 2) note(S, 'R4', b * 16 + 12, dn('SNARE'), 104, K.KITR, 1);
   }
   pat(S, 'R22', 28, 36, { tones: (bb, h) => tones(S.chordAt(bb, h), 79, 5), ord: [4, 1, 3, 0, 2], mask: 'x.....x...x.....', vel: [88, 74, 80], i: K.GRAIN, l: [3] });
-  // ================= the rise (36-40): the kick speeding up (quarters → 8ths → 16ths → 32nds), the OPM's tremolo, risers =================
+  // ================= the rise (36-40): the kick speeding up, the brass's tremolo opening, the FM risers =================
   for (let b = 36; b < 40; b++) {
     const st = [4, 2, 1, 0.5][b - 36], end = b === 39 ? 12 : 16;
     for (let k = 0; k < end; k += st) note(S, 'R3', b * 16 + k, dn('KICK'), Math.min(124, 92 + (b - 36) * 8 + k), K.KIT, st);
-    const vc = voicing(S, b, false, 60); for (let k = 0; k < 16; k += 1) note(S, 'X5', b * 16 + k, vc[(k >> 2) % 3] + 12, 70 + (b - 36) * 10 + k, K.FSTAB, 1, k % 2 ? 50 : -50);
+    for (let k = 0; k < (b === 39 ? 12 : 16); k++) brass(b * 16 + k, b, false, 1, 72 + (b - 36) * 12 + k, false);
   }
-  note(S, 'X7', 36 * 16, 53, 104, K.FRISER, 64); note(S, 'C3', 38 * 16, 60, 104, K.SRISE, 30); note(S, 'R9', 38 * 16, dn('RISE'), 116, K.KIT, 32);
-  // ================= the chips' drop (40-52) and the drop of all (52-60): tops =================
+  note(S, 'Y5', 36 * 16, 53, 104, K.FRISER, 64); note(S, 'Y6', 38 * 16, 60, 104, K.FRISER, 32); note(S, 'R9', 38 * 16, dn('RISE'), 116, K.KIT, 32);
+  // ================= the FM drop (40-52) and the drop of all (52-60): tops =================
+  const HOOK = ['c6/2 c6/1 ab5/1 c6/2 eb6/2 f6/4 eb6/2 c6/2', 'b5/2 b5/1 g#5/1 b5/2 e6/2 g#6/4 e6/2 b5/2', 'c6/2 c6/1 ab5/1 c6/2 eb6/2 f6/3 ab6/3 f6/2', 'g#6/2 e6/2 b5/2 g#5/2 b5/4 e6/4',
+    'db6/2 db6/1 ab5/1 db6/2 f6/2 ab6/4 f6/2 db6/2', 'b5/2 b5/1 g#5/1 b5/2 e6/2 g#6/4 b6/2 g#6/2', 'ab6/3 f6/3 c6/2 f6/3 c6/3 ab5/2', 'f6/4 . /4 c6/2 eb6/2 f6/4'];
+  S.bars('Y3', 52, HOOK, { i: K.FLEAD, v: 120, acc: 127, tr: -12, pan: -10 }); S.bars('Y4', 52, HOOK, { i: K.FLEAD, v: 96, acc: 104, pan: 20 });
   for (let b = 40; b < 60; b++) {
     const s = ySec(b), vc = voicing(S, b, false, 60);
-    if (b % 4 === 3) note(S, 'C2', b * 16 + 8, 86, 112, K.LASER, 2, 60);
-    if (b % 2 === 1 && b % 4 !== 3) note(S, 'C2', b * 16 + 14, 91, 100, K.ZAP, 2, -60);
-    if (s === 6 && b % 4 === 0) { note(S, 'R13', b * 16, vc[2] + 12, 80, K.CSTAB, 6, 40); note(S, 'R14', b * 16, vc[0] + 12, 74, K.CSTAB, 6, -40); }
-    if (s === 6 && b % 4 === 2) for (const k of [0, 6, 12]) note(S, 'R15', b * 16 + k, 65 + (k ? 7 : 0), 104, K.VOX, 2, k === 6 ? 30 : -30);
+    if (s === 6) {
+      if (b % 4 === 0) { brass(b * 16, b, false, 6, 112, true); note(S, 'R13', b * 16, vc[2] + 12, 80, K.CSTAB, 6, 40); note(S, 'R14', b * 16, vc[0] + 12, 74, K.CSTAB, 6, -40); }
+      if (b % 4 === 1 || b % 4 === 3) for (const k of [6, 14]) { note(S, 'Y5', b * 16 + k, vc[2] + 12, 106, K.BRASS, 2, 50); note(S, 'Y6', b * 16 + k, vc[0] + 12, 106, K.BRASS, 2, -50); }
+      if (b % 4 === 2) for (const k of [0, 6, 12]) note(S, 'R15', b * 16 + k, 65 + (k ? 7 : 0), 104, K.VOX, 2, k === 6 ? 30 : -30);
+    }
     if (s === 7) {
-      if (b % 2 === 0) { note(S, 'R11', b * 16, vc[0], 92, K.STAB, 3, -45); note(S, 'R12', b * 16, vc[1], 88, K.STAB, 3, 45); note(S, 'R13', b * 16, vc[2] + 12, 86, K.CSTAB, 6, 30); }
-      if (b % 8 === 7) note(S, 'C3', b * 16, 77, 100, K.SIREN, 12, 40);
+      if (b % 2 === 0) { brass(b * 16, b, false, 3, 112); note(S, 'R11', b * 16, vc[0], 92, K.STAB, 3, -45); note(S, 'R12', b * 16, vc[1], 88, K.STAB, 3, 45); note(S, 'R13', b * 16, vc[2] + 12, 86, K.CSTAB, 6, 30); }
+      else brass(b * 16 + 6, b, false, 2, 104);
+      if (b % 4 === 3) { note(S, 'Y5', b * 16 + 12, vc[2] + 12, 104, K.BRASS, 4, 50); note(S, 'Y6', b * 16 + 12, vc[0] + 12, 104, K.BRASS, 4, -50); }
     }
   }
   // the last drop's high pluck (R20, in sixes against the bar) and its echo on the mallet (R21)
-  pat(S, 'R20', 52, 60, { tones: (bb, h) => tones(S.chordAt(bb, h), 77, 4), ord: [0, 2, 1, 3, 2, 1], mask: 'x.x..x', vel: [92, 78, 84], i: K.PLUCK, l: [1] });
+  pat(S, 'R20', 52, 60, { tones: (bb, h) => tones(S.chordAt(bb, h), 77, 4), ord: [0, 2, 1, 3, 2, 1], mask: 'x.x..x', vel: [84, 70, 76], i: K.PLUCK, l: [1] });
   S.echo('R20', 'R21', 52, 60, 3, { vs: 0.6, i: K.MALLET, pan: 60, spill: 3 }); for (const e of S.raw.R20) e.pan = -40;
   S.echo('R15', 'R16', 0, 64, 3, { vs: 0.56, pan: 70, spill: 3 });
+  // ================= the stop-time (60-64): every machine on the hits =================
+  for (let b = 60; b < 64; b++) for (const [k, l] of yRow(b)) { brass(b * 16 + k, b, false, l, 120); note(S, 'Y5', b * 16 + k, voicing(S, b, false, 72)[2], 110, K.BRASS, l, 50); note(S, 'Y6', b * 16 + k, voicing(S, b, false, 72)[0], 110, K.BRASS, l, -50); note(S, 'Y1', b * 16 + k, rootOf(S, b, false, 41), 120, K.MREESE, l); }
   // ================= the drums =================
   const A = { K: [K.KIT, dn('KICK'), 124], S: [K.KITR, dn('SNARE'), 124], s: [K.KITR, dn('SNARE'), 90], h: [K.KIT, dn('HAT'), 80], H: [K.KIT, dn('HAT'), 108], o: [K.KITR, dn('OHAT'), 100], r: [K.KITR, dn('SNAP'), 100], z: [K.LIB, ln('shaker'), 92] };
   const RELAY_K = ['K.........K.....', 'K..K......K.....', 'K.....K.........', 'K..K..K...K..K..'];
   for (let b = 0; b < Y_BARS; b++) {
     const s = ySec(b);
-    if (s === 1) { S.drums('R3', b, 'K.......K.K.....', A); S.drums('R4', b, '....s.......s...', A); S.drums('R5', b, '..h...h...h...hh', A); S.drums('R6', b, 'z.zz.zz.z.zz.zz.', A); continue; }
-    if (s === 2) { if (b < 14) { S.drums('R3', b, 'K.......K.K.....', A); S.drums('R4', b, '....s.......S...', A); } continue; }
+    if (s === 1) { S.drums('R3', b, 'K.......K.K.....', A); S.drums('R4', b, '....S.......S...', A); S.drums('R5', b, '..h...h...h...hh', A); S.drums('R6', b, 'z.zz.zz.z.zz.zz.', A); continue; }
+    if (s === 2) { if (b < 14) { S.drums('R3', b, 'K.......K.K.....', A); S.drums('R4', b, '....S.......S...', A); } continue; }
     if (s === 3) {
       const r = (b - 16) % 4;
       S.drums('R3', b, RELAY_K[r], A); S.drums('R4', b, r === 3 ? '........S.....S.' : '........S.......', A);
       S.drums('R5', b, 'h..h..h..h..h.h.', A); S.drums('R6', b, r === 1 ? '..r.....r.....r.' : '......r.......r.', A); continue;
     }
+    if (s === 4) { S.drums('R5', b, 'h..h..h..h..h...', A); continue; }
     if (s === 6) { S.drums('R3', b, b % 2 ? 'K.....K...K.....' : 'K.........K.....', A); S.drums('R4', b, b % 4 === 3 ? '........S...S.S.' : '........S.......', A); S.drums('R5', b, 'h.hh.hh.h.hh.hh.', A); S.drums('R6', b, '..o...o...o...o.', A); continue; }
     if (s === 7) { S.drums('R3', b, b % 2 ? 'K..K......K..K..' : 'K.........K.....', A); S.drums('R4', b, b % 8 === 7 ? '........S...SSSS' : '........S.......', A); S.drums('R5', b, 'hhHhhhHhhhHhhhHh', A); S.drums('R6', b, '......o.......o.', A); continue; }
     if (s === 8) { for (const [k] of yRow(b)) { note(S, 'R3', b * 16 + k, dn('KICK'), 124, K.KIT, 1); note(S, 'R4', b * 16 + k, dn('SNARE'), 116, K.KITR, 1); } }
   }
   for (const b of [16, 40, 52]) { note(S, 'R7', b * 16, 47, 118, K.CRASH, 16); note(S, 'R8', b * 16, dn('DROP'), 124, K.KIT, 16); }
-  for (const b of [20, 24, 44, 48, 56]) note(S, 'R7', b * 16, 47, 108, K.CRASH, 16);
+  for (const b of [20, 24, 28, 44, 48, 56]) note(S, 'R7', b * 16, 47, 108, K.CRASH, 16);
   note(S, 'R8', 63 * 16 + 8, dn('DROP'), 120, K.KIT, 8); note(S, 'R7', 63 * 16, 47, 116, K.CRASH, 16);
   note(S, 'R9', 28 * 16 - 8, 60, 100, K.SWEEP, 8); note(S, 'R9', 52 * 16 - 16, 60, 100, K.SWEEP, 16);
-  note(S, 'C3', 0, 77, 84, K.SIREN, 16, 30);   // (the cold open's far siren)
-  // the halt's silence before the drop: the last beat (the pickup alone); the chorale's last 16th before the rise
+  // the halt's silence before the drop: the last beat (the pickup alone)
   for (const id in S.raw) S.raw[id] = S.raw[id].filter(e => !(e.s >= 15 * 16 + 8 && e.s < 16 * 16) || ['R1', 'R2', 'X2', 'X3', 'R23', 'R22'].includes(id));
-  const song = S.done(Y_BARS, 0, [[0, 'Cold open', 1], [4, 'Verse', 4], [12, 'Halt', 6], [16, 'Relay', 1], [28, 'Chorale', 3], [36, 'Rise', 6], [40, 'Chips', 1], [52, 'All', 1], [60, 'Stop-time', 4]], { X2: -100, X3: 100 });
-  const mix = { X1: 80, X2: 90, X3: 90, R3: 80, R10: 50, R11: 84, R12: 84, R13: 82, R14: 82, R19: 86, R17: 100, X6: 120 }; for (const id in mix) song.tracks[id].mix = mix[id];
+  const song = S.done(Y_BARS, 0, [[0, 'Cold open', 1], [4, 'Verse', 4], [12, 'Halt', 6], [16, 'Relay', 1], [28, 'Chorale', 3], [36, 'Rise', 6], [40, 'FM drop', 1], [52, 'All', 1], [60, 'Stop-time', 4]], { X2: -100, X3: 100 });
+  const mix = { X1: 80, X2: 100, X3: 100, R24: 58, X5: 64, X6: 64, X7: 64, X8: 64, R3: 80, R10: 50, R11: 80, R12: 80, R13: 80, R14: 80, R19: 80, R17: 100 }; for (const id in mix) song.tracks[id].mix = mix[id];
   song.psxRev = { on: 1, type: 'studioL', vl: 52, vr: 56 };
-  const P = { v: 1, av: 2, hw: 'multi', title: 'Abyssal', author: 'BIT8YTE', copyright: '', chips: {}, insts: I, samples: [], songs: [song], pcm, master: 105,
-    units: [{ hw: 'ps1', copy: 1, chips: { SPU: true } }, { hw: 'x68k', copy: 1, chips: { YM2151: true } }, { hw: 'c64', copy: 1, chips: { SID: '8580' } }] };
+  const P = { v: 1, av: 2, hw: 'multi', title: 'Abyssal', author: 'BIT8YTE', copyright: '', chips: {}, insts: I, samples: [], songs: [song], pcm, master: 90,
+    units: [{ hw: 'ps1', copy: 1, chips: { SPU: true } }, { hw: 'x68k', copy: 1, chips: { YM2151: true } }, { hw: 'md', copy: 1, chips: { YM2612: true } }] };
   for (const I2 of P.insts) if (I2.kind === 'vag' && I2.layers.some(l => l.spc && l.spc.smpKit)) I2.layers = CS.spcLayers(P, I2.layers, false, 'vag');
   return P;
 }
@@ -611,5 +647,5 @@ CS.DEMOS = CS.DEMOS || {};
 (CS.DEMOS.ps1 = CS.DEMOS.ps1 || []).push(
   { id: 'undertow', title: 'Undertow', genre: 'dubstep', key: 'Gm', chip: 'SPU', make: undertow },
 );
-(CS.DEMOS.multi = CS.DEMOS.multi || []).push({ id: 'abyssal', title: 'Abyssal', genre: 'dubstep', key: 'Fm', chip: 'PS1 + X68K + C64', make: abyssal });
+(CS.DEMOS.multi = CS.DEMOS.multi || []).push({ id: 'abyssal', title: 'Abyssal', genre: 'dubstep', key: 'Fm', chip: 'PS1 + X68K + MD', make: abyssal });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
