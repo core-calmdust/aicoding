@@ -155,6 +155,12 @@ CS.HW.multi = { chips: [], stereo: true, pan: 'fine', stages: ['auto', 'flat'], 
 CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'sfc', 'pc88', 'pc98', 'aes', 'x68k', 'c64', 'amiga', 'bubble', 'ps1'];
 // whether a hardware's channels can be panned (stereo, and not fixed to their sides as the Amiga's)
 CS.hwPans = hw => !!CS.HW[hw] && !!CS.HW[hw].stereo && CS.HW[hw].pan !== 'none';
+/* the channels a stereo machine plays in the middle, as the hardware does (no pan of their own): the MD's PSG, the SSG of the
+   OPNA / OPNB (its three squares go to both sides), the X68K's PCM driver (the one MSM6258 behind its eight voices) and the
+   SMS's FM unit. Their panner is not shown, a pan left in an older file is not played (it never was). */
+CS.MONO_CH = { md: c => c.chip === 'SN76489', pc98: c => c.kind === 'ay', aes: c => c.kind === 'ay', x68k: c => c.chip === 'PCM8', sms: c => c.chip === 'OPLL' };
+// whether a channel can be panned: stereo hardware, and not one of the channels it plays in the middle
+CS.chPans = c => !!c && CS.hwPans(c.hw) && !(CS.MONO_CH[c.hw] && CS.MONO_CH[c.hw](c));
 CS.HW_PICK = CS.HW_LIST.concat(['multi']);   // what a new project can be made for
 CS.MAX_COPY = 2;
 // a unit's chips when it is put on the stack: its first one (the MD's YM2612 with the DAC, and its PSG)
@@ -218,8 +224,8 @@ CS.hwFor = (proj, fam, c) => {
   if (c && CS.famOf && CS.famOf(c.kind) === fam) return c.hw;
   const d = CS.channels(proj).find(x => CS.famOf && CS.famOf(x.kind) === fam); return d ? d.hw : 'fc';
 };
-// a channel's pan kind: 'lcr' (GB), 'fine', or null where its hardware is mono
-CS.panKind = c => { const H = c && CS.HW[c.hw]; return H && H.stereo && H.pan !== 'none' ? H.pan || 'fine' : null; };
+// a channel's pan kind: 'lcr' (GB), 'fine', or null where it plays in the middle (mono hardware, or a mono chip of a stereo one)
+CS.panKind = c => (CS.chPans(c) ? CS.HW[c.hw].pan || 'fine' : null);
 // the range of each macro, per channel kind
 CS.KIND = {
   pulse: { duty: [0, 3], vol: 15, label: 'Pulse' },
@@ -401,7 +407,7 @@ function compile(proj, song) {
   }
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
-  if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length) (pan || (pan = {}))[c.id] = p; }
+  if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length && CS.chPans(c)) (pan || (pan = {}))[c.id] = p; }
   return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
 }
 CS.compile = compile;
@@ -417,7 +423,7 @@ CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg', 'pa
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind, id) {
   if (k === 'sw') return kind === 'pulse' && id !== 'G2';   // the GB's second pulse has no sweep
-  if (k === 'pan') { const c = CS.chan(id); return !!c && CS.hwPans(c.hw); }   // a note's own pan: stereo hardware (not the Amiga's fixed sides)
+  if (k === 'pan') return CS.chPans(CS.chan(id));   // a note's own pan: stereo hardware (not the Amiga's fixed sides)
   if (k === 'doff' || k === 'dz') return kind === 'dpcm' && !CS.isPcmCh(CS.chan(id));   // the 2A03's DPCM only
   if (k === 'dcut') return kind === 'dpcm';
   if (kind === 'dpcm') return k === 'rtg';
@@ -463,8 +469,8 @@ CS.AUTO_MAX = 150;
 CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb', 'pan'];
 CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 }, pan: { lo: -100, hi: 100 } };
 CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0);
-// whether channel id can have line k: the pan only where the hardware is stereo
-CS.autoFits = (k, id) => { if (k !== 'pan') return true; const c = CS.chan(id); return !!c && CS.hwPans(c.hw); };
+// whether channel id can have line k: the pan only where the channel can be panned (CS.chPans)
+CS.autoFits = (k, id) => k !== 'pan' || CS.chPans(CS.chan(id));
 // a pan as the panner reads it: C, L50, R100
 CS.panLabel = v => { v = Math.round(v); return v === 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v); };
 // the pan at a tick: its pan line where it has one, else track.pan
@@ -1256,6 +1262,7 @@ class Sequencer {
       w(0xF0015, F.fc & 7); w(0xF0016, F.fc >> 3); w(0xF0017, (F.res << 4) | route); w(0xF0018, (F.mode << 4) | 15);
     }
     if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes' || hw === 'x68k' || hw === 'sfc' || hw === 'ps1') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
+    if (hw === 'md' && CS.mdDac(C)) { const p = this.voices.YD.pan || 0; w(0xA00B6, (p <= 33 ? 0x80 : 0) | (p >= -33 ? 0x40 : 0)); }   // the DAC plays through FM6's left / right bits
     if ((hw === 'msx' || hw === 'sms') && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
       const rh = CS.opllRhythm(C), R = 0x50000;
       if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }

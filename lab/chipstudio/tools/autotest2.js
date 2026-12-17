@@ -91,6 +91,16 @@ const base = pers(s), v0 = vols(s);
   const bal = held(frames(k, ks).out.map(w => { let v = -1; for (let i = 0; i < w.length; i += 2) if (w[i] === (0x40000 | 5)) v = w[i + 1]; return v; }));
   ok.push([`PCE pan line: the balance sweeps left to right (${bal[20].toString(16)} → ${bal[100].toString(16)} → ${bal[180].toString(16)})`, bal[20] === 0xF0 && bal[100] === 0xFF && bal[180] === 0x0F]);
   ok.push(['mono hardware: no pan line (autoFits)', !CS.autoFits('pan', 'P1') && CS.autoFits('pan', 'G1') && CS.autoFits('pan', 'H1')]);
+  // a stereo machine's mono chips (the MD's PSG, the OPNA / OPNB's SSG, the X68K's PCM driver, the SMS's FM unit): no panner, no pan line
+  const mono = ['Q1', 'QN', 'WS1', 'ZS3', 'XP1', 'U1', 'UR'], pans = ['Y1', 'YD', 'W1', 'WR', 'WB', 'ZA1', 'ZB', 'X1', 'T1', 'D1', 'R1'];
+  ok.push([`mono chips of stereo machines: no pan (${mono.filter(id => CS.chPans(CS.chan(id))).join(' ') || '-'}), the rest pan (${pans.filter(id => !CS.chPans(CS.chan(id))).join(' ') || '-'})`,
+    mono.every(id => !CS.autoFits('pan', id) && !CS.panKind(CS.chan(id)) && !CS.fxFits('pan', CS.chan(id).kind, id)) && pans.every(id => CS.autoFits('pan', id) && CS.panKind(CS.chan(id)))]);
+  // the MD's DAC: its pan through FM6's left / right bits (the script's chips and the engine's)
+  const d = CS.normalize(CS.clone(CS.newProject('md'))), ds = d.songs[0]; for (const id in ds.tracks) ds.tracks[id].notes = [];
+  if (!(d.pcm || []).length) d.pcm = CS.pcmKit();
+  ds.len = 60; ds.loop = -1; ds.tracks.YD = { notes: [{ t: 0, d: 40, p: 0, v: 127 }] };
+  const side = (pan, js) => { const q = CS.clone(ds); q.tracks.YD.pan = pan; const r = new CS.Renderer(44100, 1024); if (js) r.w = null; r.setProject(d); r.setStage('flat'); if (js) r.w = null; const [a, b] = r.renderSong2(CS.compile(d, q), 1); let l = 0, rr = 0; for (let i = 0; i < a.length; i++) { l += a[i] * a[i]; rr += b[i] * b[i]; } return l / (l + rr || 1); };
+  for (const js of [false, true]) { const a = side(-100, js), b = side(100, js), c = side(0, js); ok.push([`MD DAC pan${js ? ' (script)' : ''}: left ${a.toFixed(2)}, right ${(1 - b).toFixed(2)}, middle ${c.toFixed(2)}`, a > 0.99 && b < 0.01 && Math.abs(c - 0.5) < 0.01]); }
 }
 // the master fader: a gain on the whole mix (the renderer: WAV, video, the preview), the VGM's volume field, kept tidy
 {
