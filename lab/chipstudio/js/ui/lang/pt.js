@@ -453,6 +453,8 @@ T.add('pt', {
 "fromStart": "Ao início",
 "follow": "Acompanhar",
 "followR": "O piano roll segue a posição de reprodução",
+"sameChip": "Só o chip escolhido",
+"sameChipH": "Só o chip escolhido: o tracker mostra apenas as partes do chip da faixa escolhida, e o piano roll mostra ao fundo, esmaecidas, só as notas desse chip",
 "followA": "O arranjo segue a posição de reprodução",
 "undo": "Desfazer",
 "redo": "Refazer",

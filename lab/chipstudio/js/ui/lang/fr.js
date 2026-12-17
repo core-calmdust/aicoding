@@ -453,6 +453,8 @@ T.add('fr', {
 "fromStart": "Au début",
 "follow": "Suivre",
 "followR": "Le piano roll suit la position de lecture",
+"sameChip": "Puce choisie seulement",
+"sameChipH": "Puce choisie seulement : le tracker n’affiche que les parties de la puce de la piste choisie, et le piano roll n’affiche en transparence que les notes de cette puce",
 "followA": "L'arrangement suit la position de lecture",
 "undo": "Annuler",
 "redo": "Rétablir",
