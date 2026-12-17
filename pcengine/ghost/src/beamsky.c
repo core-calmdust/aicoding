@@ -3,10 +3,10 @@
    the rim's, 2 the core's); the sky's colour 0 changes down the screen band by band (the raster), so their colours
    follow the band under the cone's middle row: its backdrop colour lit as beam2.c lights the world's colours (game.js's
    'screen' of the light: BLUT), the cone on the open sky as on the world. Each time the cone's tiles are laid (beam.c
-   beam_tiles, 30 Hz). Overlay bank 34 (far()): bank 23 is the title's in a full build. claude/pce-ghost-spec.md §2. */
+   beam_tiles, 30 Hz). Overlay bank 18 (far()). claude/pce-ghost-spec.md §2. */
 #include "play.h"
-#pragma clang section text=".rom_bank34" rodata=".rom_bank34.rodata"
-#define TABSEC __attribute__((section(".rom_bank34.rodata")))
+#pragma clang section text=".rom_bank18" rodata=".rom_bank18.rodata"
+#define TABSEC __attribute__((section(".rom_bank18.rodata")))
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
 #define LPAL 14
 static const u8 BLUT[2][2][2][3][8] TABSEC = {   /* [warm][dip][level][B R G][c]: tools/tables.py (beam2.c's) */
@@ -28,7 +28,6 @@ void beam_sky(void) {
   __asm__ volatile("sei"); vce_wr(0, key); vce_wr(15, cv); __asm__ volatile("cli");
   for (u8 i = 2; i + 3 < n; i++) {   /* (the world's bands on the screen: 2 .. n - 4) */
     u16 c = spl_col[i];
-    if (c & 0x8000) continue;
     u8 j = band_k0 + i - 2; if (j >= 7) j -= 7; if (j >= 7) j -= 7;
     u16 o[2];
     for (u8 lv = 0; lv < 2; lv++) {
