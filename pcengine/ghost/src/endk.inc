@@ -1,0 +1,47 @@
+; GHOST TRAIN (PC Engine): THE END's state for the asm (src/end.h TheEnd, checked there)
+T_T = o0 + 0          ; the frame (2)
+T_ST = o0 + 2         ; the stream's frame
+T_PC = o0 + 3         ; its piece
+T_PO = o0 + 4         ; the place in it (2)
+T_BB = o0 + 6         ; this frame's BAT changes: bank, offset (2)
+T_BO = o0 + 7
+T_NS = o0 + 9         ; the stream's sprites
+T_GI = o0 + 10        ; the riders: first << 4 | how many
+T_SAT = o0 + 11       ; the sprite table (2)
+T_NSPR = o0 + 13      ; its entries
+T_OLDS = o0 + 82      ; each table's entries last time (2: 0x7E00, 0x7F00; te_fill)
+T_BOB = o0 + 14       ; the bob's phase (4)
+T_WACC = o0 + 18
+T_WCAR = o0 + 22
+T_HOT = o0 + 23
+T_HOT1 = o0 + 24
+T_CHASE = o0 + 25
+T_SET = o0 + 26
+T_PH = o0 + 29        ; 5 each: the bursts' phase, y place, colour; x place (2), k · 2^24 (4)
+T_YM = o0 + 34
+T_COL = o0 + 39
+T_XM = o0 + 44
+T_KACC = o0 + 54
+T_PHASE = o0 + 74
+T_SPL = o0 + 76       ; end.bin's 3 banks: page, bank
+T_PREV = o0 + 96      ; the stream's sprites: x (2), y, look
+T_BT0 = o0 + 360      ; the bursts' tables (74 bytes)
+T_BT1 = o0 + 434
+T_BT2 = o1
+T_BT3 = o1 + 74
+T_BT4 = base_pal
+BT_ON = 0
+BT_X = 1
+BT_Y = 3
+BT_C = 4
+BT_FL = 5
+BT_R0 = 6
+BT_R1 = 7
+BT_RING = 8
+; the fireworks' sparks (enda.s, endd.s): in the game's pops .. sh (1536 bytes, one after another: build.sh checks)
+FW_MAP = pops         ; 18 × 40: a cell (row × 40 + column) → this frame's spark tile (TE_SPK0 + it), 255 an empty
+                      ; cell, 254 one with something (never a spark)
+FW_ROW0 = pops + 720  ; set 0's sparks' columns: per row TE_RMAX
+FW_ROW1 = pops + 720 + 18 * TE_RMAX
+FW_RN0 = bm_vce       ; … per row how many (18)
+FW_RN1 = bm_vce + 18

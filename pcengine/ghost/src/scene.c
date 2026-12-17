@@ -185,6 +185,12 @@ void scene_run(void) {
   dim_lv = dk_lv = 0;
 }
 
-/* after the last stage: the ending (story.c, page code bank 68: page 0 first, as the title's leaving sets it) */
-void ending_run(void);
-void ending(void) { *(volatile u8 *)0xFFF0 = 0; cur_page = 0; far(68, ending_run); }
+/* after the last stage: the ending (story.c, page code bank 68: page 0 first, as the title's leaving sets it); EASY's
+   then THE END (end.c) */
+void ending_run(void), end_run(void);
+void ending(void) {
+#ifndef THEENDFAST
+  *(volatile u8 *)0xFFF0 = 0; cur_page = 0; far(68, ending_run);
+#endif
+  if (S.gm == 1) far(30, end_run);
+}

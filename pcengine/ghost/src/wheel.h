@@ -23,4 +23,5 @@ typedef struct {
 #define WH_LN (o1[205])     /* wh_lit: the entries it may write in, those it wrote out */
 #define WH_LPAT (*(u16 *)(o1 + 206))   /* … the window's cell (pattern word) and palette */
 #define WH_LPAL (o1[208])
+#define WH_BUSY (o1[209])    /* a screen of many raster interrupts and VDC work (THE END): a spoke begun only with 10 ticks left (wh_setup: 0) */
 void wh_setup(void), wh_pick(void), wh_work(void), wh_sat(void), wh_lit(void);   /* far(WH_BANK, …) */
