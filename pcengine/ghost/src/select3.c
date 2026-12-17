@@ -32,8 +32,10 @@ static s16 isin(u16 ph) {   /* sin × 255 */
 /* round(sin(t / P + c) × a): the phase t × (65536 / 2πP) + c, its step as an integer i and 256ths f */
 static s8 wave(u16 i, u8 f, u16 c, u8 a) {
   u16 ph = (u16)mulu16(Z.t, i) + (u16)(mulu16(Z.t, f) >> 8) + c;
-  s16 v = isin(ph) * a, n = v * 2 + 255;   /* round(v / 255) = floor((2v + 255) / 510) */
-  return (s8)(n >= 0 ? n / 510 : -((-n + 509) / 510));
+  s16 v = isin(ph) * a;   /* round(v / 255) = floor((2v + 255) / 510): (|v| ≤ 255 × 12) from 13 × 510 up, without dividing */
+  u16 x = (u16)(v * 2 + 255 + 13 * 510); s8 q = -13;
+  while (x >= 510) { x -= 510; q++; }
+  return q;
 }
 #define W30(a) wave(347, 172, 0, a)
 #define W40(a) wave(260, 193, 0, a)
@@ -71,11 +73,12 @@ static s16 cart_x(void) {
 }
 void ride_step(void) {
   u8 m = Z.show;
-  Z.cart_x = cart_x();
-  if (m == 0) Z.aim = 0;
-  else if (m == 1) Z.aim = (u8)(8 - W22(8));
-  else if (m == 2) Z.aim = (u8)(12 + W16(12));
-  else { u8 ph = (u8)(Z.t % 80); Z.aim = ph < 40 ? 0 : 1; }
+  /* (the targets: the ride takes them when its beam is made, win_prepare) */
+  Z.cx_t = cart_x();
+  if (m == 0) Z.aim_t = 0;
+  else if (m == 1) Z.aim_t = (u8)(8 - W22(8));
+  else if (m == 2) Z.aim_t = (u8)(12 + W16(12));
+  else { u8 ph = (u8)(Z.t % 80); Z.aim_t = ph < 40 ? 0 : 1; }
   if (ZA[8] != m + 1) { ZA[8] = m + 1; for (u8 s = SL_CLUMI; s <= SL_PROMPT; s++) Z.slot[s] = 255; }   /* (another ride: its slots anew) */
 }
 static u8 fr16(void) { return (Z.t >> 4) & 1; }
@@ -98,10 +101,10 @@ static void ride(void) {
     if (u < 132) { s16 gx = (s16)((X1 + 8) * 16 - u * 7 + 8) >> 4; ghost(SL_G0, LK_SHEET0, gx, VW_Y + 30 + W30(4), u > 96 && (t & 4), 0); }
     else put(SL_G0, LK_SPARK, 263, VW_Y + 30);
   } else if (m == 1) {
-    /* NORMAL: popcorn, imp, sheet come from the right */
+    /* NORMAL: popcorn, imp, sheet come from the right (q × 30720 / per as q × (30720 × 64 / per) / 64) */
     for (s8 k = 2; k >= 0; k--) {
       u16 per = 110 + 23 * k, q = t % per;
-      u32 a = (mulu16(q, 30720) / per) + (k == 1 ? 10138 : k == 2 ? 20275 : 0); if (a >= 30720) a -= 30720;
+      u32 a = (mulu16(q, k == 0 ? 17873 : k == 1 ? 14783 : 12603) >> 6) + (k == 1 ? 10138 : k == 2 ? 20275 : 0); if (a >= 30720) a -= 30720;
       s16 gx = (s16)(((u32)(X1 + 10) * 256 - a + 128) >> 8);
       s16 gy = VW_Y + 18 + 14 * k + W15(k == 1 ? 10430 : k == 2 ? 20861 : 0, 3);
       ghost(SL_G0 + k, k == 0 ? LK_POP0 : k == 1 ? LK_IMP0 : LK_SHEET0, gx, gy, (((t >> 3) + k) % 5) == 0, 0);
@@ -110,12 +113,15 @@ static void ride(void) {
     /* ARCADE: peekaboos rise from the stones, an imp above, '!' */
     if ((t >> 3) & 1) put(SL_G5, LK_BANG, Z.cart_x + 2, RY - 42);
     ghost(SL_G4, LK_IMP0, X1 - 16 + W9(0, 4), VW_Y + 14, (t & 8) != 0, 0);
+    /* (y = round(((sy + 4) × 10 − rise) / 10): the rise 6 a frame up to 60, held, then down; R6[p] = round(6p / 10)) */
+    __attribute__((section(".rom_bank66.rodata"))) static const u8 R6[10] = { 0, 1, 1, 2, 2, 3, 4, 4, 5, 5 };
+    u8 t96 = (u8)(t % 96);
     for (s8 k = 3; k >= 0; k--) {
-      u8 ph = (u8)((t + 31 * k) % 96); s16 sy = RY - 16 - (k & 1) * 3, y10;
+      u8 ph = t96 + (k == 3 ? 93 : k == 2 ? 62 : k == 1 ? 31 : 0); if (ph >= 96) ph -= 96;   /* (t + 31k) mod 96 */
+      s16 sy = RY - 16 - (k & 1) * 3, y;
       if (ph == 0 || ph >= 58) continue;
-      if (ph < 48) y10 = (sy + 4) * 10 - (ph < 10 ? 6 * ph : 60);
-      else y10 = (sy + 4) * 10 - 60 + 6 * (ph - 48);
-      ghost(SL_G0 + k, LK_PEEK0, VW_X + 12 + 26 * k + 5, (y10 + 5) / 10, 0, k & 1);
+      if (ph < 10) y = sy + 4 - R6[ph]; else if (ph < 48) y = sy - 2; else y = sy - 2 + R6[ph - 48];
+      ghost(SL_G0 + k, LK_PEEK0, VW_X + 12 + 26 * k + 5, y, 0, k & 1);
     }
   } else {
     /* TUTORIAL: the conductor beside the cart, a lit sheet up or ahead, the prompt UP / A */
@@ -143,42 +149,59 @@ static void masks(void) {
 }
 
 /* ---- the clock (modesel.js clock): its state; its cells when that changes (clock_cells, in the blank) ---- */
+SEC static const u16 SEC60[20] = { 0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140 };
+SEC static const u16 BAR1200[32] = { 0, 1200, 2400, 3600, 4800, 6000, 7200, 8400, 9600, 10800, 12000, 13200, 14400, 15600, 16800, 18000, 19200, 20400, 21600, 22800, 24000, 25200, 26400, 27600, 28800, 30000, 31200, 32400, 33600, 34800, 36000, 37200 };
 static void clock(void) {
   if (Z.go && !Z.forced) return;
   u16 f = Z.clk < 1200 ? 1200 - Z.clk : 0;
-  u8 sec = (u8)((f + 59) / 60), red = sec <= 5, bar = f ? (u8)(((u32)f * 31 + 600) / 1200) : 0;
+  /* (f only goes down: the seconds and the bar from where they were, without dividing) */
+  u8 sec = Z.ck_sec == 255 ? 20 : Z.ck_sec; while (sec && SEC60[sec - 1] >= f) sec--;
+  volatile u16 f32 = f << 5; u16 v = f32 - f + 600;
+  u8 bar = Z.ck_bar == 255 ? 31 : Z.ck_bar; while (bar && BAR1200[bar] > v) bar--;
+  u8 red = sec <= 5;
   u8 sh = 0; if (red && f) { u16 q = f; while (q >= 60) q -= 60; sh = q > 50; }
   if (sec != Z.ck_sec) Z.ck_do |= 1;
   if (bar != Z.ck_bar) Z.ck_do |= 2;
   if (red != Z.ck_red) Z.ck_do |= 7;
   Z.ck_sec = sec; Z.ck_bar = bar; Z.ck_red = red;
-  ent(CK_NX + sh, CK_NY, SC_CLOCK + 6, 0x0180 | CK_PAL);
-  if (bar) ent(CK_BX, CK_BY, SC_CLOCK + 8, 0x0180 | CK_PAL);
+  /* (the cells: the box's 32 × 32 at +0, its 16 × 32 at +5 (+5, +7: a sprite 32 tall takes the cell and the cell | 2),
+     the number's 32 × 16 at +8, the bar's two 16 × 16 at +4, +6) */
+  ent(CK_NX + sh, CK_NY, SC_CLOCK + 8, 0x0180 | CK_PAL);
+  if (bar) { ent(CK_BX, CK_BY, SC_CLOCK + 4, 0x0080 | CK_PAL); if (bar > 16) ent(CK_BX + 16, CK_BY, SC_CLOCK + 6, 0x0080 | CK_PAL); }
   ent(CK_X, CK_Y, SC_CLOCK, 0x1180 | CK_PAL);
-  ent(CK_X + 32, CK_Y, SC_CLOCK + 4, 0x1080 | CK_PAL);
+  ent(CK_X + 32, CK_Y, SC_CLOCK + 5, 0x1080 | CK_PAL);
 }
 static void cell_words(u16 cell, const u8 *fgp, const u8 *shp, u8 rows, u8 fi, u8 si, u8 right) {   /* 32-bit masks, big-endian, 8 bytes a row */
+  /* (each row's fg and shadow words first (ZBM: free in the blank), then the planes) */
+  u16 *FG = (u16 *)ZBM, *SH = (u16 *)(ZBM + 32);
+  u8 o = right ? 2 : 0;
+  for (u8 y = 0; y < 16; y++, o += 8) {
+    if (y < rows) { u16 f = (fgp[o] << 8) | fgp[o + 1]; FG[y] = f; SH[y] = ((shp[o] << 8) | shp[o + 1]) & ~f; } else FG[y] = SH[y] = 0;
+  }
   vaddr(cell << 6);
-  for (u8 p = 0; p < 4; p++) for (u8 y = 0; y < 16; y++) {
-    u16 fg = 0, sh = 0;
-    if (y < rows) { const u8 *a = fgp + y * 8 + (right ? 2 : 0), *b = shp + y * 8 + (right ? 2 : 0); fg = (a[0] << 8) | a[1]; sh = ((b[0] << 8) | b[1]) & ~fg; }
-    vw(((fi >> p) & 1 ? fg : 0) | ((si >> p) & 1 ? sh : 0));
+  for (u8 p = 0; p < 4; p++) {
+    u8 a = (fi >> p) & 1, b = (si >> p) & 1;
+    if (a && b) for (u8 y = 0; y < 16; y++) vw(FG[y] | SH[y]);
+    else if (a) for (u8 y = 0; y < 16; y++) vw(FG[y]);
+    else if (b) for (u8 y = 0; y < 16; y++) vw(SH[y]);
+    else for (u8 y = 0; y < 16; y++) vw(0);
   }
 }
 void clock_cells(void) {
   u8 red = Z.ck_red;
   if (Z.ck_do & 4) {   /* the box: its 48 × 32 as 32 × 32 and 16 × 32 */
     const u8 *b = at3(SL_CKBOX_B, SL_CKBOX_O + red * 768);
-    for (u8 i = 0; i < 6; i++) { u8 k = i < 4 ? (i < 2 ? i : i + 1) : (i == 4 ? 2 : 5); vaddr((SC_CLOCK + i) * 64); blk_src = b + k * 128; blk_len = 128; vdc_copy(); }
+    __attribute__((section(".rom_bank66.rodata"))) static const u8 AT[6] = { 0, 1, 5, 2, 3, 7 };   /* (the 48 × 32's cells k → +AT[k]) */
+    for (u8 k = 0; k < 6; k++) { vaddr((SC_CLOCK + AT[k]) * 64); blk_src = b + k * 128; blk_len = 128; vdc_copy(); }
   }
   if (Z.ck_do & 1) {
     const u8 *n = at3(SL_CKNUM_B, SL_CKNUM_O + (u16)Z.ck_sec * 128);
-    for (u8 c = 0; c < 2; c++) cell_words(SC_CLOCK + 6 + c, n, n + 4, 16, red ? CK_P : CK_M, CK_1, c);
+    for (u8 c = 0; c < 2; c++) cell_words(SC_CLOCK + 8 + c, n, n + 4, 16, red ? CK_P : CK_M, CK_1, c);
   }
   if (Z.ck_do & 2) {
     u8 w = Z.ck_bar, m[8]; u32 v = w ? 0xFFFFFFFFul << (32 - w) : 0;
     m[0] = v >> 24; m[1] = v >> 16; m[2] = v >> 8; m[3] = v; m[4] = m[5] = m[6] = m[7] = 0;
-    for (u8 c = 0; c < 2; c++) cell_words(SC_CLOCK + 8 + c, m, m + 4, 1, red ? CK_Q : CK_N, 0, c);
+    for (u8 c = 0; c < 2; c++) cell_words(SC_CLOCK + 4 + c * 2, m, m + 4, 1, red ? CK_Q : CK_N, 0, c);
   }
   Z.ck_do = 0;
 }
@@ -204,7 +227,7 @@ void spr_frame(void) {
   /* Stella, the cursor */
   { u8 s = Z.since < 8 ? Z.since : 8;
     u16 cur = Z.from + (s16)(((s32)((s16)((Z.sel << 8) - Z.from)) * E1024[s]) >> 10); Z.cur = cur;
-    s16 y = (s16)((((u32)(TK_Y + 6) << 8) + (u32)cur * (TK_H + TK_G) + 128) >> 8);
+    s16 y = (s16)((((u16)(TK_Y + 6) << 8) + (u16)cur * (TK_H + TK_G) + 128) >> 8);
     u8 l = Z.since < 8 ? LK_LUMI_JUMP : LK_LUMI;
     if (Z.since < 8) y -= HOP[Z.since];
     if (gf) { l = (gf >> 3) & 1 ? LK_LUMI_CHEER : LK_LUMI_JUMP; y -= BOUNCE[gf & 7]; }

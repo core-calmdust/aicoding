@@ -37,13 +37,14 @@ typedef struct {
   u8 oset;                  /* the set whose own and pop tiles the BAT shows (the sheen's: tset) */
   u8 k_s, k_look, k_d;      /* the look in the cache (SL_TKC); tk_full: the BAT's rows to be all rewritten from it */
   u8 tk_full;
-  u8 shn, shr, *shc;             /* (tk_prepare's sheen: its cells so far, where) */
   /* the peep-show's window */
   u8 wstate;                /* the curtains (0-17 swishing, 18 at rest) */
   u8 ws_shown, w_dirty;      /* the curtains' state in the BAT (255 none); the window's words to write */
   u8 wset, wn[2];           /* the window set shown; each set's lit cells (ZW) */
   u8 show;                  /* the ride shown */
-  s16 cart_x; u8 aim;       /* its cart, its lamp's aim (the mode's shape) */
+  s16 cart_x; u8 aim;       /* its cart, its lamp's aim (the mode's shape): as its beam shows them */
+  s16 cx_t; u8 aim_t;       /* where they are going (ride_step) */
+  u8 bj_on, bj_R, bj_mode, bj_aim, bj_ws, bj_i, bj_b; s16 bj_x; u16 bj_q, bj_o;   /* the beam being made (win_prepare): its row, its shape's row and place */
   u8 bm_mode, bm_aim; s16 bm_x;   /* the beam in the set to show (255: none made) */
   /* the plate */
   u8 plate, blink;          /* the plate shown (mode × 2 + blink); 255 none */
@@ -53,11 +54,9 @@ typedef struct {
   /* sprites */
   u16 sat; u8 nspr;         /* the sprite table being filled; its entries */
   u8 slot[NSLOT];           /* the look in each slot (255: none) */
-  u8 upn, up[NSLOT];        /* the slots to fill in the next blank */
   u8 wh_shown, wh_next, wh_dec;   /* the wheel's step shown, the one unpacking, whether that is under way */
-  u16 wh_acc;               /* its steps × 100 (SL_FP100 a step) */
-  u8 ck_sec, ck_red, ck_bar, ck_sh, ck_do;   /* the clock as its cells have it; what to make (1 number, 2 bar, 4 box) */
-  u8 ck_hide;
+  u16 wh_acc, wh_t; u8 wh_k;   /* round(t × 100 / SL_FP100): its remainder, at t; the step (wheel_step) */
+  u8 ck_sec, ck_red, ck_bar, ck_do;   /* the clock as its cells have it; what to make (1 number, 2 bar, 4 box) */
 } Sel;
 #define Z (*(Sel *)o0)
 _Static_assert(sizeof(Sel) <= 128, "Sel over o0's first part");

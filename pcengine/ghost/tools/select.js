@@ -118,7 +118,7 @@ function beams() {
     return { dy: dy + y0, rows: rows.slice(y0, y1) };
   }));
   const hex = (v) => Math.round(v * 255).toString(16).padStart(2, '0');
-  const lit = acc.map((ls) => ls.map((s) => S.keyHex(hex(s[0] / s[3]) + hex(s[1] / s[3]) + hex(s[2] / s[3]))));
+  const lit = acc.map((ls) => ls.map((s) => S.nearKey(hex(s[0] / s[3]) + hex(s[1] / s[3]) + hex(s[2] / s[3]))));
   return { shapes, lit };
 }
 
@@ -381,6 +381,10 @@ function emit(blob) {
   // the window per curtain state: its rect's words
   const wp = []; b.winCell.forEach((f) => { const ww = Buffer.alloc(f.length * 2); f.forEach((e, k) => ww.writeUInt16LE(word(e), k * 2)); wp.push(...ref3(blob.put(ww))); });
   F('SL_WIN', blob.put(Buffer.from(wp)));
+  // per curtain state its cells not the open window's (a bit each, 17 bytes: the beam's cells there not lit)
+  { const rest = b.winCell[b.winCell.length - 1], cov = Buffer.alloc(b.winCell.length * 17);
+    b.winCell.forEach((f, st) => f.forEach((e, k) => { if (word(e) !== word(rest[k])) cov[st * 17 + (k >> 3)] |= 0x80 >> (k & 7); }));
+    F('SL_WCOV', blob.put(cov)); }
   h(`#define WR_C0 ${WR.c0}\n#define WR_R0 ${WR.r0}\n#define WR_W ${WR.c1 - WR.c0}\n#define WR_H ${WR.r1 - WR.r0}\n#define WR_LIT ${LIT1 - WR.r0}\n#define SL_WSN ${WSN}`);
   F('SL_NOHINT', blob.put(patch(b.hintOff.map(([a2, e]) => [a2, word(e)]))));
   // the beam: per mode its aims' shapes (dy s8, n rows, per row: levels, then lo/hi s8 pairs)
@@ -466,6 +470,7 @@ if (require.main === module) {
   const blob = new Blob(); blob.put(Buffer.alloc(16));
   const E = emit(blob); const b = E.b;
   fs.writeFileSync(path.join(B, 'select.h'), b.HD.join('\n') + '\n'); fs.writeFileSync(path.join(B, 'select.bin'), blob.b);
+  fs.writeFileSync(path.join(B, 'selk.s'), `; (tools/select.js: the tickets' '7' colour's planes, for selecta.s sl_shtile)\n.set TK7, ${b.TP.indexOf(K('7')) + 1}\n.set WSN, ${WSN}\n.set BWW, ${(WR.c1 - WR.c0) * 8}\n.set WR_R0, ${WR.r0}\n.set WR_C0, ${WR.c0}\n.set WR_W, ${WR.c1 - WR.c0}\n`);
   console.log('select.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
   console.log('window set', WSN, 'sheen', b.SHMAX); console.log(JSON.stringify(b.st), 'PR', JSON.stringify(b.PR), 'beam gaps', BEAMGAP, 'sprite palettes', E.sp.SPP.length, 'looks', E.sp.looks.length);
 }

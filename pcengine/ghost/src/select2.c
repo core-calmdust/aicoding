@@ -36,12 +36,17 @@ static void wheel_work(u8 items) {
   if (!(FZ_LZ[4] | FZ_LZ[5])) Z.wh_dec = 0;
 }
 /* the wheel's step at the browser's frame t: round(t / FP) mod 32 (FP = SL_FP100 / 100 frames) */
-static u8 wheel_step(void) { u32 v = mulu16(Z.t, 100) + SL_FP100 / 2; return (u8)(v / SL_FP100) & 31; }
+static u8 wheel_step(void) {   /* (after the first: one frame on from the last, without dividing) */
+  if (Z.wh_t != Z.t - 1) { u32 v = mulu16(Z.t, 100) + SL_FP100 / 2; Z.wh_k = (u8)(v / SL_FP100); Z.wh_acc = (u16)(v - (u32)Z.wh_k * SL_FP100); }
+  else { Z.wh_acc += 100; if (Z.wh_acc >= SL_FP100) { Z.wh_acc -= SL_FP100; Z.wh_k++; } }
+  Z.wh_t = Z.t; return Z.wh_k & 31; }
 void wheel_go(void) {
   u8 k = wheel_step();
   if (k != Z.wh_shown && !Z.wh_dec && Z.wh_next == k) Z.wh_shown = k;
   if (!Z.wh_dec && Z.wh_next == Z.wh_shown) wheel_start((Z.wh_shown + 1) & 31);
-  wheel_work(SL_WOPS / 8 + 2);
+  /* (some each frame; more while the frame has time: a step takes about 12 frames) */
+  wheel_work(8);
+  while (Z.wh_dec && spent() < 100) wheel_work(8);
 }
 
 void sl_load_vram(void) {
@@ -109,18 +114,31 @@ static void tk_row(u16 tb) {
 /* ---- the hidden set: the chosen ticket's own tiles, its pop's, the sheen ---- */
 #define SHM (ZBM)                     /* the sheen's cells' masks: 8 lines each */
 __attribute__((section(".rom_bank65.rodata"))) static const u8 LM[8] = { 0xFF, 0x7F, 0x3F, 0x1F, 0x0F, 0x07, 0x03, 0x01 };
-#define shN (Z.shn)                 /* (the cells found so far; sh_cells: where; shR: the first of this row's) */
-#define sh_cells (Z.shc)
-#define shR (Z.shr)
-__attribute__((section(".rom_bank65.rodata"))) static const u8 PAT0[8] = { 0xF2, 0x79, 0x3C, 0x1E, 0x0F, 0x07, 0x03, 0x01 };   /* 1111 0010 (the band 4, a gap 2, 1) >> x */
-__attribute__((section(".rom_bank65.rodata"))) static const u8 PAT1[8] = { 0x00, 0x00, 0x80, 0x40, 0x20, 0x90, 0xC8, 0xE4 };
-static void sh_add(u8 id, u8 m, u8 line) {
-  u8 j = shR, n = shN;
-  while (j < n && sh_cells[j] != id) j++;
-  u8 *q = SHM + (j << 3);
-  if (j == n) { if (j >= SL_SHMAX) return; sh_cells[j] = id; q[0] = q[1] = q[2] = q[3] = q[4] = q[5] = q[6] = q[7] = 0; shN = n + 1; }
-  q[line] |= m;
-}
+/* the band's dots in a cell (1111 0010 from x = k − line, k −7 … 14) per line */
+__attribute__((section(".rom_bank65.rodata"))) static const u8 SHK[22][8] = {
+  {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+  {0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+  {0x40, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+  {0x20, 0x40, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00},
+  {0x90, 0x20, 0x40, 0x80, 0x00, 0x00, 0x00, 0x00},
+  {0xC8, 0x90, 0x20, 0x40, 0x80, 0x00, 0x00, 0x00},
+  {0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80, 0x00, 0x00},
+  {0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80, 0x00},
+  {0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80},
+  {0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40},
+  {0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20},
+  {0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90},
+  {0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8},
+  {0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4},
+  {0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2},
+  {0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79},
+  {0x00, 0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C},
+  {0x00, 0x00, 0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E},
+  {0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0x07, 0x0F},
+  {0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0x07},
+  {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03},
+  {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01}
+ };
 __attribute__((section(".rom_bank65.rodata"))) static const s16 SHEEN_NONE = (s16)0x8000;
 /* the cache (SL_TKC, VRAM): the chosen ticket's words as its look has them, without the sheen; a row of it into ZR, a word */
 static void cache_row(u8 lr) {
@@ -128,6 +146,10 @@ static void cache_row(u8 lr) {
   for (u8 c = 0; c < TA_W; c++) { u8 lo = VDC_LO; ZR[c] = lo | (VDC_HI << 8); }
 }
 static u16 cache_word(u8 id) { vreg(1, SL_TKC + id); vsel(2); u8 lo = VDC_LO; return lo | (VDC_HI << 8); }
+__attribute__((section(".rom_bank65.rodata"))) static const u8 ZERO8[8] = { 0 };
+#define SH_IO (o0 + 496)              /* (selecta.s sl_shtile: read from, write to, the colour's planes; its masks) */
+#define TMB (ZBM + 152)               /* (the letters' dots shifted: after the sheen's masks) */
+u8 sl_shtile(const u8 *shm, const u8 *tm);
 __attribute__((section(".rom_bank65.rodata"))) static const u8 TKSTEP[4] = { 0, TK_H + TK_G, 2 * (TK_H + TK_G), 3 * (TK_H + TK_G) };
 void tk_prepare(void) {
   u8 h = Z.tset ^ 1, s = Z.tk_s; u16 tb = set_base(h);
@@ -149,51 +171,51 @@ void tk_prepare(void) {
     Z.oset = o; Z.k_s = s; Z.k_look = Z.tk_look; Z.k_d = Z.tk_d; Z.tk_full = 1;
   }
   /* the sheen (modesel.js shine): its band's dots per line of the box, cells by cells */
-  u8 torn = Z.tk_look == 2, *cells = ZS + h * 16;
-  sh_cells = cells; shN = 0;
+  /* the sheen (modesel.js shine): a band 1111 0010 one dot left a line, SH_H lines, in the box; per row of cells its
+     cells' dots from SHK, the box's ends, the lines of the band in the row; laid (selecta.s sl_shtile) where the
+     letters are not, on the look's tile (the cache) into the set's */
+  u8 torn = Z.tk_look == 2, *cells = ZS + h * 16, n = 0;
   u16 tt = Z.t; while (tt >= SH_PER) tt -= SH_PER;
   s16 P = (s16)R16(at3(SL_SHEEN_B, SL_SHEEN_O + (torn ? SH_PER * 2 : 0) + tt * 2));
   if (P != SHEEN_NONE) {
     u8 bx0 = TK_X - Z.tk_d + (torn ? TK_STUB : 0) + 4, bx1 = bx0 + (torn ? SH_W1 : SH_W0);
-    u8 y = TK_Y + 3 + TKSTEP[s], line = y & 7, rowb = (u8)(((y >> 3) - TH_R0) * TA_W) - TA_C0;
     u8 c0 = bx0 >> 3, c1 = (u8)(bx1 - 1) >> 3, l0 = LM[bx0 & 7], l1 = (bx1 & 7) ? (u8)~LM[bx1 & 7] : 0xFF;
-    s16 sx = (s16)bx0 + P + SH_H;
-    shR = 0;
-    for (u8 yy = 0; yy < SH_H; yy++) {
-      if (sx < (s16)bx1 && sx + 7 > (s16)bx0) {
-        u8 x = (u8)sx, cx = x >> 3, m0 = PAT0[x & 7], m1 = PAT1[x & 7];
-        if (cx < c0) m0 = 0; else if (cx == c0) m0 &= l0;
-        if (cx == c1) m0 &= l1;
-        u8 cy = cx + 1;
-        if (cy > c1) m1 = 0; else { if (cy == c0) m1 &= l0; if (cy == c1) m1 &= l1; }
-        if (m0) sh_add(rowb + cx, m0, line);
-        if (m1) sh_add(rowb + cy, m1, line);
+    u8 yb0 = TK_Y + 3 + TKSTEP[s];                                     /* the band's first line */
+    s16 sx0 = (s16)bx0 + P + SH_H, ya = sx0 - (s16)bx1 + 1, yb = sx0 - (s16)bx0 + 7;   /* its lines meeting the box */
+    if (ya < 0) ya = 0; if (yb > SH_H) yb = SH_H;
+    if (ya < yb) {
+      const u8 *tx = at3(TH_WB, TH_WO + TH_OFF(7)); u16 TXM = 0; { u8 k = TH_N; while (k--) TXM += TA_W; }
+      const u8 *tq = tx + TXM; u8 d = Z.tk_d;
+      SH_IO[1] = 0;
+      u8 Y0 = yb0 + (u8)ya, Y1 = yb0 + (u8)yb;
+      u8 rowb = (u8)(((Y0 >> 3) - TH_R0) * TA_W) - TA_C0;
+      for (u8 rl = Y0 & ~7; rl < Y1; rl += 8, rowb += TA_W) {
+        u8 la = Y0 > rl ? Y0 - rl : 0, lb = Y1 - rl < 8 ? Y1 - rl : 8;
+        s16 xr = sx0 - (s16)(rl - yb0);
+        s16 xa = xr - lb + 1, xe = xr - la + 6;
+        u8 ca = xa < 0 ? 0 : (u8)(xa >> 3), ce = (u8)(xe >> 3);
+        if (ca < c0) ca = c0; if (ce > c1) ce = c1;
+        SH_IO[4] = la; SH_IO[5] = lb;
+        for (u8 cx = ca; cx <= ce; cx++) {
+          if (n >= SL_SHMAX) break;
+          u8 id = rowb + cx, c = cx - TA_C0;
+          u8 k = (u8)(xr - (s16)(cx << 3)) + 7;
+          SH_IO[6] = (cx == c0 ? l0 : 0xFF) & (cx == c1 ? l1 : 0xFF);
+          u16 src = (cache_word(id) & 0x7FF) << 4, dst = (tb + SL_TS_SH + n) << 4;
+          SH_IO[0] = (u8)src; SH_IO[1] = (u8)(src >> 8); SH_IO[2] = (u8)dst; SH_IO[3] = (u8)(dst >> 8);
+          /* the letters' dots (unshifted: the pop's dots at x + d) */
+          u8 t0 = tx[id], t1 = c + 1 < TA_W ? tx[id + 1] : 0;
+          const u8 *tm = ZERO8;
+          if (t0 && !d) tm = tq + ((u16)(t0 - 1) << 3);
+          else if ((t0 | t1) && d) {
+            const u8 *pa = tq + ((u16)(t0 - 1) << 3), *pb = tq + ((u16)(t1 - 1) << 3);
+            for (u8 l = 0; l < 8; l++) { u8 a = t0 ? pa[l] : 0, b = t1 ? pb[l] : 0;
+              u16 w = ((u16)a << 8) | b; u8 i = d; do w <<= 1; while (--i); TMB[l] = (u8)(w >> 8); }
+            tm = TMB;
+          }
+          if (sl_shtile(SHK[k], tm)) cells[n++] = id;
+        }
       }
-      sx--; if (++line == 8) { line = 0; rowb += TA_W; shR = shN; }
-    }
-  }
-  u8 n = shN;
-  /* each cell: the look's tile there, the band where the letters are not ('7': TK_7) */
-  if (n) {
-    const u8 *tx = 0; u16 TXM = 0; { u8 k = TH_N; while (k--) TXM += TA_W; }
-    for (u8 j = 0; j < n; j++) {
-      u8 id = cells[j], c = id; while (c >= TA_W) c -= TA_W;
-      tile_read(cache_word(id) & 0x7FF);
-      /* the letters' dots (unshifted: the pop's dots at x + d) */
-      tx = at3(TH_WB, TH_WO + TH_OFF(7)); const u8 *tq = tx + TXM;
-      u8 t0 = tx[id], t1 = c + 1 < TA_W ? tx[id + 1] : 0, d = Z.tk_d;
-      const u8 *pa = tq + ((u16)(t0 - 1) << 3), *pb = tq + ((u16)(t1 - 1) << 3), *sm = SHM + (j << 3);
-      for (u8 l = 0, k = 0; l < 8; l++, k += 2) {
-        u8 tm = 0;
-        if (t0 | t1) { u8 a = t0 ? pa[l] : 0, b = t1 ? pb[l] : 0;
-          if (d) { u16 w = ((u16)a << 8) | b; u8 i = d; do w <<= 1; while (--i); tm = (u8)(w >> 8); } else tm = a; }
-        u8 m = sm[l] & ~tm;
-        if (TK_7 & 1) ZT[k] |= m; else ZT[k] &= ~m;
-        if (TK_7 & 2) ZT[k + 1] |= m; else ZT[k + 1] &= ~m;
-        if (TK_7 & 4) ZT[k + 16] |= m; else ZT[k + 16] &= ~m;
-        if (TK_7 & 8) ZT[k + 17] |= m; else ZT[k + 17] &= ~m;
-      }
-      tile_write(tb + SL_TS_SH + j);
     }
   }
   Z.sh_n[h] = n;
@@ -205,9 +227,10 @@ static void row_out(u8 R, const u16 *w, u8 sh, const u16 *bg) {   /* R's 22 word
   vaddr((u16)R * 64 + TA_C0);
   for (u8 c = 0; c < TA_W; c++) { u16 v = c >= sh ? w[c - sh] : R16((const u8 *)(bg + c)); VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8); }
 }
+__attribute__((section(".rom_bank65.rodata"))) static const u8 RC22[176] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245 };   /* (a ticket cell id → row << 5 | column) */
 static void sheen_in(u8 lr, u16 tb) {   /* the sheen's tiles over row lr's words */
   u8 n = Z.sh_n[Z.tset], *cells = ZS + Z.tset * 16;
-  for (u8 j = 0; j < n; j++) { u8 id = cells[j], r = 0, c = id; while (c >= TA_W) { c -= TA_W; r++; } if (r == lr) ZR[c] = TB_PT | (tb + SL_TS_SH + j); }
+  for (u8 j = 0; j < n; j++) { u8 rc = RC22[cells[j]], r = rc >> 5, c = rc & 31; if (r == lr) ZR[c] = TB_PT | (tb + SL_TS_SH + j); }
 }
 void tk_bat(void) {
   u16 tb = set_base(Z.tset); tk_head(Z.tk_s);
@@ -225,10 +248,10 @@ void tk_bat(void) {
     }
     /* the look as it was: last frame's sheen cells back from the cache, this frame's on */
     { u8 o = Z.tset ^ 1, n = Z.sh_n[o], *cells = ZS + o * 16;
-      for (u8 j = 0; j < n; j++) { u8 id = cells[j], r = 0, c = id; while (c >= TA_W) { c -= TA_W; r++; }
+      for (u8 j = 0; j < n; j++) { u8 id = cells[j], rc = RC22[id], r = rc >> 5, c = rc & 31;
         u16 w = cache_word(id); vaddr((u16)(TH_R0 + r) * 64 + TA_C0 + c); vw(w); } }
     { u8 n = Z.sh_n[Z.tset], *cells = ZS + Z.tset * 16;
-      for (u8 j = 0; j < n; j++) { u8 id = cells[j], r = 0, c = id; while (c >= TA_W) { c -= TA_W; r++; }
+      for (u8 j = 0; j < n; j++) { u8 id = cells[j], rc = RC22[id], r = rc >> 5, c = rc & 31;
         vaddr((u16)(TH_R0 + r) * 64 + TA_C0 + c); vw(TB_PT | (tb + SL_TS_SH + j)); } }
     return;
   }

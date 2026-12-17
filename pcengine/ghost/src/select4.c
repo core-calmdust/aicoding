@@ -42,71 +42,73 @@ void fade_pals(void) {
 static u16 win_base(void) { return Z.wset ? SL_WS1 : SL_WS0; }
 static const u8 *win_state(u8 st) { const u8 *p = at3(SL_WIN_B, SL_WIN_O) + st * 3; return at3(p[0], R16(p + 1)); }
 #define BMX (TK_X)   /* (unused) */
+extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+void sl_brow(const u8 *q); void sl_wcells(const u8 *list, const u8 *ws); void sl_bclr(void); void sl_bcomp(const u8 *ws, u8 *list);
+#define BW_N (o0[496])
+#define BW_DST (*(u16 *)(o0 + 498))
+#define BW_RC (o0[500])
+#define BW_OX (*(s16 *)(o0 + 502))
+#define BW_L (o0[504])
+#define BW_LN (o0[332])
+#define BW_Q (*(const u8 **)(o0 + 333))
+/* the beam: made a tile row at a time into the set not shown (its masks, selecta.s sl_brow; its lit cells'
+   tiles, sl_bcomp) on the open window's tiles, over a frame or two (while spent() allows); then shown with the ride at the
+   aim and place it was made for. Where the curtains are (SL_WCOV) the cells stay the curtains' (win_bat) */
 void win_prepare(void) {
-  if (Z.bm_mode == Z.show && Z.bm_aim == Z.aim && Z.bm_x == Z.cart_x && ZA[9] == Z.wstate) return;
-  u8 h = Z.wset ^ 1, n = 0, *list = ZW + h * 64; u16 base = h ? SL_WS1 : SL_WS0;
-  /* the shape: per mode its aims' (SL_BEAM: dy, rows, per row its levels' lo / hi from the origin) */
-  u8 si = (Z.show == 0 ? SL_BEAM0 : Z.show == 1 ? SL_BEAM1 : Z.show == 2 ? SL_BEAM2 : SL_BEAM3) + Z.aim;
-  const u8 *e = at3(SL_BEAM_B, SL_BEAM_O) + si * 3; u8 bb = e[0]; u16 bo = R16(e + 1);
-  s16 ox = Z.cart_x + 9, oy = VW_Y + VW_H - 10 - 21;
-  for (u8 R = 0; R < WR_LIT; R++) {
-    for (u8 i = 0; i < 192; i++) ZBM[i] = 0;
-    u8 any = 0;
-    const u8 *sh = at3(bb, bo); s16 y0 = oy + (s8)sh[0]; u8 nr = sh[1]; const u8 *q = sh + 2;
-    s16 ly = (WR_R0 + R) * 8;
-    /* the shape's rows before this tile row */
-    s16 i0 = ly - y0;
-    for (s16 i = 0; i < i0 && i < nr; i++) q += 1 + q[0] * 2;
-    for (u8 l = 0; l < 8; l++) {
-      s16 i = i0 + l; if (i < 0) continue; if (i >= nr) break;
-      u8 nl = q[0]; const s8 *sp = (const s8 *)(q + 1); q += 1 + nl * 2;
-      for (u8 L = 0; L < nl; L++) {
-        s16 x0 = ox + sp[L * 2], x1 = ox + sp[L * 2 + 1];
-        if (x0 < WR_C0 * 8) x0 = WR_C0 * 8; if (x1 > (WR_C0 + WR_W) * 8) x1 = (WR_C0 + WR_W) * 8; if (x0 >= x1) continue;
-        for (s16 x = x0; x < x1; ) {
-          u8 c = (u8)((x >> 3) - WR_C0), lo = x & 7; s16 xe = (x & ~7) + 8; if (xe > x1) xe = x1;
-          u8 m = LM[lo]; if (xe & 7) m &= ~LM[xe & 7];
-          ZBM[(c * 8 + l) * 2] ^= m; if (L == 1) ZBM[(c * 8 + l) * 2 + 1] |= m;
-          any = 1; x = xe;
-        }
-      }
-    }
-    if (!any) continue;
-    const u8 *ws = win_state(Z.wstate) + R * WR_W * 2;
-    for (u8 c = 0; c < WR_W; c++) {
-      u8 *m = ZBM + c * 16, z = 0; for (u8 l = 0; l < 16; l++) z |= m[l];
-      if (!z || n >= SL_WSN) continue;
-      u16 w = R16(ws + c * 2); tile_read(w & 0x7FF);
-      for (u8 l = 0; l < 8; l++) { u8 p3 = ZT[17 + l * 2]; ZT[1 + l * 2] |= m[l * 2] & ~p3; ZT[16 + l * 2] |= m[l * 2 + 1] & ~p3; }
-      tile_write(base + n); list[n * 2] = R * WR_W + c; list[n * 2 + 1] = n; n++;
-      ws = win_state(Z.wstate) + R * WR_W * 2;
-    }
+  u8 urgent = Z.bm_mode == 255;   /* (the first: made at once) */
+  if (!Z.bj_on) {
+    if (Z.show == Z.bm_mode && Z.aim_t == Z.bm_aim && Z.cx_t == Z.bm_x) return;
+    Z.bj_on = 1; Z.bj_R = 0; Z.bj_i = 0; Z.bj_mode = Z.show; Z.bj_aim = Z.aim_t; Z.bj_x = Z.cx_t; Z.bj_ws = 18;
+    Z.wn[Z.wset ^ 1] = 0;
+    u8 si = (Z.show == 0 ? SL_BEAM0 : Z.show == 1 ? SL_BEAM1 : Z.show == 2 ? SL_BEAM2 : SL_BEAM3) + Z.bj_aim;
+    const u8 *e = at3(SL_BEAM_B, SL_BEAM_O) + si * 3; Z.bj_q = R16(e + 1); Z.bj_b = e[0]; Z.bj_o = 2;
   }
-  Z.wn[h] = n; Z.wset = h; Z.w_dirty = 1;
-  Z.bm_mode = Z.show; Z.bm_aim = Z.aim; Z.bm_x = Z.cart_x; ZA[9] = Z.wstate;
+  u8 h = Z.wset ^ 1, *list = ZW + h * 64; u16 base = h ? SL_WS1 : SL_WS0;
+  const u8 *sh = at3(Z.bj_b, Z.bj_q);   /* dy, rows, then per row its levels */
+  s16 y0 = (s16)(VW_Y + VW_H - 10 - 21) + (s8)sh[0]; u8 nr = sh[1];
+  BW_OX = Z.bj_x + 9 - WR_C0 * 8;
+  while (Z.bj_R < WR_LIT) {
+    if (!urgent && spent() > 64) return;
+    u8 R = Z.bj_R++;
+    s16 ly = (WR_R0 + R) * 8, i0 = ly - y0;
+    if (i0 + 8 <= 0 || i0 >= nr) continue;
+    sl_bclr();
+    /* the shape's rows up to this tile row's first (kept: the rows come in order) */
+    { s16 la = i0 < 0 ? -i0 : 0, lb = (s16)nr - i0; if (lb > 8) lb = 8;
+      const u8 *q = sh + Z.bj_o;
+      while (Z.bj_i < i0 + la) { q += 1 + q[0] * 2; Z.bj_i++; }
+      BW_L = (u8)la * 2; BW_LN = (u8)(lb - la); sl_brow(q);
+      Z.bj_o = (u16)(BW_Q - sh); Z.bj_i = (u8)(i0 + lb); }
+    BW_N = Z.wn[h]; BW_DST = (base + Z.wn[h]) << 4; BW_RC = R * WR_W;
+    const u8 *ws = win_state(Z.bj_ws) + R * WR_W * 2;
+    sl_bcomp(ws, list);
+    Z.wn[h] = BW_N;
+    sh = at3(Z.bj_b, Z.bj_q);
+  }
+  Z.bj_on = 0; Z.wset = h; Z.w_dirty = 1;
+  Z.bm_mode = Z.bj_mode; Z.bm_aim = Z.bj_aim; Z.bm_x = Z.bj_x; ZA[9] = Z.bj_ws;
+  Z.cart_x = Z.bj_x; Z.aim = Z.bj_aim;
+}
+__attribute__((section(".rom_bank67.rodata"))) static const u8 RC12[132] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171 };   /* (a window cell → row << 4 | column) */
+/* the lit cells not under the curtains of this state (into ZBM: free in the blank) */
+static u8 uncovered(const u8 *list, u8 n) {
+  const u8 *cov = at2(SL_WCOV_B, SL_WCOV_O + (u16)Z.wstate * 17); u8 k = 0;
+  for (u8 j = 0; j < n; j++) { u8 i = list[j * 2]; if (cov[i >> 3] & (0x80 >> (i & 7))) continue; ZBM[k * 2] = i; ZBM[k * 2 + 1] = list[j * 2 + 1]; k++; }
+  return k;
 }
 void win_bat(void) {   /* (only what win_prepare changed: all when the curtains moved, else the lit cells) */
-  if (!Z.w_dirty) return;
+  if (!Z.w_dirty && Z.wstate == Z.ws_shown) return;
   Z.w_dirty = 0;
-  const u8 *ws = win_state(Z.wstate); u8 *list = ZW + Z.wset * 64, n = Z.wn[Z.wset], j = 0; u16 base = win_base();
+  const u8 *ws = win_state(Z.wstate); u8 *list = ZW + Z.wset * 64, n = Z.wn[Z.wset]; u16 base = win_base();
   if (Z.wstate != Z.ws_shown) {
     Z.ws_shown = Z.wstate;
-    u8 i = 0;
-    for (u8 R = 0; R < WR_H; R++) {
-      vaddr((u16)(WR_R0 + R) * 64 + WR_C0);
-      for (u8 c = 0; c < WR_W; c++, i++) {
-        u16 v = R16(ws); ws += 2;
-        if (j < n && list[j * 2] == i) { v = TB_PW | (base + list[j * 2 + 1]); j++; }
-        VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8);
-      }
-    }
+    for (u8 R = 0; R < WR_H; R++) { vaddr((u16)(WR_R0 + R) * 64 + WR_C0); blk_src = ws + R * (WR_W * 2); blk_len = WR_W * 2; vdc_copy(); }
+    BW_N = uncovered(list, n); o0[505] = 1; BW_DST = TB_PW | base; sl_wcells(ZBM, ws);
     return;
   }
-  { u8 *ol = ZW + (Z.wset ^ 1) * 64, on = Z.wn[Z.wset ^ 1];   /* the cells lit before: back to the state's */
-    for (u8 k = 0; k < on; k++) { u8 i = ol[k * 2], R = 0, c = i; while (c >= WR_W) { c -= WR_W; R++; }
-      vaddr((u16)(WR_R0 + R) * 64 + WR_C0 + c); vw(R16(ws + (u16)i * 2)); } }
-  for (u8 k = 0; k < n; k++) { u8 i = list[k * 2], R = 0, c = i; while (c >= WR_W) { c -= WR_W; R++; }
-    vaddr((u16)(WR_R0 + R) * 64 + WR_C0 + c); vw(TB_PW | (base + list[k * 2 + 1])); }
+  /* the cells lit before: back to the state's; this one's lit (selecta.s sl_wcells) */
+  BW_N = Z.wn[Z.wset ^ 1]; o0[505] = 0; sl_wcells(ZW + (Z.wset ^ 1) * 64, ws);
+  BW_N = uncovered(list, n); o0[505] = 1; BW_DST = TB_PW | base; sl_wcells(ZBM, ws);
 }
 
 /* ---- the plate's numbers: BEST's six digits, the continues' one, into their tiles (the BAT's unseen columns: tile

@@ -17,12 +17,16 @@ void far(u8 bank, void (*f)(void));
 #define PROF (*(volatile u8 *)0x1800)   /* (marks for tools/run.js: 1 the blank, 3 its work done, 2 the frame's) */
 static void fwait(void) { u8 f = vbl_count; while (f == vbl_count) ; }
 
+extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 /* a patch (tools/select.js patch): runs of BAT words; returns past its end */
 static const u8 *patch(const u8 *p) {
   u8 n = *p++;
-  while (n--) { u16 a = R16(p); u8 k = p[2]; p += 3; vaddr(a); while (k--) { VDC_LO = p[0]; VDC_HI = p[1]; p += 2; } }
+  while (n--) { u16 a = R16(p); u8 k = p[2]; p += 3; vaddr(a);
+    if (k >= 3) { blk_src = p; blk_len = (u16)k * 2; vdc_copy(); p += blk_len; }
+    else while (k--) { VDC_LO = p[0]; VDC_HI = p[1]; p += 2; } }
   return p;
 }
+static const u8 *patch_skip(const u8 *p) { u8 n = *p++; while (n--) p += 3 + (u16)p[2] * 2; return p; }
 static void patch_ref(u8 b, u16 o, u8 i) { const u8 *e = at3(b, o) + i * 3; u8 bb = e[0]; u16 oo = R16(e + 1); patch(at3(bb, oo)); }
 
 /* ---- the background's animation (tools/select.js anim): per group its frames from s + 1 on in a period of p, each
@@ -40,7 +44,7 @@ static void anim_step(u16 fr) {
     if (GK(i) < n) { const u8 *q = h + GAT(i); if (R16(q) == GPH(i)) { GAT(i) = (u16)(patch(q + 2) - h); GK(i)++; } }
   }
   if (fr < 128) { const u8 *q = at3(SL_INTRO_B, SL_INTRO_O); u8 n = *q++;
-    while (n--) { u8 t = *q++; if (t == fr) { patch(q); break; } if (t > fr) break; q = patch(q); } }
+    while (n--) { u8 t = *q++; if (t == fr) { patch(q); break; } if (t > fr) break; q = patch_skip(q); } }
 }
 
 /* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking) ---- */
@@ -155,9 +159,9 @@ void select_run(void) {
     state();
     far(BK_TILE, tk_prepare);
     far(BK_SPR, ride_step);
-    far(BK_WIN, win_prepare);
+    PROF = 4; far(BK_WIN, win_prepare); PROF = 5;
+    far(BK_SPR, spr_frame); PROF = 6;
     far(BK_TILE, wheel_go);
-    far(BK_SPR, spr_frame);
     PROF = 2;
   }
   vdc_cr = 0; vreg(5, 0);
