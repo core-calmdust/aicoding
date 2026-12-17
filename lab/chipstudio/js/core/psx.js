@@ -119,12 +119,16 @@ CS.vag = { encode: vagEncode, decode: vagDecode, block: vagBlock, step: vagStep 
 
 /* A library entry as the chip holds it: { d (ADPCM), loopB, blocks, sr (its rate: a looped one's a little raised so the
    loop is whole blocks), root (MIDI note at that rate), bytes }. Cached by the entry's content. */
-const vagCache = new Map();
+const vagCache = new Map(), vagObj = new WeakMap();
 CS.vagOf = function (e) {
   if (!e) return null;
+  // (looked up before the sound is decoded: a key-on asks for it, so a hit must cost nothing — first by the entry
+  // itself, then by its content)
+  const W = vagObj.get(e); if (W && W.d === e.d && W.kit === e.kit && W.sr === e.sr && W.g === e.g && W.loop === e.loop && W.dec === e.dec && W.root === e.root) return W.V;
+  const key = [e.kit || '', e.dec || 1, e.root, e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', e.sr, e.g, e.loop].join('|');
+  const keep = V => { vagObj.set(e, { d: e.d, kit: e.kit, sr: e.sr, g: e.g, loop: e.loop, dec: e.dec, root: e.root, V }); return V; };
+  if (vagCache.has(key)) return keep(vagCache.get(key));
   const x0 = CS.pcmFloat(e), sr0 = e.sr || 22050, g = e.g != null ? e.g : 1, lp = e.loop != null && e.loop >= 0 && e.loop < x0.length ? e.loop : -1;
-  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', sr0, g, lp, x0.length].join('|');
-  if (vagCache.has(key)) return vagCache.get(key);
   let x = x0, sr = sr0, loopB = -1;
   if (lp >= 0) {
     // the loop to whole blocks: the sound stretched so the loop is a multiple of 28 samples, silence put before so the
@@ -138,8 +142,8 @@ CS.vagOf = function (e) {
   if (g !== 1) { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-1, Math.min(1, x[i] * g)); x = y; }
   const V = vagEncode(x, loopB);
   V.sr = sr; V.root = e.root != null ? +e.root : 60; V.bytes = V.d.length;
-  if (vagCache.size > 400) vagCache.clear();
-  vagCache.set(key, V); return V;
+  if (vagCache.size > 1000) vagCache.clear();
+  vagCache.set(key, V); return keep(V);
 };
 // the highest note a library entry reaches: its root, up to the pitch counter's fastest (4 × 44.1 kHz)
 CS.psxTop = e => (e && e.sr ? (e.root != null ? +e.root : 60) + 12 * Math.log2(4 * CS.SPU_RATE / e.sr) : 0);
@@ -154,17 +158,19 @@ function halve(x, lp) {
   for (let i = 0; i < m; i++) { let s = 0; for (let k = 0; k < 39; k++) if (RFIR[k]) s += RFIR[k] * at(2 * i + 19 - k); y[i] = s / 32768; }
   return y;
 }
-const upCache = new Map();
+const upCache = new Map(), upObj = new WeakMap();
 CS.psxUpOf = function (e, oct) {
   if (!e || !(e.loop >= 0) || oct < 1) return null;
+  const W = upObj.get(e); if (W && W.d === e.d && W.sr === e.sr && W.g === e.g && W.loop === e.loop && W.u[oct]) return W.u[oct];
   const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', e.sr, e.g, e.loop, oct].join('|');
-  if (upCache.has(key)) return upCache.get(key);
+  const keep = u => { let w = upObj.get(e); if (!w || w.d !== e.d || w.sr !== e.sr || w.g !== e.g || w.loop !== e.loop) upObj.set(e, w = { d: e.d, sr: e.sr, g: e.g, loop: e.loop, u: [] }); w.u[oct] = u; return u; };
+  if (upCache.has(key)) return keep(upCache.get(key));
   let x = CS.pcmFloat(e), lp = e.loop >= 0 && e.loop < x.length ? e.loop : -1;
   if (lp < 0) return null;
   for (let o = 0; o < oct; o++) { x = halve(x, lp); lp = lp >> 1; }
   const u = { name: (e.name || '') + ' ↑' + oct, kit: e.kit ? e.kit + '^' + oct : '', sr: (e.sr || 22050) / (1 << oct), d: CS.pcmEncode(x), loop: lp, root: e.root, g: e.g };
-  if (upCache.size > 160) upCache.clear();
-  upCache.set(key, u); return u;
+  if (upCache.size > 400) upCache.clear();
+  upCache.set(key, u); return keep(u);
 };
 // where a library entry's copies sit in the chip's list (-1: it has none)
 const rankCache = new WeakMap();
