@@ -185,9 +185,18 @@ class Blocks extends Base {
    drums, swells with every part's level, and its vertices jolt on the notes. The frame itself is torn: strips slid,
    colours split, blocks moved, streaks smeared, bands turned over, the geometry stuttering on the heaviest hits. A title
    that types itself in at the start; small instrument type round the edge. */
-const ACC = ['#ff3b1f', '#e6ff3a', '#36e7ff', '#ff2fa8', '#ffb21c', '#8cff6a', '#7d6bff', '#ffffff'];
+// (no red: a red that blinks is what the photosensitivity guidelines warn of most)
+const ACC = ['#e6ff3a', '#ffffff', '#a8b8ff', '#ffd23a', '#9cff57'];   // (and none that turns red when a flash turns it over)
 const FORMS = ['CUBE FIELD', 'GEODESIC', 'TORUS', 'KNOT', 'PLATES', 'RIBBON', 'MONOLITHS', 'CRYSTAL', 'TUNNEL', 'TERRAIN', 'RINGS', 'SHARDS', 'LATTICE', 'ORBITALS'];
-const MODES = ['SOLO', 'MIRROR', 'QUAD', 'TRIO', 'CLOSE', 'TRAILS'];
+const MODES = ['SOLO', 'MIRROR', 'QUAD', 'TRIO', 'CLOSE', 'TRAILS', 'ARRAY', 'POINTS', 'SLICE'];
+// the data laid over a stretch (two of them each): a fine grid, a stream of numbers, bands of barcode, a matrix of bits
+const LAYERS = ['GRID', 'STREAM', 'CODE', 'MATRIX', 'RULER'];
+const HEX = '0123456789ABCDEF';
+/* [12-18 こあ「白にチカチカさせるストロボは人体に有害なので抑えて」] the frame's light changes are kept under the
+   photosensitivity guidelines: nothing large turns over more than twice a second (FLASH_GAP between the moments it
+   may: the drums' strongest hits and the sections, chosen once for the whole song), no flash covers more than a fifth
+   of the frame, nothing red blinks, and the white stretches come and go by a wipe, not a cut. */
+const FLASH_GAP = 0.5, FLASH_AREA = 0.18;
 const GLYPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%/<>+=';
 class Structure extends Base {
   constructor(...a) {
@@ -202,7 +211,20 @@ class Structure extends Base {
     });
     this.st = st;
     this.order = this.shuffle();
+    // the moments a part of the frame may flash: the strongest drum hits and the stretches' starts, FLASH_GAP apart
+    const cand = [];
+    for (const p of this.drm) for (const n of p.notes) if (this.vel(n) > 0.72) cand.push(n.t);
+    for (const x of st) cand.push(x.f);
+    cand.sort((a, b) => a - b); const fl = []; let lastF = -1e9;
+    for (const t of cand) if ((t - lastF) / CS.FPS >= FLASH_GAP) { fl.push(t); lastF = t; }
+    if (this.C.loop >= 0) while (fl.length && (this.C.len - fl[fl.length - 1] + (fl.find(t => t >= this.C.loop) - this.C.loop)) / CS.FPS < FLASH_GAP) fl.pop();   // (round the loop too)
+    this.fl = fl;
   }
+  // the last moment allowed to flash by frame f: { age (seconds), id }
+  flashAt(f) { const F = this.fl; let a = 0, b = F.length; while (a < b) { const c = (a + b) >> 1; if (F[c] <= f) a = c + 1; else b = c; } return a ? { age: (f - F[a - 1]) / CS.FPS, id: a - 1 } : { age: 1e9, id: -1 }; }
+  // a stretch drawn white (black on white): now and then, never the first, never three running
+  light(si) { if (si <= 0 || si >= this.st.length) return false; return hash(si, 61, 1) < 0.3 && !(this.light0(si - 1) && this.light0(si - 2)); }
+  light0(si) { return si > 0 && hash(si, 61, 1) < 0.3; }
   // the forms in an order the song keeps (no form twice running)
   shuffle() { const o = []; let last = -1; for (let i = 0; i < this.st.length; i++) { let f = Math.floor(hash(i, 41, 7) * FORMS.length); if (f === last) f = (f + 1 + Math.floor(hash(i, 41, 8) * (FORMS.length - 1))) % FORMS.length; o.push(f); last = f; } return o; }
   stAt(f) { const S = this.st; let a = 0, b = S.length; while (a < b) { const c = (a + b) >> 1; if (S[c].f <= f) a = c + 1; else b = c; } return Math.max(0, a - 1); }
@@ -301,34 +323,54 @@ class Structure extends Base {
     const every = [1, 2, 2, 4][Math.floor(sd * 4)], bp = P.barP, onBar = P.bar % every === 0;
     if (onBar) apart = Math.max(apart, Math.pow(1 - Math.min(1, bp * this.bar / 3), 3) * (0.35 + sd * 0.35));
     let hit = 0, hj = 0; for (const p of this.drm) { const l = this.last(p, f); if (l && l.age < 0.3) { const a = Math.exp(-l.age / 0.07) * this.vel(l.n); if (a > hit) { hit = a; hj = l.j * 31 + p.i; } } }
-    apart = Math.max(apart, hit * 0.45);
+    apart = Math.max(apart, hit * 0.22);   // (gently: a drum every eighth must not make the frame pulse)
     // torn: the hits, the joins, and now and then a burst of its own
     let tear = hit, ts = hj; if (into < 0.12 && si > 0) { tear = Math.max(tear, 1 - into / 0.12); ts = si * 977; }
     const tick = Math.floor(sec * 15); if (hash(tick, si, 13) < 0.035 + 0.1 * this.band('hi', sec)) { tear = Math.max(tear, 0.45 + hash(tick, si, 14) * 0.5); ts = tick * 7 + 3; }
+    // some stretches leave the form in pieces all through (drifting with the lows), not only at the joins
+    const drift = hash(si, 77, 11) < 0.35 ? 0.35 + 0.45 * hash(si, 77, 12) : 0;
+    if (drift) apart = Math.max(apart, drift * (0.7 + 0.5 * this.band('lo', sec)) + 0.15 * Math.sin(sec * 1.3 + si));
+    const FL = this.flashAt(f), lit = this.light(si);
     if (this.opt.calm) { apart = 0; tear = 0; }   // (the forms alone, for a look at them)
-    return { si, S, sd, into, left, apart, hit, tear, ts, form: this.forms[this.opt.form != null ? this.opt.form : this.order[si]], mode: this.opt.mode != null ? this.opt.mode : Math.floor(hash(si, 77, 5) * MODES.length), acc: ACC[Math.floor(hash(si, 77, 6) * ACC.length)], P };
+    const l0 = Math.floor(hash(si, 77, 13) * LAYERS.length), l1 = (l0 + 1 + Math.floor(hash(si, 77, 14) * (LAYERS.length - 1))) % LAYERS.length;
+    return { si, S, sd, into, left, len: (next - S.f) / CS.FPS, apart, hit, tear, ts, FL, lit, layers: [LAYERS[l0], LAYERS[l1]], form: this.forms[this.opt.form != null ? this.opt.form : this.order[si]], mode: this.opt.mode != null ? this.opt.mode : Math.floor(hash(si, 77, 5) * MODES.length), acc: lit ? '#ffffff' : ACC[Math.floor(hash(si, 77, 6) * ACC.length)], P };
   }
   draw(g, sec) {
-    const k = this.k, W = this.W, H = this.H, f = this.at(sec), Z = this.state(sec, f);
-    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.05, W / 2, H / 2, H * 0.95); vg.addColorStop(0, '#1a1b20'); vg.addColorStop(1, '#040405'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    const intro = sm((sec - 1.4) / 1.2);
+    const W = this.W, H = this.H, f = this.at(sec), Z = this.state(sec, f);
+    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.05, W / 2, H / 2, H * 0.95); vg.addColorStop(0, '#16171b'); vg.addColorStop(1, '#030304'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    const intro = sm((sec - 1.4) / 1.2), da = sm((sec - 2.2) / 1.0);
+    this.pj = null;
+    if (da > 0 && !this.opt.noData) this.data(g, sec, f, Z, 0, da);
     // the heaviest hits stutter the geometry (it holds a twelfth of a second)
     const tg = Z.tear > 0.7 && hash(Z.ts, 4, 4) < 0.6 ? Math.floor(sec * 12) / 12 : sec;
     if (intro > 0) this.scene(g, tg, this.at(tg), Z, intro);
+    if (da > 0 && !this.opt.noData) { this.callouts(g, sec, f, Z, da); this.data(g, sec, f, Z, 1, da); this.bigRead(g, sec, f, Z); }
     this.hud(g, sec, f, Z);
     this.titleCard(g, sec);
     this.tear(g, sec, Z);
-    if (Z.si > 1 && hash(Z.si, 8, 8) < 0.22 && !this.opt.calm) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
-    // a white flash on the very heaviest hits
-    if (Z.hit > 0.85 && hash(Z.ts, 6, 6) < 0.3) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+    this.flash(g, Z);
+    this.polarity(g, Z);
     this.fades(g, sec);
   }
   // the form as the stretch's mode shows it
   scene(g, sec, f, Z, alpha) {
     const W = this.W, H = this.H, m = MODES[Z.mode];
-    if (m === 'TRIO') { for (let c = 0; c < 3; c++) this.solid(g, sec + c * 0.21, f, Z, alpha, { ox: W * (0.22 + c * 0.28), oy: H * (0.5 + (c - 1) * 0.06), sc: 0.5, yaw: c * 2.1 }); return; }
+    if (m === 'TRIO') { for (let c = 0; c < 3; c++) this.solid(g, sec + c * 0.21, f, Z, alpha, { ox: W * (0.22 + c * 0.28), oy: H * (0.5 + (c - 1) * 0.06), sc: 0.5, yaw: c * 2.1, main: c === 1 }); return; }
+    if (m === 'ARRAY') {   // the form in a precise grid of small copies, each a little later than the last, each framed and numbered
+      const k = this.k, cols = 5, rows = 3, cw = Math.round(W * 0.16), ch = Math.round(H * 0.25), x0 = Math.round((W - cols * cw) / 2), y0 = Math.round((H - rows * ch) / 2);
+      g.strokeStyle = `rgba(236,238,242,${0.28 * alpha})`; g.lineWidth = 1; g.beginPath();
+      for (let c = 0; c <= cols; c++) { g.moveTo(x0 + c * cw + 0.5, y0); g.lineTo(x0 + c * cw + 0.5, y0 + rows * ch); }
+      for (let r = 0; r <= rows; r++) { g.moveTo(x0, y0 + r * ch + 0.5); g.lineTo(x0 + cols * cw, y0 + r * ch + 0.5); } g.stroke();
+      g.font = `500 ${Math.round(11 * k)}px ${this.MO}`; g.textBaseline = 'top'; g.textAlign = 'left';
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const i = r * cols + c, lag = i * 0.045, hot = i === Math.floor(this.tm.step(f) / 2) % (rows * cols);
+        g.fillStyle = hot ? Z.acc : `rgba(236,238,242,${0.55 * alpha})`; g.fillText(String.fromCharCode(65 + r) + String(c + 1).padStart(2, '0') + '  T-' + lag.toFixed(3), x0 + c * cw + Math.round(6 * k), y0 + r * ch + Math.round(5 * k));
+        this.solid(g, sec - lag, f - lag * CS.FPS, Z, alpha * (hot ? 1 : 0.8), { ox: x0 + c * cw + cw / 2, oy: y0 + r * ch + ch / 2 + Math.round(6 * k), sc: 0.19, yaw: i * 0.37, wire: true, tile: true });
+      }
+      return;
+    }
     if (m === 'TRAILS') { for (let e = 3; e >= 1; e--) this.solid(g, sec - e * 0.06, f - e * 0.06 * CS.FPS, Z, alpha * 0.16 * (4 - e) / 3, { wire: true }); }
-    this.solid(g, sec, f, Z, alpha, m === 'CLOSE' ? { sc: 1.45, oy: H * 0.55 } : {});
+    this.solid(g, sec, f, Z, alpha, m === 'CLOSE' ? { sc: 1.45, oy: H * 0.55, main: true } : { main: true });
     if (m === 'MIRROR' || m === 'QUAD') {   // the left half mirrored onto the right (and the top onto the bottom)
       const sc = this.scratch(); sc.drawImage(g.canvas, 0, 0);
       g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(sc.canvas, 0, 0, W / 2, H, 0, 0, W / 2, H); g.restore();
@@ -348,39 +390,63 @@ class Structure extends Base {
       yaw += acc; pitch += (hash(Z.si, b, 22) - 0.5) * 0.3 * fr + (hash(Z.si, b - 1, 22) - 0.5) * 0.3 * (1 - fr);
     }
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
-    const close = MODES[Z.mode] === 'CLOSE' || F.kind === 8, dist = (close ? 2.5 : 3.6 - hash(Z.si, 5, 3) * 0.6) - lo * 0.22 - Z.hit * 0.35, fov = H * (0.9 + hash(Z.si, 5, 4) * 0.3) * (o.sc || 1);
-    const shake = Z.hit * 14 * k, ox = (o.ox != null ? o.ox : W * (0.5 + (hash(Z.si, 5, 5) - 0.5) * 0.12)) + (hash(Z.ts, 1, 9) - 0.5) * shake, oy = (o.oy != null ? o.oy : H * 0.5) + (hash(Z.ts, 2, 9) - 0.5) * shake;
+    const md = MODES[Z.mode], close = md === 'CLOSE' || F.kind === 8, dist = (close ? 2.5 : 3.6 - hash(Z.si, 5, 3) * 0.6) - lo * 0.12 - Z.hit * 0.12;
+    let fov = H * (0.9 + hash(Z.si, 5, 4) * 0.3) * (o.sc || 1);
+    const shake = Z.hit * 14 * k; let ox = (o.ox != null ? o.ox : W * (0.5 + (hash(Z.si, 5, 5) - 0.5) * 0.12)) + (hash(Z.ts, 1, 9) - 0.5) * shake, oy = (o.oy != null ? o.oy : H * 0.5) + (hash(Z.ts, 2, 9) - 0.5) * shake;
     const rot = (x, y, z, out) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; out[0] = x1 * cr - y1 * sr; out[1] = x1 * sr + y1 * cr; out[2] = z2; return out; };
     const V = F.v, N = F.n, n = V.length / 3, X = new Float32Array(n), Y = new Float32Array(n), ZZ = new Float32Array(n), R3 = [0, 0, 0], fl = [0, 0, 0], ap = Z.apart;
+    /* the camera closing in on a point of the form (or drawing back from one), slowly across the stretch, and pushed in a
+       little on every bar's first beat: never faster than that, so it does not make anyone seasick */
+    if (!o.tile && !this.opt.calm) {
+      const zk = hash(Z.si, 5, 6);
+      if (zk < 0.62) {
+        const pr = clamp((sec - Z.S.f / CS.FPS) / Math.max(1, Z.len), 0, 1), u = zk < 0.4 ? sm(pr * 1.15) : 1 - sm(pr * 1.15), zm = 1 + (0.45 + hash(Z.si, 5, 7) * 0.85) * u;
+        const ti = Math.floor(hash(Z.si, 5, 8) * n); rot(V[ti * 3], V[ti * 3 + 1], V[ti * 3 + 2], R3);
+        if (R3[2] + dist > 1) { const q = fov * zm / (R3[2] + dist); fov *= zm; ox -= R3[0] * q * u * 0.85; oy += R3[1] * q * u * 0.85; }
+      }
+      if (P.beat === 0) fov *= 1 + 0.06 * Math.exp(-P.bp * 5);
+    }
+    // SLICE: the form cut by a plane and its two halves slid apart along it, back and forth with the beat
+    let SL = null;
+    if (md === 'SLICE' || (Z.hit > 0.6 && hash(Z.ts, 5, 9) < 0.35)) {
+      const a1 = hash(Z.si, 6, 1) * TAU, a2 = (hash(Z.si, 6, 2) - 0.5) * 2, c2 = Math.sqrt(1 - a2 * a2), nrm = [Math.cos(a1) * c2, a2, Math.sin(a1) * c2], dv = [-nrm[2], 0, nrm[0]];
+      const amt = (md === 'SLICE' ? 0.12 + 0.22 * (0.5 + 0.5 * Math.sin(this.tm.step(f) / 8 * Math.PI)) : 0) + Z.hit * 0.25, off = (hash(Z.si, 6, 3) - 0.5) * 0.6 + Math.sin(t * 0.7) * 0.2;
+      SL = (x, y, z) => ((x * nrm[0] + y * nrm[1] + z * nrm[2] > off) ? amt : -amt);
+      SL.d = dv;
+    }
     for (let i = 0; i < n; i++) {
       const d = D[F.own[i]] || { e: 0, j: 0, jn: 0 }, s = F.seed[i], vx = V[i * 3], vy = V[i * 3 + 1], vz = V[i * 3 + 2];
       const wob = Math.sin(vx * 2.7 + t * 1.9) * Math.sin(vy * 2.2 - t * 1.4) * Math.cos(vz * 2.4 + t * 1.1) * 0.5 + 0.5;
       const push = d.e * 0.2 * (0.25 + 0.75 * wob) + hi * 0.03 * Math.sin(s * 50 + t * 9), jolt = s < 0.3 ? d.j * (hash(i, d.jn, F.kind) - 0.2) * 0.5 : 0;
       let x = vx + N[i * 3] * (push + jolt), y = vy + N[i * 3 + 1] * (push + jolt), z = vz + N[i * 3 + 2] * (push + jolt);
       if (ap > 0.001) { this.fly(F.piece[i], vx, vy, vz, fl); x += fl[0] * ap; y += fl[1] * ap; z += fl[2] * ap; }
+      if (SL) { const m = SL(vx, vy, vz); x += SL.d[0] * m; z += SL.d[2] * m; y += m * 0.15; }
       rot(x, y, z, R3); const q = fov / Math.max(0.25, R3[2] + dist); X[i] = ox + R3[0] * q; Y[i] = oy - R3[1] * q; ZZ[i] = R3[2];
     }
     // the faces: each a piece of its own (it flies apart whole and shrinks), shaded by how it faces the light, far first
-    if (!o.wire && F.faces.length) {
+    if (!o.wire && md !== 'POINTS' && F.faces.length) {
       const L = [0.35, 0.75, -0.55], list = [], pts = [];
       for (const fc of F.faces) {
         const d = D[fc.own] || { e: 0, j: 0 }; this.fly(fc.piece, fc.c[0], fc.c[1], fc.c[2], fl); const shr = 1 - Math.min(0.75, ap * 0.45), pr = [];
+        const so = SL ? SL(fc.c[0], fc.c[1], fc.c[2]) : 0, sx = SL ? SL.d[0] * so : 0, sz = SL ? SL.d[2] * so : 0, sy = so * 0.15;
         let zs = 0, near = false; const w3 = [];
         for (const i of fc.f) {
           const px = fc.c[0] + (V[i * 3] - fc.c[0]) * shr + fl[0] * ap + N[i * 3] * d.e * 0.12, py = fc.c[1] + (V[i * 3 + 1] - fc.c[1]) * shr + fl[1] * ap + N[i * 3 + 1] * d.e * 0.12, pz = fc.c[2] + (V[i * 3 + 2] - fc.c[2]) * shr + fl[2] * ap + N[i * 3 + 2] * d.e * 0.12;
-          rot(px, py, pz, R3); w3.push(R3[0], R3[1], R3[2]); if (R3[2] + dist < 0.45) near = true; const q = fov / Math.max(0.25, R3[2] + dist); pr.push(ox + R3[0] * q, oy - R3[1] * q); zs += R3[2];
+          rot(px + sx, py + sy, pz + sz, R3); w3.push(R3[0], R3[1], R3[2]); if (R3[2] + dist < 0.45) near = true; const q = fov / Math.max(0.25, R3[2] + dist); pr.push(ox + R3[0] * q, oy - R3[1] * q); zs += R3[2];
         }
         const ax = w3[3] - w3[0], ay = w3[4] - w3[1], az = w3[5] - w3[2], bx = w3[6] - w3[0], by = w3[7] - w3[1], bz = w3[8] - w3[2];
         let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
         const lit = Math.abs(nx * L[0] + ny * L[1] + nz * L[2]);
         if (near) continue;   // (a face at the lens would fill the frame)
-        list.push({ z: zs / fc.f.length, pr, lit, hot: d.j > 0.35 && hash(fc.piece, 3, 3) < 0.5, rim: Math.pow(1 - Math.abs(nz), 2) });
+        list.push({ z: zs / fc.f.length, pr, lit, hot: hash(fc.piece, 3, 3) < 0.18 ? d.j : 0, rim: Math.pow(1 - Math.abs(nz), 2) });
       }
       list.sort((a, b) => b.z - a.z);
       for (const it of list) {
         const pr = it.pr, depth = clamp((1.3 - it.z) / 2.6, 0.25, 1); g.beginPath(); g.moveTo(pr[0], pr[1]); for (let j = 2; j < pr.length; j += 2) g.lineTo(pr[j], pr[j + 1]); g.closePath();
-        if (it.hot) g.fillStyle = rgba(Z.acc, 0.85 * alpha);
-        else { const c = Math.round(14 + it.lit * 120 * depth + it.rim * 40); g.fillStyle = `rgba(${c},${c},${Math.min(255, c + 6)},${0.82 * alpha})`; }
+        // (a face the notes light: a few of them, only part of the way to the accent, so the frame's light hardly jumps)
+        const c = Math.round(14 + it.lit * 120 * depth + it.rim * 40);
+        if (it.hot > 0.05) { const A = rgb(Z.acc), u = Math.min(0.55, it.hot * 0.6); g.fillStyle = `rgba(${Math.round(c + (A[0] - c) * u)},${Math.round(c + (A[1] - c) * u)},${Math.round(c + (A[2] - c) * u)},${0.82 * alpha})`; }
+        else g.fillStyle = `rgba(${c},${c},${Math.min(255, c + 6)},${0.82 * alpha})`;
         g.fill(); pts.push(pr);
       }
       // a fine light edge on every face
@@ -391,13 +457,143 @@ class Structure extends Base {
     const E = F.e, paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (let i = 0; i < E.length; i += 2) { const a = E[i], b = E[i + 1], z = (ZZ[a] + ZZ[b]) * 0.5, d = clamp(Math.floor((z + 1.2) / 2.4 * 4), 0, 3); paths[d].moveTo(X[a], Y[a]); paths[d].lineTo(X[b], Y[b]); }
     const AL = [0.95, 0.62, 0.36, 0.18];
-    g.lineWidth = Math.max(0.9, 1.4 * k); for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(240,242,246,${AL[d] * alpha})`; g.stroke(paths[d]); }
+    const la = md === 'POINTS' ? 0.16 : 1;
+    g.lineWidth = Math.max(0.9, 1.4 * k); for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(240,242,246,${AL[d] * alpha * la})`; g.stroke(paths[d]); }
+    if (o.main) this.pj = { X, Y, ZZ, n, own: F.own, D };
     if (o.wire) return;
+    if (md === 'POINTS') {   // the form dissolved into its points: each a dot as large as its part is loud, nearer larger
+      const Pq = new Path2D(); for (let i = 0; i < n; i++) { const d = D[F.own[i]], e = d ? d.e : 0, s = Math.max(1, Math.round((1.6 + 4.5 * e + (d && d.j > 0.3 && F.seed[i] < 0.3 ? 4 : 0)) * k * (ZZ[i] < 0 ? 1.25 : 0.8))); Pq.rect(Math.round(X[i] - s / 2), Math.round(Y[i] - s / 2), s, s); }
+      g.fillStyle = `rgba(244,245,248,${alpha})`; g.fill(Pq);
+    }
     // the vertices of the parts playing now
     const Pp = new Path2D(), Q = new Path2D(); let any = false;
     for (let i = 0; i < n; i++) { const d = D[F.own[i]]; if (!d || !d.on || F.seed[i] > 0.4) continue; const big = d.j > 0.3 && F.seed[i] < 0.25, s = (big ? 6 : 2.6) * k * (ZZ[i] < 0 ? 1.2 : 0.85); (big ? Q : Pp).rect(X[i] - s / 2, Y[i] - s / 2, s, s); any = true; }
     if (any) { g.fillStyle = rgba(Z.acc, 0.9 * alpha); g.fill(Pp); g.fillStyle = rgba('#ffffff', alpha); g.fill(Q); }
     void P;
+  }
+  /* the data laid over a stretch (after Ryoji Ikeda's way of showing sound as data: white on black, exact and dense).
+     back (0): the fine grid, the rulers, the bit matrix; front (1): the stream of numbers, the bands of barcode */
+  data(g, sec, f, Z, front, a) {
+    for (const L of Z.layers) {
+      if (!front && L === 'GRID') this.grid(g, Z, a);
+      else if (!front && L === 'RULER') this.ruler(g, sec, f, Z, a);
+      else if (!front && L === 'MATRIX') this.matrix(g, sec, f, Z, a);
+      else if (front && L === 'STREAM') this.stream(g, sec, f, Z, a);
+      else if (front && L === 'CODE') this.code(g, sec, f, Z, a);
+    }
+  }
+  grid(g, Z, a) {
+    const k = this.k, W = this.W, H = this.H, s = Math.round(24 * k), cx = Math.round(W / 2), cy = Math.round(H / 2), x0 = cx - Math.floor(cx / s) * s, y0 = cy - Math.floor(cy / s) * s;
+    const fine = new Path2D(), major = new Path2D();
+    for (let x = x0, i = Math.floor(-cx / s); x <= W; x += s, i++) (i % 5 ? fine : major).rect(x, 0, 1, H);
+    for (let y = y0, i = Math.floor(-cy / s); y <= H; y += s, i++) (i % 5 ? fine : major).rect(0, y, W, 1);
+    g.fillStyle = `rgba(236,238,242,${0.045 * a})`; g.fill(fine); g.fillStyle = `rgba(236,238,242,${0.12 * a})`; g.fill(major);
+    // crosses on the major lines, and their coordinates
+    const c = Math.round(4 * k), cr = new Path2D(); g.font = `500 ${Math.round(9 * k)}px ${this.MO}`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = `rgba(236,238,242,${0.38 * a})`;
+    for (let x = cx % (s * 5), i = 0; x <= W; x += s * 5, i++) for (let y = cy % (s * 5), j = 0; y <= H; y += s * 5, j++) {
+      cr.rect(x - c, y, c * 2 + 1, 1); cr.rect(x, y - c, 1, c * 2 + 1);
+      if ((i + j) % 3 === 0) g.fillText(((x - cx) / (s * 5)).toFixed(0) + ',' + ((cy - y) / (s * 5)).toFixed(0), x + Math.round(4 * k), y + Math.round(4 * k));
+    }
+    g.fillStyle = `rgba(236,238,242,${0.6 * a})`; g.fill(cr);
+  }
+  ruler(g, sec, f, Z, a) {
+    const k = this.k, W = this.W, H = this.H, m = Math.round(16 * k), st = this.tm.step(f), ppb = Math.round(28 * k), tk = new Path2D();
+    // the top: the song's 16ths going by (bars long, beats middling), the bar numbers over them
+    const now = Math.round(W / 2), first = Math.floor(st - now / ppb) - 1;
+    g.font = `500 ${Math.round(10 * k)}px ${this.MO}`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = `rgba(236,238,242,${0.55 * a})`;
+    for (let i = first; i < first + W / ppb + 3; i++) { const x = Math.round(now + (i - st) * ppb), bar = i % this.bar === 0, bt = i % 4 === 0, h = Math.round((bar ? 22 : bt ? 12 : 6) * k); tk.rect(x, m, 1, h); if (bar && i >= 0) g.fillText(String(i / this.bar + 1).padStart(3, '0'), x + Math.round(3 * k), m + Math.round(12 * k)); }
+    // the sides: a scale in dB, a marker at the mix's level and one at each band's
+    const y0 = Math.round(H * 0.18), y1 = Math.round(H * 0.82), lv = d => y0 + (y1 - y0) * clamp(-d / 48, 0, 1);
+    for (let d = 0; d <= 48; d += 2) { const y = Math.round(lv(-d)), w = Math.round((d % 12 ? 6 : 16) * k); tk.rect(m, y, w, 1); tk.rect(W - m - w, y, w, 1); if (d % 12 === 0) { g.textAlign = 'left'; g.fillText('-' + String(d).padStart(2, '0'), m + Math.round(20 * k), y - Math.round(5 * k)); g.textAlign = 'right'; g.fillText('-' + String(d).padStart(2, '0'), W - m - Math.round(20 * k), y - Math.round(5 * k)); } }
+    tk.rect(now, m, 1, Math.round(30 * k));
+    g.fillStyle = `rgba(236,238,242,${0.5 * a})`; g.fill(tk);
+    const mk = (x, d, w, c) => { const y = Math.round(lv(d)); g.fillStyle = c; g.fillRect(x, y - 1, w, Math.max(2, Math.round(2 * k))); };
+    const db = v => 20 * Math.log10(Math.max(1e-4, v));
+    mk(m, db(this.band('all', sec) * 1.4), Math.round(30 * k), rgba(Z.acc, a)); mk(W - m - Math.round(30 * k), db(this.band('lo', sec) * 1.4), Math.round(30 * k), `rgba(244,245,248,${a})`);
+    mk(W - m - Math.round(30 * k), db(this.band('hi', sec) * 1.4), Math.round(18 * k), `rgba(244,245,248,${0.6 * a})`);
+  }
+  matrix(g, sec, f, Z, a) {
+    const k = this.k, W = this.W, H = this.H, cs = Math.max(3, Math.round(7 * k)), gap = Math.max(1, Math.round(k)), ps = this.parts, tick = Math.floor(sec * 12);
+    // two blocks of bits: a column for each part, lit as it plays (its level the share of ones), changing twelve times a second
+    const blocks = [[Math.round(W * 0.06), Math.round(H * 0.62)], [Math.round(W * 0.74), Math.round(H * 0.12)]], cols = 30, rows = 20, P = new Path2D(), Pa = new Path2D();
+    blocks.forEach(([bx, by], b) => {
+      for (let c = 0; c < cols; c++) { const p = ps.length ? ps[(c + b * 7) % ps.length] : null, e = p ? this.lr(p.id, sec) : 0, d = 0.04 + 0.7 * e;
+        for (let r = 0; r < rows; r++) { const h = hash(c * 131 + r, tick, b + Z.si * 3); if (h < d) (h < d * 0.12 ? Pa : P).rect(bx + c * (cs + gap), by + r * (cs + gap), cs, cs); } }
+    });
+    g.fillStyle = `rgba(236,238,242,${0.55 * a})`; g.fill(P); g.fillStyle = rgba(Z.acc, a); g.fill(Pa);
+  }
+  stream(g, sec, f, Z, a) {
+    // columns of numbers pouring up both edges, at a speed the stretch keeps; a row lights where a drum has just hit
+    const k = this.k, W = this.W, H = this.H, rh = Math.max(8, Math.round(13 * k)), sp = (160 + 420 * hash(Z.si, 7, 1)) * k, off = sec * sp, r0 = Math.floor(off / rh), dy = Math.round(off - r0 * rh), n = Math.ceil(H / rh) + 1;
+    g.font = `500 ${Math.max(7, Math.round(10 * k))}px ${this.MO}`; g.textBaseline = 'top'; const hx = (x, w) => { let o = ''; for (let i = 0; i < w; i++) o += HEX[Math.floor(hash(x, i, 3) * 16)]; return o; };
+    const hitRow = Z.hit > 0.3 ? Math.floor(hash(Z.ts, 7, 2) * n) : -1, cw = Math.round(W * 0.2);
+    for (let side = 0; side < 2; side++) {
+      const x = side ? W - Math.round(20 * k) : Math.round(20 * k); g.textAlign = side ? 'right' : 'left';
+      for (let i = 0; i < n; i++) {
+        const r = r0 + i, y = H - (i * rh) - dy - rh, h = hash(r, side, 5), lit = i === hitRow || h < 0.04;
+        const txt = side ? (r * 977 >>> 0).toString(16).toUpperCase().padStart(8, '0') + '  ' + (h * 9.999).toFixed(6) + '  ' + hx(r * 3 + side, 8) : hx(r * 7, 8) + ' ' + hx(r * 7 + 1, 8) + '  ' + String(Math.floor(h * 1e6)).padStart(6, '0');
+        g.fillStyle = lit ? rgba(Z.acc, a) : `rgba(236,238,242,${(0.18 + 0.3 * hash(r, side, 6)) * a})`; g.fillText(txt, x, y, cw);
+      }
+    }
+  }
+  code(g, sec, f, Z, a) {
+    // bands of barcode across the frame, sliding one way and the other: each a part (its level the band's height), its
+    // notes' pitches the pattern (a new pattern each note)
+    const k = this.k, W = this.W, H = this.H, u = Math.max(2, Math.round(3 * k)), ps = this.parts.length ? this.parts : [null], nb = 2 + Math.floor(hash(Z.si, 8, 1) * 2);
+    for (let b = 0; b < nb; b++) {
+      const p = ps[(b + Z.si) % ps.length], l = p ? this.last(p, f) : null, e = p ? this.lr(p.id, sec) : 0.3, hb = Math.round((10 + 46 * e) * k);
+      if (hb < 2) continue;
+      const yc = Math.round(H * (0.14 + 0.72 * (nb > 1 ? b / (nb - 1) : 0.5))), y = yc - (hb >> 1), dir = b % 2 ? 1 : -1, spd = (60 + 240 * hash(Z.si, 8, b + 2)) * k, sh = sec * spd * dir, c0 = Math.floor(sh / u), dx = Math.round(sh - c0 * u);
+      const key = l ? l.n.p * 7 + l.j : 0, P = new Path2D(); let run = -1;
+      const cells = Math.ceil(W / u) + 2;
+      for (let c = 0; c <= cells; c++) { const id = c0 + c, on = c < cells && hash(id, key, b * 13 + 1) < 0.45; if (on && run < 0) run = c; else if (!on && run >= 0) { P.rect(run * u - dx, y, (c - run) * u, hb); run = -1; } }
+      g.fillStyle = `rgba(244,245,248,${0.92 * a})`; g.fill(P);
+      g.font = `500 ${Math.max(7, Math.round(10 * k))}px ${this.MO}`; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillStyle = `rgba(236,238,242,${0.6 * a})`;
+      if (p) g.fillText(p.c.short + '  ' + (l ? noteName(l.n.p) + '  ' + (440 * Math.pow(2, (l.n.p - 69) / 12)).toFixed(3) + ' HZ' : '---') + '  ' + (20 * Math.log10(Math.max(1e-4, e))).toFixed(1) + ' DB', Math.round(24 * k), y - Math.round(3 * k));
+    }
+  }
+  // lines out from a few points of the form to their readouts: the part, where it is, how loud
+  callouts(g, sec, f, Z, a) {
+    const pj = this.pj; if (!pj || !pj.n) return;
+    const k = this.k, W = this.W, H = this.H, nC = 3 + Math.floor(hash(Z.si, 9, 1) * 4), box = Math.round(10 * k), L = new Path2D();
+    g.font = `500 ${Math.max(7, Math.round(10 * k))}px ${this.MO}`; g.textBaseline = 'middle';
+    for (let c = 0; c < nC; c++) {
+      const i = Math.floor(hash(c, Z.si, 31) * pj.n), x = Math.round(pj.X[i]), y = Math.round(pj.Y[i]); if (!(x > 40 * k && x < W - 40 * k && y > 40 * k && y < H - 40 * k)) continue;
+      const d = pj.D[pj.own[i]], e = d ? d.e : 0, sd = x < W / 2 ? -1 : 1, lx = Math.round(x + sd * (60 + 80 * hash(c, Z.si, 32)) * k), ly = Math.round(y + (hash(c, Z.si, 33) - 0.5) * 120 * k), lx2 = lx + sd * Math.round(24 * k);
+      L.rect(x - box / 2, y - box / 2, box, 1); L.rect(x - box / 2, y + box / 2, box, 1); L.rect(x - box / 2, y - box / 2, 1, box); L.rect(x + box / 2, y - box / 2, 1, box + 1);
+      L.moveTo(x + sd * box / 2, y); L.lineTo(lx, ly); L.lineTo(lx2, ly);
+      const p = this.parts[pj.own[i]] || this.parts.find(q => q.i === pj.own[i]);
+      g.textAlign = sd < 0 ? 'right' : 'left'; g.fillStyle = d && d.on ? rgba(Z.acc, a) : `rgba(236,238,242,${0.7 * a})`;
+      g.fillText((p ? p.c.short : 'P' + pj.own[i]) + ' ' + (pj.X[i] / W - 0.5).toFixed(3) + ' ' + (0.5 - pj.Y[i] / H).toFixed(3) + ' ' + pj.ZZ[i].toFixed(3) + '  ' + Math.round(e * 100).toString().padStart(3, '0'), lx2 + sd * Math.round(4 * k), ly);
+    }
+    g.strokeStyle = `rgba(236,238,242,${0.55 * a})`; g.lineWidth = 1; g.stroke(L);
+  }
+  // on the moments allowed to flash (some stretches), a large number: the frame, the hit's pitch or the position
+  bigRead(g, sec, f, Z) {
+    const FL = Z.FL; if (FL.age > 0.6 || hash(Z.si, 10, 1) > 0.55 || this.opt.calm) return;
+    const k = this.k, W = this.W, H = this.H, a = 1 - sm((FL.age - 0.3) / 0.3), kind = Math.floor(hash(FL.id, 10, 2) * 3), fs = Math.round(150 * k);
+    const txt = kind === 0 ? String(Math.floor(f)).padStart(6, '0') : kind === 1 ? (this.band('all', sec) * 1000).toFixed(2) : this.fmtPos(f).padStart(6, '0');
+    g.save(); g.globalAlpha = a; g.font = `700 ${fs}px ${this.MO}`; g.textBaseline = 'alphabetic'; g.textAlign = hash(FL.id, 10, 3) < 0.5 ? 'left' : 'right';
+    const x = g.textAlign === 'left' ? Math.round(W * 0.06) : Math.round(W * 0.94), y = Math.round(H * (0.3 + 0.5 * hash(FL.id, 10, 4)));
+    g.fillStyle = '#f4f5f8'; g.fillText(txt, x, y);
+    g.font = `500 ${Math.round(12 * k)}px ${this.MO}`; g.fillStyle = 'rgba(236,238,242,.7)'; g.fillText(['FRAME', 'LEVEL ×1000', 'BAR.BEAT'][kind], x, y + Math.round(22 * k));
+    g.restore();
+  }
+  // a flash: a band no wider than FLASH_AREA of the frame turned over, only on the moments allowed (at most twice a second)
+  flash(g, Z) {
+    const FL = Z.FL; if (FL.age > 0.07 || this.opt.calm) return;
+    const W = this.W, H = this.H, vert = hash(FL.id, 11, 1) < 0.6, frac = FLASH_AREA * (0.4 + 0.6 * hash(FL.id, 11, 2));
+    g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff';
+    if (vert) { const w = Math.round(W * frac); g.fillRect(Math.round(hash(FL.id, 11, 3) * (W - w)), 0, w, H); } else { const h = Math.round(H * frac); g.fillRect(0, Math.round(hash(FL.id, 11, 3) * (H - h)), W, h); }
+    g.restore();
+  }
+  // the white stretches: the whole frame turned over, coming in and going out by a wipe across (never a cut)
+  polarity(g, Z) {
+    const cur = Z.lit, prev = this.light(Z.si - 1); if (!cur && !prev) return;
+    const W = this.W, H = this.H, w = cur === prev ? 1 : sm(Z.into / 0.4), e = Math.round(W * w);
+    const x0 = cur === prev ? 0 : cur ? 0 : e, x1 = cur === prev ? W : cur ? e : W;
+    g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; if (x1 > x0) g.fillRect(x0, 0, x1 - x0, H); g.restore();
+    if (cur !== prev && w < 1) { g.fillStyle = '#7f8085'; g.fillRect(e - Math.round(this.k), 0, Math.max(2, Math.round(2 * this.k)), H); }
   }
   hud(g, sec, f, Z) {
     const k = this.k, W = this.W, H = this.H, m = 44 * k, MO = this.MO, a = sm((sec - 2.6) / 1.2);
@@ -442,7 +638,7 @@ class Structure extends Base {
   }
   // the tear: strips slid sideways, the colours split, blocks moved, streaks smeared, a band turned over
   tear(g, sec, Z) {
-    const amt = Z.tear, seed = Z.ts; if (amt < 0.25) return;
+    const amt = Z.tear, seed = Z.ts; if (amt < 0.25 || this.opt.noTear) return;
     const k = this.k, W = this.W, H = this.H, sc = this.scratch(); sc.drawImage(g.canvas, 0, 0);
     const src = sc.canvas;   // (every piece is taken from this one copy of the frame: drawing the frame onto itself copies it each time)
     const n = 2 + Math.floor(hash(seed, 1, 1) * 4 + amt * 6);
@@ -450,21 +646,19 @@ class Structure extends Base {
     if (amt > 0.4) {   // blocks moved from one place to another
       const b = 4 + Math.floor(hash(seed, 8, 1) * 8); for (let i = 0; i < b; i++) { const w = Math.round((30 + hash(seed, i, 81) * 160) * k), h = Math.round((16 + hash(seed, i, 82) * 90) * k), sx = Math.floor(hash(seed, i, 83) * (W - w)), sy = Math.floor(hash(seed, i, 84) * (H - h)), dx = Math.floor(hash(seed, i, 85) * (W - w)), dy = Math.floor(hash(seed, i, 86) * (H - h)); g.drawImage(src, sx, sy, w, h, dx, dy, w, h); }
     }
-    if (amt > 0.5) {   // streaks: one row of pixels pulled down a band
+    if (amt > 0.5 && Z.FL.age < 0.07) {   // streaks: one row of pixels pulled down a band (bright: only on the moments allowed to flash)
       const s = 1 + Math.floor(hash(seed, 9, 1) * 4); for (let i = 0; i < s; i++) { const y = Math.floor(hash(seed, i, 91) * H), h = Math.round((20 + hash(seed, i, 92) * 140) * k), x = Math.floor(hash(seed, i, 93) * W * 0.6), w = Math.round(W * (0.2 + hash(seed, i, 94) * 0.6)); g.drawImage(src, x, y, w, 1, x, y, w, h); }
     }
-    if (amt > 0.35) {   // the colours split in a few bands: red one way, cyan the other
-      const s2 = this.scratch2(), d = Math.round((6 + 26 * amt * hash(seed, 7, 7)) * k), nb = 1 + Math.floor(hash(seed, 7, 8) * 3);
+    if (amt > 0.35) {   // a few bands doubled: the frame in them twice, slid apart (in grey: no colour blinks)
+      const d = Math.round((6 + 26 * amt * hash(seed, 7, 7)) * k), nb = 1 + Math.floor(hash(seed, 7, 8) * 3);
       for (let i = 0; i < nb; i++) {
-        const y = Math.floor(hash(seed, i, 71) * H * 0.85), h = Math.ceil(H * (0.06 + hash(seed, i, 72) * 0.22 * amt));
-        s2.globalCompositeOperation = 'source-over'; s2.drawImage(src, 0, y, W, h, 0, y, W, h); s2.globalCompositeOperation = 'multiply'; s2.fillStyle = '#ff0000'; s2.fillRect(0, y, W, h);
-        sc.globalCompositeOperation = 'multiply'; sc.fillStyle = '#00ffff'; sc.fillRect(0, y, W, h); sc.globalCompositeOperation = 'source-over';
-        g.save(); g.beginPath(); g.rect(0, y, W, h); g.clip(); g.fillStyle = '#000'; g.fillRect(0, y, W, h); g.drawImage(s2.canvas, 0, y, W, h, d, y, W, h); g.globalCompositeOperation = 'lighter'; g.drawImage(src, 0, y, W, h, -d, y, W, h); g.restore();
+        const y = Math.floor(hash(seed, i, 71) * H * 0.85), h = Math.ceil(H * (0.04 + hash(seed, i, 72) * 0.14 * amt));
+        g.save(); g.beginPath(); g.rect(0, y, W, h); g.clip(); g.fillStyle = '#000'; g.fillRect(0, y, W, h);
+        g.globalAlpha = 0.62; g.drawImage(src, 0, y, W, h, d, y, W, h); g.globalCompositeOperation = 'lighter'; g.drawImage(src, 0, y, W, h, -d, y, W, h); g.restore();
       }
     }
-    if (amt > 0.55) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; const y = Math.floor(hash(seed, 9, 5) * H); g.fillRect(0, y, W, Math.ceil((6 + hash(seed, 9, 6) * 50) * k)); g.restore(); }
-    // fine scan lines over the torn frame
-    if (amt > 0.45) { g.fillStyle = `rgba(0,0,0,${0.25 * amt})`; const st = Math.max(2, Math.round(3 * k)); g.beginPath(); for (let y = 0; y < H; y += st * 2) g.rect(0, y, W, st); g.fill(); }
+    // fine scan lines over the torn frame (faint: the frame's light barely changes)
+    if (amt > 0.45) { g.fillStyle = `rgba(0,0,0,${0.1 * amt})`; const st = Math.max(2, Math.round(3 * k)); g.beginPath(); for (let y = 0; y < H; y += st * 2) g.rect(0, y, W, st); g.fill(); }
   }
   scratch2() { if (!this._sc2) { this._sc2 = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(this.W, this.H) : Object.assign(G.document.createElement('canvas'), { width: this.W, height: this.H }); this._sg2 = this._sc2.getContext('2d', { alpha: false }); } return this._sg2; }
 }
