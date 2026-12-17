@@ -19,7 +19,7 @@ let HEAD = 200; const RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
-const RMIN = 24, RMAX = 480, LANE_H = 46, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
+const RMIN = 24, RMAX = 480, LANE_H = 46, AUTO_H = 56, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -74,6 +74,7 @@ class Arrange {
      line, + for one more under it, − to close it). The lanes are part of the row's height (rhOf), the regions keep the
      track's own (trkH). */
   akButton(c) {
+    if (c.bus) { const x = document.createElement('i'); x.className = 'tak-none'; x.hidden = true; return x; }   // (a bus track: its volume line is on its own row)
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tak';
     b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 4"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="14" r="1.6"/><circle cx="17" cy="6" r="1.6"/></svg>';
     b.onclick = e => { e.stopPropagation(); this.laneToggle(c.id); };
@@ -88,6 +89,7 @@ class Arrange {
   akList(id) { const v = this.akr[id]; return Array.isArray(v) ? v : v ? [v] : []; }
   // the lanes open under channel id's row (its lines that still fit; none while closed)
   lanes(id) {
+    if (CS.isBusId(id)) return [];
     const C = this._lc || (this._lc = {}); if (C[id]) return C[id].slice();   // (remembered for one drawing: the rows' heights ask often)
     const o = []; if (!this.akx[id]) for (const k of this.akList(id)) if (this.okKey(id, k) && !o.includes(k)) o.push(k); C[id] = o; return o.slice();
   }
@@ -116,7 +118,8 @@ class Arrange {
       del: k => A.autoDelLine(k, [id]), learn: () => { this.akAct[id] = L[i]; A.learnStart('arr'); } });
   }
   // the line of the channel being edited (the clipboard, the keys, F3 and the menu work on it): its last lane worked
-  get ak() { const id = this.S.ch, L = this.lanesOf(this.rows().findIndex(c => c.id === id)); return L.includes(this.akAct[id]) ? this.akAct[id] : L[0] || null; }
+  get ak() { const V = this.ae.V; if (V && CS.isBusId(V.id) && this.ae.sel.size) return 'vol';   // (points picked on a bus row: the keys and the menu work there)
+    const id = this.S.ch, L = this.lanesOf(this.rows().findIndex(c => c.id === id)); return L.includes(this.akAct[id]) ? this.akAct[id] : L[0] || null; }
   // that line changed (F3, a knob learnt, a paste of another line): the lane in place; none: one opened; null: closed
   setAkOf(id, k) {
     const L = this.lanes(id), cur = L.includes(this.akAct[id]) ? this.akAct[id] : L[0], i = L.indexOf(cur);
@@ -134,6 +137,11 @@ class Arrange {
     const ch = this.rows()[r], k = this.lanesOf(r)[i]; if (!ch || !k) return null; const A = this.app, y0 = this.ry(r) + this.trkH(r) + i * LANE_H, song = A.song();
     return Object.assign({ id: ch.id, k, r, lane: i, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(k, y0 + 6, y0 + LANE_H - 6, ch.id));
   }
+  // a bus track's volume line, on its own row
+  busV(r) {
+    const ch = this.rows()[r]; if (!ch || !ch.bus) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.trkH(r) - 2, song = A.song();
+    return Object.assign({ id: ch.id, k: 'vol', r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom('vol', y0 + 4, y0 + h0 - 4, ch.id));
+  }
   // the view of the edited channel's line (ak)
   rowV(r) { const L = this.lanesOf(r), i = L.indexOf(this.ak); return i >= 0 ? this.laneV(r, i) : null; }
   // the automation clipboard put on the picked channel's row, in the line shown (at: a tick; else the play position)
@@ -147,7 +155,9 @@ class Arrange {
   // the lane under (x, y): [view, near its line]
   autoAt(x, y) {
     if (this.mini || x < HEAD || y < this.top()) return null;
-    const r = this.yr(y), y1 = this.ry(r) + this.trkH(r); if (y < y1) return null;
+    const r = this.yr(y), y1 = this.ry(r) + this.trkH(r);
+    if (this.rows()[r] && this.rows()[r].bus) { const V = this.busV(r); return V ? { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) } : null; }
+    if (y < y1) return null;
     const V = this.laneV(r, Math.floor((y - y1) / LANE_H)); if (!V) return null;
     return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) };
   }
@@ -180,7 +190,7 @@ class Arrange {
   gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
   gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
   // row r's height: the shared one × the channel's factor (a whole-arrangement zoom keeps the rows' proportions)
-  trkH(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || 1 : 1; return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
+  trkH(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || (ch.bus ? Math.max(1, AUTO_H / b + 0.01) : 1) : 1;   /* (a bus track: tall enough for its line until sized by hand) */ return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
   // the whole row: the track's own height and its open automation lanes under it
   rhOf(r) { return this.mini ? this.rh() : this.trkH(r) + this.lanesOf(r).length * LANE_H; }
   roff(r) { let y = this.gb(r); for (let i = 0; i < r; i++) y += this.rhOf(i); return y; }
@@ -342,7 +352,12 @@ class Arrange {
   block() {
     const q = this.sel, R = this.rows(); if (!q) return null;
     const r0 = Math.max(0, Math.min(R.length - 1, q.r0)), r1 = Math.max(r0, Math.min(R.length - 1, q.r1));
-    return { r0, r1, b0: q.b0, b1: Math.max(q.b0 + 1, q.b1), ids: R.slice(r0, r1 + 1).map(c => c.id), a: this.barAt(q.b0), e: this.barAt(Math.max(q.b0 + 1, q.b1)) };
+    // (the bus rows hold no notes or regions: left out; rs: each id's row)
+    const rs = []; for (let r = r0; r <= r1; r++) if (R[r] && !R[r].bus) rs.push(r);
+    return { r0, r1, b0: q.b0, b1: Math.max(q.b0 + 1, q.b1), ids: rs.map(r => R[r].id), rs, a: this.barAt(q.b0), e: this.barAt(Math.max(q.b0 + 1, q.b1)) };
+  }
+  // the channel of row r (none for a bus row or past the ends)
+  rowId(r) { const c = this.rows()[r]; return c && !c.bus ? c.id : undefined;
   }
   setSel(q) { this.sel = q; this.app.roll.dirty = true; }
   // the rows scrolled so that row r is in sight
@@ -361,7 +376,8 @@ class Arrange {
     // rows: the current channel lit, every other one a shade apart
     R.forEach((ch, k) => {
       const y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) return;
-      if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
+      if (ch.bus) { g.fillStyle = 'rgba(159,232,200,.035)'; g.fillRect(HEAD, y, W - HEAD, rh); g.fillStyle = 'rgba(159,232,200,.16)'; g.fillRect(HEAD, y, W - HEAD, 1); }   // a bus track: its own tint
+      else if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
       else if (k % 2) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(HEAD, y, W - HEAD, rh); }
     });
     // bar lines (each 4th brighter); skipped when bars get too thin
@@ -455,9 +471,11 @@ class Arrange {
       }
       g.globalAlpha = 1;
     }
-    // each track's automation lanes, under its regions: a band of their own, the line with its points
+    // each track's automation lanes, under its regions: a band of their own, the line with its points (a bus track:
+    // its volume line on its own row)
     if (!mini) {
       for (let k = 0; k < R.length; k++) {
+        if (R[k].bus) { const V = this.busV(k), y = this.ry(k), rh = this.trkH(k); if (V && y < H && y + rh > top) this.ae.draw(V, { g, x0: HEAD, x1: W, top: V.top, bot: V.bot, fill: rh >= 22, points: rh >= 14, scale: false, dim: false }); continue; }
         const L = this.lanesOf(k); if (!L.length) continue; const y1 = this.ry(k) + this.trkH(k);
         if (y1 > H || y1 + L.length * LANE_H < top) continue;
         for (let i = 0; i < L.length; i++) {
@@ -536,6 +554,7 @@ class Arrange {
   // the list's column: under the rulers, its width, scrolled with the rows
   headPlace(top) {
     const L = document.getElementById('tracks'), box = L && L.parentElement; if (!box) return;
+    if (box.scrollTop) box.scrollTop = 0;   // (a focused button in the list can scroll its box: the rows place it themselves)
     const m = this.mini, k = [m, top, Math.round(this.sy * 100)].join();
     if (this.hpK === k) return; this.hpK = k;
     box.hidden = m; if (m) return;
@@ -584,6 +603,7 @@ class Arrange {
   /* a click on a row's header: the channel picked and its whole row (Shift: the rows between added); the right button
      also opens the regions' menu */
   headDown(id, e) {
+    if (CS.isBusId(id)) return;
     const A = this.app, r = this.rows().findIndex(c => c.id === id); if (r < 0) { A.pickChannel(id); return; }
     A.pickChannel(id);
     if (e.shiftKey && this.sel) this.setSel(Object.assign({}, this.sel, { r0: Math.min(this.sel.r0, r), r1: Math.max(this.sel.r1, r) }));
@@ -760,6 +780,7 @@ class Arrange {
     const R = this.rows(), { r, b } = this.cell(x, y);
     if (x < HEAD) {   // a name: the channel, and its whole row picked
       if (e.button !== 0 && e.button !== 2) return;
+      if (R[r] && R[r].bus) return;
       A.pickChannel(R[r].id);
       if (e.shiftKey && this.sel) this.setSel(Object.assign({}, this.sel, { r0: Math.min(this.sel.r0, r), r1: Math.max(this.sel.r1, r) }));
       else this.setSel({ r0: r, r1: r, b0: 0, b1: this.nBars(), ar: r, ab: 0 });
@@ -776,6 +797,7 @@ class Arrange {
       if (e.button === 0 || (window.StudioKeys.ctrlClick(e) && this.ae.hit(AT.V, x, y))) { if (['draw', 'erase', 'curve', 'select'].includes(tool) || this.ae.hit(AT.V, x, y)) { this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; } }
       A.roll.dirty = true; return;
     }
+    if (R[r] && R[r].bus) { if (this.ae.sel.size) { this.ae.sel.clear(); A.roll.dirty = true; } return; }   // (a bus row: its line only, no regions)
     if (e.button === 0 && this.ae.sel.size) { this.ae.sel.clear(); A.roll.dirty = true; }   // (the regions worked: the picked points let go, so a copy takes the regions)
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it
