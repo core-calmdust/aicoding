@@ -1226,3 +1226,16 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 #tracks .bmadd{display:flex;align-items:center;gap:6px;margin:6px 8px;padding:4px 8px;border-radius:7px;border:1px dashed var(--line2);background:none;color:var(--mu);font:600 12px var(--ui);cursor:pointer}
 #tracks .bmadd:hover{color:#fff;border-color:#9fe8c8}
 #tracks .bmadd .bsg{width:15px;height:15px;font-size:11px;background:#2a2f38;color:#e8eef6}
+/* [12-17 こあ] the track card's name: a click lists the channels (the current track picked from them) */
+.itk .isub{display:flex;align-items:center;gap:0;cursor:pointer}
+.itk .isub .itkc{flex:none;width:14px;height:14px;margin-left:3px;color:var(--mu);display:grid;place-items:center}
+.itk .isub .itkc svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.itk .isub:hover .itkc{color:var(--tx)}
+.pop:has(.itkr){max-height:72vh;overflow-y:auto;min-width:200px}
+.pop .row.itkr{padding:5px 10px;gap:8px;font:700 13.5px var(--ui)}
+.pop .row.itkr .kg{flex:none}
+.pop .row.itkr .tkn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop .row.itkr small{font:600 11px var(--mono);color:var(--mu)}
+.pop .row.itkr em{margin-left:auto;padding-left:14px;font:600 11.5px var(--mono);font-style:normal;color:var(--mu)}
+.pop .row.itkr.on{background:rgba(94,224,192,.14);color:#fff}
+.pop:has(.itkr) .mh{font-size:11.5px;padding:5px 10px 2px;letter-spacing:.06em}
