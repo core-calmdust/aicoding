@@ -27,10 +27,10 @@ class ChipStudio extends AudioWorkletProcessor {
     const s = this.r.seq;
     switch (d.type) {
       case 'cache': { const S = globalThis.CS.SCACHE; for (const k in d.c) { const M = S && S[k]; if (M) for (const [key, v] of d.c[k]) if (!M.has(key)) M.set(key, v); } break; }   // (the helper's conversions: js/ui/prep.js)
-      case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); this.dc = d.proj.declick !== false; break;
-      case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); break; }
+      case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); if (this.aud) this.aud.setProject(d.proj); this.proj = d.proj; this.dc = d.proj.declick !== false; break;
+      case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); if (this.aud) this.aud.seq.song = globalThis.CS.songSound(d.song); break; }
       case 'play':
-        this.sid = d.sid; s.load(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
+        this.sid = d.sid; s.load(d.song); if (this.aud) this.aud.seq.song = globalThis.CS.songSound(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
         // a count-in: the song waits `pre` frames (the metronome counting) before it starts at `at`
         if (d.pre > 0) { s.stop(); this.pre = { left: d.pre * sampleRate / CS.FPS, at: d.at || 0, n: d.pre }; }
         else { this.pre = null; s.start(d.at || 0); }
@@ -39,16 +39,23 @@ class ChipStudio extends AudioWorkletProcessor {
       case 'metro': this.metro = !!d.on; break;
       case 'live': {
         // a key goes to the monitor while the song plays, to the channel itself while it stands; its release follows it
-        const to = d.ev ? (s.playing ? this.mon : this.r) : (this.liveAt[d.ch] || this.r);
+        // (pure: a preset heard or played from the library: on chips of its own with no song, so the track's pan, fader, lines
+        // and bus do not touch it: in the middle at 0 dB, 12-17 こあ)
+        const to = d.ev ? (d.pure ? this.audR() : s.playing ? this.mon : this.r) : (this.liveAt[d.ch] || this.r);
         if (d.ev) { const was = this.liveAt[d.ch]; if (was && was !== to) was.seq.setLive(d.ch, null); this.liveAt[d.ch] = to; } else delete this.liveAt[d.ch];
         to.seq.setLive(d.ch, d.ev, d.insts); this.applyMute(); break;
       }
       case 'mute': this.mask = new Set(d.ids); this.applyMute(); break;
       case 'bus': this.r.busMute = this.mon.busMute = new Set(d.keys); break;   // the buses kept silent (the mixer's bus M / S)
-      case 'master': this.r.master = this.r.master0 = this.mon.master = this.mon.master0 = d.v / 100; break;
-      case 'stage': this.r.setStage(d.k); this.mon.setStage(d.k); break;
+      case 'master': this.r.master = this.r.master0 = this.mon.master = this.mon.master0 = d.v / 100; if (this.aud) this.aud.master = this.aud.master0 = d.v / 100; break;
+      case 'stage': this.r.setStage(d.k); this.mon.setStage(d.k); if (this.aud) this.aud.setStage(d.k); break;
       case 'vol': this.gT = d.v; break;
     }
+  }
+  // the audition's chips, made the first time a preset is heard
+  audR() {
+    if (!this.aud) { const a = this.aud = new globalThis.CS.Renderer(sampleRate, 128); a.seq.playing = false; if (this.proj) a.setProject(this.proj); a.seq.song = globalThis.CS.songSound(this.r.seq.song); a.setStage(this.r.stage); a.master = a.master0 = this.r.master0 != null ? this.r.master0 : 1; this.abuf = new Float32Array(128); this.abufR = new Float32Array(128); this.audTail = 0; }
+    return this.aud;
   }
   // a channel muted (or not soloed) still sounds what is played on it by hand, until that note has died away
   applyMute() {
@@ -84,6 +91,11 @@ class ChipStudio extends AudioWorkletProcessor {
       if (this.mbuf.length < n) { this.mbuf = new Float32Array(n); this.mbufR = new Float32Array(n); }
       const M = this.mbuf, MR = this.mbufR; this.mon.render(M, n, 0, MR); for (let i = 0; i < n; i++) { L[i] += M[i]; R[i] += MR[i]; }
       this.monTail = Object.keys(this.mon.seq.live).length ? sampleRate / 4 : this.monTail - n;
+    }
+    if (this.aud && (Object.keys(this.aud.seq.live).length || this.audTail > 0)) {   // the audition, the same way
+      if (this.abuf.length < n) { this.abuf = new Float32Array(n); this.abufR = new Float32Array(n); }
+      const M = this.abuf, MR = this.abufR; this.aud.render(M, n, 0, MR); for (let i = 0; i < n; i++) { L[i] += M[i]; R[i] += MR[i]; }
+      this.audTail = Object.keys(this.aud.seq.live).length ? sampleRate / 2 : this.audTail - n;
     }
     this.clicks(L, R, n);
     let fN = this.fq ? this.foN : -1, fiN = this.fiN | 0;   // the fade out (fN samples left of fo), then in (fiN of fi)
