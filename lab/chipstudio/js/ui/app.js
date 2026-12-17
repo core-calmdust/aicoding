@@ -30,6 +30,7 @@ class App {
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
+    this.meter = new window.StudioMeter(this);   // the meters' window (js/ui/meter.js), opened from the small scope
     try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
     this.roll = new window.StudioRoll(this, $('#roll'), $('#lane'));
     this.zhere = null;   // the box the pointer was last over (the keys' zoom works there)
@@ -597,7 +598,7 @@ class App {
     this.audio.post({ type: 'project', proj: this.sndProj() });
     this.sendMute();
     this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid: this.sid, song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
-    this.playing = true; this.playAt = at - pre; this.ui();
+    this.playing = true; this.playAt = at - pre; this.ui(); this.meter.onPlay();
   }
   // the metronome's beats (frames; true on a bar's first beat), and before the top as many as a count-in needs
   beats(pre) {
@@ -757,7 +758,7 @@ class App {
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
-    this.autoRec.tick(); this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.posUI();
+    this.autoRec.tick(); this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.posUI(); this.meter.pre(d.pre || d.pk);
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
     if (this.S.followA && this.arr) this.arr.follow(this.playAt);
     this.roll.dirty = true;
@@ -841,6 +842,7 @@ class App {
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
+    $('#scope').onclick = () => this.meter.toggle();
     $('#unitAdd').onclick = () => this.unitDialog();
     // [12-17 こあ「F キーでフルスク（割り当て可能）、右上アイコンにも」]
     $('#btnFull').onclick = () => this.fullToggle();
@@ -873,6 +875,7 @@ class App {
     const item = (k, fn) => { const b = h('button', 'row', '<span>' + T(k) + '</span>'); b.onclick = () => { m.hidden = true; fn(); }; m.append(b); return b; };
     item('songSet', () => this.songDialog()).querySelector('span').textContent += '…';
     item('keysSet', () => this.keyDialog()).querySelector('span').textContent += '…';
+    item('k_meter', () => this.meter.toggle());
     m.append(h('hr'));
     const lr = h('label', 'row lang'); const ls = h('select'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
     ls.onchange = () => { m.hidden = true; this.setLang(ls.value); }; lr.append(h('span', '', T('lang')), ls); m.append(lr);
@@ -926,7 +929,7 @@ class App {
     document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
-    this.qUI(); if (this.insp) this.insp.lang();
+    this.qUI(); if (this.insp) this.insp.lang(); if (this.meter) this.meter.applyLang();
   }
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
@@ -2069,6 +2072,7 @@ class App {
       case 'viewTrk': this.setView(S.view === 'tracker' ? 'roll' : 'tracker'); return;
       case 'autoView': this.autoToggle(); return;
       case 'viewSide': this.sideFold(); return;
+      case 'meter': this.meter.toggle(); return;
       case 'viewMix': this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer'); return;
       case 'ring': { const p = this.mouseAt || [innerWidth / 2, innerHeight / 2]; this.ring.show(p[0], p[1]); return; }
     }
