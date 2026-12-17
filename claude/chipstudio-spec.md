@@ -446,3 +446,15 @@
 - [こあ 12-18「プラグインがやたらと長くなる」] 窓の中の canvas の画素数がレイアウトに効くと、描き直しのたびに窓が伸びる（Safari の zoom で発生）。.pw canvas は contain:size で大きさを CSS だけで決め、柱のメーターは flex:1 1 0・height:0。
 - 検査：tools/mfxtest.js（DSP）・tools/mfxrendtest.js（全部オフ＝インサートなしと一致、天井、master の倍率）。
 - [12-18 こあ] メーターの見直し：スペクトラムの既定は FFT（滑らかな塗りの曲線＋薄いピーク残像＋右端の細い L/R メーター、1/12 オクターブ窓、スロープ既定 4.5）、次に 1/3 OCT（窓 4096＝約 85 ms、落下 60 dB/s・ホールド 0.9 秒で速く）、GRAM。旧 FFT の線表示は廃止。配色はグラファイト＋緑〜黄のメーター、選択は黄。LEVEL と 1/3 OCT には −5 dB ごとの薄い横線（10 の倍数は少し濃く）。ラウドネス欄は下にショートタームの分布（1 LU ごと）と目標ゲージ（S 塗り・M 線・I 三角・LRA の範囲）。VU は 20 ms ごとの整流平均を全部積分（取りこぼしで振れすぎていた）、0 VU の既定は −14 dBFS。窓の大きさ変更中は canvas を伸ばすだけで、離したときに描き直す。負荷：描画は 30 fps、目盛り・VU の顔などは下のレイヤーに一度だけ、ラウドネス欄・相関は値が変わる 10 Hz だけ、動かない VU は描かない（描画のスクリプト時間は約半分）。計測ワークレットは 1 秒の音に約 3.5 ms。
+
+## マルチコア再生（12-18、こあ「ブラウザでシングルスレッドは限界？」→ 提案「再生中は並列で先読み、鍵盤だけ今の方式」に「ok」）
+
+- 再生中の曲はヘルパーのスレッド（`js/parworker.js`、最大 4、コア数−1）が少し先まで作り、SharedArrayBuffer のリング（`js/core/par.js`：CS.ParPart＝ヘルパー側、CS.ParMix＝AudioWorklet 側）で渡す。AudioWorklet は足し合わせ・出力段・マスターのインサート・鍵盤の演奏と試聴だけ（鍵盤は今までどおり即座に鳴る）。
+- 分担はマルチの**音源（ユニット）単位**（CS.parPlan、重さの表で偏りなく）。1台の機種はヘルパー 1 つが丸ごと。チップの中で分けないのは、S-DSP/SPU のクリップ・エコー・PMON などでビット一致が崩れるため。各ヘルパーは全ユニットのシーケンサーを回す（受け持ち外は音を作らない＝Renderer.setPart / seqOnly）。
+- **音は 1 コアのときとサンプル単位で同じ**：ブロック分割（128）を共通にし、ユニットの生の出力を順番どおり足してから出力段（Renderer.stackOut）。変更（project・song・mute・bus・master・stage・cache・停止）は worklet がブロック番号の判子（＝先読みの地平）を押し、ヘルパーはその番号で適用。シークの play は旧世代をその番号まで作ってから切り替え。停止後の余韻はヘルパーが 24bit の最下位（1.2e-8）未満が 0.25 秒続くまで（最大 6 秒）作る。
+- 大きな本体（project・song・play・変換済みサンプル）はページが pid 付きでヘルパーへ直接送る（worklet を通さない）。変換済みサンプルはページが保持し、後から起動したヘルパーにも渡す（各自で変換し直さない）。
+- 先読みは既定 32 ms。ヘルパーが遅れたら（遅れ 1 回につき 1 度だけ）×1.5、最大 150 ms。20 秒遅れなければ ×0.8 ずつ 32 ms まで戻す。最後の値は localStorage chipstudio-ahead。編集はその分遅れて反映。
+- 使える条件：crossOriginIsolated（GitHub Pages はヘッダーを付けられないので `lab/chipstudio/sw.js`＝shared/mt-sw.js の Service Worker と shared/mtengine.js：Chromium のデスクトップは Document-Isolation-Policy、他は COOP/COEP モード）＋サイト共通のマルチスレッドの選択（aicoding-mt）。使えない・ヘルパーが失敗したときは自動で 1 コア（App.onParLost で続きから鳴らし直し、App.notice）。設定はインスペクタ下「マルチコアで再生」（状態：コア数・先読み・遅れ回数）。オンにするのに読み直しが要るときは App.ask で確認（作業中の曲を保存してから）。
+- WAV 書き出しもヘルパー（`js/ui/wworker.js`、CS.wav.part → ページで CS.wav.mix）。1 コアの書き出しとバイト一致。受け持ち外のユニットはシーケンサーも回さない（先頭ユニットだけ位置のため回す）。ページが持つ変換済みサンプル（StudioAudio.kc）も渡す（PS1 等の変換は 3 秒かかる）。Abyssal で 16.0 秒 → 8.5 秒（headless、4 コア）。
+- 計測（headless Chromium、Abyssal＝PS1+X68K+MD、48kHz）：音声スレッド 約 12% → 約 3%（ヘルパー合計 約 18%、別コア）。
+- 検査：tools/mcoretest.js（全デモで並列と 1 コアの一致、編集・ミュート・バス・マスター・ステージ・シーク・停止の余韻、WAV のバイト一致。`--wav` で全マルチ曲）。チップや Renderer を直したら mcoretest も通すこと。新しく worklet に送る変更の種類は par.js の ParPart.apply と worklet の stamp に足す。

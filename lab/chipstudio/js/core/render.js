@@ -154,6 +154,7 @@ class Renderer {
       if (!this.tmpA || this.tmpA.length < this.block) { this.tmpA = new Float32Array(this.block); this.tmpB = new Float32Array(this.block); }
       this.subs.forEach((r, k) => r.setProject(CS.unitProj(proj, U[k])));
       if (this.muteSet) this.setMute(this.muteSet);
+      if (this.part && !this.part.has(-1)) this.setPart(this.part);
       // what was playing goes on (the page sends the song compiled for the new stack right after)
       if (was && was.units && was.units.length === U.length) this.seq.load(was);
       if (play) { for (const r of this.subs) { r.seq.playing = true; r.seq.full = true; r.seq.tick = at; } this.seq.seek(at); }
@@ -319,19 +320,23 @@ class Renderer {
     }
     this.render1(out, n, off, outR);
   }
-  render1(out, n, off, outR) {
-    off = off || 0;
-    const BG = this.raw ? null : this.busGains();   // (a stack's unit: its parent sets it)
+  // a block's start: the bus faders and the master's line at the song's tick (a stack's unit: its parent does it)
+  pre() {
+    const BG = this.raw ? null : this.busGains();
     if (!this.raw) { const C = this.seq.song, MA = C && C.busA && C.busA[CS.BUS_M]; this.master = MA ? Math.max(0, Math.min(CS.MASTER_MAX, CS.autoAt(MA, this.seq.tick))) / 100 : this.master0; }
     if (BG) { if (this.subs) this.subs.forEach((r, k) => { const c = this.units[k].copy || 1; r.setBus(BG, c > 1 ? '_' + c : ''); }); else this.setBus(BG, ''); }
+  }
+  render1(out, n, off, outR) {
+    off = off || 0;
+    this.pre();
     if (this.subs) {   // a stack: every unit (both sides), summed, then the master and the knee
       const L = this.tmp, R = this.tmpR, a = this.tmpA, b = this.tmpB; L.fill(0, 0, n); R.fill(0, 0, n);
       for (const r of this.subs) { r.render(a, n, 0, b); for (let i = 0; i < n; i++) { L[i] += a[i]; R[i] += b[i]; } }
       if (!this.subs.length && this.onFrame) this.onFrame();
-      if (this.dry) { out.set(L.subarray(0, n), off); if (outR) outR.set(R.subarray(0, n), off); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + R[i]) * 0.5; return; }
-      this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
+      this.stackOut(L, R, out, off, n, outR);
       return;
     }
+    if (this.seqOnly) { this.seqRun(n); out.fill(0, off, off + n); if (outR) outR.fill(0, off, off + n); return; }
     const len = n / this.blip.f, W = this.w; this.settling(n);
     while (this.nextFrame < len) {
       const t = this.nextFrame, w = this.seq.frame([]);
@@ -370,7 +375,8 @@ class Renderer {
      them after the note */
   levels() {
     const o = {};
-    if (this.subs) { this.subs.forEach((r, k) => { const L = r.levels(); for (const id in L) if (this.seq.mine(k, id)) o[this.idOf(k, id)] = L[id]; }); return o; }
+    if (this.subs) { this.subs.forEach((r, k) => { if (r.seqOnly) return; const L = r.levels(); for (const id in L) if (this.seq.mine(k, id)) o[this.idOf(k, id)] = L[id]; }); return o; }
+    if (this.seqOnly) return o;
     const W = this.w, M = this.mach;
     if (M) { const f = LV[this.hw]; if (!f) return o; this.machIds.forEach((id, i) => { const q = f(i); if (!q) return; const x = W ? W.lv(q[0], q[1]) : this.lvJS(q[0], q[1]); if (x >= 0) o[id] = x; }); }
     else if (this.chips.VRC7 && this.vrc7) ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'].forEach((id, i) => { o[id] = W ? W.lv(0, i) : OPLL_LV(this.vrc7, i); });
@@ -388,6 +394,30 @@ class Renderer {
   // a stack's end: the master, the soft knee, the peak (each side)
   knee1(x, sd) { let o = x * this.master; const ab = o < 0 ? -o : o; if (ab > this.peak[sd]) this.peak[sd] = ab; if (o > 0.8 || o < -0.8) { const m = ab - 0.8; o = Math.sign(o) * (0.8 + 0.2 * Math.tanh(m / 0.2)); } return o; }
   knee(T, out, off, n, sd) { for (let i = 0; i < n; i++) out[off + i] = this.knee1(T[i], sd); }
+  // a stack's units summed (L, R), out: dry (the master's inserts take it), else the master and the knee
+  stackOut(L, R, out, off, n, outR) {
+    if (this.dry) { out.set(L.subarray(0, n), off); if (outR) outR.set(R.subarray(0, n), off); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + R[i]) * 0.5; return; }
+    this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
+  }
+  /* the parallel playback (par.js): a helper thread renders the units it is given (part: a set of their indices) and
+     only steps the others' sequencers (seqOnly), so every helper knows where every unit's song is. outs[k] = [L, R]:
+     unit k's raw output, as render1 sums them (the page's thread sums them in order and ends it with stackOut) */
+  setPart(part) {
+    if (!this.subs) { const was = this.seqOnly; this.part = part; this.seqOnly = !!part && !part.has(-1); if (was && !this.seqOnly) this.seq.full = true; return; }
+    this.part = part; this.seqOnly = false;
+    this.subs.forEach((r, k) => { const own = !part || part.has(k); if (own && r.seqOnly) r.seq.full = true; r.seqOnly = !own; });   // (a unit taken over: its chips told every register again)
+  }
+  renderUnits(outs, n) {
+    this.pre();
+    this.subs.forEach((r, k) => { const o = outs[k]; if (o) r.render(o[0], n, 0, o[1]); else if (!r.idle) r.seqRun(n); });   // (idle: not even its sequencer — CS.wav.part)
+    if (!this.subs.length && this.onFrame) this.onFrame();
+  }
+  // only the sequencer, for n samples (its frames' writes go nowhere)
+  seqRun(n) {
+    const len = n / this.blip.f;
+    while (this.nextFrame < len) { this.seq.frame([]); this.nextFrame += CS.FRAME; this.frames++; if (this.onFrame) this.onFrame(); }
+    this.nextFrame -= len;
+  }
   // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
   post(T, out, off, n, F) {
     const h1 = this.h1, h2 = this.h2, a = this.lpA, raw = this.raw || this.dry, g = this.gain * this.hwG * (raw ? 1 : this.master);
