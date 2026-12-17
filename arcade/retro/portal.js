@@ -227,6 +227,34 @@ function cartSVG(g) {
       <path d="M${L.x} ${L.h - 4}Q${L.x} ${L.h} ${L.x + 4} ${L.h}H${L.x + L.w - 4}Q${L.x + L.w} ${L.h} ${L.x + L.w} ${L.h - 4}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
+  if (S.cart === 'sfc') {
+    // the 16-bit shell of the Super Famicom as sold in Japan (drawn from memory, to be traced from a photo like the others):
+    // a light grey body a little wider than tall with well rounded top corners, a raised rim along the top, the label
+    // sunk into the face over its upper two thirds, and the grip panels low on both sides, cut with horizontal ridges.
+    // No maker marks (BITBOX on the label's foot, as on the other shells).
+    const W = 200, H = 150, L = { x: 20, y: 13, w: 160, h: 96 };
+    const body = `M14 0H${W - 14}Q${W} 0 ${W} 14V${H - 4}Q${W} ${H} ${W - 4} ${H}H4Q0 ${H} 0 ${H - 4}V14Q0 0 14 0Z`;
+    const grip = (x0, x1, out) => { let d = ''; for (let y = 82; y < 140; y += 4.2) d += `M${x0 + 1.2} ${y.toFixed(1)}H${x1 - 1.2}`;
+      return `<rect x="${x0}" y="76" width="${x1 - x0}" height="68" rx="2.4" fill="#000" fill-opacity=".1"/><path d="${d}" stroke="#000" stroke-opacity=".32" stroke-width="1.5"/><path d="${d.replace(/M([\d.]+) ([\d.]+)/g, (m, a, b) => `M${a} ${(+b + 1.3).toFixed(1)}`)}" stroke="#fff" stroke-opacity=".45" stroke-width=".7"/>`; };
+    return `<svg class="cart k-sfc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5"/></clipPath><clipPath id="${id}b"><path d="${body}"/></clipPath></defs>
+      <path d="${body}" fill="${col}"/>
+      <g clip-path="url(#${id}b)">
+        <rect x="0" y="0" width="${W}" height="6" fill="#fff" fill-opacity=".22"/><path d="M0 6.4H${W}" stroke="#000" stroke-opacity=".16" stroke-width="1"/>
+        ${grip(3, 15, -1)}${grip(W - 15, W - 3, 1)}
+        <path d="M0 ${H - 0.8}H${W}" stroke="#000" stroke-opacity=".28" stroke-width="1.6"/>
+        <rect x="${L.x - 4}" y="${L.y - 4}" width="${L.w + 8}" height="${L.h + 8}" rx="8" fill="#000" fill-opacity=".1"/>
+        <path d="M${L.x - 4} ${L.y + L.h + 4}H${L.x + L.w + 4}" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>
+        <path d="M${W / 2 - 22} ${H - 18}H${W / 2 + 22}" stroke="#000" stroke-opacity=".18" stroke-width="2.4" stroke-linecap="round"/><path d="M${W / 2 - 22} ${H - 16.6}H${W / 2 + 22}" stroke="#fff" stroke-opacity=".4" stroke-width=".8" stroke-linecap="round"/>
+      </g>
+      <path d="${body}" fill="url(#${id}s)" opacity=".5"/>
+      <path d="M14 .7H${W - 14}" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y, L.w, L.h - 13)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h - 13}" fill="url(#${id}t)"/>
+        <image href="${logo}" x="${L.x + 22}" y="${L.y + 3}" width="${L.w - 44}" height="${((L.w - 44) * 420 / 1100).toFixed(1)}"/>
+        <rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="13" fill="#f2eff8"/><rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="1.6" fill="${ink}"/>
+        <g transform="translate(${L.x + L.w / 2 - 15.4} ${L.y + L.h - 9.6}) scale(.27)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="${L.x + L.w / 2 - 8}" y="${L.y + L.h - 9}" width="24.3" height="6.28"/>
+        <text x="${L.x + L.w - 5}" y="${L.y + L.h - 3.6}" text-anchor="end" class="lb" fill="#6a6478">${esc(g.code)}</text></g>
+      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".8"/></svg>`;
+  }
   // aes: the 24-bit shell traced from こあ's straight-on photos (2026-12-12「ネオジオのカセットと箱はこんな感じ」; the camera's
   // keystone taken out): a broad black body 200 × 138, its top edge stepping up 4 at sloped shoulders to the raised plate
   // the label sits on (50–150), the label (51–149 × 1.5–53) split into a maker band on the left third and the painting,
