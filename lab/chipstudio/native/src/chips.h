@@ -84,7 +84,7 @@ void opll_run(Opll *c, double tEnd);
 void opll_end(Opll *c, double len);
 
 /* ---------------- the other hardware (machines.c): one machine per renderer, by its id ---------------- */
-enum { HW_FC = 0, HW_GB, HW_PCE, HW_MSX, HW_MD, HW_SMS, HW_PC88, HW_PC98, HW_AES, HW_X68K, HW_C64, HW_SFC, HW_AMIGA, HW_BUBBLE, HW_N };
+enum { HW_FC = 0, HW_GB, HW_PCE, HW_MSX, HW_MD, HW_SMS, HW_PC88, HW_PC98, HW_AES, HW_X68K, HW_C64, HW_SFC, HW_AMIGA, HW_BUBBLE, HW_PS1, HW_N };
 /* the chips' bus faders (Renderer.setBus), by slot */
 enum { G_2A03, G_VRC6, G_VRC7, G_FDS, G_MMC5, G_N163, G_5B, G_M0, G_M1, G_M2, G_M3 };
 /* chips switched on (proj.chips): bits */
@@ -205,6 +205,15 @@ typedef struct Sdsp {
   int16_t *eb; int ebLen, ep; int fhL[8], fhR[8], fp, o16L, o16R;
 } Sdsp;
 void sdsp_init(Sdsp *c, Blip *L, Blip *R, double clock); void sdsp_write(Sdsp *c, int r, int v, double t); void sdsp_end(Sdsp *c, double len); void sdsp_free(Sdsp *c);
+
+/* ---------------- the PS1's SPU (psx.c) ---------------- */
+typedef struct PVoice { int vl, vr, pitch, srcn, a1, a2, env, ph, cnt, blk, lpB, bp, p1, p2, h0, h1, h2, h3, ctr, out, stop, first; int16_t buf[28]; Pcm *B; } PVoice;
+typedef struct Spu {
+  Blip *L, *R; PVoice v[24]; double step, next, oL, oR; int mute, dc; double g, K; PcmList smp;
+  int mvl, mvr, evl, evr, pmon, non, eon, attr, nlv, ntm, rv[32], esa; int16_t *rb; int rbN, ra;
+  int32_t dnL[39], dnR[39], upL[39], upR[39]; int hp, odd, o16L, o16R;
+} Spu;
+void spu_init(Spu *c, Blip *L, Blip *R, double clock); void spu_write(Spu *c, int a, int v, double t); void spu_end(Spu *c, double len); void spu_free(Spu *c);
 
 /* ---------------- the Amiga's Paula (paula.c) ---------------- */
 typedef struct PaCh { Pcm *P, *pend, *sel; int pos, end; double next; int per, vol, on; double out; int fade; double fv; } PaCh;

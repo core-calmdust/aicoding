@@ -84,8 +84,8 @@ class Panel {
         const row = h('div', 'plr'), nm = h('b', '', ''), gt = h('small', 'pgt'), tag = h('small', '', cn(p.cat)), play = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'), plus = h('button', 'ib s2', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
         gt.dataset.g = G(p); gt.textContent = gn(G(p));
         nm.textContent = p.name; play.title = T('presetPlay'); plus.title = T('presetAdd'); if (p.src) nm.title = p.src;
-        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) || p.long ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
-        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); if (p.fam === 'brr' || p.fam === 'paula') A.sendChips(); A.toast(T('presetAdded', { n: p.name })); };
+        const hear = () => { A.ensureAudio(); A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' || p.fam === 'vag' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers } : null, p.p != null ? p.p : 60, ['pad', 'brass'].includes(p.cat) || p.long ? 1100 : 700); for (const x of list.querySelectorAll('.plr.on')) x.classList.remove('on'); row.classList.add('on'); };
+        const take = () => { let k = -1; A.editProj(() => { A.P.insts.push(CS.presetInst(A.P, p)); k = A.P.insts.length - 1; this.S.inst = k; this.S.layer = 0; }); A.instPicked(); if (p.fam === 'brr' || p.fam === 'paula' || p.fam === 'vag') A.sendChips(); A.toast(T('presetAdded', { n: p.name })); };
         play.onclick = e => { e.stopPropagation(); hear(); }; plus.onclick = e => { e.stopPropagation(); take(); };
         row.onclick = hear; row.ondblclick = take;
         if (st.sort === 'genre' && st.gen !== 'all') row.append(nm, tag, play, plus); else row.append(nm, gt, tag, play, plus);
@@ -420,6 +420,7 @@ class Panel {
     if (kind === 'sid') return this.sidModule(B, L);
     if (kind === 'brr') return this.spcModule(B, L);
     if (kind === 'paula') return this.paulaModule(B, L);
+    if (kind === 'vag') return this.psxModule(B, L);
     if (kind === 'fds' || kind === 'n163' || kind === 'gbwave' || kind === 'pcewave' || kind === 'sccwave' || kind === 'kwave') return this.waveModule(B, kind, L);
     if (CS.isDrumK(kind)) {   // the drums as pads: a click plays that drum with this instrument
       const m = this.mod(B, CS.famName(kind), null, T(kind === 'opnar' ? 'rhy6H' : 'rhyH')), r = h('div', 'rhy');
@@ -614,6 +615,70 @@ class Panel {
     const eb = h('button', 'tb sm', T('spcEchoSet')); eb.title = T('spcEchoSetH'); eb.onclick = () => this.app.echoDialog(); r2.append(h('span', 'sp'), eb);
     em.append(r2);
     return m;
+  }
+  /* the SPU's voice (psx.js): the sample (a kit: the note picks it; or the noise), as the chip holds it (SPU-ADPCM), where
+     it reaches on the keyboard (its copies at a lower rate reach two octaves more); the chip's ADSR (the attack linear or
+     exponential, the decay to its level, the sustain falling or rising or held, the release), each with its time; the
+     reverb send, the pitch modulation from the voice before, the surround */
+  psxModule(B, L) {
+    if (!L.spc || L.spc === CS.SPC_DEF) L.spc = Object.assign({}, CS.SPC_DEF); else Object.assign(L.spc, CS.spcNorm(L.spc));
+    if (!L.psx || L.psx === CS.PSX_DEF) L.psx = Object.assign({}, CS.PSX_DEF); else Object.assign(L.psx, CS.psxNorm(L.psx));
+    const S = L.spc, P = L.psx, lib = CS.pcmOf(this.app.proj()), hx = k => k.toString(16).toUpperCase().padStart(2, '0');
+    const lb = h('button', 'tb sm', T('spcLib')); lb.title = T('spcLibH'); lb.onclick = () => { this.smpOpen = true; this.samples.sel = Math.min(S.smp, Math.max(0, lib.length - 1)); this.refresh(); };
+    const m = this.mod(B, T('spcSmp'), [lb], T('psxH'));
+    const r0 = h('div', 'krow'), sel = h('select', 'spsel'); sel.title = T(S.kit ? 'spcKitBase' : 'spcSmp');
+    lib.forEach((e, k) => { const o = h('option', '', hx(k) + '  ' + (e.name || 'pcm' + k) + (e.loop != null && e.loop >= 0 ? '  ⟲' : '')); o.value = k; sel.append(o); });
+    if (!lib.length) { const o = h('option', '', T('pcmNone')); o.value = 0; sel.append(o); }
+    sel.value = Math.min(S.smp, Math.max(0, lib.length - 1)); sel.disabled = !!S.noi || !lib.length; sel.onchange = () => this.app.editProj(() => { S.smp = +sel.value; });
+    r0.append(sel, this.led('KIT', S.kit, v => { S.kit = v ? 1 : 0; if (v) S.noi = 0; }, T('spcKit')), this.led('NOISE', S.noi, v => { S.noi = v ? 1 : 0; if (v) S.kit = 0; }, T('psxNoi')));
+    m.append(r0);
+    const e0 = !S.noi ? lib[S.smp] : null, V0 = e0 && CS.vagOf ? CS.vagOf(e0) : null;
+    if (V0) {
+      const cv = h('canvas', 'spwave'); m.append(cv); requestAnimationFrame(() => this.drawVag(cv, V0));
+      const top = CS.noteName(Math.min(127, Math.floor(S.kit ? CS.psxTop(V0) : CS.psxTopNote(e0))));
+      m.append(h('em', 'note spinf', T(S.kit ? 'spcInfoKit' : 'spcInfo', { kb: (V0.bytes / 1024).toFixed(1), sr: (V0.sr / 1000).toFixed(1), root: CS.noteName(Math.round(V0.root)), top })));
+    } else if (S.noi) m.append(h('em', 'note spinf', T('psxNoiInfo')));
+    // the envelope
+    const fmtS = t => (!isFinite(t) ? '∞' : t < 99.5 ? Math.round(t) + 'ms' : t < 9950 ? (t / 1000).toFixed(t < 1000 ? 2 : 1) + 's' : Math.round(t / 1000) + 's');
+    const em = this.mod(B, T('spcEnv'), null, T('psxEnvH'));
+    const env = h('canvas', 'adsr'); em.append(env); const redraw = () => this.drawPsxEnv(env, P); requestAnimationFrame(redraw);
+    const r1 = h('div', 'krow'), r2 = h('div', 'krow');
+    const kn = (row, label, tip, k, min, max, fmt) => row.append(this.knob({ cls: 'h', label, title: tip, min, max, val: P[k], def: CS.PSX_DEF[k], fmt, set: v => { P[k] = v; redraw(); } }));
+    kn(r1, 'AR', T('psxAr'), 'ar', 0, 127, v => (v === 127 ? '∞' : fmtS(CS.psxMs(Object.assign({}, P, { ar: v })).a)));
+    kn(r1, 'DR', T('psxDr'), 'dr', 0, 15, v => fmtS(CS.psxMs(Object.assign({}, P, { dr: v })).d));
+    kn(r1, 'SL', T('psxSl'), 'sl', 0, 15, v => Math.round((v + 1) / 16 * 100) + '%');
+    kn(r1, 'SR', T('psxSr'), 'sr', 0, 127, v => (v === 127 ? T('spcHold') : P.sd ? fmtS(CS.psxMs(Object.assign({}, P, { sr: v })).s) : '↑' + v));
+    kn(r1, 'RR', T('psxRr'), 'rr', 0, 31, v => fmtS(CS.psxMs(Object.assign({}, P, { rr: v })).r));
+    em.append(r1);
+    const lc = (lab, k, tip) => this.led(lab, P[k], v => { P[k] = v ? 1 : 0; redraw(); }, tip);
+    r2.append(lc('A·EXP', 'am', T('psxAm')), lc('S·EXP', 'sm', T('psxSm')), lc('S↓', 'sd', T('psxSd')), lc('R·EXP', 'rm', T('psxRm')));
+    em.append(r2);
+    const r3 = h('div', 'krow');
+    r3.append(this.led('REV', S.echo, v => { S.echo = v ? 1 : 0; }, T('psxRev')), this.led('PMOD', S.pmod, v => { S.pmod = v ? 1 : 0; }, T('psxPmod')), this.led('SURR', S.sur, v => { S.sur = v ? 1 : 0; }, T('spcSur')));
+    const eb = h('button', 'tb sm', T('psxRevSet')); eb.title = T('psxRevSetH'); eb.onclick = () => this.app.reverbDialog(); r3.append(h('span', 'sp'), eb);
+    em.append(r3);
+    return m;
+  }
+  // a sample as the chip holds it (SPU-ADPCM decoded): the whole sound, its loop shaded
+  drawVag(cv, Vk) {
+    const g = this.fit(cv, () => this.drawVag(cv, Vk)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const n = Vk.blocks * 28, x = CS.vag.decode(Vk, n), col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
+    if (Vk.loopB >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = Vk.loopB * 28 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    g.strokeStyle = col; g.beginPath();
+    for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1; i++) { const v = x[i] / 32768; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
+    g.stroke();
+  }
+  // the SPU's envelope as a picture (the chip's own steps): held for the attack and decay and a while, then let go
+  drawPsxEnv(cv, P) {
+    const g = this.fit(cv, () => this.drawPsxEnv(cv, P)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const t = CS.psxMs(P), lim = 4000, hold = Math.min(lim, (isFinite(t.a) ? t.a : lim) + (isFinite(t.d) ? t.d : 0) + 350), rel = Math.min(lim, isFinite(t.r) ? t.r + 60 : lim);
+    const every = Math.max(1, Math.round((hold + rel) * 44.1 / 400)), pts = CS.psxCurve(P, Math.round(hold * 44.1), Math.round(rel * 44.1), every), kx = Math.round(hold * 44.1 / every);
+    const sx = (W - 8) / pts.length, y = v => H - 4 - (H - 9) * v / 0x7FFF;
+    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#9db4ff';
+    g.beginPath(); g.moveTo(4, H - 4); pts.forEach((v, i) => g.lineTo(4 + i * sx, y(v))); g.lineTo(4 + pts.length * sx, H - 4); g.closePath();
+    const gr = g.createLinearGradient(0, 5, 0, H - 4); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(4 + i * sx, y(v)) : g.moveTo(4, y(v)))); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(4 + kx * sx, 5, 1, H - 9);
   }
   /* Paula's channel (paula.js): the sample (or a kit: the note picks it), as the chip holds it (signed bytes), where it
      reaches on the keyboard; no envelope of its own (the volume macro is one) */
@@ -990,7 +1055,7 @@ class Panel {
     B.append(acts);
   }
   // the DPCM channel plays samples, not instruments: its panel is the sample list
-  dpcmView() { const k = this.app.chan().kind, sk = k === 'brr' || k === 'paula', on = k === 'dpcm' || (sk && !!this.smpOpen); if (!sk) this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
+  dpcmView() { const k = this.app.chan().kind, sk = k === 'brr' || k === 'paula' || k === 'vag', on = k === 'dpcm' || (sk && !!this.smpOpen); if (!sk) this.smpOpen = false; this.listBox.hidden = on; this.edBox.hidden = on; this.smpBox.hidden = !on; if (on) this.samples.render(); return on; }
   refresh(what) {
     if (this.dpcmView() && !what) { this.renderFx(); this.renderNote(); return; }
     if (!what || what.includes('list')) this.renderList();

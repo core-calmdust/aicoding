@@ -94,7 +94,7 @@ function b64enc(u8) { if (typeof btoa === 'function') { let s = ''; for (let i =
 // an entry's sound, -1 … 1 at entry.sr (cached by the entry's content)
 CS.pcmFloat = function (e) {
   if (!e) return new Float32Array(0);
-  const key = e.kit ? 'kit:' + e.kit + ':' + (e.sr || KIT_SR) : e.d ? 'd:' + e.d.length + ':' + e.d.slice(0, 64) + e.d.slice(-64) : '';
+  const key = e.kit ? 'kit:' + e.kit + ':' + (e.sr || KIT_SR) : e.d ? 'd:' + e.d.length + ':' + e.d.slice(0, 64) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 64) + e.d.slice(-64) : '';
   if (cache.has(key)) return cache.get(key);
   let o;
   const XK = CS.PCM_XKIT && CS.PCM_XKIT[e.kit];   // (an instrument made by a machine's own file: spc.js's)

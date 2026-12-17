@@ -599,3 +599,21 @@ and the sweep are switched off in the capture and redone here), converted by too
   BG2 runs never overlap the wheel's slots.
 - Test: `DEFS="-D STORY_TEST=6" sh build.sh` (THE END, then the game). The score is 0 there; poke 7E0E12-14 (BCD) to
   see digits.
+
+## 20. The bonus stage GHOST PARADE (stage 16)
+
+Between the ending and the next round (NORMAL and ARCADE; EASY goes to THE END, §19) the game plays stages.js
+buildBonus as stage index 16 (tools/extract.js 16 → build/art/stage16.json and world16; the midway's layers are shared
+by the ROM's put). tally.s: after stage 15 → StoryEnding → stage 16; after stage 16's tally → stage 0, round + 1.
+- Rules (game.js stepBonus): nothing hurts (C.inv = 2 each frame), the battery drains 0.5 a frame lit, does not creep
+  back when off, a catch gives +7; flat and off → OUT OF POWER! (pop kind PK_OUT, the font set D gains T F) and the
+  tally 80 frames later (mode.s BonusStepL, DIF+24). The cart runs at round 1's speeds; the ghosts keep the round's.
+  No ARCADE peekaboo; the kinds to load are GK_ORDER's row 32.
+- The card: tools/extract-cards.js 16 (fresh only); BONUS STAGE is drawn at size 2 (301 px at the browser's size 3
+  does not fit 256), its caption on whole cells (cards.js captionTiles snaps a caption over card_cslot's 32 tiles).
+- The HUD: BONUS STAGE / GHOST PARADE in the centre, no clock, GHOSTS caught / total.
+- The tally: PARADE OVER (its own sign movie, TL_SIGNF2 / TL_SIGNT2, tools/extract-tally.js), No.7, no TIME line,
+  rows GHOSTS × 500 and PERFECT! 20000 (with its stamp, TL_SLAMT2) when every ghost was caught.
+- Music: 'ending' (snd.s STAGE_MUS[16]).
+- Not on the SFC: the fireworks over the park (drawAmbient; the game's sprite tiles are full).
+- Test: `DEFS="-D STAGE_TEST=16" sh build.sh` (pack.js 16 packs it alone).

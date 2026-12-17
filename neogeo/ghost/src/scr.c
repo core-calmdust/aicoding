@@ -16,35 +16,14 @@ static void tables(u8 front) {
   else { T_FR = SC_FR; T_COL = SC_COL; T_WORD = SC_WORD; T_NWORD = SC_NWORD; PAIRS = PAIRS_SC; }
 }
 
-/* a screen picture's columns into the sprite list */
-void scr_pic_f(const ScFrame *F, const ScCol *cols, s16 x, s16 y);   /* (spra.s: the front screens' fast case) */
+/* a screen picture's columns into the sprite list (spra.s, which leaves each column's id in its pad2); over the ride,
+   in front of the HUD (as in the browser), the fix cells they hide (scr_cov, which leaves those in pad2 for scr_cov2) */
+void scr_pic_f(const ScFrame *F, const ScCol *cols, s16 x, s16 y);
+void scr_cov(SprCol *o, u16 n, const ScCol *cols); void scr_cov2(const SprCol *o, u16 n);
 void scr_pic(u16 id, s16 x, s16 y) {
-  if (tables_front) { scr_pic_f(&T_FR[id], T_COL, x, y); return; }
-  const ScFrame *F = &T_FR[id]; const u16 *ci = F->c; u16 k = F->nc;
-  x += F->dx + spr_dx; y += spr_dy;
-  /* only the columns on the screen (the long strips of the title and the select are mostly off it) */
-  if (x <= -16) { u16 sk = (u16)(-x) >> 4; if (sk >= k) return; ci += sk; k -= sk; x += (s16)(sk << 4); }
-  if (x >= 320) return;
-  { u16 vis = (u16)(335 - x) >> 4; if (k > vis) k = vis; }
-  for (; k; k--, ci++, x += 16) {
-    u16 i = *ci; const ScCol *c; s16 sy; SprCol *o;
-    if (!i) continue;
-    c = &T_COL[i]; sy = y + c->dy;
-    if (sy >= 224 || sy + (s16)(c->n << 4) <= 0) continue;
-    if (spr_ncol >= MAX_COLS) return;
-    o = &spr_cols[spr_ncol++]; o->e = c->e; o->x = x; o->y = sy; o->n = (u8)c->n; o->fl = 0; o->pal = 0;
-    if (!tables_front && (sy < 16 || sy + (s16)(c->n << 4) > 216)) {   /* (the front screens have no HUD) */   /* in front of the HUD (as in the browser): the fix cells it hides. The top bar: where it
-       lies on it; the bottom bar (8 px higher over the ride than the browser's, which is under the ride): only what the
-       browser draws over its own bar (a picture's rows 8 px further down) */
-      u8 h;
-      for (h = 0; h < 2; h++) { s16 cx = x + (h << 3), t, b; u8 r;
-        if (c->hv[h << 1] == 255 || cx <= -8 || cx >= 320) continue;
-        t = sy + c->hv[h << 1]; b = sy + c->hv[(h << 1) + 1];
-        for (r = 0; r < 4; r++) { s16 y0 = r < 2 ? r << 3 : 200 + (r << 3); if (t <= y0 + 7 && b >= y0) {   /* (the half meets one or two cells) */
-          s16 k0 = cx < 0 ? 0 : cx >> 3, k1 = (cx + 7) >> 3; if (k1 > 39) k1 = 39;
-          for (; k0 <= k1; k0++) hud_cov[r][k0 >> 3] |= (u8)(1 << (k0 & 7)); } } }
-    }
-  }
+  u16 n0 = spr_ncol;
+  scr_pic_f(&T_FR[id], T_COL, x, y);
+  if (!tables_front && spr_ncol > n0) scr_cov(spr_cols + n0, spr_ncol - n0, T_COL);
 }
 
 /* ---- texts: whole words (SC_WORD) and numbers two characters to a column (the pairs) ---- */
@@ -206,7 +185,7 @@ static u8 put_hold;
 /* the run of texts of a frame's list kept as they were (tx_key: what they show, 0 none): the sprite list is built in
    two buffers in turn, so when the buffer's texts of two frames ago stand at the same place and show the same, they are
    still there and the list just steps over them (the best 10: thirty texts a frame, more than a frame's work) */
-typedef struct { const SprCol *buf; u16 key, at, n; } TxMemo;
+typedef struct { const SprCol *buf; u16 key, at, n, fr; } TxMemo;   /* (fr: the list it went in, spr_frames) */
 static TxMemo txm[2]; static u16 tx_key;
 /* The cards over the ride (the stage card, STAGE CLEAR, CONTINUE?, GAME OVER) are the first thing in the frame's list
    (draw_play), and from one frame to the next they mostly show the same: their columns, worked out two frames ago in
@@ -214,30 +193,127 @@ static TxMemo txm[2]; static u16 tx_key;
    writes; 0: not a card); a frame that shows the same as the buffer's last steps over them (and hides the same HUD
    cells), so that the tally's texts are not worked out again every frame (こあ 2026-12-16「時々パフォーマンスが落ちる」:
    STAGE CLEAR ran at half speed) */
-typedef struct { const SprCol *buf; u32 key; u16 n; u8 cov[20]; } OvMemo;
-static OvMemo ovm[2]; static u32 ov_key;
+typedef struct { const SprCol *buf; const s16 *tri; u32 key; u16 n, fr; u8 cov[20]; } OvMemo;
+static OvMemo ovm[2]; static u32 ov_key; extern u16 spr_frames;
 static u32 ov_hash(const void *p, u16 n, u32 h) { const u8 *b = (const u8 *)p; for (; n; n--) h = ((h << 5) | (h >> 27)) ^ *b++; return h; }
+/* And when the card's frame of the list is not the same (a ghost floats by, a stamp flies in, a number counts up), most
+   of it still is. So a card is laid out from its texts: the pictures behind all of them (card_kb: the board, the
+   title's glow, the ghosts of the card) go from column card_h on, and the texts and what is in front of them from
+   card_h down (its last one ends at card_h, the one before it where that one starts, and so on; blank columns below
+   the screen before its front). A stamp flying in over STAGE CLEAR (three columns one frame and two the next) or a ghost
+   behind it coming and going no longer moves the hundred columns of the tally to other sprites every frame, which the
+   V-blank rewrote (こあ 2026-12-16「可能な限り最適化を」). And an entry that stands where it stood two lists ago in this
+   buffer, showing the same, is kept as it is (only the HUD cells it hides set again): a picture's is marked in t0
+   (unused for a picture's column) with its entry + 1 (on its last column in front of the texts, its first behind them),
+   the rest of its columns 0xFFFF; a text's with what it shows (text_key, 0x8000 up), so that a count going up writes
+   that one number again, not all thirty; any other column of the card 0. What changes in front of the texts goes into
+   the columns past the end first (scr_pic writes forward), then down into its place. A card whose texts and front
+   need more than card_h this time is laid out the plain way, front first */
+static u16 card_h, card_fr;
+static void cols_down(u16 to, u16 from, u16 c) {   /* (to < from: ascending) */
+  u32 *d = (u32 *)(spr_cols + to); const u32 *f = (const u32 *)(spr_cols + from);
+  for (; c; c--) { *d++ = *f++; *d++ = *f++; *d++ = *f++; *d++ = *f++; }
+}
+/* what a card's text shows, for keeping its columns (0: not kept, worked out every time): its entry of the card (where,
+   which, how) and what it reads of the game, each times its own odd number and summed (no hash: a value that steps by
+   less than 32768 between two lists never gives the same key, so a counting number is never kept stale) */
+#define TK(v, k) (u16)mulu16((u16)(v), k)
+static u16 text_key(u16 li, u8 tag) {
+  u16 h = TK(li, 0x4E35);
+  if (tag >= SCT_LBL0 && tag < SCT_LBL0 + 24) {
+    const Tally *T = &S.tally; u8 i = (tag - SCT_LBL0) & 7;
+    h += TK(T->row[i] + (i < T->n ? 0x100 : 0), 0x2F1B) + TK(T->cnt[i], 0x13A7) + TK(T->pts[i], 0x0E5D) + TK(T->pts[i] >> 16, 0x3B09)
+       + TK(T->stars, 0x1D73) + TK(S.tickets, 0x2A95);
+  } else switch (tag) {
+    case SCT_ROUND: h += TK(S.round, 0x2F1B); break;
+    case SCT_NO: case SCT_NAME: case SCT_PAR: h += TK(S.stage + (S.bonusRun ? 0x100 : 0), 0x2F1B); break;
+    case SCT_TIME: h += TK(S.tPlay, 0x2F1B); break;
+    case SCT_SCORE: h += TK(S.score, 0x2F1B) + TK(S.score >> 16, 0x13A7); break;
+    default: return 0;   /* (the credits blink, and the rest are not on a card) */
+  }
+  h |= 0x8000; return h == 0xFFFF ? 0 : h;
+}
+/* the card's entries from kb on are pictures only, behind all its texts (the board, the title's glow, the ghosts) */
+static u16 card_kb(const ScVar *v, const u16 *l, u16 n) {
+  while (n && !(v->tri[mulu16(l[n - 1], 3)] & 0xC000)) n--;
+  return n;
+}
+static void card_one(const s16 *e, u16 w, const u16 (*gl)[10][3], u8 dg) {
+  if (w & 0x8000) scr_text(w & 127, e[1], e[2], (w >> 7) & 63, (w >> 13) & 3);
+  else if (w & 0x4000) { const u16 *g = gl[w & 255][dg]; scr_pic(g[0], e[1] + (s16)g[1], e[2] + (s16)g[2]); }
+  else scr_pic(w, e[1], e[2]);
+}
+static u8 card_put(const ScVar *v, const u16 *l, u16 n, const u16 (*gl)[10][3], u8 dg, u16 em_n) {
+  u16 H = card_h, cur = H, kb = card_kb(v, l, n), k, E;
+  if (!H || H > MAX_COLS - 64) return 0;
+  /* the pictures behind the texts, from H on: a picture that starts where it started two lists ago, the same entry, is kept */
+  spr_ncol = H;
+  for (k = kb; k < n; k++) {
+    const s16 *e = v->tri + mulu16(l[k], 3); u16 w = (u16)e[0], mk = l[k] + 1, p = spr_ncol, j;
+    if (p < em_n && spr_cols[p].e && spr_cols[p].t0 == mk) {
+      j = p + 1; while (j < em_n && spr_cols[j].t0 == 0xFFFF) j++;
+      scr_cov2(spr_cols + p, j - p); spr_ncol = j; continue;
+    }
+    if (p > MAX_COLS - 64) return 0;
+    card_one(e, w, gl, dg);
+    if (spr_ncol > p) { spr_cols[p].t0 = mk; for (j = p + 1; j < spr_ncol; j++) spr_cols[j].t0 = 0xFFFF; }
+  }
+  E = spr_ncol;
+  /* the texts and what is in front of them, from H down: its last (backmost) one ends at H, the one before it where that one starts, ... */
+  for (k = kb; k--; ) {
+    const s16 *e = v->tri + mulu16(l[k], 3); u16 w = (u16)e[0], mk = l[k] + 1, c, j;
+    if (w & 0x8000) mk = text_key(l[k], w & 127);   /* (a text: kept when it shows the same) */
+    else if (w & 0x4000) mk = 0;   /* (a glyph: the digit it shows is not in its entry) */
+    if (mk && cur && cur <= em_n && spr_cols[cur - 1].e && spr_cols[cur - 1].t0 == mk) {   /* (kept) */
+      j = cur - 1; while (j && spr_cols[j - 1].t0 == 0xFFFF) j--;
+      scr_cov2(spr_cols + j, cur - j); cur = j; continue;
+    }
+    spr_ncol = E;   /* (worked out past the end, then moved down into its place) */
+    if (w & 0xC000) { for (j = E; j < E + 32; j++) spr_cols[j].pad2 = 0x8000; }   /* (a text's columns that are not a screen picture's hide no HUD cell) */
+    card_one(e, w, gl, dg);
+    c = spr_ncol - E;
+    if (c > cur || spr_ncol >= MAX_COLS) {   /* (more than H this time: more next time) */
+      card_h = H + 16 > MAX_COLS - 64 ? MAX_COLS - 64 : H + 16; return 0; }
+    if (!c) continue;
+    cur -= c; cols_down(cur, E, c);
+    for (j = cur; j < cur + c - 1; j++) spr_cols[j].t0 = 0xFFFF;
+    spr_cols[j].t0 = mk;   /* (a glyph's, or a text's not kept: 0) */
+  }
+  { u32 *o = (u32 *)spr_cols; for (k = cur; k; k--) { *o++ = 0; *o++ = 0; *o++ = 0x00F00100UL; *o++ = 0; } }   /* (blank, below the screen) */
+  spr_ncol = E;
+  return 1;
+}
 static u8 scr_put(const ScVar *v, s16 t, const u16 (*gl)[10][3], u8 dg) {
   const u16 *l; s16 i = t - v->t0; u16 n; TxMemo *m = 0; u8 skip = 0, tx_done = 0; OvMemo *om = 0;
   if (i < 0) return 0;
   if (i >= (s16)v->nt) return 0;
   l = v->dl + v->at[i]; n = *l++;
-  if (ov_key && !spr_ncol && !spr_dx && !spr_dy) {
-    u32 key = ov_hash(&l, sizeof l, ov_key) | 1;
+  if (ov_key && !spr_ncol && !spr_dx && !spr_dy && !sx_ && !sy_) {
+    u32 key = ov_hash(&l, sizeof l, ov_key) | 1; u8 same, k;
     om = ovm[0].buf == spr_cols ? &ovm[0] : ovm[1].buf == spr_cols ? &ovm[1] : ovm[0].buf ? &ovm[1] : &ovm[0];
-    if (om->buf == spr_cols && om->key == key) { u8 k; spr_ncol = om->n; for (k = 0; k < 20; k++) ((u8 *)hud_cov)[k] |= om->cov[k]; return v->dim ? v->dim[i] : 0; }
-    om->buf = spr_cols; om->key = 0;
-    { u8 k; for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k]; }
+    same = om->buf == spr_cols && om->fr == (u16)(spr_frames - 2) && om->tri == v->tri;   /* (this buffer's columns: the card's two lists ago) */
+    if ((u16)(spr_frames - card_fr) > 2) card_h = 0;   /* (a card again after none: its size found anew) */
+    card_fr = spr_frames;
+    if (same && om->key == key) { spr_ncol = om->n; om->fr = spr_frames; for (k = 0; k < 20; k++) ((u8 *)hud_cov)[k] |= om->cov[k]; return v->dim ? v->dim[i] : 0; }
+    om->buf = spr_cols; om->tri = v->tri; om->key = 0;
+    for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k];
     ov_key = key;
+    if (card_put(v, l, n, gl, dg, same ? om->n : 0)) goto done;
+    spr_ncol = 0; for (k = 0; k < 20; k++) ((u8 *)hud_cov)[k] = om->cov[k];   /* (the plain way) */
   }
+  { u16 kb = om ? card_kb(v, l, n) : 0, fa = 0xFFFF, ix = 0;
   for (; n; n--) {
+    if (om && ix++ == kb) fa = spr_ncol;   /* (the columns the texts and what is in front of them took) */
     if (put_hold && n <= 3) spr_hold(4 + n, 0);   /* (the screen's backmost layers keep their sprite numbers while what is in front comes and goes) */
     const s16 *e = v->tri + mulu16(*l++, 3); u16 w = (u16)e[0];
     if (tx_key) {
       if ((w & 0x8000) && !m && !tx_done) {
+        u16 key = tx_key; const u16 *q = l - 1, *qe = l + n - 1;   /* (and where they are: the run's entries) */
+        for (; q < qe && (v->tri[mulu16(*q, 3)] & 0x8000); q++) key = (u16)((key << 3) | (key >> 13)) ^ *q;
+        key |= 0x8000;
         m = txm[0].buf == spr_cols ? &txm[0] : txm[1].buf == spr_cols ? &txm[1] : txm[0].buf ? &txm[1] : &txm[0];
-        if (m->key == tx_key && m->at == spr_ncol) { spr_ncol += m->n; skip = 1; }
-        else { m->buf = spr_cols; m->key = tx_key; m->at = spr_ncol; }
+        if (!om && m->buf == spr_cols && m->fr == (u16)(spr_frames - 2) && m->key == key && m->at == spr_ncol) { spr_ncol += m->n; skip = 1; m->fr = spr_frames; }
+        else { m->buf = spr_cols; m->key = om ? 0 : key; m->at = spr_ncol; m->fr = spr_frames; }
       } else if (!(w & 0x8000) && m) { if (!skip) m->n = spr_ncol - m->at; m = 0; skip = 0; tx_done = 1; }   /* (the texts' run is over) */
       if (skip && (w & 0x8000)) continue;
     }
@@ -246,7 +322,13 @@ static u8 scr_put(const ScVar *v, s16 t, const u16 (*gl)[10][3], u8 dg) {
     else scr_pic(w, e[1] + sx_, e[2] + sy_);
   }
   if (m && !skip) m->n = spr_ncol - m->at;
-  if (om) { u8 k; om->key = ov_key; om->n = spr_ncol; for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k] & ~om->cov[k]; }
+  if (om) {   /* (laid out the plain way: next time from H, the columns the texts and what is in front of them took and some; none of them taken as a kept picture) */
+    u16 j; for (j = 0; j < spr_ncol; j++) if (spr_cols[j].e) spr_cols[j].t0 = 0;
+    if (fa == 0xFFFF) fa = spr_ncol;   /* (all of them texts or in front of one) */
+    if (fa + 8 > card_h) card_h = fa + 8;
+  } }
+done:
+  if (om) { u8 k; om->key = ov_key; om->n = spr_ncol; om->fr = spr_frames; for (k = 0; k < 20; k++) om->cov[k] = ((u8 *)hud_cov)[k] & ~om->cov[k]; }
   return v->dim ? v->dim[i] : 0;
 }
 /* what a card over the ride writes (its numbers): the memo's key */

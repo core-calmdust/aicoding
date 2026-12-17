@@ -287,16 +287,17 @@ CS.PRESET_CATS = ['lead', 'bass', 'pad', 'keys', 'bell', 'brass', 'arp', 'kick',
 CS.PRESET_GENRES = ['edm', 'dubstep', 'house', 'electronica', 'breaks', 'demoscene', 'citypop', 'game', 'generic'];
 CS.presetGenre = p => (p && p.genre && CS.PRESET_GENRES.includes(p.genre) ? p.genre : 'generic');
 // a preset made an instrument of the project (a copy, with a colour of the list)
-CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' || pr.fam === 'paula' ? CS.spcLayers(proj, pr.layers, look, pr.fam) : CS.clone(pr.layers) });
+CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' || pr.fam === 'paula' || pr.fam === 'vag' ? CS.spcLayers(proj, pr.layers, look, pr.fam) : CS.clone(pr.layers) });
 /* an S-DSP (or Paula) preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or
    (unless look: only to hear it) put there from the SFC's set (a kit preset: the drums it reaches, in order) */
-CS.spcLayers = (proj, layers, look, fam) => {   // (fam 'paula': the Amiga's set, CS.amigaKit)
-  const Ls = CS.clone(layers), lib = proj.pcm || (look ? [] : (proj.pcm = [])), K = fam === 'paula' && CS.amigaKit ? CS.amigaKit() : CS.sfcKit ? CS.sfcKit() : [];
+CS.spcLayers = (proj, layers, look, fam) => {   // (fam 'paula': the Amiga's set, CS.amigaKit; 'vag': the PS1's, CS.psxKit)
+  const Ls = CS.clone(layers), lib = proj.pcm || (look ? [] : (proj.pcm = [])), K = fam === 'vag' && CS.psxKit ? CS.psxKit() : fam === 'paula' && CS.amigaKit ? CS.amigaKit() : CS.sfcKit ? CS.sfcKit() : [];
+  const W = (CS.SFC_WAVES || []).concat(CS.PSX_WAVES || []);
   for (const L of Ls) {
     const S = L.spc; if (!S) continue; const k = S.smpKit; delete S.smpKit; if (!k) continue;
     let i = lib.findIndex(e => e.kit === k);
     if (i < 0 && !look) {
-      if (S.kit) { const at = K.findIndex(e => e.kit === k); for (const e of K.slice(at).filter(e => !(CS.SFC_WAVES || []).includes(e.kit))) if (!lib.some(x => x.kit === e.kit)) lib.push(Object.assign({}, e)); }
+      if (S.kit) { const at = K.findIndex(e => e.kit === k); for (const e of K.slice(at).filter(e => !W.includes(e.kit))) if (!lib.some(x => x.kit === e.kit)) lib.push(Object.assign({}, e)); }
       else { const e = K.find(x => x.kit === k); if (e) lib.push(Object.assign({}, e)); }
       i = lib.findIndex(e => e.kit === k);
     }

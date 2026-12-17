@@ -1,5 +1,5 @@
 /* BIT8YTE — the other hardware put together (render.js's CS.MACHINES: gb.js, pce.js, msx.js, md.js, opn.js, x68k.js,
-   sid.js, spc.js, paula.js, bubble.js), one machine per renderer. */
+   sid.js, spc.js, paula.js, bubble.js, psx.js), one machine per renderer. */
 #include "chips.h"
 #define GB_CLOCK 4194304.0
 #define PCE_CLOCK 3579545.0
@@ -18,7 +18,7 @@ typedef struct X68 { Fm4 fm; Pcm8 pcm; double pt, ps, po; } X68;
 typedef struct BblM { Ay ay1, ay2; K5289 k; int flt; double y; float *tmp; int tmpN; } BblM;
 struct Mach {
   int hw; Blip *L, *R; int chips;
-  union { Gb gb; Pce pce; MsxM msx; MdM md; SmsM sms; OpnM opn; X68 x; Sid sid; Sdsp dsp; Paula pa; BblM bb; } u;
+  union { Gb gb; Pce pce; MsxM msx; MdM md; SmsM sms; OpnM opn; X68 x; Sid sid; Sdsp dsp; Paula pa; BblM bb; Spu spu; } u;
 };
 
 double mach_clock(int hw) { return hw == HW_GB ? GB_CLOCK : hw == HW_PCE ? PCE_CLOCK : hw == HW_AMIGA ? PAULA_CLOCK : CPU_CLOCK; }
@@ -52,6 +52,7 @@ Mach *mach_new(int hw, Blip *L, Blip *R) {
     case HW_X68K: { X68 *x = &M->u.x; fm4_init(&x->fm, T_OPM, OPM_CLOCK, CPU_CLOCK, L, R); pcm8_init(&x->pcm); x->pcm.g = 1; x->ps = CPU_CLOCK / 15625; break; }
     case HW_C64: sid_init(&M->u.sid, L, 0, CPU_CLOCK); break;
     case HW_SFC: sdsp_init(&M->u.dsp, L, R, CPU_CLOCK); break;
+    case HW_PS1: spu_init(&M->u.spu, L, R, CPU_CLOCK); break;
     case HW_AMIGA: paula_init(&M->u.pa, L, R); break;
     case HW_BUBBLE: { BblM *b = &M->u.bb; double clk = 14318180.0 / 8; ay_init(&b->ay1, bl, clk); ay_init(&b->ay2, br, clk); k5289_init(&b->k, L); b->ay1.kk = b->ay2.kk = 1.2; break; }
   }
@@ -63,6 +64,7 @@ void mach_free(Mach *M) {
     case HW_PC88: case HW_PC98: case HW_AES: pcm_unref(M->u.opn.ada.rom); pcm_unref(M->u.opn.adb.rom); break;
     case HW_X68K: for (int k = 0; k < 8; k++) pcm_unref(M->u.x.pcm.ch[k].d); plist_clear(&M->u.x.pcm.wav); b8_free(M->u.x.pcm.wav.e); break;
     case HW_SFC: sdsp_free(&M->u.dsp); break;
+    case HW_PS1: spu_free(&M->u.spu); break;
     case HW_AMIGA: paula_free(&M->u.pa); break;
     case HW_BUBBLE: b8_free(M->u.bb.tmp); break;
   }
@@ -91,6 +93,7 @@ void mach_set_dc(Mach *M, int on) {
     case HW_SMS: M->u.sms.psg.dc = on; break;
     case HW_C64: M->u.sid.dc = on; break;
     case HW_SFC: M->u.dsp.dc = on; break;
+    case HW_PS1: M->u.spu.dc = on; break;
     case HW_AMIGA: M->u.pa.dc = on; break;
     case HW_BUBBLE: M->u.bb.ay1.dc = M->u.bb.ay2.dc = M->u.bb.k.dc = on; break;
   }
@@ -109,6 +112,7 @@ void mach_set_mute(Mach *M, int m) {
     case HW_X68K: M->u.x.fm.mute = m & 255; M->u.x.pcm.mute = (m >> 8) & 255; break;
     case HW_C64: M->u.sid.mute = m & 7; break;
     case HW_SFC: M->u.dsp.mute = m & 255; break;
+    case HW_PS1: M->u.spu.mute = m & 0xFFFFFF; break;
     case HW_AMIGA: M->u.pa.mute = m & 15; break;
     case HW_BUBBLE: M->u.bb.ay1.mute = m & 7; M->u.bb.ay2.mute = (m >> 3) & 7; M->u.bb.k.mute = (m >> 6) & 3; break;
   }
@@ -126,18 +130,20 @@ void mach_set_g(Mach *M, int slot, double g) {
     case HW_X68K: if (s == 0) M->u.x.fm.g = g; else if (s == 1) M->u.x.pcm.g = g; break;
     case HW_C64: if (s == 0) M->u.sid.g = g; break;
     case HW_SFC: if (s == 0) M->u.dsp.g = g; break;
+    case HW_PS1: if (s == 0) M->u.spu.g = g; break;
     case HW_AMIGA: if (s == 0) M->u.pa.g = g; break;
     case HW_BUBBLE: if (s == 0) M->u.bb.ay1.g = g; else if (s == 1) M->u.bb.ay2.g = g; else if (s == 2) M->u.bb.k.g = g; break;
   }
 }
 /* the sample data: 1 the MD's DAC bytes (a = rate, b = loop); 10 / 11 the OPN family's ADPCM-A / ADPCM-B ROM; 12 the
    OPNA's rhythm table (12 ints); 20 a PCM8 sample (floats, a = rate); 30 BRR (a = the loop's block); 40 Paula's bytes
-   (a = the repeat's start, b = its end). len < 0: an empty entry of the library (kept as one, so the numbers hold). */
+   (a = the repeat's start, b = its end); 50 SPU-ADPCM (a = its blocks). len < 0: an empty entry of the library (kept as one, so the numbers hold). */
 void mach_pcm_clear(Mach *M) {
   switch (M->hw) {
     case HW_MD: plist_clear(&M->u.md.pcm); break;
     case HW_X68K: plist_clear(&M->u.x.pcm.wav); break;
     case HW_SFC: plist_clear(&M->u.dsp.smp); break;
+    case HW_PS1: plist_clear(&M->u.spu.smp); break;
     case HW_AMIGA: plist_clear(&M->u.pa.smp); break;
   }
 }
@@ -152,6 +158,7 @@ void mach_pcm_add(Mach *M, int kind, const void *data, int len, double a, double
     case 20: if (M->hw == HW_X68K) { plist_push(&M->u.x.pcm.wav, p); return; } break;
     case 30: if (M->hw == HW_SFC) { plist_push(&M->u.dsp.smp, p); return; } break;
     case 40: if (M->hw == HW_AMIGA) { plist_push(&M->u.pa.smp, p); return; } break;
+    case 50: if (M->hw == HW_PS1) { plist_push(&M->u.spu.smp, p); return; } break;
   }
   pcm_unref(p);
 }
@@ -251,6 +258,7 @@ void mach_write(Mach *M, int a, int v, double t) {
       break;
     case HW_C64: if (k == 0xF) sid_write(&M->u.sid, r, v, t); break;
     case HW_SFC: if (k == 0xB) sdsp_write(&M->u.dsp, a & 0x7F, v, t); break;
+    case HW_PS1: if (k == 0x13) spu_write(&M->u.spu, r, v, t); break;
     case HW_AMIGA: if (k == 0xC) paula_write(&M->u.pa, a & 0xFF, v, t); break;
     case HW_BUBBLE: {
       BblM *b = &M->u.bb;
@@ -286,6 +294,7 @@ void mach_end(Mach *M, double len) {
     case HW_X68K: fm4_end(&M->u.x.fm, len); runPcm(M, len); M->u.x.pt -= len; break;
     case HW_C64: sid_end(&M->u.sid, len); break;
     case HW_SFC: sdsp_end(&M->u.dsp, len); break;
+    case HW_PS1: spu_end(&M->u.spu, len); break;
     case HW_AMIGA: paula_end(&M->u.pa, len); break;
     case HW_BUBBLE: ay_end(&M->u.bb.ay1, len); ay_end(&M->u.bb.ay2, len); k5289_end(&M->u.bb.k, len); break;
   }
@@ -303,13 +312,14 @@ void mach_filter(Mach *M, float *T, int n, int side, double sr) {
 }
 
 /* a channel's level for the meters (0 - 1), where the chip's own envelope rings on after the note: kind 1 the OPLL,
-   2 the four-operator FM, 3 the SID, 4 the S-DSP; ch the chip's channel. -1: none */
+   2 the four-operator FM, 3 the SID, 4 the S-DSP, 5 the SPU; ch the chip's channel. -1: none */
 double mach_lv(Mach *M, int kind, int ch) {
   switch (kind) {
     case 1: if (M->hw == HW_MSX) return opll_lv(&M->u.msx.opll, ch); if (M->hw == HW_SMS) return opll_lv(&M->u.sms.opll, ch); break;
     case 2: if (M->hw == HW_MD) return fm4_lv(&M->u.md.fm, ch); if (M->hw == HW_PC88 || M->hw == HW_PC98 || M->hw == HW_AES) return fm4_lv(&M->u.opn.fm, ch); if (M->hw == HW_X68K) return fm4_lv(&M->u.x.fm, ch); break;
     case 3: if (M->hw == HW_C64 && ch >= 0 && ch < 3) { SVoice *v = &M->u.sid.v[ch]; return (v->ctrl >> 4) ? v->env / 255.0 : 0; } break;
     case 4: if (M->hw == HW_SFC && ch >= 0 && ch < 8) return M->u.dsp.v[ch].env / 2047.0; break;
+    case 5: if (M->hw == HW_PS1 && ch >= 0 && ch < 24) return M->u.spu.v[ch].env / 32767.0; break;
   }
   return -1;
 }

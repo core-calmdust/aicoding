@@ -82,6 +82,8 @@ for (let i = 0; i < 4; i++) CH.push({ id: 'J' + (i + 1), chip: 'Paula', kind: 'p
 // switchable low pass) and the K005289's two wave channels (E1-2: their wave bank and volume from the second AY's ports)
 for (let i = 0; i < 6; i++) CH.push({ id: 'B' + (i + 1), chip: 'AY8910', kind: 'ay', hw: 'bubble', idx: i % 3, bub: i < 3 ? 0 : 1, short: (i < 3 ? 'A' : 'B') + (i % 3 + 1), label: 'PSG' });
 for (let i = 0; i < 2; i++) CH.push({ id: 'E' + (i + 1), chip: 'K005289', kind: 'kwave', hw: 'bubble', idx: i, short: 'WAV' + (i + 1) });
+// the PS1 (psx.js): the SPU's twenty-four sample voices
+for (let i = 0; i < 24; i++) CH.push({ id: 'R' + (i + 1), chip: 'SPU', kind: 'vag', hw: 'ps1', idx: i, short: 'V' + (i + 1) });
 CS.CH = CH;
 /* A stacked project (hw 'multi', proj.units) may hold the same hardware twice: the second copy's channels are these,
    named <id>_2 (G1_2 …) with a ² on their short name. CS.CH keeps the one copy every single-hardware project uses. */
@@ -142,12 +144,15 @@ CS.HW = {
   // separation, 100 the hardware's own); the A500's output (its fixed low-pass) or the A1200's; the song's LED filter
   bubble: { chips: ['AY8910', 'K005289'], stereo: false, stages: ['bubble', 'flat'], midi: { order: ['E1', 'E2', 'B1', 'B2', 'B4', 'B5'], bass: 'B3', drum: 'B6' } },
   amiga: { chips: ['Paula'], stereo: true, pan: 'none', stages: ['a500', 'a1200', 'flat'], pcm: 'sfc', midi: { order: ['J1', 'J2'], bass: 'J3', drum: 'J4' } },
+  // the PS1: the SPU (twenty-four voices of ADPCM samples from the PCM library at 44.1 kHz, each its own volume left and
+  // right and its ADSR; the reverb)
+  ps1: { chips: ['SPU'], stereo: true, pan: 'fine', stages: ['ps1', 'flat'], pcm: 'ps1', midi: { order: ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12'], bass: 'R13', drum: 'R14' } },
 };
 /* the stack (12-16 こあ「マルチ音源モード」「使いたい音源をスタック」): any of the hardware above, each with the chips it
    has switched on (its first one too), up to CS.MAX_COPY of each. proj.units = [{ hw, copy, chips }]; every unit is
    played by its own chips (render.js), the units side by side. Stereo: a stereo unit's channels have their pan. */
 CS.HW.multi = { chips: [], stereo: true, pan: 'fine', stages: ['auto', 'flat'], multi: true, midi: null };
-CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'sfc', 'pc88', 'pc98', 'aes', 'x68k', 'c64', 'amiga', 'bubble'];
+CS.HW_LIST = ['fc', 'gb', 'pce', 'msx', 'md', 'sms', 'sfc', 'pc88', 'pc98', 'aes', 'x68k', 'c64', 'amiga', 'bubble', 'ps1'];
 // whether a hardware's channels can be panned (stereo, and not fixed to their sides as the Amiga's)
 CS.hwPans = hw => !!CS.HW[hw] && !!CS.HW[hw].stereo && CS.HW[hw].pan !== 'none';
 CS.HW_PICK = CS.HW_LIST.concat(['multi']);   // what a new project can be made for
@@ -238,6 +243,7 @@ CS.KIND = {
   sid: { duty: [0, 15], vol: 15, label: 'SID', sid: true },          // the SID's voice (sid.js); duty macro: the waves (1 tri · 2 saw · 4 pulse · 8 noise)
   brr: { duty: null, vol: 15, label: 'S-DSP', brr: true },           // the S-DSP's sample voice (spc.js)
   paula: { duty: null, vol: 15, label: 'Paula', brr: true },
+  vag: { duty: null, vol: 15, label: 'SPU', brr: true },             // the PS1 SPU's voice (psx.js): the layer's spc (smp, kit, noi, pmod, echo = reverb) and psx (the ADSR)
   kwave: { duty: [0, 7], vol: 15, label: 'K005289', wave: 'kwave' },  // the K005289's wave (32 × 0-15); duty macro: which of the layer's waves (its PROM's eight banks)         // Paula's sample channel (paula.js): the layer's spc (smp, kit) names the sample
 };
 /* the four-operator patch (fm4: the OPN family and the OPM), a layer's `fm`: { alg 0-7, fb 0-7, ams 0-3, pms 0-7,
@@ -325,7 +331,8 @@ function resolve(inst) {
     cspd: Math.max(1, L.cspd || 1), cdir: L.cdir || 0,
     fm: L.fm ? CS.fm4Norm(L.fm) : CS.FM4_DEF,   // the four-operator patch (fm4)
     sid: L.sid ? CS.sidNorm(L.sid) : CS.SID_DEF,   // the SID voice (sid)
-    spc: L.spc ? CS.spcNorm(L.spc) : CS.SPC_DEF,   // the S-DSP voice (brr)
+    spc: L.spc ? CS.spcNorm(L.spc) : CS.SPC_DEF,   // the S-DSP voice (brr), the sample of Paula's and the SPU's
+    psx: L.psx && CS.psxNorm ? CS.psxNorm(L.psx) : CS.PSX_DEF || null,   // the SPU's envelope (vag)
   }));
 }
 // the layer a velocity picks: the last one that starts at or below it
@@ -395,7 +402,7 @@ function compile(proj, song) {
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
   if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length) (pan || (pan = {}))[c.id] = p; }
-  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
+  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
 }
 CS.compile = compile;
 /* the bus faders (12-16 こあ「音源ごとにバストラック」): a fader for each sound chip of the song (a stack's second copy
@@ -615,14 +622,14 @@ class Voice {
     if (this.kind === 'pulse') { const sw = x && x.sw ? x.sw | 0x80 : 0; if (sw || this.sw) { this.perForce = true; this.swPend = true; } this.sw = sw; }
     if (this.kind === 'dpcm') { this.dmc = n[1]; this.on = true; this.dAge = 0; return; }
     // a slur keeps the macros running; with a slide too it glides there (a legato portamento), else it jumps
-    if (n[9] && wasOn) { this.rel = false; this.wrap = false; if (this.kind === 'pulse' && this.sw) this.gtrig = true; if (n[7] > 0) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; } if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr') this.key = true; return; }
+    if (n[9] && wasOn) { this.rel = false; this.wrap = false; if (this.kind === 'pulse' && this.sw) this.gtrig = true; if (n[7] > 0) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; } if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr' || this.kind === 'vag') this.key = true; return; }
     this.rel = false; this.wrap = false; this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.on = true; this.age = 0; this.gtrig = true;
     if (n[7] > 0 && wasOn) { this.target = n[1]; this.slide = n[7]; } else { this.pitch = this.target = n[1]; this.slide = 0; }
     if (x && x.ns) { this.target = this.target + x.ns; this.slide = x.nss || 16; }
     if (this.kind === 'noise') this.mode = inst.mode ? 1 : 0;
     if (this.kind === 'fm') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (inst.patch === 0 && inst.custom) this.custPend = true; if (!this.slide) this.blk = -1; }
     if (this.kind === 'fm4') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); if (!this.slide) this.blk = -1; }
-    if (this.kind === 'sid' || this.kind === 'brr' || this.kind === 'paula') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); this.trigAt = ++Voice.trigN; }
+    if (this.kind === 'sid' || this.kind === 'brr' || this.kind === 'paula' || this.kind === 'vag') { this.key = true; this.retrig = !(n[7] > 0 && wasOn); this.trigAt = ++Voice.trigN; }
     if (this.kind === 'fds') this.modReset = true;
     if (this.kind === 'ay' && inst.env) this.envPend = true;
     if (CS.isDrumK(this.kind)) { this.cseq = null; const N = CS.drumN(this.kind); let b = 0; for (const o of n[10] || [0]) { const r = n[1] + o; if (r >= 0 && r < N) b |= 1 << r; } this.drums = b; this.dtrig = true; }
@@ -630,7 +637,7 @@ class Voice {
   release() {
     const v = this.inst && this.inst.vol;
     if (CS.isDrumK(this.kind)) { this.on = false; this.outVol = 0; return; }   // the drum rings on by itself
-    if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr') { this.key = false; if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; } return; }   // the chip's own release rings on
+    if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr' || this.kind === 'vag') { this.key = false; if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; } return; }   // the chip's own release rings on
     if (v && v.rel != null && v.rel >= 0 && v.rel < v.v.length) { this.rel = true; this.iv = v.rel; }
     else { this.on = false; this.outVol = 0; }
   }
@@ -640,7 +647,7 @@ class Voice {
       if (this.rtgAt >= x.rtg) {
         this.rtgAt = 0;
         if (this.kind === 'dpcm') { this.retrigDmc = true; this.dAge = 0; }
-        else if (!this.rel) { this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.cAge = 0; this.vacc = 0; this.age = 0; this.gtrig = true; if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr' || this.kind === 'paula') { this.key = true; this.retrig = true; } if (this.kind === 'fds') this.modReset = true; if (this.kind === 'ay' && this.inst && this.inst.env) this.envPend = true; }
+        else if (!this.rel) { this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.cAge = 0; this.vacc = 0; this.age = 0; this.gtrig = true; if (this.kind === 'fm' || this.kind === 'fm4' || this.kind === 'sid' || this.kind === 'brr' || this.kind === 'paula' || this.kind === 'vag') { this.key = true; this.retrig = true; } if (this.kind === 'fds') this.modReset = true; if (this.kind === 'ay' && this.inst && this.inst.env) this.envPend = true; }
       }
       this.rtgAt++;
     }
@@ -656,7 +663,7 @@ class Voice {
     let iv = 15;
     if (inst.vol) {
       const [val, nx] = seq(inst.vol, this.iv, this.rel); iv = val;
-      if (this.rel && nx === this.iv && (val === 0 || this.wrap) && k !== 'fm' && k !== 'fm4' && k !== 'sid' && k !== 'brr') { this.on = false; this.outVol = 0; return; }   // wrap: let go at the loop playback's turn, a release that holds a level ends there too (Sequencer.cycle)
+      if (this.rel && nx === this.iv && (val === 0 || this.wrap) && k !== 'fm' && k !== 'fm4' && k !== 'sid' && k !== 'brr' && k !== 'vag') { this.on = false; this.outVol = 0; return; }   // wrap: let go at the loop playback's turn, a release that holds a level ends there too (Sequencer.cycle)
       this.iv = nx;
     }
     let vol = this.vol;
@@ -733,6 +740,26 @@ class Voice {
         else { this.per = 0; this.smpOk = false; }
       }
       this.spv = Math.max(0, Math.min(1, (iv / 15) * (vol / 15)));
+    } else if (k === 'vag') {
+      // the SPU: the sample (a kit: the note's) and its pitch register (0x1000 its own rate at 44.1 kHz: the sample's rate
+      // and root note give the rest; at most 0x4000, so a sample goes two octaves above its root at 44.1 kHz), the level;
+      // the noise: the clock (the ATTR's shift and step) nearest the note
+      const S = inst.spc, lib = this.lib || [], si = S.kit ? S.smp + this.note - CS.PSX_KIT_BASE : S.smp;
+      this.srcn = si >= 0 && si < 65536 ? si : 0; this.smpOk = si >= 0 && si < lib.length;
+      if (S.noi) {
+        const want = f * 8; let best = 0, bd = 1e9; for (let r = 0; r < 64; r++) { const hz = CS.SPU_RATE * ((r & 3) + 4) / (0x20000 >> (r >> 2)), d = Math.abs(Math.log(hz / want)); if (d < bd) { bd = d; best = r; } }
+        this.nclk = best; this.per = 0x1000;
+      } else {
+        // (a note above what the sample reaches at its own rate: its copy an octave or two down in rate, CS.psxBank)
+        let B = this.smpOk && CS.vagOf ? CS.vagOf(lib[si]) : null;
+        if (B) {
+          const base = S.kit ? mtof(B.root) * f / mtof(this.note) : f, fr = base / mtof(B.root);
+          // (chosen by the note, not the moment's pitch: the sample is taken at the key on, a vibrato does not move it)
+          if (!S.kit) { const oct = CS.psxOct(lib[si], this.note + 0.5), at = oct ? CS.psxUpAt(lib, si, oct) : -1; if (at >= 0) { this.srcn = at; B = CS.vagOf(CS.psxUpOf(lib[si], oct)); } }
+          this.per = Math.max(0, Math.min(0x3FFF, Math.round(4096 * B.sr / CS.SPU_RATE * fr)));
+        } else { this.per = 0; this.smpOk = false; }
+      }
+      this.spv = Math.max(0, Math.min(1, (iv / 15) * (vol / 15)));
     } else if (k === 'paula') {
       // Paula: the sample (a kit: the note's) and its period (colour clock ticks a byte: the sample's rate and root note
       // give it; 124 its shortest, so a sample goes up to ≈ 28.6 kHz), the volume 0-64 from the macro and the velocity
@@ -771,6 +798,7 @@ class Voice {
     if (this.kind === 'sid') return this.regsSID(w, wf);
     if (this.kind === 'brr') return this.regsSDSP(w, wf);
     if (this.kind === 'paula') return this.regsPaula(w, wf);
+    if (this.kind === 'vag') return this.regsSPU(w, wf);
     if (this.kind === 'kwave') return this.regsKW(w, wf);
     if (this.c.chip === 'DMG') return this.regsGB(w, wf, ws);
     if (this.c.chip === 'HuC6280') return this.regsPCE(w, wf);
@@ -931,6 +959,17 @@ class Voice {
     else { w(R | 5, 0x00); w(R | 7, relG ? 0xA0 | S.rel : S.gain & 0x7F); }
     if (this.on && this.retrig) { this.kon = this.smpOk || !!S.noi; this.retrig = false; }   // (a note shorter than a frame still keys on)
     this.koff = !this.on || (!this.key && !relG);
+  }
+  /* the SPU's voice, as 0x130000 | voice << 4 | r (psx.js): its volume left and right (the register's 15 bits; the right
+     inverted for the "surround"), the pitch, the sample, ADSR1 and ADSR2; its key on and key off go with the others' */
+  regsSPU(w, wf) {
+    const c = this.c, R = 0x130000 | (c.idx << 4), S = (this.inst && this.inst.spc) || CS.SPC_DEF, P = (this.inst && this.inst.psx) || CS.PSX_DEF; this.dirty = false;
+    const v = this.on ? this.spv || 0 : 0, pan = this.pan || 0, VM = CS.PSX_VM;
+    const l = Math.round(VM * v * Math.min(1, (100 - pan) / 100)), r = Math.round(VM * v * Math.min(1, (100 + pan) / 100));
+    w(R, l); w(R | 1, S.sur ? -r : r);
+    w(R | 2, this.per | 0); w(R | 3, this.srcn | 0); w(R | 4, CS.psxAdsr1(P)); w(R | 5, CS.psxAdsr2(P));
+    if (this.on && this.retrig) { this.kon = this.smpOk || !!S.noi; this.retrig = false; }   // (a note shorter than a frame still keys on)
+    this.koff = !this.on || !this.key;
   }
   /* Paula, as 0xC0000 | ch << 4 | r (paula.js): the sample, the period, the volume; a new note starts the sample from its
      beginning (a slur goes on with it), a note let go (its release over) stops the channel. */
@@ -1216,7 +1255,7 @@ class Sequencer {
       const F = this.sidF || { fc: 1024, res: 0, mode: 1 };
       w(0xF0015, F.fc & 7); w(0xF0016, F.fc >> 3); w(0xF0017, (F.res << 4) | route); w(0xF0018, (F.mode << 4) | 15);
     }
-    if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes' || hw === 'x68k' || hw === 'sfc') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
+    if (hw === 'pce' || hw === 'md' || hw === 'pc98' || hw === 'aes' || hw === 'x68k' || hw === 'sfc' || hw === 'ps1') { const pan = (s && s.pan) || {}; for (const c of CH) if (c.hw === hw) { const vo = this.voices[c.id]; vo.pan = vo.panO != null ? vo.panO : vo.panA != null ? vo.panA : pan[c.id] || 0; } }
     if ((hw === 'msx' || hw === 'sms') && C.OPLL) {   // the rhythm section on or off; its drums' pitches (the YM2413's application notes)
       const rh = CS.opllRhythm(C), R = 0x50000;
       if (rh) { w(R | 0x16, 0x20); w(R | 0x26, 0x05); w(R | 0x17, 0x50); w(R | 0x27, 0x05); w(R | 0x18, 0xC0); w(R | 0x28, 0x01); }
@@ -1267,6 +1306,29 @@ class Sequencer {
       w(0xB005C, koff); if (kon) wf(0xB004C, kon);
     }
     if (hw === 'amiga') w(0xC00F0, s && s.led ? 1 : 0);   // the LED filter (the song's)
+    if (hw === 'ps1') {   // the SPU: the voices' reverb sends, noise and pitch modulation bits, the keys; the song's reverb
+      let kon = 0, koff = 0, eon = 0, non = 0, pm = 0, own = null;
+      for (const c of CH) if (c.hw === 'ps1') {
+        const vo = this.voices[c.id], S = (vo.inst && vo.inst.spc) || CS.SPC_DEF, bit = 1 << c.idx;
+        if (vo.kon) { kon |= bit; vo.kon = false; } else if (vo.koff) koff |= bit;
+        if (S.echo) eon |= bit; if (S.pmod && c.idx) pm |= bit;
+        if (S.noi) { non |= bit; if (vo.on && vo.key && (!own || vo.trigAt > own.trigAt)) own = vo; }
+      }
+      if (own) this.nclk = own.nclk;
+      const E = (s && s.rev) || (CS.psxRevOf ? CS.psxRevOf(null) : null), RV = E && CS.PSX_REV[E.type];
+      if (RV) {
+        for (let k = 0; k < 32; k++) w(0x132000 | k, RV[1][k]);
+        w(0x132020, (0x80000 - RV[0]) >> 3);
+        w(0x131002, E.on ? CS.psxEvol(E.vl) : 0); w(0x131003, E.on ? CS.psxEvol(E.vr) : 0);
+      }
+      w(0x131000, 0x3FFF); w(0x131001, 0x3FFF);
+      const nc = this.nclk != null ? this.nclk : 40;
+      w(0x13100E, 0xC000 | (nc << 8) | (E && E.on ? 0x80 : 0));
+      w(0x131008, pm & 0xFFFF); w(0x131009, pm >> 16); w(0x13100A, non & 0xFFFF); w(0x13100B, non >> 16);
+      w(0x13100C, E && E.on ? eon & 0xFFFF : 0); w(0x13100D, E && E.on ? eon >> 16 : 0);
+      w(0x131006, koff & 0xFFFF); w(0x131007, koff >> 16);
+      if (kon) { if (kon & 0xFFFF) wf(0x131004, kon & 0xFFFF); if (kon >> 16) wf(0x131005, kon >> 16); }
+    }
     if (hw === 'bubble') {   // the two AYs' mixers (the second's I/O ports outputs: they drive the K005289), the low pass on the second's outputs
       for (const b of [0, 1]) {
         let r7 = b ? 0xFF : 0x3F;
@@ -1281,7 +1343,7 @@ class Sequencer {
   // what the editor shows per channel: volume, pitch (for the meters and the keyboard)
   // what the page shows of each channel: [level, pitch (noise: period index), on, frequency Hz, duty, wave (N163 / FDS),
   // DPCM sample, frames since the DPCM sample started]
-  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : CS.isDrumK(v.kind) ? v.drums | 0 : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' || v.kind === 'sccwave' || v.kind === 'kwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : v.kind === 'brr' ? (v.inst && v.inst.spc && v.inst.spc.noi ? -2 : v.srcn | 0) : v.kind === 'paula' ? v.srcn | 0 : -1, v.kind === 'brr' || v.kind === 'paula' ? v.age : v.dAge || 0]; } return o; }
+  state() { const o = {}; for (const id in this.voices) { const v = this.voices[id]; o[id] = [v.outVol, v.kind === 'noise' ? v.nidx : CS.isDrumK(v.kind) ? v.drums | 0 : v.pitch, v.on ? 1 : 0, v.fHz || 0, v.duty | 0, v.kind === 'n163' || v.kind === 'fds' || v.kind === 'gbwave' || v.kind === 'pcewave' || v.kind === 'sccwave' || v.kind === 'kwave' ? v.wave : null, v.kind === 'dpcm' ? v.dmc : v.kind === 'brr' || v.kind === 'vag' ? (v.inst && v.inst.spc && v.inst.spc.noi ? -2 : v.srcn | 0) : v.kind === 'paula' ? v.srcn | 0 : -1, v.kind === 'brr' || v.kind === 'paula' || v.kind === 'vag' ? v.age : v.dAge || 0]; } return o; }
 }
 CS.Sequencer = Sequencer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

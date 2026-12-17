@@ -104,7 +104,14 @@ GxLoad:
   sec
   sbc t0                     ; × 14
   pha
-  lda f:gm
+  lda stage
+  cmp #16                    ; (the bonus stage: its own row 32, no peekaboo added)
+  bcc :+
+  pla
+  lda #32*14
+  pha
+  bra :++
+: lda f:gm
   cmp #GM_ARCADE
   bne :+
   pla

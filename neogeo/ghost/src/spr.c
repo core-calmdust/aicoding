@@ -16,7 +16,7 @@ static u16 amb_n, amb_upn, amb_last;
 void spr_init(void) { spr_ncol = 0; up_ready = 0; }
 void *spr_scratch(void) { return cols_b; }   /* (the test mode's screen copy, svc.c: 3.6 KB the sprites don't use while it runs) */
 static s16 cu_x0, cu_y0, cu_x1, cu_y1; u8 cu_on;   /* (cu_on: spra.s reads it) */
-static u16 spr_frames;
+u16 spr_frames;   /* (the lists built: scr.c's memos take a buffer's columns only from the list two before) */
 void spr_begin(void) { spr_ncol = 0; amb_n = 0; cu_on = 0; spr_frames++; }
 void spr_cull(s16 x0, s16 y0, s16 x1, s16 y1) { cu_x0 = x0; cu_y0 = y0; cu_x1 = x1; cu_y1 = y1; cu_on = 1; }
 u16 spr_count(void) { return spr_ncol; }

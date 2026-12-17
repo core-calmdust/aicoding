@@ -1282,10 +1282,14 @@ Catch:
 : clc
   adc #SFX_CATCH0
   jsl SndSfx
-  ; the battery +4
-  lda bat
-  clc
-  adc #4*256
+  ; the battery +4 (+7 in the bonus stage)
+  lda stage
+  cmp #16
+  lda #4*256
+  bcc :+
+  lda #7*256
+: clc
+  adc bat
   cmp #BAT_FULL
   bcc :+
   lda #BAT_FULL

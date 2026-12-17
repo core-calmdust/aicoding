@@ -69,7 +69,7 @@ void pal_dim_work(void) {
       DTH[v] = (v & 0x80) | ((r & 1) << 6) | (r >> 1);
       DTL[v] = ((DL_G[(v >> 3) & 0x1E] >> 1) << 4) | (DL_B[(v & 15) << 1] >> 1); } }
   if (!dim_left) return;
-  for (n = 0; n < 32 && dim_left; n++, dim_left -= 16) {   /* 32 palettes a frame: the whole of 32-255 in 7 frames */
+  for (n = 0; n < 16 && dim_left; n++, dim_left -= 16) {   /* 16 palettes a frame: the whole of 32-255 in 14 frames (32 took 20 lines of the frames the cards came in on) */
     u16 k, i = dim_i; volatile u16 *d = PALRAM + i; const u16 *s = i >= BG_PAL0 * 16 && i < 255 * 16 && th_pal ? th_pal + (i - BG_PAL0 * 16) : NG_PAL + i;
     if (lv) for (k = 16; k; k--) { u16 w = *s++; *d++ = ((u16)DTH[w >> 8] << 8) | DTL[w & 255]; }
     else for (k = 16; k; k--) *d++ = *s++;

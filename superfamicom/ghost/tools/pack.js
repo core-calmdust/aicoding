@@ -87,7 +87,7 @@ function sceneryMid(st, th, T, world, mid640, grad) {
 }
 const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc(n * 2); p.forEach((c, i) => b.writeUInt16LE(c, (i + 1) * 2)); return b; }));
 
-const list = only || [...Array(16).keys()];
+const list = only || [...Array(17).keys()];   // (16: the bonus stage GHOST PARADE)
 const stageHdr = [];
 for (const s of list) {
   const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json')));
@@ -186,7 +186,7 @@ for (const s of list) {
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
 // the stage table
-const tb = Buffer.alloc(16 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
+const tb = Buffer.alloc(17 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
 let stellaPals = null;
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
@@ -279,12 +279,13 @@ let smallNames;
 // then the rest by their last wave, latest first (they go into the first rows, which stay the ghosts' when a boss
 // takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF); then the same for ARCADE (mode.s), the peekaboo
 // added last where the stage has none
-{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(32 * 14, 0xFF);
-  for (let s = 0; s < 16; s++) {
+{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(33 * 14, 0xFF);
+  for (let s = 0; s < 17; s++) {
     const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json'))), last = {};
     for (const w of st.waves) { const k = KM[w[1]]; last[k] = Math.max(last[k] == null ? -1e9 : last[k], w[0]); }
     const keep = st.boss && KEEP[st.boss] != null && last[KM[KEEP[st.boss]]] != null ? [KM[KEEP[st.boss]]] : [];
     const rest = Object.keys(last).map(Number).filter(k => !keep.includes(k)).sort((a, b) => last[b] - last[a]);
+    if (s === 16) { ord[32 * 14] = 0; keep.concat(rest).forEach((k, i) => ord[32 * 14 + 1 + i] = k); continue; }   // (the bonus stage: row 32)
     ord[s * 14] = keep.length; keep.concat(rest).forEach((k, i) => ord[s * 14 + 1 + i] = k);
     const arc = keep.concat(rest); if (!arc.includes(KM.peek)) arc.push(KM.peek);
     ord[(16 + s) * 14] = keep.length; arc.forEach((k, i) => ord[(16 + s) * 14 + 1 + i] = k);
@@ -374,7 +375,7 @@ function bossText(k) {
   rom.sym('BOSS_FLASH', rom.put(flash)); }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
-{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(16 * 2 * 3);
+{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(17 * 2 * 3);
   let nm = 0;
   for (const s of list) for (const again of [0, 1]) {
     const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;

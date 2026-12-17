@@ -143,6 +143,9 @@ HudInit2:
   lda #.loword(S_1UP)
   ldx #^S_1UP
   jsr HudStrP
+  lda stage                  ; (the bonus stage: no clock)
+  cmp #16
+  bcs :+
   lda #200
   sta t0
   lda #3
@@ -150,7 +153,7 @@ HudInit2:
   lda #.loword(S_CLOCK)
   ldx #^S_CLOCK
   jsr HudStrP
-  lda #200                   ; the ghost (C), row 1
+:   lda #200                   ; the ghost (C), row 1
   sta t0
   lda #1
   sta t1
@@ -479,7 +482,10 @@ HudFields:
   cmp hc_val+2
   beq @tm
 : jsr HcNum
-@tm: ; the time m:ss, right-aligned to 248
+@tm: ; the time m:ss, right-aligned to 248 (not in the bonus stage)
+  lda stage
+  cmp #16
+  bcs @gh
   lda t_sec
   cmp h_sec
   beq @gh
@@ -521,8 +527,8 @@ HudFields:
   jsr HudStrHs
   ldx #32
   jsr OldKeep
-@gh: ; the ghosts: caught / the stage's, flashing for a while after a tier
-  lda uniq
+@gh: ; the ghosts: caught / the stage's, flashing for a while after a tier (the bonus stage: all caught)
+  jsr HudGh
   cmp h_ghost
   beq @fl
   sta h_ghost
@@ -530,7 +536,7 @@ HudFields:
   ldy #32+32
   jsr HudClear
   ldy #0
-  lda uniq
+  jsr HudGh
   jsr NumStr
   lda #'/'
   sta hs,y
@@ -927,6 +933,16 @@ HcMark:
   tsb hud_dirty
   rts
 
+; HudGh: A = the ghosts caught that the HUD shows (uniq; the bonus stage: caught)
+HudGh:
+  .a16
+  lda stage
+  cmp #16
+  lda uniq
+  bcc :+
+  lda caught
+: rts
+
 ; HcDraw: the face h_phase drawn into hud_buf
 HcDraw:
   .a16
@@ -939,7 +955,19 @@ HcDraw:
   jsr HudClear
   lda h_phase
   bne @hi
-  ; STAGE n (ROUND-n from the 2nd round)
+  lda stage                  ; (the bonus stage: BONUS STAGE)
+  cmp #16
+  bcc :+
+  ldx #0
+  A8
+@bs: lda f:S_BONUS,x
+  sta hs,x
+  inx
+  cpx #12
+  bne @bs
+  A16
+  bra @row
+: ; STAGE n (ROUND-n from the 2nd round)
   ldx #0
   A8
 : lda f:S_STAGE,x
@@ -961,7 +989,7 @@ HcDraw:
   jsr NumStr
   lda #0
   sta hs,y
-  stz t1
+@row: stz t1
   jsr CentreRow
   ; the name
   ldy #57
@@ -1646,3 +1674,4 @@ S_GHOST: .byte 128+66-64, 0
 S_BATT: .byte "BATTERY", 0
 S_STAGE: .byte "STAGE "
 S_HISC: .byte "HI-SCORE", 0
+S_BONUS: .byte "BONUS STAGE", 0
