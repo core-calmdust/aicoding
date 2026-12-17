@@ -71,9 +71,10 @@ body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 .lanew{height:var(--lane,118px);flex:none;border-top:1px solid var(--line2);position:relative}
 /* the lane's mode (velocity / volume automation), at the top of its left column */
 .lmode{position:absolute;left:6px;top:5px;z-index:5;display:flex;flex-direction:column;gap:4px;width:110px;max-height:calc(100% - 8px);overflow:hidden}
-.lmode select{width:100%;height:27px;padding:0 18px 0 8px;border-radius:6px;font-size:15px!important;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;appearance:none;-webkit-appearance:none;color:#10141a;font:700 11.5px var(--ui);cursor:pointer}
-.lmode select.lm-vel{background-color:var(--ac);border-color:var(--ac)}.lmode select.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.lmode select.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.lmode select.lm-mod{background-color:#c792ff;border-color:#c792ff}.lmode select.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}.lmode select.lm-pan{background-color:#7ce0a8;border-color:#7ce0a8}
-.lmode option{color:#e8edf3;background:#0c1118}
+.lmode .lsel{display:flex;align-items:center;width:100%;height:27px;padding:0 18px 0 8px;border-radius:6px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23334' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 5px center/8px;color:#10141a;font:700 15px var(--ui);cursor:pointer;text-align:left}
+.lmode .lsel span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lmode .lsel.lm-vel{background-color:var(--ac);border-color:var(--ac)}.lmode .lsel.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.lmode .lsel.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.lmode .lsel.lm-mod{background-color:#c792ff;border-color:#c792ff}.lmode .lsel.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}.lmode .lsel.lm-pan{background-color:#7ce0a8;border-color:#7ce0a8}.lmode .lsel.lm-par{background-color:#ff8fd0;border-color:#ff8fd0;font-size:13.5px}
+.lopt .lgrp{font:600 12px var(--ui);color:#ff8fd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lopt{display:flex;flex-direction:column;gap:3px}
 .lopt .lo{display:flex;align-items:center;gap:4px;height:24px;font:600 13.5px var(--ui);color:var(--mu)}
 .lopt .lo span{flex:none;min-width:30px}
@@ -538,9 +539,10 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .bbfile{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line2)}
 .bbfile small{color:var(--mu);font-size:13px}
 .mxc.auto .mxk{background:linear-gradient(#bfeaff,#4fb6e8)}.tmx.auto .tmk{background:linear-gradient(90deg,#bfeaff,#4fb6e8)}
-.arrauto{position:absolute;left:3px;top:21px;z-index:4;width:74px;height:21px;padding:0 14px 0 5px;border-radius:5px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;appearance:none;-webkit-appearance:none;color:var(--mu);font:700 11.5px var(--ui);cursor:pointer}
-.arrauto.on{color:#10141a}.arrauto.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.arrauto.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.arrauto.lm-mod{background-color:#c792ff;border-color:#c792ff}.arrauto.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}.arrauto.lm-pan{background-color:#7ce0a8;border-color:#7ce0a8}
-.arrauto option{color:#e8edf3;background:#0c1118}.arrauto[hidden]{display:none}
+.arrauto{position:absolute;left:3px;top:21px;z-index:4;display:flex;align-items:center;width:74px;height:21px;padding:0 14px 0 5px;border-radius:5px;border:1px solid var(--line2);background:#0c1118 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 4px center/8px;color:var(--mu);font:700 11.5px var(--ui);cursor:pointer;text-align:left}
+.arrauto span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arrauto.on{color:#10141a}.arrauto.lm-vol{background-color:#7fd6ff;border-color:#7fd6ff}.arrauto.lm-exp{background-color:#f2c14e;border-color:#f2c14e}.arrauto.lm-mod{background-color:#c792ff;border-color:#c792ff}.arrauto.lm-pb{background-color:#ff8f7a;border-color:#ff8f7a}.arrauto.lm-pan{background-color:#7ce0a8;border-color:#7ce0a8}.arrauto.lm-par{background-color:#ff8fd0;border-color:#ff8fd0}
+.arrauto[hidden]{display:none}
 
 /* the LCD in the header: where the song is, its tempo and bar, and the playing / recording settings */
 .lcd{display:flex;align-items:stretch;flex:none;height:46px;border-radius:10px;background:#0a0e14;border:1px solid var(--line2);box-shadow:inset 0 1px 6px rgba(0,0,0,.5);overflow:hidden}
@@ -1022,3 +1024,32 @@ input[type=range]:disabled{opacity:.4;cursor:default}
 .pop .row.lang select{height:24px;font-size:13px}
 /* [12-17 こあ「リバーブとサンプルのボタンが大きい（文字も）」] the instrument panel's small buttons (…settings, the library) */
 .tb.sm{height:24px;padding:0 9px;border-radius:6px;font-size:12.5px;letter-spacing:.02em}
+
+/* [12-17 こあ「任意のパラメータをオートメーション」] the list of lines (App.autoMenu): a colour mark, the name (a
+   parameter's panel part under it), − to take the line out; the last row picks a knob (learn) */
+.pop .arow{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-radius:6px;cursor:pointer;font-size:13.5px;min-height:28px}
+.pop .arow:hover{background:rgba(255,255,255,.06)}
+.pop .arow.on{background:rgba(255,255,255,.09)}
+.pop .arow .adot{flex:none;width:9px;height:9px;border-radius:3px}
+.pop .arow .anm{flex:1;min-width:0;display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.pop .arow .agr{font-size:11.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis}
+.pop .arow .adel{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-left:8px;padding:0;border-radius:5px;border:1px solid var(--line2);background:#0c1118;cursor:pointer}
+.pop .arow .adel svg{width:14px;height:14px;stroke:#c9d2de;stroke-width:2.4;fill:none}
+.pop .arow .adel:hover{background:rgba(255,122,107,.18);border-color:rgba(255,122,107,.6)}.pop .arow .adel:hover svg{stroke:#ff9d90}
+.pop .alearn{color:#ff8fd0}
+.pop .alearn svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;flex:none}
+/* learning: the knobs that can be picked glow, the others step back; the bar says what to do */
+#learnBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;border-radius:9px;background:#2a1730;border:1px solid #ff8fd0;box-shadow:0 10px 30px rgba(0,0,0,.5);font:600 13.5px var(--ui);color:#ffe3f4;max-width:calc(100vw - 24px)}
+#learnBar[hidden]{display:none}
+#learnBar .lbi{flex:none;width:10px;height:10px;border-radius:50%;background:#ff8fd0;animation:lrnp 1s ease-in-out infinite alternate}
+@keyframes lrnp{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.1)}}
+body.learn #side .knob,body.learn #side .seg,body.learn #side .led,body.learn #side canvas{opacity:.3}
+body.learn #side [data-pk]{opacity:1;border-radius:7px;outline:2px solid rgba(255,143,208,.75);outline-offset:1px;box-shadow:0 0 12px rgba(255,143,208,.35);cursor:crosshair}
+body.learn #side [data-pk]:hover{outline-color:#ff8fd0;background:rgba(255,143,208,.12)}
+body.learn #side [data-pk] svg,body.learn #side [data-pk] button{cursor:crosshair}
+body.learn .mxf[data-lk],body.learn [data-lk="pan"]{outline:2px solid rgba(255,143,208,.75);outline-offset:1px;border-radius:6px;cursor:crosshair}
+/* a knob that the channel has a line for: its arc in the line's colour, a mark */
+.knob.auto .ka{stroke:#ff8fd0;filter:drop-shadow(0 0 2px rgba(255,143,208,.6))}
+.knob.auto .kv{color:#ffb8e2}
+.knob.auto .kl::before,.seg.auto .sl::before{content:'';display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:2px;background:#ff8fd0;vertical-align:1px}
+.seg.auto .sg button.on{box-shadow:inset 0 0 0 1.5px #ff8fd0}
