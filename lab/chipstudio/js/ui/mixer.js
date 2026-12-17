@@ -84,7 +84,7 @@ class Mixer {
     const nm = h('b', 'mxn'), tn = CS.trackName(A.song(), c); nm.append(h('span', 'mxnt', '')); nm.lastChild.textContent = tn; nm.title = tn + '\n' + c.short + ' · ' + CS.kindLabel(c); { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
     nm.onclick = () => A.pickChannel(c.id);
     const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
-    fd.append(rail, uni, knob); body.append(meter, fd);
+    fd.append(rail, uni, knob); body.append(meter, fd); st.dataset.ch = c.id; fd.dataset.lk = 'vol';   // (learn: the fader picks the channel's volume line)
     const num = h('em', 'mxv'); num.title = T('mixReset');
     const btns = h('div', 'mxbt');
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
@@ -194,7 +194,7 @@ class Mixer {
   }
   pan(c, small, tag) {
     const A = this.app, lcr = this.lcr(c), R = tag === 'i' ? 9 : small ? 9 : 21, K = c.id + (tag || (small ? 'm' : '')), S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
-    const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
+    const box = h('div', small ? 'tpn' : 'mxpn'); box.dataset.lk = 'pan'; box.dataset.ch = c.id; const sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
     sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
     const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
     const arc = (d0, d1, r) => { const [x0, y0] = pt(d0, r), [x1, y1] = pt(d1, r); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`; };

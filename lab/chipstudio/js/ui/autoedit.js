@@ -30,22 +30,30 @@ const LOOK = {
   pb: { c: '#ff8f7a', marks: [-100, -50, 0, 50, 100], main: 0 },
   pan: { c: '#7ce0a8', marks: [-100, -50, 0, 50, 100], main: 0 },
 };
+// a parameter's line (CS.PARAMS, 'p:…'): one colour, marks at its ends and middle
+const PAR_C = '#ff8fd0';
+function look(k, id) {
+  if (LOOK[k]) return LOOK[k];
+  const R = CS.autoR(k, id) || { lo: 0, hi: 1 }, mid = Math.round((R.lo + R.hi) / 2 / (R.st || 1)) * (R.st || 1);
+  return { c: PAR_C, marks: [R.lo, mid, R.hi], main: R.lo < 0 && R.hi > 0 ? 0 : R.lo };
+}
 // a vertical scale for a line between top and bot (pixels): value ↔ y
-function geom(k, top, bot) {
-  const R = CS.AUTO[k];
+function geom(k, top, bot, id) {
+  const R = CS.autoR(k, id);
   return { y: v => bot - (v - R.lo) / (R.hi - R.lo) * (bot - top), v: y => R.lo + (bot - y) / (bot - top) * (R.hi - R.lo), top, bot };
 }
 class AutoEdit {
   constructor(app) { this.app = app; this.sel = new Set(); this.hover = null; this.drag = null; }
-  static look(k) { return LOOK[k]; }
-  static geom(k, top, bot) { return geom(k, top, bot); }
+  static look(k, id) { return look(k, id); }
+  static geom(k, top, bot, id) { return geom(k, top, bot, id); }
   pts(V) { const tr = this.app.song().tracks[V.id]; const P = tr && tr.auto && tr.auto[V.k]; return P && P.length ? P : null; }
   def(V) { return CS.autoDef(V.k, this.app.song().tracks[V.id]); }
   // a value from a y: whole numbers in the line's range; a bend in steps keeps to whole semitones
   val(V, y) { return this.norm(V, V.v(y)); }
   // a value made one the line can hold (its range, whole numbers, and each line's own steps)
   norm(V, v) {
-    const R = CS.AUTO[V.k]; v = Math.max(R.lo, Math.min(R.hi, Math.round(v)));
+    const R = CS.autoR(V.k, V.id); v = Math.max(R.lo, Math.min(R.hi, Math.round(v)));
+    if (R.st > 1) v = Math.max(R.lo, Math.min(R.hi, Math.round(v / R.st) * R.st));   // (a parameter's steps: as its knob turns)
     if (V.k === 'pb') { const tr = this.app.song().tracks[V.id]; if (tr && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; }
     if (V.k === 'vol' && Math.abs(v - 100) <= 2) v = 100;
     if (V.k === 'pan') { if (CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; else if (Math.abs(v) <= 2) v = 0; }   // the GB: left, both or right
@@ -55,6 +63,7 @@ class AutoEdit {
   }
   // a value as the scale reads it: % / 0-127 / semitones
   label(V, v) {
+    if (CS.isPar(V.k)) return CS.parFmt(V.k, v, V.id);
     if (V.k === 'mod') return String(Math.round(v));
     if (V.k === 'pan') return CS.panLabel(v);
     if (V.k === 'pb') { const tr = this.app.song().tracks[V.id], st = v / 100 * CS.pbRange(tr); return (st > 0 ? '+' : '') + (Math.round(st * 10) / 10) + ' st'; }
@@ -100,7 +109,9 @@ class AutoEdit {
   grab(V) {
     const P = this.pts(V), sel = this.selOf(V); if (!P || !sel.size) return null;
     const L = P.filter(q => sel.has(q)), t0 = L[0][0];
-    return { k: V.k, pts: L.map(q => { const nx = P[P.indexOf(q) + 1]; return q[2] && nx && sel.has(nx) ? [q[0] - t0, q[1], q[2]] : [q[0] - t0, q[1]]; }) };
+    const C = { k: V.k, pts: L.map(q => { const nx = P[P.indexOf(q) + 1]; return q[2] && nx && sel.has(nx) ? [q[0] - t0, q[1], q[2]] : [q[0] - t0, q[1]]; }) };
+    if (CS.isPar(V.k)) C.id = V.id;   // (a parameter's range is its channel kind's)
+    return C;
   }
   /* the clipboard C put in from tick `at`: the line's points over its span replaced by C's, joined to the points on
      either side (where there is none on a side, the old value holds up to it, so the rest of the line stays). Points
@@ -108,7 +119,7 @@ class AutoEdit {
      The points put in are picked. Returns how many went in (0: none, nothing changed) */
   paste(V, C, at) {
     at = Math.max(0, Math.round(at)); if (!C || !C.pts.length || at > V.len) return 0;
-    const tr = V.track(), A = tr.auto || (tr.auto = {}), R0 = CS.AUTO[C.k], R = CS.AUTO[V.k], def = CS.autoDef(V.k, tr);
+    const tr = V.track(), A = tr.auto || (tr.auto = {}), R0 = CS.autoR(C.k, C.id), R = CS.autoR(V.k, V.id), def = CS.autoDef(V.k, tr);
     const map = R0.lo === R.lo && R0.hi === R.hi ? v => v : v => R.lo + (v - R0.lo) / (R0.hi - R0.lo) * (R.hi - R.lo);
     let add = C.pts.filter(q => q[0] + at <= V.len).map(q => (q[2] ? [q[0] + at, this.norm(V, map(q[1])), q[2]] : [q[0] + at, this.norm(V, map(q[1]))]));
     const cut = add.length < C.pts.length;
@@ -116,8 +127,11 @@ class AutoEdit {
     const old = A[V.k] && A[V.k].length ? A[V.k] : null, a0 = add[0][0], e = add[add.length - 1][0];
     const out = old ? old.filter(q => q[0] < a0 || q[0] > e) : [];
     // no point before (or after): the old value held up to the pasted ones, as it was
-    if (a0 > 0 && !out.some(q => q[0] < a0)) out.push([a0 - 1, CS.autoAt(old, a0 - 1, def)]);
-    if (e < V.len && !out.some(q => q[0] > e)) out.push([e + 1, CS.autoAt(old, e + 1, def)]);
+    // (a parameter's line made by the paste: the pasted points alone, its first value before them and its last after)
+    if (old || !CS.isPar(V.k)) {
+      if (a0 > 0 && !out.some(q => q[0] < a0)) out.push([a0 - 1, CS.autoAt(old, a0 - 1, def)]);
+      if (e < V.len && !out.some(q => q[0] > e)) out.push([e + 1, CS.autoAt(old, e + 1, def)]);
+    }
     // a bend on the point before the paste now shapes the segment into it: dropped where its old end was taken away
     const prev = out.filter(q => q[0] < a0).pop(); if (prev && prev[2] && old) { const nx = old[old.indexOf(prev) + 1]; if (nx && nx[0] >= a0 && nx[0] <= e) prev.length = 2; }
     A[V.k] = out.concat(add).sort((p, q) => p[0] - q[0]);
@@ -189,7 +203,7 @@ class AutoEdit {
     }
     if (D.mode === 'move') {
       // the picks move together: by the grid (Alt: free) for the one held, within the points around them
-      const P = tr.auto[V.k], sel = this.sel, held = D.orig.find(o => o[0] === D.pt), R = CS.AUTO[V.k];
+      const P = tr.auto[V.k], sel = this.sel, held = D.orig.find(o => o[0] === D.pt), R = CS.autoR(V.k, V.id);
       let dt = Math.round((e.altKey || fine ? V.xt(x) - V.xt(D.x0) + held[1] : V.snap(V.xt(x) - V.xt(D.x0) + held[1])) - held[1]);
       const dv = V.v(y) - V.v(D.y0);
       let lo = -Infinity, hi = Infinity;
@@ -203,7 +217,7 @@ class AutoEdit {
       P.sort((a, b) => a[0] - b[0]);
     } else if (D.mode === 'lift') {
       // the segment's two ends by the same amount, kept in the range together (so the line keeps its shape)
-      const R = CS.AUTO[V.k]; let dv = V.v(y) - V.v(D.y0);
+      const R = CS.autoR(V.k, V.id); let dv = V.v(y) - V.v(D.y0);
       for (const [, v0] of D.orig) dv = Math.max(R.lo - v0, Math.min(R.hi - v0, dv));
       const snapV = v => { v = Math.max(R.lo, Math.min(R.hi, Math.round(v))); if (V.k === 'pb' && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; if (V.k === 'pan' && CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; return v; };
       for (const [q, v0] of D.orig) q[1] = snapV(v0 + dv);
@@ -238,14 +252,14 @@ class AutoEdit {
   /* the line drawn in a box: o = { g, x0, x1, top, bot, fill (the area under it), points (its handles), scale (marks
      at the resting value and the ends), dim (drawn faint: not the line being edited) } */
   draw(V, o) {
-    const g = o.g, L = LOOK[V.k], P = this.pts(V), tA = V.xt(o.x0), tB = V.xt(o.x1), def = this.def(V), AC = L.c;
+    const g = o.g, L = look(V.k, V.id), P = this.pts(V), tA = V.xt(o.x0), tB = V.xt(o.x1), def = this.def(V), AC = L.c;
     if (o.scale) for (const v of L.marks) { const y = Math.round(V.y(v)) + .5; const main = v === L.main; g.strokeStyle = main ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.06)'; g.setLineDash(main ? [] : [3, 4]); g.beginPath(); g.moveTo(o.x0, y); g.lineTo(o.x1, y); g.stroke(); }
     g.setLineDash([]);
     g.save(); g.beginPath(); g.rect(o.x0, o.top - 2, o.x1 - o.x0, o.bot - o.top + 4); g.clip();
     if (P) {
       const step = 3 / Math.max(1e-6, (V.tx(1) - V.tx(0)));
       const line = () => { g.beginPath(); g.moveTo(o.x0, V.y(CS.autoAt(P, tA))); path(P, tA, tB, (t, v) => g.lineTo(Math.max(o.x0, Math.min(o.x1, V.tx(t))), V.y(v)), step); g.lineTo(o.x1, V.y(CS.autoAt(P, tB))); };
-      if (o.fill) { const base = V.y(V.k === 'pb' || V.k === 'pan' ? 0 : CS.AUTO[V.k].lo); line(); g.lineTo(o.x1, base); g.lineTo(o.x0, base); g.closePath(); g.fillStyle = rgba(AC, o.dim ? .05 : .1); g.fill(); }
+      if (o.fill) { const base = V.y(V.k === 'pb' || V.k === 'pan' ? 0 : CS.autoR(V.k, V.id).lo); line(); g.lineTo(o.x1, base); g.lineTo(o.x0, base); g.closePath(); g.fillStyle = rgba(AC, o.dim ? .05 : .1); g.fill(); }
       line(); g.strokeStyle = o.dim ? rgba(AC, .45) : AC; g.lineWidth = o.dim ? 1.2 : 2; g.stroke(); g.lineWidth = 1;
       if (o.points && (V.tx(4) - V.tx(0) > 3 || P.length < 400)) {
         const hv = this.hover, dg = this.drag && this.drag.pt, sel = this.sel;
@@ -253,7 +267,7 @@ class AutoEdit {
         const q = (dg && P.includes(dg) ? dg : null) || (hv && P.includes(hv) ? hv : null);
         if (q && q === dg && this.drag.moved !== false && this.app.tag) {
           // dragged: the help tag (where the point is, its value, how far it went; a segment: its span)
-          const D = this.drag, T = G.T, A = this.app, name = T('lane' + V.k[0].toUpperCase() + V.k.slice(1)), o0 = D.orig.find(r => r[0] === q), n = D.orig.length;
+          const D = this.drag, T = G.T, A = this.app, name = A.autoName(V.k, V.id), o0 = D.orig.find(r => r[0] === q), n = D.orig.length;
           const v0 = o0 ? (D.mode === 'lift' ? o0[1] : o0[2]) : q[1], dv = Math.round((q[1] - v0) * 10) / 10, rows = [];
           if (D.mode === 'lift') rows.push([T('dtSpan'), A.fmtPos(D.span[0]) + ' – ' + A.fmtPos(D.span[1])]);
           else rows.push([T('dtPos'), A.fmtPos(q[0])]);
