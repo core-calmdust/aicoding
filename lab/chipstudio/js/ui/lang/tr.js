@@ -963,6 +963,7 @@ T.add('tr', {
 "plugAB": "A / B: karşılaştırmak için iki ayar arasında geçiş",
 "plugABcp": "Bu ayarları diğer yuvaya kopyala",
 "plugSize": "Pencere boyutu (%80, %100, %125)",
+"plugGrip": "Pencereyi yeniden boyutlandırmak için sürükleyin (%60–%200, %100’de yapışır; çift tık: %100)",
 "plugCustom": "Özel",
 "mfxSlotH": "Master insert: tıkla, ekle ve aç; soldaki nokta açar / kapatır; sağ tık menü (kaldır)",
 "mfxInsert": "Ekle",

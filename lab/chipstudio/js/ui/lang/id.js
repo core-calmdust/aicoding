@@ -963,6 +963,7 @@ T.add('id', {
 "plugAB": "A / B: berganti di antara dua pengaturan untuk membandingkan",
 "plugABcp": "Salin pengaturan ini ke slot lain",
 "plugSize": "Ukuran jendela (80, 100, 125 %)",
+"plugGrip": "Seret untuk mengubah ukuran jendela (60–200 %, menempel di 100 %; klik ganda: 100 %)",
 "plugCustom": "Kustom",
 "mfxSlotH": "Insert master: klik untuk memasang dan membuka, titik di kiri menyalakan / mematikan, klik kanan untuk menu (lepas)",
 "mfxInsert": "Pasang",

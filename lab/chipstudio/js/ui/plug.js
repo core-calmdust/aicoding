@@ -12,6 +12,7 @@
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const LS = 'chipstudio-plugwin';
+const ZMIN = 0.6, ZMAX = 2;   // the windows' scale range (the corner drag)
 const store = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
 const keep = (id, o) => { try { const s = store(); s[id] = Object.assign(s[id] || {}, o); localStorage.setItem(LS, JSON.stringify(s)); } catch (e) { /* private mode */ } };
 const ICON = {
@@ -73,7 +74,9 @@ const Plugs = {
     if (!o.presets || !o.presets.length) pr.hidden = true;
     if (!o.get) ab.hidden = true;
     bd.append(o.body); if (o.foot) ft.append(o.foot); else ft.hidden = true;
-    el.append(hd, bd, ft); document.body.append(el);
+    // the size: dragged from the corner (any scale; the window keeps its proportions, like a plugin's resizable editor)
+    const gr = h('div', 'pwgr', '<svg viewBox="0 0 12 12"><path d="M10.5 2.5 2.5 10.5M10.5 6.5 6.5 10.5"/></svg>'); gr.title = T('plugGrip');
+    el.append(hd, bd, ft, gr); document.body.append(el);
     const W = {
       o, el, bd, ft, ab: { cur: 'A', A: null, B: null },
       raise() { el.style.zIndex = ++self.z; for (const id in self.wins) self.wins[id].el.classList.toggle('top', self.wins[id] === W); },
@@ -85,11 +88,14 @@ const Plugs = {
         if (o.sync) o.sync(W);
       },
       zoom(z) { W.z = z; el.style.zoom = z; sz.textContent = Math.round(z * 100) + '%'; W.fit(); },
+      // a new scale with the window's top-left corner staying where it is on the screen
+      scale(z) { const r = el.getBoundingClientRect(); W.z = z; el.style.zoom = z; el.style.left = r.left / z + 'px'; el.style.top = r.top / z + 'px'; sz.textContent = Math.round(z * 100) + '%'; },
+      redraw() { if (o.resized) o.resized(W); else W.sync(); },
       fit() { const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight; let x = r.left, y = r.top; x = clamp(x, 8 - r.width + 120, vw - 120); y = clamp(y, 4, vh - 44); if (x !== r.left || y !== r.top) { el.style.left = x / (W.z || 1) + 'px'; el.style.top = y / (W.z || 1) + 'px'; } },
     };
     this.wins[o.id] = W;
     // where it was (else cascaded from the middle), its size
-    const s = store()[o.id] || {}, z = [0.8, 1, 1.25].includes(s.z) ? s.z : 1;
+    const s = store()[o.id] || {}, z = s.z >= ZMIN && s.z <= ZMAX ? s.z : 1;
     W.zoom(z);
     if (s.x != null) { el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; }
     else { const n = Object.keys(this.wins).length - 1, r = el.getBoundingClientRect(); el.style.left = Math.max(10, (innerWidth - r.width) / 2 + n * 28) / z + 'px'; el.style.top = Math.max(10, (innerHeight - r.height) / 2 - 40 + n * 28) / z + 'px'; }
@@ -104,7 +110,21 @@ const Plugs = {
     };
     el.addEventListener('pointerdown', () => W.raise(), true);
     cl.onclick = () => W.close();
-    sz.onclick = () => { const L = [0.8, 1, 1.25], z2 = L[(L.indexOf(W.z) + 1) % L.length]; W.zoom(z2); keep(o.id, { z: z2 }); if (o.resized) o.resized(W); };
+    sz.onclick = () => { const L = [0.8, 1, 1.25], z2 = L.find(v => v > W.z + 0.001) || L[0]; W.scale(z2); W.fit(); keep(o.id, { z: z2 }); W.redraw(); };
+    // the corner: drag to scale (the pointer's move along the window's diagonal; near 100 % it snaps), double-click: 100 %
+    gr.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); W.raise(); gr.setPointerCapture(e.pointerId);
+      const r = el.getBoundingClientRect(), z0 = W.z || 1, x0 = e.clientX, y0 = e.clientY, d2 = r.width * r.width + r.height * r.height;
+      let want = z0, raf = 0; el.classList.add('rs');
+      const apply = () => { raf = 0; if (Math.abs(want - W.z) > 1e-4) { W.scale(want); W.redraw(); } };
+      gr.onpointermove = ev => {
+        const f = ((r.width + ev.clientX - x0) * r.width + (r.height + ev.clientY - y0) * r.height) / d2;
+        let z = clamp(z0 * f, ZMIN, ZMAX); if (Math.abs(z - 1) < 0.025 && !ev.shiftKey) z = 1;
+        want = Math.round(z * 100) / 100; if (!raf) raf = requestAnimationFrame(apply);
+      };
+      gr.onpointerup = gr.onpointercancel = () => { gr.onpointermove = gr.onpointerup = gr.onpointercancel = null; if (raf) { cancelAnimationFrame(raf); apply(); } el.classList.remove('rs'); W.fit(); keep(o.id, { z: W.z, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); W.redraw(); };
+    };
+    gr.ondblclick = () => { W.scale(1); W.fit(); keep(o.id, { z: 1, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); W.redraw(); };
     un.onclick = () => this.app.undo(); re.onclick = () => this.app.redo();
     if (o.power) pw.onclick = () => { o.power.set(!o.power.get()); W.sync(); }; else pw.disabled = true;
     // presets

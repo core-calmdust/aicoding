@@ -963,6 +963,7 @@ T.add('pt', {
 "plugAB": "A / B: alterna entre dois ajustes para comparar",
 "plugABcp": "Copiar estes ajustes para o outro slot",
 "plugSize": "Tamanho da janela (80, 100, 125 %)",
+"plugGrip": "Arraste para redimensionar a janela (60–200 %, encaixa em 100 %; clique duplo: 100 %)",
 "plugCustom": "Personalizado",
 "mfxSlotH": "Insert do master: clique para inserir e abrir, o ponto à esquerda liga / desliga, clique direito para o menu (remover)",
 "mfxInsert": "Inserir",
