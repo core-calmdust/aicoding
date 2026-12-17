@@ -148,7 +148,7 @@ class Meter {
   /* ---------- the sound: the analysers and the meters' worklet, joined to the output only while open ---------- */
   async join() {
     const A = this.app.audio, ctx = A.ctx, src = A.node; if (!ctx || !src) return;
-    if (!this.an) {
+    if (!this.an || this.an.context !== ctx) {
       this.an = ctx.createAnalyser(); this.an.fftSize = 8192; this.an.smoothingTimeConstant = 0; this.an.minDecibels = -160; this.an.maxDecibels = 0;
       this.sp = ctx.createChannelSplitter(2);
       this.aL = ctx.createAnalyser(); this.aR = ctx.createAnalyser(); for (const a of [this.aL, this.aR]) { a.fftSize = 2048; a.smoothingTimeConstant = 0; }
@@ -169,6 +169,12 @@ class Meter {
     if (!this.joined) return; const src = this.app.audio.node;
     try { src.disconnect(this.an); src.disconnect(this.sp); src.disconnect(this.wk); this.wk.disconnect(); } catch (e) {}
     this.joined = false;
+  }
+  /* [12-17 こあ] the sound made again (a new latency, Audio.setLatency): what hung on the old context goes, and an
+     open window joins the new one */
+  rejoin() {
+    this.joined = false; this.wk = this.wkP = null;   // (the analysers stay to draw from until join makes new ones)
+    const r = this.app.audio.ready; if (this.open && r) r.then(ok => { if (ok && this.open) this.join(); });
   }
   /* ---------- the numbers ---------- */
   reset(all) {

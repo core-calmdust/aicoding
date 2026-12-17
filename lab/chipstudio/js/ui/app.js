@@ -621,6 +621,7 @@ class App {
     const was = this.playing && !this.recording, at = this.playAt;
     if (this.playing) this.stop();
     const p = this.audio.setLatency(k);
+    this.meter.rejoin();
     this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage });
     this.audio.post({ type: 'metro', on: this.S.metro }); this.sendMute(); this.sendSong();
     if (was) this.play(Math.max(0, Math.round(at)));
