@@ -957,9 +957,15 @@ class App {
     // [12-16 こあ「この部分をワンセットで中央寄せ」] the LCD, its options and the view buttons as one set in the header's
     // middle: on the screen's centre when the sides leave room, else in the middle of the space between them
     const top = $('#top'), mid = $('#top .tsd.c'), lft = $('#top .tsd.l'), rgt = $('#top .tsd.r');
+    // [12-18 こあ「ノートだと上のメーターが小さく表示されて隣のボタンと被らないように」] the scope gives up width when the
+    // header is short of room (120 down to 44 px), and goes only when even that does not fit
+    const sc = $('#scope'), SCW = 120, SCMIN = 44;
     const centre = () => {
       const cs = getComputedStyle(top), g = parseFloat(cs.columnGap) || 0, W = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const L = lft.scrollWidth, R = rgt.scrollWidth, S = mid.scrollWidth, free = W - L - R - S - 4 * g;   // the two spacer columns share it
+      const cur = sc.hidden ? 0 : sc.offsetWidth, L = lft.scrollWidth, S = mid.scrollWidth, R0 = rgt.scrollWidth - cur - (sc.hidden ? 0 : parseFloat(getComputedStyle(rgt).columnGap) || 0);
+      const room = W - L - R0 - S - 4 * g - (parseFloat(getComputedStyle(rgt).columnGap) || 0) - 8, w = Math.min(SCW, Math.floor(room));
+      if (w >= SCMIN) { sc.hidden = false; if (sc.offsetWidth !== w) { sc.style.width = w + 'px'; sc.width = w; } } else sc.hidden = true;
+      const R = rgt.scrollWidth, free = W - L - R - S - 4 * g;   // the two spacer columns share it
       const want = (W - S) / 2 - L - 2 * g;   // the left spacer that puts the set on the centre
       top.style.setProperty('--tg', free <= 0 ? '0px' : (want >= 0 && want <= free ? want : free / 2) + 'px');
     };

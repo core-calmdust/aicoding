@@ -40,11 +40,12 @@ class Meter {
   }
   load() {
     let o = {}; try { o = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) {}
-    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'curve', slope: 4.5, target: -14, vuRef: -14, auto: 1, fps: 30, v: 3 };
+    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'curve', slope: 3, target: -14, vuRef: -14, auto: 1, fps: 30, v: 4 };
     // [12-18 こあ「アナライザはこういうスタイル」] the smooth curve became the first view: an older setting opens on it once
     if (!(o.v >= 2) || o.spec === 'fft') { delete o.spec; delete o.slope; }
-    if (!(o.v >= 3)) delete o.vuRef;   // [12-18 こあ「VU が振れすぎ」] 0 VU at −14 dBFS (chip music sits loud)
-    o = Object.assign(d, o); o.v = 3; o.mods = Object.assign({}, d.mods, o.mods); return o;
+    if (!(o.v >= 3)) delete o.vuRef; // [12-18 こあ「VU が振れすぎ」] 0 VU at −14 dBFS (chip music sits loud)
+    if (!(o.v >= 4)) { delete o.spec; delete o.slope; }   // [12-18 こあ「デフォは FFT 3 dB/oct」] (4.5 was the default before)
+    o = Object.assign(d, o); o.v = 4; o.mods = Object.assign({}, d.mods, o.mods); return o;
   }
   save() { clearTimeout(this.svT); this.svT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(this.o)); } catch (e) {} }, 300); }
   toggle() { if (this.open) this.close(); else this.show(); }
