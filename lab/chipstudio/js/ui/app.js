@@ -28,6 +28,8 @@ class App {
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
+    // [12-18] the parallel playback's helpers gone (failed, or turned off): the worklet alone plays on from where it was
+    this.audio.onParLost = () => { const e = this.audio.parErr; if (e) this.notice(T('parErr', { e })); if (this.playing && !this.recording && !this.demoPrev) this.play(Math.max(0, Math.round(this.livePos()))); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     this.meter = new window.StudioMeter(this);   // the meters' window (js/ui/meter.js), opened from the small scope
@@ -1343,7 +1345,23 @@ class App {
       };
       show(); clearInterval(this.latT); this.latT = setInterval(() => { if (!lm.isConnected) { clearInterval(this.latT); return; } show(); }, 1000);
       ls.onchange = () => { const p = this.setLatency(ls.value); if (p) p.then(show); show(); };
-      B.append(gh, ga, rq, dk, mw, stg, lt, lm);
+      // [12-18 こあ「マルチコア化」] the song rendered ahead on several cores (js/core/par.js); the site's one choice (MTEngine)
+      const pc = h('label', 'ck ghost'); const pci = h('input'); pci.type = 'checkbox'; pc.title = T('parH'); pc.append(pci, h('span', '', T('par')));
+      const pm = h('div', 'latnow parnow');
+      const pshow = () => {
+        const X = A.parState(), M = window.MTEngine; pci.checked = X.on || (X.can && !!M && M.want()); pci.disabled = !X.can && !(M && M.can);
+        pm.textContent = X.on ? T('parOn', { n: X.n, ms: X.ahead }) + (X.under ? ' · ' + T('parLate', { k: X.under }) : '') : X.can || (M && M.can) ? T('parOff') : T('parNo');
+      };
+      pci.onchange = () => {
+        const M = window.MTEngine, on = pci.checked;
+        if (!on) { if (M) M.set(false); A.parSet(false); pshow(); return; }
+        if (A.parCan()) { if (M) M.set(true); A.parSet(true); pshow(); return; }
+        pci.checked = false;   // the page must be isolated first: a reload (the song is saved before it)
+        this.ask(T('parReload'), { title: T('parReloadT'), ok: T('parReloadOk'), kind: 'info' }).then(ok => { if (!ok || !M) return; clearTimeout(this.saveT); DB.set('current', this.P).then(() => M.set(true, true), () => M.set(true, true)); });
+      };
+      A.onPar = () => { if (pm.isConnected) pshow(); };
+      pshow(); clearInterval(this.parT); this.parT = setInterval(() => { if (!pm.isConnected) { clearInterval(this.parT); return; } pshow(); }, 1000);
+      B.append(gh, ga, rq, dk, mw, stg, lt, lm, pc, pm);
     });
   }
   inspTrack() { if (this.insp) this.insp.track(); }
@@ -2114,8 +2132,29 @@ class App {
     body.append(h('p', 'hint', T('wavHelp')));
     this.dialog(T('exportWav'), body, [[T('cancel')], [T('exportWav'), () => {
       const o = { sr: +sr.value, bits: +bits.value }; try { localStorage.setItem('chipstudio-wav', JSON.stringify(o)); } catch (e) {}
-      this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage, sr: o.sr, bits: o.bits }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30);
+      this.toast(T('loading')); const name = this.safeName(this.song().name) + '.wav';
+      this.wavJob(this.P, this.song(), { stage: this.S.stage, sr: o.sr, bits: o.bits }).then(w => { this.download(name, w, 'audio/wav'); this.toast(T('exported')); }, err => this.notice(String((err && err.message) || err)));
     }, true]]);
+  }
+  /* [12-18 こあ「マルチコア化」] the WAV export in helper threads (js/ui/wworker.js, CS.wav.part / mix): a stack's units shared
+     out among them, a single machine on one; the page stays free and the bytes are the one-thread export's. Without
+     workers (or when one fails): here, as before */
+  wavJob(P, song, o) {
+    const here = () => new Promise(res => setTimeout(() => res(CS.wav.render(P, song, o)), 30));
+    if (typeof Worker !== 'function') return here();
+    const proj = P, plan = CS.parPlan(proj, CS.isMulti(proj) ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, CS.unitsOf(proj).length)) : 1);
+    const me = [...document.scripts].map(x => x.src).find(u => /\/js\/ui\/app\.js/.test(u)) || location.href, V = window.CS_V || 1;
+    // the page's own core scripts (their ?v=), without the songs and the sound presets
+    const scripts = [...document.scripts].map(x => x.src).filter(u => /\/js\/core\/(?!demo|presets)[^/]+\.js|\/js\/io\/wav\.js/.test(u));
+    const ws = [];
+    const job = (own, i) => new Promise((res, rej) => {
+      const w = new Worker(new URL('wworker.js?v=' + V, me).href); ws.push(w);
+      w.onmessage = e => { const d = e.data; if (d.type === 'done') res(d.r); else if (d.type === 'err') rej(new Error(d.msg)); };
+      w.onerror = e => rej(new Error((e && e.message) || 'worker'));
+      w.postMessage({ scripts, proj, song, o, own, first: i === 0, cache: this.audio.kc || null });
+    });
+    return Promise.all(plan.filter((own, i) => own.length || i === 0).map(job)).then(res => { ws.forEach(w => w.terminate()); return CS.wav.mix(proj, song, o, res); },
+      err => { ws.forEach(w => w.terminate()); console.warn('chipstudio wav workers', err); return here(); });
   }
   /* ---------- keys ---------- */
   keys() {
