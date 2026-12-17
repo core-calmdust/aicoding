@@ -844,7 +844,7 @@ T.add('de', {
 "pbStep": "Stufen: ganze Halbtöne",
 "modRateS": "Tmp",
 "modDepthS": "Tief",
-"pbStepS": "Stufe",
+"pbStepS": "Halbtöne", "semiU": "HT",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

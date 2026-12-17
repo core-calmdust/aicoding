@@ -844,7 +844,7 @@ T.add('hi', {
 "pbStep": "स्टेप: पूरे सेमीटोन",
 "modRateS": "गति",
 "modDepthS": "गहरा",
-"pbStepS": "स्टेप",
+"pbStepS": "सेमीटोन से", "semiU": "सेमी",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

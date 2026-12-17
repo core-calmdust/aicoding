@@ -844,7 +844,7 @@ T.add('ar', {
 "pbStep": "درجات: بأنصاف نغمات كاملة",
 "modRateS": "سرعة",
 "modDepthS": "عمق",
-"pbStepS": "درج",
+"pbStepS": "بنصف تون", "semiU": "نصف",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
