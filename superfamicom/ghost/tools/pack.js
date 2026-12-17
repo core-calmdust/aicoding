@@ -12,7 +12,7 @@ const only = process.argv[2] != null ? process.argv[2].split(',').map(Number) : 
 // a layer → descriptor + tiles + attr + columns in ROM; attr(palette index) gives the map entry's high byte
 function putLayer(name, lay, bpp, attrOf) {
   const tiles = lay.tiles.bytes();
-  const tAddr = rom.putBig(tiles);
+  const tAddr = rom.putTiles(tiles);
   const attr = Buffer.from(lay.tiles.tiles.map((_, i) => attrOf(lay.tpal[i] || 0)));
   const aAddr = rom.put(attr.length ? attr : Buffer.alloc(1));
   const colAddr = lay.cols.map(col => {
@@ -154,14 +154,16 @@ for (const s of list) {
   // --- sky + far (BG3, 2bpp): the backdrop takes the sky's bands; the top of the sky stays put, the far strip scrolls
   // (a theme with <th>-farfull, extract.js: its sky, gears and well laid into one far strip, shown from the screen's
   // top: no fixed sky, stage flag 128)
-  const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba'));
+  const RIDES = ['midway', 'carousel', 'ferris'];   // (extract.js: the rides in a full far strip; not in a lesson, whose caption sits on the fixed sky)
+  const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba')) && !(s >= 17 && RIDES.includes(th));
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
   const g0 = sky.grad; sky.grad = L.smoothSky(g0, th); L.reblendSky(sky.rest, g0, sky.grad, sky.grad.stops || []);   // (the colour pass: the bands as one smooth gradient, layers.js)
-  if (fullFar) sky.rest.data.fill(0);
+  const farRides = fullFar && RIDES.includes(th);   // (extract.js: the rides in the full far strip, the sky laid in here)
+  if (fullFar && !farRides) sky.rest.data.fill(0);
   // (the moon's halo on fixed shades: layers.js; twice, as the sky's top cuts its rows from line 0 and the far strip below
   // from line 2 (strip y 80 = sky y 66): each on its own grid)
   const restFar = { w: sky.rest.w, h: sky.rest.h, data: Buffer.from(sky.rest.data) };
-  const moonPals = fullFar ? null : L.moonHalo(sky.rest, sky.grad, th, 240);
+  const moonPals = fullFar && !farRides ? null : L.moonHalo(sky.rest, sky.grad, th, 240);
   if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2); else restFar.data = sky.rest.data;
   const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
@@ -176,7 +178,7 @@ for (const s of list) {
   const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)
                   data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
   const skyTop = { w: 256, h: SKYROWS * 8, data: Buffer.alloc(256 * SKYROWS * 8 * 4) };
-  for (let y = 0; y < SKYROWS * 8; y++) sky.rest.data.copy(skyTop.data, y * 256 * 4, (y * 320 + 32) * 4, (y * 320 + 288) * 4);
+  if (!fullFar) for (let y = 0; y < SKYROWS * 8; y++) sky.rest.data.copy(skyTop.data, y * 256 * 4, (y * 320 + 32) * 4, (y * 320 + 288) * 4);
   // both share BG3's six palettes: cut them together so the palettes are shared
   const both = { w: 640 + 256, h: Math.max(farCut.h, skyTop.h), data: null };
   both.data = Buffer.alloc(both.w * both.h * 4);
@@ -191,7 +193,7 @@ for (const s of list) {
   const farL = Object.assign({}, bg3, { cols: bg3.cols.slice(0, 80) });
   const skyL = Object.assign({}, bg3, { cols: bg3.cols.slice(80, 112) });
   // one tile set for both: descriptors point at the same tiles (the sky's 32 columns are a second descriptor)
-  const tAddr = rom.putBig(bg3.tiles.bytes());
+  const tAddr = rom.putTiles(bg3.tiles.bytes());
   const attr = Buffer.from(bg3.tiles.tiles.map((_, i) => (bg3.tpal[i] || 0) << 2));
   const aAddr = rom.put(attr);
   for (const [nm, lay] of [['FAR', farL], ['SKY', skyL]]) {
@@ -457,5 +459,6 @@ function bossText(k) {
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
-console.log('data banks', (rom.bytes().length / 32768).toFixed(1));
+console.log('data banks', (rom.bytes().length / 32768).toFixed(1), 'free in them', rom.used.reduce((t, u) => t + 0x8000 - (u || 0), 0));
+if (rom.bytes().length > 124 * 32768) throw new Error('the data is over 124 banks (4 MB with the 4 code banks)');
 if (rom.st) { const e = Object.entries(rom.st).sort((a, b) => b[1] - a[1]); for (const [k, v] of e.slice(0, 40)) console.log('  rom', k, v); }
