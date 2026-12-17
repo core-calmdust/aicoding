@@ -23,13 +23,14 @@ const ABS_G = Math.pow(10, (-70 + 0.691) / 10), lufs = e => e > 0 ? -0.691 + 10 
 // the level scale (dBFS → 0..1 of the height): more room near the top, as a desk's meters
 const LVK = [[3, 1.04], [0, 1], [-3, .915], [-6, .835], [-9, .76], [-12, .69], [-18, .565], [-24, .455], [-30, .355], [-40, .215], [-50, .1], [-60, 0]];
 const lvF = d => { if (d >= 3) return 1.04; for (let i = 1; i < LVK.length; i++) { const [a, fa] = LVK[i - 1], [b, fb] = LVK[i]; if (d >= b) return fb + (fa - fb) * (d - b) / (a - b); } return 0; };
-const C = { bg: '#05080b', ink: '#7c918c', dim: '#4a5a57', grid: 'rgba(160,220,205,.07)', grid2: 'rgba(160,220,205,.13)', ac: '#5ee0c0', amb: '#f2c14e', red: '#ff5b57', unlit: 'rgba(94,224,192,.075)' };
+// [12-18 こあ「カラーリングは全体的にこういう感じ」] graphite greys, a soft grey spectrum, green-to-yellow meters, yellow accents
+const C = { bg: '#141519', ink: '#8d929c', dim: '#5f646e', grid: 'rgba(255,255,255,.05)', grid2: 'rgba(255,255,255,.1)', ac: '#7cba34', amb: '#e6d443', red: '#ff5b57', unlit: 'rgba(255,255,255,.045)', hi: '#e8d24a' };
 const fmt = (v, d, w) => !isFinite(v) || v < -99 ? '−∞' : (v < 0 ? '−' : v > 0 && w ? '+' : '') + Math.abs(v).toFixed(d == null ? 1 : d);
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const off = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
-// the LED colour of a level (dBFS): teal, amber from −18, red from −6
-const ledCol = d => d >= -6 ? C.red : d >= -18 ? C.amb : C.ac;
+// the LED colour of a level (dBFS): green, yellow-green from −24, yellow from −12, red from −3
+const ledCol = d => d >= -3 ? C.red : d >= -12 ? C.amb : d >= -24 ? '#a9c93a' : C.ac;
 
 class Meter {
   constructor(app) {
@@ -39,8 +40,11 @@ class Meter {
   }
   load() {
     let o = {}; try { o = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) {}
-    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'bands', slope: 3, target: -14, vuRef: -18, auto: 1 };
-    o = Object.assign(d, o); o.mods = Object.assign({}, d.mods, o.mods); return o;
+    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'curve', slope: 4.5, target: -14, vuRef: -14, auto: 1, v: 3 };
+    // [12-18 こあ「アナライザはこういうスタイル」] the smooth curve became the first view: an older setting opens on it once
+    if (!(o.v >= 2) || o.spec === 'fft') { delete o.spec; delete o.slope; }
+    if (!(o.v >= 3)) delete o.vuRef;   // [12-18 こあ「VU が振れすぎ」] 0 VU at −14 dBFS (chip music sits loud)
+    o = Object.assign(d, o); o.v = 3; o.mods = Object.assign({}, d.mods, o.mods); return o;
   }
   save() { clearTimeout(this.svT); this.svT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(this.o)); } catch (e) {} }, 300); }
   toggle() { if (this.open) this.close(); else this.show(); }
@@ -65,25 +69,30 @@ class Meter {
       vals.forEach((v, i) => { const b = mk('button', '', labels[i]); b.dataset.v = v; b.onclick = () => { this.o[key] = v; this.save(); this.segUI(); this.prep(); this.dirty = true; }; g.append(b); });
       g.dataset.k = key; return g;
     };
-    const cvw = (k, cls) => { const d = mk('div', 'mtcv' + (cls ? ' ' + cls : '')), c = mk('canvas'); d.append(c); this.cv[k] = { el: c, g: c.getContext('2d'), w: 0, h: 0, dpr: 1 }; return d; };
-    const spec = sec('spec', [seg('spec', ['bands', 'fft', 'gram'], ['1/3 OCT', 'FFT', 'GRAM'], 'mtMode'), seg('slope', [0, 3, 4.5], ['0', '3', '4.5 dB/oct'], 'mtSlope')]);
-    spec.append(cvw('spec'));
-    const lvl = sec('lvl'); lvl.append(cvw('lvl')); this.cv.lvl.el.dataset.i18nTitle = 'mtLvlH'; this.cv.lvl.el.onclick = () => this.reMax();
+    // each part: a still layer (scales, faces: drawn once a size) under the moving one, which alone is drawn each frame
+    const cvw = (k, cls, over) => { const d = mk('div', 'mtcv' + (cls ? ' ' + cls : '')), b = mk('canvas', 'stl'), c = mk('canvas'); d.append(b, c); const o = over ? mk('canvas', 'ovl') : null; if (o) d.append(o); this.cv[k] = { el: c, g: c.getContext('2d'), bel: b, bg2: b.getContext('2d'), oel: o, og: o && o.getContext('2d'), w: 0, h: 0, dpr: 1 }; return d; };
+    const spec = sec('spec', [seg('spec', ['curve', 'bands', 'gram'], ['FFT', '1/3 OCT', 'GRAM'], 'mtMode'), seg('slope', [0, 3, 4.5], ['0', '3', '4.5 dB/oct'], 'mtSlope')]);
+    spec.append(cvw('spec', '', true));
+    const lvl = sec('lvl'); lvl.append(cvw('lvl', '', true)); this.cv.lvl.el.dataset.i18nTitle = 'mtLvlH'; this.cv.lvl.el.onclick = () => this.reMax();
     const ph = sec('phase', [seg('auto', [1, 0], ['AUTO', '1:1'], 'mtAuto')]);
     const gw = cvw('gon', 'gon'); const ov = mk('canvas', 'ovl'); gw.append(ov); this.cv.gov = { el: ov, g: ov.getContext('2d'), w: 0, h: 0, dpr: 1 };
     ph.append(gw, cvw('cor', 'cor')); this.cv.cor.el.parentNode.dataset.i18nTitle = 'mtCorr';
     const loud = sec('loud', [seg('target', [-23, -16, -14, -9], ['−23', '−16', '−14', '−9 LUFS'], 'mtTarget')]); loud.append(cvw('loud'));
-    const vu = sec('vu', [seg('vuRef', [-20, -18, -14, -12], ['−20', '−18', '−14', '−12 dBFS'], 'mtVuRef')]); vu.append(cvw('vu'));
+    const vu = sec('vu', [seg('vuRef', [-20, -18, -14, -12], ['−20', '−18', '−14', '−12 dBFS'], 'mtVuRef')]); vu.append(cvw('vu', '', true));
     r1.append(spec, lvl, ph); r2.append(loud, vu); body.append(r1, r2); this.rows = [r1, r2]; w.append(body);
     const rz = mk('div', 'mtrz'); w.append(rz);
     document.body.append(w);
     this.drag(hd, false); this.drag(rz, true);
     // the canvases' sizes, watched (never read from the layout while drawing)
-    this.ro = new ResizeObserver(es => { for (const e of es) { const c = Object.values(this.cv).find(c => c.el.parentNode === e.target); if (c) this.size(c, e.contentRect); else if (e.target === r1 || e.target === r2) this.rowSize(); } this.prep(); this.dirty = true; });
+    // [12-18 こあ「サイズ変更を滑らかに」] while the window is being resized the canvases only stretch (the browser scales
+    // their pictures); they are made anew at the new size, with their still pictures, once the drag ends
+    this.pend = new Map();
+    this.ro = new ResizeObserver(es => { for (const e of es) { const c = Object.values(this.cv).find(c => c.el.parentNode === e.target); if (c) this.pend.set(c, e.contentRect); else if (e.target === r1 || e.target === r2) this.rowSize(); } if (!this.resizing) this.flush(); });
     for (const k in this.cv) if (k !== 'gov') this.ro.observe(this.cv[k].el.parentNode);
     this.ro.observe(r1); this.ro.observe(r2);
     this.segUI(); this.applyLang();
   }
+  flush() { if (!this.pend.size) return; for (const [c, r] of this.pend) this.size(c, r); this.pend.clear(); this.prep(); this.dirty = true; }
   applyLang() { if (!this.el) return; const T = window.T; this.el.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); }); this.el.setAttribute('aria-label', T('k_meter')); }
   segUI() {
     this.el.querySelectorAll('.mtseg').forEach(g => { for (const b of g.children) b.classList.toggle('on', String(this.o[g.dataset.k]) === b.dataset.v); });
@@ -92,14 +101,15 @@ class Meter {
   size(c, r) {
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
     c.dpr = dpr; c.w = r.width; c.h = r.height;
-    if (c.el.width !== W || c.el.height !== H) { c.el.width = W; c.el.height = H; }
+    for (const e of [c.el, c.bel, c.oel]) if (e && (e.width !== W || e.height !== H)) { e.width = W; e.height = H; }
+    c.bg = null;
     if (c === this.cv.gon) { const o = this.cv.gov; o.dpr = dpr; o.w = r.width; o.h = r.height; o.el.width = W; o.el.height = H; }
   }
   // the phase and VU parts keep their shape: their widths follow the row's height
   rowSize() {
-    const [r1, r2] = this.rows, h1 = r1.clientHeight, h2 = r2.clientHeight;
-    this.sec.phase.style.width = Math.round(Math.max(170, Math.min(380, h1 * 0.8))) + 'px';
-    this.sec.vu.style.width = Math.round(Math.max(300, Math.min(700, (h2 - 30) * 2.9))) + 'px';
+    const [r1, r2] = this.rows, h1 = r1.clientHeight, h2 = r2.clientHeight, w1 = r1.clientWidth, w2 = r2.clientWidth;
+    this.sec.phase.style.width = Math.round(Math.max(170, Math.min(380, h1 * 0.8, w1 * 0.3))) + 'px';
+    this.sec.vu.style.width = Math.round(Math.max(300, Math.min(700, (h2 - 30) * 2.9, w2 * 0.5))) + 'px';
   }
   layout() {
     const M = this.o.mods;
@@ -119,7 +129,7 @@ class Meter {
   drag(el, resize) {
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || (!resize && e.target.closest('button'))) return;
-      e.preventDefault(); el.setPointerCapture(e.pointerId);
+      e.preventDefault(); el.setPointerCapture(e.pointerId); if (resize) this.resizing = true;
       const r = this.el.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
       const mv = ev => {
         const dx = ev.clientX - x0, dy = ev.clientY - y0;
@@ -127,7 +137,7 @@ class Meter {
         else { this.o.x = Math.round(r.left + dx); this.o.y = Math.round(r.top + dy); }
         this.place();
       };
-      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); this.save(); };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); this.save(); if (resize) { this.resizing = false; this.flush(); } };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
   }
@@ -174,11 +184,11 @@ class Meter {
   reset(all) {
     const N = 150;   // 3 s of 20 ms blocks
     if (all || !this.ke) { this.ke = new Float64Array(N); this.sl = new Float64Array(N); this.srr = new Float64Array(N); this.lr = new Float64Array(N); this.nn = new Float64Array(N); this.bi = 0; this.bc = 0; this.hS = new Float32Array(600).fill(-Infinity); this.hM = new Float32Array(600).fill(-Infinity); this.hi = 0; }
-    this.ints = []; this.sts = []; this.I = -Infinity; this.LRA = 0; this.reMax(); this.dirty = true;
+    this.ints = []; this.sts = []; this.I = -Infinity; this.LRA = 0; this.lraR = null; this.stV = null; this.reMax(); this.dirty = true;
   }
   // the maxima (the level boxes, M max, the over lamp): a click on the levels, the reset button, a play
   reMax() { this.tpMax = [0, 0]; this.mMax = -Infinity; this.overT = 0; this.over = 0; this.pkH = [[-140, 0], [-140, 0]]; this.dirty = true; }
-  onPlay() { if (this.open) { this.ints = []; this.sts = []; this.I = -Infinity; this.LRA = 0; this.reMax(); } }
+  onPlay() { if (this.open) { this.ints = []; this.sts = []; this.I = -Infinity; this.LRA = 0; this.lraR = null; this.stV = null; this.reMax(); } }
   // the master's peak before its soft knee (the mixer's own): over 1 is clipping that the knee bends
   pre(pk) { if (!pk || !this.open) return; const v = Math.max(pk[0], pk[1]); if (v > 1) { this.over = Math.max(this.over, v); this.overT = performance.now(); } }
   block(b) {
@@ -186,7 +196,7 @@ class Meter {
     this.bi = (i + 1) % this.ke.length; this.bc++;
     const fp = this.fpk || (this.fpk = new Float64Array(6));
     if (b[5] > fp[0]) fp[0] = b[5]; if (b[6] > fp[1]) fp[1] = b[6]; if (b[7] > fp[2]) fp[2] = b[7]; if (b[8] > fp[3]) fp[3] = b[8];
-    fp[4] = b[9] / b[11]; fp[5] = b[10] / b[11];   // the VU's drive: the last block's rectified average
+    this.vuStep(b[9] / b[11], b[10] / b[11], b[11] / (this.sr || 48000));   // the needles follow every block (none is skipped)
     if (b[7] > this.tpMax[0]) this.tpMax[0] = b[7]; if (b[8] > this.tpMax[1]) this.tpMax[1] = b[8];
     if (b[5] > 1e-5 || b[6] > 1e-5) this.lastSig = performance.now();
     if (this.bc % 5) return;
@@ -211,7 +221,7 @@ class Meter {
   lra(L) {
     if (L.length < 10) return 0; let s = 0; for (const e of L) s += e; const rel = s / L.length * 0.01;
     const v = []; for (const e of L) if (e > rel) v.push(lufs(e)); if (v.length < 2) return 0; v.sort((a, b) => a - b);
-    const q = p => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))]; return q(0.95) - q(0.1);
+    const q = p => v[Math.min(v.length - 1, Math.max(0, Math.round(p * (v.length - 1))))]; this.lraR = [q(0.1), q(0.95)]; this.stV = v; return q(0.95) - q(0.1);
   }
   /* ---------- what each size needs: the scales, the still pictures ---------- */
   prep() {
@@ -223,40 +233,52 @@ class Meter {
   frame(t) {
     this.raf = this.open ? requestAnimationFrame(t2 => this.frame(t2)) : 0;
     if (!this.open || document.hidden) return;
-    const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 1 / 60; this.lastT = t;
+    // [12-18 こあ「CPU 負荷は可能な限り削減」] 30 frames a second (the ballistics keep the motion smooth)
+    if (this.lastT && t - this.lastT < 1000 / 30 - 4 && !this.dirty) return;
+    const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 1 / 30; this.lastT = t;
     // silence for 2 s, nothing left falling: the picture stays as it is and nothing is drawn
-    const live = performance.now() - this.lastSig < 4000;
+    const live = performance.now() - this.lastSig < 4000 || this.vuMove;   // (a needle still falling keeps the drawing going)
     if (!live && !this.dirty) return;
-    this.dirty = false;
+    const force = this.dirty; this.dirty = false;
     const M = this.o.mods, fp = this.fpk || new Float64Array(6);
-    if (this.an && (M.spec)) this.an.getFloatFrequencyData(this.fd);
+    if (this.an && M.spec) {
+      // [12-18 こあ「1/3oct はもう少しクイックに」] the bands read a shorter window (4096: about 85 ms) than the curve's 8192
+      const fz = this.o.spec === 'bands' ? 4096 : 8192;
+      if (this.an.fftSize !== fz) { this.an.fftSize = fz; this.fd = new Float32Array(fz / 2).fill(-160); this.gramC = null; this.cvS = null; }
+      this.an.getFloatFrequencyData(this.fd);
+    }
     if (this.aL && M.phase) { this.aL.getFloatTimeDomainData(this.tL); this.aR.getFloatTimeDomainData(this.tR); }
     this.now = performance.now();
     if (M.spec) this.drawSpec(dt);
     if (M.lvl) this.drawLvl(dt, fp);
-    if (M.phase) this.drawPhase(dt);
-    if (M.loud) this.drawLoud();
+    if (M.phase) this.drawPhase(dt, force);
+    // the loudness changes 10 times a second: drawn then only
+    if (M.loud && (force || this.loudN !== this.bc - this.bc % 5)) { this.loudN = this.bc - this.bc % 5; this.drawLoud(); }
     if (M.vu) this.drawVu(dt, fp);
     fp[0] = fp[1] = fp[2] = fp[3] = 0;
   }
   ctx(c) { const g = c.g; g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); return g; }
+  // a still picture onto the layer under (and the one over, when there is one)
+  still(c, img, over) { const b = c.bg2; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, c.bel.width, c.bel.height); b.drawImage(img, 0, 0); if (c.og) { c.og.setTransform(1, 0, 0, 1, 0, 0); c.og.clearRect(0, 0, c.oel.width, c.oel.height); if (over) c.og.drawImage(over, 0, 0); } }
   /* SPECTRUM */
   specGeo(c) {
+    if (this.o.spec === 'curve') { const L = 0, T = 0, R = 58, B = 18; return { L, T, W: Math.max(10, c.w - L - R), H: Math.max(10, c.h - T - B) }; }
     const L = 30, B = 17, T = 6, R = 6; return { L, T, W: Math.max(10, c.w - L - R), H: Math.max(10, c.h - T - B) };
   }
   fx(f, W) { return Math.log(f / F_LO) / LF * W; }
   drawSpec(dt) {
     const c = this.cv.spec; if (!c.w || !this.fd) return; const mode = this.o.spec, G = this.specGeo(c);
-    if (!c.bg || c.bgM !== mode) { c.bg = this.specBg(c, G, mode); c.bgM = mode; }
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h); g.drawImage(c.bg, 0, 0, c.w, c.h);
-    if (mode === 'bands') this.specBands(g, G, dt, c);
-    else if (mode === 'fft') this.specFft(g, G, dt, c);
+    if (!c.bg || c.bgM !== mode) { c.bg = this.specBg(c, G, mode); c.bgM = mode; this.still(c, c.bg, mode === 'bands' ? this.gridOver(c, G.L, G.L + G.W, d => G.T + (0 - d) / 60 * G.H, [-5, -10, -15, -20, -25, -30, -35, -40, -45, -50, -55]) : null); }
+    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
+    if (mode === 'curve') this.specCurve(g, G, dt, c);
+    else if (mode === 'bands') this.specBands(g, G, dt, c);
     else this.specGram(g, G, c);
   }
-  dbRange() { return this.o.spec === 'bands' ? [-60, 0] : [-96, 0]; }
+  dbRange() { return this.o.spec === 'bands' ? [-60, 0] : this.o.spec === 'curve' ? [-90, 0] : [-96, 0]; }
   specBg(c, G, mode) {
     const cv = off(c.el.width, c.el.height), g = cv.getContext('2d'); g.scale(c.dpr, c.dpr);
     const { L, T, W, H } = G, [lo, hi] = this.dbRange();
+    if (mode === 'curve') return this.curveBg(c, G, cv, g);
     rr(g, L, T, W, H, 4); g.fillStyle = C.bg; g.fill();
     g.font = '600 9.5px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'right';
     if (mode !== 'gram') {
@@ -283,12 +305,101 @@ class Meter {
     } else if (mode === 'gram') {
       g.fillStyle = C.ink; g.textAlign = 'right'; g.fillText('NOW', L + W, T + H + 13); g.textAlign = 'left';
       g.fillText('−' + Math.round(W * c.dpr / 60) + ' s', L, T + H + 13);
-      const ar = g.createLinearGradient(L + 60, 0, L + W - 40, 0); ar.addColorStop(0, 'rgba(160,220,205,0)'); ar.addColorStop(1, 'rgba(160,220,205,.25)'); g.fillStyle = ar; g.fillRect(L + 60, T + H + 9, W - 100, 1);
+      const ar = g.createLinearGradient(L + 60, 0, L + W - 40, 0); ar.addColorStop(0, 'rgba(225,230,240,0)'); ar.addColorStop(1, 'rgba(225,230,240,.25)'); g.fillStyle = ar; g.fillRect(L + 60, T + H + 9, W - 100, 1);
     } else {
       for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { const x = L + this.fx(f, W); g.fillStyle = C.grid; g.fillRect(Math.round(x), T, 1, H); }
-      for (const f of [20, 30, 40, 60, 80, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = L + this.fx(f, W); g.fillStyle = 'rgba(160,220,205,.035)'; g.fillRect(Math.round(x), T, 1, H); }
+      for (const f of [20, 30, 40, 60, 80, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = L + this.fx(f, W); g.fillStyle = 'rgba(225,230,240,.035)'; g.fillRect(Math.round(x), T, 1, H); }
       g.fillStyle = C.ink; let lx = -99;
       for (const [f, s] of [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']]) { const x = Math.max(L + 8, Math.min(L + W - 10, L + this.fx(f, W))); if (x - lx < 30) continue; g.fillText(s, x, T + H + 13); lx = x; }
+    }
+    return cv;
+  }
+  /* CURVE: a smooth analyser in the manner of a mastering EQ's: a soft grey body, a fine line over it, a paler ghost
+     of the recent peaks behind, the dB scale on the right and a pair of slim level meters at the right edge */
+  curveBg(c, G, cv, g) {
+    const { L, T, W, H } = G, [lo, hi] = this.dbRange(), Y = d => T + (hi - d) / (hi - lo) * H;
+    const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#24272f'); bg.addColorStop(0.55, '#1a1c22'); bg.addColorStop(1, '#121318'); g.fillStyle = bg; g.fillRect(0, 0, c.w, c.h);
+    // a faint glow from below, as a lit panel
+    const gl = g.createRadialGradient(L + W * 0.45, T + H * 1.1, 10, L + W * 0.45, T + H * 1.1, W * 0.7); gl.addColorStop(0, 'rgba(255,255,255,.05)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(L, T, W, H);
+    g.font = '500 9.5px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'right';
+    const st = H < 160 ? 20 : 10;
+    for (let d = hi - st; d > lo; d -= st) { const y = Math.round(Y(d)) + 0.5; g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(L, y, W, 1); g.fillStyle = '#8d929c'; g.fillText('−' + (-d), L + W + 26, y); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let lx = -99;
+    for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) { const x = Math.round(L + this.fx(f, W)) + 0.5; g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x, T, 1, H); }
+    for (const f of [30, 40, 60, 70, 80, 90, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = Math.round(L + this.fx(f, W)) + 0.5; g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(x, T, 1, H); }
+    g.fillStyle = '#8d929c';
+    for (const [f, s] of [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']]) { const x = Math.max(L + 10, Math.min(L + W - 10, L + this.fx(f, W))); if (x - lx < 30) continue; g.fillText(s, x, T + H + 13); lx = x; }
+    // the meters' wells, and their colour (green at the foot, yellow at the top) drawn once
+    const mx = L + W + 34, mw = 7, mh = H - 16, my = T + 14;
+    for (let i = 0; i < 2; i++) { rr(g, mx + i * (mw + 3) - 1, my - 1, mw + 2, mh + 2, 2); g.fillStyle = '#0b0c0f'; g.fill(); }
+    const lit = off(c.el.width, c.el.height), q = lit.getContext('2d'); q.scale(c.dpr, c.dpr);
+    const mg = q.createLinearGradient(0, my + mh, 0, my); mg.addColorStop(0, '#2f6b22'); mg.addColorStop(0.55, '#6fae2c'); mg.addColorStop(0.82, '#c9d63a'); mg.addColorStop(1, '#f2e24a');
+    q.fillStyle = mg; for (let i = 0; i < 2; i++) q.fillRect(mx + i * (mw + 3), my, mw, mh);
+    c.lit = lit; c.mg = { x: mx, w: mw, y: my, h: mh };
+    return cv;
+  }
+  specCurve(g, G, dt, c) {
+    const { L, T, W, H } = G, n = Math.max(48, Math.round(W / 3)), [lo, hi] = this.dbRange(), hz = this.sr / this.an.fftSize, fd = this.fd;
+    if (!this.cvS || this.cvS.n !== n || this.cvS.hz !== hz) {
+      // each point: its frequency and the bins of a 1/12-octave window round it
+      const f = new Float32Array(n), b0 = new Float32Array(n), b1 = new Float32Array(n);
+      for (let x = 0; x < n; x++) { f[x] = F_LO * Math.exp(x / (n - 1) * LF); b0[x] = f[x] / 1.0293 / hz; b1[x] = f[x] * 1.0293 / hz; }
+      this.cvS = { n, hz, f, b0, b1, v: new Float32Array(n).fill(-140), h: new Float32Array(n).fill(-140), cum: new Float64Array(fd.length + 1) };
+    }
+    const S = this.cvS, cum = S.cum;
+    // the bins' power, summed from the bottom (each window's power is then two reads)
+    for (let k = 0; k < fd.length; k++) { const d = fd[k]; cum[k + 1] = cum[k] + (d > -160 ? Math.pow(10, d / 10) : 0); }
+    const at = p => { const i = Math.max(0, Math.min(fd.length, Math.floor(p + 0.5))), fr = p + 0.5 - i; return cum[i] + (i < fd.length ? (cum[i + 1] - cum[i]) * Math.max(0, Math.min(1, fr)) : 0); };
+    const up = 1 - Math.exp(-dt * 30), dn = 1 - Math.exp(-dt * 5.5);
+    for (let x = 0; x < n; x++) {
+      const pw = at(S.b1[x]) - at(S.b0[x]);
+      // a narrow window (the low end): the bin under it as a tone; else the window's power
+      const v = (S.b1[x] - S.b0[x] < 1.5 ? this.binDb(S.f[x] / hz) + CAL_PK : pdb(pw) + CAL_PW) + this.slope(S.f[x]);
+      const t = S.f[x] > this.sr / 2 ? -140 : v;
+      S.v[x] += (t - S.v[x]) * (t > S.v[x] ? up : dn);
+      S.h[x] = Math.max(S.v[x], S.h[x] - 9 * dt);
+    }
+    const Y = d => T + Math.max(-0.02, Math.min(1.02, (hi - d) / (hi - lo))) * H, X = x => L + x / (n - 1) * W;
+    // a smooth path through the points (quadratic curves between the midpoints)
+    const path = (A, close) => {
+      g.beginPath(); if (close) g.moveTo(L, T + H + 2); g[close ? 'lineTo' : 'moveTo'](X(0), Y(A[0]));
+      for (let x = 1; x < n - 1; x++) { const xa = X(x), ya = Y(A[x]); g.quadraticCurveTo(xa, ya, (xa + X(x + 1)) / 2, (ya + Y(A[x + 1])) / 2); }
+      g.lineTo(X(n - 1), Y(A[n - 1])); if (close) { g.lineTo(L + W, T + H + 2); g.closePath(); }
+    };
+    g.save(); g.beginPath(); g.rect(L, T, W, H); g.clip();
+    if (!c.cf || c.cfH !== H) {
+      const a = g.createLinearGradient(0, T, 0, T + H); a.addColorStop(0, 'rgba(236,240,248,.13)'); a.addColorStop(1, 'rgba(236,240,248,.06)'); c.cg = a;
+      const b = g.createLinearGradient(0, T, 0, T + H); b.addColorStop(0, 'rgba(205,212,226,.34)'); b.addColorStop(0.6, 'rgba(170,178,194,.22)'); b.addColorStop(1, 'rgba(150,158,174,.12)'); c.cf = b; c.cfH = H;
+    }
+    path(S.h, true); g.fillStyle = c.cg; g.fill();
+    path(S.h, false); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; g.stroke();
+    path(S.v, true); g.fillStyle = c.cf; g.fill();
+    path(S.v, false); g.lineJoin = 'round'; g.strokeStyle = 'rgba(238,242,248,.82)'; g.lineWidth = 1.25; g.stroke();
+    g.restore();
+    this.curveMeters(g, dt, c);
+  }
+  // the slim meters at the right: L / R peak (the IEC fall), a hold tick, the max true peak over them
+  curveMeters(g, dt, c) {
+    const M = c.mg; if (!M) return; const fp = this.fpk || new Float64Array(6), P = this.cpk || (this.cpk = [[-140, -140, 0], [-140, -140, 0]]);
+    const Y = d => M.y + M.h * (1 - Math.max(0, Math.min(1, (d + 60) / 60)));
+    for (let i = 0; i < 2; i++) {
+      const p = P[i], v = adb(fp[i]); p[0] = Math.max(v, p[0] - 11.8 * dt);
+      if (p[0] >= p[1]) { p[1] = p[0]; p[2] = this.now; } else if (this.now - p[2] > 1500) p[1] = Math.max(p[0], p[1] - 16 * dt);
+      const x = M.x + i * (M.w + 3), y = Math.round(Y(p[0]));
+      if (y < M.y + M.h) g.drawImage(c.lit, x * c.dpr, y * c.dpr, M.w * c.dpr, (M.y + M.h - y) * c.dpr, x, y, M.w, M.y + M.h - y);
+      if (p[1] > -60) { g.fillStyle = p[1] >= -0.1 ? C.red : '#f2e24a'; g.fillRect(x, Math.round(Y(p[1])) - 1, M.w, 2); }
+    }
+    const tp = adb(Math.max(this.tpMax[0], this.tpMax[1]));
+    g.font = '600 9.5px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = tp > -0.05 ? C.red : '#c9ced6';
+    g.fillText(tp > -100 ? fmt(tp, 1) : '−∞', M.x + M.w + 1.5, M.y - 7);
+  }
+  // [12-18 こあ「−10 / −15 / −20 などに薄い横線」] faint lines across the bars (over them), the tens a little stronger;
+  // gap: a span left clear (the level's scale between L / R and M / S)
+  gridOver(c, x0, x1, Y, list, gap) {
+    const cv = off(c.el.width, c.el.height), g = cv.getContext('2d'); g.scale(c.dpr, c.dpr);
+    for (const d of list) {
+      const y = Math.round(Y(d) * c.dpr) / c.dpr; g.fillStyle = d % 10 ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.17)';
+      if (gap) { g.fillRect(x0, y, gap[0] - x0, 1 / c.dpr * 1.5); g.fillRect(gap[1], y, x1 - gap[1], 1 / c.dpr * 1.5); } else g.fillRect(x0, y, x1 - x0, 1 / c.dpr * 1.5);
     }
     return cv;
   }
@@ -311,13 +422,13 @@ class Meter {
       }
       let v = Math.max(pdb(p) + CAL_PW, (b1 - b0 < 2 ? this.binDb(fc / hz) : mx) + CAL_PK) + this.slope(fc);
       if (fc > this.sr / 2) v = -140;
-      // ballistics: up at once, down 26 dB/s; the hold: 1.4 s, then 14 dB/s
-      const cur = this.bv[i] = Math.max(v, this.bv[i] - 26 * dt);
-      if (cur >= this.bh[i]) { this.bh[i] = cur; this.bt[i] = this.now; } else if (this.now - this.bt[i] > 1400) this.bh[i] = Math.max(cur, this.bh[i] - 14 * dt);
+      // ballistics: up at once, down 60 dB/s; the hold: 0.9 s, then 24 dB/s
+      const cur = this.bv[i] = Math.max(v, this.bv[i] - 60 * dt);
+      if (cur >= this.bh[i]) { this.bh[i] = cur; this.bt[i] = this.now; } else if (this.now - this.bt[i] > 900) this.bh[i] = Math.max(cur, this.bh[i] - 24 * dt);
       const x = L + i * bw, k = Math.max(0, Math.min(seg.n, Math.ceil((cur - lo) / seg.db - 0.15)));
       if (k > 0) { const y = T + H - k * seg.px; g.drawImage(c.lit, x * c.dpr, y * c.dpr, bw * c.dpr, k * seg.px * c.dpr, x, y, bw, k * seg.px); }
       const kh = Math.min(seg.n, Math.ceil((this.bh[i] - lo) / seg.db - 0.15));
-      if (kh > 0 && kh > k) { const y = T + H - kh * seg.px + 1; g.fillStyle = this.bh[i] >= -6 ? C.red : '#ffe08a'; g.fillRect(x + 1.5, y, bw - 3, seg.px - 1.2); }
+      if (kh > 0 && kh > k) { const y = T + H - kh * seg.px + 1; g.fillStyle = this.bh[i] >= -3 ? C.red : '#f4f1d0'; g.fillRect(x + 1.5, y, bw - 3, seg.px - 1.2); }
     }
   }
   // the columns of the curve: the bins each pixel covers (a pixel over many bins takes their strongest)
@@ -330,29 +441,6 @@ class Meter {
     const b0 = A[x], b1 = A[x + 1], fd = this.fd;
     if (b1 - b0 < 1) return this.binDb((b0 + b1) / 2);
     let m = -160; for (let k = Math.floor(b0); k < Math.ceil(b1) && k < fd.length; k++) { const d = fd[k]; if (d > m) m = d; } return m;
-  }
-  specFft(g, G, dt, c) {
-    const { L, T, W, H } = G, n = Math.max(32, Math.round(W / 2)), [lo, hi] = this.dbRange();
-    if (!this.spX || this.spX.n !== n) { this.spX = { n, A: this.colMap(W, n), v: new Float32Array(n).fill(-160), h: new Float32Array(n).fill(-160), t: new Float32Array(n) }; }
-    const S = this.spX, hz = this.sr / this.an.fftSize, Y = d => T + Math.max(0, Math.min(1, (hi - d) / (hi - lo))) * H;
-    for (let x = 0; x < n; x++) {
-      const f = (S.A[x] + S.A[x + 1]) / 2 * hz, v = this.colVal(S.A, x) + CAL_PK + this.slope(f);
-      S.v[x] = Math.max(v, S.v[x] - 40 * dt);
-      if (S.v[x] >= S.h[x]) { S.h[x] = S.v[x]; S.t[x] = this.now; } else if (this.now - S.t[x] > 1600) S.h[x] = Math.max(S.v[x], S.h[x] - 12 * dt);
-    }
-    // a light smoothing across neighbours for the picture (the numbers stay as measured)
-    const sx = x => L + (x + 0.5) / n * W;
-    g.save(); g.beginPath(); g.rect(L, T, W, H); g.clip();
-    g.beginPath(); g.moveTo(L, T + H);
-    for (let x = 0; x < n; x++) g.lineTo(sx(x), Y(S.v[x]));
-    g.lineTo(L + W, T + H); g.closePath();
-    if (!c.fill || c.fillH !== H) { const gr = g.createLinearGradient(0, T, 0, T + H); gr.addColorStop(0, 'rgba(255,120,110,.55)'); gr.addColorStop(0.22, 'rgba(242,193,78,.42)'); gr.addColorStop(0.45, 'rgba(94,224,192,.34)'); gr.addColorStop(1, 'rgba(94,224,192,.03)'); c.fill = gr; c.fillH = H; }
-    g.fillStyle = c.fill; g.fill();
-    g.beginPath(); for (let x = 0; x < n; x++) { const y = Y(S.v[x]); if (x) g.lineTo(sx(x), y); else g.moveTo(sx(x), y); }
-    g.lineJoin = 'round'; g.strokeStyle = 'rgba(94,224,192,.22)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#a8f5e2'; g.lineWidth = 1.3; g.stroke();
-    g.beginPath(); for (let x = 0; x < n; x++) { const y = Y(S.h[x]); if (x) g.lineTo(sx(x), y); else g.moveTo(sx(x), y); }
-    g.strokeStyle = 'rgba(242,193,78,.75)'; g.lineWidth = 1; g.setLineDash([2, 3]); g.stroke(); g.setLineDash([]);
-    g.restore();
   }
   // the spectrogram: one column a frame into a ring (an off-screen picture), shown as its two halves
   specGram(g, G, c) {
@@ -381,9 +469,9 @@ class Meter {
       const y = T + H - this.fx(f, H); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(L, Math.round(y), 6, 1); g.fillStyle = C.ink; g.fillText(s, L - 4, y);
     }
   }
-  // the spectrogram's colours: night, deep teal, the accent, amber, white
+  // the spectrogram's colours: graphite, violet, magenta, amber, yellow, white
   lut() {
-    const S = [[0, [5, 8, 11]], [0.25, [14, 40, 52]], [0.48, [28, 120, 108]], [0.66, [94, 224, 192]], [0.84, [242, 193, 78]], [0.94, [255, 110, 90]], [1, [255, 245, 235]]];
+    const S = [[0, [20, 21, 25]], [0.25, [38, 30, 62]], [0.45, [92, 46, 128]], [0.62, [168, 64, 150]], [0.78, [232, 140, 70]], [0.9, [240, 220, 80]], [1, [255, 252, 235]]];
     const o = new Uint8Array(256 * 3);
     for (let i = 0; i < 256; i++) { const t = i / 255; let j = 1; while (j < S.length - 1 && S[j][0] < t) j++; const [a, ca] = S[j - 1], [b, cb] = S[j], f = (t - a) / (b - a); for (let k = 0; k < 3; k++) o[i * 3 + k] = Math.round(ca[k] + (cb[k] - ca[k]) * f); }
     return o;
@@ -399,11 +487,11 @@ class Meter {
     const cv = off(c.el.width, c.el.height), g = cv.getContext('2d'); g.scale(c.dpr, c.dpr);
     const { T, H, bw, xs, scx } = G, Y = d => T + H - lvF(d) * H, tg = this.o.target;
     g.font = '600 9.5px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let ly = -99; for (const d of [0, -3, -6, -9, -12, -18, -24, -30, -40, -50, -60]) { const y = Y(d); if (y - ly < 11) continue; ly = y; g.fillStyle = C.ink; g.fillText(d ? '−' + (-d) : '0', scx, y); g.fillStyle = C.grid2; g.fillRect(xs[1] + bw + 2, Math.round(y), 4, 1); g.fillRect(xs[2] - 6, Math.round(y), 4, 1); }
+    let ly = -99; for (const d of [0, -3, -6, -10, -15, -20, -25, -30, -40, -50, -60]) { const y = Y(d); if (y - ly < 11) continue; ly = y; g.fillStyle = C.ink; g.fillText(d ? '−' + (-d) : '0', scx, y); g.fillStyle = C.grid2; g.fillRect(xs[1] + bw + 2, Math.round(y), 4, 1); g.fillRect(xs[2] - 6, Math.round(y), 4, 1); }
     xs.forEach((x, i) => {
-      rr(g, x - 1.5, T - 1.5, bw + 3, H + 3, 3); g.fillStyle = '#020405'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
+      rr(g, x - 1.5, T - 1.5, bw + 3, H + 3, 3); g.fillStyle = '#0b0c0f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
       for (let y = T + H; y > T; y -= 3) { g.fillStyle = C.unlit; g.fillRect(x, y - 2, bw, 2); }
-      g.fillStyle = i < 2 ? '#b9c6d3' : '#9fd8c8'; g.font = '700 10.5px ' + MONO; g.fillText(['L', 'R', 'M', 'S'][i], x + bw / 2, T + H + 11);
+      g.fillStyle = '#c9ced6'; g.font = '700 10.5px ' + MONO; g.fillText(['L', 'R', 'M', 'S'][i], x + bw / 2, T + H + 11);
     });
     // the target on the loudness bars
     const yt = Y(tg); g.fillStyle = '#e8edf2'; for (const x of [xs[2], xs[3]]) { g.beginPath(); g.moveTo(x - 5, yt - 4); g.lineTo(x - 1, yt); g.lineTo(x - 5, yt + 4); g.fill(); }
@@ -412,7 +500,7 @@ class Meter {
     xs.forEach((x, i) => {
       for (let y = T + H; y > T; y -= 3) {
         const f = (T + H - y + 1) / H; let d = 0; for (let j = 1; j < LVK.length; j++) { if (f >= LVK[j][1]) { const [a, fa] = LVK[j - 1], [b, fb] = LVK[j]; d = b + (a - b) * (f - fb) / (fa - fb); break; } }
-        q.fillStyle = i < 2 ? ledCol(d) : d > tg + 3 ? C.red : d > tg + 1 ? C.amb : d > tg - 2 ? '#7ef0a0' : '#3fb7c8'; q.fillRect(x, y - 2, bw, 2);
+        q.fillStyle = i < 2 ? ledCol(d) : d > tg + 3 ? C.red : d > tg + 1 ? C.amb : d > tg - 2 ? '#a9d23a' : '#7aa7d6'; q.fillRect(x, y - 2, bw, 2);
       }
     });
     q.globalCompositeOperation = 'source-atop'; const sh = q.createLinearGradient(0, 0, c.w, 0); sh.addColorStop(0, 'rgba(255,255,255,.0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.0)'); q.fillStyle = sh; q.fillRect(0, T, c.w, H);
@@ -420,8 +508,8 @@ class Meter {
   }
   drawLvl(dt, fp) {
     const c = this.cv.lvl; if (!c.w) return; const G = this.lvlGeo(c);
-    if (!c.bg) c.bg = this.lvlBg(c, G);
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h); g.drawImage(c.bg, 0, 0, c.w, c.h);
+    if (!c.bg) { c.bg = this.lvlBg(c, G); this.still(c, c.bg, this.gridOver(c, G.xs[0], G.xs[3] + G.bw, d => G.T + G.H - lvF(d) * G.H, [-3, -6, -10, -15, -20, -25, -30, -40, -50], [G.xs[1] + G.bw, G.xs[2]])); }
+    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
     const { T, H, bw, xs } = G, Y = d => T + H - Math.max(0, Math.min(1.0, lvF(d))) * H;
     // peaks fall 20 dB in 1.7 s (IEC 60268-18), RMS over 300 ms
     const pk = this.pk || (this.pk = [-140, -140]), rms = [adb(Math.sqrt(this.sum(this.sl, 15))), adb(Math.sqrt(this.sum(this.srr, 15)))];
@@ -442,7 +530,7 @@ class Meter {
     if (isFinite(this.mMax) && this.mMax > -60) { const y = Y(this.mMax); g.fillStyle = '#f4f7fa'; g.fillRect(xs[2], Math.round(y) - 1, bw, 2); }
     // the boxes on top: the max true peak of each side (red over 0 dBTP), the over lamp between, M / S now
     g.font = '700 11px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const box = (x, w, s, hot, lab) => { rr(g, x, 3, w, 26, 4); g.fillStyle = hot ? 'rgba(255,91,87,.2)' : '#070b0e'; g.fill(); g.strokeStyle = hot ? 'rgba(255,91,87,.7)' : 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.fillStyle = hot ? '#ffd3cf' : '#e6ebf2'; g.font = '700 11px ' + MONO; g.fillText(s, x + w / 2, 20); g.fillStyle = C.dim; g.font = '600 7.5px ' + MONO; g.fillText(lab, x + w / 2, 9); };
+    const box = (x, w, s, hot, lab) => { rr(g, x, 3, w, 26, 4); g.fillStyle = hot ? 'rgba(255,91,87,.2)' : '#111216'; g.fill(); g.strokeStyle = hot ? 'rgba(255,91,87,.7)' : 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.fillStyle = hot ? '#ffd3cf' : '#e6ebf2'; g.font = '700 11px ' + MONO; g.fillText(s, x + w / 2, 20); g.fillStyle = C.dim; g.font = '600 7.5px ' + MONO; g.fillText(lab, x + w / 2, 9); };
     const tp = this.tpMax.map(adb), w2 = xs[1] + bw - xs[0] + 6, w3 = xs[3] + bw - xs[2] + 6;
     box(xs[0] - 3, w2, fmt(Math.max(tp[0], tp[1]), 1, 1), Math.max(tp[0], tp[1]) > -0.05, 'TP MAX');
     box(xs[2] - 3, w3, fmt(this.M, 1), isFinite(this.M) && this.M > this.o.target + 3, 'M LUFS');
@@ -450,14 +538,15 @@ class Meter {
     g.fillStyle = lampOn ? C.red : '#2a1615'; g.fill(); if (lampOn) { g.fillStyle = 'rgba(255,91,87,.25)'; g.beginPath(); g.arc((xs[1] + bw + xs[2]) / 2, 16, 10, 0, 7); g.fill(); }
   }
   /* PHASE */
-  drawPhase(dt) {
+  drawPhase(dt, force) {
     const c = this.cv.gon, o = this.cv.gov; if (!c.w || !this.tL) return;
     const S = Math.min(c.w, c.h), cx = c.w / 2, cy = c.h / 2, R = S / 2 - 8;
     if (!c.bg) { c.bg = 1; this.gonOverlay(o, cx, cy, R); const g0 = this.ctx(c); g0.fillStyle = C.bg; g0.fillRect(0, 0, c.w, c.h); }
     const g = this.ctx(c);
     // the phosphor: the old trace fades
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(5,8,11,.30)'; g.fillRect(0, 0, c.w, c.h);
-    const L = this.tL, Rr = this.tR, n = 1024, s0 = L.length - n;
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(20,21,25,' + (1 - Math.pow(0.7, dt * 60)).toFixed(3) + ')'; g.fillRect(0, 0, c.w, c.h);
+    // the samples since the last frame (and a little before)
+    const L = this.tL, Rr = this.tR, n = Math.min(L.length, Math.round(this.sr * dt) + 160), s0 = L.length - n;
     let m = 0; for (let i = s0; i < L.length; i += 4) { const a = Math.abs(L[i] + Rr[i]), b = Math.abs(L[i] - Rr[i]); if (a > m) m = a; if (b > m) m = b; }
     m *= Math.SQRT1_2;
     // auto: the trace kept near the circle (up at once, down slowly); 1:1: a full-scale mono signal touches it
@@ -465,19 +554,19 @@ class Meter {
     const k = this.o.auto ? 0.92 * R / (Math.SQRT2 * Math.max(0.004, this.gEnv)) : R / 2;
     g.globalCompositeOperation = 'lighter'; g.beginPath();
     for (let i = s0; i < L.length; i++) { const l = L[i], r = Rr[i], x = cx + (r - l) * k, y = cy - (l + r) * k; if (i === s0) g.moveTo(x, y); else g.lineTo(x, y); }
-    g.strokeStyle = 'rgba(94,224,192,.42)'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = 'rgba(228,234,244,.34)'; g.lineWidth = 1; g.stroke();
     g.globalCompositeOperation = 'source-over';
     // correlation (300 ms) and balance
-    this.drawCor(dt);
+    if (force || this.now - (this.corT || 0) > 95) { this.drawCor(Math.min(0.2, (this.now - (this.corT || 0)) / 1000)); this.corT = this.now; }
   }
   gonOverlay(o, cx, cy, R) {
     const g = this.ctx(o); g.clearRect(0, 0, o.w, o.h);
-    g.strokeStyle = 'rgba(160,220,205,.14)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(225,230,240,.14)'; g.lineWidth = 1;
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = 'rgba(160,220,205,.07)'; g.beginPath(); g.arc(cx, cy, R / 2, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(225,230,240,.07)'; g.beginPath(); g.arc(cx, cy, R / 2, 0, Math.PI * 2); g.stroke();
     const d = R * Math.SQRT1_2; g.setLineDash([3, 4]);
     g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); g.stroke(); g.setLineDash([]);
-    g.strokeStyle = 'rgba(160,220,205,.11)'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
+    g.strokeStyle = 'rgba(225,230,240,.11)'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
     g.font = '700 10px ' + MONO; g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('M', cx, cy - R - 0.5 + 9); g.fillText('L', cx - d - 6, cy - d - 6); g.fillText('R', cx + d + 6, cy - d - 6);
     g.fillStyle = C.dim; g.fillText('+S', cx - R + 10, cy - 8); g.fillText('−S', cx + R - 10, cy - 8);
@@ -491,7 +580,7 @@ class Meter {
     this.cor = this.cor == null ? cor : this.cor + (cor - this.cor) * Math.min(1, dt * 8);
     const bar = (y, v, lab, l, r, col) => {
       const x = 22, w = c.w - 44, h = 9, mid = x + w / 2;
-      rr(g, x, y, w, h, 4.5); g.fillStyle = '#020405'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
+      rr(g, x, y, w, h, 4.5); g.fillStyle = '#0b0c0f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
       const e = mid + v * w / 2; g.fillStyle = col; g.fillRect(Math.min(mid, e), y + 2, Math.abs(e - mid), h - 4);
       g.fillStyle = '#f4f7fa'; g.fillRect(Math.round(e) - 1, y - 1, 2, h + 2);
       g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(mid, y + 1, 1, h - 2);
@@ -507,56 +596,98 @@ class Meter {
     const c = this.cv.loud; if (!c.w) return; const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
     const tg = this.o.target, nw = Math.max(210, Math.min(340, c.w * 0.44)), H = c.h;
     // the numbers: the integrated large, the rest in a grid
-    const col = v => !isFinite(v) ? '#6c7a86' : v > tg + 1 ? C.amb : v > tg - 1 ? '#7ef0a0' : '#c7e8f0';
-    if (!this.tx || this.now - this.txT > 100) { this.txT = this.now; const tp = adb(Math.max(this.tpMax[0], this.tpMax[1])); this.tx = { I: this.I, M: this.M, S: this.S, LRA: this.LRA, TP: tp, PLR: isFinite(this.I) && tp > -100 ? tp - this.I : NaN, MM: this.mMax }; }
+    const col = v => !isFinite(v) ? '#6a6f78' : v > tg + 1 ? '#f0b84a' : v > tg - 1 ? '#b5dc4a' : '#dfe2e8';
+    { const tp = adb(Math.max(this.tpMax[0], this.tpMax[1])); this.tx = { I: this.I, M: this.M, S: this.S, LRA: this.LRA, TP: tp, PLR: isFinite(this.I) && tp > -100 ? tp - this.I : NaN, MM: this.mMax }; }
     const X = this.tx;
-    rr(g, 2, 2, nw - 6, H - 4, 8); const bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, '#0b1416'); bgr.addColorStop(1, '#060a0c'); g.fillStyle = bgr; g.fill(); g.strokeStyle = 'rgba(94,224,192,.12)'; g.stroke();
+    rr(g, 2, 2, nw - 6, H - 4, 8); const bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, '#202227'); bgr.addColorStop(1, '#16171b'); g.fillStyle = bgr; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
     const big = Math.max(20, Math.min(46, H * 0.26, nw * 0.16));
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = C.dim; g.font = '700 9px ' + MONO; g.fillText('INTEGRATED', 14, 18);
     g.textAlign = 'right'; g.fillText('LUFS', nw - 14, 18);
     g.font = '700 ' + big + 'px ' + MONO; g.fillStyle = col(X.I); g.textAlign = 'left'; g.fillText(fmt(X.I), 12, 18 + big * 0.95);
     if (isFinite(X.I)) { g.font = '700 11px ' + MONO; g.fillStyle = C.ink; g.textAlign = 'right'; const d = X.I - tg; g.fillText((d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' LU', nw - 14, 18 + big * 0.95); }
-    const gy = 26 + big * 1.05, cw = (nw - 26) / 3; let rh2 = 0; const rhF = () => rh2 || Math.max(24, (H - gy - 8) / 2);
+    // [12-18 こあ「情報がスカってる」] under the numbers: a gauge round the target (M, S, I, the LRA's span) and, with room,
+    // how the short-term loudness has been spread (1 LU bins on the gauge's own scale)
+    const gy = 26 + big * 1.05, cw = (nw - 26) / 3, room = H - gy - 8;
+    const rows = room >= 96 ? 2 : room >= 40 ? 1 : 0, rh = Math.min(46, rows ? (rows === 2 ? Math.max(34, (room - (room >= 150 ? 70 : 0)) / 2) : room) : 0);
     const cell = (i, lab, v, u, cl) => {
-      const rh = rhF(), x = 13 + (i % 3) * cw, y = gy + Math.floor(i / 3) * rh;
+      const x = 13 + (i % 3) * cw, y = gy + Math.floor(i / 3) * rh;
       g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, y, cw - 8, 1);
-      const fs = Math.min(18, rh * 0.5, cw * 0.27);
+      const fs = Math.min(18, rh * 0.48, cw * 0.27);
       g.font = '700 8.5px ' + MONO; g.fillStyle = C.dim; g.textAlign = 'left'; g.fillText(lab, x, y + 12);
       g.font = '700 ' + fs + 'px ' + MONO; g.fillStyle = cl || '#e6ebf2'; g.fillText(v, x, y + 14 + fs);
       const vw = g.measureText(v).width; g.font = '600 8px ' + MONO; g.fillStyle = C.dim; if (vw + 4 + g.measureText(u).width < cw - 8) g.fillText(u, x + vw + 4, y + 14 + fs);
     };
-    if (H - gy >= 76) {
+    if (rows === 2) {
       cell(0, 'M', fmt(X.M), 'LUFS', col(X.M)); cell(1, 'S', fmt(X.S), 'LUFS', col(X.S)); cell(2, 'LRA', X.LRA ? X.LRA.toFixed(1) : '—', 'LU');
       cell(3, 'TP MAX', fmt(X.TP, 1, 1), 'dBTP', X.TP > -1 ? C.red : null); cell(4, 'PLR', isFinite(X.PLR) ? X.PLR.toFixed(1) : '—', 'LU'); cell(5, 'M MAX', fmt(X.MM), 'LUFS', col(X.MM));
-    } else if (H - gy >= 34) { rh2 = H - gy - 6; cell(0, 'S', fmt(X.S), 'LUFS', col(X.S)); cell(1, 'LRA', X.LRA ? X.LRA.toFixed(1) : '—', 'LU'); cell(2, 'TP MAX', fmt(X.TP, 1, 1), 'dBTP', X.TP > -1 ? C.red : null); }
+    } else if (rows === 1) { cell(0, 'S', fmt(X.S), 'LUFS', col(X.S)); cell(1, 'LRA', X.LRA ? X.LRA.toFixed(1) : '—', 'LU'); cell(2, 'TP MAX', fmt(X.TP, 1, 1), 'dBTP', X.TP > -1 ? C.red : null); }
+    const top = gy + rows * rh + 6, left = H - 8 - top;
+    if (left >= 54) this.loudGauge(g, 14, top, nw - 30, left, tg, X);
     // the last minute: short-term filled, momentary as a line, the target with ±1 LU
     const gx = nw + 34, gw = c.w - gx - 8, gt = 8, gh = H - 24; if (gw < 40) return;
     const lo = Math.min(-48, tg - 30), hi = Math.max(0, tg + 9), Y = v => gt + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * gh;
     rr(g, gx, gt, gw, gh, 4); g.fillStyle = C.bg; g.fill();
     g.font = '600 9.5px ' + MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
     const ys = gh < 120 ? 12 : 6; for (let v = Math.ceil(hi / ys) * ys; v >= lo; v -= ys) { const y = Y(v); if (y < gt + 2 || y > gt + gh - 2) continue; g.fillStyle = C.grid; g.fillRect(gx, Math.round(y), gw, 1); g.fillStyle = C.ink; g.fillText(v ? '−' + (-v) : '0', gx - 5, y); }
-    g.fillStyle = 'rgba(126,240,160,.08)'; g.fillRect(gx, Y(tg + 1), gw, Y(tg - 1) - Y(tg + 1)); g.fillStyle = 'rgba(126,240,160,.55)'; g.fillRect(gx, Math.round(Y(tg)), gw, 1);
+    g.fillStyle = 'rgba(232,210,74,.07)'; g.fillRect(gx, Y(tg + 1), gw, Y(tg - 1) - Y(tg + 1)); g.fillStyle = 'rgba(232,210,74,.6)'; g.fillRect(gx, Math.round(Y(tg)), gw, 1);
     const N = this.hS.length, st = gw / (N - 1);
     g.save(); g.beginPath(); g.rect(gx, gt, gw, gh); g.clip();
     g.beginPath(); let on = false;
     for (let j = 0; j < N; j++) { const v = this.hS[(this.hi + j) % N], x = gx + j * st; if (!isFinite(v) || v < lo) { if (on) { g.lineTo(x - st, gt + gh); on = false; } continue; } if (!on) { g.moveTo(x, gt + gh); on = true; } g.lineTo(x, Y(v)); }
     if (on) g.lineTo(gx + gw, gt + gh);
-    const fg = g.createLinearGradient(0, gt, 0, gt + gh); fg.addColorStop(0, 'rgba(242,193,78,.5)'); fg.addColorStop(Math.max(0, Math.min(1, (Y(tg) - gt) / gh)), 'rgba(94,224,192,.42)'); fg.addColorStop(1, 'rgba(94,224,192,.04)'); g.fillStyle = fg; g.fill();
+    const fg = g.createLinearGradient(0, gt, 0, gt + gh); fg.addColorStop(0, 'rgba(225,230,240,.32)'); fg.addColorStop(Math.max(0, Math.min(1, (Y(tg) - gt) / gh)), 'rgba(190,198,212,.22)'); fg.addColorStop(1, 'rgba(160,168,182,.06)'); g.fillStyle = fg; g.fill();
     g.beginPath(); on = false;
     for (let j = 0; j < N; j++) { const v = this.hM[(this.hi + j) % N], x = gx + j * st; if (!isFinite(v) || v < lo) { on = false; continue; } if (!on) { g.moveTo(x, Y(v)); on = true; } else g.lineTo(x, Y(v)); }
-    g.strokeStyle = 'rgba(230,240,245,.55)'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = 'rgba(232,210,74,.8)'; g.lineWidth = 1.2; g.stroke();
     g.restore();
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = C.dim; g.font = '600 9px ' + MONO; if (gw > 120) g.fillText('−60 s', gx, H - 4); g.textAlign = 'right'; g.fillText('S  /  M', gx + gw, H - 4);
   }
+  // the gauge: target − 18 … target + 6 LU; above it the short-term spread (when tall enough), its 10–95 % span shaded
+  loudGauge(g, x, y, w, h, tg, X) {
+    const lo = tg - 18, hi = tg + 6, gx = v => x + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * w;
+    const gh = 10, gyb = y + h - 26, hy = y + 14, hh = gyb - 6 - hy;
+    g.font = '700 8.5px ' + MONO; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = C.dim;
+    g.fillText(hh >= 26 ? 'SHORT-TERM SPREAD' : 'LOUDNESS', x, y + 9);
+    // the spread: how long the song has sat at each loudness
+    if (hh >= 26) {
+      const V = this.stV, bins = hi - lo;
+      if (V && V.length) {
+        if (this.hsV !== V || this.hsT !== tg) { const n = new Float32Array(bins); for (const v of V) { const k = Math.floor(v - lo); if (k >= 0 && k < bins) n[k]++; } this.hs = n; this.hsV = V; this.hsT = tg; }
+        let mx = 0; for (const c of this.hs) if (c > mx) mx = c; const bw = w / bins;
+        for (let k = 0; k < bins; k++) {
+          const c = this.hs[k]; if (!c) continue; const bh = Math.max(1, c / mx * hh), v = lo + k + 0.5;
+          g.fillStyle = Math.abs(v - tg) <= 1 ? 'rgba(232,210,74,.75)' : v > tg ? 'rgba(240,184,74,.6)' : 'rgba(205,212,226,.38)';
+          g.fillRect(x + k * bw + 1, hy + hh - bh, bw - 2, bh);
+        }
+      } else { g.fillStyle = 'rgba(255,255,255,.12)'; g.textAlign = 'center'; g.font = '600 9px ' + MONO; g.fillText('—', x + w / 2, hy + hh / 2); }
+      g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, hy + hh, w, 1);
+    }
+    // the gauge's track, the ±1 LU band, the LRA's span, S filled, M a line, I a triangle, the target a yellow tick
+    rr(g, x, gyb, w, gh, 3); g.fillStyle = '#0f1013'; g.fill();
+    g.fillStyle = 'rgba(232,210,74,.14)'; g.fillRect(gx(tg - 1), gyb, gx(tg + 1) - gx(tg - 1), gh);
+    if (this.lraR) { g.fillStyle = 'rgba(205,212,226,.16)'; g.fillRect(gx(this.lraR[0]), gyb + 1, Math.max(1, gx(this.lraR[1]) - gx(this.lraR[0])), gh - 2); }
+    if (isFinite(X.S) && X.S > lo) { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#4f8a2a'); gr.addColorStop((18 - 1) / 24, '#a9c93a'); gr.addColorStop(19 / 24, '#e6d443'); gr.addColorStop(1, '#ff5b57'); g.fillStyle = gr; g.fillRect(x + 1, gyb + 3, gx(X.S) - x - 1, gh - 6); }
+    if (isFinite(X.M) && X.M > lo) { g.fillStyle = '#f4f7fa'; g.fillRect(Math.round(gx(X.M)) - 1, gyb - 2, 2, gh + 4); }
+    if (isFinite(X.I)) { const ix = gx(X.I); g.fillStyle = '#e6ebf2'; g.beginPath(); g.moveTo(ix - 4, gyb - 7); g.lineTo(ix + 4, gyb - 7); g.lineTo(ix, gyb - 2); g.fill(); }
+    g.fillStyle = C.hi; g.fillRect(Math.round(gx(tg)), gyb - 3, 1, gh + 6);
+    g.font = '600 8.5px ' + MONO; g.textAlign = 'center'; g.fillStyle = C.ink;
+    for (let v = lo; v <= hi; v += 6) g.fillText(v === tg ? '0' : (v > tg ? '+' : '−') + Math.abs(v - tg), Math.max(x + 6, Math.min(x + w - 6, gx(v))), gyb + gh + 11);
+    g.textAlign = 'right'; g.fillStyle = C.dim; g.fillText('LU', x + w, y + 9);
+  }
   /* VU */
-  vuGeo(c) { const n = 2, gap = 12, w = Math.min((c.w - gap) / n, (c.h - 4) * 1.75), h = Math.min(c.h - 4, w / 1.75), x0 = (c.w - (w * n + gap)) / 2; return { w, h, xs: [x0, x0 + w + gap], y: (c.h - h) / 2 }; }
+  // the two dials side by side, or one over the other when that makes them larger (a tall part)
+  vuGeo(c) {
+    const gap = 12, wa = Math.min((c.w - gap) / 2, (c.h - 4) * 1.75), wb = Math.min(c.w - 8, (c.h - gap - 4) / 2 * 1.75);
+    if (wb > wa * 1.15) { const w = wb, h = w / 1.75, y0 = (c.h - (h * 2 + gap)) / 2, x = (c.w - w) / 2; return { w, h, xs: [x, x], ys: [y0, y0 + h + gap] }; }
+    const w = wa, h = w / 1.75, x0 = (c.w - (w * 2 + gap)) / 2, y = (c.h - h) / 2; return { w, h, xs: [x0, x0 + w + gap], ys: [y, y] };
+  }
   vuFace(c, G) {
     const cv = off(c.el.width, c.el.height), g = cv.getContext('2d'); g.scale(c.dpr, c.dpr);
     const gl = off(c.el.width, c.el.height), q = gl.getContext('2d'); q.scale(c.dpr, c.dpr);
     for (let i = 0; i < 2; i++) {
-      const x = G.xs[i], y = G.y, w = G.w, h = G.h, P = this.vuPiv(G, i), R = P.r;
+      const x = G.xs[i], y = G.ys[i], w = G.w, h = G.h, P = this.vuPiv(G, i), R = P.r;
       // the bezel, the backlit face
-      rr(g, x, y, w, h, 10); const bz = g.createLinearGradient(0, y, 0, y + h); bz.addColorStop(0, '#2b3340'); bz.addColorStop(1, '#141921'); g.fillStyle = bz; g.fill();
+      rr(g, x, y, w, h, 10); const bz = g.createLinearGradient(0, y, 0, y + h); bz.addColorStop(0, '#34373e'); bz.addColorStop(1, '#1b1c21'); g.fillStyle = bz; g.fill();
       const fx = x + 5, fy = y + 5, fw = w - 10, fh = h - 10;
       rr(g, fx, fy, fw, fh, 7); const fc = g.createRadialGradient(x + w / 2, y + h * 0.95, 4, x + w / 2, y + h * 0.7, w * 0.75); fc.addColorStop(0, '#fff3d6'); fc.addColorStop(0.55, '#efe2c2'); fc.addColorStop(1, '#cbbd99'); g.fillStyle = fc; g.fill();
       g.save(); rr(g, fx, fy, fw, fh, 7); g.clip();
@@ -587,36 +718,42 @@ class Meter {
       const sh = q.createLinearGradient(fx, fy, fx + fw * 0.6, fy + fh); sh.addColorStop(0, 'rgba(255,255,255,.22)'); sh.addColorStop(0.45, 'rgba(255,255,255,.04)'); sh.addColorStop(0.46, 'rgba(255,255,255,0)'); q.fillStyle = sh; q.fillRect(fx, fy, fw, fh);
       const iv = q.createLinearGradient(0, fy, 0, fy + 10); iv.addColorStop(0, 'rgba(0,0,0,.35)'); iv.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = iv; q.fillRect(fx, fy, fw, 10);
       q.restore();
-      q.beginPath(); q.ellipse(x + w / 2, fy + fh + 2, w * 0.14, fh * 0.2, 0, Math.PI, 0); const cap = q.createLinearGradient(0, fy + fh - fh * 0.2, 0, fy + fh); cap.addColorStop(0, '#3a4250'); cap.addColorStop(1, '#161b22'); q.fillStyle = cap; q.fill();
+      q.beginPath(); q.ellipse(x + w / 2, fy + fh + 2, w * 0.14, fh * 0.2, 0, Math.PI, 0); const cap = q.createLinearGradient(0, fy + fh - fh * 0.2, 0, fy + fh); cap.addColorStop(0, '#3c3f46'); cap.addColorStop(1, '#18191d'); q.fillStyle = cap; q.fill();
     }
     c.glass = gl; return cv;
   }
-  vuPiv(G, i) { return { x: G.xs[i] + G.w / 2, y: G.y + G.h - 5 + G.h * 0.08, r: Math.min(G.w * 0.44, G.h * 0.78) }; }
+  vuPiv(G, i) { return { x: G.xs[i] + G.w / 2, y: G.ys[i] + G.h - 5 + G.h * 0.08, r: Math.min(G.w * 0.44, G.h * 0.78) }; }
+  /* the needles: a second-order system (300 ms to 99 %, about 1.5 % over), driven by the rectified average of each 20 ms
+     block (so the needle integrates all of the sound, as a real one does), 0 VU at the reference */
+  vuStep(aL, aR, dt) {
+    const ref = Math.pow(10, this.o.vuRef / 20), N = this.vn || (this.vn = [[0, 0], [0, 0]]), steps = 5, h = dt / steps, z = 0.81, w = 13.4;
+    for (let i = 0; i < 2; i++) {
+      const tgt = Math.min(1.12, (i ? aR : aL) * 1.1107 / ref / 1.4125), n = N[i];
+      for (let s = 0; s < steps; s++) { const a = w * w * (tgt - n[0]) - 2 * z * w * n[1]; n[1] += a * h; n[0] += n[1] * h; if (n[0] < -0.03) { n[0] = -0.03; n[1] = 0; } if (n[0] > 1.1) { n[0] = 1.1; n[1] = 0; } }
+    }
+  }
   drawVu(dt, fp) {
     const c = this.cv.vu; if (!c.w) return; const G = this.vuGeo(c);
-    if (!c.bg) c.bg = this.vuFace(c, G);
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h); g.drawImage(c.bg, 0, 0, c.w, c.h);
-    // the needles: a second-order system (300 ms to 99 %, about 1.5 % over), driven by the rectified average, 0 VU at the reference
-    const ref = Math.pow(10, this.o.vuRef / 20), N = this.vn || (this.vn = [[0, 0], [0, 0]]);
-    const steps = Math.max(1, Math.ceil(dt / 0.004)), h = dt / steps, z = 0.81, w = 13.4;
+    if (!c.bg) { c.bg = this.vuFace(c, G); this.still(c, c.bg, c.glass); }
+    const N = this.vn || (this.vn = [[0, 0], [0, 0]]);
+    // the peak lamps: the true peak within 1 dB of full scale
+    const on = [0, 1].map(i => { const hot = (fp[2 + i] > 0.891) ? (this['vl' + i] = this.now) : this['vl' + i]; return !!(hot && this.now - hot < 900); });
+    // nothing moved (to a tenth of a pixel at the tip) and no lamp changed: the picture stays
+    const key = Math.round(N[0][0] * 4000) + ',' + Math.round(N[1][0] * 4000) + ',' + on + ',' + c.el.width;
+    this.vuMove = Math.abs(N[0][1]) + Math.abs(N[1][1]) > 0.01 || N[0][0] > 0.005 || N[1][0] > 0.005;
+    if (key === c.key && c.bg === c.kbg) return; c.key = key; c.kbg = c.bg;
+    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
     for (let i = 0; i < 2; i++) {
-      const tgt = Math.min(1.12, fp[4 + i] * 1.1107 / ref / 1.4125), n = N[i];
-      for (let s = 0; s < steps; s++) { const a = w * w * (tgt - n[0]) - 2 * z * w * n[1]; n[1] += a * h; n[0] += n[1] * h; if (n[0] < -0.03) { n[0] = -0.03; n[1] = 0; } if (n[0] > 1.1) { n[0] = 1.1; n[1] = 0; } }
-      const P = this.vuPiv(G, i), A = -Math.PI / 2 - 0.82 + Math.max(-0.03, n[0]) * 1.64, ca = Math.cos(A), sa = Math.sin(A);
-      g.save(); rr(g, G.xs[i] + 5, G.y + 5, G.w - 10, G.h - 10, 7); g.clip();
+      const n = N[i], P = this.vuPiv(G, i), A = -Math.PI / 2 - 0.82 + Math.max(-0.03, n[0]) * 1.64, ca = Math.cos(A), sa = Math.sin(A);
+      g.save(); rr(g, G.xs[i] + 5, G.ys[i] + 5, G.w - 10, G.h - 10, 7); g.clip();
       g.lineCap = 'round';
       g.strokeStyle = 'rgba(40,30,15,.22)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(P.x + 3, P.y + 2); g.lineTo(P.x + 3 + ca * P.r * 1.02, P.y + 4 + sa * P.r * 1.02); g.stroke();
       g.strokeStyle = '#15120e'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(P.x, P.y); g.lineTo(P.x + ca * P.r * 1.03, P.y + sa * P.r * 1.03); g.stroke();
       g.restore();
-      // the peak lamp: the true peak within 1 dB of full scale
-      const hot = (fp[2 + i] > 0.891) ? (this['vl' + i] = this.now) : this['vl' + i]; const on = hot && this.now - hot < 900;
-      const lx = G.xs[i] + G.w - 18, ly = G.y + 17; g.beginPath(); g.arc(lx, ly, 5, 0, 7); g.fillStyle = on ? '#ff4a3d' : '#5a1f1a'; g.fill();
-      if (on) { const rg = g.createRadialGradient(lx, ly, 1, lx, ly, 13); rg.addColorStop(0, 'rgba(255,90,70,.6)'); rg.addColorStop(1, 'rgba(255,90,70,0)'); g.fillStyle = rg; g.beginPath(); g.arc(lx, ly, 13, 0, 7); g.fill(); }
+      const lx = G.xs[i] + G.w - 18, ly = G.ys[i] + 17; g.beginPath(); g.arc(lx, ly, 5, 0, 7); g.fillStyle = on[i] ? '#ff4a3d' : '#5a1f1a'; g.fill();
+      if (on[i]) { const rg = g.createRadialGradient(lx, ly, 1, lx, ly, 13); rg.addColorStop(0, 'rgba(255,90,70,.6)'); rg.addColorStop(1, 'rgba(255,90,70,0)'); g.fillStyle = rg; g.beginPath(); g.arc(lx, ly, 13, 0, 7); g.fill(); }
       g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(lx, ly, 5, 0, 7); g.stroke();
     }
-    g.drawImage(c.glass, 0, 0, c.w, c.h);
-    // a needle still moving keeps the drawing going
-    if (Math.abs(N[0][1]) + Math.abs(N[1][1]) > 0.01 || N[0][0] > 0.005 || N[1][0] > 0.005) this.dirty = true;
   }
 }
 window.StudioMeter = Meter;
