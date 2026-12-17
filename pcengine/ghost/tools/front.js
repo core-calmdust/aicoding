@@ -65,7 +65,7 @@ function title(blob) {
   const sky = bgFrame(cap, P, 'sky', 0), black = bgFrame(cap, P, 'black', 0);
   const overL = ['logo', 'hi', 'copy', 'coin'].map((n) => bgFrame(cap, P, n, 0));
   const pushOn = bgFrame(cap, P, 'push', 0), pushOff = bgFrame(cap, P, 'push', 32);
-  for (let t = 0; t < T; t++) { const on = ((t >> 5) & 1) === 0, ref = on ? cap.groups.push.frames[0] : cap.groups.push.frames[32]; if (cap.groups.push.frames[t].join() !== ref.join()) throw new Error('PUSH START: blinks otherwise at ' + t); }
+  for (let t = 0; t < T; t++) { const on = ((t >> 5) & 1) === 0, ref = on ? cap.groups.push.frames[0] : cap.groups.push.frames[32]; if (cap.groups.push.frames[t].join() !== ref.join()) throw new Error('PUSH: blinks otherwise at ' + t); }
   const mid = picOf(cap.calc.mid);   // 640 × 240, drawn at y 40
   for (let t = 0; t < T; t++) if (cap.calc.s[t] !== ((3 * t + 4) / 10 | 0) % 640) throw new Error('the strip at ' + t);
   const MID = (x, y) => { const v = mid.px[(y - 40) * 640 + (((x % 640) + 640) % 640)]; return v === BD(y) ? -1 : v; };
@@ -109,9 +109,12 @@ function title(blob) {
   const hiSet = new Set([HIX, HIS]); for (const e of hiT) for (const k of setOf(e.px)) hiSet.add(k);
   if (hiSet.size > 15) throw new Error('the high score\'s cells: colours ' + hiSet.size);
   for (const r of STILL_ROWS) for (let c = 0; c < 40; c++) { if (cellAt[r * 128 + c]) continue; const px = tileAt(stillOn, W, c, r); if (!blank(px)) cellAt[r * 128 + c] = tileOf(px); }
-  const pushRow = 15, pushC0 = 15, pushN = 11, pushOffT = [];
+  // (the blinking text's cells: PUSH RUN BUTTON, its columns where on and off differ)
+  const pushRow = 15, pushCs = []; for (let c = 0; c < 40; c++) if (tileAt(stillOn, W, c, pushRow).join() !== tileAt(stillOff, W, c, pushRow).join()) pushCs.push(c);
+  if (!pushCs.length) throw new Error('PUSH: no blinking cells on row ' + pushRow);
+  const pushC0 = pushCs[0], pushN = pushCs[pushCs.length - 1] - pushC0 + 1, pushOffT = [];
   for (let c = pushC0; c < pushC0 + pushN; c++) { const px = tileAt(stillOff, W, c, pushRow); pushOffT.push(blank(px) ? null : tileOf(px)); }
-  for (let r = 0; r < 30; r++) for (let c = 0; c < 40; c++) if (r !== pushRow || c < pushC0 || c >= pushC0 + pushN) { if (tileAt(stillOn, W, c, r).join() !== tileAt(stillOff, W, c, r).join()) throw new Error('PUSH START elsewhere'); }
+  for (let r = 0; r < 30; r++) for (let c = 0; c < 40; c++) if (r !== pushRow || c < pushC0 || c >= pushC0 + pushN) { if (tileAt(stillOn, W, c, r).join() !== tileAt(stillOff, W, c, r).join()) throw new Error('PUSH elsewhere'); }
   for (let r = 0; r < 7; r++) for (let c = 0; c < 128; c++) { const px = new Int16Array(64);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const Y = 144 + r * 8 + y; px[y * 8 + x] = Y < 150 ? -1 : MID(c * 8 + x, Y); }
     if (!blank(px)) cellAt[(19 + r) * 128 + c] = tileOf(px); }

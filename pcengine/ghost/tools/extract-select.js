@@ -26,6 +26,7 @@ for (let a = -1.2; a <= 0 + 1e-9; a += 0.05) BEAMS[2][2].push(Math.round(a * 100
 const XF = {
   'games/ghost/select.js': (s) => {
     const rep = (a, b) => { if (!s.includes(a)) throw new Error('extract-select: select.js changed: no ' + a); s = s.split(a).join(b); };
+    rep("'A / START = GO'", "'I / RUN = GO'");   // (the PC Engine's buttons)
     rep("    D.clear('0');\n", "    __m('bk'); D.clear('0');\n");
     rep("    g.drawFerris(gg, 262, 196);\n", "    __m('fe'); g.drawFerris(gg, 262, 196); __m('bs');\n");
     rep('    // ---- the title: a bulb sign\n', "    __m('sg');\n");
@@ -151,7 +152,8 @@ if (require.main === module) (async () => {
       L.punch = ['l', 'm'].map((c) => pic(() => D.text('PUNCH!', 100, 100, c, { sh: '1' })));
       // the tutorial's prompt box (in the peep-show): UP / A, lit or not
       L.prompt = [];
-      for (const s of ['UP', 'A']) for (const c of ['l', 'm']) L.prompt.push(pic(() => { const bx = 100, by = 100; D.rect(bx, by, 22, 11, '1'); D.frame(bx, by, 22, 11, '9'); D.text(s, bx + 11, by + 2, c, { a: 'c', sh: false }); }));
+      for (const s of ['UP', 'I'])   /* (the PC Engine's I for the browser's A) */
+        for (const c of ['l', 'm']) L.prompt.push(pic(() => { const bx = 100, by = 100; D.rect(bx, by, 22, 11, '1'); D.frame(bx, by, 22, 11, '9'); D.text(s, bx + 11, by + 2, c, { a: 'c', sh: false }); }));
       // the clock (BBSel.clock, the big one in the top right): its box with TIME (white / red), the two digits (big), the bar
       { const bw = 37, bh = 30, x = W - bw - 4, y = 4, ccx = x + Math.floor(bw / 2) + 1; out.clock = { x, y, bw, bh, cx: ccx };
         L.ckBox = ['6', 'p'].map((c) => pic(() => { SL.box(x, y, bw, bh, '0', '3', '1', '1'); D.text('TIME', ccx, y + 3, c, { a: 'c', sh: false }); }));

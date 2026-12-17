@@ -10,6 +10,8 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   `mos-pce-clang`）。確認用に mednafen（出荷物には含めない）。サイトのプレイヤー用エミュは自作 `arcade/retro/pce/pce.js`。
 - 絵・面・曲はブラウザ版のコードを Node（または headless Chromium）で動かして変換し、ブラウザ版が変われば再生成で追従する。
 - 半透明は近似でよい（コーディネーター経由）。
+- 画面の文字のボタン名は PCE のもの：ブラウザ版の A → I、B → II、START → RUN（タイトル PUSH RUN BUTTON・選択 I / RUN = GO・
+  OP の RUN = SKIP・CAST の II = LIGHT・BIG JUMP 看板の I・名前入力）。取り込み時に置き換える（tools/page.js・extract-*.js・dump-shots.js、entry3.c）。
 
 ## 1. ビルドと道具
 

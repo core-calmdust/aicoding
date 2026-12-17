@@ -150,7 +150,7 @@ for (const k of [0, 1]) SPECS.push([`mnorb${k}`, 16, 16, 8, 8, mn('orb', { on: k
             for (let i = 0; i < 14; i++) { R(g, x - 34 + i * 5, y - 59, 2, 1, 'm'); R(g, x - 34 + i * 5, y - 31, 2, 1, 'm'); }
             BB.D.text('BIG JUMP', x - 32, y - 55, 'm', { sh: false });
             for (let k = 0; k < 3; k++) { const ax = x - 28 + k * 7; for (let d = 0; d < 4; d++) { R(g, ax + d, y - 45 + d, 2, 1, 'o'); R(g, ax + d, y - 38 - d, 2, 1, 'o'); } }
-            BB.D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); BB.D.text('A', x + 11, y - 45, '7', { sh: false });
+            BB.D.text('+', x - 4, y - 45, 'D', { sh: false }); disc(g, x + 14, y - 41, 6, '1'); disc(g, x + 14, y - 41, 5, 'q'); disc(g, x + 13, y - 42, 4, 'p'); BB.D.text('I', x + 11, y - 45, '7', { sh: false });
           }
         } else if (b.k === 'jball') {   // (drawMidnight: a juggled ball)
           const disc = window.GhostDisc, R = window.GhostR; disc(g, x, y, 3, '1'); disc(g, x, y, 2, b.c); R(g, x - 1, y - 1, 1, 1, '7');

@@ -15,8 +15,8 @@ __attribute__((section(".rom_bank25.rodata"))) const u8 FONTX[] = {
 static void zero(u8 *p, u16 n) { while (n--) *p++ = 0; }
 /* the five lines (game.js drawEntry): length (0: the score's), y, scale, colour; their letters one after another
    (↑ ↓: the font's codes 130, 131, tools/font.js EXTRA) */
-SEC static const u8 TXD[5][4] = { { 16, 38, 2, C_X }, { 15, 66, 1, C_7 }, { 0, 84, 1, C_M }, { 27, 164, 1, C_8 }, { 12, 176, 1, C_8 } };
-SEC static const char TXS[] = "CONGRATULATIONS!" "ENTER YOUR NAME" "\x82\x83 SELECT   A NEXT   B BACK" "START = DONE";
+SEC static const u8 TXD[5][4] = { { 16, 38, 2, C_X }, { 15, 66, 1, C_7 }, { 0, 84, 1, C_M }, { 28, 164, 1, C_8 }, { 10, 176, 1, C_8 } };
+SEC static const char TXS[] = "CONGRATULATIONS!" "ENTER YOUR NAME" "\x82\x83 SELECT   I NEXT   II BACK" "RUN = DONE"   /* (the PC Engine's buttons: I, II, RUN) */;
 
 /* the screen's start (entry2.c): RAM cleared, the texts (game.js drawEntry), the name (the last one, game.js afterGame),
    the stars (nightBack) */
