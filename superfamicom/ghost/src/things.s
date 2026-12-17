@@ -370,12 +370,13 @@ Sparks:
   lda #18
   sta t0
   ldx #0
-@s: lda fx_t,x               ; a free slot
+@s: cpx #MAXFX*2             ; a free slot (on from the last: the bound first, fx_hi follows fx_t)
+  bcs @x
+  lda fx_t,x
   beq :+
   inx
   inx
-  cpx #MAXFX*2
-  bne @s
+  bra @s
 @x: rts
 : lda t1+1
   clc

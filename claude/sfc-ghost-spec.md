@@ -352,3 +352,10 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   turns, and a shell's warning dashes half a frame each by turns (gx_half, $7FDE84, read by GxGo).
 - Measured (NODIE, light by turns, 2400 frames): all stages 258 → 194 late frames; stage 11 66 → 42, stage 8 48 → 25
   (the rest of it the boss's load). The runs of late frames in stages 8 and 17 are loads, not play.
+- The world's row window (layer.s RowWin): a row step looks at one cell each end of each column, by numbers kept per
+  map column (RW_*). Those numbers are now made when a column comes in (RwNote from ColIn and AhCells, by halving:
+  the cells stand by row), not all at once at the first row step after a long level stretch (that one step took a
+  third of a frame). All stages 194 → 137 late frames (stage 5 12 → 2, stage 10 13 → 4, stage 13 10 → 1; the rest
+  of stage 17's are a load behind a blank screen).
+- Sparks' free-slot search checks the bound first (fx_hi follows fx_t: reading past it once let a burst run over
+  the slots and stall the frame for ~17 frames at KING CUCKOO).
