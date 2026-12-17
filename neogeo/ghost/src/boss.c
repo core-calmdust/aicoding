@@ -28,7 +28,7 @@ void boss_start(void) {
   u8 e = easy();
   S.hasBoss = 1; memset(B, 0, sizeof *B); B->k = L->boss; B->st = BS_ENTER;
   switch (L->boss) {
-  case BS_STORM: B->hp = B->max = FXI(e ? 220 : boss_hp(300)); B->sx = FXI(380); B->sy = FXI(20); break;
+  case BS_STORM: B->hp = B->max = FXI(e ? 280 : boss_hp(400)); B->sx = FXI(380); B->sy = FXI(20); break;
   case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : boss_hp(360)); B->sx = FXI(360); B->sy = FXI(30); break;
   case BS_RING: B->hp = B->max = FXI(e ? 180 : boss_hp(250)); B->sx = FXI(360); B->sy = FXI(50); break;
   default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(e ? 120 : boss_hp(120)); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
@@ -41,7 +41,21 @@ void boss_start(void) {
   snd_stop(); snd_play(SONG_BOSS); snd_sfx(SFX_ROAR);
   pop_add(POP_BOSS0 + L->boss - 1, S.camx + FXI(160), S.camy + FXI(70), 120, 'p');
 }
+/* a miss in a boss fight (こあ 2026-12-17, every machine alike; game.js bossReset / BOSS_HEAL): EASY and NORMAL keep
+   what the light took off and the boss heals a tenth of its full HP (THE MANOR: its eye's core, and each unbroken
+   window's crack; broken windows stay broken); ARCADE brings it back whole (every window too) */
+#define HEAL(v) ((v) / 10)
 void boss_reset(void) {
+  u8 i;
+  if (S.gm == GM_ARCADE) {
+    B->hp = B->max;
+    if (B->k == BS_MANOR) { B->core = B->coreMax; for (i = 0; i < 3; i++) { B->win[i] = 1; B->wcap[i] = 0; } }
+  } else if (B->k != BS_MANOR) { B->hp += HEAL(B->max); if (B->hp > B->max) B->hp = B->max; }
+  else {
+    B->core += HEAL(B->coreMax); if (B->core > B->coreMax) B->core = B->coreMax;
+    for (i = 0; i < 3; i++) if (B->win[i]) { B->wcap[i] -= HEAL(750); if (B->wcap[i] < 0) B->wcap[i] = 0; }
+  }
+  if (B->k == BS_MANOR) { B->wo = -1; B->open = 0; }
   B->thr = 0; SJ.on = 0;
   if (B->k != BS_MANOR) { B->st = BS_ENTER; B->t = 0; B->sx = FXI(360); B->nstk = 0; }
   else { B->st = B->hp > 0 ? BS_WIN : BS_DOOR; B->t = 0; B->sx = FXI(360); B->fpend = 0; B->fw = 0; }
