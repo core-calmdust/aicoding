@@ -333,7 +333,7 @@ is in use, the flashlight owns colour math); こあ 2026-12-17 chose motion and 
 Japanese cartridge 2026-12-17: body 200 × 150, two seams top to bottom parting the side bands, the label sunk in the upper
 half left of centre, edge slots in the bands beside it, the lower middle panel with the long three-part finger grip, two
 screws; the box `form: 'sfc'` (portal.js sfcFront): slim 118 × 206, a colour band (`box.band`) with the series word and a
-square badge on top, the painting, a foot band with the genre, the product number and BATTERY BACKUP; no bit count
+square badge on top, the painting, a foot band with © 2026 Archetypes Inc. / © 2026 CALMDUST over the product number on the left (こあ 2026-12-17), the genre and BATTERY BACKUP on the right; no bit count
 anywhere for this system, こあ「16bitの文字は不要です」) and the game `ghost-sfc`, on the shelf as PRE-ALPHA since 2026-12-17 (こあ: card「PRE-ALPHA で棚に出す」),
 with the series' box painting (images/box/ghost-ng.webp, the logo ghost-logo.webp) and five screen shots from LakeSnes
 (images/ghost-sfc-1..5.webp, 2× nearest). Pad: B jump, Y (and A) the flashlight; keyboard Z / X

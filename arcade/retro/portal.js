@@ -94,12 +94,13 @@ function boxHTML(g, k, cls = '') {
 
 // the Super Famicom's box as sold in Japan (こあ 2026-12-17 の写真: a slim portrait box, a solid colour band across the
 // top with the console's wordmark on the left and its square badge on the right, the painting with the title over it,
-// and a band at the foot with the genre on the left and the product number and the battery note on the right). The
+// and a band at the foot: the copyright lines over the product number on the left, こあ 2026-12-17「左下側 (C) 2026
+// Archetypes Inc. (C) 2026 CALMDUST という表記に」, the genre and the battery note on the right). The
 // marks are ours (the BITBOX word and cube); no bit count (こあ「16bitの文字は不要です」).
 function sfcFront(g, t, logo) {
   return `<div class="sf-hd"><span class="sf-wm">${WORD}<i>CONSOLE SERIES</i></span><span class="sf-bd">${CUBE}<i>BITBOX</i></span></div>
     <div class="sf-art"><img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async"><img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async"></div>
-    <div class="sf-ft"><span class="sf-g">${esc(T('g_' + g.genre))}</span><span class="sf-r"><b>${esc(g.code)}</b><i>BATTERY BACKUP</i></span></div><i class="gl"></i>`;
+    <div class="sf-ft"><span class="sf-l"><i>© 2026 Archetypes Inc.</i><i>© 2026 CALMDUST</i><b>${esc(g.code)}</b></span><span class="sf-r"><b>${esc(T('g_' + g.genre))}</b><i>BATTERY BACKUP</i></span></div><i class="gl"></i>`;
 }
 
 // the 24-bit hard case (こあ 2026-12-12 の参考写真): a tall black clamshell, the sleeve under its clear front — the painting
