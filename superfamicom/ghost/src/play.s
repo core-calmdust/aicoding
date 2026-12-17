@@ -549,7 +549,13 @@ WheelSparks:
   sta ws_m                   ; frame % 10
 @wheel:
   stz ws_i
-@dot: lda ws_i               ; age = (frame + 2i) % 10
+@dot: lda ws_i               ; (half the dots a frame, by turns: they twinkle, and the frame keeps its time)
+  eor frame
+  eor ws_wx
+  lsr
+  bcc :+
+  jmp @next
+: lda ws_i                   ; age = (frame + 2i) % 10
   asl
   clc
   adc ws_m

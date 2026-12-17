@@ -164,9 +164,9 @@ function reduceTiles(lay, fits, bpp, maxE) {
 // the gradient) in three palettes that overlap ([h1 h2 h3] [h3 h4 h5] [h5 D E], the last with the disc's colours), each
 // 8×8 cell on the palette that suits it best, each pixel ordered-dithered between its two nearest (the clear backdrop
 // counts as a shade: the gradient line). → the fixed palettes for cutLayer (BG3 keeps 3 of its 6 for the far strip).
-const MOONS = { midway: [258, 46, 15], carousel: [60, 58, 13], lake: [226, 44, 14], grave: [232, 58, 19, { up: 16, x0: 140 }], belfry: [250, 52, 16], manor: [236, 50, 15] };
+const MOONS = { midway: [258, 46, 15], carousel: [60, 58, 13], lake: [226, 44, 14], grave: [232, 58, 19, { up: 16, x0: 140, heal: true }], belfry: [250, 52, 16], manor: [236, 50, 15] };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-function moonHalo(rest, grad, th, rows, yoff = 0) {
+function moonHalo(rest, grad, th, rows, yoff = 0, cut = null) {
   const m = MOONS[th]; if (!m) return null;
   const [ox, oy, mr, mo] = m, R = mr + 34, H = Math.min(rows, rest.h);
   // the moon moved (≤4 px) so the disc sits on whole cells: then the cells that hold the disc hold little halo
@@ -194,6 +194,18 @@ function moonHalo(rest, grad, th, rows, yoff = 0) {
     if (!inHalo(x, y)) continue; const c = C.rgbOf(at(x, y)), g = C.rgbOf(grad[y]), d = rr(x, y); for (let i = 0; i < 3; i++) ring[d][i].push(c[i] - g[i]); }
   const med = ring.map(r => r.map(v => { v.sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; }));
   const decor = (x, y) => { if (inRim(x, y)) return false; const c = C.rgbOf(at(x, y)), g = C.rgbOf(grad[y]), m = med[rr(x, y)]; let e = 0; for (let i = 0; i < 3; i++) e += Math.abs(c[i] - g[i] - m[i]); return e > 60; };
+  // (mo.heal: the thin clouds drawn across the moon (the graveyard) came out as hard dark bars over a still disc: here
+  // the moon is shown clear, the clouds' pixels in the halo taken back to the ring's light and in the disc to its face)
+  if (mo && mo.heal) {
+    const face = new Map(); for (let y = my - mr; y <= my + mr; y++) for (let x = mx - mr; x <= mx + mr; x++) if (y >= 0 && y < H && inDisc(x, y)) { const c = at(x, y); face.set(c, (face.get(c) || 0) + 1); }
+    const f0 = [...face.entries()].sort((a, b) => b[1] - a[1])[0][0], fl = C.rgbOf(f0), L = (v) => v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11;
+    const set = (x, y, v) => { const o = (y * rest.w + x) * 4; rest.data[o] = Math.round(Math.max(0, Math.min(255, v[0]))); rest.data[o + 1] = Math.round(Math.max(0, Math.min(255, v[1]))); rest.data[o + 2] = Math.round(Math.max(0, Math.min(255, v[2]))); rest.data[o + 3] = 255; };
+    for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
+      if (!inHalo(x, y)) continue;
+      if (inDisc(x, y)) { if (L(C.rgbOf(at(x, y))) < L(fl) * 0.6) set(x, y, fl); continue; }
+      if (inRim(x, y) ? L(C.rgbOf(at(x, y))) < L(fl) * 0.3 : decor(x, y)) { const g = C.rgbOf(grad[y]), m = med[rr(x, y)]; set(x, y, [g[0] + m[0], g[1] + m[1], g[2] + m[2]]); }
+    }
+  }
   // the halo's shades (the disc's own two colours apart)
   const hh = new Map(); let dc = new Map();
   for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
@@ -212,6 +224,10 @@ function moonHalo(rest, grad, th, rows, yoff = 0) {
   for (let y = Math.max(0, my - R); y < Math.min(H, my + R + 1); y++) for (let x = Math.max(0, mx - R); x < Math.min(rest.w, mx + R + 1); x++) {
     if (!inHalo(x, y) || inRim(x, y)) continue; const c = at(x, y); if (c === grad[y] || !dcell(x, y)) continue; hd.set(c, (hd.get(c) || 0) + 1); }
   const X = h[3];
+  // (cut: the sky's line where the far strip takes over (66): the halo would go on below it at the far strip's own
+  // parallax and break off there as the screen scrolls (こあ 2026-12-17「ズレ」); it fades out over the 16 lines above,
+  // ordered-dithered into the gradient, and is gone below)
+  const faded = (q) => cut != null && !q.dec && (q.y >= cut || (cut - q.y) * 16 / 16 <= BAYER[(q.y & 3) * 4 + (q.x & 3)] + 0.5);
   // [h0 h1 h2] the outer halo, [h2 h3 D] the inner halo and the disc's edge cells, [X D E] the cells the disc fills
   const PALS = [[h[0], h[1], h[2]], [h[2], h[3], disc[0]], [X, ...disc]];
   const lin = (c) => C.rgbOf(c);
@@ -250,7 +266,7 @@ function moonHalo(rest, grad, th, rows, yoff = 0) {
       const o = (q.y * rest.w + q.x) * 4;
       let c;
       if (q.d) { c = discCol(q, best); if (c === null) { rest.data[o + 3] = 0; continue; } }
-      else { const k = pick(q, cand(best, q.y)); if (k.clear) { rest.data[o + 3] = 0; continue; } c = k.c; }
+      else { const k = pick(q, cand(best, q.y)); if (k.clear || faded(q)) { rest.data[o + 3] = 0; continue; } c = k.c; }
       const [r, g, b] = C.rgbOf(c); rest.data[o] = Math.round(r); rest.data[o + 1] = Math.round(g); rest.data[o + 2] = Math.round(b); rest.data[o + 3] = 255;
     }
   }

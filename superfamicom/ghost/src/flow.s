@@ -168,6 +168,7 @@ GameStage:
   sta f:lm_st+4
   sta f:lm_st+6
 :
+  jsl RowWinLate             ; (the world's row window: a step left for the frame's end)
   lda mode                   ; (in play: a column ahead, when the frame has time)
   cmp #M_PLAY
   bne :+

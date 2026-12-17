@@ -171,7 +171,8 @@ for (const s of list) {
   // (a theme with <th>-farfull, extract.js: its sky, gears and well laid into one far strip, shown from the screen's
   // top: no fixed sky, stage flag 128)
   const RIDES = ['midway', 'carousel', 'ferris'];   // (extract.js: the rides in a full far strip; not in a lesson, whose caption sits on the fixed sky)
-  const fullFar = fs.existsSync(path.join(L.ART, th + '-farfull.rgba')) && !(s >= 17 && RIDES.includes(th));
+  const TENT = th === 'circus' ? require('./tent').tent() : null;   // (the big top's canvas, drawn again for BG3: tools/tent.js)
+  const fullFar = !!TENT || (fs.existsSync(path.join(L.ART, th + '-farfull.rgba')) && !(s >= 17 && RIDES.includes(th)));
   const sky = L.splitSky(L.readImg(th + '-sky', 320, 240));
   const g0 = sky.grad; sky.grad = L.smoothSky(g0, th); L.reblendSky(sky.rest, g0, sky.grad, sky.grad.stops || []);   // (the colour pass: the bands as one smooth gradient, layers.js)
   const farRides = fullFar && RIDES.includes(th);   // (extract.js: the rides in the full far strip, the sky laid in here)
@@ -179,9 +180,10 @@ for (const s of list) {
   // (the moon's halo on fixed shades: layers.js; twice, as the sky's top cuts its rows from line 0 and the far strip below
   // from line 2 (strip y 80 = sky y 66): each on its own grid)
   const restFar = { w: sky.rest.w, h: sky.rest.h, data: Buffer.from(sky.rest.data) };
-  const moonPals = fullFar && !farRides ? null : L.moonHalo(sky.rest, sky.grad, th, 240);
-  if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2); else restFar.data = sky.rest.data;
-  const far = L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
+  const moonCut = fullFar ? null : 66;   // (the fixed sky's last line: the halo fades out above it, layers.js)
+  const moonPals = fullFar && !farRides ? null : L.moonHalo(sky.rest, sky.grad, th, 240, 0, moonCut);
+  if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2, moonCut); else restFar.data = sky.rest.data;
+  const far = TENT ? TENT.img : L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
@@ -191,6 +193,7 @@ for (const s of list) {
     if (sy < 0 || sy >= 240) continue;
     const so = (sy * 320 + (x % 320)) * 4; if (restFar.data[so + 3] >= 128) restFar.data.copy(comp.data, o, so, so + 4);
   }
+  if (TENT) { TENT.img.data.copy(comp.data); sky.grad = TENT.grad; }
   const farCut = { w: 640, h: (fullFar ? 28 : 30 - F0) * 8,   // (full: map rows 4-31, below the HUD's 0-3)
                   data: comp.data.subarray(F0 * 640 * 32 * 0 + F0 * 8 * 640 * 4) };
   const skyTop = { w: 256, h: SKYROWS * 8, data: Buffer.alloc(256 * SKYROWS * 8 * 4) };
