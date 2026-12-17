@@ -13,6 +13,8 @@ B_DEAD = 2
 RDMPYH = $4217
 BMISS = 12                  ; pieces wanted and not in VRAM, a frame (the first BLOAD are loaded)
 BLOAD = 6
+BL_MORE = 14                ; BossUpload: the cells of a new pose, up to this many a frame (while vq_bytes < BL_BUD)
+BL_BUD = 2200
 BL_LATE = 70                ; BossUpload: past this line, one piece a frame
 BSLOTS = 96
 NPH = 6                     ; the flutter's phases (tools/extract-boss.js)
@@ -164,6 +166,7 @@ sh_ly: .res 2*BSHOT
 sh_cap: .res 2*BSHOT
 
 .segment "HIBSS"
+bo_bwait: .res 2             ; the body hidden until its first pose is all in (CacheInit: a boss coming in)
 bo_nnm: .res 2             ; the name's sprites in bo_bar
 bo_own: .res 48             ; PoolSlots: the owner of each slot of the pool (scratch)
 bo_giv: .res 48             ; 1 = the slot is the boss's
@@ -2981,6 +2984,8 @@ SpareSlots:
 CacheInit:
   .a16
   .i16
+  lda #40
+  sta f:bo_bwait
   stz bo_gp
   stz bo_gr
   stz bo_gc
@@ -3234,14 +3239,28 @@ BossUpload:
   cmp #225                   ; (225-261: still the last frame's blank, early)
   bcs :+
   ldx #1
+  lda bo_nq                  ; (the body's cells waiting: all BLOAD, late or not. One a frame let a new pose come in
+  ora bo_nmiss               ; half missing for a quarter of a second, こあ 2026-12-17)
+  beq :+
+  ldx #BLOAD
 : stx bq0
   ; the cells, in the order they were queued
   ldx #0
 @q: cpx bo_nq
-  bcs @qd
-  lda bq0
-  beq @qd
-  phx
+  bcc :+
+  jmp @qd
+: lda bq0
+  bne @qg
+  cpx #BL_MORE*2             ; (a boss coming in, ~47 cells at once, hidden till all are in (bo_bwait): more a frame
+  bcs @qe                    ; while the NMI's budget lasts)
+  lda f:bo_bwait
+  beq @qe
+  lda vq_bytes
+  cmp #BL_BUD
+  bcc @qm
+@qe: jmp @qd
+@qm: inc bq0
+@qg: phx
   lda f:bo_q,x
   tax                        ; the cell × 2
   lda f:bc_want,x
@@ -3287,7 +3306,7 @@ BossUpload:
   plx
   inx
   inx
-  bra @q
+  jmp @q
 @qk: plx                     ; (kept: the rest move down below)
 @qd:
   ; what is left of the queue, to its front
@@ -3472,12 +3491,11 @@ SmallFree:
 CacheGrow:
   .a16
   .i16
-  lda bo_k
-  cmp #1
-  beq :+
+  ; (every boss: PoolSlots, slot by slot as each kind is no longer wanted. MR. MIDNIGHT waited for every ghost of the
+  ; stage to be gone, and until then the body's new cells found no slot: half of him missing, こあ 2026-12-17)
   jsr PoolSlots
   jmp @r
-: lda bo_gp
+  lda bo_gp
   bne @cp
   ldx #0
 : lda g_st,x
@@ -3648,6 +3666,13 @@ PoolSlots:
   inc a
   bra @w
 @wd:
+  lda bo_k                   ; (MR. MIDNIGHT's popcorn: always wanted)
+  cmp #1
+  bne :+
+  lda #GK_POP
+  jsr Bit1
+  tsb t0
+:
   ; the radii of the kinds wanted
   stz t4
   ldx #0
@@ -3950,6 +3975,18 @@ BossDraw:
 BodyDraw:
   .a16
   .i16
+  lda f:bo_bwait             ; (coming in: not before every cell of the first pose is loaded, ~8 frames, at most 40.
+  beq @bw                    ; Drawn as they came, his right half was seen missing, こあ 2026-12-17)
+  lda bo_nq
+  beq @b0
+  lda f:bo_bwait
+  dec a
+  sta f:bo_bwait
+  beq @bw
+  rts
+@b0: lda #0
+  sta f:bo_bwait
+@bw:
   lda f:bo_vd
   beq :+
   jsr VisBuild
@@ -4130,6 +4167,17 @@ BodyDraw:
   lda #128
 : sta oam_n
 @none: rts
+
+; ShPose: BossPose for a shot (ShotsDraw, MnShotDraw) with its own size bits: the shots come before the boss's own
+; sprites (HiBig over those only) and among the items' frames (DrawFrame: 8×8 too). Without them a shot's 16×16
+; pieces showed as their top-left 8×8: MR. MIDNIGHT's targets and the battery's canopy cut away, こあ 2026-12-17
+ShPose:
+  .a16
+  ldx oam_n
+  phx
+  jsr BossPose
+  plx
+  jmp HiBig
 
 ; HiBig: the size bits (16×16) of sprites X … oam_n − 1 (the x bits stay): a byte holds four sprites' bits
 HiBig:
@@ -4561,7 +4609,7 @@ ShotsDraw:
   and #1
   clc
   adc f:CELL_P-2,x
-  jsr BossPose
+  jsr ShPose
   lda it_tile
   sta spr_tile
   lda #0
@@ -4599,7 +4647,7 @@ ShotsDraw:
   asl
   clc
   adc #RP_JB+3
-  jsr BossPose
+  jsr ShPose
   lda 1,s
   tax
 : ; the target on the track: blinks every 4 frames, its arrow bobs every 8
@@ -4629,7 +4677,7 @@ ShotsDraw:
   clc
   adc t0
   adc #RP_MARK
-  jsr BossPose
+  jsr ShPose
   bra @d
 @cog:
   ; a cog: its turn, its light bar while lit
@@ -4648,7 +4696,7 @@ ShotsDraw:
   jsr CkCapBar
   clc
   adc #CK_CB
-  jsr BossPose
+  jsr ShPose
   lda 1,s
   tax
 : lda sh_c,x
@@ -4656,7 +4704,7 @@ ShotsDraw:
   and #7
   clc
   adc #CK_COG
-  jsr BossPose
+  jsr ShPose
 @d: plx
 @n: inx
   inx
