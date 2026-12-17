@@ -6,9 +6,13 @@
 #        relabel.py --static: about 11 hours; stopping is safe, the same command goes on)
 #     2. gtrain.py --form pair --hidden 2048 --passes 3 -> $D/pp2048.bin (the log: $D/pp2048.log; about 36 hours; continues
 #        from its .ckpt with the same command)
-#     3. match-kp.sh, 20000 nodes x 1000 games against the 512 net: the site's net, then pp2048.bin
+#     3. yo-gikou.sh: our search + the new net against YaneuraOu + micro, 50000 nodes, 1000 games
 # D (default "/Volumes/Orico A 8TB/shogi_data") = the data disk; Y (default ~/shogi-yo-ours) = where micro's engine is.
 # HIDDEN / PASSES / NAME (2048 / 3 / pp$HIDDEN) for another run; EXTRA: more options for gtrain.py.
+# (2026-12-17) going on from a finished run (more passes at a lower rate; the article of doc 1.00: others train 40 to 480 billion
+# positions, pp2048 had 12.5):
+#   NAME=pp2048b INIT="$D/pp2048.bin.ckpt" PASSES=4 EXTRA="--lr 0.0003 --lr-end 0.00001" bash board/shogi/tools/nnue/prod-pair.sh
+#   (INIT: the weights to start from; about 51 hours for 4 passes)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); SHOGI=$(cd "$HERE/../.." && pwd); D=${D:-/Volumes/Orico A 8TB/shogi_data}; WORK=${WORK:-$HOME/shogi-kp-work}
 HIDDEN=${HIDDEN:-2048}; PASSES=${PASSES:-3}; NAME=${NAME:-pp$HIDDEN}; T="$D/train.bin"; A="$D/micro1b.bin"; B="$D/micro_rest.bin"; VAL=${VAL:-$D/micro_val.bin}
@@ -27,11 +31,15 @@ fi
 echo "data: $A + $B ($TOTAL positions)"
 if ! { [ -f "$D/$NAME.log" ] && grep -q "^done: " "$D/$NAME.log"; }; then
   echo "2. training (the log: $D/$NAME.log)"
-  python3 gtrain.py "$A" "$B" "$D/$NAME.bin" --form pair --hidden $HIDDEN --ob 8 --l1 8 --l2 64 --passes $PASSES --lambda 1.0 --oscale 1.0 --val "$VAL" $EXTRA >> "$D/$NAME.log" 2>&1 || { tail -5 "$D/$NAME.log"; exit 1; }
+  python3 gtrain.py "$A" "$B" "$D/$NAME.bin" --form pair --hidden $HIDDEN --ob 8 --l1 8 --l2 64 --passes $PASSES --lambda 1.0 --oscale 1.0 --val "$VAL" ${INIT:+--init "$INIT"} $EXTRA >> "$D/$NAME.log" 2>&1 || { tail -5 "$D/$NAME.log"; exit 1; }
 fi
 grep "M  loss" "$D/$NAME.log" | awk 'NR % 50 == 0'; grep "M  loss" "$D/$NAME.log" | tail -1
-gzip -dc "$SHOGI/nnue-s1280.bin.gz" > "$WORK/site-s1280.bin"
-echo "== the site's net"
-bash "$HERE/match-kp.sh" "$WORK/site-s1280.bin" 20000 100 10
-echo "== $NAME"
-bash "$HERE/match-kp.sh" "$D/$NAME.bin" 20000 100 10
+# (2026-12-17) the games: against micro (our search, 50000 nodes both, 1000 games on distinct openings), where the nets differ
+# most clearly (the 512 net loses 80% to both). For comparison, the same match on 12-17: the 1280 net 213-778-9 (-222),
+# pp2048 263-710-27 (-167).
+MICRO=${MICRO:-$D/TuyouraOu11micro}
+if [ -d "$MICRO" ]; then
+  KPNET="$D/$NAME.bin" US=kp OPP=micro MICRO="$MICRO" OPENINGS=openings-1000.txt NODES=50000 GAMES=100 P=10 bash "$SHOGI/tools/match/yo-gikou.sh" | tail -3
+else
+  echo "== $NAME against the 512 net (no $MICRO for the match against micro)"; bash "$HERE/match-kp.sh" "$D/$NAME.bin" 20000 100 10
+fi
