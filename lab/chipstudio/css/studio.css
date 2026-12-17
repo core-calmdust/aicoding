@@ -1117,8 +1117,19 @@ input[type=range]:disabled{opacity:.4;cursor:default}
 @media (max-width:1380px){.lcd .lc{padding:0 6px}.lcd .opts{padding:0 5px;gap:3px}.lcd .lr{gap:3px}#top .tsd{gap:4px}}
 /* [12-17 こあ「ここの部分はピアノロール上のセンターに」] the edit bar: the tool, grid, velocity and quantize set in the
    middle over the roll, follow / undo / redo at the right */
-.ebar{display:grid;grid-template-columns:minmax(116px,1fr) auto minmax(116px,1fr)}
-.ebar .ebc{display:flex;align-items:center;gap:8px;min-width:0}
-.ebar .ebr{display:flex;align-items:center;gap:8px;justify-self:end}
+.ebar{display:flex}
+.ebar .ebl{flex:1 1 0;min-width:0}
+.ebar .ebc{display:flex;align-items:center;gap:8px;flex:none}
+.ebar .ebr{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1 1 0;min-width:max-content}
 .ebar.mx .ebc,.ebar.mx .fol{visibility:hidden}
 @media (max-width:1340px){#top .brand .wm{width:64px}#songSel{min-width:80px;max-width:88px}}
+.ebar .ebc>*{flex:none}
+/* [12-17 こあ「全てのスライダーをクオンタイズの細いやつに統一」] the lying faders (track list, inspector) drawn as the
+   other sliders: a thin track lit up to the value, an upright bar for the knob */
+.tmf{height:16px}
+.tmt{height:4px;margin-top:-2px;border-radius:3px;box-shadow:inset 0 1px 1px rgba(0,0,0,.55);background:linear-gradient(90deg,var(--acc,var(--c,var(--ac))) 0,var(--acc,var(--c,var(--ac))) var(--pct,0%),#262f3d var(--pct,0%),#262f3d 100%)}
+.tmu{top:4px;bottom:4px;opacity:.45}
+.tmk{width:4px;height:14px;margin:-7px 0 0 -2px;border-radius:2px;background:linear-gradient(180deg,#fff,#d4dce7);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
+.tmx.oo .tmk{background:linear-gradient(180deg,#e6ebf2,#9aa6b5)}
+.tmx.auto .tmk{background:linear-gradient(180deg,#bfeaff,#4fb6e8)}
+.tmx.auto .tmt{--acc:#4fb6e8}

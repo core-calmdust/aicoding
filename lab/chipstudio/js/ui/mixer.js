@@ -230,7 +230,7 @@ class Mixer {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
     if (CS.panKind(c) && !noPan) box.append(this.pan(c, true));
-    const show = v => { box.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.left !== b) knob.style.left = b; if (num.textContent !== t) num.textContent = t; box.classList.toggle('off', v <= 0); };
+    const show = v => { box.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.left !== b) { knob.style.left = b; fd.style.setProperty('--pct', b); } if (num.textContent !== t) num.textContent = t; box.classList.toggle('off', v <= 0); };
     show(this.val(c.id)); show.el = box;
     // (one channel can show its fader twice: its row in the track list and the inspector) the ones still on the page
     const M = this.minis || (this.minis = {}), all = ((M[c.id] && M[c.id].all) || []).filter(f => f.el.isConnected).concat(show);

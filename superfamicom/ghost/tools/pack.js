@@ -457,7 +457,7 @@ function bossText(k) {
   let nm = 0;
   for (const s of list) for (const again of [0, 1]) {
     const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;
-    const cap = v8.deserialize(fs.readFileSync(f)); delete cap.groups.plate;
+    const cap = v8.deserialize(fs.readFileSync(f));
     const m = CD.buildIntro(cap, store, { slots: again ? 98 : 106, budget: 18, pre: true, t0: again ? 60 : 0 });
     m.capT = m.cap && cap.q ? CD.captionTiles(cap.q) : null;
     tab.writeUIntLE(rom.put(CD.encode(m)), (s * 2 + again) * 3, 3); nm++;

@@ -232,7 +232,19 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - After a card: the ghost palettes, the pool and the font are put back (a copy taken at the stage's start, $7FC000).
 - The conductor's CLICK! (browser x 255-301, past the ROM's x 32-287) is moved left to end at 255 and down 10, under
   the conductor and over the ticket's corner (tools/cards.js clickIn).
-- Not yet: the NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15), Japanese captions.
+- The NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15; tools/cards.js prepPlate, card.s). Beside the marquee, the
+  ticket and the rest it would take ~165 sprites, so 9 frames before it rises the marquee, its chains, the peeking
+  ghost and the conductor are wiped from the bottom (a row of cells a frame: their pieces the same) and the plate takes
+  OBJ palette 5 from them (its 15 colours: the box's and letters' own keys, the portrait median-cut into the rest; set
+  on the frame before it shows). 5 groups at most: the chains are the plate's group until it rises (re-cut on its grid,
+  a few pieces). That group moves by a dy word a frame after the mot records (card.s card_pdy, group dx flag 2): the
+  board's dy for the chains, then the plate's rise, the board's swing and exit and its own exit (+140 × out); its
+  frames are put back at its resting place, and while it rises and fades in it shows its first still frame (no
+  uploads). ROM: the new face in its window is a still (its frame furthest from the window's usual look; the NEW! tag
+  keeps its blink) — animated it was ~290 KB of pieces, the ROM's last ~70 KB could not hold it; still ~48 KB. Placed 2 px in from the screen's edges and its rows from the box's top, under the ticket's last sprite row
+  (the line's 34 tiles: ticket 28 + NEW! tag 6). The SFC's 256 holds 22 letters a line: the longer lines are put
+  shorter in tools/cardcap.js (NWS, the same sense). The ghosts' palettes come back the frame after the card ends.
+- Not yet: Japanese captions.
 
 ## 9b. Stage clear tally (src/tally.s, tools/tallycap.js, tools/tally.js, tools/extract-tally.js)
 
