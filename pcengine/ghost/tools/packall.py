@@ -188,4 +188,4 @@ open(f'{B}/dataaddr.h', 'w').write('\n'.join(l for l in h if l.startswith('#') o
 data = bytes(G.data) + bytes((64 - first) * 8192 - len(G.data))
 for i, S in enumerate(pages): data += bytes(S.data) + (bytes(64 * 8192 - len(S.data)) if i < len(pages) - 1 else bytes(-len(S.data) % 8192))
 open(f'{B}/data.bin', 'wb').write(data)
-print('data: shared %d banks from %d;' % (G.banks(), first), 'pages', ' '.join('%d:%d banks' % (i, S.banks()) for i, S in enumerate(pages)))
+print('data: shared %d banks from %d;' % (G.banks(), first), 'pages', ' '.join('%d:%d banks' % (i, S.banks()) for i, S in enumerate(pages)), '(free bytes: shared %d, pages %s)' % ((64 - G.b0) * 8192 - len(G.data), ' '.join(str(S.room()) for S in pages)))

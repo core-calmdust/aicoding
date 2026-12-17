@@ -298,10 +298,13 @@ function encode(name, m, opt, blob) {
   const cellsAt = frames.map((f, t) => { if (!t) return NR * NC; const g = frames[t - 1]; let n = 0;
     for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const i = r * 64 + c; if (f.mode[i] !== g.mode[i] || f.bg.get(i) !== g.bg.get(i)) n++; } return n; });
   const palAt = frames.map((f, t) => !t || f.dim !== frames[t - 1].dim || f.dark !== frames[t - 1].dark || f.lit !== frames[t - 1].lit);
-  const cap = (t) => t < 0 ? BUDGET * 2 : Math.max(4000, Math.min(BUDGET, 85000 - cellsAt[t] * 200 - (palAt[t] ? 40000 : 0)));
+  const BUD = BUDGET * (+process.env.SC_BUD || opt.bud || 1);   // (a scene's own budget: GAME OVER's busier frames)
+  const cap = (t) => t < 0 ? BUD * 2 : Math.max(4000, Math.min(BUD, 85000 - cellsAt[t] * 200 - (palAt[t] ? 40000 : 0)));
   let A;
   for (let it = 0; ; it++) {
-    A = allocate(need, [NB, NS, NW], size, (t) => t < 0 ? BUDGET * 2 : BUDGET, PRE, LOOK, (k) => k[0] === 'b' ? 0 : k[0] === 's' ? 1 : 2, cap);
+    A = allocate(need, [NB, NS, NW], size, (t) => t < 0 ? BUD * 2 : BUD, PRE, LOOK, (k) => k[0] === 'b' ? 0 : k[0] === 's' ? 1 : 2, cap);
+    // (opt.rawT: frames found slow on the ROM (a decompression on top of a busy frame): their own uploads kept raw)
+    if (!A.miss.length && opt.rawT && it < 60) { let n = 0; for (const t of opt.rawT) for (const [k] of A.ups[t + PRE] || []) { const id = +k.slice(1); if (k[0] !== 'b' && !rawP.has(id)) { rawP.add(id); n++; } } if (n) continue; }
     if (!A.miss.length || it > 60) break;
     // (each miss: its frame's and the frames' before it new cells unpacked, the nearest first)
     let n = 0; for (const [t] of A.miss) for (let a = t; a >= Math.max(-PRE, t - LOOK) && n < 4 * (it + 1); a--) for (const [k] of A.ups[a + PRE]) { const id = +k.slice(1); if (k[0] !== 'b' && !rawP.has(id)) { rawP.add(id); n++; } }
@@ -478,7 +481,7 @@ function buildOver(blob) {
   // the SCORE line's letters (each with its shadow)
   const GL = 'SCORE0123456789', gl = [...GL].map((ch) => { const p = SC.parse(cap.calc.glyph[ch], 16, 16); return cut({ w: 16, h: 16, px: Int16Array.from(p.px, (h) => h ? keyHex(h) : -1) }); });
   const NB = +(process.env.SC_NB || 183), NS = +(process.env.SC_NS || 11), NW = +(process.env.SC_NW || 12);   // (the least VRAM)
-  const e = encode('GAME OVER', m, { NB, NS, NW, sprExtra: gl.flatMap((L) => L.map(([, , q16]) => setOf(q16))), extra: (t) => t > 70 ? new Array(13).fill([214, 1]) : [] }, blob);
+  const e = encode('GAME OVER', m, { NB, NS, NW, pack: 1, bud: 0.75, rawT: Array.from({ length: 31 }, (_, i) => 185 + i), sprExtra: gl.flatMap((L) => L.map(([, , q16]) => setOf(q16))), extra: (t) => t > 70 ? new Array(13).fill([214, 1]) : [] }, blob);
   const lk = Buffer.concat(gl.map((ps) => look(e, blob, ps, 0, 0)));
   if (cap.calc.adv !== 7 || cap.calc.w12 !== 95) throw new Error('SCORE: letters ' + cap.calc.adv + ' wide, the line ' + cap.calc.w12);
   return { e, lk, nx: GL.length };
