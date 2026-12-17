@@ -46,3 +46,5 @@ NODES=370000 DEPTHS="5 6" GAMES=60 bash board/shogi/tools/match/run-gikou.sh
 - `pairstat.py`：同じ開始局面の先後2局を1組として数える（0・½・1・1½・2 点の5通り）。`yo-ours.sh`・`yo-gikou.sh`（micro との対局）・`tools/nnue/match-kp.sh` は、これまでの結果の行の下に組ごとの内訳と nElo（組のばらつきで割った差。±は95%の幅）を出す。`SPRT=0,10` を付けると逐次検定（nElo 0 か 10 か、誤り各5%）の対数尤度比と判定も出す。単独では `python3 tools/match/pairstat.py [--flip] [--sprt 0,10] ログ…`。
 - `ADJ=400,6`（usimatch `--adjudicate 400,6`）：両方のエンジンが同じ側を 400 点以上の優勢と見る手がそれぞれ6手続いたら、その側の勝ちで終える。既定は切。読む量が少ないと評価が当てにならず結果が変わるので、2万局面以上で使う（作業機：2万局面・64局で 49局が打ち切り、結果が変わったのは1局）。
 - `KPNODES=<n>`（`match-kp.sh`）：試すネットの側だけ1手の局面数を変える。遅いネットを「同じ時間ならこれだけ読める」局面数で比べる用（n = 局面数 × そのネットの毎秒局面数 ÷ 相手の毎秒局面数。`kptool bench` で同じ機械で測る）。
+
+`python3 board/shogi/tools/match/spsa.py tune --micro "<つようら王11micro のフォルダ>" --table v9e --base v9e --nodes 40000 --yo-nodes 20000 --procs 10`：探索の数値をまとめて調整する（相手は やねうら王＋micro。先に `yo-gikou.sh` を `OPP=micro` で1度回してあること）。既定のネットはサイトの nnue-p2048（`NET=` で別のネット）。途中経過は `now:` の行、止めるのは Ctrl+C（続きは同じコマンド）。`test --micro … --set "…"` で確認の対局。
