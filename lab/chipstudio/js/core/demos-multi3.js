@@ -2,10 +2,6 @@
    own demo files), in the line of Saitone and toriena (こあ 2026-12-16: electronica, not game music), one pair of machines
    a song, each machine with its own job and every section a different set of voices. The voices are the ones the
    machines' own demos tuned (copied here, VOICES), the notes written for the pair.
-     MD + C64     FERRY LIGHTS    chiptronica, E minor, ≈ 129 BPM: the Mega Drive's soft FM stabs left and right, glass
-                                  pings, a sung lead and its DAC kit; the SID's stutter pings, its 60 Hz chords with the
-                                  hats between, the lead's echo; in the Fog the C64 alone — its filter bass with the
-                                  drums cut into it, its own short theme — before the two answer in thirds.
      X68K + GG    BIT8YTER        chiptronica, G minor, 150 BPM: the Game Gear starts alone (a bouncing hook, chords
                                   spun at 60 Hz, a noise kit), the X68000's OPM and PCM8 take over (a growl bass, stabs,
                                   quartz pings, a sung theme whose echo the Game Gear throws left and right); the Freeze
@@ -26,32 +22,10 @@ const M = (v, loop, rel) => ({ v, loop: loop == null ? -1 : loop, rel: rel == nu
 const Ly = o => CS.layer(o);
 const Song = CS.demoSong, chordOf = CS.demoChord, pat = CS.demoPat, tones = CS.demoTones, cellLine = CS.demoCell;
 function eset(list) { const I = [], K = {}; for (const [key, o] of list) { K[key] = I.length; I.push(Object.assign({ color: CS.COLORS[(I.length * 5) % CS.COLORS.length] }, o)); } return { I, K }; }
-// the voices, taken from the machines' own demos when these songs were written (Chrome Tide, Mint Circuit, Amber Phosphor,
-// Lilac Window, Petal Engine, Quartz Garden, Paper Satellite, Glass Atrium) and kept here as they were then, so a later
+// the voices, taken from the machines' own demos when these songs were written (Mint Circuit, Amber Phosphor, Lilac Window,
+// Petal Engine, Quartz Garden, Glass Atrium) and kept here as they were then, so a later
 // change to those songs does not change these: 'machine/name' → the instrument
 const VOICES = {
-  "md/Lead": {"color":"#ff6b8b","kind":"fm4","name":"Lead","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":16,"rel":-1},"duty":{"v":[6,5,4,3,2,1,0],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":5,"ams":0,"pms":1,"lfo":5,"ops":[{"ar":31,"dr":5,"sr":1,"rr":8,"sl":2,"tl":31,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":6,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":1,"rr":8,"sl":2,"tl":35,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":10,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
-  "md/Glass ping": {"color":"#5aa9ff","kind":"fm4","name":"Glass ping","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":3,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":16,"sr":8,"rr":8,"sl":8,"tl":30,"ml":2,"dt":0,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":12,"sr":6,"rr":9,"sl":6,"tl":4,"ml":1,"dt":1,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":18,"sr":10,"rr":8,"sl":9,"tl":40,"ml":1,"dt":0,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":13,"sr":7,"rr":9,"sl":6,"tl":14,"ml":2,"dt":-1,"ks":2,"dt2":0,"am":0,"ssg":0}]}},{"from":116,"name":"Flick","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[12,12,0],"loop":-1,"rel":-1},"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":3,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":16,"sr":8,"rr":8,"sl":8,"tl":30,"ml":2,"dt":0,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":12,"sr":6,"rr":9,"sl":6,"tl":4,"ml":1,"dt":1,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":18,"sr":10,"rr":8,"sl":9,"tl":40,"ml":1,"dt":0,"ks":2,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":13,"sr":7,"rr":9,"sl":6,"tl":14,"ml":2,"dt":-1,"ks":2,"dt2":0,"am":0,"ssg":0}]}}]},
-  "md/Stutter stab": {"color":"#66e0ff","kind":"fm4","name":"Stutter stab","layers":[{"from":0,"name":"Normal","vol":{"v":[15,10,14,9,12,8,10,7,8,6,6,4,4,3,2,1,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":{"v":[4,3,2,1,0],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":2,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":10,"sr":3,"rr":8,"sl":4,"tl":42,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":9,"sr":4,"rr":9,"sl":3,"tl":6,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":15,"sr":6,"rr":9,"sl":7,"tl":50,"ml":3,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":9,"sr":4,"rr":9,"sl":3,"tl":14,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
-  "md/Bite bass": {"color":"#7be07b","kind":"fm4","name":"Bite bass","layers":[{"from":0,"name":"Normal","vol":{"v":[15,15,15,14,14,13,13,12],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":4,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":14,"sr":6,"rr":10,"sl":6,"tl":30,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":3,"rr":10,"sl":2,"tl":4,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":10,"sr":4,"rr":10,"sl":4,"tl":54,"ml":2,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":3,"rr":10,"sl":2,"tl":14,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0}]}},{"from":116,"name":"Punch","vol":{"v":[15,15,15,14,14,13,13,12],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":{"v":[7,5,3,1,0],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":4,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":14,"sr":6,"rr":10,"sl":6,"tl":30,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":3,"rr":10,"sl":2,"tl":4,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":10,"sr":4,"rr":10,"sl":4,"tl":54,"ml":2,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":3,"rr":10,"sl":2,"tl":14,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
-  "md/Grain": {"color":"#ff8fa3","kind":"fm4","name":"Grain","layers":[{"from":0,"name":"Normal","vol":{"v":[13,6,11,5,9,4,7,3,5,2,3,1,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":{"v":[0,6],"loop":0,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":6,"ams":0,"pms":0,"lfo":0,"ops":[{"ar":31,"dr":4,"sr":0,"rr":10,"sl":1,"tl":30,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":2,"rr":10,"sl":2,"tl":6,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":4,"sr":0,"rr":10,"sl":1,"tl":34,"ml":2,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":2,"rr":10,"sl":2,"tl":12,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
-  "md/60 Hz chord": {"color":"#ffb347","kind":"pulse","name":"60 Hz chord","layers":[{"from":0,"name":"Normal","vol":{"v":[12,9,11,8,10,7,8,6,5,6,4,2,3,1,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"cspd":1,"cdir":2}]},
-  "md/Glitter": {"color":"#9d8cff","kind":"pulse","name":"Glitter","layers":[{"from":0,"name":"Normal","vol":{"v":[12,5,9,4,7,3,4,1,2,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "md/Echo": {"color":"#ffa94d","kind":"pulse","name":"Echo","layers":[{"from":0,"name":"Normal","vol":{"v":[9,8,8,7,6,6,5,4,3,2,1,0],"loop":-1,"rel":8},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":16,"rel":-1},"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "md/Hat": {"color":"#4fd1c5","kind":"noise","name":"Hat","layers":[{"from":0,"name":"Normal","vol":{"v":[11,5,2,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "md/Open hat": {"color":"#c2e66b","kind":"noise","name":"Open hat","layers":[{"from":0,"name":"Normal","vol":{"v":[10,9,8,7,6,5,4,3,2,1,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "md/Tick": {"color":"#ffe066","kind":"noise","name":"Tick","layers":[{"from":0,"name":"Normal","vol":{"v":[9,2,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "md/DAC kit": {"color":"#e07bff","name":"DAC kit","layers":[{"from":0,"name":"Normal","vol":{"v":[0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1}]},
-  "c64/Lead": {"color":"#ff6b8b","kind":"sid","name":"Lead","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":16,"rel":-1},"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":8,"s":11,"r":6,"pw":1500,"pwd":800,"pws":90,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}},{"from":116,"name":"Accent","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[12,0],"loop":-1,"rel":-1},"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":14,"rel":-1},"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":8,"s":13,"r":6,"pw":1500,"pwd":800,"pws":90,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Echo": {"color":"#5aa9ff","kind":"sid","name":"Echo","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":16,"rel":-1},"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":2,"d":8,"s":7,"r":6,"pw":2600,"pwd":500,"pws":70,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Stutter ping": {"color":"#66e0ff","kind":"sid","name":"Stutter ping","layers":[{"from":0,"name":"Normal","vol":{"v":[15,15,15,0,15,15,0,15,0,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":5,"s":6,"r":4,"pw":700,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}},{"from":116,"name":"Flick","vol":{"v":[15,15,15,0,15,15,0,15,0,0],"loop":-1,"rel":-1},"arp":{"v":[12,12,0],"loop":-1,"rel":-1},"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":5,"s":6,"r":4,"pw":700,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Glass": {"color":"#7be07b","kind":"sid","name":"Glass","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":{"v":[4,1],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"sid":{"w":1,"ring":0,"sync":0,"a":0,"d":6,"s":0,"r":6,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/60 Hz chord": {"color":"#ff8fa3","kind":"sid","name":"60 Hz chord","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":7,"s":8,"r":4,"pw":1100,"pwd":600,"pws":120,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1},"cspd":1,"cdir":2},{"from":116,"name":"Stutter","vol":{"v":[15,15,0,15,15,0,15,0,15,0,0],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":5,"s":11,"r":2,"pw":1100,"pwd":600,"pws":120,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1},"cspd":1,"cdir":2}]},
-  "c64/Hat": {"color":"#ffb347","kind":"sid","name":"Hat","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[48],"loop":-1,"rel":-1},"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":8,"ring":0,"sync":0,"a":0,"d":3,"s":0,"r":0,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}},{"from":112,"name":"Open","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[48],"loop":-1,"rel":-1},"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":8,"ring":0,"sync":0,"a":0,"d":6,"s":0,"r":0,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Filter bass": {"color":"#9d8cff","kind":"sid","name":"Filter bass","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":2,"ring":0,"sync":0,"a":0,"d":8,"s":8,"r":2,"pw":2048,"pwd":0,"pws":0,"flt":1,"fmode":1,"fc":520,"fcs":-10,"res":11,"hr":1}},{"from":116,"name":"Open","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":2,"ring":0,"sync":0,"a":0,"d":8,"s":9,"r":2,"pw":2048,"pwd":0,"pws":0,"flt":1,"fmode":1,"fc":900,"fcs":-22,"res":13,"hr":1}}]},
-  "c64/Kick": {"color":"#ffa94d","kind":"sid","name":"Kick","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[24,0,-5,-9,-12,-14,-16,-18],"loop":-1,"rel":-1},"pit":null,"duty":{"v":[8,4],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"sid":{"w":4,"ring":0,"sync":0,"a":0,"d":7,"s":0,"r":0,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Snare": {"color":"#4fd1c5","kind":"sid","name":"Snare","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[24,6,30],"loop":-1,"rel":-1},"pit":null,"duty":{"v":[8,4,8],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"sid":{"w":8,"ring":0,"sync":0,"a":0,"d":8,"s":0,"r":0,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
-  "c64/Noise rise": {"color":"#ffe066","kind":"sid","name":"Noise rise","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":{"v":[30],"loop":-1,"rel":-1},"pit":null,"duty":null,"d":2,"velVol":true,"curve":1,"sid":{"w":8,"ring":0,"sync":0,"a":0,"d":4,"s":0,"r":0,"pw":2048,"pwd":0,"pws":0,"flt":0,"fmode":1,"fc":1024,"fcs":0,"res":0,"hr":1}}]},
   "x68k/Lead": {"color":"#ff6b8b","kind":"fm4","name":"Lead","layers":[{"from":0,"name":"Normal","vol":{"v":[15],"loop":-1,"rel":-1},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":16,"rel":-1},"duty":{"v":[6,5,4,3,2,1,0],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":5,"ams":0,"pms":1,"lfo":5,"ops":[{"ar":31,"dr":5,"sr":1,"rr":8,"sl":2,"tl":29,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":6,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":1,"rr":8,"sl":2,"tl":37,"ml":2,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":12,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
   "x68k/Harmony": {"color":"#5aa9ff","kind":"fm4","name":"Harmony","layers":[{"from":0,"name":"Normal","vol":{"v":[13],"loop":-1,"rel":-1},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":18,"rel":-1},"duty":{"v":[3],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":5,"ams":0,"pms":1,"lfo":5,"ops":[{"ar":31,"dr":5,"sr":1,"rr":8,"sl":2,"tl":29,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":6,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":1,"rr":8,"sl":2,"tl":37,"ml":2,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":12,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
   "x68k/Echo": {"color":"#66e0ff","kind":"fm4","name":"Echo","layers":[{"from":0,"name":"Normal","vol":{"v":[12,12,11,11,10,9,9,8,7,5,3,0],"loop":-1,"rel":8},"arp":null,"pit":{"v":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,-1,-2,-2,-2,-2,-1,1,2,2],"loop":18,"rel":-1},"duty":{"v":[2],"loop":-1,"rel":-1},"d":2,"velVol":true,"curve":1,"fm":{"alg":4,"fb":5,"ams":0,"pms":1,"lfo":5,"ops":[{"ar":31,"dr":5,"sr":1,"rr":8,"sl":2,"tl":29,"ml":1,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":6,"ml":1,"dt":1,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":6,"sr":1,"rr":8,"sl":2,"tl":37,"ml":2,"dt":0,"ks":1,"dt2":0,"am":0,"ssg":0},{"ar":31,"dr":3,"sr":0,"rr":8,"sl":1,"tl":12,"ml":1,"dt":-1,"ks":1,"dt2":0,"am":0,"ssg":0}]}}]},
@@ -173,108 +147,7 @@ const kitRev = () => {
 };
 
 /* =====================================================================================================================
-   1. FERRY LIGHTS — MD + C64. Chiptronica, E minor, straight 16ths at ≈ 129 BPM (7 frames a 16th).
-   The MD: Y1 the stabs' middle, then the lead · Y2 / Y3 the stabs left and right · Y4 the bass · Y5 glass pings, a grain in
-   the Fog · YD the DAC kit · Q1 60 Hz chords under the lead · Q2 glitter · Q3 the lead's echo in the Return · QN hats.
-   The C64: C1 stutter pings, the lead's echo, its own theme in the Fog, the harmony in the Return · C2 60 Hz chords with
-   the hats in their gaps · C3 glass cells of seven, in the Fog the filter bass with the kick and the snare cut into it.
-   ===================================================================================================================== */
-function ferryLights() {
-  const { I, K } = eset([].concat(
-    take('md', 'tide', [['LEAD', 'Lead'], ['GLASS', 'Glass ping'], ['STAB', 'Stutter stab'], ['BASS', 'Bite bass'], ['GRAIN', 'Grain'], ['ARP', '60 Hz chord'], ['GLIT', 'Glitter'], ['ECHO', 'Echo'], ['HAT', 'Hat'], ['OHAT', 'Open hat'], ['TICK', 'Tick'], ['DAC', 'DAC kit']]),
-    take('c64', 'paper', [['SLEAD', 'Lead'], ['SECHO', 'Echo'], ['SPING', 'Stutter ping'], ['SGLASS', 'Glass'], ['SCHORD', '60 Hz chord'], ['SHAT', 'Hat'], ['SBASS', 'Filter bass'], ['SKICK', 'Kick'], ['SSNARE', 'Snare'], ['RISE', 'Noise rise']])));
-  const S = Song({ name: 'ferry', title: 'Ferry Lights', t16: 7 });
-  const P = 'Em9 | Cmaj7 | Gmaj7 | D6 | Em9 | Cmaj7 | Am9 | Bsus4 B7';
-  S.chords(`Em9 | Em9 | Cmaj7 | Bsus4 B7 | ${P} | ${P} | Cmaj7 | Cmaj7 | Am9 | Bsus4 B7 | ${P} | Em9 | Cmaj7 | Am9 | Bsus4 B7`);
-  const BARS = 36, sec = b => (b < 4 ? 0 : b < 12 ? 1 : b < 20 ? 2 : b < 24 ? 3 : b < 32 ? 4 : 5);
-  const fillBar = b => b === 11 || b === 19 || b === 31 || b === 35;
-  // ---- the lead (Y1): short syncopated figures, a slide into the held notes; the Return's last bar climbs ----
-  const LD = ['e6/1 . /1 g6/1 b6/2 a6/1 g6/1 . /1 e6/3 d6/1 e6/2 g6/2', 'b6/3 ^a6/1 g6/2 e6/2 . /2 g6/1 a6/1 b6/4',
-    'd7/1 . /1 b6/1 a6/2 f#6/1 d6/1 . /1 f#6/3 a6/1 b6/2 d7/2', 'a6/3 ^b6/1 a6/2 f#6/2 . /2 e6/1 f#6/1 a6/4',
-    'g6/1 . /1 b6/1 d7/2 e7/1 d7/1 . /1 b6/3 a6/1 g6/2 b6/2', 'e7/3 ^d7/1 b6/2 g6/2 . /2 e6/1 g6/1 b6/4',
-    'c7/1 . /1 b6/1 a6/2 e6/1 c6/1 . /1 e6/3 g6/1 a6/2 b6/2', 'b6/4 ^e7/2 f#6/2 d#6/2 f#6/2 a6/2 b6/2'];
-  S.bars('Y1', 12, LD, { i: K.LEAD, v: 108, acc: 122 });
-  S.bars('Y1', 24, LD.map((t, k) => (k === 7 ? 'b6/4 ^e7/2 f#6/2 d#7/2 f#7/2 a6/2 b6/2' : t)), { i: K.LEAD, v: 112, acc: 124 });
-  // its echo on the SID in the Theme (three 16ths behind); in the Return the SID a third below, the PSG the echo
-  S.echo('Y1', 'C1', 12, 20, 3, { vs: 0.6, i: K.SECHO });
-  S.harm('Y1', 'C1', 24, 32, [0, 2, 4, 6, 7, 9, 11], -2, { vs: 0.7, i: K.SECHO });
-  S.echo('Y1', 'Q3', 24, 32, 3, { vs: 0.78, i: K.ECHO });
-  // ---- the Fog: the C64's own short theme (C1) ----
-  S.bars('C1', 20, ['e6/2 g6/2 b6/4 c7/1 b6/1 g6/2 e6/4', '. /2 g6/2 b6/2 d7/2 b6/6 g6/2', 'c6/2 e6/2 g6/4 a6/1 g6/1 e6/2 c6/4', 'b5/4 ^e6/2 f#6/2 d#6/2 f#6/2 a6/2 b6/2'], { i: K.SLEAD, v: 110, acc: 120 });
-  // ---- C1 before the theme: stutter pings, sparse in the Dock, in cycles of 11 in the Grid; again in the Wake ----
-  pat(S, 'C1', 0, 4, { tones: (b, h) => tones(S.chordAt(b, h), 79, 4), ord: [0, 2, 1, 3], mask: 'x.....x...x.....', vel: [100, 92, 116], i: K.SPING, l: [2] });
-  pat(S, 'C1', 4, 12, { tones: (b, h) => tones(S.chordAt(b, h), 76, 6), ord: [0, 2, 4, 1, 3], oct: [0, 12, 0, 0, 12, 0], mask: 'x.xX.x..x.x', vel: [100, 90, 112], i: K.SPING, l: [1, 2, 1] });
-  pat(S, 'C1', 32, 36, { tones: (b, h) => tones(S.chordAt(b, h), 76, 6), ord: [0, 3, 1, 4, 2], oct: [0, 12, 0, 12, 0, 0, 12], mask: 'x.xX.x..x.x', vel: [100, 90, 112], i: K.SPING, l: [1, 2, 1] });
-  // ---- C2: the SID's 60 Hz chords (x hit, X stutter, - held) with the hats (h, H open) in their gaps; resting under the
-  // lead (the PSG's chords are there) ----
-  const ch2 = (b, grid, v) => {
-    const g = grid.replace(/\s+/g, '');
-    for (let k = 0; k < 16; k++) {
-      const c = g[k];
-      if (c === 'h' || c === 'H') { note(S, 'C2', b * 16 + k, 60, c === 'H' ? 118 : 90, K.SHAT); continue; }
-      if (c !== 'x' && c !== 'X') continue;
-      let l = 1; while (k + l < 16 && g[k + l] === '-') l++;
-      S.add('C2', b * 16 + k, { s: 0, l, ps: colour(S, b, k >= 8, 62), v: c === 'X' ? 120 : (v || 100), slur: false, port: 0, gate: 1, pan: null }, { i: K.SCHORD });
-    }
-  };
-  const C2 = ['x-hx-hHhx-hx-hHh', 'x-hx-hHhX--hx-hH', 'hhx-hx-HhhX--hHh', 'x-hx-hHhx-hhX---'];
-  ch2(0, 'x-------x-------', 92); ch2(1, 'x-------x---x---', 92); ch2(2, 'x---h-h-x---h-hh'); ch2(3, 'x---h-H-x-h-hhHh');
-  for (let b = 4; b < BARS; b++) {
-    const s = sec(b);
-    if (s === 2 || s === 4) continue;
-    if (s === 3) { ch2(b, b === 23 ? 'X--hX--hX-hhHhHH' : b % 2 ? 'h-h-x---h-hHx---' : 'x---h-hHh-h-x-hH'); continue; }
-    ch2(b, fillBar(b) ? 'x-hx-hHhhhhhHHHH' : C2[b % 4]);
-  }
-  // ---- C3: glass cells of seven high under the lead; in the Fog the filter bass with the drums cut into it ----
-  let g7 = cellLine(S, 'C3', 12, 20, 'x..x.x.', ['9', 'R+', '5+', '3+'], { lo: 79, i: K.SGLASS, v: 84, acc: 100 });
-  cellLine(S, 'C3', 24, 32, 'x..x.x.', ['9', 'R+', '5+', '3+'], { lo: 79, i: K.SGLASS, v: 84, acc: 100, k0: g7 });
-  const SB = { hit: { K: [K.SKICK, 36, 120], S: [K.SSNARE, 48, 116] }, i: K.SBASS, lo: 28, v: 100, acc: 120 };
-  bassGrid(S, 'C3', 20, 'K.O-S.RoK.ROS.FO', SB); bassGrid(S, 'C3', 21, 'K.O-S.RoK.RBS.ON', SB); bassGrid(S, 'C3', 22, 'K.ROS.O-K.ORS.Fn', SB);
-  bassGrid(S, 'C3', 23, 'K.O-S.RoK.S.SSSS', SB);
-  // ---- Y5: glass cells of five, sparser under the lead; in the Fog a grain on the off-beats ----
-  let g5 = cellLine(S, 'Y5', 0, 12, 'x.xx.', ['9', '5', 'R+', '3+', '7'], { lo: 74, i: K.GLASS, v: 94, acc: 116 });
-  g5 = cellLine(S, 'Y5', 12, 20, 'x..x..x', ['9', '5', 'R+', '3+'], { lo: 74, i: K.GLASS, v: 84, acc: 104, k0: g5 });
-  for (let b = 20; b < 23; b++) pat(S, 'Y5', b, b + 1, { tones: (bb, h) => tones(S.chordAt(bb, h), 62, 4), ord: [0, 2, 1, 3, 2], mask: '..x...x...x..x..', vel: [96, 86, 104], i: K.GRAIN, l: [2, 1] });
-  g5 = cellLine(S, 'Y5', 24, 32, 'x.xx.', ['9', '5', 'R+', '3+', '7'], { lo: 74, i: K.GLASS, v: 90, acc: 112, k0: g5 });
-  cellLine(S, 'Y5', 32, 36, 'x.x.xx.', ['9', '5', 'R+', '3+', '7', '5+'], { lo: 74, i: K.GLASS, v: 94, acc: 116, k0: g5 });
-  // ---- the stabs: three tones over Y2 (left), Y1 (middle), Y3 (right); two of them while Y1 has the lead ----
-  const ST = ['..X-..x-.x-..x-.', '.x-..x-..X-..x-.', '..X-..x-..x-.x-x', '.x-..x-.x-..x-..'];
-  spread(S, ['Y2', 'Y1', 'Y3'], 3, '..........x-.x-x', { i: K.STAB, v: 84, acc: 100, lo: 62 });
-  for (let b = 4; b < BARS; b++) {
-    const s = sec(b); if (s === 3) continue;
-    spread(S, s === 2 || s === 4 ? ['Y2', null, 'Y3'] : ['Y2', 'Y1', 'Y3'], b, fillBar(b) ? '..X-..x-..x-x-x-' : ST[(b + (s === 2 || s === 4 ? 1 : 0)) % 4], { i: K.STAB, v: s === 2 || s === 4 ? 86 : 96, acc: 112, lo: 62 });
-  }
-  // ---- Y4: the bass, octave bounces with pickups (the C64 has the low end in the Fog) ----
-  const BA = ['R/1! . /1 O/1 R/1 . /1 R/1 O/1 . /1 R/1! . /1 O/1 R/1 F/1 . /1 O/1 N/1', 'R/1! . /1 O/1 R/1 . /1 R/1 O/1 . /1 R/1! . /1 O/1 B/1 O/1 . /1 F/1 N/1'];
-  const FILL = 'R/1! R/1 O/1 R/1 O/1 R/1 O/1 R/1 O/1 O/1 O/1 O/1 N/1 N/1 N/1 N/1';
-  S.line('Y4', 2, 'R/2! . /14', { i: K.BASS, v: 104, acc: 120, lo: 28 });
-  S.line('Y4', 3, 'R/2! . /6 R/1 . /3 O/1 R/1 F/1 N/1', { i: K.BASS, v: 104, acc: 120, lo: 28 });
-  for (let b = 4; b < BARS; b++) if (sec(b) !== 3) S.line('Y4', b, fillBar(b) ? FILL : BA[b % 2], { i: K.BASS, v: 104, acc: 124, lo: 28 });
-  // ---- the PSG: 60 Hz chords under the lead (Q1), glitter (Q2) before it and in the Return ----
-  const AR = ['x-.x-..x-.x-..x-', '..x-.x-..x-.x-x-'];
-  for (let b = 12; b < 32; b++) if (sec(b) === 2 || sec(b) === 4) voiced(S, 'Q1', b, AR[b % 2], { i: K.ARP, v: 90, acc: 104, lo: 74 });
-  let q7 = cellLine(S, 'Q2', 8, 12, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 81, i: K.GLIT, v: 84, acc: 100 });
-  q7 = cellLine(S, 'Q2', 28, 32, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 81, i: K.GLIT, v: 84, acc: 100, k0: q7 });
-  cellLine(S, 'Q2', 32, 36, 'x..x.x.', ['9', '5', '3+', '7', 'R+'], { lo: 81, i: K.GLIT, v: 92, acc: 106, k0: q7 });
-  // ---- the drums: the DAC kit (YD), the PSG's hats (QN); the Fog has the SID's ----
-  const KIT = { K: [K.DAC, 0, 120], P: [K.DAC, 1, 120], S: [K.DAC, 2, 110], C: [K.DAC, 3, 110], r: [K.DAC, 4, 100], s: [K.DAC, 7, 90], t: [K.DAC, 9, 100], T: [K.DAC, 8, 100], X: [K.DAC, 10, 100] };
-  const D = { h: [K.HAT, 0, 88], H: [K.HAT, 0, 112], o: [K.OHAT, 1, 96], t: [K.TICK, 0, 84] };
-  for (let b = 0; b < 4; b++) S.drums('YD', b, b < 2 ? '..s...s...s...s.' : b === 2 ? 'K.s...s...s...s.' : 'K.s...s.K.s.K.KK', KIT);
-  for (let b = 4; b < BARS; b++) {
-    const s = sec(b); if (s === 3) continue;
-    const g = fillBar(b) ? 'K..rK.S.K.rKS.tT' : s === 4 ? (b % 2 ? 'K..rC..rK.s.C..r' : 'K..rC..rK.r.C.s.') : s === 2 ? (b % 2 ? 'K..rS..rK.s.S..r' : 'K..rS..rK.r.S.s.') : (b % 2 ? 'K...S...K.s.S...' : 'K...S...K...S..s');
-    S.drums('YD', b, b === 4 || b === 12 || b === 24 ? 'X' + g.slice(1) : g, KIT);
-  }
-  for (let b = 0; b < BARS; b++) {
-    const s = sec(b); if (s === 3) continue;
-    S.drums('QN', b, b < 2 ? 't...t...t...t.t.' : b < 4 ? 'h.h.h.h.h.h.h.hh' : s === 1 || s === 5 ? 'h.Hoh.Hhh.Hoh.Hh' : 'hhHohhHhhhHohhHH', D);
-  }
-  const song = S.done(BARS, 4, [[0, 'Dock', 4], [4, 'Grid', 0], [12, 'Theme', 1], [20, 'Fog', 6], [24, 'Return', 5], [32, 'Wake', 3]], { Y2: -100, Y3: 100 });
-  return project('Ferry Lights', I, song, [{ hw: 'md', copy: 1, chips: { YM2612: 'd', SN76489: true } }, { hw: 'c64', copy: 1, chips: { SID: '8580' } }], CS.pcmKit());
-}
-
-/* =====================================================================================================================
-   2. BiT8YTER — X68K + GG. Chiptronica, G minor, straight 16ths at 150 BPM (6 frames a 16th).
+   1. BiT8YTER — X68K + GG. Chiptronica, G minor, straight 16ths at 150 BPM (6 frames a 16th).
    The X68000: X1 quartz pings, then the lead · X2 the harmony in the Twin · X3 / X4 the stabs left and right · X5 glass
    cells · X6 the growl bass · X7 60 Hz chords, the lead's echo in the Twin · X8 the OPM's noise hat, open on the off-beat
    · XP1 kick · XP2 snare and clap · XP3 shaker · XP4 rim and toms · XP5 crash and the reversed cymbal.
@@ -375,7 +248,7 @@ function tinLantern() {
 }
 
 /* =====================================================================================================================
-   3. LINEN ECHO — SFC + PC-88. Downtempo electronica, A minor, straight 16ths at 112 BPM (8 frames a 16th).
+   2. LINEN ECHO — SFC + PC-88. Downtempo electronica, A minor, straight 16ths at 112 BPM (8 frames a 16th).
    The SNES (in its echo): D1 pings, the sampled lead · D2 plucks, a choir chop in the Phosphor, the lead's echo in the
    Return · D3 / D4 chopped keys, pumped strings · D5 the synth bass · D6 the octave grain, a noise rise · D7 / D8 the kit.
    The PC-88 (mono): O1 glass pings, the FM answer to the lead, its harmony in the Return · O2 a stutter keys' top note,
@@ -482,7 +355,7 @@ function linenEcho() {
 }
 
 /* =====================================================================================================================
-   4. PETAL RELAY — AES + PC-98. Glitch house, B minor, straight 16ths at ≈ 129 BPM (7 frames a 16th).
+   3. PETAL RELAY — AES + PC-98. Glitch house, B minor, straight 16ths at ≈ 129 BPM (7 frames a 16th).
    The AES: Z1 pings, its half of the theme, the lead in the Duet · Z2 glass cells · Z3 the stabs' left · Z4 the growl bass ·
    ZS1 60 Hz chords · ZS2 glitter · ZS3 the PC-98's echo (left) · ZA1 kick · ZA2 snare and clap · ZA3 hats · ZA4 shaker
    and open hat · ZA5 rim and toms · ZA6 crash · ZB the reversed cymbal.
@@ -590,7 +463,6 @@ function petalRelay() {
 
 CS.DEMOS = CS.DEMOS || {};
 (CS.DEMOS.multi = CS.DEMOS.multi || []).push(
-  { id: 'ferry', title: 'Ferry Lights', genre: 'chiptronica', key: 'Em', chip: 'MD + C64', make: ferryLights },
   { id: 'lantern', title: 'BiT8YTER', genre: 'chiptronica', key: 'Gm', chip: 'X68K + GG', make: tinLantern },
   { id: 'linen', title: 'Linen Echo', genre: 'downtempo', key: 'Am', chip: 'SFC + PC-88', make: linenEcho },
   { id: 'petalrelay', title: 'Petal Relay', genre: 'glitch', key: 'Bm', chip: 'AES + PC-98', make: petalRelay },

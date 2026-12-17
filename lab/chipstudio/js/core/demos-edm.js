@@ -1,12 +1,6 @@
-/* BIT8YTE — two demos for the stack in the genres of the preset library's new sounds (12-16 こあ: "make EDM and dubstep
+/* BIT8YTE — a demo for the stack in the genres of the preset library's new sounds (12-16 こあ: "make EDM and dubstep
    songs on the Multi, and grow the presets from them"): each song is played on the genre's presets
    (js/core/presets-genre.js; taken by name, tuned here where the song asks), its own drum samples drawn here.
-     X68K + SFC  AFTERGLOW      EDM (progressive / big room), F minor, ≈ 129 BPM (7 frames a 16th): an SFC pluck
-                                arpeggio in the echo, a build (a snare roll from quarters to 32nds, a noise riser, the
-                                FM riser, the stabs' brightness opening note by note), drops of eight detuned FM saws in
-                                four voices (tresillo stabs), a big-room lead with its scoop doubled by the SFC's saw an
-                                octave up, the offbeat bass, a pad and the strings pumping on the kick (the sidechain in
-                                their volume macros), the PCM8's kick, clap and hats; a breakdown on strings and keys.
      X68K + SFC  FAULT LINE     dubstep (half-time), E minor, 150 BPM (6 frames a 16th), on the three machines best
      + C64                      at it: the X68K's PCM8 plays the bass resampled (growls drawn here at each note: wobbles,
                                 yoi, growl, talk, riddim, screech) with the OPM's growl on top and its sine sub, the SFC
@@ -63,146 +57,7 @@ function boom(sr, o) {   // the impact: a low sine and its rumble
 const reversed = e => { const x = Float32Array.from(CS.pcmFloat(e)).reverse(); return { name: 'Reverse ' + e.name.toLowerCase(), d: CS.pcmEncode(x), sr: e.sr, loop: -1, g: e.g }; };
 
 /* =====================================================================================================================
-   1. AFTERGLOW — X68K + SFC. EDM, F minor (Fm Db Ab Eb), ≈ 129 BPM (7 frames a 16th).
-   The X68000: X1-X4 the supersaw stabs (four tones; X1 the build's stab, opening) · X5 the big-room lead · X6 the offbeat
-   bass · X7 the pumping pad · X8 the FM riser, the trance gate in the second drop · XP1 kick · XP2 clap · XP3 open hat ·
-   XP4 hats · XP5 crash, impact · XP6 the noise riser, the reversed crash · XP7 the snare roll.
-   The SFC: D1 the pluck arpeggio · D2 the lead an octave up (the theme on the pluck in the build, half speed in the
-   breakdown) · D3 vocal chops · D4 strings (pumping in the drops) · D5 the sub · D6 the harmony a third above in the
-   second drop · D7 keys in the breakdown · D8 the lead's echo in the breakdown. In the SFC's echo (≈ an eighth).
-   ===================================================================================================================== */
-function afterglow() {
-  const sr = 15625, KICK = 0, CLAP = 1, SNARE = 2, HAT = 3, OHAT = 4, CRASH = 5, RISE = 6, REV = 7, IMPACT = 8;
-  const pcm = [kick(sr, { name: 'EDM kick', len: 0.42, f0: 46, f1: 190, tp: 0.03, dk: 0.2, click: 0.6, drive: 1.6 }), clap(sr, { name: 'Big clap', len: 0.32, f: 1500, dk: 0.09 }),
-    snare(sr, { name: 'Roll snare', len: 0.16, tone: 210, tdk: 0.03, dk: 0.06 }), hat(sr, { name: 'Hat', len: 0.06, dk: 0.012 }), hat(sr, { name: 'Open hat', len: 0.3, dk: 0.07, seed: 23 }),
-    crash(sr, { name: 'Crash', len: 1.9, dk: 0.6 }), riser(sr, { name: 'Noise riser', len: 2 * 16 * 7 / 60, top: 7000 })];
-  pcm.push(reversed(pcm[CRASH])); pcm.push(boom(sr, { name: 'Impact', len: 1.4, f0: 42, dk: 0.5 }));
-  pcm[HAT].g = 0.55; pcm[OHAT].g = 0.6; pcm[CRASH].g = 0.62; pcm[RISE].g = 0.7; pcm[REV].g = 0.62; pcm[SNARE].g = 0.8;
-  const { I, K } = eset([
-    ['STAB', pre('fm4', 'FM Supersaw Stab', 'Supersaw stab')],
-    ['LEAD', pre('fm4', 'FM Big Room Lead', 'Big room lead')],
-    ['BASS', pre('fm4', 'FM Offbeat Bass', 'Offbeat bass')],
-    ['PAD', pre('fm4', 'FM Sidechain Pad', 'Pumping pad')],
-    ['RISER', pre('fm4', 'FM Riser', 'FM riser')],
-    ['GATE', pre('fm4', 'FM Trance Gate', 'Trance gate')],
-    ['PCM', { name: 'PCM8 kit', layers: [Ly({ vol: M([0]) })] }],
-    ['PLUCK', pre('brr', 'SFC EDM Pluck', 'Pluck')],
-    ['SLEAD', pre('brr', 'SFC Supersaw Lead', 'Saw lead')],
-    ['VOX', pre('brr', 'SFC Vox Chop', 'Vox chop')],
-    ['STRP', pre('brr', 'SFC Sidechain Pad', 'Pumping strings')],
-    ['STR', pre('brr', 'Strings', 'Strings')],
-    ['SUB', pre('brr', 'SFC Sub', 'Sub')],
-    ['EP', pre('brr', 'E.Piano', 'Keys')],
-  ]);
-  const S = Song({ name: 'afterglow', title: 'Afterglow', t16: 7 });
-  const LOOP = 'Fm | Db | Ab | Eb', BRK = 'Dbmaj7 | Eb | Cm7 | Fm9';
-  S.chords(`${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${BRK} | ${BRK} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP} | ${LOOP}`);
-  const BARS = 68, sec = b => (b < 8 ? 0 : b < 16 ? 1 : b < 32 ? 2 : b < 40 ? 3 : b < 48 ? 4 : b < 64 ? 5 : 6);
-  const drop = b => sec(b) === 2 || sec(b) === 5, build = b => sec(b) === 1 || sec(b) === 4;
-  // ---- the theme: dotted calls up the chord, answered; its second half climbs (8 bars) ----
-  const TH = ['f5/2 . /1 f5/1 ab5/2 c6/2 . /1 c6/1 bb5/2 ab5/2 g5/2', 'f5/2 . /1 f5/1 ab5/2 db6/2 . /1 db6/1 c6/2 ab5/2 f5/2',
-    'eb5/2 . /1 eb5/1 ab5/2 c6/2 . /1 c6/1 eb6/2 c6/2 ab5/2', 'g5/2 . /1 g5/1 bb5/2 eb6/2 . /1 f6/1 g6/4 ^f6/2',
-    'f5/2 . /1 f5/1 ab5/2 c6/2 . /1 f6/1 eb6/2 c6/2 ab5/2', 'db6/2 . /1 db6/1 c6/2 ab5/2 . /1 f5/1 ab5/2 c6/2 db6/2',
-    'eb6/2 . /1 eb6/1 c6/2 ab5/2 . /1 c6/1 eb6/2 f6/2 ab6/2', 'g6/3 f6/1 eb6/2 bb5/2 . /2 g5/2 ab5/2 bb5/2'];
-  const FMIN = [0, 1, 3, 5, 7, 8, 10];   // F minor's pitch classes from C (S.harm)
-  for (const a of [16, 24]) S.bars('X5', a, TH, { i: K.LEAD, v: 112, acc: 124, tr: -12 });
-  for (const a of [48, 56]) S.bars('X5', a, TH, { i: K.LEAD, v: 114, acc: 126, tr: -12 });
-  S.echo('X5', 'D2', 16, 32, 0, { vs: 0.86, i: K.SLEAD, tr: 12 });
-  S.echo('X5', 'D2', 48, 56, 0, { vs: 0.86, i: K.SLEAD, tr: 12 });
-  S.echo('X5', 'D2', 56, 64, 0, { vs: 0.9, i: K.SLEAD, tr: 24 });
-  S.harm('X5', 'D6', 56, 64, FMIN, 2, { vs: 0.62, i: K.SLEAD, pan: 70 });
-  for (const e of S.raw.D6 || []) e.ps = e.ps.map(p => p + 12);
-  // the build's preview: the theme on the pluck, the second time with its answer
-  S.bars('D2', 8, TH.slice(0, 4), { i: K.PLUCK, v: 92, acc: 106 }); S.bars('D2', 12, TH.slice(4), { i: K.PLUCK, v: 100, acc: 112 });
-  S.bars('D2', 40, TH.slice(0, 4), { i: K.PLUCK, v: 96, acc: 110 }); S.bars('D2', 44, TH.slice(4), { i: K.PLUCK, v: 104, acc: 116 });
-  // the breakdown: the theme at half speed on the saw lead, softer, and its echo a dotted eighth later on the other side
-  TH.slice(0, 4).forEach((t, k) => S.put('D2', 32 + 2 * k, t.replace(/\/([\d.]+)/g, (m, l) => '/' + l * 2), { i: K.SLEAD, v: 82, acc: 94 }));
-  S.echo('D2', 'D8', 32, 40, 3, { vs: 0.55, i: K.SLEAD, pan: 80, spill: 3 });
-  for (const e of S.raw.D2.filter(e => e.s >= 32 * 16 && e.s < 40 * 16)) e.pan = -40;
-  // ---- the pluck arpeggio (D1): five tones up and back in 16ths, an accent every three ----
-  const arp = (a, b, v) => pat(S, 'D1', a, b, { tones: (bb, h) => tones(S.chordAt(bb, h), 65, 5), ord: [0, 1, 2, 3, 4, 3, 2, 1], oct: [0, 0, 0, 12, 0, 0, 12, 0, 0, 0, 0], mask: 'Xxx', vel: [v, v - 10, v - 4, v - 14], i: K.PLUCK, l: [1] });
-  arp(0, 16, 96); arp(16, 32, 78); arp(40, 48, 92); arp(48, 64, 76); arp(64, 68, 90);
-  for (const e of S.raw.D1) e.ps = e.ps.map(p => (p > 95 ? p - 12 : p));   // (the pluck's top at 16 kHz)
-  // ---- the stabs (X1-X4): tresillo hits of four tones; in the build X1 alone, opening note by note ----
-  const TRES = 'X-.X-.X-X-.X-.X-', TRES2 = 'X-.X-.X-X-.X-.XX';
-  const stabs = (b, grid, v, br) => {
-    const g = grid.replace(/\s+/g, '');
-    for (let k = 0; k < 16; k++) {
-      if (g[k] !== 'X' && g[k] !== 'x') continue; let l = 1; while (k + l < 16 && g[k + l] === '-') l++;
-      const vc = voicing(S, b, k >= 8, 60);
-      ['X1', 'X2', 'X3', 'X4'].forEach((id, j) => note(S, id, b * 16 + k, vc[j], (g[k] === 'X' ? 118 : 100) * (j === 0 ? 1 : 0.94) * (v || 1), K.STAB, l, [0, -100, 100, 0][j], br != null ? { duty: br } : null));
-    }
-  };
-  for (let b = 16; b < 64; b++) if (drop(b)) stabs(b, b % 8 === 7 ? TRES2 : TRES);
-  for (let b = 40; b < 48; b++) for (let k = 0; k < 16; k += 2) note(S, 'X1', b * 16 + k, voicing(S, b, k >= 8, 60)[k % 4 === 0 ? 0 : 2], 96 + (b - 40) * 3, K.STAB, 1, null, { duty: Math.max(0, 14 - Math.floor(((b - 40) * 16 + k) / 9)) });
-  // ---- the offbeat bass (X6) and the sub under it (D5) ----
-  for (let b = 16; b < 64; b++) if (drop(b)) for (const k of [2, 6, 10, 14]) {
-    const r = rootOf(S, b, k >= 8, 29), up = (k === 14 && b % 2) ? 12 : 0;
-    note(S, 'X6', b * 16 + k, r + up, k === 2 ? 120 : 110, K.BASS, 2); note(S, 'D5', b * 16 + k, r, 112, K.SUB, 2);
-  }
-  for (let b = 4; b < 16; b++) if (b < 14) note(S, 'D5', b * 16, rootOf(S, b, false, 29), 96, K.SUB, 16);
-  // ---- the pad (X7): the chord's third, a quarter at a time (each restarting the pump); in the breakdown held ----
-  for (let b = 0; b < 68; b++) {
-    if (sec(b) === 3) { note(S, 'X7', b * 16, voicing(S, b, false, 63)[1], 88, K.PAD, 16); continue; }
-    if (b < 4) { note(S, 'X7', b * 16, voicing(S, b, false, 63)[1], 80, K.PAD, 16); continue; }
-    for (let k = 0; k < 16; k += 4) note(S, 'X7', b * 16 + k, voicing(S, b, k >= 8, 63)[1], drop(b) ? 100 : 90, K.PAD, 4);
-  }
-  // the strings (D4): pumping in the drops, held in the breakdown and the intro's second half
-  for (let b = 0; b < 68; b++) {
-    if (sec(b) === 3) { const vc = voicing(S, b, false, 60); note(S, 'D4', b * 16, vc[2], 96, K.STR, 16); continue; }
-    if (drop(b)) for (let k = 0; k < 16; k += 4) note(S, 'D4', b * 16 + k, voicing(S, b, k >= 8, 67)[0], 100, K.STRP, 4);
-    else if (b >= 4 && b < 8) note(S, 'D4', b * 16, voicing(S, b, false, 60)[2], 84, K.STR, 16);
-  }
-  // ---- the breakdown's keys (D7): the chord in a slow figure; and the vocal chops (D3) ----
-  for (let b = 32; b < 40; b++) { const vc = voicing(S, b, false, 60); [[0, vc[0]], [3, vc[1]], [6, vc[2]], [10, vc[3]], [12, vc[2] + 12]].forEach(([k, p]) => note(S, 'D7', b * 16 + k, p, k ? 84 : 96, K.EP, k === 12 ? 4 : 3)); }
-  const chop = (b, grid, p) => { const g = grid.replace(/\s+/g, ''); for (let k = 0; k < 16; k++) if (g[k] === 'x' || g[k] === 'X') note(S, 'D3', b * 16 + k, p + (g[k] === 'X' ? 12 : 0), g[k] === 'X' ? 112 : 96, K.VOX, 1); };
-  for (const b of [23, 31, 55, 63]) chop(b, '........x.x.xxXX', 77);
-  chop(15, '............x.xX', 77); chop(47, '............xxXX', 77);
-  // ---- X8: the FM riser over the builds' last four bars; the trance gate (the chord's fifth) in the second drop ----
-  note(S, 'X8', 12 * 16, 53, 104, K.RISER, 64); note(S, 'X8', 44 * 16, 53, 108, K.RISER, 64);
-  for (let b = 56; b < 64; b++) for (let k = 0; k < 16; k += 2) note(S, 'X8', b * 16 + k, voicing(S, b, k >= 8, 72)[2], k % 4 ? 84 : 100, K.GATE, 2, k % 8 < 4 ? -100 : 100);
-  // ---- the PCM8 drums ----
-  const A = { K: [K.PCM, KICK, 124], k: [K.PCM, KICK, 100], C: [K.PCM, CLAP, 116], c: [K.PCM, CLAP, 92], S: [K.PCM, SNARE, 104], h: [K.PCM, HAT, 80], H: [K.PCM, HAT, 104], o: [K.PCM, OHAT, 104], X: [K.PCM, CRASH, 118], I: [K.PCM, IMPACT, 124] };
-  for (let b = 0; b < BARS; b++) {
-    const s = sec(b), last = b % 8 === 7;
-    if (s === 0) { if (b >= 4) { S.drums('XP1', b, 'K...K...K...K...', A); S.drums('XP4', b, b < 6 ? '..h...h...h...h.' : '..h...h...h..hhh', A); } continue; }
-    if (s === 1 || s === 4) {
-      const into = b - (s === 1 ? 8 : 40);
-      if (into < 6) S.drums('XP1', b, into === 5 ? 'K...K...K...K.K.' : 'K...K...K...K...', A);
-      S.drums('XP2', b, into < 4 ? '....C.......C...' : '................', A);
-      S.drums('XP4', b, into < 6 ? 'h.H.h.H.h.H.h.Hh' : '................', A);
-      if (into >= 4) { const g = ['S...S...S...S...', 'S.S.S.S.S.S.S.S.', 'SSSSSSSSSSSSSSSS'][into - 4]; if (g) S.drums('XP7', b, g, A); else for (let k = 0; k < 12; k += 0.5) note(S, 'XP7', b * 16 + k, SNARE, 80 + k * 3.5, K.PCM, 0.5); }
-      continue;
-    }
-    if (s === 3) { S.drums('XP4', b, b < 38 ? '..h...h...h...h.' : '..h...h...h.h.hh', A); if (b === 39) S.drums('XP2', b, '....C...C...CCCC', A); continue; }
-    if (s === 6) { if (b < 66) { S.drums('XP1', b, 'K...K...K...K...', A); S.drums('XP3', b, '..o...o...o...o.', A); } continue; }
-    S.drums('XP1', b, 'K...K...K...K...', A);
-    S.drums('XP2', b, last ? '....C.......C.CC' : '....C.......C...', A);
-    S.drums('XP3', b, '..o...o...o...o.', A);
-    S.drums('XP4', b, s === 5 && b >= 56 ? 'hhHhhhHhhhHhhhHh' : 'h.H.h.H.h.H.h.H.', A);
-  }
-  for (const b of [16, 24, 48, 56]) { S.drums('XP5', b, 'X...............', A); }
-  for (const b of [16, 48]) note(S, 'XP8', b * 16, IMPACT, 124, K.PCM, 16);
-  note(S, 'XP5', 32 * 16, CRASH, 104, K.PCM, 16); note(S, 'XP5', 64 * 16, CRASH, 112, K.PCM, 16);
-  // the noise riser over each build's last two bars; the reversed crash into the breakdown and the outro
-  for (const b of [14, 46]) note(S, 'XP6', b * 16, RISE, 116, K.PCM, 32);
-  const revL = Math.round(1.9 / (7 / 60));
-  for (const b of [32, 64]) note(S, 'XP6', b * 16 - revL, REV, 112, K.PCM, revL);
-  // ---- the build's silence: the last 16th before each drop ----
-  for (const id in S.raw) S.raw[id] = S.raw[id].filter(e => !((e.s >= 16 * 16 - 2 && e.s < 16 * 16) || (e.s >= 48 * 16 - 2 && e.s < 48 * 16)) || id === 'D3');
-  const song = S.done(BARS, 16, [[0, 'Intro', 4], [8, 'Build', 6], [16, 'Drop', 1], [32, 'Breakdown', 3], [40, 'Build 2', 6], [48, 'Drop 2', 1], [64, 'Outro', 4]], { X2: -100, X3: 100 });
-  song.dspEcho = { on: 1, edl: 14, efb: 70, evl: 38, evr: 44, fir: CS.FIR_PRESETS.soft.slice() };
-  song.tracks.D2 && (song.tracks.D2.mix = 82); song.tracks.D8 && (song.tracks.D8.mix = 80);
-  const P = project('Afterglow', I, song, [{ hw: 'x68k', copy: 1, chips: { YM2151: true, PCM8: true } }, { hw: 'sfc', copy: 1, chips: { 'S-DSP': true } }], pcm, 80);
-  for (const I2 of P.insts) if (I2.kind === 'brr') I2.layers = CS.spcLayers(P, I2.layers, false, 'brr');
-  // the pluck, the saw and the keys at half rate (16 kHz), as the SNES's high parts were: the pitch register reaches two
-  // octaves above a sample's root at its own rate, so at 32 kHz their high notes would stop at the top (out of tune)
-  for (const e of P.pcm) if (['sfc_plk', 'sfc_saw', 'sfc_ep'].includes(e.kit)) Object.assign(e, { sr: e.sr / 2, dec: 2, loop: e.loop >= 0 ? e.loop / 2 : -1 });
-  return P;
-}
-
-/* =====================================================================================================================
-   2. FAULT LINE — X68K + SFC + C64. Dubstep (half-time), E minor, 150 BPM (6 frames a 16th). Each machine for what it
+   FAULT LINE — X68K + SFC + C64. Dubstep (half-time), E minor, 150 BPM (6 frames a 16th). Each machine for what it
    does best in the genre (12-16 こあ: "the sounds best suited to it, the ultimate dubstep"):
      the X68K's PCM8 — eight samples at once: the bass "resampled" as the genre makes it, each growl drawn here (saws, a
        square, FM through a moving low pass and vowel formants, driven, high-passed above the sub) at the note it plays,
@@ -479,7 +334,6 @@ function faultLine() {
 
 CS.DEMOS = CS.DEMOS || {};
 (CS.DEMOS.multi = CS.DEMOS.multi || []).push(
-  { id: 'afterglow', title: 'Afterglow', genre: 'edm', key: 'Fm', chip: 'X68K + SFC', make: afterglow },
   { id: 'faultline', title: 'Fault Line', genre: 'dubstep', key: 'Em', chip: 'X68K + SFC + C64', make: faultLine },
 );
 })(typeof globalThis !== 'undefined' ? globalThis : this);
