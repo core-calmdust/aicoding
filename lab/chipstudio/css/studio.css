@@ -122,8 +122,9 @@ body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 .tnin{width:100%;min-width:0;font:700 16.5px Outfit,system-ui;color:#fff;background:#0b0f15;border:1px solid #5ee0c0;border-radius:5px;padding:1px 5px;outline:none}
 .tc{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--mu)}
 .ms{width:21px;height:21px;border-radius:6px;border:1px solid var(--line2);background:none;font-size:13px;font-weight:700;cursor:pointer;padding:0;color:var(--mu)}
-.ms.on{background:#5a2b2b;border-color:#ff7a6b;color:#ffd6cf}
-.ms.so.on{background:#1f4a40;border-color:var(--ac);color:#dffaf2}
+/* M = blue, S = yellow (こあ 12-18「Mは青系、Sは黄色系」) */
+.ms.on{background:#1d3b63;border-color:#5aaeff;color:#e3f1ff;box-shadow:0 0 8px rgba(90,174,255,.35)}
+.ms.so.on{background:#4f4010;border-color:#ffd24a;color:#fff4c7;box-shadow:0 0 8px rgba(255,210,74,.35)}
 .ck{display:flex;align-items:center;gap:7px;font-size:16px;color:var(--mu);cursor:pointer;margin:6px 2px}
 .ck input{accent-color:var(--ac);margin:0}
 .ghost{margin-top:16px}
