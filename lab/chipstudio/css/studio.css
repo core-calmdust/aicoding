@@ -1116,11 +1116,10 @@ input[type=range]:disabled{opacity:.4;cursor:default}
 #learnBar[hidden]{display:none}
 #learnBar .lbi{flex:none;width:10px;height:10px;border-radius:50%;background:#ff8fd0;animation:lrnp 1s ease-in-out infinite alternate}
 @keyframes lrnp{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.1)}}
-body.learn #side .knob,body.learn #side .seg,body.learn #side .led,body.learn #side canvas{opacity:.3}
 body.learn #side [data-pk]{opacity:1;border-radius:7px;outline:2px solid rgba(255,143,208,.75);outline-offset:1px;box-shadow:0 0 12px rgba(255,143,208,.35);cursor:crosshair}
 body.learn #side [data-pk]:hover{outline-color:#ff8fd0;background:rgba(255,143,208,.12)}
 body.learn #side [data-pk] svg,body.learn #side [data-pk] button{cursor:crosshair}
-body.learn .mxf[data-lk],body.learn [data-lk="pan"]{outline:2px solid rgba(255,143,208,.75);outline-offset:1px;border-radius:6px;cursor:crosshair}
+body.learn .mxf[data-lk="vol"],body.learn [data-lk="pan"]{outline:2px solid rgba(255,143,208,.75);outline-offset:1px;border-radius:6px;cursor:crosshair}
 /* a knob that the channel has a line for: its arc in the line's colour, a mark */
 .knob.auto .ka{stroke:#ff8fd0;filter:drop-shadow(0 0 2px rgba(255,143,208,.6))}
 .knob.auto .kv{color:#ffb8e2}
@@ -1165,3 +1164,6 @@ body.learn .mxf[data-lk],body.learn [data-lk="pan"]{outline:2px solid rgba(255,1
 .tmx.oo .tmk{background:linear-gradient(180deg,#e6ebf2,#9aa6b5)}
 .tmx.auto .tmk{background:linear-gradient(180deg,#bfeaff,#4fb6e8)}
 .tmx.auto .tmt{--acc:#4fb6e8}
+/* [12-17 こあ] learning: what cannot be picked greys out and goes soft */
+.lrn-off{filter:grayscale(1) blur(1.6px) brightness(.62);opacity:.55;transition:filter .18s,opacity .18s;cursor:not-allowed}
+.lrn-off *{cursor:not-allowed!important}
