@@ -24,6 +24,9 @@ const RMIN = 24, HMIN = 140, HMAX = 420;   // the rows' least height (the list's
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
 const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+// the marks of a region's parameters on its header: transpose, fine tune (cents), delay (frames)
+const rpTag = R => { if (!R) return ''; const sg = v => (v > 0 ? '+' : '−') + Math.abs(v), o = []; if (R.tr) o.push(sg(R.tr)); if (R.ft) o.push(sg(Math.round(R.ft * 6.25)) + '¢'); if (R.dl) o.push(sg(R.dl) + 'f'); return o.join(' '); };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, Math.max(0, w), Math.max(0, h), Array.isArray(r) ? r.map(v => Math.max(0, Math.min(v, w / 2, h / 2))) : Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, Math.max(0, w), Math.max(0, h)); }
 function fitText(g, t, w) { t = String(t || ''); if (g.measureText(t).width <= w) return t; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
@@ -96,6 +99,7 @@ class Arrange {
   /* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合」] the rows are the track list's (App.refreshTracks: its
      order, its folds) and the list itself is the column on the left (#tracks, DOM, the headers of the rows); between
      rows sit its chip and unit headers (App.tgap). HEAD is that column's width (--trk, dragged at its edge). */
+  rowCol(ch) { return ROWC[CS.CHX.indexOf(ch) % ROWC.length]; }
   rows() { return this.app.tRows || this.app.channels(); }
   gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
   gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
@@ -185,9 +189,11 @@ class Arrange {
     const tr = song.tracks[id] || { notes: [] }, echo = !!(tr.echo && tr.echo.src), N = echo ? CS.trackNotes(song, id) : tr.notes, out = [];
     const has = new Uint8Array(nb + 2), took = new Uint8Array(nb + 2);
     for (const n of N) { const b = this.barOf(n.t); if (b <= nb) has[b] = 1; }
-    for (const R of song.regions || []) if (R.ch === id) { out.push({ a: R.at, e: R.at + R.n, L: null, hand: true }); for (let b = R.at; b < R.at + R.n && b <= nb; b++) took[b] = 1; }
+    for (const R of song.regions || []) if (R.ch === id) { out.push({ a: R.at, e: R.at + R.n, L: null, hand: true, R }); for (let b = R.at; b < R.at + R.n && b <= nb; b++) took[b] = 1; }
     if (!echo) for (const L of song.links || []) if (L.ch === id) for (const t of L.at) {
       const a = this.barOf(t), e = Math.max(a + 1, Math.ceil(this.app.tm().step(t + L.len) / song.bar - 1e-6));
+      // (a linked place given region parameters has a hand region of its own bars: one region, linked)
+      const same = out.find(q => q.hand && q.a === a && q.e === e); if (same) { same.L = L; continue; }
       out.push({ a, e, L }); for (let b = a; b < e && b <= nb; b++) took[b] = 1;
     }
     for (let b = 0; b <= nb; b++) {
@@ -304,7 +310,9 @@ class Arrange {
           if (echo) g.setLineDash([3, 3]); rr(g, x0 + (on && !SM ? 1 : .5), y0 + (on && !SM ? 1 : .5), w - (on && !SM ? 2 : 1), h0 - (on && !SM ? 2 : 1), 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
           if (head && w > 16) {
             g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
-            g.fillText(fitText(g, (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch), w - 6), x0 + 3, y0 + 1);
+            const tg = rpTag(Rg.R), nm = (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch);
+            if (tg) { g.font = '700 10px ' + MONO; const tw = g.measureText(tg).width; if (w > tw + 28) { g.fillText(tg, x0 + w - tw - 4, y0 + 1); g.font = '700 10.5px Outfit, system-ui'; g.fillText(fitText(g, nm, w - tw - 14), x0 + 3, y0 + 1); } else { g.font = '700 10.5px Outfit, system-ui'; g.fillText(fitText(g, nm, w - 6), x0 + 3, y0 + 1); } }
+            else g.fillText(fitText(g, nm, w - 6), x0 + 3, y0 + 1);
           }
         }
         // the notes
@@ -315,6 +323,23 @@ class Arrange {
           const x = this.tx(n.t), py = mini ? y0 + h0 * .2 : ny0 + (hi - n.p) / span * Math.max(0, ih - nh);
           if (n.mu) { g.globalAlpha = (muted ? .45 : 1) * .3; g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh); g.globalAlpha = muted ? .45 : 1; continue; }
           g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
+        }
+        // [12-17 こあ] a looped region (its Loop on, the inspector): its repeats, faint, up to the row's next region
+        if (Rg.R && Rg.R.lp && !echo) {
+          const eb = CS.regLoopEnd(song, ch.id, Rg.R, tm), wb = Rg.e - Rg.a, al = muted ? .45 : 1;
+          for (let k = 1; wb > 0 && Rg.a + k * wb < eb; k++) {
+            const ra = Rg.a + k * wb, re = Math.min(eb, ra + wb), qa = this.tx(this.barAt(ra)), qb = this.tx(this.barAt(re)); if (qa > W) break; if (qb < HEAD) continue;
+            const qx = qa + (mini ? 0 : 1), qw = Math.max(1, qb - qa - (mini ? 0 : 2));
+            g.globalAlpha = al; g.fillStyle = rgba(col, mini ? .16 : .16); if (mini) g.fillRect(qx, y0, qw, h0); else { rr(g, qx, y0, qw, h0, 3); g.fill(); g.strokeStyle = rgba(col, .55); g.setLineDash([3, 3]); rr(g, qx + .5, y0 + .5, qw - 1, h0 - 1, 3); g.stroke(); g.setLineDash([]); }
+            if (head && qw > 14) { g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = rgba(col, .9); g.fillText('↻', qx + 3, y0 + 1); }
+            const off = this.barAt(ra) - ta, cut = this.barAt(re); g.fillStyle = mini ? rgba(col, .5) : 'rgba(255,255,255,.34)';
+            for (const n of N) {
+              if (n.t < ta) continue; if (n.t >= tb) break; if (n.mu) continue; const t = n.t + off; if (t >= cut) break; if (t > tB) break; if (t + n.d < tA) continue;
+              const x = this.tx(t), py = mini ? y0 + h0 * .2 : ny0 + (hi - n.p) / span * Math.max(0, ih - nh);
+              g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t, cut - t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
+            }
+          }
+          g.globalAlpha = muted ? .45 : 1;
         }
       }
       g.globalAlpha = 1;

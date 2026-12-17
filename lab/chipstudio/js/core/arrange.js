@@ -20,16 +20,24 @@ const opt8 = nb => (nb >= 32 ? 8 : nb >= 12 ? 4 : nb >= 4 ? 2 : 1);
 const barOfT = (song, t) => Math.round(CS.TM(song).step(t) / song.bar);
 // the regions drawn by hand (song.regions = [{ ch, at: bar, n: bars }]): kept even when empty, so a phrase has a place
 // before its notes. [b0, b1) of a channel cut out of them (what is left either side stays)
+// the parameters kept in range (whole numbers; lp 1 or none)
+function rpNorm(R) {
+  const o = {}, L = CS.RP_LIM;
+  for (const k of ['tr', 'ft', 'dl']) { const v = Math.round(+R[k] || 0); if (v) o[k] = Math.max(-L[k], Math.min(L[k], v)); }
+  if (R.lp) o.lp = 1; if (R.auto && (o.tr || o.ft || o.dl || o.lp)) o.auto = 1; return o;
+}
 function cutRegs(song, id, b0, b1) {
   if (!song.regions) return;
   const out = [];
   for (const R of song.regions) {
     if (R.ch !== id || R.at >= b1 || R.at + R.n <= b0) { out.push(R); continue; }
-    if (R.at < b0) out.push({ ch: id, at: R.at, n: b0 - R.at });
-    if (R.at + R.n > b1) out.push({ ch: id, at: b1, n: R.at + R.n - b1 });
+    if (R.at < b0) out.push(Object.assign(rpOf(R), { ch: id, at: R.at, n: b0 - R.at }));
+    if (R.at + R.n > b1) out.push(Object.assign(rpOf(R), { ch: id, at: b1, n: R.at + R.n - b1 }));
   }
   song.regions = out;
 }
+// a region's parameters (CS.RP_KEYS: transpose, fine tune, delay, loop), carried when it is cut, copied or moved
+const rpOf = R => { const o = {}; for (const k of CS.RP_KEYS) if (R && R[k]) o[k] = R[k]; if (R && R.auto && CS.rpHas(R)) o.auto = 1; return o; };
 const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 // a place leaves its link; links left with one place go at the end (tidy), so a move can put places back first
 /* the automation (track.auto[k], CS.AUTO_KEYS) of a block: each line's points from the block's start, with the values
@@ -89,7 +97,7 @@ const ARR = {
       const ch = chOf(id), tr = song.tracks[id], notes = !tr || echoes(song, id) ? [] : tr.notes.filter(n => n.t >= a && n.t < e)
         .map(n => Object.assign(CS.clone(n), { t: n.t - a, d: Math.max(1, Math.min(n.d, e - n.t)) }));
       const b0 = barOfT(song, a), b1 = barOfT(song, e);
-      const regs = (song.regions || []).filter(R => R.ch === id && R.at < b1 && R.at + R.n > b0).map(R => ({ at: Math.max(R.at, b0) - b0, n: Math.min(R.at + R.n, b1) - Math.max(R.at, b0) }));
+      const regs = (song.regions || []).filter(R => R.ch === id && R.at < b1 && R.at + R.n > b0).map(R => Object.assign(rpOf(R), { at: Math.max(R.at, b0) - b0, n: Math.min(R.at + R.n, b1) - Math.max(R.at, b0) }));
       return { id, kind: ch ? ch.kind : '', notes, regs, auto: echoes(song, id) ? null : autoGrab(song, id, a, e) };
     }), bars: barOfT(song, e) - barOfT(song, a) };
   },
@@ -230,15 +238,27 @@ const ARR = {
     tidy(song);
   },
   /* ---------- regions drawn by hand ---------- */
-  addRegs(song, id, regs, at) { if (!regs || !regs.length) return; const L = song.regions || (song.regions = []); for (const R of regs) L.push({ ch: id, at: R.at + at, n: R.n }); ARR.regClean(song); },
+  addRegs(song, id, regs, at) { if (!regs || !regs.length) return; const L = song.regions || (song.regions = []); for (const R of regs) L.push(Object.assign(rpOf(R), { ch: id, at: R.at + at, n: R.n })); ARR.regClean(song); },
   // a region of n bars from bar `at` in a channel (joined with ones it touches)
   regAdd(song, id, at, n) { ARR.addRegs(song, id, [{ at: 0, n: Math.max(1, n) }], Math.max(0, at)); },
+  /* [12-17 こあ] a region's parameters set (patch: { tr, ft, dl, lp }, 0 / false takes one away): the region [at, at+n)
+     of the channel becomes a hand-drawn one (if it is not, marked auto) so they have a place that stays put */
+  rpSet(song, id, at, n, patch) {
+    const L = song.regions || (song.regions = []);
+    let R = L.find(q => q.ch === id && q.at === at && q.n === n);
+    if (!R) { cutRegs(song, id, at, at + n); R = { ch: id, at, n, auto: 1 }; (song.regions || (song.regions = [])).push(R); }
+    Object.assign(R, patch); const k = rpNorm(Object.assign({}, R, { auto: 0 })); for (const x of CS.RP_KEYS) { if (k[x]) R[x] = k[x]; else delete R[x]; }
+    // (one made only to hold parameters goes when they are all taken away: the notes' own region again)
+    if (R.auto && !CS.rpHas(R)) song.regions = song.regions.filter(q => q !== R);
+    ARR.regClean(song); return R;
+  },
+  rpGet(song, id, at, n) { const R = (song.regions || []).find(q => q.ch === id && q.at === at && q.n === n); return Object.assign({ tr: 0, ft: 0, dl: 0, lp: 0 }, rpOf(R)); },
   regCut(song, id, b0, b1) { cutRegs(song, id, b0, b1); ARR.regClean(song); },
   // sorted, whole bars, overlapping or touching ones of a channel joined
   regClean(song) {
     if (!Array.isArray(song.regions)) { delete song.regions; return; }
     const by = {};
-    for (const R of song.regions) { if (!R || typeof R.ch !== 'string' || !(R.n >= 1) || !(R.at >= 0)) continue; (by[R.ch] = by[R.ch] || []).push({ ch: R.ch, at: Math.round(R.at), n: Math.max(1, Math.round(R.n)) }); }
+    for (const R of song.regions) { if (!R || typeof R.ch !== 'string' || !(R.n >= 1) || !(R.at >= 0)) continue; (by[R.ch] = by[R.ch] || []).push(Object.assign({ ch: R.ch, at: Math.round(R.at), n: Math.max(1, Math.round(R.n)) }, rpNorm(R))); }
     const out = [];
     for (const ch in by) { by[ch].sort((p, q) => p.at - q.at); for (const R of by[ch]) { const l = out[out.length - 1]; if (l && l.ch === ch && R.at < l.at + l.n) l.n = Math.max(l.n, R.at + R.n - l.at); else out.push(R); } }
     if (out.length) song.regions = out; else delete song.regions;

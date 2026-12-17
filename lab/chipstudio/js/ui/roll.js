@@ -182,6 +182,7 @@ class Roll {
     if (A.tagBegin) A.tagBegin();
     if (v === 'tracker' && A.trk) A.trk.draw(); else if (v === 'roll') { this.drawRoll(); this.drawLane(); }
     if (A.arr) A.arr.draw();
+    if (A.insp) A.insp.sync();   // (the inspector's region and notes follow the picks and the edits)
     if (A.tagEnd) A.tagEnd();
   }
   drawRoll() {

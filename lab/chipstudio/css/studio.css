@@ -62,7 +62,7 @@ select{height:36px;border-radius:9px;border:1px solid var(--line2);background:va
 #side .split.h{margin:-6px 0 -3px}
 body.resizing-v,body.resizing-v *{cursor:col-resize!important;user-select:none}
 body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
-#insp{width:var(--insp,264px);flex:none;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+#insp{width:var(--insp,284px);flex:none;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
 #editor{flex:1;display:flex;flex-direction:column;min-width:0;background:#0d1117}
 .ovw{position:relative;height:var(--arr,240px);min-height:40px;max-height:calc(100% - 140px);flex:none;border-bottom:1px solid var(--line)}.ovw.mini{height:40px;min-height:0}
 .ovw canvas{outline:none;cursor:default}.ovw:not(.mini) canvas:focus-visible{box-shadow:inset 0 0 0 1px rgba(94,224,192,.35)}
@@ -900,40 +900,57 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 
 /* [12-17 こあ] the inspector (left column): the quantize box at the top, the channel being edited, the settings at the bottom */
 #insp.folded{display:none}
-.ibox{border:1px solid var(--line2);border-radius:12px;padding:10px 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 80px),#121821;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);--acc:var(--ac)}
-.isp{flex:1}
-.iopts{display:flex;flex-direction:column}
-.iopts .ck{font-size:15px}
-.qbox .qhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.qbox .qhd b{font-size:14.5px;letter-spacing:.06em;color:var(--ac)}
-:lang(ja) .qbox .qhd b{letter-spacing:.02em}
-.qbox .qhd kbd{font:700 11.5px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--mu);background:#0c1118}
-.qbox .qrow{display:grid;grid-template-columns:54px 1fr 46px;align-items:center;gap:6px;margin:6px 0}
-.qbox .qrow.qg{grid-template-columns:1fr;gap:4px;margin-bottom:9px}
-.qbox .qrow .ql{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qbox .qsg{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
-.qbox .qsg button{min-width:0;padding:0 2px;height:27px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
-.qbox .qsg button:nth-child(-n+4){border-top:0}.qbox .qsg button:nth-child(4n+1){border-left:0}
-.qbox .qsg button small{font-size:12px}
-.qbox .qrow input[type=range]{width:100%;accent-color:var(--ac);margin:0;min-width:0}
-.qbox .qv{font:600 12.5px var(--mono);text-align:right;color:var(--tx);white-space:nowrap}
-.qbox .qck{font-size:13.5px;margin:8px 0 8px}
-.qbox .qpic{display:block;width:100%;border-radius:8px;background:#0c1118;border:1px solid var(--line)}
-.qbox .qft{display:flex;align-items:center;gap:8px;margin-top:9px}
-.qbox .qcnt{flex:1;font-size:12.5px;color:var(--tx);line-height:1.35}
-.qbox .qcnt.mu{color:var(--mu)}
-.qbox .qgo{height:30px;padding:0 12px;border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
-.qbox .qgo:hover:not(:disabled){background:rgba(94,224,192,.2)}.qbox .qgo:disabled{opacity:.4;cursor:default}
-.itrk{border-color:color-mix(in srgb,var(--c) 35%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 70px),#121821}
-.itrk .ith{display:flex;align-items:center;margin-bottom:5px}
-.itrk .ihl{font-size:12.5px;color:var(--mu);letter-spacing:.06em}
-.itrk .itn{display:flex;align-items:center;gap:6px}
-.itrk .itn .kg{color:var(--c)}
-.itrk .ich{flex:1;min-width:0;height:32px;font:700 16px var(--ui);color:var(--tx);background:#0c1118;border:1px solid var(--line2);border-radius:8px;padding:0 6px}
-.itrk .its{font-size:12.5px;color:var(--mu);margin:5px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.itrk .itm{display:flex;align-items:center;gap:6px}
-.itrk .itm .ms{width:28px;height:26px;font-size:14px}
-.itrk .itm .tmx.imx{display:flex;flex:1;padding-left:4px;flex-basis:auto}
+/* [12-17 こあ] the inspector: folding cards like the instrument panel (a lit dot, the title, what it is on) */
+#insp{gap:8px;padding:8px 8px 12px}
+.isec{flex:none;padding:0;overflow:hidden;--acc:var(--ac)}
+.isec .ishd{margin:0;padding:7px 9px 7px 10px;min-height:34px;cursor:pointer;user-select:none;background:#0f141c;border-bottom:1px solid var(--line);box-shadow:inset 0 2px 0 var(--acc)}
+.isec .ishd:hover{background:#131a24}
+.isec .ishd>b{font-size:13.5px}
+.isec .isub{margin-left:auto;font:600 12.5px var(--mono);font-style:normal;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.isec .icv{flex:none;width:16px;height:16px;color:var(--mu);display:grid;place-items:center;transition:transform .15s}
+.isec .icv svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4}
+.isec.fold .icv{transform:rotate(-90deg)}
+.isec.fold .ishd{border-bottom:0}
+.isec.fold .ibd{display:none}
+.isec .ibd{padding:6px 10px 9px;display:flex;flex-direction:column;gap:3px}
+.isp{flex:1;min-height:0}
+.irow{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:6px;min-height:30px}
+.irow>.il{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow>.inum,.irow>.isel,.irow>.itx,.irow>.irng{grid-column:2/-1}
+.irow.iqr>.isel{grid-column:2}
+.irow>.irng+.irv{grid-column:3}.irow>.irng{grid-column:2}
+.irow.ipair{grid-template-columns:1fr 1fr;min-height:30px}
+.ick{font-size:13.5px;gap:6px}.ick.off{opacity:.4;pointer-events:none}
+.inum{display:flex;align-items:stretch;height:26px;border:1px solid var(--line2);border-radius:7px;background:#0c1118;overflow:hidden}
+.inum .inb{flex:none;width:24px;border:0;border-radius:0;background:transparent;color:var(--mu);font:700 14px var(--mono);padding:0}
+.inum .inb:hover:not(:disabled){background:rgba(255,255,255,.06);color:var(--tx)}
+.inum .inv{flex:1;min-width:0;display:grid;place-items:center;font:600 13px var(--mono);color:var(--acc);cursor:ns-resize;user-select:none;white-space:nowrap;overflow:hidden;border-left:1px solid var(--line);border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.inum .inv.z{color:var(--tx);opacity:.7}.inum .inv.held{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.inum.off{opacity:.35}.inum.off .inv{cursor:default}
+.isel{height:28px;min-width:0;font-size:13.5px;background:#0c1118;border:1px solid var(--line2);border-radius:7px;padding:0 4px;color:var(--tx)}
+.iq{height:28px;min-width:30px;padding:0 6px;font:700 13px var(--mono);border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
+.iq:hover:not(:disabled){background:rgba(94,224,192,.2)}.iq:disabled{opacity:.4;cursor:default}
+.irng{width:100%;min-width:0;margin:0;accent-color:var(--acc)}
+.irv{font:600 12.5px var(--mono);color:var(--tx);min-width:38px;text-align:right;white-space:nowrap}
+.itx{font:600 13px var(--mono);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.itx.iin{display:flex;align-items:center;gap:6px;font-family:var(--ui)}.itx.iin .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.ihint{margin:2px 0 1px;font-size:12.5px;line-height:1.45;color:var(--mu)}
+.itn{display:flex;align-items:center;gap:6px;margin-top:2px}
+.itn .kg{color:var(--acc)}
+.ich{flex:1;min-width:0;height:32px;font:700 16px var(--ui);color:var(--tx);background:#0c1118;border:1px solid var(--line2);border-radius:8px;padding:0 6px}
+.its{font-size:12.5px;color:var(--mu);margin:3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itm{display:flex;align-items:center;gap:6px;min-height:30px}
+.itm .ms{width:28px;height:26px;font-size:14px}
+.itm .tmx.imx{display:flex;flex:1;padding-left:4px;flex-basis:auto}
+.irow.ipan>.tpn{grid-column:2/-1;justify-self:start;display:flex;align-items:center;gap:8px}
+.isec .ibd .ck.ghost{font-size:14px}
+/* the quantize's strength, range and ends over the roll */
+.qbar{display:inline-flex;align-items:center;gap:8px;padding:0 8px;height:30px;border:1px solid rgba(94,224,192,.28);border-radius:8px;background:rgba(94,224,192,.05)}
+.qbar .qbl{font:700 13px var(--mono);color:var(--ac)}
+.qbar .qsl input{width:64px;accent-color:var(--ac)}
+.qbar .qv{font:600 12.5px var(--mono);color:var(--tx);min-width:38px;white-space:nowrap}
+.qbar .qck{font-size:13.5px;gap:5px;white-space:nowrap}
+@media (max-width:1360px){.qbar .qck span{display:none}}
 /* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合（Logic 形式）」] the track list as the arrangement's row headers */
 .arrhd{position:absolute;left:0;top:67px;bottom:0;width:var(--trk,200px);overflow:hidden;z-index:3;background:linear-gradient(180deg,#0f141c,#0c1017);border-right:1px solid var(--line2)}
 .arrhd[hidden],.ovw.mini .arrhd,.ovw.mini .arrhs,.ovw.mini .uadd2{display:none}
