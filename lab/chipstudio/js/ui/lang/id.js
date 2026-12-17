@@ -1029,5 +1029,16 @@ T.add('id', {
 "mtCorr": "Korelasi fase (+1 mono, dekat 0 lebar, di bawah 0 berlawanan fase: hilang saat mono) dan keseimbangan kiri / kanan",
 "mtTarget": "Target loudness (−14 streaming, −16, −23 siaran, −9 keras)",
 "mtVuRef": "Level yang terbaca 0 VU",
-"mtFps": "Laju bingkai (60 halus, 30 menghemat CPU)"
+"mtFps": "Laju bingkai (60 halus, 30 menghemat CPU)",
+"ccNone": "Tidak ada",
+"ccPb": "Pitch bend",
+"ccH": "MIDI CC untuk {k}",
+"ccStd": "standar",
+"ccHow": "Seret atas/bawah atau roda untuk mengubah, klik untuk daftar, klik ganda untuk standar. Tombol kanan mempelajarinya dari kenop yang Anda gerakkan di perangkat MIDI. Saat merekam otomasi, menggerakkan CC ini menulis garis ini, dan ekspor MIDI menuliskannya sebagai CC ini",
+"ccAlso": "CC sama: {k}",
+"ccLearn": "Pelajari dari perangkat MIDI…",
+"ccLearnH": "Pelajari: tekan, lalu gerakkan kenop atau fader (atau roda bend) di perangkat MIDI untuk memberi CC itu ke garis ini (Esc membatalkan)",
+"ccLearnGo": "Gerakkan kenop MIDI untuk {k} (Esc membatalkan)",
+"ccCommon": "CC umum",
+"ccAll": "Semua CC (0–119)"
 });

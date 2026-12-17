@@ -1029,5 +1029,16 @@ T.add('pt', {
 "mtCorr": "Correlação de fase (+1 mono, perto de 0 amplo, abaixo de 0 fora de fase: some em mono) e balanço esquerda / direita",
 "mtTarget": "Alvo de loudness (−14 streaming, −16, −23 transmissão, −9 alto)",
 "mtVuRef": "O nível que marca 0 VU",
-"mtFps": "Quadros por segundo (60 suave, 30 poupa CPU)"
+"mtFps": "Quadros por segundo (60 suave, 30 poupa CPU)",
+"ccNone": "Nenhum",
+"ccPb": "Pitch bend",
+"ccH": "MIDI CC de {k}",
+"ccStd": "padrão",
+"ccHow": "Arraste para cima/baixo ou use a roda para mudar, clique para a lista, clique duplo para o padrão. O botão à direita aprende de um botão que você mover no seu dispositivo MIDI. Ao gravar automação, mover este CC escreve esta linha, e a exportação MIDI a escreve como este CC",
+"ccAlso": "Mesmo CC: {k}",
+"ccLearn": "Aprender de um dispositivo MIDI…",
+"ccLearnH": "Aprender: pressione e mova um botão ou fader (ou a roda de bend) do seu dispositivo MIDI para dar esse CC a esta linha (Esc cancela)",
+"ccLearnGo": "Mova o botão MIDI para {k} (Esc cancela)",
+"ccCommon": "CCs comuns",
+"ccAll": "Todos os CCs (0–119)"
 });

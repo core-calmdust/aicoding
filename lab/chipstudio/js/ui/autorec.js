@@ -1,6 +1,7 @@
 /* BIT8YTE — automation recording. With the mode on (S.autoRec: 'touch' or 'latch') and the song playing, moving a
-   mixer fader writes the channel's volume line, and a MIDI controller writes the picked channel's lines (CC 7 the
-   volume, CC 11 the expression, CC 1 the modulation, CC 10 the pan on stereo hardware, the pitch bend wheel the bend), at the play position, as Logic
+   mixer fader writes the channel's volume line, and a MIDI controller writes the picked channel's lines set to it (the
+   lane's CC field: by default CC 7 the volume, CC 11 the expression, CC 1 the modulation, CC 10 the pan on stereo
+   hardware, the pitch bend wheel the bend, the GM2 sound controllers the sound's knobs), at the play position, as Logic
    does:
      touch  the line is written while the fader is held (a controller: while its values keep coming, half a second);
             let go, it goes back to the line that was there, over a few frames
@@ -91,9 +92,18 @@ class AutoRec {
     rdp(Math.max(0, a - 1), Math.min(P.length - 1, b + 1));
     tr.auto[G.k] = P.filter((q, i) => keep[i]);
   }
-  /* MIDI controllers (midi.js): the picked channel's lines */
-  cc(n, v) { const k = n === 7 ? 'vol' : n === 11 ? 'exp' : n === 1 ? 'mod' : n === 10 ? 'pan' : null; if (!k || !CS.autoFits(k, this.app.S.ch)) return false; return this.write(this.app.S.ch, k, k === 'exp' ? v / 127 * 100 : k === 'pan' ? (v - 64) / (v >= 64 ? 63 : 64) * 100 : v, 'cc'); }
-  bend(v14) { return this.write(this.app.S.ch, 'pb', (v14 - 8192) / (v14 >= 8192 ? 8191 : 8192) * 100, 'pb'); }
+  /* MIDI controllers (midi.js): the picked channel's lines set to that controller (CS.ccOf: track.cc, else the standard
+     one — CC 7 the volume, 11 the expression, 1 the modulation, 10 the pan, the wheel the bend …), each on its range */
+  ctl(n, v, bend) {
+    const A = this.app, id = A.S.ch, tr = A.song().tracks[id]; let any = false;
+    for (const k of CS.autoKeysOf(tr)) {
+      if (CS.ccOf(tr, k) !== n || !CS.autoFits(k, id)) continue;
+      const x = CS.ccIn(k, id, v, bend); if (x != null && this.write(id, k, x, bend ? 'pb' : 'cc')) any = true;
+    }
+    return any;
+  }
+  cc(n, v) { return this.ctl(n, v, false); }
+  bend(v14) { return this.ctl(CS.CC_PB, v14, true); }
 }
 window.StudioAutoRec = AutoRec;
 })();
