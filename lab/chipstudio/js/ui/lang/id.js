@@ -936,5 +936,17 @@ T.add('id', {
 "nPitch": "Nada",
 "nLen": "Panjang",
 "nPos": "Posisi",
-"qEndS": "Akhir juga"
+"qEndS": "Akhir juga",
+"meterOpen": "Meter (spektrum, level, fase, loudness, VU)",
+"k_meter": "Meter",
+"mtShow": "Tampilkan / sembunyikan bagian ini",
+"mtReset": "Reset (puncak, loudness, maksimum)",
+"mtClose": "Tutup",
+"mtMode": "Tampilan: 1/3 oktaf, FFT, spektrogram",
+"mtSlope": "Kemiringan (menaikkan nada tinggi di sekitar 1 kHz)",
+"mtLvlH": "L/R: puncak (bagian redup) dan RMS; M/S: loudness (segitiga adalah target). Klik untuk mereset maksimum",
+"mtAuto": "Zoom goniometer: AUTO memperbesar suara pelan, 1:1 membuat mono skala penuh tepat di lingkaran",
+"mtCorr": "Korelasi fase (+1 mono, dekat 0 lebar, di bawah 0 berlawanan fase: hilang saat mono) dan keseimbangan kiri / kanan",
+"mtTarget": "Target loudness (−14 streaming, −16, −23 siaran, −9 keras)",
+"mtVuRef": "Level yang terbaca 0 VU"
 });
