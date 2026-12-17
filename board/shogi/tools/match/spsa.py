@@ -16,6 +16,9 @@
       (2026-11-20) tune AGAINST YaneuraOu's search with our evaluation instead of self-play: theta+ and theta- each play it from
       the same opening, and the parameters move towards the one that scored more. Self-play tuning gave +200 Elo against
       ourselves and almost nothing against other programs; this measures what counts. test --yo: the tuned values' score.
+  python3 tools/match/spsa.py tune --micro "<folder of つようら王11micro>" --table v9e --base v9e --nodes 40000 --yo-nodes 20000 --procs 10
+      (2026-12-17) the same against YaneuraOu + micro (built by yo-gikou.sh OPP=micro), with the site's pair net on our side
+      (the default NET since then; YaneuraOu's side cannot read it, so --yo needs NET=.../nnue-s1280.bin.gz).
 
 Switches that are off by default and can be tried with test --set (engine.c set_param):
   24=1 "improving" (less pruning / more reduction by the trend of the static evaluation), 25=1 the table's score as the static
@@ -27,7 +30,7 @@ Both sides are the same engine: one in usimatch (--param), one in kptool over US
 program alternates, so a difference between the two programs cancels. Time per move, not nodes: these constants trade
 nodes for depth, so only time shows what they are worth. Run nothing else heavy at the same time.
 """
-import argparse, json, math, os, random, subprocess, sys, tempfile, time
+import argparse, json, math, os, random, re, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SHOGI = os.path.dirname(os.path.dirname(HERE))
 # name, set_param index, the engine's default (keep in step with engine.c), min, max, step (the size of one trial move)
@@ -163,6 +166,13 @@ V9D_BASE = ','.join(f'{k}={v}' for k, v in _y5.items() if k not in [t[1] for t i
 # (2026-12-12) the fourth round's values (doc 0.98) = engine.c's defaults. test --set y6
 Y6 = "85=1,91=1,92=2,55=0,110=1,113=1,115=2,19=1,125=1,7=1,8=1,63=1,90=1,117=1,84=100,42=133,106=700,107=90,21=1,41=16,75=4,76=96,77=8,79=3,86=71,88=98,87=206,89=395,93=406,95=34,96=11,97=365,98=1955,99=98,100=294,101=79,102=53,103=151,104=71,105=19,81=4517,9=7465,43=147,17=257,2=44,1=20,112=333,114=319,116=168,78=245,80=191,20=41,13=100,130=2,131=107"
 
+# (2026-12-17) the fifth round, for the pair net (nnue-p2048, doc 1.01): from the adopted values (Y6 = engine.c's defaults).
+# --table v9e --base v9e, against YaneuraOu + micro (--micro <its folder>): YaneuraOu's side cannot read our pair net, and
+# micro is what we are measured against anyway.
+_y6 = dict((int(k), int(v)) for k, v in (x.split('=') for x in Y6.split(',')))
+TABLES['v9e'] = [(n, k, _y6.get(k, d), min(lo, _y6.get(k, d)), max(hi, _y6.get(k, d)), st) for n, k, d, lo, hi, st in TABLES['v9d']]
+V9E_BASE = ','.join(f'{k}={v}' for k, v in _y6.items() if k not in [t[1] for t in TABLES['v9e']])
+
 PARAMS = TABLES['v4']
 
 THREADS = 1; THREADS_VS = 0      # (--threads-vs: the threads of the defaults' side in test, when not the same)
@@ -170,10 +180,10 @@ def build(work):
     os.makedirs(work, exist_ok=True)
     mt = ['-DMT', '-DSEARCH2_MT', '-lpthread'] if max(THREADS, THREADS_VS) > 1 else []     # (--threads: the MT build, with search v5 in it)
     site = os.path.join(work, 'site.bin')
-    net = os.environ.get('NET', f'{SHOGI}/nnue-s1280.bin.gz')     # the site's net since 2026-11-27 (NET=.../nnue.bin.gz: the 512 net before it)
+    net = os.environ.get('NET', f'{SHOGI}/nnue-p2048.bin.gz')     # the site's net since 2026-12-17 (NET=.../nnue-s1280.bin.gz: the one before; --yo needs that one, YaneuraOu's side does not read NUEP)
     subprocess.run(f'gzip -dc "{net}" > "{site}" 2>/dev/null || cp "{net}" "{site}"', shell=True, check=True)
     hd = [int.from_bytes(open(site, 'rb').read(32)[4 * i:4 * i + 4], 'little') for i in range(8)]; h = hd[1]
-    nf = [f'-DNUE_H={h}'] + ([f'-DNUE_MB=8', f'-DNUE_L1={hd[4]}', f'-DNUE_L2={hd[5]}', f'-DNUE_MI={hd[6]}'] if hd[0] == 0x5345554E else [])
+    nf = [f'-DNUE_H={h}'] + ([f'-DNUE_MB=8', f'-DNUE_L1={hd[4]}', f'-DNUE_L2={hd[5]}', f'-DNUE_MI={hd[6]}'] if hd[0] == 0x5345554E else ['-DNUE_PAIR', f'-DNUE_P1={hd[4]}', f'-DNUE_P2={hd[5]}'] if hd[0] == 0x5045554E else [])
     um, kp = os.path.join(work, 'usimatch'), os.path.join(work, 'kptool')
     subprocess.run(['cc', '-O3', '-DNATIVE'] + nf + (['-DNUE_KB=1'] if len(nf) > 1 else []) + ['-w', '-o', um, os.path.join(HERE, 'usimatch.c')] + mt, check=True)
     subprocess.run(['cc', '-O3', '-DNATIVE', '-DNUE_KB=1'] + nf + ['-w', '-o', kp, os.path.join(SHOGI, 'tools', 'nnue', 'kptool.c')] + mt, check=True)
@@ -190,11 +200,29 @@ def play(work, site, um, kp, ms, setA, setB, games, opening_lines, tag, thA=0, t
     env = dict(os.environ, KPNET=site)
     return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env), f.name
 
+YO_OPTS = []   # --micro: EvalDir / FV_SCALE of the opponent
+def micro(folder):
+    """--micro <folder of nn.bin>: the opponent is YaneuraOu + that net, as yo-gikou.sh OPP=micro builds it in ~/shogi-yo-ours
+    (YOWORK): the binary yo-<arch> and the folder eval-<arch>. Run yo-gikou.sh OPP=micro once before."""
+    folder = os.path.expanduser(folder); work = os.path.expanduser(os.environ.get('YOWORK', '~/shogi-yo-ours')); arch = 'SFNN_ka2_2048_8_64_progress8'
+    tj = os.path.join(folder, 'tag.json')
+    if os.path.exists(tj):
+        m = re.search(r'"arch"\s*:\s*"([^"]*)"', open(tj).read()); arch = m.group(1) if m else arch
+    yo, ed = os.path.join(work, f'yo-{arch}'), os.path.join(work, f'eval-{arch}')
+    if not (os.access(yo, os.X_OK) and os.path.exists(os.path.join(ed, 'nn.bin'))):
+        sys.exit(f'{yo} or {ed}/nn.bin is missing: run tools/match/yo-gikou.sh with OPP=micro MICRO="{folder}" once (it builds both)')
+    YO_OPTS.append(f'EvalDir={ed}')
+    eo = os.path.join(folder, 'eval_options.txt')
+    if os.path.exists(eo):
+        m = re.search(r'^FV_SCALE\s*(\d+)', open(eo).read(), re.M)
+        if m: YO_OPTS.append(f'FV_SCALE={m.group(1)}')
+    return yo
+
 def play_yo(work, site, um, yo, nodes, yo_nodes, setA, games, opening_lines, tag):
-    """usimatch plays setA at <nodes> a move against YaneuraOu's search with our evaluation at <yo_nodes>"""
+    """usimatch plays setA at <nodes> a move against YaneuraOu's search with our evaluation (--micro: YaneuraOu + micro) at <yo_nodes>"""
     f = tempfile.NamedTemporaryFile('w', suffix=f'-{tag}.txt', delete=False); f.write(''.join(opening_lines)); f.close()
     cmd = [um, site, str(nodes), yo, os.path.dirname(yo), str(games), '--openings', f.name, '--byoyomi', '60000']
-    for o in ('BookFile=no_book', 'USI_Hash=64', 'Threads=1', f'NodesLimit={yo_nodes}', 'NetworkDelay=0', 'NetworkDelay2=0'): cmd += ['--opt', o]
+    for o in ('BookFile=no_book', 'USI_Hash=64', 'Threads=1', f'NodesLimit={yo_nodes}', 'NetworkDelay=0', 'NetworkDelay2=0', *YO_OPTS): cmd += ['--opt', o]
     for k, v in setA.items(): cmd += ['--param', f'{k}={v}']
     return subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=dict(os.environ, OURNET=site, OURSCALE='100')), f.name
 
@@ -228,6 +256,7 @@ def main():
     ap.add_argument('--table', default='v4', choices=sorted(TABLES)); ap.add_argument('--base', default='', help='parameters fixed on both sides in tune, and added to the candidate in test ("44=1,45=1")')
     ap.add_argument('--nodes', type=int, default=0, help='test: nodes per move instead of time (what the node-limited levels see)')
     ap.add_argument('--yo', default='', help="tune / test AGAINST YaneuraOu's search with our evaluation (the binary of tools/match/yo-ours.sh, e.g. ~/shogi-yo-ours/yo-ours): theta+ and theta- each play it, ours at --nodes (default 80000), it at --yo-nodes (40000). What self-play cannot see.")
+    ap.add_argument('--micro', default='', help="tune / test AGAINST YaneuraOu + the net in this folder (つようら王11micro: nn.bin, progress.bin), built by yo-gikou.sh OPP=micro. Like --yo, for the pair net (which YaneuraOu's side cannot read).")
     ap.add_argument('--yo-nodes', type=int, default=40000)
     a = ap.parse_args()
     global PARAMS, THREADS, THREADS_VS; PARAMS = TABLES[a.table]; THREADS = a.threads; THREADS_VS = a.threads_vs
@@ -236,17 +265,19 @@ def main():
     if a.base == 'v9b': a.base = V9B_BASE
     if a.base == 'v9c': a.base = V9C_BASE
     if a.base == 'v9d': a.base = V9D_BASE
+    if a.base == 'v9e': a.base = V9E_BASE
     if getattr(a, 'set', None) and a.set.startswith('y5'): a.set = Y5 + a.set[2:]
     if getattr(a, 'set', None) and a.set.startswith('y6'): a.set = Y6 + a.set[2:]
     if getattr(a, 'set', None) and a.set.startswith('y4'): a.set = Y4 + a.set[2:]   # search v9 after the second round (doc 0.74)
     if getattr(a, 'set', None) and a.set.startswith('y3'): a.set = Y3 + a.set[2:]   # y3 or y3,k=v,..
     base = {int(x.split('=')[0]): int(x.split('=')[1]) for x in a.base.split(',') if x}
     site, um, kp = build(a.work)
-    ops = [x for x in open(os.path.join(HERE, 'openings-1000.txt' if a.table == 'v9d' else 'openings.txt')) if len(x) > 3]
+    ops = [x for x in open(os.path.join(HERE, 'openings-1000.txt' if a.table in ('v9d', 'v9e') else 'openings.txt')) if len(x) > 3]
     state_f = os.path.join(a.work, 'spsa.json')
     defaults = {k: d for _, k, d, _, _, _ in PARAMS}
 
-    yo = os.path.expanduser(a.yo)
+    yo = micro(a.micro) if a.micro else os.path.expanduser(a.yo)
+    if yo and not a.micro and open(site, 'rb').read(4) == b'NUEP': sys.exit("--yo: YaneuraOu's side cannot read the pair net (NUEP). Use --micro <folder> (YaneuraOu + micro), or NET=.../nnue-s1280.bin.gz")
     if a.mode == 'clock':
         # (2026-12-08) thinking on a clock (engine.c clock_begin, TM): both sides get the same clock, --fischer main,inc or
         # --byo main,byoyomi (ms); --set: the clock constants of the candidate ("" = the defaults), --vs: of the other side
