@@ -109,19 +109,15 @@ static void title_bands(u16 s, u8 b) {
   spl_n = 5; spl_ready = 1;
 }
 
-/* the title: front_res 1 when the player starts, 0 at its end */
-u8 front_res;
-static u8 title(void);
-void title_run(void) { front_res = title(); }
+/* the title: 1 when the player starts, 0 at its end */
 static u8 title(void) {
   title_load();
-  music(MUS_TITLE);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
   for (Z.t = 0; Z.t < TI_T; Z.t++) {
     PROF = 1;
     u16 t = Z.t, s = ((3 * t + 4) / 10) % 640; u8 q = (u8)(t * 8 / 5), r = q - (s & 7), b = t & 1;
     /* the wheel: a new step shows; the next one unpacks meanwhile */
-    u8 k = TI_STEP[t];
+    u8 k = *at3(TI_STEP_B, TI_STEP_O + t);
     if (k != Z.shown) { Z.shown = k; wheel_start((k + 1) & 31); }
     /* the strip with the track, into buffer b */
     vaddr((TI_CB + b * 82) * 16);
@@ -137,9 +133,22 @@ static u8 title(void) {
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();
-    if (pad_new & (P_I | P_RUN)) { sfx(SFX_COIN); return 1; }
+    if (pad_new & (P_I | P_RUN)) return 1;
   }
   return 0;
+}
+
+/* the attract: the title, CAST, BEST 10 round, the title's music on; front_res 1 when the player starts */
+u8 front_res; void cast_run(void), scores_run(void);   /* front2.c */
+void title_run(void) {
+  front_res = 0;
+  music(MUS_TITLE);
+  for (;;) {
+    if (title()) break;
+    far(21, cast_run); if (front_res) break;
+    far(21, scores_run); if (front_res) break;
+  }
+  sfx(SFX_COIN); front_res = 1;
 }
 
 /* back to the game's screen setup (stage_load makes the rest) */
