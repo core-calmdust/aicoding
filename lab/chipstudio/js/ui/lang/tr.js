@@ -890,6 +890,8 @@ T.add('tr', {
 "learnPick": "Parametre seç…",
 "learnPickH": "Ses panelindeki bir düğmeye (ya da mikserin fader / pan’ına) tıklayın: onu hareket ettiren bir otomasyon çizgisi oluşur",
 "learnBar": "{ch}: otomasyonun hareket ettireceği düğmeye tıklayın (ses paneli, mikser) · Esc ile çık",
+"learnBarM": "MASTER: otomasyonun oynatacağı eklenti düğmesine veya fadere tıklayın (pencereyi MASTER yuvalarından açın) · Esc ile çık",
+"mfxLinAuto": "Doğrusal fazlı EQ otomatikleştirilemez (NATURAL’a geçin)",
 "learnNo": "Bu düğme otomasyona alınamaz",
 "learnAdded": "{k} otomasyonu",
 "autoDelLine": "{k} otomasyonunu kaldır",

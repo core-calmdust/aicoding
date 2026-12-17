@@ -82,13 +82,18 @@ class App {
   busTrack(id) {
     const k = CS.busKeyOf(id), sg = () => this.song(), get = () => { const B = sg().busAuto; return B && B[k] && B[k].length ? B[k] : undefined; };
     const drop = () => { const B = sg().busAuto; if (B) { delete B[k]; if (!Object.keys(B).length) delete sg().busAuto; } };
+    /* [12-18 こあ] the MASTER's stand-in also holds the inserts' lines ('p:mfx.…', song.mfxAuto: mfx.js) */
+    const mx = k === CS.BUS_M, isM = p => mx && CS.isMfxKey(p) && !!CS.mfxPar(p.slice(2));
+    const mg = p => { const M = sg().mfxAuto; return M && M[p] && M[p].length ? M[p] : undefined; };
+    const mdrop = p => { const M = sg().mfxAuto; if (M) { delete M[p]; if (!Object.keys(M).length) delete sg().mfxAuto; } };
+    const keys = () => { const o = get() ? ['vol'] : []; const M = mx && sg().mfxAuto; if (M) for (const p in M) if (isM(p) && mg(p)) o.push(p); return o; };
     const auto = new Proxy({}, {
-      get: (t, p) => (p === 'vol' ? get() : undefined),
-      set: (t, p, v) => { if (p === 'vol') { if (v && v.length) { const S = sg(); (S.busAuto || (S.busAuto = {}))[k] = v; } else drop(); } return true; },
-      deleteProperty: (t, p) => { if (p === 'vol') drop(); return true; },
-      has: (t, p) => p === 'vol' && !!get(),
-      ownKeys: () => (get() ? ['vol'] : []),
-      getOwnPropertyDescriptor: (t, p) => (p === 'vol' && get() ? { value: get(), enumerable: true, configurable: true, writable: true } : undefined),
+      get: (t, p) => (p === 'vol' ? get() : isM(p) ? mg(p) : undefined),
+      set: (t, p, v) => { if (p === 'vol') { if (v && v.length) { const S = sg(); (S.busAuto || (S.busAuto = {}))[k] = v; } else drop(); } else if (isM(p)) { if (v && v.length) { const S = sg(); (S.mfxAuto || (S.mfxAuto = {}))[p] = v; } else mdrop(p); } return true; },
+      deleteProperty: (t, p) => { if (p === 'vol') drop(); else if (isM(p)) mdrop(p); return true; },
+      has: (t, p) => (p === 'vol' ? !!get() : isM(p) && !!mg(p)),
+      ownKeys: () => keys(),
+      getOwnPropertyDescriptor: (t, p) => { const v = p === 'vol' ? get() : isM(p) ? mg(p) : undefined; return v ? { value: v, enumerable: true, configurable: true, writable: true } : undefined; },
     });
     const A = this; return { notes: [], auto, bus: k, get mix() { return k === CS.BUS_M ? CS.masterOf(A.P) : CS.busVal(sg(), k); } };
   }
@@ -175,7 +180,7 @@ class App {
   commit() {
     const pd = this.pend; this.pend = null; if (!pd) return;
     if (pd.scope === 'song') this.normalizeTrack();
-    if (pd.scope !== 'insts') CS.busClean(this.song());
+    if (pd.scope !== 'insts') { CS.busClean(this.song()); CS.mfxAutoClean(this.song()); }
     if (pd.scope !== 'insts' && this.syncLinks()) this.normalizeTrack();
     const after = this.snap(pd.scope); if (after === pd.before) { this.changed(); return; }
     this.undoS.push({ scope: pd.scope, song: pd.song, before: pd.before, after }); if (this.undoS.length > 200) this.undoS.shift(); this.redoS = [];
@@ -274,7 +279,7 @@ class App {
     const D = CS.parDef(k, id || this.S.ch) || CS.parDef(k); return D ? (D.n[0] === '@' ? T(D.n.slice(1)) : D.n) : k.slice(2);
   }
   // a parameter's name with the part of the panel it is on: "SID フィルター · CUT"
-  autoGroup(k, id) { const D = CS.isPar(k) && (CS.parDef(k, id || this.S.ch) || CS.parDef(k)); if (!D) return ''; const G = { voice: T('voice'), chord: T('chordArp'), ay: 'PSG', fds: 'FDS MOD', fm4: T('fm4'), sid: 'SID', sidFlt: T('sidFlt'), spc: T('spcEnv'), psx: T('spcEnv') }; return G[D.g] || ''; }
+  autoGroup(k, id) { const D = CS.isPar(k) && (CS.parDef(k, id || this.S.ch) || CS.parDef(k)); if (!D) return ''; const G = { voice: T('voice'), chord: T('chordArp'), ay: 'PSG', fds: 'FDS MOD', fm4: T('fm4'), sid: 'SID', sidFlt: T('sidFlt'), spc: T('spcEnv'), psx: T('spcEnv') }; return G[D.g] || D.gl || ''; }
   autoLong(k, id) { const g = this.autoGroup(k, id); return (g ? g + ' · ' : '') + this.autoName(k, id); }
   /* ---------- [12-17 こあ「任意のパラメータをオートメーション」] the parameter lines (CS.PARAMS): the channel's, the
      list of lines (its last row picks a knob: learn), a line taken out (−), a knob that trims its line ---------- */
@@ -298,7 +303,7 @@ class App {
     }
     m.append(h('hr'));
     const lr = h('button', 'row alearn', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 12l3.5-3.5M12 5v2"/></svg><span></span>'); lr.lastChild.textContent = T('learnPick'); lr.title = T('learnPickH');
-    lr.onclick = () => { m.hidden = true; o.learn(); }; m.append(lr);
+    lr.onclick = () => { m.hidden = true; o.learn(); }; if (o.learn) m.append(lr);
     m.hidden = false; const r = btn.getBoundingClientRect(), mr = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - mr.width - 4, r.left)) + 'px';
     m.style.top = (r.bottom + mr.height + 4 < innerHeight ? r.bottom + 2 : Math.max(4, r.top - mr.height - 2)) + 'px';
@@ -316,11 +321,11 @@ class App {
   }
   /* learn: the next click on a knob of the sound's panel (or a channel's fader / panner on the mixer) picks what the
      line moves; the line starts flat at the knob's value. Esc, the bar's button or a second pick of the list's row stops it */
-  learnStart(where) {
-    this.learn = { where }; document.body.classList.add('learn');
+  learnStart(where, id) {
+    this.learn = { where, id }; document.body.classList.add('learn');
     if (window.StudioSplit.folded($('#sideSplit'))) this.sideFold(true);
     let b = $('#learnBar'); if (!b) { b = h('div', '', ''); b.id = 'learnBar'; document.body.append(b); }
-    b.innerHTML = ''; const ic = h('i', 'lbi'), tx = h('span', ''), x = h('button', 'tb sm', ''); tx.textContent = T('learnBar', { ch: CS.trackName(this.song(), this.chan()) }); x.textContent = T('cancel'); x.onclick = () => this.learnEnd();
+    b.innerHTML = ''; const ic = h('i', 'lbi'), tx = h('span', ''), x = h('button', 'tb sm', ''); tx.textContent = id === '@' + CS.BUS_M ? T('learnBarM') : T('learnBar', { ch: CS.trackName(this.song(), this.chan()) }); x.textContent = T('cancel'); x.onclick = () => this.learnEnd();
     b.append(ic, tx, x); b.hidden = false;
     /* [12-17 こあ「選べないところはグレー・ボカシ」] everything that cannot be picked goes grey and soft (.lrn-off on
        the outermost parts holding nothing pickable), again as the page changes while learning */
@@ -345,6 +350,16 @@ class App {
     const L = this.learn, t = e.target; if (!L || !t.closest || t.closest('#learnBar')) return;
     const stop = () => { e.preventDefault(); e.stopPropagation(); };
     const show = k => { if (L.where === 'arr' && this.arr) { this.arr.setAk(k); this.arr.draw(); } else this.setLane(k); };
+    /* [12-18 こあ「マスター：パラメータを選ぶでプラグインを選べるように」] a knob of a master insert's window: a line
+       on the MASTER row (song.mfxAuto), flat at the knob's travel */
+    const mk = t.closest('.pw [data-mk]');
+    if (mk) {
+      stop(); const info = mk.mkOf && mk.mkOf(); if (!info) { this.toast(T('learnNo'), 2200); return; } if (info.no) { this.toast(info.no, 2800); return; }
+      const id = '@' + CS.BUS_M, k = info.k; this.learnEnd();
+      if (!this.hasLine(id, k)) { this.begin(); this.busTrack(id).auto[k] = [[0, Math.round(info.u * 10) / 10]]; this.commit(); this.touched(); }
+      this.busSet(CS.BUS_M, true); if (this.arr) { this.arr.setAkOf(id, k); this.arr.draw(); }
+      this.toast(T('learnAdded', { k: this.autoLong(k, id) }), 2200); if (window.Plugs) window.Plugs.refresh(); return;
+    }
     const pk = t.closest('#side [data-pk]');
     if (pk) {
       stop(); const id = this.S.ch, k = 'p:' + pk.dataset.pk;
@@ -2311,7 +2326,7 @@ const KEY_ICON = {
 };
 // what learning can pick: the sound panel's knobs, a channel's fader and panner (the bus faders: with the bus rows)
 App.LEARN_LK = '[data-lk="vol"],[data-lk="pan"],[data-lk="bus"]';
-App.LEARN_PICK = '#side [data-pk],' + App.LEARN_LK;
+App.LEARN_PICK = '#side [data-pk],.pw [data-mk],.mxfs,.peqscr canvas,.peqnav button,' + App.LEARN_LK;   // (the master's inserts: their knobs, the slots that open them, the EQ's band picking)
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });

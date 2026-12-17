@@ -19,8 +19,9 @@
 .pwpow.on{color:var(--pa);border-color:color-mix(in srgb,var(--pa) 55%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--pa) 40%,transparent),inset 0 0 6px color-mix(in srgb,var(--pa) 25%,transparent)}
 .pwpow:disabled{opacity:.35;cursor:default}
 .pwnm{display:flex;flex-direction:column;line-height:1.05;margin-left:3px;min-width:0}
-.pwnm b{font:700 14.5px/1.1 var(--ui);letter-spacing:.06em;white-space:nowrap;color:#f2f5f9}
-.pwnm small{font:600 9px/1.2 var(--ui);letter-spacing:.2em;color:color-mix(in srgb,var(--pa) 75%,#8c96a4);text-transform:uppercase;white-space:nowrap;margin-top:2px}
+/* [12-18 こあ「左上の名称のフォントをメーターと同じ感じに」] the meters' title (.mth>b): mono, heavy, wide */
+.pwnm b{font:800 13.5px/1.1 var(--mono);letter-spacing:.22em;white-space:nowrap;color:#e4e6ea}
+.pwnm small{font:700 8.5px/1.2 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--pa) 75%,#8c96a4);text-transform:uppercase;white-space:nowrap;margin-top:2px}
 .pwsp{flex:1}
 .pwib{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;border:0;background:transparent;color:#8b95a3;padding:0;flex:none}
 .pwib:hover{background:rgba(255,255,255,.07);color:#e6ebf2}
@@ -221,3 +222,9 @@
 .pwgr:hover,.pw.rs .pwgr{color:var(--pa)}
 .pw.rs{cursor:nwse-resize}
 .pw.rs *{cursor:nwse-resize!important}
+/* [12-18] a knob with a line on the MASTER row: a white dot by its name (the MASTER's colour), the value bright */
+.pk.pauto .pkl::after{content:'';display:inline-block;width:5px;height:5px;margin-left:5px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);vertical-align:middle;transform:translateY(-1px)}
+.pk.pauto .pkv{color:#fff}
+body.learn .pw [data-mk]{outline:2px solid rgba(255,143,208,.75);outline-offset:2px;border-radius:9px;box-shadow:0 0 12px rgba(255,143,208,.35);cursor:crosshair}
+body.learn .pw [data-mk]:hover{outline-color:#ff8fd0;background:rgba(255,143,208,.12)}
+body.learn .pw [data-mk] svg{cursor:crosshair}

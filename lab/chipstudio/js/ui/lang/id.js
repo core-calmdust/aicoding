@@ -890,6 +890,8 @@ T.add('id', {
 "learnPick": "Pilih parameter…",
 "learnPickH": "Klik kenop di panel suara (atau fader / pan mixer) untuk membuat garis otomasi yang menggerakkannya",
 "learnBar": "{ch}: klik kenop yang akan digerakkan otomasi (panel suara, mixer) · Esc untuk berhenti",
+"learnBarM": "MASTER: klik kenop plugin atau fader yang akan digerakkan otomasi (buka jendela dari slot MASTER) · Esc untuk berhenti",
+"mfxLinAuto": "EQ fase linear tidak bisa diotomasi (ubah ke NATURAL)",
 "learnNo": "Kenop ini tidak bisa diotomasi",
 "learnAdded": "Otomasi {k}",
 "autoDelLine": "Hapus otomasi {k}",

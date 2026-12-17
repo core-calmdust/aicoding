@@ -75,7 +75,29 @@ function frame(k, o) {
   }, o);
 }
 // a knob on an insert's parameter (path: a getter and a setter on the insert's object)
-const kk = (k, o) => P.knob(Object.assign({ set: (v, ph) => { if (ph === 'start') return P.edit('all', null, 'start'); change(k, p => o.put(p, v), ph); }, get: () => { const p = FX(k); return p ? o.at(p) : o.def; } }, o));
+/* [12-18 こあ「マスター：パラメータを選ぶでプラグインを選べるように」] o.ak names the knob's parameter (mfx.js MFX_PARS:
+   a field of the insert, or a function giving the path past 'mfx.'): learn picks it for a line on the MASTER row
+   (song.mfxAuto). With a line the knob shows the line at the play position, and turning it moves the whole line by as
+   much (as the master fader trims its line); a linear-phase EQ is not automated (its kernel is made here, not per block) */
+const MID = () => '@' + CS.BUS_M;
+const lineOf = path => { const d = CS.mfxPar(path); if (!d || (d.sec === 'eq' && FX('eq') && FX('eq').ph === 'lin')) return null; const key = 'p:' + path, Pts = CS.autoPts(A().song(), MID(), key); return Pts ? { d, key, P: Pts } : null; };
+let trim0 = null;
+const trim = (L, v, ph) => {
+  const a = A(), pos = a.playPos() || 0;
+  if (ph === 'start') { P.edit('all', null, 'start'); trim0 = { key: L.key, u0: CS.autoAt(L.P, pos), orig: L.P.map(q => q.slice()) }; return; }
+  const T0 = trim0 && trim0.key === L.key ? trim0 : { key: L.key, u0: CS.autoAt(L.P, pos), orig: L.P.map(q => q.slice()) };
+  const du = L.d.to(v) - T0.u0;
+  P.edit('all', () => { a.busTrack(MID()).auto[L.key] = T0.orig.map(q => { const r = q.slice(); r[1] = Math.round(clamp(q[1] + du, 0, 100) * 10) / 10; return r; }); }, ph, live => { a.touched(); if (!live) { trim0 = null; if (a.arr) a.arr.draw(); } });
+};
+const kk = (k, o) => {
+  const path = o.ak ? () => (typeof o.ak === 'function' ? o.ak() : k + '.' + o.ak) : null, base = () => { const p = FX(k); return p ? o.at(p) : o.def; };
+  return P.knob(Object.assign({
+    set: (v, ph) => { const L = path && lineOf('mfx.' + path()); if (L) { trim(L, v, ph); return; } if (ph === 'start') return P.edit('all', null, 'start'); change(k, p => o.put(p, v), ph); },
+    get: () => { const L = path && lineOf('mfx.' + path()); return L ? L.d.from(CS.autoAt(L.P, A().playPos() || 0)) : base(); },
+    auto: path ? () => !!lineOf('mfx.' + path()) : null,
+    mkOf: path ? () => { const d = CS.mfxPar('mfx.' + path()); if (!d) return null; if (d.sec === 'eq' && FX('eq') && FX('eq').ph === 'lin') return { no: T('mfxLinAuto') }; const L = lineOf('mfx.' + path()); return { k: 'p:mfx.' + path(), u: L ? CS.autoAt(L.P, A().playPos() || 0) : d.to(base()) }; } : null,
+  }, o));
+};
 const sg = (k, o) => P.seg(Object.assign({ get: () => { const p = FX(k); return p ? o.at(p) : null; }, set: v => change(k, p => o.put(p, v)) }, o));
 const ld = (k, o) => P.led(Object.assign({ get: () => { const p = FX(k); return p ? o.at(p) : false; }, set: v => change(k, p => o.put(p, v)) }, o));
 const fmtDb = (v, d) => P.fmtDb(v, d) + ' dB';
@@ -267,15 +289,15 @@ function eqWin() {
   };
   // ---- the layout: the display with the output column beside it, the bands as a row of tabs, the chosen band below
   const mOut = P.canvas('pmeter'), MB = { I: [P.ballistics(), P.ballistics()], O: [P.ballistics(), P.ballistics()], last: null, t0: 0 };
-  const kO = kk(k, { label: 'GAIN', size: 'l', min: -24, max: 24, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: p => p.out, put: (p, v) => { p.out = v; } });
+  const kO = kk(k, { ak: 'out', label: 'GAIN', size: 'l', min: -24, max: 24, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: p => p.out, put: (p, v) => { p.out = v; } });
   // Pro-Q style: the display is the editor (double-click adds a point, drag moves it, wheel its Q); the chosen point's
   // few controls float at the display's foot
-  const bk = o => kk(k, Object.assign({}, o, { at: p => o.at(p.bands[V.sel]), put: (p, v) => o.put(p.bands[V.sel], v), dis: o.dis ? () => o.dis(band(V.sel)) : null }));
+  const bk = o => kk(k, Object.assign({}, o, { ak: () => 'eq.b' + V.sel + '.' + o.f, at: p => o.at(p.bands[V.sel]), put: (p, v) => o.put(p.bands[V.sel], v), dis: o.dis ? () => o.dis(band(V.sel)) : null }));
   const lOn = P.led({ label: 'ON', get: () => band(V.sel).on, set: v => change(k, p => { p.bands[V.sel].on = v; }) });
   const sT = P.seg({ cls: 'ico', items: CS.MFX_BT.map(t => [t, `<span style="display:inline-grid">${ico(t)}</span>`, BT_NAME[t]]), get: () => band(V.sel).t, set: v => change(k, p => { p.bands[V.sel].t = v; }) });
-  const kF = bk({ label: 'FREQ', size: 's', min: 10, max: 30000, def: 1000, map: 'log', fmt: v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : v.toFixed(v < 100 ? 1 : 0) + ' Hz'), parse: s => { const v = parseFloat(s); return /k/i.test(s) ? v * 1000 : v; }, at: b => b.f, put: (b, v) => { b.f = +v.toPrecision(4); } });
-  const kG = bk({ label: 'GAIN', size: 's', min: -30, max: 30, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: b => b.g, put: (b, v) => { b.g = v; }, dis: b => b.t === 'hp' || b.t === 'lp' });
-  const kQ = bk({ label: 'Q', size: 's', min: 0.1, max: 30, def: 1, map: 'log', fmt: v => v.toFixed(2), at: b => b.q, put: (b, v) => { b.q = +v.toPrecision(3); }, dis: b => b.t === 'hp' || b.t === 'lp' });
+  const kF = bk({ f: 'f', label: 'FREQ', size: 's', min: 10, max: 30000, def: 1000, map: 'log', fmt: v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : v.toFixed(v < 100 ? 1 : 0) + ' Hz'), parse: s => { const v = parseFloat(s); return /k/i.test(s) ? v * 1000 : v; }, at: b => b.f, put: (b, v) => { b.f = +v.toPrecision(4); } });
+  const kG = bk({ f: 'g', label: 'GAIN', size: 's', min: -30, max: 30, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: b => b.g, put: (b, v) => { b.g = v; }, dis: b => b.t === 'hp' || b.t === 'lp' });
+  const kQ = bk({ f: 'q', label: 'Q', size: 's', min: 0.1, max: 30, def: 1, map: 'log', fmt: v => v.toFixed(2), at: b => b.q, put: (b, v) => { b.q = +v.toPrecision(3); }, dis: b => b.t === 'hp' || b.t === 'lp' });
   const sS = P.seg({ items: CS.MFX_SLOPES.map(s => [s, String(s)]), get: () => band(V.sel).s, set: v => change(k, p => { p.bands[V.sel].s = v; }) });
   const sC = P.seg({ items: [['st', 'ST'], ['m', 'MID'], ['s', 'SIDE']], get: () => band(V.sel).ch, set: v => change(k, p => { p.bands[V.sel].ch = v; }) });
   const pop = h('div', 'peqpop'), tt = h('div', 'peqtt'), tn = h('b', '', ''), tk = h('small', '', '');
@@ -341,31 +363,31 @@ function compWin() {
   const names = () => (p().mode === 'ms' ? ['MID', 'SIDE'] : p().mode === 'lr' ? ['LEFT', 'RIGHT'] : ['STEREO', '']);
   // every per-channel control edits the set chosen at the workflow bar's right (two sets), else both at once
   let adv = 0; const J = () => (dual() ? adv : 0);
-  const ak = o => kk(k, Object.assign({}, o, { at: q => o.at(q.p[J()]), put: (q, v) => { o.put(q.p[J()], v); if (!dual()) o.put(q.p[1], v); } }));
+  const ak = o => kk(k, Object.assign({}, o, { ak: o.f ? () => 'comp.p' + J() + '.' + o.f : null, at: q => o.at(q.p[J()]), put: (q, v) => { o.put(q.p[J()], v); if (!dual()) o.put(q.p[1], v); } }));
   const aset = fn => change(k, q => { fn(q.p[J()]); if (!dual()) fn(q.p[1]); });
   const al = o => P.led(Object.assign({ get: () => !!o.at(p().p[J()]), set: v => aset(c => o.put(c, v)) }, o));
   // input → the curve and the history → output
-  const kTh = ak({ label: 'THRESHOLD', size: 'xl', min: -60, max: 0, def: -18, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.thr, put: (c, v) => { c.thr = v; } });
-  const kMk = ak({ label: 'MAKEUP', size: 'l', min: -20, max: 20, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.gain, put: (c, v) => { c.gain = v; } });
+  const kTh = ak({ f: 'thr', label: 'THRESHOLD', size: 'xl', min: -60, max: 0, def: -18, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.thr, put: (c, v) => { c.thr = v; } });
+  const kMk = ak({ f: 'gain', label: 'MAKEUP', size: 'l', min: -20, max: 20, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.gain, put: (c, v) => { c.gain = v; } });
   const lAu = al({ label: 'AUTO', title: T('mfxAutoH'), at: c => c.auto, put: (c, v) => { c.auto = v; } });
-  const kMx = ak({ label: 'DRY / WET', size: 'm', min: 0, max: 100, def: 100, step: 1, fmt: v => Math.round(v) + '%', at: c => c.mix, put: (c, v) => { c.mix = v; } });
+  const kMx = ak({ f: 'mix', label: 'DRY / WET', size: 'm', min: 0, max: 100, def: 100, step: 1, fmt: v => Math.round(v) + '%', at: c => c.mix, put: (c, v) => { c.mix = v; } });
   const stage = h('div', 'pstage');
   const disp = h('div', 'prow pdual'); disp.append(P.screen(tf), P.screen(hist));
   stage.append(P.rail('INPUT', kTh, mIn), disp, P.rail('OUTPUT', kMk, lAu, kMx, mOut)); body.append(stage);
   // the workflow: the dynamics, the character, the side chain, the channels
   const pane = (...kids) => { const d = h('div', 'pfg'); d.append(...kids.filter(x => !x.classList.contains('pdv'))); return d; };
-  const kRa = ak({ label: 'RATIO', size: 'l', min: 1, max: 20, def: 2, map: 'log', fmt: v => v.toFixed(v < 10 ? 2 : 1) + ' : 1', at: c => c.ratio, put: (c, v) => { c.ratio = +v.toFixed(2); } });
-  const kAt = ak({ label: 'ATTACK', size: 'l', min: 0, max: 250, def: 25, map: 'pow', k: 3, fmt: fmtMs, at: c => c.att, put: (c, v) => { c.att = +v.toPrecision(3); } });
-  const kRe = ak({ label: 'RELEASE', size: 'l', min: 5, max: 2500, def: 400, map: 'log', fmt: fmtMs, at: c => c.rel, put: (c, v) => { c.rel = +v.toPrecision(3); } });
-  const kKn = ak({ label: 'KNEE', size: 'l', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.knee, put: (c, v) => { c.knee = v; } });
-  const kRx = ak({ label: 'RELAX', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: c => c.relax, put: (c, v) => { c.relax = v; } });
-  const kCv = ak({ label: 'RELEASE CURVE', size: 'l', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 1 ? 'LINEAR' : v > 99 ? 'LOG' : Math.round(v) + '%'), at: c => c.curve, put: (c, v) => { c.curve = v; } });
-  const kGl = ak({ label: 'GR LIMIT', size: 'l', min: 0, max: 30, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: c => c.grl, put: (c, v) => { c.grl = v < 0.05 ? 0 : v; } });
+  const kRa = ak({ f: 'ratio', label: 'RATIO', size: 'l', min: 1, max: 20, def: 2, map: 'log', fmt: v => v.toFixed(v < 10 ? 2 : 1) + ' : 1', at: c => c.ratio, put: (c, v) => { c.ratio = +v.toFixed(2); } });
+  const kAt = ak({ f: 'att', label: 'ATTACK', size: 'l', min: 0, max: 250, def: 25, map: 'pow', k: 3, fmt: fmtMs, at: c => c.att, put: (c, v) => { c.att = +v.toPrecision(3); } });
+  const kRe = ak({ f: 'rel', label: 'RELEASE', size: 'l', min: 5, max: 2500, def: 400, map: 'log', fmt: fmtMs, at: c => c.rel, put: (c, v) => { c.rel = +v.toPrecision(3); } });
+  const kKn = ak({ f: 'knee', label: 'KNEE', size: 'l', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.knee, put: (c, v) => { c.knee = v; } });
+  const kRx = ak({ f: 'relax', label: 'RELAX', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: c => c.relax, put: (c, v) => { c.relax = v; } });
+  const kCv = ak({ f: 'curve', label: 'RELEASE CURVE', size: 'l', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 1 ? 'LINEAR' : v > 99 ? 'LOG' : Math.round(v) + '%'), at: c => c.curve, put: (c, v) => { c.curve = v; } });
+  const kGl = ak({ f: 'grl', label: 'GR LIMIT', size: 'l', min: 0, max: 30, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: c => c.grl, put: (c, v) => { c.grl = v < 0.05 ? 0 : v; } });
   const lHy = al({ label: 'HYGGE', title: T('mfxHyggeH'), at: c => c.hygge, put: (c, v) => { c.hygge = v; } }); lHy.classList.add('big');
-  const kHp = ak({ label: 'HIGH-PASS', size: 'l', min: 0, max: 500, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: c => c.hpf, put: (c, v) => { c.hpf = v < 1 ? 0 : Math.round(v); } });
+  const kHp = ak({ f: 'hpf', label: 'HIGH-PASS', size: 'l', min: 0, max: 500, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: c => c.hpf, put: (c, v) => { c.hpf = v < 1 ? 0 : Math.round(v); } });
   const sEm = P.seg({ cls: 'v', items: [['off', 'OFF'], ['emph', 'EMPHASIS'], ['dip', 'DIP'], ['lp', 'LOW-PASS']], get: () => p().p[J()].emT, set: v => aset(c => { c.emT = v; }) });
-  const kEf = ak({ label: 'FREQUENCY', size: 'l', min: 100, max: 16000, def: 2500, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: c => c.emF, put: (c, v) => { c.emF = Math.round(v); }, dis: () => p().p[J()].emT === 'off' });
-  const kEg = ak({ label: 'AMOUNT', size: 'l', min: 0, max: 18, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.emG, put: (c, v) => { c.emG = v; }, dis: () => { const t = p().p[J()].emT; return t === 'off' || t === 'lp'; } });
+  const kEf = ak({ f: 'emF', label: 'FREQUENCY', size: 'l', min: 100, max: 16000, def: 2500, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: c => c.emF, put: (c, v) => { c.emF = Math.round(v); }, dis: () => p().p[J()].emT === 'off' });
+  const kEg = ak({ f: 'emG', label: 'AMOUNT', size: 'l', min: 0, max: 18, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.emG, put: (c, v) => { c.emG = v; }, dis: () => { const t = p().p[J()].emT; return t === 'off' || t === 'lp'; } });
   const lS = ld(k, { label: 'LISTEN', title: T('mfxSclH'), at: q => q.scl, put: (q, v) => { q.scl = v; } }); lS.style.setProperty('--lc', '#ff8d80');
   const sM = sg(k, { cls: 'big', items: [['st', 'STEREO', T('mfxStH')], ['lr', 'L / R', T('mfxLrH')], ['ms', 'M / S', T('mfxMsH')]], at: q => q.mode, put: (q, v) => { q.mode = v; } });
   const lL = ld(k, { label: 'LINK', title: T('mfxLinkH'), at: q => q.link, put: (q, v) => { q.link = v; if (v) q.p[1] = Object.assign({}, q.p[0]); }, dis: () => p().mode === 'st' });
@@ -507,8 +529,8 @@ function limWin() {
   const BI = [P.ballistics(), P.ballistics()], BO = [P.ballistics(), P.ballistics()], BS = [P.ballistics(30), P.ballistics(30)], BF = [P.ballistics(30), P.ballistics(30)], BG = [P.ballistics(30), P.ballistics(30)];
   let loud = null, tpMax = -120;
   // input → the history → output (the ceiling)
-  const kGn = kk(k, { label: 'GAIN', size: 'xl', min: 0, max: 24, def: 0, step: 0.1, fmt: v => '+' + v.toFixed(1) + ' dB', at: q => q.gain, put: (q, v) => { q.gain = v; } });
-  const kOt = kk(k, { label: 'CEILING', size: 'l', min: -12, max: 0, def: -1, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: q => q.out, put: (q, v) => { q.out = v; } });
+  const kGn = kk(k, { ak: 'gain', label: 'GAIN', size: 'xl', min: 0, max: 24, def: 0, step: 0.1, fmt: v => '+' + v.toFixed(1) + ' dB', at: q => q.gain, put: (q, v) => { q.gain = v; } });
+  const kOt = kk(k, { ak: 'out', label: 'CEILING', size: 'l', min: -12, max: 0, def: -1, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: q => q.out, put: (q, v) => { q.out = v; } });
   const lTp = ld(k, { label: 'TRUE PEAK', title: T('mfxTpH'), at: q => q.tp, put: (q, v) => { q.tp = v; } });
   const lu = h('div', 'plufs'), cell = (lab, cls) => { const d = h('div', cls || ''), n = h('span', 'pnum', '—'); d.append(h('span', 'plbl', lab), n); lu.append(d); return n; };
   const nI = cell('INTEGRATED', 'big'), nS = cell('SHORT-TERM'), nM = cell('MOMENTARY'), nT = cell('TRUE PEAK'), nR = cell('REDUCTION');
@@ -518,16 +540,16 @@ function limWin() {
   const stage = h('div', 'pstage'); stage.append(P.rail('INPUT', kGn, mIn), C, P.rail('OUTPUT', kOt, lTp, mOut)); body.append(stage);
   // the workflow: how it releases, what it does with transients, the look-ahead per band, the clipper and the filters
   const pane = (...kids) => { const d = h('div', 'pfg'); d.append(...kids.filter(x => !x.classList.contains('pdv'))); return d; };
-  const kRl = kk(k, { label: 'RELEASE', size: 'l', min: 10, max: 8000, def: 300, map: 'log', fmt: fmtMs, at: q => q.rel, put: (q, v) => { q.rel = +v.toPrecision(3); } });
-  const kAu = kk(k, { label: 'AUTO RELEASE', size: 'l', min: 0, max: 100, def: 60, step: 1, fmt: v => Math.round(v) + '%', at: q => q.auto, put: (q, v) => { q.auto = v; } });
-  const kBl = kk(k, { label: 'SLOW ↔ FAST', size: 'l', min: 0, max: 100, def: 50, step: 1, bip: 50, fmt: v => (v < 49.5 ? 'SLOW ' + Math.round((50 - v) * 2) : v > 50.5 ? 'FAST ' + Math.round((v - 50) * 2) : 'CENTER'), at: q => q.bal, put: (q, v) => { q.bal = v; }, title: T('mfxBalH') });
-  const kTt = kk(k, { label: 'SENSITIVITY', size: 'l', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: q => q.tThr, put: (q, v) => { q.tThr = v; }, title: T('mfxTrH') });
-  const kTb = kk(k, { label: 'BOOST', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tBoost, put: (q, v) => { q.tBoost = v; } });
-  const kTf = kk(k, { label: 'TO FAST', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tFast, put: (q, v) => { q.tFast = v; } });
-  const kTc = kk(k, { label: 'TO CLIP', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tClip, put: (q, v) => { q.tClip = v; } });
-  const kCl = kk(k, { label: 'CLIPPER', size: 'l', min: 0, max: 6, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: q => q.clip, put: (q, v) => { q.clip = v < 0.05 ? 0 : v; } });
-  const kCa = kk(k, { label: 'CLIP ABOVE', size: 'l', min: 0, max: 8000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz')), at: q => q.ca, put: (q, v) => { q.ca = v < 1 ? 0 : Math.round(v); }, title: T('mfxCaH') });
-  const kFa = kk(k, { label: 'FAST ABOVE', size: 'l', min: 0, max: 2000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: q => q.fa, put: (q, v) => { q.fa = v < 1 ? 0 : Math.round(v); }, title: T('mfxFaH') });
+  const kRl = kk(k, { ak: 'rel', label: 'RELEASE', size: 'l', min: 10, max: 8000, def: 300, map: 'log', fmt: fmtMs, at: q => q.rel, put: (q, v) => { q.rel = +v.toPrecision(3); } });
+  const kAu = kk(k, { ak: 'auto', label: 'AUTO RELEASE', size: 'l', min: 0, max: 100, def: 60, step: 1, fmt: v => Math.round(v) + '%', at: q => q.auto, put: (q, v) => { q.auto = v; } });
+  const kBl = kk(k, { ak: 'bal', label: 'SLOW ↔ FAST', size: 'l', min: 0, max: 100, def: 50, step: 1, bip: 50, fmt: v => (v < 49.5 ? 'SLOW ' + Math.round((50 - v) * 2) : v > 50.5 ? 'FAST ' + Math.round((v - 50) * 2) : 'CENTER'), at: q => q.bal, put: (q, v) => { q.bal = v; }, title: T('mfxBalH') });
+  const kTt = kk(k, { ak: 'tThr', label: 'SENSITIVITY', size: 'l', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: q => q.tThr, put: (q, v) => { q.tThr = v; }, title: T('mfxTrH') });
+  const kTb = kk(k, { ak: 'tBoost', label: 'BOOST', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tBoost, put: (q, v) => { q.tBoost = v; } });
+  const kTf = kk(k, { ak: 'tFast', label: 'TO FAST', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tFast, put: (q, v) => { q.tFast = v; } });
+  const kTc = kk(k, { ak: 'tClip', label: 'TO CLIP', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: q => q.tClip, put: (q, v) => { q.tClip = v; } });
+  const kCl = kk(k, { ak: 'clip', label: 'CLIPPER', size: 'l', min: 0, max: 6, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: q => q.clip, put: (q, v) => { q.clip = v < 0.05 ? 0 : v; } });
+  const kCa = kk(k, { ak: 'ca', label: 'CLIP ABOVE', size: 'l', min: 0, max: 8000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz')), at: q => q.ca, put: (q, v) => { q.ca = v < 1 ? 0 : Math.round(v); }, title: T('mfxCaH') });
+  const kFa = kk(k, { ak: 'fa', label: 'FAST ABOVE', size: 'l', min: 0, max: 2000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: q => q.fa, put: (q, v) => { q.fa = v < 1 ? 0 : Math.round(v); }, title: T('mfxFaH') });
   const sOs = sg(k, { cls: 'v', items: [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], at: q => q.os, put: (q, v) => { q.os = v; } }); sOs.title = T('mfxOsH');
   const osc = h('div', 'pcol'); osc.style.gap = '4px'; osc.append(h('span', 'plbl', 'OVERSAMPLING'), sOs);
   const bandsPane = h('div', 'pcol'); bandsPane.style.cssText = 'flex:1;gap:6px'; bandsPane.append(P.screen(bands));
