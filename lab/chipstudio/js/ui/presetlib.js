@@ -106,10 +106,10 @@ function pump() {
     if (!j.cbs.length) { queue.shift(); continue; }
     if (!j.run) {
       try { j.run = CS.presetRun(j.A.P, j.c.id, j.p, j.vel, SR); } catch (e) { console.warn('preset picture', j.p.name, e); queue.shift(); continue; }
-      j.N = Math.round(j.run.secs * SR); j.out = new Float32Array(j.N); j.at = 0;
+      j.N = Math.round(j.run.secs * SR); j.out = new Float32Array(j.N); j.R = j.run.two ? new Float32Array(j.N) : null; j.at = 0;
     }
-    while (j.at < j.N && performance.now() - t0 < BUDGET) { const n = Math.min(BLOCK, j.N - j.at); j.run.r.render(j.out, n, j.at); j.at += n; }
-    if (j.at >= j.N) { queue.shift(); if (j.run.r.free) j.run.r.free(); const pic = CS.presetPicture(j.out, SR, j.p, j.run.secs, COLS); j.run = j.out = null; done(j, pic); }
+    while (j.at < j.N && performance.now() - t0 < BUDGET) { const n = Math.min(BLOCK, j.N - j.at); j.run.r.render(j.out, n, j.at, j.R); j.at += n; }
+    if (j.at >= j.N) { queue.shift(); if (j.run.r.free) j.run.r.free(); if (j.R && !j.run.sur) for (let i = 0; i < j.N; i++) j.out[i] = (j.out[i] + j.R[i]) * 0.5; const pic = CS.presetPicture(j.out, SR, j.p, j.run.secs, COLS); j.run = j.out = j.R = null; done(j, pic); }
   }
   if (queue.length) requestAnimationFrame(pump); else busy = false;
 }
@@ -124,7 +124,7 @@ function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (
 // the envelope, mirrored about the middle: the peaks faint, the RMS solid, the note-off a dotted line
 function drawEnv(cv, pic, col, big) {
   const [W, H, r] = fit(cv), g = cv.getContext('2d'); g.clearRect(0, 0, W, H); if (!pic) return;
-  const mid = H / 2, sc = (H / 2 - 3 * r) / Math.max(pic.top, 0.02), n = pic.pk.length, X = i => (i + 0.5) * W / n;
+  const mid = H / 2, sc = (H / 2 - 3 * r) / Math.max(pic.top, 0.005), n = pic.pk.length, X = i => (i + 0.5) * W / n;
   const shape = (A, al, blur) => {
     g.beginPath(); g.moveTo(0, mid);
     for (let i = 0; i < n; i++) g.lineTo(X(i), mid - Math.min(mid - r, Math.max(r * 0.5, A[i] * sc)));

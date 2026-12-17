@@ -9,10 +9,8 @@ self.onmessage = e => {
   if (m.type === 'job') {
     let pic = null;
     try {
-      const { r, secs } = CS.presetRun(P, m.ch, m.p, m.vel, m.sr), N = Math.round(secs * m.sr), o = new Float32Array(N);
-      for (let i = 0; i < N; i += 512) r.render(o, Math.min(512, N - i), i);
-      if (r.free) r.free();
-      pic = CS.presetPicture(o, m.sr, m.p, secs);
+      const run = CS.presetRun(P, m.ch, m.p, m.vel, m.sr);
+      pic = CS.presetPicture(CS.presetSound(run, m.sr), m.sr, m.p, run.secs);
     } catch (x) { self.postMessage({ type: 'pic', id: m.id, err: String(x && x.message || x) }); return; }
     self.postMessage({ type: 'pic', id: m.id, pic }, [pic.pk.buffer, pic.rm.buffer, pic.sc.buffer]);
   }

@@ -301,7 +301,17 @@ CS.presetRun = (proj, chId, pr, vel, sr) => {
   q.songs = [s];
   const C = CS.compile(q, s), r = new CS.Renderer(sr || 16000, 512); r.setProject(q);
   r.seq.load(C); r.seq.start(0);
-  return { r, secs: ms / 1000 + 0.55 };
+  // (a stereo machine is heard on both sides: the picture is their middle, or the left alone where the S-DSP / SPU's surround
+  // turns the right over and the middle would cancel)
+  return { r, secs: ms / 1000 + 0.55, two: !!r.stereo, sur: pr.layers.some(x => x.spc && x.spc.sur) };
+};
+// the run's sound in one go (the library's helpers): mono, as the picture takes it
+CS.presetSound = (run, sr) => {
+  const N = Math.round(run.secs * sr), L = new Float32Array(N), R = run.two ? new Float32Array(N) : null;
+  for (let i = 0; i < N; i += 512) run.r.render(L, Math.min(512, N - i), i, R);
+  if (R && !run.sur) for (let i = 0; i < N; i++) L[i] = (L[i] + R[i]) * 0.5;
+  if (run.r.free) run.r.free();
+  return L;
 };
 /* the library's picture of a preset from its sound (CS.presetRun rendered): the envelope (peak and RMS, `cols` columns) and
    the scope (a few cycles where the sound has settled, or a drum's first strike), the note-off as a share of the length */
