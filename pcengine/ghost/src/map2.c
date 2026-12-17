@@ -8,7 +8,8 @@
 #include "play.h"
 #include "map.h"
 extern u8 cur_page;
-extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void), lz_far(void);   /* (fast.s, scene.c) */
+void far(u8 bank, void (*f)(void));
 
 static const u8 SPILL[] TABSEC = SPILL_MAP;
 /* a place in the data (bank, address at 0x6000): its bank mapped at MPR3 (its page picked first) */
@@ -56,10 +57,8 @@ void map_load(void) {
     for (u8 i = 0; i < MP_NLOAD; i++) {
       const u8 *l = REF(9) + i * 9;
       if (!((l[0] | (l[1] << 8)) & bit)) continue;
-      u16 v = l[2] | (l[3] << 8), n = (l[4] | (l[5] << 8)) << 5; u8 b = l[6]; u16 a = l[7] | (l[8] << 8);
-      vaddr(v << 4);
-      const u8 *p = mp_at(b, a);
-      while (n) { u16 k = n > 1024 ? 1024 : n; blk_src = p; blk_len = k; vdc_copy(); p += k; n -= k; }
+      u16 v = l[2] | (l[3] << 8); u8 b = l[6]; u16 a = l[7] | (l[8] << 8);
+      blk_src = mp_at(b, a); blk_len = v << 4; far(31, lz_far);   /* (packed: tools/map.js) */
     } }
   { const u8 *b = REF(2);
     vaddr(0);

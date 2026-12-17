@@ -20,7 +20,7 @@
 // ROM's: text and its shadow at +1, +1; the caption's colour blinks 'l' / '7' by a palette entry).
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const S = require('./scenes');
+const S = require('./scenes'), LZ = require('./lzw');
 const B = path.join(__dirname, '../build');
 const W = 320, H = 240;
 const cap = v8.deserialize(fs.readFileSync(path.join(B, 'map', 'cap.bin')));
@@ -183,7 +183,7 @@ R.cart = put(Buffer.from(cartT)); R.bats = put(Buffer.from(batT));
 R.cap = cap.caption.map((s) => put(Buffer.from(s + '\0', 'latin1')));
 R.font = put(FONT);
 const loads = [];   // (mask, VRAM tile, tiles, piece)
-for (const g of placed) for (let i = 0; i < g.ts.length; i += 256) { const ts = g.ts.slice(i, i + 256); loads.push({ m: g.m, v: g.s + i, n: ts.length, r: put(Buffer.concat(ts.map((t) => S.bgTile(t.px.map((k) => k === BG ? -1 : k), pals[t.pal])))) }); }
+for (const g of placed) for (let i = 0; i < g.ts.length; i += 256) { const ts = g.ts.slice(i, i + 256); loads.push({ m: g.m, v: g.s + i, n: ts.length, r: put(LZ.pack(Buffer.concat(ts.map((t) => S.bgTile(t.px.map((k) => k === BG ? -1 : k), pals[t.pal]))))) }); }   // (packed: map2.c unpacks with scene.c lz_far)
 R.load = put(Buffer.from(loads.flatMap((l) => [l.m & 255, l.m >> 8, l.v & 255, l.v >> 8, l.n & 255, l.n >> 8, ...ref(l.r)])));   // (filled in below)
 const room = [];
 for (const r of [...pieces].sort((a, b) => b.buf.length - a.buf.length)) { let k = room.findIndex((u) => 8192 - u >= r.buf.length); if (k < 0) { k = room.length; room.push(0); } r.o = k * 8192 + room[k]; room[k] += (r.buf.length + 1) & ~1; }

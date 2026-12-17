@@ -362,6 +362,7 @@ build/front/select.bin）を select.js が ROM のデータ（SL_*、build/selec
   1コマずつ比べて、差（3チャンネルの差の和が150超）は閃光の10フレーム（ディザと半透明の違い）以外で約30〜110点（色の丸め）。
   地図の後の面の画面は地図なしと同じ。
 
+- 地図のタイルの組（読み込みの1単位、最大256枚）は LZ に詰め（map.bin 13→12 バンク）、map_load が scene.c lz_far で展開する。
 ## 6.11 ボーナス GHOST PARADE（stages.js bonus、レベル 26）
 
 16面のあと（エンディングの後：ブラウザ stepStory）、EASY 以外はボーナス面 GHOST PARADE（main.c：S.bonus＝1、S.caught0＝0、
