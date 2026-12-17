@@ -9,7 +9,7 @@ typedef struct Core {
   double fdsA, fdsLp;
   int hw, stereo; Mach *mach; Blip blipL, blipR; int hasLR; double mF;
   double gain, hwG, master; int raw;
-  double h1, h2, lpA, fl[2][5];
+  double h1, h2, lpA, fl[2][5]; int setl, sk;   /* setl, sk: the settling (core_settle) */
   float *tmp, *tmpR, *tmpF, *outL, *outR; double pk[2];
 } Core;
 
@@ -52,6 +52,9 @@ B8_EXPORT(core_set_hw) void core_set_hw(Core *c, int hw, int stereo, double hwG)
 }
 /* the output stage's coefficients (reset: its filters' state too, as render.js setStage makes them new) */
 B8_EXPORT(core_stage) void core_stage(Core *c, double h1, double h2, double lpA, int reset) { c->h1 = h1; c->h2 = h2; c->lpA = lpA; if (reset) memset(c->fl, 0, sizeof c->fl); }
+/* a machine just made: for its first n samples the output stage only follows its input, putting out nothing, and
+   starts from the level it came to (render.js settle; n 0 ends it) */
+B8_EXPORT(core_settle) void core_settle(Core *c, int n) { c->setl = n; }
 B8_EXPORT(core_master) void core_master(Core *c, double master, int raw) { c->master = master; c->raw = raw; }
 B8_EXPORT(core_chips) void core_chips(Core *c, int flags, int paulaSep) {
   int was = c->chips; c->chips = flags;
@@ -110,8 +113,10 @@ static void ends(Core *c, double len) {
 static void post(Core *c, const float *T, float *out, int n, int sd) {
   double *F = c->fl[sd];
   double h1 = c->h1, h2 = c->h2, a = c->lpA; int raw = c->raw; double g = c->gain * c->hwG * (raw ? 1 : c->master);
-  double x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0;
-  for (int i = 0; i < n; i++) {
+  double x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0; int i = 0;
+  for (; i < c->sk; i++) { x1 = T[i]; out[i] = 0; }   /* (settling: the input followed, nothing out) */
+  if (i) y1 = x2 = y2 = lp = 0;
+  for (; i < n; i++) {
     double x = T[i]; double y = h1 * (y1 + x - x1); x1 = x; y1 = y;
     if (h2) { double z = h2 * (y2 + y - x2); x2 = y; y2 = z; y = z; }
     lp += a * (y - lp); double o = lp * g; double ab = o < 0 ? -o : o; if (ab > pk) pk = ab;
@@ -124,7 +129,7 @@ static void post(Core *c, const float *T, float *out, int n, int sd) {
 /* the block: the chips to its end (len CPU cycles), n samples into outL (and outR when wantR: a mono machine copies;
    without it stereo hardware is folded to mono). The peaks of this block: core_peak. */
 B8_EXPORT(core_render) void core_render(Core *c, double len, int n, int wantR) {
-  c->pk[0] = c->pk[1] = 0;
+  c->pk[0] = c->pk[1] = 0; c->sk = n < c->setl ? n : c->setl; c->setl -= c->sk;
   ends(c, len);
   float *T = c->tmp; memset(T, 0, 4 * n);
   if (c->mach) {
