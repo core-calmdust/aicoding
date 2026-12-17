@@ -24,6 +24,9 @@ typedef struct { s16 x; u8 y, s, c, n, at, c0, c1; } Txt;   /* (c0, c1: its cell
 #define E_TILE (*(u16 *)(EZ + 7))      /* the next tile */
 #define E_PAL EZ[9]                    /* the letters' colours as set (ni << 1 | blink; 255 anew) */
 #define E_OLD EZ[10]                   /* (en_twinkle: the group hidden before) */
+#define E_RD EZ[11]                    /* the letters whose cells are to be made anew (bits) */
+#define E_TW EZ[12]                    /* the stars' turn due */
+#define E_RI EZ[13]                    /* the letter en_name makes */
 void en_all(void), en_name(void);   /* entry.c (bank 68) */
 void en_setup(void), en_stars(void);   /* entry3.c (29, 22) */
 void en_start(void), en_end(void), en_twinkle(void);   /* entry4.c (67; 66) */

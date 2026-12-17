@@ -69,7 +69,7 @@ static void text_cells(const Txt *t) {
   for (u8 r = r0; r <= r1; r++) for (u8 c = t->c0; c <= t->c1; c++) cell(c, r);
 }
 /* the letter chosen's cells (game.js drawEntry: x 136 + 20i, y 116, 2× with its bar under) */
-void en_name(void) { text_cells(ET + 5 + E_NI); }
+void en_name(void) { text_cells(ET + 5 + E_RI); }
 /* everything (the screen off): the stars' cells, the texts' */
 void en_all(void) {
   for (u8 o = 0; o < 240; o += 4) cell(ST[o], ST[o + 1]);
