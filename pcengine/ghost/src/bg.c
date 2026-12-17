@@ -290,6 +290,7 @@ static void col_step(void) {
 static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
 void bg_settle(void) { u8 m4 = get4(); map2(bg_trk_bank); map3(bg_trk_bank + 1); job_finish(); set4(m4); }   /* (a column on its way: finished now) */
 static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; bg_w = 0; }
+void bg_redo(s16 c) { stream_col(c); }   /* (column c made again, from its first step: the stage card's VRAM back, card.c) */
 s16 col_top;                               /* the last column begun: colR, or colR + 1 once bg_idle has begun it */
 
 void bg_init(u16 camx, u16 camy) {

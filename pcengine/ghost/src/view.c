@@ -137,13 +137,16 @@ static void draw_cart(void) {
 }
 
 /* the frame's sprites, front to back */
-void clear_sprites(void); extern u8 sat_n, sat_max;
+void clear_sprites(void), card_sprites(void), card_chains(void), card_peek(void); extern u8 sat_n, sat_max;
 void view_draw(void) {
   cx = PX(cam_x + FX_HALF); cy = PX(cam_y + FX_HALF); made &= 0x7F;
   if (S.mode == M_CLEAR) {
     far(14, clear_sprites);   /* (the station's sign, ticket things: in front of everything) */
     if (tk_pr && tk_mcell != 0xFFFF && sat_n + TK_NM <= sat_max) { tk_m0 = sat_n; sat_n += TK_NM; }   /* (the masks' entries: tk_clip) */
   }
+#ifndef NOCARD
+  if (S.mode == M_INTRO && !S.tut) { far(11, card_peek); far(14, card_sprites); far(11, card_chains); }   /* (the stage card: card3.c, card4.c) */
+#endif
   /* words and sparks first (in front) */
   for (u8 i = 0; i < MAXPOP; i++) { Pop *p = &pops[i]; if (p->t) words(i, p->s, p->n, p->c, SX(p->x), SY(p->y) - 8); }
   if (S.tchain_t && S.tchain >= 3) {   /* a run of tickets: ×4 … ×12 over the cart */
