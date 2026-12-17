@@ -103,23 +103,18 @@ void boss_upload(void) {
     BS.bar_cur = BS.bar_w;
   }
   /* the pose's blocks (in slot order: top rows first) */
-  /* (only the cells that differ from the slot's block in VRAM: the same cell has the same id, tools/boss.py) */
   pose_get(a, BS.pose); u8 n = 0, max = BS.k ? MAXUP : MAXUP / 2;
   for (u8 i = 0; i < pose_n; i++) {
     const u8 *pt = rom(a->parts + (pose_first + i) * 4);
     u8 s = pt[0], b = pt[2], o = BS.cur[s]; if (b == o) continue;
     if (n >= max) { BS.nup = 1; break; }   /* (more than a frame's worth: the rest at the next) */
-    u8 m = 15;
-    if (o != 255) {   /* (the ids may sit in another 8 KB than the cells: read first) */
-      u16 bi = a->cid + ((u16)b << 3), bo = a->cid + ((u16)o << 3); m = 0;
-      if ((bi >> 13) == (bo >> 13)) {   /* (the usual: both in one 8 KB) */
-        const u16 *pi = (const u16 *)rom(bi), *po = (const u16 *)((const u8 *)pi + (bo - bi));
-        for (u8 q = 0; q < 4; q++) { m >>= 1; if (pi[q] != po[q]) m |= 8; }
-      } else for (u8 q = 0; q < 8; q += 2) { m >>= 1; if (*(const u16 *)rom(bi + q) != *(const u16 *)rom(bo + q)) m |= 8; }
+    /* (its 4 cells by id, each sent unless the slot's block in VRAM has the same one there: tools/boss.py) */
+    u16 bi = a->cid + ((u16)b << 3), bo = a->cid + ((u16)o << 3), c = (BS.vc0 + (u16)s * 4) << 6;
+    for (u8 q = 0; q < 8; q += 2, c += 64) {
+      u16 id = *(const u16 *)rom(bi + q);
+      if (o != 255 && *(const u16 *)rom(bo + q) == id) continue;
+      vaddr(c); blk_src = rom(a->cell + (id << 7)); blk_len = 128; vdc_copy(); n++;
     }
-    u16 c = (BS.vc0 + (u16)s * 4) << 6; const u8 *src = rom(a->blk + ((u16)b << 9));   /* (a block never crosses 8 KB) */
-    for (u8 q = 0; q < 4; q++, c += 64, src += 128, m >>= 1)
-      if (m & 1) { vaddr(c); blk_src = src; blk_len = 128; vdc_copy(); n++; }
     BS.cur[s] = b;
   }
   /* his extra blocks (once: they stay all fight) */
