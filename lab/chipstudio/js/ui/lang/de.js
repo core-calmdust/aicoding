@@ -1032,5 +1032,16 @@ T.add('de', {
 "mtCorr": "Phasenkorrelation (+1 mono, nahe 0 breit, unter 0 gegenphasig: löscht sich in Mono aus) und Balance links / rechts",
 "mtTarget": "Lautheitsziel (−14 Streaming, −16, −23 Rundfunk, −9 laut)",
 "mtVuRef": "Der Pegel, der 0 VU anzeigt",
-"mtFps": "Bildrate (60 flüssig, 30 spart CPU)"
+"mtFps": "Bildrate (60 flüssig, 30 spart CPU)",
+"ccNone": "Keiner",
+"ccPb": "Pitch Bend",
+"ccH": "MIDI-CC für {k}",
+"ccStd": "Standard",
+"ccHow": "Hoch/runter ziehen oder Mausrad zum Ändern, Klick für die Liste, Doppelklick für den Standard. Der Knopf rechts lernt ihn von einem Regler, den du am MIDI-Gerät bewegst. Bei der Automationsaufnahme schreibt dieser CC diese Linie, und der MIDI-Export schreibt sie als diesen CC",
+"ccAlso": "Gleicher CC: {k}",
+"ccLearn": "Von einem MIDI-Gerät lernen…",
+"ccLearnH": "Lernen: drücken, dann einen Regler oder Fader (oder das Bend-Rad) am MIDI-Gerät bewegen, um diesen CC dieser Linie zuzuweisen (Esc bricht ab)",
+"ccLearnGo": "Bewege den MIDI-Regler für {k} (Esc bricht ab)",
+"ccCommon": "Häufige CCs",
+"ccAll": "Alle CCs (0–119)"
 });
