@@ -864,7 +864,6 @@ T.add('hi', {
 "fullOff": "पूर्ण स्क्रीन से बाहर",
 "k_full": "पूर्ण स्क्रीन",
 "inspTrack": "ट्रैक",
-"inspPick": "संपादित करने का चैनल",
 "inspNotes": "{n} नोट",
 "inspRegion": "रीजन",
 "inspNote": "नोट्स",

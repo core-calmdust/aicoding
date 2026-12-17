@@ -864,7 +864,6 @@ T.add('fr', {
 "fullOff": "Quitter le plein écran",
 "k_full": "Plein écran",
 "inspTrack": "Piste",
-"inspPick": "La voie à modifier",
 "inspNotes": "{n} notes",
 "inspRegion": "Région",
 "inspNote": "Notes",

@@ -36,7 +36,7 @@ class Insp {
     return { box, sub, body, set: (s, acc) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); } };
   }
   // a row: the label on the left, the control on the right
-  row(B, lab, ...el) { const r = h('div', 'irow'), l = h('span', 'il', lab); l.title = lab; r.append(l, ...el); B.append(r); return r; }
+  row(B, lab, ...el) { const r = h('div', 'ir'), l = h('span', 'il', lab); l.title = lab; r.append(l, ...el); B.append(r); return r; }
   /* a value to drag (up / right: more), with − and + either side; the wheel steps it, a double-click puts it back.
      o: { val (null: mixed), min, max, def, fmt, title, start(), set(v), end(), off } */
   num(o) {
@@ -91,7 +91,7 @@ class Insp {
     // mute | loop
     const N = []; for (const { ch, Rg } of list) { const tr = song.tracks[ch.id]; if (!tr) continue; const a = A.arr.barAt(Rg.a), e = A.arr.barAt(Rg.e); for (const n of tr.notes) if (n.t >= a && n.t < e) N.push(n); }
     const nMu = N.filter(n => n.mu).length, lpN = list.filter(x => x.Rg.R && x.Rg.R.lp).length;
-    const ml = h('div', 'irow ipair');
+    const ml = h('div', 'ir ipair');
     const mu = this.ck(T('rMute'), N.length && nMu === N.length, () => A.muteNotes(N), T('rMuteH'), nMu > 0 && nMu < N.length);
     const lp = this.ck(T('rLoop'), lpN && lpN === list.length, v => this.put('lp', v ? 1 : 0), T('rLoopH'), lpN > 0 && lpN < list.length);
     if (off || !N.length) mu.classList.add('off'); if (off) lp.classList.add('off');
@@ -134,11 +134,9 @@ class Insp {
     const A = this.app, B = this.tk.body, S = A.S, c = A.chan(), song = A.song(); B.innerHTML = ''; if (!c) return;
     const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0, col = A.chipColor(c.chip);
     this.tk.set(T('chipName')[c.chip] || c.chip, col);
-    // every channel: a list to jump to (also while the arrangement is folded away)
-    const sel = h('select', 'ich'); sel.title = T('inspPick');
-    for (const x of A.channels()) { const o = h('option', '', CS.trackName(song, x) + (CS.trackName(song, x) !== x.short ? ' (' + x.short + ')' : '')); o.value = x.id; sel.append(o); }
-    sel.value = c.id; sel.onchange = () => { A.pickChannel(sel.value); sel.blur(); };
-    const nm = h('div', 'itn'); const kg = h('i', 'kg', ''); kg.dataset.k = CS.glyphOf(c.kind); nm.append(kg, sel); B.append(nm);
+    // the channel shown, as the track it is (picked in the arrangement's headers) [12-17 こあ「選択できなくて良い」]
+    const nm = h('div', 'itn'), tn = CS.trackName(song, c);
+    nm.append(h('b', 'ich', tn), h('em', 'ichs', tn !== c.short ? c.short : '')); B.append(nm);
     B.append(h('div', 'its', CS.kindLabel(c) + (n ? ' · ' + T('inspNotes', { n }) : '')));
     const ms = h('div', 'itm');
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); };

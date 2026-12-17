@@ -864,7 +864,6 @@ T.add('ko', {
 "fullOff": "전체 화면 끝내기",
 "k_full": "전체 화면",
 "inspTrack": "트랙",
-"inspPick": "편집할 채널",
 "inspNotes": "노트 {n}개",
 "inspRegion": "리전",
 "inspNote": "노트",

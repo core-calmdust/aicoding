@@ -864,7 +864,6 @@ T.add('zh', {
 "fullOff": "退出全屏",
 "k_full": "全屏",
 "inspTrack": "轨道",
-"inspPick": "要编辑的声道",
 "inspNotes": "{n} 个音符",
 "inspRegion": "区域",
 "inspNote": "音符",

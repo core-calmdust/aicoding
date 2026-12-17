@@ -864,7 +864,6 @@ T.add('es', {
 "fullOff": "Salir de pantalla completa",
 "k_full": "Pantalla completa",
 "inspTrack": "Pista",
-"inspPick": "El canal que se edita",
 "inspNotes": "{n} notas",
 "inspRegion": "Región",
 "inspNote": "Notas",

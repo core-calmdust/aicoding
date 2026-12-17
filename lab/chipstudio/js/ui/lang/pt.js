@@ -864,7 +864,6 @@ T.add('pt', {
 "fullOff": "Sair da tela cheia",
 "k_full": "Tela cheia",
 "inspTrack": "Faixa",
-"inspPick": "O canal a editar",
 "inspNotes": "{n} notas",
 "inspRegion": "Região",
 "inspNote": "Notas",

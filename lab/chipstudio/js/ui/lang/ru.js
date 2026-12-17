@@ -864,7 +864,6 @@ T.add('ru', {
 "fullOff": "Выйти из полноэкранного режима",
 "k_full": "Полный экран",
 "inspTrack": "Дорожка",
-"inspPick": "Канал для правки",
 "inspNotes": "Нот: {n}",
 "inspRegion": "Регион",
 "inspNote": "Ноты",

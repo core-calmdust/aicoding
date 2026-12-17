@@ -864,7 +864,6 @@ T.add('id', {
 "fullOff": "Keluar dari layar penuh",
 "k_full": "Layar penuh",
 "inspTrack": "Trek",
-"inspPick": "Kanal yang diedit",
 "inspNotes": "{n} not",
 "inspRegion": "Region",
 "inspNote": "Not",

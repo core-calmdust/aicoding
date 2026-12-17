@@ -864,7 +864,6 @@ T.add('de', {
 "fullOff": "Vollbild beenden",
 "k_full": "Vollbild",
 "inspTrack": "Spur",
-"inspPick": "Der Kanal zum Bearbeiten",
 "inspNotes": "{n} Noten",
 "inspRegion": "Region",
 "inspNote": "Noten",

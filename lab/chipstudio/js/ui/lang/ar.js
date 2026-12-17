@@ -864,7 +864,6 @@ T.add('ar', {
 "fullOff": "الخروج من ملء الشاشة",
 "k_full": "ملء الشاشة",
 "inspTrack": "المسار",
-"inspPick": "القناة المراد تحريرها",
 "inspNotes": "{n} نوتة",
 "inspRegion": "المنطقة",
 "inspNote": "النوتات",

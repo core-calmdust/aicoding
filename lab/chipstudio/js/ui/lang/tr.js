@@ -864,7 +864,6 @@ T.add('tr', {
 "fullOff": "Tam ekrandan çık",
 "k_full": "Tam ekran",
 "inspTrack": "Parça",
-"inspPick": "Düzenlenecek kanal",
 "inspNotes": "{n} nota",
 "inspRegion": "Bölge",
 "inspNote": "Notalar",

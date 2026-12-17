@@ -864,7 +864,6 @@ T.add('zh-TW', {
 "fullOff": "結束全螢幕",
 "k_full": "全螢幕",
 "inspTrack": "音軌",
-"inspPick": "要編輯的聲道",
 "inspNotes": "{n} 個音符",
 "inspRegion": "區域",
 "inspNote": "音符",
