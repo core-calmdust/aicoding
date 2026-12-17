@@ -97,7 +97,18 @@ function title(blob) {
   const tiles = new Map(), tl = []; const tileOf = (px) => { const k = px.join(','); let e = tiles.get(k); if (!e) { e = { id: tl.length, px }; tiles.set(k, e); tl.push(e); } return e; };
   const bat = new Uint16Array(128 * 32); const cellAt = new Array(128 * 32).fill(null);
   const STILL_ROWS = [...Array(19).keys(), 27, 28, 29];
-  for (const r of STILL_ROWS) for (let c = 0; c < 40; c++) { const px = tileAt(stillOn, W, c, r); if (!blank(px)) cellAt[r * 128 + c] = tileOf(px); }
+  // the high scores' digits (NORMAL's from x 105, ARCADE's from 225, lines 138-146 with the shadow: columns 13-19, 28-34,
+  // the last's the sixth's shadow): the ROM's (rec2.c hi_digits, from the records), 28 tiles of their own (a column's row
+  // 17 then 18), nothing else in their cells
+  const HIC = [13, 14, 15, 16, 17, 18, 19, 28, 29, 30, 31, 32, 33, 34], HIX = S.keyPal('x'), HIS = S.keyPal('0'), hiT = [];
+  { const hiL = overL[1];
+    for (const c of HIC) for (const r of [17, 18]) { const px = tileAt(stillOn, W, c, r), h = tileAt(hiL, W, c, r);
+      for (let i = 0; i < 64; i++) { const Y = r * 8 + (i >> 3); if (Y >= 138 && Y <= 146 && (px[i] !== (h[i] >= 0 ? h[i] : -1) || (px[i] >= 0 && px[i] !== HIX && px[i] !== HIS))) throw new Error('the high score\'s cell ' + c + ',' + r + ': not the text alone'); }
+      const e = { id: tl.length, px, hi: true }; tl.push(e); hiT.push(e); cellAt[r * 128 + c] = e; }
+    if (process.env.HI_DBG) console.log('hi tiles from', hiT[0].id); }
+  const hiSet = new Set([HIX, HIS]); for (const e of hiT) for (const k of setOf(e.px)) hiSet.add(k);
+  if (hiSet.size > 15) throw new Error('the high score\'s cells: colours ' + hiSet.size);
+  for (const r of STILL_ROWS) for (let c = 0; c < 40; c++) { if (cellAt[r * 128 + c]) continue; const px = tileAt(stillOn, W, c, r); if (!blank(px)) cellAt[r * 128 + c] = tileOf(px); }
   const pushRow = 15, pushC0 = 15, pushN = 11, pushOffT = [];
   for (let c = pushC0; c < pushC0 + pushN; c++) { const px = tileAt(stillOff, W, c, pushRow); pushOffT.push(blank(px) ? null : tileOf(px)); }
   for (let r = 0; r < 30; r++) for (let c = 0; c < 40; c++) if (r !== pushRow || c < pushC0 || c >= pushC0 + pushN) { if (tileAt(stillOn, W, c, r).join() !== tileAt(stillOff, W, c, r).join()) throw new Error('PUSH START elsewhere'); }
@@ -109,8 +120,9 @@ function title(blob) {
   const comp = new Set(); for (let y = 200; y < 216; y++) for (let x = 0; x < 640; x++) { const v = y >= 214 ? -1 : MID(x, y); if (v >= 0) comp.add(v); }
   const CP = [...tc, ...[...comp].filter((k) => !tc.includes(k))]; if (CP.length > 15 || tc.length > 4) throw new Error('composite colours ' + CP.length);
   if (process.env.FR_DBG) tl.forEach((e) => { const n = setOf(e.px).size; if (n > 12) { const k = [...cellAt.entries()].find(([, v]) => v === e); console.log('tile', e.id, n, 'colours at', k && [k[0] % 128, k[0] >> 7]); } });
-  const bgPal = pals(tl.map((e) => setOf(e.px)), 15); while (bgPal.length < 15) bgPal.push([]); bgPal.push(CP);
-  const bgPalOf = tl.map((e) => palOf(bgPal.slice(0, 15), setOf(e.px)));
+  const bgPal = pals(tl.map((e) => e.hi ? hiSet : setOf(e.px)), 15); while (bgPal.length < 15) bgPal.push([]); bgPal.push(CP);
+  const bgPalOf = tl.map((e) => palOf(bgPal.slice(0, 15), e.hi ? hiSet : setOf(e.px)));
+  const hiPal = bgPal[bgPalOf[hiT[0].id]], hiCX = hiPal.indexOf(HIX) + 1, hiCS = hiPal.indexOf(HIS) + 1;
   const T0 = 257;   // the first BG tile (256: an empty one, for the empty cells: tile 0 is the BAT's own words in 128 × 32)
   for (let i = 0; i < 128 * 32; i++) { const e = cellAt[i]; bat[i] = e ? (bgPalOf[e.id] << 12) | (T0 + e.id) : T0 - 1; }
   const tilesBuf = Buffer.concat([Buffer.alloc(32), ...tl.map((e) => S.bgTile(e.px, bgPal[bgPalOf[e.id]]))]);
@@ -208,7 +220,7 @@ function title(blob) {
   // the flags: their x on the strip, the SAT's pattern word | palette << 12
   const flg = Buffer.alloc(flags.length * 4); flags.forEach((f, i) => { flg.writeUInt16LE(f.x, i * 4); flg.writeUInt16LE(flagCell[i] * 2 | (palOf(spPal, new Set([...setOf(f.up), ...setOf(f.lo)])) << 12), i * 4 + 2); });
   HD.flags = blob.put(flg);
-  const st = { bd0: BD(0), bd1: BD(150), T, tiles: tl.length, CB, top, W0, W1, wmask, wn, looks: ll.length, cells: cl.length, flags: flags.length, bgpal: bgPal.length, sppal: spPal.length, wpi,
+  const st = { bd0: BD(0), bd1: BD(150), T, tiles: tl.length, CB, top, W0, W1, wmask, wn, looks: ll.length, cells: cl.length, flags: flags.length, bgpal: bgPal.length, sppal: spPal.length, wpi, hiT: T0 + hiT[0].id, hiCX, hiCS,
     chunkBytes: chunks.reduce((a, [, p]) => a + p.length, 0) };
   console.log('title', JSON.stringify(st));
   return { H: HD, st, pushRow, pushC0, pushN, steps: Array.from({ length: T }, (_, t) => step(t)) };
@@ -318,9 +330,10 @@ function scores(blob, bd) {
     if (on !== (v >= 0) || (on && v !== cvKeys[st.c - 1])) throw new Error('BEST 10: star ' + st.i + ' at ' + t); } }
   stars.sort((a, b) => a.tile - b.tile);
   const sb = Buffer.alloc(1 + stars.length * 6); sb[0] = stars.length; stars.forEach((st, k) => { sb.writeUInt16LE(st.tile, 1 + k * 6); sb[3 + k * 6] = st.y & 7; sb[4 + k * 6] = 0x80 >> (st.x & 7); sb[5 + k * 6] = st.c; sb[6 + k * 6] = st.i % 7; });
-  // the default rows: 3 letters, the score (u32)
-  const rows = Buffer.alloc(70); m.cap.calc.rows.forEach((r, i) => { rows.write(r.n.padEnd(3).slice(0, 3), i * 7, 'latin1'); rows.writeUInt32LE(r.s, i * 7 + 3); });
-  return { at: m.at, TC: m.TC, stars: blob.put(sb), rows: blob.put(rows), hl: [K('m'), K('7')] };
+  // (the rows: the records' (src/rec.c, its defaults game.js scores': checked here))
+  const DEF = 'LMI 50000,BOO 40000,GHO 30000,STT 25000,POP 20000,IMP 15000,PEK 10000,BAL 8000,BIT 5000,BOX 3000';
+  if (m.cap.calc.rows.map((r) => r.n + ' ' + r.s).join() !== DEF) throw new Error('BEST 10: the defaults are not rec.c DEF');
+  return { at: m.at, TC: m.TC, stars: blob.put(sb), hl: [K('m'), K('7')] };
 }
 
 if (require.main === module) {
@@ -332,7 +345,8 @@ if (require.main === module) {
   const F = (n, o) => h.push(`#define ${n}_B ${o >> 13}`, `#define ${n}_O 0x${(o & 0x1FFF).toString(16)}`);
   const { H, st } = t;
   h.push(`#define TI_T ${st.T}`, `#define TI_NCH ${H.chunks.length}`, `#define TI_CB ${st.CB}`, `#define TI_W0 ${st.W0}`, `#define TI_W1 ${st.W1}`, `#define TI_WMASK 0x${st.wmask.toString(16)}`, `#define TI_NF ${st.flags}`, `#define TI_WPAL ${st.wpi}`,
-    `#define TI_PUSH_AT ${t.pushRow * 128 + t.pushC0}`, `#define TI_BD0 0x${st.bd0.toString(16)}`, `#define TI_BD1 0x${st.bd1.toString(16)}`, `#define TI_PUSH_N ${t.pushN}`);
+    `#define TI_PUSH_AT ${t.pushRow * 128 + t.pushC0}`, `#define TI_BD0 0x${st.bd0.toString(16)}`, `#define TI_BD1 0x${st.bd1.toString(16)}`, `#define TI_PUSH_N ${t.pushN}`,
+    `#define TI_HI_T ${st.hiT}`, `#define TI_HI_CX ${st.hiCX}`, `#define TI_HI_CS ${st.hiCS}`);
   h.push('static const u16 TI_CH_V[] = {' + H.chunks.map(([v]) => v).join(',') + '};');
   h.push('static const u8 TI_CH_B[] = {' + H.chunks.map(([, o]) => o >> 13).join(',') + '};');
   h.push('static const u16 TI_CH_O[] = {' + H.chunks.map(([, o]) => o & 0x1FFF).join(',') + '};');
@@ -340,7 +354,9 @@ if (require.main === module) {
   H.fr.forEach((o, i) => F('TI_FR' + i, o));
   F('TI_STEP', blob.put(Buffer.from(t.steps)));   // (the wheel's step of each frame)
   F('MV_CAST', mc.at);
-  sc.forEach((m, i) => { F('MV_SC' + i, m.at); F('SC_STARS' + i, m.stars); F('SC_ROWS' + i, m.rows); h.push(`#define SC_TC${i} ${m.TC}`); });
+  sc.forEach((m, i) => { F('MV_SC' + i, m.at); F('SC_STARS' + i, m.stars); h.push(`#define SC_TC${i} ${m.TC}`); });
+  // (the name's entry, src/entry.c: its colours, game.js drawEntry's: the backdrop '0', the stars '2' '4', the texts 'x' '7' 'm' '8' '9')
+  h.push(`#define EN_COLS ${['0', '2', '4', 'x', '7', 'm', '8', '9'].map((k) => '0x' + S.keyPal(k).toString(16)).join(', ')}`);
   h.push(`#define CV_C0 ${CV[0]}`, `#define CV_R0 ${CV[1]}`, `#define CV_W ${CV[2] - CV[0]}`, `#define CV_H ${CV[3] - CV[1]}`, `#define CV_HL0 0x${sc[0].hl[0].toString(16)}`, `#define CV_HL1 0x${sc[0].hl[1].toString(16)}`);
   fs.writeFileSync(path.join(B, 'front.h'), h.join('\n') + '\n');
   fs.writeFileSync(path.join(B, 'front.bin'), blob.b);

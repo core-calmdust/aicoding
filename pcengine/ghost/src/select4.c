@@ -162,3 +162,27 @@ void nums_keep(void) {   /* (the go: the chosen mode's to the unseen columns, it
     const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | ((u16)k * 4 + 3));
   }
 }
+
+/* ---- the records (rec.c): the plates' BEST and CONTINUE, the first choice ---- */
+#include "rec.h"
+void far(u8 bank, void (*f)(void)); extern u32 hiscore;
+__attribute__((section(".rom_bank67.rodata"))) static const u8 MB[3] = { 1, 0, 2 };   /* (the rows' boards: EASY, NORMAL, ARCADE) */
+__attribute__((section(".rom_bank67.rodata"))) static const u32 P10[6] = { 100000, 10000, 1000, 100, 10, 1 };
+void sel_records(void) {
+  far(16, rec_load);
+  if (S.tut == 2 && !REC_TUT) { REC_TUT = 1; far(16, rec_save); }   /* (the tutorial cleared: game.js endTutorial) */
+  u8 c = REC_PLAYS >= 3 ? 2 : 1;   /* (contStock: min(2, 1 + plays / 3)) */
+  Z.rec_cont[0] = 2; Z.rec_cont[1] = Z.rec_cont[2] = c;
+  for (u8 m = 0; m < 3; m++) {   /* (each board's first, 6 digits BCD: over 999999 shows 999999) */
+    u32 v = rec_score(REC_ROW(MB[m], 0)); if (v > 999999) v = 999999;
+    for (u8 d = 0; d < 6; d++) { u8 n = 0; while (v >= P10[d]) { v -= P10[d]; n++; } if (d & 1) Z.rec_best[m][d >> 1] |= n; else Z.rec_best[m][d >> 1] = n << 4; }
+  }
+  Z.tutdone = REC_TUT;
+  /* the first choice (game.js selectMode): a fresh start the TUTORIAL, else the last mode; after the tutorial NORMAL */
+  Z.sel = S.tut == 2 ? 1 : !REC_PLAYS && !REC_TUT ? 3 : REC_GM == 1 ? 0 : REC_GM == 2 ? 2 : 1;
+}
+/* the game begun (game.js newGame): the plays, the mode; the HUD's HI the board's first */
+void sel_newgame(void) {
+  far(16, rec_load); REC_PLAYS++; REC_GM = S.gm; far(16, rec_save);
+  hiscore = rec_score(REC_ROW(S.gm, 0));
+}

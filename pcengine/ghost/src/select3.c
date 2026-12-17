@@ -278,3 +278,12 @@ void spr_frame(void) {
   while (Z.nspr < 64) { vw(0); vw(0); vw(0); vw(0); Z.nspr++; }
   Z.sat ^= SATB0 ^ SATB1;   /* (shown from the loop's end: select.c sat_show) */
 }
+
+/* the name's entry (entry.c): the clock and Stella cheering (game.js drawEntry: D.spr('lumi_cheer', 148, 190)) */
+void ent_sprites(void) {
+  vaddr(Z.sat); Z.nspr = 0; UP_N = 0;
+  clock();
+  put(SL_STELLA, LK_LUMI_CHEER, 148, 190);
+  while (Z.nspr < 64) { vw(0); vw(0); vw(0); vw(0); Z.nspr++; }
+  Z.sat ^= SATB0 ^ SATB1;
+}
