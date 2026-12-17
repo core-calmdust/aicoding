@@ -47,6 +47,8 @@ asm(".global __rom_bank29\n.global __rom_bank29_size\n.equ __rom_bank29, (4 << 1
 asm(".global __rom_bank30\n.global __rom_bank30_size\n.equ __rom_bank30, (4 << 13)\n.equ __rom_bank30_size, (1 << 13)\n");
 asm(".global __rom_bank31\n.global __rom_bank31_size\n.equ __rom_bank31, (4 << 13)\n.equ __rom_bank31_size, (1 << 13)\n");
 asm(".global __rom_bank32\n.global __rom_bank32_size\n.equ __rom_bank32, (4 << 13)\n.equ __rom_bank32_size, (1 << 13)\n");
+asm(".global __rom_bank33\n.global __rom_bank33_size\n.equ __rom_bank33, (4 << 13)\n.equ __rom_bank33_size, (1 << 13)\n");
+asm(".global __rom_bank34\n.global __rom_bank34_size\n.equ __rom_bank34, (4 << 13)\n.equ __rom_bank34_size, (1 << 13)\n");
 asm(".global __rom_bank64\n.global __rom_bank64_size\n.equ __rom_bank64, (4 << 13)\n.equ __rom_bank64_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
 asm(".global __rom_bank65\n.global __rom_bank65_size\n.equ __rom_bank65, (4 << 13)\n.equ __rom_bank65_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
 asm(".global __rom_bank66\n.global __rom_bank66_size\n.equ __rom_bank66, (4 << 13)\n.equ __rom_bank66_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
@@ -314,7 +316,7 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
     far(5, hud_step);
     if (BS.k) far(B_BOSSV, boss_draw);   /* (behind the rest) */
 #endif
-    if (moon_n) far(15, moon_frame);   /* (the moon's entries when the camera has moved up or down: moon.c) */
+    far(15, moon_frame);   /* (the backdrops' moving things, and the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
     bands(camx, (u16)cy);
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */

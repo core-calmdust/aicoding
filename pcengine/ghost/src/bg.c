@@ -224,7 +224,7 @@ void merge_group(u8 g) {
 
 /* a whole column: every world row has its slot (the world is at most 38 rows: 43 · 38 tiles). In steps (one a frame,
    see bg_update): 0 the column's map and recipe, 1 the track into the overlay, then the tiles CHUNK rows a step, and the BAT */
-static s16 job_c; static u8 job_sc, job_step, job_r;
+static s16 job_c; static u8 job_sc, job_r; u8 job_step;   /* (job_step, col_top: also amb.c) */
 #define JOB_NONE 255
 #define BG_IDLE_END 106                       /* (the frame's end, less its blank's work and a margin) */
 #define CHUNK 5                               /* tile rows a step */
@@ -286,7 +286,7 @@ static void col_step(void) {
 static void job_finish(void) { while (job_step != JOB_NONE) col_step(); }
 void bg_settle(void) { u8 m4 = get4(); map2(bg_trk_bank); map3(bg_trk_bank + 1); job_finish(); set4(m4); }   /* (a column on its way: finished now) */
 static void stream_col(s16 c) { job_finish(); job_c = c; job_sc = slot_of(c); job_step = 0; bg_w = 0; }
-static s16 col_top;                               /* the last column begun: colR, or colR + 1 once bg_idle has begun it */
+s16 col_top;                               /* the last column begun: colR, or colR + 1 once bg_idle has begun it */
 
 void bg_init(u16 camx, u16 camy) {
   (void)camy; u8 m4 = get4();

@@ -1,11 +1,11 @@
-/* GHOST TRAIN (PC Engine): the name's entry, its background (page code bank 68; the font entry3.c FONTX, bank 25 read through MPR3): the
+/* GHOST TRAIN (PC Engine): the name's entry, its background (page code bank 68; the font entry3.c FONTX, bank 34 read through MPR3): the
    night's stars (game.js nightBack) under the texts with their shadows (D.text), drawn into tiles a cell at a time, each
    cell's tile its own. The screen: entry2.c. claude/pce-ghost-spec.md §6.14. */
 #pragma clang section text=".rom_bank68" rodata=".rom_bank68.rodata"
 #include "entry.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
-extern const u8 FONTX[];   /* entry3.c (bank 25: read through MPR3, mapped in cell) */
-#define FONTX_BANK 25
+extern const u8 FONTX[];   /* entry3.c (bank 34: read through MPR3, mapped in cell) */
+#define FONTX_BANK 34
 
 __attribute__((section(".rom_bank68.rodata"))) static const u8 DBL[16] = { 0x00, 0x03, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F, 0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF };   /* (a nibble's dots doubled) */
 /* a text's dots at x X .. X + 7, by row: the two letters' rows under it (their font rows, 0 none), how (0 the byte, 1

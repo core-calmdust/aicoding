@@ -4,13 +4,14 @@
 set -e
 cd "$(dirname "$0")"
 CC=${LLVM_MOS:-/opt/llvm-mos}/bin/mos-pce-clang
-CB=33                                  # code banks: 3 fixed (0xA000-0xFFFF) + 30 overlays (0x8000)
+CB=35                                  # code banks: 3 fixed (0xA000-0xFFFF) + 32 overlays (0x8000)
 mkdir -p build
 node tools/level.js > /dev/null
 node tools/trackbin.js > /dev/null
 python3 tools/tables.py
 node tools/defs.js
 node tools/font.js > /dev/null
+node tools/dump-amb.js > /dev/null    # (what moves in the backdrops: build/art/amb.json, amb.h)
 [ -f build/art/shots.json ] || node tools/dump-shots.js   # (the hazards: drawn by the browser version, needs Chromium)
 [ -f build/art/card.json ] || node tools/dump-card.js     # (the clear screen's sign, conductor, stamp: the same)
 [ -f build/art/boss.json ] || node tools/dump-boss.js     # (the bosses: the same)
@@ -35,7 +36,7 @@ node tools/wheel.js > /dev/null         # (the ferris wheel the ROM draws: build
 [ build/map.bin -nt tools/map.js ] && [ build/map.bin -nt build/map/cap.bin ] || node tools/map.js
 PC=5                                   # (code in the card's page 0: the linker's banks 64 .., the front screens')
 python3 tools/packall.py $CB @spat=build/spr.pat.bin spal=build/spr.pal.bin @sign=build/sign.bin @music=build/music.bin @moon=build/moon.bin @conf=build/conf.bin wheel=build/wheel.bin page3=build/scenes.bin front=build/front.bin pcode=$PC blob:sel=build/select.bin blob:op=build/story.bin blob:wst=build/wheels.bin spill:map=build/map.bin spill:end=build/end.bin
-$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} ${1:+-DSTAGE_TEST} -o build/code.pce src/main.c src/moon.c src/tut.c src/tut2.c src/tut3.c src/tuta.s src/boss.c src/bossv.c src/ring.c src/ringb.c src/clock.c src/storm.c src/stormv.c src/stormr.c src/manor.c src/manorv.c src/manorb.c src/flash.c src/dark.c src/front.c src/fronta.s src/front2.c src/fronta2.s src/front3.c src/select.c src/select2.c src/selecta.s src/select3.c src/select4.c src/story.c src/storya.s src/end.c src/ende.s src/endc.s src/endd.s src/end3.c src/end4.c src/enda.s src/wheel.c src/wheela.s src/map.c src/map2.c src/map3.c src/scene.c src/scene2.c src/scenea.s src/scenea2.s src/flasha.s src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/rec.c src/rec2.c src/entry.c src/entry2.c src/entry3.c src/entry4.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
+$CC -Os -g -mlto-zp=0 $CFLAGS -DSTAGE0=${1:-0} ${1:+-DSTAGE_TEST} -o build/code.pce src/main.c src/moon.c src/amb.c src/amb2.c src/tut.c src/tut2.c src/tut3.c src/tuta.s src/boss.c src/bossv.c src/ring.c src/ringb.c src/clock.c src/storm.c src/stormv.c src/stormr.c src/manor.c src/manorv.c src/manorb.c src/flash.c src/dark.c src/front.c src/fronta.s src/front2.c src/fronta2.s src/front3.c src/select.c src/select2.c src/selecta.s src/select3.c src/select4.c src/story.c src/storya.s src/end.c src/ende.s src/endc.s src/endd.s src/end3.c src/end4.c src/enda.s src/wheel.c src/wheela.s src/map.c src/map2.c src/map3.c src/scene.c src/scene2.c src/scenea.s src/scenea2.s src/flasha.s src/desc.c src/bg.c src/phys.c src/cart.c src/spr.c src/play.c src/ghost.c src/ghost2.c src/spawn.c src/shots.c src/pred.c src/svc.c src/svc8.c src/view.c src/view2.c src/clear.c src/ticket.c src/rec.c src/rec2.c src/entry.c src/entry2.c src/entry3.c src/entry4.c src/tkitems.c src/signvram.c src/tkasm.s src/dima.s src/hud.c src/beam.c src/beam2.c src/math.c src/snd.c src/sndrv.s build/sndtab.s src/irq.s src/fast.s src/draw.s src/cells.s src/mul.s src/hudg.s src/spra.s src/beamr.s
 python3 tools/rom.py build/code.pce ghosttrain.pce $CB $PC
 # the soft stack grows down from $4000 over nothing: the RAM's variables (with the static stack, .noinit) must end
 # 112 bytes below it (the deepest seen: about 70, a boss's balls in a far() in a far() with an interrupt on top)
