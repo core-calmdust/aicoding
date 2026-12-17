@@ -213,6 +213,7 @@ SndStage:
   plp
   rtl
 STAGE_MUS: .byte MUS_ST1, MUS_ST1, MUS_ST2, MUS_ST3, MUS_ST2, MUS_ST4, MUS_ST4, MUS_ST3, MUS_ST1, MUS_ST2, MUS_ST1, MUS_ST4, MUS_ST2, MUS_ST5, MUS_ST4, MUS_ST5, MUS_ENDING   ; (16: the bonus stage, stages.js buildBonus)
+  .byte MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1, MUS_ST1   ; (17-26: the lessons, buildTut)
 
 
 ; Chip.sfx('bosshit') on every sixth frame (S.frame % 6 === 0): the light on a boss

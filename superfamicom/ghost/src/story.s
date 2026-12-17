@@ -137,6 +137,12 @@ StoryAttract:
   ldx #$1FFF
   txs
   jsl SrHiNormal             ; (the title's HI-SCORE: NORMAL's best)
+  lda f:mn_ph                ; (5: back from the tutorial, straight to the select)
+  cmp #5
+  bne @title
+  lda #0
+  sta f:mn_ph
+  bra @sel2
 @title:
   lda f:mn_ph
   bne @menu
@@ -153,8 +159,12 @@ StoryAttract:
   bne @title
 @sel:
   SFX SFX_COIN               ; (startNew: Chip.sfx('coin'), the select)
+@sel2:
   jsl SelectRun
-  cmp #0
+  cmp #3
+  bne :+
+  jml TutStart               ; (TUTORIAL: the lessons, flow.s / tut.s)
+: cmp #0
   bne :+
   MUS MUS_TITLE              ; (B: the title again)
   lda #0
@@ -175,6 +185,15 @@ StOp0:
 @go: pla
   jsr StOff
   jml GameStart
+
+; ---- StoryAfterTut (tut.s, the tutorial's end: endTutorial): the title's song, the mode select (NORMAL chosen) ----
+StoryAfterTut:
+  AI16
+  jsr StOff
+  MUS MUS_TITLE
+  lda #5
+  sta f:mn_ph
+  jml StoryAttract
 
 ; ---- StoryEnding: the two panels after the 16th stage (STAGE CLEAR's end); returns with the screen off ----
 StoryEnding:

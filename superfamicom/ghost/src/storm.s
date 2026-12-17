@@ -591,14 +591,8 @@ SimRun:
   cmp t4
   bcs :+
   sta t4
-: lda rails+18,x
-  sta p2
-  lda rails+19,x
-  sta p2+1
-  lda t4
-  asl
-  tay
-  lda [p2],y
+: lda t4
+  jsl RailSlopeL
   ldy #13                    ; × 0.05
   jsr MulF2
   sta t0

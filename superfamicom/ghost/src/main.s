@@ -35,3 +35,4 @@
 .include "menu.s"
 .include "select.s"
 .include "lz.s"
+.include "tut.s"

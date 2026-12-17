@@ -115,7 +115,7 @@ DifInit:
   sta f:d_drain
   lda stage                  ; (the bonus stage: the cart at round 1's speeds, drain 0.5: game.js drain, setSpeeds)
   cmp #16
-  bcc :+
+  bne :+
   lda #128
   sta f:d_drain
   lda #256

@@ -61,7 +61,7 @@ GameStart:
   sta next_life
   lda #$0005
   sta next_life+2
-@stage:
+GameStage:
   jsl StageBegin
 @loop:
   AI16
@@ -102,6 +102,7 @@ GameStart:
   VMARK 3
   jsl OamBegin
   jsl CardDraw               ; (first: in front of all)
+  jsl TutDrawL
   jsl TallyDraw
   jsr HudSprites
   VMARK 4
@@ -184,12 +185,21 @@ GameStart:
   bne :+
   jmp @loop
 : stz next_st
-  jmp @stage
+  jmp GameStage
 MODES: .word .loword(StepIntro), .loword(StepPlay), .loword(StepDying), .loword(StepClear), .loword(StepOver), .loword(StepCont)
 
 .segment "BSS"
 next_st: .res 2
 .segment "CODE"
+
+; ---- the tutorial (the select's TUTORIAL: startTutorial): lesson 1, then the game's loop (tut.s) ----
+TutStart:
+  AI16
+  jsl ScreenOff
+  jsl VideoInit
+  jsl HdmaInit
+  jsl TutBeginL
+  jmp GameStage
 
 ; ---- a stage from the start (loadStage(true)) ----
 StageBegin:
@@ -235,8 +245,12 @@ StageBegin:
   lda stage
   asl
   jsl CardStart
-  MUS MUS_START              ; (loadStage: Chip.stop(); Chip.play('start'))
-  jsl ScreenOn
+  lda f:tut_on               ; (a lesson: no card, its song runs on; tut.s)
+  beq :+
+  jsl TutLoadL
+  bra :++
+: MUS MUS_START              ; (loadStage: Chip.stop(); Chip.play('start'))
+: jsl ScreenOn
   rtl
 
 ; SpawnAt: the cart at the last checkpoint with a clean screen (spawnAt)
@@ -305,7 +319,9 @@ StepIntro:
   lda #M_PLAY
   sta mode
   stz mt
-  jsl SndStage               ; (Chip.play(this.def().music))
+  lda f:tut_on
+  bne :+
+  jsl SndStage               ; (Chip.play(this.def().music); a lesson's runs on)
 : rts
 
 ; ---- play (stepPlay) ----
@@ -358,7 +374,7 @@ StepPlay:
   VMARK 43
   lda stage                  ; (the bonus stage: mode.s BonusStepL, carry set → the tally)
   cmp #16
-  bcc :+
+  bne :+
   jsl BonusStepL
   bcs @clr
 : lda hit_flag
@@ -380,6 +396,10 @@ StepPlay:
   bcs :+
   lda #WHY_FALL
   jmp Die
+: lda f:tut_on               ; (a lesson: its goal instead of the station's tally: tut.s)
+  beq :+
+  jsl TutStepL
+  rts
 : ; the station
   lda st_goal
   beq :+
@@ -563,6 +583,8 @@ ItemGet:
   bcc @b
   lda #BAT_FULL
 @b: sta bat
+  lda #1                     ; (a lesson's goal 'bat')
+  sta f:tut_bat
   SFX SFX_BATTERY
   lda ig_y
   sec
@@ -610,7 +632,13 @@ Die:
   rts                        ; (a test build: no misses)
 .endif
   sta why
-  jsl SndStop
+  lda f:tut_on               ; (a lesson: nothing spoils an OK; the song runs on)
+  beq :+
+  lda f:tut_ok
+  beq :++
+  rts
+: jsl SndStop
+:
   lda why                    ; (die: Chip.sfx(why === 'fall' ? 'fall' : 'scream'))
   cmp #WHY_FALL
   bne :+
@@ -647,7 +675,17 @@ StepDying:
   clc
   adc #46
   sta d_vy
-@w: lda mt                   ; (stepDying: at 30 the miss jingle)
+@w: lda f:tut_on              ; (a lesson: no jingle, the lesson again after 100: tut.s)
+  beq :+
+  ldx #0
+@tg: inc g_t,x
+  inx
+  inx
+  cpx #MAXG*2
+  bne @tg
+  jsl TutDyingL
+  rts
+: lda mt                     ; (stepDying: at 30 the miss jingle)
   cmp #30
   bne :+
   MUS MUS_MISS
@@ -695,7 +733,11 @@ StepDying:
 ; ---- the station (stepClear): the cart rolls on through the gate; the tally (tally.s) ----
 StepClear:
   .a16
-  stz in_bits
+  lda f:tut_on
+  beq :+
+  jsl TutClearL
+  rts
+: stz in_bits
   stz in_new
   jsl CartStep
   jsl CamStep

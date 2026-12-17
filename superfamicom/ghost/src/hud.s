@@ -333,6 +333,9 @@ HudUpdate:
 : rtl
 BIT_TAB: .word 1, 2, 4, 8
 
+HudMapL:
+  jsr HudMap
+  rtl
 ; the map: cell i → tile HUD_T0 + i, its palette, priority (over everything)
 HudMap:
   .a16
@@ -375,7 +378,11 @@ hud_map: .res 96*2
 HudColours:
   .a16
   .i16
-  lda #C_p
+  lda f:tut_on               ; (a lesson: tut.s's top colours)
+  beq :+
+  jsl TutColsL
+  bra @bot
+: lda #C_p
   sta hud_cols+2
   lda h_phase
   and #1
@@ -399,7 +406,7 @@ HudColours:
 : lda #C_7
 @t: sta hud_cols+14
   ; bottom: '1', '2', the fill; the label, s
-  lda #C_1
+@bot: lda #C_1
   sta hud_bot+2
   lda #C_2
   sta hud_bot+4
@@ -432,6 +439,10 @@ HudColours:
 HudFields:
   .a16
   .i16
+  lda f:tut_on               ; (a lesson: the top rows are tut.s's)
+  beq :+
+  jmp @tk
+:
   ; the centre: STAGE n / the stage's name, or HI-SCORE / the high score, every 3 s
   lda frame
   sec

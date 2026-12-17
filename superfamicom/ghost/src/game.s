@@ -273,6 +273,7 @@ HdmaBuild:
   lda #0
   sta f:hd_bg3+25,x
   A16
+  jsl TutHdmaL               ; (the tutorial's clear banner: tut.s)
   ; --- BG2: mid strip, HOFS cam×0.35, VOFS: strip row y on line 16 + y - 12 → VOFS = -4 (set at NMI)
   ldx #2
   jsr LayerX

@@ -7,7 +7,7 @@ const { course } = require('./course'), SP = require('./sprpack'), BM = require(
 const B = path.join(__dirname, '../build');
 const TALLY = JSON.parse(fs.readFileSync(path.join(B, 'cards/tally.json'))), TKMAX = TALLY.tkMax;   // (tools/extract-tally.js)
 const rom = new Rom(0x84);
-const only = process.argv[2] != null ? [+process.argv[2]] : null;
+const only = process.argv[2] != null ? process.argv[2].split(',').map(Number) : null;   // (`pack.js 0` or `pack.js 0,17,18`)
 
 // a layer → descriptor + tiles + attr + columns in ROM; attr(palette index) gives the map entry's high byte
 function putLayer(name, lay, bpp, attrOf) {
@@ -87,13 +87,17 @@ function sceneryMid(st, th, T, world, mid640, grad) {
 }
 const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc(n * 2); p.forEach((c, i) => b.writeUInt16LE(c, (i + 1) * 2)); return b; }));
 
-const list = only || [...Array(17).keys()];   // (16: the bonus stage GHOST PARADE)
+// the midway's track stages (1, the bonus and the tutorial's 10 lessons: the same picture set, 404 colours) share one world
+// tile set and palette: each has its own columns over the same tiles (~7,000 tiles → one set)
+const WSHARE = [0, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]; let shW = null;
+const sharedWorld = (s) => (shW || (shW = L.cutLayers(WSHARE.map(i => { const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + i + '.json'))); return L.readImg('world' + i, st.world.w, st.world.h); }), { bpp: 4, npal: 1, ncol: 15 })))[WSHARE.indexOf(s)];
+const NSTG = 27, list = only || [...Array(NSTG).keys()];   // (16: the bonus stage GHOST PARADE; 17-26: the tutorial's lessons)
 const stageHdr = [];
 for (const s of list) {
   const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json')));
   const th = st.theme, P = 'S' + s + '_';
   // --- world (BG1): one palette, CGRAM palette 2
-  const world = L.cutLayer(L.readImg('world' + s, st.world.w, st.world.h), { bpp: 4, npal: 1, ncol: 15 });
+  const world = WSHARE.includes(s) ? sharedWorld(s) : L.cutLayer(L.readImg('world' + s, st.world.w, st.world.h), { bpp: 4, npal: 1, ncol: 15 });
   const H = {}; H.world = putLayer(P + 'WORLD', world, 4, () => 2 << 2);
   // --- mid (BG2): palettes 3-7
   // a theme with no mid strip shows its far strip on BG2 instead (4bpp: the hall's mirrors, the big top's stands)
@@ -138,7 +142,7 @@ for (const s of list) {
   // far and sky share BG3's slots 1-415 (416-511 are the HUD's): the sky stays in whole, the far strip a window of
   // 34 columns at a time; a theme with too many tiles (clouds, stars) has its most alike tiles merged
   const BG3_SLOTS = 415, winMax = (cols, w, cyc) => { let m = 0; const n = cols.length; for (let c = 0; c < (cyc ? n : Math.max(1, n - w)); c++) { const u = new Set(); for (let k = 0; k < w; k++) { const cc = cyc ? (c + k) % n : c + k; if (cc < n) for (const e of cols[cc]) u.add(e[1]); } m = Math.max(m, u.size); } return m; };
-  const bg3Fits = (cols) => { const sk = new Set(); for (const c of cols.slice(80, 112)) for (const e of c) sk.add(e[1]); const fw = winMax(cols.slice(0, 80), 34, true); let both = 0; for (let c = 0; c < 80; c++) { const u = new Set(sk); for (let k = 0; k < 34; k++) for (const e of cols[(c + k) % 80]) u.add(e[1]); both = Math.max(both, u.size); } return both <= BG3_SLOTS; };
+  const bg3Fits = (cols) => { const sk = new Set(); for (const c of cols.slice(80, 112)) for (const e of c) sk.add(e[1]); const fw = winMax(cols.slice(0, 80), 34, true); let both = 0; for (let c = 0; c < 80; c++) { const u = new Set(sk); for (let k = 0; k < 34; k++) for (const e of cols[(c + k) % 80]) u.add(e[1]); both = Math.max(both, u.size); } bg3Fits.both = both; return both <= BG3_SLOTS; };
   const nm = L.reduceTiles(bg3, bg3Fits, 2); if (nm) console.log('  bg3: merged', nm, 'tiles to fit');
   const farL = Object.assign({}, bg3, { cols: bg3.cols.slice(0, 80) });
   const skyL = Object.assign({}, bg3, { cols: bg3.cols.slice(80, 112) });
@@ -182,11 +186,11 @@ for (const s of list) {
   rom.sym(P + 'MIDTILES', mid.tiles.tiles.length);
   rom.sym(P + 'BG3TILES', bg3.tiles.tiles.length);
   const skyU = new Set(); for (const c of skyL.cols) for (const e of c) skyU.add(e[1]);
-  console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, !longMid), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
+  bg3Fits(bg3.cols); console.log('  bg3 sky+far at most', bg3Fits.both); if (s >= 17 && bg3Fits.both >= require('./tut').CAP_SLOT) throw new Error('lesson ' + s + ': BG3 slots over the caption\'s'); console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, !longMid), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
 // the stage table
-const tb = Buffer.alloc(17 * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
+const tb = Buffer.alloc(NSTG * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
 let stellaPals = null;
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
@@ -279,13 +283,13 @@ let smallNames;
 // then the rest by their last wave, latest first (they go into the first rows, which stay the ghosts' when a boss
 // takes the others): GK_ORDER 16 × 14 bytes (n kept, kinds …, $FF); then the same for ARCADE (mode.s), the peekaboo
 // added last where the stage has none
-{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(33 * 14, 0xFF);
-  for (let s = 0; s < 17; s++) {
+{ const KM = require('./course').KINDS, KEEP = { ring: 'pop', manor: 'sheet' }, ord = Buffer.alloc(43 * 14, 0xFF);
+  for (let s = 0; s < 27; s++) {
     const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json'))), last = {};
     for (const w of st.waves) { const k = KM[w[1]]; last[k] = Math.max(last[k] == null ? -1e9 : last[k], w[0]); }
     const keep = st.boss && KEEP[st.boss] != null && last[KM[KEEP[st.boss]]] != null ? [KM[KEEP[st.boss]]] : [];
     const rest = Object.keys(last).map(Number).filter(k => !keep.includes(k)).sort((a, b) => last[b] - last[a]);
-    if (s === 16) { ord[32 * 14] = 0; keep.concat(rest).forEach((k, i) => ord[32 * 14 + 1 + i] = k); continue; }   // (the bonus stage: row 32)
+    if (s >= 16) { const r = s === 16 ? 32 : 33 + s - 17; ord[r * 14] = 0; keep.concat(rest).forEach((k, i) => ord[r * 14 + 1 + i] = k); continue; }   // (the bonus stage: row 32; the lessons 33-42)
     ord[s * 14] = keep.length; keep.concat(rest).forEach((k, i) => ord[s * 14 + 1 + i] = k);
     const arc = keep.concat(rest); if (!arc.includes(KM.peek)) arc.push(KM.peek);
     ord[(16 + s) * 14] = keep.length; arc.forEach((k, i) => ord[(16 + s) * 14 + 1 + i] = k);
@@ -375,7 +379,7 @@ function bossText(k) {
   rom.sym('BOSS_FLASH', rom.put(flash)); }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
-{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(17 * 2 * 3);
+{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(NSTG * 2 * 3);
   let nm = 0;
   for (const s of list) for (const again of [0, 1]) {
     const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;
@@ -393,6 +397,8 @@ function bossText(k) {
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
 // the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
+// the tutorial's lessons (tools/tut.js; src/tut.s)
+{ const r = require('./tut').encode(rom); console.log('tutorial', JSON.stringify(r)); }
 // the menus: the mode select, the cast, BEST 10, the name entry (tools/menu.js; src/menu.s)
 { const MN = require('./menu'); const r = MN.encode(rom); console.log('menus', JSON.stringify(r)); }
 // the mode select: the park's ticket booth (tools/extract-select.js → build/select/, tools/select.js; src/select.s)
@@ -402,3 +408,4 @@ function bossText(k) {
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1));
+if (rom.st) { const e = Object.entries(rom.st).sort((a, b) => b[1] - a[1]); for (const [k, v] of e.slice(0, 40)) console.log('  rom', k, v); }

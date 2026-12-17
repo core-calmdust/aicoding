@@ -13,13 +13,14 @@ const OUT = path.join(__dirname, '../build/art');
   const { browser, page } = await open({ 'games/ghost/game.js': t => { const k = 'BB.add(G);\n})();'; if (!t.includes(k)) throw new Error('game.js end'); return t.replace(k, 'BB.add(G); window.__GTF = { streak, softBlit, glow, hsh };\n})();'); } });
   const want = process.argv.slice(2).map(Number);
   const n = await page.evaluate(() => window.GhostStages.DEFS.length);
-  const list = want.length ? want : [...Array(n + 1).keys()];   // (n: the bonus stage GHOST PARADE, stages.js buildBonus)
+  const list = want.length ? want : [...Array(n + 11).keys()];   // (n: the bonus stage GHOST PARADE, stages.js buildBonus; n + 1 … n + 10: the tutorial's lessons, TUT)
   const save = (name, o) => { const im = fromRaw(o); fs.writeFileSync(path.join(OUT, name + '.rgba'), im.data); return { w: im.w, h: im.h }; };
   for (const i of list) {
     const r = await page.evaluate((i) => {
       const raw = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; for (let k = 0; k < d.length; k += 0x8000) s += String.fromCharCode.apply(null, d.subarray(k, k + 0x8000)); return { w: c.width, h: c.height, b64: btoa(s) }; };
-      const G = BBX.game; G.newGame('normal'); const S = G.S; const bonus = i >= window.GhostStages.DEFS.length;
-      S.stage = bonus ? 0 : i; if (bonus) { S.bonusRun = 1; S.caught0 = 0; } G.loadStage(true); const L = G.L, th = G.def().theme;
+      const G = BBX.game; const ND = window.GhostStages.DEFS.length, tut = i > ND ? i - ND - 1 : -1, bonus = i === ND;
+      if (tut >= 0) { G.startTutorial(); G.S.tut.i = tut; G.loadStage(true); } else G.newGame('normal');
+      const S = G.S; if (tut < 0) { S.stage = bonus ? 0 : i; if (bonus) { S.bonusRun = 1; S.caught0 = 0; } G.loadStage(true); } const L = G.L, th = G.def().theme;
       const B = G.bg(th), layers = { sky: raw(B.sky), far: raw(B.far), mid: raw(B.mid) };
       // the lake (browser PR 6670): the moon's road is drawn live, translucent ('screen'): a soft column widening to the
       // shore and glints that swell and fade. It is baked here into the sky as at one moment (game.js drawAmbient's
@@ -94,7 +95,7 @@ const OUT = path.join(__dirname, '../build/art');
       const course = { name: L.name, theme: th, music: L.music, H: L.H, x1: L.x1, X0, cruise: L.cruise, fast: L.fast, slow: L.slow,
         rails: L.rails.map(q => ({ pts: q.pts, main: q.main })), items: L.items, waves: L.waves, gi0: L.gi0, total: L.total,
         cps: L.cps, tkMax: L.tkMax, gaps: L.gaps, signs: L.signs, dashes: L.dashes || [], goal: L.goal, bossX: L.bossX, lap: L.lap, boss: L.boss, dark: L.dark, tups: L.tups,
-        marks: L.marks, par: bonus ? 0 : window.GhostStages.DEFS[i].par, bonus: bonus ? 1 : 0, def: bonus ? { name: L.name, theme: th } : Object.assign({}, window.GhostStages.DEFS[i], { make: undefined }) };
+        marks: L.marks, par: bonus || tut >= 0 ? 0 : window.GhostStages.DEFS[i].par, bonus: bonus ? 1 : 0, tut: tut >= 0 ? Object.assign({ i: tut }, window.GhostStages.TUT[tut], { make: undefined }) : null, def: bonus || tut >= 0 ? { name: L.name, theme: th } : Object.assign({}, window.GhostStages.DEFS[i], { make: undefined }) };
       return { th, layers, world: raw(world), course };
     }, i);
     for (const k in r.layers) r.layers[k] = save(r.th + '-' + k, r.layers[k]);
