@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const V = window.CS_V || 1, ME = document.currentScript ? document.currentScript.src : location.href;
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/render.js', 'js/worklet.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/mfx.js', 'js/core/render.js', 'js/worklet.js'];
 /* [12-17 こあ「ブラウザ版のレイテンシーは調整できないですか」] the context's latencyHint, kept between visits: the
    browser's presets (low / balanced / stable) or a target in seconds. The floor is the browser's and the OS's own */
 const LAT = ['interactive', 'balanced', 'playback', '0.005', '0.01', '0.02', '0.04', '0.08'];
@@ -24,9 +24,10 @@ const Audio = {
     let p = Promise.resolve();
     for (const f of CORE) p = p.then(() => this.ctx.audioWorklet.addModule(f + '?v=' + V));
     this.ready = p.then(() => {
-      const node = new AudioWorkletNode(this.ctx, 'chip-studio', { outputChannelCount: [2] });
+      // the second output: the master inserts' input and the EQ's output (mono, for the plugin windows' spectra)
+      const node = new AudioWorkletNode(this.ctx, 'chip-studio', { numberOfOutputs: 2, outputChannelCount: [2, 2] });
       node.connect(this.ctx.destination);
-      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(d); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js'; };
+      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (d.fx && d.fx.want) this.kernel(d.fx.want); if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(d); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js'; };
       this.node = node; for (const m of this.queue) node.port.postMessage(m); this.queue = [];
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
@@ -39,8 +40,29 @@ const Audio = {
     // a project waits for its samples to be converted by the helper (prep.js), and what comes after it waits behind it,
     // in order; anything before it goes at once (the stop that comes before a new project's is not held back)
     if (this.held) { this.held.push(m); return; }
+    if (m.type === 'project' || m.type === 'mfx') { this.mfx = m.type === 'mfx' ? m.mfx : m.proj.mfx; if (m.type === 'project') this.kSent = null; }
     if (m.type === 'project' && this.prep(m)) return;
     this.send(m);
+  },
+  /* the master's inserts as last sent (the project's or an 'mfx' message): the linear-phase EQ's kernel is made here
+     (never on the sound's thread) when the worklet asks for the one it is missing, at most every 60 ms while it moves */
+  kernel(want) {
+    if (this.kT || want === this.kSent && performance.now() - this.kAt < 400) return;   // (in flight: the worklet may not have it yet)
+    this.kT = setTimeout(() => {
+      this.kT = null; const CS = window.CS, m = CS.mfxOf({ mfx: this.mfx }), sr = this.ctx.sampleRate;
+      if (!m.eq || m.eq.ph !== 'lin') return;
+      const k = CS.mfxEqKernel(m.eq, sr); this.kSent = k.key; this.kAt = performance.now(); this.send({ type: 'eqk', k });
+    }, 60);
+  },
+  // the spectra's taps: 'in' (the inserts' input), 'eq' (the EQ's output), 'out' (what is heard); null before the sound starts
+  analyser(k) {
+    if (!this.node) return null;
+    if (!this.an) {
+      const c = this.ctx, mk = () => { const a = c.createAnalyser(); a.fftSize = 8192; a.smoothingTimeConstant = 0; a.minDecibels = -140; a.maxDecibels = 6; return a; };
+      this.an = { in: mk(), eq: mk(), out: mk() }; const sp = c.createChannelSplitter(2);
+      this.node.connect(sp, 1); sp.connect(this.an.in, 0); sp.connect(this.an.eq, 1); this.node.connect(this.an.out, 0);
+    }
+    return this.an[k];
   },
   send(m) { if (this.node) this.node.port.postMessage(m); else this.queue.push(m); },
   /* [12-17 こあ「曲を鳴らしている途中でデモ曲を切り替えると音がなりっぱなし」] the helper converts the project's samples off
