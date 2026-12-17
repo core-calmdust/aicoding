@@ -51,6 +51,7 @@ class Meter {
   /* ---------- the window ---------- */
   build() {
     const w = this.el = mk('div', 'mtw'); w.hidden = true; w.setAttribute('role', 'dialog');
+    w.addEventListener('pointerdown', () => this.front(), true);
     const hd = mk('div', 'mth');
     hd.append(mk('i', 'mti', '<svg viewBox="0 0 24 24"><path d="M3 18h18"/><path d="M5 18V11M9 18V6M13 18v-9M17 18V8M21 18v-4" stroke-width="2.4"/></svg>'), mk('b', '', 'METER'));
     const mods = mk('span', 'mtmods');
@@ -143,15 +144,17 @@ class Meter {
   }
   async show() {
     if (!this.el) this.build();
-    this.open = true; this.el.hidden = false; this.place(); this.layout(); this.dirty = true;
+    this.open = true; this.el.hidden = false; this.place(); this.layout(); this.dirty = true; this.front();
     const sb = document.getElementById('scope'); if (sb) sb.classList.add('on');
     if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
     const A = this.app.audio; A.init(); const ok = await A.ready;
     if (!ok || !this.open) return;
     await this.join();
   }
+  // one of the floating windows (plug.js Plugs.stack): a click brings it in front of the plugins, Ctrl+W closes it
+  front() { const P = window.Plugs; if (P && P.front) P.front(this); }
   close() {
-    this.open = false; if (this.el) this.el.hidden = true;
+    this.open = false; if (this.el) this.el.hidden = true; if (window.Plugs && window.Plugs.gone) window.Plugs.gone(this);
     const sb = document.getElementById('scope'); if (sb) sb.classList.remove('on');
     this.part();
   }

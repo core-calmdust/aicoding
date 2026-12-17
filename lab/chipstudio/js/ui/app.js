@@ -328,11 +328,11 @@ class App {
     this.learn.mo.observe(document.body, { childList: true, subtree: true });
     /* [12-17 こあ「フルスクリーンで Esc キャンセルすると画面が戻る」] full screen: the keyboard lock keeps Esc for the
        page (it stops learning), a long press of Esc leaves full screen (Chrome / Edge; elsewhere Esc leaves it) */
-    const kb = navigator.keyboard; if ((document.fullscreenElement || document.webkitFullscreenElement) && kb && kb.lock) { this.learn.kl = true; kb.lock(['Escape']).catch(() => {}); }
+    this.kbLock();
   }
   learnEnd() {
     const L = this.learn; this.learn = null; document.body.classList.remove('learn'); const b = $('#learnBar'); if (b) b.hidden = true;
-    if (L) { if (L.mo) L.mo.disconnect(); if (L.rq) cancelAnimationFrame(L.rq); if (L.kl && navigator.keyboard) try { navigator.keyboard.unlock(); } catch (e) {} }
+    if (L) { if (L.mo) L.mo.disconnect(); if (L.rq) cancelAnimationFrame(L.rq); this.kbLock(); }
     document.querySelectorAll('.lrn-off').forEach(e => e.classList.remove('lrn-off'));
   }
   learnMark() {
@@ -934,7 +934,7 @@ class App {
     $('#unitAdd').onclick = () => this.unitDialog();
     // [12-17 こあ「F キーでフルスク（割り当て可能）、右上アイコンにも」]
     $('#btnFull').onclick = () => this.fullToggle();
-    const fsc = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $('#btnFull').classList.toggle('on', on); $('#btnFull').title = T(on ? 'fullOff' : 'full'); };
+    const fsc = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $('#btnFull').classList.toggle('on', on); $('#btnFull').title = T(on ? 'fullOff' : 'full'); this.kbLock(); };
     document.addEventListener('fullscreenchange', fsc); document.addEventListener('webkitfullscreenchange', fsc);
     // [12-16 こあ「この部分をワンセットで中央寄せ」] the LCD, its options and the view buttons as one set in the header's
     // middle: on the screen's centre when the sides leave room, else in the middle of the space between them
@@ -949,6 +949,13 @@ class App {
     this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear,#laneSel,.arrauto,.tak,.itk .isub')) m.hidden = true; }, true);
+  }
+  /* the browser keeps Ctrl/⌘+W (close the tab) for itself; only in full screen can the keyboard lock (Chrome / Edge)
+     pass it to the page, so the window-close key (and Esc while learning) is locked there */
+  kbLock() {
+    const kb = navigator.keyboard; if (!kb || !kb.lock) return;
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    try { if (!fs) { kb.unlock(); return; } const k = ['KeyW']; if (this.learn) k.push('Escape'); kb.lock(k).catch(() => {}); } catch (e) {}
   }
   fullToggle() {
     const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
@@ -2111,6 +2118,8 @@ class App {
     document.addEventListener('keydown', e => {
       const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select' || tag === 'textarea' || (this.keyGrab && !$('#dlg').hidden)) return;
       const S = this.S, mod = e.ctrlKey || e.metaKey;
+      // the window in front (plugins, meters) closes first; with none open the key goes on (Ctrl+W: the browser's)
+      if (window.StudioKeys.find(e) === 'winClose') { if (window.Plugs && window.Plugs.closeTop()) e.preventDefault(); return; }
       if (this.arr && this.arr.key(e)) return;
       if (S.view === 'tracker' && !this.recording && this.trk.key(e)) return;
       // while recording, the PC keyboard is a piano: Z row from C4, Q row from C5 (black keys on the row above each)

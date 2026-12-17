@@ -1005,6 +1005,8 @@ T.add('id', {
 "fxRevSend": "Suara yang dikirim ke reverb dipilih dengan REV pada tiap instrumen",
 "meterOpen": "Meter (spektrum, level, fase, loudness, VU)",
 "k_meter": "Meter",
+"k_winClose": "Tutup jendela",
+"kh_winClose": "Menutup jendela plugin atau meter paling depan. Browser memakai Ctrl/⌘+W untuk menutup tab, jadi hanya berfungsi di layar penuh (Chrome, Edge); selain itu ⌥/Alt+W",
 "mtShow": "Tampilkan / sembunyikan bagian ini",
 "mtReset": "Reset (puncak, loudness, maksimum)",
 "mtClose": "Tutup",
