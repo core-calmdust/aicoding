@@ -797,7 +797,7 @@ T.add('es', {
 "laneExpH": "Expresión: una línea que sube o baja el volumen sobre el fader (100% es lo escrito)",
 "laneModH": "Modulación: la profundidad del vibrato (0-127). Su velocidad y la profundidad en 127 se ajustan abajo a la izquierda",
 "lanePbH": "Pitch bend: una línea que dobla la altura (±100% es el rango). El rango abajo a la izquierda; «Paso» dobla por semitonos enteros",
-"laneEditH": "Dibuja con el lápiz. Con selección, toma puntos y arrástralos (Mayús añade, un recuadro elige varios, mantén Ctrl/⌘ para pasos finos), arrastra la línea entre dos puntos arriba o abajo para subir o bajar ese tramo (Alt: curvarla; también la línea antes del primer punto o tras el último), doble clic pone o quita un punto, Supr borra los elegidos",
+"laneEditH": "Dibuja con el lápiz. Con selección, toma puntos y arrástralos (Mayús añade, un recuadro elige varios, mantén Ctrl/⌘ para pasos finos), arrastra la línea entre dos puntos arriba o abajo para subir o bajar ese tramo (Alt: curvarla; también la línea antes del primer punto o tras el último), doble clic pone o quita un punto, Supr borra los elegidos, Ctrl+C / X copia / corta los puntos elegidos y Ctrl+V los pega en la posición de reproducción (también en otro canal u otra línea; también desde el menú del centro del anillo del botón derecho)",
 "modRate": "Velocidad de modulación",
 "modDepth": "Profundidad en 127 (semitonos)",
 "pbRange": "Rango del bend (semitonos)",
@@ -826,5 +826,14 @@ T.add('es', {
 "notePan": "Panorama (esta nota)",
 "notePanTrk": "Como la pista",
 "notePanH": "Dónde suena solo esta nota (notas lanzadas a izquierda y derecha). La siguiente nota vuelve al panorama de la pista. Tracker 8xy",
-"trkPan": "8xy panorama de esta nota (10 izquierda · 01 derecha · 11 ambos)."
+"trkPan": "8xy panorama de esta nota (10 izquierda · 01 derecha · 11 ambos).",
+"autoCopied": "{n} puntos de {k} copiados",
+"autoCutN": "{n} puntos de {k} cortados",
+"autoNoPan": "El hardware de este canal es mono: no puede tener línea de panorama",
+"autoPastedAs": "Puntos de {a} pegados, ajustados al rango de {b}",
+"mAutoCopy": "Copiar los puntos de {k}",
+"mAutoCut": "Cortar los puntos de {k}",
+"mAutoPaste": "Pegar en {k} (desde aquí)",
+"mAutoDel": "Borrar los puntos de {k}",
+"mAutoAll": "Seleccionar todos los puntos de {k}"
 });

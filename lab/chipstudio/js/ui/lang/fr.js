@@ -797,7 +797,7 @@ T.add('fr', {
 "laneExpH": "Expression : une ligne qui monte ou baisse le volume en plus du fader (100 % = tel qu’écrit)",
 "laneModH": "Modulation : la profondeur du vibrato (0-127). Sa vitesse et la profondeur à 127 se règlent en bas à gauche",
 "lanePbH": "Pitch bend : une ligne qui infléchit la hauteur (±100 % = l’étendue). L’étendue en bas à gauche ; « Pas » infléchit par demi-tons entiers",
-"laneEditH": "Dessinez au crayon. Avec la sélection, prenez des points et glissez-les (Maj ajoute, un cadre en prend plusieurs, Ctrl/⌘ maintenu pour des pas plus fins), glissez la ligne entre deux points vers le haut ou le bas pour monter ou baisser ce passage (Alt : la courber ; aussi la ligne avant le premier point ou après le dernier), double-clic pose ou retire un point, Suppr efface la sélection",
+"laneEditH": "Dessinez au crayon. Avec la sélection, prenez des points et glissez-les (Maj ajoute, un cadre en prend plusieurs, Ctrl/⌘ maintenu pour des pas plus fins), glissez la ligne entre deux points vers le haut ou le bas pour monter ou baisser ce passage (Alt : la courber ; aussi la ligne avant le premier point ou après le dernier), double-clic pose ou retire un point, Suppr efface la sélection, Ctrl+C / X copie / coupe les points choisis et Ctrl+V les colle à la position de lecture (aussi sur un autre canal ou une autre ligne ; aussi depuis le menu au centre de l’anneau du bouton droit)",
 "modRate": "Vitesse de modulation",
 "modDepth": "Profondeur à 127 (demi-tons)",
 "pbRange": "Étendue du bend (demi-tons)",
@@ -826,5 +826,14 @@ T.add('fr', {
 "notePan": "Panoramique (cette note)",
 "notePanTrk": "Comme la piste",
 "notePanH": "Où sonne cette note seule (notes lancées à gauche et à droite). La note suivante reprend le panoramique de la piste. Tracker 8xy",
-"trkPan": "8xy panoramique de cette note (10 gauche · 01 droite · 11 les deux)."
+"trkPan": "8xy panoramique de cette note (10 gauche · 01 droite · 11 les deux).",
+"autoCopied": "{n} points {k} copiés",
+"autoCutN": "{n} points {k} coupés",
+"autoNoPan": "Le matériel de ce canal est mono : pas de ligne de panoramique",
+"autoPastedAs": "Points {a} collés, ramenés à l’échelle de {b}",
+"mAutoCopy": "Copier les points {k}",
+"mAutoCut": "Couper les points {k}",
+"mAutoPaste": "Coller dans {k} (à partir d’ici)",
+"mAutoDel": "Supprimer les points {k}",
+"mAutoAll": "Sélectionner tous les points {k}"
 });

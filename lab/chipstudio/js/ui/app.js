@@ -26,7 +26,7 @@ class App {
     this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
-    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
+    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
@@ -238,8 +238,32 @@ class App {
     else if (r && r.linked != null && (r.linked || r.plain)) this.toast(r.plain ? T('arrLinkPart', { n: r.linked, m: r.plain }) : T('arrLinked', { n: r.linked }), 2600);
     this.roll.dirty = true;
   }
+  /* ---------- automation points: copy and paste (autoedit.js grab / paste), one clipboard for the lane under the roll
+     and the arrangement's tracks. Pasted where the play position is (from a menu: where it was opened), on the channel
+     picked, into the line shown (another kind of line: read across its range) ---------- */
+  autoName(k) { return T('lane' + k[0].toUpperCase() + k.slice(1)); }
+  autoCopy(ed, V, cut) {
+    const C = ed.grab(V); if (!C) return false;
+    this.autoClip = C; this.clipLast = 'auto'; if (cut) ed.del(V);
+    this.toast(T(cut ? 'autoCutN' : 'autoCopied', { n: C.pts.length, k: this.autoName(C.k) }), 1600); this.roll.dirty = true; return true;
+  }
+  autoPaste(ed, V, at) {
+    const C = this.autoClip; if (!C || !V) return false;
+    if (!CS.autoFits(V.k, V.id)) { this.toast(T('autoNoPan'), 2400); return true; }
+    this.begin(); const n = ed.paste(V, C, at); this.commit(); this.touched();
+    if (n && C.k !== V.k) this.toast(T('autoPastedAs', { a: this.autoName(C.k), b: this.autoName(V.k) }), 2200);
+    return true;
+  }
+  // where a paste by key lands: the play position (playing: where it plays), snapped; left of the view: the view's start
+  autoPos(sx) { return this.snapT(this.playing ? this.playAt : Math.max(this.S.pos, sx || 0), true); }
+  // the lane under the roll: the line it shows, or (showing velocities) the clipboard's own line where the channel has it
+  laneAutoPaste(at) {
+    if (!this.autoClip) return false;
+    if (this.laneK() === 'vel') { const k = this.autoClip.k; if (!CS.autoFits(k, this.S.ch)) { this.toast(T('autoNoPan'), 2400); return true; } this.setLane(k); }
+    return this.autoPaste(this.roll.ae, this.roll.laneV(), at != null ? at : this.autoPos(this.roll.sx));
+  }
   arrCopy(cut) {
-    const B = this.arrBlock(); if (!B) return;
+    const B = this.arrBlock(); if (!B) return; this.clipLast = 'arr';
     this.aclip = CS.arr.grab(this.song(), B.ids, B.a, B.e); this.aclip.bars = B.b1 - B.b0;
     if (cut) { this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
     else this.toast(T('arrCopied', { r: B.ids.length, b: B.b1 - B.b0 }), 1600);
@@ -384,7 +408,7 @@ class App {
     if (count) { const tm = this.tm(), s = this.song(), b = tm.step(at) - count * s.bar; if (b >= 0) at = tm.at(b); else { pre = Math.round(-b * (tm.at(4) - tm.at(0)) / 4); at = 0; } }
     this.audio.post({ type: 'project', proj: this.sndProj() });
     this.sendMute();
-    this.audio.post({ type: 'play', song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
+    this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid: this.sid, song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
     this.playing = true; this.playAt = at - pre; this.ui();
   }
   // the metronome's beats (frames; true on a bar's first beat), and before the top as many as a count-in needs
@@ -400,7 +424,7 @@ class App {
     try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
     this.ui();
   }
-  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
+  stop() { if (this.recording) this.recStop(); this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
   // the frame being heard now: the last position the worklet sent, moved on by the time since
   livePos() {
@@ -537,7 +561,9 @@ class App {
     if (!n || n.id === this.S.ch) return; this.pickChannel(n.id); if (this.arr) this.arr.showRow(R.indexOf(n));
   }
   onPos(d) {
-    if (!this.playing) return;
+    // [12-17 こあ「再生時にメーターが動かないことがある」] a report the worklet made before it took this play (or stop)
+    // still said "stopped" and stopped the page while the song played on: only this play's reports count
+    if (!this.playing || d.sid !== this.sid) return;
     if (!d.playing) { this.playing = false; this.autoRec.stopped(); this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
@@ -1629,13 +1655,13 @@ class App {
     const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
     this.audio.post({ type: 'project', proj: { hw, chips: p.chips, units: p.units, samples: p.samples, pcm: p.pcm, master: p.master } });
     this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
-    this.audio.last = null; this.audio.post({ type: 'play', song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
+    this.audio.last = null; const sid = this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid, song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
     this.demoPrev = d; this.demoRow = row; row.classList.add('play');
     const bar = row.querySelector('.dprog'), t0 = performance.now(), len = s.len, loop = s.loop;
     const step = () => {
       if (this.demoPrev !== d) { bar.style.width = '0'; return; }
       // the frame heard now: the worklet's, once it reports (else counted from the press)
-      const a = this.audio.last; let f = a && a.playing && a.tick >= 0 ? a.tick : (performance.now() - t0) / 1000 * CS.FPS;
+      const a = this.audio.last; let f = a && a.sid === sid && a.playing && a.tick >= 0 ? a.tick : (performance.now() - t0) / 1000 * CS.FPS;
       if (f >= len && loop >= 0) f = loop + (f - loop) % (len - loop);
       bar.style.width = Math.min(100, 100 * f / len) + '%'; requestAnimationFrame(step);
     };
@@ -1643,7 +1669,7 @@ class App {
   }
   demoStop(keep) {
     if (!this.demoPrev) return; this.demoPrev = null; if (this.demoRow) { this.demoRow.classList.remove('play'); this.demoRow = null; }
-    this.audio.post({ type: 'stop' });
+    this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid });
     if (keep) return;
     this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage }); this.sendMute(); this.sendSong();
   }
@@ -1704,11 +1730,13 @@ class App {
       case 'unlink': this.unlink(); return;
       case 'selAll': S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return;
       case 'copy': case 'cut': {
-        if (!sel.length) return false; const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
+        if (this.laneK() !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.autoCopy(this.roll.ae, this.roll.laneV(), a === 'cut'); return; }
+        if (!sel.length) return false; this.clipLast = 'note'; const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
         if (a === 'cut') { this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); }
         return;
       }
       case 'paste': case 'pasteLink': {
+        if (this.clipLast === 'auto' && S.view === 'roll' && this.laneAutoPaste()) return;
         if (!this.clip || this.roll.echo()) return false; const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
         const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;

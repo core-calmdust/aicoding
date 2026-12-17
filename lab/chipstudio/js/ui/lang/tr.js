@@ -797,7 +797,7 @@ T.add('tr', {
 "laneExpH": "İfade: fader’ın üstünde sesi yükselten ya da alçaltan çizgi (%100 yazıldığı gibi)",
 "laneModH": "Modülasyon: vibrato derinliği (0–127). Hızı ve 127’deki derinlik sol altta",
 "lanePbH": "Pitch bend: perdeyi büken çizgi (±%100 bükme aralığı). Aralık sol altta; “Basamak” tam yarım seslerle büker",
-"laneEditH": "Kalemle çizin. Seçimle noktaları tutup sürükleyin (Shift ekler, çerçeve birkaçını seçer, Ctrl/⌘ basılıyken daha ince adım), iki nokta arasındaki çizgiyi yukarı/aşağı sürükleyerek o bölümü yükseltin veya alçaltın (Alt: eğri; ilk noktadan önceki ve son noktadan sonraki çizgi de), çift tık nokta koyar veya kaldırır, Delete seçilenleri siler",
+"laneEditH": "Kalemle çizin. Seçimle noktaları tutup sürükleyin (Shift ekler, çerçeve birkaçını seçer, Ctrl/⌘ basılıyken daha ince adım), iki nokta arasındaki çizgiyi yukarı/aşağı sürükleyerek o bölümü yükseltin veya alçaltın (Alt: eğri; ilk noktadan önceki ve son noktadan sonraki çizgi de), çift tık nokta koyar veya kaldırır, Delete seçilenleri siler, Ctrl+C / X seçilen noktaları kopyalar / keser, Ctrl+V çalma konumuna yapıştırır (başka kanala veya çizgiye de; sağ tuş halkasının ortasındaki menüden de)",
 "modRate": "Modülasyon hızı",
 "modDepth": "127’deki derinlik (yarım ses)",
 "pbRange": "Bükme aralığı (yarım ses)",
@@ -826,5 +826,14 @@ T.add('tr', {
 "notePan": "Pan (bu nota)",
 "notePanTrk": "Parça gibi",
 "notePanH": "Yalnız bu notanın çaldığı yer (notaları sola ve sağa atmak). Sonraki nota parçanın panına döner. Tracker 8xy",
-"trkPan": "8xy bu notanın panı (10 sol · 01 sağ · 11 ikisi)."
+"trkPan": "8xy bu notanın panı (10 sol · 01 sağ · 11 ikisi).",
+"autoCopied": "{n} {k} noktası kopyalandı",
+"autoCutN": "{n} {k} noktası kesildi",
+"autoNoPan": "Bu kanalın donanımı mono: pan çizgisi olamaz",
+"autoPastedAs": "{a} noktaları {b} aralığına uyarlanarak yapıştırıldı",
+"mAutoCopy": "{k} noktalarını kopyala",
+"mAutoCut": "{k} noktalarını kes",
+"mAutoPaste": "{k} çizgisine yapıştır (buradan)",
+"mAutoDel": "{k} noktalarını sil",
+"mAutoAll": "Tüm {k} noktalarını seç"
 });

@@ -11,7 +11,7 @@ class ChipStudio extends AudioWorkletProcessor {
     this.mon = new CS.Renderer(sampleRate, 128); this.mon.seq.playing = false; this.mbuf = new Float32Array(128); this.mbufR = new Float32Array(128); this.rbuf = new Float32Array(128); this.liveAt = {};
     this.port.onmessage = e => this.msg(e.data);
     this.cnt = 0; this.pkL = 0; this.pkR = 0; this.scope = new Float32Array(1024); this.sp = 0; this.vol = 1; this.gT = 1; this.g = 1;
-    this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end' }); } };
+    this.r.onFrame = () => { if (this.r.seq.ended) { this.r.seq.ended = false; this.port.postMessage({ type: 'end', sid: this.sid }); } };
     this.port.postMessage({ type: 'engine', wasm: !!this.r.w });   // (which engine sounds: the page notes it, Audio.engine)
   }
   msg(d) {
@@ -21,18 +21,20 @@ class ChipStudio extends AudioWorkletProcessor {
     if ((d.type === 'stop' || d.type === 'play') && this.dc && this.r.seq.playing) { this.fq = [d]; this.fo = this.foN = Math.round(sampleRate * 0.006); return; }
     this.apply(d);
   }
+  /* each report carries the serial of the play / stop it was made after (sid, the page's count): one made before the
+     worklet took a new play reaches the page after it pressed play, and would read as "stopped" there */
   apply(d) {
     const s = this.r.seq;
     switch (d.type) {
       case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); this.dc = d.proj.declick !== false; break;
       case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); break; }
       case 'play':
-        s.load(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
+        this.sid = d.sid; s.load(d.song); this.beats = d.beats || null; this.metro = !!d.metro; this.bi = -1;
         // a count-in: the song waits `pre` frames (the metronome counting) before it starts at `at`
         if (d.pre > 0) { s.stop(); this.pre = { left: d.pre * sampleRate / CS.FPS, at: d.at || 0, n: d.pre }; }
         else { this.pre = null; s.start(d.at || 0); }
         this.lastT = this.vtick(); this.seekBeat(this.lastT); break;
-      case 'stop': s.stop(); this.pre = null; this.beats = null; break;
+      case 'stop': s.stop(); this.sid = d.sid; this.pre = null; this.beats = null; break;
       case 'metro': this.metro = !!d.on; break;
       case 'live': {
         // a key goes to the monitor while the song plays, to the channel itself while it stands; its release follows it
@@ -98,7 +100,7 @@ class ChipStudio extends AudioWorkletProcessor {
       const sc = new Float32Array(512); for (let i = 0; i < 512; i++) sc[i] = this.scope[(this.sp - 512 + i) & 1023];
       // the channels whose chip rings on after the note (FM, SID, S-DSP): their level follows the chip's envelope
       const st = s.state(), lv = this.r.levels(); for (const id in lv) if (st[id]) st[id][0] *= lv[id];
-      this.port.postMessage({ type: 'pos', tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st, scope: sc, pk: [this.pkL, this.pkR], pre: [Math.max(this.r.peak[0], this.mon.peak[0]) * this.g, Math.max(this.r.peak[1], this.mon.peak[1]) * this.g] }, [sc.buffer]); this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0;
+      this.port.postMessage({ type: 'pos', sid: this.sid, tick: this.pre ? this.vtick() : s.tick, playing: s.playing || !!this.pre, st, scope: sc, pk: [this.pkL, this.pkR], pre: [Math.max(this.r.peak[0], this.mon.peak[0]) * this.g, Math.max(this.r.peak[1], this.mon.peak[1]) * this.g] }, [sc.buffer]); this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0;
     }
     return true;
   }

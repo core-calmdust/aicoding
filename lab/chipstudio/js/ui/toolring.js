@@ -64,9 +64,9 @@ class Ring {
   pick(k) { this.close(); this.app.setTool('toolL', k); }
   close() { if (this.el) this.el.remove(); this.el = null; this.open = false; this.mode = null; if (this.outside) removeEventListener('pointerdown', this.outside, true); this.outside = null; }
   /* the ring on an element: a right press where `where(e)` says the place edits (else the element's own right
-     click works as before); center(cx, cy) is the place's own menu */
+     click works as before); center(e) is the place's own menu (center.when(e): whether it has one there) */
   attach(el, where, center) {
-    el.addEventListener('pointerdown', e => { if (e.button !== 2 || (where && !where(e)) || window.StudioKeys.ctrlClick(e)) return; this.press(e, center ? () => center(e) : null); }, true);
+    el.addEventListener('pointerdown', e => { if (e.button !== 2 || (where && !where(e)) || window.StudioKeys.ctrlClick(e)) return; this.press(e, center && (!center.when || center.when(e)) ? () => center(e) : null); }, true);
   }
 }
 Ring.TOOLS = TOOLS.map(t => t[0]); Ring.ICON = ICON;
