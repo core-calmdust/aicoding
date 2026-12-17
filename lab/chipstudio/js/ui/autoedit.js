@@ -35,7 +35,7 @@ const PAR_C = '#ff8fd0';
 // a bus track's volume (id '@…'): 0 … 200 %, 100 = 0 dB
 const BUS_LOOK = { c: '#9fe8c8', marks: [0, 50, 100, 200], main: 100 };
 function look(k, id) {
-  if (k === 'vol' && CS.isBusId(id)) { const b = CS.busKeyOf(id), A = window.studio; return Object.assign({}, BUS_LOOK, { c: b === CS.BUS_M ? '#e8eef6' : A && A.chipColor ? A.chipColor(b.replace(/_\d+$/, '')) : BUS_LOOK.c }); }   // (the chip's colour)
+  if (k === 'vol' && CS.isBusId(id)) { const b = CS.busKeyOf(id), A = window.studio; return Object.assign({}, BUS_LOOK, { c: b === CS.BUS_M ? '#ffffff' : A && A.chipColor ? A.chipColor(b.replace(/_\d+$/, '')) : BUS_LOOK.c }); }   // (the chip's colour)
   if (LOOK[k]) return LOOK[k];
   const R = CS.autoR(k, id) || { lo: 0, hi: 1 }, mid = Math.round((R.lo + R.hi) / 2 / (R.st || 1)) * (R.st || 1);
   return { c: PAR_C, marks: [R.lo, mid, R.hi], main: R.lo < 0 && R.hi > 0 ? 0 : R.lo };

@@ -1068,7 +1068,7 @@ class App {
      level now, M S and the bus fader (the compact one, on a tall row) */
   busRow(c) {
     const S = this.S, k = c.bus, M = k === CS.BUS_M, row = h('div', 'trk bus' + (M ? ' mst' : '')); row.dataset.ch = c.id;
-    row.style.setProperty('--c', M ? '#e8eef6' : CHIP_COL[c.chip] || '#9fe8c8');
+    row.style.setProperty('--c', M ? '#ffffff' : CHIP_COL[c.chip] || '#9fe8c8');
     const cn = M ? T('busTrkM') : (T('chipName')[c.chip] || c.chip) + ((c.copy || 1) > 1 ? '\u00B2' : '');
     const nm = h('span', 'tn'); nm.innerHTML = `<b><i class="kg" data-k="bus"></i>${M ? 'MASTER' : 'BUS'}</b><small></small>`; nm.lastChild.textContent = cn; nm.title = cn + '\n' + T('busTrkH');
     const db = h('em', 'tc bdb'); const show = () => { const p = this.playPos(); const v = CS.masterDb(CS.busAt(this.song(), k, p != null ? p : S.pos || 0, this.P)); if (db.textContent !== v) db.textContent = v; }; show(); row._show = show;

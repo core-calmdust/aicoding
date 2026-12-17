@@ -156,7 +156,7 @@ class Mixer {
      exports and the VGM's volume follow it; the NSF and the ROM are the chip itself and keep their level. */
   masterStrip() {
     const A = this.app, grp = h('div', 'mxg mxmg'), row = h('div', 'mxr');
-    grp.style.setProperty('--c', '#e8eef6'); grp.append(h('div', 'mxh', 'MASTER'), row);
+    grp.style.setProperty('--c', '#ffffff'); grp.append(h('div', 'mxh', 'MASTER'), row);
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
