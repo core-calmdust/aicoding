@@ -195,9 +195,20 @@ GameStage:
   lda cg_n
   sta f:$7FE034
 .endif
-  inc frame
+  lda nmi_count              ; (an NMI went by while the frame ran: it is late, the next one is lost → shed a while)
+  cmp f:ld_nmi
+  beq :+
+  lda #LD_SHED_T
+  sta f:ld_shed
+: inc frame
   jsl WaitFrame
-  lda mode
+  lda nmi_count
+  sta f:ld_nmi
+  lda f:ld_shed
+  beq :+
+  dec a
+  sta f:ld_shed
+: lda mode
   cmp #M_OVER
   bne :+
   lda mt

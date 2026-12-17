@@ -266,10 +266,11 @@ for (const s of list) {
 const tb = Buffer.alloc(NSTG * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 { const lb = Buffer.alloc(NSTG * 3); lampHdr.forEach((a, i) => a && lb.writeUIntLE(a, i * 3, 3)); rom.sym('LAMPS', rom.put(lb)); }
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
-let stellaPals = null;
+let stellaPals = null, cartPals = null;
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   const r = SP.packGroup(SP.load(g), g === 'arm' ? { pals: [GX.ARM_PAL] } : undefined), G = g.toUpperCase();   // (the arm's palette carries the ghosts' extras' colours too)
   if (g === 'stella') stellaPals = r.palKeys;
+  if (g === 'cart') { cartPals = r.palKeys; if (r.pal.length !== 1) throw new Error('ouch: the cart in one palette'); }
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
   const fa = r.frames.map(f => rom.put(f));
@@ -277,9 +278,6 @@ for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   if (g !== 'ghosts') { if (r.maxPieces > 8) throw new Error(g + ' frame over 8 pieces'); rom.sym(G + '_MAXP', r.maxPieces); }   // (boss.s CacheInit lends the rest)
   console.log('sprites', g, r.frames.length, 'frames, palettes', r.pal.length, 'max pieces', r.maxPieces);
 }
-// --- the miss's close-up (tools/ouch.js → src/ouch.s): Stella's ouch picture growing, in her palettes
-{ const r = SP.packGroup(require('./ouch').frames(), { pals: stellaPals, maxPieces: 24 }); const fa = r.frames.map(f => rom.put(f));
-  rom.sym('SPR_OUCH', rom.put(Buffer.concat(fa.map(w24)))); if (r.maxPieces > 24) throw new Error('ouch over 24 pieces'); console.log('sprites ouch', r.frames.length, 'frames, max pieces', r.maxPieces, 'bytes', r.frames.reduce((a, b) => a + b.length, 0)); }
 // --- tables for the code: the cart's lean (rail slope → frame), in the air (|vy|/vx × 64 → frame), the shoulder
 const angS = Buffer.alloc(201); for (let i = -100; i <= 100; i++) angS.writeInt8(Math.round(Math.atan(i * 4 / 256) / 0.09), i + 100);
 rom.sym('TAB_ANGS', rom.put(angS));
@@ -383,6 +381,8 @@ let smallNames;
 { const b = Buffer.alloc(256); for (let i = 0; i < 256; i++) b.writeInt8(Math.round(Math.sin(i / 256 * Math.PI * 2) * 1.5), i); rom.sym('TAB_BOB', rom.put(b)); }
 const sn = Buffer.alloc(512); for (let i = 0; i < 256; i++) sn.writeInt16LE(Math.round(Math.sin(i / 256 * Math.PI * 2) * 256), i * 2);
 rom.sym('TAB_SIN', rom.put(sn));
+// sine × 256 × 1.3 (things.s Sparks: the sparks' speed; as MulS16 by 333 did: the size truncated, then the sign)
+{ const b = Buffer.alloc(512); for (let i = 0; i < 256; i++) { const v = sn.readInt16LE(i * 2); b.writeInt16LE(Math.sign(v) * Math.floor(Math.abs(v) * 333 / 256), i * 2); } rom.sym('TAB_S13', rom.put(b)); }
 // the beam's edges per shape: cos/sin of aim − half and aim + half (× 127), and the reach (len) in pixels
 { const e = Buffer.alloc(BM.NAIM * BM.NBAT * 6); for (let ai = 0; ai < BM.NAIM; ai++) for (let bl = 0; bl < BM.NBAT; bl++) { const a = BM.A0 + ai * BM.DA, bat = bl * 4, h = (10 + bat * 0.08) * Math.PI / 180, o = (ai * BM.NBAT + bl) * 6;
   e.writeInt8(Math.round(Math.cos(a - h) * 127), o); e.writeInt8(Math.round(Math.sin(a - h) * 127), o + 1); e.writeInt8(Math.round(Math.cos(a + h) * 127), o + 2); e.writeInt8(Math.round(Math.sin(a + h) * 127), o + 3); e.writeUInt16LE(Math.round(40 + bat * 0.9), o + 4); }
@@ -491,6 +491,9 @@ function bossText(k) {
 { const SL = require('./select'); const r = SL.encode(rom); console.log('select', JSON.stringify(r)); }
 // the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
+// --- (last, so its frames go into the banks' free tails) the miss's close-up (tools/ouch.js → src/ouch.s): the cart and Stella's ouch picture growing, in her palettes (0, 1) and the cart's (2)
+{ if (stellaPals.length !== 2) throw new Error('ouch: Stella in two palettes'); const r = SP.packGroup(require('./ouch').frames(), { pals: [...stellaPals, ...cartPals], maxPieces: 24 }); const fa = r.frames.map(f => rom.put(f));
+  rom.sym('SPR_OUCH', rom.put(Buffer.concat(fa.map(w24)))); if (r.maxPieces > 24) throw new Error('ouch over 24 pieces'); console.log('sprites ouch', r.frames.length, 'frames, max pieces', r.maxPieces, 'bytes', r.frames.reduce((a, b) => a + b.length, 0)); }
 fs.writeFileSync(path.join(B, 'data.bin'), rom.bytes());
 rom.writeInc(path.join(B, 'data.inc'));
 console.log('data banks', (rom.bytes().length / 32768).toFixed(1), 'free in them', rom.used.reduce((t, u) => t + 0x8000 - (u || 0), 0));
