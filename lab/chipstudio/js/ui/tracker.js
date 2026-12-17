@@ -178,6 +178,7 @@ class Tracker {
         // a note ringing through the row: a thin bar in its instrument's colour
         const sg = st ? st.g : this.playingRow(C, r);
         if (sg) { const I = P.insts[sg[0].i]; g.fillStyle = CSColor.rgba(I ? I.color : '#999', st ? .9 : .35); g.fillRect(X + 2, ry(r) + (st ? 2 : 0), 2, this.RH - (st ? 2 : 0)); }
+        const mu = st && st.g.every(m => m.mu); if (mu) g.globalAlpha = dim * 0.38;   // [12-17] a muted note (M): faint, not played
         if (st) {
           const nn = st.g[0], I = P.insts[nn.i];
           txt(this.noteText(C.ch, nn.p), 0, st.crowd ? '#ff9a6b' : '#e8edf3');
@@ -196,6 +197,7 @@ class Tracker {
           else if (f) { txt(f[0], at, f[0] === 'S' || f[0] === 'G' ? '#7fd0ff' : '#ffb84d'); txt(hx(f[1], 2), at + 1, f[2] ? '#ff7a6b' : '#ffd99a'); }
           else txt('...', at, '#343c48');
         }
+        if (mu) g.globalAlpha = dim;
       }
       g.globalAlpha = 1;
       g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(X + C.w - 1, this.HDR, 1, H - this.HDR);

@@ -218,7 +218,7 @@ class Roll {
     if (S.ghost && R.n === 128) {
       for (const c2 of this.app.channels()) {
         if (c2.id === ch.id || CS.ROWK[c2.kind]) continue;
-        const tn = CS.trackNotes(song, c2.id); if (!tn.length) continue;
+        const tn = CS.playNotes(song, c2.id); if (!tn.length) continue;
         g.fillStyle = rgba(this.app.chipColor(c2.chip), S.ghostA || .16);
         for (const n of this.visible(tn, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }
       }
@@ -232,9 +232,17 @@ class Roll {
       const I = P.insts[n.i], col = I ? I.color : '#999', li = I ? CS.layerOf(I, n.v) : 0, nl = I ? I.layers.length : 1;
       const x = this.tx(n.t), w = Math.max(3, n.d * this.zx), y = this.ry(r);
       const k = nl > 1 ? -0.25 + 0.5 * li / (nl - 1) : 0;
-      const on = sel.has(n);
+      const on = sel.has(n), mu = !echo && n.mu;
       g.fillStyle = on ? '#ffffff' : shade(col, k * 0.6 - 0.05 + (n.v / 127 - 0.6) * 0.25);
       const xs = cl(x), ws = x + w - xs; if (ws <= 0) continue;
+      if (mu) {   // [12-17 こあ] a muted note (M): grey and hollow, its colour only on the outline; picked, a white one
+        const rad = Math.min(4, zy / 3);
+        g.fillStyle = on ? 'rgba(255,255,255,.38)' : 'rgba(120,128,140,.26)'; roundRect(g, xs, y + 1, ws, zy - 2, rad); g.fill();
+        g.strokeStyle = on ? '#ffffff' : rgba(col, .55); g.lineWidth = on ? 1.5 : 1; roundRect(g, xs + .5, y + 1.5, ws - 1, zy - 3, rad); g.stroke(); g.lineWidth = 1;
+        if (zy >= 7 && ws > 8 && !(w > 34 && zy >= 11)) { g.strokeStyle = on ? 'rgba(255,255,255,.55)' : 'rgba(170,178,190,.4)'; g.beginPath(); g.moveTo(xs + 3, y + zy / 2 + .5); g.lineTo(xs + ws - 3, y + zy / 2 + .5); g.stroke(); }
+        if (w > 34 && zy >= 11) { const lab = R.n === 128 ? CS.noteName(n.p) : R.label(n.p); g.fillStyle = on ? '#fff' : 'rgba(190,198,210,.8)'; g.fillText(lab, xs + 4, y + zy / 2); }
+        continue;
+      }
       if (echo) {   // a repeat: as faint as it is quiet, outlined, not to be picked
         g.globalAlpha = 0.25 + 0.6 * (n.ea != null ? n.ea : 1); roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill(); g.globalAlpha = 1;
         g.strokeStyle = rgba(col, 0.9); g.setLineDash([4, 3]); roundRect(g, xs + 0.5, y + 1.5, ws - 1, zy - 3, Math.min(4, zy / 3)); g.stroke(); g.setLineDash([]);
@@ -361,7 +369,7 @@ class Roll {
     return { off: out, loops: !!sq || lp >= 0 };
   }
   drawArps(g, P, R, r0, r1, zy, tA, tB, cl) {
-    const notes = this.visible(this.shown(), tA, tB); if (!notes.length) return;
+    const notes = this.visible(this.shown(), tA, tB).filter(n => !n.mu); if (!notes.length) return;
     const groups = []; for (const n of notes) { const gr = groups[groups.length - 1]; if (gr && gr[0].t === n.t) gr.push(n); else groups.push([n]); }
     for (const gr of groups) {
       gr.sort((a, b) => a.p - b.p);
@@ -424,8 +432,9 @@ class Roll {
       const x = this.tx(n.t); if (x < LANEW - 2) continue;
       const k = nl > 1 ? -0.35 + 0.7 * li / (nl - 1) : 0;
       const y = vy(n.v), on = sel.has(n);
-      g.fillStyle = on ? '#fff' : shade(col, k); g.fillRect(Math.round(x), y, Math.max(2, Math.min(6, n.d * this.zx - 1)), bot - y);
-      g.beginPath(); g.arc(x + 1.5, y, 3, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = n.mu ? 0.3 : 1;
+      g.fillStyle = on ? '#fff' : n.mu ? '#7a8392' : shade(col, k); g.fillRect(Math.round(x), y, Math.max(2, Math.min(6, n.d * this.zx - 1)), bot - y);
+      g.beginPath(); g.arc(x + 1.5, y, 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
     }
     // the layer names, at the keyboard's place
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, LANEW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(LANEW - 1, 0, 1, H);

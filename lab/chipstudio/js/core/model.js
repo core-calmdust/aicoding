@@ -13,7 +13,7 @@
      song  = { name, t16 (frames per 16th), bar (16ths a bar), len, loop (frame, -1 = none), tracks: { P1: { notes } … },
                groove ([frames per 16th, …] cycling, instead of t16), tempo ([{ at: 16th, t16 | groove }] changes),
                links ([{ id, ch, len, at: [frame, …], sig }] linked patterns, CS.links) }
-     note  = { t, d (frames), p (MIDI note · noise period 0-15 · DPCM sample), v (velocity 0-127), i (instrument),
+     note  = { t, d (frames), p (MIDI note · noise period 0-15 · DPCM sample), v (velocity 0-127), i (instrument), mu (1: muted, not played),
                fx: { vd, vs (vibrato), port (slide), duty (override), slur, vsl, fine, ns, nss, sw, doff, dz, dcut, rtg } }
    Notes sit on frames; the tempo map (CS.TM) only says where the 16ths, beats and bars fall, for the grid. */
 (function (G) {
@@ -452,7 +452,7 @@ const LK = {
   inReg: (tr, a, len) => (tr ? tr.notes.filter(n => n.t >= a && n.t < a + len) : []),
   key(n, a, len) {
     const fx = n.fx ? Object.keys(n.fx).sort().map(k => k + ':' + JSON.stringify(n.fx[k])).join(',') : '';
-    return [n.t - a, Math.min(n.d, a + len - n.t), n.p, n.v, n.i, fx].join(' ');
+    return [n.t - a, Math.min(n.d, a + len - n.t), n.p, n.v, n.i, fx].join(' ') + (n.mu ? ' m' : '');   // (a muted note: the twins muted too)
   },
   sig(notes, a, len) { return notes.map(n => LK.key(n, a, len)).sort().join('|'); },
   /* the notes of the place at a copied to b. A note held past the place's end keeps the length it had at b, when b

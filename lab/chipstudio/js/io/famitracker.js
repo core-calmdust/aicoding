@@ -364,7 +364,7 @@ function exportText(proj) {
       // each note start on a row of its own, and a note's cut / release not on the row where the next note starts
       // (a row's effects all wait for its Gxx delay)
       const ok = IDS.every(id => {
-        const gs = CS.chordGroups(CS.trackNotes(s, id), id === 'DPCM'), seen = new Set();
+        const gs = CS.chordGroups(CS.playNotes(s, id), id === 'DPCM'), seen = new Set();
         return gs.every((g, k) => {
           const r = Math.floor(g[0].t / d); if (seen.has(r)) return false; seen.add(r);
           if (id === 'DPCM') return true;
@@ -384,7 +384,7 @@ function exportText(proj) {
     IDS.forEach((id, c) => {
       const ch = chOf(id), kind = ch.kind; if (!CS.chipOn(proj, ch.chip)) return;
       if (CS.mixOf(s, id) <= 0 && !CS.autoPts(s, id, 'vol')) return;   // (a fader at 0: the channel is silent)
-      const groups = CS.chordGroups(CS.trackNotes(s, id), kind === 'dpcm').filter(g => g[0].t < s.len);
+      const groups = CS.chordGroups(CS.playNotes(s, id), kind === 'dpcm').filter(g => g[0].t < s.len);
       const sticky = { arp: 0, vib: 0, port: 0, duty: -1, vsl: 0, fine: 0, rtg: 0 };
       groups.forEach((g, gi) => {
         const n = g[0], top = g.reduce((a, b) => (b.v > a.v ? b : a), n), d = g.reduce((a, b) => Math.max(a, b.d), 0);

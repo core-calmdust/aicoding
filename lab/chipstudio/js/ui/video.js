@@ -159,7 +159,7 @@ class Scene {
     for (let r = 0; r < (CS.RHY6 || []).length; r++) a.push(CS.drumName('opnar', r));
     return a.filter(Boolean).join(' ');
   }
-  prep(c) { const notes = this.S.tracks[c.id].notes.slice().sort((a, b) => a.t - b.t); let md = 0; for (const n of notes) md = Math.max(md, n.d); return { c, notes, md, col: this.col[c.id] }; }
+  prep(c) { const notes = this.S.tracks[c.id].notes.filter(n => !n.mu).sort((a, b) => a.t - b.t); let md = 0; for (const n of notes) md = Math.max(md, n.d); return { c, notes, md, col: this.col[c.id] }; }
   layout() {
     const k = this.k, W = this.W, H = this.H, n = this.snd.chans.length;
     this.hdr = 118 * k;
