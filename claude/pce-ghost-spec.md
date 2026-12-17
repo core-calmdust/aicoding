@@ -202,6 +202,12 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   シフトに（smk の2回の mulu8 はかえって遅い）、% を引き算に（modu8）、ボスの強さのバーの計算を4フレームに1回（全ボス）。
   ポーズの送りをフレームの終わりの空き時間へ回す案は、表示中の VRAM 書き込みが遅く逆に重くなったのでやめた。
 
+- ボス戦でミスしたときのボスの体力（こあ 2026-12-17 全機種統一、ブラウザ game.js bossReset・BOSS_HEAL）：bossh.c boss_heal（バンク21、
+  バーは 33 の boss_bar）を boss.c boss_respawn が呼ぶ。EASY・NORMAL は削った分を持ち越して最大の10%回復（最大まで）。
+  MANOR は割れた窓はそのまま、割れていない窓の光（mn_wc）を NORMAL 8・EASY 5 戻す（ブラウザの 75 の10%。EASY は溜まるのが1.4倍速く
+  54 で割れるのでその分）、扉の目は最大の10%回復、開いていた窓は閉じる。ARCADE は全快（MANOR は窓3枚・光0・窓の段階に戻る）。
+  コンティニューも同じ（同じ boss_respawn を通る）。
+
 ## 6.5 暗い面（6面 TUNNEL OF TERROR・15面 THE ATTIC、dark.c・beam.c・beam2.c）
 
 ブラウザ（game.js drawDark）は遊ぶ所に黒 0.86 を重ね、穴（トロッコのライト、懐中電灯の円錐、チェックポイント、切れ目の警告灯、
