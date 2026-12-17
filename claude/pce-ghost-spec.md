@@ -358,6 +358,18 @@ build/front/select.bin）を select.js が ROM のデータ（SL_*、build/selec
   1コマずつ比べて、差（3チャンネルの差の和が150超）は閃光の10フレーム（ディザと半透明の違い）以外で約30〜110点（色の丸め）。
   地図の後の面の画面は地図なしと同じ。
 
+## 6.11 ボーナス GHOST PARADE（stages.js bonus、レベル 26）
+
+16面のあと（エンディングの後：ブラウザ stepStory）、EASY 以外はボーナス面 GHOST PARADE（main.c：S.bonus＝1、S.caught0＝0、
+stage_load(LV_BONUS)＝26。世界は1面の w0、S.stage は 15 のまま）→ PARADE OVER の集計 → S.round＋1 で1面から。EASY は THE END
+（エンディングと一緒に）まで、今はタイトルへ。ゲームの中身（無敵・電池の減り・捕まえると +7・電池切れで OUT OF POWER・集計の
+GHOSTS×500／PERFECT!）は以前から play.c・ghost.c・tkitems.c・hud.c にある。カートの速さは1周目（lvl_speeds、レッスンも同じ）。
+- ブラウザ版の不具合を直した（2026-12-17）：パレードの前に S.caught0 = S.caught としていたが、loadStage(true) が S.caught を 0 に
+  するので捕まえた数がマイナスになっていた → S.caught0 = 0。ネオジオ版（neogeo/ghost/src/front.c）にも同じ行がある（Z80 の
+  道具がこの環境に無いので未修正）。
+- 試験：`CFLAGS="-DBONUSTEST=周" sh build.sh 0`（起動してすぐパレード）。
+- 未：花火（drawAmbient の bonusRun、全テーマの drawAmbient と一緒に）。
+
 ## 7. 進み具合
 
 - 済み：自作エミュ（pce.js）、背景エンジン（全16面がブラウザ版と一致）、1面の走行・お化け・アイテム・HUD・スプライト、駅舎、
@@ -371,8 +383,8 @@ build/front/select.bin）を select.js が ROM のデータ（SL_*、build/selec
   spent() が 72 を超えた遅いフレームでは描かない＝ダッシュ中の約9割で出る）。S.flash（PR 6637）は12面のボスと一緒に
   flash.c で描くようになった（§6、花火の閃光も）。
 - 4面のボス MR. MIDNIGHT・8面の KING CUCKOO・12面の THUNDERHEAD・16面の THE MANOR（§6、ボス4体すべて）。ブラウザの drawAmbient（サーカスのブランコの吊り具・スポットライト・電飾など、全テーマ）は未移植。
-- 暗い面（§6.5）。ミス・CONTINUE?・GAME OVER（§6.6）。タイトル・CAST・BEST 10（§6.7）。モード選択（§6.8）。オープニング（§6.9）。屋敷の地図（§6.10）。
-- 未：ボーナス、チュートリアル、
+- 暗い面（§6.5）。ミス・CONTINUE?・GAME OVER（§6.6）。タイトル・CAST・BEST 10（§6.7）。モード選択（§6.8）。オープニング（§6.9）。屋敷の地図（§6.10）。ボーナス（§6.11）。
+- 未：チュートリアル、
   エンディング・ランキング・セーブ、サイトのプレイヤー対応、ブラウザ版の後の変更
   （ボスの変更〈ボスと一緒に〉）、処理落ちの残り（2026-12-16 の2回目の後、試験の入力
   〈60:Rt,400:Rt+I,420:Rt,700:Rt+II,720:Rt〉で 119k 超のフレーム数：3面6・5面8・10面7・16面3・9面2・13面2・11面1、
