@@ -242,6 +242,7 @@ class Arrange {
     for (const q of SS) { const x = Math.round(this.tx(this.barAt(q.at))); if (x >= HEAD && x <= W) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, top, 1, H - top); } }
     // what each channel plays: regions in the row's colour, its notes inside
     g.textBaseline = 'top';
+    const SB = this.block(), SM = this.drag && this.drag.type === 'move' && this.drag.moved && (this.drag.dr || this.drag.db);
     for (let k = 0; k < R.length; k++) {
       const ch = R[k], y = this.ry(k); if (y > H || y + rh < top) continue;
       const { list, N, echo } = this.regions(song, ch.id, Math.max(nb, bB), cuts); if (!list.length) continue;
@@ -253,12 +254,15 @@ class Arrange {
       for (const Rg of list) {
         const xa = this.tx(this.barAt(Rg.a)), xb = this.tx(this.barAt(Rg.e)); if (xb < HEAD || xa > W) continue;
         const x0 = xa + (mini ? 0 : 1), w = Math.max(1, xb - xa - (mini ? 0 : 2));
+        // a region wholly inside the selection is lit (brighter, a white frame); one cut by an Alt pick only has the block
+        const on = !mini && SB && k >= SB.r0 && k <= SB.r1 && Rg.a >= SB.b0 && Rg.e <= SB.b1;
         if (mini) { g.fillStyle = rgba(col, .35); g.fillRect(x0, y0, w, h0); }
         else {
-          g.fillStyle = rgba(col, echo ? .22 : .42); rr(g, x0, y0, w, h0, 3); g.fill();
-          if (head) { g.fillStyle = rgba(col, echo ? .4 : .8); rr(g, x0, y0, w, head, [3, 3, 0, 0]); g.fill(); }
-          g.strokeStyle = Rg.L ? LINKC[Rg.L.id % LINKC.length] : rgba(col, .95); g.lineWidth = Rg.L ? 1.5 : 1;
-          if (echo) g.setLineDash([3, 3]); rr(g, x0 + .5, y0 + .5, w - 1, h0 - 1, 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+          g.fillStyle = rgba(col, on ? (echo ? .42 : .7) : echo ? .22 : .42); rr(g, x0, y0, w, h0, 3); g.fill();
+          if (on) { g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, x0, y0, w, h0, 3); g.fill(); }
+          if (head) { g.fillStyle = on ? rgba(col, 1) : rgba(col, echo ? .4 : .8); rr(g, x0, y0, w, head, [3, 3, 0, 0]); g.fill(); }
+          g.strokeStyle = on && !SM ? '#fff' : Rg.L ? LINKC[Rg.L.id % LINKC.length] : rgba(col, .95); g.lineWidth = on && !SM ? 2 : Rg.L ? 1.5 : 1;
+          if (echo) g.setLineDash([3, 3]); rr(g, x0 + (on && !SM ? 1 : .5), y0 + (on && !SM ? 1 : .5), w - (on && !SM ? 2 : 1), h0 - (on && !SM ? 2 : 1), 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
           if (head && w > 16) {
             g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
             g.fillText(fitText(g, (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch), w - 6), x0 + 3, y0 + 1);
@@ -290,7 +294,8 @@ class Arrange {
       const v0 = TK ? TK.rt(TK.top) : RL.sx, v1 = TK ? TK.rt(TK.top + TK.visRows()) : RL.xt(RL.cv._w);
       const x0 = this.tx(Math.max(0, v0)), x1 = this.tx(v1), k = R.findIndex(c => c.id === S.ch);
       g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(x0, top, Math.max(2, x1 - x0), H - top);
-      if (k >= 0 && !mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, Math.round(this.ry(k)) + .5, Math.max(3, x1 - x0), rh - 1); }
+      // (on the channel being edited: a bar along the row's foot, not a frame, so it is not taken for the selection)
+      if (k >= 0 && !mini) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(Math.round(x0), Math.round(this.ry(k) + rh) - 3, Math.max(3, x1 - x0), 2); }
       else if (mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1); }
     }
     // the scissors' cut, the zoom tool's box
@@ -309,7 +314,7 @@ class Arrange {
     const B = this.block();
     if (B && !mini) {
       const x0 = this.tx(B.a), x1 = this.tx(B.e), y0 = this.ry(B.r0), y1 = this.ry(B.r1 + 1);
-      g.fillStyle = 'rgba(94,224,192,.13)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.fillStyle = 'rgba(94,224,192,.08)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
       g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.strokeRect(Math.round(x0) + .75, Math.round(y0) + .75, x1 - x0 - 1.5, y1 - y0 - 1.5); g.lineWidth = 1;
       const D = this.drag;
       if (D && D.type === 'move' && D.moved && (D.dr || D.db)) {
@@ -550,10 +555,23 @@ class Arrange {
     if (e.button !== 0) return;
     if (Rg && !inS && !e.shiftKey) { this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a }); A.pickChannel(R[r].id); this.drag = { type: 'move', r, b, dr: 0, db: 0, moved: false, copy: e.ctrlKey || e.metaKey || e.altKey, keep: true }; return; }
     if (this.inSel(r, b) && !e.shiftKey) { this.drag = { type: 'move', r, b, dr: 0, db: 0, moved: false, copy: e.ctrlKey || e.metaKey || e.altKey }; return; }
-    if (e.shiftKey && this.sel) { const q = this.sel; this.drag = { type: 'sel', ar: q.ar != null ? q.ar : q.r0, ab: q.ab != null ? q.ab : q.b0, r, b, moved: true }; this.pick(r, b); return; }
-    this.drag = { type: 'sel', ar: r, ab: b, r, b, moved: false }; this.pick(r, b);
+    if (e.shiftKey && this.sel) { const q = this.sel; this.drag = { type: 'sel', ar: q.ar != null ? q.ar : q.r0, ab: q.ab != null ? q.ab : q.b0, r, b, moved: true, free: e.altKey }; this.pick(r, b); return; }
+    this.drag = { type: 'sel', ar: r, ab: b, r, b, moved: false, free: e.altKey }; this.pick(r, b);
   }
-  pick(r, b) { const D = this.drag; this.setSel({ r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab }); }
+  /* a drag pick: the block from the anchor to (r, b), widened to take in whole every region it touches (Alt held:
+     the bars as they are, for a part of a region or empty bars) */
+  pick(r, b) {
+    const D = this.drag, q = { r0: Math.min(D.ar, r), r1: Math.max(D.ar, r), b0: Math.min(D.ab, b), b1: Math.max(D.ab, b) + 1, ar: D.ar, ab: D.ab };
+    this.setSel(D.free ? q : this.snapSel(q));
+  }
+  // a block widened (to the left and right) until no region on its rows is cut by its ends
+  snapSel(q) {
+    const R = this.rows(), song = this.app.song(), cuts = new Set(this.secs().map(o => o.at)), L = [];
+    for (let k = q.r0; k <= q.r1; k++) if (R[k]) L.push(...this.regions(song, R[k].id, Math.max(this.nBars(), q.b1) + 1, cuts).list);
+    let a = q.b0, e = q.b1, grew = true;
+    while (grew) { grew = false; for (const Rg of L) if (Rg.a < e && Rg.e > a && (Rg.a < a || Rg.e > e)) { a = Math.min(a, Rg.a); e = Math.max(e, Rg.e); grew = true; } }
+    return Object.assign({}, q, { b0: a, b1: e });
+  }
   move(e) {
     const D = this.drag, x = e.offsetX, y = e.offsetY;
     if (D && D.type === 'tempoH') { this.setTH(D.h0 + y - D.y0); return; }
@@ -583,7 +601,7 @@ class Arrange {
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
     const { r, b } = this.cell(x, y);
     if (D.type === 'newreg') { D.b = Math.max(0, b); this.app.roll.dirty = true; return; }
-    if (D.type === 'sel') { if (r !== D.r || b !== D.b) { D.moved = true; D.r = r; D.b = b; } this.pick(r, b); return; }
+    if (D.type === 'sel') { if (r !== D.r || b !== D.b || D.free !== e.altKey) { D.moved = true; D.r = r; D.b = b; D.free = e.altKey; } this.pick(r, b); return; }
     if (D.type === 'move') {
       const q = this.block(), n = this.rows().length; if (!q) return;
       const dr = Math.max(-q.r0, Math.min(n - 1 - q.r1, r - D.r)), db = Math.max(-q.b0, b - D.b);
