@@ -104,6 +104,8 @@ function layA(g, name, L) {
   // NG8 (the 8 MB C ROM trial): a long clock (16 phases up, even) keeps every other picture at twice the step
   if (process.env.NG8) { const q = +(process.env.NG8_PH || 2), d = L.ims.length >= 32 && !(L.ims.length % q) && L.step * q < 256 ? q : L.ims.length >= 16 && !(L.ims.length & 1) && L.step * 2 < 256 ? 2 : 1;
     if (d > 1) L = Object.assign({}, L, { ims: L.ims.filter((_, k) => !(k % d)), step: L.step * d }); }   /* (NG8_PH=4: the long clocks, 32 phases up, keep one in four) */
+  if (process.env.NG8_MAXPH) {   /* (and then every other picture until at most NG8_MAXPH: an odd clock keeps 0, 2, 4, ... at twice the step, one step longer) */
+    const mx = +process.env.NG8_MAXPH; while (L.ims.length > mx && L.step * 2 < 256) L = Object.assign({}, L, { ims: L.ims.filter((_, k) => !(k & 1)), step: L.step * 2 }); }
   for (const im of [...L.ims, ...(L.rain || [])]) A.solidAlpha(im.d, im.w, im.h);   // (mist, glows: only what is nearly opaque stays)
   const W = L.ims[0].w, H = L.ims[0].h, nr = Math.ceil(H / 16), nc = Math.ceil(W / 16), P = L.ims.length;
   const tile = (im, c, r) => { const t = Buffer.alloc(1024); let any = false;
