@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const S = window.ShogiEngine;
-  const VER = '?v=22';
+  const VER = '?v=23';
   const LANG = (() => { try { return (localStorage.getItem('aicoding-lang') || 'ja') === 'ja' ? 'ja' : 'en'; } catch (e) { return 'ja'; } })();
   const T = {
     ja: { game: '将棋', back: '← 将棋', ttl: '最強解析', depth: '深さ', nps: '局面/秒', threads: 'スレッド', sel: 'スレッド数', ana: '解析', stop: '停止', play: 'AIに指させる',
@@ -39,13 +39,13 @@
   }
 
   // ------------------------------------------------------------------ the multi-thread engine
-  const SLOT = 12 << 20;   // per thread: TLS block (move buffers, accumulators) + stack
+  const SLOT = 16 << 20;   // per thread: TLS block (move buffers, accumulators) + stack
   const HC = navigator.hardwareConcurrency || 4, MAXT = Math.max(1, Math.min(32, HC));
   const MT = { X: null, mem: null, module: null, base: 0, workers: [] };
   const gunzip = async url => { const res = await fetch(url); return new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
   async function initMT() {
-    MT.module = await WebAssembly.compileStreaming(fetch('../engine_mt_s1280.wasm' + VER));
-    MT.mem = new WebAssembly.Memory({ initial: 1536, maximum: 16384, shared: true });   // maximum = engine_mt.wasm's (1 GiB)
+    MT.module = await WebAssembly.compileStreaming(fetch('../engine_mt_p2048.wasm' + VER));
+    MT.mem = new WebAssembly.Memory({ initial: 2048, maximum: 16384, shared: true });   // maximum = engine_mt.wasm's (1 GiB)
     const X = (await WebAssembly.instantiate(MT.module, { env: { memory: MT.mem, now: () => Date.now(), progress: () => {}, aprogress: () => {} } })).exports;
     MT.base = Math.ceil(X.mt_heap_base() / 65536) * 65536;
     const need = MT.base + (MAXT + 1) * SLOT;
@@ -54,7 +54,7 @@
     X.init();
     const w = await gunzip('../weights.bin.gz?v=20261018ol');
     if (w.byteLength === S.NFEAT * 2) new Int16Array(MT.mem.buffer, X.weights_ptr(), S.NFEAT).set(new Int16Array(w.buffer, w.byteOffset, S.NFEAT));
-    const buf = await gunzip('../nnue-s1280.bin.gz' + VER), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);   // (engine.js loadNNUE)
+    const buf = await gunzip('../nnue-p2048.bin.gz' + VER), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);   // (engine.js loadNNUE)
     for (let h = 0; h < 8; h++) if (dv.getInt32(4 * h, true) !== X.nue_hdr(h)) throw new Error('nnue');
     { const u = new Uint8Array(MT.mem.buffer); let o = 32;
       for (let sg = 0; X.nue_seg_len(sg); sg++) { const n = X.nue_seg_len(sg); u.set(buf.subarray(o, o + n), X.nue_seg_ptr(sg)); o += n; }
@@ -99,7 +99,7 @@
   let FB = null;
   function goFB(ms) {
     if (!FB) {
-      FB = new Worker('../engine.js?v=20261212v17');
+      FB = new Worker('../engine.js?v=20261217v18');
       gunzip('../weights.bin.gz?v=20261018ol').then(w => FB.postMessage({ type: 'weights', buffer: w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength) })).catch(() => {});
     }
     return new Promise(res => { FB.onmessage = e => { if (e.data.type === 'result') res(e.data); }; FB.postMessage({ type: 'think', id: 1, sfen: startSfen, moves: line.slice(), opts: { time: ms } }); });

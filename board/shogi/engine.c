@@ -2780,6 +2780,29 @@ EXPORT(nue_seg_ptr) unsigned char *nue_seg_ptr(int i) { int n; return nueSeg(i, 
 EXPORT(nue_seg_len) int nue_seg_len(int i) { int n; nueSeg(i, &n); return n; }
 EXPORT(nue_file_done) int nue_file_done(void) { nue_mlp_init(); nue_set_nb(NUE_NB); return nue_kinit() ? 1 : 0; }
 #endif
+#if defined(NUE_PAIR) && defined(NUE_KB)
+/* (2026-12-17) a NUEP net (gtrain --form pair; nuePairEval) loaded by the page the same way as NUES above: a 32-byte header
+   (nue_hdr(0..7)), then the arrays in the file's order. nue_pair: only so that a page can tell this build by its exports. */
+EXPORT(nue_pair) int nue_pair(void) { return 1; }
+EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[8] = {0x5045554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB}; return i >= 0 && i < 8 ? h[i] : 0; }
+static unsigned char *nueSeg(int i, int *len) {
+  if (i == 0) { *len = 84; return (unsigned char *)nueKMap; }
+  if (i == 1) { *len = NUE_IN * NUE_H * 2; return (unsigned char *)nueW1; }
+  if (i == 2) { *len = NUE_H * 4; return (unsigned char *)nueB1; }
+  i -= 3; const int k = i / 6; *len = 0; if (i < 0 || k >= NUE_NB) return 0;
+  switch (i % 6) {
+    case 0: *len = (NUE_P1 + 1) * NUE_H * 2; return (unsigned char *)(nuePA + k * (NUE_P1 + 1) * NUE_H);
+    case 1: *len = (NUE_P1 + 1) * 4; return (unsigned char *)(nuePa + k * (NUE_P1 + 1));
+    case 2: *len = NUE_P2 * 2 * NUE_P1 * 2; return (unsigned char *)(nuePB + k * NUE_P2 * 2 * NUE_P1);
+    case 3: *len = NUE_P2 * 4; return (unsigned char *)(nuePd + k * NUE_P2);
+    case 4: *len = NUE_P2 * 2; return (unsigned char *)(nuePC + k * NUE_P2);
+    default: *len = 4; return (unsigned char *)(nuePo + k);
+  }
+}
+EXPORT(nue_seg_ptr) unsigned char *nue_seg_ptr(int i) { int n; return nueSeg(i, &n); }
+EXPORT(nue_seg_len) int nue_seg_len(int i) { int n; nueSeg(i, &n); return n; }
+EXPORT(nue_file_done) int nue_file_done(void) { nue_set_nb(NUE_NB); return nue_kinit() ? 1 : 0; }
+#endif
 EXPORT(nue_enable) void nue_enable(int on) {
   nueOn = on;
   /* nueEval may sum in int32 when every lane total stays below 2^31: (NUE_H * 2 / 4) products of at most QA^2 * max|w2| */

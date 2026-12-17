@@ -1205,6 +1205,10 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
   // The levels' node counts (the pages' LEVELS) were re-measured for this net and search v6 (2026-11-27, tools/nnue/calib-levels.sh);
   // nodes0 = a level's count for the 512 net (used when the new net could not be loaded).
   const NUEQ = 0x5145554E, NUES = 0x5345554E, NET_S = 'nnue-s1280.bin.gz', WASM_S = 'engine_simd_s1280.wasm', USE_S = true;
+  // (2026-12-17) the net of 2026-12: 2048 hidden units in another layer form ("NUEP": gtrain.py --form pair; engine.c
+  // nuePairEval), trained 3 passes on 4.17 billion positions. Its own builds (engine_simd_p2048.wasm; several threads:
+  // engine_mt_p2048.wasm, told by its export nue_pair); loaded the same way as NUES. Tried first, then the 1280 net, then 512.
+  const NUEP = 0x5045554E, NET_P = 'nnue-p2048.bin.gz', WASM_P = 'engine_simd_p2048.wasm';
   async function fetchNNUE(name, magic) {
     if (typeof DecompressionStream === 'undefined') return null;
     const res = await fetch(new URL((name || 'nnue.bin.gz') + QS, self.location.href));
@@ -1218,7 +1222,7 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
   function loadNNUE(x, buf) {
     if (!buf) return;
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    if (dv.getUint32(0, true) === NUES) {   // the engine names its arrays in the file's order (engine.c nue_seg_ptr): the bytes are copied as they are
+    if (dv.getUint32(0, true) === NUES || dv.getUint32(0, true) === NUEP) {   // the engine names its arrays in the file's order (engine.c nue_seg_ptr): the bytes are copied as they are
       if (!x.nue_hdr) return;
       for (let h = 0; h < 8; h++) if (dv.getInt32(4 * h, true) !== x.nue_hdr(h)) return;
       const u = new Uint8Array(MEM.buffer); let o = 32;
@@ -1257,12 +1261,12 @@ if (typeof self !== 'undefined' && typeof window === 'undefined' && typeof modul
   try {
     // which net: several threads: the one the page's module is built for; one thread: the new one, else the 512 one
     const pickNet = !simdOK ? Promise.resolve(null)
-      : MTL ? mtInit.then(m => WebAssembly.Module.exports(m.module).some(e => e.name === 'nue_hdr') ? fetchNNUE(NET_S, NUES) : fetchNNUE())
-      : USE_S ? fetchNNUE(NET_S, NUES).catch(() => null).then(n => n || fetchNNUE()) : fetchNNUE();
+      : MTL ? mtInit.then(m => { const ex = WebAssembly.Module.exports(m.module); return ex.some(e => e.name === 'nue_pair') ? fetchNNUE(NET_P, NUEP) : ex.some(e => e.name === 'nue_hdr') ? fetchNNUE(NET_S, NUES) : fetchNNUE(); })
+      : USE_S ? fetchNNUE(NET_P, NUEP).catch(() => null).then(n => n || fetchNNUE(NET_S, NUES)).catch(() => null).then(n => n || fetchNNUE()) : fetchNNUE();
     wReady = pickNet.catch(() => null).then(net => {
       const ndv = net ? new DataView(net.buffer, net.byteOffset, net.byteLength) : null;
-      const isS = !!ndv && ndv.getUint32(0, true) === NUES, H = ndv ? ndv.getInt32(4, true) : 256;
-      const file = !simdOK ? 'engine.wasm' : isS ? WASM_S : H === 512 ? 'engine_simd512.wasm' : 'engine_simd.wasm';
+      const isS = !!ndv && ndv.getUint32(0, true) === NUES, isP = !!ndv && ndv.getUint32(0, true) === NUEP, H = ndv ? ndv.getInt32(4, true) : 256;
+      const file = !simdOK ? 'engine.wasm' : isP ? WASM_P : isS ? WASM_S : H === 512 ? 'engine_simd512.wasm' : 'engine_simd.wasm';
       const url = new URL(file + QS, self.location.href);
       const env = { now: () => Date.now(), progress: (d, s, n, p, l) => wProgress && wProgress(d, s, n, p, l), aprogress: (d, n, mp, sp) => wAProgress && wAProgress(d, n, mp, sp) };
       const inst = MTL ? mtInit.then(m => { MEM = m.mem; const x = new WebAssembly.Instance(m.module, { env: Object.assign(env, { memory: MEM }) }).exports; x.mt_stack(m.top); x.mt_thread(m.tls, 0); return { instance: { exports: x } }; })
