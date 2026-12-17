@@ -55,7 +55,7 @@ static void title_load(void) {
   for (u8 i = 0; i < TI_NCH; i++) lzv(at3(TI_CH_B[i], TI_CH_O[i]), (u8 *)TI_CH_V[i]);
   pal_load(TI_BGPAL_B, TI_BGPAL_O, 0, 256); pal_load(TI_SPPAL_B, TI_SPPAL_O, 256, 256);
   /* the wheel (wheel.c): drawn by the ROM, behind the background */
-  WH.mask = TI_WMASK; WH.b0 = TI_W0; WH.b1 = TI_W1; WH.pal = TI_WPAL; WH.hx = 60; WH.hy = 150; wfar(wh_setup); WH.until = 90;   /* (its sprites and bands after it) */
+  WH.mask = TI_WMASK; WH.b0 = TI_W0; WH.b1 = TI_W1; WH.pal = TI_WPAL; WH.hx = 60; WH.hy = 150; wfar(wh_setup); WH.until = 113;   /* (the frame's end: 116.8) */
   vaddr(SATB0); for (u16 i = 0; i < 512; i++) vw(0);
   Z.sat = SATB0;
 }
@@ -80,8 +80,11 @@ static void title_sprites(u16 t, u16 s) {
     spr(x, 131, pat, pl); spr(x, 147, pat + 2, 0x80 | pl);
   }
   /* the wheel (wheel.c: its step's set, picked before the table's writes began) */
-  if (Z.n + WH.n <= 64) { wfar(wh_sat); Z.n += WH.n; }
-  while (Z.n < 64) { vw(0); vw(0); vw(0); vw(0); Z.n++; }
+  /* (the wheel's entries last: written again only in the two frames after its set changed, one of each table; the
+     tables' other entries clear before them) */
+  u8 e0 = 64 - WH.n;
+  if (Z.n > e0) WH_SATN = 2;
+  else { while (Z.n < e0) { vw(0); vw(0); vw(0); vw(0); Z.n++; } if (WH_SATN) { wfar(wh_sat); WH_SATN--; } }
   vreg(0x13, Z.sat); Z.sat ^= SATB0 ^ SATB1;
 }
 
@@ -98,26 +101,32 @@ static void title_bands(u16 s, u8 b) {
 static u8 title(void) {
   title_load();
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
+  u16 s = 0; u8 sr = 4, q = 0, qr = 0;   /* (s = ((3 t + 4) / 10) % 640, q = (u8)(8 t / 5): kept as t goes on, no division) */
   for (Z.t = 0; Z.t < TI_T; Z.t++) {
     PROF = 1;
-    u16 t = Z.t, s = ((3 * t + 4) / 10) % 640; u8 q = (u8)(t * 8 / 5), r = q - (s & 7), b = t & 1;
+    u16 t = Z.t; u8 r = q - (s & 7), b = t & 1;
     /* the wheel's step (wheel.c: shown with this frame's sprites, the next one made after the blank) */
     WH.want = *at3(TI_STEP_B, TI_STEP_O + t);
     /* the strip with the track, into buffer b */
     vaddr((TI_CB + b * 82) * 16);
     map2(FB(TI_SC_B)); map3(FB((r & 4) ? TI_TK1_B : TI_TK0_B));
-    tcomp((u8)((s >> 3) % 80), r >> 3, AT(((r & 4) ? TI_TK1_O : TI_TK0_O) + (r & 3) * 2048));
+    tcomp((u8)(s >> 3), r >> 3, AT(((r & 4) ? TI_TK1_O : TI_TK0_O) + (r & 3) * 2048));
     PROF = 3;
-    wfar(wh_work);   /* (the wheel's next step in the time left: before its pick, the set not shown is not on the screen) */
     title_sprites(t, s);
     PROF = 4;
     title_bands(s, b);
+#ifdef WHPROF
+    PROF = 128 + (spent() >> 1);
+#endif
+    wfar(wh_work);   /* (the wheel's next step in the time left: not if it turned this frame, the other set still shown) */
     PROF = 2;
     fwait(); tmr_vbl();
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();
     if (pad_new & (P_I | P_RUN)) return 1;
+    sr += 3; if (sr >= 10) { sr -= 10; if (++s == 640) s = 0; }
+    qr += 8; while (qr >= 5) { qr -= 5; q++; }
   }
   return 0;
 }

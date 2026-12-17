@@ -14,8 +14,8 @@
 //   lines 216-239  the still picture (rows 27-29, cols 0-39).
 //   Sprites: the three sheets and Stella in her cart in front (with holes where the texts are over them); the strip's
 //   flags and lamps above line 150 (behind the texts down to line 146, in front of the sky's dither below); the ferris
-//   wheel behind the background (32 steps of its spokes' turn, 377 / 32 frames each; what the sky has under it in its
-//   cells moved into them), unpacked a few cells a frame into the set not shown.
+//   wheel behind the background (32 steps of its spokes' turn, 377 / 32 frames each), drawn by the ROM (src/wheel.c,
+//   tools/wheel.js) a part a frame into the set not shown.
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8');
 const SC = require('./scenecap'), S = require('./scenes'), LZ = require('./lzw'), WHL = require('./wheel');

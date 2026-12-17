@@ -34,7 +34,7 @@ static u8 wheel_step(void) {   /* (after the first: one frame on from the last, 
 /* the wheel (wheel.c, bank 64, as the title's): the next step's part in the set not shown (the frame shown has the other),
    then this frame's step (made now if it is not yet: at the start); before the sprite table is written */
 void wheel_go(void) {
-  far(WH_BANK, wh_work);
+  WH_FLIP = 0; far(WH_BANK, wh_work);   /* (a blank since the last pick) */
   WH.want = wheel_step(); far(WH_BANK, wh_pick);
 }
 
@@ -47,7 +47,7 @@ void sl_load_vram(void) {
     for (u8 i = 0; i < 2; i++) { vaddr((SC_VAL + i) * 64); vcopy(m + 128, 128); } }
   /* the wheel: its first frame's step (the screen is off) */
   WH.b0 = SC_W0; WH.b1 = SC_W1; WH.mask = SL_WMASK; WH.hx = SL_WHX; WH.hy = SL_WHY; WH.pal = SL_WPAL;
-  far(WH_BANK, wh_setup); WH.until = 92;   /* (the sprite table after it) */
+  far(WH_BANK, wh_setup); WH.until = 88;   /* (the sprite table after it) */
   Z.wh_t = Z.t; WH.want = wheel_step(); far(WH_BANK, wh_pick);
   for (u8 i = 0; i < NSLOT; i++) Z.slot[i] = 255;
   Z.own_in[0] = Z.own_in[1] = 255; Z.k_s = 255; Z.oset = 0; Z.tk_clear = 255; Z.bm_mode = 255; Z.ws_shown = 255;

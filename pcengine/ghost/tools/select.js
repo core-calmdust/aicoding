@@ -419,10 +419,9 @@ function emit(blob) {
   const WNC = sp.wheel.n;   // (cells: 4 a sprite)
   top &= ~3; const W0 = place(WNC), W1 = place(WNC);   // (the wheel's two sets: wheel.c makes the next step in the one not shown)
   if (W0 & 3 || W1 & 3) throw new Error('the wheel\'s sets off 4');
-  // (the clock: its box's 32 × 32 and 16 × 32, its number's 32 × 16, its bar's 32 × 16; the masks: 32 × 64 (8 cells, a
-  // multiple of 8), the valance's 32 × 16)
-  // (the valance's first, then the clock 4-aligned: no cells lost to the alignments; the masks are 32 × 32 (4 cells, a
-  //  32 × 64 one shown as two: the wheel's 12 sprites a set left no room for 8))
+  // (the clock: its box's 32 × 32 and 16 × 32, its number's 32 × 16, its bar's 32 × 16; the masks: 32 × 32 (4 cells:
+  // the wheel's 12 sprites a set leave no room for a 32 × 64), the valance's 32 × 16. The valance's first, then the
+  // clock 4-aligned: no cells lost to the alignments)
   const SC_VAL = place(2); top = (top - 10) & ~3; const SC_CLOCK = top; const SC_MASK = place(4), SC_STELLA = place(sp.most(['lumi', 'lumi_jump', 'lumi_cheer'])), SC_RIDE = place(sp.rideCells);
   const SC_COND = place(sp.condCells), SC_PUNCH = place(sp.most(['punch0', 'punch1'])), SC_STUB = place(sp.stubCells);
   if (process.env.SL_DBG) console.log({ W0, W1, SC_CLOCK, SC_MASK, SC_VAL, SC_STELLA, SC_RIDE, SC_COND, SC_PUNCH, SC_STUB, top });

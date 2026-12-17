@@ -237,7 +237,7 @@ static u8 panel(u8 b, u16 o) {
     bat_apply();
     if (Z.np) light_apply();
     type_to(Z.t >> 1);
-    if (Z.wheel) far(WH_BANK, wh_work);
+    if (Z.wheel) { WH_FLIP = 0; far(WH_BANK, wh_work); }   /* (a blank since the pick) */
   }
 }
 

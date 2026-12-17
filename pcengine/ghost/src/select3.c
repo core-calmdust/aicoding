@@ -181,7 +181,7 @@ static void masks(void) {
   u8 cw = Z.wstate < 18 ? CW[Z.wstate] : 10, nc = (cw + 31) >> 5;
   for (u8 j = 0; j < nc; j++) {
     s16 xl = VW_X + cw - 32 * (j + 1), xr = VW_X + VW_W - cw + 32 * j;
-    /* (32 × 32 each: two make the 32 × 64 at the top and the bottom) */
+    /* (32 × 32 each: two at the top, two at the bottom) */
     for (u8 k = 0; k < 4; k++) { s16 y = k < 2 ? VW_Y + 32 * k : VW_Y + VW_H - 128 + 32 * k; ent(xl, y, SC_MASK, 0x1100); ent(xr, y, SC_MASK, 0x1100); }
   }
   for (u8 i = 0; i < 4; i++) { s16 x = VW_X + 32 * i; if (x + 32 > VW_X + cw && x < VW_X + VW_W - cw) ent(x, VW_Y, SC_VAL, 0x0100); }
