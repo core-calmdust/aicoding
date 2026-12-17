@@ -146,14 +146,15 @@ class Insp {
     const A = this.app, B = this.tk.body, S = A.S, c = A.chan(), song = A.song(); B.innerHTML = ''; if (!c) return;
     const col = A.chipColor(c.chip), tn = CS.trackName(song, c);
     // the header: the chip's short name | the part's name (a double-click renames it, as the track list's)
-    this.tk.set(tn, col); this.tk.b.textContent = c.chip; this.tk.sub.title = T('inspRename');
+    this.tk.set(tn, col); this.tk.b.textContent = c.chip; this.tk.sub.title = T('inspRename') + '\n' + c.short + ' · ' + CS.kindLabel(c);
+    // [12-17 こあ] the channel's own wave mark before the part's name (as the track list's), in place of a kind line
+    { const g = h('i', 'kg'); g.dataset.k = CS.glyphOf(c.kind); g.style.setProperty('--c', col); this.tk.sub.prepend(g); }
     this.tk.sub.ondblclick = e => {
       e.stopPropagation(); const sp = this.tk.sub, inp = h('input', 'iren'); inp.value = tn; inp.maxLength = CS.NAME_MAX || 24; sp.textContent = ''; sp.append(inp); inp.focus(); inp.select();
       let done = false; const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v !== tn) { A.begin(); CS.setTrackName(A.track(c.id), v); A.commit(); A.refreshTracks(); } else this.track(); };
       inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); };
       inp.onblur = () => fin(true); inp.onclick = ev => ev.stopPropagation();
     };
-    B.append(h('div', 'its', CS.kindLabel(c)));
     const ms = h('div', 'itm');
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); };
     const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo'); so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); };
