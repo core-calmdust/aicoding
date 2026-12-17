@@ -238,8 +238,32 @@ class App {
     else if (r && r.linked != null && (r.linked || r.plain)) this.toast(r.plain ? T('arrLinkPart', { n: r.linked, m: r.plain }) : T('arrLinked', { n: r.linked }), 2600);
     this.roll.dirty = true;
   }
+  /* ---------- automation points: copy and paste (autoedit.js grab / paste), one clipboard for the lane under the roll
+     and the arrangement's tracks. Pasted where the play position is (from a menu: where it was opened), on the channel
+     picked, into the line shown (another kind of line: read across its range) ---------- */
+  autoName(k) { return T('lane' + k[0].toUpperCase() + k.slice(1)); }
+  autoCopy(ed, V, cut) {
+    const C = ed.grab(V); if (!C) return false;
+    this.autoClip = C; this.clipLast = 'auto'; if (cut) ed.del(V);
+    this.toast(T(cut ? 'autoCutN' : 'autoCopied', { n: C.pts.length, k: this.autoName(C.k) }), 1600); this.roll.dirty = true; return true;
+  }
+  autoPaste(ed, V, at) {
+    const C = this.autoClip; if (!C || !V) return false;
+    if (!CS.autoFits(V.k, V.id)) { this.toast(T('autoNoPan'), 2400); return true; }
+    this.begin(); const n = ed.paste(V, C, at); this.commit(); this.touched();
+    if (n && C.k !== V.k) this.toast(T('autoPastedAs', { a: this.autoName(C.k), b: this.autoName(V.k) }), 2200);
+    return true;
+  }
+  // where a paste by key lands: the play position (playing: where it plays), snapped; left of the view: the view's start
+  autoPos(sx) { return this.snapT(this.playing ? this.playAt : Math.max(this.S.pos, sx || 0), true); }
+  // the lane under the roll: the line it shows, or (showing velocities) the clipboard's own line where the channel has it
+  laneAutoPaste(at) {
+    if (!this.autoClip) return false;
+    if (this.laneK() === 'vel') { const k = this.autoClip.k; if (!CS.autoFits(k, this.S.ch)) { this.toast(T('autoNoPan'), 2400); return true; } this.setLane(k); }
+    return this.autoPaste(this.roll.ae, this.roll.laneV(), at != null ? at : this.autoPos(this.roll.sx));
+  }
   arrCopy(cut) {
-    const B = this.arrBlock(); if (!B) return;
+    const B = this.arrBlock(); if (!B) return; this.clipLast = 'arr';
     this.aclip = CS.arr.grab(this.song(), B.ids, B.a, B.e); this.aclip.bars = B.b1 - B.b0;
     if (cut) { this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
     else this.toast(T('arrCopied', { r: B.ids.length, b: B.b1 - B.b0 }), 1600);
@@ -1706,11 +1730,13 @@ class App {
       case 'unlink': this.unlink(); return;
       case 'selAll': S.sel = new Set(this.roll.notes()); this.onSel(); this.roll.dirty = true; return;
       case 'copy': case 'cut': {
-        if (!sel.length) return false; const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
+        if (this.laneK() !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.autoCopy(this.roll.ae, this.roll.laneV(), a === 'cut'); return; }
+        if (!sel.length) return false; this.clipLast = 'note'; const t0 = Math.min(...sel.map(n => n.t)); this.clip = sel.map(n => Object.assign(CS.clone(n), { t: n.t - t0 }));
         if (a === 'cut') { this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); }
         return;
       }
       case 'paste': case 'pasteLink': {
+        if (this.clipLast === 'auto' && S.view === 'roll' && this.laneAutoPaste()) return;
         if (!this.clip || this.roll.echo()) return false; const at = this.roll.snap(this.playing ? this.playAt : Math.max(this.S.pos, this.roll.sx));
         const kind = this.chan().kind, fit = kind === 'dpcm' || this.clip.every(n => CS.instFits(this.P.insts[n.i], kind)), ii = fit ? -1 : this.ensureInst();
         this.begin(); const add = this.clip.map(n => Object.assign(CS.clone(n), { t: n.t + at }, ii >= 0 && !CS.instFits(this.P.insts[n.i], kind) ? { i: ii } : {})); const tr = this.track(); tr.notes.push(...add); this.sortTrack(tr); S.sel = new Set(add); this.commit(); this.syncLen(); this.onSel(); return;

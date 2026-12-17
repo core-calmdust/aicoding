@@ -76,6 +76,14 @@ class Arrange {
     const ch = this.rows()[r]; if (!ch || !this.ak || !CS.autoFits(this.ak, ch.id)) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
     return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4));
   }
+  // the automation clipboard put on the picked channel's row, in the line shown (at: a tick; else the play position)
+  autoPaste(at) {
+    const A = this.app; if (!A.autoClip || this.mini) return false;
+    const r = this.rows().findIndex(c => c.id === A.S.ch); if (r < 0) return false;
+    if (!this.ak) this.setAk(A.autoClip.k);   // (no line shown: the clipboard's own, as the lane under the roll does)
+    if (!this.ak || !CS.autoFits(this.ak, A.S.ch)) { A.toast(T('autoNoPan'), 2400); return true; }
+    const done = A.autoPaste(this.ae, this.rowV(r), at != null ? at : A.autoPos(this.sx)); this.ae.V = this.rowV(r); A.roll.dirty = true; return done;
+  }
   // the line under (x, y) when the tracks show automation and the rows are tall enough to edit it: [view, near it]
   autoAt(x, y) {
     if (!this.ak || this.mini || this.rh() < 14 || x < HEAD || y < this.top()) return null;
@@ -539,6 +547,7 @@ class Arrange {
       const tool = A.S.toolL;
       if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near) || this.ae.hit(AT.V, x, y)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
     }
+    if (e.button === 0 && this.ae.sel.size) { this.ae.sel.clear(); A.roll.dirty = true; }   // (the regions worked: the picked points let go, so a copy takes the regions)
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it
     // (the right button opens the ring of tools, toolring.js; its middle is this place's menu, ctxMenu)
@@ -704,11 +713,17 @@ class Arrange {
   menu(cx, cy) {
     const A = this.app, m = document.querySelector('#menu'); m.innerHTML = '';
     const item = (k, fn, key, off) => { const b = document.createElement('button'); b.className = 'row'; b.innerHTML = '<span>' + T(k) + '</span>' + (key ? '<kbd>' + key + '</kbd>' : ''); if (off) b.disabled = true; b.onclick = () => { m.hidden = true; fn(); this.cv.focus({ preventScroll: true }); }; m.append(b); };
+    const item2 = (label, fn, key, off) => { item('', fn, key, off); m.lastChild.firstChild.textContent = label; };
     const hr = () => m.append(document.createElement('hr')), clip = !A.aclip;
     item('arrCopy', () => A.arrCopy(false), 'Ctrl+C'); item('arrCut', () => A.arrCopy(true), 'Ctrl+X');
     item('arrPaste', () => A.arrPaste(false), 'Ctrl+V', clip); item('arrPasteLink', () => A.arrPaste(true), 'Ctrl+Shift+V', clip);
     hr(); item('arrDup', () => A.arrDup(false), 'Ctrl+D'); item('arrDupLink', () => A.arrDup(true), 'Ctrl+L'); item('arrDel', () => A.arrClear(), 'Delete');
     hr(); item('arrIns', () => A.arrBars(1)); item('arrRem', () => A.arrBars(-1));
+    if (this.ak) {   // the automation shown: its picked points, and the clipboard's put in where the menu opened
+      const nm = A.autoName(this.ak), V = this.ae.sel.size && this.ae.V, x = cx - this.cv.getBoundingClientRect().left, at = x >= HEAD ? Math.max(0, A.snapT(this.xt(x), true)) : null;
+      hr(); item2(T('mAutoCopy', { k: nm }), () => A.autoCopy(this.ae, V, false), 'Ctrl+C', !V); item2(T('mAutoCut', { k: nm }), () => A.autoCopy(this.ae, V, true), 'Ctrl+X', !V);
+      item2(T('mAutoPaste', { k: nm }), () => this.autoPaste(at), 'Ctrl+V', !A.autoClip);
+    }
     hr(); item('regNew', () => A.regFromSel()); item('secFromSel', () => { const B = this.block(); if (B) A.secAdd(B.b0, B.b1); }); item('arrAll', () => this.selAll(), 'Ctrl+A');
     m.hidden = false; const r = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, cx)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, cy)) + 'px';
@@ -759,6 +774,9 @@ class Arrange {
     const A = this.app, a = window.StudioKeys.find(e);
     if (!a) return false;
     const go = f => { e.preventDefault(); f(); return true; };
+    // automation points picked on the tracks: they are what is copied; a paste after copying points puts them in
+    if ((a === 'copy' || a === 'cut') && this.ak && this.ae.sel.size && this.ae.V) return go(() => A.autoCopy(this.ae, this.ae.V, a === 'cut'));
+    if ((a === 'paste' || a === 'pasteLink') && A.clipLast === 'auto' && this.autoPaste()) { e.preventDefault(); return true; }
     if (a === 'copy') return go(() => A.arrCopy(false));
     if (a === 'cut') return go(() => A.arrCopy(true));
     if (a === 'paste' || a === 'pasteLink') return go(() => A.arrPaste(a === 'pasteLink'));

@@ -797,7 +797,7 @@ T.add('id', {
 "laneExpH": "Ekspresi: garis yang menaikkan atau menurunkan volume di atas fader (100% sesuai tulisan)",
 "laneModH": "Modulasi: kedalaman vibrato (0–127). Kecepatan dan kedalaman pada 127 diatur di kiri bawah",
 "lanePbH": "Pitch bend: garis yang membengkokkan nada (±100% adalah rentangnya). Rentang di kiri bawah; \"Undak\" per semitone utuh",
-"laneEditH": "Gambar dengan pena. Dengan pilih, ambil titik dan seret (Shift menambah, kotak memilih beberapa, tahan Ctrl/⌘ untuk langkah halus), seret garis di antara dua titik ke atas atau bawah untuk menaikkan atau menurunkan bagian itu (Alt: lengkungkan), klik ganda menaruh atau menghapus titik, Delete menghapus yang dipilih",
+"laneEditH": "Gambar dengan pena. Dengan pilih, ambil titik dan seret (Shift menambah, kotak memilih beberapa, tahan Ctrl/⌘ untuk langkah halus), seret garis di antara dua titik ke atas atau bawah untuk menaikkan atau menurunkan bagian itu (Alt: lengkungkan), klik ganda menaruh atau menghapus titik, Delete menghapus yang dipilih, Ctrl+C / X menyalin / memotong titik yang dipilih dan Ctrl+V menempelkannya di posisi putar (juga ke kanal atau garis lain; juga dari menu di tengah cincin tombol kanan)",
 "modRate": "Kecepatan modulasi",
 "modDepth": "Kedalaman pada 127 (semitone)",
 "pbRange": "Rentang bend (semitone)",
@@ -826,5 +826,14 @@ T.add('id', {
 "notePan": "Pan (not ini)",
 "notePanTrk": "Seperti trek",
 "notePanH": "Tempat not ini saja berbunyi (not dilempar ke kiri dan kanan). Not berikutnya kembali ke pan trek. Tracker 8xy",
-"trkPan": "8xy pan not ini (10 kiri · 01 kanan · 11 keduanya)."
+"trkPan": "8xy pan not ini (10 kiri · 01 kanan · 11 keduanya).",
+"autoCopied": "{n} titik {k} disalin",
+"autoCutN": "{n} titik {k} dipotong",
+"autoNoPan": "Perangkat kanal ini mono: tidak bisa punya garis pan",
+"autoPastedAs": "Titik {a} ditempel, disesuaikan ke rentang {b}",
+"mAutoCopy": "Salin titik {k}",
+"mAutoCut": "Potong titik {k}",
+"mAutoPaste": "Tempel ke {k} (mulai dari sini)",
+"mAutoDel": "Hapus titik {k}",
+"mAutoAll": "Pilih semua titik {k}"
 });
