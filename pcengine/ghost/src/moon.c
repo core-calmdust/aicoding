@@ -55,7 +55,7 @@ void moon_init(void) {
   if (!n) return;
   /* the cells: the 32×32 blocks in BAT rows under the world, 4 at a time from 48 down (the cache's BAT rows stop short
      of them), the rest and the 32×16 blocks (2 cells) in cells the cache gives up */
-  u8 n4 = d->nu4, nu = n4 + d->nu2, i = 0, r0 = (bg_rows + 3) & ~3;
+  u8 n4 = d->nu4, nu = n4 + d->nu2, i = 0, r0 = S.tut ? 52 : (bg_rows + 3) & ~3;   /* (a lesson: all in cells, its box's BAT rows under 52: tut.c) */
   for (u8 r = 48; i < n4 && r >= r0; r -= 4) mcell[i++] = r;
   if (i) { u8 lo = (u8)mcell[i - 1]; u8 top = bg_rows + (u8)(nslot - sc_nt); if (top > lo) nslot -= top - lo; }
   if (i < nu) {

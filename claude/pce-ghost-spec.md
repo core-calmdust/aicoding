@@ -216,6 +216,8 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
 ## 6.6 ミス・CONTINUE?・GAME OVER（scene.c・scene2.c・scenea.s・scenea2.s、tools/scenes.js）
 
 ブラウザ（game.js drawContinue・drawOver）の場面を、ブラウザ自身に描かせた動画として流す。
+- 流れ（CONTINUE? → 続ける／GAME OVER → タイトル）は scene.c scene_over（バンク31。固定バンクが満杯なので main.c から移した：
+  sc_res＝1 でタイトルへ）。
 - 取り込み：tools/extract-scenes.js がブラウザで場面をフレームごとに描き（build/scene/*.bin）、tools/scenes.js が PCE の動画に変換
   （page 3 の build/scenes.bin、約51バンク。build.sh は scenes.js が新しい時だけ作り直す）。世界はミスの最後のフレームのまま
   止め（play.c がミスの終わりにカメラをタイル単位へ寄せる）、毎フレームの差分を出す：場面の BG タイル（パレット12・13）、世界の
@@ -310,7 +312,7 @@ build/front/select.bin）を select.js が ROM のデータ（SL_*、build/selec
   新しい表と古いセルの絵で1フレーム崩れた（半券）。
 - ゲームの始まり（stage_load）と同じ場所での復帰は画面を消したまま、ループの3回目の頭で表示を入れる（main.c scr_on_next。
   1〜2フレーム作りかけの世界が見えていた。BG が消えている間は irq.s setspr もスプライトを入れない）。
-- 未：チュートリアル（行3は今は NORMAL で始まる）、記録・遊んだ回数・チュートリアル済み（CLEARED!）は BRAM と一緒に。
+- 未：記録・遊んだ回数・チュートリアル済み（CLEARED!）は BRAM と一緒に。
 
 ## 6.9 オープニング（story.c・storya.s、tools/extract-story.js・story.js）と観覧車（wheel.c・wheela.s、tools/wheel.js）
 
@@ -370,6 +372,30 @@ GHOSTS×500／PERFECT!）は以前から play.c・ghost.c・tkitems.c・hud.c �
 - 試験：`CFLAGS="-DBONUSTEST=周" sh build.sh 0`（起動してすぐパレード）。
 - 未：花火（drawAmbient の bonusRun、全テーマの drawAmbient と一緒に）。
 
+## 6.12 チュートリアル（tut.c・tut2.c・tut3.c・tuta.s・tutor.h、tools/defs.js → build/tut.h・tutstr.inc）
+
+切符売り場の4行目（初回は最初からここ：select.c Z.sel＝3、クリア後は NORMAL）。ブラウザの stepTut・drawTutCap・LESSON n・
+TUTORIAL CLEAR! と同じ動き：レッスンはレベル 16〜25（LV_TUT0、世界は w0・7だけ w22）、S.t＝70 の intro から、st1 の曲は
+レッスンをまたいで流しっぱなし。目標（TUT_DEF：0 駅・1 n 匹・2 連続 n・3 電池・4 上の道）を満たすと ONEUP・OK!・火花、
+75 フレーム後に次へ。目標なしで駅に着くと TRY AGAIN!（DUD）でやり直し、ミスは t＞100 でやり直し（残機は減らない）。
+10 の後は M_TCLEAR（帯は t＞30、NOW PICK A MODE AND RIDE! は t＞90、t＞260 か I/RUN で切符売り場へ：play_result＝4）。
+- 説明の枠：BAT 行 45〜51（スプライト表の下）に枠と字のタイルを置き、ラスターの帯（tuta.s tut_bands：枠の上・各行・世界へ
+  戻す、行ごとのスクロールで字をタイルの境目に揃える。帯の中はスプライトなし＝ブラウザの不透明な箱）で画面の 20 行目から
+  見せる。枠のタイルと行の並びは defs.js が作り（バンク24、0x6000 で読む）、字のタイルは tut_begin がフォント（view.c FONT4、
+  バンク4）からスプライトキャッシュのセルに作る。カートが枠の下に来たら1フレームおき（ブラウザの 0.35 の半透明）。
+  目標を満たしたら BG パレット 13 の 2・3 を金に（box_gold、BAT は書き換えない）。
+- LESSON n の札・TUTORIAL CLEAR! の帯・NOW PICK… の行はスプライト（tuta.s tu_cell：2倍の字＋影）。帯はブラウザの幅 262
+  だと 17 セル＝1行のスプライトの上限 16 を超えて右端が消えるので、幅 256（32×32 を8枚、x＝32）。行は 32×16 を6枚＋16×16。
+- 状態はボスの欄（BS.cur・ky・kx、レッスンにボスは出ない）を借りる（tutor.h TU_*、RAM の空きが無い）。目標の表 TUT_DEF は
+  tut2.c だけが読み（バンク31 の section 指定）、目標・数・種類を TU_G/TU_N/TU_K に写す（ヘッダの static const は LTO が1つに
+  まとめて別バンクに置くので、他のバンクから読むとでたらめになる：レッスン8がすぐ OK になっていた）。
+- HUD の上の段（TUTORIAL・箱10個・n / 10）は他の部品と同じく数タイルずつ（hud.c P_TUTL/P_TUTB/P_TUTN、OK! はその箱の列だけ）。
+  一度に描くと 33 万サイクル＝3フレーム止まっていた。
+- 面の読み込み（stage_load_b）で線路の重ね合わせ（om・o0・o1・o2）を空にする：ゲームの外の画面がここを借りて残すと、
+  最初の列のタイルにごみが重なっていた（切符売り場から直接始めるとき）。tut_begin も o0 を使ったら空に戻す。
+- 試験：`CFLAGS="-DTUTTEST=n" sh build.sh 0`（レッスン n から）、`-DTUTFAST`（どのレッスンも始まってすぐ目標達成：通しの確認）。
+- 未：CLEARED!／NEW!・遊んだ回数は BRAM と一緒に。
+
 ## 7. 進み具合
 
 - 済み：自作エミュ（pce.js）、背景エンジン（全16面がブラウザ版と一致）、1面の走行・お化け・アイテム・HUD・スプライト、駅舎、
@@ -383,9 +409,8 @@ GHOSTS×500／PERFECT!）は以前から play.c・ghost.c・tkitems.c・hud.c �
   spent() が 72 を超えた遅いフレームでは描かない＝ダッシュ中の約9割で出る）。S.flash（PR 6637）は12面のボスと一緒に
   flash.c で描くようになった（§6、花火の閃光も）。
 - 4面のボス MR. MIDNIGHT・8面の KING CUCKOO・12面の THUNDERHEAD・16面の THE MANOR（§6、ボス4体すべて）。ブラウザの drawAmbient（サーカスのブランコの吊り具・スポットライト・電飾など、全テーマ）は未移植。
-- 暗い面（§6.5）。ミス・CONTINUE?・GAME OVER（§6.6）。タイトル・CAST・BEST 10（§6.7）。モード選択（§6.8）。オープニング（§6.9）。屋敷の地図（§6.10）。ボーナス（§6.11）。
-- 未：チュートリアル、
-  エンディング・ランキング・セーブ、サイトのプレイヤー対応、ブラウザ版の後の変更
+- 暗い面（§6.5）。ミス・CONTINUE?・GAME OVER（§6.6）。タイトル・CAST・BEST 10（§6.7）。モード選択（§6.8）。オープニング（§6.9）。屋敷の地図（§6.10）。ボーナス（§6.11）。チュートリアル（§6.12）。
+- 未：エンディング・ランキング・セーブ、サイトのプレイヤー対応、ブラウザ版の後の変更
   （ボスの変更〈ボスと一緒に〉）、処理落ちの残り（2026-12-16 の2回目の後、試験の入力
   〈60:Rt,400:Rt+I,420:Rt,700:Rt+II,720:Rt〉で 119k 超のフレーム数：3面6・5面8・10面7・16面3・9面2・13面2・11面1、
   他は0。3・5・10面は二重の架台の所で列〈約90k〉と他〈80〜90k〉が重なる所。2回目で軽くしたもの：スプライト表の書き込み

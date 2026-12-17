@@ -3,6 +3,7 @@
 #include "snd.h"
 #include "spr.h"
 #include "../build/defs.h"
+#include "boss.h"
 #pragma clang section text=".rom_bank6" rodata=".rom_bank6.rodata"
 #define TABSEC __attribute__((section(".rom_bank6.rodata")))
 #include "fxmath.h"
@@ -50,7 +51,7 @@ static void catch_ghost(Ghost *g) {
       sfx(SFX_TIER); sparks(g->x, g->y, 24, HC_M); break;
     }
   }
-  if (S.tut) { u8 kd = TUT_DEF[S.tut_i][2]; static const u8 KK[5] = { 255, G_SHEET, G_POP, G_IMP, G_PEEK }; if (!kd || KK[kd] == g->k) S.tut_c++; }
+  if (S.tut) { u8 kk = BS.cur[7]; if (kk == 255 || kk == g->k) S.tut_c++; }   /* (tutor.h TU_K) */
   sfx(SFX_CATCH0 + (S.chain - 1 > 4 ? 4 : S.chain - 1));
   sparks(g->x, g->y, 10, HC_L);
   if (g->k == G_POP) {

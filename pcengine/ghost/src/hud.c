@@ -86,9 +86,12 @@ static u32 o_score, o_hi; static u16 o_ghost, o_sec, o_bat, o_prog; static u8 o_
 extern u32 hiscore;
 
 /* the parts of the HUD: each is made a few tiles a frame (a job: its part, its rows and columns, the next tile) */
-enum { P_NONE, P_SCORE, P_CENTER, P_CLOCK, P_GHOSTS, P_BATLBL, P_BAR, P_TK, P_SPEED, P_PROG };
-static const u8 P_R0[] = { 0, 1, 0, 1, 1, 2, 2, 2, 2, 2 }, P_R1[] = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 2 };
-static const u8 P_C0[] = { 0, 0, 12, 28, 34, 0, 8, 18, 31, 36 }, P_C1[] = { 0, 10, 28, 34, 40, 8, 17, 25, 36, 40 };
+enum { P_NONE, P_SCORE, P_CENTER, P_CLOCK, P_GHOSTS, P_BATLBL, P_BAR, P_TK, P_SPEED, P_PROG, P_TUTL, P_TUTB, P_TUTN };
+static const u8 P_R0[] = { 0, 1, 0, 1, 1, 2, 2, 2, 2, 2, 0, 0, 0 }, P_R1[] = { 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1 };
+static const u8 P_C0[] = { 0, 0, 12, 28, 34, 0, 8, 18, 31, 36, 0, 14, 30 }, P_C1[] = { 0, 10, 28, 34, 40, 8, 17, 25, 36, 40, 14, 30, 40 };
+/* (the tutorial's: TUTORIAL, the lessons' boxes, n / 10; what they showed in parts the tutorial has not) */
+#define o_tl o_center
+#define o_tn o_over
 static u8 jp, jr, jc, jc0, jc1;   /* (jc0, jc1: the job's columns, the part's own or fewer) */
 #define TILES_A_FRAME 3
 
@@ -117,6 +120,9 @@ static void items_for(u8 p) {
   case P_SPEED: { static char gt[2] = ">";
     for (u8 i = 0; i < 5; i++) { Item *e = &it[nit++]; e->x = 250 + i * 7; e->y = 1; e->c = i < o_speed ? (o_speed >= 4 ? HC_P : HC_X) : HC_2; e->s = gt; e->n = 1; } } break;
   case P_PROG: box(292, 4, 24, 1, HC_3); box(292 + o_prog, 2, 3, 5, HC_M); break;
+  case P_TUTL: txt(8, 4, HC_M, "TUTORIAL"); break;
+  case P_TUTB: for (u8 i = 0; i < NTUT; i++) { u8 k = i * 2; box(112 + i * 10, 6, 7, 4, k < o_tut ? HC_M : k == o_tut ? HC_7 : HC_2); } break;
+  case P_TUTN: { char *e = u8s(b, o_tn + 1); e[0] = ' '; e[1] = '/'; e[2] = ' '; u8s(e + 3, NTUT); txtr(312, 4, HC_7, b); } break;
   }
 }
 /* the job's next tiles */
@@ -127,7 +133,7 @@ static void centre_bat(u8 show) {
 }
 static void job_step(void) {
   nit = 0; items_for(jp);
-  u8 n = jp == P_CENTER ? 16 : TILES_A_FRAME;
+  u8 n = jp == P_CENTER ? 16 : jp >= P_TUTL ? 8 : TILES_A_FRAME;
   for (u8 k = 0; k < n; k++) {
     if (k && spent() > 96 - HUD_RES) break;   /* (out of time: the rest next frame) */
     put_rowk(jr, jc, jc + 1, 1); jc++;
@@ -161,14 +167,13 @@ void hud_step(void) {
   if (spent() > 84 - HUD_RES) return;   /* (the HUD's tiles wait for a frame with time to spare) */
   if (jp) { job_step(); return; }
   if (S.tut) {
-    if (o_tut != S.tut_i * 2 + S.tut_ok) {   /* (between the tutorial's steps: drawn at once) */
-      char b[12];
-      o_tut = S.tut_i * 2 + S.tut_ok;
-      txt(8, 4, HC_M, "TUTORIAL"); put_rowk(0, 0, 14, 1); put_row(1, 0, 14);
-      char *e = u8s(b, S.tut_i + 1); e[0] = ' '; e[1] = '/'; e[2] = ' '; u8s(e + 3, NTUT); txtr(312, 4, HC_7, b); put_rowk(0, 30, 40, 1); put_row(1, 30, 40);
-      for (u8 i = 0; i < NTUT; i++) { u8 c = i < S.tut_i || (i == S.tut_i && S.tut_ok) ? HC_M : i == S.tut_i ? HC_7 : HC_2; box(112 + i * 10, 6, 7, 4, c); }
-      put_rowk(0, 14, 30, 1); put_row(1, 14, 30);
-      return;
+    if (o_tl) { o_tl = 0; job(P_TUTL); return; }   /* (a part a few tiles a frame, as the stage's: the lesson's first frames) */
+    if (o_tn != S.tut_i) { o_tn = S.tut_i; job(P_TUTN); return; }
+    u8 k = S.tut_i * 2 + (S.tut_ok == 1);   /* (o_tut: the boxes up to k − 1 gold, box k / 2 white unless k is odd) */
+    if (o_tut != k) {   /* (the goal met: only that box's columns) */
+      u8 c0 = P_C0[P_TUTB], c1 = P_C1[P_TUTB];
+      if (o_tut + 1 == k) { u8 x = 112 + S.tut_i * 10; c0 = x >> 3; c1 = ((x + 6) >> 3) + 1; }
+      o_tut = k; jobc(P_TUTB, c0, c1); return;
     }
   } else {
     if (o_score != S.score) { o_score = S.score; job(P_SCORE); return; }
