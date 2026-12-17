@@ -17,7 +17,8 @@ void sparks(s32 x, s32 y, u8 n, u8 c) { a_n = n; a_x = x; a_y = y; a_c = c; far(
 static char a_buf[12] NOZP;
 /* (the words may be in the caller's bank: copied here first) */
 void pop_add(s32 x, s32 y, u8 t, u8 c, const char *s) { u8 i = 0; while (s[i] && i < 11) { a_buf[i] = s[i]; i++; } a_buf[i] = 0; a_x = x; a_y = y; a_t = t; a_c = c; a_s = a_buf; far(B_SVC, svc_pop); }
-void die(u8 why) { a_n = why; far(B_SVC, svc_die); }
+void dbg_nodie(void); extern u8 front_res;
+void die(u8 why) { a_n = why; if (front_res & 0x80) far(34, dbg_nodie); else far(B_SVC, svc_die); }   /* (the debug mode's NO MISS: debug2.c) */
 
 /* a scratch buffer the overlays share (a sprite cell being drawn, the HUD's tile and its items) */
 u8 scratch[32 + 12 * 10] NOZP;

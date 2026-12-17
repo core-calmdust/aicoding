@@ -9,9 +9,10 @@
 #define CLRSEC TABSEC
 #include "../build/clear.h"
 static const u16 *const MKS[6] TABSEC = { MK_DISC2, MK_DISC3, MK_RING2, MK_RING3, MK_RING4, MK_RING5 };
-static const u8 FONT[] __attribute__((section(".rom_bank16.rodata"))) = {
+const u8 TFONT[] __attribute__((section(".rom_bank16.rodata"))) = {   /* (debug.c reads it too) */
 #include "../build/font.inc"
 };
+#define FONT TFONT
 extern u8 scratch[];
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
 /* ---- the ticket's tiles ----

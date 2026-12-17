@@ -229,7 +229,7 @@ void bands_now(void) { bands(camx, camy); }
 extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 
 /* the title (front.c, bank 30) */
-void title_run(void), select_run(void), story_run(void), map_run(void); extern u8 front_res;
+void title_run(void), select_run(void), story_run(void), map_run(void), debug_run(void); extern u8 front_res;
 
 void clear_idle(void), card_idle(void);
 int main(void) {
@@ -251,6 +251,7 @@ int main(void) {
 front:
 #ifndef STAGE_TEST
   do { far(30, title_run);
+    if (front_res == 2) { far(31, debug_run); if (front_res) goto dbg; continue; }   /* (SELECT + II: debug.c) */
 sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.tut; front_leave) */
   if (!S.tut) far(68, story_run);       /* (the opening: story.c, in the card's page 0 as the select) */
 #endif
@@ -274,7 +275,11 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
 #ifdef MAPTEST
   S.stage = MAPTEST; S.round = MAPROUND; far(29, map_run); S.round = 1;   /* (a test: the map after stage MAPTEST) */
 #endif
-  stage_load(S.tut ? LV_TUT0 + S.tut_i : STAGE0);   /* (the tutorial's lessons: tut.c) */
+#ifndef STAGE_TEST
+  if (0) { dbg: if (S.bonus) { stage_load(LV_BONUS); goto run; } }   /* (the debug mode's stage: debug2.c) */
+#endif
+  stage_load(S.tut ? LV_TUT0 + S.tut_i : S.stage);   /* (the tutorial's lessons: tut.c) */
+run:
   for (;;) {
     PROF = 1; tmr_start();
     if (scr_on_next && !--scr_on_next) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
