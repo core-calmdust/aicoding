@@ -1118,6 +1118,26 @@ StJa:
   lda f:jp_t7
   sta p0+2
   jsl JpLine
+  ; the first line's top tiles run along the box's top edge (the box's row 0: its dot row 0, colour 2): put it back
+  pha
+  lda f:jp_t4
+  bne @nb
+  lda 1,s
+  asl
+  asl
+  asl
+  asl
+  asl
+  tax
+@bl: txa
+  sec
+  sbc #32
+  bcc @nb
+  tax
+  lda #$FF00                 ; (row 0: plane 0 off, plane 1 on)
+  sta f:JT,x
+  bra @bl
+@nb: pla
   asl
   asl
   asl
