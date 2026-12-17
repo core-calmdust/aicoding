@@ -74,7 +74,7 @@ function autoPut(song, id, at, len, grab) {
 }
 // points that change nothing (the middle of three on one straight line) taken out; a line flat at its resting value
 // (100 % for the volume's own fader value and expression, 0 for modulation and bend) is none
-function autoTrim(tr) {
+function autoTrim(tr, keep) {   // (keep: a line kept even if it is all at its resting value — the point just put there by hand)
   if (!tr.auto) return;
   for (const k of Object.keys(tr.auto)) {
     const P = tr.auto[k]; if (!P) continue;
@@ -84,7 +84,7 @@ function autoTrim(tr) {
       out.push(B);
     }
     const def = CS.autoDef(k, tr);
-    if (!CS.isPar(k) && out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;   // (a parameter's line stays until it is taken out)
+    if (!CS.isPar(k) && k !== keep && out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;   // (a parameter's line stays until it is taken out)
   }
   if (!Object.keys(tr.auto).length) delete tr.auto;
 }
