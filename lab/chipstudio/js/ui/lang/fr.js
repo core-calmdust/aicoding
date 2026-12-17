@@ -982,5 +982,17 @@ T.add('fr', {
 "mfxLimH": "Limiteur de mastering : en haut la sortie et ce qui est retiré (rouge sombre : étage lent, rouge vif : rapide, jaune : clip) ; en bas les trois bandes de détection et leur anticipation ; à droite la sonie (LUFS) et le true peak",
 "fxLinkH": "Déplacer gauche et droite ensemble",
 "fxTapH": "Glisser vers le haut / bas pour la valeur du tap (−128 à 127), double-clic pour la valeur par défaut",
-"fxRevSend": "Les voix envoyées à la réverbération se choisissent avec le REV de chaque instrument"
+"fxRevSend": "Les voix envoyées à la réverbération se choisissent avec le REV de chaque instrument",
+"meterOpen": "Mesures (spectre, niveau, phase, sonie, VU)",
+"k_meter": "Mesures",
+"mtShow": "Afficher / masquer cette partie",
+"mtReset": "Réinitialiser (crêtes, sonie, maxima)",
+"mtClose": "Fermer",
+"mtMode": "Vue : 1/3 d’octave, FFT, spectrogramme",
+"mtSlope": "Pente (relève les aigus autour de 1 kHz)",
+"mtLvlH": "L/R : crête (partie pâle) et RMS ; M/S : sonie (le triangle est la cible). Clic pour réinitialiser les maxima",
+"mtAuto": "Zoom du goniomètre : AUTO agrandit le son faible, 1:1 place le mono pleine échelle sur le cercle",
+"mtCorr": "Corrélation de phase (+1 mono, près de 0 large, sous 0 en opposition : s’annule en mono) et balance gauche / droite",
+"mtTarget": "Cible de sonie (−14 streaming, −16, −23 diffusion, −9 fort)",
+"mtVuRef": "Le niveau qui donne 0 VU"
 });

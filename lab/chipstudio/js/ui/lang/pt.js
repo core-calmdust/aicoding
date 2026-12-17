@@ -982,5 +982,17 @@ T.add('pt', {
 "mfxLimH": "Limitador de masterização: em cima a saída e o que é retirado (vermelho escuro: estágio lento, vermelho claro: rápido, amarelo: clip); embaixo as três bandas de detecção e seu look-ahead; à direita loudness (LUFS) e true peak",
 "fxLinkH": "Mover esquerda e direita juntos",
 "fxTapH": "Arraste para cima / baixo para o valor do tap (−128 a 127), clique duplo para o padrão",
-"fxRevSend": "As vozes enviadas ao reverb são escolhidas pelo REV de cada instrumento"
+"fxRevSend": "As vozes enviadas ao reverb são escolhidas pelo REV de cada instrumento",
+"meterOpen": "Medidores (espectro, nível, fase, loudness, VU)",
+"k_meter": "Medidores",
+"mtShow": "Mostrar / ocultar esta parte",
+"mtReset": "Redefinir (picos, loudness, máximos)",
+"mtClose": "Fechar",
+"mtMode": "Exibição: 1/3 de oitava, FFT, espectrograma",
+"mtSlope": "Inclinação (realça os agudos em torno de 1 kHz)",
+"mtLvlH": "L/R: pico (parte clara) e RMS; M/S: loudness (o triângulo é o alvo). Clique para redefinir os máximos",
+"mtAuto": "Zoom do goniômetro: AUTO amplia o som baixo, 1:1 leva o mono em escala total ao círculo",
+"mtCorr": "Correlação de fase (+1 mono, perto de 0 amplo, abaixo de 0 fora de fase: some em mono) e balanço esquerda / direita",
+"mtTarget": "Alvo de loudness (−14 streaming, −16, −23 transmissão, −9 alto)",
+"mtVuRef": "O nível que marca 0 VU"
 });
