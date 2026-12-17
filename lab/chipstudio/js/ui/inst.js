@@ -970,12 +970,15 @@ class Panel {
     this.app.editProj(() => { const f = I.layers[k].from; I.layers.splice(k, 1); if (k === 0) I.layers[0].from = 0; else if (k < I.layers.length && k > 0) { /* the zone above takes the room */ } this.S.layer = Math.max(0, k - 1); if (k === 0) I.layers[0].from = 0; void f; });
   }
   /* ---------- the note inspector ---------- */
-  renderNote() {
-    const B = this.noteBox; B.innerHTML = ''; const S = this.S, sel = [...S.sel], P = this.proj();
-    const hd = h('div', 'bh'); hd.append(h('b', '', T('notes'))); B.append(hd);
-    if (!sel.length) { B.append(h('p', 'hint', T('sel0'))); return; }
+  /* the notes picked: every setting (velocity, instrument, length, vibrato, portamento, slides, fine pitch, sweep,
+     DPCM start, retrigger, pan, duty, slur and the actions). [12-17 こあ「ノート情報はポルタメントなどをよく使うので
+     設定項目は減らさない」] It lives in the inspector's note section (insp.js calls this with its box, B0); the side
+     panel's own box stays hidden. */
+  renderNote(B0) {
+    if (!B0) { this.noteBox.hidden = true; if (this.app.insp) this.app.insp.note(); return; }
+    const B = B0; const S = this.S, sel = [...S.sel], P = this.proj();
+    if (!sel.length) return;
     const one = sel.length === 1 ? sel[0] : null, ch = this.app.chan();
-    hd.append(h('span', 'sp'), h('em', 'cnt', one ? (ch.kind === 'noise' || ch.kind === 'dpcm' ? this.app.rowName(one.p) : CS.noteName(one.p)) + ' · ' + this.app.fmtPos(one.t) : T('selN', { n: sel.length })));
     const grid = h('div', 'ngrid');
     const field = (lab, el) => { const w = h('label', 'nf'); w.append(h('span', '', lab), el); grid.append(w); return el; };
     const num = (v, min, max, f) => { const i = h('input'); i.type = 'number'; i.min = min; i.max = max; i.value = v; i.onchange = () => this.app.editNotes(() => sel.forEach(n => f(n, Math.max(min, Math.min(max, +i.value || 0))))); return i; };
