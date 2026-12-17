@@ -105,14 +105,95 @@ function clickIn(g) {
     return o; });
 }
 
+// The NEW ghost plate (stages with a new kind: def.nw). As sprites beside the marquee, the ticket and the rest it
+// would take ~165 of the 128 sprites, so on the SFC the marquee, its chains, the peeking ghost and the conductor
+// roll up out of sight (taken away from the bottom a row of cells a frame: their pieces stay the same) before the plate rises,
+// and the plate takes OBJ palette 5 from them (a palette of its own, set on its first frame: P5b). The plate's
+// rise is its own motion (pdy, card.s: group dx flag 2): the frames are put back at its resting place (its box's
+// top) and cropped round it, its overshoot left out. Its colours: the box's and the letters' own keys first, the
+// portrait's live picture (hundreds of colours) on the few left (nearest); half-transparent pixels (its fade) are
+// in from half on.
+const PLATE_WIPE = 9, PLATE_HOLD = +process.env.PLATE_HOLD || 0;
+function prepPlate(cap) {
+  const G = cap.groups, g = G.plate; if (!g) return null;
+  const T = cap.T, W = g.w, H = g.h;
+  const op = g.frames.map(f => { const o = Buffer.alloc(W * H * 4); for (let i = 0; i < W * H; i++) if (f[i * 4 + 3] >= 128) { o[i * 4] = f[i * 4]; o[i * 4 + 1] = f[i * 4 + 1]; o[i * 4 + 2] = f[i * 4 + 2]; o[i * 4 + 3] = 255; } return o; });
+  const top = op.map(f => { for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) if (f[(y * W + x) * 4 + 3]) n++; if (n > 150) return y; } return -1; });
+  const rest = top[T - 1], first = top.findIndex(v => v >= 0);
+  if (rest < 0 || first < 0) return null;
+  const pdy = new Array(T).fill(0);
+  // (its rise; then the board's motion — the swing, the exit up — that it hangs from, and its own exit down: + 140 × out)
+  const al = op.map((f, t) => { const o = Buffer.alloc(W * H * 4); if (t < first) return o; const d = top[t] - rest;
+    pdy[t] = Math.max(0, d) + cap.mot[t][0] + (t >= 94 + cap.E ? Math.round(-cap.mot[t][1] * 140 / 300) : 0);
+    for (let y = 0; y < H; y++) { const sy = y + d; if (sy < 0 || sy >= H) continue; f.copy(o, y * W * 4, sy * W * 4, (sy + 1) * W * 4); } return o; });
+  // (while it rises and fades in: its first still frame, so the rise loads no new pieces)
+  let ts = first; while (ts < T - 1 && !(top[ts] === rest && top.slice(ts).every(v => v === rest))) ts++;
+  for (let t = first; t < ts; t++) al[t] = al[ts];
+  // (the new face in its window: a still — its most telling frame, the one furthest from the window's usual look —
+  // or, with PLATE_HOLD, a frame held that long; the NEW! tag above the box keeps its blink)
+  { const wy0 = rest + 6, inW = (x, y) => y >= wy0 && x >= 16, px = (f, i) => f[i * 4] << 16 | f[i * 4 + 1] << 8 | f[i * 4 + 2] | (f[i * 4 + 3] ? 1 << 24 : 0);
+    const mode = new Int32Array(W * H); for (let i = 0; i < W * H; i++) { const m = new Map(); let b = 0, bn = 0; for (let t = ts; t < T; t++) { const v = px(al[t], i), n = (m.get(v) || 0) + 1; m.set(v, n); if (n > bn) { bn = n; b = v; } } mode[i] = b; }
+    let kf = ts, kn = -1; for (let t = ts; t < T; t++) { let n = 0; for (let i = 0; i < W * H; i++) if (inW(i % W, i / W | 0) && px(al[t], i) !== mode[i]) n++; if (n > kn) { kn = n; kf = t; } }
+    const src = t => PLATE_HOLD ? ts + Math.floor((t - ts) / PLATE_HOLD) * PLATE_HOLD : kf;
+    for (let t = first; t < T; t++) { const a = al[Math.max(t, ts)], b = al[src(Math.max(t, ts))], o = Buffer.from(a);
+      for (let y = wy0; y < H; y++) b.copy(o, (y * W + 16) * 4, (y * W + 16) * 4, (y + 1) * W * 4); al[t] = o; } }
+  // the box round everything it shows
+  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+  for (const f of al) for (let i = 0; i < W * H; i++) if (f[i * 4 + 3]) { const x = i % W, y = i / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // (on the SFC's screen, 2 px in from its edges; its rows from the box's top, under the ticket's last row of sprites:
+  // the line holds 34 tiles, the ticket's row 28 and the NEW! tag's 6 — the box's row of 16 would be over)
+  { const l = g.x + x0 + SX, r = g.x + x1 + SX; g.x += l < 2 ? Math.min(2 - l, 253 - r) : r > 253 ? Math.max(253 - r, 2 - l) : 0;
+    const tk = G.ticket, tb = tk ? tk.y + SY + 16 * Math.ceil(tk.h / 16) : 0; g.y += Math.max(0, tb - (g.y + rest + SY));
+    y0 = rest - 16 * Math.ceil((rest - y0) / 16); }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  if (Math.ceil(w / 16) * Math.ceil(h / 16) > 64) throw new Error('plate too big: ' + w + '×' + h);
+  // its colours: 15 at most
+  const cnt = new Map(); for (const f of al) for (let i = 0; i < W * H; i++) if (f[i * 4 + 3]) { const h6 = [f[i * 4], f[i * 4 + 1], f[i * 4 + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); cnt.set(h6, (cnt.get(h6) || 0) + 1); }
+  const rgb = h6 => [0, 2, 4].map(k => parseInt(h6.substr(k, 2), 16));
+  const keysBy = [...cnt].filter(([h6]) => HEX[h6]).sort((a, b) => b[1] - a[1]);
+  const NK = Math.min(keysBy.length, 11), pal = keysBy.slice(0, NK).map(([h6]) => h6);
+  // the rest: a median cut of what is left, into 15 − NK
+  const restC = [...cnt].filter(([h6]) => !pal.includes(h6));
+  const boxes = [restC.map(([h6, n]) => [rgb(h6), n])];
+  while (boxes.length < 15 - NK) {
+    let bi = -1, bs = -1, ba = 0; boxes.forEach((b, i) => { if (b.length < 2) return; for (let a = 0; a < 3; a++) { const vs = b.map(e => e[0][a]); const r = (Math.max(...vs) - Math.min(...vs)) * Math.sqrt(b.reduce((s2, e) => s2 + e[1], 0)); if (r > bs) { bs = r; bi = i; ba = a; } } });
+    if (bi < 0) break; const b = boxes[bi].sort((p, q) => p[0][ba] - q[0][ba]); let tot = b.reduce((s2, e) => s2 + e[1], 0), acc = 0, k = 0; for (; k < b.length - 1; k++) { acc += b[k][1]; if (acc * 2 >= tot) break; }
+    boxes.splice(bi, 1, b.slice(0, k + 1), b.slice(k + 1));
+  }
+  boxes.forEach((b, i) => { if (!b.length) return; let n = 0; const m = [0, 0, 0]; for (const [c, k] of b) { n += k; for (let a = 0; a < 3; a++) m[a] += c[a] * k; } const c = m.map(v => Math.round(v / n)), key = '~p' + i, h6 = c.map(v => v.toString(16).padStart(2, '0')).join('');
+    if (!HEX[h6]) { SP.PAL[key] = c; HEX[h6] = key; } pal.push(h6); });
+  const P = pal.map(rgb), near = (c) => { let bi = 0, be = 1e9; P.forEach((p, i) => { const e = 2 * (c[0] - p[0]) ** 2 + 4 * (c[1] - p[1]) ** 2 + 3 * (c[2] - p[2]) ** 2; if (e < be) { be = e; bi = i; } }); return P[bi]; };
+  const memo = new Map();
+  g.frames = al.map(f => { const o = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * W + x + x0) * 4; if (!f[i + 3]) continue; const k = f[i] << 16 | f[i + 1] << 8 | f[i + 2]; let c = memo.get(k); if (!c) memo.set(k, c = near([f[i], f[i + 1], f[i + 2]])); const j = (y * w + x) * 4; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255; } return o; });
+  g.x += x0; g.y += y0; g.w = w; g.h = h;
+  // the marquee, its chains, the peeking ghost and the conductor roll up (P5's, they must be gone before the swap)
+  const tb = first - PLATE_WIPE;
+  for (const n of ['chain', 'board', 'peek', 'cond']) { const q = G[n]; if (!q) continue;
+    q.frames0 = q.frames;   // (the marquee's bulbs: their classes from the frames as they were)
+    q.frames = q.frames.map((f, t) => { if (t < tb) return f; const o = Buffer.from(f); o.fill(0, Math.min(q.h, Math.max(0, 16 * (Math.ceil(q.h / 16) - (t - tb + 1)))) * q.w * 4); return o; }); }
+  // (5 groups at most: the chains are the plate's group until it rises — on its grid, moved by the same word a
+  // frame: the board's dy then — their few pieces re-cut)
+  const c = G.chain;
+  if (c) { const cx = c.x - g.x, nw = Math.max(g.w, cx + c.w), nh = Math.max(g.h, c.h);
+    if (cx < 0 || Math.ceil(nw / 16) * Math.ceil(nh / 16) > 64) throw new Error('chains and plate: ' + cx + ' ' + nw + '×' + nh);
+    g.frames = g.frames.map((f, t) => { const o = Buffer.alloc(nw * nh * 4);
+      if (t >= first) for (let y = 0; y < g.h; y++) f.copy(o, y * nw * 4, y * g.w * 4, (y + 1) * g.w * 4);
+      else { const cf = c.frames[t]; for (let y = 0; y < c.h; y++) cf.copy(o, (y * nw + cx) * 4, y * c.w * 4, (y + 1) * c.w * 4); pdy[t] = c.y - g.y + cap.mot[t][0]; }
+      return o; });
+    g.w = nw; g.h = nh; delete G.chain; }
+  return { pdy, swap: first - 1, P5b: [null, ...pal.map(h6 => HEX[h6])] };
+}
+
 // cap: tools/cardcap.js captureIntro's result. store: { map: Map(hex → id), blocks: [Buffer] } shared by all movies.
 // opts: { slots (VRAM pieces the movie may use), budget (uploads a frame), pre (frame 0 has no upload limit) }
 function buildIntro(cap, store, opts) {
   const t0 = opts.t0 || 0, T = cap.T - t0, G = cap.groups, kf = {};
   if (G.ticket) clickIn(G.ticket);
+  const PL = cap.plateDone || (cap.plateDone = prepPlate(cap) || 'none'); const plate = PL === 'none' ? null : PL;
+  if (!plate) delete G.plate;
   for (const n in G) kf[n] = keyFrames(G[n]).slice(t0);
   // the bulbs: animated P4 entries
-  const B = G.board, cls = animClasses(kf.board, B.w, B.h, 12), inCls = new Map();
+  const B = G.board, cls = animClasses(B.frames0 ? keyFrames({ w: B.w, h: B.h, frames: B.frames0 }).slice(t0) : kf.board, B.w, B.h, 12), inCls = new Map();
   if (cls.length > 8) throw new Error('too many animated classes: ' + cls.length);
   cls.forEach((c, i) => c.px.forEach(p => inCls.set(p, '#' + i)));
   // P4's line program over the board's and the ticket's rows (all frames)
@@ -122,12 +203,14 @@ function buildIntro(cap, store, opts) {
   const prog = lineProgram(R);
   const p4rows = new Map(); for (const r of R) p4rows.set(r.y, p4At(prog, r.y));
   // P5: the small groups
-  const p5 = new Set(); for (const n of ['chain', 'peek', 'cond']) if (kf[n]) for (const f of kf[n]) for (const k of f) if (k) p5.add(k);
+  const p5 = new Set(); for (const n of ['plate', 'chain', 'peek', 'cond']) if (kf[n]) kf[n].forEach((f, t) => { if (n !== 'plate' || t + t0 <= plate.swap) for (const k of f) if (k) p5.add(k); });
   if (p5.size > 15) throw new Error('P5 over 15: ' + [...p5].join(''));
   const P5 = [null, ...p5];
   // the groups as sprites: ticket and conductor move with the ticket (dx), all with the board (dy)
-  const GN = ['chain', 'board', 'peek', 'ticket', 'cond'].filter(n => G[n]);
-  const grp = GN.map(n => { const g = G[n]; return { n, g, x: g.x + SX, y: g.y + SY, cols: Math.ceil(g.w / 16), rows: Math.ceil(g.h / 16), dxOn: n === 'ticket' || n === 'cond' ? 1 : 0, pal: n === 'board' || n === 'ticket' ? 4 : 5 }; });
+  const GN = ['chain', 'board', 'peek', 'ticket', 'cond', 'plate'].filter(n => G[n]);
+  if (GN.length > 5) throw new Error('groups over 5: ' + GN.join(','));
+  const grp = GN.map(n => { const g = G[n]; return { n, g, x: g.x + SX, y: g.y + SY, cols: Math.ceil(g.w / 16), rows: Math.ceil(g.h / 16), dxOn: n === 'plate' ? 2 : n === 'ticket' || n === 'cond' ? 1 : 0, pal: n === 'board' || n === 'ticket' ? 4 : 5 }; });
+  const pdy = plate ? plate.pdy.slice(t0) : new Array(T).fill(0);
   for (const q of grp) if (q.cols * q.rows > 255) throw new Error('group too big ' + q.n);
   const mot = cap.mot.slice(t0);   // [dy, dx] per frame
   // each frame: the pieces each cell shows (content hex), those on screen
@@ -136,11 +219,11 @@ function buildIntro(cap, store, opts) {
     const m = new Map();
     for (let gi = 0; gi < grp.length; gi++) { const q = grp[gi], g = q.g, f = kf[q.n][t], [dy, dx] = mot[t];
       for (let by = 0; by < q.rows; by++) for (let bx = 0; bx < q.cols; bx++) {
-        const sx = q.x + bx * 16 + (q.dxOn ? dx : 0), sy = q.y + by * 16 + dy;
+        const sx = q.x + bx * 16 + (q.dxOn === 1 ? dx : 0), sy = q.y + by * 16 + (q.dxOn === 2 ? pdy[t] : dy);
         if (sx + 16 <= 0 || sx >= 256 || sy + 16 <= WORLD_Y0 || sy >= WORLD_Y1) continue;
         const ix = new Array(256).fill(0); let any = false;
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = bx * 16 + x, Y = by * 16 + y; if (X >= g.w || Y >= g.h) continue; const i = Y * g.w + X, k = f[i]; if (!k) continue; any = true;
-          let v; if (q.pal === 5) v = P5.indexOf(k); else if (q.n === 'board' && inCls.has(i)) v = prog.init.indexOf(inCls.get(i)); else v = p4rows.get(g.y + Y).indexOf(k);
+          let v; if (q.n === 'plate') v = (t + t0 > plate.swap ? plate.P5b : P5).indexOf(k); else if (q.pal === 5) v = P5.indexOf(k); else if (q.n === 'board' && inCls.has(i)) v = prog.init.indexOf(inCls.get(i)); else v = p4rows.get(g.y + Y).indexOf(k);
           if (v < 1) throw new Error('no entry for ' + k + ' in ' + q.n); ix[y * 16 + x] = v; }
         if (any) m.set(gi + ':' + (by * q.cols + bx), pieceBytes(ix).toString('hex'));
       } }
@@ -179,7 +262,7 @@ function buildIntro(cap, store, opts) {
       const f = kc[tt]; let ty0 = 1e9, ty1 = -1; for (let i = 0; i < g.w * g.h; i++) if (f[i] === 'm') { const y = i / g.w | 0; ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y); }
       cap2 = { on, off, bandY: g.y + SY, bandH: g.h, textY: g.y + SY + ty0, textH: ty1 - ty0 + 1, x: g.x + SX, w: g.w, px: f.map((k, i) => k === 'm' && (i / g.w | 0) >= ty0 && (i / g.w | 0) <= ty1 ? 1 : 0), ty0 };
     } }
-  return { T, t0, grp, mot, prog, P5, cls, clsCol, frames, cap: cap2, maxRes, maxUp };
+  return { T, t0, grp, mot, prog, P5, cls, clsCol, frames, cap: cap2, maxRes, maxUp, pdy, swap: plate && plate.swap >= t0 ? plate.swap - t0 : 255, P5b: plate ? plate.P5b : null };
 }
 
 
@@ -213,7 +296,8 @@ function captionTiles(q, snap) {
 //   80 the caption blinks until this frame (the browser's t < 52; an again card starts at 60, so 0)
 //   81 the band's height
 //   82 groups × 6: x, y (words, the rest place on the SFC screen), cols, dx (1 = moves with the ticket)
-//   then swaps × 5: row (word, at rest), index, colour (word);  mot: T × (dy byte, dx word);  cls: T × classes words;
+//   then swaps × 5: row (word, at rest), index, colour (word);  mot: T × (dy byte, dx word), then the plate's group's: T × dy word
+//   byte, its frame (byte, 255 none), its palette 5 (15 words);  cls: T × classes words;
 //   frames: T word offsets, then each: n, n × (slot, block word), m, m × (group, cell, value: slot + 1 | $80 palette 5)
 //   caption: tiles (32 bytes each, 4bpp, palette index 1), maps (32 bytes a line: tile + 1, 0 none)
 function encode(m) {
@@ -227,6 +311,8 @@ function encode(m) {
   const G = Buffer.alloc(m.grp.length * 6); m.grp.forEach((q, i) => { G.writeInt16LE(q.x, i * 6); G.writeInt16LE(q.y, i * 6 + 2); G[i * 6 + 4] = q.cols; G[i * 6 + 5] = q.dxOn; }); parts.push(G);
   const S = Buffer.alloc(m.prog.swaps.length * 5); m.prog.swaps.forEach((w, i) => { S.writeInt16LE(w.row + SY, i * 5); S[i * 5 + 2] = w.idx; S.writeUInt16LE(c15k(w.key), i * 5 + 3); }); parts.push(S);
   H.writeUInt16LE(at(), 68); const M = Buffer.alloc(m.T * 3); m.mot.forEach(([dy, dx], t) => { M.writeInt8(dy, t * 3); M.writeInt16LE(dx, t * 3 + 1); }); parts.push(M);
+  // (then the plate's group's motion, T words, the frame it takes palette 5 on (255 none) and that palette, 15 words)
+  const PD = Buffer.alloc(m.T * 2 + 1 + 30); m.pdy.forEach((v, t) => PD.writeInt16LE(v, t * 2)); PD[m.T * 2] = m.swap; if (m.P5b) for (let i = 1; i < 16; i++) PD.writeUInt16LE(m.P5b[i] ? c15k(m.P5b[i]) : 0, m.T * 2 + 1 + (i - 1) * 2); parts.push(PD);
   H.writeUInt16LE(at(), 70); const CL = Buffer.alloc(m.T * m.cls.length * 2); for (let t = 0; t < m.T; t++) m.clsCol.forEach((c, j) => CL.writeUInt16LE(c[t], (t * m.cls.length + j) * 2)); parts.push(CL);
   H.writeUInt16LE(at(), 72); const FO = Buffer.alloc(m.T * 2); parts.push(FO);
   m.frames.forEach((f, t) => { FO.writeUInt16LE(at(), t * 2); const b = Buffer.alloc(2 + f.up.length * 3 + f.ch.length * 3); let o = 0; b[o++] = f.up.length; for (const [sl, id] of f.up) { b[o++] = sl; b.writeUInt16LE(id, o); o += 2; } b[o++] = f.ch.length; for (const [g, c, v] of f.ch) { b[o++] = g; b[o++] = c; b[o++] = v; } parts.push(b); });
