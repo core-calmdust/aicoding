@@ -159,6 +159,7 @@ function halve(x, lp) {
   return y;
 }
 const upCache = new Map(), upObj = new WeakMap();
+(CS.SCACHE = CS.SCACHE || {}).vag = vagCache; CS.SCACHE.up = upCache;   // (filled from the page's helper too: js/ui/prep.js)
 CS.psxUpOf = function (e, oct) {
   if (!e || !(e.loop >= 0) || oct < 1) return null;
   const W = upObj.get(e); if (W && W.d === e.d && W.sr === e.sr && W.g === e.g && W.loop === e.loop && W.u[oct]) return W.u[oct];
