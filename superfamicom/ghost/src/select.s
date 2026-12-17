@@ -23,9 +23,9 @@ SL_TIME = 20*60              ; the time to choose
 
 SLR = STR+160                ; (story.s's area: never at the same time)
 sl_t = SLR                   ; frames
-sl_sel = SLR+2               ; the row chosen (0 EASY, 1 NORMAL, 2 ARCADE)
+sl_sel = SLR+2               ; the row chosen (0 EASY, 1 NORMAL, 2 ARCADE, 3 the tutorial)
 sl_old = SLR+4               ; the row before
-sl_from = SLR+6              ; the cursor's y (rows × 40) when the choice changed
+sl_from = SLR+6              ; the cursor's y (rows × 32) when the choice changed
 sl_since = SLR+8             ; frames since (to 255)
 sl_go = SLR+10               ; the go's frame (0 not yet)
 sl_clk = SLR+12              ; the clock's frames
@@ -33,7 +33,7 @@ sl_frc = SLR+14              ; the time ran out
 sl_ph = SLR+16               ; the bulbs' phase on screen
 sl_cu = SLR+18               ; the curtains' state on screen
 sl_onr = SLR+20              ; the row whose look 'on' is on screen
-sl_cur = SLR+22              ; the cursor's y now (rows × 40)
+sl_cur = SLR+22              ; the cursor's y now (rows × 32)
 sl_pl = SLR+24               ; the plate on screen
 sl_ride = SLR+26             ; the ride's frame
 sl_gj = SLR+28               ; the go's next job (tiles, maps)
@@ -42,13 +42,14 @@ sl_cn = SLR+32               ; the continues shown
 sl_dn = SLR+34               ; the best's digits shown (6-8)
 sl_bsy = SLR+36              ; this frame's VRAM queue is full enough
 sl_vy = SLR+38               ; the chosen ticket's lift (the flight)
-sl_dx = SLR+40               ; per row its slide (3 words)
+sl_dx = SLR+40               ; per row its slide (4 words)
 sl_dg = SLR+48               ; the best's digits, the highest first (8 words)
 sl_i0 = SLR+64               ; scratch (the best's, the clock's)
 sl_i1 = SLR+66
 sl_i2 = SLR+68
 sl_i3 = SLR+70
 sl_i4 = SLR+72
+sl_i5 = SLR+74
 
 .segment "HIBSS"
 st_sel: .res 2               ; the beam's shapes from the select's tables (StoryBeam)
@@ -81,7 +82,10 @@ SelectRun:
   cmp #1
   bne @b
   lda f:sl_sel
-  tax
+  cmp #3
+  bne :+
+  rtl                        ; (A = 3: the tutorial)
+: tax
   lda f:SEL_ROW,x
   and #$FF
   sta f:gm
@@ -145,7 +149,8 @@ SlLoad:
   stz sh_bg1v
   stz sh_bg2h
   stz sh_bg2v
-  ; the last mode chosen (gm 0 NORMAL, 1 EASY, 2 ARCADE → rows 1, 0, 2)
+  ; the last mode chosen (gm 0 NORMAL, 1 EASY, 2 ARCADE → rows 1, 0, 2); never played nor the tutorial done: the
+  ; tutorial (game.js selectMode)
   lda f:SRAM+SR_GM
   and #$FF
   cmp #3
@@ -154,17 +159,25 @@ SlLoad:
 : tax
   lda f:SEL_ROW,x
   and #$FF
+  tax
+  lda f:SRAM+SR_PLAYS
+  bne :+
+  lda f:SRAM+SR_TUT
+  and #$FF
+  bne :+
+  ldx #3
+: txa
   sta f:sl_sel
   sta f:sl_old
   sta f:sl_pl
-  jsr SlX40
+  jsr SlX32
   sta f:sl_from
   sta f:sl_cur
   lda #255
   sta f:sl_since
   lda #18
   sta f:sl_cu
-  lda #3
+  lda #4
   sta f:sl_onr
   ; VRAM all clear
   A8
@@ -260,17 +273,14 @@ SlLoad:
   A16
   rts
 
-; A = a row → A = row × 40
-SlX40:
+; A = a row → A = row × 32
+SlX32:
   .a16
   asl
   asl
   asl
-  sta t0
   asl
   asl
-  clc
-  adc t0
   rts
 
 ; ---- SlStep (stepSelect): → A = 0 on, 1 the mode chosen (the go played), 2 B ----
@@ -335,15 +345,15 @@ SlStep:
   beq :+
   lda f:sl_sel
   clc
-  adc #2
-  jsr SlMod3
+  adc #3
+  jsr SlMod4
   sta f:sl_sel
 : lda pad_new
   and #PAD_DOWN|PAD_RIGHT
   beq :+
   lda f:sl_sel
   inc a
-  jsr SlMod3
+  jsr SlMod4
   sta f:sl_sel
 : lda f:sl_sel
   cmp t3
@@ -373,13 +383,10 @@ SlStep:
   rts
 : lda #0
   rts
-SlMod3:
+SlMod4:
   .a16
-  cmp #3
-  bcc :+
-  sbc #3
-  bra SlMod3
-: rts
+  and #3
+  rts
 ; A mod X (A, X < 32768)
 SlMod:
   .a16
@@ -412,7 +419,7 @@ SlDraw:
 : sta f:sl_br
   ; the cursor: from where it was to the row over 8 frames (out)
   lda f:sl_sel
-  jsr SlX40
+  jsr SlX32
   sta t1
   lda f:sl_since
   cmp #8
@@ -521,20 +528,20 @@ SlScroll:
   pla
   sta f:sl_dx,x
   iny
-  cpy #3
+  cpy #4
   beq :+
   jmp @r
 :
-  ; the table: top 56 lines, the three bands of 40, the rest 48. The chosen one's band moves up with its lift (its
+  ; the table: top 48 lines, the four bands of 32, the rest 48. The chosen one's band moves up with its lift (its
   ; ticket's lines shown from the map's, the others' bands empty by then): the band above gives it vy lines, the band
   ; below takes them
-  lda #56
+  lda #48
   sta f:sl_i0
-  lda #40
+  sta f:sl_i5
+  lda #32
   sta f:sl_i1
   sta f:sl_i2
   sta f:sl_i3
-  lda #48
   sta f:sl_i4
   lda f:sl_sel
   asl
@@ -548,7 +555,7 @@ SlScroll:
   adc f:sl_vy
   sta f:sl_i0+4,x
   ldx hd_set
-  ldy #6                     ; (6: no slide)
+  ldy #8                     ; (8: no slide)
   lda f:sl_i0
   jsr @ent
   ldy #0
@@ -563,16 +570,19 @@ SlScroll:
   ldy #6
   lda f:sl_i4
   jsr @ent
+  ldy #8
+  lda f:sl_i5
+  jsr @ent
 @end: A8
   lda #0
   sta f:hd_bg3,x
   A16
   rts
-; an entry: A lines, Y the row × 2 (6: none) → X past it
+; an entry: A lines, Y the row × 2 (8: none) → X past it
 @ent: A8
   sta f:hd_bg3,x
   A16
-  cpy #6
+  cpy #8
   bcc @sl
   lda #0                     ; (no slide; once the others are gone the empty half: the chosen one's lines below it)
   sta f:hd_bg3+3,x
@@ -730,21 +740,21 @@ SlTk:
   lda f:sl_onr
   cmp f:sl_sel
   beq @go
-  cmp #3
+  cmp #4
   bcs :+
   jsr SlRowAddr              ; the row before: off
   sta t5
   lda f:sl_onr
-  jsr SlX320
+  jsr SlX256
   clc
-  adc #.loword(SL_M1)+7*64
+  adc #.loword(SL_M1)+6*64
   tax
   lda #^SL_M1
   sta t7
   lda #$80
   sta t6
   lda t5
-  ldy #320
+  ldy #256
   jsl VqPush
 : lda f:sl_sel
   sta f:sl_onr
@@ -782,7 +792,8 @@ SlTk:
 @d: rts
 SL_GJT: .word 1, 7, 8, 17
 
-; X = the look (0 on, 1 punched, 2 torn) of the chosen row → p1 = its record (n, the map, the tiles)
+; X = the look (0 on, 1 punched, 2 torn) of the chosen row → p1 = its record (n, the map, the tiles); the
+; tutorial's on and punched once its lessons are done: entries 12, 13 (the check on its stub)
 SlLookP:
   .a16
   .i16
@@ -793,6 +804,18 @@ SlLookP:
   adc t1
   adc t0                     ; row × 3 + look
   sta t0
+  cmp #9
+  beq :+
+  cmp #10
+  bne @lk
+: lda f:SRAM+SR_TUT
+  and #$FF
+  beq @lk
+  lda t0
+  clc
+  adc #3
+  sta t0
+@lk: lda t0
   asl
   adc t0
   tax
@@ -828,7 +851,7 @@ SlLookT:
   tay
   lda p1
   clc
-  adc #322
+  adc #258
   tax
   pla
   cmp #1
@@ -856,33 +879,24 @@ SlLookM:
   ldx p1
   inx
   inx
-  ldy #320
+  ldy #256
   jsl VqPush
   lda #1
   sta f:sl_bsy
   rts
-; A = a row → A = its first map word in BG1's map (rows 7 + 5r)
+; A = a row → A = its first map word in BG1's map (rows 6 + 4r)
 SlRowAddr:
   .a16
-  jsr SlX320
+  jsr SlX256
   lsr
   clc
-  adc #VS_SM1+7*32
+  adc #VS_SM1+6*32
   rts
-; A = a row → A × 320
-SlX320:
+; A = a row → A × 256
+SlX256:
   .a16
-  asl
-  asl
-  asl
-  asl
-  asl
-  asl
-  sta t0
-  asl
-  asl
-  clc
-  adc t0
+  xba
+  and #$FF00
   rts
 
 ; the plate of row A (BG2's runs), and the best's digits and the continues of its mode (shown by SlSprites)
@@ -893,7 +907,10 @@ SlPlate:
   ldx #.loword(SL_PL)
   jsr SlRunsAt
   pla
-  tax
+  cmp #3
+  bcc :+
+  rts                        ; (the tutorial: NEW! / CLEARED!, SlSprites)
+: tax
   lda f:SEL_ROW,x
   and #$FF
   pha
@@ -961,7 +978,25 @@ SlSprites:
   lda #256
   sta t3
   jsr SlClock
-  ; the best: its digits from the left (the highest), 8 px apart
+  lda f:sl_pl
+  cmp #3
+  bcc @bst
+  ; the tutorial: NEW! flashing ('l' / 'm' each 16 frames), CLEARED! once done
+  lda f:SRAM+SR_TUT
+  and #$FF
+  beq :+
+  lda #2
+  bra :++
+: lda f:sl_t
+  lsr
+  lsr
+  lsr
+  lsr
+  and #1
+: ldx #.loword(SL_NW)
+  jsr SlPlaced
+  jmp @ride
+@bst: ; the best: its digits from the left (the highest), 8 px apart
   lda f:sl_dn
   sta f:sl_i0                ; digits left
   lda #8
@@ -1002,7 +1037,7 @@ SlSprites:
   lda f:sl_cn
   ldx #.loword(SL_CONT)
   jsr SlPlaced
-  ; the ride: the old one until the curtains shut
+@ride: ; the ride: the old one until the curtains shut
   lda f:sl_since
   cmp #9
   lda f:sl_sel
@@ -1290,7 +1325,7 @@ SlStella:
   sta t0
   lda f:sl_cur
   sec
-  sbc #40                    ; (captured on row 1)
+  sbc #32                    ; (captured on row 1)
   clc
   adc f:SL_STI+4,x
   sec
@@ -1333,9 +1368,9 @@ SlShine:
   adc t0
   sta t0
   lda f:sl_sel
-  jsr SlX40
+  jsr SlX32
   clc
-  adc #61
+  adc #52
   sec
   sbc f:sl_vy
   sta t1
@@ -1364,10 +1399,12 @@ SlPic:
   rts
 : sta t5
   ldy #1
-@l: lda [p2],y               ; x = t0 + dx: shown for -7 .. min(255, t3 - 1)
+@l: lda [p2],y               ; x = t0 + dx (stored + 8): shown for -7 .. min(255, t3 - 1)
   and #$FF
   clc
   adc t0
+  sec
+  sbc #8
   sta t6
   sec
   sbc t3
@@ -1378,11 +1415,13 @@ SlPic:
   cmp #263
   bcs @no
   iny
-  lda [p2],y                 ; y = t1 + dy: shown for -7 .. 223
+  lda [p2],y                 ; y = t1 + dy (stored + 8): shown for -7 .. 223
   dey
   and #$FF
   clc
   adc t1
+  sec
+  sbc #8
   sta t7
   clc
   adc #7

@@ -4,6 +4,8 @@
                 W <file.wav>                         start writing the sound (stopped at the end)
                 M <hexaddr> <len> <file>             dump 65816 memory (bank:addr as 24-bit hex)
                 P <hexaddr> <hexbyte>                poke one byte of WRAM ($7E0000-$7FFFFF)
+                S <hexoffset> <hexbyte>              poke one byte of the cart's SRAM (from its start)
+                R                                    print the BG layers and the DMA / HDMA channels
                 # comment
    buttons: U D L R A B X Y S(tart) E(select) l r */
 #include <stdio.h>
@@ -56,6 +58,7 @@ int main(int argc, char **argv) {
       fprintf(stderr, "pc %02x:%04x a %04x x %04x y %04x sp %04x\n", s->cpu->k, s->cpu->pc, s->cpu->a, s->cpu->x, s->cpu->y, s->cpu->sp); continue; }
     if (a[0] == 'R') { Ppu *p = s->ppu; for (int i = 0; i < 4; i++) fprintf(stderr, "bg%d map %04x chr %04x h %d v %d main %d\n", i + 1, p->bgLayer[i].tilemapAdr, p->bgLayer[i].tileAdr, p->bgLayer[i].hScroll, p->bgLayer[i].vScroll, p->layer[i].mainScreenEnabled);
       fprintf(stderr, "mode %d obj %d\n", p->mode, p->layer[4].mainScreenEnabled); for (int c = 0; c < 8; c++) fprintf(stderr, "dma%d hdma %d b %02x a %02x:%04x\n", c, s->dma->channel[c].hdmaActive, s->dma->channel[c].bAdr, s->dma->channel[c].aBank, s->dma->channel[c].aAdr); continue; }
+    if (a[0] == 'S') { unsigned ad = strtoul(b, 0, 16), v = strtoul(c, 0, 16); if (ad < s->cart->ramSize) s->cart->ram[ad] = v; continue; }   // a byte of the cart's SRAM
     if (a[0] == 'P') { unsigned ad = strtoul(b, 0, 16), v = strtoul(c, 0, 16); s->ram[ad & 0x1ffff] = v; continue; }
     int fr = atoi(a); uint16_t m = 0;
     if (b[0] != '-') for (char *p = b; *p; p++) { const char *q = strchr(BTN, *p); if (q) m |= 1 << (q - BTN); }

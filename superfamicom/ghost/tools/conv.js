@@ -43,6 +43,7 @@ function nearest(c, pal) { let bi = 0, bd = Infinity; for (let i = 0; i < pal.le
 // blocks: arrays of 64 (null | BGR555). Returns { pals: [[colours]], pal: [palette per block], idx: [[64 indices]] }
 function palettize(blocks, o) {
   const npal = o.npal, ncol = o.ncol, fixed = o.fixed || [];   // fixed: palettes given (kept as they are, used first)
+  const BW = o.weight || null;   // (weight: per block, how much its colours count where palettes are shared)
   const H = blocks.map(hist);
   const want = H.map(h => h.size > ncol ? new Set(kmeans(h, ncol)) : new Set(h.keys()));
   const pals = fixed.map(p => new Set(p)), nfix = fixed.length;
@@ -59,8 +60,8 @@ function palettize(blocks, o) {
   if (left.length) {
     let P = pals.map(s => [...s]);
     for (let it = 0; it < 4; it++) {
-      const asg = blocks.map((b, i) => { if (home[i] >= 0 && (it === 0 || home[i] < nfix)) return home[i]; /* (a block on a fixed palette stays there) */ let bp = 0, be = Infinity; for (let p = 0; p < P.length; p++) { let e = 0; for (const [c, w] of H[i]) e += nearest(c, P[p])[1] * w; if (e < be) { be = e; bp = p; } } return bp; });
-      for (let p = nfix; p < P.length; p++) { const m = new Map(); blocks.forEach((b, i) => { if (asg[i] === p) for (const [c, w] of H[i]) m.set(c, (m.get(c) || 0) + w); }); if (m.size) P[p] = kmeans(m, ncol); }
+      const asg = blocks.map((b, i) => { if (home[i] >= 0 && (it === 0 || home[i] < nfix)) return home[i]; /* (a block on a fixed palette stays there) */ let bp = 0, be = Infinity; for (let p = 0; p < P.length; p++) { let e = 0; for (const [c, w] of H[i]) e += nearest(c, P[p])[1] * w * (BW ? BW[i] : 1); if (e < be) { be = e; bp = p; } } return bp; });
+      for (let p = nfix; p < P.length; p++) { const m = new Map(); blocks.forEach((b, i) => { if (asg[i] === p) for (const [c, w] of H[i]) m.set(c, (m.get(c) || 0) + w * (BW ? BW[i] : 1)); }); if (m.size) P[p] = kmeans(m, ncol); }
       asg.forEach((p, i) => home[i] = p);
     }
     for (let p = 0; p < P.length; p++) pals[p] = new Set(P[p]);
