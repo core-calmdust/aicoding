@@ -41,8 +41,10 @@ class AutoEdit {
   pts(V) { const tr = this.app.song().tracks[V.id]; const P = tr && tr.auto && tr.auto[V.k]; return P && P.length ? P : null; }
   def(V) { return CS.autoDef(V.k, this.app.song().tracks[V.id]); }
   // a value from a y: whole numbers in the line's range; a bend in steps keeps to whole semitones
-  val(V, y) {
-    const R = CS.AUTO[V.k]; let v = Math.max(R.lo, Math.min(R.hi, Math.round(V.v(y))));
+  val(V, y) { return this.norm(V, V.v(y)); }
+  // a value made one the line can hold (its range, whole numbers, and each line's own steps)
+  norm(V, v) {
+    const R = CS.AUTO[V.k]; v = Math.max(R.lo, Math.min(R.hi, Math.round(v)));
     if (V.k === 'pb') { const tr = this.app.song().tracks[V.id]; if (tr && tr.pbs) v = Math.round(CS.pbSnap(v, CS.pbRange(tr)) * 10) / 10; }
     if (V.k === 'vol' && Math.abs(v - 100) <= 2) v = 100;
     if (V.k === 'pan') { if (CS.panKind(CS.chan(V.id)) === 'lcr') v = v < -33 ? -100 : v > 33 ? 100 : 0; else if (Math.abs(v) <= 2) v = 0; }   // the GB: left, both or right
@@ -84,6 +86,34 @@ class AutoEdit {
     const sel = this.selOf(V); if (!sel.size || !this.pts(V)) return false;
     this.app.begin(); this.remove(V, q => !sel.has(q)); sel.clear(); this.tidy(V);
     this.app.commit(); this.app.touched(); return true;
+  }
+  /* copy and paste. grab: the picked points as the clipboard, { k, pts: [[dt, v, bend?]] } from the first one (a
+     bend kept only where the segment it shapes is copied whole) */
+  grab(V) {
+    const P = this.pts(V), sel = this.selOf(V); if (!P || !sel.size) return null;
+    const L = P.filter(q => sel.has(q)), t0 = L[0][0];
+    return { k: V.k, pts: L.map(q => { const nx = P[P.indexOf(q) + 1]; return q[2] && nx && sel.has(nx) ? [q[0] - t0, q[1], q[2]] : [q[0] - t0, q[1]]; }) };
+  }
+  /* the clipboard C put in from tick `at`: the line's points over its span replaced by C's, joined to the points on
+     either side (where there is none on a side, the old value holds up to it, so the rest of the line stays). Points
+     of another kind of line are read across its range (VOL 100% → MOD 85 …); past the song's end they are cut off.
+     The points put in are picked. Returns how many went in (0: none, nothing changed) */
+  paste(V, C, at) {
+    at = Math.max(0, Math.round(at)); if (!C || !C.pts.length || at > V.len) return 0;
+    const tr = V.track(), A = tr.auto || (tr.auto = {}), R0 = CS.AUTO[C.k], R = CS.AUTO[V.k], def = CS.autoDef(V.k, tr);
+    const map = R0.lo === R.lo && R0.hi === R.hi ? v => v : v => R.lo + (v - R0.lo) / (R0.hi - R0.lo) * (R.hi - R.lo);
+    let add = C.pts.filter(q => q[0] + at <= V.len).map(q => (q[2] ? [q[0] + at, this.norm(V, map(q[1])), q[2]] : [q[0] + at, this.norm(V, map(q[1]))]));
+    const cut = add.length < C.pts.length;
+    if (cut) { const L = C.pts, k = add.length; add[k - 1] = add[k - 1].slice(0, 2); const a = L[k - 1], b = L[k], u = (V.len - at - a[0]) / (b[0] - a[0]); add.push([V.len, this.norm(V, map(a[1] + (b[1] - a[1]) * CS.autoBend(u, a[2] || 0)))]); }
+    const old = A[V.k] && A[V.k].length ? A[V.k] : null, a0 = add[0][0], e = add[add.length - 1][0];
+    const out = old ? old.filter(q => q[0] < a0 || q[0] > e) : [];
+    // no point before (or after): the old value held up to the pasted ones, as it was
+    if (a0 > 0 && !out.some(q => q[0] < a0)) out.push([a0 - 1, CS.autoAt(old, a0 - 1, def)]);
+    if (e < V.len && !out.some(q => q[0] > e)) out.push([e + 1, CS.autoAt(old, e + 1, def)]);
+    // a bend on the point before the paste now shapes the segment into it: dropped where its old end was taken away
+    const prev = out.filter(q => q[0] < a0).pop(); if (prev && prev[2] && old) { const nx = old[old.indexOf(prev) + 1]; if (nx && nx[0] >= a0 && nx[0] <= e) prev.length = 2; }
+    A[V.k] = out.concat(add).sort((p, q) => p[0] - q[0]);
+    this.sel = new Set(add); this.hover = null; this.tidy(V); return add.length;
   }
   // a double-click: on a point it takes it away, anywhere else it puts one there (on the grid; Alt: free)
   dbl(V, x, y, e) {

@@ -480,13 +480,27 @@ class Roll {
     if (this.ae.move(V, e, x, y)) this.dirty = true;
   }
   autoUp() { if (this.ae.up()) this.dirty = true; }
+  // the ring's middle on the lane: the line's menu (copy / cut the picked points, paste where it was opened, delete, pick all)
+  laneMenu(e) {
+    const A = this.app, T = window.T, m = document.querySelector('#menu'), V = this.laneV(), nm = A.autoName(V.k), n = this.autoSelOf().size, at = Math.max(0, this.snap(this.xt(e.offsetX), true));
+    m.innerHTML = ''; m.classList.remove('secm'); delete m.dataset.k;
+    const item = (txt, fn, key, off) => { const b = document.createElement('button'); b.className = 'row'; b.innerHTML = '<span></span>' + (key ? '<kbd>' + key + '</kbd>' : ''); b.firstChild.textContent = txt; if (off) b.disabled = true; b.onclick = () => { m.hidden = true; fn(); this.dirty = true; }; m.append(b); };
+    item(T('mAutoCopy', { k: nm }), () => A.autoCopy(this.ae, this.laneV(), false), 'Ctrl+C', !n);
+    item(T('mAutoCut', { k: nm }), () => A.autoCopy(this.ae, this.laneV(), true), 'Ctrl+X', !n);
+    item(T('mAutoPaste', { k: nm }), () => A.laneAutoPaste(at), 'Ctrl+V', !A.autoClip);
+    item(T('mAutoDel', { k: nm }), () => this.autoDelete(), 'Delete', !n);
+    m.append(document.createElement('hr'));
+    item(T('mAutoAll', { k: nm }), () => { const P = this.ae.pts(this.laneV()); this.ae.sel = new Set(P || []); }, '', !this.ae.pts(V));
+    m.hidden = false; const r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, e.clientX)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, e.clientY)) + 'px';
+  }
   /* ---------- input ---------- */
   bind() {
     const cv = this.cv, lane = this.lane;
     cv.addEventListener('contextmenu', e => e.preventDefault()); lane.addEventListener('contextmenu', e => e.preventDefault());
     for (const c of [cv, lane]) c.addEventListener('contextrestored', () => { this.dirty = true; });
     // a right press on the notes or the lane opens the ring of tools (toolring.js)
-    if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > this.kw() && e.offsetY > RULER); this.app.ring.attach(lane, e => e.offsetX > LANEW); }
+    if (this.app.ring) { this.app.ring.attach(cv, e => e.offsetX > this.kw() && e.offsetY > RULER); const lm = e => this.laneMenu(e); lm.when = () => this.autoOn(); this.app.ring.attach(lane, e => e.offsetX > LANEW, lm); }
     cv.addEventListener('dblclick', e => { if (e.offsetY < RULER && e.offsetX > this.kw()) this.app.cycDbl(e.offsetX, t => this.tx(t)); });   // the loop range: on / off
     cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e)); cv.addEventListener('pointerup', e => this.up(e));
     cv.addEventListener('pointercancel', e => this.up(e)); cv.addEventListener('pointerleave', () => { this.hover = null; this.hredge = null; this.dirty = true; });
