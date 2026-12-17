@@ -105,10 +105,11 @@ GxLoad:
   sbc t0                     ; × 14
   pha
   lda stage
-  cmp #16                    ; (the bonus stage: its own row 32, no peekaboo added)
+  cmp #16                    ; (the bonus stage: its own row 32, the lessons 33-42 (stage + 16), no peekaboo added)
   bcc :+
   pla
-  lda #32*14
+  clc
+  adc #16*14
   pha
   bra :++
 : lda f:gm

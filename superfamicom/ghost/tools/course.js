@@ -22,9 +22,10 @@ function course(st, put) {
   const nexts = r => rails.filter(q => q !== r && Math.abs(q.x0 - r.x1) < join && Math.abs(q.y0 - r.y1) < join);
   for (const r of rails) if (r.x0 !== Math.round(r.x0) || r.x1 !== Math.round(r.x1)) throw new Error('rail ends off whole pixels');
   const tabs = rails.map(r => {
-    const n = r.x1 - r.x0 + 2, y = Buffer.alloc(n * 2), s = Buffer.alloc(n * 2);
-    for (let i = 0; i < n; i++) { const a = at(r, r.x0 + i); y.writeUInt16LE(s16(a.y * 64), i * 2); s.writeUInt16LE(s16(a.s * 256), i * 2); }
-    return { y: put(y), s: put(s) };
+    // (no slope table: cart.s RailSlope takes it from y's differences, within 2 / 256 of the browser's)
+    const n = r.x1 - r.x0 + 2, y = Buffer.alloc(n * 2);
+    for (let i = 0; i < n; i++) { const a = at(r, r.x0 + i); y.writeUInt16LE(s16(a.y * 64), i * 2); }
+    const ya = put(y); return { y: ya, s: ya };
   });
   const rb = Buffer.alloc(2 + rails.length * RAIL_SZ); rb.writeUInt16LE(rails.length, 0);
   rails.forEach((r, i) => {

@@ -113,6 +113,9 @@ FastReset:
   sta score+2
   jml AfterGame
 .endif
+.ifdef TUT_TEST
+  jml TutStart               ; (a test build: the tutorial from lesson TUT_TEST + 1)
+.endif
 .ifdef STAGE_TEST
   jml GameStart
 .else

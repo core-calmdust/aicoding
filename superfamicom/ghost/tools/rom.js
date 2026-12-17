@@ -15,7 +15,10 @@ class Rom {
     if (had !== undefined) return had;
     const a = this.put1(buf, align); this.seen.set(key, a); return a;
   }
+  // (ROMSTAT=1: bytes per caller, for finding what to pack)
+  stat(n) { if (!process.env.ROMSTAT) return; const f = new Error().stack.split('\n').slice(2).find(l => !l.includes('rom.js')) || ''; const m = f.match(/tools\/(\w+\.js):(\d+)/); const k = m ? (m[1] === 'pack.js' ? m[1] + ':' + m[2] : m[1]) : '?'; (this.st = this.st || {})[k] = (this.st[k] || 0) + n; }
   put1(buf, align) {
+    this.stat(buf.length);
     this.used[this.bank - this.first] = this.off;
     for (let i = 0; i < this.banks.length; i++) {
       let u = this.used[i] || 0; if (align && u % align) u += align - u % align;
@@ -27,7 +30,14 @@ class Rom {
     this.nextBank(); this.used[this.bank - this.first] = 0; return this.put1(buf, align);
   }
   // a big block that may run over many banks, starting at a bank's start (tile data: tile n at bank+(n>>10), (n&1023)*32)
+  // (the same bytes as a big block before share its address: the lessons and the bonus reuse the midway's mid and BG3 tiles)
   putBig(buf) {
+    const key = 'big:' + crypto.createHash('sha1').update(buf).digest('base64'), had = this.seen.get(key);
+    if (had !== undefined) return had;
+    const a = this.putBig1(buf); this.seen.set(key, a); return a;
+  }
+  putBig1(buf) {
+    this.stat(buf.length);
     this.used[this.bank - this.first] = this.off;
     if (this.off) this.nextBank();
     const a = this.addr();

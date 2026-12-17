@@ -11,14 +11,19 @@ const ART = path.join(__dirname, '../build/art');
 const readImg = (name, w, h) => ({ w, h, data: fs.readFileSync(path.join(ART, name + '.rgba')) });
 const pix = (im, x, y) => { const o = (y * im.w + x) * 4; return im.data[o + 3] < 128 ? null : C.c15(im.data[o], im.data[o + 1], im.data[o + 2]); };
 // layer from an image: { cols: [[[row, id, h, v]...]], tiles: TileSet, tpal: [palette of tile id], pals }
-function cutLayer(im, o) {
-  const ncx = Math.ceil(im.w / 8), ncy = Math.ceil(im.h / 8), blocks = [], where = [];
-  const seen = new Map();
-  for (let cx = 0; cx < ncx; cx++) for (let cy = 0; cy < ncy; cy++) {
-    const b = C.cut(im, cx, cy); if (!b) continue;
-    const k = b.join(','); let u = seen.get(k); if (u == null) { u = blocks.length; seen.set(k, u); blocks.push(b); }
-    where.push([cx, cy, u]);
-  }
+function cutLayer(im, o) { return cutLayers([im], o)[0]; }
+// cutLayers: several pictures cut with one palette set and one tile set (the tutorial's lessons share their world tiles:
+// each lesson's layer has its own columns over the same tiles)
+function cutLayers(ims, o) {
+  const blocks = [], seen = new Map(), wheres = ims.map(im => {
+    const ncx = Math.ceil(im.w / 8), ncy = Math.ceil(im.h / 8), where = [];
+    for (let cx = 0; cx < ncx; cx++) for (let cy = 0; cy < ncy; cy++) {
+      const b = C.cut(im, cx, cy); if (!b) continue;
+      const k = b.join(','); let u = seen.get(k); if (u == null) { u = blocks.length; seen.set(k, u); blocks.push(b); }
+      where.push([cx, cy, u]);
+    }
+    return { ncx, ncy, where };
+  });
   const P = C.palettize(blocks, { npal: o.npal, ncol: o.ncol, fixed: o.fixed });
   const ts = new C.TileSet(o.bpp), tpal = [], ids = blocks.map((b, i) => {
     // a tile is its colour indices and its palette: the same picture in two palettes is two tiles
@@ -26,10 +31,12 @@ function cutLayer(im, o) {
     if (tpal[key] != null && tpal[key] !== P.pal[i]) { /* same indices, other palette: make it its own tile */ const n = ts.tiles.length; ts.tiles.push(C.encode(P.idx[i], o.bpp)); tpal[n] = P.pal[i]; return { n, h: 0, v: 0 }; }
     tpal[key] = P.pal[i]; return t;
   });
-  const cols = Array.from({ length: ncx }, () => []);
-  for (const [cx, cy, u] of where) { const t = ids[u]; cols[cx].push([cy, t.n, t.h, t.v]); }
-  for (const c of cols) c.sort((a, b) => a[0] - b[0]);
-  return { cols, tiles: ts, tpal, pals: P.pals, ncx, ncy, blocks: blocks.length };
+  return wheres.map(({ ncx, ncy, where }) => {
+    const cols = Array.from({ length: ncx }, () => []);
+    for (const [cx, cy, u] of where) { const t = ids[u]; cols[cx].push([cy, t.n, t.h, t.v]); }
+    for (const c of cols) c.sort((a, b) => a[0] - b[0]);
+    return { cols, tiles: ts, tpal, pals: P.pals, ncx, ncy, blocks: blocks.length };
+  });
 }
 // the sky: per line, the band colour (the one or two colours that fill most of the line, averaged); what is left over
 // (stars, the moon, a wall's pattern) stays as a picture
@@ -247,4 +254,4 @@ function moonHalo(rest, grad, th, rows, yoff = 0) {
   }
   return PALS;
 }
-module.exports = { readImg, pix, cutLayer, splitSky, smoothSky, reblendSky, reduceTiles, moonHalo, ART };
+module.exports = { readImg, pix, cutLayer, cutLayers, splitSky, smoothSky, reblendSky, reduceTiles, moonHalo, ART };

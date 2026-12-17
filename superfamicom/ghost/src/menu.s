@@ -58,6 +58,7 @@ SR_VER = 4
 SR_PLAYS = 5
 SR_GM = 7
 SR_NAME = 8
+SR_TUT = 11                  ; the tutorial finished once (the select then starts on the last mode, not TUTORIAL)
 SR_BD = 14                   ; 3 boards (gm) × 10 × (name 3, 0, score BCD 4)
 SR_SUM = 254
 SR_VERSION = 1
@@ -169,6 +170,18 @@ SrHi:
   lda f:SRAM+6,x
   sta hi_score+2
   rts
+
+; the tutorial's end (tut.s): finished, and NORMAL the select's next choice
+SrTutDone:
+  AI16
+  A8
+  lda #1
+  sta f:SRAM+SR_TUT
+  lda #GM_NORMAL
+  sta f:SRAM+SR_GM
+  A16
+  jsr SrSave
+  rtl
 
 SrHiNormal:
   AI16

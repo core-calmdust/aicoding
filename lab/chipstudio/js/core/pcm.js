@@ -90,7 +90,15 @@ function b64dec(s) {
   for (let i = 0; i < n; i++) { const v = B64I[s.charCodeAt(i) & 127]; if (v < 0) continue; acc = (acc << 6) | v; bits += 6; if (bits >= 8) { bits -= 8; o[j++] = (acc >> bits) & 255; } }
   return j === o.length ? o : o.subarray(0, j);
 }
-function b64enc(u8) { if (typeof btoa === 'function') { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); } return Buffer.from(u8).toString('base64'); }
+function b64enc(u8) {
+  if (typeof btoa === 'function') { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+  if (typeof Buffer !== 'undefined') return Buffer.from(u8).toString('base64');
+  // (the AudioWorklet's scope has neither: the PS1's octave copies are made there, CS.psxUpOf)
+  const o = []; let i = 0;
+  for (; i + 2 < u8.length; i += 3) { const v = (u8[i] << 16) | (u8[i + 1] << 8) | u8[i + 2]; o.push(B64[v >> 18] + B64[(v >> 12) & 63] + B64[(v >> 6) & 63] + B64[v & 63]); }
+  if (i < u8.length) { const v = (u8[i] << 16) | ((u8[i + 1] || 0) << 8); o.push(B64[v >> 18] + B64[(v >> 12) & 63] + (i + 1 < u8.length ? B64[(v >> 6) & 63] : '=') + '='); }
+  return o.join('');
+}
 // an entry's sound, -1 … 1 at entry.sr (cached by the entry's content)
 CS.pcmFloat = function (e) {
   if (!e) return new Float32Array(0);
@@ -102,7 +110,7 @@ CS.pcmFloat = function (e) {
   else if (e.kit && KIT[e.kit]) { const K = KIT[e.kit]; o = K.make(e.sr || KIT_SR, rng(0x5EED + CS.PCM_KIT.indexOf(e.kit) * 7919)); let pk = 0; for (const v of o) pk = Math.max(pk, Math.abs(v)); if (pk > 0) for (let i = 0; i < o.length; i++) o[i] = o[i] / pk * 0.97; }
   else if (e.d) { const b = b64dec(e.d), n = b.length >> 1; o = new Float32Array(n); const dv = new DataView(b.buffer, b.byteOffset, b.byteLength); for (let i = 0; i < n; i++) o[i] = dv.getInt16(2 * i, true) / 32768; }
   else o = new Float32Array(0);
-  if (cache.size > 64) cache.clear();
+  if (cache.size > 400) cache.clear();   // (a PS1 song holds a hundred and more: a smaller cache was cleared again and again)
   cache.set(key, o); return o;
 };
 /* a sound taken down to 1/k of its rate (a windowed-sinc low-pass at 0.45 of the new Nyquist); from `ls` on it repeats

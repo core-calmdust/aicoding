@@ -310,7 +310,7 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 Set pieces and ambient effects per theme, dark stages, NEW plates, tier plaque, game over done (§9c, §9d), bosses done (§14), the missing ghost kinds done (§15), the title, opening and ending done (§16), the modes,
 the cast and BEST 10 pages, name entry and SRAM done (§17); the mode select as the browser's ticket booth (select.js;
-§17 has the plain one), EASY's THE END page, the parade after the ending, tutorial, bonus stage; sound done (§10); packed load-time data (§18). Then the colour pass (こあ 2026-12-16, after the game
+§17 has the plain one), EASY's THE END page (§19), the bonus stage (§20) and the tutorial (§21) done, the parade after the ending; sound done (§10); packed load-time data (§18). Then the colour pass (こあ 2026-12-16, after the game
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
@@ -530,8 +530,12 @@ lines start at 68 and two are shortened, the points end at the screen's edge, St
 The browser's select.js (the booth at night: the bulb sign, the tickets on the counter, Stella hopping from ticket to
 ticket, the peep-show playing each mode's ride, the conductor punching the ticket) captured from the browser and played
 back. The layout is made again for 256 × 224 by changing select.js's constants on the way in (extract-select.js XF):
-the booth 170 wide with tickets 140 wide (stub 18, 40 px apart), the peep-show 70 wide (its ride 4 px to the left),
-no TUTORIAL row (3 tickets), the best and the continues on one line under the booth, the clock small at (226, 172).
+the booth 170 wide with 4 tickets 140 × 31 (stub 18, 32 px apart: 4 tile rows each, not lifted when chosen, the
+shadow 1 line shorter), the peep-show 70 wide (its ride 4 px to the left), the best and the continues on one line
+under the booth (the tutorial's NEW! / CLEARED! there instead, sprites), the clock small at (226, 172). The tutorial's
+ticket reads LESSONS / LEARN TO RIDE (TUTORIAL at size 2 is 127 px, too wide; its plate keeps TUTORIAL); its stub's
+book becomes a check once the lessons are done (look 12 of SL_TK). Never played nor the tutorial done (SR_PLAYS 0,
+SR_TUT 0): the select starts on the tutorial (game.js selectMode).
 - BG2: the whole picture less the moving things as one map; tracks of map runs: the bulbs (24 phases of 4 frames: a
   step a frame when the VRAM queue is free), the hint (gone once chosen), the curtains (19 whole states: a new choice
   can come mid-swish), the plate (the mode's name). The frame and the curtains have the priority bit (inside the
@@ -542,7 +546,11 @@ no TUTORIAL row (3 tickets), the best and the continues on one line under the bo
   entry's slide (t 4 + 5i … 20 + 5i), the pop (back easing over 14 frames), the others leaving (go 2-22) and the
   torn one's flight (go 24-44, its band moved up with it). BG1 is hidden in window 2 (the peep-show's x 180-249):
   the tickets pass under the peep-show.
-- Sprites: every picture's 8 × 8 pieces stay in VRAM (500 of 512 tiles): Stella (standing, jumping while the cursor
+- BG palettes 0-7 (no BG3 here); the tickets' blocks weigh 72 in conv.js palettize's shared palettes (their letters and
+  icons come out exact).
+- Sprites: every picture's 8 × 8 pieces stay in VRAM (499 of 512 tiles: each picture's grid offset is chosen for the
+  fewest pieces, dx / dy stored + 8; pieces of the same indices share a tile whatever the palette; the conductor is two
+  pictures, the ghost with its cap and the punching arm): Stella (standing, jumping while the cursor
   slides, cheering on the go), the ride's loop (480 frames a mode, the old mode's until the curtains shut), the
   conductor with PUNCH! and the falling stub (53 frames a mode), the shine (modesel.js shine, 110 frames, drawn as
   pictures per frame; left out from x 174), the best's digits (SRAM board, 6-8 digits) and the continues (EASY 2,
@@ -617,3 +625,26 @@ by the ROM's put). tally.s: after stage 15 → StoryEnding → stage 16; after s
 - Music: 'ending' (snd.s STAGE_MUS[16]).
 - Not on the SFC: the fireworks over the park (drawAmbient; the game's sprite tiles are full).
 - Test: `DEFS="-D STAGE_TEST=16" sh build.sh` (pack.js 16 packs it alone).
+
+## 21. The tutorial (stages 17-26, src/tut.s, tools/tut.js)
+
+The browser's ten lessons (stages.js TUT, game.js tut*) as stage indexes 17-26 (tools/extract.js 17-26 → build/art/
+stage17-26.json and world17-26). The select's fourth ticket (§17b) → `TutStart` (flow.s: the game's set-up, then
+TutBeginL and the stage loop); the last lesson's clear → SR_TUT set, the last mode NORMAL → `StoryAfterTut` (the
+select again, on NORMAL, game.js tutDone).
+- Room: the slope table is gone (cart.s RailSlope / RailSlopeL work the slope out from the rail's y), rom.js putBig
+  keeps one copy of the same bytes (sha1), and stages 0, 16 and 17-26 (all the midway) share one set of world tiles
+  (layers.js cutLayers: one palettize and one tile set over the images): the 27 stages take 121 of 124 banks.
+- A lesson: its goal (tut.js TUT_TAB, game.js tutCheck: 0 reach the station, 1 catch n (of a kind or any), 2 a chain,
+  3 the battery picked up, 4 the up rail), the ghosts it brings, no dying (Die returns once the lesson is OK), no tally, no jingles;
+  OK! → the next lesson's card. State in $7FE7A0 (TUTB).
+- The caption: the browser's English text ({J} = B, {F} = Y), wrapped at 29, drawn into BG3 tiles 336-415 (the
+  lessons' sky and far stack is held to 1-335, pack.js checks) on the sky map's top rows with the priority bit,
+  palette 7; it goes gold once OK. LESSON n: sprites from OBJ 448 (palettes 6 / 7 flashing); OK! / TRY AGAIN! pop
+  from OBJ 480 (things.s PK_OK / PK_TRY).
+- The HUD: TUTORIAL, the ten pips and n / 10 (TUT_HUD's top rows per lesson, OK or not), the battery as in play.
+- The clear: TUTORIAL CLEAR! on BG3's right screen (rows 3-6, shown on lines 88-113 by an HDMA split), NOW PICK A MODE
+  AND RIDE! as sprites, the sky put back, then the select.
+- Bonus-stage checks are stage = 16 (not ≥ 16); GK_ORDER rows 33-42 are the lessons'; STAGE_MUS 17-26 MUS_ST1.
+- Test: `DEFS="-D TUT_TEST=n" sh build.sh` (lesson n from 0); `node tools/pack.js 0,17,18` packs a list.
+

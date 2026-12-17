@@ -191,9 +191,13 @@ StageLoad:
   lda #257
   ldy #255
   jsl StackFill
-  ldx #4                     ; BG3: far and sky share slots 1-415 (one tile set, one lut)
+  ldy #415                   ; BG3: far and sky share slots 1-415 (one tile set, one lut; a lesson keeps the slots from
+  lda stage                  ; TUT_CAPSLOT on for its caption: tut.s)
+  cmp #17
+  bcc :+
+  ldy #TUT_CAPSLOT-1
+: ldx #4
   lda #1
-  ldy #415
   jsl StackFill
   ; layer 0: world (BG1), slots from stack 0 then 1
   ldx #0
