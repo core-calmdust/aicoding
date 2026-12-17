@@ -963,6 +963,7 @@ T.add('es', {
 "plugAB": "A / B: alterna entre dos ajustes para compararlos",
 "plugABcp": "Copia estos ajustes a la otra ranura",
 "plugSize": "Tamaño de la ventana (80, 100, 125 %)",
+"plugGrip": "Arrastra para cambiar el tamaño de la ventana (60–200 %, se ajusta al 100 %; doble clic: 100 %)",
 "plugCustom": "Personalizado",
 "mfxSlotH": "Inserto del máster: clic para insertarlo y abrirlo, el punto de la izquierda lo enciende / apaga, clic derecho para el menú (quitar)",
 "mfxInsert": "Insertar",

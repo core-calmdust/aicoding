@@ -963,6 +963,7 @@ T.add('fr', {
 "plugAB": "A / B : basculer entre deux réglages pour les comparer",
 "plugABcp": "Copier ces réglages dans l’autre emplacement",
 "plugSize": "Taille de la fenêtre (80, 100, 125 %)",
+"plugGrip": "Faites glisser pour redimensionner la fenêtre (60–200 %, aimantée à 100 % ; double-clic : 100 %)",
 "plugCustom": "Personnalisé",
 "mfxSlotH": "Insert du master : clic pour l’insérer et l’ouvrir, le point à gauche l’allume / l’éteint, clic droit pour le menu (retirer)",
 "mfxInsert": "Insérer",

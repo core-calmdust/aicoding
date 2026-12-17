@@ -438,5 +438,5 @@
   - コンプ：対数領域のフィードフォワード、ソフトニー、サイドチェーン HPF・強調、RELAX・GR LIMIT・リリースカーブ、ステレオ／デュアル／M-S、DRY/WET、HYGGE（真空管・トランス）、×1/×2/×4 オーバーサンプリング。
   - リミッター：遅い段＋速い段（先読み、3 帯域で先読みを変える）、トランジェント検出、オーバーサンプルのソフトクリップ、トゥルーピークの天井、DELTA・GAIN MATCH、LUFS（M/S/I）とトゥルーピークのメーター。
   - レイテンシ MasterChain.lat：画面の再生位置はその分遅らせ、書き出し（WAV・動画）は Renderer.prime() で先に捨てる。master はインサートの後、リミッターが有効なら出力段のソフトニーは掛けない（CS.fxOut）。NSF/VGM/ROM には効かない。
-- 画面：ミキサーの MASTER にスロット（.mxfx、クリックで窓、電源で ON/OFF、右クリックのメニューで外す）。窓の枠は `js/ui/plug.js`（Plugs：電源・プリセット ◂ ▸・A/B・元に戻す/やり直し・80/100/125%・ヘルプ・位置は localStorage chipstudio-plugwin）、EQ/COMP/LIMIT は `js/ui/mfxui.js`、S-DSP ECHO と SPU REVERB は `js/ui/fxwin.js`（旧ダイアログを置き換え、インパルス応答の表示つき）、見た目は css/plug.css。
+- 画面：ミキサーの MASTER にスロット（.mxfx、クリックで窓、電源で ON/OFF、右クリックのメニューで外す）。窓の枠は `js/ui/plug.js`（Plugs：電源・プリセット ◂ ▸・A/B・元に戻す/やり直し・80/100/125%・ヘルプ・位置と倍率は localStorage chipstudio-plugwin）。[こあ 12-17「右下でサイズ変更」] 右下の角 .pwgr をドラッグで 60〜200% に拡縮（左上は固定、窓の縦横比のまま、100% 付近で吸着、ダブルクリックで 100%、描き直しは rAF ごと）、EQ/COMP/LIMIT は `js/ui/mfxui.js`、S-DSP ECHO と SPU REVERB は `js/ui/fxwin.js`（旧ダイアログを置き換え、インパルス応答の表示つき）、見た目は css/plug.css。
 - 検査：tools/mfxtest.js（DSP）・tools/mfxrendtest.js（全部オフ＝インサートなしと一致、天井、master の倍率）。

@@ -40,7 +40,7 @@
 .pwsz:hover{color:#e6ebf2}
 .pwb{position:relative;padding:12px;display:flex;flex-direction:column;gap:10px;transition:opacity .2s,filter .2s}
 .pw.byp .pwb{opacity:.55;filter:saturate(.25)}
-.pwf{display:flex;align-items:center;gap:10px;height:32px;padding:0 12px;flex:none;border-top:1px solid rgba(0,0,0,.45);background:rgba(0,0,0,.18);font:500 11px var(--ui);color:#7d8898}
+.pwf{display:flex;align-items:center;gap:10px;height:32px;padding:0 24px 0 12px;flex:none;border-top:1px solid rgba(0,0,0,.45);background:rgba(0,0,0,.18);font:500 11px var(--ui);color:#7d8898}
 .pwf .sp{flex:1}
 .pwf b{font:600 11px var(--mono);color:#b9c3cf}
 .pwf .warn{color:#ff8d80}
@@ -169,3 +169,9 @@
 .prevt button:hover:not(.on){border-color:rgba(255,255,255,.18)}
 .pnote{font:500 11px var(--ui);color:#8b95a3}
 .pnote.warn{color:#ff8d80}
+/* the corner grip: drag to scale the window */
+.pwgr{position:absolute;right:0;bottom:0;width:18px;height:18px;display:grid;place-items:center;cursor:nwse-resize;color:#5d6876;z-index:3;border-top-left-radius:6px;touch-action:none}
+.pwgr svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.pwgr:hover,.pw.rs .pwgr{color:var(--pa)}
+.pw.rs{cursor:nwse-resize}
+.pw.rs *{cursor:nwse-resize!important}

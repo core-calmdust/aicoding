@@ -963,6 +963,7 @@ T.add('de', {
 "plugAB": "A / B: zwischen zwei Einstellungen wechseln und vergleichen",
 "plugABcp": "Diese Einstellungen in den anderen Slot kopieren",
 "plugSize": "Fenstergröße (80, 100, 125 %)",
+"plugGrip": "Ziehen, um die Fenstergröße zu ändern (60–200 %, rastet bei 100 % ein; Doppelklick: 100 %)",
 "plugCustom": "Benutzerdefiniert",
 "mfxSlotH": "Master-Insert: Klick setzt ihn ein und öffnet ihn, der Punkt links schaltet ein / aus, Rechtsklick für das Menü (entfernen)",
 "mfxInsert": "Einsetzen",
