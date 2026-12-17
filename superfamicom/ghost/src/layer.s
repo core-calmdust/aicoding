@@ -800,7 +800,8 @@ TileUp:
   asl
   asl
   asl
-@bo: ora #$8000
+@bo: clc                     ; (+ the block's low address: $8000, or where a small block sits in its bank)
+  adc ll_tiles,x
   sta t2                     ; source
   ; vram = char + slot × tw
   lda ci_slot

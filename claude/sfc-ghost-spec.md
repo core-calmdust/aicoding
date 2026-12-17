@@ -100,6 +100,13 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   at 640/600 and 640/760 of their spacing, still, the far ones at their 55 %), the well's pendulums and lanterns
   (`drawPit` at frame 0) and its dusty air. Before, these stages lost every far pixel above strip y 80 (the halls'
   windows, the tunnel's ribs, the attic's round window, the clock's window cut in two).
+- The rides behind the far strip (browser drawWorld: drawFerris on the midway at parallax 0.08, the carousel's rides at
+  0.13, the great wheel at 0.2, the cemetery gate at 0.25 in front of the far): extract.js bakes them still (frame 0)
+  into the far strip at the far's 0.15, placed where the SFC's camera shows them mid-screen at the browser's camera
+  (midway's wheel x 43, the carousel 180 and the helter-skelter 572 (the chair swing left out: the slots), the great
+  wheel 141, the gate 187). The three that reach into the sky's band use a full far strip (stage flag 128) with the
+  sky laid in by pack.js twice across the 640 (its moon's halo on the fixed shades, cut on the strip's grid): the sky
+  and its moon drift at 0.15 there. Not in a lesson (stages 17-26 keep the fixed sky: the caption sits on it).
 - The lake (browser PR 6670): the moon's road is drawn live in the browser (a soft column and glints, 'screen');
   extract.js bakes it into the sky at frame 150 (game.js's streak / softBlit / glow reached through page.js's source
   hook).
@@ -299,7 +306,9 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 - The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their swings are still (frame 0) and their
   bulbs blink by palette (§22), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
-- The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, bells, fireworks, rain,
+- The rides (the midway's wheel, the carousel and helter-skelter, the great wheel, the cemetery gate) stand still,
+  baked into the far strip (§3); their bulbs do not chase.
+- The other ambient effects of each theme (bells, fireworks, rain,
   mist, swan boats, the halls' and attic's moonlight shafts …) are not drawn yet; the clockwork hall's gears and
   pendulums and the lake's moon road are baked still (§3).
 - The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
@@ -589,6 +598,9 @@ SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 
   (not the tally, CONTINUE? or GAME OVER, which run inside a game).
 - Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
   steps): those are read piecemeal each frame.
+- A layer's tile block of one bank or less (rom.js putTiles) goes first-fit into any bank's free tail; layer.s TileUp
+  adds the block's low address. pack.js stops if the data passes 124 banks (it would make an 8 MB ROM). With the rides
+  (§3) the data is 124 of 124 banks (about 41 KB left in the banks' tails, for records only).
 
 ## 19. EASY's THE END (story scene 6, SF_FIN)
 

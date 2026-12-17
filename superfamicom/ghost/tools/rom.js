@@ -36,6 +36,13 @@ class Rom {
     if (had !== undefined) return had;
     const a = this.putBig1(buf); this.seen.set(key, a); return a;
   }
+  // a layer's tiles (src/layer.s TileUp adds the block's low address): one bank's worth or less goes first-fit into
+  // any bank's free tail like a record; more starts a bank (putBig)
+  putTiles(buf) {
+    const key = 'big:' + crypto.createHash('sha1').update(buf).digest('base64'), had = this.seen.get(key);
+    if (had !== undefined) return had;
+    const a = buf.length <= 0x8000 ? this.put1(buf) : this.putBig1(buf); this.seen.set(key, a); return a;
+  }
   putBig1(buf) {
     this.stat(buf.length);
     this.used[this.bank - this.first] = this.off;

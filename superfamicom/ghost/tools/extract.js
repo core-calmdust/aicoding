@@ -60,6 +60,26 @@ const OUT = path.join(__dirname, '../build/art');
         for (const [x0, cxp] of [[0, 0], [320, 320 / 0.15]]) { g.save(); g.beginPath(); g.rect(x0, 0, 320, 240); g.clip(); g.translate(x0, 14); G.drawPit(g, cxp, 0); g.restore(); }
         layers.farfull = raw(c);
       }
+      // the rides that turn behind the far strip in the browser (drawWorld: drawFerris at parallax 0.08, the carousel's
+      // rides at 0.13, the great wheel at 0.2; game.js frame 0, still): they reach up into the sky's band, so they go
+      // into a full far strip (stage flag 128) at the far's 0.15, under the far picture. The sky is not drawn here:
+      // pack.js lays it in (twice across the 640, its moon's halo on fixed shades as in the sky)
+      if (['midway', 'carousel', 'ferris'].includes(th)) {
+        const c = document.createElement('canvas'); c.width = 640; c.height = 240; const g = c.getContext('2d');
+        S.frame = 0; const sv = S.stage; if (th === 'midway') S.stage = 1;   // (drawFerris: its cabins lit as in the park's stages)
+        const at = (x, fn) => { for (const dx of [-640, 0, 640]) { g.save(); g.translate(dx + x - 160, 14); fn(160); g.restore(); } };   // (drawn at 160: the browser skips a ride off its screen)
+        // (strip x: where the SFC's camera (cart at 64, far ×0.15) shows the ride where the browser's does, mid-screen)
+        if (th === 'midway') at(43, (x) => G.drawFerris(g, x, 96));
+        if (th === 'carousel') { at(180, (x) => G.drawCarousel(g, x, 64, 1)); at(572, (x) => G.drawHelter(g, x, 64, 1)); }
+        if (th === 'ferris') at(141, (x) => G.drawBigWheel(g, x, 118));
+        S.stage = sv; g.drawImage(B.far, 0, 0); layers.farfull = raw(c);
+      }
+      // the cemetery's gate (drawGraveGate, parallax 0.25, after the far strip): once in the far strip, still
+      if (th === 'grave') {
+        const c = document.createElement('canvas'); c.width = 640; c.height = 240; const g = c.getContext('2d'); g.drawImage(B.far, 0, 0);
+        S.frame = 0; for (const dx of [-640, 0, 640]) { g.save(); g.translate(dx + 187 - 160, 14); G.drawGraveGate(g, 160, 216 - 12, 0); g.restore(); }
+        layers.far = raw(c);
+      }
       // the indoor themes whose far pictures reach above the fixed sky's band (the halls' tall windows, the tunnel's ribs,
       // the attic's round window) and whose sky is a plain wall: the wall goes into the far strip too (stage flag 128)
       if (['halls', 'tunnel', 'attic'].includes(th)) {
