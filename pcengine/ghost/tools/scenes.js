@@ -57,6 +57,10 @@ function forceKeys(counts) {
     owner.set(bk, o); FORCED.set(s, bk); }
   KH.clear();
 }
+// a colour of no picture of the screen (the beam's lit colours: averages) to the nearest (OKLab) of the 512
+const nearKey = (h) => { const o = oklab(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)); let bd = 1e9, bk = 0;
+  for (let k = 0; k < 512; k++) { const v = oklab(((k >> 3) & 7) * 255 / 7, (k >> 6) * 255 / 7, (k & 7) * 255 / 7), d = (v[0] - o[0]) ** 2 + (v[1] - o[1]) ** 2 + (v[2] - o[2]) ** 2; if (d < bd) { bd = d; bk = k; } }
+  return bk; };
 const keyPal = (c) => keyHex(PAL[c].slice(1));
 const K0 = keyPal('0');
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -488,5 +492,5 @@ if (require.main === module && !process.env.SC_DUMP) {
   for (const s of sc) console.log(JSON.stringify(s.e.st));
   console.log('scenes.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
 }
-module.exports = { forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
+module.exports = { nearKey, forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
 if (process.env.SC_DUMP) { const blob = new Blob(); blob.put(Buffer.alloc(8192)); const c = buildCont(blob); }

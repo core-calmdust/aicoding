@@ -149,6 +149,7 @@ void title_run(void) {
     far(21, scores_run); if (front_res) break;
   }
   sfx(SFX_COIN); front_res = 1;
+  *(volatile u8 *)(0xFFF0 + SEL_PAGE) = 0; cur_page = SEL_PAGE;   /* (the select's code is in that page: main.c far(64, select_run)) */
 }
 
 /* back to the game's screen setup (stage_load makes the rest) */

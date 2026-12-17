@@ -52,10 +52,12 @@ G = Seg(first, 64)
 rd = lambda f: open(f'{B}/{f}', 'rb').read()
 # the station's shared tiles (one bank; map words with bit 11)
 stb = G.put(rd('st.tiles.bin'), align=True)
-named = []; page3 = None; front = None
+named = []; page3 = None; front = None; blobs = []; pcode = 0
 for a in sys.argv[2:]:
     if a.startswith('page3='): page3 = open(a[6:], 'rb').read(); continue   # (the story scenes, tools/scenes.js: page 3, from 0x40)
     if a.startswith('front='): front = open(a[6:], 'rb').read(); continue   # (the screens outside the game, tools/front.js: a page with room)
+    if a.startswith('blob:'): nm, f = a[5:].split('=', 1); blobs.append((nm, open(f, 'rb').read())); continue   # (more of them: page 0, after its code)
+    if a.startswith('pcode='): pcode = int(a[6:]); continue   # (page 0's first banks: code, the linker's banks 64 .. (tools/rom.py))
     name, f = a.split('=', 1); al = name.startswith('@'); name = name.lstrip('@')
     b = open(f, 'rb').read(); named.append((name, G.put(b, align=al), len(b)))
 G.pack()
@@ -111,26 +113,35 @@ def gsize(w):
     if os.path.exists(f'{B}/w{ws}.ptiles.bin'): s += os.path.getsize(f'{B}/w{ws}.ptiles.bin') + os.path.getsize(f'{B}/w{ws}.pc.bin') + 8192
     if ws in BOSSW and os.path.exists(f'{B}/boss_{BOSSW[ws]}.bin'): s += os.path.getsize(f'{B}/boss_{BOSSW[ws]}.bin') + 8192
     return s + sum(16384 + 8192 for _ in groups[w])
-pages = []; wd = {}; ld = {}; page_of = {}
-for w in sorted(groups, key=lambda w: -gsize(w)):
-    for pi in range(len(pages) + 1):
-        if pi == len(pages): pages.append(Seg(64, 128))
-        S = pages[pi]
-        if S.room() >= gsize(w) + 8192: break
-    wd[w] = put_world(S, WORLDS[w]); page_of[w] = pi
-    for n in groups[w]: ld[n] = put_level(S, n)
-for S in pages: S.pack(); assert S.banks() <= 64, 'a page over 512 KB'
-assert len(pages) <= 3, 'the stages past page 2 (page 3: the scenes)'
+# page 0 starts with the code that runs from the card's pages (the front screens': linked as banks 64 .., tools/rom.py
+# moves them here) and their data (blob:name=file → NAME_PAGE 0, NAME_BANK); the front screens' next (a page with room,
+# before the stages); page 3 with the story scenes; the stages' groups into the pages' room after
+pages = [Seg(64, 128) for _ in range(4)]
+pages[0].data = bytearray(pcode * 8192)
+for nm, data in blobs:
+    S = pages[0]; S.data += bytes(-len(S.data) % 8192); fb = S.b0 + len(S.data) // 8192; S.data += data
+    assert S.banks() <= 64, f'{nm}: no room in page 0'
+    h.append(f'#define {nm.upper()}_PAGE 0'); h.append(f'#define {nm.upper()}_BANK {fb}')
 if page3 is not None:
     assert len(page3) <= 64 * 8192, 'the scenes over 512 KB'
-    while len(pages) < 3: pages.append(Seg(64, 128))
-    P3 = Seg(64, 128); P3.data = bytearray(page3); pages.append(P3)
-
-if front is not None:   # (whole banks, in the page with the most room: tools/front.js's offsets are from its first)
-    pi = max(range(len(pages)), key=lambda i: pages[i].room() if i < 3 else -1)
+    pages[3].data = bytearray(page3)
+if front is not None:   # (whole banks: tools/front.js's offsets are from its first)
+    pi = max((1, 2), key=lambda i: pages[i].room())
     S = pages[pi]; S.data += bytes(-len(S.data) % 8192); fb = S.b0 + len(S.data) // 8192; S.data += front
-    assert S.banks() <= 64, 'the front screens: no room in a page'
     h.append(f'#define FRONT_PAGE {pi}'); h.append(f'#define FRONT_BANK {fb}')
+wd = {}; ld = {}; page_of = {}
+import copy
+for w in sorted(groups, key=lambda w: -gsize(w)):
+    # (the page with the least room that takes it whole)
+    done = False
+    for pi in sorted(range(4), key=lambda i: pages[i].room()):
+        S = copy.deepcopy(pages[pi]); r = (put_world(S, WORLDS[w]), [put_level(S, n) for n in groups[w]]); S.pack()
+        if S.banks() > 64: continue
+        pages[pi] = S; wd[w] = r[0]; page_of[w] = pi
+        for n, l in zip(groups[w], r[1]): ld[n] = l
+        done = True; break
+    assert done, f'world {w}: no page with room ' + str([p.banks() for p in pages])
+for S in pages: S.pack(); assert S.banks() <= 64, 'a page over 512 KB'
 
 def pcf(pcs, ptb, pmr):
     c0 = [p['c0'] for p in pcs] + [0xFFFF] * (NPC - len(pcs)); nn = [p['n'] for p in pcs] + [0] * (NPC - len(pcs))

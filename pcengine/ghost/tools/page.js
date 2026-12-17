@@ -7,7 +7,8 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../..');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'))); }
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-async function open() {
+// xf: { 'path suffix': (text) => text } changes a served file on the way (tools/extract-select.js)
+async function open(xf) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
   await ctx.route('http://t.local/**', (r) => {
@@ -15,6 +16,7 @@ async function open() {
     if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
     if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(p);
+    if (xf) for (const [k, f] of Object.entries(xf)) if (p.endsWith(path.join(...k.split('/')))) body = Buffer.from(f(body.toString()));
     if (p.endsWith(path.join('ghost', 'game.js'))) {
       // (the helpers scenery.js is given: the same object literal the game passes it, taken from its source)
       const src = body.toString(), hm = src.match(/window\.GhostScenery\((\{[^}]*\})\)/);
