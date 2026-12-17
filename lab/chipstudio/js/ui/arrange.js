@@ -22,6 +22,7 @@ const ZMAX = 16, ZOUT = 4;
 const RMIN = 24, RMAX = 480, LANE_H = 46, AKMIN = 84, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
+CS.regColor = c => { const i = CS.CHX.findIndex(x => x.id === c.id); return ROWC[Math.max(0, i) % ROWC.length]; };   // a channel's region colour (the mixer's name plate wears it too)
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
 const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
