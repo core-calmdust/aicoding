@@ -21,7 +21,7 @@ extern u8 tk_hid, tk_full, tk_npool, tk_ipool, tk_rn; extern u16 tk_ra, tk_stg;
 extern u16 tk_sp0; extern u8 tk_spn, tk_bc0, tk_bc1, tk_br0, tk_br1; void tk_back(void);
 /* the world's sprites off the ticket (signvram.c tk_clip; view.c keeps TK_NM entries from tk_m0 for its masks) */
 #define TK_NM 8
-extern u16 tk_mcell; extern u8 tk_m0; void tk_clip(void);
+extern u16 tk_mcell; extern u8 tk_m0; extern s16 tk_cr; void tk_clip(void);
 /* tkitems.c items: the ticket's things in pixel rows by0 .. by1 - 1, into IT (bg.c's overlay om), strings in o1 */
 typedef struct { u8 k; s16 x, y; u8 c; u16 a; u8 b; } Item;
 enum { K_BOX, K_TXT, K_MASK, K_DOTS };
