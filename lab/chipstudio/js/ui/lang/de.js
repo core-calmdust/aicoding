@@ -946,5 +946,17 @@ T.add('de', {
 "nPitch": "Tonhöhe",
 "nLen": "Länge",
 "nPos": "Position",
-"qEndS": "Auch Enden"
+"qEndS": "Auch Enden",
+"meterOpen": "Messgeräte (Spektrum, Pegel, Phase, Lautheit, VU)",
+"k_meter": "Messgeräte",
+"mtShow": "Diesen Teil zeigen / ausblenden",
+"mtReset": "Zurücksetzen (Spitzen, Lautheit, Maxima)",
+"mtClose": "Schließen",
+"mtMode": "Ansicht: Terzband, FFT, Spektrogramm",
+"mtSlope": "Neigung (hebt die Höhen um 1 kHz an)",
+"mtLvlH": "L/R: Spitze (der blasse Teil) und RMS; M/S: Lautheit (das Dreieck ist das Ziel). Klick setzt die Maxima zurück",
+"mtAuto": "Goniometer-Zoom: AUTO vergrößert leisen Klang, 1:1 bringt Vollaussteuerung in Mono an den Kreis",
+"mtCorr": "Phasenkorrelation (+1 mono, nahe 0 breit, unter 0 gegenphasig: löscht sich in Mono aus) und Balance links / rechts",
+"mtTarget": "Lautheitsziel (−14 Streaming, −16, −23 Rundfunk, −9 laut)",
+"mtVuRef": "Der Pegel, der 0 VU anzeigt"
 });
