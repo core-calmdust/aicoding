@@ -64,7 +64,7 @@ class App {
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     // the bus tracks closed with × (12-17: the others are shown)
     try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busHide = new Set(); }
-    // the quantize's settings (quant.js), kept between visits
+    // the quantize's settings (qplan.js), kept between visits
     this.S.q = CS.QDEF || { q: 'grid', str: 100, sw: 50, rng: 100, end: 1 }; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
@@ -574,7 +574,7 @@ class App {
     }
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
-  /* ---------- quantize (Q, js/core/quant.js) [12-17 こあ] ----------
+  /* ---------- quantize (Q, js/core/qplan.js) [12-17 こあ] ----------
      the notes picked in the roll (or the tracker); with none, the regions picked in the arrangement (their notes, every
      channel of the block). The settings live on the edit bar over the roll and in its panel (qUI). */
   qGrid() { const q = this.S.q.q, v = CS.QVALS.find(x => x[0] === q); return q === 'grid' || !v ? this.gs() : v[1]; }
