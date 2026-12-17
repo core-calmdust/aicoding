@@ -44,7 +44,7 @@ class Base {
     this.secs = sec;
   }
   text() {
-    const a = [this.S.name, CS.songTitle ? CS.songTitle(this.S) : '', this.P.title, this.P.author, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .:/-+#%()[]·▸×▪', NOTE.join('')];
+    const a = [this.S.name, CS.songTitle ? CS.songTitle(this.S) : '', this.P.title, this.P.author, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .:/-+=#%()[]<>·▸×▪', NOTE.join('')];
     for (const p of this.parts) a.push(p.c.short, p.c.chip);
     for (const s of this.secs) a.push(s.name);
     for (let r = 0; r < (CS.RHY || []).length; r++) a.push(CS.rhyName(r));
@@ -176,146 +176,297 @@ class Blocks extends Base {
   colAt(i) { return B_PAL[[0, 1, 2, 3][i]]; }
 }
 
-/* ---------- STRUCTURE: a music video of moving geometry ----------
-   One form at a time (a lattice, rings, plates, a helix, shards), white lines in the dark turning slowly. Every vertex
-   belongs to a part, and is pushed out by that part's level and jolted on its notes; the form and the camera cut on
-   every section. A drum hit tears the frame (strips slid sideways, a band turned over). A title at the start, and a
-   few lines of small type round the edge. */
-const ACC = ['#ff3b1f', '#e6ff3a', '#36e7ff', '#ff2fa8', '#ffb21c', '#8cff6a'];
-const FORMS = ['LATTICE', 'RINGS', 'PLATES', 'HELIX', 'SHARDS', 'GRID SPHERE'];
+/* ---------- STRUCTURE: a music video of moving geometry, as an art piece ----------
+   Fourteen forms (a field of cubes, a geodesic ball, a torus, a knot, plates, a helix ribbon, monoliths, crystals, a
+   tunnel, a landscape, …), wireframe over shaded polygon faces, white and grey in the dark with one colour per stretch.
+   The song is cut into stretches (every section, and every 4 bars inside one); each stretch has its form, its camera
+   and its way of being shown (alone, mirrored, four-fold, a trio, close up, with trails). At the joins the form flies
+   apart into shards and the next one fuses together out of them; inside a stretch it breaks on the beat and on the
+   drums, swells with every part's level, and its vertices jolt on the notes. The frame itself is torn: strips slid,
+   colours split, blocks moved, streaks smeared, bands turned over, the geometry stuttering on the heaviest hits. A title
+   that types itself in at the start; small instrument type round the edge. */
+const ACC = ['#ff3b1f', '#e6ff3a', '#36e7ff', '#ff2fa8', '#ffb21c', '#8cff6a', '#7d6bff', '#ffffff'];
+const FORMS = ['CUBE FIELD', 'GEODESIC', 'TORUS', 'KNOT', 'PLATES', 'RIBBON', 'MONOLITHS', 'CRYSTAL', 'TUNNEL', 'TERRAIN', 'RINGS', 'SHARDS', 'LATTICE', 'ORBITALS'];
+const MODES = ['SOLO', 'MIRROR', 'QUAD', 'TRIO', 'CLOSE', 'TRAILS'];
+const GLYPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%/<>+=';
 class Structure extends Base {
   constructor(...a) {
     super(...a);
     this.mel = this.parts.filter(p => !p.drum); this.drm = this.parts.filter(p => p.drum);
     this.forms = FORMS.map((nm, i) => this.form(i));
+    // the stretches: every section, and every 4 bars inside it
+    const st = [], bar = this.bar;
+    this.secs.forEach((s, i) => {
+      const end = i + 1 < this.secs.length ? this.secs[i + 1].f : Infinity, b0 = Math.round(this.tm.step(s.f) / bar);
+      for (let b = b0, j = 0; j < 64; b += 4, j++) { const f = j ? this.tm.at(b * bar) : s.f; if (j && (f >= end - 1 || f >= this.C.len)) break; st.push({ f, si: i, j }); }
+    });
+    this.st = st;
+    this.order = this.shuffle();
   }
-  // a form: vertices (x y z), the direction each is pushed, its part, and the lines between them
+  // the forms in an order the song keeps (no form twice running)
+  shuffle() { const o = []; let last = -1; for (let i = 0; i < this.st.length; i++) { let f = Math.floor(hash(i, 41, 7) * FORMS.length); if (f === last) f = (f + 1 + Math.floor(hash(i, 41, 8) * (FORMS.length - 1))) % FORMS.length; o.push(f); last = f; } return o; }
+  stAt(f) { const S = this.st; let a = 0, b = S.length; while (a < b) { const c = (a + b) >> 1; if (S[c].f <= f) a = c + 1; else b = c; } return Math.max(0, a - 1); }
+
+  /* a form: vertices (x y z), the way each is pushed, its part, its piece (for flying apart), the lines and the faces */
   form(kind) {
-    const v = [], nv = [], own = [], ed = [], np = Math.max(1, this.parts.length), mel = this.mel.length ? this.mel : this.parts;
-    const own0 = i => (mel.length ? mel[i % mel.length].i : i % np);
+    const v = [], nv = [], own = [], ed = [], fc = [], mel = this.mel.length ? this.mel : this.parts, np = Math.max(1, this.parts.length);
+    const own0 = i => (mel.length ? mel[((i % mel.length) + mel.length) % mel.length].i : i % np);
     const add = (x, y, z, nx, ny, nz, o) => { v.push(x, y, z); const l = Math.hypot(nx, ny, nz) || 1; nv.push(nx / l, ny / l, nz / l); own.push(o); return v.length / 3 - 1; };
-    if (kind === 0) {   // a lattice: a 6-cube of points, every neighbour joined; each layer one part
-      const n = 6, id = (i, j, l) => (i * n + j) * n + l;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) { const x = i / (n - 1) * 2 - 1, y = j / (n - 1) * 2 - 1, z = l / (n - 1) * 2 - 1; add(x * 0.6, y * 0.6, z * 0.6, x, y, z, own0(j)); }
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) { if (i + 1 < n) ed.push(id(i, j, l), id(i + 1, j, l)); if (j + 1 < n) ed.push(id(i, j, l), id(i, j + 1, l)); if (l + 1 < n) ed.push(id(i, j, l), id(i, j, l + 1)); }
-    } else if (kind === 1) {   // rings round a sphere, joined by a few meridians
-      const R = Math.max(7, Math.min(14, mel.length * 2)), S = 72;
-      for (let r = 0; r < R; r++) { const th = (r + 0.5) / R * Math.PI, y = Math.cos(th), rad = Math.sin(th); for (let s = 0; s < S; s++) { const ph = s / S * TAU, x = Math.cos(ph) * rad, z = Math.sin(ph) * rad; add(x, y, z, x, y, z, own0(r)); } }
-      for (let r = 0; r < R; r++) for (let s = 0; s < S; s++) { ed.push(r * S + s, r * S + (s + 1) % S); if (r + 1 < R && s % 9 === 0) ed.push(r * S + s, (r + 1) * S + s); }
-    } else if (kind === 2) {   // plates stacked up: squares with their cross, each a part
-      const N = Math.max(6, Math.min(12, mel.length * 2)), G2 = 5;
-      for (let q = 0; q < N; q++) { const y = q / (N - 1) * 1.8 - 0.9, base = v.length / 3; for (let i = 0; i < G2; i++) for (let j = 0; j < G2; j++) { const x = i / (G2 - 1) * 2 - 1, z = j / (G2 - 1) * 2 - 1; add(x * 0.7, y * 0.85, z * 0.7, x * 0.3, Math.sign(y) || 1, z * 0.3, own0(q)); }
-        for (let i = 0; i < G2; i++) for (let j = 0; j < G2; j++) { const a = base + i * G2 + j; if (i + 1 < G2) ed.push(a, a + G2); if (j + 1 < G2) ed.push(a, a + 1); } }
-    } else if (kind === 3) {   // a helix of three strands with rungs
-      const T = 120, ST = 2;
-      for (let s = 0; s < ST; s++) for (let t = 0; t < T; t++) { const u = t / (T - 1), ph = u * TAU * 1.75 + s / ST * TAU, y = u * 1.9 - 0.95, x = Math.cos(ph) * 0.62, z = Math.sin(ph) * 0.62; add(x, y, z, x, 0, z, own0(Math.floor(u * Math.max(3, mel.length)) + s)); }
-      for (let s = 0; s < ST; s++) for (let t = 0; t + 1 < T; t++) ed.push(s * T + t, s * T + t + 1);
-      for (let t = 0; t < T; t += 3) ed.push(t, T + t);
-    } else if (kind === 4) {   // shards: sticks thrown out from the middle
-      const N = 220;
-      for (let i = 0; i < N; i++) { const u = hash(i, 7, 1) * 2 - 1, th = hash(i, 7, 2) * TAU, r0 = Math.sqrt(1 - u * u), dx = Math.cos(th) * r0, dz = Math.sin(th) * r0, d0 = 0.15 + hash(i, 7, 3) * 0.55, d1 = d0 + 0.12 + hash(i, 7, 4) * 0.45, o = own0(i);
-        const a = add(dx * d0, u * d0, dz * d0, dx, u, dz, o), b = add(dx * d1, u * d1, dz * d1, dx, u, dz, o); ed.push(a, b); }
-    } else {   // a sphere of quads (latitude and longitude), each band a part
-      const R = 12, S = 24;
-      for (let r = 0; r <= R; r++) { const th = r / R * Math.PI, y = Math.cos(th), rad = Math.sin(th); for (let s = 0; s < S; s++) { const ph = s / S * TAU, x = Math.cos(ph) * rad, z = Math.sin(ph) * rad; add(x * 0.95, y * 0.95, z * 0.95, x, y, z, own0(Math.floor(r / 2))); } }
-      for (let r = 0; r <= R; r++) for (let s = 0; s < S; s++) { const a = r * S + s; ed.push(a, r * S + (s + 1) % S); if (r < R) ed.push(a, a + S); }
+    // a box: 8 corners, 12 lines, 6 faces
+    const box = (cx, cy, cz, sx, sy, sz, o) => {
+      const b = []; for (let i = 0; i < 8; i++) { const x = cx + (i & 1 ? sx : -sx), y = cy + (i & 2 ? sy : -sy), z = cz + (i & 4 ? sz : -sz); b.push(add(x, y, z, x - cx + cx * 0.6, y - cy + cy * 0.6, z - cz + cz * 0.6, o)); }
+      for (const [p, q] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) ed.push(b[p], b[q]);
+      for (const f of [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]) fc.push(f.map(i => b[i]));
+    };
+    // a surface u × v: lines along both, faces where fill(i, j) says
+    const surf = (nu, nv2, P, wu, wv, ownF, fill, lines) => {
+      const base = v.length / 3, U = wu ? nu : nu + 1, V = wv ? nv2 : nv2 + 1, id = (i, j) => base + (((i % U) + U) % U) * V + (((j % V) + V) % V);
+      for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) { const p = P(i / nu, j / nv2); add(p[0], p[1], p[2], p[3], p[4], p[5], ownF(i, j)); }
+      for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
+        const iu = wu || i < nu, jv = wv || j < nv2;
+        if (iu && (!lines || lines(i, j, 0))) ed.push(id(i, j), id(i + 1, j));
+        if (jv && (!lines || lines(i, j, 1))) ed.push(id(i, j), id(i, j + 1));
+        if (iu && jv && fill(i, j)) fc.push([id(i, j), id(i + 1, j), id(i + 1, j + 1), id(i, j + 1)]);
+      }
+    };
+    const R = hash(kind, 3, 3);
+    if (kind === 0) {   // a field of cubes, some solid
+      const n = 4; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) { if (hash(i * 16 + j * 4 + l, kind, 1) < 0.28) continue; const s = 0.09 + hash(i, j, l) * 0.08, c = x => (x / (n - 1) * 2 - 1) * 0.62; box(c(i), c(j), c(l), s, s, s, own0(j)); }
+    } else if (kind === 1) {   // a geodesic ball: an icosahedron split once, every face solid
+      const t = (1 + Math.sqrt(5)) / 2, P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+      const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+      const map = new Map(), vid = p => { const l = Math.hypot(...p), q = p.map(x => x / l * 0.82), k = q.map(x => x.toFixed(4)).join(); if (!map.has(k)) map.set(k, add(q[0], q[1], q[2], q[0], q[1], q[2], own0(Math.floor((q[1] + 1) * 3)))); return map.get(k); };
+      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], seen = new Set(), line = (a, b) => { const k = a < b ? a + ',' + b : b + ',' + a; if (!seen.has(k)) { seen.add(k); ed.push(a, b); } };
+      for (const f of F) { const a = P[f[0]], b = P[f[1]], c = P[f[2]], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); for (const tri of [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]) { const ids = tri.map(vid); fc.push(ids); line(ids[0], ids[1]); line(ids[1], ids[2]); line(ids[2], ids[0]); } }
+    } else if (kind === 2) {   // a torus, its faces in a checker
+      surf(36, 12, (u, w) => { const a = u * TAU, b = w * TAU, r = 0.62 + 0.24 * Math.cos(b); return [Math.cos(a) * r, 0.24 * Math.sin(b), Math.sin(a) * r, Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; }, true, true, i => own0(Math.floor(i / 6)), (i, j) => (i + j) % 2 === 0 || j % 6 === 0);
+    } else if (kind === 3) {   // a (3,2) torus knot as a tube
+      const pt = u => { const a = u * TAU, r = 0.62 + 0.26 * Math.cos(3 * a); return [r * Math.cos(2 * a), 0.42 * Math.sin(3 * a), r * Math.sin(2 * a)]; };
+      surf(120, 6, (u, w) => { const p = pt(u), q = pt(u + 0.002), tx = q[0] - p[0], ty = q[1] - p[1], tz = q[2] - p[2], tl = Math.hypot(tx, ty, tz); let nx = -tz / tl, nz = tx / tl, ny = 0; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl; const bx = ty / tl * nz, by = (tz / tl) * nx - (tx / tl) * nz, bz = -(ty / tl) * nx; const b = w * TAU, c = Math.cos(b), s = Math.sin(b), r = 0.085; const dx = nx * c + bx * s, dy = ny * c + by * s, dz = nz * c + bz * s; return [p[0] + dx * r, p[1] + dy * r, p[2] + dz * r, dx, dy, dz]; }, true, true, i => own0(Math.floor(i / 20)), (i, j) => i % 4 < 2, (i, j, d) => d === 1 || j % 3 === 0);
+    } else if (kind === 4) {   // plates stacked up, cells solid in a pattern
+      const N = 7; for (let q = 0; q < N; q++) { const y = q / (N - 1) * 1.5 - 0.75, sc = 0.45 + 0.35 * Math.sin(q / (N - 1) * Math.PI); surf(4, 4, (u, w) => [(u * 2 - 1) * sc, y, (w * 2 - 1) * sc, (u - 0.5) * 0.4, y >= 0 ? 1 : -1, (w - 0.5) * 0.4], false, false, () => own0(q), (i, j) => hash(i * 7 + j, q, kind) < 0.45); }
+    } else if (kind === 5) {   // a double helix as a twisting ribbon
+      surf(90, 1, (u, w) => { const a = u * TAU * 2.2, y = u * 1.7 - 0.85, r = 0.55, s = w * 2 - 1, x = Math.cos(a) * r * s, z = Math.sin(a) * r * s; return [x, y, z, Math.cos(a + 1.57), 0.2, Math.sin(a + 1.57)]; }, false, false, i => own0(Math.floor(i / 15)), i => i % 3 !== 2);
+    } else if (kind === 6) {   // monoliths in a ring
+      const N = 9; for (let i = 0; i < N; i++) { const a = i / N * TAU, h = 0.35 + hash(i, kind, 2) * 0.5; box(Math.cos(a) * 0.62, h - 0.75, Math.sin(a) * 0.62, 0.06, h, 0.14, own0(i)); }
+      box(0, -0.8, 0, 0.75, 0.02, 0.75, own0(N));
+    } else if (kind === 7) {   // a crystal: spikes out of a core, each a pyramid
+      const N = 26; for (let i = 0; i < N; i++) {
+        const u = hash(i, kind, 1) * 2 - 1, th = hash(i, kind, 2) * TAU, r0 = Math.sqrt(1 - u * u), d = [Math.cos(th) * r0, u, Math.sin(th) * r0], L = 0.45 + hash(i, kind, 3) * 0.5, o = own0(i);
+        const t1 = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax = [d[1] * t1[2] - d[2] * t1[1], d[2] * t1[0] - d[0] * t1[2], d[0] * t1[1] - d[1] * t1[0]], al = Math.hypot(...ax), A = ax.map(x => x / al), B = [d[1] * A[2] - d[2] * A[1], d[2] * A[0] - d[0] * A[2], d[0] * A[1] - d[1] * A[0]], w = 0.07;
+        const tip = add(d[0] * L, d[1] * L, d[2] * L, d[0], d[1], d[2], o), bs = [];
+        for (let k = 0; k < 4; k++) { const c = Math.cos(k * Math.PI / 2), s = Math.sin(k * Math.PI / 2), x = d[0] * 0.12 + (A[0] * c + B[0] * s) * w, y = d[1] * 0.12 + (A[1] * c + B[1] * s) * w, z = d[2] * 0.12 + (A[2] * c + B[2] * s) * w; bs.push(add(x, y, z, x, y, z, o)); }
+        for (let k = 0; k < 4; k++) { ed.push(tip, bs[k], bs[k], bs[(k + 1) % 4]); fc.push([tip, bs[k], bs[(k + 1) % 4]]); }
+      }
+    } else if (kind === 8) {   // a tunnel: rings going away, some panels solid
+      surf(16, 14, (u, w) => { const a = u * TAU, z = w * 3.2 - 1.6, r = 0.62 + 0.08 * Math.sin(w * 9); return [Math.cos(a) * r, Math.sin(a) * r, z, -Math.cos(a), -Math.sin(a), 0]; }, true, false, (i, j) => own0(j), (i, j) => hash(i * 31 + j, kind, 5) < 0.22);
+    } else if (kind === 9) {   // a landscape: a grid, its height swelling with the parts (pushed along y)
+      surf(18, 18, (u, w) => { const x = u * 2 - 1, z = w * 2 - 1, y = -0.25 + 0.18 * Math.sin(x * 4 + z * 2) * Math.cos(z * 3); return [x * 0.95, y, z * 0.95, 0, 1, 0]; }, false, false, (i, j) => own0(Math.floor((i + j) / 6)), (i, j) => (i * 5 + j * 3) % 7 === 0);
+    } else if (kind === 10) {   // rings round a sphere, a few bands solid
+      const RN = 9, S = 48; for (let r = 0; r < RN; r++) { const th = (r + 0.5) / RN * Math.PI, y = Math.cos(th) * 0.85, rad = Math.sin(th) * 0.85, o = own0(r);
+        surf(S, 1, (u, w) => { const ph = u * TAU, rr = rad * (1 - w * 0.12), yy = y + w * 0.05; return [Math.cos(ph) * rr, yy, Math.sin(ph) * rr, Math.cos(ph), y, Math.sin(ph)]; }, true, false, () => o, i => r % 3 === 1 && i % 4 < 3, (i, j, d) => d === 0); }
+    } else if (kind === 11) {   // shards: thin triangles thrown out from the middle
+      for (let i = 0; i < 90; i++) { const u = hash(i, kind, 1) * 2 - 1, th = hash(i, kind, 2) * TAU, r0 = Math.sqrt(1 - u * u), dx = Math.cos(th) * r0, dz = Math.sin(th) * r0, d0 = 0.15 + hash(i, kind, 3) * 0.5, d1 = d0 + 0.2 + hash(i, kind, 4) * 0.4, o = own0(i), sw = 0.05 + hash(i, kind, 5) * 0.06;
+        const a = add(dx * d0 - dz * sw, u * d0, dz * d0 + dx * sw, dx, u, dz, o), b = add(dx * d0 + dz * sw, u * d0 + sw, dz * d0 - dx * sw, dx, u, dz, o), c = add(dx * d1, u * d1, dz * d1, dx, u, dz, o);
+        ed.push(a, b, b, c, c, a); if (hash(i, kind, 6) < 0.6) fc.push([a, b, c]); }
+    } else if (kind === 12) {   // a lattice: a 5-cube of points joined, a few cells closed
+      const n = 5, id = (i, j, l) => (i * n + j) * n + l, c = x => (x / (n - 1) * 2 - 1) * 0.6;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) add(c(i), c(j), c(l), c(i), c(j), c(l), own0(j));
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) { if (i + 1 < n) ed.push(id(i, j, l), id(i + 1, j, l)); if (j + 1 < n) ed.push(id(i, j, l), id(i, j + 1, l)); if (l + 1 < n) ed.push(id(i, j, l), id(i, j, l + 1)); if (i + 1 < n && j + 1 < n && hash(i * 25 + j * 5 + l, kind, 4) < 0.18) fc.push([id(i, j, l), id(i + 1, j, l), id(i + 1, j + 1, l), id(i, j + 1, l)]); }
+    } else {   // orbitals: small boxes on three tilted rings round a core
+      box(0, 0, 0, 0.16, 0.16, 0.16, own0(0));
+      for (let r = 0; r < 3; r++) { const tilt = r * 1.05, N = 12; for (let i = 0; i < N; i++) { const a = i / N * TAU, x = Math.cos(a) * 0.72, y0 = Math.sin(a) * 0.72, y = y0 * Math.cos(tilt), z = y0 * Math.sin(tilt); box(x * (r % 2 ? 1 : 0.9), y, z, 0.045, 0.045, 0.045, own0(r * 4 + Math.floor(i / 3))); } }
     }
-    const seed = new Float32Array(v.length / 3); for (let i = 0; i < seed.length; i++) seed[i] = hash(i, kind, 99);
-    return { v: Float32Array.from(v), n: Float32Array.from(nv), own: Int16Array.from(own), e: Uint32Array.from(ed), seed, kind };
+    void R;
+    const n = v.length / 3, seed = new Float32Array(n), piece = new Int32Array(n);
+    // the pieces it flies apart into: cells of space (so a piece is a neighbourhood)
+    const cell = (x, y, z) => Math.floor(x * 2.6 + 9) * 1021 + Math.floor(y * 2.6 + 9) * 37 + Math.floor(z * 2.6 + 9);
+    for (let i = 0; i < n; i++) { seed[i] = hash(i, kind, 99); piece[i] = cell(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]); }
+    const faces = fc.map(f => { let x = 0, y = 0, z = 0; for (const i of f) { x += v[i * 3]; y += v[i * 3 + 1]; z += v[i * 3 + 2]; } const k = f.length; return { f, c: [x / k, y / k, z / k], piece: cell(x / k, y / k, z / k), own: own[f[0]] }; });
+    return { v: Float32Array.from(v), n: Float32Array.from(nv), own: Int16Array.from(own), e: Uint32Array.from(ed), faces, seed, piece, kind };
+  }
+  // the way a piece flies: out from the middle, a little off, at its own speed
+  fly(piece, cx, cy, cz, out) {
+    const h1 = hash(piece, 5, 1), h2 = hash(piece, 5, 2), h3 = hash(piece, 5, 3), l = Math.hypot(cx, cy, cz) || 1;
+    const sp = 0.7 + h1 * 1.6; out[0] = (cx / l + (h2 - 0.5) * 0.9) * sp; out[1] = (cy / l + (h3 - 0.5) * 0.9) * sp; out[2] = (cz / l + (h1 - 0.5) * 0.9) * sp; return out;
+  }
+
+  /* how things stand at a moment: the stretch, how far apart the form is, how hard the frame is torn */
+  state(sec, f) {
+    const si = this.stAt(f), S = this.st[si], next = si + 1 < this.st.length ? this.st[si + 1].f : this.C.len;
+    const into = (f - S.f) / CS.FPS, left = (next - f) / CS.FPS, sd = hash(si, 77, 3), P = this.pos(f);
+    // apart: fused in at a stretch's start, flown out before its end, broken on the beat and on the drums
+    let apart = 0; if (si > 0 || into > 0.2) apart = Math.max(apart, Math.pow(1 - sm(into / 0.9), 2) * 1.6);
+    if (left < 0.5) apart = Math.max(apart, Math.pow(sm(1 - left / 0.5), 2) * 1.6);
+    const every = [1, 2, 2, 4][Math.floor(sd * 4)], bp = P.barP, onBar = P.bar % every === 0;
+    if (onBar) apart = Math.max(apart, Math.pow(1 - Math.min(1, bp * this.bar / 3), 3) * (0.35 + sd * 0.35));
+    let hit = 0, hj = 0; for (const p of this.drm) { const l = this.last(p, f); if (l && l.age < 0.3) { const a = Math.exp(-l.age / 0.07) * this.vel(l.n); if (a > hit) { hit = a; hj = l.j * 31 + p.i; } } }
+    apart = Math.max(apart, hit * 0.45);
+    // torn: the hits, the joins, and now and then a burst of its own
+    let tear = hit, ts = hj; if (into < 0.12 && si > 0) { tear = Math.max(tear, 1 - into / 0.12); ts = si * 977; }
+    const tick = Math.floor(sec * 15); if (hash(tick, si, 13) < 0.035 + 0.1 * this.band('hi', sec)) { tear = Math.max(tear, 0.45 + hash(tick, si, 14) * 0.5); ts = tick * 7 + 3; }
+    if (this.opt.calm) { apart = 0; tear = 0; }   // (the forms alone, for a look at them)
+    return { si, S, sd, into, left, apart, hit, tear, ts, form: this.forms[this.opt.form != null ? this.opt.form : this.order[si]], mode: this.opt.mode != null ? this.opt.mode : Math.floor(hash(si, 77, 5) * MODES.length), acc: ACC[Math.floor(hash(si, 77, 6) * ACC.length)], P };
   }
   draw(g, sec) {
-    const k = this.k, W = this.W, H = this.H, f = this.at(sec), si = this.secAt(f), S0 = this.secs[si], into = (f - S0.f) / CS.FPS;
-    const acc = ACC[si % ACC.length], hs = hash(si, 3, 17);
-    g.fillStyle = '#050506'; g.fillRect(0, 0, W, H);
-    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, H * 0.9); vg.addColorStop(0, 'rgba(40,42,48,.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
-    // the form of this section, with an echo a moment behind it
-    const F = this.forms[this.opt.form != null ? this.opt.form : (si + Math.floor(hs * 3)) % this.forms.length], intro = sm((sec - 1.2) / 1.6);
-    if (intro > 0) { this.solid(g, F, sec - 0.07, f - 0.07 * CS.FPS, si, hs, acc, 0.22 * intro, false); this.solid(g, F, sec, f, si, hs, acc, intro, true); }
-    this.hud(g, sec, f, si, S0, F, acc);
+    const k = this.k, W = this.W, H = this.H, f = this.at(sec), Z = this.state(sec, f);
+    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.05, W / 2, H / 2, H * 0.95); vg.addColorStop(0, '#1a1b20'); vg.addColorStop(1, '#040405'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    const intro = sm((sec - 1.4) / 1.2);
+    // the heaviest hits stutter the geometry (it holds a twelfth of a second)
+    const tg = Z.tear > 0.7 && hash(Z.ts, 4, 4) < 0.6 ? Math.floor(sec * 12) / 12 : sec;
+    if (intro > 0) this.scene(g, tg, this.at(tg), Z, intro);
+    this.hud(g, sec, f, Z);
     this.titleCard(g, sec);
-    this.glitch(g, sec, f, si, into);
-    // now and then a section in negative: black lines on white
-    if (si > 1 && hash(si, 8, 8) < 0.3) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+    this.tear(g, sec, Z);
+    if (Z.si > 1 && hash(Z.si, 8, 8) < 0.22 && !this.opt.calm) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+    // a white flash on the very heaviest hits
+    if (Z.hit > 0.85 && hash(Z.ts, 6, 6) < 0.3) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
     this.fades(g, sec);
   }
-  // how hard each part is jolted now: its level, and a jolt that dies away after every note
-  drive(sec, f) {
-    return this.parts.map(p => { const l = this.last(p, f); return { e: this.lr(p.id, sec), j: l ? Math.exp(-l.age / 0.07) * this.vel(l.n) : 0, jn: l ? l.j : 0, on: l ? l.on || l.age < 0.12 : false }; });
+  // the form as the stretch's mode shows it
+  scene(g, sec, f, Z, alpha) {
+    const W = this.W, H = this.H, m = MODES[Z.mode];
+    if (m === 'TRIO') { for (let c = 0; c < 3; c++) this.solid(g, sec + c * 0.21, f, Z, alpha, { ox: W * (0.22 + c * 0.28), oy: H * (0.5 + (c - 1) * 0.06), sc: 0.5, yaw: c * 2.1 }); return; }
+    if (m === 'TRAILS') { for (let e = 3; e >= 1; e--) this.solid(g, sec - e * 0.06, f - e * 0.06 * CS.FPS, Z, alpha * 0.16 * (4 - e) / 3, { wire: true }); }
+    this.solid(g, sec, f, Z, alpha, m === 'CLOSE' ? { sc: 1.45, oy: H * 0.55 } : {});
+    if (m === 'MIRROR' || m === 'QUAD') {   // the left half mirrored onto the right (and the top onto the bottom)
+      const sc = this.scratch(); sc.drawImage(g.canvas, 0, 0);
+      g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(sc.canvas, 0, 0, W / 2, H, 0, 0, W / 2, H); g.restore();
+      if (m === 'QUAD') { sc.drawImage(g.canvas, 0, 0); g.save(); g.translate(0, H); g.scale(1, -1); g.drawImage(sc.canvas, 0, 0, W, H / 2, 0, 0, W, H / 2); g.restore(); }
+    }
   }
-  solid(g, F, sec, f, si, hs, acc, alpha, pts) {
-    const k = this.k, W = this.W, H = this.H, D = this.drive(sec, f), lo = this.band('lo', sec), hi = this.band('hi', sec);
-    // the camera: a new angle on each section, turning slowly, pushed in by the lows
-    const t = sec, dir = hs > 0.5 ? 1 : -1, yaw = hs * TAU + t * 0.21 * dir, pitch = -0.35 + hash(si, 5, 1) * 0.9 + Math.sin(t * 0.13) * 0.15, roll = (hash(si, 5, 2) - 0.5) * 0.5;
+  // how hard each part pushes now: its level, and a jolt that dies away after every note
+  drive(sec, f) { return this.parts.map(p => { const l = this.last(p, f); return { e: this.lr(p.id, sec), j: l ? Math.exp(-l.age / 0.07) * this.vel(l.n) : 0, jn: l ? l.j : 0, on: l ? l.on || l.age < 0.12 : false }; }); }
+  solid(g, sec, f, Z, alpha, o) {
+    const k = this.k, W = this.W, H = this.H, F = Z.form, sd = Z.sd, D = this.drive(sec, f), lo = this.band('lo', sec), hi = this.band('hi', sec), P = this.pos(f);
+    // the camera: a new angle each stretch, turning (in some, snapping round on the beat), pushed in by the lows and the hits
+    const t = sec - Z.S.f / CS.FPS, dir = sd > 0.5 ? 1 : -1, snappy = hash(Z.si, 77, 9) < 0.5;
+    let yaw = sd * TAU + t * (0.25 + sd * 0.5) * dir + (o.yaw || 0), pitch = -0.45 + hash(Z.si, 5, 1) * 1.1 + Math.sin(t * 0.4) * 0.18, roll = (hash(Z.si, 5, 2) - 0.5) * 0.7 + Math.sin(t * 0.3) * 0.08;
+    if (snappy) {   // a quick turn on every beat, eased over its first third
+      const bt = Math.max(0, (this.tm.step(f) - this.tm.step(Z.S.f)) / 4), b = Math.floor(bt), fr = sm((bt - b) / 0.33), jump = i => (hash(Z.si, i, 21) - 0.5) * 1.4;
+      let acc = 0; for (let i = 1; i < b && i < 256; i++) acc += jump(i); if (b >= 1) acc += jump(b) * fr;
+      yaw += acc; pitch += (hash(Z.si, b, 22) - 0.5) * 0.3 * fr + (hash(Z.si, b - 1, 22) - 0.5) * 0.3 * (1 - fr);
+    }
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
-    const dist = 3.8 - hash(si, 5, 3) * 0.5 - lo * 0.16, fov = H * (0.95 + hash(si, 5, 4) * 0.25), ox = W * (0.5 + (hash(si, 5, 5) - 0.5) * 0.16), oy = H * 0.5;
-    const V = F.v, N = F.n, n = V.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+    const close = MODES[Z.mode] === 'CLOSE' || F.kind === 8, dist = (close ? 2.5 : 3.6 - hash(Z.si, 5, 3) * 0.6) - lo * 0.22 - Z.hit * 0.35, fov = H * (0.9 + hash(Z.si, 5, 4) * 0.3) * (o.sc || 1);
+    const shake = Z.hit * 14 * k, ox = (o.ox != null ? o.ox : W * (0.5 + (hash(Z.si, 5, 5) - 0.5) * 0.12)) + (hash(Z.ts, 1, 9) - 0.5) * shake, oy = (o.oy != null ? o.oy : H * 0.5) + (hash(Z.ts, 2, 9) - 0.5) * shake;
+    const rot = (x, y, z, out) => { const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; out[0] = x1 * cr - y1 * sr; out[1] = x1 * sr + y1 * cr; out[2] = z2; return out; };
+    const V = F.v, N = F.n, n = V.length / 3, X = new Float32Array(n), Y = new Float32Array(n), ZZ = new Float32Array(n), R3 = [0, 0, 0], fl = [0, 0, 0], ap = Z.apart;
     for (let i = 0; i < n; i++) {
       const d = D[F.own[i]] || { e: 0, j: 0, jn: 0 }, s = F.seed[i], vx = V[i * 3], vy = V[i * 3 + 1], vz = V[i * 3 + 2];
-      // a smooth swell through the form (the part's level), a little shimmer (the highs), and a few vertices jolted on a note
-      const wob = Math.sin(vx * 2.7 + t * 1.6) * Math.sin(vy * 2.2 - t * 1.2) * Math.cos(vz * 2.4 + t * 0.9) * 0.5 + 0.5;
-      const push = d.e * 0.16 * (0.25 + 0.75 * wob) + hi * 0.025 * Math.sin(s * 50 + t * 9), jolt = s < 0.3 ? d.j * (hash(i, d.jn, F.kind) - 0.2) * 0.36 : 0;
-      let x = V[i * 3] + N[i * 3] * (push + jolt), y = V[i * 3 + 1] + N[i * 3 + 1] * (push + jolt), z = V[i * 3 + 2] + N[i * 3 + 2] * (push + jolt);
-      let x1 = x * cy + z * sy, z1 = -x * sy + z * cy; let y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; const x2 = x1 * cr - y1 * sr, y2 = x1 * sr + y1 * cr;
-      const q = fov / (z2 + dist); X[i] = ox + x2 * q; Y[i] = oy - y2 * q; Z[i] = z2;
+      const wob = Math.sin(vx * 2.7 + t * 1.9) * Math.sin(vy * 2.2 - t * 1.4) * Math.cos(vz * 2.4 + t * 1.1) * 0.5 + 0.5;
+      const push = d.e * 0.2 * (0.25 + 0.75 * wob) + hi * 0.03 * Math.sin(s * 50 + t * 9), jolt = s < 0.3 ? d.j * (hash(i, d.jn, F.kind) - 0.2) * 0.5 : 0;
+      let x = vx + N[i * 3] * (push + jolt), y = vy + N[i * 3 + 1] * (push + jolt), z = vz + N[i * 3 + 2] * (push + jolt);
+      if (ap > 0.001) { this.fly(F.piece[i], vx, vy, vz, fl); x += fl[0] * ap; y += fl[1] * ap; z += fl[2] * ap; }
+      rot(x, y, z, R3); const q = fov / Math.max(0.25, R3[2] + dist); X[i] = ox + R3[0] * q; Y[i] = oy - R3[1] * q; ZZ[i] = R3[2];
     }
-    // the lines, in four depths (nearer brighter)
+    // the faces: each a piece of its own (it flies apart whole and shrinks), shaded by how it faces the light, far first
+    if (!o.wire && F.faces.length) {
+      const L = [0.35, 0.75, -0.55], list = [], pts = [];
+      for (const fc of F.faces) {
+        const d = D[fc.own] || { e: 0, j: 0 }; this.fly(fc.piece, fc.c[0], fc.c[1], fc.c[2], fl); const shr = 1 - Math.min(0.75, ap * 0.45), pr = [];
+        let zs = 0, near = false; const w3 = [];
+        for (const i of fc.f) {
+          const px = fc.c[0] + (V[i * 3] - fc.c[0]) * shr + fl[0] * ap + N[i * 3] * d.e * 0.12, py = fc.c[1] + (V[i * 3 + 1] - fc.c[1]) * shr + fl[1] * ap + N[i * 3 + 1] * d.e * 0.12, pz = fc.c[2] + (V[i * 3 + 2] - fc.c[2]) * shr + fl[2] * ap + N[i * 3 + 2] * d.e * 0.12;
+          rot(px, py, pz, R3); w3.push(R3[0], R3[1], R3[2]); if (R3[2] + dist < 0.45) near = true; const q = fov / Math.max(0.25, R3[2] + dist); pr.push(ox + R3[0] * q, oy - R3[1] * q); zs += R3[2];
+        }
+        const ax = w3[3] - w3[0], ay = w3[4] - w3[1], az = w3[5] - w3[2], bx = w3[6] - w3[0], by = w3[7] - w3[1], bz = w3[8] - w3[2];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+        const lit = Math.abs(nx * L[0] + ny * L[1] + nz * L[2]);
+        if (near) continue;   // (a face at the lens would fill the frame)
+        list.push({ z: zs / fc.f.length, pr, lit, hot: d.j > 0.35 && hash(fc.piece, 3, 3) < 0.5, rim: Math.pow(1 - Math.abs(nz), 2) });
+      }
+      list.sort((a, b) => b.z - a.z);
+      for (const it of list) {
+        const pr = it.pr, depth = clamp((1.3 - it.z) / 2.6, 0.25, 1); g.beginPath(); g.moveTo(pr[0], pr[1]); for (let j = 2; j < pr.length; j += 2) g.lineTo(pr[j], pr[j + 1]); g.closePath();
+        if (it.hot) g.fillStyle = rgba(Z.acc, 0.85 * alpha);
+        else { const c = Math.round(14 + it.lit * 120 * depth + it.rim * 40); g.fillStyle = `rgba(${c},${c},${Math.min(255, c + 6)},${0.82 * alpha})`; }
+        g.fill(); pts.push(pr);
+      }
+      // a fine light edge on every face
+      g.strokeStyle = `rgba(236,238,242,${0.22 * alpha})`; g.lineWidth = Math.max(0.6, 0.8 * k);
+      g.beginPath(); for (const pr of pts) { g.moveTo(pr[0], pr[1]); for (let j = 2; j < pr.length; j += 2) g.lineTo(pr[j], pr[j + 1]); g.closePath(); } g.stroke();
+    }
+    // the lines, in four depths (nearer brighter): stretched into threads when the form flies apart
     const E = F.e, paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-    for (let i = 0; i < E.length; i += 2) { const a = E[i], b = E[i + 1], z = (Z[a] + Z[b]) * 0.5, d = clamp(Math.floor((z + 1.2) / 2.4 * 4), 0, 3); paths[d].moveTo(X[a], Y[a]); paths[d].lineTo(X[b], Y[b]); }
-    const AL = [0.85, 0.55, 0.32, 0.16];
-    g.lineWidth = Math.max(0.9, 1.35 * k); for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(236,238,242,${AL[d] * alpha})`; g.stroke(paths[d]); }
-    if (!pts) return;
-    // the vertices of the parts playing now, in the section's colour
-    const P = new Path2D(), Q = new Path2D(); let any = false;
-    for (let i = 0; i < n; i++) { const d = D[F.own[i]]; if (!d || !d.on || F.seed[i] > 0.45) continue; const big = d.j > 0.3 && F.seed[i] < 0.3, s = (big ? 5 : 2.6) * k * (Z[i] < 0 ? 1.2 : 0.85); (big ? Q : P).rect(X[i] - s / 2, Y[i] - s / 2, s, s); any = true; }
-    if (any) { g.fillStyle = rgba(acc, 0.85 * alpha); g.fill(P); g.fillStyle = rgba('#ffffff', alpha); g.fill(Q); }
+    for (let i = 0; i < E.length; i += 2) { const a = E[i], b = E[i + 1], z = (ZZ[a] + ZZ[b]) * 0.5, d = clamp(Math.floor((z + 1.2) / 2.4 * 4), 0, 3); paths[d].moveTo(X[a], Y[a]); paths[d].lineTo(X[b], Y[b]); }
+    const AL = [0.95, 0.62, 0.36, 0.18];
+    g.lineWidth = Math.max(0.9, 1.4 * k); for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(240,242,246,${AL[d] * alpha})`; g.stroke(paths[d]); }
+    if (o.wire) return;
+    // the vertices of the parts playing now
+    const Pp = new Path2D(), Q = new Path2D(); let any = false;
+    for (let i = 0; i < n; i++) { const d = D[F.own[i]]; if (!d || !d.on || F.seed[i] > 0.4) continue; const big = d.j > 0.3 && F.seed[i] < 0.25, s = (big ? 6 : 2.6) * k * (ZZ[i] < 0 ? 1.2 : 0.85); (big ? Q : Pp).rect(X[i] - s / 2, Y[i] - s / 2, s, s); any = true; }
+    if (any) { g.fillStyle = rgba(Z.acc, 0.9 * alpha); g.fill(Pp); g.fillStyle = rgba('#ffffff', alpha); g.fill(Q); }
+    void P;
   }
-  hud(g, sec, f, si, S0, F, acc) {
-    const k = this.k, W = this.W, H = this.H, m = 44 * k, MO = this.MO, a = sm((sec - 2.2) / 1.2);
+  hud(g, sec, f, Z) {
+    const k = this.k, W = this.W, H = this.H, m = 44 * k, MO = this.MO, a = sm((sec - 2.6) / 1.2);
     if (a <= 0) return;
     g.save(); g.globalAlpha = a;
-    // crop marks in the corners
-    g.strokeStyle = 'rgba(230,232,236,.5)'; g.lineWidth = 1.2 * k; const c = 22 * k;
+    g.strokeStyle = 'rgba(230,232,236,.5)'; g.lineWidth = Math.max(1, 1.2 * k); const c = 22 * k;
     for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) { g.beginPath(); g.moveTo(x, y + sy * c); g.lineTo(x, y); g.lineTo(x + sx * c, y); g.stroke(); }
     g.font = `500 ${Math.round(15 * k)}px ${MO}`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = 'rgba(230,232,236,.72)';
     const fr = Math.floor(sec * 30), tc = [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, Math.floor(sec) % 60, fr % 30].map(x => String(x).padStart(2, '0')).join(':');
     g.fillText(('BIT8YTE ▸ ' + (this.S.name || 'SONG')).toUpperCase(), m + 34 * k, m + 4 * k);
-    g.fillStyle = acc; g.fillText(String(si + 1).padStart(2, '0') + ' / ' + String(this.secs.length).padStart(2, '0') + (S0.name ? '  ' + S0.name.toUpperCase() : ''), m + 34 * k, m + 26 * k);
+    const S0 = this.secs[Z.S.si]; g.fillStyle = Z.acc; g.fillText(String(Z.S.si + 1).padStart(2, '0') + '.' + (Z.S.j + 1) + ' / ' + String(this.secs.length).padStart(2, '0') + (S0 && S0.name ? '  ' + S0.name.toUpperCase() : ''), m + 34 * k, m + 26 * k);
     g.textAlign = 'right'; g.fillStyle = 'rgba(230,232,236,.72)'; g.fillText(tc, W - m - 34 * k, m + 4 * k);
     g.fillText('BAR ' + this.fmtPos(f).padStart(5, '0'), W - m - 34 * k, m + 26 * k);
-    // the parts as rows of cells, with their level in hex
     const rows = this.parts.slice(0, 12), lh = 19 * k, y0 = H - m - 34 * k - rows.length * lh;
     g.textAlign = 'left';
     rows.forEach((p, i) => {
       const y = y0 + i * lh, e = this.lr(p.id, sec), n = Math.round(e * 12); g.fillStyle = 'rgba(230,232,236,.55)'; g.fillText(p.c.short.padEnd(5, ' '), m + 34 * k, y);
-      for (let c2 = 0; c2 < 12; c2++) { g.fillStyle = c2 < n ? (c2 >= 10 ? acc : 'rgba(236,238,242,.85)') : 'rgba(236,238,242,.12)'; g.fillRect(m + 104 * k + c2 * 10 * k, y + 3 * k, 7 * k, 9 * k); }
+      for (let c2 = 0; c2 < 12; c2++) { g.fillStyle = c2 < n ? (c2 >= 10 ? Z.acc : 'rgba(236,238,242,.85)') : 'rgba(236,238,242,.12)'; g.fillRect(m + 104 * k + c2 * 10 * k, y + 3 * k, 7 * k, 9 * k); }
       g.fillStyle = 'rgba(230,232,236,.45)'; g.fillText(Math.round(e * 255).toString(16).toUpperCase().padStart(2, '0'), m + 232 * k, y);
     });
     g.textAlign = 'right'; g.fillStyle = 'rgba(230,232,236,.55)';
-    g.fillText('FORM ' + String(F.kind + 1).padStart(2, '0') + ' / ' + FORMS[F.kind], W - m - 34 * k, H - m - 52 * k);
-    g.fillText('LO ' + this.band('lo', sec).toFixed(2) + '  MID ' + this.band('mid', sec).toFixed(2) + '  HI ' + this.band('hi', sec).toFixed(2), W - m - 34 * k, H - m - 30 * k);
+    g.fillText('FORM ' + String(Z.form.kind + 1).padStart(2, '0') + ' / ' + FORMS[Z.form.kind] + '  ·  ' + MODES[Z.mode], W - m - 34 * k, H - m - 52 * k);
+    g.fillText('LO ' + this.band('lo', sec).toFixed(2) + '  MID ' + this.band('mid', sec).toFixed(2) + '  HI ' + this.band('hi', sec).toFixed(2) + '  APART ' + Z.apart.toFixed(2), W - m - 34 * k, H - m - 30 * k);
     g.restore();
   }
+  // the title types itself in (each letter a few wrong glyphs first), holds, and breaks up
   titleCard(g, sec) {
-    if (sec > 4) return;
-    const k = this.k, W = this.W, H = this.H, a = sm(sec / 0.6) * (1 - sm((sec - 2.6) / 1.1)); if (a <= 0) return;
-    g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#f1f2f4';
-    g.font = `700 ${Math.round(92 * k)}px ${this.UI}`; g.fillText(this.title.toUpperCase(), W / 2, H / 2 + 18 * k, W * 0.86);
-    g.font = `500 ${Math.round(20 * k)}px ${this.MO}`; g.fillStyle = 'rgba(230,232,236,.6)'; if (this.sub) g.fillText(this.sub.toUpperCase(), W / 2, H / 2 + 70 * k, W * 0.8);
-    g.fillRect(W / 2 - 60 * k, H / 2 - 92 * k, 120 * k, 2 * k);
+    if (sec > 4.2) return;
+    const k = this.k, W = this.W, H = this.H, a = sm(sec / 0.3) * (1 - sm((sec - 3.0) / 1.0)); if (a <= 0) return;
+    const T = this.title.toUpperCase(), fs = Math.round(clamp(W * 0.86 / Math.max(6, T.length) / 0.78, 30 * k, 96 * k)), sp = Math.round(fs * 0.18);
+    g.save(); g.globalAlpha = a; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `700 ${fs}px ${this.MO}`;
+    const cw = g.measureText('M').width + sp, x0 = Math.round(W / 2 - (T.length * cw - sp) / 2), y = Math.round(H / 2 + fs * 0.3), fr = Math.floor(sec * 30);
+    for (let i = 0; i < T.length; i++) {
+      const due = 0.15 + i * 0.045, ch = T[i]; if (sec < due) continue;
+      const settled = sec > due + 0.35, wrong = !settled || (sec > 2.9 && hash(fr, i, 61) < (sec - 2.9) * 0.6);
+      const c = ch === ' ' ? ' ' : wrong ? GLYPH[Math.floor(hash(fr, i, 62) * GLYPH.length)] : ch;
+      g.fillStyle = wrong ? 'rgba(240,242,246,.55)' : '#f1f2f4'; g.fillText(c, x0 + i * cw, y);
+    }
+    if (this.sub) { g.font = `500 ${Math.round(18 * k)}px ${this.MO}`; g.fillStyle = 'rgba(230,232,236,.6)'; g.textAlign = 'center'; if (sec > 0.9) g.fillText(this.sub.toUpperCase(), W / 2, Math.round(y + fs * 0.75 + 20 * k), W * 0.8); }
+    g.fillStyle = '#f1f2f4'; g.fillRect(Math.round(W / 2 - 60 * k), Math.round(y - fs - 34 * k), Math.round(120 * k * sm(sec / 0.8)), Math.max(1, Math.round(2 * k)));
     g.restore();
   }
-  // the tear: on a drum hit (and the first frames of a section) strips of the frame slide sideways and a band turns over
-  glitch(g, sec, f, si, into) {
-    let amt = 0, seed = 0;
-    for (const p of this.drm) { const l = this.last(p, f); if (l && l.age < 0.1) { const a = Math.exp(-l.age / 0.035) * this.vel(l.n); if (a > amt) { amt = a; seed = l.j * 31 + p.i; } } }
-    if (into < 0.06 && si > 0) { amt = 1; seed = si * 977; }
-    const tt = this.title; if (sec > 2.6 && sec < 3.5) { const a = 0.6 * (1 - Math.abs(sec - 3.05) / 0.45); if (a > amt) { amt = a; seed = Math.floor(sec * 30); } } void tt;
-    if (amt < 0.3) return;
+  // the tear: strips slid sideways, the colours split, blocks moved, streaks smeared, a band turned over
+  tear(g, sec, Z) {
+    const amt = Z.tear, seed = Z.ts; if (amt < 0.25) return;
     const k = this.k, W = this.W, H = this.H, sc = this.scratch(); sc.drawImage(g.canvas, 0, 0);
-    const n = 3 + Math.floor(hash(seed, 1, 1) * 6);
-    for (let i = 0; i < n; i++) { const y = hash(seed, i, 2) * H, h = (4 + hash(seed, i, 3) * 70) * k, dx = (hash(seed, i, 4) - 0.5) * W * 0.12 * amt; g.drawImage(sc.canvas, 0, y, W, h, dx, y, W, h); }
-    if (amt > 0.55) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; const y = hash(seed, 9, 5) * H; g.fillRect(0, y, W, (6 + hash(seed, 9, 6) * 36) * k); g.restore(); }
+    const src = sc.canvas;   // (every piece is taken from this one copy of the frame: drawing the frame onto itself copies it each time)
+    const n = 2 + Math.floor(hash(seed, 1, 1) * 4 + amt * 6);
+    for (let i = 0; i < n; i++) { const y = Math.floor(hash(seed, i, 2) * H), h = Math.ceil((3 + hash(seed, i, 3) * 80 * amt) * k), dx = Math.round((hash(seed, i, 4) - 0.5) * W * 0.16 * amt); g.drawImage(src, 0, y, W, h, dx, y, W, h); }
+    if (amt > 0.4) {   // blocks moved from one place to another
+      const b = 4 + Math.floor(hash(seed, 8, 1) * 8); for (let i = 0; i < b; i++) { const w = Math.round((30 + hash(seed, i, 81) * 160) * k), h = Math.round((16 + hash(seed, i, 82) * 90) * k), sx = Math.floor(hash(seed, i, 83) * (W - w)), sy = Math.floor(hash(seed, i, 84) * (H - h)), dx = Math.floor(hash(seed, i, 85) * (W - w)), dy = Math.floor(hash(seed, i, 86) * (H - h)); g.drawImage(src, sx, sy, w, h, dx, dy, w, h); }
+    }
+    if (amt > 0.5) {   // streaks: one row of pixels pulled down a band
+      const s = 1 + Math.floor(hash(seed, 9, 1) * 4); for (let i = 0; i < s; i++) { const y = Math.floor(hash(seed, i, 91) * H), h = Math.round((20 + hash(seed, i, 92) * 140) * k), x = Math.floor(hash(seed, i, 93) * W * 0.6), w = Math.round(W * (0.2 + hash(seed, i, 94) * 0.6)); g.drawImage(src, x, y, w, 1, x, y, w, h); }
+    }
+    if (amt > 0.35) {   // the colours split in a few bands: red one way, cyan the other
+      const s2 = this.scratch2(), d = Math.round((6 + 26 * amt * hash(seed, 7, 7)) * k), nb = 1 + Math.floor(hash(seed, 7, 8) * 3);
+      for (let i = 0; i < nb; i++) {
+        const y = Math.floor(hash(seed, i, 71) * H * 0.85), h = Math.ceil(H * (0.06 + hash(seed, i, 72) * 0.22 * amt));
+        s2.globalCompositeOperation = 'source-over'; s2.drawImage(src, 0, y, W, h, 0, y, W, h); s2.globalCompositeOperation = 'multiply'; s2.fillStyle = '#ff0000'; s2.fillRect(0, y, W, h);
+        sc.globalCompositeOperation = 'multiply'; sc.fillStyle = '#00ffff'; sc.fillRect(0, y, W, h); sc.globalCompositeOperation = 'source-over';
+        g.save(); g.beginPath(); g.rect(0, y, W, h); g.clip(); g.fillStyle = '#000'; g.fillRect(0, y, W, h); g.drawImage(s2.canvas, 0, y, W, h, d, y, W, h); g.globalCompositeOperation = 'lighter'; g.drawImage(src, 0, y, W, h, -d, y, W, h); g.restore();
+      }
+    }
+    if (amt > 0.55) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#ffffff'; const y = Math.floor(hash(seed, 9, 5) * H); g.fillRect(0, y, W, Math.ceil((6 + hash(seed, 9, 6) * 50) * k)); g.restore(); }
+    // fine scan lines over the torn frame
+    if (amt > 0.45) { g.fillStyle = `rgba(0,0,0,${0.25 * amt})`; const st = Math.max(2, Math.round(3 * k)); g.beginPath(); for (let y = 0; y < H; y += st * 2) g.rect(0, y, W, st); g.fill(); }
   }
+  scratch2() { if (!this._sc2) { this._sc2 = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(this.W, this.H) : Object.assign(G.document.createElement('canvas'), { width: this.W, height: this.H }); this._sg2 = this._sc2.getContext('2d', { alpha: false }); } return this._sg2; }
 }
 
 /* ---------- SIGNAL: black and white data ----------
