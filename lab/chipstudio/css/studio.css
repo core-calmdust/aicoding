@@ -658,9 +658,16 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .pldp{height:32px;font-size:13.5px;justify-content:flex-start}.pldp svg{width:15px;height:15px}
 .pld.empty>*{visibility:hidden}
 /* the playhead: across the card's picture and the deck's envelope while it sounds */
-.plph{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px var(--g),0 0 2px #fff;opacity:0;pointer-events:none}
+/* (moved by transform only: the compositor slides it, nothing is laid out or painted again while it runs) */
+.plph{position:absolute;inset:0;pointer-events:none;opacity:0;transform:translateX(-100%);will-change:transform}
+.plph::after{content:'';position:absolute;right:-1px;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px var(--g),0 0 2px #fff}
+.pldew,.pcart{overflow:hidden}
 .play>.pldew>.plph,.pc.play .plph{opacity:1;animation:plsweep var(--dur,1s) linear forwards}
-@keyframes plsweep{from{left:0;opacity:1}92%{opacity:1}to{left:100%;opacity:0}}
+@keyframes plsweep{from{transform:translateX(-100%);opacity:1}92%{opacity:1}to{transform:translateX(0);opacity:0}}
+/* the library is a busy page of its own: no blur of the studio behind it (a blur is drawn again whenever anything moves under
+   it), each card kept to itself, the cards out of view skipped */
+.dlg:has(.card.presets){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,6,10,.72)}
+.pc{contain:layout paint style;content-visibility:auto;contain-intrinsic-size:auto 104px}
 /* the cards */
 .pll{flex:1;min-height:0;overflow:auto;padding:2px 6px 8px 2px;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));grid-auto-rows:max-content;align-content:start;gap:8px;outline:none}
 .pll h5.plgh{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:14px 0 0;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--g) 40%,transparent);color:var(--g);font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
