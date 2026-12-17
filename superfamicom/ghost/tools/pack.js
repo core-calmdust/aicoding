@@ -183,7 +183,8 @@ for (const s of list) {
   const moonCut = fullFar ? null : 66;   // (the fixed sky's last line: the halo fades out above it, layers.js)
   const moonPals = fullFar && !farRides ? null : L.moonHalo(sky.rest, sky.grad, th, 240, 0, moonCut);
   if (moonPals) L.moonHalo(restFar, sky.grad, th, 240, 2, moonCut); else restFar.data = sky.rest.data;
-  const far = TENT ? TENT.img : L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
+  let far = TENT ? TENT.img : L.readImg(fullFar ? th + '-farfull' : th + '-far', 640, 240);
+  if (th === 'carousel' && fullFar) far = require('./carousel').redraw(far, L.readImg(th + '-far', 640, 240));   // (the carousel drawn again for BG3: tools/carousel.js)
   const SKYROWS = 12, F0 = fullFar ? 0 : 10;            // sky region: map rows 0-11; far region: strip rows 10-29 (0-29)
   const comp = { w: 640, h: 240, data: Buffer.alloc(640 * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < 640; x++) {
@@ -203,7 +204,8 @@ for (const s of list) {
   both.data = Buffer.alloc(both.w * both.h * 4);
   for (let y = 0; y < farCut.h; y++) farCut.data.copy(both.data, y * both.w * 4, y * 640 * 4, (y + 1) * 640 * 4);
   for (let y = 0; y < skyTop.h; y++) skyTop.data.copy(both.data, (y * both.w + 640) * 4, y * 256 * 4, (y + 1) * 256 * 4);
-  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3, fixed: moonPals || undefined });
+  const fixed3 = (moonPals || []).concat(th === 'carousel' && fullFar ? [require('./carousel').PAL.map(c => C.c15(...c))] : []);   // (the carousel's own colours: tools/carousel.js)
+  const bg3 = L.cutLayer(both, { bpp: 2, npal: 6, ncol: 3, fixed: fixed3.length ? fixed3 : undefined });
   // far and sky share BG3's slots 1-415 (416-511 are the HUD's): the sky stays in whole, the far strip a window of
   // 34 columns at a time; a theme with too many tiles (clouds, stars) has its most alike tiles merged
   const BG3_SLOTS = 415, winMax = (cols, w, cyc) => { let m = 0; const n = cols.length; for (let c = 0; c < (cyc ? n : Math.max(1, n - w)); c++) { const u = new Set(); for (let k = 0; k < w; k++) { const cc = cyc ? (c + k) % n : c + k; if (cc < n) for (const e of cols[cc]) u.add(e[1]); } m = Math.max(m, u.size); } return m; };

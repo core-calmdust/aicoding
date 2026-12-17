@@ -78,6 +78,13 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   the merge's red blocks). It is drawn again for the machine: upright stripes every 32 px (red with a lit and a shadowed
   fold, three tones by height; the dark ones clear for the backdrop's gradient), a valance of scallops with a gold rope,
   a few lamp dots, as one full far strip (stage flag 128, no fixed sky).
+- The carousel of stage 2 (tools/carousel.js, こあ 2026-12-17「ボロく見えすぎる…SFCの絵として美しく」): baked from the
+  browser into the full far strip it lost its colours to the merge (BG3: 3 of its 6 palettes are the moon's halo) and
+  its haze became noise. It is drawn again in one fixed palette of its own (night, gold, red; pack.js gives it to the
+  palettizer with the halo's): a red and gold cone of 12 wedges with dark seams, a scalloped valance, a row of lights,
+  five golden horses with red manes on gold poles, the mirrored centre column, a skirt of bulbs; no haze. It stands at
+  strip x 220, between the moon's two halos (a cell with both took one palette: a dark block), in front of the strip's
+  trees. The helter-skelter is put on the same colours.
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
 - The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
   the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
