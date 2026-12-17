@@ -87,4 +87,16 @@ const mk = notes => { const s = song(); s.tracks.P1 = { notes: notes.map(x => Ob
   const s = mk([N(0, 60)]); s.tracks.P2 = { notes: [], echo: { src: 'P1', delay: 6, taps: 1, fade: 50 } }; CS.arr.rpSet(s, 'P1', 0, 1, { tr: 7 });
   ok(CS.playNotes(s, 'P2')[0].p === 67, 'an echo of a transposed region is transposed');
 }
+// [12-17] a region's own name: kept, carried as its parameters, and the region made for it goes when it is cleared
+{
+  const s = mk([N(0, 60), N(BAR, 62)]); CS.arr.rpSet(s, 'P1', 0, 2, { nm: '  サビ  ' });
+  ok(s.regions.length === 1 && s.regions[0].nm === 'サビ' && CS.arr.regName(s, CS.chan('P1'), s.regions[0]) === 'サビ', 'named: trimmed, shown (' + J(s.regions) + ')');
+  ok(CS.playNotes(s, 'P1') === s.tracks.P1.notes, 'a name alone changes nothing played');
+  const s2 = CS.clone(s); CS.arr.move(s2, ['P1'], 0, BAR * 2, ['P1'], BAR * 4, true, {}); ok(s2.regions.filter(R => R.nm === 'サビ').length === 2, 'copied: the copy has the name');
+  const s3 = CS.clone(s); CS.arr.regCut(s3, 'P1', 1, 2); ok(s3.regions.length === 1 && s3.regions[0].nm === 'サビ', 'cut: what is left keeps it');
+  const s4 = CS.clone(s); s4.regions[0].nm = 'x'.repeat(80); CS.arr.regClean(s4); ok(s4.regions[0].nm.length === 40, 'loaded again: 40 characters at most');
+  CS.arr.rpSet(s, 'P1', 0, 2, { tr: 2 }); CS.arr.rpSet(s, 'P1', 0, 2, { nm: '' }); ok(s.regions.length === 1 && s.regions[0].tr === 2 && !s.regions[0].nm, 'name cleared, the transpose stays');
+  CS.arr.rpSet(s, 'P1', 0, 2, { tr: 0 }); ok(!s.regions, 'nothing left: the region made for them goes');
+  ok(CS.arr.regName(s, CS.chan('P1'), null) === CS.trackName(s, CS.chan('P1')), 'no name: the track\'s');
+}
 console.log(fail ? fail + ' FAIL' : 'all ok'); process.exit(fail ? 1 : 0);

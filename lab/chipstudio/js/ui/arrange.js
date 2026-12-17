@@ -19,7 +19,7 @@ let HEAD = 200; const RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
-const RMIN = 24, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
+const RMIN = 24, RMAX = 480, AUTO_H = 56, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -42,8 +42,11 @@ class Arrange {
     this.bind(); this.hw = HEAD = Arrange.headW(); document.documentElement.style.setProperty('--trk', HEAD + 'px'); this.headBind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
-    this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.autoR(k)) this._ak = k; } catch (e) {}
-    this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
+    /* [12-17 こあ「オートメーションは各トラックで幅を出した時に表示できるように、各トラックは幅を自由に変えられるように
+       （一括でサイズを変える時は相対的に）。上のオートメーション選択は廃止」] each row its own height (the shared height
+       × its factor, fk: { id: factor }) and its own line (akr: { id: key }), shown when the row is AUTO_H tall */
+    this.ae = new window.StudioAutoEdit(app); this.fk = {}; this.akr = {};
+    try { this.fk = JSON.parse(localStorage.getItem('chipstudio-trh') || '{}') || {}; this.akr = JSON.parse(localStorage.getItem('chipstudio-trak') || '{}') || {}; } catch (e) {}
     // [12-17 こあ「追従ボタンはアレンジ、ピアノロール側にそれぞれ」] the arrangement's own follow (App S.followA)
     { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>';
       b.onpointerdown = e => e.stopPropagation(); b.onclick = () => { app.setFollow('a', !app.S.followA); }; cv.parentElement.append(b); }
@@ -65,33 +68,48 @@ class Arrange {
     try { this.draw(); } catch (e) { console.error('BIT8YTE arrange:', e); }
   }
   /* ---------- automation on the tracks ---------- */
-  // the list of lines (App.autoMenu: none, the built-in lines, the parameters some row has, "pick a parameter…")
-  autoPicker() {
-    const s = document.createElement('button'); s.type = 'button'; s.className = 'arrauto'; s.append(document.createElement('span'));
-    s.onclick = () => { const m = document.querySelector('#menu'); if (!m.hidden && m.dataset.k === 'auto') { m.hidden = true; return; } this.autoMenuOpen(); };
-    s.onpointerdown = e => e.stopPropagation(); return s;
+  // a row's line picker (the track header, shown on tall rows): App.autoMenu with this channel's lines
+  akButton(c) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tak'; b.append(document.createElement('span'));
+    b.onclick = e => { e.stopPropagation(); const m = document.querySelector('#menu'); if (!m.hidden && m.dataset.k === 'auto') { m.hidden = true; return; } this.autoMenuOpen(c.id, b); };
+    b.onpointerdown = e => e.stopPropagation(); b.dataset.ch = c.id; this.akLook(b, c.id); return b;
+  }
+  akLook(b, id) {
+    const A = this.app, k = this.akKey(id), par = CS.isPar(k);
+    if (b.dataset.k === (k || '') && b.dataset.lang === CS.lang) return; b.dataset.k = k || ''; b.dataset.lang = CS.lang;
+    b.firstChild.textContent = k ? A.autoName(k, id) : 'A';
+    b.className = 'tak' + (k ? ' on lm-' + (par ? 'par' : k) : '');
+    b.title = T('arrAutoH') + (k ? '\n\n' + (par ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH') : '');
   }
   // the parameter lines on the rows shown
   parKeys() { const o = []; for (const c of this.rows()) for (const k of this.app.parLines(c.id)) if (!o.includes(k)) o.push(k); return o; }
-  autoMenuOpen() {
-    const A = this.app, st = CS.hwPans(CS.hwOf(A.P)), ids = this.rows().map(c => c.id);
-    A.autoMenu(this.akSel, { list: [null, ...CS.AUTO_KEYS.filter(k => k !== 'pan' || st), ...this.parKeys()], cur: this.ak, has: k => ids.some(id => A.hasLine(id, k)), pick: k => { this.setAk(k); this.draw(); }, del: k => A.autoDelLine(k, ids), learn: () => A.learnStart('arr') });
+  autoMenuOpen(id, btn) {
+    const A = this.app, st = CS.hwPans(CS.hwOf(A.P));
+    A.autoMenu(btn, { list: [null, ...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)], cur: this.akKey(id), has: k => A.hasLine(id, k), pick: k => { if (id !== A.S.ch) A.pickChannel(id); this.setAkOf(id, k); this.draw(); }, del: k => A.autoDelLine(k, [id]), learn: () => A.learnStart('arr') });
   }
-  // the line shown on the tracks: the one picked, where the hardware has it (the pan only on stereo hardware; a
-  // parameter while some row has its line)
-  get ak() { const k = this._ak; if (CS.isPar(k)) return this.parKeys().includes(k) ? k : null; return k && (k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P))) ? k : null; }
-  setAk(k) { this._ak = k && CS.autoR(k) ? k : null; try { localStorage.setItem('chipstudio-arrauto', this._ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
+  // the line picked for channel id (it fits the channel; a parameter while the channel has its line)
+  akKey(id) { const k = this.akr[id]; if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return null; if (CS.isPar(k)) return this.app.parLines(id).includes(k) ? k : null; return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)) ? k : null; }
+  // the line shown on row r: its pick, when the row is tall enough
+  akOf(r) { const ch = this.rows()[r]; return ch && !this.mini && this.rhOf(r) >= AUTO_H ? this.akKey(ch.id) : null; }
+  // the line of the channel being edited (the clipboard, the keys and the menu work on its row)
+  get ak() { const r = this.rows().findIndex(c => c.id === this.S.ch); return r < 0 ? null : this.akOf(r); }
+  // a line picked for a channel: its row made tall enough to show it
+  setAkOf(id, k) {
+    if (k && CS.autoR(k)) this.akr[id] = k; else delete this.akr[id];
+    const r = this.rows().findIndex(c => c.id === id); if (k && r >= 0 && this.rhOf(r) < AUTO_H) this.setFk(id, AUTO_H / this.rh() + 0.01, true);
+    try { localStorage.setItem('chipstudio-trak', JSON.stringify(this.akr)); } catch (e) {}
+    this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true;
+  }
+  setAk(k) { this.setAkOf(this.S.ch, k); }
   pickerUI() {
-    const s = this.akSel; if (!s) return; const k = this.ak, A = this.app, par = CS.isPar(k);
-    s.firstChild.textContent = 'A: ' + (k ? A.autoName(k) : T('arrAutoOff')); s.className = 'arrauto' + (k ? ' on lm-' + (par ? 'par' : k) : ''); s.hidden = this.mini;
+    for (const b of document.querySelectorAll('#tracks .tak')) this.akLook(b, b.dataset.ch);
     if (this.folBtn) { this.folBtn.hidden = this.mini; this.folBtn.setAttribute('aria-pressed', !!this.app.S.followA); this.folBtn.title = T('followA'); }
-    s.title = T('arrAutoH') + (k ? '\n\n' + (par ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH') : '');
   }
   // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time (a
   // parameter's only on the rows that have it: a knob is picked on its own channel)
   rowV(r) {
-    const ch = this.rows()[r]; if (!ch || !this.ak || !CS.autoFits(this.ak, ch.id) || (CS.isPar(this.ak) && !this.app.hasLine(ch.id, this.ak))) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
-    return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4, ch.id));
+    const ch = this.rows()[r], k = this.akOf(r); if (!ch || !k) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rhOf(r) - 2, song = A.song();
+    return Object.assign({ id: ch.id, k, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(k, y0 + 4, y0 + h0 - 4, ch.id));
   }
   // the automation clipboard put on the picked channel's row, in the line shown (at: a tick; else the play position)
   autoPaste(at) {
@@ -103,7 +121,7 @@ class Arrange {
   }
   // the line under (x, y) when the tracks show automation and the rows are tall enough to edit it: [view, near it]
   autoAt(x, y) {
-    if (!this.ak || this.mini || this.rh() < 14 || x < HEAD || y < this.top()) return null;
+    if (this.mini || x < HEAD || y < this.top()) return null;
     const r = this.yr(y), V = this.rowV(r); if (!V) return null;
     return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) };
   }
@@ -115,15 +133,22 @@ class Arrange {
   rows() { return this.app.tRows || this.app.channels(); }
   gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
   gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
-  roff(r) { return this.gb(r) + r * this.rh(); }
+  // row r's height: the shared one × the channel's factor (a whole-arrangement zoom keeps the rows' proportions)
+  rhOf(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || 1 : 1; return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
+  roff(r) { let y = this.gb(r); for (let i = 0; i < r; i++) y += this.rhOf(i); return y; }
+  rowsH() { let y = this.gAll(); for (let i = 0, n = this.rows().length; i < n; i++) y += this.rhOf(i); return y; }
+  // a channel's factor (pinned: kept even when it comes out at 1)
+  setFk(id, f, keep) { f = Math.max(0.3, Math.min(12, f)); if (Math.abs(f - 1) < 0.02 && !keep) delete this.fk[id]; else this.fk[id] = Math.round(f * 1000) / 1000; try { localStorage.setItem('chipstudio-trh', JSON.stringify(this.fk)); } catch (e) {} this.clamp(); this.draw(); }
   top() { return this.mini ? 0 : RULER + SECT + this.tH; }
   rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(RMIN, Math.min(96, this.zrh)) : Math.max(RMIN, Math.min(40, (av - this.gAll()) / n)); }
   // the channel list on the left takes the rows' height (one line when they are low, the compact fader when tall)
   trackRows(rh) {
-    const v = rh == null ? null : Math.round(rh * 100) / 100; if (v === this.trow) return; this.trow = v;
     const B = document.getElementById('tracks'); if (!B) return;
-    if (v == null) { B.style.removeProperty('--trow'); B.classList.remove('sync', 'one', 'tall'); return; }
-    B.style.setProperty('--trow', v + 'px'); B.classList.add('sync'); B.classList.toggle('one', v < 42); B.classList.toggle('tall', v >= 56);
+    if (rh == null) { this.trow = null; B.classList.remove('sync'); for (const t of B.querySelectorAll('.trk[data-ch]')) { t.style.removeProperty('--trow'); t.classList.remove('one', 'tall'); } return; }
+    const R = this.rows(), H = R.map((c, r) => this.rhOf(r)), key = R.map(c => c.id).join() + '|' + H.join() + '|' + B.childElementCount;
+    if (key === this.trow) return; this.trow = key; B.classList.add('sync');
+    const at = {}; R.forEach((c, r) => { at[c.id] = H[r]; });
+    for (const t of B.querySelectorAll('.trk[data-ch]')) { const v = at[t.dataset.ch]; if (v == null) continue; t.style.setProperty('--trow', v + 'px'); t.classList.toggle('one', v < 42); t.classList.toggle('tall', v >= 56); t.classList.toggle('akon', v >= AUTO_H); }
   }
   setRh(v) {
     const top = this.top(), h = this.cv._h - top, c = (this.sy + h / 2) / this.rh(); this.zrh = v;
@@ -154,6 +179,29 @@ class Arrange {
     this.rfK = key; this.rfQ = q; this.rfV = v; return v;
   }
   // the region under bar b of row r (or null)
+  /* [12-17 こあ「リージョンを選んだ状態で上下左右キーで上下左右のリージョンを選択」] from the picked block (its first row):
+     ← → the region before / after on that row; ↑ ↓ the row above / below that has regions, the one under the block's
+     start (else the nearest). Nothing that way: false (the block steps by a bar or a row as before) */
+  regStep(dx, dy) {
+    const q = this.sel, R = this.rows(), song = this.app.song(), cuts = new Set(this.secs().map(x => x.at)), nb = Math.max(this.nBars(), q.b1) + 1;
+    const regs = r => { const ch = R[r]; if (!ch) return []; return this.regions(song, ch.id, nb, cuts).list.slice().sort((p, o) => p.a - o.a); };
+    let r = q.r0, Rg = null;
+    if (dx) {
+      const L = regs(r); Rg = dx < 0 ? L.filter(x => x.a < q.b0).pop() : L.find(x => x.a >= q.b1 || (x.a > q.b0 && x.e > q.b1));
+    } else {
+      for (r = q.r0 + dy; r >= 0 && r < R.length; r += dy) {
+        const L = regs(r); if (!L.length) continue;
+        Rg = L.find(x => q.b0 >= x.a && q.b0 < x.e) || L.reduce((p, o) => (Math.min(Math.abs(o.a - q.b0), Math.abs(o.e - 1 - q.b0)) < Math.min(Math.abs(p.a - q.b0), Math.abs(p.e - 1 - q.b0)) ? o : p));
+        break;
+      }
+    }
+    if (!Rg) { const cur = this.regionAt(q.r0, q.b0); return !!(cur && cur.a === q.b0 && cur.e === q.b1 && q.r0 === q.r1); }   // (on a region with none that way: it stays)
+    this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a });
+    const A = this.app; if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); else this.showRow(r);
+    // (zoomed in: the arrangement scrolls to show it)
+    if (!this.fit) { const vis = (this.cv._w - HEAD) / this.zx, t0 = this.barAt(Rg.a), t1 = this.barAt(Rg.e); if (t0 < this.sx || t1 > this.sx + vis) { this.sx = Math.max(0, t0 - vis * 0.05); this.clamp(); } }
+    this.go(this.barAt(Rg.a)); A.roll.dirty = true; return true;
+  }
   regionAt(r, b) {
     const ch = this.rows()[r]; if (!ch) return null; const song = this.app.song(), SS = this.secs();
     return this.regions(song, ch.id, Math.max(this.nBars(), b + 1), new Set(SS.map(q => q.at))).list.find(q => b >= q.a && b < q.e) || null;
@@ -162,7 +210,7 @@ class Arrange {
      { r, Rg, side: 'a' | 'e', lo, hi } with lo..hi the bars it may go to (up to the regions beside it) */
   regEdge(x, y) {
     if (this.mini || x < HEAD || y < this.top()) return null;
-    const R = this.rows(), r = this.yr(y), ch = R[r]; if (!ch || y >= this.ry(r) + this.rh()) return null;
+    const R = this.rows(), r = this.yr(y), ch = R[r]; if (!ch || y >= this.ry(r) + this.rhOf(r)) return null;
     const song = this.app.song(), tr = song.tracks[ch.id]; if (tr && tr.echo && tr.echo.src) return null;
     const list = this.regions(song, ch.id, this.nBars() + 1, new Set(this.secs().map(q => q.at))).list.slice().sort((p, q) => p.a - q.a);
     let best = null, bd = 7;
@@ -218,7 +266,7 @@ class Arrange {
     }
     return { list: out, N, echo };
   }
-  over() { return Math.max(0, this.rows().length * this.rh() + this.gAll() - (this.cv._h - this.top() - 1)); }
+  over() { return Math.max(0, (this.mini ? this.rows().length * this.rh() : this.rowsH()) - (this.cv._h - this.top() - 1)); }
   barF() { const s = this.app.song(), tm = this.app.tm(); return tm.at(s.bar) - tm.at(0); }
   // the frames shown when the whole song fits (one bar more: room to paste after the end)
   span() { const s = this.app.song(); return Math.max(1, s.len) + (this.mini ? 0 : this.barF()); }
@@ -237,7 +285,8 @@ class Arrange {
   barOf(t) { return Math.max(0, Math.floor(this.app.tm().step(Math.max(0, t)) / this.app.song().bar + 1e-9)); }
   nBars() { const s = this.app.song(); return Math.max(1, Math.ceil(this.app.tm().step(s.len) / s.bar - 1e-9)); }
   ry(r) { return this.top() + this.roff(r) - this.sy; }
-  yr(y) { const yy = y - this.top() + this.sy, rh = this.rh(); if (yy < 0 || this.mini) return Math.floor(yy / rh); const n = this.rows().length; for (let r = n - 1; r > 0; r--) if (this.roff(r) <= yy) return r; return 0; }
+  yr(y) { const yy = y - this.top() + this.sy, rh = this.rh(); if (yy < 0 || this.mini) return Math.floor(yy / rh); const n = this.rows().length; let r0 = 0; for (let r = 1; r < n; r++) { if (this.gb(r) + this.roffH(r) <= yy) r0 = r; else break; } return r0; }
+  roffH(r) { let y = 0; for (let i = 0; i < r; i++) y += this.rhOf(i); return y; }
   cell(x, y) { const n = this.rows().length; return { r: Math.max(0, Math.min(n - 1, this.yr(y))), b: this.barOf(this.xt(Math.max(HEAD, x))) }; }
   inSel(r, b) { const q = this.sel; return !!q && r >= q.r0 && r <= q.r1 && b >= q.b0 && b < q.b1; }
   // the selection, clipped to the rows there are now (the chips on and off change them)
@@ -248,14 +297,13 @@ class Arrange {
   }
   setSel(q) { this.sel = q; this.app.roll.dirty = true; }
   // the rows scrolled so that row r is in sight
-  showRow(r) { const rh = this.rh(), av = this.cv._h - this.top() - 1, y = this.roff(r); if (y < this.sy) this.sy = y; else if (y + rh > this.sy + av) this.sy = y + rh - av; this.clamp(); this.app.roll.dirty = true; }
+  showRow(r) { const rh = this.rhOf(r), av = this.cv._h - this.top() - 1, y = this.roff(r); if (y < this.sy) this.sy = y; else if (y + rh > this.sy + av) this.sy = y + rh - av; this.clamp(); this.app.roll.dirty = true; }
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     HEAD = this.mini ? 80 : this.hw; this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
-    this.trackRows(mini ? null : rh); this.headPlace(top);
-    if (this.akSel) this.akSel.hidden = mini;
+    this.trackRows(mini ? null : rh); this.headPlace(top); if (this.folBtn) this.folBtn.hidden = mini;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();
     g.save(); g.beginPath(); g.rect(HEAD, top, W - HEAD, H - top); g.clip();
@@ -263,7 +311,7 @@ class Arrange {
     const xe = this.tx(song.len); if (xe < W) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(Math.max(HEAD, xe), top, W - Math.max(HEAD, xe), H - top); }
     // rows: the current channel lit, every other one a shade apart
     R.forEach((ch, k) => {
-      const y = this.ry(k); if (y > H || y + rh < top) return;
+      const y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) return;
       if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
       else if (k % 2) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(HEAD, y, W - HEAD, rh); }
     });
@@ -280,7 +328,7 @@ class Arrange {
     g.textBaseline = 'top';
     const SB = this.block(), SM = this.drag && this.drag.type === 'move' && this.drag.moved && (this.drag.dr || this.drag.db);
     for (let k = 0; k < R.length; k++) {
-      const ch = R[k], y = this.ry(k); if (y > H || y + rh < top) continue;
+      const ch = R[k], y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) continue;
       const { list, N, echo } = this.regions(song, ch.id, Math.max(nb, bB), cuts); if (!list.length) continue;
       const col = ROWC[CS.CHX.indexOf(ch) % ROWC.length], muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id);
       let lo = 127, hi = 0; for (const n of N) { if (n.p < lo) lo = n.p; if (n.p > hi) hi = n.p; }
@@ -304,7 +352,7 @@ class Arrange {
             rr(g, x0 + (on && !SM ? 1 : .5), y0 + (on && !SM ? 1 : .5), w - (on && !SM ? 2 : 1), h0 - (on && !SM ? 2 : 1), 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
             if (head && w > 16) {
               g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.85)';
-              const t = fitText(g, 'M  ' + (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch), w - 6); g.fillText(t, x0 + 3, y0 + 1);
+              const t = fitText(g, 'M  ' + (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.arr.regName(song, ch, Rg.R), w - 6); g.fillText(t, x0 + 3, y0 + 1);
             }
           }
           g.fillStyle = 'rgba(200,206,215,.35)';
@@ -324,7 +372,7 @@ class Arrange {
           if (echo) g.setLineDash([3, 3]); rr(g, x0 + (on && !SM ? 1 : .5), y0 + (on && !SM ? 1 : .5), w - (on && !SM ? 2 : 1), h0 - (on && !SM ? 2 : 1), 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
           if (head && w > 16) {
             g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.9)';
-            const tg = rpTag(Rg.R), nm = (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch);
+            const tg = rpTag(Rg.R), nm = (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.arr.regName(song, ch, Rg.R);
             if (tg) { g.font = '700 10px ' + MONO; const tw = g.measureText(tg).width; if (w > tw + 28) { g.fillText(tg, x0 + w - tw - 4, y0 + 1); g.font = '700 10.5px Outfit, system-ui'; g.fillText(fitText(g, nm, w - tw - 14), x0 + 3, y0 + 1); } else { g.font = '700 10.5px Outfit, system-ui'; g.fillText(fitText(g, nm, w - 6), x0 + 3, y0 + 1); } }
             else g.fillText(fitText(g, nm, w - 6), x0 + 3, y0 + 1);
           }
@@ -360,9 +408,9 @@ class Arrange {
     }
     // the automation picked at the top left, over every row: a veil on the regions, then the line (points when the
     // rows are tall enough to edit it)
-    if (this.ak && !mini && rh >= 12) {
+    if (!mini) {
       for (let k = 0; k < R.length; k++) {
-        const y = this.ry(k); if (y > H || y + rh < top) continue; const V = this.rowV(k);
+        const y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) continue; const V = this.rowV(k);
         if (!V) continue;   // (a parameter's line: the rows that have none stay as they are)
         g.fillStyle = 'rgba(8,11,16,.42)'; g.fillRect(HEAD, y + 1, W - HEAD, rh - 2);
         this.ae.draw(V, { g, x0: HEAD, x1: W, top: V.top, bot: V.bot, fill: rh >= 22, points: rh >= 14, scale: false, dim: false });
@@ -375,21 +423,21 @@ class Arrange {
       const x0 = this.tx(Math.max(0, v0)), x1 = this.tx(v1), k = R.findIndex(c => c.id === S.ch);
       g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(x0, top, Math.max(2, x1 - x0), H - top);
       // (on the channel being edited: a bar along the row's foot, not a frame, so it is not taken for the selection)
-      if (k >= 0 && !mini) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(Math.round(x0), Math.round(this.ry(k) + rh) - 3, Math.max(3, x1 - x0), 2); }
+      if (k >= 0 && !mini) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(Math.round(x0), Math.round(this.ry(k) + this.rhOf(k)) - 3, Math.max(3, x1 - x0), 2); }
       else if (mini) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeRect(Math.round(x0) + .5, .5, Math.max(3, x1 - x0), H - 1); }
     }
     // the scissors' cut, the zoom tool's box
-    if (this.hcut && !this.drag && !mini) { const x = Math.round(this.tx(this.barAt(this.hcut.c))) + .5, y = this.ry(this.hcut.r); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rh); g.stroke(); g.setLineDash([]); }
+    if (this.hcut && !this.drag && !mini) { const x = Math.round(this.tx(this.barAt(this.hcut.c))) + .5, y = this.ry(this.hcut.r); g.strokeStyle = '#fff'; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + this.rhOf(this.hcut.r)); g.stroke(); g.setLineDash([]); }
     if (this.drag && this.drag.type === 'zoom') { const D = this.drag; g.strokeStyle = '#ffd166'; g.setLineDash([5, 4]); g.strokeRect(Math.min(D.x0, D.x1) + .5, Math.min(D.y0, D.y1) + .5, Math.abs(D.x1 - D.x0), Math.abs(D.y1 - D.y0)); g.setLineDash([]); }
     // a region being drawn
-    const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CHX.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]); }
+    const DN = this.drag; if (DN && DN.type === 'newreg' && !mini) { const b0 = Math.min(DN.b0, DN.b), b1 = Math.max(DN.b0, DN.b) + 1, x0 = this.tx(this.barAt(b0)), x1 = this.tx(this.barAt(b1)), y = this.ry(DN.r), col = ROWC[CS.CHX.indexOf(R[DN.r]) % ROWC.length]; g.fillStyle = rgba(col, .3); rr(g, x0 + 1, y + 1, x1 - x0 - 2, this.rhOf(DN.r) - 2, 3); g.fill(); g.strokeStyle = col; g.setLineDash([4, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, this.rhOf(DN.r) - 3, 3); g.stroke(); g.setLineDash([]); }
     // a region edge being dragged: the region's new size, and the tag
     if (DN && DN.type === 'edge' && !mini && R[DN.r]) {
       const [a2, e2] = this.edgeSpan(DN), x0 = this.tx(this.barAt(a2)), x1 = this.tx(this.barAt(e2)), y = this.ry(DN.r), col = ROWC[CS.CHX.indexOf(R[DN.r]) % ROWC.length];
-      g.fillStyle = rgba(col, .22); rr(g, x0 + 1, y + 1, x1 - x0 - 2, rh - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, rh - 3, 3); g.stroke(); g.setLineDash([]);
-      const xe = DN.side === 'a' ? x0 : x1; g.fillStyle = '#fff'; g.fillRect(Math.round(xe) - 1, y, 2, rh); g.lineWidth = 1;
-      this.edgeTag(DN, a2, e2, this.cv, xe, y + rh);
-    } else if (!this.drag && !mini && this.hedge) { const q = this.hedge; g.fillStyle = '#fff'; g.fillRect(Math.round(q.x) - 1, this.ry(q.r) + 1, 2, rh - 2); }
+      g.fillStyle = rgba(col, .22); rr(g, x0 + 1, y + 1, x1 - x0 - 2, this.rhOf(DN.r) - 2, 3); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([5, 3]); rr(g, x0 + 1.5, y + 1.5, x1 - x0 - 3, this.rhOf(DN.r) - 3, 3); g.stroke(); g.setLineDash([]);
+      const xe = DN.side === 'a' ? x0 : x1; g.fillStyle = '#fff'; g.fillRect(Math.round(xe) - 1, y, 2, this.rhOf(DN.r)); g.lineWidth = 1;
+      this.edgeTag(DN, a2, e2, this.cv, xe, y + this.rhOf(DN.r));
+    } else if (!this.drag && !mini && this.hedge) { const q = this.hedge; g.fillStyle = '#fff'; g.fillRect(Math.round(q.x) - 1, this.ry(q.r) + 1, 2, this.rhOf(q.r) - 2); }
     // the selection, and where a drag would put it
     const B = this.block();
     if (B && !mini) {
@@ -427,7 +475,6 @@ class Arrange {
     // the names
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, HEAD, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD - 1, 0, 1, H);
     if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
-    g.fillStyle = '#6f7b8c'; g.font = '600 11.5px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, RULER / 2);
     this.pickerUI();
     g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, this.tH); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + this.tH - 1, HEAD - 1, 1);
     g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + this.tH / 2 + .5);
@@ -459,6 +506,23 @@ class Arrange {
       sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
     });
     if (sp) sp.addEventListener('dblclick', () => { try { localStorage.removeItem('chipstudio-trkw'); } catch (e) {} this.setHead(200); });
+    // [12-17 こあ「各トラックは幅を自由に変えられるように」] a row header's foot dragged up or down: that row's height (its
+    // factor on the shared height); a double-click there: back to the shared height
+    if (L) {
+      const foot = e => { const t = e.target.closest && e.target.closest('.trk[data-ch]'); if (!t || this.mini) return null; const r = t.getBoundingClientRect(); return e.clientY >= r.bottom - 5 && e.clientY <= r.bottom + 1 ? t : null; };
+      L.addEventListener('pointermove', e => { if (this.rdrag) return; L.classList.toggle('rsz', !!foot(e)); });
+      L.addEventListener('pointerleave', () => { if (!this.rdrag) L.classList.remove('rsz'); });
+      L.addEventListener('pointerdown', e => {
+        const t = e.button === 0 ? foot(e) : null; if (!t) return; e.preventDefault(); e.stopPropagation();
+        const id = t.dataset.ch, r = this.rows().findIndex(c => c.id === id); if (r < 0) return;
+        const y0 = e.clientY, h0 = this.rhOf(r), base = this.rh(); this.rdrag = true; L.setPointerCapture(e.pointerId); document.body.classList.add('resizing-h');
+        const mv = ev => { const hh = Math.max(RMIN, Math.min(RMAX, h0 + ev.clientY - y0)); this.setFk(id, hh / base, true); };
+        const up = () => { L.removeEventListener('pointermove', mv); L.removeEventListener('pointerup', up); L.removeEventListener('pointercancel', up); this.rdrag = false; this.rjust = true; setTimeout(() => { this.rjust = false; }, 0); L.classList.remove('rsz'); document.body.classList.remove('resizing-h'); };
+        L.addEventListener('pointermove', mv); L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up);
+      }, true);
+      L.addEventListener('click', e => { if (this.rjust || L.classList.contains('rsz')) e.stopPropagation(); }, true);
+      L.addEventListener('dblclick', e => { const t = foot(e); if (!t) return; e.stopPropagation(); delete this.fk[t.dataset.ch]; this.setFk(t.dataset.ch, 1); }, true);
+    }
     // the wheel over the list scrolls the rows (Ctrl / ⌘: their height, as the zoom does)
     if (L) L.parentElement.addEventListener('wheel', e => {
       if (e.target.closest('select')) return; e.preventDefault();
@@ -816,7 +880,11 @@ class Arrange {
     if (R[r]) this.app.pickChannel(R[r].id); this.menu(e.clientX, e.clientY);
   }
   // where the ring opens on a right press: the rows (not the names, the ruler or the section strip)
-  ringHere(e) { return !this.mini && e.offsetX >= HEAD && e.offsetY >= this.top(); }
+  // [12-17 こあ「リージョン選択して右クリは直接右クリメニューが出るように」] on a picked region: its menu at once (no ring)
+  ringHere(e) {
+    if (this.mini || e.offsetX < HEAD || e.offsetY < this.top()) return false;
+    const { r, b } = this.cell(e.offsetX, e.offsetY); return !(this.inSel(r, b) && this.regionAt(r, b));
+  }
   // a double-click: the cell's notes selected in the editor (the mixer gives way to it)
   dbl(e) {
     if (this.tEdge(e.offsetX, e.offsetY)) { this.setTH(TEMPO0); try { localStorage.removeItem('chipstudio-tempoh'); } catch (er) {} return; }
@@ -824,6 +892,7 @@ class Arrange {
     if (!this.mini && e.offsetY >= RULER && e.offsetY < RULER + SECT && e.offsetX >= HEAD) { const q = this.secOf(e.offsetX); if (q) this.rename(q.k); else this.app.secAdd(this.barOf(this.xt(e.offsetX))); return; }
     if (!this.mini && e.offsetY < RULER && e.offsetX >= HEAD && this.app.cycDbl(e.offsetX, t => this.tx(t))) return;
     if (this.mini || e.offsetX < HEAD || e.offsetY < RULER) { if (e.offsetY < RULER && !this.mini) { this.fit = true; this.app.roll.dirty = true; } return; }
+    { const H0 = this.headAt(e.offsetX, e.offsetY); if (H0) { this.regRename(H0.ch, H0.Rg, H0.r); return; } }   // [12-17 こあ] a region's name strip: its name
     const AT = this.autoAt(e.offsetX, e.offsetY); if (AT) { this.ae.dbl(AT.V, e.offsetX, e.offsetY, e); this.app.roll.dirty = true; return; }
     const A = this.app, { r, b } = this.cell(e.offsetX, e.offsetY), ch = this.rows()[r]; if (!ch) return;
     if (A.S.view === 'mixer') A.setView(A.editView || 'roll');
@@ -874,6 +943,31 @@ class Arrange {
     m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, cx)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, cy)) + 'px';
   }
   // the name typed on the section itself
+  // the region whose name strip (its top 10px) is at (x, y): { r, ch, Rg } (echo rows: none)
+  headAt(x, y) {
+    if (this.mini || x < HEAD || y < this.top()) return null;
+    const r = this.yr(y), ch = this.rows()[r]; if (!ch || this.rhOf(r) < 22) return null;
+    const y0 = this.ry(r) + 1; if (y < y0 || y > y0 + 11) return null;
+    const song = this.app.song(), tr = song.tracks[ch.id]; if (tr && tr.echo && tr.echo.src) return null;
+    const t = this.xt(x), b = this.barOf(t), nb = Math.max(this.nBars(), b) + 1, cuts = new Set(this.secs().map(q => q.at));
+    const Rg = this.regions(song, ch.id, nb, cuts).list.find(q => b >= q.a && b < q.e); return Rg ? { r, ch, Rg } : null;
+  }
+  /* [12-17 こあ「リージョン名をダブルクリックすると名前を変えれるように」] a box over the region's name strip; empty: the
+     track's name again (the name is the region's own: song.regions[].nm, carried as its parameters are) */
+  regRename(ch, Rg, r) {
+    const A = this.app, song = A.song(), box = this.cv.parentElement, old = box.querySelector('.secin'); if (old) old.remove();
+    const x0 = Math.max(HEAD, this.tx(this.barAt(Rg.a))), x1 = Math.min(this.cv._w, this.tx(this.barAt(Rg.e))), cur = (Rg.R && Rg.R.nm) || '';
+    const inp = document.createElement('input'); inp.className = 'secin regin'; inp.value = cur; inp.placeholder = CS.trackName(song, ch); inp.maxLength = 40; inp.spellcheck = false;
+    Object.assign(inp.style, { left: x0 + 1 + 'px', top: this.ry(r) + 1 + 'px', width: Math.max(110, x1 - x0 - 2) + 'px', height: '18px' });
+    let done = false; const fin = ok => {
+      if (done) return; done = true; const v = inp.value.trim(); inp.remove();
+      if (ok && v !== cur) { A.begin(); CS.arr.rpSet(A.song(), ch.id, Rg.a, Rg.e - Rg.a, { nm: v }); A.commit(); A.touched(); this.draw(); if (A.insp) A.insp.sync(true); }
+      this.cv.focus({ preventScroll: true });
+    };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); });
+    inp.addEventListener('blur', () => fin(true)); inp.addEventListener('pointerdown', e => e.stopPropagation());
+    box.append(inp); inp.focus(); inp.select();
+  }
   rename(k) {
     const q = this.secs()[k]; if (!q) return;
     const box = this.cv.parentElement, old = box.querySelector('.secin'); if (old) old.remove();
@@ -911,6 +1005,7 @@ class Arrange {
     if (a === 'del') return go(() => A.arrClear());
     if (a === 'desel') { this.setSel(null); return false; }
     const dir = { left: [-1, 0, 0], right: [1, 0, 0], up: [0, -1, 0], down: [0, 1, 0], leftX: [-1, 0, 1], rightX: [1, 0, 1], upX: [0, -1, 1], downX: [0, 1, 1] }[a];
+    if (dir && this.sel && !dir[2] && this.regStep(dir[0], dir[1])) { e.preventDefault(); return true; }
     if (dir && this.sel) {
       e.preventDefault(); const q = Object.assign({}, this.sel), n = this.rows().length, [dx, dy, wide] = dir;
       if (wide) { q.b1 = Math.max(q.b0 + 1, q.b1 + dx); q.r1 = Math.max(q.r0, Math.min(n - 1, q.r1 + dy)); }
