@@ -262,12 +262,12 @@ StPlay:
   lda f:st_fl
   bit #SF_TITLE
   beq @nt
-  lda pad                    ; (SELECT + START: the debug mode; a SELECT pressed first had switched the language: back)
-  and #PAD_SELECT|PAD_START
-  cmp #PAD_SELECT|PAD_START
+  lda pad                    ; (SELECT + R: the debug mode; a SELECT pressed first had switched the language: back)
+  and #PAD_SELECT|PAD_R
+  cmp #PAD_SELECT|PAD_R
   bne @nd
   lda pad_new
-  and #PAD_SELECT|PAD_START
+  and #PAD_SELECT|PAD_R
   beq @nd
   and #PAD_SELECT
   bne :+
