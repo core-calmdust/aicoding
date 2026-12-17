@@ -48,7 +48,7 @@ class Arrange {
     this.ae = new window.StudioAutoEdit(app); this.fk = {}; this.akr = {};
     try { this.fk = JSON.parse(localStorage.getItem('chipstudio-trh') || '{}') || {}; this.akr = JSON.parse(localStorage.getItem('chipstudio-trak') || '{}') || {}; } catch (e) {}
     // [12-17 こあ「追従ボタンはアレンジ、ピアノロール側にそれぞれ」] the arrangement's own follow (App S.followA)
-    { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>';
+    { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg><span data-i18n="k_follow"></span>'; b.lastChild.textContent = T('k_follow');
       b.onpointerdown = e => e.stopPropagation(); b.onclick = () => { app.setFollow('a', !app.S.followA); }; cv.parentElement.append(b); }
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },

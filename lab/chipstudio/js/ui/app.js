@@ -1121,7 +1121,7 @@ class App {
     }
     this.tRows = ids.map(id => CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
     // the stack's + (a unit more): at the top left of the arrangement
-    const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg>'; } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
+    const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="unitAdd"></span>'; ua.lastChild.textContent = T('unitAdd'); } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
     this.inspTrack(); this.inspOpts();
     if (this.arr) { this.arr.trow = null; this.arr.draw(); }
   }

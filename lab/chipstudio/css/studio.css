@@ -723,8 +723,9 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .kg[data-k=smp]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 8v0M5 5v6M8 2v12M11 6v4M14 3v10M17 6v4M20 7v2'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 8v0M5 5v6M8 2v12M11 6v4M14 3v10M17 6v4M20 7v2'/%3E%3C/svg%3E")}
 .kg[data-k=drm]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 6c0-2 18-2 18 0v5c0 2-18 2-18 0z'/%3E%3Cpath d='M3 6c0 2 18 2 18 0'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 6c0-2 18-2 18 0v5c0 2-18 2-18 0z'/%3E%3Cpath d='M3 6c0 2 18 2 18 0'/%3E%3C/svg%3E")}
 .kg{display:inline-block;width:17px;height:11px;margin-right:6px;vertical-align:1px;background:var(--c);-webkit-mask-size:100% 100%;mask-size:100% 100%;opacity:.85;flex:none}
-#top{background:linear-gradient(180deg,#151b25,#0f141c);position:relative;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.35);z-index:3}
-#top::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--hwbar,var(--ac));opacity:.75}
+#top{position:relative;z-index:3}
+/* [12-17 こあ「上部メニューとメイン画面の間のラインは入れず、色の違いで」] the header a shade lighter than the panels */
+#top{background:#1a212c;border-bottom:0;box-shadow:none}
 /* the hardware badge beside the song */
 .hwb{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 4px;border-radius:9px;background:color-mix(in srgb,var(--c) 10%,#0b0f15);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);color:var(--c);flex:none;cursor:default}
 .hwb .hwsvg{width:50px;height:30px;stroke:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
@@ -1171,9 +1172,14 @@ body.learn .mxf[data-lk="vol"],body.learn [data-lk="pan"]{outline:2px solid rgba
 #tracks .tak.on{color:#10141a}#tracks .tak.lm-vol{background:#7fd6ff;border-color:#7fd6ff}#tracks .tak.lm-exp{background:#f2c14e;border-color:#f2c14e}#tracks .tak.lm-mod{background:#c792ff;border-color:#c792ff}#tracks .tak.lm-pb{background:#ff8f7a;border-color:#ff8f7a}#tracks .tak.lm-pan{background:#7ce0a8;border-color:#7ce0a8}#tracks .tak.lm-par{background:#ffd166;border-color:#ffd166}
 /* [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」「1:42.23 はいらない」] the corner's first line: the
    stack's "add a unit" (its rack picture and a plus) at the left, follow at the right */
-.uadd2{left:4px!important;top:1px!important;height:18px!important;width:auto!important;padding:0 6px 0 3px!important;gap:3px!important;border-style:solid!important}
-.uadd2 .hwsvg{width:26px;height:16px;stroke:none}
-.uadd2 svg.pl{width:11px!important;height:11px!important}
+/* [12-17 こあ「音源追加と追従ボタンが小さすぎる、スペースを有効に」] both fill the corner's height (the ruler and the
+   section strip): the stack's add at the left taking what is left, follow at the right */
+.uadd2{left:6px!important;top:4px!important;height:35px!important;width:calc(var(--trk,200px) - 82px)!important;padding:0 8px 0 5px!important;gap:5px!important;border-style:solid!important;border-radius:8px!important;font:700 12.5px var(--ui)!important;justify-content:flex-start!important}
+.uadd2 .hwsvg{width:34px;height:22px;stroke:none;flex:none}
+.uadd2 svg.pl{position:absolute;left:28px;top:4px;width:15px!important;height:15px!important;padding:2px;border-radius:50%;background:#5ee0c0;color:#0d1117;stroke-width:3.4!important}
+.uadd2{padding-left:6px!important;padding-right:6px!important;gap:7px!important;font-size:12px!important}
+.arrfol{left:calc(var(--trk,200px) - 70px)!important;top:4px!important;width:64px!important;height:35px!important;border-radius:8px!important;display:flex;align-items:center;justify-content:center;gap:5px;font:700 12.5px var(--ui)}
+.arrfol svg{width:16px!important;height:16px!important}.arrfol span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* [12-17 こあ「リアルタイムとかのボタンが下寄りすぎてサイズを大きくできてない。外枠もいらない」] the options beside
    the LCD: no frame, in the middle of the header's height, as big as the other header buttons */
 .lcd.lcdo{background:none;border:0;box-shadow:none;height:auto;overflow:visible}
