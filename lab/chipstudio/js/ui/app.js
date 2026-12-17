@@ -612,6 +612,19 @@ class App {
     try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
     this.ui();
   }
+  /* [12-17 こあ] the sound's latency (Audio.setLatency makes the context again): the worklet starts empty, so the project,
+     the output stage, the mutes, the metronome and the song go to it again; a song that played plays on from where it was */
+  setLatency(k) {
+    if (k === this.audio.hint) return;
+    if (this.demoPrev) this.demoStop(true);
+    const was = this.playing && !this.recording, at = this.playAt;
+    if (this.playing) this.stop();
+    const p = this.audio.setLatency(k);
+    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage });
+    this.audio.post({ type: 'metro', on: this.S.metro }); this.sendMute(); this.sendSong();
+    if (was) this.play(Math.max(0, Math.round(at)));
+    return p;
+  }
   stop() { if (this.recording) this.recStop(); this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
   // the frame being heard now: the last position the worklet sent, moved on by the time since
@@ -1288,7 +1301,19 @@ class App {
       dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
       const mw = h('label', 'ck ghost'); const mwi = h('input'); mwi.type = 'checkbox'; mwi.checked = !!S.mixWheel; mw.append(mwi, h('span', '', T('mixWheel')));
       mwi.onchange = () => { S.mixWheel = mwi.checked; try { localStorage.setItem('chipstudio-mixwheel', S.mixWheel ? '1' : '0'); } catch (e) {} };
-      B.append(gh, ga, rq, dk, mw, stg);
+      // [12-17 こあ] the sound's latency: the browser's three presets or a target in ms, and what the device really adds
+      const lt = h('label', 'sel stg lat'); lt.title = T('latencyH'); const ls = h('select'), A = this.audio;
+      const og = (lb, ks) => { const g = h('optgroup'); g.label = lb; for (const k of ks) { const o = h('option', '', /^[\d.]+$/.test(k) ? Math.round(k * 1000) + ' ms' : T('lat_' + k)); o.value = k; g.append(o); } ls.append(g); };
+      og(T('latAuto'), A.LAT.filter(k => !/^[\d.]+$/.test(k))); og(T('latFix'), A.LAT.filter(k => /^[\d.]+$/.test(k)));
+      ls.value = A.hint; lt.append(h('span', '', T('latency')), ls);
+      const lm = h('div', 'latnow'), ms = x => (x * 1000).toFixed(1);
+      const show = () => {
+        const L = A.latency(); if (!L) { lm.textContent = T('latIdle'); lm.title = ''; return; }
+        lm.textContent = T('latNow', { ms: ms(L.base + L.out) }); lm.title = T('latNowH', { b: ms(L.base), o: ms(L.out), sr: L.sr });
+      };
+      show(); clearInterval(this.latT); this.latT = setInterval(() => { if (!lm.isConnected) { clearInterval(this.latT); return; } show(); }, 1000);
+      ls.onchange = () => { const p = this.setLatency(ls.value); if (p) p.then(show); show(); };
+      B.append(gh, ga, rq, dk, mw, stg, lt, lm);
     });
   }
   inspTrack() { if (this.insp) this.insp.track(); }
