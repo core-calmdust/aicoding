@@ -24,18 +24,20 @@ class Mixer {
     /* [12-16 こあ「ホイールで回すのが Magic Mouse だと誤爆しやすい…左右スワイプ＝ミキサー移動を軸の動きに」] a sideways
        swipe always moves the desk, over a fader or knob too; the wheel turns faders and knobs only with S.mixWheel
        (off by default, Mixer.wheel), and with it off a vertical wheel on a control does nothing */
+    // the strips scroll in .mxsc; the master stands beside it, outside, so it never moves
+    const sc = () => this.sc || el;
     el.addEventListener('wheel', e => {
       if (e.ctrlKey) return;
       const side = Math.abs(e.deltaX) > Math.abs(e.deltaY), on = e.target.closest('.mxf,.mxpn');
       if (on && !side) { if (!this.app.S.mixWheel) e.preventDefault(); return; }
-      if (el.scrollWidth <= el.clientWidth + 1) { if (on) e.preventDefault(); return; }
-      if (side) { e.preventDefault(); el.scrollLeft += e.deltaX * (e.deltaMode === 1 ? 32 : 1); }
-      else if (el.scrollHeight <= el.clientHeight + 1) { e.preventDefault(); el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); }
+      if (sc().scrollWidth <= sc().clientWidth + 1) { if (on) e.preventDefault(); return; }
+      if (side) { e.preventDefault(); sc().scrollLeft += e.deltaX * (e.deltaMode === 1 ? 32 : 1); }
+      else if (sc().scrollHeight <= sc().clientHeight + 1) { e.preventDefault(); sc().scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); }
     }, { passive: false });
     el.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.pointerType === 'touch' || el.scrollWidth <= el.clientWidth + 1 || e.target.closest('.mxf,.mxpn,button,.mxv,.mxn,.mxpk,.hq')) return;
-      const x0 = e.clientX, s0 = el.scrollLeft; let moved = false; el.setPointerCapture(e.pointerId);
-      const mv = ev => { const d = ev.clientX - x0; if (!moved && Math.abs(d) < 4) return; moved = true; el.classList.add('pan'); el.scrollLeft = s0 - d; };
+      if (e.button !== 0 || e.pointerType === 'touch' || sc().scrollWidth <= sc().clientWidth + 1 || e.target.closest('.mxf,.mxpn,button,.mxv,.mxn,.mxpk,.hq')) return;
+      const x0 = e.clientX, s0 = sc().scrollLeft; let moved = false; el.setPointerCapture(e.pointerId);
+      const mv = ev => { const d = ev.clientX - x0; if (!moved && Math.abs(d) < 4) return; moved = true; el.classList.add('pan'); sc().scrollLeft = s0 - d; };
       const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('pan'); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
@@ -69,8 +71,10 @@ class Mixer {
       grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi || CS.hwPans(c.hw)) grp.pn = true;
     }
     close();
-    box.append(this.masterStrip());
-    el.append(box);
+    /* [12-17 こあ「左右スライドするとマスターフェーダーの位置がちょっと変わる」] the master is not in the scrolling row
+       (a sticky strip shifted at the row's ends): the strips scroll in .mxsc, the master stands still at its right */
+    const sc = this.sc = h('div', 'mxsc'); sc.append(box);
+    el.append(sc, this.masterStrip());
     // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
     requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
     const help = h('i', 'hq mxq', '?'); help.title = T('mixHelp'); el.append(help);
