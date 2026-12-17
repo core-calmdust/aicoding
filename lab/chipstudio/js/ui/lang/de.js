@@ -1005,6 +1005,8 @@ T.add('de', {
 "fxRevSend": "Die Stimmen für den Hall wählt man mit REV im jeweiligen Instrument",
 "meterOpen": "Messgeräte (Spektrum, Pegel, Phase, Lautheit, VU)",
 "k_meter": "Messgeräte",
+"k_winClose": "Fenster schließen",
+"kh_winClose": "Schließt das vorderste Plugin- oder Messfenster. Strg/⌘+W behält der Browser zum Schließen des Tabs, daher nur im Vollbild (Chrome, Edge); sonst ⌥/Alt+W",
 "mtShow": "Diesen Teil zeigen / ausblenden",
 "mtReset": "Zurücksetzen (Spitzen, Lautheit, Maxima)",
 "mtClose": "Schließen",

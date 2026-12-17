@@ -21,7 +21,7 @@ const ACTIONS = [
   ['up', ['ArrowUp'], 'move'], ['down', ['ArrowDown'], 'move'], ['left', ['ArrowLeft'], 'move'], ['right', ['ArrowRight'], 'move'],
   ['upX', ['Shift+ArrowUp'], 'move'], ['downX', ['Shift+ArrowDown'], 'move'], ['leftX', ['Shift+ArrowLeft'], 'move'], ['rightX', ['Shift+ArrowRight'], 'move'],
   ['zoomXIn', ['Mod+ArrowRight'], 'view'], ['zoomXOut', ['Mod+ArrowLeft'], 'view'], ['zoomYIn', ['Mod+ArrowUp'], 'view'], ['zoomYOut', ['Mod+ArrowDown'], 'view'],
-  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['meter', ['KeyP'], 'view'], ['autoView', ['F3'], 'view'], ['full', ['KeyF'], 'view'], ['zoomFit', ['Shift+KeyZ'], 'view'],
+  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['meter', ['KeyP'], 'view'], ['autoView', ['F3'], 'view'], ['full', ['KeyF'], 'view'], ['winClose', ['Mod+KeyW', 'Alt+KeyW'], 'view'], ['zoomFit', ['Shift+KeyZ'], 'view'],
   ['ring', ['Tab'], 'tool'],
   ['tool_select', ['KeyV'], 'tool'], ['tool_draw', ['KeyB'], 'tool'], ['tool_erase', ['KeyE'], 'tool'], ['tool_scissors', ['KeyC'], 'tool'],
   ['tool_glue', ['KeyJ'], 'tool'], ['tool_curve', ['KeyU'], 'tool'], ['tool_velocity', ['KeyY'], 'tool'], ['tool_zoom', ['KeyZ'], 'tool'],

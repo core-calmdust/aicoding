@@ -38,6 +38,12 @@ const snap = (v, o) => { if (o.step) v = Math.round(v / o.step) * o.step; else i
 const Plugs = {
   wins: {}, z: 60, app: null,
   init(app) { this.app = app; },
+  /* [12-17 こあ「ctrl+w でフォーカスを当てているプラグインウィンドウを消したい」] the floating windows (plugins and the
+     meters) in the order they were last touched: the key 'winClose' (keys.js) closes the one in front. Each is { el, close } */
+  stack: [],
+  front(w) { const S = this.stack, i = S.indexOf(w); if (i >= 0) S.splice(i, 1); S.push(w); if (w.el) w.el.style.zIndex = ++this.z; for (const id in this.wins) this.wins[id].el.classList.toggle('top', this.wins[id] === w); },
+  gone(w) { const S = this.stack, i = S.indexOf(w); if (i >= 0) S.splice(i, 1); const t = S[S.length - 1]; for (const id in this.wins) this.wins[id].el.classList.toggle('top', this.wins[id] === t); },
+  closeTop() { const S = this.stack; while (S.length && !(S[S.length - 1].el && S[S.length - 1].el.isConnected && !S[S.length - 1].el.hidden)) S.pop(); const t = S[S.length - 1]; if (!t) return false; t.close(); return true; },
   wheelOK(e) { const A = this.app; return !!(A && A.S.mixWheel) && Math.abs(e.deltaY) > Math.abs(e.deltaX); },
   // a window by id: raised if open, else made by make() (which returns the options for win())
   open(id, make) { const W = this.wins[id]; if (W) { W.raise(); W.flash(); return W; } return this.win(make()); },
@@ -79,9 +85,9 @@ const Plugs = {
     el.append(hd, bd, ft, gr); document.body.append(el);
     const W = {
       o, el, bd, ft, ab: { cur: 'A', A: null, B: null },
-      raise() { el.style.zIndex = ++self.z; for (const id in self.wins) self.wins[id].el.classList.toggle('top', self.wins[id] === W); },
+      raise() { self.front(W); },
       flash() { el.classList.remove('fl'); void el.offsetWidth; el.classList.add('fl'); },
-      close() { if (o.onClose) o.onClose(); el.remove(); delete self.wins[o.id]; self.app && self.app.mix && self.app.mix.fxSlots && self.app.mix.fxSlots(); },
+      close() { if (o.onClose) o.onClose(); el.remove(); delete self.wins[o.id]; self.gone(W); self.app && self.app.mix && self.app.mix.fxSlots && self.app.mix.fxSlots(); },
       sync() {
         if (o.power) { const on = !!o.power.get(); pw.classList.toggle('on', on); el.classList.toggle('byp', !on); }
         if (o.presets) { const key = v => JSON.stringify(Object.assign({}, v, { on: 0 })), cur = key(o.get()), k = o.presets.findIndex(p => key(o.norm ? o.norm(p.v) : p.v) === cur); pl.firstChild.textContent = k >= 0 ? o.presets[k].n : (W.pn ? W.pn + ' *' : T('plugCustom')); W.pk = k; }

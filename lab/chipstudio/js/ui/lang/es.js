@@ -1005,6 +1005,8 @@ T.add('es', {
 "fxRevSend": "Las voces enviadas a la reverb se eligen con el REV de cada instrumento",
 "meterOpen": "Medidores (espectro, nivel, fase, sonoridad, VU)",
 "k_meter": "Medidores",
+"k_winClose": "Cerrar ventana",
+"kh_winClose": "Cierra la ventana de plugin o medidores del frente. El navegador reserva Ctrl/⌘+W para cerrar la pestaña, así que solo funciona a pantalla completa (Chrome, Edge); si no, ⌥/Alt+W",
 "mtShow": "Mostrar / ocultar esta parte",
 "mtReset": "Reiniciar (picos, sonoridad, máximos)",
 "mtClose": "Cerrar",
