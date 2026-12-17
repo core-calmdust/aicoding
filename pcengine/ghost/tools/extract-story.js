@@ -99,7 +99,7 @@ const SCENES = [
       { name: 'ghosts', kind: 'obj', wrap: 'ghostAt', re: 'for \\(let p = 0; p < 2; p\\+\\+\\) this\\.ghostAt\\(' },
       { name: 'carts', kind: 'obj', split: true, re: "D\\.spr\\(\\(t >> 2\\) & 1 \\? 'cart1' : 'cart0', Math\\.round\\(x\\) - 16, 166" },
       { name: 'stella', kind: 'obj', re: 'g\\.save\\(\\); g\\.translate\\(kx \\+ 16, 173\\)' },
-      { name: 'pops', kind: 'obj', wrap: 'K.ring', re: '^    if \\(t > 60\\) \\{$' },
+      { name: 'pops', kind: 'obj', wrap: 'K.ring', re: '^    if \\(this\\._rq\\) \\{' },
     ] },
 ];
 
