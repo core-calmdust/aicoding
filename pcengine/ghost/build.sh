@@ -27,7 +27,7 @@ python3 tools/clocktab.py                  # (KING CUCKOO's pendulum tables: bui
 [ build/front.bin -nt tools/front.js ] && [ build/front.bin -nt tools/scenes.js ] && [ build/front.bin -nt build/front/title.bin ] || node tools/front.js
 node tools/wheel.js > /dev/null         # (the ferris wheel the ROM draws: build/wheel.bin)
 [ -f build/story/park.bin ] || node tools/extract-story.js   # (the opening: drawn by the browser version, needs Chromium)
-[ build/story.bin -nt tools/story.js ] && [ build/story.bin -nt build/story/park.bin ] && [ build/story.bin -nt tools/wheel.js ] && [ build/story.bin -nt tools/scenes.js ] || node tools/story.js
+[ build/story.bin -nt tools/story.js ] && [ build/story.bin -nt build/story/park.bin ] && [ build/story.bin -nt build/story/pics.bin ] && [ build/story.bin -nt tools/wheel.js ] && [ build/story.bin -nt tools/scenes.js ] || node tools/story.js
 [ build/end.bin -nt tools/theend.js ] && [ build/end.bin -nt build/story/theend.bin ] && [ build/end.bin -nt tools/story.js ] && [ build/end.bin -nt tools/scenes.js ] && [ build/end.bin -nt tools/wheel.js ] || node tools/theend.js > /dev/null   # (EASY's THE END: build/end.bin, end.h, end.inc)
 [ -f build/front/select.bin ] || node tools/extract-select.js   # (the mode select: the same)
 [ build/select.bin -nt tools/select.js ] && [ build/select.bin -nt build/front/select.bin ] && [ build/select.bin -nt tools/scenes.js ] || node tools/select.js

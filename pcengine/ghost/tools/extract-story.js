@@ -161,7 +161,7 @@ function pceLines(l) {
         x.clearRect(0, 0, 320, 70); const old = D.use(x);
         D.rect(8, 0, 304, 60, '0'); D.frame(8, 0, 304, 60, 'x');
         let n = k; L.forEach(([s, col], i) => { const v = s.slice(0, Math.max(0, n)); n -= s.length; if (v) D.text(v, 18, 8 + i * 14, col); });
-        if (pi < 3) D.text('START = SKIP', 312, 62, '9', { a: 'r', sh: false });
+        if (pi < 3) D.text('RUN = SKIP', 312, 62, '9', { a: 'r', sh: false });
         D.use(old); frames.push(enc(c));
       }
       out.push(frames);

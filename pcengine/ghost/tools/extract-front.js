@@ -14,7 +14,7 @@ const DUMP = `const hex = (c) => { const d = c.getContext('2d').getImageData(0, 
 const title = () => ({
   fn: 'drawAttract', T: 660, grid: GRID, margin: 96,
   // (the wheel turns in 32 steps a spoke (the tenth of a turn, 377 frames): its spokes' ends move about a dot a step)
-  setup: `window.GhostQ = 1; G.S = G.attractState(); G.S.mode = 'title';
+  setup: `window.GhostQ = 1; G.S = G.attractState(); G.S.mode = 'title'; BB.startTxt = () => 'PUSH RUN BUTTON';   /* (the PC Engine's) */
     if (!window.GhostF0) window.GhostF0 = G.drawFerris; const f0 = window.GhostF0, P = 600 * Math.PI * 2 / 10 / 32;
     G.drawFerris = function (g, x, y) { const fr = this.S.frame; this.S.frame = Math.round(fr / P) * P; f0.call(this, g, x, y); this.S.frame = fr; };`,
   groups: [

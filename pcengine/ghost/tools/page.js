@@ -123,6 +123,9 @@ async function open(xf) {
           if (f.split(k).length !== 2) throw new Error('game.js: the title track changed: ' + k);
           f = f.replace(k, 'Math.sin(window.GhostQ ? (' + v + ' + (t * 1.6 | 0)) * Math.PI / 128 : (' + v + ' + t * 1.6) / 40) * 4)'); }
         s2 = s2.slice(0, a) + f + s2.slice(b); }
+      // (the PC Engine's buttons: the browser's B is II (CAST's line); A, START are I, RUN in the select and the OP's tools)
+      if (!s2.includes("'GHOST CATCHER - B = LIGHT'")) throw new Error('game.js: CAST\'s B = LIGHT not found');
+      s2 = s2.replace("'GHOST CATCHER - B = LIGHT'", "'GHOST CATCHER - II = LIGHT'");
       body = Buffer.from(s2);
     }
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
