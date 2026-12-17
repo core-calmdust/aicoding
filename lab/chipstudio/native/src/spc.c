@@ -137,7 +137,8 @@ static void tick(Sdsp *c) {
   int16_t *eb = c->eb; int n = c->ebLen >> 1, at = c->ep * 2;
   int fp = c->fp = (c->fp + 1) & 7; c->fhL[fp] = eb[at] >> 1; c->fhR[fp] = eb[at + 1] >> 1;
   int fL = 0, fR = 0; for (int i = 0; i < 7; i++) { int j = (fp + 1 + i) & 7; fL += c->fir[i] * c->fhL[j] >> 6; fR += c->fir[i] * c->fhR[j] >> 6; }
-  fL = c16(w16(fL) + (c->fir[7] * c->fhL[fp] >> 6)) & ~1; fR = c16(w16(fR) + (c->fir[7] * c->fhR[fp] >> 6)) & ~1;
+  if (c->dc) { fL = c16(fL); fR = c16(fR); } else { fL = w16(fL); fR = w16(fR); }   /* (the declick: clipped, not wrapped) */
+  fL = c16(fL + (c->fir[7] * c->fhL[fp] >> 6)) & ~1; fR = c16(fR + (c->fir[7] * c->fhR[fp] >> 6)) & ~1;
   if (!(F & 0x20)) { eb[at] = (int16_t)(c16(eL + ((fL * c->efb) >> 7)) & ~1); eb[at + 1] = (int16_t)(c16(eR + ((fR * c->efb) >> 7)) & ~1); }
   if (++c->ep >= n) { c->ep = 0; if (c->edlW != c->edl) setEdl(c, c->edlW); }
   if (F & 0x40) { c->o16L = c->o16R = 0; return; }
