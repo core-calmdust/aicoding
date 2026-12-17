@@ -65,7 +65,7 @@ class App {
     // the bus tracks closed with × (12-17: the others are shown)
     try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busHide = new Set(); }
     // the quantize's settings (quant.js), kept between visits
-    this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
+    this.S.q = CS.QDEF || { q: 'grid', str: 100, sw: 50, rng: 100, end: 1 }; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
@@ -939,6 +939,7 @@ class App {
     // learning: the knob's click picks it (caught before the knob takes it); Esc stops
     document.addEventListener('pointerdown', e => this.learnClick(e), true);
     document.addEventListener('keydown', e => { if (this.learn && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.learnEnd(); } }, true);
+    document.addEventListener('keydown', e => { if (this.ccLearn && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.ccLearnEnd(); } }, true);
     // the edit bar's tool button opens the ring of tools under it
     $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
@@ -1068,16 +1069,82 @@ class App {
   laneK() { const m = this.S.laneMode; if (CS.isPar(m)) return this.hasLine(this.S.ch, m) && CS.autoFits(m, this.S.ch) ? m : 'vel'; return CS.autoFits(m, this.S.ch) ? m : 'vel'; }
   laneList() { return LANES.filter(m => CS.autoFits(m, this.S.ch)).concat(this.parLines()); }
   setLane(m) { if (!LANES.includes(m) && !CS.isPar(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
+  /* ---------- [12-17 こあ「オートメーションに MIDI の CC も好きにセット、定番のものは標準でその通りに」] the line's MIDI
+     controller, under the lane's picker: the number (drag up / down, the wheel, the marks; double-click: the standard
+     one), a click opens the list (the common ones, then all, with their names and the lines already on each), the
+     plug button learns it from the next controller moved (CS.ccOf / track.cc) ---------- */
+  CC_LIST() { const o = [-1]; for (let n = 0; n < 120; n++) o.push(n); o.push(CS.CC_PB); return o; }
+  ccText(v) { return v < 0 ? T('ccNone') : v === CS.CC_PB ? T('ccPb') : 'CC ' + v + (CS.ccName(v) ? ' · ' + CS.ccName(v) : ''); }
+  ccTitle(k, v) { const d = CS.ccDef(k); return T('ccH', { k: this.autoName(k) }) + '\n' + this.ccText(v) + (v === d ? ' · ' + T('ccStd') : '\n' + T('ccStd') + ': ' + this.ccText(d)) + '\n\n' + T('ccHow'); }
+  // set line k's controller on the picked channel (one undo step); the other lines on the same one are named
+  ccSet(k, v, quiet) {
+    const id = this.S.ch, tr0 = this.song().tracks[id]; if (CS.ccOf(tr0, k) === v) { this.laneUI(); return; }
+    this.begin(); const tr = this.track(); (tr.cc || (tr.cc = {}))[k] = v; CS.autoClean(tr); this.commit(); this.touched(); this.laneUI();
+    if (quiet) return; const also = v >= 0 ? this.ccUsers(id, v).filter(x => x !== k) : [];
+    this.toast(this.autoName(k) + ' ← ' + this.ccText(v) + (also.length ? '\n' + T('ccAlso', { k: also.map(x => this.autoName(x)).join('・') }) : ''), also.length ? 3200 : 1600);
+  }
+  // the lines of channel id on controller v
+  ccUsers(id, v) { const tr = this.song().tracks[id]; return this.laneList().filter(k => k !== 'vel' && CS.autoFits(k, id) && CS.ccOf(tr, k) === v); }
+  ccRow(o, k) {
+    const S = this.S, id = S.ch, tr = this.song().tracks[id], list = this.CC_LIST(), cur = CS.ccOf(tr, k), def = CS.ccDef(k), learning = this.ccLearn && this.ccLearn.id === id && this.ccLearn.k === k;
+    const w = h('div', 'lo lcc' + (cur !== def ? ' own' : '')); w.title = this.ccTitle(k, cur);
+    const f = this.insp.num({ val: list.indexOf(cur), min: 0, max: list.length - 1, def: list.indexOf(def), px: 6, blank: false, fmt: i => CS.ccLabel(list[i]), title: w.title,
+      start: () => {}, set: i => { this._ccPend = list[i]; }, end: () => { const v = this._ccPend; this._ccPend = null; if (v != null) this.ccSet(k, v); },
+      click: el => this.ccMenu(el, k) });
+    const b = h('button', 'lccl' + (learning ? ' on' : ''), '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="11" r="1.1"/><circle cx="16" cy="11" r="1.1"/><circle cx="9.6" cy="15" r="1.1"/><circle cx="14.4" cy="15" r="1.1"/><circle cx="12" cy="16.4" r="1.1"/><path d="M10.5 3.6v2.6h3V3.6"/></svg>');
+    b.type = 'button'; b.title = T('ccLearnH'); b.setAttribute('aria-pressed', !!learning); b.onclick = () => (learning ? this.ccLearnEnd() : this.ccLearnStart(k));
+    w.append(h('span', '', 'CC'), f, b); o.append(w);
+  }
+  // the list: none / the bend wheel, the common controllers, then 0-119; the current one ticked, the standard one marked,
+  // the lines already on one named
+  ccMenu(el, k) {
+    const m = $('#menu'), id = this.S.ch, tr = this.song().tracks[id], cur = CS.ccOf(tr, k), def = CS.ccDef(k); m.innerHTML = ''; m.classList.remove('secm'); m.dataset.k = 'cc';
+    const hd = h('div', 'mh'); hd.textContent = T('ccH', { k: this.autoName(k) }); m.append(hd);
+    const sc = h('div', 'ccsc'); m.append(sc);
+    let at = null;
+    const row = v => {
+      const r = h('div', 'row ccr' + (v === cur ? ' on' : '')), n = h('b', 'ccn'), nm = h('span', 'ccnm'), u = this.ccUsers(id, v).filter(x => x !== k);
+      n.textContent = v < 0 ? '—' : v === CS.CC_PB ? 'PB' : String(v); nm.textContent = v < 0 ? T('ccNone') : v === CS.CC_PB ? T('ccPb') : CS.ccName(v);
+      r.append(n, nm);
+      if (v === def) r.append(h('small', 'ccstd', T('ccStd')));
+      if (v >= 0 && u.length) { const t = h('small', 'ccuse'); t.textContent = u.map(x => this.autoName(x)).join('・'); t.title = T('ccAlso', { k: t.textContent }); r.append(t); }
+      r.onclick = () => { m.hidden = true; this.ccSet(k, v); };
+      if (v === cur && !at) at = r; sc.append(r); return r;
+    };
+    const lr = h('div', 'row ccr cclearn', '<b class="ccn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 3.6v2.6h3V3.6"/></svg></b><span class="ccnm"></span>'); lr.lastChild.textContent = T('ccLearn'); lr.title = T('ccLearnH');
+    lr.onclick = () => { m.hidden = true; this.ccLearnStart(k); }; sc.append(lr);
+    row(-1); row(CS.CC_PB);
+    const sub = t => { const g = h('div', 'mh ccg'); g.textContent = t; sc.append(g); };
+    sub(T('ccCommon')); for (const v of [1, 2, 4, 7, 10, 11, 64, 71, 72, 73, 74, 75, 76, 77, 78, 91, 93]) row(v);
+    sub(T('ccAll')); const was = at; at = null; for (let v = 0; v < 120; v++) row(v); if (was) at = was;
+    m.hidden = false; const r = el.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(innerWidth - mr.width - 4, r.left)) + 'px';
+    m.style.top = Math.max(4, Math.min(innerHeight - mr.height - 4, r.bottom + 2)) + 'px';
+    if (at) sc.scrollTop = Math.max(0, at.offsetTop - sc.clientHeight / 2 + at.offsetHeight / 2);
+  }
+  // learn: the next controller moved (or the bend wheel) on a MIDI input becomes the line's (midi.js → ccLearned)
+  ccLearnStart(k) {
+    this.ccLearn = { id: this.S.ch, k }; this.laneUI();
+    const go = () => this.toast(T('ccLearnGo', { k: this.autoName(k) }), 4000);
+    if (this.midi && !this.midi.on) this.midi.toggle(true).then(ok => { if (ok) go(); else this.ccLearnEnd(); }); else if (!this.midi || !this.midi.supported) { this.toast(T('midiNo'), 3500); this.ccLearnEnd(); } else go();
+  }
+  ccLearnEnd() { if (!this.ccLearn) return; this.ccLearn = null; this.laneUI(); }
+  ccLearned(v) {
+    const L = this.ccLearn; if (!L) return; this.ccLearn = null;
+    if (L.id !== this.S.ch) { this.laneUI(); return; }
+    this.ccSet(L.k, v); this.laneUI();
+  }
   // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
   laneUI() {
     const S = this.S, sel = $('#laneSel'), k = this.laneK(), tr = this.song().tracks[S.ch], o = $('#laneOpt'), list = this.laneList();
-    const key = k + '|' + T.lang() + '|' + S.ch + '|' + list.join() + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '');
+    const cl = this.ccLearn, key = k + '|' + T.lang() + '|' + S.ch + '|' + list.join() + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '') + '|' + (k === 'vel' ? '' : CS.ccOf(tr, k) + (tr && tr.cc && tr.cc[k] != null ? '*' : '')) + '|' + (cl ? cl.id + cl.k : '');
     if (sel.dataset.key === key) return; sel.dataset.key = key;
     // the button that opens the list (autoMenu): the line shown, its colour
     const par = CS.isPar(k); sel.firstChild.textContent = this.autoName(k);
     sel.title = T('laneSel') + '\n' + (par ? this.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
     sel.className = 'lsel lm-' + (par ? 'par' : k); o.innerHTML = '';
     if (par) { const g = h('span', 'lgrp'); g.textContent = this.autoGroup(k); o.append(g); }
+    if (k !== 'vel') this.ccRow(o, k);
     /* [12-17 こあ「ピッチベンド：マウス上下ドラッグ方式（左側と同じ）に」] a value of a list as the inspector's field
        (StudioInsp.num: drag up / down, the wheel, the up / down mark, double-click for the default) */
     const pick = (label, title, vals, cur, def, fmt, set) => {
@@ -2407,5 +2474,7 @@ App.LEARN_PICK = '#side [data-pk],.pw [data-mk],.mxfs,.peqscr canvas,.peqnav but
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });
-window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); });
+// (CS_BOOT, index.html: scripts that failed to load are fetched again first; an error while starting shows a card)
+const boot = () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); };
+window.addEventListener('DOMContentLoaded', () => { if (window.CS_BOOT) window.CS_BOOT(boot); else boot(); });
 })();

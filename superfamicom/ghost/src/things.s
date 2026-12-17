@@ -149,6 +149,7 @@ PopAdd:
   lda POP_T,y
   and #$FF
   sta pop_t,x
+  jsl PopBuild
   rts
 POP_T: .byte 40, 60, 60, 70, 80, 150, 50, 50, 120, 120, 100, 70, 90
 
@@ -196,6 +197,18 @@ PS_OUT: .byte "OUT OF POWER!", 0
 PS_OK: .byte "OK!", 0
 PS_TRY: .byte "TRY AGAIN!", 0
 
+; PcAt: A = a slot × 2 → X its glyphs' offset in PC_G (× 18)
+PcAt:
+  asl
+  sta t6
+  asl
+  asl
+  asl
+  clc
+  adc t6
+  tax
+  rts
+
 PopDraw:
   .a16
   .i16
@@ -204,38 +217,12 @@ PopDraw:
   bne :+
   jmp @n
 : phx
-  lda pop_k,x
-  asl
-  tay
-  lda POP_SET,y
-  sta p1                     ; the font map
-  lda POP_SETB,y
-  sta p1+2
-  lda POP_ATTR,y
-  sta pd_attr
-  lda POP_S,y
-  bne @str
-  ; points: the BCD digits without leading zeros
-  lda pop_v2,x
-  sta pd_v+2
-  lda pop_v,x
-  sta pd_v
-  jsr BcdToPd
-  bra @have
-@str: sta p0
-  lda POP_SB,y
-  sta p0+2
-  ldy #0
-: lda [p0],y
-  and #$FF
-  A8
-  sta pd_s,y
-  A16
-  beq :+
-  iny
-  bra :-
-: sty pd_n
-@have:
+  txa
+  jsr PcAt
+  stx t5                     ; (its glyphs)
+  lda f:PC_G,x
+  sta pd_n
+  sta t6                     ; (the count)
   ; centred: x0 = x − cam − (n × 8 − 1) / 2, y = y − cam − 8
   plx
   phx
@@ -257,6 +244,7 @@ PopDraw:
   clc
   adc #OBJ_TOP-8
   sta t1
+  ldx t5
   ; the fast way: all of it on screen (x 0..256−8n, y 0..223) and room in the OAM → write it straight
   cmp #224
   bcs @slow
@@ -279,71 +267,54 @@ PopDraw:
   lda oam_n
   asl
   asl
-  tax
-  ldy #0
-@fc: lda pd_s,y
-  and #$FF
-  cmp #' '
-  beq @fs
-  sbc #32
-  phy
   tay
-  lda [p1],y
-  ply
-  and #$FF
-  clc
-  adc #OT_SM
-  ora pd_attr
-  sta oam+2,x
   A8
+@fc: lda f:PC_G+3,x          ; (its attribute byte: 0 a space)
+  beq @fs
+  sta oam+3,y
+  lda f:PC_G+2,x
+  sta oam+2,y
   lda pd_x
-  sta oam,x
+  sta oam,y
   lda t1
-  sta oam+1,x
-  A16
-  inx
-  inx
-  inx
-  inx
-  inc oam_n
+  sta oam+1,y
+  iny
+  iny
+  iny
+  iny
 @fs: lda pd_x
   clc
   adc #8
   sta pd_x
-  iny
-  cpy pd_n
+  inx
+  inx
+  dec t6
   bne @fc
+  A16
+  tya
+  lsr
+  lsr
+  sta oam_n
   bra @e
 @slow:
-  ldy #0
-@c: cpy pd_n
+@c: lda t6
   beq @e
-  lda pd_s,y
-  and #$FF
-  cmp #' '
+  lda f:PC_G+2,x
   beq @sp
-  sec
-  sbc #32
-  phy
-  tay
-  lda [p1],y
-  ply
-  and #$FF
-  clc
-  adc #OT_SM
-  ora pd_attr
   sta t2
   lda pd_x
   sta t0
   stz t3
-  phy
+  phx
   jsr SprPut
-  ply
+  plx
 @sp: lda pd_x
   clc
   adc #8
   sta pd_x
-  iny
+  inx
+  inx
+  dec t6
   bra @c
 @e: plx
 @n: inx
@@ -359,39 +330,6 @@ pd_x: .res 2
 pd_attr: .res 2
 pd_v: .res 4
 .segment "CODE"
-; pd_v (BCD) → pd_s digits, no leading zeros
-BcdToPd:
-  .a16
-  .i16
-  ldx #0                     ; output
-  ldy #3                     ; the byte, from the top
-  A8
-@d: lda pd_v,y
-  lsr
-  lsr
-  lsr
-  lsr
-  bne @h
-  cpx #0
-  beq @l
-@h: ora #'0'
-  sta pd_s,x
-  inx
-@l: lda pd_v,y
-  and #$0F
-  bne @o
-  cpx #0
-  bne @o
-  cpy #0
-  bne @nx
-@o: ora #'0'
-  sta pd_s,x
-  inx
-@nx: dey
-  bpl @d
-  A16
-  stx pd_n
-  rts
 
 ; ---- sparks (game.js sparks): A = colour, X = world x, Y = world y, t0 = how many ----
 ; (spark i: angle i / n of a turn plus the frame's, by a running sum; speed × 1.3 from TAB_S13; life 18 + (i % 3) × 4;
@@ -399,6 +337,12 @@ BcdToPd:
 Sparks:
   .a16
   .i16
+  pha                        ; (frames running late: no new sparks — こあ「絵は減らしてよい」)
+  lda f:ld_shed
+  beq :+
+  pla
+  rts
+: pla
   sta sp_c
   stx sp_x
   sty sp_y
@@ -1643,4 +1587,132 @@ CartFx:
 @r: rts
 .segment "BSS"
 cf_y: .res 2
+.segment "CODE"
+
+.segment "CODE1"
+; PopBuild: X = a new pop's slot × 2 → its glyphs (tile | attribute, 0 a space) in PC_G once, not each frame. Keeps X,
+; p0 and p1 (the callers' pointers: the boss's poses)
+PC_G = $7FDE88               ; per pop 36 bytes: n, then 17 glyphs (bank $7F's spare block, after flow.s's ld_*)
+PopBuild:
+  .a16
+  .i16
+  lda p0
+  pha
+  lda p0+2
+  pha
+  lda p1
+  pha
+  lda p1+2
+  pha
+  phx
+  lda pop_k,x
+  asl
+  tay
+  lda POP_SET,y
+  sta p1                     ; the font map
+  lda POP_SETB,y
+  sta p1+2
+  lda POP_ATTR,y
+  sta pd_attr
+  lda POP_S,y
+  bne @str
+  ; points: the BCD digits without leading zeros
+  lda pop_v2,x
+  sta pd_v+2
+  lda pop_v,x
+  sta pd_v
+  jsr BcdToPd
+  bra @have
+@str: sta p0
+  lda POP_SB,y
+  sta p0+2
+  ldy #0
+: lda [p0],y
+  and #$FF
+  A8
+  sta pd_s,y
+  A16
+  beq :+
+  iny
+  cpy #17
+  bne :-
+: sty pd_n
+@have:
+  lda 1,s                    ; (× 18: PcAt)
+  asl
+  sta t6
+  asl
+  asl
+  asl
+  clc
+  adc t6
+  tax
+  lda pd_n
+  sta f:PC_G,x
+  ldy #0
+@c: cpy pd_n
+  beq @e
+  lda pd_s,y
+  and #$FF
+  cmp #' '
+  bne :+
+  lda #0
+  bra @w
+: sbc #32
+  phy
+  tay
+  lda [p1],y
+  ply
+  and #$FF
+  clc
+  adc #OT_SM
+  ora pd_attr
+@w: sta f:PC_G+2,x
+  inx
+  inx
+  iny
+  bra @c
+@e: plx
+  pla
+  sta p1+2
+  pla
+  sta p1
+  pla
+  sta p0+2
+  pla
+  sta p0
+  rtl
+; pd_v (BCD) → pd_s digits, no leading zeros
+BcdToPd:
+  .a16
+  .i16
+  ldx #0                     ; output
+  ldy #3                     ; the byte, from the top
+  A8
+@d: lda pd_v,y
+  lsr
+  lsr
+  lsr
+  lsr
+  bne @h
+  cpx #0
+  beq @l
+@h: ora #'0'
+  sta pd_s,x
+  inx
+@l: lda pd_v,y
+  and #$0F
+  bne @o
+  cpx #0
+  bne @o
+  cpy #0
+  bne @nx
+@o: ora #'0'
+  sta pd_s,x
+  inx
+@nx: dey
+  bpl @d
+  A16
+  stx pd_n
+  rts
 .segment "CODE"

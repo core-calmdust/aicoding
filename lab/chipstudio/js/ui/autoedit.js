@@ -97,9 +97,9 @@ class AutoEdit {
     A[V.k] = P; return P;
   }
   // the line cleaned (autoClean / autoTrim make new points): the picks follow by their ticks
-  tidy(V) {
+  tidy(V, keep) {
     const tr = V.track(); if (!tr.auto) return; const ts = new Set([...this.sel].map(q => q[0]));
-    CS.autoClean(tr); CS.autoTrim(tr); const P = this.pts(V); this.sel = new Set(P ? P.filter(q => ts.has(q[0])) : []);
+    CS.autoClean(tr); CS.autoTrim(tr, keep ? V.k : null); const P = this.pts(V); this.sel = new Set(P ? P.filter(q => ts.has(q[0])) : []);
   }
   remove(V, keep) { const tr = V.track(); if (!tr.auto || !tr.auto[V.k]) return; tr.auto[V.k] = tr.auto[V.k].filter(keep); if (!tr.auto[V.k].length) delete tr.auto[V.k]; }
   // the selected points taken away (Delete / Backspace)
@@ -146,7 +146,7 @@ class AutoEdit {
     const h = this.hit(V, x, y); this.app.begin();
     if (h) { this.remove(V, q => q !== h); this.sel.delete(h); }
     else { const t = Math.max(0, Math.min(V.len, Math.round(e.altKey ? V.xt(x) : V.snap(V.xt(x))))), q = [t, this.val(V, y)]; this.set(V, t, t, [q]); this.sel.clear(); this.sel.add(q); }
-    this.tidy(V); this.hover = null; this.app.commit(); this.app.touched();
+    this.tidy(V, !h); this.hover = null; this.app.commit(); this.app.touched();   // [12-17 こあ] a point put on the dashed line (at the resting value) stays
   }
   // the pointer over the line with no button: what it is over, and the cursor that says what a press does
   over(V, x, y, tool) {

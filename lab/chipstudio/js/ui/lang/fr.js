@@ -1032,5 +1032,16 @@ T.add('fr', {
 "mtCorr": "Corrélation de phase (+1 mono, près de 0 large, sous 0 en opposition : s’annule en mono) et balance gauche / droite",
 "mtTarget": "Cible de sonie (−14 streaming, −16, −23 diffusion, −9 fort)",
 "mtVuRef": "Le niveau qui donne 0 VU",
-"mtFps": "Images par seconde (60 fluide, 30 économise le CPU)"
+"mtFps": "Images par seconde (60 fluide, 30 économise le CPU)",
+"ccNone": "Aucun",
+"ccPb": "Pitch bend",
+"ccH": "CC MIDI de {k}",
+"ccStd": "standard",
+"ccHow": "Glissez haut/bas ou utilisez la molette pour le changer, cliquez pour la liste, double-cliquez pour le standard. Le bouton de droite l’apprend d’un bouton que vous tournez sur votre appareil MIDI. Pendant l’enregistrement d’automation, bouger ce CC écrit cette ligne, et l’export MIDI l’écrit sous ce CC",
+"ccAlso": "Même CC : {k}",
+"ccLearn": "Apprendre depuis un appareil MIDI…",
+"ccLearnH": "Apprentissage : appuyez, puis bougez un bouton ou fader (ou la molette de bend) de votre appareil MIDI pour donner ce CC à cette ligne (Échap annule)",
+"ccLearnGo": "Bougez le bouton MIDI pour {k} (Échap annule)",
+"ccCommon": "CC courants",
+"ccAll": "Tous les CC (0–119)"
 });
