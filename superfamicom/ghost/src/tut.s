@@ -565,7 +565,7 @@ TutClearL:
   cmp #91
   bcc @r
   lda pad_new
-  and #PAD_A|PAD_START
+  and #PAD_A|PAD_B|PAD_START
   bne @end
 @r: rtl
 @end:

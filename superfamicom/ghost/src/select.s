@@ -310,7 +310,7 @@ SlStep:
   cmp #11
   bcc @on
   lda pad_new
-  and #PAD_A|PAD_START
+  and #PAD_B|PAD_START
   bne @pick
 @on: lda #0
   rts
@@ -366,7 +366,7 @@ SlStep:
   sta f:sl_since
   SFX SFX_MOVE
 @a: lda pad_new
-  and #PAD_A|PAD_START
+  and #PAD_B|PAD_START
   beq @b
   lda f:sl_t
   cmp #7
@@ -377,7 +377,7 @@ SlStep:
   lda #0
   rts
 @b: lda pad_new
-  and #PAD_B
+  and #PAD_A
   beq :+
   lda #2
   rts

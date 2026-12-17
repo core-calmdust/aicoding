@@ -253,7 +253,7 @@ StPlay:
   bit #SF_TITLE
   beq @nt
   lda pad_new
-  and #PAD_START
+  and #PAD_A|PAD_B|PAD_START
   beq @adv
   bra @start
 @nt: bit #SF_FIN
@@ -262,7 +262,7 @@ StPlay:
   cmp #151
   bcc @adv
   lda pad_new
-  and #PAD_A|PAD_START
+  and #PAD_A|PAD_B|PAD_START
   beq @adv
   lda #0
   rts
@@ -277,7 +277,7 @@ StPlay:
 @start: lda #2
   rts
 @a: lda pad_new
-  and #PAD_A
+  and #PAD_A|PAD_B
   beq @adv
   lda f:st_tt
   cmp f:sy_h+45

@@ -57,7 +57,10 @@ int main(int argc, char **argv) {
       fwrite(s->ppu->oam, 2, 0x100, o); fclose(o);
       fprintf(stderr, "pc %02x:%04x a %04x x %04x y %04x sp %04x\n", s->cpu->k, s->cpu->pc, s->cpu->a, s->cpu->x, s->cpu->y, s->cpu->sp); continue; }
     if (a[0] == 'R') { Ppu *p = s->ppu; for (int i = 0; i < 4; i++) fprintf(stderr, "bg%d map %04x chr %04x h %d v %d main %d\n", i + 1, p->bgLayer[i].tilemapAdr, p->bgLayer[i].tileAdr, p->bgLayer[i].hScroll, p->bgLayer[i].vScroll, p->layer[i].mainScreenEnabled);
-      fprintf(stderr, "mode %d obj %d\n", p->mode, p->layer[4].mainScreenEnabled); for (int c = 0; c < 8; c++) fprintf(stderr, "dma%d hdma %d b %02x a %02x:%04x\n", c, s->dma->channel[c].hdmaActive, s->dma->channel[c].bAdr, s->dma->channel[c].aBank, s->dma->channel[c].aAdr); continue; }
+      fprintf(stderr, "mode %d obj %d\n", p->mode, p->layer[4].mainScreenEnabled); for (int c = 0; c < 8; c++) fprintf(stderr, "dma%d hdma %d b %02x a %02x:%04x\n", c, s->dma->channel[c].hdmaActive, s->dma->channel[c].bAdr, s->dma->channel[c].aBank, s->dma->channel[c].aAdr);
+      fprintf(stderr, "math clip %d prevent %d addsub %d sub %d half %d en", p->clipMode, p->preventMathMode, p->addSubscreen, p->subtractColor, p->halfColor); for (int i = 0; i < 6; i++) fprintf(stderr, " %d", p->mathEnabled[i]);
+      fprintf(stderr, "\nwin w1 %d-%d w2 %d-%d", p->window1left, p->window1right, p->window2left, p->window2right); for (int i = 0; i < 6; i++) fprintf(stderr, " [%d%d%d%d %d]", p->windowLayer[i].window1enabled, p->windowLayer[i].window1inversed, p->windowLayer[i].window2enabled, p->windowLayer[i].window2inversed, p->windowLayer[i].maskLogic);
+      fprintf(stderr, "\nlayers"); for (int i = 0; i < 5; i++) fprintf(stderr, " [m%d s%d mw%d sw%d]", p->layer[i].mainScreenEnabled, p->layer[i].subScreenEnabled, p->layer[i].mainScreenWindowed, p->layer[i].subScreenWindowed); fprintf(stderr, "\n"); continue; }
     if (a[0] == 'S') { unsigned ad = strtoul(b, 0, 16), v = strtoul(c, 0, 16); if (ad < s->cart->ramSize) s->cart->ram[ad] = v; continue; }   // a byte of the cart's SRAM
     if (a[0] == 'P') { unsigned ad = strtoul(b, 0, 16), v = strtoul(c, 0, 16); s->ram[ad & 0x1ffff] = v; continue; }
     int fr = atoi(a); uint16_t m = 0;

@@ -418,3 +418,26 @@ html[dir=rtl] .rd-info{padding:46px 20px 34px 40px}
 .slot .pre{display:inline-block;padding:2px 7px;border-radius:5px;font-family:'Arial Black','Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:10px;letter-spacing:.12em;color:#fff3dc;background:#ff4a1c;box-shadow:0 0 0 1px rgba(255,243,220,.35) inset}
 .rd-pre{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 0;font-size:13px;color:#ffd9c8}
 .rd-pre b{padding:3px 8px;border-radius:5px;font-family:'Arial Black','Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:11px;letter-spacing:.12em;color:#fff3dc;background:#ff4a1c}
+
+/* SFC / SNES — the slim Japanese box (portal.js sfcFront, こあ 2026-12-17 の写真): a solid colour band (--bc) across the
+   top with the series word left and a square badge right, the painting with the title over it, a band at the foot */
+.s-sfc .fr{background:var(--bc)}
+.sf-hd{position:absolute;left:0;right:0;top:0;height:16%;display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u) * 5) 0 calc(var(--u) * 6);color:#fff}
+.sf-wm{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u) * 1.4)}
+.sf-wm .bw{height:calc(var(--u) * 6.4);padding:calc(var(--u) * 1) calc(var(--u) * 2.4);border:calc(var(--u) * .7) solid #fff;border-radius:calc(var(--u) * 5);box-sizing:content-box}
+.sf-wm i{font:700 normal calc(var(--u) * 3.1)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.16em}
+.sf-bd{width:calc(var(--u) * 19);height:calc(var(--u) * 19);background:#0b0a10;display:grid;place-items:center;align-content:center;gap:calc(var(--u) * 1.2);box-shadow:0 0 0 calc(var(--u) * .4) rgba(255,255,255,.35)}
+.sf-bd .cube{width:calc(var(--u) * 10);height:auto}
+.sf-bd i{font:900 normal calc(var(--u) * 2.3)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.12em;color:#fff}
+.sf-art{position:absolute;left:0;right:0;top:16%;bottom:9%;overflow:hidden;background:#000}
+.sf-art .lg{top:calc(var(--u) * 4);left:7%;width:86%}
+.sf-ft{position:absolute;left:0;right:0;bottom:0;height:9%;display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u) * 5) 0 calc(var(--u) * 6);color:#fff}
+.sf-g{font:700 normal calc(var(--u) * 3.6)/1 'Hiragino Kaku Gothic ProN','Helvetica Neue',Arial,sans-serif;letter-spacing:.06em}
+.sf-r{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u) * .8)}
+.sf-r b{font:700 normal calc(var(--u) * 4.4)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.06em}
+.sf-r i{font:700 normal calc(var(--u) * 2.6)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.12em;opacity:.9}
+.s-sfc .gl{background:linear-gradient(112deg,rgba(255,255,255,0) 8%,rgba(255,255,255,.2) 16%,rgba(255,255,255,.04) 24%,transparent 34%,transparent 66%,rgba(255,255,255,.08) 76%,rgba(255,255,255,0) 84%)}
+.s-sfc .lf,.s-sfc .rt,.s-sfc .tp,.s-sfc .bt{background:var(--bc)}
+.s-sfc .sp-c{background:#0b0a10}
+.s-sfc .sp-r{background:linear-gradient(180deg,transparent 20%,#fff 20% 32%,transparent 32% 60%,rgba(255,255,255,.5) 60% 72%,transparent 72%)}
+.s-sfc .bk-top{background:var(--bc)}

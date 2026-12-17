@@ -217,7 +217,7 @@ function encode(rom) {
   rom.sym('SL_SLD', rom.put(u8s(G1.map(g => Math.round(inn(k(g, 2, 22)) * 240)))));
   rom.sym('SL_FLX', rom.put(u8s(G1.map(g => Math.round(inn(k(g, 24, 44)) * 200)))));
   rom.sym('SL_FLY', rom.put(u8s(G1.map(g => Math.round(inn(k(g, 24, 44)) * 30)))));
-  rom.sym('SL_OUT', rom.put(u8s([...Array(8).keys()].map(q => Math.round(out(k(q, 0, 8)) * 256)))));   // (8: 256, the row itself)
+  rom.sym('SL_OUT', rom.put(u8s([...Array(8).keys()].map(q => Math.min(255, Math.round(out(k(q, 0, 8)) * 256))))));   // (8: 256, the row itself)
   rom.sym('SL_HOP', rom.put(u8s([...Array(8).keys()].map(q => Math.round(Math.sin(q / 8 * Math.PI) * 8)))));
   rom.sym('SL_GOY', rom.put(u8s(G1.map(g => Math.round(Math.abs(Math.sin(g / 8 * Math.PI)) * 6)))));
   rom.sym('SL_DIM', rom.put(u8s(G1.map(g => 15 - Math.round(15 * k(g, 30, 50))))));
