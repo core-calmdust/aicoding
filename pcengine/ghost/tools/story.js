@@ -28,7 +28,8 @@ const keyRGB = (r, g, b) => S.keyHex(r.toString(16).padStart(2, '0') + g.toStrin
 // into the first bank with room), ref() its bank and offset (the descriptors, made after, go into the room left)
 class Blob {
   constructor() { this.items = []; this.b = null; }
-  put(buf) { if (buf.length > 8192) throw new Error('piece over a bank'); const r = { buf, o: null }; this.items.push(r); return r; }
+  put(buf) { if (buf.length > 8192) throw new Error('piece over a bank'); const same = this.items.find((r) => r.buf.equals(buf)); if (same) return same;   // (the same piece once: the ending's two panels share their background)
+    const r = { buf, o: null }; this.items.push(r); return r; }
   pack() { const room = [];
     for (const r of this.items.filter((r) => r.o === null).sort((x, y) => y.buf.length - x.buf.length)) {
       let k = room.findIndex((u) => 8192 - u >= r.buf.length); if (k < 0) { k = room.length; room.push(k ? 0 : 16); }
@@ -122,6 +123,8 @@ const SCN = [
   { name: 'park', op: 0, order: ['dots', 'sign', 'creak', 'leaves', 'bat'], wheel: 1, snap: ['sign'] },
   { name: 'train', op: 1, order: ['cart', 'rattle', 'ghost', 'boo', 'grin'], beam: 1, snap: ['rattle', 'boo'] },
   { name: 'lumi', op: 2, order: ['ghost', 'eek', 'stella', 'click', 'here', 'cart', 'ride', 'aboard'], beam: 1, snap: ['eek', 'click', 'here', 'ride', 'aboard'] },
+  { name: 'lights', op: 3, order: [], wheel: 1, lit: 1 },
+  { name: 'party', op: 4, order: ['party'], wheel: 1, lit: 1 },
 ];
 const CVC0 = 2, CVC1 = 36, CVR0 = 22, CVR1 = 27, CVW = CVC1 - CVC0;
 function panel(blob, sc, WP) {
@@ -215,6 +218,9 @@ function panel(blob, sc, WP) {
       if (e.parts.length) list.push({ x, y, look: e }); }
     sprites.push(list.reverse()); }
   if (ll.length > 255) throw new Error(sc.name + ': looks ' + ll.length);
+  // (the ending's lit wheel: a car's window 'm' (game.js drawFerris: lit, (k + (S.frame >> 5)) % 3 === 0) is a sprite of
+  //  its own over the unlit car the ROM draws: wheel.c wh_lit)
+  const winCell = sc.lit ? cellOf(Int16Array.from({ length: 256 }, (_, i) => (i >> 4) < 2 && (i & 15) < 6 ? K('m') : -1)) : null;
   const wcol = sc.wheel ? [K('2'), K('1'), K('3')] : null;
   const spPal = S.solvePals([...cl.map((e) => setOf(e.px)), ...(wcol ? [new Set(wcol)] : [])], 16, false);
   // (the wheel's palette: its colours at 1, 2, 3 (the ROM draws index 1 and 2): one of its own if need be)
@@ -279,6 +285,7 @@ function panel(blob, sc, WP) {
   const desc = () => { const o = [...d]; for (const [v, r] of R.ch) o.push(v & 255, v >> 8, ...ref(r));
     o.push(...ref(R.bp), ...ref(R.sp), ...ref(R.lk), ...ref(R.tx), ...tail); o.push(R.pc.length); for (const r of R.pc) o.push(...ref(r)); return Buffer.from(o); };
   const tail = [TC & 255, TC >> 8, NP, sc.wheel ? wmask & 255 : 0, sc.wheel ? wmask >> 8 : 0, WS[0] || 0, (WS[0] || 0) >> 8, WS[1] || 0, (WS[1] || 0) >> 8, WPAL < 0 ? 0 : WPAL];
+  { const w = winCell ? cellAt[winCell.id] * 2 : 0; tail.push(winCell ? 1 : 0, w & 255, w >> 8, winCell ? palOf(spPal, setOf(winCell.px)) : 0); }
   // (the backdrop: per band its first line and colour: up to 4)
   const bands = []; if (BD) { let c = -9; for (let y = 0; y < H; y++) { const v = BD[y] < 0 ? c : BD[y]; if (v !== c) { bands.push([y, v]); c = v; } } }
   if (!bands.length) bands.push([0, K("0")]); bands[0][0] = 0;

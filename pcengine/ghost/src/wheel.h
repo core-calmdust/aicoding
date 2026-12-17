@@ -19,4 +19,8 @@ typedef struct {
 #define WH_FLIP (o1[219])   /* wh_pick turned to the other set this frame: until the blank it is still on the screen (wh_work waits) */
 #define WH_SATN (o1[203])   /* the sprite tables yet to have the shown set's entries (wh_pick: 2 when it changes; front.c) */
 #define WH_BANK 64   /* (page code: page 0 (SEL_PAGE, OP_PAGE) set while it runs; front.c wfar) */
-void wh_setup(void), wh_pick(void), wh_work(void), wh_sat(void);   /* far(WH_BANK, …) */
+#define WH_LPH (o1[204])    /* the ending's lit cars: (k + WH_LPH) % 3 == 0 (game.js drawFerris); 255: none (story.c) */
+#define WH_LN (o1[205])     /* wh_lit: the entries it may write in, those it wrote out */
+#define WH_LPAT (*(u16 *)(o1 + 206))   /* … the window's cell (pattern word) and palette */
+#define WH_LPAL (o1[208])
+void wh_setup(void), wh_pick(void), wh_work(void), wh_sat(void), wh_lit(void);   /* far(WH_BANK, …) */

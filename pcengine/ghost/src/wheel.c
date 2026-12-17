@@ -70,6 +70,19 @@ static void car(u16 q) {
 }
 
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
+/* the lit cars' windows (the ending: game.js drawFerris, lit): car k of the shown step where (k + WH_LPH) % 3 == 0, a
+   sprite each (6 × 2 'm', behind the background as the wheel) at its window: (x − 3, y + 2) from its last dot; into the
+   sprite table at the VDC's write address, at most WH_LN of them (WH_LN: those written) */
+void wh_lit(void) {
+  u8 st = WH.step[WH.shown], max = WH_LN; WH_LN = 0;
+  if (st == 0xFF) return;
+  u8 s3 = get3(); map3(D_WHEEL_BANK);
+  for (u8 k = WH_LPH ? 3 - WH_LPH : 0; k < 10 && WH_LN < max; k += 3, WH_LN++) {
+    const u8 *p = sp_at((u16)k * 32 + st); s8 x = 0, y = 0; tf((s8)p[3], (s8)p[4], &x, &y);
+    vw((u16)(WH.hy + y + 2 + 64)); vw((u16)(WH.hx + x - 3 + 32)); vw(WH_LPAT); vw(WH_LPAL);
+  }
+  map3(s3);
+}
 void wh_setup(void) {
   u8 n = 0; u16 m = WH.mask;
   for (u8 b = 0; b < 16; b++) { WH.slot[b] = (m & 1) ? n++ : 0xFF; m >>= 1; }

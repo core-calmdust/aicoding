@@ -223,7 +223,7 @@ static void bands(u16 bx, u16 by) {
 void bands_now(void) { bands(camx, camy); }
 
 /* CONTINUE? and GAME OVER (scene.c, bank 31), over the still world; after a new life, the world as it was */
-extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void);
+extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 
 /* the title (front.c, bank 30) */
 void title_run(void), select_run(void), story_run(void), map_run(void); extern u8 front_res;
@@ -261,6 +261,10 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
 #ifdef TUTTEST
   S.tut = 3; S.tut_i = TUTTEST - 1;     /* (a test: lesson TUTTEST at once) */
 #endif
+#ifdef ENDTEST
+  far(31, ending); S.gm = ENDTEST - 1; if (S.gm == 1) goto front;   /* (a test: the ending at once, then the parade, or (2) EASY's end) */
+  S.stage = 15; S.bonus = 1; S.caught0 = 0; stage_load(LV_BONUS); if (0)
+#endif
 #ifdef BONUSTEST
   S.stage = 15; S.bonus = 1; S.caught0 = 0; S.round = BONUSTEST; stage_load(LV_BONUS); if (0)   /* (a test: the parade at once) */
 #endif
@@ -280,8 +284,9 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
 #endif
     if (play_result == 1) {   /* the station: the next stage */
       if (S.bonus) { S.bonus = 0; S.bonus_out = 0; S.round++; S.stage = 0; stage_load(0); continue; }   /* (the parade over: the next round) */
-      if (S.stage + 1 >= 16) {   /* the last stage: the ending, then the parade (EASY: THE END) */
-        if (S.gm == 1) { music_stop(); goto front; }
+      if (S.stage + 1 >= 16) {   /* the last stage: the ending (scene.c, story.c), then the parade (EASY: THE END) */
+        far(31, ending);
+        if (S.gm == 1) goto front;
         S.bonus = 1; S.caught0 = 0; stage_load(LV_BONUS); continue;
       }
       S.stage++;

@@ -41,6 +41,7 @@ typedef struct {
   u8 len[3];               /* the lines' lengths */
   u16 sat; u8 nspr, ns;    /* the sprite table being filled, its entries; the stream's sprites last frame */
   u8 br0, bn, sr0, sn;     /* the light's rows: the stream's, those in the BAT */
+  u8 end;                  /* the ending's panels (no START to skip them) */
 } Story;
 #define Z (*(Story *)o0)
 _Static_assert(sizeof(Story) <= 64, "Story over o0's first part");
@@ -78,7 +79,8 @@ static void load(u8 b, u16 o) {
   q += 12;
   Z.tc = R16(q); Z.np = q[2];
   WH.mask = R16(q + 3); WH.b0 = R16(q + 5); WH.b1 = R16(q + 7); WH.pal = q[9]; Z.wheel = WH.mask != 0;
-  q += 10;
+  WH_LPH = q[10] ? 0 : 255; WH_LPAT = R16(q + 11); WH_LPAL = q[13];   /* (the ending's lit cars: wheel.c wh_lit) */
+  q += 14;
   /* the backdrop's bands */
   u8 nb = *q++;
   for (u8 i = 0; i < nb; i++, q += 3) { u8 y = q[0]; spl_line[i] = y; spl_bx[i] = 0; spl_by[i] = y ? y - 1 : 0; spl_col[i] = R16(q + 1); }
@@ -169,11 +171,13 @@ static void decode(u8 show) {
   }
   /* the wheel */
   if (Z.wheel) { u8 w = *p++; WH.want = w & 31; if (w & 0x40) WH.hx--; }
+  if (WH_LPH != 255 && !((u8)(Z.t + 1) & 31)) { if (++WH_LPH == 3) WH_LPH = 0; }   /* (game.js drawFerris: S.frame >> 5, S.frame = t + 1) */
   Z.po = (u16)(p - (const u8 *)0x6000);
   if (show) {
     if (Z.wheel) far(WH_BANK, wh_pick);   /* (it may make a step now: before the table's address is set) */
     vaddr(Z.sat); Z.nspr = 0;
     for (u8 i = 0; i < Z.ns; i++) { const u8 *v = PREV + (i << 2); sprite((s16)R16(v), v[2], v[3]); }
+    if (WH_LPH != 255) { WH_LN = 64 - WH.n - Z.nspr; far(WH_BANK, wh_lit); Z.nspr += WH_LN; }   /* (the lit cars' windows: over the wheel) */
     if (Z.wheel && Z.nspr + WH.n <= 64) { far(WH_BANK, wh_sat); Z.nspr += WH.n; }
     for (; Z.nspr < 64; Z.nspr++) { vw(0); vw(0); vw(0); vw(0); }
   }
@@ -219,7 +223,7 @@ static u8 panel(u8 b, u16 o) {
   fwait();
   for (;;) {
     pad_poll();
-    if ((pad_new & P_RUN) && Z.t > 10) return 1;
+    if ((pad_new & P_RUN) && Z.t > 10 && !Z.end) return 1;
     if (pad_new & P_I) {
       if (Z.t > Z.full) return 0;
       if (Z.t < Z.full) {   /* the text whole at once, and the art at its frame */
@@ -242,13 +246,22 @@ static u8 panel(u8 b, u16 o) {
 }
 
 /* the opening: the three panels (START skips the rest); then the game's first stage */
+static void leave(void) {
+  vdc_cr = 0; vreg(5, 0);
+  vreg(9, 0x0050);                              /* BAT 64 × 64 */
+  spl_n = 0;
+}
 void story_run(void) {
-  music(MUS_STORY);
+  music(MUS_STORY); Z.end = 0;
   if (panel(OP0_B, OP0_O)) goto out;
   if (panel(OP1_B, OP1_O)) goto out;
   panel(OP2_B, OP2_O);
 out:
-  vdc_cr = 0; vreg(5, 0);
-  vreg(9, 0x0050);                              /* BAT 64 × 64 */
-  spl_n = 0;
+  leave();
+}
+/* the ending (game.js ENDING, after the last stage: the lights come back on, the party; A on once the text is out) */
+void ending_run(void) {
+  music(MUS_ENDING); Z.end = 1;
+  panel(OP3_B, OP3_O); panel(OP4_B, OP4_O);
+  leave();
 }
