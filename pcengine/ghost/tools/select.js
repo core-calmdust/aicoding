@@ -20,7 +20,7 @@
 //                the clock
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const SC = require('./scenecap'), S = require('./scenes'), LZ = require('./lzw');
+const SC = require('./scenecap'), S = require('./scenes'), LZ = require('./lzw'), WHL = require('./wheel');
 const X = require('./extract-select');
 const B = path.join(__dirname, '../build');
 const W = 320, H = 240;
@@ -72,6 +72,19 @@ const SKYK = [sky[WHB.y0 * W + WHB.x0], sky[(H - 1) * W + WHB.x0]];
 for (let y = WHB.y0; y < H; y++) for (let x = WHB.x0; x < W; x++) if (sky[y * W + x] !== SKYK[y < SKY_Y ? 0 : 1]) throw new Error('the sky under the wheel at ' + x + ',' + y);
 const clearSky = (im) => { for (let y = WHB.y0; y < H; y++) for (let x = WHB.x0 & ~7; x < W; x++) if (im[y * W + x] === sky[y * W + x]) im[y * W + x] = -1; return im; };
 bga.forEach(clearSky); clearSky(nohint);
+// (check: the browser's wheel at each step is wheel.js's picture (hub WHX, WHY), on the screen)
+const WHX = 262, WHY = 196, WP = WHL.wheelParts();
+{ const KC = [0, K('2'), K('1'), K('3')];
+  WHEEL.forEach((w, k) => { const pic = WHL.wheelPic(WP, k); let bad = 0;
+    for (let y = 0; y < w.h; y++) for (let x = 0; x < w.w; x++) { const c = pic.get((w.x + x - WHX) + ',' + (w.y + y - WHY)); if ((c ? KC[c] : -1) !== w.px[y * w.w + x]) bad++; }
+    for (const [p] of pic) { const [x, y] = p.split(',').map(Number), X = x + WHX, Y = y + WHY; if (X < W && Y < H && (X < w.x || Y < w.y || X >= w.x + w.w || Y >= w.y + w.h)) bad++; }
+    if (bad) throw new Error('the select\'s wheel at step ' + k + ': ' + bad + ' dots not wheel.js\'s'); }); }
+// the wheel's sprites (wheel.c: 16 of 32 × 32 round the hub, behind the background) that can show: on the screen, where
+// the background is clear in some state
+const WMASK = WHL.wheelMask(WP, (x, y) => { const X = x + WHX, Y = y + WHY; return X >= 0 && Y >= 0 && X < W && Y < H && (bga.some((b) => b[Y * W + X] < 0) || nohint[Y * W + X] < 0); });
+let WN = 0; for (let b = 0; b < 16; b++) if (WMASK & (1 << b)) WN++;
+if (process.env.SL_DBG) { console.log("wheel mask", WMASK.toString(2), WN); const cnt = new Array(16).fill(0);
+  WHL.wheelMask(WP, (x, y) => { const X = x + WHX, Y = y + WHY; if (X >= 0 && Y >= 0 && X < W && Y < H && (bga.some((b) => b[Y * W + X] < 0) || nohint[Y * W + X] < 0)) cnt[((y - WHL.WGY) >> 5) * 4 + ((x - WHL.WGX) >> 5)]++; return false; }); console.log(cnt.join(' ')); }
 // the window per curtain state (0-17 swishing, 18 at rest): the backdrop, the curtains over it; outside WR the background
 const winState = curtains.map((c) => over(backdrop, c));
 { const b0 = bga[0];
@@ -299,21 +312,15 @@ function sprites() {
   const bar = L.ckBar.map((o) => crop(o));
   // ---- palettes: every cell's colours, 16 of 15 ----
   const sets = [];
-  WHEEL.forEach((w) => sets.push(setOf(w.px)));
+  const wcol = [K('2'), K('1'), K('3')]; sets.push(new Set(wcol));
   looks.forEach((e) => e.parts.forEach((p) => sets.push(setOf(p.px))));
   const ckSet = new Set([...box.flatMap((b2) => [...setOf(b2.px)]), K('m'), K('p'), K('1'), K('n'), K('q')]); sets.push(ckSet);
   const SPP = S.solvePals(sets, 16, false);
   const palOf = (s) => { const i = SPP.findIndex((p) => [...s].every((k) => p.includes(k))); if (i < 0) throw new Error('no sprite palette'); return i; };
-  // the wheel: its box in 32 × 32 entries (3 × 3) and a column of 16 × 16 (6); per step its 42 cells
-  const wheel = { layout: [], cells: [] };
-  for (let qy = 0; qy < 3; qy++) for (let qx = 0; qx < 3; qx++) wheel.layout.push({ x: WHB.x0 + qx * 32, y: WHB.y0 + qy * 32, i0: wheel.layout.length * 4, attr: 0x1100, cells: [[0, 0], [16, 0], [0, 16], [16, 16]] });
-  for (let r = 0; r < 6; r++) wheel.layout.push({ x: WHB.x0 + 96, y: WHB.y0 + r * 16, i0: 36 + r, attr: 0, cells: [[0, 0]] });
-  if (WHB.x1 - WHB.x0 > 112 || WHB.y1 - WHB.y0 > 96) throw new Error('the wheel past its entries');
-  wheel.n = 44;   // (42 and 2 clear: the sets a multiple of 4 apart)
-  WHEEL.forEach((w) => { const cs = []; for (let i = 0; i < 44; i++) cs.push(new Int16Array(256).fill(-1));
-    wheel.layout.forEach((e) => e.cells.forEach(([cx, cy], j) => { const q = cs[e.i0 + j]; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = e.x + cx + x - w.x, Y = e.y + cy + y - w.y; if (X >= 0 && Y >= 0 && X < w.w && Y < w.h) q[y * 16 + x] = w.px[Y * w.w + X]; } }));
-    wheel.cells.push(cs); });
-  wheel.pal = palOf(new Set(WHEEL.flatMap((w) => [...setOf(w.px)])));
+  // (the wheel's palette: its colours at 1, 2, 3 (wheel.c draws index 1 and 2))
+  let wpal = SPP.findIndex((p) => p[0] === wcol[0] && p[1] === wcol[1] && p[2] === wcol[2]);
+  if (wpal < 0) { wpal = palOf(new Set(wcol)); SPP[wpal] = [...wcol, ...SPP[wpal].filter((k) => !wcol.includes(k))]; }
+  const wheel = { pal: wpal, n: 4 * WN };
   // the slots' sizes (cells): a look group's most
   const most = (names) => Math.max(...looks.filter((e) => names.some((n) => e.name === n || (n.endsWith('*') && e.name.startsWith(n.slice(0, -1))))).map((e) => e.parts.length));
   const N = { LUMI: most(['lumi']), CART: most(['cart*']), LAMP: most(['lamp*']), G: most(['sheet*', 'pop*', 'imp*', 'peek*', 'spark', 'bang']), CAP: most(['cap*']), CG: most(['cg*']), PROMPT: most(['prompt*']) };
@@ -409,34 +416,25 @@ function emit(blob) {
   // ---- the sprites ----
   // VRAM's cells: from the tiles' end (a multiple of 4: the wheel's 32 × 32), up to the tables at 0x7E00
   let top = 504; const place = (n) => { top -= n; return top; };
-  const WN = sp.wheel.n;   // (a multiple of 4)
-  top &= ~3; const W0 = place(WN), W1 = place(WN);   // (the wheel's two sets next each other, as the title's: its packs' matches)
+  const WNC = sp.wheel.n;   // (cells: 4 a sprite)
+  top &= ~3; const W0 = place(WNC), W1 = place(WNC);   // (the wheel's two sets: wheel.c makes the next step in the one not shown)
   if (W0 & 3 || W1 & 3) throw new Error('the wheel\'s sets off 4');
   // (the clock: its box's 32 × 32 and 16 × 32, its number's 32 × 16, its bar's 32 × 16; the masks: 32 × 64 (8 cells, a
   // multiple of 8), the valance's 32 × 16)
-  top = (top - 10) & ~3; const SC_CLOCK = top; top &= ~7; const SC_MASK = place(8), SC_VAL = place(2), SC_STELLA = place(sp.most(['lumi', 'lumi_jump', 'lumi_cheer'])), SC_RIDE = place(sp.rideCells);
+  // (the valance's first, then the clock 4-aligned: no cells lost to the alignments; the masks are 32 × 32 (4 cells, a
+  //  32 × 64 one shown as two: the wheel's 12 sprites a set left no room for 8))
+  const SC_VAL = place(2); top = (top - 10) & ~3; const SC_CLOCK = top; const SC_MASK = place(4), SC_STELLA = place(sp.most(['lumi', 'lumi_jump', 'lumi_cheer'])), SC_RIDE = place(sp.rideCells);
   const SC_COND = place(sp.condCells), SC_PUNCH = place(sp.most(['punch0', 'punch1'])), SC_STUB = place(sp.stubCells);
+  if (process.env.SL_DBG) console.log({ W0, W1, SC_CLOCK, SC_MASK, SC_VAL, SC_STELLA, SC_RIDE, SC_COND, SC_PUNCH, SC_STUB, top });
   // (the chosen ticket's words as its look has them, the sheen left out: a cache in VRAM after the tiles (tk.c))
   const TKC = b.TILE_END * 16, TKN = Math.max(...tkRows.map((r) => r.r1 - r.r0)) * (TA.c1 - TA.c0);
   h(`#define SL_TKC ${TKC}`);
   const cell0 = Math.ceil((TKC + TKN) / 64);
   if (top < cell0) throw new Error('VRAM: sprites ' + (504 - top) + ' cells into the tiles (' + cell0 + ')');
   h(Object.entries(sp.N).map(([k, v]) => `#define SPN_${k} ${v}`).join('\n'));
-  h(`#define SC_W0 ${W0}\n#define SC_W1 ${W1}\n#define SC_WN ${WN}\n#define SC_CLOCK ${SC_CLOCK}\n#define SC_MASK ${SC_MASK}\n#define SC_VAL ${SC_VAL}\n#define SC_STELLA ${SC_STELLA}\n#define SC_RIDE ${SC_RIDE}\n#define SC_COND ${SC_COND}\n#define SC_PUNCH ${SC_PUNCH}\n#define SC_STUB ${SC_STUB}`);
+  h(`#define SC_W0 ${W0}\n#define SC_W1 ${W1}\n#define SC_WN ${WNC}\n#define SC_CLOCK ${SC_CLOCK}\n#define SC_MASK ${SC_MASK}\n#define SC_VAL ${SC_VAL}\n#define SC_STELLA ${SC_STELLA}\n#define SC_RIDE ${SC_RIDE}\n#define SC_COND ${SC_COND}\n#define SC_PUNCH ${SC_PUNCH}\n#define SC_STUB ${SC_STUB}`);
   b.st.sprCells = 504 - top; b.st.spare = top - cell0;
-  // the wheel: per step its pack (against the step before in the other set), step 0's alone; per step its entries
-  const wb = sp.wheel.cells.map((cs) => Buffer.concat(cs.map((px) => S.sprCell(px, sp.SPP[sp.wheel.pal]))));
-  // (a match into the other set: its distance as if that set were just before this one, then moved: the sets WNP apart)
-  const wpk = wb.map((buf, k) => LZ.pack(buf, false, wb[(k + 31) % 32], k & 1 ? -(2 * WN * 64) : 0));
-  const wt = []; [...wpk, LZ.pack(wb[0])].forEach((pq) => wt.push(...ref3(blob.put(pq))));
-  F('SL_WTAB', blob.put(Buffer.from(wt)));
-  const wops = Math.max(...wpk.map((pq) => { let i = 2, n = 0; while (i < pq.length) { const c = pq[i++]; i += c < 0x80 ? (c + 1) * 2 : 2; n++; } return n; }));
-  const ws = []; sp.wheel.cells.forEach((cs, k) => { const c0 = (k & 1) ? W1 : W0, l = [];
-    sp.wheel.layout.forEach((e) => { if (e.cells.every((_, j) => blank(cs[e.i0 + j]))) return; l.push(...u16(e.y + 64), ...u16(e.x + 32), ...u16((c0 + e.i0) * 2), ...u16(e.attr | sp.wheel.pal)); });
-    ws.push(...ref3(blob.put(Buffer.from(l))), l.length / 8); });
-  F('SL_WSHOW', blob.put(Buffer.from(ws)));
-  h(`#define SL_WOPS ${wops}\n#define SL_FP100 ${Math.round(X.FP * 100)}`);
-  b.st.wheelBytes = wpk.reduce((x, y) => x + y.length, 0);
+  h(`#define SL_WMASK 0x${WMASK.toString(16)}\n#define SL_WPAL ${sp.wheel.pal}\n#define SL_WHX ${WHX}\n#define SL_WHY ${WHY}\n#define SL_FP100 ${Math.round(X.FP * 100)}`);
   // the looks: per look n parts (dx s8, dy s8 from where it is drawn; palette), then their cells (packed: 64 words each)
   const lkt = [];
   sp.looks.forEach((e) => { const body = [e.parts.length]; e.parts.forEach((pp) => body.push((e.ox + pp.dx) & 255, (e.oy + pp.dy) & 255, sp.palOf(setOf(pp.px))));

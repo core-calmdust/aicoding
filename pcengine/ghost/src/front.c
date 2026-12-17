@@ -7,6 +7,10 @@
 #include "snd.h"
 #include "../build/dataaddr.h"
 #include "../build/front.h"
+#include "wheel.h"
+void far(u8 bank, void (*f)(void));
+/* wheel.c is page code (bank 64 of page 0): the title's page (FRONT_PAGE) set back after */
+static void wfar(void (*f)(void)) { *(volatile u8 *)0xFFF0 = 0; far(WH_BANK, f); *(volatile u8 *)(0xFFF0 + FRONT_PAGE) = 0; }
 #define PROF (*(volatile u8 *)0x1800)
 extern u8 o0[], om[], cur_page;
 extern volatile u8 vbl_count, spl_ready, spl_n;
@@ -27,7 +31,6 @@ static const u8 *at3(u8 b, u16 o) { map3(FB(b)); return AT(o); }
 /* the title's state (o0) */
 typedef struct {
   u16 t, sat;             /* the frame; the sprite table being filled */
-  u8 shown, next, dec;    /* the wheel's step shown (its set: & 1), the one being unpacked, whether that is under way */
   u8 n;                   /* the sprites put this frame */
 } Title;
 #define Z (*(Title *)o0)
@@ -45,37 +48,21 @@ static void spr(s16 x, s16 y, u16 pat, u16 attr) {
   vw((u16)(y + 64)); vw((u16)(x + 32)); vw(pat); vw(attr); Z.n++;
 }
 
-/* the wheel's step k unpacking, a part a frame, into its set (k & 1) */
-static void wheel_start(u8 k) {
-  const u8 *p = at3(TI_WTAB_B, TI_WTAB_O) + k * 3; u8 b = p[0]; u16 o = p[1] | (p[2] << 8);
-  const u8 *q = at3(b, o);
-  u8 *lz = om + 240;
-  u16 src = 0x6000 + o + 2, dst = (u16)((k & 1) ? TI_W1 : TI_W0) * 64, n = q[0] | (q[1] << 8);
-  lz[0] = (u8)src; lz[1] = (u8)(src >> 8); lz[2] = (u8)dst; lz[3] = (u8)(dst >> 8); lz[4] = (u8)n; lz[5] = (u8)(n >> 8);
-  Z.next = k; Z.dec = b + 1;
-}
-static void wheel_work(u8 items) {
-  if (!Z.dec) return;
-  map3(FB(Z.dec - 1)); lzr(items);
-  u8 *lz = om + 240; if (!(lz[4] | lz[5])) Z.dec = 0;
-}
-
 static void title_load(void) {
   vdc_cr = 0; vreg(5, 0);
   vreg(9, 0x0020);                              /* BAT 128 × 32 */
   *(volatile u8 *)(0xFFF0 + FRONT_PAGE) = 0; cur_page = FRONT_PAGE;
   for (u8 i = 0; i < TI_NCH; i++) lzv(at3(TI_CH_B[i], TI_CH_O[i]), (u8 *)TI_CH_V[i]);
   pal_load(TI_BGPAL_B, TI_BGPAL_O, 0, 256); pal_load(TI_SPPAL_B, TI_SPPAL_O, 256, 256);
-  /* the wheel: step 0 alone, step 1 from it */
-  { const u8 *p = at3(TI_WTAB_B, TI_WTAB_O) + 32 * 3; lzv(at3(p[0], p[1] | (p[2] << 8)), (u8 *)(TI_W0 * 64)); }
-  wheel_start(1); while (Z.dec) wheel_work(0);
-  Z.shown = 0; Z.next = 1;
+  /* the wheel (wheel.c): drawn by the ROM, behind the background */
+  WH.mask = TI_WMASK; WH.b0 = TI_W0; WH.b1 = TI_W1; WH.pal = TI_WPAL; WH.hx = 60; WH.hy = 150; wfar(wh_setup); WH.until = 90;   /* (its sprites and bands after it) */
   vaddr(SATB0); for (u16 i = 0; i < 512; i++) vw(0);
   Z.sat = SATB0;
 }
 
 /* a frame's sprites: the sheets and Stella (front first), the flags, the wheel's cells */
 static void title_sprites(u16 t, u16 s) {
+  wfar(wh_pick);   /* (it may make a step now: before the table's address is set) */
   vaddr(Z.sat); Z.n = 0;
   const u8 *fr = t < 512 ? at3(TI_FR0_B, TI_FR0_O + t * 16) : at3(TI_FR1_B, TI_FR1_O + (t - 512) * 16);
   u8 *e = om; for (u8 i = 0; i < 16; i++) e[i] = fr[i];
@@ -92,10 +79,8 @@ static void title_sprites(u16 t, u16 s) {
     u16 w = f[2] | (f[3] << 8), pat = w & 0x0FFF; u8 pl = w >> 12;
     spr(x, 131, pat, pl); spr(x, 147, pat + 2, 0x80 | pl);
   }
-  /* the wheel: its step's entries as they are (front.js) */
-  const u8 *w = at3(TI_WSHOW_B, TI_WSHOW_O) + Z.shown * 4; u8 wb = w[0], n = w[3]; u16 wo = w[1] | (w[2] << 8);
-  if (n > 64 - Z.n) n = 64 - Z.n;
-  map3(FB(wb)); blk_src = AT(wo); blk_len = n * 8; vdc_copy(); Z.n += n;
+  /* the wheel (wheel.c: its step's set, picked before the table's writes began) */
+  if (Z.n + WH.n <= 64) { wfar(wh_sat); Z.n += WH.n; }
   while (Z.n < 64) { vw(0); vw(0); vw(0); vw(0); Z.n++; }
   vreg(0x13, Z.sat); Z.sat ^= SATB0 ^ SATB1;
 }
@@ -116,20 +101,19 @@ static u8 title(void) {
   for (Z.t = 0; Z.t < TI_T; Z.t++) {
     PROF = 1;
     u16 t = Z.t, s = ((3 * t + 4) / 10) % 640; u8 q = (u8)(t * 8 / 5), r = q - (s & 7), b = t & 1;
-    /* the wheel: a new step shows; the next one unpacks meanwhile */
-    u8 k = *at3(TI_STEP_B, TI_STEP_O + t);
-    if (k != Z.shown) { Z.shown = k; wheel_start((k + 1) & 31); }
+    /* the wheel's step (wheel.c: shown with this frame's sprites, the next one made after the blank) */
+    WH.want = *at3(TI_STEP_B, TI_STEP_O + t);
     /* the strip with the track, into buffer b */
     vaddr((TI_CB + b * 82) * 16);
     map2(FB(TI_SC_B)); map3(FB((r & 4) ? TI_TK1_B : TI_TK0_B));
     tcomp((u8)((s >> 3) % 80), r >> 3, AT(((r & 4) ? TI_TK1_O : TI_TK0_O) + (r & 3) * 2048));
     PROF = 3;
+    wfar(wh_work);   /* (the wheel's next step in the time left: before its pick, the set not shown is not on the screen) */
     title_sprites(t, s);
     PROF = 4;
     title_bands(s, b);
-    wheel_work(TI_WOPS / 10 + 2);
     PROF = 2;
-    fwait();
+    fwait(); tmr_vbl();
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();

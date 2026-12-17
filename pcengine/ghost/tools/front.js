@@ -18,7 +18,7 @@
 //   cells moved into them), unpacked a few cells a frame into the set not shown.
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const SC = require('./scenecap'), S = require('./scenes'), LZ = require('./lzw');
+const SC = require('./scenecap'), S = require('./scenes'), LZ = require('./lzw'), WHL = require('./wheel');
 const B = path.join(__dirname, '../build');
 const W = 320, H = 240;
 const load = (n) => v8.deserialize(fs.readFileSync(path.join(B, 'front', n + '.bin')));
@@ -74,16 +74,21 @@ function title(blob) {
   const wheel = new Map();
   cap.groups.ferris.frames.forEach((f, t) => { const [, im, x, y] = f[0]; const k = step(t), o = wheel.get(k); if (o && (o.im !== im || o.x !== x || o.y !== y)) throw new Error('wheel step ' + k + ' differs'); wheel.set(k, { im, x, y, I: P.img(im) }); });
   if (wheel.size !== 32) throw new Error('wheel steps ' + wheel.size);
-  const gx = Math.min(...[...wheel.values()].map((w) => w.x)), gy = Math.min(...[...wheel.values()].map((w) => w.y));
-  const foot = new Set();
-  for (const w of wheel.values()) for (let y = 0; y < w.I.h; y++) for (let x = 0; x < w.I.w; x++) { const Y = w.y + y, X = w.x + x; if (w.I.px[y * w.I.w + x] < 0 || Y >= 214 || X < 0 || X >= W) continue; foot.add(((Y - gy) >> 4) * 64 + ((X - gx) >> 4)); }
-  const FOOT = [...foot].sort((a, b) => a - b);
-  const inFoot = (X, Y) => X >= gx && Y >= gy && foot.has(((Y - gy) >> 4) * 64 + ((X - gx) >> 4));
-  // ---- the still picture ----
-  const still = new Int16Array(W * H).fill(-1), under = new Int16Array(W * H).fill(-1);
+  // (check: the browser's wheel at each step is wheel.js's picture (hub 60, 150))
+  { const WP0 = WHL.wheelParts(), KC = [0, S.keyPal('2'), S.keyPal('1'), S.keyPal('3')];
+    for (const [k, w] of wheel) { const pic = WHL.wheelPic(WP0, k); let bad = 0;
+      for (let y = 0; y < w.I.h; y++) for (let x = 0; x < w.I.w; x++) { const c = pic.get((w.x + x - 60) + ',' + (w.y + y - 150)); if ((c ? KC[c] : -1) !== w.I.px[y * w.I.w + x]) bad++; }
+      for (const [p] of pic) { const [x, y] = p.split(',').map(Number), X = x + 60 - w.x, Y = y + 150 - w.y; if (X < 0 || Y < 0 || X >= w.I.w || Y >= w.I.h) bad++; }
+      if (bad) throw new Error('the title\'s wheel at step ' + k + ': ' + bad + ' dots not wheel.js\'s'); } }
+  // (the wheel: wheel.c draws it behind the background (16 sprites of 32 × 32 round its hub); the background clear where
+  //  the sky is its line's backdrop; under the wheel a line of the sky's dots (two bands' meeting) clear too (its
+  //  backdrop shows: the band above's), the black under 214 kept (it hides the legs))
+  const HX = 60, HY = 150, inWheel = (x, y) => x >= HX + WHL.WGX && x < HX + WHL.WGX + 128 && y >= HY + WHL.WGY && y < HY + WHL.WGY + 128;
+  const dotted = (y) => { let n = 0; for (let x = 0; x < 64; x++) if (sky[y * W + x] !== sky[y * W + x + 1]) n++; return n > 40; };
+  const still = new Int16Array(W * H).fill(-1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let v = sky[i]; if (black[i] >= 0) v = black[i];
-    if (v === BD(y)) v = -1;
-    if (v >= 0 && y < 214 && inFoot(x, y) && black[i] < 0) { under[i] = v; v = -1; }
+    if (v === BD(y) && !(y >= 214 && inWheel(x, y))) v = -1;
+    if (v >= 0 && black[i] < 0 && y < 200 && inWheel(x, y) && dotted(y) && y > 98) v = -1;
     still[i] = v; }
   const overAll = new Int16Array(W * H).fill(-1); for (const L of overL) over(overAll, L); over(overAll, pushOn); over(overAll, pushOff);
   for (const L of overL) over(still, L);
@@ -132,13 +137,6 @@ function title(blob) {
   for (let t = 0; t < T; t += 7) { const q = (8 * t / 5 | 0) & 255, f = bgFrame(cap, P, 'track', t);
     for (let y = 200; y < 216; y++) for (let x = 0; x < W; x++) if (f[y * W + x] !== TP(x + q, y)) throw new Error('track frame ' + t); }
   // ---- sprites ----
-  // the wheel's cells per step: the foot's cells in order
-  const wcell = (k) => { const w = wheel.get(k); return FOOT.map((key) => { const cy = key >> 6, cx = key & 63, px = new Int16Array(256).fill(-1);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = gx + cx * 16 + x, Y = gy + cy * 16 + y; if (Y >= 214 || X >= W) continue; const ix = X - w.x, iy = Y - w.y;
-      let v = ix >= 0 && iy >= 0 && ix < w.I.w && iy < w.I.h ? w.I.px[iy * w.I.w + ix] : -1; if (v < 0) v = under[Y * W + X]; px[y * 16 + x] = v; }
-    return px; }); };
-  const WC = []; for (let k = 0; k < 32; k++) WC.push(wcell(k));
-  const wset = new Set(); WC.forEach((s) => s.forEach((px) => setOf(px).forEach((v) => wset.add(v))));
   // the strip's flags (lines 140-149): an object per run of columns; its upper sprite (lines 140-146, behind) and lower
   const fcols = []; for (let x = 0; x < 640; x++) { let any = false; for (let y = 140; y < 150; y++) if (MID(x, y) >= 0) any = true; if (any) fcols.push(x); }
   const fobj = []; for (const x of fcols) { const o = fobj[fobj.length - 1]; if (o && x - o[1] <= 8) o[1] = x; else fobj.push([x, x]); }
@@ -162,30 +160,27 @@ function title(blob) {
     if (st.length !== 1 || sh.length !== 3) throw new Error('frame ' + t + ': ' + st.length + ' ' + sh.length);
     frames.push([...sh.slice().reverse(), ...st].map((o) => ({ x: o.x, y: o.y, look: lookOf(o) }))); }
   // sprite palettes: the wheel's, the cells', the flags'
+  const wcol = [S.keyPal('2'), S.keyPal('1'), S.keyPal('3')], wset = new Set(wcol);
   const spSets = [wset, ...cl.map((e) => setOf(e.px)), ...flags.map((f) => new Set([...setOf(f.up), ...setOf(f.lo)]))].filter((s) => s.size);
   const spPal = pals(spSets, 16);
+  // (the wheel's palette: its colours at 1, 2, 3, the ROM draws index 1 and 2)
+  let wpi = spPal.findIndex((p) => p[0] === wcol[0] && p[1] === wcol[1] && p[2] === wcol[2]);
+  if (wpi < 0) { wpi = spPal.findIndex((p) => wcol.every((k) => p.includes(k))); spPal[wpi] = [...wcol, ...spPal[wpi].filter((k) => !wcol.includes(k))]; }
+  // the wheel's sprites that can show: where the background is clear (the composite strip's lines: where the strip is not)
+  const clearAt = (X, Y) => { if (X < 0 || X >= W || Y < 0 || Y >= H) return false; if (Y >= 200 && Y < 214) return MID(X, Y) < 0; return (Y < 214 ? stillOn : stillOn)[Y * W + X] < 0; };
+  const WP = WHL.wheelParts(), wmask = WHL.wheelMask(WP, (x, y) => clearAt(HX + x, HY + y)); let wn = 0; for (let b = 0; b < 16; b++) if (wmask & (1 << b)) wn++;
   // ---- the VRAM's sprite cells (64 words each), from 504 down (SATB at 0x7E00, 0x7F00) ----
   let top = 504;
   const place = (n) => { top -= n; return top; };
   const cellAt2 = cl.map(() => place(1));
   const flagCell = flags.map(() => place(2));
   const runStart = top;
-  const W0 = place(FOOT.length), W1 = place(FOOT.length);
-  if (top * 4 < CB + 164) throw new Error('VRAM: the sprites into the BG tiles: ' + JSON.stringify({ top, CB, cells: cl.length, looks: ll.length, tiles: tl.length }));
+  top &= ~3; const W0 = place(4 * wn), W1 = place(4 * wn);
+  if (top * 4 < CB + 164) throw new Error('VRAM: the sprites into the BG tiles: ' + JSON.stringify({ top, CB, cells: cl.length, looks: ll.length, tiles: tl.length, wn }));
   // the still cells (looks, flags) in one run: unpacked at the start
   const run = Buffer.alloc((504 - runStart) * 128);
   cl.forEach((e, i) => { S.sprCell(e.px, spPal[palOf(spPal, setOf(e.px))]).copy(run, (cellAt2[i] - runStart) * 128); });
   flags.forEach((f, i) => { const p = spPal[palOf(spPal, new Set([...setOf(f.up), ...setOf(f.lo)]))]; S.sprCell(f.up, p).copy(run, (flagCell[i] - runStart) * 128); S.sprCell(f.lo, p).copy(run, (flagCell[i] + 1 - runStart) * 128); });
-  // the wheel's steps: step k packed with step k − 1 (in the other set) as its reference; and step 0 alone (the start)
-  const wpi = palOf(spPal, wset), wpal = spPal[wpi];
-  if (W0 - W1 !== FOOT.length) throw new Error('the wheel\'s sets apart');
-  const wbuf = WC.map((s) => Buffer.concat(s.map((px) => S.sprCell(px, wpal))));
-  const ops = (p) => { let i = 2, n = 0; while (i < p.length) { const c = p[i++]; i += c < 0x80 ? (c + 1) * 2 : 2; n++; } return n; };
-  const wpk = wbuf.map((b, k) => LZ.pack(b, false, wbuf[(k + 31) % 32], k & 1 ? -(2 * FOOT.length * 64) : 0));
-  const w0 = LZ.pack(wbuf[0]);
-  if (process.env.WDUMP) fs.writeFileSync(process.env.WDUMP, Buffer.concat(wbuf));
-  const wops = Math.max(...wpk.map(ops));
-  const wshow = Buffer.alloc(32 * 6); WC.forEach((s, k) => s.forEach((px, i) => { if (!blank(px)) wshow[k * 6 + (i >> 3)] |= 1 << (i & 7); }));
   // ---- the frames' sprites: 4 a frame (x s16, y, look), front first ----
   const fr = Buffer.alloc(T * 16);
   frames.forEach((f, t) => f.forEach((o, i) => { fr.writeInt16LE(o.x, t * 16 + i * 4); fr[t * 16 + i * 4 + 2] = o.y; fr[t * 16 + i * 4 + 3] = o.look.id; }));
@@ -207,25 +202,14 @@ function title(blob) {
   HD.sc = blob.put(scBuf, true); HD.tk = [blob.put(Buffer.concat(tkBufs.slice(0, 4))), blob.put(Buffer.concat(tkBufs.slice(4)))];
   HD.fr = []; for (let o = 0; o < fr.length; o += 8192) HD.fr.push(blob.put(fr.slice(o, o + 8192)));
   HD.lk = blob.put(lk);
-  // the wheel: per step its pack (bank, offset), then step 0's alone; which cells show (6 bytes a step)
-  const wtab = Buffer.alloc(33 * 3); [...wpk, w0].forEach((p, k) => { const o = blob.put(p); wtab[k * 3] = o >> 13; wtab.writeUInt16LE(o & 0x1FFF, k * 3 + 1); });
-  HD.wtab = blob.put(wtab);
-  // the wheel's sprite table entries of each step (its set's cells that show), 8 bytes each: per step (bank, offset, count)
-  const wsi = Buffer.alloc(32 * 4);
-  WC.forEach((cells, k) => { const c0 = ((k & 1) ? W1 : W0) * 2, l = [];
-    cells.forEach((px, i) => { if (blank(px)) return; const e = Buffer.alloc(8); e.writeUInt16LE(gy + (FOOT[i] >> 6) * 16 + 64, 0); e.writeUInt16LE(gx + (FOOT[i] & 63) * 16 + 32, 2); e.writeUInt16LE(c0 + i * 2, 4); e.writeUInt16LE(wpi, 6); l.push(e); });
-    const o = blob.put(Buffer.concat(l)); wsi[k * 4] = o >> 13; wsi.writeUInt16LE(o & 0x1FFF, k * 4 + 1); wsi[k * 4 + 3] = l.length; });
-  HD.wshow = blob.put(wsi);
-  const wxy = Buffer.alloc(FOOT.length * 2); FOOT.forEach((key, i) => { wxy[i * 2] = gx + (key & 63) * 16; wxy[i * 2 + 1] = gy + (key >> 6) * 16; });
-  HD.wxy = blob.put(wxy);
   // the push's BAT words (on, off)
   const push = Buffer.alloc(pushN * 4); for (let i = 0; i < pushN; i++) { push.writeUInt16LE(bat[pushRow * 128 + pushC0 + i], i * 2); const e = pushOffT[i]; push.writeUInt16LE(e ? (bgPalOf[e.id] << 12) | (T0 + e.id) : T0 - 1, pushN * 2 + i * 2); }
   HD.push = blob.put(push);
   // the flags: their x on the strip, the SAT's pattern word | palette << 12
   const flg = Buffer.alloc(flags.length * 4); flags.forEach((f, i) => { flg.writeUInt16LE(f.x, i * 4); flg.writeUInt16LE(flagCell[i] * 2 | (palOf(spPal, new Set([...setOf(f.up), ...setOf(f.lo)])) << 12), i * 4 + 2); });
   HD.flags = blob.put(flg);
-  const st = { bd0: BD(0), bd1: BD(150), T, tiles: tl.length, CB, top, W0, W1, foot: FOOT.length, looks: ll.length, cells: cl.length, flags: flags.length, bgpal: bgPal.length, sppal: spPal.length, wpi,
-    wheelBytes: wpk.reduce((a, p) => a + p.length, 0) + w0.length, wops, chunkBytes: chunks.reduce((a, [, p]) => a + p.length, 0) };
+  const st = { bd0: BD(0), bd1: BD(150), T, tiles: tl.length, CB, top, W0, W1, wmask, wn, looks: ll.length, cells: cl.length, flags: flags.length, bgpal: bgPal.length, sppal: spPal.length, wpi,
+    chunkBytes: chunks.reduce((a, [, p]) => a + p.length, 0) };
   console.log('title', JSON.stringify(st));
   return { H: HD, st, pushRow, pushC0, pushN, steps: Array.from({ length: T }, (_, t) => step(t)) };
 }
@@ -347,12 +331,12 @@ if (require.main === module) {
   const h = ['/* generated by tools/front.js */', '#pragma once'];
   const F = (n, o) => h.push(`#define ${n}_B ${o >> 13}`, `#define ${n}_O 0x${(o & 0x1FFF).toString(16)}`);
   const { H, st } = t;
-  h.push(`#define TI_T ${st.T}`, `#define TI_NCH ${H.chunks.length}`, `#define TI_CB ${st.CB}`, `#define TI_W0 ${st.W0}`, `#define TI_W1 ${st.W1}`, `#define TI_NW ${st.foot}`, `#define TI_NF ${st.flags}`, `#define TI_WPAL ${st.wpi}`, `#define TI_WOPS ${st.wops}`,
+  h.push(`#define TI_T ${st.T}`, `#define TI_NCH ${H.chunks.length}`, `#define TI_CB ${st.CB}`, `#define TI_W0 ${st.W0}`, `#define TI_W1 ${st.W1}`, `#define TI_WMASK 0x${st.wmask.toString(16)}`, `#define TI_NF ${st.flags}`, `#define TI_WPAL ${st.wpi}`,
     `#define TI_PUSH_AT ${t.pushRow * 128 + t.pushC0}`, `#define TI_BD0 0x${st.bd0.toString(16)}`, `#define TI_BD1 0x${st.bd1.toString(16)}`, `#define TI_PUSH_N ${t.pushN}`);
   h.push('static const u16 TI_CH_V[] = {' + H.chunks.map(([v]) => v).join(',') + '};');
   h.push('static const u8 TI_CH_B[] = {' + H.chunks.map(([, o]) => o >> 13).join(',') + '};');
   h.push('static const u16 TI_CH_O[] = {' + H.chunks.map(([, o]) => o & 0x1FFF).join(',') + '};');
-  F('TI_BGPAL', H.bgpal); F('TI_SPPAL', H.sppal); F('TI_SC', H.sc); F('TI_TK0', H.tk[0]); F('TI_TK1', H.tk[1]); F('TI_LK', H.lk); F('TI_WTAB', H.wtab); F('TI_WSHOW', H.wshow); F('TI_WXY', H.wxy); F('TI_PUSH', H.push); F('TI_FLAGS', H.flags);
+  F('TI_BGPAL', H.bgpal); F('TI_SPPAL', H.sppal); F('TI_SC', H.sc); F('TI_TK0', H.tk[0]); F('TI_TK1', H.tk[1]); F('TI_LK', H.lk); F('TI_PUSH', H.push); F('TI_FLAGS', H.flags);
   H.fr.forEach((o, i) => F('TI_FR' + i, o));
   F('TI_STEP', blob.put(Buffer.from(t.steps)));   // (the wheel's step of each frame)
   F('MV_CAST', mc.at);

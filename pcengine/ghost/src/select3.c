@@ -7,6 +7,8 @@
 #include "../build/dataaddr.h"
 #include "../build/select.h"
 #include "sel.h"
+#include "wheel.h"
+void far(u8 bank, void (*f)(void));
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);   /* fast.s */
 /* a block transfer to the port in pieces of 64 bytes (each under a line: the raster's interrupt is not held off) */
 static void vcopy(const u8 *src, u16 len) { while (len > 64) { blk_src = src; blk_len = 64; vdc_copy(); src += 64; len -= 64; } blk_src = src; blk_len = len; vdc_copy(); }
@@ -179,8 +181,8 @@ static void masks(void) {
   u8 cw = Z.wstate < 18 ? CW[Z.wstate] : 10, nc = (cw + 31) >> 5;
   for (u8 j = 0; j < nc; j++) {
     s16 xl = VW_X + cw - 32 * (j + 1), xr = VW_X + VW_W - cw + 32 * j;
-    ent(xl, VW_Y, SC_MASK, 0x3100); ent(xl, VW_Y + VW_H - 64, SC_MASK, 0x3100);
-    ent(xr, VW_Y, SC_MASK, 0x3100); ent(xr, VW_Y + VW_H - 64, SC_MASK, 0x3100);
+    /* (32 × 32 each: two make the 32 × 64 at the top and the bottom) */
+    for (u8 k = 0; k < 4; k++) { s16 y = k < 2 ? VW_Y + 32 * k : VW_Y + VW_H - 128 + 32 * k; ent(xl, y, SC_MASK, 0x1100); ent(xr, y, SC_MASK, 0x1100); }
   }
   for (u8 i = 0; i < 4; i++) { s16 x = VW_X + 32 * i; if (x + 32 > VW_X + cw && x < VW_X + VW_W - cw) ent(x, VW_Y, SC_VAL, 0x0100); }
 }
@@ -271,10 +273,8 @@ void spr_frame(void) {
     put(SL_STELLA, l, 6, y); }
   masks();
   ride();
-  /* the wheel: its step's entries (behind the background) */
-  { const u8 *w = at3(SL_WSHOW_B, SL_WSHOW_O) + Z.wh_shown * 4; u8 wb = w[0], n = w[3]; u16 wo = R16(w + 1);
-    if (n > 64 - Z.nspr) n = 64 - Z.nspr;
-    map3(SB(wb)); vcopy(SAT3(wo), n * 8); Z.nspr += n; }
+  /* the wheel: its step's entries (behind the background; wheel.c, its step picked by wheel_go) */
+  { u8 n = WH.n; if (n > 64 - Z.nspr) n = 64 - Z.nspr; WH.lim = n; far(WH_BANK, wh_sat); Z.nspr += n; }
   while (Z.nspr < 64) { vw(0); vw(0); vw(0); vw(0); Z.nspr++; }
   Z.sat ^= SATB0 ^ SATB1;   /* (shown from the loop's end: select.c sat_show) */
 }

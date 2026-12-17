@@ -502,5 +502,5 @@ if (require.main === module && !process.env.SC_DUMP) {
   for (const s of sc) console.log(JSON.stringify(s.e.st));
   console.log('scenes.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
 }
-module.exports = { nearKey, forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
+module.exports = { snap, nearKey, forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
 if (process.env.SC_DUMP) { const blob = new Blob(); blob.put(Buffer.alloc(8192)); const c = buildCont(blob); }

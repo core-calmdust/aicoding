@@ -7,6 +7,8 @@
 #include "../build/dataaddr.h"
 #include "../build/select.h"
 #include "sel.h"
+#include "wheel.h"
+void far(u8 bank, void (*f)(void));
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);   /* fast.s */
 /* a block transfer to the port in pieces of 64 bytes (each under a line: the raster's interrupt is not held off) */
 static void vcopy(const u8 *src, u16 len) { while (len > 64) { blk_src = src; blk_len = 64; vdc_copy(); src += 64; len -= 64; } blk_src = src; blk_len = len; vdc_copy(); }
@@ -24,46 +26,29 @@ static void tile_write(u16 tile) { vaddr(tile << 4); for (u8 i = 0; i < 32; i +=
 static void cells_lz(u8 b, u16 o, u16 cell) { sl_lzv(at3(b, o), (u8 *)(cell << 6)); }
 
 /* ---- the load: the BAT and the pool's tiles, the sprites' still cells, the wheel's first steps ---- */
-static void wheel_start(u8 k) {
-  const u8 *p = at3(SL_WTAB_B, SL_WTAB_O) + k * 3; u8 b = p[0]; u16 o = R16(p + 1);
-  const u8 *q = at3(b, o);
-  u16 src = 0x6000 + o + 2, dst = (u16)((k & 1) ? SC_W1 : SC_W0) * 64, n = R16(q);
-  u8 *lz = FZ_LZ;
-  lz[0] = (u8)src; lz[1] = (u8)(src >> 8); lz[2] = (u8)dst; lz[3] = (u8)(dst >> 8); lz[4] = (u8)n; lz[5] = (u8)(n >> 8);
-  Z.wh_next = k; Z.wh_dec = b + 1;
-}
-static void wheel_work(u8 items) {
-  if (!Z.wh_dec) return;
-  map3(SB(Z.wh_dec - 1)); sl_lzr(items);
-  if (!(FZ_LZ[4] | FZ_LZ[5])) Z.wh_dec = 0;
-}
 /* the wheel's step at the browser's frame t: round(t / FP) mod 32 (FP = SL_FP100 / 100 frames) */
 static u8 wheel_step(void) {   /* (after the first: one frame on from the last, without dividing) */
   if (Z.wh_t != Z.t - 1) { u32 v = mulu16(Z.t, 100) + SL_FP100 / 2; Z.wh_k = (u8)(v / SL_FP100); Z.wh_acc = (u16)(v - (u32)Z.wh_k * SL_FP100); }
   else { Z.wh_acc += 100; if (Z.wh_acc >= SL_FP100) { Z.wh_acc -= SL_FP100; Z.wh_k++; } }
   Z.wh_t = Z.t; return Z.wh_k & 31; }
+/* the wheel (wheel.c, bank 64, as the title's): the next step's part in the set not shown (the frame shown has the other),
+   then this frame's step (made now if it is not yet: at the start); before the sprite table is written */
 void wheel_go(void) {
-  u8 k = wheel_step();
-  if (k != Z.wh_shown && !Z.wh_dec && Z.wh_next == k) Z.wh_shown = k;
-  if (!Z.wh_dec && Z.wh_next == Z.wh_shown) wheel_start((Z.wh_shown + 1) & 31);
-  /* (some each frame; more while the frame has time: a step takes about 12 frames) */
-  wheel_work(8);
-  while (Z.wh_dec && spent() < 100) wheel_work(8);
+  far(WH_BANK, wh_work);
+  WH.want = wheel_step(); far(WH_BANK, wh_pick);
 }
 
 void sl_load_vram(void) {
   for (u8 i = 0; i < SL_NCH; i++) sl_lzv(at3(SL_CH_B[i], SL_CH_O[i]), (u8 *)SL_CH_V[i]);
   vaddr(SATB0); for (u16 i = 0; i < 512; i++) vw(0);
-  /* the masks: 8 cells all set (32 × 64), the valance's twice (32 × 16) */
+  /* the masks: 4 cells all set (32 × 32), the valance's twice (32 × 16) */
   { const u8 *m = at3(SL_MASK_B, SL_MASK_O);
-    for (u8 i = 0; i < 8; i++) { vaddr((SC_MASK + i) * 64); vcopy(m, 128); }
+    for (u8 i = 0; i < 4; i++) { vaddr((SC_MASK + i) * 64); vcopy(m, 128); }
     for (u8 i = 0; i < 2; i++) { vaddr((SC_VAL + i) * 64); vcopy(m + 128, 128); } }
-  /* the wheel: step 0 alone, then each from the one before up to the first frame's */
-  { const u8 *p = at3(SL_WTAB_B, SL_WTAB_O) + 32 * 3; sl_lzv(at3(p[0], R16(p + 1)), (u8 *)(SC_W0 * 64)); }
-  Z.wh_shown = 0; Z.wh_next = 0;
-  u8 k = wheel_step();
-  for (u8 i = 1; i <= k; i++) { wheel_start(i); while (Z.wh_dec) wheel_work(0); }
-  Z.wh_shown = k; Z.wh_next = k;
+  /* the wheel: its first frame's step (the screen is off) */
+  WH.b0 = SC_W0; WH.b1 = SC_W1; WH.mask = SL_WMASK; WH.hx = SL_WHX; WH.hy = SL_WHY; WH.pal = SL_WPAL;
+  far(WH_BANK, wh_setup); WH.until = 92;   /* (the sprite table after it) */
+  Z.wh_t = Z.t; WH.want = wheel_step(); far(WH_BANK, wh_pick);
   for (u8 i = 0; i < NSLOT; i++) Z.slot[i] = 255;
   Z.own_in[0] = Z.own_in[1] = 255; Z.k_s = 255; Z.oset = 0; Z.tk_clear = 255; Z.bm_mode = 255; Z.ws_shown = 255;
   Z.ck_sec = 255; Z.ck_red = 255; Z.ck_bar = 255; Z.ck_do = 7; Z.sat = SATB0;
