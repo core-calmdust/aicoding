@@ -9,7 +9,7 @@
 void far(u8 bank, void (*f)(void));
 void score_dec(void);   /* rec2.c: S.score's 7 digits at om + 200 */
 /* the font (tools/font.js) for story.c's text and entry.c's: in this shared bank, mapped at 0x6000 (MPR3) to read */
-__attribute__((section(".rom_bank25.rodata"))) const u8 FONTX[] = {
+__attribute__((section(".rom_bank34.rodata"))) const u8 FONTX[] = {
 #include "../build/font.inc"
 };
 static void zero(u8 *p, u16 n) { while (n--) *p++ = 0; }

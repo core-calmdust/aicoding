@@ -82,12 +82,24 @@ def convert(n):
     stack = Image.open(stk).convert('RGB') if os.path.exists(stk) and os.environ.get('SKYART', '1') == '1' else None
     if stack is not None: far = Image.new('RGBA', far.size)
     mid = Image.open(f'{B}/art/{t}_mid.png').convert('RGBA')
+    # (the still parts of what the browser draws live over its strips: tools/dump-amb.js, ambbake.json; m over the middle
+    #  strip, s as the screen shows it with the camera at the world's bottom)
+    bk = json.load(open(f'{B}/art/ambbake.json')) if os.path.exists(f'{B}/art/ambbake.json') else {'bake': {}}
+    def bkimg(rows):
+        a = np.zeros((len(rows), len(rows[0]), 4), np.uint8)
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch != '.': h = bk['pal'][ch]; a[y, x] = (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
+        return Image.fromarray(a, 'RGBA')
+    bkt = bk['bake'].get(t, {})
+    if 'm' in bkt: mid.alpha_composite(bkimg(bkt['m']))
     c = H - 212                                    # the camera's y the scenery is placed for (the bottom of the world)
     R = (H + 7) // 8; WH = R * 8
     # the scenery (far under mid), world rows
     fm = Image.new('RGBA', (640, WH))
     fm.alpha_composite(far, (0, -14 - round(c * 0.15) + c)) if True else None
     fm.alpha_composite(mid, (0, -12 - round(c * 0.35) + c))
+    if 's' in bkt: fm.alpha_composite(bkimg(bkt['s']), (0, c))
     fmq = q9(np.array(fm.convert('RGB'))); fma = np.array(fm)[:, :, 3] > 0
     fmk = fmq[:, :, 0] * 64 + fmq[:, :, 1] * 8 + fmq[:, :, 2]
     # the sky behind: world row y shows sky row y - c + round(c * 0.05)

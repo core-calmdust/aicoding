@@ -10,6 +10,8 @@
 #include "play.h"
 #include "game.h"
 #pragma clang section text=".rom_bank15" rodata=".rom_bank15.rodata"
+#include "boss.h"
+#include "../build/ambon.h"
 #include "../build/data.h"
 #include "../build/moon.h"
 
@@ -23,6 +25,14 @@ u16 spr_reserve(u8 n);
 extern const u8 *blk_src; extern u16 blk_len; void lz_far(void);   /* (scene.c) */
 
 void moon_frame(void);
+#ifndef AMB_GO
+#define AMB_GO 90
+#endif
+#ifndef AMB_BUSY
+#define AMB_BUSY 8
+#endif
+extern u8 job_step; extern s16 col_top;   /* (bg.c) */
+void amb_frame(void), amb_init(void);   /* (amb.c bank 33, amb2.c bank 34) */
 u8 moon_n;                            /* its entries (0: no moon) */
 u16 moon_pal_o, moon_rpal_o;          /* its palette in moon.bin, and the road's (clear.c dims them with the sky) */
 static u16 moon_cy[2];                /* the camera each table's entries were put up for */
@@ -48,6 +58,7 @@ static void pal16(u16 o, u16 at) {
 void moon_init(void) {
   const MoonDef *d = &MOON[cur_world];
   u8 n = d->n;
+  far(34, amb_init);
   moon_n = n; sat_max = 64 - n; gl_e0 = 0; moon_rpal_o = 0;
   /* (both tables cleared: the last stage's entries, and sprites past sat_max) */
   vaddr(SATB_A); for (u16 i = 0; i < 512; i++) vw(0);
@@ -103,6 +114,11 @@ static void glints(void) {
 /* each frame, before spr_end: the table being filled gets the entries again when the camera has gone up or down since
    it last had them (the moon goes with the world's sky); the road's glints (not at the station: dimmed there) */
 void moon_frame(void) {
+  /* (they start only before AMB_GO, less when a column of the background is still to make early in what is left of the
+     frame, bg_idle: leave it its time, or the frames after it pay for it; none in a boss's fight: the boss's parts want the whole sprite cache) */
+  { u8 a = AMB_ON[cur_world], go = AMB_GO; if (job_step != 255 || col_top <= colR) go -= AMB_BUSY; if (BS.k) go = 0;
+    if (spent() <= go && (a == 1 || (a == 2 && ((u8)frame < 26 || (u16)((frame + 77) & 511) < 26)))) far(33, amb_frame); }   /* (what moves in the backdrops: after the game's sprites, before the moon's) */
+  if (!moon_n) return;
   u8 t = sat_base == SATB_B;
   /* (a late frame leaves them: this table shows them a frame behind the sky, and gets them again next time round) */
   if (moon_cy[t] != camy && spent() < 104) { moon_cy[t] = mp_cy = camy; vaddr(sat_base + (u16)(64 - moon_n) * 4); moon_puta(); }   /* (the last moon_n entries: a boss's are before them) */

@@ -26,7 +26,7 @@ void st_lzv(const u8 *src, u8 *dst);   /* storya.s */
 static const u8 *at3(u8 b, u16 o) { map3(OB(b)); return (const u8 *)(0x6000 + o); }
 #define R16(p) ((u16)((p)[0] | ((p)[1] << 8)))
 static void fwait(void) { u8 f = vbl_count; while (f == vbl_count) ; }
-#define FONTX_BANK 25
+#define FONTX_BANK 34
 extern const u8 FONTX[];   /* (entry3.c: in a shared bank, read through MPR3 (0x6000): FONT_AT) */
 #define FONT ((const u8 *)FONTX - 0x2000)
 
