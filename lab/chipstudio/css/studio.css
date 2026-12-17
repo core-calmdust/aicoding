@@ -949,7 +949,6 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .itn .kg{color:var(--acc);transform:scale(.8)}
 .ich{flex:1;min-width:0;font:700 13px var(--ui);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ichs{font:600 11px var(--mono);font-style:normal;color:var(--mu)}
-.its{font-size:11px;color:var(--mu);margin:2px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .itm{display:flex;align-items:center;gap:4px;min-height:22px}
 .itm .ms{width:20px;height:18px;font-size:11px;border-radius:4px;padding:0}
 .itm .tmx.imx{display:flex;flex:1;padding-left:3px;flex-basis:auto;transform-origin:left center}
@@ -995,15 +994,15 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 #btnFull .fx{display:none}#btnFull.on .fx{display:block}#btnFull.on .fo{display:none}
 
 /* [12-17 こあ「スライダーの UI をもっといい感じに（全体的に）」] every slider: a thin track lit up to the value (--pct, set by
-   insp.js), a round knob ringed in the accent */
+   insp.js); [こあ「丸じゃなくて線っぽいやつ」] the knob is a short upright bar, as a console's fader cap seen from above */
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:16px;cursor:pointer;--rf:var(--acc,var(--ac));accent-color:var(--rf)}
 input[type=range]:focus{outline:none}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--rf) 0,var(--rf) var(--pct,50%),#262f3d var(--pct,50%),#262f3d 100%);box-shadow:inset 0 1px 1px rgba(0,0,0,.55)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#cdd6e2 70%);border:2px solid var(--rf);box-shadow:0 1px 3px rgba(0,0,0,.65);transition:transform .1s}
-input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:4px;height:14px;margin-top:-5px;border-radius:2px;background:linear-gradient(180deg,#fff,#d4dce7);border:0;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6);transition:transform .1s,background .1s}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scaleY(1.18);background:linear-gradient(180deg,#fff,var(--rf) 160%)}
 input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:#262f3d}
 input[type=range]::-moz-range-progress{height:4px;border-radius:3px;background:var(--rf)}
-input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#f2f5f9;border:2px solid var(--rf);box-shadow:0 1px 3px rgba(0,0,0,.65)}
+input[type=range]::-moz-range-thumb{width:4px;height:14px;border-radius:2px;background:#eef2f7;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
 input[type=range]:disabled{opacity:.4;cursor:default}
 /* [12-17 こあ「ミキサー：メインフェーダーは固定で画面に出して、その左側はスクロール」] */
 .mxs{min-width:max-content}

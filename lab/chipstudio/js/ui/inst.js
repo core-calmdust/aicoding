@@ -1051,11 +1051,9 @@ class Panel {
     sli.onchange = () => this.app.editNotes(() => sel.forEach(n => setFx(n, 'slur', sli.checked ? 1 : 0)));
     B.append(grid); if (tone) B.append(sl);
     const acts = h('div', 'nacts');
-    const up = h('button', 'tb', '+12'), dn = h('button', 'tb', '−12');
-    up.onclick = () => this.app.transpose(12); dn.onclick = () => this.app.transpose(-12);
     // linked patterns: a linked copy after it (Ctrl+L), or this place made its own again (Ctrl+Shift+L)
     const lf = this.app.linkOfSel(), lb = h('button', 'tb', T('linkDup')); lb.title = T('linkDupH'); lb.onclick = () => this.app.linkDup();
-    acts.append(dn, up, lb);
+    acts.append(lb);
     if (lf) { const ub = h('button', 'tb', T('unlink', { n: CS.links.name(lf.L) })); ub.title = T('unlinkH'); ub.onclick = () => this.app.unlink(); acts.append(ub); }
     B.append(acts);
   }
