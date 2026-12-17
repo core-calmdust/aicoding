@@ -256,7 +256,16 @@ DrawCart:
   clc
   adc #OBJ_TOP
   sta c_sy
-  ; blink while invulnerable after a miss
+  lda mode                   ; (a miss but a fall: the close-up, ouch.s)
+  cmp #M_DYING
+  bne :+
+  lda why
+  cmp #WHY_FALL
+  beq :+
+  jsl OuchDraw
+  bcc :+
+  rtl
+: ; blink while invulnerable after a miss
   lda c_inv
   beq :+
   lsr

@@ -82,6 +82,7 @@ bo_t: .res 2
 bo_t2: .res 2                ; frames since it fell
 bo_hp: .res 2                ; ×16 (the beam takes 16 a frame)
 bo_max: .res 2
+bo_keep: .res 2              ; after a continue: 1 = the fight as BossSnapL kept it (BossStart)
 bo_hit: .res 2
 bo_cyc: .res 2
 bo_sx: .res 2               ; on screen (12.4, the browser's B.sx − 36: the cart sits at 64 here, 100 there)
@@ -217,6 +218,7 @@ BossLoad:
   sta bo_shy2
   stz bo_shyb
   stz bo_on
+  stz bo_keep
   stz bo_wait
   stz bo_pal
   stz ck_fl
@@ -358,6 +360,7 @@ BossRespawn:
   lda bo_on
   cmp #B_FIGHT
   bne @r
+  jsr BossHeal               ; (こあ 2026-12-17: a little back after a miss; ARCADE all of it)
   lda #1
   sta bo_wait
   stz bo_st
@@ -463,6 +466,114 @@ BossStep:
 : jsr ShotsStep              ; (the battery still comes down)
   rtl
 
+; BossSnapL (CONTINUE? → yes, before the stage is loaded again): the boss as it was (the browser's spawnAt keeps
+; it): BossKeepL after BossLoad: a fallen boss stays fallen; one in the fight comes back as it was (BossStart: bo_keep)
+; less BossHeal's tenth, but ARCADE's from the start
+bk_on = $7FDE60              ; (bank $7F's spare block, after ouch.s's)
+bk_hp = $7FDE62
+bk_mh = $7FDE64              ; THE MANOR: windows left, whole (bits), their light
+bk_mw = $7FDE66
+bk_wc = $7FDE68
+BossSnapL:
+  AI16
+  lda bo_on
+  sta f:bk_on
+  lda bo_hp
+  sta f:bk_hp
+  lda mn_hp
+  sta f:bk_mh
+  lda mn_win
+  sta f:bk_mw
+  ldx #0
+: lda f:mn_wc,x
+  sta f:bk_wc,x
+  inx
+  inx
+  cpx #6
+  bne :-
+  rtl
+BossKeepL:
+  AI16
+  lda f:bk_on
+  cmp #B_DEAD
+  bne :+
+  sta bo_on
+  lda #200                   ; (its music change long past)
+  sta bo_t2
+  rtl
+: cmp #B_FIGHT
+  bne @r
+  lda f:gm                   ; (ARCADE: full again)
+  cmp #GM_ARCADE
+  beq @r
+  lda #1
+  sta bo_keep
+@r: rtl
+
+; BossHeal: the fight again after a miss or a continue (こあ 2026-12-17, every machine alike; bitbox-ghost-spec): NORMAL
+; and EASY keep what was taken and get a tenth of the most back (THE MANOR: a broken window stays broken, a whole one's
+; light a tenth back; at bay its eye a tenth); ARCADE starts full
+BossHeal:
+  .a16
+  lda f:gm
+  cmp #GM_ARCADE
+  bne @nh
+  lda bo_k                   ; ARCADE: all of it (THE MANOR: three windows, no light on them, the eye whole)
+  cmp #4
+  bne @full
+  lda #3
+  sta mn_hp
+  lda #7
+  sta mn_win
+  lda #0
+  sta f:mn_wc
+  sta f:mn_wc+2
+  sta f:mn_wc+4
+  bra @full
+@nh: lda bo_k
+  cmp #4
+  bne @tenth
+  lda mn_hp                  ; THE MANOR running: the whole windows' light a tenth (75: 7.5 → 8) back
+  beq @tenth                 ; (at bay: the eye a tenth)
+  ldx #0
+@w: lda mn_win
+  and f:BIT_3,x
+  beq @wn
+  lda f:mn_wc,x
+  sec
+  sbc #8
+  bcs :+
+  lda #0
+: sta f:mn_wc,x
+@wn: inx
+  inx
+  cpx #6
+  bne @w
+  rts
+@tenth:
+  lda bo_max
+  sta WRDIVL
+  A8
+  lda #10
+  sta WRDIVB
+  A16
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda RDDIVL
+  clc
+  adc bo_hp
+  cmp bo_max
+  bcc :+
+@full: lda bo_max
+: sta bo_hp
+  rts
+
 BossStart:
   .a16
   MUS MUS_BOSS               ; (bossStart: Chip.stop(); Chip.play('boss'); Chip.sfx('roar'))
@@ -500,6 +611,30 @@ BossStart:
   jsl BossHpL                ; (by the mode: mode.s)
   sta bo_hp
   sta bo_max
+  lda bo_keep                ; (after a continue: as it was, and a little back)
+  beq @nk
+  stz bo_keep
+  lda f:bk_hp
+  sta bo_hp
+  lda bo_k
+  cmp #4
+  bne @kh
+  lda f:bk_mh                ; (THE MANOR: its windows, their light; running, or at bay with none left)
+  sta mn_hp
+  lda f:bk_mw
+  sta mn_win
+  ldx #0
+: lda f:bk_wc,x
+  sta f:mn_wc,x
+  inx
+  inx
+  cpx #6
+  bne :-
+  lda #324*16                ; (in from the right, as after a miss)
+  sta bo_sx
+  jsr ManorReset
+@kh: jsr BossHeal
+@nk:
   jsr EnBoss                 ; (the tiles past the ghosts' pool are the boss's now)
   jsr CacheInit
   ; its name, over the middle of the screen

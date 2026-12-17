@@ -152,7 +152,17 @@ StoryAttract:
   jsr StPlay
   cmp #2
   beq @sel
-  lda #1
+  cmp #4
+  bne :+
+  jsr StOff
+  jsl DebugMenu              ; (debug.s)
+  cmp #0
+  beq @dbx
+  jsr StOff
+  jml GameStart
+@dbx: MUS MUS_TITLE
+  bra @title
+: lda #1
   sta f:mn_ph
   bra @title
 @menu:
@@ -252,7 +262,19 @@ StPlay:
   lda f:st_fl
   bit #SF_TITLE
   beq @nt
+  lda pad                    ; (SELECT + START: the debug mode; a SELECT pressed first had switched the language: back)
+  and #PAD_SELECT|PAD_START
+  cmp #PAD_SELECT|PAD_START
+  bne @nd
   lda pad_new
+  and #PAD_SELECT|PAD_START
+  beq @nd
+  and #PAD_SELECT
+  bne :+
+  jsr StLangSw
+: lda #4
+  rts
+@nd: lda pad_new
   and #PAD_SELECT
   beq :+
   jsr StLangSw
