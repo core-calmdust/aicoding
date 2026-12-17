@@ -596,6 +596,9 @@ SL_BGT, SL_M2, SL_OBJT (§17b) and the menus' dots (MN_DOTT, MN_DOTM). About 96 
 - LzUnpack (p0 → $7F8000-$7FDFFF, Y = length; matches by MVN), LzVram (DmaVram's arguments, packed source). The buffer
   overlaps the game's layer tables, the boss paths and the card's sprite copy, so only screens outside the game use it
   (not the tally, CONTINUE? or GAME OVER, which run inside a game).
+- The story scenes' frame records (tools/story.js, ST_FR): a scene's frames that come to 24 KB or less are one packed
+  record (ST_FZ, per scene) that StLoad unpacks into LZBUF last; its ST_FR entries point into LZBUF (the park's 33 KB
+  stay in the ROM). About 60 KB saved (124 → 123 banks).
 - Not packed: what the game streams while it runs (layer tiles and columns, cards, sprite frames, courses, the wheel's
   steps): those are read piecemeal each frame.
 - A layer's tile block of one bank or less (rom.js putTiles) goes first-fit into any bank's free tail; layer.s TileUp
@@ -678,6 +681,9 @@ select again, on NORMAL, game.js tutDone).
   stage a pointer to n, then per class on, off, the schedule (32 bytes), the CGRAM entries.
   lamps.s LampsStep (each game frame, not under the tally's palettes or CONTINUE?) writes a class's entries again
   (CgPush) when its bit for frame & 255 changes, only if the CGRAM queue (8) has room for them all, else next frame.
+  The midway's string lights (browser drawAmbient 'midway', parallax 0.5): pack.js draws 7 strings across the mid's 640
+  (at 0.35, strip y 42-55, empty there), their 3×3 bulbs on four pseudo colours by (i + k) % 4; the classes' pattern is
+  the browser's chase ('l' when (i + k + (f >> 4)) % 4 = 0, else 'pmxC'), on stage 1, the bonus and the lessons.
   Stages with bulbs: 9 (ferris: the gate's flickering bulb and the lamp eyes, 2 classes) and 11 (pier: the strings of
   coloured lights, 6 classes, 8 entries). The others' live parts are swings, smooth glows or moving parts, not bulbs.
 

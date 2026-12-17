@@ -148,6 +148,22 @@ for (const s of list) {
   let mid = L.cutLayer(L.readImg(th + '-mid', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
   const farMid = mid.tiles.tiles.length === 0;
   if (farMid) mid = L.cutLayer(L.readImg(th + '-far', 640, 240), { bpp: 4, npal: 5, ncol: 15 });
+  // the midway's string lights (browser drawAmbient 'midway': 6 strings of 9 a 540 at parallax 0.5, every other one a
+  // 3×3 bulb in 'pmxC' by (i + k) % 4, 'l' when (i + k + (f >> 4)) % 4 = 0): here 7 strings across the mid's 640 at its
+  // 0.35, the bulbs on four colours of their own (0x8000 + class) that src/lamps.s lights by the frame
+  let midLamps = null;
+  if (th === 'midway' && !farMid) {
+    const img = L.readImg(th + '-mid', 640, 240); img.pseudo = new Map();
+    const rgb = (k) => SP.PAL[k], put = (x, y, k) => { if (y < 0 || y >= 240) return; x = ((x % 640) + 640) % 640; const o = (y * 640 + x) * 4, c = rgb(k); img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; };
+    for (let k = 0; k < 7; k++) { const x0 = Math.round(k * 640 / 7) + 20;
+      for (let i = 0; i < 9; i++) { const x = x0 + i * 10, y = 12 + 30 + Math.round(Math.sin(i / 8 * Math.PI) * 10); put(x, y, '1');
+        if (i % 2 === 0) for (let dy = 1; dy <= 3; dy++) for (let dx = -1; dx <= 1; dx++) { put(x + dx, y + dy, 'pmxC'[(i + k) % 4]); img.pseudo.set((y + dy) * 640 + ((x + dx) % 640 + 640) % 640, 0x8000 + (i + k) % 4); } } }
+    mid = L.cutLayer(img, { bpp: 4, npal: 5, ncol: 15 });
+    midLamps = [0, 1, 2, 3].map(c => { const onBits = Buffer.alloc(32); for (let f = 0; f < 256; f++) if (((c + (f >> 4)) & 3) === 0) onBits[f >> 3] |= 1 << (f & 7);
+      return { on: C.c15(...rgb('l')), off: C.c15(...rgb('pmxC'[c])), onBits, addrs: [] }; });
+    midLamps.forEach((c, k) => mid.pals.forEach((pl, p) => pl.forEach((v, j) => { if (v === 0x8000 + k) { c.addrs.push((3 + p) * 16 + j + 1); pl[j] = c.off; } })));
+    console.log('  string lights: entries', midLamps.map(c => c.addrs.length).join(','));
+  }
   let longMid = false;
   if (!farMid && SCN && SCN.themes[th]) { const r = sceneryMid(st, th, SCN.themes[th], world, L.readImg(th + '-mid', 640, 240), L.smoothSky(L.splitSky(L.readImg(th + '-sky', 320, 240)).grad, th)); if (r) { mid = r; longMid = true; } }
   H.mid = putLayer(P + 'MID', mid, 4, (p) => (3 + p) << 2);
@@ -229,8 +245,9 @@ for (const s of list) {
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
   // the lamps (src/lamps.s): n, then per class on, off (BGR555), the pattern (32 bytes, bit f & 7 of byte f >> 3: on), the
   // CGRAM entries (count, then each)
-  if (longMid && mid.lamps && mid.lamps.length) { const parts = [Buffer.from([mid.lamps.length])];
-    for (const c of mid.lamps) { const b = Buffer.alloc(4); b.writeUInt16LE(c.on, 0); b.writeUInt16LE(c.off, 2); parts.push(b, c.onBits, Buffer.from([c.addrs.length, ...c.addrs])); }
+  const lamps = longMid ? mid.lamps : midLamps;
+  if (lamps && lamps.length) { const parts = [Buffer.from([lamps.length])];
+    for (const c of lamps) { const b = Buffer.alloc(4); b.writeUInt16LE(c.on, 0); b.writeUInt16LE(c.off, 2); parts.push(b, c.onBits, Buffer.from([c.addrs.length, ...c.addrs])); }
     lampHdr[s] = rom.put(Buffer.concat(parts)); }
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);

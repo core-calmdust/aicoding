@@ -125,7 +125,9 @@ StoryTitle:
   jsl StoryEnding
   jml GameStart
 : cmp #1
-  bcs StOp0
+  bcc :+
+  jmp StOp0
+:
 .endif
   MUS MUS_TITLE
   lda #0
@@ -412,6 +414,21 @@ StLoad:
   lda #2047
   mvn #^LZBUF, #^sc_ref
   plb
+  ; the frames, when the scene's are packed (ST_FZ, tools/story.js): into LZBUF, where its ST_FR entries point (last:
+  ; the buffer is the scene's from here)
+  lda f:st_sc
+  sta t0
+  asl
+  adc t0
+  tax
+  lda f:ST_FZ+2,x
+  and #$FF
+  beq :+
+  sta p0+2
+  lda f:ST_FZ,x
+  sta p0
+  jsl LzUnpack
+:
   ; the colours
   lda f:sy_h+26
   and #$FF

@@ -324,8 +324,15 @@ function encode(rom) {
   let fbase = 0;
   for (const sc of scenes) encodeMovie(sc, G, rom, W, stat);
   // ---- the shared tables
-  const fr = Buffer.alloc(G.frames.length * 3); G.frames.forEach((b, i) => fr.writeUIntLE(rom.put(b), i * 3, 3));
-  rom.sym('ST_FR', rom.put(fr));
+  // (a scene whose frames come to 24 KB or less keeps them packed in one record (tools/lz.js), unpacked into LZBUF at
+  // the scene's load: their pointers point there; the rest (the park) are read from the ROM)
+  const fr = Buffer.alloc(G.frames.length * 3), fz = Buffer.alloc(scenes.length * 3);
+  for (const sc of scenes) {
+    const fs0 = G.frames.slice(sc.frame0, sc.frame0 + sc.T), all = Buffer.concat(fs0);
+    if (all.length <= LZ.LZMAX) { let o = 0x7F8000; fs0.forEach((b, i) => { fr.writeUIntLE(o, (sc.frame0 + i) * 3, 3); o += b.length; }); fz.writeUIntLE(rom.put(LZ.pack(all)), sc.si * 3, 3); stat.packedFrames = (stat.packedFrames || 0) + all.length; }
+    else fs0.forEach((b, i) => fr.writeUIntLE(rom.put(b), (sc.frame0 + i) * 3, 3));
+  }
+  rom.sym('ST_FR', rom.put(fr)); rom.sym('ST_FZ', rom.put(fz));
   const shl = [...G.shapes.values()].sort((p, q) => p.n - q.n);
   const bi = Buffer.alloc(Math.max(1, shl.length) * 3); shl.forEach((q, i) => bi.writeUIntLE(rom.put(q.buf), i * 3, 3)); rom.sym('ST_BEAM', rom.put(bi));
   // (per shape its least left and most right, + 32: the ROM's fast lines when it is all on screen across)
