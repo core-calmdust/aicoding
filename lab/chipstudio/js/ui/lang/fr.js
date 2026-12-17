@@ -318,7 +318,7 @@ T.add('fr', {
 "pg_citypop": "City pop",
 "pg_game": "Jeu vidéo",
 "pg_generic": "Générique",
-"presetH": "Presets pour la puce de cette piste. Cliquez pour écouter ; double-clic ou + pour l’ajouter aux instruments (une copie modifiable).",
+"presetH": "Presets pour la puce de cette piste. Cliquez pour écouter ; double-clic ou + pour l’ajouter aux instruments (une copie modifiable). Chaque carte dessine la forme de son son (le pointillé : là où la note est relâchée). Flèches pour se déplacer et écouter, Espace pour écouter, Entrée pour ajouter.",
 "presetAll": "Tous",
 "presetNone": "Aucun résultat",
 "presetPlay": "Écouter",

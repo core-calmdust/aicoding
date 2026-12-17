@@ -318,7 +318,7 @@ T.add('zh-TW', {
 "pg_citypop": "City Pop",
 "pg_game": "遊戲",
 "pg_generic": "通用",
-"presetH": "適用於此音軌音源晶片的預設。點擊試聽，雙擊或按＋加入音色（為副本，可自由編輯）。",
+"presetH": "適用於此音軌音源晶片的預設。點擊試聽，雙擊或按＋加入音色（為副本，可自由編輯）。卡片上的圖是該聲音的形狀（虛線為放開音符處）。方向鍵移動並試聽，Space 試聽，Enter 加入。",
 "presetAll": "全部",
 "presetNone": "找不到",
 "presetPlay": "試聽",

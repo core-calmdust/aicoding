@@ -318,7 +318,7 @@ T.add('tr', {
 "pg_citypop": "City pop",
 "pg_game": "Oyun",
 "pg_generic": "Genel",
-"presetH": "Bu parçanın çipi için hazır sesler. Dinlemek için tıklayın; enstrümanlara eklemek için çift tıklayın veya + (düzenleyebileceğiniz bir kopya).",
+"presetH": "Bu parçanın çipi için hazır sesler. Dinlemek için tıklayın; enstrümanlara eklemek için çift tıklayın veya + (düzenleyebileceğiniz bir kopya). Her kart sesinin biçimini çizer (noktalı çizgi: notanın bırakıldığı yer). Ok tuşlarıyla gezinip dinleyin, Boşluk dinletir, Enter ekler.",
 "presetAll": "Tümü",
 "presetNone": "Bulunamadı",
 "presetPlay": "Dinle",

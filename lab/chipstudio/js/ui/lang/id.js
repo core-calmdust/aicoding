@@ -318,7 +318,7 @@ T.add('id', {
 "pg_citypop": "City pop",
 "pg_game": "Game",
 "pg_generic": "Umum",
-"presetH": "Preset untuk chip trek ini. Klik untuk mendengar; klik ganda atau + untuk menambahkannya ke instrumen (salinan yang bebas diubah).",
+"presetH": "Preset untuk chip trek ini. Klik untuk mendengar; klik ganda atau + untuk menambahkannya ke instrumen (salinan yang bebas diubah). Setiap kartu menggambarkan bentuk suaranya (garis putus-putus: saat nada dilepas). Tombol panah untuk berpindah dan mendengar, Spasi untuk mendengar, Enter untuk menambah.",
 "presetAll": "Semua",
 "presetNone": "Tidak ditemukan",
 "presetPlay": "Dengar",
