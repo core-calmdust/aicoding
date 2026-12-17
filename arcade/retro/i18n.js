@@ -85,6 +85,23 @@ window.RETRO_I18N = {
   hi: { sfc: 'सुपर फ़ैमिकॉम / SNES', sfcSys: 'सुपर फ़ैमिकॉम (SNES)', light: 'टॉर्च' },
   ar: { sfc: 'سوبر فاميكوم / SNES', sfcSys: 'سوبر فاميكوم (SNES)', light: 'مصباح' },
 });
+/* the PC Engine (pce/pce.js, the site's own core): its names, its RUN button, and the emulators' line with it */
+(function (A) { for (const l in A) Object.assign(window.RETRO_I18N[l], A[l]); })({
+  ja: { pce: 'PCエンジン版', pceSys: 'PCエンジン（TurboGrafx-16）', run: 'ラン', emu: 'エミュレータ：ファミコンとPCエンジンはこのサイトで書いたもの、メガドライブは mdcore、スーパーファミコンは LakeSnes（どちらも MIT ライセンス）。' },
+  en: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emulators: the Famicom and PC Engine ones are written for this site; the Mega Drive one is mdcore and the Super Famicom one LakeSnes (both MIT licence).' },
+  zh: { pce: 'PC Engine版', pceSys: 'PC Engine（TurboGrafx-16）', run: 'RUN', emu: '模拟器：红白机和 PC Engine 为本站自制，MD 使用 mdcore，超级任天堂使用 LakeSnes（均为 MIT 许可）。' },
+  'zh-TW': { pce: 'PC Engine版', pceSys: 'PC Engine（TurboGrafx-16）', run: 'RUN', emu: '模擬器：紅白機和 PC Engine 為本站自製，MD 使用 mdcore，超級任天堂使用 LakeSnes（皆為 MIT 授權）。' },
+  ko: { pce: 'PC엔진판', pceSys: 'PC엔진(TurboGrafx-16)', run: '런', emu: '에뮬레이터: 패미컴과 PC엔진은 이 사이트에서 만든 것, 메가드라이브는 mdcore, 슈퍼 패미컴은 LakeSnes(모두 MIT 라이선스).' },
+  es: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emuladores: los de Famicom y PC Engine están hechos para este sitio; el de Mega Drive es mdcore y el de Super Famicom, LakeSnes (ambos con licencia MIT).' },
+  fr: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Émulateurs : ceux de la Famicom et de la PC Engine sont écrits pour ce site ; celui de la Mega Drive est mdcore et celui de la Super Famicom LakeSnes (tous deux sous licence MIT).' },
+  pt: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emuladores: os de Famicom e PC Engine foram feitos para este site; o de Mega Drive é o mdcore e o de Super Famicom, o LakeSnes (ambos com licença MIT).' },
+  de: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emulatoren: Famicom und PC Engine sind für diese Seite geschrieben, der Mega-Drive-Emulator ist mdcore, der Super-Famicom-Emulator LakeSnes (beide MIT-Lizenz).' },
+  ru: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Эмуляторы: Famicom и PC Engine написаны для этого сайта, Mega Drive — mdcore, Super Famicom — LakeSnes (оба под лицензией MIT).' },
+  tr: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emülatörler: Famicom ve PC Engine için olanlar bu site için yazıldı; Mega Drive için olan mdcore, Super Famicom için olan LakeSnes (ikisi de MIT lisansı).' },
+  id: { pce: 'PC Engine / TurboGrafx-16', pceSys: 'PC Engine (TurboGrafx-16)', run: 'Run', emu: 'Emulator: Famicom dan PC Engine dibuat untuk situs ini; Mega Drive memakai mdcore dan Super Famicom memakai LakeSnes (keduanya lisensi MIT).' },
+  hi: { pce: 'PC इंजन / TurboGrafx-16', pceSys: 'PC इंजन (TurboGrafx-16)', run: 'रन', emu: 'एमुलेटर: फ़ैमिकॉम और PC इंजन वाले इसी साइट के लिए लिखे गए हैं; मेगा ड्राइव वाला mdcore और सुपर फ़ैमिकॉम वाला LakeSnes है (दोनों MIT लाइसेंस)।' },
+  ar: { pce: 'بي سي إنجن / TurboGrafx-16', pceSys: 'بي سي إنجن (TurboGrafx-16)', run: 'تشغيل', emu: 'المحاكيات: محاكيا فاميكوم وبي سي إنجن مكتوبان لهذا الموقع، ومحاكي ميغا درايف هو mdcore، ومحاكي سوبر فاميكوم هو LakeSnes (كلاهما برخصة MIT).' },
+});
 /* GHOST TRAIN (series 'ghost'): the blurb and the selling points on its boxes, and the PRE-ALPHA notice of a title that is
    still being made (games.js pre: true; こあ 2026-12-16「Pre-Alphaで」) */
 (function (A) { for (const l in A) Object.assign(window.RETRO_I18N[l], A[l]); })({

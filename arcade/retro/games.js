@@ -29,6 +29,9 @@ window.RETRO_SYSTEMS = [
   // (no bit count on the Super Famicom: こあ 2026-12-17「16bitの文字は不要です（任天堂はビット云々はニンテンドー64まであまり
   // 押し出してないんです）」; its box is the slim Japanese one, portal.js sfcFront)
   { id: 'sfc', tab: 'SFC / SNES', bits: 0, color: '#9b8cd8', box: { w: 118, h: 206, d: 32, form: 'sfc' }, cart: 'sfc', emu: true },
+  // the PC Engine: its card in the Japanese clear case (a hinged plastic case a little taller than wide, the printed
+  // insert under its lid: portal.js huFront) and the card itself (cart 'hu'); no bit count, as the Super Famicom's
+  { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 124, h: 140, d: 14, form: 'hu' }, cart: 'hu', emu: true },
 ];
 window.RETRO_GAMES = [
   {
@@ -116,5 +119,20 @@ window.RETRO_GAMES = [
     spec: 'SUPER FAMICOM · LoROM FastROM · Battery RAM',
     // B jumps, Y (and A) the flashlight, as the ROM reads them (src/play.s PAD_JUMP / PAD_LIGHT)
     pad: [['y', 'light'], ['b', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { a: 'light' },
+  },
+  {
+    // PRE-ALPHA, as the other consoles' GHOST TRAIN: the whole game plays through, the records in the backup RAM
+    // (pcengine/ghost/, claude/pce-ghost-spec.md); a 20 Mbit card (the Street Fighter II mapper)
+    id: 'ghost-pce', sys: 'pce', series: 'ghost', rom: '../../pcengine/ghost/ghosttrain.pce', file: 'ghosttrain.pce', pre: true,
+    title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
+    genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-P001', mbit: 20,
+    box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#e8541c' },
+    cart: { color: '#e9e6ee', ink: '#ff7a1a' }, shots: ['images/ghost-pce-1.webp?v=1', 'images/ghost-pce-2.webp?v=1', 'images/ghost-pce-3.webp?v=1', 'images/ghost-pce-4.webp?v=1', 'images/ghost-pce-5.webp?v=1'],
+    arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'PCエンジン', 'pc engine', 'turbografx', 'hucard'],
+    spec: 'PC ENGINE · HuCARD (SF2 mapper) · backup RAM',
+    // I jumps, II the flashlight (src/play.c, as the arcade original's jump / light); on a pad like the arcade original: A B
+    // jump, X Y (and RB / RT) light, as the NEOGEO GHOST TRAIN; the keyboard is already the arcade's: Z jumps, X lights
+    pad: [['ii', 'light'], ['i', 'jump']], small: [['sel', 'select'], ['st', 'run']],
+    padFace: { i: [0, 1], ii: [2, 3, 5, 7], show: [['i', 'A B'], ['ii', 'X Y']] },
   },
 ];
