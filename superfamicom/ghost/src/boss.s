@@ -625,6 +625,7 @@ WorldShift:
   clc
   adc ll_coff
   sta ll_coff
+  jsl RwInval
   ldx #2
   jsr ParOff
   ldx #4
@@ -1478,6 +1479,31 @@ CogWhere:
   sta bqb                    ; sx
   lda #50
   sta bqc                    ; t
+  ; (sx − 0.9t − the cart's x falls as t grows: first by 8 frames while 8 on is still short of the cart, then by 1)
+@c: lda bqc
+  clc
+  adc #8
+  cmp #140
+  bcs @t
+  pha
+  jsr PathAt
+  sta bq9
+  ldy #230
+  pla
+  pha
+  jsr MulUB
+  eor #$FFFF
+  sec
+  adc bqb
+  sec
+  sbc bq9
+  bmi :+
+  cmp #7
+  bcc :+
+  pla
+  sta bqc
+  bra @c
+: pla
 @t: lda bqc
   jsr PathAt
   sta bq9                    ; the cart's x then

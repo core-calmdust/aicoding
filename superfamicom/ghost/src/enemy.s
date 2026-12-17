@@ -36,6 +36,7 @@ dy_cur: .res 2*2             ; per turning buffer the frame (its record's low wo
 dy_own: .res 2*2             ; its owner: a hazard × 2, or $100 + a ghost × 2; $FFFF free
 dy_use: .res 2*2             ; shown this frame (EnDrawBegin frees the others)
 gx_hiok: .res 2              ; this frame the tiles past the pool may be shown
+gx_cnt: .res 2               ; the pieces of the frame GxPut drew last (GxAgain)
 hz_k: .res HZ_N*2
 hz_t: .res HZ_N*2
 hz_x: .res HZ_N*2
@@ -1728,7 +1729,7 @@ GxPut:
   sta bq2
   lda #1
   sta bq3
-  bra @go
+  bra GxGo
 @st: lda bqk
   asl
   tax
@@ -1737,8 +1738,10 @@ GxPut:
   bcc @r
   sta bq2
   stz bq3
-@go: ldy #1
-@e: lda [p0],y               ; dx, dy
+GxGo: lda bq0
+  sta f:gx_cnt
+  ldy #1
+@e: lda [p0],y               ; dx: off the screen's sides (x −7 … 255), the next
   and #$FF
   cmp #$80
   bcc :+
@@ -1746,8 +1749,13 @@ GxPut:
 : clc
   adc bqx
   sta t0
-  iny
-  lda [p0],y
+  clc
+  adc #8
+  cmp #256+8
+  bcc :+
+  jmp @sk1
+: iny
+  lda [p0],y                 ; dy (y −7 … 223)
   and #$FF
   cmp #$80
   bcc :+
@@ -1755,48 +1763,33 @@ GxPut:
 : clc
   adc bqy
   sta t1
-  iny
+  clc
+  adc #8
+  cmp #224+8
+  bcc :+
+  jmp @sk2
+: iny
   lda [p0],y                 ; attribute, tile
   iny
   iny
-  sta t3
   xba
+  sta t3
   and #$FF
   ldx bq3
   bne @dy
-  pha                        ; a set's tile t: (t >> 2) × 2 + SUBT[t & 3]
-  and #3
-  asl
+  asl                        ; a set's tile t: (t >> 2) × 2 + SUBT[t & 3] (SETT)
   tax
-  lda f:SUBT,x
-  sta t2
-  pla
-  lsr
-  lsr
-  asl
-  clc
-  adc t2
+  lda f:SETT,x
 @dy: clc
   adc bq2
   sta t2
   lda t3
-  and #$FF
-  ora #$30                   ; (priority 3)
-  xba
+  and #$FF00
+  ora #$3000                 ; (priority 3)
   clc
   adc t2
   sta t2
-  ; on the screen (x −7 … 255, y −7 … 223), and room in the OAM: put it (SprPut for 8×8, inline)
-  lda t0
-  clc
-  adc #8
-  cmp #256+8
-  bcs @nx
-  lda t1
-  clc
-  adc #8
-  cmp #224+8
-  bcs @nx
+  ; room in the OAM: put it (SprPut for 8×8, inline)
   lda oam_n
   cmp #128
   bcs @nx
@@ -1835,7 +1828,24 @@ GxPut:
   jmp @e
 : plx
   rts
+@sk1: iny
+@sk2: iny
+  iny
+  iny
+  bra @nx
 XB8: .byte 1, 4, 16, 64
+SETT:
+.repeat 256, I
+  .word (I >> 2) * 2 + (I & 1) + (I & 2) * 8
+.endrepeat
+
+; GxAgain: the frame GxPut drew last, again at (bqx, bqy) (its tiles and pieces as they were: the burst's dots)
+GxAgain:
+  .a16
+  phx
+  lda f:gx_cnt
+  sta bq0
+  jmp GxGo
 
 ; DynShow: bqi = the owner, p0 = its frame, bq0 / bq1 its pieces / tiles → A = the buffer's first tile (carry clear),
 ; its tiles queued when the frame is new there; carry set: no buffer
@@ -2716,7 +2726,13 @@ HzDraw:
   sec
   sbc cam_x+2
   sta bqx
+  clc                        ; (far off the screen's sides: nothing of it shows)
+  adc #96
+  cmp #256+192
+  bcc :+
   pla
+  bra @n
+: pla
   cmp #HZ_COG
   bne :+
   jsr DrCog
@@ -2807,8 +2823,9 @@ DrShell:
   lda #GXF_SHELL_ROCKET
   jmp GxPut
 @b: cmp #52
-  bcs @r
-  ; the burst: 16 dots at r = (t − 40) × 2
+  bcc :+
+  rts
+: ; the burst: 16 dots at r = (t − 40) × 2
   sec
   sbc #41
   asl
@@ -2852,9 +2869,18 @@ DrShell:
 : clc
   adc bqb
   sta bqy
+  lda bq8                    ; (every other dot a frame, by turns: the burst sparkles)
+  eor frame
+  lsr
+  bcc :++
+  lda bq8
+  cmp #15
+  bcc :+
   lda bqc
   jsr GxPut
-  inc bq9
+  bra :++
+: jsr GxAgain
+: inc bq9
   inc bq9
   dec bq8
   bne @p
@@ -2891,8 +2917,15 @@ DrEmber:
   clc
   adc #GXF_SHELL_EMP00
   jsr GxPut
-  ; its tail: a dot at x − vx × 4, y − 4
-  lda bqx
+  ; its tail: a dot at x − vx × 4, y − 4 (every other frame, alternating between embers: it twinkles, and the
+  ; burst's frames stay in time)
+  txa
+  lsr
+  eor frame
+  lsr
+  bcc :+
+  rts
+: lda bqx
   pha
   sec
   sbc f:hz_b,x

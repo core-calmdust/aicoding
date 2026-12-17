@@ -162,6 +162,22 @@ LayerInit:
   sta f:ah_c,x
   lda #1
   sta ll_fresh,x
+  jsl RwInval
+  ldx ll
+  rtl
+
+; RwInval: RowWin's per map column numbers forgotten (a new world, or its columns' records moved: the boss's lap)
+RwInval:
+  .a16
+  .i16
+  phx
+  ldx #126
+  lda #$8000
+: sta f:RW_COL,x
+  dex
+  dex
+  bpl :-
+  plx
   rtl
 
 ; LayerScroll: X = layer×2, A = scroll x in pixels (signed). Brings the columns on screen in and takes the rest out,
@@ -289,6 +305,17 @@ LayerScroll:
 @done:
   rtl
 
+RW_COL = $7FE100            ; RowWin's per map column numbers (bank $7F, free in play: VPROF uses $7FE000-$7FE03F)
+RW_TOP = $7FE180
+RW_LO = $7FE200
+RW_HI = $7FE280
+rw_ow = $7FE300
+rw_len = $7FE302
+rw_late = $7FE304          ; 1 = RowWin called from RowWinLate
+rw_dn = $7FE306            ; 1 = this step goes down
+RW_CP = $7FE380            ; per map column: its record (cp, bank) and its length in bytes, for the column RW_COL
+RW_CB = $7FE400
+RW_LEN = $7FE480
 .segment "HIBSS"
 ll_wr: .res LL_N*2         ; the right column wanted on screen (LayerScroll): one more may be in, ahead
 ah_c: .res LL_N*2          ; the column after that coming in a few cells a frame ($8000: none; off screen till then)
@@ -927,7 +954,7 @@ RowWin:
   eor #$FFFF
   inc a
 : cmp #3
-  bcc @step
+  bcc @step0
   ; a jump: out with every column (the one coming in ahead too), the new window, in again (LayerScroll brings them)
   jsr AhDrop
 @drop: lda ll_cr
@@ -943,6 +970,13 @@ RowWin:
   lda t3
   sta w_wt
 @r: rtl
+@step0: ; one row off: left to the frame's end when it has time (RowWinLate; the window has a row to spare each way),
+  ; two: now
+  cmp #2
+  bcs @step
+  lda f:rw_late
+  bne @step
+  rtl
 @step:
   lda t3
   cmp w_wt
@@ -970,30 +1004,179 @@ RowWin:
   inx
   cpx #128
   bne :-
+  ; per resident column, where its cells stand against the window (RW_LO: the first cell at or below the window's top
+  ; row, RW_HI: the first below its bottom; byte offsets in the record, kept per map column for the column RW_COL as of
+  ; the window top RW_TOP): a step looks at one cell each end, not the whole column (a tall world's column has 40+
+  ; cells; going through all of every column took ~70% of a frame, こあ 2026-12-17「4連の敵などは遅延」). A column
+  ; whose numbers are not for it or not for this window is counted once from the start.
+  lda w_out                  ; (the window's top before this step: down, row wt out; up, row wt-1 in)
+  clc
+  adc #32
+  cmp w_in
+  beq :+
+  lda #0
+  sta f:rw_dn
+  lda w_in
+  inc a
+  bra :++
+: lda #1
+  sta f:rw_dn
+  lda w_out
+: sta f:rw_ow
   lda ll_cl
   sta w_c
 @col: lda w_c
   sec
   sbc ll_cr
   beq :+
-  bpl @wr
+  bmi :+
+  jmp @wr
 : lda w_c
+  and #63
+  asl
+  tax
+  lda f:RW_COL,x
+  cmp w_c
+  beq @hit
+  lda w_c                    ; (a column new to this map column: its record found once, kept with its length)
   jsr ColFind
-@cell: lda cn
-  beq @nc
-  dec cn
-  lda [cp]
+  lda w_c
+  and #63
+  asl
+  tax
+  lda w_c
+  sta f:RW_COL,x
+  lda cp
+  sta f:RW_CP,x
+  lda cp+2
+  sta f:RW_CB,x
+  lda cn
+  asl
+  adc cn
+  sta f:RW_LEN,x
+  bra @cnt
+@hit: lda f:RW_CP,x
+  sta cp
+  lda f:RW_CB,x
+  sta cp+2
+  lda f:RW_TOP,x
+  cmp f:rw_ow
+  beq @fast
+@cnt: lda f:rw_ow            ; (count: the first cell at or below the top, the first below the bottom)
+  sta f:RW_TOP,x
+  lda f:RW_LEN,x
+  sta f:rw_len
+  ldy #0
+: tya
+  cmp f:rw_len
+  bcs :+
+  lda [cp],y
+  and #$FF
+  cmp f:rw_ow
+  bcs :+
+  iny
+  iny
+  iny
+  bra :-
+: tya
+  sta f:RW_LO,x
+  lda f:rw_ow
+  clc
+  adc #32
+  sta t3
+: tya
+  cmp f:rw_len
+  bcs :+
+  lda [cp],y
+  and #$FF
+  cmp t3
+  bcs :+
+  iny
+  iny
+  iny
+  bra :-
+: tya
+  sta f:RW_HI,x
+@fast: lda f:rw_dn
+  beq @fup
+  ; down: the cell at LO out if it is row w_out, the cell at HI in if it is row w_in
+  lda f:RW_LO,x
+  tay
+  cmp f:RW_LEN,x
+  bcs @d2
+  lda [cp],y
   and #$FF
   cmp w_out
-  bne :+
-  ldy #1
+  bne @d2
+  iny
   lda [cp],y
   jsr CellOut
-  bra @nx
-: cmp w_in
-  bne @nx
+  lda w_c
+  and #63
+  asl
+  tax
+  lda f:RW_LO,x
+  clc
+  adc #3
+  sta f:RW_LO,x
+@d2: lda f:RW_HI,x
+  tay
+  cmp f:RW_LEN,x
+  bcs @nc
+  lda [cp],y
+  and #$FF
+  cmp w_in
+  bne @nc
+  jsr @in
+  lda f:RW_HI,x
+  clc
+  adc #3
+  sta f:RW_HI,x
+  bra @nc
+@fup: ; up: the cell before HI out if it is row w_out, the cell before LO in if it is row w_in
+  lda f:RW_HI,x
+  beq @u2
+  dec a
+  dec a
+  dec a
+  tay
+  lda [cp],y
+  and #$FF
+  cmp w_out
+  bne @u2
+  iny
+  lda [cp],y
+  jsr CellOut
+  lda w_c
+  and #63
+  asl
+  tax
+  lda f:RW_HI,x
+  sec
+  sbc #3
+  sta f:RW_HI,x
+@u2: lda f:RW_LO,x
+  beq @nc
+  dec a
+  dec a
+  dec a
+  tay
+  lda [cp],y
+  and #$FF
+  cmp w_in
+  bne @nc
+  jsr @in
+  lda f:RW_LO,x
+  sec
+  sbc #3
+  sta f:RW_LO,x
+@nc: lda w_wt                ; (its numbers now for the new top)
+  sta f:RW_TOP,x
+  inc w_c
+  jmp @col
+@in: ; the cell at Y (its row byte) in: its map entry into the row buffer; X = the map column's index again after
   sta ci_row
-  ldy #1
+  iny
   lda [cp],y
   sta ci_cell
   jsr CellIn
@@ -1004,13 +1187,7 @@ RowWin:
   tax
   pla
   sta f:rowbuf,x
-@nx: lda cp
-  clc
-  adc #3
-  sta cp
-  bra @cell
-@nc: inc w_c
-  bra @col
+  rts
 @wr: ; the column coming in ahead (LayerAhead): its cells in so far the same, its entry in its own buffer (the map
   ; row's out and in rows share a map row)
   lda f:ah_c
@@ -1080,6 +1257,23 @@ RowWin:
   ldy #64
   jsl VqPush
   rtl
+
+; RowWinLate (the frame's end): the world's row window's step left by RowWin, now if the frame has time (to line 150:
+; a step is up to ~60 lines), else at the next frame's RowWin or end
+RowWinLate:
+  AI16
+  lda w_on
+  beq @r
+  jsr VLine0
+  cmp #150
+  bcs @r
+  lda #1
+  sta f:rw_late
+  lda cam_y+2
+  jsl RowWin
+  lda #0
+  sta f:rw_late
+@r: rtl
 
 ; VqFlush: run the VRAM queue now (forced blank, loading)
 VqFlush:

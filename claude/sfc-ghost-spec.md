@@ -69,6 +69,15 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   close, else the cell is left to the palettizer. The palettizer keeps a block on a fixed palette there, and the tile
   merge (reduceTiles) weighs 2×2 means more than single pixels, so dithers of one shade merge first. OBJ VRAM is full,
   so no sprites for it.
+  The halo fades out over the 16 lines above sky line 66 (ordered dither into the gradient) and has nothing below: below,
+  the far strip's own parallax broke it off as the screen scrolled (こあ 2026-12-17「ズレ」; full-far stages need no cut).
+  The grave's thin clouds across the moon (MOONS heal) came out as hard dark bars over a still disc: their pixels are
+  taken back to the ring's light and the moon's face.
+- The big top's canvas (tools/tent.js, こあ 2026-12-17「移植元と全く同じ背景じゃなくて良い…絵的に綺麗に」): the
+  browser's fan of rays, fixed to the screen, did not fit BG3 (a seam where the scrolling far rows met the fixed sky, and
+  the merge's red blocks). It is drawn again for the machine: upright stripes every 32 px (red with a lit and a shadowed
+  fold, three tones by height; the dark ones clear for the backdrop's gradient), a valance of scallops with a gold rope,
+  a few lamp dots, as one full far strip (stage flag 128, no fixed sky).
 - A theme with no mid strip (mirror, circus) puts its far strip on BG2 at 4bpp with the far parallax (stage flag 4).
 - The set pieces a ride passes (browser scenery.js, bitbox-ghost-spec §14.1; tools/extract-scenery.js takes each out as
   the browser draws it, mist and alpha included, into build/art): on those stages BG2 is one long strip (stage flag 8,
@@ -87,7 +96,12 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   stepping updates its cells too, a jump drops it; the boss loop's shift needs nothing (its laps are copies).
 - Worlds taller than the 32-row map (7 stages, up to 43 rows) keep a 32-row window around the camera: only rows
   `w_wt .. w_wt+31` are in the map; as the camera moves one row leaves and one comes in, across the resident columns
-  (`RowWin`). A jump of 3+ rows drops and reloads the columns.
+  (`RowWin`). A jump of 3+ rows drops and reloads the columns. Per map column RowWin keeps (bank $7F, $7FE100-$7FE4FF)
+  the column's record (cp, its length) and the offsets of its first cell at or below the window's top and below its
+  bottom, as of a window top: a step looks at one cell at each end instead of walking every cell (a tall column has
+  40+; walking them took ~70% of a frame, こあ 2026-12-17「4連の敵などは遅延」). A column new to its map column, or
+  numbers for another top, is counted once; RwInval forgets them all (a new world, the boss loop's shift). A step of one
+  row waits for the frame's end when it has time (RowWinLate); two rows go at once.
 - BG3's far and sky share one tile set, one lut and one pool (slots 1-415). Where the sky plus any 34-column far window
   would need more than 415 tiles, `reduceTiles` merges the most alike tiles (lossy; today clockwork, stars, storm and
   manor need it).
@@ -314,6 +328,10 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 - The warning lamps blink but have no soft glow: an additive sprite glow would need the sub screen, which the
   flashlight's fixed-colour light already uses.
 - Lossy BG3 tile merging softens the sky on stages 10, 12, 16.
+- The big top is a striped tent wall, not the browser's fan of rays (§3).
+- To keep the frame (こあ 2026-12-17「4連の敵などは遅延」): the wheels' sparks show half their dots a frame by turns,
+  a firework's burst 8 of its 16 dots a frame by turns, an ember's tail every other frame; hazards far off the screen's
+  sides are not drawn. KING CUCKOO's cog search steps 8 frames at a time before 1 (CogWhere).
 
 ## 12. To do
 
