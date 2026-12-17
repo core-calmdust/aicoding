@@ -10,19 +10,22 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || 
 // [action, default keys, group]
 const ACTIONS = [
   ['play', ['Space'], 'trans'], ['home', ['Home', 'KeyW'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['cycle', ['KeyL'], 'trans'], ['autoRec', ['Shift+KeyR'], 'trans'], ['follow', ['Shift+KeyF'], 'trans'],
-  ['barPrev', ['Comma'], 'trans'], ['barNext', ['Period'], 'trans'],
+  ['barPrev', ['Comma'], 'trans'], ['barNext', ['Period'], 'trans'], ['end', ['End'], 'trans'], ['playSel', ['Shift+Enter'], 'trans'],
+  ['secPrev', ['Shift+Comma'], 'mark'], ['secNext', ['Shift+Period'], 'mark'], ['secAdd', ['Alt+Quote'], 'mark'], ['cycSel', ['Mod+KeyU'], 'mark'],
   ['solo', ['KeyS'], 'track'], ['mute', ['KeyM'], 'track'],
   ['undo', ['Mod+KeyZ'], 'edit'], ['redo', ['Mod+Shift+KeyZ', 'Mod+KeyY'], 'edit'],
   ['copy', ['Mod+KeyC'], 'edit'], ['cut', ['Mod+KeyX'], 'edit'], ['paste', ['Mod+KeyV'], 'edit'], ['pasteLink', ['Mod+Shift+KeyV'], 'edit'],
   ['dup', ['Mod+KeyD'], 'edit'], ['link', ['Mod+KeyL'], 'edit'], ['unlink', ['Mod+Shift+KeyL'], 'edit'],
   ['selAll', ['Mod+KeyA'], 'edit'], ['del', ['Delete', 'Backspace'], 'edit'], ['quant', ['KeyQ'], 'edit'], ['desel', ['Escape'], 'edit'],
+  ['velUp', ['Alt+ArrowUp'], 'edit'], ['velDown', ['Alt+ArrowDown'], 'edit'], ['lenUp', ['Alt+Shift+ArrowRight'], 'edit'], ['lenDown', ['Alt+Shift+ArrowLeft'], 'edit'], ['rename', ['Shift+KeyN'], 'edit'],
   ['up', ['ArrowUp'], 'move'], ['down', ['ArrowDown'], 'move'], ['left', ['ArrowLeft'], 'move'], ['right', ['ArrowRight'], 'move'],
   ['upX', ['Shift+ArrowUp'], 'move'], ['downX', ['Shift+ArrowDown'], 'move'], ['leftX', ['Shift+ArrowLeft'], 'move'], ['rightX', ['Shift+ArrowRight'], 'move'],
   ['zoomXIn', ['Mod+ArrowRight'], 'view'], ['zoomXOut', ['Mod+ArrowLeft'], 'view'], ['zoomYIn', ['Mod+ArrowUp'], 'view'], ['zoomYOut', ['Mod+ArrowDown'], 'view'],
-  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['autoView', ['F3'], 'view'], ['full', ['KeyF'], 'view'],
+  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['autoView', ['F3'], 'view'], ['full', ['KeyF'], 'view'], ['zoomFit', ['Shift+KeyZ'], 'view'],
   ['ring', ['Tab'], 'tool'],
   ['tool_select', ['KeyV'], 'tool'], ['tool_draw', ['KeyB'], 'tool'], ['tool_erase', ['KeyE'], 'tool'], ['tool_scissors', ['KeyC'], 'tool'],
   ['tool_glue', ['KeyJ'], 'tool'], ['tool_curve', ['KeyU'], 'tool'], ['tool_velocity', ['KeyY'], 'tool'], ['tool_zoom', ['KeyZ'], 'tool'],
+  ['save', ['Mod+KeyS'], 'file'], ['open', ['Mod+KeyO'], 'file'], ['keysDlg', ['Alt+KeyK'], 'file'],
 ];
 const DEF = {}, GROUP = {}; for (const [k, d, g] of ACTIONS) { DEF[k] = d; GROUP[k] = g; }
 const LS = 'chipstudio-keys';
@@ -57,5 +60,5 @@ function owner(c) { if (!map) build(); return map[c] || null; }
 function reset() { user = {}; save(); }
 // a Mac's Control-click (the browser may call it the right button): here it is a left press with Control held
 const ctrlClick = e => MAC && e.ctrlKey && e.button === 2;
-G.StudioKeys = { ctrlClick, ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a] };
+G.StudioKeys = { ctrlClick, ACTIONS: ACTIONS.map(a => a[0]), GROUP, find, combo, label, keysOf, set, owner, reset, MAC, changed: a => !!user[a], defOf: a => DEF[a].slice(), GROUPS: ['trans', 'mark', 'track', 'edit', 'move', 'view', 'tool', 'file'] };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
