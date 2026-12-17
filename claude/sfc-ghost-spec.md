@@ -359,3 +359,8 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   of stage 17's are a load behind a blank screen).
 - Sparks' free-slot search checks the bound first (fx_hi follows fx_t: reading past it once let a burst run over
   the slots and stall the frame for ~17 frames at KING CUCKOO).
+- When late: the sparks also step half the slots a frame each by turns at twice the step (FxStep), and the embers'
+  tails rest (DrEmber). The pops' words go straight to the OAM when all of them is on screen (PopDraw), BCD digits by
+  bytes (BcdToPd). A boss's pieces read the flip bits only for THE MANOR, and a missing piece is marked once a frame
+  by its pc_used (no search of the list). All stages 137 → 111 late frames (stage 11 30 → 20, stage 8 33 → 19; of
+  stage 17's 32, 27 are its load behind a blank screen, and each stage's first one or three are its own load).
