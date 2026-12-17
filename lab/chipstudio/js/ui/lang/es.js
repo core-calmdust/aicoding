@@ -842,7 +842,7 @@ T.add('es', {
 "pbStep": "Pasos: semitonos enteros",
 "modRateS": "Vel",
 "modDepthS": "Prof",
-"pbStepS": "Paso",
+"pbStepS": "Por semitono", "semiU": "st",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

@@ -842,7 +842,7 @@ T.add('ko', {
 "pbStep": "단계: 반음씩 이동",
 "modRateS": "속",
 "modDepthS": "깊",
-"pbStepS": "단",
+"pbStepS": "반음씩", "semiU": "반음",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

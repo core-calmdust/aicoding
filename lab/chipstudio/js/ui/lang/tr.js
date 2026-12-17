@@ -842,7 +842,7 @@ T.add('tr', {
 "pbStep": "Basamak: tam yarım sesler",
 "modRateS": "Hız",
 "modDepthS": "Der",
-"pbStepS": "Bsm",
+"pbStepS": "Yarım ses", "semiU": "yp",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

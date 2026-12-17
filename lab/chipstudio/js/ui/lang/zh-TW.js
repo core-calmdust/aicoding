@@ -842,7 +842,7 @@ T.add('zh-TW', {
 "pbStep": "階：依半音移動",
 "modRateS": "速",
 "modDepthS": "深",
-"pbStepS": "階",
+"pbStepS": "逐半音", "semiU": "半音",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
