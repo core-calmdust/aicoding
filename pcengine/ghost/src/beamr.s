@@ -508,7 +508,7 @@ beam_diff:
 ; the world's own (the palette mod P, or a sky tile's own slot tile), and write its lit copy (level 1 / 2) or itself.
 ;   in: ba_adr (the row's BAT address), ba_wb ((n_base - CB) & 63), ba_k0 (slL - lim0: c + k0 = the slot, mod NCOL),
 ;       ba_allsky (the row is above bg_rtop), ba_sb / ba_sm (the row's byte and bit in bg_sky), ba_roff (r - bg_rtop),
-;       ba_p1 / ba_p2 (P, 2P), ba_t0 (the sky's dotted tiles)
+;       ba_p1 / ba_p2 (P, 2P), ba_t0 (the sky's solid tiles of this row's band)
 NCOL = 44
 LPAL = 14
 .section .bss,"aw",@nobits
@@ -634,7 +634,7 @@ beam_apply:
   lda ba_p
   jmp .La_pal
 .La_lit:
-  ; bare sky? the dotted tile of the level
+  ; bare sky? the solid tile of the level
   ldy ba_allsky
   bne .La_sky
   pha

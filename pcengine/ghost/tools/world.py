@@ -28,6 +28,26 @@ def dist(a, b):
 MAXBANDS = 10   # backdrop colour changes the raster interrupt makes in the world (more: one colour)
 TRACK_COLS = lambda T: [T['post'][0], T['post'][1], T['rail'][0], T['rail'][1], T['rail'][2], T['tie']]
 
+# the moon's halo (tools/moon.py: rings of flat colour out to the disc's radius + HALO_R) sits on one backdrop colour:
+# where the browser's sky changes colour across it (a band's edge through the halo), the sky's rows there take the
+# colour of the moon's own row (こあ 2026-12-17「上下の色差」: the halo's lower half another colour, the band's last row,
+# which the world draws, a dotted line through the moon). Only the round moons; the rows in the sky's own coordinates.
+HALO_R = 22
+HALO = {'midway': (46, 15), 'manor': (50, 15), 'carousel': (58, 13), 'lake': (44, 14), 'grave': (58, 19), 'belfry': (52, 16)}
+def pce_sky(t, name='skynm'):
+    """the theme's sky as the ROM draws it: the browser's, the band edges moved out of the moon's halo"""
+    img = Image.open(f'{B}/art/{t}_{name}.png').convert('RGBA')
+    if t not in HALO: return img
+    my, r = HALO[t]; y0, y1 = max(0, my - r - HALO_R - 1), min(img.height - 1, my + r + HALO_R + 1)
+    a = np.array(img); q = q9(a[:, :, :3]); k = q[:, :, 0] * 64 + q[:, :, 1] * 8 + q[:, :, 2]
+    def mode(y): v, n = np.unique(k[y], return_counts=True); return int(v[n.argmax()])
+    km = mode(my); px = a[my][k[my] == km][0]
+    bands = set(mode(y) for y in range(a.shape[0])) - {km}     # (the sky's band colours: its stars are none of them)
+    for y in range(y0, y1 + 1):
+        m = np.isin(k[y], list(bands))
+        a[y][m] = px
+    return Image.fromarray(a)
+
 def sky_rows(sky):
     """each sky row as an x-periodic pattern (period 4, the mode of each phase: drops the stars and the moon)"""
     q = q9(np.array(sky.convert('RGB'))); k = q[:, :, 0] * 64 + q[:, :, 1] * 8 + q[:, :, 2]
@@ -74,7 +94,7 @@ def reduce_block(block, limit, keep):
 def convert(n):
     info = json.load(open(f'{B}/art/track{n}.json')); t = info['theme']; H = info['H']; T = TH[t]
     # (the sky without its moon: the moon is a sprite behind the world, fixed on the screen as the browser's sky is: tools/moon.py)
-    sky = Image.open(f'{B}/art/{t}_skynm.png').convert('RGBA')
+    sky = pce_sky(t)
     far = Image.open(f'{B}/art/{t}_far.png').convert('RGBA')
     # (a stage with moving parts between the sky and the far strip, and over it: tools/dump-stack.js drew the sky, those
     #  parts, the far strip and what lies over it as one 640-px strip for this stage's camera: the sky's picture below)

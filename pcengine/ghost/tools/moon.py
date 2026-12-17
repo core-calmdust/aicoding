@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pcetile import q9, vce
-from world import sky_rows
+from world import sky_rows, pce_sky, HALO_R
 
 B = os.path.join(os.path.dirname(__file__), '../build')
 J = json.load(open(f'{B}/art/themes.json')); PAL = J['pal']
@@ -117,7 +117,7 @@ LOW = {'stars': 170}
 def check(t, draw):
     """the drawing again over the browser's moonless sky against the browser's sky: the pixels the moon changes"""
     a = np.array(Image.open(f'{B}/art/{t}_sky.png').convert('RGB')).astype(float) / 255
-    b = np.array(Image.open(f'{B}/art/{t}_skynm.png').convert('RGB')).astype(float) / 255
+    b = np.array(pce_sky(t).convert('RGB')).astype(float) / 255
     me = b.copy(); draw(me)
     # (where the browser drew over the moon afterwards, the clouds and streaks, the sky and the moonless sky agree)
     moonpx = np.abs(a - b).max(2) > 0
@@ -126,7 +126,7 @@ def check(t, draw):
 
 def fit(t):
     draw, mx, my, r, sym = MOONS[t]
-    sky = Image.open(f'{B}/art/{t}_skynm.png').convert('RGB')
+    sky = pce_sky(t).convert('RGB')
     rows = sky_rows(sky)
     bq = np.array([[rows[y][x & 3] for x in range(320)] for y in range(240)])        # the backdrop's colour (9-bit key)
     base = np.zeros((240, 320, 3))
@@ -142,7 +142,8 @@ def fit(t):
     D2 = np.array([[0.125, 0.625], [0.875, 0.375]])
     py, px = np.mgrid[0:240, 0:320]
     th = D2[py & 1, px & 1]
-    lv = np.clip(np.floor(img * 7 + th[:, :, None]), 0, 7).astype(int)
+    # (no dither, こあ 2026-12-17「ライトの描写がほぼモザイク」: the glow in rings of flat colour, rounded to the nearest level)
+    lv = np.clip(np.round(img * 7), 0, 7).astype(int)
     # (the disc, its craters, the rings: flat colours of the palette, to their nearest as the world's are, not dithered)
     flat = np.zeros((240, 320), bool)
     for c in 'DE234':
@@ -337,8 +338,8 @@ def main():
         if sym:
             # a round moon: its halo cut round, at the nearest of it the blocks leave out, thinned over the last 8 px
             d = np.hypot(px - mx, py - my)
-            rc = d[beyond].min() if beyond.any() else 999
-            keep = (d < rc - 0.5) & ((d < rc - 8) | (D2i[py & 1, px & 1] < (rc - d) / 8 * 4))
+            rc = min(d[beyond].min() if beyond.any() else 999, r + HALO_R + 0.5)
+            keep = d < rc - 0.5   # (a clean round edge, not thinned out with a dither)
             kk = np.where(cover & keep, k, -1)
         else:
             # thinned over the last FADE px of the blocks where it goes on past them (the stars' great moon sinks into
@@ -346,7 +347,7 @@ def main():
             F = 12 if t == 'stars' else 4
             dd = np.full((240, 320), 99)
             for i in range(F + 1, 0, -1): dd[~grow(~cover, i - 1) & cover] = i
-            thin = (dd <= F) & (D2i[py & 1, px & 1] >= dd * 4 / F)
+            thin = np.zeros_like(cover)   # (no thinning out with a dither: a clean edge)
             kk = np.where(cover & ~(thin & grow(beyond, F + 1)), k, -1)
         if sym:   # (exactly symmetric outside the middle column, about pixel mx)
             for x in range(0, mx - 16):
