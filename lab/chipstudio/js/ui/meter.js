@@ -30,6 +30,14 @@ const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const off = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 // the LED colour of a level (dBFS): green, yellow-green from −24, yellow from −12, red from −3
+/* [12-18 こあ「1/3oct のカラーリングも他のメーターと相性のいい感じに」] the bands as the curve: graphite to a pale grey as they
+   rise, the curve's yellow near the top, red only at the last 3 dB */
+const bandCol = d => {
+  if (d >= -3) return C.red;
+  if (d >= -12) { const u = (d + 12) / 9; return mixC([214, 214, 205], [232, 210, 74], u); }
+  const u = Math.max(0, (d + 60) / 48); return mixC([62, 66, 76], [200, 205, 214], Math.pow(u, 0.9));
+};
+const mixC = (a, b, u) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * u)).join(',') + ')';
 const ledCol = d => d >= -3 ? C.red : d >= -12 ? C.amb : d >= -24 ? '#a9c93a' : C.ac;
 
 class Meter {
@@ -300,7 +308,10 @@ class Meter {
     const cv = off(c.el.width, c.el.height), g = cv.getContext('2d'); g.scale(c.dpr, c.dpr);
     const { L, T, W, H } = G, [lo, hi] = this.dbRange();
     if (mode === 'curve') return this.curveBg(c, G, cv, g);
-    rr(g, L, T, W, H, 4); g.fillStyle = C.bg; g.fill();
+    if (mode === 'bands') {   // the curve's lit panel
+      const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#24272f'); bg.addColorStop(0.55, '#1a1c22'); bg.addColorStop(1, '#121318'); rr(g, L, T, W, H, 4); g.fillStyle = bg; g.fill();
+      const gl = g.createRadialGradient(L + W * 0.45, T + H * 1.1, 10, L + W * 0.45, T + H * 1.1, W * 0.7); gl.addColorStop(0, 'rgba(255,255,255,.05)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(L, T, W, H);
+    } else { rr(g, L, T, W, H, 4); g.fillStyle = C.bg; g.fill(); }
     g.font = '600 9.5px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'right';
     if (mode !== 'gram') {
       const st = (mode === 'bands' ? 10 : 12) * (H < 150 ? 2 : 1);
@@ -311,17 +322,17 @@ class Meter {
       const n = BANDS.length, bw = W / n, seg = this.segOf(H, lo, hi);
       for (let i = 0; i < n; i++) {
         const x = L + i * bw + 1.5, w = bw - 3;
-        for (let k = 0; k < seg.n; k++) { g.fillStyle = C.unlit; g.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
+        for (let k = 0; k < seg.n; k++) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
         if (i % 2 === 0 || bw > 26) { g.fillStyle = C.ink; g.fillText(BLBL[i], L + (i + 0.5) * bw, T + H + 13); }
       }
       // the lit picture: every segment lit in its level's colour (drawn through a clip per band each frame)
       const lit = off(c.el.width, c.el.height), q = lit.getContext('2d'); q.scale(c.dpr, c.dpr);
       for (let i = 0; i < n; i++) {
         const x = L + i * bw + 1.5, w = bw - 3;
-        for (let k = 0; k < seg.n; k++) { const d = lo + (k + 0.5) * seg.db; q.fillStyle = ledCol(d); q.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
+        for (let k = 0; k < seg.n; k++) { const d = lo + (k + 0.5) * seg.db; q.fillStyle = bandCol(d); q.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
       }
       // a soft sheen across the LEDs
-      q.globalCompositeOperation = 'source-atop'; const sh = q.createLinearGradient(0, T, 0, T + H); sh.addColorStop(0, 'rgba(255,255,255,.18)'); sh.addColorStop(1, 'rgba(0,0,0,.12)'); q.fillStyle = sh; q.fillRect(L, T, W, H);
+      q.globalCompositeOperation = 'source-atop'; const sh = q.createLinearGradient(0, T, 0, T + H); sh.addColorStop(0, 'rgba(255,255,255,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.1)'); q.fillStyle = sh; q.fillRect(L, T, W, H);
       c.lit = lit; c.seg = seg;
     } else if (mode === 'gram') {
       g.fillStyle = C.ink; g.textAlign = 'right'; g.fillText('NOW', L + W, T + H + 13); g.textAlign = 'left';
@@ -449,7 +460,7 @@ class Meter {
       const x = L + i * bw, k = Math.max(0, Math.min(seg.n, Math.ceil((cur - lo) / seg.db - 0.15)));
       if (k > 0) { const y = T + H - k * seg.px; g.drawImage(c.lit, x * c.dpr, y * c.dpr, bw * c.dpr, k * seg.px * c.dpr, x, y, bw, k * seg.px); }
       const kh = Math.min(seg.n, Math.ceil((this.bh[i] - lo) / seg.db - 0.15));
-      if (kh > 0 && kh > k) { const y = T + H - kh * seg.px + 1; g.fillStyle = this.bh[i] >= -3 ? C.red : '#f4f1d0'; g.fillRect(x + 1.5, y, bw - 3, seg.px - 1.2); }
+      if (kh > 0 && kh > k) { const y = T + H - kh * seg.px + 1; g.fillStyle = this.bh[i] >= -3 ? C.red : this.bh[i] >= -12 ? C.hi : 'rgba(238,242,248,.85)'; g.fillRect(x + 1.5, y, bw - 3, seg.px - 1.2); }
     }
   }
   // the columns of the curve: the bins each pixel covers (a pixel over many bins takes their strongest)
