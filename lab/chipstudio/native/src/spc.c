@@ -45,7 +45,7 @@ static void setEdl(Sdsp *c, int n) {
   if (!c->eb || c->ebLen != len * 2) { b8_free(c->eb); c->eb = (int16_t *)b8_alloc(sizeof(int16_t) * len * 2); c->ebLen = len * 2; c->ep = 0; }
 }
 static void sdsp_reset(Sdsp *c) {
-  memset(c->r, 0, sizeof c->r); for (int k = 0; k < 8; k++) v_reset(&c->v[k]);
+  memset(c->r, 0, sizeof c->r); for (int k = 0; k < 8; k++) { v_reset(&c->v[k]); v_reset(&c->gv[k]); }
   c->r[0x6C] = 0xE0; c->mvl = c->mvr = c->evl = c->evr = c->efb = 0; memset(c->fir, 0, sizeof c->fir);
   c->eon = c->non = c->pmon = c->koff = 0; c->flg = 0xE0; c->noise = 0x4000; c->ncnt = 0;
   c->edlW = 0; setEdl(c, 0); memset(c->fhL, 0, sizeof c->fhL); memset(c->fhR, 0, sizeof c->fhR); c->fp = 0;
@@ -53,10 +53,15 @@ static void sdsp_reset(Sdsp *c) {
 void sdsp_init(Sdsp *c, Blip *L, Blip *R, double clock) {
   memset(c, 0, sizeof *c); c->L = L; c->R = R; c->step = clock / SDSP_RATE; c->g = 1; c->K = 0.34; initGauss(); sdsp_reset(c);
 }
-void sdsp_free(Sdsp *c) { for (int k = 0; k < 8; k++) { pcm_unref(c->v[k].B); c->v[k].B = 0; } plist_clear(&c->smp); b8_free(c->smp.e); c->smp.e = 0; c->smp.cap = 0; b8_free(c->eb); c->eb = 0; }
+void sdsp_free(Sdsp *c) { for (int k = 0; k < 8; k++) { pcm_unref(c->v[k].B); c->v[k].B = 0; pcm_unref(c->gv[k].B); c->gv[k].B = 0; } plist_clear(&c->smp); b8_free(c->smp.e); c->smp.e = 0; c->smp.cap = 0; b8_free(c->eb); c->eb = 0; }
 static int sv(int v) { return v > 127 ? v - 256 : v; }
+/* the declick (c->dc): the sound a key on cuts goes on as a ghost fading over 2 ms; the volume glides (spc.js keyOn) */
 static void keyOn(Sdsp *c, int k) {
   DVoice *V = &c->v[k]; Pcm *B = plist_get(&c->smp, V->srcn);
+  if (c->dc && V->env > 0 && V->B && !V->stop && V->delay == 0) {
+    DVoice *G = &c->gv[k]; Pcm *old = G->B; *G = *V; pcm_ref(G->B); pcm_unref(old); G->fd = (V->env >> 6) + 1;
+  }
+  V->cl = V->vl * 256; V->cr = V->vr * 256;
   pcm_ref(B); pcm_unref(V->B); V->B = B; V->blk = 0; V->bp = 16; V->p1 = V->p2 = 0; V->h0 = V->h1 = V->h2 = V->h3 = 0; V->frac = 0;
   V->env = 0; V->mode = ATT; V->cnt = 0; V->delay = 5; V->stop = !B; V->first = 1;
   c->koff &= ~(1 << k);
@@ -92,29 +97,40 @@ static void envStep(DVoice *V) {
   }
   V->env = e < 0 ? 0 : e > 0x7FF ? 0x7FF : e;
 }
+static int interp(const DVoice *V) {
+  int f = (V->frac >> 4) & 0xFF;
+  int s = w16((GAUSS[255 - f] * V->h0 >> 11) + (GAUSS[511 - f] * V->h1 >> 11) + (GAUSS[256 + f] * V->h2 >> 11));
+  return c16(s + (GAUSS[f] * V->h3 >> 11)) & ~1;
+}
+static inline int glide(int cur, int tg) { int d = tg - cur; if (!d) return cur; return d > 0 ? cur + ((d >> 5) > 1 ? d >> 5 : 1) : cur - (((-d) >> 5) > 1 ? (-d) >> 5 : 1); }
 static void tick(Sdsp *c) {
   int F = c->flg, nr = F & 31;
   if (nr && ++c->ncnt >= RATE[nr]) { c->ncnt = 0; int n = c->noise; c->noise = (n >> 1) | (((n ^ (n >> 1)) & 1) << 14); }
   int mL = 0, mR = 0, eL = 0, eR = 0, prev = 0;
   for (int k = 0; k < 8; k++) {
-    DVoice *V = &c->v[k];
+    DVoice *V = &c->v[k], *G = &c->gv[k];
+    if (G->env > 0) {
+      int s = (c->non >> k & 1) ? w16(c->noise * 2) : interp(G), o = ((s * G->env) >> 11) & ~1;
+      G->frac += G->pitch; while (G->frac >= 0x1000) { G->frac -= 0x1000; G->h0 = G->h1; G->h1 = G->h2; G->h2 = G->h3; G->h3 = nextSmp(G); }
+      G->env -= G->fd; if (G->env <= 0) { G->env = 0; pcm_unref(G->B); G->B = 0; }
+      if (!(c->mute >> k & 1)) {
+        int l = (o * G->cl) >> 15, r = (o * G->cr) >> 15; mL = c16(mL + l); mR = c16(mR + r);
+        if (c->eon >> k & 1) { eL = c16(eL + l); eR = c16(eR + r); }
+      }
+    }
     if (V->delay > 0) { V->delay--; V->out = 0; prev = 0; continue; }
     if (!V->B && V->env == 0) { V->out = 0; prev = 0; continue; }
     int p = V->pitch;
     if (c->pmon >> k & 1) { p += ((prev >> 5) * p) >> 10; p = p < 0 ? 0 : p > 0x7FFF ? 0x7FFF : p; }
-    int s;
-    if (c->non >> k & 1) s = w16(c->noise * 2);
-    else {
-      int f = (V->frac >> 4) & 0xFF;
-      s = w16((GAUSS[255 - f] * V->h0 >> 11) + (GAUSS[511 - f] * V->h1 >> 11) + (GAUSS[256 + f] * V->h2 >> 11));
-      s = c16(s + (GAUSS[f] * V->h3 >> 11)) & ~1;
-    }
+    int s = (c->non >> k & 1) ? w16(c->noise * 2) : interp(V);
     envStep(V);
     int o = ((s * V->env) >> 11) & ~1; V->out = o; prev = o;
     V->frac += p; while (V->frac >= 0x1000) { V->frac -= 0x1000; V->h0 = V->h1; V->h1 = V->h2; V->h2 = V->h3; V->h3 = nextSmp(V); }
     if (V->stop && V->env == 0 && V->mode == REL) { pcm_unref(V->B); V->B = 0; }
     if (c->mute >> k & 1) continue;
-    int l = (o * V->vl) >> 7, r = (o * V->vr) >> 7;
+    int l, r;
+    if (c->dc) { V->cl = glide(V->cl, V->vl * 256); V->cr = glide(V->cr, V->vr * 256); l = (o * V->cl) >> 15; r = (o * V->cr) >> 15; }
+    else { V->cl = V->vl * 256; V->cr = V->vr * 256; l = (o * V->vl) >> 7; r = (o * V->vr) >> 7; }
     mL = c16(mL + l); mR = c16(mR + r);
     if (c->eon >> k & 1) { eL = c16(eL + l); eR = c16(eR + r); }
   }
@@ -148,7 +164,7 @@ void sdsp_write(Sdsp *c, int r, int v, double t) {
   else if (r == 0x2C) c->evl = sv(v); else if (r == 0x3C) c->evr = sv(v);
   else if (r == 0x4C) { for (int k = 0; k < 8; k++) if (v >> k & 1) keyOn(c, k); }
   else if (r == 0x5C) { c->koff = v; for (int k = 0; k < 8; k++) if (v >> k & 1) c->v[k].mode = REL; }
-  else if (r == 0x6C) { c->flg = v; if (v & 0x80) { for (int k = 0; k < 8; k++) { c->v[k].mode = REL; c->v[k].env = 0; } } }
+  else if (r == 0x6C) { c->flg = v; if (v & 0x80) { for (int k = 0; k < 8; k++) { c->v[k].mode = REL; c->v[k].env = 0; c->gv[k].env = 0; pcm_unref(c->gv[k].B); c->gv[k].B = 0; } } }
   else if (r == 0x0D) c->efb = sv(v); else if (r == 0x2D) c->pmon = v & 0xFE; else if (r == 0x3D) c->non = v; else if (r == 0x4D) c->eon = v;
   else if (r == 0x7D) c->edlW = v & 15;
 }

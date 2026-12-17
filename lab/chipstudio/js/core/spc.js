@@ -156,8 +156,21 @@ function voiceOf(n, per, cycPer, ampAt, H, phases) {
 }
 const rnd = seed => () => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 8388608 - 1; };
 const XK = {};
+/* where a sound starts in its cycle: every sum of sines is 0 at phase 0 and at a half cycle, but a saw-like spectrum
+   (its harmonics all one sign) jumps at 0 — a note would start on that step, a click (the bass's above all). So the
+   sound starts at whichever of the two its first spectrum climbs out of the more gently (the slope Σ h·a_h against
+   Σ (−1)^h h·a_h): the phases h·π, the same sound half a cycle on. */
+function startPh(amp, H) {
+  let s0 = 0, s1 = 0; for (let h = 1; h <= H; h++) { const a = amp(h) || 0; s0 += h * a; s1 += (h & 1 ? -1 : 1) * h * a; }
+  return Math.abs(s1) < Math.abs(s0) * 0.98 ? Array.from({ length: H }, (_, k) => Math.PI * (k + 1)) : null;
+}
 // single cycles: P samples at 32 kHz (the loop the whole sound)
-const single = (amp, P) => ({ sr: 32000, P, att: 0, lp: 1, make() { const o = new Float32Array(P); harmSum(o, P, amp); return norm(o); } });
+const single = (amp, P) => ({ sr: 32000, P, att: 0, lp: 1, make() {
+  const o = new Float32Array(P), ph = startPh(h => amp[h - 1], amp.length);
+  if (ph) { for (let i = 0; i < P; i++) for (let h = 0; h < amp.length; h++) if (amp[h]) o[i] += amp[h] * Math.sin(TAU * (h + 1) * i / P + ph[h]); }
+  else harmSum(o, P, amp);
+  return norm(o);
+} });
 XK.sfc_sq = single(sqAmp(15, 0.5), 64);
 XK.sfc_p25 = single(sqAmp(15, 0.25), 64);
 XK.sfc_p12 = single(sqAmp(15, 0.125), 64);
@@ -170,9 +183,10 @@ function shaped(o) {
   return { sr: o.sr, P: o.P, att: o.att, lp: o.lp, make() {
     const P = o.P, A = o.att * P, L = o.lp * P, n = A + L, H = o.H;
     const amp = (i, h) => { const u = i < A ? i / A : 1; return o.amp(u, h, i); };
-    const out = voiceOf(n, P, 1, amp, H, o.ph);
+    const ph = o.ph || startPh(h => amp(0, h), H);
+    const out = voiceOf(n, P, 1, amp, H, ph);
     for (const [dc, g] of o.det || []) {   // a detuned copy over the loop (its cycles (lp ± dc) / lp of the root)
-      const c2 = (o.lp + dc) / o.lp, y = voiceOf(n, P, c2, (i, h) => amp(i, h) * g, H, o.ph);
+      const c2 = (o.lp + dc) / o.lp, y = voiceOf(n, P, c2, (i, h) => amp(i, h) * g, H, ph);
       for (let i = 0; i < n; i++) out[i] += y[i];
     }
     if (o.post) o.post(out, A, L);
@@ -277,16 +291,17 @@ class Voice {
     this.vl = 0; this.vr = 0; this.pitch = 0; this.srcn = 0; this.a1 = 0; this.a2 = 0; this.gain = 0;
     this.env = 0; this.mode = REL; this.cnt = 0; this.B = null; this.blk = 0; this.bp = 16; this.p1 = 0; this.p2 = 0;
     this.h0 = this.h1 = this.h2 = this.h3 = 0; this.frac = 0; this.delay = 0; this.out = 0; this.stop = true; this.kon = false;
+    this.cl = 0; this.cr = 0; this.fd = 0;   // (the declick: the volume as it glides, × 256; a ghost's fade a sample)
   }
 }
 class SDSP {
   constructor(L, R, clock) {
-    this.L = L; this.R = R || null; this.v = []; for (let i = 0; i < 8; i++) this.v.push(new Voice());
+    this.L = L; this.R = R || null; this.v = []; this.gv = []; for (let i = 0; i < 8; i++) { this.v.push(new Voice()); this.gv.push(new Voice()); }
     this.step = clock / CS.SDSP_RATE; this.next = 0; this.oL = 0; this.oR = 0; this.mute = 0; this.g = 1; this.dc = false;
     this.smp = []; this.lv = new Float32Array(8); this.reset();
   }
   reset() {
-    this.r = new Uint8Array(128); for (const V of this.v) V.reset();
+    this.r = new Uint8Array(128); for (const V of this.v) V.reset(); for (const V of this.gv) V.reset();
     this.r[0x6C] = 0xE0; this.mvl = 0; this.mvr = 0; this.evl = 0; this.evr = 0; this.efb = 0; this.fir = new Int32Array(8);
     this.eon = 0; this.non = 0; this.pmon = 0; this.koff = 0; this.flg = 0xE0; this.noise = 0x4000; this.ncnt = 0;
     this.edlW = 0; this.setEdl(0); this.fhL = new Int32Array(8); this.fhR = new Int32Array(8); this.fp = 0;
@@ -306,12 +321,20 @@ class SDSP {
     else if (r === 0x2C) this.evl = this.sv(v); else if (r === 0x3C) this.evr = this.sv(v);
     else if (r === 0x4C) { for (let k = 0; k < 8; k++) if (v >> k & 1) this.keyOn(k); }
     else if (r === 0x5C) { this.koff = v; for (let k = 0; k < 8; k++) if (v >> k & 1) this.v[k].mode = REL; }
-    else if (r === 0x6C) { this.flg = v; if (v & 0x80) { for (const W of this.v) { W.mode = REL; W.env = 0; } } }
+    else if (r === 0x6C) { this.flg = v; if (v & 0x80) { for (const W of this.v) { W.mode = REL; W.env = 0; } for (const W of this.gv) { W.env = 0; W.B = null; } } }
     else if (r === 0x0D) this.efb = this.sv(v); else if (r === 0x2D) this.pmon = v & 0xFE; else if (r === 0x3D) this.non = v; else if (r === 0x4D) this.eon = v;
     else if (r === 0x7D) this.edlW = v & 15;   // (the chip changes the delay's length only at the buffer's turn)
   }
+  /* The declick (proj.declick, this.dc): a key on cuts the voice's sound where it is (its envelope back to 0 at once,
+     as on the chip, where the drivers kept a gap before the next note), so the sound that was playing goes on as a
+     ghost that fades out over 2 ms while the new note starts; and the voice's volume glides to a new value (about
+     1 ms) in place of a step. Off: the chip as it is. */
   keyOn(k) {
     const V = this.v[k], B = this.smp[V.srcn] || null;
+    if (this.dc && V.env > 0 && V.B && !V.stop && V.delay === 0) {
+      const G = this.gv[k]; Object.assign(G, V); G.buf = V.buf.slice(); G.fd = (V.env >> 6) + 1;
+    }
+    V.cl = V.vl << 8; V.cr = V.vr << 8;
     V.B = B; V.blk = 0; V.bp = 16; V.p1 = V.p2 = 0; V.h0 = V.h1 = V.h2 = V.h3 = 0; V.frac = 0;
     V.env = 0; V.mode = ATT; V.cnt = 0; V.delay = 5; V.stop = !B; V.first = true;
     this.koff &= ~(1 << k);
@@ -348,32 +371,47 @@ class SDSP {
     }
     V.env = e < 0 ? 0 : e > 0x7FF ? 0x7FF : e;
   }
+  // a voice's sample through the four-point interpolation: the first three products added with a 16-bit wrap, the last
+  // one clipped (as the chip does)
+  interp(V) {
+    const f = (V.frac >> 4) & 0xFF;
+    const s = w16((GAUSS[255 - f] * V.h0 >> 11) + (GAUSS[511 - f] * V.h1 >> 11) + (GAUSS[256 + f] * V.h2 >> 11));
+    return c16(s + (GAUSS[f] * V.h3 >> 11)) & ~1;
+  }
   // one output sample (32 kHz): this.oL16 / oR16, 16-bit
   tick() {
     const F = this.flg, nr = F & 31;
     if (nr && ++this.ncnt >= RATE[nr]) { this.ncnt = 0; const n = this.noise; this.noise = (n >> 1) | (((n ^ (n >> 1)) & 1) << 14); }
     let mL = 0, mR = 0, eL = 0, eR = 0, prev = 0;
     for (let k = 0; k < 8; k++) {
-      const V = this.v[k];
+      const V = this.v[k], G = this.gv[k];
+      if (G.env > 0) {   // (the declick's ghost of the sound a key on cut)
+        const s = this.non >> k & 1 ? ((this.noise << 1) << 16) >> 16 : this.interp(G), o = ((s * G.env) >> 11) & ~1;
+        G.frac += G.pitch; while (G.frac >= 0x1000) { G.frac -= 0x1000; G.h0 = G.h1; G.h1 = G.h2; G.h2 = G.h3; G.h3 = this.nextSmp(G); }
+        G.env -= G.fd; if (G.env <= 0) { G.env = 0; G.B = null; }
+        if (!(this.mute >> k & 1)) {
+          const l = (o * G.cl) >> 15, r = (o * G.cr) >> 15; mL = c16(mL + l); mR = c16(mR + r);
+          if (this.eon >> k & 1) { eL = c16(eL + l); eR = c16(eR + r); }
+        }
+      }
       if (V.delay > 0) { V.delay--; V.out = 0; prev = 0; this.lv[k] = 0; continue; }
       if (!V.B && V.env === 0) { V.out = 0; prev = 0; this.lv[k] = 0; continue; }
       let p = V.pitch;
       if (this.pmon >> k & 1) { p += ((prev >> 5) * p) >> 10; p = p < 0 ? 0 : p > 0x7FFF ? 0x7FFF : p; }
-      let s;
-      if (this.non >> k & 1) s = ((this.noise << 1) << 16) >> 16;
-      else {
-        const f = (V.frac >> 4) & 0xFF;
-        // the first three products added with a 16-bit wrap, the last one clipped (as the chip does)
-        s = w16((GAUSS[255 - f] * V.h0 >> 11) + (GAUSS[511 - f] * V.h1 >> 11) + (GAUSS[256 + f] * V.h2 >> 11));
-        s = c16(s + (GAUSS[f] * V.h3 >> 11)) & ~1;
-      }
+      const s = this.non >> k & 1 ? ((this.noise << 1) << 16) >> 16 : this.interp(V);
       this.envStep(V);
       const o = ((s * V.env) >> 11) & ~1; V.out = o; prev = o;
       V.frac += p; while (V.frac >= 0x1000) { V.frac -= 0x1000; V.h0 = V.h1; V.h1 = V.h2; V.h2 = V.h3; V.h3 = this.nextSmp(V); }
       if (V.stop && V.env === 0 && V.mode === REL) { V.B = null; }
       this.lv[k] = V.env / 2047 * Math.min(1, (Math.abs(V.vl) + Math.abs(V.vr)) / 192);
       if (this.mute >> k & 1) continue;
-      const l = (o * V.vl) >> 7, r = (o * V.vr) >> 7;
+      let l, r;
+      if (this.dc) {   // (the volume's glide: a 32nd of the way each sample, about 1 ms, at least a 256th of a step)
+        const tl = V.vl << 8, tr = V.vr << 8;
+        if (V.cl !== tl) { const d = tl - V.cl; V.cl += d > 0 ? Math.max(1, d >> 5) : -Math.max(1, (-d) >> 5); }
+        if (V.cr !== tr) { const d = tr - V.cr; V.cr += d > 0 ? Math.max(1, d >> 5) : -Math.max(1, (-d) >> 5); }
+        l = (o * V.cl) >> 15; r = (o * V.cr) >> 15;
+      } else { V.cl = V.vl << 8; V.cr = V.vr << 8; l = (o * V.vl) >> 7; r = (o * V.vr) >> 7; }
       mL = c16(mL + l); mR = c16(mR + r);
       if (this.eon >> k & 1) { eL = c16(eL + l); eR = c16(eR + r); }
     }

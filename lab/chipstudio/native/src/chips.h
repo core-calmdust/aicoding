@@ -197,10 +197,10 @@ void sid_write(Sid *c, int r, int v, double t); void sid_end(Sid *c, double len)
 
 /* ---------------- the SFC's S-DSP (spc.c) ---------------- */
 typedef struct DVoice {
-  int16_t buf[16]; int vl, vr, pitch, srcn, a1, a2, gain, env, mode, cnt; Pcm *B; int blk, bp, p1, p2, h0, h1, h2, h3, frac, delay, out, stop, first;
+  int16_t buf[16]; int vl, vr, pitch, srcn, a1, a2, gain, env, mode, cnt; Pcm *B; int blk, bp, p1, p2, h0, h1, h2, h3, frac, delay, out, stop, first, cl, cr, fd;
 } DVoice;
 typedef struct Sdsp {
-  Blip *L, *R; DVoice v[8]; double step, next, oL, oR; int mute, dc; double g, K; PcmList smp;
+  Blip *L, *R; DVoice v[8], gv[8]; double step, next, oL, oR; int mute, dc; double g, K; PcmList smp;
   uint8_t r[128]; int mvl, mvr, evl, evr, efb, fir[8], eon, non, pmon, koff, flg, noise, ncnt, edl, edlW;
   int16_t *eb; int ebLen, ep; int fhL[8], fhR[8], fp, o16L, o16R;
 } Sdsp;
