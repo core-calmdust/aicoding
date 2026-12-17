@@ -51,6 +51,7 @@ asm(".global __rom_bank64\n.global __rom_bank64_size\n.equ __rom_bank64, (4 << 1
 asm(".global __rom_bank65\n.global __rom_bank65_size\n.equ __rom_bank65, (4 << 13)\n.equ __rom_bank65_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
 asm(".global __rom_bank66\n.global __rom_bank66_size\n.equ __rom_bank66, (4 << 13)\n.equ __rom_bank66_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
 asm(".global __rom_bank67\n.global __rom_bank67_size\n.equ __rom_bank67, (4 << 13)\n.equ __rom_bank67_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
+asm(".global __rom_bank68\n.global __rom_bank68_size\n.equ __rom_bank68, (4 << 13)\n.equ __rom_bank68_size, (1 << 13)\n");   /* (the card's page 0: tools/rom.py) */
 
 
 u16 vdc_cr;
@@ -223,7 +224,7 @@ void scene_leave(void);
 static void world_back(void) { far(32, scene_leave); }
 
 /* the title (front.c, bank 30) */
-void title_run(void), select_run(void); extern u8 front_res;
+void title_run(void), select_run(void), story_run(void); extern u8 front_res;
 
 void clear_idle(void);
 int main(void) {
@@ -245,6 +246,7 @@ int main(void) {
 front:
 #ifndef STAGE_TEST
   do { far(30, title_run); far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont; front_leave) */
+  far(68, story_run);                   /* (the opening: story.c, in the card's page 0 as the select) */
 #endif
   S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0;
 #ifdef STAGE_TEST

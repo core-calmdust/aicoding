@@ -54,7 +54,6 @@ typedef struct {
   /* sprites */
   u16 sat; u8 nspr;         /* the sprite table being filled; its entries */
   u8 slot[NSLOT];           /* the look in each slot (255: none) */
-  u8 wh_shown, wh_next, wh_dec;   /* the wheel's step shown, the one unpacking, whether that is under way */
   u16 wh_acc, wh_t; u8 wh_k;   /* round(t × 100 / SL_FP100): its remainder, at t; the step (wheel_step) */
   u8 ck_sec, ck_red, ck_bar, ck_do;   /* the clock as its cells have it; what to make (1 number, 2 bar, 4 box) */
 } Sel;
@@ -80,7 +79,7 @@ void nums_make(void);        /* every mode's plate numbers into their tiles (the
 void nums_show(void);        /* the mode's numbers' words over the plate's */
 void nums_keep(void);        /* the go: the chosen mode's to tiles the go's sprites leave alone */
 void fade_pals(void);        /* the palettes at Z.lv */
-void wheel_go(void);         /* the wheel's step unpacking, a part (select3.c asks) */
+void wheel_go(void);         /* the wheel (wheel.c): its next step's part, this frame's step (before spr_frame) */
 void slots_upload(void);     /* the looks asked for, into their slots */
 /* select3.c (bank 66) */
 void spr_frame(void);        /* the ride, Stella, the conductor, the stub, the clock: their looks, the sprite table */

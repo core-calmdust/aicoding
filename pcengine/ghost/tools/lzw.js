@@ -56,4 +56,14 @@ function unpack(b, ref, shift) {
     else { let d = b[i] | (b[i + 1] << 8); i += 2; if (ref && d >= 32768) d = (d - (shift || 0)) & 0xFFFF; for (let k = 0; k < (c & 0x3F) + 2; k++) { w[o] = w[o - d]; o++; } } }
   return Buffer.from(w.buffer, r * 2);
 }
-module.exports = { pack, unpack };
+// the cycles the 6280 takes to unpack it (scenea.s sc_lzv: a literal's words by a block transfer 12 a word, a run's 24, a
+// match's 26, and each item's own; the call's setting up)
+function cost(b) {
+  const n = b[0] | (b[1] << 8); let i = 2, o = 0, c = 140;
+  while (o < n) { const k = b[i++];
+    if (k < 0x80) { const m = k + 1; c += 160 + m * 12; i += m * 2; o += m; }
+    else if (k < 0xC0) { const m = (k & 0x3F) + 2; c += 90 + m * 24; i += 2; o += m; }
+    else { const m = (k & 0x3F) + 2; c += 150 + m * 26; i += 2; o += m; } }
+  return c;
+}
+module.exports = { pack, unpack, cost };

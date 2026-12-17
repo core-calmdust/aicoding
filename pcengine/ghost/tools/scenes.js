@@ -17,7 +17,7 @@
 // GAME OVER's SCORE line.
 'use strict';
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const SC = require('./scenecap');
+const SC = require('./scenecap'), LZ = require('./lzw');
 const B = path.join(__dirname, '../build');
 const PAL = JSON.parse(fs.readFileSync(B + '/art/themes.json')).pal;
 const W = 320, H = 240, NC = 40, NR = 29, PY = 16, PH = 212;
@@ -235,11 +235,11 @@ function allocate(need, nSlots, size, budget, pre, look, pool, cap) {
       const old = Hh[best]; if (old !== null) slotOf.delete(old);
       Hh[best] = k; slotOf.set(k, best); fresh.add(k); u.push([k, best, old]); left -= size(k); return true;
     };
-    for (const k of want) if (!slotOf.has(k)) { if (left < size(k) || !place(k, t, true)) miss.push([t, k]); }
+    for (const k of want) if (!slotOf.has(k)) { if (left <= 0 || !place(k, t, true)) miss.push([t, k]); }   // (one over the frame's share rather than none: a packed cell can be over a low cap)
     const stop = new Set();
     // (what is needed later: as the frame's time allows, cap(t), and within the budget)
     const b0 = budget(t), c0 = cap ? cap(t) : b0, room = () => Math.min(left, c0 - (b0 - left));
-    for (let a = Math.max(0, t + 1); a < Math.min(T, t + look) && room() > 0 && stop.size < nSlots.length; a++) for (const k of need[a]) { if (slotOf.has(k) || stop.has(pool(k))) continue; if (room() < size(k)) { stop.add(pool(k)); continue; } place(k, a); }
+    for (let a = Math.max(0, t + 1); a < Math.min(T, t + look) && room() > 0 && stop.size < nSlots.length; a++) for (const k of need[a]) { if (slotOf.has(k) || stop.has(pool(k))) continue; if (room() < size(k)) { if (size(k) <= c0) stop.add(pool(k)); continue; } place(k, a); }
     ups.push(u);
     if (t >= 0) { const w = new Map(); for (const k of want) if (slotOf.has(k)) w.set(k, slotOf.get(k)); where.push(w); }
   }
@@ -290,14 +290,24 @@ function encode(name, m, opt, blob) {
   const kOf = (p) => (parts[p].w > 16 ? 'w' : 's') + p;
   const need = frames.map((f, t) => new Set([...[...f.bg.values()].map((id) => 'b' + id), ...sprAt[t].map((s) => kOf(s[2]))]));
   const NB = opt.NB, NS = opt.NS, NW = opt.NW;
-  const size = (k) => k[0] === 'b' ? C_TILE : k[0] === 'w' ? C_CELL * 2 - 120 : C_CELL;
+  const pkd = new Map(), packed = (id) => { let b = pkd.get(id); if (!b) { const e = parts[id]; b = LZ.pack(sprCell(e.px, sprPals[e.pal], e.w)); pkd.set(id, b); } return b; };   // (the cells packed: scenea.s sc_lzv)
+  const PK = +(process.env.SC_PK || (opt.pack ? 99 : 0)), rawP = new Set(process.env.SC_NOPACK ? parts.map((_, i) => i) : parts.map((_, i) => i).filter((i) => LZ.cost(packed(i)) > PK * (parts[i].w > 16 ? C_CELL * 2 - 120 : C_CELL)));   // (cells kept unpacked: where unpacking them would make a frame miss one)
+  const size = (k) => k[0] === 'b' ? C_TILE : rawP.has(+k.slice(1)) ? (k[0] === 'w' ? C_CELL * 2 - 120 : C_CELL) : LZ.cost(packed(+k.slice(1)));
   if (process.env.SC_PEAK) { for (const c of ['s', 'w', 'b']) { let mx = 0, at = 0; need.forEach((n, t) => { const u = new Set([...n, ...(t ? need[t - 1] : [])].filter((k) => k[0] === c)); if (u.size > mx) { mx = u.size; at = t; } }); const now = [...need[at]].filter((k) => k[0] === c).length; console.log(name, c, 'peak', mx, 'at', at, 'now', now); } }
   // (a frame's time for uploads ahead of need: less where its own cells change a lot, or its palettes)
   const cellsAt = frames.map((f, t) => { if (!t) return NR * NC; const g = frames[t - 1]; let n = 0;
     for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const i = r * 64 + c; if (f.mode[i] !== g.mode[i] || f.bg.get(i) !== g.bg.get(i)) n++; } return n; });
   const palAt = frames.map((f, t) => !t || f.dim !== frames[t - 1].dim || f.dark !== frames[t - 1].dark || f.lit !== frames[t - 1].lit);
   const cap = (t) => t < 0 ? BUDGET * 2 : Math.max(4000, Math.min(BUDGET, 85000 - cellsAt[t] * 200 - (palAt[t] ? 40000 : 0)));
-  const A = allocate(need, [NB, NS, NW], size, (t) => t < 0 ? BUDGET * 2 : BUDGET, PRE, LOOK, (k) => k[0] === 'b' ? 0 : k[0] === 's' ? 1 : 2, cap);
+  let A;
+  for (let it = 0; ; it++) {
+    A = allocate(need, [NB, NS, NW], size, (t) => t < 0 ? BUDGET * 2 : BUDGET, PRE, LOOK, (k) => k[0] === 'b' ? 0 : k[0] === 's' ? 1 : 2, cap);
+    if (!A.miss.length || it > 60) break;
+    // (each miss: its frame's and the frames' before it new cells unpacked, the nearest first)
+    let n = 0; for (const [t] of A.miss) for (let a = t; a >= Math.max(-PRE, t - LOOK) && n < 4 * (it + 1); a--) for (const [k] of A.ups[a + PRE]) { const id = +k.slice(1); if (k[0] !== 'b' && !rawP.has(id)) { rawP.add(id); n++; } }
+    if (!n) break;
+  }
+  if (STAT || process.env.SC_RAW) console.error(name, 'cells unpacked', rawP.size, 'of', new Set([...need].flatMap((x) => [...x]).filter((k) => k[0] !== 'b')).size);
   // (the lowest screen row where each key shows in each frame: a slot it leaves takes its new piece once the raster has
   // passed it)
   const lastRow = frames.map((f, t) => { const m = new Map(), up = (k, r) => { if (!(m.get(k) >= r)) m.set(k, r); };
@@ -306,12 +316,12 @@ function encode(name, m, opt, blob) {
     return m; });
   const slotOfK = (k, t) => { const s = A.where[t].get(k); return k[0] === 'w' ? NS + s : s; };
   { const has = new Map(); A.ups.forEach((u, f) => { for (const [k, sl] of u) has.set(k[0] + sl, k); const t = f - PRE; if (t < 0) return;
-      for (const [, , p] of sprAt[t]) { const k = kOf(p), sl = A.where[t].get(k); if (has.get(k[0] + sl) !== k) throw new Error(name + ': slot check ' + t + ' ' + k); } }); }
+      for (const [, , p] of sprAt[t]) { const k = kOf(p), sl = A.where[t].get(k); if (sl !== undefined && has.get(k[0] + sl) !== k) throw new Error(name + ': slot check ' + t + ' ' + k); } }); }
   if (A.miss.length) { const ex = A.miss.slice(0, 8).map(([t, k]) => t + ':' + k).join(' '); throw new Error(name + ': ' + A.miss.length + ' not in VRAM in time (' + ex + ')'); }
   // the tiles and cells into the blob
   const tAt = new Map(), pAt = new Map();
   const tileAt = (id) => { let o = tAt.get(id); if (o === undefined) { const e = tileList[id], p = bgPals.findIndex((pl) => [...e.set].every((k) => pl.includes(k))); if (p < 0) throw new Error('bg tile palette'); o = blob.put(bgTile(e.px, bgPals[p]), 32); tAt.set(id, { o, p }); return tAt.get(id); } return o; };
-  const partAt = (id) => { let o = pAt.get(id); if (o === undefined) { const e = parts[id]; o = blob.put(sprCell(e.px, sprPals[e.pal], e.w), 128); pAt.set(id, o); } return o; };
+  const partAt = (id) => { let o = pAt.get(id); if (o === undefined) { const e = parts[id]; o = rawP.has(id) ? blob.put(sprCell(e.px, sprPals[e.pal], e.w), 128) + 0x100000 : blob.put(packed(id)); pAt.set(id, o); } return o; };
   // the frames
   const recs = [];
   let vram = new Int32Array(NR * 64).fill(0);   // the ROM's BAT: scene value, or the world in palette set m (0..2)
@@ -453,7 +463,7 @@ function buildCont(blob) {
   const NB = +(process.env.SC_NB || 165), NS = +(process.env.SC_NS || 7), NW = +(process.env.SC_NW || 11);   // (the least VRAM: /tmp search)
   // (the tickets' and arrow's pieces on the lines, for the count of sprites a line)
   const extra = (t) => { if (t < 0) return []; const dy = rise(t), o = []; tkP.slice(0, 2).forEach((ps, i) => { const L = looks[i * 2]; for (const [dx, dy2, , S] of ps) for (let k = 0; k < S; k += 16) o.push([L.y + dy - (i ? 0 : lift(t)) + dy2 + k, S >> 4]); }); return o; };
-  const e = encode('CONTINUE', m, { NB, NS, NW, rise, lift, sprExtra, flags: (t) => (t >> 3) & 1, extra }, blob);
+  const e = encode('CONTINUE', m, { NB, NS, NW, rise, lift, sprExtra, flags: (t) => (t >> 3) & 1, extra, pack: 1 }, blob);
   const lk = Buffer.concat([...looks.map((L, i) => look(e, blob, tkP[i], L.x, restY)), look(e, blob, arP, arrow.dx, arrow.dy), ...cr.map((c, i) => look(e, blob, crP[i], c.x, c.y))]);
   return { e, lk, nx: 8 * 4 + 1 + 2 };   // (the four tickets' looks all kept: YES on, off, NO on, off)
 }
@@ -492,5 +502,5 @@ if (require.main === module && !process.env.SC_DUMP) {
   for (const s of sc) console.log(JSON.stringify(s.e.st));
   console.log('scenes.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
 }
-module.exports = { nearKey, forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
+module.exports = { snap, nearKey, forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
 if (process.env.SC_DUMP) { const blob = new Blob(); blob.put(Buffer.alloc(8192)); const c = buildCont(blob); }

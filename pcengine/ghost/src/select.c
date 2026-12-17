@@ -170,8 +170,8 @@ void select_run(void) {
     far(BK_TILE, tk_prepare);
     far(BK_SPR, ride_step);
     far(BK_WIN, win_prepare);
+    far(BK_TILE, wheel_go);  /* (before the table: its step picked, made if need be) */
     far(BK_SPR, spr_frame);
-    far(BK_TILE, wheel_go);
     sat_show();
     PROF = 2;
   }
