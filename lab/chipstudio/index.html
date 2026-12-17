@@ -13,7 +13,45 @@
 <link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
 <link rel="stylesheet" href="css/plug.css?v=6">
 <link rel="stylesheet" href="css/studio.css?v=97">
-<script>window.CS_V = 86;</script>
+<script>window.CS_V = 86;
+/* [12-18] the page's ~100 scripts: one that failed to load (a dropped request, a 404 kept in the browser's cache) left the
+   app half built (別PC で「draw error: … reading 'q'」: quant.js missing → S.q undefined). CS_BOOT(start) loads the failed
+   ones again, in order, with a fresh query, then starts the app; if a file still fails, or the app cannot start, a card
+   says so with a button that reloads the page bypassing the cache. */
+(function () {
+  const bad = [];
+  addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'SCRIPT' && t.src) bad.push(t.src); }, true);
+  const ja = () => { let l = ''; try { l = localStorage.getItem('chipstudio-lang') || ''; } catch (e) {} return /^ja/.test(l || navigator.language || ''); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function card(files, err) {
+    const J = ja(), A = document.getElementById('ask'); if (!A) return;
+    const name = u => { try { return new URL(u).pathname.replace(/^.*\/chipstudio\//, ''); } catch (e) { return u; } };
+    const sub = files.length ? files.map(name).join('\n') : String(err && (err.stack || err.message) || err).split('\n').slice(0, 4).join('\n');
+    A.innerHTML = '<div class="acard err" role="alertdialog" aria-modal="true"><i class="aic"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17v.1" stroke-width="2.6"/></svg></i>'
+      + '<div class="atx"><b>' + (J ? '読み込みに失敗しました' : 'The page did not load completely') + '</b><p>'
+      + (files.length ? (J ? 'ファイルの一部を読み込めませんでした。再読み込みしてください。' : 'Some files could not be loaded. Please reload.')
+        : (J ? '起動中にエラーが起きました。再読み込みしてください。' : 'An error stopped the start. Please reload.'))
+      + '</p><p class="sub">' + esc(sub) + '</p></div><div class="btns"><button class="tb">' + (J ? '閉じる' : 'Close') + '</button><button class="tb go">' + (J ? '再読み込み' : 'Reload') + '</button></div></div>';
+    const [no, go] = A.querySelectorAll('button');
+    no.onclick = () => { A.classList.remove('on'); A.hidden = true; A.replaceChildren(); };
+    go.onclick = () => { const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36)); location.replace(u.href); };
+    A.hidden = false; requestAnimationFrame(() => A.classList.add('on')); go.focus();
+  }
+  function again(src) {
+    return new Promise(res => {
+      const s = document.createElement('script'), u = new URL(src); u.searchParams.set('r', Date.now().toString(36));
+      s.src = u.href; s.async = false; s.onload = () => res(true); s.onerror = () => res(false); document.head.append(s);
+    });
+  }
+  window.CS_BOOT = async start => {
+    const miss = bad.splice(0), still = [];
+    for (const u of miss) { if (!(await again(u))) still.push(u); }   // (in order: later files may lean on earlier ones)
+    if (miss.length) console.warn('BIT8YTE: loaded again', miss, still.length ? 'still missing' : 'ok', still);
+    let err = null; try { start(); } catch (e) { err = e; console.error('BIT8YTE start:', e); }
+    if (still.length || err) card(still, err);
+  };
+})();
+</script>
 <script src="../../shared/mtengine.js?v=16"></script><script>MTEngine.init({ sw: 'sw.js?v=1', light: true, opt: false });</script>
 </head>
 <body>
@@ -181,7 +219,7 @@
 <script src="js/ui/autoedit.js?v=13"></script>
 <script src="js/ui/roll.js?v=47"></script>
 <script src="js/ui/quantui.js?v=3"></script>
-<script src="js/ui/insp.js?v=11"></script>
+<script src="js/ui/insp.js?v=12"></script>
 <script src="js/ui/tracker.js?v=20"></script>
 <script src="js/ui/mixer.js?v=36"></script>
 <script src="js/ui/arrange.js?v=42"></script>
@@ -198,7 +236,7 @@
 <script src="js/ui/mfxui.js?v=5"></script>
 <script src="js/ui/fxwin.js?v=1"></script>
 <script src="js/ui/meter.js?v=8"></script>
-<script src="js/ui/app.js?v=99"></script>
+<script src="js/ui/app.js?v=100"></script>
 <script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>

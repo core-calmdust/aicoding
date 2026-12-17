@@ -65,7 +65,7 @@ class App {
     // the bus tracks closed with × (12-17: the others are shown)
     try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busHide = new Set(); }
     // the quantize's settings (quant.js), kept between visits
-    this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
+    this.S.q = CS.QDEF || { q: 'grid', str: 100, sw: 50, rng: 100, end: 1 }; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
@@ -2474,5 +2474,7 @@ App.LEARN_PICK = '#side [data-pk],.pw [data-mk],.mxfs,.peqscr canvas,.peqnav but
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });
-window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); });
+// (CS_BOOT, index.html: scripts that failed to load are fetched again first; an error while starting shows a card)
+const boot = () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); };
+window.addEventListener('DOMContentLoaded', () => { if (window.CS_BOOT) window.CS_BOOT(boot); else boot(); });
 })();
