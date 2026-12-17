@@ -178,6 +178,9 @@ class Meter {
   part() {
     if (!this.joined) return; const src = this.app.audio.node;
     try { src.disconnect(this.an); src.disconnect(this.sp); src.disconnect(this.wk); this.wk.disconnect(); } catch (e) {}
+    // [12-18 こあ「閉じている時も負荷？」] the meters' worklet would go on counting silence on the sound's thread: it is told to
+    // end (its process() returns false and the node goes), and a new one is made at the next opening
+    if (this.wk) { try { this.wk.port.onmessage = null; this.wk.port.postMessage('end'); } catch (e) {} this.wk = null; }
     this.joined = false;
   }
   /* [12-17 こあ] the sound made again (a new latency, Audio.setLatency): what hung on the old context goes, and an
