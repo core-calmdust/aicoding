@@ -928,3 +928,57 @@ dots_puta:
   jmp .Ld_loop
 8:
   rts
+
+; a ROM sprite cell packed by tools/sprites.py (unz) at (__rc2) to the VDC (its write address set): items of one byte,
+; then their words: 0x01-0x40 n words as they are (a block transfer: the instruction built in __rc4 .. __rc11, its
+; source the pointer read through), 0x81-0xC0 n words 0 (into a chain of st1/st2), 0 the end. In bank 9 (the fixed
+; bank is full): spr.c cell_new maps it at 0x8000 itself, the cells at 0x6000
+.section .rom_bank9,"ax",@progbits
+.global spr_unz
+spr_unz:
+  lda #$E3                       ; tia src, $0002, len; rts
+  sta __rc4
+  lda __rc2
+  sta __rc5
+  lda __rc3
+  sta __rc6
+  lda #2
+  sta __rc7
+  stz __rc8
+  stz __rc10
+  lda #$60
+  sta __rc11
+1: lda (__rc5)
+  beq 9f
+  bmi 5f
+  asl a                          ; ---- as they are ----
+  sta __rc9
+  inc __rc5
+  bne 2f
+  inc __rc6
+2: jsr __rc4
+  lda __rc5
+  clc
+  adc __rc9
+  sta __rc5
+  bcc 1b
+  inc __rc6
+  bra 1b
+5: asl a                         ; ---- zeros: 2n, n 1-64 ----
+  tax
+  inc __rc5
+  bne 6f
+  inc __rc6
+6: jmp (spr_ztab - 2,x)
+9: rts
+spr_zch:
+.rept 64
+  st1 #0
+  st2 #0
+.endr
+spr_zend:
+  jmp 1b
+spr_ztab:
+.irp n, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64
+  .word spr_zend - 4 * \n
+.endr

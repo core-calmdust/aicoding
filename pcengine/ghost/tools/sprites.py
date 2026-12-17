@@ -118,7 +118,49 @@ open(B + '/mnspr.h', 'w').write('\n'.join([
     'static const u16 MNC_O[%d] TABSEC = { %s };' % (len(MNC), ', '.join(map(str, mo))),
     'static const u8 MNC_N[%d] TABSEC = { %s };' % (len(MNC), ', '.join(str(len(c)) for c in MNC)),
     'static const u8 MNC_P[%d] TABSEC = {' % o] + ['  %d, %d, %d, %d, %d,' % (x, y, c & 255, c >> 8, pl) for cc in MNC for (x, y, c, pl) in cc] + ['};']) + '\n')
-open(B + '/spr.pat.bin', 'wb').write(np.array([w for p in pat for w in p], '<u2').tobytes())
+# the cells packed (src/spra.s spr_unz): a cell's 64 words as items, each one byte then its words:
+#   0x01-0x40  n words as they are (a block transfer);  0x81-0xC0  n words 0;  0x00  the end.
+# The parse: the fewest cycles (spr_unz: about 74 + 12 a word as they are, 30 + 10 a word of 0s) + 8 a byte. The file:
+# u16 per cell, its offset / 2 (cells at even offsets: its bank from the file's first, << 12 | the offset there / 2);
+# then the cells, none across a bank
+def unz(w):
+    n = len(w); cost = [0] * (n + 1); how = [None] * (n + 1)
+    for i in range(n - 1, -1, -1):
+        cost[i] = 1 << 30
+        for l in range(1, min(64, n - i) + 1):
+            if w[i + l - 1] != 0: break
+            c = 30 + 10 * l + 8 + cost[i + l]
+            if c < cost[i]: cost[i] = c; how[i] = (1, l)
+        for l in range(1, min(64, n - i) + 1):
+            c = 74 + 12 * l + 8 * (1 + 2 * l) + cost[i + l]
+            if c < cost[i]: cost[i] = c; how[i] = (0, l)
+    out = bytearray(); i = 0
+    while i < n:
+        z, l = how[i]; out.append(0x80 + l if z else l)
+        if not z:
+            for v in w[i:i + l]: out += bytes((v & 255, v >> 8))
+        i += l
+    out.append(0)
+    assert len(out) <= 255
+    return bytes(out)
+def unz_check(b, w):
+    o = 0; r = []
+    while b[o]:
+        c = b[o]; o += 1
+        if c & 0x80: r += [0] * (c & 0x7F)
+        else: r += [b[o + 2 * j] | b[o + 2 * j + 1] << 8 for j in range(c)]; o += 2 * c
+    assert r == list(w) and o == len(b) - 1
+packed = [unz([int(v) for v in p]) for p in pat]
+for b, p in zip(packed, pat): unz_check(b, [int(v) for v in p])
+data = bytearray(2 * len(packed)); tab = []
+for b in packed:
+    data += bytes(len(data) & 1); o = len(data)
+    if (o >> 13) != ((o + len(b) - 1) >> 13): data += bytes(8192 - (o & 8191)); o = len(data)
+    tab.append(o >> 1); data += b
+assert len(data) <= 1 << 17
+for i, e in enumerate(tab): data[2 * i:2 * i + 2] = bytes((e & 255, e >> 8))
+assert len(tab) * 2 <= 8192
+open(B + '/spr.pat.bin', 'wb').write(bytes(data))
 pw = []
 for p in pals[:NP]: pw += [0] + [vce(((k >> 6), (k >> 3) & 7, k & 7)) for k in (MKEY if k >= BULB else k for k in sorted(p))] + [0] * (15 - len(p))
 pw += [0] * (256 - len(pw))

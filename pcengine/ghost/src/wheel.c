@@ -12,7 +12,6 @@
 #include "../build/wheel.h"
 #include "wheel.h"
 
-static u8 get3(void) { u8 v; __asm__ volatile("tma #8" : "=a"(v)); return v; }
 #define WD(o) ((const u8 *)(0x6000 + D_WHEEL_OFS + (o)))
 static u16 r16(const u8 *p) { return p[0] | (p[1] << 8); }
 

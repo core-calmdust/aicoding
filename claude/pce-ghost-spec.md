@@ -18,6 +18,11 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
 - 検査：`python3 tools/sweep-bg.py <面> [間隔]`（ROM の画面を面の端から端までブラウザ版から作った絵と照合。不一致0が合格）、
   `node tools/check-bg.js <面> フレーム…`、`node tools/prof-worst.js rom フレーム数`（重いフレームの関数別）、
   `HIST=1 node tools/run.js rom フレーム数`（メインループの処理時間。0x1800 への書き込み 1/2 で区切る）。
+- ゲーム中のスプライトのセル（tools/sprites.py、981個・生で 125KB）は1セルずつ詰めて ROM の共有域に置く（約69KB、2026-12-17：
+  ROM 満杯の対処）。形は「0 の語の並び（st1/st2 の鎖へ飛び込む）」「そのままの語の並び（TIA。命令は __rc4〜 に組む）」「終わり」の
+  項目で、詰め方は展開の時間（サイクル）＋バイト数が最小になるように選ぶ。展開は spra.s spr_unz（固定バンクに空きが無いので
+  バンク9。spr.c cell_new がバンク9 を 0x8000、セルを MPR3＝0x6000 に置いて呼び、線路のバンクを戻す）。1セル平均約0.96k
+  サイクル（生の TIA 約0.85k）。1・4・10・16面の試験の入力で 119k 超のフレーム数は詰める前と同じ。
 - llvm-mos の落とし穴：
   - ゼロページに置かれた配列が `abs,x/y $00xx` で読み書きされる（PCE のゼロページは $2000、$00xx は I/O ページ）。配列は
     `NOZP`（src/hw.h）か専用セクションに置く。build.sh が逆アセンブルを見て該当命令があれば止める。
