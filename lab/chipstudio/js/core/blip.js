@@ -26,14 +26,16 @@ const K = new Float32Array((PH + 1) * TAPS);
 
 /* the band-limited impulse for a sampled chip, r output samples per input sample: a Kaiser-windowed sinc (≈ 80 dB)
    whose pass band runs to 20 kHz (or 42 % of the lower rate) and whose stop band starts where the first image of the
-   input could land in the output (the input rate − the pass band) or at the output's Nyquist, whichever comes first.
+   input could land in the output (the input rate − the pass band) or, coming down from a higher rate, where what is
+   left would fold back below 20 kHz (the output rate − 20 kHz: what passes above it folds to 20 kHz or more, at least
+   the output's Nyquist), whichever comes first: about 2/3 the taps of a stop band at the Nyquist (12-17 こあ: the load).
    Rows for PH2 sub-sample positions (read with linear interpolation), each summing to 1; shared by every Blip. */
 const PH2 = 256, RS = {};
 function bessel0(x) { let s = 1, t = 1; for (let k = 1; k < 40; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; if (t < 1e-12 * s) break; } return s; }
 function resampler(r, sr) {
   const key = r.toFixed(6) + '/' + sr; if (RS[key]) return Object.assign({}, RS[key]);
   // in cycles per output sample (the input's rate is 1 / r of them)
-  const fin = 1 / r, pb = Math.min(20000 / sr, 0.42 * Math.min(1, fin)), sb = Math.min(0.5, fin - pb), fc = (pb + sb) / 2, dw = Math.max(0.02, sb - pb);
+  const fin = 1 / r, pb = Math.min(20000 / sr, 0.42 * Math.min(1, fin)), sb = Math.min(Math.max(0.5, 1 - 20000 / sr), fin - pb), fc = (pb + sb) / 2, dw = Math.max(0.02, sb - pb);
   const A = 80, beta = 0.1102 * (A - 8.7), n = Math.ceil((A - 8) / (14.36 * dw)) + 2, half = (n - 1) / 2, I0 = bessel0(beta);
   const k = new Float32Array((PH2 + 2) * n);
   for (let p = 0; p <= PH2 + 1; p++) {
