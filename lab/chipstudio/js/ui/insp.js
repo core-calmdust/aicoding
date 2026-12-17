@@ -22,7 +22,7 @@ class Insp {
     try { this.fold = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {}; } catch (e) { this.fold = {}; }
     this.el.innerHTML = '';
     // [12-17 こあ「トラックは音源略称｜パート名を折りたたみ一番上にする」]
-    this.tk = this.sec('tk', null); this.tk.box.classList.add('itk'); this.rg = this.sec('rg', 'inspRegion'); this.nt = this.sec('nt', 'inspNote');
+    this.tk = this.sec('tk', null); this.tk.box.classList.add('itk'); this.rg = this.sec('rg', 'inspRegion'); this.rg.box.classList.add('irg'); this.nt = this.sec('nt', 'inspNote');
     this.el.append(h('div', 'isp')); this.op = this.sec('op', 'inspOpts');
     // (a drag on a control holds the sections as they are; they follow once it is let go)
     this.el.addEventListener('pointerdown', () => { this.held++; const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); setTimeout(() => { this.held = Math.max(0, this.held - 1); this.sync(); }, 0); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); }, true);
@@ -98,7 +98,25 @@ class Insp {
   region() {
     const A = this.app, B = this.rg.body, song = A.song(), list = this.regs(); B.innerHTML = '';
     const one = list.length === 1 ? list[0] : null, cols = A.arr ? ch => A.arr.rowCol(ch) : null;
-    this.rg.set(!list.length ? T('inspNone') : one ? CS.trackName(song, one.ch) + ' · ' + (one.Rg.a + 1) + (one.Rg.e - one.Rg.a > 1 ? '–' + one.Rg.e : '') : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)');
+    // [12-17 こあ「リージョン名：左側もトラックネームと同じ扱いで」] one region: its name (a double-click renames it, as the
+    // track's), then its bars
+    const rn = one ? CS.arr.regName(song, one.ch, one.Rg.R) : '';
+    this.rg.set(!list.length ? T('inspNone') : one ? rn : T('inspRegN', { n: list.length }), list.length && cols ? cols(list[0].ch) : 'var(--ac)');
+    const sp = this.rg.sub; sp.title = one ? T('inspRename') : ''; sp.ondblclick = null; sp.classList.toggle('nm', !!one);
+    if (one) {
+      sp.append(h('small', 'irb', (one.Rg.a + 1) + (one.Rg.e - one.Rg.a > 1 ? '–' + one.Rg.e : '')));
+      sp.ondblclick = e => {
+        e.stopPropagation(); const cur = (one.Rg.R && one.Rg.R.nm) || '', inp = h('input', 'iren'); inp.value = cur; inp.placeholder = CS.trackName(song, one.ch); inp.maxLength = 40; inp.spellcheck = false;
+        sp.textContent = ''; sp.append(inp); inp.focus(); inp.select(); this.held++;
+        let done = false; const fin = ok => {
+          if (done) return; done = true; this.held = Math.max(0, this.held - 1); const v = inp.value.trim();
+          if (ok && v !== cur) { A.begin(); CS.arr.rpSet(A.song(), one.ch.id, one.Rg.a, one.Rg.e - one.Rg.a, { nm: v }); A.commit(); A.touched(); A.arr.draw(); }
+          this.sync(true);
+        };
+        inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); };
+        inp.onblur = () => fin(true); inp.onclick = ev => ev.stopPropagation();
+      };
+    }
     const off = !list.length;
     // mute | loop
     const N = []; for (const { ch, Rg } of list) { const tr = song.tracks[ch.id]; if (!tr) continue; const a = A.arr.barAt(Rg.a), e = A.arr.barAt(Rg.e); for (const n of tr.notes) if (n.t >= a && n.t < e) N.push(n); }
