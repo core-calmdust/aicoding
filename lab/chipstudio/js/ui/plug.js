@@ -170,13 +170,18 @@ const Plugs = {
     const arc = (A, B, r) => { if (B < A) [A, B] = [B, A]; const p = P(A, r), q = P(B, r); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}A${r} ${r} 0 ${B - A > 180 ? 1 : 0} 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
     const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'); sv.setAttribute('viewBox', `0 0 ${S} ${S}`);
     const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); sv.append(e); return e; };
+    Plugs.defs(); const big = o.size === 'xl' || o.size === 'l';
+    mk('circle', { class: 'pkw', cx: R, cy: R, r: rT + 2.6 });
     mk('path', { class: 'pkt', d: arc(a0, a1, rT) });
     const va = mk('path', { class: 'pka', d: '' });
-    // ticks around the rim (11), the body, its rim light, the pointer
-    let tk = ''; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, p = P(a, R - 0.6), q = P(a, R - 2.2); tk += `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`; }
-    mk('path', { class: 'pkk', d: tk });
-    const rb = rT - 4.5; mk('circle', { class: 'pkb', cx: R, cy: R, r: rb }); mk('circle', { class: 'pkr', cx: R, cy: R, r: rb - 1.2 });
-    const ptr = mk('line', { class: 'pkp', x1: R, y1: R - rb * 0.28, x2: R, y2: R - rb + 2.2 });
+    // ticks around the rim (11; the ends and the middle longer), the body (a machined cap: knurled edge, a dished top), the pointer
+    let tk = '', tl = ''; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, e = i === 0 || i === 5 || i === 10, p = P(a, R + 1.6), q = P(a, R - (e ? 1.6 : 0.6)); (e ? (tl += `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`) : (tk += `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`)); }
+    mk('path', { class: 'pkk', d: tk }); mk('path', { class: 'pkk e', d: tl });
+    const rb = rT - 4.5; mk('circle', { class: 'pkb', cx: R, cy: R, r: rb });
+    if (big) mk('circle', { class: 'pkn', cx: R, cy: R, r: rb - 1.3, 'stroke-dasharray': (Math.PI * 2 * (rb - 1.3) / Math.round(rb * 2.2)).toFixed(3) + ' ' + (Math.PI * 2 * (rb - 1.3) / Math.round(rb * 2.2)).toFixed(3) });
+    mk('circle', { class: 'pkr', cx: R, cy: R, r: rb - 0.6 });
+    mk('circle', { class: 'pkc', cx: R, cy: R, r: rb * (big ? 0.66 : 0.72) });
+    const ptr = mk('line', { class: 'pkp', x1: R, y1: R - rb * (big ? 0.42 : 0.3), x2: R, y2: R - rb + 2.4 });
     const lab = h('span', 'pkl', o.label || ''), val = h('span', 'pkv', '');
     el.append(lab, sv, val); if (o.title) el.title = o.title;
     let cur = null;
@@ -211,6 +216,40 @@ const Plugs = {
     };
     return el;
   },
+  // the knobs' shared paints (one hidden SVG: its gradients are used by every knob)
+  defs() {
+    if (document.getElementById('pk-defs')) return;
+    const d = h('div', ''); d.innerHTML = '<svg id="pk-defs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>'
+      + '<radialGradient id="pkB" cx="50%" cy="22%" r="85%"><stop offset="0" stop-color="#454e5c"/><stop offset=".42" stop-color="#2a313c"/><stop offset="1" stop-color="#151a21"/></radialGradient>'
+      + '<radialGradient id="pkC" cx="50%" cy="80%" r="90%"><stop offset="0" stop-color="#323a46"/><stop offset=".7" stop-color="#1f252e"/><stop offset="1" stop-color="#191e26"/></radialGradient>'
+      + '<linearGradient id="pkR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>'
+      + '<radialGradient id="pkW" cx="50%" cy="50%" r="50%"><stop offset=".72" stop-color="#05070a" stop-opacity=".0"/><stop offset=".86" stop-color="#05070a" stop-opacity=".75"/><stop offset="1" stop-color="#05070a" stop-opacity=".2"/></radialGradient>'
+      + '</defs></svg>';
+    document.body.append(d.firstChild);
+  },
+  /* a workflow: numbered steps as tabs (each with a live summary of its settings), one step's controls shown at a time.
+     steps: [{ id, label, sum() → text, body }]; the chosen step is kept per window (key). el.extra: room at the bar's right */
+  flow(key, steps) {
+    const el = h('div', 'pflow'), bar = h('div', 'pflowt'), box = h('div', 'pflowb'); el.append(bar, box);
+    let cur = (store()[key] || {}).tab; if (!steps.some(s => s.id === cur)) cur = steps[0].id;
+    const tabs = steps.map((s, i) => {
+      const b = h('button', ''); b.append(h('i', '', String(i + 1)), h('span', ''));
+      b.lastChild.append(h('b', '', s.label), h('small', '', ''));
+      b.onclick = () => { if (cur === s.id) return; cur = s.id; keep(key, { tab: cur }); el.upd(); if (el.onTab) el.onTab(cur); };
+      bar.append(b); s.body.classList.add('pflowp'); box.append(s.body); return b;
+    });
+    el.extra = h('div', 'pflowx'); bar.append(el.extra);
+    el.cur = () => cur;
+    el.upd = () => steps.forEach((s, i) => {
+      const on = s.id === cur; tabs[i].classList.toggle('on', on); s.body.hidden = !on;
+      const t = s.sum ? s.sum() : '', sm = tabs[i].lastChild.lastChild; if (sm.textContent !== t) sm.textContent = t;
+    });
+    el.upd(); return el;
+  },
+  // a display in its bezel (a glass sheen over it)
+  screen(...kids) { const s = h('div', 'pscr'); s.append(...kids); return s; },
+  // a column of the signal's way through the plugin: INPUT at the left, OUTPUT at the right
+  rail(title, ...kids) { const r = h('div', 'prail'); r.append(h('div', 'prailh', title), ...kids.filter(Boolean)); return r; },
   /* a segmented switch: o: { items: [[value, label, title?]], get(), set(v), cls } */
   seg(o) {
     const el = h('div', 'pseg' + (o.cls ? ' ' + o.cls : '')); const bs = [];
