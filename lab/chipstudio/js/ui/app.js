@@ -787,7 +787,7 @@ class App {
     this.posUI();
   }
   posUI() {
-    const t = Math.round(this.playPos()), s = this.song(); $('#posBar').textContent = this.fmtPos(t); $('#posTime').textContent = this.fmtTime(t);
+    const t = Math.round(this.playPos()), s = this.song(); const pb = this.fmtPos(t), pt = this.fmtTime(t), eb = $('#posBar'), et = $('#posTime'); if (eb.textContent !== pb) eb.textContent = pb; if (et.textContent !== pt) et.textContent = pt;
     // the faders of channels with a volume line stand where the line is at the play position (playing or not: a seek,
     // a bar step and an edit of the line move them too)
     if (this.mix) this.mix.follow();
@@ -839,13 +839,14 @@ class App {
     m.onclick = e => { e.stopPropagation(); S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
     so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
     const mt = h('i', 'mt'); mt.dataset.ch = c.id;
-    const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind;
+    const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind; this.oscWatch(osc);
     row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
     row.onclick = () => this.pickChannel(c.id);
     return row;
   }
   refreshTracks() {
-    const B = $('#tracks'); B.innerHTML = ''; const S = this.S, song = this.song(), P = this.P, U = CS.unitsOf(P);
+    const B = $('#tracks'); for (const cv of B.querySelectorAll('canvas.osc')) { if (this.oscRO) this.oscRO.unobserve(cv); if (this.oscIO) this.oscIO.unobserve(cv); }
+    B.innerHTML = ''; const S = this.S, song = this.song(), P = this.P, U = CS.unitsOf(P);
     // a group: the hardware's chips (one; a stack: one a unit, under the unit's own header)
     const groups = U ? U : [{ hw: CS.hwOf(P), copy: 1, chips: P.chips, single: true }];
     const leave = (pred) => { const cc = CS.chan(S.ch); if (!cc || pred(cc)) { const f = this.channels()[0]; if (f) S.ch = f.id; } };
@@ -978,30 +979,52 @@ class App {
     inp.onblur = () => fin(true); inp.onclick = e => e.stopPropagation(); inp.ondblclick = e => e.stopPropagation();
   }
   pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); this.roll.dirty = true; }
+  /* (12-17 こあ「UI 側が重い、ミキサーの移動とか」: while the song plays these run ~30 times a second, and every change
+     to the page there makes the browser rebuild its layers; so only what changed is written, and nothing is read back
+     from the layout) */
   meters(st, pk) {
     if (!st) return;
     if (this.S.view === 'mixer') this.mix.meters(st, pk);
-    document.querySelectorAll('#tracks .mt').forEach(e => { const s = st[e.dataset.ch]; const v = s ? s[0] / 15 : 0; e.style.setProperty('--v', v.toFixed(2)); });
+    let M = this.mtEls; if (!M || !M.length || !M[0].isConnected) M = this.mtEls = [...document.querySelectorAll('#tracks .mt')];
+    for (const e of M) { const s = st[e.dataset.ch], v = (s ? s[0] / 15 : 0).toFixed(2); if (e._v !== v) { e._v = v; e.style.setProperty('--v', v); } }
     this.oscs(st);
+  }
+  /* an oscilloscope's canvas, watched: its size (a ResizeObserver: not read from the layout at each drawing) and
+     whether it is in view (an IntersectionObserver: the ones scrolled out of the list are not drawn). Its context is
+     the software one (willReadFrequently): a small canvas drawn often, not a layer of its own for the compositor
+     (46 of them, and the names over them, made the page's layers to rebuild at each frame) */
+  oscWatch(cv) {
+    if (!this.oscRO && window.ResizeObserver) this.oscRO = new ResizeObserver(es => { for (const e of es) { const b = e.contentRect; e.target._cw = b.width; e.target._ch = b.height; } });
+    if (!this.oscIO && window.IntersectionObserver) this.oscIO = new IntersectionObserver(es => { for (const e of es) e.target._vis = e.isIntersecting; });
+    if (this.oscRO) this.oscRO.observe(cv); if (this.oscIO) this.oscIO.observe(cv);
+    cv._g = cv.getContext('2d', { willReadFrequently: true });
   }
   /* each channel's oscilloscope, behind its name: the wave its registers make now (pulse at its duty, triangle, saw,
      the N163 / FDS wave in its RAM, FM as a sine, noise at its period, DPCM as the sample's stretch now playing),
      over 1/60 s at the channel's level (behind its name, faint, so the text stays readable). Drawn from the state the worklet sends, so it costs the audio nothing. */
   oscs(st) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), seed = (this.oscSeed = ((this.oscSeed || 1) * 1103515245 + 12345) >>> 0);
-    document.querySelectorAll('#tracks canvas.osc').forEach(cv => {
+    let O = this.oscEls;
+    if (!O || !O.length || !O[0].isConnected) {   // (the list was made again)
+      O = this.oscEls = [...document.querySelectorAll('#tracks canvas.osc')];
+    }
+    for (const cv of O) {
+      if (cv._vis === false) continue;
       const s = st[cv.dataset.ch], kind = cv.dataset.kind; this.oscCh = cv.dataset.ch;
-      const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      const g = cv.getContext('2d'); g.clearRect(0, 0, W, H);
+      if (cv._cw == null) { cv._cw = cv.clientWidth; cv._ch = cv.clientHeight; }
+      const W = Math.round(cv._cw * dpr), H = Math.round(cv._ch * dpr); if (!W || !H) continue;
+      const g = cv._g || (cv._g = cv.getContext('2d', { willReadFrequently: true }));
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv._blank = true; }
       const lvl = !s || !s[2] ? 0 : kind === 'tri' ? (s[0] > 0 ? 1 : 0) : kind === 'dpcm' ? 1 : Math.min(1, s[0] / 15);
       // quiet notes are drawn a little larger than their level (square root), so a soft part is still seen moving
-      const wave = this.oscWave(kind, s, W, seed, lvl > 0 ? Math.max(0.2, Math.sqrt(lvl)) : 0); if (!wave) return;
-      g.strokeStyle = getComputedStyle(cv).color; g.lineWidth = 1.3 * dpr; g.lineJoin = 'round'; g.beginPath();
+      const wave = this.oscWave(kind, s, W, seed, lvl > 0 ? Math.max(0.2, Math.sqrt(lvl)) : 0);
+      if (!wave) { if (!cv._blank) { g.clearRect(0, 0, W, H); cv._blank = true; } continue; }   // (a silent one stays blank, untouched)
+      g.clearRect(0, 0, W, H); cv._blank = false;
+      g.strokeStyle = cv._col || (cv._col = getComputedStyle(cv).color); g.lineWidth = 1.3 * dpr; g.lineJoin = 'round'; g.beginPath();
       const mid = H / 2, amp = H * 0.42;
       for (let x = 0; x < W; x++) { const y = mid - wave[x] * amp; if (x) g.lineTo(x, y); else g.moveTo(x, y); }
       g.stroke();
-    });
+    }
   }
   // W samples of a channel's wave over 1/60 s, -1…1 times its level; null when silent
   oscWave(kind, s, W, seed, lvl) {
