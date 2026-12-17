@@ -453,6 +453,8 @@ T.add('id', {
 "fromStart": "Ke awal",
 "follow": "Ikuti",
 "followR": "Piano roll mengikuti posisi putar",
+"sameChip": "Hanya chip terpilih",
+"sameChipH": "Hanya chip terpilih: tracker hanya menampilkan part dari chip trek yang dipilih, dan piano roll hanya menampilkan samar-samar not dari chip itu di belakang",
 "followA": "Aransemen mengikuti posisi putar",
 "undo": "Urungkan",
 "redo": "Ulangi",

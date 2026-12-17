@@ -1299,6 +1299,12 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 #tracks .trk.bus.tall .brk{display:block}
 /* (a one-line row: its toggle only while the lanes are open, on the track being edited or under the mouse, so the names keep their room) */
 #tracks .trk.one .tak:not(.on){display:none}#tracks .trk.one.on .tak,#tracks .trk.one:hover .tak{display:grid}
+/* [12-18] the edit bar fits the editor's own width (the inspector and the side panel take the window's): labels go first, then the sliders narrow */
+.ebar{container:ebar/inline-size}
+@container ebar (max-width:1340px){#ebar .mini>span,#ebar .qck>span{display:none}}
+@container ebar (max-width:1120px){#ebar .qsl>span{display:none}#ebar .qsl input{width:52px}#ebar .mini.vel input{width:60px}#ebar .qbar{gap:6px;padding:0 6px}}
+@container ebar (max-width:960px){#ebar .qv,#ebar .mini.vel b,#ebar .trkonly .hq{display:none}#ebar .ebl,#ebar .ebc,#ebar .ebr{gap:5px}}
+@container ebar (max-width:820px){#ebar .qsl input{width:34px}#ebar .mini.vel input{width:40px}#ebar .ib.tsel #toolName{display:none}}
 /* [12-17 こあ] the lane's settings (bend range, modulation): the inspector's drag field */
 .lopt .lo .inum{flex:1;height:24px;border-color:var(--line2);background:#0c1118;font:600 14px var(--mono,monospace);color:#e6ebf2}
 .lopt .lo .inum .inv{flex:1;text-align:right;font-weight:600}
