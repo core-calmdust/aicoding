@@ -1078,7 +1078,7 @@ class App {
       so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); this.sendMute(); this.refreshTracks(); if (S.view === 'mixer') this.mix.build(); };
       row.append(m, so);
     } else row.append(h('i', 'msx'), h('i', 'msx'));   // (the master: no M S, their room kept so the faders line up)
-    row.append(this.mix.busMini(k));
+    row.append(h('i', 'brk'), this.mix.busMini(k));   // (a tall row: the fader and the line's button on a line of their own)
     if (this.arr) row.append(this.arr.akButton(c));
     return row;
   }
