@@ -78,21 +78,23 @@ class Arrange {
     const A = this.app, k = this.akKey(id), par = CS.isPar(k);
     if (b.dataset.k === (k || '') && b.dataset.lang === CS.lang) return; b.dataset.k = k || ''; b.dataset.lang = CS.lang;
     b.firstChild.textContent = k ? A.autoName(k, id) : 'A';
-    b.className = 'tak' + (k ? ' on lm-' + (par ? 'par' : k) : '');
+    b.className = 'tak' + (k ? ' on lm-' + (par ? 'par' : k) : '') + (CS.isBusId(id) ? ' bk' : '');
     b.title = T('arrAutoH') + (k ? '\n\n' + (par ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH') : '');
   }
   // the parameter lines on the rows shown
   parKeys() { const o = []; for (const c of this.rows()) for (const k of this.app.parLines(c.id)) if (!o.includes(k)) o.push(k); return o; }
   autoMenuOpen(id, btn) {
     const A = this.app, st = CS.hwPans(CS.hwOf(A.P));
+    if (CS.isBusId(id)) { A.autoMenu(btn, { list: ['vol'], cur: 'vol', has: k => A.hasLine(id, k), pick: () => { this.setAkOf(id, 'vol'); this.draw(); }, del: k => A.autoDelLine(k, [id]), learn: () => A.learnStart('arr') }); return; }
     A.autoMenu(btn, { list: [null, ...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)], cur: this.akKey(id), has: k => A.hasLine(id, k), pick: k => { if (id !== A.S.ch) A.pickChannel(id); this.setAkOf(id, k); this.draw(); }, del: k => A.autoDelLine(k, [id]), learn: () => A.learnStart('arr') });
   }
   // the line picked for channel id (it fits the channel; a parameter while the channel has its line)
-  akKey(id) { const k = this.akr[id]; if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return null; if (CS.isPar(k)) return this.app.parLines(id).includes(k) ? k : null; return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)) ? k : null; }
+  akKey(id) { if (CS.isBusId(id)) return 'vol'; const k = this.akr[id]; if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return null; if (CS.isPar(k)) return this.app.parLines(id).includes(k) ? k : null; return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)) ? k : null; }
   // the line shown on row r: its pick, when the row is tall enough
   akOf(r) { const ch = this.rows()[r]; return ch && !this.mini && this.rhOf(r) >= AUTO_H ? this.akKey(ch.id) : null; }
   // the line of the channel being edited (the clipboard, the keys and the menu work on its row)
-  get ak() { const r = this.rows().findIndex(c => c.id === this.S.ch); return r < 0 ? null : this.akOf(r); }
+  get ak() { const V = this.ae.V; if (V && CS.isBusId(V.id) && this.ae.sel.size) return 'vol';   // (points picked on a bus row: the keys and the menu work there)
+    const r = this.rows().findIndex(c => c.id === this.S.ch); return r < 0 ? null : this.akOf(r); }
   // a line picked for a channel: its row made tall enough to show it
   setAkOf(id, k) {
     if (k && CS.autoR(k)) this.akr[id] = k; else delete this.akr[id];
@@ -134,7 +136,7 @@ class Arrange {
   gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
   gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
   // row r's height: the shared one × the channel's factor (a whole-arrangement zoom keeps the rows' proportions)
-  rhOf(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || 1 : 1; return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
+  rhOf(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || (ch.bus ? Math.max(1, AUTO_H / b + 0.01) : 1) : 1;   /* (a bus track: tall enough for its line until sized by hand) */ return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
   roff(r) { let y = this.gb(r); for (let i = 0; i < r; i++) y += this.rhOf(i); return y; }
   rowsH() { let y = this.gAll(); for (let i = 0, n = this.rows().length; i < n; i++) y += this.rhOf(i); return y; }
   // a channel's factor (pinned: kept even when it comes out at 1)
@@ -293,7 +295,12 @@ class Arrange {
   block() {
     const q = this.sel, R = this.rows(); if (!q) return null;
     const r0 = Math.max(0, Math.min(R.length - 1, q.r0)), r1 = Math.max(r0, Math.min(R.length - 1, q.r1));
-    return { r0, r1, b0: q.b0, b1: Math.max(q.b0 + 1, q.b1), ids: R.slice(r0, r1 + 1).map(c => c.id), a: this.barAt(q.b0), e: this.barAt(Math.max(q.b0 + 1, q.b1)) };
+    // (the bus rows hold no notes or regions: left out; rs: each id's row)
+    const rs = []; for (let r = r0; r <= r1; r++) if (R[r] && !R[r].bus) rs.push(r);
+    return { r0, r1, b0: q.b0, b1: Math.max(q.b0 + 1, q.b1), ids: rs.map(r => R[r].id), rs, a: this.barAt(q.b0), e: this.barAt(Math.max(q.b0 + 1, q.b1)) };
+  }
+  // the channel of row r (none for a bus row or past the ends)
+  rowId(r) { const c = this.rows()[r]; return c && !c.bus ? c.id : undefined;
   }
   setSel(q) { this.sel = q; this.app.roll.dirty = true; }
   // the rows scrolled so that row r is in sight
@@ -312,7 +319,8 @@ class Arrange {
     // rows: the current channel lit, every other one a shade apart
     R.forEach((ch, k) => {
       const y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) return;
-      if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
+      if (ch.bus) { g.fillStyle = 'rgba(159,232,200,.035)'; g.fillRect(HEAD, y, W - HEAD, rh); g.fillStyle = 'rgba(159,232,200,.16)'; g.fillRect(HEAD, y, W - HEAD, 1); }   // a bus track: its own tint
+      else if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
       else if (k % 2) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(HEAD, y, W - HEAD, rh); }
     });
     // bar lines (each 4th brighter); skipped when bars get too thin
@@ -485,6 +493,7 @@ class Arrange {
   // the list's column: under the rulers, its width, scrolled with the rows
   headPlace(top) {
     const L = document.getElementById('tracks'), box = L && L.parentElement; if (!box) return;
+    if (box.scrollTop) box.scrollTop = 0;   // (a focused button in the list can scroll its box: the rows place it themselves)
     const m = this.mini, k = [m, top, Math.round(this.sy * 100)].join();
     if (this.hpK === k) return; this.hpK = k;
     box.hidden = m; if (m) return;
@@ -533,6 +542,7 @@ class Arrange {
   /* a click on a row's header: the channel picked and its whole row (Shift: the rows between added); the right button
      also opens the regions' menu */
   headDown(id, e) {
+    if (CS.isBusId(id)) return;
     const A = this.app, r = this.rows().findIndex(c => c.id === id); if (r < 0) { A.pickChannel(id); return; }
     A.pickChannel(id);
     if (e.shiftKey && this.sel) this.setSel(Object.assign({}, this.sel, { r0: Math.min(this.sel.r0, r), r1: Math.max(this.sel.r1, r) }));
@@ -709,6 +719,7 @@ class Arrange {
     const R = this.rows(), { r, b } = this.cell(x, y);
     if (x < HEAD) {   // a name: the channel, and its whole row picked
       if (e.button !== 0 && e.button !== 2) return;
+      if (R[r] && R[r].bus) return;
       A.pickChannel(R[r].id);
       if (e.shiftKey && this.sel) this.setSel(Object.assign({}, this.sel, { r0: Math.min(this.sel.r0, r), r1: Math.max(this.sel.r1, r) }));
       else this.setSel({ r0: r, r1: r, b0: 0, b1: this.nBars(), ar: r, ab: 0 });
@@ -722,6 +733,7 @@ class Arrange {
       const tool = A.S.toolL;
       if (['draw', 'erase', 'curve'].includes(tool) || (tool === 'select' && AT.near) || this.ae.hit(AT.V, x, y)) { if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); this.ae.down(AT.V, e, tool, x, y); this.drag = { type: 'auto' }; A.roll.dirty = true; return; }
     }
+    if (R[r] && R[r].bus) { if (this.ae.sel.size) { this.ae.sel.clear(); A.roll.dirty = true; } return; }   // (a bus row: its line only, no regions)
     if (e.button === 0 && this.ae.sel.size) { this.ae.sel.clear(); A.roll.dirty = true; }   // (the regions worked: the picked points let go, so a copy takes the regions)
     // each mouse button has its tool (as in the roll): the pen draws a new region on an empty place, the eraser takes
     // a region away (with its notes); a press on a region picks it whole and drags it

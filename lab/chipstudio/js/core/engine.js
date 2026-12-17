@@ -428,6 +428,10 @@ CS.busOf = song => { const B = song && song.bus; if (!B) return null; let o = nu
    follow (Renderer.busGains, frame by frame on the song's tick); the NSF, VGM and ROM keep their level, as the faders. */
 CS.BUS_M = 'master';
 CS.busMax = k => (k === CS.BUS_M ? CS.MASTER_MAX : CS.BUS_MAX);
+/* a bus track's row in the arrangement (12-17): id '@' + the bus key ('@master' the master). Its one line is 'vol' (the
+   bus fader's, kept in song.busAuto), so the automation editor works on it as on a channel's volume line */
+CS.isBusId = id => typeof id === 'string' && id.charCodeAt(0) === 64;
+CS.busKeyOf = id => id.slice(1);
 CS.busPts = (song, k) => { const P = song && song.busAuto && song.busAuto[k]; return P && P.length ? P : null; };
 CS.busAutoOf = song => { const B = song && song.busAuto; if (!B) return null; let o = null; for (const k in B) { const P = CS.busPts(song, k); if (P) (o || (o = {}))[k] = P; } return o; };
 // the fader's value at a tick: its line where it has one, else the fader (k: a bus key or 'master'; p the project)
@@ -534,7 +538,7 @@ CS.parDef = function (k, id) {
   return PAR.find(e => e.p === p && (!c || e.kinds.includes(c.kind))) || null;
 };
 // a line's range: the built-in lines', or the parameter's
-CS.autoR = (k, id) => CS.AUTO[k] || CS.parDef(k, id) || CS.parDef(k) || null;
+CS.autoR = (k, id) => (k === 'vol' && CS.isBusId(id) ? { lo: 0, hi: CS.busMax(CS.busKeyOf(id)) } : CS.AUTO[k] || CS.parDef(k, id) || CS.parDef(k) || null);
 // the lines a channel's track holds, the built-in ones first
 CS.autoKeysOf = function (tr, more) {
   const o = CS.AUTO_KEYS.slice(); for (const A of [tr && tr.auto, more]) if (A) for (const k in A) if (CS.isPar(k) && !o.includes(k) && CS.parDef(k)) o.push(k);
@@ -548,7 +552,7 @@ CS.autoDef = (k, tr) => {
   return k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0;
 };
 // whether channel id can have line k: the pan only where the channel can be panned (CS.chPans); a parameter where its knob is
-CS.autoFits = (k, id) => (CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
+CS.autoFits = (k, id) => (CS.isBusId(id) ? k === 'vol' : CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
 /* an instrument (the voice's flat zone) with the parameter lines' values standing in: copied only along the paths
    (the rest shared, so the waves and tables keep their identity), a path through nothing (no FDS modulator) skipped */
 CS.parInst = function (base, paths, vals) {
@@ -574,7 +578,7 @@ CS.modDepth = tr => (tr && tr.modD > 0 ? Math.min(2, tr.modD) : 0.5);
 CS.pbRange = tr => (tr && tr.pbr > 0 ? Math.min(24, Math.round(tr.pbr)) : 2);
 // a bend value (-100..100) on the range's whole semitones, where the bend goes in steps
 CS.pbSnap = (v, range) => Math.round(v / 100 * range) / range * 100;
-CS.autoPts = function (song, id, k) { const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto[k || 'exp']; return P && P.length ? P : null; };
+CS.autoPts = function (song, id, k) { if (CS.isBusId(id)) return k === 'vol' ? CS.busPts(song, CS.busKeyOf(id)) : null; const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto[k || 'exp']; return P && P.length ? P : null; };
 CS.autoAt = function (P, t, def) {
   if (!P || !P.length) return def == null ? 100 : def; if (t <= P[0][0]) return P[0][1]; const n = P.length; if (t >= P[n - 1][0]) return P[n - 1][1];
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; }
