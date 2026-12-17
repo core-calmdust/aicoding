@@ -412,6 +412,8 @@ T.add('es', {
 "stop": "Parar",
 "fromStart": "Al inicio",
 "follow": "Seguir",
+"followR": "El piano roll sigue la posición de reproducción",
+"followA": "El arreglo sigue la posición de reproducción",
 "undo": "Deshacer",
 "redo": "Rehacer",
 "viewMix": "Mezclador (pulsa otra vez para volver)",

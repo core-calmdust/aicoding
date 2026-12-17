@@ -44,6 +44,9 @@ class Arrange {
     // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
     this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.autoR(k)) this._ak = k; } catch (e) {}
     this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
+    // [12-17 こあ「追従ボタンはアレンジ、ピアノロール側にそれぞれ」] the arrangement's own follow (App S.followA)
+    { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>';
+      b.onpointerdown = e => e.stopPropagation(); b.onclick = () => { app.setFollow('a', !app.S.followA); }; cv.parentElement.append(b); }
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },
         set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
@@ -81,6 +84,7 @@ class Arrange {
   pickerUI() {
     const s = this.akSel; if (!s) return; const k = this.ak, A = this.app, par = CS.isPar(k);
     s.firstChild.textContent = 'A: ' + (k ? A.autoName(k) : T('arrAutoOff')); s.className = 'arrauto' + (k ? ' on lm-' + (par ? 'par' : k) : ''); s.hidden = this.mini;
+    if (this.folBtn) { this.folBtn.hidden = this.mini; this.folBtn.setAttribute('aria-pressed', !!this.app.S.followA); this.folBtn.title = T('followA'); }
     s.title = T('arrAutoH') + (k ? '\n\n' + (par ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH') : '');
   }
   // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time (a
@@ -707,7 +711,7 @@ class Arrange {
         this.setHedge(null); if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
         this.cv.style.cursor = tl === 'velocity' ? 'default' : window.StudioRing.cursor(tl); this.app.roll.dirty = true; return;
       }
-      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); const tl2 = this.app.S.toolL, onPt = !!this.ae.hover; this.cv.style.cursor = onPt ? o.cursor : (tl2 === 'select' && !AT.near) || !['draw', 'erase', 'curve', 'select'].includes(tl2) ? 'default' : o.cursor; const RE2 = !onPt && tl2 === 'select' && !AT.near ? this.regEdge(x, y) : null; this.setHedge(RE2); if (RE2) this.cv.style.cursor = 'ew-resize'; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } const RE = (tl === 'select' || tl === 'draw') && !AT ? this.regEdge(x, y) : null; this.setHedge(RE); this.cv.style.cursor = RE ? 'ew-resize' : 'default'; } return; }
+      const AT = AT0; if (AT) { const o = this.ae.over(AT.V, x, y, this.app.S.toolL); const tl2 = this.app.S.toolL, onPt = !!this.ae.hover; this.cv.style.cursor = onPt ? o.cursor : (tl2 === 'select' && !AT.near) || !['draw', 'erase', 'curve', 'select'].includes(tl2) ? 'default' : o.cursor; const RE2 = !onPt && tl2 === 'select' && !AT.near ? this.regEdge(x, y) : null; this.setHedge(RE2); if (RE2) this.cv.style.cursor = 'ew-resize'; if (o.changed) this.app.roll.dirty = true; } else { if (this.ae.hover) { this.ae.hover = null; this.app.roll.dirty = true; } const RE = (tl === 'select' || tl === 'draw') && !AT ? this.regEdge(x, y) : null; this.setHedge(RE); this.cv.style.cursor = RE ? 'ew-resize' : x >= HEAD && y >= this.top() && ['draw', 'erase'].includes(tl) ? window.StudioRing.cursor(tl) : 'default'; } return; }
     if (D.type === 'auto') { if (this.ae.move(null, e, x, y)) this.app.roll.dirty = true; return; }
     if (D.type === 'edge') { this.edgeTo(D, this.barNear(x)); this.app.roll.dirty = true; return; }
     if (D.type === 'zoom') { D.x1 = x; D.y1 = y; this.app.roll.dirty = true; return; }

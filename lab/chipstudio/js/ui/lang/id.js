@@ -412,6 +412,8 @@ T.add('id', {
 "stop": "Berhenti",
 "fromStart": "Ke awal",
 "follow": "Ikuti",
+"followR": "Piano roll mengikuti posisi putar",
+"followA": "Aransemen mengikuti posisi putar",
 "undo": "Urungkan",
 "redo": "Ulangi",
 "viewMix": "Mixer (tekan lagi untuk kembali)",

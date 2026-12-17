@@ -568,7 +568,6 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .ebar .ib{width:32px;height:30px;border-radius:8px}
 .ebar .mini{font-size:14.5px}.ebar .mini select{height:30px}
 .ebar .mini.vel input{width:90px;accent-color:var(--ac)}.ebar .mini.vel b{font-family:var(--mono);color:var(--tx);min-width:26px;font-size:15px}
-.ebar.mx>:not(.sp):not(#btnUndo):not(#btnRedo){visibility:hidden}
 .ebar .ib.tsel{width:auto;padding:0 6px 0 8px;gap:6px;display:inline-flex;border-color:rgba(94,224,192,.45);color:var(--ac);background:rgba(94,224,192,.08)}
 .ebar .ib.tsel span{font-size:14.5px;color:var(--tx);white-space:nowrap}
 .ebar .ib.tsel .cv{width:13px;height:13px;color:var(--mu)}
@@ -1053,3 +1052,41 @@ body.learn .mxf[data-lk],body.learn [data-lk="pan"]{outline:2px solid rgba(255,1
 .knob.auto .kv{color:#ffb8e2}
 .knob.auto .kl::before,.seg.auto .sl::before{content:'';display:inline-block;width:6px;height:6px;margin-right:3px;border-radius:2px;background:#ff8fd0;vertical-align:1px}
 .seg.auto .sg button.on{box-shadow:inset 0 0 0 1.5px #ff8fd0}
+/* [12-17 こあ「上部のリアルタイム〜とか書かれているところが小さいので他と揃える」] the box right of the LCD: buttons and
+   pickers as tall as the header's other buttons */
+.lcd .opts{gap:4px;padding:0 8px}.lcd .lr{gap:4px}
+.lcd .ib.s2{width:32px;height:30px;border-radius:7px}.lcd .ib.s2 svg{width:17px;height:17px}
+.lcd .ib.midi .dot{right:3px;top:3px;width:6px;height:6px}
+.lcd select{height:30px;padding:0 6px;border-radius:7px;font:600 13.5px var(--ui);max-width:130px}
+/* [12-17 こあ「ファイルとかの表記も大きいかも」] the header's labels a size down */
+#btnFile{font-size:14px;gap:6px}#btnFile svg{width:18px;height:18px}
+#songSel{font-size:14px}
+.hwb b{font-size:12.5px}
+/* [12-17 こあ] follow buttons: the roll's in the edit bar, the arrangement's at its top-left corner */
+.ebar .ib.fol{width:30px;height:28px;border-radius:7px}.ebar .ib.fol svg{width:16px;height:16px}
+.arrfol{position:absolute;left:calc(var(--trk,200px) - 30px);top:1px;z-index:4;width:24px!important;height:18px!important;border-radius:5px!important}
+.arrfol svg{width:13px;height:13px}.arrfol[hidden]{display:none}
+/* a narrow window: the scope goes and the pickers narrow first, so the middle set never runs under the right buttons */
+@media (max-width:1640px){#scope{display:none}.lcd select{max-width:84px}}
+@media (max-width:1460px){.lcd select{max-width:70px}.lcd .ib.s2{width:28px}}
+@media (max-width:1350px){.lcd select{max-width:56px;padding:0 3px}}
+@media (max-width:1520px){#songSel{max-width:110px}#top{gap:6px}.grp{gap:4px}.grp+.grp{padding-left:6px}.hwb .hwsvg{width:40px}}
+@media (max-width:1380px){.lcd .lc{padding:0 6px}.lcd .opts{padding:0 5px;gap:3px}.lcd .lr{gap:3px}#top .tsd{gap:4px}}
+/* [12-17 こあ「ここの部分はピアノロール上のセンターに」] the edit bar: the tool, grid, velocity and quantize set in the
+   middle over the roll, follow / undo / redo at the right */
+.ebar{display:flex}
+.ebar .ebl{flex:1 1 0;min-width:0}
+.ebar .ebc{display:flex;align-items:center;gap:8px;flex:none}
+.ebar .ebr{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1 1 0;min-width:max-content}
+.ebar.mx .ebc,.ebar.mx .fol{visibility:hidden}
+@media (max-width:1340px){#top .brand .wm{width:64px}#songSel{min-width:80px;max-width:88px}}
+.ebar .ebc>*{flex:none}
+/* [12-17 こあ「全てのスライダーをクオンタイズの細いやつに統一」] the lying faders (track list, inspector) drawn as the
+   other sliders: a thin track lit up to the value, an upright bar for the knob */
+.tmf{height:16px}
+.tmt{height:4px;margin-top:-2px;border-radius:3px;box-shadow:inset 0 1px 1px rgba(0,0,0,.55);background:linear-gradient(90deg,var(--acc,var(--c,var(--ac))) 0,var(--acc,var(--c,var(--ac))) var(--pct,0%),#262f3d var(--pct,0%),#262f3d 100%)}
+.tmu{top:4px;bottom:4px;opacity:.45}
+.tmk{width:4px;height:14px;margin:-7px 0 0 -2px;border-radius:2px;background:linear-gradient(180deg,#fff,#d4dce7);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
+.tmx.oo .tmk{background:linear-gradient(180deg,#e6ebf2,#9aa6b5)}
+.tmx.auto .tmk{background:linear-gradient(180deg,#bfeaff,#4fb6e8)}
+.tmx.auto .tmt{--acc:#4fb6e8}

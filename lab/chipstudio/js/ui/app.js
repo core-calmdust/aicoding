@@ -24,7 +24,7 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, followA: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
@@ -44,6 +44,7 @@ class App {
     addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dropping'); });
     addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
     addEventListener('drop', e => { document.body.classList.remove('dropping'); if (!hasFiles(e)) return; e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) this.dropFile(f); });
+    try { const f = JSON.parse(localStorage.getItem('chipstudio-follow') || 'null'); if (f) { this.S.follow = f.r !== false; this.S.followA = f.a !== false; } } catch (e) {}
     this.S.laneMode = 'vel'; try { const m = localStorage.getItem('chipstudio-lane'); if (LANES.includes(m)) this.S.laneMode = m; } catch (e) {}
     try { this.S.arrOpen = localStorage.getItem('chipstudio-arr') !== '0'; } catch (e) { this.S.arrOpen = true; }
     this.arrFold(this.S.arrOpen, true); this.arr = new window.StudioArrange(this, $('#ov')); this.aclip = null;
@@ -692,7 +693,7 @@ class App {
     const k = Math.max(0, d < 0 ? Math.ceil(b - 1e-6) - 1 : Math.floor(b + 1e-6) + 1), t = tm.at(k * s.bar);
     this.seek(t);
     if (this.S.view !== 'mixer' && this.arr) { const R = this.roll, tk = this.S.view === 'tracker' && this.trk; if (tk || t < R.sx || t > R.xt(R.cv._w) - 4 / R.zx) this.arr.go(t); }
-    if (this.arr) this.arr.follow(t);
+    if (this.arr && this.S.followA) this.arr.follow(t);
   }
   // S / M: the solo / mute of the channel being edited (added to the others: the button on the track is the one that
   // solos it alone)
@@ -715,7 +716,8 @@ class App {
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.autoRec.tick(); this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.posUI();
-    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } if (this.arr) this.arr.follow(this.playAt); }
+    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
+    if (this.S.followA && this.arr) this.arr.follow(this.playAt);
     this.roll.dirty = true;
   }
   sendMute() {
@@ -769,7 +771,7 @@ class App {
     const S = this.S;
     $('#btnPlay').onclick = () => this.toggle();
     $('#btnHome').onclick = () => { this.S.pos = 0; if (this.playing) this.play(0); this.roll.sx = 0; this.roll.dirty = true; this.ui(); };
-    $('#btnFollow').onclick = () => { S.follow = !S.follow; this.ui(); };
+    $('#btnFollow').onclick = () => this.setFollow('r', !S.follow);
     $('#btnMetro').onclick = () => this.setMetro(!S.metro);
     $('#btnCyc').onclick = () => this.cycToggle();
     { const ci = $('#countSel'); for (const n of [0, 1, 2, 4]) { const o = document.createElement('option'); o.value = n; o.textContent = n ? T('countN', { n }) : T('countNone'); ci.append(o); } ci.value = S.countIn; ci.onchange = () => { this.setMetro(null, +ci.value); ci.blur(); }; }
@@ -883,6 +885,8 @@ class App {
   }
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
+  // follow the play position: 'r' the roll (and tracker), 'a' the arrangement, each its own (localStorage chipstudio-follow)
+  setFollow(k, on) { const S = this.S; if (k === 'a') S.followA = !!on; else S.follow = !!on; try { localStorage.setItem('chipstudio-follow', JSON.stringify({ r: S.follow, a: S.followA })); } catch (e) {} this.ui(); if (this.arr) this.arr.pickerUI(); this.toast(T(k === 'a' ? 'followA' : 'followR') + ' ' + (on ? 'ON' : 'OFF'), 900); }
   // [12-17 こあ「F3 はフォーカスを当ててる側のウインドウだけ」] with the arrangement focused (onArr) only its tracks' line
   // steps (off, then each line some track has points on); otherwise only the lane under the roll
   autoToggle(onArr) {
@@ -1934,7 +1938,7 @@ class App {
       case 'metro': this.setMetro(!S.metro); return;
       case 'cycle': this.cycToggle(); return;
       case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
-      case 'follow': S.follow = !S.follow; this.ui(); return;
+      case 'follow': if (this.arr && this.arr.focused()) this.setFollow('a', !S.followA); else this.setFollow('r', !S.follow); return;   // (the side with the focus)
       case 'full': this.fullToggle(); return;
       case 'undo': this.undo(); return;
       case 'redo': this.redo(); return;

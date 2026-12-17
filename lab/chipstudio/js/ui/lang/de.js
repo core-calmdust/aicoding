@@ -412,6 +412,8 @@ T.add('de', {
 "stop": "Stopp",
 "fromStart": "Zum Anfang",
 "follow": "Folgen",
+"followR": "Pianorolle folgt der Wiedergabeposition",
+"followA": "Arrangement folgt der Wiedergabeposition",
 "undo": "Rückgängig",
 "redo": "Wiederholen",
 "viewMix": "Mischpult (nochmal drücken für zurück)",

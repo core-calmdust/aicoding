@@ -412,6 +412,8 @@ T.add('fr', {
 "stop": "Arrêt",
 "fromStart": "Au début",
 "follow": "Suivre",
+"followR": "Le piano roll suit la position de lecture",
+"followA": "L'arrangement suit la position de lecture",
 "undo": "Annuler",
 "redo": "Rétablir",
 "viewMix": "Mixeur (appuyez à nouveau pour revenir)",

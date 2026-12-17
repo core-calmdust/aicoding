@@ -67,6 +67,7 @@ cq_nx8: .res 2
 cq_x8l: .res 64*2           ; OAM offsets of sprites left of the screen (x bit 8)
 cl_n: .res CARD_NG*2        ; a group's shown cells × 2
 .segment "HIBSS"
+card_pdy: .res 2            ; the NEW ghost plate's own motion this frame (its group: dx flag 2)
 card_rp: .res 2             ; frames the ghosts' palettes are put back again after a card (its last HDMA frame)
 card_tw: .res 256*2         ; a cell's value → OAM tile and attributes
 cc_x: .res CARD_NG*CARD_NC*2  ; a cell's place in its group, its tile now
@@ -680,7 +681,38 @@ CardStep:
   iny
   lda [cm],y
   sta card_dx
-  rtl
+  ; the plate's group's motion (a word a frame after the T records: the chains first, then the plate) and, at its
+  ; frame, palette 5 for the plate (the chains', the peeking ghost's and the conductor's are gone by then: cards.js)
+  lda card_T
+  asl
+  adc card_T
+  adc t0
+  sta t1                     ; the plate's table
+  lda card_t
+  asl
+  adc t1
+  tay
+  lda [cm],y
+  sta f:card_pdy
+  lda card_T
+  asl
+  adc t1
+  tay
+  lda [cm],y
+  and #$FF
+  cmp card_t
+  bne :+
+  iny
+  tya
+  clc
+  adc cm
+  tax
+  lda cm+2
+  sta t7
+  ldy #30
+  lda #CG_P5+1
+  jsl CgPush
+: rtl
 
 ; after the frame: on to the next, or the end
 CardTick:
@@ -705,8 +737,7 @@ CardEnd:
   .i16
   stz card_on
   lda #2
-  sta f:card_rp
-  jsr CardPal0
+  sta f:card_rp              ; (the ghosts' palettes from the next frame on: this one's sprites are still the card's)
   bra CardEnd2
 ; the ghosts' palettes back
 CardPal:
@@ -819,7 +850,17 @@ CardDraw:
   stz cq_nx8
   stz cq_g
 @g: ldy cq_g
-  lda card_gy,y
+  lda card_gd,y
+  cmp #2
+  bne @gm
+  lda card_gy,y              ; (the plate: its own motion, no dx)
+  clc
+  adc f:card_pdy
+  sta cq_ry
+  lda card_gx,y
+  sta cq_x0
+  bra @gk
+@gm: lda card_gy,y
   clc
   adc card_dy
   sta cq_ry
@@ -829,7 +870,7 @@ CardDraw:
 : clc
   adc card_gx,y
   sta cq_x0
-  lda cl_n,y
+@gk: lda cl_n,y
   beq @ng
   sta cq_k
   tya

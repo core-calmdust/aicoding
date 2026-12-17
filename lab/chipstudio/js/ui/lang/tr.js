@@ -412,6 +412,8 @@ T.add('tr', {
 "stop": "Durdur",
 "fromStart": "Başa dön",
 "follow": "Takip et",
+"followR": "Piyano rulosu çalma konumunu izler",
+"followA": "Aranjman çalma konumunu izler",
 "undo": "Geri al",
 "redo": "Yinele",
 "viewMix": "Mikser (geri dönmek için tekrar basın)",

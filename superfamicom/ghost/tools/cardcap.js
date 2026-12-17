@@ -58,7 +58,14 @@ async function captureIntro(page, o) {
     if (bonus) { K.w = (str, st) => w0.call(K, str, str === 'BONUS STAGE' ? sm(st) : st);
       K.big = function (str, x, y, st) { if (str !== 'BONUS STAGE') return big0.apply(this, arguments); const f = st.fx; return big0.call(this, str, x, y + 4, Object.assign(sm(st), { fx: f && ((i, n, ch) => { const r = f(i, n, ch); return r && r.c ? Object.assign({}, r, { c: sm(r.c) }) : r; }) })); }; }
     const frames = {}; for (const n of NAMES) frames[n] = [];
-    let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.apply(this, arguments); };
+    // (the NEW ghost plate is as wide as its longest line + 62: the SFC's 256 holds 22 letters, so the longer lines
+    // are put shorter, the same sense)
+    const NWS = { 'THEY ROLL DOWN THE RAIL.': 'THEY ROLL ON THE RAIL.', 'JUMP THEM OR LIGHT THEM!': 'JUMP OR LIGHT THEM!',
+      'A FAST GHOST OF THE STARS.': 'A FAST GHOST OF STARS.', 'THEY CLAW UP FROM BELOW.': 'CLAWING UP FROM BELOW.',
+      'JUMP, OR LIGHT TO SINK THEM!': "JUMP! LIGHT SINKS 'EM!",
+      'EMBERS RAIN ON THE RAIL.': 'EMBERS RAIN ON RAILS.', 'WHEN ITS EYES GLOW RED!': 'AS ITS EYES GLOW RED!' }, nws = s => typeof s === 'string' && NWS[s] || s;
+    const tw0 = D.tw; D.tw = function (str) { return tw0.call(this, nws(str), ...[].slice.call(arguments, 1)); };
+    let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.call(this, nws(str), ...[].slice.call(arguments, 1)); };
     const box = {}; for (const n of NAMES) box[n] = [1e9, 1e9, -1, -1];
     const raw = [];
     try {
@@ -71,7 +78,7 @@ async function captureIntro(page, o) {
           for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) if (d[(y * 320 + x) * 4 + 3]) { const b = box[n]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } }
         raw.push(fr);
       }
-    } finally { K.k = k0; K.swing = sw0; D.text = text0; K.w = w0; K.big = big0; }
+    } finally { K.k = k0; K.swing = sw0; D.text = text0; K.w = w0; K.big = big0; D.tw = tw0; }
     // the motions: py (board), tx (ticket) at each t, and their rest values
     const def = G.def(), lit = { s: 3, bulb: 2.8 };
     const head = 'STAGE ' + K.num(S), tw = K.w(head, lit), pw = tw + 40, ph = 44;
