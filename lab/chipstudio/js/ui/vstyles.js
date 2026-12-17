@@ -262,7 +262,7 @@ class Structure extends Base {
     const E = F.e, paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (let i = 0; i < E.length; i += 2) { const a = E[i], b = E[i + 1], z = (Z[a] + Z[b]) * 0.5, d = clamp(Math.floor((z + 1.2) / 2.4 * 4), 0, 3); paths[d].moveTo(X[a], Y[a]); paths[d].lineTo(X[b], Y[b]); }
     const AL = [0.85, 0.55, 0.32, 0.16];
-    g.lineWidth = 1.35 * k; for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(236,238,242,${AL[d] * alpha})`; g.stroke(paths[d]); }
+    g.lineWidth = Math.max(0.9, 1.35 * k); for (let d = 0; d < 4; d++) { g.strokeStyle = `rgba(236,238,242,${AL[d] * alpha})`; g.stroke(paths[d]); }
     if (!pts) return;
     // the vertices of the parts playing now, in the section's colour
     const P = new Path2D(), Q = new Path2D(); let any = false;
