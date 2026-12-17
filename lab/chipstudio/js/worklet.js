@@ -26,6 +26,7 @@ class ChipStudio extends AudioWorkletProcessor {
   apply(d) {
     const s = this.r.seq;
     switch (d.type) {
+      case 'cache': { const S = globalThis.CS.SCACHE; for (const k in d.c) { const M = S && S[k]; if (M) for (const [key, v] of d.c[k]) if (!M.has(key)) M.set(key, v); } break; }   // (the helper's conversions: js/ui/prep.js)
       case 'project': this.r.setProject(d.proj); this.mon.setProject(d.proj); this.dc = d.proj.declick !== false; break;
       case 'song': { const t = s.tick; s.song = d.song; if (s.playing) s.seek(t); break; }
       case 'play':

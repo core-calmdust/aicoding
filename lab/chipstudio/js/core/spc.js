@@ -115,6 +115,7 @@ CS.brr = { encode: brrEncode, decode: brrDecode, step: brrStep, block: brrBlock 
 /* A library entry as the chip holds it: { d (BRR), loopB, blocks, sr (its rate, a looped one's a little raised so the
    loop is whole blocks), root (MIDI note at that rate), bytes }. Cached by the entry's content. */
 const brrCache = new Map();
+(CS.SCACHE = CS.SCACHE || {}).brr = brrCache;   // (filled from the page's helper too: js/ui/prep.js)
 CS.brrOf = function (e) {
   if (!e) return null;
   const x0 = CS.pcmFloat(e), sr0 = e.sr || 22050, g = e.g != null ? e.g : 1, lp = e.loop != null && e.loop >= 0 && e.loop < x0.length ? e.loop : -1;

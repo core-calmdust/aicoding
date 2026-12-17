@@ -117,7 +117,13 @@ function romOf(list, map, enc) {
   });
   return rom;
 }
-CS.pcmRom = (list, map, kind) => romOf(list, map, kind === 'a' ? encA : encB);
+// (cached by the list's content and the map: a project sent again, or by the page's helper, js/ui/prep.js, is not encoded again)
+const romCache = new Map(); (CS.SCACHE = CS.SCACHE || {}).rom = romCache;
+CS.pcmRom = (list, map, kind) => {
+  const key = kind + JSON.stringify(map) + JSON.stringify(list.map(e => e && [e.kit, e.sr, e.g, e.dec, e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : 0]));
+  let r = romCache.get(key); if (!r) { r = romOf(list, map, kind === 'a' ? encA : encB); if (romCache.size > 32) romCache.clear(); romCache.set(key, r); }
+  return r;
+};
 /* the rhythm section's ROM (ours): the six drums in the chip's order (BD SD TOP HH TOM RIM), each at the ADPCM-A rate,
    256-byte aligned. A table of [start, end] units like the AES's ADPCM-A. */
 CS.OPNA_RHY = ['BD', 'SD', 'TOP', 'HH', 'TOM', 'RIM'];

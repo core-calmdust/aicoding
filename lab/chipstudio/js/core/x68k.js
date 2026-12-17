@@ -34,6 +34,7 @@ CS.pcm8Rate = sr => { let r = CS.PCM8_RATES[0]; for (const x of CS.PCM8_RATES) i
 // a library entry as the driver plays it: its ADPCM at its rate, decoded (-1 … 1), and the rate. Cached by the entry's
 // content as psx.js's vagOf (the page sends the project again at each play, a copy: the resampling must not be redone)
 const p8Cache = new Map(), p8Obj = new WeakMap();
+(CS.SCACHE = CS.SCACHE || {}).p8 = p8Cache;   // (filled from the page's helper too: js/ui/prep.js)
 CS.pcm8Of = function (e) {
   if (!e) return pcm8Make(e);
   const W = p8Obj.get(e); if (W && W.d === e.d && W.kit === e.kit && W.sr === e.sr && W.g === e.g) return W.V;

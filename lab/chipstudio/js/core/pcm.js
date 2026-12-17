@@ -82,6 +82,7 @@ CS.PCM_KIT_NAMES = { kick: 'Kick', punch: 'Punch kick', snare: 'Snare', clap: 'C
 CS.pcmKit = () => CS.PCM_KIT.map(k => ({ name: CS.PCM_KIT_NAMES[k], kit: k, sr: KIT_SR, loop: -1 }));
 /* ---- the samples as numbers ---- */
 const cache = new Map();
+(CS.SCACHE = CS.SCACHE || {}).pcm = cache;   // (filled from the page's helper too: js/ui/prep.js)
 // (by hand: the AudioWorklet's scope has no atob)
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', B64I = new Int16Array(128).fill(-1); for (let i = 0; i < 64; i++) B64I[B64.charCodeAt(i)] = i;
 function b64dec(s) {
