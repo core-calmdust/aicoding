@@ -5,15 +5,20 @@
 'use strict';
 const V = window.CS_V || 1, ME = document.currentScript ? document.currentScript.src : location.href;
 const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/render.js', 'js/worklet.js'];
+/* [12-17 こあ「ブラウザ版のレイテンシーは調整できないですか」] the context's latencyHint, kept between visits: the
+   browser's presets (low / balanced / stable) or a target in seconds. The floor is the browser's and the OS's own */
+const LAT = ['interactive', 'balanced', 'playback', '0.005', '0.01', '0.02', '0.04', '0.08'];
+const latOf = k => (/^[\d.]+$/.test(k) ? +k : k);
+let hint0 = 'interactive'; try { const v = localStorage.getItem('chipstudio-latency'); if (LAT.indexOf(v) >= 0) hint0 = v; } catch (e) {}
 const Audio = {
-  ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null,
+  ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null, LAT, hint: hint0,
   /* quiet: made ahead of any gesture (the page's load): the context waits suspended while the worklet loads and takes
      the project (its samples converted before the first play asks for them); a gesture's init() then only resumes it */
   init(quiet) {
     if (this.ready) { if (!quiet) this.resume(); return this.ready; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return (this.ready = Promise.resolve(false));
-    this.ctx = new AC({ latencyHint: 'interactive' });
+    try { this.ctx = new AC({ latencyHint: latOf(this.hint) }); } catch (e) { this.ctx = new AC({ latencyHint: 'interactive' }); }   // (a browser that takes no number)
     if (!quiet && this.ctx.state !== 'running') this.ctx.resume();
     if (!this.ctx.audioWorklet) return (this.ready = Promise.resolve(false));
     let p = Promise.resolve();
@@ -26,7 +31,7 @@ const Audio = {
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
     // [12-16 こあ「フォーカス当ててなくても音が鳴り続けてOK」] a hidden tab plays on; back in view, a context the browser stopped is woken
-    document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.resume(); });
+    if (!this.vis) { this.vis = true; document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.resume(); }); }
     return this.ready;
   },
   post(m) {
@@ -62,6 +67,21 @@ const Audio = {
     this.send(P.m); const H = this.held; this.held = null;
     for (const x of H) this.post(x);
   },
+  /* a new latency: the hint is fixed when a context is made, so the context is closed and made again (the worklet and
+     the helper with it: everything they held is gone, the page sends it all again, App.setLatency) */
+  setLatency(k) {
+    if (LAT.indexOf(k) < 0) return Promise.resolve(false);
+    this.hint = k; try { localStorage.setItem('chipstudio-latency', k); } catch (e) {}
+    const old = this.ctx; if (!old) return Promise.resolve(false);
+    const run = old.state === 'running';
+    if (this.node) { this.node.port.onmessage = null; try { this.node.disconnect(); } catch (e) {} }
+    if (this.pw) { this.pw.terminate(); this.pw = null; }
+    this.ctx = this.node = this.ready = this.pend = this.held = this.last = null; this.queue = []; this.engine = undefined;
+    old.close().catch(() => {});
+    return this.init(!run);
+  },
+  // what the device really adds (seconds): the context's own buffering and the output's (0 where the browser does not say)
+  latency() { const c = this.ctx; return c ? { base: c.baseLatency || 0, out: c.outputLatency || 0, sr: c.sampleRate } : null; },
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); },
 };
 window.StudioAudio = Audio;
