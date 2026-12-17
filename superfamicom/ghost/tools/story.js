@@ -93,6 +93,22 @@ function gonTiles(pal) {
   const t = (w) => { const ix = new Array(64).fill(0); for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) ix[y * 8 + x] = pal.indexOf(y >= 1 && y <= 2 && x >= 1 && x <= 6 ? w : '2') + 1; return S.tile4(ix, 8, 0, 0); };
   return Buffer.concat([t('1'), t('m')]);
 }
+// ---- the title's foot in each language: the © line (the browser's, moved to the left edge) and the switch on the right:
+// SELECT: in '8' from x 136, then the other language's name in 'x' (日本語 in tools/jp.js's glyphs, 16 high, over rows 26-27;
+// ENGLISH in the arcade font on the ©'s line), each with its shadow as the ©'s (the colours change on a cell's edge)
+const G7S = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../bitbox/js/core.js'), 'utf8').match(/const G7 = (\{.*?\});/)[1]);
+function langPics(copy) {
+  const JP = require('./jp'), SH = S.keyOf('000000'), CY = 216;
+  return [0, 1].map(l => {
+    const p = { w: 256, h: 224, px: new Array(256 * 224).fill(null) }, set = (x, y, k) => { if (x >= 0 && x < 256 && y >= 0 && y < 224 && (k !== SH || !p.px[y * 256 + x])) p.px[y * 256 + x] = k; };
+    for (let y = 0; y < 224; y++) for (let x = 0; x < 256; x++) { const k = copy.px[y * copy.w + x]; if (k) set(x - 60, y, k); }
+    const t7 = (str, x, y, k) => { for (const ch of str) { const g = G7S[ch]; if (g) for (let r = 0; r < 7; r++) for (let q = 0; q < 7; q++) if (g[r * 7 + q] === '#') { set(x + q, y + r, k); set(x + q + 1, y + r + 1, SH); } x += 8; } return x; };
+    let x = t7('SELECT:', 136, CY, '8');
+    if (l === 0) { const b = JP.bits(require('./ja').lang); for (let r = 0; r < 16; r++) for (let q = 0; q < b[r].length; q++) if (b[r][q]) { set(x + q, CY - 8 + r, 'x'); set(x + q + 1, CY - 7 + r, SH); } }
+    else t7('ENGLISH', x, CY, 'x');
+    return p; });
+}
+
 // ---- the scenes' layers ----
 function build(rom) {
   const P = load('pics'), pc = P.pics.common, FN = P.FN;
@@ -189,7 +205,8 @@ function encode(rom) {
       for (let i = bg3.length - 1; i >= 0; i--) if ((bg3[i][0] >> 5) >= BOX_ROW) bg3.splice(i, 1);
       ts.all.forEach(cells => cells.forEach(b => { if (b) txtBlocks.push(b.map(k => k ? K15(k) : null)); }));
     } else if (sc.name === 'title') {
-      const t = P.pics.ttext; for (const k of ['start', 'hi', 'copy', 'digits']) { const p = picOf(t[k]); for (let r = 0; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r); if (b) txtBlocks.push(b.map(v => v ? K15(v) : null)); } }
+      const t = P.pics.ttext; for (const k of ['start', 'hi', 'digits']) { const p = picOf(t[k]); for (let r = 0; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r); if (b) txtBlocks.push(b.map(v => v ? K15(v) : null)); } }
+      sc.langPics = langPics(picOf(t.copy)); for (const p of sc.langPics) for (let r = 26; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r); if (b) txtBlocks.push(b.map(v => v ? K15(v) : null)); }
     }
     // palettize: the text's palettes fixed, then the sky's
     const allB = bg3.map(e => e[1]).concat(txtBlocks);
@@ -206,6 +223,7 @@ function encode(rom) {
     if (sc.panel >= 0) {
       const ts = textSteps[sc.panel], cells0 = ts.all[0];
       cells0.forEach((b, i) => { if (b) map3[(BOX_ROW + (i >> 5)) * 32 + (i & 31)] = tEnt(b); });
+      sc.jaBase = ts3.tiles.length;   // (Japanese: its letters' tiles over the English letters', from here)
       // the steps
       const head = Buffer.alloc(1 + 512 + ts.total * 2); head[0] = ts.total;
       const fin = ts.all[ts.total]; fin.forEach((b, i) => head.writeUInt16LE(b ? tEnt(b) : 0, 1 + i * 2));
@@ -218,7 +236,10 @@ function encode(rom) {
     } else if (sc.name === 'title') {
       // the title's lines: PUSH START (on / off by the ROM), HI-SCORE, the digits (the ROM writes them), ©
       const t = P.pics.ttext, put = (k, row) => { const p = picOf(t[k]); const o = []; for (let c = 0; c < 32; c++) { const b = block(p, c, row); if (b) o.push([row * 32 + c, tEnt(b)]); } return o; };
-      sc.row14 = map3.slice(14 * 32, 15 * 32); sc.start = put('start', 14); for (const [cell, e] of put('hi', 16).concat(put('copy', 27))) map3[cell] = e;
+      sc.row14 = map3.slice(14 * 32, 15 * 32); sc.start = put('start', 14); for (const [cell, e] of put('hi', 16)) map3[cell] = e;
+      // the foot (rows 26-27) per language: © on the left, the language switch on the right (src/story.s StLang)
+      sc.langRows = Buffer.alloc(2 * 128); const m0 = map3.slice(); sc.langPics.forEach((p, l) => { for (let r = 26; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r), e = b ? tEnt(b) : m0[r * 32 + c];
+        sc.langRows.writeUInt16LE(e, l * 128 + (r - 26) * 64 + c * 2); if (l === 0) map3[r * 32 + c] = e; } });
       sc.digits = put('digits', 16).filter((_, i) => true).map(([cell, e]) => e);   // (digit d at column 2d)
       if (sc.digits.length !== 10) throw new Error('title digits: ' + sc.digits.length);
       for (const [cell, e] of sc.start) map3[cell] = e;
@@ -359,7 +380,14 @@ function encode(rom) {
     const wc = sc.ferris === 0 ? [4, 2, 28, 142] : sc.ferris === 1 ? (sc.name === 'park' ? [16, 4, 112, 92] : [0, 4, 128, 92]) : [0, 0, 0, 0];
     h(wc[0], 36); h(wc[1], 38); h(wc[2], 49); h(wc[3], 51);
     p24(sc.txtPtr || 0, 42); h(sc.full || 0, 45); h(sc.fbase || 0, 47);
+    // Japanese: the panel's 3 lines (src/story.s StJa makes its text record), its tiles from BG3 slot n
+    if (sc.panel >= 0 && sc.name !== 'theend') { const JP = require('./jp'), L = JP.JA.story[sc.name];
+      if (!L || L.length !== 3) throw new Error('story: no Japanese lines for ' + sc.name);
+      const u = L.reduce((a, l) => a + JP.units(l), 0); if (L.some(l => JP.units(l) > 30)) throw new Error('story: a Japanese line over 30 units in ' + sc.name);
+      if (sc.jaBase + 2 * u > 384) throw new Error('story: ' + sc.name + ' BG3 ' + sc.jaBase + ' + Japanese ' + 2 * u + ' over 384');
+      h(sc.jaBase, 40); p24(rom.put(Buffer.concat(L.map(JP.enc))), 53); stat['ja_' + sc.name] = sc.jaBase + '+' + 2 * u + '/' + sc.bg3.n; }
     if (sc.ferris >= 0) { H[o + 59] = sc.gonPal; p24(rom.put(gonTiles(sc.objPals[sc.gonPal])), 60); }
+    if (sc.name === 'title') rom.sym('ST_LANGR', rom.put(sc.langRows));
     if (sc.name === 'title') { const st = Buffer.alloc(128); sc.row14.forEach((e, i) => st.writeUInt16LE(e, i * 2)); sc.row14.forEach((e, i) => st.writeUInt16LE(e, 64 + i * 2)); sc.start.forEach(([cell, e]) => st.writeUInt16LE(e, 64 + (cell & 31) * 2)); p24(rom.put(st), 53);
       const dg = Buffer.alloc(20); sc.digits.forEach((e, i) => dg.writeUInt16LE(e, i * 2)); p24(rom.put(dg), 56); }
   }

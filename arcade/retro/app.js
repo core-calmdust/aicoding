@@ -327,8 +327,18 @@ async function mdMachine(rom) {
   });
 }
 // SUPER FAMICOM: LakeSnes (sfc.js); the DSP's 32 kHz stereo through the same band-limited resampler
+// (a ROM with the marker "GTLANG" — GHOST TRAIN — takes the byte after it as the language it starts in while its
+// battery RAM has none chosen: 1 Japanese, 0 English; set here from the site's)
+function siteLang(rom) {
+  const K = [71, 84, 76, 65, 78, 71];
+  for (let i = rom.indexOf(71); i >= 0 && i < rom.length - 6; i = rom.indexOf(71, i + 1)) {
+    let k = 1; while (k < 6 && rom[i + k] === K[k]) k++;
+    if (k === 6) { const r = rom.slice(); r[i + 6] = lang === 'ja' ? 1 : 0; return r; }
+  }
+  return rom;
+}
 async function sfcMachine(rom) {
-  const m = await RetroSFC.create('sfc/sfccore.wasm?v=1', rom);
+  const m = await RetroSFC.create('sfc/sfccore.wasm?v=1', siteLang(rom));
   let rs = null, rsOut = 0;
   Object.defineProperty(m, 'view', { get() { return { x: 0, y: 0, w: 256, h: m.h }; } });
   return Object.assign(m, {

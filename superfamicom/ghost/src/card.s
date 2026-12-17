@@ -159,6 +159,14 @@ OBK_LEN: .word 160*32, 32*32
 CardStart:
   AI16
   sta t0
+  sta f:jp_card              ; (jp.s CapJa: the Japanese caption's line)
+  lda #0
+  sta f:jp_capj
+  lda #10
+  sta f:jp_cd2
+  lda #2
+  sta f:jp_cgap
+  lda t0
   and #1
   eor #1
   sta card_fresh
@@ -342,6 +350,7 @@ CardStart:
   beq @nc
   jsr CapLoad
 @nc:
+  jsl PlateText              ; (the NEW ghost plate's words: jp.s)
   ; frame 0's pieces now
   lda #1
   sta card_fb
@@ -358,7 +367,11 @@ CardStart:
 CapLoad:
   .a16
   .i16
-  ; slots from the shared stack (1)
+  jsl CapJa                  ; (Japanese: its own line, jp.s)
+  cmp #0
+  beq :+
+  rts
+: ; slots from the shared stack (1)
   ldx #0
 @s: lda st_n+2
   dec a
@@ -468,10 +481,27 @@ CapLoad:
   jsl DmaCgram
   rts
 
+; (a plate's piece with its words: jp.s PlateComp, in bank $7E → t3, t7)
+CaComp:
+  and #$7FFF
+  pei (t4)
+  pei (t5)
+  jsl PlateComp
+  pla
+  sta t5
+  pla
+  sta t4
+  stx t3
+  lda #$7E
+  sta t7
+  rts
+
 ; CardApply: frame card_t's record: pieces to upload, cells to change
 CardApply:
   .a16
   .i16
+  lda #0
+  sta f:jp_cb                ; (jp.s PlateComp's buffers)
   ldy #72
   lda [cm],y
   sta t0
@@ -504,7 +534,11 @@ CardApply:
   iny
   iny
   phy
-  pha
+  cmp #$8000
+  bcc @blk
+  jsr CaComp
+  bra @put
+@blk: pha
   xba
   and #$FF
   clc
@@ -517,7 +551,7 @@ CardApply:
   clc
   adc #$8000
   sta t3
-  lda #$80
+@put: lda #$80
   sta t6
   lda t4
   jsr ObjVA
@@ -787,7 +821,18 @@ CardEnd2:
   adc st_free+2
   phx
   tax
-  lda card_cslot,y
+  lda f:jp_capj
+  beq :+
+  tyx
+  lda f:JS,x                 ; (the Japanese caption's slots)
+  bra :++
+: lda card_cslot,y
+: pha
+  lda st_n+2
+  asl
+  adc st_free+2
+  tax
+  pla
   sta f:$7F0000,x
   plx
   inc st_n+2
@@ -1208,21 +1253,24 @@ CapHdma:
   lda card_cln
   cmp #2
   bcc :+
+  lda f:jp_cd2               ; (two lines 10 apart; the Japanese line's two rows 8)
+  lsr
+  sta cq_n
   lda cq_y
   sec
-  sbc #5
+  sbc cq_n
   sta cq_y
   lda cq_h
   clc
-  adc #10
+  adc f:jp_cd2
   sta cq_h
   lda cq_t1
   sec
-  sbc #5
+  sbc cq_n
   sta cq_t1
 : lda cq_t1
   clc
-  adc #10
+  adc f:jp_cd2
   sta cq_t2
   ; the text shows (BG2), or blinks off
   lda #$02
@@ -1267,7 +1315,7 @@ CapHdma:
   cmp #2
   bcc :+
   stz cq_v
-  lda #2
+  lda f:jp_cgap
   jsr @tm
   lda cq_tv
   sta cq_v
@@ -1371,9 +1419,13 @@ CapHdma:
   lda card_cln
   cmp #2
   bcc :+
-  lda #2
+  lda f:jp_cgap
+  beq :+
   ldy #0
   jsr @s6
+: lda card_cln
+  cmp #2
+  bcc :+
   lda #247
   sec
   sbc cq_t2

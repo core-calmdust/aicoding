@@ -58,6 +58,7 @@ SR_VER = 4
 SR_PLAYS = 5
 SR_GM = 7
 SR_NAME = 8
+SR_LANG = 12                 ; 0 not chosen (LangDef: the site's), 1 English, 2 Japanese (jp.s jp_lang)
 SR_TUT = 11                  ; the tutorial finished once (the select then starts on the last mode, not TUTORIAL)
 SR_BD = 14                   ; 3 boards (gm) × 10 × (name 3, 0, score BCD 4)
 SR_SUM = 254
@@ -114,9 +115,35 @@ SramCheck:
   bne :-
   jsr SrSave
 @ok:
+  lda f:SRAM+SR_LANG
+  and #$FF
+  bne :+
+  lda f:LangDef
+  and #$FF
+  inc a
+: dec a
+  and #1
+.ifdef JA_TEST
+  lda #1
+.endif
+  sta f:jp_lang
   lda #0
   jsr SrHi
   rtl
+; SrLang (the title's SELECT): jp_lang kept as chosen
+SrLang:
+  AI16
+  lda f:jp_lang
+  inc a
+  A8
+  sta f:SRAM+SR_LANG
+  A16
+  jsr SrSave
+  rtl
+; the language while none is chosen: 0 English, 1 Japanese. The site's player sets it to the site's language (after the
+; marker "GTLANG": arcade/retro/app.js) before the ROM starts.
+  .byte "GTLANG"
+LangDef: .byte 0
 
 ; the ten made-up scores (name, 0, BCD)
 SR_TPL: .byte "LMI",0, $00,$00,$05,$00, "BOO",0, $00,$00,$04,$00, "GHO",0, $00,$00,$03,$00, "STT",0, $00,$50,$02,$00
@@ -1316,6 +1343,9 @@ MenuCast:
 @nr: lda f:mn_t
   cmp #201
   bne :+
+  jsr CastMore
+  ldy #21
+  jsr CastRow1
   ldy #22
   jsr CastRow1
   ldy #23
@@ -1467,6 +1497,19 @@ MnDiv:
 ; CastShow: A = the row (0-5) → its tile rows shown, its sound
 CastShow:
   .a16
+  pha
+  jsr CastName
+  lda f:jp_lang
+  beq :+
+  lda 1,s                    ; (Japanese: the name from tile row 2 + 3i)
+  sta t0
+  asl
+  adc t0
+  inc a
+  inc a
+  tay
+  jsr CastRow1
+: pla
   sta t0
   asl
   clc
@@ -1485,6 +1528,149 @@ CastShow:
   iny
   jsr CastRow1
 : rts
+; CastName: A = the row: its name (MN_CASTN) in English at (36, 26 + 25i) or Japanese at (36, 19 + 25i), its
+; colour, the shadow '0'
+CastName:
+  .a16
+  sta t0
+  asl
+  asl
+  asl
+  tax                        ; × 8
+  lda t0
+  asl
+  asl
+  asl
+  asl
+  asl
+  sec
+  sbc t0
+  sbc t0
+  sbc t0
+  sbc t0
+  sbc t0
+  sbc t0
+  sbc t0                     ; × 25
+  clc
+  adc #26
+  sta f:tx_y
+  lda #36
+  sta f:tx_x
+  lda f:MN_CASTN+6,x
+  and #$FF
+  sta f:tx_c
+  lda f:jp_lang
+  beq :+
+  inx
+  inx
+  inx
+  lda f:tx_y
+  sec
+  sbc #7
+  sta f:tx_y
+: lda f:MN_CASTN,x
+  sta f:tx_p
+  lda f:MN_CASTN+2,x
+  and #$FF
+  sta f:tx_p+2
+  bra CastTx
+; CastMore: AND MORE YET UNSEEN...!? at (64, 178), or the Japanese at (64, 174), in 'x'
+CastMore:
+  .a16
+  lda #64
+  sta f:tx_x
+  lda #MN_K_x
+  sta f:tx_c
+  lda f:jp_lang
+  bne :+
+  lda #178
+  sta f:tx_y
+  lda #.loword(MN_MORE)
+  sta f:tx_p
+  lda #^MN_MORE
+  sta f:tx_p+2
+  bra CastTx
+: lda #174
+  sta f:tx_y
+  lda #.loword(MN_MOREJ)
+  sta f:tx_p
+  lda #^MN_MOREJ
+  sta f:tx_p+2
+CastTx:
+  lda #1
+  sta f:tx_s
+  lda #MN_K_0
+  sta f:tx_sh
+  lda f:jp_lang
+  bne CvJa
+  jmp CvText
+; CvJa: CvText's for tools/jp.js's codes (16 rows a glyph, its shadow at +1)
+CvJa:
+  .a16
+  lda f:tx_sh
+  jsr CvColour
+  lda f:tx_x
+  inc a
+  sta t0
+  lda f:tx_y
+  inc a
+  sta t1
+  jsr CvJs
+  lda f:tx_c
+  jsr CvColour
+  lda f:tx_x
+  sta t0
+  lda f:tx_y
+  sta t1
+CvJs:
+  .a16
+  lda f:tx_p
+  sta p1
+  lda f:tx_p+2
+  sta p1+2
+  ldy #0
+@ch: lda [p1],y
+  and #$FF
+  bne :+
+  rts
+: phy
+  pha
+  asl
+  asl
+  asl
+  asl
+  asl
+  sta p0
+  lda #16
+  sta p0+2
+@r: ldx p0
+  lda f:JP_FONT,x
+  xba                        ; (its left byte high; xba's flags are the low byte's)
+  cmp #0
+  beq :+
+  sta t2
+  jsr CvSpan
+: inc p0
+  inc p0
+  inc t1
+  dec p0+2
+  bne @r
+  lda t1
+  sec
+  sbc #16
+  sta t1
+  pla
+  cmp #JP_FULL0
+  lda t0
+  bcc :+
+  adc #7                     ; (+ the carry: 8 more for a wide glyph)
+: clc
+  adc #8
+  sta t0
+  ply
+  iny
+  bra @ch
+
 CastRow1:
   .a16
   phy

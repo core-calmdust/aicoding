@@ -453,7 +453,7 @@ function bossText(k) {
   rom.sym('BOSS_FLASH', rom.put(flash)); }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
-{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(NSTG * 2 * 3);
+{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(NSTG * 2 * 3), jaTab = Buffer.alloc(NSTG * 2 * 3), plTab = Buffer.alloc(NSTG * 2 * 3);
   let nm = 0;
   for (const s of list) for (const again of [0, 1]) {
     const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;
@@ -461,7 +461,14 @@ function bossText(k) {
     const m = CD.buildIntro(cap, store, { slots: again ? 98 : 106, budget: 18, pre: true, t0: again ? 60 : 0 });
     m.capT = m.cap && cap.q ? CD.captionTiles(cap.q) : null;
     tab.writeUIntLE(rom.put(CD.encode(m)), (s * 2 + again) * 3, 3); nm++;
+    // the NEW ghost plate's words (src/jp.s PlateText)
+    if (m.pl) { plTab.writeUIntLE(rom.put(CD.plateRecord(m.pl)), (s * 2 + again) * 3, 3); console.log('plate', s, m.pl.entries.length, 'composed pieces'); }
+    // its caption in Japanese (src/jp.s CapJa): again, the bonus stage's, the stage's
+    const JP = require('./jp'), jl = !m.capT ? null : again ? JP.JA.again : s === 16 ? JP.JA.bonus : s < 16 ? JP.JA.intro[s] : null;
+    if (jl) { if (JP.units(jl) > 32) throw new Error('card ' + s + ': the Japanese caption over 32 units'); jaTab.writeUIntLE(rom.put(JP.enc(jl)), (s * 2 + again) * 3, 3); }
   }
+  rom.sym('CARD_JA', rom.put(jaTab));
+  rom.sym('CARD_PL', rom.put(plTab));
   rom.sym('CARD_INTRO', rom.put(tab));
   rom.sym('CARD_BLK', store.blocks.length ? rom.putBig(Buffer.concat(store.blocks)) : 0);
   console.log('cards', nm, 'movies,', store.blocks.length, 'pieces'); }
@@ -469,6 +476,8 @@ function bossText(k) {
 { const TL = require('./tally'); const r = TL.encode(TL.build(TALLY), rom); console.log('tally', JSON.stringify(r)); }
 // CONTINUE? and GAME OVER (tools/extract-cont.js → build/cont/, tools/extract-over.js → build/over/, tools/cont.js; src/scene.s)
 { const CT = require('./cont'); const r = CT.encode(rom); console.log('scenes', JSON.stringify(r)); }
+// the Japanese glyphs (tools/jp.js, tools/ja.js; src/jp.s)
+{ console.log('jp', JSON.stringify(require('./jp').encode(rom))); }
 // the title, the opening and the ending (tools/extract-story.js → build/story/, tools/story.js; src/story.s)
 { const ST = require('./story'); const r = ST.encode(rom); console.log('story', JSON.stringify(r.stat)); }
 // the tutorial's lessons (tools/tut.js; src/tut.s)
