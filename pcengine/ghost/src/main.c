@@ -224,7 +224,7 @@ void scene_leave(void);
 static void world_back(void) { far(32, scene_leave); }
 
 /* the title (front.c, bank 30) */
-void title_run(void), select_run(void), story_run(void); extern u8 front_res;
+void title_run(void), select_run(void), story_run(void), map_run(void); extern u8 front_res;
 
 void clear_idle(void);
 int main(void) {
@@ -255,6 +255,9 @@ front:
 #ifdef SCGO
   S.cont = 0;   /* (a test: GAME OVER at once) */
 #endif
+#ifdef MAPTEST
+  S.stage = MAPTEST; S.round = MAPROUND; far(29, map_run); S.round = 1;   /* (a test: the map after stage MAPTEST) */
+#endif
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();
@@ -265,6 +268,7 @@ front:
     far(3, play_step);
     if (play_result == 1) {   /* the station: the next stage */
       if (++S.stage >= 16) S.stage = 0;
+      if (S.stage) far(29, map_run);   /* (the manor map: map.c) */
       stage_load(S.stage); continue;
     }
     if (play_result == 2) {   /* the last life gone */
