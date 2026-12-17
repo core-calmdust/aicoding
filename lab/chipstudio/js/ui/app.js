@@ -432,7 +432,7 @@ class App {
   }
   /* ---------- regions drawn by hand (song.regions; CS.arr) ---------- */
   // a region's parameters (transpose, fine tune, delay, loop: CS.RP_KEYS), from its hand region (arr.regions' R)
-  rpOf(Rg) { const o = {}; if (Rg && Rg.R) for (const k of CS.RP_KEYS) if (Rg.R[k]) o[k] = Rg.R[k]; return o; }
+  rpOf(Rg) { const o = {}; if (Rg && Rg.R) { for (const k of CS.RP_KEYS) if (Rg.R[k]) o[k] = Rg.R[k]; if (Rg.R.nm) o.nm = Rg.R.nm; } return o; }
   regAdd(id, at, n) { this.begin(); CS.arr.regAdd(this.song(), id, at, n); this.lenTo(this.arr.barAt(at + n)); this.commit(); this.roll.dirty = true; }
   // the region and its notes gone
   /* the scissors on a region: it becomes two at bar c (both drawn by hand, so the cut stays); a linked place leaves its
@@ -830,7 +830,7 @@ class App {
     new ResizeObserver(centre).observe(top); for (const e of [lft, mid, rgt]) new ResizeObserver(centre).observe(e);
     this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear,#laneSel,.arrauto')) m.hidden = true; }, true);
+    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear,#laneSel,.arrauto,.tak')) m.hidden = true; }, true);
   }
   fullToggle() {
     const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
@@ -1001,7 +1001,7 @@ class App {
   trackRow(c, song) {
     const S = this.S;
     const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0;
-    const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]);
+    const row = h('div', 'trk' + (c.id === S.ch ? ' on' : '')); row.style.setProperty('--c', CHIP_COL[c.chip]); row.dataset.ch = c.id;
     const ec = tr && tr.echo && tr.echo.src ? CS.trackName(song, CS.chan(tr.echo.src) || { id: tr.echo.src, short: tr.echo.src }) : null;
     const own = tr && tr.name, esc = x => String(x).replace(/[<&]/g, q => (q === '<' ? '&lt;' : '&amp;'));
     const nm = h('span', 'tn' + (own ? ' own' : '')); nm.innerHTML = `<b><i class="kg" data-k="${CS.glyphOf(c.kind)}"></i>${esc(own || c.short)}</b><small>${ec ? '<i class="ec">ECHO ← ' + ec + '</i>' : (own ? c.short + ' · ' : '') + CS.kindLabel(c)}</small>`;
@@ -1014,6 +1014,9 @@ class App {
     const mt = h('i', 'mt'); mt.dataset.ch = c.id;
     const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind; this.oscWatch(osc);
     row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
+    /* [12-17 こあ「オートメーションは各トラックで幅を出した時に表示」] a tall row: its own automation line, picked here;
+       the row's foot dragged up or down sets its height (arrange.js) */
+    if (this.arr) row.append(this.arr.akButton(c));
     // (the row is the arrangement's track header: a click picks the channel and its whole row, as in the arrangement)
     row.onclick = e => { if (this.arr) this.arr.headDown(c.id, e); else this.pickChannel(c.id); };
     row.oncontextmenu = e => { e.preventDefault(); if (this.arr) this.arr.headDown(c.id, { button: 2, shiftKey: e.shiftKey, clientX: e.clientX, clientY: e.clientY }); };
@@ -1118,7 +1121,7 @@ class App {
     }
     this.tRows = ids.map(id => CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
     // the stack's + (a unit more): at the top left of the arrangement
-    const ua = $('#unitAdd'); if (ua) ua.hidden = !U;
+    const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg>'; } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
     this.inspTrack(); this.inspOpts();
     if (this.arr) { this.arr.trow = null; this.arr.draw(); }
   }
