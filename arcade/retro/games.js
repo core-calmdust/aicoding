@@ -29,9 +29,9 @@ window.RETRO_SYSTEMS = [
   // (no bit count on the Super Famicom: こあ 2026-12-17「16bitの文字は不要です（任天堂はビット云々はニンテンドー64まであまり
   // 押し出してないんです）」; its box is the slim Japanese one, portal.js sfcFront)
   { id: 'sfc', tab: 'SFC / SNES', bits: 0, color: '#9b8cd8', box: { w: 118, h: 206, d: 32, form: 'sfc' }, cart: 'sfc', emu: true },
-  // the PC Engine: its card in the Japanese clear case (a hinged plastic case a little taller than wide, the printed
-  // insert under its lid: portal.js huFront) and the card itself (cart 'hu'); no bit count, as the Super Famicom's
-  { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 124, h: 140, d: 14, form: 'hu' }, cart: 'hu', emu: true },
+  // the PC Engine: its card in the Japanese jewel case (the CD case, a little wider than tall, the printed insert under
+  // its lid: portal.js huFront, こあ 2026-12-17「パッケージはCDケースと同じ」) and the card itself (cart 'hu'); no bit count, as the Super Famicom's
+  { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 142, h: 125, d: 10, form: 'hu' }, cart: 'hu', emu: true },
 ];
 window.RETRO_GAMES = [
   {

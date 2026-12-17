@@ -45,10 +45,14 @@ function query() {
   let L = GAMES.filter((g) => SYSBY[g.sys] && (st.tab === 'all' || g.sys === st.tab) && q.every((w) => haystack(g).includes(w)));
   const sort = st.sort || (st.tab === 'all' ? 'sys' : 'new');
   const so = (g) => SYS.indexOf(SYSBY[g.sys]);
+  // (by console: a series' versions together, the oldest series first, each in the consoles' order: こあ 2026-12-17
+  // 「順番を揃えて欲しい」 = one shelf per game, FC・MD・AES then AES・SFC・PCE)
+  const first = {}; for (const g of GAMES) { const k = g.series || g.id, r = (g.released || '9') + ' ' + k; if (!first[k] || r < first[k]) first[k] = r; }
+  const ser = (g) => first[g.series || g.id];
   const by = {
     new: (a, b) => (b.released || '').localeCompare(a.released || '') || sortKey(a).localeCompare(sortKey(b), api.lang()),
     title: (a, b) => sortKey(a).localeCompare(sortKey(b), api.lang()) || so(a) - so(b),
-    sys: (a, b) => so(a) - so(b) || (b.released || '').localeCompare(a.released || '') || sortKey(a).localeCompare(sortKey(b), api.lang()),
+    sys: (a, b) => ser(a).localeCompare(ser(b)) || so(a) - so(b) || (b.released || '').localeCompare(a.released || '') || sortKey(a).localeCompare(sortKey(b), api.lang()),
   }[sort] || (() => 0);
   return L.sort(by);
 }
@@ -103,15 +107,15 @@ function sfcFront(g, t, logo) {
     <div class="sf-ft"><span class="sf-l"><i>© 2026 Archetypes Inc.</i><i>© 2026 CALMDUST</i><b>${esc(g.code)}</b></span><span class="sf-r"><b>${esc(T('g_' + g.genre))}</b><i>BATTERY BACKUP</i></span></div><i class="gl"></i>`;
 }
 
-// the PC Engine card's case as sold in Japan: a clear hinged plastic case a little taller than wide, the hinge's ribbed
-// strip down the left, the printed insert under the lid: a colour band across the top (the series word on the left, a
-// card badge on the right), the painting with the title over it, and a thin band at the foot (the product number, the
-// genre and BACKUP RAM). The marks are ours (the BITBOX word and cube, a plain card drawing), never a maker's.
+// the PC Engine card's case as sold in Japan, as in こあ's photo (2026-12-17「パッケージはCDケースと同じ」): a clear
+// jewel case, a little wider than tall, the black hinge strip down the left, the printed insert under the lid all
+// painting: the title over it, our mark at the top left, at the foot the copyright line on the left and the product
+// number on the right. The marks are ours (the BITBOX word and cube), never a maker's.
 function huFront(g, t, logo) {
-  return `<i class="hu-hg"></i><div class="hu-in"><div class="hu-hd"><span class="hu-wm">${WORD}<i>CARD CONSOLE SERIES</i></span>
-      <span class="hu-bd"><svg viewBox="0 0 30 20" aria-hidden="true"><rect x=".6" y=".6" width="28.8" height="18.8" rx="2.4" fill="#f4f2f7" stroke="#fff" stroke-width=".6"/><rect x="2.4" y="2.6" width="20" height="14.8" rx="1" fill="${g.box.band || '#e8541c'}"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="24.4" y="${3 + i * 2.4}" width="3.2" height="1.4" fill="#d9a441"/>`).join('')}</svg><i>CARD</i></span></div>
-    <div class="hu-art"><img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async"><img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async"></div>
-    <div class="hu-ft"><span class="hu-l">${CUBE}<b>${esc(g.code)}</b></span><span class="hu-r"><b>${esc(T('g_' + g.genre))}</b><i>BACKUP RAM</i></span></div></div><i class="gl"></i>`;
+  return `<i class="hu-hg"></i><div class="hu-in"><img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async"><i class="hu-sh"></i>
+      <span class="hu-wm">${CUBE}${WORD}<i>CARD CONSOLE SERIES</i></span>
+      <img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async">
+      <span class="hu-ft"><i>© 2026 Archetypes Inc. · © 2026 CALMDUST</i><b>${esc(g.code)}</b></span></div><i class="gl"></i>`;
 }
 
 // the 24-bit hard case (こあ 2026-12-12 の参考写真): a tall black clamshell, the sleeve under its clear front — the painting
@@ -250,27 +254,30 @@ function cartSVG(g) {
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
   if (S.cart === 'hu') {
-    // the PC Engine's card: a thin card a little wider than tall (85 × 54 → 200 × 127) with rounded corners, the label
-    // printed over most of its face, and at the left end the grip: a raised band with fine ribs (where the fingers push it
-    // into the slot), the contacts' end. The label's foot carries our mark and the product number; no maker marks.
-    const W = 200, H = 127, gw = 30, L = { x: gw + 3, y: 4, w: W - gw - 7, h: H - 8 };
-    const body = `M7 0H${W - 7}Q${W} 0 ${W} 7V${H - 7}Q${W} ${H} ${W - 7} ${H}H7Q0 ${H} 0 ${H - 7}V7Q0 0 7 0Z`;
-    const ribs = Array.from({ length: 13 }, (_, i) => { const y = 14 + i * 7.6; return `<path d="M6 ${y}H${gw - 4}" stroke="#000" stroke-opacity=".2" stroke-width="1.4"/><path d="M6 ${y + 1.1}H${gw - 4}" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>`; }).join('');
-    return `<svg class="cart k-hu" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3"/></clipPath><clipPath id="${id}b"><path d="${body}"/></clipPath>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+    // the PC Engine's card as in こあ's photos (2026-12-17「Huカードはこんなデザインです」): a thin white card, upright
+    // (54 × 85 → 128 × 200), round-cornered; the top half black with the gold contacts along its upper edge, the printed
+    // half below: our mark at the top left, the title, the painting, a line of small print, and at the foot the ribbed
+    // tab the fingers pull it out by. The marks are ours (the BITBOX cube and word), never a maker's.
+    const W = 128, H = 200, L = { x: 12, y: 112, w: 104, h: 62 };
+    const body = `M8 0H${W - 8}Q${W} 0 ${W} 8V${H - 8}Q${W} ${H} ${W - 8} ${H}H8Q0 ${H} 0 ${H - 8}V8Q0 0 8 0Z`;
+    const pins = Array.from({ length: 34 }, (_, i) => `<rect x="${12.6 + i * 3.06}" y="7.4" width="1.7" height="11" fill="url(#${id}p)"/>`).join('');
+    const tab = Array.from({ length: 4 }, (_, i) => { const y = 186 + i * 2.6; return `<path d="M${50 + i * .4} ${y}H${78 - i * .4}" stroke="#000" stroke-opacity=".16" stroke-width="1"/><path d="M${50 + i * .4} ${y + .9}H${78 - i * .4}" stroke="#fff" stroke-width=".6"/>`; }).join('');
+    return `<svg class="cart k-hu" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}"/></clipPath>
+      <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1e"/><stop offset=".5" stop-color="#f3d27a"/><stop offset="1" stop-color="#9c7a26"/></linearGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c20"/><stop offset="1" stop-color="#0c0c0f"/></linearGradient></defs>
       <path d="${body}" fill="${col}"/>
-      <g clip-path="url(#${id}b)">
-        <rect x="0" y="0" width="${gw}" height="${H}" fill="url(#${id}g)"/><path d="M${gw} 0V${H}" stroke="#000" stroke-opacity=".22" stroke-width=".9"/><path d="M${gw + .9} 0V${H}" stroke="#fff" stroke-opacity=".6" stroke-width=".6"/>
-        ${ribs}
-        <path d="M0 1H${W}" stroke="#fff" stroke-opacity=".6" stroke-width="1"/><path d="M0 ${H - .8}H${W}" stroke="#000" stroke-opacity=".3" stroke-width="1.6"/>
-      </g>
-      <path d="${body}" fill="url(#${id}s)" opacity=".4"/>
-      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y, L.w, L.h - 13)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h - 13}" fill="url(#${id}t)"/>
-        <image href="${logo}" x="${L.x + 24}" y="${L.y + 3}" width="${L.w - 48}" height="${((L.w - 48) * 420 / 1100).toFixed(1)}"/>
-        <rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="13" fill="${g.box.band || ink}"/><rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="1.2" fill="#fff" fill-opacity=".7"/>
-        <g transform="translate(${L.x + 5} ${L.y + L.h - 10.2}) scale(.3)">${CUBE_IN}</g><image href="images/bitbox-word.svg?v=3" x="${L.x + 14}" y="${L.y + L.h - 9.6}" width="26" height="6.7"/>
-        <text x="${L.x + L.w - 5}" y="${L.y + L.h - 3.6}" text-anchor="end" class="lb" fill="#fff">${esc(g.code)}</text></g>
-      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="3" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".8"/></svg>`;
+      <path d="M8 4H${W - 8}Q${W - 6} 4 ${W - 6} 6V${86}Q${W - 6} ${94} ${W - 14} ${94}H14Q6 94 6 86V6Q6 4 8 4Z" fill="url(#${id}k)"/>
+      <rect x="9" y="5.6" width="${W - 18}" height="14.6" fill="#2a2414"/>${pins}<rect x="${W / 2 - .6}" y="6" width="1.2" height="13" fill="#0c0c0f"/>
+      <path d="M8 20.6H${W - 8}" stroke="#000" stroke-opacity=".6" stroke-width=".8"/>
+      <g transform="translate(12 99) scale(.36)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="22.4" y="100.4" width="26" height="6.7"/>
+      <text x="${W - 12}" y="106.4" text-anchor="end" class="lb" fill="${ink}">${esc(g.code)}</text>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y, L.w, L.h)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="url(#${id}t)"/>
+        <image href="${logo}" x="${L.x + 8}" y="${L.y + 2}" width="${L.w - 16}" height="${((L.w - 16) * 420 / 1100).toFixed(1)}"/></g>
+      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".5"/>
+      <text x="${L.x}" y="181" class="lb b" fill="${ink}">CALMDUST</text><text x="${L.x + L.w}" y="181" text-anchor="end" class="lb" fill="#2a2a33">CARD</text>
+      ${tab}
+      <path d="${body}" fill="url(#${id}s)" opacity=".35"/>
+      <path d="M8 .8H${W - 8}" stroke="#fff" stroke-opacity=".8" stroke-width=".8"/><path d="${body}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
   if (S.cart === 'sfc') {
     // the Super Famicom shell as sold in Japan, traced from こあ's photos (2026-12-17「スーファミのカートリッジ（表裏）と箱
