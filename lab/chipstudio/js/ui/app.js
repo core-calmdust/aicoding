@@ -57,6 +57,8 @@ class App {
     this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
     try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
+    // the bus tracks shown in the arrangement (12-17): opened by hand, or by having a line and not closed
+    try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busShow = new Set(b.show || []); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busShow = new Set(); this.S.busHide = new Set(); }
     // the quantize's settings (quant.js), kept between visits
     this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
@@ -69,7 +71,24 @@ class App {
   song() { return this.P.songs[this.S.song] || this.P.songs[0]; }
   channels() { return CS.channels(this.P); }
   chan() { return CS.chan(this.S.ch) || this.channels()[0]; }
-  track(id) { const s = this.song(); id = id || this.S.ch; if (!s.tracks[id]) s.tracks[id] = { notes: [] }; return s.tracks[id]; }
+  track(id) { const s = this.song(); id = id || this.S.ch; if (CS.isBusId(id)) return this.busTrack(id); if (!s.tracks[id]) s.tracks[id] = { notes: [] }; return s.tracks[id]; }
+  // a track to read (not made when missing); a bus row's is its stand-in
+  trackOf(id) { return CS.isBusId(id) ? this.busTrack(id) : this.song().tracks[id]; }
+  /* [12-17 こあ「バストラックも用意して欲しい、オートメーション用」] a bus row's stand-in track: no notes, auto.vol is
+     song.busAuto[key] (read and written through), mix the bus fader's value (or the master's) */
+  busTrack(id) {
+    const k = CS.busKeyOf(id), sg = () => this.song(), get = () => { const B = sg().busAuto; return B && B[k] && B[k].length ? B[k] : undefined; };
+    const drop = () => { const B = sg().busAuto; if (B) { delete B[k]; if (!Object.keys(B).length) delete sg().busAuto; } };
+    const auto = new Proxy({}, {
+      get: (t, p) => (p === 'vol' ? get() : undefined),
+      set: (t, p, v) => { if (p === 'vol') { if (v && v.length) { const S = sg(); (S.busAuto || (S.busAuto = {}))[k] = v; } else drop(); } return true; },
+      deleteProperty: (t, p) => { if (p === 'vol') drop(); return true; },
+      has: (t, p) => p === 'vol' && !!get(),
+      ownKeys: () => (get() ? ['vol'] : []),
+      getOwnPropertyDescriptor: (t, p) => (p === 'vol' && get() ? { value: get(), enumerable: true, configurable: true, writable: true } : undefined),
+    });
+    const A = this; return { notes: [], auto, bus: k, get mix() { return k === CS.BUS_M ? CS.masterOf(A.P) : CS.busVal(sg(), k); } };
+  }
   // the grid in 16ths (0 = frames); snapping and lengths go through the song's tempo map (CS.TM)
   gs() { const s = this.song(), k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; if (k[0] === 'bar') return s.bar; if (k[0] === 'f') return 0; return k[1]; }
   tm() { return CS.TM(this.song()); }
@@ -153,6 +172,7 @@ class App {
   commit() {
     const pd = this.pend; this.pend = null; if (!pd) return;
     if (pd.scope === 'song') this.normalizeTrack();
+    if (pd.scope !== 'insts') CS.busClean(this.song());
     if (pd.scope !== 'insts' && this.syncLinks()) this.normalizeTrack();
     const after = this.snap(pd.scope); if (after === pd.before) { this.changed(); return; }
     this.undoS.push({ scope: pd.scope, song: pd.song, before: pd.before, after }); if (this.undoS.length > 200) this.undoS.shift(); this.redoS = [];
@@ -255,8 +275,8 @@ class App {
   autoLong(k, id) { const g = this.autoGroup(k, id); return (g ? g + ' · ' : '') + this.autoName(k, id); }
   /* ---------- [12-17 こあ「任意のパラメータをオートメーション」] the parameter lines (CS.PARAMS): the channel's, the
      list of lines (its last row picks a knob: learn), a line taken out (−), a knob that trims its line ---------- */
-  parLines(id) { id = id || this.S.ch; const tr = this.song().tracks[id]; return tr && tr.auto ? Object.keys(tr.auto).filter(k => CS.isPar(k) && CS.autoFits(k, id) && tr.auto[k] && tr.auto[k].length) : []; }
-  hasLine(id, k) { const tr = this.song().tracks[id]; return !!(tr && tr.auto && tr.auto[k] && tr.auto[k].length); }
+  parLines(id) { id = id || this.S.ch; const tr = this.trackOf(id); return tr && tr.auto ? Object.keys(tr.auto).filter(k => CS.isPar(k) && CS.autoFits(k, id) && tr.auto[k] && tr.auto[k].length) : []; }
+  hasLine(id, k) { const tr = this.trackOf(id); return !!(tr && tr.auto && tr.auto[k] && tr.auto[k].length); }
   /* the list of lines as a menu under its button: each line (a colour mark, its name, − where the line has points),
      then "pick a parameter…". o = { list (keys; null: none), cur, has(k), pick(k), del(k), learn() } */
   autoMenu(btn, o) {
@@ -283,7 +303,7 @@ class App {
   // a line taken out of the channels (one undo step): the built-in ones go back to their resting value, a parameter's leaves the list
   autoDelLine(k, ids) {
     const song = this.song(), had = ids.filter(id => this.hasLine(id, k)); if (!had.length) return;
-    this.begin(); for (const id of had) { const tr = song.tracks[id]; delete tr.auto[k]; if (!Object.keys(tr.auto).length) delete tr.auto; } this.commit(); this.touched();
+    this.begin(); for (const id of had) { const tr = this.trackOf(id); delete tr.auto[k]; if (!Object.keys(tr.auto).length) delete tr.auto; } this.commit(); this.touched();
     this.roll.ae.sel.clear(); if (this.arr) this.arr.ae.sel.clear();
     this.toast(T('autoDelDone', { k: this.autoName(k, had[0]) }), 1800); this.ui(); if (this.arr) { this.arr.pickerUI(); this.arr.draw(); } this.panel.follow();
   }
@@ -331,6 +351,11 @@ class App {
     }
     const lk = t.closest(App.LEARN_LK);
     if (t.closest('.lrn-off')) { stop(); this.toast(T('learnNo'), 2200); return; }
+    if (lk && lk.dataset.lk === 'bus') {   // a bus fader (or the master's): its bus track, with a line from the fader's value
+      stop(); const k = lk.dataset.bus, id = '@' + k; this.learnEnd();
+      if (!CS.busPts(this.song(), k)) { const p = this.playPos(); this.begin(); this.busTrack(id).auto.vol = [[0, CS.busAt(this.song(), k, p != null ? p : this.S.pos || 0, this.P)]]; this.commit(); this.touched(); }
+      this.busSet(k, true); this.toast(T('learnAdded', { k: (k === CS.BUS_M ? 'MASTER' : 'BUS ' + (T('chipName')[k.replace(/_\d+$/, '')] || k)) + ' · ' + this.autoName('vol') }), 2200); return;
+    }
     if (lk) { stop(); const id = lk.closest('[data-ch]').dataset.ch, k = lk.dataset.lk; this.learnEnd(); if (id !== this.S.ch) this.pickChannel(id); show(k); this.toast(T('learnAdded', { k: this.autoName(k, id) }), 2200); return; }
     if (t.closest('#side .knob, #side .seg, #side .led, #side .adsr, #side canvas')) { stop(); this.toast(T('learnNo'), 2200); }
   }
@@ -388,10 +413,10 @@ class App {
   arrPaste(link, at) {
     const C = this.aclip; if (!C) { this.toast(T('arrNoClip'), 2000); return; }
     const B = at || this.arrBlock(); if (!B) return;
-    const R = this.channels(), ids = C.rows.map((x, k) => (R[B.r0 + k] || {}).id), t = this.arr.barAt(B.b0);
+    const R = this.channels(), ids = C.rows.map((x, k) => this.arr.rowId(B.r0 + k)), t = this.arr.barAt(B.b0);
     const opt = this.arrInsts(C, ids); this.begin();
     const r = link ? CS.arr.pasteLink(this.song(), C, ids, t, opt) : CS.arr.paste(this.song(), C, ids, t, opt);
-    const r1 = Math.min(R.length - 1, B.r0 + C.rows.length - 1);
+    const r1 = Math.min(this.arr.rows().length - 1, B.r0 + C.rows.length - 1);
     this.arrDone({ r0: B.r0, r1, b0: B.b0, b1: B.b0 + (C.bars || 1), ar: B.r0, ab: B.b0 }, r);
   }
   // the block again right after itself (link: as linked copies); the copy is picked, so again and again lays it out
@@ -417,8 +442,8 @@ class App {
   arrClear() { const B = this.arrBlock(); if (!B) return; this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
   // a drag of the block: dr rows down, db bars on (copy: the source stays)
   arrMove(dr, db, copy) {
-    const B = this.arr.block(); if (!B) return; const R = this.channels();
-    const dst = B.ids.map((x, k) => (R[B.r0 + dr + k] || {}).id), at = this.arr.barAt(B.b0 + db);
+    const B = this.arr.block(); if (!B) return;
+    const dst = B.rs.map(r => this.arr.rowId(r + dr)), at = this.arr.barAt(B.b0 + db);
     const clip = CS.arr.grab(this.song(), B.ids, B.a, B.e), opt = this.arrInsts(clip, dst);
     this.begin(); const r = CS.arr.move(this.song(), B.ids, B.a, B.e, dst, at, copy, opt);
     this.arrDone({ r0: B.r0 + dr, r1: B.r1 + dr, b0: B.b0 + db, b1: B.b1 + db, ar: B.r0 + dr, ab: B.b0 + db }, r);
@@ -964,6 +989,7 @@ class App {
     // a bar step and an edit of the line move them too)
     if (this.mix) this.mix.follow();
     if (this.panel) this.panel.follow();   // (the sound's knobs with a line: its value here)
+    this.busFollow();
     const b = this.tempoAt(t), bs = b >= 100 ? b.toFixed(1) : b.toFixed(2); if ($('#bpmOut').textContent !== bs) $('#bpmOut').textContent = bs;
     const sig = s.bar % 4 === 0 ? s.bar / 4 + '/4' : s.bar + '/16'; if ($('#sigOut').textContent !== sig) $('#sigOut').textContent = sig;
     const sub = T('t16S', { n: s.t16 }); if ($('#sigSub').textContent !== sub) $('#sigSub').textContent = sub;
@@ -1022,13 +1048,44 @@ class App {
     row.oncontextmenu = e => { e.preventDefault(); if (this.arr) this.arr.headDown(c.id, { button: 2, shiftKey: e.shiftKey, clientX: e.clientX, clientY: e.clientY }); };
     return row;
   }
+  /* ---------- [12-17 こあ「バストラックも用意して欲しい、オートメーション用」] the bus tracks: a row in the
+     arrangement for a chip's bus (or the master), its volume line drawn there (song.busAuto, the mixer's bus fader
+     over time). Shown from the chip header's Σ, the mixer's bus name, a pick on the bus fader (learn) or by its line ---------- */
+  busShown(k) { const S = this.S; return S.busShow.has(k) || (!!CS.busPts(this.song(), k) && !S.busHide.has(k)); }
+  busSet(k, on) {
+    const S = this.S; if (on) { S.busShow.add(k); S.busHide.delete(k); } else { S.busShow.delete(k); S.busHide.add(k); }
+    try { localStorage.setItem('chipstudio-busrows', JSON.stringify({ show: [...S.busShow], hide: [...S.busHide] })); } catch (e) {}
+    this.refreshTracks();
+    if (on && this.arr && !this.arr.mini) { const id = '@' + k, r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) { if (this.arr.rhOf(r) < 56) this.arr.setFk(id, 56 / this.arr.rh() + 0.01, true); this.refreshTracks(); this.arr.showRow(this.arr.rows().findIndex(c => c.id === id)); } }
+  }
+  busRowOf(k, chip, copy) { return { id: '@' + k, bus: k, chip: chip || null, copy: copy || 1, short: k === CS.BUS_M ? 'MASTER' : 'BUS', kind: 'bus' }; }
+  busRow(c) {
+    const S = this.S, k = c.bus, M = k === CS.BUS_M, row = h('div', 'trk bus' + (M ? ' mst' : '')); row.dataset.ch = c.id;
+    row.style.setProperty('--c', M ? '#e8eef6' : CHIP_COL[c.chip] || '#9fe8c8');
+    const nm = h('span', 'tn'), b = h('b', ''), sm = h('small', ''); b.innerHTML = '<i class="bsg">\u03A3</i>'; b.append(M ? 'MASTER' : 'BUS');
+    sm.textContent = M ? T('busTrkM') : (T('chipName')[c.chip] || c.chip) + ((c.copy || 1) > 1 ? '\u00B2' : ''); if (!M) b.append(sm); nm.append(b); nm.title = sm.textContent + '\n' + T('busTrkH');
+    const db = h('em', 'tc bdb'); const show = () => { const p = this.playPos(); const v = CS.masterDb(CS.busAt(this.song(), k, p != null ? p : S.pos || 0, this.P)); if (db.textContent !== v) db.textContent = v; }; show(); row._show = show;
+    const x = h('button', 'bx', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('busTrkHide'); x.onclick = e => { e.stopPropagation(); this.busSet(k, false); };
+    row.append(nm, db, x, h('i', 'brk'));   // (a tall row: the name, its level and ×; then M S and the line's button)
+    if (!M) {
+      const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
+      const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
+      m.onclick = e => { e.stopPropagation(); bm.has(k) ? bm.delete(k) : bm.add(k); this.sendMute(); this.refreshTracks(); if (S.view === 'mixer') this.mix.build(); };
+      so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); this.sendMute(); this.refreshTracks(); if (S.view === 'mixer') this.mix.build(); };
+      row.append(m, so);
+    }
+    if (this.arr) row.append(this.arr.akButton(c));
+    return row;
+  }
+  // the bus rows' values follow the play position
+  busFollow() { for (const r of document.querySelectorAll('#tracks .trk.bus')) if (r._show) r._show(); }
   refreshTracks() {
     const B = $('#tracks'); for (const cv of B.querySelectorAll('canvas.osc')) { if (this.oscRO) this.oscRO.unobserve(cv); if (this.oscIO) this.oscIO.unobserve(cv); }
     B.innerHTML = ''; const S = this.S, song = this.song(), P = this.P, U = CS.unitsOf(P);
     /* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合（Logic 形式）」] the list is the arrangement's track headers:
        each row beside its row of regions. The arrangement takes the rows' order and the headers' heights between them
        from here (tlay: the channels shown; tgap[r]: the header height above row r; tgapAll: all of it) */
-    const lay = [], ids = [], gap = []; let gh = 0; const hdr = px => { gh += px; }, rowOf = id => { gap.push(gh); ids.push(id); };
+    const lay = [], ids = [], gap = [], busRows = {}; let gh = 0; const hdr = px => { gh += px; }, rowOf = id => { gap.push(gh); ids.push(id); };
     // a group: the hardware's chips (one; a stack: one a unit, under the unit's own header)
     const groups = U ? U : [{ hw: CS.hwOf(P), copy: 1, chips: P.chips, single: true }];
     const leave = (pred) => { const cc = CS.chan(S.ch); if (!cc || pred(cc)) { const f = this.channels()[0]; if (f) S.ch = f.id; } };
@@ -1110,6 +1167,8 @@ class App {
           tg.onclick = () => { this.editProj(() => { u.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : cp === 'YM2612' ? 'd' : true; if (!u.chips[cp]) delete u.chips[cp]; leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
           hd.append(tg);
         }
+        const bk = CS.busKey({ chip: cp, copy: cpn });
+        if (on) { const sb = h('button', 'bsb' + (this.busShown(bk) ? ' on' : ''), '\u03A3'); sb.title = T('busTrkShow'); sb.setAttribute('aria-pressed', this.busShown(bk)); sb.onclick = e => { e.stopPropagation(); this.busSet(bk, !this.busShown(bk)); }; hd.insertBefore(sb, hd.querySelector('.sw2')); }
         B.append(hd); hdr(TL_CH);
         if (!on) continue;
         for (const c of mine) {
@@ -1117,9 +1176,13 @@ class App {
           if (S.fold[fk] && c.id !== S.ch) continue;
           B.append(this.trackRow(c, song)); rowOf(c.id);
         }
+        if (this.busShown(bk)) { const bc = this.busRowOf(bk, cp, cpn); busRows[bc.id] = bc; B.append(this.busRow(bc)); rowOf(bc.id); }
       }
     }
-    this.tRows = ids.map(id => CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
+    // the master's bus track last (or a button that opens it)
+    if (this.busShown(CS.BUS_M)) { const bc = this.busRowOf(CS.BUS_M); busRows[bc.id] = bc; B.append(this.busRow(bc)); rowOf(bc.id); }
+    else { const mb = h('button', 'bmadd', '<i class="bsg">\u03A3</i><span></span>'); mb.lastChild.textContent = T('busTrkAddM'); mb.title = T('busTrkH'); mb.onclick = () => this.busSet(CS.BUS_M, true); B.append(mb); }
+    this.tRows = ids.map(id => busRows[id] || CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
     // the stack's + (a unit more): at the top left of the arrangement
     const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg>'; } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
     this.inspTrack(); this.inspOpts();
@@ -1169,7 +1232,7 @@ class App {
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); };
     inp.onblur = () => fin(true); inp.onclick = e => e.stopPropagation(); inp.ondblclick = e => e.stopPropagation();
   }
-  pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); if (this.arr && !this.arr.mini) { const r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) this.arr.showRow(r); } this.roll.dirty = true; }
+  pickChannel(id) { const S = this.S; if (S.ch === id || CS.isBusId(id)) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); if (this.arr && !this.arr.mini) { const r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) this.arr.showRow(r); } this.roll.dirty = true; }
   /* (12-17 こあ「UI 側が重い、ミキサーの移動とか」: while the song plays these run ~30 times a second, and every change
      to the page there makes the browser rebuild its layers; so only what changed is written, and nothing is read back
      from the layout) */
@@ -2060,7 +2123,7 @@ class App {
   }
 }
 // what learning can pick: the sound panel's knobs, a channel's fader and panner (the bus faders: with the bus rows)
-App.LEARN_LK = '[data-lk="vol"],[data-lk="pan"]';
+App.LEARN_LK = '[data-lk="vol"],[data-lk="pan"],[data-lk="bus"]';
 App.LEARN_PICK = '#side [data-pk],' + App.LEARN_LK;
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });

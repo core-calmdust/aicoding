@@ -125,6 +125,7 @@ class Mixer {
     m.onclick = () => { bm.has(k) ? bm.delete(k) : bm.add(k); A.sendMute(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); A.sendMute(); this.build(); };
     btns.append(m, so); st.append(body, num, btns, nm);
+    nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(k, !A.busShown(k));   // (the bus track in the arrangement)
     const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = k;   // (learn: the fader picks the bus track's line)
     const val = () => this.busV(k);
@@ -161,6 +162,7 @@ class Mixer {
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
+    nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(CS.BUS_M, !A.busShown(CS.BUS_M));
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = CS.BUS_M;
     const val = () => this.busV(CS.BUS_M);

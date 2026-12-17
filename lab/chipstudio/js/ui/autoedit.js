@@ -32,7 +32,10 @@ const LOOK = {
 };
 // a parameter's line (CS.PARAMS, 'p:…'): one colour, marks at its ends and middle
 const PAR_C = '#ff8fd0';
+// a bus track's volume (id '@…'): 0 … 200 %, 100 = 0 dB
+const BUS_LOOK = { c: '#9fe8c8', marks: [0, 50, 100, 200], main: 100 };
 function look(k, id) {
+  if (k === 'vol' && CS.isBusId(id)) return BUS_LOOK;
   if (LOOK[k]) return LOOK[k];
   const R = CS.autoR(k, id) || { lo: 0, hi: 1 }, mid = Math.round((R.lo + R.hi) / 2 / (R.st || 1)) * (R.st || 1);
   return { c: PAR_C, marks: [R.lo, mid, R.hi], main: R.lo < 0 && R.hi > 0 ? 0 : R.lo };
@@ -46,8 +49,8 @@ class AutoEdit {
   constructor(app) { this.app = app; this.sel = new Set(); this.hover = null; this.drag = null; }
   static look(k, id) { return look(k, id); }
   static geom(k, top, bot, id) { return geom(k, top, bot, id); }
-  pts(V) { const tr = this.app.song().tracks[V.id]; const P = tr && tr.auto && tr.auto[V.k]; return P && P.length ? P : null; }
-  def(V) { return CS.autoDef(V.k, this.app.song().tracks[V.id]); }
+  pts(V) { const tr = this.app.trackOf(V.id); const P = tr && tr.auto && tr.auto[V.k]; return P && P.length ? P : null; }
+  def(V) { return CS.autoDef(V.k, this.app.trackOf(V.id)); }
   // a value from a y: whole numbers in the line's range; a bend in steps keeps to whole semitones
   val(V, y) { return this.norm(V, V.v(y)); }
   // a value made one the line can hold (its range, whole numbers, and each line's own steps)
@@ -66,6 +69,7 @@ class AutoEdit {
     if (CS.isPar(V.k)) return CS.parFmt(V.k, v, V.id);
     if (V.k === 'mod') return String(Math.round(v));
     if (V.k === 'pan') return CS.panLabel(v);
+    if (CS.isBusId(V.id)) return CS.masterDb(v);
     if (V.k === 'pb') { const tr = this.app.song().tracks[V.id], st = v / 100 * CS.pbRange(tr); return (st > 0 ? '+' : '') + (Math.round(st * 10) / 10) + ' st'; }
     return Math.round(v) + '%';
   }
