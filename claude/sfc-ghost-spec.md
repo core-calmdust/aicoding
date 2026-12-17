@@ -297,8 +297,8 @@ effects are rendered by tools/sound.js into a token stream per voice that the dr
 
 ## 11. Known differences
 
-- The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their lamps and swings are still (frame
-  0), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
+- The set pieces (§3) cross at the mid's 0.35, not their own speed (0.22-0.44), their swings are still (frame 0) and their
+  bulbs blink by palette (§22), a 'stay' piece does not stop at the left, and stage 16 (manor) has none (no VRAM to spare).
 - The animated set pieces and ambient effects of each theme (ferris wheel, carousel rides, bells, fireworks, rain,
   mist, swan boats, the halls' and attic's moonlight shafts …) are not drawn yet; the clockwork hall's gears and
   pendulums and the lake's moon road are baked still (§3).
@@ -314,7 +314,8 @@ the cast and BEST 10 pages, name entry and SRAM done (§17); the mode select as 
 plays through): the sky's bands as a smooth gradient line by line (backdrop HDMA), palettes swapped by HDMA between the
 upper and lower parts of the screen (about twice the colours, less dither on the set pieces), then colour-math light and
 mist where the flashlight does not need it, and palette tints per line. Richer colour, not more art (ROM and VRAM are
-nearly full).
+nearly full). The gradient is done (PR 6774); the split palettes and colour-math light were dropped (every HDMA channel
+is in use, the flashlight owns colour math); こあ 2026-12-17 chose motion and light by palette instead (§22).
 
 ## 13. The site's player
 
@@ -647,4 +648,24 @@ select again, on NORMAL, game.js tutDone).
   AND RIDE! as sprites, the sky put back, then the select.
 - Bonus-stage checks are stage = 16 (not ≥ 16); GK_ORDER rows 33-42 are the lessons'; STAGE_MUS 17-26 MUS_ST1.
 - Test: `DEFS="-D TUT_TEST=n" sh build.sh` (lesson n from 0); `node tools/pack.js 0,17,18` packs a list.
+
+## 22. Motion and light by palette (src/lamps.s, src/beam.s StormSky / TopRun)
+
+こあ 2026-12-17: rather than the split palettes, the stages' live effects done by palette writes and the colour window.
+
+- **The storm's lightning (stage 12, index 11)**: browser drawAmbient flashes the top 120 lines with '4' at 35% when f % 211 < 10
+  and (f % 211) % 4 < 2 (three short flashes). Here BeamBuild's tables (window 1 + COLDATA, the flashlight's) get, above
+  the beam's first line, an entry lighting lines 16 to min(135, beam top) with COLDATA '4' × 0.35 (additive, CGWSEL's
+  math inside window 1): the beam stays whole below. Not during THUNDERHEAD's own flash (th_fla).
+- **The set pieces' bulbs**: tools/extract-scenery.js draws each piece's frames 1-255 and keeps the pixels with two
+  looks (build/art/scenery-anim.json: x, y, the two colours, a 256-bit schedule). pack.js lampsOf picks the bulbs'
+  cores (both opaque, the on look ≥ 140 luminance and ≥ 60 over the off, 2-9 pixels in a 2-3 px box, on 16-240 of 256
+  frames), groups them by colour pair (1-2 schedules a pair, at most 6 entries a stage), and gives each class a colour of
+  its own in the long mid's palettes (conv.js: entries 0x8000+ never merge with others; layers.js reduceTiles never
+  merges tiles holding them). The halo pixels around a core are put to their dim look (a halo cannot blink). LAMPS: per
+  stage a pointer to n, then per class on, off, the schedule (32 bytes), the CGRAM entries.
+  lamps.s LampsStep (each game frame, not under the tally's palettes or CONTINUE?) writes a class's entries again
+  (CgPush) when its bit for frame & 255 changes, only if the CGRAM queue (8) has room for them all, else next frame.
+  Stages with bulbs: 9 (ferris: the gate's flickering bulb and the lamp eyes, 2 classes) and 11 (pier: the strings of
+  coloured lights, 6 classes, 8 entries). The others' live parts are swings, smooth glows or moving parts, not bulbs.
 

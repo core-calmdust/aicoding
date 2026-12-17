@@ -127,6 +127,8 @@ function reduceTiles(lay, fits, bpp, maxE) {
   const T = lay.tiles.tiles.map(dec), N = T.length;
   const rgb = (i, v) => v ? C.rgbOf(lay.pals[lay.tpal[i] || 0][v - 1]) : null;
   const px = T.map((t, i) => t.map(v => rgb(i, v)));
+  // (a tile with a lamp's own entry (0x8000 + class) is neither merged away nor merged into)
+  const lampT = T.map((t, i) => t.some(v => v && (lay.pals[lay.tpal[i] || 0][v - 1] & 0x8000)));
   // (the cost: per pixel a quarter, and per 2×2 the mean in full: two dithers of the same shade merge cheaply, as they
   // look alike from a step back, the moon's halo above all)
   const cost = (a, b, f) => { let e = 0; const B = px[b], S = new Float64Array(48); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
@@ -138,7 +140,7 @@ function reduceTiles(lay, fits, bpp, maxE) {
   for (let i = 0; i < N; i++) if (!used.has(i)) alive[i] = false;
   // nearest live neighbour of each live tile
   const best = new Array(N).fill(null);
-  const findBest = (a) => { let m = null; for (let b = 0; b < N; b++) if (b !== a && alive[b]) for (let f = 0; f < 4; f++) { const e = cost(a, b, f); if (!m || e < m.e) m = { b, f, e }; } best[a] = m; };
+  const findBest = (a) => { if (lampT[a]) { best[a] = null; return; } let m = null; for (let b = 0; b < N; b++) if (b !== a && alive[b] && !lampT[b]) for (let f = 0; f < 4; f++) { const e = cost(a, b, f); if (!m || e < m.e) m = { b, f, e }; } best[a] = m; };
   for (let a = 0; a < N; a++) if (alive[a]) findBest(a);
   let merges = 0;
   while (!fits(lay.cols)) {
