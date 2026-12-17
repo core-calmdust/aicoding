@@ -838,10 +838,7 @@ T.add('zh-TW', {
 "mAutoPaste": "貼到 {k}（從這裡）",
 "mAutoDel": "刪除 {k} 的點",
 "mAutoAll": "選取 {k} 的所有點",
-"qGo": "量化（Q）：把選取的音符（沒有則為選取區域內的音符）對齊到格線",
 "qVal": "格線",
-"qValH": "量化格線",
-"qMore": "量化詳細設定（強度、搖擺、範圍）",
 "qTitle": "量化",
 "qGridF": "格線（{g}）",
 "qGridS": "格線",
@@ -865,5 +862,11 @@ T.add('zh-TW', {
 "qFrame": "格線設為「影格」，無法量化",
 "qDone": "已量化 {n} 個音符（{q}，強度 {s}%）",
 "qDoneR": "已量化區域中的 {n} 個音符（{q}，強度 {s}%）",
-"qSame": "已經對齊到 {q}"
+"qSame": "已經對齊到 {q}",
+"full": "全螢幕",
+"fullOff": "結束全螢幕",
+"k_full": "全螢幕",
+"inspTrack": "音軌",
+"inspPick": "要編輯的聲道",
+"inspNotes": "{n} 個音符"
 });

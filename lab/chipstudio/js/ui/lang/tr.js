@@ -838,10 +838,7 @@ T.add('tr', {
 "mAutoPaste": "{k} çizgisine yapıştır (buradan)",
 "mAutoDel": "{k} noktalarını sil",
 "mAutoAll": "Tüm {k} noktalarını seç",
-"qGo": "Kuantize (Q): seçilen notalar, yoksa seçilen bölgelerin notaları ızgaraya çekilir",
 "qVal": "Izgara",
-"qValH": "Kuantize ızgarası",
-"qMore": "Kuantize ayrıntıları (güç, swing, aralık)",
 "qTitle": "Kuantize",
 "qGridF": "Izgara ({g})",
 "qGridS": "Izgara",
@@ -865,5 +862,11 @@ T.add('tr', {
 "qFrame": "Izgara kare olarak ayarlı: kuantize edilecek bir şey yok",
 "qDone": "{n} nota kuantize edildi ({q}, güç %{s})",
 "qDoneR": "Bölgelerin {n} notası kuantize edildi ({q}, güç %{s})",
-"qSame": "Zaten {q} üzerinde"
+"qSame": "Zaten {q} üzerinde",
+"full": "Tam ekran",
+"fullOff": "Tam ekrandan çık",
+"k_full": "Tam ekran",
+"inspTrack": "Parça",
+"inspPick": "Düzenlenecek kanal",
+"inspNotes": "{n} nota"
 });

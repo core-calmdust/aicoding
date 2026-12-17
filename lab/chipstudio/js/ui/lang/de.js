@@ -838,10 +838,7 @@ T.add('de', {
 "mAutoPaste": "In {k} einfügen (ab hier)",
 "mAutoDel": "{k}-Punkte löschen",
 "mAutoAll": "Alle {k}-Punkte wählen",
-"qGo": "Quantisieren (Q): die gewählten Noten, sonst die Noten der gewählten Regionen, aufs Raster ziehen",
 "qVal": "Raster",
-"qValH": "Quantisierungsraster",
-"qMore": "Quantisierung im Detail (Stärke, Swing, Bereich)",
 "qTitle": "Quantisieren",
 "qGridF": "Raster ({g})",
 "qGridS": "Raster",
@@ -865,5 +862,11 @@ T.add('de', {
 "qFrame": "Das Raster steht auf Frames: nichts zum Quantisieren",
 "qDone": "{n} Noten quantisiert ({q}, Stärke {s} %)",
 "qDoneR": "{n} Noten der Regionen quantisiert ({q}, Stärke {s} %)",
-"qSame": "Schon auf {q}"
+"qSame": "Schon auf {q}",
+"full": "Vollbild",
+"fullOff": "Vollbild beenden",
+"k_full": "Vollbild",
+"inspTrack": "Spur",
+"inspPick": "Der Kanal zum Bearbeiten",
+"inspNotes": "{n} Noten"
 });

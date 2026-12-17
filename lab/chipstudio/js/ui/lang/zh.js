@@ -838,10 +838,7 @@ T.add('zh', {
 "mAutoPaste": "粘贴到 {k}（从这里）",
 "mAutoDel": "删除 {k} 的点",
 "mAutoAll": "选择 {k} 的所有点",
-"qGo": "量化（Q）：把选中的音符（没有则为选中区域内的音符）对齐到网格",
 "qVal": "网格",
-"qValH": "量化网格",
-"qMore": "量化详情（强度、摇摆、范围）",
 "qTitle": "量化",
 "qGridF": "网格（{g}）",
 "qGridS": "网格",
@@ -865,5 +862,11 @@ T.add('zh', {
 "qFrame": "网格设为“帧”，无法量化",
 "qDone": "已量化 {n} 个音符（{q}，强度 {s}%）",
 "qDoneR": "已量化区域中的 {n} 个音符（{q}，强度 {s}%）",
-"qSame": "已经对齐到 {q}"
+"qSame": "已经对齐到 {q}",
+"full": "全屏",
+"fullOff": "退出全屏",
+"k_full": "全屏",
+"inspTrack": "轨道",
+"inspPick": "要编辑的声道",
+"inspNotes": "{n} 个音符"
 });

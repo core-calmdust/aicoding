@@ -838,10 +838,7 @@ T.add('pt', {
 "mAutoPaste": "Colar em {k} (a partir daqui)",
 "mAutoDel": "Apagar os pontos de {k}",
 "mAutoAll": "Selecionar todos os pontos de {k}",
-"qGo": "Quantizar (Q): as notas escolhidas ou, sem elas, as das regiões escolhidas, levadas à grade",
 "qVal": "Grade",
-"qValH": "Grade da quantização",
-"qMore": "Detalhes da quantização (força, swing, alcance)",
 "qTitle": "Quantizar",
 "qGridF": "Grade ({g})",
 "qGridS": "Grade",
@@ -865,5 +862,11 @@ T.add('pt', {
 "qFrame": "A grade está em quadros: nada para quantizar",
 "qDone": "{n} notas quantizadas ({q}, força {s}%)",
 "qDoneR": "{n} notas das regiões quantizadas ({q}, força {s}%)",
-"qSame": "Já estão em {q}"
+"qSame": "Já estão em {q}",
+"full": "Tela cheia",
+"fullOff": "Sair da tela cheia",
+"k_full": "Tela cheia",
+"inspTrack": "Faixa",
+"inspPick": "O canal a editar",
+"inspNotes": "{n} notas"
 });

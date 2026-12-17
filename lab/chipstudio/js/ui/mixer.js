@@ -227,9 +227,12 @@ class Mixer {
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
     if (CS.panKind(c)) box.append(this.pan(c, true));
     const show = v => { box.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.left !== b) knob.style.left = b; if (num.textContent !== t) num.textContent = t; box.classList.toggle('off', v <= 0); };
-    show(this.val(c.id)); (this.minis || (this.minis = {}))[c.id] = show; if (this.fv) delete this.fv['m' + c.id];
+    show(this.val(c.id)); show.el = box;
+    // (one channel can show its fader twice: its row in the track list and the inspector) the ones still on the page
+    const M = this.minis || (this.minis = {}), all = ((M[c.id] && M[c.id].all) || []).filter(f => f.el.isConnected).concat(show);
+    const each = v => { for (const f of all) f(v); }; each.all = all; M[c.id] = each; if (this.fv) delete this.fv['m' + c.id];
     const at = e => { const r = fd.getBoundingClientRect(); let v = fromY(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); if (this.onOff(c)) v = v >= UNITY / 2 ? UNITY : 0; else { v = Math.round(v); if (Math.abs(v - UNITY) <= 2) v = UNITY; } return v; };
-    const set = (v, live) => { this.put(c.id, v); const w = this.val(c.id); show(w); A.sendSong(); A.roll.dirty = true; if (this.strips[c.id]) this.strips[c.id].show(w); if (!live) A.save(); };
+    const set = (v, live) => { this.put(c.id, v); const w = this.val(c.id); M[c.id](w); A.sendSong(); A.roll.dirty = true; if (this.strips[c.id]) this.strips[c.id].show(w); if (!live) A.save(); };
     box.onclick = e => e.stopPropagation();
     fd.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); this.grab(); set(at(e), true);
