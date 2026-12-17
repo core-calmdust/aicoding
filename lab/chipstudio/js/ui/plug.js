@@ -44,7 +44,7 @@ const Plugs = {
   close(id) { const W = this.wins[id]; if (W) W.close(); },
   isOpen(id) { return !!this.wins[id]; },
   // after an undo, a new project, a song change: every window shows the parameters again (or closes when its target is gone)
-  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } },
+  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); },
   loop() {
     if (this.raf) return;
     const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return; for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
@@ -227,23 +227,16 @@ const Plugs = {
       + '</defs></svg>';
     document.body.append(d.firstChild);
   },
-  /* a workflow: numbered steps as tabs (each with a live summary of its settings), one step's controls shown at a time.
-     steps: [{ id, label, sum() → text, body }]; the chosen step is kept per window (key). el.extra: room at the bar's right */
+  /* a workflow: every step at once, side by side in the signal's order (numbered, an arrow between them), each with a
+     live summary of its settings. steps: [{ id, label, sum() → text, body, wide }]; el.extra: a bar above them (shown
+     when it holds something visible) */
   flow(key, steps) {
-    const el = h('div', 'pflow'), bar = h('div', 'pflowt'), box = h('div', 'pflowb'); el.append(bar, box);
-    let cur = (store()[key] || {}).tab; if (!steps.some(s => s.id === cur)) cur = steps[0].id;
-    const tabs = steps.map((s, i) => {
-      const b = h('button', ''); b.append(h('i', '', String(i + 1)), h('span', ''));
-      b.lastChild.append(h('b', '', s.label), h('small', '', ''));
-      b.onclick = () => { if (cur === s.id) return; cur = s.id; keep(key, { tab: cur }); el.upd(); if (el.onTab) el.onTab(cur); };
-      bar.append(b); s.body.classList.add('pflowp'); box.append(s.body); return b;
+    const el = h('div', 'pflow'), row = h('div', 'pflowr'); el.extra = h('div', 'pflowx'); el.append(el.extra, row);
+    const sums = steps.map((s, i) => {
+      const st = h('div', 'pstep' + (s.wide ? ' wide' : '')), hd = h('div', 'psteph'), sm = h('small', '', '');
+      hd.append(h('i', '', String(i + 1)), h('b', '', s.label), sm); s.body.classList.add('pstepb'); st.append(hd, s.body); row.append(st); return sm;
     });
-    el.extra = h('div', 'pflowx'); bar.append(el.extra);
-    el.cur = () => cur;
-    el.upd = () => steps.forEach((s, i) => {
-      const on = s.id === cur; tabs[i].classList.toggle('on', on); s.body.hidden = !on;
-      const t = s.sum ? s.sum() : '', sm = tabs[i].lastChild.lastChild; if (sm.textContent !== t) sm.textContent = t;
-    });
+    el.upd = () => steps.forEach((s, i) => { const t = s.sum ? s.sum() : ''; if (sums[i].textContent !== t) sums[i].textContent = t; });
     el.upd(); return el;
   },
   // a display in its bezel (a glass sheen over it)
