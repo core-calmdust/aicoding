@@ -797,7 +797,7 @@ T.add('tr', {
 "laneExpH": "İfade: fader’ın üstünde sesi yükselten ya da alçaltan çizgi (%100 yazıldığı gibi)",
 "laneModH": "Modülasyon: vibrato derinliği (0–127). Hızı ve 127’deki derinlik sol altta",
 "lanePbH": "Pitch bend: perdeyi büken çizgi (±%100 bükme aralığı). Aralık sol altta; “Basamak” tam yarım seslerle büker",
-"laneEditH": "Kalemle çizin. Seçimle noktaları tutup sürükleyin (Shift ekler, çerçeve birkaçını seçer, Ctrl/⌘ basılıyken daha ince adım), iki nokta arasındaki çizgiyi yukarı/aşağı sürükleyerek o bölümü yükseltin veya alçaltın (Alt: eğri), çift tık nokta koyar veya kaldırır, Delete seçilenleri siler",
+"laneEditH": "Kalemle çizin. Seçimle noktaları tutup sürükleyin (Shift ekler, çerçeve birkaçını seçer, Ctrl/⌘ basılıyken daha ince adım), iki nokta arasındaki çizgiyi yukarı/aşağı sürükleyerek o bölümü yükseltin veya alçaltın (Alt: eğri; ilk noktadan önceki ve son noktadan sonraki çizgi de), çift tık nokta koyar veya kaldırır, Delete seçilenleri siler",
 "modRate": "Modülasyon hızı",
 "modDepth": "127’deki derinlik (yarım ses)",
 "pbRange": "Bükme aralığı (yarım ses)",

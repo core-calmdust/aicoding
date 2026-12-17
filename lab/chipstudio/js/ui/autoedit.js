@@ -3,6 +3,7 @@
      { id, k, track() (the channel's track, made if it has none), tx(t) / xt(x), y(v) / v(y) (CS.AUTO[k]'s range),
        x0 / x1 (the drawn span), top / bot, len (the song's end), snap(t) }
    Tools: select (a point: pick and drag, Ctrl / ⌘ held: finer and off the grid, Shift adds; a segment: its two ends up or down together, Alt: bend it;
+   the flat line before the first point or after the last: up or down with that point;
    elsewhere a box), draw (freehand; Shift: a
    straight line), erase, curve (bend a segment wherever it is grabbed). A point pressed with any tool is dragged as
    the select tool drags it (the eraser takes it away if it is let go without moving). A double-click puts a point in or takes one
@@ -65,6 +66,13 @@ class AutoEdit {
     const k = P.findIndex(q => q[0] > t) - 1; if (k < 0 || k + 1 >= P.length) return null;
     return near === false || Math.abs(V.y(CS.autoAt(P, t)) - y) <= 6 ? P[k] : null;
   }
+  // the flat line before the first point or after the last one, when (x, y) is near it: { pt (the end point it
+  // holds the value of), a / b (its span in ticks) }
+  edge(V, x, y) {
+    const P = this.pts(V); if (!P) return null; const t = V.xt(x), f = P[0], l = P[P.length - 1];
+    const q = t < f[0] ? f : t > l[0] ? l : null; if (!q || Math.abs(V.y(q[1]) - y) > 6 || Math.abs(V.tx(q[0]) - x) <= 7) return null;
+    return q === f ? { pt: q, a: 0, b: q[0] } : { pt: q, a: q[0], b: V.len };
+  }
   // the points the drawing makes: what was between `a` and `b` goes, then `pts` go in (a channel with none starts at
   // its resting value)
   set(V, a, b, pts) {
@@ -95,7 +103,7 @@ class AutoEdit {
   // the pointer over the line with no button: what it is over, and the cursor that says what a press does
   over(V, x, y, tool) {
     const h = this.hit(V, x, y); const ch = h !== this.hover; this.hover = h;
-    const cur = h ? (this.drag && this.drag.mode === 'move' ? 'grabbing' : 'grab') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') ? 'ns-resize' : tool === 'draw' ? 'crosshair' : tool === 'erase' ? 'cell' : 'default';
+    const cur = h ? (this.drag && this.drag.mode === 'move' ? 'grabbing' : 'grab') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') || tool === 'select' && this.edge(V, x, y) ? 'ns-resize' : tool === 'draw' ? 'crosshair' : tool === 'erase' ? 'cell' : 'default';
     return { changed: ch, cursor: cur };
   }
   down(V, e, tool, x, y) {
@@ -121,9 +129,12 @@ class AutoEdit {
       if (seg) {
         A.begin(); const P = this.pts(V), nx = P[P.indexOf(seg) + 1];
         if (e.altKey) this.drag = { mode: 'bend', seg, c0: seg[2] || 0, y0: y, up: nx[1] >= seg[1] };
-        else { sel.clear(); sel.add(seg); sel.add(nx); this.drag = { mode: 'lift', pt: seg, y0: y, orig: [[seg, seg[1]], [nx, nx[1]]] }; }
+        else { sel.clear(); sel.add(seg); sel.add(nx); this.drag = { mode: 'lift', pt: seg, y0: y, orig: [[seg, seg[1]], [nx, nx[1]]], span: [seg[0], nx[0]] }; }
         return true;
       }
+      // the flat line before the first point / after the last: it goes up or down with the point at its end
+      const ed = this.edge(V, x, y);
+      if (ed) { A.begin(); sel.clear(); sel.add(ed.pt); this.drag = { mode: 'lift', pt: ed.pt, y0: y, orig: [[ed.pt, ed.pt[1]]], span: [ed.a, ed.b] }; return true; }
       if (!e.shiftKey) sel.clear();
       this.drag = { mode: 'band', x0: x, y0: y, x1: x, y1: y, keep: new Set(sel) }; return true;
     }
@@ -214,7 +225,7 @@ class AutoEdit {
           // dragged: the help tag (where the point is, its value, how far it went; a segment: its span)
           const D = this.drag, T = G.T, A = this.app, name = T('lane' + V.k[0].toUpperCase() + V.k.slice(1)), o0 = D.orig.find(r => r[0] === q), n = D.orig.length;
           const v0 = o0 ? (D.mode === 'lift' ? o0[1] : o0[2]) : q[1], dv = Math.round((q[1] - v0) * 10) / 10, rows = [];
-          if (D.mode === 'lift') { const nx = D.orig[1] && D.orig[1][0]; rows.push([T('dtSpan'), A.fmtPos(q[0]) + ' – ' + (nx ? A.fmtPos(nx[0]) : '')]); }
+          if (D.mode === 'lift') rows.push([T('dtSpan'), A.fmtPos(D.span[0]) + ' – ' + A.fmtPos(D.span[1])]);
           else rows.push([T('dtPos'), A.fmtPos(q[0])]);
           rows.push([T('dtVal'), this.label(V, q[1])]); if (dv) rows.push([T('dtDelta'), (dv > 0 ? '+' : '−') + this.label(V, Math.abs(dv)).replace(/^\+/, ''), true]);
           A.tag({ title: (D.mode === 'lift' ? T('dtLift') : T('dtPoint')) + ' · ' + name + (D.mode !== 'lift' && n > 1 ? ' ×' + n : ''), color: L.c, rows, cv: g.canvas, x: V.tx(q[0]), y: V.y(q[1]) });

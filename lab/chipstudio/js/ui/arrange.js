@@ -80,7 +80,7 @@ class Arrange {
   autoAt(x, y) {
     if (!this.ak || this.mini || this.rh() < 14 || x < HEAD || y < this.top()) return null;
     const r = this.yr(y), V = this.rowV(r); if (!V) return null;
-    return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y)) };
+    return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) };
   }
   /* ---------- geometry ---------- */
   rows() { return this.app.channels(); }
