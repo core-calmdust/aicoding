@@ -116,9 +116,9 @@ function place(idx, pal, noFlip, P) {
 const NEAR = !!process.env.NG8, NEAR_E = +(process.env.NG8_E || 0), NEAR_M = +(process.env.NG8_M || 1e6), NEAR_LOG = [];
 const near = (() => {
   const buckets = new Map(), dtab = new Map(), S = 1.5;
-  const tab = (pal, P) => { let d = dtab.get(pal); if (d) return d; d = new Int32Array(256);
+  const tab = (pal, P) => { const pk = pal + ':' + P.join(','); let d = dtab.get(pk); if (d) return d; d = new Int32Array(256);   /* (by the colours: the stages' backdrops share their palette numbers) */
     for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) d[a * 16 + b] = a && b && P[a - 1] != null && P[b - 1] != null ? d2(P[a - 1], P[b - 1]) : (a === b ? 0 : NEAR_M);
-    dtab.set(pal, d); return d; };
+    dtab.set(pk, d); return d; };
   // (the see-through dots: all of them must match, or with NG8_M a 4×4 map of the blocks at least half drawn)
   const sig = (idx, P) => { let n = 0, r = 0, g = 0, b = 0; const m = Buffer.alloc(32), q = new Uint8Array(16);
     for (let i = 0; i < 256; i++) if (idx[i]) { m[i >> 3] |= 1 << (i & 7); q[((i >> 6) << 2) | ((i & 15) >> 2)]++; const c = P[idx[i] - 1] || 0; r += RR(c); g += GG(c); b += BB(c); n++; }
