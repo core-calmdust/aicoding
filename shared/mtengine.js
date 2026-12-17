@@ -253,12 +253,12 @@
   let opt = null;
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>';
   const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
-  function set(v) {
+  function set(v, asked) {   // (asked: the page has asked already in its own way — BIT8YTE's dialog; no confirm())
     if (v) {
       if (ISO) { LS.set(K_PREF, '1'); emit(); return; }
       const prev = pref(); LS.set(K_PREF, '1');
       if (dipLikely()) { reload(); return; }   // Chromium: Document-Isolation-Policy first (sign-in stays); if it does not work, the next time asks for COOP mode
-      if (!confirm(tx('reload'))) { if (prev === null) LS.del(K_PREF); else LS.set(K_PREF, prev); return; }
+      if (!asked && !confirm(tx('reload'))) { if (prev === null) LS.del(K_PREF); else LS.set(K_PREF, prev); return; }
       ensureSW().then(() => setFlag(true)).then(reload);
     } else {
       LS.set(K_PREF, '0');
