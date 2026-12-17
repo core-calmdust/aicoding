@@ -1033,16 +1033,19 @@ class App {
     sel.title = T('laneSel') + '\n' + (par ? this.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
     sel.className = 'lsel lm-' + (par ? 'par' : k); o.innerHTML = '';
     if (par) { const g = h('span', 'lgrp'); g.textContent = this.autoGroup(k); o.append(g); }
-    const pick = (label, title, vals, cur, fmt, set) => {
-      const w = h('label', 'lo'); w.title = title; const s2 = h('select'); for (const v of vals) { const op = h('option', '', fmt(v)); op.value = v; s2.append(op); } s2.value = cur;
-      s2.onchange = () => { this.begin(); set(+s2.value); CS.autoClean(this.track()); this.commit(); this.touched(); this.laneUI(); };
-      w.append(h('span', '', label), s2); o.append(w);
+    /* [12-17 こあ「ピッチベンド：マウス上下ドラッグ方式（左側と同じ）に」] a value of a list as the inspector's field
+       (StudioInsp.num: drag up / down, the wheel, the up / down mark, double-click for the default) */
+    const pick = (label, title, vals, cur, def, fmt, set) => {
+      const w = h('div', 'lo'); w.title = title; let i0 = vals.indexOf(cur); if (i0 < 0) i0 = vals.indexOf(def);
+      const f = this.insp.num({ val: i0, min: 0, max: vals.length - 1, def: vals.indexOf(def), px: 10, blank: false, fmt: i => fmt(vals[i]), title,
+        start: () => this.begin(), set: i => { set(vals[i]); CS.autoClean(this.track()); this.touched(); }, end: () => { this.commit(); this.laneUI(); } });
+      w.append(h('span', '', label), f); o.append(w);
     };
     if (k === 'mod') {
-      pick(T('modRateS'), T('modRate'), [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32], CS.modRate(tr), v => String(v), v => { this.track().modR = v; });
-      pick(T('modDepthS'), T('modDepth'), [0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2], CS.modDepth(tr), v => String(v), v => { this.track().modD = v; });
+      pick(T('modRateS'), T('modRate'), [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32], CS.modRate(tr), CS.modRate(null), v => String(v), v => { this.track().modR = v; });
+      pick(T('modDepthS'), T('modDepth'), [0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2], CS.modDepth(tr), CS.modDepth(null), v => v + ' ' + T('semiU'), v => { this.track().modD = v; });
     } else if (k === 'pb') {
-      pick('±', T('pbRange'), [1, 2, 3, 4, 5, 7, 12, 24], CS.pbRange(tr), v => String(v), v => { this.track().pbr = v; });
+      pick('±', T('pbRange'), [1, 2, 3, 4, 5, 7, 12, 24], CS.pbRange(tr), CS.pbRange(null), v => v + ' ' + T('semiU'), v => { this.track().pbr = v; });
       const b = h('button', 'lo st' + (tr && tr.pbs ? ' on' : ''), T('pbStepS')); b.title = T('pbStep'); b.setAttribute('aria-pressed', !!(tr && tr.pbs));
       b.onclick = () => { this.begin(); const t2 = this.track(); t2.pbs = !t2.pbs; CS.autoClean(t2); this.commit(); this.touched(); this.laneUI(); };
       o.append(b);
