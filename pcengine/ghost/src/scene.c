@@ -16,6 +16,9 @@
 u8 sc_arg, sc_res;
 void scene_enter(void), scene_pals(void), scene_luts(void);
 void sc_lzv(const u8 *src, u8 *dst);   /* scenea.s */
+extern const u8 *blk_src; extern u16 blk_len;
+/* a moon's block (moon.c, bank 15): packed at blk_src (mapped at 0x6000) into VRAM at blk_len */
+void moon_lz(void) { sc_lzv(blk_src, (u8 *)blk_len); }
 
 /* a run of the frame's cells: n values from (row, column) */
 static void hud_run(const u8 *q, u8 sr, u8 c, u8 n) {   /* (the HUD's rows: its words as the scene found them) */

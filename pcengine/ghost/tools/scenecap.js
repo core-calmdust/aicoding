@@ -101,7 +101,7 @@ async function capture(page, spec) {
     const old = D.use(fake);
     try {
       for (let t = 0; t < spec.T; t++) {
-        S.t = t; S.frame = t; if (spec.each) (new Function('S', 't', spec.each))(S, t);
+        S.t = t; S.frame = t; if (spec.each) (new Function('S', 't', 'G', spec.each))(S, t, G);
         for (const c of all) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); }
         for (const key in objCv) { objCv[key].x.setTransform(1, 0, 0, 1, 0, 0); objCv[key].x.clearRect(0, 0, OW, OH); objCv[key].x.setTransform(1, 0, 0, 1, M, M); }
         for (const n in inst) { inst[n] = -1; drawn[n] = new Set(); }

@@ -20,6 +20,7 @@ python3 tools/cleartab.py > /dev/null
 [ build/scenes.bin -nt tools/scenes.js ] || node tools/scenes.js   # (CONTINUE? and GAME OVER: from build/scene/*.bin, tools/extract-scenes.js)
 node tools/music.js                      # (the music and effects: build/music.bin, sndtab.s)
 python3 tools/moon.py > /dev/null          # (the skies' moons: sprites, build/moon.bin)
+node tools/moonpack.js > /dev/null         # (its blocks packed)
 python3 tools/boss.py > /dev/null          # (the bosses' blocks: build/boss_<k>.bin, into their stages' pages)
 python3 tools/clocktab.py                  # (KING CUCKOO's pendulum tables: build/clocktab.h)
 [ -f build/front/title.bin ] || node tools/extract-front.js   # (the title: drawn by the browser version, needs Chromium)
