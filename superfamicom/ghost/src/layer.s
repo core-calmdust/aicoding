@@ -863,24 +863,45 @@ ColOut:
   .a16
   .i16
   jsr ColFind
-@cell:
+  lda ll                     ; the world: only its cells in the row window (by halving: the cells stand by row), not
+  bne @wc                    ; each of a tall column's 40+ looked at; the other layers: all
+  lda w_on
+  beq @wc
+  stz t0
   lda cn
+  sta t1
+  lda w_wt
+  jsr RwLb
+  lda t0
+  pha                        ; (the first in)
+  lda cn
+  sta t1
+  lda w_wt
+  clc
+  adc #32
+  jsr RwLb
+  pla
+  sta t1
+  lda t0
+  sec
+  sbc t1
+  sta cn                     ; (the count in)
+  lda t1
+  asl
+  adc t1
+  adc cp
+  sta cp
+@wc: lda cn
   beq @done
   dec cn
-  lda [cp]
-  and #$FF
-  sta ci_row
-  jsr InWin
-  bcs @next
   ldy #1
   lda [cp],y
   jsr CellOut
-@next:
   lda cp
   clc
   adc #3
   sta cp
-  bra @cell
+  bra @wc
 @done:
   rts
 
@@ -1242,7 +1263,7 @@ RwCount:
   sta t3                     ; (the cells)
   stz t0
   lda f:rw_ow
-  jsr @lb
+  jsr RwLb
   lda t0
   asl
   adc t0
@@ -1253,7 +1274,7 @@ RwCount:
   lda f:rw_ow
   clc
   adc #32
-  jsr @lb
+  jsr RwLb
   lda t0
   asl
   adc t0
@@ -1261,7 +1282,7 @@ RwCount:
   sta f:RW_HI,x
   ldx t4
   rts
-@lb: ; A = a row → t0 = the first cell (index, from t0 below t1) at or below it (Y, t2 used)
+RwLb: ; A = a row → t0 = the first cell (index, from t0 below t1) at or below it (Y, t2 used)
   sta t2
 @bl: lda t0
   cmp t1

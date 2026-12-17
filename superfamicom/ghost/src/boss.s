@@ -3182,13 +3182,29 @@ CacheInit:
   cpx bo_ns
   bne :-
   stx bo_nfree
-  ldx #0
-  lda #0
-: sta f:pc_slot,x
-  sta f:pc_attr,x
-  inx
-  inx
-  cpx #512*2
+  ldx #0                     ; (pc_slot, pc_attr: 2 KB of 0, 16 words a turn — a third of a frame a word at a time)
+: lda #0
+  sta f:pc_slot+0,x
+  sta f:pc_slot+2,x
+  sta f:pc_slot+4,x
+  sta f:pc_slot+6,x
+  sta f:pc_slot+8,x
+  sta f:pc_slot+10,x
+  sta f:pc_slot+12,x
+  sta f:pc_slot+14,x
+  sta f:pc_slot+16,x
+  sta f:pc_slot+18,x
+  sta f:pc_slot+20,x
+  sta f:pc_slot+22,x
+  sta f:pc_slot+24,x
+  sta f:pc_slot+26,x
+  sta f:pc_slot+28,x
+  sta f:pc_slot+30,x
+  txa
+  clc
+  adc #32
+  tax
+  cpx #512*2*2
   bne :-
   ; the cells: their places (dx, dy from the box) into RAM, nothing shown
   lda bo_cd
@@ -3614,6 +3630,9 @@ SmallFree:
   lda f:sm_list,x
   plx
   sta f:sm_list,x
+  lda bo_nfree               ; (enough for the missing: the rest stay in, for later)
+  cmp bo_nmiss
+  bcs @d
   bra @l
 @keep: plx
   inx

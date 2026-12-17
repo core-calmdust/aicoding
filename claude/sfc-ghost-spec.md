@@ -364,3 +364,11 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   bytes (BcdToPd). A boss's pieces read the flip bits only for THE MANOR, and a missing piece is marked once a frame
   by its pc_used (no search of the list). All stages 137 → 111 late frames (stage 11 30 → 20, stage 8 33 → 19; of
   stage 17's 32, 27 are its load behind a blank screen, and each stage's first one or three are its own load).
+- Fewer pictures where the SFC runs short (こあ 2026-12-17「絵は減らす方向で最適化して良い」): the embers have no tail,
+  a hazard's sparks (HzSpk) are half the browser's, and while frames run late no new sparks start and the set pieces'
+  bulbs (LampsStep) change every other frame. Faster, the same pictures: a pop's glyphs are made once when it comes
+  (PopBuild → PC_G $7FDE88, 36 bytes a pop; PopDraw only places them), a column going out (ColOut) goes only through
+  the world's cells in the row window (by halving) and no longer asks InWin of each, a burst's dots are placed only
+  when drawn, SmallFree frees only as many slots as the missing pieces want, CacheInit clears pc_slot / pc_attr 16
+  words a turn. All stages 111 → 91 late frames (stage 11 20 → 10, stage 8 19 → 13; still left: KING CUCKOO's cog
+  aim making the cart's path at once after the loop's rewind, and the boss's first frames).
