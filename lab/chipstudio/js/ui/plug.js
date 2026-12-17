@@ -36,7 +36,7 @@ function mapOf(o) {
 const snap = (v, o) => { if (o.step) v = Math.round(v / o.step) * o.step; else if (o.map === 'log') { const d = Math.pow(10, Math.floor(Math.log10(Math.abs(v) || 1)) - 2); v = Math.round(v / d) * d; } return clamp(+v.toFixed(6), o.min, o.max); };
 
 const Plugs = {
-  wins: {}, z: 60, app: null,
+  wins: {}, z: 60, app: null, ak: new Set(),
   init(app) { this.app = app; },
   /* [12-17 こあ「ctrl+w でフォーカスを当てているプラグインウィンドウを消したい」] the floating windows (plugins and the
      meters) in the order they were last touched: the key 'winClose' (keys.js) closes the one in front. Each is { el, close } */
@@ -53,7 +53,8 @@ const Plugs = {
   refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); },
   loop() {
     if (this.raf) return;
-    const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return; for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
+    const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return;
+      const A = this.app; if (A && A.playing && A.song().mfxAuto) for (const e of this.ak) { if (e.isConnected) e.upd(); else this.ak.delete(e); } for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
     this.raf = requestAnimationFrame(step);
   },
 
@@ -196,7 +197,9 @@ const Plugs = {
       va.setAttribute('d', Math.abs(a - ab) < 0.3 ? '' : arc(ab, a, rT)); ptr.setAttribute('transform', `rotate(${a.toFixed(2)} ${R} ${R})`);
       const t = o.fmt ? o.fmt(v) : String(v); if (val.textContent !== t) val.textContent = t;
     };
-    el.upd = () => { const v = o.get(); if (v !== cur) show(v); el.classList.toggle('dis', !!(o.dis && o.dis())); };
+    el.upd = () => { const v = o.get(); if (v !== cur) show(v); el.classList.toggle('dis', !!(o.dis && o.dis())); if (o.auto) el.classList.toggle('pauto', o.auto()); };
+    // an automatable knob (the master's inserts): learn picks it (data-mk, mkOf), and while the song plays it follows its line
+    if (o.mkOf) { el.dataset.mk = ''; el.mkOf = o.mkOf; Plugs.ak.add(el); }
     el.upd();
     const put = (v, ph) => { v = snap(v, o); o.set(v, ph); show(v); };
     sv.onpointerdown = e => {

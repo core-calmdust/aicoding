@@ -519,6 +519,8 @@ Blink:
 WheelSparks:
   .a16
   .i16
+  lda f:ld_shed              ; (frames running late: they rest)
+  bne @no
   lda mode
   cmp #M_PLAY
   bne @no
@@ -664,17 +666,15 @@ WheelSparks:
   sta ws_k
   jmp @wheel
 : rts
-@mul: ; A × age / 256 (age ≤ 9)
-  sta t5
-  lda #0
-  ldx ws_age
-  beq @m0
-@ml: clc
-  adc t5
-  dex
-  bne @ml
-@m0: xba
-  and #$FF
+@mul: ; A (≤ 700) × age / 256 (age ≤ 9): the PPU's multiplier (as boss.s MulF2)
+  A8
+  sta M7A
+  xba
+  sta M7A
+  lda ws_age
+  sta M7B
+  A16
+  lda MPYM
   rts
 SPK_FALL: .word 0, 0, 0, 1, 1, 2, 3, 4, 6, 7          ; 0.09 age²
 SPK_TILE: .word OT_SM+TL_bulb|A_P7, OT_SM+TL_bulb|A_P7, OT_SM+TL_dotlw|A_P7, OT_SM+TL_dotl|A_P7, OT_SM+TL_dotl|A_P7

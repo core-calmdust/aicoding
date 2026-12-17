@@ -302,6 +302,7 @@ class Renderer {
     const m = CS.mfxHas && CS.mfxHas(proj) ? CS.mfxOf(proj) : null;
     if (!m) { this.fx = null; this.dry = false; return; }
     if (this.fx && this.fx.same(m)) this.fx.set(m); else this.fx = new CS.MasterChain(this.sr, m, opt || { inline: true });
+    this.fxM = m; this.fxS = { key: '' };   // (the settings the lines move from, CS.mfxAutoRun)
     this.dry = true;
   }
   prime() {
@@ -311,7 +312,8 @@ class Renderer {
   render(out, n, off, outR) {
     if (this.fx && !this.raw) {   // the inserts: the dry output both sides, through the chain, then the master
       off = off || 0; if (!this.fxL || this.fxL.length < n) { this.fxL = new Float32Array(n); this.fxR = new Float32Array(n); }
-      const L = this.fxL, R = this.fxR, pk = this.peak, keep = [pk[0], pk[1]];
+      const L = this.fxL, R = this.fxR, pk = this.peak, keep = [pk[0], pk[1]], C = this.seq.song;
+      CS.mfxAutoRun(this.fx, this.fxM, C && C.mfxA, this.seq.tick, this.fxS);   // the MASTER row's lines on the inserts' knobs
       this.render1(L, n, 0, R); pk[0] = keep[0]; pk[1] = keep[1];
       CS.fxOut(this.fx, L, R, n, this.master, pk);
       if (outR) { out.set(L.subarray(0, n), off); outR.set(R.subarray(0, n), off); }

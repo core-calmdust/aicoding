@@ -22,6 +22,7 @@ const ZMAX = 16, ZOUT = 4;
 const RMIN = 24, RMAX = 480, LANE_H = 46, AKMIN = 84, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
+CS.regColor = c => { const i = CS.CHX.findIndex(x => x.id === c.id); return ROWC[Math.max(0, i) % ROWC.length]; };   // a channel's region colour (the mixer's name plate wears it too)
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
 const LINKC = ['#ffd166', '#7ad7ff', '#ff9ad5', '#9be37a', '#c3a6ff', '#ffab76'];
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -84,8 +85,8 @@ class Arrange {
   // the parameter lines on the rows shown
   parKeys() { const o = []; for (const c of this.rows()) for (const k of this.app.parLines(c.id)) if (!o.includes(k)) o.push(k); return o; }
   // the lines a lane of channel id can show (a parameter only once the channel has its line)
-  laneKeys(id) { if (CS.isBusId(id)) return ['vol']; const A = this.app, st = CS.hwPans(CS.hwOf(A.P)); return [...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)]; }
-  okKey(id, k) { if (CS.isBusId(id)) return k === 'vol'; if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return false; if (CS.isPar(k)) return this.app.parLines(id).includes(k); return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)); }
+  laneKeys(id) { if (CS.isBusId(id)) return id === '@' + CS.BUS_M ? ['vol', ...this.app.parLines(id)] : ['vol']; const A = this.app, st = CS.hwPans(CS.hwOf(A.P)); return [...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)]; }
+  okKey(id, k) { if (CS.isBusId(id)) return k === 'vol' || (CS.isPar(k) && this.app.parLines(id).includes(k)); if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return false; if (CS.isPar(k)) return this.app.parLines(id).includes(k); return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)); }
   akList(id) { const v = this.akr[id]; if (v === undefined && CS.isBusId(id)) return this.app.hasLine(id, 'vol') ? ['vol'] : [];   /* (a bus track with a line: its lane open until closed by hand) */ return Array.isArray(v) ? v : v ? [v] : []; }
   // the lanes open under channel id's row (its lines that still fit; none while closed)
   lanes(id) {
@@ -114,10 +115,10 @@ class Arrange {
   laneMenu(id, i, btn) {
     const A = this.app, L = this.lanes(id);
     A.autoMenu(btn, { list: [null, ...this.laneKeys(id)], cur: L[i], has: k => A.hasLine(id, k), pick: k => { if (id !== A.S.ch) A.pickChannel(id); this.laneSet(id, i, k); },
-      del: k => A.autoDelLine(k, [id]), learn: CS.isBusId(id) ? null : () => { this.akAct[id] = L[i]; A.learnStart('arr'); } });
+      del: k => A.autoDelLine(k, [id]), learn: CS.isBusId(id) && id !== '@' + CS.BUS_M ? null : () => { this.akAct[id] = L[i]; A.learnStart('arr', id); } });
   }
   // the line of the channel being edited (the clipboard, the keys, F3 and the menu work on it): its last lane worked
-  get ak() { const V = this.ae.V; if (V && CS.isBusId(V.id) && this.ae.sel.size) return 'vol';   // (points picked on a bus row: the keys and the menu work there)
+  get ak() { const V = this.ae.V; if (V && CS.isBusId(V.id) && this.ae.sel.size) return V.k && this.okKey(V.id, V.k) ? V.k : 'vol';   // (points picked on a bus row: the keys and the menu work there)
     const id = this.S.ch, L = this.lanesOf(this.rows().findIndex(c => c.id === id)); return L.includes(this.akAct[id]) ? this.akAct[id] : L[0] || null; }
   // that line changed (F3, a knob learnt, a paste of another line): the lane in place; none: one opened; null: closed
   setAkOf(id, k) {

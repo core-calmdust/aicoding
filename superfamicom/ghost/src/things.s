@@ -351,6 +351,8 @@ pd_n0: .res 2
 .segment "CODE"
 
 ; ---- sparks (game.js sparks): A = colour, X = world x, Y = world y, t0 = how many ----
+; (spark i: angle i / n of a turn plus the frame's, by a running sum; speed × 1.3 from TAB_S13; life 18 + (i % 3) × 4;
+; the free slots searched on from the last)
 Sparks:
   .a16
   .i16
@@ -359,51 +361,42 @@ Sparks:
   sty sp_y
   lda t0
   sta sp_n
-  stz sp_i
-@s: lda sp_i
-  cmp sp_n
-  bne :+
-  rts
-: ; a free slot
+  beq @x
+  tax
+  lda #$FFFF                 ; (a turn / n, 8.8)
+  jsr Div16
+  sta sp_i                   ; sp_i: the step; t1 the running angle (8.8), t0 the life (the count is in sp_n)
+  stz t1
+  lda #18
+  sta t0
   ldx #0
-: lda fx_t,x
+@s: lda fx_t,x               ; a free slot
   beq :+
   inx
   inx
   cpx #MAXFX*2
-  bne :-
-  rts
-: ; the angle: i / n of a turn, plus the frame's
-  lda sp_i
-  xba
-  phx
-  ldx sp_n
-  jsr Div16
-  plx
+  bne @s
+@x: rts
+: lda t1+1
   clc
   adc fx_ang+1
   and #$FF
-  sta t1
-  ; vx = cos × 1.3, vy = sin × 1.3 − 0.5 (8.8)
-  clc
-  adc #64
-  and #$FF
   asl
   phx
   tax
-  lda f:TAB_SIN,x
-  plx
-  jsr Mul13
-  sta fx_vx,x
-  lda t1
-  asl
-  phx
-  tax
-  lda f:TAB_SIN,x
-  plx
-  jsr Mul13
+  lda f:TAB_S13,x
   sec
   sbc #128
+  tay                        ; (vy)
+  txa
+  clc
+  adc #128                   ; (+ a quarter turn: the cosine)
+  and #$1FF
+  tax
+  lda f:TAB_S13,x
+  plx
+  sta fx_vx,x
+  tya
   sta fx_vy,x
   lda sp_x
   sta fx_x,x
@@ -414,32 +407,24 @@ Sparks:
   sta fx_yf,x
   lda sp_c
   sta fx_c,x
-  ; t = 18 + (i % 3) × 4
-  lda sp_i
-  phx
-  ldx #3
-  jsr DivU8
-  txa
-  plx
-  asl
-  asl
-  clc
-  adc #18
+  lda t0
   sta fx_t,x
+  adc #4                     ; (carry clear)
+  cmp #30
+  bcc :+
+  lda #18
+: sta t0
   inx
   inx
   cpx fx_hi
   bcc :+
   stx fx_hi
-: inc sp_i
-  jmp @s
-; A (sin × 256) × 1.3 → 8.8
-Mul13:
-  .a16
-  phx
-  ldx #333
-  jsr MulS16
-  plx
+: lda t1
+  clc
+  adc sp_i
+  sta t1
+  dec sp_n
+  bne @s
   rts
 .segment "BSS"
 sp_c: .res 2
@@ -522,11 +507,25 @@ FX_TILE: .word OT_SM+TL_dot8|A_P7, OT_SM+TL_dot3|A_P7, OT_SM+TL_dots|A_P7, OT_SM
 FxDraw:
   .a16
   .i16
+  lda f:ld_shed              ; (frames running late: half of them a frame, by turns)
+  beq :+
+  lda frame
+  and #1
+  asl
+  ora #$8000
+: sta t5
   ldx #0
   cpx fx_hi
   beq @e
 @f: lda fx_t,x
   beq @n
+  bit t5
+  bpl :+
+  txa
+  eor t5
+  and #2
+  beq @n
+:
   cmp #9
   bcs :+
   lda #OT_SM+TL_dot3|A_P6

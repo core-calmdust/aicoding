@@ -1,23 +1,24 @@
-; GHOST TRAIN (SFC) — the miss's close-up (こあ 2026-12-17: Stella comes at the screen, growing): from OU_T0 frames into
-; a miss (not a fall) her ouch picture (tools/ouch.js: 16 frames, turning and growing to 3.6×, upright at the last) flies
-; from where she was to the screen's middle (OU_ZT frames, easing out), hangs there, then drops away below.
-; The frames take Stella's, the cart's and the arm's tiles (0-95: up to 24 pieces) and Stella's palettes; the cart and
+; GHOST TRAIN (SFC) — the miss's close-up (こあ 2026-12-17: Stella comes at the screen, growing; then 「トロッコごと」):
+; from OU_T0 frames into a miss (not a fall) the cart with her ouch pose on it (tools/ouch.js: 16 frames, turning and
+; growing to 2.4×, upright at the last) flies from where it was to the screen's middle (OU_ZT frames, easing out), hangs
+; there, then drops away below.
+; The frames take Stella's, the cart's and the arm's tiles (0-95: up to 24 pieces) and palettes 0-2 (hers, the cart's); the cart and
 ; the arm are not drawn meanwhile, and their frames are sent again afterwards (f_stella / f_cart / f_arm $FFFF).
 ; Code in bank $81 (CODE1).
 
 OU_T0 = 8                    ; (the first frames: the miss as before, the ouch pose thrown up with the cart)
 OU_ZT = 48                   ; frames to come at the screen (3 a picture)
 OU_HT = 24                   ; then held
-OU_CX = 128                  ; where she ends: her middle
+OU_CX = 128                  ; where it ends: its middle
 OU_CY = 112
 
-ou_x0 = $7FDE40              ; her middle on screen when it began (bank $7F's spare block, after debug.s's)
+ou_x0 = $7FDE40              ; the picture's middle on screen when it began (bank $7F's spare block, after debug.s's)
 ou_y0 = $7FDE42
 ou_f = $7FDE44               ; the picture in VRAM
 
 .segment "CODE1"
 
-; OuchDraw (DrawCart, in a miss but a fall): carry set when it drew her (the cart's own drawing skipped)
+; OuchDraw (DrawCart, in a miss but a fall): carry set when it drew the picture (the cart's own drawing skipped)
 OuchDraw:
   AI16
   lda mt
@@ -28,13 +29,11 @@ OuchDraw:
   rtl
 : sta t4                     ; t
   bne :+
-  lda c_sx                   ; (the ouch pose's middle: the browser draws it at −15, −21 after −7: its 20 × 18 about −5, −19)
-  sec
-  sbc #5
+  lda c_sx                   ; (the picture's middle: the cart 32 × 14 above its origin and her pose over it, 32 × 28 in all)
   sta f:ou_x0
   lda c_sy
   sec
-  sbc #19
+  sbc #14
   sta f:ou_y0
   lda #$FFFF
   sta f:ou_f
@@ -122,7 +121,7 @@ OuchDraw:
   sty t7
   jsl FramePtr
   stz spr_tile
-  lda #$3000                 ; priority 3, Stella's palettes
+  lda #$3000                 ; priority 3, palette 0 (the pieces: +0 / +1 hers, +2 the cart's)
   sta spr_attr
   jsl DrawFrame
   sec

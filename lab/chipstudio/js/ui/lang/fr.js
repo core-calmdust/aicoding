@@ -900,6 +900,8 @@ T.add('fr', {
 "learnPick": "Choisir un paramètre…",
 "learnPickH": "Cliquez un bouton du panneau de son (ou un fader / panoramique du mixeur) pour obtenir une ligne d’automation qui le déplace",
 "learnBar": "{ch} : cliquez le bouton que l’automation doit déplacer (panneau de son, mixeur) · Échap pour arrêter",
+"learnBarM": "MASTER : cliquez sur le bouton du plugin ou le fader que l’automation doit bouger (ouvrez la fenêtre depuis les slots du MASTER) · Échap pour arrêter",
+"mfxLinAuto": "Un EQ à phase linéaire ne peut pas être automatisé (passez-le en NATURAL)",
 "learnNo": "Ce bouton ne peut pas être automatisé",
 "learnAdded": "Automation : {k}",
 "autoDelLine": "Retirer l’automation {k}",

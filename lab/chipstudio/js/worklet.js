@@ -74,6 +74,7 @@ class ChipStudio extends AudioWorkletProcessor {
     if (!CS.MasterChain || !CS.mfxHas(P)) { this.fx = null; this.r.dry = this.mon.dry = false; if (this.aud) this.aud.dry = false; return; }
     const m = CS.mfxOf(P);
     if (this.fx && this.fx.same(m)) this.fx.set(m); else { this.fx = new CS.MasterChain(sampleRate, m, { inline: false }); this.fx.taps = [new Float32Array(128), new Float32Array(128)]; }
+    this.fxM = m; this.fxS = { key: '' };   // (the settings the MASTER row's lines move from, CS.mfxAutoRun)
     this.r.dry = this.mon.dry = true; if (this.aud) this.aud.dry = true;
   }
   // a change that makes a new chain (an insert added or taken out, another latency): faded like a jump
@@ -219,6 +220,7 @@ class ChipStudio extends AudioWorkletProcessor {
     const F = this.fx;
     if (F) {   // the inserts, the master (and its automation, from the song's renderer), the post-fader peak
       if (F.taps[0].length < n) F.taps = [new Float32Array(n), new Float32Array(n)];
+      const C = this.r.seq.song; globalThis.CS.mfxAutoRun(F, this.fxM, C && C.mfxA, P ? P.tk : this.r.seq.tick, this.fxS);   // (the rings' song: its block's end, as the one thread's)
       globalThis.CS.fxOut(F, L, R, n, P ? P.master : this.r.master, this.fpk);
       const t = outputs[1]; if (t && t[0]) { t[0].set(F.taps[0].subarray(0, n)); if (t[1]) t[1].set(F.taps[1].subarray(0, n)); }
     }

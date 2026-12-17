@@ -65,3 +65,11 @@ hd_win2: .res HDMA_SZ*2
 CB_MAX = 80
 colbuf: .res 64*CB_MAX  ; map column build buffers, one per column queued this frame (64 bytes: 32 rows)
 rowbuf: .res 64*2     ; map row build buffer
+
+; the frame's lateness (flow.s StepPlay): ld_nmi = nmi_count when the last wait ended; ld_shed > 0 for a while after a
+; frame that ran late — the decorations that only twinkle (the wheels' sparks, half the burst sparks) rest meanwhile
+ld_nmi = $7FDE80
+ld_shed = $7FDE82
+LD_SHED_T = 90
+gx_half = $7FDE84             ; (enemy.s GxGo: $8000 + parity: half the frame's pieces, by turns; 0 all)
+

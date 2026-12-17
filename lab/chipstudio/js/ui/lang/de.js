@@ -900,6 +900,8 @@ T.add('de', {
 "learnPick": "Parameter wählen…",
 "learnPickH": "Einen Regler im Klang-Panel (oder Fader / Panner im Mixer) anklicken: eine Automationslinie, die ihn bewegt, entsteht",
 "learnBar": "{ch}: Regler anklicken, den die Automation bewegen soll (Klang-Panel, Mixer) · Esc beendet",
+"learnBarM": "MASTER: Plugin-Regler oder Fader anklicken, den die Automation bewegen soll (Fenster über die MASTER-Slots öffnen) · Esc beendet",
+"mfxLinAuto": "Ein linearphasiger EQ lässt sich nicht automatisieren (auf NATURAL stellen)",
 "learnNo": "Dieser Regler lässt sich nicht automatisieren",
 "learnAdded": "Automation: {k}",
 "autoDelLine": "Automation {k} entfernen",

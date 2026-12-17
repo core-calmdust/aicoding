@@ -122,8 +122,9 @@ body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
 .tnin{width:100%;min-width:0;font:700 16.5px Outfit,system-ui;color:#fff;background:#0b0f15;border:1px solid #5ee0c0;border-radius:5px;padding:1px 5px;outline:none}
 .tc{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--mu)}
 .ms{width:21px;height:21px;border-radius:6px;border:1px solid var(--line2);background:none;font-size:13px;font-weight:700;cursor:pointer;padding:0;color:var(--mu)}
-.ms.on{background:#5a2b2b;border-color:#ff7a6b;color:#ffd6cf}
-.ms.so.on{background:#1f4a40;border-color:var(--ac);color:#dffaf2}
+/* M = blue, S = yellow (こあ 12-18「Mは青系、Sは黄色系」) */
+.ms.on{background:#1d3b63;border-color:#5aaeff;color:#e3f1ff;box-shadow:0 0 8px rgba(90,174,255,.35)}
+.ms.so.on{background:#4f4010;border-color:#ffd24a;color:#fff4c7;box-shadow:0 0 8px rgba(255,210,74,.35)}
 .ck{display:flex;align-items:center;gap:7px;font-size:16px;color:var(--mu);cursor:pointer;margin:6px 2px}
 .ck input{accent-color:var(--ac);margin:0}
 .ghost{margin-top:16px}
@@ -1387,16 +1388,6 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 @keyframes anudge{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}100%{transform:none}}
 :lang(ja) .acard .atx b{letter-spacing:0}
 @media (max-width:520px){.acard{grid-template-columns:36px 1fr;gap:6px 12px;padding:16px 16px 14px}.acard .aic{width:36px;height:36px;border-radius:10px}.acard .btns{flex-direction:column-reverse}.acard .btns .tb{width:100%;height:42px}}
-/* [12-18 こあ「カラーリングは全体的にこういう感じ」] the meters in graphite, with yellow for what is picked */
-.mtw{background:linear-gradient(180deg,#26282f,#1b1c21 60%,#17181c);border-color:rgba(255,255,255,.1)}
-.mth{background:linear-gradient(180deg,#2e3037,#24262c);border-bottom-color:rgba(0,0,0,.45)}
-.mth .mti{background:#18191d;border-color:rgba(232,210,74,.45);color:#e8d24a;box-shadow:0 0 10px rgba(232,210,74,.15)}
-.mth>b{color:#e4e6ea}
-.mtc{background:#1d1e23;color:#7d828c;border-color:rgba(255,255,255,.09)}
-.mtc.on{color:#e8d24a;border-color:rgba(232,210,74,.42);background:rgba(232,210,74,.08)}
-.mtm{background:linear-gradient(180deg,#202227,#18191d);border-color:rgba(255,255,255,.06)}
-.mtm>header b{color:#9a9fa8}
-.mtseg{border-color:rgba(255,255,255,.1)}
-.mtseg button{background:#1a1b20;color:#7d828c}
-.mtseg button.on{background:rgba(232,210,74,.13);color:#e8d24a}
-
+/* the mixer's name plate in the channel's region colour, like a region's head (こあ 12-18) */
+.mxc .mxn.rc{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 92%,#fff),var(--rc));color:rgba(10,13,18,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.45)}
+.mxc .mxn.rc .kg{background:rgba(10,13,18,.85);opacity:1}

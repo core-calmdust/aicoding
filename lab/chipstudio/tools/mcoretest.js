@@ -99,6 +99,8 @@ for (const [hw, d] of songs) {
   if (hw !== 'multi' ? songs.find(x => x[0] !== 'multi')[1] !== d : !process.argv.includes('--wav') && songs.find(x => x[0] === 'multi')[1] !== d) continue;
   for (const fx of [false, true]) {
     const p = CS.normalize(clone(d.make())), s = p.songs[0]; if (fx) p.mfx = CS.normalize({ hw: 'fc', mfx: { eq: { bands: [{ t: 'hs', on: true, f: 8000, g: 4 }] }, comp: { p: [{ thr: -24 }] }, lim: { gain: 6 } } }).mfx;
+    // (and the MASTER row's lines on two knobs: the inserts follow the song's position)
+    if (fx) { const g = CS.mfxPar('mfx.lim.gain'), t = CS.mfxPar('mfx.comp.p0.thr'); s.mfxAuto = { 'p:mfx.lim.gain': [[0, g.to(0)], [Math.round(s.len / 2), g.to(9)]], 'p:mfx.comp.p0.thr': [[0, t.to(-12)], [s.len, t.to(-30)]] }; }
     const o = { sr: 44100, bits: 24, stage: CS.HW[CS.hwOf(p)].stages[0] }, sec = { secs: 0 };
     const ref = CS.wav.render(p, s, o);
     for (const n of hw === 'multi' ? [1, 2, 3] : [1]) {

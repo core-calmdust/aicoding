@@ -900,6 +900,8 @@ T.add('zh-TW', {
 "learnPick": "選擇參數…",
 "learnPickH": "點擊音源面板上的旋鈕（或混音台的推桿 / 聲像），即可得到驅動它的自動化線",
 "learnBar": "{ch}：點擊要用自動化驅動的旋鈕（音源面板、混音台）· Esc 取消",
+"learnBarM": "MASTER：點選要由自動化控制的外掛旋鈕或推桿（從 MASTER 的插槽開啟視窗）· Esc 取消",
+"mfxLinAuto": "線性相位 EQ 無法自動化（請切換為 NATURAL）",
 "learnNo": "此旋鈕無法自動化",
 "learnAdded": "{k} 自動化",
 "autoDelLine": "刪除 {k} 自動化",
