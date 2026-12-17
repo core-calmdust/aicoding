@@ -31,13 +31,23 @@ function okiEnc(st, x) {
 CS.oki = { dec: okiDec, enc: okiEnc, STEP };
 // the driver's rate for a sample of rate sr: the nearest at or under it (the lowest when under all)
 CS.pcm8Rate = sr => { let r = CS.PCM8_RATES[0]; for (const x of CS.PCM8_RATES) if (x <= sr * 1.02) r = x; return r; };
-// a library entry as the driver plays it: its ADPCM at its rate, decoded (-1 … 1), and the rate
+// a library entry as the driver plays it: its ADPCM at its rate, decoded (-1 … 1), and the rate. Cached by the entry's
+// content as psx.js's vagOf (the page sends the project again at each play, a copy: the resampling must not be redone)
+const p8Cache = new Map(), p8Obj = new WeakMap();
 CS.pcm8Of = function (e) {
+  if (!e) return pcm8Make(e);
+  const W = p8Obj.get(e); if (W && W.d === e.d && W.kit === e.kit && W.sr === e.sr && W.g === e.g) return W.V;
+  const key = [e.kit || '', e.d ? e.d.length + e.d.slice(0, 48) + e.d.slice(e.d.length >> 1, (e.d.length >> 1) + 48) + e.d.slice(-48) : '', e.sr, e.g].join('|');
+  let V = p8Cache.get(key);
+  if (!V) { V = pcm8Make(e); if (p8Cache.size > 1000) p8Cache.clear(); p8Cache.set(key, V); }
+  p8Obj.set(e, { d: e.d, kit: e.kit, sr: e.sr, g: e.g, V }); return V;
+};
+function pcm8Make(e) {
   const x = CS.pcmFloat(e), sr = (e && e.sr) || 22050, g = e && e.g != null ? e.g : 1, rate = CS.pcm8Rate(sr);
   const y = CS.pcmResampleSinc ? CS.pcmResampleSinc(x, sr, rate) : x, st = { v: 0, i: 0 }, d = new Float32Array(y.length), nib = new Uint8Array(y.length);
   for (let i = 0; i < y.length; i++) { nib[i] = okiEnc(st, Math.round(Math.max(-1, Math.min(1, y[i] * g)) * 2047)); d[i] = st.v / 2048; }
   return { d, nib, rate };
-};
+}
 
 /* ---------------- the PCM driver: eight channels into one MSM6258 ---------------- */
 class PCM8 {

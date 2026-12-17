@@ -113,6 +113,7 @@ class App {
     this.undoS = []; this.redoS = []; this.stop();
     if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.left = 0; this.trk.blk = null; this.trk.pend = null; this.trk.B = null; }
     this.audio.post({ type: 'project', proj: this.sndProj() }); this.fitStage();
+    this.audio.init(true);   // (the sound made ready now, not at the first play: 12-17 こあ「初回再生に時間がかかる」)
     this.fitView(); this.refreshAll(); if (!quiet) this.save();
   }
   // the instrument the channel uses most (what a new note there most likely wants)
