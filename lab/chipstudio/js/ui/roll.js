@@ -126,6 +126,24 @@ class Roll {
   echo() { const tr = this.app.song().tracks[this.app.S.ch]; return tr && tr.echo && tr.echo.src ? tr.echo : null; }
   notes() { return this.echo() ? [] : this.only(this.app.track().notes); }
   shown() { return this.echo() ? this.only(CS.trackNotes(this.app.song(), this.app.S.ch)) : this.only(this.app.track().notes); }
+  drawQuant(g, R, r0, r1, zy, W, cl) {
+    const A = this.app, plan = A.qPreview(), mine = new Set(this.shown()); A.qz.count(plan);
+    g.save(); g.lineWidth = 1.5;
+    for (const m of plan) {
+      const n = m.n; if (!mine.has(n)) continue; const r = R.row(n.p); if (r < r0 - 1 || r > r1 + 1) continue;
+      const y = this.ry(r), xo = this.tx(n.t), xn = this.tx(m.t), wn = Math.max(3, m.d * this.zx);
+      if (Math.max(xo, xn) + wn < this.kw() || Math.min(xo, xn) > W) continue;
+      const xs = cl(xn), ws = xn + wn - xs; if (ws <= 0) continue;
+      g.fillStyle = 'rgba(94,224,192,.22)'; roundRect(g, xs, y + 1, ws, zy - 2, Math.min(4, zy / 3)); g.fill();
+      g.strokeStyle = '#5ee0c0'; roundRect(g, xs + .75, y + 1.75, ws - 1.5, zy - 3.5, Math.min(4, zy / 3)); g.stroke();
+      if (xn >= this.kw()) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(xn) - 1, y - 2, 2, zy + 4); }   // the new start, standing out of the row
+      if (Math.abs(xn - xo) >= 5) {   // from where it starts now
+        const ym = y + zy / 2, a = cl(xo), b = cl(xn); if (a !== b) { g.strokeStyle = 'rgba(94,224,192,.85)'; g.beginPath(); g.moveTo(a, ym); g.lineTo(b, ym); g.stroke();
+          const dir = b > a ? 1 : -1, hs = Math.min(4, zy / 2.5); g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(b, ym); g.lineTo(b - dir * hs, ym - hs); g.lineTo(b - dir * hs, ym + hs); g.closePath(); g.fill(); }
+      }
+    }
+    g.restore();
+  }
   // a region picked alone in the arrangement: only its notes (those that start in it) are shown and edited here
   focus() { const A = this.app; return A.arr && A.S.view !== 'tracker' ? A.arr.regionFocus() : null; }
   // the picked region's edge near x ('a' its start, 'e' its end), or null
@@ -256,6 +274,8 @@ class Roll {
       if (n.fx && (n.fx.slur || n.fx.port)) { g.fillStyle = on ? '#000' : 'rgba(255,255,255,.8)'; g.fillRect(xs, y + 2, 2, zy - 4); }
       if (w > 34 && zy >= 11) { g.fillStyle = on ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.62)'; const lab = R.n === 128 ? CS.noteName(n.p) : R.label(n.p); g.fillText(lab, xs + 4, y + zy / 2); }
     }
+    // [12-17] the quantize's preview: while its controls are pointed at (quantui.js), where each note would go
+    if (!echo && A.qz && A.qz.live()) this.drawQuant(g, R, r0, r1, zy, W, cl);
     // fast arpeggios made visible: a chord's notes are joined, and the pitch that sounds each frame (the chord's order
     // plus the instrument's own arp macro) is drawn as a stepping line; an instrument whose arp macro loops shows its
     // chord tones as faint outlines

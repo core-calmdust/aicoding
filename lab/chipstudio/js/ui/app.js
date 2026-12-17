@@ -55,6 +55,8 @@ class App {
     this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
     try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
+    // the quantize's settings (quant.js), kept between visits
+    this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
@@ -412,7 +414,33 @@ class App {
     }
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
-  quantize() { this.editNotes(() => { for (const n of this.S.sel) { const e = this.snapT(n.t + n.d, true); n.t = this.snapT(n.t, true); n.d = Math.max(this.grid(n.t), e - n.t); } }); }
+  /* ---------- quantize (Q, js/core/quant.js) [12-17 こあ] ----------
+     the notes picked in the roll (or the tracker); with none, the regions picked in the arrangement (their notes, every
+     channel of the block). The settings live on the edit bar over the roll and in its panel (qUI). */
+  qGrid() { const q = this.S.q.q, v = CS.QVALS.find(x => x[0] === q); return q === 'grid' || !v ? this.gs() : v[1]; }
+  qLabel() { const q = this.S.q.q; if (q !== 'grid') return (SNAPS.find(x => x[0] === q) || [0, 0, q === '2' ? '1/2' : q])[2]; const k = SNAPS.find(x => x[0] === this.S.snap) || SNAPS[4]; return k[0] === 'f' ? T('qFrames') : k[0] === 'bar' ? T('qBar') : k[2]; }
+  qUI() { if (this.qz) this.qz.ui(); }
+  qSet(patch) { this.S.q = CS.qNorm(Object.assign({}, this.S.q, patch)); try { localStorage.setItem('chipstudio-quant', JSON.stringify(this.S.q)); } catch (e) {} this.qUI(); this.roll.dirty = true; }
+  // what Q works on now: { notes, ids (the channels), how: 'notes' | 'regions' }, or null
+  qTargets(fromArr) {
+    const S = this.S, s = this.song();
+    if (!fromArr && S.sel.size && !this.roll.echo()) return { notes: [...S.sel], ids: [S.ch], how: 'notes' };
+    const B = this.arr && this.arr.sel ? this.arr.block() : null; if (!B) return null; const N = [], ids = [];
+    for (const id of B.ids) { const tr = s.tracks[id]; if (!tr || (tr.echo && tr.echo.src)) continue; let any = false; for (const n of tr.notes) if (n.t >= B.a && n.t < B.e) { N.push(n); any = true; } if (any) ids.push(id); }
+    return { notes: N, ids, how: 'regions' };
+  }
+  // where the notes would go (the roll draws it while the quantize's controls are pointed at)
+  qPreview() { const Q = this.qTargets(); const g = this.qGrid(); return Q && g > 0 ? CS.qPlan(Q.notes, this.tm(), g, this.S.q) : []; }
+  quantize(fromArr) {
+    const Q = this.qTargets(fromArr);
+    if (!Q || !Q.notes.length) { this.toast(T(Q ? 'qEmpty' : 'qNone'), 2200); return; }
+    const g = this.qGrid(); if (!(g > 0)) { this.toast(T('qFrame'), 2600); return; }
+    this.begin(); const n = CS.quantize(Q.notes, this.tm(), g, this.S.q); const s = this.song();
+    for (const id of Q.ids) if (s.tracks[id]) this.sortTrack(s.tracks[id]);
+    this.commit(); this.panel.refresh(['note']); this.refreshTracks(); this.roll.dirty = true;
+    const o = this.S.q, sw = o.sw > 50 ? ' · ' + T('qSw') + ' ' + o.sw + '%' : '';
+    this.toast(n ? T(Q.how === 'regions' ? 'qDoneR' : 'qDone', { n, q: this.qLabel(), s: o.str }) + sw : T('qSame', { q: this.qLabel() }), 2200);
+  }
   transpose(k) { const lim = this.chan().kind === 'noise' ? 15 : CS.isDrumK(this.chan().kind) ? CS.drumN(this.chan().kind) - 1 : this.chan().kind === 'dpcm' ? CS.smpOf(this.P, this.chan()).length - 1 : 127; this.editNotes(() => { for (const n of this.S.sel) n.p = Math.max(0, Math.min(lim, n.p + k)); }); }
   shiftInst(k, dir) { for (const s of this.P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) { if (dir > 0 && n.i >= k) n.i++; else if (dir < 0) { if (n.i === k) n.i = Math.max(0, k - 1); else if (n.i > k) n.i--; } } }
   instUsed(k) { return this.P.songs.some(s => Object.values(s.tracks).some(t => t.notes.some(n => n.i === k))); }
@@ -661,7 +689,8 @@ class App {
     // the edit bar's tool button opens the ring of tools under it
     $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
-    const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; };
+    const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; this.qUI(); };
+    this.qz = new window.StudioQuant(this);
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
@@ -741,6 +770,7 @@ class App {
     document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
+    this.qUI();
   }
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
@@ -1792,7 +1822,7 @@ class App {
       case 'del':
         if (this.laneK() !== 'vel' && S.view === 'roll' && this.roll.autoSelOf().size) { this.roll.autoDelete(); return; }
         if (!sel.length) return false; this.begin(); this.removeNotes(sel); this.commit(); this.panel.refresh(['note']); return;
-      case 'quant': if (!sel.length) return false; this.quantize(); return;
+      case 'quant': this.quantize(); return;
       case 'desel': S.sel.clear(); this.onSel(); this.roll.dirty = true; $('#dlg').hidden = true; $('#menu').hidden = true; return;
       case 'up': case 'down': if (!sel.length) { this.chanStep(a === 'up' ? -1 : 1); return; }
       // falls through: the notes picked go up or down
