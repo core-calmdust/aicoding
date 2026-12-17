@@ -128,7 +128,6 @@ class Insp {
     this.row(B, T('rFt'), this.num({ val: all('ft'), min: -L.ft, max: L.ft, def: 0, px: 6, fmt: v => (v ? sg(Math.round(v * 6.25)) : '0') + ' ¢', title: T('rFtH'), off: !can('ft'), ...this.gest('ft') }));
     const ms = v => Math.round(v * 1000 / (CS.FPS || 60));
     this.row(B, T('rDl'), this.num({ val: all('dl'), min: -L.dl, max: L.dl, def: 0, px: 6, fmt: v => (v ? sg(v) : '0') + ' f', title: T('rDlH') + (all('dl') ? '\n' + sg(ms(all('dl'))) + ' ms' : ''), off: off, ...this.gest('dl') }));
-    if (off) B.append(h('p', 'ihint', T('inspRegPick')));
   }
   // a parameter's drag / click on every region picked: one undo step (a region made only to hold the parameters goes
   // again when they are all back to 0: CS.arr.rpSet)
@@ -166,7 +165,7 @@ class Insp {
   note() {
     const A = this.app, B = this.nt.body, S = A.S, sel = [...S.sel], c = A.chan(); B.innerHTML = '';
     this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), c ? A.chipColor(c.chip) : null);
-    if (!sel.length) { B.append(h('p', 'ihint', T('sel0'))); return; }
+    if (!sel.length) return;   // [12-17 こあ「この説明書きは不要」]
     const k = c.kind, lim = k === 'noise' ? 15 : CS.isDrumK(k) ? CS.drumN(k) - 1 : k === 'dpcm' ? CS.smpOf(A.P, c).length - 1 : 127;
     // pitch: moved together (drag, wheel, − +)
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }

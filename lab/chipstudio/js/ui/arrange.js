@@ -10,7 +10,7 @@
    thin overview of the song.
    Under the ruler two timelines: the markers (the sections, with the loop point and the end as flags dragged to
    another bar; Alt: a beat) and the tempo (song.tempo as a stepped line: a change's handle dragged along moves it, a
-   step dragged up or down makes it faster or slower a frame a 16th at a time, a double-click puts a change in or takes
+   step dragged up or down makes it faster or slower half a frame a 16th at a time (Ctrl: a quarter; as a groove), a double-click puts a change in or takes
    one out; the notes keep their place in the beat, App.retimeKeep). The tempo strip's lower edge is dragged to make it
    taller or lower (double-click: back to its first height). */
 (function () {
@@ -124,6 +124,8 @@ class Arrange {
     if (!Array.isArray(song.sections)) { song.sections = CS.arr.autoSections(song, null, T('secNames')[0]); this.app.save(); }
     return CS.arr.secs(song, this.nBars());
   }
+  // the section whose start is under x (a few pixels either side), for the edge drag
+  secEdge(x, y) { if (y < RULER || y >= RULER + SECT) return null; let best = null, bd = 5; for (const q of this.secs()) { const d = Math.abs(this.tx(this.barAt(q.at)) - x); if (d <= bd) { bd = d; best = q; } } return best; }
   secOf(x) { const b = this.barOf(this.xt(x)); return this.secs().find(q => b >= q.at && b < q.end) || null; }
   // the bar line nearest x (where a dragged section goes)
   barNear(x) { const s = this.app.song(), st = this.app.tm().step(Math.max(0, this.xt(x))) / s.bar; return Math.max(0, Math.round(st)); }
@@ -464,6 +466,7 @@ class Arrange {
   // the section strip: a block for each section, its name; the place a dragged one would go
   drawSecs(g, W, SS, xe) {
     const y = RULER, h = SECT - 2, D = this.drag;
+    if (D && D.type === 'secEdge') SS = SS.map(q => q.k === D.k ? Object.assign({}, q, { at: D.to }) : q.k === D.k - 1 ? Object.assign({}, q, { end: D.to }) : q);
     g.save(); g.beginPath(); g.rect(HEAD, y, W - HEAD, SECT); g.clip();
     g.fillStyle = '#0d1117'; g.fillRect(HEAD, y, W - HEAD, SECT);
     g.font = '700 12.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
@@ -606,7 +609,7 @@ class Arrange {
     if (y >= RULER + SECT && y < RULER + SECT + this.tH) {
       const TP = this.tempoAt(x, y); if (!TP || e.button !== 0) return;
       const s = A.song(), c = TP.c; A.begin();
-      this.drag = { type: 'tempo', kind: TP.kind, k: c.k, x0: x, y0: y, moved: false, put: A.retimeKeep(), at0: c.at, t160: Math.max(1, Math.min(30, Math.round(c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16))), tempo0: CS.clone(s.tempo || []), base0: { t16: s.t16, groove: s.groove ? s.groove.slice() : null } };
+      this.drag = { type: 'tempo', kind: TP.kind, k: c.k, x0: x, y0: y, moved: false, put: A.retimeKeep(), at0: c.at, t160: Math.max(1, Math.min(30, c.groove ? c.groove.reduce((a, b) => a + b, 0) / c.groove.length : c.t16)), g0: c.groove ? c.groove.slice() : null, tempo0: CS.clone(s.tempo || []), base0: { t16: s.t16, groove: s.groove ? s.groove.slice() : null } };
       this.htempo = c.k; A.roll.dirty = true; return;
     }
     if (y < RULER && x >= HEAD) {
@@ -615,12 +618,17 @@ class Arrange {
       this.drag = { type: 'seek', x0: x }; A.seek(Math.max(0, A.snapT(this.xt(x), true))); return;
     }
     if (y < RULER + SECT) {
+      // [12-17 こあ「上のマーカー部分を編集できるように（左右ドラッグ）」] a section's start dragged left or right: only the
+      // mark moves (the notes stay), between the one before and its own end
+      const SE = e.button === 0 && x >= HEAD ? this.secEdge(x, y) : null;
+      if (SE) { this.hsec = SE.k; this.drag = { type: 'secEdge', k: SE.k, to: SE.at, at0: SE.at }; this.cv.style.cursor = 'ew-resize'; A.roll.dirty = true; return; }
       if (x < HEAD) { if (e.button === 2) this.secMenu(null, this.barOf(this.xt(HEAD)), e.clientX, e.clientY); return; }
       const q = this.secOf(x), b = this.barOf(this.xt(x));
       if (e.button === 2) { this.hsec = q ? q.k : null; this.secMenu(q, b, e.clientX, e.clientY); A.roll.dirty = true; return; }
       if (e.button !== 0 || !q) return;
       this.hsec = q.k; this.drag = { type: 'sec', k: q.k, x0: x, moved: false, to: null, copy: e.ctrlKey || e.metaKey || e.altKey }; A.roll.dirty = true; return;
     }
+    if (this.hsec != null) { this.hsec = null; A.roll.dirty = true; }   // (a section picked: let go)
     const R = this.rows(), { r, b } = this.cell(x, y);
     if (x < HEAD) {   // a name: the channel, and its whole row picked
       if (e.button !== 0 && e.button !== 2) return;
@@ -683,7 +691,8 @@ class Arrange {
     }
     if (!D && (this.hflag || this.htempo != null)) { this.hflag = null; this.htempo = null; this.app.roll.dirty = true; }
     if (D && D.type === 'flag') { this.flagTo(D, x, e.altKey); return; }
-    if (D && D.type === 'tempo') { this.tempoDrag(D, x, y, e.altKey); return; }
+    if (D && D.type === 'tempo') { this.tempoDrag(D, x, y, e.altKey, e.ctrlKey || e.metaKey); return; }
+    if (!D && !this.mini && x >= HEAD && y >= RULER && y < RULER + SECT && !this.flagAt(x, y)) { this.cv.style.cursor = this.secEdge(x, y) ? 'ew-resize' : 'default'; return; }
     if (!D) { this.hcut = null; const tl = this.app.S.toolL, AT0 = this.autoAt(x, y);
       if (!(AT0 && (['draw', 'erase', 'curve', 'select'].includes(tl) || this.ae.hit(AT0.V, x, y))) && x >= HEAD && y >= this.top() && !this.mini && ['scissors', 'glue', 'zoom', 'velocity'].includes(tl)) {
         this.setHedge(null); if (tl === 'scissors') { const { r, b } = this.cell(x, y), Rg = this.regionAt(r, b), c = this.barNear(x); this.hcut = Rg && c > Rg.a && c < Rg.e ? { r, c } : null; }
@@ -697,6 +706,7 @@ class Arrange {
     if (D.type === 'seek' && Math.abs(x - D.x0) > 5) { D.type = 'cyc'; D.k = 'new'; D.t0 = this.xt(D.x0); }   // a drag on the ruler: the loop range
     if (D.type === 'cyc') { this.app.cycDrag(D, this.xt(x), e.ctrlKey || e.metaKey); this.app.roll.dirty = true; return; }
     if (D.type === 'seek') return;
+    if (D.type === 'secEdge') { const SS = this.secs(), q = SS[D.k], pv = SS[D.k - 1]; if (q) { D.to = Math.max(pv ? pv.at + 1 : 0, Math.min(q.end - 1, this.barNear(x))); this.app.roll.dirty = true; } return; }
     if (D.type === 'sec') { if (Math.abs(x - D.x0) > 4) D.moved = true; D.to = this.barNear(x); D.copy = e.ctrlKey || e.metaKey || e.altKey; this.app.roll.dirty = true; return; }
     const { r, b } = this.cell(x, y);
     if (D.type === 'newreg') { D.b = Math.max(0, b); this.app.roll.dirty = true; return; }
@@ -718,6 +728,7 @@ class Arrange {
     if (D.type === 'tempo') { A.commit(); if (D.moved) { A.touched(); A.refreshAll(); } A.roll.dirty = true; return; }
     if (D.type === 'zoom') { this.zoomTo(D); A.roll.dirty = true; return; }
     if (D.type === 'edge') { this.edgeUp(D); return; }
+    if (D.type === 'secEdge') { this.cv.style.cursor = 'default'; if (D.to !== D.at0) A.secSet(D.k, { at: D.to }); A.roll.dirty = true; return; }
     if (D.type === 'sec') {
       const q = this.secs()[D.k]; if (!q) return;
       if (!D.moved) { this.setSel({ r0: 0, r1: R.length - 1, b0: q.at, b1: q.end, ar: 0, ab: q.at }); this.go(this.barAt(q.at)); }
@@ -742,7 +753,7 @@ class Arrange {
   }
   // a tempo drag: a change's handle along (to the beat, Alt: the 16th), between its neighbours; a step up or down
   // (8 px a frame a 16th; a groove becomes its average first)
-  tempoDrag(D, x, y, alt) {
+  tempoDrag(D, x, y, alt, ctrl) {
     const A = this.app, s = A.song();
     if (!D.moved && Math.abs(x - D.x0) < 3 && Math.abs(y - D.y0) < 3) return; D.moved = true;
     s.tempo = CS.clone(D.tempo0); if (!s.tempo.length) delete s.tempo; s.t16 = D.base0.t16; if (D.base0.groove) s.groove = D.base0.groove.slice(); else delete s.groove;
@@ -753,9 +764,15 @@ class Arrange {
       let at = Math.round(tm0.step(Math.max(0, this.xt(x))) / q) * q; at = Math.max(prev ? prev.at + 1 : 1, Math.min(next ? next.at - 1 : Infinity, at));
       if (ch) ch.at = at;
     } else {
-      const v = Math.max(1, Math.min(30, D.t160 + Math.round((y - D.y0) / 8)));
-      if (D.k === 0) { s.t16 = v; delete s.groove; }
-      else { const ch = s.tempo.find(c => Math.round(c.at) === D.at0); if (ch) { ch.t16 = v; delete ch.groove; } }
+      /* [12-17 こあ「テンポの編集：大きく変わりすぎる、調整しづらい」] half a frame a 16th a step (a groove of two, e.g. 7·6),
+         Ctrl / ⌘ a quarter (a groove of four), 12px a step; a groove moved by whole frames keeps its swing */
+      const fine = ctrl ? 4 : 2, n = Math.round((y - D.y0) / 12), v = Math.max(1, Math.min(30, Math.round(D.t160 * fine) / fine + n / fine));
+      const shape = { t16: v, groove: null };
+      if (D.g0 && Math.abs(v - D.t160 - Math.round(v - D.t160)) < 1e-9) { const dv = Math.round(v - D.t160); shape.groove = D.g0.map(f => Math.max(1, f + dv)); if (!dv) shape.groove = D.g0.slice(); }
+      else if (v !== Math.floor(v)) { const lo = Math.floor(v), k = Math.round((v - lo) * fine), G = []; for (let i = 0; i < fine; i++) G.push(i < k ? lo + 1 : lo); shape.groove = fine === 4 && k === 2 ? [lo + 1, lo] : G; }
+      const put = o => { if (shape.groove) { o.groove = shape.groove; delete o.t16; } else { o.t16 = shape.t16; delete o.groove; } };
+      if (D.k === 0) { if (shape.groove) { s.groove = shape.groove; s.t16 = Math.round(v); } else { s.t16 = v; delete s.groove; } }
+      else { const ch = s.tempo.find(c => Math.round(c.at) === D.at0); if (ch) put(ch); }
     }
     D.put(); A.touched(); A.posUI(); A.roll.dirty = true;
   }
@@ -867,6 +884,8 @@ class Arrange {
     // automation points picked on the tracks: they are what is copied; a paste after copying points puts them in
     if ((a === 'copy' || a === 'cut') && this.ak && this.ae.sel.size && this.ae.V) return go(() => A.autoCopy(this.ae, this.ae.V, a === 'cut'));
     if ((a === 'paste' || a === 'pasteLink') && A.clipLast === 'auto' && this.autoPaste()) { e.preventDefault(); return true; }
+    if (a === 'autoView') return go(() => A.autoToggle(true));
+    if (a === 'del' && this.hsec != null) return go(() => { const k = this.hsec; this.hsec = null; A.secDel(k, false); });   // [12-17] a picked section: its mark goes   // [12-17] F3: the tracks' line only
     if (a === 'mute' && this.sel) return go(() => A.arrMute());
     if (a === 'quant' && this.sel) return go(() => A.quantize(true));   // [12-17] the picked regions' notes quantized   // the picked regions' notes muted (or back on)
     if (a === 'copy') return go(() => A.arrCopy(false));

@@ -786,10 +786,18 @@ class App {
   }
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
-  autoToggle() {
-    const S = this.S, tr = this.song().tracks[S.ch], has = LANES.filter(k => k !== 'vel' && CS.autoFits(k, S.ch) && tr && tr.auto && tr.auto[k] && tr.auto[k].length);
+  // [12-17 こあ「F3 はフォーカスを当ててる側のウインドウだけ」] with the arrangement focused (onArr) only its tracks' line
+  // steps (off, then each line some track has points on); otherwise only the lane under the roll
+  autoToggle(onArr) {
+    const S = this.S, song = this.song();
+    if (onArr && this.arr) {
+      const ids = this.arr.rows().map(c => c.id), has = LANES.filter(k => k !== 'vel' && ids.some(id => { const tr = song.tracks[id]; return CS.autoFits(k, id) && tr && tr.auto && tr.auto[k] && tr.auto[k].length; }));
+      const list = [null].concat(has.length ? has : ['vol']), m = list[(list.indexOf(this.arr.ak) + 1) % list.length];
+      this.arr.setAk(m); this.arr.draw(); this.toast(T(m ? 'lane' + m[0].toUpperCase() + m.slice(1) : 'laneVel'), 1000); return;
+    }
+    const tr = song.tracks[S.ch], has = LANES.filter(k => k !== 'vel' && CS.autoFits(k, S.ch) && tr && tr.auto && tr.auto[k] && tr.auto[k].length);
     const list = ['vel'].concat(has.length ? has : ['vol']), m = list[(list.indexOf(this.laneK()) + 1) % list.length];
-    this.setLane(m); if (this.arr) this.arr.setAk(m === 'vel' ? null : m);
+    this.setLane(m);
     this.toast(T('lane' + m[0].toUpperCase() + m.slice(1)), 1000);
   }
   // the lane shown: the one picked, where the channel has it (the pan only on stereo hardware), else the velocities
