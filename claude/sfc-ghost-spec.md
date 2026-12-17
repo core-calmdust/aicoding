@@ -329,9 +329,11 @@ is in use, the flashlight owns colour math); こあ 2026-12-17 chose motion and 
 ## 13. The site's player
 
 `arcade/retro/`: `sfc.js` (the machine) over `sfc/sfccore.wasm` (LakeSnes for wasm32, `sfc/README.md`, `sfc/build.sh`).
-`games.js` has the system `sfc` and the game `ghost-sfc`, both `dev: true` until the game is finished (the rack and the
-box are not on the shelves; `?dev=1` shows them, `?g=ghost-sfc` plays). The box, cartridge shell (portal.js draws the MD
-shell for now) and the screen shots come with the finished game. Pad: B jump, Y (and A) the flashlight; keyboard Z / X
+`games.js` has the system `sfc` (its own cartridge shell: portal.js `cart: 'sfc'`, a light grey body with rounded top
+corners, the label sunk in its upper two thirds, ridged grips low on both sides; drawn from memory, to trace from a photo
+like the others) and the game `ghost-sfc`, on the shelf as PRE-ALPHA since 2026-12-17 (こあ: card「PRE-ALPHA で棚に出す」),
+with the series' box painting (images/box/ghost-ng.webp, the logo ghost-logo.webp) and five screen shots from LakeSnes
+(images/ghost-sfc-1..5.webp, 2× nearest). Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
 
 ## 14. Bosses (all four done: MR. MIDNIGHT, KING CUCKOO, THUNDERHEAD, THE MANOR)

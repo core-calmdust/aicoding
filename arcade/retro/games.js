@@ -26,8 +26,7 @@ window.RETRO_SYSTEMS = [
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
-  // dev: the rack stays off the shelves until its first game is done (?dev=1 shows it; its cartridge shell and box are still to draw)
-  { id: 'sfc', tab: 'SFC / SNES', bits: 16, color: '#9b8cd8', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true, dev: true },
+  { id: 'sfc', tab: 'SFC / SNES', bits: 16, color: '#9b8cd8', box: { w: 144, h: 204, d: 28 }, cart: 'sfc', emu: true },
 ];
 window.RETRO_GAMES = [
   {
@@ -104,14 +103,15 @@ window.RETRO_GAMES = [
     test: true,
   },
   {
-    // being made (superfamicom/ghost/, claude/sfc-ghost-spec.md): ?g=ghost-sfc plays it; the box and the shots come with the finished game
-    id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', dev: true,
+    // PRE-ALPHA (こあ 2026-12-17 card「PRE-ALPHA で棚に出す」): the whole game plays through (superfamicom/ghost/,
+    // claude/sfc-ghost-spec.md); the box's painting is the series' (tools/retro-boxart-ghost.html)
+    id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', pre: true,
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
-    genre: 'action', players: 1, released: '2026-12-16', code: 'BBC-S001', mbit: 32,
-    box: { key: 'images/ghost-sfc-1.webp?v=1', logo: { ja: 'images/ghost-sfc-1.webp?v=1', en: 'images/ghost-sfc-1.webp?v=1' }, y: 0.5 },
-    cart: { color: '#b9b4c8', ink: '#9b8cd8' }, shots: ['images/ghost-sfc-1.webp?v=1'],
-    arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'おばけ', 'スーファミ', 'super famicom', 'snes'],
-    spec: 'SUPER FAMICOM · LoROM FastROM · 32 Mbit · Battery RAM',
+    genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-S001', mbit: 32,
+    box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
+    cart: { color: '#bdb9c6', ink: '#9b8cd8' }, shots: ['images/ghost-sfc-1.webp?v=2', 'images/ghost-sfc-2.webp?v=1', 'images/ghost-sfc-3.webp?v=1', 'images/ghost-sfc-4.webp?v=1', 'images/ghost-sfc-5.webp?v=1'],
+    arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'スーファミ', 'super famicom', 'snes'],
+    spec: 'SUPER FAMICOM · LoROM FastROM · Battery RAM',
     // B jumps, Y (and A) the flashlight, as the ROM reads them (src/play.s PAD_JUMP / PAD_LIGHT)
     pad: [['y', 'light'], ['b', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { a: 'light' },
   },
