@@ -1,7 +1,7 @@
-; GHOST TRAIN (SFC) — the debug mode (こあ 2026-12-17: SELECT + START on the title; simple). A page on the menus'
+; GHOST TRAIN (SFC) — the debug mode (こあ 2026-12-17: SELECT + R on the title, 2026-12-17 moved off START: the player's own menu takes it; simple). A page on the menus'
 ; canvas (menu.s): the stage, the mode, the round, the lives to start with, no misses (ghosts and hazards do nothing and
 ; the cart jumps the gaps by itself), the music and the effects to hear; START GAME begins there.
-; Up / down a row, left / right its value, B or START to do it, A back to the title.
+; Up / down a row, left / right its value, B to do it, A back to the title.
 ; Code in bank $81 (CODE1). The state in bank $7F's spare block (after pause.s's PBK), kept until the power goes.
 
 DBG = $7FDE00
@@ -21,7 +21,7 @@ DB_XV = 152
 
 .segment "CODE1"
 
-; DebugMenu (the title, SELECT + START) → A: 0 back to the title, 1 START GAME (dbg_go set)
+; DebugMenu (the title, SELECT + R) → A: 0 back to the title, 1 START GAME (dbg_go set)
 DebugMenu:
   AI16
   lda f:dbg_lv
@@ -104,7 +104,7 @@ DebugMenu:
   SFX SFX_MOVE
   jmp @f
 @ok: lda pad_new
-  and #PAD_B|PAD_START
+  and #PAD_B
   beq @bk
   lda f:dbg_row
   cmp #5

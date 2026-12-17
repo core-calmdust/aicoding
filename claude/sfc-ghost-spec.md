@@ -322,10 +322,10 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   (tools/pause.js: the browser's G7 letters doubled, white over gold, a dark rim; OBJ palette 7) on OAM entries 0-4
   and OBJ tiles 128-137 / 144-153. Both are lent: the tiles are read back from VRAM (B→A DMA in the vblank after a
   quiet NMI, with the read latch's dummy read as card.s ObjBackup) into $7FDA00 and sent again on the way out.
-- Debug mode (src/debug.s): SELECT + START on the title (a SELECT pressed first had switched the language: back). A
+- Debug mode (src/debug.s): SELECT + R on the title (not START: the site's player answers START itself; a SELECT pressed first had switched the language: back). A
   page on the menus' canvas: STAGE 1-16 / BONUS, MODE, ROUND, LIVES, NO MISS (ghosts and hazards do nothing, the cart
   jumps the gaps by itself), MUSIC / SOUND (B plays, A on MUSIC stops), START GAME, EXIT. Up / down, left / right,
-  B or START, A back. State at $7FDE00 (kept until the power goes; GameStart takes the choices once, dbg_go).
+  B, A back. State at $7FDE00 (kept until the power goes; GameStart takes the choices once, dbg_go).
 - The miss's close-up (src/ouch.s, tools/ouch.js; こあ「正面の方に拡大しながら飛んでくる」): from 8 frames into a
   miss that is not a fall, Stella's ouch picture turns and grows (16 frames, 1× → 3.6×, upright at the last; at most
   24 pieces in tiles 0-95, so the cart and the arm are not drawn meanwhile) as it flies to the screen's middle over 48
