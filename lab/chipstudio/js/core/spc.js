@@ -421,8 +421,11 @@ class SDSP {
     const fp = this.fp = (this.fp + 1) & 7; this.fhL[fp] = eb[at] >> 1; this.fhR[fp] = eb[at + 1] >> 1;
     // (the 15-bit samples times the 8-bit taps, >> 6; the first seven added with a 16-bit wrap, the eighth clipped: an
     // echo driven hard through a FIR whose taps add past 128 cracks over, as on the chip)
+    // (the declick: that wrap is the loudest click of all — a jump of the whole range — so with it on the sum is clipped
+    // instead; the echo then only saturates, as a driver that kept its levels in the chip's range would sound)
     let fL = 0, fR = 0; for (let i = 0; i < 7; i++) { const j = (fp + 1 + i) & 7; fL += this.fir[i] * this.fhL[j] >> 6; fR += this.fir[i] * this.fhR[j] >> 6; }
-    fL = c16(w16(fL) + (this.fir[7] * this.fhL[fp] >> 6)) & ~1; fR = c16(w16(fR) + (this.fir[7] * this.fhR[fp] >> 6)) & ~1;
+    const wr = this.dc ? c16 : w16;
+    fL = c16(wr(fL) + (this.fir[7] * this.fhL[fp] >> 6)) & ~1; fR = c16(wr(fR) + (this.fir[7] * this.fhR[fp] >> 6)) & ~1;
     if (!(F & 0x20)) { eb[at] = c16(eL + ((fL * this.efb) >> 7)) & ~1; eb[at + 1] = c16(eR + ((fR * this.efb) >> 7)) & ~1; }
     if (++this.ep >= n) { this.ep = 0; if (this.edlW !== this.edl) this.setEdl(this.edlW); }   // a new delay takes hold when the pointer comes round
     if (F & 0x40) { this.o16L = this.o16R = 0; return; }
