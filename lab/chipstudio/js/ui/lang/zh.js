@@ -412,6 +412,8 @@ T.add('zh', {
 "stop": "停止",
 "fromStart": "回到开头",
 "follow": "跟随",
+"followR": "钢琴卷帘跟随播放位置",
+"followA": "编排跟随播放位置",
 "undo": "撤销",
 "redo": "重做",
 "viewMix": "混音器（再按一次返回）",

@@ -133,7 +133,7 @@ class AutoEdit {
   // the pointer over the line with no button: what it is over, and the cursor that says what a press does
   over(V, x, y, tool) {
     const h = this.hit(V, x, y); const ch = h !== this.hover; this.hover = h;
-    const cur = h ? (this.drag && this.drag.mode === 'move' ? 'grabbing' : 'grab') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') || tool === 'select' && this.edge(V, x, y) ? 'ns-resize' : tool === 'draw' ? 'crosshair' : tool === 'erase' ? 'cell' : 'default';
+    const cur = h ? (this.drag && this.drag.mode === 'move' ? 'grabbing' : 'grab') : (tool === 'select' || tool === 'curve') && this.seg(V, x, y, tool !== 'curve') || tool === 'select' && this.edge(V, x, y) ? 'ns-resize' : tool === 'draw' || tool === 'erase' ? window.StudioRing.cursor(tool) : 'default';
     return { changed: ch, cursor: cur };
   }
   down(V, e, tool, x, y) {

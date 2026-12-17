@@ -164,7 +164,9 @@ class Insp {
   /* ---------- the notes picked ---------- */
   note() {
     const A = this.app, B = this.nt.body, S = A.S, sel = [...S.sel], c = A.chan(); B.innerHTML = '';
-    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), c ? A.chipColor(c.chip) : null);
+    // [12-17 こあ「ノートのカラーはその音源のカラーに」] the card in the colour of the notes' instrument (as in the roll)
+    const I0 = sel.length ? A.P.insts[sel[0].i] : null;
+    this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), I0 && I0.color ? I0.color : c ? A.chipColor(c.chip) : null);
     if (!sel.length) return;   // [12-17 こあ「この説明書きは不要」]
     const k = c.kind, lim = k === 'noise' ? 15 : CS.isDrumK(k) ? CS.drumN(k) - 1 : k === 'dpcm' ? CS.smpOf(A.P, c).length - 1 : 127;
     // pitch: moved together (drag, wheel, − +)
