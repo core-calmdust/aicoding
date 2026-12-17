@@ -111,6 +111,7 @@ TutLoadL:
   sta f:tut_rows
   jsr TutSkyKeep
   jsr TutCapMap
+  jsl TutJa                  ; (Japanese: the lines' tiles, jp.s)
   ; the OBJ letters: LESSON n's, the pops'
   jsr TutObjPtr
   lda p1+2
@@ -172,9 +173,17 @@ TutCapPtr:
   asl
   adc t0
   tax
+  lda f:jp_lang
+  bne :+
   lda f:TUT_CAP,x
   sta p1
   lda f:TUT_CAP+2,x
+  and #$FF
+  sta p1+2
+  rts
+: lda f:TUT_CAPJ,x           ; (Japanese: tools/tut.js captionJa)
+  sta p1
+  lda f:TUT_CAPJ+2,x
   and #$FF
   sta p1+2
   rts

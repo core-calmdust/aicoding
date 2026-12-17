@@ -153,7 +153,7 @@ function drawScope(cv, pic, col) {
 /* ---------- the dialog ---------- */
 function open(panel, fam) {
   const A = panel.app, P = A.P, c = A.chan(), vel = A.S.vel || 100, G = CS.presetGenre;
-  const all = CS.presetsFor(fam, CS.isMulti(P) ? CS.unitsOf(P).map(u => u.hw) : CS.hwOf(P));
+  const all = CS.presetsFor(fam, c.hw || CS.hwOf(P));   // (a stack: the presets of the channel's own machine)
   const gens = CS.PRESET_GENRES.filter(g => all.some(p => G(p) === g));
   const st = panel.presetSt || (panel.presetSt = { gen: 'all', cat: 'all', sort: 'genre', q: '', pick: null });
   if (st.gen !== 'all' && !gens.includes(st.gen)) st.gen = 'all';
@@ -164,7 +164,7 @@ function open(panel, fam) {
 
   const body = h('div', 'plib'), top = h('div', 'plt'), tabs = h('div', 'plg'), side = h('div', 'pls'), list = h('div', 'pll'), deck = h('div', 'pld');
   // the top: the chip family, the search, the order, the help
-  const fl = h('span', 'plf'); fl.innerHTML = '<i class="kg" data-k="' + CS.glyphOf(c.kind) + '"></i>'; fl.append(document.createTextNode(CS.famName(fam)));
+  const fl = h('span', 'plf'); fl.innerHTML = '<i class="kg" data-k="' + CS.glyphOf(c.kind) + '"></i>'; fl.append(document.createTextNode(CS.famName(fam, c.hw)));
   const qw = h('label', 'plqw', ICON.find), q = h('input', 'plq'); q.type = 'search'; q.placeholder = T('presetSearch'); q.value = st.q; q.spellcheck = false; qw.append(q);
   const so = h('div', 'plso'); const sorts = [['genre', 'presetSortGenre'], ['cat', 'presetSortCat'], ['name', 'presetSortName']];
   for (const [v, k] of sorts) { const b = h('button', '', T(k)); b.dataset.v = v; b.onclick = () => { st.sort = v; draw(); }; so.append(b); }
@@ -197,7 +197,7 @@ function open(panel, fam) {
     want(A, c, p, vel, deckCb, true);
   };
   const select = (p, scroll) => {
-    pick = p; st.pick = p ? p.name : null;
+    pick = p; st.pick = p ? p.name : null; A.keyInst = p ? tryOf(p) : null;   // (the keys, MIDI or the PC's, play the one picked)
     for (const el of cards) el.classList.toggle('cur', el.p === p);
     const el = cards.find(x => x.p === p); if (el && scroll) el.scrollIntoView({ block: 'nearest' });
     showDeck();
@@ -211,9 +211,10 @@ function open(panel, fam) {
     run(deck, dPh);
     clearTimeout(playing); playing = setTimeout(() => { if (el) el.classList.remove('play'); deck.classList.remove('play'); }, secs * 1000 + 40);
   };
+  const tryOf = p => ({ name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' || p.fam === 'vag' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers });
   const hear = p => {
     A.ensureAudio();
-    A.audition(p.layers ? { name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' || p.fam === 'vag' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers } : null, p.p != null ? p.p : 60, CS.presetHearMs(p));
+    A.audition(tryOf(p), p.p != null ? p.p : 60, CS.presetHearMs(p));
     sweep(cards.find(x => x.p === p), p);
   };
   const take = p => {
@@ -226,16 +227,19 @@ function open(panel, fam) {
   dAdd.onclick = () => { if (pick) take(pick); };
 
   // the cards' pictures as they come into view
+  // a card is drawn at its size; one out of view is not laid out (content-visibility), so it is drawn when it comes in
+  const paint = el => { if (!el.pic) return; if (!el.cv.clientWidth) { el.stale = true; return; } el.stale = false; drawEnv(el.cv, el.pic, colOf(el), false); };
+  const seen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting && e.target.stale) paint(e.target); }, { root: list });
   const io = new IntersectionObserver(es => {
     for (const e of es) {
       const el = e.target;
       if (!e.isIntersecting) { if (el.drawn && !el.pic && el.cb) { drop(el.cb); el.drawn = false; } continue; }   // (scrolled past before its picture came: the ones now in view go first)
       if (el.drawn) continue; el.drawn = true;
-      el.cb = pic => { if (closed) return; el.pic = pic; drawEnv(el.cv, pic, colOf(el), false); el.classList.add('ready'); };
+      el.cb = pic => { if (closed) return; el.pic = pic; paint(el); el.classList.add('ready'); };
       want(A, c, el.p, vel, el.cb);
     }
   }, { root: list, rootMargin: '160px 0px' });
-  const ro = new ResizeObserver(() => { for (const el of cards) if (el.pic) drawEnv(el.cv, el.pic, colOf(el), false); if (deck.pic) { const col = colOf(deck); drawEnv(dEnv, deck.pic, col, true); drawScope(dScope, deck.pic, col); } });
+  const ro = new ResizeObserver(() => { for (const el of cards) paint(el); if (deck.pic) { const col = colOf(deck); drawEnv(dEnv, deck.pic, col, true); drawScope(dScope, deck.pic, col); } });
 
   const card = p => {
     const el = h('div', 'pc' + (have(p) ? ' have' : '')); el.dataset.g = G(p); el.p = p;
@@ -276,7 +280,7 @@ function open(panel, fam) {
       const b = h('button', 'plc' + (st.cat === k ? ' on' : ''), catIcon(k)); b.append(h('span', '', k === 'all' ? T('presetAll') : cn(k)), h('em', '', String(n)));
       b.onclick = () => { st.cat = k; draw(); }; side.append(b);
     }
-    for (const el of cards) { io.unobserve(el); if (el.cb) drop(el.cb); }
+    for (const el of cards) { io.unobserve(el); seen.unobserve(el); if (el.cb) drop(el.cb); }
     list.innerHTML = ''; cards = []; byP.clear();
     let L = inGen.filter(p => st.cat === 'all' || p.cat === st.cat);
     const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }), byCat = (a, b) => CS.PRESET_CATS.indexOf(a.cat) - CS.PRESET_CATS.indexOf(b.cat), byGen = (a, b) => CS.PRESET_GENRES.indexOf(G(a)) - CS.PRESET_GENRES.indexOf(G(b));
@@ -286,7 +290,7 @@ function open(panel, fam) {
     for (const p of L) {
       if (st.sort === 'genre' && G(p) !== lastG) { lastG = G(p); lastC = null; if (st.gen === 'all') { const hd = h('h5', 'plgh'); hd.dataset.g = lastG; hd.append(h('span', '', '')); hd.firstChild.textContent = gn(lastG); hd.append(h('em', '', String(L.filter(x => G(x) === lastG).length))); list.append(hd); } }
       if (st.sort === 'cat' && p.cat !== lastC) { lastC = p.cat; const hd = h('h6', '', catIcon(p.cat)); hd.append(document.createTextNode(cn(p.cat))); list.append(hd); }
-      const el = card(p); cards.push(el); byP.set(p, el); list.append(el); io.observe(el);
+      const el = card(p); cards.push(el); byP.set(p, el); list.append(el); io.observe(el); seen.observe(el);
     }
     const keep = L.find(p => p.name === st.pick) || L[0]; select(keep, true);
   };
@@ -312,7 +316,8 @@ function open(panel, fam) {
     if (M[K]) { e.preventDefault(); e.stopPropagation(); step(M[K]); return; }
     if (K === ' ') { e.preventDefault(); e.stopPropagation(); if (pick) hear(pick); return; }
     if (K === 'Enter') { e.preventDefault(); e.stopPropagation(); if (pick) take(pick); return; }
-    if (K.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { q.focus(); return; }   // (typing searches)
+    const k = A.pcKey(e.code);   // the PC keyboard is a piano for the preset picked (Z row from C4, Q row from C5; let go in the page's keyup)
+    if (k != null && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (!e.repeat && pick) A.midi.noteOn(k, A.S.vel); return; }
     if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
   };
   body.addEventListener('keydown', keys);
@@ -321,11 +326,11 @@ function open(panel, fam) {
 
   const main = h('div', 'plm'), right = h('div', 'plr2'); right.append(deck, list); main.append(side, right);
   body.append(top, tabs, main);
-  const C = A.dialog(T('presetLib'), body, [[T('close')]]); C.classList.add('wide', 'presets'); C.querySelector('h3').append(hint);
+  const C = A.dialog('PRESET', body, [[T('close')]]); C.classList.add('wide', 'presets'); C.querySelector('h3').append(hint);
   draw(); ro.observe(list); ro.observe(deck);
   // the dialog closed (by a button, a click outside or another dialog in its place): stop the pictures
   const D = document.getElementById('dlg');
-  const mo = new MutationObserver(() => { if (D.hidden || !body.isConnected) { closed = true; io.disconnect(); ro.disconnect(); mo.disconnect(); for (const el of cards) if (el.cb) drop(el.cb); if (deckCb) drop(deckCb); clearTimeout(playing); kill(); } });
+  const mo = new MutationObserver(() => { if (D.hidden || !body.isConnected) { closed = true; A.keyInst = null; A.midi.allOff(); io.disconnect(); seen.disconnect(); ro.disconnect(); mo.disconnect(); for (const el of cards) if (el.cb) drop(el.cb); if (deckCb) drop(deckCb); clearTimeout(playing); kill(); } });
   mo.observe(D, { attributes: true, attributeFilter: ['hidden'] }); mo.observe(C, { childList: true });
   setTimeout(() => q.focus({ preventScroll: true }), 30);
 }
