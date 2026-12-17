@@ -257,6 +257,30 @@ class Mixer {
     box.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); };
     return box;
   }
+  /* a bus's (or the master's) compact fader, on its bus track's row: dB, 0 … 200 %, double-click for 0 dB; with a line it
+     shows the line here and a move shifts the whole line (as the strip's fader) */
+  busMini(k) {
+    const A = this.app, M = k === CS.BUS_M, MX = CS.busMax(k), box = h('div', 'tmx bmx'), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
+    fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = M ? T('masterH') : T('busH');
+    const toX = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromX = x => (x <= 2 / 3 ? x / (2 / 3) * 100 : 100 + (x - 2 / 3) * 3 * (MX - 100));
+    const show = v => { box.classList.toggle('auto', !!CS.busPts(A.song(), k)); const b = (toX(v) * 100).toFixed(2) + '%', t = v <= 0 ? '−∞' : (Math.round(20 * Math.log10(v / 100) * 10) / 10).toFixed(1); if (knob.style.left !== b) { knob.style.left = b; fd.style.setProperty('--pct', b); } if (num.textContent !== t) num.textContent = t; };
+    show(this.busV(k)); (this.busMinis || (this.busMinis = {}))[k] = show; if (this.fv) delete this.fv['x' + k];
+    const put = (v, live) => {
+      if (!this.busTrim(k, v)) { if (M) { if (v === 100) delete A.P.master; else A.P.master = v; A.audio.post({ type: 'master', v }); } else { const sg = A.song(); if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; } }
+      const w = this.busV(k); show(w); if (this.buses && this.buses[k]) this.buses[k].show(w); if (M && this.master) this.master.show(w); A.sendSong(); if (!live) A.save();
+    };
+    const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromX(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
+    box.onclick = e => e.stopPropagation();
+    fd.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); fd.setPointerCapture(e.pointerId); A.begin('all'); put(at(e), true);
+      fd.onpointermove = ev => put(at(ev), true);
+      fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.save(); };
+    };
+    const reset = e => { e.stopPropagation(); A.begin('all'); put(100); A.commit(); };
+    fd.ondblclick = reset; num.ondblclick = reset;
+    box.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.busV(k), d = e.deltaY < 0 ? 1 : -1, v = Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; A.begin('all'); put(v); A.commit(); };
+    return box;
+  }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); for (const k in this.buses || {}) this.buses[k].show(this.buses[k].val()); }
   // the faders of channels with a volume line follow it (to the play position, playing or not); a channel whose line
   // was just taken away goes back to its own level. Only a changed value touches the page.
@@ -268,6 +292,7 @@ class Mixer {
     // the bus and master faders with a line (song.busAuto)
     const gb = (k, B) => { const a = !!CS.busPts(s, k), v = B.val(), kk = (a ? 'a' : 'm') + Math.round(v * 10); if (seen['b' + k] === kk) return; seen['b' + k] = kk; B.show(v); };
     for (const k in this.buses || {}) gb(k, this.buses[k]);
+    for (const k in this.busMinis || {}) { const f = this.busMinis[k], v = this.busV(k), kk = (CS.busPts(s, k) ? 'a' : 'm') + Math.round(v * 10); if (seen['x' + k] !== kk) { seen['x' + k] = kk; f(v); } }
     if (this.master) gb(CS.BUS_M, this.master);
     // the panners of channels with a pan line, the same way
     for (const k in this.pans || {}) { const id = /[mi]$/.test(k) ? k.slice(0, -1) : k, a = !!CS.autoPts(s, id, 'pan'), v = this.panVal(id), key = 'p' + k, kk = (a ? 'a' : 'm') + Math.round(v); if (seen[key] === kk) continue; seen[key] = kk; this.pans[k](v); }

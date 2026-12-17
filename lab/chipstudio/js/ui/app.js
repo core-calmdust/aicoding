@@ -1060,21 +1060,25 @@ class App {
     if (on && this.arr && !this.arr.mini) { const id = '@' + k, r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) { if (this.arr.rhOf(r) < 56) this.arr.setFk(id, 56 / this.arr.rh() + 0.01, true); this.refreshTracks(); this.arr.showRow(this.arr.rows().findIndex(c => c.id === id)); } }
   }
   busRowOf(k, chip, copy) { return { id: '@' + k, bus: k, chip: chip || null, copy: copy || 1, short: k === CS.BUS_M ? 'MASTER' : 'BUS', kind: 'bus' }; }
+  /* [12-17 こあ「バストラック：音量メーター、アイコンなど通常トラックと同じ仕様で」「色は音源の色で」] a bus row as a
+     channel's: the chip's colour, a meter (the loudest of its channels × the bus level), a Σ glyph and the name, its
+     level now, M S and the bus fader (the compact one, on a tall row) */
   busRow(c) {
     const S = this.S, k = c.bus, M = k === CS.BUS_M, row = h('div', 'trk bus' + (M ? ' mst' : '')); row.dataset.ch = c.id;
     row.style.setProperty('--c', M ? '#e8eef6' : CHIP_COL[c.chip] || '#9fe8c8');
-    const nm = h('span', 'tn'), b = h('b', ''), sm = h('small', ''); b.innerHTML = '<i class="bsg">\u03A3</i>'; b.append(M ? 'MASTER' : 'BUS');
-    sm.textContent = M ? T('busTrkM') : (T('chipName')[c.chip] || c.chip) + ((c.copy || 1) > 1 ? '\u00B2' : ''); if (!M) b.append(sm); nm.append(b); nm.title = sm.textContent + '\n' + T('busTrkH');
+    const cn = M ? T('busTrkM') : (T('chipName')[c.chip] || c.chip) + ((c.copy || 1) > 1 ? '\u00B2' : '');
+    const nm = h('span', 'tn'); nm.innerHTML = `<b><i class="kg" data-k="bus"></i>${M ? 'MASTER' : 'BUS'}</b><small></small>`; nm.lastChild.textContent = cn; nm.title = cn + '\n' + T('busTrkH');
     const db = h('em', 'tc bdb'); const show = () => { const p = this.playPos(); const v = CS.masterDb(CS.busAt(this.song(), k, p != null ? p : S.pos || 0, this.P)); if (db.textContent !== v) db.textContent = v; }; show(); row._show = show;
-    const x = h('button', 'bx', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('busTrkHide'); x.onclick = e => { e.stopPropagation(); this.busSet(k, false); };
-    row.append(nm, db, x, h('i', 'brk'));   // (a tall row: the name, its level and ×; then M S and the line's button)
+    const mt = h('i', 'mt'); mt.dataset.bus = k;
+    row.append(mt, nm, db);
+    const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
     if (!M) {
-      const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
       const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
       m.onclick = e => { e.stopPropagation(); bm.has(k) ? bm.delete(k) : bm.add(k); this.sendMute(); this.refreshTracks(); if (S.view === 'mixer') this.mix.build(); };
       so.onclick = e => { e.stopPropagation(); if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); this.sendMute(); this.refreshTracks(); if (S.view === 'mixer') this.mix.build(); };
       row.append(m, so);
-    }
+    } else row.append(h('i', 'msx'), h('i', 'msx'));   // (the master: no M S, their room kept so the faders line up)
+    row.append(this.mix.busMini(k));
     if (this.arr) row.append(this.arr.akButton(c));
     return row;
   }
@@ -1241,7 +1245,12 @@ class App {
     if (!st) return;
     if (this.S.view === 'mixer') this.mix.meters(st, pk);
     let M = this.mtEls; if (!M || !M.length || !M[0].isConnected) M = this.mtEls = [...document.querySelectorAll('#tracks .mt')];
-    for (const e of M) { const s = st[e.dataset.ch], v = (s ? s[0] / 15 : 0).toFixed(2); if (e._v !== v) { e._v = v; e.style.setProperty('--v', v); } }
+    let bl = null;   // (a bus's meter: the loudest of its channels, times the bus's level now; the master's: of them all)
+    const busLv = () => { if (bl) return bl; bl = {}; const S = this.S, p = this.playPos(), t = p != null ? p : S.pos || 0, sg = this.song(); let all = 0;
+      for (const id in st) { const c = CS.chan(id); if (!c) continue; const k = CS.busKey(c), v = st[id][0] / 15; if (!(v > (bl[k] || 0))) continue; bl[k] = v; }
+      for (const k in bl) { bl[k] = this.mix.busSilent(k) ? 0 : Math.min(1, bl[k] * CS.busAt(sg, k, t, this.P) / 100); if (bl[k] > all) all = bl[k]; }
+      bl[CS.BUS_M] = Math.min(1, all * CS.busAt(sg, CS.BUS_M, t, this.P) / 100); return bl; };
+    for (const e of M) { const bk = e.dataset.bus, s = bk ? null : st[e.dataset.ch], v = (bk ? busLv()[bk] || 0 : s ? s[0] / 15 : 0).toFixed(2); if (e._v !== v) { e._v = v; e.style.setProperty('--v', v); } }
     this.oscs(st);
   }
   /* an oscilloscope's canvas, watched: its size (a ResizeObserver: not read from the layout at each drawing) and
