@@ -67,7 +67,12 @@ W(W_ALLTK, "ALL TICKETS") W(W_NOMISS, "NO MISS") W(W_PERFECT, "PERFECT!") W(W_TO
 W(W_ONE, "ONE") W(W_NO, "NO.") W(W_TIME, "TIME ") W(W_PAR, "PAR ") W(W_PARADE, "GHOST PARADE") W(W_X, " X ") W(W_NEXT, "A  NEXT RIDE")
 static const char *const ROWNM[] TABSEC = { W_TICKETS, W_GHOSTS, W_BATTERY, W_TIMEB, W_GBONUS, W_ALLTK, W_NOMISS, W_GHOSTS, W_PERFECT, W_TOVER };
 
+void tk_name(void) {                     /* (the stage card's ticket, card5.c) the stage's name to o1 + 16, its length to o1[15] */
+  const char *n = S.bonus ? W_PARADE : (const char *)CL_NAMES + CL_NAME_O[S.stage]; u8 i = 0;
+  while (n[i]) { o1[16 + i] = n[i]; i++; } o1[15] = i;
+}
 void items(void) {
+  if (S.mode == M_INTRO) return;        /* (the stage card's ticket: its things listed once, card7.c) */
   nit = 0; sp = (char *)o1;
   u16 th = tk_th; char b[24];
   box(0, 0, TW, (u8)th, TK_DU); box(TW, 2, 2, (u8)th, TK_K); box(2, th, TW - 2, 2, TK_K);   /* (the paper, its shadow) */

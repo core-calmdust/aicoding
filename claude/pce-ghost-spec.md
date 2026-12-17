@@ -495,11 +495,11 @@ game.js drawTheEnd（花火の下の汽車の最後の一周・電球の看板�
 - 試験：`CFLAGS="-DSTARTX=1500" bash build.sh <面>`、ボーナスは `CFLAGS="-DBONUSTEST=1" bash build.sh 0`。frame の値で撮る
   （稲妻：嵐 frame&255<10、屋敷 frame&511<10。流れ星 frame&255<26）。
 
-## 6.16 面開始のカード（ブラウザの drawIntro、card.c・card2.c・card3.c・card4.c、tools/cardsign.py）
+## 6.16 面開始のカード（ブラウザの drawIntro、card.c〜card9.c・cardA.c・cardB.c、tools/cardsign.py）
 
 - 今は看板だけ：鎖で下りる電球看板「STAGE n」（2周目以降「STAGE r-n」、ボーナスは「BONUS STAGE」）、文字が1つずつ点く・
   電球が回る・50 からの明るい波・右端からのぞくおばけ、110 で引き上げ。下りる・上がる高さ（CARD_Y）とのぞき（PEEK_DX/DY）は
-  ブラウザの式を cardsign.py が表に。切符・車掌・CLICK!・1行の文・NEW 板はまだ。チュートリアルには出さない。
+  ブラウザの式を cardsign.py が表に。CLICK!（スプライト番号が満杯）・1行の文・NEW 板はまだ。チュートリアルには出さない。
 - 絵は ROM がその場で組む：文字は STAGE CLEAR と同じ bulbSign s2（ゲームの 7×7 フォント font.inc の1点を2×2に。
   cardsign.py がブラウザの文字の絵と一致するのを確かめる）。看板は16px幅の帯ごとの 16×32 スプライト（帯のパレットが文字の状態：
   点く前は暗い・点いた直後3フレームは明るい・点いている。STAGE CLEAR のスプライトパレット 8〜10 を借りる）。板は箱6つ＋電球の
@@ -510,6 +510,21 @@ game.js drawTheEnd（花火の下の汽車の最後の一周・電球の看板�
 - RAM は STAGE CLEAR の物を借りる（Card は tally_v、文字は tally_c、セルの組は sg_pair、1行の4面は sg_one、作業は o1・om）。
 - コード：バンク34 card_begin（組み立て）、25 card_step（電球・返す・列の作り直し）、14 card_sprites（帯）、11 card_peek・
   card_chains。beamsky.c はバンク18へ移した。
+- 切符（ADMIT ONE・NO.n・面の名前・TIME PAR m:ss、ボーナスは MOONLIGHT LAND）：STAGE CLEAR の切符の描き手（ticket.c）で
+  世界の BG タイルにその場で描く（tk_hid 0・tk_stg なし。パレット11＝懐中電灯の物を借り、返す時に bm_dirty で戻す）。
+  26 から上の行から順に刷る（ブラウザは右から滑り込むが BG なので刷り出しにした）。部品は cardsign.py の型（TKI_T：紙・影・枠2本・
+  罫・ミシン目・角と切れ目の丸6つ・ADMIT/ONE）＋card7〜9・cardA が足す言葉（card7.c tki_list・card9.c tki_words・cardA.c tki_par）。
+  幅は名前の長さ×8−1＋80（ブラウザは＋74。長い名前でも穴にかからないよう6広げた）。ベタのタイルは看板のセルの最後の組
+  （card.c need が1組多く取る）、その最後のセルはマスク用。
+- 車掌（ふわりん＋帽子、SP_CCAP・SP_CPUNCH・SP_USHEET を左右反転）：47〜93、右から来て 64 で穴（DISC3 のマスク）を開け、
+  右上へ去る（cardsign.py COND_IX/IY/IB）。ミスの後・ボーナスは最初から穴あき・車掌なし。
+- 切符の上の世界のスプライト（自機・おばけ）は STAGE CLEAR と同じ tk_clip のマスク（tk_cr＝右端、刷れた行 tk_pr まで）で隠す。
+- 片付け：90 から右の列から順に bg_redo_rows（その列の切符の5行だけ作り直す。線路の重ね絵 overlay も5行の窓だけ使うので
+  fast.s が読みながら0に戻す）。始める前に overlay（om・o0・o1）を0に戻す（切符が作業に使って汚れている）。全部消えてから
+  看板の VRAM を返し colL・colR を作り直す。130 で残りを一気に終える（背の高い面でも走り出しに処理落ちなし）。
+- ミスの後：カメラが戻る間 bg_update が1フレーム1列ずつ列を戻すので、colL がカメラに追いつくまで card_begin を待つ（cardB.c
+  card_again、CD.on＝3）。待たないと看板の VRAM が戻ってくる列に上書きされて崩れていた（PR 6874 の不具合）。
+- RAM：Card に tw（切符の幅）。job_rs・job_re（bg.c）と tk_cr は RAM が満杯なので cells.s のゼロページに置いた。
 - 試験：`bash build.sh <面>`（intro は 0 から）、`CFLAGS=-DBONUSTEST=1 bash build.sh 0`、`-DNOCARD` で無しの版（看板が消えた後の
   画面は無しの版と一致すること）。
 
@@ -527,7 +542,7 @@ game.js drawTheEnd（花火の下の汽車の最後の一周・電球の看板�
   flash.c で描くようになった（§6、花火の閃光も）。
 - 4面のボス MR. MIDNIGHT・8面の KING CUCKOO・12面の THUNDERHEAD・16面の THE MANOR（§6、ボス4体すべて）。
 - 暗い面（§6.5）。ミス・CONTINUE?・GAME OVER（§6.6）。タイトル・CAST・BEST 10（§6.7）。モード選択（§6.8）。オープニング（§6.9）。屋敷の地図（§6.10）。ボーナス（§6.11）。チュートリアル（§6.12）。エンディング2枚・EASY の THE END（§6.13）。
-- ランキング・BRAM（§6.14）。背景の動き物（§6.15）。面開始のカードの看板（§6.16）。
+- ランキング・BRAM（§6.14）。背景の動き物（§6.15）。面開始のカードの看板・切符・車掌（§6.16）。
 - 未：サイトのプレイヤー対応、ブラウザ版の後の変更
   （ボスの変更〈ボスと一緒に〉）、処理落ちの残り（2026-12-16 の2回目の後、試験の入力
   〈60:Rt,400:Rt+I,420:Rt,700:Rt+II,720:Rt〉で 119k 超のフレーム数：3面6・5面8・10面7・16面3・9面2・13面2・11面1、

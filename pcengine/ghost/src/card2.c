@@ -14,6 +14,7 @@
 #define T (S.t)
 
 void card_begin(void);   /* card.c (bank 34) */
+extern u8 bm_dirty;
 static void give_back(void) {            /* the cells spr_reserve took, the cache's again (bossv.c's, without a flush) */
   u8 n = CD.res; if (!n) return;
   u8 s0 = sc_nt;
@@ -21,6 +22,7 @@ static void give_back(void) {            /* the cells spr_reserve took, the cach
   for (u8 s = s0; s < s0 + n; s++) { slot_key[s] = 0xFFFF; slot_age[s] = 0; }
   u8 i = 0; do { u8 v = hslot[i]; if (v != 255 && v >= s0) hslot[i] = v + n; } while (++i);
   sc_nt += n; nslot += n; CD.res = 0;
+  bm_dirty = 1;                          /* (the ticket's palette 11: the flashlight's lit palettes again, main.c beam_pals) */
 }
 
 static void bulbs(void) {                /* the chase: phase p lit when (p + t / 4) % 3 != 0 (clear.c sign_bulbs) */
@@ -38,14 +40,14 @@ static u8 redo_next(void) {              /* the next column to make again (0: no
 }
 void card_step(void) {
   u8 t = (u8)T;
-  if (t == 1 || (t == 61 && CD.on != 1)) { CD.again = t == 61; far(34, card_begin); }   /* (61: a continue starts there) */
+  if (t == 1) { CD.again = 0; far(34, card_begin); }   /* (a continue starts at 61: card5.c card_idle begins it again) */
   if (CD.on == 1) {
     if (!(t & 3) || t == 61) bulbs();
-    if (t > 110) { CD.on = 2; give_back(); }   /* gone: its VRAM back */
+    if (t > 110) CD.on = 2;               /* gone (its VRAM back once the ticket's paper tiles are off the screen) */
   }
   if (CD.on == 2) {
-    if (t >= 130) { do bg_settle(); while (redo_next()); bg_settle(); }   /* (the ride starts: whatever is left, now) */
-    else if (job_step == 255) redo_next();   /* (the columns made again, one after the other: bg_idle does the work) */
+    if (t >= 130) { while (CD.x0) { bg_settle(); CD.x0--; bg_redo_rows(tk_wc0 + CD.x0, tk_wr0, tk_wr0 + 5); } bg_settle(); give_back(); do bg_settle(); while (redo_next()); bg_settle(); }   /* (the ride starts: whatever is left, now; the ticket's first: card5.c) */
+    else if (job_step == 255 && !CD.x0) { give_back(); redo_next(); }   /* (the columns made again, one after the other: bg_idle does the work) */
   }
 }
 
