@@ -40,7 +40,31 @@ const title = () => ({
       r.s.push(hit); }
     return r;`,
 });
-const ALL = { title: title() };
+// CAST (480 frames): the stars, the rows coming in, the shadows bobbing (sprites) with their '?'
+const cast = () => ({
+  fn: 'drawAttract', T: 481, grid: GRID, margin: 32,
+  setup: `G.S = G.attractState(); G.S.mode = 'cast';`,
+  groups: [
+    { name: 'night', kind: 'bg', re: '^      this\\.nightBack\\(t\\);$' },
+    { name: 'head', kind: 'bg', re: "D\\.text\\('- CAST -'" },
+    { name: 'rows', kind: 'bg', re: 'rows\\.forEach\\(\\(r, i\\) => \\{ if \\(t < 20' },
+    { name: 'shadow', kind: 'obj', re: "\\['splash0', 'frame0', 'spider0'\\]\\.forEach", split: true },
+    { name: 'more', kind: 'bg', re: "'AND MORE YET UNSEEN" },
+    { name: 'tips', kind: 'bg', re: "D\\.text\\('CATCH IN ONE BEAM" },
+  ],
+});
+// BEST 10 (480 frames, per board): the stars and the heads; the rows are the ROM's (its own table)
+const scores = (bd) => ({
+  fn: 'drawAttract', T: 481, grid: GRID,
+  setup: `G.S = G.attractState(); G.S.mode = 'scores'; G.S.board = '${bd}';`,
+  groups: [
+    { name: 'night', kind: 'bg', re: '^      this\\.nightBack\\(t\\);$' },
+    { name: 'head', kind: 'bg', re: "D\\.text\\('BEST 10'" },
+    { name: 'rows', kind: 'bg', re: 'this\\.scores\\(bd\\)\\.forEach' },
+  ],
+  calc: `return { rows: G.scores('${bd}') };`,
+});
+const ALL = { title: title(), cast: cast(), scores_normal: scores('normal'), scores_arcade: scores('arcade'), scores_easy: scores('easy') };
 const FERRIS_P = 600 * Math.PI * 2 / 10 / 32;   // (the wheel's step in frames: front.js)
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
