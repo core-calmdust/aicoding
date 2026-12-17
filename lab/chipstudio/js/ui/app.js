@@ -1393,6 +1393,47 @@ class App {
     D.onclick = e => { if (e.target === D) D.hidden = true; };
     return C;
   }
+  // the studio's own confirm / alert: a small card above any dialog (never the browser's box).
+  // ask() resolves true on the main button, 'alt' on o.alt's; notice() has one button. Enter = main, Esc = cancel; the
+  // keys go nowhere else while it is up
+  ask(msg, o) {
+    o = o || {}; const A = $('#ask'); if (A._done) A._done(false);
+    return new Promise(res => {
+      const kind = o.kind || (o.one ? 'err' : o.danger ? 'del' : 'q');
+      const C = h('div', 'acard ' + kind); C.setAttribute('role', o.one ? 'alertdialog' : 'dialog'); C.setAttribute('aria-modal', 'true');
+      const ic = h('i', 'aic'); ic.innerHTML = { q: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.7"/><path d="M12 17.2v.1" stroke-width="2.6"/></svg>', del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 4h4M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/></svg>', err: '<svg viewBox="0 0 24 24"><path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.1" stroke-width="2.6"/></svg>', info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.6v.1" stroke-width="2.6"/></svg>' }[kind];
+      const tx = h('div', 'atx'); if (o.title) tx.append(h('b', '', o.title));
+      String(msg == null ? '' : msg).split('\n').forEach((l, i) => { const pl = h('p', i ? 'sub' : '', l); if (l) tx.append(pl); });
+      const bar = h('div', 'btns');
+      const no = o.one ? null : h('button', 'tb', o.cancel || T('cancel'));
+      const yes = h('button', 'tb ' + (o.danger ? 'del' : 'go'), o.ok || T('ok'));
+      const alt = o.alt ? h('button', 'tb', o.alt) : null;
+      if (no) bar.append(no); if (alt) { alt.onclick = () => done('alt'); bar.append(alt); } bar.append(yes);
+      C.append(ic, tx, bar); A.replaceChildren(C);
+      const back = document.activeElement;
+      const key = e => {
+        e.stopPropagation(); if (e.key === 'Tab') return;
+        if (e.key === 'Escape') { e.preventDefault(); done(!!o.one); }
+        else if (e.key === 'Enter' && (e.target === A || e.target === yes || e.target === document.body || !A.contains(e.target))) { e.preventDefault(); done(true); }
+        else if (e.key !== 'Enter' && e.key !== ' ') e.preventDefault();
+      };
+      const done = v => {
+        if (A._done !== done) return; A._done = null;
+        removeEventListener('keydown', key, true); removeEventListener('keyup', stop, true);
+        A.classList.remove('on'); A.hidden = true; A.replaceChildren();
+        if (back && back.isConnected && back.focus) try { back.focus({ preventScroll: true }); } catch (e) { }
+        res(v);
+      };
+      const stop = e => e.stopPropagation();
+      A._done = done;
+      yes.onclick = () => done(true); if (no) no.onclick = () => done(false);
+      A.onpointerdown = e => { if (e.target === A) { C.classList.remove('nudge'); void C.offsetWidth; C.classList.add('nudge'); } };
+      addEventListener('keydown', key, true); addEventListener('keyup', stop, true);
+      A.hidden = false; requestAnimationFrame(() => A.classList.add('on'));
+      yes.focus({ preventScroll: true });
+    });
+  }
+  notice(msg, o) { return this.ask(msg, Object.assign({ one: true }, o)); }
   toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.hidden = true; }, ms || 2200); }
   download(name, data, type) { const b = new Blob(Array.isArray(data) ? data : [data], { type: type || 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
   // keeps Japanese and other letters; only what file systems refuse becomes _
@@ -1400,7 +1441,7 @@ class App {
   saveFile() { this.download(this.safeName(this.P.title) + '.bit8yte.json', JSON.stringify(this.P), 'application/json'); this.toast(T('saved')); }
   pickFile(accept, fn) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => { const f = i.files[0]; if (f) fn(f); }; i.click(); }
   openFile() { this.pickFile('.json,application/json', f => this.openJson(f)); }
-  openJson(f) { f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { alert(String(e)); } }); }
+  openJson(f) { f.text().then(t => { try { this.load(CS.normalize(JSON.parse(t))); } catch (e) { this.notice(String(e)); } }); }
   /* a file dropped on the page goes where its kind says: a project, a BITBOX music.js, a FamiTracker module or text,
      a MIDI file, an NSF (an audio file is a DPCM sample: the sample panel takes those itself) */
   dropFile(f) {
@@ -1428,13 +1469,13 @@ class App {
         const r = bin ? CS.ftm.importFtm(u) : CS.ft.importText(new TextDecoder().decode(u)); if (!r.proj.songs.some(s => Object.values(s.tracks).some(x => x.notes.length))) throw new Error(T('ftEmpty'));
         this.load(CS.normalize(r.proj)); this.toast(T('imported', { g: r.proj.title, n: r.proj.songs.length }), 3000);
         if (r.warn.length) this.ftReport(T('importFT'), r.warn);
-      } catch (e) { alert(String(e.message || e)); }
+      } catch (e) { this.notice(String(e.message || e)); }
     });
   }
   midiImport() { this.pickFile('.mid,.midi,.rmi,.smf,audio/midi', f => this.midiFile(f)); }
   midiFile(f) {
     f.arrayBuffer().then(b => {
-      let M; try { M = CS.smf.read(new Uint8Array(b)); } catch (e) { alert(String(e.message || e)); return; }
+      let M; try { M = CS.smf.read(new Uint8Array(b)); } catch (e) { this.notice(String(e.message || e)); return; }
       this.midiDialog(M, f.name.replace(/\.[^.]+$/, ''));
     });
   }
@@ -1442,7 +1483,7 @@ class App {
   nsfImport() { this.pickFile('.nsf,.nsfe,audio/x-nsf', f => this.nsfFile(f)); }
   nsfFile(f) {
     f.arrayBuffer().then(b => {
-      let info; try { info = CS.nsfIn.parse(new Uint8Array(b)); } catch (e) { alert(T('nsfBad')); return; }
+      let info; try { info = CS.nsfIn.parse(new Uint8Array(b)); } catch (e) { this.notice(T('nsfBad')); return; }
       this.nsfDialog2(info, f.name.replace(/\.[^.]+$/, ''));
     });
   }
@@ -1481,7 +1522,7 @@ class App {
         }, 20);
         return;
       }
-      let P; try { P = CS.nsfNotes.build(info, runs, { name: n => T('nsfSong', { n: n + 1 }) }); } catch (e) { alert(String(e.message || e)); return; }
+      let P; try { P = CS.nsfNotes.build(info, runs, { name: n => T('nsfSong', { n: n + 1 }) }); } catch (e) { this.notice(String(e.message || e)); return; }
       if (!P.title || P.title === 'NSF') P.title = fname;
       const notes = P.songs.reduce((a, s) => a + Object.values(s.tracks).reduce((b, t) => b + t.notes.length, 0), 0);
       if (add) {
@@ -1637,7 +1678,7 @@ class App {
     const nl = h('label', 'ck'); const nli = h('input'); nli.type = 'checkbox'; nli.checked = s.loop < 0; nl.append(nli, h('span', '', T('noLoop'))); body.append(nl);
     const acts = h('div', 'nacts');
     const dup = h('button', 'tb', T('dupSong')); dup.onclick = () => { $('#dlg').hidden = true; this.editProj(() => { const c = CS.clone(s); c.name = s.name + '2'; if (c.title) c.title = (s.title + ' 2').slice(0, CS.TITLE_MAX); this.P.songs.splice(this.S.song + 1, 0, c); this.S.song++; }); this.refreshAll(); };
-    const del = h('button', 'tb warn', T('delSong')); del.disabled = this.P.songs.length < 2; del.onclick = () => { if (!confirm(T('confirmDel'))) return; $('#dlg').hidden = true; this.editProj(() => { this.P.songs.splice(this.S.song, 1); this.S.song = Math.max(0, this.S.song - 1); }); this.refreshAll(); };
+    const del = h('button', 'tb warn', T('delSong')); del.disabled = this.P.songs.length < 2; del.onclick = () => this.ask(T('delSongQ', { s: CS.songTitle(this.song()) }), { danger: true, ok: T('delOk') }).then(ok => { if (!ok) return; $('#dlg').hidden = true; this.editProj(() => { this.P.songs.splice(this.S.song, 1); this.S.song = Math.max(0, this.S.song - 1); }); this.refreshAll(); });
     acts.append(dup, del); body.append(acts);
     const nums = str => String(str || '').split(/[\s,]+/).map(x => Math.round(+x)).filter(x => x >= 1 && x <= 60).slice(0, 16);
     this.dialog(T('songSet'), body, [[T('cancel')], [T('ok'), () => {
@@ -1687,7 +1728,7 @@ class App {
           this.load(CS.normalize(proj));
           this.toast(T('imported', { g: g[2], n: proj.songs.length }) + (warn.length ? '　' + T('warnArpX', { s: warn.join(', ') }) : ''), 4000);
         });
-      }).catch(e => alert(T('bbFileBad') + '\n' + String(e && e.message || e)));
+      }).catch(e => this.notice(T('bbFileBad') + '\n' + String(e && e.message || e)));
     });
   }
   bbRun(code) {
@@ -1727,7 +1768,7 @@ class App {
       const { proj, warn } = CS.bitbox.importGame(M, Chip, g);
       this.load(CS.normalize(proj));
       this.toast(T('imported', { g: g[2], n: proj.songs.length }) + (warn.length ? '　' + T('warnArpX', { s: warn.join(', ') }) : ''), 4000);
-    })).catch(e => { alert(String(e)); });
+    })).catch(e => { this.notice(String(e)); });
   }
   sendChips() { this.audio.post({ type: 'project', proj: this.sndProj() }); this.sendSong(); }
   usesOther() { return Object.keys(this.P.chips || {}).filter(k => this.P.chips[k] && !BB_CHIPS.includes(k)); }
@@ -1745,7 +1786,7 @@ class App {
   tryInBitbox(game, r) {
     if (!game) { this.toast(T('exportGame') + '?'); return false; }
     const g = CS.BB_GAMES.find(x => x[0] === game);
-    try { localStorage.setItem('chipstudio-bitbox', JSON.stringify({ game, global: g[1], music: r.obj, at: Date.now() })); } catch (e) { alert(String(e)); return false; }
+    try { localStorage.setItem('chipstudio-bitbox', JSON.stringify({ game, global: g[1], music: r.obj, at: Date.now() })); } catch (e) { this.notice(String(e)); return false; }
     window.open('../../bitbox/?g=' + game + '&studio=1', '_blank'); this.toast(T('bbTried'));
   }
   nsfDialog() {
@@ -1765,7 +1806,7 @@ class App {
       this.P.title = ti.value; this.P.author = au.value; this.P.copyright = co.value; this.save();
       const songs = cks.map((c, k) => c.checked ? k : -1).filter(k => k >= 0); if (!songs.length) return false;
       const e = fmt.value === 'nsfe'; this.P.nsfFormat = fmt.value;
-      try { const r = CS.nsf[e ? 'buildNsfe' : 'build'](this.P, { songs }); this.download(this.safeName(this.P.title) + (e ? '.nsfe' : '.nsf'), r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); } catch (e) { alert(String(e)); }
+      try { const r = CS.nsf[e ? 'buildNsfe' : 'build'](this.P, { songs }); this.download(this.safeName(this.P.title) + (e ? '.nsfe' : '.nsf'), r.file); this.toast(T('exported') + ' (' + Math.round(r.size / 1024) + ' KB)'); } catch (e) { this.notice(String(e)); }
     }, true]]);
   }
   /* .nes ROM: a cartridge with a player screen (CS.nesrom). One expansion chip (its board), no FDS. The size and what
@@ -1848,7 +1889,7 @@ class App {
   }
   vgmExport() {
     try { const v = CS.vgm.render(this.P, this.song()), om = CS.vgm.omits ? CS.vgm.omits(this.P) : []; this.download(this.safeName(CS.songTitle(this.song())) + '.vgm', v, 'audio/x-vgm'); this.toast(om.length ? T('vgmOmit', { c: om.map(c => T('chipName')[c] || c).join('・') }) : T('exported'), om.length ? 5000 : 2200); }
-    catch (e) { alert(String(e.message || e)); }
+    catch (e) { this.notice(String(e.message || e)); }
   }
   /* a new project: the hardware it is made for is picked here and stays (its channels, its instruments, its files) */
   newDialog() {
@@ -1950,8 +1991,10 @@ class App {
     const go = () => {
       if (!pick) return false;
       const cur = this.P, used = cur.songs.some(x => Object.values(x.tracks || {}).some(t => t.notes && t.notes.length));
-      if (used && !(cur.demo && !this.undoS.length) && !confirm(T('openDemoQ'))) return false;
-      this.demoStop(); const p = CS.normalize(CS.clone(pick.make())); p.demo = pick.id; this.load(p); this.toast(T('demoOpened', { s: pick.title }));
+      const open = () => { this.demoStop(); const p = CS.normalize(CS.clone(pick.make())); p.demo = pick.id; this.load(p); this.toast(T('demoOpened', { s: pick.title })); };
+      if (!used || (cur.demo && !this.undoS.length)) { open(); return; }
+      const d = pick; this.ask(T('openDemoW'), { title: T('openDemoT', { s: d.title }), ok: T('demoOpen'), alt: T('saveOpen'), kind: 'info' }).then(ok => { if (!ok || $('#dlg').hidden || pick !== d) return; if (ok === 'alt') this.saveFile(); $('#dlg').hidden = true; open(); });
+      return false;
     };
     const C = this.dialog(T('demos'), body, [[T('close'), () => { this.demoStop(); }], [T('demoOpen'), go, true]]);
     C.classList.add('demo'); body.after(h('p', 'hint dhint', T('demoHint')));
@@ -2131,7 +2174,7 @@ class App {
       addEventListener('keydown', on, true);
     };
     draw();
-    this.dialog(T('keysSet'), body, [[T('keysReset'), () => { if (!confirm(T('keysReset') + '?')) return false; K.reset(); draw(); this.toolUI(true); return false; }], [T('close'), () => { this.keyGrab = false; this.toolUI(true); }, true]]);
+    this.dialog(T('keysSet'), body, [[T('keysReset'), () => { this.ask(T('keysResetQ'), { ok: T('keysReset') }).then(ok => { if (!ok || $('#dlg').hidden) return; K.reset(); draw(); this.toolUI(true); }); return false; }], [T('close'), () => { this.keyGrab = false; this.toolUI(true); }, true]]);
     const C = $('#dlg').querySelector('.card'); C.classList.add('wide'); const q = h('i', 'hq', '?'); q.title = T('keysH'); C.querySelector('h3').append(q);
   }
 }
