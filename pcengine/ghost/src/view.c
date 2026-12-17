@@ -9,7 +9,7 @@
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
 
 extern s16 lamp_x, lamp_y;
-static const u8 FONT[] __attribute__((section(".rom_bank4.rodata"))) = {
+const u8 FONT4[] __attribute__((section(".rom_bank4.rodata"))) = {   /* (tut.c reads it too, through 0x6000) */
 #include "../build/font.inc"
 };
 static s16 cx, cy;          /* the camera, whole px */
@@ -29,7 +29,7 @@ static void cell_clear(void) { for (u8 i = 0; i < 64; i++) cellbuf[i] = 0; }
 static const u8 *glyph(const char *s, u8 n, u8 i) {
   if (i >= n) return 0;
   u8 ch = (u8)s[i]; if (ch < 32 || ch > 127) ch = 32;
-  return &FONT[(u16)(ch - 32) << 3];
+  return &FONT4[(u16)(ch - 32) << 3];
 }
 static void text_cell(const char *s, u8 n, u8 k, u8 c) {
   const u8 *ga = glyph(s, n, k * 2), *gb = glyph(s, n, k * 2 + 1);

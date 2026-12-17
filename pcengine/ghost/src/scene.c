@@ -140,6 +140,17 @@ static void frame_work(void) {
   page_stage();
 }
 
+/* the last life gone (main.c): CONTINUE? while there are credits (YES: three lives, the score from 0, back at the
+   checkpoint: sc_res 0), else or on NO: GAME OVER (sc_res 1, to the title) */
+void play_continue(void); void scene_leave(void); void scene_run(void);
+void scene_over(void) {
+  if (S.cont) {
+    music_stop(); sc_arg = (u8)(S.cont << 4); scene_run();
+    if (!sc_res) { S.cont--; S.lives = 3; S.score = 0; S.next_life = EXT1; far(3, play_continue); far(32, scene_leave); return; }
+  }
+  music(MUS_OVER); sc_arg = 1; scene_run(); music_stop(); sc_res = 1;
+}
+
 /* the scene (sc_arg): 0 CONTINUE? (sc_res: 0 YES, 1 NO), 1 GAME OVER */
 void scene_run(void) {
   far(32, scene_enter);

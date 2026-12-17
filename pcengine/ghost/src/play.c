@@ -91,7 +91,7 @@ void play_start(u8 fresh) {
   spawn_at(S.cp);
   far(13, marks_init);
   S.mode = M_INTRO; S.t = 0; S.stage_f = frame;
-  music(LV(LH_MUSIC) == 255 ? MUS_ST1 : MUS_START);
+  if (!S.tut) music(LV(LH_MUSIC) == 255 ? MUS_ST1 : MUS_START);   /* (a lesson: its music runs on, tut.c) */
 }
 
 static void step_play(void) {
@@ -170,6 +170,7 @@ static void step_play(void) {
   far(B_GHOST, ghosts_step); if (S.mode != M_PLAY) return;
   far(B_SHOTS, shots_step); if (S.mode != M_PLAY) return;
   if (PX(C.y) > (s16)LV(LH_H) + 24) { die(0); return; }
+  if (S.tut) return;   /* (a lesson's goal: tut.c) */
   if (S.bonus) {
     if (!S.bat && !S.lit && !S.bonus_out) { S.bonus_out = 1; pop_add(C.x + ((s32)70 << FX), C.y - ((s32)60 << FX), 100, HC_P, "NO POWER!"); sfx(SFX_DUD); }
     if ((S.bonus_out && ++S.bonus_out > 80) || (LV(LH_GOAL) && PX(C.x) >= (s16)LV(LH_GOAL))) { S.mode = M_CLEAR; S.t = 0; music(MUS_CLEAR); }
@@ -196,6 +197,7 @@ void clear_step(void);
 u16 tk_tc, tk_tcs; u8 tk_done, tk_ishow;   /* (tk_tcs, tk_ishow: the clock and lines added as the rectangle being drawn stood) */
 u8 tally_n, tally_i; u16 tally_v[8]; u16 tally_c[8]; u8 tally_k[8];
 void tally(void);
+void tut_step(void);   /* tut.c (bank 18) */
 enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };
 
 /* a new life after CONTINUE? (main.c): back at the checkpoint */
@@ -209,7 +211,7 @@ void play_step(void) {
   switch (S.mode) {
   case M_INTRO:
     lamp(); step_cam();
-    if (S.t > 130) { S.mode = M_PLAY; S.t = 0; music(LV(LH_MUSIC)); }
+    if (S.t > 130) { S.mode = M_PLAY; S.t = 0; if (!S.tut) music(LV(LH_MUSIC)); }
     break;
   case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam);
 #ifdef SCTEST   /* (a test build: the last life lost SCTEST frames into the ride: CONTINUE? and GAME OVER) */
@@ -242,7 +244,9 @@ void play_step(void) {
     far(14, clear_step);
     if (tk_tc > 90 + 24 * tally_n + 120 || (tk_tc > 120 && tally_i >= tally_n && (pad_new & P_I))) play_result = 1;
     break;
+  case M_TCLEAR: cart_step(&C, 0); step_cam(); break;   /* (TUTORIAL CLEAR!: the cart rolls on; tut.c) */
   }
+  if (S.tut) far(18, tut_step);   /* a lesson: its goal, the next (loaded there), the end (play_result 4: tut.c) */
 }
 
 #pragma clang attribute pop

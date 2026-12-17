@@ -58,7 +58,7 @@ typedef struct { s32 x, y; u8 t, c, n; char s[11]; } Pop;  /* y 16.16; s: the wo
 #define LW_FALLS "\x06"
 extern Pop pops[MAXPOP];
 
-enum { M_INTRO, M_PLAY, M_DYING, M_CLEAR, M_CONTINUE, M_OVER };
+enum { M_INTRO, M_PLAY, M_DYING, M_CLEAR, M_CONTINUE, M_OVER, M_TCLEAR };   /* (M_TCLEAR: TUTORIAL CLEAR!, tut.c) */
 typedef struct {
   u8 mode; u16 t;
   u8 stage, round, gm;   /* gm 0 normal, 1 easy, 2 arcade */

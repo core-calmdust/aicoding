@@ -10,7 +10,7 @@
 #include "snd.h"
 #include "../build/dataaddr.h"
 extern u8 desc_n; void desc_get(void);   /* desc.c (bank 15): the level's and world's descriptions into scratch[] */
-extern u8 scratch[];
+extern u8 scratch[], om[], o0[], o1[];   /* (bg.c: the track's overlay) */
 #include "../build/defs.h"
 #define CLRSEC
 #include "../build/clear.h"
@@ -153,13 +153,16 @@ static void play_start1(void) { play_start(1); }
 /* a block transfer (blk_src/dst/len) from bank b at 0x8000 (for code in a bank: it must not map over itself) */
 __attribute__((noinline)) static void blk_far(u8 b) { u8 s = get4(); set4(b); blk_copy(); set4(s); }
 /* the stage's loading, in overlay bank 15 (the fixed bank is full): its bank switches are in fixed-bank functions */
-static u8 sl_n;
+u8 sl_n;   /* (also tut.c: a lesson's reload) */
+void tut_begin(void), tut_bands(void);   /* (tut2.c, tuta.s) */
 static u8 scr_on_next;   /* the screen on at the top of the loop's n-th turn from here (the first turns' bands, sprites and
                             tiles not all made yet: two showed rubbish) */
 void moon_init(void), moon_frame(void); extern u8 moon_n; extern u16 moon_pal_o, moon_rpal_o;   /* (moon.c) */
-__attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void) {
+__attribute__((noinline, section(".rom_bank15"))) void stage_load_b(void) {
   desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = (const LevelDesc *)scratch; const WorldDesc *w = (const WorldDesc *)(scratch + sizeof(LevelDesc));
   vdc_cr = 0; vreg(5, 0);                                   /* the screen off while the world comes in */
+  { u8 i = 0; do { om[i] = 0; o0[i] = 0; o0[256 + i] = 0; o1[i] = 0; } while (++i); }   /* (the track's overlay empty: the screens
+                                                                   between stages borrow it; bg.c) */
   cur_page = ld->page; *(volatile u8 *)(0xFFF0 + ld->page) = 0;   /* (its page of the 20 Mbit card at 0x40-0x7F: tools/packall.py) */
   blk_src = (const u8 *)(0x8000 + ld->lvl_o); blk_dst = lvl; blk_len = ld->lvl_len; blk_far(ld->lvl_b);
   bg_trk_bank = ld->trk_b; bg_map_bank = w->map_b; bg_map_ofs = w->map_o; wt_bank = w->tiles_b;
@@ -184,6 +187,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   far(5, hud_init);
   far(12, beam_init);
   vdc_cr = 0x0008; vreg(5, vdc_cr); scr_on_next = 3;   /* (still off: the loop puts it on) */
+  if (S.tut) far(31, tut_begin);   /* (a lesson: its box, tut2.c) */
 }
 static void stage_load(u8 n) { sl_n = n; far(15, stage_load_b); }
 
@@ -212,16 +216,14 @@ static void bands(u16 bx, u16 by) {
   spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
   spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
   spl_n = n;
+  if (S.tut) far(18, tut_bands);   /* (a lesson's box over the world: tut.c) */
   spl_ready = 1;
 }
 
 void bands_now(void) { bands(camx, camy); }
 
 /* CONTINUE? and GAME OVER (scene.c, bank 31), over the still world; after a new life, the world as it was */
-extern u8 sc_arg, sc_res; void scene_run(void); void play_continue(void);
-static void scene(u8 arg) { sc_arg = arg; far(31, scene_run); }
-void scene_leave(void);
-static void world_back(void) { far(32, scene_leave); }
+extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void);
 
 /* the title (front.c, bank 30) */
 void title_run(void), select_run(void), story_run(void), map_run(void); extern u8 front_res;
@@ -245,8 +247,9 @@ int main(void) {
   S.rng = 0x1234;
 front:
 #ifndef STAGE_TEST
-  do { far(30, title_run); far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont; front_leave) */
-  far(68, story_run);                   /* (the opening: story.c, in the card's page 0 as the select) */
+  do { far(30, title_run);
+sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.tut; front_leave) */
+  if (!S.tut) far(68, story_run);       /* (the opening: story.c, in the card's page 0 as the select) */
 #endif
   S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0;
 #ifdef STAGE_TEST
@@ -255,13 +258,16 @@ front:
 #ifdef SCGO
   S.cont = 0;   /* (a test: GAME OVER at once) */
 #endif
+#ifdef TUTTEST
+  S.tut = 3; S.tut_i = TUTTEST - 1;     /* (a test: lesson TUTTEST at once) */
+#endif
 #ifdef BONUSTEST
   S.stage = 15; S.bonus = 1; S.caught0 = 0; S.round = BONUSTEST; stage_load(LV_BONUS); if (0)   /* (a test: the parade at once) */
 #endif
 #ifdef MAPTEST
   S.stage = MAPTEST; S.round = MAPROUND; far(29, map_run); S.round = 1;   /* (a test: the map after stage MAPTEST) */
 #endif
-  stage_load(STAGE0);
+  stage_load(S.tut ? LV_TUT0 + S.tut_i : STAGE0);   /* (the tutorial's lessons: tut.c) */
   for (;;) {
     PROF = 1; tmr_start();
     if (scr_on_next && !--scr_on_next) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
@@ -269,6 +275,9 @@ front:
     if (BS.nup) far(B_BOSSV, boss_upload);   /* (the boss's blocks that changed: in the blank, ahead of the beam; bossv.c) */
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
     far(3, play_step);
+#ifndef STAGE_TEST
+    if (play_result == 4) goto sel;   /* (the tutorial over: play.c, tut.c) */
+#endif
     if (play_result == 1) {   /* the station: the next stage */
       if (S.bonus) { S.bonus = 0; S.bonus_out = 0; S.round++; S.stage = 0; stage_load(0); continue; }   /* (the parade over: the next round) */
       if (S.stage + 1 >= 16) {   /* the last stage: the ending, then the parade (EASY: THE END) */
@@ -279,16 +288,10 @@ front:
       far(29, map_run);   /* (the manor map: map.c) */
       stage_load(S.stage); continue;
     }
-    if (play_result == 2) {   /* the last life gone */
-      if (S.cont) {
-        music_stop(); scene((u8)(S.cont << 4));
-        if (!sc_res) {   /* YES: three lives, the score from 0, back at the checkpoint */
-          S.cont--; S.lives = 3; S.score = 0; S.next_life = EXT1;
-          far(3, play_continue); world_back(); continue;
-        }
-      }
-      music(MUS_OVER); scene(1);
-      music_stop(); goto front;
+    if (play_result == 2) {   /* the last life gone: CONTINUE? (a new life) or GAME OVER (scene.c) */
+      far(31, scene_over);
+      if (sc_res) goto front;
+      continue;
     }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     if ((u16)(cx + XOFF + bg_toff - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,

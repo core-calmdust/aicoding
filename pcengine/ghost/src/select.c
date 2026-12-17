@@ -121,7 +121,7 @@ static void state(void) {
 static void sel_records(void) {
   Z.rec_cont[0] = 2; Z.rec_cont[1] = Z.rec_cont[2] = 1;
   for (u8 m = 0; m < 3; m++) Z.rec_best[m][0] = 0x05;   /* (the boards' first till a score beats it: game.js scores, LMI 50000; the saved ones: TODO with the ranking) */
-  Z.sel = 3;
+  Z.sel = S.tut == 2 ? 1 : 3;   /* (after the tutorial: NORMAL, game.js endTutorial) */
 }
 
 /* the select (after the title's START): front_res 1 with S.gm, S.cont set (front_leave done), or 0 back to the attract */
@@ -182,8 +182,9 @@ void select_run(void) {
   vaddr(0); for (u16 i = 0; i < 1024; i++) { blk_src = om; blk_len = 64; vdc_copy(); }
   front_res = Z.done == 1;
   if (front_res) {
-    __attribute__((section(".rom_bank64.rodata"))) static const u8 GM[4] = { 1, 0, 2, 0 };   /* (row → S.gm; the TUTORIAL: TODO) */
+    __attribute__((section(".rom_bank64.rodata"))) static const u8 GM[4] = { 1, 0, 2, 0 };   /* (row → S.gm; the TUTORIAL rides as NORMAL) */
     S.gm = GM[Z.sel]; S.cont = Z.rec_cont[Z.sel < 3 ? Z.sel : 1];
+    S.tut = Z.sel == 3 ? 3 : 0; S.tut_i = 0;   /* (the TUTORIAL: main.c, tut.c; 3: its music to start) */
     far(30, front_leave);
   }
 }
