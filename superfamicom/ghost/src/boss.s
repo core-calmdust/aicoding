@@ -5590,7 +5590,14 @@ BossPose:
 : sta t0
   pla
   bra @ty
-@pm: lda [p1],y              ; (missing: the piece | its palette << 15, for BossUpload)
+@pm: lda frame               ; (missing: the piece | its palette << 15, for BossUpload; once a frame — its pc_used,
+  cmp f:pc_used,x            ; unused while it is out of VRAM, marks it wanted — not looked up in the list each time)
+  beq @sk
+  sta f:pc_used,x
+  lda bo_nmiss
+  cmp #BMISS*2
+  bcs @sk
+  lda [p1],y
   and #$1FF
   sta bo_pc0
   iny
@@ -5604,20 +5611,8 @@ BossPose:
   tsb bo_pc0
 : dey
   dey
-@miss:
-  lda bo_nmiss
-  cmp #BMISS*2
-  bcs @sk
-  ldx #0
-: cpx bo_nmiss
-  beq :+
-  lda bo_miss,x
-  cmp bo_pc0
-  beq @sk
-  inx
-  inx
-  bra :-
-: lda bo_pc0
+  ldx bo_nmiss
+  lda bo_pc0
   sta bo_miss,x
   inx
   inx
@@ -5658,14 +5653,18 @@ BossPose:
   sta t2
   lda frame
   sta f:pc_used,x
-  iny                        ; (bits 6-7 of its palette byte: flipped h / v, THE MANOR's furniture)
+  lda bo_k                   ; (bits 6-7 of its palette byte: flipped h / v, THE MANOR's furniture only)
+  cmp #4
+  bne @nf
+  iny
   iny
   lda [p1],y
   dey
   dey
   and #$C0
   xba
-  ora t2
+  tsb t2
+@nf: lda t2
   ldx bo_oo
   sta oam+2,x
   A8
