@@ -48,15 +48,16 @@ function autoGrab1(P, a, e) {
   if (e - 1 > a) out.push([e - 1 - a, CS.autoAt(P, e - 1)]); return out;
 }
 function autoGrab(song, id, a, e) {
-  let o = null; for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, id, k); if (P) (o || (o = {}))[k] = autoGrab1(P, a, e); } return o;
+  let o = null; for (const k of CS.autoKeysOf(song.tracks[id])) { const P = CS.autoPts(song, id, k); if (P) (o || (o = {}))[k] = autoGrab1(P, a, e); } return o;
 }
 // [at, at + len) of a channel's automation replaced by the block's lines (from autoGrab; a line it lacks: back to the
 // line's resting value, as if never drawn); the lines outside stay
 function autoPut(song, id, at, len, grab) {
   const tr = song.tracks[id]; if (!tr) return; if (Array.isArray(grab)) grab = { exp: grab };
-  for (const k of CS.AUTO_KEYS) {
+  for (const k of CS.autoKeysOf(tr, grab)) {
     let P = CS.autoPts(song, id, k); const pts = grab && grab[k]; if (!P && !pts) continue;
-    const def = CS.autoDef(k, tr);
+    if (CS.isPar(k) && !CS.autoFits(k, id)) continue;   // (a parameter this channel's kind has not)
+    const def = CS.isPar(k) && !P && pts ? pts[pts.length - 1][1] : CS.autoDef(k, tr);   // (a parameter new here: its last value holds)
     if (P) P = CS.autoCut(CS.autoCut(P, at - 1), at + len);
     const e = at + len, out = [];
     if (P) { for (const q of P) if (q[0] < at - 1) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1, def)]); }
@@ -78,7 +79,7 @@ function autoTrim(tr) {
       out.push(B);
     }
     const def = CS.autoDef(k, tr);
-    if (out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;
+    if (!CS.isPar(k) && out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;   // (a parameter's line stays until it is taken out)
   }
   if (!Object.keys(tr.auto).length) delete tr.auto;
 }
@@ -210,7 +211,7 @@ const ARR = {
     // taken out jumps to the value at its end
     for (const id in song.tracks) {
       const tr = song.tracks[id]; if (!tr.auto) continue;
-      for (const k of CS.AUTO_KEYS) {
+      for (const k of CS.autoKeysOf(tr)) {
         let P = CS.autoPts(song, id, k); if (!P) continue; P = n > 0 ? CS.autoCut(P, a) : CS.autoCut(CS.autoCut(P, a - 1), e);
         const vA = CS.autoAt(P, a), vE = CS.autoAt(P, e), out = [];
         for (const q of P) if (q[0] < a) out.push(q);

@@ -400,6 +400,8 @@ function compile(proj, song) {
   for (const c of CH) {
     if (!ch[c.id].length) continue; const tr = song.tracks[c.id]; let o = null;
     for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, c.id, k); if (P && CS.autoFits(k, c.id)) (o || (o = {}))[k] = P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])); }
+    // the parameter lines: [path, points, step, lo, hi] (the voice's instrument with their values in, Sequencer.frame)
+    if (tr && tr.auto) for (const k in tr.auto) { const D = CS.isPar(k) && CS.parDef(k, c.id), P = D && CS.autoPts(song, c.id, k); if (P) ((o || (o = {})).par || (o.par = [])).push([D.p.split('.').map(x => (/^\d+$/.test(x) ? +x : x)), P.map(q => (q[2] ? [q[0], q[1], q[2]] : [q[0], q[1]])), D.st, D.lo, D.hi]); }
     if (o && o.vol && (c.kind === 'tri' || c.kind === 'dpcm')) o.vol = o.vol.map(q => [q[0], q[1] > 0 ? 100 : 0]);
     if (o && o.mod) { o.mr = CS.modRate(tr); o.md = CS.modDepth(tr); }
     if (o && o.pb) { o.pr = CS.pbRange(tr); o.ps = !!(tr && tr.pbs); }
@@ -468,9 +470,85 @@ CS.AUTO_MAX = 150;
         A note's own pan (fx.pan) still wins while it holds. */
 CS.AUTO_KEYS = ['vol', 'exp', 'mod', 'pb', 'pan'];
 CS.AUTO = { vol: { lo: 0, hi: 150 }, exp: { lo: 0, hi: 150 }, mod: { lo: 0, hi: 127 }, pb: { lo: -100, hi: 100 }, pan: { lo: -100, hi: 100 } };
-CS.autoDef = (k, tr) => (k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0);
-// whether channel id can have line k: the pan only where the channel can be panned (CS.chPans)
-CS.autoFits = (k, id) => k !== 'pan' || CS.chPans(CS.chan(id));
+/* [12-17 こあ「任意のパラメータをオートメーション」] a line for any of the sound's knobs: track.auto['p:<path>'], the path
+   into the instrument's zone as the voice reads it (resolve: 'sid.fc', 'fm.ops.1.tl', 'np' …). While the channel has
+   such a line its value stands in for the instrument's own, frame by frame, for every note the channel plays (the
+   instrument itself is not changed; another channel playing it keeps its own value). Picked by clicking the knob
+   (the lane's list → "pick a parameter"); a line keeps its points until it is taken out with the list's −. The
+   registry: which knobs can be moved so (the voice reads them every frame), their range, step and name; `kinds` the
+   channel kinds whose panel shows the knob. Live notes played by hand keep the instrument's values. */
+const PAR = [];
+const par = (p, kinds, lo, hi, n, o) => PAR.push(Object.assign({ p, kinds, lo, hi, n, st: 1 }, o || {}));
+{
+  const sg = v => (v > 0 ? '+' : '') + v, pc = d => v => Math.round(v / d * 100) + '%';
+  par('d', ['pulse', 'mpulse'], 0, 3, 'DUTY', { g: 'voice', f: v => ['12.5%', '25%', '50%', '75%'][v] });
+  par('d', ['vpulse'], 0, 7, 'DUTY', { g: 'voice', f: v => (v + 1) + '/16' });
+  par('mode', ['noise'], 0, 1, 'MODE', { g: 'voice' });
+  par('cspd', ['pulse', 'mpulse', 'vpulse', 'tri', 'saw', 'fm', 'fds', 'n163', 'ay', 'gbwave', 'pcewave', 'sccwave', 'kwave', 'fm4', 'sid', 'brr', 'paula', 'vag', 'sn'], 1, 8, '@chordSpd', { g: 'chord', f: v => v + 'f' });
+  par('np', ['ay'], 0, 31, 'N', { g: 'ay' });
+  par('envX', ['ay'], -2, 4, 'E', { g: 'ay', f: sg });
+  par('fmod.depth', ['fds'], 0, 63, '@modDepth', { g: 'fds' });
+  par('fmod.delay', ['fds'], 0, 60, '@modDelay', { g: 'fds', f: v => v + 'f' });
+  par('fmod.rate', ['fds'], 0, 4095, '@modRate', { g: 'fds' });   // (the rate in Hz-like steps; the ratio mode's knob is not offered)
+  par('fm.alg', ['fm4'], 0, 7, 'ALG', { g: 'fm4' });
+  par('fm.fb', ['fm4'], 0, 7, 'FB', { g: 'fm4' });
+  par('fm.lfo', ['fm4'], 0, 8, 'LFO', { g: 'fm4' });
+  par('fm.pms', ['fm4'], 0, 7, 'PMS', { g: 'fm4' });
+  par('fm.ams', ['fm4'], 0, 3, 'AMS', { g: 'fm4' });
+  par('fm.ne', ['fm4'], 0, 32, 'NOISE', { g: 'fm4', f: v => (v ? String(v) : 'OFF') });
+  for (let k = 0; k < 4; k++) for (const [key, hi, n, lo, f] of [['ar', 31, 'AR'], ['dr', 31, 'DR'], ['sr', 31, 'SR'], ['rr', 15, 'RR'], ['sl', 15, 'SL'], ['tl', 127, 'TL'], ['ml', 15, 'MUL', 0, v => (v ? '×' + v : '×½')], ['dt', 3, 'DT', -3, sg], ['ks', 3, 'KS'], ['dt2', 3, 'DT2']])
+    par('fm.ops.' + k + '.' + key, ['fm4'], lo || 0, hi, 'OP' + (k + 1) + ' ' + n, { g: 'fm4', f });
+  for (const [key, hi, n] of [['a', 15, 'A'], ['d', 15, 'D'], ['s', 15, 'S'], ['r', 15, 'R'], ['res', 15, 'RES']]) par('sid.' + key, ['sid'], 0, hi, n, { g: key === 'res' ? 'sidFlt' : 'sid' });
+  par('sid.pw', ['sid'], 0, 4095, 'PW', { g: 'sid', st: 16, f: pc(4095) });
+  par('sid.pwd', ['sid'], 0, 2047, 'PWM', { g: 'sid', st: 16, f: v => (v ? pc(4095)(v) : 'OFF') });
+  par('sid.pws', ['sid'], 0, 255, 'PWM RATE', { g: 'sid', f: v => (v ? v + 'f' : 'OFF') });
+  par('sid.fc', ['sid'], 0, 2047, 'CUT', { g: 'sidFlt', st: 8 });
+  par('sid.fcs', ['sid'], -64, 64, 'SWEEP', { g: 'sidFlt', f: sg });
+  par('sid.fld', ['sid'], 0, 2047, 'LFO', { g: 'sidFlt', st: 8, f: v => (v ? '+' + v : 'OFF') });
+  par('sid.flr', ['sid'], 0, 255, 'LFO RATE', { g: 'sidFlt', f: v => (v ? v + 'f' : 'OFF') });
+  for (const [key, hi, n] of [['a', 15, 'A'], ['d', 7, 'D'], ['sl', 7, 'SL'], ['sr', 31, 'SR'], ['rel', 31, 'REL']]) par('spc.' + key, ['brr'], 0, hi, n, { g: 'spc' });
+  par('spc.gain', ['brr'], 0, 127, 'GAIN', { g: 'spc', f: pc(127) });
+  for (const [key, hi, n] of [['ar', 127, 'AR'], ['dr', 15, 'DR'], ['sl', 15, 'SL'], ['sr', 127, 'SR'], ['rr', 31, 'RR']]) par('psx.' + key, ['vag'], 0, hi, n, { g: 'psx' });
+}
+CS.PARAMS = PAR;
+CS.isPar = k => typeof k === 'string' && k.startsWith('p:');
+// the registry's entry for line k on channel id (its kind's: a path can mean a different range on another kind)
+CS.parDef = function (k, id) {
+  if (!CS.isPar(k)) return null; const p = k.slice(2), c = id ? CS.chan(id) : null;
+  return PAR.find(e => e.p === p && (!c || e.kinds.includes(c.kind))) || null;
+};
+// a line's range: the built-in lines', or the parameter's
+CS.autoR = (k, id) => CS.AUTO[k] || CS.parDef(k, id) || CS.parDef(k) || null;
+// the lines a channel's track holds, the built-in ones first
+CS.autoKeysOf = function (tr, more) {
+  const o = CS.AUTO_KEYS.slice(); for (const A of [tr && tr.auto, more]) if (A) for (const k in A) if (CS.isPar(k) && !o.includes(k) && CS.parDef(k)) o.push(k);
+  return o;
+};
+// a parameter's value as its knob reads it
+CS.parFmt = (k, v, id) => { const D = CS.parDef(k, id); if (!D) return String(v); const r = Math.round(v / D.st) * D.st; return D.f ? D.f(r) : String(r); };
+// a parameter line's resting value: where it starts (the value the knob had when it was picked); a built-in line's own
+CS.autoDef = (k, tr) => {
+  if (CS.isPar(k)) { const P = tr && tr.auto && tr.auto[k]; if (P && P.length) return P[0][1]; const D = CS.parDef(k); return D ? Math.max(D.lo, Math.min(D.hi, D.d != null ? D.d : 0)) : 0; }
+  return k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0;
+};
+// whether channel id can have line k: the pan only where the channel can be panned (CS.chPans); a parameter where its knob is
+CS.autoFits = (k, id) => (CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
+/* an instrument (the voice's flat zone) with the parameter lines' values standing in: copied only along the paths
+   (the rest shared, so the waves and tables keep their identity), a path through nothing (no FDS modulator) skipped */
+CS.parInst = function (base, paths, vals) {
+  const o = Object.assign({}, base), made = new Set([o]);
+  for (let j = 0; j < paths.length; j++) {
+    const P = paths[j]; let x = o, ok = true;
+    for (let i = 0; i < P.length - 1; i++) {
+      const y = x[P[i]]; if (y == null || typeof y !== 'object') { ok = false; break; }
+      let z = y; if (!made.has(y)) { z = Array.isArray(y) ? y.slice() : Object.assign({}, y); made.add(z); x[P[i]] = z; }
+      x = z;
+    }
+    if (ok) x[P[P.length - 1]] = vals[j];
+    if (P.length === 1 && P[0] === 'd') o.duty = null;   // (the duty line moves the duty itself: the zone's duty macro gives way to it)
+  }
+  return o;
+};
 // a pan as the panner reads it: C, L50, R100
 CS.panLabel = v => { v = Math.round(v); return v === 0 ? 'C' : (v < 0 ? 'L' : 'R') + Math.abs(v); };
 // the pan at a tick: its pan line where it has one, else track.pan
@@ -515,8 +593,8 @@ CS.autoClean = function (tr) {
   if (tr.pbs != null) { if (tr.pbs) tr.pbs = true; else delete tr.pbs; }
   if (!tr.auto) return;
   for (const k in tr.auto) {
-    const R = CS.AUTO[k]; if (!R) { delete tr.auto[k]; continue; } const P = Array.isArray(tr.auto[k]) ? tr.auto[k] : [];
-    const val = v => Math.max(R.lo, Math.min(R.hi, Math.round(v * 10) / 10));
+    const R = CS.autoR(k); if (!R) { delete tr.auto[k]; continue; } const P = Array.isArray(tr.auto[k]) ? tr.auto[k] : [];
+    const val = v => Math.max(R.lo, Math.min(R.hi, R.st ? Math.round(v / R.st) * R.st : Math.round(v * 10) / 10));   // (a parameter: its knob's steps)
     const by = new Map(); for (const q of P) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; const c = isFinite(q[2]) ? Math.max(-1, Math.min(1, Math.round(q[2] * 100) / 100)) : 0; by.set(Math.max(0, Math.round(q[0])), c ? [val(q[1]), c] : [val(q[1])]); }
     const out = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, ...v]);
     if (out.length) tr.auto[k] = out; else delete tr.auto[k];
@@ -654,7 +732,7 @@ CS.GB_NOISE = GB_NOISE;
 class Voice {
   constructor(c) { this.c = c; this.kind = c.kind; this.nC = 1; this.reset(); }
   reset() {
-    this.inst = null; this.on = false; this.gate = 0; this.vol = 15; this.pitch = 60; this.target = 60; this.slide = 0;
+    this.inst = null; this.instB = null; this.parI = null; this.parK = null; this.on = false; this.gate = 0; this.vol = 15; this.pitch = 60; this.target = 60; this.slide = 0;
     this.iv = 0; this.ia = 0; this.ip = 0; this.id = 0; this.pacc = 0; this.rel = false; this.vibD = 0; this.vibS = 0; this.vibP = 0;
     this.dutyO = -1; this.outVol = 0; this.duty = 2; this.per = 0; this.nidx = 0; this.mode = 0; this.dmc = -1; this.note = -1;
     // expansion chips
@@ -668,7 +746,7 @@ class Voice {
   trigger(n, insts) {
     const inst = insts[n[3]] || insts[0] || {};
     const wasOn = this.on && this.outVol > 0;
-    this.inst = inst; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
+    this.inst = this.instB = inst; this.parK = null; this.gate = n[2]; this.vol = n[4]; this.vibD = n[5]; this.vibS = n[6]; this.dutyO = n[8]; this.note = n[1];
     this.cseq = n[10] && n[10].length > 1 ? CS.chordSeq(n[10], inst.cdir || 0) : null; this.cAge = 0;
     const x = this.x = n[11] || null; this.vacc = 0; this.rtgAt = 0;
     this.panO = x && x.pan != null ? x.pan : null;   // a note's own pan (fx.pan) holds until the next note
@@ -1249,6 +1327,12 @@ class Sequencer {
           p++;
         }
         this.ptr[id] = p;
+        // the parameter lines: the instrument the voice reads, with their values at this frame (made again only when one changes)
+        if (A && A.par && (!this.live[id] || this.live[id] === 'off') && v.instB) {
+          const tk = this.tick, vals = A.par.map(L => Math.max(L[3], Math.min(L[4], Math.round(CS.autoAt(L[1], tk) / L[2]) * L[2]))), key = vals.join();
+          if (key !== v.parK || v.parB !== v.instB) { v.parK = key; v.parB = v.instB; v.parI = CS.parInst(v.instB, A.par.map(L => L[0]), vals); }
+          v.inst = v.parI;
+        } else if (v.instB && v.inst !== v.instB) { v.inst = v.instB; v.parK = null; }
       }
     }
     if (!this.playing || !s) for (const id in this.voices) { const v = this.voices[id]; v.ag = 1; v.bend = 0; v.modD = 0; v.panA = null; }

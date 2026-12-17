@@ -42,7 +42,7 @@ class Arrange {
     this.bind(); this.hw = HEAD = Arrange.headW(); document.documentElement.style.setProperty('--trk', HEAD + 'px'); this.headBind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
-    this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this._ak = k; } catch (e) {}
+    this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.autoR(k)) this._ak = k; } catch (e) {}
     this.akSel = this.autoPicker(); cv.parentElement.append(this.akSel);
     // [12-17 こあ「追従ボタンはアレンジ、ピアノロール側にそれぞれ」] the arrangement's own follow (App S.followA)
     { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>';
@@ -65,25 +65,33 @@ class Arrange {
     try { this.draw(); } catch (e) { console.error('BIT8YTE arrange:', e); }
   }
   /* ---------- automation on the tracks ---------- */
+  // the list of lines (App.autoMenu: none, the built-in lines, the parameters some row has, "pick a parameter…")
   autoPicker() {
-    const s = document.createElement('select'); s.className = 'arrauto';
-    s.onchange = () => this.setAk(s.value || null);
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'arrauto'; s.append(document.createElement('span'));
+    s.onclick = () => { const m = document.querySelector('#menu'); if (!m.hidden && m.dataset.k === 'auto') { m.hidden = true; return; } this.autoMenuOpen(); };
     s.onpointerdown = e => e.stopPropagation(); return s;
   }
-  // the line shown on the tracks: the one picked, where the hardware has it (the pan only on stereo hardware)
-  get ak() { const k = this._ak; return k && (k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P))) ? k : null; }
-  setAk(k) { this._ak = CS.AUTO[k] ? k : null; try { localStorage.setItem('chipstudio-arrauto', this._ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
-  pickerUI() {
-    const s = this.akSel; if (!s) return; const st = CS.hwPans(CS.hwOf(this.app.P)), lang = T.lang() + (st ? '|st' : '');
-    if (s.dataset.lang !== lang) { s.innerHTML = ''; for (const k of ['', ...CS.AUTO_KEYS.filter(k => k !== 'pan' || st)]) { const o = document.createElement('option'); o.value = k; o.textContent = k ? 'A: ' + T('lane' + k[0].toUpperCase() + k.slice(1)) : 'A: ' + T('arrAutoOff'); s.append(o); } s.dataset.lang = lang; }
-    s.value = this.ak || ''; s.className = 'arrauto' + (this.ak ? ' on lm-' + this.ak : ''); s.hidden = this.mini;
-    if (this.folBtn) { this.folBtn.hidden = this.mini; this.folBtn.setAttribute('aria-pressed', !!this.app.S.followA); this.folBtn.title = T('followA'); }
-    s.title = T('arrAutoH') + (this.ak ? '\n\n' + T('lane' + this.ak[0].toUpperCase() + this.ak.slice(1) + 'H') + '\n' + T('laneEditH') : '');
+  // the parameter lines on the rows shown
+  parKeys() { const o = []; for (const c of this.rows()) for (const k of this.app.parLines(c.id)) if (!o.includes(k)) o.push(k); return o; }
+  autoMenuOpen() {
+    const A = this.app, st = CS.hwPans(CS.hwOf(A.P)), ids = this.rows().map(c => c.id);
+    A.autoMenu(this.akSel, { list: [null, ...CS.AUTO_KEYS.filter(k => k !== 'pan' || st), ...this.parKeys()], cur: this.ak, has: k => ids.some(id => A.hasLine(id, k)), pick: k => { this.setAk(k); this.draw(); }, del: k => A.autoDelLine(k, ids), learn: () => A.learnStart('arr') });
   }
-  // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time
+  // the line shown on the tracks: the one picked, where the hardware has it (the pan only on stereo hardware; a
+  // parameter while some row has its line)
+  get ak() { const k = this._ak; if (CS.isPar(k)) return this.parKeys().includes(k) ? k : null; return k && (k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P))) ? k : null; }
+  setAk(k) { this._ak = k && CS.autoR(k) ? k : null; try { localStorage.setItem('chipstudio-arrauto', this._ak || ''); } catch (e) {} this.ae.sel.clear(); this.ae.hover = null; this.pickerUI(); this.app.roll.dirty = true; }
+  pickerUI() {
+    const s = this.akSel; if (!s) return; const k = this.ak, A = this.app, par = CS.isPar(k);
+    s.firstChild.textContent = 'A: ' + (k ? A.autoName(k) : T('arrAutoOff')); s.className = 'arrauto' + (k ? ' on lm-' + (par ? 'par' : k) : ''); s.hidden = this.mini;
+    if (this.folBtn) { this.folBtn.hidden = this.mini; this.folBtn.setAttribute('aria-pressed', !!this.app.S.followA); this.folBtn.title = T('followA'); }
+    s.title = T('arrAutoH') + (k ? '\n\n' + (par ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH') : '');
+  }
+  // row r's line as a view for the editor (StudioAutoEdit): between its top and bottom, the arrangement's time (a
+  // parameter's only on the rows that have it: a knob is picked on its own channel)
   rowV(r) {
-    const ch = this.rows()[r]; if (!ch || !this.ak || !CS.autoFits(this.ak, ch.id)) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
-    return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4));
+    const ch = this.rows()[r]; if (!ch || !this.ak || !CS.autoFits(this.ak, ch.id) || (CS.isPar(this.ak) && !this.app.hasLine(ch.id, this.ak))) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.rh() - 2, song = A.song();
+    return Object.assign({ id: ch.id, k: this.ak, r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(this.ak, y0 + 4, y0 + h0 - 4, ch.id));
   }
   // the automation clipboard put on the picked channel's row, in the line shown (at: a tick; else the play position)
   autoPaste(at) {
@@ -355,6 +363,7 @@ class Arrange {
     if (this.ak && !mini && rh >= 12) {
       for (let k = 0; k < R.length; k++) {
         const y = this.ry(k); if (y > H || y + rh < top) continue; const V = this.rowV(k);
+        if (!V) continue;   // (a parameter's line: the rows that have none stay as they are)
         g.fillStyle = 'rgba(8,11,16,.42)'; g.fillRect(HEAD, y + 1, W - HEAD, rh - 2);
         this.ae.draw(V, { g, x0: HEAD, x1: W, top: V.top, bot: V.bot, fill: rh >= 22, points: rh >= 14, scale: false, dim: false });
       }
@@ -831,7 +840,7 @@ class Arrange {
     hr(); item('arrDup', () => A.arrDup(false), 'Ctrl+D'); item('arrDupLink', () => A.arrDup(true), 'Ctrl+L'); item('arrDel', () => A.arrClear(), 'Delete');
     hr(); item('arrIns', () => A.arrBars(1)); item('arrRem', () => A.arrBars(-1));
     if (this.ak) {   // the automation shown: its picked points, and the clipboard's put in where the menu opened
-      const nm = A.autoName(this.ak), V = this.ae.sel.size && this.ae.V, x = cx - this.cv.getBoundingClientRect().left, at = x >= HEAD ? Math.max(0, A.snapT(this.xt(x), true)) : null;
+      const nm = A.autoName(this.ak, A.S.ch), V = this.ae.sel.size && this.ae.V, x = cx - this.cv.getBoundingClientRect().left, at = x >= HEAD ? Math.max(0, A.snapT(this.xt(x), true)) : null;
       hr(); item2(T('mAutoCopy', { k: nm }), () => A.autoCopy(this.ae, V, false), 'Ctrl+C', !V); item2(T('mAutoCut', { k: nm }), () => A.autoCopy(this.ae, V, true), 'Ctrl+X', !V);
       item2(T('mAutoPaste', { k: nm }), () => this.autoPaste(at), 'Ctrl+V', !A.autoClip);
     }
