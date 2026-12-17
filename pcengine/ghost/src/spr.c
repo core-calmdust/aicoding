@@ -1,5 +1,5 @@
-/* GHOST TRAIN (PC Engine): sprites. The sprites' 16×16 cells live in ROM (tools/sprites.py) and come into VRAM when a
-   frame needs them, into whatever VRAM the stage's world leaves free: the tiles after the world's column slots and
+/* GHOST TRAIN (PC Engine): sprites. The sprites' 16×16 cells live in ROM (tools/sprites.py, packed: spra.s spr_unz)
+   and come into VRAM when a frame needs them, into whatever VRAM the stage's world leaves free: the tiles after the world's column slots and
    the BAT rows under the world (a BAT row is 64 words: one cell). A cell stays until its slot is wanted for another
    and has not been used for longest. Each frame the game puts its sprites (spr_put) and spr_end writes the sprite
    table into one of two VRAM copies (the VDC shows the other) and has the VDC take it at the blank.
@@ -21,11 +21,11 @@ static u8 satb_b; u8 nslot, frame8, sat_n;   /* (frame8, sat_n, the slots, the t
 u8 sat_prev[2] NOZP;
 u8 sat_max = 64;                     /* the entries the frame's sprites may have (the last ones past it: the moon, moon.c) */
 extern u16 sat_base;   /* spra.s: the table being filled (the one the VDC does not show) */
-u8 spr_bank0;                        /* the first ROM bank of the cells (64 a bank) */
+u8 spr_bank0;                        /* the first ROM bank of the cells (packed: tools/sprites.py) */
 u8 spr_up_max = 8;                   /* cells a frame may bring in */
 static u8 ups, hand;
 
-extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+void spr_unz(const u8 *src);   /* spra.s, bank 9 */
 
 /* (lo << 5: cells of one sprite, numbered in a row, spread over the table, not one long run to probe through) */
 static inline u8 hof(u16 k) { u8 h = (u8)(k >> 8), l = (u8)k; return l ^ (u8)(l << 5) ^ h ^ (u8)(h << 3) ^ (u8)(h << 5); }
@@ -103,15 +103,19 @@ extern u16 sr_c, sr_a; extern s16 sr_x, sr_y; void spr_rawa(void);   /* spra.s *
 void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) { sr_c = c; sr_x = x; sr_y = y; sr_a = a | p; spr_rawa(); }
 
 /* ROM cell k into VRAM (not there: find() missed), its VRAM cell (address / 64); 0xFFFF: no room this frame */
-u16 cell_new(u16 k) {
+__attribute__((noinline)) u16 cell_new(u16 k) {
   if (ups >= spr_up_max) return 0xFFFF;
   u8 s = take(k); if (s == 255) return 0xFFFF;
   ups++;
   u16 c = slot_cell(s);
-  u8 m4 = get4(); set4(spr_bank0 + (u8)(k >> 6));
+  /* (packed, tools/sprites.py: its place from the table at the start; the cells at 0x6000 (MPR3: the track's, put
+     back after), the unpacker in bank 9 at 0x8000) */
+  u8 m4 = get4(), m3 = get3(); map3(spr_bank0);
+  u16 e = ((const u16 *)0x6000)[k];
+  map3(spr_bank0 + (u8)(e >> 12)); set4(9);
   vaddr(c << 6);
-  blk_src = (const u8 *)(0x8000 + ((k & 63) << 7)); blk_len = 128; vdc_copy();
-  set4(m4);
+  spr_unz((const u8 *)(0x6000 + ((e << 1) & 0x1FFF)));
+  map3(m3); set4(m4);
   return c;
 }
 /* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
