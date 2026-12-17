@@ -375,7 +375,7 @@ function compile(proj, song) {
   if (CS.isMulti(proj)) {   // a stack: each unit compiled as its own hardware; ch keeps every channel under its own name
     const U = CS.unitsOf(proj), units = U.map(u => compile(CS.unitProj(proj, u), CS.unitSong(proj, song, u))), ch = {};
     U.forEach((u, k) => { const sx = (u.copy || 1) > 1 ? '_' + u.copy : ''; for (const id in units[k].ch) if (units[k].ch[id].length) ch[id + sx] = units[k].ch[id]; });
-    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song) };
+    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song), busA: CS.busAutoOf(song) };
   }
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -410,7 +410,7 @@ function compile(proj, song) {
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
   if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length && CS.chPans(c)) (pan || (pan = {}))[c.id] = p; }
-  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
+  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), busA: CS.busAutoOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
 }
 CS.compile = compile;
 /* the bus faders (12-16 こあ「音源ごとにバストラック」): a fader for each sound chip of the song (a stack's second copy
@@ -421,6 +421,22 @@ CS.BUS_MAX = 200;
 CS.busKey = c => c.chip + ((c.copy || 1) > 1 ? '_' + c.copy : '');
 CS.busVal = (song, k) => { const v = song && song.bus && song.bus[k]; return v != null ? Math.max(0, Math.min(CS.BUS_MAX, +v || 0)) : 100; };
 CS.busOf = song => { const B = song && song.bus; if (!B) return null; let o = null; for (const k in B) { const v = CS.busVal(song, k); if (v !== 100) (o || (o = {}))[k] = v / 100; } return o; };
+/* the bus tracks' automation (12-17 こあ「バストラックも用意して欲しい、オートメーション用」): a volume line for each
+   chip's bus and the master, song.busAuto[key | 'master'] = [[tick, %, bend?], ...] (as a track's vol line: sorted,
+   whole ticks, 0 … CS.BUS_MAX / CS.MASTER_MAX). Where a bus has a line it sets the bus's fader over time (the fader's
+   own value stands where it has none); the master's line sets the master fader. The playback, the WAV and the video
+   follow (Renderer.busGains, frame by frame on the song's tick); the NSF, VGM and ROM keep their level, as the faders. */
+CS.BUS_M = 'master';
+CS.busMax = k => (k === CS.BUS_M ? CS.MASTER_MAX : CS.BUS_MAX);
+CS.busPts = (song, k) => { const P = song && song.busAuto && song.busAuto[k]; return P && P.length ? P : null; };
+CS.busAutoOf = song => { const B = song && song.busAuto; if (!B) return null; let o = null; for (const k in B) { const P = CS.busPts(song, k); if (P) (o || (o = {}))[k] = P; } return o; };
+// the fader's value at a tick: its line where it has one, else the fader (k: a bus key or 'master'; p the project)
+CS.busAt = (song, k, t, p) => { const P = CS.busPts(song, k); if (P) return Math.max(0, Math.min(CS.busMax(k), CS.autoAt(P, t))); return k === CS.BUS_M ? CS.masterOf(p) : CS.busVal(song, k); };
+CS.busClean = function (song) {
+  const B = song.busAuto; if (!B) return; const o = {};
+  for (const k in B) { const P = (B[k] || []).filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => { const r = [Math.max(0, Math.round(q[0])), Math.max(0, Math.min(CS.busMax(k), Math.round(q[1] * 10) / 10))]; const c = Math.max(-1, Math.min(1, +q[2] || 0)); if (c) r.push(Math.round(c * 100) / 100); return r; }).sort((a, b) => a[0] - b[0]); const Q = []; for (const q of P) { if (Q.length && Q[Q.length - 1][0] === q[0]) Q[Q.length - 1] = q; else Q.push(q); } if (Q.length) o[k] = Q; }
+  if (Object.keys(o).length) song.busAuto = o; else delete song.busAuto;
+};
 CS.FX_MORE = ['vsl', 'fine', 'ns', 'nss', 'sw', 'doff', 'dz', 'dcut', 'rtg', 'pan'];
 // the effects a channel kind can play: the sweep is the 2A03 pulses' own, the sample start and delta the DPCM's
 CS.fxFits = function (k, kind, id) {
