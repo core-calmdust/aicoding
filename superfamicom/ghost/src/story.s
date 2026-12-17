@@ -253,6 +253,11 @@ StPlay:
   bit #SF_TITLE
   beq @nt
   lda pad_new
+  and #PAD_SELECT
+  beq :+
+  jsr StLangSw
+  bra @adv
+: lda pad_new
   and #PAD_A|PAD_B|PAD_START
   beq @adv
   bra @start
@@ -529,11 +534,13 @@ StLoad:
   lda [p0]
   and #$FF
   sta f:st_tot
-: ; the title's HI-SCORE
+: jsr StJa                  ; (Japanese: the panel's text made over)
+  ; the title's HI-SCORE
   lda f:st_fl
   and #SF_TITLE
   beq :+
   jsr StHiScore
+  jsr StLang
 : ; the wheel
   lda f:st_fl
   and #SF_FERRIS
@@ -631,6 +638,43 @@ StDmaW:
   lda #1
   sta MDMAEN
   A16
+  rts
+
+; the title's foot in the language (tools/story.js langPics: © and SELECT: the other language), rows 26-27; StLangSw:
+; SELECT swaps the language (kept in the SRAM) and the foot (queued)
+StLang:
+  .a16
+  .i16
+  jsr StLangP
+  jsl DmaVram
+  rts
+StLangSw:
+  .a16
+  .i16
+  lda f:jp_lang
+  eor #1
+  sta f:jp_lang
+  jsl SrLang
+  SFX SFX_MOVE
+  jsr StLangP
+  pha
+  lda #$80
+  sta t6
+  pla
+  jsl VqPush
+  rts
+StLangP:
+  .a16
+  lda #^ST_LANGR
+  sta t7
+  lda f:jp_lang
+  xba
+  lsr                        ; × 128
+  clc
+  adc #.loword(ST_LANGR)
+  tax
+  ldy #128
+  lda #VS_M3+26*32
   rts
 
 ; the title's HI-SCORE: row 16 of BG3's map with hi_score's digits from column 17 (no leading zeros)
@@ -990,6 +1034,242 @@ StText:
   ply
   dec t4
   bra @c
+; ---- StJa (StLoad, forced blank): in Japanese, the panel's text record made in RAM from its lines (header +53:
+; 3 lines of glyph codes, tools/story.js; +40 the BG3 slot its tiles start at): the box's map as loaded (no text) with
+; the lines on rows 0-1, 2-3, 4-5 from column 1 (palette 0 the first line, 1 the others; the dots 2 on the box's 1),
+; a step a letter and an empty one after every second (the browser's 3 frames a letter: StText's 2 a step).
+JR = JPW                     ; the record (≤ 1.6 KB)
+JT = JPW+2048                ; a line's tiles (≤ 30 units × 32)
+StJa:
+  .a16
+  .i16
+  lda f:jp_lang
+  bne :+
+@no: rts
+: lda f:st_txt+2
+  beq @no
+  lda f:sy_h+55
+  and #$FF
+  beq @no
+  sta f:jp_t7
+  sta p0+2
+  lda f:sy_h+53
+  sta f:jp_t6
+  sta p0
+  ; the letters
+  ldy #0
+  ldx #0
+  lda #3
+  sta t0
+@cl: lda [p0],y
+  iny
+  and #$FF
+  beq :+
+  inx
+  bra @cl
+: dec t0
+  bne @cl
+  stx t1
+  txa
+  lsr
+  clc
+  adc t1
+  sta f:jp_t0                ; the steps
+  A8
+  sta f:JR
+  A16
+  asl
+  clc
+  adc #513
+  sta f:jp_t1                ; the next step's offset
+  ; the box as loaded
+  A8
+  lda #$80
+  sta VMAIN
+  A16
+  lda #VS_BOX
+  sta VMADDL
+  lda $2139                  ; (the prefetch)
+  ldx #0
+: lda $2139
+  sta f:JR+1,x
+  inx
+  inx
+  cpx #512
+  bne :-
+  lda f:sy_h+40
+  sta f:jp_t2                ; the slot
+  lda #0
+  sta f:jp_t3                ; the step
+  sta f:jp_t4                ; the line
+  sta f:jp_t8                ; the letters
+@line: ; its tiles
+  lda #2
+  sta f:jp_bpp
+  sta f:jp_fg
+  lda #1
+  sta f:jp_bg
+  lda #.loword(JT)
+  sta p1
+  lda #^JT
+  sta p1+2
+  lda f:jp_t6
+  sta p0
+  lda f:jp_t7
+  sta p0+2
+  jsl JpLine
+  asl
+  asl
+  asl
+  asl
+  asl
+  tay                        ; bytes
+  lda f:jp_t2
+  asl
+  asl
+  asl
+  clc
+  adc #VS_BG3
+  ldx #.loword(JT)
+  lda #^JT
+  sta t7
+  lda f:jp_t2
+  asl
+  asl
+  asl
+  clc
+  adc #VS_BG3
+  jsl DmaVram
+  ; its letters: their cells, steps
+  lda f:jp_t4
+  asl
+  asl
+  asl
+  asl
+  asl
+  asl                        ; (row 2 × line) × 32 + column 1 (rows 6-7: START = SKIP)
+  clc
+  adc #1
+  sta f:jp_t5                ; the top cell
+  lda f:jp_t4
+  beq :+
+  lda #$2400                 ; (priority, palette 1)
+  bra :++
+: lda #$2000
+: sta t2
+  ldy #0
+@ch: lda [p0],y
+  and #$FF
+  bne :+
+  jmp @eol
+: phy
+  ldx #1                     ; units
+  cmp #JP_FULL0
+  bcc :+
+  inx
+: stx t3
+  ; the step: its offset in the table, n = 2 × units
+  jsr StJaStep
+  lda t3
+  asl
+  A8
+  sta f:JR,x
+  A16
+  inx
+@u: lda f:jp_t5
+  sta t5
+  lda f:jp_t2
+  ora t2
+  sta t4
+  jsr StJaPut                ; its top
+  lda t5
+  clc
+  adc #32
+  sta t5
+  inc t4
+  jsr StJaPut                ; its bottom
+  lda f:jp_t2
+  inc a
+  inc a
+  sta f:jp_t2
+  lda f:jp_t5
+  inc a
+  sta f:jp_t5
+  dec t3
+  bne @u
+  txa
+  sta f:jp_t1
+  ; every second letter an empty step after it
+  lda f:jp_t8
+  inc a
+  sta f:jp_t8
+  lsr
+  bcs :+
+  jsr StJaStep
+  lda #0
+  A8
+  sta f:JR,x
+  A16
+  inx
+  txa
+  sta f:jp_t1
+: ply
+  iny
+  jmp @ch
+@eol: iny
+  tya
+  clc
+  adc f:jp_t6
+  sta f:jp_t6
+  lda f:jp_t4
+  inc a
+  sta f:jp_t4
+  cmp #3
+  beq :+
+  jmp @line
+: ; the record is the text now
+  lda #.loword(JR)
+  sta f:st_txt
+  lda #^JR
+  sta f:st_txt+2
+  lda f:jp_t0
+  sta f:st_tot
+  rts
+; the next step: its offset into the table → X = it
+StJaStep:
+  .a16
+  lda f:jp_t3
+  asl
+  tax
+  lda f:jp_t1
+  sta f:JR+513,x
+  lda f:jp_t3
+  inc a
+  sta f:jp_t3
+  lda f:jp_t1
+  tax
+  rts
+; a cell of the step at X: t5 the cell, t4 the entry (and into the box when all is typed); X on
+StJaPut:
+  .a16
+  lda t5
+  A8
+  sta f:JR,x
+  A16
+  inx
+  lda t4
+  sta f:JR,x
+  inx
+  inx
+  phx
+  lda t5
+  asl
+  tax
+  lda t4
+  sta f:JR+1,x
+  plx
+  rts
+
 ; A while typing: the box as it is when all is typed (512 bytes), the clock at full
 StTextAll:
   .a16

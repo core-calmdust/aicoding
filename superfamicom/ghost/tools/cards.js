@@ -113,7 +113,25 @@ function clickIn(g) {
 // top) and cropped round it, its overshoot left out. Its colours: the box's and the letters' own keys first, the
 // portrait's live picture (hundreds of colours) on the few left (nearest); half-transparent pixels (its fade) are
 // in from half on.
-const PLATE_WIPE = 9, PLATE_HOLD = +process.env.PLATE_HOLD || 0;
+const PLATE_WIPE = +process.env.PLATE_WIPE || 40, PLATE_HOLD = +process.env.PLATE_HOLD || 0;
+const PL_WW = 46, PL_WH = 40;   // its window (tools/cardcap.js)
+// The words on it are not in its pieces: src/jp.s PlateText draws them (English in the arcade font, Japanese in
+// tools/jp.js's) into the pieces of the cells they cross as those are sent (PlateComp). The game's lines (NWF), a
+// few shortened for the SFC's narrower plate (23 letters from x 64), and tools/ja.js's (11 wide letters).
+const NWF = (() => { const t = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/ghost/game.js'), 'utf8'); return Function('return ' + t.match(/const NWF = (\{[\s\S]*?\n\});/)[1])(); })();
+const NW_SFC = { cog: [, 'THEY ROLL ON THE RAIL.', 'JUMP OR LIGHT THEM!'], comet: [, 'A FAST GHOST OF STARS.'], shell: [, 'EMBERS RAIN ON RAILS.'],
+  hand: [, 'CLAWING UP FROM BELOW.', 'JUMP OR LIGHT TO SINK!'] };
+const PL_X = 64, PL_EN = [9, 22, 34], PL_JA = [1, 16, 31];
+function plateLines(k, top, P5b) {
+  const JA = require('./ja'), N = NWF[k], S = NW_SFC[k] || [], col = [N[3], '7', 'E'].map(c => P5b.indexOf(c));
+  if (col.some(c => c < 1) || P5b.indexOf('0') < 1) throw new Error('plate colours');
+  const en = [0, 1, 2].map(i => ({ s: S[i] || N[i], x: PL_X >> 3, y: top + PL_EN[i], c: col[i], jp: 0 }));
+  const ja = [0, 1, 2].map(i => ({ s: JA.nw[k][i], x: PL_X >> 3, y: top + PL_JA[i], c: col[i], jp: 1 }));
+  const JP = require('./jp');
+  for (const l of en) { if (l.s.length > 23) throw new Error('plate line over 23: ' + l.s); l.w = l.s.length * 8; l.h = 7; }
+  for (const l of ja) { const u = JP.units(l.s); if (u > 23) throw new Error('plate line over 23 units: ' + l.s); l.w = u * 8; l.h = 16; }
+  return { en, ja, shadow: P5b.indexOf('0') };
+}
 function prepPlate(cap) {
   const G = cap.groups, g = G.plate; if (!g) return null;
   const T = cap.T, W = g.w, H = g.h;
@@ -131,27 +149,27 @@ function prepPlate(cap) {
   for (let t = first; t < ts; t++) al[t] = al[ts];
   // (the new face in its window: a still — its most telling frame, the one furthest from the window's usual look —
   // or, with PLATE_HOLD, a frame held that long; the NEW! tag above the box keeps its blink)
-  { const wy0 = rest + 6, inW = (x, y) => y >= wy0 && x >= 16, px = (f, i) => f[i * 4] << 16 | f[i * 4 + 1] << 8 | f[i * 4 + 2] | (f[i * 4 + 3] ? 1 << 24 : 0);
-    const mode = new Int32Array(W * H); for (let i = 0; i < W * H; i++) { const m = new Map(); let b = 0, bn = 0; for (let t = ts; t < T; t++) { const v = px(al[t], i), n = (m.get(v) || 0) + 1; m.set(v, n); if (n > bn) { bn = n; b = v; } } mode[i] = b; }
+  { const pa = cap.plateAt, wx0 = pa.px + 6 - g.x, wy0 = rest + 5, inW = (x, y) => y >= wy0 && y < wy0 + PL_WH && x >= wx0 && x < wx0 + PL_WW, px = (f, i) => f[i * 4] << 16 | f[i * 4 + 1] << 8 | f[i * 4 + 2] | (f[i * 4 + 3] ? 1 << 24 : 0);
+    const mode = new Int32Array(W * H); for (let i = 0; i < W * H; i++) { if (!inW(i % W, i / W | 0)) continue; const m = new Map(); let b = 0, bn = 0; for (let t = ts; t < T; t++) { const v = px(al[t], i), n = (m.get(v) || 0) + 1; m.set(v, n); if (n > bn) { bn = n; b = v; } } mode[i] = b; }
     let kf = ts, kn = -1; for (let t = ts; t < T; t++) { let n = 0; for (let i = 0; i < W * H; i++) if (inW(i % W, i / W | 0) && px(al[t], i) !== mode[i]) n++; if (n > kn) { kn = n; kf = t; } }
     const src = t => PLATE_HOLD ? ts + Math.floor((t - ts) / PLATE_HOLD) * PLATE_HOLD : kf;
     for (let t = first; t < T; t++) { const a = al[Math.max(t, ts)], b = al[src(Math.max(t, ts))], o = Buffer.from(a);
-      for (let y = wy0; y < H; y++) b.copy(o, (y * W + 16) * 4, (y * W + 16) * 4, (y + 1) * W * 4); al[t] = o; } }
-  // the box round everything it shows
-  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
-  for (const f of al) for (let i = 0; i < W * H; i++) if (f[i * 4 + 3]) { const x = i % W, y = i / W | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  // (on the SFC's screen, 2 px in from its edges; its rows from the box's top, under the ticket's last row of sprites:
-  // the line holds 34 tiles, the ticket's row 28 and the NEW! tag's 6 — the box's row of 16 would be over)
-  { const l = g.x + x0 + SX, r = g.x + x1 + SX; g.x += l < 2 ? Math.min(2 - l, 253 - r) : r > 253 ? Math.max(253 - r, 2 - l) : 0;
-    const tk = G.ticket, tb = tk ? tk.y + SY + 16 * Math.ceil(tk.h / 16) : 0; g.y += Math.max(0, tb - (g.y + rest + SY));
-    y0 = rest - 16 * Math.ceil((rest - y0) / 16); }
-  const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  if (Math.ceil(w / 16) * Math.ceil(h / 16) > 64) throw new Error('plate too big: ' + w + '×' + h);
+      for (let y = wy0; y < wy0 + PL_WH; y++) b.copy(o, (y * W + wx0) * 4, (y * W + wx0) * 4, (y * W + wx0 + PL_WW) * 4); al[t] = o; } }
+  // the box round everything it shows: the SFC screen's width (the plate is drawn for it: tools/cardcap.js), its rows
+  // from the NEW! tag's top, under the ticket's last row of sprites (the line holds 34 tiles: the ticket's row 28)
+  let y0 = 1e9, y1 = -1;
+  for (const f of al) for (let i = 0; i < W * H; i++) if (f[i * 4 + 3]) { const y = i / W | 0; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const x0 = -SX - g.x, w = 256, h = y1 - y0 + 1;
+  { const tk = G.ticket, tb = tk ? tk.y + SY + 16 * Math.ceil(tk.h / 16) : 0; g.y += Math.max(0, tb - (g.y + y0 + SY)); }
+  if (process.env.PLDBG) console.log('plate rows', g.y + y0 + SY, 'box', g.y + rest + SY, 'bottom', g.y + y1 + SY, 'ticket', G.ticket && G.ticket.y + SY, G.ticket && G.ticket.h);
+  if (g.y + y1 + SY >= WORLD_Y1) throw new Error('plate under the HUD: ' + (g.y + y1 + SY));
+  if (Math.ceil(h / 16) > 4) throw new Error('plate too big: ' + w + '×' + h);
   // its colours: 15 at most
   const cnt = new Map(); for (const f of al) for (let i = 0; i < W * H; i++) if (f[i * 4 + 3]) { const h6 = [f[i * 4], f[i * 4 + 1], f[i * 4 + 2]].map(v => v.toString(16).padStart(2, '0')).join(''); cnt.set(h6, (cnt.get(h6) || 0) + 1); }
   const rgb = h6 => [0, 2, 4].map(k => parseInt(h6.substr(k, 2), 16));
-  const keysBy = [...cnt].filter(([h6]) => HEX[h6]).sort((a, b) => b[1] - a[1]);
-  const NK = Math.min(keysBy.length, 11), pal = keysBy.slice(0, NK).map(([h6]) => h6);
+  const kc = NWF[cap.plateAt.k][3], tk = [...new Set(['0', '7', 'E', kc])], h6of = k => SP.PAL[k].map(v => v.toString(16).padStart(2, '0')).join('');
+  const keysBy = [...cnt].filter(([h6]) => HEX[h6] && !tk.includes(HEX[h6])).sort((a, b) => b[1] - a[1]);
+  const pal = tk.map(h6of); for (const [h6] of keysBy) if (pal.length < 11) pal.push(h6); const NK = pal.length;
   // the rest: a median cut of what is left, into 15 − NK
   const restC = [...cnt].filter(([h6]) => !pal.includes(h6));
   const boxes = [restC.map(([h6, n]) => [rgb(h6), n])];
@@ -164,7 +182,7 @@ function prepPlate(cap) {
     if (!HEX[h6]) { SP.PAL[key] = c; HEX[h6] = key; } pal.push(h6); });
   const P = pal.map(rgb), near = (c) => { let bi = 0, be = 1e9; P.forEach((p, i) => { const e = 2 * (c[0] - p[0]) ** 2 + 4 * (c[1] - p[1]) ** 2 + 3 * (c[2] - p[2]) ** 2; if (e < be) { be = e; bi = i; } }); return P[bi]; };
   const memo = new Map();
-  g.frames = al.map(f => { const o = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * W + x + x0) * 4; if (!f[i + 3]) continue; const k = f[i] << 16 | f[i + 1] << 8 | f[i + 2]; let c = memo.get(k); if (!c) memo.set(k, c = near([f[i], f[i + 1], f[i + 2]])); const j = (y * w + x) * 4; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255; } return o; });
+  g.frames = al.map(f => { const o = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (x + x0 < 0 || x + x0 >= W) continue; const i = ((y + y0) * W + x + x0) * 4; if (!f[i + 3]) continue; const k = f[i] << 16 | f[i + 1] << 8 | f[i + 2]; let c = memo.get(k); if (!c) memo.set(k, c = near([f[i], f[i + 1], f[i + 2]])); const j = (y * w + x) * 4; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255; } return o; });
   g.x += x0; g.y += y0; g.w = w; g.h = h;
   // the marquee, its chains, the peeking ghost and the conductor roll up (P5's, they must be gone before the swap)
   const tb = first - PLATE_WIPE;
@@ -181,7 +199,8 @@ function prepPlate(cap) {
       else { const cf = c.frames[t]; for (let y = 0; y < c.h; y++) cf.copy(o, (y * nw + cx) * 4, y * c.w * 4, (y + 1) * c.w * 4); pdy[t] = c.y - g.y + cap.mot[t][0]; }
       return o; });
     g.w = nw; g.h = nh; delete G.chain; }
-  return { pdy, swap: first - 1, P5b: [null, ...pal.map(h6 => HEX[h6])] };
+  const P5b = [null, ...pal.map(h6 => HEX[h6])];
+  return { pdy, swap: first - 1, P5b, text: plateLines(cap.plateAt.k, rest - y0, P5b) };
 }
 
 // cap: tools/cardcap.js captureIntro's result. store: { map: Map(hex → id), blocks: [Buffer] } shared by all movies.
@@ -213,6 +232,9 @@ function buildIntro(cap, store, opts) {
   const pdy = plate ? plate.pdy.slice(t0) : new Array(T).fill(0);
   for (const q of grp) if (q.cols * q.rows > 255) throw new Error('group too big ' + q.n);
   const mot = cap.mot.slice(t0);   // [dy, dx] per frame
+  // the plate's cells its words cross (either language's, with their shadow): composed as sent (src/jp.s PlateComp)
+  const tcell = new Set(); if (plate) { const q = grp.find(q => q.n === 'plate');
+    for (const l of [...plate.text.en, ...plate.text.ja]) for (let by = l.y >> 4; by <= (l.y + l.h) >> 4; by++) for (let bx = (l.x * 8) >> 4; bx <= (l.x * 8 + l.w) >> 4; bx++) tcell.add(by * q.cols + bx); }
   // each frame: the pieces each cell shows (content hex), those on screen
   const need = [];        // per frame: Map(cellKey → hex)
   for (let t = 0; t < T; t++) {
@@ -225,14 +247,16 @@ function buildIntro(cap, store, opts) {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const X = bx * 16 + x, Y = by * 16 + y; if (X >= g.w || Y >= g.h) continue; const i = Y * g.w + X, k = f[i]; if (!k) continue; any = true;
           let v; if (q.n === 'plate') v = (t + t0 > plate.swap ? plate.P5b : P5).indexOf(k); else if (q.pal === 5) v = P5.indexOf(k); else if (q.n === 'board' && inCls.has(i)) v = prog.init.indexOf(inCls.get(i)); else v = p4rows.get(g.y + Y).indexOf(k);
           if (v < 1) throw new Error('no entry for ' + k + ' in ' + q.n); ix[y * 16 + x] = v; }
-        if (any) m.set(gi + ':' + (by * q.cols + bx), pieceBytes(ix).toString('hex'));
+        const ci = by * q.cols + bx, comp = q.n === 'plate' && t + t0 > plate.swap && tcell.has(ci);
+        if (any || comp) m.set(gi + ':' + ci, (comp ? 'C' + ci + '|' : '') + pieceBytes(ix).toString('hex'));
       } }
     need.push(m);
   }
   // VRAM: slots for the pieces; uploads at most `budget` a frame (frame 0: any number if pre), fetched ahead when needed
   const NS = opts.slots, slotOf = new Map(), free = []; for (let i = NS - 1; i >= 0; i--) free.push(i);
   const nextUse = (hex, t) => { for (let u = t; u < T; u++) for (const h of need[u].values()) if (h === hex) return u; return 1e9; };
-  const frames = []; let maxRes = 0, maxUp = 0;
+  const frames = []; let maxRes = 0, maxUp = 0; const comp = new Map(), compE = [];
+  const chg = need.map((m, t) => { if (!t) return m.size; const p = need[t - 1]; let n = 0; for (const [k, h] of m) if (p.get(k) !== h) n++; for (const k of p.keys()) if (!m.has(k)) n++; return n; });
   const cellVal = new Map();   // cellKey → val now
   for (let t = 0; t < T; t++) {
     const want = new Set(need[t].values());
@@ -242,15 +266,31 @@ function buildIntro(cap, store, opts) {
     const evict = () => { let best = null, bu = -1; for (const [h, sl] of slotOf) { if (want.has(h)) continue; const u = nextUse(h, t); if (u > bu) { bu = u; best = h; } } if (best == null) return false; free.push(slotOf.get(best)); slotOf.delete(best); return true; };
     for (const h of want) if (!slotOf.has(h)) { if (!free.length && !evict()) throw new Error('out of VRAM slots at t=' + t + ' (' + want.size + ' wanted)'); const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
     if (ups.length > cap0) throw new Error('uploads over budget at t=' + t + ': ' + ups.length);
+    const nc = () => ups.filter(([, h]) => h[0] === 'C').length;
+    if (nc() > PL_COMP) throw new Error('composed pieces over ' + PL_COMP + ' at t=' + t + ': ' + nc());
+    if (nc() && chg[t] + ups.length - nc() > PL_LIGHT) console.warn('cards: plate pieces composed on a busy frame, t=' + t);
     // fetch ahead: the next frames' new pieces while the budget and free slots last
-    for (let u = t + 1; u < Math.min(T, t + 24) && ups.length < cap0; u++) for (const h of need[u].values()) {
-      if (ups.length >= cap0 || free.length <= 2) break; if (slotOf.has(h)) continue; const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
+    // (not past PF_BUSY of uploads and changed cells together: a frame's drawing has its cost too)
+    const cap1 = t === 0 && opts.pre ? cap0 : Math.min(cap0, Math.max(0, PF_BUSY - chg[t]));
+    for (let u = t + 1; u < Math.min(T, t + 24) && ups.length < cap1; u++) for (const h of need[u].values()) {
+      if (ups.length >= cap1 || free.length <= 2) break; if (slotOf.has(h) || h[0] === 'C') continue; const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
+    // (the plate's composed pieces early, PL_COMP a frame on the frames with little else to do — the cells that change
+    // and the other uploads: their drawing's cost — none on the others; room made by sending away a piece not wanted
+    // before them)
+    const lim = chg[t] + ups.length - nc() <= PL_LIGHT ? PL_COMP : 0;
+    for (let u = t + 1; u < Math.min(T, t + 48) && nc() < lim && ups.length < cap0; u++) for (const h of need[u].values()) {
+      if (h[0] !== 'C' || slotOf.has(h) || nc() >= lim || ups.length >= cap0) continue;
+      if (free.length <= 2) { let best = null, bu = u; for (const [h2] of slotOf) { if (want.has(h2) || ups.some(e => e[1] === h2)) continue; const nu = nextUse(h2, t); if (nu > bu) { bu = nu; best = h2; } } if (best == null) break; free.push(slotOf.get(best)); slotOf.delete(best); }
+      const sl = free.pop(); slotOf.set(h, sl); ups.push([sl, h]); }
     maxRes = Math.max(maxRes, slotOf.size); maxUp = Math.max(maxUp, ups.length);
     // the cells' changes
     const ch = []; const seen = new Set();
     for (const [ck, h] of need[t]) { seen.add(ck); const v = slotOf.get(h) + 1; if (cellVal.get(ck) !== v) { cellVal.set(ck, v); ch.push([ck, v]); } }
     for (const ck of [...cellVal.keys()]) if (!seen.has(ck) && cellVal.get(ck)) { cellVal.set(ck, 0); ch.push([ck, 0]); }
-    const up = ups.map(([sl, h]) => { let id = store.map.get(h); if (id == null) { id = store.blocks.length; store.map.set(h, id); store.blocks.push(Buffer.from(h, 'hex')); } return [sl, id]; });
+    const blk = h => { let id = store.map.get(h); if (id == null) { id = store.blocks.length; store.map.set(h, id); store.blocks.push(Buffer.from(h, 'hex')); } return id; };
+    const up = ups.map(([sl, h]) => { if (h[0] !== 'C') return [sl, blk(h)];
+      let j = comp.get(h); if (j == null) { const ci = +h.slice(1, h.indexOf('|')), q = grp.find(q => q.n === 'plate'); j = compE.length; comp.set(h, j); compE.push([blk(h.slice(h.indexOf('|') + 1)), ci % q.cols, ci / q.cols | 0]); }
+      return [sl, 0x8000 | j]; });
     frames.push({ up, ch: ch.map(([ck, v]) => { const [gi, ci] = ck.split(':').map(Number); return [gi, ci, v ? v | (grp[gi].pal === 5 ? 0x80 : 0) : 0]; }) });
   }
   // the animated colours per frame
@@ -262,7 +302,19 @@ function buildIntro(cap, store, opts) {
       const f = kc[tt]; let ty0 = 1e9, ty1 = -1; for (let i = 0; i < g.w * g.h; i++) if (f[i] === 'm') { const y = i / g.w | 0; ty0 = Math.min(ty0, y); ty1 = Math.max(ty1, y); }
       cap2 = { on, off, bandY: g.y + SY, bandH: g.h, textY: g.y + SY + ty0, textH: ty1 - ty0 + 1, x: g.x + SX, w: g.w, px: f.map((k, i) => k === 'm' && (i / g.w | 0) >= ty0 && (i / g.w | 0) <= ty1 ? 1 : 0), ty0 };
     } }
-  return { T, t0, grp, mot, prog, P5, cls, clsCol, frames, cap: cap2, maxRes, maxUp, pdy, swap: plate && plate.swap >= t0 ? plate.swap - t0 : 255, P5b: plate ? plate.P5b : null };
+  return { T, t0, grp, mot, prog, P5, cls, clsCol, frames, cap: cap2, maxRes, maxUp, pdy, swap: plate && plate.swap >= t0 ? plate.swap - t0 : 255, P5b: plate ? plate.P5b : null, pl: plate ? { ...plate.text, entries: compE } : null };
+}
+
+// the plate's record (src/jp.s PlateText, PlateComp): 0 the shadow's colour, 1 the English lines' offset (word),
+// 3 the Japanese lines', 5 the composed pieces, then each: its base piece (word), cell column, row; lines: n, then
+// each: column (8 px), row, colour, font (0 the arcade font, 1 tools/jp.js's), its codes, 0
+const PL_COMP = +process.env.PL_COMP || 2, PL_LIGHT = +process.env.PL_LIGHT || 4, PF_BUSY = +process.env.PF_BUSY || 24;
+function plateRecord(pl) {
+  const JP = require('./jp'), E = Buffer.alloc(6 + pl.entries.length * 4);
+  E[0] = pl.shadow; E[5] = pl.entries.length; pl.entries.forEach(([b, cx, cy], j) => { E.writeUInt16LE(b, 6 + j * 4); E[8 + j * 4] = cx; E[9 + j * 4] = cy; });
+  const lines = ls => Buffer.concat([Buffer.from([ls.length]), ...ls.map(l => Buffer.concat([Buffer.from([l.x, l.y, l.c, l.jp]), l.jp ? JP.enc(l.s) : Buffer.from(l.s + '\0', 'latin1')]))]);
+  const en = lines(pl.en), ja = lines(pl.ja); E.writeUInt16LE(E.length, 1); E.writeUInt16LE(E.length + en.length, 3);
+  return Buffer.concat([E, en, ja]);
 }
 
 
@@ -321,4 +373,4 @@ function encode(m) {
   const out = Buffer.concat(parts); if (out.length > 0x8000) throw new Error('movie over 32 KB'); return out;
 }
 
-module.exports = { keyFrames, animClasses, lineProgram, p4At, buildIntro, captionTiles, encode, SX, SY };
+module.exports = { plateRecord, keyFrames, animClasses, lineProgram, p4At, buildIntro, captionTiles, encode, SX, SY };

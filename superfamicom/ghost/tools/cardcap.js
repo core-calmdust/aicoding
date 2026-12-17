@@ -58,14 +58,25 @@ async function captureIntro(page, o) {
     if (bonus) { K.w = (str, st) => w0.call(K, str, str === 'BONUS STAGE' ? sm(st) : st);
       K.big = function (str, x, y, st) { if (str !== 'BONUS STAGE') return big0.apply(this, arguments); const f = st.fx; return big0.call(this, str, x, y + 4, Object.assign(sm(st), { fx: f && ((i, n, ch) => { const r = f(i, n, ch); return r && r.c ? Object.assign({}, r, { c: sm(r.c) }) : r; }) })); }; }
     const frames = {}; for (const n of NAMES) frames[n] = [];
-    // (the NEW ghost plate is as wide as its longest line + 62: the SFC's 256 holds 22 letters, so the longer lines
-    // are put shorter, the same sense)
-    const NWS = { 'THEY ROLL DOWN THE RAIL.': 'THEY ROLL ON THE RAIL.', 'JUMP THEM OR LIGHT THEM!': 'JUMP OR LIGHT THEM!',
-      'A FAST GHOST OF THE STARS.': 'A FAST GHOST OF STARS.', 'THEY CLAW UP FROM BELOW.': 'CLAWING UP FROM BELOW.',
-      'JUMP, OR LIGHT TO SINK THEM!': "JUMP! LIGHT SINKS 'EM!",
-      'EMBERS RAIN ON THE RAIL.': 'EMBERS RAIN ON RAILS.', 'WHEN ITS EYES GLOW RED!': 'AS ITS EYES GLOW RED!' }, nws = s => typeof s === 'string' && NWS[s] || s;
-    const tw0 = D.tw; D.tw = function (str) { return tw0.call(this, nws(str), ...[].slice.call(arguments, 1)); };
-    let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.call(this, nws(str), ...[].slice.call(arguments, 1)); };
+    // the NEW ghost plate as the SFC draws it (tools/cards.js prepPlate): a box the screen's width less 2 each side,
+    // 50 high, its window at the left, no words (the ROM writes them, in English or Japanese: tools/cards.js PL_*),
+    // the NEW! tag pinned over its top-left corner (inside the screen); its place recorded (res.plateAt)
+    const nw0 = G.nwPlate; let plateAt = null;
+    G.nwPlate = function (k, t, y0, out) {
+      const g = D.g, P = (c) => BB.PAL[c], pw = 252, ph = 50, px = 34, py = Math.round(y0 + (1 - K.back(K.k(t, 0, 16))) * 120 + out * 140);
+      plateAt = { px, py, pw, ph, k };
+      D.rect(px + 3, py + 3, pw, ph, '1'); D.rect(px, py, pw, ph, 'n'); D.rect(px + 1, py + 1, pw - 2, 1, 'l'); D.rect(px + 1, py + ph - 2, pw - 2, 1, 'F');
+      D.rect(px + 2, py + 2, pw - 4, ph - 4, '1'); D.rect(px + 3, py + 3, pw - 6, ph - 6, 'I'); g.fillStyle = P('H'); for (let y = py + 4; y < py + ph - 4; y++) for (let x = px + 4 + ((y * 3) % 6); x < px + pw - 4; x += 6) g.fillRect(x, y, 1, 1);
+      for (const [cx, cy] of [[px + 4, py + 4], [px + pw - 5, py + 4], [px + 4, py + ph - 5], [px + pw - 5, py + ph - 5]]) { D.rect(cx - 1, cy - 1, 3, 3, 'F'); D.rect(cx, cy, 1, 1, 'l'); }
+      const wx = px + 6, wy = py + 5, ww = 46, wh = ph - 10;
+      D.rect(wx - 1, wy - 1, ww + 2, wh + 2, 'F'); D.rect(wx, wy, ww, wh, '0');
+      g.save(); g.beginPath(); g.rect(wx, wy, ww, wh); g.clip(); this.nwActor(k, t, wx, wy, ww, wh); g.restore();
+      D.rect(wx, wy, ww, 1, '2');
+      const nx = px, ny = py - 3, on = t < 20 ? (t >> 1) & 1 : (t >> 4) % 4 !== 3;
+      g.save(); g.translate(nx + 18, ny + 7); g.rotate(-0.16); for (const [x, y, w, h, c] of [[-18, -7, 36, 14, '1'], [-17, -6, 34, 12, on ? 'q' : 'r'], [-17, -6, 34, 1, 's'], [-17, 5, 34, 1, 'r']]) { g.fillStyle = P(c); g.fillRect(x, y, w, h); }
+      g.restore(); D.text('NEW!', nx + 18, ny + 2, on ? 'D' : 'E', { a: 'c', sh: '1' });
+    };
+    let q = null; const text0 = D.text; D.text = function (str) { if (groupOf() === 'caption') q = String(str); return text0.apply(this, arguments); };
     const box = {}; for (const n of NAMES) box[n] = [1e9, 1e9, -1, -1];
     const raw = [];
     try {
@@ -78,7 +89,7 @@ async function captureIntro(page, o) {
           for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) if (d[(y * 320 + x) * 4 + 3]) { const b = box[n]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } }
         raw.push(fr);
       }
-    } finally { K.k = k0; K.swing = sw0; D.text = text0; K.w = w0; K.big = big0; D.tw = tw0; }
+    } finally { K.k = k0; K.swing = sw0; D.text = text0; K.w = w0; K.big = big0; G.nwPlate = nw0; }
     // the motions: py (board), tx (ticket) at each t, and their rest values
     const def = G.def(), lit = { s: 3, bulb: 2.8 };
     const head = 'STAGE ' + K.num(S), tw = K.w(head, lit), pw = tw + 40, ph = 44;
@@ -90,7 +101,7 @@ async function captureIntro(page, o) {
       const k = K.back(K.k(t, 26, 42)), tx = Math.round(160 - (tw2 >> 1) + (1 - k) * 260 - out * 300);
       mot.push([py - 62, tx - Math.round(160 - (tw2 >> 1))]);
     }
-    const res = { T, E, mot, q, groups: {} };
+    const res = { T, E, mot, q, plateAt, groups: {} };
     for (const n of NAMES) {
       const b = box[n]; if (b[2] < 0) continue;
       const x0 = b[0], y0 = b[1], w = b[2] - b[0] + 1, h = b[3] - b[1] + 1;

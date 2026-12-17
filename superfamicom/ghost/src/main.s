@@ -37,3 +37,4 @@
 .include "lz.s"
 .include "tut.s"
 .include "lamps.s"
+.include "jp.s"

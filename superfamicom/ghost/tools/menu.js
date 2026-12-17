@@ -68,7 +68,9 @@ const SEL_ON = ['2', 'x', 'm', 'x', '7', '0'], SEL_OFF = ['0', '9', '8', '9', '9
 const CAST = [['STELLA', 'GHOST CATCHER - Y = LIGHT', 'm', 0], ['FUWARIN', 'DRIFTS IN WAVES', '7', 200], ['POPCORN', 'FLIES IN A FLOCK - ALL 1000', 'l', 100],
   ['BOLTON', 'HOPS ON RAILS-LIGHT OR JUMP', 'C', 300], ['PEEKABOO', 'SEEN ONLY IN THE LIGHT', 'x', 500], ['BALLOON', 'DROPS IN FROM ABOVE', 'w', 300]];
 const CAST_X = 68;
-function castRow(i) { const r = CAST[i], y = 33 + i * 25, L = List(); L.text(r[0], CAST_X, y + 1, r[2]).text(r[1], CAST_X, y + 11, '8'); if (r[3]) L.text(String(r[3]), 286, y + 1, '7', { a: 'r' }); return L.bytes(); }
+// (the names are not on the page: src/menu.s CastName draws them as their rows show, in English or Japanese — the
+// browser's jtext(JA.cast, 76, y − 6) — and the foot's AND MORE YET UNSEEN line: MN_CASTN, MN_MORE)
+function castRow(i) { const r = CAST[i], y = 33 + i * 25, L = List(); L.text(r[1], CAST_X, y + 11, '8'); if (r[3]) L.text(String(r[3]), 286, y + 1, '7', { a: 'r' }); return L.bytes(); }
 
 // ---- the static pages drawn here (as src/menu.s draws: the arcade font, its shadow at +s, rectangles) into a 256 × 224
 // canvas of colour indices, sent as the cells that are not blank: n, then n × (cell, its 32 bytes of 4bpp tile)
@@ -134,9 +136,12 @@ function encode(rom) {
   // the cast: its title; per row its text; the faces to come; the two lines at the foot
   { const L = [List().text('- CAST -', 160, 10, 'x', { a: 'c', s: 2 }).bytes()];
     for (let i = 0; i < 6; i++) L.push(castRow(i));
-    L.push(List().text('AND MORE YET UNSEEN...!?', 96, 186, 'x').bytes());
     L.push(List().text('CATCH IN ONE BEAM = x2 x4 x8 x16', 160, 212, 'm', { a: 'c' }).text('MIND THE BATTERY!', 160, 224, 'l', { a: 'c' }).bytes());
     rom.sym('MN_PG_CAST', rom.put(page(L)));
+    // the names: per row the English (ASCII, 0), the Japanese (tools/jp.js codes, 0), the colour; then the foot's line
+    const JP = require('./jp'), JA = require('./ja'), nm = Buffer.alloc(6 * 8);
+    CAST.forEach((r, i) => { const e = rom.put(Buffer.from(r[0] + '\0', 'latin1')), j = rom.put(JP.enc(JA.cast[r[0]])); nm.writeUIntLE(e, i * 8, 3); nm.writeUIntLE(j, i * 8 + 3, 3); nm[i * 8 + 6] = ci(r[2]); });
+    rom.sym('MN_CASTN', rom.put(nm)); rom.sym('MN_MORE', rom.put(Buffer.from('AND MORE YET UNSEEN...!?\0', 'latin1'))); rom.sym('MN_MOREJ', rom.put(JP.enc(JA.more)));
     // per row the face's place (its top-left: game.js 40 + w, y + w; Stella 36, y − 2) and frame
     const F = ['LUMI', 'SHEET0', 'POP0', 'IMP0', 'PEEK0', 'BAL0'], W = [0, 0, 4, 2, 0, 2], b = Buffer.alloc(6 * 6);
     F.forEach((f, i) => { const y = 33 + i * 25, x = i === 0 ? 36 : 40 + W[i], yy = i === 0 ? y - 2 : y + W[i]; b.writeInt16LE(x - SX, i * 6); b.writeInt16LE(yy - SY, i * 6 + 2); b.writeUInt16LE(i === 0 ? 0 : 1, i * 6 + 4); });

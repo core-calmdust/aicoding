@@ -23,7 +23,7 @@ const G7 = JSON.parse(CORE.match(/const G7 = (\{.*?\});/)[1]);
 const GAME = fs.readFileSync(path.join(__dirname, '../../../bitbox/games/ghost/game.js'), 'utf8');
 const ART = path.join(__dirname, '../build/art');
 const TUT0 = 17, NL = 10;
-const CAP_SLOT = 336, CAP_MAX = 80;   // (BG3 slots 336-415: the far and sky strips keep 1-335 in a lesson, pack.js checks)
+const CAP_SLOT = 288, CAP_MAX = 160;  // (BG3 slots 288-447: the far and sky strips keep 1-287 in a lesson, pack.js checks)
 const KEYS = { J: 'B', F: 'Y' };      // (the pad's: B jumps, Y lights)
 
 // the English lines (game.js I18N en gTut1-10), as tutLines: the keys, upper case, words wrapped to the width
@@ -72,6 +72,26 @@ function caption(i) {
   b.writeUInt16LE(c.tiles.length, 0); b[2] = x / 8; b[3] = w / 8; b[4] = rows;
   Buffer.concat(c.tiles).copy(b, 6); let o = 6 + c.tiles.length * 16; for (const row of c.map) for (const n of row) b[o++] = n;
   return { b, n: c.tiles.length, l };
+}
+// the same box in Japanese (tools/ja.js tut: 2 lines): the box's tiles and map as above, the lines' cells on whole
+// cells (2 rows a line: rows 1-2 and 3-4, the box from line 20, 40 high); their tiles drawn by the ROM (src/jp.s TutJa:
+// JpLine, 2bpp, 3 on 1) into the slots after the box's, in the order JpLine makes them (each unit's top, its bottom).
+// Byte 5: the lines (then their codes, each ending in 0, after the map)
+function captionJa(i) {
+  const JP = require('./jp'), l = require('./ja').tut[i], u = l.map(s => JP.units(s)), wu = Math.max(...u);
+  const w8 = Math.min(32, (wu + 3) & ~1), x0 = 16 - w8 / 2, rows = 6;
+  const im = pic(256, 64); box(im, x0 * 8, 4, w8 * 8, 40, 1, 2);
+  const c = cut2(im, x0, 0, w8, rows), nb = c.tiles.length;
+  let base = nb; l.forEach((s, k) => { const cx = Math.floor((w8 - u[k]) / 2);
+    if (cx < 1) throw new Error('tut: Japanese line too wide: ' + s);
+    for (let j = 0; j < u[k]; j++) for (let h = 0; h < 2; h++) c.map[1 + 2 * k + h][cx + j] = base + 2 * j + h;
+    base += 2 * u[k]; });
+  if (base > CAP_MAX) throw new Error('tut: Japanese caption ' + (i + 1) + ' has ' + base + ' tiles');
+  const codes = Buffer.concat(l.map(s => JP.enc(s)));
+  const b = Buffer.alloc(6 + nb * 16 + rows * w8);
+  b.writeUInt16LE(nb, 0); b[2] = x0; b[3] = w8; b[4] = rows; b[5] = l.length;
+  Buffer.concat(c.tiles).copy(b, 6); let o = 6 + nb * 16; for (const row of c.map) for (const n of row) b[o++] = n;
+  return { b: Buffer.concat([b, codes]), n: base, l };
 }
 // the clear banner: screen lines 88-113 (game.js banner(…, −16): the box 104 − 16, 26 high, the text at 110 − 16, × 2)
 function banner() {
@@ -128,7 +148,7 @@ function hudTop(i, ok) {
 }
 function encode(rom) {
   const { w24 } = require('./rom'), KM = require('./course').KINDS, GOALS = ['goal', 'catch', 'chain', 'bat', 'up'];
-  const tab = Buffer.alloc(NL * 16), capT = Buffer.alloc(NL * 3), objT = Buffer.alloc(NL * 3), stat = { cap: [] };
+  const tab = Buffer.alloc(NL * 16), capT = Buffer.alloc(NL * 3), capJ = Buffer.alloc(NL * 3), objT = Buffer.alloc(NL * 3), stat = { cap: [] };
   for (let i = 0; i < NL; i++) {
     const st = JSON.parse(fs.readFileSync(path.join(ART, 'stage' + (TUT0 + i) + '.json'))), d = st.tut;
     tab[i * 16] = GOALS.indexOf(d.goal); if (tab[i * 16] === 255) throw new Error('tut goal ' + d.goal);
@@ -137,16 +157,17 @@ function encode(rom) {
     const tu = st.tups || []; if (tu.length > 2) throw new Error('tut: tups'); tab.writeUInt16LE(tu.length, i * 16 + 6);
     tu.forEach((u, k) => { tab.writeInt16LE(u.x, i * 16 + 8 + k * 4); tab.writeInt16LE(u.y, i * 16 + 10 + k * 4); });
     const c = caption(i); w24(rom.put(c.b)).copy(capT, i * 3); stat.cap.push(c.n);
+    const cj = captionJa(i); w24(rom.put(cj.b)).copy(capJ, i * 3); stat.cap.push('ja ' + cj.n);
     w24(rom.put(lessonObj(i))).copy(objT, i * 3);
   }
   const hud = Buffer.alloc(NL * 2 * 3); for (let i = 0; i < NL; i++) for (const ok of [0, 1]) w24(rom.put(hudTop(i, ok))).copy(hud, (i * 2 + ok) * 3);
   rom.sym('TUT_HUD', rom.put(hud));
-  rom.sym('TUT_TAB', rom.put(tab)); rom.sym('TUT_CAP', rom.put(capT)); rom.sym('TUT_OBJ', rom.put(objT));
+  rom.sym('TUT_TAB', rom.put(tab)); rom.sym('TUT_CAP', rom.put(capT)); rom.sym('TUT_CAPJ', rom.put(capJ)); rom.sym('TUT_OBJ', rom.put(objT));
   const bn = banner(); rom.sym('TUT_BAN', rom.put(bn.b)); stat.banner = bn.n;
   const po = popObj(); rom.sym('TUT_OBJS', rom.put(po.tiles)); rom.sym('TUT_OBJSN', po.tiles.length / 32); rom.sym('TXT_TUT', rom.put(po.map));
   rom.sym('TUT_OBJC', rom.put(clearObj()));
   rom.sym('TUT_CAPSLOT', CAP_SLOT);
   return stat;
 }
-module.exports = { encode, caption, lines, CAP_SLOT };
-if (require.main === module) for (let i = 0; i < NL; i++) { const c = caption(i); console.log(i + 1, c.n, 'tiles', c.l.join(' | ')); }
+module.exports = { encode, caption, captionJa, lines, CAP_SLOT };
+if (require.main === module) for (let i = 0; i < NL; i++) { const c = caption(i), j = captionJa(i); console.log(i + 1, c.n, 'tiles', c.l.join(' | '), '/', j.n, j.l.join(' | ')); }
