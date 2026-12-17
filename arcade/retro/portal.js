@@ -46,7 +46,7 @@ function query() {
   const sort = st.sort || (st.tab === 'all' ? 'sys' : 'new');
   const so = (g) => SYS.indexOf(SYSBY[g.sys]);
   // (by console: a series' versions together, the oldest series first, each in the consoles' order: こあ 2026-12-17
-  // 「順番を揃えて欲しい」 = one shelf per game, FC・MD・AES then AES・SFC・PCE)
+  // 「順番を揃えて欲しい」 = one shelf per game; consoles in RETRO_SYSTEMS order, FC・SFC・MD・PCE・AES)
   const first = {}; for (const g of GAMES) { const k = g.series || g.id, r = (g.released || '9') + ' ' + k; if (!first[k] || r < first[k]) first[k] = r; }
   const ser = (g) => first[g.series || g.id];
   const by = {
@@ -444,7 +444,7 @@ function render() {
 let cur = null, ang = 24, drag = null, histOpen = false;
 function detailHTML(g) {
   const S = SYSBY[g.sys], ok = api.avail[g.rom], k = window.innerWidth <= 860 ? Math.min((window.innerWidth - 130) / S.box.w, (window.innerHeight * 0.44 - 60) / S.box.h) : Math.min(S.box.w > S.box.h ? 2.9 : 2.1, (window.innerHeight - 240) / S.box.h, 500 / S.box.w);   // landscape boxes (FC) by width
-  const others = GAMES.filter((o) => o.series === g.series && o.id !== g.id);
+  const others = GAMES.filter((o) => o.series === g.series && o.id !== g.id && SYSBY[o.sys]).sort((a, b) => SYS.indexOf(SYSBY[a.sys]) - SYS.indexOf(SYSBY[b.sys]));
   const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
   const row = (l, v) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`;
   const rel = g.released ? new Date(g.released + 'T00:00:00').toLocaleDateString(api.lang(), { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
