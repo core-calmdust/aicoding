@@ -12,3 +12,7 @@ ls -l engine_mt.wasm
 clang --target=wasm32 -O3 -msimd128 -matomics -mbulk-memory -DMT -DSEARCH2_MT -DTTM_BITS=16 -DNUE_KB=1 -DNUE_H=1280 -DNUE_MB=8 -DNUE_L1=8 -DNUE_L2=64 -DNUE_MI=1280 -nostdlib -fno-builtin -w -Wl,--no-entry -Wl,--export-dynamic \
   -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=1073741824 -o engine_mt_s1280.wasm engine.c
 ls -l engine_mt_s1280.wasm
+# (2026-12-17) the same for the net of 2026-12 (nnue-p2048.bin.gz, form pair)
+clang --target=wasm32 -O3 -msimd128 -matomics -mbulk-memory -DMT -DSEARCH2_MT -DTTM_BITS=16 -DNUE_KB=1 -DNUE_H=2048 -DNUE_PAIR -DNUE_P1=8 -DNUE_P2=64 -nostdlib -fno-builtin -w -Wl,--no-entry -Wl,--export-dynamic \
+  -Wl,--shared-memory -Wl,--import-memory -Wl,--max-memory=1073741824 -o engine_mt_p2048.wasm engine.c
+ls -l engine_mt_p2048.wasm
