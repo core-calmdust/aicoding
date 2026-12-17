@@ -555,6 +555,45 @@ CS.autoDef = (k, tr) => {
 };
 // whether channel id can have line k: the pan only where the channel can be panned (CS.chPans); a parameter where its knob is
 CS.autoFits = (k, id) => (CS.isBusId(id) ? k === 'vol' || (id === '@' + CS.BUS_M && !!CS.parDef(k, id)) : CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
+/* [12-17 こあ「オートメーションに MIDI の CC も好きにセット、定番のものは標準でその通りに」] each line's MIDI
+   controller: track.cc[k] = 0-119 (a control change number), 128 (the pitch bend wheel) or -1 (none); not set, the
+   standard one (CS.CC_STD: the volume CC 7, expression 11, modulation 1, pan 10, the bend the wheel, and on the sounds
+   the GM2 sound controllers: the cutoff 74, resonance 71, attack 73, decay 75, release 72, vibrato rate / depth / delay
+   76-78). A controller moved while automation is recorded writes every line set to it (autorec.js); the MIDI file
+   export writes each line as its controller (smf.js). 120-127 are the channel mode messages, not offered. */
+CS.CC_PB = 128;
+CS.CC_STD = { vol: 7, exp: 11, mod: 1, pan: 10, pb: 128,
+  'p:sid.fc': 74, 'p:sid.res': 71, 'p:sid.a': 73, 'p:sid.d': 75, 'p:sid.r': 72,
+  'p:spc.a': 73, 'p:spc.d': 75, 'p:spc.rel': 72, 'p:psx.ar': 73, 'p:psx.dr': 75, 'p:psx.rr': 72,
+  'p:fmod.rate': 76, 'p:fmod.depth': 77, 'p:fmod.delay': 78 };
+CS.ccOk = v => v === -1 || v === 128 || (Number.isInteger(v) && v >= 0 && v < 120);
+CS.ccDef = k => (Object.prototype.hasOwnProperty.call(CS.CC_STD, k) ? CS.CC_STD[k] : -1);
+CS.ccOf = (tr, k) => { const v = tr && tr.cc ? tr.cc[k] : null; return v != null && CS.ccOk(v) ? v : CS.ccDef(k); };
+// the standard names (the MIDI 1.0 / GM2 table, as DAWs show them)
+CS.CC_NAMES = { 0: 'Bank Select', 1: 'Modulation', 2: 'Breath', 4: 'Foot Pedal', 5: 'Portamento Time', 6: 'Data Entry', 7: 'Volume', 8: 'Balance', 10: 'Pan', 11: 'Expression', 12: 'Effect 1', 13: 'Effect 2',
+  16: 'General 1', 17: 'General 2', 18: 'General 3', 19: 'General 4', 32: 'Bank Select LSB', 38: 'Data Entry LSB', 64: 'Sustain', 65: 'Portamento', 66: 'Sostenuto', 67: 'Soft Pedal', 68: 'Legato', 69: 'Hold 2',
+  70: 'Sound Variation', 71: 'Resonance', 72: 'Release Time', 73: 'Attack Time', 74: 'Cutoff', 75: 'Decay Time', 76: 'Vibrato Rate', 77: 'Vibrato Depth', 78: 'Vibrato Delay', 79: 'Sound Ctrl 10',
+  80: 'General 5', 81: 'General 6', 82: 'General 7', 83: 'General 8', 84: 'Portamento Ctrl', 88: 'Hi-Res Velocity', 91: 'Reverb', 92: 'Tremolo', 93: 'Chorus', 94: 'Detune', 95: 'Phaser',
+  96: 'Data +1', 97: 'Data −1', 98: 'NRPN LSB', 99: 'NRPN MSB', 100: 'RPN LSB', 101: 'RPN MSB' };
+CS.ccName = v => (v === 128 ? 'Pitch Bend' : v < 0 ? '' : CS.CC_NAMES[v] || (v >= 33 && v <= 63 ? 'LSB ' + (v - 32) : ''));   // ('' : undefined in the table)
+CS.ccLabel = v => (v === 128 ? 'PB' : v < 0 ? '—' : String(v));
+/* a controller's value onto line k's range (0-127; the bend wheel: 0-16383, bend true) and back (the MIDI file):
+   lines that swing both ways (the pan, the bend, a ±knob) from the middle, the volume as CC 7 reads it (100 = as
+   written, up to 127), the expression 127 = 100 %, the rest across the range in the knob's steps */
+CS.ccIn = function (k, id, v, bend) {
+  const R = CS.autoR(k, id); if (!R) return null; const u = bend ? v / 16383 : v / 127, mid = bend ? 8192 : 64, top = bend ? 8191 : 63;
+  if (R.lo < 0 && R.hi > 0 && R.lo === -R.hi) return (v - mid) / (v >= mid ? top : mid) * R.hi;
+  if (k === 'vol' && !CS.isBusId(id)) return Math.min(R.hi, u * 127);
+  if (k === 'exp') return u * 100;
+  const x = R.lo + u * (R.hi - R.lo); return Math.max(R.lo, Math.min(R.hi, R.st ? Math.round(x / R.st) * R.st : x));
+};
+CS.ccOut = function (k, id, x, bend) {
+  const R = CS.autoR(k, id); if (!R) return bend ? 8192 : 0; const top = bend ? 16383 : 127, mid = bend ? 8192 : 64;
+  let u;
+  if (R.lo < 0 && R.hi > 0 && R.lo === -R.hi) { const s = Math.max(-1, Math.min(1, x / R.hi)); return Math.max(0, Math.min(top, Math.round(mid + s * (s < 0 ? mid : top - mid)))); }
+  if (k === 'vol' && !CS.isBusId(id)) u = x / 127; else if (k === 'exp') u = x / 100; else u = (x - R.lo) / ((R.hi - R.lo) || 1);
+  return Math.max(0, Math.min(top, Math.round(u * top)));
+};
 /* an instrument (the voice's flat zone) with the parameter lines' values standing in: copied only along the paths
    (the rest shared, so the waves and tables keep their identity), a path through nothing (no FDS modulator) skipped */
 CS.parInst = function (base, paths, vals) {
@@ -613,6 +652,7 @@ CS.autoClean = function (tr) {
   if (tr.modD != null) { const d = Math.round(+tr.modD * 100) / 100; if (d > 0 && d !== 0.5) tr.modD = Math.min(2, d); else delete tr.modD; }
   if (tr.pbr != null) { const r = Math.round(+tr.pbr); if (r > 0 && r !== 2) tr.pbr = Math.min(24, r); else delete tr.pbr; }
   if (tr.pbs != null) { if (tr.pbs) tr.pbs = true; else delete tr.pbs; }
+  if (tr.cc) { for (const k in tr.cc) { const v = tr.cc[k]; if (!CS.ccOk(v) || v === CS.ccDef(k) || !CS.autoR(k)) delete tr.cc[k]; } if (!Object.keys(tr.cc).length) delete tr.cc; }
   if (!tr.auto) return;
   for (const k in tr.auto) {
     const R = CS.autoR(k); if (!R) { delete tr.auto[k]; continue; } const P = Array.isArray(tr.auto[k]) ? tr.auto[k] : [];

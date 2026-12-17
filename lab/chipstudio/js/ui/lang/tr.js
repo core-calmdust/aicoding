@@ -1032,5 +1032,16 @@ T.add('tr', {
 "mtCorr": "Faz korelasyonu (+1 mono, 0 civarı geniş, 0 altı ters faz: monoda kaybolur) ve sol / sağ denge",
 "mtTarget": "Ses yüksekliği hedefi (−14 yayın akışı, −16, −23 yayın, −9 yüksek)",
 "mtVuRef": "0 VU gösteren seviye",
-"mtFps": "Kare hızı (60 akıcı, 30 CPU tasarrufu)"
+"mtFps": "Kare hızı (60 akıcı, 30 CPU tasarrufu)",
+"ccNone": "Yok",
+"ccPb": "Pitch bend",
+"ccH": "{k} için MIDI CC",
+"ccStd": "standart",
+"ccHow": "Değiştirmek için yukarı/aşağı sürükleyin ya da tekerleği kullanın, liste için tıklayın, standart için çift tıklayın. Sağdaki düğme, MIDI cihazınızda oynattığınız düğmeden öğrenir. Otomasyon kaydında bu CC bu çizgiyi yazar, MIDI dışa aktarımı da bu CC olarak yazar",
+"ccAlso": "Aynı CC: {k}",
+"ccLearn": "MIDI cihazından öğren…",
+"ccLearnH": "Öğren: basın, sonra MIDI cihazınızda bir düğme ya da fader (veya bend tekerleği) oynatın; o CC bu çizgiye atanır (Esc iptal)",
+"ccLearnGo": "{k} için MIDI düğmesini oynatın (Esc iptal)",
+"ccCommon": "Sık kullanılan CC’ler",
+"ccAll": "Tüm CC’ler (0–119)"
 });

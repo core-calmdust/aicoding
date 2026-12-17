@@ -38,8 +38,10 @@ class Midi {
     if (st === 0x90 && d[2] > 0) this.noteOn(d[1], d[2]);
     else if (st === 0x80 || (st === 0x90 && d[2] === 0)) this.noteOff(d[1]);
     else if (st === 0xB0 && (d[1] === 123 || d[1] === 120)) this.allOff();
-    // controllers and the bend wheel: written into the picked channel's lines while automation is recorded (autorec.js)
-    else if (st === 0xB0 && this.app.autoRec) this.app.autoRec.cc(d[1], d[2]);
+    // the lane's CC field waiting for a controller (App.ccLearn): the first one moved (or the bend wheel) is the line's
+    else if (this.app.ccLearn && ((st === 0xB0 && d[1] < 120) || st === 0xE0)) this.app.ccLearned(st === 0xE0 ? CS.CC_PB : d[1]);
+    // controllers and the bend wheel: written into the picked channel's lines set to them while automation is recorded (autorec.js)
+    else if (st === 0xB0 && d[1] < 120 && this.app.autoRec) this.app.autoRec.cc(d[1], d[2]);
     else if (st === 0xE0 && this.app.autoRec) this.app.autoRec.bend((d[2] << 7) | d[1]);
   }
   // the pitch a key plays on this channel: noise rows are 0-15, DPCM rows the samples

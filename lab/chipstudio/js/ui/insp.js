@@ -64,7 +64,7 @@ class Insp {
       };
       w.onpointerup = w.onpointercancel = ev => {
         w.onpointermove = w.onpointerup = w.onpointercancel = null; w.classList.remove('held');
-        if (began) o.end(); else if (!moved && onUd && ev.type === 'pointerup') once(from() + (e.clientY < r.top + r.height / 2 ? 1 : -1));
+        if (began) o.end(); else if (!moved && onUd && ev.type === 'pointerup') once(from() + (e.clientY < r.top + r.height / 2 ? 1 : -1)); else if (!moved && o.click && ev.type === 'pointerup') o.click(w);   // (o.click: a click, not a drag, opens a list)
       };
     };
     return w;
