@@ -159,8 +159,8 @@ class Insp {
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); };
     const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo'); so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); };
     const mx = A.mix.mini(c, true); mx.classList.add('imx');
-    ms.append(m, so, mx); B.append(ms);
-    if (CS.panKind(c)) { const pr = this.row(B, T('inspPan'), A.mix.pan(c, true, 'i')); pr.classList.add('ipan'); }
+    // [12-17 こあ「スライダーとパンは一列に（横並び）」] M, S, the fader and the pan on one line
+    ms.append(m, so, mx); if (CS.panKind(c)) { const pn = A.mix.pan(c, true, 'i'); pn.classList.add('ipn'); pn.title = T('inspPan'); ms.append(pn); } B.append(ms);
   }
   /* ---------- the notes picked ---------- */
   note() {

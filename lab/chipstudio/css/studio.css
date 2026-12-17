@@ -907,8 +907,8 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .isec{flex:none;padding:0;overflow:hidden;border-radius:9px;--acc:var(--ac)}
 .isec .ishd{margin:0;padding:4px 7px 4px 8px;min-height:24px;gap:6px;cursor:pointer;user-select:none;background:#0f141c;border-bottom:1px solid var(--line);box-shadow:inset 0 2px 0 var(--acc)}
 .isec .ishd:hover{background:#131a24}
-.isec .ishd>b{font-size:11.5px;gap:6px}.isec .ishd>b::before{width:5px;height:5px}
-.isec .isub{margin-left:auto;font:600 11px var(--mono);font-style:normal;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.isec .ishd>b{font-size:12.5px;gap:6px}.isec .ishd>b::before{width:5px;height:5px}
+.isec .isub{margin-left:auto;font:600 12px var(--mono);font-style:normal;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .isec .icv{flex:none;width:13px;height:13px;color:var(--mu);display:grid;place-items:center;transition:transform .15s}
 .isec .icv svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4}
 .isec.fold .icv{transform:rotate(-90deg)}
@@ -916,56 +916,56 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .isec.fold .ibd{display:none}
 .isec .ibd{padding:4px 8px 6px;display:flex;flex-direction:column;gap:1px}
 .isp{flex:1;min-height:0}
-.ir{display:grid;grid-template-columns:94px 1fr auto;align-items:center;gap:5px;min-height:22px}
-.ir>.il{font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir{display:grid;grid-template-columns:100px 1fr auto;align-items:center;gap:5px;min-height:24px}
+.ir>.il{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ir>.inum,.ir>.isel,.ir>.itx,.ir>.irng{grid-column:2/-1}
 .ir.iqr>.isel{grid-column:2}
 .ir>.irng+.irv{grid-column:3}.ir>.irng{grid-column:2}
 .ir.ipair{grid-template-columns:1fr 1fr}
-.ick{font-size:11.5px;gap:5px;margin:2px 1px}.ick.off{opacity:.4;pointer-events:none}
+.ick{font-size:12.5px;gap:5px;margin:2px 1px}.ick.off{opacity:.4;pointer-events:none}
 /* [12-17 こあ「Logic の設定ボックスのように」] a value field: blank while unset, dragged up / down, the mark at the right end */
 .inum{display:flex;align-items:center;height:19px;min-width:0;border-radius:4px;cursor:ns-resize;user-select:none;padding:0 2px 0 6px;border:1px solid transparent}
 .inum:hover{background:#0c1118;border-color:var(--line2)}
 .inum.held{background:color-mix(in srgb,var(--acc) 14%,#0c1118);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
-.inum .inv{flex:1;min-width:0;text-align:right;font:600 11px var(--mono);color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;font-variant-numeric:tabular-nums}
+.inum .inv{flex:1;min-width:0;text-align:right;font:600 12px var(--mono);color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;font-variant-numeric:tabular-nums}
 .inum .iud{flex:none;width:9px;height:15px;color:var(--mu);display:grid;place-items:center;cursor:pointer;border-radius:2px}
 .inum .iud:hover{color:var(--tx);background:rgba(255,255,255,.07)}
 .inum .iud svg{width:7px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .inum.off{opacity:.35;pointer-events:none}
 /* the track's header: chip | part (a double-click renames) */
 .itk .ishd>b{text-transform:none;letter-spacing:.06em;font-family:var(--mono)}
-.itk .isub{margin-left:0;font:700 12.5px var(--ui);color:var(--tx);flex:1;cursor:text}
+.itk .isub{margin-left:0;font:700 13.5px var(--ui);color:var(--tx);flex:1;cursor:text}
 .itk .isub::before{content:'｜';color:var(--mu);margin-right:2px}
-.itk .iren{height:18px;width:100%;font:700 12px var(--ui);padding:0 4px;border-radius:4px;border:1px solid var(--acc);background:#0c1118;color:var(--tx)}
-.isel{height:20px;min-width:0;font-size:11.5px;background:#0c1118;border:1px solid var(--line2);border-radius:5px;padding:0 2px;color:var(--tx)}
-.iq{height:20px;min-width:22px;padding:0 5px;border-radius:5px;font:700 11px var(--mono);border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
+.itk .iren{height:20px;width:100%;font:700 13px var(--ui);padding:0 4px;border-radius:4px;border:1px solid var(--acc);background:#0c1118;color:var(--tx)}
+.isel{height:22px;min-width:0;font-size:12.5px;background:#0c1118;border:1px solid var(--line2);border-radius:5px;padding:0 2px;color:var(--tx)}
+.iq{height:22px;min-width:22px;padding:0 5px;border-radius:5px;font:700 12px var(--mono);border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
 .iq:hover:not(:disabled){background:rgba(94,224,192,.2)}.iq:disabled{opacity:.4;cursor:default}
 .irng{width:100%;min-width:0;height:14px;margin:0;accent-color:var(--acc)}
-.irv{font:600 11px var(--mono);color:var(--tx);min-width:30px;text-align:right;white-space:nowrap}
-.itx{font:600 11px var(--mono);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.itx.iin{display:flex;align-items:center;gap:5px;font-family:var(--ui);font-size:11.5px}.itx.iin .sw{width:8px;height:8px;border-radius:2px;flex:none}
-.ihint{margin:2px 0 1px;font-size:11px;line-height:1.4;color:var(--mu)}
+.irv{font:600 12px var(--mono);color:var(--tx);min-width:30px;text-align:right;white-space:nowrap}
+.itx{font:600 12px var(--mono);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.itx.iin{display:flex;align-items:center;gap:5px;font-family:var(--ui);font-size:12.5px}.itx.iin .sw{width:8px;height:8px;border-radius:2px;flex:none}
+.ihint{margin:2px 0 1px;font-size:12px;line-height:1.4;color:var(--mu)}
 .itn{display:flex;align-items:center;gap:5px;margin-top:2px}
 .itn .kg{color:var(--acc);transform:scale(.8)}
-.ich{flex:1;min-width:0;font:700 13px var(--ui);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ichs{font:600 11px var(--mono);font-style:normal;color:var(--mu)}
-.itm{display:flex;align-items:center;gap:4px;min-height:22px}
-.itm .ms{width:20px;height:18px;font-size:11px;border-radius:4px;padding:0}
+.ich{flex:1;min-width:0;font:700 14px var(--ui);color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ichs{font:600 12px var(--mono);font-style:normal;color:var(--mu)}
+.itm{display:flex;align-items:center;gap:4px;min-height:24px}
+.itm .ms{width:20px;height:18px;font-size:12px;border-radius:4px;padding:0}
 .itm .tmx.imx{display:flex;flex:1;padding-left:3px;flex-basis:auto;transform-origin:left center}
-.itm .tmx.imx .tmv{font-size:11px}
-.ir.ipan>.tpn{grid-column:2/-1;justify-self:start;display:flex;align-items:center;gap:6px;font-size:11px}
-.isec .ibd .ck.ghost{font-size:11.5px;margin:3px 1px}
-.isec .ibd .gha{font-size:11px;margin:-2px 1px 3px 20px}.isec .ibd .gha em{font-size:11px}
+.itm .tmx.imx .tmv{font-size:12px}
+.ir.ipan>.tpn{grid-column:2/-1;justify-self:start;display:flex;align-items:center;gap:6px;font-size:12px}
+.isec .ibd .ck.ghost{font-size:12.5px;margin:3px 1px}
+.isec .ibd .gha{font-size:12px;margin:-2px 1px 3px 20px}.isec .ibd .gha em{font-size:12px}
 .inote .ngrid{grid-template-columns:1fr;gap:2px;margin-top:2px}
-.inote .nf{flex-direction:row;align-items:center;font-size:11.5px;gap:5px;min-height:22px}
-.inote .nf>span:first-child,.inote .nvel>span{flex:none;width:94px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
+.inote .nf{flex-direction:row;align-items:center;font-size:12.5px;gap:5px;min-height:24px}
+.inote .nf>span:first-child,.inote .nvel>span{flex:none;width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
 .inote .nf>:not(span:first-child){flex:1;min-width:0}.inote .nf>.ck{margin:0}
-.inote .nf input,.inote .nf select,.inote .pair input,.inote .trio>select{height:20px;font-size:11.5px;border-radius:5px;padding:0 4px}
+.inote .nf input,.inote .nf select,.inote .pair input,.inote .trio>select{height:22px;font-size:12.5px;border-radius:5px;padding:0 4px}
 .inote .pair{gap:2px}.inote .trio{grid-template-columns:1.7fr 1fr 1fr}.inote .pair>.inum,.inote .trio>.inum{flex:1}
-.inote .nvel{font-size:11.5px;gap:5px;min-height:22px}.inote .nvel input{height:14px;min-width:0;width:0;flex:1}.inote .nvel b{font-size:11.5px;min-width:22px}.inote .nvel em{display:none}
-.inote>.ck{font-size:11.5px;margin:4px 1px 0}
-.inote .nacts{gap:4px;margin-top:6px}.inote .nacts .tb{height:20px;font-size:11px;padding:0 6px;border-radius:5px}
-.isec .ibd .sel.stg{font-size:11.5px}.isec .ibd .sel.stg select{height:20px;font-size:11.5px}
+.inote .nvel{font-size:12.5px;gap:5px;min-height:24px}.inote .nvel input{height:14px;min-width:0;width:0;flex:1}.inote .nvel b{font-size:12.5px;min-width:22px}.inote .nvel em{display:none}
+.inote>.ck{font-size:12.5px;margin:4px 1px 0}
+.inote .nacts{gap:4px;margin-top:6px}.inote .nacts .tb{height:22px;font-size:12px;padding:0 6px;border-radius:5px}
+.isec .ibd .sel.stg{font-size:12.5px}.isec .ibd .sel.stg select{height:22px;font-size:12.5px}
 /* the quantize's strength, range and ends over the roll */
 .qbar{display:inline-flex;align-items:center;gap:8px;padding:0 8px;height:30px;border:1px solid rgba(94,224,192,.28);border-radius:8px;background:rgba(94,224,192,.05)}
 .qbar .qbl{font:700 13px var(--mono);color:var(--ac)}
@@ -1006,4 +1006,7 @@ input[type=range]::-moz-range-thumb{width:4px;height:14px;border-radius:2px;back
 input[type=range]:disabled{opacity:.4;cursor:default}
 /* [12-17 こあ「ミキサー：メインフェーダーは固定で画面に出して、その左側はスクロール」] */
 .mxs{min-width:max-content}
-.mxmg{position:sticky;right:-14px;z-index:3;padding:0 14px 0 14px;background:linear-gradient(90deg,rgba(11,15,21,0),#0d1219 12px);box-shadow:-10px 0 16px -10px rgba(0,0,0,.8)}
+.mixw{overflow-x:hidden;overflow-y:auto}
+.mxsc{flex:1;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#2c3646 transparent}
+.mxmg{flex:none;margin-left:0;padding-left:14px;border-left:1px solid #222b38;box-shadow:-8px 0 12px -10px rgba(0,0,0,.9);min-height:260px}/* [12-17 こあ「スライダーとパンは横並びに」「パンの文字情報は不要」] the track card's pan: a knob at the line's end, no value text */
+.itm .ipn{margin-left:4px}.itm .ipn em{display:none}
