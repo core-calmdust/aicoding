@@ -16,7 +16,7 @@ static void wfar(void (*f)(void)) { *(volatile u8 *)0xFFF0 = 0; far(WH_BANK, f);
 extern u8 o0[], om[], cur_page;
 extern volatile u8 vbl_count, spl_ready, spl_n;
 extern u8 spl_line[16]; extern u16 spl_bx[16], spl_by[16], spl_col[16];
-extern u8 pad, pad_new; void pad_poll(void);
+extern u8 pad, pad_new, front_res; void pad_poll(void);
 #include "play.h"
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);   /* fast.s */
 void lzv(const u8 *src, u8 *dst);   /* fronta.s */
@@ -126,6 +126,7 @@ static u8 title(void) {
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();
+    if ((pad & (P_SEL | P_II)) == (P_SEL | P_II)) { front_res = 2; return 1; }   /* (the debug mode: debug.c) */
     if (pad_new & (P_I | P_RUN)) return 1;
     sr += 3; if (sr >= 10) { sr -= 10; if (++s == 640) s = 0; }
     qr += 8; while (qr >= 5) { qr -= 5; q++; }
@@ -149,7 +150,7 @@ void title_run(void) {
     far(21, cast_run); if (front_res) break;
     far(21, scores_run); if (front_res) break;
   }
-  sfx(SFX_COIN); front_res = 1;
+  if (front_res != 2) { sfx(SFX_COIN); front_res = 1; }
   *(volatile u8 *)(0xFFF0 + SEL_PAGE) = 0; cur_page = SEL_PAGE;   /* (the select's code is in that page: main.c far(64, select_run)) */
 }
 
