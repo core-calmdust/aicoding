@@ -446,6 +446,8 @@ T.add('tr', {
 "fromStart": "Başa dön",
 "follow": "Takip et",
 "followR": "Piyano rulosu çalma konumunu izler",
+"sameChip": "Yalnızca seçili çip",
+"sameChipH": "Yalnızca seçili çip: tracker yalnızca seçili parçanın çipine ait partileri gösterir, piyano rulosu da arkada soluk olarak yalnızca o çipin notalarını gösterir",
 "followA": "Aranjman çalma konumunu izler",
 "undo": "Geri al",
 "redo": "Yinele",

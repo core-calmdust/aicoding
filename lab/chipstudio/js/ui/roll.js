@@ -237,6 +237,7 @@ class Roll {
     if (S.ghost && R.n === 128) {
       for (const c2 of this.app.channels()) {
         if (c2.id === ch.id || CS.ROWK[c2.kind]) continue;
+        if (S.sameChip && CS.busKey(c2) !== CS.busKey(ch)) continue;   // [12-18 こあ] the picked chip's channels only
         const tn = CS.playNotes(song, c2.id); if (!tn.length) continue;
         g.fillStyle = rgba(this.app.chipColor(c2.chip), S.ghostA || .16);
         for (const n of this.visible(tn, tA, tB)) { const r = R.row(n.p); if (r < r0 || r > r1) continue; const x = this.tx(n.t), w = Math.max(2, n.d * this.zx); g.fillRect(cl(x), this.ry(r) + 2, Math.max(0, x + w - cl(x)), zy - 4); }

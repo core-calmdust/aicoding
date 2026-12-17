@@ -76,7 +76,8 @@ class Tracker {
     const r0 = this.tr(tm.at(b * s.bar)), q = Math.floor(st - b * s.bar), rb = this.tr(tm.at(b * s.bar + Math.floor(q / 4) * 4));
     return { bar: b + 1, idx: r - r0, first: r === r0, beat: r === rb };
   }
-  chans() { return this.app.channels(); }
+  // [12-18 こあ] with S.sameChip only the picked channel's chip (its bus: a stacked 2nd chip counts apart)
+  chans() { const all = this.app.channels(); if (!this.app.S.sameChip) return all; const c = this.app.chan(); if (!c) return all; const k = CS.busKey(c), B = all.filter(x => CS.busKey(x) === k); return B.length ? B : all; }
   // every channel's groups (a chord is one group) with what each row shows
   build() {
     const s = this.app.song(), P = this.app.proj();
@@ -148,6 +149,7 @@ class Tracker {
     if (this.zoom) this.zoom.sync();
     const A = this.app, s = A.song(), P = A.proj(); let B = this.B = this.build(), L = this.layout(B); const cw = this.cw;
     if (moved) { this.scrollTo(); L = this.layout(B); }
+    { const mx = Math.max(0, B.reduce((a, C) => a + C.w, 0) + this.GUT - W); if (this.left > mx) { this.left = mx; L = this.layout(B); } }   // (fewer columns: the picked chip only)
     this.row = Math.min(this.row, this.nRows() - 1);
     const n = this.nRows(), vis = this.visRows() + 1, RI = [];
     for (let i = 0; i <= vis; i++) RI.push(this.rowInfo(this.top + i));

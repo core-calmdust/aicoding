@@ -446,6 +446,8 @@ T.add('de', {
 "fromStart": "Zum Anfang",
 "follow": "Folgen",
 "followR": "Pianorolle folgt der Wiedergabeposition",
+"sameChip": "Nur gewählter Chip",
+"sameChipH": "Nur gewählter Chip: Der Tracker zeigt nur die Spuren des Chips der gewählten Spur, und die Pianorolle zeigt dahinter nur dessen Noten blass an",
 "followA": "Arrangement folgt der Wiedergabeposition",
 "undo": "Rückgängig",
 "redo": "Wiederholen",
