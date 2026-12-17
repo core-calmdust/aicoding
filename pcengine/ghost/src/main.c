@@ -131,6 +131,7 @@ void play_start(u8 fresh); void play_step(void); extern u8 play_result;
 void view_draw(void); void hud_init(void); void hud_step(void);
 volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
 u8 cur_world, cur_page; static u8 bands_b, nbands; static u16 bands_o;
+u8 band_k0;   /* (the stage's band at the screen's top: the light's sky colours by band, beam.c / beamsky.c) */
 u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
 /* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
 u8 dim_lv;
@@ -183,8 +184,8 @@ __attribute__((noinline, section(".rom_bank15"))) void stage_load_b(void) {
   bg_toff = 0; bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
   camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
   hud_t0 = bg_tiles_end();
-  bm_tile0 = hud_t0 + 120;
-  wsk_c0 = (hud_t0 + 122 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
+  bm_tile0 = hud_t0 + 120;   /* (the light on bare sky: 14 solid tiles, beam2.c) */
+  wsk_c0 = (hud_t0 + 134 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
   moon_init();                                        /* (the sky's moon: moon.c) */
   far(5, hud_init);
   far(12, beam_init);
@@ -203,14 +204,14 @@ static void bands(u16 bx, u16 by) {
   spl_line[n] = PY; spl_bx[n] = bx & 511; spl_by[n] = by - 1; spl_col[n] = 0xFFFF; n++;
   u8 m4 = get4(); set4(bands_b);
   const u16 *bd = (const u16 *)(0x8000 + bands_o);
-  u16 col = bd[1];
+  u16 col = bd[1]; u8 k0 = 0;
   for (u8 i = 1; i < nbands; i++) {
     u16 y = bd[i * 2];
-    if (y <= by) { col = bd[i * 2 + 1]; continue; }
+    if (y <= by) { col = bd[i * 2 + 1]; k0 = i; continue; }
     if (y >= by + PH) break;
     spl_line[n] = PY + (u8)(y - by); spl_bx[n] = bx & 511; spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
   }
-  spl_col[2] = col;
+  spl_col[2] = col; band_k0 = k0;
   if (dim_lv) for (u8 i = 2; i < n; i++) spl_col[i] = dim_col(spl_col[i]);
   set4(m4);
   /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */

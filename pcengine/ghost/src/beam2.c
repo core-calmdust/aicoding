@@ -1,6 +1,6 @@
 /* GHOST TRAIN (PC Engine): the flashlight's palettes (beam.c lays the light into the background with them): the
    world's palettes as loaded, their lit copies (the cone's rim and core: game.js's 'screen' of the light's colours),
-   the light's own palette and its dotted tiles for bare sky; the light's breathing and its warmer colour on a weak
+   the light's solid tiles for bare sky (their colours: beamsky.c); the light's breathing and its warmer colour on a weak
    cell. Runs from overlay bank 13 (far()). */
 #include "play.h"
 #pragma clang section text=".rom_bank13" rodata=".rom_bank13.rodata"
@@ -37,16 +37,15 @@ void beam_pal_init(void) {
   __asm__ volatile("sei");
   VCE_ALO = 0; VCE_AHI = 0;
   for (u8 i = 0; i < P * 16; i++) { u8 lo = VCE_DLO; u8 hi = VCE_DHI; base_pal[i] = lo | ((u16)(hi & 1) << 8); }
-  /* the light's own palette: the sky's dots (1 the rim's, 2 the core's) */
-  VCE_ALO = LPAL << 4; VCE_AHI = 0;
-  VCE_DLO = 0; VCE_DHI = 0; VCE_DLO = 0x6B; VCE_DHI = 1; VCE_DLO = 0xFE; VCE_DHI = 1;   /* (5,5,3) (7,7,6) */
   __asm__ volatile("cli");
-  /* the dotted tiles: the rim 1 in 4 pixels of entry 1, the core every other pixel of entry 2 */
+  /* the light on bare sky: solid tiles of palette 14's entries 1 .. 14 (band slot j: 2j + 1 the rim's, 2j + 2 the
+     core's; their colours beamsky.c's), no dots (こあ 2026-12-17「ライトの描写がほぼモザイクできつい」) */
   vaddr(bm_tile0 << 4);
-  for (u8 r = 0; r < 8; r++) vw(r & 1 ? 0 : (r & 2 ? 0x22 : 0x88));       /* planes 0/1: entry 1 = plane 0 */
-  for (u8 r = 0; r < 8; r++) vw(0);
-  for (u8 r = 0; r < 8; r++) vw((u16)(r & 1 ? 0x55 : 0xAA) << 8);          /* entry 2 = plane 1 */
-  for (u8 r = 0; r < 8; r++) vw(0);
+  for (u8 e = 1; e < 15; e++) {
+    u16 a = (e & 1 ? 0x00FF : 0) | (e & 2 ? 0xFF00 : 0), b = (e & 4 ? 0x00FF : 0) | (e & 8 ? 0xFF00 : 0);
+    for (u8 r = 0; r < 8; r++) vw(a);
+    for (u8 r = 0; r < 8; r++) vw(b);
+  }
   o_q = 255;
   make_pals(0, 0); while (pal_job != 255) pal_step();
 }
