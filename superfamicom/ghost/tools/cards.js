@@ -89,10 +89,27 @@ function pieceBytes(ix) {
 }
 const c15k = k => C.c15(...SP.PAL[k]);
 
+// The conductor's "CLICK!" right of the ticket (centred at the hole + 40) runs past the SFC screen's right edge
+// (browser 255-301 → SFC 223-269): moved left until it ends at 255, and down 10 (under the conductor, who would hide
+// its first letters, over the ticket's corner: its shadow keeps it clear). Its pixels: those right of where the ticket itself ends (its rightmost column in the frames without it).
+const CLICK_DY = 10;
+function clickIn(g) {
+  let edge = 1e9;
+  for (const f of g.frames) { let mx = -1; for (let i = 0; i < g.w * g.h; i++) if (f[i * 4 + 3]) mx = Math.max(mx, i % g.w); if (mx >= 0) edge = Math.min(edge, mx); }
+  if (edge === 1e9) return;
+  let mx = -1; for (const f of g.frames) for (let i = 0; i < g.w * g.h; i++) if (f[i * 4 + 3] && i % g.w > edge + 1) mx = Math.max(mx, i % g.w);
+  const dx = Math.min(0, 255 - (g.x + SX + mx)) + CLICK_DY * g.w; if (mx < 0 || dx === CLICK_DY * g.w) return;
+  g.frames = g.frames.map(f => { const o = Buffer.from(f), w = g.w;
+    for (let i = 0; i < w * g.h; i++) if (f[i * 4 + 3] && i % w > edge + 1) o.fill(0, i * 4, i * 4 + 4);
+    for (let i = 0; i < w * g.h; i++) if (f[i * 4 + 3] && i % w > edge + 1) f.copy(o, (i + dx) * 4, i * 4, i * 4 + 4);
+    return o; });
+}
+
 // cap: tools/cardcap.js captureIntro's result. store: { map: Map(hex → id), blocks: [Buffer] } shared by all movies.
 // opts: { slots (VRAM pieces the movie may use), budget (uploads a frame), pre (frame 0 has no upload limit) }
 function buildIntro(cap, store, opts) {
   const t0 = opts.t0 || 0, T = cap.T - t0, G = cap.groups, kf = {};
+  if (G.ticket) clickIn(G.ticket);
   for (const n in G) kf[n] = keyFrames(G[n]).slice(t0);
   // the bulbs: animated P4 entries
   const B = G.board, cls = animClasses(kf.board, B.w, B.h, 12), inCls = new Map();

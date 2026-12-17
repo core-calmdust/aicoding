@@ -223,8 +223,9 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - Drawing: only the shown cells (a list per group, kept by `CellSet`), with the data bank at $7E; ~100 sprites in ~40
   lines.
 - After a card: the ghost palettes, the pool and the font are put back (a copy taken at the stage's start, $7FC000).
-- Not yet: the NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15), Japanese captions; the conductor's CLICK! runs off
-  the right edge (the browser's screen is 320 wide; the ROM shows x 32-287).
+- The conductor's CLICK! (browser x 255-301, past the ROM's x 32-287) is moved left to end at 255 and down 10, under
+  the conductor and over the ticket's corner (tools/cards.js clickIn).
+- Not yet: the NEW ghost plate (stages 5, 7, 10, 11, 13, 14, 15), Japanese captions.
 
 ## 9b. Stage clear tally (src/tally.s, tools/tallycap.js, tools/tally.js, tools/extract-tally.js)
 
@@ -391,7 +392,10 @@ Made (src/boss.s, CODE2, called with jsl, DB = $80):
   parachute). tools/bosspack.js cuts the poses into 16×16 pieces; pack.js writes BOSS_TAB (per boss: pieces, poses,
   palette, text tiles, the cells) and the body's cells: 16×16 places about the boss sorted by x (≤ 64), each with its
   own OBJ slot. A pose sets each cell's wanted piece (BodyPose); BossUpload loads up to BLOAD = 6 a frame in the NMI
-  budget, and a cell shows its old piece until the new one is in. BodyDraw puts the cells from a list rebuilt only when
+  budget, and a cell shows its old piece until the new one is in. A boss coming in (CacheInit) has all its cells to
+  load at once (MR. MIDNIGHT ~47): its body is not drawn until they are all in (bo_bwait, at most 40 frames), and
+  meanwhile they load up to BL_MORE = 14 a frame while vq_bytes < BL_BUD (drawn as they came, his right half was seen
+  missing for a quarter of a second). BodyDraw puts the cells from a list rebuilt only when
   their tiles change (VisBuild); BossPut writes OAM with a table for the high bits.
 - The fight follows game.js stepRing/bossDie: the loop (WorldShift by −2·lap past bossX + 3·lap; dead: skips ahead by
   2·lap steps so the station is near), the throws only where a ball meets the cart on whole rail: the cart's path is a
@@ -410,7 +414,8 @@ KING CUCKOO (stage 8, bo_k 2; ClockStep / ClockDraw / CogLaunch, shots kind 3 = 
   the dancers' feet (bosspack MERGE / LEAD / EXTRA; PERPOSE: each small picture on its own best grid phase).
 - The hit flash: OBJ palette 5 swapped for BOSS_FLASH (colour 1 'E', the rest '7') every other 2 frames; the body's
   palette-A cells are drawn with palette 5 then (bo_fo), so the whole house goes white.
-- Slots: besides the 21 of CacheInit, the pieces Stella's / the cart's / the arm's double rows never use (their frames
+- Slots (every boss, MR. MIDNIGHT too: he used to wait for every ghost of the stage to be gone, his popcorn kind
+  always wanted): besides the 21 of CacheInit, the pieces Stella's / the cart's / the arm's double rows never use (their frames
   are at most *_MAXP pieces, pack.js), and PoolSlots: each 16×16 slot of the ghost pool (and of the checkpoint's row,
   where the pool may run on) whose owner is no longer wanted — a kind's frames once none of it is about and no wave to
   come has it, a radius's full ring quadrants likewise, the checkpoint's own pieces once it is behind. The capture
@@ -418,7 +423,8 @@ KING CUCKOO (stage 8, bo_k 2; ClockStep / ClockDraw / CogLaunch, shots kind 3 = 
   2 frames only when the misses outnumber the free slots. Pictures shown by turns (the blinking pointer, the bob's
   other state) are kept in by BossTouch.
 - Speed: BossPose writes OAM directly (its OAM word kept per piece: pc_attr), the size bits of all the boss's sprites
-  in one pass after them (HiBig), the bar's fill by the hardware divider and only its changed tiles (BarFill), the rod's
+  in one pass after them (HiBig; the shots, drawn before them and among the items' frames, set their own: ShPose —
+  without it their 16×16 pieces showed as the top-left 8×8, the targets and the parachutes cut away), the bar's fill by the hardware divider and only its changed tiles (BarFill), the rod's
   and the weights' offsets without multiplies. BossUpload runs after the layers and loads one piece only when the frame
   is already past line 70; with a boss on the layers take about one column a frame (ll_vmax ≤ 1100).
 - Checked: the swing, the chime with the cuckoo and the cogs (a cog kills the cart), the flash, the kill (15000,

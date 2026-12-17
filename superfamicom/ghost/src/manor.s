@@ -1400,7 +1400,7 @@ MnShotDraw:
   and #1
   clc
   adc #MN_OB
-  jmp BossPose
+  jmp ShPose
 @f:
   lda sh_t,x
   bpl :+
@@ -1427,7 +1427,7 @@ MnShotDraw:
   clc
   adc bq6
   adc #MN_LM
-  jsr BossPose
+  jsr ShPose
   plx
 @p:
   ; the piece: lit (every other 2 frames), down (upright, its bump), or turning in the air (0.25 a frame a chair,
@@ -1496,7 +1496,7 @@ MnShotDraw:
   sta bq8
 @d: phx
   lda bq8
-  jsr BossPose
+  jsr ShPose
   plx
   ; its lit bar (14 wide) over it: 7 × cap / need
   lda sh_cap,x
@@ -1520,7 +1520,7 @@ MnShotDraw:
   lda #7
 : clc
   adc #MN_FB
-  jmp BossPose
+  jmp ShPose
 @r: rts
 
 ; ---- ManorDraw (drawBoss's house): in front first (the pointer, the door, the windows, the vane, the wheels, the

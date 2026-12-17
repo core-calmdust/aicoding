@@ -181,12 +181,15 @@ CartSpawn:
   sta c_rail
   lda #START_X
 .endif
+  stz c_x                    ; (the fraction and the sign byte cleared first: 16-bit stores; "sta c_x+1 / stz c_x"
+  stz c_x+2                  ; zeroed x's low byte, the start at −200 came out at −256, off the rail's end)
   sta c_x+1
-  stz c_x
   and #$8000
   beq :+
+  A8
   lda #$FF
   sta c_x+3
+  A16
 : lda st_cruise
   sta c_vx
   stz c_vy
