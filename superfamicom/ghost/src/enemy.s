@@ -2187,7 +2187,10 @@ HzPts:
 HzSpk:
   .a16
   phx
-  ldx bqx
+  lsr t0                     ; (half the browser's: the SFC's sprites and time go to the hazards themselves)
+  bne :+
+  inc t0
+: ldx bqx
   jsl SparksL
   plx
   rts
@@ -2873,7 +2876,16 @@ DrShell:
   lda #16
   sta bq8
   stz bqe
-@p: phx
+@p: lda f:ld_shed              ; (every other dot a frame, by turns: the burst sparkles; one in four while frames run late)
+  beq :+
+  lda #3
+: ora #1
+  sta t5
+  lda bq8
+  eor frame
+  and t5
+  bne @pn                    ; (not this frame: not placed either)
+  phx
   ldx bq9
   lda f:TAB_BURST,x
   plx
@@ -2894,23 +2906,14 @@ DrShell:
 : clc
   adc bqb
   sta bqy
-  lda f:ld_shed              ; (every other dot a frame, by turns: the burst sparkles; one in four while frames run late)
-  beq :+
-  lda #3
-: ora #1
-  sta t5
-  lda bq8
-  eor frame
-  and t5
-  bne :++
   lda bqe                    ; (the first dot drawn: its picture; the rest: again)
   bne :+
   inc bqe
   lda bqc
   jsr GxPut
-  bra :++
+  bra @pn
 : jsr GxAgain
-: inc bq9
+@pn: inc bq9
   inc bq9
   dec bq8
   bne @p
@@ -2946,31 +2949,7 @@ DrEmber:
   ora t0
   clc
   adc #GXF_SHELL_EMP00
-  jsr GxPut
-  ; its tail: a dot at x − vx × 4, y − 4 (every other frame, alternating between embers: it twinkles, and the
-  ; burst's frames stay in time; none while frames run late)
-  lda f:ld_shed
-  bne @tr
-  txa
-  lsr
-  eor frame
-  lsr
-  bcc :+
-@tr: rts
-: lda bqx
-  pha
-  sec
-  sbc f:hz_b,x
-  sta bqx
-  lda bqy
-  sec
-  sbc #4
-  sta bqy
-  lda #GXF_SHELL_TAIL
-  jsr GxPut
-  pla
-  sta bqx
-  rts
+  jmp GxPut                  ; (no tail on the SFC: its sprites go to the shells and the ghosts)
 
 DrHand:
   .a16

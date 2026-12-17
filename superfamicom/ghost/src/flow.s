@@ -173,7 +173,12 @@ GameStage:
   lda #16
   jsr TlAfter
   bne :+
-  jsl LampsStep
+  lda f:ld_shed              ; (frames running late: the bulbs every other frame)
+  beq @lg
+  lda frame
+  lsr
+  bcs :+
+@lg: jsl LampsStep
   bra :+
 @lx: lda #$FFFF
   sta f:lm_st                ; (after the scene: all again)
