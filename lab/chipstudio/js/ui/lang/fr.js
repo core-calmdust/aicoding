@@ -809,7 +809,7 @@ T.add('fr', {
 "pbStep": "Pas : demi-tons entiers",
 "modRateS": "Vit",
 "modDepthS": "Prof",
-"pbStepS": "Pas",
+"pbStepS": "Par demi-ton", "semiU": "dt",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

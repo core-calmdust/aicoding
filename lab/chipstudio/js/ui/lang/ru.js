@@ -809,7 +809,7 @@ T.add('ru', {
 "pbStep": "Шаги: по целым полутонам",
 "modRateS": "Ск",
 "modDepthS": "Гл",
-"pbStepS": "Шаг",
+"pbStepS": "По полутону", "semiU": "пт",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

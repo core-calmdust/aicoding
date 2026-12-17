@@ -809,7 +809,7 @@ T.add('id', {
 "pbStep": "Undak: per semitone utuh",
 "modRateS": "Cpt",
 "modDepthS": "Dlm",
-"pbStepS": "Undak",
+"pbStepS": "Per semiton", "semiU": "st",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

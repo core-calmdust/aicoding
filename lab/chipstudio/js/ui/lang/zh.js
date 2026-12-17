@@ -809,7 +809,7 @@ T.add('zh', {
 "pbStep": "阶：按半音移动",
 "modRateS": "速",
 "modDepthS": "深",
-"pbStepS": "阶",
+"pbStepS": "逐半音", "semiU": "半音",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",

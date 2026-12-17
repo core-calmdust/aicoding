@@ -809,7 +809,7 @@ T.add('pt', {
 "pbStep": "Passos: semitons inteiros",
 "modRateS": "Vel",
 "modDepthS": "Prof",
-"pbStepS": "Passo",
+"pbStepS": "Por semitom", "semiU": "st",
 "laneExp": "EXP",
 "laneMod": "MOD",
 "lanePb": "PB",
