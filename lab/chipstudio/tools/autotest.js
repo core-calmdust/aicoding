@@ -64,6 +64,6 @@ const mid = CS.smf.write(p, s), M = CS.smf.read(mid), part = M.parts[0];
 }
 // a project saved and loaded keeps it; junk is cleaned
 { const q = CS.clone(p); q.songs[0].tracks.P1.auto = { exp: [[5, 200], [2.4, -3], ['x', 1], [5, 40]] }; const n = CS.normalize(q).songs[0].tracks.P1.auto.exp; ok.push([`normalize: sorted, whole ticks, 0-150, one a tick (${JSON.stringify(n)})`, JSON.stringify(n) === '[[2,0],[5,40]]']); }
-{ const t1 = { auto: { vol: [[0, 100], [50, 100]] } }, t2 = CS.clone(t1); CS.autoTrim(t1); CS.autoTrim(t2, 'vol'); ok.push(['autoTrim: a line all at rest goes, unless kept (a point just put on the dashed line)', !t1.auto.vol && t2.auto.vol.length === 2]); }
+{ const t1 = { auto: { vol: [[0, 100], [50, 100]] } }, t2 = CS.clone(t1); CS.autoTrim(t1); CS.autoTrim(t2, 'vol'); ok.push(['autoTrim: a line all at rest goes, unless kept (a point just put on the dashed line)', !(t1.auto && t1.auto.vol) && t2.auto.vol.length === 2]); }
 let fail = 0; for (const [n, v] of ok) { if (!v) fail++; console.log(v ? 'ok  ' : 'FAIL', n); }
 process.exit(fail ? 1 : 0);
