@@ -1016,5 +1016,6 @@ T.add('de', {
 "mtAuto": "Goniometer-Zoom: AUTO vergrößert leisen Klang, 1:1 bringt Vollaussteuerung in Mono an den Kreis",
 "mtCorr": "Phasenkorrelation (+1 mono, nahe 0 breit, unter 0 gegenphasig: löscht sich in Mono aus) und Balance links / rechts",
 "mtTarget": "Lautheitsziel (−14 Streaming, −16, −23 Rundfunk, −9 laut)",
-"mtVuRef": "Der Pegel, der 0 VU anzeigt"
+"mtVuRef": "Der Pegel, der 0 VU anzeigt",
+"mtFps": "Bildrate (60 flüssig, 30 spart CPU)"
 });

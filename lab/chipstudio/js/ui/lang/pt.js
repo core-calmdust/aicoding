@@ -1016,5 +1016,6 @@ T.add('pt', {
 "mtAuto": "Zoom do goniômetro: AUTO amplia o som baixo, 1:1 leva o mono em escala total ao círculo",
 "mtCorr": "Correlação de fase (+1 mono, perto de 0 amplo, abaixo de 0 fora de fase: some em mono) e balanço esquerda / direita",
 "mtTarget": "Alvo de loudness (−14 streaming, −16, −23 transmissão, −9 alto)",
-"mtVuRef": "O nível que marca 0 VU"
+"mtVuRef": "O nível que marca 0 VU",
+"mtFps": "Quadros por segundo (60 suave, 30 poupa CPU)"
 });

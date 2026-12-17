@@ -1346,7 +1346,7 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 .mtseg button.on{background:rgba(94,224,192,.14);color:var(--ac)}
 .mtcv{position:relative;flex:1;min-height:0}
 .mtcv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mtcv.gon canvas.ovl{pointer-events:none}
+
 .mtcv.cor{flex:none;height:56px;border-top:1px solid rgba(255,255,255,.04)}
 .m-lvl canvas{cursor:pointer}
 .mtrz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;
@@ -1399,4 +1399,4 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 .mtseg{border-color:rgba(255,255,255,.1)}
 .mtseg button{background:#1a1b20;color:#7d828c}
 .mtseg button.on{background:rgba(232,210,74,.13);color:#e8d24a}
-.mtcv canvas.stl,.mtcv canvas.ovl{pointer-events:none}
+

@@ -1016,5 +1016,6 @@ T.add('tr', {
 "mtAuto": "Gonyometre yakınlığı: AUTO kısık sesi büyütür, 1:1 tam ölçekli monoyu çembere getirir",
 "mtCorr": "Faz korelasyonu (+1 mono, 0 civarı geniş, 0 altı ters faz: monoda kaybolur) ve sol / sağ denge",
 "mtTarget": "Ses yüksekliği hedefi (−14 yayın akışı, −16, −23 yayın, −9 yüksek)",
-"mtVuRef": "0 VU gösteren seviye"
+"mtVuRef": "0 VU gösteren seviye",
+"mtFps": "Kare hızı (60 akıcı, 30 CPU tasarrufu)"
 });

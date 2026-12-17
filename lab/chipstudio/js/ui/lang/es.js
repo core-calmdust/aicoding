@@ -1016,5 +1016,6 @@ T.add('es', {
 "mtAuto": "Zoom del goniómetro: AUTO amplía el sonido débil, 1:1 lleva el mono a escala completa al círculo",
 "mtCorr": "Correlación de fase (+1 mono, cerca de 0 amplio, bajo 0 en contrafase: se anula en mono) y balance izquierda / derecha",
 "mtTarget": "Objetivo de sonoridad (−14 streaming, −16, −23 radiodifusión, −9 alto)",
-"mtVuRef": "El nivel que marca 0 VU"
+"mtVuRef": "El nivel que marca 0 VU",
+"mtFps": "Fotogramas por segundo (60 fluido, 30 ahorra CPU)"
 });
