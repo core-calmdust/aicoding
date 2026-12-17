@@ -127,7 +127,7 @@ window.RETRO_GAMES = [
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-P001', mbit: 20,
     box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#e8541c' },
-    cart: { color: '#e9e6ee', ink: '#ff7a1a' }, shots: ['images/ghost-pce-1.webp?v=1', 'images/ghost-pce-2.webp?v=1', 'images/ghost-pce-3.webp?v=2', 'images/ghost-pce-4.webp?v=2', 'images/ghost-pce-5.webp?v=1'],
+    cart: { color: '#e9e6ee', ink: '#ff7a1a' }, shots: ['images/ghost-pce-1.webp?v=1', 'images/ghost-pce-2.webp?v=1', 'images/ghost-pce-3.webp?v=2', 'images/ghost-pce-4.webp?v=3', 'images/ghost-pce-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'PCエンジン', 'pc engine', 'turbografx', 'hucard'],
     spec: 'PC ENGINE · HuCARD (SF2 mapper) · backup RAM',
     // I jumps, II the flashlight (src/play.c, as the arcade original's jump / light); on a pad like the arcade original: A B

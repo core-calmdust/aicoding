@@ -14,7 +14,7 @@ const DUMP = `const hex = (c) => { const d = c.getContext('2d').getImageData(0, 
 const title = () => ({
   fn: 'drawAttract', T: 660, grid: GRID, margin: 96,
   // (the wheel turns in 32 steps a spoke (the tenth of a turn, 377 frames): its spokes' ends move about a dot a step)
-  setup: `window.GhostQ = 1; G.S = G.attractState(); G.S.mode = 'title'; BB.startTxt = () => 'PUSH RUN BUTTON';   /* (the PC Engine's) */
+  setup: `window.GhostQ = 1; G.S = G.attractState(); G.S.mode = 'title'; BB.startTxt = () => 'PUSH RUN BUTTON'; BB.coinTxt = () => '';   /* (the PC Engine's: a home console has no FREE PLAY) */
     if (!window.GhostF0) window.GhostF0 = G.drawFerris; const f0 = window.GhostF0, P = 600 * Math.PI * 2 / 10 / 32;
     G.drawFerris = function (g, x, y) { const fr = this.S.frame; this.S.frame = Math.round(fr / P) * P; f0.call(this, g, x, y); this.S.frame = fr; };`,
   groups: [
@@ -28,7 +28,6 @@ const title = () => ({
     { name: 'push', kind: 'bg', re: 'BB\\.startTxt\\(\\)' },
     { name: 'hi', kind: 'bg', re: "D\\.text\\('NORMAL '" },
     { name: 'copy', kind: 'bg', re: "'© 2026 CALMDUST'" },
-    { name: 'coin', kind: 'bg', re: 'BB\\.coinTxt\\(\\)' },
   ],
   calc: `${DUMP} const B = G.bg('midway'); const r = { mid: hex(B.mid), sky: hex(B.sky), skyY: -30, midY: 40, logo: !!G.dotLogo() };
     // (the strip's place each frame: draw it as the title does and find its offset)

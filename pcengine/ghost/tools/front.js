@@ -63,7 +63,7 @@ function title(blob) {
   const P = S.pics(cap), T = cap.groups.sky.frames.length;
   const BD = (y) => y < 150 ? keyRGB(36, 22, 64) : y < 210 ? keyRGB(74, 42, 110) : keyRGB(0, 0, 0);
   const sky = bgFrame(cap, P, 'sky', 0), black = bgFrame(cap, P, 'black', 0);
-  const overL = ['logo', 'hi', 'copy', 'coin'].map((n) => bgFrame(cap, P, n, 0));
+  const overL = ['logo', 'hi', 'copy'].map((n) => bgFrame(cap, P, n, 0));
   const pushOn = bgFrame(cap, P, 'push', 0), pushOff = bgFrame(cap, P, 'push', 32);
   for (let t = 0; t < T; t++) { const on = ((t >> 5) & 1) === 0, ref = on ? cap.groups.push.frames[0] : cap.groups.push.frames[32]; if (cap.groups.push.frames[t].join() !== ref.join()) throw new Error('PUSH: blinks otherwise at ' + t); }
   const mid = picOf(cap.calc.mid);   // 640 × 240, drawn at y 40
