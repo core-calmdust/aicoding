@@ -376,7 +376,7 @@ class Arrange {
     // rows: the current channel lit, every other one a shade apart
     R.forEach((ch, k) => {
       const y = this.ry(k), rh = this.rhOf(k); if (y > H || y + rh < top) return;
-      if (ch.bus) { g.fillStyle = 'rgba(159,232,200,.035)'; g.fillRect(HEAD, y, W - HEAD, rh); g.fillStyle = 'rgba(159,232,200,.16)'; g.fillRect(HEAD, y, W - HEAD, 1); }   // a bus track: its own tint
+      if (ch.bus) { const bc = ch.bus === CS.BUS_M ? '#ffffff' : A.chipColor(ch.chip); g.fillStyle = rgba(bc, .045); g.fillRect(HEAD, y, W - HEAD, rh); g.fillStyle = rgba(bc, .2); g.fillRect(HEAD, y, W - HEAD, 1); }   // a bus track: its chip's tint
       else if (ch.id === S.ch) { g.fillStyle = 'rgba(255,255,255,.055)'; g.fillRect(HEAD, y, W - HEAD, rh); }
       else if (k % 2) { g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(HEAD, y, W - HEAD, rh); }
     });
