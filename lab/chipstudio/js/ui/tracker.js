@@ -28,10 +28,11 @@ class Tracker {
     this.oct = o.oct != null ? o.oct : 4; this.step = o.step != null ? o.step : 1;
     // the sizes the zoom sliders set: the letters (across) and the rows (down), kept between visits
     let z = {}; try { z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}') || {}; } catch (e) {}
-    this.fs = z.tf > 0 ? z.tf : 16; this.zrh = z.trh > 0 ? z.trh : 20; this.cw = 7.2; this.sizes();
+    // [12-17 こあ「トラッカーの文字サイズをピアノロールと同じに」] 14px as the roll's (the old default 16 too)
+    this.fs = z.tf > 0 && z.tf !== 16 ? z.tf : 14; this.zrh = z.trh > 0 ? z.trh : 20; this.cw = 7.2; this.sizes();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
-      h: { get: () => this.fs, min: () => 11, max: () => 28, reset: () => this.setZoom(16, null), set: v => this.setZoom(v, null) },
+      h: { get: () => this.fs, min: () => 11, max: () => 28, reset: () => this.setZoom(14, null), set: v => this.setZoom(v, null) },
       v: { get: () => this.RH, min: () => 14, max: () => 48, reset: () => this.setZoom(null, 20), set: v => this.setZoom(null, v) }
     });
     this.bind(); this.resize();
@@ -221,7 +222,7 @@ class Tracker {
     }
     // the header: channel names
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, this.HDR); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(0, this.HDR - 1, W, 1);
-    g.font = '600 14px Outfit, "Zen Kaku Gothic New", system-ui';
+    g.font = '700 14px Outfit, "Zen Kaku Gothic New", system-ui';
     B.forEach((C2, k) => {
       const X = L[k].x; if (X > W || X + C2.w < this.GUT) return; const on = k === this.ci, col = A.chipColor(C2.ch.chip);
       if (on) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, 0, C2.w, this.HDR - 1); }
