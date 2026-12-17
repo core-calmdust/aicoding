@@ -63,7 +63,7 @@ class Mixer {
     for (const c of CS.channels(P)) {
       const key = c.hw + c.copy + c.chip;
       if (key !== chip) { close(); chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; grp.bk = CS.busKey(c); grp.ids = []; grp.pn = false; box.append(grp); }
-      grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi) grp.pn = true;
+      grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi || CS.hwPans(c.hw)) grp.pn = true;
     }
     close();
     box.append(this.masterStrip());
@@ -85,7 +85,7 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
-    if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P)) st.append(this.monoPan(c));   // a stack's mono machine: the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
+    if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); knob.style.bottom = (toY(v) * 100).toFixed(2) + '%'; num.textContent = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
@@ -181,7 +181,7 @@ class Mixer {
     if (v) tr.pan = v; else delete tr.pan;
   }
   monoPan(c) {
-    const box = h('div', 'mxpn mono'); box.title = T('hwName')[c.hw] + ' · MONO';
+    const box = h('div', 'mxpn mono'); box.title = (CS.hwPans(c.hw) ? T('chipName')[c.chip] || c.chip : T('hwName')[c.hw]) + ' · MONO';
     box.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="13.5" class="pb"/><circle cx="20" cy="20" r="3" class="pm"/></svg><em>MONO</em>';
     return box;
   }
