@@ -1401,3 +1401,7 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 .mtseg button{background:#1a1b20;color:#7d828c}
 .mtseg button.on{background:rgba(232,210,74,.13);color:#e8d24a}
 
+
+/* the mixer's name plate in the channel's region colour, like a region's head (こあ 12-18) */
+.mxc .mxn.rc{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 92%,#fff),var(--rc));color:rgba(10,13,18,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 3px rgba(0,0,0,.45)}
+.mxc .mxn.rc .kg{background:rgba(10,13,18,.85);opacity:1}
