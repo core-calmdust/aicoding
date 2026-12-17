@@ -77,7 +77,7 @@ class Mixer {
     el.append(sc, this.masterStrip());
     // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
     requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
-    const help = h('i', 'hq mxq', '?'); help.title = T('mixHelp'); el.append(help);
+    // ([12-18 こあ「MASTER 上の？は不要」] the mixer's help mark is gone: it sat on the MASTER strip's head)
   }
   strip(c) {
     const A = this.app, S = A.S, st = h('div', 'mxc' + (c.id === S.ch ? ' on' : '') + (this.onOff(c) ? ' oo' : ''));
