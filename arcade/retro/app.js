@@ -46,7 +46,7 @@ $('optSnd').onclick = () => { SET.snd = !SET.snd; saveSet(); syncOpts(); applyVo
 $('optScan').onclick = () => { SET.scan = !SET.scan; saveSet(); syncOpts(); dirty = true; };
 $('optRa').onclick = () => { SET.ra = !SET.ra; saveSet(); syncOpts(); };
 // Famicom: lift the 8-sprites-a-line limit (こあ 2026-12-11, default on; off = as on real hardware)
-$('optSpr').onclick = () => { SET.spr = !SET.spr; saveSet(); syncOpts(); if (M && M.sys === 'nes') M.n.setSpriteLimit(!SET.spr); dirty = true; };
+$('optSpr').onclick = () => { SET.spr = !SET.spr; saveSet(); syncOpts(); if (M && (M.sys === 'nes' || M.sys === 'pce')) M.n.setSpriteLimit(!SET.spr); dirty = true; };
 $('optFull').onclick = () => toggleFull();
 
 /* ---------------- fullscreen (F) ---------------- */
@@ -273,6 +273,29 @@ function nesMachine(rom) {
     saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
   };
 }
+// PC ENGINE: the site's own core (pce/pce.js, written for it); its PSG mixed at the device rate already, the rate control
+// as the NES's. Buttons I and II are 'i' and 'ii' (the touch pad prints them so); RUN is START
+function pceMachine(rom) {
+  const n = new RetroPCE(rom, { sampleRate: ac ? ac.sampleRate : 48000, noSpriteLimit: SET.spr });
+  const B = RetroPCE.BTN;
+  return {
+    sys: 'pce', n, fps: 7159090 / 455 / 263,
+    BTN: { i: B.I, ii: B.II, sel: B.SELECT, st: B.RUN, u: B.UP, d: B.DOWN, l: B.LEFT, r: B.RIGHT },
+    setButtons(p, m) { n.setButtons(p, m); },
+    runFrame(skip) { n.runFrame(skip); },   // (run-ahead: 2 = look-ahead, its sound not made)
+    get view() { return { x: 0, y: 0, w: n.width, h: n.height }; },
+    frame() { return new Uint8ClampedArray(n.fb.buffer); }, stride: RetroPCE.W,
+    audio() { const s = n.takeSamples(), k = s.length >> 1, l = new Float32Array(k), r = new Float32Array(k); for (let i = 0; i < k; i++) { l[i] = s[2 * i]; r[i] = s[2 * i + 1]; } return { l, r }; },
+    dropAudio() { n.takeSamples(); },
+    setRate(a) { n.speedAdj = a; },
+    reset() { n.reset(false); },
+    hasBattery() { return true; }, getSram() { return n.bram.slice(); }, setSram(b) { n.setSram(b); },   // the 2 KB backup RAM
+    sramDirty() { const d = n.bramDirty; n.bramDirty = false; return d; },
+    snap() { return n.snap(); }, unsnap(s) { n.unsnap(s); },
+    ram() { return n.ram; },   // the 8 KB work RAM ($2000-$3FFF)
+    saveState() { return n.saveState(); }, loadState(s) { n.loadState(s); n.setSpriteLimit(!SET.spr); return true; },
+  };
+}
 // NEOGEO (AES): Geolith with the CALMDUST BIOS (ng.js); the same band-limited resampler for its ~55.9 kHz stereo
 async function ngMachine(rom) {
   const m = await RetroNG.create('ng/ngcore.wasm?v=3', 'ng/calmbios-aes.zip?v=2', rom);
@@ -362,6 +385,7 @@ const KEYS = {
   nes: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'a', Space: 'a', KeyK: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
   md: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', KeyX: 'b', KeyS: 'b', Space: 'b', KeyC: 'c', KeyD: 'c', KeyQ: 'x', KeyW: 'y', KeyE: 'z', Enter: 'st', ShiftLeft: 'mode', ShiftRight: 'mode' },
   sfc: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'b', Space: 'b', KeyX: 'a', KeyA: 'y', KeyS: 'x', KeyQ: 'lb', KeyW: 'rb', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel' },
+  pce: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', KeyZ: 'i', Space: 'i', KeyK: 'i', KeyX: 'ii', KeyC: 'ii', KeyJ: 'ii', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Backspace: 'sel' },
   neogeo: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyZ: 'a', KeyA: 'a', Space: 'a', KeyX: 'b', KeyS: 'b', KeyC: 'c', KeyD: 'c', KeyV: 'x', KeyF: 'x', Enter: 'st', ShiftLeft: 'sel', ShiftRight: 'sel', Digit5: 'coin', Numpad5: 'coin', Digit9: 'svc', Numpad9: 'svc', F2: 'test' },
 };
 // a game can swap keys round (games.js keys): ぺったんたん！ jumps with X and fans with Z, as on BITBOX ARCADE (こあ2 2026-12-14)
@@ -375,6 +399,8 @@ const PADMAP = {
   // NEOGEO: A B C D round the face (the NEOGEO CD pad's diamond: A left... here A bottom, B right, C left, D top)
   // Super Famicom: the face buttons where they sit on its pad (B bottom, A right, Y left, X top), L R on the shoulders
   sfc: [[0, 'b'], [1, 'a'], [2, 'y'], [3, 'x'], [4, 'lb'], [5, 'rb'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
+  // PC Engine: II left of I, as on its pad (as the Famicom's B and A)
+  pce: [[0, 'ii'], [2, 'ii'], [1, 'i'], [3, 'i'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
   neogeo: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'x'], [8, 'sel'], [9, 'st'], [12, 'u'], [13, 'd'], [14, 'l'], [15, 'r']],
 };
 // a game can lay the face buttons out like its arcade original (games.js padFace)
@@ -382,7 +408,7 @@ function padMap() {
   const base = PADMAP[game.sys], f = game.padFace;
   if (!f) return base;
   const out = base.filter(([, n]) => !(n in f));
-  for (const n of ['a', 'b', 'c', 'x']) if (f[n]) for (const i of f[n]) out.push([i, n]);
+  for (const n of Object.keys(f)) if (n !== 'show' && f[n]) for (const i of f[n]) out.push([i, n]);
   return out;
 }
 let padPrev = {};
@@ -855,6 +881,7 @@ function keyRows() {
   if (game.sys === 'nes') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['A ' + lbl('a'), kk('Z Space')], ['B ' + lbl('b'), kk('X C')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]]
     .concat(game.test ? [['COIN · SERVICE', k('5') + ' · ' + k('9')], [T('testMode'), k('F2')]] : []);
+  else if (game.sys === 'pce') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['I ' + lbl('i'), kk('Z Space')], ['II ' + lbl('ii'), kk('X C')], ['RUN', k('Enter')], ['SELECT', k('Shift')]];
   else if (game.sys === 'sfc') rows = [[T('move'), k('← ↑ ↓ →')], ['B ' + lbl('b'), kk('Z Space')], ['A ' + lbl('a'), k('X')], ['Y ' + lbl('y'), k('A')], ['X ' + lbl('x'), k('S')], ['L R', k('Q W')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
@@ -935,7 +962,7 @@ async function boot(save) {
   audioInit(); if (ac) ac.resume().catch(() => {});
   ovClose();
   try {
-    M = game.sys === 'nes' ? nesMachine(romBytes) : game.sys === 'neogeo' ? await ngMachine(romBytes) : game.sys === 'sfc' ? await sfcMachine(romBytes) : await mdMachine(romBytes);
+    M = game.sys === 'nes' ? nesMachine(romBytes) : game.sys === 'pce' ? pceMachine(romBytes) : game.sys === 'neogeo' ? await ngMachine(romBytes) : game.sys === 'sfc' ? await sfcMachine(romBytes) : await mdMachine(romBytes);
   } catch (e) { M = null; titleCard(T('err') + ' (' + e.message + ')'); return; }
   loadSram();
   runSid = GameSave.sid();
@@ -989,7 +1016,7 @@ if (game) {
   $('lobby').hidden = true; $('play').hidden = false;
   $('home').href = './';
   $('optRa').hidden = false;
-  $('optSpr').hidden = game.sys !== 'nes';
+  $('optSpr').hidden = game.sys !== 'nes' && game.sys !== 'pce';
   $('btnHelp').hidden = false;
   buildPad(); layout();
   audioInit();
