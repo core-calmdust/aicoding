@@ -84,6 +84,13 @@ const OUT = path.join(__dirname, '../build/art'); fs.mkdirSync(OUT, { recursive:
     for (const [nm, f] of [['disc2', (g) => K.disc(8, 8, 2, '1')], ['disc3', (g) => K.disc(8, 8, 3, '1')], ['ring2', (g) => K.ring(8, 8, 2, '1')], ['ring3', (g) => K.ring(8, 8, 3, '1')], ['ring4', (g) => K.ring(8, 8, 4, '1')], ['ring5', (g) => K.ring(8, 8, 5, '1')]]) {
       const g = draw(17, 17, f); out.masks[nm] = read(g, 0, 0, 17, 17).map((s) => s.replace(/[^.]/g, '#'));
     }
+    // the stage card's bulb letters (drawIntro's sign at the PC Engine's size: bulbSign s 2, lit), one 16 × 16 picture a
+    // letter (its body 14 × 14 at 1, 1, the outline round it): tools/cardsign.py makes them the ROM's glyphs
+    out.glyphs = {};
+    for (const ch of 'STAGEBONU0123456789-') {
+      const g = draw(20, 20, () => K.big(ch, 1, 1, { s: 2, bulb: 1.8, fill: ['l'], hi: 'D', ol: 'n' }));
+      out.glyphs[ch] = read(g, 0, 0, 16, 16);
+    }
     G.S = S0;
     return out;
   });
