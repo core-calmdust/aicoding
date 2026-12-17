@@ -53,13 +53,9 @@ static void anim_step(u16 fr) {
 }
 
 /* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking) ---- */
-static void plate(void) {   /* (a mode's: once its numbers are made, select4.c nums_job) */
+static void plate(void) {
   u8 p = Z.sel * 2 + (Z.sel == 3 ? ((Z.t >> 4) & 1) : 0);
   if (p == Z.plate) return;
-  if (Z.sel < 3) {
-    if (Z.nm_want != Z.sel) { Z.nm_want = Z.sel; Z.nm_k = 0; return; }
-    if (Z.nm_k < NUM_NB + NUM_NC) return;
-  } else Z.nm_want = 255;
   Z.plate = p;
   patch_ref(SL_PLATE_B, SL_PLATE_O, p);
   if (Z.sel < 3) far(BK_WIN, nums_show);
@@ -124,22 +120,27 @@ static void state(void) {
    TUTORIAL (game.js selectMode, contStock: min(2, 1 + plays / 3), EASY 2) */
 static void sel_records(void) {
   Z.rec_cont[0] = 2; Z.rec_cont[1] = Z.rec_cont[2] = 1;
+  for (u8 m = 0; m < 3; m++) Z.rec_best[m][0] = 0x05;   /* (the boards' first till a score beats it: game.js scores, LMI 50000; the saved ones: TODO with the ranking) */
   Z.sel = 3;
 }
 
 /* the select (after the title's START): front_res 1 with S.gm, S.cont set (front_leave done), or 0 back to the attract */
 extern u8 front_res; void front_leave(void);
+/* the sprite table made this loop shown from the next blank: set at the loop's end, so that a slow loop (past a blank)
+   never shows it before the blank that sends its looks' cells */
+static void sat_show(void) { vreg(0x13, Z.sat ^ SATB0 ^ SATB1); }
 void select_run(void) {
   for (u16 i = 0; i < 512; i++) o0[i] = 0;
   for (u16 i = 0; i < 256; i++) om[i] = 0;
   sel_records();            /* (and Z.sel: the last mode chosen, or on a fresh start the TUTORIAL) */
-  Z.old = Z.sel; Z.since = 255; Z.cur = Z.from = (u16)Z.sel << 8; Z.t = SL_T0; Z.clk = SL_T0; Z.lv = 16; Z.lv_shown = 255; Z.plate = 255; Z.nm_want = 255; IN_N = 255;
+  Z.old = Z.sel; Z.since = 255; Z.cur = Z.from = (u16)Z.sel << 8; Z.t = SL_T0; Z.clk = SL_T0; Z.lv = 16; Z.lv_shown = 255; Z.lv_sp = 255; Z.fh = 0; Z.plate = 255; IN_N = 255;
   vdc_cr = 0; vreg(5, 0);
   vreg(9, 0x0010);                              /* BAT 64 × 32 */
   far(BK_TILE, sl_load_vram);
-  state(); far(BK_WIN, fade_pals);
-  plate(); while (Z.nm_want != 255 && Z.nm_k < NUM_NB + NUM_NC) far(BK_WIN, nums_job); plate();   /* (all at once: the screen is off) */
-  far(BK_SPR, spr_frame);
+  state(); far(BK_WIN, fade_pals); far(BK_WIN, fade_pals);
+  far(BK_WIN, nums_make);   /* (every mode's: the screen is off) */
+  plate();
+  far(BK_SPR, spr_frame); sat_show();
   far(BK_TILE, tk_prepare); far(BK_WIN, win_prepare);
   vdc_cr = 0x0008; vreg(5, vdc_cr);             /* the blank's interrupt only (the screen still off) */
   fwait();
@@ -149,7 +150,7 @@ void select_run(void) {
   for (;;) {
     /* ---- the blank: what this frame shows (its sets made, its sprite table sent) ---- */
     fwait(); tmr_vbl(); PROF = 1;
-    if (Z.lv != Z.lv_shown) far(BK_WIN, fade_pals);
+    if (Z.lv != Z.lv_shown || Z.lv != Z.lv_sp) far(BK_WIN, fade_pals);
     bands();
     far(BK_TILE, slots_upload);
     far(BK_WIN, win_bat);
@@ -164,17 +165,21 @@ void select_run(void) {
     Z.f++; Z.t++;
     if (Z.since < 255) Z.since++;
     step();                  /* (a change: since 0 this frame) */
+    if (Z.go == 1) far(BK_WIN, nums_keep);   /* (before the go's sprites take the numbers' cells) */
     state();
     far(BK_TILE, tk_prepare);
     far(BK_SPR, ride_step);
-    far(BK_WIN, nums_job);
-    PROF = 4; far(BK_WIN, win_prepare); PROF = 5;
-    far(BK_SPR, spr_frame); PROF = 6;
+    far(BK_WIN, win_prepare);
+    far(BK_SPR, spr_frame);
     far(BK_TILE, wheel_go);
+    sat_show();
     PROF = 2;
   }
   vdc_cr = 0; vreg(5, 0);
   spl_n = 0;
+  /* (the VRAM cleared: the stage's loading counts on the cells it does not load being empty, as after the title's) */
+  for (u8 i = 0; i < 64; i++) om[i] = 0;
+  vaddr(0); for (u16 i = 0; i < 1024; i++) { blk_src = om; blk_len = 64; vdc_copy(); }
   front_res = Z.done == 1;
   if (front_res) {
     __attribute__((section(".rom_bank64.rodata"))) static const u8 GM[4] = { 1, 0, 2, 0 };   /* (row → S.gm; the TUTORIAL: TODO) */

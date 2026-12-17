@@ -8,6 +8,8 @@
 #include "../build/select.h"
 #include "sel.h"
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);   /* fast.s */
+/* a block transfer to the port in pieces of 64 bytes (each under a line: the raster's interrupt is not held off) */
+static void vcopy(const u8 *src, u16 len) { while (len > 64) { blk_src = src; blk_len = 64; vdc_copy(); src += 64; len -= 64; } blk_src = src; blk_len = len; vdc_copy(); }
 void sl_lzv(const u8 *src, u8 *dst);   /* selecta.s */
 void sl_lzr(u8 items);
 #define sl_col ((u16 *)(o0 + 368))
@@ -54,8 +56,8 @@ void sl_load_vram(void) {
   vaddr(SATB0); for (u16 i = 0; i < 512; i++) vw(0);
   /* the masks: 8 cells all set (32 × 64), the valance's twice (32 × 16) */
   { const u8 *m = at3(SL_MASK_B, SL_MASK_O);
-    for (u8 i = 0; i < 8; i++) { vaddr((SC_MASK + i) * 64); blk_src = m; blk_len = 128; vdc_copy(); }
-    for (u8 i = 0; i < 2; i++) { vaddr((SC_VAL + i) * 64); blk_src = m + 128; blk_len = 128; vdc_copy(); } }
+    for (u8 i = 0; i < 8; i++) { vaddr((SC_MASK + i) * 64); vcopy(m, 128); }
+    for (u8 i = 0; i < 2; i++) { vaddr((SC_VAL + i) * 64); vcopy(m + 128, 128); } }
   /* the wheel: step 0 alone, then each from the one before up to the first frame's */
   { const u8 *p = at3(SL_WTAB_B, SL_WTAB_O) + 32 * 3; sl_lzv(at3(p[0], R16(p + 1)), (u8 *)(SC_W0 * 64)); }
   Z.wh_shown = 0; Z.wh_next = 0;
@@ -92,7 +94,7 @@ static u16 set_base(u8 set) { return set ? SL_TS1 : SL_TS0; }
 void sl_tkapply(const u8 *list, u8 n);
 #define SH_IO (o0 + 496)              /* (selecta.s sl_shtile: read from, write to, the colour's planes; its masks) */
 static void tk_cache(u16 tb, u16 owb) {
-  vaddr(SL_TKC); blk_src = at2(SL_TAOFF_B, SL_TAOFF_O + (u16)(TH_R0 - TA_R0) * (TA_W * 2)); blk_len = (u16)TH_N * (TA_W * 2); vdc_copy();
+  vaddr(SL_TKC); vcopy(at2(SL_TAOFF_B, SL_TAOFF_O + (u16)(TH_R0 - TA_R0) * (TA_W * 2)), (u16)TH_N * (TA_W * 2));
   SH_IO[0] = (u8)SL_TKC; SH_IO[1] = (u8)(SL_TKC >> 8); { u16 t = TB_PT | tb; SH_IO[2] = (u8)t; SH_IO[3] = (u8)(t >> 8); t = TB_PT | owb; o0[510] = (u8)t; o0[511] = (u8)(t >> 8); }
   u8 la = Z.tk_d ? 3 + 4 - Z.tk_d : Z.tk_look ? Z.tk_look : 255;
   const u8 *w = at3(TH_WB, TH_WO);
@@ -153,18 +155,18 @@ void tk_prepare(void) {
     u8 w = Z.own_in[0] == s ? 0 : Z.own_in[1] == s ? 1 : 255;
     if (w == 255) {
       w = Z.k_own ^ 1;
-      map3(SB(TH_OWNB)); vaddr(set_base(w) << 4); blk_src = SAT3(TH_OWNO); blk_len = (u16)TH_OWN * 32; vdc_copy();
+      map3(SB(TH_OWNB)); vaddr(set_base(w) << 4); vcopy(SAT3(TH_OWNO), (u16)TH_OWN * 32);
       Z.own_in[w] = s;
     }
     Z.k_own = w;
     if (Z.tk_d && Z.pop_in[o] != Z.tk_d) {
       const u8 *p = TH_POP(4 - Z.tk_d);
-      if (p[3]) { map3(SB(p[0])); vaddr((ob + SL_TS_POP) << 4); blk_src = SAT3(R16(p + 1)); blk_len = (u16)p[3] * 32; vdc_copy(); }
+      if (p[3]) { map3(SB(p[0])); vaddr((ob + SL_TS_POP) << 4); vcopy(SAT3(R16(p + 1)), (u16)p[3] * 32); }
       Z.pop_in[o] = Z.tk_d;
     }
     tk_cache(ob, set_base(w));
     Z.oset = o; Z.k_s = s; Z.k_look = Z.tk_look; Z.k_d = Z.tk_d; Z.tk_full = 1;
-  }
+  } else if (Z.go && spent() > 56) return;   /* (the go's fade, a slow frame: the sheen as it was, a frame more) */
   /* the sheen (modesel.js shine): its band's dots per line of the box, cells by cells */
   /* the sheen (modesel.js shine): a band 1111 0010 one dot left a line, SH_H lines, in the box; per row of cells its
      cells' dots from SHK, the box's ends, the lines of the band in the row; laid (selecta.s sl_shtile) where the
@@ -203,17 +205,19 @@ void tk_prepare(void) {
 }
 
 /* ---- the ticket area's words this frame (in the blank: row by row, ahead of the raster) ---- */
-static void row_out(u8 R, const u16 *w, u8 sh, const u16 *bg) {   /* R's 22 words: w from column sh, bg left of it */
-  vaddr((u16)R * 64 + TA_C0);
-  if (!sh && w == ZR) { sl_zr_out(); return; }
-  for (u8 c = 0; c < TA_W; c++) { u16 v = c >= sh ? w[c - sh] : R16((const u8 *)(bg + c)); VDC_LO = (u8)v; VDC_HI = (u8)(v >> 8); }
-}
+static void row_out(u8 R) { vaddr((u16)R * 64 + TA_C0); sl_zr_out(); }   /* R's 22 words from ZR */
 __attribute__((section(".rom_bank65.rodata"))) static const u8 RC22[176] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245 };   /* (a ticket cell id → row << 5 | column) */
 #define SHJ (o0[449])   /* (sheen_in: the next of the set's sheen cells; they come row by row, tk_prepare) */
 static void sheen_in(u8 lr, u16 tb) {   /* the sheen's tiles over row lr's words (lr from 0 on: SHJ = 0 first) */
   u8 n = Z.sh_n[Z.tset], *cells = ZS + Z.tset * 16, j = SHJ;
   for (; j < n; j++) { u8 rc = RC22[cells[j]], r = rc >> 5; if (r > lr) break; if (r == lr) ZR[rc & 31] = TB_PT | (tb + SL_TS_SH + j); }
   SHJ = j;
+}
+static void go_row(u8 R, const u8 *bg, u8 sh, const u8 *w) {   /* R's 22 words: bg's first sh, then w's (two TIAs) */
+  if (sh > TA_W) sh = TA_W;
+  vaddr((u16)R * 64 + TA_C0);
+  if (sh) { blk_src = bg; blk_len = sh * 2; vdc_copy(); }
+  if (sh < TA_W) { blk_src = w; blk_len = (TA_W - sh) * 2; vdc_copy(); }
 }
 void tk_bat(void) {
   u16 tb = set_base(Z.tset); tk_head(Z.tk_s);
@@ -225,7 +229,7 @@ void tk_bat(void) {
       Z.tk_clear = 255;
     }
     if (Z.tk_full) {   /* a new look: its rows from the cache, the sheen over them */
-      SHJ = 0; for (u8 lr = 0; lr < TH_N; lr++) { cache_row(lr); sheen_in(lr, tb); row_out(TH_R0 + lr, ZR, 0, 0); }
+      SHJ = 0; for (u8 lr = 0; lr < TH_N; lr++) { cache_row(lr); sheen_in(lr, tb); row_out(TH_R0 + lr); }
       Z.tk_full = 0;
       return;
     }
@@ -242,17 +246,12 @@ void tk_bat(void) {
   Z.go_full = 1; Z.tk_full = 0;
   SHJ = 0;
   u8 r0 = TH_R0, n = TH_N, top = r0 - Z.frow;
-  for (u8 R = TA_R0; R < TA_R0 + TA_H; R++) {
-    const u16 *bg = (const u16 *)at2(SL_TABG_B, SL_TABG_O + (u16)(R - TA_R0) * (TA_W * 2));
-    if (R >= top && R < top + n) {
-      u8 lr = R - top; cache_row(lr); sheen_in(lr, tb);
-      row_out(R, ZR, Z.fcol, bg);
-    } else {
-      const u8 *off = at3(SL_TAOFF_B, SL_TAOFF_O + (u16)(R - TA_R0) * (TA_W * 2));
-      for (u8 c = 0; c < TA_W; c++) ZR[c] = R16(off + c * 2);
-      if (R >= r0 && R < r0 + n) { for (u8 c = 0; c < TA_W; c++) ZR[c] = R16((const u8 *)(bg + c)); row_out(R, ZR, 0, bg); }
-      else row_out(R, ZR, Z.slide, bg);
-    }
+  u16 o = 0;   /* (the row's offset in the tables: no multiplying) */
+  for (u8 R = TA_R0; R < TA_R0 + TA_H; R++, o += TA_W * 2) {
+    const u8 *bg = at2(SL_TABG_B, SL_TABG_O + o);
+    if (R >= top && R < top + n) { u8 lr = R - top; cache_row(lr); sheen_in(lr, tb); go_row(R, bg, Z.fcol, (const u8 *)ZR); }
+    else if (R >= r0 && R < r0 + n) go_row(R, bg, TA_W, bg);
+    else go_row(R, bg, Z.slide, at3(SL_TAOFF_B, SL_TAOFF_O + o));
   }
 }
 

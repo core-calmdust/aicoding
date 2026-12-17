@@ -144,6 +144,8 @@ done:
 ; behind it); vdc_cr is the live control register (hw.h vinc keeps its increment)
 setspr:
   st0 #5
+  lda vdc_cr
+  bpl 5f          ; (the BG off, the screen off: the sprites too)
   lda cur_bx+1,x
   bmi 5f
   lda vdc_cr

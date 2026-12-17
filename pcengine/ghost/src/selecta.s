@@ -598,6 +598,65 @@ sl_dsh:
   bne 1b
 2: rts
 
+; (select4.c fade_pals) 256 colours (rc2:3, mapped) faded into the VCE from colour A*256: the level's tables in ZBM's
+; room (om+48: [64] B | R<<3 by the low 6 bits; om+112: G<<6's low [8]; om+120: G>>2 [8]); 16 colours to a sei (the
+; raster's interrupt sets colour 0). About 75 cycles a colour
+.set fd_rb, om+48
+.set fd_gl, om+112
+.set fd_gh, om+120
+.set fd_lo, o0+510
+.set fd_n, o0+511
+.set fd_h, o0+509
+.global sl_fade
+sl_fade:
+  sta fd_h
+  stz fd_lo
+fd_blk:
+  sei
+  lda fd_lo
+  sta $0402
+  lda fd_h
+  sta $0403
+  ldy #0
+fd_c:
+  lda (__rc2),y
+  sta fd_n
+  and #63
+  tax
+  lda fd_rb,x
+  sta __rc4
+  iny
+  lda (__rc2),y
+  lsr a
+  lda fd_n
+  rol a
+  rol a
+  rol a
+  and #7
+  tax
+  lda fd_gl,x
+  ora __rc4
+  sta $0404
+  lda fd_gh,x
+  sta $0405
+  iny
+  cpy #32
+  bne fd_c
+  cli
+  clc
+  lda __rc2
+  adc #32
+  sta __rc2
+  bcc 1f
+  inc __rc3
+1:
+  clc
+  lda fd_lo
+  adc #16
+  sta fd_lo
+  bne fd_blk
+  rts
+
 .set zbm, om+48
 .set bw_n, o0+496
 .set bw_dst, o0+498

@@ -25,7 +25,7 @@ typedef struct {
   u8 sel, old, since;       /* the choice, the one before, frames since it changed (255: long ago) */
   u16 cur, from;            /* the cursor's row (8.8: it slides, modesel.js cur), and where it slid from */
   u8 go, done, forced;      /* the go's frame (0: none); 1 picked, 2 back; the clock ran out */
-  u8 lv, lv_shown;          /* the fade (0 lit .. 16 black), the one in the palettes */
+  u8 lv, lv_shown, lv_sp, fh; /* the fade (0 lit .. 16 black), the one in the BG's palettes, the sprites', the half next */
   /* the tickets: what shows this frame (tk.c), the sets */
   u8 tset;                  /* the set the BAT shows (0, 1) */
   u8 own_in[2], pop_in[2];  /* each set's: the ticket whose own tiles, the pop's shift whose tiles (255, 0: none) */
@@ -51,7 +51,6 @@ typedef struct {
   u8 rec_best[3][3];        /* the best scores (BCD, 6 digits) of EASY, NORMAL, ARCADE */
   u8 rec_cont[3];           /* their continues */
   u8 tutdone;
-  u8 nm_want, nm_k, nm_set, nm_wait;   /* the numbers being made (mode, 255 none; its next tile, 18 done) into the set not shown */
   /* sprites */
   u16 sat; u8 nspr;         /* the sprite table being filled; its entries */
   u8 slot[NSLOT];           /* the look in each slot (255: none) */
@@ -77,8 +76,9 @@ void tk_prepare(void);       /* the hidden set: own tiles, pop's, the sheen (Z.t
 void tk_bat(void);           /* the ticket area's words for this frame (in the blank, ahead of the raster) */
 void win_prepare(void);      /* the hidden window set: the beam */
 void win_bat(void);
-void nums_job(void);         /* the plate's numbers into the set not shown, a few tiles a frame */
-void nums_show(void);        /* that set's words over the plate's (when nm_k is NUM_NB + NUM_NC) */
+void nums_make(void);        /* every mode's plate numbers into their tiles (the start) */
+void nums_show(void);        /* the mode's numbers' words over the plate's */
+void nums_keep(void);        /* the go: the chosen mode's to tiles the go's sprites leave alone */
 void fade_pals(void);        /* the palettes at Z.lv */
 void wheel_go(void);         /* the wheel's step unpacking, a part (select3.c asks) */
 void slots_upload(void);     /* the looks asked for, into their slots */

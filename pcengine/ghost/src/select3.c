@@ -8,6 +8,8 @@
 #include "../build/select.h"
 #include "sel.h"
 extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);   /* fast.s */
+/* a block transfer to the port in pieces of 64 bytes (each under a line: the raster's interrupt is not held off) */
+static void vcopy(const u8 *src, u16 len) { while (len > 64) { blk_src = src; blk_len = 64; vdc_copy(); src += 64; len -= 64; } blk_src = src; blk_len = len; vdc_copy(); }
 #define SEC __attribute__((section(".rom_bank66.rodata")))
 #define RY (VW_Y + VW_H - 10)
 #define X1 (VW_X + VW_W)
@@ -227,7 +229,7 @@ void clock_cells(void) {
   if (Z.ck_do & 4) {   /* the box: its 48 × 32 as 32 × 32 and 16 × 32 */
     const u8 *b = at3(SL_CKBOX_B, SL_CKBOX_O + red * 768);
     __attribute__((section(".rom_bank66.rodata"))) static const u8 AT[6] = { 0, 1, 5, 2, 3, 7 };   /* (the 48 × 32's cells k → +AT[k]) */
-    for (u8 k = 0; k < 6; k++) { vaddr((SC_CLOCK + AT[k]) * 64); blk_src = b + k * 128; blk_len = 128; vdc_copy(); }
+    for (u8 k = 0; k < 6; k++) { vaddr((SC_CLOCK + AT[k]) * 64); vcopy(b + k * 128, 128); }
   }
   if (Z.ck_do & 1) {
     const u8 *n = at3(SL_CKNUM_B, SL_CKNUM_O + (u16)Z.ck_sec * 128);
@@ -257,7 +259,7 @@ void spr_frame(void) {
     s16 x = CONDX[gf < 8 ? gf : 8]; s8 b = W9(C51, 2);
     put(SL_BCAP, LK_CAP + (b + 2) * 2 + (gf > 5 && gf < 12), x, y - 8);
     put(SL_BCG, ((Z.t + 15) >> 4) & 1 ? LK_CG1 : LK_CG0, x, y - 8 + b);
-    if (gf > 16) { const u8 *p = at3(SL_STUB_B, SL_STUB_O + ((u16)Z.sel * 36 + (gf - 17)) * 5); u8 l = p[0]; s16 sx = (s16)R16(p + 2); u8 sy = p[4]; put(SL_STUB, l, sx, sy); }
+    if (gf > 16) { const u8 *p = at3(SL_STUB_B, SL_STUB_O + ((u16)Z.sel * 36 + (gf < 52 ? gf - 17 : 35)) * 5); u8 l = p[0]; s16 sx = (s16)R16(p + 2); u8 sy = p[4]; put(SL_STUB, l, sx, sy); }
   }
   /* Stella, the cursor */
   { u8 s = Z.since < 8 ? Z.since : 8;
@@ -272,7 +274,7 @@ void spr_frame(void) {
   /* the wheel: its step's entries (behind the background) */
   { const u8 *w = at3(SL_WSHOW_B, SL_WSHOW_O) + Z.wh_shown * 4; u8 wb = w[0], n = w[3]; u16 wo = R16(w + 1);
     if (n > 64 - Z.nspr) n = 64 - Z.nspr;
-    map3(SB(wb)); blk_src = SAT3(wo); blk_len = n * 8; vdc_copy(); Z.nspr += n; }
+    map3(SB(wb)); vcopy(SAT3(wo), n * 8); Z.nspr += n; }
   while (Z.nspr < 64) { vw(0); vw(0); vw(0); vw(0); Z.nspr++; }
-  vreg(0x13, Z.sat); Z.sat ^= SATB0 ^ SATB1;
+  Z.sat ^= SATB0 ^ SATB1;   /* (shown from the loop's end: select.c sat_show) */
 }

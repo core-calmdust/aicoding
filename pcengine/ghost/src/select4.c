@@ -21,20 +21,21 @@ __attribute__((section(".rom_bank67.rodata"))) static const u8 FADE[17][8] = {
 #undef F
 };
 static u16 fade1(u16 c, const u8 *f) { return ((u16)f[(c >> 6) & 7] << 6) | ((u16)f[(c >> 3) & 7] << 3) | f[c & 7]; }
+void sl_fade(const u8 *p, u8 half);
+/* a half a frame (the BG's with the backdrops, then the sprites': ~19k each, selecta.s sl_fade) */
 void fade_pals(void) {
   const u8 *f = FADE[Z.lv];
-  for (u8 half = 0; half < 2; half++) {
-    const u8 *p = half ? at3(SL_SPPAL_B, SL_SPPAL_O) : at3(SL_BGPAL_B, SL_BGPAL_O);
-    for (u16 i = 0; i < 256; i += 16) {
-      u16 c16[16]; for (u8 j = 0; j < 16; j++) { c16[j] = fade1(p[0] | (p[1] << 8), f); p += 2; }
-      __asm__ volatile("sei");   /* (the raster's interrupt sets VCE colour 0) */
-      VCE_ALO = (u8)i; VCE_AHI = half;
-      for (u8 j = 0; j < 16; j++) { VCE_DLO = (u8)c16[j]; VCE_DHI = (u8)(c16[j] >> 8); }
-      __asm__ volatile("cli");
-    }
+  u8 *rb = ZBM;   /* (free between the beam's calls) */
+  for (u8 r = 0; r < 8; r++) { u8 v = f[r] << 3; for (u8 b = 0; b < 8; b++) *rb++ = v | f[b]; }
+  for (u8 i = 0; i < 8; i++) { ZBM[64 + i] = f[i] << 6; ZBM[72 + i] = f[i] >> 2; }
+  if (Z.lv != Z.lv_shown && (Z.fh == 0 || Z.lv == Z.lv_sp)) {
+    sl_fade(at3(SL_BGPAL_B, SL_BGPAL_O), 0);
+    sl_col[0] = fade1(SL_SKY, f); sl_col[1] = fade1(SL_I, f); sl_col[2] = sl_col[0]; sl_col[3] = fade1(SL_GROUND, f);
+    Z.lv_shown = Z.lv; Z.fh = 1;
+  } else {
+    sl_fade(at3(SL_SPPAL_B, SL_SPPAL_O), 1);
+    Z.lv_sp = Z.lv; Z.fh = 0;
   }
-  sl_col[0] = fade1(SL_SKY, f); sl_col[1] = fade1(SL_I, f); sl_col[2] = sl_col[0]; sl_col[3] = fade1(SL_GROUND, f);
-  Z.lv_shown = Z.lv;
 }
 
 /* ---- the peep-show's window: the beam's tiles (its light's levels laid into the backdrop's dots: planes 1, 2 where
@@ -112,22 +113,20 @@ void win_bat(void) {   /* (only what win_prepare changed: all when the curtains 
   BW_N = uncovered(list, n); o0[505] = 1; BW_DST = TB_PW | base; sl_wcells(ZBM, ws);
 }
 
-/* ---- the plate's numbers: BEST's six digits, the continues' one, into their tiles over the plate's: two sets, in the
-   BAT's unseen parts (the columns 48-63: tile 4k + 3; the rows 30, 31: tiles 120-127); made a few a frame into the set
-   not shown, then shown with the plate (select.c plate) ---- */
+/* ---- the plate's numbers: BEST's six digits, the continues' one, into their tiles over the plate's. The records do
+   not change here: every mode's made at the start (the screen off) into the cells the go's sprites take (the stub, PUNCH!,
+   the conductor: free till then), so a change is only the plate's words; at the go the chosen one's copied to the BAT's
+   unseen columns (48-63: tile 4k + 3) before those cells are taken ---- */
 #define NUM_N (NUM_NB + NUM_NC)
-static u16 num_tile(u8 set, u8 k) { if (set) { k += 18; if (k >= 30) return 120 + k - 30; } return (u16)k * 4 + 3; }
+_Static_assert((SC_RIDE - SC_STUB) * 4 >= 3 * NUM_N, "the numbers' tiles over the go's cells");
+_Static_assert(NUM_N <= 32, "the numbers over the unseen columns");
+static u16 num_src(u8 m, u8 k) { return SC_STUB * 4 + (m ? (m == 1 ? NUM_N : 2 * NUM_N) : 0) + k; }
 static u8 num_dig(u8 m, u8 i) { if (i >= 6) return Z.rec_cont[m]; u8 b = Z.rec_best[m][i >> 1]; return (i & 1) ? b & 15 : b >> 4; }
 __attribute__((section(".rom_bank67.rodata"))) static const u8 NUM_MO[3] = { 0, NUM_N * 6 / 2, NUM_N * 6 };   /* (/2: under 256) */
 static const u8 *num_ent(u8 m, u8 k) { return at3(SL_NUMS_B, SL_NUMS_O + (u16)NUM_MO[m] * 2 + (u16)k * 6); }
 u8 sl_dsh(u8 a, u8 b);   /* (selecta.s) */
-void nums_job(void) {
-  if (Z.nm_want == 255) return;
-  u8 m = Z.nm_want;
-  if (spent() > 80 && ++Z.nm_wait < 6) return;   /* (a heavy frame: later, unless it has waited long) */
-  Z.nm_wait = 0;
-  while (Z.nm_k < NUM_N) {
-    u8 k = Z.nm_k;
+void nums_make(void) {
+  for (u8 m = 0; m < 3; m++) for (u8 k = 0; k < NUM_N; k++) {
     const u8 *E = num_ent(m, k);
     u16 a = R16(E), w = R16(E + 2); u8 fi = E[4], si = E[5];
     u8 cr = (u8)(a >> 6), cc = a & 63, best = k < NUM_NB;
@@ -148,13 +147,18 @@ void nums_job(void) {
       q[16] = (q[16] & ~mk) | ((fi & 4) ? fg : 0) | ((si & 4) ? sh : 0);
       q[17] = (q[17] & ~mk) | ((fi & 8) ? fg : 0) | ((si & 8) ? sh : 0);
     }
-    tile_write(num_tile(Z.nm_set ^ 1, k));
-    Z.nm_k = k + 1;
-    if (spent() > 88) break;
+    tile_write(num_src(m, k));
   }
 }
-void nums_show(void) {   /* (in the blank, after the plate's patch) */
-  u8 m = Z.nm_want, o = Z.nm_set ^ 1;
-  for (u8 k = 0; k < NUM_N; k++) { const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | num_tile(o, k)); }
-  Z.nm_set = o; Z.nm_want = 255;
+void nums_show(void) {   /* (the mode's: in the blank, after the plate's patch) */
+  u8 m = Z.sel;
+  for (u8 k = 0; k < NUM_N; k++) { const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | num_src(m, k)); }
+}
+void nums_keep(void) {   /* (the go: the chosen mode's to the unseen columns, its words to them: the same picture) */
+  if (Z.sel >= 3) return;
+  u8 m = Z.sel;
+  for (u8 k = 0; k < NUM_N; k++) {
+    tile_read(num_src(m, k)); tile_write((u16)k * 4 + 3);
+    const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | ((u16)k * 4 + 3));
+  }
 }

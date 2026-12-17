@@ -153,6 +153,8 @@ static void play_start1(void) { play_start(1); }
 __attribute__((noinline)) static void blk_far(u8 b) { u8 s = get4(); set4(b); blk_copy(); set4(s); }
 /* the stage's loading, in overlay bank 15 (the fixed bank is full): its bank switches are in fixed-bank functions */
 static u8 sl_n;
+static u8 scr_on_next;   /* the screen on at the top of the loop's n-th turn from here (the first turns' bands, sprites and
+                            tiles not all made yet: two showed rubbish) */
 void moon_init(void), moon_frame(void); extern u8 moon_n; extern u16 moon_pal_o, moon_rpal_o;   /* (moon.c) */
 __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void) {
   desc_n = sl_n; far(15, desc_get); const LevelDesc *ld = (const LevelDesc *)scratch; const WorldDesc *w = (const WorldDesc *)(scratch + sizeof(LevelDesc));
@@ -180,7 +182,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   moon_init();                                        /* (the sky's moon: moon.c) */
   far(5, hud_init);
   far(12, beam_init);
-  vdc_cr = 0x00CC; vreg(5, vdc_cr);
+  vdc_cr = 0x0008; vreg(5, vdc_cr); scr_on_next = 3;   /* (still off: the loop puts it on) */
 }
 static void stage_load(u8 n) { sl_n = n; far(15, stage_load_b); }
 
@@ -254,6 +256,7 @@ front:
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();
+    if (scr_on_next && !--scr_on_next) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
     beam_pals();
     if (BS.nup) far(B_BOSSV, boss_upload);   /* (the boss's blocks that changed: in the blank, ahead of the beam; bossv.c) */
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
@@ -279,7 +282,7 @@ front:
                                                     frame, the old world would show through for most of a second) */
       vdc_cr = 0; vreg(5, 0);
       bg_init((u16)(cx + XOFF + bg_toff), (u16)cy);
-      vdc_cr = 0x00CC; vreg(5, vdc_cr);
+      vdc_cr = 0x0008; vreg(5, vdc_cr); scr_on_next = 3;
     }
     camx = (u16)(cx + XOFF + bg_toff); camy = (u16)cy;
     bg_update(camx, (u16)cy);
