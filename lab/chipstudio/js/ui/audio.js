@@ -3,7 +3,7 @@
    sound only inside a gesture) and suspended while the tab is hidden. */
 (function () {
 'use strict';
-const V = window.CS_V || 1;
+const V = window.CS_V || 1, ME = document.currentScript ? document.currentScript.src : location.href;
 const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/render.js', 'js/worklet.js'];
 const Audio = {
   ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null,
@@ -29,7 +29,39 @@ const Audio = {
     document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.resume(); });
     return this.ready;
   },
-  post(m) { if (this.node) this.node.port.postMessage(m); else { if (m.type === 'pos') return; this.queue.push(m); } },
+  post(m) {
+    if (m.type === 'pos') { if (this.node) this.node.port.postMessage(m); return; }
+    // a project waits for its samples to be converted by the helper (prep.js), and what comes after it waits behind it,
+    // in order; anything before it goes at once (the stop that comes before a new project's is not held back)
+    if (this.held) { this.held.push(m); return; }
+    if (m.type === 'project' && this.prep(m)) return;
+    this.send(m);
+  },
+  send(m) { if (this.node) this.node.port.postMessage(m); else this.queue.push(m); },
+  /* [12-17 こあ「曲を鳴らしている途中でデモ曲を切り替えると音がなりっぱなし」] the helper converts the project's samples off
+     the sound's thread; its results go to the worklet's caches just before the project. false: no helper (sent as it is) */
+  prep(m) {
+    if (this.noPrep || typeof Worker === 'undefined') return false;
+    if (!this.pw) {
+      try {
+        this.pw = new Worker(new URL('prep.js?v=' + V, ME).href);
+        this.pw.postMessage({ type: 'init', scripts: CORE.filter(f => !/b8core|wasm\.js|worklet\.js/.test(f)).map(f => new URL(f + '?v=' + V, location.href).href) });
+        this.pw.onerror = () => { this.noPrep = true; this.release(null); };
+        this.pw.onmessage = e => { if (this.pend && e.data.id === this.pend.id) this.release(e.data.c); };
+      } catch (e) { this.noPrep = true; return false; }
+    }
+    this.held = []; this.pend = { id: (this.pid = (this.pid | 0) + 1), m };
+    const id = this.pid; setTimeout(() => { if (this.pend && this.pend.id === id) this.release(null); }, 8000);   // (a helper that never answers holds nothing back for long)
+    this.pw.postMessage({ type: 'prep', id: this.pid, sr: this.ctx ? this.ctx.sampleRate : 48000, proj: m.proj });
+    return true;
+  },
+  // the helper answered (c: its new results, null when it failed): those, the project, then what waited behind it
+  release(c) {
+    const P = this.pend; if (!P) return; this.pend = null;
+    if (c && Object.keys(c).length) this.send({ type: 'cache', c });
+    this.send(P.m); const H = this.held; this.held = null;
+    for (const x of H) this.post(x);
+  },
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); },
 };
 window.StudioAudio = Audio;
