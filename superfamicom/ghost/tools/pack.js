@@ -36,16 +36,56 @@ function putLayer(name, lay, bpp, attrOf) {
 const SCN = fs.existsSync(path.join(L.ART, 'scenery.json')) ? JSON.parse(fs.readFileSync(path.join(L.ART, 'scenery.json'))) : null;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const ST1 = 575, SC_NEED = 184 + 8, MAXE = +(process.env.SCN_MAXE || 64 * 3 * 18 * 18);
+// the set pieces' lamps (claude/sfc-ghost-spec.md §22): from extract-scenery.js's 256 frames, the bulbs that blink (a
+// 2×2-ish core of two looks, bright and dark) get palette entries of their own (0x8000 + class while palettized) whose
+// colour the game switches by the frame (src/lamps.s). A class is a colour pair and a pattern; at most LAMP_MAX entries a
+// stage (a pair's bulbs share 2 patterns, taken turn about: still a twinkle). The bulbs' halos stay dark (off).
+const ANIM = fs.existsSync(path.join(L.ART, 'scenery-anim.json')) ? JSON.parse(fs.readFileSync(path.join(L.ART, 'scenery-anim.json'))) : {};
+const LAMP_MAX = 6;
+function lampsOf(th, n) {
+  const lum = (v) => { const r = v >>> 24, g = (v >>> 16) & 255, b = (v >>> 8) & 255; return 0.3 * r + 0.59 * g + 0.11 * b; };
+  const c15v = (v) => C.c15(v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255);
+  const cores = [];
+  for (let i = 0; i < n; i++) {
+    const A = ANIM[th + '-piece' + i]; if (!A) continue;
+    const grp = new Map(); for (const p of A.px) { const k = p[4] + '|' + p[2] + '|' + p[3]; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(p); }
+    for (const [k, g] of grp) {
+      const [sc, a, b] = k.split('|'), va = +a, vb = +b; if ((va & 255) < 255 || (vb & 255) < 255) continue;
+      const on = lum(va) >= lum(vb) ? va : vb, off = on === va ? vb : va; if (lum(on) < 140 || lum(on) - lum(off) < 60) continue;
+      const xs = g.map(p => p[0]), ys = g.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs) + 1, bh = Math.max(...ys) - Math.min(...ys) + 1;
+      if (g.length < 2 || g.length > 9 || bw < 2 || bh < 2 || bw > 3 || bh > 3) continue;
+      const bits = Buffer.from(sc, 'hex'), ones = [...bits].reduce((t, q) => t + [...q.toString(2)].filter(c => c === '1').length, 0);
+      if (ones < 16 || ones > 240) continue;
+      // (the pattern as 'on' by frame: bit set = the other look than frame 0's)
+      const onBits = Buffer.from(bits); if (on === va) for (let q = 0; q < 32; q++) onBits[q] ^= 0xFF;
+      cores.push({ i, px: g.map(p => [p[0], p[1]]), on: c15v(on), off: c15v(off), offRGBA: off, sched: sc, onBits, cx: xs[0], cy: ys[0] });
+    }
+  }
+  // classes: by colour pair (most pixels first), each pair 1-2 patterns, within LAMP_MAX entries
+  const pairs = new Map(); for (const c of cores) { const k = c.on + ',' + c.off; if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(c); }
+  const cls = []; let left = LAMP_MAX;
+  for (const cs of [...pairs.values()].sort((a, b) => b.length - a.length)) {
+    if (!left) break; const np = Math.min(left, cs.length > 1 ? 2 : 1); left -= np;
+    const base = cls.length; for (let q = 0; q < np; q++) cls.push({ on: cs[q].on, off: cs[q].off, onBits: cs[q].onBits, addrs: [] });
+    cs.forEach((c, j) => { c.cls = base + (j % np); });
+  }
+  return { cores: cores.filter(c => c.cls != null), cls };
+}
 function sceneryMid(st, th, T, world, mid640, grad) {
   const run = st.bossX || st.goal || 3000;
   const W = Math.ceil(((st.x1 + 64) * 90 / 256 + 264) / 8) * 8;
   const base = { w: W, h: 240, data: Buffer.alloc(W * 240 * 4) };
   for (let y = 0; y < 240; y++) for (let x = 0; x < W; x += 640) mid640.data.copy(base.data, (y * W + x) * 4, y * 640 * 4, (y * 640 + Math.min(640, W - x)) * 4);
+  const LM = lampsOf(th, T.items.length);
   const pics = T.items.map((it, i) => ({ it, im: { w: it.pw, h: it.ph, data: fs.readFileSync(path.join(L.ART, th + '-piece' + i + '.rgba')) },
     // (its left in the strip: square in the middle of the SFC's view (cart at 64, not the browser's 100) when cam = at × run − 60)
     x: 124 - it.w / 2 - it.ed + Math.floor((it.at * run - 24) * 90 / 256) }));
+  // the lamps' halos (their other two-look pixels near a core, on its pattern) dark; the cores opaque
+  for (const c of LM.cores) { const P = pics[c.i], A = ANIM[th + '-piece' + c.i];
+    for (const p of A.px) if (p[4] === c.sched && Math.abs(p[0] - c.cx) <= 8 && Math.abs(p[1] - c.cy) <= 8) { const v = lumOff(p[2], p[3]), o = (p[1] * P.im.w + p[0]) * 4; P.im.data[o] = v >>> 24; P.im.data[o + 1] = (v >>> 16) & 255; P.im.data[o + 2] = (v >>> 8) & 255; P.im.data[o + 3] = v & 255; } }
   const make = (on) => {
-    const im = { w: W, h: 240, data: Buffer.from(base.data) };
+    const im = { w: W, h: 240, data: Buffer.from(base.data), pseudo: new Map() };
+    for (const c of LM.cores) if (on.includes(c.i)) { const P = pics[c.i]; for (const [px, py] of c.px) { const X = P.x + px, Y = P.it.y + py; if (X >= 0 && X < W) im.pseudo.set(Y * W + X, 0x8000 + c.cls); } }
     for (const { it, im: p, x: X0 } of pics.filter((_, i) => on.includes(i))) for (let py = 0; py < p.h; py++) for (let px = 0; px < p.w; px++) {
       const po = (py * p.w + px) * 4, a = p.data[po + 3] / 255; if (!a) continue;
       const X = X0 + px, Y = it.y + py; if (X < 0 || X >= W) continue;
@@ -83,8 +123,12 @@ function sceneryMid(st, th, T, world, mid640, grad) {
         const X = cx * 8 + (h ? 7 - x : x), Y = cy * 8 + (v ? 7 - y : y), rgb = C.rgbOf(pal[q - 1]), o = (Y * W + X) * 4; out[o] = rgb[0]; out[o + 1] = rgb[1]; out[o + 2] = rgb[2]; out[o + 3] = 255; } } });
     fs.writeFileSync(path.join(L.ART, th + '-long.rgba'), out); fs.writeFileSync(path.join(L.ART, th + '-long.json'), JSON.stringify({ W, xs: pics.map(p => p.x), ws: pics.map(p => p.it.pw), on })); }
   console.log('  scenery: stack 1 at most', n0, '→', need(lay.cols), 'of', cap, 'pieces', on.join(',') || '-');
+  // the lamps' entries: where each class landed in palettes 3-6, then its colour there off (the game sets it by the frame)
+  lay.lamps = LM.cls.map((c, k) => { lay.pals.forEach((pl, p) => pl.forEach((v, j) => { if (v === 0x8000 + k) { c.addrs.push((3 + p) * 16 + j + 1); pl[j] = c.off; } })); return c; }).filter(c => c.addrs.length);
+  console.log('  lamps', lay.lamps.length, 'classes', lay.lamps.map(c => c.addrs.length).join(','), 'cores', LM.cores.filter(c => on.includes(c.i)).length);
   return on.length ? lay : null;
 }
+const lumOff = (a, b) => { const lum = (v) => 0.3 * (v >>> 24) + 0.59 * ((v >>> 16) & 255) + 0.11 * ((v >>> 8) & 255); return lum(a) <= lum(b) ? a : b; };
 const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc(n * 2); p.forEach((c, i) => b.writeUInt16LE(c, (i + 1) * 2)); return b; }));
 
 // the midway's track stages (1, the bonus and the tutorial's 10 lessons: the same picture set, 404 colours) share one world
@@ -92,7 +136,7 @@ const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc
 const WSHARE = [0, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]; let shW = null;
 const sharedWorld = (s) => (shW || (shW = L.cutLayers(WSHARE.map(i => { const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + i + '.json'))); return L.readImg('world' + i, st.world.w, st.world.h); }), { bpp: 4, npal: 1, ncol: 15 })))[WSHARE.indexOf(s)];
 const NSTG = 27, list = only || [...Array(NSTG).keys()];   // (16: the bonus stage GHOST PARADE; 17-26: the tutorial's lessons)
-const stageHdr = [];
+const stageHdr = [], lampHdr = [];
 for (const s of list) {
   const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json')));
   const th = st.theme, P = 'S' + s + '_';
@@ -181,6 +225,11 @@ for (const s of list) {
   { const nb = Buffer.from(st.name + '\0', 'latin1'); hd.writeUIntLE(rom.put(nb), 57, 3); } n16(st.par || 0, 60); n16(TKMAX[s] || 0, 62);
   n16(st.total || 0, 47); n16((st.dark ? 1 : 0) | (st.boss ? 2 : 0) | (farMid ? 4 : 0) | (longMid ? 8 : 0) | (fullFar ? 128 : 0) | ((['ring', 'clock', 'storm', 'manor'].indexOf(st.boss) + 1) << 4), 49); n16(st.bossX || 0, 51); n16(st.lap || 0, 53);
   stageHdr[s] = rom.put(hd); rom.sym(P + 'HDR', stageHdr[s]);
+  // the lamps (src/lamps.s): n, then per class on, off (BGR555), the pattern (32 bytes, bit f & 7 of byte f >> 3: on), the
+  // CGRAM entries (count, then each)
+  if (longMid && mid.lamps && mid.lamps.length) { const parts = [Buffer.from([mid.lamps.length])];
+    for (const c of mid.lamps) { const b = Buffer.alloc(4); b.writeUInt16LE(c.on, 0); b.writeUInt16LE(c.off, 2); parts.push(b, c.onBits, Buffer.from([c.addrs.length, ...c.addrs])); }
+    lampHdr[s] = rom.put(Buffer.concat(parts)); }
   rom.sym(P + 'WORLDX0', st.X0 & 0xFFFF);
   rom.sym(P + 'WORLDTILES', world.tiles.tiles.length);
   rom.sym(P + 'MIDTILES', mid.tiles.tiles.length);
@@ -191,6 +240,7 @@ for (const s of list) {
 }
 // the stage table
 const tb = Buffer.alloc(NSTG * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
+{ const lb = Buffer.alloc(NSTG * 3); lampHdr.forEach((a, i) => a && lb.writeUIntLE(a, i * 3, 3)); rom.sym('LAMPS', rom.put(lb)); }
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
 let stellaPals = null;
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {

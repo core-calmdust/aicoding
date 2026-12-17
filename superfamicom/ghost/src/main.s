@@ -36,3 +36,4 @@
 .include "select.s"
 .include "lz.s"
 .include "tut.s"
+.include "lamps.s"

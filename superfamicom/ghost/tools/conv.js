@@ -9,6 +9,7 @@ const c15 = (r, g, b) => ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3);
 const rgbOf = (c) => [(c & 31) * 255 / 31, ((c >> 5) & 31) * 255 / 31, ((c >> 10) & 31) * 255 / 31];
 function dist(a, b) {   // perceptual-ish distance between two BGR555 colours (weighted RGB, the "redmean" formula)
   if (a === b) return 0;
+  if ((a | b) & 0x8000) return 1e12;   // (a lamp's own entry, 0x8000 + its class: tools/pack.js lamps; nothing else is near it)
   const A = rgbOf(a), B = rgbOf(b), rm = (A[0] + B[0]) / 2, dr = A[0] - B[0], dg = A[1] - B[1], db = A[2] - B[2];
   return (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
 }
@@ -19,12 +20,15 @@ function cut(img, bx, by, alphaCut) {
     if (X < 0 || Y < 0 || X >= img.w || Y >= img.h) { px[y * 8 + x] = null; continue; }
     const o = (Y * img.w + X) * 4;
     if (img.data[o + 3] < (alphaCut || 128)) px[y * 8 + x] = null;
-    else { px[y * 8 + x] = c15(img.data[o], img.data[o + 1], img.data[o + 2]); any = true; }
+    else { const q = img.pseudo && img.pseudo.get(o >> 2); px[y * 8 + x] = q != null ? q : c15(img.data[o], img.data[o + 1], img.data[o + 2]); any = true; }
   }
   return any ? px : null;
 }
 // k-means of weighted colours into k colours (deterministic seeding: farthest points)
 function kmeans(cols, k) {
+  // (lamps' entries, 0x8000 + class, are kept as they are: the others share what is left)
+  const lamps = [...cols.keys()].filter(c => c & 0x8000);
+  if (lamps.length) { const rest = new Map([...cols].filter(([c]) => !(c & 0x8000))); return [...lamps, ...(k > lamps.length && rest.size ? kmeans(rest, k - lamps.length) : [])]; }
   const ent = [...cols.entries()]; if (ent.length <= k) return ent.map(e => e[0]);
   ent.sort((a, b) => b[1] - a[1]);
   const cent = [ent[0][0]];
