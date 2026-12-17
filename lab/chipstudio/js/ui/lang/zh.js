@@ -872,7 +872,6 @@ T.add('zh', {
 "inspNone": "无",
 "inspRegN": "{n} 个区域",
 "inspRegPick": "在编排中选择区域即可在此设置。",
-"inspNotePick": "选择音符即可在此显示（详细编辑在右侧面板）。",
 "inspPan": "声像",
 "rMute": "静音",
 "rMuteH": "不播放区域中的音符（同 M）",

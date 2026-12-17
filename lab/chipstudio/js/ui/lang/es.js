@@ -872,7 +872,6 @@ T.add('es', {
 "inspNone": "Nada",
 "inspRegN": "{n} regiones",
 "inspRegPick": "Elige regiones en el arreglo para ajustarlas aquí.",
-"inspNotePick": "Elige notas para verlas aquí (el editor completo está a la derecha).",
 "inspPan": "Panorama",
 "rMute": "Silenciar",
 "rMuteH": "Las notas de la región no suenan (como M)",

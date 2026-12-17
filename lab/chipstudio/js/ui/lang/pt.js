@@ -872,7 +872,6 @@ T.add('pt', {
 "inspNone": "Nenhuma",
 "inspRegN": "{n} regiões",
 "inspRegPick": "Escolha regiões no arranjo para ajustá-las aqui.",
-"inspNotePick": "Escolha notas para vê-las aqui (o editor completo fica à direita).",
 "inspPan": "Pan",
 "rMute": "Mudo",
 "rMuteH": "As notas da região não tocam (como M)",

@@ -947,6 +947,14 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .ir.ipan>.tpn{grid-column:2/-1;justify-self:start;display:flex;align-items:center;gap:6px;font-size:11px}
 .isec .ibd .ck.ghost{font-size:11.5px;margin:3px 1px}
 .isec .ibd .gha{font-size:11px;margin:-2px 1px 3px 20px}.isec .ibd .gha em{font-size:11px}
+.inote .ngrid{grid-template-columns:1fr;gap:2px;margin-top:2px}
+.inote .nf{flex-direction:row;align-items:center;font-size:11.5px;gap:5px;min-height:22px}
+.inote .nf>span:first-child,.inote .nvel>span{flex:none;width:94px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
+.inote .nf>:not(span:first-child){flex:1;min-width:0}.inote .nf>.ck{margin:0}
+.inote .nf input,.inote .nf select,.inote .pair input,.inote .trio>*{height:20px;font-size:11.5px;border-radius:5px;padding:0 4px}
+.inote .nvel{font-size:11.5px;gap:5px;min-height:22px}.inote .nvel input{height:14px;min-width:0;width:0;flex:1}.inote .nvel b{font-size:11.5px;min-width:22px}.inote .nvel em{display:none}
+.inote>.ck{font-size:11.5px;margin:4px 1px 0}
+.inote .nacts{gap:4px;margin-top:6px}.inote .nacts .tb{height:20px;font-size:11px;padding:0 6px;border-radius:5px}
 .isec .ibd .sel.stg{font-size:11.5px}.isec .ibd .sel.stg select{height:20px;font-size:11.5px}
 /* the quantize's strength, range and ends over the roll */
 .qbar{display:inline-flex;align-items:center;gap:8px;padding:0 8px;height:30px;border:1px solid rgba(94,224,192,.28);border-radius:8px;background:rgba(94,224,192,.05)}

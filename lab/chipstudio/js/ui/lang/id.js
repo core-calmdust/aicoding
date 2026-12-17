@@ -872,7 +872,6 @@ T.add('id', {
 "inspNone": "Tidak ada",
 "inspRegN": "{n} region",
 "inspRegPick": "Pilih region di aransemen untuk mengaturnya di sini.",
-"inspNotePick": "Pilih not untuk melihatnya di sini (editor lengkap ada di kanan).",
 "inspPan": "Pan",
 "rMute": "Bisu",
 "rMuteH": "Not di region tidak dimainkan (seperti M)",

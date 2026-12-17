@@ -5,7 +5,8 @@
      fine tune, delay. Transpose / fine tune / delay / loop are the region's own parameters (song.regions[].tr ft dl lp,
      CS.regApply): the notes stay where they are written and play moved. Mute is the notes' own (note.mu, as M).
    - Track: the channel being edited, its chip, M / S, the fader lying down, the pan (stereo hardware).
-   - Note: the notes picked, in short: pitch, velocity, length, where, the instrument. (The full editor is on the right.)
+   - Note: the notes picked: pitch, where, then every setting (inst.js renderNote: velocity, instrument, length,
+     vibrato, portamento, slides, …) [こあ「設定項目は減らさない」].
    - Settings (at the bottom): the view, recording and output options.
    The folds are kept (localStorage chipstudio-insp). */
 (function () {
@@ -149,8 +150,7 @@ class Insp {
   note() {
     const A = this.app, B = this.nt.body, S = A.S, sel = [...S.sel], c = A.chan(); B.innerHTML = '';
     this.nt.set(!sel.length ? T('inspNone') : sel.length === 1 ? A.rowName(sel[0].p) : T('inspNotes', { n: sel.length }), c ? A.chipColor(c.chip) : null);
-    if (!sel.length) { B.append(h('p', 'ihint', T('inspNotePick'))); return; }
-    const same = f => { const a = f(sel[0]); return sel.every(n => f(n) === a) ? a : null; };
+    if (!sel.length) { B.append(h('p', 'ihint', T('sel0'))); return; }
     const k = c.kind, lim = k === 'noise' ? 15 : CS.isDrumK(k) ? CS.drumN(k) - 1 : k === 'dpcm' ? CS.smpOf(A.P, c).length - 1 : 127;
     // pitch: moved together (drag, wheel, − +)
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
@@ -158,20 +158,12 @@ class Insp {
     this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
       start: () => { base = sel.map(n => n.p); A.begin(); }, set: v => { sel.forEach((n, i) => { n.p = base[i] + v; }); A.touched(); },
       end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
-    // velocity
-    const vv = same(n => n.v), vr = h('input'); vr.type = 'range'; vr.min = 1; vr.max = 127; vr.className = 'irng'; vr.value = vv != null ? vv : Math.round(sel.reduce((a, n) => a + n.v, 0) / sel.length);
-    const vo = h('b', 'irv', vv != null ? String(vv) : '＊');
-    vr.onpointerdown = () => A.begin(); vr.oninput = () => { vo.textContent = vr.value; sel.forEach(n => { n.v = +vr.value; }); A.touched(); };
-    vr.onchange = () => { A.commit(); A.panel.refresh(['note']); };
-    this.row(B, T('vel'), vr, vo);
-    // length (frames)
-    const dv = same(n => n.d);
-    this.row(B, T('nLen'), this.num({ val: dv, min: 1, max: 9999, def: dv != null ? dv : sel[0].d, px: 4, fmt: v => v + ' f',
-      start: () => A.begin(), set: v => { sel.forEach(n => { n.d = v; }); A.touched(); }, end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
-    // where, and the instrument
+    // where
     let t0 = Infinity, t1 = 0; for (const n of sel) { t0 = Math.min(t0, n.t); t1 = Math.max(t1, n.t); }
     this.row(B, T('nPos'), h('span', 'itx', A.fmtPos(t0) + (t1 > t0 ? ' – ' + A.fmtPos(t1) : '')));
-    if (k !== 'dpcm') { const ii = same(n => n.i), I = ii != null ? A.P.insts[ii] : null, sp = h('span', 'itx iin'); if (I) { const sw = h('i', 'sw'); sw.style.background = I.color; sp.append(sw, document.createTextNode(I.name)); } else sp.textContent = '＊'; this.row(B, T('inst'), sp); }
+    // and every setting of the notes (the side panel's note editor, here: inst.js renderNote)
+    const nb = h('div', 'inote'); B.append(nb); A.panel.renderNote(nb);
+    nb.querySelectorAll('.nf>span:first-child, .nvel>span').forEach(x => { x.title = x.textContent; });
   }
   /* ---------- the settings ---------- */
   opts(fill) { const B = this.op.body; B.innerHTML = ''; fill(B); }

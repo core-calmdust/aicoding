@@ -872,7 +872,6 @@ T.add('zh-TW', {
 "inspNone": "無",
 "inspRegN": "{n} 個區域",
 "inspRegPick": "在編排中選擇區域即可在此設定。",
-"inspNotePick": "選擇音符即可在此顯示（詳細編輯在右側面板）。",
 "inspPan": "聲像",
 "rMute": "靜音",
 "rMuteH": "不播放區域中的音符（同 M）",

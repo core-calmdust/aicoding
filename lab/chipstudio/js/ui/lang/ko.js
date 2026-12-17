@@ -872,7 +872,6 @@ T.add('ko', {
 "inspNone": "없음",
 "inspRegN": "리전 {n}개",
 "inspRegPick": "편곡에서 리전을 고르면 여기서 설정할 수 있습니다.",
-"inspNotePick": "노트를 고르면 여기에 표시됩니다 (자세한 편집은 오른쪽 패널).",
 "inspPan": "팬",
 "rMute": "뮤트",
 "rMuteH": "리전의 노트를 울리지 않음 (M과 같음)",

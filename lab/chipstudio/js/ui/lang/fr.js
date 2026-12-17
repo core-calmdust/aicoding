@@ -872,7 +872,6 @@ T.add('fr', {
 "inspNone": "Aucune",
 "inspRegN": "{n} régions",
 "inspRegPick": "Choisissez des régions dans l'arrangement pour les régler ici.",
-"inspNotePick": "Choisissez des notes pour les voir ici (l'éditeur complet est à droite).",
 "inspPan": "Panoramique",
 "rMute": "Muet",
 "rMuteH": "Les notes de la région ne sont pas jouées (comme M)",

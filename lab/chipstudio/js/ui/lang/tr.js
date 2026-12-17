@@ -872,7 +872,6 @@ T.add('tr', {
 "inspNone": "Yok",
 "inspRegN": "{n} bölge",
 "inspRegPick": "Burada ayarlamak için düzenlemede bölge seçin.",
-"inspNotePick": "Burada görmek için nota seçin (tam düzenleyici sağda).",
 "inspPan": "Pan",
 "rMute": "Sessiz",
 "rMuteH": "Bölgenin notaları çalınmaz (M gibi)",
