@@ -166,6 +166,10 @@ class Insp {
     this.tk.set(tn, col); this.tk.b.textContent = c.chip; this.tk.sub.title = T('inspRename') + '\n' + c.short + ' · ' + CS.kindLabel(c);
     // [12-17 こあ] the channel's own wave mark before the part's name (as the track list's), in place of a kind line
     { const g = h('i', 'kg'); g.dataset.k = CS.glyphOf(c.kind); g.style.setProperty('--c', col); this.tk.sub.prepend(g); }
+    // [12-17 こあ「左のトラックのところから現在のトラックをプルダウンで選べるように」] a click on the name (or its ▾):
+    // the channels as a list, the one picked becomes the current track (a double-click still renames)
+    { const cv = h('i', 'itkc'); cv.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>'; this.tk.sub.append(cv); }
+    let pt = 0; this.tk.sub.onclick = e => { e.stopPropagation(); if (e.target.closest('input')) return; clearTimeout(pt); if (e.detail > 1) return; const mm = document.querySelector('#menu'); if (!mm.hidden && mm.dataset.k === 'trk') { mm.hidden = true; return; } const now = e.target.closest('.itkc'); pt = setTimeout(() => this.trackMenu(this.tk.sub), now ? 0 : 230); };
     this.tk.sub.ondblclick = e => {
       e.stopPropagation(); const sp = this.tk.sub, inp = h('input', 'iren'); inp.value = tn; inp.maxLength = CS.NAME_MAX || 24; sp.textContent = ''; sp.append(inp); inp.focus(); inp.select();
       let done = false; const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v !== tn) { A.begin(); CS.setTrackName(A.track(c.id), v); A.commit(); A.refreshTracks(); } else this.track(); };
@@ -178,6 +182,26 @@ class Insp {
     const mx = A.mix.mini(c, true); mx.classList.add('imx');
     // [12-17 こあ「スライダーとパンは一列に（横並び）」] M, S, the fader and the pan on one line
     ms.append(m, so, mx); if (CS.panKind(c)) { const pn = A.mix.pan(c, true, 'i'); pn.classList.add('ipn'); pn.title = T('inspPan'); ms.append(pn); } B.append(ms);
+  }
+  // the channels to pick from, by chip (the stack's units apart), the current one lit
+  trackMenu(at) {
+    const A = this.app, m = document.querySelector('#menu'), song = A.song(), cur = A.S.ch; m.innerHTML = ''; m.classList.remove('secm'); m.dataset.k = 'trk';
+    let grp = null;
+    for (const c of A.channels()) {
+      const g = c.chip + '|' + (c.hw || '') + '|' + (/_\d+$/.test(c.id) ? c.id.replace(/^.*_/, '') : '');
+      if (g !== grp) { if (grp !== null) m.append(h('hr')); grp = g; const mh = h('div', 'mh'); mh.textContent = (c.hw && CS.unitsOf(A.P) ? T('hwName')[c.hw] + ' · ' : '') + c.chip; m.append(mh); }
+      const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0, col = A.chipColor(c.chip);
+      const row = h('button', 'row itkr' + (c.id === cur ? ' on' : '')), kg = h('i', 'kg'); kg.dataset.k = CS.glyphOf(c.kind); kg.style.setProperty('--c', col);
+      const nm = h('span', 'tkn'); nm.textContent = CS.trackName(song, c); row.append(kg, nm);
+      if (tr && tr.name) { const sm = h('small', '', c.short); row.append(sm); }
+      const ct = h('em', '', n ? String(n) : ''); row.append(ct);
+      row.onclick = () => { m.hidden = true; A.pickChannel(c.id); };
+      m.append(row);
+    }
+    m.hidden = false; const r = at.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(innerWidth - mr.width - 4, r.left)) + 'px';
+    m.style.top = Math.max(4, Math.min(innerHeight - mr.height - 4, r.bottom + 4)) + 'px';
+    const on = m.querySelector('.itkr.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   /* ---------- the notes picked ---------- */
   note() {

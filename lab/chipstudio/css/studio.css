@@ -1195,3 +1195,16 @@ body.learn .mxf[data-lk="vol"],body.learn [data-lk="pan"]{outline:2px solid rgba
 /* [12-17 こあ] learning: what cannot be picked greys out and goes soft */
 .lrn-off{filter:grayscale(1) blur(1.6px) brightness(.62);opacity:.55;transition:filter .18s,opacity .18s;cursor:not-allowed}
 .lrn-off *{cursor:not-allowed!important}
+/* [12-17 こあ] the track card's name: a click lists the channels (the current track picked from them) */
+.itk .isub{display:flex;align-items:center;gap:0;cursor:pointer}
+.itk .isub .itkc{flex:none;width:14px;height:14px;margin-left:3px;color:var(--mu);display:grid;place-items:center}
+.itk .isub .itkc svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.itk .isub:hover .itkc{color:var(--tx)}
+.pop:has(.itkr){max-height:72vh;overflow-y:auto;min-width:200px}
+.pop .row.itkr{padding:5px 10px;gap:8px;font:700 13.5px var(--ui)}
+.pop .row.itkr .kg{flex:none}
+.pop .row.itkr .tkn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop .row.itkr small{font:600 11px var(--mono);color:var(--mu)}
+.pop .row.itkr em{margin-left:auto;padding-left:14px;font:600 11.5px var(--mono);font-style:normal;color:var(--mu)}
+.pop .row.itkr.on{background:rgba(94,224,192,.14);color:#fff}
+.pop:has(.itkr) .mh{font-size:11.5px;padding:5px 10px 2px;letter-spacing:.06em}

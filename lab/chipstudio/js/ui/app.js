@@ -830,7 +830,7 @@ class App {
     new ResizeObserver(centre).observe(top); for (const e of [lft, mid, rgt]) new ResizeObserver(centre).observe(e);
     this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
-    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear,#laneSel,.arrauto,.tak')) m.hidden = true; }, true);
+    document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear,#laneSel,.arrauto,.tak,.itk .isub')) m.hidden = true; }, true);
   }
   fullToggle() {
     const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
