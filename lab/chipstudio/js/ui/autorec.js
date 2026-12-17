@@ -22,17 +22,17 @@ class AutoRec {
   on() { return this.mode() !== 'off' && this.app.playing; }
   /* a value for line k of channel id from a fader (held: it is being dragged) or a controller. false when nothing is
      written (the mode is off, the song stands): the caller does what it does otherwise */
-  write(id, k, v, src) {
+  write(id, k, v, src, def) {   // (def: where a new line starts, a knob's own value; else the line's resting value)
     const A = this.app; if (!this.on()) return false;
     const c = CS.chan(id); if (!c) return false;
     const tr0 = A.song().tracks[id]; if (tr0 && tr0.echo && tr0.echo.src) return false;
-    const R = CS.AUTO[k]; v = Math.max(R.lo, Math.min(R.hi, Math.round(v * 10) / 10));
+    const R = CS.autoR(k, id); v = Math.max(R.lo, Math.min(R.hi, Math.round(v * 10) / 10));
     const key = id + ':' + k, t = Math.max(0, Math.round(A.livePos()));
     let G = this.g.get(key);
     if (!G) {
       if (!A.pend) { A.begin('song'); this.own = true; }
       const tr = A.track(id), P0 = CS.autoPts(A.song(), id, k);
-      G = { id, k, src, old: P0 ? P0.map(q => q.slice()) : null, def: CS.autoDef(k, tr), last: -1, v, held: true, lo: t, hi: t, stamp: 0 };
+      G = { id, k, src, old: P0 ? P0.map(q => q.slice()) : null, def: def != null ? def : CS.autoDef(k, tr), last: -1, v, held: true, lo: t, hi: t, stamp: 0 };
       this.g.set(key, G);
       // the line before the touch keeps its shape: its value just before, or the default from the top
       const L = tr.auto || (tr.auto = {}), P = L[k] || (L[k] = []);
@@ -80,7 +80,7 @@ class AutoRec {
   // the stretch written, without the points a straight line between their neighbours gives (within 0.4 % of the range)
   thin(G) {
     const tr = this.app.track(G.id), P = tr.auto && tr.auto[G.k]; if (!P || P.length < 3) return;
-    const R = CS.AUTO[G.k], tol = (R.hi - R.lo) * 0.004, keep = new Array(P.length).fill(true);
+    const R = CS.autoR(G.k, G.id), tol = (R.hi - R.lo) * 0.004, keep = new Array(P.length).fill(true);
     const a = P.findIndex(q => q[0] >= G.lo), b = P.length - 1 - [...P].reverse().findIndex(q => q[0] <= G.hi);
     if (a < 0 || b <= a) return;
     const rdp = (i, j) => {

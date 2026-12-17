@@ -15,6 +15,7 @@ void marks_init(void);   /* view2.c (bank 13) */
 /* game.js GH: catch frames, points, hit radius */
 static const u8 ITEM_PTS_K[4] = { 0, 0, 5, 10 };   /* candy 500, apple 1000 (×100) */
 /* ---------------- the light ---------------- */
+void card_step(void);   /* card.c (bank 34) */
 void lamp(void);   /* beam.c (bank 12, with its sines): the lamp's place and the light's reach from the aim and the battery */
 
 #define AIM_U (s16)(-0.72 * 40.743665 * 256)
@@ -67,7 +68,7 @@ static void tune(void) {
   }
 }
 /* a fresh stage (after stage_load put the world and the level in) */
-void play_start(u8 fresh) {
+__attribute__((noinline)) void play_start(u8 fresh) {   /* (noinline: main.c's play_start1 would take it into the fixed bank) */
   { u16 p = S.stage < NSTAGES ? ST_PAR[S.stage] : 60; u8 r = S.round;
     S.par = S.gm == 1 ? (u16)(((u32)p * 64 / 29 + 1) >> 1) : r == 2 ? (u16)(((u32)p * 20 / 11 + 1) >> 1) : r >= 3 ? (u16)(((u32)p * 10 / 6 + 1) >> 1) : p; }
   tune();
@@ -203,6 +204,9 @@ void play_step(void) {
   switch (S.mode) {
   case M_INTRO:
     far(12, lamp); step_cam();
+#ifndef NOCARD
+    if (!S.tut) far(25, card_step);   /* (the stage card: card.c) */
+#endif
     if (S.t > 130) { S.mode = M_PLAY; S.t = 0; if (!S.tut) music(LV(LH_MUSIC)); }
     break;
   case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam);

@@ -113,7 +113,7 @@ class Renderer {
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
     this.hw = 'fc'; this.mach = null; this.stereo = false; this.tmpR = new Float32Array(this.block);
-    this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = 1; this.setStage('fc');
+    this.gain = 1.35; this.hwG = HW_GAIN.fc; this.master = this.master0 = 1; this.setStage('fc');
     this.peak = [0, 0];   // the loudest sample before the soft knee, each side (the master's peak display)
     this.log = null;   // when an array: every frame's writes are kept (tests)
     // the engine in WebAssembly (wasm.js) when it is ready: the same samples, faster. The scripts' chips above stay
@@ -146,7 +146,7 @@ class Renderer {
       if (was && was.units && was.units.length === U.length) this.seq.load(was);
       if (play) { for (const r of this.subs) { r.seq.playing = true; r.seq.full = true; r.seq.tick = at; } this.seq.seek(at); }
     } else this.subs.forEach((r, k) => r.setProject(CS.unitProj(proj, U[k])));
-    this.master = CS.masterOf(proj) / 100;
+    this.master = this.master0 = CS.masterOf(proj) / 100;
     this.setStage(this.stage === 'flat' ? 'flat' : 'auto');
   }
   // a channel's unit and its name there (G1_2 → the second handheld's G1), and back
@@ -166,7 +166,7 @@ class Renderer {
       if (this.w) { this.w.hw(this.mach ? hw : 'fc', this.stereo, this.hwG); this.wPcm = null; if (this.muteSet) this.setMute(this.muteSet); }
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
-    this.master = CS.masterOf(proj) / 100;
+    this.master = this.master0 = CS.masterOf(proj) / 100;
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
     if (this.mach && this.mach.setChips) this.mach.setChips(this.chips);
     // a chip switched on starts from power-on (its timers had stood still while it was off)
@@ -255,9 +255,12 @@ class Renderer {
   /* the bus faders: each chip's gain from the song (compile's bus, CS.busOf) and the buses kept silent (busMute: the
      mixer's bus M / S, a set of keys). A stack hands each unit its chips' (a second copy's keys end in _2). */
   busGains() {
-    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null;
-    if (B === this.busB && M === this.busM) return null; this.busB = B; this.busM = M;
-    const G = {}; for (const k in B || {}) G[k] = B[k]; for (const k of M || []) G[k] = 0; return G;
+    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null, A = (C && C.busA) || null;
+    // the bus tracks' lines (CS.busAutoOf): the fader's value at the song's tick, again each block while they move
+    let V = null, vk = '';
+    if (A) { const t = this.seq.tick; for (const k in A) if (k !== CS.BUS_M) { const v = Math.max(0, Math.min(CS.BUS_MAX, CS.autoAt(A[k], t))) / 100; (V || (V = {}))[k] = v; vk += k + v + ','; } }
+    if (B === this.busB && M === this.busM && vk === this.busV) return null; this.busB = B; this.busM = M; this.busV = vk;
+    const G = {}; for (const k in B || {}) G[k] = B[k]; for (const k in V || {}) G[k] = V[k]; for (const k of M || []) G[k] = 0; return G;
   }
   setBus(G, sfx) {
     const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
@@ -270,6 +273,7 @@ class Renderer {
   render(out, n, off, outR) {
     off = off || 0;
     const BG = this.raw ? null : this.busGains();   // (a stack's unit: its parent sets it)
+    if (!this.raw) { const C = this.seq.song, MA = C && C.busA && C.busA[CS.BUS_M]; this.master = MA ? Math.max(0, Math.min(CS.MASTER_MAX, CS.autoAt(MA, this.seq.tick))) / 100 : this.master0; }
     if (BG) { if (this.subs) this.subs.forEach((r, k) => { const c = this.units[k].copy || 1; r.setBus(BG, c > 1 ? '_' + c : ''); }); else this.setBus(BG, ''); }
     if (this.subs) {   // a stack: every unit (both sides), summed, then the master and the knee
       const L = this.tmp, R = this.tmpR, a = this.tmpA, b = this.tmpB; L.fill(0, 0, n); R.fill(0, 0, n);

@@ -7,7 +7,7 @@ const L = require('./load.js'), CS = L.load();
 vm.runInThisContext(fs.readFileSync(path.join(L.HERE, 'js/ui/autoedit.js'), 'utf8'), { filename: 'autoedit.js' });
 const ok = [];
 const p = CS.normalize(CS.clone(CS.newProject())), s = p.songs[0]; s.len = 960;
-const app = { song: () => s, begin() {}, commit() {}, touched() {} };
+const app = { song: () => s, trackOf: id => s.tracks[id], begin() {}, commit() {}, touched() {} };
 const AE = new globalThis.StudioAutoEdit(app);
 const view = (id, k) => Object.assign({ id, k, track: () => s.tracks[id] || (s.tracks[id] = { notes: [] }), tx: t => t, xt: x => x, len: s.len, snap: t => Math.round(t / 6) * 6 }, globalThis.StudioAutoEdit.geom(k, 0, 100));
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);

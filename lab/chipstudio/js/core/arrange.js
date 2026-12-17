@@ -24,8 +24,13 @@ const barOfT = (song, t) => Math.round(CS.TM(song).step(t) / song.bar);
 function rpNorm(R) {
   const o = {}, L = CS.RP_LIM;
   for (const k of ['tr', 'ft', 'dl']) { const v = Math.round(+R[k] || 0); if (v) o[k] = Math.max(-L[k], Math.min(L[k], v)); }
-  if (R.lp) o.lp = 1; if (R.auto && (o.tr || o.ft || o.dl || o.lp)) o.auto = 1; return o;
+  if (R.lp) o.lp = 1;
+  // [12-17 こあ「リージョン名をダブルクリックで変えられるように」] the region's own name (none: the track's)
+  const nm = R.nm == null ? '' : String(R.nm).trim().slice(0, 40); if (nm) o.nm = nm;
+  if (R.auto && (o.tr || o.ft || o.dl || o.lp || o.nm)) o.auto = 1; return o;
 }
+// a hand region kept for what it holds (made only for its parameters or its name: goes when they are all gone)
+const rpKeep = R => CS.rpHas(R) || !!(R && R.nm);
 function cutRegs(song, id, b0, b1) {
   if (!song.regions) return;
   const out = [];
@@ -37,7 +42,7 @@ function cutRegs(song, id, b0, b1) {
   song.regions = out;
 }
 // a region's parameters (CS.RP_KEYS: transpose, fine tune, delay, loop), carried when it is cut, copied or moved
-const rpOf = R => { const o = {}; for (const k of CS.RP_KEYS) if (R && R[k]) o[k] = R[k]; if (R && R.auto && CS.rpHas(R)) o.auto = 1; return o; };
+const rpOf = R => { const o = {}; for (const k of CS.RP_KEYS) if (R && R[k]) o[k] = R[k]; if (R && R.nm) o.nm = R.nm; if (R && R.auto && rpKeep(R)) o.auto = 1; return o; };
 const trk = (song, id) => song.tracks[id] || (song.tracks[id] = { notes: [] });
 // a place leaves its link; links left with one place go at the end (tidy), so a move can put places back first
 /* the automation (track.auto[k], CS.AUTO_KEYS) of a block: each line's points from the block's start, with the values
@@ -48,15 +53,16 @@ function autoGrab1(P, a, e) {
   if (e - 1 > a) out.push([e - 1 - a, CS.autoAt(P, e - 1)]); return out;
 }
 function autoGrab(song, id, a, e) {
-  let o = null; for (const k of CS.AUTO_KEYS) { const P = CS.autoPts(song, id, k); if (P) (o || (o = {}))[k] = autoGrab1(P, a, e); } return o;
+  let o = null; for (const k of CS.autoKeysOf(song.tracks[id])) { const P = CS.autoPts(song, id, k); if (P) (o || (o = {}))[k] = autoGrab1(P, a, e); } return o;
 }
 // [at, at + len) of a channel's automation replaced by the block's lines (from autoGrab; a line it lacks: back to the
 // line's resting value, as if never drawn); the lines outside stay
 function autoPut(song, id, at, len, grab) {
   const tr = song.tracks[id]; if (!tr) return; if (Array.isArray(grab)) grab = { exp: grab };
-  for (const k of CS.AUTO_KEYS) {
+  for (const k of CS.autoKeysOf(tr, grab)) {
     let P = CS.autoPts(song, id, k); const pts = grab && grab[k]; if (!P && !pts) continue;
-    const def = CS.autoDef(k, tr);
+    if (CS.isPar(k) && !CS.autoFits(k, id)) continue;   // (a parameter this channel's kind has not)
+    const def = CS.isPar(k) && !P && pts ? pts[pts.length - 1][1] : CS.autoDef(k, tr);   // (a parameter new here: its last value holds)
     if (P) P = CS.autoCut(CS.autoCut(P, at - 1), at + len);
     const e = at + len, out = [];
     if (P) { for (const q of P) if (q[0] < at - 1) out.push(q); if (at > 0) out.push([at - 1, CS.autoAt(P, at - 1, def)]); }
@@ -78,7 +84,7 @@ function autoTrim(tr) {
       out.push(B);
     }
     const def = CS.autoDef(k, tr);
-    if (out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;
+    if (!CS.isPar(k) && out.every(q => q[1] === def)) delete tr.auto[k]; else tr.auto[k] = out;   // (a parameter's line stays until it is taken out)
   }
   if (!Object.keys(tr.auto).length) delete tr.auto;
 }
@@ -210,7 +216,7 @@ const ARR = {
     // taken out jumps to the value at its end
     for (const id in song.tracks) {
       const tr = song.tracks[id]; if (!tr.auto) continue;
-      for (const k of CS.AUTO_KEYS) {
+      for (const k of CS.autoKeysOf(tr)) {
         let P = CS.autoPts(song, id, k); if (!P) continue; P = n > 0 ? CS.autoCut(P, a) : CS.autoCut(CS.autoCut(P, a - 1), e);
         const vA = CS.autoAt(P, a), vE = CS.autoAt(P, e), out = [];
         for (const q of P) if (q[0] < a) out.push(q);
@@ -247,11 +253,13 @@ const ARR = {
     const L = song.regions || (song.regions = []);
     let R = L.find(q => q.ch === id && q.at === at && q.n === n);
     if (!R) { cutRegs(song, id, at, at + n); R = { ch: id, at, n, auto: 1 }; (song.regions || (song.regions = [])).push(R); }
-    Object.assign(R, patch); const k = rpNorm(Object.assign({}, R, { auto: 0 })); for (const x of CS.RP_KEYS) { if (k[x]) R[x] = k[x]; else delete R[x]; }
+    Object.assign(R, patch); const k = rpNorm(Object.assign({}, R, { auto: 0 })); for (const x of CS.RP_KEYS.concat('nm')) { if (k[x]) R[x] = k[x]; else delete R[x]; }
     // (one made only to hold parameters goes when they are all taken away: the notes' own region again)
-    if (R.auto && !CS.rpHas(R)) song.regions = song.regions.filter(q => q !== R);
+    if (R.auto && !rpKeep(R)) song.regions = song.regions.filter(q => q !== R);
     ARR.regClean(song); return R;
   },
+  // the name a region shows: its own, or its track's
+  regName(song, ch, R) { return (R && R.nm) || CS.trackName(song, ch); },
   rpGet(song, id, at, n) { const R = (song.regions || []).find(q => q.ch === id && q.at === at && q.n === n); return Object.assign({ tr: 0, ft: 0, dl: 0, lp: 0 }, rpOf(R)); },
   regCut(song, id, b0, b1) { cutRegs(song, id, b0, b1); ARR.regClean(song); },
   // sorted, whole bars, overlapping or touching ones of a channel joined

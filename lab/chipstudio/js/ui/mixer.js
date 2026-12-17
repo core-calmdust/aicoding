@@ -84,7 +84,7 @@ class Mixer {
     const nm = h('b', 'mxn'), tn = CS.trackName(A.song(), c); nm.append(h('span', 'mxnt', '')); nm.lastChild.textContent = tn; nm.title = tn + '\n' + c.short + ' · ' + CS.kindLabel(c); { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
     nm.onclick = () => A.pickChannel(c.id);
     const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
-    fd.append(rail, uni, knob); body.append(meter, fd);
+    fd.append(rail, uni, knob); body.append(meter, fd); st.dataset.ch = c.id; fd.dataset.lk = 'vol';   // (learn: the fader picks the channel's volume line)
     const num = h('em', 'mxv'); num.title = T('mixReset');
     const btns = h('div', 'mxbt');
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute');
@@ -125,11 +125,13 @@ class Mixer {
     m.onclick = () => { bm.has(k) ? bm.delete(k) : bm.add(k); A.sendMute(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = bs.size === 1 && bs.has(k); bs.clear(); if (!only) bs.add(k); } else bs.has(k) ? bs.delete(k) : bs.add(k); A.sendMute(); this.build(); };
     btns.append(m, so); st.append(body, num, btns, nm);
+    nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(k, !A.busShown(k));   // (the bus track in the arrangement)
     const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
-    const val = () => CS.busVal(A.song(), k);
-    const show = v => { knob.style.bottom = (toYb(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
+    fd.dataset.lk = 'bus'; fd.dataset.bus = k;   // (learn: the fader picks the bus track's line)
+    const val = () => this.busV(k);
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), k)); knob.style.bottom = (toYb(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
     show(val());
-    const set = (v, live) => { const sg = A.song(); if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; show(v); A.sendSong(); if (!live) A.save(); };
+    const set = (v, live) => { const sg = A.song(); if (this.busTrim(k, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; show(v); A.sendSong(); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYb(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
     const once = v => { if (v === val()) return; A.begin('song'); set(v); A.commit(); };
     fd.onpointerdown = e => {
@@ -142,6 +144,10 @@ class Mixer {
     this.buses[k] = { meter, ids, show, val, lv: 0 };
     return st;
   }
+  /* the bus tracks' lines (song.busAuto, 12-17): with a line the fader shows the line at the play position, and a move
+     shifts the whole line (as a channel's fader trims its volume line) */
+  busV(k) { const A = this.app, p = A.playPos(); return CS.busAt(A.song(), k, p != null ? p : A.S.pos || 0, A.P); }
+  busTrim(k, v) { const P = CS.busPts(this.app.song(), k); if (!P) return false; const d = v - this.busV(k), MX = CS.busMax(k); if (d) for (const q of P) q[1] = Math.max(0, Math.min(MX, Math.round((q[1] + d) * 10) / 10)); return true; }
   // a bus kept silent: muted, or another bus soloed
   busSilent(k) { const S = this.app.S, bs = S.busSolo; return bs && bs.size ? !bs.has(k) : !!(S.busMute && S.busMute.has(k)); }
   /* the master fader: the whole mix (proj.master, CS.masterOf), at the right end on its own. Its meters are the
@@ -156,20 +162,23 @@ class Mixer {
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
+    nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(CS.BUS_M, !A.busShown(CS.BUS_M));
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
-    const show = v => { knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
-    show(CS.masterOf(A.P));
-    const set = (v, live) => { if (v === 100) delete A.P.master; else A.P.master = v; A.audio.post({ type: 'master', v }); show(v); if (!live) A.save(); };
+    fd.dataset.lk = 'bus'; fd.dataset.bus = CS.BUS_M;
+    const val = () => this.busV(CS.BUS_M);
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), CS.BUS_M)); knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
+    show(val());
+    const set = (v, live) => { if (this.busTrim(CS.BUS_M, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) delete A.P.master; else A.P.master = v; A.audio.post({ type: 'master', v }); show(v); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYm(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
-    const once = v => { if (v === CS.masterOf(A.P)) return; A.begin('all'); set(v); A.commit(); };
+    const once = v => { if (v === val()) return; A.begin('all'); set(v); A.commit(); };
     fd.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); fd.setPointerCapture(e.pointerId); A.begin('all'); set(at(e), true);
       fd.onpointermove = ev => set(at(ev), true);
       fd.onpointerup = fd.onpointercancel = () => { fd.onpointermove = fd.onpointerup = fd.onpointercancel = null; A.commit(); A.save(); };
     };
     fd.ondblclick = num.ondblclick = () => once(100);
-    fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = CS.masterOf(A.P), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
-    const M = this.master = { mL, mR, clip, pkb, pkn, show, lv: [0, 0], top: 0 };
+    fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = val(), d = e.deltaY < 0 ? 1 : -1; once(Math.max(0, Math.min(MX, Math.round((v0 + 5 * d) / 5) * 5))); };
+    const M = this.master = { mL, mR, clip, pkb, pkn, show, val, lv: [0, 0], top: 0 };
     pkb.onclick = () => this.peakReset();
     this.peakShow();
     return grp;
@@ -194,7 +203,7 @@ class Mixer {
   }
   pan(c, small, tag) {
     const A = this.app, lcr = this.lcr(c), R = tag === 'i' ? 9 : small ? 9 : 21, K = c.id + (tag || (small ? 'm' : '')), S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
-    const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
+    const box = h('div', small ? 'tpn' : 'mxpn'); box.dataset.lk = 'pan'; box.dataset.ch = c.id; const sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
     sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
     const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
     const arc = (d0, d1, r) => { const [x0, y0] = pt(d0, r), [x1, y1] = pt(d1, r); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
@@ -256,6 +265,10 @@ class Mixer {
     const go = (id, fn, key) => { const a = !!CS.autoPts(s, id, 'vol'), v = this.val(id), k = (a ? 'a' : 'm') + Math.round(v * 10); if (seen[key] === k) return; seen[key] = k; fn(v); };
     for (const id in this.strips) go(id, this.strips[id].show, 's' + id);
     for (const id in this.minis || {}) go(id, this.minis[id], 'm' + id);
+    // the bus and master faders with a line (song.busAuto)
+    const gb = (k, B) => { const a = !!CS.busPts(s, k), v = B.val(), kk = (a ? 'a' : 'm') + Math.round(v * 10); if (seen['b' + k] === kk) return; seen['b' + k] = kk; B.show(v); };
+    for (const k in this.buses || {}) gb(k, this.buses[k]);
+    if (this.master) gb(CS.BUS_M, this.master);
     // the panners of channels with a pan line, the same way
     for (const k in this.pans || {}) { const id = /[mi]$/.test(k) ? k.slice(0, -1) : k, a = !!CS.autoPts(s, id, 'pan'), v = this.panVal(id), key = 'p' + k, kk = (a ? 'a' : 'm') + Math.round(v); if (seen[key] === kk) continue; seen[key] = kk; this.pans[k](v); }
   }

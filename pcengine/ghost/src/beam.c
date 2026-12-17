@@ -36,9 +36,9 @@ static u8 o_a1[NR] NOZP, o_b1[NR] NOZP, o_a2[NR] NOZP, o_b2[NR] NOZP;   /* last 
 u8 n_a1[NR] NOZP, n_b1[NR] NOZP, n_a2[NR] NOZP, n_b2[NR] NOZP;   /* this frame's */
 static s16 o_base; s16 n_base; static u8 o_r0, o_r1; u8 n_r0, n_r1;              /* the rows [r0, r1) that have spans */
 
-extern u8 bsk_key;   /* (beamsky.c) */
 void beam_init(void) {
-  far(13, beam_pal_init); bsk_key = 255;
+  far(13, beam_pal_init);
+  __asm__ volatile("sei"); VCE_ALO = 14 << 4; VCE_AHI = 0; VCE_DLO = 0; VCE_DHI = 0; __asm__ volatile("cli");   /* (beamsky.c's key: none) */
   o_r0 = o_r1 = 0; n_r0 = n_r1 = 0;
 }
 
@@ -185,7 +185,7 @@ static void beam_tiles(void) {
       if (bd_n) beam_apply();
     }
   }
-  if (n_r0 < n_r1) far(23, beam_sky);   /* (the light's colours on bare sky: the band's under it, beamsky.c) */
+  if (n_r0 < n_r1) far(18, beam_sky);   /* (the light's colours on bare sky: the band's under it, beamsky.c) */
   /* this frame's spans become last frame's */
   o_base = n_base; o_r0 = n_r0; o_r1 = n_r1; o_win = n_win;
   for (u8 r = n_r0; r < n_r1; r++) { o_a1[r] = n_a1[r]; o_b1[r] = n_b1[r]; o_a2[r] = n_a2[r]; o_b2[r] = n_b2[r]; }
