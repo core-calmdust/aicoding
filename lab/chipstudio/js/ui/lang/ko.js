@@ -890,6 +890,8 @@ T.add('ko', {
 "learnPick": "파라미터 선택…",
 "learnPickH": "음원 패널의 노브(믹서의 페이더·팬도)를 클릭하면 그 노브를 움직이는 오토메이션 라인이 생깁니다",
 "learnBar": "{ch}: 오토메이션으로 움직일 노브를 클릭(음원 패널·믹서) · Esc로 취소",
+"learnBarM": "MASTER: 오토메이션으로 움직일 플러그인 노브나 페이더를 클릭 (MASTER 슬롯에서 창을 엽니다) · Esc로 취소",
+"mfxLinAuto": "리니어 페이즈 EQ는 오토메이션할 수 없습니다 (NATURAL로 바꾸세요)",
 "learnNo": "이 노브는 오토메이션할 수 없습니다",
 "learnAdded": "{k} 오토메이션",
 "autoDelLine": "{k} 오토메이션 삭제",

@@ -890,6 +890,8 @@ T.add('es', {
 "learnPick": "Elegir un parámetro…",
 "learnPickH": "Haz clic en una perilla del panel de sonido (o un fader / panorama del mezclador) para crear una línea de automatización que la mueva",
 "learnBar": "{ch}: haz clic en la perilla que moverá la automatización (panel de sonido, mezclador) · Esc para salir",
+"learnBarM": "MASTER: haz clic en la perilla del plugin o el fader que moverá la automatización (abre la ventana desde las ranuras de MASTER) · Esc para salir",
+"mfxLinAuto": "Un EQ de fase lineal no se puede automatizar (cámbialo a NATURAL)",
 "learnNo": "Esta perilla no se puede automatizar",
 "learnAdded": "Automatización: {k}",
 "autoDelLine": "Quitar la automatización de {k}",

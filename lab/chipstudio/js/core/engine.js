@@ -375,7 +375,7 @@ function compile(proj, song) {
   if (CS.isMulti(proj)) {   // a stack: each unit compiled as its own hardware; ch keeps every channel under its own name
     const U = CS.unitsOf(proj), units = U.map(u => compile(CS.unitProj(proj, u), CS.unitSong(proj, song, u))), ch = {};
     U.forEach((u, k) => { const sx = (u.copy || 1) > 1 ? '_' + u.copy : ''; for (const id in units[k].ch) if (units[k].ch[id].length) ch[id + sx] = units[k].ch[id]; });
-    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song), busA: CS.busAutoOf(song) };
+    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song), busA: CS.busAutoOf(song), mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null };
   }
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -410,7 +410,7 @@ function compile(proj, song) {
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
   if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length && CS.chPans(c)) (pan || (pan = {}))[c.id] = p; }
-  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), busA: CS.busAutoOf(song), echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
+  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), busA: CS.busAutoOf(song), mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null, echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
 }
 CS.compile = compile;
 /* the bus faders (12-16 こあ「音源ごとにバストラック」): a fader for each sound chip of the song (a stack's second copy
@@ -534,7 +534,9 @@ CS.PARAMS = PAR;
 CS.isPar = k => typeof k === 'string' && k.startsWith('p:');
 // the registry's entry for line k on channel id (its kind's: a path can mean a different range on another kind)
 CS.parDef = function (k, id) {
-  if (!CS.isPar(k)) return null; const p = k.slice(2), c = id ? CS.chan(id) : null;
+  if (!CS.isPar(k)) return null;
+  if (k.startsWith('p:mfx.')) return CS.mfxPar && (!id || id === '@' + CS.BUS_M) ? CS.mfxPar(k.slice(2)) : null;   // (the master's inserts, mfx.js)
+  const p = k.slice(2), c = id ? CS.chan(id) : null;
   return PAR.find(e => e.p === p && (!c || e.kinds.includes(c.kind))) || null;
 };
 // a line's range: the built-in lines', or the parameter's
@@ -552,7 +554,7 @@ CS.autoDef = (k, tr) => {
   return k === 'vol' ? (tr && tr.mix != null ? tr.mix : 100) : k === 'exp' ? 100 : k === 'pan' ? (tr && tr.pan ? Math.max(-100, Math.min(100, tr.pan)) : 0) : 0;
 };
 // whether channel id can have line k: the pan only where the channel can be panned (CS.chPans); a parameter where its knob is
-CS.autoFits = (k, id) => (CS.isBusId(id) ? k === 'vol' : CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
+CS.autoFits = (k, id) => (CS.isBusId(id) ? k === 'vol' || (id === '@' + CS.BUS_M && !!CS.parDef(k, id)) : CS.isPar(k) ? !!CS.parDef(k, id) && !!CS.chan(id) : k !== 'pan' || CS.chPans(CS.chan(id)));
 /* an instrument (the voice's flat zone) with the parameter lines' values standing in: copied only along the paths
    (the rest shared, so the waves and tables keep their identity), a path through nothing (no FDS modulator) skipped */
 CS.parInst = function (base, paths, vals) {
@@ -578,7 +580,7 @@ CS.modDepth = tr => (tr && tr.modD > 0 ? Math.min(2, tr.modD) : 0.5);
 CS.pbRange = tr => (tr && tr.pbr > 0 ? Math.min(24, Math.round(tr.pbr)) : 2);
 // a bend value (-100..100) on the range's whole semitones, where the bend goes in steps
 CS.pbSnap = (v, range) => Math.round(v / 100 * range) / range * 100;
-CS.autoPts = function (song, id, k) { if (CS.isBusId(id)) return k === 'vol' ? CS.busPts(song, CS.busKeyOf(id)) : null; const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto[k || 'exp']; return P && P.length ? P : null; };
+CS.autoPts = function (song, id, k) { if (CS.isBusId(id)) { if (k === 'vol') return CS.busPts(song, CS.busKeyOf(id)); const M = id === '@' + CS.BUS_M && song && song.mfxAuto, P = M && M[k]; return P && P.length ? P : null; } const tr = song && song.tracks && song.tracks[id], P = tr && tr.auto && tr.auto[k || 'exp']; return P && P.length ? P : null; };
 CS.autoAt = function (P, t, def) {
   if (!P || !P.length) return def == null ? 100 : def; if (t <= P[0][0]) return P[0][1]; const n = P.length; if (t >= P[n - 1][0]) return P[n - 1][1];
   let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; }

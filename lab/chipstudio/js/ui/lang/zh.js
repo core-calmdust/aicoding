@@ -890,6 +890,8 @@ T.add('zh', {
 "learnPick": "选择参数…",
 "learnPickH": "点击音源面板上的旋钮（或调音台的推子 / 声像），即可得到驱动它的自动化线",
 "learnBar": "{ch}：点击要用自动化驱动的旋钮（音源面板、调音台）· Esc 取消",
+"learnBarM": "MASTER：点击要由自动化控制的插件旋钮或推子（从 MASTER 的插槽打开窗口）· Esc 取消",
+"mfxLinAuto": "线性相位 EQ 无法自动化（请切换为 NATURAL）",
 "learnNo": "此旋钮无法自动化",
 "learnAdded": "{k} 自动化",
 "autoDelLine": "删除 {k} 自动化",

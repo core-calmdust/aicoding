@@ -78,6 +78,66 @@ CS.mfxNorm = norm;
 CS.mfxOf = proj => { const m = (proj && proj.mfx) || {}; return { eq: m.eq ? norm('eq', m.eq) : null, comp: m.comp ? norm('comp', m.comp) : null, lim: m.lim ? norm('lim', m.lim) : null }; };
 CS.mfxHas = proj => { const m = proj && proj.mfx; return !!(m && (m.eq || m.comp || m.lim)); };
 
+/* [12-18 こあ「マスター：パラメータを選ぶでプラグインを選べるように」] the inserts' knobs as automation lines on the
+   MASTER row: song.mfxAuto['p:mfx.<path>'] = [[tick, u, bend?], …], u the knob's travel 0 … 100 (as the knob turns:
+   a frequency's line is drawn on its log scale), path 'eq.out' 'eq.b3.f' 'comp.p0.thr' 'lim.gain' … (MFX_PARS). The
+   playback, the WAV and the video set the chain's parameters from the lines block by block (CS.mfxAutoRun); a linear-
+   phase EQ is not moved (its kernel is made on the page), the other inserts and a natural-phase EQ glide. */
+const fHz = v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : Math.round(v) + ' Hz');
+const fDb = v => (v > 0.05 ? '+' : '') + v.toFixed(1) + ' dB', fMs = v => (v >= 1000 ? (v / 1000).toFixed(2) + ' s' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ms'), fPc = v => Math.round(v) + '%';
+const MP = [];
+const mp = (path, n, gl, lo, hi, map, f, x) => MP.push(Object.assign({ p: 'mfx.' + path, n, gl, min: lo, max: hi, map: map || 'lin', k: map === 'pow3' ? 3 : 2, f }, x || {}));
+mp('eq.out', 'OUTPUT GAIN', 'MASTER EQ', -24, 24, 0, fDb);
+for (let i = 0; i < 8; i++) {
+  mp('eq.b' + i + '.f', 'BAND ' + (i + 1) + ' FREQ', 'MASTER EQ', 10, 30000, 'log', fHz, { b: i });
+  mp('eq.b' + i + '.g', 'BAND ' + (i + 1) + ' GAIN', 'MASTER EQ', -30, 30, 0, fDb, { b: i });
+  mp('eq.b' + i + '.q', 'BAND ' + (i + 1) + ' Q', 'MASTER EQ', 0.1, 30, 'log', v => v.toFixed(2), { b: i });
+}
+for (let j = 0; j < 2; j++) for (const [k, n, lo, hi, map, f] of [['thr', 'THRESHOLD', -60, 0, 0, fDb], ['ratio', 'RATIO', 1, 20, 'log', v => v.toFixed(2) + ':1'], ['att', 'ATTACK', 0, 250, 'pow3', fMs], ['rel', 'RELEASE', 5, 2500, 'log', fMs],
+  ['knee', 'KNEE', 0, 24, 0, fDb], ['gain', 'MAKEUP', -20, 20, 0, fDb], ['mix', 'DRY / WET', 0, 100, 0, fPc], ['hpf', 'SC HIGH-PASS', 0, 500, 'pow', v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz')],
+  ['emF', 'SC FREQUENCY', 100, 16000, 'log', fHz], ['emG', 'SC AMOUNT', 0, 18, 0, fDb], ['relax', 'RELAX', 0, 100, 0, fPc], ['grl', 'GR LIMIT', 0, 30, 0, v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB')], ['curve', 'RELEASE CURVE', 0, 100, 0, fPc]])
+  mp('comp.p' + j + '.' + k, n + (j ? ' (2)' : ''), 'MASTER COMP', lo, hi, map, f, { j });
+for (const [k, n, lo, hi, map, f] of [['gain', 'GAIN', 0, 24, 0, v => '+' + v.toFixed(1) + ' dB'], ['out', 'CEILING', -12, 0, 0, fDb], ['rel', 'RELEASE', 10, 8000, 'log', fMs], ['auto', 'AUTO RELEASE', 0, 100, 0, fPc],
+  ['bal', 'SLOW ↔ FAST', 0, 100, 0, fPc], ['tThr', 'SENSITIVITY', 0, 24, 0, v => v.toFixed(1) + ' dB'], ['tBoost', 'BOOST', 0, 100, 0, fPc], ['tFast', 'TO FAST', 0, 100, 0, fPc], ['tClip', 'TO CLIP', 0, 100, 0, fPc],
+  ['clip', 'CLIPPER', 0, 6, 0, v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB')], ['ca', 'CLIP ABOVE', 0, 8000, 'pow', v => (v < 1 ? 'OFF' : fHz(v))], ['fa', 'FAST ABOVE', 0, 2000, 'pow', v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz')]])
+  mp('lim.' + k, n, 'MASTER LIMIT', lo, hi, map, f);
+// the knob's travel u (0 … 100) ↔ the value (the same maps as the knobs, plug.js mapOf)
+for (const d of MP) {
+  const lo = d.min, hi = d.max;
+  if (d.map === 'log') { const a = Math.log(lo), b = Math.log(hi); d.from = u => Math.exp(a + clamp(u / 100, 0, 1) * (b - a)); d.to = v => (Math.log(clamp(v, lo, hi)) - a) / (b - a) * 100; }
+  else if (d.map === 'pow' || d.map === 'pow3') { const k = d.k; d.from = u => lo + Math.pow(clamp(u / 100, 0, 1), k) * (hi - lo); d.to = v => Math.pow((clamp(v, lo, hi) - lo) / (hi - lo), 1 / k) * 100; }
+  else { d.from = u => lo + clamp(u / 100, 0, 1) * (hi - lo); d.to = v => (clamp(v, lo, hi) - lo) / (hi - lo) * 100; }
+  d.sec = d.p.split('.')[1]; d.lo = 0; d.hi = 100; d.st = 0.1; d.g = 'mfx'; const f = d.f; d.f = u => f(d.from(u));
+}
+CS.MFX_PARS = MP;
+const MPK = new Map(MP.map(d => [d.p, d]));
+CS.mfxPar = p => MPK.get(p) || null;   // p without 'p:'
+CS.isMfxKey = k => typeof k === 'string' && k.startsWith('p:mfx.');
+// a parameter's value in an insert's settings (q: the insert's own object), and set
+const mget = (d, q) => (d.sec === 'eq' ? (d.b != null ? q.bands[d.b][d.p.split('.')[3]] : q.out) : d.sec === 'comp' ? q.p[d.j][d.p.split('.')[3]] : q[d.p.split('.')[2]]);
+CS.mfxGet = (d, q) => mget(d, q);
+// the song's lines, cleaned: known keys, points sorted on whole ticks, u in 0 … 100
+CS.mfxAutoOf = song => { const B = song && song.mfxAuto; if (!B) return null; let o = null; for (const k in B) { const P = B[k]; if (CS.isMfxKey(k) && CS.mfxPar(k.slice(2)) && Array.isArray(P) && P.length) (o || (o = {}))[k] = P; } return o; };
+CS.mfxAutoClean = song => {
+  const B = song.mfxAuto; if (!B) return; const o = {};
+  for (const k in B) { if (!CS.isMfxKey(k) || !CS.mfxPar(k.slice(2))) continue; const by = new Map(); for (const q of B[k] || []) { if (!Array.isArray(q) || !isFinite(q[0]) || !isFinite(q[1])) continue; const c = isFinite(q[2]) ? clamp(Math.round(q[2] * 100) / 100, -1, 1) : 0, v = clamp(Math.round(q[1] * 10) / 10, 0, 100); by.set(Math.max(0, Math.round(q[0])), c ? [v, c] : [v]); } const P = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, ...v]); if (P.length) o[k] = P; }
+  if (Object.keys(o).length) song.mfxAuto = o; else delete song.mfxAuto;
+};
+/* the chain's parameters from the lines at tick t (m: the inserts as set, CS.mfxOf; A: CS.mfxAutoOf): the changed
+   parameters copied over m (its own objects untouched) and set on the chain when they moved (st: the last values'
+   key, kept by the caller). Nothing for an insert that is not there, nor for a linear-phase EQ */
+CS.mfxAutoRun = (fx, m, A, t, st) => {
+  if (!fx || !m) return; if (!A) { if (st.key) { st.key = ''; fx.set(m); } return; } let key = '', o = null;
+  for (const k in A) {
+    const d = MPK.get(k.slice(2)); if (!d) continue; const q = m[d.sec]; if (!q || (d.sec === 'eq' && q.ph === 'lin')) continue;
+    let v = d.from(CS.autoAt(A[k], t)); v = Math.round(v * 1e4) / 1e4; key += k + v + ',';
+    if (!o) o = { eq: m.eq && Object.assign({}, m.eq, { bands: m.eq.bands.map(b => Object.assign({}, b)) }), comp: m.comp && Object.assign({}, m.comp, { p: m.comp.p.map(c => Object.assign({}, c)) }), lim: m.lim && Object.assign({}, m.lim) };
+    const x = o[d.sec], f = d.p.split('.');
+    if (d.sec === 'eq') { if (d.b != null) x.bands[d.b][f[3]] = v; else x.out = v; } else if (d.sec === 'comp') x.p[d.j][f[3]] = v; else x[f[2]] = v;
+  }
+  if (key === st.key) return; st.key = key; fx.set(o || m);
+};
+
 /* ---------------- building blocks ---------------- */
 function i0(x) { let s = 1, t = 1; for (let k = 1; k < 60; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; if (t < 1e-17 * s) break; } return s; }
 const kaiser = (n, N, b) => { const r = (2 * n) / (N - 1) - 1; return i0(b * Math.sqrt(Math.max(0, 1 - r * r))) / i0(b); };
