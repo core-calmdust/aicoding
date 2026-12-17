@@ -50,6 +50,19 @@ GameStart:
 .endif
   lda #3
   sta lives
+  lda f:dbg_go               ; (the debug mode's choices: debug.s)
+  beq :+
+  lda #0
+  sta f:dbg_go
+  lda f:dbg_st
+  sta stage
+  lda f:dbg_rd
+  sta round
+  lda f:dbg_gm
+  sta f:gm
+  lda f:dbg_lv
+  sta lives
+:
   jsl MnGameStart            ; (menu.s: the continues, the mode's best, the play counted)
   lda #0
   sta f:sc_on
@@ -372,6 +385,10 @@ StepPlay:
   tsb in_new
 :
 .endif
+  lda f:dbg_inv              ; (the debug mode's no misses: the gaps jumped)
+  beq :+
+  jsl DbJumpL
+:
   jsl CartStep
   jsr CartFx
   lda c_inv
@@ -646,6 +663,12 @@ Die:
 .ifdef NODIE
   rts                        ; (a test build: no misses)
 .endif
+  pha
+  lda f:dbg_inv              ; (the debug mode's no misses)
+  beq :+
+  pla
+  rts
+: pla
   sta why
   lda f:tut_on               ; (a lesson: nothing spoils an OK; the song runs on)
   beq :+
@@ -798,6 +821,7 @@ StepCont:
   sta next_life
   lda #$0005
   sta next_life+2
+  jsl BossSnapL              ; (the boss as it was: the browser's spawnAt keeps it, its hit points and its fall)
   ; the scene took tiles, slots and colours: the stage again, as it was (the checkpoint, the items got)
   jsl ScreenOff
   lda stage
@@ -807,6 +831,7 @@ StepCont:
   jsl GhostLoad
   jsl ThingsLoad
   jsl BossLoad
+  jsl BossKeepL
   jsl HudInit
   jsr SpawnAt
   lda #M_INTRO

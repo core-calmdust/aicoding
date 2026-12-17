@@ -8,7 +8,7 @@
 // column and a skirt of gold bulbs; no haze. The helter-skelter beside it is put on the same colours.
 // redraw(full, far): full = the strip from extract.js (<th>-farfull, 640×240), far = <th>-far (the strip's own
 // picture, in front). Returns a new image.
-const RED = [206, 33, 66], GOLD = [255, 206, 74], NIGHT = [16, 16, 33], CREAM = GOLD;
+const RED = [206, 33, 66], GOLD = [236, 226, 206], NIGHT = [16, 16, 33], CREAM = GOLD;   // (GOLD: ivory since こあ 2026-12-17「黄色ベースでレールとかぶって見づらい」: the rails are gold)
 
 function redraw(full, far) {
   const W = 640, H = 240, data = Buffer.from(full.data);
@@ -24,7 +24,15 @@ function redraw(full, far) {
     ['255,210,63', GOLD], ['242,155,29', GOLD], ['69,214,160', GOLD], ['43,35,80', NIGHT]]);
   for (let y = 0; y < H; y++) for (let x = 500; x < W; x++) { const o = (y * W + x) * 4; if (!data[o + 3] || far.data[o + 3]) continue; const c = MAP.get(data[o] + ',' + data[o + 1] + ',' + data[o + 2]); if (c) { data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; } }
   // (its haze of dots: off, as the carousel's)
-  for (let y = 40; y < 162; y++) for (let x = 500; x < W; x++) { const o = (y * W + x) * 4; if (data[o + 3] && !far.data[o + 3] && data[o] === 43) data.fill(0, o, o + 4); }
+  for (let y = 40; y < 162; y++) for (let x = 500; x < W; x++) { const o = (y * W + x) * 4; if (data[o + 3] && !far.data[o + 3] && (data[o] === 43 || (data[o] === 58 && data[o + 1] === 26))) data.fill(0, o, o + 4); }   // (and its glow's brown dots)
+  // the bandstand (x 430-510): its dome one green (no bulbs, no edge shades), its inside one dark under the band — the
+  // dome's bulbs, the lattice's dither and the edges' blends made a mosaic of BG3's palettes (こあ 2026-12-17「一色の方が」)
+  const G = [11, 36, 24], P = [26, 16, 40], T = [143, 122, 82];
+  const at = (x, y) => { const o = (y * W + x) * 4; return data[o + 3] ? data[o] + ',' + data[o + 1] + ',' + data[o + 2] : ''; };
+  for (let y = 86; y < 159; y++) for (let x = 430; x < 510; x++) { const k = at(x, y);
+    if (y === 120) { if (k && k !== T.join(",")) put(x, y, P); }
+    else if (y < 120) { if (k && k !== T.join(",")) put(x, y, G); }
+    else if (y >= 125 && y <= 148 && x >= 442 && x <= 503) { if (k !== T.join(',')) put(x, y, P); } }
   return { w: W, h: H, data };
 
   function ride(CX) {

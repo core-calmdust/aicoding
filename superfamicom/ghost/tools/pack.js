@@ -277,6 +277,9 @@ for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   if (g !== 'ghosts') { if (r.maxPieces > 8) throw new Error(g + ' frame over 8 pieces'); rom.sym(G + '_MAXP', r.maxPieces); }   // (boss.s CacheInit lends the rest)
   console.log('sprites', g, r.frames.length, 'frames, palettes', r.pal.length, 'max pieces', r.maxPieces);
 }
+// --- the miss's close-up (tools/ouch.js → src/ouch.s): Stella's ouch picture growing, in her palettes
+{ const r = SP.packGroup(require('./ouch').frames(), { pals: stellaPals, maxPieces: 24 }); const fa = r.frames.map(f => rom.put(f));
+  rom.sym('SPR_OUCH', rom.put(Buffer.concat(fa.map(w24)))); if (r.maxPieces > 24) throw new Error('ouch over 24 pieces'); console.log('sprites ouch', r.frames.length, 'frames, max pieces', r.maxPieces, 'bytes', r.frames.reduce((a, b) => a + b.length, 0)); }
 // --- tables for the code: the cart's lean (rail slope → frame), in the air (|vy|/vx × 64 → frame), the shoulder
 const angS = Buffer.alloc(201); for (let i = -100; i <= 100; i++) angS.writeInt8(Math.round(Math.atan(i * 4 / 256) / 0.09), i + 100);
 rom.sym('TAB_ANGS', rom.put(angS));
