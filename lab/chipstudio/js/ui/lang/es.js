@@ -797,7 +797,7 @@ T.add('es', {
 "laneExpH": "Expresión: una línea que sube o baja el volumen sobre el fader (100% es lo escrito)",
 "laneModH": "Modulación: la profundidad del vibrato (0-127). Su velocidad y la profundidad en 127 se ajustan abajo a la izquierda",
 "lanePbH": "Pitch bend: una línea que dobla la altura (±100% es el rango). El rango abajo a la izquierda; «Paso» dobla por semitonos enteros",
-"laneEditH": "Dibuja con el lápiz. Con selección, toma puntos y arrástralos (Mayús añade, un recuadro elige varios, mantén Ctrl/⌘ para pasos finos), arrastra la línea entre dos puntos arriba o abajo para subir o bajar ese tramo (Alt: curvarla), doble clic pone o quita un punto, Supr borra los elegidos, Ctrl+C / X copia / corta los puntos elegidos y Ctrl+V los pega en la posición de reproducción (también en otro canal u otra línea; también desde el menú del centro del anillo del botón derecho)",
+"laneEditH": "Dibuja con el lápiz. Con selección, toma puntos y arrástralos (Mayús añade, un recuadro elige varios, mantén Ctrl/⌘ para pasos finos), arrastra la línea entre dos puntos arriba o abajo para subir o bajar ese tramo (Alt: curvarla; también la línea antes del primer punto o tras el último), doble clic pone o quita un punto, Supr borra los elegidos, Ctrl+C / X copia / corta los puntos elegidos y Ctrl+V los pega en la posición de reproducción (también en otro canal u otra línea; también desde el menú del centro del anillo del botón derecho)",
 "modRate": "Velocidad de modulación",
 "modDepth": "Profundidad en 127 (semitonos)",
 "pbRange": "Rango del bend (semitonos)",
