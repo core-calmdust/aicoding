@@ -214,7 +214,7 @@ function open(panel, fam) {
   const tryOf = p => ({ name: p.name, kind: p.fam, layers: p.fam === 'brr' || p.fam === 'paula' || p.fam === 'vag' ? CS.spcLayers(A.P, p.layers, true, p.fam) : p.layers });
   const hear = p => {
     A.ensureAudio();
-    A.audition(tryOf(p), p.p != null ? p.p : 60, CS.presetHearMs(p));
+    A.audition(tryOf(p), p.p != null ? p.p : 60, CS.presetHearMs(p), true);
     sweep(cards.find(x => x.p === p), p);
   };
   const take = p => {
