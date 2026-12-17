@@ -216,6 +216,9 @@ static void scene(u8 arg) { sc_arg = arg; far(31, scene_run); }
 void scene_leave(void);
 static void world_back(void) { far(32, scene_leave); }
 
+/* the title (front.c, bank 30) */
+void title_run(void), front_leave(void); extern u8 front_res;
+
 void clear_idle(void);
 int main(void) {
   __asm__ volatile("sei");
@@ -232,11 +235,16 @@ int main(void) {
   snd_init();                           /* (the timer: its interrupt plays the sound) */
   IRQ_DIS = 0x01;
   __asm__ volatile("cli");
-  S.rng = 0x1234; S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0; S.cont = 2;
+  S.rng = 0x1234;
+front:
+#ifndef STAGE_TEST
+  do { far(30, title_run); } while (!front_res);
+  far(30, front_leave);
+#endif
+  S.round = 1; S.lives = 3; S.next_life = EXT1; S.score = 0; S.stage = STAGE0; S.cont = 2;
 #ifdef SCGO
   S.cont = 0;   /* (a test: GAME OVER at once) */
 #endif
-
   stage_load(STAGE0);
   for (;;) {
     PROF = 1; tmr_start();
@@ -257,8 +265,7 @@ int main(void) {
         }
       }
       music(MUS_OVER); scene(1);
-      /* (the title: not yet; a new game) */
-      S.lives = 3; S.score = 0; S.next_life = EXT1; S.cont = 2; S.stage = 0; S.round = 1; stage_load(0); continue;
+      music_stop(); goto front;
     }
     s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
     if ((u16)(cx + XOFF + bg_toff - camx + 64) > 128) {   /* the camera jumped (a new life back at the checkpoint): every column anew,

@@ -52,9 +52,10 @@ G = Seg(first, 64)
 rd = lambda f: open(f'{B}/{f}', 'rb').read()
 # the station's shared tiles (one bank; map words with bit 11)
 stb = G.put(rd('st.tiles.bin'), align=True)
-named = []; page3 = None
+named = []; page3 = None; front = None
 for a in sys.argv[2:]:
     if a.startswith('page3='): page3 = open(a[6:], 'rb').read(); continue   # (the story scenes, tools/scenes.js: page 3, from 0x40)
+    if a.startswith('front='): front = open(a[6:], 'rb').read(); continue   # (the screens outside the game, tools/front.js: a page with room)
     name, f = a.split('=', 1); al = name.startswith('@'); name = name.lstrip('@')
     b = open(f, 'rb').read(); named.append((name, G.put(b, align=al), len(b)))
 G.pack()
@@ -124,6 +125,12 @@ if page3 is not None:
     assert len(page3) <= 64 * 8192, 'the scenes over 512 KB'
     while len(pages) < 3: pages.append(Seg(64, 128))
     P3 = Seg(64, 128); P3.data = bytearray(page3); pages.append(P3)
+
+if front is not None:   # (whole banks, in the page with the most room: tools/front.js's offsets are from its first)
+    pi = max(range(len(pages)), key=lambda i: pages[i].room() if i < 3 else -1)
+    S = pages[pi]; S.data += bytes(-len(S.data) % 8192); fb = S.b0 + len(S.data) // 8192; S.data += front
+    assert S.banks() <= 64, 'the front screens: no room in a page'
+    h.append(f'#define FRONT_PAGE {pi}'); h.append(f'#define FRONT_BANK {fb}')
 
 def pcf(pcs, ptb, pmr):
     c0 = [p['c0'] for p in pcs] + [0xFFFF] * (NPC - len(pcs)); nn = [p['n'] for p in pcs] + [0] * (NPC - len(pcs))
