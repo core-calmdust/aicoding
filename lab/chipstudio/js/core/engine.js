@@ -176,7 +176,7 @@ CS.chipList = proj => {
 CS.unitProj = (proj, u) => ({ hw: u.hw, chips: Object.assign({}, u.chips), insts: proj.insts, samples: proj.samples, pcm: proj.pcm, declick: proj.declick });
 CS.unitSong = (proj, song, u) => {
   const tracks = {}, cp = u.copy || 1;
-  for (const c of CS.channels(proj)) if (c.hw === u.hw && c.copy === cp) { const tr = song.tracks[c.id]; if (tr) tracks[c.nid] = Object.assign({}, tr, { notes: CS.trackNotes(song, c.id), echo: null }); }
+  for (const c of CS.channels(proj)) if (c.hw === u.hw && c.copy === cp) { const tr = song.tracks[c.id]; if (tr) tracks[c.nid] = Object.assign({}, tr, { notes: CS.playNotes(song, c.id), echo: null }); }
   return Object.assign({}, song, { tracks });
 };
 CS.hwChips = proj => (CS.isMulti(proj) ? Array.from(new Set(CS.chipList(proj).filter(x => x.on).map(x => x.chip))) : CS.HW[CS.hwOf(proj)].chips);
@@ -376,7 +376,7 @@ function compile(proj, song) {
   const ch = {}, hw = CS.hwOf(proj);
   for (const c of CH) {
     if (c.hw !== hw) { ch[c.id] = []; continue; }
-    const notes = CS.trackNotes(song, c.id), va = CS.autoPts(song, c.id, 'vol'), fader = va ? 1 : CS.mixOf(song, c.id); if (!notes.length || fader <= 0) { ch[c.id] = []; continue; }
+    const notes = CS.playNotes(song, c.id), va = CS.autoPts(song, c.id, 'vol'), fader = va ? 1 : CS.mixOf(song, c.id); if (!notes.length || fader <= 0) { ch[c.id] = []; continue; }
     const ev = [];
     // notes that start on the same tick form a chord: one event on the lowest note, the others as offsets (CS.chordOf)
     for (const g of CS.chordGroups(notes, c.kind === 'dpcm')) {
@@ -537,7 +537,7 @@ CS.trackNotes = function (song, id, seen) {
   const E = tr.echo; if (!E || !E.src || E.src === id) return tr.notes || [];
   seen = seen || new Set([id]); if (seen.has(E.src)) return []; seen.add(E.src);
   const cA = CS.chan(id), cB = CS.chan(E.src); if (!cA || !cB || !CS.echoOK(cA.kind, cB.kind)) return [];
-  const src = CS.trackNotes(song, E.src, seen); if (!src.length) return [];
+  const src = CS.playNotes(song, E.src, seen); if (!src.length) return [];
   const taps = Math.max(1, Math.min(4, E.taps || 1)), delay = Math.max(1, E.delay || 1), fade = Math.max(0.05, Math.min(1, (E.fade != null ? E.fade : 50) / 100));
   const tone = cA.kind !== 'noise' && cA.kind !== 'dpcm', tr2 = tone ? (E.tr || 0) : 0, len = song.len, byT = new Map();
   for (let k = 1; k <= taps; k++) for (const n of src) {
@@ -551,6 +551,9 @@ CS.trackNotes = function (song, id, seen) {
   ts.forEach((t, j) => { const end = j + 1 < ts.length ? ts[j + 1] : len; for (const m of byT.get(t)) { m.d = Math.max(1, Math.min(m.d, end - t)); delete m.tap; out.push(m); } });
   return out;
 };
+/* [12-17 こあ] the notes a channel plays: its notes (or its echoes) but the muted ones (note.mu: M on picked notes or
+   regions). Playback and the exports read this; the editors still show the muted notes, greyed */
+CS.playNotes = function (song, id, seen) { const N = CS.trackNotes(song, id, seen); return N.some(n => n.mu) ? N.filter(n => !n.mu) : N; };
 // a channel's notes grouped by start tick (sorted by pitch inside a group; the same pitch twice counts once)
 CS.chordGroups = function (notes, mono) {
   const N = notes.slice().sort(mono ? (a, b) => a.t - b.t : (a, b) => a.t - b.t || a.p - b.p), out = [];   // mono: the last written wins

@@ -252,7 +252,7 @@ function write(proj, song) {
   const tracks = [track(t0)];
   let mch = 0; const nextCh = () => { const c = mch; mch = (mch + 1) % 16; if (mch === 9) mch = 10; return c === 9 ? nextCh() : c; };
   for (const c of CS.channels(proj)) {
-    const ns = ((song.tracks[c.id] || {}).notes || []).filter(n => n.t < song.len); if (!ns.length) continue;
+    const ns = ((song.tracks[c.id] || {}).notes || []).filter(n => n.t < song.len && !n.mu); if (!ns.length) continue;
     const drum = c.kind === 'noise' || c.kind === 'dpcm' || CS.isDrumK(c.kind), ch = drum ? 9 : nextCh();
     // a note that starts while the same key still sounds (an echo, a layered part) cannot share a MIDI channel with
     // it — its note-off would be taken for the other's — so it goes to a second track, "PU1 (2)", on its own channel

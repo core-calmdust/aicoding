@@ -264,6 +264,29 @@ class Arrange {
         const x0 = xa + (mini ? 0 : 1), w = Math.max(1, xb - xa - (mini ? 0 : 2));
         // a region wholly inside the selection is lit (brighter, a white frame); one cut by an Alt pick only has the block
         const on = !mini && SB && k >= SB.r0 && k <= SB.r1 && Rg.a >= SB.b0 && Rg.e <= SB.b1;
+        // [12-17 こあ] a region whose notes are all muted (M): grey, its name struck through
+        const ta0 = this.barAt(Rg.a), tb0 = this.barAt(Rg.e); let nIn = 0, nMu = 0; if (!echo) for (const n of N) { if (n.t < ta0) continue; if (n.t >= tb0) break; nIn++; if (n.mu) nMu++; }
+        const rmu = nIn > 0 && nMu === nIn;
+        if (rmu) {
+          if (mini) { g.fillStyle = 'rgba(120,128,140,.25)'; g.fillRect(x0, y0, w, h0); }
+          else {
+            g.fillStyle = on ? 'rgba(150,158,170,.42)' : 'rgba(110,118,130,.24)'; rr(g, x0, y0, w, h0, 3); g.fill();
+            if (head) { g.fillStyle = on ? 'rgba(170,178,190,.75)' : 'rgba(120,128,140,.5)'; rr(g, x0, y0, w, head, [3, 3, 0, 0]); g.fill(); }
+            g.strokeStyle = on && !SM ? '#fff' : rgba(col, .5); g.lineWidth = on && !SM ? 2 : 1; g.setLineDash([4, 3]);
+            rr(g, x0 + (on && !SM ? 1 : .5), y0 + (on && !SM ? 1 : .5), w - (on && !SM ? 2 : 1), h0 - (on && !SM ? 2 : 1), 3); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+            if (head && w > 16) {
+              g.font = '700 10.5px Outfit, system-ui'; g.fillStyle = 'rgba(10,13,18,.85)';
+              const t = fitText(g, 'M  ' + (Rg.L ? '∞' + CS.links.name(Rg.L) + ' ' : '') + CS.trackName(song, ch), w - 6); g.fillText(t, x0 + 3, y0 + 1);
+            }
+          }
+          g.fillStyle = 'rgba(200,206,215,.35)';
+          for (const n of N) {
+            if (n.t < ta0) continue; if (n.t >= tb0) break; if (n.t > tB) break; if (n.t + n.d < tA) continue;
+            const x = this.tx(n.t), py = mini ? y0 + h0 * .2 : ny0 + (hi - n.p) / span * Math.max(0, ih - nh);
+            g.fillRect(x, py, Math.max(1, Math.min(n.d, tb0 - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
+          }
+          continue;
+        }
         if (mini) { g.fillStyle = rgba(col, .35); g.fillRect(x0, y0, w, h0); }
         else {
           g.fillStyle = rgba(col, on ? (echo ? .42 : .7) : echo ? .22 : .42); rr(g, x0, y0, w, h0, 3); g.fill();
@@ -282,6 +305,7 @@ class Arrange {
         for (const n of N) {
           if (n.t < ta) continue; if (n.t >= tb) break; if (n.t > tB) break; if (n.t + n.d < tA) continue;
           const x = this.tx(n.t), py = mini ? y0 + h0 * .2 : ny0 + (hi - n.p) / span * Math.max(0, ih - nh);
+          if (n.mu) { g.globalAlpha = (muted ? .45 : 1) * .3; g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh); g.globalAlpha = muted ? .45 : 1; continue; }
           g.fillRect(x, py, Math.max(1, Math.min(n.d, tb - n.t) * this.zx - .5), mini ? Math.max(1, h0 * .6) : nh);
         }
       }
@@ -777,6 +801,7 @@ class Arrange {
     // automation points picked on the tracks: they are what is copied; a paste after copying points puts them in
     if ((a === 'copy' || a === 'cut') && this.ak && this.ae.sel.size && this.ae.V) return go(() => A.autoCopy(this.ae, this.ae.V, a === 'cut'));
     if ((a === 'paste' || a === 'pasteLink') && A.clipLast === 'auto' && this.autoPaste()) { e.preventDefault(); return true; }
+    if (a === 'mute' && this.sel) return go(() => A.arrMute());   // the picked regions' notes muted (or back on)
     if (a === 'copy') return go(() => A.arrCopy(false));
     if (a === 'cut') return go(() => A.arrCopy(true));
     if (a === 'paste' || a === 'pasteLink') return go(() => A.arrPaste(a === 'pasteLink'));

@@ -284,6 +284,20 @@ class App {
     const keep = this.aclip, w = B.b1 - B.b0; this.aclip = CS.arr.grab(this.song(), B.ids, B.a, B.e); this.aclip.bars = w;
     this.arrPaste(link, { r0: B.r0, b0: B.b1 }); this.aclip = keep || this.aclip;
   }
+  /* [12-17 こあ「リージョン、ノートを選択してMでミュート」] M on picked notes (the roll) or on the regions picked in the
+     arrangement: their notes muted (note.mu: kept, shown grey, not played nor exported); all muted already: unmuted.
+     A muted note is part of its phrase, so a linked place's twins follow. */
+  muteNotes(arr) {
+    arr = arr.filter(Boolean); if (!arr.length) return false; const on = arr.some(n => !n.mu);
+    this.begin(); for (const n of arr) { if (on) n.mu = 1; else delete n.mu; } this.commit();
+    this.panel.refresh(['note']); this.refreshTracks(); this.roll.dirty = true;
+    this.toast(T(on ? 'muOn' : 'muOff', { n: arr.length }), 1600); return true;
+  }
+  arrMute() {
+    const B = this.arr.block(); if (!B) return false; const s = this.song(), N = [];
+    for (const id of B.ids) { const tr = s.tracks[id]; if (!tr || (tr.echo && tr.echo.src)) continue; for (const n of tr.notes) if (n.t >= B.a && n.t < B.e) N.push(n); }
+    return this.muteNotes(N);
+  }
   arrClear() { const B = this.arrBlock(); if (!B) return; this.begin(); CS.arr.clear(this.song(), B.ids, B.a, B.e); this.arrDone(null); }
   // a drag of the block: dr rows down, db bars on (copy: the source stays)
   arrMove(dr, db, copy) {
@@ -386,7 +400,12 @@ class App {
       out.sort((a, b) => a.t - b.t || a.p - b.p);
       const groups = []; for (const n of out) { const g = groups[groups.length - 1]; if (g && g[0].t === n.t) g.push(n); else groups.push([n]); }
       for (const g of groups) if (g.length > 1) { const se = g.filter(m => this.S.sel.has(m)), d = Math.max(...(se.length && se.length < g.length ? se : g).map(m => m.d)); for (const m of g) m.d = d; }
-      for (let i = 0; i + 1 < groups.length; i++) { const nt = groups[i + 1][0].t; for (const m of groups[i]) if (m.t + m.d > nt && !(m.fx && m.fx.hold)) m.d = nt - m.t; }
+      // (a muted note is not played, so it cuts nothing that sounds: a played note is cut by the next played one)
+      const live = gr => gr.some(m => !m.mu);
+      for (let i = 0; i + 1 < groups.length; i++) {
+        let j = i + 1; if (live(groups[i])) while (j < groups.length && !live(groups[j])) j++; if (j >= groups.length) continue;
+        const nt = groups[j][0].t; for (const m of groups[i]) if (m.t + m.d > nt && !(m.fx && m.fx.hold)) m.d = nt - m.t;
+      }
       tr.notes = out;
       for (const n of [...this.S.sel]) if (!out.includes(n) && id === this.S.ch) this.S.sel.delete(n);
     }
@@ -1719,7 +1738,8 @@ class App {
       case 'home': $('#btnHome').click(); return;
       case 'rec': this.recToggle(); return;
       case 'barPrev': case 'barNext': this.barStep(a === 'barNext' ? 1 : -1); return;
-      case 'solo': case 'mute': this.toggleMS(a); return;
+      case 'mute': if (S.view === 'roll' && sel.length && !this.roll.echo()) { this.muteNotes(sel); return; } this.toggleMS(a); return;
+      case 'solo': this.toggleMS(a); return;
       case 'metro': this.setMetro(!S.metro); return;
       case 'cycle': this.cycToggle(); return;
       case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
