@@ -1005,6 +1005,8 @@ T.add('zh', {
 "fxRevSend": "送入混响的声部由各音色的 REV 选择",
 "meterOpen": "电平表（频谱、电平、相位、响度、VU）",
 "k_meter": "电平表",
+"k_winClose": "关闭窗口",
+"kh_winClose": "关闭最前面的插件或电平表窗口。浏览器保留 Ctrl/⌘+W 用于关闭标签页，因此仅在全屏时有效（Chrome、Edge）；平时用 ⌥/Alt+W",
 "mtShow": "显示 / 隐藏此部分",
 "mtReset": "重置（峰值、响度、最大值）",
 "mtClose": "关闭",

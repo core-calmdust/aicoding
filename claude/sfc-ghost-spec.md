@@ -80,7 +80,8 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   a few lamp dots, as one full far strip (stage flag 128, no fixed sky).
 - The carousel of stage 2 (tools/carousel.js, こあ 2026-12-17「ボロく見えすぎる…SFCの絵として美しく」): baked from the
   browser into the full far strip it lost its colours to the merge (BG3: 3 of its 6 palettes are the moon's halo) and
-  its haze became noise. It is drawn again in one fixed palette of its own (night, gold, red; pack.js gives it to the
+  its haze became noise. It is drawn again in one fixed palette of its own (night, ivory, red — ivory, not gold, since
+  こあ 2026-12-17「黄色ベースでレールとかぶって見づらい」: the rails are gold; pack.js gives it to the
   palettizer with the halo's): a red and gold cone of 12 wedges with dark seams, a scalloped valance, a row of lights,
   five golden horses with red manes on gold poles, the mirrored centre column, a skirt of bulbs; no haze. It stands at
   strip x 220, between the moon's two halos (a cell with both took one palette: a dark block), in front of the strip's
@@ -293,7 +294,9 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   swaps it and keeps it (story.s StLangSw, menu.s SrLang). Test: `DEFS="-D JA_TEST"` (Japanese whatever the SRAM).
 - The glyphs: the browser's 16 × 16 font (bitbox/games/ghost/jpfont.js) plus the few the SFC's lines add
   (tools/jpextra.json, made by tools/jpfont.py from DotGothic16, OFL), only those the lines use: JP_FONT (32 bytes a
-  code, 16 rows × 2 bytes; codes below JP_FULL0 are 8 wide). The lines are tools/ja.js: the browser's JA rewritten
+  code, 16 rows × 2 bytes; codes below JP_FULL0 are 8 wide). A full glyph is made 14 dots wide in its 16 (jp.js
+  narrow: the two columns whose loss shows least, as the Famicom's jnarrow), so that on the 4:3 picture (dots 8:7
+  wide) it looks square (こあ 2026-12-17). The lines are tools/ja.js: the browser's JA rewritten
   where the SFC's width needs it (story 15 wide letters a line, NEW plate 11, lessons 15, the cast's foot 11).
 - Drawn by the ROM where the English would be (jp.s; buffers in the CONTINUE? scene's 4 KB, JPW):
   - story panels: JpLine into the English letters' BG3 tiles (from header +40, the lines' pointer +53), typed a letter
@@ -312,3 +315,24 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
     browser's y − 6), and the foot's まだ見ぬおばけが…！？ (CastMore).
 - Not in Japanese (as on the SFC's screen the browser's are English, or too wide): the HUD, the tally, CONTINUE? /
   GAME OVER, the mode select, BEST 10, the name entry, the cast's descriptions.
+
+## 24. Pause, debug mode, the miss's close-up, the boss after a miss (こあ 2026-12-17)
+
+- Pause (src/pause.s): START in play dims the screen as before and puts PAUSE up in its middle: five 16×16 sprites
+  (tools/pause.js: the browser's G7 letters doubled, white over gold, a dark rim; OBJ palette 7) on OAM entries 0-4
+  and OBJ tiles 128-137 / 144-153. Both are lent: the tiles are read back from VRAM (B→A DMA in the vblank after a
+  quiet NMI, with the read latch's dummy read as card.s ObjBackup) into $7FDA00 and sent again on the way out.
+- Debug mode (src/debug.s): SELECT + R on the title (not START: the site's player answers START itself; a SELECT pressed first had switched the language: back). A
+  page on the menus' canvas: STAGE 1-16 / BONUS, MODE, ROUND, LIVES, NO MISS (ghosts and hazards do nothing, the cart
+  jumps the gaps by itself), MUSIC / SOUND (B plays, A on MUSIC stops), START GAME, EXIT. Up / down, left / right,
+  B, A back. State at $7FDE00 (kept until the power goes; GameStart takes the choices once, dbg_go).
+- The miss's close-up (src/ouch.s, tools/ouch.js; こあ「正面の方に拡大しながら飛んでくる」): from 8 frames into a
+  miss that is not a fall, Stella's ouch picture turns and grows (16 frames, 1× → 3.6×, upright at the last; at most
+  24 pieces in tiles 0-95, so the cart and the arm are not drawn meanwhile) as it flies to the screen's middle over 48
+  frames, hangs 24, then drops away. DrawFrame's piece tiles go on by double rows past 16 pieces.
+- The boss after a miss or a continue (every machine alike, claude/bitbox-ghost-spec.md): EASY and NORMAL keep what
+  was taken and get a tenth of the most back (THE MANOR: a broken window stays broken, a whole one's light 75 → − 8,
+  at bay the eye a tenth); ARCADE starts full (THE MANOR three windows, no light, the eye whole). A continue keeps the
+  boss as it was (BossSnapL / BossKeepL; a fallen boss stays fallen). boss.s BossHeal.
+- Stage 2's bandstand: its dome one green, its inside one dark (the dome's bulbs and the lattice's dither made a
+  mosaic of BG3's palettes; こあ「モザイクになるようであれば一色の方がまだいい」); the helter-skelter's glow dots off.

@@ -53,7 +53,7 @@ function packGroup(frames, opts) {
       }
       if (!best || pcs.length < best.length) best = pcs;
     }
-    if (best.length > 16) throw new Error('frame ' + f.k + ' needs ' + best.length + ' pieces');
+    if (best.length > (opts.maxPieces || 16)) throw new Error('frame ' + f.k + ' needs ' + best.length + ' pieces');
     const tile = (x0, y0, pi, keep) => { const t = Buffer.alloc(32); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = has(x0 + x, y0 + y); if (!k || (keep && !keep(k))) continue; const c = idxs[pi][k]; for (let b = 0; b < 4; b++) if (c >> b & 1) t[(b >> 1) * 16 + y * 2 + (b & 1)] |= 0x80 >> x; } return t; };
     // header: n, then (dx, dy, palette) per piece
     const head = Buffer.alloc(1 + best.length * 3); head[0] = best.length;

@@ -1005,6 +1005,8 @@ T.add('zh-TW', {
 "fxRevSend": "送入殘響的聲部由各音色的 REV 選擇",
 "meterOpen": "音量表（頻譜、電平、相位、響度、VU）",
 "k_meter": "音量表",
+"k_winClose": "關閉視窗",
+"kh_winClose": "關閉最前面的外掛或音量表視窗。瀏覽器保留 Ctrl/⌘+W 用來關閉分頁，因此只在全螢幕時有效（Chrome、Edge）；平時用 ⌥/Alt+W",
 "mtShow": "顯示 / 隱藏此部分",
 "mtReset": "重設（峰值、響度、最大值）",
 "mtClose": "關閉",

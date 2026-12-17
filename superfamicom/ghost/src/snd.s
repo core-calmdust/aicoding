@@ -282,6 +282,7 @@ GamePause:
   SFX SFX_PAUSE
   lda #1
   jsl SndPause
+  jsl PauseShow              ; (the word PAUSE: pause.s)
   lda #$07
   sta sh_inidisp
   lda pad
@@ -308,8 +309,7 @@ GamePause:
   beq @w                     ; (a release)
   lda #0
   jsl SndPause
-  lda #$0F
-  sta sh_inidisp
+  jsl PauseHide              ; (the lent tiles and OAM back, the brightness: one more NMI)
   lda pad_old                ; (START taken: not seen again as new)
   sta pad
   stz pad_new

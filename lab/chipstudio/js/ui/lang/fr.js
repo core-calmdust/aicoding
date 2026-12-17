@@ -1005,6 +1005,8 @@ T.add('fr', {
 "fxRevSend": "Les voix envoyées à la réverbération se choisissent avec le REV de chaque instrument",
 "meterOpen": "Mesures (spectre, niveau, phase, sonie, VU)",
 "k_meter": "Mesures",
+"k_winClose": "Fermer la fenêtre",
+"kh_winClose": "Ferme la fenêtre de plugin ou de mesures au premier plan. Le navigateur garde Ctrl/⌘+W pour fermer l’onglet : seulement en plein écran (Chrome, Edge) ; sinon ⌥/Alt+W",
 "mtShow": "Afficher / masquer cette partie",
 "mtReset": "Réinitialiser (crêtes, sonie, maxima)",
 "mtClose": "Fermer",

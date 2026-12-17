@@ -88,8 +88,11 @@ class Op {
     this.rates[ATT] = eff(this.ar * 2); this.rates[DEC] = eff(this.d1r * 2); this.rates[SUS] = eff(this.d2r * 2); this.rates[REL] = eff(this.rr * 4 + 2);
     this.sus = (this.sl | ((this.sl + 1) & 0x10)) << 5;
   }
+  /* restart: the SSG-EG's loop. A key-on is the key's edge only, as the chip's: one written again while the key is
+     held does nothing ([12-18] the driver writes every register again when the project comes while it plays: the
+     held notes had started over, their phase at 0) */
   attack(restart) {
-    if (this.st === ATT) return;
+    if (restart ? this.st === ATT : this.st !== REL) return;
     this.st = ATT;
     if (!restart) { this.inv = !!(this.ssg & 8) && !!(this.ssg & 4); this.phase = 0; }
     if (this.rates[ATT] >= 62) this.env = 0;

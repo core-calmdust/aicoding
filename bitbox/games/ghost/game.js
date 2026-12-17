@@ -18,6 +18,7 @@ const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // round 2 at about 1.2 million) → 50000, 250000, 500000, 750000, 1000000 and no more
 const EXT1 = 50000, EXTN = 250000, EXTLAST = 1000000;
 const TK_ALL = 5000;
+const BOSS_HEAL = 0.1;   // a miss in a boss fight: NORMAL/EASY heal the boss this much of its full HP, ARCADE heals it whole (bossReset)
 const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
 const SW = 320, SH = 240, PY = 16, PH = 212, CARTX = 100;
@@ -1461,8 +1462,15 @@ const G = {
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
   },
+  // a miss in a boss fight (こあ 2026-12-17、全機種共通): NORMAL and EASY keep what the light took off and the boss heals
+  // only BOSS_HEAL of its full HP (THE MANOR: its eye's core, and each unbroken window's crack; broken windows stay
+  // broken); ARCADE brings it back whole (every window too)
   bossReset() {
-    const B = this.S.boss;
+    const B = this.S.boss, H = BOSS_HEAL;
+    if (this.arc()) { B.hp = B.max; if (B.k === 'manor') { B.core = B.coreMax; B.win = [1, 1, 1]; B.wcap = [0, 0, 0]; } }
+    else if (B.k !== 'manor') B.hp = Math.min(B.max, B.hp + B.max * H);
+    else { B.core = Math.min(B.coreMax, B.core + B.coreMax * H); B.wcap = B.wcap.map((c, i) => B.win[i] ? Math.max(0, c - 75 * H) : c); }
+    if (B.k === 'manor') { B.wo = -1; B.open = 0; }
     if (B.k === 'ring' || B.k === 'clock' || B.k === 'storm') { B.st = 'enter'; B.t = 0; B.sx = 360; B.strikes = []; }
     else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; B.fpend = 0; B.fw = 0; }
     B.waitLap = true;

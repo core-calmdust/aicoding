@@ -254,9 +254,10 @@ DrawFrame:
 @n: lda t6
   inc a
   inc a
-  cmp #16
+  bit #$0F                   ; (a double row of 8 done: past its bottom halves)
   bne :+
-  lda #32
+  clc
+  adc #16
 : sta t6
   dec t5
   beq @full
@@ -310,9 +311,10 @@ DrawFast:
   lda t6
   inc a
   inc a
-  cmp #16
+  bit #$0F                   ; (a double row of 8 done: past its bottom halves)
   bne :+
-  lda #32
+  clc
+  adc #16
 : sta t6
   dec t5
   bne @p

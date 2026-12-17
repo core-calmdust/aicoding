@@ -1005,6 +1005,8 @@ T.add('ko', {
 "fxRevSend": "리버브로 보내는 보이스는 각 음색의 REV로 선택합니다",
 "meterOpen": "미터 (스펙트럼·레벨·위상·라우드니스·VU)",
 "k_meter": "미터",
+"k_winClose": "창 닫기",
+"kh_winClose": "맨 앞의 플러그인·미터 창을 닫습니다. Ctrl/⌘+W는 브라우저가 탭 닫기에 쓰므로 전체 화면에서만 동작합니다(Chrome·Edge). 평소에는 ⌥/Alt+W",
 "mtShow": "이 부분 표시 / 숨기기",
 "mtReset": "리셋 (피크·라우드니스·최대값)",
 "mtClose": "닫기",

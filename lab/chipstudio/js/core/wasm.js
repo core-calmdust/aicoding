@@ -33,6 +33,7 @@ function ready(inst) {
     free() { if (!this.p) return; if (gone) gone.unregister(this); X.core_free(this.p); this.p = 0; }
     hw(id, stereo, g) { X.core_set_hw(this.p, HWN[id] || 0, stereo ? 1 : 0, g); }
     stage(h1, h2, lpA, reset) { X.core_stage(this.p, h1, h2, lpA, reset ? 1 : 0); }
+    settle(n) { X.core_settle(this.p, n); }   // the output stage follows its input for n samples (render.js settle)
     master(v, raw) { X.core_master(this.p, v, raw ? 1 : 0); }
     chips(flags, sep) { X.core_chips(this.p, flags, sep); }
     dc(on) { X.core_dc(this.p, on ? 1 : 0); }

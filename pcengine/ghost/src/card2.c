@@ -14,7 +14,7 @@
 #define T (S.t)
 
 void card_begin(void);   /* card.c (bank 34) */
-extern u8 bm_dirty;
+extern u8 bm_dirty; void card_away(void), card_redo1(void); extern u16 tk_mcell;
 static void give_back(void) {            /* the cells spr_reserve took, the cache's again (bossv.c's, without a flush) */
   u8 n = CD.res; if (!n) return;
   u8 s0 = sc_nt;
@@ -46,7 +46,10 @@ void card_step(void) {
     if (t > 110) CD.on = 2;               /* gone (its VRAM back once the ticket's paper tiles are off the screen) */
   }
   if (CD.on == 2) {
-    if (t >= 130) { while (CD.x0) { bg_settle(); CD.x0--; bg_redo_rows(tk_wc0 + CD.x0, tk_wr0, tk_wr0 + 5); } bg_settle(); give_back(); do bg_settle(); while (redo_next()); bg_settle(); }   /* (the ride starts: whatever is left, now; the ticket's first: card5.c) */
+    if (t >= 130) {   /* (the ride starts: the ticket and its line away now, cardE.c, then the rest) */
+      if (tk_rows && tk_rows != 0xFF) far(19, card_away);
+      if (tk_rows == 0xFF) while (CD.x0) { bg_settle(); far(19, card_redo1); }
+      tk_mcell = 0xFFFF; bg_settle(); give_back(); do bg_settle(); while (redo_next()); bg_settle(); }
     else if (job_step == 255 && !CD.x0) { give_back(); redo_next(); }   /* (the columns made again, one after the other: bg_idle does the work) */
   }
 }

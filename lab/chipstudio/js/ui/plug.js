@@ -38,13 +38,19 @@ const snap = (v, o) => { if (o.step) v = Math.round(v / o.step) * o.step; else i
 const Plugs = {
   wins: {}, z: 60, app: null,
   init(app) { this.app = app; },
+  /* [12-17 こあ「ctrl+w でフォーカスを当てているプラグインウィンドウを消したい」] the floating windows (plugins and the
+     meters) in the order they were last touched: the key 'winClose' (keys.js) closes the one in front. Each is { el, close } */
+  stack: [],
+  front(w) { const S = this.stack, i = S.indexOf(w); if (i >= 0) S.splice(i, 1); S.push(w); if (w.el) w.el.style.zIndex = ++this.z; for (const id in this.wins) this.wins[id].el.classList.toggle('top', this.wins[id] === w); },
+  gone(w) { const S = this.stack, i = S.indexOf(w); if (i >= 0) S.splice(i, 1); const t = S[S.length - 1]; for (const id in this.wins) this.wins[id].el.classList.toggle('top', this.wins[id] === t); },
+  closeTop() { const S = this.stack; while (S.length && !(S[S.length - 1].el && S[S.length - 1].el.isConnected && !S[S.length - 1].el.hidden)) S.pop(); const t = S[S.length - 1]; if (!t) return false; t.close(); return true; },
   wheelOK(e) { const A = this.app; return !!(A && A.S.mixWheel) && Math.abs(e.deltaY) > Math.abs(e.deltaX); },
   // a window by id: raised if open, else made by make() (which returns the options for win())
   open(id, make) { const W = this.wins[id]; if (W) { W.raise(); W.flash(); return W; } return this.win(make()); },
   close(id) { const W = this.wins[id]; if (W) W.close(); },
   isOpen(id) { return !!this.wins[id]; },
   // after an undo, a new project, a song change: every window shows the parameters again (or closes when its target is gone)
-  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } },
+  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); },
   loop() {
     if (this.raf) return;
     const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return; for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
@@ -79,9 +85,9 @@ const Plugs = {
     el.append(hd, bd, ft, gr); document.body.append(el);
     const W = {
       o, el, bd, ft, ab: { cur: 'A', A: null, B: null },
-      raise() { el.style.zIndex = ++self.z; for (const id in self.wins) self.wins[id].el.classList.toggle('top', self.wins[id] === W); },
+      raise() { self.front(W); },
       flash() { el.classList.remove('fl'); void el.offsetWidth; el.classList.add('fl'); },
-      close() { if (o.onClose) o.onClose(); el.remove(); delete self.wins[o.id]; self.app && self.app.mix && self.app.mix.fxSlots && self.app.mix.fxSlots(); },
+      close() { if (o.onClose) o.onClose(); el.remove(); delete self.wins[o.id]; self.gone(W); self.app && self.app.mix && self.app.mix.fxSlots && self.app.mix.fxSlots(); },
       sync() {
         if (o.power) { const on = !!o.power.get(); pw.classList.toggle('on', on); el.classList.toggle('byp', !on); }
         if (o.presets) { const key = v => JSON.stringify(Object.assign({}, v, { on: 0 })), cur = key(o.get()), k = o.presets.findIndex(p => key(o.norm ? o.norm(p.v) : p.v) === cur); pl.firstChild.textContent = k >= 0 ? o.presets[k].n : (W.pn ? W.pn + ' *' : T('plugCustom')); W.pk = k; }
@@ -227,23 +233,16 @@ const Plugs = {
       + '</defs></svg>';
     document.body.append(d.firstChild);
   },
-  /* a workflow: numbered steps as tabs (each with a live summary of its settings), one step's controls shown at a time.
-     steps: [{ id, label, sum() → text, body }]; the chosen step is kept per window (key). el.extra: room at the bar's right */
+  /* a workflow: every step at once, side by side in the signal's order (numbered, an arrow between them), each with a
+     live summary of its settings. steps: [{ id, label, sum() → text, body, wide }]; el.extra: a bar above them (shown
+     when it holds something visible) */
   flow(key, steps) {
-    const el = h('div', 'pflow'), bar = h('div', 'pflowt'), box = h('div', 'pflowb'); el.append(bar, box);
-    let cur = (store()[key] || {}).tab; if (!steps.some(s => s.id === cur)) cur = steps[0].id;
-    const tabs = steps.map((s, i) => {
-      const b = h('button', ''); b.append(h('i', '', String(i + 1)), h('span', ''));
-      b.lastChild.append(h('b', '', s.label), h('small', '', ''));
-      b.onclick = () => { if (cur === s.id) return; cur = s.id; keep(key, { tab: cur }); el.upd(); if (el.onTab) el.onTab(cur); };
-      bar.append(b); s.body.classList.add('pflowp'); box.append(s.body); return b;
+    const el = h('div', 'pflow'), row = h('div', 'pflowr'); el.extra = h('div', 'pflowx'); el.append(el.extra, row);
+    const sums = steps.map((s, i) => {
+      const st = h('div', 'pstep' + (s.wide ? ' wide' : '')), hd = h('div', 'psteph'), sm = h('small', '', '');
+      hd.append(h('i', '', String(i + 1)), h('b', '', s.label), sm); s.body.classList.add('pstepb'); st.append(hd, s.body); row.append(st); return sm;
     });
-    el.extra = h('div', 'pflowx'); bar.append(el.extra);
-    el.cur = () => cur;
-    el.upd = () => steps.forEach((s, i) => {
-      const on = s.id === cur; tabs[i].classList.toggle('on', on); s.body.hidden = !on;
-      const t = s.sum ? s.sum() : '', sm = tabs[i].lastChild.lastChild; if (sm.textContent !== t) sm.textContent = t;
-    });
+    el.upd = () => steps.forEach((s, i) => { const t = s.sum ? s.sum() : ''; if (sums[i].textContent !== t) sums[i].textContent = t; });
     el.upd(); return el;
   },
   // a display in its bezel (a glass sheen over it)

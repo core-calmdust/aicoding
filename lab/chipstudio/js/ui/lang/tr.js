@@ -1005,6 +1005,8 @@ T.add('tr', {
 "fxRevSend": "Yankıya gönderilen sesler her enstrümanın REV ayarıyla seçilir",
 "meterOpen": "Ölçerler (spektrum, seviye, faz, ses yüksekliği, VU)",
 "k_meter": "Ölçerler",
+"k_winClose": "Pencereyi kapat",
+"kh_winClose": "Öndeki eklenti veya ölçer penceresini kapatır. Tarayıcı Ctrl/⌘+W’yi sekmeyi kapatmak için ayırır; bu yüzden yalnızca tam ekranda çalışır (Chrome, Edge); aksi halde ⌥/Alt+W",
 "mtShow": "Bu bölümü göster / gizle",
 "mtReset": "Sıfırla (tepeler, ses yüksekliği, en yüksekler)",
 "mtClose": "Kapat",
