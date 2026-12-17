@@ -354,7 +354,7 @@ class App {
     if (lk && lk.dataset.lk === 'bus') {   // a bus fader (or the master's): its bus track, with a line from the fader's value
       stop(); const k = lk.dataset.bus, id = '@' + k; this.learnEnd();
       if (!CS.busPts(this.song(), k)) { const p = this.playPos(); this.begin(); this.busTrack(id).auto.vol = [[0, CS.busAt(this.song(), k, p != null ? p : this.S.pos || 0, this.P)]]; this.commit(); this.touched(); }
-      this.busSet(k, true); this.toast(T('learnAdded', { k: (k === CS.BUS_M ? 'MASTER' : 'BUS ' + (T('chipName')[k.replace(/_\d+$/, '')] || k)) + ' · ' + this.autoName('vol') }), 2200); return;
+      this.busSet(k, true); if (this.arr) this.arr.setAkOf(id, 'vol'); this.toast(T('learnAdded', { k: (k === CS.BUS_M ? 'MASTER' : 'BUS ' + (T('chipName')[k.replace(/_\d+$/, '')] || k)) + ' · ' + this.autoName('vol') }), 2200); return;
     }
     if (lk) { stop(); const id = lk.closest('[data-ch]').dataset.ch, k = lk.dataset.lk; this.learnEnd(); if (id !== this.S.ch) this.pickChannel(id); show(k); this.toast(T('learnAdded', { k: this.autoName(k, id) }), 2200); return; }
     if (t.closest('#side .knob, #side .seg, #side .led, #side .adsr, #side canvas')) { stop(); this.toast(T('learnNo'), 2200); }
@@ -1070,7 +1070,7 @@ class App {
     const S = this.S, k = c.bus, M = k === CS.BUS_M, row = h('div', 'trk bus' + (M ? ' mst' : '')); row.dataset.ch = c.id;
     row.style.setProperty('--c', M ? '#ffffff' : CHIP_COL[c.chip] || '#9fe8c8');
     const cn = M ? T('busTrkM') : (T('chipName')[c.chip] || c.chip) + ((c.copy || 1) > 1 ? '\u00B2' : '');
-    const nm = h('span', 'tn'); nm.innerHTML = `<b><i class="kg" data-k="bus"></i>${M ? 'MASTER' : 'BUS'}</b><small></small>`; nm.lastChild.textContent = cn; nm.title = cn + '\n' + T('busTrkH');
+    const nm = h('span', 'tn'); nm.innerHTML = `<b><i class="kg" data-k="bus"></i>${M ? 'MASTER' : 'BUS'}</b>${M ? '' : '<small></small>'}`; if (!M) nm.lastChild.textContent = cn; nm.title = cn + '\n' + T('busTrkH');
     const db = h('em', 'tc bdb'); const show = () => { const p = this.playPos(); const v = CS.masterDb(CS.busAt(this.song(), k, p != null ? p : S.pos || 0, this.P)); if (db.textContent !== v) db.textContent = v; }; show(); row._show = show;
     const mt = h('i', 'mt'); mt.dataset.bus = k;
     row.append(mt, nm, db);

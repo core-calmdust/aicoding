@@ -845,7 +845,7 @@ T.add('fr', {
 "laneParH": "Automation d’un bouton de son : tant qu’il y a une ligne, le bouton la suit (ce canal seulement ; l’instrument ne change pas). Tourner le bouton déplace toute la ligne",
 "autoNoPar": "Le son de ce canal n’a pas ce bouton",
 "busTrkM": "mix complet",
-"busTrkH": "Piste de bus : automation du volume du bus d’une puce (MASTER : tout le mix). Agrandissez la ligne pour voir la courbe et la dessiner au crayon ; les faders de bus et MASTER du mixeur la suivent",
+"busTrkH": "Piste de bus : automation du volume du bus d’une puce (MASTER : tout le mix). Le bouton d’automation ouvre la courbe en dessous ; dessinez-la au crayon. Les faders de bus et MASTER de la console la suivent",
 "busTrkHide": "Fermer la piste de bus (la courbe reste)",
 "busTrkShow": "Afficher / fermer la piste de bus (automation du volume) dans l’arrangement",
 "busTrkAddM": "Piste MASTER",

@@ -845,7 +845,7 @@ T.add('pt', {
 "laneParH": "Automação de um botão de som: enquanto houver linha, o botão a segue (só este canal; o instrumento não muda). Girar o botão move a linha inteira",
 "autoNoPar": "O som deste canal não tem esse botão",
 "busTrkM": "mix inteiro",
-"busTrkH": "Faixa de bus: automação do volume do bus de um chip (MASTER: a mixagem toda). Aumente a linha para ver a curva e desenhá-la com a caneta; os faders de bus e MASTER do mixer a seguem",
+"busTrkH": "Faixa de bus: automação do volume do bus de um chip (MASTER: a mixagem toda). O botão de automação abre a curva abaixo; desenhe-a com a caneta. Os faders de bus e MASTER do mixer a seguem",
 "busTrkHide": "Fechar a faixa de bus (a curva fica)",
 "busTrkShow": "Mostrar / fechar a faixa de bus (automação de volume) no arranjo",
 "busTrkAddM": "Faixa MASTER",

@@ -845,7 +845,7 @@ T.add('es', {
 "laneParH": "Automatización de una perilla de sonido: mientras haya línea, la perilla la sigue (solo este canal; el instrumento no cambia). Girar la perilla mueve toda la línea",
 "autoNoPar": "El sonido de este canal no tiene esa perilla",
 "busTrkM": "mezcla completa",
-"busTrkH": "Pista de bus: automatización del volumen del bus de un chip (MASTER: toda la mezcla). Agranda la fila para ver la línea y dibújala con el lápiz; los faders de bus y MASTER del mezclador la siguen",
+"busTrkH": "Pista de bus: automatización del volumen del bus de un chip (MASTER: toda la mezcla). El botón de automatización abre la línea debajo; dibújala con el lápiz. Los faders de bus y MASTER del mezclador la siguen",
 "busTrkHide": "Cerrar la pista de bus (la línea se conserva)",
 "busTrkShow": "Mostrar / cerrar la pista de bus (automatización del volumen) en el arreglo",
 "busTrkAddM": "Pista MASTER",
