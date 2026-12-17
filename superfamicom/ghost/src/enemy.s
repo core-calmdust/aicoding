@@ -2948,13 +2948,15 @@ DrEmber:
   adc #GXF_SHELL_EMP00
   jsr GxPut
   ; its tail: a dot at x − vx × 4, y − 4 (every other frame, alternating between embers: it twinkles, and the
-  ; burst's frames stay in time)
+  ; burst's frames stay in time; none while frames run late)
+  lda f:ld_shed
+  bne @tr
   txa
   lsr
   eor frame
   lsr
   bcc :+
-  rts
+@tr: rts
 : lda bqx
   pha
   sec

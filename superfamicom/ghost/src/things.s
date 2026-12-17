@@ -257,6 +257,64 @@ PopDraw:
   clc
   adc #OBJ_TOP-8
   sta t1
+  ; the fast way: all of it on screen (x 0..256−8n, y 0..223) and room in the OAM → write it straight
+  cmp #224
+  bcs @slow
+  lda pd_x
+  bmi @slow
+  lda pd_n
+  beq @slow
+  asl
+  asl
+  asl
+  clc
+  adc pd_x
+  cmp #257
+  bcs @slow
+  lda pd_n
+  clc
+  adc oam_n
+  cmp #129
+  bcs @slow
+  lda oam_n
+  asl
+  asl
+  tax
+  ldy #0
+@fc: lda pd_s,y
+  and #$FF
+  cmp #' '
+  beq @fs
+  sbc #32
+  phy
+  tay
+  lda [p1],y
+  ply
+  and #$FF
+  clc
+  adc #OT_SM
+  ora pd_attr
+  sta oam+2,x
+  A8
+  lda pd_x
+  sta oam,x
+  lda t1
+  sta oam+1,x
+  A16
+  inx
+  inx
+  inx
+  inx
+  inc oam_n
+@fs: lda pd_x
+  clc
+  adc #8
+  sta pd_x
+  iny
+  cpy pd_n
+  bne @fc
+  bra @e
+@slow:
   ldy #0
 @c: cpy pd_n
   beq @e
@@ -305,50 +363,35 @@ pd_v: .res 4
 BcdToPd:
   .a16
   .i16
-  stz pd_n0
   ldx #0                     ; output
-  ldy #0                     ; nibble from the top (8)
-@d: tya
-  lsr
-  eor #3
-  tax
-  lda pd_v,x
-  ldx pd_n0
-  and #$FF
-  sta t5
-  tya
-  and #1
-  bne :+
-  lda t5
-  lsr
-  lsr
-  lsr
-  lsr
-  bra @g
-: lda t5
-  and #$0F
-@g: cpx #0
-  bne @put
-  cmp #0
-  bne @put
-  cpy #7
-  bne @nx
-@put: clc
-  adc #'0'
+  ldy #3                     ; the byte, from the top
   A8
+@d: lda pd_v,y
+  lsr
+  lsr
+  lsr
+  lsr
+  bne @h
+  cpx #0
+  beq @l
+@h: ora #'0'
   sta pd_s,x
-  A16
   inx
-@nx: stx pd_n0
-  iny
-  cpy #8
-  bne @d
+@l: lda pd_v,y
+  and #$0F
+  bne @o
+  cpx #0
+  bne @o
+  cpy #0
+  bne @nx
+@o: ora #'0'
+  sta pd_s,x
+  inx
+@nx: dey
+  bpl @d
+  A16
   stx pd_n
-  stz pd_n0
   rts
-.segment "BSS"
-pd_n0: .res 2
-.segment "CODE"
 
 ; ---- sparks (game.js sparks): A = colour, X = world x, Y = world y, t0 = how many ----
 ; (spark i: angle i / n of a turn plus the frame's, by a running sum; speed × 1.3 from TAB_S13; life 18 + (i % 3) × 4;
@@ -448,15 +491,56 @@ FxStep:
   clc
   adc #10430                 ; 40.74 × 256
   sta fx_ang
+  lda f:ld_shed              ; (frames running late: half the sparks a frame, by turns, each a double step)
+  beq :+
+  lda frame
+  and #1
+  asl
+  ora #$8000
+: sta t5
   ldx #0
   cpx fx_hi
-  beq @e
+  bne @f
+  jmp @e
 @f: lda fx_t,x
-  beq @n
-  dec fx_t,x
-  lda fx_xf,x                ; frac + v: the low byte stays, the whole pixels (signed) move it
+  bne :+
+  jmp @n
+: bit t5
+  bpl @one
+  txa
+  eor t5
+  and #2
+  beq :+
+  jmp @n
+: lda fx_t,x                 ; (two steps: t − 2, x + 2 vx, y + 2 vy + g, vy + 2 g)
+  dec a
+  beq :+
+  dec a
+: sta fx_t,x
+  lda fx_vx,x
+  asl
+  sta t6
+  lda fx_vy,x
+  asl
   clc
-  adc fx_vx,x
+  adc #15
+  sta t7
+  lda fx_vy,x
+  clc
+  adc #30
+  sta fx_vy,x
+  bra @mv
+@one: dec fx_t,x
+  lda fx_vx,x
+  sta t6
+  lda fx_vy,x
+  sta t7
+  clc
+  adc #15
+  sta fx_vy,x
+@mv: lda fx_xf,x             ; frac + v: the low byte stays, the whole pixels (signed) move it
+  clc
+  adc t6
   tay
   and #$FF
   sta fx_xf,x
@@ -471,7 +555,7 @@ FxStep:
   sta fx_x,x
   lda fx_yf,x
   clc
-  adc fx_vy,x
+  adc t7
   tay
   and #$FF
   sta fx_yf,x
@@ -484,14 +568,11 @@ FxStep:
   clc
 : adc fx_y,x
   sta fx_y,x
-  lda fx_vy,x
-  clc
-  adc #15
-  sta fx_vy,x
 @n: inx
   inx
   cpx fx_hi
-  bne @f
+  beq @sh
+  jmp @f
 @sh: ldx fx_hi              ; (the slots run out at the top: the loops shorter)
   beq @e
   lda fx_t-2,x
@@ -517,10 +598,12 @@ FxDraw:
 : sta t5
   ldx #0
   cpx fx_hi
-  beq @e
+  bne @f
+  jmp @e
 @f: lda fx_t,x
-  beq @n
-  bit t5
+  bne :+
+  jmp @n
+: bit t5
   bpl :+
   txa
   eor t5
