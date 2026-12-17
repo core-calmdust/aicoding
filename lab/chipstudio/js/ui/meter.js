@@ -24,21 +24,13 @@ const ABS_G = Math.pow(10, (-70 + 0.691) / 10), lufs = e => e > 0 ? -0.691 + 10 
 const LVK = [[3, 1.04], [0, 1], [-3, .915], [-6, .835], [-9, .76], [-12, .69], [-18, .565], [-24, .455], [-30, .355], [-40, .215], [-50, .1], [-60, 0]];
 const lvF = d => { if (d >= 3) return 1.04; for (let i = 1; i < LVK.length; i++) { const [a, fa] = LVK[i - 1], [b, fb] = LVK[i]; if (d >= b) return fb + (fa - fb) * (d - b) / (a - b); } return 0; };
 // [12-18 こあ「カラーリングは全体的にこういう感じ」] graphite greys, a soft grey spectrum, green-to-yellow meters, yellow accents
-const C = { bg: '#141519', ink: '#8d929c', dim: '#5f646e', grid: 'rgba(255,255,255,.05)', grid2: 'rgba(255,255,255,.1)', ac: '#7cba34', amb: '#e6d443', red: '#ff5b57', unlit: 'rgba(255,255,255,.045)', hi: '#e8d24a' };
+const C = { bg: '#05080b', ink: '#7c918c', dim: '#4a5a57', grid: 'rgba(160,220,205,.07)', grid2: 'rgba(160,220,205,.13)', ac: '#5ee0c0', amb: '#f2c14e', red: '#ff5b57', unlit: 'rgba(94,224,192,.075)', hi: '#f2c14e' };
 const fmt = (v, d, w) => !isFinite(v) || v < -99 ? '−∞' : (v < 0 ? '−' : v > 0 && w ? '+' : '') + Math.abs(v).toFixed(d == null ? 1 : d);
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 const off = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 // the LED colour of a level (dBFS): green, yellow-green from −24, yellow from −12, red from −3
-/* [12-18 こあ「1/3oct のカラーリングも他のメーターと相性のいい感じに」] the bands as the curve: graphite to a pale grey as they
-   rise, the curve's yellow near the top, red only at the last 3 dB */
-const bandCol = d => {
-  if (d >= -3) return C.red;
-  if (d >= -12) { const u = (d + 12) / 9; return mixC([214, 214, 205], [232, 210, 74], u); }
-  const u = Math.max(0, (d + 60) / 48); return mixC([62, 66, 76], [200, 205, 214], Math.pow(u, 0.9));
-};
-const mixC = (a, b, u) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * u)).join(',') + ')';
-const ledCol = d => d >= -3 ? C.red : d >= -12 ? C.amb : d >= -24 ? '#a9c93a' : C.ac;
+const ledCol = d => d >= -3 ? C.red : d >= -12 ? C.amb : d >= -24 ? '#8ff0c0' : C.ac;
 
 class Meter {
   constructor(app) {
@@ -309,7 +301,7 @@ class Meter {
     const { L, T, W, H } = G, [lo, hi] = this.dbRange();
     if (mode === 'curve') return this.curveBg(c, G, cv, g);
     if (mode === 'bands') {   // the curve's lit panel
-      const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#24272f'); bg.addColorStop(0.55, '#1a1c22'); bg.addColorStop(1, '#121318'); rr(g, L, T, W, H, 4); g.fillStyle = bg; g.fill();
+      const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#0d171b'); bg.addColorStop(0.55, '#081013'); bg.addColorStop(1, '#05090b'); rr(g, L, T, W, H, 4); g.fillStyle = bg; g.fill();
       const gl = g.createRadialGradient(L + W * 0.45, T + H * 1.1, 10, L + W * 0.45, T + H * 1.1, W * 0.7); gl.addColorStop(0, 'rgba(255,255,255,.05)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(L, T, W, H);
     } else { rr(g, L, T, W, H, 4); g.fillStyle = C.bg; g.fill(); }
     g.font = '600 9.5px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'right';
@@ -319,28 +311,31 @@ class Meter {
     }
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     if (mode === 'bands') {
-      const n = BANDS.length, bw = W / n, seg = this.segOf(H, lo, hi);
+      /* [12-18 こあ「1/3 は業務用っぽさより洗練されたビジュアルに」] slim glass bars, no LED ladder: a faint track, a bar
+         lit from deep teal to mint (amber for the last 12 dB, red for the last 3), a bright cap, a thin hold line */
+      const n = BANDS.length, bw = W / n, bwi = Math.max(3, Math.min(bw * 0.58, 22)), Y = d => T + (hi - d) / (hi - lo) * H;
       for (let i = 0; i < n; i++) {
-        const x = L + i * bw + 1.5, w = bw - 3;
-        for (let k = 0; k < seg.n; k++) { g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
+        const x = L + (i + 0.5) * bw - bwi / 2;
+        rr(g, x, T, bwi, H, Math.min(3, bwi / 2)); g.fillStyle = 'rgba(94,224,192,.035)'; g.fill();
         if (i % 2 === 0 || bw > 26) { g.fillStyle = C.ink; g.fillText(BLBL[i], L + (i + 0.5) * bw, T + H + 13); }
       }
-      // the lit picture: every segment lit in its level's colour (drawn through a clip per band each frame)
       const lit = off(c.el.width, c.el.height), q = lit.getContext('2d'); q.scale(c.dpr, c.dpr);
-      for (let i = 0; i < n; i++) {
-        const x = L + i * bw + 1.5, w = bw - 3;
-        for (let k = 0; k < seg.n; k++) { const d = lo + (k + 0.5) * seg.db; q.fillStyle = bandCol(d); q.fillRect(x, T + H - (k + 1) * seg.px + 1, w, seg.px - 1.2); }
-      }
-      // a soft sheen across the LEDs
-      q.globalCompositeOperation = 'source-atop'; const sh = q.createLinearGradient(0, T, 0, T + H); sh.addColorStop(0, 'rgba(255,255,255,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.1)'); q.fillStyle = sh; q.fillRect(L, T, W, H);
-      c.lit = lit; c.seg = seg;
+      const gr = q.createLinearGradient(0, T + H, 0, T);
+      const at = d => Math.max(0, Math.min(1, (d - lo) / (hi - lo)));
+      gr.addColorStop(0, 'rgba(22,92,80,.55)'); gr.addColorStop(at(-40), 'rgba(48,170,145,.82)'); gr.addColorStop(at(-18), '#5ee0c0'); gr.addColorStop(at(-12), '#a6f3dc');
+      gr.addColorStop(at(-6), '#f2c14e'); gr.addColorStop(at(-3), '#f2a24e'); gr.addColorStop(at(-2.9), '#ff5b57'); gr.addColorStop(1, '#ff5b57');
+      for (let i = 0; i < n; i++) { const x = L + (i + 0.5) * bw - bwi / 2; q.fillStyle = gr; q.fillRect(x, T, bwi, H); }
+      // glass: a light edge on the left, a darker one on the right
+      q.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < n; i++) { const x = L + (i + 0.5) * bw - bwi / 2, sg = q.createLinearGradient(x, 0, x + bwi, 0); sg.addColorStop(0, 'rgba(255,255,255,.22)'); sg.addColorStop(0.35, 'rgba(255,255,255,.04)'); sg.addColorStop(1, 'rgba(0,0,0,.18)'); q.fillStyle = sg; q.fillRect(x, T, bwi, H); }
+      c.lit = lit; c.bwi = bwi; c.Yb = Y;
     } else if (mode === 'gram') {
       g.fillStyle = C.ink; g.textAlign = 'right'; g.fillText('NOW', L + W, T + H + 13); g.textAlign = 'left';
       g.fillText('−' + Math.round(W * c.dpr / 60) + ' s', L, T + H + 13);
-      const ar = g.createLinearGradient(L + 60, 0, L + W - 40, 0); ar.addColorStop(0, 'rgba(225,230,240,0)'); ar.addColorStop(1, 'rgba(225,230,240,.25)'); g.fillStyle = ar; g.fillRect(L + 60, T + H + 9, W - 100, 1);
+      const ar = g.createLinearGradient(L + 60, 0, L + W - 40, 0); ar.addColorStop(0, 'rgba(225,230,240,0)'); ar.addColorStop(1, 'rgba(160,220,205,.25)'); g.fillStyle = ar; g.fillRect(L + 60, T + H + 9, W - 100, 1);
     } else {
       for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { const x = L + this.fx(f, W); g.fillStyle = C.grid; g.fillRect(Math.round(x), T, 1, H); }
-      for (const f of [20, 30, 40, 60, 80, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = L + this.fx(f, W); g.fillStyle = 'rgba(225,230,240,.035)'; g.fillRect(Math.round(x), T, 1, H); }
+      for (const f of [20, 30, 40, 60, 80, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = L + this.fx(f, W); g.fillStyle = 'rgba(160,220,205,.035)'; g.fillRect(Math.round(x), T, 1, H); }
       g.fillStyle = C.ink; let lx = -99;
       for (const [f, s] of [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']]) { const x = Math.max(L + 8, Math.min(L + W - 10, L + this.fx(f, W))); if (x - lx < 30) continue; g.fillText(s, x, T + H + 13); lx = x; }
     }
@@ -350,22 +345,22 @@ class Meter {
      of the recent peaks behind, the dB scale on the right and a pair of slim level meters at the right edge */
   curveBg(c, G, cv, g) {
     const { L, T, W, H } = G, [lo, hi] = this.dbRange(), Y = d => T + (hi - d) / (hi - lo) * H;
-    const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#24272f'); bg.addColorStop(0.55, '#1a1c22'); bg.addColorStop(1, '#121318'); g.fillStyle = bg; g.fillRect(0, 0, c.w, c.h);
+    const bg = g.createLinearGradient(0, 0, 0, c.h); bg.addColorStop(0, '#0d171b'); bg.addColorStop(0.55, '#081013'); bg.addColorStop(1, '#05090b'); g.fillStyle = bg; g.fillRect(0, 0, c.w, c.h);
     // a faint glow from below, as a lit panel
     const gl = g.createRadialGradient(L + W * 0.45, T + H * 1.1, 10, L + W * 0.45, T + H * 1.1, W * 0.7); gl.addColorStop(0, 'rgba(255,255,255,.05)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(L, T, W, H);
     g.font = '500 9.5px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'right';
     const st = H < 160 ? 20 : 10;
-    for (let d = hi - st; d > lo; d -= st) { const y = Math.round(Y(d)) + 0.5; g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(L, y, W, 1); g.fillStyle = '#8d929c'; g.fillText('−' + (-d), L + W + 26, y); }
+    for (let d = hi - st; d > lo; d -= st) { const y = Math.round(Y(d)) + 0.5; g.fillStyle = 'rgba(255,255,255,.045)'; g.fillRect(L, y, W, 1); g.fillStyle = C.ink; g.fillText('−' + (-d), L + W + 26, y); }
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let lx = -99;
     for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) { const x = Math.round(L + this.fx(f, W)) + 0.5; g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x, T, 1, H); }
     for (const f of [30, 40, 60, 70, 80, 90, 300, 400, 600, 700, 800, 900, 3000, 4000, 6000, 7000, 8000, 9000]) { const x = Math.round(L + this.fx(f, W)) + 0.5; g.fillStyle = 'rgba(255,255,255,.018)'; g.fillRect(x, T, 1, H); }
-    g.fillStyle = '#8d929c';
+    g.fillStyle = C.ink;
     for (const [f, s] of [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']]) { const x = Math.max(L + 10, Math.min(L + W - 10, L + this.fx(f, W))); if (x - lx < 30) continue; g.fillText(s, x, T + H + 13); lx = x; }
     // the meters' wells, and their colour (green at the foot, yellow at the top) drawn once
     const mx = L + W + 34, mw = 7, mh = H - 16, my = T + 14;
-    for (let i = 0; i < 2; i++) { rr(g, mx + i * (mw + 3) - 1, my - 1, mw + 2, mh + 2, 2); g.fillStyle = '#0b0c0f'; g.fill(); }
+    for (let i = 0; i < 2; i++) { rr(g, mx + i * (mw + 3) - 1, my - 1, mw + 2, mh + 2, 2); g.fillStyle = '#03070a'; g.fill(); }
     const lit = off(c.el.width, c.el.height), q = lit.getContext('2d'); q.scale(c.dpr, c.dpr);
-    const mg = q.createLinearGradient(0, my + mh, 0, my); mg.addColorStop(0, '#2f6b22'); mg.addColorStop(0.55, '#6fae2c'); mg.addColorStop(0.82, '#c9d63a'); mg.addColorStop(1, '#f2e24a');
+    const mg = q.createLinearGradient(0, my + mh, 0, my); mg.addColorStop(0, '#1d6a5c'); mg.addColorStop(0.55, '#3fc7a8'); mg.addColorStop(0.82, '#8ff0c0'); mg.addColorStop(1, '#f2c14e');
     q.fillStyle = mg; for (let i = 0; i < 2; i++) q.fillRect(mx + i * (mw + 3), my, mw, mh);
     c.lit = lit; c.mg = { x: mx, w: mw, y: my, h: mh };
     return cv;
@@ -400,13 +395,13 @@ class Meter {
     };
     g.save(); g.beginPath(); g.rect(L, T, W, H); g.clip();
     if (!c.cf || c.cfH !== H) {
-      const a = g.createLinearGradient(0, T, 0, T + H); a.addColorStop(0, 'rgba(236,240,248,.13)'); a.addColorStop(1, 'rgba(236,240,248,.06)'); c.cg = a;
-      const b = g.createLinearGradient(0, T, 0, T + H); b.addColorStop(0, 'rgba(205,212,226,.34)'); b.addColorStop(0.6, 'rgba(170,178,194,.22)'); b.addColorStop(1, 'rgba(150,158,174,.12)'); c.cf = b; c.cfH = H;
+      const a = g.createLinearGradient(0, T, 0, T + H); a.addColorStop(0, 'rgba(94,224,192,.12)'); a.addColorStop(1, 'rgba(94,224,192,.04)'); c.cg = a;
+      const b = g.createLinearGradient(0, T, 0, T + H); b.addColorStop(0, 'rgba(94,224,192,.42)'); b.addColorStop(0.6, 'rgba(60,180,155,.22)'); b.addColorStop(1, 'rgba(40,140,120,.06)'); c.cf = b; c.cfH = H;
     }
     path(S.h, true); g.fillStyle = c.cg; g.fill();
     path(S.h, false); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1; g.stroke();
     path(S.v, true); g.fillStyle = c.cf; g.fill();
-    path(S.v, false); g.lineJoin = 'round'; g.strokeStyle = 'rgba(238,242,248,.82)'; g.lineWidth = 1.25; g.stroke();
+    path(S.v, false); g.lineJoin = 'round'; g.strokeStyle = 'rgba(170,250,228,.9)'; g.lineWidth = 1.25; g.stroke();
     g.restore();
     this.curveMeters(g, dt, c);
   }
@@ -419,7 +414,7 @@ class Meter {
       if (p[0] >= p[1]) { p[1] = p[0]; p[2] = this.now; } else if (this.now - p[2] > 1500) p[1] = Math.max(p[0], p[1] - 16 * dt);
       const x = M.x + i * (M.w + 3), y = Math.round(Y(p[0]));
       if (y < M.y + M.h) g.drawImage(c.lit, x * c.dpr, y * c.dpr, M.w * c.dpr, (M.y + M.h - y) * c.dpr, x, y, M.w, M.y + M.h - y);
-      if (p[1] > -60) { g.fillStyle = p[1] >= -0.1 ? C.red : '#f2e24a'; g.fillRect(x, Math.round(Y(p[1])) - 1, M.w, 2); }
+      if (p[1] > -60) { g.fillStyle = p[1] >= -0.1 ? C.red : '#f2c14e'; g.fillRect(x, Math.round(Y(p[1])) - 1, M.w, 2); }
     }
     const tp = adb(Math.max(this.tpMax[0], this.tpMax[1]));
     g.font = '600 9.5px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = tp > -0.05 ? C.red : '#c9ced6';
@@ -443,7 +438,7 @@ class Meter {
   specBands(g, G, dt, c) {
     const n = BANDS.length, hz = this.sr / this.an.fftSize, fd = this.fd, [lo, hi] = this.dbRange();
     if (!this.bv || this.bv.length !== n) { this.bv = new Float32Array(n).fill(-140); this.bh = new Float32Array(n).fill(-140); this.bt = new Float32Array(n); }
-    const { L, T, W, H } = G, bw = W / n, seg = c.seg;
+    const { L, T, W, H } = G, bw = W / n;
     for (let i = 0; i < n; i++) {
       const fc = BANDS[i], f0 = fc / 1.122462, f1 = Math.min(this.sr / 2, fc * 1.122462);
       // the band's power: its bins (the edge bins in part), or its strongest bin when it is narrower than the bins
@@ -457,10 +452,16 @@ class Meter {
       // ballistics: up at once, down 60 dB/s; the hold: 0.9 s, then 24 dB/s
       const cur = this.bv[i] = Math.max(v, this.bv[i] - 60 * dt);
       if (cur >= this.bh[i]) { this.bh[i] = cur; this.bt[i] = this.now; } else if (this.now - this.bt[i] > 900) this.bh[i] = Math.max(cur, this.bh[i] - 24 * dt);
-      const x = L + i * bw, k = Math.max(0, Math.min(seg.n, Math.ceil((cur - lo) / seg.db - 0.15)));
-      if (k > 0) { const y = T + H - k * seg.px; g.drawImage(c.lit, x * c.dpr, y * c.dpr, bw * c.dpr, k * seg.px * c.dpr, x, y, bw, k * seg.px); }
-      const kh = Math.min(seg.n, Math.ceil((this.bh[i] - lo) / seg.db - 0.15));
-      if (kh > 0 && kh > k) { const y = T + H - kh * seg.px + 1; g.fillStyle = this.bh[i] >= -3 ? C.red : this.bh[i] >= -12 ? C.hi : 'rgba(238,242,248,.85)'; g.fillRect(x + 1.5, y, bw - 3, seg.px - 1.2); }
+      const bwi = c.bwi, x = L + (i + 0.5) * bw - bwi / 2, Y = c.Yb, y = Math.max(T, Math.min(T + H, Y(cur)));
+      if (y < T + H - 0.5) {
+        const sy = Math.floor(y * c.dpr); g.drawImage(c.lit, Math.round(x * c.dpr), sy, Math.round(bwi * c.dpr), Math.round((T + H) * c.dpr) - sy, x, sy / c.dpr, bwi, T + H - sy / c.dpr);
+        // the cap: a short glow above, a bright rounded line at the top
+        const hot = cur >= -3 ? '255,120,110' : cur >= -12 ? '255,214,130' : '170,250,228';
+        g.fillStyle = 'rgba(' + hot + ',.16)'; g.fillRect(x - 1, y - 4, bwi + 2, 4);
+        rr(g, x, y - 1, bwi, 2.5, 1.2); g.fillStyle = 'rgba(' + hot + ',.95)'; g.fill();
+      }
+      const yh = Y(this.bh[i]);
+      if (this.bh[i] > lo && yh < y - 3) { g.fillStyle = this.bh[i] >= -3 ? C.red : this.bh[i] >= -12 ? 'rgba(242,193,78,.85)' : 'rgba(200,250,236,.55)'; g.fillRect(x, Math.round(yh), bwi, 1.5); }
     }
   }
   // the columns of the curve: the bins each pixel covers (a pixel over many bins takes their strongest)
@@ -521,7 +522,7 @@ class Meter {
     g.font = '600 9.5px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
     let ly = -99; for (const d of [0, -3, -6, -10, -15, -20, -25, -30, -40, -50, -60]) { const y = Y(d); if (y - ly < 11) continue; ly = y; g.fillStyle = C.ink; g.fillText(d ? '−' + (-d) : '0', scx, y); g.fillStyle = C.grid2; g.fillRect(xs[1] + bw + 2, Math.round(y), 4, 1); g.fillRect(xs[2] - 6, Math.round(y), 4, 1); }
     xs.forEach((x, i) => {
-      rr(g, x - 1.5, T - 1.5, bw + 3, H + 3, 3); g.fillStyle = '#0b0c0f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
+      rr(g, x - 1.5, T - 1.5, bw + 3, H + 3, 3); g.fillStyle = '#03070a'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.stroke();
       for (let y = T + H; y > T; y -= 3) { g.fillStyle = C.unlit; g.fillRect(x, y - 2, bw, 2); }
       g.fillStyle = '#c9ced6'; g.font = '700 10.5px ' + MONO; g.fillText(['L', 'R', 'M', 'S'][i], x + bw / 2, T + H + 11);
     });
@@ -532,7 +533,7 @@ class Meter {
     xs.forEach((x, i) => {
       for (let y = T + H; y > T; y -= 3) {
         const f = (T + H - y + 1) / H; let d = 0; for (let j = 1; j < LVK.length; j++) { if (f >= LVK[j][1]) { const [a, fa] = LVK[j - 1], [b, fb] = LVK[j]; d = b + (a - b) * (f - fb) / (fa - fb); break; } }
-        q.fillStyle = i < 2 ? ledCol(d) : d > tg + 3 ? C.red : d > tg + 1 ? C.amb : d > tg - 2 ? '#a9d23a' : '#7aa7d6'; q.fillRect(x, y - 2, bw, 2);
+        q.fillStyle = i < 2 ? ledCol(d) : d > tg + 3 ? C.red : d > tg + 1 ? C.amb : d > tg - 2 ? '#7ef0a0' : '#3fb7c8'; q.fillRect(x, y - 2, bw, 2);
       }
     });
     q.globalCompositeOperation = 'source-atop'; const sh = q.createLinearGradient(0, 0, c.w, 0); sh.addColorStop(0, 'rgba(255,255,255,.0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.0)'); q.fillStyle = sh; q.fillRect(0, T, c.w, H);
@@ -562,7 +563,7 @@ class Meter {
     if (isFinite(this.mMax) && this.mMax > -60) { const y = Y(this.mMax); g.fillStyle = '#f4f7fa'; g.fillRect(xs[2], Math.round(y) - 1, bw, 2); }
     // the boxes on top: the max true peak of each side (red over 0 dBTP), the over lamp between, M / S now
     g.font = '700 11px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const box = (x, w, s, hot, lab) => { rr(g, x, 3, w, 26, 4); g.fillStyle = hot ? 'rgba(255,91,87,.2)' : '#111216'; g.fill(); g.strokeStyle = hot ? 'rgba(255,91,87,.7)' : 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.fillStyle = hot ? '#ffd3cf' : '#e6ebf2'; g.font = '700 11px ' + MONO; g.fillText(s, x + w / 2, 20); g.fillStyle = C.dim; g.font = '600 7.5px ' + MONO; g.fillText(lab, x + w / 2, 9); };
+    const box = (x, w, s, hot, lab) => { rr(g, x, 3, w, 26, 4); g.fillStyle = hot ? 'rgba(255,91,87,.2)' : '#07100f'; g.fill(); g.strokeStyle = hot ? 'rgba(255,91,87,.7)' : 'rgba(255,255,255,.09)'; g.lineWidth = 1; g.stroke(); g.fillStyle = hot ? '#ffd3cf' : '#e6ebf2'; g.font = '700 11px ' + MONO; g.fillText(s, x + w / 2, 20); g.fillStyle = C.dim; g.font = '600 7.5px ' + MONO; g.fillText(lab, x + w / 2, 9); };
     const tp = this.tpMax.map(adb), w2 = xs[1] + bw - xs[0] + 6, w3 = xs[3] + bw - xs[2] + 6;
     box(xs[0] - 3, w2, fmt(Math.max(tp[0], tp[1]), 1, 1), Math.max(tp[0], tp[1]) > -0.05, 'TP MAX');
     box(xs[2] - 3, w3, fmt(this.M, 1), isFinite(this.M) && this.M > this.o.target + 3, 'M LUFS');
@@ -578,7 +579,7 @@ class Meter {
     if (!c.bg) { c.bg = 1; this.gonOverlay(o, cx, cy, R); const g0 = this.ctx(tc); g0.fillStyle = C.bg; g0.fillRect(0, 0, c.w, c.h); }
     const g = this.ctx(tc);
     // the phosphor: the old trace fades
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(20,21,25,' + (1 - Math.pow(0.7, dt * 60)).toFixed(3) + ')'; g.fillRect(0, 0, c.w, c.h);
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(5,8,11,' + (1 - Math.pow(0.7, dt * 60)).toFixed(3) + ')'; g.fillRect(0, 0, c.w, c.h);
     // the samples since the last frame (and a little before)
     const L = this.tL, Rr = this.tR, n = Math.min(L.length, Math.round(this.sr * dt) + 160), s0 = L.length - n;
     let m = 0; for (let i = s0; i < L.length; i += 4) { const a = Math.abs(L[i] + Rr[i]), b = Math.abs(L[i] - Rr[i]); if (a > m) m = a; if (b > m) m = b; }
@@ -588,7 +589,7 @@ class Meter {
     const k = this.o.auto ? 0.92 * R / (Math.SQRT2 * Math.max(0.004, this.gEnv)) : R / 2;
     g.globalCompositeOperation = 'lighter'; g.beginPath();
     for (let i = s0; i < L.length; i++) { const l = L[i], r = Rr[i], x = cx + (r - l) * k, y = cy - (l + r) * k; if (i === s0) g.moveTo(x, y); else g.lineTo(x, y); }
-    g.strokeStyle = 'rgba(228,234,244,.34)'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = 'rgba(120,240,205,.34)'; g.lineWidth = 1; g.stroke();
     g.globalCompositeOperation = 'source-over';
     // the trail (kept off the page) and the graticule over it, onto the page's canvas
     const v = c.g; v.setTransform(1, 0, 0, 1, 0, 0); v.drawImage(c.tr, 0, 0); v.drawImage(o.el, 0, 0);
@@ -597,12 +598,12 @@ class Meter {
   }
   gonOverlay(o, cx, cy, R) {
     const g = this.ctx(o); g.clearRect(0, 0, o.w, o.h);
-    g.strokeStyle = 'rgba(225,230,240,.14)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(160,220,205,.14)'; g.lineWidth = 1;
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = 'rgba(225,230,240,.07)'; g.beginPath(); g.arc(cx, cy, R / 2, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(160,220,205,.07)'; g.beginPath(); g.arc(cx, cy, R / 2, 0, Math.PI * 2); g.stroke();
     const d = R * Math.SQRT1_2; g.setLineDash([3, 4]);
     g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); g.stroke(); g.setLineDash([]);
-    g.strokeStyle = 'rgba(225,230,240,.11)'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
+    g.strokeStyle = 'rgba(160,220,205,.11)'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
     g.font = '700 10px ' + MONO; g.fillStyle = C.ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('M', cx, cy - R - 0.5 + 9); g.fillText('L', cx - d - 6, cy - d - 6); g.fillText('R', cx + d + 6, cy - d - 6);
     g.fillStyle = C.dim; g.fillText('+S', cx - R + 10, cy - 8); g.fillText('−S', cx + R - 10, cy - 8);
@@ -616,7 +617,7 @@ class Meter {
     this.cor = this.cor == null ? cor : this.cor + (cor - this.cor) * Math.min(1, dt * 8);
     const bar = (y, v, lab, l, r, col) => {
       const x = 22, w = c.w - 44, h = 9, mid = x + w / 2;
-      rr(g, x, y, w, h, 4.5); g.fillStyle = '#0b0c0f'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
+      rr(g, x, y, w, h, 4.5); g.fillStyle = '#03070a'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
       const e = mid + v * w / 2; g.fillStyle = col; g.fillRect(Math.min(mid, e), y + 2, Math.abs(e - mid), h - 4);
       g.fillStyle = '#f4f7fa'; g.fillRect(Math.round(e) - 1, y - 1, 2, h + 2);
       g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(mid, y + 1, 1, h - 2);
@@ -625,17 +626,17 @@ class Meter {
     };
     const cc = this.cor;
     bar(5, cc, 'CORRELATION  ' + (cc >= 0 ? '+' : '−') + Math.abs(cc).toFixed(2), '−1', '+1', cc < -0.05 ? C.red : cc < 0.3 ? C.amb : C.ac);
-    bar(32, bal, 'BALANCE', 'L', 'R', '#8fb4d8');
+    bar(32, bal, 'BALANCE', 'L', 'R', '#3fb7c8');
   }
   /* LOUDNESS */
   drawLoud() {
     const c = this.cv.loud; if (!c.w) return; const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
     const tg = this.o.target, nw = Math.max(210, Math.min(340, c.w * 0.44)), H = c.h;
     // the numbers: the integrated large, the rest in a grid
-    const col = v => !isFinite(v) ? '#6a6f78' : v > tg + 1 ? '#f0b84a' : v > tg - 1 ? '#b5dc4a' : '#dfe2e8';
+    const col = v => !isFinite(v) ? '#4a5a57' : v > tg + 1 ? '#f2c14e' : v > tg - 1 ? '#5ee0c0' : '#d6ece6';
     { const tp = adb(Math.max(this.tpMax[0], this.tpMax[1])); this.tx = { I: this.I, M: this.M, S: this.S, LRA: this.LRA, TP: tp, PLR: isFinite(this.I) && tp > -100 ? tp - this.I : NaN, MM: this.mMax }; }
     const X = this.tx;
-    rr(g, 2, 2, nw - 6, H - 4, 8); const bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, '#202227'); bgr.addColorStop(1, '#16171b'); g.fillStyle = bgr; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
+    rr(g, 2, 2, nw - 6, H - 4, 8); const bgr = g.createLinearGradient(0, 0, 0, H); bgr.addColorStop(0, '#0c1519'); bgr.addColorStop(1, '#070c0f'); g.fillStyle = bgr; g.fill(); g.strokeStyle = 'rgba(255,255,255,.07)'; g.stroke();
     const big = Math.max(20, Math.min(46, H * 0.26, nw * 0.16));
     g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = C.dim; g.font = '700 9px ' + MONO; g.fillText('INTEGRATED', 14, 18);
     g.textAlign = 'right'; g.fillText('LUFS', nw - 14, 18);
@@ -665,16 +666,16 @@ class Meter {
     rr(g, gx, gt, gw, gh, 4); g.fillStyle = C.bg; g.fill();
     g.font = '600 9.5px ' + MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
     const ys = gh < 120 ? 12 : 6; for (let v = Math.ceil(hi / ys) * ys; v >= lo; v -= ys) { const y = Y(v); if (y < gt + 2 || y > gt + gh - 2) continue; g.fillStyle = C.grid; g.fillRect(gx, Math.round(y), gw, 1); g.fillStyle = C.ink; g.fillText(v ? '−' + (-v) : '0', gx - 5, y); }
-    g.fillStyle = 'rgba(232,210,74,.07)'; g.fillRect(gx, Y(tg + 1), gw, Y(tg - 1) - Y(tg + 1)); g.fillStyle = 'rgba(232,210,74,.6)'; g.fillRect(gx, Math.round(Y(tg)), gw, 1);
+    g.fillStyle = 'rgba(94,224,192,.06)'; g.fillRect(gx, Y(tg + 1), gw, Y(tg - 1) - Y(tg + 1)); g.fillStyle = 'rgba(94,224,192,.55)'; g.fillRect(gx, Math.round(Y(tg)), gw, 1);
     const N = this.hS.length, st = gw / (N - 1);
     g.save(); g.beginPath(); g.rect(gx, gt, gw, gh); g.clip();
     g.beginPath(); let on = false;
     for (let j = 0; j < N; j++) { const v = this.hS[(this.hi + j) % N], x = gx + j * st; if (!isFinite(v) || v < lo) { if (on) { g.lineTo(x - st, gt + gh); on = false; } continue; } if (!on) { g.moveTo(x, gt + gh); on = true; } g.lineTo(x, Y(v)); }
     if (on) g.lineTo(gx + gw, gt + gh);
-    const fg = g.createLinearGradient(0, gt, 0, gt + gh); fg.addColorStop(0, 'rgba(225,230,240,.32)'); fg.addColorStop(Math.max(0, Math.min(1, (Y(tg) - gt) / gh)), 'rgba(190,198,212,.22)'); fg.addColorStop(1, 'rgba(160,168,182,.06)'); g.fillStyle = fg; g.fill();
+    const fg = g.createLinearGradient(0, gt, 0, gt + gh); fg.addColorStop(0, 'rgba(242,193,78,.3)'); fg.addColorStop(Math.max(0, Math.min(1, (Y(tg) - gt) / gh)), 'rgba(94,224,192,.24)'); fg.addColorStop(1, 'rgba(94,224,192,.04)'); g.fillStyle = fg; g.fill();
     g.beginPath(); on = false;
     for (let j = 0; j < N; j++) { const v = this.hM[(this.hi + j) % N], x = gx + j * st; if (!isFinite(v) || v < lo) { on = false; continue; } if (!on) { g.moveTo(x, Y(v)); on = true; } else g.lineTo(x, Y(v)); }
-    g.strokeStyle = 'rgba(232,210,74,.8)'; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(170,250,228,.85)'; g.lineWidth = 1.2; g.stroke();
     g.restore();
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = C.dim; g.font = '600 9px ' + MONO; if (gw > 120) g.fillText('−60 s', gx, H - 4); g.textAlign = 'right'; g.fillText('S  /  M', gx + gw, H - 4);
   }
@@ -692,17 +693,17 @@ class Meter {
         let mx = 0; for (const c of this.hs) if (c > mx) mx = c; const bw = w / bins;
         for (let k = 0; k < bins; k++) {
           const c = this.hs[k]; if (!c) continue; const bh = Math.max(1, c / mx * hh), v = lo + k + 0.5;
-          g.fillStyle = Math.abs(v - tg) <= 1 ? 'rgba(232,210,74,.75)' : v > tg ? 'rgba(240,184,74,.6)' : 'rgba(205,212,226,.38)';
+          g.fillStyle = Math.abs(v - tg) <= 1 ? 'rgba(94,224,192,.8)' : v > tg ? 'rgba(242,193,78,.6)' : 'rgba(160,220,205,.32)';
           g.fillRect(x + k * bw + 1, hy + hh - bh, bw - 2, bh);
         }
       } else { g.fillStyle = 'rgba(255,255,255,.12)'; g.textAlign = 'center'; g.font = '600 9px ' + MONO; g.fillText('—', x + w / 2, hy + hh / 2); }
       g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, hy + hh, w, 1);
     }
     // the gauge's track, the ±1 LU band, the LRA's span, S filled, M a line, I a triangle, the target a yellow tick
-    rr(g, x, gyb, w, gh, 3); g.fillStyle = '#0f1013'; g.fill();
+    rr(g, x, gyb, w, gh, 3); g.fillStyle = '#050a0c'; g.fill();
     g.fillStyle = 'rgba(232,210,74,.14)'; g.fillRect(gx(tg - 1), gyb, gx(tg + 1) - gx(tg - 1), gh);
-    if (this.lraR) { g.fillStyle = 'rgba(205,212,226,.16)'; g.fillRect(gx(this.lraR[0]), gyb + 1, Math.max(1, gx(this.lraR[1]) - gx(this.lraR[0])), gh - 2); }
-    if (isFinite(X.S) && X.S > lo) { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#4f8a2a'); gr.addColorStop((18 - 1) / 24, '#a9c93a'); gr.addColorStop(19 / 24, '#e6d443'); gr.addColorStop(1, '#ff5b57'); g.fillStyle = gr; g.fillRect(x + 1, gyb + 3, gx(X.S) - x - 1, gh - 6); }
+    if (this.lraR) { g.fillStyle = 'rgba(94,224,192,.14)'; g.fillRect(gx(this.lraR[0]), gyb + 1, Math.max(1, gx(this.lraR[1]) - gx(this.lraR[0])), gh - 2); }
+    if (isFinite(X.S) && X.S > lo) { const gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#1d6a5c'); gr.addColorStop((18 - 1) / 24, '#5ee0c0'); gr.addColorStop(19 / 24, '#f2c14e'); gr.addColorStop(1, '#ff5b57'); g.fillStyle = gr; g.fillRect(x + 1, gyb + 3, gx(X.S) - x - 1, gh - 6); }
     if (isFinite(X.M) && X.M > lo) { g.fillStyle = '#f4f7fa'; g.fillRect(Math.round(gx(X.M)) - 1, gyb - 2, 2, gh + 4); }
     if (isFinite(X.I)) { const ix = gx(X.I); g.fillStyle = '#e6ebf2'; g.beginPath(); g.moveTo(ix - 4, gyb - 7); g.lineTo(ix + 4, gyb - 7); g.lineTo(ix, gyb - 2); g.fill(); }
     g.fillStyle = C.hi; g.fillRect(Math.round(gx(tg)), gyb - 3, 1, gh + 6);
@@ -723,7 +724,7 @@ class Meter {
     for (let i = 0; i < 2; i++) {
       const x = G.xs[i], y = G.ys[i], w = G.w, h = G.h, P = this.vuPiv(G, i), R = P.r;
       // the bezel, the backlit face
-      rr(g, x, y, w, h, 10); const bz = g.createLinearGradient(0, y, 0, y + h); bz.addColorStop(0, '#34373e'); bz.addColorStop(1, '#1b1c21'); g.fillStyle = bz; g.fill();
+      rr(g, x, y, w, h, 10); const bz = g.createLinearGradient(0, y, 0, y + h); bz.addColorStop(0, '#1d2a2e'); bz.addColorStop(1, '#0d1518'); g.fillStyle = bz; g.fill();
       const fx = x + 5, fy = y + 5, fw = w - 10, fh = h - 10;
       rr(g, fx, fy, fw, fh, 7); const fc = g.createRadialGradient(x + w / 2, y + h * 0.95, 4, x + w / 2, y + h * 0.7, w * 0.75); fc.addColorStop(0, '#fff3d6'); fc.addColorStop(0.55, '#efe2c2'); fc.addColorStop(1, '#cbbd99'); g.fillStyle = fc; g.fill();
       g.save(); rr(g, fx, fy, fw, fh, 7); g.clip();
