@@ -838,10 +838,7 @@ T.add('fr', {
 "mAutoPaste": "Coller dans {k} (à partir d’ici)",
 "mAutoDel": "Supprimer les points {k}",
 "mAutoAll": "Sélectionner tous les points {k}",
-"qGo": "Quantifier (Q) : les notes choisies, sinon celles des régions choisies, ramenées sur la grille",
 "qVal": "Grille",
-"qValH": "Grille de quantification",
-"qMore": "Détails de la quantification (force, swing, portée)",
 "qTitle": "Quantifier",
 "qGridF": "Grille ({g})",
 "qGridS": "Grille",
@@ -865,5 +862,11 @@ T.add('fr', {
 "qFrame": "La grille est en images : rien sur quoi quantifier",
 "qDone": "{n} notes quantifiées ({q}, force {s} %)",
 "qDoneR": "{n} notes des régions quantifiées ({q}, force {s} %)",
-"qSame": "Déjà sur {q}"
+"qSame": "Déjà sur {q}",
+"full": "Plein écran",
+"fullOff": "Quitter le plein écran",
+"k_full": "Plein écran",
+"inspTrack": "Piste",
+"inspPick": "La voie à modifier",
+"inspNotes": "{n} notes"
 });

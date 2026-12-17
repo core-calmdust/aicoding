@@ -838,10 +838,7 @@ T.add('es', {
 "mAutoPaste": "Pegar en {k} (desde aquí)",
 "mAutoDel": "Borrar los puntos de {k}",
 "mAutoAll": "Seleccionar todos los puntos de {k}",
-"qGo": "Cuantizar (Q): las notas elegidas o, si no hay, las de las regiones elegidas, llevadas a la cuadrícula",
 "qVal": "Cuadrícula",
-"qValH": "Cuadrícula de cuantización",
-"qMore": "Detalles de cuantización (fuerza, swing, rango)",
 "qTitle": "Cuantizar",
 "qGridF": "Cuadrícula ({g})",
 "qGridS": "Cuadr.",
@@ -865,5 +862,11 @@ T.add('es', {
 "qFrame": "La cuadrícula está en fotogramas: no hay a qué cuantizar",
 "qDone": "{n} notas cuantizadas ({q}, fuerza {s} %)",
 "qDoneR": "{n} notas de las regiones cuantizadas ({q}, fuerza {s} %)",
-"qSame": "Ya están en {q}"
+"qSame": "Ya están en {q}",
+"full": "Pantalla completa",
+"fullOff": "Salir de pantalla completa",
+"k_full": "Pantalla completa",
+"inspTrack": "Pista",
+"inspPick": "El canal que se edita",
+"inspNotes": "{n} notas"
 });

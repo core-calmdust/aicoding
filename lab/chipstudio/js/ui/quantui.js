@@ -1,49 +1,27 @@
 /* BIT8YTE — the quantize's controls (js/core/quant.js). [12-17 こあ「Q キーでノートやリージョンを選択した状態で反映、
    クオンタイズの詳細はピアノロール上に」]
-   On the edit bar over the roll: Q (do it), the grid it pulls to and a chip with the strength (and swing) that opens
-   the panel over the roll: every setting, a picture of the grid it makes (swing, the range each point takes, how far
-   a note moves), what Q will take now and the button. While the panel is open, or the pointer is on the bar's
-   controls, the roll draws where each note would go (Roll.drawQuant). */
+   [12-17 こあ「クオンタイズのボックスは常に出ている方が作業しやすい」] A box at the top of the inspector (the left
+   column, #qbox), always there: the grid, the strength, swing and range, the ends, a picture of the grid it makes
+   (swing, the stretch each point takes, how far a note moves), what Q takes now and the button. While the pointer is
+   on the box the roll draws where each note would go (Roll.drawQuant). */
 (function () {
 'use strict';
 const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 class Quant {
   constructor(app) {
-    this.app = app; this.open = false; this.hot = false;
-    const bar = $('#qz'), A = app;
-    $('#btnQ').onclick = () => A.quantize();
-    const qs = $('#qSel'); qs.onchange = () => { A.qSet({ q: qs.value }); qs.blur(); };
-    $('#btnQMore').onclick = () => this.toggle();
-    bar.addEventListener('pointerenter', () => { this.hot = true; A.roll.dirty = true; });
-    bar.addEventListener('pointerleave', () => { this.hot = false; A.roll.dirty = true; });
-    // the panel, over the roll under the bar's controls
-    const P = this.pop = h('div', 'qpop'); P.hidden = true; $('.rollw').append(P);
-    P.addEventListener('pointerdown', e => e.stopPropagation());
-    P.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
-    document.addEventListener('pointerdown', e => { if (this.open && !P.contains(e.target) && !e.target.closest('#qz') && !e.target.closest('#roll')) this.toggle(false); }, true);
-    addEventListener('keydown', e => { if (this.open && e.key === 'Escape' && !e.target.closest('input,select,textarea')) { this.toggle(false); } });
-    addEventListener('resize', () => this.place());
-    this.build(); this.ui();
+    this.app = app; this.hot = false; this.box = $('#qbox');
+    // the roll shows where the notes would go while the pointer is on the box
+    this.box.addEventListener('pointerenter', () => { this.hot = true; app.roll.dirty = true; });
+    this.box.addEventListener('pointerleave', () => { this.hot = false; app.roll.dirty = true; });
+    this.build();
   }
-  live() { return this.open || this.hot; }
-  toggle(on) { this.open = on == null ? !this.open : !!on; this.pop.hidden = !this.open; $('#btnQMore').setAttribute('aria-pressed', this.open); if (this.open) { this.build(); this.place(); } this.app.roll.dirty = true; }
-  place() {
-    if (!this.open) return; const b = $('#qz').getBoundingClientRect(), w = this.pop.parentElement.getBoundingClientRect(), pw = this.pop.offsetWidth;
-    this.pop.style.left = Math.max(8, Math.min(w.width - pw - 8, b.left - w.left)) + 'px';
-  }
-  // the grid values: the edit grid's own first (with what it is now)
-  opts(sel) {
-    const A = this.app; sel.innerHTML = '';
-    for (const [k] of CS.QVALS) { const o = h('option', '', k === 'grid' ? T('qGridF', { g: this.gridName() }) : this.valName(k)); o.value = k; sel.append(o); }
-    sel.value = A.S.q.q;
-  }
+  live() { return this.hot; }
   valName(k) { return { 2: '1/2', 4: '1/4', 8: '1/8', '8t': '1/8T', 16: '1/16', '16t': '1/16T', 32: '1/32' }[k] || k; }
   gridName() { const A = this.app, s = A.S.snap; return s === 'f' ? T('qFrames') : s === 'bar' ? T('qBar') : this.valName(s); }
   build() {
-    const A = this.app, o = A.S.q, P = this.pop; P.innerHTML = '';
-    const hd = h('div', 'qhd'); hd.append(h('b', '', T('qTitle')), h('kbd', '', window.StudioKeys ? (window.StudioKeys.keysOf('quant').map(k => window.StudioKeys.label(k))[0] || '') : 'Q'));
-    const x = h('button', 'ib s qx', '×'); x.title = T('close'); x.onclick = () => this.toggle(false); hd.append(x); P.append(hd);
+    const A = this.app, o = A.S.q, P = this.box; P.innerHTML = '';
+    const hd = h('div', 'qhd'); hd.append(h('b', '', T('qTitle')), h('kbd', '', window.StudioKeys ? (window.StudioKeys.keysOf('quant').map(k => window.StudioKeys.label(k))[0] || '') : 'Q')); P.append(hd);
     // the grid, as buttons
     const gr = h('div', 'qrow qg'); gr.append(h('span', 'ql', T('qVal')));
     const sg = h('div', 'sg qsg');
@@ -65,25 +43,22 @@ class Quant {
     ck.append(ci, h('span', '', T('qEnd'))); ck.title = T('qEndH'); P.append(ck);
     // the picture of the grid
     const cv = this.cv = h('canvas', 'qpic'); P.append(cv);
-    const ft = h('div', 'qft'); this.cnt = h('span', 'qcnt'); const go = h('button', 'tb qgo', T('qApply')); go.onclick = () => A.quantize(); ft.append(this.cnt, go); P.append(ft);
+    if (!this.ro && window.ResizeObserver) this.ro = new ResizeObserver(() => this.draw()); if (this.ro) { this.ro.disconnect(); this.ro.observe(cv); }
+    const ft = h('div', 'qft'); this.cnt = h('span', 'qcnt'); const go = this.go = h('button', 'tb qgo', T('qApply')); go.onclick = () => A.quantize(); ft.append(this.cnt, go); P.append(ft);
     this.draw(); this.count();
   }
-  // the bar's controls and the panel follow the settings
+  // the box follows the settings (a slider being dragged is left alone; the rest drawn again)
   ui() {
-    const A = this.app, o = A.S.q;
-    this.opts($('#qSel'));
-    $('#qSum').textContent = o.str + '%' + (o.sw > 50 ? ' · S' + o.sw : '');
-    $('#btnQ').title = T('qGo') + ' — ' + A.qLabel() + ' · ' + T('qStr') + ' ' + o.str + '%';
-    if (this.open) { const keep = document.activeElement && this.pop.contains(document.activeElement) && document.activeElement.type === 'range' ? [...this.pop.querySelectorAll('input[type=range]')].indexOf(document.activeElement) : -1;
-      if (keep >= 0) { this.pop.querySelectorAll('.qsg button').forEach((b, i) => b.classList.toggle('on', CS.QVALS[i][0] === o.q)); this.draw(); this.count(); }
-      else this.build(); }
+    const A = this.app, o = A.S.q, ae = document.activeElement;
+    if (ae && this.box.contains(ae) && ae.type === 'range') { this.box.querySelectorAll('.qsg button').forEach((b, i) => b.classList.toggle('on', CS.QVALS[i][0] === o.q)); this.draw(); this.count(); return; }
+    this.build();
   }
   // what Q would take now (the roll calls this as it draws the preview)
   count(plan) {
-    if (!this.open || !this.cnt) return; const A = this.app, Q = A.qTargets();
+    if (!this.cnt) return; const A = this.app, Q = A.qTargets();
     const n = Q ? Q.notes.length : 0, m = plan ? plan.length : A.qPreview().length;
-    this.cnt.textContent = !Q ? T('qNone') : !n ? T('qEmpty') : T(Q.how === 'regions' ? 'qWhatR' : 'qWhat', { n, m });
-    this.cnt.classList.toggle('mu', !n);
+    const t = !Q ? T('qNone') : !n ? T('qEmpty') : T(Q.how === 'regions' ? 'qWhatR' : 'qWhat', { n, m });
+    if (this.cnt.textContent !== t) this.cnt.textContent = t; this.cnt.classList.toggle('mu', !n); if (this.go) this.go.disabled = !n;
   }
   // two beats of the grid: its points (the swung ones lit), the stretch each takes (range), and three notes pulled
   // as far as the strength says

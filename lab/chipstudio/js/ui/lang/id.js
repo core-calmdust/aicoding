@@ -838,10 +838,7 @@ T.add('id', {
 "mAutoPaste": "Tempel ke {k} (mulai dari sini)",
 "mAutoDel": "Hapus titik {k}",
 "mAutoAll": "Pilih semua titik {k}",
-"qGo": "Kuantisasi (Q): not yang dipilih, atau jika tidak ada, not di region yang dipilih, ditarik ke grid",
 "qVal": "Grid",
-"qValH": "Grid kuantisasi",
-"qMore": "Detail kuantisasi (kekuatan, swing, jangkauan)",
 "qTitle": "Kuantisasi",
 "qGridF": "Grid ({g})",
 "qGridS": "Grid",
@@ -865,5 +862,11 @@ T.add('id', {
 "qFrame": "Grid diatur ke frame: tidak ada yang bisa dikuantisasi",
 "qDone": "{n} not dikuantisasi ({q}, kekuatan {s}%)",
 "qDoneR": "{n} not region dikuantisasi ({q}, kekuatan {s}%)",
-"qSame": "Sudah di {q}"
+"qSame": "Sudah di {q}",
+"full": "Layar penuh",
+"fullOff": "Keluar dari layar penuh",
+"k_full": "Layar penuh",
+"inspTrack": "Trek",
+"inspPick": "Kanal yang diedit",
+"inspNotes": "{n} not"
 });

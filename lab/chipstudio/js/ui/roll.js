@@ -275,7 +275,7 @@ class Roll {
       if (w > 34 && zy >= 11) { g.fillStyle = on ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.62)'; const lab = R.n === 128 ? CS.noteName(n.p) : R.label(n.p); g.fillText(lab, xs + 4, y + zy / 2); }
     }
     // [12-17] the quantize's preview: while its controls are pointed at (quantui.js), where each note would go
-    if (!echo && A.qz && A.qz.live()) this.drawQuant(g, R, r0, r1, zy, W, cl);
+    if (A.qz) { if (!echo && A.qz.live()) this.drawQuant(g, R, r0, r1, zy, W, cl); else A.qz.count(); }
     // fast arpeggios made visible: a chord's notes are joined, and the pitch that sounds each frame (the chord's order
     // plus the instrument's own arp macro) is drawn as a stepping line; an instrument whose arp macro loops shows its
     // chord tones as faint outlines

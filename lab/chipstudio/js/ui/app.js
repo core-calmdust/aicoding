@@ -10,7 +10,8 @@ const LANES = ['vel', 'vol', 'exp', 'mod', 'pb', 'pan'];
 const CHIP_COL = { '2A03': '#ff7a6b', VRC6: '#ffb84d', VRC7: '#b68cff', FDS: '#4fd6ff', MMC5: '#7fe08a', N163: '#ff7bd5', '5B': '#d4e85a', DMG: '#9bd35a', HuC6280: '#ff9f43', PSG: '#6fb8ff', SCC: '#ff6f91', OPLL: '#c79bff', YM2612: '#5f8bff', SN76489: '#8fe3c8', YM2203: '#ffa36b', YM2608: '#6be0ff', YM2610: '#ff6b9e', YM2151: '#b98cff', PCM8: '#ffd36b', SID: '#8a9bff', 'S-DSP': '#7fe0c2', Paula: '#ff9e6b', SPU: '#9db4ff', AY8910: '#7ec4ff', K005289: '#ffd166' };
 const SNAPS = [['bar', 0, 'Bar'], ['4', 4, '1/4'], ['8', 2, '1/8'], ['8t', 4 / 3, '1/8T'], ['16', 1, '1/16'], ['16t', 2 / 3, '1/16T'], ['32', 0.5, '1/32'], ['f', 0, 'Frame']];
 const CYC = '#ffcd50';   // the loop playback's range on the rulers
-const BB_CHIPS = ['2A03', 'VRC6'];   // the chips a BITBOX game plays (the NSF takes them all)
+const BB_CHIPS = ['2A03', 'VRC6'];
+const TL_UH = 34, TL_CH = 26;   // the track list's unit and chip headers (px, as css/studio.css #tracks sets them)   // the chips a BITBOX game plays (the NSF takes them all)
 
 /* ---------------- saving (IndexedDB) ---------------- */
 const DB = {
@@ -694,6 +695,11 @@ class App {
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
+    $('#unitAdd').onclick = () => this.unitDialog();
+    // [12-17 こあ「F キーでフルスク（割り当て可能）、右上アイコンにも」]
+    $('#btnFull').onclick = () => this.fullToggle();
+    const fsc = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement); $('#btnFull').classList.toggle('on', on); $('#btnFull').title = T(on ? 'fullOff' : 'full'); };
+    document.addEventListener('fullscreenchange', fsc); document.addEventListener('webkitfullscreenchange', fsc);
     // [12-16 こあ「この部分をワンセットで中央寄せ」] the LCD, its options and the view buttons as one set in the header's
     // middle: on the screen's centre when the sides leave room, else in the middle of the space between them
     const top = $('#top'), mid = $('#top .tsd.c'), lft = $('#top .tsd.l'), rgt = $('#top .tsd.r');
@@ -707,6 +713,10 @@ class App {
     this.lcdUI();
     $('#btnFile').onclick = e => this.fileMenu(e.currentTarget);
     document.addEventListener('pointerdown', e => { const m = $('#menu'); if (!m.hidden && !m.contains(e.target) && !e.target.closest('#btnFile,#btnGear')) m.hidden = true; }, true);
+  }
+  fullToggle() {
+    const d = document, el = d.documentElement, on = d.fullscreenElement || d.webkitFullscreenElement;
+    try { if (on) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
   }
   help() { this.dialog(T('help'), h('div', 'help', T('helpBody') + '<br>' + T('helpArr') + '<br>' + T('helpReg') + '<br>' + T('helpSec') + '<br>' + T('helpRing')), [[T('close')]]); }
   setLang(l) { return T.set(l).then(() => { this.applyLang(); this.trkUI(); this.toolUI(true); this.refreshAll(); }).catch(() => {}); }
@@ -871,12 +881,18 @@ class App {
     const mt = h('i', 'mt'); mt.dataset.ch = c.id;
     const osc = h('canvas', 'osc'); osc.dataset.ch = c.id; osc.dataset.kind = c.kind; this.oscWatch(osc);
     row.append(osc, mt, nm, cnt, m, so, this.mix.mini(c));
-    row.onclick = () => this.pickChannel(c.id);
+    // (the row is the arrangement's track header: a click picks the channel and its whole row, as in the arrangement)
+    row.onclick = e => { if (this.arr) this.arr.headDown(c.id, e); else this.pickChannel(c.id); };
+    row.oncontextmenu = e => { e.preventDefault(); if (this.arr) this.arr.headDown(c.id, { button: 2, shiftKey: e.shiftKey, clientX: e.clientX, clientY: e.clientY }); };
     return row;
   }
   refreshTracks() {
     const B = $('#tracks'); for (const cv of B.querySelectorAll('canvas.osc')) { if (this.oscRO) this.oscRO.unobserve(cv); if (this.oscIO) this.oscIO.unobserve(cv); }
     B.innerHTML = ''; const S = this.S, song = this.song(), P = this.P, U = CS.unitsOf(P);
+    /* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合（Logic 形式）」] the list is the arrangement's track headers:
+       each row beside its row of regions. The arrangement takes the rows' order and the headers' heights between them
+       from here (tlay: the channels shown; tgap[r]: the header height above row r; tgapAll: all of it) */
+    const lay = [], ids = [], gap = []; let gh = 0; const hdr = px => { gh += px; }, rowOf = id => { gap.push(gh); ids.push(id); };
     // a group: the hardware's chips (one; a stack: one a unit, under the unit's own header)
     const groups = U ? U : [{ hw: CS.hwOf(P), copy: 1, chips: P.chips, single: true }];
     const leave = (pred) => { const cc = CS.chan(S.ch); if (!cc || pred(cc)) { const f = this.channels()[0]; if (f) S.ch = f.id; } };
@@ -888,7 +904,7 @@ class App {
         uh.append(h('i', 'ua', CS.hwArt(u.hw)), h('b', '', T('hwName')[u.hw] + sup));
         const x = h('button', 'ux', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('unitDel'); x.disabled = U.length < 2;
         x.onclick = () => { this.editProj(() => { P.units = P.units.filter(v => v !== u); P.units = CS.normUnits(P.units); leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
-        uh.append(x); B.append(uh);
+        uh.append(x); B.append(uh); hdr(TL_UH);
       }
       // the chips switched on first (in their usual order), then the ones off
       const rank = c => HC.indexOf(c) + (isOn(c) ? 0 : 100), chips = HC.slice().sort((a, b) => rank(a) - rank(b));
@@ -958,19 +974,25 @@ class App {
           tg.onclick = () => { this.editProj(() => { u.chips[cp] = on ? false : cp === 'N163' ? 4 : cp === 'OPLL' ? 'r' : cp === 'YM2612' ? 'd' : true; if (!u.chips[cp]) delete u.chips[cp]; leave(c => !CS.chOn(P, c)); }); this.sendChips(); this.refreshAll(); };
           hd.append(tg);
         }
-        B.append(hd);
+        B.append(hd); hdr(TL_CH);
         if (!on) continue;
         for (const c of mine) {
           if (!CS.chOn(P, c)) continue;
           if (S.fold[fk] && c.id !== S.ch) continue;
-          B.append(this.trackRow(c, song));
+          B.append(this.trackRow(c, song)); rowOf(c.id);
         }
       }
     }
-    if (U) {   // another unit on the stack
-      const add = h('button', 'uadd', '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' + T('unitAdd')); add.title = T('unitAddH');
-      add.onclick = () => this.unitDialog(); B.append(add);
-    }
+    this.tRows = ids.map(id => CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
+    // the stack's + (a unit more): at the top left of the arrangement
+    const ua = $('#unitAdd'); if (ua) ua.hidden = !U;
+    this.inspTrack(); this.inspOpts();
+    if (this.arr) { this.arr.trow = null; this.arr.draw(); }
+  }
+  /* ---------- the inspector (the left column): the quantize at the top (quantui.js), the channel being edited, and at
+     the bottom the settings that were under the channel list [12-17 こあ] ---------- */
+  inspOpts() {
+    const B = $('#iopts'); if (!B) return; B.innerHTML = ''; const S = this.S;
     const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost')));
     // [12-16 こあ] how strong the other channels' notes are drawn (S.ghostA, kept between visits)
     const ga = h('label', 'gha'); const gr = h('input'); gr.type = 'range'; gr.min = 4; gr.max = 60; gr.step = 1; gr.value = Math.round(S.ghostA * 100); ga.title = T('ghostA'); ga.append(h('span', '', T('ghostA')), gr, h('em', '', gr.value + '%')); ga.classList.toggle('off', !S.ghost);
@@ -985,6 +1007,23 @@ class App {
     const mw = h('label', 'ck ghost'); const mwi = h('input'); mwi.type = 'checkbox'; mwi.checked = !!S.mixWheel; mw.append(mwi, h('span', '', T('mixWheel')));
     mwi.onchange = () => { S.mixWheel = mwi.checked; try { localStorage.setItem('chipstudio-mixwheel', S.mixWheel ? '1' : '0'); } catch (e) {} };
     B.append(gh, ga, rq, dk, mw, stg);
+  }
+  inspTrack() {
+    const B = $('#itrk'); if (!B) return; B.innerHTML = ''; const S = this.S, c = this.chan(), song = this.song(); if (!c) return;
+    const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0; B.style.setProperty('--c', CHIP_COL[c.chip]);
+    const hd = h('div', 'ith'); hd.append(h('span', 'ihl', T('inspTrack')));
+    // every channel: a list to jump to (also while the arrangement is folded away)
+    const sel = h('select', 'ich'); sel.title = T('inspPick');
+    for (const x of this.channels()) { const o = h('option', '', CS.trackName(song, x) + (CS.trackName(song, x) !== x.short ? ' (' + x.short + ')' : '')); o.value = x.id; sel.append(o); }
+    sel.value = c.id; sel.onchange = () => { this.pickChannel(sel.value); sel.blur(); };
+    const nm = h('div', 'itn'); nm.append(h('i', 'kg', ''), sel); nm.querySelector('.kg').dataset.k = CS.glyphOf(c.kind);
+    const sub = h('div', 'its', (T('chipName')[c.chip] || c.chip) + ' · ' + CS.kindLabel(c) + (n ? ' · ' + T('inspNotes', { n }) : ''));
+    const ms = h('div', 'itm');
+    const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
+    const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo'); so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
+    const mx = this.mix.mini(c); mx.classList.add('imx');
+    ms.append(m, so, mx);
+    B.append(hd, nm, sub, ms);
   }
   setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
   // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)
@@ -1008,7 +1047,7 @@ class App {
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); };
     inp.onblur = () => fin(true); inp.onclick = e => e.stopPropagation(); inp.ondblclick = e => e.stopPropagation();
   }
-  pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); this.roll.dirty = true; }
+  pickChannel(id) { const S = this.S; if (S.ch === id) return; S.ch = id; S.sel.clear(); this.pickUsedInst(); this.roll.clampScroll(); this.roll.centerOn(this.track().notes); this.refreshTracks(); this.panel.refresh(); if (S.view === 'mixer') this.mix.build(); if (this.arr && !this.arr.mini) { const r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) this.arr.showRow(r); } this.roll.dirty = true; }
   /* (12-17 こあ「UI 側が重い、ミキサーの移動とか」: while the song plays these run ~30 times a second, and every change
      to the page there makes the browser rebuild its layers; so only what changed is written, and nothing is read back
      from the layout) */
@@ -1798,6 +1837,7 @@ class App {
       case 'cycle': this.cycToggle(); return;
       case 'autoRec': this.setAutoRec({ off: 'touch', touch: 'latch', latch: 'off' }[S.autoRec]); return;
       case 'follow': S.follow = !S.follow; this.ui(); return;
+      case 'full': this.fullToggle(); return;
       case 'undo': this.undo(); return;
       case 'redo': this.redo(); return;
       case 'link': this.linkDup(); return;
