@@ -797,7 +797,7 @@ T.add('de', {
 "laneExpH": "Expression: eine Linie, die die Lautstärke zusätzlich zum Fader hebt oder senkt (100% wie geschrieben)",
 "laneModH": "Modulation: die Vibrato-Tiefe (0–127). Tempo und Tiefe bei 127 unten links",
 "lanePbH": "Pitch Bend: eine Linie, die die Tonhöhe biegt (±100% ist der Bereich). Bereich unten links; „Stufe“ biegt in ganzen Halbtönen",
-"laneEditH": "Mit dem Stift zeichnen. Mit Auswahl Punkte greifen und ziehen (Shift fügt hinzu, Rahmen wählt mehrere, Strg/⌘ gehalten für feinere Schritte), die Linie zwischen zwei Punkten hoch/runter ziehen hebt oder senkt diesen Abschnitt (Alt: biegen), Doppelklick setzt oder entfernt einen Punkt, Entf löscht die gewählten, Strg+C / X kopiert / schneidet die gewählten Punkte aus, Strg+V fügt sie an der Wiedergabeposition ein (auch in einen anderen Kanal oder eine andere Linie; auch über das Menü in der Mitte des Rechtsklick-Rings)",
+"laneEditH": "Mit dem Stift zeichnen. Mit Auswahl Punkte greifen und ziehen (Shift fügt hinzu, Rahmen wählt mehrere, Strg/⌘ gehalten für feinere Schritte), die Linie zwischen zwei Punkten hoch/runter ziehen hebt oder senkt diesen Abschnitt (Alt: biegen; auch die Linie vor dem ersten bzw. nach dem letzten Punkt), Doppelklick setzt oder entfernt einen Punkt, Entf löscht die gewählten, Strg+C / X kopiert / schneidet die gewählten Punkte aus, Strg+V fügt sie an der Wiedergabeposition ein (auch in einen anderen Kanal oder eine andere Linie; auch über das Menü in der Mitte des Rechtsklick-Rings)",
 "modRate": "Modulationstempo",
 "modDepth": "Tiefe bei 127 (Halbtöne)",
 "pbRange": "Bend-Bereich (Halbtöne)",
