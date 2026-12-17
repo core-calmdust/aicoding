@@ -732,10 +732,81 @@ class App {
   // into the editor when it leaves it
   barStep(d) {
     const s = this.song(), tm = this.tm(), b = tm.step(Math.max(0, this.playPos() || 0)) / s.bar;
-    const k = Math.max(0, d < 0 ? Math.ceil(b - 1e-6) - 1 : Math.floor(b + 1e-6) + 1), t = tm.at(k * s.bar);
+    const k = Math.max(0, d < 0 ? Math.ceil(b - 1e-6) - 1 : Math.floor(b + 1e-6) + 1);
+    this.seekShow(tm.at(k * s.bar));
+  }
+  // the play position to frame t, brought into the editor (and the arrangement) when it leaves it
+  seekShow(t) {
     this.seek(t);
     if (this.S.view !== 'mixer' && this.arr) { const R = this.roll, tk = this.S.view === 'tracker' && this.trk; if (tk || t < R.sx || t > R.xt(R.cv._w) - 4 / R.zx) this.arr.go(t); }
     if (this.arr && this.S.followA) this.arr.follow(t);
+  }
+  /* ---------- [12-17 こあ「他に必要そうなショートカット割り当てがあればそれも追加で」] the keys added with the key
+     dialog's two panes: sections, the loop from the selection, the play from the selection, velocity / length of the
+     notes picked, rename, zoom to fit ---------- */
+  // the bar the play position is in (a fraction: 16ths over the bar)
+  barNow() { const s = this.song(); return this.tm().step(Math.max(0, this.playPos() || 0)) / s.bar; }
+  // ⇧, / ⇧. : to the start of the section before / after (from a section's start: the one before; the song's start counts)
+  secStep(d) {
+    const s = this.song(), nb = this.arr ? this.arr.nBars() : 1, b = this.barNow(), at = [0, ...CS.arr.secs(s, nb).map(x => x.at)];
+    const k = d < 0 ? Math.max(-1, ...at.filter(x => x < b - 1e-6)) : Math.min(Infinity, ...at.filter(x => x > b + 1e-6));
+    if (!isFinite(k) || k < 0) return false;
+    this.seekShow(this.tm().at(k * s.bar));
+  }
+  // ⌥' : a section mark at the bar being played (named and coloured as the arrangement's menu does)
+  secAddHere() {
+    const s = this.song(), nb = this.arr ? this.arr.nBars() : 1, b = Math.min(nb - 1, Math.floor(this.barNow() + 1e-6));
+    if ((s.sections || []).some(x => x.at === b)) { this.toast(T('secHere'), 1800); return; }
+    this.secAdd(b); if (this.arr) this.arr.draw();
+  }
+  // where a selection starts and ends (frames): the regions picked in the arrangement (when it has the focus, or no
+  // note is picked), else the notes picked; null with nothing picked
+  selSpan() {
+    const A = this.arr, s = this.song(), tm = this.tm(), N = [...this.S.sel];
+    if (A && A.sel && (A.focused() || !N.length)) return [tm.at(A.sel.b0 * s.bar), tm.at(A.sel.b1 * s.bar), true];
+    if (N.length) return [Math.min(...N.map(n => n.t)), Math.max(...N.map(n => n.t + n.d)), false];
+    return null;
+  }
+  // ⇧↵ : play from the selection's start
+  playSel() { const P = this.selSpan(); this.play(P ? P[0] : this.S.pos); }
+  // ⌘U : the loop range to the selection (the regions' bars; the notes: the bars they are in), the loop on
+  cycSel() {
+    const P = this.selSpan(); if (!P) return false; const s = this.song();
+    let a = this.cycSnap(P[0], false, -1), b = this.cycSnap(P[1], false, 1); if (b <= a) b = a + s.bar;
+    this.setCycle(a, b);
+  }
+  // ⌥↑ / ⌥↓ : the notes picked louder / softer (8 a press); ⌥⇧→ / ⌥⇧← : longer / shorter by a grid step
+  velStep(d) {
+    const sel = [...this.S.sel]; if (!sel.length) return false;
+    this.editNotes(() => sel.forEach(n => { n.v = Math.max(1, Math.min(127, Math.round(n.v) + d * 8)); }));
+    if (sel.length === 1) this.toast(T('velNow', { v: sel[0].v }), 1200);
+  }
+  lenStep(d) {
+    const sel = [...this.S.sel]; if (!sel.length) return false;
+    this.editNotes(() => sel.forEach(n => { const g = this.grid(n.t + n.d - 1); n.d = Math.max(1, n.d + d * g); })); this.syncLen();
+  }
+  // ⇧N : the region picked in the arrangement (one), else the track being edited (its name in the track list, else
+  // in the inspector)
+  renameKey() {
+    const A = this.arr, q = A && A.sel;
+    if (A && q && A.focused()) { const Rg = A.regionAt(q.r0, q.b0), ch = A.rows()[q.r0]; if (Rg && ch) { A.regRename(ch, Rg, q.r0); return; } }
+    const c = this.chan(); if (!c) return false;
+    const nm = document.querySelector('#tracks .trk[data-ch="' + c.id + '"] .tn');
+    if (nm && nm.offsetParent) { this.renameTrack(c, nm); return; }
+    if (this.insp && this.insp.tk && this.insp.tk.sub.offsetParent) { this.insp.tk.sub.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return; }
+    return false;
+  }
+  // ⇧Z : the box under the pointer shows all of it (the arrangement: the whole song; the roll: the notes picked, else
+  // the track's notes)
+  zoomFit() {
+    const S = this.S, A = this.arr, R = this.roll, box = this.zhere;
+    const arr = box ? box.classList.contains('ovw') : A && A.focused();
+    if (arr && S.arrOpen && A && !A.mini) { A.fit = true; A.draw(); return; }
+    if (S.view !== 'roll') return false;
+    const N = S.sel.size ? [...S.sel] : this.track().notes;
+    if (!N.length) { this.fitView(); R.drawNow(); return; }
+    const t0 = Math.min(...N.map(n => n.t)), t1 = Math.max(...N.map(n => n.t + n.d)), w = R.cv._w - R.kw(), pad = Math.max(2, (t1 - t0) * 0.04);
+    R.zx = Math.max(0.15, Math.min(40, w / (t1 - t0 + pad * 2))); R.sx = t0 - pad; R.centerOn(N); R.clampScroll(); R.drawNow();
   }
   // S / M: the solo / mute of the channel being edited (added to the others: the button on the track is the one that
   // solos it alone)
@@ -962,16 +1033,19 @@ class App {
     sel.title = T('laneSel') + '\n' + (par ? this.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
     sel.className = 'lsel lm-' + (par ? 'par' : k); o.innerHTML = '';
     if (par) { const g = h('span', 'lgrp'); g.textContent = this.autoGroup(k); o.append(g); }
-    const pick = (label, title, vals, cur, fmt, set) => {
-      const w = h('label', 'lo'); w.title = title; const s2 = h('select'); for (const v of vals) { const op = h('option', '', fmt(v)); op.value = v; s2.append(op); } s2.value = cur;
-      s2.onchange = () => { this.begin(); set(+s2.value); CS.autoClean(this.track()); this.commit(); this.touched(); this.laneUI(); };
-      w.append(h('span', '', label), s2); o.append(w);
+    /* [12-17 こあ「ピッチベンド：マウス上下ドラッグ方式（左側と同じ）に」] a value of a list as the inspector's field
+       (StudioInsp.num: drag up / down, the wheel, the up / down mark, double-click for the default) */
+    const pick = (label, title, vals, cur, def, fmt, set) => {
+      const w = h('div', 'lo'); w.title = title; let i0 = vals.indexOf(cur); if (i0 < 0) i0 = vals.indexOf(def);
+      const f = this.insp.num({ val: i0, min: 0, max: vals.length - 1, def: vals.indexOf(def), px: 10, blank: false, fmt: i => fmt(vals[i]), title,
+        start: () => this.begin(), set: i => { set(vals[i]); CS.autoClean(this.track()); this.touched(); }, end: () => { this.commit(); this.laneUI(); } });
+      w.append(h('span', '', label), f); o.append(w);
     };
     if (k === 'mod') {
-      pick(T('modRateS'), T('modRate'), [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32], CS.modRate(tr), v => String(v), v => { this.track().modR = v; });
-      pick(T('modDepthS'), T('modDepth'), [0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2], CS.modDepth(tr), v => String(v), v => { this.track().modD = v; });
+      pick(T('modRateS'), T('modRate'), [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32], CS.modRate(tr), CS.modRate(null), v => String(v), v => { this.track().modR = v; });
+      pick(T('modDepthS'), T('modDepth'), [0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2], CS.modDepth(tr), CS.modDepth(null), v => v + ' ' + T('semiU'), v => { this.track().modD = v; });
     } else if (k === 'pb') {
-      pick('±', T('pbRange'), [1, 2, 3, 4, 5, 7, 12, 24], CS.pbRange(tr), v => String(v), v => { this.track().pbr = v; });
+      pick('±', T('pbRange'), [1, 2, 3, 4, 5, 7, 12, 24], CS.pbRange(tr), CS.pbRange(null), v => v + ' ' + T('semiU'), v => { this.track().pbr = v; });
       const b = h('button', 'lo st' + (tr && tr.pbs ? ' on' : ''), T('pbStepS')); b.title = T('pbStep'); b.setAttribute('aria-pressed', !!(tr && tr.pbs));
       b.onclick = () => { this.begin(); const t2 = this.track(); t2.pbs = !t2.pbs; CS.autoClean(t2); this.commit(); this.touched(); this.laneUI(); };
       o.append(b);
@@ -2122,6 +2196,18 @@ class App {
       case 'autoView': this.autoToggle(); return;
       case 'viewSide': this.sideFold(); return;
       case 'viewMix': this.setView(S.view === 'mixer' ? this.editView || 'roll' : 'mixer'); return;
+      case 'end': this.seekShow(this.song().len); return;
+      case 'playSel': this.playSel(); return;
+      case 'secPrev': case 'secNext': return this.secStep(a === 'secNext' ? 1 : -1);
+      case 'secAdd': this.secAddHere(); return;
+      case 'cycSel': return this.cycSel();
+      case 'velUp': case 'velDown': return this.velStep(a === 'velUp' ? 1 : -1);
+      case 'lenUp': case 'lenDown': return this.lenStep(a === 'lenUp' ? 1 : -1);
+      case 'rename': return this.renameKey();
+      case 'zoomFit': return this.zoomFit();
+      case 'save': this.saveFile(); return;
+      case 'open': this.openFile(); return;
+      case 'keysDlg': this.keyDialog(); return;
       case 'ring': { const p = this.mouseAt || [innerWidth / 2, innerHeight / 2]; this.ring.show(p[0], p[1]); return; }
     }
     return false;
@@ -2137,47 +2223,99 @@ class App {
     ax.put(ax.pos() + s * 0.06); R.dirty = true;
   }
   /* ---------- the key map's dialog ---------- */
-  // each action with its keys: click a key's box and press the new one (Backspace in the box: none); a key already
-  // given to another action moves here
+  /* [12-17 こあ「左側でカテゴリを選んで、右側で設定みたいなリッチなUIに」] two panes: the groups on the left (with
+     their icons and counts; all, and the ones changed), the actions on the right as rows with their keys as key caps.
+     Click a key's box and press the new key (Backspace: none, Esc: cancel); a key another action had moves here (a
+     word says from where). A changed row shows its default and a button to go back to it. The search finds actions by
+     name and by key. */
   keyDialog() {
-    const K = window.StudioKeys, body = h('div', 'keys'), groups = {}, nm = a => T(a.startsWith('tool_') ? a : 'k_' + a);
-    const draw = () => {
-      body.innerHTML = '';
-      const order = ['trans', 'track', 'edit', 'move', 'view', 'tool'];
-      for (const gk of order) {
-        const sec = h('div', 'kgrp'); sec.append(h('h4', '', T('kg_' + gk))); groups[gk] = sec; body.append(sec);
-      }
-      for (const a of K.ACTIONS) {
-        const r = h('div', 'kyr' + (K.changed(a) ? ' chg' : '')); r.append(h('span', 'kn', nm(a)));
-        const ks = K.keysOf(a);
-        for (let i = 0; i < 2; i++) {
-          const b = h('button', 'kb' + (ks[i] ? '' : ' none'), ks[i] ? K.label(ks[i]) : '＋'); 
-          b.onclick = () => grab(b, a, i); r.append(b);
-        }
-        groups[K.GROUP[a]].append(r);
+    const K = window.StudioKeys, nm = a => T(a.startsWith('tool_') ? a : 'k_' + a), hint = a => { const k = a.startsWith('tool_') ? a + 'H' : 'kh_' + a, t = T(k); return t !== k ? t : ''; };
+    const st = this.keyUI || (this.keyUI = { g: 'all', q: '' });
+    const root = h('div', 'kyd'), top = h('div', 'kyt'), qw = h('label', 'kyqw', KEY_ICON.find), q = h('input', 'kyq');
+    q.type = 'search'; q.placeholder = T('keysFind'); q.value = st.q; q.spellcheck = false; qw.append(q);
+    const cnt = h('span', 'kycn'); top.append(qw, cnt);
+    const main = h('div', 'kym'), side = h('div', 'kys'), list = h('div', 'kyl'); main.append(side, list); root.append(top, main);
+    // a combo as key caps (⌘ ⇧ Z), each its own
+    const caps = c => {
+      const f = document.createDocumentFragment(), p = c.split('+'), code = p.pop();
+      for (const m of p) f.append(h('kbd', 'mod', m === 'Mod' ? (K.MAC ? '⌘' : 'Ctrl') : m === 'Alt' ? (K.MAC ? '⌥' : 'Alt') : K.MAC ? '⇧' : 'Shift'));
+      f.append(h('kbd', '', K.label(code))); return f;
+    };
+    const capsTxt = c => [...caps(c).childNodes].map(x => x.textContent).join(' ');
+    const match = a => { const w = st.q.trim().toLowerCase(); if (!w) return true; return (nm(a) + ' ' + hint(a) + ' ' + K.keysOf(a).map(c => K.label(c) + ' ' + capsTxt(c)).join(' ')).toLowerCase().includes(w); };
+    const inG = (a, g) => g === 'all' ? true : g === 'chg' ? K.changed(a) : K.GROUP[a] === g;
+    const drawSide = () => {
+      side.innerHTML = '';
+      for (const g of ['all', ...K.GROUPS, 'chg']) {
+        const n = K.ACTIONS.filter(a => inG(a, g) && match(a)).length, b = h('button', 'kyc' + (st.g === g ? ' on' : '') + (n ? '' : ' none'));
+        b.innerHTML = KEY_ICON[g] + '<span>' + T(g === 'all' ? 'keysAll' : g === 'chg' ? 'keysChg' : 'kg_' + g) + '</span><em>' + n + '</em>'; b.dataset.g = g;
+        if (g === 'chg') side.append(h('i', 'kysep'));
+        b.onclick = () => { st.g = g; draw(); }; side.append(b);
       }
     };
+    const row = a => {
+      const ks = K.keysOf(a), chg = K.changed(a), r = h('div', 'kyr' + (chg ? ' chg' : '')), tx = h('div', 'kyn'), ht = hint(a);
+      tx.append(h('b', '', nm(a))); if (chg) { const d = K.defOf(a); tx.append(h('small', 'kydf', T('keyDef') + ' ' + (d.length ? d.map(c => K.label(c)).join(' / ') : '—'))); } else if (ht) tx.append(h('small', '', ht));
+      r.append(tx);
+      for (let i = 0; i < 2; i++) {
+        const b = h('button', 'kys1' + (ks[i] ? '' : ' none')); if (ks[i]) b.append(caps(ks[i])); else b.innerHTML = KEY_ICON.plus; b.title = T('keysH');
+        b.onclick = () => grab(b, a, i); r.append(b);
+      }
+      const x = h('button', 'kyx', KEY_ICON.back); x.title = T('keyDefB'); x.disabled = !chg; x.onclick = () => { K.set(a, K.defOf(a)); draw(); this.toolUI(true); }; r.append(x);
+      return r;
+    };
+    const drawList = () => {
+      const keep = list.scrollTop; list.innerHTML = '';
+      const A = K.ACTIONS.filter(a => inG(a, st.g) && match(a)); cnt.textContent = T('keysN', { n: A.length });
+      if (!A.length) { list.append(h('div', 'kye', T(st.g === 'chg' && !st.q ? 'keysNoChg' : 'presetNone'))); return; }
+      // one group: its title large with its icon; several: a heading before each
+      const gs = K.GROUPS.filter(g => A.some(a => K.GROUP[a] === g));
+      for (const g of gs) {
+        const hd = h('div', 'kyh' + (st.g === g ? ' one' : '')); hd.dataset.g = g; hd.innerHTML = KEY_ICON[g] + '<span>' + T('kg_' + g) + '</span>'; list.append(hd);
+        for (const a of A) if (K.GROUP[a] === g) list.append(row(a));
+      }
+      list.scrollTop = keep;
+    };
+    const draw = () => { drawSide(); drawList(); };
+    q.oninput = () => { st.q = q.value; if (!K.ACTIONS.some(a => inG(a, st.g) && match(a))) st.g = 'all'; list.scrollTop = 0; draw(); };   // (nothing in the group picked: all the groups)
+    q.onkeydown = e => { if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; q.oninput(); } };
     const grab = (b, a, i) => {
-      body.querySelectorAll('.kb.wait').forEach(x => x.classList.remove('wait'));
+      list.querySelectorAll('.kys1.wait').forEach(x => x.classList.remove('wait'));
       b.classList.add('wait'); b.textContent = T('keyPress'); this.keyGrab = true;
       const on = e => {
         if ($('#dlg').hidden || !b.isConnected) { done(); return; }   // (the dialog closed while waiting)
         e.preventDefault(); e.stopPropagation();
         if (e.key === 'Escape') { done(); draw(); return; }
-        const list = K.keysOf(a);
-        if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && list[i]) { list.splice(i, 1); K.set(a, list); done(); draw(); return; }
+        const L = K.keysOf(a);
+        if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && L[i]) { L.splice(i, 1); K.set(a, L); done(); draw(); this.toolUI(true); return; }
         const c = K.combo(e); if (!c) return;
-        const was = K.owner(c); list[i] = c; K.set(a, list.filter((x, j) => x && (j === i || x !== c)));
-        done(); draw(); if (was && was !== a) this.toast(T('keyMoved', { k: K.label(c), a: nm(was) }), 2600);
+        const was = K.owner(c); L[i] = c; K.set(a, L.filter((x, j) => x && (j === i || x !== c)));
+        done(); draw(); this.toolUI(true); if (was && was !== a) this.toast(T('keyMoved', { k: K.label(c), a: nm(was) }), 2600);
       };
       const done = () => { removeEventListener('keydown', on, true); this.keyGrab = false; };
       addEventListener('keydown', on, true);
     };
     draw();
-    this.dialog(T('keysSet'), body, [[T('keysReset'), () => { this.ask(T('keysResetQ'), { ok: T('keysReset') }).then(ok => { if (!ok || $('#dlg').hidden) return; K.reset(); draw(); this.toolUI(true); }); return false; }], [T('close'), () => { this.keyGrab = false; this.toolUI(true); }, true]]);
-    const C = $('#dlg').querySelector('.card'); C.classList.add('wide'); const q = h('i', 'hq', '?'); q.title = T('keysH'); C.querySelector('h3').append(q);
+    this.dialog(T('keysSet'), root, [[T('keysReset'), () => { this.ask(T('keysResetQ'), { ok: T('keysReset') }).then(ok => { if (!ok || $('#dlg').hidden) return; K.reset(); draw(); this.toolUI(true); }); return false; }], [T('close'), () => { this.keyGrab = false; this.toolUI(true); }, true]]);
+    const C = $('#dlg').querySelector('.card'); C.classList.add('keydlg'); const hq = h('i', 'hq', '?'); hq.title = T('keysH'); C.querySelector('h3').append(hq);
   }
 }
+// the key dialog's icons (24 × 24, drawn with the page's stroke): its groups, and the search / add / back marks
+const KEY_ICON = {
+  all: '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
+  trans: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>',
+  mark: '<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h12l-3 4 3 4H5"/></svg>',
+  track: '<svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><path d="M4 14h4M10 8h4M16 16h4"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>',
+  move: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>',
+  view: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  tool: '<svg viewBox="0 0 24 24"><path d="M5 3l5.5 15 2.2-6.3L19 9.5z"/><path d="M13 13l6 6"/></svg>',
+  file: '<svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>',
+  chg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>',
+  find: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M4 5v5h5"/><path d="M4.5 10A8 8 0 1 1 6 17"/></svg>'
+};
 // what learning can pick: the sound panel's knobs, a channel's fader and panner (the bus faders: with the bus rows)
 App.LEARN_LK = '[data-lk="vol"],[data-lk="pan"],[data-lk="bus"]';
 App.LEARN_PICK = '#side [data-pk],' + App.LEARN_LK;
