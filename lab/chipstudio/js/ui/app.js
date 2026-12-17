@@ -299,8 +299,24 @@ class App {
     let b = $('#learnBar'); if (!b) { b = h('div', '', ''); b.id = 'learnBar'; document.body.append(b); }
     b.innerHTML = ''; const ic = h('i', 'lbi'), tx = h('span', ''), x = h('button', 'tb sm', ''); tx.textContent = T('learnBar', { ch: CS.trackName(this.song(), this.chan()) }); x.textContent = T('cancel'); x.onclick = () => this.learnEnd();
     b.append(ic, tx, x); b.hidden = false;
+    /* [12-17 こあ「選べないところはグレー・ボカシ」] everything that cannot be picked goes grey and soft (.lrn-off on
+       the outermost parts holding nothing pickable), again as the page changes while learning */
+    this.learnMark(); this.learn.mo = new MutationObserver(() => { if (this.learn && !this.learn.rq) this.learn.rq = requestAnimationFrame(() => { if (this.learn) { this.learn.rq = 0; this.learnMark(); } }); });
+    this.learn.mo.observe(document.body, { childList: true, subtree: true });
+    /* [12-17 こあ「フルスクリーンで Esc キャンセルすると画面が戻る」] full screen: the keyboard lock keeps Esc for the
+       page (it stops learning), a long press of Esc leaves full screen (Chrome / Edge; elsewhere Esc leaves it) */
+    const kb = navigator.keyboard; if ((document.fullscreenElement || document.webkitFullscreenElement) && kb && kb.lock) { this.learn.kl = true; kb.lock(['Escape']).catch(() => {}); }
   }
-  learnEnd() { this.learn = null; document.body.classList.remove('learn'); const b = $('#learnBar'); if (b) b.hidden = true; }
+  learnEnd() {
+    const L = this.learn; this.learn = null; document.body.classList.remove('learn'); const b = $('#learnBar'); if (b) b.hidden = true;
+    if (L) { if (L.mo) L.mo.disconnect(); if (L.rq) cancelAnimationFrame(L.rq); if (L.kl && navigator.keyboard) try { navigator.keyboard.unlock(); } catch (e) {} }
+    document.querySelectorAll('.lrn-off').forEach(e => e.classList.remove('lrn-off'));
+  }
+  learnMark() {
+    const PICK = App.LEARN_PICK, KEEP = '#learnBar,#menu,#toast,#dtag,script,style,link';
+    const walk = el => { for (const c of el.children) { if (c.matches(KEEP) || c.matches(PICK)) continue; if (c.querySelector(PICK)) { c.classList.remove('lrn-off'); walk(c); } else c.classList.add('lrn-off'); } };
+    walk(document.body);
+  }
   // the click while learning (capture: before the knob turns)
   learnClick(e) {
     const L = this.learn, t = e.target; if (!L || !t.closest || t.closest('#learnBar')) return;
@@ -313,7 +329,8 @@ class App {
       if (!this.hasLine(id, k)) { const D = CS.parDef(k, id), v = Math.max(D.lo, Math.min(D.hi, +pk.dataset.v || 0)); this.begin(); const tr = this.track(id); (tr.auto || (tr.auto = {}))[k] = [[0, v]]; this.commit(); this.touched(); }
       this.learnEnd(); show(k); this.toast(T('learnAdded', { k: this.autoLong(k, id) }), 2200); this.panel.follow(); return;
     }
-    const lk = t.closest('[data-lk]');
+    const lk = t.closest(App.LEARN_LK);
+    if (t.closest('.lrn-off')) { stop(); this.toast(T('learnNo'), 2200); return; }
     if (lk) { stop(); const id = lk.closest('[data-ch]').dataset.ch, k = lk.dataset.lk; this.learnEnd(); if (id !== this.S.ch) this.pickChannel(id); show(k); this.toast(T('learnAdded', { k: this.autoName(k, id) }), 2200); return; }
     if (t.closest('#side .knob, #side .seg, #side .led, #side .adsr, #side canvas')) { stop(); this.toast(T('learnNo'), 2200); }
   }
@@ -2042,6 +2059,9 @@ class App {
     const C = $('#dlg').querySelector('.card'); C.classList.add('wide'); const q = h('i', 'hq', '?'); q.title = T('keysH'); C.querySelector('h3').append(q);
   }
 }
+// what learning can pick: the sound panel's knobs, a channel's fader and panner (the bus faders: with the bus rows)
+App.LEARN_LK = '[data-lk="vol"],[data-lk="pan"]';
+App.LEARN_PICK = '#side [data-pk],' + App.LEARN_LK;
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });

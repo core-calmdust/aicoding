@@ -39,13 +39,15 @@ typedef struct { s16 x0, x1; u16 yofs, pofs, npost; s16 ex, ey, sx, sy; } Rail;
 enum { R_END, R_RAIL, R_POST, R_PANEL, R_PLOT, R_SEP };
 #define RECSZ 72
 static u8 rec[RECSZ] __attribute__((section(".bss.rec")));   /* (one column is built at a time) */
-u8 rec_max;
+#ifdef RECMAX
+u8 rec_max;   /* (a test build: the most a column used) */
+#endif
 static const u8 BIT[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 static s16 cX;
 static inline u8 xbit(s16 x) { u16 d = (u16)(x - cX); return d < 8 ? BIT[d] : 0; }
 
 static u8 *rp;
-static inline void put8(u8 v) { *rp++ = v; }   /* (RECSZ: rec_max, the most a column used, is checked over every stage) */
+static inline void put8(u8 v) { *rp++ = v; }   /* (RECSZ: rec_max, the most a column used, is checked over every stage in a -DRECMAX build) */
 static void put16(u16 v) { put8((u8)v); put8((u8)(v >> 8)); }
 static void plot_cmd(s16 y, u8 bits, u8 en) { if (!bits) return; put8(R_PLOT); put16((u16)y); put8(bits); put8(en); }
 
@@ -102,7 +104,9 @@ static void build_recipe(s16 X, u8 *out) {
     if (r->sx != -1) { s16 x = r->sx, y = r->sy; u8 b2 = xbit(x - 2) | xbit(x - 1); plot_cmd(y - 2, b2, 11); plot_cmd(y - 1, b2, 11); plot_cmd(y, b2, 11); }
   }
   *rp = R_END;
+#ifdef RECMAX
   { u8 used = (u8)(rp - out); if (used > rec_max) rec_max = used; }
+#endif
 }
 
 static const u32 D6[32] = { 0, 6144, 12288, 18432, 24576, 30720, 36864, 43008, 49152, 55296, 61440, 67584, 73728, 79872,

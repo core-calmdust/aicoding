@@ -67,7 +67,7 @@ static void tune(void) {
   }
 }
 /* a fresh stage (after stage_load put the world and the level in) */
-void play_start(u8 fresh) {
+__attribute__((noinline)) void play_start(u8 fresh) {   /* (noinline: main.c's play_start1 would take it into the fixed bank) */
   { u16 p = S.stage < NSTAGES ? ST_PAR[S.stage] : 60; u8 r = S.round;
     S.par = S.gm == 1 ? (u16)(((u32)p * 64 / 29 + 1) >> 1) : r == 2 ? (u16)(((u32)p * 20 / 11 + 1) >> 1) : r >= 3 ? (u16)(((u32)p * 10 / 6 + 1) >> 1) : p; }
   tune();
