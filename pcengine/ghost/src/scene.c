@@ -16,6 +16,9 @@
 u8 sc_arg, sc_res;
 void scene_enter(void), scene_pals(void), scene_luts(void);
 void sc_lzv(const u8 *src, u8 *dst);   /* scenea.s */
+extern const u8 *blk_src; extern u16 blk_len;
+/* packed data (tools/lzw.js) at blk_src (mapped at 0x6000) into VRAM at blk_len: the moons (moon.c), the map's tiles (map2.c) */
+void lz_far(void) { sc_lzv(blk_src, (u8 *)blk_len); }
 
 /* a run of the frame's cells: n values from (row, column) */
 static void hud_run(const u8 *q, u8 sr, u8 c, u8 n) {   /* (the HUD's rows: its words as the scene found them) */

@@ -60,6 +60,8 @@ BITBOX ARCADE の GHOST TRAIN（bitbox/games/ghost、仕様 bitbox-ghost-spec.md
   上下に動いたフレームだけ書いている方の表に書き直す。パレットはスプライトの 14 番（精算で空と一緒に暗くする）。
   円盤の行（ブラウザ版の空での行）では世界の空の小さな星（5px 以下のかたまり）を抜く（月の上を星が横切らない。雲・筋は残す）。
   帯の色が変わる行の1つ前は色0を使えない（irq.s）ので、そこを通る月は1ライン欠ける。
+- moon.bin のブロックは tools/moonpack.js が1つずつ LZ（lzw.js）に詰め（30→17KB、どのブロックもバンクをまたがない）、
+  moon_init が scene.c moon_lz（scenea.s sc_lzv、バンク31）で VRAM へ展開する。面の読み込みが1フレーム延びるだけで絵は同じ。
 - 湖の月の道（PR 6670 の追従、moon.py road・moon.c glints）：月の下の水面の光の柱は岸の近く（月の真下から12px）だけ
   柔らかく残し、きらめき80個（ブラウザ版の hsh の位置・6組の周期 34+6g フレーム・3色）はスプライトの 13 番のパレットに
   「組ごとに1色（明るい点・淡い点の2段）」で描いた 32×32／32×16 の 11 枚（セル8、同じ並びは反転で使い回す）。
@@ -360,6 +362,7 @@ build/front/select.bin）を select.js が ROM のデータ（SL_*、build/selec
   1コマずつ比べて、差（3チャンネルの差の和が150超）は閃光の10フレーム（ディザと半透明の違い）以外で約30〜110点（色の丸め）。
   地図の後の面の画面は地図なしと同じ。
 
+- 地図のタイルの組（読み込みの1単位、最大256枚）は LZ に詰め（map.bin 13→12 バンク）、map_load が scene.c lz_far で展開する。
 ## 6.11 ボーナス GHOST PARADE（stages.js bonus、レベル 26）
 
 16面のあと（エンディングの後：ブラウザ stepStory）、EASY 以外はボーナス面 GHOST PARADE（main.c：S.bonus＝1、S.caught0＝0、

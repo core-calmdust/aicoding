@@ -20,7 +20,7 @@
 extern u8 cur_world, sat_max, nslot, sc_nt, sat_prev[2];
 extern volatile u16 camy;
 u16 spr_reserve(u8 n);
-extern const u8 *blk_src; extern u16 blk_len; void vdc_copy(void);
+extern const u8 *blk_src; extern u16 blk_len; void lz_far(void);   /* (scene.c) */
 
 void moon_frame(void);
 u8 moon_n;                            /* its entries (0: no moon) */
@@ -64,10 +64,10 @@ void moon_init(void) {
   }
   /* the blocks' pixels (moon.bin through 0x6000) and the palettes */
   u8 m3 = bg_trk_bank + 1;
-  for (i = 0; i < nu; i++) {
-    u16 o = D_MOON_OFS + 1536 + ((d->b0 + i) << 9);       /* (moon.bin is under 64 KB) */
+  for (i = 0; i < nu; i++) {   /* (packed, none across a bank: tools/moonpack.js; moon.bin is under 64 KB) */
+    map3(D_MOON_BANK); u16 o = D_MOON_OFS + ((const u16 *)(0x6000 + D_MOON_OFS + 1536))[d->b0 + i];
     map3(D_MOON_BANK + (u8)(o >> 13));
-    vaddr(mcell[i] << 6); blk_src = (const u8 *)(0x6000 + (o & 0x1FFF)); blk_len = i < n4 ? 512 : 256; vdc_copy();
+    blk_src = (const u8 *)(0x6000 + (o & 0x1FFF)); blk_len = mcell[i] << 6; far(31, lz_far);
   }
   map3(D_MOON_BANK);
   moon_pal_o = D_MOON_OFS + (u16)d->pal * 32; pal16(moon_pal_o, 256 + MPAL * 16);

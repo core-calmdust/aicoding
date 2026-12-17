@@ -90,8 +90,9 @@ const SCENES = [
       { name: 'party', kind: 'obj', split: true, re: "if \\(sc === 'party'\\) \\{ for \\(let i = 0; i < 5" },
     ] },
   // EASY's THE END (drawTheEnd, after the ending): the fireworks and the ticket are the ROM's own (left out here); 180
-  // frames: from 148 (the train in) all repeats each 32 (frame 180 is 148's look again: the ROM plays 180, 149-179, 180 … to 900)
-  { name: 'theend', sx: 0, sy: 0, T: 181, fn: 'drawTheEnd', setup: `G.newGame('easy'); const S = G.S; S.mode = 'gameover'; S.fin = 1; S.stage = 15; G._bcls = 1; G._sw = -1; G._noFl = 1;`, call: 'G.drawTheEnd();',
+  // frames: from 148 (the train in) all repeats each 32 (frame 180 is 148's look again: the ROM plays 180, 149-179, 180 … to 900);
+  // then 7 more of frame 180 with the sweep's letter i hot (_sw = i: the ROM swaps a letter's cells for the sweep)
+  { name: 'theend', sx: 0, sy: 0, fn: 'drawTheEnd', setup: `G.newGame('easy'); const S = G.S; S.mode = 'gameover'; S.fin = 1; S.stage = 15; G._bcls = 1;`, call: 'G.drawTheEnd();', each: 'G._sw = t > 180 ? t - 181 : -1; if (t > 180) S.t = S.frame = 180;', T: 188,
     groups: [
       { name: 'sky', kind: 'bg', re: "const B = this\\.bg\\('midway'\\); g\\.drawImage\\(B\\.sky, 0, -40\\); this\\.drawFerris" },
       { name: 'front', kind: 'bg', re: "R\\(g, lx, 140, 2, 40, '8'\\)|if \\(on\\) \\{ g\\.save\\(\\); g\\.beginPath\\(\\); g\\.ellipse\\(lx|else \\{ K\\.disc\\(lx \\+ 1, 134|this\\.bulbSign\\('THE END'|for \\(let x = 0; x < SW; x\\+\\+\\) \\{ const y = 180" },
@@ -135,6 +136,20 @@ function pceLines(l) {
     G._noCar = 0; G._fa = null;
     return out;
   }, { FN });
+  // THE END's ticket (game.js drawTheEnd at tx = ty = 0: 198 × 32 with its shadow), its score left blank (6 or 7 digits:
+  // the ROM writes them), and the digits in its colour 'F'
+  pics.ticket = await page.evaluate(() => {
+    const G = BBX.game, D = BB.D, out = {};
+    const enc = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; const u = new Uint8Array(d.buffer); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { w: c.width, h: c.height, b64: btoa(s) }; };
+    for (const n of [6, 7]) { const c = document.createElement('canvas'); c.width = 224; c.height = 32; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; const old = D.use(x);
+      const tx = 0, ty = 0; G.ticketCard(tx, ty, 196, 30, 48, { bg: '0' });
+      D.text('ADMIT', tx + 24, ty + 7, 'q', { a: 'c', sh: false }); D.text('ONE', tx + 24, ty + 17, 'q', { a: 'c', sh: false });
+      D.text('THANKS FOR RIDING!', tx + 122, ty + 7, 'r', { a: 'c', sh: false }); D.text('SCORE ' + ' '.repeat(n), tx + 122, ty + 17, 'F', { a: 'c', sh: false });
+      D.use(old); out['t' + n] = enc(c); out['x' + n] = Math.round(tx + 122 - D.tw('SCORE ' + ' '.repeat(n)) / 2) + 6 * 8; }
+    { const c = document.createElement('canvas'); c.width = 80; c.height = 8; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; const old = D.use(x); D.text('0123456789', 0, 0, 'F', { sh: false }); D.use(old); out.digits = enc(c); }
+    out.y = 17;
+    return out;
+  });
   // the text box (320 × 70 pictures: the browser's lines 170-239): empty, then after each letter typed (game.js drawStory)
   pics.boxes = await page.evaluate(({ panels, lines }) => {
     const D = BB.D; const out = [];
@@ -158,7 +173,7 @@ function pceLines(l) {
   for (const sc of SCENES) {
     if (process.argv[2] && !process.argv[2].split(',').includes(sc.name)) continue;   // (node tools/extract-story.js theend: that scene only)
     const T = sc.T || PANEL_T(panels[sc.op != null ? sc.op : 3 + sc.end].l);
-    const spec = { fn: sc.fn || 'drawStory', fns: sc.fns, T, margin: 96, setup: sc.setup, call: sc.call, grid: [sc.sx & 7, sc.sy & 7], groups: sc.groups, rec: ['storyBeam', 'drawFerris'] };
+    const spec = { fn: sc.fn || 'drawStory', fns: sc.fns, T, margin: 96, setup: sc.setup, call: sc.call, each: sc.each, grid: [sc.sx & 7, sc.sy & 7], groups: sc.groups, rec: ['storyBeam', 'drawFerris'] };
     const r = await SC.capture(page, spec);
     r.sx = sc.sx; r.sy = sc.sy; r.name = sc.name;
     fs.writeFileSync(path.join(OUT, sc.name + '.bin'), v8.serialize(r));

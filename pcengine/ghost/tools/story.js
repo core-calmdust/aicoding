@@ -317,3 +317,4 @@ if (require.main === module) {
   fs.writeFileSync(path.join(B, 'story.bin'), blob.b);
   console.log('story.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
 }
+module.exports = { Blob, ref, load, PK, rgbaHex, keysOf, bgFrame, setOf, blank, tileAt, palOf, palWords, colours, moonGlow, W, H, MT0 };
