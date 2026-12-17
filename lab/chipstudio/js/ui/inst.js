@@ -981,7 +981,10 @@ class Panel {
     const one = sel.length === 1 ? sel[0] : null, ch = this.app.chan();
     const grid = h('div', 'ngrid');
     const field = (lab, el) => { const w = h('label', 'nf'); w.append(h('span', '', lab), el); grid.append(w); return el; };
-    const num = (v, min, max, f) => { const i = h('input'); i.type = 'number'; i.min = min; i.max = max; i.value = v; i.onchange = () => this.app.editNotes(() => sel.forEach(n => f(n, Math.max(min, Math.min(max, +i.value || 0))))); return i; };
+    // [12-17 こあ「ノート情報もクオンタイズの指針に合わせる」] values as the inspector's fields (blank while unset, dragged
+    // up and down, the up / down mark at the right end): insp.js num
+    const num = (v, min, max, f, o2) => this.app.insp.num(Object.assign({ val: v === '' ? null : v, min, max, def: 0, px: 6, fmt: x => String(x),
+      start: () => this.app.begin(), set: x => { sel.forEach(n => f(n, x)); this.app.touched(); }, end: () => { this.app.commit(); this.app.roll.dirty = true; } }, o2 || {}));
     const same = f => { const a = f(sel[0]); return sel.every(n => f(n) === a) ? a : ''; };
     // velocity: a slider that shows the zone it falls in
     const vw = h('div', 'nvel'); const vr = h('input'); vr.type = 'range'; vr.min = 0; vr.max = 127; vr.value = same(n => n.v) === '' ? 100 : sel[0].v;
@@ -994,7 +997,7 @@ class Panel {
     const isel = h('select'), cur = same(n => n.i); P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== cur) return; const o = h('option', '', I.name); o.value = k; isel.append(o); });
     isel.value = cur; isel.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.i = +isel.value; }));
     if (ch.kind !== 'dpcm') field(T('inst'), isel);
-    if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; })); }
+    if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; }, { def: one.d, blank: false, px: 4 })); }
     const fx = k => same(n => (n.fx || {})[k] || 0);
     const setFx = (n, k, v) => { n.fx = n.fx || {}; if (v) n.fx[k] = v; else delete n.fx[k]; if (!Object.keys(n.fx).length) delete n.fx; };
     const k0 = ch.kind, fits = k => CS.fxFits(k, k0, ch.id), tone = k0 !== 'dpcm';
@@ -1006,22 +1009,22 @@ class Panel {
       if (fits('fine')) field(T('fxFine'), num(fx('fine'), -64, 63, (n, v) => setFx(n, 'fine', v))).title = T('fxFineH');
       // a slide from the note: semitones (− down) and speed
       const nt = num(fx('ns'), -24, 24, (n, v) => { setFx(n, 'ns', v); if (v && !(n.fx || {}).nss) setFx(n, 'nss', 16); if (!v) setFx(n, 'nss', 0); });
-      const nsp = num(fx('nss') || 16, 1, 128, (n, v) => { if ((n.fx || {}).ns) setFx(n, 'nss', v); });
+      const nsp = num(fx('nss') || 16, 1, 128, (n, v) => { if ((n.fx || {}).ns) setFx(n, 'nss', v); }, { def: 16, blank: false, off: !fx('ns') });
       const nb = h('span', 'pair'); nb.append(nt, nsp); nb.title = T('fxNsH'); field(T('fxNs'), nb);
     }
     if (fits('sw')) {   // the pulse's hardware sweep: off / up / down, its period and shift
       const cur = same(n => (n.fx || {}).sw || 0);
       const dir = h('select'); [['0', T('none')], ['up', '▲'], ['dn', '▼']].forEach(([v, l]) => { const o = h('option', '', l); o.value = v; dir.append(o); });
       dir.value = cur === '' || !cur ? '0' : cur & 8 ? 'up' : 'dn';
-      const sp = num(cur ? (cur >> 4) & 7 : 0, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~0x70) | (v << 4)); });
-      const sh = num(cur ? cur & 7 : 1, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~7) | v); });
-      dir.onchange = () => this.app.editNotes(() => sel.forEach(n => { if (dir.value === '0') setFx(n, 'sw', 0); else setFx(n, 'sw', (dir.value === 'up' ? 0x88 : 0x80) | ((+sp.value & 7) << 4) | (+sh.value & 7 || 1)); }));
+      const sp = num(cur ? (cur >> 4) & 7 : 0, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~0x70) | (v << 4)); }, { blank: false, off: !cur });
+      const sh = num(cur ? cur & 7 : 1, 0, 7, (n, v) => { const w = (n.fx || {}).sw; if (w) setFx(n, 'sw', (w & ~7) | v); }, { def: 1, blank: false, off: !cur });
+      dir.onchange = () => this.app.editNotes(() => sel.forEach(n => { if (dir.value === '0') setFx(n, 'sw', 0); else setFx(n, 'sw', (dir.value === 'up' ? 0x88 : 0x80) | ((sp.val() & 7) << 4) | (sh.val() & 7 || 1)); }));
       const sb = h('span', 'trio'); sb.append(dir, sp, sh); sb.title = T('fxSwH'); field(T('fxSw'), sb);
     }
     if (fits('doff')) {
       field(T('fxDoff'), num(fx('doff'), 0, 63, (n, v) => setFx(n, 'doff', v))).title = T('fxDoffH');
       const dz = same(n => (n.fx || {}).dz != null ? n.fx.dz : -1);
-      const di = num(dz === '' ? -1 : dz, -1, 127, (n, v) => { n.fx = n.fx || {}; if (v >= 0) n.fx.dz = v; else delete n.fx.dz; if (!Object.keys(n.fx).length) delete n.fx; });
+      const di = num(dz === '' ? null : dz, -1, 127, (n, v) => { n.fx = n.fx || {}; if (v >= 0) n.fx.dz = v; else delete n.fx.dz; if (!Object.keys(n.fx).length) delete n.fx; }, { def: -1 });
       field(T('fxDz'), di).title = T('fxDzH');
       const ck = h('label', 'ck'); const cki = h('input'); cki.type = 'checkbox'; cki.checked = !!fx('dcut'); ck.append(cki, h('span', '', T('fxDcut'))); ck.title = T('fxDcutH');
       cki.onchange = () => this.app.editNotes(() => sel.forEach(n => setFx(n, 'dcut', cki.checked ? 1 : 0)));
@@ -1048,12 +1051,11 @@ class Panel {
     sli.onchange = () => this.app.editNotes(() => sel.forEach(n => setFx(n, 'slur', sli.checked ? 1 : 0)));
     B.append(grid); if (tone) B.append(sl);
     const acts = h('div', 'nacts');
-    const qb = h('button', 'tb', T('quantize')); qb.onclick = () => this.app.quantize();
     const up = h('button', 'tb', '+12'), dn = h('button', 'tb', '−12');
     up.onclick = () => this.app.transpose(12); dn.onclick = () => this.app.transpose(-12);
     // linked patterns: a linked copy after it (Ctrl+L), or this place made its own again (Ctrl+Shift+L)
     const lf = this.app.linkOfSel(), lb = h('button', 'tb', T('linkDup')); lb.title = T('linkDupH'); lb.onclick = () => this.app.linkDup();
-    acts.append(qb, dn, up, lb);
+    acts.append(dn, up, lb);
     if (lf) { const ub = h('button', 'tb', T('unlink', { n: CS.links.name(lf.L) })); ub.title = T('unlinkH'); ub.onclick = () => this.app.unlink(); acts.append(ub); }
     B.append(acts);
   }

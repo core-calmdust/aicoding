@@ -923,12 +923,20 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .ir>.irng+.irv{grid-column:3}.ir>.irng{grid-column:2}
 .ir.ipair{grid-template-columns:1fr 1fr}
 .ick{font-size:11.5px;gap:5px;margin:2px 1px}.ick.off{opacity:.4;pointer-events:none}
-.inum{display:flex;align-items:stretch;height:19px;border:1px solid var(--line2);border-radius:5px;background:#0c1118;overflow:hidden}
-.inum .inb{flex:none;width:18px;border:0;border-radius:0;background:transparent;color:var(--mu);font:700 11px var(--mono);padding:0;height:auto}
-.inum .inb:hover:not(:disabled){background:rgba(255,255,255,.06);color:var(--tx)}
-.inum .inv{flex:1;min-width:0;display:grid;place-items:center;font:600 11px var(--mono);color:var(--acc);cursor:ns-resize;user-select:none;white-space:nowrap;overflow:hidden;border-left:1px solid var(--line);border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
-.inum .inv.z{color:var(--tx);opacity:.7}.inum .inv.held{background:color-mix(in srgb,var(--acc) 14%,transparent)}
-.inum.off{opacity:.35}.inum.off .inv{cursor:default}
+/* [12-17 こあ「Logic の設定ボックスのように」] a value field: blank while unset, dragged up / down, the mark at the right end */
+.inum{display:flex;align-items:center;height:19px;min-width:0;border-radius:4px;cursor:ns-resize;user-select:none;padding:0 2px 0 6px;border:1px solid transparent}
+.inum:hover{background:#0c1118;border-color:var(--line2)}
+.inum.held{background:color-mix(in srgb,var(--acc) 14%,#0c1118);border-color:color-mix(in srgb,var(--acc) 55%,transparent)}
+.inum .inv{flex:1;min-width:0;text-align:right;font:600 11px var(--mono);color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;font-variant-numeric:tabular-nums}
+.inum .iud{flex:none;width:9px;height:15px;color:var(--mu);display:grid;place-items:center;cursor:pointer;border-radius:2px}
+.inum .iud:hover{color:var(--tx);background:rgba(255,255,255,.07)}
+.inum .iud svg{width:7px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.inum.off{opacity:.35;pointer-events:none}
+/* the track's header: chip | part (a double-click renames) */
+.itk .ishd>b{text-transform:none;letter-spacing:.06em;font-family:var(--mono)}
+.itk .isub{margin-left:0;font:700 12.5px var(--ui);color:var(--tx);flex:1;cursor:text}
+.itk .isub::before{content:'｜';color:var(--mu);margin-right:2px}
+.itk .iren{height:18px;width:100%;font:700 12px var(--ui);padding:0 4px;border-radius:4px;border:1px solid var(--acc);background:#0c1118;color:var(--tx)}
 .isel{height:20px;min-width:0;font-size:11.5px;background:#0c1118;border:1px solid var(--line2);border-radius:5px;padding:0 2px;color:var(--tx)}
 .iq{height:20px;min-width:22px;padding:0 5px;border-radius:5px;font:700 11px var(--mono);border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
 .iq:hover:not(:disabled){background:rgba(94,224,192,.2)}.iq:disabled{opacity:.4;cursor:default}
@@ -953,7 +961,8 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .inote .nf{flex-direction:row;align-items:center;font-size:11.5px;gap:5px;min-height:22px}
 .inote .nf>span:first-child,.inote .nvel>span{flex:none;width:94px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mu)}
 .inote .nf>:not(span:first-child){flex:1;min-width:0}.inote .nf>.ck{margin:0}
-.inote .nf input,.inote .nf select,.inote .pair input,.inote .trio>*{height:20px;font-size:11.5px;border-radius:5px;padding:0 4px}
+.inote .nf input,.inote .nf select,.inote .pair input,.inote .trio>select{height:20px;font-size:11.5px;border-radius:5px;padding:0 4px}
+.inote .pair{gap:2px}.inote .trio{grid-template-columns:1.7fr 1fr 1fr}.inote .pair>.inum,.inote .trio>.inum{flex:1}
 .inote .nvel{font-size:11.5px;gap:5px;min-height:22px}.inote .nvel input{height:14px;min-width:0;width:0;flex:1}.inote .nvel b{font-size:11.5px;min-width:22px}.inote .nvel em{display:none}
 .inote>.ck{font-size:11.5px;margin:4px 1px 0}
 .inote .nacts{gap:4px;margin-top:6px}.inote .nacts .tb{height:20px;font-size:11px;padding:0 6px;border-radius:5px}
@@ -984,3 +993,18 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .uadd2 svg{width:12px;height:12px;flex:none;stroke-width:2.6}.uadd2:hover{background:rgba(94,224,192,.16)}.uadd2[hidden]{display:none}
 .uadd2 span{overflow:hidden;text-overflow:ellipsis}
 #btnFull .fx{display:none}#btnFull.on .fx{display:block}#btnFull.on .fo{display:none}
+
+/* [12-17 こあ「スライダーの UI をもっといい感じに（全体的に）」] every slider: a thin track lit up to the value (--pct, set by
+   insp.js), a round knob ringed in the accent */
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:16px;cursor:pointer;--rf:var(--acc,var(--ac));accent-color:var(--rf)}
+input[type=range]:focus{outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(90deg,var(--rf) 0,var(--rf) var(--pct,50%),#262f3d var(--pct,50%),#262f3d 100%);box-shadow:inset 0 1px 1px rgba(0,0,0,.55)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff,#cdd6e2 70%);border:2px solid var(--rf);box-shadow:0 1px 3px rgba(0,0,0,.65);transition:transform .1s}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:#262f3d}
+input[type=range]::-moz-range-progress{height:4px;border-radius:3px;background:var(--rf)}
+input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#f2f5f9;border:2px solid var(--rf);box-shadow:0 1px 3px rgba(0,0,0,.65)}
+input[type=range]:disabled{opacity:.4;cursor:default}
+/* [12-17 こあ「ミキサー：メインフェーダーは固定で画面に出して、その左側はスクロール」] */
+.mxs{min-width:max-content}
+.mxmg{position:sticky;right:-14px;z-index:3;padding:0 14px 0 14px;background:linear-gradient(90deg,rgba(11,15,21,0),#0d1219 12px);box-shadow:-10px 0 16px -10px rgba(0,0,0,.8)}

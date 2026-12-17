@@ -21,40 +21,51 @@ class Insp {
     this.app = app; this.el = $('#insp'); this.held = 0; this.key = '';
     try { this.fold = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}') || {}; } catch (e) { this.fold = {}; }
     this.el.innerHTML = '';
-    this.rg = this.sec('rg', 'inspRegion'); this.tk = this.sec('tk', 'inspTrack'); this.nt = this.sec('nt', 'inspNote');
+    // [12-17 こあ「トラックは音源略称｜パート名を折りたたみ一番上にする」]
+    this.tk = this.sec('tk', null); this.tk.box.classList.add('itk'); this.rg = this.sec('rg', 'inspRegion'); this.nt = this.sec('nt', 'inspNote');
     this.el.append(h('div', 'isp')); this.op = this.sec('op', 'inspOpts');
     // (a drag on a control holds the sections as they are; they follow once it is let go)
     this.el.addEventListener('pointerdown', () => { this.held++; const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); setTimeout(() => { this.held = Math.max(0, this.held - 1); this.sync(); }, 0); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); }, true);
   }
   /* ---------- the parts ---------- */
   sec(k, title) {
-    const box = h('section', 'box isec' + (this.fold[k] ? ' fold' : '')), hd = h('div', 'mhd ishd'), b = h('b', '', T(title)), sub = h('em', 'isub', ''), cv = h('i', 'icv');
+    const box = h('section', 'box isec' + (this.fold[k] ? ' fold' : '')), hd = h('div', 'mhd ishd'), b = h('b', '', title ? T(title) : ''), sub = h('em', 'isub', ''), cv = h('i', 'icv');
     cv.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>';
     hd.append(b, sub, cv); hd.title = T('inspFold');
-    hd.onclick = () => { box.classList.toggle('fold'); this.fold[k] = box.classList.contains('fold') ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(this.fold)); } catch (e) {} };
+    // (a click folds; a double-click is left to what it is on, e.g. the track's name: the fold waits a moment)
+    let ft = 0; hd.onclick = e => { if (e.target.closest('input')) return; clearTimeout(ft); if (e.detail > 1) return; ft = setTimeout(() => { box.classList.toggle('fold'); this.fold[k] = box.classList.contains('fold') ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(this.fold)); } catch (e2) {} }, e.target.closest('.isub') ? 240 : 0); };
     const body = h('div', 'ibd'); box.append(hd, body); this.el.append(box);
     (this.secs || (this.secs = [])).push([b, hd, title]);
-    return { box, sub, body, set: (s, acc) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); } };
+    return { box, b, sub, body, set: (s, acc) => { sub.textContent = s || ''; if (acc) box.style.setProperty('--acc', acc); } };
   }
   // a row: the label on the left, the control on the right
   row(B, lab, ...el) { const r = h('div', 'ir'), l = h('span', 'il', lab); l.title = lab; r.append(l, ...el); B.append(r); return r; }
-  /* a value to drag (up / right: more), with − and + either side; the wheel steps it, a double-click puts it back.
-     o: { val (null: mixed), min, max, def, fmt, title, start(), set(v), end(), off } */
+  /* [12-17 こあ「Logic の設定ボックスのように、設定なしは右側に何も出さない、上下ドラッグで数値、右端に上下マーク」]
+     a value field: the value at the right (blank while it is the default), the up / down mark at the right end (a click
+     on its top half: one more, its bottom half: one less); a drag up or down sets it (Ctrl / ⌘: finer), the wheel steps
+     it, a double-click puts the default back. o: { val (null: mixed), min, max, def, fmt, blank (false: show the
+     default too), title, start(), set(v, live), end(), off, px } */
   num(o) {
-    const w = h('div', 'inum' + (o.off ? ' off' : '')), dn = h('button', 'inb', '−'), v = h('b', 'inv', ''), up = h('button', 'inb', '+');
-    w.append(dn, v, up); if (o.title) w.title = o.title;
-    let cur = o.val; const show = () => { v.textContent = cur == null ? '＊' : o.fmt(cur); v.classList.toggle('z', cur === o.def); };
-    show(); if (o.off) { dn.disabled = up.disabled = true; return w; }
+    const w = h('div', 'inum' + (o.off ? ' off' : '')), v = h('b', 'inv', ''), ud = h('i', 'iud', '<svg viewBox="0 0 8 12"><path d="M1 4.5L4 1.5 7 4.5M1 7.5L4 10.5 7 7.5"/></svg>');
+    w.append(v, ud); if (o.title) w.title = o.title;
+    let cur = o.val; w.val = () => (cur == null ? o.def : cur); const show = () => { v.textContent = cur == null ? '＊' : cur === o.def && o.blank !== false ? '' : o.fmt(cur); };
+    show(); if (o.off) return w;
     const clamp = x => Math.max(o.min, Math.min(o.max, Math.round(x)));
-    const once = x => { o.start(); cur = clamp(x); o.set(cur); o.end(); show(); };
-    dn.onclick = () => once((cur == null ? o.def : cur) - 1); up.onclick = () => once((cur == null ? o.def : cur) + 1);
-    v.ondblclick = () => once(o.def);
-    w.onwheel = e => { e.preventDefault(); once((cur == null ? o.def : cur) + (e.deltaY < 0 ? 1 : -1)); };
-    v.onpointerdown = e => {
-      if (e.button !== 0) return; e.preventDefault(); v.setPointerCapture(e.pointerId); o.start();
-      const x0 = e.clientX, y0 = e.clientY, base = cur == null ? o.def : cur, px = o.px || 6; v.classList.add('held');
-      v.onpointermove = ev => { const d = ((ev.clientX - x0) - (ev.clientY - y0)) / (ev.ctrlKey || ev.metaKey ? px * 3 : px), nv = clamp(base + d); if (nv !== cur) { cur = nv; o.set(cur, true); show(); } };
-      v.onpointerup = v.onpointercancel = () => { v.onpointermove = v.onpointerup = v.onpointercancel = null; v.classList.remove('held'); o.end(); };
+    const once = x => { const nv = clamp(x); if (nv === cur) return; o.start(); cur = nv; o.set(cur); o.end(); show(); };
+    const from = () => (cur == null ? o.def : cur);
+    w.ondblclick = () => once(o.def);
+    w.onwheel = e => { e.preventDefault(); once(from() + (e.deltaY < 0 ? 1 : -1)); };
+    w.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault(); w.setPointerCapture(e.pointerId);
+      const x0 = e.clientX, y0 = e.clientY, base = from(), px = o.px || 6, onUd = ud.contains(e.target), r = ud.getBoundingClientRect(); let moved = false, began = false;
+      w.onpointermove = ev => {
+        const dy = y0 - ev.clientY + (ev.clientX - x0) * 0.25; if (!moved && Math.abs(dy) < 3) return; moved = true; w.classList.add('held');
+        const nv = clamp(base + dy / (ev.ctrlKey || ev.metaKey ? px * 3 : px)); if (nv !== cur) { if (!began) { o.start(); began = true; } cur = nv; o.set(cur, true); show(); }
+      };
+      w.onpointerup = w.onpointercancel = ev => {
+        w.onpointermove = w.onpointerup = w.onpointercancel = null; w.classList.remove('held');
+        if (began) o.end(); else if (!moved && onUd && ev.type === 'pointerup') once(from() + (e.clientY < r.top + r.height / 2 ? 1 : -1));
+      };
     };
     return w;
   }
@@ -82,7 +93,7 @@ class Insp {
     this.region(); this.note();
   }
   qUI() { this.key = ''; this.sync(true); }
-  lang() { for (const [b, hd, k] of this.secs) { b.textContent = T(k); hd.title = T('inspFold'); } this.qUI(); }
+  lang() { for (const [b, hd, k] of this.secs) { if (k) b.textContent = T(k); hd.title = T('inspFold'); } this.qUI(); }
   /* ---------- the region ---------- */
   region() {
     const A = this.app, B = this.rg.body, song = A.song(), list = this.regs(); B.innerHTML = '';
@@ -133,12 +144,16 @@ class Insp {
   /* ---------- the track ---------- */
   track() {
     const A = this.app, B = this.tk.body, S = A.S, c = A.chan(), song = A.song(); B.innerHTML = ''; if (!c) return;
-    const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0, col = A.chipColor(c.chip);
-    this.tk.set(T('chipName')[c.chip] || c.chip, col);
-    // the channel shown, as the track it is (picked in the arrangement's headers) [12-17 こあ「選択できなくて良い」]
-    const nm = h('div', 'itn'), tn = CS.trackName(song, c);
-    nm.append(h('b', 'ich', tn), h('em', 'ichs', tn !== c.short ? c.short : '')); B.append(nm);
-    B.append(h('div', 'its', CS.kindLabel(c) + (n ? ' · ' + T('inspNotes', { n }) : '')));
+    const col = A.chipColor(c.chip), tn = CS.trackName(song, c);
+    // the header: the chip's short name | the part's name (a double-click renames it, as the track list's)
+    this.tk.set(tn, col); this.tk.b.textContent = c.chip; this.tk.sub.title = T('inspRename');
+    this.tk.sub.ondblclick = e => {
+      e.stopPropagation(); const sp = this.tk.sub, inp = h('input', 'iren'); inp.value = tn; inp.maxLength = CS.NAME_MAX || 24; sp.textContent = ''; sp.append(inp); inp.focus(); inp.select();
+      let done = false; const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v !== tn) { A.begin(); CS.setTrackName(A.track(c.id), v); A.commit(); A.refreshTracks(); } else this.track(); };
+      inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); };
+      inp.onblur = () => fin(true); inp.onclick = ev => ev.stopPropagation();
+    };
+    B.append(h('div', 'its', CS.kindLabel(c)));
     const ms = h('div', 'itm');
     const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); };
     const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo'); so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); };
@@ -155,7 +170,7 @@ class Insp {
     // pitch: moved together (drag, wheel, − +)
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     let base = null;
-    this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
+    this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
       start: () => { base = sel.map(n => n.p); A.begin(); }, set: v => { sel.forEach((n, i) => { n.p = base[i] + v; }); A.touched(); },
       end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
     // where
@@ -168,5 +183,10 @@ class Insp {
   /* ---------- the settings ---------- */
   opts(fill) { const B = this.op.body; B.innerHTML = ''; fill(B); }
 }
+/* the sliders' lit part (studio.css input[type=range], --pct): on every move, and now and then for values set by code */
+const pct = r => { const lo = +r.min || 0, hi = r.max === '' ? 100 : +r.max, v = (+r.value - lo) / ((hi - lo) || 1) * 100, t = Math.max(0, Math.min(100, v)).toFixed(1) + '%'; if (r.style.getPropertyValue('--pct') !== t) r.style.setProperty('--pct', t); };
+const paint = () => { for (const r of document.querySelectorAll('input[type=range]')) pct(r); };
+document.addEventListener('input', e => { if (e.target && e.target.type === 'range') pct(e.target); }, true);
+setInterval(paint, 250); requestAnimationFrame(paint);
 window.StudioInsp = Insp;
 })();
