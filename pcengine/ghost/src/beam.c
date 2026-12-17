@@ -10,6 +10,16 @@
 #define TABSEC __attribute__((section(".rom_bank12.rodata")))
 #include "fxmath.h"
 #pragma clang attribute push (__attribute__((minsize)), apply_to = function)
+/* the light (play.c far(12, lamp)): the lamp's place by the aim, the beam's length and half-angle by the battery */
+void lamp(void) {
+  u8 a = (u8)((S.aim + 128) >> 8);
+  s16 c = cos8(a), s = sin8(a); c = (c << 3) + c + c; s = (s << 3) + s + s;   /* (× 10) */
+  lamp_x = PX(C.x) + 3 + (c >> 8);
+  lamp_y = PX(C.y) - 18 + (s >> 8);
+  u8 b = (u8)(S.bat >> 8);                                     /* 0 .. 100 */
+  beam_len = 40 + (s16)(mulu8(b, 230) >> 8);                   /* 40 + bat × 0.9 */
+  beam_half = (u16)(10 * 182) + (mulu8(b, 233) >> 4);          /* (10 + bat × 0.08)° in 8.8 byte-turns (3728 / 256 = 233 / 16) */
+}
 
 #define LPAL 14
 extern u8 bm_pals; extern u16 bm_tile0;                 /* main.c: the world's palettes; the sky's dotted tiles (2) */

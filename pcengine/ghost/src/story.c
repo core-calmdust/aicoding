@@ -26,9 +26,9 @@ void st_lzv(const u8 *src, u8 *dst);   /* storya.s */
 static const u8 *at3(u8 b, u16 o) { map3(OB(b)); return (const u8 *)(0x6000 + o); }
 #define R16(p) ((u16)((p)[0] | ((p)[1] << 8)))
 static void fwait(void) { u8 f = vbl_count; while (f == vbl_count) ; }
-static const u8 FONT[] TABSEC = {
-#include "../build/font.inc"
-};
+#define FONTX_BANK 25
+extern const u8 FONTX[];   /* (entry3.c: in a shared bank, read through MPR3 (0x6000): FONT_AT) */
+#define FONT ((const u8 *)FONTX - 0x2000)
 
 typedef struct {
   u16 t, T, full;
@@ -111,12 +111,13 @@ static void canvas_tile(u8 c, u8 r) {
   if (i1 < n) g1 = FONT + ((u16)(u8)(s[i1] - 32) << 3);
   if (c > CVC0 && i0 < n) g0 = FONT + ((u16)(u8)(s[i0] - 32) << 3);
   vaddr((Z.tc + ROWOFF[r - CVR0] + c - CVC0) << 4);
-  u8 Y = r << 3;
+  u8 Y = r << 3, m3 = get3(); map3(FONTX_BANK);
   for (u8 yy = 0; yy < 8; yy++) {
     u8 g = Y + yy - y0, m = 0;
     if (g < 8) { if (g1) m |= g1[g] >> 2; if (g0) m |= g0[g] << 6; }
     if (l == 0) { VDC_LO = ~m; VDC_HI = m; } else { VDC_LO = 0xFF; VDC_HI = m; }
   }
+  map3(m3);
   for (u8 k = 0; k < 8; k++) vw(0);
 }
 /* the letters typed up to n */

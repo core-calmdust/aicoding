@@ -90,16 +90,3 @@ void cv_stars(void) {
     vaddr(w); vw(lo | (hi << 8));
   }
 }
-/* BEST 10 of board om[103] (0 ARCADE, 1 EASY, 2 NORMAL): the rows from the table (now the defaults; BRAM: later) */
-void rows_make(void) {
-  u8 k = om[103];
-  u8 sb = k == 0 ? SC_ROWS0_B : k == 1 ? SC_ROWS1_B : SC_ROWS2_B; u16 so = k == 0 ? SC_ROWS0_O : k == 1 ? SC_ROWS1_O : SC_ROWS2_O;
-  for (u8 i = 0; i < 10; i++) {
-    const u8 *p = at3(sb, so + i * 7); Row *w = &ROWS[i];
-    w->s[0] = i < 9 ? ' ' : '1'; w->s[1] = '0' + (i < 9 ? i + 1 : 0); w->s[2] = '.';
-    w->s[3] = p[0]; w->s[4] = p[1]; w->s[5] = p[2];
-    u32 v = p[3] | ((u32)p[4] << 8) | ((u32)p[5] << 16) | ((u32)p[6] << 24);
-    for (s8 j = 6; j >= 0; j--) { w->s[6 + j] = '0' + (u8)(v % 10); v /= 10; }
-    w->c = i < 3 ? 4 + i : 3;
-  }
-}

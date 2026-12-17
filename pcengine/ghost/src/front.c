@@ -9,6 +9,7 @@
 #include "../build/front.h"
 #include "wheel.h"
 void far(u8 bank, void (*f)(void));
+void hi_digits(void);   /* rec2.c */
 /* wheel.c is page code (bank 64 of page 0): the title's page (FRONT_PAGE) set back after */
 static void wfar(void (*f)(void)) { *(volatile u8 *)0xFFF0 = 0; far(WH_BANK, f); *(volatile u8 *)(0xFFF0 + FRONT_PAGE) = 0; }
 #define PROF (*(volatile u8 *)0x1800)
@@ -99,8 +100,8 @@ static void title_bands(u16 s, u8 b) {
 
 /* the title: 1 when the player starts, 0 at its end */
 static u8 title(void) {
-  title_load();
-  vdc_cr = 0x00CC; vreg(5, vdc_cr);
+  title_load(); far(7, hi_digits);   /* (the high scores: the records') */
+  vdc_cr = 0x000C; vreg(5, vdc_cr);   /* (the interrupts only: the first frame's work takes some frames, the screen on after it) */
   u16 s = 0; u8 sr = 4, q = 0, qr = 0;   /* (s = ((3 t + 4) / 10) % 640, q = (u8)(8 t / 5): kept as t goes on, no division) */
   for (Z.t = 0; Z.t < TI_T; Z.t++) {
     PROF = 1;
@@ -121,6 +122,7 @@ static u8 title(void) {
     wfar(wh_work);   /* (the wheel's next step in the time left: not if it turned this frame, the other set still shown) */
     PROF = 2;
     fwait(); tmr_vbl();
+    if (!t) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();
@@ -133,10 +135,16 @@ static u8 title(void) {
 
 /* the attract: the title, CAST, BEST 10 round, the title's music on; front_res 1 when the player starts */
 u8 front_res; void cast_run(void), scores_run(void);   /* front2.c */
+void entry_run(void);   /* entry.c (page code) */
 void title_run(void) {
+  if (S.score) { *(volatile u8 *)(0xFFF0 + SEL_PAGE) = 0; cur_page = SEL_PAGE; far(65, entry_run); }   /* (after a game: its name's entry) */
   front_res = 0;
   music(MUS_TITLE);
-  for (;;) {
+  /* (after a name's entry (entry.c: om[106..107] 0xA5 0x5A): its board's BEST 10 first, its row om[105] blinking) */
+  u8 go = om[106] == 0xA5 && om[107] == 0x5A; om[106] = 0;
+  if (go) { om[254] = 2 - S.gm; far(21, scores_run); }
+  om[105] = 255;
+  if (!front_res) for (;;) {
     if (title()) break;
     far(21, cast_run); if (front_res) break;
     far(21, scores_run); if (front_res) break;

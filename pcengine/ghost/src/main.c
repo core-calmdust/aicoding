@@ -262,7 +262,7 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
   S.tut = 3; S.tut_i = TUTTEST - 1;     /* (a test: lesson TUTTEST at once) */
 #endif
 #ifdef ENDTEST
-  S.gm = ENDTEST - 1; far(31, ending); if (S.gm == 1) goto front;   /* (a test: the ending at once, then the parade, or (2) EASY's end) */
+  S.gm = ENDTEST - 1; S.tut = 0; far(31, ending); if (S.gm == 1) goto front;   /* (a test: the ending at once, then the parade, or (2) EASY's end) */
   S.stage = 15; S.bonus = 1; S.caught0 = 0; stage_load(LV_BONUS); if (0)
 #endif
 #ifdef BONUSTEST

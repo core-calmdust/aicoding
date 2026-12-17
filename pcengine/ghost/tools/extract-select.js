@@ -114,6 +114,12 @@ if (require.main === module) (async () => {
         o.stub = []; for (let gf = 17; gf <= 52; gf++) o.stub.push(draw(sk(['sb']), i, 200, { go: gf, selT: 0 }, 'crop'));
         out.tickets.push(o);
       }
+      // ---- the tutorial cleared (modesel.js st.done: the record's tut): its plate CLEARED!, its ticket's stub a check
+      { const L0 = BB.load; BB.load = function () { const r = L0.apply(this, arguments); return Object.assign({}, r, { tut: new Proxy({}, { get: () => 1 }) }); };
+        out.plate[3].push(draw(only('pl'), 3, 96, { numx: 1 }));
+        const sk = (on) => Object.assign(only(...on), { only: 3, sh: 1 });
+        out.tdone = { on: draw(sk(['tk', 'tt']), 3, 200), hole: draw(sk(['tk', 'tt']), 3, 200, { go: 10, selT: 0 }), torn: draw(sk(['tk', 'tt']), 3, 200, { go: 20, selT: 0 }) };
+        BB.load = L0; }
       // ---- the peep-show: its backdrop alone; the curtains (and the valance) alone per frame of the swish, at rest
       out.backdrop = draw(only('rb'), 1, 200);
       out.curtains = []; for (let c = 0; c <= 18; c++) out.curtains.push(draw(only('cu'), 1, 200, c < 18 ? { selT: 200 - c, selOld: 1, selFrom: 1 } : {}));

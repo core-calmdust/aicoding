@@ -9,6 +9,7 @@
 #include "../build/select.h"
 #include "play.h"
 #include "sel.h"
+#include "rec.h"
 extern u8 pad, pad_new; void pad_poll(void);
 extern volatile u8 vbl_count, spl_ready, spl_n;
 extern u8 spl_line[16]; extern u16 spl_bx[16], spl_by[16], spl_col[16];
@@ -52,9 +53,9 @@ static void anim_step(u16 fr) {
       q = t == fr ? patch(q) : patch_skip(q); map3(SB(SL_INTRO_B)); IN_O = (u16)(q - b); IN_N--; } }
 }
 
-/* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking) ---- */
+/* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking, or once cleared CLEARED!) ---- */
 static void plate(void) {
-  u8 p = Z.sel * 2 + (Z.sel == 3 ? ((Z.t >> 4) & 1) : 0);
+  u8 p = Z.sel * 2 + (Z.sel == 3 ? (Z.tutdone ? 2 : (Z.t >> 4) & 1) : 0);   /* (the TUTORIAL cleared: CLEARED!, 8) */
   if (p == Z.plate) return;
   Z.plate = p;
   patch_ref(SL_PLATE_B, SL_PLATE_O, p);
@@ -118,11 +119,7 @@ static void state(void) {
 
 /* the records (best scores, continues, the tutorial cleared) and the first choice: the last mode played, a fresh start the
    TUTORIAL (game.js selectMode, contStock: min(2, 1 + plays / 3), EASY 2) */
-static void sel_records(void) {
-  Z.rec_cont[0] = 2; Z.rec_cont[1] = Z.rec_cont[2] = 1;
-  for (u8 m = 0; m < 3; m++) Z.rec_best[m][0] = 0x05;   /* (the boards' first till a score beats it: game.js scores, LMI 50000; the saved ones: TODO with the ranking) */
-  Z.sel = S.tut == 2 ? 1 : 3;   /* (after the tutorial: NORMAL, game.js endTutorial) */
-}
+void sel_records(void), sel_newgame(void);   /* select4.c */
 
 /* the select (after the title's START): front_res 1 with S.gm, S.cont set (front_leave done), or 0 back to the attract */
 extern u8 front_res; void front_leave(void);
@@ -132,7 +129,7 @@ static void sat_show(void) { vreg(0x13, Z.sat ^ SATB0 ^ SATB1); }
 void select_run(void) {
   for (u16 i = 0; i < 512; i++) o0[i] = 0;
   for (u16 i = 0; i < 256; i++) om[i] = 0;
-  sel_records();            /* (and Z.sel: the last mode chosen, or on a fresh start the TUTORIAL) */
+  far(BK_WIN, sel_records);   /* (and Z.sel: the last mode chosen, or on a fresh start the TUTORIAL) */
   Z.old = Z.sel; Z.since = 255; Z.cur = Z.from = (u16)Z.sel << 8; Z.t = SL_T0; Z.clk = SL_T0; Z.lv = 16; Z.lv_shown = 255; Z.lv_sp = 255; Z.fh = 0; Z.plate = 255; IN_N = 255;
   vdc_cr = 0; vreg(5, 0);
   vreg(9, 0x0010);                              /* BAT 64 × 32 */
@@ -184,7 +181,9 @@ void select_run(void) {
   if (front_res) {
     __attribute__((section(".rom_bank64.rodata"))) static const u8 GM[4] = { 1, 0, 2, 0 };   /* (row → S.gm; the TUTORIAL rides as NORMAL) */
     S.gm = GM[Z.sel]; S.cont = Z.rec_cont[Z.sel < 3 ? Z.sel : 1];
-    S.tut = Z.sel == 3 ? 3 : 0; S.tut_i = 0;   /* (the TUTORIAL: main.c, tut.c; 3: its music to start) */
+    S.tut = Z.sel == 3 ? 3 : 0; S.tut_i = 0;
+    lvl[REC_N + 3] = 0;   /* (rec.h REC_OK: the game takes lvl) */   /* (the TUTORIAL: main.c, tut.c; 3: its music to start) */
+    if (!S.tut) far(BK_WIN, sel_newgame);
     far(30, front_leave);
   }
 }

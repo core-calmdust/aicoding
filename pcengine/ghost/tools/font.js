@@ -14,5 +14,6 @@ fs.writeFileSync(path.join(__dirname, '../build/font.bin'), out);
 // (the ROM's own copy: rows 0-7 only, 8 bytes a glyph)
 const o8 = []; for (let i = 0; i < out.length / 10; i++) for (let r = 2; r < 10; r++) o8.push(out[i * 10 + r]);
 fs.writeFileSync(path.join(__dirname, '../build/font.inc'), o8.join(',') + '\n');
+fs.writeFileSync(path.join(__dirname, '../build/fontdig.inc'), o8.slice(16 * 8, 26 * 8).join(',') + '\n');   // (the digits alone: src/rec2.c)
 if (require.main === module) console.log('glyphs', 96 + EXTRA.length, 'missing ascii:', [...Array(96).keys()].filter(i => !FONT[String.fromCharCode(i + 32)]).map(i => String.fromCharCode(i + 32)).join(''));
 module.exports = { EXTRA };

@@ -82,7 +82,7 @@ static void clock(char *b, u16 f) { u16 s = f / 60; u8 m = (u8)(s / 60); s %= 60
 static char *u8s(char *b, u16 v) { char t[6]; u8 n = 0; do { t[n++] = '0' + v % 10; v /= 10; } while (v); for (u8 i = 0; i < n; i++) b[i] = t[n - 1 - i]; b[n] = 0; return b + n; }
 
 /* what each part last showed (a part being drawn draws these, not the live values) */
-static u32 o_score, o_hi; static u16 o_ghost, o_sec, o_bat, o_prog; static u8 o_center, o_over, o_tk, o_speed, o_low, o_tut, o_tkall, o_batc, o_tkmx;
+static u32 o_score; static u16 o_ghost, o_sec, o_bat, o_prog; static u8 o_center, o_over, o_tk, o_speed, o_low, o_tut, o_tkall, o_batc, o_tkmx;
 extern u32 hiscore;
 
 /* the parts of the HUD: each is made a few tiles a frame (a job: its part, its rows and columns, the next tile) */
@@ -104,7 +104,7 @@ static void items_for(u8 p) {
       if (S.bonus) txtc(160, 0, HC_M, "BONUS STAGE");
       else { char *e = b; for (const char *s = "STAGE "; *s; ) *e++ = *s++; if (S.round > 1) { e = u8s(e, S.round); *e++ = '-'; } u8s(e, S.stage + 1); txtc(160, 0, HC_M, b); }
       txtc(160, 8, HC_7, S.bonus ? "GHOST PARADE" : ST_NAME[S.stage]);
-    } else { txtc(160, 0, HC_X, "HI-SCORE"); num(b, o_hi, 6); txtc(160, 8, HC_7, b); }
+    } else { txtc(160, 0, HC_X, "HI-SCORE"); num(b, S.score > hiscore ? S.score : hiscore, 6); txtc(160, 8, HC_7, b); }
     break;
   case P_CLOCK: clock(b, o_sec * 60); txt(226, 8, o_over ? HC_8 : HC_7, b); break;
   case P_GHOSTS: { char *e = u8s(b, o_ghost & 0x7FFF); *e++ = '/'; u8s(e, LV(LH_TOTAL)); txtr(312, 8, o_ghost & 0x8000 ? HC_M : HC_7, b); } break;
@@ -152,7 +152,7 @@ void hud_init(void) {
   VCE_ALO = 0xF0; VCE_AHI = 0; for (u8 i = 0; i < 16; i++) { VCE_DLO = (u8)HUD_PAL[i]; VCE_DHI = (u8)(HUD_PAL[i] >> 8); }
   VCE_ALO = 0xF0; VCE_AHI = 1; for (u8 i = 0; i < 16; i++) { VCE_DLO = (u8)HUD_PAL[i]; VCE_DHI = (u8)(HUD_PAL[i] >> 8); }
   __asm__ volatile("cli");
-  o_score = o_hi = 0xFFFFFFFF; o_ghost = o_sec = o_bat = o_prog = 0xFFFF; jp = P_NONE;
+  o_score = 0xFFFFFFFF; o_ghost = o_sec = o_bat = o_prog = 0xFFFF; jp = P_NONE;
   o_center = o_over = o_tk = o_speed = o_low = o_tut = o_tkall = o_batc = o_tkmx = 0xFF;
   nit = 0; put_row(0, 0, 40); put_row(1, 0, 40); put_row(2, 0, 40);
   if (!S.tut) { txt(8, 0, HC_P, "1UP"); put_row(0, 0, 5); txt(226, 0, HC_L, "TIME"); if (!S.bonus) put_row(0, 28, 33); txtr(312, 0, HC_CC, "GHOSTS"); put_row(0, 33, 40); }
@@ -176,10 +176,9 @@ void hud_step(void) {
       o_tut = k; jobc(P_TUTB, c0, c1); return;
     }
   } else {
-    if (o_score != S.score) { o_score = S.score; job(P_SCORE); return; }
+    if (o_score != S.score) { o_score = S.score; if (o_center == 1 && S.score > hiscore) o_center = 2; job(P_SCORE); return; }   /* (o_center 2: the HI-SCORE shown is the score, redraw it) */
     u8 cen = ((u16)(frame - S.stage_f) / 180) & 1;
-    u32 hi = S.score > hiscore ? S.score : hiscore;
-    if (o_center != cen || (cen && o_hi != hi)) { o_center = cen; o_hi = hi; job(P_CENTER); return; }
+    if (o_center != cen) { o_center = cen; job(P_CENTER); return; }
     if (!S.bonus) {
       u16 sec = S.tplay / 60;
       u16 par = S.par;

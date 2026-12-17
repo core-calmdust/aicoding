@@ -149,6 +149,8 @@ void nums_make(void) {
     }
     tile_write(num_src(m, k));
   }
+  if (Z.tutdone) { const u8 *q = at3(SL_CLR_B, SL_CLR_O);   /* (the TUTORIAL's CLEARED!: its own tiles, 4k + 3: the unseen columns) */
+    for (u8 k = 0; k < CLR_N; k++, q += 32) { vaddr(((u16)k * 4 + 3) << 4); for (u8 i = 0; i < 32; i += 2) { VDC_LO = q[i]; VDC_HI = q[i + 1]; } } }
 }
 void nums_show(void) {   /* (the mode's: in the blank, after the plate's patch) */
   u8 m = Z.sel;
@@ -161,4 +163,28 @@ void nums_keep(void) {   /* (the go: the chosen mode's to the unseen columns, it
     tile_read(num_src(m, k)); tile_write((u16)k * 4 + 3);
     const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | ((u16)k * 4 + 3));
   }
+}
+
+/* ---- the records (rec.c): the plates' BEST and CONTINUE, the first choice ---- */
+#include "rec.h"
+void far(u8 bank, void (*f)(void)); extern u32 hiscore;
+__attribute__((section(".rom_bank67.rodata"))) static const u8 MB[3] = { 1, 0, 2 };   /* (the rows' boards: EASY, NORMAL, ARCADE) */
+__attribute__((section(".rom_bank67.rodata"))) static const u32 P10[6] = { 100000, 10000, 1000, 100, 10, 1 };
+void sel_records(void) {
+  far(16, rec_load);
+  if (S.tut == 2 && !REC_TUT) { REC_TUT = 1; far(16, rec_save); }   /* (the tutorial cleared: game.js endTutorial) */
+  u8 c = REC_PLAYS >= 3 ? 2 : 1;   /* (contStock: min(2, 1 + plays / 3)) */
+  Z.rec_cont[0] = 2; Z.rec_cont[1] = Z.rec_cont[2] = c;
+  for (u8 m = 0; m < 3; m++) {   /* (each board's first, 6 digits BCD: over 999999 shows 999999) */
+    u32 v = rec_score(REC_ROW(MB[m], 0)); if (v > 999999) v = 999999;
+    for (u8 d = 0; d < 6; d++) { u8 n = 0; while (v >= P10[d]) { v -= P10[d]; n++; } if (d & 1) Z.rec_best[m][d >> 1] |= n; else Z.rec_best[m][d >> 1] = n << 4; }
+  }
+  Z.tutdone = REC_TUT;
+  /* the first choice (game.js selectMode): a fresh start the TUTORIAL, else the last mode; after the tutorial NORMAL */
+  Z.sel = S.tut == 2 ? 1 : !REC_PLAYS && !REC_TUT ? 3 : REC_GM == 1 ? 0 : REC_GM == 2 ? 2 : 1;
+}
+/* the game begun (game.js newGame): the plays, the mode; the HUD's HI the board's first */
+void sel_newgame(void) {
+  far(16, rec_load); REC_PLAYS++; REC_GM = S.gm; far(16, rec_save);
+  hiscore = rec_score(REC_ROW(S.gm, 0));
 }

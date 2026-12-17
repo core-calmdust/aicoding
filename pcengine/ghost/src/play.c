@@ -15,15 +15,7 @@ void marks_init(void);   /* view2.c (bank 13) */
 /* game.js GH: catch frames, points, hit radius */
 static const u8 ITEM_PTS_K[4] = { 0, 0, 5, 10 };   /* candy 500, apple 1000 (×100) */
 /* ---------------- the light ---------------- */
-void lamp(void) {
-  u8 a = (u8)((S.aim + 128) >> 8);
-  s16 c = cos8(a), s = sin8(a); c = (c << 3) + c + c; s = (s << 3) + s + s;   /* (× 10) */
-  lamp_x = PX(C.x) + 3 + (c >> 8);
-  lamp_y = PX(C.y) - 18 + (s >> 8);
-  u8 b = (u8)(S.bat >> 8);                                     /* 0 .. 100 */
-  beam_len = 40 + (s16)(mulu8(b, 230) >> 8);                   /* 40 + bat × 0.9 */
-  beam_half = (u16)(10 * 182) + (mulu8(b, 233) >> 4);          /* (10 + bat × 0.08)° in 8.8 byte-turns (3728 / 256 = 233 / 16) */
-}
+void lamp(void);   /* beam.c (bank 12, with its sines): the lamp's place and the light's reach from the aim and the battery */
 
 #define AIM_U (s16)(-0.72 * 40.743665 * 256)
 #define AIM_N (s16)(-0.2 * 40.743665 * 256)
@@ -123,7 +115,7 @@ static void step_play(void) {
     if (S.lit_t % 20 == 0) sfx(SFX_HUM);
   } else { S.lit_t = 0; if (S.bat < (25 << 8) && !S.bonus) { S.bat += 13; if (S.bat > (25 << 8)) S.bat = 25 << 8; } }
   if (S.bat < (20 << 8) && on && frame % 40 == 0) sfx(SFX_LOW);
-  lamp();
+  far(12, lamp);
   /* checkpoints */
   { const s16 *cp = CPS; u8 n = (u8)LV(LH_NCPS);
     while (S.cpi < n && PX(C.x) >= cp[S.cpi]) { S.cp = cp[S.cpi]; S.cpi++; sfx(SFX_CP); pop_add((s32)S.cp << FX, C.y - ((s32)70 << FX), 60, HC_CC, "CHECK!"); } }
@@ -201,7 +193,7 @@ void tut_step(void);   /* tut.c (bank 18) */
 enum { TR_TICKETS, TR_GHOSTS, TR_BATTERY, TR_TIME, TR_TIER, TR_ALLTK, TR_NOMISS, TR_BGHOSTS, TR_PERFECT, TR_TOVER };
 
 /* a new life after CONTINUE? (main.c): back at the checkpoint */
-void play_continue(void) { spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; music(MUS_START); }
+__attribute__((noinline)) void play_continue(void) { spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; music(MUS_START); }
 /* one frame of the ride; returns 1 when the stage is over (the next one, the continue, game over: main.c) */
 u8 play_result;
 void play_step(void) {
@@ -210,7 +202,7 @@ void play_step(void) {
   play_result = 0;
   switch (S.mode) {
   case M_INTRO:
-    lamp(); step_cam();
+    far(12, lamp); step_cam();
     if (S.t > 130) { S.mode = M_PLAY; S.t = 0; if (!S.tut) music(LV(LH_MUSIC)); }
     break;
   case M_PLAY: cam_px = cam_x; cam_py = cam_y; step_play(); step_cam(); if (BS.k) far(B_BOSS, boss_cam);
@@ -231,7 +223,7 @@ void play_step(void) {
     if (S.t > 150) {
       if (S.lives) S.lives--;
       if (!S.lives) { play_result = 2; break; }
-      spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; music(MUS_START);
+      play_continue();
     }
     break;
   case M_CLEAR:

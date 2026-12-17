@@ -95,6 +95,7 @@ static u8 movie(u8 b, u16 o) {
     PROF = 1;
     mv_bat();
     if (CV_TC && !(MV.t & 15)) { CV_K = (u8)((MV.t >> 4) % 7); far(23, cv_stars); }
+    if (CV_TC && om[105] < 10 && !(MV.t & 7)) { u16 c = (MV.t >> 3) & 1 ? CV_HL0 : CV_HL1; VCE_ALO = 15 * 16 + 8; VCE_AHI = 0; VCE_DLO = (u8)c; VCE_DHI = (u8)(c >> 8); }   /* (the new entry's row: game.js 'm' / '7') */
     pad_poll();
     if (pad_new & (P_I | P_RUN)) return 1;
   }
@@ -105,11 +106,11 @@ static u8 movie(u8 b, u16 o) {
 void cast_run(void) { CV_TC = 0; front_res = movie(MV_CAST_B, MV_CAST_O); }
 
 #define CVS (om + 96)
-void rows_make(void);   /* front3.c: board om[103] */
+void rec_rows(void);   /* rec2.c: board om[103] */
 void scores_run(void) {
   /* (no tables of constants here: LTO merges equal ones into another bank) */
   u8 k = om[254] % 3; om[254] = k + 1;
-  om[103] = k; far(23, rows_make);
+  om[103] = k; far(7, rec_rows);
   u8 mb; u16 mo;
   if (k == 0) { mb = MV_SC0_B; mo = MV_SC0_O; CVS[0] = SC_STARS0_B; CVS[1] = (u8)SC_STARS0_O; CVS[2] = SC_STARS0_O >> 8; CV_TC = SC_TC0; }
   else if (k == 1) { mb = MV_SC1_B; mo = MV_SC1_O; CVS[0] = SC_STARS1_B; CVS[1] = (u8)SC_STARS1_O; CVS[2] = SC_STARS1_O >> 8; CV_TC = SC_TC1; }

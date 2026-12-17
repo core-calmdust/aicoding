@@ -151,6 +151,9 @@ void scene_over(void) {
     music_stop(); sc_arg = (u8)(S.cont << 4); scene_run();
     if (!sc_res) { S.cont--; S.lives = 3; S.score = 0; S.next_life = EXT1; far(3, play_continue); far(32, scene_leave); return; }
   }
+#ifdef ENTSCORE
+  S.score = ENTSCORE;   /* (a test: the name's entry after GAME OVER) */
+#endif
   music(MUS_OVER); sc_arg = 1; scene_run(); music_stop(); sc_res = 1;
 }
 

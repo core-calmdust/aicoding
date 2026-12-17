@@ -68,7 +68,7 @@ void sl_load_vram(void) {
 #define ZHS (o0[441])                          /* the ticket whose header it is (+1) */
 static void tk_head(u8 s) {
   if (ZHS == s + 1) return;
-  const u8 *p = at3(SL_TK_B, SL_TK_O) + s * SL_TK_SIZE;
+  const u8 *p = at3(SL_TK_B, SL_TK_O) + (s == 3 && Z.tutdone ? 4 : s) * SL_TK_SIZE;   /* (4: the TUTORIAL's once cleared, its stub's check) */
   for (u8 i = 0; i < SL_TK_SIZE; i++) ZH[i] = p[i];
   ZHS = s + 1;
 }
