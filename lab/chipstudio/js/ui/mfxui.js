@@ -28,8 +28,10 @@ const fxNow = () => { const L = A().audio && A().audio.last; return L && L.fx ? 
 
 /* ---------------- the slots on the master strip ---------------- */
 let slotsEl = null;
+// (the strip's slots show what the project holds: also right as they are made, before they are on the page — they
+// were left empty after a reload, 12-17 こあ「開き直すとプラグインが入った状態になってない」)
 function slotsUpd() {
-  if (!slotsEl || !slotsEl.isConnected) return;
+  if (!slotsEl || !P.app || !P.app.P) return;
   for (const b of slotsEl.children) { const k = b.dataset.k, p = FX(k); b.classList.toggle('ins', !!p); b.classList.toggle('on', !!(p && p.on)); b.classList.toggle('open', P.isOpen('mfx-' + k)); b.querySelector('em').textContent = p ? (p.on ? 'ON' : 'BYP') : ''; }
 }
 function insert(k) {
@@ -351,7 +353,7 @@ function compWin() {
   const disp = h('div', 'prow pdual'); disp.append(P.screen(tf), P.screen(hist));
   stage.append(P.rail('INPUT', kTh, mIn), disp, P.rail('OUTPUT', kMk, lAu, kMx, mOut)); body.append(stage);
   // the workflow: the dynamics, the character, the side chain, the channels
-  const pane = (...kids) => { const d = h('div', 'pknobs'); d.append(...kids); return d; };
+  const pane = (...kids) => { const d = h('div', 'pfg'); d.append(...kids.filter(x => !x.classList.contains('pdv'))); return d; };
   const kRa = ak({ label: 'RATIO', size: 'l', min: 1, max: 20, def: 2, map: 'log', fmt: v => v.toFixed(v < 10 ? 2 : 1) + ' : 1', at: c => c.ratio, put: (c, v) => { c.ratio = +v.toFixed(2); } });
   const kAt = ak({ label: 'ATTACK', size: 'l', min: 0, max: 250, def: 25, map: 'pow', k: 3, fmt: fmtMs, at: c => c.att, put: (c, v) => { c.att = +v.toPrecision(3); } });
   const kRe = ak({ label: 'RELEASE', size: 'l', min: 5, max: 2500, def: 400, map: 'log', fmt: fmtMs, at: c => c.rel, put: (c, v) => { c.rel = +v.toPrecision(3); } });
@@ -376,7 +378,7 @@ function compWin() {
     { id: 'dyn', label: 'DYNAMICS', body: pane(kRa, kAt, kRe, kKn), sum: () => { const c = p().p[J()]; return c.ratio.toFixed(1) + ':1 · ' + fmtMs(c.att) + ' / ' + fmtMs(c.rel); } },
     { id: 'chr', label: 'CHARACTER', body: pane(kRx, kCv, kGl, h('i', 'pdv'), lHy), sum: () => { const c = p().p[J()]; return [c.relax ? 'RELAX ' + Math.round(c.relax) + '%' : '', c.grl ? 'LIMIT ' + c.grl.toFixed(1) : '', c.hygge ? 'HYGGE' : ''].filter(Boolean).join(' · ') || 'CLEAN'; } },
     { id: 'sc', label: 'SIDE CHAIN', body: pane(kHp, h('i', 'pdv'), emc, kEf, kEg, h('i', 'pdv'), lS), sum: () => { const c = p().p[J()]; return (c.hpf ? 'HP ' + c.hpf + ' Hz' : 'FULL RANGE') + (c.emT !== 'off' ? ' · ' + { emph: 'EMPH', dip: 'DIP', lp: 'LP' }[c.emT] : ''); } },
-    { id: 'st', label: 'CHANNELS', body: pane(stc, mNote), sum: () => ({ st: 'STEREO LINKED', lr: 'L / R', ms: 'MID / SIDE' }[p().mode] + (p().mode !== 'st' && p().link ? ' · LINK' : '')) },
+    { id: 'st', label: 'CHANNELS', wide: true, body: (() => { const d = h('div', 'pcol'); d.style.gap = '10px'; d.append(stc, mNote); return d; })(), sum: () => ({ st: 'STEREO LINKED', lr: 'L / R', ms: 'MID / SIDE' }[p().mode] + (p().mode !== 'st' && p().link ? ' · LINK' : '')) },
   ]);
   // two sets: which one the controls edit
   const tab = P.seg({ items: [[0, 'A'], [1, 'B']], get: () => adv, set: v => { adv = v; upd(); } });
@@ -515,7 +517,7 @@ function limWin() {
   const C = h('div', 'pcol pmain'); C.append(P.screen(hist), lu);
   const stage = h('div', 'pstage'); stage.append(P.rail('INPUT', kGn, mIn), C, P.rail('OUTPUT', kOt, lTp, mOut)); body.append(stage);
   // the workflow: how it releases, what it does with transients, the look-ahead per band, the clipper and the filters
-  const pane = (...kids) => { const d = h('div', 'pknobs'); d.append(...kids); return d; };
+  const pane = (...kids) => { const d = h('div', 'pfg'); d.append(...kids.filter(x => !x.classList.contains('pdv'))); return d; };
   const kRl = kk(k, { label: 'RELEASE', size: 'l', min: 10, max: 8000, def: 300, map: 'log', fmt: fmtMs, at: q => q.rel, put: (q, v) => { q.rel = +v.toPrecision(3); } });
   const kAu = kk(k, { label: 'AUTO RELEASE', size: 'l', min: 0, max: 100, def: 60, step: 1, fmt: v => Math.round(v) + '%', at: q => q.auto, put: (q, v) => { q.auto = v; } });
   const kBl = kk(k, { label: 'SLOW ↔ FAST', size: 'l', min: 0, max: 100, def: 50, step: 1, bip: 50, fmt: v => (v < 49.5 ? 'SLOW ' + Math.round((50 - v) * 2) : v > 50.5 ? 'FAST ' + Math.round((v - 50) * 2) : 'CENTER'), at: q => q.bal, put: (q, v) => { q.bal = v; }, title: T('mfxBalH') });
@@ -528,11 +530,11 @@ function limWin() {
   const kFa = kk(k, { label: 'FAST ABOVE', size: 'l', min: 0, max: 2000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: q => q.fa, put: (q, v) => { q.fa = v < 1 ? 0 : Math.round(v); }, title: T('mfxFaH') });
   const sOs = sg(k, { cls: 'v', items: [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], at: q => q.os, put: (q, v) => { q.os = v; } }); sOs.title = T('mfxOsH');
   const osc = h('div', 'pcol'); osc.style.gap = '4px'; osc.append(h('span', 'plbl', 'OVERSAMPLING'), sOs);
-  const bandsPane = h('div', 'pcol'); bandsPane.style.cssText = 'flex:1;gap:6px'; bandsPane.append(P.screen(bands), h('div', 'pnote', T('mfxBandsH')));
+  const bandsPane = h('div', 'pcol'); bandsPane.style.cssText = 'flex:1;gap:6px'; bandsPane.append(P.screen(bands));
   const fl = P.flow('lim', [
     { id: 'rel', label: 'RELEASE', body: pane(kRl, kAu, h('i', 'pdv'), kBl), sum: () => { const q = p(); return fmtMs(q.rel) + ' · AUTO ' + Math.round(q.auto) + '%'; } },
     { id: 'tr', label: 'TRANSIENTS', body: pane(kTt, h('i', 'pdv'), kTb, kTf, kTc), sum: () => { const q = p(); return [q.tBoost ? 'BOOST ' + Math.round(q.tBoost) : '', q.tFast ? 'FAST ' + Math.round(q.tFast) : '', q.tClip ? 'CLIP ' + Math.round(q.tClip) : ''].filter(Boolean).join(' · ') || 'SENS ' + q.tThr.toFixed(1) + ' dB'; } },
-    { id: 'la', label: 'LOOK-AHEAD', body: bandsPane, sum: () => { const q = p(); return q.la.map(v => v.toFixed(1)).join(' / ') + ' ms'; } },
+    { id: 'la', label: 'LOOK-AHEAD', wide: true, body: bandsPane, sum: () => { const q = p(); return q.la.map(v => v.toFixed(1)).join(' / ') + ' ms'; } },
     { id: 'clip', label: 'CLIP & FILTER', body: pane(kCl, kCa, h('i', 'pdv'), kFa, h('i', 'pdv'), osc), sum: () => { const q = p(); return (q.clip ? 'CLIP ' + q.clip.toFixed(1) + ' dB' : 'NO CLIP') + ' · ' + q.os + '×'; } },
   ]);
   body.append(fl);

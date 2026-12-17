@@ -92,30 +92,56 @@ const HB = [halfband(255, 11), halfband(41, 10), halfband(25, 10)];   // 2× (20
 /* one 2× stage of an oversampler, one channel: up (n → 2n, gain 2) and down (2n → n). Linear phase; the up and the
    down of a stage together delay by (N − 1) / 2 samples at the lower rate */
 class Up2 {
-  constructor(h) { const N = h.length; this.ph = [0, 1].map(p => { const t = [], o = []; for (let k = p; k < N; k += 2) if (h[k]) { t.push(2 * h[k]); o.push((k - p) / 2); } return { t: Float64Array.from(t), o: Int32Array.from(o) }; }); this.L = Math.ceil(N / 2) + 1; this.b = new Float64Array(this.L * 2); this.i = 0; }
+  /* each phase's taps are a run of neighbours, symmetric (a half-band's): summed in mirrored pairs, half the multiplies;
+     a phase of one tap (the centre's) is a copy */
+  constructor(h) {
+    const N = h.length; this.ph = [0, 1].map(p => { const t = [], o = []; for (let k = p; k < N; k += 2) if (h[k]) { t.push(2 * h[k]); o.push((k - p) / 2); } return fold(t, o, 1); });
+    this.L = Math.ceil(N / 2) + 1; this.b = new Float64Array(this.L * 2); this.i = 0;
+  }
   reset() { this.b.fill(0); this.i = 0; }
   run(x, n, y) {
     const L = this.L, b = this.b, P0 = this.ph[0], P1 = this.ph[1];
     for (let j = 0; j < n; j++) {
       let i = this.i - 1; if (i < 0) i += L; this.i = i; b[i] = b[i + L] = x[j];
-      let s0 = 0, s1 = 0; const t0 = P0.t, o0 = P0.o, t1 = P1.t, o1 = P1.o;
-      for (let k = 0; k < t0.length; k++) s0 += t0[k] * b[i + o0[k]];
-      for (let k = 0; k < t1.length; k++) s1 += t1[k] * b[i + o1[k]];
-      y[2 * j] = s0; y[2 * j + 1] = s1;
+      y[2 * j] = mac(P0, b, i); y[2 * j + 1] = mac(P1, b, i);
     }
   }
 }
+/* taps t at offsets o (rising by st): if they are evenly spaced and symmetric, the first half and the pairs' span
+   (f: Σ f[k]·(b[a+k·st] + b[z−k·st]), plus the middle one alone when the count is odd); else as they are */
+function fold(t, o, st) {
+  const T = t.length; let even = T > 1, sym = true;
+  for (let k = 1; k < T; k++) if (o[k] - o[k - 1] !== st) even = false;
+  for (let k = 0; k < T; k++) if (Math.abs(t[k] - t[T - 1 - k]) > 1e-12 * Math.abs(t[k])) sym = false;   // (the window's two halves differ in the last bits)
+  if (T === 1) return { one: true, g: t[0], a: o[0] };
+  if (!even || !sym) return { t: Float64Array.from(t), o: Int32Array.from(o) };
+  const H = T >> 1, f = new Float64Array(H); for (let k = 0; k < H; k++) f[k] = (t[k] + t[T - 1 - k]) * 0.5;
+  return { f, a: o[0], z: o[T - 1], st, mid: T & 1 ? t[H] : 0, mo: o[H] };
+}
+function mac(P, b, i) {
+  if (P.one) return P.g === 1 ? b[i + P.a] : P.g * b[i + P.a];
+  if (P.f) {
+    const f = P.f, H = f.length, st = P.st; let s = P.mid ? P.mid * b[i + P.mo] : 0, u = i + P.a, v = i + P.z;
+    if (st === 1) for (let k = 0; k < H; k++, u++, v--) s += f[k] * (b[u] + b[v]);
+    else for (let k = 0; k < H; k++, u += st, v -= st) s += f[k] * (b[u] + b[v]);
+    return s;
+  }
+  const t = P.t, o = P.o; let s = 0; for (let k = 0; k < t.length; k++) s += t[k] * b[i + o[k]]; return s;
+}
 class Down2 {
   // y[j] = Σ h[k] u[2j − k]: the output belongs to the even input, so a stage's up and down delay a whole number
-  constructor(h) { const N = h.length, t = [], o = []; for (let k = 0; k < N; k++) if (h[k]) { t.push(h[k]); o.push(k + 1); } this.t = Float64Array.from(t); this.o = Int32Array.from(o); this.L = N + 2; this.b = new Float64Array(this.L * 2); this.i = 0; }
+  // (the centre tap alone, the others every second input, symmetric: summed in mirrored pairs)
+  constructor(h) {
+    const N = h.length, c = (N - 1) / 2, t = [], o = []; for (let k = 0; k < N; k++) if (h[k] && k !== c) { t.push(h[k]); o.push(k + 1); }
+    this.c = h[c] || 0; this.co = c + 1; this.P = fold(t, o, 2); this.L = N + 2; this.b = new Float64Array(this.L * 2); this.i = 0;
+  }
   reset() { this.b.fill(0); this.i = 0; }
   run(x, n, y) {   // n output samples from 2n input
-    const L = this.L, b = this.b, t = this.t, o = this.o;
+    const L = this.L, b = this.b, P = this.P, c = this.c, co = this.co;
     for (let j = 0; j < n; j++) {
       let i = this.i - 1; if (i < 0) i += L; b[i] = b[i + L] = x[2 * j];
       i--; if (i < 0) i += L; b[i] = b[i + L] = x[2 * j + 1]; this.i = i;
-      let s = 0; for (let k = 0; k < t.length; k++) s += t[k] * b[i + o[k]];
-      y[j] = s;
+      y[j] = c * b[i + co] + mac(P, b, i);
     }
   }
 }
@@ -539,22 +565,44 @@ function tpTab(P, T, cut, beta) {   // (P points a sample, T taps a phase): phas
   return h;
 }
 const TP4 = tpTab(4, 16, 0.96, 8), TPF = tpTab(4, 192, 1, 12);
+/* the first and the third point's filters are each other's mirror and the middle one is symmetric: summed over mirrored
+   pairs of samples (the sum for the middle and the first two together, the difference for their split), half the
+   multiplies */
+function tpMirror(H) {
+  const T = H[0].length, Hh = T / 2, tol = k => 1e-12 * (Math.abs(H[0][k]) + 1e-300);
+  for (let k = 0; k < T; k++) if (Math.abs(H[0][k] - H[2][T - 1 - k]) > tol(k) || Math.abs(H[1][k] - H[1][T - 1 - k]) > 1e-12 * (Math.abs(H[1][k]) + 1e-300)) return null;
+  const e = new Float64Array(Hh), q = new Float64Array(Hh), c = new Float64Array(Hh);
+  for (let k = 0; k < Hh; k++) { const a = H[0][k], z = H[0][T - 1 - k]; e[k] = (a + z) / 2; q[k] = (a - z) / 2; c[k] = (H[1][k] + H[1][T - 1 - k]) / 2; }
+  return { e, q, c };
+}
+const TP4_M = tpMirror(TP4), TPF_M = tpMirror(TPF);
 const TPD = 8;   // the 4-point reading's delay (input samples)
 class TP {
-  constructor(fine, near) { this.fine = !!fine; this.near = near || 0; this.h = fine ? TPF : TP4; this.T = this.h[0].length; this.d = this.T / 2; this.b = new Float64Array(this.T * 2); this.i = 0; this.v = new Float64Array(5); }
+  constructor(fine, near) {
+    this.fine = !!fine; this.near = near || 0; this.h = fine ? TPF : TP4; this.T = this.h[0].length; this.d = this.T / 2; this.b = new Float64Array(this.T * 2); this.i = 0; this.v = new Float64Array(5);
+    this.m = fine ? TPF_M : TP4_M;
+  }
   reset() { this.b.fill(0); this.i = 0; }
+  // the three points between x[n−d] and x[n−d+1], into v[1..3]
+  pts(b, i, v) {
+    const M = this.m;
+    if (!M) { const H = this.h, T = this.T; for (let p = 0; p < 3; p++) { const t = H[p]; let s = 0; for (let k = 0; k < T; k++) s += t[k] * b[i + k]; v[p + 1] = s; } return; }
+    const e = M.e, q = M.q, c = M.c, Hh = e.length; let P = 0, D = 0, C = 0;
+    for (let k = 0, u = i, w = i + this.T - 1; k < Hh; k++, u++, w--) { const x = b[u], y = b[w], S = x + y; P += e[k] * S; D += q[k] * (x - y); C += c[k] * S; }
+    v[1] = P + D; v[2] = C; v[3] = P - D;
+  }
   /* the largest of |x[n−d]| and the points between x[n−d] and x[n−d+1] (d: 8; the fine one 96): with the reading
      before it, everything that touches sample n − d (its own value and the stretches either side). The fine one
      reads 4 points with a long filter (flat almost to the Nyquist frequency) and finds the top between them by a
      parabola (a 4×-sampled band-limited wave is smooth enough for that to be exact to ~0.01 dB) */
   run(x) {
     const b = this.b, T = this.T; let i = this.i - 1; if (i < 0) i += T; this.i = i; b[i] = b[i + T] = x;
-    const H = this.h, d = this.d; let m = Math.abs(b[i + d]);
-    if (!this.fine) { for (let p = 0; p < 3; p++) { const t = H[p]; let s = 0; for (let k = 0; k < T; k++) s += t[k] * b[i + k]; const a = s < 0 ? -s : s; if (a > m) m = a; } return m; }
+    const d = this.d, v = this.v; let m = Math.abs(b[i + d]);
+    if (!this.fine) { this.pts(b, i, v); for (let p = 1; p < 4; p++) { const a = v[p] < 0 ? -v[p] : v[p]; if (a > m) m = a; } return m; }
     const x1 = b[i + d - 1]; if (Math.abs(x1) > m) m = Math.abs(x1);
     if (m < this.near * 0.6) return m;   // (far below the ceiling no stretch between samples can reach it)
-    const v = this.v; v[0] = b[i + d]; v[4] = x1;
-    for (let p = 0; p < 3; p++) { const t = H[p]; let s = 0; for (let k = 0; k < T; k++) s += t[k] * b[i + k]; v[p + 1] = s; }
+    v[0] = b[i + d]; v[4] = x1;
+    this.pts(b, i, v);
     for (let j = 1; j < 4; j++) {
       const y0 = v[j], sg = y0 < 0 ? -1 : 1, a = sg * v[j - 1], c = sg * y0, e = sg * v[j + 1];
       if (c >= a && c >= e) { const den = a - 2 * c + e, pk = den < 0 ? c - 0.125 * (a - e) * (a - e) / den : c; if (pk > m) m = pk; }
@@ -580,9 +628,9 @@ class LA {
   run(g) {
     const L = this.L, n = this.n++, qv = this.qv, qi = this.qi, C = L + 1;
     // the deque: values rising from head to tail
-    while (this.qt !== this.qh) { const j = (this.qt + C - 1) % C; if (qv[j] >= g) this.qt = j; else break; }
-    qv[this.qt] = g; qi[this.qt] = n; this.qt = (this.qt + 1) % C;
-    while (qi[this.qh] <= n - L) this.qh = (this.qh + 1) % C;
+    while (this.qt !== this.qh) { const j = this.qt === 0 ? C - 1 : this.qt - 1; if (qv[j] >= g) this.qt = j; else break; }
+    qv[this.qt] = g; qi[this.qt] = n; if (++this.qt === C) this.qt = 0;
+    while (qi[this.qh] <= n - L) if (++this.qh === C) this.qh = 0;
     const m = qv[this.qh];
     let r = this.r * this.ra; if (-m > r) r = -m; this.r = r;
     const v = -r;
@@ -594,6 +642,8 @@ class LA {
   }
 }
 CS.MFX_LA = LA;
+// the fast stage's need, with Fast Above: the gain on what lies above the low band that brings y to the threshold T
+function limNeed(y, l, T) { const s = y + 0 >= 0 ? 1 : -1, h = y - l; if (Math.abs(y) <= T || !h) return 1; return clamp((s * T - l) / h, 0, 1); }
 class MasterLim {
   constructor(sr, p) {
     this.sr = sr; const ms = x => Math.max(1, Math.round(x / 1000 * sr));
@@ -644,14 +694,16 @@ class MasterLim {
       // --- detection: the level (true peak, or the sample), the bands, the transients
       let lv = p.tp ? Math.max(this.tpS[0].run(x0), this.tpS[1].run(x1)) : (this.tpS[0].run(x0), this.tpS[1].run(x1), Math.max(Math.abs(this.tpS[0].b[this.tpS[0].i + TPD]), Math.abs(this.tpS[1].b[this.tpS[1].i + TPD])));
       const lvI = lv; if (this.pv > lv) lv = this.pv; this.pv = lvI;
-      const mono = (x0 + x1) * 0.5, lo = this.xo[0][1].run(this.xo[0][0].run(mono)), lm = this.xo[1][1].run(this.xo[1][0].run(mono)), bands = [Math.abs(lo), Math.abs(lm - lo), Math.abs(mono - lm)];
-      let tot = 0; for (let k = 0; k < 3; k++) { const e = this.env[k], v = bands[k]; this.env[k] = v > e ? e + (v - e) * this.eAt : e * this.eRl; tot += this.env[k]; }
+      const mono = (x0 + x1) * 0.5, lo = this.xo[0][1].run(this.xo[0][0].run(mono)), lm = this.xo[1][1].run(this.xo[1][0].run(mono)), E = this.env, eAt = this.eAt, eRl = this.eRl;
+      const b0 = Math.abs(lo), b1 = Math.abs(lm - lo), b2 = Math.abs(mono - lm);   // (no arrays made a sample: the sound's thread)
+      E[0] = b0 > E[0] ? E[0] + (b0 - E[0]) * eAt : E[0] * eRl; E[1] = b1 > E[1] ? E[1] + (b1 - E[1]) * eAt : E[1] * eRl; E[2] = b2 > E[2] ? E[2] + (b2 - E[2]) * eAt : E[2] * eRl;
+      const tot = E[0] + E[1] + E[2];
       const am = Math.max(Math.abs(x0), Math.abs(x1));
       this.eF = am > this.eF ? this.eF + (am - this.eF) * this.tAt : this.eF * this.tRf;
       this.eS = am > this.eS ? this.eS + (am - this.eS) * this.tSa : this.eS * this.tSr;
       let tr = 0; if (this.eF > 1e-6) { const d = (dB(this.eF) - dB(this.eS + 1e-9) - p.tThr) / 6 * this.boost; tr = clamp(d, 0, 1); }
       // (the weights and the transient amount travel with the samples through the slow stage, up to the detection delay)
-      const w = tot > 1e-9 ? [this.env[0] / tot, this.env[1] / tot, this.env[2] / tot] : [0, 1, 0];
+      const w0 = tot > 1e-9 ? E[0] / tot : 0, w1 = tot > 1e-9 ? E[1] / tot : 1, w2 = tot > 1e-9 ? E[2] / tot : 0;
       // --- the slow stage: its threshold above the fast one's target by the balance (more for transients)
       const T0 = lnC + (this.clipDb + tr * this.tClipDb) * LN10_20;
       const Ts = T0 + (this.balDb + tr * this.tFastDb) * LN10_20;
@@ -662,7 +714,7 @@ class MasterLim {
       const rel = this.rm * (1 - this.auto) + Math.max(this.rf, this.rs) * this.auto;
       const gS = this.sc.run(-Math.max(dmd, rel));
       // the delayed weights and transient (to sample p − dS), for the fast stage
-      const wd = [this.wDel2[0].put(w[0]), this.wDel2[1].put(w[1]), this.wDel2[2].put(w[2])], trd = this.wDel2[3].put(tr), T0d = lnC + (this.clipDb + trd * this.tClipDb) * LN10_20;
+      const wd0 = this.wDel2[0].put(w0), wd1 = this.wDel2[1].put(w1), wd2 = this.wDel2[2].put(w2), trd = this.wDel2[3].put(tr), T0d = lnC + (this.clipDb + trd * this.tClipDb) * LN10_20;
       const eg = Math.exp(gS); if (-gS > M.s) M.s = -gS;
       let y0 = this.aS[0].put(x0) * eg, y1 = this.aS[1].put(x1) * eg;
       // --- the fast stage: the gain the next peak needs, shared out to the bands' computers by the weights
@@ -670,15 +722,16 @@ class MasterLim {
       let lo0 = 0, lo1 = 0;
       if (this.fa) {
         lo0 = this.fa[0][1].run(this.fa[0][0].run(y0)); lo1 = this.fa[1][1].run(this.fa[1][0].run(y1));
-        const T = Math.exp(T0d), need = (y, l) => { const s = y + 0 >= 0 ? 1 : -1, h = y - l; if (Math.abs(y) <= T || !h) return 1; return clamp((s * T - l) / h, 0, 1); };
-        req = Math.log(Math.max(1e-9, Math.min(need(y0, lo0), need(y1, lo1)))); this.tpF[0].run(y0); this.tpF[1].run(y1); req = this.reqDl.put(req);
+        const T = Math.exp(T0d);
+        req = Math.log(Math.max(1e-9, Math.min(limNeed(y0, lo0, T), limNeed(y1, lo1, T)))); this.tpF[0].run(y0); this.tpF[1].run(y1); req = this.reqDl.put(req);
       } else {
         let fl = p.tp ? Math.max(this.tpF[0].run(y0), this.tpF[1].run(y1)) : (this.tpF[0].run(y0), this.tpF[1].run(y1), Math.max(Math.abs(this.tpF[0].b[this.tpF[0].i + TPD]), Math.abs(this.tpF[1].b[this.tpF[1].i + TPD])));
         const fI = fl; if (this.pvF > fl) fl = this.pvF; this.pvF = fI;
         req = fl > 0 ? Math.min(0, T0d - Math.log(fl)) : 0;
       }
       const td = trd; let gF = 0;
-      for (let k = 0; k < 3; k++) { gF += this.fc[k].run(req * wd[k] * (1 - td)); gF += this.fc[k + 3].run(req * wd[k] * td); }
+      const fc = this.fc, r0 = req * (1 - td), r1 = req * td;
+      gF += fc[0].run(r0 * wd0); gF += fc[3].run(r1 * wd0); gF += fc[1].run(r0 * wd1); gF += fc[4].run(r1 * wd1); gF += fc[2].run(r0 * wd2); gF += fc[5].run(r1 * wd2);
       if (-gF > M.f) M.f = -gF;
       const ef = Math.exp(gF), d0 = this.aF[0].put(y0), d1 = this.aF[1].put(y1);
       if (this.fa) { const l0 = this.aFl[0].put(lo0), l1 = this.aFl[1].put(lo1); A[i] = l0 + (d0 - l0) * ef; B[i] = l1 + (d1 - l1) * ef; }

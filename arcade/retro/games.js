@@ -23,15 +23,16 @@
        3 top/Y · 5 RB · 7 RT, Xbox names), when the game wants the arcade original's layout instead of the console's.
    The ROM file is the same one the download button gives (it lives in the game's own folder).        */
 window.RETRO_SYSTEMS = [
+  // (shelf / tab order: こあ 2026-12-17「コンソールのカテゴリ：FC/SFC/MD/PCE/AESの順で」; the console sort and the other-version buttons follow it too)
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
-  { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
-  { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
   // (no bit count on the Super Famicom: こあ 2026-12-17「16bitの文字は不要です（任天堂はビット云々はニンテンドー64まであまり
   // 押し出してないんです）」; its box is the slim Japanese one, portal.js sfcFront)
   { id: 'sfc', tab: 'SFC / SNES', bits: 0, color: '#9b8cd8', box: { w: 118, h: 206, d: 32, form: 'sfc' }, cart: 'sfc', emu: true },
+  { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   // the PC Engine: its card in the Japanese jewel case (the CD case, a little wider than tall, the printed insert under
   // its lid: portal.js huFront, こあ 2026-12-17「パッケージはCDケースと同じ」) and the card itself (cart 'hu'); no bit count, as the Super Famicom's
   { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 142, h: 125, d: 10, form: 'hu' }, cart: 'hu', emu: true },
+  { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
 ];
 window.RETRO_GAMES = [
   {

@@ -28,9 +28,10 @@ class B8Meter extends AudioWorkletProcessor {
     [this.k1, this.k2] = kCoefs(sampleRate);
     this.z = new Float64Array(16);   // the filters' states: [x1 x2 y1 y2] × (stage 1, stage 2) × (L, R)
     this.hL = new Float64Array(24); this.hR = new Float64Array(24); this.hp = 0;   // the interpolator's last 12 samples (twice, read without a wrap)
-    this.sub = Math.max(64, Math.round(sampleRate / 50)); this.a = new Float64Array(12); this.n = 0;
+    this.sub = Math.max(64, Math.round(sampleRate / 50)); this.live = true; this.port.onmessage = e => { if (e.data === 'end') this.live = false; }; this.a = new Float64Array(12); this.n = 0;
   }
   process(inputs) {
+    if (!this.live) return false;   // the window closed: this node ends
     const inp = inputs[0], n = (inp && inp[0] && inp[0].length) || 128;
     const L = inp && inp[0], R = inp && (inp[1] || inp[0]);
     const k1 = this.k1, k2 = this.k2, z = this.z, A = this.a, hL = this.hL, hR = this.hR, P0 = TP[0], P1 = TP[1], P2 = TP[2], P3 = TP[3];
