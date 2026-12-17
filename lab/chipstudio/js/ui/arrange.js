@@ -179,6 +179,29 @@ class Arrange {
     this.rfK = key; this.rfQ = q; this.rfV = v; return v;
   }
   // the region under bar b of row r (or null)
+  /* [12-17 こあ「リージョンを選んだ状態で上下左右キーで上下左右のリージョンを選択」] from the picked block (its first row):
+     ← → the region before / after on that row; ↑ ↓ the row above / below that has regions, the one under the block's
+     start (else the nearest). Nothing that way: false (the block steps by a bar or a row as before) */
+  regStep(dx, dy) {
+    const q = this.sel, R = this.rows(), song = this.app.song(), cuts = new Set(this.secs().map(x => x.at)), nb = Math.max(this.nBars(), q.b1) + 1;
+    const regs = r => { const ch = R[r]; if (!ch) return []; return this.regions(song, ch.id, nb, cuts).list.slice().sort((p, o) => p.a - o.a); };
+    let r = q.r0, Rg = null;
+    if (dx) {
+      const L = regs(r); Rg = dx < 0 ? L.filter(x => x.a < q.b0).pop() : L.find(x => x.a >= q.b1 || (x.a > q.b0 && x.e > q.b1));
+    } else {
+      for (r = q.r0 + dy; r >= 0 && r < R.length; r += dy) {
+        const L = regs(r); if (!L.length) continue;
+        Rg = L.find(x => q.b0 >= x.a && q.b0 < x.e) || L.reduce((p, o) => (Math.min(Math.abs(o.a - q.b0), Math.abs(o.e - 1 - q.b0)) < Math.min(Math.abs(p.a - q.b0), Math.abs(p.e - 1 - q.b0)) ? o : p));
+        break;
+      }
+    }
+    if (!Rg) { const cur = this.regionAt(q.r0, q.b0); return !!(cur && cur.a === q.b0 && cur.e === q.b1 && q.r0 === q.r1); }   // (on a region with none that way: it stays)
+    this.setSel({ r0: r, r1: r, b0: Rg.a, b1: Rg.e, ar: r, ab: Rg.a });
+    const A = this.app; if (R[r] && R[r].id !== A.S.ch) A.pickChannel(R[r].id); else this.showRow(r);
+    // (zoomed in: the arrangement scrolls to show it)
+    if (!this.fit) { const vis = (this.cv._w - HEAD) / this.zx, t0 = this.barAt(Rg.a), t1 = this.barAt(Rg.e); if (t0 < this.sx || t1 > this.sx + vis) { this.sx = Math.max(0, t0 - vis * 0.05); this.clamp(); } }
+    this.go(this.barAt(Rg.a)); A.roll.dirty = true; return true;
+  }
   regionAt(r, b) {
     const ch = this.rows()[r]; if (!ch) return null; const song = this.app.song(), SS = this.secs();
     return this.regions(song, ch.id, Math.max(this.nBars(), b + 1), new Set(SS.map(q => q.at))).list.find(q => b >= q.a && b < q.e) || null;
@@ -982,6 +1005,7 @@ class Arrange {
     if (a === 'del') return go(() => A.arrClear());
     if (a === 'desel') { this.setSel(null); return false; }
     const dir = { left: [-1, 0, 0], right: [1, 0, 0], up: [0, -1, 0], down: [0, 1, 0], leftX: [-1, 0, 1], rightX: [1, 0, 1], upX: [0, -1, 1], downX: [0, 1, 1] }[a];
+    if (dir && this.sel && !dir[2] && this.regStep(dir[0], dir[1])) { e.preventDefault(); return true; }
     if (dir && this.sel) {
       e.preventDefault(); const q = Object.assign({}, this.sel), n = this.rows().length, [dx, dy, wide] = dir;
       if (wide) { q.b1 = Math.max(q.b0 + 1, q.b1 + dx); q.r1 = Math.max(q.r0, Math.min(n - 1, q.r1 + dy)); }
