@@ -28,9 +28,35 @@ const q = (v) => ((v * 7 + 127) / 255) | 0;
 const KH = new Map();
 // (snapped to the game's own colours first: a rotated picture's edges come out of the canvas blended)
 const PALRGB = Object.values(PAL).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
-const keyHex = (h) => { let k = KH.get(h); if (k === undefined) { let r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-  let bd = 1e9, bc = null; for (const c of PALRGB) { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; bc = c; } } [r, g, b] = bc;
-  k = (q(g) << 6) | (q(r) << 3) | q(b); KH.set(h, k); } return k; };
+let SNAP = true;   // (off after forceKeys: a screen's soft glow (the title's moon) is of its own shades)
+const snap = (h) => { const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  if (!SNAP) return [r, g, b];
+  let bd = 1e9, bc = null; for (const c of PALRGB) { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; bc = c; } }
+  return bc; };
+const FORCED = new Map();   // (a snapped colour 'r,g,b' → its key: forceKeys)
+const keyHex = (h) => { let k = KH.get(h); if (k === undefined) { const [r, g, b] = snap(h), f = FORCED.get(r + ',' + g + ',' + b);
+  k = f !== undefined ? f : (q(g) << 6) | (q(r) << 3) | q(b); KH.set(h, k); } return k; };
+// a screen's colours (hex strings → pixel counts) each to a VCE colour of its own: the most used first, each the nearest
+// (OKLab) not taken yet (the 512 colours' plain rounding makes near ones one: the title's wheel, (43,35,80), on its sky,
+// (36,22,64), was gone)
+const oklab = (r, g, b) => { const l = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; r = l(r); g = l(g); b = l(b);
+  const L = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), M = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), S = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * L + 0.7936177850 * M - 0.0040720468 * S, 1.9779984951 * L - 2.4285922050 * M + 0.4505937099 * S, 0.0259040371 * L + 0.7827717662 * M - 0.8086757660 * S]; };
+function forceKeys(counts) {
+  SNAP = false;
+  const n = new Map(); for (const [h, c] of counts) { const s = snap(h).join(','); n.set(s, (n.get(s) || 0) + c); }
+  const V = []; for (let k = 0; k < 512; k++) V.push([k, oklab(((k >> 3) & 7) * 255 / 7, (k >> 6) * 255 / 7, (k & 7) * 255 / 7)]);
+  const owner = new Map();   // (a VCE colour → the OKLab of the colour that took it)
+  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  let all = 0; for (const c of n.values()) all += c;
+  for (const [s, c] of [...n].sort((a, b) => b[1] - a[1])) { const o = oklab(...s.split(',').map(Number)); let bd = 1e9, bk = -1, nd = 1e9, nk = -1;
+    for (const [k, v] of V) { const d = d2(v, o); if (d < nd) { nd = d; nk = k; } if (!owner.has(k) && d < bd) { bd = d; bk = k; } }
+    // (a shade of one already in, or a colour of a few dots (a soft glow's steps): the nearest, taken or not; else the
+    // glow's steps come out rings each its own colour)
+    if (owner.has(nk) && (c < all / 500 || d2(owner.get(nk), o) < 0.035 ** 2)) { FORCED.set(s, nk); continue; }
+    owner.set(bk, o); FORCED.set(s, bk); }
+  KH.clear();
+}
 const keyPal = (c) => keyHex(PAL[c].slice(1));
 const K0 = keyPal('0');
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -462,5 +488,5 @@ if (require.main === module && !process.env.SC_DUMP) {
   for (const s of sc) console.log(JSON.stringify(s.e.st));
   console.log('scenes.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
 }
-module.exports = { build, encode, buildCont, buildOver, Blob };
+module.exports = { forceKeys, build, encode, buildCont, buildOver, Blob, keyHex, keyPal, pics, solvePals, coverPals, bgTile, sprCell, far3, PAL };
 if (process.env.SC_DUMP) { const blob = new Blob(); blob.put(Buffer.alloc(8192)); const c = buildCont(blob); }

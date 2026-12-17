@@ -112,6 +112,15 @@ async function open() {
         let f = s2.slice(a, b);
         for (const [k, to] of CK) { if (f.split(k).length !== 2) throw new Error('game.js drawCuckoo changed: ' + k); f = f.replace(k, to); }
         s2 = s2.slice(0, a) + f + s2.slice(b); }
+      // (the title's little track and Stella on it, for tools/extract-front.js: window.GhostQ puts its wave on a 256-dot
+      //  period at a whole dot a frame step (⌊1.6 t⌋), so the ROM can play it as one 256-dot pattern; 1.8 % wider)
+      { const a = s2.indexOf('drawAttract() {'), b = s2.indexOf("} else if (S.mode === 'cast')", a);
+        if (a < 0 || b < 0) throw new Error('game.js: drawAttract not found');
+        let f = s2.slice(a, b);
+        for (const v of ['x', 'kx']) { const k = 'Math.sin((' + v + ' + t * 1.6) / 40) * 4)';
+          if (f.split(k).length !== 2) throw new Error('game.js: the title track changed: ' + k);
+          f = f.replace(k, 'Math.sin(window.GhostQ ? (' + v + ' + (t * 1.6 | 0)) * Math.PI / 128 : (' + v + ' + t * 1.6) / 40) * 4)'); }
+        s2 = s2.slice(0, a) + f + s2.slice(b); }
       body = Buffer.from(s2);
     }
     r.fulfill({ status: 200, body, headers: { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' } });
