@@ -1348,3 +1348,9 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 @container (max-width:430px){.mtseg[data-k=slope]{display:none}}
 @container (max-width:330px){.mtseg[data-k=target] button:last-child{font-size:0}.mtseg[data-k=target] button:last-child::before{content:'−9';font-size:9.5px}}
 @container (max-width:380px){.mtseg[data-k=vuRef] button:last-child{font-size:0}.mtseg[data-k=vuRef] button:last-child::before{content:'−12';font-size:9.5px}}
+/* [12-17 こあ] automation 1 on the track itself: its picker in the track's header under the fader; lanes 2… are rows of
+   their own (any height: their foot dragged), without volume or pan */
+#tracks .trk.akon{flex-wrap:wrap;align-content:center;row-gap:4px}
+#tracks .trk .alane.a0{order:30;flex:1 1 100%;height:26px;padding:0;background:none;border:0;gap:4px}
+#tracks .trk .alane.a0::before{display:none}
+#tracks .alane:not(.a0){min-height:24px;overflow:hidden}
