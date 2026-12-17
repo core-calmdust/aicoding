@@ -27,7 +27,7 @@ typedef struct RSC { double r, sr; int n; double delay; float *k; } RSC;
 static RSC rsc[32]; static int nrsc = 0;
 static Resamp resampler(double r, double sr) {
   for (int i = 0; i < nrsc; i++) if (rsc[i].r == r && rsc[i].sr == sr) { Resamp R = { rsc[i].r, sr, 0, rsc[i].n, PH2, rsc[i].delay, rsc[i].k }; return R; }
-  double fin = 1 / r, pb = js_min(20000 / sr, 0.42 * js_min(1, fin)), sb = js_min(0.5, fin - pb), fc = (pb + sb) / 2, dw = js_max(0.02, sb - pb);
+  double fin = 1 / r, pb = js_min(20000 / sr, 0.42 * js_min(1, fin)), sb = js_min(js_max(0.5, 1 - 20000 / sr), fin - pb), fc = (pb + sb) / 2, dw = js_max(0.02, sb - pb);
   double A = 80, beta = 0.1102 * (A - 8.7); int n = (int)m_ceil((A - 8) / (14.36 * dw)) + 2; double half = (double)(n - 1) / 2, I0 = bessel0(beta);
   float *k = (float *)b8_alloc(sizeof(float) * (PH2 + 2) * n);
   for (int p = 0; p <= PH2 + 1; p++) {
