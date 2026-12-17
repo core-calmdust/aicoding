@@ -158,7 +158,7 @@ static u8 cam_stop;
 void clear_step(void) {
   u16 t = T;
   u8 dk = LV(LH_FLAGS) & 1;   /* (the dark stages stay as dark.c left them) */
-  if (t == 1) { if (!dk) dim_lv = 0; sg_up = 0; chase = 255; tk_pr = 0; tk_rows = 0; cam_stop = 0; pd_on = 0; q_n = 0; bk_on = 0; pd_wait = 0; tk_new = 2; tk_done = 0; sg_ofs = S.bonus ? SG_PARADEOVER : SG_STAGECLEAR; }
+  if (t == 1) { if (!dk) dim_lv = 0; sg_up = 0; chase = 255; tk_pr = 0; tk_rows = 0; tk_cr = TW + 2; cam_stop = 0; pd_on = 0; q_n = 0; bk_on = 0; pd_wait = 0; tk_new = 2; tk_done = 0; sg_ofs = S.bonus ? SG_PARADEOVER : SG_STAGECLEAR; }
   /* the dim: 9/16 toward the dark from frame 24 (2 frames a step) */
   if (t >= 24 && !dk) { u8 lv = (u8)((t - 24) >> 1); if (lv > 9) lv = 9; if (lv != dim_lv) { dim_lv = lv; dim_pals(0); } else if ((t & 1) && t < 24 + 2 * 9 + 2) dim_pals(1); }
   /* the sign's cells, with the camera still (a few a frame) */

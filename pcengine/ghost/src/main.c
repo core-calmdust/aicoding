@@ -231,7 +231,7 @@ extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 /* the title (front.c, bank 30) */
 void title_run(void), select_run(void), story_run(void), map_run(void); extern u8 front_res;
 
-void clear_idle(void);
+void clear_idle(void), card_idle(void);
 int main(void) {
   __asm__ volatile("sei");
   copy_data();
@@ -321,7 +321,7 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
     spr_end();
     bands(camx, (u16)cy);
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
-    else bg_idle();
+    else { if (S.mode == M_INTRO && !S.tut) far(20, card_idle); bg_idle(); }   /* (the stage card's ticket: card5.c) */
     PROF = 2;
     wait_vbl();
   }

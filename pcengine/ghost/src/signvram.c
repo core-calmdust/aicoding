@@ -77,14 +77,14 @@ void sign_alloc(void) {
    the printed ticket go; one across its edge is kept, and masks go in the kept entries: 16 × 16 cells of the
    solid tk_mcell behind the BG, inside the ticket and over the part of it on the ticket. A mask wins over the sprite
    behind it (the first sprite drawn at a pixel decides) and, being behind the BG, shows the ticket there. */
-u16 tk_mcell; u8 tk_m0 = 0xFF;
+u16 tk_mcell; u8 tk_m0 = 0xFF;   /* (tk_cr: the ticket's right, its width and shadow: clear.c; the stage card's, card5.c; cells.s) */
 extern u16 sat_base; extern u8 sat_n;
 static u8 nm; static s16 mx[TK_NM], my[TK_NM];
 static s16 clampv(s16 v, s16 lo, s16 hi) { return v < lo ? lo : v > hi ? hi : v; }
 void tk_clip(void) {
   u8 m = tk_m0; if (m == 0xFF) return;
   tk_m0 = 0xFF; nm = 0;
-  s16 L = tk_x, R = tk_x + TW + 2, T = tk_y, B = tk_y + (s16)tk_pr * 8;
+  s16 L = tk_x, R = tk_x + tk_cr, T = tk_y, B = tk_y + (s16)tk_pr * 8;
   if (B > tk_y + (s16)tk_th + 2) B = tk_y + (s16)tk_th + 2;
   for (u8 i = m + TK_NM; i < sat_n; i++) {
     u16 e = sat_base + (u16)i * 4;
