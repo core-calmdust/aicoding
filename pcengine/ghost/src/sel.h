@@ -35,7 +35,7 @@ typedef struct {
   u8 go_full;               /* the go's moves: the whole area written (each frame from its first move) */
   u8 sh_n[2];               /* each set's sheen cells (ZS) */
   u8 oset;                  /* the set whose own and pop tiles the BAT shows (the sheen's: tset) */
-  u8 k_s, k_look, k_d;      /* the look in the cache (SL_TKC); tk_full: the BAT's rows to be all rewritten from it */
+  u8 k_s, k_look, k_d, k_own;      /* the look in the cache (SL_TKC); tk_full: the BAT's rows to be all rewritten from it */
   u8 tk_full;
   /* the peep-show's window */
   u8 wstate;                /* the curtains (0-17 swishing, 18 at rest) */
@@ -51,6 +51,7 @@ typedef struct {
   u8 rec_best[3][3];        /* the best scores (BCD, 6 digits) of EASY, NORMAL, ARCADE */
   u8 rec_cont[3];           /* their continues */
   u8 tutdone;
+  u8 nm_want, nm_k, nm_set, nm_wait;   /* the numbers being made (mode, 255 none; its next tile, 18 done) into the set not shown */
   /* sprites */
   u16 sat; u8 nspr;         /* the sprite table being filled; its entries */
   u8 slot[NSLOT];           /* the look in each slot (255: none) */
@@ -76,7 +77,8 @@ void tk_prepare(void);       /* the hidden set: own tiles, pop's, the sheen (Z.t
 void tk_bat(void);           /* the ticket area's words for this frame (in the blank, ahead of the raster) */
 void win_prepare(void);      /* the hidden window set: the beam */
 void win_bat(void);
-void nums_make(void);        /* the plate's numbers into their tiles */
+void nums_job(void);         /* the plate's numbers into the set not shown, a few tiles a frame */
+void nums_show(void);        /* that set's words over the plate's (when nm_k is NUM_NB + NUM_NC) */
 void fade_pals(void);        /* the palettes at Z.lv */
 void wheel_go(void);         /* the wheel's step unpacking, a part (select3.c asks) */
 void slots_upload(void);     /* the looks asked for, into their slots */

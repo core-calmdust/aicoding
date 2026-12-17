@@ -29,21 +29,47 @@ static s16 isin(u16 ph) {   /* sin × 255 */
   s16 v = (q & 1) ? QS[256 - j] : QS[j];
   return (q & 2) ? -v : v;
 }
-/* round(sin(t / P + c) × a): the phase t × (65536 / 2πP) + c, its step as an integer i and 256ths f */
-static s8 wave(u16 i, u8 f, u16 c, u8 a) {
-  u16 ph = (u16)mulu16(Z.t, i) + (u16)(mulu16(Z.t, f) >> 8) + c;
-  s16 v = isin(ph) * a;   /* round(v / 255) = floor((2v + 255) / 510): (|v| ≤ 255 × 12) from 13 × 510 up, without dividing */
-  u16 x = (u16)(v * 2 + 255 + 13 * 510); s8 q = -13;
-  while (x >= 510) { x -= 510; q++; }
-  return q;
+/* round(sin(t / P + c) × a): the phase t × (65536 / 2πP) + c, its step as an integer i and 256ths f; per frame each
+   period's phase t × i + floor(t × f / 256) one step on from the last (WV: its phase, its 256ths), and the moduli of t
+   the rides use (WM) */
+#define WV (o0 + 376)                   /* [7][3]: phase (u16), 256ths */
+#define WT (*(u16 *)(o0 + 397))         /* the t they are at */
+#define WM (o0 + 442)                   /* t mod 80, 96, 110, 133, 156, 160; (t >> 3) mod 5 */
+enum { M80, M96, M110, M133, M156, M160, M5 };
+SEC static const u16 WI[7] = { 347, 260, 208, 474, 695, 1158, 651 };
+SEC static const u8 WF[7] = { 172, 193, 154, 25, 88, 233, 230 };
+SEC static const u8 WMOD[6] = { 80, 96, 110, 133, 156, 160 };
+SEC static const u8 WUSE[4] = { 0x03, 0x1C, 0x60, 0x20 };   /* (the waves each ride uses: EASY W30 W40, NORMAL W50 W22 W15, ARCADE W9 W16, TUTORIAL W9) */
+SEC static const u8 MUSE[4] = { 0x20, 0x5C, 0x02, 0x01 };   /* (its moduli) */
+static void t_step(void) {
+  u16 t = Z.t;
+  if (WT == t) return;
+  if (WT + 1 == t && o0[399] == Z.show) {   /* (the ride's: another's are made anew when it shows) */
+    u8 mw = WUSE[Z.show], mm = MUSE[Z.show];
+    for (u8 k = 0; k < 7; k++) if (mw & (1 << k)) { u8 *w = WV + k * 3; u16 ph = R16(w) + WI[k]; u8 fr = w[2], nf = fr + WF[k]; if (nf < fr) ph++; w[0] = (u8)ph; w[1] = (u8)(ph >> 8); w[2] = nf; }
+    for (u8 k = 0; k < 6; k++) if (mm & (1 << k)) { u8 m = WM[k] + 1; WM[k] = m == WMOD[k] ? 0 : m; }
+    if ((mm & 0x40) && !(t & 7)) { u8 m = WM[M5] + 1; WM[M5] = m == 5 ? 0 : m; }
+  } else {
+    for (u8 k = 0; k < 7; k++) { u8 *w = WV + k * 3; u32 tf = mulu16(t, WF[k]); u16 ph = (u16)mulu16(t, WI[k]) + (u16)(tf >> 8); w[0] = (u8)ph; w[1] = (u8)(ph >> 8); w[2] = (u8)tf; }
+    for (u8 k = 0; k < 6; k++) WM[k] = (u8)(t % WMOD[k]);
+    WM[M5] = (u8)((t >> 3) % 5);
+  }
+  WT = t; o0[399] = Z.show;
 }
-#define W30(a) wave(347, 172, 0, a)
-#define W40(a) wave(260, 193, 0, a)
-#define W50(a) wave(208, 154, 0, a)
-#define W22(a) wave(474, 25, 0, a)
-#define W15(c, a) wave(695, 88, c, a)
-#define W9(c, a) wave(1158, 233, c, a)
-#define W16(a) wave(651, 230, 0, a)
+static s8 wave(u8 k, u16 c, u8 a) {
+  t_step();
+  u16 ph = R16(WV + k * 3) + c;
+  s16 v = isin(ph) * a;   /* round(v / 255) = floor((v + 127) / 255) (|v| ≤ 255 × 12): y / 255 as (y + 1 + (y >> 8)) >> 8 */
+  u16 y = (u16)(v + 127 + 13 * 255);
+  return (s8)((u8)((y + 1 + (y >> 8)) >> 8) - 13);
+}
+#define W30(a) wave(0, 0, a)
+#define W40(a) wave(1, 0, a)
+#define W50(a) wave(2, 0, a)
+#define W22(a) wave(3, 0, a)
+#define W15(c, a) wave(4, c, a)
+#define W9(c, a) wave(5, c, a)
+#define W16(a) wave(6, 0, a)
 #define C51 53194   /* 5.1 rad */
 
 /* ---- the table ---- */
@@ -55,9 +81,17 @@ __attribute__((section(".rom_bank66.rodata"))) static const u16 SLOT_CELL[NSLOT]
   SC_STELLA, SC_RIDE, SC_RIDE + 4, SC_RIDE + 6, SC_RIDE + 7, SC_RIDE + 8, SC_RIDE + 9, SC_RIDE + 10, SC_RIDE + 11, SC_RIDE + 12,
   SC_RIDE + 7, SC_RIDE + 11, SC_RIDE + 13, SC_PUNCH, SC_STUB, SC_COND, SC_COND + 4 };
 /* a look in a slot at (x, y): its cells asked for when another look had it; its parts into the table */
+#define UP_N (o0[453])   /* (the cells asked for this frame: unpacked in the blank, a few a frame) */
 static void put(u8 s, u8 l, s16 x, s16 y) {
-  if (Z.slot[s] != l) { Z.slot[s] = l; u8 n = ZP[0]; ZP[1 + n * 2] = s; ZP[2 + n * 2] = l; ZP[0] = n + 1; }
   const u8 *e = at3(SL_LOOK_B, SL_LOOK_O) + l * 3; const u8 *p = at3(e[0], R16(e + 1));
+  if (Z.slot[s] != l) {
+    /* (over this frame's share: the look the slot has, till a frame with room; the pop's frames are full) */
+    u8 k = p[0], cap = Z.since < 4 ? 2 : 6;
+    if (UP_N && UP_N + k > cap) {
+      if (Z.slot[s] == 255) return;
+      e = at3(SL_LOOK_B, SL_LOOK_O) + Z.slot[s] * 3; p = at3(e[0], R16(e + 1));
+    } else { UP_N += k; Z.slot[s] = l; u8 n = ZP[0]; ZP[1 + n * 2] = s; ZP[2 + n * 2] = l; ZP[0] = n + 1; }
+  }
   u8 n = *p++; u16 c = SLOT_CELL[s];
   for (u8 i = 0; i < n; i++, p += 3) ent(x + (s8)p[0], y + (s8)p[1], c + i, 0x80 | p[2]);
 }
@@ -78,7 +112,7 @@ void ride_step(void) {
   if (m == 0) Z.aim_t = 0;
   else if (m == 1) Z.aim_t = (u8)(8 - W22(8));
   else if (m == 2) Z.aim_t = (u8)(12 + W16(12));
-  else { u8 ph = (u8)(Z.t % 80); Z.aim_t = ph < 40 ? 0 : 1; }
+  else { t_step(); Z.aim_t = WM[M80] < 40 ? 0 : 1; }
   if (ZA[8] != m + 1) { ZA[8] = m + 1; for (u8 s = SL_CLUMI; s <= SL_PROMPT; s++) Z.slot[s] = 255; }   /* (another ride: its slots anew) */
 }
 static u8 fr16(void) { return (Z.t >> 4) & 1; }
@@ -97,17 +131,18 @@ static void ride(void) {
   if (m == 0) {
     /* EASY: a sheet drifts in and bursts into sparkles in the beam; another bobs, turned */
     ghost(SL_G1, LK_SHEET0, (s16)(VW_X + 66 + W40(6)), VW_Y + 16, 0, 1);
-    u8 u = (u8)(t % 160);   /* (u / 160 of the way) */
+    t_step(); u8 u = WM[M160];   /* (u / 160 of the way) */
     if (u < 132) { s16 gx = (s16)((X1 + 8) * 16 - u * 7 + 8) >> 4; ghost(SL_G0, LK_SHEET0, gx, VW_Y + 30 + W30(4), u > 96 && (t & 4), 0); }
     else put(SL_G0, LK_SPARK, 263, VW_Y + 30);
   } else if (m == 1) {
     /* NORMAL: popcorn, imp, sheet come from the right (q × 30720 / per as q × (30720 × 64 / per) / 64) */
     for (s8 k = 2; k >= 0; k--) {
-      u16 per = 110 + 23 * k, q = t % per;
+      t_step(); u16 q = WM[M110 + k];
       u32 a = (mulu16(q, k == 0 ? 17873 : k == 1 ? 14783 : 12603) >> 6) + (k == 1 ? 10138 : k == 2 ? 20275 : 0); if (a >= 30720) a -= 30720;
       s16 gx = (s16)(((u32)(X1 + 10) * 256 - a + 128) >> 8);
       s16 gy = VW_Y + 18 + 14 * k + W15(k == 1 ? 10430 : k == 2 ? 20861 : 0, 3);
-      ghost(SL_G0 + k, k == 0 ? LK_POP0 : k == 1 ? LK_IMP0 : LK_SHEET0, gx, gy, (((t >> 3) + k) % 5) == 0, 0);
+      u8 f5 = WM[M5] + k; if (f5 >= 5) f5 -= 5;
+      ghost(SL_G0 + k, k == 0 ? LK_POP0 : k == 1 ? LK_IMP0 : LK_SHEET0, gx, gy, f5 == 0, 0);
     }
   } else if (m == 2) {
     /* ARCADE: peekaboos rise from the stones, an imp above, '!' */
@@ -115,7 +150,7 @@ static void ride(void) {
     ghost(SL_G4, LK_IMP0, X1 - 16 + W9(0, 4), VW_Y + 14, (t & 8) != 0, 0);
     /* (y = round(((sy + 4) × 10 − rise) / 10): the rise 6 a frame up to 60, held, then down; R6[p] = round(6p / 10)) */
     __attribute__((section(".rom_bank66.rodata"))) static const u8 R6[10] = { 0, 1, 1, 2, 2, 3, 4, 4, 5, 5 };
-    u8 t96 = (u8)(t % 96);
+    t_step(); u8 t96 = WM[M96];
     for (s8 k = 3; k >= 0; k--) {
       u8 ph = t96 + (k == 3 ? 93 : k == 2 ? 62 : k == 1 ? 31 : 0); if (ph >= 96) ph -= 96;   /* (t + 31k) mod 96 */
       s16 sy = RY - 16 - (k & 1) * 3, y;
@@ -125,7 +160,7 @@ static void ride(void) {
     }
   } else {
     /* TUTORIAL: the conductor beside the cart, a lit sheet up or ahead, the prompt UP / A */
-    u8 ph = (u8)(t % 80), up = ph < 40;
+    t_step(); u8 ph = WM[M80], up = ph < 40;
     put(SL_PROMPT, LK_PROMPT + (up ? 0 : 2) + (((t >> 3) & 1) ? 0 : 1), VW_X + 39, VW_Y + 9);
     put(SL_G5, LK_SHEET_LIT, VW_X + 40 + (up ? 6 : 50) - 8, (up ? VW_Y + 14 : VW_Y + 44) - 8);
     s8 b = W9(C51, 2);
@@ -172,19 +207,19 @@ static void clock(void) {
   ent(CK_X + 32, CK_Y, SC_CLOCK + 5, 0x1080 | CK_PAL);
 }
 static void cell_words(u16 cell, const u8 *fgp, const u8 *shp, u8 rows, u8 fi, u8 si, u8 right) {   /* 32-bit masks, big-endian, 8 bytes a row */
-  /* (each row's fg and shadow words first (ZBM: free in the blank), then the planes) */
-  u16 *FG = (u16 *)ZBM, *SH = (u16 *)(ZBM + 32);
+  /* (each row's fg, shadow and both words first (ZBM: free in the blank), then each plane's: a block transfer) */
+  u8 *FG = ZBM, *SH = ZBM + 32, *BO = ZBM + 64, *NO = ZBM + 96;
   u8 o = right ? 2 : 0;
-  for (u8 y = 0; y < 16; y++, o += 8) {
-    if (y < rows) { u16 f = (fgp[o] << 8) | fgp[o + 1]; FG[y] = f; SH[y] = ((shp[o] << 8) | shp[o + 1]) & ~f; } else FG[y] = SH[y] = 0;
+  for (u8 y = 0; y < 32; y += 2, o += 8) {
+    if (y < rows * 2) { u8 fh = fgp[o], fl = fgp[o + 1], sh = shp[o] & ~fh, sl = shp[o + 1] & ~fl;
+      FG[y] = fl; FG[y + 1] = fh; SH[y] = sl; SH[y + 1] = sh; BO[y] = fl | sl; BO[y + 1] = fh | sh; }
+    else FG[y] = FG[y + 1] = SH[y] = SH[y + 1] = BO[y] = BO[y + 1] = 0;
+    NO[y] = NO[y + 1] = 0;
   }
   vaddr(cell << 6);
   for (u8 p = 0; p < 4; p++) {
     u8 a = (fi >> p) & 1, b = (si >> p) & 1;
-    if (a && b) for (u8 y = 0; y < 16; y++) vw(FG[y] | SH[y]);
-    else if (a) for (u8 y = 0; y < 16; y++) vw(FG[y]);
-    else if (b) for (u8 y = 0; y < 16; y++) vw(SH[y]);
-    else for (u8 y = 0; y < 16; y++) vw(0);
+    blk_src = a && b ? BO : a ? FG : b ? SH : NO; blk_len = 32; vdc_copy();
   }
 }
 void clock_cells(void) {
@@ -212,7 +247,7 @@ SEC static const u8 HOP[8] = { 0, 3, 6, 7, 8, 7, 6, 3 };                        
 SEC static const u8 BOUNCE[8] = { 0, 2, 4, 6, 6, 6, 4, 2 };                            /* round(|sin(gf / 8 π)| × 6) */
 SEC static const u8 CONDX[9] = { 102, 102, 89, 79, 72, 67, 64, 63, 62 };              /* round(TX + 30 + 40 (1 − out(k(gf, 0, 8)))) */
 void spr_frame(void) {
-  vaddr(Z.sat); Z.nspr = 0;
+  vaddr(Z.sat); Z.nspr = 0; UP_N = 0;
   u8 gf = Z.go;
   clock();
   /* the go: the conductor punches the ticket, PUNCH!, the stub falls */

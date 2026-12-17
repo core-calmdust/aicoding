@@ -253,9 +253,351 @@ sl_shtile:
   lda #1
   rts
 
+; (select2.c tk_prepare) the letters' dots of a cell, the pop's: per line (pa[l] << d) | (pb[l] >> (8 − d)) into TMB
+; (om + 200); rc2:3 pa, rc4:5 pb, d (1-4) at o0 + 510
+.global sl_tmb
+sl_tmb:
+  ldy #7
+1: lda (__rc4),y
+  sta o0+511
+  lda (__rc2),y
+  ldx o0+510
+2: asl o0+511
+  rol a
+  dex
+  bne 2b
+  sta om+200,y
+  dey
+  bpl 1b
+  rts
+
+;  the sheen's cells of a row (select2.c tk_prepare): for cx from ca to ce, while n < SHMAX: its tile (the cache's
+; word at TKC + id, id = rowb + cx) with the band's dots SHK[kx − 8cx], clipped at the box's ends, where the letters are
+; not (the cell's, or the pop's two shifted by d: sl_tmb), into the set's sheen tile n (sl_shtile); the cells kept
+; (o0 + 128 + h·16). rc2:3 the letters' cell list (tx), rc4:5 their masks (tq); ZA (om + 246): ca, ce, c0, c1, l0, l1,
+; rowb, kx; o0 + 454 n, 455-456 the sheen's first tile's address, 457 d, 458 h·16 (sh_io 4-5: la, lb, set before)
+.set sr_ca, om+246
+.set sr_ce, om+247
+.set sr_c0, om+248
+.set sr_c1, om+249
+.set sr_l0, om+250
+.set sr_l1, om+251
+.set sr_rb, om+252
+.set sr_kx, om+253
+.set sr_n, o0+454
+.set sr_dst, o0+455
+.set sr_d, o0+457
+.set sr_cl, o0+458
+.set sr_id, o0+459
+.set sr_t0, o0+504
+.set sr_t1, o0+505
+.section .rom_bank65.rodata,"a",@progbits
+.type sr_zero, @object
+.size sr_zero, 8
+sr_zero:
+  .byte 0, 0, 0, 0, 0, 0, 0, 0
+.type sr_shk, @object
+.size sr_shk, 176
+sr_shk:
+  .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  .byte 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  .byte 0x40, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+  .byte 0x20, 0x40, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00
+  .byte 0x90, 0x20, 0x40, 0x80, 0x00, 0x00, 0x00, 0x00
+  .byte 0xC8, 0x90, 0x20, 0x40, 0x80, 0x00, 0x00, 0x00
+  .byte 0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80, 0x00, 0x00
+  .byte 0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80, 0x00
+  .byte 0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40, 0x80
+  .byte 0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20, 0x40
+  .byte 0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90, 0x20
+  .byte 0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8, 0x90
+  .byte 0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4, 0xC8
+  .byte 0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2, 0xE4
+  .byte 0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79, 0xF2
+  .byte 0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C, 0x79
+  .byte 0x00, 0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E, 0x3C
+  .byte 0x00, 0x00, 0x00, 0x01, 0x03, 0x07, 0x0F, 0x1E
+  .byte 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0x07, 0x0F
+  .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0x07
+  .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03
+  .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01
+.section .rom_bank65,"ax",@progbits
+; (A = a letter's mask number, 1 ..: tq + (A − 1)·8 into rc4:5)
+sr_tq:
+  dec a
+  stz __rc5
+  asl a
+  rol __rc5
+  asl a
+  rol __rc5
+  asl a
+  rol __rc5
+  clc
+  adc __rc8
+  sta __rc4
+  lda __rc5
+  adc __rc9
+  sta __rc5
+  rts
+.global sl_shrow
+sl_shrow:
+  lda __rc2
+  sta __rc6
+  lda __rc3
+  sta __rc7
+  lda __rc4
+  sta __rc8
+  lda __rc5
+  sta __rc9
+1: lda sr_ce
+  cmp sr_ca
+  bcs 2f
+  rts
+2: lda sr_n
+  cmp #SHMAX
+  bcc 3f
+  rts
+3: lda sr_rb
+  clc
+  adc sr_ca
+  sta sr_id
+  ; (the clip)
+  lda #$FF
+  ldx sr_ca
+  cpx sr_c0
+  bne 4f
+  lda sr_l0
+4: cpx sr_c1
+  bne 5f
+  and sr_l1
+5: sta sh_io+6
+  ; (its tile: the cache's word)
+  lda #1
+  sta vdc_ar
+  st0 #1
+  lda sr_id
+  clc
+  adc #<TKC
+  sta $0002
+  lda #>TKC
+  adc #0
+  sta $0003
+  lda #2
+  sta vdc_ar
+  st0 #2
+  lda $0002
+  sta sh_io
+  lda $0003
+  and #7
+  sta sh_io+1
+  lda sh_io
+  asl a
+  rol sh_io+1
+  asl a
+  rol sh_io+1
+  asl a
+  rol sh_io+1
+  asl a
+  rol sh_io+1
+  sta sh_io
+  lda sr_n
+  asl a
+  asl a
+  asl a
+  asl a
+  clc
+  adc sr_dst
+  sta sh_io+2
+  lda sr_dst+1
+  adc #0
+  sta sh_io+3
+  ; (the letters: t0, t1 (none past the row's end))
+  ldy sr_id
+  lda (__rc6),y
+  sta sr_t0
+  stz sr_t1
+  lda sr_ca
+  sec
+  sbc #TAC0-1
+  cmp #TAW
+  bcs 6f
+  iny
+  lda (__rc6),y
+  sta sr_t1
+6: lda sr_d
+  bne 7f
+  lda sr_t0
+  beq 8f
+  jsr sr_tq
+  bra 9f
+7: lda sr_t0
+  ora sr_t1
+  beq 8f
+  lda sr_d
+  sta o0+510
+  lda #<sr_zero
+  sta __rc4
+  lda #>sr_zero
+  sta __rc5
+  lda sr_t0
+  beq 10f
+  jsr sr_tq
+10: lda __rc4
+  sta __rc2
+  lda __rc5
+  sta __rc3
+  lda #<sr_zero
+  sta __rc4
+  lda #>sr_zero
+  sta __rc5
+  lda sr_t1
+  beq 11f
+  jsr sr_tq
+11: jsr sl_tmb
+  lda #<(om+200)
+  sta __rc4
+  lda #>(om+200)
+  sta __rc5
+  bra 9f
+8: lda #<sr_zero
+  sta __rc4
+  lda #>sr_zero
+  sta __rc5
+9: lda sr_ca                ; (the band's dots: SHK[kx − 8cx])
+  asl a
+  asl a
+  asl a
+  eor #$FF
+  sec
+  adc sr_kx
+  asl a
+  asl a
+  asl a
+  clc
+  adc #<sr_shk
+  sta __rc2
+  lda #>sr_shk
+  adc #0
+  sta __rc3
+  jsr sl_shtile
+  cmp #0
+  beq 12f
+  lda sr_cl
+  clc
+  adc sr_n
+  tax
+  lda sr_id
+  sta o0+128,x
+  inc sr_n
+12: inc sr_ca
+  jmp 1b
+
+; a ticket row's 22 words (ZR, o0 + 288) from the VDC's port (its read address set) / to it (its write address set)
+.global sl_zr_in
+sl_zr_in:
+  .byte 0xF3            ; tai $0002, ZR, 44
+  .word 0x0002, o0+288, 44
+  rts
+.global sl_zr_out
+sl_zr_out:
+  .byte 0xE3            ; tia ZR, $0002, 44
+  .word o0+288, 0x0002, 44
+  rts
+
+;  the chosen ticket's list of changes into the cache (select2.c tk_prepare): n entries (c, word) at rc2:3, each its
+; word at sh_io 0-1 + c, a set's tile (0x0800 | k) as sh_io 2-3 + k (TB_PT | the set's base), its own (k < TS_POP)
+; as o0 + 510-511 + k (the own tiles' set). About 60 cycles each.
+.global sl_tkapply
+sl_tkapply:
+  tax
+  bne 8f
+  rts
+8: lda #$FF
+  sta sh_io+5
+  cly
+1: lda (__rc2),y
+  cmp sh_io+5           ; (the cell after the last: the port's address is there already)
+  beq 5f
+  stz vdc_ar
+  st0 #0
+  clc
+  adc sh_io
+  sta $0002
+  cla
+  adc sh_io+1
+  sta $0003
+  lda #2
+  sta vdc_ar
+  st0 #2
+  lda (__rc2),y
+5: inc a
+  sta sh_io+5
+  iny
+  iny
+  lda (__rc2),y
+  bit #8
+  bne 2f
+  dey
+  lda (__rc2),y
+  sta $0002
+  iny
+  lda (__rc2),y
+  sta $0003
+  bra 3f
+2: and #7
+  sta sh_io+4
+  bne 6f                ; (k ≥ 256: a pop's)
+  dey
+  lda (__rc2),y
+  cmp #TS_POP
+  bcs 7f                ; (a pop's tile, k ≥ TS_POP; else its own: from the own tiles' base, o0 + 510)
+  clc
+  adc o0+510
+  sta $0002
+  lda o0+511
+  adc #0
+  sta $0003
+  iny
+  bra 3f
+6: dey
+  lda (__rc2),y
+7: clc
+  adc sh_io+2
+  sta $0002
+  lda sh_io+4
+  adc sh_io+3
+  sta $0003
+  iny
+3: iny                  ; (the next entry; the pointer moved on before Y wraps)
+  cpy #250
+  bcc 4f
+  tya
+  clc
+  adc __rc2
+  sta __rc2
+  bcc 10f
+  inc __rc3
+10: cly
+4: dex
+  beq 9f
+  jmp 1b
+9: rts
+
 ; ---- the beam (select4.c win_prepare, page code bank 67): a tile row's masks (ZBM: per cell 8 lines × (plane 1's
 ; levels xor'd, plane 2's level 2)), then its lit cells' tiles ----
 .section .rom_bank67,"ax",@progbits
+; (select4.c nums_job) the dots of a cell over two bytes: (A << s) | (X >> (8 − s)), s at o0 + 510
+.global sl_dsh
+sl_dsh:
+  ldy o0+510
+  beq 2f
+  stx o0+511
+1: asl o0+511
+  rol a
+  dey
+  bne 1b
+2: rts
+
 .set zbm, om+48
 .set bw_n, o0+496
 .set bw_dst, o0+498

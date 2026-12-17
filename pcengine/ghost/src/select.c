@@ -34,6 +34,8 @@ static void patch_ref(u8 b, u16 o, u8 i) { const u8 *e = at3(b, o) + i * 3; u8 b
 #define GPH(i) (*(u16 *)(ZG + (i) * 5))
 #define GAT(i) (*(u16 *)(ZG + (i) * 5 + 2))
 #define GK(i) (ZG[(i) * 5 + 4])
+#define IN_O (*(u16 *)(o0 + 450))
+#define IN_N (o0[452])
 static void anim_step(u16 fr) {
   for (u8 i = 0; i < SL_NGRP; i++) {
     const u8 *e = at3(SL_GRP_B, SL_GRP_O) + i * 3; u8 b = e[0]; u16 o = R16(e + 1);
@@ -43,18 +45,24 @@ static void anim_step(u16 fr) {
     else if (++GPH(i) == p) { GPH(i) = 0; GK(i) = 0; GAT(i) = 4; }
     if (GK(i) < n) { const u8 *q = h + GAT(i); if (R16(q) == GPH(i)) { GAT(i) = (u16)(patch(q + 2) - h); GK(i)++; } }
   }
-  if (fr < 128) { const u8 *q = at3(SL_INTRO_B, SL_INTRO_O); u8 n = *q++;
-    while (n--) { u8 t = *q++; if (t == fr) { patch(q); break; } if (t > fr) break; q = patch_skip(q); } }
+  /* (the intro's: in order of their frames, the next one's offset and those left kept: IN_O, IN_N) */
+  if (fr < 128) { const u8 *b = at3(SL_INTRO_B, SL_INTRO_O), *q;
+    if (fr == 0 || IN_N == 255) { IN_N = b[0]; IN_O = 1; }
+    while (IN_N) { q = b + IN_O; u8 t = *q++; if (t > fr) break;
+      q = t == fr ? patch(q) : patch_skip(q); map3(SB(SL_INTRO_B)); IN_O = (u16)(q - b); IN_N--; } }
 }
 
 /* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking) ---- */
-static void plate(void) {
+static void plate(void) {   /* (a mode's: once its numbers are made, select4.c nums_job) */
   u8 p = Z.sel * 2 + (Z.sel == 3 ? ((Z.t >> 4) & 1) : 0);
   if (p == Z.plate) return;
-  u8 numbers = Z.plate == 255 || (Z.plate >> 1) != Z.sel;
+  if (Z.sel < 3) {
+    if (Z.nm_want != Z.sel) { Z.nm_want = Z.sel; Z.nm_k = 0; return; }
+    if (Z.nm_k < NUM_NB + NUM_NC) return;
+  } else Z.nm_want = 255;
   Z.plate = p;
   patch_ref(SL_PLATE_B, SL_PLATE_O, p);
-  if (numbers && Z.sel < 3) far(BK_WIN, nums_make);
+  if (Z.sel < 3) far(BK_WIN, nums_show);
 }
 
 /* ---- the raster's bands: the backdrop's colour (VCE 0) by lines: the sky, the window's 'I', the sky under the wheel,
@@ -125,12 +133,12 @@ void select_run(void) {
   for (u16 i = 0; i < 512; i++) o0[i] = 0;
   for (u16 i = 0; i < 256; i++) om[i] = 0;
   sel_records();            /* (and Z.sel: the last mode chosen, or on a fresh start the TUTORIAL) */
-  Z.old = Z.sel; Z.since = 255; Z.cur = Z.from = (u16)Z.sel << 8; Z.t = SL_T0; Z.clk = SL_T0; Z.lv = 16; Z.lv_shown = 255; Z.plate = 255;
+  Z.old = Z.sel; Z.since = 255; Z.cur = Z.from = (u16)Z.sel << 8; Z.t = SL_T0; Z.clk = SL_T0; Z.lv = 16; Z.lv_shown = 255; Z.plate = 255; Z.nm_want = 255; IN_N = 255;
   vdc_cr = 0; vreg(5, 0);
   vreg(9, 0x0010);                              /* BAT 64 × 32 */
   far(BK_TILE, sl_load_vram);
   state(); far(BK_WIN, fade_pals);
-  plate();
+  plate(); while (Z.nm_want != 255 && Z.nm_k < NUM_NB + NUM_NC) far(BK_WIN, nums_job); plate();   /* (all at once: the screen is off) */
   far(BK_SPR, spr_frame);
   far(BK_TILE, tk_prepare); far(BK_WIN, win_prepare);
   vdc_cr = 0x0008; vreg(5, vdc_cr);             /* the blank's interrupt only (the screen still off) */
@@ -159,6 +167,7 @@ void select_run(void) {
     state();
     far(BK_TILE, tk_prepare);
     far(BK_SPR, ride_step);
+    far(BK_WIN, nums_job);
     PROF = 4; far(BK_WIN, win_prepare); PROF = 5;
     far(BK_SPR, spr_frame); PROF = 6;
     far(BK_TILE, wheel_go);

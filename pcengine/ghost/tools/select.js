@@ -9,7 +9,7 @@
 //                four tickets off (and the chosen one punched, torn), the plate per mode, the peep-show's curtains per
 //                frame of their swish. Under the wheel the sky's dots are clear (colour 0: the backdrop's per line)
 //   ticket sets  two (one shown while the other is made): the chosen ticket's own tiles (its picture lifted, raw in the
-//                ROM), its pop's (4 … 1 dots to the left, packed: the ROM has no time to shift 90 cells a frame) and its
+//                ROM), its pop's (4 … 1 dots to the left, raw: the ROM has no time to shift 90 cells a frame, nor to unpack them) and its
 //                sheen's (the ROM's: the base tile read back, '7' laid where the band is and the letters are not)
 //   window sets  two: the peep-show's beam (its tiles of the backdrop with their dots' light level set: the window's
 //                palette 15 holds 'I' and '2' × 3 levels in planes 1-2, the never-lit colours with plane 3)
@@ -354,7 +354,7 @@ function emit(blob) {
   F('SL_TAOFF', blob.put(rectW(b.allOff))); F('SL_TABG', blob.put(rectW(b.taBg)));
   h(`#define TA_C0 ${TA.c0}\n#define TA_R0 ${TA.r0}\n#define TA_W ${TA.c1 - TA.c0}\n#define TA_H ${TA.r1 - TA.r0}`);
   // per ticket: its rows (r0, n), its own tiles (n, raw); its words' piece (one bank: the looks as changes, n then (cell
-  // u8, word u16) in the cells' order: on against all off, punched / torn / the pop's shifts 4 … 1 against on; a word
+  // u8, word u16) in the cells' order: on against all off, punched / torn against on, the pop's shifts 4 … 1 against all off; a word
   // 0x0800 | k the set's tile k: k < SL_TS_POP its own, else the pop's), with the piece's offsets of on, hole, torn, pop
   // 4 … 1, the letters' masks (per cell 0 / 1, then 8 bytes each of those with any); the pop's tiles (packed) per shift
   const tkt = [];
@@ -364,14 +364,14 @@ function emit(blob) {
     const offW = b.allOff.slice((tkRows[s].r0 - TA.r0) * (TA.c1 - TA.c0), (tkRows[s].r1 - TA.r0) * (TA.c1 - TA.c0)).map(word);
     const lw = (list, base) => { const d = []; list.forEach((x, i) => { const v = wv(x); if (v !== base[i]) d.push(i, ...u16(v)); }); if (d.length / 3 > 255) throw new Error('look words'); return Buffer.from([d.length / 3, ...d]); };
     const onV = o.onW.map(wv);
-    const parts = [lw(o.onW, offW), ...['hole', 'torn'].map((l) => lw(o[l].map((e, i) => e ? { e } : o.onW[i]), onV)), ...o.popW.map((p) => lw(p.w, onV))];
+    const parts = [lw(o.onW, offW), ...['hole', 'torn'].map((l) => lw(o[l].map((e, i) => e ? { e } : o.onW[i]), onV)), ...o.popW.map((p) => lw(p.w, offW))];
     const tm = [], td = []; for (let r = tkRows[s].r0; r < tkRows[s].r1; r++) for (let c = TA.c0; c < TA.c1; c++) { const q = cellPx(tk[s].text, c, r); if (blank(q)) tm.push(0); else { td.push(maskOf(q)); tm.push(td.length); } }
     if (td.length > 255) throw new Error('text cells');
     parts.push(Buffer.concat([Buffer.from(tm), ...td]));
     const offs = []; let at = 0; for (const p of parts) { offs.push(...u16(at)); at += p.length; }
     const piece = blob.put(Buffer.concat(parts));
     tkt.push(tkRows[s].r0, tkRows[s].r1 - tkRows[s].r0, o.own.length, ...ref3(own), ...ref3(piece), ...offs);
-    o.popW.forEach((p) => tkt.push(...ref3(p.tiles.length ? blob.put(LZ.pack(Buffer.concat(p.tiles.map((px) => S.bgTile(px, b.TP))))) : 0), p.tiles.length)); });
+    o.popW.forEach((p) => tkt.push(...ref3(p.tiles.length ? blob.put(Buffer.concat(p.tiles.map((px) => S.bgTile(px, b.TP)))) : 0), p.tiles.length)); });   /* (raw: a block transfer, the pop's four frames each a new set) */
   F('SL_TK', blob.put(Buffer.from(tkt)));
   h(`#define SL_TK_SIZE 41   /* r0, n, own n, own (3), words (3), offsets: on, hole, torn, pop 4-1, text (16), pop 4-1 tiles (4 × 4) */`);
   h(`#define TK_X ${TX}\n#define TK_Y ${TY}\n#define TK_W ${TW}\n#define TK_H ${TH}\n#define TK_G ${TG}\n#define TK_STUB ${STUB}\n#define TK_7 ${b.TP.indexOf(K('7')) + 1}`);
@@ -470,7 +470,7 @@ if (require.main === module) {
   const blob = new Blob(); blob.put(Buffer.alloc(16));
   const E = emit(blob); const b = E.b;
   fs.writeFileSync(path.join(B, 'select.h'), b.HD.join('\n') + '\n'); fs.writeFileSync(path.join(B, 'select.bin'), blob.b);
-  fs.writeFileSync(path.join(B, 'selk.s'), `; (tools/select.js: the tickets' '7' colour's planes, for selecta.s sl_shtile)\n.set TK7, ${b.TP.indexOf(K('7')) + 1}\n.set WSN, ${WSN}\n.set BWW, ${(WR.c1 - WR.c0) * 8}\n.set WR_R0, ${WR.r0}\n.set WR_C0, ${WR.c0}\n.set WR_W, ${WR.c1 - WR.c0}\n`);
+  fs.writeFileSync(path.join(B, 'selk.s'), `; (tools/select.js: the tickets' '7' colour's planes, for selecta.s sl_shtile)\n.set TK7, ${b.TP.indexOf(K('7')) + 1}\n.set WSN, ${WSN}\n.set BWW, ${(WR.c1 - WR.c0) * 8}\n.set WR_R0, ${WR.r0}\n.set WR_C0, ${WR.c0}\n.set WR_W, ${WR.c1 - WR.c0}\n.set TS_POP, ${b.ONMAX}\n.set TKC, ${b.TILE_END * 16}\n.set SHMAX, ${b.SHMAX}\n.set TAC0, ${TA.c0}\n.set TAW, ${TA.c1 - TA.c0}\n`);
   console.log('select.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
   console.log('window set', WSN, 'sheen', b.SHMAX); console.log(JSON.stringify(b.st), 'PR', JSON.stringify(b.PR), 'beam gaps', BEAMGAP, 'sprite palettes', E.sp.SPP.length, 'looks', E.sp.looks.length);
 }

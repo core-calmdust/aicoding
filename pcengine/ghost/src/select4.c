@@ -90,10 +90,11 @@ void win_prepare(void) {
   Z.cart_x = Z.bj_x; Z.aim = Z.bj_aim;
 }
 __attribute__((section(".rom_bank67.rodata"))) static const u8 RC12[132] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171 };   /* (a window cell → row << 4 | column) */
+__attribute__((section(".rom_bank67.rodata"))) static const u8 BIT8[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 /* the lit cells not under the curtains of this state (into ZBM: free in the blank) */
 static u8 uncovered(const u8 *list, u8 n) {
-  const u8 *cov = at2(SL_WCOV_B, SL_WCOV_O + (u16)Z.wstate * 17); u8 k = 0;
-  for (u8 j = 0; j < n; j++) { u8 i = list[j * 2]; if (cov[i >> 3] & (0x80 >> (i & 7))) continue; ZBM[k * 2] = i; ZBM[k * 2 + 1] = list[j * 2 + 1]; k++; }
+  u8 w = Z.wstate; const u8 *cov = at2(SL_WCOV_B, SL_WCOV_O + ((u16)w << 4) + w); u8 k = 0;
+  for (u8 j = 0; j < n; j++) { u8 i = list[j * 2]; if (cov[i >> 3] & BIT8[i & 7]) continue; ZBM[k * 2] = i; ZBM[k * 2 + 1] = list[j * 2 + 1]; k++; }
   return k;
 }
 void win_bat(void) {   /* (only what win_prepare changed: all when the curtains moved, else the lit cells) */
@@ -111,34 +112,49 @@ void win_bat(void) {   /* (only what win_prepare changed: all when the curtains 
   BW_N = uncovered(list, n); o0[505] = 1; BW_DST = TB_PW | base; sl_wcells(ZBM, ws);
 }
 
-/* ---- the plate's numbers: BEST's six digits, the continues' one, into their tiles (the BAT's unseen columns: tile
-   4k + 3) over the plate's ---- */
-void nums_make(void) {
-  u8 m = Z.sel, dg[7];
-  for (u8 i = 0; i < 3; i++) { dg[i * 2] = Z.rec_best[m][i] >> 4; dg[i * 2 + 1] = Z.rec_best[m][i] & 15; }
-  dg[6] = Z.rec_cont[m];
-  const u8 *E = at3(SL_NUMS_B, SL_NUMS_O) + (u16)m * (NUM_NB + NUM_NC) * 6;
-  for (u8 k = 0; k < NUM_NB + NUM_NC; k++, E += 6) {
+/* ---- the plate's numbers: BEST's six digits, the continues' one, into their tiles over the plate's: two sets, in the
+   BAT's unseen parts (the columns 48-63: tile 4k + 3; the rows 30, 31: tiles 120-127); made a few a frame into the set
+   not shown, then shown with the plate (select.c plate) ---- */
+#define NUM_N (NUM_NB + NUM_NC)
+static u16 num_tile(u8 set, u8 k) { if (set) { k += 18; if (k >= 30) return 120 + k - 30; } return (u16)k * 4 + 3; }
+static u8 num_dig(u8 m, u8 i) { if (i >= 6) return Z.rec_cont[m]; u8 b = Z.rec_best[m][i >> 1]; return (i & 1) ? b & 15 : b >> 4; }
+__attribute__((section(".rom_bank67.rodata"))) static const u8 NUM_MO[3] = { 0, NUM_N * 6 / 2, NUM_N * 6 };   /* (/2: under 256) */
+static const u8 *num_ent(u8 m, u8 k) { return at3(SL_NUMS_B, SL_NUMS_O + (u16)NUM_MO[m] * 2 + (u16)k * 6); }
+u8 sl_dsh(u8 a, u8 b);   /* (selecta.s) */
+void nums_job(void) {
+  if (Z.nm_want == 255) return;
+  u8 m = Z.nm_want;
+  if (spent() > 80 && ++Z.nm_wait < 6) return;   /* (a heavy frame: later, unless it has waited long) */
+  Z.nm_wait = 0;
+  while (Z.nm_k < NUM_N) {
+    u8 k = Z.nm_k;
+    const u8 *E = num_ent(m, k);
     u16 a = R16(E), w = R16(E + 2); u8 fi = E[4], si = E[5];
     u8 cr = (u8)(a >> 6), cc = a & 63, best = k < NUM_NB;
-    s16 nx = best ? NUM_BX : NUM_CX, ny = best ? NUM_BY : NUM_CY; u8 nd = best ? 6 : 1, d0 = best ? 0 : 6;
-    tile_read(w & 0x7FF);
+    s16 x0 = (s16)(cc * 8) - (best ? NUM_BX : NUM_CX); u8 ny = best ? NUM_BY : NUM_CY, nd = best ? 6 : 1, d0 = best ? 0 : 6;
+    s8 ia = (s8)(x0 >> 3); u8 s = (u8)x0 & 7;      /* the cell's dots: digit ia's from s on, then ia + 1's */
+    const u8 *G = at3(SL_DIG_B, SL_DIG_O), *ga = 0, *gb = 0;
+    if (ia >= 0 && ia < nd) ga = G + num_dig(m, d0 + ia) * 18;
+    if (ia + 1 >= 0 && ia + 1 < nd && s) gb = G + num_dig(m, d0 + ia + 1) * 18;
+    tile_read(w & 0x7FF); o0[510] = s;
     for (u8 l = 0; l < 8; l++) {
-      s16 gy = cr * 8 + l - ny; u8 fg = 0, sh = 0;
-      if (gy >= 0 && gy < 9) for (u8 i = 0; i < nd; i++) {
-        s16 dx = nx + i * 8 - cc * 8; if (dx <= -8 || dx >= 8) continue;
-        const u8 *g = at3(SL_DIG_B, SL_DIG_O) + dg[d0 + i] * 18 + gy * 2; u8 f = g[0], s = g[1];
-        if (dx >= 0) { fg |= f >> dx; sh |= s >> dx; } else { fg |= f << -dx; sh |= s << -dx; }
-      }
-      sh &= ~fg; u8 mk = fg | sh, *q = ZT + l * 2;
+      u8 gy = cr * 8 + l - ny; if (gy >= 9) continue;
+      u8 af = 0, as = 0, bf = 0, bs = 0;
+      if (ga) { af = ga[gy * 2]; as = ga[gy * 2 + 1]; }
+      if (gb) { bf = gb[gy * 2]; bs = gb[gy * 2 + 1]; }
+      u8 fg = sl_dsh(af, bf), sh = sl_dsh(as, bs) & ~fg, mk = fg | sh, *q = ZT + l * 2;
       q[0] = (q[0] & ~mk) | ((fi & 1) ? fg : 0) | ((si & 1) ? sh : 0);
       q[1] = (q[1] & ~mk) | ((fi & 2) ? fg : 0) | ((si & 2) ? sh : 0);
       q[16] = (q[16] & ~mk) | ((fi & 4) ? fg : 0) | ((si & 4) ? sh : 0);
       q[17] = (q[17] & ~mk) | ((fi & 8) ? fg : 0) | ((si & 8) ? sh : 0);
     }
-    u16 t = (u16)k * 4 + 3; tile_write(t);
-    vaddr(a); vw((w & 0xF000) | t);
-    E = at3(SL_NUMS_B, SL_NUMS_O) + (u16)m * (NUM_NB + NUM_NC) * 6 + k * 6;
+    tile_write(num_tile(Z.nm_set ^ 1, k));
+    Z.nm_k = k + 1;
+    if (spent() > 88) break;
   }
 }
-
+void nums_show(void) {   /* (in the blank, after the plate's patch) */
+  u8 m = Z.nm_want, o = Z.nm_set ^ 1;
+  for (u8 k = 0; k < NUM_N; k++) { const u8 *E = num_ent(m, k); vaddr(R16(E)); vw((R16(E + 2) & 0xF000) | num_tile(o, k)); }
+  Z.nm_set = o; Z.nm_want = 255;
+}
