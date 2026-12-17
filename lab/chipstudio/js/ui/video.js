@@ -30,25 +30,25 @@ async function renderAsync(proj, C, secs, sr, stage, mute, onp, stop, right) {
   }
   return out;
 }
-async function sound(proj, song, stage, onp, stop) {
-  const C = CS.compile(proj, song), frames = CS.wav.span(C), secs = frames / CS.FPS, S = song;
+async function sound(proj, song, stage, onp, stop, lim) {
+  const C = CS.compile(proj, song), frames = lim ? Math.min(CS.wav.span(C), Math.round(lim * CS.FPS)) : CS.wav.span(C), secs = frames / CS.FPS, S = song;
   const chans = CS.channels(proj).filter(c => (S.tracks[c.id] && (S.tracks[c.id].notes.length || S.tracks[c.id].echo)));
   const steps = 1 + chans.length * 0.4;   // a channel alone at the scopes' rate costs about 0.4 of the mix
   const mix = await renderAsync(proj, C, secs, SR, stage, null, p => onp(p / steps), stop, true), mixR = mix.right || null;
-  const g = Math.min(CS.wav.finish(mix, SR, C), mixR ? CS.wav.finish(mixR, SR, C) : 1); if (g !== 1) for (let i = 0; i < mix.length; i++) { mix[i] *= g; if (mixR) mixR[i] *= g; }
+  const g = lim ? 1 : Math.min(CS.wav.finish(mix, SR, C), mixR ? CS.wav.finish(mixR, SR, C) : 1); if (g !== 1) for (let i = 0; i < mix.length; i++) { mix[i] *= g; if (mixR) mixR[i] *= g; }
   const all = CS.channels(proj).map(c => c.id), solo = {};
   for (let k = 0; k < chans.length; k++) {
     const id = chans[k].id, out = await renderAsync(proj, C, secs, SR_S, stage, new Set(all.filter(x => x !== id)), p => onp((1 + (k + p) * 0.4) / steps), stop);
     let pk = 0; for (let i = 0; i < out.length; i++) { const a = Math.abs(out[i]); if (a > pk) pk = a; }
     const q = new Int16Array(out.length), sc = pk > 1e-4 ? 32000 / pk : 0; for (let i = 0; i < out.length; i++) q[i] = out[i] * sc;
-    solo[id] = { pcm: q, live: pk > 1e-4 };
+    solo[id] = { pcm: q, live: pk > 1e-4, pk };
   }
   return { C, frames, secs, mix, mixR, chans, solo };
 }
 
 /* ---------- helpers side by side (js/ui/vworker.js): the sound's parts and the frames, a few at a time ---------- */
 // what a helper loads: the core, the WAV finish and this file, each at the version the page loaded
-const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'mfx', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js']);
+const WK = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'mfx', 'render', 'model'].map(n => 'js/core/' + n + '.js').concat(['js/io/wav.js', 'js/ui/video.js', 'js/ui/vstyles.js']);
 const WMAX = 8;
 function scriptSrc(path) { const d = G.document; if (!d) return null; for (const s of d.scripts) if (s.src && new URL(s.src).pathname.endsWith('/' + path)) return s.src; return null; }
 // the page's @font-face rules for the families the video uses, with their files as full addresses (a helper has its
@@ -70,7 +70,7 @@ function faces(fams) {
   for (const sh of d.styleSheets) { try { walk(sh.cssRules, sh.href || d.baseURI); } catch (e) { /* another site's sheet */ } }
   return out;
 }
-const fontSpecs = o => { const a = []; for (const w of [500, 600, 700]) for (const f of [o.ui, o.mono]) a.push(w + ' 20px ' + f); return a; };
+const fontSpecs = o => { const a = []; for (const w of [400, 500, 600, 700]) for (const f of [o.ui, o.mono]) a.push(w + ' 20px ' + f); return a; };
 // a message to a helper, and its answer of one type
 function ask(w, msg, want, ms) {
   return new Promise((res, rej) => {
@@ -119,7 +119,7 @@ async function soundPar(pl, proj, song, stage, onp, stop) {
   });
   const mx = res['\u0000mix'], mix = mx.L, mixR = mx.R || null;
   const g = Math.min(CS.wav.finish(mix, SR, C), mixR ? CS.wav.finish(mixR, SR, C) : 1); if (g !== 1) for (let i = 0; i < mix.length; i++) { mix[i] *= g; if (mixR) mixR[i] *= g; }
-  const solo = {}; for (const c of chans) solo[c.id] = { pcm: res[c.id].pcm, live: res[c.id].live };
+  const solo = {}; for (const c of chans) solo[c.id] = { pcm: res[c.id].pcm, live: res[c.id].live, pk: res[c.id].pk || 0 };
   return { C, frames, secs, mix, mixR, chans, solo };
 }
 // the sound, with helpers where there are some (and alone if they fail)
@@ -127,6 +127,47 @@ async function soundAny(pl, proj, song, o, stop) {
   const onp = p => o.onp('sound', p);
   if (pl) { try { return await soundPar(pl, proj, song, o.stage, onp, stop); } catch (e) { if (String(e && e.message) === 'cancel') throw e; console.warn('video: sound on the page', e); pl.draw = false; } }
   return sound(proj, song, o.stage, onp, stop);
+}
+
+/* ---------- how loud, moment by moment: for the styles that move with the sound (js/ui/vstyles.js) ----------
+   Every channel's level (RMS of its own sound, at its true size: the scope's copy was scaled to full) and the mix in three
+   bands, ER times a second, with a quick rise and a slower fall, so a picture can grow and shrink with the music. Worked
+   out once on the page and handed to every helper (a frame then only looks it up, the same on any helper). */
+const ER = 120;
+function follow(e, up, down) { const a = 1 - Math.exp(-1 / (ER * up)), b = 1 - Math.exp(-1 / (ER * down)); let y = 0; for (let i = 0; i < e.length; i++) { const x = e[i]; y += (x > y ? a : b) * (x - y); e[i] = y; } }
+function topOf(e) { let m = 0; for (let i = 0; i < e.length; i++) if (e[i] > m) m = e[i]; return m; }
+function envelope(snd) {
+  const n = Math.ceil(snd.secs * ER) + 2, ch = {}, top = {}; let all = 1e-6;
+  for (const id in snd.solo) {
+    const s = snd.solo[id], pcm = s.pcm, sc = (s.pk || 0) / 32000, e = new Float32Array(n), hop = SR_S / ER;
+    if (sc > 0) for (let i = 0; i < n; i++) {
+      const a = Math.max(0, Math.round((i - 1) * hop)), b = Math.min(pcm.length, Math.round((i + 1) * hop)); let q = 0;
+      for (let j = a; j < b; j++) q += pcm[j] * pcm[j];
+      e[i] = b > a ? Math.sqrt(q / (b - a)) * sc : 0;
+    }
+    follow(e, 0.012, 0.16); ch[id] = e; top[id] = Math.max(1e-6, topOf(e)); all = Math.max(all, top[id]);
+  }
+  // the mix: lows (under ~160 Hz), highs (over ~2.5 kHz) and what lies between
+  const L = snd.mix, R = snd.mixR || L, hop = SR / ER, lo = new Float32Array(n), mid = new Float32Array(n), hi = new Float32Array(n), sum = new Float32Array(n);
+  const k1 = 1 - Math.exp(-2 * Math.PI * 160 / SR), k2 = 1 - Math.exp(-2 * Math.PI * 2500 / SR);
+  let p1 = 0, p2 = 0, ql = 0, qm = 0, qh = 0, qa = 0, c = 0, at = hop;
+  for (let i = 0, o = 0; i < L.length && o < n; i++) {
+    const x = (L[i] + R[i]) * 0.5; p1 += k1 * (x - p1); p2 += k2 * (x - p2);
+    const h = x - p2, m = p2 - p1; ql += p1 * p1; qm += m * m; qh += h * h; qa += x * x; c++;
+    if (i + 1 >= at) { lo[o] = Math.sqrt(ql / c); mid[o] = Math.sqrt(qm / c); hi[o] = Math.sqrt(qh / c); sum[o] = Math.sqrt(qa / c); o++; ql = qm = qh = qa = 0; c = 0; at += hop; }
+  }
+  const band = {}; for (const [k, e] of [['lo', lo], ['mid', mid], ['hi', hi], ['all', sum]]) { follow(e, 0.01, 0.12); const t = Math.max(1e-6, topOf(e)); for (let i = 0; i < n; i++) e[i] /= t; band[k] = e; }
+  return { r: ER, ch, top, all, band };
+}
+// a picture of the song in the chosen style: 'roll' (the studio's own, below) or one of js/ui/vstyles.js
+function scene(style, proj, song, snd, W, H, opt) {
+  const K = style && style !== 'roll' && CS.vstyles && CS.vstyles[style];
+  return K ? new K(proj, song, snd, W, H, opt) : new Scene(proj, song, snd, W, H, opt);
+}
+
+// the first seconds of a song, for the export dialog's preview (no sound is played: only what the pictures need)
+async function preview(proj, song, stage, lim, stop) {
+  const snd = await sound(proj, song, stage, () => {}, stop, lim); snd.env = envelope(snd); return snd;
 }
 
 /* ---------- the picture ---------- */
@@ -356,7 +397,7 @@ async function framesPar(pl, proj, song, snd, W, H, fps, N, o, ve, put, verr, st
   for (const k of CS.hwChips(proj)) cc[k] = o.chipColor(k);
   for (const c of snd.chans) cc[c.chip] = o.chipColor(c.chip);
   for (const id in snd.solo) len[id] = snd.solo[id].pcm.length;
-  await Promise.all(ws.map(w => ask(w, { type: 'scene', chans: snd.chans, len, secs: snd.secs, frames: snd.frames, W, H, ui: o.ui, mono: o.mono, cc, fonts: fontSpecs(o) }, 'ok', 30000)));
+  await Promise.all(ws.map(w => ask(w, { type: 'scene', style: o.style || 'roll', env: snd.env || null, chans: snd.chans, len, secs: snd.secs, frames: snd.frames, W, H, ui: o.ui, mono: o.mono, cc, fonts: fontSpecs(o) }, 'ok', 30000)));
   const B = 4, LIM = ws.length * 2 * B + 4, M = 4096, pend = new Map(), busy = new Map(ws.map(w => [w, 0]));
   let next = 0, want = 0, out = 0, wake = null, werr = null, t0 = performance.now();
   const poke = () => { const f = wake; wake = null; if (f) f(); };
@@ -393,6 +434,7 @@ async function make(proj, song, o) {
 }
 async function make2(proj, song, o, pl, W, H, fps, stop, vcfg, acfg) {
   const snd = await soundAny(pl, proj, song, o, stop), t00 = performance.now();
+  if (o.style && o.style !== 'roll') snd.env = envelope(snd);
   // the video
   const vch = []; let vdesc = null, err = null;
   const ve = new VideoEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); vch.push({ data: d, ts: c.timestamp, key: c.type === 'key' }); if (m && m.decoderConfig && m.decoderConfig.description && !vdesc) vdesc = new Uint8Array(m.decoderConfig.description instanceof ArrayBuffer ? m.decoderConfig.description : m.decoderConfig.description.buffer.slice(m.decoderConfig.description.byteOffset, m.decoderConfig.description.byteOffset + m.decoderConfig.description.byteLength)); }, error: e => { err = e; } });
@@ -408,12 +450,12 @@ async function make2(proj, song, o, pl, W, H, fps, stop, vcfg, acfg) {
     }
     if (!drawn) {
       const cv = G.OffscreenCanvas ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-      const g = cv.getContext('2d', { alpha: false }), scene = new Scene(proj, song, snd, W, H, o);
-      if (G.document && document.fonts) await Promise.all(fontSpecs(o).map(f => document.fonts.load(f, scene.text()).catch(() => null)));
+      const g = cv.getContext('2d', { alpha: false }), sc = scene(o.style, proj, song, snd, W, H, o);
+      if (G.document && document.fonts) await Promise.all(fontSpecs(o).map(f => document.fonts.load(f, sc.text()).catch(() => null)));
       let t0 = performance.now();
       for (let i = 0; i < N; i++) {
         if (err) throw err;
-        scene.draw(g, i / fps); put(cv, i);
+        sc.draw(g, i / fps); put(cv, i);
         while (ve.encodeQueueSize > 4) await sleep(1);
         if (performance.now() - t0 > 60) { o.onp('video', i / N); await sleep(0); if (stop()) throw new Error('cancel'); t0 = performance.now(); }
       }
@@ -449,19 +491,20 @@ async function record(proj, song, o) {
   const H = o.h, W = Math.round(H * 16 / 9 / 2) * 2, fps = o.fps, stop = o.stop || (() => false), mime = o.mime;
   const pl = await pool(o); let snd;
   try { snd = await soundAny(pl, proj, song, o, stop); } finally { if (pl) pl.kill(); }
+  if (o.style && o.style !== 'roll') snd.env = envelope(snd);
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = cv.getContext('2d', { alpha: false });
-  const scene = new Scene(proj, song, snd, W, H, o);
+  const sc = scene(o.style, proj, song, snd, W, H, o);
   const ac = new (G.AudioContext || G.webkitAudioContext)({ sampleRate: SR }), buf = ac.createBuffer(snd.mixR ? 2 : 1, snd.mix.length, SR); buf.getChannelData(0).set(snd.mix); if (snd.mixR) buf.getChannelData(1).set(snd.mixR);
   const src = ac.createBufferSource(); src.buffer = buf; const dst = ac.createMediaStreamDestination(); src.connect(dst);
   const st = cv.captureStream(fps); for (const t of dst.stream.getAudioTracks()) st.addTrack(t);
   const rec = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: H >= 1080 ? 7e6 : 4e6, audioBitsPerSecond: 192000 }), parts = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
-  scene.draw(g, 0); await ac.resume();
+  sc.draw(g, 0); await ac.resume();
   const done = new Promise(r => { rec.onstop = r; });
   rec.start(1000); const t0 = ac.currentTime + 0.05; src.start(t0);
   await new Promise(res => {
     const tick = () => {
-      const t = ac.currentTime - t0; scene.draw(g, Math.max(0, t)); o.onp('video', Math.min(1, t / snd.secs));
+      const t = ac.currentTime - t0; sc.draw(g, Math.max(0, t)); o.onp('video', Math.min(1, t / snd.secs));
       if (t >= snd.secs + 0.1 || stop()) { res(); return; } requestAnimationFrame(tick);
     }; requestAnimationFrame(tick);
   });
@@ -469,5 +512,5 @@ async function record(proj, song, o) {
   if (stop()) throw new Error('cancel');
   return { parts, mime: mime.split(';')[0], ext: /mp4/.test(mime) ? 'mp4' : 'webm', frames: Math.round(snd.secs * fps), w: W, h: H };
 }
-CS.video = { make, record, support, Scene, sound, _pool: pool, _soundAny: soundAny };
+CS.video = { make, record, support, Scene, scene, envelope, sound, preview, _pool: pool, _soundAny: soundAny, DRUM, NOTE, PAL, hex, mixc, rr };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

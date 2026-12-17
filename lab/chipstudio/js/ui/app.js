@@ -2004,11 +2004,24 @@ class App {
       catch (e) { st.textContent = why(e); st.className = 'romst bad'; return false; }
     }, true]]);
   }
-  /* the song as a music video (js/ui/video.js): piano roll, drum lanes and a scope per channel, over the song's sound */
+  /* the song as a music video (js/ui/video.js, the looks in js/ui/vstyles.js): the look is picked from cards, each a
+     still of this song in that look, over a moving preview of the song's first seconds (silent, drawn as the export
+     will draw it); then the song, the format, the size and the frame rate */
   videoDialog() {
-    const body = h('div', 'form'), self = this;
+    const body = h('div', 'form vidform'), self = this;
+    const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}'), LIST = CS.VSTYLE_LIST || ['roll'];
+    let style = LIST.includes(pref.style) ? pref.style : 'roll';
+    // the preview and the looks
+    const top = h('div', 'vtop'), pv = h('div', 'vprev'), cv = h('canvas'), pst = h('span', 'vpst'); cv.width = 1120; cv.height = 630; pv.append(cv, pst);
+    const list = h('div', 'vsts'), PW = 192, PH = 108;
+    const cards = LIST.map(id => {
+      const b = h('button', 'vst'), th = h('canvas'), tx = h('span', 'vstt'), w = T('vidSt')[id] || { n: id, d: '' }; b.type = 'button'; th.width = PW; th.height = PH;
+      tx.append(h('b', '', w.n), h('small', '', w.d)); b.append(th, tx); b.title = w.d;
+      b.onclick = () => { if (busy) return; style = id; mark(); mk(); }; list.append(b); return { id, b, th };
+    });
+    const mark = () => cards.forEach(c => c.b.classList.toggle('on', c.id === style));
+    top.append(pv, list); body.append(top);
     const sel = (lab, opts, v) => { const r = h('label', 'fr'), s = h('select'); for (const [val, txt] of opts) { const o = h('option', '', txt); o.value = val; s.append(o); } s.value = v; r.append(h('span', '', lab), s); body.append(r); return s; };
-    const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}');
     const song = sel(T('vidSong'), this.P.songs.map((s, k) => [k, (k + 1) + '. ' + CS.songTitle(s)]), this.S.song);
     const fmt = sel(T('vidFmt'), [['mp4', 'MP4'], ['webm', 'WebM']], pref.fmt || 'mp4');
     const size = sel(T('vidSize'), [['1080', '1920×1080'], ['720', '1280×720']], pref.h || '1080');
@@ -2016,6 +2029,31 @@ class App {
     const st = h('span', 'romst'), q = h('i', 'hq', '?'); q.title = T('vidHelp'); const sr = h('p', 'romrow'); sr.append(st, q); body.append(sr);
     const bar = h('div', 'vbar'), fill = h('i'); bar.append(fill); bar.hidden = true; body.append(bar);
     let sup = null, busy = false, stop = false;
+    // the preview: the song's first seconds in the chosen look, round and round while the dialog is open
+    const cs = getComputedStyle(document.documentElement), UI = cs.getPropertyValue('--ui').trim() || 'sans-serif', MONO = cs.getPropertyValue('--mono').trim() || 'monospace';
+    const g = cv.getContext('2d', { alpha: false }); let snd = null, scn = null, t0 = 0, tok = 0;
+    const opt = () => ({ ui: UI, mono: MONO, style, chipColor: c => this.chipColor(c) });
+    const blank = () => { g.fillStyle = '#0b0f15'; g.fillRect(0, 0, cv.width, cv.height); for (const c of cards) { const x = c.th.getContext('2d'); x.fillStyle = '#0f141c'; x.fillRect(0, 0, PW, PH); } };
+    const mk = () => { scn = snd ? CS.video.scene(style, this.P, this.P.songs[+song.value], snd, cv.width, cv.height, opt()) : null; t0 = performance.now(); };
+    const thumbs = () => { const s = this.P.songs[+song.value], t = Math.min(snd.secs - 0.9, 8); for (const c of cards) { try { CS.video.scene(c.id, this.P, s, snd, PW, PH, Object.assign(opt(), { style: c.id })).draw(c.th.getContext('2d', { alpha: false }), t); } catch (e) { console.warn('video: thumb', c.id, e); } } };
+    const load = async () => {
+      const my = ++tok; snd = scn = null; blank(); pst.hidden = false; pst.textContent = T('vidPrevWait');
+      const s = this.P.songs[+song.value];
+      try {
+        const x = await CS.video.preview(this.P, s, this.S.stage, 14, () => my !== tok || gone());
+        if (my !== tok) return; snd = x;
+        const text = CS.video.scene('blocks', this.P, s, snd, 16, 9, opt()).text();
+        await Promise.all(['400', '500', '600', '700'].flatMap(w => [UI, MONO].map(f => document.fonts.load(w + ' 20px ' + f, text).catch(() => null))));
+        if (my !== tok) return; mk(); thumbs(); pst.hidden = true;
+      } catch (e) { if (my === tok && String(e && e.message) !== 'cancel') { pst.textContent = T('vidPrevNone'); console.warn('video: preview', e); } }
+    };
+    const gone = () => !body.isConnected || $('#dlg').hidden;
+    const tick = () => {
+      if (gone()) return;
+      if (scn && !busy) { try { scn.draw(g, ((performance.now() - t0) / 1000) % snd.secs); } catch (e) { console.warn('video: preview', e); scn = null; } }
+      requestAnimationFrame(tick);
+    };
+    mark(); blank(); requestAnimationFrame(tick); setTimeout(load, 30);
     const show = () => {
       if (!sup) { st.textContent = T('loading'); st.className = 'romst'; return; }
       for (const o of fmt.options) o.disabled = !sup[o.value] && !(sup.realtime && sup.realtime.includes(o.value));
@@ -2026,17 +2064,16 @@ class App {
       st.textContent = !sup.mp4 && !sup.webm && !sup.realtime ? T('vidNone') : T('vidInfo', { t: Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0'), a: fmt.value === 'mp4' && !live ? (sup.mp4Audio === 'aac' ? 'AAC' : 'Opus') : 'Opus' }) + (live ? '　' + T('vidLive') : '');
     };
     CS.video.support().then(s => { sup = s; show(); });
-    for (const x of [song, fmt, size, fps]) x.onchange = show; show();
+    for (const x of [fmt, size, fps]) x.onchange = show; song.onchange = () => { show(); load(); }; show();
     const C = this.dialog(T('exportVideo'), body, [[T('cancel'), () => { if (busy) { stop = true; return false; } }], [T('exportVideo'), () => {
       if (busy || !sup) return false;
-      const o = { fmt: fmt.value, h: +size.value, fps: +fps.value };
-      localStorage.setItem('chipstudio-video', JSON.stringify({ fmt: o.fmt, h: size.value, fps: fps.value }));
+      const o = { fmt: fmt.value, h: +size.value, fps: +fps.value, style };
+      localStorage.setItem('chipstudio-video', JSON.stringify({ fmt: o.fmt, h: size.value, fps: fps.value, style }));
       const live = !sup[o.fmt]; if (live && !sup.realtime) return false;
-      busy = true; stop = false; bar.hidden = false; fill.style.width = '0%';
+      busy = true; stop = false; bar.hidden = false; fill.style.width = '0%'; body.classList.add('busy');
       for (const x of [song, fmt, size, fps]) x.disabled = true; goBtn.disabled = true;
       const W8 = { sound: [0, 0.25], video: [0.25, 0.95], mux: [0.95, 1] };
-      const cs = getComputedStyle(document.documentElement);
-      Object.assign(o, { stage: this.S.stage, chipColor: c => this.chipColor(c), ui: cs.getPropertyValue('--ui').trim() || 'sans-serif', mono: cs.getPropertyValue('--mono').trim() || 'monospace', stop: () => stop, mime: sup.realtime,
+      Object.assign(o, { stage: this.S.stage, chipColor: c => this.chipColor(c), ui: UI, mono: MONO, stop: () => stop, mime: sup.realtime,
         onp: (ph, p) => { const w = W8[ph]; fill.style.width = ((w[0] + (w[1] - w[0]) * p) * 100).toFixed(1) + '%'; st.className = 'romst'; st.textContent = T('vidPh')[ph] + '　' + Math.round(p * 100) + '%'; } });
       const s = this.P.songs[+song.value];
       (live ? CS.video.record(this.P, s, o) : CS.video.make(this.P, s, o)).then(r => {
@@ -2045,9 +2082,10 @@ class App {
       }).catch(e => {
         if (String(e && e.message) === 'cancel') { $('#dlg').hidden = true; return; }
         st.className = 'romst bad'; st.textContent = String(e && e.message) === 'VIDEO:codec' ? T('vidNone') : T('vidErr') + ' ' + (e && e.message || e);
-      }).finally(() => { busy = false; bar.hidden = true; for (const x of [song, fmt, size, fps]) x.disabled = false; goBtn.disabled = false; });
+      }).finally(() => { busy = false; bar.hidden = true; body.classList.remove('busy'); for (const x of [song, fmt, size, fps]) x.disabled = false; goBtn.disabled = false; });
       return false;
     }, true]]);
+    C.classList.add('wide', 'viddlg');
     const goBtn = C.querySelector('.btns .go');
     const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (busy) return; if (oc) oc(e); };
   }
