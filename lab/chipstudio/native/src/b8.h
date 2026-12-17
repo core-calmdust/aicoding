@@ -87,13 +87,14 @@ void blip_init(Blip *b, double clock, double sr, int size);
 void blip_done(Blip *b);
 void blip_add(Blip *b, double t, double d);
 void blip_imp(Blip *b, double t, double v, double per);
+void blip_imp2(Blip *b, Blip *c, double t, double vl, double vr, double per);
 void blip_read(Blip *b, float *out, int n, double g, int off);
 void blip_clear(Blip *b);
 
 /* a sink for chips that write into one or two Blips (the splitters of the machines: "both") */
 typedef struct Bus { Blip *a, *b; } Bus;
 static inline void bus_add(const Bus *s, double t, double d) { blip_add(s->a, t, d); if (s->b) blip_add(s->b, t, d); }
-static inline void bus_imp(const Bus *s, double t, double v, double per) { blip_imp(s->a, t, v, per); if (s->b) blip_imp(s->b, t, v, per); }
+static inline void bus_imp(const Bus *s, double t, double v, double per) { if (s->b) blip_imp2(s->a, s->b, t, v, v, per); else blip_imp(s->a, t, v, per); }
 
 #define CPU_CLOCK 1789773.0
 #endif

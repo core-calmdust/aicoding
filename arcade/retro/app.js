@@ -727,9 +727,14 @@ function draw() {
 
 /* ---------------- main loop ---------------- */
 let last = 0, acc = 0, syncAcc = 0, rafHz = [], syncMode = false, syncK = 1, rafMed = 60, raRun = false;
+// run-ahead's cost is watched in play too: the start's measure is taken on a light screen, and a busy scene (the Super
+// Famicom's PPU drawn pixel by pixel with many sprites, colour math and windows) can cost twice as much. When the two
+// frames take more than 11 ms on average over the last half second, run-ahead is dropped for this session
+// (こあ 2026-12-17「おばけの隊列が来るとめちゃフレームレート落ちます」)
+let raCost = 0, raN = 0;
 function frameStep(show) {
   inputs();
-  const ra = SET.ra && raRun;
+  const ra = SET.ra && raRun, t0 = ra && show ? performance.now() : 0;
   if (ra) {
     // run-ahead: emulate this frame for real (keep its sound), then one more with the same input and show that,
     // and roll back. What you press appears one frame sooner than the game itself would show it.
@@ -737,7 +742,8 @@ function frameStep(show) {
     // the sound synthesis (its sound is thrown away): about a third less work a frame, same picture and sound
     // (こあ2 2026-12-12「スマホだとそこそこ熱くなる」). Other machines ignore the argument.
     M.runFrame(1); readNear(); const a = M.audio(); pushAudio(a.l, a.r);
-    if (show) { const sn = M.snap(); M.runFrame(2); M.dropAudio(); draw(); M.unsnap(sn); }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
+    if (show) { const sn = M.snap(); M.runFrame(2); M.dropAudio(); draw(); M.unsnap(sn); }
+    if (show) { raCost += performance.now() - t0; if (++raN >= 30) { if (raCost / raN > 11) raRun = false; raCost = 0; raN = 0; } }   // the look-ahead frame's sound is thrown away without touching the resampler (it kept its last sample and phase: a click every frame, こあ「BGMがチリチリ」)
   } else {
     M.runFrame(); readNear(); const a = M.audio(); pushAudio(a.l, a.r);
     if (show) draw();

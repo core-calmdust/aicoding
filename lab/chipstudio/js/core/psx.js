@@ -540,13 +540,18 @@ class SPU {
     const h = this.hp; this.dnL[h] = eL; this.dnR[h] = eR;
     let uL = 0, uR = 0;
     if (this.odd) { const R = this.reverb(this.fir(this.dnL, h), this.fir(this.dnR, h)); uL = R[0]; uR = R[1]; }
-    this.upL[h] = uL; this.upR[h] = uR; this.odd ^= 1;
-    const rL = c16(this.fir(this.upL, h) * 2), rR = c16(this.fir(this.upR, h) * 2);
+    // (the return holds a sample every other step, zeros between: after a step the reverb ran, the even taps meet the
+    // samples; else only the centre tap, the odd taps' other coefficients being 0)
+    this.upL[h] = uL; this.upR[h] = uR;
+    let rL, rR;
+    if (this.odd) { rL = c16(this.fir(this.upL, h) * 2); rR = c16(this.fir(this.upR, h) * 2); }
+    else { let j = h - 19; if (j < 0) j += 39; rL = c16(Math.floor(16384 * this.upL[j] / 32768) * 2); rR = c16(Math.floor(16384 * this.upR[j] / 32768) * 2); }
+    this.odd ^= 1;
     this.hp = h === 38 ? 0 : h + 1;
     this.o16L = c16(((mL * (this.mvl * 2)) >> 15) + rL); this.o16R = c16(((mR * (this.mvr * 2)) >> 15) + rR);
   }
-  // the 39-tap filter over a ring whose newest is at h
-  fir(x, h) { let s = 0; for (let i = 0; i < 39; i++) { let j = h - i; if (j < 0) j += 39; s += RFIR[i] * x[j]; } return Math.floor(s / 32768); }
+  // the 39-tap filter over a ring whose newest is at h (a half-band filter: the odd taps but the centre are 0, left out)
+  fir(x, h) { let s = 0; for (let i = 0; i < 39; i += 2) { let j = h - i; if (j < 0) j += 39; s += RFIR[i] * x[j]; } let j = h - 19; if (j < 0) j += 39; s += 16384 * x[j]; return Math.floor(s / 32768); }
   // one step of the reverb (22.05 kHz): the registers' formula, the work area addressed from its moving start
   reverb(inL, inR) {
     const v = this.rv, b = this.rb, n = b.length, a = this.ra, sv = x => (x << 16) >> 16, wr = (this.attr & 0x80) !== 0;

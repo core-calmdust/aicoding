@@ -64,7 +64,7 @@ function boxHTML(g, k, cls = '') {
   const S = SYSBY[g.sys], b = S.box, w = b.w * k, h = b.h * k, d = b.d * k, u = w / 100;
   if (b.form === 'card') return cardBoxHTML(g, S, w, h, d, u, cls);
   const t = esc(titleOf(g)), logo = logoOf(g), plat = esc(S.tab);
-  const front = b.form === 'case' ? caseFront(g, S, t, logo) : `<img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async">
+  const front = b.form === 'case' ? caseFront(g, S, t, logo) : b.form === 'sfc' ? sfcFront(g, t, logo) : `<img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async">
     <div class="td-top"><span class="bitn">${S.bits}<small>-BIT</small></span><i class="st"></i><span class="sr">${CUBE}${WORD}<i>CONSOLE SERIES</i></span></div>
     <img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async">
     <div class="td-bot"><span class="pl">${g.players}P</span><span class="cd">${esc(g.code)}</span><span class="rc">ROM CARTRIDGE</span><span class="pf">${plat}</span></div><i class="tx"></i><i class="hg"></i><i class="gl"></i>`;
@@ -86,10 +86,21 @@ function boxHTML(g, k, cls = '') {
   // a printed cap with a small cube and the series word, fine rules, the logo running down, the product number, and the
   // bit count as a badge (chrome on the 16-bit, gold on black on the 24-bit)
   const spine = `<span class="sp-c">${CUBE}<i>BITBOX</i></span><i class="sp-r"></i><span class="sp-l"><img src="${logo}" alt="" draggable="false" decoding="async"></span>
-    <span class="sp-cd">${esc(g.code)}</span><span class="sp-b"><b>${S.bits}</b><small>BIT</small></span>`;
-  return `<div class="bx s-${g.sys} ${cls}" style="--w:${w.toFixed(1)}px;--h:${h.toFixed(1)}px;--d:${d.toFixed(1)}px;--u:${u.toFixed(2)}px;--sc:${S.color}">
+    <span class="sp-cd">${esc(g.code)}</span>${S.bits ? `<span class="sp-b"><b>${S.bits}</b><small>BIT</small></span>` : ''}`;
+  return `<div class="bx s-${g.sys} ${cls}" style="--w:${w.toFixed(1)}px;--h:${h.toFixed(1)}px;--d:${d.toFixed(1)}px;--u:${u.toFixed(2)}px;--sc:${S.color};--bc:${g.box.band || S.color}">
     <div class="fc fr">${front}</div><div class="fc bk">${back}</div><div class="fc lf">${spine}</div>
     <div class="fc rt"><span>${esc(g.code)}</span></div><div class="fc tp"></div><div class="fc bt"></div></div>`;
+}
+
+// the Super Famicom's box as sold in Japan (こあ 2026-12-17 の写真: a slim portrait box, a solid colour band across the
+// top with the console's wordmark on the left and its square badge on the right, the painting with the title over it,
+// and a band at the foot: the copyright lines over the product number on the left, こあ 2026-12-17「左下側 (C) 2026
+// Archetypes Inc. (C) 2026 CALMDUST という表記に」, the genre and the battery note on the right). The
+// marks are ours (the BITBOX word and cube); no bit count (こあ「16bitの文字は不要です」).
+function sfcFront(g, t, logo) {
+  return `<div class="sf-hd"><span class="sf-wm">${WORD}<i>CONSOLE SERIES</i></span><span class="sf-bd">${CUBE}<i>BITBOX</i></span></div>
+    <div class="sf-art"><img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async"><img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async"></div>
+    <div class="sf-ft"><span class="sf-l"><i>© 2026 Archetypes Inc.</i><i>© 2026 CALMDUST</i><b>${esc(g.code)}</b></span><span class="sf-r"><b>${esc(T('g_' + g.genre))}</b><i>BATTERY BACKUP</i></span></div><i class="gl"></i>`;
 }
 
 // the 24-bit hard case (こあ 2026-12-12 の参考写真): a tall black clamshell, the sleeve under its clear front — the painting
@@ -228,32 +239,46 @@ function cartSVG(g) {
       <path d="M14 1H186" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/></svg>`;
   }
   if (S.cart === 'sfc') {
-    // the 16-bit shell of the Super Famicom as sold in Japan (drawn from memory, to be traced from a photo like the others):
-    // a light grey body a little wider than tall with well rounded top corners, a raised rim along the top, the label
-    // sunk into the face over its upper two thirds, and the grip panels low on both sides, cut with horizontal ridges.
-    // No maker marks (BITBOX on the label's foot, as on the other shells).
-    const W = 200, H = 150, L = { x: 20, y: 13, w: 160, h: 96 };
-    const body = `M14 0H${W - 14}Q${W} 0 ${W} 14V${H - 4}Q${W} ${H} ${W - 4} ${H}H4Q0 ${H} 0 ${H - 4}V14Q0 0 14 0Z`;
-    const grip = (x0, x1, out) => { let d = ''; for (let y = 82; y < 140; y += 4.2) d += `M${x0 + 1.2} ${y.toFixed(1)}H${x1 - 1.2}`;
-      return `<rect x="${x0}" y="76" width="${x1 - x0}" height="68" rx="2.4" fill="#000" fill-opacity=".1"/><path d="${d}" stroke="#000" stroke-opacity=".32" stroke-width="1.5"/><path d="${d.replace(/M([\d.]+) ([\d.]+)/g, (m, a, b) => `M${a} ${(+b + 1.3).toFixed(1)}`)}" stroke="#fff" stroke-opacity=".45" stroke-width=".7"/>`; };
-    return `<svg class="cart k-sfc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><defs>${shade}<clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5"/></clipPath><clipPath id="${id}b"><path d="${body}"/></clipPath></defs>
+    // the Super Famicom shell as sold in Japan, traced from こあ's photos (2026-12-17「スーファミのカートリッジ（表裏）と箱
+    // はこんな感じです」; shape and build only, no maker marks): a light grey body 200 × 150, a little wider than tall,
+    // two seams running top to bottom (24 and 164) that part the side bands from the middle, the label sunk into the
+    // upper half and set left of centre (12–172 × 9–80), the edge slots cut into the bands beside it (a few on the
+    // left, six on the right where the band is wider), the lower middle panel with the long ridged finger grip in three
+    // parts, and the two screws low in the bands
+    const W = 200, H = 150, L = { x: 12, y: 9, w: 160, h: 71 }, s1 = 24, s2 = 164, gy = 99, gh = 14, gx0 = 40, gx1 = 148;
+    const body = `M4 0H${W - 4}Q${W} 0 ${W} 4V${H - 5}Q${W} ${H} ${W - 5} ${H}H5Q0 ${H} 0 ${H - 5}V4Q0 0 4 0Z`;
+    // the slots cut into an edge: dark grooves, lit on their lower lip
+    const slots = (x0, x1, y0, n, gap) => Array.from({ length: n }, (_, i) => { const y = y0 + i * gap;
+      return `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="2.4" rx="1.2" fill="#000" fill-opacity=".34"/><path d="M${x0 + 1} ${y + 3}H${x1 - 1}" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>`; }).join('');
+    const seam = (x, y0, y1) => `<path d="M${x} ${y0}V${y1}" stroke="#000" stroke-opacity=".3" stroke-width=".9"/><path d="M${x + .9} ${y0}V${y1}" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/>`;
+    const gripR = Array.from({ length: 5 }, (_, i) => { const y = gy + 2.6 + i * 2.2; return `<path d="M${gx0 + 6} ${y}H${gx1 - 6}" stroke="#000" stroke-opacity=".22" stroke-width=".8"/><path d="M${gx0 + 6} ${y + .8}H${gx1 - 6}" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/>`; }).join('');
+    const third = (gx1 - gx0) / 3, screw = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#000" fill-opacity=".22"/><circle cx="${x}" cy="${y}" r="1.7" fill="#d8d6de"/><circle cx="${x}" cy="${y}" r="1.7" fill="url(#${id}m)"/><path d="M${x - 1} ${y}H${x + 1}M${x} ${y - 1}V${y + 1}" stroke="#444" stroke-width=".5"/>`;
+    return `<svg class="cart k-sfc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><defs>${shade}<radialGradient id="${id}m" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#6a6874"/></radialGradient><clipPath id="${id}l"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5"/></clipPath><clipPath id="${id}b"><path d="${body}"/></clipPath></defs>
       <path d="${body}" fill="${col}"/>
       <g clip-path="url(#${id}b)">
-        <rect x="0" y="0" width="${W}" height="6" fill="#fff" fill-opacity=".22"/><path d="M0 6.4H${W}" stroke="#000" stroke-opacity=".16" stroke-width="1"/>
-        ${grip(3, 15, -1)}${grip(W - 15, W - 3, 1)}
-        <path d="M0 ${H - 0.8}H${W}" stroke="#000" stroke-opacity=".28" stroke-width="1.6"/>
-        <rect x="${L.x - 4}" y="${L.y - 4}" width="${L.w + 8}" height="${L.h + 8}" rx="8" fill="#000" fill-opacity=".1"/>
-        <path d="M${L.x - 4} ${L.y + L.h + 4}H${L.x + L.w + 4}" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>
-        <path d="M${W / 2 - 22} ${H - 18}H${W / 2 + 22}" stroke="#000" stroke-opacity=".18" stroke-width="2.4" stroke-linecap="round"/><path d="M${W / 2 - 22} ${H - 16.6}H${W / 2 + 22}" stroke="#fff" stroke-opacity=".4" stroke-width=".8" stroke-linecap="round"/>
+        <rect x="${s1}" y="${L.y + L.h + 3}" width="${s2 - s1}" height="${H}" fill="#000" fill-opacity=".05"/>
+        <path d="M${s1} ${L.y + L.h + 3.4}H${s2}" stroke="#000" stroke-opacity=".16" stroke-width=".9"/><path d="M${s1} ${L.y + L.h + 4.4}H${s2}" stroke="#fff" stroke-opacity=".4" stroke-width=".6"/>
+        ${seam(s1, 0, L.y - 2)}${seam(s2, 0, L.y - 2)}${seam(s1, L.y + L.h + 2, H)}${seam(s2, L.y + L.h + 2, H)}
+        <path d="M0 2.4H${W}" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/><path d="M${s1 + 1} 1.4H${s2}" stroke="#000" stroke-opacity=".12" stroke-width="1"/>
+        ${slots(-1, 6, 16, 4, 6)}${slots(W - 8, W + 1, 22, 6, 6)}
+        <rect x="${gx0}" y="${gy}" width="${gx1 - gx0}" height="${gh}" rx="${gh / 2}" fill="#000" fill-opacity=".2"/>
+        <rect x="${gx0 + 1.4}" y="${gy + 1.4}" width="${gx1 - gx0 - 2.8}" height="${gh - 2.4}" rx="${(gh - 2.4) / 2}" fill="#000" fill-opacity=".08"/>
+        ${gripR}
+        <rect x="${gx0 + third}" y="${gy + 1.6}" width="${third}" height="${gh - 3}" fill="#fff" fill-opacity=".07"/>
+        <path d="M${gx0 + third} ${gy + 1.8}V${gy + gh - 1.6}M${gx0 + 2 * third} ${gy + 1.8}V${gy + gh - 1.6}" stroke="#000" stroke-opacity=".18" stroke-width=".7"/>
+        <path d="M${gx0 + gh / 2} ${gy + gh + .5}H${gx1 - gh / 2}" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/>
+        ${screw(12, 136)}${screw(182, 136)}
+        <path d="M0 ${H - .8}H${W}" stroke="#000" stroke-opacity=".25" stroke-width="1.6"/>
+        <rect x="${L.x - 2.4}" y="${L.y - 2.4}" width="${L.w + 4.8}" height="${L.h + 4.8}" rx="7" fill="#000" fill-opacity=".12"/>
+        <path d="M${L.x - 2} ${L.y + L.h + 2.4}H${L.x + L.w + 2}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>
       </g>
-      <path d="${body}" fill="url(#${id}s)" opacity=".5"/>
-      <path d="M14 .7H${W - 14}" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>
-      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y, L.w, L.h - 13)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h - 13}" fill="url(#${id}t)"/>
-        <image href="${logo}" x="${L.x + 22}" y="${L.y + 3}" width="${L.w - 44}" height="${((L.w - 44) * 420 / 1100).toFixed(1)}"/>
-        <rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="13" fill="#f2eff8"/><rect x="${L.x}" y="${L.y + L.h - 13}" width="${L.w}" height="1.6" fill="${ink}"/>
-        <g transform="translate(${L.x + L.w / 2 - 15.4} ${L.y + L.h - 9.6}) scale(.27)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="${L.x + L.w / 2 - 8}" y="${L.y + L.h - 9}" width="24.3" height="6.28"/>
-        <text x="${L.x + L.w - 5}" y="${L.y + L.h - 3.6}" text-anchor="end" class="lb" fill="#6a6478">${esc(g.code)}</text></g>
-      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5" fill="none" stroke="#000" stroke-opacity=".28" stroke-width=".8"/></svg>`;
+      <path d="${body}" fill="url(#${id}s)" opacity=".45"/>
+      <g clip-path="url(#${id}l)"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>${art(g, L.x, L.y, L.w, L.h - 11)}<rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h - 11}" fill="url(#${id}t)"/>
+        <image href="${logo}" x="${L.x + 30}" y="${L.y + 2}" width="${L.w - 60}" height="${((L.w - 60) * 420 / 1100).toFixed(1)}"/>
+        <rect x="${L.x}" y="${L.y + L.h - 11}" width="${L.w}" height="11" fill="#f2eff8"/><rect x="${L.x}" y="${L.y + L.h - 11}" width="${L.w}" height="1.4" fill="${ink}"/>
+        <g transform="translate(${L.x + 5} ${L.y + L.h - 8.6}) scale(.27)">${CUBE_IN}</g><image href="images/bitbox-word-ink.svg?v=1" x="${L.x + 13}" y="${L.y + L.h - 8}" width="24.3" height="6.28"/>
+        <text x="${L.x + L.w - 5}" y="${L.y + L.h - 3}" text-anchor="end" class="lb" fill="#6a6478">${esc(g.code)}</text></g>
+      <rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".8"/></svg>`;
   }
   // aes: the 24-bit shell traced from こあ's straight-on photos (2026-12-12「ネオジオのカセットと箱はこんな感じ」; the camera's
   // keystone taken out): a broad black body 200 × 138, its top edge stepping up 4 at sloped shoulders to the raised plate
@@ -338,7 +363,7 @@ function renderTabs() {
   const n = (id) => GAMES.filter((g) => id === 'all' || g.sys === id).length;
   const tabs = [{ id: 'all', tab: T('all'), color: '#cfc6ff' }, ...SYS];
   $('rtabs').innerHTML = tabs.map((s) => `<button role="tab" class="rt-b${st.tab === s.id ? ' on' : ''}" data-tab="${s.id}" aria-selected="${st.tab === s.id}" style="--sc:${s.color}">
-    <i class="led"></i><span class="tl">${esc(s.tab)}</span>${s.id !== 'all' ? `<small>${s.bits}-BIT</small>` : ''}<b>${n(s.id)}</b></button>`).join('');
+    <i class="led"></i><span class="tl">${esc(s.tab)}</span>${s.id !== 'all' && s.bits ? `<small>${s.bits}-BIT</small>` : ''}<b>${n(s.id)}</b></button>`).join('');
 }
 function renderTools() {
   const show = GAMES.length >= TOOLS_MIN || params.has('tools');
@@ -390,7 +415,7 @@ function detailHTML(g) {
       <div class="rd-flip"><button data-a="24" class="on">${esc(T('front'))}</button><button data-a="204">${esc(T('back2'))}</button></div>
       <p class="rd-hint">${esc(T(matchMedia('(pointer: coarse)').matches ? 'turnT' : 'turnM'))}</p></div>
     <div class="rd-info">
-      <div class="rd-chip"><i class="led"></i>${esc(S.tab)}<small>${S.bits}-BIT</small></div>
+      <div class="rd-chip"><i class="led"></i>${esc(S.tab)}${S.bits ? `<small>${S.bits}-BIT</small>` : ''}</div>
       <h2 id="rdT">${esc(titleOf(g))}</h2>${g.pre ? `<p class="rd-pre"><b>PRE-ALPHA</b><span>${esc(T('preNote'))}</span></p>` : ''}
       <p class="rd-d">${esc(T('d_' + g.series))}</p>
       <div class="rd-acts">${S.emu ? `<a class="rbtn go" href="?g=${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : ''}

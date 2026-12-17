@@ -27,7 +27,7 @@ typedef struct RSC { double r, sr; int n; double delay; float *k; } RSC;
 static RSC rsc[32]; static int nrsc = 0;
 static Resamp resampler(double r, double sr) {
   for (int i = 0; i < nrsc; i++) if (rsc[i].r == r && rsc[i].sr == sr) { Resamp R = { rsc[i].r, sr, 0, rsc[i].n, PH2, rsc[i].delay, rsc[i].k }; return R; }
-  double fin = 1 / r, pb = js_min(20000 / sr, 0.42 * js_min(1, fin)), sb = js_min(0.5, fin - pb), fc = (pb + sb) / 2, dw = js_max(0.02, sb - pb);
+  double fin = 1 / r, pb = js_min(20000 / sr, 0.42 * js_min(1, fin)), sb = js_min(js_max(0.5, 1 - 20000 / sr), fin - pb), fc = (pb + sb) / 2, dw = js_max(0.02, sb - pb);
   double A = 80, beta = 0.1102 * (A - 8.7); int n = (int)m_ceil((A - 8) / (14.36 * dw)) + 2; double half = (double)(n - 1) / 2, I0 = bessel0(beta);
   float *k = (float *)b8_alloc(sizeof(float) * (PH2 + 2) * n);
   for (int p = 0; p <= PH2 + 1; p++) {
@@ -74,6 +74,17 @@ void blip_imp(Blip *b, double t, double v, double per) {
   double x = t * b->f; int i = toi32(x); double q = (x - i) * R->ph; int p = toi32(q); double a = q - p;
   int N = R->n; const float *H = R->k; int b0 = p * N, b1 = b0 + N; float *I = b->ibuf; double w = v * R->r;
   for (int k = 0; k < N; k++) { double h0 = H[b0 + k]; I[i + k] = (float)(I[i + k] + w * (h0 + (H[b1 + k] - h0) * a)); }
+}
+/* blip_imp on two buffers of the same rate at once (a stereo chip's left and right): the kernel's interpolated taps
+   worked out once for both; each side's sum the same, to the bit, as blip_imp's */
+void blip_imp2(Blip *b, Blip *c, double t, double vl, double vr, double per) {
+  if (vl == 0 || vr == 0) { blip_imp(b, t, vl, per); blip_imp(c, t, vr, per); return; }
+  if (!b->hasR || b->R.per != per) blip_resamp(b, per);
+  if (!c->hasR || c->R.per != per) blip_resamp(c, per);
+  const Resamp *R = &b->R;
+  double x = t * b->f; int i = toi32(x); double q = (x - i) * R->ph; int p = toi32(q); double a = q - p;
+  int N = R->n; const float *H = R->k; int b0 = p * N, b1 = b0 + N; float *I = b->ibuf + i, *J = c->ibuf + i; double wl = vl * R->r, wr = vr * c->R.r;
+  for (int k = 0; k < N; k++) { double h0 = H[b0 + k], h = h0 + (H[b1 + k] - h0) * a; I[k] = (float)(I[k] + wl * h); J[k] = (float)(J[k] + wr * h); }
 }
 void blip_read(Blip *b, float *out, int n, double g, int off) {
   float *B = b->buf; double a = b->acc;

@@ -1836,7 +1836,7 @@ MenuEntry:
   beq :+
   SFX SFX_SELECT
   bra @done
-: bit #PAD_A
+: bit #PAD_B
   beq :+
   SFX SFX_SELECT
   lda f:mn_ni
@@ -1845,7 +1845,7 @@ MenuEntry:
   bcs @done
   jsr EntNi
   jmp @f
-: bit #PAD_B
+: bit #PAD_A
   bne :+
   jmp @f
 : lda f:mn_ni

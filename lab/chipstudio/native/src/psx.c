@@ -116,9 +116,12 @@ static void envTick(PVoice *V) {
     int sh = a2 & 31; V->env = envStep(V, a2 >> 5 & 1, 1, sh, 0, sh == 31);
   }
 }
-static int fir(const int32_t *x, int h) { int64_t s = 0; for (int i = 0; i < 39; i++) { int j = h - i; if (j < 0) j += 39; s += (int64_t)RFIR[i] * x[j]; } return (int)(s >> 15); }
-static int rd(Spu *c, int o) { int n = c->rbN, j = (c->ra + o) % n; if (j < 0) j += n; return c->rb[j]; }
-static void put(Spu *c, int o, int x, int wr) { if (!wr) return; int n = c->rbN, j = (c->ra + o) % n; if (j < 0) j += n; c->rb[j] = (int16_t)c16(x); }
+/* the 39-tap filter over a ring whose newest is at h (a half-band filter: the odd taps but the centre are 0, left out) */
+static int fir(const int32_t *x, int h) { int64_t s = 0; for (int i = 0; i < 39; i += 2) { int j = h - i; if (j < 0) j += 39; s += (int64_t)RFIR[i] * x[j]; } int j = h - 19; if (j < 0) j += 39; s += (int64_t)16384 * x[j]; return (int)(s >> 15); }
+/* a place in the work area: (ra + o) mod n, the remainder only when one wrap does not do */
+static inline int at(const Spu *c, int o) { int n = c->rbN, j = c->ra + o; if (j >= n) { j -= n; if (j >= n) j %= n; } else if (j < 0) { j += n; if (j < 0) { j %= n; if (j < 0) j += n; } } return j; }
+static int rd(Spu *c, int o) { return c->rb[at(c, o)]; }
+static void put(Spu *c, int o, int x, int wr) { if (!wr) return; c->rb[at(c, o)] = (int16_t)c16(x); }
 static void reverb(Spu *c, int inL, int inR, int *oL, int *oR) {
   const int *v = c->rv; int wr = (c->attr & 0x80) != 0;
   int dAPF1 = v[0] * 4, dAPF2 = v[1] * 4, vIIR = sx16(v[2]), vC1 = sx16(v[3]), vC2 = sx16(v[4]), vC3 = sx16(v[5]), vC4 = sx16(v[6]), vWALL = sx16(v[7]), vAPF1 = sx16(v[8]), vAPF2 = sx16(v[9]);
@@ -168,8 +171,13 @@ static void tick(Spu *c) {
   int h = c->hp; c->dnL[h] = eL; c->dnR[h] = eR;
   int uL = 0, uR = 0;
   if (c->odd) reverb(c, fir(c->dnL, h), fir(c->dnR, h), &uL, &uR);
-  c->upL[h] = uL; c->upR[h] = uR; c->odd ^= 1;
-  int rL = c16(fir(c->upL, h) * 2), rR = c16(fir(c->upR, h) * 2);
+  /* (the return holds a sample every other step, zeros between: after a step the reverb ran, the even taps meet the
+     samples; else only the centre tap, the odd taps' other coefficients being 0) */
+  c->upL[h] = uL; c->upR[h] = uR;
+  int rL, rR;
+  if (c->odd) { rL = c16(fir(c->upL, h) * 2); rR = c16(fir(c->upR, h) * 2); }
+  else { int j = h - 19; if (j < 0) j += 39; rL = c16((int)(((int64_t)16384 * c->upL[j]) >> 15) * 2); rR = c16((int)(((int64_t)16384 * c->upR[j]) >> 15) * 2); }
+  c->odd ^= 1;
   c->hp = h == 38 ? 0 : h + 1;
   c->o16L = c16(((mL * (c->mvl * 2)) >> 15) + rL); c->o16R = c16(((mR * (c->mvr * 2)) >> 15) + rR);
 }

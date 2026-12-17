@@ -9,7 +9,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
 - `arcade/retro/nes/nes.js`（`RetroNES`）：このサイトで書いたファミコンのエミュレータ（他のエミュレータのコードなし、nesdev の資料から）。CPU はバスアクセスごとに PPU 3ドット・APU 1サイクル進める。PPU はドット単位の背景パイプライン、APU は5ch＋DMC DMA、マッパー 0/1/2/3/4/7 と VRC6（24/26、拡張音源2パルス＋ノコギリ、スキャンライン/サイクルIRQ）。パレットは NTSC 信号（YIQ）から合成。VRC6 の音量バランスは bitbox の chip-worklet.js と同じ。
 - `arcade/retro/md/mdcore.wasm`：mdcore（MIT、GPL・非商用条項のないメガドライブコア）を upstream の build.sh でそのままビルド（`arcade/retro/md/README.md` に commit）。`arcade/retro/md.js` が wasm の md_* を直接呼ぶ。
 - `arcade/retro/ng/ngcore.wasm`＋`ng/calmbios-aes.zip`：NEOGEO（AES）。Geolith（BSD-3）を `tools/ngcore/build.sh` でカートリッジだけの wasm にしたものと、自作の CALMDUST BIOS（`neogeo/common/bios/`、SNK の BIOS も ngdevkit〔LGPL〕も使わない。[こあ 2026-12-16] GPL 系は自前に置き換え）。`arcade/retro/ng.js`（`RetroNG`）が呼ぶ。出典は `ng/README.md`、ライセンス文は `ng/licenses/`。メモリーカード（2KB）をバッテリーRAMと同じに保存する。音は約55.9kHz を同じ sinc リサンプラで。ROM は `neogeo/mochi/pettantan.neo`（仕様 `claude/neogeo-mochi-spec.md`）。
-- `arcade/retro/sfc/sfccore.wasm`：スーパーファミコン。LakeSnes（dinkc64 版 commit 048a0d7、MIT）を `sfc/build.sh` で clang の wasm32（自前の小さい libc `sfc/src/libc.c`）にしたもの。`arcade/retro/sfc.js`（`RetroSFC`）が sfc_* を呼ぶ。絵は 256×224（オーバースキャン時 239）、音は DSP の 32kHz をそのまま渡して同じ sinc リサンプラで。先読みの見せないフレームは描かない（`sfc/lakesnes-aicoding.patch` の ppu_skipRender、スプライト評価だけ行う）。Node で描画あり 5.3ms・なし 1.6ms・ステート保存＋読込 0.9ms。システム `sfc` と ghost-sfc は 2026-12-17 から PRE-ALPHA で棚に出している（カセットは portal.js の `cart: 'sfc'`）。システムにも `dev` を付けられる（portal.js が除外）。
+- `arcade/retro/sfc/sfccore.wasm`：スーパーファミコン。LakeSnes（dinkc64 版 commit 048a0d7、MIT）を `sfc/build.sh` で clang の wasm32（自前の小さい libc `sfc/src/libc.c`）にしたもの。`arcade/retro/sfc.js`（`RetroSFC`）が sfc_* を呼ぶ。絵は 256×224（オーバースキャン時 239）、音は DSP の 32kHz をそのまま渡して同じ sinc リサンプラで。先読みの見せないフレームは描かない（`sfc/lakesnes-aicoding.patch` の ppu_skipRender、スプライト評価だけ行う）。Node で描画あり 5.3ms・なし 1.6ms・ステート保存＋読込 0.9ms。システム `sfc` と ghost-sfc は 2026-12-17 から PRE-ALPHA で棚に出している（カセットは portal.js の `cart: 'sfc'`、箱は `form: 'sfc'`＝細身の日本版の箱、どちらもこあの写真から形だけ。スーファミはビット数を出さない＝`bits: 0`）。システムにも `dev` を付けられる（portal.js が除外）。
 - `arcade/retro/audio-worklet.js`：リングバッファ。残量を返し、ページ側でサンプル数を ±0.6% 以内で調整して遅延を一定に保つ。
 - `arcade/retro/i18n.js`：14言語。
 
@@ -28,7 +28,7 @@ BITBOX ARCADE のゲームを実機用ROM（ファミコン .nes／メガドラ�
   音はリサンプルの比に `M.speed`（=60/fps）を掛けてキューを保ち、残りの差はレート調整（±0.6%）で吸収する。
   以前（2026-12-12 #6182）は fps/60 フレームを積み立てて回していたので、約2.5秒に1回同じ絵が2回出てカクッと見えた
   （こあ2 2026-12-13「60fpsからドロップして見える」）。
-- 先読み（run-ahead、オプション「遅延をさらに減らす」既定ON）：本フレームを回して音を取り、その状態を保存→同じ入力でもう1フレーム回して表示→戻す。ゲーム本来より1フレーム早く反応が見える。端末が遅い（1フレーム5.5ms以上）ときは自動で切る。ファミコンは `snap()/unsnap()`（全状態のコピー、約0.03ms）、メガドラは md_state_save/load。 先読みの1フレームの音は `dropAudio()` で捨て、リサンプラの位置と最後のサンプルを動かさない（`audio()` を呼ぶと毎フレームつなぎ目がずれてチリチリ鳴った、こあ 2026-12-12）。
+- 先読み（run-ahead、オプション「遅延をさらに減らす」既定ON）：本フレームを回して音を取り、その状態を保存→同じ入力でもう1フレーム回して表示→戻す。ゲーム本来より1フレーム早く反応が見える。端末が遅い（1フレーム5.5ms以上）ときは自動で切る。遊んでいる間も見張り、先読みこみ1コマが30コマ平均で11msを超えたらその回は切る（スーファミの重い場面で処理落ちして見えた、こあ 2026-12-17）。ファミコンは `snap()/unsnap()`（全状態のコピー、約0.03ms）、メガドラは md_state_save/load。 先読みの1フレームの音は `dropAudio()` で捨て、リサンプラの位置と最後のサンプルを動かさない（`audio()` を呼ぶと毎フレームつなぎ目がずれてチリチリ鳴った、こあ 2026-12-12）。
 - メガドラの音：出力ローパス（`md_set_audio_filter`）は使わない（小さく丸くなるだけ、こあ「丸ないほうがいいかも」2026-12-12）。ノイズは元から直した：mdcore に `md/mdcore-aicoding.patch` を当ててビルド（ミキサーのフィルタ状態をセーブステートに入れて先読みでも音が完全一致／PSG を本来のクロックで帯域制限／YM2612 を14ビットのまま・段差なし／DAC の書き込み時刻を正確に積分し書き込みレートの0.43倍で再構成／PSG を +4.7dB して mednafen と同じ FM:PSG の比に。こあ「FM優位でPSGが弱い」2026-12-12）。ブラウザのレートへは窓付き sinc（32タップ）で変換（直線補間は高音が折り返してシャリシャリ鳴った）。詳細は `arcade/retro/md/README.md`。
 
 ## 3.5 負荷（発熱）対策（こあ2 2026-12-12「スマホだとそこそこ熱くなる」）

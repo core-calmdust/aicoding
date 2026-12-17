@@ -92,9 +92,10 @@ static void ssgClock(FOp *o) {
 static void envClock(FOp *o, int cnt) {
   if (o->st == ATT && o->env == 0) o->st = DEC;
   if (o->st == DEC && o->env >= o->sus) o->st = SUS;
-  int rate = o->rates[o->st], sh = rate >> 2; int64_t c = (int64_t)cnt * ((int64_t)1 << sh);
-  if (c % 2048) return;
-  int rel = (int)((c >> (sh <= 11 ? 11 : sh)) & 7), inc = incOf(rate, rel);
+  /* (the script's cnt × 2^sh, at a multiple of 2048, and its bits above max(11, sh): read from cnt's own bits) */
+  int rate = o->rates[o->st], sh = rate >> 2;
+  if (sh < 11 && (cnt & ((1 << (11 - sh)) - 1))) return;
+  int rel = (sh < 11 ? cnt >> (11 - sh) : cnt) & 7, inc = incOf(rate, rel);
   if (o->st == ATT) { if (rate < 62) o->env += (~o->env * inc) >> 4; if (o->env < 0) o->env = 0; }
   else {
     if (!(o->ssg & 8)) o->env += inc; else if (o->env < 0x200) o->env += 4 * inc;
@@ -197,7 +198,7 @@ static void setOPM(Fm4 *c, int r, int v) {
   }
   opUpdate(o, C->kc >> 2);
 }
-void fm4_writeReg(Fm4 *c, int port, int r, int v, double t) { fm4_run(c, t); if (c->opm) setOPM(c, r, v); else setOPN(c, port, r, v); }
+void fm4_writeReg(Fm4 *c, int port, int r, int v, double t) { fm4_run(c, t); if (c->opm) setOPM(c, r, v); else setOPN(c, port, r, v); for (int k = 0; k < c->n; k++) c->ch[k].sok = 0; }
 static int stepOf(Fm4 *c, FCh *C, FOp *o) {
   if (c->opm) {
     int idx = (C->kc >> 4) * 768 + OPM_NOTE[C->kc & 15] * 64 + C->kf + DT2[o->dt2];
@@ -235,6 +236,9 @@ static int amOf(Fm4 *c, FCh *C) {
   if (!C->ams) return 0;
   return c->opm ? c->lfoAm << (C->ams - 1) : c->lfoAm >> AMSH[C->ams];
 }
+/* an operator at rest: released and at the envelope's floor, where the clocks leave it (SSG-EG too: it puts a released
+   operator back at the floor) and it puts out nothing */
+static inline int silent(const FOp *o) { return o->st == REL && o->env == 0x3FF; }
 static void tick(Fm4 *c, double *out) {
   c->ecnt++; if ((toi32((double)c->ecnt) & 3) == 3) c->ecnt++;
   int e32 = toi32((double)c->ecnt); int eg = (e32 & 3) == 0, ec = e32 >> 2;
@@ -246,12 +250,26 @@ static void tick(Fm4 *c, double *out) {
   for (int ch = 0; ch < n; ch++) {
     if (c->type == T_OPNB && (ch == 0 || ch == 3)) continue;
     if (c->type == T_OPNA && !c->mode6 && ch >= 3) continue;
-    FCh *C = &c->ch[ch]; FOp *O[4]; opsOf(c, ch, O); int am = amOf(c, C); const int *A = ALG[C->alg];
+    FCh *C = &c->ch[ch]; FOp *O[4]; opsOf(c, ch, O);
+    if (C->fb0 == 0 && C->fb1 == 0 && silent(O[0]) && silent(O[1]) && silent(O[2]) && silent(O[3])) {
+      /* a channel at rest (every operator released to the floor): it would put out 0 till a key-on, which starts each
+         operator it keys from phase 0 (what the skipped ticks would have moved does not reach the output) */
+      int res = opn2 && ch == 5 && c->dacOn ? c->dac * 64 : 0; double v;
+      if (opn2) { int w = res >> 5; w += w < 0 ? -2 : 3; v = w / 256.0; } else v = res / 8192.0;
+      if (m >> ch & 1) continue;
+      if (C->l) sL += v; if (C->r) sR += v;
+      continue;
+    }
+    int am = amOf(c, C); const int *A = ALG[C->alg];
+    /* the operators' phase steps, worked out again only when what they come from moved: a register (sok cleared) or,
+       under PM, the LFO's PM */
+    int pmk = C->pms && (c->opm || (c->lfoRate & 8)) ? c->lfoPm : 0x7FFFFFFF;
+    if (!C->sok || pmk != C->spm) { for (int k = 0; k < 4; k++) O[k]->stp = stepOf(c, C, O[k]); C->sok = 1; C->spm = pmk; }
     for (int k = 0; k < 4; k++) {
       FOp *o = O[k];
       if (!c->opm) { if (o->ssg & 8) ssgClock(o); else o->inv = 0; }
       if (eg) envClock(o, ec);
-      o->phase = (int)(((int64_t)o->phase + stepOf(c, C, o)) % 1048576);
+      o->phase = (o->phase + o->stp) & 0xFFFFF;   /* (both ≥ 0: the remainder of the script's % 1048576) */
     }
     int fbm = C->fb ? (C->fb0 + C->fb1) >> (10 - C->fb) : 0;
     int o1 = opVol(O[0], (O[0]->phase >> 10) + fbm, am);
@@ -280,7 +298,7 @@ void fm4_run(Fm4 *c, double tEnd) {
   double st = c->step, h = st / 2;
   while (c->next < tEnd) {
     double o[2]; tick(c, o); double g = c->K * c->g;
-    if (c->R) { blip_imp(c->L, c->next + h, o[0] * g, st); blip_imp(c->R, c->next + h, o[1] * g, st); }
+    if (c->R) blip_imp2(c->L, c->R, c->next + h, o[0] * g, o[1] * g, st);
     else blip_imp(c->L, c->next + h, (c->type == T_OPN ? o[0] : (o[0] + o[1]) * 0.5) * g, st);
     c->next += st;
   }

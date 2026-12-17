@@ -439,6 +439,26 @@ DmaVram:
   sta MDMAEN
   A16
   rtl
+; VramZero: A = vram word address, Y = bytes: zeros (fixed source)
+VramZero:
+  AI16
+  sta VMADDL
+  sty DAS0L
+  ldx #.loword(Zero)
+  stx A1T0L
+  A8
+  lda #$80
+  sta VMAIN
+  lda #$09
+  sta DMAP0
+  lda #<VMDATAL
+  sta BBAD0
+  lda #^Zero
+  sta A1B0
+  lda #1
+  sta MDMAEN
+  A16
+  rtl
 ; DmaCgram: A = first colour, X = source low, Y = bytes, t7 = bank
 DmaCgram:
   AI16

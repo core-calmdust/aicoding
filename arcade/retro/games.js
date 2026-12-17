@@ -26,7 +26,9 @@ window.RETRO_SYSTEMS = [
   { id: 'nes', tab: 'FC / NES', bits: 8, color: '#ff4f5e', box: { w: 175, h: 120, d: 25, form: 'card' }, cart: 'fc', emu: true },
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
-  { id: 'sfc', tab: 'SFC / SNES', bits: 16, color: '#9b8cd8', box: { w: 144, h: 204, d: 28 }, cart: 'sfc', emu: true },
+  // (no bit count on the Super Famicom: こあ 2026-12-17「16bitの文字は不要です（任天堂はビット云々はニンテンドー64まであまり
+  // 押し出してないんです）」; its box is the slim Japanese one, portal.js sfcFront)
+  { id: 'sfc', tab: 'SFC / SNES', bits: 0, color: '#9b8cd8', box: { w: 118, h: 206, d: 32, form: 'sfc' }, cart: 'sfc', emu: true },
 ];
 window.RETRO_GAMES = [
   {
@@ -108,7 +110,7 @@ window.RETRO_GAMES = [
     id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', pre: true,
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-S001', mbit: 32,
-    box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
+    box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#4a2c8c' },
     cart: { color: '#bdb9c6', ink: '#9b8cd8' }, shots: ['images/ghost-sfc-1.webp?v=2', 'images/ghost-sfc-2.webp?v=1', 'images/ghost-sfc-3.webp?v=1', 'images/ghost-sfc-4.webp?v=1', 'images/ghost-sfc-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'スーファミ', 'super famicom', 'snes'],
     spec: 'SUPER FAMICOM · LoROM FastROM · Battery RAM',
