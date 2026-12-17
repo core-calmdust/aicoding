@@ -9,7 +9,7 @@
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 // [action, default keys, group]
 const ACTIONS = [
-  ['play', ['Space'], 'trans'], ['home', ['Home', 'KeyW'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['cycle', ['KeyL'], 'trans'], ['autoRec', ['Shift+KeyR'], 'trans'], ['follow', ['KeyF'], 'trans'],
+  ['play', ['Space'], 'trans'], ['home', ['Home', 'KeyW'], 'trans'], ['rec', ['KeyR'], 'trans'], ['metro', ['KeyK'], 'trans'], ['cycle', ['KeyL'], 'trans'], ['autoRec', ['Shift+KeyR'], 'trans'], ['follow', ['Shift+KeyF'], 'trans'],
   ['barPrev', ['Comma'], 'trans'], ['barNext', ['Period'], 'trans'],
   ['solo', ['KeyS'], 'track'], ['mute', ['KeyM'], 'track'],
   ['undo', ['Mod+KeyZ'], 'edit'], ['redo', ['Mod+Shift+KeyZ', 'Mod+KeyY'], 'edit'],
@@ -19,7 +19,7 @@ const ACTIONS = [
   ['up', ['ArrowUp'], 'move'], ['down', ['ArrowDown'], 'move'], ['left', ['ArrowLeft'], 'move'], ['right', ['ArrowRight'], 'move'],
   ['upX', ['Shift+ArrowUp'], 'move'], ['downX', ['Shift+ArrowDown'], 'move'], ['leftX', ['Shift+ArrowLeft'], 'move'], ['rightX', ['Shift+ArrowRight'], 'move'],
   ['zoomXIn', ['Mod+ArrowRight'], 'view'], ['zoomXOut', ['Mod+ArrowLeft'], 'view'], ['zoomYIn', ['Mod+ArrowUp'], 'view'], ['zoomYOut', ['Mod+ArrowDown'], 'view'],
-  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['autoView', ['F3'], 'view'],
+  ['viewArr', ['KeyA'], 'view'], ['viewTrk', ['KeyT'], 'view'], ['viewMix', ['KeyX'], 'view'], ['viewSide', ['KeyI'], 'view'], ['autoView', ['F3'], 'view'], ['full', ['KeyF'], 'view'],
   ['ring', ['Tab'], 'tool'],
   ['tool_select', ['KeyV'], 'tool'], ['tool_draw', ['KeyB'], 'tool'], ['tool_erase', ['KeyE'], 'tool'], ['tool_scissors', ['KeyC'], 'tool'],
   ['tool_glue', ['KeyJ'], 'tool'], ['tool_curve', ['KeyU'], 'tool'], ['tool_velocity', ['KeyY'], 'tool'], ['tool_zoom', ['KeyZ'], 'tool'],

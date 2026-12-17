@@ -62,7 +62,7 @@ select{height:36px;border-radius:9px;border:1px solid var(--line2);background:va
 #side .split.h{margin:-6px 0 -3px}
 body.resizing-v,body.resizing-v *{cursor:col-resize!important;user-select:none}
 body.resizing-h,body.resizing-h *{cursor:row-resize!important;user-select:none}
-#tracks{width:var(--trk);flex:none;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto;padding:8px 8px 14px}
+#insp{width:var(--insp,264px);flex:none;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
 #editor{flex:1;display:flex;flex-direction:column;min-width:0;background:#0d1117}
 .ovw{position:relative;height:var(--arr,240px);min-height:40px;max-height:calc(100% - 140px);flex:none;border-bottom:1px solid var(--line)}.ovw.mini{height:40px;min-height:0}
 .ovw canvas{outline:none;cursor:default}.ovw:not(.mini) canvas:focus-visible{box-shadow:inset 0 0 0 1px rgba(94,224,192,.35)}
@@ -895,3 +895,61 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .form.echo em.note.warn{color:#ff8f80}
 .chip b{white-space:nowrap}.chip em.ram{font-size:11px;padding:1px 4px}.chip button.nch.echo{padding:0 5px;font-size:10.5px}
 .form.echo .pair b.gv{min-width:142px;text-align:right;white-space:nowrap}
+.ebar .mini>span{white-space:nowrap}
+@media (max-width:1360px){.ebar .mini>span{display:none}}
+
+/* [12-17 こあ] the inspector (left column): the quantize box at the top, the channel being edited, the settings at the bottom */
+#insp.folded{display:none}
+.ibox{border:1px solid var(--line2);border-radius:12px;padding:10px 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 80px),#121821;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);--acc:var(--ac)}
+.isp{flex:1}
+.iopts{display:flex;flex-direction:column}
+.iopts .ck{font-size:15px}
+.qbox .qhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.qbox .qhd b{font-size:14.5px;letter-spacing:.06em;color:var(--ac)}
+:lang(ja) .qbox .qhd b{letter-spacing:.02em}
+.qbox .qhd kbd{font:700 11.5px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--mu);background:#0c1118}
+.qbox .qrow{display:grid;grid-template-columns:54px 1fr 46px;align-items:center;gap:6px;margin:6px 0}
+.qbox .qrow.qg{grid-template-columns:1fr;gap:4px;margin-bottom:9px}
+.qbox .qrow .ql{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbox .qsg{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.qbox .qsg button{min-width:0;padding:0 2px;height:27px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.qbox .qsg button:nth-child(-n+4){border-top:0}.qbox .qsg button:nth-child(4n+1){border-left:0}
+.qbox .qsg button small{font-size:12px}
+.qbox .qrow input[type=range]{width:100%;accent-color:var(--ac);margin:0;min-width:0}
+.qbox .qv{font:600 12.5px var(--mono);text-align:right;color:var(--tx);white-space:nowrap}
+.qbox .qck{font-size:13.5px;margin:8px 0 8px}
+.qbox .qpic{display:block;width:100%;border-radius:8px;background:#0c1118;border:1px solid var(--line)}
+.qbox .qft{display:flex;align-items:center;gap:8px;margin-top:9px}
+.qbox .qcnt{flex:1;font-size:12.5px;color:var(--tx);line-height:1.35}
+.qbox .qcnt.mu{color:var(--mu)}
+.qbox .qgo{height:30px;padding:0 12px;border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
+.qbox .qgo:hover:not(:disabled){background:rgba(94,224,192,.2)}.qbox .qgo:disabled{opacity:.4;cursor:default}
+.itrk{border-color:color-mix(in srgb,var(--c) 35%,var(--line2));background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 70px),#121821}
+.itrk .ith{display:flex;align-items:center;margin-bottom:5px}
+.itrk .ihl{font-size:12.5px;color:var(--mu);letter-spacing:.06em}
+.itrk .itn{display:flex;align-items:center;gap:6px}
+.itrk .itn .kg{color:var(--c)}
+.itrk .ich{flex:1;min-width:0;height:32px;font:700 16px var(--ui);color:var(--tx);background:#0c1118;border:1px solid var(--line2);border-radius:8px;padding:0 6px}
+.itrk .its{font-size:12.5px;color:var(--mu);margin:5px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itrk .itm{display:flex;align-items:center;gap:6px}
+.itrk .itm .ms{width:28px;height:26px;font-size:14px}
+.itrk .itm .tmx.imx{display:flex;flex:1;padding-left:4px;flex-basis:auto}
+/* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合（Logic 形式）」] the track list as the arrangement's row headers */
+.arrhd{position:absolute;left:0;top:67px;bottom:0;width:var(--trk,200px);overflow:hidden;z-index:3;background:linear-gradient(180deg,#0f141c,#0c1017);border-right:1px solid var(--line2)}
+.arrhd[hidden],.ovw.mini .arrhd,.ovw.mini .arrhs,.ovw.mini .uadd2{display:none}
+.arrhd #tracks{width:100%;padding:0;overflow:visible;background:none;will-change:transform}
+#tracks .chip{height:26px;margin:0;padding:0 8px 0 6px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.05)}
+#tracks .chip:first-child{margin:0;border-top:0}
+#tracks .chip.inu{margin-left:0;padding-left:16px}
+#tracks .unit{height:34px;margin:0;box-sizing:border-box;border-radius:0;border-width:1px 0}
+#tracks .trk{margin:0;border-radius:0;border:0;border-bottom:1px solid rgba(0,0,0,.35);box-sizing:border-box;padding-left:10px}
+#tracks .trk.on{border:0;border-bottom:1px solid rgba(0,0,0,.35);box-shadow:none}
+#tracks .trk.on::before{left:0;top:2px;bottom:2px}
+#tracks .trk::after{left:4px}
+.arrhs{position:absolute;top:0;bottom:0;left:calc(var(--trk,200px) - 3px);width:7px;z-index:5;cursor:col-resize}
+.arrhs::after{content:'';position:absolute;left:3px;top:0;bottom:0;width:1px;background:transparent;transition:background .12s}
+.arrhs:hover::after,.arrhs.on::after{background:var(--ac)}
+.uadd2{position:absolute;left:81px;top:21px;height:21px;width:calc(var(--trk,200px) - 86px);z-index:4;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;border-radius:5px;border:1px dashed color-mix(in srgb,#5ee0c0 55%,transparent);background:rgba(94,224,192,.07);color:#5ee0c0;font:700 11.5px var(--ui);cursor:pointer;white-space:nowrap;overflow:hidden}
+.uadd2 svg{width:12px;height:12px;flex:none;stroke-width:2.6}.uadd2:hover{background:rgba(94,224,192,.16)}.uadd2[hidden]{display:none}
+.uadd2 span{overflow:hidden;text-overflow:ellipsis}
+#btnFull .fx{display:none}#btnFull.on .fx{display:block}#btnFull.on .fo{display:none}

@@ -15,10 +15,11 @@
    taller or lower (double-click: back to its first height). */
 (function () {
 'use strict';
-const HEAD = 80, RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_MAX = 160;
+let HEAD = 200; const RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_MAX = 160;
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
+const RMIN = 24, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -35,7 +36,7 @@ class Arrange {
     this.tH = TEMPO0; try { const v = +localStorage.getItem('chipstudio-tempoh'); if (v >= TEMPO_MIN && v <= TEMPO_MAX) this.tH = v; } catch (e) {}
     // a row's height set by the vertical zoom (null: the rows share the height there is), kept between visits
     this.zrh = null; try { const z = JSON.parse(localStorage.getItem('chipstudio-zoom') || '{}'); if (z.arr > 0) this.zrh = z.arr; } catch (e) {}
-    this.bind();
+    this.bind(); this.hw = HEAD = Arrange.headW(); document.documentElement.style.setProperty('--trk', HEAD + 'px'); this.headBind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
     // the automation shown on the tracks (null: none; else a key of CS.AUTO_KEYS), picked at the top left
     this.ae = new window.StudioAutoEdit(app); this._ak = null; try { const k = localStorage.getItem('chipstudio-arrauto'); if (CS.AUTO[k]) this._ak = k; } catch (e) {}
@@ -43,7 +44,7 @@ class Arrange {
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },
         set: v => { const w = this.cv._w - HEAD, c = this.sx + w / 2 / this.zx; this.fit = false; this.zx = v; this.clamp(); if (!this.fit) { this.sx = c - w / 2 / this.zx; this.clamp(); } this.draw(); } },
-      v: { get: () => this.rh(), min: () => 12, max: () => 96, reset: () => this.setRh(null), set: v => this.setRh(v) }
+      v: { get: () => this.rh(), min: () => RMIN, max: () => 96, reset: () => this.setRh(null), set: v => this.setRh(v) }
     });
     this.resize();
   }
@@ -53,6 +54,7 @@ class Arrange {
   resize() {
     const c = this.cv, d = devicePixelRatio || 1, r = c.parentElement.getBoundingClientRect();
     const w = Math.max(10, Math.floor(r.width)), h = Math.max(10, Math.floor(r.height));
+    HEAD = c.parentElement.classList.contains('mini') || h < 56 ? 80 : this.hw;   // (folded: a thin overview, no list beside it)
     if (!(c._w === w && c._h === h && c.width === Math.round(w * d) && c.height === Math.round(h * d))) { c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * d); c.height = Math.round(h * d); c._w = w; c._h = h; }
     try { this.draw(); } catch (e) { console.error('BIT8YTE arrange:', e); }
   }
@@ -91,12 +93,18 @@ class Arrange {
     return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) };
   }
   /* ---------- geometry ---------- */
-  rows() { return this.app.channels(); }
+  /* [12-17 こあ「アレンジウインドウと左側の音源を完全に融合」] the rows are the track list's (App.refreshTracks: its
+     order, its folds) and the list itself is the column on the left (#tracks, DOM, the headers of the rows); between
+     rows sit its chip and unit headers (App.tgap). HEAD is that column's width (--trk, dragged at its edge). */
+  rows() { return this.app.tRows || this.app.channels(); }
+  gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
+  gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
+  roff(r) { return this.gb(r) + r * this.rh(); }
   top() { return this.mini ? 0 : RULER + SECT + this.tH; }
-  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(12, Math.min(96, this.zrh)) : Math.max(14, Math.min(36, av / n)); }
+  rh() { const n = Math.max(1, this.rows().length), av = this.cv._h - this.top() - 1; return this.mini ? av / n : this.zrh ? Math.max(RMIN, Math.min(96, this.zrh)) : Math.max(RMIN, Math.min(40, (av - this.gAll()) / n)); }
   // the channel list on the left takes the rows' height (one line when they are low, the compact fader when tall)
   trackRows(rh) {
-    const v = rh == null ? null : Math.max(26, Math.round(rh)); if (v === this.trow) return; this.trow = v;
+    const v = rh == null ? null : Math.round(rh * 100) / 100; if (v === this.trow) return; this.trow = v;
     const B = document.getElementById('tracks'); if (!B) return;
     if (v == null) { B.style.removeProperty('--trow'); B.classList.remove('sync', 'one', 'tall'); return; }
     B.style.setProperty('--trow', v + 'px'); B.classList.add('sync'); B.classList.toggle('one', v < 42); B.classList.toggle('tall', v >= 56);
@@ -190,7 +198,7 @@ class Arrange {
     }
     return { list: out, N, echo };
   }
-  over() { return Math.max(0, this.rows().length * this.rh() - (this.cv._h - this.top() - 1)); }
+  over() { return Math.max(0, this.rows().length * this.rh() + this.gAll() - (this.cv._h - this.top() - 1)); }
   barF() { const s = this.app.song(), tm = this.app.tm(); return tm.at(s.bar) - tm.at(0); }
   // the frames shown when the whole song fits (one bar more: room to paste after the end)
   span() { const s = this.app.song(); return Math.max(1, s.len) + (this.mini ? 0 : this.barF()); }
@@ -208,8 +216,8 @@ class Arrange {
   barAt(b) { return this.app.tm().at(b * this.app.song().bar); }
   barOf(t) { return Math.max(0, Math.floor(this.app.tm().step(Math.max(0, t)) / this.app.song().bar + 1e-9)); }
   nBars() { const s = this.app.song(); return Math.max(1, Math.ceil(this.app.tm().step(s.len) / s.bar - 1e-9)); }
-  ry(r) { return this.top() + r * this.rh() - this.sy; }
-  yr(y) { return Math.floor((y - this.top() + this.sy) / this.rh()); }
+  ry(r) { return this.top() + this.roff(r) - this.sy; }
+  yr(y) { const yy = y - this.top() + this.sy, rh = this.rh(); if (yy < 0 || this.mini) return Math.floor(yy / rh); const n = this.rows().length; for (let r = n - 1; r > 0; r--) if (this.roff(r) <= yy) return r; return 0; }
   cell(x, y) { const n = this.rows().length; return { r: Math.max(0, Math.min(n - 1, this.yr(y))), b: this.barOf(this.xt(Math.max(HEAD, x))) }; }
   inSel(r, b) { const q = this.sel; return !!q && r >= q.r0 && r <= q.r1 && b >= q.b0 && b < q.b1; }
   // the selection, clipped to the rows there are now (the chips on and off change them)
@@ -220,13 +228,13 @@ class Arrange {
   }
   setSel(q) { this.sel = q; this.app.roll.dirty = true; }
   // the rows scrolled so that row r is in sight
-  showRow(r) { const rh = this.rh(), av = this.cv._h - this.top() - 1, y = r * rh; if (y < this.sy) this.sy = y; else if (y + rh > this.sy + av) this.sy = y + rh - av; this.clamp(); this.app.roll.dirty = true; }
+  showRow(r) { const rh = this.rh(), av = this.cv._h - this.top() - 1, y = this.roff(r); if (y < this.sy) this.sy = y; else if (y + rh > this.sy + av) this.sy = y + rh - av; this.clamp(); this.app.roll.dirty = true; }
   /* ---------- drawing ---------- */
   draw() {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
-    this.clamp(); if (this.zoom) this.zoom.sync();
+    HEAD = this.mini ? 80 : this.hw; this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
-    this.trackRows(mini ? null : rh);
+    this.trackRows(mini ? null : rh); this.headPlace(top);
     if (this.akSel) this.akSel.hidden = mini;
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();
@@ -383,17 +391,50 @@ class Arrange {
     this.pickerUI();
     g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, this.tH); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + this.tH - 1, HEAD - 1, 1);
     g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + this.tH / 2 + .5);
-    g.save(); g.beginPath(); g.rect(0, top, HEAD, H - top); g.clip();
-    g.font = '600 ' + Math.min(11.5, rh * 0.62).toFixed(1) + 'px Outfit, system-ui'; g.textBaseline = 'middle';
-    R.forEach((ch, k) => {
-      const y = this.ry(k); if (y > H || y + rh < top) return;
-      const on = ch.id === S.ch, muted = S.solo.size ? !S.solo.has(ch.id) : S.mute.has(ch.id), col = A.chipColor(ch.chip);
-      if (on) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, y, HEAD - 1, rh); }
-      g.fillStyle = col; g.globalAlpha = muted ? .35 : 1; g.fillRect(4, y + 2, 3, rh - 4);
-      g.fillStyle = on ? '#fff' : '#aab4c3'; g.fillText(fitText(g, CS.trackName(song, ch), HEAD - 16), 12, y + rh / 2 + .5); g.globalAlpha = 1;
+    // (the rows' names: the track list over this column, #tracks)
+    if (this.over() > 0) { const av = H - top, k = av / (av + this.over()); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(W - 3, top + this.sy * k, 2, av * k); }
+  }
+  /* ---------- the track list as the rows' headers ---------- */
+  // the list's column: under the rulers, its width, scrolled with the rows
+  headPlace(top) {
+    const L = document.getElementById('tracks'), box = L && L.parentElement; if (!box) return;
+    const m = this.mini, k = [m, top, Math.round(this.sy * 100)].join();
+    if (this.hpK === k) return; this.hpK = k;
+    box.hidden = m; if (m) return;
+    box.style.top = top + 'px'; L.style.transform = 'translateY(' + (-this.sy) + 'px)';
+  }
+  // the column's width (its right edge dragged), kept between visits
+  static headW() { let w = 200; try { const v = +localStorage.getItem('chipstudio-trkw'); if (v >= HMIN && v <= HMAX) w = v; } catch (e) {} return w; }
+  setHead(w, keep) {
+    w = Math.round(Math.max(HMIN, Math.min(HMAX, w))); this.hw = w; HEAD = this.mini ? 80 : w; document.documentElement.style.setProperty('--trk', w + 'px');
+    if (keep) try { localStorage.setItem('chipstudio-trkw', w); } catch (e) {}
+    this.hpK = null; this.clamp(); this.draw();
+  }
+  headBind() {
+    const box = this.cv.parentElement, sp = box.querySelector('.arrhs'), L = document.getElementById('tracks');
+    if (sp) sp.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return; e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('on'); document.body.classList.add('resizing-v');
+      const x0 = e.clientX, w0 = HEAD, mv = ev => this.setHead(w0 + ev.clientX - x0);
+      const up = () => { sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up); sp.classList.remove('on'); document.body.classList.remove('resizing-v'); this.setHead(HEAD, true); };
+      sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
     });
-    g.restore();
-    if (this.over() > 0) { const av = H - top, k = av / (av + this.over()); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(HEAD - 4, top + this.sy * k, 2, av * k); }
+    if (sp) sp.addEventListener('dblclick', () => { try { localStorage.removeItem('chipstudio-trkw'); } catch (e) {} this.setHead(200); });
+    // the wheel over the list scrolls the rows (Ctrl / ⌘: their height, as the zoom does)
+    if (L) L.parentElement.addEventListener('wheel', e => {
+      if (e.target.closest('select')) return; e.preventDefault();
+      if (e.ctrlKey || e.metaKey) { this.setRh(Math.max(RMIN, Math.min(96, this.rh() * Math.exp(-e.deltaY * 0.004)))); return; }
+      this.sy += e.deltaY * 0.5; this.clamp(); this.app.roll.dirty = true;
+    }, { passive: false });
+  }
+  /* a click on a row's header: the channel picked and its whole row (Shift: the rows between added); the right button
+     also opens the regions' menu */
+  headDown(id, e) {
+    const A = this.app, r = this.rows().findIndex(c => c.id === id); if (r < 0) { A.pickChannel(id); return; }
+    A.pickChannel(id);
+    if (e.shiftKey && this.sel) this.setSel(Object.assign({}, this.sel, { r0: Math.min(this.sel.r0, r), r1: Math.max(this.sel.r1, r) }));
+    else this.setSel({ r0: r, r1: r, b0: 0, b1: this.nBars(), ar: r, ab: 0 });
+    this.cv.focus({ preventScroll: true });
+    if (e.button === 2) this.menu(e.clientX, e.clientY);
   }
   // the section strip: a block for each section, its name; the place a dragged one would go
   drawSecs(g, W, SS, xe) {
@@ -801,7 +842,8 @@ class Arrange {
     // automation points picked on the tracks: they are what is copied; a paste after copying points puts them in
     if ((a === 'copy' || a === 'cut') && this.ak && this.ae.sel.size && this.ae.V) return go(() => A.autoCopy(this.ae, this.ae.V, a === 'cut'));
     if ((a === 'paste' || a === 'pasteLink') && A.clipLast === 'auto' && this.autoPaste()) { e.preventDefault(); return true; }
-    if (a === 'mute' && this.sel) return go(() => A.arrMute());   // the picked regions' notes muted (or back on)
+    if (a === 'mute' && this.sel) return go(() => A.arrMute());
+    if (a === 'quant' && this.sel) return go(() => A.quantize(true));   // [12-17] the picked regions' notes quantized   // the picked regions' notes muted (or back on)
     if (a === 'copy') return go(() => A.arrCopy(false));
     if (a === 'cut') return go(() => A.arrCopy(true));
     if (a === 'paste' || a === 'pasteLink') return go(() => A.arrPaste(a === 'pasteLink'));

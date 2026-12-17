@@ -20,6 +20,7 @@ CS.AMIGA_CHIP = 524288;     // the A500's chip RAM, where samples live (512 KB)
 /* a library entry as the chip reads it: signed bytes at the entry's rate, its repeat part even-aligned (words), at
    most 128 KB (65535 words); cached by the entry's content */
 const cache = new Map();
+(CS.SCACHE = CS.SCACHE || {}).paula = cache;   // (filled from the page's helper too: js/ui/prep.js)
 CS.paulaOf = function (e) {
   if (!e) return null;
   const x = CS.pcmFloat(e), sr = e.sr || 22050, g = e.g != null ? e.g : 1, lp = e.loop != null && e.loop >= 0 && e.loop < x.length ? e.loop : -1;
