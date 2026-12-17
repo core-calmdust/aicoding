@@ -26,7 +26,7 @@ class App {
     this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
-    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = () => { this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
+    this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     try { const t = localStorage.getItem('chipstudio-tool'); if (window.StudioRing.ICON[t]) this.S.toolL = t; } catch (e) {}
@@ -384,7 +384,7 @@ class App {
     if (count) { const tm = this.tm(), s = this.song(), b = tm.step(at) - count * s.bar; if (b >= 0) at = tm.at(b); else { pre = Math.round(-b * (tm.at(4) - tm.at(0)) / 4); at = 0; } }
     this.audio.post({ type: 'project', proj: this.sndProj() });
     this.sendMute();
-    this.audio.post({ type: 'play', song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
+    this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid: this.sid, song: this.comp(), at, pre, beats: this.beats(pre), metro: this.S.metro });
     this.playing = true; this.playAt = at - pre; this.ui();
   }
   // the metronome's beats (frames; true on a bar's first beat), and before the top as many as a count-in needs
@@ -400,7 +400,7 @@ class App {
     try { localStorage.setItem('chipstudio-metro', JSON.stringify({ on: this.S.metro, count: this.S.countIn })); } catch (e) {}
     this.ui();
   }
-  stop() { if (this.recording) this.recStop(); this.audio.post({ type: 'stop' }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
+  stop() { if (this.recording) this.recStop(); this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid }); this.playing = false; this.autoRec.stopped(); this.ui(); this.roll.dirty = true; }
   /* ---------- recording (MIDI) ---------- */
   // the frame being heard now: the last position the worklet sent, moved on by the time since
   livePos() {
@@ -537,7 +537,9 @@ class App {
     if (!n || n.id === this.S.ch) return; this.pickChannel(n.id); if (this.arr) this.arr.showRow(R.indexOf(n));
   }
   onPos(d) {
-    if (!this.playing) return;
+    // [12-17 こあ「再生時にメーターが動かないことがある」] a report the worklet made before it took this play (or stop)
+    // still said "stopped" and stopped the page while the song played on: only this play's reports count
+    if (!this.playing || d.sid !== this.sid) return;
     if (!d.playing) { this.playing = false; this.autoRec.stopped(); this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
@@ -1629,13 +1631,13 @@ class App {
     const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
     this.audio.post({ type: 'project', proj: { hw, chips: p.chips, units: p.units, samples: p.samples, pcm: p.pcm, master: p.master } });
     this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
-    this.audio.last = null; this.audio.post({ type: 'play', song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
+    this.audio.last = null; const sid = this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid, song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
     this.demoPrev = d; this.demoRow = row; row.classList.add('play');
     const bar = row.querySelector('.dprog'), t0 = performance.now(), len = s.len, loop = s.loop;
     const step = () => {
       if (this.demoPrev !== d) { bar.style.width = '0'; return; }
       // the frame heard now: the worklet's, once it reports (else counted from the press)
-      const a = this.audio.last; let f = a && a.playing && a.tick >= 0 ? a.tick : (performance.now() - t0) / 1000 * CS.FPS;
+      const a = this.audio.last; let f = a && a.sid === sid && a.playing && a.tick >= 0 ? a.tick : (performance.now() - t0) / 1000 * CS.FPS;
       if (f >= len && loop >= 0) f = loop + (f - loop) % (len - loop);
       bar.style.width = Math.min(100, 100 * f / len) + '%'; requestAnimationFrame(step);
     };
@@ -1643,7 +1645,7 @@ class App {
   }
   demoStop(keep) {
     if (!this.demoPrev) return; this.demoPrev = null; if (this.demoRow) { this.demoRow.classList.remove('play'); this.demoRow = null; }
-    this.audio.post({ type: 'stop' });
+    this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid });
     if (keep) return;
     this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage }); this.sendMute(); this.sendSong();
   }
