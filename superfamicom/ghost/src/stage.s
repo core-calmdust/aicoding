@@ -199,6 +199,25 @@ StageLoad:
 : ldx #4
   lda #1
   jsl StackFill
+  ; the blank tiles every empty map cell shows (BG1 slot 0, BG2's tile 0 = slot 256, BG3 slot 0): the screen before
+  ; (the mode select, a story scene, a lesson's caption) may have left its pictures there (こあ 2026-12-17「背景がメッシュ」)
+  lda #VR_CHR1
+  ldy #32
+  jsl VramZero
+  lda #VR_CHR2
+  ldy #32
+  jsl VramZero
+  lda #VR_CHR3
+  ldy #16
+  jsl VramZero
+  ; the flashlight's colour math (VideoInit's): the tally's channel 5 leaves its last CGWSEL / CGADSUB behind (こあ
+  ; 2026-12-17「2面はライトもつかなくなってしまった」)
+  A8
+  lda #$10
+  sta CGWSEL
+  lda #$37
+  sta CGADSUB
+  A16
   ; layer 0: world (BG1), slots from stack 0 then 1
   ldx #0
   lda #VR_MAP1

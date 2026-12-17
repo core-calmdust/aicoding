@@ -329,12 +329,25 @@ is in use, the flashlight owns colour math); こあ 2026-12-17 chose motion and 
 ## 13. The site's player
 
 `arcade/retro/`: `sfc.js` (the machine) over `sfc/sfccore.wasm` (LakeSnes for wasm32, `sfc/README.md`, `sfc/build.sh`).
-`games.js` has the system `sfc` (its own cartridge shell: portal.js `cart: 'sfc'`, a light grey body with rounded top
-corners, the label sunk in its upper two thirds, ridged grips low on both sides; drawn from memory, to trace from a photo
-like the others) and the game `ghost-sfc`, on the shelf as PRE-ALPHA since 2026-12-17 (こあ: card「PRE-ALPHA で棚に出す」),
+`games.js` has the system `sfc` (its own cartridge shell: portal.js `cart: 'sfc'`, traced from こあ's photos of the
+Japanese cartridge 2026-12-17: body 200 × 150, two seams top to bottom parting the side bands, the label sunk in the upper
+half left of centre, edge slots in the bands beside it, the lower middle panel with the long three-part finger grip, two
+screws; the box `form: 'sfc'` (portal.js sfcFront): slim 118 × 206, a colour band (`box.band`) with the series word and a
+square badge on top, the painting, a foot band with the genre, the product number and BATTERY BACKUP; no bit count
+anywhere for this system, こあ「16bitの文字は不要です」) and the game `ghost-sfc`, on the shelf as PRE-ALPHA since 2026-12-17 (こあ: card「PRE-ALPHA で棚に出す」),
 with the series' box painting (images/box/ghost-ng.webp, the logo ghost-logo.webp) and five screen shots from LakeSnes
 (images/ghost-sfc-1..5.webp, 2× nearest). Pad: B jump, Y (and A) the flashlight; keyboard Z / X
 as in BITBOX (Z = B, X = A), A = Y.
+
+Menu buttons as a modern pad (こあ 2026-12-17「現代っぽく箱コンの基準でOKです」): the bottom button (SFC B, a modern pad's A)
+confirms with START, the right one (SFC A) goes back (mode select → title, the name entry's letter back); CONTINUE?:
+B / START yes, A / Y no. The screens that only go on (story text, THE END, the tally, a lesson's card) take A or B.
+
+Fixed 2026-12-17 (こあ's play on the site): StageLoad clears the blank tiles every empty cell shows (BG1 slot 0, BG2's
+tile 0 = slot 256, BG3 slot 0), which the screen before (mode select, story, lesson caption) had left pictures in (the
+"mesh" behind stage 1 and the lessons); StageLoad sets CGWSEL / CGADSUB back (the tally's channel 5 left them at $30 / 0:
+no flashlight from stage 2 on); the mode select's cursor easing SL_OUT had 256 → 0 on its last frame (the cursor jumped
+back one frame: the "afterimage"). The site's player drops run-ahead when two frames cost over 11 ms in play (app.js).
 
 ## 14. Bosses (all four done: MR. MIDNIGHT, KING CUCKOO, THUNDERHEAD, THE MANOR)
 

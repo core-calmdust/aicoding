@@ -663,7 +663,7 @@ SceneStep:
   cmp #61
   bcc @in
   lda in_new
-  and #PAD_A|PAD_START
+  and #PAD_A|PAD_B|PAD_START
   beq @in
 @over: lda #3
   sta f:sc_exit
@@ -675,7 +675,7 @@ SceneStep:
   ldy #60
   ldx #SFX_TICK
   jsl SndIfMod
-: ; the player: ← → picks, A / B / START takes it, Y says no; time out → no
+: ; the player: ← → picks, B / START takes it (the modern pad's bottom button, こあ 2026-12-17「箱コンの基準」), A / Y say no; time out → no
   lda in_new
   and #PAD_LEFT|PAD_RIGHT
   beq :+
@@ -684,7 +684,7 @@ SceneStep:
   eor #1
   sta f:sc_cs
 : lda in_new
-  and #PAD_A|PAD_B|PAD_START
+  and #PAD_B|PAD_START
   beq :+
   lda f:sc_cs
   inc a
