@@ -540,7 +540,7 @@ CS.noteVol = function (dpcm, L, n) {
 CS.echoOK = function (kindA, kindB) { const m = k => (k === 'noise' || k === 'dpcm' ? k : 'tone'); return m(kindA) === m(kindB); };
 CS.trackNotes = function (song, id, seen) {
   const tr = song.tracks && song.tracks[id]; if (!tr) return [];
-  const E = tr.echo; if (!E || !E.src || E.src === id) return tr.notes || [];
+  const E = tr.echo; if (!E || !E.src || E.src === id) return CS.regApply(song, id, tr.notes || []);
   seen = seen || new Set([id]); if (seen.has(E.src)) return []; seen.add(E.src);
   const cA = CS.chan(id), cB = CS.chan(E.src); if (!cA || !cB || !CS.echoOK(cA.kind, cB.kind)) return [];
   const src = CS.playNotes(song, E.src, seen); if (!src.length) return [];
@@ -555,6 +555,50 @@ CS.trackNotes = function (song, id, seen) {
   }
   const ts = [...byT.keys()].sort((a, b) => a - b), out = [];
   ts.forEach((t, j) => { const end = j + 1 < ts.length ? ts[j + 1] : len; for (const m of byT.get(t)) { m.d = Math.max(1, Math.min(m.d, end - t)); delete m.tap; out.push(m); } });
+  return out;
+};
+/* [12-17 こあ] the region parameters (Logic's region inspector): a hand-drawn region (song.regions = [{ ch, at, n }],
+   bars) may carry tr (semitones), ft (fine tune, 1/16 semitone), dl (delay, frames: + later, − earlier) and lp (loop:
+   the region repeats until the channel's next region or the song's end). They are applied where the notes are played
+   (playback and every export read CS.playNotes), so the notes stay where they are written in the editors. */
+CS.RP_KEYS = ['tr', 'ft', 'dl', 'lp'];
+CS.RP_LIM = { tr: 48, ft: 16, dl: 48 };
+// what a channel takes: no transpose where a note is a sample or a drum (DPCM, the rhythm rows), no fine tune on noise
+CS.rpCan = (c, k) => !!c && (k === 'tr' ? c.kind !== 'dpcm' && !(CS.isDrumK && CS.isDrumK(c.kind)) : k === 'ft' ? CS.fxFits('fine', c.kind, c.id) : true);
+CS.rpHas = R => !!R && !!(R.tr || R.ft || R.dl || R.lp);
+// the bar where a looped region's repeats stop: the channel's next region (a hand region, a linked place, a note), else
+// the song's end
+CS.regLoopEnd = function (song, id, R, tm) {
+  tm = tm || CS.TM(song); const bar = song.bar, e = R.at + R.n, eF = tm.at(e * bar), bOf = t => Math.floor(tm.step(t) / bar + 1e-9);
+  let nx = Math.max(e, Math.ceil(tm.step(song.len) / bar - 1e-9));
+  for (const Q of song.regions || []) if (Q.ch === id && Q.at >= e && Q.at < nx) nx = Q.at;
+  for (const L of song.links || []) if (L.ch === id) for (const t of L.at) { const b = bOf(t); if (b >= e && b < nx) nx = b; }
+  const tr = song.tracks && song.tracks[id];
+  if (tr) for (const n of tr.notes || []) if (n.t >= eF) { const b = bOf(n.t); if (b < nx) nx = b; }
+  return nx;
+};
+CS.regApply = function (song, id, N) {
+  const RR = (song.regions || []).filter(R => R.ch === id && CS.rpHas(R)); if (!RR.length || !CS.TM || !N.length) return N;
+  const tm = CS.TM(song), bar = song.bar, len = song.len, c = CS.chan(id), kind = c ? c.kind : '';
+  const canTr = CS.rpCan(c, 'tr'), hi = kind === 'noise' ? 15 : 127, canFt = CS.rpCan(c, 'ft');
+  const spans = RR.map(R => ({ R, a: tm.at(R.at * bar), e: tm.at((R.at + R.n) * bar) })).sort((p, q) => p.a - q.a);
+  const out = [];
+  const put = (n, t, d, R) => {
+    if (R.dl) t += R.dl;
+    if (t < 0) { d += t; t = 0; } if (d < 1 || t >= len) return;
+    const m = Object.assign({}, n, { t, d });
+    if (R.tr && canTr) m.p = Math.max(0, Math.min(hi, n.p + R.tr));
+    if (R.ft && canFt) { const f = Object.assign({}, n.fx || {}); f.fine = Math.max(-64, Math.min(63, (f.fine || 0) + R.ft)); if (!f.fine) delete f.fine; m.fx = f; }
+    out.push(m);
+  };
+  for (const n of N) {
+    const S = spans.find(q => n.t >= q.a && n.t < q.e); if (!S) { out.push(n); continue; }
+    put(n, n.t, n.d, S.R);
+    if (!S.R.lp) continue;
+    const w = S.e - S.a, end = tm.at(CS.regLoopEnd(song, id, S.R, tm) * bar);
+    for (let k = 1; w > 0 && n.t + k * w < end; k++) put(n, n.t + k * w, Math.min(n.d, end - (n.t + k * w)), S.R);
+  }
+  out.sort((p, q) => p.t - q.t);
   return out;
 };
 /* [12-17 こあ] the notes a channel plays: its notes (or its echoes) but the muted ones (note.mu: M on picked notes or

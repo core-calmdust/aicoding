@@ -319,6 +319,8 @@ class App {
     this.arrDone(dir > 0 ? B : { r0: B.r0, r1: B.r1, b0: B.b0, b1: B.b0 + 1, ar: B.r0, ab: B.b0 });
   }
   /* ---------- regions drawn by hand (song.regions; CS.arr) ---------- */
+  // a region's parameters (transpose, fine tune, delay, loop: CS.RP_KEYS), from its hand region (arr.regions' R)
+  rpOf(Rg) { const o = {}; if (Rg && Rg.R) for (const k of CS.RP_KEYS) if (Rg.R[k]) o[k] = Rg.R[k]; return o; }
   regAdd(id, at, n) { this.begin(); CS.arr.regAdd(this.song(), id, at, n); this.lenTo(this.arr.barAt(at + n)); this.commit(); this.roll.dirty = true; }
   // the region and its notes gone
   /* the scissors on a region: it becomes two at bar c (both drawn by hand, so the cut stays); a linked place leaves its
@@ -326,7 +328,7 @@ class App {
   regSplit(id, Rg, c) {
     const song = this.song(), tc = this.arr.barAt(c); this.begin();
     if (Rg.L) { const k = Rg.L.at.findIndex(t => this.arr.barOf(t) === Rg.a); if (k >= 0) CS.links.unlink(song, Rg.L, k); }
-    CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.addRegs(song, id, [{ at: Rg.a, n: c - Rg.a }, { at: c, n: Rg.e - c }], 0);
+    const rp = this.rpOf(Rg); CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.addRegs(song, id, [Object.assign({ at: Rg.a, n: c - Rg.a }, rp), Object.assign({ at: c, n: Rg.e - c }, rp)], 0);
     const tr = this.track(id), add = [];
     for (const m of tr.notes) if (m.t < tc && m.t + m.d > tc && m.t >= this.arr.barAt(Rg.a)) { const k = CS.clone(m); k.t = tc; k.d = m.t + m.d - tc; m.d = tc - m.t; if (k.fx) { delete k.fx.port; delete k.fx.ns; delete k.fx.nss; if (!Object.keys(k.fx).length) delete k.fx; } add.push(k); }
     if (add.length) { tr.notes.push(...add); this.sortTrack(tr); }
@@ -348,7 +350,7 @@ class App {
     const tr = this.track(id), ta = A.barAt(Rg.a), te = A.barAt(Rg.e), na = A.barAt(a2), ne = A.barAt(e2);
     tr.notes = tr.notes.filter(m => !(m.t >= ta && m.t < te && (m.t < na || m.t >= ne)));
     if (e2 < Rg.e) for (const m of tr.notes) if (m.t >= na && m.t < ne && m.t + m.d > ne) m.d = Math.max(1, ne - m.t);
-    CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.regAdd(song, id, a2, e2 - a2); this.lenTo(ne);
+    const rp = this.rpOf(Rg); CS.arr.regCut(song, id, Rg.a, Rg.e); CS.arr.addRegs(song, id, [Object.assign({ at: 0, n: e2 - a2 }, rp)], a2); this.lenTo(ne);
     this.commit(); this.touched(); this.roll.dirty = true;
   }
   regErase(id, a, e) { this.begin(); CS.arr.clear(this.song(), [id], this.arr.barAt(a), this.arr.barAt(e)); this.arrDone(null); }
@@ -691,7 +693,7 @@ class App {
     $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
     const sn = $('#snapSel'); for (const [k, , lab] of SNAPS) { const o = h('option', '', lab); o.value = k; sn.append(o); } sn.value = S.snap; sn.onchange = () => { S.snap = sn.value; S.len = this.grid(0); this.roll.dirty = true; this.qUI(); };
-    this.qz = new window.StudioQuant(this);
+    this.insp = new window.StudioInsp(this); this.qz = new window.StudioQuant(this);
     const vi = $('#velIn'); vi.oninput = () => { S.vel = +vi.value; $('#velOut').textContent = vi.value; if (!S.sel.size) { const li = this.velLayer(); if (li !== S.layer) { S.layer = li; this.panel.refresh(['ed']); } } };   // the panel shows the layer the next note will play
     $('#songSel').onchange = e => { const v = e.target.value; if (v === '+') { this.addSong(); return; } this.pickSong(+v); };
     $('#btnGear').onclick = e => this.gearMenu(e.currentTarget);
@@ -780,7 +782,7 @@ class App {
     document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = T(e.dataset.i18n); });
     document.querySelectorAll('#countSel option').forEach(o => { const n = +o.value; o.textContent = n ? T('countN', { n }) : T('countNone'); });
     document.querySelectorAll('[data-i18n-title]').forEach(e => { e.title = T(e.dataset.i18nTitle); e.setAttribute('aria-label', T(e.dataset.i18nTitle)); });
-    this.qUI();
+    this.qUI(); if (this.insp) this.insp.lang();
   }
   // F3: the lane under the roll steps through the lines this channel has points on (VEL, then each automation with
   // points, in order; a channel with none: VEL and VOL), and the arrangement's tracks show the same line
@@ -989,42 +991,28 @@ class App {
     this.inspTrack(); this.inspOpts();
     if (this.arr) { this.arr.trow = null; this.arr.draw(); }
   }
-  /* ---------- the inspector (the left column): the quantize at the top (quantui.js), the channel being edited, and at
-     the bottom the settings that were under the channel list [12-17 こあ] ---------- */
+  /* ---------- the inspector (the left column, insp.js): the region, the track, the notes and at the bottom the
+     settings that were under the channel list [12-17 こあ] ---------- */
   inspOpts() {
-    const B = $('#iopts'); if (!B) return; B.innerHTML = ''; const S = this.S;
-    const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost')));
-    // [12-16 こあ] how strong the other channels' notes are drawn (S.ghostA, kept between visits)
-    const ga = h('label', 'gha'); const gr = h('input'); gr.type = 'range'; gr.min = 4; gr.max = 60; gr.step = 1; gr.value = Math.round(S.ghostA * 100); ga.title = T('ghostA'); ga.append(h('span', '', T('ghostA')), gr, h('em', '', gr.value + '%')); ga.classList.toggle('off', !S.ghost);
-    gr.oninput = () => { S.ghostA = gr.value / 100; ga.querySelector('em').textContent = gr.value + '%'; try { localStorage.setItem('chipstudio-ghostA', S.ghostA); } catch (e) {} this.roll.dirty = true; };
-    gi.onchange = () => { S.ghost = gi.checked; ga.classList.toggle('off', !S.ghost); this.roll.dirty = true; };
-    const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
-    const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
-    stg.append(h('span', '', T('stage')), ss);
-    // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
-    const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
-    dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
-    const mw = h('label', 'ck ghost'); const mwi = h('input'); mwi.type = 'checkbox'; mwi.checked = !!S.mixWheel; mw.append(mwi, h('span', '', T('mixWheel')));
-    mwi.onchange = () => { S.mixWheel = mwi.checked; try { localStorage.setItem('chipstudio-mixwheel', S.mixWheel ? '1' : '0'); } catch (e) {} };
-    B.append(gh, ga, rq, dk, mw, stg);
+    if (!this.insp) return; const S = this.S;
+    this.insp.opts(B => {
+      const gh = h('label', 'ck ghost'); const gi = h('input'); gi.type = 'checkbox'; gi.checked = S.ghost; gh.append(gi, h('span', '', T('ghost')));
+      // [12-16 こあ] how strong the other channels' notes are drawn (S.ghostA, kept between visits)
+      const ga = h('label', 'gha'); const gr = h('input'); gr.type = 'range'; gr.min = 4; gr.max = 60; gr.step = 1; gr.value = Math.round(S.ghostA * 100); ga.title = T('ghostA'); ga.append(h('span', '', T('ghostA')), gr, h('em', '', gr.value + '%')); ga.classList.toggle('off', !S.ghost);
+      gr.oninput = () => { S.ghostA = gr.value / 100; ga.querySelector('em').textContent = gr.value + '%'; try { localStorage.setItem('chipstudio-ghostA', S.ghostA); } catch (e) {} this.roll.dirty = true; };
+      gi.onchange = () => { S.ghost = gi.checked; ga.classList.toggle('off', !S.ghost); this.roll.dirty = true; };
+      const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
+      const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
+      stg.append(h('span', '', T('stage')), ss);
+      // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
+      const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
+      dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
+      const mw = h('label', 'ck ghost'); const mwi = h('input'); mwi.type = 'checkbox'; mwi.checked = !!S.mixWheel; mw.append(mwi, h('span', '', T('mixWheel')));
+      mwi.onchange = () => { S.mixWheel = mwi.checked; try { localStorage.setItem('chipstudio-mixwheel', S.mixWheel ? '1' : '0'); } catch (e) {} };
+      B.append(gh, ga, rq, dk, mw, stg);
+    });
   }
-  inspTrack() {
-    const B = $('#itrk'); if (!B) return; B.innerHTML = ''; const S = this.S, c = this.chan(), song = this.song(); if (!c) return;
-    const tr = song.tracks[c.id], n = tr ? tr.notes.length : 0; B.style.setProperty('--c', CHIP_COL[c.chip]);
-    const hd = h('div', 'ith'); hd.append(h('span', 'ihl', T('inspTrack')));
-    // every channel: a list to jump to (also while the arrangement is folded away)
-    const sel = h('select', 'ich'); sel.title = T('inspPick');
-    for (const x of this.channels()) { const o = h('option', '', CS.trackName(song, x) + (CS.trackName(song, x) !== x.short ? ' (' + x.short + ')' : '')); o.value = x.id; sel.append(o); }
-    sel.value = c.id; sel.onchange = () => { this.pickChannel(sel.value); sel.blur(); };
-    const nm = h('div', 'itn'); nm.append(h('i', 'kg', ''), sel); nm.querySelector('.kg').dataset.k = CS.glyphOf(c.kind);
-    const sub = h('div', 'its', (T('chipName')[c.chip] || c.chip) + ' · ' + CS.kindLabel(c) + (n ? ' · ' + T('inspNotes', { n }) : ''));
-    const ms = h('div', 'itm');
-    const m = h('button', 'ms' + (S.mute.has(c.id) ? ' on' : ''), 'M'); m.title = T('mute'); m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); this.sendMute(); this.refreshTracks(); };
-    const so = h('button', 'ms so' + (S.solo.has(c.id) ? ' on' : ''), 'S'); so.title = T('solo'); so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); this.sendMute(); this.refreshTracks(); };
-    const mx = this.mix.mini(c); mx.classList.add('imx');
-    ms.append(m, so, mx);
-    B.append(hd, nm, sub, ms);
-  }
+  inspTrack() { if (this.insp) this.insp.track(); }
   setTool(k, t) { if (!window.StudioRing.ICON[t]) return; this.S.toolL = t; try { localStorage.setItem('chipstudio-tool', t); } catch (e) {} this.ui(); this.roll.dirty = true; }
   // the edit bar's tool button: the tool's icon and name (its tooltip: what it does, the ring, its key)
   toolUI(force) {

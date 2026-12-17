@@ -59,7 +59,7 @@ class Mixer {
     if (v === UNITY) delete tr.mix; else tr.mix = v;
   }
   build() {
-    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!k.endsWith('m')) delete this.pans[k];
+    const A = this.app, S = A.S, P = A.P, el = this.el; el.innerHTML = ''; this.strips = {}; this.fv = {}; for (const k in this.pans || {}) if (!/[mi]$/.test(k)) delete this.pans[k];
     const box = h('div', 'mxs');
     let grp = null, chip = null; const multi = CS.isMulti(P); this.buses = {};
     const close = () => { if (grp) grp.row.append(this.busStrip(grp.bk, grp.ids, grp.pn)); };
@@ -188,8 +188,8 @@ class Mixer {
     box.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="13.5" class="pb"/><circle cx="20" cy="20" r="3" class="pm"/></svg><em>MONO</em>';
     return box;
   }
-  pan(c, small) {
-    const A = this.app, lcr = this.lcr(c), R = small ? 9 : 21, S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
+  pan(c, small, tag) {
+    const A = this.app, lcr = this.lcr(c), R = tag === 'i' ? 12 : small ? 9 : 21, K = c.id + (tag || (small ? 'm' : '')), S2 = R * 2 + 8, ns = 'http://www.w3.org/2000/svg';
     const box = h('div', small ? 'tpn' : 'mxpn'), sv = document.createElementNS(ns, 'svg'), lab = h('em', '', '');
     sv.setAttribute('viewBox', `0 0 ${S2} ${S2}`); sv.setAttribute('width', S2); sv.setAttribute('height', S2);
     const cx = S2 / 2, cy = S2 / 2, A0 = -135, pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
@@ -206,9 +206,9 @@ class Mixer {
       val.setAttribute('d', Math.abs(d) < 0.5 ? '' : arc(Math.min(0, d), Math.max(0, d), R + 1.5));
       { const t = lcr ? (v < 0 ? 'L' : v > 0 ? 'R' : 'C') : CS.panLabel(v); if (lab.textContent !== t) lab.textContent = t; } box.classList.toggle('auto', !!CS.autoPts(A.song(), c.id, 'pan'));
     };
-    show(this.panVal(c.id)); (this.pans || (this.pans = {}))[c.id + (small ? 'm' : '')] = show; if (this.fv) delete this.fv['p' + c.id + (small ? 'm' : '')];
+    show(this.panVal(c.id)); (this.pans || (this.pans = {}))[K] = show; if (this.fv) delete this.fv['p' + K];
     const snap = v => { v = Math.max(-100, Math.min(100, v)); return lcr ? (v < -33 ? -100 : v > 33 ? 100 : 0) : Math.abs(v) <= 2 ? 0 : Math.round(v); };
-    const set = (v, live) => { this.putPan(c.id, v); const w = this.panVal(c.id); for (const k of [c.id, c.id + 'm']) if (this.pans[k]) this.pans[k](w); A.sendSong(); A.roll.dirty = true; if (!live) A.save(); };
+    const set = (v, live) => { this.putPan(c.id, v); const w = this.panVal(c.id); for (const k of [c.id, c.id + 'm', c.id + 'i']) if (this.pans[k]) this.pans[k](w); A.sendSong(); A.roll.dirty = true; if (!live) A.save(); };
     box.onclick = e => e.stopPropagation();
     sv.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); sv.setPointerCapture(e.pointerId); this.grab();
@@ -222,10 +222,10 @@ class Mixer {
   }
   /* the compact fader in the channel list (shown when its rows are tall and wide enough): the same fader, lying down,
      with its number; double-click for 100, the wheel moves it by 5 */
-  mini(c) {
+  mini(c, noPan) {
     const A = this.app, box = h('div', 'tmx' + (this.onOff(c) ? ' oo' : '')), fd = h('div', 'tmf'), knob = h('i', 'tmk'), num = h('em', 'tmv');
     fd.append(h('i', 'tmt'), h('i', 'tmu'), knob); box.append(fd, num); box.title = T('mixHelp');
-    if (CS.panKind(c)) box.append(this.pan(c, true));
+    if (CS.panKind(c) && !noPan) box.append(this.pan(c, true));
     const show = v => { box.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.left !== b) knob.style.left = b; if (num.textContent !== t) num.textContent = t; box.classList.toggle('off', v <= 0); };
     show(this.val(c.id)); show.el = box;
     // (one channel can show its fader twice: its row in the track list and the inspector) the ones still on the page
@@ -253,7 +253,7 @@ class Mixer {
     for (const id in this.strips) go(id, this.strips[id].show, 's' + id);
     for (const id in this.minis || {}) go(id, this.minis[id], 'm' + id);
     // the panners of channels with a pan line, the same way
-    for (const k in this.pans || {}) { const id = k.endsWith('m') ? k.slice(0, -1) : k, a = !!CS.autoPts(s, id, 'pan'), v = this.panVal(id), key = 'p' + k, kk = (a ? 'a' : 'm') + Math.round(v); if (seen[key] === kk) continue; seen[key] = kk; this.pans[k](v); }
+    for (const k in this.pans || {}) { const id = /[mi]$/.test(k) ? k.slice(0, -1) : k, a = !!CS.autoPts(s, id, 'pan'), v = this.panVal(id), key = 'p' + k, kk = (a ? 'a' : 'm') + Math.round(v); if (seen[key] === kk) continue; seen[key] = kk; this.pans[k](v); }
   }
   // the meters, from the state the worklet sends: what the channel plays now (its 0-15 level), falling back slowly
   meters(st, pk) {
