@@ -36,6 +36,8 @@ void amb_frame(void), amb_init(void);   /* (amb.c bank 33, amb2.c bank 34) */
 u8 moon_n;                            /* its entries (0: no moon) */
 u16 moon_pal_o, moon_rpal_o;          /* its palette in moon.bin, and the road's (clear.c dims them with the sky) */
 static u16 moon_cy[2];                /* the camera each table's entries were put up for */
+static u8 moon_at[2];                 /* … and where in the table (the light's cone after them: cone.c) */
+extern u8 cone_mlo; void cone_sat(void);
 #define ME 24                         /* (the most entries: the moon's 9 or so, the lake's road 11) */
 /* its entries' words, low and high bytes apart (moon_puta, spra.s; y: + 64 + its world row) */
 u8 m_yl[ME] NOZP, m_yh[ME] NOZP, m_xl[ME] NOZP, m_xh[ME] NOZP, m_pl[ME] NOZP, m_ph[ME] NOZP, m_al[ME] NOZP, m_ah[ME] NOZP;
@@ -91,7 +93,7 @@ void moon_init(void) {
     m_yl[i] = (u8)y; m_yh[i] = (u8)(y >> 8); m_xl[i] = (u8)x; m_xh[i] = (u8)(x >> 8); m_pl[i] = (u8)pt; m_ph[i] = (u8)(pt >> 8);
     m_al[i] = e->p; m_ah[i] = e->a;                 /* (its size and flip; behind the background) */
   }
-  moon_cy[0] = moon_cy[1] = 0xFFFF;
+  moon_cy[0] = moon_cy[1] = 0xFFFF; moon_at[0] = moon_at[1] = 64 - n;
 }
 
 /* the road's glints: one group a frame (each comes round every GL_N frames), its two entries from its colour's tables
@@ -118,9 +120,11 @@ void moon_frame(void) {
      frame, bg_idle: leave it its time, or the frames after it pay for it; none in a boss's fight: the boss's parts want the whole sprite cache) */
   { u8 a = AMB_ON[cur_world], go = AMB_GO; if (job_step != 255 || col_top <= colR) go -= AMB_BUSY; if (BS.k) go = 0;
     if (spent() <= go && (a == 1 || (a == 2 && ((u8)frame < 26 || (u16)((frame + 77) & 511) < 26)))) far(33, amb_frame); }   /* (what moves in the backdrops: after the game's sprites, before the moon's) */
+  far(14, cone_sat);   /* (the light's cells and entries, at the table's end: cone.c) */
   if (!moon_n) return;
-  u8 t = sat_base == SATB_B;
-  /* (a late frame leaves them: this table shows them a frame behind the sky, and gets them again next time round) */
-  if (moon_cy[t] != camy && spent() < 104) { moon_cy[t] = mp_cy = camy; vaddr(sat_base + (u16)(64 - moon_n) * 4); moon_puta(); }   /* (the last moon_n entries: a boss's are before them) */
+  u8 t = sat_base == SATB_B, at = cone_mlo;
+  /* (a late frame leaves them: this table shows them a frame behind the sky, and gets them again next time round;
+     not when they move in the table: the cone's entries are where they were) */
+  if (moon_at[t] != at || (moon_cy[t] != camy && spent() < 104)) { moon_cy[t] = mp_cy = camy; moon_at[t] = at; vaddr(sat_base + (u16)at * 4); moon_puta(); }   /* (a boss's entries are before them) */
   if (gl_e0 && S.mode != M_CLEAR) glints();
 }

@@ -353,11 +353,11 @@ def main():
             for x in range(0, mx - 16):
                 xr = 2 * mx - x
                 if xr < 320: kk[:, x] = kk[:, xr]
-        # the palette: at most 15 colours (the rarest merged into their nearest)
+        # the palette: at most 12 colours (the rarest merged into their nearest; 13-15 are the light's on the sky, cone.c)
         def unkey(q): return np.array([q >> 6, (q >> 3) & 7, q & 7])
         while True:
             v, m = np.unique(kk[kk >= 0], return_counts=True)
-            if len(v) <= 15: break
+            if len(v) <= 12: break
             def dist(a, b): a, b = unkey(a), unkey(b); return 3 * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + 2 * (a[2] - b[2]) ** 2
             costs = [(m[i] * min(dist(v[i], v[j]) for j in range(len(v)) if j != i), i) for i in range(len(v))]
             _, i = min(costs); j = min((j for j in range(len(v)) if j != i), key=lambda j: dist(v[i], v[j]))

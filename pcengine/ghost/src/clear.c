@@ -115,7 +115,7 @@ void clear_idle(void) {
   tk_lim = IDLE_LIST;
   if (pd_wait && tk_tc >= pd_tc) {       /* (its time: to the BAT at once, then the spares home) */
     pd_wait = 0; tk_vc0 = pd_c0; tk_vc1 = pd_c1;
-    for (tk_vr = pd_rs; tk_vr <= pd_r1; tk_vr++) if (tk_vr < tk_pr) far(12, tk_reveal);
+    for (tk_vr = pd_rs; tk_vr <= pd_r1; tk_vr++) if (tk_vr < tk_pr) far(9, tk_reveal);
     bk_r = pd_rs; bk_c = pd_c0; bk_on = 1;
   }
   while (spent() < IDLE_END) {
@@ -186,7 +186,7 @@ void clear_step(void) {
   /* shown a row a frame from 70: drawn ahead (clear_idle) or, past what the pool held, printed in place */
   if (t >= 70 && tk_pr < tk_rows) {
     u8 r = tk_pr;
-    if (r < prep_r) { tk_vr = r; tk_vc0 = 0; tk_vc1 = TCOLS - 1; far(12, tk_reveal); tk_pr++; }
+    if (r < prep_r) { tk_vr = r; tk_vc0 = 0; tk_vc1 = TCOLS - 1; far(9, tk_reveal); tk_pr++; }
     else if (!tk_hid) { redraw(0, TCOLS - 1, r, r, 0, 0); tk_pr++; }   /* (else: the row is still being drawn) */
   }
   if (!tk_rows || tk_pr < tk_rows) return;   /* (printing: the tally waits) */

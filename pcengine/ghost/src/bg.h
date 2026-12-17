@@ -20,6 +20,6 @@ __attribute__((noinline)) void bg_update(u16 camx, u16 camy);   /* (these three 
 u16 bg_tiles_end(void);    /* the first tile after the column slots */
 __attribute__((noinline)) void bg_idle(void);        /* more of a column on its way, in what is left of the frame */
 /* for the flashlight (beam.c): the columns in VRAM, their slots, the bare-sky rows, the column streamed last */
-extern s16 colL, colR; extern u8 slL; extern u16 colbase[NCOL]; extern u8 bg_sky[NCOL][5]; extern const u8 SKYBIT[8]; extern s16 bg_newcol, bg_newcol2;
+extern s16 colL, colR; extern u8 slL; extern u16 colbase[NCOL]; extern s16 bg_newcol, bg_newcol2;
 
 __attribute__((noinline)) void bg_settle(void);

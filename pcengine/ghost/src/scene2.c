@@ -20,7 +20,7 @@ static u8 run_get(u8 k, u16 *a, u16 *b) {
   /* (the BAT's own rows off the screen: the world's are all made again after) */
   if (k == 2) { *a = 0; *b = (u16)Z.r0 << 2; return 1; }
   if (k == 3) { u8 e = Z.r0 + 27; *a = (u16)e << 2; *b = e < bg_rows ? (u16)bg_rows << 2 : *a; return 1; }
-  /* (the flashlight's sky dots and the wheels' sparks' cells, after the HUD's tiles: made again after) */
+  /* (the wheels' sparks' cells, after the HUD's tiles: made again after) */
   if (k == 4) { *a = hud_t0 + 120; *b = (wsk_c0 + 5) << 2; return 1; }
   /* (the boss's cells in his fight: his sprites are off meanwhile, and all his cells sent again after: boss_relend) */
   if (k == 5) { if (BS.von) { *a = BS.vc0 << 2; *b = (BS.vn ? BS.vc0 + BS.vn : 512) << 2; } else *a = *b = 0; return 1; }

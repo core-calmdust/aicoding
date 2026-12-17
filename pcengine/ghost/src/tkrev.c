@@ -1,9 +1,9 @@
 /* GHOST TRAIN (PC Engine): STAGE CLEAR's ticket, a row of it shown (clear.c): its BAT words from the staging to the
-   BAT. Overlay bank 12 (out of ticket.c's full bank 16). */
+   BAT. Overlay bank 9 (out of ticket.c's full bank 16). */
 #include "play.h"
 #include "bg.h"
 #include "station.h"
-#pragma clang section text=".rom_bank12" rodata=".rom_bank12.rodata"
+#pragma clang section text=".rom_bank9" rodata=".rom_bank9.rodata"
 extern u16 tk_stg;
 /* a row of the ticket shown: its BAT words from the staging to the BAT (the world's columns wrap at 64) */
 extern u8 tk_vr, tk_vc0, tk_vc1;

@@ -200,8 +200,6 @@ static u8 exec_recipe(void) {
 
 /* ---- streaming ---- */
 u8 slL;                                /* the slot of column colL */
-u8 bg_sky[NCOL][5] NOZP;               /* per slot column: its bare-sky rows (bit r & 7 of byte r >> 3, MSB first) */
-const u8 SKYBIT[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 s16 bg_newcol = -1, bg_newcol2 = -1;    /* the columns whose BAT was written since beam.c last took them */
 /* (not inlined: the compiler would otherwise fold the slot's arithmetic into the array indexing as multiplications) */
 static __attribute__((noinline)) u8 slot_of(s16 c) { u8 s = (u8)(c - colL) + slL; return s >= NCOL ? s - NCOL : s; }
@@ -211,7 +209,7 @@ static u8 ovlim;                       /* the overlay's rows */
 
 u16 mcol[40] __attribute__((section(".bss.mcol")));
 u8 gpm[32] NOZP, gp0[32] NOZP, gfull[32] NOZP, gov[32] NOZP;
-extern u8 cl_r, cl_end, cl_ovr0, *cl_sky; extern u16 cl_base; void cells(void); void bat_col(void);
+extern u8 cl_r, cl_end, cl_ovr0; extern u16 cl_base; void cells(void); void bat_col(void);
 extern const u8 *blk_src; extern u8 *blk_dst; extern u16 blk_len; void blk_copy(void);
 /* the posts of row group g laid into the overlay under what is there (cells: a group with posts and more) */
 void merge_group(u8 g) {
@@ -272,10 +270,6 @@ static void col_step(void) {
   /* the tiles, down the column's slots (consecutive), CHUNK rows a step, then the BAT */
   u8 r0 = job_r, r1 = r0 + CHUNK;
   if (r1 > job_re) r1 = job_re;
-  /* (cells marks which of them are bare sky: the blank world tile, no track: the flashlight lights those with its own
-      tiles) */
-  cl_sky = bg_sky[sc];
-  if (r0 == bg_rtop) for (u8 i = 0; i < 5; i++) cl_sky[i] = 0;
   vaddr((colbase[sc] + r0 - bg_rtop) << 4);
   cl_r = r0; cl_end = r1; cl_ovr0 = ov0();
   cells();
