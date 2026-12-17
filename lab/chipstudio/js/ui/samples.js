@@ -118,8 +118,9 @@ class Samples {
   }
   remove() {
     const P = this.proj(), L = this.list(), k = this.sel; if (!L[k]) return;
-    const used = P.songs.some(s => this.tracksOf(s).some(tr => tr.notes.some(n => n.p === k))) || (this.sfc() && (CS.sfcUsed(P).includes(k) || (CS.amigaUsed && CS.amigaUsed(P).includes(k)) || (CS.psxUsed && CS.psxUsed(P).includes(k)))); if (used && !confirm(T('smpDelUsed'))) return;
-    this.edit(() => { L.splice(k, 1); this.renumber(p => (p === k ? null : p > k ? p - 1 : p)); this.sel = Math.max(0, k - 1); });
+    const used = P.songs.some(s => this.tracksOf(s).some(tr => tr.notes.some(n => n.p === k))) || (this.sfc() && (CS.sfcUsed(P).includes(k) || (CS.amigaUsed && CS.amigaUsed(P).includes(k)) || (CS.psxUsed && CS.psxUsed(P).includes(k)))); const go = () => this.edit(() => { L.splice(k, 1); this.renumber(p => (p === k ? null : p > k ? p - 1 : p)); this.sel = Math.max(0, k - 1); });
+    if (!used) return go();
+    const S0 = L[k]; this.app.ask(T('smpDelUsed'), { danger: true, ok: T('delOk') }).then(ok => { if (ok && this.list()[k] === S0) go(); });
   }
   move(dir) {
     const L = this.list(), a = this.sel, b = a + dir; if (b < 0 || b >= L.length) return;
@@ -247,7 +248,7 @@ class Samples {
   /* ---------- import ---------- */
   pickFile() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,.wav,.mp3,.ogg,.flac,.aif,.aiff';
-    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(buf => this.decode(buf)).then(au => (this.pcm() ? this.importPcm(au, f.name) : this.importDialog(au, f.name))).catch(e => { alert(T('smpBad') + '\n' + (e && e.message || e)); }); };
+    i.onchange = () => { const f = i.files[0]; if (!f) return; f.arrayBuffer().then(buf => this.decode(buf)).then(au => (this.pcm() ? this.importPcm(au, f.name) : this.importDialog(au, f.name))).catch(e => { this.app.notice(T('smpBad') + '\n' + (e && e.message || e)); }); };
     i.click();
   }
   decode(buf) {
