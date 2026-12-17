@@ -288,6 +288,46 @@ CS.PRESET_GENRES = ['edm', 'dubstep', 'house', 'electronica', 'breaks', 'demosce
 CS.presetGenre = p => (p && p.genre && CS.PRESET_GENRES.includes(p.genre) ? p.genre : 'generic');
 // a preset made an instrument of the project (a copy, with a colour of the list)
 CS.presetInst = (proj, pr, look) => ({ name: pr.name, kind: pr.fam, color: CS.COLORS[proj.insts.length % CS.COLORS.length], layers: pr.fam === 'brr' || pr.fam === 'paula' || pr.fam === 'vag' ? CS.spcLayers(proj, pr.layers, look, pr.fam) : CS.clone(pr.layers) });
+/* a preset heard offline on a channel of the project (the library's pictures, inst.js / presetlib.js): one note held ms,
+   then let go, on a song of its own (the song's sound settings kept: the SFC's echo, the PS1's reverb, the AMG's LED, the
+   BBL's filter; not its mixer or automation). Returns the renderer loaded and the length; the caller renders it in pieces. */
+CS.presetHearMs = pr => (['pad', 'brass'].includes(pr.cat) || pr.long ? 1100 : 700);
+CS.presetRun = (proj, chId, pr, vel, sr) => {
+  const q = Object.assign({}, proj); q.pcm = (proj.pcm || []).map(e => e);
+  q.insts = [CS.presetInst(q, pr)];
+  const ms = CS.presetHearMs(pr), from = (proj.songs && proj.songs[0]) || {}, s = CS.newSong('hear');
+  for (const k of ['t16', 'bar', 'dspEcho', 'psxRev', 'led', 'bflt']) if (from[k] != null) s[k] = from[k];
+  s.loop = -1; s.len = 6 * 16 * 4; s.tracks = { [chId]: { notes: [{ t: 0, d: Math.max(1, Math.round(ms / 1000 * CS.FPS)), p: pr.p != null ? pr.p : 60, v: vel || 100, i: 0 }] } };
+  q.songs = [s];
+  const C = CS.compile(q, s), r = new CS.Renderer(sr || 16000, 512); r.setProject(q);
+  r.seq.load(C); r.seq.start(0);
+  // (a stereo machine is heard on both sides: the picture is their middle, or the left alone where the S-DSP / SPU's surround
+  // turns the right over and the middle would cancel)
+  return { r, secs: ms / 1000 + 0.55, two: !!r.stereo, sur: pr.layers.some(x => x.spc && x.spc.sur) };
+};
+// the run's sound in one go (the library's helpers): mono, as the picture takes it
+CS.presetSound = (run, sr) => {
+  const N = Math.round(run.secs * sr), L = new Float32Array(N), R = run.two ? new Float32Array(N) : null;
+  for (let i = 0; i < N; i += 512) run.r.render(L, Math.min(512, N - i), i, R);
+  if (R && !run.sur) for (let i = 0; i < N; i++) L[i] = (L[i] + R[i]) * 0.5;
+  if (run.r.free) run.r.free();
+  return L;
+};
+/* the library's picture of a preset from its sound (CS.presetRun rendered): the envelope (peak and RMS, `cols` columns) and
+   the scope (a few cycles where the sound has settled, or a drum's first strike), the note-off as a share of the length */
+CS.presetPicture = (o, sr, pr, secs, cols) => {
+  const N = o.length, COLS = cols || 120, pk = new Float32Array(COLS), rm = new Float32Array(COLS); let top = 0;
+  for (let x = 0; x < COLS; x++) {
+    const a = Math.floor(x * N / COLS), b = Math.max(a + 1, Math.floor((x + 1) * N / COLS)); let m = 0, q = 0;
+    for (let i = a; i < b; i++) { const v = o[i] < 0 ? -o[i] : o[i]; if (v > m) m = v; q += o[i] * o[i]; }
+    pk[x] = m; rm[x] = Math.sqrt(q / (b - a)); if (m > top) top = m;
+  }
+  // (the chip's DC settling in the output's high-pass makes the first few ms jump: the scale follows the sound after it)
+  let rest = 0; for (let x = 2; x < COLS; x++) if (pk[x] > rest) rest = pk[x]; if (rest > top * 0.2) top = rest;
+  const drum = ['kick', 'snare', 'hat', 'cymbal', 'tom', 'perc'].includes(pr.cat), at0 = Math.floor((drum ? 0 : 0.16) * sr), len = Math.floor((drum ? 0.09 : 0.03) * sr);
+  let at = at0; if (!drum) for (let i = at0 + 1; i < Math.min(N - len, at0 + Math.floor(0.02 * sr)); i++) if (o[i - 1] <= 0 && o[i] > 0) { at = i; break; }
+  return { pk, rm, top, sc: o.slice(at, at + len), off: CS.presetHearMs(pr) / 1000 / secs, secs };
+};
 /* an S-DSP (or Paula) preset's layers for a project: each sample named by its kit id (smpKit) found in the project's library, or
    (unless look: only to hear it) put there from the SFC's set (a kit preset: the drums it reaches, in order) */
 CS.spcLayers = (proj, layers, look, fam) => {   // (fam 'paula': the Amiga's set, CS.amigaKit; 'vag': the PS1's, CS.psxKit)

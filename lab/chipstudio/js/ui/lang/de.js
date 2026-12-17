@@ -318,7 +318,7 @@ T.add('de', {
 "pg_citypop": "City Pop",
 "pg_game": "Game",
 "pg_generic": "Allgemein",
-"presetH": "Presets für den Chip dieser Spur. Klick zum Anhören, Doppelklick oder + fügt eine Kopie zu den Instrumenten hinzu (frei bearbeitbar).",
+"presetH": "Presets für den Chip dieser Spur. Klick zum Anhören, Doppelklick oder + fügt eine Kopie zu den Instrumenten hinzu (frei bearbeitbar). Jede Karte zeigt die Form ihres Klangs (gepunktete Linie: wo die Note losgelassen wird). Pfeiltasten wechseln und spielen, Leertaste spielt, Enter fügt hinzu.",
 "presetAll": "Alle",
 "presetNone": "Nichts gefunden",
 "presetPlay": "Anhören",
