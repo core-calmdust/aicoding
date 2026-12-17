@@ -54,7 +54,7 @@ const palWords = (pl, n) => { const b = Buffer.alloc(n * 32); pl.forEach((p, i) 
 function colours(cap) {
   const n = new Map(), add = (hex) => { for (const h of SC.parse(hex).px) if (h) n.set(h, (n.get(h) || 0) + 1); };
   [...cap.tiles8.map((t) => '8x8:' + t), ...cap.cells16.map((t) => '16x16:' + t), ...cap.imgs].forEach(add);
-  for (const v of Object.values(cap.calc)) if (typeof v === 'string' && /^\d+x\d+:/.test(v)) add(v);
+  for (const v of Object.values(cap.calc || {})) if (typeof v === 'string' && /^\d+x\d+:/.test(v)) add(v);
   return n;
 }
 function title(blob) {
@@ -230,9 +230,120 @@ function title(blob) {
   return { H: HD, st, pushRow, pushC0, pushN, steps: Array.from({ length: T }, (_, t) => step(t)) };
 }
 
+// ---- a movie: a screen of the browser's played back as it was captured (CAST, BEST 10's back …) ----
+// The 'bg' groups (in order) make each frame's 40 × 30 cells (the backdrop black clear); every cell's tile, deduped over
+// all frames, is in VRAM from the start (tile 129 on, 128 empty: the BAT 64 × 32 is tiles 0-127); a frame is the BAT
+// words that change. The 'obj' groups are sprites: a frame's instances (x, y, look), front first (the last drawn); the
+// looks' 16 × 16 cells each with its own palette, holes where a later 'bg' group draws over them.
+// canvas: [c0, r0, c1, r1] cells left to the ROM (BAT words MV_CANVAS + (r − r0) × (c1 − c0) + c − c0 from tile TC),
+// their 'bg' left out (what is under: in calc). The stream per frame: n (0xFF: on in the next piece), n × (BAT word u16,
+// entry u16), then m, m × (x s16, y u8, look u8).
+const MT0 = 129;
+function movie(blob, name, order, opt = {}) {
+  const cap = load(name);
+  S.forceKeys(colours(cap));
+  const P = S.pics(cap), T = cap.T, K0 = keyRGB(0, 0, 0);
+  const isObj = (n) => cap.groups[n].kind === 'obj';
+  const cv = opt.canvas, inCv = (c, r) => cv && c >= cv[0] && c < cv[2] && r >= cv[1] && r < cv[3];
+  // the cells: per frame, per cell the layers' tile ids → a composite tile
+  const comp = new Map(), tl = [], tmap = new Map();
+  const tileOf = (px) => { const k = px.join(','); let e = tmap.get(k); if (!e) { e = { id: tl.length, px }; tmap.set(k, e); tl.push(e); } return e; };
+  const layers = order.filter((n) => !isObj(n)).map((n) => cap.groups[n]);
+  const frames = [];
+  for (let t = 0; t < T; t++) { const cells = new Array(40 * 30).fill(null);
+    const at = new Array(40 * 30).fill(''); layers.forEach((g, li) => { if (g.empty || !g.frames[t]) return; g.frames[t].forEach((id, k) => { if (id < 0) return; const c = (g.x >> 3) + (k % g.cols), r = (g.y >> 3) + ((k / g.cols) | 0); if (c < 0 || r < 0 || c >= 40 || r >= 30) return; at[r * 40 + c] += li + ':' + id + ';'; }); });
+    for (let i = 0; i < 1200; i++) { if (!at[i] || inCv(i % 40, (i / 40) | 0)) continue; let e = comp.get(at[i]);
+      if (e === undefined) { const px = new Int16Array(64).fill(-1); for (const part of at[i].split(';')) { if (!part) continue; const [li, id] = part.split(':').map(Number); const q = P.t8(id); for (let j = 0; j < 64; j++) if (q[j] >= 0) px[j] = q[j] === K0 ? -1 : q[j]; }
+        e = px.every((v) => v < 0) ? null : tileOf(px); comp.set(at[i], e); }
+      cells[i] = e; }
+    frames.push(cells); }
+  if (process.env.MVDBG) console.log(name, "frame0 cells", frames[0].filter(Boolean).length, "frame400", frames[400].filter(Boolean).length);
+  // the sprites: instances per frame, with holes where a 'bg' group drawn after them is
+  const later = (n) => { const i = order.indexOf(n); return order.slice(i + 1).filter((m) => !isObj(m)); };
+  const lookMap = new Map(), ll = [], cmap = new Map(), cl = [];
+  const cellOf = (px) => { const k = px.join(','); let e = cmap.get(k); if (!e) { e = { id: cl.length, px }; cmap.set(k, e); cl.push(e); } return e; };
+  const sprites = [];
+  for (let t = 0; t < T; t++) { const list = [];
+    for (const n of order) { if (!isObj(n)) continue; const over = later(n).map((m) => bgFrame(cap, P, m, t));
+      for (const [, im, x, y] of cap.groups[n].frames[t] || []) { const I = P.img(im), px = Int16Array.from(I.px);
+        for (let yy = 0; yy < I.h; yy++) for (let xx = 0; xx < I.w; xx++) { const X = x + xx, Y = y + yy; if (X >= 0 && Y >= 0 && X < W && Y < H && over.some((o) => o[Y * W + X] >= 0)) px[yy * I.w + xx] = -1; }
+        const k = I.w + 'x' + I.h + ':' + px.join(','); let e = lookMap.get(k);
+        if (!e) { const parts = []; for (let cy = 0; cy < I.h; cy += 16) for (let cx = 0; cx < I.w; cx += 16) { const q = new Int16Array(256).fill(-1);
+            for (let yy = 0; yy < 16 && cy + yy < I.h; yy++) for (let xx = 0; xx < 16 && cx + xx < I.w; xx++) q[yy * 16 + xx] = px[(cy + yy) * I.w + cx + xx];
+            if (!blank(q)) parts.push({ dx: cx, dy: cy, cell: cellOf(q) }); }
+          e = { id: ll.length, parts }; lookMap.set(k, e); ll.push(e); }
+        if (e.parts.length) list.push({ x, y, look: e }); } }
+    sprites.push(list.reverse()); }
+  if (ll.length > 255) throw new Error(name + ': looks ' + ll.length);
+  // palettes
+  let bgPal; if (opt.cvKeys) { bgPal = pals(tl.map((e) => setOf(e.px)), 15); while (bgPal.length < 15) bgPal.push([]); bgPal.push(opt.cvKeys); opt.cvPal = 15; } else bgPal = pals(tl.map((e) => setOf(e.px)), 16);
+  const bgPalOf = tl.map((e) => palOf(bgPal.slice(0, opt.cvKeys ? 15 : 16), setOf(e.px)));
+  const spPal = pals(cl.map((e) => setOf(e.px)), 16);
+  // VRAM: tiles from MT0 (the canvas's after them), sprite cells from 504 down
+  const TC = MT0 + tl.length, nCv = cv ? (cv[2] - cv[0]) * (cv[3] - cv[1]) : 0, cellAt = cl.map((_, i) => 503 - i);
+  if ((TC + nCv) * 16 > (504 - cl.length) * 64) throw new Error(name + ': VRAM ' + JSON.stringify({ tiles: tl.length, canvas: nCv, cells: cl.length }));
+  const ent = (e) => e ? (bgPalOf[e.id] << 12) | (MT0 + e.id) : MT0 - 1;
+  const bat = new Uint16Array(64 * 32).fill(MT0 - 1);
+  frames[0].forEach((e, i) => { bat[((i / 40) | 0) * 64 + i % 40] = ent(e); });
+  if (cv) for (let r = cv[1]; r < cv[3]; r++) for (let c = cv[0]; c < cv[2]; c++) bat[r * 64 + c] = (opt.cvPal << 12) | (TC + (r - cv[1]) * (cv[2] - cv[0]) + c - cv[0]);
+  const tilesBuf = Buffer.concat([Buffer.alloc(32), ...tl.map((e) => S.bgTile(e.px, bgPal[bgPalOf[e.id]]))]);
+  const cellBuf = Buffer.alloc(cl.length * 128); cl.forEach((e, i) => S.sprCell(e.px, spPal[palOf(spPal, setOf(e.px))]).copy(cellBuf, (cl.length - 1 - i) * 128));
+  // the stream
+  const pieces = []; let cur = [], curLen = 0;
+  for (let t = 0; t < T; t++) { const b = [];
+    const ch = []; if (t) frames[t].forEach((e, i) => { if (e !== frames[t - 1][i]) ch.push([((i / 40) | 0) * 64 + i % 40, ent(e)]); });
+    if (ch.length > 254) throw new Error(name + ': frame ' + t + ' changes ' + ch.length);
+    const f = Buffer.alloc(2 + ch.length * 4 + sprites[t].length * 4); let o = 0; f[o++] = ch.length; for (const [a, v] of ch) { f.writeUInt16LE(a, o); f.writeUInt16LE(v, o + 2); o += 4; }
+    f[o++] = sprites[t].length; for (const sp of sprites[t]) { f.writeInt16LE(sp.x, o); f[o + 2] = sp.y; f[o + 3] = sp.look.id; o += 4; }
+    if (curLen + f.length + 1 > 8192) { cur.push(Buffer.from([0xFF])); pieces.push(Buffer.concat(cur)); cur = []; curLen = 0; }
+    cur.push(f); curLen += f.length; }
+  pieces.push(Buffer.concat(cur));
+  // looks: offsets (u16) then n × (dx, dy, pattern word u16, palette)
+  const lko = Buffer.alloc(ll.length * 2), lkl = []; let lkn = ll.length * 2;
+  ll.forEach((e, i) => { lko.writeUInt16LE(lkn, i * 2); const b = Buffer.alloc(1 + e.parts.length * 5); b[0] = e.parts.length;
+    e.parts.forEach((p, j) => { b[1 + j * 5] = p.dx; b[2 + j * 5] = p.dy; b.writeUInt16LE(cellAt[p.cell.id] * 2, 3 + j * 5); b[5 + j * 5] = palOf(spPal, setOf(p.cell.px)); }); lkl.push(b); lkn += b.length; });
+  const lk = Buffer.concat([lko, ...lkl]);
+  // the descriptor
+  const pk = (buf, v0) => { const out = []; for (let o = 0; o < buf.length; o += 8192) out.push([v0 + o / 2, LZ.pack(buf.slice(o, o + 8192))]); return out; };
+  const chunks = [...pk(Buffer.from(bat.buffer), 0), ...pk(tilesBuf, (MT0 - 1) * 16), ...(cl.length ? pk(cellBuf, (504 - cl.length) * 64) : [])];
+  const ref = (o) => [o >> 13, o & 0xFF, (o >> 8) & 0x1F];
+  const d = [T & 255, T >> 8, chunks.length];
+  for (const [v, p] of chunks) d.push(v & 255, v >> 8, ...ref(blob.put(p)));
+  d.push(...ref(blob.put(palWords(bgPal, 16))), ...ref(blob.put(palWords(spPal, 16))), ...ref(blob.put(lk)));
+  d.push(pieces.length); for (const p of pieces) d.push(...ref(blob.put(p)));
+  const at = blob.put(Buffer.from(d));
+  const st = { T, tiles: tl.length, canvas: nCv, looks: ll.length, cells: cl.length, bgpal: bgPal.length, sppal: spPal.length, stream: pieces.reduce((a, p) => a + p.length, 0), chunks: chunks.reduce((a, [, p]) => a + p.length, 0) };
+  console.log(name, JSON.stringify(st));
+  return { at, TC, bgPal, cap };
+}
+
+// BEST 10 (per board): the movie of its stars and heads, its rows the ROM's (front2.c) in the canvas (cells 9-30 × 5-25,
+// palette 15: 1-2 the stars' colours, 3-7 the rows' ('6', 'm', 'E', 'n', '7'), 8 the new entry's (blinking 'm' / '7')).
+// The stars in the canvas, the ROM's too: (its canvas tile u16, line, bit, colour, group: shown unless ((t >> 4) + group) % 7 = 0).
+const CV = [9, 5, 31, 26];
+function scores(blob, bd) {
+  const K = (c) => S.keyPal(c);
+  const cap0 = load('scores_' + bd); S.forceKeys(colours(cap0));
+  const cvKeys = ['2', '4', '6', 'm', 'E', 'n', '7', 'm'].map(K);
+  const m = movie(blob, 'scores_' + bd, ['night', 'head'], { canvas: CV, cvKeys });
+  // the stars in the canvas, checked against the captured night at frames 0 and 16
+  const stars = []; for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (x < CV[0] * 8 || x >= CV[2] * 8 || y < CV[1] * 8 || y >= CV[3] * 8) continue;
+    stars.push({ i, x, y, tile: ((y >> 3) - CV[1]) * (CV[2] - CV[0]) + (x >> 3) - CV[0], c: i % 3 ? 1 : 2 }); }
+  const P = S.pics(m.cap);
+  for (const t of [0, 16, 32]) { const night = bgFrame(m.cap, P, 'night', t); for (const st of stars) { const on = ((t >> 4) + st.i) % 7 !== 0, v = night[st.y * W + st.x];
+    if (on !== (v >= 0) || (on && v !== cvKeys[st.c - 1])) throw new Error('BEST 10: star ' + st.i + ' at ' + t); } }
+  stars.sort((a, b) => a.tile - b.tile);
+  const sb = Buffer.alloc(1 + stars.length * 6); sb[0] = stars.length; stars.forEach((st, k) => { sb.writeUInt16LE(st.tile, 1 + k * 6); sb[3 + k * 6] = st.y & 7; sb[4 + k * 6] = 0x80 >> (st.x & 7); sb[5 + k * 6] = st.c; sb[6 + k * 6] = st.i % 7; });
+  // the default rows: 3 letters, the score (u32)
+  const rows = Buffer.alloc(70); m.cap.calc.rows.forEach((r, i) => { rows.write(r.n.padEnd(3).slice(0, 3), i * 7, 'latin1'); rows.writeUInt32LE(r.s, i * 7 + 3); });
+  return { at: m.at, TC: m.TC, stars: blob.put(sb), rows: blob.put(rows), hl: [K('m'), K('7')] };
+}
+
 if (require.main === module) {
   const blob = new Blob(); blob.put(Buffer.alloc(16));   // (nothing at 0)
   const t = title(blob);
+  const mc = movie(blob, 'cast', ['night', 'head', 'rows', 'shadow', 'more', 'tips']);
+  const sc = ['arcade', 'easy', 'normal'].map((b) => scores(blob, b));   // (the order the attract shows them)
   const h = ['/* generated by tools/front.js */', '#pragma once'];
   const F = (n, o) => h.push(`#define ${n}_B ${o >> 13}`, `#define ${n}_O 0x${(o & 0x1FFF).toString(16)}`);
   const { H, st } = t;
@@ -243,7 +354,10 @@ if (require.main === module) {
   h.push('static const u16 TI_CH_O[] = {' + H.chunks.map(([, o]) => o & 0x1FFF).join(',') + '};');
   F('TI_BGPAL', H.bgpal); F('TI_SPPAL', H.sppal); F('TI_SC', H.sc); F('TI_TK0', H.tk[0]); F('TI_TK1', H.tk[1]); F('TI_LK', H.lk); F('TI_WTAB', H.wtab); F('TI_WSHOW', H.wshow); F('TI_WXY', H.wxy); F('TI_PUSH', H.push); F('TI_FLAGS', H.flags);
   H.fr.forEach((o, i) => F('TI_FR' + i, o));
-  h.push('static const u8 TI_STEP[] = {' + t.steps.join(',') + '};   /* the wheel\'s step of each frame */');
+  F('TI_STEP', blob.put(Buffer.from(t.steps)));   // (the wheel's step of each frame)
+  F('MV_CAST', mc.at);
+  sc.forEach((m, i) => { F('MV_SC' + i, m.at); F('SC_STARS' + i, m.stars); F('SC_ROWS' + i, m.rows); h.push(`#define SC_TC${i} ${m.TC}`); });
+  h.push(`#define CV_C0 ${CV[0]}`, `#define CV_R0 ${CV[1]}`, `#define CV_W ${CV[2] - CV[0]}`, `#define CV_H ${CV[3] - CV[1]}`, `#define CV_HL0 0x${sc[0].hl[0].toString(16)}`, `#define CV_HL1 0x${sc[0].hl[1].toString(16)}`);
   fs.writeFileSync(path.join(B, 'front.h'), h.join('\n') + '\n');
   fs.writeFileSync(path.join(B, 'front.bin'), blob.b);
   console.log('front.bin', blob.b.length, 'bytes', Math.ceil(blob.b.length / 8192), 'banks');
