@@ -870,7 +870,6 @@ T.add('zh', {
 "inspFold": "点击折叠/展开",
 "inspNone": "无",
 "inspRegN": "{n} 个区域",
-"inspRegPick": "在编排中选择区域即可在此设置。",
 "inspPan": "声像",
 "inspRename": "双击重命名",
 "rMute": "静音",

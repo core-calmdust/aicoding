@@ -870,7 +870,6 @@ T.add('id', {
 "inspFold": "Klik untuk melipat atau membuka",
 "inspNone": "Tidak ada",
 "inspRegN": "{n} region",
-"inspRegPick": "Pilih region di aransemen untuk mengaturnya di sini.",
 "inspPan": "Pan",
 "inspRename": "Klik ganda untuk mengganti nama",
 "rMute": "Bisu",

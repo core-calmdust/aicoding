@@ -870,7 +870,6 @@ T.add('zh-TW', {
 "inspFold": "點擊摺疊／展開",
 "inspNone": "無",
 "inspRegN": "{n} 個區域",
-"inspRegPick": "在編排中選擇區域即可在此設定。",
 "inspPan": "聲像",
 "inspRename": "雙擊重新命名",
 "rMute": "靜音",

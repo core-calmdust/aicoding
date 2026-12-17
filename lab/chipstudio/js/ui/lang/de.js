@@ -870,7 +870,6 @@ T.add('de', {
 "inspFold": "Klicken zum Ein- oder Ausklappen",
 "inspNone": "Keine",
 "inspRegN": "{n} Regionen",
-"inspRegPick": "Regionen im Arrangement wählen, um sie hier einzustellen.",
 "inspPan": "Panorama",
 "inspRename": "Doppelklick zum Umbenennen",
 "rMute": "Stumm",

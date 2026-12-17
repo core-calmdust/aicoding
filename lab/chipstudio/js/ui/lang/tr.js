@@ -870,7 +870,6 @@ T.add('tr', {
 "inspFold": "Katlamak veya açmak için tıklayın",
 "inspNone": "Yok",
 "inspRegN": "{n} bölge",
-"inspRegPick": "Burada ayarlamak için düzenlemede bölge seçin.",
 "inspPan": "Pan",
 "inspRename": "Yeniden adlandırmak için çift tıklayın",
 "rMute": "Sessiz",

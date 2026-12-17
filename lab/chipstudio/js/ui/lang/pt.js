@@ -870,7 +870,6 @@ T.add('pt', {
 "inspFold": "Clique para recolher ou abrir",
 "inspNone": "Nenhuma",
 "inspRegN": "{n} regiões",
-"inspRegPick": "Escolha regiões no arranjo para ajustá-las aqui.",
 "inspPan": "Pan",
 "inspRename": "Clique duplo para renomear",
 "rMute": "Mudo",

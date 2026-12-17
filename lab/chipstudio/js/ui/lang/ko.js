@@ -870,7 +870,6 @@ T.add('ko', {
 "inspFold": "클릭해서 접기/펼치기",
 "inspNone": "없음",
 "inspRegN": "리전 {n}개",
-"inspRegPick": "편곡에서 리전을 고르면 여기서 설정할 수 있습니다.",
 "inspPan": "팬",
 "inspRename": "더블클릭으로 이름 변경",
 "rMute": "뮤트",
