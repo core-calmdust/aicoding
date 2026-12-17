@@ -895,3 +895,41 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .form.echo em.note.warn{color:#ff8f80}
 .chip b{white-space:nowrap}.chip em.ram{font-size:11px;padding:1px 4px}.chip button.nch.echo{padding:0 5px;font-size:10.5px}
 .form.echo .pair b.gv{min-width:142px;text-align:right;white-space:nowrap}
+/* [12-17] quantize (quantui.js): Q, its grid and a chip that opens the panel over the roll */
+.qz{display:flex;align-items:center;height:30px;border:1px solid var(--line2);border-radius:9px;background:#0c1118;flex:none;overflow:hidden}
+.qz:hover{border-color:rgba(94,224,192,.35)}
+.qz>*{border:0;background:transparent;height:100%;color:var(--tx);cursor:pointer}
+.qz .qq{display:inline-flex;align-items:center;gap:4px;padding:0 9px 0 7px;color:var(--ac);background:rgba(94,224,192,.08);border-right:1px solid var(--line2)}
+.qz .qq:hover{background:rgba(94,224,192,.18)}
+.qz .qq svg{width:19px;height:19px}
+.qz .qq b{font:700 14px var(--mono);letter-spacing:0}
+.qz select{height:100%;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;font-size:14px;padding:0 4px 0 8px;max-width:132px}
+.qz .qm{display:inline-flex;align-items:center;gap:3px;padding:0 6px 0 9px;font:600 13.5px var(--mono);color:var(--mu)}
+.qz .qm:hover,.qz .qm[aria-pressed=true]{color:var(--tx);background:rgba(255,255,255,.06)}
+.qz .qm svg{width:14px;height:14px;transition:transform .15s}
+.qz .qm[aria-pressed=true] svg{transform:rotate(180deg)}
+.qpop{position:absolute;top:6px;z-index:30;width:384px;padding:12px 14px 12px;border-radius:14px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 90px),rgba(22,28,38,.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.55);--acc:var(--ac);backdrop-filter:blur(6px)}
+.qpop .qhd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.qpop .qhd b{font-size:15.5px;letter-spacing:.06em}
+.qpop .qhd kbd{font:700 12px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--mu);background:#0c1118}
+.qpop .qx{margin-left:auto;border:0;color:var(--mu)}
+.qpop .qrow{display:grid;grid-template-columns:64px 1fr 58px;align-items:center;gap:8px;margin:7px 0}
+.qpop .qrow .ql{font-size:13.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qpop .qrow.qg{grid-template-columns:1fr;gap:5px;margin-bottom:10px}
+.qpop .qsg button{min-width:0;padding:0 2px;height:28px}
+.qpop .qsg button small{font-size:12px}
+.qpop .qsg button:first-child{flex:0 0 auto;padding:0 8px}
+.qpop .qrow input[type=range]{width:100%;accent-color:var(--ac);margin:0}
+.qpop .qv{font:600 13.5px var(--mono);text-align:right;color:var(--tx);white-space:nowrap}
+.qpop .qck{font-size:14px;margin:9px 0 8px}
+.qpop .qpic{display:block;width:100%;border-radius:8px;background:#0c1118;border:1px solid var(--line)}
+.qpop .qft{display:flex;align-items:center;gap:10px;margin-top:10px}
+.qpop .qcnt{flex:1;font-size:13px;color:var(--tx);line-height:1.35}
+.qpop .qcnt.mu{color:var(--mu)}
+.qpop .qgo{height:32px;border-color:rgba(94,224,192,.55);color:var(--ac);background:rgba(94,224,192,.1)}
+.qpop .qgo:hover{background:rgba(94,224,192,.2)}
+:lang(ja) .qpop .qhd b{letter-spacing:.02em}
+@media (max-width:1440px){.qz select{max-width:96px}}
+.ebar .mini>span{white-space:nowrap}
+@media (max-width:1360px){.ebar .mini>span{display:none}}

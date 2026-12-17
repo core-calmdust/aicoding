@@ -801,7 +801,8 @@ class Arrange {
     // automation points picked on the tracks: they are what is copied; a paste after copying points puts them in
     if ((a === 'copy' || a === 'cut') && this.ak && this.ae.sel.size && this.ae.V) return go(() => A.autoCopy(this.ae, this.ae.V, a === 'cut'));
     if ((a === 'paste' || a === 'pasteLink') && A.clipLast === 'auto' && this.autoPaste()) { e.preventDefault(); return true; }
-    if (a === 'mute' && this.sel) return go(() => A.arrMute());   // the picked regions' notes muted (or back on)
+    if (a === 'mute' && this.sel) return go(() => A.arrMute());
+    if (a === 'quant' && this.sel) return go(() => A.quantize(true));   // [12-17] the picked regions' notes quantized   // the picked regions' notes muted (or back on)
     if (a === 'copy') return go(() => A.arrCopy(false));
     if (a === 'cut') return go(() => A.arrCopy(true));
     if (a === 'paste' || a === 'pasteLink') return go(() => A.arrPaste(a === 'pasteLink'));
