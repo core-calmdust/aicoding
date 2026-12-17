@@ -42,8 +42,8 @@ const keyHex = (h) => { let k = KH.get(h); if (k === undefined) { const [r, g, b
 const oklab = (r, g, b) => { const l = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; r = l(r); g = l(g); b = l(b);
   const L = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), M = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), S = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   return [0.2104542553 * L + 0.7936177850 * M - 0.0040720468 * S, 1.9779984951 * L - 2.4285922050 * M + 0.4505937099 * S, 0.0259040371 * L + 0.7827717662 * M - 0.8086757660 * S]; };
-function forceKeys(counts) {
-  SNAP = false;
+function forceKeys(counts, apart) {   // (apart: hex colours that each take a colour of their own, however near)
+  SNAP = false; const ap = new Set((apart || []).map((h) => snap(h).join(',')));
   const n = new Map(); for (const [h, c] of counts) { const s = snap(h).join(','); n.set(s, (n.get(s) || 0) + c); }
   const V = []; for (let k = 0; k < 512; k++) V.push([k, oklab(((k >> 3) & 7) * 255 / 7, (k >> 6) * 255 / 7, (k & 7) * 255 / 7)]);
   const owner = new Map();   // (a VCE colour → the OKLab of the colour that took it)
@@ -53,7 +53,7 @@ function forceKeys(counts) {
     for (const [k, v] of V) { const d = d2(v, o); if (d < nd) { nd = d; nk = k; } if (!owner.has(k) && d < bd) { bd = d; bk = k; } }
     // (a shade of one already in, or a colour of a few dots (a soft glow's steps): the nearest, taken or not; else the
     // glow's steps come out rings each its own colour)
-    if (owner.has(nk) && (c < all / 500 || d2(owner.get(nk), o) < 0.035 ** 2)) { FORCED.set(s, nk); continue; }
+    if (owner.has(nk) && !ap.has(s) && (c < all / 500 || d2(owner.get(nk), o) < 0.035 ** 2)) { FORCED.set(s, nk); continue; }
     owner.set(bk, o); FORCED.set(s, bk); }
   KH.clear();
 }

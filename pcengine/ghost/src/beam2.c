@@ -10,7 +10,7 @@
 #define LPAL 14
 extern u8 bm_pals; extern u16 bm_tile0;
 extern u16 bm_vce[8 * 16] NOZP; extern u8 bm_dirty;
-static u16 base_pal[4 * 16] NOZP;                         /* the world's palettes as loaded */
+u16 base_pal[4 * 16] NOZP;                         /* the world's palettes as loaded (THE END borrows it: end.h) */
 
 /* VCE colours are G R B, 3 bits each (bits 8-6, 5-3, 2-0) */
 static const u8 BLUT[2][2][2][3][8] = {   /* [warm][dip][level][B R G][c]: tools/tables.py */

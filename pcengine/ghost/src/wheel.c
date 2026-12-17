@@ -86,7 +86,7 @@ void wh_lit(void) {
 void wh_setup(void) {
   u8 n = 0; u16 m = WH.mask;
   for (u8 b = 0; b < 16; b++) { WH.slot[b] = (m & 1) ? n++ : 0xFF; m >>= 1; }
-  WH.n = n; WH.lim = n; WH.step[0] = WH.step[1] = 0xFF; WH.job = 0xFF; WH.shown = 0; WH.until = 100; WH_FLIP = 0;
+  WH.n = n; WH.lim = n; WH.step[0] = WH.step[1] = 0xFF; WH.job = 0xFF; WH.shown = 0; WH.until = 100; WH_FLIP = 0; WH_BUSY = 0;
   /* (planes 2-3 of the sets' cells clear: the steps write planes 0-1 only) */
   for (u8 k = 0; k < 2; k++) { u16 c = (k ? WH.b1 : WH.b0) << 6; for (u8 i = 0; i < (u8)(n << 2); i++, c += 64) { vaddr(c + 32); for (u8 j = 0; j < 32; j++) vw(0); } }
 }
@@ -98,7 +98,7 @@ void wh_setup(void) {
 #error the wheel's still parts are not in page 0 (the page wheel.c runs in)
 #endif
 #define WH_EST (WS[38])
-static u8 est(u8 ph) { return ph < 16 ? (WH.slot[ph] == 0xFF ? 0 : 5) : ph < 26 ? 3 : ph < 36 ? 6 : 10; }
+static u8 est(u8 ph) { return ph < 16 ? (WH.slot[ph] == 0xFF ? 0 : 4) : ph < 26 ? 3 : ph < 36 ? 5 : 10; }
 static void phase(u8 n) {
   u8 set = WH.shown ^ 1, ph = WH.phase; u8 s3 = get3(); map3(D_WHEEL_BANK);
   WS[19] = 0; WS[20] = (u8)((set ? WH.b1 : WH.b0) >> 2); wcell = (u16)WS[20] << 8;   /* (its first cell × 64: a multiple of 256) */
@@ -140,7 +140,10 @@ void wh_work(void) {
     u8 t = spent(); if (t >= WH.until) break;
     t = WH.until - t;   /* (the ticks left) */
     u8 ph = WH.phase, n = 255;
-    if (ph >= 16 && ph < 26) { if (t < 3) break; n = (t - 2) * 3; }   /* (a spoke: about 3 dots a tick, its start 2) */
+    if (ph >= 16 && ph < 26) {   /* (a spoke: about 3 dots a tick, its start 2; on a busy screen (WH_BUSY: THE END) one is
+                                    begun with 10 ticks left, 2 dots a tick (its start and dots there took up to 8 + 0.41 each)) */
+      if (WS[39] || !WH_BUSY) { if (t < 3) break; n = (t - 2) * 3; } else { if (t < 10) break; n = (t - 8) * 2; }
+    }
     else if (t <= WH_EST) break;
 #ifdef WHPROF
     *(volatile u8 *)0x1800 = 10 + (ph < 16 ? 0 : ph < 26 ? 1 : ph < 36 ? 3 : 2);
