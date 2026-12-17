@@ -1308,3 +1308,49 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 /* [12-17 こあ] the lane's settings (bend range, modulation): the inspector's drag field */
 .lopt .lo .inum{flex:1;height:24px;border-color:var(--line2);background:#0c1118;font:600 14px var(--mono,monospace);color:#e6ebf2}
 .lopt .lo .inum .inv{flex:1;text-align:right;font-weight:600}
+/* ---------- the meters (js/ui/meter.js): a floating plug-in window, opened from the small scope ---------- */
+#scope{cursor:pointer;transition:border-color .12s,box-shadow .12s}
+#scope:hover{border-color:rgba(94,224,192,.5);box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 0 3px rgba(94,224,192,.08)}
+#scope.on{border-color:rgba(94,224,192,.75);box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 12px rgba(94,224,192,.25)}
+.mtw{position:fixed;z-index:40;display:flex;flex-direction:column;min-width:520px;min-height:320px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#151c26,#0c1118 60%,#0a0e14);border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.6)}
+.mth{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;flex:none;cursor:grab;user-select:none;touch-action:none;
+  background:linear-gradient(180deg,#1f2732,#171e28);border-bottom:1px solid rgba(0,0,0,.5);box-shadow:0 1px 0 rgba(255,255,255,.04)}
+.mth:active{cursor:grabbing}
+.mth .mti{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#0a1210;border:1px solid rgba(94,224,192,.35);color:var(--ac);box-shadow:0 0 10px rgba(94,224,192,.2)}
+.mth .mti svg{width:15px;height:15px}
+.mth>b{font:800 13.5px var(--mono);letter-spacing:.22em;color:#dfe8f0}
+.mtmods{display:flex;gap:3px;margin-left:10px}
+.mtc{height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:#0d1218;color:#6f7d8c;font:700 10.5px var(--mono);letter-spacing:.08em;cursor:pointer}
+.mtc:hover{color:#c6d0dc;border-color:rgba(255,255,255,.2)}
+.mtc.on{color:var(--ac);border-color:rgba(94,224,192,.45);background:rgba(94,224,192,.09)}
+.mtb2{width:28px;height:26px;display:grid;place-items:center;border-radius:7px;border:1px solid transparent;background:none;color:#9aa7b6;cursor:pointer;padding:0}
+.mtb2 svg{width:15px;height:15px}
+.mtb2:hover{background:rgba(255,255,255,.07);color:#fff}
+.mtbody{flex:1;display:flex;flex-direction:column;gap:6px;padding:6px;min-height:0}
+.mtr{display:flex;gap:6px;min-height:0;flex:62 1 0}
+.mtr+.mtr{flex:38 1 0}
+.mtm{display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:10px;background:linear-gradient(180deg,#0e141b,#090d12);border:1px solid rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),inset 0 0 0 1px rgba(0,0,0,.4);overflow:hidden}
+.mtm>header{display:flex;align-items:center;gap:8px;height:24px;padding:0 6px 0 10px;flex:none;border-bottom:1px solid rgba(255,255,255,.04)}
+.mtm>header b{font:800 10px var(--mono);letter-spacing:.18em;color:#7c918c;margin-right:auto;white-space:nowrap}
+.m-spec,.m-loud{flex:1 1 0}
+.m-lvl{flex:none;width:168px}
+.m-phase,.m-vu{flex:none}
+.mtr.nowide>.mtm{flex:1 1 0;width:auto!important}
+.mtseg{display:flex;border-radius:6px;border:1px solid rgba(255,255,255,.09);overflow:hidden;flex:none}
+.mtseg button{height:18px;padding:0 7px;border:0;background:#0b1015;color:#687684;font:700 9.5px var(--mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.mtseg button+button{border-left:1px solid rgba(255,255,255,.07)}
+.mtseg button:hover{color:#c6d0dc}
+.mtseg button.on{background:rgba(94,224,192,.14);color:var(--ac)}
+.mtcv{position:relative;flex:1;min-height:0}
+.mtcv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mtcv.gon canvas.ovl{pointer-events:none}
+.mtcv.cor{flex:none;height:56px;border-top:1px solid rgba(255,255,255,.04)}
+.m-lvl canvas{cursor:pointer}
+.mtrz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;
+  background:linear-gradient(135deg,transparent 0 55%,rgba(255,255,255,.22) 55% 60%,transparent 60% 70%,rgba(255,255,255,.22) 70% 75%,transparent 75%)}
+.m-spec,.m-loud,.m-vu{container-type:inline-size}
+@container (max-width:430px){.mtseg[data-k=slope]{display:none}}
+@container (max-width:330px){.mtseg[data-k=target] button:last-child{font-size:0}.mtseg[data-k=target] button:last-child::before{content:'−9';font-size:9.5px}}
+@container (max-width:380px){.mtseg[data-k=vuRef] button:last-child{font-size:0}.mtseg[data-k=vuRef] button:last-child::before{content:'−12';font-size:9.5px}}

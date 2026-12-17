@@ -938,5 +938,17 @@ T.add('tr', {
 "nPitch": "Perde",
 "nLen": "Uzunluk",
 "nPos": "Konum",
-"qEndS": "Sonlar da"
+"qEndS": "Sonlar da",
+"meterOpen": "Ölçerler (spektrum, seviye, faz, ses yüksekliği, VU)",
+"k_meter": "Ölçerler",
+"mtShow": "Bu bölümü göster / gizle",
+"mtReset": "Sıfırla (tepeler, ses yüksekliği, en yüksekler)",
+"mtClose": "Kapat",
+"mtMode": "Görünüm: 1/3 oktav, FFT, spektrogram",
+"mtSlope": "Eğim (tizleri 1 kHz çevresinde yükseltir)",
+"mtLvlH": "L/R: tepe (soluk kısım) ve RMS; M/S: ses yüksekliği (üçgen hedef). Tıklayınca en yüksekler sıfırlanır",
+"mtAuto": "Gonyometre yakınlığı: AUTO kısık sesi büyütür, 1:1 tam ölçekli monoyu çembere getirir",
+"mtCorr": "Faz korelasyonu (+1 mono, 0 civarı geniş, 0 altı ters faz: monoda kaybolur) ve sol / sağ denge",
+"mtTarget": "Ses yüksekliği hedefi (−14 yayın akışı, −16, −23 yayın, −9 yüksek)",
+"mtVuRef": "0 VU gösteren seviye"
 });
