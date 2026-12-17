@@ -456,11 +456,11 @@ async function record(p, screen, variants) {
       sp.setup(V.v);
       const frames = [];
       let bad = 0;
-      for (let t = V.t0; t <= V.t1; t++) { const f = __REC.frame(() => sp.draw(V.v, t)); frames.push(f); if (V.check) { const n = __REC.check(() => sp.draw(V.v, t), f); if (n) { bad++; if (bad < 6) console.log(screen, V.name, 't', t, n, 'px differ'); } } }
+      for (let t0 = V.t0; t0 <= V.t1; t0++) { const t = V.half ? V.t0 + ((t0 - V.t0) & ~1) : t0; const f = __REC.frame(() => sp.draw(V.v, t)); frames.push(f); if (V.check) { const n = __REC.check(() => sp.draw(V.v, t), f); if (n) { bad++; if (bad < 6) console.log(screen, V.name, 't', t, n, 'px differ'); } } }
       if (V.check) frames.bad = bad;
       __REC.use(null); BBX.game.lang = 'en';
       return { frames, bad: frames.bad || 0, news: __REC.take() };
-    }, [screen, V, pageScreens.toString()]);
+    }, [screen, Object.assign({}, V, { half: !!process.env.NG8 }), pageScreens.toString()]);   // (NG8, the 8 MB trial: the screens move every other frame)
     for (const n of r.news) imgs.push({ id: n.id, w: n.w, h: n.h, d: Buffer.from(n.d, 'base64') });
     vars.push({ name: V.name, t0: V.t0, frames: r.frames, bad: r.bad });
   }

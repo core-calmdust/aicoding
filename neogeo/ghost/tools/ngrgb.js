@@ -91,7 +91,7 @@ function solveGroup(G) {
     if (p.eight) { p.ref.pal = G.pal0 + bp; p.ref.t = place8(p.eight.map(px => { const idx = new Uint8Array(256); for (let i = 0; i < 256; i++) idx[i] = px[i] < 0 ? 0 : 1 + nearest(px[i], P); return idx; })); continue; }
     const idx = new Uint8Array(256);
     for (let i = 0; i < 256; i++) idx[i] = p.px[i] < 0 ? 0 : 1 + nearest(p.px[i], P);
-    p.ref.pal = G.pal0 + bp; Object.assign(p.ref, place(idx, G.pal0 + bp, p.noFlip));
+    p.ref.pal = G.pal0 + bp; Object.assign(p.ref, place(idx, G.pal0 + bp, p.noFlip, P));
   }
 }
 function mergeCost(a, b) {
@@ -101,12 +101,48 @@ function mergeCost(a, b) {
 // tiles: shared when the same indices and palette (or a mirror image of one)
 const tkeys = new Map();
 const flipIdx = (ix, h, v) => { const o = new Uint8Array(256); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) o[y * 16 + x] = ix[(v ? 15 - y : y) * 16 + (h ? 15 - x : x)]; return o; };
-function place(idx, pal, noFlip) {
+function place(idx, pal, noFlip, P) {
   const k = pal + ':' + Buffer.from(idx).toString('base64');
   if (tkeys.has(k)) return { t: tkeys.get(k), fl: 0 };
   if (!noFlip) for (const fl of [1, 2, 3]) { const kk = pal + ':' + Buffer.from(flipIdx(idx, fl & 1, fl & 2)).toString('base64'); if (tkeys.has(kk)) return { t: tkeys.get(kk), fl }; }
-  const t = tiles.length; tiles.push({ idx }); tkeys.set(k, t); return { t, fl: 0 };
+  if (NEAR && P) { const m = near.find(idx, pal, noFlip, P); if (m) return m; }
+  const t = tiles.length; tiles.push({ idx, pal }); tkeys.set(k, t);
+  if (NEAR && P) near.add(idx, pal, t, P);
+  return { t, fl: 0 };
 }
+// NG8 (the 8 MB C ROM trial): a tile that differs from one already placed (same palette, same see-through dots) by
+// little enough takes that one. The error: the colour distance d2 summed over the dots (NG8_E); a tile's colours are
+// looked up through a grid of their mean (a lower bound of the sum), so only near ones are compared
+const NEAR = !!process.env.NG8, NEAR_E = +(process.env.NG8_E || 0), NEAR_M = +(process.env.NG8_M || 1e6), NEAR_LOG = [];
+const near = (() => {
+  const buckets = new Map(), dtab = new Map(), S = 1.5;
+  const tab = (pal, P) => { let d = dtab.get(pal); if (d) return d; d = new Int32Array(256);
+    for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) d[a * 16 + b] = a && b && P[a - 1] != null && P[b - 1] != null ? d2(P[a - 1], P[b - 1]) : (a === b ? 0 : NEAR_M);
+    dtab.set(pal, d); return d; };
+  // (the see-through dots: all of them must match, or with NG8_M a 4×4 map of the blocks at least half drawn)
+  const sig = (idx, P) => { let n = 0, r = 0, g = 0, b = 0; const m = Buffer.alloc(32), q = new Uint8Array(16);
+    for (let i = 0; i < 256; i++) if (idx[i]) { m[i >> 3] |= 1 << (i & 7); q[((i >> 6) << 2) | ((i & 15) >> 2)]++; const c = P[idx[i] - 1] || 0; r += RR(c); g += GG(c); b += BB(c); n++; }
+    const mk = NEAR_M < 1e6 ? [...q].map(v => v >= 8 ? 1 : 0).join('') : m.toString('base64');
+    return { mk, n, v: [r / n * Math.sqrt(3), g / n * 2, b / n * Math.sqrt(2)] }; };
+  const cellOf = v => v.map(x => Math.floor(x / S));
+  function add(idx, pal, t, P) { const s = sig(idx, P), c = cellOf(s.v), k = pal + '|' + s.mk + '|' + c.join(',');
+    let L = buckets.get(k); if (!L) buckets.set(k, L = []); L.push({ t, idx }); }
+  function find(idx0, pal, noFlip, P) {
+    const d = tab(pal, P); let best = null, be = NEAR_E + 1;
+    for (const fl of noFlip ? [0] : [0, 1, 2, 3]) {
+      const idx = fl ? flipIdx(idx0, fl & 1, fl & 2) : idx0, s = sig(idx, P); if (!s.n) continue;
+      const c = cellOf(s.v), R = Math.ceil(Math.sqrt(NEAR_E / s.n) / S);
+      for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) for (let l = -R; l <= R; l++) {
+        const L = buckets.get(pal + '|' + s.mk + '|' + (c[0] + i) + ',' + (c[1] + j) + ',' + (c[2] + l)); if (!L) continue;
+        for (const o of L) { let e = 0; const ix = o.idx; for (let q = 0; q < 256 && e < be; q++) e += d[idx[q] * 16 + ix[q]];
+          if (e < be) { be = e; best = { t: o.t, fl }; } }
+      }
+    }
+    NEAR_LOG.push(best ? be : -1);
+    return best;
+  }
+  return { add, find };
+})();
 const p8 = new Map();
 function place8(idxs) {
   const k = idxs.map(ix => Buffer.from(ix).toString('base64')).join('|');
@@ -144,4 +180,4 @@ function encodeC() {   // C1/C2 interleaved as the .neo stores it, padded to a p
 }
 // the sprite attribute word of a tile ref: palette, tile bits 16-19, mirror bits
 const attr = r => ((r.pal & 255) << 8) | (((r.t >> 16) & 15) << 4) | (r.an === 8 ? 8 : 0) | (r.fl || 0);
-module.exports = { group, groups, solve, palWords, encodeC, idxTile, tiles, attr, ngWord, key, c5 };
+module.exports = { NEAR_LOG, group, groups, solve, palWords, encodeC, idxTile, tiles, attr, ngWord, key, c5 };
