@@ -1044,10 +1044,11 @@ input[type=range]:disabled{opacity:.4;cursor:default}
 /* [12-17 こあ「ここの部分はピアノロール上のセンターに」] the edit bar: the tool, grid, velocity and quantize set in the
    middle over the roll, follow / undo / redo at the right */
 .ebar{display:flex}
-.ebar .ebl{flex:1 1 0;min-width:0}
+/* [12-17 こあ「クオンタイズ部分は左寄せで OK」] the quantize box at the left, the tool / grid / velocity set centred */
+.ebar .ebl{flex:1 1 0;min-width:max-content;display:flex;align-items:center;gap:8px}
 .ebar .ebc{display:flex;align-items:center;gap:8px;flex:none}
 .ebar .ebr{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:1 1 0;min-width:max-content}
-.ebar.mx .ebc,.ebar.mx .fol{visibility:hidden}
+.ebar.mx .ebc,.ebar.mx .ebl,.ebar.mx .fol{visibility:hidden}
 @media (max-width:1340px){#top .brand .wm{width:64px}#songSel{min-width:80px;max-width:88px}}
 .ebar .ebc>*{flex:none}
 /* [12-17 こあ「全てのスライダーをクオンタイズの細いやつに統一」] the lying faders (track list, inspector) drawn as the

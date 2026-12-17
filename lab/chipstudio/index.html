@@ -11,7 +11,7 @@
 <link href="../../shared/fonts/gf-outfit-wght-400-500-600-700.css?v=1" rel="stylesheet">
 <link href="../../shared/fonts/gf-zen-kaku-gothic-new-wght-400-500-700.css?v=1" rel="stylesheet">
 <link href="../../shared/fonts/gf-jetbrains-mono-wght-500-700.css?v=1" rel="stylesheet">
-<link rel="stylesheet" href="css/studio.css?v=74">
+<link rel="stylesheet" href="css/studio.css?v=75">
 <script>window.CS_V = 67;</script>
 </head>
 <body>
@@ -64,13 +64,14 @@
       <div class="ovw"><canvas id="ov" tabindex="0"></canvas><div class="arrhd"><div id="tracks"></div></div><div class="arrhs" data-i18n-title="splitH"></div><button class="uadd2" id="unitAdd" data-i18n-title="unitAddH" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="unitAdd"></span></button></div>
       <div class="split h arrsp" data-var="--arr" data-dir="1" data-min="70" data-max="2000" data-keep="140" data-def="256"></div>
       <div class="ebar" id="ebar">
-        <span class="ebl"></span>
+        <span class="ebl">
+        <span class="qbar" id="qbar"></span>
+        </span>
         <span class="ebc">
         <button class="ib tsel" id="btnTool" data-i18n-title="toolPick"><svg viewBox="0 0 24 24" class="ti"></svg><span id="toolName"></span><svg viewBox="0 0 24 24" class="cv"><path d="M7 10l5 5 5-5"/></svg></button>
         <span class="trkonly" hidden><label class="mini"><select id="octSel" data-i18n-title="oct"></select></label><label class="mini"><select id="stepSel" data-i18n-title="step"></select></label><i class="hq" id="trkHelp">?</i></span>
         <label class="mini"><span data-i18n="snap">グリッド</span><select id="snapSel"></select></label>
         <label class="mini vel"><span data-i18n="vel">ベロシティ</span><input id="velIn" type="range" min="1" max="127" value="100"><b id="velOut">100</b></label>
-        <span class="qbar" id="qbar"></span>
         </span>
         <span class="ebr">
         <button class="ib tog fol" id="btnFollow" data-i18n-title="followR" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg></button>
