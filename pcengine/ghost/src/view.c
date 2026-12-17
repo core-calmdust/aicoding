@@ -137,7 +137,7 @@ static void draw_cart(void) {
 }
 
 /* the frame's sprites, front to back */
-void clear_sprites(void), card_sprites(void), card_chains(void), card_peek(void), card_cond(void); extern u8 sat_n, sat_max;
+void clear_sprites(void), card_sprites(void), card_chains(void), card_peek(void), card_cond(void), card_clips(void); extern u8 sat_n, sat_max;
 void view_draw(void) {
   cx = PX(cam_x + FX_HALF); cy = PX(cam_y + FX_HALF); made &= 0x7F;
   u8 ca = S.mode == M_INTRO && !S.tut;
@@ -145,7 +145,7 @@ void view_draw(void) {
 #ifndef NOCARD
   if (ca) { far(32, card_cond); far(11, card_peek); far(14, card_sprites); far(11, card_chains); }   /* (the stage card: card3.c, card4.c) */
 #endif
-  if ((S.mode == M_CLEAR || ca) && tk_pr && tk_mcell != 0xFFFF && sat_n + TK_NM <= sat_max) { tk_m0 = sat_n; sat_n += TK_NM; }   /* (the masks' entries: tk_clip; the stage card's ticket's too) */
+  { u8 nm = ca ? 2 * TK_NM : TK_NM; if ((S.mode == M_CLEAR || ca) && tk_pr && tk_mcell != 0xFFFF && sat_n + nm <= sat_max) { tk_m0 = sat_n; sat_n += nm; } }   /* (the masks' entries: tk_clip; the stage card's ticket's and its line's, cardB.c) */
   /* words and sparks first (in front) */
   for (u8 i = 0; i < MAXPOP; i++) { Pop *p = &pops[i]; if (p->t) words(i, p->s, p->n, p->c, SX(p->x), SY(p->y) - 8); }
   if (S.tchain_t && S.tchain >= 3) {   /* a run of tickets: ×4 … ×12 over the cart */
@@ -175,7 +175,7 @@ void view_draw(void) {
     } }
   /* the track's marks last (behind the rest) */
   far(13, marks_draw);
-  if (tk_m0 != 0xFF) far(11, tk_clip);   /* (the world's sprites off the ticket) */
+  if (tk_m0 != 0xFF) { if (ca) far(26, card_clips); else far(11, tk_clip); }   /* (the world's sprites off the ticket) */
 }
 
 #pragma clang attribute pop

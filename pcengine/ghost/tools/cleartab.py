@@ -38,7 +38,7 @@ import numpy as np
 from pcetile import q9, vce
 PAL = json.loads(subprocess.run(['node', os.path.dirname(__file__) + '/spritedump.js'], capture_output=True, text=True, check=True).stdout)['PAL']
 def c9(ch): h = PAL[ch]; return tuple(int(x) for x in q9(np.array([int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)])))
-TK = '1DqsFErfuAn'
+TK = '1DqsFErfuAnm'   # (m: the stage card's line, card8.c loads all 16)
 arr('u16', 'TK_VCE', [0] + [vce(c9(c)) for c in TK] + [0] * (15 - len(TK)))
 out += ['#define TK_%s %d' % ({'1': 'K'}.get(c, c.upper() if c.islower() else c + 'U'), i + 1) for i, c in enumerate(TK)]
 r, g, b = c9('1'); out.append(f'#define DK_R {r}\n#define DK_G {g}\n#define DK_B {b}   /* the dim screens\' dark (game.js K.dim colour 1) */')

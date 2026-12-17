@@ -17,8 +17,9 @@ void tki_place(void) {
   tk_th = 38; tk_rows = 5;
   u16 cx = camx, cy = camy;
   tk_wc0 = (s16)((cx + 164 - (w >> 1)) >> 3); tk_x = (s16)((u16)tk_wc0 << 3) - (s16)cx;
-  u8 r = (u8)((cy + 100 - PY + 4) >> 3); if (r < bg_rtop) r = bg_rtop; if (r + 5 > bg_rows) r = bg_rows - 5;
+  u8 r = (u8)((cy + 100 - PY + 4) >> 3); if (r < bg_rtop) r = bg_rtop; if (r + 8 > bg_rows) r = bg_rows - 8;   /* (and the line's 3 under it: cardD.c) */
   tk_wr0 = r; tk_y = (s16)((u16)r << 3) - (s16)cy + PY;
+  LN.tc0 = LN.lc0 = tk_wc0; LN.tr0 = r; LN.lnc = 0; LN.ls = 0;   /* (the line: none yet, cardC.c) */
   tk_hid = 0; tk_stg = 0xFFFF; tk_spn = 0; tk_new = 2; tk_pr = 1; tk_cr = (s16)w + 2;   /* (tk_pr: its rows printed, card5.c; and tk_clip's) */
   u16 g = GRP[CD.ng - 1]; for (u8 i = 0; i < 5; i++) tk_pcell[i] = g + (i < 2 ? i : 2);   /* (the card's last cell group: card.c; its last cell the masks') */
   tk_mcell = g + 3; vaddr(tk_mcell << 6); for (u8 i = 0; i < 64; i++) vw(i < 16 ? 0xFFFF : 0);   /* (colour 1 all over: cardB.c's masks) */
