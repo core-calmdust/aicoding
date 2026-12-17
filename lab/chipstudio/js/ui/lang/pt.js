@@ -318,7 +318,7 @@ T.add('pt', {
 "pg_citypop": "City pop",
 "pg_game": "Games",
 "pg_generic": "Genérico",
-"presetH": "Presets para o chip desta faixa. Clique para ouvir; clique duplo ou + para adicioná-lo aos instrumentos (uma cópia que você pode editar).",
+"presetH": "Presets para o chip desta faixa. Clique para ouvir; clique duplo ou + para adicioná-lo aos instrumentos (uma cópia que você pode editar). Cada cartão desenha a forma do seu som (a linha pontilhada: onde a nota é solta). Setas para mover e ouvir, Espaço para ouvir, Enter para adicionar.",
 "presetAll": "Todos",
 "presetNone": "Nada encontrado",
 "presetPlay": "Ouvir",
