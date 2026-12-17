@@ -50,7 +50,7 @@ class Arrange {
     try { this.lnh = JSON.parse(localStorage.getItem('chipstudio-lnh') || '{}') || {}; } catch (e) {}
     try { this.fk = JSON.parse(localStorage.getItem('chipstudio-trh') || '{}') || {}; const o = JSON.parse(localStorage.getItem('chipstudio-trak') || '{}') || {}; if (o.l) { this.akr = o.l; this.akx = o.x || {}; } else this.akr = o; } catch (e) {}
     // [12-17 こあ「追従ボタンはアレンジ、ピアノロール側にそれぞれ」] the arrangement's own follow (App S.followA)
-    { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg><span data-i18n="k_follow"></span>'; b.lastChild.textContent = T('k_follow');
+    { const b = this.folBtn = document.createElement('button'); b.className = 'ib tog arrfol'; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg>'; b.setAttribute('aria-label', T('k_follow'));   // icon only (こあ 12-18「言葉は不要」), the tooltip names it
       b.onpointerdown = e => e.stopPropagation(); b.onclick = () => { app.setFollow('a', !app.S.followA); }; cv.parentElement.append(b); }
     this.zoom = window.StudioZoom.attach(cv.parentElement, {
       h: { get: () => this.zx, min: () => this.fitZ() / ZOUT, max: () => ZMAX, reset: () => { this.fit = true; this.draw(); },

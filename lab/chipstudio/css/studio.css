@@ -1427,3 +1427,7 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 .pop .ccr .ccuse{color:#f2c14e;border-color:rgba(242,193,78,.45)}
 .pop .cclearn{color:#ff8fd0}.pop .cclearn .ccn{color:#ff8fd0}
 .pop .ccg{position:sticky;top:0;z-index:1;background:var(--p2);padding:7px 10px 3px;font-size:11.5px}
+
+/* the arrangement's follow button: the icon alone (こあ 12-18「言葉は不要です」) */
+.arrfol{left:calc(var(--trk,200px) - 41px)!important;width:35px!important;padding:0!important}
+.arrfol svg{width:17px!important;height:17px!important}
