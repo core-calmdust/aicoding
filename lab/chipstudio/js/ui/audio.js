@@ -19,7 +19,7 @@ const Audio = {
     this.ready = p.then(() => {
       const node = new AudioWorkletNode(this.ctx, 'chip-studio', { outputChannelCount: [2] });
       node.connect(this.ctx.destination);
-      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js'; };
+      node.port.onmessage = e => { const d = e.data; if (d.type === 'pos') { this.last = d; if (this.onPos) this.onPos(d); } else if (d.type === 'end' && this.onEnd) this.onEnd(d); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js'; };
       this.node = node; for (const m of this.queue) node.port.postMessage(m); this.queue = [];
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
