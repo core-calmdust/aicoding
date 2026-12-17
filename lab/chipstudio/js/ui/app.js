@@ -846,13 +846,13 @@ class App {
     const I = this.tryInst || (!this.recording && this.keyInst) || this.P.insts[this.S.inst] || this.P.insts[0];
     const li = CS.layerOf(I, vel), L = I.layers[li];   // (keyInst: the preset picked in the library, played from the keys while it is open)
     const vol = this.chan().kind === 'dpcm' ? 15 : (L.velVol === false ? 15 : CS.velVol(vel, L.curve || 1));
-    this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0, chord || null], insts: [CS.resolve(I)[li]] });
+    this.audio.post({ type: 'live', ch: this.S.ch, ev: [0, p, 0, 0, vol, 0, 0, 0, -1, 0, chord || null], insts: [CS.resolve(I)[li]], pure: !!(this.tryPure || (I === this.keyInst && this.keyInst)) });   // (pure: a preset, heard in the middle at 0 dB whatever the track's settings)
     this.lit = p; this.roll.dirty = true;
   }
   // the PC keyboard as a piano (Z row from C4, Q row from C5): the key's note, or undefined
   pcKey(code) { return PCKEYS[code]; }
   // an instrument not in the project (a preset) heard on the channel: one note, let go after ms
-  audition(I, p, ms) { this.tryInst = I; this.preview(p, true, this.S.vel); this.tryInst = null; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
+  audition(I, p, ms, pure) { this.tryInst = I; this.tryPure = !!pure; this.preview(p, true, this.S.vel); this.tryInst = null; this.tryPure = false; clearTimeout(this.audT); this.audT = setTimeout(() => this.preview(null), ms || 700); }
   auditionLayer(ii, li) {
     const I = this.P.insts[ii]; const L = I.layers[li], b = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, v = Math.round((L.from + b) / 2);
     const k = this.chan().kind, p = k === 'noise' ? 4 : k === 'opllr' ? 4 : k === 'opnar' ? 5 : k === 'dpcm' ? 0 : k === 'tri' ? 57 : 72;

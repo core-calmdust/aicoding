@@ -69,6 +69,13 @@ const HW_GAIN = { fc: 1.12, gb: 1.75, pce: 1.85, msx: 1.25, md: 0.8, sms: 1.6, p
 /* a stack's transport: what the page (worklet.js) does to one sequencer, done to each unit's, with every channel under
    its name in the project (a second copy's G1 is G1_2) */
 const NOSONG = { len: 0, loop: -1, ch: {}, insts: [], auto: {}, pan: null };
+/* a compiled song with only what sounds the same for any track (the S-DSP's echo, the SPU's reverb, the LED filter, the
+   bubble's filter): no notes, no pan, no bus, no lines. The library's preset heard on chips of its own (worklet audR) */
+CS.songSound = C => {
+  if (!C) return null;
+  const one = u => Object.assign({}, NOSONG, { bus: null, busA: null, echo: u.echo || null, rev: u.rev || null, led: u.led || 0, bflt: u.bflt || 0 });
+  return C.units ? Object.assign({}, NOSONG, { bus: null, busA: null, units: C.units.map(u => one(u || {})) }) : one(C);
+};
 class MultiSeq {
   constructor(r) { this.r = r; this._song = null; }
   get subs() { return this.r.subs || []; }
