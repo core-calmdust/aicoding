@@ -68,11 +68,13 @@ void boss_begin(void) {
   pop_add(cam_x + V(160), cam_y + V(70), 120, HC_P, k == BK_RING ? LW_MIDNIGHT : k == BK_CLOCK ? LW_CUCKOO : k == BK_STORM ? LW_THUNDER : LW_MANOR);
 }
 /* spawn_at (play.c): the x the cart comes back at (bs_x), the boss back where he waits */
+void boss_heal(void);
 void boss_respawn(void) {
   s16 lap = (s16)LV(LH_LAP);
   /* a miss after he fell: on the straight just before the station, past every lap (game.js spawnAt) */
   if (BS.dead && lap) { s16 g = LV(LH_GOAL) ? (s16)LV(LH_GOAL) - 90 : (s16)LV(LH_BOSSX) + 5 * lap + 16; if (bs_x < g) bs_x = g; return; }
-  if (BS.k == BK_MANOR) { BS.st = BS.st == MN_DOOR ? MN_DOOR : MN_WIN; BS.thr = BS.mn_wo == 255 ? 0 : BS.thr; }   /* (game.js bossReset: back on the track, the window kept open) */
+  far(21, boss_heal);   /* (his strength: bossh.c) */
+  if (BS.k == BK_MANOR) { if (BS.st != MN_DOOR) BS.st = MN_WIN; }   /* (game.js bossReset: back on the track) */
   else { BS.st = BS_ENTER; BS.thr = 0; }
   BS.t = 0; BS.sx = V(360); BS.wait = 1; BS.wind = 0; BS.pend = 0; BS.tq = 0; BS.hit = 0; BS.kill = 0;
   if (pkind >= 3) pkind = 0;
