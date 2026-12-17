@@ -88,7 +88,7 @@ class Insp {
   sync(force) {
     if (this.held && !force) return; const A = this.app, S = A.S, q = A.arr && A.arr.sel;
     let ss = 0; for (const n of S.sel) ss += nid(n) * 7 + n.t + n.p * 3 + n.d + n.v;
-    const key = [S.ch, S.song, A.undoS.length, A.redoS.length, S.sel.size, ss, q ? [q.r0, q.r1, q.b0, q.b1].join('.') : '-', A.arr && A.arr.mini ? 1 : 0, S.q.q, S.q.sw, S.snap].join();
+    const key = [S.ch, S.song, A.undoS.length, A.redoS.length, S.sel.size, ss, q ? [q.r0, q.r1, q.b0, q.b1].join('.') : '-', A.arr && A.arr.mini ? 1 : 0, S.q && S.q.q, S.q && S.q.sw, S.snap].join();
     if (key === this.key && !force) return; this.key = key;
     this.region(); this.note();
   }
