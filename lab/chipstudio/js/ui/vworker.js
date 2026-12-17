@@ -7,8 +7,8 @@ const post = (m, tr) => self.postMessage(m, tr || []);
 
 // the mix (48 kHz, both sides where the hardware is stereo) or a channel alone (16 kHz, as 16-bit at full scale)
 function sound(m) {
-  const r = new CS.Renderer(m.sr, 1024); r.setProject(P); r.setStage(stage); if (m.mute) r.setMute(new Set(m.mute));
-  r.seq.load(C); r.seq.start(0);
+  const r = new CS.Renderer(m.sr, 1024); r.setProject(P); r.setStage(stage); if (m.mute) r.setMute(new Set(m.mute)); else r.setFx(P);   // (the mix: the master's inserts)
+  r.seq.load(C); r.seq.start(0); r.prime();
   const N = Math.round(secs * m.sr), out = new Float32Array(N), R = m.right && r.stereo ? new Float32Array(N) : null;
   let t0 = performance.now();
   for (let i = 0; i < N; i += 1024) {

@@ -1,0 +1,243 @@
+/* BIT8YTE — plugin windows: the master's inserts (mfxui.js) and the chips' own effects (fxwin.js) open as floating
+   windows the way a DAW opens a plugin — over the work, several at once, moved by their title bar, each remembering
+   where it was. This file is their frame and their controls:
+   - the window (Plugs.win): a title bar with the power switch, the name, the preset menu (◂ ▸ to step), A / B
+     comparison (A→B copies), undo / redo, the size (80 / 100 / 125 %) and close; a footer for the plugin's own;
+   - a knob (Plugs.knob): drag up / down (Shift or Ctrl / ⌘: finer), double-click or Alt+click for the default, click the
+     value to type one, the wheel when the mixer's "move faders with the wheel" is on; a whole drag is one undo step;
+   - a segmented switch, an LED button, meters and canvases sized for the screen's pixels.
+   The windows draw their moving parts (spectra, meters, histories) on canvases in one animation loop, only while open. */
+(function () {
+'use strict';
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const LS = 'chipstudio-plugwin';
+const store = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
+const keep = (id, o) => { try { const s = store(); s[id] = Object.assign(s[id] || {}, o); localStorage.setItem(LS, JSON.stringify(s)); } catch (e) { /* private mode */ } };
+const ICON = {
+  power: '<svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  redo: '<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  menu: '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.5v.4"/><path d="M12 17h.01"/></svg>',
+};
+
+/* ---------- the value maps: a parameter's range as 0 – 1 on the knob ---------- */
+function mapOf(o) {
+  const lo = o.min, hi = o.max;
+  if (o.map === 'log') { const a = Math.log(lo), b = Math.log(hi); return { to: v => (Math.log(clamp(v, lo, hi)) - a) / (b - a), from: u => Math.exp(a + clamp(u, 0, 1) * (b - a)) }; }
+  if (o.map === 'pow') { const k = o.k || 2; return { to: v => Math.pow((clamp(v, lo, hi) - lo) / (hi - lo), 1 / k), from: u => lo + Math.pow(clamp(u, 0, 1), k) * (hi - lo) }; }
+  return { to: v => (clamp(v, lo, hi) - lo) / (hi - lo), from: u => lo + clamp(u, 0, 1) * (hi - lo) };
+}
+const snap = (v, o) => { if (o.step) v = Math.round(v / o.step) * o.step; else if (o.map === 'log') { const d = Math.pow(10, Math.floor(Math.log10(Math.abs(v) || 1)) - 2); v = Math.round(v / d) * d; } return clamp(+v.toFixed(6), o.min, o.max); };
+
+const Plugs = {
+  wins: {}, z: 60, app: null,
+  init(app) { this.app = app; },
+  wheelOK(e) { const A = this.app; return !!(A && A.S.mixWheel) && Math.abs(e.deltaY) > Math.abs(e.deltaX); },
+  // a window by id: raised if open, else made by make() (which returns the options for win())
+  open(id, make) { const W = this.wins[id]; if (W) { W.raise(); W.flash(); return W; } return this.win(make()); },
+  close(id) { const W = this.wins[id]; if (W) W.close(); },
+  isOpen(id) { return !!this.wins[id]; },
+  // after an undo, a new project, a song change: every window shows the parameters again (or closes when its target is gone)
+  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } },
+  loop() {
+    if (this.raf) return;
+    const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return; for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
+    this.raf = requestAnimationFrame(step);
+  },
+
+  /* ---------- the window ----------
+     o: { id, name, kind (the small brand line), acc (the accent colour), w (width), body (element), foot (element),
+          power: { get(), set(on) }, presets: [{ n, v }], get() (the settings), set(v) (put them, one undo step),
+          sync() (show the settings again), tick(t, W), valid(), help (tooltip), onClose() } */
+  win(o) {
+    const self = this, el = h('div', 'pw'), hd = h('div', 'pwh'), bd = h('div', 'pwb'), ft = h('div', 'pwf');
+    el.style.setProperty('--pa', o.acc || '#5ee0c0'); el.style.width = o.w + 'px'; el.dataset.id = o.id;
+    const pw = h('button', 'pwpow', ICON.power); pw.title = T('plugPow');
+    const nm = h('div', 'pwnm'); nm.append(h('b', '', o.name), h('small', '', o.kind || ''));
+    // presets: ◂ the name ▾ ▸
+    const pr = h('div', 'pwpr'), pp = h('button', 'pwib', ICON.prev), pn = h('button', 'pwib', ICON.next), pl = h('button', 'pwpl');
+    pp.title = T('plugPrev'); pn.title = T('plugNext'); pl.title = T('plugPresets'); pl.append(h('span', '', ''), h('i', '', ICON.menu)); pr.append(pp, pl, pn);
+    // A / B
+    const ab = h('div', 'pwab'), bA = h('button', 'on', 'A'), bB = h('button', '', 'B'), cp = h('button', 'cp', 'A→B'); ab.append(bA, bB, cp);
+    bA.title = bB.title = T('plugAB'); cp.title = T('plugABcp');
+    const un = h('button', 'pwib', ICON.undo), re = h('button', 'pwib', ICON.redo); un.title = T('undo'); re.title = T('redo');
+    const sz = h('button', 'pwsz', '100%'); sz.title = T('plugSize');
+    const hl = h('button', 'pwib', ICON.help); hl.title = o.help || ''; hl.tabIndex = -1;
+    const cl = h('button', 'pwib pwx', ICON.close); cl.title = T('close');
+    hd.append(pw, nm, h('span', 'pwsp'), pr, ab, h('i', 'pwdv'), un, re, h('i', 'pwdv'), sz, hl, cl);
+    if (!o.presets || !o.presets.length) pr.hidden = true;
+    if (!o.get) ab.hidden = true;
+    bd.append(o.body); if (o.foot) ft.append(o.foot); else ft.hidden = true;
+    el.append(hd, bd, ft); document.body.append(el);
+    const W = {
+      o, el, bd, ft, ab: { cur: 'A', A: null, B: null },
+      raise() { el.style.zIndex = ++self.z; for (const id in self.wins) self.wins[id].el.classList.toggle('top', self.wins[id] === W); },
+      flash() { el.classList.remove('fl'); void el.offsetWidth; el.classList.add('fl'); },
+      close() { if (o.onClose) o.onClose(); el.remove(); delete self.wins[o.id]; self.app && self.app.mix && self.app.mix.fxSlots && self.app.mix.fxSlots(); },
+      sync() {
+        if (o.power) { const on = !!o.power.get(); pw.classList.toggle('on', on); el.classList.toggle('byp', !on); }
+        if (o.presets) { const key = v => JSON.stringify(Object.assign({}, v, { on: 0 })), cur = key(o.get()), k = o.presets.findIndex(p => key(o.norm ? o.norm(p.v) : p.v) === cur); pl.firstChild.textContent = k >= 0 ? o.presets[k].n : (W.pn ? W.pn + ' *' : T('plugCustom')); W.pk = k; }
+        if (o.sync) o.sync(W);
+      },
+      zoom(z) { W.z = z; el.style.zoom = z; sz.textContent = Math.round(z * 100) + '%'; W.fit(); },
+      fit() { const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight; let x = r.left, y = r.top; x = clamp(x, 8 - r.width + 120, vw - 120); y = clamp(y, 4, vh - 44); if (x !== r.left || y !== r.top) { el.style.left = x / (W.z || 1) + 'px'; el.style.top = y / (W.z || 1) + 'px'; } },
+    };
+    this.wins[o.id] = W;
+    // where it was (else cascaded from the middle), its size
+    const s = store()[o.id] || {}, z = [0.8, 1, 1.25].includes(s.z) ? s.z : 1;
+    W.zoom(z);
+    if (s.x != null) { el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; }
+    else { const n = Object.keys(this.wins).length - 1, r = el.getBoundingClientRect(); el.style.left = Math.max(10, (innerWidth - r.width) / 2 + n * 28) / z + 'px'; el.style.top = Math.max(10, (innerHeight - r.height) / 2 - 40 + n * 28) / z + 'px'; }
+    W.fit();
+    // moving it by its title bar
+    hd.onpointerdown = e => {
+      if (e.button !== 0 || e.target.closest('button,select,input')) return;
+      e.preventDefault(); W.raise(); hd.setPointerCapture(e.pointerId); const zz = W.z || 1, x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(el.style.left), t0 = parseFloat(el.style.top);
+      el.classList.add('mv');
+      hd.onpointermove = ev => { el.style.left = l0 + (ev.clientX - x0) / zz + 'px'; el.style.top = Math.max(4 / zz, t0 + (ev.clientY - y0) / zz) + 'px'; };
+      hd.onpointerup = hd.onpointercancel = () => { hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; el.classList.remove('mv'); W.fit(); keep(o.id, { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); };
+    };
+    el.addEventListener('pointerdown', () => W.raise(), true);
+    cl.onclick = () => W.close();
+    sz.onclick = () => { const L = [0.8, 1, 1.25], z2 = L[(L.indexOf(W.z) + 1) % L.length]; W.zoom(z2); keep(o.id, { z: z2 }); if (o.resized) o.resized(W); };
+    un.onclick = () => this.app.undo(); re.onclick = () => this.app.redo();
+    if (o.power) pw.onclick = () => { o.power.set(!o.power.get()); W.sync(); }; else pw.disabled = true;
+    // presets
+    const choose = k => { const p = o.presets[k]; if (!p) return; W.pn = p.n; o.set(JSON.parse(JSON.stringify(p.v))); W.sync(); };
+    pp.onclick = () => choose(((W.pk >= 0 ? W.pk : 0) - 1 + o.presets.length) % o.presets.length);
+    pn.onclick = () => choose(((W.pk >= 0 ? W.pk : -1) + 1) % o.presets.length);
+    pl.onclick = () => {
+      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', o.acc);
+      let grp = null;
+      o.presets.forEach((p, k) => {
+        if (p.g && p.g !== grp) { grp = p.g; m.append(h('div', 'pwmg', p.g)); }
+        const b = h('button', k === W.pk ? 'on' : '', ''); b.textContent = p.n; b.onclick = () => { m.remove(); choose(k); }; m.append(b);
+      });
+      Plugs.menu(m, pl);
+    };
+    // A / B: the other slot's settings come in, these go into this one's
+    const swap = to => { if (W.ab.cur === to) return; W.ab[W.ab.cur] = JSON.stringify(o.get()); W.ab.cur = to; bA.classList.toggle('on', to === 'A'); bB.classList.toggle('on', to === 'B'); if (W.ab[to]) o.set(JSON.parse(W.ab[to])); W.sync(); };
+    bA.onclick = () => swap('A'); bB.onclick = () => swap('B');
+    cp.onclick = () => { const other = W.ab.cur === 'A' ? 'B' : 'A'; W.ab[other] = JSON.stringify(o.get()); cp.classList.add('ok'); setTimeout(() => cp.classList.remove('ok'), 500); };
+    const upd = () => { cp.textContent = W.ab.cur === 'A' ? 'A→B' : 'B→A'; }; bA.addEventListener('click', upd); bB.addEventListener('click', upd);
+    W.raise(); W.sync(); this.loop();
+    requestAnimationFrame(() => { if (o.resized) o.resized(W); });
+    if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots();
+    return W;
+  },
+  // a small menu under an element (closes on a click elsewhere)
+  menu(m, at) {
+    document.querySelectorAll('.pwmenu').forEach(x => x.remove());
+    document.body.append(m); const r = at.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    m.style.left = clamp(r.left, 6, innerWidth - mr.width - 6) + 'px'; m.style.top = (r.bottom + 4 + mr.height > innerHeight ? Math.max(6, r.top - mr.height - 4) : r.bottom + 4) + 'px';
+    m.style.zIndex = this.z + 10;
+    const off = e => { if (!m.contains(e.target)) { m.remove(); removeEventListener('pointerdown', off, true); } };
+    setTimeout(() => addEventListener('pointerdown', off, true), 0);
+    return m;
+  },
+
+  /* ---------- a knob ----------
+     o: { label, min, max, def, get(), set(v, phase: 'start' | 'move' | 'end' | 'once'), fmt(v), map: 'lin' | 'log' | 'pow',
+          step, size: 'xl' | 'l' | 'm' | 's', bip (the value the arc starts from), title, unit, parse(str) } */
+  knob(o) {
+    const M = mapOf(o), S = { xl: 74, l: 58, m: 46, s: 36 }[o.size || 'm'], el = h('div', 'pk pk-' + (o.size || 'm'));
+    const R = S / 2, rT = R - 4, a0 = -135, a1 = 135, rad = a => (a - 90) * Math.PI / 180, P = (a, r) => [R + r * Math.cos(rad(a)), R + r * Math.sin(rad(a))];
+    const arc = (A, B, r) => { if (B < A) [A, B] = [B, A]; const p = P(A, r), q = P(B, r); return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}A${r} ${r} 0 ${B - A > 180 ? 1 : 0} 1 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`; };
+    const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'); sv.setAttribute('viewBox', `0 0 ${S} ${S}`);
+    const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); sv.append(e); return e; };
+    mk('path', { class: 'pkt', d: arc(a0, a1, rT) });
+    const va = mk('path', { class: 'pka', d: '' });
+    // ticks around the rim (11), the body, its rim light, the pointer
+    let tk = ''; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, p = P(a, R - 0.6), q = P(a, R - 2.2); tk += `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`; }
+    mk('path', { class: 'pkk', d: tk });
+    const rb = rT - 4.5; mk('circle', { class: 'pkb', cx: R, cy: R, r: rb }); mk('circle', { class: 'pkr', cx: R, cy: R, r: rb - 1.2 });
+    const ptr = mk('line', { class: 'pkp', x1: R, y1: R - rb * 0.28, x2: R, y2: R - rb + 2.2 });
+    const lab = h('span', 'pkl', o.label || ''), val = h('span', 'pkv', '');
+    el.append(lab, sv, val); if (o.title) el.title = o.title;
+    let cur = null;
+    const show = v => {
+      cur = v; const u = M.to(v), a = a0 + (a1 - a0) * u, ub = o.bip != null ? M.to(o.bip) : 0, ab = a0 + (a1 - a0) * ub;
+      va.setAttribute('d', Math.abs(a - ab) < 0.3 ? '' : arc(ab, a, rT)); ptr.setAttribute('transform', `rotate(${a.toFixed(2)} ${R} ${R})`);
+      const t = o.fmt ? o.fmt(v) : String(v); if (val.textContent !== t) val.textContent = t;
+    };
+    el.upd = () => { const v = o.get(); if (v !== cur) show(v); el.classList.toggle('dis', !!(o.dis && o.dis())); };
+    el.upd();
+    const put = (v, ph) => { v = snap(v, o); o.set(v, ph); show(v); };
+    sv.onpointerdown = e => {
+      if (e.button !== 0) return; e.preventDefault();
+      if (e.altKey) { o.set(o.def, 'once'); show(o.def); return; }
+      sv.setPointerCapture(e.pointerId); el.classList.add('drag'); o.set(cur, 'start');
+      let u = M.to(cur), y0 = e.clientY, x0 = e.clientX;
+      sv.onpointermove = ev => {
+        const fine = ev.shiftKey || ev.ctrlKey || ev.metaKey, k = fine ? 1 / 1200 : 1 / 220, d = (y0 - ev.clientY) + (ev.clientX - x0) * 0.35;
+        y0 = ev.clientY; x0 = ev.clientX; u = clamp(u + d * k, 0, 1); put(M.from(u), 'move');
+      };
+      sv.onpointerup = sv.onpointercancel = () => { sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; el.classList.remove('drag'); o.set(cur, 'end'); };
+    };
+    sv.ondblclick = () => { o.set(o.def, 'once'); show(o.def); };
+    sv.onwheel = e => { if (!Plugs.wheelOK(e)) return; e.preventDefault(); const k = (e.shiftKey ? 0.004 : 0.02) * (e.deltaY < 0 ? 1 : -1); const v = snap(M.from(M.to(cur) + k), o); o.set(v, 'once'); show(v); };
+    // the value typed in
+    val.onclick = () => {
+      if (val.querySelector('input')) return;
+      const i = h('input', 'pkin'); i.value = o.fmt ? o.fmt(cur).replace(/[^\d.\-+−]/g, '').replace('−', '-') : cur; val.textContent = ''; val.append(i); i.focus(); i.select();
+      const fin = ok => { if (ok) { let v = o.parse ? o.parse(i.value) : parseFloat(i.value.replace('−', '-')); if (Number.isFinite(v)) { v = snap(v, o); o.set(v, 'once'); cur = null; } } i.remove(); cur = null; el.upd(); };
+      i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); };
+      i.onblur = () => fin(true);
+    };
+    return el;
+  },
+  /* a segmented switch: o: { items: [[value, label, title?]], get(), set(v), cls } */
+  seg(o) {
+    const el = h('div', 'pseg' + (o.cls ? ' ' + o.cls : '')); const bs = [];
+    for (const [v, lab, tip] of o.items) { const b = h('button', '', lab); if (tip) b.title = tip; b.onclick = () => { if (o.get() !== v) { o.set(v); el.upd(); } }; bs.push([v, b]); el.append(b); }
+    el.upd = () => { const c = o.get(); for (const [v, b] of bs) b.classList.toggle('on', v === c); el.classList.toggle('dis', !!(o.dis && o.dis())); };
+    el.upd(); return el;
+  },
+  /* an LED button: o: { label, get(), set(on), title } */
+  led(o) {
+    const b = h('button', 'pled', ''); b.append(h('i'), h('span', '', o.label)); if (o.title) b.title = o.title;
+    b.onclick = () => { o.set(!o.get()); b.upd(); };
+    b.upd = () => { b.classList.toggle('on', !!o.get()); b.classList.toggle('dis', !!(o.dis && o.dis())); };
+    b.upd(); return b;
+  },
+  // a labelled group of controls
+  sec(title, ...kids) { const s = h('div', 'psec'); if (title) s.append(h('div', 'psh', title)); const r = h('div', 'psr'); r.append(...kids.filter(Boolean)); s.append(r); return s; },
+  /* a canvas that keeps its backing store at the screen's pixels (the window's size and zoom included): fit() → ctx in
+     CSS pixels, or null when unchanged size is not needed; xy(e) → the pointer in CSS pixels */
+  canvas(cls) {
+    const cv = h('canvas', cls || ''), g = cv.getContext('2d');
+    cv.fit = () => { const W = cv.clientWidth, H = cv.clientHeight, z = (cv.closest('.pw') || {}).style ? +(cv.closest('.pw').style.zoom || 1) : 1, d = (window.devicePixelRatio || 1) * z, bw = Math.round(W * d), bh = Math.round(H * d); if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; } g.setTransform(bw / Math.max(1, W), 0, 0, bh / Math.max(1, H), 0, 0); cv.W = W; cv.H = H; return g; };
+    cv.xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.clientWidth, (e.clientY - r.top) / r.height * cv.clientHeight]; };
+    return cv;
+  },
+  /* meter helpers: dB → 0 – 1 on a meter scaled from lo to 0 (with a gentler top), and the colours */
+  mY: (db, lo) => (db <= lo ? 0 : db >= 0 ? 1 : Math.pow((db - lo) / -lo, 1.35)),
+  // a level smoother with a peak hold: feed(dB) when a report comes, get() for a frame
+  ballistics(fall) {
+    const b = { v: -120, pk: -120, pt: 0, cl: false };
+    b.feed = (x, t) => { if (x > b.v) b.v = x; if (x > b.pk) { b.pk = x; b.pt = t; } if (x > 0) b.cl = true; };
+    b.step = (dt, t) => { b.v = Math.max(-120, b.v - (fall || 26) * dt); if (t - b.pt > 1600) b.pk = Math.max(b.v, b.pk - 30 * dt); };
+    return b;
+  },
+  fmtDb: (v, d) => (v <= -119 ? '−∞' : (v > 0.0049 ? '+' : v < -0.0049 ? '−' : '') + Math.abs(v).toFixed(d == null ? 1 : d)),
+  fmtHz: v => (v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : v.toFixed(v < 100 ? 1 : 0) + ' Hz'),
+  note: f => { const n = Math.round(12 * Math.log2(f / 440)) + 69, N = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], c = Math.round((12 * Math.log2(f / 440) + 69 - n) * 100); return N[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1) + (c ? (c > 0 ? ' +' : ' ') + c + '¢' : ''); },
+  /* a parameter edit with the app's undo (scope: 'all' for the project, 'song' for the song): 'start' opens one step that
+     'end' closes (a drag), 'move' only changes; anything else is a step of its own. after(live) sends it to the sound */
+  edit(scope, fn, ph, after) {
+    const A = this.app;
+    if (ph === 'start') { if (!this.pend) { A.begin(scope); this.pend = true; } return; }
+    if (ph === 'move') { fn(); if (after) after(true); return; }
+    if (ph === 'end') { fn(); if (this.pend) { this.pend = false; A.commit(); } if (after) after(false); A.save(); return; }
+    if (this.pend) { this.pend = false; A.commit(); }
+    A.begin(scope); fn(); A.commit(); if (after) after(false); A.save();
+  },
+};
+window.Plugs = Plugs;
+window.PlugH = h;
+})();

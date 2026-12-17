@@ -1,0 +1,828 @@
+/* BIT8YTE — the master's effects (the master fader's inserts): a mastering EQ, a mastering compressor and a master
+   limiter, in that order, on the whole mix (and the notes played by hand), before the master fader. Written for
+   mastering: double precision throughout, nothing approximated where it is heard.
+
+   EQ (MasterEQ): eight bands (cuts 6-48 dB/oct Butterworth, shelves, bells), each on both sides, the mid or the side.
+     NATURAL phase (run at 2× below 88.2 kHz): each band's analog prototype made digital by magnitude matching (Vicanek, "Matched second order
+     digital filters", 2016: the poles by impulse invariance, the zeros so the magnitude equals the analog one at DC,
+     at the Nyquist frequency and at the band's own frequency), so a bell or a shelf near 20 kHz keeps its analog shape
+     instead of being squeezed toward the Nyquist frequency the way a bilinear filter is; low bands (where the bilinear
+     transform is exact enough) are bilinear with the frequency prewarped. Parameters glide (no zipper noise).
+     LINEAR phase: a symmetric FIR whose magnitude is the analog prototypes' exactly (sampled, no matching needed),
+     16384 taps at 44.1 / 48 kHz, run as a uniformly partitioned convolution (512); a new response fades in.
+   COMPRESSOR (MasterComp): feed-forward, the gain computed in the log domain from a smooth decoupled peak detector
+     (Giannoulis, Massberg & Reiss 2012) with a soft knee; side-chain high-pass and an emphasis / dip / low-pass;
+     relax (less ratio as the reduction grows), a ceiling on the reduction (GR LIMIT), a release curve from linear
+     to logarithmic; stereo-linked, dual L/R or mid / side with two parameter sets; dry / wet; a tube-and-transformer
+     colour (HYGGE). It runs oversampled (×1 / ×2 / ×4, linear-phase half-band filters, ~120 dB stopband) so a fast
+     gain change or the colour does not alias.
+   LIMITER (MasterLim): a slow stage that holds the body of the mix down (manual and program-dependent release) and a
+     fast stage that catches what gets through, both look-ahead gain computers (sliding minimum, release, two box
+     filters: a gain that never lets a sample over its threshold and ramps smoothly into the peak). The fast stage's
+     look-ahead depends on which band makes the peak (low / mid / high, each a normal and a transient time: three
+     detection bands, the gains of six computers multiplied, still exact). Transient detection can hand transients
+     from the slow stage to the fast one, or let them through to the clipper. Then an oversampled soft clipper (whose
+     distortion can be kept above a frequency), a true-peak safety stage at the ceiling, true-peak detection (4×
+     interpolation) everywhere it matters, delta and gain-match listening. Fast Above lets the fast stage touch only
+     what lies above a frequency (the low end is not modulated).
+   METERS: the chain's output loudness (ITU-R BS.1770 / EBU R128: momentary, short-term, integrated) and its true peak.
+
+   Everything has a fixed latency (reported, MasterChain.lat): the page shows the play position that far back and
+   the exports start that far in, so the sound lines up. Bypassing an insert crossfades to its input delayed by its
+   latency (the latency stays), so A/B listening is seamless. */
+(function (G) {
+'use strict';
+const CS = G.CS || (G.CS = {});
+const LN10_20 = Math.LN10 / 20, PI = Math.PI;
+const lin = d => Math.exp(d * LN10_20), dB = x => (x > 1e-30 ? 20 * Math.log10(x) : -600);
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+/* ---------------- parameters ---------------- */
+const EQB = (t, f, x) => Object.assign({ t, on: false, f, g: 0, q: t === 'pk' ? 1 : 0.71, s: 24, ch: 'st' }, x || {});
+const DEF = {
+  eq: { on: true, ph: 'nat', out: 0, bands: [EQB('hp', 30), EQB('ls', 90), EQB('pk', 250), EQB('pk', 900), EQB('pk', 3000), EQB('pk', 7000), EQB('hs', 11000), EQB('lp', 20000)] },
+  comp: { on: true, mode: 'st', link: true, q: 2, scl: false, p: null },
+  lim: { on: true, gain: 0, out: -1, tp: true, os: 4, rel: 300, auto: 60, bal: 50, clip: 0, fa: 0, ca: 0, x1: 220, x2: 3000, la: [6, 1.5, 0.5], lt: [2, 0.4, 0.15], tThr: 6, tBoost: 0, tFast: 0, tClip: 0, gm: false, delta: false },
+};
+const CP = { thr: -18, ratio: 2, att: 25, rel: 400, knee: 6, gain: 0, auto: false, mix: 100, hpf: 0, emT: 'off', emF: 2500, emG: 6, relax: 0, grl: 0, curve: 50, hygge: false, solo: false };
+DEF.comp.p = [Object.assign({}, CP), Object.assign({}, CP)];
+CS.MFX_DEF = DEF; CS.MFX_CP = CP;
+CS.MFX_BT = ['hp', 'ls', 'pk', 'hs', 'lp'];
+CS.MFX_SLOPES = [6, 12, 18, 24, 36, 48];
+const num = (v, d, a, b) => { v = +v; return Number.isFinite(v) ? clamp(v, a, b) : d; };
+const deep = o => JSON.parse(JSON.stringify(o));
+/* one insert's parameters, complete (missing ones from the defaults, numbers kept in range); k: 'eq' 'comp' 'lim' */
+function norm(k, p) {
+  const D = DEF[k], o = Object.assign(deep(D), p || {});
+  o.on = o.on !== false;
+  if (k === 'eq') {
+    o.ph = o.ph === 'lin' ? 'lin' : 'nat'; o.out = num(o.out, 0, -24, 24);
+    const B = Array.isArray(p && p.bands) ? p.bands : D.bands;
+    o.bands = D.bands.map((d, i) => { const b = Object.assign(deep(d), B[i] || {}); b.t = CS.MFX_BT.includes(b.t) ? b.t : d.t; b.on = !!b.on; b.f = num(b.f, d.f, 10, 30000); b.g = num(b.g, 0, -30, 30); b.q = num(b.q, d.q, 0.1, 30); b.s = CS.MFX_SLOPES.includes(+b.s) ? +b.s : 24; b.ch = ['st', 'm', 's'].includes(b.ch) ? b.ch : 'st'; return b; });
+  } else if (k === 'comp') {
+    o.mode = ['st', 'lr', 'ms'].includes(o.mode) ? o.mode : 'st'; o.link = o.link !== false; o.q = [1, 2, 4].includes(+o.q) ? +o.q : 2; o.scl = !!o.scl;
+    const P = Array.isArray(p && p.p) ? p.p : [];
+    o.p = [0, 1].map(i => { const c = Object.assign({}, CP, P[i] || P[0] || {}); c.thr = num(c.thr, CP.thr, -60, 0); c.ratio = num(c.ratio, 2, 1, 20); c.att = num(c.att, 25, 0, 250); c.rel = num(c.rel, 400, 5, 2500); c.knee = num(c.knee, 6, 0, 24); c.gain = num(c.gain, 0, -20, 20); c.auto = !!c.auto; c.mix = num(c.mix, 100, 0, 100); c.hpf = num(c.hpf, 0, 0, 500); c.emT = ['off', 'emph', 'dip', 'lp'].includes(c.emT) ? c.emT : 'off'; c.emF = num(c.emF, 2500, 100, 16000); c.emG = num(c.emG, 6, 0, 18); c.relax = num(c.relax, 0, 0, 100); c.grl = num(c.grl, 0, 0, 30); c.curve = num(c.curve, 50, 0, 100); c.hygge = !!c.hygge; c.solo = !!c.solo; return c; });
+  } else {
+    o.gain = num(o.gain, 0, 0, 24); o.out = num(o.out, -1, -12, 0); o.tp = o.tp !== false; o.os = [1, 2, 4, 8].includes(+o.os) ? +o.os : 4;
+    o.rel = num(o.rel, 300, 10, 8000); o.auto = num(o.auto, 60, 0, 100); o.bal = num(o.bal, 50, 0, 100); o.clip = num(o.clip, 0, 0, 6);
+    o.fa = num(o.fa, 0, 0, 2000); o.ca = num(o.ca, 0, 0, 8000); o.x1 = num(o.x1, 220, 40, 1200); o.x2 = num(o.x2, 3000, 800, 12000); if (o.x2 < o.x1 * 1.5) o.x2 = o.x1 * 1.5;
+    const L = Array.isArray(o.la) ? o.la : D.la, T = Array.isArray(o.lt) ? o.lt : D.lt;
+    o.la = [0, 1, 2].map(i => num(L[i], D.la[i], 0, 10)); o.lt = [0, 1, 2].map(i => num(T[i], D.lt[i], 0, 10));
+    o.tThr = num(o.tThr, 6, 0, 24); o.tBoost = num(o.tBoost, 0, 0, 100); o.tFast = num(o.tFast, 0, 0, 100); o.tClip = num(o.tClip, 0, 0, 100); o.gm = !!o.gm; o.delta = !!o.delta;
+  }
+  return o;
+}
+CS.mfxNorm = norm;
+// the project's master inserts, complete; an insert that is not there is null (proj.mfx keeps only the inserted ones)
+CS.mfxOf = proj => { const m = (proj && proj.mfx) || {}; return { eq: m.eq ? norm('eq', m.eq) : null, comp: m.comp ? norm('comp', m.comp) : null, lim: m.lim ? norm('lim', m.lim) : null }; };
+CS.mfxHas = proj => { const m = proj && proj.mfx; return !!(m && (m.eq || m.comp || m.lim)); };
+
+/* ---------------- building blocks ---------------- */
+function i0(x) { let s = 1, t = 1; for (let k = 1; k < 60; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; if (t < 1e-17 * s) break; } return s; }
+const kaiser = (n, N, b) => { const r = (2 * n) / (N - 1) - 1; return i0(b * Math.sqrt(Math.max(0, 1 - r * r))) / i0(b); };
+// a half-band low-pass (N taps, centre 0.5, every other tap 0), Kaiser window
+function halfband(N, beta) {
+  const c = (N - 1) / 2, h = new Float64Array(N); let s = 0;
+  for (let k = 0; k < N; k++) { const d = k - c; if (d === 0) h[k] = 0.5; else if (d % 2 === 0) h[k] = 0; else { h[k] = (Math.sin(PI * d / 2) / (PI * d)) * kaiser(k, N, beta); s += h[k]; } }
+  for (let k = 0; k < N; k++) if (k !== c && h[k]) h[k] *= 0.5 / s;
+  return h;
+}
+const HB = [halfband(255, 11), halfband(41, 10), halfband(25, 10)];   // 2× (20.9 kHz passband at 44.1 k), 4×, 8×
+/* one 2× stage of an oversampler, one channel: up (n → 2n, gain 2) and down (2n → n). Linear phase; the up and the
+   down of a stage together delay by (N − 1) / 2 samples at the lower rate */
+class Up2 {
+  constructor(h) { const N = h.length; this.ph = [0, 1].map(p => { const t = [], o = []; for (let k = p; k < N; k += 2) if (h[k]) { t.push(2 * h[k]); o.push((k - p) / 2); } return { t: Float64Array.from(t), o: Int32Array.from(o) }; }); this.L = Math.ceil(N / 2) + 1; this.b = new Float64Array(this.L * 2); this.i = 0; }
+  reset() { this.b.fill(0); this.i = 0; }
+  run(x, n, y) {
+    const L = this.L, b = this.b, P0 = this.ph[0], P1 = this.ph[1];
+    for (let j = 0; j < n; j++) {
+      let i = this.i - 1; if (i < 0) i += L; this.i = i; b[i] = b[i + L] = x[j];
+      let s0 = 0, s1 = 0; const t0 = P0.t, o0 = P0.o, t1 = P1.t, o1 = P1.o;
+      for (let k = 0; k < t0.length; k++) s0 += t0[k] * b[i + o0[k]];
+      for (let k = 0; k < t1.length; k++) s1 += t1[k] * b[i + o1[k]];
+      y[2 * j] = s0; y[2 * j + 1] = s1;
+    }
+  }
+}
+class Down2 {
+  // y[j] = Σ h[k] u[2j − k]: the output belongs to the even input, so a stage's up and down delay a whole number
+  constructor(h) { const N = h.length, t = [], o = []; for (let k = 0; k < N; k++) if (h[k]) { t.push(h[k]); o.push(k + 1); } this.t = Float64Array.from(t); this.o = Int32Array.from(o); this.L = N + 2; this.b = new Float64Array(this.L * 2); this.i = 0; }
+  reset() { this.b.fill(0); this.i = 0; }
+  run(x, n, y) {   // n output samples from 2n input
+    const L = this.L, b = this.b, t = this.t, o = this.o;
+    for (let j = 0; j < n; j++) {
+      let i = this.i - 1; if (i < 0) i += L; b[i] = b[i + L] = x[2 * j];
+      i--; if (i < 0) i += L; b[i] = b[i + L] = x[2 * j + 1]; this.i = i;
+      let s = 0; for (let k = 0; k < t.length; k++) s += t[k] * b[i + o[k]];
+      y[j] = s;
+    }
+  }
+}
+// an oversampler, one channel, by Q (1, 2, 4 or 8): up(x, n) gives the Q·n samples, down(u, n) the n back
+class OS {
+  constructor(Q) {
+    this.Q = Q; const S = Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0;
+    this.u = []; this.d = []; for (let s = 0; s < S; s++) { this.u.push(new Up2(HB[s])); this.d.push(new Down2(HB[s])); }
+    this.lat = 0; for (let s = 0; s < S; s++) this.lat += (HB[s].length - 1) / Math.pow(2, s + 1);   // (whole samples: 127, 10, 3)
+    this.t1 = new Float64Array(0); this.t2 = new Float64Array(0);
+  }
+  reset() { for (const x of this.u) x.reset(); for (const x of this.d) x.reset(); }
+  size(n) { if (this.t1.length < n * this.Q) { this.t1 = new Float64Array(n * this.Q); this.t2 = new Float64Array(n * this.Q); } }
+  up(x, n) {
+    if (this.Q === 1) return x; this.size(n);
+    let a = x, m = n, k = 0; for (const s of this.u) { const out = k++ & 1 ? this.t2 : this.t1; s.run(a, m, out); a = out; m *= 2; }
+    return a;
+  }
+  down(u, n, y) {
+    if (this.Q === 1) { if (u !== y) y.set(u.subarray(0, n)); return; }
+    let a = u, m = n * this.Q; const S = this.d.length;
+    for (let s = S - 1; s >= 0; s--) { m /= 2; const out = s === 0 ? y : a === this.t1 ? this.t2 : this.t1; this.d[s].run(a, m, out); a = out; }
+  }
+}
+CS.MFX_OS = OS;
+// a delay line (whole samples)
+class Delay {
+  constructor(D) { this.D = D; this.L = D + 1; this.b = new Float64Array(this.L); this.i = 0; }
+  reset() { this.b.fill(0); this.i = 0; }
+  put(x) { if (this.D === 0) return x; const b = this.b, i = this.i; b[i] = x; let j = i + this.L - this.D; if (j >= this.L) j -= this.L; this.i = i + 1 === this.L ? 0 : i + 1; return b[j]; }
+  run(x, n) { if (this.D === 0) return; for (let i = 0; i < n; i++) x[i] = this.put(x[i]); }
+}
+// a biquad, transposed direct form II, double
+class BQ {
+  constructor(c) { this.c = c || [1, 0, 0, 0, 0]; this.z1 = 0; this.z2 = 0; }
+  reset() { this.z1 = this.z2 = 0; }
+  run(x) { const c = this.c, y = c[0] * x + this.z1; this.z1 = c[1] * x - c[3] * y + this.z2; this.z2 = c[2] * x - c[4] * y; return y; }
+}
+// RBJ bilinear biquads (side chains, crossovers): [b0, b1, b2, a1, a2]
+function rbj(t, f, fs, Q, gdb) {
+  const w = 2 * PI * clamp(f, 1, fs * 0.49) / fs, cw = Math.cos(w), sw = Math.sin(w), al = sw / (2 * Q), A = Math.pow(10, (gdb || 0) / 40);
+  let b0, b1, b2, a0, a1, a2;
+  if (t === 'lp') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else if (t === 'hp') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else { b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A; }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function lp1(f, fs) { return 1 - Math.exp(-2 * PI * f / fs); }
+
+/* ---------------- the EQ's analog prototypes and their digital forms ---------------- */
+const BW = n => { const s = []; for (let k = 1; k <= n >> 1; k++) s.push(1 / (2 * Math.cos((2 * k - 1) * PI / (2 * n)))); return s; };   // Butterworth sections' Q
+/* a band's analog sections: each { o: 1 | 2, w: pole frequency (Hz), q: pole Q, m2: |H(f)|² } (the cuts' order from
+   the slope: 6 dB/oct each) */
+function sections(b) {
+  const f0 = b.f, S = [];
+  if (b.t === 'hp' || b.t === 'lp') {
+    const n = Math.round(b.s / 6), hp = b.t === 'hp';
+    for (const q of BW(n)) S.push({ o: 2, w: f0, q, m2: f => { const W = f / f0, W2 = W * W, d = (1 - W2) * (1 - W2) + (W / q) * (W / q); return (hp ? W2 * W2 : 1) / d; } });
+    if (n & 1) S.push({ o: 1, w: f0, m2: f => { const W2 = (f / f0) * (f / f0); return (hp ? W2 : 1) / (1 + W2); } });
+    return S;
+  }
+  const A = Math.pow(10, b.g / 40), Q = b.q, sA = Math.sqrt(A);
+  if (b.t === 'pk') S.push({ o: 2, w: f0, q: Q * A, m2: f => { const W = f / f0, u = (1 - W * W) * (1 - W * W); return (u + (W * A / Q) * (W * A / Q)) / (u + (W / (A * Q)) * (W / (A * Q))); } });
+  else if (b.t === 'ls') S.push({ o: 2, w: f0 / sA, q: Q, m2: f => { const W = f / f0, W2 = W * W, k = (sA * W / Q) * (sA * W / Q); return A * A * ((A - W2) * (A - W2) + k) / ((1 - A * W2) * (1 - A * W2) + k); } });
+  else S.push({ o: 2, w: f0 * sA, q: Q, m2: f => { const W = f / f0, W2 = W * W, k = (sA * W / Q) * (sA * W / Q); return A * A * ((1 - A * W2) * (1 - A * W2) + k) / ((A - W2) * (A - W2) + k); } });
+  return S;
+}
+// a band's analog magnitude (linear) at f
+const bandMag = (b, f) => { let m = 1; for (const s of sections(b)) m *= s.m2(f); return Math.sqrt(m); };
+CS.mfxBandMag = bandMag;
+// the EQ's response for a side ('m' the mid with the both-sides bands, 's' the side, else both), dB at f
+CS.mfxEqDb = (eq, f, side) => { let m = lin(eq.out); for (const b of eq.bands) if (b.on && (b.ch === 'st' || b.ch === side)) m *= bandMag(b, f); return dB(m); };
+/* a section made digital: its candidates. Magnitude-matched (Vicanek): the poles by impulse invariance, the zeros so
+   the magnitude is exact at DC, at the Nyquist frequency and at a third frequency fm — or, for the cuts, Vicanek's own
+   forms (the low-pass with b2 = 0, the high-pass with its double zero at DC). Below fs/40, where the bilinear transform
+   is exact enough (and matching would lose precision), the bilinear form prewarped at the band frequency. */
+function candidates(s, fs) {
+  const b = s.band, f0 = b.f, fw = Math.min(s.w, fs * 0.4999), w0 = 2 * PI * fw / fs;
+  if (s.o === 2 && s.w < fs / 40) return [bilin(s, fs)];
+  let a1, a2;
+  if (s.o === 1) { a1 = -Math.exp(-w0); a2 = 0; }
+  else { const z = 1 / (2 * s.q), e = Math.exp(-z * w0); a2 = e * e; a1 = z <= 1 ? -2 * e * Math.cos(w0 * Math.sqrt(1 - z * z)) : -2 * e * Math.cosh(w0 * Math.sqrt(z * z - 1)); }
+  const A0 = (1 + a1 + a2) * (1 + a1 + a2), A1 = (1 - a1 + a2) * (1 - a1 + a2), A2 = -4 * a2;
+  const B0 = A0 * s.m2(0), B1 = A1 * s.m2(fs / 2), r0 = Math.sqrt(B0), r1 = Math.sqrt(B1);
+  const at = fm => {
+    fm = clamp(fm, fs * 0.01, fs * 0.47); const wm = 2 * PI * fm / fs, p1 = Math.sin(wm / 2) * Math.sin(wm / 2), p0 = 1 - p1, p2 = 4 * p0 * p1;
+    const B2 = (s.m2(fm) * (A0 * p0 + A1 * p1 + A2 * p2) - B0 * p0 - B1 * p1) / p2, W = (r0 + r1) / 2, b0 = (W + Math.sqrt(Math.max(0, W * W + B2))) / 2;
+    return [b0, (r0 - r1) / 2, b0 ? -B2 / (4 * b0) : 0, a1, a2];
+  };
+  if (b.t === 'pk') return [at(f0)];   // a bell exact at its centre
+  const C = [0.5, 0.65, 0.8, 1, 1.25, 1.6, 2, 2.6].map(k => at(f0 * k));
+  C.push([(r0 + r1) / 2, (r0 - r1) / 2, 0, a1, a2]);   // (the 2-point form: a first-order section's own, the low-pass's)
+  if (b.t === 'hp' && s.o === 2) { const k = r1 / 4; C.push([k, -2 * k, k, a1, a2]); }
+  return C;
+}
+// the frequencies a band is fitted on: a log grid from 20 Hz to 20 kHz (or 0.47 fs), with each point's cos / sin
+const GRID = {};
+function gridOf(fs) {
+  let g = GRID[fs]; if (g) return g; g = GRID[fs] = []; const top = Math.min(20000, fs * 0.47);
+  for (let f = 20; f <= top * 1.0001; f *= Math.pow(top / 20, 1 / 63)) { const w = 2 * PI * f / fs; g.push([f, Math.cos(w), Math.sin(w), Math.cos(2 * w), Math.sin(2 * w)]); }
+  return g;
+}
+const secDb = (c, g) => g.map(([, c1, s1, c2, s2]) => { const nr = c[0] + c[1] * c1 + c[2] * c2, ni = -(c[1] * s1 + c[2] * s2), dr = 1 + c[3] * c1 + c[4] * c2, di = -(c[3] * s1 + c[4] * s2); return 10 * Math.log10(Math.max(1e-30, (nr * nr + ni * ni) / (dr * dr + di * di))); });
+/* a band's digital sections ([b0 b1 b2 a1 a2] each): each section in turn takes the candidate that brings the
+   cascade so far closest to the analog cascade so far (the worst weighted dB difference: full weight where the curve
+   is above −12 dB, a quarter down to −30 dB, none below) */
+function bandCoefs(b, fs) {
+  const S = sections(b), g = gridOf(fs), n = g.length, accA = new Float64Array(n), accD = new Float64Array(n), out = [];
+  for (const s of S) {
+    s.band = b; const C = candidates(s, fs);
+    for (let i = 0; i < n; i++) accA[i] += 10 * Math.log10(Math.max(1e-30, s.m2(g[i][0])));
+    let best = C[0], bd = null, be = Infinity;
+    if (C.length > 1) for (const c of C) {
+      const d = secDb(c, g); let e = 0;
+      for (let i = 0; i < n; i++) { const a = accA[i]; if (a < -30) continue; const x = Math.abs(accD[i] + d[i] - a) * (a > -12 ? 1 : 0.25); if (x > e) e = x; }
+      if (e < be) { be = e; best = c; bd = d; }
+    }
+    if (!bd) bd = secDb(best, g);
+    for (let i = 0; i < n; i++) accD[i] += bd[i];
+    out.push(best);
+  }
+  return out;
+}
+/* the bilinear form of a second-order section: its analog transfer function rebuilt from the band (numerator from the
+   magnitude at DC, at the pole and towards infinity, which fixes it for these minimum-phase forms) */
+function bilin(s, fs) {
+  const b = s.band, f0 = b.f;
+  // the analog section as polynomials in S = s/ω0 (ω0 = the band frequency): num n2 S² + n1 S + n0, den d2 S² + d1 S + d0
+  let n2, n1, n0, d2, d1, d0; const A = Math.pow(10, b.g / 40), Q = b.q, sA = Math.sqrt(A), q = s.q;
+  if (b.t === 'hp') { n2 = 1; n1 = 0; n0 = 0; d2 = 1; d1 = 1 / q; d0 = 1; }
+  else if (b.t === 'lp') { n2 = 0; n1 = 0; n0 = 1; d2 = 1; d1 = 1 / q; d0 = 1; }
+  else if (b.t === 'pk') { n2 = 1; n1 = A / Q; n0 = 1; d2 = 1; d1 = 1 / (A * Q); d0 = 1; }
+  else if (b.t === 'ls') { n2 = A; n1 = A * sA / Q; n0 = A * A; d2 = A; d1 = sA / Q; d0 = 1; }
+  else { n2 = A * A; n1 = A * sA / Q; n0 = A; d2 = 1; d1 = sA / Q; d0 = A; }
+  // S → K (1 − z⁻¹) / (1 + z⁻¹), K = cot(π f0 / fs) prewarped at the band frequency
+  const k = 1 / Math.tan(PI * clamp(f0, 1, fs * 0.49) / fs);
+  const k2 = k * k, a0 = d2 * k2 + d1 * k + d0;
+  return [(n2 * k2 + n1 * k + n0) / a0, 2 * (n0 - n2 * k2) / a0, (n2 * k2 - n1 * k + n0) / a0, 2 * (d0 - d2 * k2) / a0, (d2 * k2 - d1 * k + d0) / a0];
+}
+// a band's digital sections ([b0 b1 b2 a1 a2] each)
+CS.mfxBandCoefs = bandCoefs;
+// a biquad chain's magnitude at f (for the tests and the display of what is really heard)
+CS.mfxCoefDb = (C, f, fs) => { const w = 2 * PI * f / fs, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w); let m = 1; for (const c of C) { const nr = c[0] + c[1] * c1 + c[2] * c2, ni = -(c[1] * s1 + c[2] * s2), dr = 1 + c[3] * c1 + c[4] * c2, di = -(c[3] * s1 + c[4] * s2); m *= Math.sqrt((nr * nr + ni * ni) / (dr * dr + di * di)); } return dB(m); };
+
+/* ---------------- FFT (radix 2, complex, in place) ---------------- */
+const FT = {};
+function fftTab(N) {
+  if (FT[N]) return FT[N];
+  const rev = new Uint32Array(N), c = new Float64Array(N / 2), s = new Float64Array(N / 2); let b = 0; while ((1 << b) < N) b++;
+  for (let i = 0; i < N; i++) { let r = 0; for (let k = 0; k < b; k++) r |= ((i >> k) & 1) << (b - 1 - k); rev[i] = r; }
+  for (let i = 0; i < N / 2; i++) { c[i] = Math.cos(2 * PI * i / N); s[i] = -Math.sin(2 * PI * i / N); }
+  return (FT[N] = { rev, c, s });
+}
+function fft(re, im, inv) {
+  const N = re.length, T = fftTab(N), rev = T.rev;
+  for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= N; len <<= 1) {
+    const h = len >> 1, st = N / len;
+    for (let i = 0; i < N; i += len) for (let k = 0; k < h; k++) {
+      const wr = T.c[k * st], wi = inv ? -T.s[k * st] : T.s[k * st], a = i + k, b = a + h;
+      const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+    }
+  }
+  if (inv) for (let i = 0; i < N; i++) { re[i] /= N; im[i] /= N; }
+}
+CS.mfxFFT = fft;
+
+/* ---------------- EQ ---------------- */
+const LP_P = 512;   // the linear-phase convolution's partition
+const linN = sr => (sr <= 50000 ? 16384 : sr <= 100000 ? 32768 : 65536);
+// the FIR's partitions' spectra for one side's magnitude (mag(f) → linear): bins 0 … P of a 2P-point FFT, re / im
+function kernelOf(magAt, sr) {
+  const N = linN(sr), re = new Float64Array(N), im = new Float64Array(N);
+  for (let k = 0; k <= N / 2; k++) { const m = magAt(k * sr / N); re[k] = m; if (k && k < N / 2) re[N - k] = m; }
+  fft(re, im, true);   // zero-phase impulse (real, symmetric about 0)
+  const h = new Float64Array(N), beta = 8;
+  for (let n = 1; n < N; n++) { const j = (n + N / 2) % N; h[n] = re[j] * kaiser(n - 1, N - 1, beta); }   // centred at N/2, h[0] = 0: odd length N − 1, exact symmetry
+  const P = LP_P, K = N / P, F = 2 * P, out = new Float32Array(K * (P + 1) * 2), r = new Float64Array(F), i2 = new Float64Array(F);
+  for (let p = 0; p < K; p++) {
+    r.fill(0); i2.fill(0); for (let n = 0; n < P; n++) r[n] = h[p * P + n];
+    fft(r, i2, false); const o = p * (P + 1) * 2;
+    for (let k = 0; k <= P; k++) { out[o + 2 * k] = r[k]; out[o + 2 * k + 1] = i2[k]; }
+  }
+  return out;
+}
+const eqKey = (eq, sr) => JSON.stringify([sr, eq.out, eq.bands.map(b => b.on ? [b.t, b.f, b.g, b.q, b.s, b.ch] : 0)]);
+/* the linear-phase kernels for an EQ (computed on the page's thread or inline in an export, never on the sound's):
+   { key, M, S } — M for the left / right (or mid), S for the side (null: the same) */
+function eqKernel(eq, sr) {
+  const ms = eq.bands.some(b => b.on && b.ch !== 'st'), g = lin(eq.out);
+  const side = c => f => { let m = g; for (const b of eq.bands) if (b.on && (b.ch === 'st' || b.ch === c)) m *= bandMag(b, f); return m; };
+  const M = kernelOf(side(ms ? 'm' : 'st'), sr), S = ms ? kernelOf(side('s'), sr) : null;
+  return { key: eqKey(eq, sr), M, S, ms };
+}
+CS.mfxEqKernel = eqKernel; CS.mfxEqKey = eqKey;
+class MasterEQ {
+  constructor(sr, p) {
+    this.sr = sr; this.lin = p.ph === 'lin'; this.p = p; this.bands = p.bands.map(b => ({ cur: Object.assign({}, b), sec: null, st: [[], []], n: 0 }));
+    this.gOut = lin(p.out); this.gCur = this.gOut; this.ms = false;
+    if (this.lin) {
+      const N = linN(sr), P = LP_P; this.N = N; this.K = N / P; this.lat = P + N / 2;
+      this.fdl = [new Float64Array(this.K * (P + 1) * 2), new Float64Array(this.K * (P + 1) * 2)]; this.fp = 0;
+      this.inb = [new Float64Array(2 * P), new Float64Array(2 * P)]; this.fill = 0; this.outb = [new Float64Array(P), new Float64Array(P)];
+      this.re = new Float64Array(2 * P); this.im = new Float64Array(2 * P); this.acc = new Float64Array((P + 1) * 4); this.kern = null; this.old = null; this.fade = 0;
+      this.ident = this.identity();
+    } else {
+      // natural phase runs at 88.2 kHz or more (2× at 44.1 / 48 kHz): a matched biquad's shape near 20 kHz is then the
+      // analog one to a tenth of a dB, even for a steep cut (at 1× a 36 dB/oct low-pass at 15 kHz would be 1 dB off)
+      this.Q = sr < 88200 ? 2 : 1; this.fs = sr * this.Q; this.os = [new OS(this.Q), new OS(this.Q)]; this.lat = this.os[0].lat; this.tA = new Float64Array(0); this.tB = new Float64Array(0);
+    }
+    this.set(p, true);
+  }
+  // a kernel that passes the sound unchanged, delayed by N/2 (until the real one comes)
+  identity() { const P = LP_P, k = new Float32Array(this.K * (P + 1) * 2), o = ((this.N / 2) / P) * (P + 1) * 2; for (let b = 0; b <= P; b++) k[o + 2 * b] = 1; return { key: 'id', M: k, S: null }; }
+  reset() {
+    for (const B of this.bands) for (const s of B.st) for (const q of s) q.reset();
+    if (this.os) for (const o of this.os) o.reset();
+    if (this.lin) { for (const f of this.fdl) f.fill(0); for (const b of this.inb) b.fill(0); for (const b of this.outb) b.fill(0); this.fill = 0; this.fade = 0; this.old = null; }
+  }
+  set(p, first) {
+    this.p = p; this.gOut = lin(p.out); if (first) this.gCur = this.gOut;
+    this.ms = p.bands.some(b => b.on && b.ch !== 'st');
+    if (this.lin) { this.want = eqKey(p, this.sr); return; }
+    p.bands.forEach((b, i) => { const B = this.bands[i]; B.tgt = b; if (first || b.t !== B.cur.t || b.s !== B.cur.s || b.on !== B.cur.on || b.ch !== B.cur.ch) { const was = B.cur; B.cur = Object.assign({}, b); if (!first && b.on && was.on && b.t === was.t) { B.cur.f = was.f; B.cur.g = was.g; B.cur.q = was.q; } this.make(B, true); } });
+  }
+  // a band's sections at its current (gliding) values; new filter states only when the number of sections changes
+  make(B, fresh) {
+    const C = B.cur.on ? bandCoefs(B.cur, this.fs) : [];
+    if (fresh || !B.sec || B.sec.length !== C.length) { B.st = [C.map(c => new BQ(c.slice())), C.map(c => new BQ(c.slice()))]; }
+    else for (let i = 0; i < C.length; i++) { B.st[0][i].c = C[i]; B.st[1][i].c = C[i]; }
+    B.sec = C;
+  }
+  // the glide: each band's frequency (log), gain and Q (log) toward the set values, ~20 ms
+  glide(n) {
+    const a = 1 - Math.exp(-n / (0.02 * this.fs));
+    for (const B of this.bands) {
+      const c = B.cur, t = B.tgt; if (!t || !c.on) continue;
+      if (c.f === t.f && c.g === t.g && c.q === t.q) continue;
+      const lf = Math.log(c.f) + (Math.log(t.f) - Math.log(c.f)) * a, lq = Math.log(c.q) + (Math.log(t.q) - Math.log(c.q)) * a, g = c.g + (t.g - c.g) * a;
+      c.f = Math.abs(lf - Math.log(t.f)) < 1e-4 ? t.f : Math.exp(lf); c.q = Math.abs(lq - Math.log(t.q)) < 1e-4 ? t.q : Math.exp(lq); c.g = Math.abs(g - t.g) < 1e-3 ? t.g : g;
+      this.make(B, false);
+    }
+  }
+  setKernel(k) { if (!this.lin || !k || k.key !== this.want) return; if (this.kern) { this.old = this.kern; this.fade = LP_P * 4; } this.kern = k; }
+  process(L, R, n) {
+    if (this.lin) { this.conv(L, R, n); return; }
+    const ms = this.ms, Q = this.Q, m = n * Q, U = this.os[0].up(L, n), V = this.os[1].up(R, n);
+    if (this.tA.length < m) { this.tA = new Float64Array(m); this.tB = new Float64Array(m); }
+    const X = this.tA, Y = this.tB;
+    for (let o = 0; o < m; o += 32) {
+      const k = Math.min(32, m - o); this.glide(k);
+      const g0 = this.gCur, g1 = this.gOut; this.gCur = g1;
+      for (let i = o; i < o + k; i++) {
+        let a = U[i], b = V[i]; if (ms) { const M = (a + b) * 0.5, S = (a - b) * 0.5; a = M; b = S; }
+        for (const B of this.bands) {
+          if (!B.cur.on) continue; const ch = B.cur.ch, s0 = B.st[0], s1 = B.st[1];
+          if (ch !== 's') for (let j = 0; j < s0.length; j++) a = s0[j].run(a);
+          if (ch !== 'm') for (let j = 0; j < s1.length; j++) b = s1[j].run(b);
+        }
+        const g = g0 + (g1 - g0) * (i - o + 1) / k;
+        if (ms) { X[i] = (a + b) * g; Y[i] = (a - b) * g; } else { X[i] = a * g; Y[i] = b * g; }
+      }
+    }
+    this.os[0].down(X, n, L); this.os[1].down(Y, n, R);
+  }
+  // the linear-phase EQ: uniformly partitioned overlap-save convolution, both sides in one complex FFT
+  conv(L, R, n) {
+    const P = LP_P, F = 2 * P, ms = this.ms;
+    for (let i = 0; i < n; i++) {
+      let a = L[i], b = R[i]; if (ms) { const M = (a + b) * 0.5, S = (a - b) * 0.5; a = M; b = S; }
+      const f = this.fill; this.inb[0][P + f] = a; this.inb[1][P + f] = b;
+      let ya = this.outb[0][f], yb = this.outb[1][f];
+      if (ms) { L[i] = ya + yb; R[i] = ya - yb; } else { L[i] = ya; R[i] = yb; }
+      if (++this.fill === P) { this.fill = 0; this.block(); }
+    }
+    void F;
+  }
+  block() {
+    const P = LP_P, F = 2 * P, re = this.re, im = this.im, A = this.inb[0], B = this.inb[1], K = this.K, W = (P + 1) * 2;
+    for (let k = 0; k < F; k++) { re[k] = A[k]; im[k] = B[k]; }
+    for (let k = 0; k < P; k++) { A[k] = A[k + P]; B[k] = B[k + P]; }
+    fft(re, im, false);
+    // the two real signals' spectra from the one complex one, into the delay line's newest slot
+    const fp = this.fp = (this.fp + K - 1) % K, Xa = this.fdl[0], Xb = this.fdl[1], o = fp * W;
+    for (let k = 0; k <= P; k++) {
+      const j = (F - k) % F, zr = re[k], zi = im[k], cr = re[j], ci = -im[j];
+      Xa[o + 2 * k] = (zr + cr) * 0.5; Xa[o + 2 * k + 1] = (zi + ci) * 0.5;
+      Xb[o + 2 * k] = (zi - ci) * 0.5; Xb[o + 2 * k + 1] = -(zr - cr) * 0.5;
+    }
+    const kern = this.kern || this.ident, acc = this.acc;
+    this.mac(kern, acc, 0);
+    if (this.old && this.fade > 0) this.mac(this.old, acc, 2 * W);
+    // back to one complex spectrum (a + i b) and its inverse
+    const both = this.old && this.fade > 0;
+    for (let k = 0; k <= P; k++) {
+      const ar = acc[2 * k], ai = acc[2 * k + 1], br = acc[W + 2 * k], bi = acc[W + 2 * k + 1];
+      re[k] = ar - bi; im[k] = ai + br;
+      if (k && k < P) { re[F - k] = ar + bi; im[F - k] = -ai + br; }
+    }
+    fft(re, im, true);
+    let ra = null, rb = null;
+    if (both) {
+      ra = new Float64Array(re); rb = new Float64Array(im);
+      for (let k = 0; k <= P; k++) { const ar = acc[2 * W + 2 * k], ai = acc[2 * W + 2 * k + 1], br = acc[3 * W + 2 * k], bi = acc[3 * W + 2 * k + 1]; re[k] = ar - bi; im[k] = ai + br; if (k && k < P) { re[F - k] = ar + bi; im[F - k] = -ai + br; } }
+      fft(re, im, true);
+    }
+    const oa = this.outb[0], ob = this.outb[1], g = 1;
+    for (let k = 0; k < P; k++) {
+      if (both) { const t = Math.min(1, (LP_P * 4 - this.fade + k) / (LP_P * 4)), w = 0.5 - 0.5 * Math.cos(PI * t); oa[k] = (ra[P + k] * w + re[P + k] * (1 - w)) * g; ob[k] = (rb[P + k] * w + im[P + k] * (1 - w)) * g; }
+      else { oa[k] = re[P + k] * g; ob[k] = im[P + k] * g; }
+    }
+    if (both) { this.fade -= P; if (this.fade <= 0) this.old = null; }
+  }
+  // Σ over the partitions: the newest input spectrum × the first part of the kernel, … (a: M kernel, b: S or M)
+  mac(kern, acc, at) {
+    const P = LP_P, K = this.K, W = (P + 1) * 2, Xa = this.fdl[0], Xb = this.fdl[1], HM = kern.M, HS = kern.S || kern.M;
+    for (let k = at; k < at + 2 * W; k++) acc[k] = 0;
+    for (let p = 0; p < K; p++) {
+      const xo = ((this.fp + p) % K) * W, ho = p * W;
+      for (let k = 0; k < W; k += 2) {
+        const xr = Xa[xo + k], xi = Xa[xo + k + 1], hr = HM[ho + k], hi = HM[ho + k + 1]; acc[at + k] += xr * hr - xi * hi; acc[at + k + 1] += xr * hi + xi * hr;
+        const yr = Xb[xo + k], yi = Xb[xo + k + 1], sr = HS[ho + k], si = HS[ho + k + 1]; acc[at + W + k] += yr * sr - yi * si; acc[at + W + k + 1] += yr * si + yi * sr;
+      }
+    }
+  }
+}
+
+/* ---------------- compressor ---------------- */
+// the static curve: the gain reduction (dB, ≥ 0) at a detector level x (dB), threshold T, ratio R, knee W (dB)
+function staticGR(x, T, R, W) { const d = x - T, s = 1 - 1 / R; if (2 * d < -W) return 0; if (W > 0 && 2 * Math.abs(d) <= W) { const u = d + W / 2; return s * u * u / (2 * W); } return s * d; }
+function softMin(a, b, k) { if (a <= b - k / 2) return a; if (a >= b + k / 2) return b; const u = a - b + k / 2; return a - u * u / (2 * k); }
+// the compressor's static curve for a parameter set: the reduction (dB, ≥ 0) at a detector level x (dB), and the make-up
+CS.mfxCompGR = (c, x) => { let g = staticGR(x, c.thr, c.ratio, c.knee); if (c.relax) g = g / (1 + (c.relax / 100) * g / 10); if (c.grl > 0) g = softMin(g, c.grl, 2); return g; };
+CS.mfxCompMk = c => c.gain + (c.auto ? 0.5 * CS.mfxCompGR(c, 0) : 0);
+class CompSide {   // one parameter set's side chain filters and its detector state
+  constructor() { this.hp = new BQ(); this.em = new BQ(); this.hp2 = new BQ(); this.em2 = new BQ(); this.y1 = 0; this.y = 0; this.lf = 0; this.dc = 0; this.lf2 = 0; this.dc2 = 0; this.gr = 0; }
+  reset() { for (const f of [this.hp, this.em, this.hp2, this.em2]) f.reset(); this.y1 = this.y = this.lf = this.dc = this.lf2 = this.dc2 = 0; }
+}
+class MasterComp {
+  constructor(sr, p) {
+    this.sr = sr; this.Q = p.q; this.fs = sr * p.q; this.os = [new OS(p.q), new OS(p.q)]; this.lat = this.os[0].lat;
+    this.side = [new CompSide(), new CompSide()]; this.gr = [0, 0]; this.k = [{}, {}];
+    this.tA = new Float64Array(0); this.tB = new Float64Array(0); this.set(p);
+  }
+  reset() { for (const o of this.os) o.reset(); for (const s of this.side) s.reset(); }
+  set(p) {
+    this.p = p; const fs = this.fs;
+    [0, 1].forEach(i => {
+      const c = p.p[p.link || p.mode === 'st' ? 0 : i], K = this.k[i], S = this.side[i];
+      K.thr = c.thr; K.R = c.ratio; K.W = c.knee; K.mix = c.mix / 100; K.relax = c.relax / 100; K.grl = c.grl; K.cv = c.curve / 100; K.hy = c.hygge; K.solo = c.solo;
+      K.aA = c.att > 0 ? Math.exp(-1 / (c.att / 1000 * fs)) : 0; K.aR = Math.exp(-1 / (c.rel / 1000 * fs));
+      K.dR = 10 / (2.302585 * c.rel / 1000 * fs);   // the linear release: 10 dB in the time the exponential takes to fall to 10 %
+      const gc = x => { let g = staticGR(x, c.thr, c.ratio, c.knee); if (c.relax) g = g / (1 + (c.relax / 100) * g / 10); if (c.grl > 0) g = softMin(g, c.grl, 2); return g; };
+      K.gc = gc; K.mk = c.gain + (c.auto ? 0.5 * gc(0) : 0);
+      const hp = c.hpf > 0 ? rbj('hp', c.hpf, fs, 0.7071) : null, em = c.emT === 'emph' ? rbj('pk', c.emF, fs, 0.9, c.emG) : c.emT === 'dip' ? rbj('pk', c.emF, fs, 0.9, -c.emG) : c.emT === 'lp' ? rbj('lp', c.emF, fs, 0.7071) : null;
+      K.hp = !!hp; K.em = !!em; if (hp) { S.hp.c = hp; S.hp2.c = hp; } if (em) { S.em.c = em; S.em2.c = em; }
+      K.kLF = lp1(140, fs); K.kDC = lp1(6, fs);
+    });
+  }
+  // the tube and the transformer (HYGGE): the low end rounds off a little (odd), a touch of the second harmonic
+  hyg(x, S, K, k) {
+    const lfk = k ? 'lf2' : 'lf', dck = k ? 'dc2' : 'dc';
+    const lf = S[lfk] += K.kLF * (x - S[lfk]);
+    const t = x + 0.3 * (Math.tanh(lf * 1.5) / 1.5 - lf);
+    const q = t + 0.05 * t * t - 0.012 * t * t * t;
+    S[dck] += K.kDC * (q - S[dck]); return q - S[dck];
+  }
+  // the gain reduction for a detector input: release branch then attack (decoupled peak detector in dB)
+  det(S, K, a) {
+    const x = dB(a), g = K.gc(x);
+    let y1 = S.y1;
+    if (g >= y1) y1 = g;
+    else { const e = K.aR * y1 + (1 - K.aR) * g, l = Math.max(g, y1 - K.dR); y1 = Math.max(g, K.cv * e + (1 - K.cv) * l); }
+    S.y1 = y1; S.y = K.aA * S.y + (1 - K.aA) * y1; return S.y;
+  }
+  process(L, R, n) {
+    const p = this.p, mode = p.mode, Q = this.Q, a = this.os[0].up(L, n), b = this.os[1].up(R, n), m = n * Q;
+    if (this.tA.length < m) { this.tA = new Float64Array(m); this.tB = new Float64Array(m); }
+    const A = this.tA, B = this.tB, K0 = this.k[0], K1 = this.k[1], S0 = this.side[0], S1 = this.side[1], scl = p.scl;
+    let gr0 = this.gr[0], gr1 = this.gr[1];
+    for (let i = 0; i < m; i++) {
+      let x0 = a[i], x1 = b[i];
+      if (mode === 'ms') { const M = (x0 + x1) * 0.5, S = (x0 - x1) * 0.5; x0 = M; x1 = S; }
+      let s0 = x0, s1 = x1;
+      if (K0.hp) s0 = S0.hp.run(s0); if (K0.em) s0 = S0.em.run(s0);
+      if (mode === 'st') { if (K0.hp) s1 = S0.hp2.run(s1); if (K0.em) s1 = S0.em2.run(s1); }
+      else { if (K1.hp) s1 = S1.hp.run(s1); if (K1.em) s1 = S1.em.run(s1); }
+      let y0, y1;
+      if (mode === 'st') { const lv = Math.max(Math.abs(s0), Math.abs(s1)); y0 = y1 = this.det(S0, K0, lv); }
+      else { y0 = this.det(S0, K0, Math.abs(s0)); y1 = this.det(S1, K1, Math.abs(s1)); }
+      if (y0 > gr0) gr0 = y0; if (y1 > gr1) gr1 = y1;
+      if (scl) { x0 = s0; x1 = s1; }
+      else {
+        const K1b = mode === 'st' ? K0 : K1, g0 = lin(K0.mk - y0), g1 = lin(K1b.mk - y1);
+        let w0 = x0 * g0, w1 = x1 * g1;
+        if (K0.hy) w0 = this.hyg(w0, S0, K0, 0); if (K1b.hy) w1 = mode === 'st' ? this.hyg(w1, S0, K0, 1) : this.hyg(w1, S1, K1, 0);
+        x0 = x0 + K0.mix * (w0 - x0); x1 = x1 + K1b.mix * (w1 - x1);
+        if (mode !== 'st') { if (K0.solo && !K1.solo) x1 = mode === 'ms' ? 0 : x0; else if (K1.solo && !K0.solo) x0 = mode === 'ms' ? 0 : x1; }
+      }
+      if (mode === 'ms') { A[i] = x0 + x1; B[i] = x0 - x1; } else { A[i] = x0; B[i] = x1; }
+    }
+    this.gr[0] = gr0; this.gr[1] = gr1;
+    this.os[0].down(A, n, L); this.os[1].down(B, n, R);
+  }
+  meters() { const g = this.gr.slice(); this.gr[0] = this.gr[1] = 0; return g; }
+}
+
+/* ---------------- limiter ---------------- */
+/* true-peak detection: the points between samples by polyphase interpolation (windowed sinc). The meters and the
+   slow and fast stages read 4 points a sample (ITU-R BS.1770); the safety stage before the ceiling reads with a far
+   longer filter and a parabola between its points, so nothing between the samples gets past the ceiling (a short
+   4× reading can be 0.7 dB low near the Nyquist frequency) */
+function tpTab(P, T, cut, beta) {   // (P points a sample, T taps a phase): phase j is the point j/P after x[n − T/2]
+  const d = T / 2, h = [];
+  for (let j = 1; j < P; j++) {
+    const t = new Float64Array(T); let s = 0;
+    for (let k = 0; k < T; k++) { const u = d - k - j / P, r = u / (d + 1), x = u * cut; t[k] = (x === 0 ? 1 : Math.sin(PI * x) / (PI * x)) * i0(beta * Math.sqrt(Math.max(0, 1 - r * r))) / i0(beta); s += t[k]; }
+    for (let k = 0; k < T; k++) t[k] /= s; h.push(t);
+  }
+  return h;
+}
+const TP4 = tpTab(4, 16, 0.96, 8), TPF = tpTab(4, 192, 1, 12);
+const TPD = 8;   // the 4-point reading's delay (input samples)
+class TP {
+  constructor(fine, near) { this.fine = !!fine; this.near = near || 0; this.h = fine ? TPF : TP4; this.T = this.h[0].length; this.d = this.T / 2; this.b = new Float64Array(this.T * 2); this.i = 0; this.v = new Float64Array(5); }
+  reset() { this.b.fill(0); this.i = 0; }
+  /* the largest of |x[n−d]| and the points between x[n−d] and x[n−d+1] (d: 8; the fine one 96): with the reading
+     before it, everything that touches sample n − d (its own value and the stretches either side). The fine one
+     reads 4 points with a long filter (flat almost to the Nyquist frequency) and finds the top between them by a
+     parabola (a 4×-sampled band-limited wave is smooth enough for that to be exact to ~0.01 dB) */
+  run(x) {
+    const b = this.b, T = this.T; let i = this.i - 1; if (i < 0) i += T; this.i = i; b[i] = b[i + T] = x;
+    const H = this.h, d = this.d; let m = Math.abs(b[i + d]);
+    if (!this.fine) { for (let p = 0; p < 3; p++) { const t = H[p]; let s = 0; for (let k = 0; k < T; k++) s += t[k] * b[i + k]; const a = s < 0 ? -s : s; if (a > m) m = a; } return m; }
+    const x1 = b[i + d - 1]; if (Math.abs(x1) > m) m = Math.abs(x1);
+    if (m < this.near * 0.6) return m;   // (far below the ceiling no stretch between samples can reach it)
+    const v = this.v; v[0] = b[i + d]; v[4] = x1;
+    for (let p = 0; p < 3; p++) { const t = H[p]; let s = 0; for (let k = 0; k < T; k++) s += t[k] * b[i + k]; v[p + 1] = s; }
+    for (let j = 1; j < 4; j++) {
+      const y0 = v[j], sg = y0 < 0 ? -1 : 1, a = sg * v[j - 1], c = sg * y0, e = sg * v[j + 1];
+      if (c >= a && c >= e) { const den = a - 2 * c + e, pk = den < 0 ? c - 0.125 * (a - e) * (a - e) / den : c; if (pk > m) m = pk; }
+      else if (c > m) m = c;
+    }
+    return m;
+  }
+}
+CS.MFX_TP = TP;
+/* a look-ahead gain computer (log gain ≤ 0): sliding minimum over L samples, then the release (toward 0, ×ra a
+   sample), then two box filters whose lengths add up to L + 1. Its output for an input at sample p comes L − 1 samples
+   later and is never above the input there; it is delayed further to line up with D (≥ L − 1) */
+class LA {
+  constructor(L, ra, D, v0) {
+    L = Math.max(1, L | 0); this.L = L; this.ra = ra; this.D = Math.max(D, L - 1);
+    this.qv = new Float64Array(L + 1); this.qi = new Float64Array(L + 1); this.qh = 0; this.qt = 0; this.n = 0;
+    this.L1 = Math.ceil((L + 1) / 2); this.L2 = L + 1 - this.L1;
+    v0 = v0 || 0; this.r = -v0;
+    this.b1 = new Float64Array(this.L1).fill(v0); this.s1 = v0 * this.L1; this.i1 = 0;
+    this.b2 = new Float64Array(this.L2).fill(v0); this.s2 = v0 * this.L2; this.i2 = 0;
+    this.dl = new Delay(this.D - (L - 1)); this.dl.b.fill(v0); this.k = 0;
+  }
+  run(g) {
+    const L = this.L, n = this.n++, qv = this.qv, qi = this.qi, C = L + 1;
+    // the deque: values rising from head to tail
+    while (this.qt !== this.qh) { const j = (this.qt + C - 1) % C; if (qv[j] >= g) this.qt = j; else break; }
+    qv[this.qt] = g; qi[this.qt] = n; this.qt = (this.qt + 1) % C;
+    while (qi[this.qh] <= n - L) this.qh = (this.qh + 1) % C;
+    const m = qv[this.qh];
+    let r = this.r * this.ra; if (-m > r) r = -m; this.r = r;
+    const v = -r;
+    this.s1 += v - this.b1[this.i1]; this.b1[this.i1] = v; if (++this.i1 === this.L1) this.i1 = 0;
+    const a = this.s1 / this.L1;
+    this.s2 += a - this.b2[this.i2]; this.b2[this.i2] = a; if (++this.i2 === this.L2) this.i2 = 0;
+    if (++this.k >= 4096) { this.k = 0; let s = 0; for (const x of this.b1) s += x; this.s1 = s; s = 0; for (const x of this.b2) s += x; this.s2 = s; }   // (no drift)
+    return this.dl.put(Math.min(0, this.s2 / this.L2));
+  }
+}
+CS.MFX_LA = LA;
+class MasterLim {
+  constructor(sr, p) {
+    this.sr = sr; const ms = x => Math.max(1, Math.round(x / 1000 * sr));
+    this.Ls = ms(5); this.Df = ms(10); this.Lz = ms(1);
+    this.os = [new OS(p.os), new OS(p.os)]; this.osQ = p.os;
+    this.tpS = [new TP(), new TP()]; this.tpF = [new TP(), new TP()]; this.tpZ = [new TP(true), new TP(true)];
+    // the stages' delays: the slow (TP + its window), the fast (TP + up to 10 ms), the clipper's oversampling, the safety (TP + 1 ms)
+    const dS = TPD + this.Ls - 1, dF = TPD + this.Df, dZ = TPF[0].length / 2 + this.Lz - 1;
+    this.dS = dS; this.dF = dF; this.dZ = dZ; this.lat = dS + dF + this.os[0].lat + dZ;
+    this.aS = [new Delay(dS), new Delay(dS)]; this.aF = [new Delay(dF), new Delay(dF)]; this.aFl = [new Delay(dF), new Delay(dF)]; this.aZ = [new Delay(dZ), new Delay(dZ)];
+    this.dIn = [new Delay(this.lat), new Delay(this.lat)];
+    this.pv = this.pvF = this.pvZ = 0;   // (the previous reading: a peak between two samples counts for both)
+    this.wDel2 = [new Delay(dS), new Delay(dS), new Delay(dS), new Delay(dS)];
+    this.reqDl = new Delay(TPD);
+    this.tA = new Float64Array(0); this.tB = new Float64Array(0);
+    this.m = { s: 0, f: 0, c: 0, inp: [0, 0], out: [0, 0] };
+    this.set(p, true);
+  }
+  reset() { this.set(this.p, true); for (const o of this.os) o.reset(); for (const a of [this.tpS, this.tpF, this.tpZ, this.aS, this.aF, this.aFl, this.aZ, this.dIn, this.wDel2]) for (const x of a) x.reset(); this.reqDl.reset(); this.pv = this.pvF = this.pvZ = 0; }
+  set(p, fresh) {
+    const sr = this.sr, old = this.p; this.p = p;
+    this.gIn = lin(p.gain); this.C = lin(p.out); this.lnC = Math.log(this.C); for (const t of this.tpZ) t.near = this.C * 0.7;
+    // the safety stage aims a hair under the ceiling: the gain's own movement bends the wave between samples a little
+    this.Cz = this.C * (p.tp ? lin(-0.08) : 1); this.lnCz = Math.log(this.Cz);
+    this.clipDb = p.clip; this.balDb = p.bal / 100 * 8; this.tFastDb = p.tFast / 100 * 8; this.tClipDb = p.tClip / 100 * 4;
+    const rs = x => Math.exp(-1 / (x / 1000 * sr));
+    this.aRel = rs(p.rel); this.aFr = rs(50); this.aSlow = rs(Math.max(p.rel, 500)); this.cAtk = 1 - rs(400); this.auto = p.auto / 100;
+    if (fresh || !old || old.x1 !== p.x1 || old.x2 !== p.x2) { this.xo = [[new BQ(rbj('lp', p.x1, sr, 0.7071)), new BQ(rbj('lp', p.x1, sr, 0.7071))], [new BQ(rbj('lp', p.x2, sr, 0.7071)), new BQ(rbj('lp', p.x2, sr, 0.7071))]]; this.env = [0, 0, 0]; }
+    if (fresh || !old || old.fa !== p.fa) this.fa = p.fa > 0 ? [[new BQ(rbj('lp', p.fa, sr, 0.7071)), new BQ(rbj('lp', p.fa, sr, 0.7071))], [new BQ(rbj('lp', p.fa, sr, 0.7071)), new BQ(rbj('lp', p.fa, sr, 0.7071))]] : null;
+    if (fresh || !old || old.ca !== p.ca) this.ca = p.ca > 0 ? [new BQ(rbj('hp', p.ca, sr * this.osQ, 0.7071)), new BQ(rbj('hp', p.ca, sr * this.osQ, 0.7071))] : null;
+    // the fast stage's six computers (low / mid / high, normal and transient), the slow one, the safety one
+    const ms = x => Math.max(1, Math.round(x / 1000 * sr) + 1), key = JSON.stringify([p.la, p.lt]);
+    if (fresh || this.fkey !== key) {
+      const v = this.fc ? this.fc.map(c => -c.r) : null; this.fkey = key;
+      this.fc = [0, 1, 2, 3, 4, 5].map(i => { const L = Math.min(this.Df + 1, ms(i < 3 ? p.la[i] : p.lt[i - 3])); return new LA(L, rs(Math.max(2, 3 * L / sr * 1000)), this.Df, v ? v[i] : 0); });
+    }
+    if (fresh) { this.sc = new LA(this.Ls, 0, this.Ls - 1); this.zc = new LA(this.Lz, rs(8), this.Lz - 1); this.rm = this.rf = this.rs = 0; this.eF = this.eS = 0; }
+    this.tAt = 1 - Math.exp(-1 / (0.0003 * sr)); this.tRf = Math.exp(-1 / (0.012 * sr)); this.tSa = 1 - Math.exp(-1 / (0.02 * sr)); this.tSr = Math.exp(-1 / (0.15 * sr));
+    this.eAt = 1 - Math.exp(-1 / (0.0002 * sr)); this.eRl = Math.exp(-1 / (0.006 * sr));
+    this.boost = 1 + p.tBoost / 25;
+  }
+  process(L, R, n) {
+    const p = this.p, sr = this.sr, C = this.C, lnC = this.lnC, M = this.m;
+    if (this.tA.length < n) { this.tA = new Float64Array(n); this.tB = new Float64Array(n); }
+    const A = this.tA, B = this.tB;
+    for (let i = 0; i < n; i++) {
+      const x0 = L[i] * this.gIn, x1 = R[i] * this.gIn;
+      // --- detection: the level (true peak, or the sample), the bands, the transients
+      let lv = p.tp ? Math.max(this.tpS[0].run(x0), this.tpS[1].run(x1)) : (this.tpS[0].run(x0), this.tpS[1].run(x1), Math.max(Math.abs(this.tpS[0].b[this.tpS[0].i + TPD]), Math.abs(this.tpS[1].b[this.tpS[1].i + TPD])));
+      const lvI = lv; if (this.pv > lv) lv = this.pv; this.pv = lvI;
+      const mono = (x0 + x1) * 0.5, lo = this.xo[0][1].run(this.xo[0][0].run(mono)), lm = this.xo[1][1].run(this.xo[1][0].run(mono)), bands = [Math.abs(lo), Math.abs(lm - lo), Math.abs(mono - lm)];
+      let tot = 0; for (let k = 0; k < 3; k++) { const e = this.env[k], v = bands[k]; this.env[k] = v > e ? e + (v - e) * this.eAt : e * this.eRl; tot += this.env[k]; }
+      const am = Math.max(Math.abs(x0), Math.abs(x1));
+      this.eF = am > this.eF ? this.eF + (am - this.eF) * this.tAt : this.eF * this.tRf;
+      this.eS = am > this.eS ? this.eS + (am - this.eS) * this.tSa : this.eS * this.tSr;
+      let tr = 0; if (this.eF > 1e-6) { const d = (dB(this.eF) - dB(this.eS + 1e-9) - p.tThr) / 6 * this.boost; tr = clamp(d, 0, 1); }
+      // (the weights and the transient amount travel with the samples through the slow stage, up to the detection delay)
+      const w = tot > 1e-9 ? [this.env[0] / tot, this.env[1] / tot, this.env[2] / tot] : [0, 1, 0];
+      // --- the slow stage: its threshold above the fast one's target by the balance (more for transients)
+      const T0 = lnC + (this.clipDb + tr * this.tClipDb) * LN10_20;
+      const Ts = T0 + (this.balDb + tr * this.tFastDb) * LN10_20;
+      const dmd = lv > 0 ? Math.max(0, Math.log(lv) - Ts) : 0;   // demand (log, ≥ 0)
+      // the slow stage's release: manual (exponential) and program-dependent (fast and slow envelopes), mixed by auto
+      this.rm = Math.max(dmd, this.rm * this.aRel); this.rf = Math.max(dmd, this.rf * this.aFr);
+      this.rs = dmd > this.rs ? this.rs + (dmd - this.rs) * this.cAtk : this.rs * this.aSlow;
+      const rel = this.rm * (1 - this.auto) + Math.max(this.rf, this.rs) * this.auto;
+      const gS = this.sc.run(-Math.max(dmd, rel));
+      // the delayed weights and transient (to sample p − dS), for the fast stage
+      const wd = [this.wDel2[0].put(w[0]), this.wDel2[1].put(w[1]), this.wDel2[2].put(w[2])], trd = this.wDel2[3].put(tr), T0d = lnC + (this.clipDb + trd * this.tClipDb) * LN10_20;
+      const eg = Math.exp(gS); if (-gS > M.s) M.s = -gS;
+      let y0 = this.aS[0].put(x0) * eg, y1 = this.aS[1].put(x1) * eg;
+      // --- the fast stage: the gain the next peak needs, shared out to the bands' computers by the weights
+      let req;
+      let lo0 = 0, lo1 = 0;
+      if (this.fa) {
+        lo0 = this.fa[0][1].run(this.fa[0][0].run(y0)); lo1 = this.fa[1][1].run(this.fa[1][0].run(y1));
+        const T = Math.exp(T0d), need = (y, l) => { const s = y + 0 >= 0 ? 1 : -1, h = y - l; if (Math.abs(y) <= T || !h) return 1; return clamp((s * T - l) / h, 0, 1); };
+        req = Math.log(Math.max(1e-9, Math.min(need(y0, lo0), need(y1, lo1)))); this.tpF[0].run(y0); this.tpF[1].run(y1); req = this.reqDl.put(req);
+      } else {
+        let fl = p.tp ? Math.max(this.tpF[0].run(y0), this.tpF[1].run(y1)) : (this.tpF[0].run(y0), this.tpF[1].run(y1), Math.max(Math.abs(this.tpF[0].b[this.tpF[0].i + TPD]), Math.abs(this.tpF[1].b[this.tpF[1].i + TPD])));
+        const fI = fl; if (this.pvF > fl) fl = this.pvF; this.pvF = fI;
+        req = fl > 0 ? Math.min(0, T0d - Math.log(fl)) : 0;
+      }
+      const td = trd; let gF = 0;
+      for (let k = 0; k < 3; k++) { gF += this.fc[k].run(req * wd[k] * (1 - td)); gF += this.fc[k + 3].run(req * wd[k] * td); }
+      if (-gF > M.f) M.f = -gF;
+      const ef = Math.exp(gF), d0 = this.aF[0].put(y0), d1 = this.aF[1].put(y1);
+      if (this.fa) { const l0 = this.aFl[0].put(lo0), l1 = this.aFl[1].put(lo1); A[i] = l0 + (d0 - l0) * ef; B[i] = l1 + (d1 - l1) * ef; }
+      else { A[i] = d0 * ef; B[i] = d1 * ef; }
+    }
+    // --- the clipper, oversampled; its distortion kept above Clip Above when that is set
+    const Q = this.osQ, ua = this.os[0].up(A, n), ub = this.os[1].up(B, n), m = n * Q, kw = Math.min(3, this.clipDb + this.tClipDb), a = C * lin(-kw), span = C - a;
+    let cm = M.c;
+    for (let i = 0; i < m; i++) {
+      for (let c = 0; c < 2; c++) {
+        const U = c ? ub : ua, x = U[i], ax = x < 0 ? -x : x;
+        let y = x;
+        if (ax > a) { y = span > 1e-9 ? (x < 0 ? -1 : 1) * (a + span * Math.tanh((ax - a) / span)) : (x < 0 ? -C : C); if (ax > C) { const r = ax / Math.abs(y); if (r > cm) cm = r; } }
+        if (this.ca) y = x + this.ca[c].run(y - x);
+        U[i] = y;
+      }
+    }
+    M.c = cm;
+    this.os[0].down(ua, n, A); this.os[1].down(ub, n, B);
+    // --- the safety stage at the ceiling (true peak), then the sample ceiling, gain match, delta
+    const gm = p.gm ? 1 / this.gIn : 1;
+    for (let i = 0; i < n; i++) {
+      const a0 = A[i], a1 = B[i];
+      let lv = Math.max(this.tpZ[0].run(a0), this.tpZ[1].run(a1));
+      if (!p.tp) { const Z = this.tpZ; lv = Math.max(Math.abs(Z[0].b[Z[0].i + Z[0].d]), Math.abs(Z[1].b[Z[1].i + Z[1].d])); }
+      const lZ = lv; if (this.pvZ > lv) lv = this.pvZ; this.pvZ = lZ;
+      const gZ = Math.exp(this.zc.run(lv > this.Cz ? this.lnCz - Math.log(lv) : 0));
+      let o0 = this.aZ[0].put(a0) * gZ, o1 = this.aZ[1].put(a1) * gZ;
+      o0 = clamp(o0, -C, C); o1 = clamp(o1, -C, C);
+      const i0_ = this.dIn[0].put(L[i] * this.gIn), i1_ = this.dIn[1].put(R[i] * this.gIn);
+      if (p.delta) { o0 = i0_ - o0; o1 = i1_ - o1; }
+      L[i] = o0 * gm; R[i] = o1 * gm;
+    }
+  }
+  meters() { const m = this.m, o = { s: m.s * 20 / Math.LN10, f: m.f * 20 / Math.LN10, c: m.c > 1 ? dB(m.c) : 0 }; m.s = m.f = 0; m.c = 0; return o; }
+}
+
+/* ---------------- loudness (ITU-R BS.1770-4 / EBU R128) and true peak ---------------- */
+class Loud {
+  constructor(sr) {
+    this.sr = sr;
+    let f0 = 1681.974450955533, Gd = 3.999843853973347, Q = 0.7071752369554196, K = Math.tan(PI * f0 / sr);
+    const Vh = Math.pow(10, Gd / 20), Vb = Math.pow(Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+    const c1 = [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0];
+    f0 = 38.13547087602444; Q = 0.5003270373238773; K = Math.tan(PI * f0 / sr);
+    const d = 1 + K / Q + K * K, c2 = [1, -2, 1, 2 * (K * K - 1) / d, (1 - K / Q + K * K) / d];
+    this.f = [[new BQ(c1), new BQ(c2)], [new BQ(c1), new BQ(c2)]];
+    this.blk = Math.round(sr / 10); this.reset();
+  }
+  reset() { this.acc = 0; this.cnt = 0; this.ring = new Float64Array(30); this.ri = 0; this.nb = 0; this.gates = []; this.tp = 0; for (const s of this.f) for (const q of s) q.reset(); this.tps = [new TP(), new TP()]; }
+  run(L, R, n) {
+    const F = this.f;
+    for (let i = 0; i < n; i++) {
+      const a = F[0][1].run(F[0][0].run(L[i])), b = F[1][1].run(F[1][0].run(R[i]));
+      this.acc += a * a + b * b;
+      const t = Math.max(this.tps[0].run(L[i]), this.tps[1].run(R[i])); if (t > this.tp) this.tp = t;
+      if (++this.cnt === this.blk) {
+        this.ring[this.ri] = this.acc / this.blk; this.ri = (this.ri + 1) % 30; this.nb++; this.acc = 0; this.cnt = 0;
+        if (this.nb >= 4) { const e = this.mean(4); if (e > 1e-7) this.gates.push(e); }   // (above −70 LUFS)
+      }
+    }
+  }
+  mean(k) { const n = Math.min(k, this.nb); if (!n) return 0; let s = 0; for (let j = 1; j <= n; j++) s += this.ring[(this.ri - j + 30) % 30]; return s / n; }
+  lufs(e) { return e > 0 ? -0.691 + 10 * Math.log10(e) : -Infinity; }
+  integrated() { const G = this.gates; if (!G.length) return -Infinity; let s = 0; for (const e of G) s += e; const rel = s / G.length * 0.1; let t = 0, c = 0; for (const e of G) if (e > rel) { t += e; c++; } return c ? this.lufs(t / c) : -Infinity; }
+  meters() { return { m: this.nb >= 4 ? this.lufs(this.mean(4)) : -Infinity, s: this.nb >= 30 ? this.lufs(this.mean(30)) : this.nb >= 4 ? this.lufs(this.mean(this.nb)) : -Infinity, i: this.integrated(), tp: dB(this.tp) }; }
+}
+CS.MFX_Loud = Loud;
+
+/* ---------------- the chain ---------------- */
+const ORDER = ['eq', 'comp', 'lim'];
+const MK = { eq: MasterEQ, comp: MasterComp, lim: MasterLim };
+// what makes a new chain (a fade out and in): which inserts there are, and what changes an insert's latency
+const shape = m => ORDER.map(k => (m[k] ? k + (k === 'eq' ? m[k].ph : k === 'comp' ? m[k].q : m[k].os) : '-')).join();
+class MasterChain {
+  /* sr; m: CS.mfxOf(proj); opt.inline: the linear-phase EQ's kernel made here (exports), else it comes by setKernel */
+  constructor(sr, m, opt) {
+    this.sr = sr; this.opt = opt || {}; this.key = shape(m); this.mods = [];
+    for (const k of ORDER) if (m[k]) { const mod = new MK[k](sr, m[k]); this.mods.push({ k, mod, on: m[k].on, w: m[k].on ? 1 : 0, dry: [new Delay(mod.lat), new Delay(mod.lat)], io: [0, 0, 0, 0] }); }
+    this.lat = this.mods.reduce((a, x) => a + x.mod.lat, 0);
+    this.loud = new Loud(sr); this.ws = [new Float64Array(0), new Float64Array(0), new Float64Array(0), new Float64Array(0)];
+    this.xf = 1 - Math.exp(-1 / (0.012 * sr));   // a bypass's crossfade (~40 ms to settle)
+    this.m = m; this.inPk = [0, 0]; this.taps = null;
+    this.set(m);
+  }
+  // the same inserts with the same latencies: change the parameters in place (false: a new chain is needed)
+  same(m) { return shape(m) === this.key; }
+  set(m) {
+    this.m = m;
+    for (const x of this.mods) { const p = m[x.k]; x.on = p.on; x.mod.set(p); if (x.k === 'eq' && x.mod.lin && this.opt.inline && (!x.mod.kern || x.mod.kern.key !== x.mod.want)) x.mod.setKernel(eqKernel(p, this.sr)); }
+  }
+  setKernel(k) { for (const x of this.mods) if (x.k === 'eq') x.mod.setKernel(k); }
+  wantKernel() { const x = this.mods.find(y => y.k === 'eq'); return x && x.mod.lin && (!x.mod.kern || x.mod.kern.key !== x.mod.want) ? x.mod.want : null; }
+  reset() { for (const x of this.mods) { x.mod.reset(); x.dry[0].reset(); x.dry[1].reset(); x.w = x.on ? 1 : 0; } this.loud.reset(); }
+  resetLoud() { this.loud.reset(); }
+  /* L, R (R may be null: mono, the left processed as both sides): in place. taps: arrays for the input and the EQ's
+     output (mono), for the page's spectrum */
+  process(L, R, n, taps) {
+    const W = this.ws; if (W[0].length < n) for (let i = 0; i < 4; i++) W[i] = new Float64Array(n);
+    const a = W[0], b = W[1], da = W[2], db = W[3];
+    for (let i = 0; i < n; i++) { a[i] = L[i]; b[i] = R ? R[i] : L[i]; const x = Math.abs(a[i]), y = Math.abs(b[i]); if (x > this.inPk[0]) this.inPk[0] = x; if (y > this.inPk[1]) this.inPk[1] = y; }
+    if (taps && taps[0]) for (let i = 0; i < n; i++) taps[0][i] = (a[i] + b[i]) * 0.5;
+    const pk = (P, o) => { let p = P[o], q = P[o + 1]; for (let i = 0; i < n; i++) { const x = a[i] < 0 ? -a[i] : a[i], y = b[i] < 0 ? -b[i] : b[i]; if (x > p) p = x; if (y > q) q = y; } P[o] = p; P[o + 1] = q; };
+    for (const x of this.mods) {
+      pk(x.io, 0);
+      for (let i = 0; i < n; i++) { da[i] = x.dry[0].put(a[i]); db[i] = x.dry[1].put(b[i]); }
+      const t = x.on ? 1 : 0;
+      if (x.w === t && t === 1) x.mod.process(a, b, n);
+      else {
+        x.mod.process(a, b, n);   // (it keeps running while bypassed, so switching back is seamless)
+        let w = x.w; const k = this.xf;
+        for (let i = 0; i < n; i++) { w += (t - w) * k; if (Math.abs(t - w) < 1e-5) w = t; const s = Math.sin(w * PI / 2), c = Math.cos(w * PI / 2); a[i] = a[i] * s + da[i] * c; b[i] = b[i] * s + db[i] * c; }
+        x.w = w;
+      }
+      pk(x.io, 2);
+      if (x.k === 'eq' && taps && taps[1]) for (let i = 0; i < n; i++) taps[1][i] = (a[i] + b[i]) * 0.5;
+    }
+    this.loud.run(a, b, n);
+    for (let i = 0; i < n; i++) { L[i] = a[i]; if (R) R[i] = b[i]; }
+  }
+  meters() {
+    const o = { lat: this.lat, inp: this.inPk.map(dB), loud: this.loud.meters() }; this.inPk = [0, 0];
+    o.io = {};   // each insert's input and output peaks (dB: in L, in R, out L, out R)
+    for (const x of this.mods) { o.io[x.k] = x.io.map(dB); x.io.fill(0); if (x.k === 'comp') o.comp = x.mod.meters(); else if (x.k === 'lim') o.lim = x.mod.meters(); }
+    return o;
+  }
+}
+CS.MasterChain = MasterChain;
+/* the chain's place in the output: the inserts (L, R: the renderers' dry output, before the master and the knee), the
+   master fader g after them (as on a desk: a fade-out after the limiter stays clean), the peak (pk, each side), and the
+   output stage's soft knee unless the limiter is on (it is then what holds the level) */
+CS.fxOut = (fx, L, R, n, g, pk) => {
+  fx.process(L, R, n, fx.taps);
+  const knee = !(fx.m.lim && fx.m.lim.on);
+  let p0 = pk[0], p1 = pk[1];
+  for (let i = 0; i < n; i++) {
+    let a = L[i] * g, b = R[i] * g; const x = a < 0 ? -a : a, y = b < 0 ? -b : b; if (x > p0) p0 = x; if (y > p1) p1 = y;
+    if (knee) {
+      if (x > 0.8) a = Math.sign(a) * (0.8 + 0.2 * Math.tanh((x - 0.8) / 0.2));
+      if (y > 0.8) b = Math.sign(b) * (0.8 + 0.2 * Math.tanh((y - 0.8) / 0.2));
+    }
+    L[i] = a; R[i] = b;
+  }
+  pk[0] = p0; pk[1] = p1;
+};
+CS.MasterEQ = MasterEQ; CS.MasterComp = MasterComp; CS.MasterLim = MasterLim;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

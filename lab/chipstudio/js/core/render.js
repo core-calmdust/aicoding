@@ -109,6 +109,7 @@ class Renderer {
     this.s5b = CS.S5B ? new CS.S5B(this.blip) : null;
     this.seq = this.seq0 = new CS.Sequencer();
     this.subs = null; this.raw = false;   // a stack: a renderer per unit (raw: its output before the master and the knee)
+    this.fx = null; this.dry = false;   // the master's inserts (js/core/mfx.js, setFx); dry: the output before the master and the knee, for them
     this.chips = { VRC6: true };
     this.nextFrame = 0; this.frames = 0; this.tmp = new Float32Array(this.block);
     // the handheld: its APU at its own clock, into a left and a right buffer (made when a GB project is loaded)
@@ -270,7 +271,32 @@ class Renderer {
     [this.apu, this.vrc6, this.vrc7, this.fds, this.mmc5, this.n163, this.s5b].forEach((c, k) => { if (c) W.gain(k, c.g); });
     const S = M && MACH_G[this.hw]; if (S) S.forEach((k, i) => { const c = k === '.' ? M : k && M[k]; if (c) W.gain(7 + i, c.g); });
   }
+  /* the master's inserts (EQ, compressor, limiter: CS.MasterChain) on this renderer's own output (the exports; the page's
+     worklet runs its own chain on the song and the hand-played notes together). opt.inline: the linear-phase EQ's
+     kernel made here. After a start, prime() lets the chain's delay go by, so the output lines up with the song. */
+  setFx(proj, opt) {
+    const m = CS.mfxHas && CS.mfxHas(proj) ? CS.mfxOf(proj) : null;
+    if (!m) { this.fx = null; this.dry = false; return; }
+    if (this.fx && this.fx.same(m)) this.fx.set(m); else this.fx = new CS.MasterChain(this.sr, m, opt || { inline: true });
+    this.dry = true;
+  }
+  prime() {
+    if (!this.fx) return; const B = this.block, a = new Float32Array(B), b = new Float32Array(B);
+    for (let left = this.fx.lat; left > 0; left -= B) this.render(a, Math.min(B, left), 0, b);
+  }
   render(out, n, off, outR) {
+    if (this.fx && !this.raw) {   // the inserts: the dry output both sides, through the chain, then the master
+      off = off || 0; if (!this.fxL || this.fxL.length < n) { this.fxL = new Float32Array(n); this.fxR = new Float32Array(n); }
+      const L = this.fxL, R = this.fxR, pk = this.peak, keep = [pk[0], pk[1]];
+      this.render1(L, n, 0, R); pk[0] = keep[0]; pk[1] = keep[1];
+      CS.fxOut(this.fx, L, R, n, this.master, pk);
+      if (outR) { out.set(L.subarray(0, n), off); outR.set(R.subarray(0, n), off); }
+      else for (let i = 0; i < n; i++) out[off + i] = (L[i] + R[i]) * 0.5;
+      return;
+    }
+    this.render1(out, n, off, outR);
+  }
+  render1(out, n, off, outR) {
     off = off || 0;
     const BG = this.raw ? null : this.busGains();   // (a stack's unit: its parent sets it)
     if (!this.raw) { const C = this.seq.song, MA = C && C.busA && C.busA[CS.BUS_M]; this.master = MA ? Math.max(0, Math.min(CS.MASTER_MAX, CS.autoAt(MA, this.seq.tick))) / 100 : this.master0; }
@@ -279,6 +305,7 @@ class Renderer {
       const L = this.tmp, R = this.tmpR, a = this.tmpA, b = this.tmpB; L.fill(0, 0, n); R.fill(0, 0, n);
       for (const r of this.subs) { r.render(a, n, 0, b); for (let i = 0; i < n; i++) { L[i] += a[i]; R[i] += b[i]; } }
       if (!this.subs.length && this.onFrame) this.onFrame();
+      if (this.dry) { out.set(L.subarray(0, n), off); if (outR) outR.set(R.subarray(0, n), off); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + R[i]) * 0.5; return; }
       this.knee(L, out, off, n, 0); if (outR) this.knee(R, outR, off, n, 1); else for (let i = 0; i < n; i++) out[off + i] = (out[off + i] + this.knee1(R[i], 1)) * 0.5;
       return;
     }
@@ -293,7 +320,7 @@ class Renderer {
     }
     if (W) {   // the engine: the chips to the block's end, its buffers, the machine's filters and the output stage
       const St = this.wSt; if (St[0] !== this.h1 || St[1] !== this.h2 || St[2] !== this.lpA) { W.stage(this.h1, this.h2, this.lpA, false); this.wSt = [this.h1, this.h2, this.lpA]; }
-      W.master(this.master, this.raw);
+      W.master(this.master, this.raw || this.dry);
       const pk = W.render(len, n, out, off, outR || null); this.nextFrame -= len;
       if (pk[0] > this.peak[0]) this.peak[0] = pk[0]; if (pk[1] > this.peak[1]) this.peak[1] = pk[1];
       return;
@@ -340,7 +367,7 @@ class Renderer {
   knee(T, out, off, n, sd) { for (let i = 0; i < n; i++) out[off + i] = this.knee1(T[i], sd); }
   // the output stage: the high-pass(es), the low-pass, the gain and a soft knee, so many chips at once bend instead of clipping
   post(T, out, off, n, F) {
-    const h1 = this.h1, h2 = this.h2, a = this.lpA, raw = this.raw, g = this.gain * this.hwG * (raw ? 1 : this.master);
+    const h1 = this.h1, h2 = this.h2, a = this.lpA, raw = this.raw || this.dry, g = this.gain * this.hwG * (raw ? 1 : this.master);
     let x1 = F[0], y1 = F[1], x2 = F[2], y2 = F[3], lp = F[4], pk = 0;
     for (let i = 0; i < n; i++) {
       const x = T[i]; let y = h1 * (y1 + x - x1); x1 = x; y1 = y;
@@ -354,14 +381,14 @@ class Renderer {
   }
   // a whole song offline (WAV export, tests): seconds, or the song once through plus its loop `loops` times
   renderSong(song, secs) {
-    this.seq.load(song); this.seq.start(0);
+    this.seq.load(song); this.seq.start(0); this.prime();
     const N = Math.round(secs * this.sr), out = new Float32Array(N);
     for (let i = 0; i < N; i += this.block) this.render(out, Math.min(this.block, N - i), i);
     return out;
   }
   // the same, both sides: [left, right]
   renderSong2(song, secs) {
-    this.seq.load(song); this.seq.start(0);
+    this.seq.load(song); this.seq.start(0); this.prime();
     const N = Math.round(secs * this.sr), L = new Float32Array(N), R = new Float32Array(N);
     for (let i = 0; i < N; i += this.block) this.render(L, Math.min(this.block, N - i), i, R);
     return [L, R];

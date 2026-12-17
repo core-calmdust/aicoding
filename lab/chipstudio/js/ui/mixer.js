@@ -160,7 +160,7 @@ class Mixer {
     const st = h('div', 'mxc mxmst'), nm = h('b', 'mxn', 'L · R'), body = h('div', 'mxb'), mL = h('i', 'mxm'), mR = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), pkb = h('div', 'mxpk'), clip = h('i', 'mxcl', 'CLIP'), pkn = h('b', '', '−∞');
     pkb.append(clip, pkn); pkb.title = T('masterPkH');
-    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); st.append(pkb, body, num, nm);
+    fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(mL, fd, mR); if (window.MFXUI) { st.append(window.MFXUI.slots()); this.fxSlots = window.MFXUI.slotsUpd; } st.append(pkb, body, num, nm);
     st.title = T('masterH'); num.title = T('mixReset'); row.append(st);
     nm.title = T('busTrkShow'); nm.style.cursor = 'pointer'; nm.onclick = () => A.busSet(CS.BUS_M, !A.busShown(CS.BUS_M));
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));

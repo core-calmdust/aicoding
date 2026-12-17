@@ -96,7 +96,7 @@ class App {
   grid(t) { return this.tm().glen(t != null ? t : this.S.pos, this.gs()); }
   chipColor(c) { return CHIP_COL[c] || '#aaa'; }
   // what the sound needs of the project: its hardware, chips and samples
-  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, pcm: this.P.pcm, master: this.P.master, declick: this.P.declick }; }   // (pcm: the MD's DAC and the ADPCM machines' samples)
+  sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, pcm: this.P.pcm, master: this.P.master, declick: this.P.declick, mfx: this.P.mfx }; }   // (pcm: the MD's DAC and the ADPCM machines' samples)
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
   fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
@@ -1002,7 +1002,7 @@ class App {
     this.P.songs.forEach((s, k) => { const o = h('option', '', CS.songTitle(s)); o.value = k; sel.append(o); });
     const o = h('option', '', '＋ ' + T('addSong')); o.value = '+'; sel.append(o); sel.value = this.S.song;
   }
-  refreshAll() { this.hwUi(); this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); if (this.S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
+  refreshAll() { if (window.Plugs) window.Plugs.refresh(); this.hwUi(); this.refreshSongs(); this.refreshTracks(); this.panel.refresh(); if (this.S.view === 'mixer' && this.mix) this.mix.build(); this.ui(); this.roll.clampScroll(); this.roll.dirty = true; this.sendSong(); }
   pickSong(k) { this.S.song = k; this.S.sel.clear(); if (this.arr) { this.arr.sel = null; this.arr.fit = true; } this.S.pos = 0; if (this.trk) { this.trk.row = 0; this.trk.top = 0; this.trk.blk = null; this.trk.pend = null; } this.pickUsedInst(); if (this.playing) this.play(0); this.fitView(); this.refreshAll(); }
   addSong() { this.editProj(() => { const s = CS.newSong('song' + (this.P.songs.length + 1)); const cur = this.song(); s.t16 = cur.t16; s.bar = cur.bar; this.P.songs.push(s); this.S.song = this.P.songs.length - 1; }); this.refreshAll(); }
   setLoop(t) { this.song().loop = t; this.roll.dirty = true; }
@@ -1545,61 +1545,11 @@ class App {
   /* the S-DSP's echo of this song (song.dspEcho): on, the delay (16 ms a step, 2 KB of the sound RAM a step), the
      feedback, the volume left and right, the FIR's eight taps (a preset or drawn), its response and the loop's gain
      (at 1 or more the echo grows by itself, as on the machine). Changes are heard at once; each is one undo step. */
-  echoDialog() {
-    const s = this.song(), body = h('div', 'form echo'), E0 = CS.echoOf(s);
-    const put = fn => { this.begin(); const E = CS.echoOf(s); s.dspEcho = { on: E.on, edl: E.edl, efb: E.efb, evl: E.evl, evr: E.evr, fir: E.fir.slice() }; fn(s.dspEcho); this.commit(); this.refreshTracks(); draw(); };
-    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
-    const on = h('label', 'ck'); const oi = h('input'); oi.type = 'checkbox'; oi.checked = !!E0.on; on.append(oi, h('span', '', T('echoOn'))); oi.onchange = () => put(E => { E.on = oi.checked ? 1 : 0; }); body.append(on);
-    const rng = (lab, tip, k, lo, hi, fmt) => {
-      const w = h('span', 'pair'), r = h('input'), b = h('b', 'gv'); r.type = 'range'; r.min = lo; r.max = hi; r.value = E0[k]; const sh = () => { b.textContent = fmt(+r.value); }; sh();
-      r.oninput = sh; r.onchange = () => put(E => { E[k] = +r.value; }); w.append(r, b); row(lab, w, tip); return r;
-    };
-    rng(T('echoDelay'), T('echoDelayH'), 'edl', 0, 15, v => v * 16 + ' ms · ' + v * 2 + ' KB');
-    rng(T('echoFb'), T('echoFbH'), 'efb', -128, 127, v => Math.round(v / 128 * 100) + '%');
-    rng(T('echoVolL'), T('echoVolH'), 'evl', -128, 127, v => Math.round(v / 128 * 100) + '%');
-    rng(T('echoVolR'), T('echoVolH'), 'evr', -128, 127, v => Math.round(v / 128 * 100) + '%');
-    // the FIR: a preset, or the taps drawn one by one
-    const ps = h('select'), names = Object.keys(CS.FIR_PRESETS);
-    for (const k of names.concat(['custom'])) { const o = h('option', '', T('fir_' + k)); o.value = k; ps.append(o); }
-    const which = F => names.find(k => CS.FIR_PRESETS[k].every((v, i) => v === F[i])) || 'custom'; ps.value = which(E0.fir);
-    ps.onchange = () => { if (ps.value !== 'custom') put(E => { E.fir = CS.FIR_PRESETS[ps.value].slice(); }); };
-    row(T('echoFir'), ps, T('echoFirH'));
-    const taps = h('div', 'firtaps'), tin = [];
-    for (let i = 0; i < 8; i++) { const t = h('input'); t.type = 'range'; t.min = -128; t.max = 127; t.value = E0.fir[i]; t.title = 'FIR' + i; t.setAttribute('orient', 'vertical'); t.onchange = () => put(E => { E.fir[i] = +t.value; ps.value = which(E.fir); }); tin.push(t); taps.append(t); }
-    const cv = h('canvas', 'firresp'), note = h('em', 'note');
-    const fr = h('div', 'firbox'); fr.append(taps, cv); body.append(fr, note);
-    const draw = () => {
-      const E = CS.echoOf(s); tin.forEach((t, i) => { t.value = E.fir[i]; });
-      const g = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 220, H = cv.clientHeight || 90; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.12)'; const y1 = H - 6 - (H - 12) / 2; g.beginPath(); g.moveTo(0, y1); g.lineTo(W, y1); g.stroke();
-      let mx = 0; g.strokeStyle = '#7fe0c2'; g.lineWidth = 1.6; g.beginPath();
-      for (let x = 0; x < W; x++) { const f = x / (W - 1) * 0.5, a = CS.firGain(E.fir, f); mx = Math.max(mx, a); const y = H - 6 - (H - 12) * Math.min(1, a / 2); if (x) g.lineTo(x, y); else g.moveTo(x, y); }
-      g.stroke(); g.lineWidth = 1; g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '10px sans-serif'; g.fillText('0', 2, H - 2); g.fillText('16 kHz', W - 36, H - 2);
-      const loop = mx * Math.abs(E.efb) / 128; note.textContent = T('echoLoop', { g: Math.round(loop * 100) }); note.classList.toggle('warn', loop >= 1);
-    };
-    this.dialog(T('echoTitle'), body, [[T('close')]]);
-    requestAnimationFrame(draw);
-  }
+  echoDialog() { window.FXWIN.echo(); }   // (a plugin window: js/ui/fxwin.js)
   /* the SPU's reverb of this song (song.psxRev): on, the preset (the work area's size and the 32 registers of the system
      library's, as the hardware notes give them), the return left and right; the voices sent to it are the instruments'
      (REV). Changes are heard at once; each is one undo step. */
-  reverbDialog() {
-    const s = this.song(), body = h('div', 'form echo'), E0 = CS.psxRevOf(s);
-    const put = fn => { this.begin(); const E = CS.psxRevOf(s); s.psxRev = { on: E.on, type: E.type, vl: E.vl, vr: E.vr }; fn(s.psxRev); this.commit(); this.refreshTracks(); info(); };
-    const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
-    const on = h('label', 'ck'); const oi = h('input'); oi.type = 'checkbox'; oi.checked = !!E0.on; on.append(oi, h('span', '', T('revOn'))); oi.onchange = () => put(E => { E.on = oi.checked ? 1 : 0; }); body.append(on);
-    const ps = h('select'); for (const k of CS.PSX_REV_KEYS) { const o = h('option', '', T('rev_' + k) + '  ·  ' + Math.round(CS.PSX_REV[k][0] / 1024) + ' KB'); o.value = k; ps.append(o); }
-    ps.value = E0.type; ps.onchange = () => put(E => { E.type = ps.value; }); row(T('revType'), ps, T('revTypeH'));
-    const rng = (lab, tip, k) => {
-      const w = h('span', 'pair'), r = h('input'), b = h('b', 'gv'); r.type = 'range'; r.min = 0; r.max = 127; r.value = E0[k]; const sh = () => { b.textContent = Math.round(+r.value / 127 * 100) + '%'; }; sh();
-      r.oninput = sh; r.onchange = () => put(E => { E[k] = +r.value; }); w.append(r, b); row(lab, w, tip); return r;
-    };
-    rng(T('echoVolL'), T('revVolH'), 'vl'); rng(T('echoVolR'), T('revVolH'), 'vr');
-    const note = h('em', 'note'); body.append(note);
-    const info = () => { const R = CS.psxRam(this.P, s); note.textContent = T('psxRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), rev: (R.rev / 1024).toFixed(0) }); note.classList.toggle('warn', R.all > CS.SPU_RAM); };
-    info();
-    this.dialog(T('revTitle'), body, [[T('close')]]);
-  }
+  reverbDialog() { window.FXWIN.reverb(); }
   songDialog() {
     const s = this.song(), body = h('div', 'form'), tm0 = CS.TM(s);
     const row = (lab, el, tip) => { const r = h('label', 'fr'); const sp = h('span', '', lab); r.append(sp, el); if (tip) { const q = h('i', 'hq', '?'); q.title = tip; sp.append(q); } body.append(r); return el; };
@@ -2132,5 +2082,5 @@ App.LEARN_PICK = '#side [data-pk],' + App.LEARN_LK;
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });
-window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); });
+window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); });
 })();
