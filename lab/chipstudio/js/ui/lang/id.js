@@ -845,7 +845,7 @@ T.add('id', {
 "laneParH": "Otomasi kenop suara: selama ada garis, kenop mengikutinya (hanya kanal ini; instrumennya sendiri tidak berubah). Memutar kenop menggeser seluruh garis",
 "autoNoPar": "Suara kanal ini tidak punya kenop itu",
 "busTrkM": "seluruh mix",
-"busTrkH": "Trek bus: otomasi volume bus sebuah chip (MASTER: seluruh mix). Perbesar baris untuk melihat garis dan menggambarnya dengan pena; fader bus dan MASTER di mixer mengikutinya",
+"busTrkH": "Trek bus: otomasi volume bus sebuah chip (MASTER: seluruh mix). Tombol otomasi membuka garisnya di bawah; gambar dengan pena. Fader bus dan MASTER di mixer mengikutinya",
 "busTrkHide": "Tutup trek bus (garis tetap ada)",
 "busTrkShow": "Tampilkan / tutup trek bus (otomasi volume) di aransemen",
 "busTrkAddM": "Trek MASTER",

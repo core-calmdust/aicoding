@@ -845,7 +845,7 @@ T.add('de', {
 "laneParH": "Automation eines Klangreglers: solange es eine Linie gibt, folgt der Regler ihr (nur dieser Kanal; das Instrument selbst bleibt). Drehen am Regler verschiebt die ganze Linie",
 "autoNoPar": "Der Klang dieses Kanals hat keinen solchen Regler",
 "busTrkM": "Gesamtmix",
-"busTrkH": "Bus-Spur: Lautstärke-Automation des Busses eines Chips (MASTER: der ganze Mix). Zeile höher ziehen, um die Linie zu sehen und mit dem Stift zu zeichnen; die Bus- und MASTER-Fader im Mixer folgen ihr",
+"busTrkH": "Bus-Spur: Lautstärke-Automation des Busses eines Chips (MASTER: der ganze Mix). Der Automationsknopf öffnet die Linie darunter; mit dem Stift zeichnen. Die Bus- und MASTER-Fader des Mixers folgen ihr",
 "busTrkHide": "Bus-Spur schließen (die Linie bleibt)",
 "busTrkShow": "Bus-Spur (Lautstärke-Automation) im Arrangement zeigen / schließen",
 "busTrkAddM": "MASTER-Spur",

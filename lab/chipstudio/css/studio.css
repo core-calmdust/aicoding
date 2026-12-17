@@ -1225,7 +1225,7 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 /* [12-17 こあ「バストラックも用意して欲しい、オートメーション用」] the bus tracks: a row for a chip's bus (or the
    master) under its channels, its volume line in the arrangement; Σ on the chip header opens it */
 .bsg{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:5px;background:#16302a;color:#9fe8c8;font:800 12px var(--ui);font-style:normal;flex:none}
-#tracks .tak.lm-vol.bk{background:var(--c);border-color:var(--c)}
+#tracks .trk.bus .tak.on{background:var(--c);border-color:var(--c)}
 #tracks .chip{position:relative}
 #tracks .chip .bsb{position:absolute;left:4px;top:50%;margin-top:-9px;z-index:2;width:18px;height:18px;padding:0;border-radius:5px;border:1px solid #9fe8c8;background:#16302a;color:#9fe8c8;font:800 11px var(--ui);cursor:pointer;opacity:0;transition:opacity .12s}
 #tracks .chip.inu .bsb{left:14px}
@@ -1252,10 +1252,10 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 #tracks .trk.bus{cursor:default;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 13%,#10151c),#0e1419 78%)}
 #tracks .trk.bus .tn b{letter-spacing:.06em}
 #tracks .trk.bus .bdb{font:600 11.5px var(--mono,monospace);color:color-mix(in srgb,var(--c) 55%,#e8eef6);white-space:nowrap}
-#tracks .trk.bus .msx{width:21px;height:21px;flex:none}
+#tracks .trk.bus .msx{width:21px;height:21px;flex:none}#tracks .trk.bus.mst:not(.tall) .msx{display:none}
 #tracks .trk.bus .bmx .tmv{width:38px}
 .kg[data-k=bus]{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M18 2H6l6 6-6 6h12'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M18 2H6l6 6-6 6h12'/%3E%3C/svg%3E")}
-#tracks .trk.bus.tall .bdb{display:none}
+#tracks .trk.bus .bdb{display:none}
 #tracks .trk.bus .tn{flex:1 1 auto;min-width:0}
 #tracks .trk.bus .brk{display:none;flex-basis:100%;height:0}
 #tracks .trk.bus.tall .brk{display:block}

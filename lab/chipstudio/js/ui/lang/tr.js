@@ -845,7 +845,7 @@ T.add('tr', {
 "laneParH": "Ses düğmesi otomasyonu: çizgi varken düğme onu izler (yalnız bu kanal; enstrümanın kendisi değişmez). Düğmeyi çevirmek tüm çizgiyi kaydırır",
 "autoNoPar": "Bu kanalın sesinde böyle bir düğme yok",
 "busTrkM": "tüm miks",
-"busTrkH": "Bus kanalı: bir çipin bus’ının (MASTER: tüm miks) ses seviyesi otomasyonu. Çizgiyi görmek ve kalemle çizmek için satırı büyütün; mikserdeki bus ve MASTER fader’ları onu izler",
+"busTrkH": "Bus kanalı: bir çipin bus’ının (MASTER: tüm miks) ses seviyesi otomasyonu. Otomasyon düğmesi çizgiyi altında açar; kalemle çizin. Mikserdeki bus ve MASTER fader’ları onu izler",
 "busTrkHide": "Bus kanalını kapat (çizgi kalır)",
 "busTrkShow": "Düzenlemede bus kanalını (ses otomasyonu) göster / kapat",
 "busTrkAddM": "MASTER kanalı",

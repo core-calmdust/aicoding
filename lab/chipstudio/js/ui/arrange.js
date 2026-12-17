@@ -19,7 +19,7 @@ let HEAD = 200; const RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
-const RMIN = 24, RMAX = 480, LANE_H = 46, AUTO_H = 56, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
+const RMIN = 24, RMAX = 480, LANE_H = 46, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 const SECC = ['#d9503c', '#ea8a32', '#d9b23a', '#56b247', '#2fae9c', '#3c8fd6', '#6a63dc', '#a958c8', '#d4558f', '#7d8796'];
@@ -74,7 +74,6 @@ class Arrange {
      line, + for one more under it, − to close it). The lanes are part of the row's height (rhOf), the regions keep the
      track's own (trkH). */
   akButton(c) {
-    if (c.bus) { const x = document.createElement('i'); x.className = 'tak-none'; x.hidden = true; return x; }   // (a bus track: its volume line is on its own row)
     const b = document.createElement('button'); b.type = 'button'; b.className = 'tak';
     b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 4"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="14" r="1.6"/><circle cx="17" cy="6" r="1.6"/></svg>';
     b.onclick = e => { e.stopPropagation(); this.laneToggle(c.id); };
@@ -84,12 +83,11 @@ class Arrange {
   // the parameter lines on the rows shown
   parKeys() { const o = []; for (const c of this.rows()) for (const k of this.app.parLines(c.id)) if (!o.includes(k)) o.push(k); return o; }
   // the lines a lane of channel id can show (a parameter only once the channel has its line)
-  laneKeys(id) { const A = this.app, st = CS.hwPans(CS.hwOf(A.P)); return [...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)]; }
-  okKey(id, k) { if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return false; if (CS.isPar(k)) return this.app.parLines(id).includes(k); return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)); }
-  akList(id) { const v = this.akr[id]; return Array.isArray(v) ? v : v ? [v] : []; }
+  laneKeys(id) { if (CS.isBusId(id)) return ['vol']; const A = this.app, st = CS.hwPans(CS.hwOf(A.P)); return [...CS.AUTO_KEYS.filter(k => CS.autoFits(k, id) && (k !== 'pan' || st)), ...A.parLines(id)]; }
+  okKey(id, k) { if (CS.isBusId(id)) return k === 'vol'; if (!k || !CS.autoR(k) || !CS.autoFits(k, id)) return false; if (CS.isPar(k)) return this.app.parLines(id).includes(k); return k !== 'pan' || CS.hwPans(CS.hwOf(this.app.P)); }
+  akList(id) { const v = this.akr[id]; if (v === undefined && CS.isBusId(id)) return this.app.hasLine(id, 'vol') ? ['vol'] : [];   /* (a bus track with a line: its lane open until closed by hand) */ return Array.isArray(v) ? v : v ? [v] : []; }
   // the lanes open under channel id's row (its lines that still fit; none while closed)
   lanes(id) {
-    if (CS.isBusId(id)) return [];
     const C = this._lc || (this._lc = {}); if (C[id]) return C[id].slice();   // (remembered for one drawing: the rows' heights ask often)
     const o = []; if (!this.akx[id]) for (const k of this.akList(id)) if (this.okKey(id, k) && !o.includes(k)) o.push(k); C[id] = o; return o.slice();
   }
@@ -107,7 +105,7 @@ class Arrange {
     const L = this.lanes(id), k = this.laneKeys(id).find(q => !L.includes(q) && this.app.hasLine(id, q)) || this.laneKeys(id).find(q => !L.includes(q)); if (!k) return;
     L.splice(i + 1, 0, k); this.akr[id] = L; delete this.akx[id]; this.akAct[id] = k; this.akDone(id);
   }
-  laneDel(id, i) { const L = this.lanes(id); L.splice(i, 1); if (L.length) this.akr[id] = L; else { delete this.akr[id]; delete this.akx[id]; } this.akDone(id); }
+  laneDel(id, i) { const L = this.lanes(id); L.splice(i, 1); if (L.length) this.akr[id] = L; else if (CS.isBusId(id)) { this.akr[id] = []; delete this.akx[id]; } else { delete this.akr[id]; delete this.akx[id]; } this.akDone(id); }
   laneSet(id, i, k) {
     const L = this.lanes(id); if (!k) { this.laneDel(id, i); return; }
     const j = L.indexOf(k); if (j >= 0 && j !== i) L.splice(j, 1, L[i]); L[i] = k; this.akr[id] = L; this.akAct[id] = k; this.akDone(id);
@@ -115,7 +113,7 @@ class Arrange {
   laneMenu(id, i, btn) {
     const A = this.app, L = this.lanes(id);
     A.autoMenu(btn, { list: [null, ...this.laneKeys(id)], cur: L[i], has: k => A.hasLine(id, k), pick: k => { if (id !== A.S.ch) A.pickChannel(id); this.laneSet(id, i, k); },
-      del: k => A.autoDelLine(k, [id]), learn: () => { this.akAct[id] = L[i]; A.learnStart('arr'); } });
+      del: k => A.autoDelLine(k, [id]), learn: CS.isBusId(id) ? null : () => { this.akAct[id] = L[i]; A.learnStart('arr'); } });
   }
   // the line of the channel being edited (the clipboard, the keys, F3 and the menu work on it): its last lane worked
   get ak() { const V = this.ae.V; if (V && CS.isBusId(V.id) && this.ae.sel.size) return 'vol';   // (points picked on a bus row: the keys and the menu work there)
@@ -137,11 +135,6 @@ class Arrange {
     const ch = this.rows()[r], k = this.lanesOf(r)[i]; if (!ch || !k) return null; const A = this.app, y0 = this.ry(r) + this.trkH(r) + i * LANE_H, song = A.song();
     return Object.assign({ id: ch.id, k, r, lane: i, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom(k, y0 + 6, y0 + LANE_H - 6, ch.id));
   }
-  // a bus track's volume line, on its own row
-  busV(r) {
-    const ch = this.rows()[r]; if (!ch || !ch.bus) return null; const A = this.app, y0 = this.ry(r) + 1, h0 = this.trkH(r) - 2, song = A.song();
-    return Object.assign({ id: ch.id, k: 'vol', r, track: () => A.track(ch.id), tx: t => this.tx(t), xt: x => this.xt(x), x0: HEAD, x1: this.cv._w, len: song.len, snap: t => A.snapT(t, true) }, window.StudioAutoEdit.geom('vol', y0 + 4, y0 + h0 - 4, ch.id));
-  }
   // the view of the edited channel's line (ak)
   rowV(r) { const L = this.lanesOf(r), i = L.indexOf(this.ak); return i >= 0 ? this.laneV(r, i) : null; }
   // the automation clipboard put on the picked channel's row, in the line shown (at: a tick; else the play position)
@@ -156,7 +149,6 @@ class Arrange {
   autoAt(x, y) {
     if (this.mini || x < HEAD || y < this.top()) return null;
     const r = this.yr(y), y1 = this.ry(r) + this.trkH(r);
-    if (this.rows()[r] && this.rows()[r].bus) { const V = this.busV(r); return V ? { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) } : null; }
     if (y < y1) return null;
     const V = this.laneV(r, Math.floor((y - y1) / LANE_H)); if (!V) return null;
     return { V, near: !!(this.ae.hit(V, x, y) || this.ae.seg(V, x, y) || this.ae.edge(V, x, y)) };
@@ -173,7 +165,7 @@ class Arrange {
         const pk = document.createElement('button'); pk.type = 'button'; pk.className = 'alk'; pk.innerHTML = '<i></i><span></span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>'; pk.children[1].textContent = A.autoName(k, id);
         pk.title = (CS.isPar(k) ? A.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + '\n' + T('laneEditH');
         pk.onclick = e => { e.stopPropagation(); const m = document.querySelector('#menu'); if (!m.hidden && m.dataset.k === 'auto') { m.hidden = true; return; } this.laneMenu(id, i, pk); };
-        const add = document.createElement('button'); add.type = 'button'; add.className = 'ala'; add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>'; add.title = T('laneAdd'); add.onclick = e => { e.stopPropagation(); this.laneAdd(id, i); };
+        const add = document.createElement('button'); add.type = 'button'; add.className = 'ala'; add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>'; add.title = T('laneAdd'); add.disabled = CS.isBusId(id); add.onclick = e => { e.stopPropagation(); this.laneAdd(id, i); };
         const del = document.createElement('button'); del.type = 'button'; del.className = 'ala'; del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'; del.title = T('laneClose'); del.onclick = e => { e.stopPropagation(); this.laneDel(id, i); };
         for (const b of [pk, add, del]) b.onpointerdown = e => e.stopPropagation();
         el.onclick = () => { if (A.S.ch !== id) A.pickChannel(id); this.akAct[id] = k; this.draw(); };
@@ -190,7 +182,7 @@ class Arrange {
   gb(r) { const G = this.app.tgap; return this.mini || !G ? 0 : G[Math.max(0, Math.min(G.length - 1, r))] || 0; }
   gAll() { return this.mini ? 0 : this.app.tgapAll || 0; }
   // row r's height: the shared one × the channel's factor (a whole-arrangement zoom keeps the rows' proportions)
-  trkH(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || (ch.bus ? Math.max(1, AUTO_H / b + 0.01) : 1) : 1;   /* (a bus track: tall enough for its line until sized by hand) */ return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
+  trkH(r) { const b = this.rh(); if (this.mini) return b; const ch = this.rows()[r], f = ch ? this.fk[ch.id] || 1 : 1; return Math.max(RMIN, Math.min(RMAX, Math.round(b * f))); }
   // the whole row: the track's own height and its open automation lanes under it
   rhOf(r) { return this.mini ? this.rh() : this.trkH(r) + this.lanesOf(r).length * LANE_H; }
   roff(r) { let y = this.gb(r); for (let i = 0; i < r; i++) y += this.rhOf(i); return y; }
@@ -471,11 +463,9 @@ class Arrange {
       }
       g.globalAlpha = 1;
     }
-    // each track's automation lanes, under its regions: a band of their own, the line with its points (a bus track:
-    // its volume line on its own row)
+    // each track's automation lanes, under its regions: a band of their own, the line with its points
     if (!mini) {
       for (let k = 0; k < R.length; k++) {
-        if (R[k].bus) { const V = this.busV(k), y = this.ry(k), rh = this.trkH(k); if (V && y < H && y + rh > top) this.ae.draw(V, { g, x0: HEAD, x1: W, top: V.top, bot: V.bot, fill: rh >= 22, points: rh >= 14, scale: false, dim: false }); continue; }
         const L = this.lanesOf(k); if (!L.length) continue; const y1 = this.ry(k) + this.trkH(k);
         if (y1 > H || y1 + L.length * LANE_H < top) continue;
         for (let i = 0; i < L.length; i++) {
