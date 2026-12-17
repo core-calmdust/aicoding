@@ -57,8 +57,8 @@ class App {
     this.S.metro = false; this.S.countIn = 4;   // metronome, and the bars played before the position when recording
     try { const m = JSON.parse(localStorage.getItem('chipstudio-metro') || '{}'); if (typeof m.on === 'boolean') this.S.metro = m.on; if ([0, 1, 2, 4].includes(m.count)) this.S.countIn = m.count; } catch (e) {}
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
-    // the bus tracks shown in the arrangement (12-17): opened by hand, or by having a line and not closed
-    try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busShow = new Set(b.show || []); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busShow = new Set(); this.S.busHide = new Set(); }
+    // the bus tracks closed with × (12-17: the others are shown)
+    try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busHide = new Set(); }
     // the quantize's settings (quant.js), kept between visits
     this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
@@ -1050,11 +1050,12 @@ class App {
   }
   /* ---------- [12-17 こあ「バストラックも用意して欲しい、オートメーション用」] the bus tracks: a row in the
      arrangement for a chip's bus (or the master), its volume line drawn there (song.busAuto, the mixer's bus fader
-     over time). Shown from the chip header's Σ, the mixer's bus name, a pick on the bus fader (learn) or by its line ---------- */
-  busShown(k) { const S = this.S; return S.busShow.has(k) || (!!CS.busPts(this.song(), k) && !S.busHide.has(k)); }
+     over time). Shown by default; × closes one, the chip header's Σ, the mixer's bus name or a pick on the bus fader
+     (learn) opens it again ---------- */
+  busShown(k) { return !this.S.busHide.has(k); }   // [12-17 こあ「標準でバストラックを出しておいて」] shown unless closed with ×
   busSet(k, on) {
-    const S = this.S; if (on) { S.busShow.add(k); S.busHide.delete(k); } else { S.busShow.delete(k); S.busHide.add(k); }
-    try { localStorage.setItem('chipstudio-busrows', JSON.stringify({ show: [...S.busShow], hide: [...S.busHide] })); } catch (e) {}
+    const S = this.S; if (on) S.busHide.delete(k); else S.busHide.add(k);
+    try { localStorage.setItem('chipstudio-busrows', JSON.stringify({ hide: [...S.busHide] })); } catch (e) {}
     this.refreshTracks();
     if (on && this.arr && !this.arr.mini) { const id = '@' + k, r = this.arr.rows().findIndex(c => c.id === id); if (r >= 0) { if (this.arr.rhOf(r) < 56) this.arr.setFk(id, 56 / this.arr.rh() + 0.01, true); this.refreshTracks(); this.arr.showRow(this.arr.rows().findIndex(c => c.id === id)); } }
   }
@@ -1184,7 +1185,7 @@ class App {
     else { const mb = h('button', 'bmadd', '<i class="bsg">\u03A3</i><span></span>'); mb.lastChild.textContent = T('busTrkAddM'); mb.title = T('busTrkH'); mb.onclick = () => this.busSet(CS.BUS_M, true); B.append(mb); }
     this.tRows = ids.map(id => busRows[id] || CS.chan(id)).filter(Boolean); this.tgap = gap; this.tgapAll = gh;
     // the stack's + (a unit more): at the top left of the arrangement
-    const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg>'; } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
+    const ua = $('#unitAdd'); if (ua) { ua.hidden = !U; if (!ua.dataset.art) { ua.dataset.art = 1; ua.innerHTML = CS.hwArt('multi') + '<svg viewBox="0 0 24 24" class="pl"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="unitAdd"></span>'; ua.lastChild.textContent = T('unitAdd'); } }   // [12-17 こあ「機種追加は画像＋アイコンで。追従ボタンと1行に」]
     this.inspTrack(); this.inspOpts();
     if (this.arr) { this.arr.trow = null; this.arr.draw(); }
   }
