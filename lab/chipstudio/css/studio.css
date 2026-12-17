@@ -588,14 +588,52 @@ body.dropping::after{content:'';position:fixed;inset:6px;border:2px dashed var(-
 .dlg .card.wide{width:min(920px,100%)}
 .ebar.tk .tsel{display:none}
 .dlg .card h3 .hq{display:inline-grid;margin-left:8px;vertical-align:middle}
-.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:4px 22px}
-.kgrp h4{margin:10px 0 4px;font-size:14.5px;letter-spacing:.08em;color:var(--mu);font-weight:600}
-.kyr{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:15.5px}
-.kyr .kn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kyr.chg .kn{color:var(--ac)}
-.kb{width:116px;height:27px;flex:none;border-radius:6px;border:1px solid var(--line2);background:#0c1118;color:#e6ebf2;font:600 13.5px var(--mono);cursor:pointer;white-space:nowrap;overflow:hidden}
-.kb.none{color:#5c6878}.kb:hover{border-color:rgba(255,255,255,.3)}
-.kb.wait{border-color:var(--ac);color:var(--ac);animation:recb 1s steps(2) infinite;font-family:var(--ui)}
+.dlg .card.keydlg{width:min(1060px,100%);max-height:92vh;display:flex;flex-direction:column}
+/* [12-17 こあ「左側でカテゴリを選んで、右側で設定みたいなリッチなUIに」] the key map's two panes */
+.kyd{display:flex;flex-direction:column;gap:12px;min-height:0}
+.kyt{display:flex;align-items:center;gap:12px}
+.kyqw{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.kyqw>svg{position:absolute;left:11px;width:17px;height:17px;color:var(--mu);pointer-events:none}
+.kyq{flex:1;min-width:0;height:34px;padding:0 12px 0 36px;border-radius:9px;border:1px solid var(--line2);background:var(--p1);color:var(--tx);font:inherit;font-size:15px}
+.kyq:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px rgba(94,224,192,.12)}
+.kycn{flex:none;font:600 13px var(--mono);color:var(--mu);min-width:70px;text-align:right}
+.kym{display:grid;grid-template-columns:200px 1fr;gap:14px;height:min(64vh,640px);min-height:0}
+.kys{display:flex;flex-direction:column;gap:2px;overflow:auto;padding-right:8px;border-right:1px solid var(--line)}
+.kyc{display:flex;align-items:center;gap:10px;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--mu);font:inherit;font-size:14.5px;text-align:left;cursor:pointer;flex:none}
+.kyc svg{width:18px;height:18px;flex:none;opacity:.8;stroke-width:1.8}
+.kyc span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kyc em{font-style:normal;font-family:var(--mono);font-size:12px;opacity:.7}
+.kyc:hover{background:var(--p3);color:var(--tx)}
+.kyc.on{background:rgba(94,224,192,.13);color:var(--ac);box-shadow:inset 2px 0 0 var(--ac)}
+.kyc.on svg{opacity:1}
+.kyc.none{opacity:.4}
+.kyc[data-g=chg] em{color:var(--ac);opacity:1}
+.kysep{display:block;height:1px;margin:6px 4px;background:var(--line);flex:none}
+.kyl{overflow:auto;padding-right:6px;min-width:0}
+.kyh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:9px;padding:10px 4px 7px;background:var(--p2);color:var(--mu);font-size:13px;font-weight:700;letter-spacing:.08em}
+.kyh svg{width:16px;height:16px;stroke-width:1.9}
+.kyh.one{padding:4px 4px 10px;color:var(--tx);font-size:18px;letter-spacing:.02em;gap:11px}
+.kyh.one svg{width:22px;height:22px;color:var(--ac)}
+.kyr{display:flex;align-items:center;gap:8px;padding:7px 10px;margin-bottom:4px;border:1px solid var(--line);border-radius:10px;background:var(--p1)}
+.kyr:hover{border-color:var(--line2);background:color-mix(in srgb,var(--p3) 55%,var(--p1))}
+.kyr.chg{border-color:rgba(94,224,192,.35);box-shadow:inset 3px 0 0 var(--ac)}
+.kyn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kyn b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kyn small{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kyr.chg .kyn b{color:var(--ac)}
+.kyn small.kydf{font-family:var(--mono);font-size:12px}
+.kys1{flex:none;width:150px;height:32px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;border-radius:8px;border:1px dashed transparent;background:#0c1118;color:#e6ebf2;cursor:pointer;overflow:hidden;white-space:nowrap}
+.kys1:hover{border-color:rgba(255,255,255,.28)}
+.kys1.none{border-color:var(--line2);color:#5c6878}.kys1.none svg{width:15px;height:15px}
+.kys1.none:hover{color:var(--ac);border-color:var(--ac)}
+.kys1 kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:5px;background:linear-gradient(#2a3342,#1d2430);border:1px solid rgba(255,255,255,.12);border-bottom-width:2px;color:#eef2f7;font:600 12.5px var(--mono);line-height:1;box-sizing:border-box}
+.kys1 kbd.mod{color:#aeb8c6;font-weight:500}
+.kys1.wait{border:1px solid var(--ac);color:var(--ac);animation:recb 1s steps(2) infinite;font:600 13px var(--ui)}
+.kyx{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--mu);cursor:pointer}
+.kyx svg{width:16px;height:16px}
+.kyx:hover:not(:disabled){background:var(--p3);color:var(--ac)}
+.kyx:disabled{visibility:hidden}
+.kye{padding:40px 0;text-align:center;color:var(--mu);font-size:14.5px}
 /* the preset library (js/ui/presetlib.js, 12-17 こあ「グラフィカルにカッコよく」): the genres as tiles with a gauge, the
    categories with icons, the deck (the preset picked: its scope, its envelope with a playhead, hear / add), the cards with a
    picture of each sound in the genre's colour */
