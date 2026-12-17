@@ -173,7 +173,7 @@ __attribute__((noinline, section(".rom_bank15"))) static void stage_load_b(void)
   rom_to_vce(w->pal_b, w->pal_o, 480, 0); bm_pals = w->pals; cur_pal_b = w->pal_b; cur_pal_o = w->pal_o; dim_lv = 0;
   rom_to_vce(D_SPAL_BANK, D_SPAL_OFS, 512, 256);
   map2(bg_trk_bank); map3(bg_trk_bank + 1);
-  lvl_speeds(S.round, S.gm == 1);
+  lvl_speeds(S.bonus || S.tut ? 1 : S.round, S.gm == 1);   /* (the lessons and the parade at the first round's speeds) */
   far(3, play_start1);
   bg_toff = 0; bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
   camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
@@ -255,6 +255,9 @@ front:
 #ifdef SCGO
   S.cont = 0;   /* (a test: GAME OVER at once) */
 #endif
+#ifdef BONUSTEST
+  S.stage = 15; S.bonus = 1; S.caught0 = 0; S.round = BONUSTEST; stage_load(LV_BONUS); if (0)   /* (a test: the parade at once) */
+#endif
 #ifdef MAPTEST
   S.stage = MAPTEST; S.round = MAPROUND; far(29, map_run); S.round = 1;   /* (a test: the map after stage MAPTEST) */
 #endif
@@ -267,8 +270,13 @@ front:
     pad_prev = pad; pad = pad_read(); pad_new = pad & ~pad_prev;
     far(3, play_step);
     if (play_result == 1) {   /* the station: the next stage */
-      if (++S.stage >= 16) S.stage = 0;
-      if (S.stage) far(29, map_run);   /* (the manor map: map.c) */
+      if (S.bonus) { S.bonus = 0; S.bonus_out = 0; S.round++; S.stage = 0; stage_load(0); continue; }   /* (the parade over: the next round) */
+      if (S.stage + 1 >= 16) {   /* the last stage: the ending, then the parade (EASY: THE END) */
+        if (S.gm == 1) { music_stop(); goto front; }
+        S.bonus = 1; S.caught0 = 0; stage_load(LV_BONUS); continue;
+      }
+      S.stage++;
+      far(29, map_run);   /* (the manor map: map.c) */
       stage_load(S.stage); continue;
     }
     if (play_result == 2) {   /* the last life gone */

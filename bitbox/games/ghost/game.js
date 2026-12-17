@@ -1902,7 +1902,7 @@ const G = {
       if (S.sp >= panels.length) {
         if (S.mode === 'opening') { S.stage = 0; this.loadStage(true); }
         else if (this.easy()) { S.mode = 'gameover'; S.t = 0; S.fin = 1; Chip.play('ending'); }
-        else { S.bonusRun = 1; S.caught0 = S.caught; this.loadStage(true); }   // the parade, then the next round
+        else { S.bonusRun = 1; S.caught0 = 0; this.loadStage(true); }   // the parade, then the next round (its catches from 0: loadStage clears S.caught)
       }
     }
   },
