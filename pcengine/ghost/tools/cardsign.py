@@ -68,5 +68,27 @@ sh = open(f'{B}/sign.h').read()
 vce = [int(v) for v in re.findall(r'-?\d+', re.search(r'SIGN_VCE\[3\]\[16\] = \{(.*)\};', sh).group(1))]
 bl = [int(re.search(r'#define SIGN_BULB_%s (\d+)' % k, sh).group(1)) for k in ('OFF', 'ON', 'HOT')]
 h.append('static const u16 CARD_VCE[51] CARDSEC = {' + ','.join(map(str, vce + bl)) + '};   /* (lit, dim, hot; bulb off, on, hot) */')
+# the line under the ticket (drawIntro: the stage's q, TRY AGAIN! after a miss, the parade's): its words spilled to a
+# page (build/cardq.bin: 18 u16 offsets, then the 0-ended words; packall.py spill:cardq), its things (cardD.c) a
+# template like the ticket's: x += the place's dx always, + the bar's width qw (bit 0), a += qw (bit 1), a += o1
+# (bit 2), b += the letters (bit 3)
+Q = re.findall(r'"([^"]*)"', re.search(r'ST_Q\[\] = \{([^}]*)\}', open(f'{B}/defs.h').read()).group(1))
+assert len(Q) == 16, Q
+Q += ['TRY AGAIN!', 'CATCH THEM BEFORE THE LIGHT RUNS OUT!']
+assert max(len(q) for q in Q) * 8 - 1 + 24 <= 320
+qb = b''.join(q.encode() + b'\0' for q in Q); qo = []
+o = 2 * len(Q)
+for q in Q: qo.append(o); o += len(q) + 1
+open(f'{B}/cardq.bin', 'wb').write(b''.join(v.to_bytes(2, 'little') for v in qo) + qb)
+TK_M = 12
+it = [(K_BOX, 4, 1, TK_K, 0, 17, 2), (K_TXT, 12, 6, TK_M, 64, 0, 12)]
+for j in range(4):
+    y = 1 + (0, 1, 2, 0)[j]
+    it.append((K_DOTS, j, y, TK_K, 18, 0, 0)); it.append((K_DOTS, 7 - j, y, TK_K, 18, 0, 1))
+by = []
+for (k, x, y, c, a, b, f) in it: by += [k, x & 255, (x >> 8) & 255, y & 255, (y >> 8) & 255, c, a & 255, (a >> 8) & 255, b]
+h.append('#define TLI_N %d' % len(it))
+h.append('static const u8 TLI_T[%d] CARDSEC = {' % len(by) + ','.join(map(str, by)) + '};')
+h.append('static const u8 TLI_F[%d] CARDSEC = {' % len(it) + ','.join(str(e[6]) for e in it) + '};')
 open(f'{B}/cardg.h', 'w').write('\n'.join(h) + '\n')
 print('card letters', len(CH))

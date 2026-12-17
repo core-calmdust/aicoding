@@ -120,7 +120,7 @@ void card_begin(void) {   /* (card2.c card_step, at the intro's first frame) */
     u8 r = S.round; if (r > 1) { if (r >= 10) t[l++] = '0' + r / 10; t[l++] = '0' + r % 10; t[l++] = '-'; }
     u8 s = S.stage + 1; if (s >= 10) t[l++] = '1', s -= 10; t[l++] = '0' + s;
   }
-  CD.len = l; CD.n = l + 2; tk_rows = 0; tk_mcell = 0xFFFF;   /* (the ticket: card5.c; its masks, cardB.c) */
+  CD.len = l; CD.n = l + 2; tk_rows = 0; tk_mcell = 0xFFFF; LN.ls = 0;   /* (the ticket and its line: card5.c; its masks, cardB.c) */
   pw = (CD.n << 4) - 2; ph = 28;
   /* the VRAM: the still world's three column slots out of sight, then the sprite cache's */
   bg_settle(); col_top = colR + 1;       /* (the slot ahead counts as made: bg_idle leaves it) */

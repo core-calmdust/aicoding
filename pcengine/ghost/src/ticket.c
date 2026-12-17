@@ -203,18 +203,7 @@ void tk_back(void) {                   /* (rows tk_br0..tk_br1, columns tk_bc0..
     }
   }
 }
-/* a row of the ticket shown: its BAT words from the staging to the BAT (the world's columns wrap at 64) */
-u8 tk_vr, tk_vc0, tk_vc1;
-void tk_reveal(void) {                  /* (row tk_vr, columns tk_vc0..tk_vc1; VRAM to VRAM: reads go by MARR, writes by MAWR) */
-  u8 r = tk_vr, c = tk_vc0;
-  if (tk_stg == 0xFFFF) return;
-  vreg(1, tk_stg + (u16)r * TCOLS + c);
-  u16 row = (u16)(tk_wr0 + r) << 6;
-  while (c <= tk_vc1) {
-    u8 bc = (u8)(tk_wc0 + c) & 63; vaddr(row + bc);
-    do { u8 lo = VDC_LO, hi = VDC_HI; VDC_LO = lo; VDC_HI = hi; c++; } while (c <= tk_vc1 && ++bc < 64);
-  }
-}
+u8 tk_vr, tk_vc0, tk_vc1;              /* (tk_reveal: tkrev.c) */
 /* tile columns tk_c0..tk_c1 (at most SL) of row tk_r0 drawn (once it has printed); its things listed again for a new
    row or when tk_new is set (a new request: the tally has moved on; 2: a new ticket) */
 u8 tk_new; static u8 it_row = 255;
@@ -222,7 +211,7 @@ u8 tk_new; static u8 it_row = 255;
    tile (the first step of a row lists its things); returns 1 when the columns are done */
 u8 tk_fin, tk_defer, tk_lim;
 static u8 step(void);
-void tk_step(void) { tk_fin = step(); }
+void tk_step(void) { do tk_fin = step(); while (!tk_fin && !tk_defer && spent() < tk_lim + 4); }   /* (steps in a row: fewer calls) */
 static u8 step(void) {
   if (!sl_on) {
     u8 r = tk_r0, c1 = tk_c1;

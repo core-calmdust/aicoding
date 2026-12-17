@@ -24,6 +24,17 @@ _Static_assert(sizeof(Card) <= 16, "Card over the tally's values");
 extern u16 sg_pair[], sg_one[];          /* (signvram.c: 13 each) */
 #define CD (*(Card *)tally_v)
 #define TXT ((char *)tally_c)            /* (16 bytes: STAGE r-ss, BONUS STAGE) */
+/* (after card_begin, TXT's bytes are the ticket's line's: cardC.c) */
+typedef struct {
+  s16 lc0, tc0;   /* the line's first world column; the ticket's (tk_wc0, while the line is printed) */
+  s16 u0, lw;     /* (taking them away: the first column of the two; the line's width left, for its masks) */
+  u8 lnc, ls;     /* the line's columns; its state: 0 to print, 1 / 2 its halves printing, 3 printed, 4 the ticket punched */
+  u8 tr0;         /* the ticket's first world row (the line's: + 5) */
+  u8 tlo, thi, llo, lhi;   /* (taking them away: their columns from u0) */
+  u8 rt;          /* (when they go: cardD.c) */
+} Line;
+#define LN (*(Line *)tally_c)
+_Static_assert(sizeof(Line) <= 16, "Line over TXT");
 #define GRP sg_pair                      /* (up to 11) */
 #define P sg_one                          /* (a row's four planes) */
 #define tk_tw CD.tw
