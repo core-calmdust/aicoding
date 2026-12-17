@@ -424,7 +424,7 @@ function normalize(p) {
   if (av1) for (const s of p.songs || []) for (const id in s.tracks || {}) { const A = s.tracks[id].auto; if (A && A.vol && !A.exp) { A.exp = A.vol; delete A.vol; } }
   p.insts.forEach((I, k) => { if (!I.color) I.color = CS.COLORS[k % CS.COLORS.length]; if (!I.name) I.name = 'inst' + k; });
   for (const I of p.insts) { I.layers = (I.layers && I.layers.length ? I.layers : [layer()]).map(layer); I.layers.sort((a, b) => a.from - b.from); I.layers[0].from = 0; }
-  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); for (const id in s.tracks) { CS.autoClean(s.tracks[id]); CS.setTrackName(s.tracks[id], s.tracks[id].name); } if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } if (s.bus) { const B = {}; for (const k in s.bus) { const v = CS.busVal(s, k); if (v !== 100) B[k] = Math.round(v * 10) / 10; } if (Object.keys(B).length) s.bus = B; else delete s.bus; } }
+  for (const s of p.songs) { s.tracks = s.tracks || {}; for (const id in s.tracks) s.tracks[id].notes = s.tracks[id].notes || []; if (s.loop == null) s.loop = 0; s.t16 = s.t16 || 6; s.bar = s.bar || 16; LK.clean(s); for (const id in s.tracks) { CS.autoClean(s.tracks[id]); CS.setTrackName(s.tracks[id], s.tracks[id].name); } if (CS.arr) { CS.arr.secClean(s); CS.arr.regClean(s); } if (s.bus) { const B = {}; for (const k in s.bus) { const v = CS.busVal(s, k); if (v !== 100) B[k] = Math.round(v * 10) / 10; } if (Object.keys(B).length) s.bus = B; else delete s.bus; } CS.busClean(s); }
   fixKinds(p);
   return p;
 }

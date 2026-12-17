@@ -45,7 +45,7 @@ class ChipStudio extends AudioWorkletProcessor {
       }
       case 'mute': this.mask = new Set(d.ids); this.applyMute(); break;
       case 'bus': this.r.busMute = this.mon.busMute = new Set(d.keys); break;   // the buses kept silent (the mixer's bus M / S)
-      case 'master': this.r.master = this.mon.master = d.v / 100; break;
+      case 'master': this.r.master = this.r.master0 = this.mon.master = this.mon.master0 = d.v / 100; break;
       case 'stage': this.r.setStage(d.k); this.mon.setStage(d.k); break;
       case 'vol': this.gT = d.v; break;
     }
