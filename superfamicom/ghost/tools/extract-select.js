@@ -19,19 +19,33 @@ const CKX = 226, CKY = 172;   // the time's clock (small) on the SFC screen
 const XF = {
   'games/ghost/select.js': (s) => {
     const rep = (a, b) => { if (!s.includes(a)) throw new Error('extract-select: no ' + a); s = s.split(a).join(b); };
-    rep('const BX = 8, BY = 44, BW = 196, BH = 172;', 'const BX = 34, BY = 50, BW = 170, BH = 140;');
-    rep('const TX = 32, TW = 162, TH = 34, TG = 4, TY = 60;', 'const TX = 58, TW = 140, TH = 34, TG = 6, TY = 66;');
+    rep('const BX = 8, BY = 44, BW = 196, BH = 172;', 'const BX = 34, BY = 40, BW = 170, BH = 149;');
+    rep('const TX = 32, TW = 162, TH = 34, TG = 4, TY = 60;', 'const TX = 58, TW = 140, TH = 31, TG = 1, TY = 56;');
     rep('const VX = 212, VY = 54, VW = 100, VH = 90;', 'const VX = 212, VY = 60, VW = 70, VH = 90;');
-    rep("  { key: 'tut',", "  false && { key: 'tut',");
-    rep('];\n\n// a string of party bulbs', '].filter(Boolean);\n\n// a string of party bulbs');
     rep('const stub = 22;', 'const stub = 18;');
-    rep("g.bulbSign('SELECT MODE', 4 - ", "g.bulbSign('SELECT MODE', 10 - ");
+    // (4 tickets in 4 tile rows each: 31 high, not lifted (the pop only slides), the lines closer; the tutorial's ticket
+    // says LESSONS (TUTORIAL is too wide for it at the SFC's width; the plate keeps TUTORIAL))
+    rep("lv: 0 },\n];", "lv: 0, tk: 'LESSONS', tl: 'LEARN TO RIDE' },\n];");
+    rep('tyy = y - 1 - Math.round(fly * 30);', 'tyy = y - Math.round(fly * 30);');
+    rep("D.text(r.name, lx, tyy + 5,", "D.text(r.tk || r.name, lx, tyy + 4,");
+    rep("SL.icon(r.ic, lx, tyy + 22, r.ic === 'skull' ? 'f' : 'q', r.ic === 'heart' ? 's' : 'D'); D.text(r.l1, lx + 10, tyy + 22,", "SL.icon(r.ic, lx, tyy + 20, r.ic === 'skull' ? 'f' : 'q', r.ic === 'heart' ? 's' : 'D'); D.text(r.tl || r.l1, lx + 10, tyy + 20,");
+    rep("D.text(r.name, x + stub + 6, y + 6,", "D.text(r.tk || r.name, x + stub + 6, y + 4,");
+    rep("D.text(r.l1, x + stub + 6, y + 22,", "D.text(r.tl || r.l1, x + stub + 6, y + 20,");
+    rep("SL.icon('star', sx + 7, sy + 5 + s2 * 8,", "SL.icon('star', sx + 7, sy + 5 + s2 * 7,");
+    rep("'book', sx + 7, sy + 13,", "'book', sx + 7, sy + 12,");
+    rep("g.bulbSign('SELECT MODE', 4 - ", "g.bulbSign('SELECT MODE', 8 - ");
     rep('D.spr(sp, 6, fy', 'D.spr(sp, 32, fy');
     rep('const ry = VY + VH - 10, x0 = VX, x1 = VX + VW;', 'const ry = VY + VH - 10, x0 = VX - 4, x1 = VX + VW;');
     rep("D.rect(x0, VY, VW, VH, 'I'); K.dith(x0, VY, VW, 30, '2', 6);", "__m('rb'); D.rect(VX, VY, VW, VH, 'I'); K.dith(VX, VY, VW, 30, '2', 6);");
     rep('  g.storyRail(ry, x0, x1);\n', "  g.storyRail(ry, x0, x1);\n  __m('ro');\n");
     rep("if (r.board) { SL.icon('crown', VX + 4, ny + 20, 'm', 'n'); D.text('BEST ' + SL.num(st.best(st.sel)), VX + 14, ny + 20, 'm', { sh: '1' });\n          SL.icon('heart', VX + 4, ny + 30, 'q', 's'); D.text('CONTINUE x' + r.cont, VX + 14, ny + 30, 'D', { sh: '1' }); }",
         "if (r.board) { const lx = 160 - 106, ly = BY + BH + 14; SL.icon('crown', lx, ly, 'm', 'n'); D.text('BEST', lx + 10, ly, 'm', { sh: '1' });\n          SL.icon('heart', lx + 112, ly, 'q', 's'); D.text('CONTINUE x', lx + 122, ly, 'D', { sh: '1' }); }");
+    // (the tutorial's NEW! / CLEARED!: on the best's line, sprites (it flashes): section 'nw')
+    rep("else D.text(st.done ? 'CLEARED!' : 'NEW!', VX + VW / 2, ny + 20,", "else { __m('nw'); D.text(st.done ? 'CLEARED!' : 'NEW!', 160, BY + BH + 14,");
+    rep("{ a: 'c', sh: '1' });\n      }\n    }\n", "{ a: 'c', sh: '1' }); }\n      }\n    }\n");
+    // (the tutorial's ride: the prompt box and its letters one picture)
+    rep("const bx = x0 + 39, by = VY + 9; D.rect(bx, by, 22, 11, '1'); D.frame(bx, by, 22, 11, '9'); D.text(up ? 'UP' : 'A', bx + 11, by + 2, (t >> 3) & 1 ? 'l' : 'm', { a: 'c', sh: false });",
+        "const bx = x0 + 39, by = VY + 9; (g.__lamp || ((f) => f()))(() => { D.rect(bx, by, 22, 11, '1'); D.frame(bx, by, 22, 11, '9'); D.text(up ? 'UP' : 'A', bx + 11, by + 2, (t >> 3) & 1 ? 'l' : 'm', { a: 'c', sh: false }); });");
     rep('if (!go) SL.hint(BX + BW / 2, H - 13,', "__m('hi'); if (!go) SL.hint(BX + BW / 2, H - 20,");
     // the sections
     rep("    D.clear('0');\n", "    __m('bk'); D.clear('0');\n");
@@ -56,6 +70,11 @@ const XF = {
   // the cart's lamp (its arm turns with the aim) drawn as a call of its own (G.__lamp), apart from Stella and the cart
   'games/ghost/game.js': (s) => {
     const rep = (a, b) => { if (!s.includes(a)) throw new Error('extract-select: no ' + a); s = s.split(a).join(b); };
+    rep('    D.rect(tx + 2, ty + 2, tw, th, \'1\');', '    D.rect(tx + 2, ty + 2, tw, th - 1, \'1\');');   // (the tickets' shadow: in their own tile rows)
+    // the conductor in two pictures (G.__cpart): the ghost and its cap bob together, the punching arm stays put
+    rep("    this.ghostAt(x, y, t, 3, { flip: !right });\n", "    const CP = this.__cpart || ((f) => f()); CP(() => {\n    this.ghostAt(x, y, t, 3, { flip: !right });\n");
+    rep("D.px(x - m, by - 2, 'D');\n    R(g, X(-13, 6),", "D.px(x - m, by - 2, 'D'); });\n    CP(() => { R(g, X(-13, 6),");
+    rep("R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E');\n  },", "R(g, X(-14, 2), y + (punch ? 3 : 0), 2, 1, 'E'); });\n  },");
     rep('    if (o.light !== false) {\n      const a = o.aim, sx = x + 2,', '    if (o.light !== false) (this.__lamp || ((f) => f()))(() => {\n      const a = o.aim, sx = x + 2,');
     rep("      g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, o.beam > 0 ? 'l' : '9'); g.restore();\n    }\n",
         "      g.save(); g.translate(ex, ey); g.rotate(a); R(g, -1, -2, 6, 4, '1'); R(g, 0, -1, 4, 2, '8'); R(g, 4, -2, 2, 4, o.beam > 0 ? 'l' : '9'); g.restore();\n    });\n");
@@ -90,8 +109,8 @@ if (require.main === module) (async () => {
     // ---- BG2: the screen less the tickets, Stella, the conductor and the ride's moving things; t past the entry (> 30)
     // by the bulbs' phase (t = 96 + 4p: the strings step each 8 frames, the frame's bulbs each 4, the hint each 16: 24
     // phases make the whole round), the mode (the plate) and the curtains (since = 0 .. 17 swishing, 18 at rest)
-    const BGSKIP = { tk: 1, st: 1, co: 1, ro: 1, stub: 1, dm: 1, sh: 1 };
-    for (let s = 0; s < 3; s++) for (let p = 0; p < 24; p++) out.bg[`s${s}p${p}c18`] = draw(BGSKIP, s, 96 + 4 * p);
+    const BGSKIP = { nw: 1, tk: 1, st: 1, co: 1, ro: 1, stub: 1, dm: 1, sh: 1 };
+    for (let s = 0; s < 4; s++) for (let p = 0; p < 24; p++) out.bg[`s${s}p${p}c18`] = draw(BGSKIP, s, 96 + 4 * p);
     for (let c = 0; c < 18; c++) out.bg[`s0p0c${c}`] = draw(BGSKIP, 0, 96, { selT: 96 - c, selOld: 0, selFrom: 0 });
     out.bg.go = draw(BGSKIP, 0, 96, { go: 1, selT: 0 });
     // the front (BG2's high priority: the ride's sprites go behind it): the peep-show's frame, its bulbs, the curtains
@@ -101,13 +120,15 @@ if (require.main === module) (async () => {
     const CUSKIP = Object.assign({}, FRSKIP, { fr: 1 });
     out.curt = {}; for (let c = 0; c <= 18; c++) out.curt[`c${c}`] = draw(CUSKIP, 0, 96, c < 18 ? { selT: 96 - c, selOld: 0, selFrom: 0 } : {});
     // ---- BG1: each ticket alone: off, on (no shine), and for the go: punched (the hole), torn (the body without its stub)
-    const TKSKIP = { bk: 1, st: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 };
-    for (let s = 0; s < 3; s++) {
-      out.tk[`off${s}`] = draw(Object.assign({ oth: 0 }, TKSKIP), (s + 1) % 3, 200);
+    const TKSKIP = { nw: 1, bk: 1, st: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 };
+    for (let s = 0; s < 4; s++) {
+      out.tk[`off${s}`] = draw(Object.assign({ oth: 0 }, TKSKIP), (s + 1) % 4, 200);
       out.tk[`on${s}`] = draw(Object.assign({ oth: 1 }, TKSKIP), s, 200, { selT: 0 });
       out.tk[`hole${s}`] = draw(Object.assign({ oth: 1 }, TKSKIP), s, 200, { selT: 0, go: 10 });
       out.tk[`torn${s}`] = draw(Object.assign({ oth: 1 }, TKSKIP), s, 200, { selT: 0, go: 20 });
     }
+    // the tutorial's ticket once its lessons are done (a check on its stub)
+    { const l = BB.load; BB.load = () => Object.assign({}, l(), { tut: { ghost: 1 } }); try { out.tk.ond3 = draw(Object.assign({ oth: 1 }, TKSKIP), 3, 200, { selT: 0 }); out.tk.hod3 = draw(Object.assign({ oth: 1 }, TKSKIP), 3, 200, { selT: 0, go: 10 }); } finally { BB.load = l; } }
     // ---- the shine on the chosen ticket: per frame of its round (110) the band's place (SL.shine: per, wd), drawn by the ROM
     // ---- things drawn one call at a time: the ride's (per mode, RIDE_T frames), the conductor's and the stub's (per mode,
     // the go's frames)
@@ -132,19 +153,19 @@ if (require.main === module) (async () => {
     G.storyBeam = function (ox, oy, a, len, h, lv) { if (beamNow) beamNow.push([ox - SX, oy - SY, Math.round(a * 1000) / 1000, len, h, lv]); };
     // (the cart: Stella, the cart and the lamp each a picture; the aim in steps of 0.05, as the CONTINUE? scene's)
     G.storyCart = function (x, ry, t, o) { return saved.storyCart.call(this, x, ry, t, Object.assign({}, o, { aim: Math.round(o.aim / 0.05) * 0.05 })); };
-    G.__lamp = one((f) => f()); G.conductor = one(saved.conductor); D.spr = one(saved.spr); D.text = one(saved.text); K.spark = one(saved.spark);
+    G.__lamp = one((f) => f()); G.__cpart = one((f) => f()); D.spr = one(saved.spr); D.text = one(saved.text); K.spark = one(saved.spark);
     // (the stub: its drawing calls are one picture: the section 'stub' drawn alone)
     try {
-      const RSKIP = { bk: 1, tk: 1, st: 1, co: 1, fr: 1, rb: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 };
-      for (let s = 0; s < 3; s++) { const fr = [], bm = [];
+      const RSKIP = { nw: 1, bk: 1, tk: 1, st: 1, co: 1, fr: 1, rb: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 };
+      for (let s = 0; s < 4; s++) { const fr = [], bm = [];
         for (let t = 0; t < RIDE_T; t++) { rec = []; beamNow = []; st0(s, 1000 + t); window.SKIP = RSKIP; target = cx; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); G.S.frame = 1000 + t; G.drawSelect(); fr.push(rec); bm.push(beamNow); }
         out.ride.push({ frames: fr, beams: bm }); }
       // Stella (the cursor): her three looks
-      { const SS = { bk: 1, tk: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 }; out.stella = {};
+      { const SS = { nw: 1, bk: 1, tk: 1, co: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, stub: 1, sh: 1 }; out.stella = {};
         for (const [k, o] of [['lumi', {}], ['lumi_jump', { go: 16, selT: 0 }], ['lumi_cheer', { go: 8, selT: 0 }]]) {
           rec = []; beamNow = null; st0(1, 200, o); window.SKIP = SS; target = cx; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); G.drawSelect(); out.stella[k] = rec[0]; } }
-      const GSKIP = { bk: 1, tk: 1, st: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, sh: 1 };
-      for (let s = 0; s < 3; s++) { const fr = [], stub = [];
+      const GSKIP = { nw: 1, bk: 1, tk: 1, st: 1, fr: 1, rb: 1, ro: 1, cu: 1, pl: 1, hi: 1, dm: 1, sh: 1 };
+      for (let s = 0; s < 4; s++) { const fr = [], stub = [];
         for (let gf = 1; gf <= GO_T; gf++) {
           rec = []; beamNow = null; st0(s, 300 + gf, { go: gf, selT: 0 }); window.SKIP = GSKIP; target = cx; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); G.drawSelect(); fr.push(rec);
           // the stub alone
@@ -165,9 +186,11 @@ if (require.main === module) (async () => {
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = (y * W + x) * 4; hx += d[o + 3] >= 128 ? d[o].toString(16).padStart(2, '0') + d[o + 1].toString(16).padStart(2, '0') + d[o + 2].toString(16).padStart(2, '0') + '.' : '-'; }
         return [idOf(hx), x0 - SX, y0 - SY]; };
       rec = null; D.use(cx);
-      const lx = 160 - 106, ly = 50 + 140 + 14;   // (XF: BY + BH + 14)
+      const lx = 160 - 106, ly = 40 + 149 + 14;   // (XF: BY + BH + 14)
       out.best = [...Array(10).keys()].map(dg => pic(() => D.text(String(dg), lx + 10 + D.tw('BEST '), ly, 'm', { sh: '1' })));
       out.cont = [...Array(10).keys()].map(dg => pic(() => D.text(String(dg), lx + 122 + D.tw('CONTINUE x'), ly, 'D', { sh: '1' })));
+      // the tutorial's NEW! (flashing 'l' / 'm') and CLEARED!
+      out.nw = [['NEW!', 'l'], ['NEW!', 'm'], ['CLEARED!', 'C']].map(([s, c]) => pic(() => D.text(s, 160, ly, c, { a: 'c', sh: '1' })));
       // the clock (BBSel.clock, small): at the SFC's x 226, y 172
       const CX = CKX + SX, CY = CKY + SY, bw = 26, bh = 20, ccx = CX + 14;
       out.ckBox = pic(() => BBSel.box(CX, CY, bw, bh, '0', '3', '1', '1'));
@@ -176,7 +199,7 @@ if (require.main === module) (async () => {
         out.ckR[c] = [...Array(10).keys()].map(dg => pic(() => D.text(' ' + dg, ccx, CY + 2, c, { a: 'c', s: 2, sh: '1' }))); }
       out.ck = { x: CKX, y: CKY, bx: CKX + 3, by: CKY + bh - 3, bw: bw - 6 };
       D.use(fake);
-    } finally { Object.assign(G, { storyCart: saved.storyCart, conductor: saved.conductor, storyBeam: saved.storyBeam }); delete G.__lamp; D.spr = saved.spr; D.text = saved.text; K.spark = saved.spark; D.use(real); }
+    } finally { Object.assign(G, { storyCart: saved.storyCart, conductor: saved.conductor, storyBeam: saved.storyBeam }); delete G.__lamp; delete G.__cpart; D.spr = saved.spr; D.text = saved.text; K.spark = saved.spark; D.use(real); }
     out.imgs = [...imgs.keys()];
     return out;
   }, [SX, SY, SW, SH, RIDE_T, GO_T, CKX, CKY]);

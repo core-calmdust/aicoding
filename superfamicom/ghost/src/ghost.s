@@ -1285,9 +1285,10 @@ Catch:
   ; the battery +4 (+7 in the bonus stage)
   lda stage
   cmp #16
-  lda #4*256
-  bcc :+
+  bne :+
   lda #7*256
+  bra :++
+: lda #4*256
 : clc
   adc bat
   cmp #BAT_FULL

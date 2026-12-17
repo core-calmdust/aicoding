@@ -95,17 +95,53 @@ RailAt:
   adc t3
   sta t3
 @flat:
-  ; the slope at i
-  dey
-  dey
-  lda rails+18,x
-  sta p2
-  lda rails+19,x
-  sta p2+1
-  lda [p2],y
+  lda t4                     ; the slope at i (from the y table: pack.js keeps no slope table)
+  jsr RailSlope
   sta c_s
   lda t3
   rts
+
+; RailSlope: X = rail offset, A = i (on the rail) → A = the slope at i (8.8): (y(i+1) − y(i−1)) × 2 from the y table
+; (× 64), or (y(1) − y(0)) × 4 at i = 0 — the browser's analytic slope within 2 / 256. Clobbers Y, p2.
+RailSlope:
+  .a16
+  .i16
+  asl
+  tay
+  lda rails+15,x
+  sta p2
+  lda rails+16,x
+  sta p2+1
+  iny
+  iny
+  lda [p2],y                 ; y(i+1)
+  pha
+  cpy #4
+  bcc @f
+  dey
+  dey
+  dey
+  dey
+  lda [p2],y                 ; y(i−1)
+  eor #$FFFF
+  sec
+  adc 1,s
+  ply
+  asl
+  rts
+@f: dey
+  dey
+  lda [p2],y                 ; y(0)
+  eor #$FFFF
+  sec
+  adc 1,s
+  ply
+  asl
+  asl
+  rts
+RailSlopeL:
+  jsr RailSlope
+  rtl
 
 ; RailAtL: RailAt for the other banks (boss.s)
 RailAtL:

@@ -64,7 +64,7 @@ BatStep:
   sta f:lit_t
   lda stage                  ; (the bonus stage: only catches refill it)
   cmp #16
-  bcs :+
+  beq :+
   lda bat
   cmp #25*256
   bcs :+

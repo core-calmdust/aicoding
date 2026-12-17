@@ -21,6 +21,8 @@ PK_NUMG = 7                  ; points, gold
 PK_BIN = 8                   ; the boss's name as it comes (boss.s: its text in RAM)
 PK_BFALL = 9                 ; and as it falls
 PK_OUT = 10                  ; the bonus stage's OUT OF POWER!
+PK_OK = 11                   ; a lesson's OK! (tut.s; its letters at OBJ 480-)
+PK_TRY = 12                  ; and TRY AGAIN!
 ; spark colours
 SC_8 = 0
 SC_M = 1
@@ -148,7 +150,7 @@ PopAdd:
   and #$FF
   sta pop_t,x
   rts
-POP_T: .byte 40, 60, 60, 70, 80, 150, 50, 50, 120, 120, 100
+POP_T: .byte 40, 60, 60, 70, 80, 150, 50, 50, 120, 120, 100, 70, 90
 
 ; points pop: A = kind (PK_NUM / PK_NUMG), X, Y as PopAdd, t0/t1 the points
 ; the step: count down, rise 0.4 a frame for the first part
@@ -179,11 +181,11 @@ PopStep:
   rts
 
 ; the words: string, then the font set (0 A, 1 B, 2 D) and the attribute
-POP_S: .word .loword(PS_GOTCHA), .loword(PS_CHECK), .loword(PS_POWER), .loword(PS_ALL), .loword(PS_1UP), .loword(PS_SPEED), 0, 0, .loword(bt_in), .loword(bt_fall), .loword(PS_OUT)
-POP_SB: .word ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, 0, 0, ^bt_in, ^bt_fall, ^PS_GOTCHA
-POP_SET: .word .loword(TXT_B), .loword(TXT_B), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A), .loword(bt_maps), .loword(bt_maps+64), .loword(TXT_D)
-POP_SETB: .word ^TXT_B, ^TXT_B, ^TXT_D, ^TXT_A, ^TXT_A, ^TXT_D, ^TXT_A, ^TXT_A, ^bt_maps, ^bt_maps, ^TXT_D
-POP_ATTR: .word A_P6, A_P7, A_P6, A_P7, A_P7, A_P7, A_P6, A_P7, A_P7, A_P7, A_P7
+POP_S: .word .loword(PS_GOTCHA), .loword(PS_CHECK), .loword(PS_POWER), .loword(PS_ALL), .loword(PS_1UP), .loword(PS_SPEED), 0, 0, .loword(bt_in), .loword(bt_fall), .loword(PS_OUT), .loword(PS_OK), .loword(PS_TRY)
+POP_SB: .word ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA, 0, 0, ^bt_in, ^bt_fall, ^PS_GOTCHA, ^PS_GOTCHA, ^PS_GOTCHA
+POP_SET: .word .loword(TXT_B), .loword(TXT_B), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A), .loword(TXT_D), .loword(TXT_A), .loword(TXT_A), .loword(bt_maps), .loword(bt_maps+64), .loword(TXT_D), .loword(TXT_TUT), .loword(TXT_TUT+64)
+POP_SETB: .word ^TXT_B, ^TXT_B, ^TXT_D, ^TXT_A, ^TXT_A, ^TXT_D, ^TXT_A, ^TXT_A, ^bt_maps, ^bt_maps, ^TXT_D, ^TXT_TUT, ^TXT_TUT
+POP_ATTR: .word A_P6, A_P7, A_P6, A_P7, A_P7, A_P7, A_P6, A_P7, A_P7, A_P7, A_P7, A_P7, A_P7
 PS_GOTCHA: .byte "GOTCHA!", 0
 PS_CHECK: .byte "CHECK!", 0
 PS_POWER: .byte "POWER!", 0
@@ -191,6 +193,8 @@ PS_ALL: .byte "ALL CAUGHT!", 0
 PS_1UP: .byte "1UP!", 0
 PS_SPEED: .byte "SPEED UP!", 0
 PS_OUT: .byte "OUT OF POWER!", 0
+PS_OK: .byte "OK!", 0
+PS_TRY: .byte "TRY AGAIN!", 0
 
 PopDraw:
   .a16
@@ -1434,7 +1438,12 @@ CatchMore:
   jsr PopAdd
   SFX SFX_ITEM
   plx
-@np: lda g_gi,x
+@np: lda f:tut_on              ; (a lesson: a catch counts toward its goal, no tiers: tut.s)
+  beq :+
+  lda g_k,x
+  jsl TutCatchL
+  bra @sp
+: lda g_gi,x
   cmp #GOT_MAX
   bcs @sp
   tay
