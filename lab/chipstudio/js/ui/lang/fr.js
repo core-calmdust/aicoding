@@ -1014,5 +1014,6 @@ T.add('fr', {
 "mtAuto": "Zoom du goniomètre : AUTO agrandit le son faible, 1:1 place le mono pleine échelle sur le cercle",
 "mtCorr": "Corrélation de phase (+1 mono, près de 0 large, sous 0 en opposition : s’annule en mono) et balance gauche / droite",
 "mtTarget": "Cible de sonie (−14 streaming, −16, −23 diffusion, −9 fort)",
-"mtVuRef": "Le niveau qui donne 0 VU"
+"mtVuRef": "Le niveau qui donne 0 VU",
+"mtFps": "Images par seconde (60 fluide, 30 économise le CPU)"
 });

@@ -1014,5 +1014,6 @@ T.add('id', {
 "mtAuto": "Zoom goniometer: AUTO memperbesar suara pelan, 1:1 membuat mono skala penuh tepat di lingkaran",
 "mtCorr": "Korelasi fase (+1 mono, dekat 0 lebar, di bawah 0 berlawanan fase: hilang saat mono) dan keseimbangan kiri / kanan",
 "mtTarget": "Target loudness (−14 streaming, −16, −23 siaran, −9 keras)",
-"mtVuRef": "Level yang terbaca 0 VU"
+"mtVuRef": "Level yang terbaca 0 VU",
+"mtFps": "Laju bingkai (60 halus, 30 menghemat CPU)"
 });

@@ -40,7 +40,7 @@ class Meter {
   }
   load() {
     let o = {}; try { o = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) {}
-    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'curve', slope: 4.5, target: -14, vuRef: -14, auto: 1, v: 3 };
+    const d = { w: 1060, h: 600, x: null, y: null, mods: { spec: 1, lvl: 1, phase: 1, loud: 1, vu: 1 }, spec: 'curve', slope: 4.5, target: -14, vuRef: -14, auto: 1, fps: 30, v: 3 };
     // [12-18 こあ「アナライザはこういうスタイル」] the smooth curve became the first view: an older setting opens on it once
     if (!(o.v >= 2) || o.spec === 'fft') { delete o.spec; delete o.slope; }
     if (!(o.v >= 3)) delete o.vuRef;   // [12-18 こあ「VU が振れすぎ」] 0 VU at −14 dBFS (chip music sits loud)
@@ -69,13 +69,16 @@ class Meter {
       vals.forEach((v, i) => { const b = mk('button', '', labels[i]); b.dataset.v = v; b.onclick = () => { this.o[key] = v; this.save(); this.segUI(); this.prep(); this.dirty = true; }; g.append(b); });
       g.dataset.k = key; return g;
     };
+    hd.insertBefore(seg('fps', [30, 60], ['30', '60 FPS'], 'mtFps'), rs);
     // each part: a still layer (scales, faces: drawn once a size) under the moving one, which alone is drawn each frame
-    const cvw = (k, cls, over) => { const d = mk('div', 'mtcv' + (cls ? ' ' + cls : '')), b = mk('canvas', 'stl'), c = mk('canvas'); d.append(b, c); const o = over ? mk('canvas', 'ovl') : null; if (o) d.append(o); this.cv[k] = { el: c, g: c.getContext('2d'), bel: b, bg2: b.getContext('2d'), oel: o, og: o && o.getContext('2d'), w: 0, h: 0, dpr: 1 }; return d; };
+    // [12-18 こあ「メーターの負荷はかなり大きい」] one canvas on the page per part: the still layers are kept off the page and
+    // drawn into it each frame (a stack of see-through canvases costs the compositor far more than the drawImage)
+    const cvw = (k, cls, over) => { const d = mk('div', 'mtcv' + (cls ? ' ' + cls : '')), b = off(1, 1), c = mk('canvas'); d.append(c); const o = over ? off(1, 1) : null; this.cv[k] = { el: c, g: c.getContext('2d'), bel: b, bg2: b.getContext('2d'), oel: o, og: o && o.getContext('2d'), w: 0, h: 0, dpr: 1 }; return d; };
     const spec = sec('spec', [seg('spec', ['curve', 'bands', 'gram'], ['FFT', '1/3 OCT', 'GRAM'], 'mtMode'), seg('slope', [0, 3, 4.5], ['0', '3', '4.5 dB/oct'], 'mtSlope')]);
     spec.append(cvw('spec', '', true));
     const lvl = sec('lvl'); lvl.append(cvw('lvl', '', true)); this.cv.lvl.el.dataset.i18nTitle = 'mtLvlH'; this.cv.lvl.el.onclick = () => this.reMax();
     const ph = sec('phase', [seg('auto', [1, 0], ['AUTO', '1:1'], 'mtAuto')]);
-    const gw = cvw('gon', 'gon'); const ov = mk('canvas', 'ovl'); gw.append(ov); this.cv.gov = { el: ov, g: ov.getContext('2d'), w: 0, h: 0, dpr: 1 };
+    const gw = cvw('gon', 'gon'); const ov = off(1, 1), tr = off(1, 1); this.cv.gov = { el: ov, g: ov.getContext('2d'), w: 0, h: 0, dpr: 1 }; this.cv.gon.tr = tr; this.cv.gon.tg = tr.getContext('2d');
     ph.append(gw, cvw('cor', 'cor')); this.cv.cor.el.parentNode.dataset.i18nTitle = 'mtCorr';
     const loud = sec('loud', [seg('target', [-23, -16, -14, -9], ['−23', '−16', '−14', '−9 LUFS'], 'mtTarget')]); loud.append(cvw('loud'));
     const vu = sec('vu', [seg('vuRef', [-20, -18, -14, -12], ['−20', '−18', '−14', '−12 dBFS'], 'mtVuRef')]); vu.append(cvw('vu', '', true));
@@ -103,7 +106,7 @@ class Meter {
     c.dpr = dpr; c.w = r.width; c.h = r.height;
     for (const e of [c.el, c.bel, c.oel]) if (e && (e.width !== W || e.height !== H)) { e.width = W; e.height = H; }
     c.bg = null;
-    if (c === this.cv.gon) { const o = this.cv.gov; o.dpr = dpr; o.w = r.width; o.h = r.height; o.el.width = W; o.el.height = H; }
+    if (c === this.cv.gon) { const o = this.cv.gov; o.dpr = dpr; o.w = r.width; o.h = r.height; o.el.width = W; o.el.height = H; c.tr.width = W; c.tr.height = H; }
   }
   // the phase and VU parts keep their shape: their widths follow the row's height
   rowSize() {
@@ -242,9 +245,11 @@ class Meter {
   frame(t) {
     this.raf = this.open ? requestAnimationFrame(t2 => this.frame(t2)) : 0;
     if (!this.open || document.hidden) return;
-    // [12-18 こあ「CPU 負荷は可能な限り削減」] 30 frames a second (the ballistics keep the motion smooth)
-    if (this.lastT && t - this.lastT < 1000 / 30 - 4 && !this.dirty) return;
-    const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 1 / 30; this.lastT = t;
+    // [12-18 こあ「fps 60 にはなりませんか」] 30 frames a second (the CPU), or 60 (the header switch)
+    // (header switch); the ballistics go by the time between frames, so both move the same
+    const fps = this.o.fps === 60 ? 60 : 30;
+    if (this.lastT && t - this.lastT < 1000 / fps - 4 && !this.dirty) return;
+    const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 1 / fps; this.lastT = t;
     // silence for 2 s, nothing left falling: the picture stays as it is and nothing is drawn
     const live = performance.now() - this.lastSig < 4000 || this.vuMove;   // (a needle still falling keeps the drawing going)
     if (!live && !this.dirty) return;
@@ -267,8 +272,11 @@ class Meter {
     fp[0] = fp[1] = fp[2] = fp[3] = 0;
   }
   ctx(c) { const g = c.g; g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); return g; }
+  // the frame's start: the still layer under (or nothing); its end: the one over
+  under(c) { const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.el.width, c.el.height); if (c.hasS) g.drawImage(c.bel, 0, 0); g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); return g; }
+  ovr(c) { if (!c.hasO) return; const g = c.g; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c.oel, 0, 0); g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0); }
   // a still picture onto the layer under (and the one over, when there is one)
-  still(c, img, over) { const b = c.bg2; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, c.bel.width, c.bel.height); b.drawImage(img, 0, 0); if (c.og) { c.og.setTransform(1, 0, 0, 1, 0, 0); c.og.clearRect(0, 0, c.oel.width, c.oel.height); if (over) c.og.drawImage(over, 0, 0); } }
+  still(c, img, over) { c.hasS = !!img; c.hasO = !!(over && c.og); const b = c.bg2; b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, c.bel.width, c.bel.height); b.drawImage(img, 0, 0); if (c.og) { c.og.setTransform(1, 0, 0, 1, 0, 0); c.og.clearRect(0, 0, c.oel.width, c.oel.height); if (over) c.og.drawImage(over, 0, 0); } }
   /* SPECTRUM */
   specGeo(c) {
     if (this.o.spec === 'curve') { const L = 0, T = 0, R = 58, B = 18; return { L, T, W: Math.max(10, c.w - L - R), H: Math.max(10, c.h - T - B) }; }
@@ -278,10 +286,11 @@ class Meter {
   drawSpec(dt) {
     const c = this.cv.spec; if (!c.w || !this.fd) return; const mode = this.o.spec, G = this.specGeo(c);
     if (!c.bg || c.bgM !== mode) { c.bg = this.specBg(c, G, mode); c.bgM = mode; this.still(c, c.bg, mode === 'bands' ? this.gridOver(c, G.L, G.L + G.W, d => G.T + (0 - d) / 60 * G.H, [-5, -10, -15, -20, -25, -30, -35, -40, -45, -50, -55]) : null); }
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
+    const g = this.under(c);
     if (mode === 'curve') this.specCurve(g, G, dt, c);
     else if (mode === 'bands') this.specBands(g, G, dt, c);
     else this.specGram(g, G, c);
+    this.ovr(c);
   }
   dbRange() { return this.o.spec === 'bands' ? [-60, 0] : this.o.spec === 'curve' ? [-90, 0] : [-96, 0]; }
   specBg(c, G, mode) {
@@ -518,7 +527,7 @@ class Meter {
   drawLvl(dt, fp) {
     const c = this.cv.lvl; if (!c.w) return; const G = this.lvlGeo(c);
     if (!c.bg) { c.bg = this.lvlBg(c, G); this.still(c, c.bg, this.gridOver(c, G.xs[0], G.xs[3] + G.bw, d => G.T + G.H - lvF(d) * G.H, [-3, -6, -10, -15, -20, -25, -30, -40, -50], [G.xs[1] + G.bw, G.xs[2]])); }
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
+    const g = this.under(c);
     const { T, H, bw, xs } = G, Y = d => T + H - Math.max(0, Math.min(1.0, lvF(d))) * H;
     // peaks fall 20 dB in 1.7 s (IEC 60268-18), RMS over 300 ms
     const pk = this.pk || (this.pk = [-140, -140]), rms = [adb(Math.sqrt(this.sum(this.sl, 15))), adb(Math.sqrt(this.sum(this.srr, 15)))];
@@ -545,13 +554,15 @@ class Meter {
     box(xs[2] - 3, w3, fmt(this.M, 1), isFinite(this.M) && this.M > this.o.target + 3, 'M LUFS');
     const lampOn = this.now - this.overT < 1600; g.beginPath(); g.arc((xs[1] + bw + xs[2]) / 2, 16, 5, 0, 7);
     g.fillStyle = lampOn ? C.red : '#2a1615'; g.fill(); if (lampOn) { g.fillStyle = 'rgba(255,91,87,.25)'; g.beginPath(); g.arc((xs[1] + bw + xs[2]) / 2, 16, 10, 0, 7); g.fill(); }
+    this.ovr(c);
   }
   /* PHASE */
   drawPhase(dt, force) {
     const c = this.cv.gon, o = this.cv.gov; if (!c.w || !this.tL) return;
     const S = Math.min(c.w, c.h), cx = c.w / 2, cy = c.h / 2, R = S / 2 - 8;
-    if (!c.bg) { c.bg = 1; this.gonOverlay(o, cx, cy, R); const g0 = this.ctx(c); g0.fillStyle = C.bg; g0.fillRect(0, 0, c.w, c.h); }
-    const g = this.ctx(c);
+    const tc = { g: c.tg, dpr: c.dpr };
+    if (!c.bg) { c.bg = 1; this.gonOverlay(o, cx, cy, R); const g0 = this.ctx(tc); g0.fillStyle = C.bg; g0.fillRect(0, 0, c.w, c.h); }
+    const g = this.ctx(tc);
     // the phosphor: the old trace fades
     g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(20,21,25,' + (1 - Math.pow(0.7, dt * 60)).toFixed(3) + ')'; g.fillRect(0, 0, c.w, c.h);
     // the samples since the last frame (and a little before)
@@ -565,6 +576,8 @@ class Meter {
     for (let i = s0; i < L.length; i++) { const l = L[i], r = Rr[i], x = cx + (r - l) * k, y = cy - (l + r) * k; if (i === s0) g.moveTo(x, y); else g.lineTo(x, y); }
     g.strokeStyle = 'rgba(228,234,244,.34)'; g.lineWidth = 1; g.stroke();
     g.globalCompositeOperation = 'source-over';
+    // the trail (kept off the page) and the graticule over it, onto the page's canvas
+    const v = c.g; v.setTransform(1, 0, 0, 1, 0, 0); v.drawImage(c.tr, 0, 0); v.drawImage(o.el, 0, 0);
     // correlation (300 ms) and balance
     if (force || this.now - (this.corT || 0) > 95) { this.drawCor(Math.min(0.2, (this.now - (this.corT || 0)) / 1000)); this.corT = this.now; }
   }
@@ -751,7 +764,7 @@ class Meter {
     const key = Math.round(N[0][0] * 4000) + ',' + Math.round(N[1][0] * 4000) + ',' + on + ',' + c.el.width;
     this.vuMove = Math.abs(N[0][1]) + Math.abs(N[1][1]) > 0.01 || N[0][0] > 0.005 || N[1][0] > 0.005;
     if (key === c.key && c.bg === c.kbg) return; c.key = key; c.kbg = c.bg;
-    const g = this.ctx(c); g.clearRect(0, 0, c.w, c.h);
+    const g = this.under(c);
     for (let i = 0; i < 2; i++) {
       const n = N[i], P = this.vuPiv(G, i), A = -Math.PI / 2 - 0.82 + Math.max(-0.03, n[0]) * 1.64, ca = Math.cos(A), sa = Math.sin(A);
       g.save(); rr(g, G.xs[i] + 5, G.ys[i] + 5, G.w - 10, G.h - 10, 7); g.clip();
@@ -763,6 +776,7 @@ class Meter {
       if (on[i]) { const rg = g.createRadialGradient(lx, ly, 1, lx, ly, 13); rg.addColorStop(0, 'rgba(255,90,70,.6)'); rg.addColorStop(1, 'rgba(255,90,70,0)'); g.fillStyle = rg; g.beginPath(); g.arc(lx, ly, 13, 0, 7); g.fill(); }
       g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1; g.beginPath(); g.arc(lx, ly, 5, 0, 7); g.stroke();
     }
+    this.ovr(c);
   }
 }
 window.StudioMeter = Meter;
