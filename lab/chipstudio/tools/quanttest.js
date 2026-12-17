@@ -1,4 +1,4 @@
-// BIT8YTE test: the quantize (js/core/quant.js). Notes land on the grid (straight, triplet, swung, through tempo changes
+// BIT8YTE test: the quantize (js/core/qplan.js). Notes land on the grid (straight, triplet, swung, through tempo changes
 // and grooves), the strength moves them part of the way, the range leaves far-off notes alone, the ends follow only
 // when asked, a note never ends up shorter than a frame nor before the song's start, and notes already on the grid
 // stay as they are.

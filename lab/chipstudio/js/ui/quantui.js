@@ -1,4 +1,4 @@
-/* BIT8YTE — the quantize's controls (js/core/quant.js). [12-17 こあ「Q キーでノートやリージョンを選択した状態で反映、
+/* BIT8YTE — the quantize's controls (js/core/qplan.js). [12-17 こあ「Q キーでノートやリージョンを選択した状態で反映、
    クオンタイズの詳細はピアノロール上に」]
    [12-17 こあ「Logic スタイル：クオンタイズ（プルダウン）・スイング、強度と範囲はピアノロール上に配置」] The grid and
    the swing are in the inspector's region section (insp.js); the strength, the range and the ends are on the edit bar

@@ -5,7 +5,9 @@
    pair is put at sw % of the pair, 66 ≈ triplet, 75 = dotted, as on a drum machine), which notes it takes (`rng` %:
    only those within that much of half a step from their point; 100 = all) and whether the ends go to the grid too
    (`end`). Positions are worked out in 16ths through the song's tempo map (CS.TM), so tempo changes and grooves keep
-   their grid. */
+   their grid.
+   (Named qplan.js, not quant.js: ad blockers' privacy lists block any "/quant.js" — Quantcast's tag — and the app
+   then started without it, 12-18.) */
 (function (G) {
 const CS = G.CS || (G.CS = {});
 // the values offered: [key, 16ths] ('grid': the edit grid's own)

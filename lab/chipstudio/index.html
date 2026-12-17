@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="css/studio.css?v=98">
 <script>window.CS_V = 86;
 /* [12-18] the page's ~100 scripts: one that failed to load (a dropped request, a 404 kept in the browser's cache) left the
-   app half built (別PC で「draw error: … reading 'q'」: quant.js missing → S.q undefined). CS_BOOT(start) loads the failed
+   app half built (別PC で「draw error: … reading 'q'」: quant.js (now qplan.js) missing → S.q undefined;
+   it was an ad blocker's rule for /quant.js — Quantcast's tag —, so keep script names clear of tracker names: quant, analytics, ads, pixel, beacon…). CS_BOOT(start) loads the failed
    ones again, in order, with a fresh query, then starts the app; if a file still fails, or the app cannot start, a card
    says so with a button that reloads the page bypassing the cache. */
 (function () {
@@ -29,7 +30,7 @@
     const sub = files.length ? files.map(name).join('\n') : String(err && (err.stack || err.message) || err).split('\n').slice(0, 4).join('\n');
     A.innerHTML = '<div class="acard err" role="alertdialog" aria-modal="true"><i class="aic"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><path d="M12 17v.1" stroke-width="2.6"/></svg></i>'
       + '<div class="atx"><b>' + (J ? '読み込みに失敗しました' : 'The page did not load completely') + '</b><p>'
-      + (files.length ? (J ? 'ファイルの一部を読み込めませんでした。再読み込みしてください。' : 'Some files could not be loaded. Please reload.')
+      + (files.length ? (J ? 'ファイルの一部を読み込めませんでした。再読み込みしても直らないときは、広告ブロッカーなどの拡張機能がこのページのファイルを止めていないか確かめてください。' : 'Some files could not be loaded. If reloading does not help, check whether an ad blocker or another extension is blocking this page\'s files.')
         : (J ? '起動中にエラーが起きました。再読み込みしてください。' : 'An error stopped the start. Please reload.'))
       + '</p><p class="sub">' + esc(sub) + '</p></div><div class="btns"><button class="tb">' + (J ? '閉じる' : 'Close') + '</button><button class="tb go">' + (J ? '再読み込み' : 'Reload') + '</button></div></div>';
     const [no, go] = A.querySelectorAll('button');
@@ -176,7 +177,7 @@
 <script src="js/core/presets-genre.js?v=1"></script>
 <script src="js/core/presets-demo.js?v=7"></script>
 <script src="js/core/arrange.js?v=11"></script>
-<script src="js/core/quant.js?v=1"></script>
+<script src="js/core/qplan.js?v=1"></script>
 <script src="js/core/demo-zep.js?v=1"></script>
 <script src="js/core/demo-micro.js?v=1"></script>
 <script src="js/core/demos.js?v=15"></script>
@@ -218,7 +219,7 @@
 <script src="js/ui/toolring.js?v=3"></script>
 <script src="js/ui/autoedit.js?v=13"></script>
 <script src="js/ui/roll.js?v=47"></script>
-<script src="js/ui/quantui.js?v=3"></script>
+<script src="js/ui/quantui.js?v=4"></script>
 <script src="js/ui/insp.js?v=12"></script>
 <script src="js/ui/tracker.js?v=20"></script>
 <script src="js/ui/mixer.js?v=36"></script>
@@ -236,7 +237,7 @@
 <script src="js/ui/mfxui.js?v=5"></script>
 <script src="js/ui/fxwin.js?v=1"></script>
 <script src="js/ui/meter.js?v=8"></script>
-<script src="js/ui/app.js?v=100"></script>
+<script src="js/ui/app.js?v=101"></script>
 <script src="../../shared/homeback.js?v=2"></script>
 </body>
 </html>
