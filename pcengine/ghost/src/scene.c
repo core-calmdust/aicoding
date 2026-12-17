@@ -15,6 +15,7 @@
 #include "scene.h"
 u8 sc_arg, sc_res;
 void scene_enter(void), scene_pals(void), scene_luts(void);
+void sc_lzv(const u8 *src, u8 *dst);   /* scenea.s */
 
 /* a run of the frame's cells: n values from (row, column) */
 static void hud_run(const u8 *q, u8 sr, u8 c, u8 n) {   /* (the HUD's rows: its words as the scene found them) */
@@ -125,7 +126,7 @@ static void frame_work(void) {
     const u8 *h = at2(rb, o); u8 key = h[0], nub = h[1], nus = h[2], nr = h[3]; o += 4;
     if (key != 255) wait_row(key);
     for (u8 i = 0; i < nub; i++) { h = at2(rb, o); u16 sl = h[0] | (h[1] << 8); u8 b = h[2]; u16 so = h[3] | (h[4] << 8); up(tb(sl) << 4, at3(b, so), 32); o += 5; }
-    for (u8 i = 0; i < nus; i++) { h = at2(rb, o); u8 sl = h[0]; u8 b = h[1]; u16 so = h[2] | (h[3] << 8); up(SCELL[sl] << 6, at3(b, so), sl >= ZNS ? 256 : 128); o += 4; }
+    for (u8 i = 0; i < nus; i++) { h = at2(rb, o); u8 sl = h[0]; u8 b = h[1]; u16 so = h[2] | (h[3] << 8); if (b & 0x80) up(SCELL[sl] << 6, at3(b & 0x7F, so), sl >= ZNS ? 256 : 128); else sc_lzv(at3(b, so), (u8 *)(SCELL[sl] << 6)); o += 4; }   /* (packed: tools/lzw.js; bit 7 of its bank: as it is) */
     /* the runs: scenea.s, and here those in the HUD's rows */
     h = at2(rb, o);
     SCW[0] = (u8)(u16)h; SCW[1] = (u8)((u16)h >> 8); SCW[2] = nr; SCW[3] = Z.c0; SCW[4] = Z.r0 - 2; SCW[5] = Z.r0 - 2 - bg_rtop; SCW[6] = Z.P; SCW[7] = Z.P + Z.P;
