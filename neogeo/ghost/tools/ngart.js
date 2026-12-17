@@ -101,6 +101,9 @@ const POPS = ['', 'GOTCHA!', 'CHECK!', 'POWER!', 'ALL CAUGHT!', '1UP!', 'SPEED U
 // the rows drawn in any phase; the rows where some phase differs from the first are its band, kept for every phase.
 const layers = [];   // { name, cols: [{ r0, refs }], anim: { nph, step, bands: [{ col, b0, bn, refs (phase by phase) }] } }
 function layA(g, name, L) {
+  // NG8 (the 8 MB C ROM trial): a long clock (16 phases up, even) keeps every other picture at twice the step
+  if (process.env.NG8) { const q = +(process.env.NG8_PH || 2), d = L.ims.length >= 32 && !(L.ims.length % q) && L.step * q < 256 ? q : L.ims.length >= 16 && !(L.ims.length & 1) && L.step * 2 < 256 ? 2 : 1;
+    if (d > 1) L = Object.assign({}, L, { ims: L.ims.filter((_, k) => !(k % d)), step: L.step * d }); }   /* (NG8_PH=4: the long clocks, 32 phases up, keep one in four) */
   for (const im of [...L.ims, ...(L.rain || [])]) A.solidAlpha(im.d, im.w, im.h);   // (mist, glows: only what is nearly opaque stays)
   const W = L.ims[0].w, H = L.ims[0].h, nr = Math.ceil(H / 16), nc = Math.ceil(W / 16), P = L.ims.length;
   const tile = (im, c, r) => { const t = Buffer.alloc(1024); let any = false;
@@ -352,6 +355,9 @@ function layA(g, name, L) {
   h += 'extern const u8 FONT_IDX[128];\nextern const u16 GL_G1S[], GL_G1[], GL_G2S[];\n';
   h += '#endif\n';
   fs.writeFileSync(path.join(OUT, 'gfx__bank.c'), c); fs.writeFileSync(path.join(OUT, 'gfx.h'), h);
+  if (process.env.NG8) { const L = Q.NEAR_LOG, m = L.filter(x => x >= 0); fs.writeFileSync(path.join(BUILD, 'near.json'), JSON.stringify(L)); console.log('NG8: near tiles taken', m.length, 'of', L.length, 'tried');
+    const by = new Map(); for (const T of Q.tiles) if (T.pal != null) { const G = Q.groups.find(G => T.pal >= G.pal0 && T.pal < G.pal0 + G.npal); const n = G ? G.name : '?'; by.set(n, (by.get(n) || 0) + 1); }
+    console.log('NG8 tiles by group:', [...by].sort((a, b) => b[1] - a[1]).map(([n, c]) => n + ' ' + c).join(', ')); }
   const cbin = Q.encodeC(); fs.writeFileSync(path.join(BUILD, 'c.bin'), cbin);
   fs.writeFileSync(path.join(BUILD, 's.bin'), SBIN);
   console.log('C ROM', (cbin.length >> 10) + ' KB,', Q.tiles.length, 'tiles; gfx.c', (c.length >> 10) + ' KB', errs.length ? errs : '');
