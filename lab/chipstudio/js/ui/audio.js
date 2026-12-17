@@ -7,12 +7,14 @@ const V = window.CS_V || 1;
 const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/render.js', 'js/worklet.js'];
 const Audio = {
   ctx: null, node: null, ready: null, onPos: null, onEnd: null, queue: [], last: null,
-  init() {
-    if (this.ready) return this.ready;
+  /* quiet: made ahead of any gesture (the page's load): the context waits suspended while the worklet loads and takes
+     the project (its samples converted before the first play asks for them); a gesture's init() then only resumes it */
+  init(quiet) {
+    if (this.ready) { if (!quiet) this.resume(); return this.ready; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return (this.ready = Promise.resolve(false));
     this.ctx = new AC({ latencyHint: 'interactive' });
-    if (this.ctx.state !== 'running') this.ctx.resume();
+    if (!quiet && this.ctx.state !== 'running') this.ctx.resume();
     if (!this.ctx.audioWorklet) return (this.ready = Promise.resolve(false));
     let p = Promise.resolve();
     for (const f of CORE) p = p.then(() => this.ctx.audioWorklet.addModule(f + '?v=' + V));
@@ -24,11 +26,11 @@ const Audio = {
       return true;
     }).catch(err => { console.warn('chipstudio audio', err); return false; });
     // [12-16 こあ「フォーカス当ててなくても音が鳴り続けてOK」] a hidden tab plays on; back in view, a context the browser stopped is woken
-    document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.resume(); });
     return this.ready;
   },
   post(m) { if (this.node) this.node.port.postMessage(m); else { if (m.type === 'pos') return; this.queue.push(m); } },
-  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); },
+  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); },
 };
 window.StudioAudio = Audio;
 })();
