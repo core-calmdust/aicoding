@@ -101,7 +101,7 @@ static void title_bands(u16 s, u8 b) {
 /* the title: 1 when the player starts, 0 at its end */
 static u8 title(void) {
   title_load(); far(7, hi_digits);   /* (the high scores: the records') */
-  vdc_cr = 0x00CC; vreg(5, vdc_cr);
+  vdc_cr = 0x000C; vreg(5, vdc_cr);   /* (the interrupts only: the first frame's work takes some frames, the screen on after it) */
   u16 s = 0; u8 sr = 4, q = 0, qr = 0;   /* (s = ((3 t + 4) / 10) % 640, q = (u8)(8 t / 5): kept as t goes on, no division) */
   for (Z.t = 0; Z.t < TI_T; Z.t++) {
     PROF = 1;
@@ -122,6 +122,7 @@ static u8 title(void) {
     wfar(wh_work);   /* (the wheel's next step in the time left: not if it turned this frame, the other set still shown) */
     PROF = 2;
     fwait(); tmr_vbl();
+    if (!t) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
     /* PUSH START blinks (shown with this frame) */
     if (!(t & 31)) { const u8 *p = at3(TI_PUSH_B, TI_PUSH_O) + ((t & 32) ? TI_PUSH_N * 2 : 0); vaddr(TI_PUSH_AT); for (u8 i = 0; i < TI_PUSH_N; i++) vw(p[i * 2] | (p[i * 2 + 1] << 8)); }
     pad_poll();

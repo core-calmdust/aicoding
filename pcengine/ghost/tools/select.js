@@ -63,6 +63,9 @@ const bga = R.bga.map(img), T0 = R.T0, NB = R.NB;
 const nohint = img(R.nohint);
 const backdrop = img(R.backdrop), curtains = R.curtains.map(img);
 const tk = R.tickets.map((o) => ({ off: img(o.off), on: img(o.on), text: img(o.text), hole: img(o.hole), torn: img(o.torn), stub: o.stub }));
+// (4: the TUTORIAL's ticket once cleared: its stub's check for the book; in the TUTORIAL's row, its look 4)
+tk.push({ off: img(R.tickets[3].off), on: img(R.tdone.on), text: img(R.tickets[3].text), hole: img(R.tdone.hole), torn: img(R.tdone.torn), stub: R.tickets[3].stub });
+const sr = (s) => s === 4 ? 3 : s;
 const plates = R.plate.map((p) => p.map(img));
 // the wheel's place (its crops' box); under it the sky's dots clear: the backdrop's colour per line is the sky's there
 const WHEEL = R.wheel.map((o) => crop(o));
@@ -94,9 +97,9 @@ const winState = curtains.map((c) => over(backdrop, c));
 // (a ticket's dots the colour of what is under them: none; its notches' discs, the booth's colour, reach past its edges)
 tk.forEach((o) => { for (const l of ['off', 'on', 'hole', 'torn']) { const im = o[l]; for (let i = 0; i < im.length; i++) if (im[i] === bga[0][i]) im[i] = -1; } });
 // ---- the tickets: per choice s and look its screen (s's look, the others off, over the background); the pop's ----
-const tkScreen = (s, look) => { let o = bga[0]; for (let i = 0; i < 4; i++) o = over(o, i === s ? tk[i][look || 'on'] : tk[i].off); return o; };
+const tkScreen = (s, look) => { let o = bga[0]; for (let i = 0; i < 4; i++) o = over(o, i === sr(s) ? tk[s][look || 'on'] : tk[i].off); return o; };
 const shiftL = (im, d) => { const o = new Int16Array(W * H).fill(-1); for (let y = 0; y < H; y++) for (let x = d; x < W; x++) o[y * W + x - d] = im[y * W + x]; return o; };
-const popScreen = (s, d) => { let o = bga[0]; for (let i = 0; i < 4; i++) if (i !== s) o = over(o, tk[i].off); return over(o, shiftL(tk[s].on, d)); };
+const popScreen = (s, d) => { let o = bga[0]; for (let i = 0; i < 4; i++) if (i !== sr(s)) o = over(o, tk[i].off); return over(o, shiftL(tk[s].on, d)); };
 // each ticket's rows (its looks, its pop): apart from the others'
 const NONE = new Int16Array(W * H).fill(-1);
 const tkRows = [0, 1, 2, 3].map((s) => { let r0 = 99, r1 = -1; const a = tkScreen(-1);
@@ -137,8 +140,10 @@ function beams() {
 
 // ---- the card's data: pieces in banks (never across one) ----
 class Blob {
-  constructor() { this.b = Buffer.alloc(0); }
-  put(buf, align) { let o = this.b.length; if (buf.length > 8192) throw new Error('piece over a bank ' + buf.length);
+  constructor() { this.b = Buffer.alloc(0); this.seen = new Map(); }
+  put(buf, align) { const key = !align && buf.length >= 32 ? buf.toString('base64') : null; if (key && this.seen.has(key)) return this.seen.get(key);   /* (the same piece once: look 3's tiles, look 4's) */
+    const o2 = this.put1(buf, align); if (key) this.seen.set(key, o2); return o2; }
+  put1(buf, align) { let o = this.b.length; if (buf.length > 8192) throw new Error('piece over a bank ' + buf.length);
     if (align || (o >> 13) !== ((o + buf.length - 1) >> 13)) o = (o + 8191) & ~8191;
     this.b = Buffer.concat([this.b, Buffer.alloc(o - this.b.length), buf]); return o; }
 }
@@ -199,24 +204,31 @@ function build() {
   const NUMB = numCells(R.num.best[0], R.num.best[1], 6), NUMC = numCells(R.num.cont[0], R.num.cont[1], 1);
   [...NUMB, ...NUMC].forEach((i) => PRc.add(i));
   const PR = { c0: Math.min(...[...PRc].map((i) => i % 40)), c1: Math.max(...[...PRc].map((i) => i % 40)) + 1, r0: Math.min(...[...PRc].map((i) => (i / 40) | 0)), r1: Math.max(...[...PRc].map((i) => (i / 40) | 0)) + 1 };
-  const plateCell = plate.map((pm) => pm.map((im) => { const f = []; for (let r = PR.r0; r < PR.r1; r++) for (let c = PR.c0; c < PR.c1; c++) { const i = r * 40 + c;
+  const plateCell = plate.map((pm, m) => pm.map((im, k) => { if (m === 3 && k === 2) return null; const f = []; for (let r = PR.r0; r < PR.r1; r++) for (let c = PR.c0; c < PR.c1; c++) { const i = r * 40 + c;
     f.push(cellOf(cellPx(im, c, r), tagOf(c, r), NUMB.has(i) ? [K('m'), K('1')] : NUMC.has(i) ? [K('D'), K('1')] : null)); } return f; }));
+  // the TUTORIAL's CLEARED! (k 2): the pool's cells, else its own, not in the pool (VRAM's full): its tiles in the BAT's
+  // unseen columns (select4.c nums_make)
+  const clr = []; plateCell[3][2] = (() => { const im = plate[3][2], f = []; for (let r = PR.r0; r < PR.r1; r++) for (let c = PR.c0; c < PR.c1; c++) { const px = cellPx(im, c, r), e = pool.get(tagOf(c, r) + px.join(','));
+    if (e) { f.push(e); continue; } if (tagOf(c, r) !== 'N') throw new Error('CLEARED! off the plain cells');
+    let x = clr.find((q) => same(q.px, px)); if (!x) { x = { px, tag: 'N', extra: new Set(), k: clr.length }; clr.push(x); } f.push(x); } return f; })();
   // the tickets: all off, the background under them (the go's slides); per choice its looks' rows: on's cells the
   // chosen's own unless the pool has them, punched and torn where they differ from on, the pop's own
   const taCells = (im) => { const f = []; for (let r = TA.r0; r < TA.r1; r++) for (let c = TA.c0; c < TA.c1; c++) f.push(cellOf(cellPx(im, c, r), 'T')); return f; };
   const allOff = taCells(tkScreen(-1)), taBg = taCells(bga[0]);
   const hintOff = []; for (let r = 0; r < 30; r++) for (let c = 0; c < 40; c++) if (!same(cellPx(nohint, c, r), cellPx(bga[0], c, r))) hintOff.push([r * 64 + c, cellOf(cellPx(nohint, c, r), tagOf(c, r))]);
-  const rowsOf = (s, im) => { const { r0, r1 } = tkRows[s], f = []; for (let r = r0; r < r1; r++) for (let c = TA.c0; c < TA.c1; c++) f.push(cellPx(im, c, r)); return f; };
-  const tkLook = [0, 1, 2, 3].map((s) => { const on = rowsOf(s, tkScreen(s, 'on')), o = { on };
+  const rowsOf = (s, im) => { const { r0, r1 } = tkRows[sr(s)], f = []; for (let r = r0; r < r1; r++) for (let c = TA.c0; c < TA.c1; c++) f.push(cellPx(im, c, r)); return f; };
+  const tkLook = [0, 1, 2, 3, 4].map((s) => { const on = rowsOf(s, tkScreen(s, 'on')), o = { on };
     for (const l of ['hole', 'torn']) o[l] = rowsOf(s, tkScreen(s, l)).map((px, i) => same(px, on[i]) ? null : cellOf(px, 'T'));
     o.pop = [4, 3, 2, 1].map((d) => rowsOf(s, popScreen(s, d)));
     return o; });
   // (the on cells: the pool's, or the chosen ticket's own; the pop's: the pool's, the ticket's own, or the pop's own)
-  tkLook.forEach((o) => { const own = new Map();
+  tkLook.forEach((o, s) => { const own = new Map(s === 4 ? tkLook[3].ownM : []); o.ownM = own;
     o.onW = o.on.map((px) => { const e = pool.get('T' + px.join(',')); if (e) return { e }; const k = px.join(','); if (!own.has(k)) own.set(k, own.size); return { own: own.get(k) }; });
     o.own = [...own.keys()].map((k) => Int16Array.from(k.split(',').map(Number)));
-    o.popW = o.pop.map((f) => { const pn = new Map(); const w = f.map((px) => { const k = px.join(','), e = pool.get('T' + k); if (e) return { e }; if (own.has(k)) return { own: own.get(k) }; if (!pn.has(k)) pn.set(k, pn.size); return { pop: pn.get(k) }; });
-      return { w, tiles: [...pn.keys()].map((k) => Int16Array.from(k.split(',').map(Number))) }; }); });
+    o.popW = o.pop.map((f, d) => { const pn = new Map(s === 4 ? tkLook[3].popW[d].pn : []); const w = f.map((px) => { const k = px.join(','), e = pool.get('T' + k); if (e) return { e }; if (own.has(k)) return { own: own.get(k) }; if (!pn.has(k)) pn.set(k, pn.size); return { pop: pn.get(k) }; });
+      return { w, pn, tiles: [...pn.keys()].map((k) => Int16Array.from(k.split(',').map(Number))) }; }); });
+  // (look 3's tiles: look 4's, whose own and pop tiles begin with look 3's)
+  tkLook[3].own = tkLook[4].own; tkLook[3].popW.forEach((p, d) => { p.tiles = tkLook[4].popW[d].tiles; });
   const ONMAX = Math.max(...tkLook.map((o) => o.own.length)), POPMAX = Math.max(...tkLook.flatMap((o) => o.popW.map((p) => p.tiles.length)));
   // ---- palettes: 0-13 solved, 14 the tickets', 15 the window's ----
   const wcols = new Set(); cells.filter((e) => e.tag === 'W').forEach((e) => setOf(e.px).forEach((k) => wcols.add(k)));
@@ -225,10 +237,10 @@ function build() {
   tkLook.forEach((o) => { o.own.forEach((px) => setOf(px).forEach((k) => tcols.add(k))); o.popW.forEach((p) => p.tiles.forEach((px) => setOf(px).forEach((k) => tcols.add(k)))); });
   if (tcols.size > 15) throw new Error('ticket colours ' + tcols.size);
   const TP = [...tcols];
-  const nSets = cells.filter((e) => e.tag === 'N').map((e) => new Set([...setOf(e.px), ...e.extra]));
+  const nSets = [...cells, ...clr].filter((e) => e.tag === 'N').map((e) => new Set([...setOf(e.px), ...e.extra]));
   const NP = S.solvePals(nSets, 14, false);
   const bgPal = [...NP]; while (bgPal.length < 14) bgPal.push([]); bgPal.push(TP);
-  cells.forEach((e) => { if (e.tag === 'N') { const s = new Set([...setOf(e.px), ...e.extra]); e.pal = NP.findIndex((p) => [...s].every((k) => p.includes(k))); if (e.pal < 0) throw new Error('no palette'); } else e.pal = e.tag === 'T' ? PT : PW; });
+  [...cells, ...clr].forEach((e) => { if (e.tag === 'N') { const s = new Set([...setOf(e.px), ...e.extra]); e.pal = NP.findIndex((p) => [...s].every((k) => p.includes(k))); if (e.pal < 0) throw new Error('no palette'); } else e.pal = e.tag === 'T' ? PT : PW; });
   // ---- VRAM: the pool's tiles from 128 (the BAT 64 × 32 is tiles 0-127), the window's sets, the tickets' ----
   const T0V = 128; cells.forEach((e, i) => { e.id = T0V + i; });
   if (T0V + cells.length > 2048) throw new Error('pool ids reach 2048 (bit 11 marks a set tile)');
@@ -241,7 +253,7 @@ function build() {
   const bat = new Uint16Array(64 * 32);
   for (let r = 0; r < 30; r++) for (let c = 0; c < 40; c++) { const e = inR(WR, c, r) ? winCell[18][(r - WR.r0) * (WR.c1 - WR.c0) + c - WR.c0] : bgCell[0][r * 40 + c]; bat[r * 64 + c] = word(e); }
   for (let r = TA.r0; r < TA.r1; r++) for (let c = TA.c0; c < TA.c1; c++) bat[r * 64 + c] = word(allOff[(r - TA.r0) * (TA.c1 - TA.c0) + c - TA.c0]);   /* the tickets all off */
-  return { bm, HD, h, cells, bgCell, winCell, plate, plateCell, PR, allOff, taBg, tkLook, hintOff, WP, TP, bgPal, word, tileBuf, bat, st, NUMB, NUMC, ONMAX, POPMAX, SHMAX, TSN, TS0, TS1, WS0, WS1, POOL_END, TILE_END };
+  return { bm, HD, h, cells, clr, bgCell, winCell, plate, plateCell, PR, allOff, taBg, tkLook, hintOff, WP, TP, bgPal, word, tileBuf, bat, st, NUMB, NUMC, ONMAX, POPMAX, SHMAX, TSN, TS0, TS1, WS0, WS1, POOL_END, TILE_END };
 }
 
 // a patch: runs of BAT words: n runs, each (BAT address u16, count u8, its words); [addr, word] pairs in
@@ -368,23 +380,21 @@ function emit(blob) {
   b.tkLook.forEach((o, s) => {
     const own = blob.put(Buffer.concat(o.own.map((px) => S.bgTile(px, b.TP))));
     const wv = (x) => x.e ? word(x.e) : x.own !== undefined ? 0x0800 | x.own : 0x0800 | (b.ONMAX + x.pop);
-    const offW = b.allOff.slice((tkRows[s].r0 - TA.r0) * (TA.c1 - TA.c0), (tkRows[s].r1 - TA.r0) * (TA.c1 - TA.c0)).map(word);
+    const offW = b.allOff.slice((tkRows[sr(s)].r0 - TA.r0) * (TA.c1 - TA.c0), (tkRows[sr(s)].r1 - TA.r0) * (TA.c1 - TA.c0)).map(word);
     const lw = (list, base) => { const d = []; list.forEach((x, i) => { const v = wv(x); if (v !== base[i]) d.push(i, ...u16(v)); }); if (d.length / 3 > 255) throw new Error('look words'); return Buffer.from([d.length / 3, ...d]); };
     const onV = o.onW.map(wv);
     const parts = [lw(o.onW, offW), ...['hole', 'torn'].map((l) => lw(o[l].map((e, i) => e ? { e } : o.onW[i]), onV)), ...o.popW.map((p) => lw(p.w, offW))];
-    const tm = [], td = []; for (let r = tkRows[s].r0; r < tkRows[s].r1; r++) for (let c = TA.c0; c < TA.c1; c++) { const q = cellPx(tk[s].text, c, r); if (blank(q)) tm.push(0); else { td.push(maskOf(q)); tm.push(td.length); } }
+    const tm = [], td = []; for (let r = tkRows[sr(s)].r0; r < tkRows[sr(s)].r1; r++) for (let c = TA.c0; c < TA.c1; c++) { const q = cellPx(tk[s].text, c, r); if (blank(q)) tm.push(0); else { td.push(maskOf(q)); tm.push(td.length); } }
     if (td.length > 255) throw new Error('text cells');
     parts.push(Buffer.concat([Buffer.from(tm), ...td]));
     const offs = []; let at = 0; for (const p of parts) { offs.push(...u16(at)); at += p.length; }
     const piece = blob.put(Buffer.concat(parts));
-    tkt.push(tkRows[s].r0, tkRows[s].r1 - tkRows[s].r0, o.own.length, ...ref3(own), ...ref3(piece), ...offs);
+    tkt.push(tkRows[sr(s)].r0, tkRows[sr(s)].r1 - tkRows[sr(s)].r0, o.own.length, ...ref3(own), ...ref3(piece), ...offs);
     o.popW.forEach((p) => tkt.push(...ref3(p.tiles.length ? blob.put(Buffer.concat(p.tiles.map((px) => S.bgTile(px, b.TP)))) : 0), p.tiles.length)); });   /* (raw: a block transfer, the pop's four frames each a new set) */
   F('SL_TK', blob.put(Buffer.from(tkt)));
   h(`#define SL_TK_SIZE 41   /* r0, n, own n, own (3), words (3), offsets: on, hole, torn, pop 4-1, text (16), pop 4-1 tiles (4 × 4) */`);
   h(`#define TK_X ${TX}\n#define TK_Y ${TY}\n#define TK_W ${TW}\n#define TK_H ${TH}\n#define TK_G ${TG}\n#define TK_STUB ${STUB}\n#define TK_7 ${b.TP.indexOf(K('7')) + 1}`);
   // the plate per mode and blink: its rect's words
-  const pl = []; b.plateCell.forEach((pm) => pm.forEach((f) => { const pairs = f.map((e, k) => [(b.PR.r0 + ((k / (b.PR.c1 - b.PR.c0)) | 0)) * 64 + b.PR.c0 + k % (b.PR.c1 - b.PR.c0), word(e)]); pl.push(...ref3(blob.put(patch(pairs)))); }));
-  F('SL_PLATE', blob.put(Buffer.from(pl)));
   // the window per curtain state: its rect's words
   const wp = []; b.winCell.forEach((f) => { const ww = Buffer.alloc(f.length * 2); f.forEach((e, k) => ww.writeUInt16LE(word(e), k * 2)); wp.push(...ref3(blob.put(ww))); });
   F('SL_WIN', blob.put(Buffer.from(wp)));
@@ -425,6 +435,15 @@ function emit(blob) {
   const SC_VAL = place(2); top = (top - 10) & ~3; const SC_CLOCK = top; const SC_MASK = place(4), SC_STELLA = place(sp.most(['lumi', 'lumi_jump', 'lumi_cheer'])), SC_RIDE = place(sp.rideCells);
   const SC_COND = place(sp.condCells), SC_PUNCH = place(sp.most(['punch0', 'punch1'])), SC_STUB = place(sp.stubCells);
   if (process.env.SL_DBG) console.log({ W0, W1, SC_CLOCK, SC_MASK, SC_VAL, SC_STELLA, SC_RIDE, SC_COND, SC_PUNCH, SC_STUB, top });
+  // the plate per mode and blink (8: the TUTORIAL's CLEARED!, its own tiles in the BAT's unseen columns 48-63: tile
+  // 4k + 3, as the numbers' at the go): its rect's words
+  if (b.clr.length > 32) throw new Error('CLEARED!\'s tiles over the unseen columns');
+  const plw = (e) => e.k !== undefined ? (e.pal << 12) | (e.k * 4 + 3) : word(e);
+  const pl = []; b.plateCell.flat().forEach((f) => {
+    const pairs = f.map((e, k) => [(b.PR.r0 + ((k / (b.PR.c1 - b.PR.c0)) | 0)) * 64 + b.PR.c0 + k % (b.PR.c1 - b.PR.c0), plw(e)]); pl.push(...ref3(blob.put(patch(pairs)))); });
+  F('SL_PLATE', blob.put(Buffer.from(pl)));
+  F('SL_CLR', blob.put(Buffer.concat(b.clr.map((e) => S.bgTile(e.px, b.bgPal[e.pal])))));
+  h(`#define CLR_N ${b.clr.length}`);
   // (the chosen ticket's words as its look has them, the sheen left out: a cache in VRAM after the tiles (tk.c))
   const TKC = b.TILE_END * 16, TKN = Math.max(...tkRows.map((r) => r.r1 - r.r0)) * (TA.c1 - TA.c0);
   h(`#define SL_TKC ${TKC}`);

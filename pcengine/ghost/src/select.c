@@ -53,9 +53,9 @@ static void anim_step(u16 fr) {
       q = t == fr ? patch(q) : patch_skip(q); map3(SB(SL_INTRO_B)); IN_O = (u16)(q - b); IN_N--; } }
 }
 
-/* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking) ---- */
+/* ---- the plate: the mode's name, BEST, CONTINUE (the TUTORIAL's NEW! blinking, or once cleared CLEARED!) ---- */
 static void plate(void) {
-  u8 p = Z.sel * 2 + (Z.sel == 3 ? ((Z.t >> 4) & 1) : 0);
+  u8 p = Z.sel * 2 + (Z.sel == 3 ? (Z.tutdone ? 2 : (Z.t >> 4) & 1) : 0);   /* (the TUTORIAL cleared: CLEARED!, 8) */
   if (p == Z.plate) return;
   Z.plate = p;
   patch_ref(SL_PLATE_B, SL_PLATE_O, p);

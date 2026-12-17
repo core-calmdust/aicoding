@@ -149,6 +149,8 @@ void nums_make(void) {
     }
     tile_write(num_src(m, k));
   }
+  if (Z.tutdone) { const u8 *q = at3(SL_CLR_B, SL_CLR_O);   /* (the TUTORIAL's CLEARED!: its own tiles, 4k + 3: the unseen columns) */
+    for (u8 k = 0; k < CLR_N; k++, q += 32) { vaddr(((u16)k * 4 + 3) << 4); for (u8 i = 0; i < 32; i += 2) { VDC_LO = q[i]; VDC_HI = q[i + 1]; } } }
 }
 void nums_show(void) {   /* (the mode's: in the blank, after the plate's patch) */
   u8 m = Z.sel;
