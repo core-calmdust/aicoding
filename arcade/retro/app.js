@@ -892,7 +892,7 @@ function keyRows() {
   else if (game.sys === 'neogeo') rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), kk('Z A Space')], ['B ' + lbl('b'), kk('X S')], ['C ' + lbl('c'), k('C D')], ['D ' + lbl('x'), k('V F')], ['START', k('Enter')], ['SELECT', k('Shift')]]
     .concat(game.test ? [['COIN · SERVICE', k('5') + ' · ' + k('9')], [T('testMode'), k('F2')]] : []);
   else if (game.sys === 'pce') rows = [[T('move'), k('← ↑ ↓ → W A S D')], ['I ' + lbl('i'), kk('Z Space')], ['II ' + lbl('ii'), kk('X C')], ['RUN', k('Enter')], ['SELECT', k('Shift')]];
-  else if (game.sys === 'sfc') rows = [[T('move'), k('← ↑ ↓ →')], ['B ' + lbl('b'), kk('Z Space')], ['A ' + lbl('a'), k('X')], ['Y ' + lbl('y'), k('A')], ['X ' + lbl('x'), k('S')], ['L R', k('Q W')], ['START', k('Enter')], ['SELECT', k('Shift')]];
+  else if (game.sys === 'sfc') rows = [[T('move'), k('← ↑ ↓ →')], ['B ' + lbl('b'), kk('Z Space')], ['A ' + lbl('a'), kk('X')], ['Y ' + lbl('y'), k('A')], ['X ' + lbl('x'), k('S')], ['L R', k('Q W')], ['START', k('Enter')], ['SELECT', k('Shift')]];
   else rows = [[T('move'), k('← ↑ ↓ →')], ['A ' + lbl('a'), k('Z A')], ['B ' + lbl('b'), k('X S Space')], ['C', k('C D')], ['START', k('Enter')]].concat(game.six ? [['X Y Z', k('Q W E')], ['MODE', k('Shift')]] : []);
   if (game.padFace && game.padFace.show) for (const [b, keys] of game.padFace.show) rows.push([T('padBtn') + ' ' + lbl(b), k(keys)]);
   rows.push([T('menu'), k('Esc P') + ' · ' + T('padBtn') + ' <kbd>SELECT</kbd>+<kbd>START</kbd>']);

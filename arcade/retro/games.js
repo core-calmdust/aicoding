@@ -101,9 +101,10 @@ window.RETRO_GAMES = [
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · CALMDUST BIOS',
     // A / C jump, B / D the flashlight (src/ngsys.c pad_read); on a pad like the arcade original (こあ 2026-12-16「操作系を
     // アーケードと同じにしたい」): A B jump, X Y (and RB / RT) light, as BITBOX ARCADE (bitbox/js/menus.js padDef) and the
-    // NEOGEO PETTANTAN!; the keyboard is already the arcade's: Z jumps, X lights
+    // NEOGEO PETTANTAN!
     pad: [['b', 'light'], ['a', 'jump']], small: [['sel', 'select'], ['st', 'start']],
     padFace: { a: [0, 1], b: [2, 3, 5, 7], c: [], x: [], show: [['a', 'A B'], ['b', 'X Y']] }, lbl: { c: 'jump', x: 'light' },
+    keys: { KeyX: 'a', KeyZ: 'b' },   // X jumps, Z lights, as on BITBOX ARCADE (こあ 2026-12-18「Zでライト、Xでジャンプ」)
     // the cartridge's own test mode, coins and soft DIP, as the NEOGEO PETTANTAN!'s (こあ 2026-12-16「ゴーストのコインオペ指針も
     // ぺったんと同じに」): F2 / the menu's テストモード
     test: true,
@@ -120,6 +121,7 @@ window.RETRO_GAMES = [
     spec: 'SUPER FAMICOM · LoROM FastROM · Battery RAM',
     // B jumps, Y (and A) the flashlight, as the ROM reads them (src/play.s PAD_JUMP / PAD_LIGHT)
     pad: [['y', 'light'], ['b', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { a: 'light' },
+    keys: { KeyX: 'b', KeyZ: 'a' },   // X jumps, Z lights, as on BITBOX ARCADE (こあ 2026-12-18); the pad is unchanged
   },
   {
     // PRE-ALPHA, as the other consoles' GHOST TRAIN: the whole game plays through, the records in the backup RAM
@@ -132,8 +134,9 @@ window.RETRO_GAMES = [
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'PCエンジン', 'pc engine', 'turbografx', 'hucard'],
     spec: 'PC ENGINE · HuCARD (SF2 mapper) · backup RAM',
     // I jumps, II the flashlight (src/play.c, as the arcade original's jump / light); on a pad like the arcade original: A B
-    // jump, X Y (and RB / RT) light, as the NEOGEO GHOST TRAIN; the keyboard is already the arcade's: Z jumps, X lights
+    // jump, X Y (and RB / RT) light, as the NEOGEO GHOST TRAIN
     pad: [['ii', 'light'], ['i', 'jump']], small: [['sel', 'select'], ['st', 'run']],
     padFace: { i: [0, 1], ii: [2, 3, 5, 7], show: [['i', 'A B'], ['ii', 'X Y']] },
+    keys: { KeyX: 'i', KeyZ: 'ii' },   // X jumps, Z lights, as on BITBOX ARCADE (こあ 2026-12-18)
   },
 ];
