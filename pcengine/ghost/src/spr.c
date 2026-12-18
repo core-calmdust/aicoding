@@ -23,7 +23,7 @@ u8 sat_max = 64;                     /* the entries the frame's sprites may have
 extern u16 sat_base;   /* spra.s: the table being filled (the one the VDC does not show) */
 u8 spr_bank0;                        /* the first ROM bank of the cells (packed: tools/sprites.py) */
 u8 spr_up_max = 8;                   /* cells a frame may bring in */
-static u8 ups, hand;
+static u8 ups; u8 hand;
 
 void spr_unz(const u8 *src);   /* spra.s, bank 9 */
 
@@ -64,11 +64,13 @@ static u8 find(u16 k) {
   u8 i = hof(k);
   for (;;) { u8 s = hslot[i]; if (s == 255) return 255; if (slot_key[s] == k) return s; i++; }
 }
-/* a slot for key k: the next one round the clock not used this frame or the last (255: none) */
+/* a slot for key k: the next one round the clock not used this frame or the last, nor kept for the next (its age frame8 + 1:
+   the light's cones kept, conesw.s), those only when none else (255: none) */
+u8 sp_full;   /* frame8 + 1 when take() found no slot: none this frame either (none gets free in it but by spr_forget) */
+u8 tk_scan(void);   /* spra.s */
 static u8 take(u16 k) {
-  u8 n = nslot, s = hand;
-  for (; n; n--) { if (++s >= nslot) s = 0; if (slot_key[s] == 0xFFFF || (u8)(frame8 - slot_age[s]) > 1) break; }
-  if (!n) return 255;
+  u8 s = tk_scan();
+  if (s == 255) return 255;
   hand = s;
   if (slot_key[s] != 0xFFFF) hdel(slot_key[s]);
   slot_key[s] = k; slot_age[s] = frame8;
@@ -104,7 +106,7 @@ u8 spr_lfind(u16 k) { u8 s = find(k); if (s != 255) slot_age[s] = frame8; return
 u8 spr_lslot;
 u16 spr_lcell(u16 k) { u8 s = find(k); if (s == 255) { s = take(k); if (s == 255) return 0xFFFF; } slot_age[s] = frame8; spr_lslot = s; return slot_cell(s); }
 /* a cell drawn by the game is out of date */
-void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
+void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; sp_full = frame8; } }
 /* a cell put up directly: VRAM cell c, palette p */
 extern u16 sr_c, sr_a; extern s16 sr_x, sr_y; void spr_rawa(void);   /* spra.s */
 void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) { sr_c = c; sr_x = x; sr_y = y; sr_a = a | p; spr_rawa(); }
@@ -148,6 +150,6 @@ void spr_end(void) {
   /* (the entries the last use of this table had past this frame's: off the screen) */
   if (sat_n < n) { vaddr(sat_base + (u16)sat_n * 4); for (u8 i = sat_n; i < n; i++) { vw(0); vw(0); vw(0); vw(0); } }
   vreg(0x13, sat_base);
-  sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++; spr_used1 = spr_used; spr_used = 0;
+  sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++; sp_full = frame8; spr_used1 = spr_used; spr_used = 0;
   sat_base = satb_b ? SATB_B : SATB_A;
 }

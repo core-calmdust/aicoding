@@ -205,7 +205,7 @@ void clear_step(void) {
 /* ---- the sprites (in front of everything) ---- */
 static u32 xs; static u16 tw_q[6]; static s16 tw_x[6], tw_y[6];   /* (the twinkles' places: clear_sprites) */
 static u16 xr(void) { xs ^= xs << 13; xs ^= xs >> 17; xs ^= xs << 5; return (u16)(xs >> 16); }   /* (BBCard.rnd: × 65536 of a / 2³²) */
-static s8 bob(u16 t, u8 ph) { s16 v = SIN8[(u8)((u16)(t * 1159u) >> 8) + ph]; return (s8)((v + 64) >> 7); }   /* round(sin(t / 9 + ph) · 2) */
+static s8 bob(u16 t, u8 ph) { s16 v = sin8((u8)((u16)(t * 1159u) >> 8) + ph); return (s8)((v + 64) >> 7); }   /* round(sin(t / 9 + ph) · 2) */
 void clear_sprites(void) {
   u16 t = T;
   if (t < 24) return;

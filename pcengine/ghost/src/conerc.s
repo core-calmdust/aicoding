@@ -78,13 +78,16 @@ rg_cells:
   lda sk_h,x
   and #1
   eor #$C1
+  ora cz_kb
   sta gz_a                ; (the key's high byte)
   lda rg_pg
   sta rg_c
-  ; as many as the cache can spare (the game's cells last frame and some room left it), with the strips' shown
+  ; as many as the cache can spare (the game's cells, and some room left it), with the strips' shown
+  lda cz_game             ; (the game's cells this frame: conea.s ugame)
+  sta mos8(z_t)
   sec
   lda nslot
-  sbc spr_used1
+  sbc mos8(z_t)
   bcc 1f
   sbc #6
   bcs 2f
@@ -109,7 +112,7 @@ rg_cells:
   beq 1f
   lda #RG_STOP
   sta gz_r
-  jsr rg_gate
+  jsr rgc_gate
   bcc 1f
   lda rg_c                ; (the rest the next frame)
   sta rg_pg
@@ -165,6 +168,18 @@ rg_cells:
   lda nwh
   adc #0
   sta sk_h,x
+  lda rg_c                ; (cut for want of room, the light off: its shape marked, made again when it comes on)
+  cmp rg_n
+  bcs 9f
+  lda cn_on
+  and #8
+  beq 9f
+  lda sk_h,x
+  eor #$5A
+  sta sk_h,x
+  lda #1
+  sta cz_game+1
+9:
   jmp rg_place
 1:
   inc gz_k
@@ -386,3 +401,25 @@ T1L: .byte $00, $00, $00, $0A, $0F, $0F, $0F, $0F, $00, $00, $00, $05, $0F, $0F,
 T2H: .byte $00, $A0, $F0, $F0, $F0, $F0, $F0, $F0, $00, $50, $F0, $F0, $F0, $F0, $F0, $F0, $00, $A0, $F0, $F0, $F0, $F0, $F0, $F0
 T2L: .byte $00, $0A, $0F, $0F, $0F, $0F, $0F, $0F, $00, $05, $0F, $0F, $0F, $0F, $0F, $0F, $00, $0A, $0F, $0F, $0F, $0F, $0F, $0F
 zz: .byte 0, 0
+
+.section .rom_bank18,"ax",@progbits
+; (as conea.s rg_gate: bank 18's own)
+rgc_gate:
+  jsr spent
+  tay
+  lda cn_on
+  and #8
+  bne 2f
+  tya
+  cmp gz_r
+  bcc 1f
+  sbc #RG_FREE
+  cmp #127 - RG_FREE
+1:
+  rts
+2:
+  tya
+  clc
+  adc #RG_OFF
+  cmp gz_r
+  rts

@@ -86,5 +86,7 @@ RG_TURN = 24              ; an aim this far (1/4 byte-turns: 8°) from the strip
 RG_AGE = 6                ; … or below RG_LATE after this many frames without
 RG_LATE = 97
 RG_STOP = 97              ; (spent(): a strip's cells made only below it, past its first; the rest the next frame)
+RG_OFF = 30               ; (the light off: a step only RG_OFF further below)
+CN_ROOM = 8                ; (the cache's cells left the game besides its own this frame: the kid's lit pose's new ones)
 CN_SKIP = 96              ; (spent(): the table made anew only below it)
 KEEP = 20                 ; frames the cells are kept with the light off (the battery's flicker)

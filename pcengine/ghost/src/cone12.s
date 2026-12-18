@@ -135,18 +135,37 @@ mul24:
 ; cn_up), the first level's corners (cs_vx, cs_vy), then cone_planes
 ; (L × sin(a)) >> 8 → q_x, a = A (byte-turns)
 trig:
+  pha                     ; (a quarter's table: fxmath.h sin8's fold)
+  and #63
+  tay
+  pla
+  pha
+  and #64
+  beq 1f
+  tya
+  eor #$FF
+  clc
+  adc #65                 ; (64 − q)
+  tay
+1:
+  tya
   asl a
   tay
-  lda psn
-  sta pt
-  lda psn+1
-  adc #0
-  sta pt+1
-  lda (pt),y
+  lda (psn),y
   sta mu_d
   iny
-  lda (pt),y
+  lda (psn),y
   sta mu_d+1
+  pla
+  bpl 1f
+  sec
+  lda #0
+  sbc mu_d
+  sta mu_d
+  lda #0
+  sbc mu_d+1
+  sta mu_d+1
+1:
   lda p_L
   sta mu_y
   lda p_L+1

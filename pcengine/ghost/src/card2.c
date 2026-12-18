@@ -14,14 +14,14 @@
 #define T (S.t)
 
 void card_begin(void);   /* card.c (bank 34) */
-extern u8 bm_dirty; void card_away(void), card_redo1(void); extern u16 tk_mcell;
+extern u8 bm_dirty; void card_away(void), card_redo1(void); extern u16 tk_mcell; extern u8 sp_full, frame8;
 static void give_back(void) {            /* the cells spr_reserve took, the cache's again (bossv.c's, without a flush) */
   u8 n = CD.res; if (!n) return;
   u8 s0 = sc_nt;
   for (u8 s = nslot; s-- > s0; ) { slot_key[s + n] = slot_key[s]; slot_age[s + n] = slot_age[s]; }
   for (u8 s = s0; s < s0 + n; s++) { slot_key[s] = 0xFFFF; slot_age[s] = 0; }
   u8 i = 0; do { u8 v = hslot[i]; if (v != 255 && v >= s0) hslot[i] = v + n; } while (++i);
-  sc_nt += n; nslot += n; CD.res = 0;
+  sc_nt += n; nslot += n; CD.res = 0; sp_full = frame8;   /* (spr.c take(): slots free again this frame) */
   bm_dirty = 1;                          /* (the ticket's palette 11: the flashlight's lit palettes again, main.c beam_pals) */
 }
 
