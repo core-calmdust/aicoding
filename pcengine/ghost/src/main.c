@@ -216,6 +216,8 @@ static void bands(u16 bx, u16 by) {
   spl_line[n] = PY + PH; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
   spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
   spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
+  /* (a band of one line: no time in its interrupt for the light's colours, irq.s setcol) */
+  for (u8 i = 2; i + 1 < n; i++) if ((u8)(spl_line[i + 1] - spl_line[i]) < 2) spl_bx[i] &= ~0x3C00;
   spl_n = n;
   if (S.tut) far(18, tut_bands);   /* (a lesson's box over the world: tut.c) */
   spl_ready = 1;

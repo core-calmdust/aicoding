@@ -63,9 +63,9 @@ __attribute__((noinline)) static void beam_cone(void); __attribute__((noinline))
 __attribute__((noinline)) static u8 cone_setup(void);
 __attribute__((noinline)) static u8 light_on(void) { return beam_on && S.mode == M_PLAY && !(S.bat < (15 << 8) && frame % 7 < 2) && bm_pals; }
 #ifndef BM_PLANT
-#define BM_PLANT 60
+#define BM_PLANT 40
 #endif
-extern u8 cn_on;   /* conea.s (bank 18) */
+extern u8 cn_on;   /* conea.s (bank 12) */
 void beam_step(void) {
   far(13, beam_pal_step);
   /* at 30 Hz, in two halves: the cone on even frames, its tiles on odd ones (the HUD's work is on odd frames too,
@@ -75,7 +75,9 @@ void beam_step(void) {
   if (!ph) beam_cone();
   else {
     /* (the cone anew on the odd frames, the tiles after it when there is time) */
-    if (light_on() && cone_setup() && spent() > BM_PLANT) return;
+    static u8 waited;
+    if (light_on() && cone_setup() && spent() > BM_PLANT && !waited) { waited = 1; return; }   /* (its tiles the next frame, not twice running) */
+    waited = 0;
     beam_tiles();
   }
   ph ^= 1;
@@ -98,6 +100,7 @@ static u8 cone_setup(void) {
   ck_a = a4; ck_h = hq; ck_l = lq;
   cs_a4 = a4; cs_ln = (s16)lq << 3; cs_ph = CPH + hq * 6; cs_sin = SIN8; cs_cot = COT;
   cone_plan();
+  cn_on |= 4;
   return 1;
 }
 
@@ -105,7 +108,7 @@ static void beam_cone(void) {
   n_r0 = n_r1 = 0;
   u8 on = light_on();
   n_base = (s16)(PX(cam_x) + XOFF + bg_toff) >> 3;
-  cn_on = on ? 3 : 0;   /* (bit 1: new spans, conea.s makes its list anew) */
+  cn_on = on ? 3 | (cn_on & 4) : 0;   /* (bit 1: new spans, conea.s makes its list anew; bit 2: a new cone, soon) */
   if (on) {
     if (ck_a == 0x7FFF) cone_setup();   /* (its planes made on the odd frames: the first here) */
     /* the background's tiles: the rows the cone reaches (its first level's corners), on the screen */
