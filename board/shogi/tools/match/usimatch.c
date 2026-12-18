@@ -94,8 +94,12 @@ static int loadKP(const char *path) {
 #ifdef NUE_PAIR
   if (hd[0] == 0x5045554E || hd[0] == 0x5845554E) {   /* NUEP (gtrain.py --form pair; engine.c nuePairEval): the first layer as always, then per bucket the three small layers.
                                                           NUEX (2026-12-18): the same + the bucket mode and the head in the header (--bucket kings: -DNUE_PKING -DNUE_NB=16, --head dense: -DNUE_PDENSE) */
-    int m[7] = {0}, x = hd[0] == 0x5845554E; if (fread(m, 4, x ? 7 : 5, f) != (size_t)(x ? 7 : 5) || hd[1] != NUE_H || hd[2] != 2534 || m[0] != 1 || NUE_KB != 1 || m[1] != NUE_P1 || m[2] != NUE_P2 || m[4] != NUE_NB || m[5] != NUE_PKING_ON || m[6] != NUE_PDENSE_ON) { fprintf(stderr, "%s: a NUEP / NUEX net: rebuild with -DNUE_PAIR -DNUE_KB=1 -DNUE_H=%d -DNUE_P1=%d -DNUE_P2=%d -DNUE_NB=%d%s%s (tools/nnue/build-kp.sh does)\n", path, hd[1], m[1], m[2], m[4], m[5] ? " -DNUE_PKING" : "", m[6] ? " -DNUE_PDENSE" : ""); return 0; }
+    int m[9] = {0}, x = hd[0] == 0x5845554E; if (fread(m, 4, x ? 9 : 5, f) != (size_t)(x ? 9 : 5) || hd[1] != NUE_H || hd[2] != 2534 || m[0] != 1 || NUE_KB != 1 || m[1] != NUE_P1 || m[2] != NUE_P2 || m[4] != NUE_NB || m[5] != NUE_PKING_ON || m[6] != NUE_PDENSE_ON || m[7] != NUE_THREAT_ON || m[8] != NUE_T_ON) { fprintf(stderr, "%s: a NUEP / NUEX net: rebuild with -DNUE_PAIR -DNUE_KB=1 -DNUE_H=%d -DNUE_P1=%d -DNUE_P2=%d -DNUE_NB=%d%s%s -DNUE_THREAT=%d -DNUE_T=%d (tools/nnue/build-kp.sh does)\n", path, hd[1], m[1], m[2], m[4], m[5] ? " -DNUE_PKING" : "", m[6] ? " -DNUE_PDENSE" : "", m[7], m[8]); return 0; }
     if (fread(nueKMap, 1, 84, f) != 84 || fread(nueW1, 2, (size_t)NUE_IN * NUE_H, f) != (size_t)NUE_IN * NUE_H || fread(nueB1, 4, NUE_H, f) != NUE_H) { fprintf(stderr, "short net\n"); return 0; }
+#ifdef NUE_THREAT
+    if (fread(nueTW, 1, (size_t)NUE_TROWS * NUE_T, f) != (size_t)NUE_TROWS * NUE_T) { fprintf(stderr, "short net (threat rows)\n"); return 0; }
+    thr_init();
+#endif
     for (int k = 0; k < NUE_NB; k++)
       if (fread(nuePA + k * NUE_PO * NUE_H, 2, NUE_PO * NUE_H, f) != NUE_PO * NUE_H || fread(nuePa + k * NUE_PO, 4, NUE_PO, f) != NUE_PO || fread(nuePB + k * NUE_P2 * 2 * NUE_P1, 2, NUE_P2 * 2 * NUE_P1, f) != NUE_P2 * 2 * NUE_P1
           || fread(nuePd + k * NUE_P2, 4, NUE_P2, f) != NUE_P2 || fread(nuePC + k * NUE_PCN, 2, NUE_PCN, f) != NUE_PCN || fread(nuePo + k, 4, 1, f) != 1) { fprintf(stderr, "short net\n"); return 0; }

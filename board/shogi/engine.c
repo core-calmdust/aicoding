@@ -192,6 +192,47 @@ static TLS i16 nueAc[NST + 1][2][NUE_H];
 static TLS u8 nueOk[NST + 1];
 static TLS NUEF nueDA[NST][2][2], nueDR[NST][2][2];   /* [level][persp][k]: features added / removed by the move at that level (-1: none) */
 static TLS u8 nueDN[NST];                           /* number of (add, remove) pairs: 0 (null move), 1, 2 (capture) */
+#if defined(NUE_THREAT) && defined(NUE_KB)
+/* (2026-12-18, the test builds only, doc 1.03: gtrain.py --threat, the NUEX file) the threat input (nnue-threat.h): NUE_THREAT =
+   THR_FULL or THR_COMPACT, NUE_T columns a row (a multiple of 64) (column j < NUE_T / 2 adds to unit j, the others to NUE_H / 2 + j - NUE_T / 2).
+   Which threats change with a move depends on the whole board, so each computed level keeps its sorted list (nueTL): a level
+   brought up from an ancestor adds the rows of the threats new since that ancestor and takes away the gone ones. */
+#include "nnue-threat.h"
+#define NUE_TROWS (NUE_THREAT == THR_COMPACT ? THR_ROWS_COMPACT : THR_ROWS_FULL)
+static i8 nueTW[(long)NUE_TROWS * NUE_T];   /* int8 (x QA, as the article's): half the memory traffic of int16 */
+static TLS u32 nueTL[NST + 1][2][THR_MAX];
+static TLS u8 nueTN[NST + 1][2];
+/* the rows ad[0..na) added to and sb[0..ns) taken from accumulator a, 32 columns at a time (the block stays in registers) */
+static void nueTApply(i16 *a, const u32 *ad, int na, const u32 *sb, int ns) {
+  for (int h = 0; h < 2; h++) {
+    i16 *const o = a + h * (NUE_H / 2);
+    for (int r = 0; r < na; r++) { const i8 *w = nueTW + (long)ad[r] * NUE_T + h * (NUE_T / 2); for (int k = 0; k < NUE_T / 2; k++) o[k] = (i16)(o[k] + w[k]); }
+    for (int r = 0; r < ns; r++) { const i8 *w = nueTW + (long)sb[r] * NUE_T + h * (NUE_T / 2); for (int k = 0; k < NUE_T / 2; k++) o[k] = (i16)(o[k] - w[k]); }
+  }
+}
+/* the lists of both perspectives of the current board, as level lv's */
+static inline void nueTLists(int lv) { int n[2]; thr_lists(board, NUE_THREAT, nueTL[lv][0], nueTL[lv][1], n, THR_MAX); nueTN[lv][0] = (u8)(n[0] > THR_MAX ? THR_MAX : n[0]); nueTN[lv][1] = (u8)(n[1] > THR_MAX ? THR_MAX : n[1]); }
+/* level lv's perspective c (lists made): all of its threat rows (after the pieces' rows) */
+static void nueTFull(int lv, int c, i16 *a) { nueTApply(a, nueTL[lv][c], nueTN[lv][c], 0, 0); }
+/* level sp's perspective c (lists made), whose pieces' rows were rolled forward from level k: the threats' difference */
+static void nueTDiff(int k, int c) {
+  const u32 *cur = nueTL[sp][c], *old = nueTL[k][c]; const int n = nueTN[sp][c], m = nueTN[k][c]; i16 *a = nueAc[sp][c];
+  u32 ad[THR_MAX], sb[THR_MAX]; int na = 0, ns = 0, i = 0, j = 0;
+  while (i < n || j < m) {
+    if (j == m || (i < n && cur[i] < old[j])) ad[na++] = cur[i++];
+    else if (i == n || old[j] < cur[i]) sb[ns++] = old[j++];
+    else { i++; j++; }
+  }
+  if (na | ns) nueTApply(a, ad, na, sb, ns);
+}
+/* after rolling level k forward to sp: the threats of the perspectives not refreshed (rf), and the levels in between, which
+   got the pieces' rows only, are marked not computed */
+static void nueTSync(int k, int rf) {
+  if (rf != 3) nueTLists(sp);
+  for (int c = 0; c < 2; c++) if (!((rf >> c) & 1)) nueTDiff(k, c);
+  for (int i = k + 1; i < sp; i++) nueOk[i] = 0;
+}
+#endif
 static i16 nueZero[NUE_H];
 #define nueA (nueAc[sp])
 #ifdef NUE_KB
@@ -238,12 +279,19 @@ static inline void nueSync(void) {
   if (nueOk[sp]) return;
   int k = sp - 1; while (k > 0 && !nueOk[k]) k--;
   int rf = 0; for (int i = k; i < sp; i++) rf |= nueRF[i];
+#ifdef NUE_THREAT
+  if (!rf) { for (int i = k; i < sp; i++) nueStep(i); nueTSync(k, 0); return; }
+#else
   if (!rf) { for (int i = k; i < sp; i++) nueStep(i); return; }
+#endif
   for (int c = 0; c < 2; c++) {
     if ((rf >> c) & 1) nueRefreshC(c, nueAc[sp][c]);
     else for (int i = k; i < sp; i++) nueStepC(i, c);
   }
   nueOk[sp] = 1;
+#ifdef NUE_THREAT
+  nueTSync(k, rf);
+#endif
 }
 #else
 static inline void nueSync(void) {
@@ -318,14 +366,23 @@ static void nueRefreshC(int c, i16 *a) {
   for (int j = 0; j < NUE_H; j++) a[j] = (i16)nueB1[j];
   for (int s = 0; s < 81; s++) if (board[s]) { const i16 *w = nueW1 + nueB(c, board[s], s) * NUE_H; for (int j = 0; j < NUE_H; j++) a[j] += w[j]; }
   for (int hc = 0; hc < 2; hc++) for (int t = 1; t <= 7; t++) for (int n = 1; n <= hand[hc * 8 + t]; n++) { int f = nueHd(c, hc, t, n); if (f < 0) continue; const i16 *w = nueW1 + f * NUE_H; for (int j = 0; j < NUE_H; j++) a[j] += w[j]; }
+#ifdef NUE_THREAT
+  nueTLists(sp); nueTFull(sp, c, a);   /* (called for level sp only) */
+#endif
 }
 #endif
 static void nueRefresh(void) {
   nueOk[sp] = 1;
+#if defined(NUE_THREAT) && defined(NUE_KB)
+  nueTLists(sp);
+#endif
   for (int c = 0; c < 2; c++) {
     for (int j = 0; j < NUE_H; j++) nueA[c][j] = (i16)nueB1[j];
     for (int s = 0; s < 81; s++) if (board[s]) nueAdd(c, nueB(c, board[s], s));
     for (int hc = 0; hc < 2; hc++) for (int t = 1; t <= 7; t++) for (int n = 1; n <= hand[hc * 8 + t]; n++) nueAdd(c, nueHd(c, hc, t, n));
+#if defined(NUE_THREAT) && defined(NUE_KB)
+    nueTFull(sp, c, nueA[c]);
+#endif
   }
 }
 #ifdef NUE_L1   /* (the native tools only, tools/nnue: trainkp --l1) a small MLP beside the linear output:
@@ -465,6 +522,13 @@ static i32 nueMlp(const i16 *a, const i16 *b, int mb) {
 /* (2026-12-18) -DNUE_PDENSE: the dense head (gtrain.py --head dense, the NUEX file): NUE_P1 first-layer outputs, none kept for the
    skip; all of them activated both ways (2 x NUE_P1) -> NUE_P2, also activated both ways, and the last layer reads both sets
    (2 x NUE_P1 + 2 x NUE_P2 -> 1); the skip = the last first-layer output but one minus the last. */
+#ifdef NUE_THREAT
+#define NUE_THREAT_ON NUE_THREAT
+#define NUE_T_ON NUE_T
+#else
+#define NUE_THREAT_ON 0
+#define NUE_T_ON 0
+#endif
 #ifdef NUE_PKING
 #define NUE_PKING_ON 1
 #else
@@ -2770,7 +2834,11 @@ EXPORT(set_position) void set_position(void) {
 }
 EXPORT(play_move) void play_move(int m) {
   doMove(m); histChk[hn - 1] = inCheck() ? 1 : 0;
-  if (nueOn) { nueSync(); memcpy(nueAc[0], nueAc[sp], sizeof nueAc[0]); nueOk[0] = 1; }
+  if (nueOn) { nueSync(); memcpy(nueAc[0], nueAc[sp], sizeof nueAc[0]); nueOk[0] = 1;
+#if defined(NUE_THREAT) && defined(NUE_KB)
+    memcpy(nueTL[0], nueTL[sp], sizeof nueTL[0]); memcpy(nueTN[0], nueTN[sp], sizeof nueTN[0]);
+#endif
+  }
   sp = 0; chkC[0] = -1;
   chkFast = !inCheckC(side ^ 1);
 }
@@ -2824,8 +2892,8 @@ EXPORT(nue_file_done) int nue_file_done(void) { nue_mlp_init(); nue_set_nb(NUE_N
 /* (2026-12-17) a NUEP net (gtrain --form pair; nuePairEval) loaded by the page the same way as NUES above: a 32-byte header
    (nue_hdr(0..7)), then the arrays in the file's order. nue_pair: only so that a page can tell this build by its exports. */
 EXPORT(nue_pair) int nue_pair(void) { return 1; }
-#if defined(NUE_PDENSE) || defined(NUE_PKING)
-EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[10] = {0x5845554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB, NUE_PKING_ON, NUE_PDENSE_ON}; return i >= 0 && i < 10 ? h[i] : 0; }
+#if defined(NUE_PDENSE) || defined(NUE_PKING) || defined(NUE_THREAT)
+EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[12] = {0x5845554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB, NUE_PKING_ON, NUE_PDENSE_ON, NUE_THREAT_ON, NUE_T_ON}; return i >= 0 && i < 12 ? h[i] : 0; }
 #else
 EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[8] = {0x5045554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB}; return i >= 0 && i < 8 ? h[i] : 0; }
 #endif
@@ -2833,6 +2901,10 @@ static unsigned char *nueSeg(int i, int *len) {
   if (i == 0) { *len = 84; return (unsigned char *)nueKMap; }
   if (i == 1) { *len = NUE_IN * NUE_H * 2; return (unsigned char *)nueW1; }
   if (i == 2) { *len = NUE_H * 4; return (unsigned char *)nueB1; }
+#ifdef NUE_THREAT
+  if (i == 3) { *len = NUE_TROWS * NUE_T; return (unsigned char *)nueTW; }   /* NUEX with threats: their rows after the bias */
+  i--;
+#endif
   i -= 3; const int k = i / 6; *len = 0; if (i < 0 || k >= NUE_NB) return 0;
   switch (i % 6) {
     case 0: *len = NUE_PO * NUE_H * 2; return (unsigned char *)(nuePA + k * NUE_PO * NUE_H);
