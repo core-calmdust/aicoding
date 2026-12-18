@@ -9,6 +9,7 @@
 'use strict';
 const { PAL, RGB, FONT, D } = BB;
 const GC = new Map();   // style key + letter -> canvas
+const INK = new Map();  // letter -> its ink row by row (kx)
 const PATS = new Map(); // colour + level + phase -> a 4×4 dither pattern
 const ZC = new Map(), TC = new Map();   // zspr / pop: enlarged copies of sprites and words
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -82,14 +83,62 @@ const C = {
   styleKey(o) { return [o.s, (o.fill || []).join(''), o.ol, o.ow, o.ol2, o.ow2, o.sh, o.sd, o.hi, o.lo, o.ital, o.bulb].join(','); },
   pad(o) { return (o.ol ? (o.ow || 1) : 0) + (o.ol2 ? (o.ow2 || 1) : 0); },
   // width of a word in a style (the letters' bodies; outlines stick out by pad(o) on each side)
-  w(str, o) { const s = o.s || 1, n = String(str).length; return n ? n * 8 * s - s + (o.sp || 0) * (n - 1) : 0; },
+  w(str, o) {
+    str = String(str).toUpperCase(); const s = o.s || 1, n = str.length;
+    if (o.kern == null) return n ? n * 8 * s - s + (o.sp || 0) * (n - 1) : 0;
+    const xs = C.kx(str, o); return n ? xs.r - xs.l : 0;
+  },
+  // a letter's ink in the 7×7 font, row by row: [first column, last column] (null for an empty row), kept
+  ink(ch) {
+    let r = INK.get(ch); if (r) return r;
+    const f = FONT[ch] || '', n = (f.length / 7) | 0, t = n === 10 ? 2 : 0; r = [];   // (a 10-row letter: its mark sits above row 0)
+    for (let y = 0; y < 7; y++) {
+      let a = -1, b = -1; for (let x = 0; x < 7; x++) if (f[(y + t) * 7 + x] === '#') { if (a < 0) a = x; b = x; }
+      r.push(a < 0 ? null : [a, b]);
+    }
+    INK.set(ch, r); return r;
+  },
+  // o.kern: optical spacing. Each pair of letters is set so its bodies come no closer than o.kern px, looking one row up and
+  // down too (the outlines are drawn round the bodies, so a diagonal near-touch counts), instead of every letter on the
+  // same 8-dot pitch (that leaves T, 1 and I, whose ink is not in the middle of their cell, looking pushed to one side).
+  // A space is o.kernSp px of paper between the ink either side of it (default: 2 × kern). Returns each letter's x.
+  kx(str, o) {
+    const s = o.s || 1, k = o.kern, ks = o.kernSp == null ? k * 2 : o.kernSp, xs = []; let x = 0, prev = null, gap = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === ' ') { xs.push(x); gap = 1; continue; }
+      const L = C.ink(ch);
+      if (prev) {
+        const R = C.ink(prev.ch); let need = -1e9;
+        if (gap) {   // across a space: the rightmost ink before it to the leftmost ink after it
+          let rr = -1, ll = 7; for (let y = 0; y < 7; y++) { if (R[y]) rr = Math.max(rr, R[y][1]); if (L[y]) ll = Math.min(ll, L[y][0]); }
+          need = (rr + 1) * s - ll * s + ks;
+        } else for (let y = 0; y < 7; y++) {
+          if (!R[y]) continue;
+          for (let d = -1; d <= 1; d++) { const l = L[y + d]; if (l) need = Math.max(need, (R[y][1] + 1) * s - l[0] * s + k); }
+        }
+        x = prev.x + (need === -1e9 ? 8 * s : need);
+      }
+      xs.push(x); prev = { ch, x }; gap = 0;
+    }
+    // spaces sit where they fall (nothing is drawn for them). xs.l / xs.r: where the ink starts and ends, so a word is
+    // centred on its ink, not on cells that may be half empty
+    let l = 1e9, r = -1e9;
+    for (let i = 0; i < str.length; i++) {
+      if (str[i] === ' ') continue; const I = C.ink(str[i]);
+      for (let y = 0; y < 7; y++) if (I[y]) { l = Math.min(l, xs[i] + I[y][0] * s); r = Math.max(r, xs[i] + (I[y][1] + 1) * s); }
+    }
+    xs.l = l === 1e9 ? 0 : l; xs.r = r === -1e9 ? 0 : r;
+    return xs;
+  },
   // big lettering. x, y: the top-left of the letters' bodies (a: 'c' centres on x, 'r' ends at x).
   // o.fx(i, n, ch) may return { dx, dy, hide, alpha, c } for each letter (drop-ins, waves, flashes: c swaps in another style)
   big(str, x, y, o) {
     str = String(str).toUpperCase(); const s = o.s || 1, w = C.w(str, o), pad = C.pad(o), g = D.g;
     let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
-    const n = str.length;
+    const n = str.length, xs = o.kern == null ? null : C.kx(str, o), xb = x0;
     for (let i = 0; i < n; i++) {
+      if (xs) x0 = xb + xs[i] - xs.l;
       const ch = str[i], fx = o.fx ? o.fx(i, n, ch) || {} : {};
       if (ch !== ' ' && !fx.hide) {
         const cv = C.glyph(ch, fx.c || o);
