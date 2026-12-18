@@ -198,15 +198,15 @@ class Blocks extends Base {
    points alone, cut and slid apart). The camera closes in on a point of the form (or draws back) across a stretch.
    At the joins the form flies apart into shards and the next fuses out of them; some stretches leave it in pieces
    throughout. Over it, data in the manner of Ryoji Ikeda's work (white on black, exact): a fine grid, rulers, bits,
-   streams of numbers, bands of barcode, readouts on points of the form, a large number on the strongest hits; now and
+   streams of numbers, bands of barcode, readouts on points of the form; now and
    then a stretch drawn black on white. The frame is torn on the drums: strips slid, bands doubled, blocks moved.
    Nothing large flashes more than twice a second (see FLASH_GAP), and no colour that blinks is red. */
 // (no red: a red that blinks is what the photosensitivity guidelines warn of most)
 const ACC = ['#e6ff3a', '#ffffff', '#a8b8ff', '#ffd23a', '#9cff57'];   // (and none that turns red when a flash turns it over)
 const FORMS = ['CUBE FIELD', 'GEODESIC', 'TORUS', 'KNOT', 'PLATES', 'RIBBON', 'MONOLITHS', 'CRYSTAL', 'TUNNEL', 'TERRAIN', 'RINGS', 'SHARDS', 'LATTICE', 'ORBITALS'];
 const MODES = ['SOLO', 'MIRROR', 'QUAD', 'TRIO', 'CLOSE', 'TRAILS', 'ARRAY', 'POINTS', 'SLICE'];
-// the data laid over a stretch (two of them each): a fine grid, a stream of numbers, bands of barcode, a matrix of bits
-const LAYERS = ['GRID', 'STREAM', 'CODE', 'MATRIX', 'RULER'];
+// the data laid over a stretch (two of them each): a fine grid, a stream of numbers, bands of barcode, rulers
+const LAYERS = ['GRID', 'STREAM', 'CODE', 'RULER'];   // ([12-18 こあ] the bit matrix and the large number taken out)
 const HEX = '0123456789ABCDEF';
 /* [12-18 こあ「白にチカチカさせるストロボは人体に有害なので抑えて」] the frame's light changes are kept under the
    photosensitivity guidelines: nothing large turns over more than twice a second (FLASH_GAP between the moments it
@@ -360,7 +360,7 @@ class Structure extends Base {
     // the heaviest hits stutter the geometry (it holds a twelfth of a second)
     const tg = Z.tear > 0.7 && hash(Z.ts, 4, 4) < 0.6 ? Math.floor(sec * 12) / 12 : sec;
     if (intro > 0) this.scene(g, tg, this.at(tg), Z, intro);
-    if (da > 0 && !this.opt.noData) { this.callouts(g, sec, f, Z, da); this.data(g, sec, f, Z, 1, da); this.bigRead(g, sec, f, Z); }
+    if (da > 0 && !this.opt.noData) { this.callouts(g, sec, f, Z, da); this.data(g, sec, f, Z, 1, da); }
     this.hud(g, sec, f, Z);
     this.titleCard(g, sec);
     this.tear(g, sec, Z);
@@ -488,12 +488,11 @@ class Structure extends Base {
     void P;
   }
   /* the data laid over a stretch (after Ryoji Ikeda's way of showing sound as data: white on black, exact and dense).
-     back (0): the fine grid, the rulers, the bit matrix; front (1): the stream of numbers, the bands of barcode */
+     back (0): the fine grid, the rulers; front (1): the stream of numbers, the bands of barcode */
   data(g, sec, f, Z, front, a) {
     for (const L of Z.layers) {
       if (!front && L === 'GRID') this.grid(g, Z, a);
       else if (!front && L === 'RULER') this.ruler(g, sec, f, Z, a);
-      else if (!front && L === 'MATRIX') this.matrix(g, sec, f, Z, a);
       else if (front && L === 'STREAM') this.stream(g, sec, f, Z, a);
       else if (front && L === 'CODE') this.code(g, sec, f, Z, a);
     }
@@ -527,16 +526,6 @@ class Structure extends Base {
     const db = v => 20 * Math.log10(Math.max(1e-4, v));
     mk(m, db(this.band('all', sec) * 1.4), Math.round(30 * k), rgba(Z.acc, a)); mk(W - m - Math.round(30 * k), db(this.band('lo', sec) * 1.4), Math.round(30 * k), `rgba(244,245,248,${a})`);
     mk(W - m - Math.round(30 * k), db(this.band('hi', sec) * 1.4), Math.round(18 * k), `rgba(244,245,248,${0.6 * a})`);
-  }
-  matrix(g, sec, f, Z, a) {
-    const k = this.k, W = this.W, H = this.H, cs = Math.max(3, Math.round(7 * k)), gap = Math.max(1, Math.round(k)), ps = this.parts, tick = Math.floor(sec * 12);
-    // two blocks of bits: a column for each part, lit as it plays (its level the share of ones), changing twelve times a second
-    const blocks = [[Math.round(W * 0.06), Math.round(H * 0.62)], [Math.round(W * 0.74), Math.round(H * 0.12)]], cols = 30, rows = 20, P = new Path2D(), Pa = new Path2D();
-    blocks.forEach(([bx, by], b) => {
-      for (let c = 0; c < cols; c++) { const p = ps.length ? ps[(c + b * 7) % ps.length] : null, e = p ? this.lr(p.id, sec) : 0, d = 0.04 + 0.7 * e;
-        for (let r = 0; r < rows; r++) { const h = hash(c * 131 + r, tick, b + Z.si * 3); if (h < d) (h < d * 0.12 ? Pa : P).rect(bx + c * (cs + gap), by + r * (cs + gap), cs, cs); } }
-    });
-    g.fillStyle = `rgba(236,238,242,${0.55 * a})`; g.fill(P); g.fillStyle = rgba(Z.acc, a); g.fill(Pa);
   }
   stream(g, sec, f, Z, a) {
     // columns of numbers pouring up both edges, at a speed the stretch keeps; a row lights where a drum has just hit
@@ -583,17 +572,6 @@ class Structure extends Base {
       g.fillText((p ? p.c.short : 'P' + pj.own[i]) + ' ' + (pj.X[i] / W - 0.5).toFixed(3) + ' ' + (0.5 - pj.Y[i] / H).toFixed(3) + ' ' + pj.ZZ[i].toFixed(3) + '  ' + Math.round(e * 100).toString().padStart(3, '0'), lx2 + sd * Math.round(4 * k), ly);
     }
     g.strokeStyle = `rgba(236,238,242,${0.55 * a})`; g.lineWidth = 1; g.stroke(L);
-  }
-  // on the moments allowed to flash (some stretches), a large number: the frame, the hit's pitch or the position
-  bigRead(g, sec, f, Z) {
-    const FL = Z.FL; if (FL.age > 0.6 || hash(Z.si, 10, 1) > 0.55 || this.opt.calm) return;
-    const k = this.k, W = this.W, H = this.H, a = 1 - sm((FL.age - 0.3) / 0.3), kind = Math.floor(hash(FL.id, 10, 2) * 3), fs = Math.round(150 * k);
-    const txt = kind === 0 ? String(Math.floor(f)).padStart(6, '0') : kind === 1 ? (this.band('all', sec) * 1000).toFixed(2) : this.fmtPos(f).padStart(6, '0');
-    g.save(); g.globalAlpha = a; g.font = `700 ${fs}px ${this.MO}`; g.textBaseline = 'alphabetic'; g.textAlign = hash(FL.id, 10, 3) < 0.5 ? 'left' : 'right';
-    const x = g.textAlign === 'left' ? Math.round(W * 0.06) : Math.round(W * 0.94), y = Math.round(H * (0.3 + 0.5 * hash(FL.id, 10, 4)));
-    g.fillStyle = '#f4f5f8'; g.fillText(txt, x, y);
-    g.font = `500 ${Math.round(12 * k)}px ${this.MO}`; g.fillStyle = 'rgba(236,238,242,.7)'; g.fillText(['FRAME', 'LEVEL ×1000', 'BAR.BEAT'][kind], x, y + Math.round(22 * k));
-    g.restore();
   }
   // a flash: a band no wider than FLASH_AREA of the frame turned over, only on the moments allowed (at most twice a second)
   flash(g, Z) {
