@@ -982,3 +982,58 @@ spr_ztab:
 .irp n, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64
   .word spr_zend - 4 * \n
 .endr
+
+; spr.c take(): the slot to take: round the clock from hand, one not used this frame or the last (empty, or its age
+; frame8 − 2 .. frame8 − 254); none: one kept for the next frame (its age frame8 + 1: the light's cones, conesw.s);
+; none at all: 255, and none this frame either (sp_full = frame8 + 1)
+.section .text.tk_scan,"ax",@progbits
+.global tk_scan
+tk_scan:
+  lda frame8
+  inc a
+  cmp sp_full
+  beq 8f
+  lda #253
+  sta __rc2
+1:
+  ldy nslot
+  ldx hand
+2:
+  inx
+  cpx nslot
+  bcc 3f
+  ldx #0
+3:
+  txa
+  asl a
+  sta __rc3
+  phx
+  ldx __rc3
+  lda slot_key,x
+  and slot_key+1,x
+  plx
+  inc a
+  beq 7f
+  lda frame8
+  sec
+  sbc slot_age,x
+  sec
+  sbc #2
+  cmp __rc2
+  bcc 7f
+  dey
+  bne 2b
+  lda __rc2
+  cmp #253
+  bne 8f
+  inc __rc2
+  bra 1b
+7:
+  txa
+  rts
+8:
+  lda frame8
+  inc a
+  sta sp_full
+  lda #$FF
+  rts

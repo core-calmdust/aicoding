@@ -61,6 +61,7 @@ extern u16 ba_adr; extern u8 ba_wb, ba_k0, ba_p1, ba_p2; void beam_apply(void);
 
 __attribute__((noinline)) static void beam_cone(void); __attribute__((noinline)) static void beam_tiles(void);
 __attribute__((noinline)) static u8 cone_setup(void);
+static inline u8 ready(void) { return S.mode == M_PLAY && bm_pals && S.bat; }
 __attribute__((noinline)) static u8 light_on(void) { return beam_on && S.mode == M_PLAY && !(S.bat < (15 << 8) && frame % 7 < 2) && bm_pals; }
 #ifndef BM_PLANT
 #define BM_PLANT 40
@@ -76,7 +77,8 @@ void beam_step(void) {
   else {
     /* (the cone anew on the odd frames, the tiles after it when there is time) */
     static u8 waited;
-    if (light_on() && cone_setup() && spent() > BM_PLANT && !waited) { waited = 1; return; }   /* (its tiles the next frame, not twice running) */
+    /* (the cone also while the light is off and can come on: conea.s makes its dots meanwhile, to show them at once) */
+    if (ready() && cone_setup() && light_on() && spent() > BM_PLANT && !waited) { waited = 1; return; }   /* (its tiles the next frame, not twice running) */
     waited = 0;
     beam_tiles();
   }
@@ -98,7 +100,7 @@ static u8 cone_setup(void) {
   u8 b = (u8)(S.bat >> 8), hq = b < 13 ? 0 : b < 38 ? 1 : b < 63 ? 2 : b < 88 ? 3 : 4, lq = (u8)((beam_len + 4) >> 3);
   if (a4 == ck_a && hq == ck_h && lq == ck_l) return 0;
   ck_a = a4; ck_h = hq; ck_l = lq;
-  cs_a4 = a4; cs_ln = (s16)lq << 3; cs_ph = CPH + hq * 6; cs_sin = SIN8; cs_cot = COT;
+  cs_a4 = a4; cs_ln = (s16)lq << 3; cs_ph = CPH + hq * 6; cs_sin = QSIN; cs_cot = COT;
   cone_plan();
   cn_on |= 4;
   return 1;
@@ -108,7 +110,7 @@ static void beam_cone(void) {
   n_r0 = n_r1 = 0;
   u8 on = light_on();
   n_base = (s16)(PX(cam_x) + XOFF + bg_toff) >> 3;
-  cn_on = on ? 3 | (cn_on & 4) : 0;   /* (bit 1: new spans, conea.s makes its list anew; bit 2: a new cone, soon) */
+  cn_on = (on ? 3 : ready() ? 8 : 0) | (cn_on & 4);   /* (bit 1: new spans; bit 2: a new cone, soon; bit 3: off, to come on) */
   if (on) {
     if (ck_a == 0x7FFF) cone_setup();   /* (its planes made on the odd frames: the first here) */
     /* the background's tiles: the rows the cone reaches (its first level's corners), on the screen */

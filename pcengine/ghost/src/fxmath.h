@@ -4,8 +4,8 @@
 #pragma once
 #include "play.h"
 #include "../build/tab.h"
-static __attribute__((unused)) s16 sin8(u8 a) { return SIN8[a]; }
-static __attribute__((unused)) s16 cos8(u8 a) { return SIN8[(u8)(a + 64)]; }
+static __attribute__((unused)) s16 sin8(u8 a) { u8 q = a & 63; if (a & 64) q = 64 - q; s16 v = QSIN[q]; return a & 128 ? -v : v; }
+static __attribute__((unused)) s16 cos8(u8 a) { return sin8((u8)(a + 64)); }
 
 /* the angle of (dx, dy), 8.8 byte-turns */
 static __attribute__((unused)) u16 atan2_88(s16 dy, s16 dx) {

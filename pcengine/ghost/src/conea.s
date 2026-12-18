@@ -24,6 +24,12 @@ cone_mlo: .zero 1    ; the moon's first entry this frame (moon.c)
 sk_aim: .zero 2      ; the aim its strips were made for (rg_start; low byte)
 sk_wt: .zero 1       ; a new cone: frames it is to keep still before it is made
 cz_lo: .zero 2       ; each table's first entry of the moon's last frame (cone_sata)
+.global cz_game
+.global cz_kb, sk_aim, sk_wt
+cz_kb: .zero 2       ; the shown cone's keys' set: 0, 2 or 4 ($C0xx, $C1xx .. $C4xx, $C5xx; the others: the stores', conesw.s)
+sw_r = scratch + 120   ; (conesw.s: the store taken back)
+cz_game: .zero 2     ; the game's cells in the cache (ugame); 1: a strip cut for want of room (conerc.s: made again
+                     ; when the light comes on)
 .include "src/cone.inc"
 .section .rom_bank12,"ax",@progbits
 ; MAWR = (Y, A), VWR selected
@@ -85,8 +91,38 @@ cone_sata:
   stz gz_n
   lda cz_play
   and cn_on
+  bne .Ls_on
+  ; the light off: its cells kept (touched), while it can come on (beam.c: made meanwhile, to show at once) and the
+  ; game's cells have room; else a while (the battery's flicker), then given up
+  lda cn_on
+  and #8
+  beq 5f
+  lda #KEEP - 1           ; (the light coming on: cone_sata sees it)
+  sta sk_ka
+  lda frame8              ; (every 8th frame: spr.c take() has its cells too, when none else)
+  and #7
   bne 2f
-  ; the light off: its cells kept a while (touched), then given up
+  jsr trim
+2:
+  lda frame8              ; (its cells kept, the age frame8 + 1 (spr.c take()), every other frame: looked up by
+  lsr a                   ;   their keys once it is on)
+  bcc 2f
+  jsr cnt
+  tax
+  lda frame8
+  inc a
+6:
+  dex
+  bmi 2f
+  ldy sk_sl,x
+  cpy nslot
+  bcs 6b
+  sta slot_age,y
+  bra 6b
+2:
+  jsr keep
+  bra 1f
+5:
   lda sk_ka
   beq 1f
   dec sk_ka
@@ -97,11 +133,31 @@ cone_sata:
   bra 1f
 3:
   jsr walk
+  jsr keep
 1:
+  stz gz_r
   jmp .Ls_end
-2:
+.Ls_on:
+  ; (just come on, a strip cut meanwhile for want of room: made again, the cut ones only)
+  lda sk_ka
+  cmp #KEEP
+  beq 1f
+  lda cz_game+1
+  beq 1f
+  stz cz_game+1
+  lda #1
+  sta sk_new
+1:
   lda #KEEP
   sta sk_ka
+  lda nslot               ; (on: the game short of room as well, the tall stages')
+  cmp #64
+  bcs 1f
+  lda frame8
+  and #3
+  bne 1f
+  jsr trim
+1:
   ; a frame with no time left: the table as it was (its last frame but one: the light 2 frames behind, the moon in its
   ; place), when the game's and a boss's entries are below it
   jsr spent
@@ -113,7 +169,24 @@ cone_sata:
   bcc 3f
   cmp cz_top
   bcc 3f
+  clc                     ; (none of the light in it, the cone just taken back: put all the same)
+  adc moon_n
+  cmp #64
+  bcs 3f
+  lda cz_lo,x
   sta cone_mlo
+  jsr cnt                 ; (its cells touched all the same: kept)
+  tax
+1:
+  dex
+  bmi 2f
+  ldy sk_sl,x
+  cpy nslot
+  bcs 1b
+  lda frame8
+  sta slot_age,y
+  bra 1b
+2:
   rts
 3:
 6:
@@ -153,24 +226,23 @@ cone_sata:
   lda gz_by+1
   sbc camy+1
   sta gz_by+1
-  ; the count: min(the cells, the room), from 64 − that on
-  ldx sk_ns
-  lda #0
-  clc
-1:
-  dex
-  bmi 2f
-  adc sk_n,x
-  bra 1b
-2:
+  ; the strips' entries: min(their cells, the room); the room R: theirs to 4, at most the room; from 64 − R on
+  jsr cnt
   cmp gz_r
   bcc 1f
   lda gz_r
 1:
   sta gz_n
+  clc
+  adc #3
+  and #$FC
+  cmp gz_r
+  bcs 1f
+  sta gz_r
+1:
   sec
   lda #64
-  sbc gz_n
+  sbc gz_r
   stz z_x+1
   asl a
   rol z_x+1
@@ -184,16 +256,8 @@ cone_sata:
   jsr mawr
   jsr walk
   ; (the cells the room left out: touched by walk, not put)
+  jsr keep
 .Ls_end:
-  lda gz_n
-  clc
-  adc #3
-  and #$FC
-  cmp gz_r
-  bcc 5f
-  lda gz_r
-5:
-  sta gz_r
   ; lo = 64 − R − moon_n
   sec
   lda #64
@@ -227,20 +291,106 @@ cone_sata:
   ldx cz_t
   lda cone_mlo
   sta cz_lo,x
-  ; the light's entries not used: from 64 − R to 64 − n
+  ; the light's entries not used: from 64 − R + n
   sec
   lda #64
   sbc gz_r
+  clc
+  adc gz_n
   sta gz_a
-  sec
   lda #64
-  sbc gz_n
   jmp clr
+; every 4th frame: the game short of room (its cells this frame, the cone's, its rows' cell, + CN_ROOM: the cache's), the
+; farthest strip given up (made again when the light comes on, or the cone anew)
+trim:
+  jsr ugame
+  jsr cnt
+  sec
+  adc cz_game
+  bcs 4f
+  adc #CN_ROOM
+  bcs 4f
+  cmp nslot
+  bcc 9f
+4:
+  ldx sk_ns
+  lda sk_dir
+  bne 7f
+6:
+  dex
+  bmi 9f
+  lda sk_n,x
+  beq 6b
+  bra 8f
+7:
+  ldx #$FF
+6:
+  inx
+  cpx sk_ns
+  bcs 9f
+  lda sk_n,x
+  beq 6b
+8:
+  stz sk_n,x
+  lda sk_h,x
+  eor #$5A
+  sta sk_h,x
+  lda #1
+  sta cz_game+1
+9:
+  rts
+keep:
+  lda #<cone_keep
+  sta __rc2
+  lda #>cone_keep
+  sta __rc3
+  lda #13
+  jmp far
+; A: the strips' cells
+cnt:
+  ldx sk_ns
+  lda #0
+  clc
+1:
+  dex
+  bmi 2f
+  adc sk_n,x
+  bra 1b
+2:
+  rts
+; cz_game: the game's cells in the cache (its slots used this frame, not the light's keys $C0xx .. $C4xx)
+ugame:
+  stz cz_game
+  ldx nslot
+1:
+  dex
+  bmi 3f
+  lda frame8
+  cmp slot_age,x
+  bne 1b
+  txa
+  asl a
+  tay
+  lda slot_key+1,y
+  cmp #$C0
+  bcc 2f
+  cmp #$C8
+  bcc 1b
+  inc a                   ; (none: $FF)
+  beq 1b
+2:
+  inc cz_game
+  bra 1b
+3:
+  rts
 
 ; ---- the cone made anew, its strips made: at the frame's end (main.c, after every other sprite and the bands), in what
 ; is left of it (spent(): the light shown from the next frame on; cone_sata only puts what is made)
 .global cone_build
 cone_build:
+  lda cn_on               ; (on, or off and to come on: beam.c)
+  and #8
+  bne 3f
   lda cz_play
   and cn_on
   bne 3f
@@ -256,13 +406,25 @@ cone_build:
   sta cn_on
   ; (a little turn while strips are made: those made on, the new cone after them; a big one: made anew)
   jsr aimbig
-  bcs 7f
+  bcs 5f
   lda sk_p
   cmp sk_nn
   bcs 7f
   lda #1
   sta sk_new
-  bra 4f
+  jmp 4f
+5:
+  lda #<cone_swap         ; (a big one: the last cone kept, and taken back if near; else the old strips hidden at once)
+  sta __rc2
+  lda #>cone_swap
+  sta __rc3
+  lda #14
+  jsr far
+  lda sw_r
+  beq 9f
+  jmp 4f
+9:
+  stz sk_ns
 7:
   lda #3
   sta sk_wt
@@ -404,6 +566,7 @@ aimbig:
   beq 2f
   jmp 5b
 2:
+  jsr ugame
   lda #<rg_cells
   sta __rc2
   lda #>rg_cells
@@ -420,7 +583,12 @@ aimbig:
   jsr rg_fix              ; (the strip's new cells shown: conerc.s)
 4:
   stz rg_rd
-  jsr rg_next
+  lda #<rg_next
+  sta __rc2
+  lda #>rg_next
+  sta __rc3
+  lda #13
+  jsr far
   jmp 5b
 .Lb_end:
   rts
@@ -455,6 +623,7 @@ walk:
   lda sk_h,x              ; (its keys' set: bit 0)
   and #1
   ora #$C0
+  ora cz_kb
   sta gz_k
 .Lw_cell:
   ldx gz_i
@@ -898,7 +1067,8 @@ rg_fix:
   bra 6b
 7:
   rts
-; ---- the next strip: the planes ± 16·D to its top row (rg_strip's done)
+; ---- the next strip: the planes ± 16·D to its top row (rg_strip's done; bank 13, far())
+.section .rom_bank13,"ax",@progbits
 rg_next:
   ; the planes ± 16·D to the next strip's top
   inc sk_p
@@ -958,17 +1128,27 @@ rg_next:
   rts
 
 ; the strip sk_p makes (rg_i) and its top row (z_x, s16)
-.section .text.rg_top,"ax",@progbits   ; (in the fixed banks: room)
+.section .rom_bank12,"ax",@progbits
 ; (C clear: a step of the light's may go now: spent() below gz_r, or the frame already late (past the vblank: its
 ; time doubled anyway) and not yet past what spent() can tell)
-.global rg_gate
-rg_gate:
+rg_gate:                  ; (conerc.s: its own copy, rgc_gate)
   jsr spent
+  tay
+  lda cn_on               ; (the light off, its cone made meanwhile: no hurry, with room to spare, never late)
+  and #8
+  bne 2f
+  tya
   cmp gz_r
   bcc 1f
   sbc #RG_FREE
   cmp #127 - RG_FREE
 1:
+  rts
+2:
+  tya
+  clc
+  adc #RG_OFF
+  cmp gz_r
   rts
 rg_top:
   lda sk_p
