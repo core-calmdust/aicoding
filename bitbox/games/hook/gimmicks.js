@@ -12,6 +12,7 @@
    Attached to HookGame. */
 (function () {
 'use strict';
+const SP = window.HookPix.spr;
 const { D, rng } = BB;
 const G = window.HookGame, SC = window.HookScenery;
 const { BARS_HP, GOND_H, WIRE_T, ell, disc, line, clamp, hsh, SW, PT, PB, STREET, FH, FAC, WX, WW, WY0, WH } = G._h;
@@ -125,7 +126,6 @@ Object.assign(G, {
     if (y > PB || y + h < PT) return;
     if (w.cat && w.cat.st === 'wait' && w.fire <= 0.3) {
       // a lamp-lit room, the cat on the sill looking out, its tail swinging; now and then a MEW
-      D.rect(x, y, WW, h, 'm'); D.rect(x, y, WW, 3, 'n'); SC.dfill(x, y + 3, WW, h - 3, 'l', 4);
       this.catSpr(x + 7, y + h - 9, w.cat.t, w.c + w.f);
       if ((w.cat.t >> 5) % 5 === 0) D.text('MEW', x + 11, y - 10, 'n', { a: 'c' });
     }
@@ -145,12 +145,9 @@ Object.assign(G, {
   },
   // a little cat sitting, seen from behind the glass: ears, eyes that blink, the tail swinging
   catSpr(x, y, t, seed) {
-    const col = ['n', '9', '7', 'f'][seed % 4], dk = col === '7' ? '8' : col === 'n' ? 'o' : '1';
-    D.rect(x + 1, y + 3, 6, 6, col); D.rect(x, y + 6, 8, 3, col);           // the body
-    D.rect(x + 1, y, 5, 4, col); D.px(x + 1, y - 1, col); D.px(x + 5, y - 1, col);   // the head, the ears
-    D.px(x + 1, y + 8, dk); D.px(x + 6, y + 8, dk);
-    const blink = (t % 150) < 6; if (!blink) { D.px(x + 2, y + 1, 'y'); D.px(x + 4, y + 1, 'y'); } else { D.px(x + 2, y + 2, dk); D.px(x + 4, y + 2, dk); }
-    const sw = Math.round(Math.sin(t / 14) * 2); D.px(x + 8, y + 7, col); D.px(x + 9, y + 6 + (sw > 0 ? 0 : 1), col); D.px(x + 9 + (sw > 0 ? 1 : 0), y + 5 + (sw < 0 ? 1 : 0), col);
+    const k = seed % 4, cx = Math.round(x), cy = Math.round(y) - 1;
+    SP('cat' + k + (Math.sin(t / 14) > 0 ? 0 : 1), cx, cy);
+    if ((t % 150) < 6) { const dk = window.HookPix.css(window.HookPix.c(k === 2 ? 'stone' : k === 3 ? 'dark' : k === 1 ? 'steel' : 'gold', 3)); D.rect(cx + 1, cy + 3, 1, 1, dk); D.rect(cx + 5, cy + 3, 1, 1, dk); }
   },
   // on the wall: the wires, the valves, the breaker, the gondolas and elevators, the smoke; then the bars falling away
   drawGimmicks(f) {
@@ -218,11 +215,9 @@ Object.assign(G, {
   drawBreaker(k, f) {
     const x = Math.round(k.x), y = Math.round(this.sy(k.y)), on = this.S.power; if (y < PT - 20 || y > PB + 20) return;
     // a grey box with a yellow-black band, the lever and the lamp
-    D.rect(x - 5, y - 8, 11, 16, '9'); D.frame(x - 5, y - 8, 11, 16, '1'); D.rect(x - 4, y - 7, 9, 1, '8');
-    for (let i = 0; i < 9; i++) D.px(x - 4 + i, y - 5, i & 1 ? 'm' : '1');
+    D.g.drawImage(SC.breakerPic(), x - 6, y - 9);
     D.rect(x - 1, on ? y - 3 : y + 1, 3, 5, '7'); D.px(x, on ? y - 3 : y + 5, 'p');
     D.px(x + 3, y + 5, on ? ((f >> 3) & 1 ? 'p' : 'o') : '2');
-    D.rect(x - 4, y + 9, 1, 4, '1'); D.rect(x + 4, y + 9, 1, 4, '1');
     if (on && (f >> 4) & 1) D.text('PWR', x, y + 14, 'm', { a: 'c', sh: false });
   },
   drawGond(g, f) {
@@ -244,7 +239,7 @@ Object.assign(G, {
     D.rect(x0 + 2, y, 1, 7, '8'); D.rect(x0 + w - 3, y, 1, 7, '8'); D.rect(x0 + 2, y, w - 4, 1, '7');
     if (g.vic && g.vic.st === 'wait') {
       const v = g.vic, wave = (v.t >> 3) & 1;
-      D.spr(wave ? 'vicA' : 'vicB', x0 + w / 2 - 6, y + 2, { tint: G.TINTS[v.tint] });
+      SP(wave ? 'vicA' : 'vicB', x0 + w / 2 - 6, y + 2, { tint: G.TINTS[v.tint] });
       line(x0 + w / 2 + 6, y + 2, x0 + w / 2 + 9, y - 2 + wave * 2, '9');
       if ((v.t >> 5) % 3 !== 2) D.text('HELP!', x0 + w / 2, y - 12, 'l', { a: 'c' });
     }

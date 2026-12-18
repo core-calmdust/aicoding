@@ -7,6 +7,7 @@
    Attached to HookGame. */
 (function () {
 'use strict';
+const SP = window.HookPix.spr;
 const { D } = BB;
 const G = window.HookGame, SC = window.HookScenery;
 const { ell, disc, line, hsh, SW, SH, PT, PB } = G._h;
@@ -96,7 +97,7 @@ Object.assign(G, {
         D.text('PERSONS REPORTED', 120, py, 'E', { a: 'c', sh: '0' });
         C.big(String(n), 120, py + 12, Object.assign({ s: 2, a: 'c', fx: () => (C.k(t, 60, 70) < 1 ? { alpha: C.k(t, 60, 70) } : null) }, GOLD));
         if (def.nw && !S.tut) this.newPlate(def.nw, py + 30, t);
-        else for (let i = 0; i < Math.min(n, 12); i++) { if (t > 70 + i * 4) D.spr((t >> 3) + i & 1 ? 'vicA' : 'vicB', 120 - Math.min(n, 12) * 7 + i * 14, py + 34, { tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
+        else for (let i = 0; i < Math.min(n, 12); i++) { if (t > 70 + i * 4) SP((t >> 3) + i & 1 ? 'vicA' : 'vicB', 120 - Math.min(n, 12) * 7 + i * 14, py + 34, { tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
       }
     }
     g.restore();
@@ -133,9 +134,9 @@ Object.assign(G, {
       if (t > 24) {
         const up = C.out(C.k(t, 24, 40)), base = Math.round(PB - 6 - up * 34);
         D.rect(0, base + 26, SW, PB - base - 26, '1');
-        for (let i = 0; i < 6; i++) { const hop = Math.max(0, Math.sin((t + i * 11) / 7)) * 8; D.spr(((t >> 3) + i) & 1 ? 'vicA' : 'vicB', 14 + i * 34 + (i > 2 ? 30 : 0), Math.round(base + 4 - hop), { s: 1.5, tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
+        for (let i = 0; i < 6; i++) { const hop = Math.max(0, Math.sin((t + i * 11) / 7)) * 8; SP(((t >> 3) + i) & 1 ? 'vicA' : 'vicB', 14 + i * 34 + (i > 2 ? 30 : 0), Math.round(base + 4 - hop), { s: 1.5, tint: TINTS[(i * 3 + 1) % TINTS.length] }); }
         const hk = ((t - 24) % 70) / 70, hy = base - Math.sin(hk * Math.PI) * 60;
-        D.spr('chief', 112, base - 4, { s: 1.5 }); D.rect(114, Math.round(hy - 8), 18, 5, 'D'); D.rect(116, Math.round(hy - 11), 14, 4, 'D'); D.rect(120, Math.round(hy - 10), 6, 3, 'm');
+        SP('chief', 112, base - 4, { s: 1.5 }); D.rect(114, Math.round(hy - 8), 18, 5, 'D'); D.rect(116, Math.round(hy - 11), 14, 4, 'D'); D.rect(120, Math.round(hy - 10), 6, 3, 'm');
         if ((t >> 4) & 1) D.text('HOORAY!', 120, base - 30, 'm', { a: 'c', sh: '0' });
       }
       return;
@@ -185,7 +186,7 @@ Object.assign(G, {
       g.restore();
     }
     // Ruby, at the corner of the board, gives a thumbs-up
-    if (t > 240) D.spr('ruby', bx + bw - 22, by + bh - 20 + Math.round(Math.max(0, Math.sin((t - 240) / 9)) * -2), { s: 2 });
+    if (t > 240) SP('ruby', bx + bw - 22, by + bh - 20 + Math.round(Math.max(0, Math.sin((t - 240) / 9)) * -2), { s: 2 });
   },
 
   /* ---------- CONTINUE?: the pump's pressure gauge ---------- */
@@ -255,7 +256,7 @@ Object.assign(G, {
       const wy = 196 - i * 38, wx = x + 16, burn = Math.max(0, Math.min(1, fire - i)), top = i === 3;
       D.rect(wx - 2, wy - 2, 30, 26, '1'); D.rect(wx, wy, 26, 22, burn > 0 ? 'o' : '0'); if (burn > 0) C.dith(wx, wy, 26, 22, 'n', Math.round(burn * 4), 0);
       D.rect(wx - 3, wy + 22, 32, 3, '8');
-      if (top && !(blast >= 0)) { const pan = late || burn > 0; D.spr(pan ? 'vicP' : (t >> 4) & 1 ? 'vicA' : 'vicB', wx + 5 + (pan ? ((t >> 1) & 1) : 0), wy + 4, { tint: TINTS[1] }); if ((t >> 3) & 1 || pan) D.text('HELP!', wx + 13, wy - 10, pan ? 'p' : 'D', { a: 'c', sh: '1' }); }
+      if (top && !(blast >= 0)) { const pan = late || burn > 0; SP(pan ? 'vicP' : (t >> 4) & 1 ? 'vicA' : 'vicB', wx + 5 + (pan ? ((t >> 1) & 1) : 0), wy + 4, { tint: TINTS[1] }); if ((t >> 3) & 1 || pan) D.text('HELP!', wx + 13, wy - 10, pan ? 'p' : 'D', { a: 'c', sh: '1' }); }
       if (burn > 0) SC.flame(wx + 13, wy + 22, 26 * burn, 20 + 14 * burn, f, 31 + i, burn);
       if (burn > 0.6) SC.flame(wx + 13, wy - 2, 18, 12 * burn, f, 51 + i, burn * 0.7);   // licking up the wall
     }
@@ -267,7 +268,7 @@ Object.assign(G, {
     const C = K(), bx = 212, by = 120;
     for (let i = 0; i < 12; i++) { const u = i / 11; line(bx + 4 + u * 40 - 3, by + 4 + u * 200, bx + 4 + u * 40 + 3, by + 4 + u * 200, '9'); }
     line(bx + 1, by + 4, bx + 41, by + 204, '8', 2); line(bx + 7, by + 4, bx + 47, by + 204, '7', 2);
-    D.spr('rubyS', bx - 14, by - 32, { s: 2, flip: true });
+    SP('rubyS', bx - 14, by - 32, { s: 2, flip: true });
     D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 14, 24, 1, 'p'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.text('9', bx, by - 9, 'q', { a: 'c', sh: false }); D.rect(bx - 12, by - 2, 24, 2, '1');
     // the jet: a parabola out of the nozzle; it breaks up as the pressure goes
     const nx = bx - 16, ny = by - 18, vx = -(1.2 + p * 3.1), vy = -1.6 - p * 0.6;
@@ -300,7 +301,7 @@ Object.assign(G, {
     if (t < HIT) {
       for (let i = 0; i < 12; i++) { const u = i / 11; line(bx + 4 + u * 40 - 3, by + 4 + u * 200, bx + 4 + u * 40 + 3, by + 4 + u * 200, '9'); }
       line(bx + 1, by + 4, bx + 41, by + 204, '8', 2); line(bx + 7, by + 4, bx + 47, by + 204, '7', 2);
-      D.spr(t < BL ? 'ruby' : 'rubyS', bx - 14, by - 32, { s: 2, flip: true });
+      SP(t < BL ? 'ruby' : 'rubyS', bx - 14, by - 32, { s: 2, flip: true });
       D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 14, 24, 1, 'p'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.text('9', bx, by - 9, 'q', { a: 'c', sh: false }); D.rect(bx - 12, by - 2, 24, 2, '1');
       for (let i = 0; i < 3; i++) { const q = (t * 2 + i * 9) % 26; D.rect(bx - 17 - (q >> 3), by - 16 + q, 1, 2, 'x'); }
       if (t < BL) D.text('PFFT...', bx - 20, by - 46, '8', { a: 'c', sh: '1' });
@@ -312,7 +313,7 @@ Object.assign(G, {
     }
     // the chief's net at the bottom
     const nx = 120, ny = 266, bounce = t >= LAND && t < LAND + 30 ? Math.round(Math.sin((t - LAND) / 30 * Math.PI * 3) * 5 * (1 - (t - LAND) / 30)) : 0;
-    D.spr('chief', nx - 66, ny - 36, { s: 2 }); D.spr('chief', nx + 38, ny - 36, { s: 2, flip: true });
+    SP('chief', nx - 66, ny - 36, { s: 2 }); SP('chief', nx + 38, ny - 36, { s: 2, flip: true });
     ell(nx, ny + 2 + Math.max(0, bounce), 40, 7, '1'); ell(nx, ny + Math.max(0, bounce), 38, 5, '7');
     for (let x = -34; x <= 34; x += 6) D.rect(nx + x, ny - 3 + Math.max(0, bounce), 1, 6, '8');
     D.rect(nx - 40, ny - 1, 3, 3, 'q'); D.rect(nx + 37, ny - 1, 3, 3, 'q');
@@ -321,7 +322,7 @@ Object.assign(G, {
       const k = Math.min(1, (t - HIT) / (LAND - HIT)), x = Math.round(bx - 14 + (nx - 14 - bx + 14) * k), y = Math.round(by - 32 + (ny - 30 - by + 32) * k - Math.sin(k * Math.PI) * 90) + (k >= 1 ? -bounce : 0);
       const rot = k < 1 ? (t - HIT) * 0.32 : 0;
       if (k < 1) for (let i = 1; i < 5; i++) SC.puff(x + 14 + i * 6, y + 14 + i * 9 * (k < 0.5 ? 1 : -1), 3 + i, '9', i / 5);
-      D.spr('ruby', x, y, { s: 2, tint: SOOT, rot });
+      SP('ruby', x, y, { s: 2, tint: SOOT, rot });
       if (k >= 1) {
         D.rect(x + 14, y + 12, 4, 4, '7'); D.rect(x + 16, y + 14, 2, 2, '0'); D.rect(x + 20, y + 12, 3, 4, '7'); D.rect(x + 21, y + 14, 2, 2, '0');
         for (let i = 0; i < 7; i++) D.rect(x + 4 + i * 3, y - 2 - ((i * 5) % 4) - ((t >> 3) + i & 1), 2, 4, '1');
@@ -370,13 +371,13 @@ Object.assign(G, {
     const lx0 = tx + 40, ly0 = ty - 18, lx1 = 196, ly1 = 132;
     for (let i = 0; i <= 14; i++) { const u = i / 14; line(lx0 + (lx1 - lx0) * u - 3, ly0 + (ly1 - ly0) * u - 3, lx0 + (lx1 - lx0) * u + 3, ly0 + (ly1 - ly0) * u + 3, '9'); }
     line(lx0 - 3, ly0 - 3, lx1 - 3, ly1 - 3, '8', 2); line(lx0 + 3, ly0 + 3, lx1 + 3, ly1 + 3, '7', 2);
-    D.spr((t >> 4) & 1 ? 'rubyS' : 'ruby', lx1 - 8, ly1 - 18);
+    SP((t >> 4) & 1 ? 'rubyS' : 'ruby', lx1 - 8, ly1 - 18);
     for (let i = 0; i < 26; i++) { const u = ((t * 0.02 + i / 26) % 1), x = lx1 + 10 + u * 50, y = ly1 - 6 - Math.sin(u * Math.PI) * 30 + u * 80; if (y < 236) D.px(x, y, i % 3 ? 'x' : '7'); }
     D.rect(tx, ty - 22, 120, 22, 'q'); D.rect(tx, ty - 22, 120, 2, 'p'); D.rect(tx, ty - 10, 120, 3, '7'); D.rect(tx + 120, ty - 34, 36, 34, 'q'); D.rect(tx + 126, ty - 30, 22, 12, 'x'); D.rect(tx + 120, ty - 38, 36, 4, (f >> 3) & 1 ? 'p' : '7');
     D.text('LADDER 9', tx + 60, ty - 20, 'm', { a: 'c', sh: 'r' });
     for (const wx of [tx + 22, tx + 98, tx + 136]) { C.disc(wx, ty + 2, 9, '0'); C.disc(wx, ty + 2, 4, '9'); }
-    D.spr('chief', tx + 162, ty - 16);
-    for (let i = 0; i < 5; i++) D.spr(((t >> 3) + i) & 1 ? 'vicA' : 'vicB', 180 + (i % 3) * 16 - (i > 2 ? 8 : 0), 288 + (i > 2 ? 10 : 0), { tint: TINTS[(i * 3 + 1) % TINTS.length] });
+    SP('chief', tx + 162, ty - 16);
+    for (let i = 0; i < 5; i++) SP(((t >> 3) + i) & 1 ? 'vicA' : 'vicB', 180 + (i % 3) * 16 - (i > 2 ? 8 : 0), 288 + (i > 2 ? 10 : 0), { tint: TINTS[(i * 3 + 1) % TINTS.length] });
     // the sign
     const drop = C.out(C.k(t, 10, 26)), sway = t >= 26 ? Math.round(C.swing(t - 26, 34, 26) * 4) : 0, W = 176, H = 46, sx = (SW - W) / 2 + sway, sy = Math.round(18 + (1 - drop) * -120);
     this.enamel(sx, sy, W, H);

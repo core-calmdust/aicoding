@@ -159,7 +159,7 @@ const PTR = { x: 0, y: 0, down: false, t: -1e9, live: 0, on() { return performan
 })();
 
 const G = {
-  id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW, h: SH, color: '#ff4d6d',
+  id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW * 2, h: SH * 2, color: '#ff4d6d',
   S: null, music: window.HookMusic,
   _h: { WOB, BARS_HP, GOND_H, WIRE_T, ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0, WH, PVX, PVY },
 
