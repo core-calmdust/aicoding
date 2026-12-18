@@ -1070,6 +1070,15 @@ canvas.firresp{flex:1;height:96px;border-radius:6px;display:block}
 .inum .iud:hover{color:var(--tx);background:rgba(255,255,255,.07)}
 .inum .iud svg{width:7px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .inum.off{opacity:.35;pointer-events:none}
+/* [12-18 こあ] a double-click on a value (or a slider's number): a box to type it in */
+.inum.ed{background:#0c1118;border-color:var(--acc,var(--ac));cursor:text;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc,var(--ac)) 22%,transparent)}
+.inin{-webkit-user-select:text;user-select:text;box-sizing:border-box;min-width:0;margin:0;outline:0;color:var(--tx);caret-color:var(--acc,var(--ac));font:600 12px var(--mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.inum .inin,.inote .nf .inum .inin{font-size:12px;flex:1;width:0;height:100%;border:0;border-radius:0;background:transparent;padding:0 4px 0 0}
+.inin::selection{background:color-mix(in srgb,var(--acc,var(--ac)) 45%,transparent);color:#fff}
+.inin.slin,.nvel b .inin.slin,.inote .nvel b input.slin{flex:none;width:46px;height:20px;padding:0 4px;border:1px solid var(--acc,var(--ac));border-radius:4px;background:#0c1118;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc,var(--ac)) 22%,transparent)}
+.irv.ed,.nvel b.ed{min-width:46px}
+.irv,.nvel b{cursor:text}
+.lopt .lo .inum .inin{font:600 14px var(--mono,monospace)}
 /* the track's header: chip | part (a double-click renames) */
 .itk .ishd>b{text-transform:none;letter-spacing:.06em;font-family:var(--mono)}
 .itk .isub{margin-left:0;font:700 13.5px var(--ui);color:var(--tx);flex:1;cursor:text}

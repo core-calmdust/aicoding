@@ -1,5 +1,6 @@
 /* BIT8YTE — Deutsch (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('de', {
+"numEdH": "Doppelklick: Wert eingeben",
 "k_end": "Zum Songende",
 "k_playSel": "Ab Auswahl abspielen",
 "k_secPrev": "Vorheriger Abschnitt",

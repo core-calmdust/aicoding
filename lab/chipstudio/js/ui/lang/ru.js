@@ -1,5 +1,6 @@
 /* BIT8YTE — Русский (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ru', {
+"numEdH": "Двойной щелчок — ввести значение",
 "k_end": "В конец песни",
 "k_playSel": "Играть с выделения",
 "k_secPrev": "Предыдущая секция",

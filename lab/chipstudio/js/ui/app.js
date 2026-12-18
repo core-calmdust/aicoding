@@ -1095,6 +1095,8 @@ class App {
     const S = this.S, id = S.ch, tr = this.song().tracks[id], list = this.CC_LIST(), cur = CS.ccOf(tr, k), def = CS.ccDef(k), learning = this.ccLearn && this.ccLearn.id === id && this.ccLearn.k === k;
     const w = h('div', 'lo lcc' + (cur !== def ? ' own' : '')); w.title = this.ccTitle(k, cur);
     const f = this.insp.num({ val: list.indexOf(cur), min: 0, max: list.length - 1, def: list.indexOf(def), px: 6, blank: false, fmt: i => CS.ccLabel(list[i]), title: w.title,
+      // (typed: the controller's number, "PB" for the pitch bend, "-" for none)
+      text: i => (list[i] < 0 ? '-' : list[i] === CS.CC_PB ? 'PB' : String(list[i])), parse: t => { const s = t.trim().replace(/^cc\s*/i, ''); if (/^pb/i.test(s)) return list.indexOf(CS.CC_PB); if (/^[-−–]$|^(none|なし)$/i.test(s)) return 0; const n = parseInt(s, 10); const i = list.indexOf(n); return i >= 0 ? i : null; },
       start: () => {}, set: i => { this._ccPend = list[i]; }, end: () => { const v = this._ccPend; this._ccPend = null; if (v != null) this.ccSet(k, v); },
       click: el => this.ccMenu(el, k) });
     const b = h('button', 'lccl' + (learning ? ' on' : ''), '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="11" r="1.1"/><circle cx="16" cy="11" r="1.1"/><circle cx="9.6" cy="15" r="1.1"/><circle cx="14.4" cy="15" r="1.1"/><circle cx="12" cy="16.4" r="1.1"/><path d="M10.5 3.6v2.6h3V3.6"/></svg>');
@@ -1156,6 +1158,8 @@ class App {
     const pick = (label, title, vals, cur, def, fmt, set) => {
       const w = h('div', 'lo'); w.title = title; let i0 = vals.indexOf(cur); if (i0 < 0) i0 = vals.indexOf(def);
       const f = this.insp.num({ val: i0, min: 0, max: vals.length - 1, def: vals.indexOf(def), px: 10, blank: false, fmt: i => fmt(vals[i]), title,
+        // (typed: a number, taken to the nearest of the list)
+        text: i => String(vals[i]), parse: t => { const x = parseFloat(String(t).replace(/[−–]/g, '-').replace(/,/g, '.').replace(/^[^\d.+-]+/, '')); if (!isFinite(x)) return null; let b = 0; vals.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(vals[b] - x)) b = i; }); return b; },
         start: () => this.begin(), set: i => { set(vals[i]); CS.autoClean(this.track()); this.touched(); }, end: () => { this.commit(); this.laneUI(); } });
       w.append(h('span', '', label), f); o.append(w);
     };
