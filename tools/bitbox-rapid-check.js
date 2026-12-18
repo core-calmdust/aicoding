@@ -16,7 +16,7 @@ for (const f of ['bitbox/games/rapid/river.js', 'bitbox/games/rapid/stages.js'])
 const Rv = sb.RapidRiver, STAGES = sb.RapidStages, TUT = sb.RapidTutorial;
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const which = args.find(a => !a.startsWith('--') && !/^\d+$/.test(a) || /^[1-5]$/.test(a)) || 'all';
-const TL_MIN = 1.2, TL_MAX = 1.45, TL_SUGGEST = 1.27;   // (こあ2 2026-12-15: at ×1.65 the clock was too loose; past TL_MAX is NG too)
+const TL_MIN = 1.2, TL_MAX = 1.55, TL_SUGGEST = 1.27;   // (こあ2 2026-12-15: at ×1.65 the clock was too loose; past TL_MAX is NG too. 12-19: the first rivers a little easier)
 const LOGS = +(opt('--logs') || 6), EASY = args.includes('--easy'), TRACE = args.includes('--trace');
 
 function widthCheck(def, L) {
