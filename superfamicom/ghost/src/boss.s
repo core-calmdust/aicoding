@@ -650,7 +650,7 @@ BossStart:
   jsl PopAddL
   rts
 ; hit points (game.js bossStart, NORMAL), ×16
-B_HP: .word 250*16, 360*16, 400*16, 120*16
+B_HP: .word 210*16, 360*16, 400*16, 120*16
 
 
 ; WorldShift: A = dx (signed; the browser's shiftWorld): the cart, the camera and everything in the world move by dx,
@@ -1196,13 +1196,13 @@ RingStep:
   beq :+
   bpl :++
 : jmp BossDie
-: ldx #78
+: ldx #88                   ; (2026-12-18 eased: 78 / 64 / 110 → 88 / 72 / 116)
   lda bq2
   beq :+
-  ldx #64
+  ldx #72
 : lda f:d_hard
   bne :+
-  ldx #110                   ; (EASY: a longer look at his face)
+  ldx #116                   ; (EASY: a longer look at his face)
 : txa
   cmp bo_t
   bcs :+

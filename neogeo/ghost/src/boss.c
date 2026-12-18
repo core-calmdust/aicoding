@@ -30,7 +30,7 @@ void boss_start(void) {
   switch (L->boss) {
   case BS_STORM: B->hp = B->max = FXI(e ? 280 : boss_hp(400)); B->sx = FXI(380); B->sy = FXI(20); break;
   case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : boss_hp(360)); B->sx = FXI(360); B->sy = FXI(30); break;
-  case BS_RING: B->hp = B->max = FXI(e ? 180 : boss_hp(250)); B->sx = FXI(360); B->sy = FXI(50); break;
+  case BS_RING: B->hp = B->max = FXI(e ? 150 : boss_hp(210)); B->sx = FXI(360); B->sy = FXI(50); break;
   default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(e ? 120 : boss_hp(120)); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
     B->win[0] = B->win[1] = B->win[2] = 1; B->wo = -1; B->my = NOPOS;
 #ifdef MANORDOOR
@@ -135,7 +135,7 @@ static void step_ring(void) {
   } else if (B->st == BS_OPEN) {
     if (in_beam(wx, wy + FXI(18), FXI(12))) hit_on(wx + fmul(rngf(), FXI(20)) - FXI(10), wy + FXI(18), 0, FX(1.2));
     if (B->hp <= 0) { boss_die(wx, wy + FXI(18)); return; }
-    if (B->t > (easy() ? 110 : fa ? 64 : 78)) { B->st = BS_CLOSED; B->t = 0; B->cyc++; }
+    if (B->t > (easy() ? 116 : fa ? 72 : 88)) { B->st = BS_CLOSED; B->t = 0; B->cyc++; }
   }
 }
 

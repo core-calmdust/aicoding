@@ -23,13 +23,13 @@ EZ = DIF+128                 ; the lights' needs that EASY halves (EZ_* below; N
 EZ_COG = 0                   ; a cog (stage 7's, KING CUCKOO's): 6 / 3 frames
 EZ_EMB = 2                   ; an ember (stage 11): 3 / 2
 EZ_HAND = 4                  ; a hand (stage 13): 8 / 4
-EZ_BALL = 6                  ; MR. MIDNIGHT's ball: 8 / 3
+EZ_BALL = 6                  ; MR. MIDNIGHT's ball: 6 / 3 (8 until 2026-12-18)
 EZ_CHAIR = 8                 ; THE MANOR's chair: 10 / 5
 EZ_ROBE = 10                 ; its wardrobe: 18 / 10
 EZ_H12 = 12                  ; a boss hit a frame (×16): MR. MIDNIGHT 16 / 19 (1.2)
 EZ_H14 = 14                  ;   the others 16 / 22 (1.4)
 EZ_N = 8
-EZ_NRM: .word 6, 3, 8, 8, 10, 18, 16, 16
+EZ_NRM: .word 6, 3, 8, 6, 10, 18, 16, 16
 EZ_EAS: .word 3, 2, 4, 3, 5, 10, 19, 22
 GM_NORMAL = 0
 GM_EASY = 1
@@ -363,8 +363,8 @@ BossHpL:
   rtl
 : lda f:B_HP-2,x
   rtl
-B_HPE: .word 180*16, 260*16, 280*16, 120*16
-B_HPA: .word 300*16, 432*16, 480*16, 144*16
+B_HPE: .word 150*16, 260*16, 280*16, 120*16
+B_HPA: .word 252*16, 432*16, 480*16, 144*16
 
 ; ArcWave: ARCADE's peekaboo wave this frame? Carry set → d_wave holds the record (x, kind, y, a, fix, gi $FFFF)
 ArcWaveL:
