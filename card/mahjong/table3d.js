@@ -297,7 +297,7 @@ function rugTex() {
 // Each nail of the hand mesh has its own uv (hand-gen.py): five cells side by side (thumb, index, middle, ring, little finger), u across
 // the nail in its outline's shape, v from the cuticle (0) to the tip (1). Two pictures are painted per look: the colour, and a
 // second one read as height (r: stones and beads stand up), roughness (g) and metalness (b: glitter and stones mirror the room).
-// style: 'gem' | 'butterfly' | 'french' | 'ombre' | 'bekko' | 'foil' | 'marble'; col: the sisters' colour. Drawn in the nail's own measure: x −1…1 across at
+// style: 'gem' | 'butterfly' | 'french' | 'ombre' | 'bekko' | 'foil' | 'marble' | 'makie' | 'hanabi'; col: the sisters' colour. Drawn in the nail's own measure: x −1…1 across at
 // the widest (Hd.nl: where the free edge starts, the length, the width there), y from the cuticle up to AR at the tip (the same unit both ways, so a circle is round on the nail).
 function nailArt(style, col, small) {
   const Hd = window.JANKA_HAND, W = small ? 512 : 1024, H = small ? 256 : 512, CW = W / 5;
@@ -405,6 +405,28 @@ function nailArt(style, col, small) {
       vein('rgba(255,255,255,.7)', .05, false, .05); vein('rgba(255,255,255,.5)', .03, false, -.06); vein('#e9bf5c', .03, true, -.04);
       if (name === 'ring' || name === 'index') for (let x = -.3; x <= .31; x += .3) stone(x, .26 + (.3 - Math.abs(x)) * .2, .085, 'pearl', 0, '#f6d98a');
       if (name === 'middle' || name === 'thumb') stone(0, .5, .14, 'pearl');
+    } else if (style === 'makie') {            // (2026-12-18, 烏羽城の姉妹) black urushi: deep lacquer with a breath of her colour, gold dust (nashiji) toward the tip, gold sakura petals, a gold rim
+      band(0, AR, [[0, hc(h, .12, .2)], [.5, hc(h, .14, .1)], [1, hc(h, .1, .06)]]);
+      for (let k = 0; k < 3; k++) blob((R() * 2 - 1) * .5, .3 + R() * (AR - .5), .25 + R() * .25, .5 + R() * .5, 'rgba(255,255,255,.06)', 'rgba(255,255,255,0)');     // the deep gloss of lacquer
+      glitter(2600, .1, AR, y => Math.pow(y / AR, 2.2), .006, .015, () => R() < .7 ? gold() : '#fff3c4');
+      const petal = (x, y, r, a) => { for (const [g, cc] of [[m, null], [f, 'rgb(170,24,255)']]) { g.save(); g.translate(x, y); g.rotate(a);
+        for (let k = 0; k < 5; k++) { g.rotate(1.2566); const gr = cc ? null : g.createLinearGradient(0, 0, 0, r); if (gr) { gr.addColorStop(0, '#fbe7a6'); gr.addColorStop(1, '#d9a63f'); }
+          g.fillStyle = cc || gr; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * .5, r * .3, r * .45, r * .95, r * .12, r); g.lineTo(0, r * .86); g.lineTo(-r * .12, r); g.bezierCurveTo(-r * .45, r * .95, -r * .5, r * .3, 0, 0); g.fill(); }
+        g.fillStyle = cc || hc(h, .5, .3); g.beginPath(); g.arc(0, 0, r * .16, 0, 6.3); g.fill(); g.restore(); } };
+      if (name === 'ring' || name === 'thumb') { petal(.05, AR * .55, .42, .3); petal(-.3, AR * .25, .18, 1.1); petal(.32, AR * .82, .14, -.4); }
+      else if (name === 'middle') { petal(-.1, AR * .4, .22, .7); vein('#e2b653', .025, true, .08); }
+      else vein('#e2b653', .025, true, name === 'index' ? .1 : -.1);
+      for (const [g, cc] of [[m, '#e2b653'], [f, 'rgb(170,24,255)']]) { g.fillStyle = cc; g.fillRect(-1.3, AR - .1, 2.6, .2); }
+      if (name === 'ring') stone(0, .2, .085, 'pearl', 0, '#f6d98a');
+    } else if (style === 'hanabi') {           // (2026-12-18, 日輪の姉妹) a summer night: sheer orange jelly running to deep indigo at the tip, a firework bursting in gold and her colour, falling sparks
+      band(0, AR, [[0, hc(h, .9, .78)], [.35, hc(h, .95, .58)], [.7, 'hsl(235,45%,22%)'], [1, 'hsl(240,50%,12%)']]);
+      const burst = (x, y, r, n) => { for (let k = 0; k < n; k++) { const a = k / n * 6.283 + R() * .1, L1 = r * (.75 + R() * .25);
+          for (let q = 2; q < 9; q++) fleck(x + Math.cos(a) * L1 * q / 8, y + Math.sin(a) * L1 * q / 8, .012 + q * .003, q > 6 ? '#ffffff' : (k % 2 ? '#fbe7a6' : hc(h, .95, .65))); }
+        stone(x, y, .06, 'round', 0, '#ffe9b0'); };
+      if (name === 'ring' || name === 'thumb') { burst(0, AR * .74, .46, 16); burst(-.36, AR * .5, .16, 8); }
+      else if (name === 'middle') burst(.1, AR * .8, .3, 12);
+      else glitter(260, AR * .55, AR, () => .8, .012, .022, () => R() < .5 ? '#fbe7a6' : '#ffffff');
+      glitter(900, .1, AR * .7, y => .25, .006, .013, () => R() < .5 ? '#ffffff' : hc(h, .9, .8));
     } else {                                   // 'ombre': pale at the cuticle running to her colour gone deep at the tip; holographic flakes (reference 4)
       band(0, AR, [[0, hc(h, s * .75, .82)], [.12, hc(h, s * .85, .68)], [.36, hc(h, Math.min(.9, s), .46)], [1, deep]]);     // (ユーザー 2026-11-15: the white part stood out in play — the colour takes most of the nail, only the cuticle end is pale)
       for (let k = 0; k < 4; k++) blob((R() * 2 - 1) * .7, AR * (.05 + R() * .22), .3 + R() * .3, .6 + R() * .6, 'rgba(255,255,255,.16)', 'rgba(255,255,255,0)');     // soft pale clouds, like water colour
