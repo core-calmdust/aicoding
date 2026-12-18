@@ -29,18 +29,21 @@ class N163 {
       this.chm[k] = f ? C.m * (R[b + 7] & 15) : this.chl[k];
     }
   }
-  emit(t) {
+  /* the output after channel j's update: the channels averaged, or (mux: the bus's DAC model, dac.js) channel j alone
+     for its 15 cycles, as the chip's own time multiplexing — the same level on average, with the switching heard */
+  emit(t, j) {
     const n = this.count(), m = this.mute; let sum = 0;
     for (let k = 0; k < n; k++) { this.lv[k] = Math.abs(this.chl[k]) / 120; if (!(m >> k & 1)) sum += this.dc ? this.chl[k] - this.chm[k] : this.chl[k]; }
     for (let k = n; k < 8; k++) this.lv[k] = 0;
+    if (this.mux) sum = (m >> j & 1) ? 0 : (this.dc ? this.chl[j] - this.chm[j] : this.chl[j]) * n;
     const o = sum / n * K * this.g;
     if (o !== this.out) { this.bus.add(t, o - this.out); this.out = o; }
   }
   run(tEnd) {
     while (this.next < tEnd) {
       const n = this.count(); if (this.cur >= n) this.cur = 0;
-      this.step(this.cur); this.cur = (this.cur + 1) % n;
-      this.emit(this.next); this.next += 15;
+      const j = this.cur; this.step(j); this.cur = (j + 1) % n;
+      this.emit(this.next, j); this.next += 15;
     }
   }
   write(a, v, t) {
@@ -51,6 +54,6 @@ class N163 {
   writeRam(r, v, t) { this.run(t); if ((r & 0x7F) < 0x40) this.gen++; this.ram[r & 0x7F] = v; }
   end(len) { this.run(len); this.next -= len; }
 }
-N163.prototype.g = 1;
+N163.prototype.g = 1; N163.prototype.mux = false;
 CS.N163 = N163;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

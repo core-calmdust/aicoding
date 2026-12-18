@@ -51,7 +51,7 @@ const Plugs = {
   close(id) { const W = this.wins[id]; if (W) W.close(); },
   isOpen(id) { return !!this.wins[id]; },
   // after an undo, a new project, a song change: every window shows the parameters again (or closes when its target is gone)
-  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); },
+  refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); if (window.DACUI) window.DACUI.upd(); },
   /* [12-18 こあ「M4 Pro でも GPU を食っている」] the windows' pictures (the spectra, the gain histories, the meters) were
      drawn again on every frame of the display (120 a second on a ProMotion screen), and so was a window with nothing
      moving in it (the echo's and the reverb's responses), playing or not, for as long as any window stayed open. Now:

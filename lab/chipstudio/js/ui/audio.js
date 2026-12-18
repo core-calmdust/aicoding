@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const V = window.CS_V || 1, ME = document.currentScript ? document.currentScript.src : location.href;
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/b8mfx.js', 'js/core/wasm.js', 'js/core/mfx.js', 'js/core/render.js', 'js/core/par.js', 'js/worklet.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/b8mfx.js', 'js/core/wasm.js', 'js/core/mfx.js', 'js/core/dac.js', 'js/core/render.js', 'js/core/par.js', 'js/worklet.js'];
 /* [12-17 こあ「ブラウザ版のレイテンシーは調整できないですか」] the context's latencyHint, kept between visits: the
    browser's presets (low / balanced / stable) or a target in seconds. The floor is the browser's and the OS's own */
 const LAT = ['interactive', 'balanced', 'playback', '0.005', '0.01', '0.02', '0.04', '0.08'];

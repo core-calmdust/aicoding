@@ -14,7 +14,7 @@ typedef struct MdM { Fm4 fm; Sn psg; PcmList pcm; Pcm *ds; int di; double dat, d
 typedef struct SmsM { Sn psg; Opll opll; } SmsM;
 typedef struct MsxM { Ay psg; Scc scc; Opll opll; } MsxM;
 typedef struct OpnM { int type; Fm4 fm; Ay ssg; AdpcmA ada; AdpcmB adb; int hasA, hasB, sub; double aL, aR; } OpnM;
-typedef struct X68 { Fm4 fm; Pcm8 pcm; double pt, ps, po; } X68;
+typedef struct X68 { Fm4 fm; Pcm8 pcm; double pt, ps, po; Blip *pL, *pR; } X68;
 typedef struct BblM { Ay ay1, ay2; K5289 k; int flt; double y; float *tmp; int tmpN; } BblM;
 struct Mach {
   int hw; Blip *L, *R; int chips;
@@ -49,7 +49,7 @@ Mach *mach_new(int hw, Blip *L, Blip *R) {
       o->hasB = !mono; if (o->hasB) adpb_init(&o->adb, o->type == T_OPNA ? 5 : 8);
       o->fm.ext = opnExt; o->fm.extCtx = o; break;
     }
-    case HW_X68K: { X68 *x = &M->u.x; fm4_init(&x->fm, T_OPM, OPM_CLOCK, CPU_CLOCK, L, R); pcm8_init(&x->pcm); x->pcm.g = 1; x->ps = CPU_CLOCK / 15625; break; }
+    case HW_X68K: { X68 *x = &M->u.x; fm4_init(&x->fm, T_OPM, OPM_CLOCK, CPU_CLOCK, L, R); pcm8_init(&x->pcm); x->pcm.g = 1; x->ps = CPU_CLOCK / 15625; x->pL = L; x->pR = R; break; }
     case HW_C64: sid_init(&M->u.sid, L, 0, CPU_CLOCK); break;
     case HW_SFC: sdsp_init(&M->u.dsp, L, R, CPU_CLOCK); break;
     case HW_PS1: spu_init(&M->u.spu, L, R, CPU_CLOCK); break;
@@ -71,7 +71,40 @@ void mach_free(Mach *M) {
   b8_free(M);
 }
 int mach_mono(Mach *M) { return M->hw == HW_MSX || M->hw == HW_C64 || M->hw == HW_BUBBLE || M->hw == HW_PC88; }
-int mach_has_filter(Mach *M) { return M->hw == HW_AMIGA || M->hw == HW_BUBBLE; }
+int mach_has_filter(Mach *M) { return M->hw == HW_AMIGA; }
+int mach_nslots(Mach *M) {
+  switch (M->hw) { case HW_MSX: case HW_SMS: case HW_BUBBLE: return 3; case HW_MD: case HW_PC88: case HW_PC98: case HW_AES: case HW_X68K: return 2; default: return 1; }
+}
+/* render.js ROUTE */
+void mach_route(Mach *M, Blip *S[4][2]) {
+  switch (M->hw) {
+    case HW_GB: M->u.gb.L = S[0][0]; M->u.gb.R = S[0][1]; break;
+    case HW_PCE: M->u.pce.L = S[0][0]; M->u.pce.R = S[0][1]; break;
+    case HW_MSX: { Bus a = { S[0][0], 0 }, c = { S[2][0], 0 }; M->u.msx.psg.bus = a; M->u.msx.scc.bus = S[1][0]; M->u.msx.opll.bus = c; break; }
+    case HW_MD: M->u.md.fm.L = S[0][0]; M->u.md.fm.R = S[0][1]; M->u.md.psg.L = S[1][0]; M->u.md.psg.R = S[1][1]; break;
+    case HW_SMS: { Bus b = { S[2][0], S[2][1] }; M->u.sms.psg.L = S[1][0]; M->u.sms.psg.R = S[1][1]; M->u.sms.opll.bus = b; break; }
+    case HW_PC88: case HW_PC98: case HW_AES: {
+      OpnM *o = &M->u.opn; int mono = o->type == T_OPN; Bus b = { S[1][0], mono ? 0 : S[1][1] };
+      o->fm.L = S[0][0]; if (!mono) o->fm.R = S[0][1]; o->ssg.bus = b; break;
+    }
+    case HW_X68K: M->u.x.fm.L = S[0][0]; M->u.x.fm.R = S[0][1]; M->u.x.pL = S[1][0]; M->u.x.pR = S[1][1]; break;
+    case HW_C64: M->u.sid.L = S[0][0]; break;
+    case HW_SFC: M->u.dsp.L = S[0][0]; M->u.dsp.R = S[0][1]; break;
+    case HW_PS1: M->u.spu.L = S[0][0]; M->u.spu.R = S[0][1]; break;
+    case HW_AMIGA: M->u.pa.L = S[0][0]; M->u.pa.R = S[0][1]; break;
+    case HW_BUBBLE: { Bus a = { S[0][0], 0 }, b = { S[1][0], 0 }; M->u.bb.ay1.bus = a; M->u.bb.ay2.bus = b; M->u.bb.k.bus = S[2][0]; break; }
+  }
+}
+int mach_slot_has_filter(Mach *M, int i) { return M->hw == HW_BUBBLE && i == 1; }
+/* the bubble's second AY's slot through its switchable low pass (bubble.js slotFilter) */
+void mach_slot_filter(Mach *M, int i, float *B, int n, double sr) {
+  if (M->hw != HW_BUBBLE || i != 1) return;
+  BblM *b = &M->u.bb;
+  if (!b->flt) { b->y = n > 0 ? B[n - 1] : 0; return; }
+  double lpf = 1 / (2 * PI * 1194 * 33e-9), a = 1 - m_exp(-2 * PI * lpf / sr), y = b->y;
+  for (int k = 0; k < n; k++) { y += a * (B[k] - y); B[k] = (float)y; }
+  b->y = y;
+}
 
 void mach_set_chips(Mach *M, int flags, int paulaSep) {
   int was = M->chips; M->chips = flags;
@@ -221,7 +254,7 @@ static void runPcm(Mach *M, double t) {
   X68 *x = &M->u.x; double st = x->ps;
   while (x->pt < t) {
     double o = pcm8_step(&x->pcm) * PCM8_K * x->pcm.g;
-    if (o != x->po) { double d = o - x->po; blip_add(M->L, x->pt, d); if (M->R) blip_add(M->R, x->pt, d); x->po = o; }
+    if (o != x->po) { double d = o - x->po; blip_add(x->pL, x->pt, d); if (x->pR) blip_add(x->pR, x->pt, d); x->po = o; }
     x->pt += st;
   }
 }
@@ -300,15 +333,7 @@ void mach_end(Mach *M, double len) {
   }
 }
 void mach_filter(Mach *M, float *T, int n, int side, double sr) {
-  if (M->hw == HW_AMIGA) { paula_filter(&M->u.pa, T, n, side, sr); return; }
-  if (M->hw != HW_BUBBLE || side) return;
-  BblM *b = &M->u.bb;
-  if (!b->tmp || b->tmpN < n) { b8_free(b->tmp); b->tmpN = n > 4096 ? n : 4096; b->tmp = (float *)b8_alloc(4 * b->tmpN); }
-  float *B = b->tmp; memset(B, 0, 4 * n); blip_read(M->R, B, n, 1, 0);
-  if (!b->flt) { for (int i = 0; i < n; i++) T[i] = (float)((double)T[i] + B[i]); b->y = n > 0 ? B[n - 1] : 0; return; }
-  double lpf = 1 / (2 * PI * 1194 * 33e-9), a = 1 - m_exp(-2 * PI * lpf / sr), y = b->y;
-  for (int i = 0; i < n; i++) { y += a * (B[i] - y); T[i] = (float)(T[i] + y); }
-  b->y = y;
+  if (M->hw == HW_AMIGA) paula_filter(&M->u.pa, T, n, side, sr);
 }
 
 /* a channel's level for the meters (0 - 1), where the chip's own envelope rings on after the note: kind 1 the OPLL,

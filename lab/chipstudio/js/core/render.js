@@ -57,6 +57,31 @@ CS.MACHINES = {
 // each machine's bus faders as the engine numbers them (render.c G_M0 …: the machine itself '.', or its chip)
 const MACH_G = { gb: ['.'], pce: ['.'], msx: ['psg', 'scc', 'opll'], md: ['fm', 'psg'], sms: [null, 'psg', 'opll'], pc88: ['fm', 'ssg'], pc98: ['fm', 'ssg'], aes: ['fm', 'ssg'],
   x68k: ['fm', 'pcm'], c64: ['sid'], sfc: ['dsp'], amiga: ['p'], bubble: ['ay1', 'ay2', 'k'], ps1: ['spu'] };
+/* the same slots' bus keys (CS.busKey's chip): a slot is a chip's own output buffers (its own Blips), so its bus can
+   go through its DAC model (dac.js) alone. The Famicom's: 2A03, VRC6, VRC7, FDS, MMC5, N163, 5B (slots 0 - 6) */
+const FC_K = ['2A03', 'VRC6', 'VRC7', 'FDS', 'MMC5', 'N163', '5B'];
+const OPN_K = c => [c, c];
+const MACH_K = { gb: ['DMG'], pce: ['HuC6280'], msx: ['PSG', 'SCC', 'OPLL'], md: ['YM2612', 'SN76489'], sms: [null, 'SN76489', 'OPLL'], pc88: OPN_K('YM2203'), pc98: OPN_K('YM2608'), aes: OPN_K('YM2610'),
+  x68k: ['YM2151', 'PCM8'], c64: ['SID'], sfc: ['S-DSP'], amiga: ['Paula'], bubble: ['AY8910', 'AY8910', 'K005289'], ps1: ['SPU'] };
+CS.MACH_K = MACH_K; CS.FC_K = FC_K;
+/* each machine's chips onto their slots' buffers (S[i] = [left, right]; a mono machine's right is null). A chip
+   that writes both sides of a mono source (the SMS's FM unit, the OPN's SSG) gets a splitter */
+const both = (L, R) => (R ? { add: (t, d) => { L.add(t, d); R.add(t, d); }, imp: (t, v, per) => { L.imp(t, v, per); R.imp(t, v, per); } } : L);
+const ROUTE = {
+  gb: (M, S) => { M.L = S[0][0]; M.R = S[0][1]; },
+  pce: (M, S) => { M.L = S[0][0]; M.R = S[0][1]; },
+  msx: (M, S) => { M.psg.bus = S[0][0]; M.scc.bus = S[1][0]; if (M.opll) M.opll.bus = S[2][0]; },
+  md: (M, S) => { M.fm.L = S[0][0]; M.fm.R = S[0][1]; M.psg.L = S[1][0]; M.psg.R = S[1][1]; },
+  sms: (M, S) => { M.psg.L = S[1][0]; M.psg.R = S[1][1]; if (M.opll) M.opll.bus = both(S[2][0], S[2][1]); },
+  opn: (M, S) => { M.fm.L = S[0][0]; if (!M.mono) M.fm.R = S[0][1]; M.ssg.bus = M.mono ? S[1][0] : both(S[1][0], S[1][1]); },
+  x68k: (M, S) => { M.fm.L = S[0][0]; M.fm.R = S[0][1]; M.L = S[1][0]; M.R = S[1][1]; },
+  c64: (M, S) => { M.sid.L = S[0][0]; },
+  sfc: (M, S) => { M.dsp.L = S[0][0]; M.dsp.R = S[0][1]; },
+  ps1: (M, S) => { M.spu.L = S[0][0]; M.spu.R = S[0][1]; },
+  amiga: (M, S) => { M.p.L = S[0][0]; M.p.R = S[0][1]; },
+  bubble: (M, S) => { M.ay1.bus = S[0][0]; M.ay2.bus = S[1][0]; M.k.bus = S[2][0]; },
+};
+ROUTE.pc88 = ROUTE.pc98 = ROUTE.aes = ROUTE.opn;
 /* the channels whose chip's own envelope rings on after the note (the sequencer's level stands still there): for the
    mixer's meters, each machine channel's (CS.MACHINES ids order) chip and its channel there — 1 the OPLL, 2 the
    four-operator FM, 3 the SID, 4 the S-DSP, 5 the SPU (the FC's VRC7 is 0) */
@@ -114,6 +139,10 @@ class Renderer {
     this.mmc5 = CS.MMC5 ? new CS.MMC5(this.blip) : null;
     this.n163 = CS.N163 ? new CS.N163(this.blip) : null;
     this.s5b = CS.S5B ? new CS.S5B(this.blip) : null;
+    // each expansion chip its own buffer (its bus's slot: the 2A03's is this.blip, the FDS's blipF)
+    this.fcB = FC_K.map((k, i) => (i === 0 ? this.blip : i === 3 ? this.blipF : new CS.Blip(CS.CPU, sr, this.block)));
+    [null, this.vrc6, this.vrc7, null, this.mmc5, this.n163, this.s5b].forEach((c, i) => { if (c) c.bus = this.fcB[i]; });
+    this.dacs = []; this.dacK = ''; this.slA = new Float32Array(this.block); this.slB = new Float32Array(this.block);
     this.seq = this.seq0 = new CS.Sequencer();
     this.subs = null; this.raw = false;   // a stack: a renderer per unit (raw: its output before the master and the knee)
     this.fx = null; this.dry = false;   // the master's inserts (js/core/mfx.js, setFx); dry: the output before the master and the knee, for them
@@ -174,8 +203,14 @@ class Renderer {
       const M = CS.MACHINES[hw];
       if (M) {
         const clk = M.clock(); this.mF = clk / CS.CPU; this.blipL = new CS.Blip(clk, this.sr, this.block); this.blipR = new CS.Blip(clk, this.sr, this.block);
-        this.mach = M.make(this.blipL, this.blipR); this.machIds = M.ids; if (this.muteSet) this.setMute(this.muteSet);
-      } else this.mach = null;
+        this.mach = M.make(this.blipL, this.blipR); this.machIds = M.ids;
+        // each chip its own slot (the first slot is blipL / blipR)
+        const mono = !CS.HW[hw].stereo || this.mach.mono;
+        this.sbs = MACH_K[hw].map((k, i) => (!k ? null : i === 0 ? [this.blipL, mono ? null : this.blipR] : [new CS.Blip(clk, this.sr, this.block), mono ? null : new CS.Blip(clk, this.sr, this.block)]));
+        this.sbMono = mono; ROUTE[hw](this.mach, this.sbs);
+        this.dacs = []; this.dacK = ''; this.busB = undefined;
+        if (this.muteSet) this.setMute(this.muteSet);
+      } else { this.mach = null; this.sbs = null; this.dacs = []; this.dacK = ''; }
       if (this.w) { this.w.hw(this.mach ? hw : 'fc', this.stereo, this.hwG); this.wPcm = null; if (this.muteSet) this.setMute(this.muteSet); }
       if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
@@ -280,21 +315,55 @@ class Renderer {
   /* the bus faders: each chip's gain from the song (compile's bus, CS.busOf) and the buses kept silent (busMute: the
      mixer's bus M / S, a set of keys). A stack hands each unit its chips' (a second copy's keys end in _2). */
   busGains() {
-    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null, A = (C && C.busA) || null;
-    // the bus tracks' lines (CS.busAutoOf): the fader's value at the song's tick, again each block while they move
-    let V = null, vk = '';
-    if (A) { const t = this.seq.tick; for (const k in A) if (k !== CS.BUS_M) { const v = Math.max(0, Math.min(CS.BUS_MAX, CS.autoAt(A[k], t))) / 100; (V || (V = {}))[k] = v; vk += k + v + ','; } }
+    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null, A = (C && C.busA) || null, vk = this.busLine(A);
     if (B === this.busB && M === this.busM && vk === this.busV) return null; this.busB = B; this.busM = M; this.busV = vk;
+    return this.busNow();
+  }
+  // the bus tracks' lines (CS.busAutoOf): the fader's value at the song's tick, again each block while they move
+  busLine(A) {
+    let vk = ''; this.busL = null;
+    if (A) { const t = this.seq.tick; for (const k in A) if (k !== CS.BUS_M) { const v = Math.max(0, Math.min(CS.BUS_MAX, CS.autoAt(A[k], t))) / 100; (this.busL || (this.busL = {}))[k] = v; vk += k + v + ','; } }
+    return vk;
+  }
+  // every bus's gain now: the fader, its line, its M / S
+  busNow() {
+    const C = this.seq.song, B = (C && C.bus) || null, M = this.busMute || null, V = this.busL;
     const G = {}; for (const k in B || {}) G[k] = B[k]; for (const k in V || {}) G[k] = V[k]; for (const k of M || []) G[k] = 0; return G;
   }
-  setBus(G, sfx) {
-    const M = this.mach, at = (k, c) => { if (c) c.g = G[k + sfx] != null ? G[k + sfx] : 1; };
-    at('2A03', this.apu); at('VRC6', this.vrc6); at('VRC7', this.vrc7); at('FDS', this.fds); at('MMC5', this.mmc5); at('N163', this.n163); at('5B', this.s5b);
-    if (M) { if (this.hw === 'gb') at('DMG', M); else if (this.hw === 'pce') at('HuC6280', M); else if (this.hw === 'msx') { at('PSG', M.psg); at('SCC', M.scc); at('OPLL', M.opll); } else if (this.hw === 'md') { at('YM2612', M.fm); at('SN76489', M.psg); } else if (this.hw === 'sms') { at('SN76489', M.psg); at('OPLL', M.opll); } else if (M instanceof CS.OPNM) { at(M.chip, M.fm); at(M.chip, M.ssg); } else if (CS.X68M && M instanceof CS.X68M) { at('YM2151', M.fm); at('PCM8', M.pcm); } else if (CS.C64M && M instanceof CS.C64M) at('SID', M.sid); else if (CS.SFCM && M instanceof CS.SFCM) at('S-DSP', M.dsp); else if (CS.PSXM && M instanceof CS.PSXM) at('SPU', M.spu); else if (CS.AmigaM && M instanceof CS.AmigaM) at('Paula', M.p); else if (CS.BubbleM && M instanceof CS.BubbleM) { at('AY8910', M.ay1); at('AY8910', M.ay2); at('K005289', M.k); } }
-    const W = this.w; if (!W) return;
-    [this.apu, this.vrc6, this.vrc7, this.fds, this.mmc5, this.n163, this.s5b].forEach((c, k) => { if (c) W.gain(k, c.g); });
-    const S = M && MACH_G[this.hw]; if (S) S.forEach((k, i) => { const c = k === '.' ? M : k && M[k]; if (c) W.gain(7 + i, c.g); });
+  /* each slot's chip (its gain g is the bus fader), its bus key, its number in the engine (render.c core_gain) */
+  slotChips() {
+    const M = this.mach;
+    if (!M) return [this.apu, this.vrc6, this.vrc7, this.fds, this.mmc5, this.n163, this.s5b].map((c, i) => ({ c, k: FC_K[i], w: i }));
+    return (MACH_G[this.hw] || []).map((g, i) => ({ c: g === '.' ? M : g ? M[g] : null, k: MACH_K[this.hw][i], w: 7 + i }));
   }
+  setBus(G, sfx) {
+    const W = this.w, D = this.dacs;
+    this.slotChips().forEach((o, i) => {
+      if (!o.c || !o.k) return; const v = G[o.k + sfx] != null ? G[o.k + sfx] : 1, d = D[i];
+      // a slot through its DAC: the chip at its own level, the fader after the model
+      if (d) { o.c.g = 1; d.gT = v; } else o.c.g = v;
+      if (W) { W.gain(o.w, o.c.g); if (d) W.dacGain(i, v); }
+    });
+  }
+  /* the DAC models (dac.js) of this renderer's buses: compile's dac (CS.dacOf: the buses switched on, by key; sfx a
+     stack's copy's '_2'). A model switched on starts from the chip as it was (its ratio from 0), switched off it fades
+     back in a block and the slot goes back to the chip's gain (dacDone). The N163's multiplexing is the chip's own. */
+  setDac(D, sfx) {
+    const key = D ? JSON.stringify(D) + sfx : sfx; if (key === this.dacK) return; this.dacK = key;
+    const hw = this.mach ? this.hw : 'fc', W = this.w;
+    this.slotChips().forEach((o, i) => {
+      if (!o.k) return; const s = D && D[o.k + sfx], d = this.dacs[i];
+      if (s) {
+        const C = CS.dacCoefs(s, o.k, this.sr, i, hw), fresh = !d;
+        const x = d || (this.dacs[i] = new CS.DacFx(i * 7919 + 17)); x.set(C); x.on = true;
+        if (fresh) { x.gT = x.gC = o.c ? o.c.g : 1; this.busB = undefined; }
+        if (W) W.dac(i, C, true, fresh, x.gC);
+      } else if (d) { d.on = false; if (W) W.dac(i, null, false, false); }
+      if (o.k === 'N163' && this.n163) { const m = !!(s && s.mux); this.n163.mux = m; if (W) W.n163mux(m); }
+    });
+  }
+  // after a block: the models faded out go (their slots' gains back to the chips: the bus faders are set again)
+  dacDone() { const D = this.dacs, W = this.w; for (let i = 0; i < D.length; i++) if (D[i] && (W ? !D[i].on && W.dacIsDone(i) : D[i].done)) { D[i] = null; if (this.w) this.w.dacOff(i); this.busB = undefined; } }
   /* the master's inserts (EQ, compressor, limiter: CS.MasterChain) on this renderer's own output (the exports; the page's
      worklet runs its own chain on the song and the hand-played notes together). opt.inline: the linear-phase EQ's
      kernel made here. After a start, prime() lets the chain's delay go by, so the output lines up with the song. */
@@ -324,9 +393,14 @@ class Renderer {
   }
   // a block's start: the bus faders and the master's line at the song's tick (a stack's unit: its parent does it)
   pre() {
-    const BG = this.raw ? null : this.busGains();
-    if (!this.raw) { const C = this.seq.song, MA = C && C.busA && C.busA[CS.BUS_M]; this.master = MA ? Math.max(0, Math.min(CS.MASTER_MAX, CS.autoAt(MA, this.seq.tick))) / 100 : this.master0; }
-    if (BG) { if (this.subs) this.subs.forEach((r, k) => { const c = this.units[k].copy || 1; r.setBus(BG, c > 1 ? '_' + c : ''); }); else this.setBus(BG, ''); }
+    if (this.raw) return;
+    const C = this.seq.song, MA = C && C.busA && C.busA[CS.BUS_M], D = (C && C.dac) || null, sfx = k => { const c = this.units[k].copy || 1; return c > 1 ? '_' + c : ''; };
+    this.master = MA ? Math.max(0, Math.min(CS.MASTER_MAX, CS.autoAt(MA, this.seq.tick))) / 100 : this.master0;
+    // the DAC models first: one switched on or gone wants the bus gains set again (a stack's units say so by busB)
+    if (this.subs) this.subs.forEach((r, k) => r.setDac(D, sfx(k))); else this.setDac(D, '');
+    let BG = this.busGains();
+    if (!BG && this.subs && this.subs.some(r => r.busB === undefined)) { this.busLine(C && C.busA); BG = this.busNow(); }
+    if (BG) { if (this.subs) this.subs.forEach((r, k) => { r.busB = null; r.setBus(BG, sfx(k)); }); else this.setBus(BG, ''); }
   }
   render1(out, n, off, outR) {
     off = off || 0;
@@ -353,25 +427,51 @@ class Renderer {
       W.master(this.master, this.raw || this.dry);
       const pk = W.render(len, n, out, off, outR || null); this.nextFrame -= len;
       if (pk[0] > this.peak[0]) this.peak[0] = pk[0]; if (pk[1] > this.peak[1]) this.peak[1] = pk[1];
+      this.dacDone();
       return;
     }
     this.ends(len); this.nextFrame -= len;
     const T = this.tmp; T.fill(0, 0, n);
     if (this.mach) {
-      if (this.mach.mono) { this.blipL.read(T, n, 1); if (this.mach.filter) this.mach.filter(T, n, 0, this.sr); this.post(T, out, off, n, this.fl[0]); if (outR) outR.set(out.subarray(off, off + n), off); return; }
-      const R = this.tmpR; R.fill(0, 0, n); this.blipL.read(T, n, 1); this.blipR.read(R, n, 1);
+      const mono = this.sbMono, R = this.tmpR; if (!mono) R.fill(0, 0, n);
+      this.slots(T, mono ? null : R, n);
+      if (mono) { if (this.mach.filter) this.mach.filter(T, n, 0, this.sr); this.post(T, out, off, n, this.fl[0]); if (outR) outR.set(out.subarray(off, off + n), off); this.dacDone(); return; }
       if (this.mach.filter) { this.mach.filter(T, n, 0, this.sr); this.mach.filter(R, n, 1, this.sr); }   // (the Amiga's LED filter)
       if (outR) { this.post(T, out, off, n, this.fl[0]); this.post(R, outR, off, n, this.fl[1]); }
       else { for (let i = 0; i < n; i++) T[i] = (T[i] + R[i]) * 0.5; this.post(T, out, off, n, this.fl[0]); }
-      return;
+      this.dacDone(); return;
     }
-    this.blip.read(T, n, 1);
+    // the Famicom: the 2A03 and each expansion's own buffer (in the slots' order), the FDS after its RC low-pass
+    if (this.slA.length < n) { this.slA = new Float32Array(n); this.slB = new Float32Array(n); }
+    const D = this.dacs, A = this.slA;
+    for (let i = 0; i < 7; i++) {
+      if (i === 3) continue; const d = D[i], b = this.fcB[i];
+      if (!d) { b.read(T, n, 1); continue; }
+      A.fill(0, 0, n); b.read(A, n, 1); d.run(A, null, n); for (let j = 0; j < n; j++) T[j] += A[j];
+    }
     if (this.chips.FDS && this.fds) {   // the FDS's RC low-pass, then into the mix
       const F = this.tmpF; F.fill(0, 0, n); this.blipF.read(F, n, 1); const a = this.fdsA; let y = this.fdsLp;
-      for (let i = 0; i < n; i++) { y += a * (F[i] - y); T[i] += y; } this.fdsLp = y;
+      if (!D[3]) { for (let i = 0; i < n; i++) { y += a * (F[i] - y); T[i] += y; } }
+      else { for (let i = 0; i < n; i++) { y += a * (F[i] - y); F[i] = y; } D[3].run(F, null, n); for (let i = 0; i < n; i++) T[i] += F[i]; }
+      this.fdsLp = y;
     }
     this.post(T, out, off, n, this.fl[0]);
     if (outR) outR.set(out.subarray(off, off + n), off);
+    this.dacDone();
+  }
+  /* a machine's slots into T (and R): each chip's own buffers, through its DAC model when it has one (the bubble's
+     second AY through its switchable low pass, slotFilter, first) */
+  slots(T, R, n) {
+    if (this.slA.length < n) { this.slA = new Float32Array(n); this.slB = new Float32Array(n); }
+    const S = this.sbs, D = this.dacs, M = this.mach, A = this.slA, B = this.slB;
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i]; if (!s) continue; const d = D[i], f = M.slotF && M.slotF[i];
+      if (!d && !f) { s[0].read(T, n, 1); if (R) s[1].read(R, n, 1); continue; }
+      A.fill(0, 0, n); s[0].read(A, n, 1); if (R) { B.fill(0, 0, n); s[1].read(B, n, 1); }
+      if (f) M.slotFilter(i, A, n, this.sr);
+      if (d) d.run(A, R ? B : null, n);
+      for (let j = 0; j < n; j++) T[j] += A[j]; if (R) for (let j = 0; j < n; j++) R[j] += B[j];
+    }
   }
   /* the levels of the channels whose chip rings on by itself (LV), 0 - 1, by channel id: the mixer's meters follow
      them after the note */

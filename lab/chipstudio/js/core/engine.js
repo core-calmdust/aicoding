@@ -375,7 +375,7 @@ function compile(proj, song) {
   if (CS.isMulti(proj)) {   // a stack: each unit compiled as its own hardware; ch keeps every channel under its own name
     const U = CS.unitsOf(proj), units = U.map(u => compile(CS.unitProj(proj, u), CS.unitSong(proj, song, u))), ch = {};
     U.forEach((u, k) => { const sx = (u.copy || 1) > 1 ? '_' + u.copy : ''; for (const id in units[k].ch) if (units[k].ch[id].length) ch[id + sx] = units[k].ch[id]; });
-    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song), busA: CS.busAutoOf(song), mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null };
+    return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: [], auto: {}, pan: null, units, multi: true, bus: CS.busOf(song), busA: CS.busAutoOf(song), mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null, dac: CS.dacOf ? CS.dacOf(song, proj) : null };
   }
   const flat = [], key = new Map();
   const fi = (ii, li) => { const k = ii * 64 + li; if (!key.has(k)) { key.set(k, flat.length); flat.push(resolve(proj.insts[ii] || { layers: [{}] })[li] || {}); } return key.get(k); };
@@ -410,7 +410,7 @@ function compile(proj, song) {
   // stereo hardware: each channel's pan (-100 … 100), where it is not the middle
   let pan = null;
   if (CS.hwPans(CS.hwOf(proj))) for (const c of CH) { const p = CS.panOf(song, c.id); if (p && ch[c.id].length && CS.chPans(c)) (pan || (pan = {}))[c.id] = p; }
-  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), busA: CS.busAutoOf(song), mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null, echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
+  return { len: song.len, loop: song.loop != null ? song.loop : 0, ch, insts: flat, auto, pan, bus: CS.busOf(song), busA: CS.busAutoOf(song), dac: CS.dacOf ? CS.dacOf(song, proj) : null, mfxA: CS.mfxAutoOf ? CS.mfxAutoOf(song) : null, echo: hw === 'sfc' && CS.echoOf ? CS.echoOf(song) : null, rev: hw === 'ps1' && CS.psxRevOf ? CS.psxRevOf(song) : null, led: hw === 'amiga' && song.led ? 1 : 0, bflt: hw === 'bubble' && song.bflt ? 1 : 0 };
 }
 CS.compile = compile;
 /* the bus faders (12-16 こあ「音源ごとにバストラック」): a fader for each sound chip of the song (a stack's second copy

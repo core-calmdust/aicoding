@@ -50,7 +50,7 @@ void mmc5_write(Mmc5 *c, int a, int v, double t); void mmc5_end(Mmc5 *c, double 
 typedef struct NCache { int o, L, g; double m; } NCache;
 typedef struct N163 {
   Blip *bus; int mute, dc; double g;
-  uint8_t ram[128]; int adr, inc; double next; int cur; double out; float chl[8], chm[8]; int gen; NCache cache[8];
+  uint8_t ram[128]; int adr, inc; double next; int cur; double out; float chl[8], chm[8]; int gen; NCache cache[8]; int mux;
 } N163;
 void n163_init(N163 *c, Blip *bus); void n163_reset(N163 *c);
 void n163_write(N163 *c, int a, int v, double t); void n163_writeRam(N163 *c, int r, int v, double t); void n163_end(N163 *c, double len);
@@ -98,6 +98,17 @@ int mach_mono(Mach *M);
 void mach_write(Mach *M, int a, int v, double t);
 void mach_end(Mach *M, double len);
 int mach_has_filter(Mach *M);
+/* each chip onto its slot's buffers (S[i][0] left, S[i][1] right or 0; render.js ROUTE), the slots a machine has, the
+   slots read through a filter of the machine's first (the bubble's second AY: mach_slot_filter) */
+void mach_route(Mach *M, Blip *S[4][2]);
+int mach_nslots(Mach *M);
+int mach_slot_has_filter(Mach *M, int i);
+void mach_slot_filter(Mach *M, int i, float *B, int n, double sr);
+/* ---------------- the buses' DAC models (dac.c, dac.js) ---------------- */
+#define DAC_NC 64
+typedef struct Dac { double C[DAC_NC]; double S[2][9]; uint32_t rng[2]; double hc[6], hs[6]; double mixC, gC, gT; int on; } Dac;
+void dac_init(Dac *d, int seed);
+void dac_run(Dac *d, float *A, float *B, int n);
 void mach_filter(Mach *M, float *T, int n, int side, double sr);
 void mach_set_mute(Mach *M, int m);
 void mach_set_chips(Mach *M, int flags, int paulaSep);

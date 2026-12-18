@@ -40,7 +40,25 @@ const tweaks = {
   declick: r => r.setDeclick(false),
   flat: r => r.setStage('flat'),
   master: r => { r.master = 1.7; },
+  // the DAC models (dac.js): every bus through its chip's first / last model; the knobs at their far ends; switched off
+  // and on again while the song plays, with a bus fader on it
+  dac: (r, C, p) => { C.dac = dacAll(p, 0); },
+  dac2: (r, C, p) => { C.dac = dacAll(p, -1); },
+  dacx: (r, C, p) => { C.dac = dacAll(p, 0, { bits: 3, mm: 100, rate: 7000, hp: 400, lp: 2500, res: 100, drive: 100, asym: -80, xt: 30, hiss: -40, hum: -50, buzz: 100, mix: 70, out: 6 }); },
+  dacsw: (r, C, p) => {
+    const on = dacAll(p, 0, { mix: 60 }); let b = 0; const pre = r.pre.bind(r);
+    C.bus = {}; for (const k in on) C.bus[k] = 0.6;
+    r.pre = () => { b++; C.dac = b < 30 ? on : b < 70 ? null : b < 75 ? dacAll(p, -1) : on; if (b === 90) for (const k in on) C.bus[k] = 0.3; pre(); };
+  },
 };
+function dacAll(p, which, over) {
+  const D = {};
+  for (const c of CS.channels(p)) {
+    const k = CS.busKey(c); if (D[k]) continue; const ch = CS.dacChip(k), M = CS.dacModels(ch); if (!M.length) continue;
+    const m = M[which < 0 ? M.length - 1 : which]; D[k] = CS.dacNorm(Object.assign({ on: true, m: m.id }, over || {}), ch, CS.dacHw(p, k));
+  }
+  return D;
+}
 const seen = new Set();
 for (const [hw, d] of songs) {
   if (seen.has(hw)) continue; seen.add(hw);

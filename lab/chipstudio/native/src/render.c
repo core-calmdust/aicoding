@@ -11,6 +11,10 @@ typedef struct Core {
   double gain, hwG, master; int raw;
   double h1, h2, lpA, fl[2][5]; int setl, sk;   /* setl, sk: the settling (core_settle) */
   float *tmp, *tmpR, *tmpF, *outL, *outR; double pk[2];
+  /* each bus slot its own buffers (render.js fcB / sbs): the Famicom's expansions' (slots 1, 2, 4, 5, 6), a machine's
+     slots after its first (whose buffers are blipL / blipR); and the slots' DAC models (dac.c) */
+  Blip fcb[7]; Blip mb[4][2]; int mbOn[4][2]; Blip *sb[4][2]; int nsb, sbMono;
+  Dac *dac[7]; float *slA, *slB;
 } Core;
 
 B8_EXPORT(core_new) Core *core_new(double sr, int block) {
@@ -23,14 +27,24 @@ B8_EXPORT(core_new) Core *core_new(double sr, int block) {
   blip_init(&c->blipF, CPU_CLOCK, sr, c->block); fds_init(&c->fds, &c->blipF);
   c->fdsA = 1 - m_exp(-2 * PI * 2000 / sr); c->fdsLp = 0;
   mmc5_init(&c->mmc5, &c->blip); n163_init(&c->n163, &c->blip); s5b_init(&c->s5b, &c->blip);
+  for (int i = 1; i < 7; i++) if (i != 3) blip_init(&c->fcb[i], CPU_CLOCK, sr, c->block);
+  c->vrc6.bus = &c->fcb[1]; c->vrc7.bus.a = &c->fcb[2]; c->mmc5.bus = &c->fcb[4]; c->n163.bus = &c->fcb[5]; c->s5b.bus = &c->fcb[6];
   c->chips = C_VRC6; c->hw = HW_FC; c->gain = 1.35; c->hwG = 1.12; c->master = 1;
   int B = c->block;
   c->tmp = (float *)b8_alloc(4 * B); c->tmpR = (float *)b8_alloc(4 * B); c->tmpF = (float *)b8_alloc(4 * B);
   c->outL = (float *)b8_alloc(4 * B); c->outR = (float *)b8_alloc(4 * B);
+  c->slA = (float *)b8_alloc(4 * B); c->slB = (float *)b8_alloc(4 * B);
   return c;
 }
+static void mslots_free(Core *c) {
+  for (int i = 0; i < 4; i++) for (int s = 0; s < 2; s++) if (c->mbOn[i][s]) { blip_done(&c->mb[i][s]); c->mbOn[i][s] = 0; }
+  memset(c->sb, 0, sizeof c->sb); c->nsb = 0;
+}
+static void dacs_free(Core *c) { for (int i = 0; i < 7; i++) if (c->dac[i]) { b8_free(c->dac[i]); c->dac[i] = 0; } }
 B8_EXPORT(core_free) void core_free(Core *c) {
   blip_done(&c->blip); blip_done(&c->blipF);
+  for (int i = 1; i < 7; i++) if (i != 3) blip_done(&c->fcb[i]);
+  mslots_free(c); dacs_free(c); b8_free(c->slA); b8_free(c->slB);
   if (c->mach) mach_free(c->mach);
   if (c->hasLR) { blip_done(&c->blipL); blip_done(&c->blipR); }
   b8_free(c->tmp); b8_free(c->tmpR); b8_free(c->tmpF); b8_free(c->outL); b8_free(c->outR); b8_free(c);
@@ -48,7 +62,17 @@ B8_EXPORT(core_set_hw) void core_set_hw(Core *c, int hw, int stereo, double hwG)
     double clk = mach_clock(hw); c->mF = clk / CPU_CLOCK;
     blip_init(&c->blipL, clk, c->sr, c->block); blip_init(&c->blipR, clk, c->sr, c->block); c->hasLR = 1;
     c->mach = mach_new(hw, &c->blipL, &c->blipR);
-  } else if (c->mach) { mach_free(c->mach); c->mach = 0; }
+    /* each chip its own slot (render.js sbs; slot 0 is blipL / blipR, a mono machine's right side none), and the chips onto them */
+    mslots_free(c); dacs_free(c);
+    int mono = !stereo || mach_mono(c->mach); c->sbMono = mono; c->nsb = mach_nslots(c->mach);
+    c->sb[0][0] = &c->blipL; c->sb[0][1] = mono ? 0 : &c->blipR;
+    for (int i = 1; i < c->nsb; i++) {
+      blip_init(&c->mb[i][0], clk, c->sr, c->block); c->mbOn[i][0] = 1; c->sb[i][0] = &c->mb[i][0];
+      if (!mono) { blip_init(&c->mb[i][1], clk, c->sr, c->block); c->mbOn[i][1] = 1; c->sb[i][1] = &c->mb[i][1]; }
+    }
+    if (hw == HW_SMS) { c->sb[0][0] = c->sb[0][1] = 0; }
+    mach_route(c->mach, c->sb);
+  } else { if (c->mach) { mach_free(c->mach); c->mach = 0; } mslots_free(c); dacs_free(c); }
 }
 /* the output stage's coefficients (reset: its filters' state too, as render.js setStage makes them new) */
 B8_EXPORT(core_stage) void core_stage(Core *c, double h1, double h2, double lpA, int reset) { c->h1 = h1; c->h2 = h2; c->lpA = lpA; if (reset) memset(c->fl, 0, sizeof c->fl); }
@@ -126,6 +150,19 @@ static void post(Core *c, const float *T, float *out, int n, int sd) {
   F[0] = x1; F[1] = y1; F[2] = x2; F[3] = y2; F[4] = lp;
   if (pk > c->pk[sd]) c->pk[sd] = pk; if (!sd && !c->stereo && pk > c->pk[1]) c->pk[1] = pk;
 }
+/* a machine's slots into T (and R): each chip's own buffers, through its DAC model when it has one (the bubble's
+   second AY through its switchable low pass first; render.js slots) */
+static void slots(Core *c, float *T, float *R, int n) {
+  Mach *M = c->mach; float *A = c->slA, *B = c->slB;
+  for (int i = 0; i < c->nsb; i++) {
+    if (!c->sb[i][0]) continue; Dac *d = c->dac[i]; int f = mach_slot_has_filter(M, i);
+    if (!d && !f) { blip_read(c->sb[i][0], T, n, 1, 0); if (R) blip_read(c->sb[i][1], R, n, 1, 0); continue; }
+    memset(A, 0, 4 * n); blip_read(c->sb[i][0], A, n, 1, 0); if (R) { memset(B, 0, 4 * n); blip_read(c->sb[i][1], B, n, 1, 0); }
+    if (f) mach_slot_filter(M, i, A, n, c->sr);
+    if (d) dac_run(d, A, R ? B : 0, n);
+    for (int j = 0; j < n; j++) T[j] = (float)((double)T[j] + A[j]); if (R) for (int j = 0; j < n; j++) R[j] = (float)((double)R[j] + B[j]);
+  }
+}
 /* the block: the chips to its end (len CPU cycles), n samples into outL (and outR when wantR: a mono machine copies;
    without it stereo hardware is folded to mono). The peaks of this block: core_peak. */
 B8_EXPORT(core_render) void core_render(Core *c, double len, int n, int wantR) {
@@ -133,22 +170,44 @@ B8_EXPORT(core_render) void core_render(Core *c, double len, int n, int wantR) {
   ends(c, len);
   float *T = c->tmp; memset(T, 0, 4 * n);
   if (c->mach) {
-    Mach *M = c->mach;
-    if (mach_mono(M)) { blip_read(&c->blipL, T, n, 1, 0); if (mach_has_filter(M)) mach_filter(M, T, n, 0, c->sr); post(c, T, c->outL, n, 0); if (wantR) memcpy(c->outR, c->outL, 4 * n); return; }
-    float *R = c->tmpR; memset(R, 0, 4 * n); blip_read(&c->blipL, T, n, 1, 0); blip_read(&c->blipR, R, n, 1, 0);
+    Mach *M = c->mach; int mono = c->sbMono; float *R = c->tmpR; if (!mono) memset(R, 0, 4 * n);
+    slots(c, T, mono ? 0 : R, n);
+    if (mono) { if (mach_has_filter(M)) mach_filter(M, T, n, 0, c->sr); post(c, T, c->outL, n, 0); if (wantR) memcpy(c->outR, c->outL, 4 * n); return; }
     if (mach_has_filter(M)) { mach_filter(M, T, n, 0, c->sr); mach_filter(M, R, n, 1, c->sr); }
     if (wantR) { post(c, T, c->outL, n, 0); post(c, R, c->outR, n, 1); }
     else { for (int i = 0; i < n; i++) T[i] = (float)(((double)T[i] + R[i]) * 0.5); post(c, T, c->outL, n, 0); }
     return;
   }
-  blip_read(&c->blip, T, n, 1, 0);
+  /* the Famicom: the 2A03 and each expansion's own buffer in the slots' order, the FDS after its RC low-pass */
+  float *A = c->slA;
+  for (int i = 0; i < 7; i++) {
+    if (i == 3) continue; Blip *b = i ? &c->fcb[i] : &c->blip; Dac *d = c->dac[i];
+    if (!d) { blip_read(b, T, n, 1, 0); continue; }
+    memset(A, 0, 4 * n); blip_read(b, A, n, 1, 0); dac_run(d, A, 0, n); for (int j = 0; j < n; j++) T[j] = (float)((double)T[j] + A[j]);
+  }
   if (c->chips & C_FDS) {
     float *Fb = c->tmpF; memset(Fb, 0, 4 * n); blip_read(&c->blipF, Fb, n, 1, 0); double a = c->fdsA, y = c->fdsLp;
-    for (int i = 0; i < n; i++) { y += a * (Fb[i] - y); T[i] = (float)(T[i] + y); } c->fdsLp = y;
+    if (!c->dac[3]) { for (int i = 0; i < n; i++) { y += a * (Fb[i] - y); T[i] = (float)(T[i] + y); } }
+    else { for (int i = 0; i < n; i++) { y += a * (Fb[i] - y); Fb[i] = (float)y; } dac_run(c->dac[3], Fb, 0, n); for (int i = 0; i < n; i++) T[i] = (float)((double)T[i] + Fb[i]); }
+    c->fdsLp = y;
   }
   post(c, T, c->outL, n, 0);
   if (wantR) memcpy(c->outR, c->outL, 4 * n);
 }
+
+/* a bus's DAC model (render.js setDac): its coefficients (dac.js CS.dacCoefs, DAC_NC numbers), on or fading out; a
+   new one (fresh) starts from the chip's gain g0 at a ratio of 0. core_dac_done: faded out (then core_dac_off) */
+B8_EXPORT(core_dac) void core_dac(Core *c, int i, const double *C, int on, int fresh, double g0) {
+  if (i < 0 || i > 6) return; Dac *d = c->dac[i];
+  if (!d) { if (!on) return; d = c->dac[i] = (Dac *)b8_alloc(sizeof(Dac)); dac_init(d, i * 7919 + 17); fresh = 1; }
+  if (C) memcpy(d->C, C, sizeof d->C);
+  d->on = on;
+  if (fresh) d->gT = d->gC = g0;
+}
+B8_EXPORT(core_dac_gain) void core_dac_gain(Core *c, int i, double g) { if (i >= 0 && i < 7 && c->dac[i]) c->dac[i]->gT = g; }
+B8_EXPORT(core_dac_done) int core_dac_done(Core *c, int i) { Dac *d = i >= 0 && i < 7 ? c->dac[i] : 0; return d ? (!d->on && d->mixC == 0) : 1; }
+B8_EXPORT(core_dac_off) void core_dac_off(Core *c, int i) { if (i >= 0 && i < 7 && c->dac[i]) { b8_free(c->dac[i]); c->dac[i] = 0; } }
+B8_EXPORT(core_n163mux) void core_n163mux(Core *c, int on) { c->n163.mux = on; }
 
 /* a channel's level for the mixer's meters (kind 0: the VRC7; else mach_lv) */
 B8_EXPORT(core_lv) double core_lv(Core *c, int kind, int ch) { if (kind == 0) return opll_lv(&c->vrc7, ch); return c->mach ? mach_lv(c->mach, kind, ch) : -1; }

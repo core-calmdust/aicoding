@@ -45,6 +45,15 @@ function ready(inst) {
     write(a, v, t) { X.core_write(this.p, a, v, t); }
     pcmClear() { X.core_pcm_clear(this.p); }
     lv(kind, ch) { return X.core_lv(this.p, kind, ch); }   // a channel's level for the meters (render.js LV)
+    // a bus slot's DAC model (render.js setDac, dac.js CS.dacCoefs): its numbers, on, new (from the chip's gain g0)
+    dac(i, C, on, fresh, g0) {
+      let q = 0; if (C) { q = X.b8_malloc(C.length * 8); new Float64Array(mem.buffer, q, C.length).set(C); }
+      X.core_dac(this.p, i, q, on ? 1 : 0, fresh ? 1 : 0, g0 == null ? 1 : g0); if (q) X.b8_mfree(q);
+    }
+    dacGain(i, g) { X.core_dac_gain(this.p, i, g); }
+    dacIsDone(i) { return !!X.core_dac_done(this.p, i); }
+    dacOff(i) { X.core_dac_off(this.p, i); }
+    n163mux(m) { X.core_n163mux(this.p, m ? 1 : 0); }
     // one sample's data: kind (render.c mach_pcm_add), its array (null: an empty entry), and its numbers
     pcm(kind, d, a, b) {
       if (!d) { X.core_pcm_add(this.p, kind, 0, -1, a || 0, b || 0, 0); return; }

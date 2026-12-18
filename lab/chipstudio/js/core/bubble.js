@@ -61,8 +61,8 @@ class K5289 {
 K5289.prototype.g = 1;
 CS.K5289 = K5289;
 
-/* the machine: the first AY and the wave chip into the main buffer; the second AY into a buffer of its own (the
-   renderer's right one, this machine being mono), read back, low-passed when switched in, and added (filter()) */
+/* the machine: each chip into its own slot (render.js ROUTE: the renderer reads them), the second AY's low-passed when
+   switched in (slotFilter) */
 class BubbleM {
   constructor(L, R) {
     this.L = L; this.R = R; this.mono = true; this.ay1 = new CS.AYPSG(L, CS.BUBBLE_AY_CLOCK); this.ay2 = new CS.AYPSG(R, CS.BUBBLE_AY_CLOCK);
@@ -83,15 +83,17 @@ class BubbleM {
     } else if (k === 0x12) { if (r === 0x2000) this.flt = v ? 1 : 0; else this.k.write(r, v, t); }
   }
   end(len) { this.ay1.end(len); this.ay2.end(len); this.k.end(len); }
-  // the second AY's buffer, through its low pass (one pole at ≈ 4 kHz: 1194 Ω × 33 nF) when switched in, into the output
-  filter(T, n, side, sr) {
-    if (side) return; let B = this.tmp; if (!B || B.length < n) B = this.tmp = new Float32Array(Math.max(n, 4096)); B.fill(0, 0, n); this.R.read(B, n, 1);
-    if (!this.flt) { for (let i = 0; i < n; i++) T[i] += B[i]; this.y = B[n - 1] || 0; return; }
+  /* the second AY's slot (its own buffer, render.js slots), through its low pass (one pole at ≈ 4 kHz: 1194 Ω × 33 nF)
+     when switched in, before it joins the mix (and before its DAC model, dac.js) */
+  slotFilter(i, B, n, sr) {
+    if (i !== 1) return;
+    if (!this.flt) { this.y = B[n - 1] || 0; return; }
     const a = 1 - Math.exp(-2 * Math.PI * CS.BUBBLE_LP / sr); let y = this.y;
-    for (let i = 0; i < n; i++) { y += a * (B[i] - y); T[i] += y; }
+    for (let k = 0; k < n; k++) { y += a * (B[k] - y); B[k] = y; }
     this.y = y;
   }
 }
+BubbleM.prototype.slotF = [false, true, false];
 CS.BUBBLE_LP = 1 / (2 * Math.PI * 1194 * 33e-9);   // ≈ 4.04 kHz
 CS.BubbleM = BubbleM;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
