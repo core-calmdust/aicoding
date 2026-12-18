@@ -433,13 +433,14 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 ## 27. The dark stages (src/beam.s DkSwap / DarkFix / DkGrey / MathRegs; こあ 2026-12-18「ステージ6などの暗いステージを暗くすることはできませんか？」, then「もう少しアーケードの感じに寄せられませんか」「敵やオブジェクトがはっきり見えて暗くなってる意味があまりない」)
 
 - Stages 6 (the tunnel) and 15 (the attic), st_flags 1: the browser's drawDark (black at 0.86 with soft holes) as the
-  colour math. Outside the holes the fixed colour DK_G (4 of 31) is subtracted and the result halved (CGADSUB DK_AD
+  colour math. Outside the holes the fixed colour DK_G (12 of 31; 4 before こあ 2026-12-19「もっと暗くできないか」) is subtracted and the result halved (CGADSUB DK_AD
   $F7: BG1-3, the backdrop and OBJ palettes 4-7). Halving stands in for the browser's multiply: the walls stay faintly
   there (subtracting 16 unhalved made them flat black), and ghosts, tickets, batteries and sparks (OBJ palettes 4-7)
   sink into the dark with the rest, about half bright as in the browser, where each ghost only has a faint glow hole.
   Stella, the cart and her arm are OBJ palettes 0-3, which the colour math never touches (always lit, as the browser's
-  headlamp hole round her). Measured: the world's mean luminance on stage 6 / 15 is ~4 / ~6-9 in the browser, ~2-4 /
-  ~6 now.
+  headlamp hole round her). Measured with DK_G 4: the world's mean luminance on stage 6 / 15 was ~4 / ~6-9 in the
+  browser, ~2-4 / ~6 here; with 12 the tunnel's walls go to black, the attic's beams and furniture stay as faint
+  silhouettes, the rails and the ghosts dim but readable.
 - Channel 6 writes the math per line on a dark stage's play (hd6_want / hd6_show 3: mode 3, CGADSUB ×2 and COLDATA ×2,
   hdma.s; DarkFix builds the 4 entries: the HUD's lines 0-15 and 215-223 no math, so the halving leaves them alone;
   CardHdma keeps hd6_want 3 while dk_sw is on). MathRegs leaves CGADSUB $A7 for the frames channel 6 does not write it
@@ -457,6 +458,6 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   (a disc r 2 of index 3, a glint of 6) is 'p' / '7' there; pack.js throws if the cart's palette stops matching.
 - The attic's lightning (game.js atticFlash, frame % 420) thins the dark per frame (DK_FLASH, words of CGADSUB | COLDATA):
   atticFlash 3 (black at 0.1) no math, 2 (0.35) DK_G taken off unhalved ($B7), 1 (0.6) halved only.
-- The pause keeps it darker than the rest: (colour − DK_PS 12) / 2 over the whole screen (CGADSUB $FF).
+- The pause keeps it darker than the rest: (colour − DK_PS 18) / 2 over the whole screen (CGADSUB $FF).
 - Cost (#6950): the stage 15 run (NODIE, 2400 frames) 2 → 6 late frames, stage 6 1 → 2. The per-line math changed
   only what the colour table holds (4 entries for 3) and LampDraw a few cycles a lamp.
