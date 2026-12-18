@@ -56,7 +56,7 @@ function want(A, c, p, vel, cb, first) {
 function drop(cb) { for (const j of queue.concat([...running.values()])) { const i = j.cbs.indexOf(cb); if (i >= 0) j.cbs.splice(i, 1); } }
 function done(j, pic) { if (pic) cache.set(j.key, pic); for (const cb of j.cbs) cb(pic); }
 // the helpers: one fewer than the machine's threads, at most 4 (none where the browser has no workers)
-const CORE = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'render', 'model', 'presets'].map(n => 'js/core/' + n + '.js');
+const CORE = ['blip', 'apu', 'vrc6', 'vrc7', 'fds', 'mmc5', 'n163', 's5b', 'gb', 'pce', 'msx', 'fm4', 'sn76489', 'pcm', 'md', 'opn', 'x68k', 'sid', 'spc', 'paula', 'bubble', 'psx', 'engine', 'dmc', 'b8core', 'wasm', 'dac', 'render', 'model', 'presets'].map(n => 'js/core/' + n + '.js');
 function src(path) { for (const s of document.scripts) if (s.src && new URL(s.src).pathname.endsWith('/' + path)) return s.src; return null; }
 function helpers(A) {
   if (pool === false) return null;

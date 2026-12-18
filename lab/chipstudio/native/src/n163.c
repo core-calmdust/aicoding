@@ -7,7 +7,7 @@ void n163_reset(N163 *c) {
   for (int k = 0; k < 8; k++) { c->chl[k] = 0; c->chm[k] = 0; c->cache[k].o = -1; c->cache[k].L = 0; c->cache[k].g = -1; c->cache[k].m = 0; }
   c->gen = 0;
 }
-void n163_init(N163 *c, Blip *bus) { memset(c, 0, sizeof *c); c->bus = bus; c->g = 1; n163_reset(c); }
+void n163_init(N163 *c, Blip *bus) { memset(c, 0, sizeof *c); c->bus = bus; c->g = 1; c->mux = 0; n163_reset(c); }
 static int count(N163 *c) { return ((c->ram[0x7F] >> 4) & 7) + 1; }
 static void step(N163 *c, int k) {
   uint8_t *R = c->ram; int b = 0x78 - 8 * k;
@@ -23,17 +23,18 @@ static void step(N163 *c, int k) {
     c->chm[k] = f ? (float)(C->m * (R[b + 7] & 15)) : c->chl[k];
   }
 }
-static void emit(N163 *c, double t) {
+static void emit(N163 *c, double t, int j) {
   int n = count(c), m = c->mute; double sum = 0;
   for (int k = 0; k < n; k++) { if (!(m >> k & 1)) sum += c->dc ? (double)c->chl[k] - (double)c->chm[k] : (double)c->chl[k]; }
+  if (c->mux) sum = (m >> j & 1) ? 0 : (c->dc ? (double)c->chl[j] - (double)c->chm[j] : (double)c->chl[j]) * n;   /* the time multiplexing (n163.js) */
   double o = sum / n * K * c->g;
   if (o != c->out) { blip_add(c->bus, t, o - c->out); c->out = o; }
 }
 static void run(N163 *c, double tEnd) {
   while (c->next < tEnd) {
     int n = count(c); if (c->cur >= n) c->cur = 0;
-    step(c, c->cur); c->cur = (c->cur + 1) % n;
-    emit(c, c->next); c->next += 15;
+    int j = c->cur; step(c, j); c->cur = (j + 1) % n;
+    emit(c, c->next, j); c->next += 15;
   }
 }
 void n163_write(N163 *c, int a, int v, double t) {

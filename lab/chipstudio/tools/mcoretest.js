@@ -1,7 +1,7 @@
 // BIT8YTE test: the parallel playback (js/core/par.js: the helpers' ParPart, the worklet's ParMix) against one thread.
 // Every demo is played as the worklet plays it alone (one renderer, blocks of 128) and as the helpers and the worklet
 // play it together (1–4 helpers, the units shared out by CS.parPlan), with the same changes on the way at the same
-// blocks: the song edited, channels muted, a bus silenced, the master moved, another output stage, a jump (a new play),
+// blocks: the song edited, the buses' DAC models on, channels muted, a bus silenced, the master moved, another output stage, a jump (a new play),
 // a stop and its tail. The samples must be the same, bit for bit (the dry output too: the master's inserts' input).
 //   node lab/chipstudio/tools/mcoretest.js [--only hw] [--secs N] [--n K] [--wav]
 const L = require('./load.js'); const CS = L.load();
@@ -12,10 +12,12 @@ const clone = x => JSON.parse(JSON.stringify(x));
 // the changes: block → what the page sends
 function script(p, s) {
   const C = CS.compile(p, s), s2 = clone(s); for (const k in s2.tracks) for (const n of s2.tracks[k].notes || []) n.p = Math.min(120, n.p + 2);
+  const s3 = clone(s2); s3.dac = {}; for (const k of new Set(CS.channels(p).map(CS.busKey))) if (CS.dacModels(CS.dacChip(k)).length) s3.dac[k] = { on: true, mix: 80, hiss: -70 };
   const ids = CS.channels(p).map(c => c.id), keys = [...new Set(CS.channels(p).map(CS.busKey))], st = CS.HW[CS.hwOf(p)].stages;
   return [
     [0, { type: 'project', proj: p }], [0, { type: 'stage', k: st[0] }], [0, { type: 'mute', ids: [] }], [0, { type: 'play', song: C, at: 0 }],
     [150, { type: 'song', song: CS.compile(p, s2) }],
+    [200, { type: 'song', song: CS.compile(p, s3) }],   // the buses through their DAC models (dac.js), till the jump
     [260, { type: 'mute', ids: ids.filter((_, i) => i % 2) }],
     [330, { type: 'bus', keys: keys.slice(0, 1) }],
     [400, { type: 'master', v: 140 }],
