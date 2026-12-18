@@ -231,7 +231,7 @@ extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 /* the title (front.c, bank 30) */
 void title_run(void), select_run(void), story_run(void), map_run(void), debug_run(void); extern u8 front_res;
 
-void clear_idle(void), card_idle(void), cone_build(void);
+void clear_idle(void), card_idle(void), cone_end(void);
 int main(void) {
   __asm__ volatile("sei");
   copy_data();
@@ -325,7 +325,7 @@ run:
     far(15, moon_frame);   /* (the backdrops' moving things, and the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
     bands(camx, (u16)cy);
-    far(12, cone_build);   /* (the light on the sky: its strips made in what is left of the frame, conea.s) */
+    far(6, cone_end);   /* (the light on the sky: its outline, its strips made in what is left of the frame, conea.s) */
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
     else { if (S.mode == M_INTRO && !S.tut) far(20, card_idle); bg_idle(); }   /* (the stage card's ticket: card5.c) */
     PROF = 2;

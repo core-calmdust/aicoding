@@ -65,7 +65,7 @@ static u8 find(u16 k) {
   for (;;) { u8 s = hslot[i]; if (s == 255) return 255; if (slot_key[s] == k) return s; i++; }
 }
 /* a slot for key k: the next one round the clock not used this frame or the last, nor kept for the next (its age frame8 + 1:
-   the light's cones kept, conesw.s), those only when none else (255: none) */
+   kept by the light), those only when none else (255: none) */
 u8 sp_full;   /* frame8 + 1 when take() found no slot: none this frame either (none gets free in it but by spr_forget) */
 u8 tk_scan(void);   /* spra.s */
 static u8 take(u16 k) {
