@@ -19,6 +19,14 @@ if [ -n "$2" ] && [ -f "$2" ]; then
   if [ "$MAGIC" = 5345554e ]; then L1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' '); L2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' '); MI=$(od -An -t d4 -j 24 -N 4 "$2" | tr -d ' '); MLP="-DNUE_MB=8 -DNUE_L1=$L1 -DNUE_L2=$L2 -DNUE_MI=$MI"; MTAG="-s$MI-$L1-$L2"; fi
   # NUEP: gtrain.py --form pair (engine.c nuePairEval)
   if [ "$MAGIC" = 5045554e ]; then H=$(od -An -t d4 -j 4 -N 4 "$2" | tr -d ' '); KB=1; MLP="-DNUE_PAIR -DNUE_P1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' ') -DNUE_P2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' ')"; MTAG="-pair"; fi
+  # NUEX (2026-12-18): NUEP + the bucket mode (1: by both kings' ranks, 16 buckets) and the head (1: dense) in the header
+  if [ "$MAGIC" = 5845554e ]; then
+    H=$(od -An -t d4 -j 4 -N 4 "$2" | tr -d ' '); KB=1; NB=$(od -An -t d4 -j 28 -N 4 "$2" | tr -d ' ')
+    MLP="-DNUE_PAIR -DNUE_P1=$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' ') -DNUE_P2=$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' ') -DNUE_NB=$NB"; MTAG="-pair"
+    [ "$(od -An -t d4 -j 32 -N 4 "$2" | tr -d ' ')" = 1 ] && { MLP="$MLP -DNUE_PKING"; MTAG="$MTAG-k"; }
+    [ "$(od -An -t d4 -j 36 -N 4 "$2" | tr -d ' ')" = 1 ] && { MLP="$MLP -DNUE_PDENSE"; MTAG="$MTAG-d"; }
+    MTAG="$MTAG$(od -An -t d4 -j 16 -N 4 "$2" | tr -d ' ')-$(od -An -t d4 -j 20 -N 4 "$2" | tr -d ' ')"
+  fi
 fi
 CUR_H=$(gzip -dc "$SHOGI/nnue.bin.gz" | od -An -t d4 -j 4 -N 4 | tr -d ' ')
 cc -O3 -w -o "$OUT/prep" "$HERE/prep.c"
