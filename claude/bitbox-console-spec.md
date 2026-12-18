@@ -32,6 +32,16 @@ BITBOX ARCADE のゲームを家庭用ゲーム機の本物の ROM にした「�
 - サイトに見える文（ポータル・プレイ画面・トップの紹介文・NEW・meta description、14言語）では、機種は略称だけで書く：FC・SFC・MD・PCE・NEOGEO（詳しい表記はタブと同じ FC / NES・SFC / SNES・MD / GEN・PCE / TG16・NEOGEO (AES / MVS)）。商品名（ファミコン・スーパーファミコン・メガドライブ・PCエンジン・ネオジオ・Genesis 等、各国語の呼び名も）と会社名は書かない。
 - 文言は `i18n.js` 末尾のブロックが前の定義を上書きしている（nes/sfc/md/pce/neogeo・*Sys・lobbyS・emu）。新しい文もこの決まりで書く。検索用の `tags`（画面に出ない）は商品名を含めてよい。
 
+## ダウンロードは ZIP（2026-12-19 こあ2「ROMデータはZIPにして、パッケージ・カセットの画像、簡単なクレジットテキストみたいなのを入れてください」）
+
+- 「ROMをダウンロード（ZIP）」（詳細とプレイ画面のメニュー、`a[data-zip]`）を押すと `zip.js` がブラウザで ZIP を作る：`<id>/` に ROM・`CREDITS.txt`（日英：機種・型番・公開日・ROM・遊び方・制作・原作・© 2026 Archetypes Inc. · © 2026 CALMDUST）・`images/box.png`（少し回した箱）・`box-front.png`・`box-back.png`・`cart.png`（PCE は `card.png`）。ROM はその場で取るので常に最新。失敗したら ROM だけを落とす。
+- 画像は `tools/retro-packshots.js` がポータルの描画そのものを透明背景で撮り、`images/pack/<id>-<ja|en>-<種類>.webp` に置く（ja 以外の言語は en）。ZIP では PNG にする。箱・カセット・新作を変えたら撮り直して `zip.js` の `PACK_V` を上げる。
+
+## 並び順メニュー・ヒーローのカセット（2026-12-19 こあ2）
+
+- 並び順はブラウザ標準の select ではなく独自のメニュー（`portal.js sortMenu`、listbox：クリック／Enter・↓で開く、↑↓ Home End、Esc・外側で閉じる）。「ここもUI化してください」
+- ヒーローの扇のカセットは機種ごとに1本、同じシリーズが続かないよう使った回数の少ないシリーズを選ぶ（「ぺったんが3本続いてるので、MVSのはトレインに」）。
+
 ## データ（`games.js`。一覧はすべてここから描く）
 - `RETRO_SYSTEMS`：機種（タブの順）。`tab`・`bits`（箱の 8-BIT 等）・`color`・`box`（箱の寸法、機種どうしの大きさの比はこのまま）・`cart`（カセットの形 fc / md / aes）・`emu`（サイトにエミュレータがあるか。false の機種は▶を出さない）。
 - `RETRO_GAMES`：ROM ごと。`series`（機種違いの同じゲームで共通）・`title`・`sortKey`・`genre`（i18n の `g_<genre>`）・`players`・`released`・`code`（型番 BBC-F001 等）・`mbit`・`box`（表の絵・ロゴ ja/en・ラベルの切り出し位置 y）・`cart`（樹脂の色）・`shots`（箱の裏）・`arcade`・`tags`。`dev: true` のソフトは開発中：棚・タブの数に出さない（`?dev=1` で出す。`?g=<id>` は直接開ける）。プレーヤー用の `rom`・`file`・`spec`・`pad`・`small`・`padFace`。
