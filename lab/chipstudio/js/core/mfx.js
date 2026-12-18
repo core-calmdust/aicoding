@@ -406,7 +406,7 @@ class MasterEQ {
       const N = linN(sr), P = LP_P; this.N = N; this.K = N / P; this.lat = P + N / 2;
       this.fdl = [new Float64Array(this.K * (P + 1) * 2), new Float64Array(this.K * (P + 1) * 2)]; this.fp = 0;
       this.inb = [new Float64Array(2 * P), new Float64Array(2 * P)]; this.fill = 0; this.outb = [new Float64Array(P), new Float64Array(P)];
-      this.re = new Float64Array(2 * P); this.im = new Float64Array(2 * P); this.acc = new Float64Array((P + 1) * 4); this.kern = null; this.old = null; this.fade = 0;
+      this.re = new Float64Array(2 * P); this.im = new Float64Array(2 * P); this.acc = new Float64Array((P + 1) * 8); this.kern = null; this.old = null; this.fade = 0;
       this.ident = this.identity();
     } else {
       // natural phase runs at 88.2 kHz or more (2× at 44.1 / 48 kHz): a matched biquad's shape near 20 kHz is then the
@@ -869,6 +869,7 @@ const shape = m => ORDER.map(k => (m[k] ? k + (k === 'eq' ? m[k].ph : k === 'com
 class MasterChain {
   /* sr; m: CS.mfxOf(proj); opt.inline: the linear-phase EQ's kernel made here (exports), else it comes by setKernel */
   constructor(sr, m, opt) {
+    if (useW(opt)) return new WChain(sr, m, opt);   // (the same samples in C, faster: WChain below)
     this.sr = sr; this.opt = opt || {}; this.key = shape(m); this.mods = [];
     for (const k of ORDER) if (m[k]) { const mod = new MK[k](sr, m[k]); this.mods.push({ k, mod, on: m[k].on, w: m[k].on ? 1 : 0, dry: [new Delay(mod.lat), new Delay(mod.lat)], io: [0, 0, 0, 0] }); }
     this.lat = this.mods.reduce((a, x) => a + x.mod.lat, 0);
@@ -920,6 +921,90 @@ class MasterChain {
   }
 }
 CS.MasterChain = MasterChain;
+/* [12-18 こあ「プラグインは WASM 化してますか？」→「お願いします」] the chain in WebAssembly (native/src/mfx.c, a
+   module of its own built with SIMD: b8mfx.js, wasm.js CS.WM): the same samples as the classes above, to the bit (tools/mfxwasmtest.js), at a
+   fraction of the cost. The design stays here (the EQ bands' coefficients: CS.mfxCoefs, which the C asks for; the
+   linear-phase kernels; the oversamplers' and true-peak readers' tables, handed over once); the C runs the sound.
+   The classes above are the reference and the fallback (no WebAssembly, CS.noWasm, opt.js). Changing the sound
+   above means changing mfx.c the same way (then native/build.sh and the test). */
+const BTN = { hp: 0, ls: 1, pk: 2, hs: 3, lp: 4 }, BTS = ['hp', 'ls', 'pk', 'hs', 'lp'], CHN = { st: 0, m: 1, s: 2 };
+CS.mfxCoefs = (t, f, g, q, s, fs, dst) => {
+  const C = bandCoefs({ t: BTS[t], f, g, q, s }, fs), H = new Float64Array(CS.WM.X.memory.buffer, dst, C.length * 5);
+  for (let i = 0; i < C.length; i++) for (let k = 0; k < 5; k++) H[i * 5 + k] = C[i][k];
+  return C.length;
+};
+let wTab = 0;
+function useW(opt) {
+  if (CS.noWasm || (opt && opt.js) || !CS.WM) return false;
+  if (!wTab) {   // the tables, once: the half-band filters one after another, the true-peak readers' mirrored halves
+    const X = CS.WM.X; if (!TP4_M || !TPF_M) { wTab = -1; return false; }
+    const hn = HB.reduce((a, h) => a + h.length, 0), tn = 3 * (TP4_M.e.length + TPF_M.e.length), p = X.b8_malloc(8 * (hn + tn)), H = new Float64Array(X.memory.buffer, p, hn + tn);
+    let o = 0; for (const h of HB) { H.set(h, o); o += h.length; }
+    for (const M of [TP4_M, TPF_M]) for (const a of [M.e, M.q, M.c]) { H.set(a, o); o += a.length; }
+    X.mfx_tab(p, HB[0].length, HB[1].length, HB[2].length, p + 8 * hn, TP4_M.e.length, TPF_M.e.length); X.b8_mfree(p); wTab = 1;
+  }
+  return wTab > 0;
+}
+const wGone = typeof FinalizationRegistry !== 'undefined' ? new FinalizationRegistry(p => CS.WM.X.mfx_free(p)) : null;
+class WChain {
+  constructor(sr, m, opt) {
+    const X = this.X = CS.WM.X; this.sr = sr; this.opt = opt || {}; this.key = shape(m); this.m = m; this.taps = null; this.wasm = true;
+    this.p = X.mfx_new(sr, m.eq ? (m.eq.ph === 'lin' ? 2 : 1) : 0, m.comp ? m.comp.q : 0, m.lim ? m.lim.os : 0);
+    this.lat = X.mfx_lat(this.p); this.kk = null; this.want = null; this.cap = 0;
+    if (wGone) wGone.register(this, this.p, this);
+    this.set(m, true);
+  }
+  free() { if (!this.p) return; if (wGone) wGone.unregister(this); this.X.mfx_free(this.p); this.p = 0; }
+  same(m) { return shape(m) === this.key; }
+  set(m, first) {
+    const X = this.X, P = this.p; this.m = m; first = first ? 1 : 0;
+    ORDER.forEach((k, i) => { if (m[k]) X.mfx_on(P, i, m[k].on ? 1 : 0, first); });
+    const e = m.eq;
+    if (e) {
+      X.mfx_eq_set(P, lin(e.out), e.bands.some(b => b.on && b.ch !== 'st') ? 1 : 0, first);
+      if (e.ph === 'lin') { this.want = eqKey(e, this.sr); if (this.opt.inline && this.kk !== this.want) this.setKernel(eqKernel(e, this.sr)); }
+      else e.bands.forEach((b, i) => X.mfx_eq_band(P, i, BTN[b.t], b.on ? 1 : 0, CHN[b.ch], b.f, b.g, b.q, b.s, first));
+    }
+    const c = m.comp;
+    if (c) for (const i of [0, 1]) {
+      const q = c.p[c.link || c.mode === 'st' ? 0 : i];
+      X.mfx_comp_set(X.mfx_comp(P), i, c.mode === 'st' ? 0 : c.mode === 'lr' ? 1 : 2, c.scl ? 1 : 0, q.thr, q.ratio, q.knee, q.mix, q.relax, q.grl, q.curve, q.hygge ? 1 : 0, q.solo ? 1 : 0,
+        q.att, q.rel, q.gain, q.auto ? 1 : 0, q.hpf, ['off', 'emph', 'dip', 'lp'].indexOf(q.emT), q.emF, q.emG);
+    }
+    const l = m.lim;
+    if (l) X.mfx_lim_set(P, l.gain, l.out, l.tp ? 1 : 0, l.rel, l.auto, l.bal, l.clip, l.fa, l.ca, l.x1, l.x2, l.la[0], l.la[1], l.la[2], l.lt[0], l.lt[1], l.lt[2], l.tThr, l.tBoost, l.tFast, l.tClip, l.gm ? 1 : 0, l.delta ? 1 : 0, first);
+  }
+  setKernel(k) {
+    if (!this.m.eq || this.m.eq.ph !== 'lin' || !k || k.key !== this.want) return;
+    const X = this.X, n = k.M.length, q = X.b8_malloc(4 * n * 2), F = new Float32Array(X.memory.buffer, q, n * 2);
+    F.set(k.M, 0); if (k.S) F.set(k.S, n); X.mfx_eq_kernel(this.p, q, k.S ? q + 4 * n : 0, n); X.b8_mfree(q); this.kk = k.key;
+  }
+  wantKernel() { return this.m.eq && this.m.eq.ph === 'lin' && this.kk !== this.want ? this.want : null; }
+  reset() { this.X.mfx_reset(this.p); }
+  resetLoud() { this.X.mfx_reset_loud(this.p); }
+  process(L, R, n, taps) {
+    const X = this.X, P = this.p; n = Math.min(n, L.length, R ? R.length : n);   // (a short last block)
+    if (this.cap < n) { this.io = X.mfx_io(P, n); this.cap = n; this.H = null; }
+    let H = this.H; if (!H || H.buffer !== X.memory.buffer) H = this.H = new Float32Array(X.memory.buffer, this.io, this.cap * 4);   // (anew when the memory has grown)
+    const cap = this.cap;
+    H.set(n === L.length ? L : L.subarray(0, n), 0); if (R) H.set(n === R.length ? R : R.subarray(0, n), cap);
+    const t0 = taps && taps[0], t1 = taps && taps[1];
+    X.mfx_process(P, n, R ? 1 : 0, (t0 ? 1 : 0) | (t1 ? 2 : 0));
+    if (H.buffer !== X.memory.buffer) H = this.H = new Float32Array(X.memory.buffer, this.io, cap * 4);   // (the inserts' first block may grow it)
+    L.set(H.subarray(0, n)); if (R) R.set(H.subarray(cap, cap + n));
+    if (t0) t0.set(H.subarray(2 * cap, 2 * cap + n)); if (t1) t1.set(H.subarray(3 * cap, 3 * cap + n));
+  }
+  meters() {
+    const X = this.X, P = this.p, D = new Float64Array(X.memory.buffer, X.mfx_meters(P), 14);
+    const o = { lat: this.lat, inp: [dB(D[0]), dB(D[1])], io: {}, wasm: true };   // (wasm: which chain sounds, for a look from the page)
+    ORDER.forEach((k, i) => { if (this.m[k]) o.io[k] = [0, 1, 2, 3].map(j => dB(D[2 + 4 * i + j])); });
+    if (this.m.comp) o.comp = [X.mfx_meter2(P, 0), X.mfx_meter2(P, 1)];
+    if (this.m.lim) o.lim = { s: X.mfx_meter2(P, 2), f: X.mfx_meter2(P, 3), c: X.mfx_meter2(P, 4) };
+    o.loud = { m: X.mfx_meter2(P, 5), s: X.mfx_meter2(P, 6), i: X.mfx_meter2(P, 7), tp: X.mfx_meter2(P, 8) };
+    return o;
+  }
+}
+CS.MFX_WChain = WChain;
 /* the chain's place in the output: the inserts (L, R: the renderers' dry output, before the master and the knee), the
    master fader g after them (as on a desk: a fade-out after the limiter stays clean), the peak (pk, each side), and the
    output stage's soft knee unless the limiter is on (it is then what holds the level) */
