@@ -72,7 +72,8 @@ used), OBJ palettes 0-1 Stella, 2 cart, 3 arm, 4-5 ghosts (192-223, borrowed by 
   The halo fades out over the 16 lines above sky line 66 (ordered dither into the gradient) and has nothing below: below,
   the far strip's own parallax broke it off as the screen scrolled (こあ 2026-12-17「ズレ」; full-far stages need no cut).
   The grave's thin clouds across the moon (MOONS heal) came out as hard dark bars over a still disc: their pixels are
-  taken back to the ring's light and the moon's face.
+  taken back to the ring's light and the moon's face. The belfry's moon (stage 8) is raised 16 px the same way: its disc
+  crossed line 66 and its lower slice slid against the upper as the screen scrolled (こあ 2026-12-18「月がスクロールでズレる」).
 - The big top's canvas (tools/tent.js, こあ 2026-12-17「移植元と全く同じ背景じゃなくて良い…絵的に綺麗に」): the
   browser's fan of rays, fixed to the screen, did not fit BG3 (a seam where the scrolling far rows met the fixed sky, and
   the merge's red blocks). It is drawn again for the machine: upright stripes every 32 px (red with a lit and a shadowed
@@ -344,7 +345,13 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   flies to the screen's middle over 48 frames, hangs 24, then drops away. The size is the ROM's: about 28KB. DrawFrame's piece tiles go on by double rows past 16 pieces.
 - With a boss up, the close-up takes back the spare boss slots in tiles 0-95 (boss.s BossOuchL: free slots there
   dropped, small pieces and body cells there evicted and queued again) — MR. MIDNIGHT's pieces and the close-up had
-  drawn over each other (こあ 2026-12-18).
+  drawn over each other (こあ 2026-12-18). Since the close-up's pieces start at tile 0 and a body cell there would only
+  be moved once evicted, the boss's cells in tiles 0-95 move out at the miss's first frame instead (BossOuchP: each takes
+  a new slot and is queued, the old tile showing until the copy lands). For room, the boss is lent, for the miss only,
+  the ghost-pool slots of kinds with no live ghost (hazards kept) and the ring row (tiles 96-127): MR. MIDNIGHT had
+  lost his face column for a few frames (こあ 2026-12-18「ミッドナイトは欠けてしまいます」).
+- KING CUCKOO's cogs (4 sprites each) blinked when the line's sprites ran out and ShPose drew only part of one: the cog
+  then keeps its last whole pose (ck_lp) and the partial sprites are hidden (こあ 2026-12-18「羽車が点滅」).
 - THE MANOR's furniture wrecks the cart on the box x − 14 … x + 14 against the piece's x ± W/2, y − H + 2 … y (the
   browser's front x + 16 and top y − H, 2 dots in: the cart's picture ends at x + 14 and the pad is read a frame late
   here; こあ 2026-12-18「家具の当たり判定が大きいような」).
