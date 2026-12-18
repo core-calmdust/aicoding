@@ -19,11 +19,14 @@ const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8123/';
 const OUT = path.join(__dirname, '..', 'arcade', 'retro', 'images', 'pack');
 const LANGS = ['ja', 'en'];
+// high resolution (こあ2 2026-12-19「添付のボックス画像は高解像度で欲しいです」「カセットも」): the window drawn at 4× (a
+// 16-BIT box comes out about 1400 × 2000), the cartridge laid out 760 px wide at the same 4×
+const DPR = +process.env.DPR || 4, CART_W = 760;
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = await b.newContext({ viewport: { width: 1600, height: 1500 }, deviceScaleFactor: 2 });
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 1500 }, deviceScaleFactor: DPR });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error:', e.message));
   await ctx.addInitScript(() => localStorage.setItem('retro-tab', '"all"'));
@@ -41,8 +44,11 @@ const LANGS = ['ja', 'en'];
 
 
   // the drawn area of what is visible, cut out of a shot of the whole window (its transparent margins trimmed)
-  const grab = async (file) => {
-    const png = await page.screenshot({ omitBackground: true });
+  const grab = async (file, sel) => {
+    // only the part of the window the package covers (every face, wherever the turn has put it)
+    const r = await page.evaluate((sel) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const e of [document.querySelector(sel), ...document.querySelectorAll(sel + ' *')]) { const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue; x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); } return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }, sel);
+    const M = 24, clip = { x: Math.max(0, r.x - M), y: Math.max(0, r.y - M) }; clip.width = Math.min(1600, r.x + r.w + M) - clip.x; clip.height = Math.min(1500, r.y + r.h + M) - clip.y;
+    const png = await page.screenshot({ omitBackground: true, clip });
     const out = await page.evaluate(async (b64) => {
       const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -51,7 +57,7 @@ const LANGS = ['ja', 'en'];
       let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
       for (let y = 0; y < c.height; y++) for (let i = y * c.width * 4 + 3, xx = 0; xx < c.width; xx++, i += 4) if (d[i] > 4) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 < 0) return null;
-      const P = 8, w = x1 - x0 + 1 + P * 2, h = y1 - y0 + 1 + P * 2, o = document.createElement('canvas'); o.width = w; o.height = h;
+      const P = 16, w = x1 - x0 + 1 + P * 2, h = y1 - y0 + 1 + P * 2, o = document.createElement('canvas'); o.width = w; o.height = h;
       o.getContext('2d').drawImage(c, x0 - P, y0 - P, w, h, 0, 0, w, h);
       return { url: o.toDataURL('image/webp', 0.94), w, h };
     }, png.toString('base64'));
@@ -72,11 +78,11 @@ const LANGS = ['ja', 'en'];
     await page.evaluate(() => { document.body.classList.add('ps-box'); document.body.classList.remove('ps-cart'); });
     await turn('');
     await page.evaluate(() => document.getElementById('rdTurn').style.removeProperty('transform'));
-    await page.waitForTimeout(250); await grab(id + '-' + lang + '-box.webp');
-    await turn('none'); await grab(id + '-' + lang + '-box-front.webp');
-    await turn('rotateY(180deg)'); await grab(id + '-' + lang + '-box-back.webp');
-    await page.evaluate(() => { document.body.classList.remove('ps-box'); document.body.classList.add('ps-cart'); const s = window.RETRO_SYSTEMS.find((x) => document.querySelector('.rd-card').classList.contains('s-' + x.id)); document.querySelector('.rd-cart').style.setProperty('--cw', (s && s.cart === 'hu' ? 420 : 760) + 'px'); });
-    await page.waitForTimeout(250); await grab(id + '-' + lang + '-cart.webp');
+    await page.waitForTimeout(250); await grab(id + '-' + lang + '-box.webp', '#rdTurn');
+    await turn('none'); await grab(id + '-' + lang + '-box-front.webp', '#rdTurn');
+    await turn('rotateY(180deg)'); await grab(id + '-' + lang + '-box-back.webp', '#rdTurn');
+    await page.evaluate((CART_W) => { document.body.classList.remove('ps-box'); document.body.classList.add('ps-cart'); const s = window.RETRO_SYSTEMS.find((x) => document.querySelector('.rd-card').classList.contains('s-' + x.id)); document.querySelector('.rd-cart').style.setProperty('--cw', (s && s.cart === 'hu' ? CART_W * 0.55 : CART_W) + 'px'); }, CART_W);
+    await page.waitForTimeout(250); await grab(id + '-' + lang + '-cart.webp', '.rd-cart');
   }
   await b.close();
 })();

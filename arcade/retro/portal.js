@@ -369,8 +369,8 @@ function cartSVG(g) {
 }
 
 // the maker band on the left of the 24-bit label, printed as finely as the period's (こあ 2026-12-12「横の帯部分はもっと
-// 作り込んで」): a deep blue print with a fine line screen and a gold rule down its edge; the BITBOX mark in chrome at the
-// head; the round console badge (black enamel in a double gold ring, the cube, CONSOLE · 24-BIT set round the ring); a
+// 作り込んで」): a deep blue print with a fine line screen and a gold rule down its edge; the BITBOX mark at the head, the logo's own
+// letters as they are (no chrome, こあ2 2026-12-19「カセットのBiTBOXロゴ、グラデとかを入れずにオリジナルのデザインのままに」); the round console badge (black enamel in a double gold ring, the cube, CONSOLE · 24-BIT set round the ring); a
 // cream plate with the series line; the product number and the MEGA count at the foot. All ours, never a real maker's.
 function aesBand(g, S, id, x, y, w, h, cube) {
   const cx = x + w / 2, cy = y + 24.4, gold = S.color;
@@ -381,7 +381,7 @@ function aesBand(g, S, id, x, y, w, h, cube) {
       <linearGradient id="${id}gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="${gold}"/><stop offset="1" stop-color="#8a5e14"/></linearGradient></defs>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}bb)"/>${screen}
     <rect x="${x + w - 1.1}" y="${y}" width="1.1" height="${h}" fill="url(#${id}gd)"/><rect x="${x + w - 1.6}" y="${y}" width=".3" height="${h}" fill="#000" fill-opacity=".35"/>
-    <g transform="translate(${x + 2.6} ${y + 2.2}) scale(.24)">${cube}</g>${T(x + 18.2, y + 7.6, 5.4, `url(#${id}ch)`, 'BITBOX', ';paint-order:stroke;stroke:#0a1440;stroke-width:.8px')}
+    <g transform="translate(${x + 2.6} ${y + 2.2}) scale(.24)">${cube}</g><image href="images/bitbox-word.svg?v=3" x="${x + 9.6}" y="${y + 3.1}" width="${(4.5 * 3.87).toFixed(2)}" height="4.5"/>
     <path d="M${x + 2.4} ${y + 10.2}H${x + w - 3.4}" stroke="url(#${id}gd)" stroke-width=".55"/>
     <g transform="translate(${cx} ${cy})">${aesBadge(id, gold, cube)}</g>
     <rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="#fff8e6"/><rect x="${x + 2.4}" y="${y + 37.6}" width="${w - 5.8}" height="5.4" rx=".5" fill="none" stroke="#0a1440" stroke-width=".3"/>
