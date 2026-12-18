@@ -90,7 +90,7 @@ function matchFull(pose) {
   return fig('mF' + pose, 40, 96, g => {
     g.scale(4 / 3, 4 / 3);
     const walk = pose[0] === 'w', ph = walk ? +pose[1] : 0, st = walk ? [0.9, 0.2, -0.9, -0.2][ph] : 0, bob = walk ? [0, -1, 0, -1][ph] : 0;
-    const up = pose === 'look' || pose === 'grin';
+    const up = pose === 'look' || pose === 'grin', cuff = pose === 'cuff';
     g.translate(0, bob);
     // legs: thin, in black trousers; long pointed shoes, on their toes while he creeps
     for (const [hx, s, col] of [[13.6, -st, '#120d1a'], [16.4, st, '#1d1628']]) {
@@ -107,19 +107,21 @@ function matchFull(pose) {
     // the arms: thin; creeping, the hands up at his chest, fingers bent; looking up, one hand holds the hat's brim
     const glove = '#b5202c', arm = '#2f2343';
     const armL = (pts, hand) => { stroke(g, arm, 2.3, g => { g.moveTo(pts[0], pts[1]); g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); }); fill(g, glove, g => oval(g, hand[0], hand[1], 1.5, 1.3, 0.4)); };
-    if (up) { armL([11, 26, 8.2, 36, 9.6, 43], [9.8, 43.6]); armL([19.4, 26, 24.4, 20, 21.2, 13.6], [21, 13]); }
+    if (cuff) { armL([11, 26, 12, 36, 16.4, 41], [16.6, 41.4]); armL([19.4, 26, 22, 36, 18, 41.4], [18.4, 41.8]); stroke(g, '#d8dce8', 0.7, g => { oval(g, 16.4, 41.8, 1.4, 1.1); }); stroke(g, '#d8dce8', 0.7, g => { oval(g, 18.8, 42, 1.4, 1.1); }); }
+    else if (up) { armL([11, 26, 8.2, 36, 9.6, 43], [9.8, 43.6]); armL([19.4, 26, 24.4, 20, 21.2, 13.6], [21, 13]); }
     else { const sw = walk ? [1, 0, -1, 0][ph] : 0; armL([11, 26, 7.6 + sw, 33, 11.4 + sw, 30.6], [12, 30]); armL([19.4, 26, 24.6 - sw, 31.6, 22.8 - sw, 28.6], [23.4, 28.2]); for (let k = 0; k < 3; k++) stroke(g, glove, 0.7, g => { g.moveTo(24 - sw + k * 0.5, 27.4 + k * 0.6); g.lineTo(25.4 - sw + k * 0.5, 26.6 + k * 0.6); }); }
     // the head (tipped back to look up): a long pale face, a long sharp nose, the slick black hair at the back
-    g.save(); g.translate(15.4, 19); g.rotate(up ? -0.42 : 0.05);
+    g.save(); g.translate(15.4, 19); g.rotate(up ? -0.42 : cuff ? 0.38 : 0.05);
     fill(g, '#efe3cf', g => blob(g, [-2.6, -5.4, 2.4, -5.6, 3.4, -1.4, 3.2, 2.8, 1.4, 5.4, -1.4, 5.2, -3.2, 1.4]));
     fill(g, '#efe3cf', g => poly(g, [2.6, -1.6, 7.4, 0.6, 2.8, 1.4]));   // the nose
     fill(g, '#14101c', g => blob(g, [-3.4, -5, -1, -5.6, -1.6, -2, -3.6, 1]));
     fill(g, '#1a1220', g => oval(g, 1.4, -1.8, 0.9, 0.45, -0.25));   // the eye, half shut
     stroke(g, '#1a1220', 0.6, g => { g.moveTo(-0.4, -3.6); g.quadraticCurveTo(1.4, -4.6, 3, -3.4); });   // the brow, raised
     if (pose === 'grin') { fill(g, '#2a0e14', g => { g.moveTo(-0.6, 2.4); g.quadraticCurveTo(2, 4.8, 3.6, 2); g.quadraticCurveTo(1.6, 2.8, -0.6, 2.4); }); fill(g, '#fff6e0', g => { g.moveTo(-0.2, 2.5); g.quadraticCurveTo(1.6, 3.2, 3.3, 2.2); g.lineTo(3, 2.9); g.quadraticCurveTo(1.6, 3.6, 0, 3.1); g.closePath(); }); }
+    else if (cuff) stroke(g, '#5a2a30', 0.55, g => { g.moveTo(-0.2, 3.2); g.quadraticCurveTo(1.6, 2.2, 3.2, 3.2); });
     else stroke(g, '#5a2a30', 0.55, g => { g.moveTo(-0.2, 2.6); g.quadraticCurveTo(1.6, 3.4, 3.2, 2.2); });
     // the top hat, cocked: the crown, the black band, the brim
-    g.translate(0.4, -4.4); g.rotate(-0.08);
+    g.translate(0.4, -4.4); g.rotate(cuff ? 0.3 : -0.08);
     fill(g, '#a51e2a', g => { g.moveTo(-4.2, 0); g.lineTo(-3.8, -10.4); g.quadraticCurveTo(0.2, -11.4, 4, -10.4); g.lineTo(4.4, 0); g.closePath(); });
     fill(g, lin(g, -4, 0, 4, 0, [[0, 'rgba(255,170,150,0.35)'], [0.35, 'rgba(255,170,150,0)'], [1, 'rgba(30,0,10,0.35)']]), g => g.rect(-4.2, -10.6, 8.6, 10.6));
     fill(g, '#120c14', g => g.rect(-4.2, -2.8, 8.6, 2));
@@ -144,7 +146,7 @@ function rubyDraw(g, pose) {
   fill(g, band, g => g.rect(9.2, 57, 23.4, 3.4)); fill(g, band2, g => g.rect(9.2, 58.2, 23.4, 1.1));
   stroke(g, coatD, 1, g => { g.moveTo(21, 38); g.lineTo(21, 66); });
   // arms
-  const arms = slide ? [[13, 40, 14, 24, 18, 10], [27, 40, 26, 24, 22, 10]] : pose === 'step' ? [[13, 40, 7, 30, 4, 18], [28, 40, 33, 50, 34, 58]] : pose === 'board' ? [[13, 40, 6, 32, 2, 22], [28, 40, 34, 46, 38, 48]] : run ? (ph ? [[13, 40, 6, 48, 10, 56], [28, 40, 36, 44, 36, 34]] : [[13, 40, 10, 50, 16, 56], [28, 40, 32, 48, 26, 52]]) : [[13, 40, 10, 52, 11, 62], [28, 40, 31, 52, 30, 62]];
+  const arms = slide ? [[13, 40, 14, 24, 18, 10], [27, 40, 26, 24, 22, 10]] : pose === 'step' ? [[13, 40, 7, 30, 4, 18], [28, 40, 33, 50, 34, 58]] : pose === 'board' ? [[13, 40, 6, 32, 2, 22], [28, 40, 34, 46, 38, 48]] : run ? (ph ? [[13, 40, 6, 48, 10, 56], [28, 40, 36, 44, 36, 34]] : [[13, 40, 10, 50, 16, 56], [28, 40, 32, 48, 26, 52]]) : pose === 'salute' ? [[13, 40, 10, 52, 11, 62], [28, 40, 38, 32, 29, 19]] : [[13, 40, 10, 52, 11, 62], [28, 40, 31, 52, 30, 62]];
   for (const [x0, y0, x1, y1, x2, y2] of arms) {
     stroke(g, coat, 6.4, g => { g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); });
     fill(g, band, g => oval(g, (x1 + x2) / 2, (y1 + y2) / 2, 3.4, 1.2, Math.atan2(y2 - y1, x2 - x1) + Math.PI / 2));
@@ -180,7 +182,8 @@ function chiefSmall(pt) {
     fill(g, coat, g => blob(g, [10, 36, 31, 36, 34, 56, 34, 78, 21, 80, 7, 78, 7, 56]));
     fill(g, '#f2dd52', g => g.rect(7.6, 70, 26, 3)); for (let k = 0; k < 3; k++) fill(g, '#d8b24a', g => oval(g, 23, 44 + k * 9, 1.2, 1.2));
     stroke(g, coat, 6.6, g => { g.moveTo(12, 40); g.quadraticCurveTo(7, 52, 10, 62); }); fill(g, '#2b2224', g => oval(g, 10, 63, 3, 3));
-    if (pt) { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(36, 36, 44, 30); }); fill(g, '#f1c9a2', g => oval(g, 45, 29, 3, 2.4)); stroke(g, '#f1c9a2', 1.6, g => { g.moveTo(46, 28); g.lineTo(50, 26); }); }
+    if (pt === 2) { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(39, 32, 30, 18); }); fill(g, '#f1c9a2', g => oval(g, 29.6, 17.4, 3, 2.2, -0.6)); }
+    else if (pt) { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(36, 36, 44, 30); }); fill(g, '#f1c9a2', g => oval(g, 45, 29, 3, 2.4)); stroke(g, '#f1c9a2', 1.6, g => { g.moveTo(46, 28); g.lineTo(50, 26); }); }
     else { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(34, 52, 31, 62); }); fill(g, '#2b2224', g => oval(g, 31, 63, 3, 3)); }
     fill(g, '#e9c4a0', g => oval(g, 22, 26, 7.6, 8));
     fill(g, '#c8c8cc', g => { g.moveTo(19, 30); g.quadraticCurveTo(25, 27, 31, 30.4); g.quadraticCurveTo(26, 33, 19, 30); });
@@ -694,11 +697,262 @@ function station(g, t) {
   }
 }
 
+/* ---------------- the ending: dawn over the Spire, the arrest, home to quarters ---------------- */
+// a generic person in its own units (40×100, feet at y 100), facing right or left (the caller flips): a blanket over
+// the shoulders (the rescued) or a police uniform. o: { skin, hair, cloth, blanket, wave (0..1 the arm up), cap }
+function personDraw(g, o) {
+  const cloth = o.cloth, dk = o.dark || '#1a1620';
+  for (const [x, c] of [[16, dk], [24, dk]]) { stroke(g, o.legs || '#3a3448', 7, g => { g.moveTo(x, 64); g.lineTo(x, 94); }); fill(g, c, g => { g.moveTo(x - 4, 92); g.lineTo(x + 6, 92); g.lineTo(x + 7, 99); g.lineTo(x - 4, 99); g.closePath(); }); }
+  fill(g, cloth, g => blob(g, [11, 36, 30, 36, 32, 56, 31, 70, 20, 72, 9, 70, 9, 56]));
+  if (o.wave != null) { const a = -1.1 - o.wave * 0.9; stroke(g, o.sleeve || cloth, 6, g => { g.moveTo(28, 40); g.lineTo(28 + Math.cos(a) * 12, 40 + Math.sin(a) * 12); g.lineTo(28 + Math.cos(a + 0.5) * 22, 40 + Math.sin(a + 0.5) * 22); }); fill(g, o.skin, g => oval(g, 28 + Math.cos(a + 0.5) * 23, 40 + Math.sin(a + 0.5) * 23, 3, 3)); }
+  if (o.blanket) fill(g, o.blanket, g => blob(g, [6, 40, 14, 32, 22, 31, 30, 33, 35, 44, 34, 66, 22, 76, 6, 70, 4, 54]));
+  if (o.blanket) for (let k = 0; k < 3; k++) stroke(g, 'rgba(0,0,0,0.15)', 1, g => { g.moveTo(10 + k * 9, 44); g.lineTo(9 + k * 9, 70); });
+  if (o.badge) { fill(g, '#e8c050', g => poly(g, [24, 44, 27, 43, 28, 47, 25.6, 49, 23.4, 47])); for (let k = 0; k < 3; k++) fill(g, '#d0b050', g => oval(g, 20, 44 + k * 8, 1, 1)); fill(g, '#141820', g => g.rect(9, 62, 22, 3)); }
+  fill(g, o.skin, g => oval(g, 21, 24, 7.4, 8));
+  fill(g, '#22161a', g => oval(g, 25, 23, 1, 1.3)); stroke(g, 'rgba(120,40,40,0.8)', 0.9, g => { g.moveTo(23.6, 28.6); g.quadraticCurveTo(25.4, 30, 27, 28.4); });
+  if (o.cap) { fill(g, o.cap, g => { g.moveTo(12, 21); g.quadraticCurveTo(14, 12, 22, 12); g.quadraticCurveTo(31, 13, 30, 20); g.closePath(); }); fill(g, '#0c0e16', g => { g.moveTo(24, 19); g.lineTo(33, 20.4); g.lineTo(32, 22); g.lineTo(23, 21); g.closePath(); }); fill(g, '#e8c050', g => oval(g, 24, 16, 1.6, 1.8)); }
+  else fill(g, o.hair, g => { g.moveTo(13, 26); g.quadraticCurveTo(12, 14, 22, 15); g.quadraticCurveTo(30, 15, 29, 21); g.quadraticCurveTo(22, 18, 17, 22); g.lineTo(16, 30); g.closePath(); });
+}
+const morningRim = (c, S) => { rim(c, -S, -S, '#ffe2a8', 0.6); };
+const person = (key, o, s) => fig('p' + key, Math.ceil(40 * s) + 2, Math.ceil(100 * s) + 2, g => { g.scale(s, s); personDraw(g, o); }, morningRim);
+const PEOPLE = [
+  { key: 'gran', o: { skin: '#f0c8a8', hair: '#d8d8e0', cloth: '#7a5a8a', blanket: '#c8a050', legs: '#4a3a4a' }, s: 0.34 },
+  { key: 'kid', o: { skin: '#f4cfa8', hair: '#5a3020', cloth: '#3a7ac0', blanket: '#d85040', legs: '#2a3a6a' }, s: 0.24 },
+  { key: 'man', o: { skin: '#c89070', hair: '#1a1214', cloth: '#5a6a4a', blanket: '#5a8ab0', legs: '#2a2a34' }, s: 0.4 },
+  { key: 'wom', o: { skin: '#f0caa8', hair: '#c07030', cloth: '#a04a5a', blanket: '#e0b860', legs: '#3a2a3a' }, s: 0.37 },
+];
+const waver = (i, w) => person(PEOPLE[i].key + w, Object.assign({}, PEOPLE[i].o, { wave: w ? 1 : 0.2 }), PEOPLE[i].s);
+const officer = () => person('cop', { skin: '#e8b898', cloth: '#22304e', sleeve: '#22304e', legs: '#1a2238', cap: '#1a2440', badge: 1 }, 0.42);
+// the cat that was carried out of the fire: sitting, its tail swishing (f), or trotting (run)
+function cat(f, run) {
+  return fig('cat' + f + (run ? 1 : 0), 16, 12, g => {
+    const c = '#e0903a', d = '#a85a20';
+    stroke(g, c, 1.8, g => { g.moveTo(3, 9); g.quadraticCurveTo(f ? -1 : 1, f ? 5 : 3, f ? 1 : 3, 1); });
+    if (run) { fill(g, c, g => oval(g, 8, 7.4, 5, 2.8)); for (const [x, dx] of [[5, f ? -1.6 : 1.6], [11, f ? 1.6 : -1.6]]) stroke(g, c, 1.4, g => { g.moveTo(x, 8); g.lineTo(x + dx, 11.4); }); }
+    else { fill(g, c, g => blob(g, [4, 11.6, 4, 6, 8, 4.6, 11, 7, 11, 11.6])); }
+    fill(g, c, g => oval(g, 12, 4.6, 3, 2.7)); fill(g, c, g => { poly(g, [9.8, 3.4, 10.4, 0.4, 12, 2.6]); }); fill(g, c, g => { poly(g, [12.6, 2.4, 14.4, 0.4, 14.6, 3.6]); });
+    for (let k = 0; k < 3; k++) stroke(g, d, 0.6, g => { g.moveTo(6 + k * 1.8, 6); g.lineTo(5.6 + k * 1.8, 8); });
+    fill(g, '#2a3a10', g => oval(g, 13.2, 4.4, 0.5, 0.6)); fill(g, '#fff', g => oval(g, 13.6, 6, 1, 0.6));
+  }, (c, S) => rim(c, -S, -S, '#fff0c0', 0.6));
+}
+function birds(g, t, n, y0, seed) {
+  for (let k = 0; k < n; k++) {
+    const x = ((t * (0.5 + hsh(k, 1, seed) * 0.4) + hsh(k, 2, seed) * 300) % 300) - 30, y = y0 + hsh(k, 3, seed) * 40 + Math.sin(t * 0.05 + k) * 3, w = ((t >> 3) + k) & 1;
+    stroke(g, 'rgba(40,30,50,0.75)', 0.8, g => { g.moveTo(x - 2.4, y - (w ? 1.4 : -0.4)); g.lineTo(x, y); g.lineTo(x + 2.4, y - (w ? 1.4 : -0.4)); });
+  }
+}
+
+// 1. DAWN: the sun coming up behind the city; the Spire standing, scorched at the top; Ruby in the bucket at the end of
+// the long ladder puts out the last flame; the spray turns to mist and a little rainbow
+const SPX0 = 112, SPX1 = 172;
+function dawnSky() {
+  return lay('dSky', LW, LH, g => {
+    g.fillStyle = lin(g, 0, 0, 0, LH, [[0, '#24306a'], [0.35, '#6a5a98'], [0.62, '#e8907a'], [0.8, '#ffc884'], [1, '#ffe0a0']]); g.fillRect(0, 0, LW, LH);
+    stars(g, 40, LW, 60, 91, 0.4);
+    // thin clouds catching the first light from below
+    for (const [cx, cy, len] of [[60, 62, 120], [190, 40, 110], [140, 96, 150]]) for (let k = 0; k < 12; k++) {
+      const x = cx + (k / 12 - 0.5) * len, r = 3 + Math.sin(Math.PI * (k + 0.5) / 12) * 5;
+      fill(g, lin(g, 0, cy - r, 0, cy + r, [[0, 'rgba(120,100,160,0.8)'], [1, 'rgba(255,170,130,0.9)']]), g => oval(g, x, cy, r * 1.8, r * 0.6));
+    }
+    grain(g.canvas, 5, 92);
+  });
+}
+function dawnCity() {
+  return lay('dCity', LW, LH, g => {
+    // the far city against the sunrise, its edges gilded
+    let x = -4, i = 0;
+    while (x < LW) {
+      const w = 12 + hsh(i, 1, 93) * 18, top = 130 + hsh(i, 2, 93) * 40;
+      fill(g, lin(g, 0, top, 0, LH, [[0, '#5a4a78'], [1, '#2a2440']]), g => g.rect(x, top, w, LH - top));
+      fill(g, 'rgba(255,200,140,0.5)', g => g.rect(x, top, w, 1));
+      x += w + 1 + hsh(i, 3, 93) * 4; i++;
+    }
+    // the Spire: sunlit on its left face, the top floors blackened, broken windows, a scorched crown
+    fill(g, lin(g, SPX0, 0, SPX1, 0, [[0, '#f0b080'], [0.1, '#b0808a'], [0.5, '#6a5880'], [1, '#3a3456']]), g => g.rect(SPX0, 60, SPX1 - SPX0, LH - 60));
+    for (let i = 0; i <= 7; i++) fill(g, i === 0 ? '#ffd0a0' : 'rgba(40,30,60,0.35)', g => g.rect(SPX0 + i * 8.5 - 1, 60, 2, LH - 60));
+    for (const [a, b, y0, y1] of [[116, 168, 40, 62], [124, 160, 22, 42], [133, 151, 8, 24]]) {
+      fill(g, lin(g, a, 0, b, 0, [[0, '#f0b080'], [0.15, '#9a7088'], [1, '#3a3456']]), g => g.rect(a, y0, b - a, y1 - y0));
+      fill(g, '#ffd8b0', g => g.rect(a - 1, y1 - 2, b - a + 2, 2));
+    }
+    fill(g, lin(g, 138, 0, 146, 0, [[0, '#ffe0c0'], [1, '#5a4a70']]), g => poly(g, [138, 8, 146, 8, 142.4, -24]));
+    for (let j = 0; j < 22; j++) for (let i = 0; i < 7; i++) {
+      const wx = SPX0 + 3 + i * 8.5, wy = 66 + j * 7, burnt = j < 7 && hsh(i, j, 94) < 0.7;
+      fill(g, burnt ? '#1a1218' : hsh(i, j, 95) < 0.3 ? '#ffd8a0' : '#4a4468', g => g.rect(wx, wy, 4, 4));
+    }
+    // the soot streaks up the face from the burnt floors
+    for (let k = 0; k < 9; k++) { const sx = SPX0 + 4 + k * 6.5; fill(g, lin(g, 0, 50, 0, 120, [[0, 'rgba(20,14,20,0.75)'], [1, 'rgba(20,14,20,0)']]), g => { g.moveTo(sx, 120); g.quadraticCurveTo(sx - 2, 80, sx + 1, 46); g.lineTo(sx + 4, 46); g.quadraticCurveTo(sx + 4, 80, sx + 3, 120); g.closePath(); }); }
+    // the street in shadow
+    fill(g, lin(g, 0, 196, 0, LH, [[0, '#2a2236'], [1, '#14101c']]), g => g.rect(0, 196, LW, 20));
+    grain(g.canvas, 6, 96);
+  });
+}
+const DW = { x: 140, y: 102 };   // the last burning window
+const LT = { x: 190, y: 128 };   // the ladder's tip
+function dawn(g, t) {
+  g.drawImage(dawnSky(), 0, 0);
+  // the sun rising over the rooftops
+  const sy = 214 - sm(kk(t, 0, 380)) * 40;
+  with_(g, 'lighter', 1, () => { g.fillStyle = rad(g, 50, sy, 120, [[0, 'rgba(255,220,150,0.7)'], [0.2, 'rgba(255,170,110,0.3)'], [1, 'rgba(255,140,90,0)']]); g.fillRect(0, 60, LW, LH - 60); });
+  fill(g, rad(g, 50, sy, 16, [[0, '#fffbe8'], [0.7, '#ffe8a8'], [1, '#ffc070']]), g => oval(g, 50, sy, 15, 15));
+  g.drawImage(dawnCity(), 0, 0);
+  // the last smoke from the crown, thinning away
+  const sk = 1 - kk(t, 60, 360);
+  for (let k = 0; k < 10; k++) { const u = ((t * 0.3 + k * 18) % 180) / 180, x = 146 + u * 50 + Math.sin(u * 6 + k) * 5, y = 30 - u * 60, r = 4 + u * 14; fill(g, `rgba(120,100,130,${(1 - u) * 0.5 * sk})`, g => oval(g, x, y, r, r * 0.7)); }
+  // the ladder from the truck below (off to the right), up to the bucket
+  stroke(g, '#c8ccd4', 2, g => { g.moveTo(LT.x + 4, LT.y + 2); g.lineTo(262, 240); });
+  stroke(g, '#8a9098', 2, g => { g.moveTo(LT.x + 9, LT.y); g.lineTo(268, 236); });
+  for (let k = 1; k < 14; k++) { const u = k / 14; stroke(g, '#aab0b8', 1, g => { g.moveTo(LT.x + 4 + (262 - LT.x - 4) * u, LT.y + 2 + (240 - LT.y - 2) * u); g.lineTo(LT.x + 9 + (268 - LT.x - 9) * u, LT.y + (236 - LT.y) * u); }); }
+  // Ruby in the bucket
+  g.save(); g.beginPath(); g.rect(0, 0, LW, LT.y + 2); g.clip(); g.drawImage(rubySmall('step'), LT.x - 6, LT.y - 30); g.restore();
+  fill(g, '#c41c24', g => g.rect(LT.x - 8, LT.y, 22, 9)); stroke(g, '#e8ecf0', 1, g => { g.moveTo(LT.x - 8, LT.y - 4); g.lineTo(LT.x + 14, LT.y - 4); g.moveTo(LT.x - 8, LT.y - 4); g.lineTo(LT.x - 8, LT.y); g.moveTo(LT.x + 14, LT.y - 4); g.lineTo(LT.x + 14, LT.y); });
+  fill(g, '#f2dd52', g => g.rect(LT.x - 8, LT.y + 4, 22, 1.4));
+  // the water: an arc from her nozzle into the window, then (when the flame is out) a fine mist and a rainbow in it
+  const out = t > 110, nx = LT.x - 8, ny = LT.y - 10;
+  if (!out || t < 150) {
+    const a = out ? 1 - kk(t, 110, 150) : Math.min(1, (t - 10) / 20);
+    if (a > 0) for (let k = 0; k < 3; k++) { g.globalAlpha = a * (0.5 - k * 0.12); stroke(g, k ? '#bfe4ff' : '#ffffff', 2.6 - k * 0.6, g => { g.moveTo(nx, ny); g.quadraticCurveTo((nx + DW.x) / 2, ny - 26 + k * 2, DW.x + 6, DW.y + 2 + k); }); }
+    g.globalAlpha = 1;
+  }
+  if (t > 100) {
+    const m = kk(t, 100, 170) * (1 - kk(t, 330, 420) * 0.5);
+    for (let k = 0; k < 6; k++) { const r = 18 - k * 2; g.globalAlpha = m * 0.22; stroke(g, ['#ff6060', '#ffa040', '#ffe060', '#70e070', '#60a0ff', '#a070ff'][k], 1.2, g => { g.arc(166, 104, r + 10, Math.PI * 1.05, Math.PI * 1.85); }); }
+    g.globalAlpha = 1;
+  }
+  // the last flame in the window: it shrinks under the water and goes out in a puff of steam
+  const fs = 14 * (1 - kk(t, 30, 108));
+  fill(g, '#1a0a0a', g => g.rect(DW.x, DW.y, 10, 9));
+  if (fs > 0.5) flame(g, DW.x + 5, DW.y + 9, fs, t, 0);
+  if (t > 60) for (let k = 0; k < 8; k++) { const u = ((t - 60) * 0.6 + k * 12) % 90 / 90, a = (1 - u) * (1 - kk(t, 200, 320)); fill(g, `rgba(235,235,245,${a * 0.55})`, g => oval(g, DW.x + 5 + Math.sin(u * 5 + k) * 6 - u * 10, DW.y - u * 50, 3 + u * 9, 2.4 + u * 6)); }
+  birds(g, t, 5, 70, 97);
+}
+
+// 2. THE ARREST: the morning street; the police car, its lights going; the officer leads MATCHSTICK off in handcuffs,
+// head down, his hat still smoking; the firebugs caught in a jar on the bonnet; the people from the fire, safe in their
+// blankets, cheer; a news helicopter crosses the sky
+function streetMorning() {
+  return lay('mSt', LW, LH, g => {
+    g.fillStyle = lin(g, 0, 0, 0, 170, [[0, '#7a9ad8'], [0.6, '#c8c0d8'], [1, '#ffd8b0']]); g.fillRect(0, 0, LW, 170);
+    for (const [cx, cy, len] of [[50, 30, 90], [180, 50, 120]]) for (let k = 0; k < 10; k++) { const x = cx + (k / 10 - 0.5) * len, r = 3 + Math.sin(Math.PI * (k + 0.5) / 10) * 6; fill(g, 'rgba(255,240,230,0.7)', g => oval(g, x, cy, r * 1.7, r * 0.8)); }
+    // the city behind in the morning haze; the Spire with its burnt top and a thin last wisp
+    let x = -4, i = 0;
+    while (x < LW) { const w = 14 + hsh(i, 1, 101) * 20, top = 80 + hsh(i, 2, 101) * 60; fill(g, lin(g, 0, top, 0, 170, [[0, '#a8a0c0'], [1, '#8a82a8']]), g => g.rect(x, top, w, 170 - top)); fill(g, 'rgba(255,230,200,0.6)', g => g.rect(x, top, 1.4, 170 - top)); for (let y = top + 4; y < 160; y += 6) for (let xx = x + 3; xx < x + w - 3; xx += 5) if (hsh(xx | 0, y, 102) < 0.5) fill(g, 'rgba(90,90,130,0.45)', g => g.rect(xx | 0, y, 2, 3)); x += w + 2; i++; }
+    fill(g, lin(g, 192, 0, 214, 0, [[0, '#d8c0b8'], [1, '#8a80a0']]), g => { g.rect(192, 30, 22, 140); g.rect(196, 18, 14, 12); g.rect(200, 8, 6, 10); }); fill(g, '#8a80a0', g => poly(g, [201, 8, 205, 8, 203, -6]));
+    fill(g, 'rgba(40,30,40,0.55)', g => g.rect(192, 18, 22, 22));
+    // the building fronts across the street, brick and stone, catching the sun
+    brickWall(g, 0, 96, 92, 76, '#a05a44', 103); fill(g, '#c88a6a', g => g.rect(0, 94, 94, 4));
+    for (let k = 0; k < 4; k++) { fill(g, '#3a3850', g => g.rect(6 + k * 22, 108, 12, 16)); fill(g, 'rgba(200,220,255,0.35)', g => poly(g, [8 + k * 22, 124, 14 + k * 22, 108, 16 + k * 22, 108, 10 + k * 22, 124])); }
+    fill(g, '#5a3a3a', g => g.rect(0, 136, 92, 36)); fill(g, '#2a2a3a', g => g.rect(10, 142, 34, 30)); fill(g, '#2a2a3a', g => g.rect(56, 142, 24, 30));
+    for (let k = 0; k < 8; k++) fill(g, k & 1 ? '#2a6a4a' : '#e8e0d0', g => poly(g, [k * 12, 132, k * 12 + 12, 132, k * 12 + 13, 140, k * 12 - 1, 140]));
+    // the pavement and the road
+    fill(g, lin(g, 0, 170, 0, 180, [[0, '#a89ab0'], [1, '#8a7e98']]), g => g.rect(0, 170, LW, 10)); fill(g, '#c8bccc', g => g.rect(0, 179, LW, 1.4));
+    fill(g, lin(g, 0, 181, 0, LH, [[0, '#5a5268'], [1, '#3a3448']]), g => g.rect(0, 181, LW, LH - 181));
+    for (let x = 6; x < LW; x += 44) fill(g, 'rgba(255,240,200,0.5)', g => g.rect(x, 204, 22, 1.6));
+    // puddles from the hoses, the sky in them
+    for (const [px, pw] of [[30, 40], [150, 60]]) fill(g, 'rgba(180,200,240,0.35)', g => oval(g, px, 196, pw / 2, 3));
+    grain(g.canvas, 6, 104);
+  });
+}
+function policeCar() {
+  return lay('car', 104, 44, (g, c) => {
+    g.lineCap = g.lineJoin = 'round';
+    for (const x of [22, 82]) { fill(g, '#0c0c10', g => oval(g, x, 36, 8, 8)); fill(g, '#a0a4ac', g => oval(g, x, 36, 4, 4)); }
+    fill(g, '#16181e', g => blob(g, [2, 34, 2, 24, 20, 20, 84, 20, 102, 24, 102, 34]));
+    fill(g, '#f2f2f0', g => { g.moveTo(30, 21); g.lineTo(38, 8); g.lineTo(72, 8); g.lineTo(82, 21); g.closePath(); });
+    fill(g, '#f2f2f0', g => g.rect(30, 21, 52, 8));
+    fill(g, lin(g, 0, 10, 0, 20, [[0, '#6a8ab0'], [1, '#2a3a5a']]), g => { poly(g, [36, 20, 41, 11, 54, 11, 54, 20]); poly(g, [57, 20, 57, 11, 70, 11, 77, 20]); });
+    fill(g, '#1a1a22', g => g.rect(44, 4, 24, 4)); 
+    sign(g, 'POLICE', 56, 23, '0');
+    fill(g, '#f8f0c0', g => oval(g, 3, 26, 2, 1.6)); fill(g, '#c02020', g => g.rect(100, 25, 3, 3));
+    fill(g, 'rgba(255,255,255,0.35)', g => g.rect(6, 21, 90, 1));
+    grain(c, 5, 105);
+    rim(c, -1, -1, '#ffe8c0', 0.5);
+  });
+}
+function heli(g, t) {
+  g.drawImage(streetMorning(), 0, 0);
+  // the news helicopter across the sky
+  const hx = -40 + ((t * 0.55) % 320), hy = 40 + Math.sin(t * 0.03) * 4;
+  fill(g, '#3a3a4a', g => { oval(g, hx, hy, 9, 4.6); g.rect(hx - 22, hy - 1.4, 16, 2.4); g.rect(hx - 24, hy - 5, 3, 6); });
+  fill(g, 'rgba(180,220,255,0.7)', g => oval(g, hx + 5, hy - 0.6, 3, 2.4));
+  stroke(g, 'rgba(40,40,60,0.4)', 0.8, g => { g.moveTo(hx - 14 - ((t & 3) * 2), hy - 6); g.lineTo(hx + 14 + ((t & 3) * 2), hy - 6); g.moveTo(hx - 4, hy + 5); g.lineTo(hx + 6, hy + 5); });
+  birds(g, t, 3, 56, 106);
+  // the police car and its lights
+  g.drawImage(policeCar(), 8, 146);
+  const ph = (t >> 3) & 1;
+  fill(g, ph ? '#ff3030' : '#601010', g => g.rect(52, 150, 6, 3)); fill(g, ph ? '#203070' : '#4080ff', g => g.rect(60, 150, 6, 3));
+  with_(g, 'lighter', 0.8, () => { g.fillStyle = rad(g, ph ? 55 : 63, 151, 26, [[0, ph ? 'rgba(255,60,60,0.7)' : 'rgba(80,140,255,0.7)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(25, 125, 70, 52); });
+  // the jar on the bonnet with the firebugs buzzing inside
+  fill(g, 'rgba(200,230,255,0.25)', g => g.rect(14, 160, 14, 14)); stroke(g, 'rgba(230,245,255,0.8)', 0.8, g => g.rect(14, 160, 14, 14)); fill(g, '#8a6a3a', g => g.rect(13, 158, 16, 3));
+  for (let k = 0; k < 3; k++) { g.save(); g.translate(17 + k * 3.5 + Math.sin(t * 0.3 + k * 2) * 1.5, 164 + Math.cos(t * 0.4 + k) * 2); g.scale(0.4, 0.4); g.drawImage(bug((t >> 1) + k & 1), -8, -9); g.restore(); }
+  // the officer leading MATCHSTICK to the car: walking left until 160, then standing by the door
+  const walk = kk(t, 20, 170), mx = Math.round(150 - walk * 34);
+  g.save(); g.translate(mx + 30, 172); g.scale(-1, 1); g.drawImage(officer(), -9, -43); g.restore();
+  const mp = matchFull('cuff');
+  g.save(); g.imageSmoothingEnabled = true; g.translate(mx, 172 + (walk < 1 && ((t >> 3) & 1) ? -1 : 0)); g.scale(-1, 1); g.drawImage(mp, -13, -60, 26, 62); g.restore();
+  // his hat still smoking a little
+  for (let k = 0; k < 3; k++) { const u = ((t * 0.5 + k * 20) % 60) / 60; fill(g, `rgba(140,130,150,${(1 - u) * 0.5})`, g => oval(g, mx + 2 + Math.sin(u * 6) * 2, 112 - u * 20, 1.6 + u * 3, 1.2 + u * 2)); }
+  // the people from the fire, safe, cheering
+  const P = [[168, 0], [186, 1], [204, 2], [224, 3]];
+  P.forEach(([px, i], k) => { const w = ((t >> 4) + k) & 1, c = waver(i, w); g.drawImage(c, Math.round(px - c.width / 2), 175 - c.height + (w && ((t >> 3) & 1) ? -1 : 0)); });
+  // the cat in the woman's arms
+  g.drawImage(cat((t >> 5) & 1, 0), 218, 152);
+}
+
+// 3. HOME: the morning at LADDER 9; the truck backs into the bay; Ruby steps down, the chief salutes her, she salutes
+// back; the cat from the fire trots up to sit by her; the pigeons on the sign take off
+function daySky() {
+  return lay('sDay', LW, LH, g => {
+    g.fillStyle = lin(g, 0, 0, 0, GROUND, [[0, '#6a90d8'], [0.7, '#b8c8e8'], [1, '#ffe0c0']]); g.fillRect(0, 0, LW, GROUND);
+    for (const [cx, cy, len] of [[200, 40, 80], [120, 16, 90]]) for (let k = 0; k < 9; k++) { const x = cx + (k / 9 - 0.5) * len, r = 3 + Math.sin(Math.PI * (k + 0.5) / 9) * 6; fill(g, 'rgba(255,250,245,0.75)', g => oval(g, x, cy, r * 1.7, r * 0.8)); }
+    let x = 150, i = 0; while (x < LW) { const w = 10 + hsh(i, 1, 81) * 14, top = 118 + hsh(i, 2, 81) * 30; fill(g, '#a098b8', g => g.rect(x, top, w, GROUND - top)); x += w + 1; i++; }
+    fill(g, '#9a90b0', g => { g.rect(196, 72, 20, GROUND - 72); g.rect(199, 60, 14, 12); g.rect(203, 50, 6, 10); }); fill(g, '#9a90b0', g => poly(g, [204, 50, 208, 50, 206, 34]));
+    fill(g, 'rgba(50,36,50,0.5)', g => g.rect(196, 60, 20, 30));
+    grain(g.canvas, 5, 111);
+  });
+}
+function facadeDay() {
+  return lay('sFacD', LW, LH, g => {
+    // the night's front lifted into the morning: brightened (screen), then cut back to its own shape
+    g.drawImage(facade(), 0, 0);
+    with_(g, 'screen', 1, () => { g.fillStyle = '#5a4436'; g.fillRect(0, 0, LW, LH); });
+    with_(g, 'destination-in', 1, () => g.drawImage(facade(), 0, 0));
+    atop(g, () => { g.fillStyle = lin(g, 0, 0, LW, 0, [[0, 'rgba(255,220,160,0.25)'], [1, 'rgba(255,220,160,0)']]); g.fillRect(0, 0, LW, LH); });
+    for (const wx of [24, 64, 104]) fill(g, lin(g, 0, 54, 0, 78, [[0, '#a8c0e8'], [1, '#5a6a98']]), g => { g.rect(wx, 54, 9.4, 11); g.rect(wx + 10.6, 54, 9.4, 11); g.rect(wx, 66.2, 9.4, 11.8); g.rect(wx + 10.6, 66.2, 9.4, 11.8); });
+  });
+}
+function home(g, t) {
+  g.drawImage(daySky(), 0, 0);
+  // the bay, the truck backing in (with Ruby on its running board until she steps down at 140)
+  const back = sm(kk(t, 0, 130)), k = 0.62 - back * 0.29, tw = 264 * k, th = 196 * k, tx = 74 - tw * 0.5 + 8 * k + (1 - back) * 20, ty = GROUND - 2 + (1 - back) * 22 - th;
+  g.save(); g.beginPath(); g.rect(DOOR.x, DOOR.y, DOOR.w, GROUND - DOOR.y); g.clip();
+  g.drawImage(bay(), DOOR.x, DOOR.y);
+  fill(g, lin(g, DOOR.x + 8, 0, DOOR.x + 12, 0, [[0, '#ffe8a0'], [0.5, '#d8a040'], [1, '#7a5010']]), g => g.rect(DOOR.x + 8, DOOR.y + 4, 4, GROUND - DOOR.y - 6));
+  g.restore();
+  const drawT = () => { g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(truckPic(t < 140), tx, ty, tw, th); g.restore(); };
+  if (k < 0.42) { g.save(); g.beginPath(); g.rect(DOOR.x, DOOR.y, DOOR.w, GROUND - DOOR.y); g.clip(); drawT(); g.restore(); }
+  g.drawImage(facadeDay(), 0, 0);
+  if (k >= 0.42) drawT();
+  // pigeons on the sign, off when the truck's horn... when Ruby salutes
+  const fly = kk(t, 250, 330);
+  for (let p = 0; p < 3; p++) { const x = 44 + p * 30 + fly * (60 + p * 20), y = 28 - fly * (60 + p * 10) - Math.sin(fly * 9 + p) * 3; fill(g, '#6a6a7a', g => oval(g, x, y, 2.4, 1.6)); fill(g, '#5a5a6a', g => oval(g, x + 1.6, y - 1.2, 1.1, 1.1)); if (fly > 0) stroke(g, '#8a8a9a', 0.8, g => { g.moveTo(x - 3, y - (((t >> 2) & 1) ? 2.4 : -0.6)); g.lineTo(x, y); g.lineTo(x + 3, y - (((t >> 2) & 1) ? 2.4 : -0.6)); }); }
+  // Ruby steps down and walks out onto the apron (140..200); the chief comes to meet her; the salutes
+  if (t >= 140) {
+    const wk = kk(t, 140, 200), rx = Math.round(40 + wk * 52), pose = t < 200 ? ((t >> 3) & 1 ? 'run0' : 'run1') : t > 236 ? 'salute' : 'stand';
+    g.drawImage(rubySmall(pose), rx, GROUND - 37);
+    if (t > 236 && t < 300 && ((t >> 2) & 3) === 0) { fill(g, '#fff8d0', g => { poly(g, [rx + 11, GROUND - 35, rx + 11.6, GROUND - 33.4, rx + 13, GROUND - 33, rx + 11.6, GROUND - 32.4, rx + 11, GROUND - 31, rx + 10.4, GROUND - 32.4, rx + 9, GROUND - 33, rx + 10.4, GROUND - 33.4]); }); }
+  }
+  const cx = Math.round(146 - kk(t, 160, 210) * 22);
+  g.save(); g.translate(cx + 18, GROUND - 40); g.scale(-1, 1); g.drawImage(chiefSmall(t > 222 ? 2 : 0), 0, 0); g.restore();
+  // the cat trots in from the right and sits by her
+  if (t > 270) { const cx2 = Math.round(250 - kk(t, 270, 340) * 140); g.save(); g.translate(cx2 + 16, GROUND - 11); g.scale(-1, 1); g.drawImage(cat((t >> 3) & 1, t < 340), 0, 0); g.restore(); }
+  reflect(g, GROUND + 9, 0.16);
+}
+
 /* ---------------- the frame ---------------- */
 function draw(sc, t, f) {
   const lo = CV._lo || (CV._lo = mk(LW, LH)), g = lo.getContext('2d');
   g.save(); g.lineCap = g.lineJoin = 'round'; g.clearRect(0, 0, LW, LH);
-  if (sc === 'city') city(g, t); else if (sc === 'match') match(g, t); else station(g, t);
+  ({ city, match, station, dawn, heli, home })[sc](g, t);
   g.restore();
   g.drawImage(vignette(), 0, 0);
   // fade in from black at the start of each picture
@@ -710,7 +964,9 @@ const WARM = [citySky, cityClouds, cityFar, cityNear, lampGlow, mist, vignette,
   () => alleyPic(false), () => alleyPic(true), () => { headPic(false, 0); headPic(false, 1); }, () => { headPic(true, 0); headPic(true, 1); },
   () => { handPic(0); handPic(1); bug(0); bug(1); },
   stationSky, facade, bay, doorPic, () => truckPic(0), () => truckPic(1),
-  () => { for (const p of ['slide', 'run0', 'run1']) rubySmall(p); chiefSmall(0); chiefSmall(1); }];
+  () => { for (const p of ['slide', 'run0', 'run1']) rubySmall(p); chiefSmall(0); chiefSmall(1); },
+  // the ending's pictures (painted after the opening's, still during the attract pages)
+  dawnSky, dawnCity, () => { rubySmall('step'); rubySmall('stand'); rubySmall('salute'); chiefSmall(2); }, streetMorning, policeCar, () => { matchFull('cuff'); officer(); for (let i = 0; i < 4; i++) { waver(i, 0); waver(i, 1); } cat(0, 0); cat(1, 0); cat(0, 1); cat(1, 1); }, daySky, facadeDay];
 function warm(ms) { const t0 = performance.now(); while (WARM.length && performance.now() - t0 < ms) WARM.shift()(); return !WARM.length; }
 window.HookOpening = { draw, warm, W, H };
 })();

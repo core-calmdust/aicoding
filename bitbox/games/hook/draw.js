@@ -16,7 +16,7 @@ Object.assign(G, {
   // (the shared helpers — mode select, the name entry's clock — size themselves by it)
   draw(ctx) {
     const S = this.S, OP = window.HookOpening;
-    if (S.mode === 'opening') return this.drawOpening(ctx);
+    if (S.mode === 'opening' || S.mode === 'ending') return this.drawOpening(ctx);
     const lo = this._lo || (this._lo = BB.cv(SW, SH)), lg = lo.getContext('2d'), w = this.w, h = this.h;
     this.w = SW; this.h = SH;
     try { this.drawLow(lg); } finally { this.w = w; this.h = h; }
@@ -25,7 +25,7 @@ Object.assign(G, {
     if (OP && S.mode !== 'opening' && (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay')) OP.warm(2);   // the opening comes after the attract pages
   },
   drawOpening(ctx) {
-    const S = this.S, OP = window.HookOpening, pg = G.OPENING[Math.min(S.sp, G.OPENING.length - 1)];
+    const S = this.S, OP = window.HookOpening, pages = S.mode === 'ending' ? G.ENDING : G.OPENING, pg = pages[Math.min(S.sp, pages.length - 1)];
     D.use(ctx); D.clear('0');
     OP.warm(8); OP.draw(pg.sc, S.t, S.frame);
     // the text box under it, at 240×320 doubled
@@ -36,7 +36,6 @@ Object.assign(G, {
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') return this.drawAttract();
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
-    if (S.mode === 'ending') return this.drawStory();
     D.clear('0');
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     ctx.save(); ctx.translate(sh[0], sh[1]);
@@ -515,12 +514,6 @@ Object.assign(G, {
     BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   /* ---- story ---- */
-  drawStory() {
-    const S = this.S, pages = S.mode === 'opening' ? G.OPENING : G.ENDING, pi = Math.min(S.sp, pages.length - 1), pg = pages[pi], t = S.t;
-    D.clear('0');
-    this.storyPic(pg.sc, t, S.frame);
-    this.storyText();
-  },
   storyText() {
     const S = this.S, pages = S.mode === 'opening' ? G.OPENING : G.ENDING, pi = Math.min(S.sp, pages.length - 1), pg = pages[pi], t = S.t;
     D.rect(0, 216, SW, 104, '0'); D.rect(0, 216, SW, 1, 'p');
@@ -531,39 +524,7 @@ Object.assign(G, {
     } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 120, 232 + i * 16, '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 236, 310, '9', { a: 'r', sh: false });
   },
-  /* ---- the opening is painted at 480×640 in opening.js (drawOpening); the ending's pictures: ---- */
-  storyPic(sc, t, f) {
-    const g = D.g;
-    g.save(); g.beginPath(); g.rect(0, 0, SW, 216); g.clip();
-    if (sc === 'city' || sc === 'dawn') {
-      SC.sky({ skin: sc === 'dawn' ? 'spire' : 'brick', nb: false }, 0, f, 0, 216);
-      if (sc === 'dawn') { g.drawImage(SC.vgrad(SW, 216, ['1', 'H', 'u', 't', 'n', 'm'], [0, 0.3, 0.55, 0.75, 0.9, 1]), 0, 0); disc(120, 216, 30, 'l'); }
-      // a tower on the right; a window lights, then the first flame
-      D.rect(150, 40, 70, 176, sc === 'dawn' ? 'A' : '1'); for (let y = 48; y < 216; y += 16) for (let x = 156; x < 214; x += 12) D.rect(x, y, 7, 9, sc === 'dawn' ? 'z' : (hsh(x, y) < 0.15 ? 'm' : '2'));
-      if (sc === 'city' && t > 200) SC.flame(168, 105, 7, 14, f, 3, Math.min(1, (t - 200) / 80));
-    } else if (sc === 'match') {
-      D.rect(0, 0, SW, 216, '0');
-      // the cursed match struck in the dark: MATCHSTICK's gloved hand, the flame growing a face
-      const k = Math.min(1, t / 120);
-      D.rect(60, 150, 70, 10, 'F'); D.rect(60, 150, 70, 2, 'E'); disc(130, 155, 7, 'q'); disc(130, 154, 5, 'p');
-      D.rect(40, 146, 26, 20, '2'); D.rect(42, 144, 20, 4, '2');
-      if (t > 30) { SC.flame(118, 150, 26, 60, f, 5, k); if (t > 120) { D.rect(124, 120, 4, 3, '0'); D.rect(134, 120, 4, 3, '0'); D.rect(126, 130, 10, 2, '0'); D.px(126, 129, '0'); D.px(135, 129, '0'); } }
-      for (let i = 0; i < 5; i++) { const x = 30 + i * 40, y = 40 + (i % 2) * 20; if (t > 160 + i * 10) { SP('bug', x, y, { flip: i & 1 }); } }
-    } else if (sc === 'station') {
-      // LADDER 9's quarters: the doors roll up, the truck's lights, the bell
-      D.rect(0, 0, SW, 216, '1'); D.rect(10, 20, 220, 196, 'e'); for (let y = 24; y < 216; y += 6) D.rect(10, y, 220, 1, 'f');
-      D.rect(30, 60, 180, 156, '0'); const up = Math.min(156, t * 1.2); for (let y = 60; y < 216 - up; y += 6) { D.rect(30, y, 180, 5, '8'); D.rect(30, y + 5, 180, 1, '9'); }
-      D.text('LADDER 9', 120, 36, 'm', { a: 'c', s: 2 });
-      if (up > 40) { const ty = 200; D.rect(50, ty - 30, 140, 26, 'q'); D.rect(50, ty - 30, 140, 2, 'p'); D.rect(50, ty - 16, 140, 3, '7'); D.rect(150, ty - 48, 40, 20, 'q'); D.rect(156, ty - 44, 26, 10, 'x'); D.rect(150, ty - 52, 40, 4, (f >> 3) & 1 ? 'p' : '7'); disc(80, ty, 9, '0'); disc(170, ty, 9, '0'); disc(80, ty, 4, '9'); disc(170, ty, 4, '9'); for (let x = 60; x < 150; x += 6) D.rect(x, ty - 36, 4, 2, '8'); }
-      const sw = Math.sin(f / 3) * (t < 200 ? 3 : 0); disc(120 + sw, 12, 8, 'n'); disc(120 + sw, 11, 6, 'm');
-    } else if (sc === 'heli' || sc === 'home') {
-      g.drawImage(SC.vgrad(SW, 216, ['H', 'u', 't', 'n', 'm', 'l'], [0, 0.25, 0.5, 0.7, 0.85, 1]), 0, 0);
-      D.rect(0, 170, SW, 46, '2'); for (let x = 0; x < SW; x += 30) D.rect(x, 140 - (x % 60) / 2, 26, 30 + (x % 60) / 2, '3');
-      if (sc === 'heli') { const x = 120 + Math.sin(t / 50) * 20, y = 70; ell(x, y, 22, 9, 'q'); D.rect(x + 18, y - 3, 30, 4, 'q'); D.rect(x - 30, y - 14, 60, 2, '9'); D.rect(x - 10, y - 4, 14, 7, 'x'); D.rect(x - 14, y + 9, 30, 2, '9'); }
-      else { const x = Math.min(160, -60 + t * 0.9); D.rect(x, 160, 70, 14, 'q'); D.rect(x + 50, 148, 20, 14, 'q'); D.rect(x + 54, 151, 12, 6, 'x'); D.rect(x, 166, 70, 2, '7'); disc(x + 14, 175, 5, '0'); disc(x + 58, 175, 5, '0'); SP('ruby', x + 20, 146); }
-    }
-    g.restore();
-  },
+  /* ---- the opening's and the ending's pictures are painted in opening.js (drawOpening) ---- */
   // the title logo: HOOK & LADDER in two rows of fire-red letters, gold edges, a ladder through the ampersand
   logo(cx, y) {
     const dl = this.dotLogo && this.dotLogo();
