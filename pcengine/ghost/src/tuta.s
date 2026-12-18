@@ -1,4 +1,4 @@
-; GHOST TRAIN (PC Engine): the tutorial's inner loops: tu_cell in bank 28 (tut3.c), tut_bands in bank 18 (main.c).
+; GHOST TRAIN (PC Engine): the tutorial's inner loops: tu_cell in bank 28 (tut3.c), tut_bands in bank 27 (main.c).
 ;   tu_cell (A kind, X j): a 16 × 16 sprite cell of words to the VDC (its write address set; the font, view.c FONT4 of
 ;     bank 4, mapped at 0x6000): kind 0 the LESSON card's letter (X: its font index; 2×, its shadow 2 px down right),
 ;     1 the clear screen's line (X: its 16 px column; 1×, the shadow 1 px), 2 the TUTORIAL CLEAR! banner (X: its 16 px
@@ -14,7 +14,7 @@
 .include "build/tutstr.inc"
 .type DT,@object
 DT: .byte $00,$03,$0C,$0F,$30,$33,$3C,$3F,$C0,$C3,$CC,$CF,$F0,$F3,$FC,$FF   ; (a nibble doubled)
-.section .rom_bank18.rodata,"a",@progbits
+.section .rodata.tutb,"a",@progbits   ; (the fixed banks: room)
 .type BLN,@object
 BLN: .byte 20, 25, 35, 45                          ; the box's bands' lines: its top, then each line's
 .type BBYL,@object
@@ -259,7 +259,7 @@ rline:                      ; t: rows 0-7 the two glyphs' rows; m: rows 1-8 the 
 
 ; ---- the bands: tut_bands (tut.c's state in the boss's fields: BS + 37 = cur[0] the lines, cur[1..3] the scrolls;
 ; BS + 63 = ky[0] the box up, ky[1] the cart under it: tut.c checks the offsets) ----
-.section .rom_bank18,"ax",@progbits
+.section .rom_bank27,"ax",@progbits
 TU_L = BS + 37
 TU_S = BS + 38
 TU_SHOW = BS + 63

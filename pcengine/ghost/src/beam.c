@@ -38,8 +38,8 @@ static s16 o_base; s16 n_base; static u8 o_r0, o_r1; u8 n_r0, n_r1;             
 
 void cone_reset(void);   /* cone.c (bank 14) */
 static s16 ck_a = 0x7FFF; static u8 ck_h, ck_l;   /* (the cone's: cone_setup) */
-void beam_init(void) {
-  far(13, beam_pal_init); far(14, cone_reset); ck_a = 0x7FFF;
+__attribute__((section(".rom_bank14"))) void beam_init(void) {   /* (bank 14, with cone_reset: far(14)) */
+  far(13, beam_pal_init); cone_reset(); ck_a = 0x7FFF;
   o_r0 = o_r1 = 0; n_r0 = n_r1 = 0;
 }
 
@@ -86,7 +86,7 @@ void beam_step(void) {
 void dark_holes(void);   /* dark.c (bank 30): the dark stages' holes, into the spans below */
 
 /* ---- the light on the sky (cone.c, conea.s): the cone's planes, for its aim and the battery's width and length steps ---- */
-extern u8 cn_dl[12], cn_dh[12], cn_xl[12], cn_xm[12], cn_xh[12], cn_up[12], cn_fl[12], cn_fm[12], cn_fh[12];
+extern u8 cn_dl[24], cn_dh[24], cn_xl[24], cn_xm[24], cn_xh[24], cn_up[24];   /* (the background's 12, then the sky's: conea.s) */
 static const u8 CPH[30] TABSEC = {   /* [half-angle step][level]: φ1, φ2 (1/4 byte-turns; tools/tables.py) */
 #include "../build/coneph.inc"
 };

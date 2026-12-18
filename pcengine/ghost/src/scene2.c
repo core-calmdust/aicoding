@@ -175,7 +175,7 @@ void scene_leave(void) {
   s16 cx = PX(cam_x + FX_HALF), cy = PX(cam_y + FX_HALF);
   camx = (u16)(cx + XOFF + bg_toff); camy = (u16)cy;
   bg_init(camx, camy);
-  far(5, hud_init); far(12, beam_init); far(13, wsk_init); if (BS.von) far(31, boss_relend);
+  far(5, hud_init); far(14, beam_init); far(13, wsk_init); if (BS.von) far(31, boss_relend);
   map3(bg_trk_bank + 1);
   vdc_cr = 0x00CC; vreg(5, vdc_cr);
 }

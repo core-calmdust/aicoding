@@ -59,6 +59,8 @@ p_th = scratch + 46
 psn = __rc14             ; (cone_plan: the tables)
 pct = __rc16
 pt = __rc18
+cp_o = scratch + 151     ; cone_plan: the planes' first (0, or CNP2: the sky's, conea.s)
+CNP2 = 12
 pl0 = q_mn             ; plane: (not t0..t2: they are psn, pct)
 pl1 = q_mn + 1
 pl2 = q_mx
@@ -93,31 +95,27 @@ mul24:
   lda mu_d+1
   sta mu_a+1
 3:
-  stz mu_a+2
-  stz mu_p
+  ; |d| × t: 8 steps, the product shifted right (its top byte in A)
   stz mu_p+1
-  stz mu_p+2
-  lda mu_t
-  beq 6f
+  lda #0
+  ldy #8
 4:
   lsr mu_t
   bcc 5f
+  pha
   clc
-  lda mu_p
-  adc mu_a
-  sta mu_p
   lda mu_p+1
-  adc mu_a+1
+  adc mu_a
   sta mu_p+1
-  lda mu_p+2
-  adc mu_a+2
-  sta mu_p+2
+  pla
+  adc mu_a+1
 5:
-  asl mu_a
-  rol mu_a+1
-  rol mu_a+2
-  lda mu_t
+  ror a
+  ror mu_p+1
+  ror mu_p
+  dey
   bne 4b
+  sta mu_p+2
   lda mu_s
   bpl 6f
   sec
@@ -257,8 +255,15 @@ plane:
   inc q_m
   rts
 
-.global cone_plan
+.global cone_plan, cone_plan_m
+; (cone_plan_m: into the planes' second half, the sky's: conea.s rg_start)
+cone_plan_m:
+  lda #CNP2
+  bra 1f
 cone_plan:
+  lda #0
+1:
+  sta cp_o
   lda cs_sin
   sta psn
   lda cs_sin+1
@@ -272,9 +277,13 @@ cone_plan:
   jsr ang
   sta p_a
   stz q_k
-  stz q_m
+  lda cp_o
+  sta q_m
 .Lq_lv:
-  ; the level's length: len, len × 1.04, len × 0.68
+  ; the level's length: len, len × 1.04, len × 0.68 (cone_plan_m: its planes only, the tips and corners the
+  ; background's swapped: conea.s rg_start)
+  lda cp_o
+  bne 2f
   lda cs_ln
   sta mu_d
   sta p_L
@@ -312,6 +321,10 @@ cone_plan:
   iny
   lda (pt),y
   sta p_f2
+  lda cp_o
+  beq 1f
+  jmp 6f
+1:
   ; the tip
   lda q_k
   asl a
@@ -410,7 +423,7 @@ cone_plan:
 
 .global cone_planes
 cone_planes:
-  ldx #0
+  ldx cp_o
 .Lp_pl:
   stx ix
   ; D (s24: t0 t1 t2)
@@ -426,29 +439,6 @@ cone_planes:
   dey
 1:
   sty t2
-  ; 15·D = 16·D − D
-  lda t0
-  sta mu_a
-  lda t1
-  sta mu_a+1
-  sty mu_a+2
-  ldy #4
-2:
-  asl mu_a
-  rol mu_a+1
-  rol mu_a+2
-  dey
-  bne 2b
-  sec
-  lda mu_a
-  sbc t0
-  sta cn_fl,x
-  lda mu_a+1
-  sbc t1
-  sta cn_fm,x
-  lda mu_a+2
-  sbc t2
-  sta cn_fh,x
   ; X: 0 for the sides; for the chords (through the tip) its x · 256 − its y · D
   stz mu_p
   stz mu_p+1
@@ -457,6 +447,8 @@ cone_planes:
   and #2
   beq 3f
   txa
+  sec
+  sbc cp_o
   lsr a
   lsr a
   asl a
@@ -507,7 +499,10 @@ cone_planes:
   adc #0
   sta cn_xh,x
   inx
-  cpx #12
+  txa
+  sec
+  sbc cp_o
+  cmp #12
   bcs 4f
   jmp .Lp_pl
 4:

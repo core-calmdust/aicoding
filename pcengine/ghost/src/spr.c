@@ -81,13 +81,12 @@ static u8 take(u16 k) {
 u8 spr_fresh;
 u8 spr_used, spr_used1;   /* the game's cells this frame, the last (cone.c leaves the cache room for them) */
 static void touch(u8 s) { if (slot_age[s] != frame8) { slot_age[s] = frame8; spr_used++; } }
-u8 spr_slot;   /* (spr_dyn's slot: conea.s keeps its cells' by it) */
 u16 spr_dyn(u16 k) {
   u8 s = find(k);
-  if (s != 255) { touch(s); spr_fresh = 0; spr_slot = s; return slot_cell(s); }
+  if (s != 255) { touch(s); spr_fresh = 0; return slot_cell(s); }
   if (ups >= spr_up_max) return 0xFFFF;
   s = take(k); if (s == 255) return 0xFFFF;
-  ups++; spr_used++; spr_fresh = 1; spr_slot = s;
+  ups++; spr_used++; spr_fresh = 1;
   return slot_cell(s);
 }
 /* n cells in a row given up by the cache for good (until the next spr_init): the last of its tile cells; returns the
@@ -99,8 +98,11 @@ u16 spr_reserve(u8 n) {
   sc_nt -= n; nslot -= n; hand = 0;
   return sc_c0 + s0;
 }
-/* a slot for key k (cone.c: the light's cells, never looked up by key), 255: none */
-u8 spr_take(u16 k) { return take(k); }
+/* the light's cells (conea.s): the slot of key k kept this frame (255: none); its VRAM cell, a slot taken for it if
+   need be (0xFFFF: no room). Not the game's cells (spr_used) */
+u8 spr_lfind(u16 k) { u8 s = find(k); if (s != 255) slot_age[s] = frame8; return s; }
+u8 spr_lslot;
+u16 spr_lcell(u16 k) { u8 s = find(k); if (s == 255) { s = take(k); if (s == 255) return 0xFFFF; } slot_age[s] = frame8; spr_lslot = s; return slot_cell(s); }
 /* a cell drawn by the game is out of date */
 void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
 /* a cell put up directly: VRAM cell c, palette p */

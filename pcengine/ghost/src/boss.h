@@ -94,7 +94,7 @@ extern u8 scratch[];
 #define CK_WC (*(u16 *)(scratch + 2))
 extern Boss BS;
 extern u8 boss_bank;     /* his pictures' first bank in the stage's page (0: none; main.c, from the world's table) */
-void boss_begin(void); void boss_step(void); void boss_cam(void); void boss_respawn(void);   /* bank 18 */
+void boss_begin(void); void boss_step(void); void boss_cam(void); void boss_respawn(void);   /* bank 18 (boss_respawn 22) */
 extern s16 bs_x;         /* (boss_respawn: the x the cart comes back at) */
 void boss_draw(void); void boss_upload(void); void boss_prep(void);                                               /* bank 19 */
 void ring_step(void); void ring_juggle(void);                                                                       /* bank 20 */

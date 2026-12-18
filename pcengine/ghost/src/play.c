@@ -42,7 +42,7 @@ static void step_fx(void) {
 
 /* ---------------- the stage ---------------- */
 static void spawn_at(s16 x) {
-  if (BS.k) { bs_x = x; far(B_BOSS, boss_respawn); x = bs_x; }   /* (after he fell: near the station; else he waits) */
+  if (BS.k) { bs_x = x; far(22, boss_respawn); x = bs_x; }   /* (after he fell: near the station; else he waits) */
   bg_toff = 0;
   cart_new(&C, x); C.inv = 90;
   cam_x = C.x - ((s32)CARTX << FX);
