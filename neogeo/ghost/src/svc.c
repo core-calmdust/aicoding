@@ -252,7 +252,7 @@ static void pg_input(void) {
 
 /* ---- sound test ---- */
 static const char *const BGM_N[N_SONG] = { "TITLE", "STORY", "START", "STAGE 1", "STAGE 2", "STAGE 3", "STAGE 4", "STAGE 5", "BOSS",
-  "STAGE CLEAR", "MISS", "GAME OVER", "NAME ENTRY", "ENDING", "BITBOX LOGO" };
+  "STAGE CLEAR", "MISS", "GAME OVER", "NAME ENTRY", "ENDING", "BITBOX LOGO", "RESTART" };
 static const char *const SE_N[N_SFX] = { "JUMP", "LAND", "CLACK 1", "CLACK 2", "FORK", "CLICK", "DUD", "HUM", "LOW BATTERY", "FREEZE",
   "CATCH 1", "CATCH 2", "CATCH 3", "CATCH 4", "CATCH 5", "BATTERY", "ITEM", "CHECKPOINT", "TIER", "1UP",
   "BOING", "FIZZ", "TOSS", "CAPE", "HAT", "BOSS HIT", "BOSS DOWN", "ROAR", "SPIT", "CHOMP",

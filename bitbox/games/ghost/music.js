@@ -397,6 +397,19 @@ const start = {
   drums: 'k8 h8 s8 h8 k8 s16 s16 s8 S8 | c4 r4 r2',
 };
 
+/* AGAIN — the start jingle's ending alone, for the restart after a miss or a continue (its READY is about 70 frames:
+   the whole fanfare was cut off by the stage's song; こあ2 2026-12-18「再開する際のジングルが途中で終わって…区切りの
+   いい形にアレンジ」). An E7 run up into the same A-major hit, 60 frames, then quiet till the stage's song */
+const again = {
+  t16: 6, loop: false,
+  P1: '@lead v14 o5 b16 o6 d16 e16 g+16 | o6 a4. r4.',
+  P2: '@fw_7 v10 =52 4 | @fwx_M =57 4. r4.',
+  T: '@tbass o2 e8 e8 | o2 a4 r8 r4.',
+  V1: '@vlead v10 o5 g+8 b8 | o6 c+4. r4.',
+  S: '@sstab v10 o3 e8 r8 | o3 a4 r8 r4.',
+  drums: 's16 s16 s16 s16 | c4 r8 r4.',
+};
+
 /* STAGE 1 — "Moonlit Midway" (D minor, 150 bpm): a carnival two-step */
 const st1 = stage({
   t16: 6, base: 50, bassBase: 38, scale: D_HM,
@@ -581,5 +594,5 @@ const SFX = {
 const PENT = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27];
 for (let i = 0; i < 12; i++) SFX['tk' + i] = { A: `@scoin =${81 + PENT[i]} 2 =${88 + PENT[i]} 6`, pri: 1 };
 
-window.GhostMusic = { insts: I, songs: { title, story, start, st1, st2, st3, st4, st5, boss, clear, miss, over, entry, ending }, sfx: SFX };
+window.GhostMusic = { insts: I, songs: { title, story, start, again, st1, st2, st3, st4, st5, boss, clear, miss, over, entry, ending }, sfx: SFX };
 })();

@@ -454,6 +454,9 @@ StepIntro:
   stz mt
   lda f:tut_on
   bne :+
+  lda bo_on                  ; (the boss gone: the station is a second away, the jingle rings on into the clear's)
+  cmp #B_DEAD
+  beq :+
   jsl SndStage               ; (Chip.play(this.def().music); a lesson's runs on)
 : rts
 
@@ -869,7 +872,7 @@ StepDying:
   asl
   ora #1
   jsl CardStart              ; the card again (TRY AGAIN!), from its frame 60
-  MUS MUS_START
+  MUS MUS_AGAIN              ; (the start jingle's ending alone: it ends inside the READY)
   jsl ScreenOn
 @d: rts
 
@@ -914,7 +917,7 @@ StepCont:
   rts
 @yes:
   SFX SFX_COIN
-  MUS MUS_START
+  MUS MUS_AGAIN              ; (the start jingle's ending alone: it ends inside the READY)
   lda #0
   sta f:sc_on
   dec cont

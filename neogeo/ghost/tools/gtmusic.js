@@ -28,7 +28,7 @@ C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
 const FV = require('./gtvoices.js');
 
 // song numbers: data/stages.h MU_*; effects: src/snd.h SFX_* (the order of music.js's sfx)
-const SONGS = ['title', 'story', 'start', 'st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'clear', 'miss', 'over', 'entry', 'ending', 'logo'];   // src/snd.h SONG_*
+const SONGS = ['title', 'story', 'start', 'st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'clear', 'miss', 'over', 'entry', 'ending', 'logo', 'again'];   // src/snd.h SONG_*
 const SFX = Object.keys(M.sfx);
 
 // ---- instruments: sequences [n, loop, rel, values × n, next-before-release × n, next-after-release × n] ----

@@ -160,7 +160,7 @@ CALMDUST BIOS、Geolith のコア）で、ゲームの処理はブラウザ版 g
 
 ## 4. 音
 
-- YM2610。曲・効果音はブラウザ版 music.js を tools/ngmusic.js で変換（全14曲・効果音53）。
+- YM2610。曲・効果音はブラウザ版 music.js を tools/ngmusic.js で変換（全14曲・効果音53。2026-12-18 に再開のジングル 'again'＝SONG_AGAIN を足した：bitbox-ghost-spec §10）。
 
 ## 5. サイトへの登録（2026-12-16 こあ「Pre-Alphaで」）
 

@@ -138,7 +138,7 @@ void step_continue(void) {
   if (umod32_16(S.t, 60) == 1) snd_sfx(SFX_TICK);
   if (pad_p & (B_JUMP | B_ST)) {
     if (!S.cs) { if (!svc_pay()) return;   /* (coin play: a credit; none, INSERT COIN, YES does nothing) */
-      if (S.cont < 9) S.cont--; S.conts++; S.lives = dip_lv0; S.score = 0; S.nextLife = EXT1; snd_sfx(SFX_COIN); spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_START); return; }
+      if (S.cont < 9) S.cont--; S.conts++; S.lives = dip_lv0; S.score = 0; S.nextLife = EXT1; snd_sfx(SFX_COIN); spawn_at(S.cp); S.mode = M_INTRO; S.t = 60; snd_play(SONG_AGAIN); return; }
     game_over(); return;
   }
   if ((pad_p & B_LIGHT) || S.t > 600) game_over();
