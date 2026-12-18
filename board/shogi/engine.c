@@ -150,7 +150,9 @@ static TLS float nnSt[NST * 2 * 32];
 #define NUE_QA 127
 #define NUE_QB 64
 static int nueOn = 0, nueSum32 = 0;
-#define NUE_NB 8
+#ifndef NUE_NB
+#define NUE_NB 8   /* 16 with -DNUE_PKING */
+#endif
 static int nueNB = 1;
 static i16 nueW1[NUE_IN * NUE_H], nueW2[NUE_NB * 2 * NUE_H];
 static i32 nueB1[NUE_H], nueB2[NUE_NB];
@@ -168,8 +170,17 @@ static int nueProgBucket(void) {
   return b;
 }
 #endif
+#ifdef NUE_PKING
+/* (2026-12-18, the test builds only: gtrain.py --bucket kings, the NUEX file; the article of doc 1.02) 16 output buckets by both
+   kings' ranks: v = the rank counted from the king's own side (1 = its own back rank), cut at 2 / 3 / 7 -> 0..3; the side to
+   move's king x 4 + the other king (tools/nnue/gfeed.c kgroup) */
+static inline int nueKGroup(int c) { const int k = king[c]; if (k < 0 || k > 80) return 0; const int v = c ? k / 9 + 1 : 9 - k / 9; return (v >= 2) + (v >= 3) + (v >= 7); }
+#endif
 /* output bucket: number of pieces in hand (both sides) */
 static inline int nueBucket(void) { if (nueNB == 1) return 0;
+#ifdef NUE_PKING
+  return nueKGroup(side) * 4 + nueKGroup(side ^ 1);
+#endif
 #ifdef NUE_KB
   if (nuePOn) return nueProgBucket();
 #endif
@@ -451,10 +462,27 @@ static i32 nueMlp(const i16 *a, const i16 *b, int mb) {
    x = clamp(acc, 0, QA); each side's first half times its second half (/ QA: NUE_H / 2 products a side, the side to move first)
    -> per bucket NUE_P1 + 1 sums (weights x 1024); the last one goes straight to the result; the others, as min(g * g, 1) and
    clamp(g, 0, 1), 2 * NUE_P1 inputs -> NUE_P2 (clamped) -> 1. All in units of QA * 1024. */
-static i16 nuePA[NUE_NB * (NUE_P1 + 1) * NUE_H], nuePB[NUE_NB * NUE_P2 * 2 * NUE_P1], nuePC[NUE_NB * NUE_P2];
-static i32 nuePa[NUE_NB * (NUE_P1 + 1)], nuePd[NUE_NB * NUE_P2], nuePo[NUE_NB];
+/* (2026-12-18) -DNUE_PDENSE: the dense head (gtrain.py --head dense, the NUEX file): NUE_P1 first-layer outputs, none kept for the
+   skip; all of them activated both ways (2 x NUE_P1) -> NUE_P2, also activated both ways, and the last layer reads both sets
+   (2 x NUE_P1 + 2 x NUE_P2 -> 1); the skip = the last first-layer output but one minus the last. */
+#ifdef NUE_PKING
+#define NUE_PKING_ON 1
+#else
+#define NUE_PKING_ON 0
+#endif
+#ifdef NUE_PDENSE
+#define NUE_PDENSE_ON 1
+#define NUE_PO NUE_P1
+#define NUE_PCN (2 * NUE_P1 + 2 * NUE_P2)
+#else
+#define NUE_PDENSE_ON 0
+#define NUE_PO (NUE_P1 + 1)
+#define NUE_PCN NUE_P2
+#endif
+static i16 nuePA[NUE_NB * NUE_PO * NUE_H], nuePB[NUE_NB * NUE_P2 * 2 * NUE_P1], nuePC[NUE_NB * NUE_PCN];
+static i32 nuePa[NUE_NB * NUE_PO], nuePd[NUE_NB * NUE_P2], nuePo[NUE_NB];
 static double nuePairEval(const i16 *a, const i16 *b, int bk) {
-  i16 p[NUE_H] __attribute__((aligned(16))); i16 z[2 * NUE_P1]; i32 g1[NUE_P1 + 1];
+  i16 p[NUE_H] __attribute__((aligned(16))); i16 z[2 * NUE_P1 + 2 * NUE_P2]; i32 g1[NUE_P1 + 1];
   /* x * y / QA without a division: (v + (v >> 7) + 1) >> 7 is floor(v / 127) for every v up to 127 * 127 */
 #if !defined(NUE_PAIR_PLAIN) && (defined(__wasm_simd128__) || defined(NUE_SSE2) || defined(NUE_NEON)) && NUE_H % 32 == 0
   /* (2026-12-15) 8 lanes at a time, the same integers as the plain loops (kptool walk / bench give the same checksum with
@@ -490,26 +518,38 @@ static double nuePairEval(const i16 *a, const i16 *b, int bk) {
 #endif
   for (int s = 0; s < 2; s++) { const i16 *const v = s ? b : a; i16 *const o = p + s * (NUE_H / 2);
     for (int i = 0; i < NUE_H / 2; i += 8) { const PV x = PV_CLAMP(PV_LOAD(v + i)), y = PV_CLAMP(PV_LOAD(v + NUE_H / 2 + i)); PV_STORE(o + i, PV_PROD(x, y)); } }
-  for (int j = 0; j <= NUE_P1; j++) { const i16 *const w = nuePA + (bk * (NUE_P1 + 1) + j) * NUE_H;
+  for (int j = 0; j < NUE_PO; j++) { const i16 *const w = nuePA + (bk * NUE_PO + j) * NUE_H;
 #ifdef NUE_NEON
     int32x4_t s0 = PV_ZERO, s1 = PV_ZERO;
 #else
     PV s0 = PV_ZERO, s1 = PV_ZERO;
 #endif
     for (int i = 0; i < NUE_H; i += 16) { s0 = PV_MADD(s0, PV_LOAD(p + i), PV_LOAD(w + i)); s1 = PV_MADD(s1, PV_LOAD(p + i + 8), PV_LOAD(w + i + 8)); }
-    g1[j] = nuePa[bk * (NUE_P1 + 1) + j] + PV_SUM(s0) + PV_SUM(s1); }
+    g1[j] = nuePa[bk * NUE_PO + j] + PV_SUM(s0) + PV_SUM(s1); }
 #else
   for (int s = 0; s < 2; s++) { const i16 *const v = s ? b : a; i16 *const o = p + s * (NUE_H / 2);
     for (int i = 0; i < NUE_H / 2; i++) { const i32 x = v[i] < 0 ? 0 : v[i] > NUE_QA ? NUE_QA : v[i], y = v[NUE_H / 2 + i] < 0 ? 0 : v[NUE_H / 2 + i] > NUE_QA ? NUE_QA : v[NUE_H / 2 + i]; o[i] = (i16)(x * y / NUE_QA); } }
-  for (int j = 0; j <= NUE_P1; j++) { const i16 *const w = nuePA + (bk * (NUE_P1 + 1) + j) * NUE_H; i32 g = nuePa[bk * (NUE_P1 + 1) + j];
+  for (int j = 0; j < NUE_PO; j++) { const i16 *const w = nuePA + (bk * NUE_PO + j) * NUE_H; i32 g = nuePa[bk * NUE_PO + j];
     for (int i = 0; i < NUE_H; i++) g += p[i] * w[i];
     g1[j] = g; }
 #endif
+#ifdef NUE_PDENSE
+  const i32 skip = g1[NUE_P1 - 2] - g1[NUE_P1 - 1];
+#else
   const i32 skip = g1[NUE_P1];
+#endif
   for (int j = 0; j < NUE_P1; j++) { const i32 g = g1[j];
     const long long q = (long long)g * g / ((long long)NUE_QA << 20); const i32 c = g >> 10;
     z[j] = (i16)(q > NUE_QA ? NUE_QA : q); z[NUE_P1 + j] = (i16)(c < 0 ? 0 : c > NUE_QA ? NUE_QA : c); }
   long long out = (long long)nuePo[bk] + skip;
+#ifdef NUE_PDENSE
+  for (int k = 0; k < NUE_P2; k++) { const i16 *const w = nuePB + (bk * NUE_P2 + k) * 2 * NUE_P1; i32 t = nuePd[bk * NUE_P2 + k];
+    for (int j = 0; j < 2 * NUE_P1; j++) t += z[j] * w[j];
+    const long long q = (long long)t * t / ((long long)NUE_QA << 20); const i32 c = t >> 10;
+    z[2 * NUE_P1 + k] = (i16)(q > NUE_QA ? NUE_QA : q); z[2 * NUE_P1 + NUE_P2 + k] = (i16)(c < 0 ? 0 : c > NUE_QA ? NUE_QA : c); }
+  { const i16 *const w = nuePC + bk * NUE_PCN; for (int j = 0; j < NUE_PCN; j++) out += z[j] * w[j]; }
+  return (double)out * NN_K / (NUE_QA * 1024.0);
+#endif
   for (int k = 0; k < NUE_P2; k++) { const i16 *const w = nuePB + (bk * NUE_P2 + k) * 2 * NUE_P1; i32 t = nuePd[bk * NUE_P2 + k];
     for (int j = 0; j < 2 * NUE_P1; j++) t += z[j] * w[j];
     t >>= 10; if (t > 0) out += (t > NUE_QA ? NUE_QA : t) * nuePC[bk * NUE_P2 + k]; }
@@ -2784,18 +2824,22 @@ EXPORT(nue_file_done) int nue_file_done(void) { nue_mlp_init(); nue_set_nb(NUE_N
 /* (2026-12-17) a NUEP net (gtrain --form pair; nuePairEval) loaded by the page the same way as NUES above: a 32-byte header
    (nue_hdr(0..7)), then the arrays in the file's order. nue_pair: only so that a page can tell this build by its exports. */
 EXPORT(nue_pair) int nue_pair(void) { return 1; }
+#if defined(NUE_PDENSE) || defined(NUE_PKING)
+EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[10] = {0x5845554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB, NUE_PKING_ON, NUE_PDENSE_ON}; return i >= 0 && i < 10 ? h[i] : 0; }
+#else
 EXPORT(nue_hdr) int nue_hdr(int i) { static const int h[8] = {0x5045554E, NUE_H, NUE_IN, NUE_KB, NUE_P1, NUE_P2, NUE_H / 2, NUE_NB}; return i >= 0 && i < 8 ? h[i] : 0; }
+#endif
 static unsigned char *nueSeg(int i, int *len) {
   if (i == 0) { *len = 84; return (unsigned char *)nueKMap; }
   if (i == 1) { *len = NUE_IN * NUE_H * 2; return (unsigned char *)nueW1; }
   if (i == 2) { *len = NUE_H * 4; return (unsigned char *)nueB1; }
   i -= 3; const int k = i / 6; *len = 0; if (i < 0 || k >= NUE_NB) return 0;
   switch (i % 6) {
-    case 0: *len = (NUE_P1 + 1) * NUE_H * 2; return (unsigned char *)(nuePA + k * (NUE_P1 + 1) * NUE_H);
-    case 1: *len = (NUE_P1 + 1) * 4; return (unsigned char *)(nuePa + k * (NUE_P1 + 1));
+    case 0: *len = NUE_PO * NUE_H * 2; return (unsigned char *)(nuePA + k * NUE_PO * NUE_H);
+    case 1: *len = NUE_PO * 4; return (unsigned char *)(nuePa + k * NUE_PO);
     case 2: *len = NUE_P2 * 2 * NUE_P1 * 2; return (unsigned char *)(nuePB + k * NUE_P2 * 2 * NUE_P1);
     case 3: *len = NUE_P2 * 4; return (unsigned char *)(nuePd + k * NUE_P2);
-    case 4: *len = NUE_P2 * 2; return (unsigned char *)(nuePC + k * NUE_P2);
+    case 4: *len = NUE_PCN * 2; return (unsigned char *)(nuePC + k * NUE_PCN);
     default: *len = 4; return (unsigned char *)(nuePo + k);
   }
 }
