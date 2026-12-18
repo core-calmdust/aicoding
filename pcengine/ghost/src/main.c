@@ -107,7 +107,7 @@ Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
 u8 bm_pals; u16 bm_vce[8 * 16] NOZP __attribute__((used));   /* (used: beam_pals names it in assembly) */ u8 bm_dirty;   /* the flashlight's (beam.c) */
-void beam_init(void); void beam_step(void);
+void beam_init(void); void beam_step(void), beam_end(void);
 /* the flashlight's lit palettes to the VCE (at the top of the frame, in the blank) */
 static void beam_pals(void) {
   if (!bm_dirty) return;
@@ -134,8 +134,8 @@ u8 cur_world, cur_page; u8 bands_b, nbands; u16 bands_o;   /* (beam2.c: the ligh
 u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
 /* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
 u8 dim_lv;
-u8 dk_lv, dk_r[8], dk_b[8]; u16 dk_g[8];   /* (each channel's 8 values at dk_lv) */
-u16 dim_col(u16 c) {
+__attribute__((used)) u8 dk_lv, dk_r[8], dk_b[8]; __attribute__((used)) u16 dk_g[8];   /* (each channel's 8 values at dk_lv) */
+__attribute__((used)) u16 dim_col(u16 c) {
   if (!dim_lv) return c;
   if (dk_lv != dim_lv) {
     s8 l = (s8)((dk_lv = dim_lv) & 15), wh = dim_lv & 0x80, bk = dim_lv & 0x20;   /* (bit 7: toward white, flash.c; bit 5: toward black, dark.c) */
@@ -193,35 +193,14 @@ __attribute__((noinline, section(".rom_bank15"))) void stage_load_b(void) {
 static void stage_load(u8 n) { sl_n = n; far(15, stage_load_b); }
 
 /* the screen's bands for the next frame: the HUD, the world (its backdrop colour band by band), the HUD below */
+/* the raster's table for this frame (fxa.s bands_a: camx, camy) */
+void bands_a(void);
 static void bands(u16 bx, u16 by) {
-  u8 n = 0;
-  spl_line[n] = 0; spl_bx[n] = 0; spl_by[n] = HUDROW * 8; spl_col[n] = 0; n++;
-  /* (the HUD's second row without sprites: only the lives are sprites, in its first; things coming in from above stay
-      out of sight, as the browser's HUD covers them) */
-  spl_line[n] = 8; spl_bx[n] = 0x8000; spl_by[n] = HUDROW * 8 + 7; spl_col[n] = 0xFFFF; n++;
-  spl_line[n] = PY; spl_bx[n] = bx & 511; spl_by[n] = by - 1; spl_col[n] = 0xFFFF; n++;
-  u8 m4 = get4(); set4(bands_b);
-  const u16 *bd = (const u16 *)(0x8000 + bands_o);
-  u16 col = bd[1]; u8 k0 = 0;
-  for (u8 i = 1; i < nbands; i++) {
-    u16 y = bd[i * 2];
-    if (y <= by) { col = bd[i * 2 + 1]; k0 = i; continue; }
-    if (y >= by + PH) break;
-    spl_line[n] = PY + (u8)(y - by); spl_bx[n] = (bx & 511) | ((u16)(i + 1) << 10); spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
-  }
-  spl_col[2] = col; spl_bx[2] |= (u16)(k0 + 1) << 10;   /* (bits 10-13: the band + 1, for the light's colours: irq.s) */
-  if (dim_lv) for (u8 i = 2; i < n; i++) spl_col[i] = dim_col(spl_col[i]);
-  set4(m4);
-  /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */
-  spl_line[n] = PY + PH; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
-  spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
-  spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
-  /* (a band of one line: no time in its interrupt for the light's colours, irq.s setcol) */
-  for (u8 i = 2; i + 1 < n; i++) if ((u8)(spl_line[i + 1] - spl_line[i]) < 2) spl_bx[i] &= ~0x3C00;
-  spl_n = n;
+  (void)bx; (void)by; bands_a();
   if (S.tut) far(27, tut_bands);   /* (a lesson's box over the world: tut.c) */
   spl_ready = 1;
 }
+
 
 void bands_now(void) { bands(camx, camy); }
 
@@ -232,10 +211,8 @@ extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 void title_run(void), select_run(void), story_run(void), map_run(void), debug_run(void); extern u8 front_res;
 
 void clear_idle(void), card_idle(void), cone_end(void);
-int main(void) {
-  __asm__ volatile("sei");
-  copy_data();
-  IRQ_DIS = 0x07;
+/* (at the start, from bank 27: the fixed banks are full) */
+__attribute__((noinline, section(".rom_bank27"))) static void hw_init(void) {
   VCE_CTRL = 1;
   vreg(5, 0);
   vreg(9, 0x0050);                      /* BAT 64×64 */
@@ -245,6 +222,12 @@ int main(void) {
   vreg(0x0F, 0x0010);                   /* the sprite table: DMA at every blank */
   spr_bank0 = D_SPAT_BANK;
   snd_init();                           /* (the timer: its interrupt plays the sound) */
+}
+int main(void) {
+  __asm__ volatile("sei");
+  copy_data();
+  IRQ_DIS = 0x07;
+  far(27, hw_init);
   IRQ_DIS = 0x01;
   __asm__ volatile("cli");
   S.rng = 0x1234;
@@ -281,7 +264,7 @@ sel: far(64, select_run); } while (!front_res);   /* (select.c: S.gm, S.cont, S.
   stage_load(S.tut ? LV_TUT0 + S.tut_i : S.stage);   /* (the tutorial's lessons: tut.c) */
 run:
   for (;;) {
-    PROF = 1; tmr_start();
+    PROF = 1; tmr_start(); u8 vb0 = vbl_count;
     if (scr_on_next && !--scr_on_next) { vdc_cr = 0x00CC; vreg(5, vdc_cr); }
     beam_pals();
     if (BS.nup) far(B_BOSSV, boss_upload);   /* (the boss's blocks that changed: in the blank, ahead of the beam; bossv.c) */
@@ -325,6 +308,8 @@ run:
     far(15, moon_frame);   /* (the backdrops' moving things, and the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
     bands(camx, (u16)cy);
+    if (vb0 != vbl_count) tmr_vbl();   /* (a frame over its blank: what follows has till the next one, timed from the last) */
+    if (S.mode != M_CLEAR || S.t < 60) far(12, beam_end);   /* (the background's lit tiles, in what is left of the frame: beam.c) */
     far(6, cone_end);   /* (the light on the sky: its outline, its strips made in what is left of the frame, conea.s) */
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
     else { if (S.mode == M_INTRO && !S.tut) far(20, card_idle); bg_idle(); }   /* (the stage card's ticket: card5.c) */
