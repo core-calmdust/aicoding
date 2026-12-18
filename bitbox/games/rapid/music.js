@@ -342,6 +342,23 @@ ins('nShk', { vol: [4, 8, 6, 3, 1, 0] });
 ins('nRim', { vol: [13, 6, 2, 0], mode: 1 });
 ins('nTk', { vol: [12, 9, 6, 4, 2, 1, 0], arp: [0, 1, 2, 3] });
 ins('nRise', { vol: [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0], arp: [0, 0, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8, -8, -9, -9, -10, -10, -11] });
+// the lead's many colours (2026-12-19③, こあ2「音色を多数切り替えて表情をつける」): play({ tim: true }) picks one per note by its
+// length, place and phrase — the 25% family and the 50% family take turns phrase by phrase
+const SWP = [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 1, 0, 0];
+const SWP5 = [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 3, 3, 3, 3, 2, 2, 2, 1, 1];
+ins('rTpt5', Object.assign(sus(TPT_V, TPT_R), { duty: [1, 1, 2] }, vibPit([-12, -5, -2], 14, 16, 5, 11)));
+ins('rTptS5', Object.assign(sus([13, 15, 13, 11, 10, 9, 8, 7, 6, 6, 5], [3, 2, 1, 0]), { duty: [1, 2] }));
+ins('rTptS1', Object.assign(sus([14, 12, 10, 8, 7, 6, 5, 4, 3], [2, 1, 0]), { duty: [0] }));                    // 12.5%: a pecked note
+ins('rTptD', Object.assign(sus(TPT_V, TPT_R), { duty: SWP, dutyLoop: 10 }, vibPit([-12, -5, -2], 14, 16, 5, 11)));   // held: the colour turns
+ins('rTptD5', Object.assign(sus(TPT_V, TPT_R), { duty: SWP5, dutyLoop: 10 }, vibPit([-12, -5, -2], 14, 16, 5, 11)));
+ins('rTptA', Object.assign(sus(TPT_V, TPT_R), { duty: [0, 0, 1], arp: [12, 12, 7, 7, 0] }, vibPit([], 14, 16, 5, 11)));   // a sparkle of octave and fifth into the note
+ins('rTptA5', Object.assign(sus(TPT_V, TPT_R), { duty: [1, 1, 2], arp: [12, 12, 7, 7, 0] }, vibPit([], 14, 16, 5, 11)));
+ins('rTptR', Object.assign(sus([9, 10, 9, 8, 7, 6], [3, 1, 0]), { duty: [0, 1] }));                             // the runs that fill a rest
+// VRC6 fast-arpeggio chords: a stab (vfa_) and a shimmering pad (vfp_), one tone a frame, root · fifth · octave · tenth
+for (const q in FARPS) {
+  ins('vfa_' + q, Object.assign(sus([13, 12, 10, 9, 8, 7, 6, 6, 5], [4, 3, 2, 1, 0]), { arp: FARPS[q], arpLoop: 0, duty: [5, 3] }));
+  ins('vfp_' + q, Object.assign(sus([5, 7, 8, 9, 9, 8, 8, 8, 7, 7, 7, 7, 6], [4, 3, 2, 1, 0]), { arp: FARPS[q], arpLoop: 0, duty: [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 2], dutyLoop: 0 }));
+}
 
 /* ---- the arranger's tools ---- */
 // frames → MML lengths that add up to them exactly (whole / L must come out whole): "4 ^16"
@@ -477,7 +494,8 @@ const clampV = v => Math.max(1, Math.min(15, v));
 // the scale step above / below p
 function stepUp(p, sc) { let q = p + 1; while (!sc.includes(pcOf(q))) q++; return q; }
 function stepDn(p, sc) { let q = p - 1; while (!sc.includes(pcOf(q))) q--; return q; }
-// play a tune: o = { t16, sc (scale), chart (for the shakes), orn (0-2), legato, dyn (velocity range, default 1) }
+// play a tune: o = { t16, sc (scale), chart (for the shakes and the fills), orn (0-2), legato, dyn (velocity range, default 1),
+//   tim (a colour per note), fill (runs into the next note across the rests) }
 function play(src, o) {
   const t16 = o.t16, whole = 16 * t16, beat = 4 * t16, sc = o.sc, R = evs(src, t16), E = R.ev, out = [];
   const dyn = o.dyn == null ? 1 : o.dyn, TL = o.chart ? timeline(o.chart) : null;
@@ -506,7 +524,12 @@ function play(src, o) {
     v = clampV(v);
     // legato: a step within a phrase is slurred (no new attack)
     const slur = e.slur || (o.legato && prev && Math.abs(e.p - prev.p) <= 2 && prev.t + prev.d === e.t);
-    const base = { inst: e.inst, v, slur };
+    let inst = e.inst;
+    if (o.tim && /^rTpt[LS]?$/.test(inst) && !slur) {
+      const f5 = phOf[k] % 2 === 1, acc = (pos === 0 || mk.includes('!')) && e.d >= beat;
+      inst = e.d <= beat / 4 ? 'rTptS1' : e.d <= beat / 2 ? (f5 ? 'rTptS5' : 'rTptS') : acc ? (f5 ? 'rTptA5' : 'rTptA') : e.d >= 1.5 * beat ? (f5 ? 'rTptD5' : 'rTptD') : (f5 ? 'rTpt5' : 'rTpt');
+    }
+    const base = { inst, v, slur };
     // the key-off: tongued notes are detached a little (the release tail fills the gap)
     const gfOf = d => next && !o.legato && next.t === e.t + e.d ? Math.max(1, d - (d <= beat / 2 ? 2 : 3)) : 0;
     const g = Math.min(3, Math.max(2, Math.round(t16 / 2)));   // an ornament note: 2-3 frames
@@ -525,6 +548,16 @@ function play(src, o) {
       const n = Math.min(7, d), per = Math.floor(d / n); let p = e.p, vv = v;
       for (let j = 0; j < n; j++) { p -= 1; vv = Math.max(1, vv - 1); sub(p, j === n - 1 ? d : per, { v: vv }); }
     } else if (d > 0) out.push(Object.assign({}, base, { t, p: e.p, d, slur: t === e.t ? slur : true, gf: gfOf(d) }));
+  });
+  // a rest of a beat or more before a note: a run of the coming chord's tones up into it (o.fill)
+  if (o.fill && TL) E.forEach((e, k) => {
+    const nx = E[k + 1]; if (!nx) return;
+    const gap = nx.t - (e.t + e.d); if (gap < beat) return;
+    const ch = TL[Math.min(TL.length - 1, Math.floor(nx.t / t16))], pcs = tonesOf(ch);
+    const tones = []; for (let p = nx.p - 1; p >= nx.p - 12; p--) if (pcs.includes(pcOf(p))) tones.unshift(p);   // within the octave below
+    if (beat >= 24) tones.unshift(...tones.map(p => p - 12).filter(p => p >= nx.p - 19));                         // and a little more when there is time
+    const n = tones.length, at = j => nx.t - beat + Math.round(j * beat / n);
+    tones.forEach((p, j) => out.push({ t: at(j), p, d: at(j + 1) - at(j), inst: 'rTptR', v: clampV(nx.v - 4 + Math.round(3 * j / n)), slur: false }));
   });
   return mml(out, R.len, whole);
 }
@@ -673,7 +706,7 @@ function broken(chart, t16, lo, hi, pat, v) {
     const steps = 16 / cs.length;
     for (let i = 0; i < steps; i++, s++) {
       const c = pat[s % 16]; if (c === '-') { if (out.length) out[out.length - 1].d += t16; t += t16; continue; }
-      if (c !== '.') out.push({ t, p: cand[Math.min(cand.length - 1, +c)], d: t16, inst: 'rSpic', v: v || 8, slur: false });
+      if (c !== '.') out.push({ t, p: cand[Math.min(cand.length - 1, +c)], d: t16, inst: 'rSpic', v: (v || 8) + (s % 4 === 0 ? 1 : 0), slur: false });
       t += t16;
     }
   }));
@@ -685,6 +718,38 @@ const DR = s => Object.fromEntries(s.trim().split(/\s+/).map(x => [x[0], x.slice
 function echoOf(src, t16, delay, dv, total, inst) {
   const out = evs(src, t16).ev.map(e => Object.assign({}, e, { t: e.t + delay, v: clampV(e.v - dv), inst: inst || e.inst })).filter(e => e.t < total).map(e => Object.assign(e, { d: Math.min(e.d, total - e.t) }));
   return mml(out, total, 16 * t16);
+}
+/* the band (2026-12-19③, こあ2「空間をなくすくらいアルペジオなどでアレンジを詰めまくったり、音色を多数切り替えて表情をつける」):
+   every section filled from top to bottom —
+     P1 the tune, a colour per note, runs across its rests       P2 its echo (A), the horns in harmony (B), answering (A')
+     V1 fast-arpeggio chords: stabs in a rhythm (A, A'), a shimmering pad (B)
+     V2 broken chords running in sixteenths over two octaves (eighths in B), or the song's own figure
+     S  the low brass        T  the bass walking in octaves, with the triangle kick under the bass drum
+   o = { t16, sc, secs: ['L' | { kind: 'A' | 'B' | 'A2', mel, chart, kicks?, runTo? }], arpBase, brkLo, boneBase, bassBase,
+         bass: { A, B, A2 } patterns, arp / brk / bone: per-kind pattern overrides, v2: (sec) => MML for V2 instead, legatoB, echo } */
+function band(o) {
+  const t16 = o.t16, whole = 16 * t16, out = { P1: '', P2: '', V1: '', V2: '', S: '', T: '' };
+  for (const s of o.secs) {
+    if (s === 'L') { for (const k in out) out[k] += ' L'; continue; }
+    const len = bars(s.chart).length * whole, kind = s.kind;
+    const p1 = play(s.mel, { t16, sc: o.sc, chart: s.chart, orn: kind === 'A2' ? 2 : 1, legato: kind === 'B' && !!o.legatoB, tim: true, fill: true });
+    out.P1 += ' ' + p1;
+    out.P2 += ' ' + (kind === 'A' ? echoOf(p1, t16, o.echo || 3 * t16, 5, len) : kind === 'B' ? hornsOn(s.mel, s.chart, t16, o.sc, 9) : answers(s.mel, s.chart, t16, { lo: o.hornLo || 57, hi: (o.hornLo || 57) + 12, v: 9 }));
+    const ap = ((o.arp || {})[kind]) || { A: '1.11.11.1.11.1.1', B: '1-------1-------', A2: '1.111.111.111.11' }[kind];
+    out.V1 += ` v${kind === 'B' ? 9 : 11} ` + arps(s.chart, ap, o.arpBase, /-{4}/.test(ap) ? 'vfp' : 'vfa');
+    if (o.v2) out.V2 += ' ' + o.v2(s);
+    else {
+      const bp = ((o.brk || {})[kind]) || { A: '0123432101234321', B: '0.2.4.2.0.2.4.2.', A2: '0246424602464246' }[kind];
+      let v2 = mml(broken(s.chart, t16, o.brkLo, o.brkLo + 24, bp, kind === 'B' ? 6 : 7), len, whole);
+      if (s.runTo) v2 = overlay(v2, t16, runInto(s.runTo, o.sc, 8, 4 * t16).map(n => Object.assign(n, { t: n.t + len - 4 * t16 })));
+      out.V2 += ' ' + v2;
+    }
+    const bone = ((o.bone || {})[kind]) || { A: '1-------5-------', B: '1---------------', A2: '1..1..1.5...1...' }[kind];
+    out.S += (kind === 'A2' ? ' @rBoneX v11 ' : ' @rBone v9 ') + gen(s.chart, bone, o.boneBase);
+    const bass = '@rBass q5 ' + walk(s.chart, o.bass[kind], o.bassBase, o.sc);
+    out.T += ' ' + (s.kicks && s.kicks.length ? kickBass(bass, t16, s.kicks) : bass);
+  }
+  return out;
 }
 
 const BB_S = [10, 0, 2, 3, 5, 7, 9], D_MIX = [2, 4, 6, 7, 9, 11, 0], G_MIN = [7, 9, 10, 0, 2, 3, 5, 6], E_MIN = [4, 6, 7, 9, 11, 0, 2, 3];
@@ -718,16 +783,18 @@ const tiK = kits([[[DR('k:f............... c:f............... T:........b.c.....
   [eight('k:d.....8.a....... s:..5.c.56..5.c.57 c:f............... m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..5.c.57 m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..9.bcde m:4343434343434343', null, 'k:d.......d....... s:..5.c...9abcdeff c:..............f.'), 6]]);
 const tiRun = runInto(70, BB_S, 6, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
 const [tiI1, tiI2] = strings(TI_I, 6, 55, 72), [tiA1, tiA2v] = strings(TI_A, 6, 55, 72), [tiB1, tiB2] = strings(TI_B, 6, 55, 72);
+const tiB_ = band({ t16: 6, sc: BB_S, arpBase: 58, brkLo: 55, boneBase: 46, bassBase: 34, hornLo: 58,
+  bass: { A: '1.8.1.8.5.8.1.a.', B: '1.8.5.8.3.8.5.s.', A2: '181858581818585a' },
+  secs: ['L', { kind: 'A', mel: tiA, chart: TI_A, kicks: kicksIn(tiK, BARS(4, 6), BARS(12, 6)) }, { kind: 'B', mel: tiB, chart: TI_B, kicks: kicksIn(tiK, BARS(12, 6), BARS(20, 6)), runTo: 70 },
+    { kind: 'A2', mel: tiA2, chart: TI_A, kicks: kicksIn(tiK, BARS(20, 6), BARS(28, 6)) }] });
 const title = {
   t16: 6,
-  P1: play(tiI, { t16: 6, chart: TI_I, sc: BB_S, orn: 0 }) + ' L ' + play(tiA, { t16: 6, chart: TI_A, sc: BB_S, orn: 1 }) + play(tiB, { t16: 6, chart: TI_B, sc: BB_S, orn: 1 }) + play(tiA2, { t16: 6, chart: TI_A, sc: BB_S, orn: 2 }),
-  P2: hornsOn(tiI, TI_I, 6, BB_S, 10) + ' L ' + hornsOn(tiA, TI_A, 6, BB_S, 10) + hornsOn(tiB, TI_B, 6, BB_S, 10) + answers(tiA2, TI_A, 6, { lo: 58, hi: 70, v: 9 }),
-  V1: '@rStr v8 ' + tiI1 + ' L ' + tiA1 + ' ' + overlay('@rStr v8 ' + tiB1, 6, tiRun) + ' ' + mml(broken(TI_A, 6, 58, 77, '0.1.2.3.2.1.2.3.', 7), BARS(8, 6), 96),
-  V2: '@rStr v7 ' + tiI2 + ' L ' + tiA2v + ' ' + tiB2 + ' @rStr v6 ' + strings(TI_A, 6, 50, 64)[1],
-  S: '@rBoneX v12 ' + gen(TI_I, '1.......1...1...', 46) + ' L @rBone v10 ' + gen(TI_A, '1-------5-------', 46) + gen(TI_B.split(' ').slice(0, 6).join(' '), '1---------------', 46) + ' @rBoneF v10 ' + gen('Bb F', '1---------------', 46) +
-    ' @rBoneX v11 ' + gen(TI_A, '1..1..1.5...1...', 46),
-  T: '@tbass q4 ' + gen(TI_I, '1.......1...1...', 34) + ' L @rBass q5 ' + walk(TI_A, '1...5...1...5.a.', 34, BB_S) + walk(TI_B, '1...5...3...5.s.', 34, BB_S) +
-    kickBass('@rBass q5 ' + walk(TI_A, '1.1.5.1.1.5.8.a.', 34, BB_S), 6, kicksIn(tiK, BARS(20, 6), BARS(28, 6))),
+  P1: play(tiI, { t16: 6, chart: TI_I, sc: BB_S, orn: 0, tim: true, fill: true }) + tiB_.P1,
+  P2: hornsOn(tiI, TI_I, 6, BB_S, 10) + tiB_.P2,
+  V1: ' v11 ' + arps(TI_I, '1.....1.1.1.1...', 58, 'vfa') + tiB_.V1,
+  V2: mml(broken(TI_I, 6, 55, 79, '0123456543210123', 7), BARS(4, 6), 96) + tiB_.V2,
+  S: '@rBoneX v12 ' + gen(TI_I, '1.......1...1...', 46) + tiB_.S,
+  T: '@tbass q4 ' + gen(TI_I, '1.......1...1...', 34) + tiB_.T,
   N: tiK.N, D: tiK.D,
 };
 
@@ -739,7 +806,7 @@ const start = {
   t16: 6, loop: false,
   P1: play(stMel, { t16: 6, chart: ST_C, sc: BB_S, orn: 0 }),
   P2: play('@rHornS v11 ' + harm(strip(stMel), ST_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
-  V1: '@rStr v9 ' + stV1, V2: '@rStr v8 ' + stV2,
+  V1: ' v11 ' + arps(ST_C, '1.1.1...1.......', 58, 'vfa'), V2: mml(broken(ST_C, 6, 58, 82, '0123456765432100', 7), BARS(2, 6), 96),
   S: '@rBoneX v12 o3 d4 r8 d8 e-4 f4 | @rBone v11 o3 d2 r2',
   T: '@rTimp o2 b-4 r8 b-8 o3 e-4 f4 | o2 b-4 r2.',
   drums: 'v7 S24 v9 s24 v11 s24 v15 S8 S8 c4. v10 S12 v12 S12 v15 S12 | c4 T4 r2',
@@ -762,15 +829,17 @@ const e1K = kits([[[DR(E1G), DR('T:c.......b....... u:..98............ t:....a..
   [eight(E1K.replace('m:', 'c:f............... m:'), E1K, E1K.replace('s:....c.......c...', 's:....c.......cdef'), null, 'k:c.......c....... u:....cbca........ t:........cbca.... s:............dfff'), 6]]);
 const e1Run = runInto(74, D_MIX, 8, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
 const [e1C1, e1C2] = chug(E1_I, 6, 57, 74, 'x-.x-.x-x-.x-.x-'), [e1D1, e1D2] = chug(E1_A, 6, 57, 74, 'x-.x-.x-x-.x-.x-');
+const e1B_ = band({ t16: 6, sc: D_MIX, arpBase: 57, brkLo: 57, boneBase: 50, bassBase: 38, hornLo: 57,
+  bass: { A: '1.8.5.8.1.8.5.a.', B: '1.8.5.8.1.8.5.s.', A2: '181858581818585a' },
+  secs: ['L', { kind: 'A', mel: e1A, chart: E1_A }, { kind: 'B', mel: e1B, chart: E1_B, runTo: 74 }, { kind: 'A2', mel: e1A2, chart: E1_A, kicks: kicksIn(e1K, BARS(18, 6), BARS(26, 6)) }] });
 const st1 = {
   t16: 6,
-  P1: rest(2) + ' L ' + play(e1A, { t16: 6, chart: E1_A, sc: D_MIX, orn: 1 }) + play(e1B, { t16: 6, chart: E1_B, sc: D_MIX, orn: 1 }) + play(e1A2, { t16: 6, chart: E1_A, sc: D_MIX, orn: 2 }),
-  P2: rest(2) + ' L ' + hornsOn(e1A, E1_A, 6, D_MIX, 10) + hornsOn(e1B, E1_B, 6, D_MIX, 10) + answers(e1A2, E1_A, 6, { lo: 57, hi: 69, v: 9 }),
-  V1: '@rSpic v8 ' + e1C1 + ' L @rStr v7 ' + strings(E1_A, 6, 57, 74)[0] + ' ' + overlay('@rStr v7 ' + strings(E1_B, 6, 57, 74)[0], 6, e1Run) + ' @rSpic v8 ' + e1D1,
-  V2: '@rSpic v7 ' + e1C2 + ' L @rStr v6 ' + strings(E1_A, 6, 57, 74)[1] + ' ' + strings(E1_B, 6, 57, 74)[1] + ' @rSpic v7 ' + e1D2,
-  S: '@rBone v9 ' + gen(E1_I, '1-------1-------', 50) + ' L ' + gen(E1_A, '1-------5-------', 50) + gen(E1_B, '1-----------5---', 50) + ' @rBoneX v10 ' + gen(E1_A, '1..1..1.1..1..1.', 50),
-  T: '@rBass q5 ' + gen(E1_I, '1.....5.1.....5.', 38) + ' L ' + walk(E1_A, '1.....5.1.....a.', 38, D_MIX) + walk(E1_B, '1.....5.1...5.s.', 38, D_MIX) +
-    kickBass('@rBass q5 ' + walk(E1_A, '1.....5.1.8.5.a.', 38, D_MIX), 6, kicksIn(e1K, BARS(18, 6), BARS(26, 6))),
+  P1: rest(2) + e1B_.P1,
+  P2: rest(2) + e1B_.P2,
+  V1: ' v11 ' + arps(E1_I, '1..1..1.1..1..1.', 57, 'vfa') + e1B_.V1,
+  V2: '@rSpic v8 ' + e1C1 + e1B_.V2,
+  S: '@rBone v9 ' + gen(E1_I, '1-------1-------', 50) + e1B_.S,
+  T: '@rBass q5 ' + gen(E1_I, '1.....5.1.....5.', 38) + e1B_.T,
   N: e1K.N, D: e1K.D,
 };
 
@@ -788,16 +857,11 @@ const c2K = kits(['L', [eight(C2G, C2G, C2G, null, 'k:c............... x:....c..
   [eight(C2T + ' c:c...............', C2T, 'T:c.......c.c..... x:......b......... s:............c.d.', null, 'T:c.c.c.c......... s:........9abcd.e.'), 8],
   [eight(C2M + ' o:a...............', C2M, C2M, null, 'k:c............... x:....c.......c.b. T:........b.b..... s:............9.c.'), 8]]);
 const c2Walk = 'o2 g4 a4 b-4 b4 | o3 d4 c4 o2 b-4 b4 | o3 c4 d4 e-4 e4 | o3 d4 c4 o2 b-4 a4 | o2 g4 a4 b-4 b4 | o2 g4 a4 b-4 o3 d4 | o3 e-4 d4 c4 o2 b-4 | o2 a4 f+4 d4 a4';
-const st2 = {
-  t16: 8,
-  P1: 'L ' + play(c2A, { t16: 8, chart: C2_A, sc: G_MIN, orn: 1 }) + play(c2B, { t16: 8, chart: C2_B, sc: G_MIN, orn: 1, legato: true }) + play(c2A, { t16: 8, chart: C2_A, sc: G_MIN, orn: 2 }),
-  P2: 'L ' + play('@rHornS v9 ' + harm(strip(c2A), C2_A, 8), { t16: 8, sc: G_MIN, orn: 0 }) + hornsOn(c2B, C2_B, 8, G_MIN, 9) + answers(c2A, C2_A, 8, { lo: 55, hi: 67, v: 8 }),
-  V1: 'L @rSpic v8 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[0] + ' @rStrSw v7 ' + strings(C2_B, 8, 55, 70)[0] + ' ' + mml(broken(C2_A, 8, 55, 74, '0123210.0123210.', 6), BARS(8, 8), 128),
-  V2: 'L @rSpic v7 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[1] + ' @rStr v6 ' + strings(C2_B, 8, 55, 70)[1] + ' @rSpic v7 ' + chug(C2_A, 8, 50, 64, '..x...x...x...x.')[1],
-  S: 'L @rBone v7 ' + gen(C2_A, '1---------------', 43) + ' @rBone v9 ' + gen(C2_B, '1-------5-------', 43) + ' @rBoneX v9 ' + gen(C2_A, '..1...1...1...1.', 43),
-  T: 'L @rBass q4 ' + c2Walk + ' q7 ' + gen(C2_B, '1.......5.......', 31) + ' ' + kickBass('@rBass q4 ' + c2Walk, 8, kicksIn(c2K, BARS(16, 8), BARS(24, 8))),
-  N: c2K.N, D: c2K.D,
-};
+const c2B_ = band({ t16: 8, sc: G_MIN, arpBase: 55, brkLo: 55, boneBase: 43, bassBase: 31, hornLo: 55, legatoB: true,
+  bass: { A: '1...3...5...a...', B: '1.......5.......', A2: '1.8.3.8.5.8.a.8.' }, arp: { A: '..1...1...1...1.', A2: '..1.1.1...1.1.11' },
+  brk: { A: '0123210.0123210.', A2: '0123432101234321' },
+  secs: ['L', { kind: 'A', mel: c2A, chart: C2_A, kicks: kicksIn(c2K, 0, BARS(8, 8)) }, { kind: 'B', mel: c2B, chart: C2_B }, { kind: 'A2', mel: c2A, chart: C2_A, kicks: kicksIn(c2K, BARS(16, 8), BARS(24, 8)) }] });
+const st2 = { t16: 8, P1: c2B_.P1, P2: c2B_.P2, V1: c2B_.V1, V2: c2B_.V2, S: c2B_.S, T: c2B_.T, N: c2K.N, D: c2K.D };
 
 /* STAGE 3 — "Thunder Gorge" (E minor, 180 bpm). The chase down the canyon: the strings chug in eighths, the trumpet
    strides in long syncopated notes over the major V, a drum kit drives with the triangle kick under it; the second
@@ -815,15 +879,17 @@ const g3K = kits([[[DR('T:c.....b.b....... s:..89c.....89c.b.'), DR('T:c.c.c.c..
   [eight(G3H.replace('h:', 'c:f............... h:'), G3H, 'k:c.....9.c.9..... s:....c..4..9.cdef h:848684868486....', null, 'k:c.......c....... s:....c........... u:........cbca.... t:............dcba c:...............f'), 5]]);
 const [g3I1, g3I2] = chug(G3_I, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3C1, g3C2] = chug(G3_A + ' ' + G3_B, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3D1, g3D2] = chug(G3_A, 5, 55, 71, 'x-xxx-xxx-xxx-xx');
 const g3Bass = (ch, pat) => '@rBass q5 ' + gen(ch, pat, 28);
+const g3B_ = band({ t16: 5, sc: E_MIN, arpBase: 55, brkLo: 55, boneBase: 40, bassBase: 28, hornLo: 55,
+  bass: { A: '1.1.8.1.1.1.5.8.', B: '1.1.8.1.1.1.5.8.', A2: '1.1.8.1.1.8.5.a.' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
+  brk: { B: '0123432101234321' },
+  secs: ['L', { kind: 'A', mel: g3A, chart: G3_A, kicks: kicksIn(g3K, BARS(2, 5), BARS(10, 5)) }, { kind: 'B', mel: g3B, chart: G3_B, kicks: kicksIn(g3K, BARS(10, 5), BARS(18, 5)) }, { kind: 'A2', mel: g3A, chart: G3_A, kicks: kicksIn(g3K, BARS(18, 5), BARS(26, 5)) }] });
 const st3 = {
   t16: 5,
-  P1: rest(2) + ' L ' + play(g3A, { t16: 5, chart: G3_A, sc: E_MIN, orn: 1 }) + play(g3B, { t16: 5, chart: G3_B, sc: E_MIN, orn: 1 }) + play(g3A, { t16: 5, chart: G3_A, sc: E_MIN, orn: 2 }),
-  P2: rest(2) + ' L ' + hornsOn(g3A, G3_A, 5, E_MIN, 10) + hornsOn(g3B, G3_B, 5, E_MIN, 10) + answers(g3A, G3_A, 5, { lo: 55, hi: 67, v: 9 }),
-  V1: '@rSpic v8 ' + g3I1 + ' L ' + g3C1 + ' @rSpic v8 ' + g3D1,
-  V2: '@rSpic v7 ' + g3I2 + ' L ' + g3C2 + ' @rSpic v7 ' + g3D2,
-  S: '@rBone v10 ' + gen(G3_I, '1-------1---5---', 40) + ' L ' + gen(G3_A + ' ' + G3_B, '1-------5---1---', 40) + ' @rBoneX v11 ' + gen(G3_A, '1..1..1.1..1..5.', 40),
-  T: g3Bass(G3_I, '1.1.1.1.1.1.5.8.') + ' L ' + kickBass(g3Bass(G3_A, '1.1.1.1.1.1.5.8.'), 5, kicksIn(g3K, BARS(2, 5), BARS(10, 5))) + ' ' +
-    kickBass(g3Bass(G3_B, '1.1.1.1.1.1.5.8.'), 5, kicksIn(g3K, BARS(10, 5), BARS(18, 5))) + ' ' + kickBass('@rBass q5 ' + walk(G3_A, '1.1.8.1.1.8.5.a.', 28, E_MIN), 5, kicksIn(g3K, BARS(18, 5), BARS(26, 5))),
+  P1: rest(2) + g3B_.P1, P2: rest(2) + g3B_.P2,
+  V1: ' v11 ' + arps(G3_I, '1.1.1.1.1.1.1.1.', 55, 'vfa') + g3B_.V1,
+  V2: '@rSpic v8 ' + g3I1 + g3B_.V2,
+  S: '@rBone v10 ' + gen(G3_I, '1-------1---5---', 40) + g3B_.S,
+  T: g3Bass(G3_I, '1.1.1.1.1.1.5.8.') + g3B_.T,
   N: g3K.N, D: g3K.D,
 };
 
@@ -840,12 +906,14 @@ const k4K = kits(['L', [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i])), 9],
   [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i] + ' m:2.2.2.2.2.2.2.2.')), 9]]);
 const [k4V1, k4V2] = strings(K4_A + ' ' + K4_B, 9, 48, 65), [k4W1, k4W2] = strings(K4_A, 9, 48, 65);
 const k4A2 = play(k4A, { t16: 9, chart: K4_A, sc: C_MIN, orn: 2, legato: true });
+const k4B_ = band({ t16: 9, sc: C_MIN, arpBase: 55, brkLo: 48, boneBase: 36, bassBase: 36, hornLo: 55, legatoB: true, echo: 27,
+  bass: { A: '1.......5.......', B: '1.......5.......', A2: '1.......5.......' }, arp: { A: '1-------1-------', B: '1-------1-------', A2: '1-------1-------' },
+  brk: { A: '0.1.2.3.4.3.2.1.', B: '0.2.4.2.0.2.4.2.', A2: '0123432101234321' }, bone: { A2: '1---------------' },
+  secs: ['L', { kind: 'A', mel: k4A, chart: K4_A }, { kind: 'B', mel: k4B, chart: K4_B }, { kind: 'A2', mel: k4A, chart: K4_A }] });
 const st4 = {
   t16: 9,
-  P1: 'L ' + play(k4A, { t16: 9, chart: K4_A, sc: C_MIN, orn: 1, legato: true }) + play(k4B, { t16: 9, chart: K4_B, sc: C_MIN, orn: 1, legato: true }) + k4A2,
-  P2: 'L ' + hornsOn(k4A + ' ' + k4B, K4_A + ' ' + K4_B, 9, C_MIN, 8) + ' ' + echoOf(k4A2, 9, 27, 5, BARS(8, 9)),
-  V1: 'L @rStr v7 ' + k4V1 + ' @rStrSw v7 ' + k4W1, V2: 'L @rStr v6 ' + k4V2 + ' @rStrSw v6 ' + k4W2,
-  S: 'L @rBone v7 ' + gen(K4_A + ' ' + K4_B + ' ' + K4_A, '1---------------', 36),
+  P1: k4B_.P1, P2: 'L ' + echoOf(play(k4A, { t16: 9, sc: C_MIN, chart: K4_A, orn: 1, legato: true, tim: true, fill: true }), 9, 27, 5, BARS(8, 9)) + ' ' + hornsOn(k4B, K4_B, 9, C_MIN, 8) + ' ' + echoOf(play(k4A, { t16: 9, sc: C_MIN, chart: K4_A, orn: 2, legato: true, tim: true, fill: true }), 9, 27, 5, BARS(8, 9)),
+  V1: k4B_.V1, V2: k4B_.V2, S: k4B_.S,
   T: 'L @rTimp ' + gen(K4_A + ' ' + K4_B + ' ' + K4_A, '1.1.........1.1.', 36),
   N: k4K.N, D: k4K.D,
 };
@@ -863,16 +931,11 @@ const M5F1 = 'K:c........... h:.75.75...... s:...c.....abc T:......bbc...', M5F2
 const m5half = (u, f) => [DR(u.replace('K:', 'c:f........... K:')), DR(u), DR(u), DR(f)];
 const m5K = kits(['L', [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5S, M5F1).concat(m5half(M5S, M5F2)), 6]]);
 const M5 = M5_A + ' ' + M5_B;
-const st5 = {
-  t16: 6,
-  P1: 'L ' + play(m5A, { t16: 6, chart: M5_A, sc: A_MIN, orn: 1 }) + play(m5B, { t16: 6, chart: M5_B, sc: A_MIN, orn: 1 }) + play(m5A, { t16: 6, chart: M5_A, sc: A_MIN, orn: 2 }),
-  P2: 'L ' + hornsOn(m5A + ' ' + m5B, M5, 6, A_MIN, 10) + answers(m5A, M5_A, 6, { lo: 57, hi: 69, v: 9 }),
-  V1: 'L @rSpic v8 ' + swirl(M5 + ' ' + M5_A, 6, 62, 76, A_MIN),
-  V2: 'L @rStr v6 ' + strings(M5, 6, 50, 64)[1] + ' @rStrSw v6 ' + strings(M5_A, 6, 50, 64)[1],
-  S: 'L @rBone v10 ' + gen(M5 + ' ' + M5_A, '1-------5-------', 45),
-  T: 'L ' + kickBass('@rBass q6 ' + gen(M5 + ' ' + M5_A, '1---1---5---1---', 33), 6, m5K.kicks),
-  N: m5K.N, D: m5K.D,
-};
+const m5B_ = band({ t16: 6, sc: A_MIN, arpBase: 57, brkLo: 50, boneBase: 45, bassBase: 33, hornLo: 57,
+  bass: { A: '1---1---5---1---', B: '1---1---5---1---', A2: '1---8---5---8---' }, arp: { A: '1-------1-------', B: '1-------1-------', A2: '1-------1-------' },
+  v2: s => '@rSpic v8 ' + swirl(s.chart, 6, 62, 76, A_MIN),
+  secs: ['L', { kind: 'A', mel: m5A, chart: M5_A, kicks: kicksIn(m5K, 0, BARS(8, 6)) }, { kind: 'B', mel: m5B, chart: M5_B, kicks: kicksIn(m5K, BARS(8, 6), BARS(16, 6)) }, { kind: 'A2', mel: m5A, chart: M5_A, kicks: kicksIn(m5K, BARS(16, 6), BARS(24, 6)) }] });
+const st5 = { t16: 6, P1: m5B_.P1, P2: m5B_.P2, V1: m5B_.V1, V2: m5B_.V2, S: m5B_.S, T: m5B_.T, N: m5K.N, D: m5K.D };
 
 /* BOSS — "King Snapper" (D minor, 180 bpm). The low brass grinds an ostinato, the timpani answer, the trumpet fights
    its way up; the second strain turns to B♭ and C (♭VI, ♭VII) for the counterattack; the last time the bass drum
@@ -887,16 +950,11 @@ const BSH = 'K:f.....c.c.b..... B:....f.......f... T:..............c. h:85858585
 const bsK = kits(['L', [eight(BSG + ' c:f...............', BSG, BSF, null, BSF), 5], [eight(BSG + ' c:f...............', BSG, BSF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
   [eight(BSH.replace('h:', 'c:f............... h:'), BSH, BSF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
 const bsBass = ch => '@rBass q4 ' + gen(ch, '1.1.1.1.1.1.1.1.', 26);
-const boss = {
-  t16: 5,
-  P1: 'L ' + play(bsA, { t16: 5, chart: BS_A, sc: D_MIN, orn: 1 }) + play(bsB, { t16: 5, chart: BS_B, sc: D_MIN, orn: 1 }) + play(bsA, { t16: 5, chart: BS_A, sc: D_MIN, orn: 2 }),
-  P2: 'L ' + hornsOn(bsA + ' ' + bsB, BS_A + ' ' + BS_B, 5, D_MIN, 10) + answers(bsA, BS_A, 5, { lo: 57, hi: 69, v: 9 }),
-  V1: 'L @rStr v7 ' + strings(BS_A + ' ' + BS_B, 5, 57, 72)[0] + ' @rSpic v8 ' + chug(BS_A, 5, 57, 72, 'x-x-xxx-x-x-xxx-')[0],
-  V2: 'L @rStr v6 ' + strings(BS_A + ' ' + BS_B, 5, 57, 72)[1] + ' @rSpic v7 ' + chug(BS_A, 5, 57, 72, 'x-x-xxx-x-x-xxx-')[1],
-  S: 'L @rBoneX v11 ' + gen(BS_A + ' ' + BS_B + ' ' + BS_A, '1.1.8.1.5.1.3.5.', 38),
-  T: 'L ' + kickBass(bsBass(BS_A + ' ' + BS_B + ' ' + BS_A), 5, bsK.kicks),
-  N: bsK.N, D: bsK.D,
-};
+const bsB_ = band({ t16: 5, sc: D_MIN, arpBase: 57, brkLo: 57, boneBase: 38, bassBase: 26, hornLo: 57,
+  bass: { A: '1.1.1.1.1.1.1.1.', B: '1.1.8.1.1.1.8.1.', A2: '1181118111811181' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
+  bone: { A: '1.1.8.1.5.1.3.5.', B: '1.1.8.1.5.1.3.5.', A2: '1.1.8.1.5.1.3.5.' }, brk: { B: '0123432101234321' },
+  secs: ['L', { kind: 'A', mel: bsA, chart: BS_A, kicks: kicksIn(bsK, 0, BARS(8, 5)) }, { kind: 'B', mel: bsB, chart: BS_B, kicks: kicksIn(bsK, BARS(8, 5), BARS(16, 5)) }, { kind: 'A2', mel: bsA, chart: BS_A, kicks: kicksIn(bsK, BARS(16, 5), BARS(24, 5)) }] });
+const boss = { t16: 5, P1: bsB_.P1, P2: bsB_.P2, V1: bsB_.V1, V2: bsB_.V2, S: bsB_.S, T: bsB_.T, N: bsK.N, D: bsK.D };
 
 /* FINAL BOSS — "Whiskerjaw" (F minor, 180 bpm). The lord of the maelstrom: the major V and the G♭ of the Neapolitan
    pull the harmony round like the whirlpool, the strings tremble, the brass stabs; the last time the strings saw in
@@ -910,16 +968,11 @@ const WJF = 'K:f.......c....... T:..c...c...c..... B:....f.......dcf.';
 const WJH = 'K:f.....c.cb...... B:....f.......f... h:8585858585858585 T:..............c.';
 const wjK = kits(['L', [eight(WJG + ' c:f...............', WJG, WJF, null, WJF), 5], [eight(WJG + ' c:f...............', WJG, WJF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
   [eight(WJH.replace('h:', 'c:f............... h:'), WJH, WJF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
-const boss2 = {
-  t16: 5,
-  P1: 'L ' + play(wjA, { t16: 5, chart: WJ_A, sc: F_MIN, orn: 1 }) + play(wjB, { t16: 5, chart: WJ_B, sc: F_MIN, orn: 1 }) + play(wjA, { t16: 5, chart: WJ_A, sc: F_MIN, orn: 2 }),
-  P2: 'L ' + hornsOn(wjA + ' ' + wjB, WJ_A + ' ' + WJ_B, 5, F_MIN, 10) + answers(wjA, WJ_A, 5, { lo: 56, hi: 68, v: 9 }),
-  V1: 'L @rStr v7 ' + strings(WJ_A + ' ' + WJ_B, 5, 56, 72)[0] + ' @rSpic v8 ' + chug(WJ_A, 5, 56, 72, 'xxxxxxxxxxxxxxxx')[0],
-  V2: 'L @rStr v6 ' + strings(WJ_A + ' ' + WJ_B, 5, 56, 72)[1] + ' @rStr v6 ' + strings(WJ_A, 5, 50, 64)[1],
-  S: 'L @rBoneX v11 ' + gen(WJ_A + ' ' + WJ_B + ' ' + WJ_A, '1.1.8.1.5.1.8.5.', 41),
-  T: 'L ' + kickBass('@rBass q4 ' + gen(WJ_A + ' ' + WJ_B + ' ' + WJ_A, '1.1.1.1.1.1.8.1.', 29), 5, wjK.kicks),
-  N: wjK.N, D: wjK.D,
-};
+const wjB_ = band({ t16: 5, sc: F_MIN, arpBase: 56, brkLo: 56, boneBase: 41, bassBase: 29, hornLo: 56,
+  bass: { A: '1.1.1.1.1.1.8.1.', B: '1.1.8.1.1.1.8.1.', A2: '1181118111811881' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
+  bone: { A: '1.1.8.1.5.1.8.5.', B: '1.1.8.1.5.1.8.5.', A2: '1.1.8.1.5.1.8.5.' }, brk: { B: '0123432101234321' },
+  secs: ['L', { kind: 'A', mel: wjA, chart: WJ_A, kicks: kicksIn(wjK, 0, BARS(8, 5)) }, { kind: 'B', mel: wjB, chart: WJ_B, kicks: kicksIn(wjK, BARS(8, 5), BARS(16, 5)) }, { kind: 'A2', mel: wjA, chart: WJ_A, kicks: kicksIn(wjK, BARS(16, 5), BARS(24, 5)) }] });
+const boss2 = { t16: 5, P1: wjB_.P1, P2: wjB_.P2, V1: wjB_.V1, V2: wjB_.V2, S: wjB_.S, T: wjB_.T, N: wjK.N, D: wjK.D };
 
 /* STORY — "The Legend of the Idol" (B♭ major, 100 bpm). The theme slowly on the trumpet, legato, as an old tale is
    told, over the strings and soft timpani; the horns echo it from far off. 8 bars */
@@ -931,7 +984,7 @@ const story = {
   t16: 9,
   P1: 'L ' + syPlay,
   P2: 'L ' + echoOf(syPlay.replace(/@rTptL/g, '@rHorn'), 9, 36, 6, BARS(8, 9)),
-  V1: 'L @rStrSw v6 ' + strings(SY, 9, 53, 70)[0], V2: 'L @rStr v5 ' + strings(SY, 9, 53, 70)[1],
+  V1: 'L v8 ' + arps(SY, '1-------1-------', 55, 'vfp'), V2: 'L ' + mml(broken(SY, 9, 50, 74, '0.2.4.6.5.4.2.1.', 5), BARS(8, 9), 144),
   S: 'L @rBone v6 ' + gen(SY, '1---------------', 46),
   T: 'L @tbass q8 ' + gen(SY, '1-------5-------', 34),
   N: syK.N, D: syK.D,
@@ -945,7 +998,7 @@ const clear = {
   t16: 6, loop: false,
   P1: play(clMel, { t16: 6, chart: CL_C, sc: BB_S, orn: 0 }),
   P2: play('@rHornS v11 ' + harm(strip(clMel), CL_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
-  V1: '@rStr v9 ' + clV1, V2: '@rStr v8 ' + clV2,
+  V1: ' v11 ' + arps(CL_C, '1.1.1.1.1.1.1.1.', 58, 'vfa'), V2: mml(broken(CL_C, 6, 58, 82, '0123456765432101', 7), BARS(3, 6), 96),
   S: '@rBoneX v12 ' + gen(CL_C, '1...1...1...1...', 46),
   T: '@rTimp o2 b-4 r4 o3 f4 r4 | o2 g-4 r4 a-4 r4 | [@rTimpR o2 b-32]16 @rTimp o2 b-4 r4',
   drums: 'v7 S24 v8 s24 v9 s24 v10 s24 v12 s24 v14 s24 v15 c4 r8 S16 S16 S4 | c4 r4 T4 T4 | v9 S32 v10 S32 v11 S32 v12 S32 v13 S32 v14 S32 v15 S32 S32 c2 r4',
@@ -993,7 +1046,7 @@ const entry = {
   t16: 8,
   P1: 'L ' + play(enP, { t16: 8, chart: EN, sc: BB_S, orn: 1, legato: true }),
   P2: 'L ' + play('@rHorn v6 ' + harm(strip(enP), EN, 8), { t16: 8, sc: BB_S, orn: 0, legato: true }),
-  V1: 'L @rStrP v7 ' + strings(EN, 8, 55, 70)[0], V2: 'L @rStrP v6 ' + strings(EN, 8, 55, 70)[1],
+  V1: 'L v8 ' + arps(EN, '1-------1-------', 55, 'vfp'), V2: 'L ' + mml(broken(EN, 8, 50, 74, '0.2.4.2.0.2.4.2.', 5), BARS(8, 8), 128),
   T: 'L @tbass q6 ' + gen(EN, '1.......5.......', 34),
   N: enDr.N, D: enDr.D,
 };
@@ -1006,7 +1059,7 @@ const allclear = {
   t16: 6, loop: false,
   P1: play(acMel, { t16: 6, chart: AC, sc: BB_S, orn: 1 }),
   P2: hornsOn(acMel, AC, 6, BB_S, 10),
-  V1: '@rStr v8 ' + acV1, V2: '@rStr v7 ' + acV2,
+  V1: ' v11 ' + arps('Bb Eb F7 Bb', '1.11.11.1.11.1.1', 57, 'vfa') + ' v10 ' + arps('Bb', '1---------------', 57, 'vfp'), V2: mml(broken(AC, 6, 57, 81, '0123456765432101', 7), BARS(5, 6), 96),
   S: '@rBone v10 ' + gen('Bb Eb F7 Bb', '1-------5-------', 46) + ' @rBoneF v10 o3 b-1',
   T: '@tbass q4 ' + gen('Bb Eb F7 Bb', '1...5...1...5...', 34) + ' [@rTimpR o2 b-32]30 @rTimp o2 b-16',
   drums: 'c4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 k4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 T4 v9 s8 v7 s16 s16 v15 k4 v10 s8 v15 S8 | c4 r4 T12 T12 T12 v9 S16 v11 s16 v13 s16 v15 s16 | c1',
