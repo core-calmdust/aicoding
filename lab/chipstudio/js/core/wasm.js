@@ -2,11 +2,13 @@
    and the output stage, the same samples as the scripts (render.js uses it when it is ready; CS.noWasm keeps the
    scripts). Its functions of the real line (sin, exp, pow …) are this scope's own Math, so the
    two agree to the bit. Compiled at once where the scope allows it (the AudioWorklet, the workers, node); on the
-   page's own thread, which allows only small modules at once, in the background (CS.wasmReady). */
+   page's own thread, which allows only small modules at once, in the background (CS.wasmReady).
+   The master's inserts (native/src/mfx.c, b8mfx.js, built with SIMD) are a module of their own, CS.WM (mfx.js WChain;
+   CS.wasmMfxReady on the page's thread); where it cannot be made (no SIMD) the inserts stay the scripts'. */
 (function (G) {
 'use strict';
 const CS = G.CS || (G.CS = {});
-if (!CS.B8CORE || typeof WebAssembly === 'undefined') return;
+if (typeof WebAssembly === 'undefined') return;
 // base64 to bytes (the AudioWorklet's scope has no atob)
 function bytes(s) {
   const T = new Uint8Array(128); const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; for (let i = 0; i < 64; i++) T[A.charCodeAt(i)] = i;
@@ -59,9 +61,15 @@ function ready(inst) {
   }
   CS.W = { Core, HWN };
 }
-let mod = null;
-try { mod = new WebAssembly.Module(bytes(CS.B8CORE)); } catch (e) { mod = null; }
-if (mod) { try { ready(new WebAssembly.Instance(mod, IMP)); } catch (e) { mod = null; } }
-CS.wasmReady = CS.W ? Promise.resolve(true)
-  : WebAssembly.instantiate(bytes(CS.B8CORE), IMP).then(r => { ready(r.instance); return true; }, () => false);
+// a module now where the scope allows it, else in the background: the promise says whether it came
+function make(b64, imp, done) {
+  let mod = null, ok = false;
+  try { mod = new WebAssembly.Module(bytes(b64)); } catch (e) { mod = null; }
+  if (mod) { try { done(new WebAssembly.Instance(mod, imp)); ok = true; } catch (e) { ok = false; } }
+  return ok ? Promise.resolve(true) : WebAssembly.instantiate(bytes(b64), imp).then(r => { done(r.instance); return true; }, () => false);
+}
+if (CS.B8CORE) CS.wasmReady = make(CS.B8CORE, IMP, ready);
+// the master's inserts: their functions of the real line, and the EQ bands' coefficients asked of the script (mfx.js CS.mfxCoefs)
+const IMPM = { m: { sin: M.sin, cos: M.cos, tan: M.tan, exp: M.exp, log: M.log, log10: M.log10, pow: M.pow, tanh: M.tanh, mfxc: (t, f, g, q, s, fs, dst) => CS.mfxCoefs(t, f, g, q, s, fs, dst) } };
+if (CS.B8MFX) CS.wasmMfxReady = make(CS.B8MFX, IMPM, inst => { CS.WM = { X: inst.exports }; });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
