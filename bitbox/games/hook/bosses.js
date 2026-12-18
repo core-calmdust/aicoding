@@ -8,6 +8,7 @@
    The roof is an arena: the camera holds still, the ladder may run up past the parapet. Attached to HookGame. */
 (function () {
 'use strict';
+const SP = window.HookPix.spr;
 const { D, IN, rng } = BB;
 const G = window.HookGame, SC = window.HookScenery;
 const { ell, disc, line, clamp, hsh, SW, PT, PB, PH, STREET, FH, FAC, WX, WW, WY0 } = G._h;
