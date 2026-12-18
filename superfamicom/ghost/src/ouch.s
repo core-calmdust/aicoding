@@ -24,9 +24,13 @@ OuchDraw:
   lda mt
   sec
   sbc #OU_T0
-  bpl :+
-  clc
+  bpl @go
+  lda bo_on                  ; (the boss's cells in the close-up's tiles move out meanwhile)
+  beq :+
+  jsl BossOuchP
+: clc
   rtl
+@go:
 : sta t4                     ; t
   bne :+
   lda c_sx                   ; (the picture's middle: the cart 32 × 14 above its origin and her pose over it, 32 × 28 in all)

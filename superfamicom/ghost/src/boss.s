@@ -469,6 +469,10 @@ BossStep:
 ; BossSnapL (CONTINUE? → yes, before the stage is loaded again): the boss as it was (the browser's spawnAt keeps
 ; it): BossKeepL after BossLoad: a fallen boss stays fallen; one in the fight comes back as it was (BossStart: bo_keep)
 ; less BossHeal's tenth, but ARCADE's from the start
+ou_pp = $7FDE46              ; (BossOuchP: the miss's extra slots given)
+ou_only = $7FDE48            ; (PoolSlots for a miss's close-up)
+ck_lp = $7FDE4A              ; (a cog's last picture drawn, per shot: BSHOT words)
+ck_n = $7FDE54
 bk_on = $7FDE60              ; (bank $7F's spare block, after ouch.s's)
 bk_hp = $7FDE62
 bk_mh = $7FDE64              ; THE MANOR: windows left, whole (bits), their light
@@ -3122,6 +3126,8 @@ SpareSlots:
 CacheInit:
   .a16
   .i16
+  lda #0
+  sta f:ou_pp
   lda #40
   sta f:bo_bwait
   stz bo_gp
@@ -3260,9 +3266,89 @@ CacheInit:
 ; pieces in them out of VRAM, the body's cells in them emptied and queued again (they come back in other slots when
 ; there are any). The stage's load after the miss makes the cache anew.
 OU_TILES = 96
+; BossOuchP (ouch.s, the miss's first frames before the close-up): the body's cells in those tiles move out early —
+; each takes a slot past OU_TILES and is queued, still showing its old piece until the new copy is in (else they were
+; empty for some frames when the close-up came: MR. MIDNIGHT's face missing, こあ 2026-12-18)
+BossOuchP:
+  AI16
+  lda f:ou_pp
+  bne @mv
+  lda #1                     ; (once a miss: the slots nothing draws in it — the pool's frames of the kinds with no
+  sta f:ou_pp                ; ghost about (none come in a miss) and the capture rings' (no light in a miss); the
+  sta f:ou_only              ; stage's load after the miss makes the cache, the pool and the rings anew)
+  jsr PoolGo
+  lda #0
+  sta f:ou_only
+  lda bo_gr
+  bne @mv
+  lda #1
+  sta bo_gr
+  lda #RS_TILE
+: ldx bo_ns
+  cpx #BSLOTS*2
+  bcs @mv
+  sta f:sl_tile,x
+  pha
+  txa
+  jsr SlotPush
+  inx
+  inx
+  stx bo_ns
+  pla
+  clc
+  adc #2
+  cmp #RS_TILE+16
+  bcc :-
+@mv: jsr OuFree
+  ldx #0
+@c: cpx bo_nc
+  bcs @d
+  lda f:bc_slot,x
+  cmp #$FFFF
+  beq @n
+  phx
+  tax
+  lda f:sl_tile,x
+  plx
+  cmp #OU_TILES
+  bcs @n
+  lda f:bc_want,x
+  cmp #$FFFF
+  beq @n
+  phx
+  jsr SlotPop
+  txa
+  plx
+  bcs @d                     ; (no slot now: next frame)
+  sta f:bc_slot,x
+  lda #$FFFF
+  sta f:bc_have,x
+  lda f:bc_q,x
+  bne @n
+  lda #1
+  sta f:bc_q,x
+  txa
+  ldy bo_nq
+  phx
+  tyx
+  sta f:bo_q,x
+  plx
+  iny
+  iny
+  sty bo_nq
+@n: inx
+  inx
+  bra @c
+@d: rtl
+
 BossOuchL:
   AI16
-  ; the free list: only the slots past OU_TILES
+  jsr OuFree
+  jmp OuSmall
+; the free list: only the slots past OU_TILES
+OuFree:
+  .a16
+  .i16
   ldy #0
   ldx #0
 @f: cpx bo_nfree
@@ -3285,6 +3371,10 @@ BossOuchL:
   inx
   bra @f
 @fd: sty bo_nfree
+  rts
+OuSmall:
+  .a16
+  .i16
   ; the small pieces
   ldx #0
 @s: cpx bo_nsm
@@ -3898,6 +3988,7 @@ PoolSlots:
   beq @go
   rts
 @go:
+PoolGo:
   stz t0
   ldx #0
 @g: lda g_st,x
@@ -3909,6 +4000,8 @@ PoolSlots:
   inx
   cpx #MAXG*2
   bne @g
+  lda f:ou_only              ; (a miss's close-up: only the ghosts still about; no waves, no rings)
+  bne @wo
   lda wi
 @w: cmp [waves_p]
   bcs @wd
@@ -3939,6 +4032,21 @@ PoolSlots:
   ; the radii of the kinds wanted
   stz t4
   ldx #0
+  lda f:ou_only
+  beq @rk
+@wo: ldx #3*2                ; (the hazards' kinds stay: they are drawn in a miss)
+: lda f:gx_base,x
+  beq :+
+  txa
+  lsr
+  jsr Bit1
+  tsb t0
+: inx
+  inx
+  cpx #12*2
+  bne :--
+  stz t4
+  bra @new
 @rk: txa
   lsr
   jsr Bit1
@@ -3962,6 +4070,7 @@ PoolSlots:
   cmp #1
   beq :+
   rts
+@new:
 : lda t0
   sta bo_pk
   lda t4
@@ -4916,7 +5025,9 @@ ShotsDraw:
 : ; the target on the track: blinks every 4 frames, its arrow bobs every 8
   lda sh_lx,x
   cmp #$8000
-  beq @d
+  bne :+
+  jmp @d
+:
   sec
   sbc cam_x+2
   sta bo_ox
@@ -4941,7 +5052,7 @@ ShotsDraw:
   adc t0
   adc #RP_MARK
   jsr ShPose
-  bra @d
+  jmp @d
 @cog:
   ; a cog: its turn, its light bar while lit
   lda sh_x,x
@@ -4962,11 +5073,46 @@ ShotsDraw:
   jsr ShPose
   lda 1,s
   tax
-: lda sh_c,x
-  xba
+: lda sh_c,x                ; (its turn; when that picture is not in VRAM yet, the last one drawn: the cogs
+  xba                        ; vanished every other frame while the slots were full, こあ 2026-12-18)
   and #7
   clc
   adc #CK_COG
+  pha
+  lda oam_n
+  sta f:ck_n
+  lda 3,s
+  tax
+  pla
+  pha
+  jsr ShPose
+  lda 3,s
+  tax
+  lda oam_n                  ; (all its pieces in: the last one drawn now)
+  sec
+  sbc f:ck_n
+  beq @cf
+  cmp #4                     ; (a cog is 4 pieces)
+  bne @cp
+  pla
+  sta f:ck_lp,x
+  bra @d
+@cp: lda f:ck_n               ; (some: those hidden)
+  tay
+: tya
+  asl
+  asl
+  tax
+  lda #$E000
+  sta oam,x
+  iny
+  cpy oam_n
+  bne :-
+  lda 3,s
+  tax
+@cf: pla
+  lda f:ck_lp,x
+  beq @d
   jsr ShPose
 @d: plx
 @n: inx

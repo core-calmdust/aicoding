@@ -164,7 +164,7 @@ function reduceTiles(lay, fits, bpp, maxE) {
 // the gradient) in three palettes that overlap ([h1 h2 h3] [h3 h4 h5] [h5 D E], the last with the disc's colours), each
 // 8×8 cell on the palette that suits it best, each pixel ordered-dithered between its two nearest (the clear backdrop
 // counts as a shade: the gradient line). → the fixed palettes for cutLayer (BG3 keeps 3 of its 6 for the far strip).
-const MOONS = { midway: [258, 46, 15], carousel: [60, 58, 13], lake: [226, 44, 14], grave: [232, 58, 19, { up: 16, x0: 140, heal: true }], belfry: [250, 52, 16], manor: [236, 50, 15] };
+const MOONS = { midway: [258, 46, 15], carousel: [60, 58, 13], lake: [226, 44, 14], grave: [232, 58, 19, { up: 16, x0: 140, heal: true }], belfry: [250, 52, 16, { up: 16 }], manor: [236, 50, 15] };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function moonHalo(rest, grad, th, rows, yoff = 0, cut = null) {
   const m = MOONS[th]; if (!m) return null;
