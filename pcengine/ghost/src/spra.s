@@ -995,32 +995,38 @@ tk_scan:
   beq 8f
   lda #253
   sta __rc2
+  lda frame8
+  dec a
+  dec a
+  sta __rc4               ; (frame8 − 2: a slot's age a free if frame8 − 2 − a < __rc2)
+  lda nslot
+  sta __rc5
 1:
-  ldy nslot
+  ldy __rc5
   ldx hand
 2:
   inx
-  cpx nslot
+  cpx __rc5
   bcc 3f
   ldx #0
 3:
+  lda __rc4
+  sec
+  sbc slot_age,x
+  cmp __rc2
+  bcc 7f
+  lda slot_age,x          ; (age 0: maybe empty (frame8 0, 1 or 255): its key)
+  bne 4f
+  phx
   txa
   asl a
-  sta __rc3
-  phx
-  ldx __rc3
+  tax
   lda slot_key,x
   and slot_key+1,x
   plx
   inc a
   beq 7f
-  lda frame8
-  sec
-  sbc slot_age,x
-  sec
-  sbc #2
-  cmp __rc2
-  bcc 7f
+4:
   dey
   bne 2b
   lda __rc2

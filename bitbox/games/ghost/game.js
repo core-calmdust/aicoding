@@ -86,6 +86,10 @@ const JA = {
 };
 /* /JA */
 /* the NEW! plate under the stage card, the first time a stage with a new face is ridden (stages.js nw): name, two lines */
+// the dark stages (o.dark: 6 TUNNEL OF TERROR, 15 THE ATTIC): how black the dark is (lv by the attic's lightning level 0..3)
+// and a faint wide spill of light round the cart (radius, strength), so the far dark is deeper than the cart's
+// surroundings (こあ 2026-12-18「暗いステージ：もっと暗くできないか」: 0.86 → 0.95, the spill added)
+const DARK = { lv: [0.95, 0.66, 0.4, 0.12], near: [84, 0.12], win: 0.7, shaft: [[0, 0.24], [5, 0.12]] };   // win/shaft: the attic's round windows and their moonlight (was 0.8, 0.3/0.15)
 const NWF = {
   splash: ['SPLASHY', 'LEAPS OUT OF THE LAKE.', 'WATCH FOR THE RIPPLES!', 'x'],
   cog: ['ROLLING COGS', 'THEY ROLL DOWN THE RAIL.', 'JUMP THEM OR LIGHT THEM!', 'n'],
@@ -2667,7 +2671,7 @@ const G = {
     const [c, d] = this._dk;
     // (the attic: a lightning flash outside thins the dark for a moment, all over)
     const afl = L.attic ? this.atticFlash() : 0;
-    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = [0.86, 0.6, 0.35, 0.1][afl]; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
+    d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, SW, PH); d.globalAlpha = DARK.lv[afl]; fill(d, '0'); d.fillRect(0, 0, SW, PH); d.globalAlpha = 1;
     d.globalCompositeOperation = 'destination-out';
     // the holes are soft (a lamp's pool of light fades out at its rim), wedges fade along their length
     d.imageSmoothingEnabled = true;
@@ -2675,7 +2679,8 @@ const G = {
     const wedge = (x0, y0, pts, a) => { const [xe, ye] = pts[pts.length >> 1], gr = d.createLinearGradient(x0, y0, xe, ye); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.globalAlpha = a; d.beginPath(); d.moveTo(x0, y0); for (const q of pts) d.lineTo(q[0], q[1]); d.closePath(); d.fill(); };
     const C = S.C;
     // the attic's round windows, and the moonlight falling from them in a slanting shaft
-    if (L.attic) { const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15); for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -90 || x > SW + 60) continue; hole(x, y, 22, 0.8); for (const [k, a] of [[0, 0.3], [5, 0.15]]) { const gr = d.createLinearGradient(0, y + 12, 0, y + 126); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)'); d.fillStyle = gr; d.globalAlpha = a; d.beginPath(); d.moveTo(x - 14 - k, y + 12); d.lineTo(x + 14 + k, y + 12); d.lineTo(x + 14 - 110 * 0.35 + 44 + k * 2, y + 126); d.lineTo(x - 14 - 110 * 0.35 - k * 2, y + 126); d.closePath(); d.fill(); } } }
+    if (L.attic) { const fo = -Math.floor((cx * 0.15) % 640), fy = -14 - Math.round(cy * 0.15); for (const base of [fo, fo + 640]) for (const wx of [120, 440]) { const x = base + wx, y = 80 + fy; if (x < -90 || x > SW + 60) continue; hole(x, y, 22, DARK.win); for (const [k, a] of DARK.shaft) { const gr = d.createLinearGradient(0, y + 12, 0, y + 126); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0.15)'); d.fillStyle = gr; d.globalAlpha = a; d.beginPath(); d.moveTo(x - 14 - k, y + 12); d.lineTo(x + 14 + k, y + 12); d.lineTo(x + 14 - 110 * 0.35 + 44 + k * 2, y + 126); d.lineTo(x - 14 - 110 * 0.35 - k * 2, y + 126); d.closePath(); d.fill(); } } }
+    hole(C.x - cx, C.y - cy - 14, DARK.near[0], DARK.near[1]);   // a faint spill round the cart: the rail close by stays readable, the far dark is deeper
     hole(C.x - cx, C.y - cy - 14, 20, 0.85);
     { const hx = C.x - cx + 16, hy = C.y - cy - 6; for (const [l, w, a] of [[104, 0.26, 0.25], [96, 0.2, 0.3], [70, 0.14, 0.45]]) wedge(hx, hy, [[hx + l, hy - l * w], [hx + l, hy + l * w * 0.3], [hx + l, hy + l * w * 1.6]], a); }
     if (this.beamOn()) { const bf = this.beamField(); d.globalAlpha = 1; if (bf.w && bf.h) d.drawImage(this._hc[0], bf.x, bf.y, bf.w, bf.h, bf.x, bf.y, bf.w, bf.h); }
