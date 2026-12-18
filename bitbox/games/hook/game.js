@@ -141,21 +141,21 @@ const JA = {
 /* ---------------- the mouse as the second stick (a PC) ----------------
    Held down over the screen, it sprays toward the pointer; the game draws a sight where it points while it is over the
    screen (and hides the system pointer there). Read outside the seeded state, like the keys. */
-const MOUSE = { x: 0, y: 0, down: false, t: -1e9, live: 0, on() { return performance.now() - this.t < 3000 && performance.now() - this.live < 200; } };
+const PTR = { x: 0, y: 0, down: false, t: -1e9, live: 0, on() { return performance.now() - this.t < 3000 && performance.now() - this.live < 200; } };
 (function () {
   const el = () => document.getElementById('disp');
   const at = e => {
     const d = el(); if (!d || document.body.classList.contains('rot')) return false;
     const r = d.getBoundingClientRect(); if (!r.width) return false;
-    MOUSE.x = (e.clientX - r.left) / r.width * SW; MOUSE.y = (e.clientY - r.top) / r.height * SH;
-    return MOUSE.x > -8 && MOUSE.x < SW + 8 && MOUSE.y > -8 && MOUSE.y < SH + 8;
+    PTR.x = (e.clientX - r.left) / r.width * SW; PTR.y = (e.clientY - r.top) / r.height * SH;
+    return PTR.x > -8 && PTR.x < SW + 8 && PTR.y > -8 && PTR.y < SH + 8;
   };
-  const live = () => performance.now() - MOUSE.live < 200;
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !live()) return; if (at(e)) { MOUSE.t = performance.now(); IN.last = 'key'; } });
-  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || !live()) return; const d = el(); if (d && d.contains(e.target) && at(e)) { MOUSE.down = true; MOUSE.t = performance.now(); } });
-  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') MOUSE.down = false; });
-  addEventListener('blur', () => { MOUSE.down = false; });
-  setInterval(() => { const d = el(); if (!d) return; const h = live() && MOUSE.on(); if ((d.style.cursor === 'none') !== h) d.style.cursor = h ? 'none' : ''; }, 100);
+  const live = () => performance.now() - PTR.live < 200;
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !live()) return; if (at(e)) { PTR.t = performance.now(); IN.last = 'key'; } });
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || !live()) return; const d = el(); if (d && d.contains(e.target) && at(e)) { PTR.down = true; PTR.t = performance.now(); } });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') PTR.down = false; });
+  addEventListener('blur', () => { PTR.down = false; });
+  setInterval(() => { const d = el(); if (!d) return; const h = live() && PTR.on(); if ((d.style.cursor === 'none') !== h) d.style.cursor = h ? 'none' : ''; }, 100);
 })();
 
 const G = {
@@ -338,7 +338,7 @@ const G = {
     const st = IN.stick2; if (st) { const n = Math.hypot(st[0], st[1]); return [st[0] / n, st[1] / n]; }
     const c = IN.codes, ax = (c.ArrowRight ? 1 : 0) - (c.ArrowLeft ? 1 : 0), ay = (c.ArrowDown ? 1 : 0) - (c.ArrowUp ? 1 : 0);
     if (ax || ay) { const n = Math.hypot(ax, ay); return [ax / n, ay / n]; }
-    if (MOUSE.down && MOUSE.on()) { const P = this.S.P, dx = MOUSE.x - (P.x + P.sx), dy = MOUSE.y - this.sy(P.y + 15); if (dx * dx + dy * dy > 16) { const n = Math.hypot(dx, dy); return [dx / n, dy / n]; } return P.aim.slice(); }
+    if (PTR.down && PTR.on()) { const P = this.S.P, dx = PTR.x - (P.x + P.sx), dy = PTR.y - this.sy(P.y + 15); if (dx * dx + dy * dy > 16) { const n = Math.hypot(dx, dy); return [dx / n, dy / n]; } return P.aim.slice(); }
     return null;
   },
   // the lever: the pad's (left stick, d-pad), the touch screen's left half, and the keys other than the arrows (WASD,
@@ -351,7 +351,7 @@ const G = {
   stepPlayer() {
     const S = this.S, P = S.P;
     if (P.inv > 0) P.inv--;
-    MOUSE.live = performance.now();
+    PTR.live = performance.now();
     // the twin stick: the lever moves the ladder, the second stick sprays (twinAim). The ladder still moves while spraying
     const tw = this.twinAim(), mv = d => this.lever(d);
     const sprayHeld = !!tw && !S.lockSpray;
@@ -870,7 +870,7 @@ const G = {
     }
   },
 };
-G.TINTS = TINTS; G.MOUSE = MOUSE; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.NW = NW; G.STAGES = STAGES; G.TRAIN = TRAIN;
+G.TINTS = TINTS; G.PTR = PTR; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.NW = NW; G.STAGES = STAGES; G.TRAIN = TRAIN;
 BB.add(G);
 window.HookGame = G;
 })();

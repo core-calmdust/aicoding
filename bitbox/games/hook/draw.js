@@ -26,7 +26,7 @@ Object.assign(G, {
     this.drawHud();
     if (S.tut) this.drawTutCap();
     // the mouse's sight (a PC's second stick): where the water goes while the button is held
-    const M = G.MOUSE; if (M && M.on() && (S.mode === 'play' || S.mode === 'ready')) { const x = Math.round(M.x), y = Math.round(M.y), c = M.down ? 'x' : '6'; for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) { D.rect(x + dx - 1, y + dy - 1, w + 2, h + 2, '0'); } for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) D.rect(x + dx, y + dy, w, h, c); D.px(x, y, c); }
+    const M = G.PTR; if (M && M.on() && (S.mode === 'play' || S.mode === 'ready')) { const x = Math.round(M.x), y = Math.round(M.y), c = M.down ? 'x' : '6'; for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) { D.rect(x + dx - 1, y + dy - 1, w + 2, h + 2, '0'); } for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) D.rect(x + dx, y + dy, w, h, c); D.px(x, y, c); }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + (this.def().lv > 1 ? ' RETURNS' : ' AWAKES'), 120, 166, 'p', { a: 'c' }); }
