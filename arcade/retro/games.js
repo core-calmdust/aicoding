@@ -31,7 +31,8 @@ window.RETRO_SYSTEMS = [
   { id: 'md', tab: 'MD / GEN', bits: 16, color: '#3b8cff', box: { w: 144, h: 204, d: 28 }, cart: 'md', emu: true },
   // the PC Engine: its card in the Japanese jewel case (the CD case, a little wider than tall, the printed insert under
   // its lid: portal.js huFront, こあ 2026-12-17「パッケージはCDケースと同じ」) and the card itself (cart 'hu'); no bit count, as the Super Famicom's
-  { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 142, h: 125, d: 10, form: 'hu' }, cart: 'hu', emu: true },
+  // (dev: development stopped, こあ 2026-12-18「PCエンジン版は厳しいと判断し…打ち切り。データは残し、WEBサイトからは見えないように」)
+  { id: 'pce', tab: 'PCE / TG16', bits: 0, color: '#ff7a1a', box: { w: 142, h: 125, d: 10, form: 'hu' }, cart: 'hu', emu: true, dev: true },
   { id: 'neogeo', tab: 'AES / MVS', bits: 24, color: '#e8b84a', box: { w: 182, h: 222, d: 46, form: 'case' }, cart: 'aes', emu: true },
 ];
 window.RETRO_GAMES = [
@@ -124,7 +125,7 @@ window.RETRO_GAMES = [
   {
     // PRE-ALPHA, as the other consoles' GHOST TRAIN: the whole game plays through, the records in the backup RAM
     // (pcengine/ghost/, claude/pce-ghost-spec.md); a 20 Mbit card (the Street Fighter II mapper)
-    id: 'ghost-pce', sys: 'pce', series: 'ghost', rom: '../../pcengine/ghost/ghosttrain.pce', file: 'ghosttrain.pce', pre: true,
+    id: 'ghost-pce', sys: 'pce', series: 'ghost', dev: true, rom: '../../pcengine/ghost/ghosttrain.pce', file: 'ghosttrain.pce', pre: true,
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-P001', mbit: 20,
     box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#e8541c' },
