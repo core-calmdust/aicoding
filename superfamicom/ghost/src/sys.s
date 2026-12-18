@@ -171,6 +171,7 @@ WaitFrame:
   sta pad_new
   lda pad
   sta pad_old
+  jsl DbgHook                ; (SELECT + R anywhere: debug.s)
   stz vq_n
   stz vq_bytes
   stz cb_n
@@ -255,6 +256,10 @@ NmiFast:
   clc
   adc #.loword(tl_hb)
   sta A1T0L
+: A8                         ; the pause's channel 0 (pause.s)
+  lda f:PS_ON
+  beq :+
+  jsl PsNmi
 : A16
   inc nmi_count
   AI16

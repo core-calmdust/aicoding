@@ -1177,14 +1177,16 @@ MnShot:
   plx
   rts
 @dk:
-  ; down: the cart's box (x − 14 … x + 16, y − 26 … y − 2) over it (x ± W / 2, y − H … y) wrecks it
+  ; down: the cart's box (x − 14 … x + 14, y − 26 … y − 2) over it (x ± W / 2, y − H + 2 … y) wrecks it — the box's
+  ; front and the piece's top 2 dots in from the browser's (cartBox x + 16, y − H): the cart's picture ends at x + 14,
+  ; and the pad is read a frame late here (こあ 2026-12-18「ラスボスの家具の当たり判定が大きいような」)
   lda sh_g,x
   bne @off
   lda c_inv
   bne @off
   lda c_x+1
   clc
-  adc #16
+  adc #14
   clc
   adc bqc
   cmp sh_x,x
@@ -1201,7 +1203,7 @@ MnShot:
   jsr BAsr6
   sta t0
   sec
-  sbc #2
+  sbc #4
   clc
   adc bqd
   cmp sh_y,x

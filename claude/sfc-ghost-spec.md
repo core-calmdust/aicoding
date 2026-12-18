@@ -230,6 +230,10 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - Movie format: see the comment at `encode` in tools/cards.js (header 82 bytes).
 - Drawing: only the shown cells (a list per group, kept by `CellSet`), with the data bank at $7E; ~100 sprites in ~40
   lines.
+- The card is drawn first in OAM, so past 34 sprite tiles on a line the PPU drops ITS tiles (こあ 2026-12-18「カードの
+  下側が崩れる」). CardFit (card.s, CODE1, after each frame's sprites) hides every later sprite on the rows of the wide
+  groups shown (board, ticket, plate: their row counts in the group record's gd bits 2-4, tools/cards.js; card_b0/b1 the
+  bands, merged where they meet so most cards test one run a sprite: ~9 lines with 20 sprites, no lag added).
 - After a card: the ghost palettes, the pool and the font are put back (a copy taken at the stage's start, $7FC000).
 - The conductor's CLICK! (browser x 255-301, past the ROM's x 32-287) is moved left to end at 255 and down 10, under
   the conductor and over the ticket's corner (tools/cards.js clickIn).
@@ -318,11 +322,18 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 
 ## 24. Pause, debug mode, the miss's close-up, the boss after a miss (こあ 2026-12-17)
 
-- Pause (src/pause.s): START in play dims the screen as before and puts PAUSE up in its middle: five 16×16 sprites
-  (tools/pause.js: the browser's G7 letters doubled, white over gold, a dark rim; OBJ palette 7) on OAM entries 0-4
-  and OBJ tiles 128-137 / 144-153. Both are lent: the tiles are read back from VRAM (B→A DMA in the vblank after a
-  quiet NMI, with the read latch's dummy read as card.s ObjBackup) into $7FDA00 and sent again on the way out.
-- Debug mode (src/debug.s): SELECT + R on the title (not START: the site's player answers START itself; a SELECT pressed first had switched the language: back). A
+- Pause (src/pause.s): START in play puts PAUSE up in the screen's middle (five 16×16 sprites, tools/pause.js: the
+  browser's G7 letters doubled, white over gold, a dark rim) over the held frame dimmed (こあ 2026-12-18「画面は暗くても
+  文字だけは明るくてOK」): the colour math halves everything (add the fixed colour 0, half; the flashlight's channels 5/6
+  off meanwhile) except OBJ palettes 0-3, which take no colour math: those are halved in CGRAM. The word is on one of
+  them that no sprite on its lines uses (else 3), its four colours (palette 7's 'm' 'l' '7' '1') put in bright by HDMA
+  channel 0 on lines 97-100 and halved again on 117-120 (set at the NMI's end, as the tally's). Lent and given back:
+  OAM 0-4 and five 16×16 tile blocks that no sprite of the held frame shows (fixed tiles had shown as letters in the
+  ghosts that used them), read back from VRAM in the vblank after a quiet NMI into $7FDA00. The held frame's uploads
+  are not sent again (the NMI must end before the frame for channel 0).
+- Debug mode (src/debug.s): SELECT + R on the title (not START: the site's player answers START itself; a SELECT pressed
+  first had switched the language: back), and from any other screen too (こあ 2026-12-18「いつでも行けるように」:
+  WaitFrame's DbgHook drops the stack, stops the sound and turns the screen off; EXIT goes to the title). A
   page on the menus' canvas: STAGE 1-16 / BONUS, MODE, ROUND, LIVES, NO MISS (ghosts and hazards do nothing, the cart
   jumps the gaps by itself), MUSIC / SOUND (B plays, A on MUSIC stops), START GAME, EXIT. Up / down, left / right,
   B, A back. State at $7FDE00 (kept until the power goes; GameStart takes the choices once, dbg_go).
@@ -331,6 +342,15 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   (16 frames, 1× → 2.4×, upright at the last; at most 24 pieces in tiles 0-95, so the cart, Stella and the arm are not
   drawn meanwhile; palettes 0-1 hers and 2 the cart's, a piece mixing them drawn once per palette, sprpack) as it
   flies to the screen's middle over 48 frames, hangs 24, then drops away. The size is the ROM's: about 28KB. DrawFrame's piece tiles go on by double rows past 16 pieces.
+- With a boss up, the close-up takes back the spare boss slots in tiles 0-95 (boss.s BossOuchL: free slots there
+  dropped, small pieces and body cells there evicted and queued again) — MR. MIDNIGHT's pieces and the close-up had
+  drawn over each other (こあ 2026-12-18).
+- THE MANOR's furniture wrecks the cart on the box x − 14 … x + 14 against the piece's x ± W/2, y − H + 2 … y (the
+  browser's front x + 16 and top y − H, 2 dots in: the cart's picture ends at x + 14 and the pad is read a frame late
+  here; こあ 2026-12-18「家具の当たり判定が大きいような」).
+- A boss's lap shift (WorldShift) first takes out the columns coming in ahead (layer.s AhDropAll): one left part in
+  came back over a column of other cells after the fall's skip ahead, and AhCells ran on through 64K cells (THE MANOR
+  falling stopped the game ~7 s, at some places only; こあ 2026-12-18). AhCells never counts below none.
 - The boss after a miss or a continue (every machine alike, claude/bitbox-ghost-spec.md): EASY and NORMAL keep what
   was taken and get a tenth of the most back (THE MANOR: a broken window stays broken, a whole one's light 75 → − 8,
   at bay the eye a tenth); ARCADE starts full (THE MANOR three windows, no light, the eye whole). A continue keeps the

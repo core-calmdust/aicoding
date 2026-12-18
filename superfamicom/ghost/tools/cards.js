@@ -360,7 +360,7 @@ function encode(m) {
   H[78] = cap ? m.cap.bandY : 0; H[79] = cap ? m.cap.textY : 0; H[80] = Math.max(0, 52 - (m.t0 || 0)); H[81] = cap ? m.cap.bandH : 0;
   for (let i = 1; i < 16; i++) H.writeUInt16LE(m.P5[i] ? c15k(m.P5[i]) : 0, 8 + (i - 1) * 2);
   for (let i = 1; i < 16; i++) { const e = m.prog.init[i]; H.writeUInt16LE(e == null ? 0 : e[0] === '#' ? 0x8000 | +e.slice(1) : c15k(e), 38 + (i - 1) * 2); }
-  const G = Buffer.alloc(m.grp.length * 6); m.grp.forEach((q, i) => { G.writeInt16LE(q.x, i * 6); G.writeInt16LE(q.y, i * 6 + 2); G[i * 6 + 4] = q.cols; G[i * 6 + 5] = q.dxOn; }); parts.push(G);
+  const G = Buffer.alloc(m.grp.length * 6); m.grp.forEach((q, i) => { G.writeInt16LE(q.x, i * 6); G.writeInt16LE(q.y, i * 6 + 2); G[i * 6 + 4] = q.cols; if (q.rows > 7) throw new Error('group rows ' + q.n); G[i * 6 + 5] = q.dxOn | (q.n === 'board' || q.n === 'ticket' || q.n === 'plate' ? q.rows << 2 : 0); }); parts.push(G);   // (bits 2-4: a wide group's rows, which CardFit keeps clear)
   const S = Buffer.alloc(m.prog.swaps.length * 5); m.prog.swaps.forEach((w, i) => { S.writeInt16LE(w.row + SY, i * 5); S[i * 5 + 2] = w.idx; S.writeUInt16LE(c15k(w.key), i * 5 + 3); }); parts.push(S);
   H.writeUInt16LE(at(), 68); const M = Buffer.alloc(m.T * 3); m.mot.forEach(([dy, dx], t) => { M.writeInt8(dy, t * 3); M.writeInt16LE(dx, t * 3 + 1); }); parts.push(M);
   // (then the plate's group's motion, T words, the frame it takes palette 5 on (255 none) and that palette, 15 words)
