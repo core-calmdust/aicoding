@@ -487,6 +487,12 @@ SceneStart:
   bne :-
   lda t0
   sta f:sc_id
+  A8                         ; (the flashlight's colour math: a dark stage's is not the scene's)
+  lda #$10
+  sta CGWSEL
+  lda #$37
+  sta CGADSUB
+  A16
   lda #1
   sta f:sc_on
   lda #0

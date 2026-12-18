@@ -421,3 +421,22 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
 - On leaving, every register it used is set back to 0 and VRAM / CGRAM / OAM cleared (the reset's state), so the title
   loads as before. Checked against the browser's canvas frame by frame (/tmp: Playwright + the wasm core): identical but
   for a few dots of the cube's squash sampling and the band's soft edge.
+
+## 27. The dark stages (src/beam.s DkSwap / DarkFix / MathRegs; こあ 2026-12-18「ステージ6などの暗いステージを暗くすることはできませんか？」)
+
+- Stages 6 (the tunnel) and 15 (the attic), st_flags 1: the browser's drawDark (black at 0.86 with soft holes) as the
+  colour math. MathRegs (StageLoad, the pause's end) sets CGWSEL $20 (no math inside the colour window = window 1)
+  and CGADSUB $A7 (the fixed colour subtracted from BG1-3 and the backdrop; the sprites keep their colours, as the
+  browser's holes round ghosts, shots and batteries would show them). The fixed colour is DK_G (16 of 31) on the
+  world's lines and 0 on the HUD's.
+- Window 1 holds the holes, one span a line: the flashlight's cone as BeamBuild makes it, the cart's headlamp (a disc
+  r 22 round the cart's middle, 14 up) and the wedge it throws ahead (the browser's nearest, 70 long). On a line where
+  they meet, the span takes both in. The hard edges are the SFC's (no soft rim).
+- How: DkSwap has BeamBuild write its window table in the colour table's place, then DarkFix copies its entries back
+  into the window table's place with the headlamp's band (46 lines) as one repeat block. The cone's repeat block moves
+  by MVN; the band is widened in bytes when it is all on screen across. Then the colour table is three runs. Not during
+  a stage card (channel 6 is the caption's scroll then) nor the CONTINUE? / GAME OVER scenes (SceneStart sets $10 / $37
+  back).
+- The attic's lightning (game.js atticFlash, frame % 420) thins the dark: DK_FLASH (3 / 11 / 7 for the alpha 0.1 / 0.6
+  / 0.35). The pause keeps the dark: the fixed colour subtracted and halved with the rest (CGADSUB $FF).
+- Cost: the stage 15 run (NODIE, 2400 frames) 2 → 6 late frames, stage 6 1 → 2.

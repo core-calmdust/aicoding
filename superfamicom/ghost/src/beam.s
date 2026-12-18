@@ -86,6 +86,7 @@ BeamBuild:
   clc
   adc #.loword(hd_col)
   tay
+  jsl DkSwap                 ; (a dark stage: the window table built in the colour's place)
   lda #$7E
   sta b_tw+2
   stz b_tw
@@ -376,6 +377,7 @@ BeamBuild:
 BeamEnd:
   .a16
   .i16
+  jsl DarkFix                ; (a dark stage: both tables again)
   ; the bottom HUD: window 1 round the ticket icon (lets its sprite through; no light)
   A8
   lda #9
@@ -809,3 +811,371 @@ EmptyRun:
   inx
   inx
   rts
+
+; ---- the dark stages (st_flags 1: the tunnel, the attic; game.js drawDark) ----
+; The world's lines darkened by the colour math (MathRegs: the fixed colour taken off BG1-3 and the backdrop, not the
+; sprites) outside window 1, which holds the holes: the flashlight's cone as BeamBuild made it, the cart's headlamp (a
+; disc round the cart, r 22) and the wedge it throws ahead (the browser's nearest, 70 long). One span a line: where
+; they meet on a line the span takes both. The HUD's lines take nothing off.
+.segment "CODE1"
+DK_TOP = 16
+DK_END = 215
+; MathRegs (StageLoad, the pause's end): CGWSEL / CGADSUB for the play (A16 in and out)
+MathRegs:
+  .a16
+  .i16
+  A8
+  lda st_flags
+  and #1
+  beq :+
+  lda #$20                   ; dark: no math inside the colour window (the holes), the fixed colour subtracted
+  sta f:mr_cg
+  lda #$A7
+  bra :++
+: lda #$10                   ; the flashlight: math only inside the window, the fixed colour added
+  sta f:mr_cg
+  lda #$37
+: sta f:mr_ad
+  sta CGADSUB
+  lda f:mr_cg
+  sta CGWSEL
+  A16
+  rtl
+
+; DarkFix (BeamEnd, A16 I16; X, Y the tables' ends): on a dark stage's play, window 1's table made again with the
+; headlamp's band (DK_BL/BR: the disc round the cart, r 22, and its wedge, one span a line, widened to take in the
+; cone's) as one repeat block, the rest of BeamBuild's entries as they were; built in the colour table's place, moved
+; back. The colour: nothing on the HUD's lines, the dark on the world's.
+DK_BH = 46                   ; the band's lines: c_sy − 36 …
+DkSwap:
+  .a16
+  .i16
+  lda #0
+  sta f:dk_sw
+  lda st_flags
+  and #1
+  beq @n
+  lda f:st_on
+  ora f:sc_on
+  ora hd6_want
+  bne @n
+.ifndef DKOFF
+  lda #1
+  sta f:dk_sw
+  phx
+  tyx
+  ply
+.endif
+@n: rtl
+
+DarkFix:
+  .a16
+  .i16
+  lda f:dk_sw
+  bne :+
+  rtl
+: stx t6                     ; the cone's table's end (in the colour table's place)
+  lda #$7E
+  sta p1+2
+  stz p1
+  stz p0                     ; the band's words (0: not yet)
+  lda c_sy                   ; the band t1 … t2, clipped to the world's lines
+  sec
+  sbc #36
+  sta p2                     ; (its first line unclipped)
+  cmp #DK_TOP
+  bpl :+
+  lda #DK_TOP
+: sta t1
+  lda p2
+  clc
+  adc #DK_BH
+  cmp #DK_END
+  bmi :+
+  lda #DK_END
+: sta t2
+  sec
+  sbc t1
+  beq :+
+  bpl :++
+: lda #$7FFF
+  sta t1
+  sta t2
+: lda hd_set
+  clc
+  adc #.loword(hd_win)
+  tay
+  lda hd_set
+  clc
+  adc #.loword(hd_col)
+  tax
+  stz t0                     ; line
+@ent: cpx t6
+  bcc :+
+  jmp @eend
+: lda f:$7E0000,x
+  and #$FF
+  bne :+
+  jmp @eend
+: cmp #$80
+  bcs @rep
+  sta t3
+  lda f:$7E0001,x
+  sta t5                     ; the entry's one word
+  inx
+  inx
+  inx
+  lda #0
+  bra @pc
+@rep: and #$7F
+  sta t3
+  inx
+  lda #1
+@pc: sta f:dk_rp
+@seg: lda t3                 ; the entry's lines in pieces: before the band, in it, after it
+  bne :+
+  jmp @ent
+: lda t0
+  cmp t1
+  bpl @nb
+  lda t1                     ; before: up to the band
+  sec
+  sbc t0
+  bra @out1
+@nb: cmp t2
+  bpl @aft
+  lda t2                     ; in the band
+  sec
+  sbc t0
+  cmp t3
+  bcc :+
+  lda t3
+: sta t4
+  lda p0
+  bne :+
+  lda t2                     ; (its block's count first)
+  sec
+  sbc t1
+  ora #$80
+  sta [p1],y
+  iny
+  sty p0
+: jsr @cp
+  bra @adv
+@aft: lda t3
+@out1: cmp t3
+  bcc :+
+  lda t3
+: sta t4
+  lda f:dk_rp
+  bne :+
+  lda t4                     ; a run: its count, its word
+  sta [p1],y
+  iny
+  lda t5
+  sta [p1],y
+  iny
+  iny
+  bra @adv
+: lda t4
+  ora #$80
+  sta [p1],y
+  iny
+  jsr @cp
+@adv: lda t0
+  clc
+  adc t4
+  sta t0
+  lda t3
+  sec
+  sbc t4
+  sta t3
+  bra @seg
+; t4 words: a run's one word, or the repeat entry's next ones (moved: X, Y past them)
+@cp: lda f:dk_rp
+  beq @cr
+  lda t4
+  asl
+  dec a
+  phb
+  mvn #$7E, #$7E
+  plb
+  rts
+@cr: lda t4
+  sta t7
+  lda t5
+: sta [p1],y
+  iny
+  iny
+  dec t7
+  bne :-
+  rts
+@eend:
+  sty t6                     ; the new table's end
+  lda p0
+  bne :+
+  jmp @col
+: tay
+  lda t2
+  sec
+  sbc t1
+  sta t4                     ; the band's lines
+  lda t1
+  sec
+  sbc p2
+  tax                        ; the band's row
+  lda c_sx                   ; all of it on screen across: bytes
+  cmp #22
+  bmi @slow
+  cmp #256-86
+  bpl @slow
+  A8
+@fl: lda f:DK_BL,x
+  clc
+  adc c_sx
+  sta t0
+  lda f:DK_BR,x
+  clc
+  adc c_sx
+  sta t3
+  iny
+  lda [p1],y                 ; the cone's right
+  dey
+  cmp [p1],y
+  bcc @fs                    ; (nothing there yet)
+  cmp t3
+  bcc :+
+  sta t3
+: lda [p1],y
+  cmp t0
+  bcs @fs
+  sta t0
+@fs: lda t0
+  sta [p1],y
+  iny
+  lda t3
+  sta [p1],y
+  iny
+  inx
+  dec t4
+  bne @fl
+  A16
+  bra @col
+  ; the band's spans clipped to the screen: each line's word widened to take in the headlamp's
+@slow:
+@bl: lda f:DK_BL,x
+  and #$FF
+  cmp #$80
+  bcc :+
+  ora #$FF00
+: clc
+  adc c_sx
+  bpl :+
+  lda #0
+: cmp #256
+  bcs @bn
+  sta t0
+  lda f:DK_BR,x
+  and #$FF
+  clc
+  adc c_sx
+  bmi @bn
+  cmp #256
+  bcc :+
+  lda #255
+: cmp t0
+  bcc @bn
+  sta t3                     ; t0 … t3
+  lda [p1],y
+  sta t5
+  and #$FF
+  sta t7                     ; the cone's left
+  lda t5
+  xba
+  and #$FF                   ; its right
+  cmp t7
+  bcc @bs                    ; (nothing there yet)
+  cmp t3
+  bcc :+
+  sta t3
+: lda t7
+  cmp t0
+  bcs @bs
+  sta t0
+@bs: lda t3
+  xba
+  ora t0
+  sta [p1],y
+@bn: iny
+  iny
+  inx
+  dec t4
+  bne @bl
+@col: ; the colour: nothing on the HUD's lines, the dark (thinned by the attic's lightning) on the world's
+  jsr DkGrey
+  ora #$E0
+  pha
+  lda hd_set
+  clc
+  adc #.loword(hd_col)
+  tax
+  pla
+  A8
+  sta f:$7E0004,x
+  sta f:$7E0005,x
+  sta f:$7E0007,x
+  sta f:$7E0008,x
+  lda #DK_TOP
+  sta f:$7E0000,x
+  lda #$E0
+  sta f:$7E0001,x
+  sta f:$7E0002,x
+  lda #127
+  sta f:$7E0003,x
+  lda #DK_END-143
+  sta f:$7E0006,x
+  A16
+  txa
+  clc
+  adc #9
+  tay
+  ldx t6
+  rtl
+
+; DkGrey: A = the dark's level (the attic: game.js atticFlash, frame % 420: 0-3 frames 3, 4-7 1, 15-17 2, 18-25 1)
+DkGrey:
+  .a16
+  .i16
+  lda stage
+  cmp #14
+  bne @n
+  lda frame
+  sta f:WRDIVL
+  A8
+  lda #210                   ; (frame % 420 from frame % 210 and the quotient's low bit)
+  sta f:WRDIVB
+  A16
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
+  lda f:RDDIVL
+  lsr
+  bcs @n
+  lda f:RDMPYL
+  cmp #26
+  bcs @n
+  tax
+  lda f:DK_FLASH,x
+  and #$FF
+  rts
+@n: lda #DK_G
+  rts
+
+DK_BL: .byte 0,<-6,<-9,<-11,<-12,<-13,<-15,<-16,<-16,<-17,<-18,<-19,<-19,<-20,<-20,<-20,<-21,<-21,<-21,<-21,<-21,<-21,<-22,<-21,<-21,<-21,<-21,<-21,<-21,<-20,<-20,<-20,<-19,<-19,<-18,<-17,<-16,<-16,<-15,<-13,<-12,<-11,<-9,<-6,0,83
+DK_BR: .byte 0,6,9,11,12,13,15,16,16,17,18,19,19,20,20,20,21,21,21,21,21,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86
+DK_FLASH:                    ; the attic's flash: 0.86 / 0.6 / 0.35 / 0.1 of the dark
+  .byte 3,3,3,3, 11,11,11,11, DK_G,DK_G,DK_G,DK_G,DK_G,DK_G,DK_G, 7,7,7, 11,11,11,11,11,11,11,11
