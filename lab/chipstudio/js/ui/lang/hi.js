@@ -1,5 +1,6 @@
 /* BIT8YTE — हिन्दी (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('hi', {
+"numEdH": "मान लिखने के लिए डबल-क्लिक करें",
 "k_end": "गाने के अंत पर",
 "k_playSel": "चयन से चलाएँ",
 "k_secPrev": "पिछला सेक्शन",

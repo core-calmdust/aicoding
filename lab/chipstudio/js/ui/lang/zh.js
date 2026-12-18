@@ -1,5 +1,6 @@
 /* BIT8YTE — 简体中文 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('zh', {
+"numEdH": "双击输入数值",
 "k_end": "到曲尾",
 "k_playSel": "从选区播放",
 "k_secPrev": "上一段落",

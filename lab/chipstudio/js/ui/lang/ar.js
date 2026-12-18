@@ -1,5 +1,6 @@
 /* BIT8YTE — العربية (js/ui/i18n.js T.add; missing words fall back to English; layout stays LTR like the piano roll) */
 T.add('ar', {
+"numEdH": "انقر نقرًا مزدوجًا لكتابة قيمة",
 "k_end": "إلى نهاية الأغنية",
 "k_playSel": "تشغيل من التحديد",
 "k_secPrev": "القسم السابق",

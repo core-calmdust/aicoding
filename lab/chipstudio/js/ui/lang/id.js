@@ -1,5 +1,6 @@
 /* BIT8YTE — Bahasa Indonesia (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('id', {
+"numEdH": "Klik dua kali untuk mengetik nilai",
 "k_end": "Ke akhir lagu",
 "k_playSel": "Putar dari pilihan",
 "k_secPrev": "Bagian sebelumnya",

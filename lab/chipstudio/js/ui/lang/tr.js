@@ -1,5 +1,6 @@
 /* BIT8YTE — Türkçe (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('tr', {
+"numEdH": "Değer yazmak için çift tıklayın",
 "k_end": "Şarkı sonuna",
 "k_playSel": "Seçimden çal",
 "k_secPrev": "Önceki bölüm",
