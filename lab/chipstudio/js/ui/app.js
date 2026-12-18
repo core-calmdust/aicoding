@@ -865,7 +865,7 @@ class App {
     this.autoRec.tick(); this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.posUI(); this.meter.pre(d.pre || d.pk);
     if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
     if (this.S.followA && this.arr) this.arr.follow(this.playAt);
-    this.roll.dirty = true;
+    this.roll.posMoved();   // (the play lines only: a view that scrolled with follow is drawn whole, roll.js drawPos)
   }
   sendMute() {
     const S = this.S, ids = CS.CHX.map(c => c.id).filter(id => S.solo.size ? !S.solo.has(id) : S.mute.has(id)); this.audio.post({ type: 'mute', ids });

@@ -146,11 +146,17 @@ class Meter {
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
   }
+  // [12-18 こあ「GPU を食っている」] a frame is asked for only while there is something to draw: silent (and every needle
+  // at rest) the window asks for none at all (a frame asked for and left undrawn still made the page commit its
+  // layers each time the display refreshed); a change (dirty) or the next signal (block) asks again
+  get dirty() { return !!this._dirty; }
+  set dirty(v) { this._dirty = !!v; if (v) this.kick(); }
+  kick() { if (this.open && !this.raf) this.raf = requestAnimationFrame(t => this.frame(t)); }
   async show() {
     if (!this.el) this.build();
     this.open = true; this.el.hidden = false; this.place(); this.layout(); this.dirty = true; this.front();
     const sb = document.getElementById('scope'); if (sb) sb.classList.add('on');
-    if (!this.raf) this.raf = requestAnimationFrame(t => this.frame(t));
+    this.kick();
     const A = this.app.audio; A.init(); const ok = await A.ready;
     if (!ok || !this.open) return;
     await this.join();
@@ -213,8 +219,9 @@ class Meter {
     const fp = this.fpk || (this.fpk = new Float64Array(6));
     if (b[5] > fp[0]) fp[0] = b[5]; if (b[6] > fp[1]) fp[1] = b[6]; if (b[7] > fp[2]) fp[2] = b[7]; if (b[8] > fp[3]) fp[3] = b[8];
     this.vuStep(b[9] / b[11], b[10] / b[11], b[11] / (this.sr || 48000));   // the needles follow every block (none is skipped)
+    if (this.vuMove) this.kick();
     if (b[7] > this.tpMax[0]) this.tpMax[0] = b[7]; if (b[8] > this.tpMax[1]) this.tpMax[1] = b[8];
-    if (b[5] > 1e-5 || b[6] > 1e-5) this.lastSig = performance.now();
+    if (b[5] > 1e-5 || b[6] > 1e-5) { this.lastSig = performance.now(); this.kick(); }
     if (this.bc % 5) return;
     // every 100 ms: the momentary (400 ms) and short-term (3 s) loudness, kept for the integrated, the LRA and the graph
     const M = this.win(20), S = this.win(150);
@@ -247,17 +254,18 @@ class Meter {
   }
   /* ---------- drawing ---------- */
   frame(t) {
-    this.raf = this.open ? requestAnimationFrame(t2 => this.frame(t2)) : 0;
-    if (!this.open || document.hidden) return;
+    this.raf = 0;
+    if (!this.open) return;
+    if (document.hidden) { this.kick(); return; }
     // [12-18 こあ「fps 60 にはなりませんか」] 30 frames a second (the CPU), or 60 (the header switch)
     // (header switch); the ballistics go by the time between frames, so both move the same
     const fps = this.o.fps === 60 ? 60 : 30;
-    if (this.lastT && t - this.lastT < 1000 / fps - 4 && !this.dirty) return;
+    if (this.lastT && t - this.lastT < 1000 / fps - 4 && !this.dirty) { this.kick(); return; }
     const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 1 / fps; this.lastT = t;
     // silence for 2 s, nothing left falling: the picture stays as it is and nothing is drawn
     const live = performance.now() - this.lastSig < 4000 || this.vuMove;   // (a needle still falling keeps the drawing going)
-    if (!live && !this.dirty) return;
-    const force = this.dirty; this.dirty = false;
+    if (!live && !this.dirty) { this.lastT = 0; return; }   // (asks for no next frame: the next signal or change does)
+    const force = this.dirty; this._dirty = false; this.kick();
     const M = this.o.mods, fp = this.fpk || new Float64Array(6);
     if (this.an && M.spec) {
       // [12-18 こあ「1/3oct はもう少しクイックに」] the bands read a shorter window (4096: about 85 ms) than the curve's 8192

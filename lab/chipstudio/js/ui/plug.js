@@ -35,6 +35,7 @@ function mapOf(o) {
 }
 const snap = (v, o) => { if (o.step) v = Math.round(v / o.step) * o.step; else if (o.map === 'log') { const d = Math.pow(10, Math.floor(Math.log10(Math.abs(v) || 1)) - 2); v = Math.round(v / d) * d; } return clamp(+v.toFixed(6), o.min, o.max); };
 
+const A0 = P => P.app;
 const Plugs = {
   wins: {}, z: 60, app: null, ak: new Set(),
   init(app) { this.app = app; },
@@ -51,10 +52,22 @@ const Plugs = {
   isOpen(id) { return !!this.wins[id]; },
   // after an undo, a new project, a song change: every window shows the parameters again (or closes when its target is gone)
   refresh() { for (const id in this.wins) { const W = this.wins[id]; if (W.o.valid && !W.o.valid()) W.close(); else W.sync(); } if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots(); },
+  /* [12-18 こあ「M4 Pro でも GPU を食っている」] the windows' pictures (the spectra, the gain histories, the meters) were
+     drawn again on every frame of the display (120 a second on a ProMotion screen), and so was a window with nothing
+     moving in it (the echo's and the reverb's responses), playing or not, for as long as any window stayed open. Now:
+     at most 60 a second, only while sound comes (or for 4 s after it stops, the meters falling) or after a touch, a
+     change of the settings, a resize (poke); with none of these no frame is asked for at all. */
+  poke() { this.dirt = true; this.loop(); },
+  // a report from the sound (audio.js, 30 a second): something to show while it is not silent
+  heard(d) { const pk = d && d.pk; if (A0(this) && (A0(this).playing || pk && Math.max(pk[0], pk[1]) > 1e-4)) { this.sigT = performance.now(); this.loop(); } },
   loop() {
-    if (this.raf) return;
+    if (this.raf || !Object.keys(this.wins).length) return;
     const step = t => { this.raf = 0; const ids = Object.keys(this.wins); if (!ids.length) return;
-      const A = this.app; if (A && A.playing && A.song().mfxAuto) for (const e of this.ak) { if (e.isConnected) e.upd(); else this.ak.delete(e); } for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
+      const A = this.app, live = !!(A && A.playing) || performance.now() - (this.sigT || 0) < 4000;
+      if (!live && !this.dirt) { this.lastT = 0; return; }
+      if (this.lastT && t - this.lastT < 1000 / 60 - 4 && !this.dirt) { this.raf = requestAnimationFrame(step); return; }
+      this.lastT = t; this.dirt = false;
+      if (A && A.playing && A.song().mfxAuto) for (const e of this.ak) { if (e.isConnected) e.upd(); else this.ak.delete(e); } for (const id of ids) { const W = this.wins[id]; if (W && W.o.tick && !document.hidden) W.o.tick(t, W); } this.raf = requestAnimationFrame(step); };
     this.raf = requestAnimationFrame(step);
   },
 
@@ -93,11 +106,12 @@ const Plugs = {
         if (o.power) { const on = !!o.power.get(); pw.classList.toggle('on', on); el.classList.toggle('byp', !on); }
         if (o.presets) { const key = v => JSON.stringify(Object.assign({}, v, { on: 0 })), cur = key(o.get()), k = o.presets.findIndex(p => key(o.norm ? o.norm(p.v) : p.v) === cur); pl.firstChild.textContent = k >= 0 ? o.presets[k].n : (W.pn ? W.pn + ' *' : T('plugCustom')); W.pk = k; }
         if (o.sync) o.sync(W);
+        self.poke();
       },
-      zoom(z) { W.z = z; el.style.zoom = z; sz.textContent = Math.round(z * 100) + '%'; W.fit(); },
+      zoom(z) { W.z = z; el.style.zoom = z; sz.textContent = Math.round(z * 100) + '%'; W.fit(); self.poke(); },
       // a new scale with the window's top-left corner staying where it is on the screen
       scale(z) { const r = el.getBoundingClientRect(); W.z = z; el.style.zoom = z; el.style.left = r.left / z + 'px'; el.style.top = r.top / z + 'px'; sz.textContent = Math.round(z * 100) + '%'; },
-      redraw() { if (o.resized) o.resized(W); else W.sync(); },
+      redraw() { if (o.resized) o.resized(W); else W.sync(); self.poke(); },
       fit() { const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight; let x = r.left, y = r.top; x = clamp(x, 8 - r.width + 120, vw - 120); y = clamp(y, 4, vh - 44); if (x !== r.left || y !== r.top) { el.style.left = x / (W.z || 1) + 'px'; el.style.top = y / (W.z || 1) + 'px'; } },
     };
     this.wins[o.id] = W;
@@ -116,6 +130,7 @@ const Plugs = {
       hd.onpointerup = hd.onpointercancel = () => { hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; el.classList.remove('mv'); W.fit(); keep(o.id, { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); };
     };
     el.addEventListener('pointerdown', () => W.raise(), true);
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointerleave', 'pointerout', 'wheel', 'input', 'change', 'keydown', 'click', 'dblclick']) el.addEventListener(ev, () => self.poke(), { capture: true, passive: true });
     cl.onclick = () => W.close();
     sz.onclick = () => { const L = [0.8, 1, 1.25], z2 = L.find(v => v > W.z + 0.001) || L[0]; W.scale(z2); W.fit(); keep(o.id, { z: z2 }); W.redraw(); };
     // the corner: drag to scale (the pointer's move along the window's diagonal; near 100 % it snaps), double-click: 100 %
@@ -153,7 +168,7 @@ const Plugs = {
     cp.onclick = () => { const other = W.ab.cur === 'A' ? 'B' : 'A'; W.ab[other] = JSON.stringify(o.get()); cp.classList.add('ok'); setTimeout(() => cp.classList.remove('ok'), 500); };
     const upd = () => { cp.textContent = W.ab.cur === 'A' ? 'A→B' : 'B→A'; }; bA.addEventListener('click', upd); bB.addEventListener('click', upd);
     W.raise(); W.sync(); this.loop();
-    requestAnimationFrame(() => { if (o.resized) o.resized(W); });
+    requestAnimationFrame(() => { if (o.resized) o.resized(W); this.poke(); });
     if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots();
     return W;
   },

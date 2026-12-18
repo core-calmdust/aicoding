@@ -36,7 +36,7 @@ const Audio = {
       node.connect(this.ctx.destination);
       node.port.onmessage = e => {
         const d = e.data;
-        if (d.type === 'pos') { this.last = d; if (d.fx && d.fx.want) this.kernel(d.fx.want); if (this.onPos) this.onPos(d); }
+        if (d.type === 'pos') { this.last = d; if (d.fx && d.fx.want) this.kernel(d.fx.want); if (this.onPos) this.onPos(d); if (window.Plugs && window.Plugs.heard) window.Plugs.heard(d); }
         else if (d.type === 'end' && this.onEnd) this.onEnd(d); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js';
         else if (d.type === 'parinfo') { this.ahead = Math.min(150, Math.round(d.tgt * 128 / this.ctx.sampleRate * 1000)); try { localStorage.setItem('chipstudio-ahead', this.ahead); } catch (x) {} if (this.onPar) this.onPar(); }
         else if (d.type === 'parlost') this.parFail(d.why);

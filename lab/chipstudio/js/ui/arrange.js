@@ -377,7 +377,10 @@ class Arrange {
     const g = this.g, c = this.cv, d = devicePixelRatio || 1, W = c._w, H = c._h; g.setTransform(d, 0, 0, d, 0, 0);
     this._lc = null; HEAD = this.mini ? 80 : this.hw; this.clamp(); if (this.zoom) this.zoom.sync();
     const A = this.app, S = this.S, song = A.song(), tm = A.tm(), R = this.rows(), rh = this.rh(), top = this.top(), mini = this.mini;
-    this.trackRows(mini ? null : rh); this.headPlace(top); if (this.folBtn) this.folBtn.hidden = mini;
+    // (a play line frame, roll.js drawPos, redraws strips of an unchanged view: the track list, its header and the
+    // pickers beside the rows are as the last whole drawing left them)
+    const strip = this.strip;
+    if (!strip) { this.trackRows(mini ? null : rh); this.headPlace(top); if (this.folBtn) this.folBtn.hidden = mini; }
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, W, H);
     const tA = this.xt(HEAD), tB = this.xt(W), bA = this.barOf(tA), bB = this.barOf(tB) + 1, nb = this.nBars();
     g.save(); g.beginPath(); g.rect(HEAD, top, W - HEAD, H - top); g.clip();
@@ -532,7 +535,8 @@ class Arrange {
     // the loop playback's range (while it is on), the loop point and the play position
     { const C = A.cycF(); if (C && !mini) { const xa = this.tx(C[0]), xb = this.tx(C[1]); g.fillStyle = 'rgba(255,205,80,.04)'; g.fillRect(xa, top, xb - xa, H - top); g.fillStyle = 'rgba(255,205,80,.42)'; g.fillRect(Math.round(xa), top, 1, H - top); g.fillRect(Math.round(xb) - 1, top, 1, H - top); } }
     if (song.loop >= 0) { const x = this.tx(song.loop); g.fillStyle = 'rgba(94,224,192,.45)'; g.fillRect(Math.round(x), top, 1.5, H - top); }
-    const pos = A.playPos(); if (pos != null && pos >= 0) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(this.tx(pos)), 0, 1.5, H); }
+    const pos = A.playPos(); this.phX = pos != null && pos >= 0 ? this.tx(pos) : null;   // (where the play line is drawn: roll.js drawPos clears it from there)
+    if (pos != null && pos >= 0) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(this.tx(pos)), 0, 1.5, H); }
     g.restore();
     if (!mini) { this.drawSecs(g, W, SS, xe); this.drawFlags(g, W); this.drawTempo(g, W); }
     if (DN && DN.type === 'cyc' && !mini) { const C = A.cycF(true); if (C) A.cycTag(this.cv, Math.max(HEAD, Math.min(W, this.tx(C[DN.k === 'a' ? 0 : 1]))), RULER - 4); }
@@ -553,7 +557,7 @@ class Arrange {
     // the names
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, HEAD, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(HEAD - 1, 0, 1, H);
     if (mini) { g.fillStyle = '#6f7b8c'; g.font = '600 12px Outfit, system-ui'; g.textBaseline = 'middle'; g.fillText(A.fmtTime(song.len), 6, H / 2); return; }
-    this.pickerUI();
+    if (!strip) this.pickerUI();
     g.fillStyle = '#0b0f14'; g.fillRect(0, RULER + SECT, HEAD - 1, this.tH); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, RULER + SECT + this.tH - 1, HEAD - 1, 1);
     g.fillStyle = '#c9a54a'; g.font = '700 11px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('tempoTL'), 8, RULER + SECT + this.tH / 2 + .5);
     // (the rows' names: the track list over this column, #tracks)
