@@ -9,7 +9,9 @@
 (function () {
 'use strict';
 const h = window.PlugH, P = window.Plugs, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const A = () => P.app;
+// (the mixer is built before the plugin windows are set up: its app is the one handed over until Plugs has it)
+let app0 = null;
+const A = () => P.app || app0;
 const song = () => A().song();
 const chipOf = k => CS.dacChip(k), hwOf = k => CS.dacHw(A().P, k);
 // a bus's settings, complete (the model's values under what the song stores)
@@ -28,11 +30,13 @@ function upd() {
   for (const el of slotsOn) { if (!el.isConnected) { slotsOn.delete(el); continue; } el.upd(); }
   for (const el of document.querySelectorAll('.mxdr[data-bk]')) el.classList.toggle('on', isOn(el.dataset.bk));
 }
-function slot(k) {
+function slot(k, app) {
+  if (app) app0 = app;
   const b = h('button', 'mxfs mxdac'), led = h('i', 'l'), nm = h('em', '', '');
   b.append(led, h('span', '', 'DAC'), nm); b.title = T('dacSlotH'); b.style.setProperty('--fc', A().chipColor(chipOf(k)));
   b.upd = () => { const on = isOn(k), m = model(k); b.classList.toggle('ins', true); b.classList.toggle('on', on); b.classList.toggle('open', P.isOpen('dac-' + k)); const t = on && m ? m.n.split(' · ').pop() : 'OFF'; if (nm.textContent !== t) nm.textContent = t; };
-  b.onclick = e => { if (e.target === led) { change(k, v => { v.on = !v.on; }); return; } open(k); };
+  const hit = P.ledZone(b);
+  b.onclick = e => { if (hit(e)) { change(k, v => { v.on = !v.on; }); return; } open(k); };
   b.oncontextmenu = e => {
     e.preventDefault(); const m = h('div', 'pwmenu'); m.style.setProperty('--pa', A().chipColor(chipOf(k)));
     const it = (lab, fn, cls) => { const x = h('button', cls || '', ''); x.textContent = lab; x.onclick = () => { m.remove(); fn(); }; m.append(x); };
@@ -43,7 +47,8 @@ function slot(k) {
   slotsOn.add(b); b.upd(); return b;
 }
 // a channel strip's place under its bus's slot (the faders line up); lit while its bus goes through a model
-function gap(k) { const d = h('div', 'mxdr'); if (k && has(k)) { d.dataset.bk = k; d.classList.toggle('on', isOn(k)); d.style.setProperty('--fc', A().chipColor(chipOf(k))); } return d; }
+function gap(k, app) {
+  if (app) app0 = app; const d = h('div', 'mxdr'); if (k && has(k)) { d.dataset.bk = k; d.classList.toggle('on', isOn(k)); d.style.setProperty('--fc', A().chipColor(chipOf(k))); } return d; }
 
 /* ---------------- the window ---------------- */
 function open(k) { const W = P.open('dac-' + k, () => win(k)); upd(); return W; }

@@ -93,7 +93,7 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
-    if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c)));   // (under the bus's DAC slot: the faders line up)
+    if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c), A));   // (under the bus's DAC slot: the faders line up)
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
     const show = v => { st.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.bottom !== b) knob.style.bottom = b; if (num.textContent !== t) num.textContent = t; st.classList.toggle('off', v <= 0); };
@@ -121,7 +121,7 @@ class Mixer {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
-    if (window.DACUI && DACUI.has(k)) st.append(DACUI.slot(k));   // (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default
+    if (window.DACUI && DACUI.has(k)) st.append(DACUI.slot(k, A));   // (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default
     if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
     const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
     const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
