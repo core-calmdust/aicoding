@@ -440,8 +440,16 @@ function slotHTML(g, k, gh) {
 function renderHero() {
   const nSys = new Set(GAMES.map((g) => g.sys)).size;
   $('rstats').innerHTML = `<span class="st t">${esc(fmt('titles', { n: GAMES.length }))}</span><span class="st s">${esc(fmt('systems', { n: nSys }))}</span>`;
-  // a fan of cartridges, one for each console on the shelves (its first title), in the consoles' order
-  const one = SYS.map((S) => GAMES.find((g) => g.sys === S.id)).filter(Boolean);
+  // a fan of cartridges, one for each console on the shelves, in the consoles' order; the titles are mixed so one series
+  // doesn't run on (こあ2 2026-12-19「ぺったんが3本続いてるので、MVSのはトレインにしましょう」): each console takes, of its
+  // titles, the series used least so far, and one that isn't its left neighbour's when it can
+  const used = {}, one = [];
+  for (const S of SYS) {
+    const mine = GAMES.filter((g) => g.sys === S.id); if (!mine.length) continue;
+    const prev = one.length ? one[one.length - 1].series : null;
+    const g = mine.slice().sort((x, y) => (used[x.series] || 0) - (used[y.series] || 0) || (x.series === prev) - (y.series === prev))[0];
+    used[g.series] = (used[g.series] || 0) + 1; one.push(g);
+  }
   // fanned out like a hand of cards: the middle ones a little higher, each tipped away from the centre
   $('rfan').innerHTML = one.map((g, i) => {
     const t = one.length > 1 ? i / (one.length - 1) : 0.5, c = 1 - Math.abs(2 * t - 1), tf = `rotate(${((t - 0.5) * 26).toFixed(1)}deg)`;
@@ -458,9 +466,36 @@ function renderTools() {
   // search and sort are always on hand (a portal; before 2026-12-18 they waited for 8 titles)
   const el = $('rtools'), s = st.sort || (st.tab === 'all' ? 'sys' : 'new');
   el.innerHTML = `<label class="rs"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="rq" type="search" value="${esc(st.q)}" placeholder="${esc(T('searchPh'))}" aria-label="${esc(T('search'))}"></label>
-    <label class="ro"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><select id="rsort" aria-label="${esc(T('sort'))}">${['new', 'title', 'sys'].map((v) => `<option value="${v}"${v === s ? ' selected' : ''}>${esc(T('s_' + v))}</option>`).join('')}</select></label>`;
+    <div class="ro" id="rso"><button type="button" class="ro-b" id="rsort" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(T('sort'))}"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><span>${esc(T('s_' + s))}</span><svg class="cv" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg></button>
+      <ul class="ro-m" id="rsortM" role="listbox" aria-label="${esc(T('sort'))}" hidden>${SORTS.map((v) => `<li role="option" data-v="${v}" aria-selected="${v === s}" tabindex="-1"><i class="ro-i"></i><span>${esc(T('s_' + v))}</span><svg class="ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></li>`).join('')}</ul></div>`;
   $('rq').addEventListener('input', (e) => { st.q = e.target.value; renderRack(); });
-  $('rsort').addEventListener('change', (e) => { st.sort = e.target.value; LS.set('retro-sort', st.sort); renderRack(); });
+  sortMenu();
+}
+// the sort order: the site's own menu, not the browser's (こあ2 2026-12-19「ここもUI化してください」 on the native list),
+// worked as a listbox — click or Enter / Space / ↓ opens it on the current order, ↑ ↓ Home End move, Enter / Space picks,
+// Esc or a click outside closes it
+const SORTS = ['new', 'title', 'sys'];
+function sortMenu() {
+  const box = $('rso'), b = $('rsort'), m = $('rsortM'), items = [...m.children];
+  const cur = () => st.sort || (st.tab === 'all' ? 'sys' : 'new');
+  const focusAt = (i) => { const it = items[(i + items.length) % items.length]; items.forEach((x) => x.classList.toggle('hi', x === it)); it.focus({ preventScroll: true }); };
+  const away = (e) => { if (!box.contains(e.target)) close(false); };
+  const open = () => { if (!m.hidden) return; m.hidden = false; box.classList.add('open'); b.setAttribute('aria-expanded', 'true'); focusAt(Math.max(0, SORTS.indexOf(cur()))); document.addEventListener('pointerdown', away, true); };
+  const close = (back) => { if (m.hidden) return; m.hidden = true; box.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); if (back) b.focus({ preventScroll: true }); };
+  const pick = (v) => { close(true); if (v === cur()) return; st.sort = v; LS.set('retro-sort', v); renderTools(); renderRack(); $('rsort').focus({ preventScroll: true }); };
+  b.addEventListener('click', () => (m.hidden ? open() : close(true)));
+  b.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
+  items.forEach((it) => { it.addEventListener('click', () => pick(it.dataset.v)); it.addEventListener('pointermove', () => { if (document.activeElement !== it) focusAt(items.indexOf(it)); }); });
+  m.addEventListener('keydown', (e) => {
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') focusAt(i + 1); else if (e.key === 'ArrowUp') focusAt(i - 1);
+    else if (e.key === 'Home') focusAt(0); else if (e.key === 'End') focusAt(items.length - 1);
+    else if (e.key === 'Enter' || e.key === ' ') { if (i >= 0) pick(items[i].dataset.v); }
+    else if (e.key === 'Escape') { close(true); e.stopPropagation(); }
+    else if (e.key === 'Tab') { close(false); return; }
+    else return;
+    e.preventDefault();
+  });
 }
 function renderRack() {
   const L = query(), R = $('rack');
@@ -501,7 +536,7 @@ function detailHTML(g) {
       <h2 id="rdT">${esc(titleOf(g))}</h2>${g.pre ? `<p class="rd-pre"><b>PRE-ALPHA</b><span>${esc(T('preNote'))}</span></p>` : ''}
       <p class="rd-d">${esc(T('d_' + g.series))}</p>
       <div class="rd-acts">${S.emu ? `<a class="rbtn go" href="?g=${g.id}" aria-disabled="${ok === false}">${PLAY_SVG}${esc(T('play'))}</a>` : ''}
-        <a class="rbtn" href="${g.rom}" download="${g.file}" aria-disabled="${ok !== true}">${DL}${esc(T('dl'))}</a></div>
+        <a class="rbtn" href="${g.rom}" download="${g.file}" data-zip="${g.id}" aria-disabled="${ok !== true}">${DL}<span class="zl">${esc(T('dl'))}</span></a></div>
       ${ok === false ? `<p class="rd-soon">${esc(T('notReady'))}</p>` : ''}
       <p class="rd-note">${esc(T('dlNote'))}</p>
       <dl class="rd-spec">${row(T('dSys'), esc(T(g.sys + 'Sys')))}${row(T('dGenre'), esc(T('g_' + g.genre)))}${row(T('dPlayers'), esc(fmt('players', { n: g.players })))}${row(T('dRel'), esc(rel))}${row(T('dRom'), esc(g.mbit + ' Mbit · ' + g.spec))}${row(T('dCode'), esc(g.code))}</dl>

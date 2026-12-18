@@ -156,3 +156,21 @@ window.RETRO_I18N = {
   hi: {"nes": "FC / NES", "sfc": "SFC / SNES", "md": "MD / GEN", "pce": "PCE / TG16", "neogeo": "NEOGEO", "nesSys": "FC / NES", "sfcSys": "SFC / SNES", "mdSys": "MD / GEN", "pceSys": "PCE / TG16", "neogeoSys": "NEOGEO (AES / MVS)", "lobbyS": "BITBOX ARCADE के गेम, FC, SFC, MD और NEOGEO के असली ROM के रूप में। कोई एक चुनें और सीधे ब्राउज़र में खेलें, या ROM डाउनलोड करें।", "emu": "एमुलेटर: FC और PCE वाले इसी साइट के लिए लिखे गए हैं; MD वाला mdcore और SFC वाला LakeSnes है (दोनों MIT लाइसेंस)।"},
   ar: {"nes": "FC / NES", "sfc": "SFC / SNES", "md": "MD / GEN", "pce": "PCE / TG16", "neogeo": "NEOGEO", "nesSys": "FC / NES", "sfcSys": "SFC / SNES", "mdSys": "MD / GEN", "pceSys": "PCE / TG16", "neogeoSys": "NEOGEO (AES / MVS)", "lobbyS": "ألعاب BITBOX ARCADE كملفات ROM حقيقية لأجهزة FC وSFC وMD وNEOGEO. اختر لعبة والعبها هنا مباشرة في المتصفح، أو نزّل ملف ROM.", "emu": "المحاكيات: محاكيا FC وPCE مكتوبان لهذا الموقع، ومحاكي MD هو mdcore، ومحاكي SFC هو LakeSnes (كلاهما برخصة MIT)."},
 });
+
+// the download is a ZIP: the ROM, pictures of the package and the cartridge, the credits (zip.js; こあ2 2026-12-19「ROMデータはZIPにして、パッケージ・カセットの画像、簡単なクレジットテキストみたいなのを入れてください」)
+(function (A) { for (const l in A) Object.assign(window.RETRO_I18N[l], A[l]); })({
+  ja: {"dl": "ROMをダウンロード（ZIP）", "dlNote": "ZIP には ROM・外箱とカセットの画像・クレジットが入っています。実機（フラッシュカートリッジ）や、お好きなエミュレータでも遊べます。", "zipMk": "ZIPを作成中…"},
+  en: {"dl": "Download ROM (ZIP)", "dlNote": "The ZIP holds the ROM, pictures of the box and the cartridge, and the credits. Runs on real hardware (flash cartridge) and in the emulator of your choice.", "zipMk": "Making the ZIP…"},
+  zh: {"dl": "下载 ROM（ZIP）", "dlNote": "ZIP 内含 ROM、包装盒与卡带的图片以及制作名单。也可以在实机（烧录卡）或你喜欢的模拟器上玩。", "zipMk": "正在生成 ZIP…"},
+  "zh-TW": {"dl": "下載 ROM（ZIP）", "dlNote": "ZIP 內含 ROM、包裝盒與卡帶的圖片以及製作名單。也可以在實機（燒錄卡）或你喜歡的模擬器上玩。", "zipMk": "正在製作 ZIP…"},
+  ko: {"dl": "ROM 다운로드(ZIP)", "dlNote": "ZIP에는 ROM, 박스와 카트리지 이미지, 크레딧이 들어 있습니다. 실기(플래시 카트리지)나 원하는 에뮬레이터에서도 즐길 수 있습니다.", "zipMk": "ZIP 만드는 중…"},
+  es: {"dl": "Descargar ROM (ZIP)", "dlNote": "El ZIP trae la ROM, imágenes de la caja y del cartucho, y los créditos. Funciona en la consola real (cartucho flash) y en el emulador que prefieras.", "zipMk": "Creando el ZIP…"},
+  fr: {"dl": "Télécharger la ROM (ZIP)", "dlNote": "Le ZIP contient la ROM, des images de la boîte et de la cartouche, et les crédits. Fonctionne sur la vraie console (cartouche flash) et dans l’émulateur de votre choix.", "zipMk": "Création du ZIP…"},
+  pt: {"dl": "Baixar ROM (ZIP)", "dlNote": "O ZIP traz a ROM, imagens da caixa e do cartucho e os créditos. Roda no console real (cartucho flash) e no emulador que você preferir.", "zipMk": "Criando o ZIP…"},
+  de: {"dl": "ROM herunterladen (ZIP)", "dlNote": "Das ZIP enthält das ROM, Bilder von Schachtel und Modul und die Credits. Läuft auf der echten Konsole (Flash-Modul) und in jedem Emulator deiner Wahl.", "zipMk": "ZIP wird erstellt…"},
+  ru: {"dl": "Скачать ROM (ZIP)", "dlNote": "В ZIP — ROM, изображения коробки и картриджа и титры. Работает на настоящей приставке (флеш-картридж) и в любом эмуляторе.", "zipMk": "Собираем ZIP…"},
+  tr: {"dl": "ROM’u indir (ZIP)", "dlNote": "ZIP’te ROM, kutu ve kartuş görselleri ile emeği geçenler var. Gerçek konsolda (flaş kartuş) ve istediğin emülatörde çalışır.", "zipMk": "ZIP hazırlanıyor…"},
+  id: {"dl": "Unduh ROM (ZIP)", "dlNote": "ZIP berisi ROM, gambar kotak dan kartrid, serta kredit. Bisa dimainkan di konsol asli (kartrid flash) dan emulator pilihanmu.", "zipMk": "Membuat ZIP…"},
+  hi: {"dl": "ROM डाउनलोड करें (ZIP)", "dlNote": "ZIP में ROM, डिब्बे और कार्ट्रिज की तस्वीरें और क्रेडिट हैं। असली कंसोल (फ़्लैश कार्ट्रिज) और अपनी पसंद के एमुलेटर में चलता है।", "zipMk": "ZIP बन रहा है…"},
+  ar: {"dl": "تنزيل ROM (ZIP)", "dlNote": "يحتوي ملف ZIP على ROM وصور العلبة والخرطوشة وأسماء صانعيها. تعمل على الجهاز الحقيقي (خرطوشة فلاش) وعلى أي محاكٍ تختاره.", "zipMk": "جارٍ إنشاء ZIP…"},
+});
