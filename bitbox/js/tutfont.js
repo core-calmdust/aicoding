@@ -5,7 +5,7 @@
    - The others (ja in a game with no jpfont of its own, zh, zh-TW, ko, hi, ar) give { u: 1, l }: lines of 16-dot
      letters (js/tutfont/<lang>.js, made by tools/bitbox-tutfont.py), 18 dots apart, drawn with BB.TF.text / measured
      with BB.TF.w. ASCII inside them (key letters, numbers) and the arrows come from the file too, as tall as the letters
-     (こあ2 2026-12-13, a common rule: never the small 7×7 font beside kana). hi and ar come as whole shaped words; ar is laid out right to left.
+     (こあ2 2026-12-13, a common rule: never the small 7×7 font beside kana); in Japanese full width too (Ｚ, ５: 12-19). hi and ar come as whole shaped words; ar is laid out right to left.
    - A letter or word that is not in the file (a line changed and the tool was not run again) is rendered with the
      device's font and thresholded to dots, so nothing is ever missing.
    Each finished line is kept as a little canvas per colour (drop shadow in '0' at +1, +1, like D.text): a frame costs
@@ -46,7 +46,10 @@ const TF = {
       return { l };
     }
     // lines of even length: the narrowest box that still takes the same number of lines (no word left alone on the last)
-    const s = TF.plain(str); let l = wrap(s, maxW);
+    let s = TF.plain(str);
+    // ja: the key letters and numbers full width, a kana's size and width (こあ2 2026-12-19「Aとか数字を2バイトもじにしてほしい」)
+    if (lang === 'ja') s = s.replace(/[A-Za-z0-9]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0));
+    let l = wrap(s, maxW);
     for (let w = maxW - 8; w >= maxW * 0.6; w -= 8) { const t = wrap(s, w); if (t.length > l.length) break; l = t; }
     return { u: 1, l };
   },
