@@ -108,8 +108,8 @@
 .pbtn:hover{border-color:rgba(255,255,255,.22);color:#eef2f6}
 /* ---- master inserts on the mixer's master strip ---- */
 .mxfx{display:flex;flex-direction:column;gap:3px;width:100%;margin-bottom:6px}
-.mxfs{position:relative;display:flex;align-items:center;gap:6px;height:22px;padding:0 6px 0 7px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:#0d1116;color:#6d7786;font:700 10.5px var(--ui);letter-spacing:.1em;cursor:pointer;width:100%;text-align:left}
-.mxfs i.l{width:7px;height:7px;border-radius:50%;background:#262d36;flex:none;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.mxfs{position:relative;display:flex;align-items:center;gap:6px;height:22px;padding:0 6px 0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.08);background:#0d1116;color:#6d7786;font:700 10.5px var(--ui);letter-spacing:.1em;cursor:pointer;width:100%;text-align:left}
+.mxfs i.l{width:7px;height:7px;margin-right:4px;border-radius:50%;background:#262d36;flex:none;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .mxfs span{flex:1;white-space:nowrap;overflow:hidden}
 .mxfs em{font-style:normal;font:600 10px var(--mono);color:#4f5966}
 .mxfs.ins{color:#c9d2dc;background:#131820;border-color:color-mix(in srgb,var(--fc) 30%,rgba(255,255,255,.08))}
@@ -241,3 +241,8 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .pdacd .pscr{flex:1}
 .pfg.pfg3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pdac .pseg.v button{min-width:72px}
+/* the slots' power zone: the left part (Plugs.ledZone), lit on hover */
+.mxfs.ins::after{content:'';position:absolute;left:0;top:0;bottom:0;width:26px;border-radius:5px 0 0 5px;pointer-events:none;border-right:1px solid rgba(255,255,255,.05);transition:background .12s}
+.mxfs.ins.lh::after{background:color-mix(in srgb,var(--fc) 16%,transparent);border-right-color:color-mix(in srgb,var(--fc) 35%,transparent)}
+.mxfs.ins.lh i.l{box-shadow:0 0 0 2px color-mix(in srgb,var(--fc) 35%,transparent)}
+.mxfs.ins.on.lh i.l{box-shadow:0 0 6px var(--fc),0 0 0 2px color-mix(in srgb,var(--fc) 35%,transparent)}
