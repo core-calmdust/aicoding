@@ -38,10 +38,10 @@ BT_FL = 5
 BT_R0 = 6
 BT_R1 = 7
 BT_RING = 8
-; the fireworks' sparks (enda.s, endd.s): in the game's pops .. sh (1536 bytes, one after another: build.sh checks)
-FW_MAP = pops         ; 18 × 40: a cell (row × 40 + column) → this frame's spark tile (TE_SPK0 + it), 255 an empty
+; the fireworks' sparks (enda.s, endd.s): in the game's fx, pops .. sh (1536 bytes, one after another: build.sh checks)
+FW_MAP = fx           ; 18 × 40: a cell (row × 40 + column) → this frame's spark tile (TE_SPK0 + it), 255 an empty
                       ; cell, 254 one with something (never a spark)
-FW_ROW0 = pops + 720  ; set 0's sparks' columns: per row TE_RMAX
-FW_ROW1 = pops + 720 + 18 * TE_RMAX
+FW_ROW0 = fx + 720    ; set 0's sparks' columns: per row TE_RMAX
+FW_ROW1 = fx + 720 + 18 * TE_RMAX
 FW_RN0 = bm_vce       ; … per row how many (18)
 FW_RN1 = bm_vce + 18

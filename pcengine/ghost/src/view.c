@@ -52,23 +52,28 @@ static void text_cell(const char *s, u8 n, u8 k, u8 c) {
 static u8 made;   /* a text cell drawn this frame (0x80): one a frame (a word's cells show a frame apart); the frames one
                      was put off for a heavy frame (the low bits): after 6, one is drawn all the same */
 static const char LONGW[6][18] TABSEC = { "MR. MIDNIGHT!", "KING CUCKOO!", "THUNDERHEAD!", "THE MANOR AWAKES!", "CLEAR SKIES!", "THE MANOR FALLS!" };
+/* (fxa.s wd_cells: the cells found in the cache there, their entries; one not there: wd_new) */
+extern s16 wd_x, wd_y; extern u8 wd_n, wd_slot; void wd_cells(void);
+static const char *wd_s; static u8 wd_sn, wd_c;
+__attribute__((used, noinline)) u16 wd_new(u8 k) {
+  u16 key = 0x8000 | ((u16)wd_slot << 4) | k;
+  u16 cl = spr_dyn(key); if (cl == 0xFFFF) return cl;
+  if (spr_fresh) { if ((made & 0x80) || ((made & 0x7F) < 6 && spent() > 72)) { spr_forget(key); if (!(made & 0x80)) made++; return 0xFFFF; } made = 0x80; text_cell(wd_s, wd_sn, k, wd_c); cell_up(cl); }
+  return cl;
+}
 static void words(u8 slot, const char *s, u8 n, u8 c, s16 x, s16 y) {
   if ((u8)s[0] < 32) { s = LONGW[(u8)s[0] - 1]; for (n = 0; s[n]; n++) ; }   /* (play.h LW_*) */
-  s16 x0 = x - ((s16)(n * 8 - 1) >> 1);
-  for (u8 k = 0; k * 2 < n; k++) {
-    s16 xx = x0 + k * 16; if (xx <= -16 || xx >= 320) continue;
-    u16 key = 0x8000 | ((u16)slot << 4) | k;
-    u16 cl = spr_dyn(key); if (cl == 0xFFFF) continue;
-    if (spr_fresh) { if ((made & 0x80) || ((made & 0x7F) < 6 && spent() > 72)) { spr_forget(key); if (!(made & 0x80)) made++; continue; } made = 0x80; text_cell(s, n, k, c); cell_up(cl); }
-    spr_raw(cl, xx, y, SPAL_TEXT, SA_FRONT);
-  }
+  wd_s = s; wd_sn = n; wd_c = c; wd_slot = slot; wd_n = (u8)(n + 1) >> 1;
+  wd_x = x - ((s16)(n * 8 - 1) >> 1); wd_y = y; wd_cells();
 }
 
-static void dot(s16 x, s16 y, u8 c) {
-  u16 cl = spr_dyn(0x8100 | c); if (cl == 0xFFFF) return;
+/* a spark's dot of colour c: its cell (0xFFFF: none), drawn when it is new (fxa.s fx_draw) */
+__attribute__((used, noinline)) u16 fx_cell(u8 c) {
+  u16 cl = spr_dyn(0x8100 | c); if (cl == 0xFFFF) return cl;
   if (spr_fresh) { cell_clear(); for (u8 p = 0; p < 4; p++) cellbuf[p * 16] = (c >> p) & 1 ? 0x8000 : 0; cell_up(cl); }
-  spr_raw(cl, x, y, SPAL_TEXT, SA_FRONT);
+  return cl;
 }
+void fx_draw(void);   /* fxa.s */
 /* two glinting eyes (the peekaboo in the dark): 1×2 dots 5 px apart */
 static void eyes(s16 x, s16 y) {
   u16 cl = spr_dyn(0x8180); if (cl == 0xFFFF) return;
@@ -154,8 +159,9 @@ void view_draw(void) {
     if (shown != v) { for (u8 k = 0; k < 2; k++) spr_forget(0x8000 | (8 << 4) | k); shown = v; }
     words(8, b, v >= 10 ? 3 : 2, HC_M, SX(C.x), SY(C.y) - 44);
   }
-  for (Spark *f = fx; f < fx + MAXFX; f++) { if (f->t) dot(f->x + (f->xf >> 7) - cx, f->y + (f->yf >> 7) - cy + PY, f->t > 8 ? f->c : HC_7); }   /* (rounded) */
-  vw_cx = cx; vw_cy = cy; far(13, shots_draw);
+  vw_cx = cx; vw_cy = cy;
+  fx_draw();   /* (the sparks, rounded: fxa.s) */
+  far(13, shots_draw);
   draw_cart();
   for (Ghost *g = gh; g < gh + MAXGH; g++) if (g->st) draw_ghost(g);
   /* items */

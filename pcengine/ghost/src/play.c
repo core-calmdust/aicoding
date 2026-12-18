@@ -28,13 +28,9 @@ static void add_score32(u32 n) {   /* the station's tally: no words */
   while (S.score >= S.next_life) { S.lives++; S.next_life = ext_next(S.next_life); sfx(SFX_ONEUP); }
 }
 
+void fx_step(void);   /* fxa.s */
 static void step_fx(void) {
-  for (Spark *f = fx; f < fx + MAXFX; f++) {
-    if (!f->t) continue;
-    u16 a = (u16)f->xf + (u8)f->vx; f->xf = (u8)a; f->x += (s8)(f->vx >> 8) + (u8)(a >> 8);
-    a = (u16)f->yf + (u8)f->vy; f->yf = (u8)a; f->y += (s8)(f->vy >> 8) + (u8)(a >> 8);
-    f->vy += 15; f->t--;
-  }
+  fx_step();   /* (the sparks: fxa.s) */
   for (Pop *p = pops; p < pops + MAXPOP; p++) { if (!p->t) continue; if (--p->t > 25) p->y -= V(0.4); }
   if (S.shake) S.shake--;
   { extern u8 dim_lv; if (S.flash) S.flash--; if (LV(LH_FLAGS) & 1) { if (S.mode != M_CLEAR) far(26, dark_step); } else if (S.flash || (dim_lv & 0x80)) far(26, flash_step); }   /* (the flash: flash.c) */
