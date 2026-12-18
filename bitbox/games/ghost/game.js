@@ -69,7 +69,7 @@ const JA = {
     spider: ['ダングラー', '糸でおりてくるクモ。', '下を通るときは気をつけて！'] },
   more: '他にもまだ見ぬおばけが…！？',
   bonus: 'ライトが切れる前につかまえろ！',
-  keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard X/Z, touch and pads A/B/X)
+  keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
   cast: { STELLA: 'ステラ', FUWARIN: 'フワリン', POPCORN: 'ポップコーン', BOLTON: 'ボルトン', PEEKABOO: 'ピーカブー', BALLOON: 'バルーン', 'MR. MIDNIGHT': 'ミスター・ミッドナイト' },
   tut: [
     ['→で加速、←でブレーキ。', '駅までトロッコで走ろう！'],
@@ -1105,11 +1105,8 @@ const G = {
   },
   howKeys(touch) {
     return touch ? [['✚ ← →', 'gSpeed'], ['✚ ↑ ↓', 'gAim'], ['A', 'jump'], ['B', 'gLight']]
-      : [['← → / A D', 'gSpeed'], ['↑ ↓ / W S', 'gAim'], ['X / Space', 'jump'], ['Z / Shift', 'gLight'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+      : [['← → / A D', 'gSpeed'], ['↑ ↓ / W S', 'gAim'], ['Z / Space', 'jump'], ['X / Shift', 'gLight'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
-  // keyboard: X jumps, Z lights (こあ 2026-12-18「キーボードはZでライト、Xでジャンプ＝逆の方が遊びやすい」); Space still jumps,
-  // Shift / C still light; the pads stay A B jump, X Y light
-  keys: { KeyX: 'a', KeyZ: 'b' },
   S: null, L: null, bgs: {},
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0 }; },
@@ -1789,7 +1786,7 @@ const G = {
   // letter is in it (English, Indonesian…); null leaves it to the page's caption (accents, other scripts)
   tutLines() {
     const S = this.S; if (!S || !S.tut || S.mode === 'clear') return null;
-    const k = (this.tutKeys && this.tutKeys()) || { J: 'X', F: 'Z' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(ST.TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();
