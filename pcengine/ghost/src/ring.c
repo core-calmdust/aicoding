@@ -115,7 +115,8 @@ static void ring_moves(void) {
       if ((frame & 3) == 0) sparks(wx + ((s32)((s16)((rnd8() * 20) >> 8) - 10) << FX), (s32)fy << FX, 2, HC_L);
     }
     if (BS.hp <= 0) { BS.kill = 1; BS.cf_x = fx_; BS.cf_y = fy; return; }   /* (boss.c: bossDie) */
-    if (BS.t > (easy() ? 110 : fast ? 64 : 78)) { BS.st = BS_CLOSED; BS.t = 0; BS.cyc++; }
+    /* (2026-12-18 eased from 110 / 64 / 78; t stays under 256 here, and the 8-bit compare keeps bank 20 in its 8 KB) */
+    if ((u8)BS.t > (u8)(easy() ? 116 : fast ? 72 : 88)) { BS.st = BS_CLOSED; BS.t = 0; BS.cyc++; }
   }
 }
 

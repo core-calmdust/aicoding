@@ -502,7 +502,7 @@ static void step_shots(u8 on) {
       continue; }
     }
     /* balls, orbs, bolts (the bosses') */
-    if (shot_lit(b, on, b->x, b->y, b->k == SK_BALL ? FXI(10) : FXI(5), b->k == SK_BALL ? (easy() ? 3 : 8) : 4)) {
+    if (shot_lit(b, on, b->x, b->y, b->k == SK_BALL ? FXI(10) : FXI(5), b->k == SK_BALL ? (easy() ? 3 : 6) : 4)) {
       b->gone = 1; add_score(50, b->x, b->y - FXI(8), 0); sparks(b->x, b->y, 6, b->k == SK_BALL ? 'm' : 'B'); snd_sfx(SFX_FIZZ); continue;
     }
     if (b->k == SK_BALL && b->vy > 0) {
