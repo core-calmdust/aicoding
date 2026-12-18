@@ -1,77 +1,30 @@
 ; GHOST TRAIN (PC Engine): the flashlight's light on the bare sky and through the background's gaps (cone.c): the
 ; background's tiles take the light by their palettes (beam.c), but colour 0 (the backdrop, the gaps in a tile) has no
-; palette to change. There the light is sprites behind the background, on the background's own 8-dot grid: a 16×16
-; cell for each 2×2 tiles the light reaches, each quarter the tiles' level (beam.c's spans: n_a1/n_b1 the rim's,
-; n_a2/n_b2 the core's), in palette 14's colours 14 (the rim) and 15 (the core), band by band (beam2a.s lc_tab,
-; irq.s). A cell is the sprite cache's by its four quarters (key $C000 | TL | TR << 2 | BL << 4 | BR << 6), made the
-; first time (a few hundred cycles) and kept while it is used. Its entries are the last of the sprite table (behind
-; every other sprite): the game's, a boss's, the moon's (moon.c puts them where cone_mlo says), then the light's.
+; palette to change. There the light is sprites behind the background, drawn to the dot: the cone's three nested levels
+; (cone12.s cone_plan: each four half-planes x < v(y) or x ≥ v(y), v = X + D·y px from the lamp) in palette 14's
+; colours 13 (the faint edge), 14 (the rim) and 15 (the core), band by band (beam2a.s lc_tab, irq.s).
+; The cone is cut into strips 16 rows high (from its top corner, px from the lamp), each a run of 16×16 cells from its
+; leftmost dot. A strip's cells are made when the cone changes (its aim, the battery's width and length steps), a
+; strip at a time on the frames that have the time for it (from the lamp's side out); between, they are kept by the
+; sprite cache (key $C000 | strip << 4 | cell) and put each frame where the lamp is, to the dot.
+; Its entries are the last of the sprite table (behind every other sprite): the game's, a boss's, the moon's (moon.c
+; puts them where cone_mlo says), then the light's.
 .section .bss,"aw",@nobits
-.global mpl, mph, cn_dl, cn_dh, cn_xl, cn_xm, cn_xh, cn_up, cn_fl, cn_fm, cn_fh, cn_on, cone_mlo, cz_lo
-CNP = 12
-cn_dl: .zero CNP     ; the cone's planes (cone12.s): D: x a row (8.8 px, s16)
-cn_dh: .zero CNP
-cn_xl: .zero CNP     ; X: x at the lamp's row (16.8 px, s24; the pixel's and the row's half steps folded in)
-cn_xm: .zero CNP
-cn_xh: .zero CNP
-cn_up: .zero CNP     ; 1: x < v, 0: x ≥ v
-cn_fl: .zero CNP     ; 15·D (s24)
-cn_fm: .zero CNP
-cn_fh: .zero CNP
-mpl: .zero 16        ; the memo's patterns (conea's NM; $FF high: none)
-mph: .zero 16
+.global cn_dl, cn_dh, cn_xl, cn_xm, cn_xh, cn_up, cn_on, cone_mlo, cz_lo
+cn_dl: .zero 2 * CNP ; the cone's planes (cone12.s): D: x a row (8.8 px, s16) …
+cn_dh: .zero 2 * CNP
+cn_xl: .zero 2 * CNP ; X: x at the lamp's row (16.8 px, s24; the pixel's and the row's half steps folded in)
+cn_xm: .zero 2 * CNP
+cn_xh: .zero 2 * CNP
+cn_up: .zero 2 * CNP ; 1: x < v, 0: x ≥ v
+                     ; … the background's (beam.c), then the sky's: the cone mirrored (rg_start; its X then the planes
+                     ; at the next strip's first column, pvl …)
 cn_on: .zero 1       ; the light shows this frame (beam.c beam_cone)
 cone_mlo: .zero 1    ; the moon's first entry this frame (moon.c)
+sk_aim: .zero 2      ; the aim its strips were made for (rg_start; low byte)
+sk_wt: .zero 1       ; a new cone: frames it is to keep still before it is made
 cz_lo: .zero 2       ; each table's first entry of the moon's last frame (cone_sata)
-; (in the play the tail of base_pal (beam2.c) is free: THE END's is its own)
-cz_play = base_pal + 96   ; cone_sat (cone.c): in the play; the first entry after the game's (and a boss's); a boss's
-cz_top = base_pal + 97    ;   first (64: none); the table (0, 1)
-cz_b0 = base_pal + 98
-cz_t = base_pal + 104
-gz_xb = base_pal + 105    ; (cone_sata's) x on the screen + 32 of column 0 (s16)
-gz_r = base_pal + 109     ; the room in the table, then R
-gz_n = base_pal + 110     ; the entries put
-gz_a = base_pal + 111
-gz_k = base_pal + 112
-gz_row = base_pal + 113   ; the row pair's first row
-gz_c = base_pal + 114     ; the column
-gz_c1 = base_pal + 115    ; its end
-gz_q = base_pal + 116     ; the cell's quarters
-gz_x = base_pal + 117     ; (s16)
-gz_v = base_pal + 119     ; its VRAM cell (u16)
-cz_cnt = base_pal + 122   ; the list's entries
-cz_rb = base_pal + 123    ; its first pair's row
-NM = 16
-NE = 32
-ra1 = scratch + 140       ; (build's: the row pair's spans; scratch's tail, beam.c cone_rows's before)
-rb1 = scratch + 141
-ra2 = scratch + 142
-rb2 = scratch + 143
-gz_lq = base_pal + 99     ; (build's: the memo's last look)
-gz_lx = base_pal + 100
-gz_u0 = base_pal + 103    ; (build's: the memo's entries the list uses, bits)
-gz_u1 = base_pal + 125
-gz_rr = base_pal + 126    ; (the memo's next to give up)
-gz_pb = base_pal + 127    ; (build's: the pair << 4)
-mq = base_pal + 0         ; (the list and the memo: base_pal's head, free in the play)
-ms = base_pal + NM        ; (its slot: $FF none)
-ec = base_pal + 2 * NM
-ei = base_pal + 2 * NM + NE
-rv_yb = __rc4             ; (the entries': zero page)
-rv_y = __rc6
-rv_xb = __rc8
-rv_p = __rc10
-cz_nb = base_pal + 101    ; the list's n_base
-cz_lc = base_pal + 107    ; the lamp's tile when it was made: its column (s16), its row
-cz_lr = base_pal + 121
-cz_age = base_pal + 124   ; frames since the list was made
-NR = 40
-CB = 8
-CPAL = 14
-CN_GO = 96
-CN_DYN = 6
-CN_AGE = 4
-CN_SKIP = 96                ; (spent(): the list made anew only below it)
+.include "src/cone.inc"
 .section .rom_bank12,"ax",@progbits
 ; MAWR = (Y, A), VWR selected
 mawr:
@@ -90,15 +43,15 @@ clr:
   lda gz_a
   cmp gz_k
   bcs 2f
-  stz gz_x+1
+  stz z_x+1
   asl a
-  rol gz_x+1
+  rol z_x+1
   asl a
-  rol gz_x+1
+  rol z_x+1
   clc
   adc sat_base
   tay
-  lda gz_x+1
+  lda z_x+1
   adc sat_base+1
   jsr mawr
   lda gz_a
@@ -115,157 +68,6 @@ clr:
   cmp gz_k
   bcc 1b
 2:
-  rts
-; the two rows' spans (gz_row, gz_row + 1; a row out of the spans: empty): ra1, rb1, ra2, rb2 the top's, sa1 … the bottom's
-rowv:
-  ldx #0
-  ldy gz_row
-1:
-  cpy n_r0
-  bcc 2f
-  cpy n_r1
-  bcs 2f
-  lda n_a1,y
-  sta ra1,x
-  lda n_b1,y
-  sta rb1,x
-  lda n_a2,y
-  sta ra2,x
-  lda n_b2,y
-  sta rb2,x
-  bra 3f
-2:
-  stz ra1,x
-  stz rb1,x
-  stz ra2,x
-  stz rb2,x
-3:
-  iny
-  inx
-  inx
-  inx
-  inx
-  cpx #8
-  bcc 1b
-  rts
-; the level of column X in the row at O (0, 1 the rim, 2 the core): Y
-.macro LV o
-  ldy #0
-  cpx ra1+\o
-  bcc 9f
-  cpx rb1+\o
-  bcs 9f
-  iny
-  cpx ra2+\o
-  bcc 9f
-  cpx rb2+\o
-  bcs 9f
-  iny
-9:
-.endm
-; the quarters of the cell at column gz_c: A = gz_q (TL | TR << 2 | BL << 4 | BR << 6)
-quarters:
-  ldx gz_c
-  inx
-  LV 4
-  tya
-  asl a
-  asl a
-  sta gz_q
-  dex
-  LV 4
-  tya
-  ora gz_q
-  asl a
-  asl a
-  sta gz_q
-  inx
-  LV 0
-  tya
-  ora gz_q
-  asl a
-  asl a
-  sta gz_q
-  dex
-  LV 0
-  tya
-  ora gz_q
-  sta gz_q
-  rts
-; the cell of quarters gz_q into VRAM cell gz_v: plane 0 the core's, planes 1-3 the light's (the rim's or the core's);
-; a row's word: its high byte the left 8 dots
-make:
-  lda gz_v+1
-  sta gz_k
-  lda gz_v
-  lsr gz_k
-  ror a
-  lsr gz_k
-  ror a
-  tax                     ; (cell · 64: its high byte cell >> 2, its low (cell & 3) << 6)
-  lda gz_v
-  and #3
-  lsr a
-  ror a
-  ror a
-  tay
-  txa
-  jsr mawr
-  ; the quarters' bytes: __rc2-5 lit (TL, TR, BL, BR), __rc6-9 the core's
-  lda gz_q
-  ldx #0
-1:
-  pha
-  and #3
-  ldy #0
-  cmp #1
-  bcc 2f
-  dey
-2:
-  sty __rc11
-  ldy #0
-  cmp #2
-  bcc 3f
-  dey
-3:
-  sty __rc10
-  pla
-  pha
-  lda __rc11
-  sta __rc2,x
-  lda __rc10
-  sta __rc6,x
-  pla
-  lsr a
-  lsr a
-  inx
-  cpx #4
-  bcc 1b
-  ; plane 0 the core's, 1-3 the light's: 16 rows (a row's word: its high byte the left 8 dots)
-  ldx __rc7
-  ldy __rc6
-  jsr half
-  ldx __rc9
-  ldy __rc8
-  jsr half
-  lda #3
-  sta gz_k
-4:
-  ldx __rc3
-  ldy __rc2
-  jsr half
-  ldx __rc5
-  ldy __rc4
-  jsr half
-  dec gz_k
-  bne 4b
-  rts
-; 8 rows of (X, Y)
-half:
-  .rept 8
-  stx $0002
-  sty $0003
-  .endr
   rts
 
 .global cone_sata
@@ -284,8 +86,22 @@ cone_sata:
   lda cz_play
   and cn_on
   bne 2f
+  ; the light off: its cells kept a while (touched), then given up
+  lda sk_ka
+  beq 1f
+  dec sk_ka
+  bne 3f
+  stz sk_ns
+  lda #1
+  sta sk_new
+  bra 1f
+3:
+  jsr walk
+1:
   jmp .Ls_end
 2:
+  lda #KEEP
+  sta sk_ka
   ; a frame with no time left: the table as it was (its last frame but one: the light 2 frames behind, the moon in its
   ; place), when the game's and a boss's entries are below it
   jsr spent
@@ -300,252 +116,74 @@ cone_sata:
   sta cone_mlo
   rts
 3:
-  ; the list made anew on the frames with new spans (beam.c beam_cone) when the frame has time for it (else the last
-  ; one again); its cells' slots kept by the cache (used every frame: spr.c take), a slot taken back meanwhile not shown
-  inc cz_age
-  lda cn_on
-  and #2
-  beq 4f
-  lda cn_on               ; (a new cone: at the latest CN_AGE frames on)
-  and #4
-  beq 6f
-  lda cz_age
-  cmp #CN_AGE
-  bcs 5f
 6:
-  jsr spent               ; (its time: about 1.5k a cell, the last list's count)
-  sta gz_a
-  lda cz_cnt
-  lsr a
+  ; the entries: the lamp's place on the screen (x + 32, y + 64 + PY)
   clc
-  adc cz_cnt
-  adc gz_a
-  bcs 4f
-  cmp #CN_GO
-  bcs 4f
-5:
-  jsr build
-  stz cz_age
-  lda cn_on               ; (the spans built: till beam.c's next)
-  and #1
-  sta cn_on
-4:
-  lda gz_u0
-  sta gz_x
-  lda gz_u1
-  sta gz_x+1
-  ldx #0
-5:
-  cpx #NM
-  bcs 8f
-  lsr gz_x+1
-  ror gz_x
-  bcc 7f
-  lda ms,x
-  cmp #$FF
-  beq 6f
-  asl a
-  tay
-  lda slot_key,y
-  cmp mq,x
-  bne 6f
-  lda slot_key+1,y
-  cmp #$C0
-  bne 6f
-  ldy ms,x
-  lda frame8
-  sta slot_age,y
-  bra 7f
-6:
-  lda #$FF
-  sta ms,x
-  sta mph,x
-7:
-  inx
-  bra 5b
-8:
-  ; the list where the lamp is now (made where it was: by its tile's moves since, the shape the same): column 0's
-  ; x + 32 = (n_base + dc − CB) · 8 − camx + 32, the first pair's row rb + dr
-  jsr lampt
-  sec
-  sbc cz_lr
+  lda lamp_x
+  adc #<(640 + 32)
+  sta gz_bx
+  lda lamp_x+1
+  adc #>(640 + 32)
+  sta gz_bx+1
   clc
-  adc cz_rb
-  sta gz_row
+  lda gz_bx
+  adc bg_toff
+  sta gz_bx
+  lda gz_bx+1
+  adc bg_toff+1
+  sta gz_bx+1
   sec
-  lda gz_x
-  sbc cz_lc
-  sta gz_x
-  lda gz_x+1
-  sbc cz_lc+1
-  sta gz_x+1
-  clc
-  lda gz_x
-  adc cz_nb
-  sta gz_x
-  lda gz_x+1
-  adc cz_nb+1
-  sta gz_x+1
-  sec
-  lda gz_x
-  sbc #CB
-  sta gz_xb
-  lda gz_x+1
-  sbc #0
-  sta gz_xb+1
-  asl gz_xb
-  rol gz_xb+1
-  asl gz_xb
-  rol gz_xb+1
-  asl gz_xb
-  rol gz_xb+1
-  sec
-  lda gz_xb
+  lda gz_bx
   sbc camx
-  sta gz_xb
-  lda gz_xb+1
+  sta gz_bx
+  lda gz_bx+1
   sbc camx+1
-  sta gz_xb+1
+  sta gz_bx+1
   clc
-  lda gz_xb
-  adc #32
-  sta gz_xb
-  bcc 3f
-  inc gz_xb+1
-3:
-  ; the entries: the list's first min(count, room), from 64 − that on
-  lda cz_cnt
+  lda lamp_y
+  adc #16 + 64
+  sta gz_by
+  lda lamp_y+1
+  adc #0
+  sta gz_by+1
+  sec
+  lda gz_by
+  sbc camy
+  sta gz_by
+  lda gz_by+1
+  sbc camy+1
+  sta gz_by+1
+  ; the count: min(the cells, the room), from 64 − that on
+  ldx sk_ns
+  lda #0
+  clc
+1:
+  dex
+  bmi 2f
+  adc sk_n,x
+  bra 1b
+2:
   cmp gz_r
   bcc 1f
   lda gz_r
 1:
   sta gz_n
-  bne 2f
-  jmp .Ls_end
-2:
   sec
   lda #64
   sbc gz_n
-  stz gz_a
+  stz z_x+1
   asl a
-  rol gz_a
+  rol z_x+1
   asl a
-  rol gz_a
+  rol z_x+1
   clc
   adc sat_base
   tay
-  lda gz_a
+  lda z_x+1
   adc sat_base+1
   jsr mawr
-  ; the pairs' y + 64 = rb · 8 + pair · 16 − camy + PY + 64 (yb: all but pair · 16, zero page: rv_*)
-  lda gz_row
-  stz rv_yb+1
-  asl a
-  rol rv_yb+1
-  asl a
-  rol rv_yb+1
-  asl a
-  rol rv_yb+1
-  sec
-  sbc camy
-  sta rv_yb
-  lda rv_yb+1
-  sbc camy+1
-  sta rv_yb+1
-  clc
-  lda rv_yb
-  adc #16 + 64
-  sta rv_yb
-  bcc 1f
-  inc rv_yb+1
-1:
-  lda gz_xb
-  sta rv_xb
-  lda gz_xb+1
-  sta rv_xb+1
-  lda #$FF
-  sta rv_p                ; (the pair: none yet)
-  ldx #0
-.Ls_ent:
-  lda ei,x
-  and #$F0
-  cmp rv_p
-  beq .Ls_same
-  sta rv_p
-  ; on the world's lines (64 + PY − 16 < y < 64 + PY + PH), else 0
-  clc
-  adc rv_yb
-  sta rv_y
-  lda rv_yb+1
-  adc #0
-  sta rv_y+1
-  bmi 5f
-  bne 3f
-  lda rv_y
-  cmp #65
-  bcs .Ls_same
-  bra 5f
-3:
-  cmp #1
-  bne 5f
-  lda rv_y
-  cmp #36
-  bcc .Ls_same
-5:
-  stz rv_y
-  stz rv_y+1
-.Ls_same:
-  lda ei,x
-  and #15
-  tay
-  lda mph,y
-  bmi 6f                  ; (its slot gone: hidden)
-  lda rv_y
-  sta $0002
-  lda rv_y+1
-  sta $0003
-  lda ec,x                ; (c < 64: c · 8's high byte its bit 5)
-  asl a
-  asl a
-  asl a
-  tay
-  lda #0
-  rol a
-  sta rv_p+1
-  tya
-  clc
-  adc rv_xb
-  sta $0002
-  lda rv_p+1
-  adc rv_xb+1
-  and #3
-  sta $0003
-  lda ei,x
-  and #15
-  tay
-  lda mpl,y
-  sta $0002
-  lda mph,y
-  sta $0003
-  st1 #CPAL
-  st2 #0
-  inx
-  cpx gz_n
-  bcs .Ls_end
-  jmp .Ls_ent
-6:
-  st1 #0
-  st2 #0
-  st1 #0
-  st2 #0
-  st1 #0
-  st2 #0
-  st1 #0
-  st2 #0
-  inx
-  cpx gz_n
-  bcs .Ls_end
-  jmp .Ls_ent
+  jsr walk
+  ; (the cells the room left out: touched by walk, not put)
 .Ls_end:
   lda gz_n
   clc
@@ -599,321 +237,761 @@ cone_sata:
   sbc gz_n
   jmp clr
 
-; the rim's span of row Y into gz_c .. gz_c1 (a row out of the spans or empty: none)
-span:
-  cpy n_r0
-  bcc 1f
-  cpy n_r1
-  bcs 1f
-  lda n_a1,y
-  cmp n_b1,y
-  bcs 1f
-  cmp gz_c
-  bcs 2f
-  sta gz_c
+; ---- the cone made anew, its strips made: at the frame's end (main.c, after every other sprite and the bands), in what
+; is left of it (spent(): the light shown from the next frame on; cone_sata only puts what is made)
+.global cone_build
+cone_build:
+  lda cz_play
+  and cn_on
+  bne 3f
+  rts
+3:
+  ; a new cone (beam.c cone_setup, on odd frames): made once it has kept still 3 frames (the old one shown till then;
+  ; none shown: at once); a cell lost, the light back: at once. Its strips then shown as they are made, from the lamp
+  lda cn_on
+  and #4
+  beq 1f
+  lda cn_on
+  and #3
+  sta cn_on
+  ; (a little turn while strips are made: those made on, the new cone after them; a big one: made anew)
+  jsr aimbig
+  bcs 7f
+  lda sk_p
+  cmp sk_nn
+  bcs 7f
+  lda #1
+  sta sk_new
+  bra 4f
+7:
+  lda #3
+  sta sk_wt
+  lda sk_ns
+  beq 8f
+  bra 6f
+1:
+  lda sk_wt
+  beq 2f
+  inc sk_aim+1            ; (still turning: made all the same after RG_HOLD frames)
+  lda sk_aim+1
+  cmp #RG_HOLD
+  bcs 8f
+  dec sk_wt
+  beq 8f
+  bra 6f
 2:
-  lda n_b1,y
-  cmp gz_c1
-  bcc 1f
-  sta gz_c1
-1:
-  rts
-
-
-; ---- the list: for each 2×2 tiles the rim reaches (rows in pairs from the background's even row, columns from its
-; even column), the cell of its quarters' levels: ec[] its column, ei[] its memo's index | its pair << 4; the memo
-; (mq[] the quarters, ms[] its slot: $FF none) one spr_dyn a look a frame
-build:
-  stz cz_cnt
-  lda #CN_DYN
-  sta gz_n
-  jsr lampt
-  sta cz_lr
-  lda gz_x
-  sta cz_lc
-  lda gz_x+1
-  sta cz_lc+1
-  stz gz_u0               ; (the memo kept from list to list: the entries this list uses)
-  stz gz_u1
-  lda n_base
-  sta cz_nb
-  lda n_base+1
-  sta cz_nb+1
-  ; the pairs from the lamp's side (the list's room the nearest's): down from the last when the lamp is in the lower half
-  stz gz_xb               ; (build's: 1 upward)
-  lda n_r0
-  and #$FE
-  sta cz_rb
-  sta gz_row
-  lda n_r0
-  clc
-  adc n_r1
-  ror a
-  cmp cz_lr
-  bcs .Lb_row
-  inc gz_xb
-  ldx n_r1
-  dex
-  txa
-  and #$FE
-  sta gz_row
-.Lb_row:
-  lda gz_row
-  cmp n_r1
-  bcc 1f
-  rts
-1:
-  ; the columns: the two rows' rims' least a .. greatest b (a row out of the spans, or empty: none)
-  lda #255
-  sta gz_c
-  stz gz_c1
-  ldy gz_row
-  jsr span
-  iny
-  jsr span
-  lda gz_c
-  cmp gz_c1
-  bcc 7f
-  jmp .Lb_nrow
-7:
-  ; from the even column of the background: (n_base + c) even
-  clc
-  adc n_base
-  and #1
-  eor #$FF
-  sec
-  adc gz_c               ; (c − its oddness)
-  sta gz_c
-  sec
-  lda gz_row
-  sbc cz_rb
-  asl a
-  asl a
-  asl a
-  sta gz_pb
-  jsr rowv
-  lda #$FF
-  sta gz_lq
-.Lb_cell:
-  lda gz_c
-  cmp gz_c1
-  bcc 7f
-  jmp .Lb_nrow
-7:
-  jsr quarters
-  bne 7f
-  jmp .Lb_ncell
-7:
-  ; its memo (the last look first)
-  cmp gz_lq
-  bne 8f
-  ldx gz_lx
-  jmp .Lb_hit
+  lda sk_new
+  beq 4f
+  lda sk_p
+  cmp sk_nn
+  bcc 4f
 8:
-  sta gz_lq
-  ; its places: h = (q + q >> 3 + q >> 4) & 15, then h + 1
-  lsr a
-  lsr a
-  lsr a
-  sta gz_a
-  lsr a
-  clc
-  adc gz_a
-  clc
-  adc gz_lq
-  and #NM - 1
-  tax
-  lda gz_lq
-  cmp mq,x
-  beq 10f
-  inx
-  txa
-  and #NM - 1
-  tax
-  lda gz_lq
-  cmp mq,x
-  beq 10f
-  ; none: the place h + 1 or h if this list does not use it, else the next round the memo
-  jsr used
-  beq 14f
-  dex
-  txa
-  and #NM - 1
-  tax
-  jsr used
-  beq 14f
-  ldy #NM
-12:
-  ldx gz_rr
-  inx
-  cpx #NM
-  bcc 13f
-  ldx #0
-13:
-  stx gz_rr
-  jsr used
-  beq 14f
-  dey
-  bne 12b
-  lda #$FF
-  sta gz_lq
-  jmp .Lb_ncell
-10:
-  ; (its slot still its: kept this frame)
-  lda ms,x
+  lda sk_aim+1            ; (in a frame with the time for it: else the next; waited long, with less)
+  cmp #RG_SWAIT
+  lda #RG_GS
+  bcc 1f
+  lda #RG_LATE
+1:
+  sta gz_r
+  jsr rg_gate
+  bcc 9f
+  lda #1
+  sta sk_wt
+  bra 6f
+9:
+  jsr rg_start
+  stz sk_new
+  stz sk_wt
+  stz sk_aim+1
+6:
+  ; (a new aim waiting for its start: the old aim's strips not made on)
+  jsr aimbig
+  bcc 4f
+  rts
+; (C: the aim turned RG_TURN or more from the strips' (sk_aim, its low byte))
+aimbig:
+  lda cs_a4
+  sec
+  sbc sk_aim
+  bpl 1f
+  eor #$FF
+  inc a
+1:
+  cmp #RG_TURN
+  rts
+4:
+  ; its strips, while the frame has time: each in two steps (its rows, kept in a cell of the cache, rg_rd; then its
+  ; cells, as many as the frame has time for), a step only when it fits in what is left of the frame (after RG_AGE
+  ; frames without one: with less)
+  inc sk_age
+  lda rg_rd
+  beq 5f
+  lda #$FF                ; (its rows' cell: kept, or lost)
+  ldx #$C0
+  jsr spr_lfind
   cmp #$FF
-  beq 15f
+  bne 5f
+  stz rg_rd
+5:
+  lda sk_p
+  cmp sk_nn
+  bcc 1f
+  jmp .Lb_end
+1:
+  ldy #RG_GO
+  lda rg_rd
+  beq 2f
+  ldy #RG_GC
+2:
+  lda sk_age
+  cmp #RG_AGE
+  bcc 3f
+  ldy #RG_LATE
+3:
+  sty gz_r
+  jsr rg_gate
+  bcc 7f
+  jmp .Lb_end
+7:
+  jsr rg_top
+  lda z_x
+  sta nwy
+  lda z_x+1
+  sta nwy+1
+  ; (its cells' place in sk_sl: gz_e, its cells till now gz_i, all gz_c)
+  stz gz_e
+  stz gz_c
+  stz gz_i
+  ldy #0
+8:
+  cpy sk_ns
+  bcs 9f
+  cpy rg_i
+  bne 1f
+  lda sk_n,y
+  sta gz_i
+1:
+  bcs 2f
+  lda sk_n,y
+  clc
+  adc gz_e
+  sta gz_e
+2:
+  lda sk_n,y
+  clc
+  adc gz_c
+  sta gz_c
+  iny
+  bra 8b
+9:
+  stz sk_age
+  lda rg_rd
+  sta rg_cap              ; (rg_cells: 1, its rows from their cell; rg_strip: 3, its second step)
+  cmp #1
+  beq 2f
+  lda #<rg_strip
+  sta __rc2
+  lda #>rg_strip
+  sta __rc3
+  lda #18
+  jsr far
+  lda rg_n
+  beq 3f                  ; (an empty strip)
+  lda rg_cap
+  cmp #2
+  beq 4f                  ; (the same as it was)
+  sta rg_rd               ; (kept: its cells from the next step on; the old strip shown till then)
+  beq 2f
+  jmp 5b
+2:
+  lda #<rg_cells
+  sta __rc2
+  lda #>rg_cells
+  sta __rc3
+  lda #18
+  jsr far
+  lda rg_cap
+  cmp #$FE
+  bcc 3f
+  bne .Lb_end                  ; (its rest the next frame)
+  stz rg_rd               ; (its rows lost: anew)
+  jmp .Lb_end
+3:
+  jsr rg_fix              ; (the strip's new cells shown: conerc.s)
+4:
+  stz rg_rd
+  jsr rg_next
+  jmp 5b
+.Lb_end:
+  rts
+
+; ---- each strip's cells: kept (their slots touched; a slot not its cell's any more looked up by its key, a cell gone
+; for good: the cone made anew), and the first gz_n put into the table at the VRAM write address (gz_n 0: none put)
+walk:
+  stz gz_e
+  stz gz_i
+.Lw_strip:
+  ldx gz_i
+  cpx sk_ns
+  bcc 1f
+  rts
+1:
+  ; the strip's x + 32 (its column), its first cell's y + 64 (upright: the cells down it)
+  clc
+  lda gz_bx
+  adc sk_yl,x
+  sta z_x
+  lda gz_bx+1
+  adc sk_yh,x
+  sta z_x+1
+  clc
+  lda gz_by
+  adc sk_xl,x
+  sta z_y
+  lda gz_by+1
+  adc sk_xh,x
+  sta z_y+1
+  stz gz_c
+  lda sk_h,x              ; (its keys' set: bit 0)
+  and #1
+  ora #$C0
+  sta gz_k
+.Lw_cell:
+  ldx gz_i
+  lda gz_c
+  cmp sk_n,x
+  bcc 1f
+  inc gz_i
+  jmp .Lw_strip
+1:
+  ; its slot: the key's still? ($C000 | i << 4 | c)
+  ldx gz_e
+  cpx #NE
+  bcc 1f
+  rts
+1:
+  lda gz_i
+  asl a
+  asl a
+  asl a
+  asl a
+  ora gz_c
+  sta z_k
+  ldy sk_sl,x
+  cpy nslot
+  bcs 2f
+  tya
   asl a
   tay
-  lda slot_key,y
-  cmp gz_lq
-  bne 15f
   lda slot_key+1,y
-  cmp #$C0
-  bne 15f
-  ldy ms,x
+  cmp gz_k
+  bne 2f
+  lda slot_key,y
+  cmp z_k
+  beq 3f
+2:
+  ; (looked up: C, so the walk's state saved)
+  lda z_x
+  pha
+  lda z_x+1
+  pha
+  lda z_y
+  pha
+  lda z_y+1
+  pha
+  lda z_k
+  ldx gz_k
+  jsr spr_lfind
+  sta z_t
+  pla
+  sta z_y+1
+  pla
+  sta z_y
+  pla
+  sta z_x+1
+  pla
+  sta z_x
+  lda z_t
+  ldx gz_e
+  sta sk_sl,x
+  cmp #$FF
+  bne 3f
+  lda #1                  ; (gone: made anew next frame, its strip too; hidden now)
+  sta sk_new
+  ldx gz_i
+  lda sk_h,x
+  eor #$5A
+  sta sk_h,x
+  lda #$FF
+  bra 4f
+3:
+  ldy sk_sl,x
   lda frame8
   sta slot_age,y
-  jmp .Lb_hit
-15:
-  stx gz_a                ; (its slot gone, or none: again)
-  lda gz_lq
-  bra 11f
-14:
-  lda gz_lq
-  sta mq,x
-  stx gz_a
-11:
-  ldy gz_n                ; (the cache asked at most CN_DYN times a list: a full cache's look is slow)
-  bne 16f
-  ldy gz_a
-  lda #$FF
-  bra 17f
-16:
-  dec gz_n
-  ldx #$C0
-  jsr spr_dyn
-  ldy gz_a
-  cpx #$FF
-  bne 4f
-  cmp #$FF
-  bne 4f
-  stz gz_n
-17:
-  sta ms,y               ; (no room this frame)
-  sta mph,y
   tya
-  tax
-  bra 3f
 4:
-  sta gz_v
-  stx gz_v+1
-  asl a
-  sta mpl,y
-  txa
-  rol a
-  sta mph,y
-  lda spr_slot
-  sta ms,y
-  lda spr_fresh
-  beq 5f
-  jsr make
-5:
-  ldx gz_a
-3:
-.Lb_hit:
-  stx gz_lx
-  lda ms,x
+  ; put? (the first gz_n)
+  ldx gz_e
+  cpx gz_n
+  bcc 1f
+  jmp .Lw_next
+1:
   cmp #$FF
-  beq .Lb_ncell
-  ; its entry
-  ldy cz_cnt
-  cpy #NE
-  bcc 6f
-  rts
+  beq 7f
+  ; its VRAM cell · 2: sc_c0 + s, or sc_r0 + s − sc_nt
+  cmp sc_nt
+  bcs 5f
+  clc
+  adc sc_c0
+  sta z_o
+  lda sc_c0+1
+  adc #0
+  sta z_o+1
+  bra 6f
+5:
+  sec
+  sbc sc_nt
+  clc
+  adc sc_r0
+  sta z_o
+  lda #0
+  adc #0
+  sta z_o+1
 6:
-  lda gz_c
-  sta ec,y
-  txa
-  ora gz_pb
-  sta ei,y
-  inc cz_cnt
-  ; (the memo's entry used)
-  cpx #8
-  bcs 15f
-  lda BITS,x
-  ora gz_u0
-  sta gz_u0
-  bra .Lb_ncell
-15:
-  lda BITS-8,x
-  ora gz_u1
-  sta gz_u1
-.Lb_ncell:
+  asl z_o
+  rol z_o+1
+  ; (on the world's lines: 64 + PY − 16 < y < 64 + PY + PH, else 0: hidden)
+  lda z_y+1
+  bmi 5f
+  bne 3f
+  lda z_y
+  cmp #65
+  bcs 6f
+  bra 5f
+3:
+  cmp #1
+  bne 5f
+  lda z_y
+  cmp #36
+  bcs 5f
+6:
+  lda z_y
+  sta $0002
+  lda z_y+1
+  sta $0003
+  bra 8f
+5:
+  st1 #0
+  st2 #0
+8:
+  lda z_x
+  sta $0002
+  lda z_x+1
+  and #3
+  sta $0003
+  lda z_o
+  sta $0002
+  lda z_o+1
+  sta $0003
+  st1 #CPAL
+  st2 #0
+  bra .Lw_next
+7:
+  st1 #0
+  st2 #0
+  st1 #0
+  st2 #0
+  st1 #0
+  st2 #0
+  st1 #0
+  st2 #0
+.Lw_next:
+  inc gz_e
   inc gz_c
-  inc gz_c
-  jmp .Lb_cell
-.Lb_nrow:
-  lda gz_xb
-  bne 1f
-  inc gz_row
-  inc gz_row
-  jmp .Lb_row
+  clc
+  lda z_y
+  adc #16
+  sta z_y
+  bcc 1f
+  inc z_y+1
 1:
-  lda gz_row
-  cmp cz_rb
-  bne 2f
-  rts
+  jmp .Lw_cell
+
+; ---- a new cone: its strips (from its top corner to its bottom one, at most NS), the order (from the lamp's side),
+; the planes at the first's top row
+rg_start:
+  stz rg_rd
+  ; the cone mirrored (x ↔ y: the aim 90° − a): its planes (the sky's half of cn_*) give each column's dots, the
+  ; strips upright; the background's tips and corners (cs_px … cs_vy) kept meanwhile in scratch
+  ldx #27
+1:
+  lda cs_px,x
+  sta scratch + 100,x
+  dex
+  bpl 1b
+  lda cs_a4
+  pha
+  lda cs_a4+1
+  pha
+  sec
+  lda #0
+  sbc cs_a4
+  sta cs_a4
+  lda #1
+  sbc cs_a4+1
+  sta cs_a4+1
+  ldx #5                  ; (its tips and corners: the background's, x ↔ y)
+1:
+  lda cs_px,x
+  ldy cs_py,x
+  sta cs_py,x
+  tya
+  sta cs_px,x
+  dex
+  bpl 1b
+  ldx #7
+1:
+  lda cs_vx,x
+  ldy cs_vy,x
+  sta cs_vy,x
+  tya
+  sta cs_vx,x
+  dex
+  bpl 1b
+  jsr cone_plan_m
+  pla
+  sta cs_a4+1
+  pla
+  sta cs_a4
+  ; the corners' least and greatest y (cs_vy: the first level's X+, tip, X−, the lamp)
+  lda cs_vy
+  sta z_y
+  sta z_x
+  lda cs_vy+1
+  sta z_y+1
+  sta z_x+1
+  ldx #2
+1:
+  sec
+  lda cs_vy,x
+  sbc z_y
+  lda cs_vy+1,x
+  sbc z_y+1
+  bvc 2f
+  eor #$80
 2:
-  dec gz_row
-  dec gz_row
-  jmp .Lb_row
-
-
-
-; whether the memo's entry X is the list's: Z clear if so
-used:
+  bpl 3f
+  lda cs_vy,x
+  sta z_y
+  lda cs_vy+1,x
+  sta z_y+1
+3:
+  sec
+  lda z_x
+  sbc cs_vy,x
+  lda z_x+1
+  sbc cs_vy+1,x
+  bvc 2f
+  eor #$80
+2:
+  bpl 3f
+  lda cs_vy,x
+  sta z_x
+  lda cs_vy+1,x
+  sta z_x+1
+3:
+  inx
+  inx
   cpx #8
-  bcs 1f
-  lda BITS,x
-  and gz_u0
+  bcc 1b
+  ; up (the middle above the lamp: ymin + ymax < 0) from the bottom
+  stz sk_dir
+  clc
+  lda z_y
+  adc z_x
+  lda z_y+1
+  adc z_x+1
+  bpl 1f
+  inc sk_dir
+1:
+  lda z_y                 ; (the strips on a grid of 16 from the lamp: a cone a little longer or shorter, its near
+  and #$F0                ;   strips the same)
+  sta z_y
+  ; strips: (ymax − ymin) / 16 + 1, at most NS (from the lamp's side)
+  sec
+  lda z_x
+  sbc z_y
+  sta z_t
+  lda z_x+1
+  sbc z_y+1
+  lsr a
+  ror z_t
+  lsr a
+  ror z_t
+  lsr a
+  ror z_t
+  lsr a
+  ror z_t
+  cmp #0
+  bne 2f
+  lda z_t
+  cmp #NS
+  bcc 3f
+2:
+  lda #NS - 1
+  sta z_t
+  lda sk_dir
+  beq 3f
+  lda z_x                 ; (from the bottom: the top the lowest's strip's less NS − 1)
+  and #$F0
+  sec
+  sbc #(NS - 1) * 16
+  sta z_y
+  lda z_x+1
+  sbc #0
+  sta z_y+1
+3:
+  ldx z_t
+  inx
+  stx sk_nn
+  lda z_y
+  sta sk_ym
+  lda z_y+1
+  sta sk_ym+1
+  stz sk_p
+  ; the old strips kept till each is made anew (in its place in the table: the same keys, the same slots); those past
+  ; the old ones none. A new aim: none (its light then grows from the lamp, not the old one's left pointing away)
+  jsr aimbig
+  lda cs_a4
+  sta sk_aim
+  bcc 1f
+  stz sk_ns
+1:
+  ldx sk_ns
+1:
+  cpx #NS
+  bcs 2f
+  stz sk_n,x
+  inx
+  bra 1b
+2:
+  lda sk_nn
+  cmp sk_ns
+  bcc 3f
+  sta sk_ns
+3:
+  ; the first strip's top row (rg_i: a multiple of 16 from the lamp): the planes there (rg_bake, with the base)
+  jsr rg_top
+  lda z_x
+  sta rg_cap
+  lda z_x+1
+  sta rg_c
+  ; the dots' base: the first level's leftmost corner − 1 (its strips' dots from there, within 0 .. 255)
+  lda cs_vx
+  sta rg_x0
+  lda cs_vx+1
+  sta rg_x0+1
+  ldx #2
+1:
+  sec
+  lda cs_vx,x
+  sbc rg_x0
+  lda cs_vx+1,x
+  sbc rg_x0+1
+  bvc 2f
+  eor #$80
+2:
+  bpl 3f
+  lda cs_vx,x
+  sta rg_x0
+  lda cs_vx+1,x
+  sta rg_x0+1
+3:
+  inx
+  inx
+  cpx #8
+  bcc 1b
+  lda rg_x0
+  bne 1f
+  dec rg_x0+1
+1:
+  dec rg_x0
+  lda #<rg_bake           ; (the planes from the base: conerg.s)
+  sta __rc2
+  lda #>rg_bake
+  sta __rc3
+  lda #13
+  jsr far
+  ldx #27
+1:
+  lda scratch + 100,x
+  sta cs_px,x
+  dex
+  bpl 1b
+  rts
+; ---- the strip's cells' slots into sk_sl (rg_sl): the later strips' moved to follow its new count
+rg_fix:
+  ldx rg_i
+  lda sk_n,x
+  sta gz_k                ; (new)
+  ; the later ones: from e0 + old to e0 + new, gz_c − (e0 + old) of them
+  clc
+  lda gz_e
+  adc gz_i
+  sta z_a                 ; (from)
+  sec
+  lda gz_c
+  sbc z_a
+  beq 5f
+  bcc 5f
+  sta z_t                 ; (count)
+  clc
+  lda gz_e
+  adc gz_k
+  sta z_b                 ; (to)
+  cmp z_a
+  beq 5f
+  bcc 3f
+  ; up: from the last
+  clc
+  lda z_a
+  adc z_t
+  tax
+  clc
+  lda z_b
+  adc z_t
+  tay
+1:
+  dex
+  dey
+  cpy #NE
+  bcs 2f
+  lda sk_sl,x
+  sta sk_sl,y
+2:
+  dec z_t
+  bne 1b
+  bra 5f
+3:
+  ldx z_a
+  ldy z_b
+4:
+  lda sk_sl,x
+  sta sk_sl,y
+  inx
+  iny
+  dec z_t
+  bne 4b
+5:
+  ; its own
+  ldy gz_e
+  ldx #0
+6:
+  cpx gz_k
+  bcs 7f
+  cpy #NE
+  bcs 7f
+  lda rg_sl,x
+  sta sk_sl,y
+  inx
+  iny
+  bra 6b
+7:
+  rts
+; ---- the next strip: the planes ± 16·D to its top row (rg_strip's done)
+rg_next:
+  ; the planes ± 16·D to the next strip's top
+  inc sk_p
+  lda sk_p
+  cmp sk_nn
+  bcc 1f
+  lda sk_nn               ; (the cone done: its strips the table's)
+  sta sk_ns
   rts
 1:
-  lda BITS-8,x
-  and gz_u1
-  rts
-BITS:
-  .byte 1, 2, 4, 8, 16, 32, 64, 128
-; the lamp's tile: its column gz_x (s16: (lamp_x + XOFF + bg_toff) >> 3), its row A ((lamp_y >> 3) & 255)
-lampt:
+  ldx #CNP - 1
+2:
+  lda sd_l,x
+  sta z_a
+  lda sd_h,x
+  sta z_b
+  ldy #0
+  cmp #$80
+  bcc 3f
+  dey
+3:
+  sty z_m
+  ldy #4
+3:
+  asl z_a
+  rol z_b
+  rol z_m
+  dey
+  bne 3b
+  lda sk_dir
+  bne 4f
   clc
-  lda lamp_x
-  adc #<640
-  sta gz_x
-  lda lamp_x+1
-  adc #>640
-  sta gz_x+1
-  clc
-  lda gz_x
-  adc bg_toff
-  sta gz_x
-  lda gz_x+1
-  adc bg_toff+1
-  cmp #$80
-  ror a
-  ror gz_x
-  cmp #$80
-  ror a
-  ror gz_x
-  cmp #$80
-  ror a
-  ror gz_x
-  sta gz_x+1
-  lda lamp_y+1
-  cmp #$80
-  ror a
-  lda lamp_y
-  ror a
-  lsr a
-  lsr a
+  lda pvl,x
+  adc z_a
+  sta pvl,x
+  lda pvm,x
+  adc z_b
+  sta pvm,x
+  lda pvh,x
+  adc z_m
+  sta pvh,x
+  bra 5f
+4:
+  sec
+  lda pvl,x
+  sbc z_a
+  sta pvl,x
+  lda pvm,x
+  sbc z_b
+  sta pvm,x
+  lda pvh,x
+  sbc z_m
+  sta pvh,x
+5:
+  dex
+  bpl 2b
   rts
+
+; the strip sk_p makes (rg_i) and its top row (z_x, s16)
+.section .text.rg_top,"ax",@progbits   ; (in the fixed banks: room)
+; (C clear: a step of the light's may go now: spent() below gz_r, or the frame already late (past the vblank: its
+; time doubled anyway) and not yet past what spent() can tell)
+.global rg_gate
+rg_gate:
+  jsr spent
+  cmp gz_r
+  bcc 1f
+  sbc #RG_FREE
+  cmp #127 - RG_FREE
+1:
+  rts
+rg_top:
+  lda sk_p
+  ldx sk_dir
+  beq 1f
+  eor #$FF
+  sec
+  adc sk_nn
+  dec a
+1:
+  sta rg_i
+  stz z_x+1
+  asl a
+  asl a
+  asl a
+  asl a
+  rol z_x+1
+  clc
+  adc sk_ym
+  sta z_x
+  lda z_x+1
+  adc sk_ym+1
+  sta z_x+1
+  rts
+.section .rom_bank12,"ax",@progbits
+

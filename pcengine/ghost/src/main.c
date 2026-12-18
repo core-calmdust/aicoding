@@ -186,7 +186,7 @@ __attribute__((noinline, section(".rom_bank15"))) void stage_load_b(void) {
   wsk_c0 = (hud_t0 + 120 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
   moon_init();                                        /* (the sky's moon: moon.c) */
   far(5, hud_init);
-  far(12, beam_init);
+  far(14, beam_init);
   vdc_cr = 0x0008; vreg(5, vdc_cr); scr_on_next = 3;   /* (still off: the loop puts it on) */
   if (S.tut) far(31, tut_begin);   /* (a lesson: its box, tut2.c) */
 }
@@ -219,7 +219,7 @@ static void bands(u16 bx, u16 by) {
   /* (a band of one line: no time in its interrupt for the light's colours, irq.s setcol) */
   for (u8 i = 2; i + 1 < n; i++) if ((u8)(spl_line[i + 1] - spl_line[i]) < 2) spl_bx[i] &= ~0x3C00;
   spl_n = n;
-  if (S.tut) far(18, tut_bands);   /* (a lesson's box over the world: tut.c) */
+  if (S.tut) far(27, tut_bands);   /* (a lesson's box over the world: tut.c) */
   spl_ready = 1;
 }
 
@@ -231,7 +231,7 @@ extern u8 sc_arg, sc_res; void scene_run(void), scene_over(void), ending(void);
 /* the title (front.c, bank 30) */
 void title_run(void), select_run(void), story_run(void), map_run(void), debug_run(void); extern u8 front_res;
 
-void clear_idle(void), card_idle(void);
+void clear_idle(void), card_idle(void), cone_build(void);
 int main(void) {
   __asm__ volatile("sei");
   copy_data();
@@ -325,6 +325,7 @@ run:
     far(15, moon_frame);   /* (the backdrops' moving things, and the moon's entries when the camera has moved up or down: moon.c) */
     spr_end();
     bands(camx, (u16)cy);
+    far(12, cone_build);   /* (the light on the sky: its strips made in what is left of the frame, conea.s) */
     if (S.mode == M_CLEAR) far(14, clear_idle);   /* (the ticket's tiles, in what is left of the frame) */
     else { if (S.mode == M_INTRO && !S.tut) far(20, card_idle); bg_idle(); }   /* (the stage card's ticket: card5.c) */
     PROF = 2;

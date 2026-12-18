@@ -69,7 +69,7 @@ void boss_begin(void) {
 }
 /* spawn_at (play.c): the x the cart comes back at (bs_x), the boss back where he waits */
 void boss_heal(void);
-void boss_respawn(void) {
+__attribute__((section(".rom_bank22"))) void boss_respawn(void) {   /* (bank 22: bank 18 full) */
   s16 lap = (s16)LV(LH_LAP);
   /* a miss after he fell: on the straight just before the station, past every lap (game.js spawnAt) */
   if (BS.dead && lap) { s16 g = LV(LH_GOAL) ? (s16)LV(LH_GOAL) - 90 : (s16)LV(LH_BOSSX) + 5 * lap + 16; if (bs_x < g) bs_x = g; return; }
