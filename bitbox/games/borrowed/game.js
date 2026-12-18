@@ -17,7 +17,7 @@ const FR = ART.frames, META = ART.meta, RIG = META.st1;
 /* ---------------- the sheets: loaded once, a mirrored copy and a white copy (hit flash) ---------------- */
 const SHEETS = {}, LAYERS = {};
 let loaded = 0, needed = 0;
-const base = 'games/borrowed/art/', AV = '?v=25';
+const base = 'games/borrowed/art/', AV = '?v=26';
 function prep(img) {
   const n = BB.cv(img.width, img.height); n.getContext('2d').drawImage(img, 0, 0);
   const f = BB.cv(img.width, img.height); const gf = f.getContext('2d'); gf.translate(img.width, 0); gf.scale(-1, 1); gf.drawImage(img, 0, 0);
@@ -1048,7 +1048,7 @@ const G = {
     g.drawImage(LAYERS.st1sky, 0, 0);
     this.drawLightning(t);    // only the sky flashes: the skyline and the tenements stand dark against it
     const far = LAYERS.st1far, mid = LAYERS.st1mid;
-    const fx = -Math.round(cam * 0.15) % far.width; g.drawImage(far, fx, GROUND - 140); g.drawImage(far, fx + far.width, GROUND - 140);
+    const fx = -Math.round(cam * 0.15) % far.width; g.drawImage(far, fx, GROUND - 190); g.drawImage(far, fx + far.width, GROUND - 190);
     const open = clamp((cam - 1640) / 296, 0, 1), sink = Math.round(open * open * (3 - 2 * open) * 64);
     const mx = -Math.round(cam * 0.45) % mid.width; g.drawImage(mid, mx, GROUND - 214 + sink); g.drawImage(mid, mx + mid.width, GROUND - 214 + sink);
   },

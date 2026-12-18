@@ -97,83 +97,341 @@ def grad(c, y0, y1, cols):
 
 
 # ================================================================ sky
+class SC(C):
+    """a supersampled canvas for the distance (こあ2 2026-12-18「全体的にAAがかかったような背景にして情報量を増やした感じに、
+    特に遠景」): painted ss times larger with the same logical coordinates, so lines, windows and edges can be finer
+    than a pixel, then averaged down to its logical size — every edge gets its in-between tones, and detail smaller
+    than a pixel survives as texture. Logical coordinates are floats; xx/yy are the logical position of each fine pixel."""
+    def __init__(self, w, h, ss=3, fill=None):
+        self.ss = ss
+        self.W, self.H = w, h                              # logical size
+        super().__init__(w * ss, h * ss, fill)
+        self.yy = (np.mgrid[0:h * ss, 0:w * ss][0] + 0.5) / ss
+        self.xx = (np.mgrid[0:h * ss, 0:w * ss][1] + 0.5) / ss
+
+    def _b(self, x, y, w, h):
+        s = self.ss
+        return int(round(x * s)), int(round(y * s)), int(round((x + w) * s)), int(round((y + h) * s))
+
+    def rect(self, x, y, w, h, col):
+        x0, y0, x1, y1 = self._b(x, y, w, h)
+        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(self.w, x1), min(self.h, y1)
+        if x1 > x0 and y1 > y0:
+            self.a[y0:y1, x0:x1] = hx(col) if isinstance(col, str) else col
+
+    def px(self, x, y, col):
+        self.rect(int(x), int(y), 1, 1, col)
+
+    def dot(self, x, y, col, r=0.5):
+        """a fine point r logical px across (a sub-pixel speck once averaged)"""
+        self.rect(x, y, r, r, col)
+
+    def poly(self, pts):
+        s = self.ss
+        im = Image.new('L', (self.w, self.h)); ImageDraw.Draw(im).polygon([(float(x) * s, float(y) * s) for x, y in pts], fill=255)
+        return np.array(im) > 0
+
+    def ell(self, cx, cy, rx, ry):
+        s = self.ss
+        im = Image.new('L', (self.w, self.h)); ImageDraw.Draw(im).ellipse([(cx - rx) * s, (cy - ry) * s, (cx + rx) * s - .01, (cy + ry) * s - .01], fill=255)
+        return np.array(im) > 0
+
+    def line(self, pts, col, w=1):
+        s = self.ss
+        im = Image.new('L', (self.w, self.h)); ImageDraw.Draw(im).line([(float(x) * s, float(y) * s) for x, y in pts], fill=255, width=max(1, int(round(w * s))))
+        self.a[np.array(im) > 0] = hx(col)
+
+    def text(self, s_, x, y, size, col, font=FONT, anchor='la'):
+        s = self.ss
+        im = Image.new('L', (self.w, self.h)); d = ImageDraw.Draw(im)
+        f = ImageFont.truetype(font, size * s); d.fontmode = '1'
+        d.text((x * s, y * s), s_, font=f, fill=255, anchor=anchor)
+        m = np.array(im) > 127
+        self.a[m] = hx(col)
+        return m
+
+    def paste(self, im, x, y):
+        im = im.resize((im.width * self.ss, im.height * self.ss), Image.NEAREST)
+        b = Image.fromarray(self.a, 'RGBA'); b.alpha_composite(im, (int(round(x * self.ss)), int(round(y * self.ss)))); self.a = np.array(b)
+
+    def img(self):
+        """averaged down to the logical size (alpha-weighted, so no dark fringe where it meets the clear sky)"""
+        a = self.a.astype(np.float32); s = self.ss
+        al = a[..., 3:4] / 255.0
+        pre = np.concatenate([a[..., :3] * al, al], 2)
+        pre = pre.reshape(self.H, s, self.W, s, 4).mean((1, 3))
+        out = np.zeros((self.H, self.W, 4), np.float32)
+        al2 = pre[..., 3:4]
+        out[..., :3] = np.where(al2 > 1e-4, pre[..., :3] / np.maximum(al2, 1e-4), 0)
+        out[..., 3:4] = al2 * 255
+        return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def grad_s(c, y0, y1, cols, seed=1):
+    """a smooth gradient for a supersampled canvas (the averaging and a little grain stand in for the dither)"""
+    rng = np.random.default_rng(seed)
+    n = len(cols) - 1
+    keys = np.array([hx(k)[:3] for k in cols], np.float32)
+    ys = np.arange(c.h) / c.ss
+    t = np.clip((ys - y0) / max(1e-6, (y1 - y0)), 0, 1) * n
+    i = np.minimum(n - 1, t.astype(int)); f = (t - i)[:, None]
+    rows = keys[i] * (1 - f) + keys[i + 1] * f
+    grain = rng.normal(0, 2.2, (c.h, c.w, 1)).astype(np.float32)
+    c.a[..., :3] = np.clip(rows[:, None, :] + grain, 0, 255).astype(np.uint8)
+    c.a[..., 3] = 255
+
+
 def sky():
-    c = C(W, H)
-    grad(c, 0, 200, ['#0c0612', '#1a0a1a', '#300c1e', '#4e1222', '#6a1a24', '#7a2626'])
+    """the night sky, painted 4x and averaged down (SC): a smooth red-black gradient, the swollen moon with soft
+    craters and a hot rim, long cloud bands lit from below with soft edges, stars of several sizes"""
+    c = SC(W, H, 4)
+    grad_s(c, 0, 200, ['#0c0612', '#1a0a1a', '#300c1e', '#4e1222', '#6a1a24', '#7a2626'])
     c.rect(0, 200, W, 40, '#7a2626')
-    # the moon: huge, low, with craters and a hot rim
-    cx, cy, r = 220, 62, 40
-    m = c.ell(cx, cy, r, r)
-    c.mask(c.ell(cx, cy, r + 6, r + 6) & ~m, '#5a1620')       # halo
-    c.mask(c.ell(cx, cy, r + 3, r + 3) & ~m, '#6e1c22')
-    c.mask(m, '#b0302c')
-    c.mask(c.ell(cx - 6, cy - 6, r - 6, r - 6) & m, '#c43e32')
-    c.mask(c.ell(cx - 14, cy - 14, r - 22, r - 22) & m, '#d24c3a')
-    c.mask(m & ~c.ell(cx - 3, cy - 3, r - 1, r - 1), '#e86a4a')   # the lit rim upper-left
     rng = np.random.default_rng(5)
-    for (x, y, rr) in ((202, 46, 6), (232, 80, 9), (230, 42, 4), (196, 74, 5), (248, 56, 4), (214, 90, 4), (190, 58, 3)):
+    # stars in the dark top: specks, a few brighter with a faint cross
+    for k in range(150):
+        x, y = rng.uniform(0, W), rng.uniform(0, 80) ** 1.0
+        r = rng.choice([0.35, 0.5, 0.75], p=[0.6, 0.3, 0.1])
+        col = ['#5a3a5a', '#7a5a7a', '#c8a0c0', '#e8d0e0'][int(rng.integers(0, 4))]
+        c.dot(x, y, col, r)
+        if r > 0.7:
+            c.rect(x - 0.9, y + 0.25, 2.5, 0.25, '#6a4a6a'); c.rect(x + 0.25, y - 0.9, 0.25, 2.5, '#6a4a6a')
+    # the moon: huge, low, a soft halo, craters, the hot rim upper-left
+    cx, cy, r = 220, 62, 40
+    halo = Image.new('L', (c.w, c.h)); ImageDraw.Draw(halo).ellipse([(cx - r - 16) * 4, (cy - r - 16) * 4, (cx + r + 16) * 4, (cy + r + 16) * 4], fill=150)
+    from PIL import ImageFilter
+    halo = np.array(halo.filter(ImageFilter.GaussianBlur(28)), np.float32)[..., None] / 255.0
+    hc = np.array(hx('#7a1c26')[:3], np.float32)
+    c.a[..., :3] = np.clip(c.a[..., :3] * (1 - halo * 0.7) + hc * halo * 0.7, 0, 255).astype(np.uint8)
+    m = c.ell(cx, cy, r, r)
+    c.mask(m, '#b0302c')
+    c.mask(c.ell(cx - 6, cy - 6, r - 6, r - 6) & m, '#c03a30')
+    c.mask(c.ell(cx - 12, cy - 12, r - 16, r - 16) & m, '#cc4636')
+    c.mask(c.ell(cx - 16, cy - 16, r - 26, r - 26) & m, '#d85240')
+    c.mask(m & ~c.ell(cx - 2.5, cy - 2.5, r - 0.75, r - 0.75), '#f07a54')   # the lit rim upper-left
+    c.mask(m & c.ell(cx + 4, cy + 4, r - 1, r - 1) & ~c.ell(cx + 1, cy + 1, r - 3, r - 3) & (c.xx > cx) & (c.yy > cy), '#8e2428')
+    for (x, y, rr) in ((202, 46, 6), (232, 80, 9), (230, 42, 4), (196, 74, 5), (248, 56, 4), (214, 90, 4), (190, 58, 3),
+                       (240, 70, 2.2), (208, 64, 1.8), (224, 54, 1.5), (186, 70, 1.6), (252, 76, 2.4), (218, 76, 1.4)):
         cm = c.ell(x, y, rr, rr * 0.86) & m
-        c.mask(cm, '#9a2628')
-        c.mask(cm & ~c.ell(x + 1, y + 1, rr - 1, rr * 0.86 - 1), '#7a1c22')
-        c.mask(c.ell(x + 1, y + 1, rr - 1.5, rr * .86 - 1.5) & m & ~c.ell(x - 1, y - 1, rr - 1, rr * .86 - 1), '#d85a40')
-    # clouds: long bands lit red from below, dark tops
-    for (y, x0, x1, th) in ((54, -20, 150, 5), (66, 120, 340, 4), (150, -10, 120, 6), (162, 180, 330, 5), (34, 230, 340, 3), (184, 40, 200, 4)):
+        c.mask(cm, '#a42c2c')
+        c.mask(cm & ~c.ell(x + 0.6, y + 0.6, rr - 0.6, rr * 0.86 - 0.6), '#7a1c22')
+        c.mask(c.ell(x + 0.8, y + 0.8, rr - 1.0, rr * .86 - 1.0) & m & ~c.ell(x - 0.6, y - 0.6, rr - 0.6, rr * .86 - 0.6), '#e06648')
+    # the maria: faint darker seas
+    for (x, y, rx, ry) in ((210, 56, 12, 8), (234, 70, 10, 12), (220, 84, 9, 5)):
+        mm = c.ell(x, y, rx, ry) & m
+        sub = c.a[mm, :3].astype(np.float32); c.a[mm, :3] = (sub * 0.9).astype(np.uint8)
+    # clouds on their own layer, softened, then laid over: long bands, dark tops, lit red from below
+    cl = SC(W, H, 4)
+    for (y, x0, x1, th) in ((54, -20, 150, 5), (66, 120, 340, 4), (150, -10, 120, 6), (162, 180, 330, 5), (34, 230, 340, 3), (184, 40, 200, 4),
+                            (110, 260, 340, 3), (128, -20, 70, 3)):
         for k in range(3):
             xs = x0 + k * 18; xe = x1 - k * 22
-            cm = c.poly([(xs, y + k * 2), (xe, y + k * 2 - 1), (xe - 8, y + th + k * 2), (xs + 10, y + th + 1 + k * 2)])
-            c.mask(cm, ['#3a1220', '#4a1624', '#5e1c26'][k])
-        c.mask(c.poly([(x0 + 30, y + th + 4), (x1 - 40, y + th + 3), (x1 - 46, y + th + 5), (x0 + 36, y + th + 6)]), '#8a3030')
-    # stars in the dark top
-    for k in range(60):
-        x, y = int(rng.integers(0, W)), int(rng.integers(0, 70))
-        if not m[y, x]:
-            c.px(x, y, '#6a4a6a' if k % 4 else '#c8a0c0')
+            cm = cl.poly([(xs, y + k * 2), (xe, y + k * 2 - 1), (xe - 8, y + th + k * 2), (xs + 10, y + th + 1 + k * 2)])
+            cl.mask(cm, ['#3a1220', '#4a1624', '#5e1c26'][k])
+        # wisps trailing off each end
+        for k in range(6):
+            wx = x0 + rng.uniform(0, x1 - x0); cl.mask(cl.ell(wx, y + rng.uniform(-1, th), rng.uniform(4, 12), rng.uniform(0.6, 1.4)), '#3a1220')
+        cl.mask(cl.poly([(x0 + 30, y + th + 4), (x1 - 40, y + th + 3), (x1 - 46, y + th + 5), (x0 + 36, y + th + 6)]), '#9a3a32')
+    cim = Image.fromarray(cl.a, 'RGBA').filter(ImageFilter.GaussianBlur(3))
+    b = Image.fromarray(c.a, 'RGBA'); b.alpha_composite(cim); c.a = np.array(b)
     return c.img()
 
 
 # ================================================================ far skyline (tiles every 640)
 def far():
-    w, h = 640, 150
-    c = C(w, h)
+    """Cinder City across the river, painted 4x and averaged down (SC): three depths of towers — the farthest only
+    needles and masts in the haze, then deco towers with setbacks, piers, window grids, rooftop signs and beacons,
+    then the factory shore (chimneys and their smoke, a gas holder, cranes, sawtooth sheds) — and the suspension
+    bridge in front, its cables and deck lamps. Every element is drawn at x, x-640 and x+640 so the strip tiles."""
+    w, h = 640, 190     # drawn from 10 px down the screen: the towers stand up behind the tenements' roofs
+    LO = 40             # the shore and the bridge sit this much lower than the towers' feet would
+    c = SC(w, h, 4)
     rng = np.random.default_rng(21)
-    base_y = h
-    # two rows of towers; the far row bluish, the near row darker with windows
-    for row, (col, lit, top0, top1) in enumerate((('#2a1424', '#5a2a34', 30, 90), ('#1a0c18', '#8a5a3a', 50, 110))):
-        x = -10
-        while x < w + 10:
-            bw = int(rng.integers(18, 46)); top = int(rng.integers(top0, top1))
-            c.rect(x, top, bw, h - top, col)
-            # setbacks and a crown
-            if rng.random() < 0.5:
-                c.rect(x + 3, top - 8, bw - 6, 8, col)
-                if rng.random() < 0.6:
-                    c.rect(x + bw // 2 - 1, top - 22, 2, 14, col)
-                    c.px(x + bw // 2, top - 23, '#ff3a3a')         # aircraft light (blinks in the game? baked on)
-            if rng.random() < 0.3:   # water tower
-                tx = x + int(rng.integers(2, max(3, bw - 12)))
-                c.rect(tx, top - 12, 10, 9, col); c.rect(tx + 1, top - 15, 8, 3, col)
-                c.rect(tx + 1, top - 3, 1, 3, col); c.rect(tx + 8, top - 3, 1, 3, col)
-            if row == 1:
-                for wy in range(top + 4, h - 2, 5):
-                    for wx in range(x + 2, x + bw - 2, 4):
-                        r = rng.random()
-                        if r < 0.10:
-                            c.rect(wx, wy, 2, 2, lit)
-                        elif r < 0.13:
-                            c.rect(wx, wy, 2, 2, '#4a6a7a')
-            else:
-                for wy in range(top + 6, h - 4, 7):
-                    for wx in range(x + 3, x + bw - 3, 6):
-                        if rng.random() < 0.06:
-                            c.px(wx, wy, lit)
-            x += bw + int(rng.integers(0, 4))
-    # a distant bridge with arches across the lower part
-    by = 118
-    c.rect(0, by, w, 3, '#140810')
-    for ax in range(0, w, 40):
-        cm = c.ell(ax + 20, by + 20, 18, 17) & (c.yy > by + 2)
-        c.mask((c.yy > by + 2) & (c.yy < h) & (c.xx >= ax) & (c.xx < ax + 40) & ~cm, '#140810')
-    return haze(c.img(), '#4a1a28', .40, .58)
+
+    def rep(fn, x, *a, **k):
+        for o in (-w, 0, w):
+            fn(x + o, *a, **k)
+
+    # ---- depth A: the farthest needles, masts with guy wires, sparse pale lights
+    colA, litA = '#4e2438', '#9a6a5a'
+
+    def needle(x, top, bw):
+        c.rect(x, top, bw, h - top, colA)
+        c.rect(x + bw * 0.3, top - 6, bw * 0.4, 6, colA)
+        c.line([(x + bw / 2, top - 6), (x + bw / 2, top - 20)], colA, 0.35)
+        c.dot(x + bw / 2 - 0.25, top - 20.5, '#ff5a4a', 0.6)
+        for wy in np.arange(top + 3, h, 3.2):
+            for wx in np.arange(x + 1, x + bw - 1, 2.0):
+                if rng.random() < 0.08:
+                    c.dot(wx, wy, litA, 0.6)
+
+    def mast(x, top):
+        c.line([(x, h), (x, top)], colA, 0.3)
+        for k in range(4):
+            yy = top + 4 + k * 8
+            c.line([(x - 0.8, yy), (x + 0.8, yy)], colA, 0.3)
+        c.line([(x, top + 6), (x - 14, h)], colA, 0.2); c.line([(x, top + 6), (x + 14, h)], colA, 0.2)
+        c.dot(x - 0.3, top - 0.6, '#ff4a3a', 0.7); c.dot(x - 0.3, top + 14, '#ff4a3a', 0.5)
+
+    x = 0
+    while x < w:
+        bw = rng.uniform(6, 16)
+        rep(needle, x, int(rng.integers(18, 60)), bw)
+        x += bw + rng.uniform(4, 22)
+    for mx in (52, 214, 371, 533):
+        rep(mast, mx + rng.uniform(-6, 6), int(rng.integers(6, 18)))
+
+    # ---- depth B: deco towers
+    colB, edgeB = '#341a2c', '#4e2a3c'
+    WARM = ['#d89a5a', '#b87848', '#8a5a3a']
+
+    def tower(x, top, bw, kind):
+        # stepped setbacks and a crown
+        c.rect(x, top, bw, h - top, colB)
+        st = int(rng.integers(1, 4))
+        for k in range(st):
+            inset = (k + 1) * bw * 0.14
+            c.rect(x + inset, top - (k + 1) * 4.5, bw - inset * 2, 4.5, colB)
+        ct = top - st * 4.5
+        if kind == 0:     # spire
+            c.poly_fill = None
+            c.mask(c.poly([(x + bw / 2 - 1.6, ct), (x + bw / 2 + 1.6, ct), (x + bw / 2, ct - 16)]), colB)
+            c.dot(x + bw / 2 - 0.3, ct - 16.5, '#ff4a3a', 0.7)
+        elif kind == 1:   # a crown of arches lit from inside
+            for k in range(4):
+                ax = x + bw * (0.2 + k * 0.18)
+                c.mask(c.ell(ax, ct + 1.5, 1.2, 2.2) & (c.yy < ct + 2), '#c8783e')
+        elif kind == 2:   # water tower on legs
+            tx = x + bw * 0.6
+            c.rect(tx, ct - 6, 5, 4.5, colB); c.mask(c.poly([(tx - 0.2, ct - 6), (tx + 5.2, ct - 6), (tx + 2.5, ct - 8.5)]), colB)
+            c.line([(tx + 0.5, ct - 1.5), (tx + 0.5, ct)], colB, 0.3); c.line([(tx + 4.5, ct - 1.5), (tx + 4.5, ct)], colB, 0.3)
+        # piers: thin lighter lines down the face (the deco verticals), the lit edge on the left
+        c.rect(x, top, 0.5, h - top, edgeB)
+        for px_ in np.arange(x + 2, x + bw - 1, 3.0):
+            c.rect(px_, top + 2, 0.25, h - top, edgeB)
+        # windows: a fine grid, lit in runs (whole floors working late), a few cool TV-blue
+        for wy in np.arange(top + 2.5, h - 1, 2.6):
+            run = rng.random() < 0.12
+            for wx in np.arange(x + 1.0, x + bw - 1.2, 1.5):
+                r = rng.random()
+                if (run and r < 0.7) or r < 0.06:
+                    c.rect(wx, wy, 0.75, 1.0, WARM[int(rng.integers(0, 3))])
+                elif r < 0.075:
+                    c.rect(wx, wy, 0.75, 1.0, '#5a8aa8')
+        # a rooftop sign on some
+        if rng.random() < 0.35 and bw > 14:
+            word = ['HOTEL', 'BANK', 'RADIO', 'DRUGS', 'TIMES', 'GIN'][int(rng.integers(0, 6))]
+            col = ['#ff5a4a', '#5ae0ff', '#ffb04a'][int(rng.integers(0, 3))]
+            ww = len(word) * 2.6
+            c.rect(x + bw / 2 - ww / 2, ct - 1.0, ww, 0.3, '#1a0c16')                  # the sign's frame on the roof
+            for k in np.arange(x + bw / 2 - ww / 2 + 0.5, x + bw / 2 + ww / 2, 3.0):
+                c.rect(k, ct - 1.0, 0.25, 1.0, '#1a0c16')
+            c.text(word, x + bw / 2, ct - 5.0, 4, col, anchor='ma')
+
+    x = -4
+    while x < w:
+        bw = rng.uniform(14, 34)
+        rep(tower, x, int(rng.integers(34, 84)), bw, int(rng.integers(0, 4)))
+        x += bw + rng.uniform(-2, 6)
+
+    # ---- depth C: the factory shore
+    colC, edgeC = '#1e0c18', '#3a1c2c'
+
+    def shed(x, top, bw):
+        c.rect(x, top, bw, h - top, colC)
+        for k in np.arange(x, x + bw, 6):
+            c.mask(c.poly([(k, top), (k + 6, top), (k + 6, top - 4)]), colC)
+            c.rect(k + 4.6, top - 3.2, 1.2, 3.2, '#a8703c')          # the lit north lights
+        for k in np.arange(x + 2, x + bw - 2, 4.0):
+            if rng.random() < 0.3:
+                c.rect(k, top + 4, 2.2, 1.6, '#c88a48')
+
+    stacks = []
+
+    def chimney(x, top, cw):
+        if 0 <= x < w:
+            stacks.append((x + cw / 2, top))
+        c.mask(c.poly([(x, h), (x + cw, h), (x + cw * 0.8, top), (x + cw * 0.2, top)]), colC)
+        c.rect(x + cw * 0.15, top, cw * 0.7, 1.2, edgeC)
+        for k in range(3):
+            c.rect(x + cw * 0.2, top + 6 + k * 7, cw * 0.6, 0.4, '#4a2232')
+        c.dot(x + cw / 2 - 0.3, top - 0.8, '#ff4a3a', 0.6)
+
+    def gasholder(x, top, gw):
+        c.rect(x, top, gw, h - top, colC)
+        c.rect(x, top, gw, 1.0, edgeC)
+        for k in np.arange(x, x + gw + 0.1, gw / 6):
+            c.rect(k, top - 6, 0.35, h - top + 6, '#2a1420')               # the guide frame
+        for yy in (top - 6, top + 4, top + 14):
+            c.rect(x - 0.5, yy, gw + 1, 0.35, '#2a1420')
+        for k in range(5):
+            c.rect(x, top + 2 + k * 5, gw, 0.3, edgeC)
+
+    def crane(x, top, reach):
+        for yy in np.arange(top, h, 2.0):
+            c.line([(x, yy), (x + 2, yy + 2)], colC, 0.25)
+        c.rect(x, top, 0.4, h - top, colC); c.rect(x + 2, top, 0.4, h - top, colC)
+        c.line([(x - 6, top), (x + reach, top)], colC, 0.45)
+        c.line([(x + 1, top - 5), (x + reach * 0.7, top)], colC, 0.25); c.line([(x + 1, top - 5), (x - 6, top)], colC, 0.25)
+        c.line([(x + reach * 0.6, top), (x + reach * 0.6, top + 18)], colC, 0.2)
+        c.dot(x + reach - 0.5, top - 0.7, '#ff4a3a', 0.6)
+
+    x = 0
+    plan = ['shed', 'chim', 'gas', 'shed', 'crane', 'chim', 'shed', 'shed', 'gas', 'crane', 'chim', 'shed']
+    k = 0
+    while x < w:
+        kind = plan[k % len(plan)]; k += 1
+        if kind == 'shed':
+            bw = rng.uniform(30, 60); rep(shed, x, LO + int(rng.integers(96, 116)), bw); x += bw + rng.uniform(2, 10)
+        elif kind == 'chim':
+            rep(chimney, x, LO + int(rng.integers(62, 84)), rng.uniform(4, 6)); rep(chimney, x + 9, LO + int(rng.integers(70, 90)), rng.uniform(3.5, 5)); x += 18
+        elif kind == 'gas':
+            gw = rng.uniform(22, 30); rep(gasholder, x, LO + int(rng.integers(92, 102)), gw); x += gw + 6
+        else:
+            rep(crane, x + 6, LO + int(rng.integers(78, 92)), rng.uniform(24, 34)); x += 14
+
+    # ---- the suspension bridge, in front of the shore
+    by = LO + 124
+    bcol = '#160812'
+
+    def bridge_span(x0):
+        for tx in (x0 + 40, x0 + 280, x0 + 400, x0 + 640 - 40):
+            c.rect(tx - 2.4, by - 38, 1.4, h - by + 38, bcol); c.rect(tx + 1.0, by - 38, 1.4, h - by + 38, bcol)   # two legs
+            for yy in (by - 38, by - 26, by - 14):
+                c.rect(tx - 2.6, yy, 5.2, 1.2, bcol)                                           # and their portals
+            c.rect(tx - 2.4, by - 38, 0.4, h - by + 38, '#3e1c2a')                            # moonlit edge
+            c.dot(tx - 0.3, by - 39.2, '#ff4a3a', 0.8)
+        for (a0, a1) in ((x0 + 40, x0 + 280), (x0 + 400, x0 + 640 - 40), (x0 + 280, x0 + 400)):
+            pts = [(a0 + (a1 - a0) * t / 40, by - 37 + 33 * (1 - (2 * t / 40 - 1) ** 2)) for t in range(41)]
+            c.line(pts, bcol, 0.6)
+            for t in range(1, 40, 2):                                      # hangers
+                xx = a0 + (a1 - a0) * t / 40; yy = by - 37 + 33 * (1 - (2 * t / 40 - 1) ** 2)
+                c.line([(xx, yy), (xx, by)], bcol, 0.2)
+        c.rect(x0, by, 640, 2.2, bcol); c.rect(x0, by + 2.2, 640, 0.6, '#3a1a26')
+        for lx in np.arange(x0 + 4, x0 + 640, 9):
+            c.dot(lx, by - 1.2, '#ffc070', 0.6)                            # deck lamps
+            c.rect(lx + 0.1, by + 3.5, 0.4, 5 + (lx % 3), '#5a3028')       # their smear on the river
+    bridge_span(0)
+    # the river under it, darker, with a few broken reflections
+    c.rect(0, by + 3, w, h - by - 3, '#120610')
+    for k in range(140):
+        rx, ry = rng.uniform(0, w), rng.uniform(by + 5, h - 1)
+        c.rect(rx, ry, rng.uniform(1, 4), 0.3, ['#4a1e26', '#6a3028', '#2a1018'][k % 3])
+    for lx in np.arange(4, w, 9):
+        c.rect(lx + 0.1, by + 3.5, 0.4, 5 + (lx % 3), '#6a3a2c')
+    # smoke from the chimneys drifting off to the left, soft and see-through
+    img = c.img()
+    sm = Image.new('RGBA', (w * 4, h * 4)); d = ImageDraw.Draw(sm)
+    for (sx, sy) in stacks:
+        for k in range(14):
+            r = 3 + k * 1.3
+            px_, py_ = sx - k * 4.2 + math.sin(k * 0.9) * 2, sy - k * 2.6
+            for o in (-w, 0, w):
+                d.ellipse([(px_ + o - r) * 4, (py_ - r * 0.7) * 4, (px_ + o + r) * 4, (py_ + r * 0.7) * 4], fill=(84, 40, 52, max(0, 150 - k * 10)))
+    sm = sm.resize((w, h), Image.BOX)
+    img = Image.alpha_composite(img, sm) if False else img
+    out = Image.new('RGBA', (w, h)); out.alpha_composite(sm); out.alpha_composite(img)
+    return glow(mist(out, '#4a1a28', LO + 96, h, 0.0, 0.35), 140, 1.6, 0.7)
 
 
 # ================================================================ tenements (tiles every 768)
@@ -182,6 +440,8 @@ WIN_LIT = ['#e8b060', '#c88a48', '#8a5a3a']
 
 
 def bricks(c, x, y, w, h, cols, seed=0):
+    if getattr(c, 'ss', 1) > 1:
+        return bricks_fine(c, x, y, w, h, cols, seed)
     rng = np.random.default_rng(seed)
     c.rect(x, y, w, h, cols[1])
     for by in range(int(y), int(y + h), 3):
@@ -193,6 +453,46 @@ def bricks(c, x, y, w, h, cols, seed=0):
                 c.rect(max(x, bx), by, min(5, x + w - bx), 2, cols[2])
             if rng.random() < 0.05:
                 c.rect(max(x, bx), by, 2, 1, cols[3])
+
+
+def bricks_fine(c, x, y, w, h, cols, seed=0):
+    """brick on a supersampled canvas: every brick its own tone with a lit top lip and a shadowed foot, chipped
+    corners and pits, soot patches — finer than a pixel, so once averaged it reads as worn texture, not a grid"""
+    rng = np.random.default_rng(seed)
+    c.rect(x, y, w, h, cols[1])
+    lip = mix(cols[2], cols[3], 0.6); foot = mix(cols[1], cols[0], 0.5)
+    for by in np.arange(y, y + h, 3):
+        off = 0 if int((by - y) // 3) % 2 == 0 else 3
+        for bx in np.arange(x - off, x + w, 6):
+            x0 = max(x, bx); x1 = min(x + w, bx + 5)
+            if x1 <= x0:
+                continue
+            r = rng.random()
+            if r < 0.30:
+                c.rect(x0, by, x1 - x0, 2, cols[2])
+            elif r < 0.42:
+                c.rect(x0, by, x1 - x0, 2, foot)
+            c.rect(x0, by, x1 - x0, 0.34, lip)                         # the lit top lip
+            c.rect(x0, by + 1.67, x1 - x0, 0.33, foot)                 # the shadowed foot
+            if rng.random() < 0.12:
+                c.rect(x0 + rng.uniform(0, 3.5), by + rng.uniform(0, 1.3), 0.67, 0.67, cols[0])   # a pit
+            if rng.random() < 0.08:
+                c.rect(x0, by, 1.0, 0.67, cols[0])                    # a chipped corner
+        c.rect(x, by + 2, w, 1, cols[0])                             # mortar
+        for bx in np.arange(x - off, x + w, 6):
+            c.rect(bx + 5, by, 1, 2, cols[0])
+    # soot and damp: soft speckled patches (computed on a box, not the whole canvas)
+    S_ = c.ss
+    for _ in range(int(w * h / 900) + 1):
+        px_, py_, rx, ry = x + rng.uniform(0, w), y + rng.uniform(0, h), rng.uniform(4, 12), rng.uniform(3, 9)
+        X0, X1 = int(max(x, px_ - rx) * S_), int(min(x + w, px_ + rx) * S_); Y0, Y1 = int(max(y, py_ - ry) * S_), int(min(y + h, py_ + ry) * S_)
+        if X1 <= X0 or Y1 <= Y0:
+            continue
+        yy, xx = c.yy[Y0:Y1, X0:X1], c.xx[Y0:Y1, X0:X1]
+        m = (((xx - px_) / rx) ** 2 + ((yy - py_) / ry) ** 2 < 1) & (rng.random(xx.shape) < 0.55)
+        sub = c.a[Y0:Y1, X0:X1, :3].astype(np.float32)
+        sub[m] = sub[m] * 0.78 + np.array([18, 10, 26], np.float32) * 0.22
+        c.a[Y0:Y1, X0:X1, :3] = sub.astype(np.uint8)
 
 
 def window(c, x, y, w, h, kind, rng, frame='#1a0e16', sill='#6a4a4e'):
@@ -236,8 +536,17 @@ def window(c, x, y, w, h, kind, rng, frame='#1a0e16', sill='#6a4a4e'):
             c.rect(x, k, w, 1, WIN_LIT[2])
         c.rect(x, down, w, 1, '#5a3a2a'); c.rect(x + w // 2, down + 1, 1, 2, '#c8a060')
     # the sash: frame bars and the meeting rail, glazing bars in the top sash
-    c.rect(x, mr, w, 2, frame); c.rect(x + w // 2, y, 1, mr - y, frame)
-    c.rect(x - 1, y + h + 1, w + 2, 1, sill)
+    if getattr(c, 'ss', 1) > 1:
+        c.rect(x, mr, w, 1.34, frame); c.rect(x + w / 2 - 0.33, y, 0.67, mr - y, frame)
+        c.rect(x, mr + 1.34, w, 0.34, mix(frame, '#6a4a4e', 0.5))                  # light catching the rail
+        if kind == 'dark':                                                          # the street's glow on the glass
+            for k in range(2):
+                c.line([(x + 1.5 + k * 2.2, y + h - 1), (x + 4.5 + k * 2.2, y + 2)], '#2e2236', 0.34)
+        c.rect(x - 1, y + h + 1, w + 2, 0.67, sill); c.rect(x - 1, y + h + 1.67, w + 2, 0.67, mix(sill, '#120a14', 0.6))
+        c.sh(x - 1, y + h + 2.34, w + 2, 1.5, 0.3, soft=False)                     # the sill's shadow on the brick
+    else:
+        c.rect(x, mr, w, 2, frame); c.rect(x + w // 2, y, 1, mr - y, frame)
+        c.rect(x - 1, y + h + 1, w + 2, 1, sill)
 
 
 def fire_escape(c, x, y, w, floors, fh, col='#140c14', hi='#4a3440'):
@@ -252,11 +561,14 @@ def fire_escape(c, x, y, w, floors, fh, col='#140c14', hi='#4a3440'):
         for ky in range(py + 2, py + fh - 1, 2):
             c.rect(lx, ky, 4, 1, col)
         c.line([(lx, py + 2), (lx, py + fh)], col); c.line([(lx + 4, py + 2), (lx + 4, py + fh)], col)
+        if getattr(c, 'ss', 1) > 1:   # finer than a pixel: the brackets under the grating and its shadow on the wall
+            c.line([(x, py + 1.5), (x + w * 0.3, py + 7)], col, 0.5); c.line([(x + w, py + 1.5), (x + w * 0.7, py + 7)], col, 0.5)
+            c.sh(x, py + 2, w, 2.5, 0.25, soft=False)
 
 
 def laundry(c, x0, x1, y, rng, sag=4):
-    pts = [(x0 + (x1 - x0) * t / 10, y + math.sin(t / 10 * math.pi) * sag) for t in range(11)]
-    c.line(pts, '#2a1a24')
+    pts = [(x0 + (x1 - x0) * t / 20, y + math.sin(t / 20 * math.pi) * sag) for t in range(21)]
+    c.line(pts, '#2a1a24', 0.5 if getattr(c, 'ss', 1) > 1 else 1)
     k = x0 + 4
     while k < x1 - 6:
         t = (k - x0) / (x1 - x0); yy = y + math.sin(t * math.pi) * sag
@@ -278,6 +590,22 @@ def tenement(c, x, w, top, seed, bcol=BRICK):
         for k in range(tx + 1, tx + 14, 3):
             c.rect(k, top - 16, 1, 11, '#32202a')
         c.rect(tx + 2, top - 5, 1, 3, '#1a0e16'); c.rect(tx + 11, top - 5, 1, 3, '#1a0e16')
+    if getattr(c, 'ss', 1) > 1:
+        # roof junk finer than a pixel: TV aerials, a vent cowl, chimney pots, a pigeon or two on the cornice
+        for _ in range(int(rng.integers(1, 4))):
+            ax = x + rng.uniform(4, w - 4); ah = rng.uniform(8, 16)
+            c.line([(ax, top - 3), (ax, top - 3 - ah)], '#1a0e16', 0.4)
+            for k in range(3):
+                yy = top - 3 - ah + 1.5 + k * 2.2; hw = 4 - k
+                c.line([(ax - hw, yy), (ax + hw, yy)], '#1a0e16', 0.3)
+        if rng.random() < 0.7:
+            cx_ = x + rng.uniform(6, w - 10)
+            c.rect(cx_, top - 9, 5, 6, '#24141e'); c.rect(cx_ - 0.5, top - 9.6, 6, 0.8, '#3a2430')
+            for k in range(3):
+                c.rect(cx_ + 0.5 + k * 1.6, top - 11, 1.0, 1.8, '#5a2e28')
+        for _ in range(int(rng.integers(0, 3))):
+            bx_ = x + rng.uniform(2, w - 4)
+            c.mask(c.ell(bx_, top - 4.2, 1.2, 0.9), '#3a3440'); c.dot(bx_ + 0.8, top - 5.0, '#3a3440', 0.7)
     # windows in rows
     fh = 22
     for fy in range(top + 8, c.h - 30, fh):
@@ -309,8 +637,10 @@ def tenement(c, x, w, top, seed, bcol=BRICK):
 
 
 def mid():
+    """the tenements behind the street, painted 3x and averaged down (SC: AA edges, finer brick, fittings and wires)"""
     w, h = 768, 200
-    c = C(w, h)
+    c = SC(w, h, 3)
+    SS = c.ss
     rng = np.random.default_rng(31)
     x = 0
     seeds = [3, 8, 13, 17, 23, 29, 37]
@@ -320,7 +650,7 @@ def mid():
         bw = int(rng.integers(80, 140))
         if x + bw > w - 30:
             bw = w - x
-        top = int(rng.integers(20, 70))
+        top = int(rng.integers(34, 92))     # lower roofs than before, so the city across the river shows between them
         cols = [BRICK, ['#22182a', '#2e2238', '#3a2c44', '#4a3a52'], ['#2a1a1a', '#3a2424', '#4a2e2c', '#5a3a36']][i % 3]
         tenement(c, x, bw, top, seeds[i % len(seeds)], cols)
         tops.append((x, bw, top))
@@ -329,18 +659,26 @@ def mid():
     # the hand on the distance too: every block leans its own way and its roofline is knocked about
     for k, (x0, bw, t0) in enumerate(tops):
         lean = [2, -2, 3, -1, -3, 2, 1][k % 7]
-        for y in range(h):
-            dx = int(round(lean * (h - y) / h))
+        X0, X1 = x0 * SS, (x0 + bw) * SS
+        for y in range(h * SS):
+            dx = int(round(lean * SS * (h * SS - y) / (h * SS)))     # leaning by fractions of a pixel, not whole steps
             if dx:
-                seg = c.a[y, x0:x0 + bw].copy()
-                c.a[y, x0:x0 + bw] = np.roll(seg, dx, 0)
+                seg = c.a[y, X0:X1].copy()
+                c.a[y, X0:X1] = np.roll(seg, dx, 0)
                 if dx > 0:
-                    c.a[y, x0:x0 + dx] = seg[0]
+                    c.a[y, X0:X0 + dx] = seg[0]
                 else:
-                    c.a[y, x0 + bw + dx:x0 + bw] = seg[-1]
+                    c.a[y, X1 + dx:X1] = seg[-1]
         for _ in range(bw // 14):
             cx = x0 + int(rng.integers(2, max(3, bw - 4))); cw = int(rng.integers(2, 5))
-            c.a[t0 - 3:t0 - 1, cx:cx + cw] = 0
+            c.a[(t0 - 3) * SS:(t0 - 1) * SS, cx * SS:(cx + cw) * SS] = 0
+    # wires between the roofs: phone and power lines sagging across, a pair of shoes slung over one
+    for k in range(len(tops) - 1):
+        x0, bw, t0 = tops[k]; t1 = tops[k + 1][2]
+        for j in range(2):
+            ya, yb = t0 + 6 + j * 5, t1 + 8 + j * 4
+            pts = [(x0 + bw - 20 + 40 * t / 16, ya + (yb - ya) * t / 16 + math.sin(t / 16 * math.pi) * (5 + j * 2)) for t in range(17)]
+            c.line(pts, '#1a0e16', 0.34)
     # laundry lines between buildings
     for k in range(len(tops) - 1):
         x0, bw, t0 = tops[k]; x1 = tops[k + 1][0]
@@ -358,7 +696,7 @@ def mid():
     op = a[..., 3] > 0
     a[..., :3] = (a[..., :3] * 0.82 + np.array([10, 4, 18]) * 0.18).astype(np.int32)
     c.a = np.clip(a, 0, 255).astype(np.uint8)
-    return haze(c.img(), '#3a1626', .32, .52)   # 遠景は柔らかく: the mid layer sits in the night mist
+    return glow(haze(c.img(), '#3a1626', .24, .44), 150, 3.0, 0.55)   # 遠景は柔らかく: the mist, and the lit windows bleeding into it: the mid layer sits in the night mist
 
 
 # ================================================================ the street (ground tile 64 wide, from GROUND)
@@ -827,6 +1165,30 @@ def weather(c, kind, w, seed, floors):
         rig['win'][:] = [(x + lean_x[min(c.h - 1, y + 14)], y) for (x, y) in rig['win']]
         rig['lit'][:] = [(x + lean_x[min(c.h - 1, y + 14)], y, k) for (x, y, k) in rig['lit']]
     return lean_x
+
+
+def glow(img, thr, rad, k):
+    """light bleeding out of the bright pixels (lit windows, signs, lamps) into the night air around them"""
+    from PIL import ImageFilter
+    a = np.array(img).astype(np.float32)
+    lum = a[..., :3].max(2)
+    src = np.where((lum > thr)[..., None] & (a[..., 3:4] > 0), a[..., :3], 0).astype(np.uint8)
+    bl = np.array(Image.fromarray(src, 'RGB').filter(ImageFilter.GaussianBlur(rad)), np.float32)
+    a[..., :3] = np.where(a[..., 3:4] > 0, a[..., :3] + bl * k, a[..., :3])
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def mist(img, col, y0, y1, k0, k1):
+    """river mist rising over the lower part of a distant layer (lights still glow through it)"""
+    a = np.array(img).astype(np.float32)
+    h = a.shape[0]
+    y = np.arange(h)
+    k = np.clip((y - y0) / max(1, y1 - y0), 0, 1) * (k1 - k0) + k0
+    k = np.where(y < y0, 0, k)[:, None, None]
+    lum = a[..., :3].max(2, keepdims=True)
+    k = k * np.where(lum > 150, 0.4, 1.0)
+    a[..., :3] = a[..., :3] * (1 - k) + np.array(hx(col)[:3], np.float32) * k
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
 
 
 def haze(img, col, k0, k1, lift=0.0):
