@@ -21,6 +21,9 @@ const PARTS = {
 const BOSS_HP = { thunder: 0.9, maelstrom: 1.1, goliath: 1.7, hive: 1.75, crown: 1.25 };
 // a phase inside a period that a faster fire rate may have shortened below it
 const phz = (per, k) => Math.min(k, per - 1);
+// HIVE MOTHER's searchlight lock: frames for the sight to close, the beam's turn while locked (rad/frame: the ship at full
+// speed outruns it), how far off the beam breaks the lock, and the rest before it can lock again
+const HIVE_LOCK = 54, HIVE_TRACK = 0.008, HIVE_BREAK = 0.16, HIVE_REST = 150;
 const BOSS_FM = [1.3, 1.1, 0.95, 0.74, 0.72];   // (the 2nd round on ×0.85 in fm(): a little more fire, こあ2 2026-12-14)   // HIVE quicker again (こあ 2026-12-12「4ボスが弱くなりすぎた」)
 
 // drawing helpers for the bosses (こあ 2026-12-12「ボス全体が書き込み増やしてカッコよく」)
@@ -418,9 +421,29 @@ Object.assign(G, {
     const per2 = Math.max(86, Math.round(96 * fm));   // the last stand keeps its gaps however late the round
     if (open2 && B.t % per2 === phz(per2, 30)) { this.radial(br.x, br.y, 8, 'ebulB', 0.9, B.t * 0.07); }
     if (open2 && B.t % per2 === phz(per2, 74)) this.aimed(br.x - 8, br.y + 4, 'ebul', 1);
-    // its searchlight finds the ship: everything fires sooner
-    B.beam = Math.PI * 0.72 + Math.sin(B.t / 100) * 0.5;
-    const bx = B.sx - 70, by = B.sy + 18, a = Math.atan2(P.y - by, P.x - bx); if (Math.abs(H.angDiff(B.beam, a)) < 0.12 && S.mode === 'play') { if (S.spot <= 0) S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' }); S.spot = 120; }
+    // its searchlight (こあ 2026-12-18「4ボス：スポットされて何か問題ありますか？」→ the old SPOTTED only hurried the GNATs, so it
+    // meant next to nothing here): the beam sweeps; when it finds the ship it LOCKS ON — it turns red and follows the ship,
+    // slower than the ship can fly, while a sight closes round it (HIVE_LOCK frames). Slip out of the beam and the lock is
+    // lost; still in it when the sight closes and the three gun galleries answer down the beam (two shots each). Then the
+    // light rests a while (HIVE_REST) before it can lock again. The SPOTTED x2 of the way does not apply to a boss.
+    const sweep = Math.PI * 0.72 + Math.sin(B.t / 100) * 0.5;
+    const bx = B.sx - 70, by = B.sy + 18, a = Math.atan2(P.y - by, P.x - bx), play = S.mode === 'play';
+    if (B.beam == null) B.beam = sweep;
+    if (B.lock > 0) {
+      B.beam += clamp(H.angDiff(B.beam, a), -HIVE_TRACK, HIVE_TRACK); B.lock--;
+      if (!play || Math.abs(H.angDiff(B.beam, a)) > HIVE_BREAK) { B.lock = 0; B.rest = HIVE_REST >> 1; if (play) { S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 40, n: 'LOST', c: 'm' }); Chip.sfx('nope'); } }
+      else if (B.lock === 0) {
+        B.rest = HIVE_REST; Chip.sfx('flak'); const n = S.gm === 'easy' ? 1 : 2;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) setTimeout0(this, i * 5 + j * 12, () => this.aimed(S.cam + B.sx - 40 + i * 30, B.sy + 18, 'ebulB', 1));
+      }
+      else if (B.lock % 12 === 0) Chip.sfx('alert');
+    } else {
+      if (B.rest > 0) B.rest--;
+      B.beam += clamp(H.angDiff(B.beam, sweep), -0.02, 0.02);   // back to the sweep after a lock
+      if (!B.rest && play && Math.abs(H.angDiff(B.beam, a)) < 0.12 && Math.hypot(P.x - bx, P.y - by) < 230) {
+        B.lock = B.lock0 = HIVE_LOCK; Chip.sfx('alert'); S.pops.push({ x: S.cam + P.x, y: P.y - 26, t: 50, n: 'SPOTTED!', c: 'p' });
+      }
+    }
     this.tick();
   },
   l_hive(B, cam) {
@@ -436,7 +459,8 @@ Object.assign(G, {
   d_hive(B, sx, sy, f) {
     const C = this.bc(B), x = Math.round(sx), y = Math.round(sy), hurt = hurtOf(B);
     // the searchlight beam
-    const bx = x - 70, by = y + 18; for (let r = 10; r < 230; r += 2) { const hw = r * 0.1; for (let k = -hw; k <= hw; k += 2) { const px = bx + Math.cos(B.beam || 0) * r - Math.sin(B.beam || 0) * k, py = by + Math.sin(B.beam || 0) * r + Math.cos(B.beam || 0) * k; if (((px + py) | 0) % 3 === 0) D.px(px, py, '5'); } }
+    const lk = B.lock > 0 && B.st === 'fight' && this.S.mode === 'play';
+    const bx = x - 70, by = y + 18; for (let r = 10; r < 230; r += 2) { const hw = r * 0.1; for (let k = -hw; k <= hw; k += 2) { const px = bx + Math.cos(B.beam || 0) * r - Math.sin(B.beam || 0) * k, py = by + Math.sin(B.beam || 0) * r + Math.cos(B.beam || 0) * k; if (((px + py) | 0) % (lk ? 2 : 3) === 0) D.px(px, py, lk ? (r < 230 * (1 - B.lock / HIVE_LOCK) || (f >> 1) & 1 ? 'p' : 'q') : '5'); } }
     // the stern: fins, nacelles and props (behind the hull)
     for (let k = 0; k < 16; k++) { D.rect(x + 96 + k * 0.5, y - 20 - k, 14 - k * 0.7, 1, C(k === 8 ? 'm' : k > 12 ? 'r' : 'q')); D.rect(x + 96 + k * 0.5, y + 20 + k, 14 - k * 0.7, 1, C(k === 8 ? 'm' : k > 12 ? 'r' : 'q')); }
     for (const dy of [-14, 14]) { ell(x + 104, y + dy, 9, 4, '0'); ell(x + 104, y + dy, 8, 3, C('9')); ell(x + 102, y + dy - 1, 5, 1, C('8')); D.px(x + 97, y + dy, C(((f >> 1) & 1) ? 'n' : 'o'));
