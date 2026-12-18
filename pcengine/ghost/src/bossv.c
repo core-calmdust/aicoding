@@ -66,7 +66,7 @@ static void lend(void) {
     u16 o = D_SPAL_OFS + 512; map3(D_SPAL_BANK + (u8)(o >> 13));
     vce_words((const u8 *)(0x6000 + (o & 0x1FFF)), 256 + MN_SPAL * 16, MN_NPAL * 16); unrom();
   }
-  sat_max -= BS.nsat; BS.sat0 = sat_max; BS.kp[0] = BS.kp[1] = 0xFE; BS.nup = 1;   /* (his entries: neither table has them yet; his blocks to send) */
+  sat_max -= BS.nsat + KCB; BS.sat0 = sat_max; BS.kp[0] = BS.kp[1] = 0xFE; BS.nup = 1;   /* (his entries: neither table has them yet; his blocks to send) */
   BS.von = 1;
 }
 static void sat_clear(u16 tb) { vaddr(tb + (u16)BS.sat0 * 4); for (u8 i = 0; i < BS.nsat * 4; i++) vw(0); }
@@ -75,7 +75,7 @@ static void release(void) {
   map3(D_SPAL_BANK + (u8)((D_SPAL_OFS + BPAL * 32) >> 13));
   vce_words((const u8 *)(0x6000 + ((D_SPAL_OFS + BPAL * 32) & 0x1FFF)), 256 + BPAL * 16, 5 * 16); unrom();
   if (BS.vn) { sc_nt += BS.vn; nslot += BS.vn; spr_flush(); }
-  sat_clear(SATB_A); sat_clear(SATB_B); sat_max += BS.nsat;
+  sat_clear(SATB_A); sat_clear(SATB_B); sat_max += BS.nsat + KCB;
   BS.von = 0; BS.nup = 0;
 }
 

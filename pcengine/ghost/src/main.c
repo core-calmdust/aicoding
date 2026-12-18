@@ -106,7 +106,7 @@ State S NOZP;
 Cart C;
 s32 cam_x, cam_y;                 /* the camera (16.16, the course's coordinates) */
 u16 frame;
-u8 bm_pals; u16 bm_tile0; u16 bm_vce[8 * 16] NOZP __attribute__((used));   /* (used: beam_pals names it in assembly) */ u8 bm_dirty;   /* the flashlight's (beam.c) */
+u8 bm_pals; u16 bm_vce[8 * 16] NOZP __attribute__((used));   /* (used: beam_pals names it in assembly) */ u8 bm_dirty;   /* the flashlight's (beam.c) */
 void beam_init(void); void beam_step(void);
 /* the flashlight's lit palettes to the VCE (at the top of the frame, in the blank) */
 static void beam_pals(void) {
@@ -130,8 +130,7 @@ extern u16 hud_t0;
 void play_start(u8 fresh); void play_step(void); extern u8 play_result;
 void view_draw(void); void hud_init(void); void hud_step(void);
 volatile u16 camx, camy;                 /* the background's camera this frame (world px: x + XOFF), for the test tools */
-u8 cur_world, cur_page; static u8 bands_b, nbands; static u16 bands_o;
-u8 band_k0;   /* (the stage's band at the screen's top: the light's sky colours by band, beam.c / beamsky.c) */
+u8 cur_world, cur_page; u8 bands_b, nbands; u16 bands_o;   /* (beam2.c: the light's sky colours by band) */
 u8 cur_pal_b; u16 cur_pal_o;             /* the world's palettes in ROM (clear.c dims them) */
 /* the screens' dim (clear.c): a colour blended lv/16 toward the dark (game.js K.dim lays a dither of colour 1) */
 u8 dim_lv;
@@ -184,8 +183,7 @@ __attribute__((noinline, section(".rom_bank15"))) void stage_load_b(void) {
   bg_toff = 0; bg_init((u16)(PX(cam_x + (FX_HALF)) + XOFF), (u16)PX(cam_y + FX_HALF));
   camx = (u16)(PX(cam_x + (FX_HALF)) + XOFF);
   hud_t0 = bg_tiles_end();
-  bm_tile0 = hud_t0 + 120;   /* (the light on bare sky: 14 solid tiles, beam2.c) */
-  wsk_c0 = (hud_t0 + 134 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
+  wsk_c0 = (hud_t0 + 120 + 3) >> 2; spr_init((wsk_c0 + 5) << 2); far(13, wsk_init);   /* (the wheels' sparks' 5 cells: view2.c) */
   moon_init();                                        /* (the sky's moon: moon.c) */
   far(5, hud_init);
   far(12, beam_init);
@@ -209,15 +207,17 @@ static void bands(u16 bx, u16 by) {
     u16 y = bd[i * 2];
     if (y <= by) { col = bd[i * 2 + 1]; k0 = i; continue; }
     if (y >= by + PH) break;
-    spl_line[n] = PY + (u8)(y - by); spl_bx[n] = bx & 511; spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
+    spl_line[n] = PY + (u8)(y - by); spl_bx[n] = (bx & 511) | ((u16)(i + 1) << 10); spl_by[n] = y - 1; spl_col[n] = bd[i * 2 + 1]; n++;
   }
-  spl_col[2] = col; band_k0 = k0;
+  spl_col[2] = col; spl_bx[2] |= (u16)(k0 + 1) << 10;   /* (bits 10-13: the band + 1, for the light's colours: irq.s) */
   if (dim_lv) for (u8 i = 2; i < n; i++) spl_col[i] = dim_col(spl_col[i]);
   set4(m4);
   /* the bottom band: a separator line (the backdrop over a blank row), then the HUD's row 62 from line 230 */
   spl_line[n] = PY + PH; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8 - 1; spl_col[n] = VCE_C2; n++;
   spl_line[n] = PY + PH + 1; spl_bx[n] = 0x8000; spl_by[n] = 63 * 8; spl_col[n] = 0; n++;
   spl_line[n] = PY + PH + 2; spl_bx[n] = 0x8000; spl_by[n] = 62 * 8 - 1; spl_col[n] = 0; n++;
+  /* (a band of one line: no time in its interrupt for the light's colours, irq.s setcol) */
+  for (u8 i = 2; i + 1 < n; i++) if ((u8)(spl_line[i + 1] - spl_line[i]) < 2) spl_bx[i] &= ~0x3C00;
   spl_n = n;
   if (S.tut) far(18, tut_bands);   /* (a lesson's box over the world: tut.c) */
   spl_ready = 1;

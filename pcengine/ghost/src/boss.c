@@ -80,6 +80,9 @@ void boss_respawn(void) {
   if (pkind >= 3) pkind = 0;
 }
 
+static const s8 SN64[64] TABSEC = {   /* (sin × 127, 64 steps a turn: the cells' sway) */
+  0,12,25,37,49,60,71,81,90,98,106,112,117,122,125,126,127,126,125,122,117,112,106,98,90,81,71,60,49,37,25,12,
+  0,-12,-25,-37,-49,-60,-71,-81,-90,-98,-106,-112,-117,-122,-125,-126,-127,-126,-125,-122,-117,-112,-106,-98,-90,-81,-71,-60,-49,-37,-25,-12 };
 /* ---------------- the battery cells that float down (game.js stepShots 'cell') ---------------- */
 static void step_cells(void) {
   if (!(sh_kinds & SHK(SK_CELL))) return;
@@ -89,7 +92,7 @@ static void step_cells(void) {
       seen = 1;
       b->t++;
       b->vx -= V(0.55);                                   /* (vx: its place on the screen) */
-      s16 s = sin8((u8)(mulu16((u16)b->t, 869) >> 8));    /* sin(t / 12) */
+      s16 s = (s16)SN64[(u8)(mulu16((u16)b->t, 869) >> 8) >> 2] << 1;    /* sin(t / 12) */
       b->x = cam_x + b->vx + ((s32)s << 9);
       { s32 y = b->y + V(0.8), lim = C.y - V(18); b->y = y < lim ? y : lim; }
       s16 dx = PX(b->x) - PX(C.x), y = PX(b->y), cy = PX(C.y);

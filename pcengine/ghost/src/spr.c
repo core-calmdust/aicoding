@@ -79,12 +79,15 @@ static u8 take(u16 k) {
 /* a cell the game draws itself (key 0x8000 and up): its VRAM cell (address / 64); spr_fresh = 1 when it was not
    there and must be filled (spr_fill). 0xFFFF: no room this frame */
 u8 spr_fresh;
+u8 spr_used, spr_used1;   /* the game's cells this frame, the last (cone.c leaves the cache room for them) */
+static void touch(u8 s) { if (slot_age[s] != frame8) { slot_age[s] = frame8; spr_used++; } }
+u8 spr_slot;   /* (spr_dyn's slot: conea.s keeps its cells' by it) */
 u16 spr_dyn(u16 k) {
   u8 s = find(k);
-  if (s != 255) { slot_age[s] = frame8; spr_fresh = 0; return slot_cell(s); }
+  if (s != 255) { touch(s); spr_fresh = 0; spr_slot = s; return slot_cell(s); }
   if (ups >= spr_up_max) return 0xFFFF;
   s = take(k); if (s == 255) return 0xFFFF;
-  ups++; spr_fresh = 1;
+  ups++; spr_used++; spr_fresh = 1; spr_slot = s;
   return slot_cell(s);
 }
 /* n cells in a row given up by the cache for good (until the next spr_init): the last of its tile cells; returns the
@@ -96,6 +99,8 @@ u16 spr_reserve(u8 n) {
   sc_nt -= n; nslot -= n; hand = 0;
   return sc_c0 + s0;
 }
+/* a slot for key k (cone.c: the light's cells, never looked up by key), 255: none */
+u8 spr_take(u16 k) { return take(k); }
 /* a cell drawn by the game is out of date */
 void spr_forget(u16 k) { u8 s = find(k); if (s != 255) { hdel(k); slot_key[s] = 0xFFFF; slot_age[s] = 0; } }
 /* a cell put up directly: VRAM cell c, palette p */
@@ -106,7 +111,7 @@ void spr_raw(u16 c, s16 x, s16 y, u8 p, u16 a) { sr_c = c; sr_x = x; sr_y = y; s
 __attribute__((noinline)) u16 cell_new(u16 k) {
   if (ups >= spr_up_max) return 0xFFFF;
   u8 s = take(k); if (s == 255) return 0xFFFF;
-  ups++;
+  ups++; spr_used++;
   u16 c = slot_cell(s);
   /* (packed, tools/sprites.py: its place from the table at the start; the cells at 0x6000 (MPR3: the track's, put
      back after), the unpacker in bank 9 at 0x8000) */
@@ -121,7 +126,7 @@ __attribute__((noinline)) u16 cell_new(u16 k) {
 /* the VRAM cell (address / 64) holding ROM cell k, brought in if need be (0xFFFF: no room this frame) */
 u16 cell_of(u16 k) {
   u8 s = find(k);
-  if (s != 255) { slot_age[s] = frame8; return slot_cell(s); }
+  if (s != 255) { touch(s); return slot_cell(s); }
   return cell_new(k);
 }
 
@@ -141,6 +146,6 @@ void spr_end(void) {
   /* (the entries the last use of this table had past this frame's: off the screen) */
   if (sat_n < n) { vaddr(sat_base + (u16)sat_n * 4); for (u8 i = sat_n; i < n; i++) { vw(0); vw(0); vw(0); vw(0); } }
   vreg(0x13, sat_base);
-  sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++;
+  sat_prev[b] = sat_n; satb_b ^= 1; sat_n = 0; ups = 0; frame8++; spr_used1 = spr_used; spr_used = 0;
   sat_base = satb_b ? SATB_B : SATB_A;
 }

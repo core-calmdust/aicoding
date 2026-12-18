@@ -9,6 +9,7 @@ vdc_ar: .byte 0
 .global vbl_count
 vbl_count: .byte 0
 spl_i: .byte 0
+lc_t: .byte 0
 .section .bss,"aw",@nobits
 .global spl_n, spl_line, spl_bx, spl_by, spl_col, spl_ready
 spl_ready: .byte 0
@@ -169,4 +170,31 @@ setcol:
   sta $0404
   lda cur_col+1,x
   sta $0405
+  ; the light's sky colours for the band (sprite palette 14, colours 13-15: beam2.c lc_tab), from bits 10-13 of bx
+  lda cur_bx+1,x
+  and #$3C
+  beq 1f
+  phy
+  lsr a
+  sta lc_t
+  asl a
+  adc lc_t        ; (c clear: the lsr of a multiple of 4)
+  tay
+  lda #$ED
+  sta $0402
+  lda #$01
+  sta $0403
+  lda lc_tab-6,y
+  sta $0404
+  lda lc_tab-5,y
+  sta $0405
+  lda lc_tab-4,y
+  sta $0404
+  lda lc_tab-3,y
+  sta $0405
+  lda lc_tab-2,y
+  sta $0404
+  lda lc_tab-1,y
+  sta $0405
+  ply
 1: rts

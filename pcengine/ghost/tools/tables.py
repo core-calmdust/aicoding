@@ -43,9 +43,35 @@ for warm in (0, 1):
                 L = LT[warm][lv][ch]
                 bl += [c + ((7 - c) * L * a16 + 56) // 112 for c in range(8)]
 open(os.path.join(B, 'blut.inc'), 'w').write(','.join(map(str, bl)) + '\n')
-# beamr.s: i² (low, high bytes) and √(128 i + 64)
-with open(os.path.join(B, 'beamt.inc'), 'w') as f:
-    f.write('SQ_LO:\n' + ''.join('  .byte ' + ','.join(str((i * i) & 255) for i in range(j, j + 16)) + '\n' for j in range(0, 256, 16)))
-    f.write('SQ_HI:\n' + ''.join('  .byte ' + ','.join(str((i * i) >> 8) for i in range(j, j + 16)) + '\n' for j in range(0, 256, 16)))
-    f.write('SQRT_T:\n' + ''.join('  .byte ' + ','.join(str(min(255, round(math.sqrt(i * 128 + 64)))) for i in range(j, min(j + 16, 256))) + '\n' for j in range(0, 256, 16)))
-
+# the light's cone on the sky (beam.c cone_setup, cone.c, conea.s): three nested levels, each the lamp's two sides at ±φ1
+# and two chords at ∓φ2 through its tip L = R·len along the aim (fitted to the browser's beamField at 40 / 90 / 170);
+# the first level's far end blunt (φ2 = 90° − φ1/2: its corners on the circle). φ in 1/4 byte-turns, for the half-angle
+# steps 10, 12, 14, 16, 18°: [hq][level][φ1, φ2]
+CONE_LV = [(0.94, 1.0, None), (0.70, 1.04, 0.9), (0.34, 0.68, 0.55)]
+cph = []
+for hq in range(5):
+    t = math.tan(math.radians(10 + 2 * hq))
+    for k, (s1, R, s2) in enumerate(CONE_LV):
+        f1 = math.degrees(math.atan(s1 * t)); f2 = 90 - f1 / 2 if s2 is None else math.degrees(math.atan(s2 * t))
+        cph += [round(f1 / 360 * 1024), round(f2 / 360 * 1024)]
+open(os.path.join(B, 'coneph.inc'), 'w').write(','.join(map(str, cph)) + '\n')
+# the sky light's colours (beam2.c cone_cols): [warm][dip][level][B R G][c], c the band's channel (0..7): the browser's
+# 'screen' of the light at the level's least intensity over it (tools: game.js beamField's colour ramp, top .66)
+def _lvc(t, warm):
+    K = [(0, 'l'), (0.45, 'l'), (0.72, 'D'), (1, '7')]
+    RGB = {'l': (255, 236, 140), 'D': (255, 250, 215), '7': (255, 255, 255)} if not warm else {'l': (255, 160, 60), 'D': (255, 200, 120), '7': (255, 230, 190)}
+    k = 0
+    while k < 2 and t > K[k + 1][0]: k += 1
+    u = (t - K[k][0]) / (K[k + 1][0] - K[k][0]); A = RGB[K[k][1]]; Bc = RGB[K[k + 1][1]]
+    return [A[j] + (Bc[j] - A[j]) * u for j in range(3)], 0.66 * t ** 0.9
+sl = []
+for warm in (0, 1):
+    for dip in (0, 1):
+        for v in (40, 90, 170):
+            c, al = _lvc(v / 255, warm)
+            if dip: al *= 14 / 16
+            for ch in (2, 0, 1):   # (B R G)
+                for q in range(8):
+                    bg = q * 255 / 7; s = 255 - (255 - bg) * (255 - c[ch]) / 255
+                    sl.append(min(7, max(q, round((bg + (s - bg) * al) / 255 * 7))))
+open(os.path.join(B, 'slut.inc'), 'w').write(','.join(map(str, sl)) + '\n')

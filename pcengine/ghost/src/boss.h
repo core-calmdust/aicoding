@@ -13,6 +13,7 @@
 #define B_MANOR 27
 #define B_MANORV 28
 #define B_MANORB 29
+#define KCB 12          /* (in a fight, the light's sky cells' entries: after his and the moon's, cone.c) */
 enum { BK_NONE, BK_RING, BK_CLOCK, BK_STORM, BK_MANOR };          /* (level.js BOSS: LH_BOSS) */
 enum { BS_ENTER, BS_CLOSED, BS_OPEN };                              /* MR. MIDNIGHT's */
 enum { BS_SWING = 1, BS_CHIME };                                    /* KING CUCKOO's (after BS_ENTER) */
