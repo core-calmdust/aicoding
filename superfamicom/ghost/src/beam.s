@@ -828,8 +828,8 @@ MathRegs:
   lda st_flags
   and #1
   beq :+
-  lda #$20                   ; dark: no math inside the colour window (the holes), the fixed colour subtracted
-  sta f:mr_cg
+  lda #$20                   ; dark: no math inside the colour window (the holes); channel 6 writes CGADSUB per line
+  sta f:mr_cg                ; (DkGrey), this one stays while it does not (a stage card: COLDATA 0, nothing taken off)
   lda #$A7
   bra :++
 : lda #$10                   ; the flashlight: math only inside the window, the fixed colour added
@@ -857,16 +857,25 @@ DkSwap:
   beq @n
   lda f:st_on
   ora f:sc_on
-  ora hd6_want
   bne @n
+  lda hd6_want               ; (3: last frame's dark; 1, 2: a card's caption, the tally)
+  beq :+
+  cmp #3
+  bne @n
+:
 .ifndef DKOFF
   lda #1
   sta f:dk_sw
   phx
   tyx
   ply
+  rtl
 .endif
-@n: rtl
+@n: lda hd6_want             ; (no dark this frame: channel 6 the flashlight's colour again)
+  cmp #3
+  bne :+
+  stz hd6_want
+: rtl
 
 DarkFix:
   .a16
@@ -1111,38 +1120,59 @@ DarkFix:
   inx
   dec t4
   bne @bl
-@col: ; the colour: nothing on the HUD's lines, the dark (thinned by the attic's lightning) on the world's
-  jsr DkGrey
-  ora #$E0
-  pha
+@col: ; the colour math per line (channel 6 as CGADSUB ×2, COLDATA ×2: hd6_want 3, hdma.s): none on the HUD's lines,
+  ; the dark on the world's (thinned by the attic's lightning). Y is left past the table's end (BeamEnd's bottom-HUD
+  ; entry goes there, unread)
+  jsr DkGrey                 ; A = CGADSUB (high) | COLDATA (low)
+  sta t3
   lda hd_set
   clc
   adc #.loword(hd_col)
   tax
-  pla
   A8
-  sta f:$7E0004,x
-  sta f:$7E0005,x
-  sta f:$7E0007,x
-  sta f:$7E0008,x
   lda #DK_TOP
   sta f:$7E0000,x
-  lda #$E0
+  lda #127
+  sta f:$7E0005,x
+  lda #DK_END-143
+  sta f:$7E000A,x
+  lda #224-DK_END
+  sta f:$7E000F,x
+  lda #0
+  sta f:$7E0014,x
   sta f:$7E0001,x
   sta f:$7E0002,x
-  lda #127
+  sta f:$7E0010,x
+  sta f:$7E0011,x
+  lda #$E0
   sta f:$7E0003,x
-  lda #DK_END-143
+  sta f:$7E0004,x
+  sta f:$7E0012,x
+  sta f:$7E0013,x
+  lda t3+1
   sta f:$7E0006,x
+  sta f:$7E0007,x
+  sta f:$7E000B,x
+  sta f:$7E000C,x
+  lda t3
+  sta f:$7E0008,x
+  sta f:$7E0009,x
+  sta f:$7E000D,x
+  sta f:$7E000E,x
   A16
+  lda #3
+  sta hd6_want
   txa
   clc
-  adc #9
+  adc #21
   tay
   ldx t6
   rtl
 
-; DkGrey: A = the dark's level (the attic: game.js atticFlash, frame % 420: 0-3 frames 3, 4-7 1, 15-17 2, 18-25 1)
+; DkGrey: A = this frame's CGADSUB (high) and COLDATA (low) on the world's lines. The dark: the fixed colour DK_G
+; subtracted and the result halved (BG1-3, the backdrop, OBJ palettes 4-7: ghosts, items, sparks; Stella, the cart
+; and her arm are palettes 0-3, which the colour math never touches). The attic's lightning (game.js atticFlash,
+; frame % 420: 0-3 frames 3, 4-7 1, 15-17 2, 18-25 1) thins it: DK_FLASH.
 DkGrey:
   .a16
   .i16
@@ -1168,14 +1198,19 @@ DkGrey:
   lda f:RDMPYL
   cmp #26
   bcs @n
+  asl
   tax
   lda f:DK_FLASH,x
-  and #$FF
   rts
-@n: lda #DK_G
+@n: lda #DK_N
   rts
 
 DK_BL: .byte 0,<-6,<-9,<-11,<-12,<-13,<-15,<-16,<-16,<-17,<-18,<-19,<-19,<-20,<-20,<-20,<-21,<-21,<-21,<-21,<-21,<-21,<-22,<-21,<-21,<-21,<-21,<-21,<-21,<-20,<-20,<-20,<-19,<-19,<-18,<-17,<-16,<-16,<-15,<-13,<-12,<-11,<-9,<-6,0,83
 DK_BR: .byte 0,6,9,11,12,13,15,16,16,17,18,19,19,20,20,20,21,21,21,21,21,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86
-DK_FLASH:                    ; the attic's flash: 0.86 / 0.6 / 0.35 / 0.1 of the dark
-  .byte 3,3,3,3, 11,11,11,11, DK_G,DK_G,DK_G,DK_G,DK_G,DK_G,DK_G, 7,7,7, 11,11,11,11,11,11,11,11
+DK_N = DK_AD<<8|$E0|DK_G       ; the dark
+DK_F3 = $00E0                ; (atticFlash 3: the browser's black at 0.1: no math)
+DK_F2 = $B7E0|DK_G           ; (2, at 0.35: the fixed colour taken off, not halved)
+DK_F1 = DK_AD<<8|$E0         ; (1, at 0.6: halved only)
+DK_FLASH:
+  .word DK_F3,DK_F3,DK_F3,DK_F3, DK_F1,DK_F1,DK_F1,DK_F1, DK_N,DK_N,DK_N,DK_N,DK_N,DK_N,DK_N, DK_F2,DK_F2,DK_F2
+  .word DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1,DK_F1

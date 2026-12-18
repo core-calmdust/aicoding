@@ -266,11 +266,12 @@ for (const s of list) {
 const tb = Buffer.alloc(NSTG * 3); stageHdr.forEach((a, i) => tb.writeUIntLE(a || stageHdr[list[0]], i * 3, 3)); rom.sym('STAGES', rom.put(tb));
 { const lb = Buffer.alloc(NSTG * 3); lampHdr.forEach((a, i) => a && lb.writeUIntLE(a, i * 3, 3)); rom.sym('LAMPS', rom.put(lb)); }
 // --- sprites: per group a palette block (16 colours × palettes) and a frame pointer table (3 bytes a frame)
-let stellaPals = null, cartPals = null;
+let stellaPals = null, cartPals = null; const MIX = require('./misc');
 for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   const r = SP.packGroup(SP.load(g), g === 'arm' ? { pals: [GX.ARM_PAL] } : undefined), G = g.toUpperCase();   // (the arm's palette carries the ghosts' extras' colours too)
   if (g === 'stella') stellaPals = r.palKeys;
   if (g === 'cart') { cartPals = r.palKeys; if (r.pal.length !== 1) throw new Error('ouch: the cart in one palette'); }
+  if (g === 'cart' && (r.palKeys[0][MIX.idx7('m') - 1] !== 'p' || r.palKeys[0][MIX.idx7('7') - 1] !== '7')) throw new Error('the cart\'s palette: the knob tile in it is no longer the lit warning lamp (things.s LampDraw)');
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
   const fa = r.frames.map(f => rom.put(f));

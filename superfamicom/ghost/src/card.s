@@ -1079,7 +1079,10 @@ CardHdma:
   AI16
   lda card_on
   bne :+
-  stz hd6_want
+  lda f:dk_sw                ; (a dark stage's frame: channel 6 is its colour math, beam.s DarkFix)
+  beq @z
+  lda #3
+@z: sta hd6_want
   rtl
 : ; palette 4 at the top: fixed colours and this frame's bulbs
   ldy #70

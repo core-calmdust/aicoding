@@ -413,7 +413,7 @@ PsHdma:
   bra :++
 : lda #$FF
   sta CGADSUB
-  lda #$E0|DK_G
+  lda #$E0|DK_PS
 : sta COLDATA
   lda hdma_on
   and #$9F

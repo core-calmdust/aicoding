@@ -6,6 +6,7 @@ OT_CP = 288                  ; the checkpoint: pennant pieces 0-3, plate pieces 
 OT_SM = 320                  ; MISC_SM's 8×8 tiles
 OT_IT = 384                  ; the items' frames: battery, candy, apple (one piece each)
 A_P6 = $3C00                 ; priority 3, palette 6
+A_P2 = $3400                 ; priority 3, palette 2 (the cart's: LampDraw)
 A_P7 = $3E00
 MAXPOP = 10
 MAXFX = 32
@@ -749,65 +750,10 @@ CpDraw:
   inc cd_i
   bra @c
 
-; LampDraw: the warning lamps by the broken rails blink slowly (game.js: 32 frames, lit for the first 16; the world's
-; picture is the lit lamp, so only the dark half is drawn, a sprite over the lamp's head). Their list follows the
-; checkpoints' in cps_p: a count, then x, y of each lamp's centre.
+; LampDraw: (LampDrawL, CODE1)
 LampDraw:
-  .a16
-  .i16
-  lda frame
-  and #16
-  bne :+
+  jsl LampDrawL
   rts
-: lda [cps_p]
-  and #$FF
-  asl
-  asl
-  inc a
-  tay
-  lda [cps_p],y
-  and #$FF
-  sta cd_i
-  iny
-@l: lda cd_i
-  bne :+
-  rts
-: dec cd_i
-  lda [cps_p],y
-  sec
-  sbc cam_x+2
-  sec
-  sbc #3
-  cmp #.loword(-8)
-  bmi @n
-  cmp #256
-  bpl @n
-  sta t0
-  iny
-  iny
-  lda [cps_p],y
-  dey
-  dey
-  sec
-  sbc cam_y+2
-  clc
-  adc #OBJ_TOP-3
-  cmp #.loword(-8)
-  bmi @n
-  cmp #224
-  bpl @n
-  sta t1
-  lda #OT_SM+TL_lampoff|A_P6
-  sta t2
-  stz t3
-  phy
-  jsr SprPut
-  ply
-@n: iny
-  iny
-  iny
-  iny
-  bra @l
 
 ; DashDraw: the BIG JUMP signs' running lights (game.js: the bulbs where ((frame >> 2) + i) % 5 == 0 along the top and
 ; bottom edges, x − 34 + 5i at y − 59 and y − 31; the chevron (frame >> 3) % 3 at x − 28 + 7k, y − 45). The world has
@@ -953,6 +899,8 @@ DashOne:
 
 .segment "BSS"
 cd_i: .res 2
+ld_a: .res 2                 ; (LampDraw: the tile and attributes, the offset to the tile's top-left)
+ld_o: .res 2
 cd_x: .res 2
 cd_y: .res 2
 cd_d: .res 2
@@ -1715,4 +1663,84 @@ BcdToPd:
   A16
   stx pd_n
   rts
+.segment "CODE"
+
+.segment "CODE1"
+; LampDraw: the warning lamps by the broken rails blink slowly (game.js: 32 frames, lit for the first 16; the world's
+; picture is the lit lamp, so only the dark half is drawn, a sprite over the lamp's head). Their list follows the
+; checkpoints' in cps_p: a count, then x, y of each lamp's centre.
+LampDrawL:
+  .a16
+  .i16
+  lda #OT_SM+TL_lampoff|A_P6
+  sta ld_a
+  lda #3
+  sta ld_o
+  lda frame
+  and #16
+  bne @go
+  ; the lit half on a dark stage (game.js drawDark: a hole round the lit lamp): the world's lamp is dimmed with the rest,
+  ; so its lit head is put over it as a sprite in the cart's palette (2: the colour math never touches OBJ palettes
+  ; 0-3). The checkpoint's knob tile is that head (a disc r 2 of index 3 with a glint of 6: 'p' and '7' in the cart's
+  ; palette; pack.js checks it)
+  lda st_flags
+  and #1
+  bne :+
+  rtl
+: lda #OT_SM+TL_knobu|A_P2
+  sta ld_a
+  lda #2
+  sta ld_o
+@go: lda [cps_p]
+  and #$FF
+  asl
+  asl
+  inc a
+  tay
+  lda [cps_p],y
+  and #$FF
+  sta cd_i
+  iny
+@l: lda cd_i
+  bne :+
+  rtl
+: dec cd_i
+  lda [cps_p],y
+  sec
+  sbc cam_x+2
+  sec
+  sbc ld_o
+  cmp #.loword(-8)
+  bmi @n
+  cmp #256
+  bpl @n
+  sta t0
+  iny
+  iny
+  lda [cps_p],y
+  dey
+  dey
+  sec
+  sbc cam_y+2
+  clc
+  adc #OBJ_TOP
+  sec
+  sbc ld_o
+  cmp #.loword(-8)
+  bmi @n
+  cmp #224
+  bpl @n
+  sta t1
+  lda ld_a
+  sta t2
+  stz t3
+  phy
+  jsl SprPutL
+  ply
+@n: iny
+  iny
+  iny
+  iny
+  bra @l
+
 .segment "CODE"
