@@ -66,7 +66,7 @@ __attribute__((noinline)) static u8 light_on(void) { return beam_on && S.mode ==
 #ifndef BM_PLANT
 #define BM_PLANT 40
 #endif
-extern u8 cn_on;   /* conea.s (bank 12) */
+extern u8 cn_on, cz_kb[2];   /* conea.s (bank 12) */
 void beam_step(void) {
   far(13, beam_pal_step);
   /* at 30 Hz, in two halves: the cone on even frames, its tiles on odd ones (the HUD's work is on odd frames too,
@@ -102,7 +102,7 @@ static u8 cone_setup(void) {
   ck_a = a4; ck_h = hq; ck_l = lq;
   cs_a4 = a4; cs_ln = (s16)lq << 3; cs_ph = CPH + hq * 6; cs_sin = QSIN; cs_cot = COT;
   cone_plan();
-  cn_on |= 4;
+  cn_on |= 4; cz_kb[1] |= 0x40;   /* (its outline anew too: outline.c) */
   return 1;
 }
 
