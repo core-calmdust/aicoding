@@ -77,7 +77,7 @@ ROUND=2 EXTRA="--init $HOME/shogi-nnue-work/prev.bin --lr 0.0003" bash board/sho
 | `progress.py` | 局面から対局の進み具合（進行度）を出す重みを作る（`gtrain.py --progress` で、出力の8区分を持ち駒の枚数ではなく進行度で選ぶ。`--check` で学習側とエンジン側の区分が一致するか確認） |
 | `pilot-prog.sh` | 進行度で出力を分ける小さな試験（micro を教師にした d と区分だけが違う学習と対局） |
 | `prod-prog.sh` | サイトのネット（2048 幅で2周 → 1280 に絞り込み）を、進行度の区分で作り直して対局まで行う |
-| `pilot-ls.sh` | 記事（記録 1.02）の軽い部品の小さな試験：出力の区分を両玉の段で16に分ける（`gtrain.py --bucket kings --ob 16`）、出力側の層を DenseConcat 型にする（`--head dense`）。幅1024で学習して対局まで |
+| `pilot-ls.sh` | 記事（記録 1.02・1.03）の小さな試験：出力の区分を両玉の段で16に分ける（`gtrain.py --bucket kings --ob 16`）、出力側の層を DenseConcat 型にする（`--head dense`）、駒同士の利きの入力 Threat（`--threat compact|full --threat-width 512`、特徴の計算は `../../nnue-threat.h`）。幅1024で学習して対局まで（Threat は同じ時間の対局も） |
 | `paircheck.py` | pair 型のネット（NUEP／NUEX）で、学習器の出力とエンジンの評価値・区分が一致するかを確かめる |
 | `psv.h` | PackedSfenValue の読み取りと、エンジンと同じ入力特徴の計算 |
 

@@ -46,3 +46,28 @@ long gfeed_fill(const PSV *d, long n, uint16_t *fu, uint16_t *ft, int16_t *score
   for (int t = 0; t < threads; t++) { pthread_join(th[t], 0); good += jb[t].good; }
   return good;
 }
+
+/* (2026-12-18, doc 1.03) gfeed_threat(d, n, mode, tu, tt, res, threads): the threat features (../../nnue-threat.h, mode THR_FULL or
+   THR_COMPACT) of the side to move (tu) and of the other side (tt), THR_MAX a record, sorted, padded with the number of rows;
+   a record with more than THR_MAX gets result -2 (no weight). Returns the largest count. */
+#include "../../nnue-threat.h"
+typedef struct { const PSV *d; long a, b; int mode; uint32_t *tu, *tt; int8_t *res; int mx; } TJob;
+static void *tjob(void *arg) {
+  TJob *j = arg; const uint32_t pad = j->mode == THR_COMPACT ? THR_ROWS_COMPACT : THR_ROWS_FULL;
+  for (long i = j->a; i < j->b; i++) {
+    uint32_t *u = j->tu + i * THR_MAX, *t = j->tt + i * THR_MAX; Pos p;
+    for (int k = 0; k < THR_MAX; k++) u[k] = t[k] = pad;
+    if (psv_decode(&j->d[i], &p)) continue;
+    const int a = thr_list(p.board, p.side, j->mode, u, THR_MAX), b = thr_list(p.board, p.side ^ 1, j->mode, t, THR_MAX);
+    if (a > THR_MAX || b > THR_MAX) { j->res[i] = -2; for (int k = 0; k < THR_MAX; k++) u[k] = t[k] = pad; continue; }
+    if (a > j->mx) j->mx = a; if (b > j->mx) j->mx = b;
+  }
+  return 0;
+}
+int gfeed_threat(const PSV *d, long n, int mode, uint32_t *tu, uint32_t *tt, int8_t *res, int threads) {
+  if (threads < 1) threads = 1; if (threads > 64) threads = 64;
+  thr_init(); pthread_t th[64]; TJob jb[64]; int mx = 0;
+  for (int t = 0; t < threads; t++) { jb[t] = (TJob){ d, n * t / threads, n * (t + 1) / threads, mode, tu, tt, res, 0 }; pthread_create(&th[t], 0, tjob, &jb[t]); }
+  for (int t = 0; t < threads; t++) { pthread_join(th[t], 0); if (jb[t].mx > mx) mx = jb[t].mx; }
+  return mx;
+}

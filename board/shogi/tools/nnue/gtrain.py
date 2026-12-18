@@ -14,6 +14,8 @@ small MLP beside the linear output, on the clipped (not squared) first-layer out
     --form pair                   another layer form (PairNet below): the NUEP file, read by the native tools only
     --bucket kings --ob 16        (2026-12-18, form pair) the output buckets by both kings' ranks (4 x 4) instead of the pieces in hand
     --head dense                  (2026-12-18, form pair) the dense head (PairNet below); both of these write the NUEX file
+    --threat full|compact --threat-width 512   (2026-12-18, form pair, doc 1.03) the threat input (../../nnue-threat.h): its rows
+                                  feed the first --threat-width columns of each half of the first layer (NUEX)
     --progress p.prg              the 8 output buckets by the game's progress (progress.py's file) instead of the pieces in hand;
                                   the file is written after the net (kptool / usimatch read it there)
     --snap N    also writes out.bin.pNNN every N positions (default 500 million), to play the stages against each other
@@ -33,10 +35,12 @@ W1CLIP, W2CLIP, ACLIP = 1.98, 60.0, 1.98
 def feeder():
     lib = os.path.join(HERE, 'libgfeed.dylib' if sys.platform == 'darwin' else 'libgfeed.so')
     src = os.path.join(HERE, 'gfeed.c')
-    if not os.path.exists(lib) or os.path.getmtime(lib) < os.path.getmtime(src):
+    hdr = os.path.join(HERE, '..', '..', 'nnue-threat.h')
+    if not os.path.exists(lib) or os.path.getmtime(lib) < max(os.path.getmtime(src), os.path.getmtime(hdr)):
         subprocess.run(['cc', '-O3', '-shared', '-fPIC', '-w', '-o', lib, src, '-lpthread'], check=True)
     L = ctypes.CDLL(lib); L.gfeed_fill.restype = ctypes.c_long; L.gfeed_bucket.argtypes = [ctypes.c_int]; L.gfeed_bucket(BMODE)
     L.gfeed_fill.argtypes = [ctypes.c_void_p, ctypes.c_long] + [ctypes.c_void_p] * 6 + [ctypes.c_int]
+    L.gfeed_threat.restype = ctypes.c_int; L.gfeed_threat.argtypes = [ctypes.c_void_p, ctypes.c_long, ctypes.c_int] + [ctypes.c_void_p] * 3 + [ctypes.c_int]
     return L
 
 class Data:
@@ -61,7 +65,10 @@ class Data:
         rs = np.empty(n, np.int8); ply = np.empty(n, np.uint16); bk = np.empty(n, np.uint8)
         p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
         self.L.gfeed_fill(p(buf), n, p(fu), p(ft), p(sc), p(rs), p(ply), p(bk), self.threads)
-        return fu, ft, sc, rs, ply, bk
+        if not TMODE: return fu, ft, sc, rs, ply, bk
+        tu = np.empty((n, THR_MAX), np.uint32); tt = np.empty((n, THR_MAX), np.uint32)
+        mx = max(1, self.L.gfeed_threat(p(buf), n, TMODE, p(tu), p(tt), p(rs), self.threads))
+        return fu, ft, sc, rs, ply, bk, np.ascontiguousarray(tu[:, :mx]), np.ascontiguousarray(tt[:, :mx])
     def run(self):
         while True:
             n = min(self.chunk, self.total - self.pos)
@@ -130,8 +137,8 @@ class PairNet(torch.nn.Module):
     the skip is the difference of the last two first-layer outputs. The first small layer has a part shared by every bucket
     (MS, Ms: with 16 buckets each sees a sixteenth of the data), added into each bucket's weights when the file is written.
     --bucket kings / --head dense write NUEX (the NUEP header + the bucket mode and the head; engine.c -DNUE_PKING / -DNUE_PDENSE)."""
-    def __init__(s, H, OB, N1, N2, dense=False, kings=False):
-        super().__init__(); P = torch.nn.Parameter; s.H, s.OB, s.N1, s.N2, s.dense, s.kings = H, OB, N1, N2, dense, kings
+    def __init__(s, H, OB, N1, N2, dense=False, kings=False, tmode=0, T=0):
+        super().__init__(); P = torch.nn.Parameter; s.H, s.OB, s.N1, s.N2, s.dense, s.kings, s.tmode, s.T = H, OB, N1, N2, dense, kings, tmode, T
         NO = N1 if dense else N1 + 1; s.NO = NO
         s.W1 = P(torch.randn(IN, H) * 0.05); s.B1 = P(torch.full((H,), 0.1))
         s.MA = P(torch.randn(OB * NO, H) * (2.0 / math.sqrt(H))); s.Ma = P(torch.zeros(OB * NO))
@@ -141,12 +148,18 @@ class PairNet(torch.nn.Module):
             s.MC = P(torch.randn(OB, 2 * N1 + 2 * N2) * (1.0 / math.sqrt(2 * N1 + 2 * N2)))
         else: s.MC = P(torch.randn(OB, N2) * (1.0 / math.sqrt(N2)))
         s.Mo = P(torch.zeros(OB))
-    def forward(s, fu, ft, bk, ftmode):
+        if tmode:   # (doc 1.03) the threat rows (+ one zero row for the padding): column j < T / 2 adds to first-layer unit j, the others to H / 2 + j - T / 2
+            s.TR = THR_ROWS[tmode]; w = torch.randn(s.TR + 1, T) * 0.01; w[s.TR] = 0; s.WT = P(w)
+    def forward(s, fu, ft, bk, ftmode, tu=None, tt=None):
         B = fu.shape[0]; idx = torch.cat([fu, ft]).long(); h = s.H // 2
         if ftmode == 'dense':
             X = torch.zeros(2 * B, IN + 1, device=idx.device); X.scatter_(1, idx, 1.0); acc = X[:, :IN] @ s.W1 + s.B1
         else:
             acc = torch.nn.functional.embedding(idx, torch.cat([s.W1, torch.zeros(1, s.H, device=idx.device)])).sum(1) + s.B1
+        if s.tmode:
+            th = torch.nn.functional.embedding(torch.cat([tu, tt]).long(), s.WT, padding_idx=s.TR).sum(1); t2 = s.T // 2
+            if t2 == h: acc = acc + th
+            else: z = acc.new_zeros(2 * B, h - t2); acc = acc + torch.cat([th[:, :t2], z, th[:, t2:], z], 1)
         x = acc.clamp(0, 1); pr = x[:, :h] * x[:, h:]; c = torch.cat([pr[:B], pr[B:]], 1)
         b = bk if s.OB > 1 else torch.zeros_like(bk)
         a1 = (c @ s.MA.t() + s.Ma).view(B, s.OB, s.NO).gather(1, b.view(B, 1, 1).expand(B, 1, s.NO)).squeeze(1)
@@ -161,6 +174,7 @@ class PairNet(torch.nn.Module):
     def clip(s):
         s.W1.clamp_(-W1CLIP, W1CLIP); s.MA.clamp_(-ACLIP, ACLIP); s.MB.clamp_(-ACLIP, ACLIP)
         if s.dense: s.MS.clamp_(-ACLIP, ACLIP); s.MC.clamp_(-ACLIP * 8, ACLIP * 8)   # (MA + MS < 4 in the file's int16; MC x 1024 < 32)
+        if s.tmode: s.WT.clamp_(-1.0, 1.0)   # int8 x QA in the file
     def save(s, path):
         """the NUEP file (engine.c nuePairEval, usimatch.c loadKP): the first layer as in Net.save, then per bucket MA, Ma, MB, Md,
         MC, Mo with the weights x 1024 (int16) and the biases x QA x 1024 (int32)"""
@@ -170,16 +184,19 @@ class PairNet(torch.nn.Module):
         MA, Ma = g(s.MA).reshape(s.OB, s.NO, s.H), g(s.Ma).reshape(s.OB, s.NO); MB, Md, MC, Mo = g(s.MB), g(s.Md), g(s.MC), g(s.Mo)
         if s.dense: MA, Ma = MA + g(s.MS), Ma + g(s.Ms)
         with open(path + '.tmp', 'wb') as f:
-            if s.dense or s.kings: f.write(struct.pack('<10i', 0x5845554E, s.H, IN, 1, s.N1, s.N2, s.H // 2, s.OB, int(s.kings), int(s.dense)))   # NUEX
+            if s.dense or s.kings or s.tmode: f.write(struct.pack('<12i', 0x5845554E, s.H, IN, 1, s.N1, s.N2, s.H // 2, s.OB, int(s.kings), int(s.dense), s.tmode, s.T))   # NUEX
             else: f.write(struct.pack('<8i', 0x5045554E, s.H, IN, 1, s.N1, s.N2, s.H // 2, s.OB))
             f.write(bytes(84))
             f.write(rq(g(s.W1), QA, '<i2')); f.write(np.rint(g(s.B1) * QA).astype('<i4').tobytes())
+            if s.tmode: f.write(np.clip(np.rint(g(s.WT)[:s.TR] * QA), -127, 127).astype(np.int8).tobytes())   # NUEX: the threat rows (T int8 each, x QA) after the first layer's bias
             for k in range(s.OB):
                 f.write(rq(MA[k], 1024, '<i2')); f.write(rb(Ma[k])); f.write(rq(MB[k], 1024, '<i2')); f.write(rb(Md[k])); f.write(rq(MC[k], 1024, '<i2')); f.write(rb(Mo[k:k + 1]))
             if PROG is not None: f.write(PROG[2])
         os.replace(path + '.tmp', path)
 
 BMODE = 0       # --bucket kings: 1 (gfeed_bucket)
+TMODE = 0       # --threat: 1 full, 2 compact (../../nnue-threat.h THR_FULL / THR_COMPACT)
+THR_MAX, THR_ROWS = 128, {1: 216720, 2: 26244}
 SCALE = 600.0   # --scale: the score that is a win probability of 73% in the target
 PROG = None     # --progress: (weights [2535] with 0 for the padding, thresholds [7], the file's bytes)
 def load_progress(path, dev):
@@ -192,12 +209,13 @@ def progress_bucket(fu, ft):
     w, th, _ = PROG; s = w[fu.long()].sum(1) + w[ft.long()].sum(1)
     return (s.unsqueeze(1) >= th).sum(1)
 def tensors(c, dev, lam, lend, lply):
-    fu, ft, sc, rs, ply, bk = c
+    fu, ft, sc, rs, ply, bk = c[:6]
     t = lambda a, dt: torch.from_numpy(a.astype(dt)).to(dev)
     e = torch.sigmoid(t(sc, np.float32) / SCALE); r = t(rs, np.float32); w = (r > -1.5).float(); res = (r.clamp(-1, 1) + 1) * 0.5
     L = lam if lply <= 0 else lend + (lam - lend) * (1 - t(ply, np.float32) / lply).clamp(min=0)
     fu, ft = t(fu, np.int32), t(ft, np.int32)
-    return fu, ft, progress_bucket(fu, ft) if PROG is not None else t(bk, np.int64), L * e + (1 - L) * res, w
+    out = (fu, ft, progress_bucket(fu, ft) if PROG is not None else t(bk, np.int64), L * e + (1 - L) * res, w)
+    return out + (t(c[6], np.int64), t(c[7], np.int64)) if len(c) > 6 else out
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -216,14 +234,18 @@ def main():
     ap.add_argument('--progress', default='')
     ap.add_argument('--form', default='', choices=['', 'pair'])   # pair: PairNet (--l1 8 --l2 64 are its N1, N2)
     ap.add_argument('--bucket', default='hand', choices=['hand', 'kings']); ap.add_argument('--head', default='split', choices=['split', 'dense'])
+    ap.add_argument('--threat', default='', choices=['', 'full', 'compact']); ap.add_argument('--threat-width', type=int, default=512)
     ap.add_argument('--report', type=int, default=20_000_000); ap.add_argument('--warmup', type=int, default=500)
     a = ap.parse_args()
     # (2026-12-16) Ctrl+C did not stop a run: Python only notices it between its own steps, and the main thread sits inside the
     # GPU's calls. The system's own handling ends the process at once; the .ckpt is at most 10 minutes old and is replaced
     # in one step (never half written), so the same command goes on from there.
     import signal; signal.signal(signal.SIGINT, signal.SIG_DFL)
-    global SCALE, BMODE; SCALE = a.scale
-    if (a.bucket != 'hand' or a.head != 'split') and a.form != 'pair': sys.exit('--bucket / --head need --form pair')
+    global SCALE, BMODE, TMODE; SCALE = a.scale
+    if (a.bucket != 'hand' or a.head != 'split' or a.threat) and a.form != 'pair': sys.exit('--bucket / --head / --threat need --form pair')
+    if a.threat:
+        TMODE = 1 if a.threat == 'full' else 2
+        if a.threat_width % 64 or not 0 < a.threat_width <= a.hidden: sys.exit('--threat-width: a multiple of 64, at most --hidden')
     if a.bucket == 'kings':
         if a.ob != 16: sys.exit('--bucket kings needs --ob 16')
         if a.progress: sys.exit('--bucket kings and --progress: one or the other')
@@ -239,7 +261,7 @@ def main():
     if a.progress:
         if a.ob != 8: sys.exit('--progress needs --ob 8')
         global PROG; PROG = load_progress(a.progress, dev)
-    net = (PairNet(a.hidden, a.ob, a.l1, a.l2, a.head == 'dense', a.bucket == 'kings') if a.form == 'pair' else Net(a.hidden, a.ob, a.l1, a.l2, MI)).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr)
+    net = (PairNet(a.hidden, a.ob, a.l1, a.l2, a.head == 'dense', a.bucket == 'kings', TMODE, a.threat_width if TMODE else 0) if a.form == 'pair' else Net(a.hidden, a.ob, a.l1, a.l2, MI)).to(dev); opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     BS, CH = a.batch, a.batch * 16
     step, seen, t_run = 0, 0, 0.0
     ck = out + '.ckpt' if out else None
@@ -250,13 +272,13 @@ def main():
         net.load_state_dict(torch.load(a.init, map_location=dev)['net']); print('starting from the weights of', a.init, flush=True)
     data = Data(paths, CH, a.threads, start=seen, limit=a.max)
     total = int(data.total * a.passes)
-    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (', form pair' if a.form else '') + (', dense head' if a.head == 'dense' else '') + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' + (' by progress' if a.progress else ' by the kings\' ranks' if a.bucket == 'kings' else '') if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
+    print(f'{dev}, {data.total / 1e6:.1f} million positions x {a.passes} passes, hidden {a.hidden}' + (', form pair' if a.form else '') + (', dense head' if a.head == 'dense' else '') + (f', threats ({a.threat}) on {a.threat_width} columns' if TMODE else '') + (f', MLP {a.l1}-{a.l2}' if a.l1 else '') + (f', {a.ob} output buckets' + (' by progress' if a.progress else ' by the kings\' ranks' if a.bucket == 'kings' else '') if a.ob > 1 else '') + f', first layer: {a.ft}', flush=True)
 
     def loss_of(c, mode):
-        fu, ft, bk, tg, w = tensors(c, dev, a.lam, a.lambda_end, a.lambda_ply)
-        return fu, ft, bk, tg, w
-    def run_batch(fu, ft, bk, tg, w, mode, train=True):
-        o = net(fu, ft, bk, mode); d = torch.sigmoid(o * (600.0 / SCALE) / a.oscale) - tg; loss = (w * d * d).sum() / w.sum().clamp(min=1)
+        return tensors(c, dev, a.lam, a.lambda_end, a.lambda_ply)
+    def run_batch(*T, train=True):
+        fu, ft, bk, tg, w = T[:5]; mode = T[-1]
+        o = net(fu, ft, bk, mode, *T[5:-1]); d = torch.sigmoid(o * (600.0 / SCALE) / a.oscale) - tg; loss = (w * d * d).sum() / w.sum().clamp(min=1)
         if train: opt.zero_grad(set_to_none=True); loss.backward(); opt.step(); net.clip()
         return loss
 
