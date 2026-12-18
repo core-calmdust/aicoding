@@ -61,6 +61,44 @@ def cols_open(t):
     x0, x1 = 128 - hw, 128 + hw
     return {c for c in range(X0 // 8, X1 // 8) if x0 <= c * 8 + 4 and c * 8 + 4 <= x1}
 
+# STAGE n set as the arcade's (bitbox/js/stagecard.js kx, o.kern; こあ2 2026-12-18「カーニング：移植版も」): each pair of
+# letters as close as their strokes allow (looking one row up and down) plus KERN px, the space KERN_SP px of paper
+# between the ink either side, the word centred on its ink as if it were STAGE 2 (so S T A G E stay put; the 1, whose ink
+# starts a dot in, sits 3 px left of where the other numbers' cells are: its sprites carry that shift, digit_dx).
+# The Famicom's letters have one outline and a 1 px shadow (the arcade's two and 2), on a narrower screen between the
+# king (to x 53) and the seal (from 206): KERN 4 leaves a dot of paper between the outlines at the closest point, and
+# the word sits with 3 dots to the king and 4 to the seal.
+KERN, KERN_SP, KERN_CX = 4, 9, 129
+def _ink(ch):
+    f = bgart.FONT[ch]; r = []
+    for y in range(7):
+        q = [x for x in range(7) if f[y * 7 + x] == '#']
+        r.append((q[0], q[-1]) if q else None)
+    return r
+def kern_x(word, s=3):
+    """each letter's cell x (its column 0's body), from the word's first letter (spaces: None)"""
+    xs, x, prev, gap = [], 0, None, False
+    for ch in word:
+        if ch == ' ': xs.append(None); gap = True; continue
+        L = _ink(ch)
+        if prev:
+            R = _ink(prev[0])
+            if gap: need = (max(r[1] for r in R if r) + 1) * s - min(l[0] for l in L if l) * s + KERN_SP
+            else: need = max((R[y][1] + 1) * s - L[y + d][0] * s + KERN for y in range(7) if R[y] for d in (-1, 0, 1) if 0 <= y + d < 7 and L[y + d])
+            x = prev[1] + need
+        xs.append(x); prev = (ch, x); gap = False
+    return xs
+def kern_word(word, ref='STAGE 2', s=3):
+    """cell x of each letter of word on the card, centred (on the ink) as ref"""
+    rx = kern_x(ref, s)
+    l = min(x + min(r[0] for r in _ink(c) if r) * s for x, c in zip(rx, ref) if x is not None)
+    r = max(x + (max(q[1] for q in _ink(c) if q) + 1) * s for x, c in zip(rx, ref) if x is not None)
+    x0 = int(round(KERN_CX - (r - l) / 2)) - l
+    return [None if x is None else x0 + x for x in kern_x(word, s)]
+def digit_dx(d):
+    """how far the number d sits from the place of the number 2 (the one cell x the ROM's sprites use)"""
+    return kern_word('STAGE ' + d)[6] - kern_word('STAGE 2')[6]
+
 # letters dropping in: start frame, x; each falls for DROP frames (on its last it is background)
 DROP = 10
 DY = [int(round(-(1 - bounce(i / DROP)) * 18)) for i in range(1, DROP)]
@@ -87,9 +125,10 @@ class Card:
         self.qy = 112 + sh             # the word
         self.seal = (206, 64 + sh)     # the seal (24 x 24), slammed down from 32 x 32
         self.letters = []              # (start, x, ch)
+        kx = kern_word('STAGE %d' % (stage + 1))   # (glyph's x is a dot left of the body)
         for i, ch in enumerate('STAGE'):
-            self.letters.append((16 + 5 * i, 58 + 22 * i, ch))
-        self.letters.append((16 + 25, 176, str(stage + 1)))
+            self.letters.append((16 + 5 * i, kx[i] - 1, ch))
+        self.letters.append((16 + 25, kx[6] - 1, str(stage + 1)))
         self.protect = set()           # cells the ROM writes (ROUND n, the round number)
         self.digit = None
         # attributes
@@ -296,7 +335,7 @@ def glyph_cells(ch):
     """a big letter as six 8x16 sprites (3 columns x 2), the same pixels as on the paper"""
     cd = Card.__new__(Card)
     c = np.zeros((40, 32), np.int8)
-    Card.glyph(cd, c, ch, 0, 1)
+    Card.glyph(cd, c, ch, digit_dx(ch) if ch.isdigit() else 0, 1)   # (a number drawn where it sits from the 2's place)
     return [tuple(int(v) for v in c[16 * p:16 * p + 16, 8 * q:8 * q + 8].flatten()) for q in range(3) for p in range(2)]
 
 def sprite_banks():
@@ -515,7 +554,7 @@ def asm_tables(cards, spr_banks):
     L.append('CARD_DROP = %d' % DROP)
     cd0 = cards[0]
     L.append('card_ls: .byte ' + ', '.join(str(s) for (s, x, ch) in cd0.letters))
-    L.append('card_lx: .byte ' + ', '.join(str(x) for (s, x, ch) in cd0.letters))
+    L.append('card_lx: .byte ' + ', '.join(str(x - (digit_dx(ch) if ch.isdigit() else 0)) for (s, x, ch) in cd0.letters) + '   ; (the number: the 2\'s place, glyph_cells shifts the others)')
     L.append('CARD_ROLL_TOP = %d' % spr_tile(0, 0))
     L.append('CARD_ROLL_BODY = %d' % spr_tile(0, 1))
     L.append('CARD_Y0 = %d' % (Y0 - 4))
@@ -559,7 +598,7 @@ def preview(cd, t, path=None, z=2):
             cs = glyph_cells(ch)
             for q in range(3):
                 for p in range(2):
-                    sp.append((x + 8 * q, cd.gy - 1 + DY[d - 1] + 16 * p, cs[q * 2 + p], SPR_PALS[4:8]))
+                    sp.append((x - (digit_dx(ch) if ch.isdigit() else 0) + 8 * q, cd.gy - 1 + DY[d - 1] + 16 * p, cs[q * 2 + p], SPR_PALS[4:8]))
     for (sx, sy, px, pal) in sp:
         for j in range(16):
             for i in range(8):

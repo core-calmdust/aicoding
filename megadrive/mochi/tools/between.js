@@ -348,7 +348,9 @@ const STORY = require('./btstory.js')({ A, D, K, FCanvas, pic, cutCell, tileRefP
 const IN = { y0: 44, sigT: { en: 96, ja: 90 } };   // (the Japanese signature 2 lines lower than the arcade's qy + 18: clear of IN_A, where the word is written)
 const inY1 = ja => ja ? 198 : 182, inQy = () => IN.y0 + 24 + 48, inRy = ja => inQy() + (ja ? 40 : 28);
 function inHw(t) { const open = K.out(K.k(t, 18, 38)) * (1 - K.inn(K.k(t, 132, 150))), hw = Math.round(148 * open); if (hw < 4) return 0; return Math.min(148, 156 - 8 * Math.round((156 - hw) / 8)); }   // the roller on a cell
-const IN_STY = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
+// (kern as the arcade's; the word set 1 px right of the arcade's 160 - w/2 = 74.5, so the number and its outlines sit in
+// four cell columns, 224..255: the number's pictures (indig) stay 4 cells wide in a full ROM)
+const IN_STY = { s: 3, kern: 9, kernSp: 18, ref: 'STAGE 2', fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
 function introPic(t, o) {   // o: { ja, st: the stage (0..4) whose number, seal and ribbon are on it, -1: none }
   return pic(g => {
     const hw = inHw(t); if (!hw) return;
@@ -360,7 +362,7 @@ function introPic(t, o) {   // o: { ja, st: the stage (0..4) whose number, seal 
     D.rect(0, y0 + 13, 320, 1, 'q'); D.rect(0, y0 + 15, 320, 1, 'q'); D.rect(0, y1 - 14, 320, 1, 'q'); D.rect(0, y1 - 16, 320, 1, 'q');
     for (let x = 0; x < 320; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
     const st = 'STAGE ' + (o.st < 0 ? 1 : o.st + 1);
-    K.big(st, 160, by, Object.assign({}, IN_STY, { a: 'c', fx: i => { if (i === 6 && o.st < 0) return { hide: 1 }; const k = K.k(T, 16 + i * 3, 30 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
+    K.big(st, 161, by, Object.assign({}, IN_STY, { a: 'c', fx: i => { if (i === 6 && o.st < 0) return { hide: 1 }; const k = K.k(T, 16 + i * 3, 30 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
     if (T > 26) D.spr(T > 50 && T < 120 && (T >> 3) & 1 ? 'king1' : 'king0', 22, by - 6);
     if (T > 44) {
       const k = K.k(T, 44, 50), sz = Math.round(24 + (1 - k) * 14), sx = 274 - (sz >> 1), sy = by + 10 - (sz >> 1);

@@ -7,7 +7,7 @@ CARD_T_END = 150
 card_dy: .byte 239, 243, 250, 254, 252, 252, 255, 255, 0
 CARD_DROP = 10
 card_ls: .byte 16, 21, 26, 31, 36, 41
-card_lx: .byte 58, 80, 102, 124, 146, 176
+card_lx: .byte 57, 76, 98, 123, 148, 178   ; (the number: the 2's place, glyph_cells shifts the others)
 CARD_ROLL_TOP = 1
 CARD_ROLL_BODY = 3
 CARD_Y0 = 36
@@ -18,6 +18,6 @@ CARD_HDIG = $2112   ; ROUND n: the number (tens first)
 card_qlo: .byte <$220D, <$222E   ; his word: the units (tens to the left)
 card_qhi: .byte >$220D, >$222E
 card_digt: .byte 54, 61   ; when the typing reaches it
-card_dh: .byte 179, 172, 188, 191, 173, 124, 180, 126, 187, 189, 143, 139, 150, 155, 141, 168, 145, 172, 147, 151   ; per language (ja, en) 0-9
-card_dq: .byte 144, 140, 153, 156, 142, 171, 146, 173, 149, 154   ; en 0-9
-card_dg: .byte 135, 146, 183, 175, 132, 144, 0, 192, 133, 146, 161, 186, 133, 147, 166, 121, 130, 140, 165, 184, 143, 148, 177, 193, 136, 145, 178, 193, 141, 150, 160, 127, 134, 147, 167, 121, 135, 146, 171, 181   ; ja: per digit 4 tiles (TL TR BL BR)
+card_dh: .byte 180, 173, 189, 119, 174, 126, 181, 192, 188, 190, 144, 140, 151, 156, 142, 167, 146, 171, 148, 152   ; per language (ja, en) 0-9
+card_dq: .byte 145, 141, 154, 157, 143, 170, 147, 172, 150, 155   ; en 0-9
+card_dg: .byte 135, 146, 184, 176, 132, 144, 0, 194, 133, 146, 161, 187, 133, 147, 167, 123, 130, 139, 166, 185, 143, 148, 178, 195, 136, 145, 179, 195, 140, 150, 160, 193, 134, 147, 168, 123, 135, 146, 172, 182   ; ja: per digit 4 tiles (TL TR BL BR)

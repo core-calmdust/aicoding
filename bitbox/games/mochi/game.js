@@ -1499,7 +1499,7 @@ const G = {
     g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y0 + 2, 320, 10); g.drawImage(this.cardStrip(), 0, 0, 320, 10, 0, y1 - 12, 320, 10);
     D.rect(0, y0 + 13, SW, 1, 'q'); D.rect(0, y0 + 15, SW, 1, 'q'); D.rect(0, y1 - 14, SW, 1, 'q'); D.rect(0, y1 - 16, SW, 1, 'q');
     for (let x = (S.stage * 37) % 23; x < SW; x += 23) { D.px(x, y0 + 30 + (x * 7) % 80, 'E'); D.px(x + 9, y0 + 24 + (x * 13) % 90, 'E'); }   // fibres in the washi
-    const st = 'STAGE ' + (S.stage + 1), sty = { s: 3, kern: 9, kernSp: 18, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
+    const st = 'STAGE ' + (S.stage + 1), sty = { s: 3, kern: 9, kernSp: 18, ref: 'STAGE 2', fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 };
     if (S.round > 1) D.text('ROUND ' + S.round, 160, y0 + 18, 'e', { a: 'c', sh: false });
     const by = y0 + (S.round > 1 ? 28 : 24), T = t - 16;   // T: the card's own clock, after the swoop
     K.big(st, 160, by, Object.assign(sty, { a: 'c', fx: i => { const k = K.k(T, 16 + i * 3, 30 + i * 3); return k <= 0 ? { hide: 1 } : { dy: -(1 - K.bounce(k)) * 18 }; } }));
