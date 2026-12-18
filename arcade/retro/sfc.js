@@ -13,7 +13,7 @@
     // a copier header (512 bytes in front of the ROM) is not the cartridge
     const body = (rom.length & 0x7fff) === 512 ? rom.subarray(512) : rom;
     new Uint8Array(x.memory.buffer).set(body, x.sfc_rom_buffer(body.length));
-    if (!x.sfc_load(body.length)) throw new Error('not a Super Famicom ROM');
+    if (!x.sfc_load(body.length)) throw new Error('not an SFC ROM');
     const mem = () => x.memory.buffer;
     const fps = x.sfc_fps_x1000() / 1000;
     // the DSP makes 32040 samples in 60 of the emulator's frames (LakeSnes apu.c); played at the real frame rate
