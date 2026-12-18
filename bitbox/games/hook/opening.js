@@ -1,364 +1,716 @@
-/* HOOK & LADDER — the opening, painted at the board's full 480×640 (こあ2 2026-12-18「オープニングのアニメーションなども
-   解像度を増やして見応えある感じに作りかえ」). claude/bitbox-hook-spec.md §10.
-   The play is drawn at 240×320 and doubled (draw.js); the opening's pictures are painted at twice that, so they have
-   four times the dots: the art (480×432) over the story's text box (drawn at 240×320 and doubled, BB.lowUI).
-   Three scenes, the same story as before:
-   city     the camera sinks from the moon down the Spire to the street; the Spire's windows go dark one by one; in the
-            lamp-lit street a tall thin man in a red top hat tiptoes in, stops and looks up at the tower (HEH HEH...)
-   match    in the dark his gloved hand drags a match along the box (SKRITCH!); it flares, grows eyes and a grin, the
-            firebugs pour out of it and buzz off upwards; he laughs, lit from below (HA HA HA!)
-   station  the alarm bell (CLANG CLANG), the beacon; the door rolls up on LADDER 9; Ruby slides down the pole, grabs the
-            bucket, the chief points (GO! GO!) and the truck rolls out with Ruby on the back step
-   The still layers are painted once (HookPix surfaces → canvases); what moves is drawn over them each frame. */
+/* HOOK & LADDER — the opening, as a storybook: three illustrated pictures (こあ2 2026-12-18「OPのイラストが古いドット感
+   強すぎるので、240x320スタイルでいいので、イラスト調の物語っぽくなるようにしてほしい」). claude/bitbox-hook-spec.md §10.
+   Each picture is painted at 240×216 with soft shapes, gradients and light (canvas paths, the people drawn four times
+   larger and shrunk, so their edges are smooth), a little grain on top, then laid on the 480×640 board with every dot
+   doubled — the play's own dot size, but painted, not built from hard dots. No comic sound words: the story's text box
+   under the picture tells it, the picture only acts it.
+   city     the camera sinks from the moon down the Spire; its windows go out one by one; under a street lamp a tall thin
+            man in a red top hat tiptoes in, stops, looks up at the tower and grins
+   match    close up in a dark alley: his gloved hand strikes a match on the box; the flare lights his face from below;
+            the flame grows, opens its eyes and grins back; the firebugs pour out of it and swarm off
+   station  night at the firehouse: the bell rings, the windows upstairs light up, the door rolls up on LADDER 9; Ruby
+            slides down the pole and jumps on the running board, the chief points at the glow over the city, and the
+            truck comes out at us with its lights going
+   The paintings are made once (warm(), spread over the attract pages); what moves is drawn over them each frame. */
 (function () {
 'use strict';
 const { D } = BB;
-const P = window.HookPix, C = P.c, PL = P.pal, INK = P.INK, bay = P.bay, hsh = P.hsh;
-const W = 480, H = 432;
+const W = 480, H = 432, LW = 240, LH = 216;
 const CV = {};
-const painted = (key, w, h, fn) => CV[key] || (CV[key] = (() => { const S = P.surf(w, h); fn(S); return S.canvas(); })());
-const K = () => window.BBCard;
-const PALS = ['0', '1', 'I', 'H', 'v', 'r'].map(PL);
-// a palette gradient dithered (so the glow sees the palette's colours), stops: [y, step] pairs
-function gradRows(S, y0, y1, stops, cols) {
-  for (let y = y0; y < y1; y++) {
-    let i = 0; while (i < stops.length - 2 && y > stops[i + 1][0]) i++;
-    const [ya, a] = stops[i], [yb, b] = stops[i + 1], k = Math.max(0, Math.min(1, (y - ya) / ((yb - ya) || 1))), v = a + (b - a) * k;
-    for (let x = 0; x < S.w; x++) S.d[y * S.w + x] = cols[Math.min(cols.length - 1, Math.floor(v + bay(x, y)))];
+const mk = (w, h) => BB.cv(w, h);
+const lay = (key, w, h, fn) => CV[key] || (CV[key] = (() => { const c = mk(w, h), g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; fn(g, c); return c; })());
+const hsh = (a, b, s = 0) => { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sm = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const kk = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+const TAU = Math.PI * 2;
+
+/* ---------------- painting helpers ---------------- */
+function lin(g, x0, y0, x1, y1, st) { const q = g.createLinearGradient(x0, y0, x1, y1); for (const [o, c] of st) q.addColorStop(o, c); return q; }
+function rad(g, x, y, r, st, r0 = 0) { const q = g.createRadialGradient(x, y, r0, x, y, r); for (const [o, c] of st) q.addColorStop(o, c); return q; }
+function fill(g, style, fn) { g.beginPath(); fn(g); g.fillStyle = style; g.fill(); }
+function poly(g, p) { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); }
+// a smooth closed shape through points (quadratic curves through the midpoints)
+function blob(g, p) {
+  const n = p.length / 2, mx = i => (p[(i % n) * 2] + p[((i + 1) % n) * 2]) / 2, my = i => (p[(i % n) * 2 + 1] + p[((i + 1) % n) * 2 + 1]) / 2;
+  g.moveTo(mx(n - 1), my(n - 1));
+  for (let i = 0; i < n; i++) g.quadraticCurveTo(p[i * 2], p[i * 2 + 1], mx(i), my(i));
+  g.closePath();
+}
+function oval(g, x, y, rx, ry, a = 0) { g.ellipse(x, y, Math.max(0.01, rx), Math.max(0.01, ry), a, 0, TAU); }
+function stroke(g, style, w, fn) { g.beginPath(); fn(g); g.strokeStyle = style; g.lineWidth = w; g.stroke(); }
+function with_(g, op, a, fn) { g.save(); g.globalCompositeOperation = op; g.globalAlpha = a; fn(); g.restore(); }
+// light on what is already painted only (source-atop)
+const atop = (g, fn, a = 1) => with_(g, 'source-atop', a, fn);
+// a rim of light on the side of a figure that faces the light (dx, dy: towards the light)
+function rim(c, dx, dy, col, a) {
+  const t = mk(c.width, c.height), tg = t.getContext('2d');
+  tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = col; tg.fillRect(0, 0, t.width, t.height);
+  tg.globalCompositeOperation = 'destination-out'; tg.drawImage(c, -dx, -dy);
+  with_(c.getContext('2d'), 'source-atop', a, () => c.getContext('2d').drawImage(t, 0, 0));
+}
+// a fine grain over a finished painting, like the tooth of the paper
+function grain(c, amt, seed) {
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) {
+    if (!d[i + 3]) continue;
+    const n = (hsh(x, y, seed) - 0.5) * amt + (((x + y) & 1) ? 0.6 : -0.6);
+    d[i] = Math.max(0, Math.min(255, d[i] + n)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 1.1));
   }
+  g.putImageData(im, 0, 0);
+}
+// a figure painted four times larger (its own units: w×h) and shrunk, so its edges come out soft; post(canvas, scale)
+// adds the rims of light at the large size
+function fig(key, w, h, fn, post) {
+  return CV[key] || (CV[key] = (() => {
+    const S = 4, big = mk(w * S, h * S), bg = big.getContext('2d');
+    bg.lineCap = bg.lineJoin = 'round'; bg.scale(S, S); fn(bg); bg.setTransform(1, 0, 0, 1, 0, 0);
+    if (post) post(big, S);
+    const half = mk(w * 2, h * 2), hg = half.getContext('2d'); hg.imageSmoothingEnabled = true; hg.imageSmoothingQuality = 'high'; hg.drawImage(big, 0, 0, w * 2, h * 2);
+    const c = mk(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(half, 0, 0, w, h);
+    return c;
+  })());
+}
+function sign(g, str, x, y, col, s) { const o = D.use(g); try { D.text(str, x, y, col, { a: 'c', s: s || 1 }); } finally { D.use(o); } }
+function stars(g, n, w, h, seed, a) {
+  for (let i = 0; i < n; i++) {
+    const x = hsh(i, 1, seed) * w, y = hsh(i, 2, seed) * h * (0.3 + 0.7 * hsh(i, 4, seed)), k = hsh(i, 3, seed);
+    g.globalAlpha = a * (0.25 + k * 0.75); g.fillStyle = k > 0.9 ? '#ffe9c8' : k > 0.6 ? '#dfe4ff' : '#9fa8d8';
+    g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  }
+  g.globalAlpha = 1;
+}
+function vignette() {
+  return lay('vig', LW, LH, g => { g.fillStyle = rad(g, LW / 2, LH * 0.48, LW * 0.78, [[0.55, 'rgba(6,4,14,0)'], [1, 'rgba(6,4,14,0.62)']], 10); g.fillRect(0, 0, LW, LH); });
 }
 
-/* ---------------- figures, painted at the opening's size ---------------- */
-// MATCHSTICK: a tall thin man in a long black coat and a red top hat, a pale long face with a wide grin. pose: 0 / 1 the
-// tiptoe steps, 2 standing looking up, 3 laughing (head back). lit: the warm light of the match from below.
-function matchFig(pose, lit) {
-  return painted('mf' + pose + lit, 44, 104, S => {
-    const coat = lit ? 'violet' : 'dark', cb = lit ? 3.6 : 4.4, up = pose === 2 || pose === 3;
-    const legX = pose === 0 ? [-5, 6] : pose === 1 ? [4, -3] : [-3, 3];
-    // the legs: thin, long; pointed shoes
-    for (let k = 0; k < 2; k++) {
-      const x0 = 22 + (k ? 2 : -3), x1 = 22 + legX[k];
-      for (let y = 70; y < 100; y++) { const x = Math.round(x0 + (x1 - x0) * (y - 70) / 30); S.rect(x, y, 3, 1, C('dark', k ? 5 : 4)); }
-      S.rect(x1 - 1, 99, 8, 3, C('dark', 5)); S.px(x1 + 7, 100, C('dark', 5)); S.rect(x1, 99, 6, 1, C('dark', 3));
+/* ---------------- the people ---------------- */
+// MATCHSTICK: tall and thin, a long coat, a red top hat, a long pale face with a long nose. Facing right; feet at
+// (15, 70) of a 30×72 box. pose: w0..w3 walking on tiptoe, 'stand', 'look' (head back, looking up), 'grin'
+function matchFull(pose) {
+  return fig('mF' + pose, 40, 96, g => {
+    g.scale(4 / 3, 4 / 3);
+    const walk = pose[0] === 'w', ph = walk ? +pose[1] : 0, st = walk ? [0.9, 0.2, -0.9, -0.2][ph] : 0, bob = walk ? [0, -1, 0, -1][ph] : 0;
+    const up = pose === 'look' || pose === 'grin';
+    g.translate(0, bob);
+    // legs: thin, in black trousers; long pointed shoes, on their toes while he creeps
+    for (const [hx, s, col] of [[13.6, -st, '#120d1a'], [16.4, st, '#1d1628']]) {
+      const fx = hx + s * 5, fy = 69 - (walk ? Math.max(0, s) * 1.6 : 0);
+      stroke(g, col, 2.6, g => { g.moveTo(hx, 44); g.quadraticCurveTo(hx + s * 2 + 1, 57, fx, fy - 1); });
+      fill(g, '#0c0910', g => { g.moveTo(fx - 1.8, fy - 1.4); g.lineTo(fx + 4.2, fy - 0.6); g.quadraticCurveTo(fx + 6.6, fy - 1.4, fx + 6.4, fy - 2.8); g.lineTo(fx + 5, fy + 0.6); g.lineTo(fx - 1.8, fy + 0.8); g.closePath(); });
     }
-    // the coat: long, flaring to the knees, its collar up
-    for (let y = 30; y < 78; y++) { const hw = 6 + (y - 30) * 0.16 + (y > 66 ? (y - 66) * 0.4 : 0); S.tone(Math.round(22 - hw), y, Math.round(hw * 2), 1, coat, (x) => cb + (x < 22 - hw + 2 ? -0.8 : x > 22 + hw - 3 ? 1.2 : 0) + (lit && y > 60 ? -(y - 60) * 0.06 : 0)); }
-    S.tone(14, 26, 6, 8, coat, () => cb - 0.6); S.tone(24, 26, 6, 8, coat, () => cb + 0.6);   // the collar
-    for (let y = 40; y < 74; y += 8) S.px(24, y, C('gold', 2));   // buttons
-    // the arms: thin, the gloves (dark red)
-    const arm = (x0, y0, x1, y1) => { S.line(x0, y0, x1, y1, C(coat, cb + 0.6), 3); S.ell(x1, y1, 3, 3, C('red', 4)); S.px(x1 - 1, y1 - 1, C('red', 2)); };
-    if (pose === 3) { arm(14, 34, 6, 20); arm(30, 34, 38, 46); } else if (pose === 2) { arm(14, 34, 10, 58); arm(30, 34, 34, 56); } else { arm(14, 34, 8 + pose * 2, 52); arm(30, 34, 38 - pose * 4, 44); }
-    // the head: a long pale face, a sharp nose, the grin
-    const hx = 22 + (pose === 3 ? 2 : 0), hy = pose === 3 ? 14 : 16;
-    S.ell(hx, hy, 6, 9, (x, y, dx, dy) => C('skin', (lit ? 1.4 : 2.6) + dx * 0.9 - dy * (lit ? -0.8 : 0.5) + bay(x, y) * 0.6 - 0.3));
-    S.rect(hx + 5, hy - 1, 3, 2, C('skin', lit ? 2 : 3)); S.px(hx + 7, hy + 1, C('skin', 4));   // the nose
-    if (up) { S.rect(hx - 1, hy - 4, 3, 1, INK); S.rect(hx + 3, hy - 4, 2, 1, INK); } else { S.rect(hx - 2, hy - 2, 3, 1, INK); S.rect(hx + 2, hy - 2, 2, 1, INK); S.px(hx - 3, hy - 3, INK); }
-    if (pose === 3) { S.ell(hx + 1, hy + 4, 4, 3, INK); S.rect(hx - 2, hy + 2, 7, 1, C('stone', 0)); S.ell(hx + 1, hy + 6, 2, 1, C('red', 2)); }
-    else { for (let x = -3; x <= 5; x++) S.px(hx + x, hy + 4 - (x === -3 || x === 5 ? 1 : 0), INK); for (let x = -2; x <= 4; x += 2) S.px(hx + x, hy + 5, C('stone', 1)); }
-    // the top hat: tall, red, a black band, the brim
-    const tx = hx + (pose === 3 ? -2 : 0), ty = hy - 9 - (pose === 3 ? 2 : 0);
-    S.tone(tx - 6, ty - 15, 12, 15, 'red', (x, y) => 2 + (x - (tx - 6)) * 0.22 + (x === tx - 6 ? -0.8 : 0));
-    S.rect(tx - 6, ty - 5, 12, 3, C('dark', 5)); S.rect(tx - 6, ty - 5, 12, 1, C('dark', 3));
-    S.tone(tx - 10, ty - 1, 20, 3, 'red', (x, y) => y === ty - 1 ? 1.6 : 3.6);
-    S.rect(tx - 5, ty - 15, 3, 1, C('red', 0));
-    if (lit) S.tint(0, 60, 44, 44, PL('n'), (x, y) => (y - 60) / 44 * 0.25);
-    S.outline(INK);
-  });
+    // the coat: long, narrow at the shoulders, flaring at the hem, the collar turned up
+    fill(g, '#2a1f3c', g => blob(g, [10.4, 24, 19.6, 24, 21.4, 34, 23.2, 47, 22.6, 51, 15, 52.4, 7.8, 50.6, 7.2, 47, 8.8, 34]));
+    fill(g, '#1a1328', g => blob(g, [15.2, 26, 16.6, 30, 18.4, 50.4, 15.6, 51.6, 14.2, 34]));   // the fold down the front
+    fill(g, '#352a4c', g => poly(g, [9.6, 25.6, 11.4, 18.4, 13.8, 26.6]));
+    fill(g, '#352a4c', g => poly(g, [20.4, 25.6, 18.8, 18.6, 16.2, 26.6]));
+    for (let k = 0; k < 4; k++) fill(g, '#c9a24a', g => oval(g, 18 + k * 0.25, 30 + k * 4.6, 0.55, 0.55));
+    // the arms: thin; creeping, the hands up at his chest, fingers bent; looking up, one hand holds the hat's brim
+    const glove = '#b5202c', arm = '#2f2343';
+    const armL = (pts, hand) => { stroke(g, arm, 2.3, g => { g.moveTo(pts[0], pts[1]); g.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); }); fill(g, glove, g => oval(g, hand[0], hand[1], 1.5, 1.3, 0.4)); };
+    if (up) { armL([11, 26, 8.2, 36, 9.6, 43], [9.8, 43.6]); armL([19.4, 26, 24.4, 20, 21.2, 13.6], [21, 13]); }
+    else { const sw = walk ? [1, 0, -1, 0][ph] : 0; armL([11, 26, 7.6 + sw, 33, 11.4 + sw, 30.6], [12, 30]); armL([19.4, 26, 24.6 - sw, 31.6, 22.8 - sw, 28.6], [23.4, 28.2]); for (let k = 0; k < 3; k++) stroke(g, glove, 0.7, g => { g.moveTo(24 - sw + k * 0.5, 27.4 + k * 0.6); g.lineTo(25.4 - sw + k * 0.5, 26.6 + k * 0.6); }); }
+    // the head (tipped back to look up): a long pale face, a long sharp nose, the slick black hair at the back
+    g.save(); g.translate(15.4, 19); g.rotate(up ? -0.42 : 0.05);
+    fill(g, '#efe3cf', g => blob(g, [-2.6, -5.4, 2.4, -5.6, 3.4, -1.4, 3.2, 2.8, 1.4, 5.4, -1.4, 5.2, -3.2, 1.4]));
+    fill(g, '#efe3cf', g => poly(g, [2.6, -1.6, 7.4, 0.6, 2.8, 1.4]));   // the nose
+    fill(g, '#14101c', g => blob(g, [-3.4, -5, -1, -5.6, -1.6, -2, -3.6, 1]));
+    fill(g, '#1a1220', g => oval(g, 1.4, -1.8, 0.9, 0.45, -0.25));   // the eye, half shut
+    stroke(g, '#1a1220', 0.6, g => { g.moveTo(-0.4, -3.6); g.quadraticCurveTo(1.4, -4.6, 3, -3.4); });   // the brow, raised
+    if (pose === 'grin') { fill(g, '#2a0e14', g => { g.moveTo(-0.6, 2.4); g.quadraticCurveTo(2, 4.8, 3.6, 2); g.quadraticCurveTo(1.6, 2.8, -0.6, 2.4); }); fill(g, '#fff6e0', g => { g.moveTo(-0.2, 2.5); g.quadraticCurveTo(1.6, 3.2, 3.3, 2.2); g.lineTo(3, 2.9); g.quadraticCurveTo(1.6, 3.6, 0, 3.1); g.closePath(); }); }
+    else stroke(g, '#5a2a30', 0.55, g => { g.moveTo(-0.2, 2.6); g.quadraticCurveTo(1.6, 3.4, 3.2, 2.2); });
+    // the top hat, cocked: the crown, the black band, the brim
+    g.translate(0.4, -4.4); g.rotate(-0.08);
+    fill(g, '#a51e2a', g => { g.moveTo(-4.2, 0); g.lineTo(-3.8, -10.4); g.quadraticCurveTo(0.2, -11.4, 4, -10.4); g.lineTo(4.4, 0); g.closePath(); });
+    fill(g, lin(g, -4, 0, 4, 0, [[0, 'rgba(255,170,150,0.35)'], [0.35, 'rgba(255,170,150,0)'], [1, 'rgba(30,0,10,0.35)']]), g => g.rect(-4.2, -10.6, 8.6, 10.6));
+    fill(g, '#120c14', g => g.rect(-4.2, -2.8, 8.6, 2));
+    fill(g, '#8e1624', g => oval(g, 0.2, 0.2, 7.2, 1.3));
+  }, (c, S) => { rim(c, -S, -S, '#ffd48a', 0.75); rim(c, S, 0, '#8a96e0', 0.45); });
 }
-// RUBY at the opening's size: helmet with its shield, the ponytail, the turnout coat with its bands. pose: 'slide' (on
-// the pole), 'run0' / 'run1', 'stand', 'step' (on the back step, holding on)
-function rubyFig(pose) {
-  return painted('rf' + pose, 30, 46, S => {
-    const run = pose === 'run0' || pose === 'run1', ph = pose === 'run1' ? 1 : 0;
-    // legs
-    const legs = pose === 'slide' ? [[11, 30, 15, 40], [18, 30, 14, 40]] : run ? [[12, 31, ph ? 18 : 8, 42], [17, 31, ph ? 9 : 20, 41]] : [[12, 31, 12, 42], [17, 31, 17, 42]];
-    for (const [x0, y0, x1, y1] of legs) { S.line(x0, y0, x1, y1, C('coat', 3), 4); S.rect(x1 - 2, y1, 6, 3, C('dark', 4)); S.rect(x1 - 2, y1, 6, 1, C('dark', 2)); }
-    // the coat
-    S.tone(9, 17, 12, 15, 'coat', (x, y) => 1.8 + (x - 9) * 0.12 + (x === 9 ? -0.8 : 0) + (y > 28 ? 0.6 : 0));
-    S.rect(9, 26, 12, 2, C('gold', 1)); S.rect(9, 27, 12, 1, C('lamp', 3)); S.rect(15, 17, 1, 15, C('coat', 4));
-    // arms
-    const arms = pose === 'slide' ? [[10, 19, 13, 4], [19, 19, 16, 4]] : pose === 'step' ? [[11, 19, 4, 14], [19, 19, 24, 12]] : run ? [[11, 19, ph ? 5 : 16, 27], [19, 19, ph ? 24 : 13, 26]] : [[11, 19, 8, 29], [19, 19, 22, 29]];
-    for (const [x0, y0, x1, y1] of arms) { S.line(x0, y0, x1, y1, C('coat', 2), 3); S.ell(x1, y1, 2, 2, C('dark', 3)); }
-    // the head, the ponytail behind, the helmet
-    S.rect(4, 10, 6, 3, C('hair', 1)); S.rect(2, 12, 5, 4, C('hair', 2)); S.px(1, 15, C('hair', 3));
-    S.ell(15, 12, 5, 5, (x, y, dx, dy) => C('skin', 1.2 + dx * 0.6 + dy * 0.6 + bay(x, y) * 0.5 - 0.25));
-    S.rect(17, 11, 1, 2, INK); S.px(19, 14, C('skin', 3)); S.rect(16, 15, 2, 1, C('red', 3));
-    S.ell(14, 7, 8, 5, (x, y, dx, dy) => y > 8 ? 0 : C('red', 1.6 + dx * 0.6 + dy * 0.9 + bay(x, y) * 0.5 - 0.25));
-    S.tone(19, 3, 4, 5, 'stone', (x, y) => 0.4 + (y - 3) * 0.3); S.rect(5, 8, 19, 2, C('red', 3)); S.rect(5, 8, 19, 1, C('red', 2));
-    S.px(10, 3, C('red', 0)); S.px(11, 3, PL('7'));
-    S.outline(INK);
+// RUBY in her own units (40×100, feet at y 100), facing right. pose: slide (on the pole), run0 / run1, step (on the
+// running board, one hand on the mirror's arm, the ponytail streaming), board (holding on, the truck moving)
+function rubyDraw(g, pose) {
+  const run = pose === 'run0' || pose === 'run1', ph = pose === 'run1' ? 1 : 0, slide = pose === 'slide';
+  const coat = '#c99a58', coatD = '#9c7540', band = '#f2dd52', band2 = '#e9eef2', boot = '#17121a';
+  // legs and boots
+  const legs = slide ? [[18, 62, 14, 82, 17, 96], [24, 62, 26, 80, 23, 96]] : run ? (ph ? [[17, 62, 10, 78, 6, 92], [24, 62, 30, 78, 32, 97]] : [[17, 62, 22, 80, 27, 96], [24, 62, 18, 78, 12, 92]]) : [[17, 62, 16, 82, 16, 97], [24, 62, 26, 82, 26, 97]];
+  legs.forEach(([x0, y0, x1, y1, x2, y2], i) => {
+    stroke(g, i ? coat : coatD, 8, g => { g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2 - 6); });
+    fill(g, band, g => oval(g, (x1 + x2) / 2, (y1 + y2) / 2 + 1, 4.2, 1.4));
+    fill(g, boot, g => { g.moveTo(x2 - 4.5, y2 - 7); g.lineTo(x2 + 4, y2 - 7); g.lineTo(x2 + 7.5, y2 + 1); g.lineTo(x2 - 4.5, y2 + 2); g.closePath(); });
   });
+  // the coat: tan turnout coat, its bands
+  fill(g, coat, g => blob(g, [11, 36, 30, 35, 32, 50, 32.5, 66, 20, 68, 9, 66, 9.4, 50]));
+  fill(g, lin(g, 9, 0, 33, 0, [[0, 'rgba(70,40,10,0.35)'], [0.4, 'rgba(70,40,10,0)'], [1, 'rgba(70,40,10,0.25)']]), g => g.rect(8, 34, 26, 36));
+  fill(g, band, g => g.rect(9.2, 57, 23.4, 3.4)); fill(g, band2, g => g.rect(9.2, 58.2, 23.4, 1.1));
+  stroke(g, coatD, 1, g => { g.moveTo(21, 38); g.lineTo(21, 66); });
+  // arms
+  const arms = slide ? [[13, 40, 14, 24, 18, 10], [27, 40, 26, 24, 22, 10]] : pose === 'step' ? [[13, 40, 7, 30, 4, 18], [28, 40, 33, 50, 34, 58]] : pose === 'board' ? [[13, 40, 6, 32, 2, 22], [28, 40, 34, 46, 38, 48]] : run ? (ph ? [[13, 40, 6, 48, 10, 56], [28, 40, 36, 44, 36, 34]] : [[13, 40, 10, 50, 16, 56], [28, 40, 32, 48, 26, 52]]) : [[13, 40, 10, 52, 11, 62], [28, 40, 31, 52, 30, 62]];
+  for (const [x0, y0, x1, y1, x2, y2] of arms) {
+    stroke(g, coat, 6.4, g => { g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, x2, y2); });
+    fill(g, band, g => oval(g, (x1 + x2) / 2, (y1 + y2) / 2, 3.4, 1.2, Math.atan2(y2 - y1, x2 - x1) + Math.PI / 2));
+    fill(g, '#2b2224', g => oval(g, x2, y2, 3, 3));
+  }
+  // the ponytail, behind; streaming out when she moves
+  const fly = slide ? 0.4 : run || pose === 'step' || pose === 'board' ? 1 : 0.2;
+  fill(g, '#9c3a22', g => { g.moveTo(13, 24); g.quadraticCurveTo(6 - fly * 6, 22 - fly * 3, 0 - fly * 6, 30 - fly * 9); g.quadraticCurveTo(4 - fly * 3, 31 - fly * 3, 10, 32); g.quadraticCurveTo(13, 30, 15, 28); g.closePath(); });
+  stroke(g, '#c45a34', 1, g => { g.moveTo(11, 25); g.quadraticCurveTo(5 - fly * 5, 24 - fly * 3, 1 - fly * 6, 29 - fly * 8); });
+  // the head: a round face, a determined look
+  fill(g, '#f1c9a2', g => oval(g, 22, 26, 7.4, 7.8));
+  fill(g, 'rgba(230,110,90,0.45)', g => oval(g, 25.4, 29, 2.2, 1.4));
+  fill(g, '#26161a', g => oval(g, 25.6, 25.2, 1.1, 1.5));
+  fill(g, '#fff', g => oval(g, 26, 24.6, 0.4, 0.4));
+  stroke(g, '#3a2018', 0.9, g => { g.moveTo(23.6, 22); g.lineTo(27.4, 22.6); });
+  stroke(g, '#8a3a30', 0.9, g => { g.moveTo(25.6, 31); g.lineTo(28, 30.6); });
+  fill(g, '#9c3a22', g => { g.moveTo(15, 23); g.quadraticCurveTo(20, 17, 29, 21); g.lineTo(28, 23); g.quadraticCurveTo(21, 21, 16, 27); g.closePath(); });
+  // the helmet: a red dome, the long back brim, the gold shield
+  fill(g, '#c41f2a', g => { g.moveTo(12, 21); g.quadraticCurveTo(13, 9, 22, 9); g.quadraticCurveTo(31, 9, 31.5, 20); g.closePath(); });
+  fill(g, '#a11722', g => { g.moveTo(5, 22.4); g.quadraticCurveTo(18, 18.6, 33, 20.6); g.lineTo(32.6, 22.6); g.quadraticCurveTo(18, 21.4, 6, 24.6); g.closePath(); });
+  fill(g, 'rgba(255,200,190,0.5)', g => oval(g, 18, 12.6, 4, 1.6, -0.3));
+  fill(g, '#f0c040', g => { g.moveTo(25.2, 9.4); g.lineTo(30.8, 10.4); g.lineTo(30.6, 17.4); g.lineTo(27.6, 19.6); g.lineTo(25, 16.8); g.closePath(); });
+  fill(g, '#9a6a10', g => oval(g, 28, 14.4, 1.2, 1.8));
 }
-// the chief: a white helmet, the grey moustache, the long coat; pointing (pt) or not
-function chiefFig(pt) {
-  return painted('cf' + pt, 34, 50, S => {
-    for (const x of [12, 19]) { S.rect(x, 36, 4, 10, C('dark', 3)); S.rect(x - 1, 45, 7, 3, C('dark', 5)); }
-    S.tone(9, 18, 16, 20, 'coat', (x, y) => 2 + (x - 9) * 0.1 + (x === 9 ? -0.8 : 0) + (y > 32 ? 0.6 : 0));
-    S.rect(9, 30, 16, 2, C('gold', 1)); S.rect(16, 18, 1, 20, C('coat', 4));
-    S.line(10, 20, 7, 32, C('coat', 3), 3); S.ell(7, 33, 2, 2, C('dark', 3));
-    if (pt) { S.line(23, 21, 32, 15, C('coat', 2), 3); S.ell(32, 14, 2, 2, C('skin', 2)); } else { S.line(23, 21, 26, 32, C('coat', 3), 3); S.ell(26, 33, 2, 2, C('dark', 3)); }
-    S.ell(17, 12, 6, 6, (x, y, dx, dy) => C('skin', 1.6 + dx * 0.6 + dy * 0.5 + bay(x, y) * 0.5 - 0.25));
-    S.rect(13, 14, 9, 2, C('steel', 2)); S.px(12, 15, C('steel', 3)); S.px(22, 15, C('steel', 3)); S.rect(19, 10, 1, 2, INK);
-    S.ell(16, 7, 9, 5, (x, y, dx, dy) => y > 8 ? 0 : C('stone', 0.4 + dx * 0.6 + dy * 0.8 + bay(x, y) * 0.5 - 0.25));
-    S.rect(6, 8, 21, 2, C('stone', 2)); S.rect(14, 2, 4, 5, C('gold', 1));
-    S.outline(INK);
-  });
+const rubyRim = (c, S) => { rim(c, -S, -S, '#ffe0a0', 0.6); rim(c, S, 0, '#ff6050', 0.3); };
+const rubySmall = pose => fig('rS' + pose, 16, 38, g => { g.scale(0.4, 0.38); rubyDraw(g, pose); }, rubyRim);
+// the chief: white helmet, grey moustache, a long navy coat; pointing (pt) or not. Facing right, 40×100 units
+function chiefSmall(pt) {
+  return fig('cS' + pt, 18, 42, g => {
+    g.scale(0.44, 0.42);
+    const coat = '#283150';
+    for (const x of [16, 25]) { stroke(g, '#151a2a', 7, g => { g.moveTo(x, 64); g.lineTo(x, 94); }); fill(g, '#0d0d12', g => { g.moveTo(x - 4, 92); g.lineTo(x + 7, 92); g.lineTo(x + 8, 99); g.lineTo(x - 4, 99); g.closePath(); }); }
+    fill(g, coat, g => blob(g, [10, 36, 31, 36, 34, 56, 34, 78, 21, 80, 7, 78, 7, 56]));
+    fill(g, '#f2dd52', g => g.rect(7.6, 70, 26, 3)); for (let k = 0; k < 3; k++) fill(g, '#d8b24a', g => oval(g, 23, 44 + k * 9, 1.2, 1.2));
+    stroke(g, coat, 6.6, g => { g.moveTo(12, 40); g.quadraticCurveTo(7, 52, 10, 62); }); fill(g, '#2b2224', g => oval(g, 10, 63, 3, 3));
+    if (pt) { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(36, 36, 44, 30); }); fill(g, '#f1c9a2', g => oval(g, 45, 29, 3, 2.4)); stroke(g, '#f1c9a2', 1.6, g => { g.moveTo(46, 28); g.lineTo(50, 26); }); }
+    else { stroke(g, coat, 6.6, g => { g.moveTo(29, 40); g.quadraticCurveTo(34, 52, 31, 62); }); fill(g, '#2b2224', g => oval(g, 31, 63, 3, 3)); }
+    fill(g, '#e9c4a0', g => oval(g, 22, 26, 7.6, 8));
+    fill(g, '#c8c8cc', g => { g.moveTo(19, 30); g.quadraticCurveTo(25, 27, 31, 30.4); g.quadraticCurveTo(26, 33, 19, 30); });
+    fill(g, '#22161a', g => oval(g, 26, 24, 1, 1.3)); stroke(g, '#d8d8dc', 1.2, g => { g.moveTo(23.4, 21); g.lineTo(28, 21.4); });
+    fill(g, '#eeeee6', g => { g.moveTo(12, 21); g.quadraticCurveTo(13, 9, 22, 9); g.quadraticCurveTo(31, 9, 31.5, 20); g.closePath(); });
+    fill(g, '#d4d4cc', g => { g.moveTo(5, 22.4); g.quadraticCurveTo(18, 18.6, 33, 20.6); g.lineTo(32.6, 22.6); g.quadraticCurveTo(18, 21.4, 6, 24.6); g.closePath(); });
+    fill(g, '#f0c040', g => { g.moveTo(25.2, 9.4); g.lineTo(30.8, 10.4); g.lineTo(30.6, 17.4); g.lineTo(27.6, 19.6); g.lineTo(25, 16.8); g.closePath(); });
+  }, (c, S) => { rim(c, -S, -S, '#ffe0a0', 0.55); rim(c, S, 0, '#ff8060', 0.35); });
 }
-// a FIREBUG: a hooded imp, glowing goggles, a torch; f the buzz frame
-function bugFig(f) {
-  return painted('bf' + f, 22, 26, S => {
-    S.ell(11, 15, 7, 8, (x, y, dx, dy) => C('dark', 3.6 + dx * 0.6 + dy * 0.6 + bay(x, y) * 0.5 - 0.25));
-    S.ell(11, 7, 6, 6, (x, y, dx, dy) => C('dark', 3.2 + dx * 0.6 + dy * 0.5 + bay(x, y) * 0.5 - 0.25));
-    S.px(11, 0, C('dark', 3)); S.px(10, 1, C('dark', 3));
-    S.rect(7, 6, 3, 2, PL('l')); S.rect(12, 6, 3, 2, PL('l')); S.px(7, 6, PL('7')); S.px(12, 6, PL('7')); S.rect(10, 6, 2, 1, C('steel', 3));
-    S.rect(9, 10, 4, 1, C('red', 3));
-    for (const [x, y] of f ? [[6, 22], [15, 23]] : [[7, 23], [14, 22]]) { S.rect(x, y, 2, 3, C('dark', 4)); }
-    S.line(17, 14, 20, 9, C('wood', 3), 2);
-    S.outline(INK);
-  });
+// a FIREBUG: a hooded imp with glowing goggles, small wings and a torch. f: the wings' beat
+function bug(f) {
+  return fig('bug' + f, 16, 18, g => {
+    for (const s of [-1, 1]) fill(g, 'rgba(200,170,255,0.55)', g => oval(g, 8 + s * 5, f ? 6 : 8, 4.4, f ? 2 : 3.2, s * (f ? 0.7 : 0.2)));
+    fill(g, '#2c2134', g => blob(g, [8, 1, 12, 6, 13, 12, 10, 16.5, 6, 16.5, 3, 12, 4, 6]));
+    fill(g, 'rgba(120,90,160,0.5)', g => oval(g, 6, 9, 1.6, 3, 0.3));
+    fill(g, '#ffcf3a', g => oval(g, 6.4, 8.2, 1.6, 1.5)); fill(g, '#ffcf3a', g => oval(g, 9.8, 8.2, 1.6, 1.5));
+    fill(g, '#fff6c8', g => oval(g, 6.1, 7.8, 0.6, 0.6)); fill(g, '#fff6c8', g => oval(g, 9.5, 7.8, 0.6, 0.6));
+    stroke(g, '#6a4a2a', 1, g => { g.moveTo(12, 13); g.lineTo(14.6, 8.6); });
+    fill(g, '#ff9a2a', g => { g.moveTo(13.4, 8.6); g.quadraticCurveTo(14.6, 4.6, 15.6, 3.4); g.quadraticCurveTo(16, 6.6, 15.6, 8.8); g.closePath(); });
+  }, (c, S) => rim(c, S, S, '#ff9040', 0.6));
 }
 
-/* ---------------- the city (a tall picture the camera sinks down) ---------------- */
-const CITY_H = 900, SPX = 300, SPW = 126, SPT = 170;
-const spCells = [];   // the Spire's windows: [x, y, lit at first, goes dark at]
-for (let y = SPT + 16, n = 0; y < CITY_H - 70; y += 14) for (let x = SPX + 8; x < SPX + SPW - 8; x += 11) { n++; spCells.push([x, y, hsh(x, y, 3) < 0.45, 60 + (n * 7) % 180]); }
-// painted in steps (the clouds and the city are the slow parts), so the warm-up can spread it over frames
-let CITY_S = null, CITY_STEP = 0;
-const CITY_STEPS = [
-  S => {
-    gradRows(S, 0, CITY_H, [[0, 0], [260, 1], [520, 2], [700, 3], [800, 4], [880, 5]], PALS);
-    for (let i = 0; i < 260; i++) { const x = Math.floor(hsh(i, 1, 0) * W), y = Math.floor(hsh(i, 2, 0) * 620), k = hsh(i, 3, 0); S.px(x, y, k < 0.1 ? PL('7') : k < 0.4 ? PL('5') : PL('3')); if (k < 0.04) { S.px(x - 1, y, PL('4')); S.px(x + 1, y, PL('4')); S.px(x, y - 1, PL('4')); S.px(x, y + 1, PL('4')); } }
-  },
-  S => {
-    // the moon: a halo, craters, the shadowed limb
-    const mx = 96, my = 96, mr = 30;
-    for (let y = my - mr - 26; y < my + mr + 26; y++) for (let x = mx - mr - 26; x < mx + mr + 26; x++) { const d = Math.hypot(x - mx, y - my); if (d > mr && d < mr + 26 && bay(x, y) < (1 - (d - mr) / 26) * 0.3) S.px(x, y, C('stone', 6)); }
-    S.ell(mx, my, mr, mr, (x, y, dx, dy) => {
-      let t = 0.5 + (dx * 0.7 + dy * 0.5 + 0.3) * 1.4 + (P.fbm(x / 9, y / 9, 7, 4) - 0.5) * 1.6;
-      for (const [kx, ky, kr] of [[-10, -8, 7], [9, 6, 9], [-6, 14, 5], [14, -12, 4], [0, 22, 4], [-20, 4, 3]]) { const q = Math.hypot(x - mx - kx, y - my - ky) / kr; if (q < 1) t += q < 0.75 ? 0.9 : -0.6; }
-      return C('stone', Math.max(0, Math.min(6, Math.floor(t + bay(x, y)))));
-    });
-  },
-  S => {
-    // cloud banks, silver on top, lit from below by the city
-    for (const [cy, sd, len] of [[230, 1, 300], [360, 2, 360], [520, 3, 260]]) {
-      const cx0 = Math.floor(hsh(sd, 9, 0) * 200) - 40;
-      for (let y = cy - 24; y < cy + 24; y++) for (let x = cx0; x < cx0 + len; x++) {
-        const e = Math.sin(Math.PI * (x - cx0) / len), n = P.fbm(x / 26, y / 9, 40 + sd, 4), th = (n - 0.4) * 2.4 * e - Math.abs(y - cy) / 24 * 0.8;
-        if (th < 0.05) continue;
-        const top = y < cy - 6 + (n - 0.5) * 14, rim = th < 0.18;
-        S.px(x, y, top ? (rim ? C('smoke', 1) : C('smoke', Math.floor(2.4 + bay(x, y)))) : rim ? PL('H') : C('smoke', Math.floor(3.6 + (y - cy) / 24 + bay(x, y))));
+/* ---------------- 1. the city at midnight (a tall picture the camera sinks down) ---------------- */
+const CH = 400, CAM = CH - LH;
+const SPIRE = { x0: 148, x1: 206 };
+const spWin = [];   // the Spire's windows: [x, y, goes dark at]
+for (let j = 0; j < 34; j++) for (let i = 0; i < 7; i++) { const x = 150 + i * 8, y = 98 + j * 7; if (hsh(i, j, 5) < 0.72) spWin.push([x, y, 14 + Math.floor(hsh(i, j, 6) * 210), hsh(i, j, 7) < 0.1]); }
+function citySky() {
+  return lay('cSky', LW, 320, g => {
+    g.fillStyle = lin(g, 0, 0, 0, 320, [[0, '#05071a'], [0.35, '#141436'], [0.7, '#2c2350'], [1, '#55325a']]); g.fillRect(0, 0, LW, 320);
+    stars(g, 220, LW, 260, 3, 1);
+    // the moon: a wide pale halo, the disc with its seas, its shadowed limb
+    g.fillStyle = rad(g, 62, 58, 90, [[0, 'rgba(190,196,240,0.38)'], [0.25, 'rgba(150,150,215,0.16)'], [1, 'rgba(120,110,190,0)']]); g.fillRect(0, 0, LW, 200);
+    fill(g, rad(g, 57, 53, 17, [[0, '#fffaf0'], [0.6, '#f0e6cc'], [1, '#c9bda4']]), g => oval(g, 62, 58, 14, 14));
+    for (const [x, y, r, a] of [[58, 54, 4, 0.18], [67, 62, 5, 0.14], [60, 65, 2.5, 0.16], [69, 51, 2, 0.14]]) fill(g, `rgba(120,110,100,${a})`, g => oval(g, x, y, r, r * 0.85));
+    fill(g, 'rgba(40,40,90,0.35)', g => { g.arc(62, 58, 14, -1.0, 2.2); g.arc(58, 55, 13, 2.2, -1.0, true); g.closePath(); });
+    grain(g.canvas, 5, 11);
+  });
+}
+// cloud banks: dark violet, silvered on top by the moon; a wide strip that drifts
+function cityClouds() {
+  return lay('cCloud', 480, 140, g => {
+    for (const [cx, cy, len, sd] of [[60, 40, 170, 1], [300, 26, 140, 2], [200, 100, 220, 3], [430, 92, 120, 4]]) {
+      const n = Math.round(len / 9);
+      for (let k = 0; k < n; k++) {
+        const x = cx + (k / n - 0.5) * len, e = Math.sin(Math.PI * (k + 0.5) / n), r = 6 + e * 10 + hsh(k, sd, 2) * 5, y = cy - e * 6 + hsh(k, sd, 3) * 4;
+        fill(g, '#2a2247', g => oval(g, x, y, r * 1.3, r * 0.75));
       }
+      for (let k = 0; k < n; k++) {
+        const x = cx + (k / n - 0.5) * len, e = Math.sin(Math.PI * (k + 0.5) / n), r = 6 + e * 10 + hsh(k, sd, 2) * 5, y = cy - e * 6 + hsh(k, sd, 3) * 4;
+        atop(g, () => fill(g, rad(g, x - r * 0.4, y - r * 0.9, r * 1.2, [[0, 'rgba(170,165,215,0.55)'], [1, 'rgba(170,165,215,0)']]), g => oval(g, x, y - r * 0.2, r * 1.3, r * 0.75)));
+      }
+      atop(g, () => { g.fillStyle = lin(g, 0, cy - 10, 0, cy + 18, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(120,60,90,0.45)']]); g.fillRect(cx - len, cy - 30, len * 2, 60); });   // the city's glow underneath
     }
-  },
-  S => {
-    // the far city
-    for (let x = -10, i = 0; x < W; i++) { const bw = 16 + Math.floor(hsh(i, 1, 5) * 34), bh = 60 + Math.floor(hsh(i, 2, 5) * 170), top = CITY_H - 40 - bh; S.tone(x, top, bw, bh, 'dark', (xx, yy) => 4.4 + (yy - top) / bh); for (let yy = top + 5; yy < CITY_H - 44; yy += 6) for (let xx = x + 3; xx < x + bw - 3; xx += 5) if (hsh(xx, yy, i) < 0.14) S.rect(xx, yy, 2, 2, C('lamp', 3 + (hsh(xx, yy, 2) < 0.5 ? 0 : 1))); if (hsh(i, 3, 5) < 0.3) { S.rect(x + (bw >> 1), top - 16, 1, 16, C('dark', 4)); S.px(x + (bw >> 1), top - 17, PL('p')); } x += bw + 2; }
-    // the Spire: a glass tower, its crown and needle; the windows' frames (the lamps are drawn over them)
-    S.tone(SPX, SPT, SPW, CITY_H - SPT, 'glass', (x, y) => 5 + (x - SPX) / SPW * 1.6 + (((x + y) % 53) < 4 ? -1 : 0) + (P.noise(x / 9, y / 40, 3) - 0.5) * 0.8);
-    S.tone(SPX, SPT, 4, CITY_H - SPT, 'steel', (x) => x === SPX ? 2 : 4);
-    for (const [x, y] of spCells) { S.rect(x, y, 7, 9, C('night', 4)); S.rect(x, y, 7, 1, C('steel', 4)); }
-    for (let k = 0; k < 4; k++) S.tone(SPX + 10 + k * 14, SPT - 30 + k * 0, SPW - 20 - k * 28, 30 - k * 8, 'steel', (x, y) => 3 + (x - SPX) / SPW * 2 + (y & 3 ? 0 : 1));
-    S.tone(SPX + 60, SPT - 110, 4, 90, 'steel', (x) => x === SPX + 60 ? 1 : 3.4); S.rect(SPX + 58, SPT - 112, 8, 3, C('steel', 3));
-  },
-  S => {
-    // the near city: brick tenements and an office block, water towers, a fire escape, lamps in a few windows
-    const blocks = [[0, 600, 90, 'brick'], [86, 650, 80, 'concrete'], [168, 700, 72, 'brick'], [236, 720, 60, 'stone'], [430, 640, 60, 'brick']];
-    for (const [bx, top, bw, mat] of blocks) {
-      S.tone(bx, top, bw, CITY_H - top, mat, (x, y) => (mat === 'brick' ? 4 : 4.4) + (x - bx) / bw * 1 + ((y & 3) === 3 ? 0.6 : 0) + (P.hsh(x >> 3, y >> 2, bx) - 0.5) * 0.6);
-      S.rect(bx, top, bw, 2, C(mat, 3)); S.rect(bx - 2, top + 2, bw + 4, 2, C(mat, 5));
-      for (let y = top + 12; y < CITY_H - 50; y += 22) for (let x = bx + 6; x < bx + bw - 12; x += 16) { const lit = hsh(x, y, bx) < 0.3; S.tone(x, y, 9, 13, lit ? 'lamp' : 'night', (xx, yy) => (lit ? 1.4 : 2.8) + (yy - y) / 13 * 1.6); S.rect(x + 4, y, 1, 13, C('dark', 4)); S.rect(x - 1, y + 13, 11, 2, C(mat, 3)); }
-      if (mat === 'brick' && bw > 70) { const tx = bx + 20; S.tone(tx, top - 26, 22, 16, 'wood', (x) => 2.6 + (x - tx) / 22 * 2); for (let k = 0; k < 6; k++) S.rect(tx + k * 2, top - 27 - k, 22 - k * 4, 1, C('wood', 4)); for (const lx of [tx + 2, tx + 18]) S.rect(lx, top - 10, 2, 10, C('dark', 3)); }
+  });
+}
+// the far city: towers in the haze, a few windows
+function cityFar() {
+  return lay('cFar', LW, CH, g => {
+    let x = -4, i = 0;
+    while (x < LW) {
+      const w = 14 + hsh(i, 1, 9) * 22, top = 150 + hsh(i, 2, 9) * 110 - (i % 3 === 1 ? 40 : 0);
+      fill(g, lin(g, 0, top, 0, CH, [[0, '#262a4c'], [0.5, '#1c1e3a'], [1, '#141428']]), g => g.rect(x, top, w, CH - top));
+      fill(g, 'rgba(120,130,200,0.28)', g => g.rect(x, top, 1.2, CH - top));
+      if (hsh(i, 3, 9) < 0.4) fill(g, '#262a4c', g => g.rect(x + w * 0.3, top - 8, w * 0.4, 8));
+      for (let y = top + 4; y < CH - 40; y += 5) for (let xx = x + 3; xx < x + w - 3; xx += 4) if (hsh(Math.floor(xx), Math.floor(y), 10) < 0.11) { g.fillStyle = hsh(xx, y, 12) < 0.5 ? 'rgba(255,214,140,0.75)' : 'rgba(255,190,120,0.5)'; g.fillRect(Math.floor(xx), Math.floor(y), 1, 1); }
+      x += w + 2 + hsh(i, 4, 9) * 6; i++;
     }
-    // the street: the pavement, the kerb, the road; the alley's mouth dark between two buildings; the lamp post
-    S.tone(0, CITY_H - 40, W, 12, 'concrete', (x, y) => (y === CITY_H - 40 ? 1.4 : 3.4) + (x % 24 === 0 ? 1 : 0));
-    S.tone(0, CITY_H - 28, W, 28, 'asph', (x, y) => 2.6 + (P.fbm(x / 12, y / 6, 3) - 0.5) * 1.4);
-    for (let x = 10; x < W; x += 48) S.rect(x, CITY_H - 12, 24, 2, C('stone', 2));
-    S.tone(296, 760, 6, 100, 'dark', () => 5.4);
-    const lx = 222; S.tone(lx, CITY_H - 140, 4, 100, 'dark', (x) => x === lx ? 2 : 3.6); S.tone(lx - 12, CITY_H - 146, 28, 6, 'dark', (x, y) => y === CITY_H - 146 ? 2 : 3.6); S.rect(lx - 8, CITY_H - 140, 20, 2, PL('l'));
-  },
-];
-function cityStep() { if (CV.city) return true; CITY_S = CITY_S || P.surf(W, CITY_H); CITY_STEPS[CITY_STEP++](CITY_S); if (CITY_STEP >= CITY_STEPS.length) { CV.city = CITY_S.canvas(); CITY_S = null; return true; } return false; }
-function cityPic() { while (!cityStep()); return CV.city; }
-function city(t, f) {
-  const C2 = K(), g = D.g, cam = Math.round(C2.inn(C2.k(t, 0, 160)) * (CITY_H - H));
-  g.save(); g.translate(0, -cam);
-  g.drawImage(cityPic(), 0, 0);
-  // the Spire's lamps, going out one by one; the beacon on its needle
-  for (const [x, y, on, off] of spCells) if (on && t < off && y + 10 > cam && y < cam + H) { D.rect(x, y + 1, 7, 8, (x + y) % 3 ? 'm' : 'l'); D.rect(x, y + 1, 7, 2, 'l'); D.rect(x + 3, y + 1, 1, 8, 'n'); }
-  if ((f >> 4) & 1) { D.rect(SPX + 59, SPT - 116, 6, 5, 'p'); C2.alpha(0.3, () => { C2.disc(SPX + 62, SPT - 114, 10, 'p'); }); }
-  // a few stars twinkle
-  for (let i = 0; i < 24; i++) { const x = Math.floor(hsh(i, 21, 0) * W), y = Math.floor(hsh(i, 22, 0) * 560); if (((f >> 3) + i * 5) % 19 === 0) { D.rect(x - 2, y, 5, 1, '6'); D.rect(x, y - 2, 1, 5, '6'); D.px(x, y, '7'); } }
-  // the lamp's pool of light on the pavement (light: see-through)
-  const lx = 224, ly = CITY_H - 138; C2.alpha(0.16, () => { g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(lx - 8, ly); g.lineTo(lx + 8, ly); g.lineTo(lx + 64, CITY_H - 28); g.lineTo(lx - 64, CITY_H - 28); g.closePath(); g.fill(); });
-  C2.alpha(0.12, () => { g.fillStyle = BB.PAL.m; g.beginPath(); g.ellipse(lx, CITY_H - 30, 70, 8, 0, 0, 6.3); g.fill(); });
-  // MATCHSTICK tiptoes in from the left, under the lamp, stops and looks up at the Spire
-  if (t > 150) {
-    const k = C2.k(t, 150, 260), mx = Math.round(-30 + k * 280), stop = k >= 1, pose = stop ? 2 : ((t >> 4) & 1), lit = mx > 170 && mx < 280;
-    const yy = CITY_H - 30 - 102 - (stop ? 0 : Math.abs(Math.sin(t / 16 * Math.PI)) * 4);
-    // his long shadow across the road, away from the lamp
-    C2.alpha(0.35, () => { g.fillStyle = '#000'; g.beginPath(); g.ellipse(mx + (mx < lx ? -26 : 26), CITY_H - 28, 34, 3, 0, 0, 6.3); g.fill(); });
-    g.drawImage(matchFig(pose, lit ? 1 : 0), mx - 22, Math.round(yy));
-    if (!stop) C2.alpha(C2.k(t, 150, 162) * C2.pulse(t, 32, 0.35), () => D.text('TIP TOE', mx, CITY_H - 160 + C2.bob(t, 32, 2), '8', { a: 'c', sh: '0', s: 2 }));
-    if (stop && t < 400) C2.pop('HEH HEH...', mx + 8, CITY_H - 170 + C2.bob(t, 30, 2), 'q', t - 260, Math.max(1, 400 - 260), { sh: '0', s: 2 });
+    g.fillStyle = lin(g, 0, 150, 0, CH, [[0, 'rgba(90,70,130,0.0)'], [0.6, 'rgba(90,70,130,0.22)'], [1, 'rgba(60,40,80,0.4)']]); g.fillRect(0, 0, LW, CH);   // the haze
+  });
+}
+function brickWall(g, x, y, w, h, base, seed) {
+  g.fillStyle = base; g.fillRect(x, y, w, h);
+  for (let r = 0, yy = y; yy < y + h; r++, yy += 4) for (let xx = x - (r & 1) * 4; xx < x + w; xx += 8) {
+    const v = hsh(Math.floor(xx), r, seed); g.fillStyle = `rgba(${v < 0.5 ? '255,180,150' : '20,10,20'},${0.04 + v * 0.08})`; g.fillRect(Math.max(x, xx), yy, Math.min(7, x + w - xx), 3);
   }
-  g.restore();
+}
+// the near city: an old brick block with its water tank, a shop, the Spire, the street
+function cityNear() {
+  return lay('cNear', LW, CH, g => {
+    // the old block on the left, its water tank on the roof
+    brickWall(g, 0, 150, 64, CH - 150, '#3a2432', 21);
+    fill(g, '#4a3040', g => g.rect(0, 148, 66, 5)); fill(g, 'rgba(160,160,230,0.3)', g => g.rect(0, 148, 66, 1));
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
+      const x = 6 + c * 20, y = 162 + r * 28, lit = hsh(c, r, 22) < 0.3;
+      fill(g, lit ? lin(g, 0, y, 0, y + 14, [[0, '#ffd890'], [1, '#e08a48']]) : '#151428', g => g.rect(x, y, 10, 14));
+      if (lit && hsh(c, r, 23) < 0.6) fill(g, 'rgba(120,40,40,0.6)', g => g.rect(x, y, 4, 14));   // a curtain
+      fill(g, '#55394a', g => g.rect(x - 1, y + 14, 12, 2));
+    }
+    for (const lx of [22, 40]) stroke(g, '#1d1420', 1.6, g => { g.moveTo(lx, 148); g.lineTo(lx - 2, 136); });
+    fill(g, '#3a2a28', g => g.rect(18, 116, 26, 22)); fill(g, '#2a1e20', g => { g.moveTo(16, 116); g.lineTo(31, 106); g.lineTo(46, 116); g.closePath(); });
+    for (let k = 0; k < 3; k++) fill(g, '#1e1618', g => g.rect(18, 121 + k * 6, 26, 1));
+    fill(g, 'rgba(170,170,235,0.4)', g => g.rect(18, 116, 1.4, 22)); fill(g, 'rgba(170,170,235,0.35)', g => { g.moveTo(16, 116); g.lineTo(31, 106); g.lineTo(31, 108); g.lineTo(18, 116); g.closePath(); });
+    // the shop at street level between: dark window, its awning, the shutter half down
+    fill(g, '#2a2036', g => g.rect(64, 290, 84, 50)); fill(g, '#3a2c46', g => g.rect(64, 288, 84, 4));
+    fill(g, '#141224', g => g.rect(70, 306, 44, 30)); fill(g, 'rgba(150,160,230,0.18)', g => { g.moveTo(74, 336); g.lineTo(88, 306); g.lineTo(94, 306); g.lineTo(80, 336); g.closePath(); });
+    for (let k = 0; k < 6; k++) fill(g, k & 1 ? '#7a2630' : '#d8cfc0', g => { g.moveTo(68 + k * 8, 296); g.lineTo(76 + k * 8, 296); g.lineTo(78 + k * 8, 304); g.lineTo(70 + k * 8, 304); g.closePath(); });
+    fill(g, '#3a3448', g => g.rect(118, 306, 26, 34)); for (let y = 308; y < 324; y += 2) fill(g, '#2a2638', g => g.rect(118, y, 26, 1));
+    // the Spire: the shaft with its piers, the stepped crown, the needle; moonlight down its left side
+    const { x0, x1 } = SPIRE;
+    fill(g, lin(g, x0, 0, x1, 0, [[0, '#4a4f82'], [0.08, '#323660'], [0.6, '#232646'], [1, '#191a32']]), g => g.rect(x0, 94, x1 - x0, CH - 94));
+    for (let i = 0; i <= 7; i++) fill(g, i === 0 ? '#5a6098' : '#2e3256', g => g.rect(x0 + i * 8 - 1, 94, 2, CH - 94));
+    for (const [a, b, y0, y1, c] of [[152, 202, 70, 96, '#2c3058'], [160, 194, 50, 72, '#30345e'], [167, 187, 34, 52, '#353a66']]) {
+      fill(g, lin(g, a, 0, b, 0, [[0, '#5a6098'], [0.12, c], [1, '#1a1b34']]), g => g.rect(a, y0, b - a, y1 - y0));
+      fill(g, '#6a70aa', g => g.rect(a - 1, y1 - 2, b - a + 2, 2));
+      for (let x = a + 4; x < b - 3; x += 6) fill(g, '#141428', g => { g.moveTo(x, y1 - 3); g.lineTo(x, y0 + 8); g.arc(x + 2, y0 + 8, 2, Math.PI, 0); g.lineTo(x + 4, y1 - 3); g.closePath(); });
+    }
+    fill(g, lin(g, 172, 0, 182, 0, [[0, '#8a90c8'], [0.5, '#4a4f82'], [1, '#22243e']]), g => poly(g, [172, 34, 182, 34, 177.4, 2]));
+    // the street: the pavement, the kerb, the wet road
+    fill(g, lin(g, 0, 338, 0, 352, [[0, '#3a3650'], [1, '#2a2840']]), g => g.rect(0, 338, LW, 14));
+    for (let x = 0; x < LW; x += 12) fill(g, 'rgba(0,0,0,0.18)', g => g.rect(x, 338, 1, 14));
+    fill(g, '#4c4864', g => g.rect(0, 351, LW, 2));
+    fill(g, lin(g, 0, 353, 0, CH, [[0, '#14142a'], [1, '#0c0c1c']]), g => g.rect(0, 353, LW, CH - 353));
+    for (let x = 8; x < LW; x += 40) fill(g, 'rgba(220,200,120,0.25)', g => g.rect(x, 380, 18, 1.4));
+    // the lamp post (its glass and its light are drawn each frame)
+    fill(g, '#1a1622', g => { g.rect(81, 288, 4, 60); g.rect(78, 342, 10, 6); g.rect(79, 284, 8, 4); });
+    fill(g, 'rgba(255,210,140,0.5)', g => g.rect(81, 290, 1, 52));
+    fill(g, '#1a1622', g => { g.moveTo(76, 272); g.lineTo(90, 272); g.lineTo(87, 284); g.lineTo(79, 284); g.closePath(); });
+    fill(g, '#1a1622', g => poly(g, [76, 272, 83, 264, 90, 272]));
+    // the hydrant
+    fill(g, '#8a1c24', g => { g.rect(212, 338, 8, 12); oval(g, 216, 338, 4, 2.6); }); fill(g, 'rgba(255,170,140,0.5)', g => g.rect(212, 338, 1.4, 12)); fill(g, '#6a1218', g => g.rect(209, 342, 14, 2.4));
+    grain(g.canvas, 6, 13);
+  });
+}
+function lampGlow() {
+  return lay('cLamp', 200, 180, g => {
+    g.fillStyle = rad(g, 100, 40, 76, [[0, 'rgba(255,214,140,0.75)'], [0.12, 'rgba(255,190,110,0.35)'], [0.5, 'rgba(255,160,90,0.08)'], [1, 'rgba(255,150,80,0)']]); g.fillRect(0, 0, 200, 180);
+    // the cone down to the pavement and its pool, soft at its sides
+    for (let k = 0; k < 6; k++) fill(g, lin(g, 0, 40, 0, 112, [[0, 'rgba(255,214,150,0.06)'], [1, 'rgba(255,200,130,0.012)']]), g => poly(g, [94 + k, 40, 106 - k, 40, 146 - k * 5, 110, 54 + k * 5, 110]));
+    fill(g, rad(g, 100, 110, 50, [[0, 'rgba(255,210,140,0.5)'], [1, 'rgba(255,200,130,0)']]), g => oval(g, 100, 110, 56, 11));
+  });
+}
+function mist() {
+  return lay('cMist', 480, 40, g => { for (let k = 0; k < 14; k++) fill(g, rad(g, k * 36 + hsh(k, 1, 30) * 20, 20, 34, [[0, 'rgba(150,140,200,0.16)'], [1, 'rgba(150,140,200,0)']]), g => oval(g, k * 36 + hsh(k, 1, 30) * 20, 20, 40, 12)); });
+}
+function city(g, t) {
+  const cam = Math.round(sm(kk(t, 0, 180)) * CAM);
+  g.drawImage(citySky(), 0, -Math.round(cam * 0.45));
+  const cx = -((t * 0.12) % 480);
+  g.drawImage(cityClouds(), Math.round(cx), Math.round(30 - cam * 0.5)); g.drawImage(cityClouds(), Math.round(cx + 480), Math.round(30 - cam * 0.5));
+  g.drawImage(cityFar(), 0, -Math.round(cam * 0.8));
+  g.drawImage(cityNear(), 0, -cam);
+  // the Spire's windows going out one by one (a few stay lit), the red light on the needle
+  for (const [x, y, off, keep] of spWin) {
+    const yy = y - cam; if (yy < -4 || yy > LH) continue;
+    if (!keep && t > off) { if (t < off + 4) { g.fillStyle = 'rgba(255,200,120,0.35)'; g.fillRect(x, yy, 4, 4); } continue; }
+    g.fillStyle = '#f7c878'; g.fillRect(x, yy, 4, 4); g.fillStyle = '#ffe9b8'; g.fillRect(x, yy, 4, 1); g.fillStyle = 'rgba(160,80,40,0.7)'; g.fillRect(x + 3, yy + 1, 1, 3);
+  }
+  if ((t >> 5) & 1) { g.fillStyle = rad(g, 177.5, 4 - cam, 6, [[0, 'rgba(255,60,50,0.9)'], [1, 'rgba(255,60,50,0)']]); g.fillRect(170, -3 - cam, 15, 15); }
+  // the lamp: its glass, its light (it flickers now and then)
+  const fl = (hsh(t >> 2, 0, 40) < 0.06) ? 0.55 : 1, ly = 272 - cam;
+  fill(g, '#ffe6b0', g => g.rect(78, ly + 1, 10, 10)); g.fillStyle = '#fff6dc'; g.fillRect(80, ly + 2, 3, 8);
+  with_(g, 'lighter', fl, () => g.drawImage(lampGlow(), -17, ly - 34));
+  // MATCHSTICK creeps in on tiptoe (150..270), stops in the light, looks up at the tower (290), grins (330)
+  if (t > 140) {
+    const wk = kk(t, 150, 280), x = Math.round(-18 + wk * 128), pose = t < 282 ? 'w' + (Math.floor(t / 9) & 3) : t < 300 ? 'stand' : t < 330 ? 'look' : 'grin';
+    const fy = 348 - cam;
+    // his long shadow across the pavement, away from the lamp
+    g.save(); g.globalAlpha = 0.4; g.translate(x + 2, fy); g.transform(1, 0, 1.4, -0.22, 0, 0); g.drawImage(matchFull(pose), -20, -94); g.restore();
+    g.drawImage(matchFull(pose), x - 20, fy - 94);
+  }
+  // the mist along the street, the reflection in the wet road
+  g.globalAlpha = 0.9; g.drawImage(mist(), Math.round(-((t * 0.3) % 240)), 318 - cam); g.globalAlpha = 1;
+  reflect(g, 353 - cam, 0.22);
+}
+// the wet road mirrors what stands above its edge
+function reflect(g, y0, a) {
+  if (y0 >= LH) return;
+  const h = LH - y0, tmp = CV._rf || (CV._rf = mk(LW, LH)), tg = tmp.getContext('2d');
+  tg.clearRect(0, 0, LW, LH); tg.drawImage(g.canvas, 0, y0 - h * 1.2, LW, h * 1.2, 0, 0, LW, h * 1.2);
+  g.save(); g.globalAlpha = a; g.translate(0, y0 + 2); g.scale(1, -0.8); g.drawImage(tmp, 0, 0, LW, h * 1.2, 0, -h * 1.2, LW, h * 1.2); g.restore();
 }
 
-/* ---------------- the match ---------------- */
-function matchbox() {
-  return painted('mbox', 200, 64, S => {
-    // the drawer side on, its sandpaper strip along the top, the label with a flame and FIRE in old print
-    S.tone(0, 10, 200, 54, 'red', (x, y) => 2.2 + (y - 10) / 54 * 1.6 + (x < 3 ? -0.8 : x > 196 ? 1.2 : 0) + (P.noise(x / 6, y / 6, 2) - 0.5) * 0.5);
-    S.tone(0, 0, 200, 12, 'wood', (x, y) => 3.2 + (P.hsh(x, y, 5) < 0.35 ? 1 : 0) + (y === 0 ? -1 : y === 11 ? 1.4 : 0));
-    S.tone(50, 22, 100, 34, 'tile', (x, y) => 0.6 + (y - 22) / 34 + (x === 50 || x === 149 || y === 22 || y === 55 ? 2.4 : 0));
-    S.tone(62, 30, 18, 20, 'gold', (x, y) => { const dx = (x - 71) / 8, dy = (y - 46) / 16; return dx * dx + dy * (dy < 0 ? 0.6 : 1) * dy < 1 - (dy < 0 ? -dy * 0.5 : 0) ? 1 + (y - 30) / 20 * 2 : null; });
-    S.rect(0, 62, 200, 2, C('red', 5));
-    S.outline(INK);
-  });
-}
-function handPic() {
-  return painted('hand', 64, 40, S => {
-    // the gloved hand pinching the match: the cuff of the coat, the glove's fingers
-    S.tone(0, 8, 22, 26, 'violet', (x, y) => 3.8 + (y > 26 ? 0.8 : 0) + (x < 2 ? -0.6 : 0));
-    S.ell(32, 20, 13, 11, (x, y, dx, dy) => C('red', 3.2 + dx * 0.5 + dy * 0.7 + bay(x, y) * 0.5 - 0.25));
-    for (let k = 0; k < 3; k++) S.ell(44 + k * 2, 14 + k * 6, 6, 3, (x, y, dx, dy) => C('red', 2.8 + dy * 0.8 + bay(x, y) * 0.5 - 0.25));
-    S.ell(42, 8, 6, 3, (x, y, dx, dy) => C('red', 2.4 + dy * 0.8 + bay(x, y) * 0.5 - 0.25));
-    S.outline(INK);
-  });
-}
-function match(t, f) {
-  const C2 = K(), g = D.g;
-  D.rect(0, 0, W, H, '0');
-  const strike = C2.inn(C2.k(t, 20, 40)), lit = t >= 40, k = lit ? Math.min(1, (t - 40) / 60) : 0, mx = Math.round(130 + strike * 110), my = 300;
-  // the light of the flame on the dark: rings of warm light
-  if (lit) for (let i = 0; i < 7; i++) C2.alpha((0.035 + 0.03 * k) * (1 + Math.sin(f / 5 + i) * 0.2), () => { g.fillStyle = BB.PAL[i < 3 ? 'r' : i < 5 ? 'o' : 'n']; g.beginPath(); g.ellipse(mx + 70, my - 60, 40 + (k * 170) * (1 - i / 8), 34 + (k * 140) * (1 - i / 8), 0, 0, 6.3); g.fill(); });
-  g.drawImage(matchbox(), 70, 318);
-  // the match: a long stick with its red head, the hand dragging it along the strip
-  D.rect(mx, my, 68, 5, 'F'); D.rect(mx, my, 68, 1, 'E'); D.rect(mx, my + 4, 68, 1, 'f'); C2.disc(mx + 70, my + 2, 6, 'q'); C2.disc(mx + 69, my + 1, 3, 'p');
-  g.drawImage(handPic(), mx - 48, my - 18);
-  if (t >= 34 && t < 52) for (let i = 0; i < 10; i++) { const a = -0.3 - hsh(i, t, 2) * 2.6, d = 6 + ((t - 34) * 2 + i * 3) % 22; D.rect(mx + 70 + Math.cos(a) * d, my + Math.sin(a) * d, 2, 2, i & 1 ? 'l' : 'n'); }
-  if (t >= 36 && t < 64) C2.pop('SKRITCH!', mx + 60, my - 70, 'l', t - 36, 28, { s: 4, rise: 12 });
+/* ---------------- 2. the match (close up, in a dark alley) ---------------- */
+const MX = 74, MY = 138;   // where the lit match is held
+// his head and shoulders, three-quarters, looking left at the match. mode 'dark' (only the moon on his edges) or
+// 'lit' (warm light from the match below); grin: the wide grin
+function portrait(g, lit, grin) {
+  const coat = lit ? '#5c3044' : '#1c1630', face = lit ? '#ffd9b0' : '#2e2a40', hat = lit ? '#d8343a' : '#341a2e', band = lit ? '#2a1418' : '#0c0a12', hair = lit ? '#2a1a1c' : '#0e0c16';
+  // the coat, the collar standing up
+  fill(g, coat, g => blob(g, [118, 222, 124, 168, 148, 138, 186, 136, 226, 156, 246, 190, 248, 222]));
+  fill(g, lit ? '#6e3a4e' : '#241c3a', g => poly(g, [140, 168, 150, 120, 164, 146]));
+  fill(g, lit ? '#4a2234' : '#16122a', g => poly(g, [200, 160, 190, 118, 178, 144]));
+  fill(g, lit ? '#3a1a28' : '#120e20', g => poly(g, [160, 150, 172, 138, 186, 150, 176, 216, 166, 216]));
+  // the neck
+  fill(g, lit ? '#e8b890' : '#262236', g => poly(g, [158, 120, 178, 118, 176, 142, 162, 144]));
+  // the hair at the back of the head
+  fill(g, hair, g => blob(g, [176, 62, 192, 70, 194, 96, 184, 108, 178, 84]));
+  // the face: long, the long sharp nose pointing at the match, the pointed chin
+  fill(g, face, g => { g.moveTo(150, 64); g.quadraticCurveTo(146, 74, 144, 82); g.quadraticCurveTo(132, 92, 115, 101); g.quadraticCurveTo(128, 104, 143, 104); g.quadraticCurveTo(145, 110, 146, 116); g.quadraticCurveTo(148, 128, 157, 135); g.quadraticCurveTo(170, 130, 178, 120); g.quadraticCurveTo(188, 100, 186, 82); g.quadraticCurveTo(186, 70, 182, 62); g.closePath(); });
+  // the ear
+  fill(g, face, g => oval(g, 184, 90, 4, 7, 0.2)); fill(g, lit ? '#c88a70' : '#201c30', g => oval(g, 184.6, 90, 1.6, 4, 0.2));
+  // under the light from below: the nose throws its shadow up the cheek, the brow is lit, the eye sockets too
   if (lit) {
-    // the flame (painted at this size: finer licks), and its face
-    const fw = 64, fh = Math.round(60 + k * 120);
-    P.flame(mx + 70 - fw / 2, my + 6, fw, fh, f, 5, 1);
-    if (t > 90) {
-      const fy = my - 40 - k * 50, ex = mx + 70, blink = (t % 90) < 5;
-      for (const s of [-1, 1]) { C2.disc(ex + s * 12, fy, 7, '0'); if (!blink) { C2.disc(ex + s * 12 + 1, fy + 1, 3, 'l'); D.px(ex + s * 12 + 2, fy, '7'); } else D.rect(ex + s * 12 - 6, fy, 12, 2, 'r'); }
-      for (const s of [-1, 1]) D.rect(ex + s * 12 - 7, fy - 10 - (s < 0 ? 2 : 0), 14, 3, '0');   // the brows
-      // the grin: a black crescent with teeth
-      for (let x = -18; x <= 18; x++) { const yy = fy + 18 + Math.round((x * x) / 40); D.rect(ex + x, yy - 4, 1, 6, '0'); if ((x + 18) % 6 < 3 && Math.abs(x) < 16) D.rect(ex + x, yy - 4, 1, 2, 'D'); }
-    }
+    atop(g, () => fill(g, lin(g, 0, 60, 0, 136, [[0, 'rgba(90,20,40,0.55)'], [0.5, 'rgba(90,20,40,0.05)'], [1, 'rgba(255,240,200,0.25)']]), g => g.rect(110, 56, 90, 84)));
+    fill(g, 'rgba(110,40,50,0.55)', g => poly(g, [140, 96, 150, 72, 164, 70, 152, 100]));   // the nose's shadow up the face
+    fill(g, 'rgba(255,250,220,0.7)', g => { g.moveTo(118, 101); g.quadraticCurveTo(130, 103.4, 142, 103.4); g.lineTo(141, 105); g.quadraticCurveTo(128, 105, 117, 102); g.closePath(); });   // the light under the nose
+    fill(g, 'rgba(120,40,50,0.4)', g => blob(g, [168, 100, 180, 96, 182, 116, 172, 124]));   // the hollow of the cheek
   }
-  // the firebugs pour out of the flame and buzz off upwards
-  for (let i = 0; i < 12; i++) { const t0 = 120 + i * 8; if (t < t0) continue; const a = t - t0, dir = (hsh(i, 1, 7) - 0.5) * 3.2, x = mx + 70 + Math.sin(a / 6 + i * 2) * (10 + a * 0.3) + dir * a, y = my - 90 - a * (1.6 + hsh(i, 2, 7) * 1.4); if (y > -30) g.drawImage(bugFig((f >> 1) & 1), Math.round(x - 11), Math.round(y - 13)); }
-  if (t > 130 && t < 260) C2.alpha(C2.fa(t, 130, 260, 12) * C2.pulse(t, 16, 0.5), () => D.text('BZZZZ', 390 + Math.sin(t * 0.9) * 4, 110 + Math.cos(t * 0.7) * 2, 'n', { a: 'c', sh: '0', s: 3 }));
-  // MATCHSTICK, lit from below, laughing
-  if (t > 150) { const k2 = C2.out(C2.k(t, 150, 180)); C2.alpha(k2, () => g.drawImage(matchFig(3, 1), 370, 210)); if (t > 180) C2.pop('HA HA HA!', 380, 176 + C2.bob(t, 10, 2), 'q', (t - 180) % 60, 50, { sh: '0', s: 2 }); }
-}
-
-/* ---------------- the station ---------------- */
-function stationPic() {
-  return painted('station', W, H, S => {
-    // the wall: brick, darker up in the rafters; a stone band; the bay's frame
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const cr = y >> 3, row = y & 7, off = (cr & 1) * 8, col = (x + off) & 15;
-      if (row === 7 || col === 15) { S.d[y * W + x] = C('mortar', Math.floor(3 + bay(x, y))); continue; }
-      const id = hsh((x + off) >> 4, cr, 8);
-      S.d[y * W + x] = C('brick', Math.floor(2.6 + (id - 0.5) * 1.4 + (row === 0 ? -0.7 : row === 6 ? 0.5 : 0) + (1 - y / H) * 1.2 + (P.fbm(x / 40, y / 30, 4) - 0.5) * 1.2 + bay(x, y)));
-    }
-    // the sign board over the bay
-    S.tone(120, 30, 240, 40, 'red', (x, y) => (y === 30 ? 1 : y < 33 ? 2 : y > 66 ? 4.4 : 3) + (x < 122 || x > 357 ? 1.2 : 0));
-    S.tone(116, 26, 248, 4, 'gold', (x, y) => y === 26 ? 0.6 : 2.2); S.tone(116, 70, 248, 4, 'gold', (x, y) => y === 70 ? 1.4 : 3.2);
-    // the bay: a stone frame, the dark inside with the floor
-    S.tone(52, 100, 376, 10, 'stone', (x, y) => (y === 100 ? 0.6 : 2.4) + (x % 40 === 0 ? 1.4 : 0));
-    S.tone(52, 110, 12, H - 110, 'stone', (x) => x === 52 ? 1 : 3); S.tone(416, 110, 12, H - 110, 'stone', (x) => x === 427 ? 4.6 : 3);
-    S.tone(64, 110, 352, H - 110, 'dark', (x, y) => 5 - (y - 110) / (H - 110) * 1.4 + (P.noise(x / 20, y / 20, 6) - 0.5) * 0.5);
-    // the back of the bay: a plank wall, the lockers, the hose on its rack, the hanging lamps
-    for (let x = 64; x < 416; x += 12) S.tone(x, 130, 11, H - 160, 'wood', (xx, y) => 4.6 + (xx === x ? -0.5 : 0) + (P.noise(xx / 3, y / 30, 5) - 0.5) * 0.6);
-    for (let k = 0; k < 5; k++) { const lx = 300 + k * 22; S.tone(lx, 220, 20, 120, 'steel', (x, y) => 3.8 + (x === lx ? -0.8 : 0) + (y === 220 ? -1 : 0)); for (let y = 228; y < 240; y += 3) S.rect(lx + 4, y, 12, 1, C('steel', 5)); S.rect(lx + 16, 280, 2, 6, C('steel', 2)); }
-    for (let k = 0; k < 6; k++) S.ell(160 + k * 3, 230, 22 - k * 3, 22 - k * 3, (x, y, dx, dy) => (Math.hypot(dx, dy) > 0.82 ? C('red', 3 + dy * 0.6) : 0));
-    S.tone(150, 254, 40, 4, 'steel', () => 3);
-    for (const lx of [150, 330]) { S.rect(lx, 110, 1, 20, C('dark', 3)); S.tone(lx - 10, 130, 21, 6, 'green', (x, y) => y === 130 ? 1 : 3); }
-    S.tone(64, H - 30, 352, 30, 'concrete', (x, y) => 4.2 + (y - (H - 30)) / 30 + (x % 32 === 0 ? 0.6 : 0)); S.rect(64, H - 18, 352, 3, PL('q'));
-    // the turnout gear on its hooks at the left of the bay: helmets and coats
-    for (let i = 0; i < 3; i++) { const gx = 6 + i * 15; S.tone(gx, 150, 12, 30, 'coat', (x, y) => 2.4 + (x - gx) * 0.12); S.rect(gx, 168, 12, 2, C('gold', 1)); S.ell(gx + 6, 145, 7, 5, (x, y, dx, dy) => y > 146 ? 0 : C('red', 1.6 + dx * 0.6 + dy)); S.rect(gx + 5, 138, 2, 3, C('steel', 3)); }
-    // the brass pole down through its hole in the ceiling (the pole itself is drawn over the open door)
-  });
-}
-function door(open) {
-  // the roll-up door: corrugated steel slats, the bottom rail with its handle; open 0..1 how far it has rolled up
-  return painted('door', 352, 322, S => {
-    for (let y = 0; y < 322; y++) { const r = y % 10; S.tone(0, y, 352, 1, 'steel', (x) => (r === 0 ? 1.2 : r === 1 ? 2 : r < 7 ? 3 : r < 9 ? 4 : 5.2) + (P.noise(x / 30, y / 50, 3) - 0.5) * 0.6); }
-    S.tone(0, 312, 352, 10, 'steel', (x, y) => y === 312 ? 1 : 3.6); S.tone(160, 314, 32, 4, 'dark', () => 3);
-  });
-}
-function truckBig() {
-  return painted('truckBig', 300, 120, S => {
-    const by = 110;
-    // the body, the lockers with chrome edges, the white band, gold leaf lettering is drawn later
-    S.tone(4, by - 58, 220, 40, 'red', (x, y) => { const yy = y - (by - 58); return (yy < 2 ? 0.8 : yy < 4 ? 1.4 : yy > 36 ? 3.6 : 2.2) + (P.noise(x / 30, y / 8, 1) - 0.5) * 0.3; });
-    for (let k = 0; k < 6; k++) { const lx = 70 + k * 25; S.tone(lx, by - 54, 22, 22, 'red', (x, y) => 2.8 + (x === lx ? -1 : 0) + (y === by - 54 ? -1.2 : 0)); S.rect(lx, by - 54, 22, 1, C('steel', 1)); S.rect(lx + 18, by - 44, 2, 5, C('steel', 0)); }
-    S.tone(4, by - 30, 220, 6, 'stone', (x, y) => y === by - 30 ? 0 : y === by - 25 ? 1.8 : 0.8);
-    for (let x = 8; x < 220; x += 10) for (let k = 0; k < 4; k++) S.px(x + k, by - 29 + k, C('red', 2));
-    S.tone(4, by - 24, 220, 6, 'red', () => 3.4); S.tone(4, by - 19, 220, 2, 'steel', (x, y) => y === by - 19 ? 1 : 3);
-    // the cab at the front (right): its roof, the windscreen with the street in it, the grille and the lamps
-    S.tone(222, by - 84, 70, 66, 'red', (x, y) => (y < by - 81 ? 1 : 2.2) + (x > 286 ? 1.2 : 0));
-    S.tone(238, by - 78, 48, 24, 'glass', (x, y) => 3.4 + (y - (by - 78)) * 0.08 - (((x - y) % 17) < 3 ? 1.6 : 0)); S.rect(238, by - 78, 48, 1, C('glass', 1)); S.rect(262, by - 78, 2, 24, C('red', 4));
-    S.tone(286, by - 50, 10, 30, 'steel', (x, y) => 1 + ((y & 1) ? 1.4 : 0)); S.tone(284, by - 46, 6, 6, 'lamp', () => 0);
-    S.tone(226, by - 52, 30, 28, 'red', (x) => 2.6 + (x === 226 ? -1 : 0)); S.rect(248, by - 40, 6, 2, C('steel', 1));
-    S.tone(228, by - 92, 56, 8, 'dark', () => 4); for (let k = 0; k < 6; k++) S.tone(230 + k * 9, by - 91, 7, 5, 'red', () => 1.4);
-    // the ladder on its bed over the body, the turntable
-    S.tone(30, by - 76, 190, 4, 'steel', (x, y) => y === by - 76 ? 1 : 3); S.tone(30, by - 66, 190, 4, 'steel', (x, y) => y === by - 66 ? 1.4 : 3.6);
-    for (let x = 34; x < 220; x += 8) S.tone(x, by - 72, 2, 6, 'steel', () => 2.6);
-    S.tone(20, by - 72, 30, 14, 'steel', (x, y) => (y === by - 72 ? 1 : 3) + (x === 20 ? -0.6 : 0));
-    // the wheels: tyres, chrome rims with the nuts, the hubs
-    for (const wx of [60, 190, 250]) { S.ell(wx, by - 8, 18, 18, (x, y, dx, dy) => C('rubber', 2.6 + dx * 0.4 + dy * 0.6 + bay(x, y) * 0.5)); S.ell(wx, by - 8, 10, 10, (x, y, dx, dy) => C('steel', 1.6 + dx * 0.8 + dy * 0.8 + bay(x, y) * 0.5)); S.ell(wx, by - 8, 4, 4, C('steel', 4)); for (let a = 0; a < 6; a++) S.px(Math.round(wx + Math.cos(a * 1.05) * 7), Math.round(by - 8 + Math.sin(a * 1.05) * 7), C('steel', 4)); S.tone(wx - 22, by - 30, 44, 3, 'red', () => 3.8); }
-    S.outline(INK);
-  });
-}
-function station(t, f) {
-  const C2 = K(), g = D.g, ring = t < 150, out = Math.max(0, t - 260);
-  g.drawImage(stationPic(), 0, 0);
-  D.text('LADDER 9', 240, 36, 'm', { a: 'c', s: 4, sh: 'r' });
-  // the hanging lamps' light (light: see-through)
-  for (const lx of [150, 330]) C2.alpha(0.1, () => { g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(lx - 9, 136); g.lineTo(lx + 9, 136); g.lineTo(lx + 70, H - 30); g.lineTo(lx - 70, H - 30); g.closePath(); g.fill(); });
-  // inside the bay: the truck (its lights on from 60), rolling out to the right from 260 with Ruby on the back step
-  const tx = Math.round(100 + out * out * 0.024 + out * 0.8);
-  g.save(); g.beginPath(); g.rect(64, 110, 352, H - 110); g.clip();
-  if (tx < 480) {
-    const ty = H - 128;
-    if (t > 60) C2.alpha(0.22, () => { g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(tx + 292, ty + 70); g.lineTo(tx + 470, ty + 30); g.lineTo(tx + 470, ty + 118); g.closePath(); g.fill(); });
-    g.drawImage(truckBig(), tx, ty);
-    for (let k = 0; k < 6; k++) if (((t >> 2) + k) % 3 === 0) D.rect(tx + 230 + k * 9, ty + 19, 7, 5, (k & 1) ? 'p' : '7');
-    window.HookGame.beacon(tx + 256, ty + 14, t, 0);
-    if (t >= 110) g.drawImage(rubyFig('step'), tx - 6, ty + 30 + (out ? C2.bob(t, 16, 1) : 0));
-    if (out) C2.alpha(C2.pulse(t, 32, 0.3), () => D.text('WEE-OO', tx + 256, ty - 30 + C2.bob(t, 32, 2), 'p', { a: 'c', sh: '0', s: 2 }));
+  // the eye: narrow, sly, the pupil turned to the match; the brow arched
+  fill(g, lit ? '#fff3d8' : '#3a3650', g => { g.moveTo(152, 84); g.quadraticCurveTo(158, 79, 166, 82); g.quadraticCurveTo(159, 87.4, 152, 84); });
+  fill(g, lit ? '#2a1220' : '#0a0810', g => oval(g, 155.4, 83.2, 2, 2.2));
+  stroke(g, lit ? '#3a1a20' : '#0c0a12', 2.2, g => { g.moveTo(147, 77); g.quadraticCurveTo(156, 70, 170, 74); });
+  stroke(g, lit ? '#6a3036' : '#16121e', 1, g => { g.moveTo(152, 85.6); g.quadraticCurveTo(159, 88, 165, 84); });
+  // the mouth: a smirk, or the wide grin full of teeth
+  if (grin) {
+    fill(g, lit ? '#3a0c14' : '#08060c', g => { g.moveTo(141, 110); g.quadraticCurveTo(150, 126, 172, 110); g.quadraticCurveTo(158, 114, 141, 110); });
+    fill(g, lit ? '#fff4dc' : '#4a465e', g => { g.moveTo(143, 110.6); g.quadraticCurveTo(156, 114, 170, 110.8); g.lineTo(168, 113.6); g.quadraticCurveTo(156, 117, 145, 113.4); g.closePath(); });
+    for (let k = 0; k < 5; k++) stroke(g, lit ? '#c8a888' : '#2a2638', 0.6, g => { g.moveTo(147 + k * 4.4, 111.4 + (k === 2 ? 0.6 : 0)); g.lineTo(147.4 + k * 4.4, 114.6); });
+    stroke(g, lit ? '#7a3036' : '#16121e', 1, g => { g.moveTo(170, 109); g.quadraticCurveTo(174, 106, 176, 102); });
+  } else {
+    stroke(g, lit ? '#5a1a24' : '#0c0a12', 1.6, g => { g.moveTo(143, 112); g.quadraticCurveTo(156, 118, 170, 108); });
+    stroke(g, lit ? '#7a3036' : '#16121e', 1, g => { g.moveTo(170, 108); g.quadraticCurveTo(173, 105, 174, 102); });
   }
-  // the brass pole, Ruby sliding down it (50..90), running to the truck (90..110)
-  const rk = C2.inn(C2.k(t, 56, 90));
-  D.rect(88, 110, 6, H - 140, 'n'); D.rect(88, 110, 2, H - 140, 'l'); D.rect(93, 110, 1, H - 140, 'o');
-  if (t < 90) { if (t > 50) g.drawImage(rubyFig('slide'), 76, Math.round(110 + rk * (H - 190))); if (t > 56 && t < 84) C2.pop('WHEEE', 150, 180 + rk * 120, '7', t - 56, 28, { s: 2 }); }
-  else if (t < 110) g.drawImage(rubyFig((t >> 2) & 1 ? 'run0' : 'run1'), Math.round(80 + (t - 90) * 1.8), H - 76);
-  if (t > 92 && t < 140) { if (t < 118) C2.pop('BUCKET!', 140, 280, 'l', t - 92, 26, { rise: 8, s: 2 }); }
-  // the chief points: GO! GO!
-  if (t > 140) { g.drawImage(chiefFig((t >> 4) & 1), 116, H - 80); if (t < 300) C2.pop('GO! GO!', 150, 300, 'l', (t - 140) % 40, Math.min(36, 300 - t + (t - 140) % 40), { squash: 1, s: 3 }); }
+  // the top hat, cocked over the brow: the crown, the black band, the brim
+  g.save(); g.translate(167, 62); g.rotate(-0.1);
+  fill(g, hat, g => { g.moveTo(-24, 0); g.lineTo(-22, -52); g.quadraticCurveTo(0, -57, 22, -52); g.lineTo(24, 0); g.closePath(); });
+  fill(g, lit ? '#a01e28' : '#24121e', g => oval(g, 0, -53, 22, 4));
+  fill(g, band, g => g.rect(-24, -13, 48, 11));
+  fill(g, lit ? '#e8c050' : '#2a2430', g => g.rect(8, -12, 6, 9));
+  fill(g, lit ? '#b0222c' : '#2a1426', g => oval(g, 0, 0, 40, 6.4));
+  fill(g, lit ? '#7a1420' : '#1a0c18', g => oval(g, 0, 1.6, 36, 3.6));
   g.restore();
-  // the door rolling up over the bay (it is up by 60)
-  const up = Math.min(322, t * 5.4); if (up < 322) { g.save(); g.beginPath(); g.rect(64, 110, 352, 322); g.clip(); g.drawImage(door(), 64, 110 - up); g.restore(); }
-  // the bell up by the sign, ringing
-  g.save(); g.translate(240, 88); g.scale(2, 2); window.HookGame.bell(0, 0, 8, t, ring); g.restore();
-  if (ring) { C2.pop('CLANG', 110, 90, 'l', t % 16, 16, { sh: '0', s: 3 }); C2.pop('CLANG', 370, 90, 'l', (t + 8) % 16, 16, { sh: '0', s: 3 }); }
+}
+function alley(g, lit) {
+  // the brick wall of the alley, a drain pipe, a barred window high up
+  brickWall(g, 0, 0, LW, LH, lit ? '#8a3e2e' : '#14142a', 31);
+  for (let r = 0; r * 6 < LH; r++) fill(g, lit ? 'rgba(40,10,10,0.35)' : 'rgba(0,0,0,0.35)', g => g.rect(0, r * 6 + 5, LW, 1));
+  for (let r = 0; r * 6 < LH; r++) for (let x = (r & 1) * 7; x < LW; x += 14) fill(g, lit ? 'rgba(40,10,10,0.3)' : 'rgba(0,0,0,0.3)', g => g.rect(x, r * 6, 1, 5));
+  fill(g, lit ? '#3a2a2a' : '#0c0c18', g => g.rect(20, 0, 7, LH)); fill(g, lit ? '#8a6a5a' : '#2a2c48', g => g.rect(20, 0, 1.6, LH));
+  for (const y of [40, 120, 196]) fill(g, lit ? '#2a1c1c' : '#08080e', g => g.rect(18, y, 11, 3));
+  fill(g, lit ? '#2a1414' : '#08081a', g => g.rect(50, 18, 40, 30)); for (let k = 0; k < 5; k++) fill(g, lit ? '#6a4a40' : '#1c1e34', g => g.rect(54 + k * 8, 18, 2, 30));
+  // the ground
+  fill(g, lit ? '#3a2228' : '#0c0c16', g => g.rect(0, 200, LW, 16));
+}
+// the matchbox in his other hand, low on the left
+function boxPic(g, lit) {
+  g.save(); g.translate(58, 186); g.rotate(-0.12);
+  fill(g, lit ? '#d03030' : '#2a1626', g => g.rect(-28, -10, 56, 20));
+  fill(g, lit ? '#f0d890' : '#2c2a36', g => g.rect(-18, -7, 30, 14));
+  fill(g, lit ? '#c03028' : '#2a1626', g => { g.moveTo(-6, 4); g.quadraticCurveTo(-9, -2, -3, -6); g.quadraticCurveTo(-1, -1, 2, -3); g.quadraticCurveTo(3, 2, -1, 4); g.closePath(); });   // a flame on the label
+  fill(g, lit ? '#5a3a2a' : '#140e14', g => g.rect(-28, -12, 56, 3));   // the striker along the top
+  g.restore();
+  fill(g, lit ? '#c42a34' : '#2a1222', g => blob(g, [30, 200, 44, 192, 54, 204, 44, 216, 26, 216]));   // the glove holding it
+  fill(g, lit ? '#e04450' : '#3a1a30', g => oval(g, 46, 194, 5, 3.4, -0.5));
+}
+function alleyPic(lit) {
+  return lay(lit ? 'aLit' : 'aDark', LW, LH, g => {
+    alley(g, lit);
+    const fg = mk(LW, LH), f2 = fg.getContext('2d'); f2.lineCap = f2.lineJoin = 'round';
+    boxPic(f2, lit);
+    if (lit) {
+      // the light falls off away from the match
+      with_(g, 'multiply', 1, () => { g.fillStyle = rad(g, MX, MY - 10, 180, [[0, '#ffe8c8'], [0.15, '#e8a070'], [0.45, '#5a2838'], [1, '#0e0814']]); g.fillRect(0, 0, LW, LH); });
+    } else {
+      g.fillStyle = lin(g, LW, 0, 0, LH, [[0, 'rgba(70,80,150,0.25)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, LW, LH);   // the moon from up to the right
+    }
+    g.drawImage(fg, 0, 0);
+    grain(g.canvas, 6, lit ? 41 : 42);
+  });
+}
+function headPic(lit, grin) {
+  return lay('hd' + (lit ? 1 : 0) + (grin ? 1 : 0), LW, LH, (g, c) => {
+    portrait(g, lit, grin);
+    if (lit) { with_(g, 'source-atop', 1, () => { g.globalCompositeOperation = 'multiply'; g.fillStyle = rad(g, MX, MY + 10, 190, [[0, '#ffffff'], [0.3, '#ffcfa0'], [0.65, '#7a3450'], [1, '#1e0e20']]); g.fillRect(0, 0, LW, LH); }); rim(c, -1, 1, '#ffe8a0', 0.8); }
+    else rim(c, 1, -1, '#7a88d8', 0.75);
+    grain(c, 5, lit ? 43 : 44);
+  });
+}
+// the gloved hand with the match: held between finger and thumb. lit, the match burnt down a little
+function handPic(lit) {
+  return fig('hand' + (lit ? 1 : 0), 34, 30, g => {
+    stroke(g, lit ? '#d8b070' : '#3a3040', 1.6, g => { g.moveTo(12, 15); g.lineTo(3, 6); });   // the match stick
+    fill(g, lit ? '#3a1410' : '#4a1a20', g => oval(g, 2.6, 5.6, 2, 1.6, 0.8));   // its head
+    fill(g, lit ? '#c42a34' : '#2a1222', g => blob(g, [10, 14, 20, 10, 30, 14, 32, 24, 22, 29, 12, 24]));
+    fill(g, lit ? '#e04450' : '#3a1a30', g => oval(g, 13, 14, 4.4, 2.8, -0.7));
+    fill(g, lit ? '#a01e2a' : '#1c0c18', g => oval(g, 14.6, 18, 4, 2.6, -0.4));
+  }, (c, S) => rim(c, lit ? -S : S, lit ? S : -S, lit ? '#ffe8a0' : '#7a88d8', 0.7));
+}
+// the living flame: tongues of fire layered from red to white; it grows (s), and opens its face (face 0..1)
+function flame(g, x, y, s, t, face) {
+  if (s <= 0) return;
+  const tongue = (w, h, sway, col) => fill(g, col, g => {
+    g.moveTo(x - w, y);
+    g.bezierCurveTo(x - w * 1.25, y - h * 0.45, x - w * 0.4 + sway * 0.6, y - h * 0.7, x + sway, y - h);
+    g.bezierCurveTo(x + w * 0.5 + sway * 0.6, y - h * 0.7, x + w * 1.25, y - h * 0.45, x + w, y);
+    g.quadraticCurveTo(x, y + w * 0.5, x - w, y);
+  });
+  with_(g, 'lighter', 0.55, () => { g.fillStyle = rad(g, x, y - s * 0.4, s * 1.6, [[0, 'rgba(255,170,60,0.6)'], [1, 'rgba(255,120,40,0)']]); g.fillRect(x - s * 1.6, y - s * 2, s * 3.2, s * 3.2); });
+  const sw = k => Math.sin(t * 0.21 + k) * s * 0.12 + Math.sin(t * 0.47 + k * 2) * s * 0.06;
+  for (let k = 0; k < 3; k++) tongue(s * 0.22, s * (0.8 + 0.25 * Math.sin(t * 0.3 + k * 2.1)), sw(k * 3) + (k - 1) * s * 0.22, 'rgba(210,50,30,0.85)');
+  tongue(s * 0.42, s * 1.05, sw(1), '#e2452a');
+  tongue(s * 0.34, s * 0.86, sw(2), '#f78a2a');
+  tongue(s * 0.25, s * 0.62, sw(3), '#ffc843');
+  tongue(s * 0.14, s * 0.36, sw(4) * 0.5, '#fff2c0');
+  if (face > 0) {
+    // the face in the fire: slanting eyes, a jagged grin
+    g.save(); g.globalAlpha = face; const fx = x + sw(2) * 0.6, fy = y - s * 0.5, e = s * 0.11;
+    for (const d of [-1, 1]) fill(g, '#5a1206', g => { g.moveTo(fx + d * e * 0.6, fy - e * 0.3); g.lineTo(fx + d * e * 2.8, fy - e * 1.4); g.quadraticCurveTo(fx + d * e * 2.6, fy + e * 0.5, fx + d * e * 0.8, fy + e * 0.5); g.closePath(); });
+    for (const d of [-1, 1]) fill(g, '#fff6c8', g => oval(g, fx + d * e * 1.7, fy - e * 0.2, e * 0.36, e * 0.36));
+    fill(g, '#5a1206', g => { g.moveTo(fx - e * 2.2, fy + e * 1.4); for (let k = 0; k <= 6; k++) g.lineTo(fx - e * 2.2 + k * e * 0.74, fy + e * (k & 1 ? 2.1 : 1.6) + Math.sin(k / 6 * Math.PI) * e * 0.9); g.quadraticCurveTo(fx, fy + e * 4.4, fx - e * 2.2, fy + e * 1.4); });
+    g.restore();
+  }
+}
+function match(g, t) {
+  // the strike (24..38): the hand drags the match along the box; it flares at 38; then he lifts it up by his face
+  const strike = kk(t, 24, 38), lift = sm(kk(t, 44, 80)), on = t >= 38;
+  const L = on ? Math.min(1, (t - 38) / 10) * (0.9 + 0.1 * Math.sin(t * 0.7) * Math.sin(t * 0.31)) : 0;
+  const grin = t >= 130;
+  g.drawImage(alleyPic(false), 0, 0);
+  if (L > 0) { g.globalAlpha = L; g.drawImage(alleyPic(true), 0, 0); g.globalAlpha = 1; }
+  g.drawImage(headPic(false, grin), 0, 0);
+  if (L > 0) { g.globalAlpha = L; g.drawImage(headPic(true, grin), 0, 0); g.globalAlpha = 1; }
+  // in the dark only his eye catches a little light
+  if (!on && ((t >> 4) & 3) !== 3) { g.fillStyle = '#c8d0ff'; g.fillRect(155, 82, 1, 1); }
+  // the hand: from the box (strike), up beside his face (lift)
+  const hx = on ? 60 + (MX - 60) * lift : 84 - strike * 30, hy = on ? 178 + (MY - 178) * lift : 172 + Math.sin(strike * Math.PI) * 2;
+  const tipX = hx + 1, tipY = hy - 8;
+  // his arm in its sleeve, from the shoulder down at the bottom of the picture
+  const arm = (col, a) => { g.globalAlpha = a; stroke(g, col, 11, g => { g.moveTo(150, 236); g.quadraticCurveTo(hx + 50, hy + 40, hx + 22, hy + 10); }); g.globalAlpha = 1; };
+  arm('#1c1630', 1); if (L > 0) arm('#5c3044', L);
+  g.drawImage(handPic(false), Math.round(hx - 2), Math.round(hy - 7));
+  if (L > 0) { g.globalAlpha = L; g.drawImage(handPic(true), Math.round(hx - 2), Math.round(hy - 7)); g.globalAlpha = 1; }
+  // sparks off the striker
+  if (strike > 0 && t < 46) for (let k = 0; k < 10; k++) {
+    const a = hsh(k, 1, 50) * Math.PI - Math.PI, sp = (t - 24) * (0.8 + hsh(k, 2, 50) * 1.6) * 0.5;
+    g.fillStyle = k & 1 ? '#ffe9a0' : '#ff9a40'; g.fillRect(Math.round(tipX + Math.cos(a) * sp), Math.round(tipY + Math.sin(a) * sp + (t - 24) * 0.15), 1, 1);
+  }
+  // the flame: a flare, then it grows on the match, opens its eyes (115) and grins (140)
+  if (on) {
+    const s = t < 48 ? 14 - (t - 38) * 0.6 : 8 + sm(kk(t, 90, 170)) * 44;
+    flame(g, Math.round(tipX), Math.round(tipY), s, t, sm(kk(t, 112, 140)));
+    if (t < 50) { g.fillStyle = `rgba(255,240,210,${(1 - (t - 38) / 12) * 0.6})`; g.fillRect(0, 0, LW, LH); }
+  }
+  // the firebugs pour out of the flame (170..) and swarm off up and to the left, buzzing in loops
+  if (t > 160) for (let k = 0; k < 9; k++) {
+    const t0 = 166 + k * 18, u = t - t0; if (u < 0) continue;
+    const a = hsh(k, 3, 60) * TAU, r = 6 + u * 0.35, bx = tipX - 4 + Math.cos(a + u * 0.09) * r * 0.6 - u * (0.25 + hsh(k, 4, 60) * 0.5), by = tipY - 38 + Math.sin(a + u * 0.09) * r * 0.4 - u * (0.35 + hsh(k, 5, 60) * 0.35);
+    if (by < -20 || bx < -20) continue;
+    if (u < 8) { g.globalAlpha = u / 8; }
+    g.drawImage(bug((t >> 1) + k & 1), Math.round(bx - 8), Math.round(by - 9)); g.globalAlpha = 1;
+  }
+  // embers rising
+  if (on) for (let k = 0; k < 16; k++) {
+    const u = (t * (0.6 + hsh(k, 1, 70) * 0.8) + hsh(k, 2, 70) * 200) % 200, ex = tipX + (hsh(k, 3, 70) - 0.5) * 30 + Math.sin(u * 0.08 + k) * 6, ey = tipY - 10 - u;
+    g.fillStyle = u < 60 ? '#ffd870' : u < 130 ? '#ff8a3a' : '#a03a2a'; g.fillRect(Math.round(ex), Math.round(ey), 1, 1);
+  }
 }
 
-// the opening's picture for a scene (480×432), and a warm-up so the first frames do not wait for the painting
+/* ---------------- 3. the firehouse (LADDER 9), the truck coming out at us ---------------- */
+const DOOR = { x: 24, y: 96, w: 100, h: 74 };
+const GROUND = 172;
+function stationSky() {
+  return lay('sSky', LW, LH, g => {
+    g.fillStyle = lin(g, 0, 0, 0, GROUND, [[0, '#070820'], [0.55, '#20183e'], [1, '#4a2440']]); g.fillRect(0, 0, LW, GROUND);
+    g.fillStyle = rad(g, 206, 120, 110, [[0, 'rgba(255,120,50,0.55)'], [0.4, 'rgba(200,60,50,0.25)'], [1, 'rgba(120,30,60,0)']]); g.fillRect(0, 0, LW, GROUND);   // the fire's glow over the city
+    stars(g, 90, LW, 90, 8, 0.8);
+    // the smoke going up from the burning Spire and leaning away on the wind: billows, dark on top, lit orange beneath
+    for (let k = 0; k < 40; k++) {
+      const u = k / 39, x = 204 - u * 80 + Math.sin(u * 7) * 6 + (hsh(k, 1, 80) - 0.5) * 10, y = 56 - u * 64 + (hsh(k, 2, 80) - 0.5) * 8, r = 5 + u * 16 + hsh(k, 3, 80) * 5;
+      fill(g, rad(g, x - r * 0.3, y - r * 0.4, r * 1.2, [[0, `rgba(${86 - u * 20},${70 - u * 16},${96 - u * 10},0.85)`], [1, `rgba(${40 - u * 10},${30 - u * 6},${54},0.8)`]]), g => oval(g, x, y, r, r * 0.8));
+      fill(g, rad(g, x, y + r * 0.6, r, [[0, `rgba(255,120,50,${0.45 * (1 - u)})`], [1, 'rgba(255,120,50,0)']]), g => oval(g, x, y, r, r * 0.8));
+    }
+    // the skyline in the distance, the Spire among it, its upper floors burning
+    let x = 150, i = 0;
+    while (x < LW) { const w = 10 + hsh(i, 1, 81) * 14, top = 118 + hsh(i, 2, 81) * 30; fill(g, '#1c1630', g => g.rect(x, top, w, GROUND - top)); x += w + 1; i++; }
+    fill(g, '#221a38', g => { g.rect(196, 72, 20, GROUND - 72); g.rect(199, 60, 14, 12); g.rect(203, 50, 6, 10); }); fill(g, '#221a38', g => poly(g, [204, 50, 208, 50, 206, 34]));
+    for (let y = 74; y < 100; y += 4) for (let xx = 198; xx < 214; xx += 4) if (hsh(xx, y, 82) < 0.6) { g.fillStyle = hsh(xx, y, 83) < 0.5 ? '#ffb040' : '#ff6a2a'; g.fillRect(xx, y, 2, 2); }
+    grain(g.canvas, 5, 84);
+  });
+}
+function facade() {
+  return lay('sFac', LW, LH, g => {
+    // the brick front, the cornice, the sign, the windows upstairs, the arch over the bay door
+    brickWall(g, 0, 18, 156, GROUND - 18, '#6a2a24', 85);
+    g.fillStyle = lin(g, 0, 0, 156, 0, [[0, 'rgba(0,0,0,0.25)'], [0.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0.35)']]); g.fillRect(0, 18, 156, GROUND - 18);
+    fill(g, '#8a4a3a', g => g.rect(0, 14, 158, 6)); fill(g, '#a8685a', g => g.rect(0, 14, 158, 1.4)); fill(g, '#4a1c18', g => g.rect(0, 20, 156, 2));
+    for (let x = 4; x < 156; x += 8) fill(g, '#7a3a30', g => g.rect(x, 22, 4, 3));
+    fill(g, '#1a3a2a', g => g.rect(28, 30, 92, 16)); stroke(g, '#d8b050', 1.2, g => g.rect(29, 31, 90, 14));
+    sign(g, 'LADDER 9', 74, 35, 'm');
+    for (const wx of [24, 64, 104]) { fill(g, '#8a4a3a', g => g.rect(wx - 2, 52, 24, 28)); fill(g, '#1a1426', g => g.rect(wx, 54, 20, 24)); fill(g, '#4a2a2a', g => { g.rect(wx + 9.4, 54, 1.2, 24); g.rect(wx, 65, 20, 1.2); }); fill(g, '#9a5a48', g => g.rect(wx - 3, 79, 26, 3)); }
+    fill(g, '#9a5a48', g => { g.moveTo(DOOR.x - 6, DOOR.y + 8); g.quadraticCurveTo(DOOR.x + DOOR.w / 2, DOOR.y - 14, DOOR.x + DOOR.w + 6, DOOR.y + 8); g.lineTo(DOOR.x + DOOR.w + 6, GROUND); g.lineTo(DOOR.x - 6, GROUND); g.closePath(); });
+    for (let k = 0; k < 11; k++) { const a = Math.PI + (k + 0.5) / 11 * Math.PI, cx = DOOR.x + DOOR.w / 2; stroke(g, '#6a3428', 0.8, g => { g.moveTo(cx + Math.cos(a) * 44, DOOR.y + 8 + Math.sin(a) * 18); g.lineTo(cx + Math.cos(a) * 52, DOOR.y + 8 + Math.sin(a) * 22); }); }
+    fill(g, '#d8b050', g => oval(g, DOOR.x + DOOR.w / 2, DOOR.y - 3, 4, 4)); sign(g, '9', DOOR.x + DOOR.w / 2, DOOR.y - 6, 'r');
+    // the wall lanterns either side of the door
+    for (const lx of [10, 140]) { fill(g, '#1a1418', g => { g.rect(lx - 1, 108, 2, 6); g.rect(lx - 4, 114, 8, 10); }); fill(g, '#ffd890', g => g.rect(lx - 3, 115, 6, 8)); }
+    // the bell's bracket
+    fill(g, '#2a1a18', g => { g.rect(132, 80, 14, 2); g.rect(144, 78, 2, 10); });
+    // the pavement and the wet street
+    fill(g, lin(g, 0, GROUND, 0, GROUND + 8, [[0, '#4a4458'], [1, '#34303f']]), g => g.rect(0, GROUND, LW, 8));
+    fill(g, '#5a5468', g => g.rect(0, GROUND + 7, LW, 1.4));
+    fill(g, lin(g, 0, GROUND + 9, 0, LH, [[0, '#18162a'], [1, '#0c0c18']]), g => g.rect(0, GROUND + 9, LW, LH - GROUND - 9));
+    // cut the bay door's opening out, and the sky over the roofs to the right
+    with_(g, 'destination-out', 1, () => { g.fillStyle = '#000'; g.fillRect(DOOR.x, DOOR.y, DOOR.w, GROUND - DOOR.y); });
+    grain(g.canvas, 6, 86);
+    // lantern glow (after the grain, soft)
+    for (const lx of [10, 140]) with_(g, 'lighter', 1, () => { g.fillStyle = rad(g, lx, 119, 26, [[0, 'rgba(255,200,120,0.5)'], [1, 'rgba(255,170,90,0)']]); g.fillRect(lx - 26, 93, 52, 52); });
+  });
+}
+// inside the bay: lit warm; the back wall with the lockers and the coats on their hooks, the pole down from its hole
+function bay() {
+  return lay('sBay', DOOR.w, GROUND - DOOR.y, g => {
+    const w = DOOR.w, h = GROUND - DOOR.y;
+    g.fillStyle = lin(g, 0, 0, 0, h, [[0, '#6a4a3a'], [0.7, '#8a6248'], [1, '#5a3a2c']]); g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 7; k++) fill(g, k & 1 ? '#7a8088' : '#6a7078', g => g.rect(56 + k * 6, 22, 5.4, 34));
+    for (let k = 0; k < 3; k++) { fill(g, '#b88a4a', g => blob(g, [14 + k * 9, 24, 20 + k * 9, 24, 21 + k * 9, 42, 13 + k * 9, 42])); fill(g, '#e8d050', g => g.rect(13 + k * 9, 36, 8, 2)); fill(g, '#c42a2a', g => oval(g, 17 + k * 9, 21, 4, 2.6)); }
+    fill(g, '#4a3428', g => g.rect(0, 0, w, 6)); fill(g, '#1a1010', g => oval(g, 10, 6, 6, 1.6));
+    for (const lx of [30, 72]) { fill(g, '#2a2a2a', g => g.rect(lx - 0.5, 0, 1, 6)); fill(g, '#3a4a3a', g => poly(g, [lx - 6, 10, lx + 6, 10, lx + 3, 6, lx - 3, 6])); fill(g, rad(g, lx, 10, 40, [[0, 'rgba(255,230,170,0.5)'], [1, 'rgba(255,220,150,0)']]), g => g.rect(lx - 40, 6, 80, h)); }
+    fill(g, lin(g, 0, h - 14, 0, h, [[0, '#5a4a40'], [1, '#3a2e28']]), g => g.rect(0, h - 14, w, 14));
+    fill(g, 'rgba(255,220,150,0.18)', g => oval(g, w / 2, h - 7, 40, 5));
+    grain(g.canvas, 5, 87);
+  });
+}
+function doorPic() {
+  return lay('sDoor', DOOR.w, GROUND - DOOR.y, g => {
+    const h = GROUND - DOOR.y;
+    for (let y = 0; y < h; y += 4) { fill(g, lin(g, 0, y, 0, y + 4, [[0, '#6a7080'], [0.4, '#4a5060'], [1, '#2a2e3a']]), g => g.rect(0, y, DOOR.w, 4)); }
+    g.fillStyle = lin(g, 0, 0, DOOR.w, 0, [[0, 'rgba(0,0,0,0.35)'], [0.5, 'rgba(255,255,255,0.05)'], [1, 'rgba(0,0,0,0.4)']]); g.fillRect(0, 0, DOOR.w, h);
+    fill(g, '#2a2a34', g => g.rect(0, h - 4, DOOR.w, 4)); fill(g, '#8a8a90', g => g.rect(DOOR.w / 2 - 6, h - 3, 12, 1.4));
+    grain(g.canvas, 5, 88);
+  });
+}
+// the truck, front on, painted large (264×196) and shrunk as it is far: the cab, the windscreen, the light bar, the
+// aerial ladder's end over the roof, the grille, the lamps, the bumper; with Ruby on the left running board (r)
+function truckPic(r) {
+  return lay('sTruck' + (r ? 1 : 0), 264, 196, (g, c) => {
+    g.lineCap = g.lineJoin = 'round';
+    // the tyres
+    for (const x of [44, 188]) { fill(g, '#0c0c10', g => { g.moveTo(x, 156); g.lineTo(x + 32, 156); g.lineTo(x + 32, 190); g.quadraticCurveTo(x + 16, 196, x, 190); g.closePath(); }); for (let y = 160; y < 190; y += 5) fill(g, '#24242c', g => g.rect(x + 4, y, 24, 1.6)); }
+    // the aerial ladder's end over the roof
+    fill(g, '#8a9098', g => { g.rect(86, 2, 6, 22); g.rect(172, 2, 6, 22); }); for (let y = 6; y < 22; y += 6) fill(g, '#6a7078', g => g.rect(90, y, 84, 2.4));
+    fill(g, '#c8ccd4', g => { g.rect(86, 2, 1.6, 22); g.rect(172, 2, 1.6, 22); });
+    // the cab
+    fill(g, '#c41c24', g => { g.moveTo(38, 102); g.lineTo(40, 40); g.quadraticCurveTo(42, 26, 60, 24); g.lineTo(204, 24); g.quadraticCurveTo(222, 26, 224, 40); g.lineTo(226, 102); g.closePath(); });
+    fill(g, lin(g, 38, 0, 226, 0, [[0, 'rgba(255,200,190,0.35)'], [0.12, 'rgba(255,200,190,0)'], [0.85, 'rgba(60,0,10,0)'], [1, 'rgba(60,0,10,0.45)']]), g => g.rect(36, 22, 192, 82));
+    // the windscreen, two panes, the street lights streaking across them
+    for (const [a, b] of [[52, 128], [136, 212]]) {
+      fill(g, lin(g, 0, 40, 0, 86, [[0, '#2a3a5a'], [1, '#0c1222']]), g => { g.moveTo(a, 86); g.lineTo(a + 3, 42); g.lineTo(b - 3, 42); g.lineTo(b, 86); g.closePath(); });
+      fill(g, 'rgba(200,220,255,0.18)', g => poly(g, [a + 10, 86, a + 30, 42, a + 40, 42, a + 20, 86]));
+      fill(g, 'rgba(200,220,255,0.1)', g => poly(g, [a + 46, 86, a + 58, 42, a + 62, 42, a + 50, 86]));
+    }
+    stroke(g, '#1a1a1e', 1.6, g => { g.moveTo(76, 84); g.lineTo(104, 70); g.moveTo(160, 84); g.lineTo(188, 70); });
+    // the mirrors on their arms
+    for (const s of [-1, 1]) { const x = s < 0 ? 38 : 226; stroke(g, '#c8ccd4', 2.4, g => { g.moveTo(x, 50); g.lineTo(x + s * 14, 46); g.lineTo(x + s * 14, 56); }); fill(g, '#1a1a22', g => g.rect(s < 0 ? x - 22 : x + 12, 44, 10, 28)); fill(g, '#5a6a8a', g => g.rect(s < 0 ? x - 21 : x + 13, 45, 8, 26)); }
+    // the light bar (the lamps in it are lit each frame), the siren
+    fill(g, '#1a1a22', g => g.rect(58, 14, 148, 12)); for (let k = 0; k < 8; k++) fill(g, k & 1 ? '#7a1018' : '#6a6a70', g => g.rect(61 + k * 18, 16, 15, 8));
+    // the lower body: the grille, the lamps, the gold 9, the bumper
+    fill(g, '#b01820', g => g.rect(36, 100, 192, 54)); fill(g, 'rgba(0,0,0,0.25)', g => g.rect(36, 100, 192, 3));
+    fill(g, '#2a2a30', g => g.rect(96, 108, 72, 42)); for (let x = 99; x < 166; x += 5) fill(g, lin(g, x, 0, x + 3, 0, [[0, '#f0f2f6'], [1, '#7a8088']]), g => g.rect(x, 110, 3, 38));
+    fill(g, '#f0c040', g => oval(g, 132, 104, 7, 5)); sign(g, '9', 132, 101, '0');
+    for (const [x, r] of [[60, 11], [80, 7.6], [204, 11], [184, 7.6]]) { fill(g, '#d8dce4', g => oval(g, x, 128, r + 2, r + 2)); fill(g, '#f8f0d0', g => oval(g, x, 128, r, r)); fill(g, '#ffffff', g => oval(g, x - r * 0.3, 128 - r * 0.3, r * 0.4, r * 0.4)); }
+    fill(g, lin(g, 0, 150, 0, 166, [[0, '#f0f2f6'], [0.5, '#9aa0aa'], [1, '#4a4e58']]), g => { g.moveTo(28, 150); g.lineTo(236, 150); g.lineTo(234, 166); g.lineTo(30, 166); g.closePath(); });
+    // the running board on the left, and the grab rail
+    fill(g, '#9aa0aa', g => g.rect(10, 146, 30, 5)); stroke(g, '#d8dce4', 2, g => { g.moveTo(34, 44); g.lineTo(34, 100); });
+    if (r) { g.save(); g.translate(-4, 44); g.scale(1.02, 1.02); rubyDraw(g, 'board'); g.restore(); }
+    grain(c, 6, 89 + (r ? 1 : 0));
+  });
+}
+function bell(g, x, y, t, ring) {
+  const a = ring ? Math.sin(t * 0.9) * 0.35 : 0;
+  g.save(); g.translate(x, y); g.rotate(a);
+  fill(g, lin(g, -6, 0, 6, 0, [[0, '#fff0a0'], [0.4, '#d8a030'], [1, '#6a4410']]), g => { g.moveTo(-3, 0); g.quadraticCurveTo(-4, 6, -7, 10); g.lineTo(7, 10); g.quadraticCurveTo(4, 6, 3, 0); g.closePath(); });
+  fill(g, '#5a3a10', g => g.rect(-1, -2, 2, 2)); fill(g, '#3a2408', g => oval(g, a * 4, 11, 1.6, 1.6));
+  g.restore();
+  if (ring) for (const s of [-1, 1]) { g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 0.9); stroke(g, '#ffe6a0', 0.8, g => { g.moveTo(x + s * 9, y + 2); g.lineTo(x + s * 12, y); g.moveTo(x + s * 9, y + 6); g.lineTo(x + s * 13, y + 6); g.moveTo(x + s * 9, y + 10); g.lineTo(x + s * 12, y + 12); }); g.globalAlpha = 1; }
+}
+function station(g, t) {
+  const ring = t < 170, up = sm(kk(t, 40, 96)), go = kk(t, 236, 410), lights = t >= 150;
+  // the truck: inside the bay until it rolls out at us (scale k), Ruby on its running board from 150
+  const k = 0.33 + go * go * 0.82, tw = 264 * k, th = 196 * k, tx = 74 + go * 30 - tw * 0.5 + 8 * k, ty = GROUND - 2 + go * go * 64 - th;
+  const tp = truckPic(t >= 150);
+  g.drawImage(stationSky(), 0, 0);
+  // the fire over the city flickers
+  with_(g, 'lighter', 0.12 + 0.08 * Math.sin(t * 0.13) * Math.sin(t * 0.07), () => { g.fillStyle = rad(g, 206, 80, 60, [[0, '#ff7a30'], [1, 'rgba(255,90,40,0)']]); g.fillRect(140, 20, 100, 120); });
+  // the bay: lit inside; the pole; Ruby down the pole (60..100), across to the truck (100..150)
+  g.save(); g.beginPath(); g.rect(DOOR.x, DOOR.y, DOOR.w, GROUND - DOOR.y); g.clip();
+  g.drawImage(bay(), DOOR.x, DOOR.y);
+  fill(g, lin(g, DOOR.x + 8, 0, DOOR.x + 12, 0, [[0, '#ffe8a0'], [0.5, '#d8a040'], [1, '#7a5010']]), g => g.rect(DOOR.x + 8, DOOR.y + 4, 4, GROUND - DOOR.y - 6));
+  if (k < 0.42) drawTruck();
+  if (t > 56 && t < 100) g.drawImage(rubySmall('slide'), DOOR.x + 2, Math.round(DOOR.y - 30 + sm(kk(t, 58, 94)) * 64));
+  else if (t >= 100 && t < 150) g.drawImage(rubySmall((t >> 3) & 1 ? 'run0' : 'run1'), Math.round(DOOR.x + 2 + kk(t, 100, 146) * 6), GROUND - 39);
+  // the door rolls up into the arch
+  if (up < 1) g.drawImage(doorPic(), DOOR.x, Math.round(DOOR.y - up * (GROUND - DOOR.y)));
+  g.restore();
+  g.drawImage(facade(), 0, 0);
+  // upstairs the lights come on as the bell wakes them: shapes hurry past the windows
+  for (let i = 0; i < 3; i++) {
+    const on = t > 8 + i * 9, wx = 24 + i * 40; if (!on) continue;
+    fill(g, lin(g, 0, 54, 0, 78, [[0, '#ffe0a0'], [1, '#e08a48']]), g => g.rect(wx, 54, 20, 24)); fill(g, '#4a2a2a', g => { g.rect(wx + 9.4, 54, 1.2, 24); g.rect(wx, 65, 20, 1.2); });
+    const sx = ((t * 1.2 + i * 37) % 60) - 20; if (t < 120 && sx > -6 && sx < 22) fill(g, 'rgba(40,20,30,0.75)', g => { oval(g, wx + sx, 62, 3, 3.4); g.rect(wx + sx - 4, 65, 8, 13); });
+  }
+  bell(g, 140, 82, t, ring);
+  // the chief steps out by the door (150) and points the way (170)
+  if (t > 150) g.drawImage(chiefSmall(t > 170 ? 1 : 0), Math.round(130 + Math.min(0, (t - 166) * 0.6)), GROUND - 40);
+  if (k >= 0.42) drawTruck();
+  reflect(g, GROUND + 9, 0.2);
+  // its lights: the head lamps and the beacons, red over everything
+  if (lights) {
+    const L = (x, y, r, col, a) => with_(g, 'lighter', a, () => { g.fillStyle = rad(g, x, y, r, [[0, col], [1, 'rgba(0,0,0,0)']]); g.fillRect(x - r, y - r, r * 2, r * 2); });
+    for (const lx of [60, 204]) L(tx + lx * k, ty + 128 * k, 16 + 90 * k * go, 'rgba(255,245,210,0.9)', 0.55 + go * 0.4);
+    const ph = (t >> 3) & 1;
+    for (let i = 0; i < 2; i++) { const bx = tx + (i ? 196 : 68) * k, by = ty + 20 * k; if ((i ^ ph) === 1) { L(bx, by, 10 + 60 * k, 'rgba(255,40,40,0.95)', 0.8); fill(g, '#ffd0d0', g => g.rect(bx - 6 * k, by - 3 * k, 12 * k, 6 * k)); } }
+    with_(g, 'source-over', 0.08 + 0.06 * ph, () => { g.fillStyle = '#ff2020'; g.fillRect(0, 0, LW, LH); });
+    // the glare as it bears down on us
+    if (go > 0.75) { g.fillStyle = `rgba(255,246,225,${Math.min(0.32, (go - 0.75) * 1.3)})`; g.fillRect(0, 0, LW, LH); }
+  }
+  function drawTruck() {
+    g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    const shake = go > 0 ? Math.sin(t * 1.3) * 0.6 : 0;
+    g.drawImage(tp, tx, ty + shake, tw, th); g.restore();
+  }
+}
+
+/* ---------------- the frame ---------------- */
 function draw(sc, t, f) {
-  const g = D.g; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-  if (sc === 'city') city(t, f); else if (sc === 'match') match(t, f); else station(t, f);
+  const lo = CV._lo || (CV._lo = mk(LW, LH)), g = lo.getContext('2d');
+  g.save(); g.lineCap = g.lineJoin = 'round'; g.clearRect(0, 0, LW, LH);
+  if (sc === 'city') city(g, t); else if (sc === 'match') match(g, t); else station(g, t);
   g.restore();
+  g.drawImage(vignette(), 0, 0);
+  // fade in from black at the start of each picture
+  if (t < 16) { g.fillStyle = `rgba(0,0,0,${1 - t / 16})`; g.fillRect(0, 0, LW, LH); }
+  const out = D.g, s = out.imageSmoothingEnabled; out.imageSmoothingEnabled = false; out.drawImage(lo, 0, 0, W, H); out.imageSmoothingEnabled = s;
 }
-const WARM = [...CITY_STEPS.map(() => cityStep), () => { for (let p = 0; p < 4; p++) matchFig(p, 0); for (let p = 2; p < 4; p++) matchFig(p, 1); }, matchbox, handPic, () => { bugFig(0); bugFig(1); }, stationPic, door, truckBig, () => { for (const p of ['slide', 'run0', 'run1', 'step']) rubyFig(p); chiefFig(0); chiefFig(1); }];
+const WARM = [citySky, cityClouds, cityFar, cityNear, lampGlow, mist, vignette,
+  () => { for (const p of ['w0', 'w1', 'w2', 'w3', 'stand', 'look', 'grin']) matchFull(p); },
+  () => alleyPic(false), () => alleyPic(true), () => { headPic(false, 0); headPic(false, 1); }, () => { headPic(true, 0); headPic(true, 1); },
+  () => { handPic(0); handPic(1); bug(0); bug(1); },
+  stationSky, facade, bay, doorPic, () => truckPic(0), () => truckPic(1),
+  () => { for (const p of ['slide', 'run0', 'run1']) rubySmall(p); chiefSmall(0); chiefSmall(1); }];
 function warm(ms) { const t0 = performance.now(); while (WARM.length && performance.now() - t0 < ms) WARM.shift()(); return !WARM.length; }
 window.HookOpening = { draw, warm, W, H };
 })();
