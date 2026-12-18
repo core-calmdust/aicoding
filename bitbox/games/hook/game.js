@@ -651,7 +651,7 @@ const G = {
         }
         continue;
       }
-      d.vy -= d.k === 'ac' ? 0.17 : d.k === 'pot' ? 0.1 : 0.14; if (d.k === 'pot') d.vy = Math.max(d.vy, -3.6); d.y += d.vy; d.r += d.k === 'rail' ? 0.06 : 0.2;   // a pot drops a little slower, so it can be dodged
+      d.vy -= d.k === 'ac' ? 0.11 : d.k === 'pot' ? 0.07 : 0.09; d.vy = Math.max(d.vy, d.k === 'pot' ? -2.6 : -3.0); d.y += d.vy; d.r += d.k === 'rail' ? 0.06 : 0.2;   // everything falls slowly enough to see coming (こあ2 2026-12-18「ものの落下速度（人物以外）はもう少し遅くても」), a pot slowest
       const box = { x0: d.x - d.hw, x1: d.x + d.hw, y0: d.y - 5, y1: d.y + 5 };
       const hit = d.y < d.y0 - 14 && this.hitObs(box);
       if (hit && hit !== (L && L.o)) { this.burst(d.x, d.y, 0); Chip.sfx('bump'); S.deb.splice(i, 1); continue; }

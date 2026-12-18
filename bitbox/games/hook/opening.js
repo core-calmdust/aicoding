@@ -53,7 +53,7 @@ function rim(c, dx, dy, col, a) {
 // picture, and edges are hard (no see-through fringe). amt and seed are kept for a faint grain on top.
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function grain(c, amt, seed) {
-  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 22;
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 32;
   for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) {
     if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
     d[i + 3] = 255;
@@ -62,9 +62,19 @@ function grain(c, amt, seed) {
   }
   g.putImageData(im, 0, 0);
 }
+// a dark one-dot outline around a figure, like hand-placed pixel art (on the transparent dots next to it)
+function inkLine(c) {
+  const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, a = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) a[i] = d[i * 4 + 3] > 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (a[i]) continue;
+    if ((x > 0 && a[i - 1]) || (x < w - 1 && a[i + 1]) || (y > 0 && a[i - w]) || (y < h - 1 && a[i + w])) { d[i * 4] = 20; d[i * 4 + 1] = 12; d[i * 4 + 2] = 24; d[i * 4 + 3] = 255; }
+  }
+  g.putImageData(im, 0, 0);
+}
 // the whole frame to dots: the same rounding as grain() (an opaque picture, no noise)
 function dots(c) {
-  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 22, w = c.width;
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 32, w = c.width;
   const T = BAYER.map(b => (b / 16 - 0.47) * ST);
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const th = T[((p / w | 0) & 3) * 4 + (p % w & 3)];
@@ -81,7 +91,7 @@ function fig(key, w, h, fn, post) {
     if (post) post(big, S);
     const half = mk(w * 2, h * 2), hg = half.getContext('2d'); hg.imageSmoothingEnabled = true; hg.imageSmoothingQuality = 'high'; hg.drawImage(big, 0, 0, w * 2, h * 2);
     const c = mk(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(half, 0, 0, w, h);
-    grain(c, 0, 0);
+    grain(c, 0, 0); inkLine(c);
     return c;
   })());
 }
@@ -465,7 +475,7 @@ function headPic(lit, grin) {
     portrait(g, lit, grin);
     if (lit) { with_(g, 'source-atop', 1, () => { g.globalCompositeOperation = 'multiply'; g.fillStyle = rad(g, MX, MY + 10, 190, [[0, '#ffffff'], [0.3, '#ffcfa0'], [0.65, '#7a3450'], [1, '#1e0e20']]); g.fillRect(0, 0, LW, LH); }); rim(c, -1, 1, '#ffe8a0', 0.8); }
     else rim(c, 1, -1, '#7a88d8', 0.75);
-    grain(c, 5, lit ? 43 : 44);
+    grain(c, 5, lit ? 43 : 44); inkLine(c);
   });
 }
 // the gloved hand with the match: held between finger and thumb. lit, the match burnt down a little
