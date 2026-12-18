@@ -119,7 +119,21 @@ class Blocks extends Base {
     const build = (L, w, h) => { if (L.length <= 1) return { leaf: L[0], L }; const m = L.length >> 1, r = m / L.length, v = w >= h; return { v, L, A: build(L.slice(0, m), v ? w * r : w, v ? h : h * r), B: build(L.slice(m), v ? w * (1 - r) : w, v ? h : h * (1 - r)) }; };
     this.tree = ids.length ? build(ids, this.box.w, this.box.h) : null;
   }
-  weights(sec, f) { return this.parts.map(p => { const e = this.lr(p.id, sec), l = this.last(p, f), pop = l ? Math.exp(-l.age / 0.09) * 0.22 * this.vel(l.n) : 0; return 0.1 + Math.pow(e, 0.85) + pop; }); }
+  /* [12-18 こあ「曲調によっては派手に動きすぎて気持ち悪い。一定期間で動くモーショングラフィックっぽく」] the blocks hold
+     still through a stretch of the beat (a bar, or half of one when the bar is long) and move only at its start, eased
+     over MOVE seconds, to sizes from how loud each part is over that stretch: one calm move on the beat, not a tremble */
+  per() { if (this._per) return this._per; const barS = (this.tm.at(this.bar) - this.tm.at(0)) / CS.FPS; return (this._per = barS > 2.6 ? this.bar / 2 : this.bar); }
+  levels(i) {   // every part's level over stretch i (sampled across it), 0 – 1
+    const c = this._lv || (this._lv = new Map()); if (c.has(i)) return c.get(i);
+    const per = this.per(), s0 = this.tm.at(i * per) / CS.FPS, s1 = this.tm.at((i + 1) * per) / CS.FPS, S = 12;
+    const v = this.parts.map(p => { let a = 0; for (let j = 0; j < S; j++) a = Math.max(a, this.lr(p.id, s0 + (s1 - s0) * (j + 0.5) / S) * (j < S - 1 ? 1 : 0.9)); return a; });
+    if (c.size > 256) c.clear(); c.set(i, v); return v;
+  }
+  eased(sec, f) {
+    const per = this.per(), i = Math.max(0, Math.floor(this.tm.step(f) / per)), t0 = this.tm.at(i * per) / CS.FPS, u = i ? sm(((f / CS.FPS) - t0) / 0.42) : 1, e = u * u * (3 - 2 * u);
+    const A = this.levels(Math.max(0, i - 1)), B = this.levels(i); return B.map((b, j) => A[j] + (b - A[j]) * e);
+  }
+  weights(sec, f) { return this.eased(sec, f).map(e => 0.12 + Math.pow(e, 0.85)); }
   place(node, x, y, w, h, wt, out) {
     if (node.leaf != null) { out[node.leaf] = [x, y, w, h]; return; }
     let a = 0, b = 0; for (const i of node.A.L) a += wt[i]; for (const i of node.B.L) b += wt[i]; const r = a / (a + b);
@@ -129,15 +143,15 @@ class Blocks extends Base {
   draw(g, sec) {
     const k = this.k, W = this.W, H = this.H, f = this.at(sec), UI = this.UI, MO = this.MO;
     g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
-    const rects = []; if (this.tree) this.place(this.tree, this.box.x, this.box.y, this.box.w, this.box.h, this.weights(sec, f), rects);
+    const rects = [], EZ = this.eased(sec, f); if (this.tree) this.place(this.tree, this.box.x, this.box.y, this.box.w, this.box.h, EZ.map(e => 0.12 + Math.pow(e, 0.85)), rects);
     const gut = 12 * k;
-    this.parts.forEach((p, i) => { const R = rects[i]; if (R) this.block(g, p, sec, f, R[0] + gut / 2, R[1] + gut / 2, R[2] - gut, R[3] - gut); });
+    this.parts.forEach((p, i) => { const R = rects[i]; if (R) this.block(g, p, sec, f, R[0] + gut / 2, R[1] + gut / 2, R[2] - gut, R[3] - gut, EZ[i]); });
     this.foot(g, sec, f);
     this.fades(g, sec);
   }
-  block(g, p, sec, f, x, y, w, h) {
+  block(g, p, sec, f, x, y, w, h, eb) {
     if (w < 2 || h < 2) return;
-    const k = this.k, col = this.col[p.id], e = this.lr(p.id, sec), l = this.last(p, f), on = l && l.on, dark = mixc(col, INK, 0.62), m = Math.min(w, h);
+    const k = this.k, col = this.col[p.id], e = eb, l = this.last(p, f), on = l && l.on, dark = mixc(col, INK, 0.62), m = Math.min(w, h);
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     g.fillStyle = mixc(PAPER2, col, 0.12 + 0.88 * Math.pow(e, 0.6)); g.fillRect(x, y, w, h);
     if (p.drum) {
@@ -180,11 +194,13 @@ class Blocks extends Base {
    Fourteen forms (a field of cubes, a geodesic ball, a torus, a knot, plates, a helix ribbon, monoliths, crystals, a
    tunnel, a landscape, …), wireframe over shaded polygon faces, white and grey in the dark with one colour per stretch.
    The song is cut into stretches (every section, and every 4 bars inside one); each stretch has its form, its camera
-   and its way of being shown (alone, mirrored, four-fold, a trio, close up, with trails). At the joins the form flies
-   apart into shards and the next one fuses together out of them; inside a stretch it breaks on the beat and on the
-   drums, swells with every part's level, and its vertices jolt on the notes. The frame itself is torn: strips slid,
-   colours split, blocks moved, streaks smeared, bands turned over, the geometry stuttering on the heaviest hits. A title
-   that types itself in at the start; small instrument type round the edge. */
+   and its way of being shown (alone, mirrored, four-fold, a trio, close up, with trails, a grid of small copies, its
+   points alone, cut and slid apart). The camera closes in on a point of the form (or draws back) across a stretch.
+   At the joins the form flies apart into shards and the next fuses out of them; some stretches leave it in pieces
+   throughout. Over it, data in the manner of Ryoji Ikeda's work (white on black, exact): a fine grid, rulers, bits,
+   streams of numbers, bands of barcode, readouts on points of the form, a large number on the strongest hits; now and
+   then a stretch drawn black on white. The frame is torn on the drums: strips slid, bands doubled, blocks moved.
+   Nothing large flashes more than twice a second (see FLASH_GAP), and no colour that blinks is red. */
 // (no red: a red that blinks is what the photosensitivity guidelines warn of most)
 const ACC = ['#e6ff3a', '#ffffff', '#a8b8ff', '#ffd23a', '#9cff57'];   // (and none that turns red when a flash turns it over)
 const FORMS = ['CUBE FIELD', 'GEODESIC', 'TORUS', 'KNOT', 'PLATES', 'RIBBON', 'MONOLITHS', 'CRYSTAL', 'TUNNEL', 'TERRAIN', 'RINGS', 'SHARDS', 'LATTICE', 'ORBITALS'];
@@ -664,25 +680,96 @@ class Structure extends Base {
 }
 
 /* ---------- SIGNAL: black and white data ----------
-   Every part a strip: its notes stream past as a barcode (as wide as they are long, a notch at their pitch), and to
-   the right of "now" its sound as a line. A drum strip flashes over on every hit; the whole frame turns over for a
-   moment at each section. Readouts in small type: the note, its frequency, the level in dB, the time to the ms. */
+   Every part a strip: its notes stream past as a barcode (as wide as they are long, a notch at their pitch, cut into
+   finer bars inside), and to the right of "now" its sound as a line. Each section lays the frame out its own way: the
+   strips alone, the strips under a large trace of the loudest part, or the strips beside a matrix of bits and a stream
+   of numbers. A section comes in with a band of barcode sweeping across; a drum hit bursts into bars by "now".
+   Readouts in small type: the note, its frequency, the level in dB, the time to the ms. Nothing large flashes. */
+const SIG_LAY = ['STRIPS', 'SCOPE', 'SPLIT'];
 class Signal extends Base {
+  lay(si) { if (this.opt.lay) return this.opt.lay; return si === 0 ? 'STRIPS' : SIG_LAY[[1, 2, 0, 2, 1, 0][(si - 1) % 6]]; }   // (in turn: the large trace, the bits, the strips alone…)
   draw(g, sec) {
-    const k = this.k, W = this.W, H = this.H, f = this.at(sec), MO = this.MO;
+    const k = this.k, W = this.W, H = this.H, f = this.at(sec);
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    const top = 96 * k, bot = 150 * k, x0 = 48 * k, x1 = W - 48 * k, nowX = x0 + (x1 - x0) * 0.74, n = Math.max(1, this.parts.length), gap = 6 * k;
-    const bh = (H - top - bot - gap * (n - 1)) / n;
-    const barF = this.tm.at(this.bar) - this.tm.at(0), view = clamp(barF * 1.5, 2.2 * CS.FPS, 5 * CS.FPS), ppf = (nowX - x0) / view;
-    this.parts.forEach((p, i) => this.strip(g, p, sec, f, x0, top + i * (bh + gap), nowX, x1, bh, ppf));
+    const si = this.secAt(f), into = (f - this.secs[si].f) / CS.FPS, L = this.lay(si);
+    this.grid(g, sec);
+    const top = Math.round(96 * k), bot = Math.round(150 * k), x0 = Math.round(48 * k), x1 = W - Math.round(48 * k);
+    let sy0 = top, sx1 = x1; const sy1 = H - bot;
+    if (L === 'SCOPE') { sy0 = Math.round(top + (sy1 - top) * 0.46); this.scope(g, sec, f, x0, top, x1, sy0 - Math.round(24 * k), si); }
+    if (L === 'SPLIT') { sx1 = Math.round(x0 + (x1 - x0) * 0.6); this.side(g, sec, f, sx1 + Math.round(40 * k), top, x1, sy1, si); }
+    const nowX = Math.round(x0 + (sx1 - x0) * 0.74), n = Math.max(1, this.parts.length), gap = Math.round(6 * k);
+    const bh = (sy1 - sy0 - gap * (n - 1)) / n;
+    // the time scale: a bar and a half across, zoomed in a little in some sections
+    const barF = this.tm.at(this.bar) - this.tm.at(0), view = clamp(barF * 1.5, 2.2 * CS.FPS, 5 * CS.FPS) * (hash(si, 51, 2) < 0.3 ? 0.55 : 1), ppf = (nowX - x0) / view;
+    this.parts.forEach((p, i) => this.strip(g, p, sec, f, x0, sy0 + i * (bh + gap), nowX, sx1, bh, ppf));
     // now: a hairline down the strips
-    g.fillStyle = '#fff'; g.fillRect(Math.round(nowX), top - 10 * k, Math.max(1, k), H - top - bot + 20 * k);
+    g.fillStyle = '#fff'; g.fillRect(nowX, sy0 - Math.round(10 * k), Math.max(1, Math.round(k)), sy1 - sy0 + Math.round(20 * k));
+    // every bar: a scan line runs down the strips over the bar, a fading trail behind it, its position read out
+    const P = this.pos(f), sy = Math.round(sy0 + (sy1 - sy0) * P.barP), tr = Math.round(60 * k);
+    const sg = g.createLinearGradient(0, sy - tr, 0, sy); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(255,255,255,.16)'); g.fillStyle = sg; g.fillRect(x0, Math.max(sy0, sy - tr), sx1 - x0, Math.min(tr, sy - sy0));
+    g.fillStyle = '#fff'; g.fillRect(x0 - Math.round(14 * k), sy, sx1 - x0 + Math.round(14 * k), Math.max(1, Math.round(k)));
+    g.font = `500 ${Math.max(7, Math.round(10 * k))}px ${this.MO}`; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText((P.barP).toFixed(4) + '  Y' + String(sy).padStart(4, '0'), x0 - Math.round(14 * k), sy - Math.round(2 * k));
     this.head(g, sec, f, x0, x1);
     this.foot(g, sec, f, x0, x1, H - bot + 28 * k);
-    // a section begins: the frame turns over for a moment
-    const si = this.secAt(f), into = (f - this.secs[si].f) / CS.FPS;
-    if (si > 0 && into < 0.07) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (si > 0 && into < 0.7) this.sweep(g, into / 0.7, si);
     this.fades(g, sec);
+  }
+  // a fine grid over the whole frame, its crossings marked
+  grid(g, sec) {
+    const k = this.k, W = this.W, H = this.H, s = Math.round(32 * k), P = new Path2D(), C = new Path2D(), c = Math.round(3 * k);
+    for (let x = W / 2 % s; x < W; x += s) P.rect(Math.round(x), 0, 1, H);
+    for (let y = H / 2 % s; y < H; y += s) P.rect(0, Math.round(y), W, 1);
+    for (let x = W / 2 % (s * 4); x < W; x += s * 4) for (let y = H / 2 % (s * 4); y < H; y += s * 4) { C.rect(Math.round(x) - c, Math.round(y), c * 2 + 1, 1); C.rect(Math.round(x), Math.round(y) - c, 1, c * 2 + 1); }
+    g.fillStyle = 'rgba(255,255,255,.04)'; g.fill(P); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(C);
+    void sec;
+  }
+  // a section's start: a band of barcode sweeps across the frame (a quarter of it wide), the section's number riding it
+  sweep(g, u, si) {
+    const k = this.k, W = this.W, H = this.H, bw = Math.round(W * 0.22), x = Math.round(-bw + (W + bw) * sm(u)), cell = Math.max(2, Math.round(3 * k)), P = new Path2D();
+    let run = -1; const n = Math.ceil(bw / cell);
+    for (let c = 0; c <= n; c++) { const on = c < n && hash(c, si, 52) < 0.5; if (on && run < 0) run = c; else if (!on && run >= 0) { P.rect(x + run * cell, 0, (c - run) * cell, H); run = -1; } }
+    g.fillStyle = '#000'; g.fillRect(x, 0, bw, H); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(P);
+    const S = this.secs[si]; g.font = `700 ${Math.round(64 * k)}px ${this.MO}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#000'; const t = String(si + 1).padStart(2, '0') + (S && S.name ? ' ' + S.name.toUpperCase() : ''), tw = Math.ceil(g.measureText(t).width) + Math.round(24 * k);
+    g.fillRect(x + bw, Math.round(H / 2 - 44 * k), tw, Math.round(88 * k)); g.fillStyle = '#fff'; g.fillText(t, x + bw + Math.round(12 * k), Math.round(H / 2));
+  }
+  // the loudest part's sound, large: its trace three times (now, and two echoes a little before), a scale, its readouts
+  scope(g, sec, f, x0, y0, x1, y1, si) {
+    const k = this.k, mel = this.parts.filter(p => !p.drum), ps = mel.length ? mel : this.parts; if (!ps.length) return;
+    let p = ps[0], best = -1; for (const q of ps) { const e = this.lr(q.id, sec) * (1 + 0.1 * hash(q.i, si, 53)); if (e > best) { best = e; p = q; } }
+    const h = y1 - y0, cy = Math.round(y0 + h / 2), T = new Path2D();
+    for (let i = 0; i <= 40; i++) { const x = Math.round(x0 + (x1 - x0) * i / 40), tall = i % 10 === 0; T.rect(x, cy - Math.round((tall ? 9 : 4) * k), 1, Math.round((tall ? 18 : 8) * k)); }
+    for (let i = -4; i <= 4; i++) T.rect(x0, Math.round(cy + i * h / 9), Math.round((i % 2 ? 5 : 12) * k), 1);
+    T.rect(x0, cy, x1 - x0, 1); g.fillStyle = 'rgba(255,255,255,.35)'; g.fill(T);
+    const f2 = this.at(sec);
+    [[0.18, 0.06], [0.4, 0.03], [1, 0]].forEach(([al, back]) => { if (this.tracePath(g, p, sec - back, f2 - back * CS.FPS, x0, cy, x1 - x0, h * 0.46, 6, 480)) { g.lineJoin = 'miter'; g.strokeStyle = `rgba(255,255,255,${al})`; g.lineWidth = Math.max(1, Math.round((al === 1 ? 1.6 : 1) * k)); g.stroke(); } });
+    const l = this.last(p, f), hz = this.hzOf(p, f);
+    g.font = `500 ${Math.round(13 * k)}px ${this.MO}`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#fff';
+    g.fillText(p.c.short + '  ' + p.c.chip + '  ' + (l && l.on && hz ? noteName(l.n.p) + '  ' + hz.toFixed(3) + ' HZ  ' + (1000 / hz).toFixed(3) + ' MS' : '---'), x0, y0);
+    g.textAlign = 'right'; g.fillText('TRACE ×6  ' + (20 * Math.log10(Math.max(1e-4, this.lv(p.id, sec)))).toFixed(2) + ' DB', x1, y0);
+  }
+  // beside the strips: every part as a row of bits (the note, its velocity, the time), and a stream of numbers under it
+  side(g, sec, f, x0, y0, x1, y1, si) {
+    const k = this.k, ps = this.parts, cs = Math.max(3, Math.round(9 * k)), gp = Math.max(1, Math.round(2 * k)), cols = Math.floor((x1 - x0) / (cs + gp)), tick = Math.floor(sec * 15), rows = Math.min(ps.length * 2, Math.floor((y1 - y0) * 0.5 / (cs + gp)));
+    const P = new Path2D(), Q = new Path2D();
+    for (let r = 0; r < rows; r++) {
+      const p = ps[r >> 1], l = this.last(p, f), e = this.lr(p.id, sec), word = l ? ((l.n.p & 127) << 9) | ((Math.round(this.vel(l.n) * 127)) << 2) | (l.j & 3) : 0;
+      for (let c = 0; c < cols; c++) {
+        const on = c < 16 && r % 2 === 0 ? (word >> (15 - c)) & 1 : hash(c * 97 + r, tick, si) < 0.08 + 0.6 * e * (r % 2 ? 1 : 0.5);
+        if (on) (c < 16 && r % 2 === 0 && l && l.on ? Q : P).rect(x0 + c * (cs + gp), y0 + r * (cs + gp), cs, cs);
+      }
+    }
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.fill(P); g.fillStyle = '#fff'; g.fill(Q);
+    // the stream
+    const rh = Math.max(8, Math.round(15 * k)), ys = y0 + rows * (cs + gp) + Math.round(20 * k), sp = 140 * k, off = sec * sp, r0 = Math.floor(off / rh), dy = Math.round(off - r0 * rh), nr = Math.floor((y1 - ys) / rh);
+    g.save(); g.beginPath(); g.rect(x0, ys, x1 - x0, y1 - ys); g.clip();
+    g.font = `500 ${Math.max(7, Math.round(11 * k))}px ${this.MO}`; g.textBaseline = 'top'; g.textAlign = 'left';
+    for (let i = -1; i <= nr; i++) {
+      const r = r0 + i, y = y1 - (i + 1) * rh + dy, h = hash(r, si, 54), hx = (r * 2654435761 >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      g.fillStyle = h < 0.06 ? '#fff' : `rgba(255,255,255,${0.2 + 0.35 * hash(r, si, 55)})`;
+      g.fillText(String(r).padStart(7, '0') + '  ' + hx + '  ' + (h * 2 - 1).toFixed(6) + '  ' + hx.split('').reverse().join('') + '  ' + (hash(r, si, 56) * 1e4).toFixed(3).padStart(9, '0') + '  ' + ((r * 40503) >>> 0 & 0xffff).toString(2).padStart(16, '0'), x0, y, x1 - x0);
+    }
+    g.restore();
   }
   strip(g, p, sec, f, x0, y, nowX, x1, bh, ppf) {
     const k = this.k, MO = this.MO, f0 = f - (nowX - x0) / ppf, l = this.last(p, f), e = this.lr(p.id, sec);
@@ -692,7 +779,11 @@ class Signal extends Base {
     this.each(p, f0, f, n => {
       const xa = nowX + (n.t - f) * ppf, xb = Math.min(nowX, nowX + (n.t + n.d - f) * ppf), w = p.drum ? Math.max(2 * k, Math.min(xb - xa, 5 * k)) : Math.max(1.5 * k, xb - xa - 2 * k), v = this.vel(n);
       const hh = bh * (0.45 + 0.55 * v); g.fillStyle = '#fff'; g.fillRect(xa, y + (bh - hh) / 2, w, hh);
-      if (!p.drum) { g.fillStyle = '#000'; g.fillRect(xa, y + bh - (n.p - p.lo + 1) / span * bh, w, notch); }
+      if (!p.drum) {
+        g.fillStyle = '#000'; g.fillRect(xa, y + bh - (n.p - p.lo + 1) / span * bh, w, notch);
+        // cut into finer bars: the note's own pattern (its pitch and place), drawn black through it
+        const u = Math.max(2, Math.round(3 * k)), m = Math.floor(w / u); if (m > 3) { const B = new Path2D(); for (let c = 1; c < m - 1; c++) if (hash(c, n.p, n.t) < 0.3) B.rect(Math.round(xa + c * u), y + (bh - hh) / 2, Math.max(1, u - 1), hh); g.fill(B); }
+      }
     });
     // fine lines every 16th, a taller one every beat
     const s0 = Math.ceil(this.tm.step(Math.max(0, f0))), s1 = this.tm.step(f);
@@ -704,16 +795,19 @@ class Signal extends Base {
     if (e > 0.01 && this.tracePath(g, p, sec, f, tx, y + bh / 2, rw, bh * 0.42, 4)) { g.lineJoin = 'miter'; g.strokeStyle = '#fff'; g.lineWidth = 1.3 * k; g.stroke(); }
     const fs = clamp(bh * 0.2, 11 * k, 14 * k); g.font = `500 ${fs}px ${MO}`; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#fff';
     g.fillText(p.c.short, rx, y + 2 * k);
-    if (bh < 34 * k) return this.flash(g, p, l, x0, y, x1, bh);   // a thin strip: its name only
+    if (bh < 34 * k) return this.flash(g, p, l, x0, y, x1, bh, nowX);   // a thin strip: its name only
     const db = e > 1e-4 ? (20 * Math.log10(this.lv(p.id, sec))).toFixed(1) + 'dB' : '-INF';
     g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.6)';
     const hz = this.hzOf(p, f), what = l && l.on ? (p.drum ? (CS.isDrumK(p.c.kind) ? CS.drumName(p.c.kind, l.n.p) : '#' + String(l.n.p).padStart(2, '0')).toUpperCase() : noteName(l.n.p) + ' ' + hz.toFixed(2) + 'HZ') : '';
     g.fillText([what, db].filter(Boolean).join('  '), x1, y + 2 * k);
-    this.flash(g, p, l, x0, y, x1, bh);
+    this.flash(g, p, l, x0, y, x1, bh, nowX);
   }
-  // a drum strip turns over on its hit (black and white only: all or nothing)
-  flash(g, p, l, x0, y, x1, bh) {
-    if (p.drum && l && l.age < 0.04 + 0.06 * this.vel(l.n)) { g.save(); g.globalCompositeOperation = 'difference'; g.fillStyle = '#fff'; g.fillRect(x0, y, x1 - x0, bh); g.restore(); }
+  // a drum hit bursts into bars just behind "now" (a small patch, not the strip: nothing large flashes)
+  flash(g, p, l, x0, y, x1, bh, nowX) {
+    if (!p.drum || !l || l.age > 0.18) return;
+    const k = this.k, a = 1 - l.age / 0.18, w = Math.round((40 + 120 * this.vel(l.n)) * k), u = Math.max(2, Math.round(2 * k)), P = new Path2D();
+    for (let c = 0; c * u < w; c++) if (hash(c, l.j, p.i) < 0.45) P.rect(Math.round(nowX - (c + 1) * u - l.age * 300 * k), y, Math.max(1, u - 1), bh);
+    g.fillStyle = `rgba(255,255,255,${0.75 * a})`; g.fill(P);
   }
   head(g, sec, f, x0, x1) {
     const k = this.k, MO = this.MO, y = 40 * k, P = this.pos(f), ms = Math.floor(sec * 1000);
@@ -756,7 +850,9 @@ class Orbit extends Base {
   draw(g, sec) {
     const k = this.k, W = this.W, H = this.H, f = this.at(sec), P = this.pos(f), MO = this.MO, UI = this.UI;
     const bg = g.createRadialGradient(W / 2, H * 0.52, 0, W / 2, H * 0.52, H * 0.95); bg.addColorStop(0, '#141b31'); bg.addColorStop(0.6, '#0a0f1e'); bg.addColorStop(1, '#05070d'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const cx = W / 2, cy = H * 0.525, R1 = H * 0.43, R0 = H * 0.125, n = Math.max(1, this.ring.length), bw = (R1 - R0) / n;
+    // [12-18 こあ「もうちょっと躍動感のあるエフェクト」] the circle breathes with the low end
+    const lo0 = this.band('lo', sec), br = 1 + 0.03 * lo0, cx = W / 2, cy = H * 0.525, R1 = H * 0.43 * br, R0 = H * 0.125 * br, n = Math.max(1, this.ring.length), bw = (R1 - R0) / n;
+    this.waves(g, sec, f, cx, cy, R0, R1);
     const sp = this.span, cyc = Math.floor(P.st / sp), hand = P.st, ang = s => -Math.PI / 2 + TAU * (s / sp - Math.floor(s / sp));
     // the guides: a faint circle between rings, the steps round the outside, the bars numbered
     g.lineWidth = Math.max(1, k); g.strokeStyle = 'rgba(160,180,230,.07)';
@@ -766,6 +862,7 @@ class Orbit extends Base {
     const ha = ang(hand); for (let i = 0; i < 14; i++) { const a0 = ha - (i + 1) * 0.045, a1 = ha - i * 0.045; g.fillStyle = `rgba(120,200,255,${0.07 * (1 - i / 14)})`; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R1 + 6 * k, a0, a1); g.closePath(); g.fill(); }
     // the notes, ring by ring: those since the hand last passed, brighter the newer
     this.ring.forEach((p, i) => this.notes(g, p, sec, f, cx, cy, R0 + i * bw, bw, hand, sp, ang));
+    this.sparks(g, sec, f, cx, cy, R0, bw, sp, ang);
     // the hand
     g.strokeStyle = 'rgba(220,240,255,.9)'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(cx + Math.cos(ha) * R0 * 0.92, cy + Math.sin(ha) * R0 * 0.92); g.lineTo(cx + Math.cos(ha) * (R1 + 30 * k), cy + Math.sin(ha) * (R1 + 30 * k)); g.stroke();
     g.fillStyle = '#e9f4ff'; g.beginPath(); g.arc(cx + Math.cos(ha) * (R1 + 30 * k), cy + Math.sin(ha) * (R1 + 30 * k), 4.5 * k, 0, TAU); g.fill();
@@ -778,6 +875,34 @@ class Orbit extends Base {
     g.fillText(String(P.beat + 1) + ' / ' + Math.round(this.bar / 4), cx, cy - R0 * 0.38);
     this.corners(g, sec, f);
     this.fades(g, sec);
+  }
+  /* waves out from the middle: one from every drum hit (the strongest drums the widest), and a wide double ring at
+     every section; thin lines, so the frame's light hardly changes */
+  waves(g, sec, f, cx, cy, R0, R1) {
+    const k = this.k, D = this.parts.filter(p => p.drum), T = 0.9;
+    g.lineWidth = Math.max(1, Math.round(1.6 * k));
+    for (const p of D) this.each(p, f - T * CS.FPS, f, n => {
+      const age = (f - n.t) / CS.FPS; if (age < 0 || age > T) return; const u = age / T, r = R0 + (R1 * 1.25 - R0) * (1 - Math.pow(1 - u, 2.2)), v = this.vel(n);
+      g.strokeStyle = rgba(this.col[p.id], 0.38 * (1 - u) * v); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke();
+    });
+    const si = this.secAt(f), age = (f - this.secs[si].f) / CS.FPS;
+    if (si > 0 && age < 1.6) for (const d of [0, 0.12]) { const u = clamp((age - d) / 1.6, 0, 1); if (u <= 0) continue; g.strokeStyle = `rgba(220,240,255,${0.5 * (1 - u)})`; g.lineWidth = Math.max(1, Math.round((5 - 4 * u) * k)); g.beginPath(); g.arc(cx, cy, R0 + (Math.hypot(this.W, this.H) * 0.55 - R0) * (1 - Math.pow(1 - u, 3)), 0, TAU); g.stroke(); }
+  }
+  // sparks thrown out where the hand has just lit a note: a few short streaks each, flying outward and fading
+  sparks(g, sec, f, cx, cy, R0, bw, sp, ang) {
+    const k = this.k, T = 0.55;
+    this.ring.forEach((p, ri) => {
+      const r0 = R0 + ri * bw, span = Math.max(1, p.hi - p.lo), col = this.col[p.id], PP = [new Path2D(), new Path2D(), new Path2D()]; let any = false;
+      this.each(p, f - T * CS.FPS, f, (n, j) => {
+        const age = (f - n.t) / CS.FPS; if (age < 0 || age > T) return; const u = age / T, a0 = ang(p.st[j]), r = p.drum ? r0 + bw / 2 : r0 + bw * (0.18 + 0.64 * (n.p - p.lo) / span), v = this.vel(n), m = 3 + Math.floor(v * 4);
+        for (let q = 0; q < m; q++) {
+          const da = (hash(j, q, ri) - 0.5) * 0.5, sp2 = (60 + 160 * hash(j, q, ri + 7)) * k * (0.5 + v), d0 = sp2 * u, d1 = sp2 * Math.max(0, u - 0.12), a = a0 + da * 0.3, ox = Math.cos(a0 + da) , oy = Math.sin(a0 + da);
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, P = PP[Math.min(2, Math.floor(u * 3))]; P.moveTo(x + ox * d1, y + oy * d1); P.lineTo(x + ox * d0, y + oy * d0); any = true;
+        }
+      });
+      if (any) { g.lineWidth = Math.max(1, Math.round(1.6 * k)); g.lineCap = 'round'; PP.forEach((P, q) => { g.strokeStyle = rgba(mixc(col, '#ffffff', 0.35), [0.85, 0.5, 0.2][q]); g.stroke(P); }); g.lineCap = 'butt'; }
+    });
+    void sec; void sp;
   }
   notes(g, p, sec, f, cx, cy, r0, bw, hand, sp, ang) {
     const k = this.k, col = this.col[p.id], from = hand - sp, N = p.notes; let a = 0, b = N.length;
