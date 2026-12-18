@@ -495,7 +495,7 @@ class Roll {
     g.fillStyle = '#0a0d12'; g.fillRect(0, 0, LANEW, H); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(LANEW - 1, 0, 1, H);
     g.font = '600 14px "JetBrains Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
     const Lk = AE.look(V.k, V.id), marks = Lk.marks.filter((v, i) => H >= 90 || v === Lk.main || i === 0 || i === Lk.marks.length - 1);
-    const cb = V.k === 'mod' || V.k === 'pb' ? 96 : CS.isPar(V.k) ? 62 : 40;   // (under the picker and its settings)
+    const lm = this.lane.parentElement.querySelector('.lmode'), cb = lm ? lm.offsetTop + lm.offsetHeight + 8 : 40;   // (under the picker and its settings, the CC field)
     for (const v of marks) { const y = V.y(v); if (y < cb) continue; g.fillStyle = v === Lk.main ? '#d6dde7' : '#6f7b8c'; g.fillText(this.ae.label(V, v), LANEW - 6, Math.max(7, Math.min(H - 7, y))); }
     g.textAlign = 'left';
     const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }

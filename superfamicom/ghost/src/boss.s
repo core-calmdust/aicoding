@@ -3182,13 +3182,29 @@ CacheInit:
   cpx bo_ns
   bne :-
   stx bo_nfree
-  ldx #0
-  lda #0
-: sta f:pc_slot,x
-  sta f:pc_attr,x
-  inx
-  inx
-  cpx #512*2
+  ldx #0                     ; (pc_slot, pc_attr: 2 KB of 0, 16 words a turn — a third of a frame a word at a time)
+: lda #0
+  sta f:pc_slot+0,x
+  sta f:pc_slot+2,x
+  sta f:pc_slot+4,x
+  sta f:pc_slot+6,x
+  sta f:pc_slot+8,x
+  sta f:pc_slot+10,x
+  sta f:pc_slot+12,x
+  sta f:pc_slot+14,x
+  sta f:pc_slot+16,x
+  sta f:pc_slot+18,x
+  sta f:pc_slot+20,x
+  sta f:pc_slot+22,x
+  sta f:pc_slot+24,x
+  sta f:pc_slot+26,x
+  sta f:pc_slot+28,x
+  sta f:pc_slot+30,x
+  txa
+  clc
+  adc #32
+  tax
+  cpx #512*2*2
   bne :-
   ; the cells: their places (dx, dy from the box) into RAM, nothing shown
   lda bo_cd
@@ -3614,6 +3630,9 @@ SmallFree:
   lda f:sm_list,x
   plx
   sta f:sm_list,x
+  lda bo_nfree               ; (enough for the missing: the rest stay in, for later)
+  cmp bo_nmiss
+  bcs @d
   bra @l
 @keep: plx
   inx
@@ -5590,7 +5609,14 @@ BossPose:
 : sta t0
   pla
   bra @ty
-@pm: lda [p1],y              ; (missing: the piece | its palette << 15, for BossUpload)
+@pm: lda frame               ; (missing: the piece | its palette << 15, for BossUpload; once a frame — its pc_used,
+  cmp f:pc_used,x            ; unused while it is out of VRAM, marks it wanted — not looked up in the list each time)
+  beq @sk
+  sta f:pc_used,x
+  lda bo_nmiss
+  cmp #BMISS*2
+  bcs @sk
+  lda [p1],y
   and #$1FF
   sta bo_pc0
   iny
@@ -5604,20 +5630,8 @@ BossPose:
   tsb bo_pc0
 : dey
   dey
-@miss:
-  lda bo_nmiss
-  cmp #BMISS*2
-  bcs @sk
-  ldx #0
-: cpx bo_nmiss
-  beq :+
-  lda bo_miss,x
-  cmp bo_pc0
-  beq @sk
-  inx
-  inx
-  bra :-
-: lda bo_pc0
+  ldx bo_nmiss
+  lda bo_pc0
   sta bo_miss,x
   inx
   inx
@@ -5658,14 +5672,18 @@ BossPose:
   sta t2
   lda frame
   sta f:pc_used,x
-  iny                        ; (bits 6-7 of its palette byte: flipped h / v, THE MANOR's furniture)
+  lda bo_k                   ; (bits 6-7 of its palette byte: flipped h / v, THE MANOR's furniture only)
+  cmp #4
+  bne @nf
+  iny
   iny
   lda [p1],y
   dey
   dey
   and #$C0
   xba
-  ora t2
+  tsb t2
+@nf: lda t2
   ldx bo_oo
   sta oam+2,x
   A8

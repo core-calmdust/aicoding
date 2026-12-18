@@ -60,7 +60,7 @@ GP_RUN:
   .word 390, 5, 416, 8, 448, 8, 480, 8
   .word OT_STELLA+STELLA_MAXP*2, 8-STELLA_MAXP, OT_CART+CART_MAXP*2, 8-CART_MAXP, OT_ARM+ARM_MAXP*2, 8-ARM_MAXP
 GP_NRUN = 12
-SUBT: .word 0, 1, 16, 17     ; a set's tile t: piece t >> 2, then this
+; (a set's tile t sits at piece t >> 2, then + 0, 1, 16, 17 by t & 3: tools/gx.js writes it so)
 
 ; ======================================================================================================================
 ; loading (GhostLoad: forced blank)
@@ -1738,106 +1738,120 @@ GxPut:
   bcc @r
   sta bq2
   stz bq3
-GxGo: lda bq0
-  sta f:gx_cnt
-  ldy #1
-@e: lda [p0],y               ; dx: off the screen's sides (x −7 … 255), the next
-  and #$FF
-  cmp #$80
+GxGo: lda bq0                ; (a piece: 4 bytes dx + 128, dy + 128, attribute, tile (a set's: its place, tools/gx.js);
+  sta f:gx_cnt               ; X the OAM's offset, t3 / t4 bqx / bqy − 128, bq1 the tile base with priority 3, p1 the
+  lda oam_n                  ; halves (gx_half) — the hot loop of the hazards' bursts: kept short)
+  cmp #128
   bcc :+
-  ora #$FF00
-: clc
-  adc bqx
+  plx
+  rts
+: asl
+  asl
+  tax
+  lda bqx
+  sec
+  sbc #128
+  sta t3
+  lda bqy
+  sec
+  sbc #128
+  sta t4
+  lda bq2
+  ora #$3000
+  sta bq1
+  lda f:gx_half
+  sta p1
+  ldy #1
+@e: bit p1
+  bpl @g
+  lda bq0
+  eor p1
+  lsr
+  bcs @sk4
+@g: lda [p0],y               ; dx, dy: off the screen's sides (x −7 … 255, y −7 … 223), the next
+  sta t2
+  and #$FF
+  clc
+  adc t3
   sta t0
   clc
   adc #8
   cmp #256+8
-  bcc :+
-  jmp @sk1
-: iny
-  lda [p0],y                 ; dy (y −7 … 223)
+  bcs @sk4
+  lda t2
+  xba
   and #$FF
-  cmp #$80
-  bcc :+
-  ora #$FF00
-: clc
-  adc bqy
+  clc
+  adc t4
   sta t1
   clc
   adc #8
   cmp #224+8
-  bcc :+
-  jmp @sk2
-: iny
-  lda [p0],y                 ; attribute, tile
+  bcs @sk4
   iny
   iny
+  lda [p0],y                 ; attribute, tile → tile + base + attribute × 256
   xba
-  sta t3
-  and #$FF
-  ldx bq3
-  bne @dy
-  asl                        ; a set's tile t: (t >> 2) × 2 + SUBT[t & 3] (SETT)
-  tax
-  lda f:SETT,x
-@dy: clc
-  adc bq2
-  sta t2
-  lda t3
-  and #$FF00
-  ora #$3000                 ; (priority 3)
   clc
-  adc t2
-  sta t2
-  ; room in the OAM: put it (SprPut for 8×8, inline)
-  lda oam_n
-  cmp #128
-  bcs @nx
-  asl
-  asl
-  tax
+  adc bq1
+  sta oam+2,x
   A8
   lda t0
   sta oam,x
   lda t1
   sta oam+1,x
   A16
-  lda t2
-  sta oam+2,x
   lda t0
   bpl :+
-  lda oam_n                  ; (x bit 8 in the high table)
+  phx
+  jsr GxHi                   ; (x bit 8 in the high table)
+  plx
+: inx
+  inx
+  inx
+  inx
+  cpx #512
+  bcs @x
+  iny
+  iny
+  dec bq0
+  bne @e
+@x: txa
+  lsr
+  lsr
+  sta oam_n
+  plx
+  rts
+@sk4: iny
+  iny
+  iny
+  iny
+  dec bq0
+  bne @e
+  bra @x
+; GxHi: X = an OAM offset → its x bit 8 set in the high table
+GxHi:
+  txa
+  lsr
+  lsr
+  pha
   and #3
   tax
   A8
   lda f:XB8,x
-  sta t4
+  sta t2
   A16
-  lda oam_n
+  pla
   lsr
   lsr
   tax
   A8
-  lda t4
+  lda t2
   ora oam+512,x
   sta oam+512,x
   A16
-: inc oam_n
-@nx: dec bq0
-  beq :+
-  jmp @e
-: plx
   rts
-@sk1: iny
-@sk2: iny
-  iny
-  iny
-  bra @nx
 XB8: .byte 1, 4, 16, 64
-SETT:
-.repeat 256, I
-  .word (I >> 2) * 2 + (I & 1) + (I & 2) * 8
-.endrepeat
 
 ; GxAgain: the frame GxPut drew last, again at (bqx, bqy) (its tiles and pieces as they were: the burst's dots)
 GxAgain:
@@ -2173,7 +2187,10 @@ HzPts:
 HzSpk:
   .a16
   phx
-  ldx bqx
+  lsr t0                     ; (half the browser's: the SFC's sprites and time go to the hazards themselves)
+  bne :+
+  inc t0
+: ldx bqx
   jsl SparksL
   plx
   rts
@@ -2814,7 +2831,17 @@ DrShell:
   lda #1
 : clc
   adc #GXF_SHELL_WARN0
+  pha
+  lda f:ld_shed              ; (frames running late: half its dashes a frame, by turns)
+  beq :+
+  lda frame
+  and #1
+  ora #$8000
+: sta f:gx_half
+  pla
   jsr GxPut
+  lda #0
+  sta f:gx_half
 @up: lda f:hz_t,x
   cmp #41
   bcs @b
@@ -2848,7 +2875,17 @@ DrShell:
   sta bqc
   lda #16
   sta bq8
-@p: phx
+  stz bqe
+@p: lda f:ld_shed              ; (every other dot a frame, by turns: the burst sparkles; one in four while frames run late)
+  beq :+
+  lda #3
+: ora #1
+  sta t5
+  lda bq8
+  eor frame
+  and t5
+  bne @pn                    ; (not this frame: not placed either)
+  phx
   ldx bq9
   lda f:TAB_BURST,x
   plx
@@ -2869,18 +2906,14 @@ DrShell:
 : clc
   adc bqb
   sta bqy
-  lda bq8                    ; (every other dot a frame, by turns: the burst sparkles)
-  eor frame
-  lsr
-  bcc :++
-  lda bq8
-  cmp #15
-  bcc :+
+  lda bqe                    ; (the first dot drawn: its picture; the rest: again)
+  bne :+
+  inc bqe
   lda bqc
   jsr GxPut
-  bra :++
+  bra @pn
 : jsr GxAgain
-: inc bq9
+@pn: inc bq9
   inc bq9
   dec bq8
   bne @p
@@ -2916,29 +2949,7 @@ DrEmber:
   ora t0
   clc
   adc #GXF_SHELL_EMP00
-  jsr GxPut
-  ; its tail: a dot at x − vx × 4, y − 4 (every other frame, alternating between embers: it twinkles, and the
-  ; burst's frames stay in time)
-  txa
-  lsr
-  eor frame
-  lsr
-  bcc :+
-  rts
-: lda bqx
-  pha
-  sec
-  sbc f:hz_b,x
-  sta bqx
-  lda bqy
-  sec
-  sbc #4
-  sta bqy
-  lda #GXF_SHELL_TAIL
-  jsr GxPut
-  pla
-  sta bqx
-  rts
+  jmp GxPut                  ; (no tail on the SFC: its sprites go to the shells and the ghosts)
 
 DrHand:
   .a16

@@ -173,7 +173,12 @@ GameStage:
   lda #16
   jsr TlAfter
   bne :+
-  jsl LampsStep
+  lda f:ld_shed              ; (frames running late: the bulbs every other frame)
+  beq @lg
+  lda frame
+  lsr
+  bcs :+
+@lg: jsl LampsStep
   bra :+
 @lx: lda #$FFFF
   sta f:lm_st                ; (after the scene: all again)
@@ -195,9 +200,20 @@ GameStage:
   lda cg_n
   sta f:$7FE034
 .endif
-  inc frame
+  lda nmi_count              ; (an NMI went by while the frame ran: it is late, the next one is lost → shed a while)
+  cmp f:ld_nmi
+  beq :+
+  lda #LD_SHED_T
+  sta f:ld_shed
+: inc frame
   jsl WaitFrame
-  lda mode
+  lda nmi_count
+  sta f:ld_nmi
+  lda f:ld_shed
+  beq :+
+  dec a
+  sta f:ld_shed
+: lda mode
   cmp #M_OVER
   bne :+
   lda mt

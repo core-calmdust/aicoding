@@ -461,6 +461,7 @@ AhCells:
 @no: sec
   rts
 @done:
+  jsr RwNote
   lda cb_n                   ; the map column: into a column buffer, queued
   cmp #CB_MAX
   bcs @no
@@ -666,6 +667,7 @@ ColIn:
   sta f:colbuf,x
   jmp @cell
 @write:
+  jsr RwNote
 ; ColWrite: column lc's map entries (colbuf at ci_buf) queued
 ColWrite:
   ldx ll
@@ -861,24 +863,45 @@ ColOut:
   .a16
   .i16
   jsr ColFind
-@cell:
+  lda ll                     ; the world: only its cells in the row window (by halving: the cells stand by row), not
+  bne @wc                    ; each of a tall column's 40+ looked at; the other layers: all
+  lda w_on
+  beq @wc
+  stz t0
   lda cn
+  sta t1
+  lda w_wt
+  jsr RwLb
+  lda t0
+  pha                        ; (the first in)
+  lda cn
+  sta t1
+  lda w_wt
+  clc
+  adc #32
+  jsr RwLb
+  pla
+  sta t1
+  lda t0
+  sec
+  sbc t1
+  sta cn                     ; (the count in)
+  lda t1
+  asl
+  adc t1
+  adc cp
+  sta cp
+@wc: lda cn
   beq @done
   dec cn
-  lda [cp]
-  and #$FF
-  sta ci_row
-  jsr InWin
-  bcs @next
   ldy #1
   lda [cp],y
   jsr CellOut
-@next:
   lda cp
   clc
   adc #3
   sta cp
-  bra @cell
+  bra @wc
 @done:
   rts
 
@@ -1062,41 +1085,7 @@ RowWin:
   lda f:RW_TOP,x
   cmp f:rw_ow
   beq @fast
-@cnt: lda f:rw_ow            ; (count: the first cell at or below the top, the first below the bottom)
-  sta f:RW_TOP,x
-  lda f:RW_LEN,x
-  sta f:rw_len
-  ldy #0
-: tya
-  cmp f:rw_len
-  bcs :+
-  lda [cp],y
-  and #$FF
-  cmp f:rw_ow
-  bcs :+
-  iny
-  iny
-  iny
-  bra :-
-: tya
-  sta f:RW_LO,x
-  lda f:rw_ow
-  clc
-  adc #32
-  sta t3
-: tya
-  cmp f:rw_len
-  bcs :+
-  lda [cp],y
-  and #$FF
-  cmp t3
-  bcs :+
-  iny
-  iny
-  iny
-  bra :-
-: tya
-  sta f:RW_HI,x
+@cnt: jsr RwCount
 @fast: lda f:rw_dn
   beq @fup
   ; down: the cell at LO out if it is row w_out, the cell at HI in if it is row w_in
@@ -1257,6 +1246,96 @@ RowWin:
   ldy #64
   jsl VqPush
   rtl
+
+; RwCount (RowWin): X = a map column × 2, cp its record → RW_LO / RW_HI for the window top rw_ow: the first cell at
+; or below the top, the first below the bottom (the cells stand by row: halving, not one by one). Keeps X. t0-t4.
+RwCount:
+  .a16
+  .i16
+  lda f:rw_ow
+  sta f:RW_TOP,x
+  lda f:RW_LEN,x
+  sta f:rw_len
+  stx t4
+  ldx #3
+  jsr DivU8
+  sta t1
+  sta t3                     ; (the cells)
+  stz t0
+  lda f:rw_ow
+  jsr RwLb
+  lda t0
+  asl
+  adc t0
+  ldx t4
+  sta f:RW_LO,x
+  lda t3
+  sta t1
+  lda f:rw_ow
+  clc
+  adc #32
+  jsr RwLb
+  lda t0
+  asl
+  adc t0
+  ldx t4
+  sta f:RW_HI,x
+  ldx t4
+  rts
+RwLb: ; A = a row → t0 = the first cell (index, from t0 below t1) at or below it (Y, t2 used)
+  sta t2
+@bl: lda t0
+  cmp t1
+  bcs @bd
+  clc
+  adc t1
+  lsr
+  pha
+  asl
+  adc 1,s
+  tay
+  lda [cp],y
+  and #$FF
+  cmp t2
+  bcs @bh
+  pla
+  inc a
+  sta t0
+  bra @bl
+@bh: pla
+  sta t1
+  bra @bl
+@bd: rts
+
+; RwNote: the world's column lc just came in (ColIn, AhCells) → its RowWin numbers now, not all at once at the next
+; row step (a long level stretch left them all to count in one frame)
+RwNote:
+  .a16
+  .i16
+  lda ll
+  bne @r
+  lda w_on
+  beq @r
+  lda lc
+  jsr ColFind
+  lda lc
+  and #63
+  asl
+  tax
+  lda lc
+  sta f:RW_COL,x
+  lda cp
+  sta f:RW_CP,x
+  lda cp+2
+  sta f:RW_CB,x
+  lda cn
+  asl
+  adc cn
+  sta f:RW_LEN,x
+  lda w_wt
+  sta f:rw_ow
+  jsr RwCount
+@r: rts
 
 ; RowWinLate (the frame's end): the world's row window's step left by RowWin, now if the frame has time (to line 150:
 ; a step is up to ~60 lines), else at the next frame's RowWin or end

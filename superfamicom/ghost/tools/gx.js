@@ -113,7 +113,10 @@ function extras() {
       }
     }
     const buf = Buffer.alloc(2 + ents.length * 4); buf[0] = ents.length; buf[1 + ents.length * 4] = dyn ? K.tiles.length : 0;
-    ents.forEach(([x, y, a, t], i) => { buf.writeInt8(x, 1 + i * 4); buf.writeInt8(y, 2 + i * 4); buf[3 + i * 4] = a; buf[4 + i * 4] = t; });
+    // (as src/enemy.s GxGo reads them: dx, dy + 128; a set's tile t already as its place in the set's VRAM,
+    // (t >> 2) × 2 + [0, 1, 16, 17][t & 3]; a frame's own tiles as they are)
+    const SUBT = [0, 1, 16, 17];
+    ents.forEach(([x, y, a, t], i) => { buf[1 + i * 4] = x + 128; buf[2 + i * 4] = y + 128; buf[3 + i * 4] = a; buf[4 + i * 4] = dyn ? t : (t >> 2) * 2 + SUBT[t & 3]; });
     K0.frames.push(dyn ? { name, buf, tiles: K.tiles } : { name, buf });
     if (dyn && K.tiles.length > 16) throw new Error('gx ' + f.k + ': over 16 tiles');
   }

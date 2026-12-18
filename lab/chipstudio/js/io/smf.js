@@ -265,26 +265,27 @@ function write(proj, song) {
     layers.forEach((Lr, li) => {
     const lch = li === 0 || drum ? ch : nextCh(), ev = [meta(0, 0x03, txt(c.short + (li ? ' (' + (li + 1) + ')' : '')))];
     if (!drum) ev.push([0, 1, [0xC0 | lch, GM[c.kind] || 80]]);
-    // stereo hardware: the channel's pan (and its pan line) as CC 10
-    if (CS.panKind(c)) {
-      const cc10 = v => Math.max(0, Math.min(127, Math.round(64 + v * (v < 0 ? 64 : 63) / 100))), N = CS.autoPts(song, c.id, 'pan');
-      if (!N) { const pan = CS.panOf(song, c.id); if (pan) ev.push([0, 1, [0xB0 | lch, 10, cc10(pan)]]); }
-      else { let last = 64; const ts = new Set([0]); for (let k = 0; k < N.length; k++) { ts.add(N[k][0]); if (k + 1 < N.length && N[k + 1][1] !== N[k][1]) for (let t = N[k][0] + 2; t < N[k + 1][0]; t += 2) ts.add(t); }
-        for (const t of [...ts].sort((a, b) => a - b)) { const v = cc10(CS.panAt(song, c.id, t)); if (v !== last) ev.push([tick(t), 1, [0xB0 | lch, 10, v]]); last = v; } }
-    }
-    // the fader (and its volume line) as the channel's volume (CC 7, 100 = as written), expression as CC 11 (127 =
-    // 100 %), modulation as CC 1, the bend as pitch bend (with its range as RPN 0): at the start, at each point, and
-    // along a slope every 2 frames, where the value changes
-    if (!drum) {
+    /* [12-17] each line as the controller it is set to (CS.ccOf: track.cc, else the standard one): the fader and its
+       volume line CC 7 (100 = as written), expression CC 11 (127 = 100 %), modulation CC 1, the pan CC 10 (stereo
+       hardware), the bend as pitch bend (with its range as RPN 0), the sound's knobs across their range; a line set
+       to none is left out. At the start, at each point, and along a slope every 2 frames, where the value changes */
+    {
       const tr = song.tracks[c.id], tsOf = P => { const ts = new Set([0]); if (P) for (let k = 0; k < P.length; k++) { ts.add(P[k][0]); if (k + 1 < P.length && (P[k + 1][1] !== P[k][1])) for (let t = P[k][0] + 2; t < P[k + 1][0]; t += 2) ts.add(t); } return [...ts].filter(t => t < song.len).sort((a, b) => a - b); };
       const out = (P, val, rest, put) => { let last = rest; for (const t of tsOf(P)) { const v = val(t); if (v !== last) put(t, v); last = v; } };
-      const V = CS.autoPts(song, c.id, 'vol'); out(V, t => Math.max(0, Math.min(127, Math.round(CS.faderAt(song, c.id, t)))), 100, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 7, v]]));
-      const X = CS.autoPts(song, c.id, 'exp'); if (X) out(X, t => Math.max(0, Math.min(127, Math.round(CS.autoAt(X, t) / 100 * 127))), 127, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 11, v]]));
-      const M = CS.autoPts(song, c.id, 'mod'); if (M) out(M, t => Math.max(0, Math.min(127, Math.round(CS.autoAt(M, t, 0)))), 0, (t, v) => ev.push([tick(t), 1, [0xB0 | lch, 1, v]]));
-      const B = CS.autoPts(song, c.id, 'pb');
-      if (B) {
-        const r = CS.pbRange(tr); ev.push([0, 1, [0xB0 | lch, 101, 0]], [0, 1, [0xB0 | lch, 100, 0]], [0, 1, [0xB0 | lch, 6, r]], [0, 1, [0xB0 | lch, 38, 0]]);
-        out(B, t => { let v = CS.autoAt(B, t, 0); if (tr && tr.pbs) v = CS.pbSnap(v, r); return Math.max(0, Math.min(16383, 8192 + Math.round(v / 100 * 8192))); }, 8192, (t, v) => ev.push([tick(t), 1, [0xE0 | lch, v & 127, v >> 7]]));
+      const send = (k, P, at, rest) => {   // line k (points P, or none: its standing value at(t)) as its controller
+        const n = CS.ccOf(tr, k); if (n < 0) return;
+        if (n === CS.CC_PB) {
+          if (k === 'pb') { const r = CS.pbRange(tr); ev.push([0, 1, [0xB0 | lch, 101, 0]], [0, 1, [0xB0 | lch, 100, 0]], [0, 1, [0xB0 | lch, 6, r]], [0, 1, [0xB0 | lch, 38, 0]]); }
+          out(P, t => CS.ccOut(k, c.id, at(t), true), 8192, (t, v) => ev.push([tick(t), 1, [0xE0 | lch, v & 127, v >> 7]]));
+        } else out(P, t => CS.ccOut(k, c.id, at(t), false), rest(n), (t, v) => ev.push([tick(t), 1, [0xB0 | lch, n, v]]));
+      };
+      const ccRest = n => (n === 7 ? 100 : n === 11 ? 127 : n === 10 ? 64 : 0);   // (what a player takes before the first message)
+      if (CS.panKind(c)) { const N = CS.autoPts(song, c.id, 'pan'); send('pan', N, t => CS.panAt(song, c.id, t), n => (n === 10 ? 64 : -1)); }
+      if (!drum) {
+        send('vol', CS.autoPts(song, c.id, 'vol'), t => CS.faderAt(song, c.id, t), ccRest);
+        for (const k of ['exp', 'mod']) { const P = CS.autoPts(song, c.id, k); if (P) send(k, P, t => CS.autoAt(P, t, k === 'mod' ? 0 : 100), ccRest); }
+        const B = CS.autoPts(song, c.id, 'pb'); if (B) send('pb', B, t => { let v = CS.autoAt(B, t, 0); if (tr && tr.pbs) v = CS.pbSnap(v, CS.pbRange(tr)); return v; }, ccRest);
+        for (const k of CS.autoKeysOf(tr)) { if (!CS.isPar(k) || !CS.autoFits(k, c.id)) continue; const P = CS.autoPts(song, c.id, k); if (P) send(k, P, t => CS.autoAt(P, t, 0), () => -1); }
       }
     }
     for (const { n } of Lr) {

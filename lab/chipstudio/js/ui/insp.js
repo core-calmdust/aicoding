@@ -64,7 +64,7 @@ class Insp {
       };
       w.onpointerup = w.onpointercancel = ev => {
         w.onpointermove = w.onpointerup = w.onpointercancel = null; w.classList.remove('held');
-        if (began) o.end(); else if (!moved && onUd && ev.type === 'pointerup') once(from() + (e.clientY < r.top + r.height / 2 ? 1 : -1));
+        if (began) o.end(); else if (!moved && onUd && ev.type === 'pointerup') once(from() + (e.clientY < r.top + r.height / 2 ? 1 : -1)); else if (!moved && o.click && ev.type === 'pointerup') o.click(w);   // (o.click: a click, not a drag, opens a list)
       };
     };
     return w;
@@ -88,9 +88,10 @@ class Insp {
   sync(force) {
     if (this.held && !force) return; const A = this.app, S = A.S, q = A.arr && A.arr.sel;
     let ss = 0; for (const n of S.sel) ss += nid(n) * 7 + n.t + n.p * 3 + n.d + n.v;
-    const key = [S.ch, S.song, A.undoS.length, A.redoS.length, S.sel.size, ss, q ? [q.r0, q.r1, q.b0, q.b1].join('.') : '-', A.arr && A.arr.mini ? 1 : 0, S.q.q, S.q.sw, S.snap].join();
+    const key = [S.ch, S.song, A.undoS.length, A.redoS.length, S.sel.size, ss, q ? [q.r0, q.r1, q.b0, q.b1].join('.') : '-', A.arr && A.arr.mini ? 1 : 0, S.q && S.q.q, S.q && S.q.sw, S.snap].join();
     if (key === this.key && !force) return; this.key = key;
-    this.region(); this.note();
+    // [12-18] each card on its own: one that fails (a script kept from loading) no longer leaves the next one blank
+    for (const f of ['region', 'note']) try { this[f](); } catch (e) { console.error('BIT8YTE insp.' + f + ':', e); }
   }
   qUI() { this.key = ''; this.sync(true); }
   lang() { for (const [b, hd, k] of this.secs) { if (k) b.textContent = T(k); hd.title = T('inspFold'); } this.qUI(); }
@@ -127,17 +128,19 @@ class Insp {
     if (off || !N.length) mu.classList.add('off'); if (off) lp.classList.add('off');
     ml.append(mu, lp); B.append(ml);
     // the quantize: the grid, Q, the swing (the strength and the range are over the roll)
-    const o = A.S.q, qs = h('select', 'isel'), qz = A.qz;
-    for (const [k] of CS.QVALS) { const op = h('option', '', k === 'grid' ? T('qGridF', { g: qz ? qz.gridName() : '' }) : qz ? qz.valName(k) : k); op.value = k; qs.append(op); }
-    qs.value = o.q; qs.onchange = () => { A.qSet({ q: qs.value }); qs.blur(); };
-    const go = h('button', 'tb iq', 'Q'); go.onclick = () => A.quantize(); if (qz) { qz.go = go; qz.count(); }
-    const qr = this.row(B, T('qTitle'), qs, go); qr.classList.add('iqr');
-    const sw = h('input'); sw.type = 'range'; sw.min = 50; sw.max = 75; sw.value = o.sw; sw.className = 'irng';
-    const swv = h('b', 'irv', o.sw <= 50 ? T('qOff') : o.sw + '%');
-    sw.oninput = () => { swv.textContent = +sw.value <= 50 ? T('qOff') : sw.value + '%'; A.qSet({ sw: +sw.value }); };
-    sw.ondblclick = () => { sw.value = 50; sw.oninput(); };
-    const sr = this.row(B, T('qSw'), sw, swv); sr.title = T('qSwH');
-    if (qz) { qz.watch(qr); qz.watch(sr); }
+    if (A.S.q && CS.QVALS) {
+      const o = A.S.q, qs = h('select', 'isel'), qz = A.qz;
+      for (const [k] of CS.QVALS) { const op = h('option', '', k === 'grid' ? T('qGridF', { g: qz ? qz.gridName() : '' }) : qz ? qz.valName(k) : k); op.value = k; qs.append(op); }
+      qs.value = o.q; qs.onchange = () => { A.qSet({ q: qs.value }); qs.blur(); };
+      const go = h('button', 'tb iq', 'Q'); go.onclick = () => A.quantize(); if (qz) { qz.go = go; qz.count(); }
+      const qr = this.row(B, T('qTitle'), qs, go); qr.classList.add('iqr');
+      const sw = h('input'); sw.type = 'range'; sw.min = 50; sw.max = 75; sw.value = o.sw; sw.className = 'irng';
+      const swv = h('b', 'irv', o.sw <= 50 ? T('qOff') : o.sw + '%');
+      sw.oninput = () => { swv.textContent = +sw.value <= 50 ? T('qOff') : sw.value + '%'; A.qSet({ sw: +sw.value }); };
+      sw.ondblclick = () => { sw.value = 50; sw.oninput(); };
+      const sr = this.row(B, T('qSw'), sw, swv); sr.title = T('qSwH');
+      if (qz) { qz.watch(qr); qz.watch(sr); }
+    }
     // the region's own parameters
     const all = k => { if (!list.length) return 0; const v = list.map(x => (x.Rg.R && x.Rg.R[k]) || 0); return v.every(x => x === v[0]) ? v[0] : null; };
     const can = k => list.length && list.some(x => CS.rpCan(x.ch, k));

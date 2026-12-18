@@ -77,11 +77,12 @@ class Mixer {
     el.append(sc, this.masterStrip());
     // the names at the strips' feet: a name of two lines (or more) gives every strip that much room, so the faders line up
     requestAnimationFrame(() => { let mx = 0; for (const n of box.querySelectorAll('.mxn')) mx = Math.max(mx, n.scrollHeight); if (mx) box.style.setProperty('--mxnh', mx + 'px'); });
-    const help = h('i', 'hq mxq', '?'); help.title = T('mixHelp'); el.append(help);
+    // ([12-18 こあ「MASTER 上の？は不要」] the mixer's help mark is gone: it sat on the MASTER strip's head)
   }
   strip(c) {
     const A = this.app, S = A.S, st = h('div', 'mxc' + (c.id === S.ch ? ' on' : '') + (this.onOff(c) ? ' oo' : ''));
     const nm = h('b', 'mxn'), tn = CS.trackName(A.song(), c); nm.append(h('span', 'mxnt', '')); nm.lastChild.textContent = tn; nm.title = tn + '\n' + c.short + ' · ' + CS.kindLabel(c); { const g = document.createElement('i'); g.className = 'kg'; g.dataset.k = CS.glyphOf(c.kind); nm.prepend(g); }
+    if (CS.regColor) { nm.classList.add('rc'); nm.style.setProperty('--rc', CS.regColor(c)); }   // the name plate in the channel's region colour (こあ 12-18)
     nm.onclick = () => A.pickChannel(c.id);
     const body = h('div', 'mxb'), meter = h('i', 'mxm'), fd = h('div', 'mxf'), rail = h('i', 'mxt'), uni = h('i', 'mxu'), knob = h('i', 'mxk');
     fd.append(rail, uni, knob); body.append(meter, fd); st.dataset.ch = c.id; fd.dataset.lk = 'vol';   // (learn: the fader picks the channel's volume line)

@@ -18,7 +18,7 @@ function sound(m) {
   if (!m.q) { post({ type: 'snd', id: m.id, L: out, R }, R ? [out.buffer, R.buffer] : [out.buffer]); return; }
   let pk = 0; for (let i = 0; i < N; i++) { const a = Math.abs(out[i]); if (a > pk) pk = a; }
   const q = new Int16Array(N), sc = pk > 1e-4 ? 32000 / pk : 0; for (let i = 0; i < N; i++) q[i] = out[i] * sc;
-  post({ type: 'snd', id: m.id, pcm: q, live: pk > 1e-4 }, [q.buffer]);
+  post({ type: 'snd', id: m.id, pcm: q, live: pk > 1e-4, pk }, [q.buffer]);
 }
 
 self.onmessage = async e => {
@@ -37,8 +37,8 @@ self.onmessage = async e => {
     } else if (m.type === 'sound') sound(m);
     else if (m.type === 'scene') {
       const solo = {}; for (const id in m.len) solo[id] = { pcm: new Int16Array(0), off: 0, n: m.len[id] };
-      const snd = { C, chans: m.chans, solo, secs: m.secs, frames: m.frames }, cc = m.cc;
-      scene = new CS.video.Scene(P, S, snd, m.W, m.H, { ui: m.ui, mono: m.mono, chipColor: c => cc[c] || '#8b97a8' });
+      const snd = { C, chans: m.chans, solo, secs: m.secs, frames: m.frames, env: m.env }, cc = m.cc;
+      scene = CS.video.scene(m.style, P, S, snd, m.W, m.H, { ui: m.ui, mono: m.mono, style: m.style, chipColor: c => cc[c] || '#8b97a8' });
       cv = new OffscreenCanvas(m.W, m.H); g = cv.getContext('2d', { alpha: false });
       // every face the frames will need, before the first one
       const text = scene.text(); await Promise.all(m.fonts.map(f => self.fonts.load(f, text).catch(() => null)));

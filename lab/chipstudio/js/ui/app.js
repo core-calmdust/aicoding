@@ -28,6 +28,8 @@ class App {
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
+    // [12-18] the parallel playback's helpers gone (failed, or turned off): the worklet alone plays on from where it was
+    this.audio.onParLost = () => { const e = this.audio.parErr; if (e) this.notice(T('parErr', { e })); if (this.playing && !this.recording && !this.demoPrev) this.play(Math.max(0, Math.round(this.livePos()))); };
     // the left button works with the tool picked; the right button, held, opens the ring of tools (toolring.js)
     this.ring = new window.StudioRing(this);
     this.meter = new window.StudioMeter(this);   // the meters' window (js/ui/meter.js), opened from the small scope
@@ -62,8 +64,8 @@ class App {
     try { const f = JSON.parse(localStorage.getItem('chipstudio-fold') || '{}'); if (f && typeof f === 'object') this.S.fold = f; } catch (e) {}
     // the bus tracks closed with × (12-17: the others are shown)
     try { const b = JSON.parse(localStorage.getItem('chipstudio-busrows') || '{}'); this.S.busHide = new Set(b.hide || []); } catch (e) { this.S.busHide = new Set(); }
-    // the quantize's settings (quant.js), kept between visits
-    this.S.q = CS.QDEF; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
+    // the quantize's settings (qplan.js), kept between visits
+    this.S.q = CS.QDEF || { q: 'grid', str: 100, sw: 50, rng: 100, end: 1 }; try { this.S.q = CS.qNorm(JSON.parse(localStorage.getItem('chipstudio-quant') || 'null')); } catch (e) {}
     this.panel = new window.StudioPanel(this, $('#side'));
     this.header(); this.keys(); this.applyLang(); this.setView(this.S.view, true);
     DB.get('current').then(p => { if (p && p.songs) { try { this.load(CS.normalize(p), true); } catch (e) { console.warn(e); this.load(CS.newProject(), true); } } else this.load(this.demo(), true); });
@@ -572,7 +574,7 @@ class App {
     }
   }
   syncLen() { const s = this.song(); let end = 0; for (const id in s.tracks) for (const n of s.tracks[id].notes) end = Math.max(end, n.t + n.d); const tm = CS.TM(s); for (const R of s.regions || []) end = Math.max(end, tm.at((R.at + R.n) * s.bar)); if (end > s.len) { s.len = tm.at(Math.ceil(tm.step(end) / s.bar - 1e-9) * s.bar); this.changed(); } }
-  /* ---------- quantize (Q, js/core/quant.js) [12-17 こあ] ----------
+  /* ---------- quantize (Q, js/core/qplan.js) [12-17 こあ] ----------
      the notes picked in the roll (or the tracker); with none, the regions picked in the arrangement (their notes, every
      channel of the block). The settings live on the edit bar over the roll and in its panel (qUI). */
   qGrid() { const q = this.S.q.q, v = CS.QVALS.find(x => x[0] === q); return q === 'grid' || !v ? this.gs() : v[1]; }
@@ -937,6 +939,7 @@ class App {
     // learning: the knob's click picks it (caught before the knob takes it); Esc stops
     document.addEventListener('pointerdown', e => this.learnClick(e), true);
     document.addEventListener('keydown', e => { if (this.learn && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.learnEnd(); } }, true);
+    document.addEventListener('keydown', e => { if (this.ccLearn && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.ccLearnEnd(); } }, true);
     // the edit bar's tool button opens the ring of tools under it
     $('#btnTool').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); this.ring.show(r.left + r.width / 2, r.bottom + 96); };
     $('#btnUndo').onclick = () => this.undo(); $('#btnRedo').onclick = () => this.redo();
@@ -954,9 +957,15 @@ class App {
     // [12-16 こあ「この部分をワンセットで中央寄せ」] the LCD, its options and the view buttons as one set in the header's
     // middle: on the screen's centre when the sides leave room, else in the middle of the space between them
     const top = $('#top'), mid = $('#top .tsd.c'), lft = $('#top .tsd.l'), rgt = $('#top .tsd.r');
+    // [12-18 こあ「ノートだと上のメーターが小さく表示されて隣のボタンと被らないように」] the scope gives up width when the
+    // header is short of room (120 down to 44 px), and goes only when even that does not fit
+    const sc = $('#scope'), SCW = 120, SCMIN = 44;
     const centre = () => {
       const cs = getComputedStyle(top), g = parseFloat(cs.columnGap) || 0, W = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const L = lft.scrollWidth, R = rgt.scrollWidth, S = mid.scrollWidth, free = W - L - R - S - 4 * g;   // the two spacer columns share it
+      const cur = sc.hidden ? 0 : sc.offsetWidth, L = lft.scrollWidth, S = mid.scrollWidth, R0 = rgt.scrollWidth - cur - (sc.hidden ? 0 : parseFloat(getComputedStyle(rgt).columnGap) || 0);
+      const room = W - L - R0 - S - 4 * g - (parseFloat(getComputedStyle(rgt).columnGap) || 0) - 8, w = Math.min(SCW, Math.floor(room));
+      if (w >= SCMIN) { sc.hidden = false; if (sc.offsetWidth !== w) { sc.style.width = w + 'px'; sc.width = w; } } else sc.hidden = true;
+      const R = rgt.scrollWidth, free = W - L - R - S - 4 * g;   // the two spacer columns share it
       const want = (W - S) / 2 - L - 2 * g;   // the left spacer that puts the set on the centre
       top.style.setProperty('--tg', free <= 0 ? '0px' : (want >= 0 && want <= free ? want : free / 2) + 'px');
     };
@@ -1066,16 +1075,82 @@ class App {
   laneK() { const m = this.S.laneMode; if (CS.isPar(m)) return this.hasLine(this.S.ch, m) && CS.autoFits(m, this.S.ch) ? m : 'vel'; return CS.autoFits(m, this.S.ch) ? m : 'vel'; }
   laneList() { return LANES.filter(m => CS.autoFits(m, this.S.ch)).concat(this.parLines()); }
   setLane(m) { if (!LANES.includes(m) && !CS.isPar(m)) return; this.S.laneMode = m; try { localStorage.setItem('chipstudio-lane', m); } catch (e) {} this.roll.ae.hover = null; this.roll.ae.sel.clear(); this.ui(); this.roll.dirty = true; }
+  /* ---------- [12-17 こあ「オートメーションに MIDI の CC も好きにセット、定番のものは標準でその通りに」] the line's MIDI
+     controller, under the lane's picker: the number (drag up / down, the wheel, the marks; double-click: the standard
+     one), a click opens the list (the common ones, then all, with their names and the lines already on each), the
+     plug button learns it from the next controller moved (CS.ccOf / track.cc) ---------- */
+  CC_LIST() { const o = [-1]; for (let n = 0; n < 120; n++) o.push(n); o.push(CS.CC_PB); return o; }
+  ccText(v) { return v < 0 ? T('ccNone') : v === CS.CC_PB ? T('ccPb') : 'CC ' + v + (CS.ccName(v) ? ' · ' + CS.ccName(v) : ''); }
+  ccTitle(k, v) { const d = CS.ccDef(k); return T('ccH', { k: this.autoName(k) }) + '\n' + this.ccText(v) + (v === d ? ' · ' + T('ccStd') : '\n' + T('ccStd') + ': ' + this.ccText(d)) + '\n\n' + T('ccHow'); }
+  // set line k's controller on the picked channel (one undo step); the other lines on the same one are named
+  ccSet(k, v, quiet) {
+    const id = this.S.ch, tr0 = this.song().tracks[id]; if (CS.ccOf(tr0, k) === v) { this.laneUI(); return; }
+    this.begin(); const tr = this.track(); (tr.cc || (tr.cc = {}))[k] = v; CS.autoClean(tr); this.commit(); this.touched(); this.laneUI();
+    if (quiet) return; const also = v >= 0 ? this.ccUsers(id, v).filter(x => x !== k) : [];
+    this.toast(this.autoName(k) + ' ← ' + this.ccText(v) + (also.length ? '\n' + T('ccAlso', { k: also.map(x => this.autoName(x)).join('・') }) : ''), also.length ? 3200 : 1600);
+  }
+  // the lines of channel id on controller v
+  ccUsers(id, v) { const tr = this.song().tracks[id]; return this.laneList().filter(k => k !== 'vel' && CS.autoFits(k, id) && CS.ccOf(tr, k) === v); }
+  ccRow(o, k) {
+    const S = this.S, id = S.ch, tr = this.song().tracks[id], list = this.CC_LIST(), cur = CS.ccOf(tr, k), def = CS.ccDef(k), learning = this.ccLearn && this.ccLearn.id === id && this.ccLearn.k === k;
+    const w = h('div', 'lo lcc' + (cur !== def ? ' own' : '')); w.title = this.ccTitle(k, cur);
+    const f = this.insp.num({ val: list.indexOf(cur), min: 0, max: list.length - 1, def: list.indexOf(def), px: 6, blank: false, fmt: i => CS.ccLabel(list[i]), title: w.title,
+      start: () => {}, set: i => { this._ccPend = list[i]; }, end: () => { const v = this._ccPend; this._ccPend = null; if (v != null) this.ccSet(k, v); },
+      click: el => this.ccMenu(el, k) });
+    const b = h('button', 'lccl' + (learning ? ' on' : ''), '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8" cy="11" r="1.1"/><circle cx="16" cy="11" r="1.1"/><circle cx="9.6" cy="15" r="1.1"/><circle cx="14.4" cy="15" r="1.1"/><circle cx="12" cy="16.4" r="1.1"/><path d="M10.5 3.6v2.6h3V3.6"/></svg>');
+    b.type = 'button'; b.title = T('ccLearnH'); b.setAttribute('aria-pressed', !!learning); b.onclick = () => (learning ? this.ccLearnEnd() : this.ccLearnStart(k));
+    w.append(h('span', '', 'CC'), f, b); o.append(w);
+  }
+  // the list: none / the bend wheel, the common controllers, then 0-119; the current one ticked, the standard one marked,
+  // the lines already on one named
+  ccMenu(el, k) {
+    const m = $('#menu'), id = this.S.ch, tr = this.song().tracks[id], cur = CS.ccOf(tr, k), def = CS.ccDef(k); m.innerHTML = ''; m.classList.remove('secm'); m.dataset.k = 'cc';
+    const hd = h('div', 'mh'); hd.textContent = T('ccH', { k: this.autoName(k) }); m.append(hd);
+    const sc = h('div', 'ccsc'); m.append(sc);
+    let at = null;
+    const row = v => {
+      const r = h('div', 'row ccr' + (v === cur ? ' on' : '')), n = h('b', 'ccn'), nm = h('span', 'ccnm'), u = this.ccUsers(id, v).filter(x => x !== k);
+      n.textContent = v < 0 ? '—' : v === CS.CC_PB ? 'PB' : String(v); nm.textContent = v < 0 ? T('ccNone') : v === CS.CC_PB ? T('ccPb') : CS.ccName(v);
+      r.append(n, nm);
+      if (v === def) r.append(h('small', 'ccstd', T('ccStd')));
+      if (v >= 0 && u.length) { const t = h('small', 'ccuse'); t.textContent = u.map(x => this.autoName(x)).join('・'); t.title = T('ccAlso', { k: t.textContent }); r.append(t); }
+      r.onclick = () => { m.hidden = true; this.ccSet(k, v); };
+      if (v === cur && !at) at = r; sc.append(r); return r;
+    };
+    const lr = h('div', 'row ccr cclearn', '<b class="ccn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 3.6v2.6h3V3.6"/></svg></b><span class="ccnm"></span>'); lr.lastChild.textContent = T('ccLearn'); lr.title = T('ccLearnH');
+    lr.onclick = () => { m.hidden = true; this.ccLearnStart(k); }; sc.append(lr);
+    row(-1); row(CS.CC_PB);
+    const sub = t => { const g = h('div', 'mh ccg'); g.textContent = t; sc.append(g); };
+    sub(T('ccCommon')); for (const v of [1, 2, 4, 7, 10, 11, 64, 71, 72, 73, 74, 75, 76, 77, 78, 91, 93]) row(v);
+    sub(T('ccAll')); const was = at; at = null; for (let v = 0; v < 120; v++) row(v); if (was) at = was;
+    m.hidden = false; const r = el.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(innerWidth - mr.width - 4, r.left)) + 'px';
+    m.style.top = Math.max(4, Math.min(innerHeight - mr.height - 4, r.bottom + 2)) + 'px';
+    if (at) sc.scrollTop = Math.max(0, at.offsetTop - sc.clientHeight / 2 + at.offsetHeight / 2);
+  }
+  // learn: the next controller moved (or the bend wheel) on a MIDI input becomes the line's (midi.js → ccLearned)
+  ccLearnStart(k) {
+    this.ccLearn = { id: this.S.ch, k }; this.laneUI();
+    const go = () => this.toast(T('ccLearnGo', { k: this.autoName(k) }), 4000);
+    if (this.midi && !this.midi.on) this.midi.toggle(true).then(ok => { if (ok) go(); else this.ccLearnEnd(); }); else if (!this.midi || !this.midi.supported) { this.toast(T('midiNo'), 3500); this.ccLearnEnd(); } else go();
+  }
+  ccLearnEnd() { if (!this.ccLearn) return; this.ccLearn = null; this.laneUI(); }
+  ccLearned(v) {
+    const L = this.ccLearn; if (!L) return; this.ccLearn = null;
+    if (L.id !== this.S.ch) { this.laneUI(); return; }
+    this.ccSet(L.k, v); this.laneUI();
+  }
   // the lane's picker, and under it the settings of the line it shows: modulation speed / depth, bend range / steps
   laneUI() {
     const S = this.S, sel = $('#laneSel'), k = this.laneK(), tr = this.song().tracks[S.ch], o = $('#laneOpt'), list = this.laneList();
-    const key = k + '|' + T.lang() + '|' + S.ch + '|' + list.join() + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '');
+    const cl = this.ccLearn, key = k + '|' + T.lang() + '|' + S.ch + '|' + list.join() + '|' + (tr ? [tr.modR, tr.modD, tr.pbr, tr.pbs].join() : '') + '|' + (k === 'vel' ? '' : CS.ccOf(tr, k) + (tr && tr.cc && tr.cc[k] != null ? '*' : '')) + '|' + (cl ? cl.id + cl.k : '');
     if (sel.dataset.key === key) return; sel.dataset.key = key;
     // the button that opens the list (autoMenu): the line shown, its colour
     const par = CS.isPar(k); sel.firstChild.textContent = this.autoName(k);
     sel.title = T('laneSel') + '\n' + (par ? this.autoLong(k) + '\n' + T('laneParH') : T('lane' + k[0].toUpperCase() + k.slice(1) + 'H')) + (k === 'vel' ? '' : '\n\n' + T('laneEditH'));
     sel.className = 'lsel lm-' + (par ? 'par' : k); o.innerHTML = '';
     if (par) { const g = h('span', 'lgrp'); g.textContent = this.autoGroup(k); o.append(g); }
+    if (k !== 'vel') this.ccRow(o, k);
     /* [12-17 こあ「ピッチベンド：マウス上下ドラッグ方式（左側と同じ）に」] a value of a list as the inspector's field
        (StudioInsp.num: drag up / down, the wheel, the up / down mark, double-click for the default) */
     const pick = (label, title, vals, cur, def, fmt, set) => {
@@ -1343,7 +1418,23 @@ class App {
       };
       show(); clearInterval(this.latT); this.latT = setInterval(() => { if (!lm.isConnected) { clearInterval(this.latT); return; } show(); }, 1000);
       ls.onchange = () => { const p = this.setLatency(ls.value); if (p) p.then(show); show(); };
-      B.append(gh, ga, rq, dk, mw, stg, lt, lm);
+      // [12-18 こあ「マルチコア化」] the song rendered ahead on several cores (js/core/par.js); the site's one choice (MTEngine)
+      const pc = h('label', 'ck ghost'); const pci = h('input'); pci.type = 'checkbox'; pc.title = T('parH'); pc.append(pci, h('span', '', T('par')));
+      const pm = h('div', 'latnow parnow');
+      const pshow = () => {
+        const X = A.parState(), M = window.MTEngine; pci.checked = X.on || (X.can && !!M && M.want()); pci.disabled = !X.can && !(M && M.can);
+        pm.textContent = X.on ? T('parOn', { n: X.n, ms: X.ahead }) + (X.under ? ' · ' + T('parLate', { k: X.under }) : '') : X.can || (M && M.can) ? T('parOff') : T('parNo');
+      };
+      pci.onchange = () => {
+        const M = window.MTEngine, on = pci.checked;
+        if (!on) { if (M) M.set(false); A.parSet(false); pshow(); return; }
+        if (A.parCan()) { if (M) M.set(true); A.parSet(true); pshow(); return; }
+        pci.checked = false;   // the page must be isolated first: a reload (the song is saved before it)
+        this.ask(T('parReload'), { title: T('parReloadT'), ok: T('parReloadOk'), kind: 'info' }).then(ok => { if (!ok || !M) return; clearTimeout(this.saveT); DB.set('current', this.P).then(() => M.set(true, true), () => M.set(true, true)); });
+      };
+      A.onPar = () => { if (pm.isConnected) pshow(); };
+      pshow(); clearInterval(this.parT); this.parT = setInterval(() => { if (!pm.isConnected) { clearInterval(this.parT); return; } pshow(); }, 1000);
+      B.append(gh, ga, rq, dk, mw, stg, lt, lm, pc, pm);
     });
   }
   inspTrack() { if (this.insp) this.insp.track(); }
@@ -1919,11 +2010,24 @@ class App {
       catch (e) { st.textContent = why(e); st.className = 'romst bad'; return false; }
     }, true]]);
   }
-  /* the song as a music video (js/ui/video.js): piano roll, drum lanes and a scope per channel, over the song's sound */
+  /* the song as a music video (js/ui/video.js, the looks in js/ui/vstyles.js): the look is picked from cards, each a
+     still of this song in that look, over a moving preview of the song's first seconds (silent, drawn as the export
+     will draw it); then the song, the format, the size and the frame rate */
   videoDialog() {
-    const body = h('div', 'form'), self = this;
+    const body = h('div', 'form vidform'), self = this;
+    const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}'), LIST = CS.VSTYLE_LIST || ['roll'];
+    let style = LIST.includes(pref.style) ? pref.style : 'roll';
+    // the preview and the looks
+    const top = h('div', 'vtop'), pv = h('div', 'vprev'), cv = h('canvas'), pst = h('span', 'vpst'); cv.width = 1120; cv.height = 630; pv.append(cv, pst);
+    const list = h('div', 'vsts'), PW = 192, PH = 108;
+    const cards = LIST.map(id => {
+      const b = h('button', 'vst'), th = h('canvas'), tx = h('span', 'vstt'), w = T('vidSt')[id] || { n: id, d: '' }; b.type = 'button'; th.width = PW; th.height = PH;
+      tx.append(h('b', '', w.n), h('small', '', w.d)); b.append(th, tx); b.title = w.d;
+      b.onclick = () => { if (busy) return; style = id; mark(); mk(); }; list.append(b); return { id, b, th };
+    });
+    const mark = () => cards.forEach(c => c.b.classList.toggle('on', c.id === style));
+    top.append(pv, list); body.append(top);
     const sel = (lab, opts, v) => { const r = h('label', 'fr'), s = h('select'); for (const [val, txt] of opts) { const o = h('option', '', txt); o.value = val; s.append(o); } s.value = v; r.append(h('span', '', lab), s); body.append(r); return s; };
-    const pref = JSON.parse(localStorage.getItem('chipstudio-video') || '{}');
     const song = sel(T('vidSong'), this.P.songs.map((s, k) => [k, (k + 1) + '. ' + CS.songTitle(s)]), this.S.song);
     const fmt = sel(T('vidFmt'), [['mp4', 'MP4'], ['webm', 'WebM']], pref.fmt || 'mp4');
     const size = sel(T('vidSize'), [['1080', '1920×1080'], ['720', '1280×720']], pref.h || '1080');
@@ -1931,6 +2035,31 @@ class App {
     const st = h('span', 'romst'), q = h('i', 'hq', '?'); q.title = T('vidHelp'); const sr = h('p', 'romrow'); sr.append(st, q); body.append(sr);
     const bar = h('div', 'vbar'), fill = h('i'); bar.append(fill); bar.hidden = true; body.append(bar);
     let sup = null, busy = false, stop = false;
+    // the preview: the song's first seconds in the chosen look, round and round while the dialog is open
+    const cs = getComputedStyle(document.documentElement), UI = cs.getPropertyValue('--ui').trim() || 'sans-serif', MONO = cs.getPropertyValue('--mono').trim() || 'monospace';
+    const g = cv.getContext('2d', { alpha: false }); let snd = null, scn = null, t0 = 0, tok = 0;
+    const opt = () => ({ ui: UI, mono: MONO, style, chipColor: c => this.chipColor(c) });
+    const blank = () => { g.fillStyle = '#0b0f15'; g.fillRect(0, 0, cv.width, cv.height); for (const c of cards) { const x = c.th.getContext('2d'); x.fillStyle = '#0f141c'; x.fillRect(0, 0, PW, PH); } };
+    const mk = () => { scn = snd ? CS.video.scene(style, this.P, this.P.songs[+song.value], snd, cv.width, cv.height, opt()) : null; t0 = performance.now(); };
+    const thumbs = () => { const s = this.P.songs[+song.value], t = Math.min(snd.secs - 0.9, 8); for (const c of cards) { try { CS.video.scene(c.id, this.P, s, snd, PW, PH, Object.assign(opt(), { style: c.id })).draw(c.th.getContext('2d', { alpha: false }), t); } catch (e) { console.warn('video: thumb', c.id, e); } } };
+    const load = async () => {
+      const my = ++tok; snd = scn = null; blank(); pst.hidden = false; pst.textContent = T('vidPrevWait');
+      const s = this.P.songs[+song.value];
+      try {
+        const x = await CS.video.preview(this.P, s, this.S.stage, 14, () => my !== tok || gone());
+        if (my !== tok) return; snd = x;
+        const text = CS.video.scene('blocks', this.P, s, snd, 16, 9, opt()).text();
+        await Promise.all(['400', '500', '600', '700'].flatMap(w => [UI, MONO].map(f => document.fonts.load(w + ' 20px ' + f, text).catch(() => null))));
+        if (my !== tok) return; mk(); thumbs(); pst.hidden = true;
+      } catch (e) { if (my === tok && String(e && e.message) !== 'cancel') { pst.textContent = T('vidPrevNone'); console.warn('video: preview', e); } }
+    };
+    const gone = () => !body.isConnected || $('#dlg').hidden;
+    const tick = () => {
+      if (gone()) return;
+      if (scn && !busy) { try { scn.draw(g, ((performance.now() - t0) / 1000) % snd.secs); } catch (e) { console.warn('video: preview', e); scn = null; } }
+      requestAnimationFrame(tick);
+    };
+    mark(); blank(); requestAnimationFrame(tick); setTimeout(load, 30);
     const show = () => {
       if (!sup) { st.textContent = T('loading'); st.className = 'romst'; return; }
       for (const o of fmt.options) o.disabled = !sup[o.value] && !(sup.realtime && sup.realtime.includes(o.value));
@@ -1941,17 +2070,16 @@ class App {
       st.textContent = !sup.mp4 && !sup.webm && !sup.realtime ? T('vidNone') : T('vidInfo', { t: Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0'), a: fmt.value === 'mp4' && !live ? (sup.mp4Audio === 'aac' ? 'AAC' : 'Opus') : 'Opus' }) + (live ? '　' + T('vidLive') : '');
     };
     CS.video.support().then(s => { sup = s; show(); });
-    for (const x of [song, fmt, size, fps]) x.onchange = show; show();
+    for (const x of [fmt, size, fps]) x.onchange = show; song.onchange = () => { show(); load(); }; show();
     const C = this.dialog(T('exportVideo'), body, [[T('cancel'), () => { if (busy) { stop = true; return false; } }], [T('exportVideo'), () => {
       if (busy || !sup) return false;
-      const o = { fmt: fmt.value, h: +size.value, fps: +fps.value };
-      localStorage.setItem('chipstudio-video', JSON.stringify({ fmt: o.fmt, h: size.value, fps: fps.value }));
+      const o = { fmt: fmt.value, h: +size.value, fps: +fps.value, style };
+      localStorage.setItem('chipstudio-video', JSON.stringify({ fmt: o.fmt, h: size.value, fps: fps.value, style }));
       const live = !sup[o.fmt]; if (live && !sup.realtime) return false;
-      busy = true; stop = false; bar.hidden = false; fill.style.width = '0%';
+      busy = true; stop = false; bar.hidden = false; fill.style.width = '0%'; body.classList.add('busy');
       for (const x of [song, fmt, size, fps]) x.disabled = true; goBtn.disabled = true;
       const W8 = { sound: [0, 0.25], video: [0.25, 0.95], mux: [0.95, 1] };
-      const cs = getComputedStyle(document.documentElement);
-      Object.assign(o, { stage: this.S.stage, chipColor: c => this.chipColor(c), ui: cs.getPropertyValue('--ui').trim() || 'sans-serif', mono: cs.getPropertyValue('--mono').trim() || 'monospace', stop: () => stop, mime: sup.realtime,
+      Object.assign(o, { stage: this.S.stage, chipColor: c => this.chipColor(c), ui: UI, mono: MONO, stop: () => stop, mime: sup.realtime,
         onp: (ph, p) => { const w = W8[ph]; fill.style.width = ((w[0] + (w[1] - w[0]) * p) * 100).toFixed(1) + '%'; st.className = 'romst'; st.textContent = T('vidPh')[ph] + '　' + Math.round(p * 100) + '%'; } });
       const s = this.P.songs[+song.value];
       (live ? CS.video.record(this.P, s, o) : CS.video.make(this.P, s, o)).then(r => {
@@ -1960,9 +2088,10 @@ class App {
       }).catch(e => {
         if (String(e && e.message) === 'cancel') { $('#dlg').hidden = true; return; }
         st.className = 'romst bad'; st.textContent = String(e && e.message) === 'VIDEO:codec' ? T('vidNone') : T('vidErr') + ' ' + (e && e.message || e);
-      }).finally(() => { busy = false; bar.hidden = true; for (const x of [song, fmt, size, fps]) x.disabled = false; goBtn.disabled = false; });
+      }).finally(() => { busy = false; bar.hidden = true; body.classList.remove('busy'); for (const x of [song, fmt, size, fps]) x.disabled = false; goBtn.disabled = false; });
       return false;
     }, true]]);
+    C.classList.add('wide', 'viddlg');
     const goBtn = C.querySelector('.btns .go');
     const D = $('#dlg'), oc = D.onclick; D.onclick = e => { if (busy) return; if (oc) oc(e); };
   }
@@ -2114,8 +2243,29 @@ class App {
     body.append(h('p', 'hint', T('wavHelp')));
     this.dialog(T('exportWav'), body, [[T('cancel')], [T('exportWav'), () => {
       const o = { sr: +sr.value, bits: +bits.value }; try { localStorage.setItem('chipstudio-wav', JSON.stringify(o)); } catch (e) {}
-      this.toast(T('loading')); setTimeout(() => { const w = CS.wav.render(this.P, this.song(), { stage: this.S.stage, sr: o.sr, bits: o.bits }); this.download(this.safeName(this.song().name) + '.wav', w, 'audio/wav'); this.toast(T('exported')); }, 30);
+      this.toast(T('loading')); const name = this.safeName(this.song().name) + '.wav';
+      this.wavJob(this.P, this.song(), { stage: this.S.stage, sr: o.sr, bits: o.bits }).then(w => { this.download(name, w, 'audio/wav'); this.toast(T('exported')); }, err => this.notice(String((err && err.message) || err)));
     }, true]]);
+  }
+  /* [12-18 こあ「マルチコア化」] the WAV export in helper threads (js/ui/wworker.js, CS.wav.part / mix): a stack's units shared
+     out among them, a single machine on one; the page stays free and the bytes are the one-thread export's. Without
+     workers (or when one fails): here, as before */
+  wavJob(P, song, o) {
+    const here = () => new Promise(res => setTimeout(() => res(CS.wav.render(P, song, o)), 30));
+    if (typeof Worker !== 'function') return here();
+    const proj = P, plan = CS.parPlan(proj, CS.isMulti(proj) ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, CS.unitsOf(proj).length)) : 1);
+    const me = [...document.scripts].map(x => x.src).find(u => /\/js\/ui\/app\.js/.test(u)) || location.href, V = window.CS_V || 1;
+    // the page's own core scripts (their ?v=), without the songs and the sound presets
+    const scripts = [...document.scripts].map(x => x.src).filter(u => /\/js\/core\/(?!demo|presets)[^/]+\.js|\/js\/io\/wav\.js/.test(u));
+    const ws = [];
+    const job = (own, i) => new Promise((res, rej) => {
+      const w = new Worker(new URL('wworker.js?v=' + V, me).href); ws.push(w);
+      w.onmessage = e => { const d = e.data; if (d.type === 'done') res(d.r); else if (d.type === 'err') rej(new Error(d.msg)); };
+      w.onerror = e => rej(new Error((e && e.message) || 'worker'));
+      w.postMessage({ scripts, proj, song, o, own, first: i === 0, cache: this.audio.kc || null });
+    });
+    return Promise.all(plan.filter((own, i) => own.length || i === 0).map(job)).then(res => { ws.forEach(w => w.terminate()); return CS.wav.mix(proj, song, o, res); },
+      err => { ws.forEach(w => w.terminate()); console.warn('chipstudio wav workers', err); return here(); });
   }
   /* ---------- keys ---------- */
   keys() {
@@ -2330,5 +2480,7 @@ App.LEARN_PICK = '#side [data-pk],.pw [data-mk],.mxfs,.peqscr canvas,.peqnav but
 const PCKEYS = {};
 ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma'].forEach((c, k) => { PCKEYS[c] = 60 + k; });
 ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'KeyR', 'Digit5', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI'].forEach((c, k) => { PCKEYS[c] = 72 + k; });
-window.addEventListener('DOMContentLoaded', () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); });
+// (CS_BOOT, index.html: scripts that failed to load are fetched again first; an error while starting shows a card)
+const boot = () => { window.studio = new App(); if (window.Plugs) window.Plugs.init(window.studio); };
+window.addEventListener('DOMContentLoaded', () => { if (window.CS_BOOT) window.CS_BOOT(boot); else boot(); });
 })();
