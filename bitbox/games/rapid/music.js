@@ -295,21 +295,53 @@ ins('sbird', { vol: [12, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], arp: [0, 12,
    Harmony: bold major keys with the flat sixth and seventh (I–♭VI–♭VII–I), the major II, chromatic mediants; minor
    keys with the Neapolitan and the major V. Fanfare triplets and dotted rhythms.
    ===================================================================================================== */
-// the trumpet's vibrato: still for 12 frames, then ±3/16 of a semitone at 5 Hz
-const VIB = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, -1, -1, -1, -1, -1, -1, 1, 1, 1];
-ins('rTpt', Object.assign(sus([8, 11, 13, 14, 14, 13, 13, 12, 12, 12, 12, 11, 11, 11, 11, 11, 10], [7, 5, 3, 1, 0]), { duty: [1, 2], pit: VIB, pitLoop: 12 }));
-ins('rTptS', Object.assign(sus([12, 14, 13, 11, 10, 9, 8, 7, 6, 6, 5], [3, 1, 0]), { duty: [1, 2] }));                       // tongued: fanfares, fast notes
-ins('rRip', Object.assign(sus([6, 9, 12, 14, 14, 13, 13, 12, 12, 12, 11, 11, 11, 10], [7, 5, 3, 1, 0]), { duty: [1, 2], pit: [-64, 8, 8, 8, 8, 8, 8, 8, 8].concat(VIB), pitLoop: 21 }));   // a rip up a fourth into the note
-ins('rFall', Object.assign(sus([13, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6], [4, 2, 0]), { duty: [2], pit: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -3], pitLoop: 10 }));   // the note sags away
-ins('rHorn', Object.assign(sus([4, 7, 9, 10, 10, 10, 9, 9, 9, 9, 8], [5, 3, 1, 0]), { duty: [2] }));
-ins('rHornS', Object.assign(sus([9, 10, 9, 8, 7, 6, 5, 4], [3, 1, 0]), { duty: [2] }));
-ins('rFlute', Object.assign(sus([3, 6, 8, 9, 9, 9, 8, 8, 8, 8, 8], [4, 2, 1, 0]), { duty: [0, 1, 0], pit: VIB, pitLoop: 12 }));
+// The band's voices (2026-12-19②, こあ2「打ち込みのクオリティは究極レベルで」). Every brass note lands from a hair below
+// and blooms (12.5% → 25%), its vibrato waits, then grows; the strings breathe; the drums are their own noise voices
+// with a velocity on every hit (see the performance layer below).
+// vibPit: a pitch macro (cumulative, 1/16 semitone) — a scoop of `scoop` offsets, `delay` still frames, a vibrato that
+// grows to `depth` over `ramp` frames and then loops at `period` frames a cycle
+function vibPit(scoop, delay, ramp, depth, period) {
+  const off = [], n = delay + ramp + period;
+  for (let f = 0; f < n; f++) {
+    const dep = f < delay ? 0 : Math.min(1, (f - delay) / ramp) * depth;
+    off.push((scoop[f] || 0) + Math.round(dep * Math.sin(2 * Math.PI * Math.max(0, f - delay) / period)));
+  }
+  const inc = off.map((o, f) => o - (f ? off[f - 1] : 0));
+  return { pit: inc, pitLoop: delay + ramp };
+}
+const TPT_V = [12, 15, 15, 14, 14, 14, 13, 13, 13, 13, 13, 13, 13, 13, 12, 12], TPT_R = [8, 6, 4, 3, 2, 1, 0];
+ins('rTpt', Object.assign(sus(TPT_V, TPT_R), { duty: [0, 0, 1] }, vibPit([-12, -5, -2], 14, 16, 5, 11)));
+ins('rTptL', Object.assign(sus([9, 12, 14, 14, 13, 13, 13, 13, 12, 12, 12, 12, 12], TPT_R), { duty: [0, 1] }, vibPit([-6, -2], 10, 14, 5, 11)));   // a softer onset for the legato lines
+ins('rTptS', Object.assign(sus([13, 15, 13, 11, 10, 9, 8, 7, 6, 6, 5], [3, 2, 1, 0]), { duty: [0, 1] }, vibPit([-8, -3], 40, 1, 0, 8)));        // tongued: fanfares, fast notes
+ins('rRip', Object.assign(sus([6, 9, 12, 14, 15, 14, 13, 13, 12, 12, 12, 11, 11, 11, 10], TPT_R), { duty: [0, 0, 1] }, vibPit([-72, -60, -48, -36, -26, -17, -10, -5, -2], 18, 14, 5, 11)));   // a rip up a fifth into the note
+ins('rFall', Object.assign(sus([13, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6], [4, 2, 0]), { duty: [1], pit: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -3], pitLoop: 10 }));   // the note sags away
+ins('rHorn', Object.assign(sus([4, 7, 9, 10, 10, 10, 10, 9, 9, 9, 9, 9, 8], [6, 4, 3, 2, 1, 0]), { duty: [2] }, vibPit([-4], 24, 20, 3, 13)));
+ins('rHornS', Object.assign(sus([10, 11, 10, 9, 8, 7, 6, 5, 4], [3, 1, 0]), { duty: [1, 2] }));
+ins('rFlute', Object.assign(sus([3, 6, 8, 9, 9, 9, 9, 8, 8, 8, 8, 8], [5, 3, 2, 1, 0]), { duty: [0, 1, 1, 0] }, vibPit([], 12, 18, 6, 12)));
 ins('rStr', { vol: [2, 4, 6, 7, 8, 8, 5, 5, 4, 2, 1, 0], loop: 4, rel: 8, duty: [4] });   // VRC6 string tremolo
-ins('rStrP', Object.assign(sus([2, 3, 4, 5, 6, 6, 6, 6, 6, 5], [3, 2, 1, 0]), { duty: [3] }));   // the strings held, no tremolo
+ins('rStrSw', { vol: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 6, 6, 9, 9, 6, 6, 4, 2, 1, 0], loop: 18, rel: 22, duty: [4] });   // tremolo that swells in
+ins('rStrP', Object.assign(sus([2, 3, 4, 5, 6, 6, 6, 6, 6, 5], [3, 2, 1, 0]), { duty: [3] }, vibPit([], 16, 16, 3, 14)));   // the strings held, no tremolo
 ins('rSpic', { vol: [11, 9, 7, 5, 4, 3, 2, 1, 0], duty: [5] });   // spiccato: the strings' chug and swirl
+ins('rRun', { vol: [10, 8, 6, 4, 2, 0], duty: [4] });               // the strings' scale runs into a new section
 ins('rBone', Object.assign(sus([5, 7, 9, 10, 11, 11, 11, 10, 10, 10, 10, 9], [6, 3, 1, 0])));   // saw: low brass that swells
 ins('rBoneX', { vol: [14, 12, 10, 9, 8, 7, 6, 6, 5, 4, 3, 2, 1, 0] });                         // saw: a sforzando stab
+ins('rBoneF', Object.assign(sus([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14], [8, 4, 2, 0])));   // saw: a long crescendo (into a section)
 ins('rTimp', { vol: [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 0], pit: [20, -5, -5, -4, -3, -3] });   // triangle timpani: a thump that settles
+ins('rTimpR', { vol: [15, 15, 15, 0], pit: [8, -4, -4] });                                           // one stroke of a timpani roll
+ins('rKickT', { vol: [15, 15, 15, 15], pit: [0, -64, -64, -64] });                                   // the triangle kick: an octave over the bass note, onto it in 3 frames
+ins('rBass', { vol: [15] });
+// the drums as their own noise voices (velocity = the note's v)
+ins('nClk', { vol: [9, 5, 2, 0], arp: [0, 1, 2] });
+ins('nSn', { vol: [15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0], arp: [0, 0, 1, 1, 2] });
+ins('nSnG', { vol: [10, 7, 4, 2, 1, 0], arp: [0, 1] });
+ins('nHat', { vol: [10, 5, 2, 0] });
+ins('nHatO', { vol: [10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0] });
+ins('nCr', { vol: [15, 14, 13, 12, 12, 11, 11, 10, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 7, 6, 6, 6, 6, 5, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0] });
+ins('nRide', { vol: [11, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0], mode: 1 });
+ins('nShk', { vol: [4, 8, 6, 3, 1, 0] });
+ins('nRim', { vol: [13, 6, 2, 0], mode: 1 });
+ins('nTk', { vol: [12, 9, 6, 4, 2, 1, 0], arp: [0, 1, 2, 3] });
+ins('nRise', { vol: [2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0], arp: [0, 0, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8, -8, -9, -9, -10, -10, -11] });
 
 /* ---- the arranger's tools ---- */
 // frames → MML lengths that add up to them exactly (whole / L must come out whole): "4 ^16"
@@ -391,280 +423,593 @@ function swirl(chart, t16, lo, hi, scale) {
   }
   return emit(out, 16 * t16);
 }
+
+/* ---- the performance layer (2026-12-19②) ----
+   The parts are written as MML and then played: every note gets a velocity from where it falls (the downbeat leans,
+   off-beat sixteenths give way, the top of a phrase sings out), a key-off that detaches tongued notes, and the
+   ornaments marked in the line — written just before a note:
+     !  accent           %  grace from the scale step below     ?  a turn (above, the note, below, the note)
+     *  a trill with the step above      "  a brass shake (a lip trill a third up)      /  a fall-off at the end
+   Two levels of ornament are also added by rule (orn 1: a scoop into a long note after a leap up; orn 2 also turns
+   on held notes in the middle of phrases and a shake on the last long note) for the varied repeats. */
+function lens(d, whole) {
+  const std = [1, 2, 4, 8, 12, 16, 24, 32, 48, 64].filter(L => Number.isInteger(whole / L)).map(L => [L, whole / L]);
+  const odd = n => { for (let L = 1; L <= 4 * whole; L++) if (Math.round(whole / L) === n) return L; return 0; };
+  const out = [];
+  while (d > 0) {
+    const o = std.find(([, f]) => f <= d);
+    if (o && (o[1] === d || std.some(([, f]) => f <= d - o[1]) || odd(d - o[1]))) { out.push(o[0]); d -= o[1]; continue; }
+    const L = odd(d); if (!L) throw new Error('lens ' + d + '/' + whole); out.push(L); d -= Math.round(whole / L);
+  }
+  return out;
+}
+const INAME = n => I.findIndex(i => i.name === n);
+// MML → events {t, p, d, inst, v, slur, gate, mk} (times in frames; mk = the ornament marks)
+function evs(src, t16) {
+  const MK = '!%?*"/'; let clean = '', pend = '', marks = [], i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (MK.includes(c)) { pend += c; i++; continue; }
+    if (c === '@') { const m = /^@[A-Za-z0-9_]+/.exec(src.slice(i)); clean += m[0]; i += m[0].length; continue; }
+    if (c === '=' || 'abcdefg'.includes(c)) { marks.push(pend); pend = ''; }
+    clean += c; i++;
+  }
+  const r = Chip_.compileLine(clean, { t16, macros: {}, instIdx: n => { const k = INAME(n); if (k < 0) throw new Error('no instrument ' + n); return k; } });
+  if (r.ev.length !== marks.length) throw new Error('evs: marks out of step');
+  return { len: r.len, ev: r.ev.map((e, k) => ({ t: e.t, p: e.p, d: e.d, inst: I[e.inst].name, v: e.vol, slur: e.slur, gate: e.gate, gf: e.gf || 0, mk: marks[k] })) };
+}
+// events → MML (exact lengths; '=p L'gf' keys off after gf frames)
+function mml(list, total, whole) {
+  let s = '', t = 0, inst = null, v = null;
+  for (const n of list.slice().sort((a, b) => a.t - b.t)) {
+    if (n.t < t) throw new Error('mml: overlap at ' + n.t);
+    if (n.t > t) s += ' ' + lens(n.t - t, whole).map(L => 'r' + L).join(' ');
+    if (n.inst !== inst) { s += ' @' + n.inst; inst = n.inst; }
+    if (n.v !== v) { s += ' v' + n.v; v = n.v; }
+    const L = lens(n.d, whole);
+    s += (n.slur ? ' &' : ' ') + '=' + n.p + ' ' + L[0] + (n.gf && n.gf < n.d ? "'" + n.gf : '') + L.slice(1).map(x => ' ^' + x).join('');
+    t = n.t + n.d;
+  }
+  if (total > t) s += ' ' + lens(total - t, whole).map(L => 'r' + L).join(' ');
+  return s;
+}
+const clampV = v => Math.max(1, Math.min(15, v));
+// the scale step above / below p
+function stepUp(p, sc) { let q = p + 1; while (!sc.includes(pcOf(q))) q++; return q; }
+function stepDn(p, sc) { let q = p - 1; while (!sc.includes(pcOf(q))) q--; return q; }
+// play a tune: o = { t16, sc (scale), chart (for the shakes), orn (0-2), legato, dyn (velocity range, default 1) }
+function play(src, o) {
+  const t16 = o.t16, whole = 16 * t16, beat = 4 * t16, sc = o.sc, R = evs(src, t16), E = R.ev, out = [];
+  const dyn = o.dyn == null ? 1 : o.dyn, TL = o.chart ? timeline(o.chart) : null;
+  // phrases: broken by a rest
+  const ph = []; let cur = [];
+  E.forEach((e, k) => { if (k && e.t > E[k - 1].t + E[k - 1].d) { ph.push(cur); cur = []; } cur.push(k); });
+  if (cur.length) ph.push(cur);
+  const phOf = []; ph.forEach((P, j) => P.forEach(k => { phOf[k] = j; }));
+  const lastLong = (() => { let k = -1; E.forEach((e, j) => { if (e.d >= 2 * beat) k = j; }); return k; })();
+  E.forEach((e, k) => {
+    const P = ph[phOf[k]], top = Math.max(...P.map(j => E[j].p)), lo = Math.min(...P.map(j => E[j].p));
+    let v = e.v;
+    const pos = e.t % whole;
+    if (pos === 0) v += 1; else if (pos % beat !== 0 && e.d < beat / 2 + 1) v -= 1;
+    if (top - lo >= 5) v += e.p === top ? 1 : e.p <= lo + 2 ? -1 : 0;
+    if (P.length > 1 && k === P[P.length - 1] && e.d <= beat / 2) v -= 1;   // a short note at a phrase's end
+    v = Math.round(e.v + (v - e.v) * dyn);
+    let mk = e.mk || '';
+    const prev = k && phOf[k - 1] === phOf[k] ? E[k - 1] : null, next = k + 1 < E.length && phOf[k + 1] === phOf[k] ? E[k + 1] : null;
+    if (o.orn >= 1 && prev && e.p - prev.p >= 5 && e.d >= 1.5 * beat && !/[%?*"]/.test(mk)) mk += '%';
+    if (o.orn >= 2 && !/[%?*"]/.test(mk)) {
+      if (k === lastLong) mk += '"';
+      else if (e.d >= 1.5 * beat && e.d < 3 * beat && next && Math.abs(next.p - e.p) <= 2 && pos % beat === 0) mk += '?';
+    }
+    if (mk.includes('!')) v += 2;
+    v = clampV(v);
+    // legato: a step within a phrase is slurred (no new attack)
+    const slur = e.slur || (o.legato && prev && Math.abs(e.p - prev.p) <= 2 && prev.t + prev.d === e.t);
+    const base = { inst: e.inst, v, slur };
+    // the key-off: tongued notes are detached a little (the release tail fills the gap)
+    const gfOf = d => next && !o.legato && next.t === e.t + e.d ? Math.max(1, d - (d <= beat / 2 ? 2 : 3)) : 0;
+    const g = Math.min(3, Math.max(2, Math.round(t16 / 2)));   // an ornament note: 2-3 frames
+    let t = e.t, d = e.d;
+    const sub = (p, n, extra) => { out.push(Object.assign({}, base, { t, p, d: n, slur: t === e.t ? slur : true }, extra || {})); t += n; d -= n; };
+    if (mk.includes('%') && d > 3 * g) sub(stepDn(e.p, sc), g);
+    if (mk.includes('?') && d > 6 * g) { sub(stepUp(e.p, sc), g); sub(e.p, g); sub(stepDn(e.p, sc), g); }
+    if (mk.includes('*') && d > 6 * g) { const u = stepUp(e.p, sc); let n = Math.floor(d * 0.6 / g); if (n % 2) n--; for (let j = 0; j < n; j++) sub(j % 2 ? u : e.p, g); }
+    if (mk.includes('"') && d > 8 * g) {
+      const ch = TL ? TL[Math.min(TL.length - 1, Math.floor(e.t / t16))] : null, w = 4, stop = Math.round(e.d * 0.15);
+      let u = stepUp(stepUp(e.p, sc), sc); if (ch) { u = e.p + 3; while (!tonesOf(ch).includes(pcOf(u))) u++; }   // up to the chord's next tone
+      sub(e.p, Math.floor(d * 0.35)); for (let j = 0; d - w >= stop + 1; j++) sub(j % 2 ? e.p : u, w);
+    }
+    if (mk.includes('/') && d > 10) {
+      sub(e.p, Math.max(4, Math.round(d * 0.62)));
+      const n = Math.min(7, d), per = Math.floor(d / n); let p = e.p, vv = v;
+      for (let j = 0; j < n; j++) { p -= 1; vv = Math.max(1, vv - 1); sub(p, j === n - 1 ? d : per, { v: vv }); }
+    } else if (d > 0) out.push(Object.assign({}, base, { t, p: e.p, d, slur: t === e.t ? slur : true, gf: gfOf(d) }));
+  });
+  return mml(out, R.len, whole);
+}
+// the horns, answering: wherever the tune rests for a beat or two, a rising figure of the next chord's tones leads into
+// its next note; elsewhere a held tone of the chord (the strings' upper voice an octave down, softly)
+function answers(mel, chart, t16, o) {
+  const R = evs(mel, t16), E = R.ev, TL = timeline(chart), whole = 16 * t16, beat = 4 * t16, out = [];
+  const pad = voices(chart, t16, o.lo, o.hi); let t = 0; const padN = [];
+  for (const [b, d] of pad) { padN.push({ t, p: b[1], d }); t += d; }
+  const fills = [];
+  E.forEach((e, k) => {
+    const end = e.t + e.d, nx = E[k + 1]; if (!nx) return;
+    const gap = nx.t - end; if (gap < beat) return;
+    const ch = TL[Math.min(TL.length - 1, Math.floor(nx.t / t16))], pcs = tonesOf(ch);
+    const tones = []; for (let p = nx.p - 1; tones.length < 4 && p > nx.p - 16; p--) if (pcs.includes(pcOf(p))) tones.unshift(p);
+    const trip = t16 % 3 === 0, n = trip ? 3 : 4, step = trip ? beat / 3 : beat / 4, t0 = nx.t - n * step;
+    tones.slice(-n).forEach((p, j) => fills.push({ t: t0 + j * step, p, d: step, inst: 'rHornS', v: o.v + 1 + (j === n - 1 ? 1 : 0), slur: false, gf: step - 1 }));
+  });
+  // the pads, cut away under the fills
+  for (const n of padN) {
+    let a = n.t; const b = n.t + n.d;
+    const fs = fills.filter(f => f.t < b && f.t + f.d > a).sort((x, y) => x.t - y.t);
+    for (const f of fs) { if (f.t > a) out.push({ t: a, p: n.p, d: f.t - a, inst: 'rHorn', v: o.v - 1, slur: false }); a = Math.max(a, f.t + f.d); }
+    if (b > a) out.push({ t: a, p: n.p, d: b - a, inst: 'rHorn', v: o.v - 1, slur: false });
+  }
+  return mml(out.concat(fills), R.len, whole);
+}
+// a scale run for the strings into the next section: `steps` notes up the scale ending on `to`, in the last `frames`
+function runInto(to, sc, steps, frames) {
+  const ps = [to]; while (ps.length < steps) ps.unshift(stepDn(ps[0], sc));
+  const out = []; let t = 0;
+  ps.forEach((p, j) => { const t1 = Math.round((j + 1) * frames / steps); out.push({ t, p, d: t1 - t, inst: 'rRun', v: 6 + Math.round(5 * j / steps), slur: false }); t = t1; });
+  return out;
+}
+// a part (MML) with some of its time written over by other events (a run, a fill)
+function overlay(src, t16, adds) {
+  const R = evs(src, t16), out = [];
+  for (const e of R.ev) {
+    let a = e.t; const b = e.t + e.d;
+    for (const f of adds.filter(f => f.t < b && f.t + f.d > a).sort((x, y) => x.t - y.t)) { if (f.t > a) out.push(Object.assign({}, e, { t: a, d: f.t - a, slur: a === e.t ? e.slur : false })); a = Math.max(a, f.t + f.d); }
+    if (b > a) out.push(Object.assign({}, e, { t: a, d: b - a, slur: a === e.t ? e.slur : false }));
+  }
+  return mml(out.concat(adds), R.len, 16 * t16);
+}
+// the bass with approach notes: like gen(), plus 'a' = a half step below or above the next chord's root (whichever is
+// nearer), 's' = the scale step leading to it, 'o' = the octave below
+function walk(chart, pats, base, sc) {
+  const B = bars(chart); let out = '';
+  const rootAt = (bi, i) => { const cs = B[bi]; return cs[Math.min(cs.length - 1, Math.floor(i * cs.length / 16))]; };
+  B.forEach((cs, bi) => {
+    const pat = (Array.isArray(pats) ? pats[bi % pats.length] : pats).replace(/\s/g, '');
+    let i = 0;
+    while (i < 16) {
+      const c = pat[i]; let n = 1; while (i + n < 16 && pat[i + n] === '-') n++;
+      if (c === '.') { let m = 1; while (i + m < 16 && pat[i + m] === '.') m++; out += ` r${lenTok(m)}`; i += m; continue; }
+      const ch = rootAt(bi, i), root = rootIn(ch, base);
+      const nb = i + n >= 16 ? (bi + 1 < B.length ? rootAt(bi + 1, 0) : B[0][0]) : rootAt(bi, i + n), nr = rootIn(nb, base);
+      let midi;
+      if (c === 'a') midi = nr - 1 >= root ? nr - 1 : nr + 1;
+      else if (c === 's') midi = nr > root ? stepDn(nr, sc) : stepUp(nr, sc);
+      else if (c === 'o') midi = root - 12;
+      else midi = { 1: root, 3: root + ch.iv[1], 5: root + ch.iv[2], 8: root + 12, 6: root + ch.iv[2] - 12, 7: root + (ch.iv[3] != null ? ch.iv[3] : 10) }[c];
+      if (midi == null) throw new Error('walk char ' + c);
+      out += ` =${midi} ${lenTok(n)}`; i += n;
+    }
+  });
+  return out;
+}
+/* the drums: bars of lanes, one character per step ('.' nothing, 1-9 a-f the velocity). A bar's lanes are all 16 steps
+   (12 for a bar of triplets, 32 for a roll). Lanes: k kick · K heavy kick · s snare (the sample under it from velocity
+   10) · B heavy snare · h hat · o open hat · c crash · r ride bell · m shaker · x rim · t low tom · u high tom ·
+   T taiko · z riser. The noise voice plays the strongest hit of a step (snare > crash > rim > open hat > hat > shaker >
+   the kick's click), a crash keeps the hats off for three steps; the sample voice takes kick > snare > toms. */
+const NZ = { s: ['nSn', 6], g: ['nSnG', 6], B: ['nSn', 5], c: ['nCr', 3], x: ['nRim', 2], o: ['nHatO', 1], h: ['nHat', 0], r: ['nRide', 3], m: ['nShk', 0], T: ['nTk', 13], z: ['nRise', 14], k: ['nClk', 12], K: ['nClk', 13] };
+const NZ_ORD = ['s', 'B', 'c', 'z', 'x', 'T', 'o', 'r', 'h', 'm', 'k', 'K'];
+function kit(barsList, t16) {
+  const whole = 16 * t16, N = [], D = []; let t0 = 0;
+  const vel = ch => ch === '.' ? 0 : parseInt(ch, 16);
+  for (const b of barsList) {
+    const n = Object.values(b)[0].length;
+    for (const k in b) if (b[k].length !== n) throw new Error('kit: lanes of a bar differ ' + JSON.stringify(b));
+    let crashUntil = -1;
+    for (let i = 0; i < n; i++) {
+      const t = t0 + Math.round(i * whole / n), V = k => b[k] ? vel(b[k][i]) : 0;
+      // noise
+      let pick = null;
+      for (const k of NZ_ORD) { const v = V(k); if (!v) continue; if ((k === 'h' || k === 'o' || k === 'm' || k === 'k' || k === 'K' || k === 'r' || (k === 's' && v < 8)) && i < crashUntil) continue; pick = [k, v]; break; }
+      if (pick) {
+        let [k, v] = pick; let def = NZ[k];
+        if (k === 's' && v < 8) def = NZ.g;
+        if (k === 'k' || k === 'K') v = Math.max(1, Math.round(v / 2));
+        N.push({ t, p: def[1], inst: def[0], v });
+        if (k === 'c') crashUntil = i + Math.round(3 * n / 16);
+      }
+      // samples
+      let smp = -1;
+      if (V('K')) smp = 7; else if (V('k')) smp = 0; else if (V('B')) smp = 6; else if (V('s') >= 10) smp = 1; else if (V('x') >= 12) smp = 5;
+      else if (V('T')) smp = 4; else if (V('t')) smp = 2; else if (V('u')) smp = 3;
+      if (smp >= 0) D.push({ t, p: smp });
+    }
+    t0 += whole;
+  }
+  const line = (L, noise) => {
+    let s = '', t = 0, inst = null, v = null;
+    L.forEach((e, j) => {
+      if (e.t > t) s += ' ' + lens(e.t - t, whole).map(x => 'r' + x).join(' ');
+      const d = (j + 1 < L.length ? L[j + 1].t : t0) - e.t, ls = lens(d, whole);
+      if (noise) { if (e.inst !== inst) { s += ' @' + e.inst; inst = e.inst; } if (e.v !== v) { s += ' v' + e.v; v = e.v; } s += ` #${e.p} ` + ls[0] + ls.slice(1).map(x => ' ^' + x).join(''); }
+      else s += ` =${e.p} ` + ls[0] + ls.slice(1).map(x => ' ^' + x).join('');
+      t = e.t + d;
+    });
+    if (t0 > t) s += ' ' + lens(t0 - t, whole).map(x => 'r' + x).join(' ');
+    return s;
+  };
+  return { N: line(N, true), D: line(D, false), kicks: D.filter(e => e.p === 0 || e.p === 7).map(e => e.t) };
+}
+// the triangle bass with a kick under the bass drum: at each kick, the note starts an octave up and drops onto its pitch in
+// 3 frames (the thump), then the bass goes on
+function kickBass(src, t16, kicks) {
+  const R = evs(src, t16), out = [];
+  const ks = kicks.slice().sort((a, b) => a - b);
+  for (const e of R.ev) {
+    const g = e.gate >= 8 ? e.d : Math.max(1, Math.round(e.d * e.gate / 8));
+    let a = e.t; const b = e.t + e.d;
+    const seg = (x, y) => { const left = g - (x - e.t); if (y > x && left >= 2) out.push(Object.assign({}, e, { t: x, d: y - x, slur: false, gf: left < y - x ? left : 0 })); };
+    for (const k of ks.filter(k => k >= a && k < b)) {
+      seg(a, k);
+      // the kick starts an octave over the bass note and falls onto it in 3 frames, then the note goes on
+      const kd = Math.min(3, b - k); out.push({ t: k, p: e.p + 12, d: kd, inst: 'rKickT', v: 15, slur: false });
+      a = k + kd;
+    }
+    seg(a, b);
+  }
+  // kicks in the rests
+  for (const k of ks) if (!R.ev.some(e => k >= e.t && k < e.t + e.d)) { const nx = R.ev.find(e => e.t > k), pv = R.ev.filter(e => e.t < k).pop(); const kd = Math.min(3, (nx ? nx.t : R.len) - k); if (kd > 0) out.push({ t: k, p: (pv || nx || { p: 43 }).p + 12, d: kd, inst: 'rKickT', v: 15, slur: false }); }
+  return mml(out.map(n => n.inst === 'rKickT' ? n : Object.assign({}, n, { inst: 'rBass', v: 15 })), R.len, 16 * t16);
+}
+// a drum bar from shorthand: lanes given as strings; missing lanes are empty
+const bar = o => o;
+const rep = (n, b) => Array.from({ length: n }, () => b);
+// broken chords for the strings: each chord's tones in lo…hi, picked by the digits of a 16-step pattern (0 the lowest)
+function broken(chart, t16, lo, hi, pat, v) {
+  pat = pat.replace(/\s/g, ''); const out = []; let t = 0, s = 0;
+  bars(chart).forEach(cs => cs.forEach(ch => {
+    const pcs = tonesOf(ch), cand = []; for (let p = lo; p <= hi; p++) if (pcs.includes(pcOf(p))) cand.push(p);
+    const steps = 16 / cs.length;
+    for (let i = 0; i < steps; i++, s++) {
+      const c = pat[s % 16]; if (c === '-') { if (out.length) out[out.length - 1].d += t16; t += t16; continue; }
+      if (c !== '.') out.push({ t, p: cand[Math.min(cand.length - 1, +c)], d: t16, inst: 'rSpic', v: v || 8, slur: false });
+      t += t16;
+    }
+  }));
+  return out;
+}
+// lanes from shorthand: 'k:c....... s:....c...' → { k: 'c.......', s: '....c...' }
+const DR = s => Object.fromEntries(s.trim().split(/\s+/).map(x => [x[0], x.slice(2)]));
+// the cave's echo: a part played again `delay` frames later and `dv` softer (cut at the section's end)
+function echoOf(src, t16, delay, dv, total, inst) {
+  const out = evs(src, t16).ev.map(e => Object.assign({}, e, { t: e.t + delay, v: clampV(e.v - dv), inst: inst || e.inst })).filter(e => e.t < total).map(e => Object.assign(e, { d: Math.min(e.d, total - e.t) }));
+  return mml(out, total, 16 * t16);
+}
+
 const BB_S = [10, 0, 2, 3, 5, 7, 9], D_MIX = [2, 4, 6, 7, 9, 11, 0], G_MIN = [7, 9, 10, 0, 2, 3, 5, 6], E_MIN = [4, 6, 7, 9, 11, 0, 2, 3];
-const A_MIN = [9, 11, 0, 2, 4, 5, 7, 8], D_MIN = [2, 4, 5, 7, 9, 10, 0, 1], F_MIN = [5, 7, 8, 10, 0, 1, 3, 4];
+const A_MIN = [9, 11, 0, 2, 4, 5, 7, 8], D_MIN = [2, 4, 5, 7, 9, 10, 0, 1], F_MIN = [5, 7, 8, 10, 0, 1, 3, 4], C_MIN = [0, 2, 3, 5, 7, 8, 10, 11];
+const strip = s => s.replace(/[!%?*"\/]/g, '');
+const hornsOn = (mel, chart, t16, sc, v) => play(`@rHorn v${v} ` + harm(strip(mel), chart, t16), { t16, sc, orn: 0, dyn: 1 });
+// a section's drums: kit() of its bars, and where its kicks fall
+const kits = secs => { const o = { N: '', D: '', kicks: [] }; let t0 = 0; for (const sc of secs) { if (sc === 'L') { o.N += ' L'; o.D += ' L'; continue; } const [bs, t16] = sc; const k = kit(bs, t16); o.N += ' ' + k.N; o.D += ' ' + k.D; o.kicks.push(...k.kicks.map(t => t + t0)); t0 += bs.length * 16 * t16; } return o; };
+const kicksIn = (k, from, to) => k.kicks.filter(t => t >= from && t < to).map(t => t - from);
+const BARS = (n, t16) => n * 16 * t16;
+// 8 bars of a groove: g on every bar, with a crash on the first (c1), a fill on the 4th (f4) and the 8th (f8)
+const eight = (c1, g, f4, g2, f8) => [DR(c1), DR(g), DR(g), DR(f4), DR(g2 || g), DR(g2 || g), DR(g2 || g), DR(f8)];
 
 /* ---- the theme (B♭ major): a fifth up, a step past it and home — heard in the title, the story, the name entry, the
    clear and the all clear ---- */
 
 /* TITLE — "Into the Green" (B♭ major, 150 bpm). A fanfare over the flat-six and flat-seven, then the theme with the
-   horns under it, and a broad second strain that turns through G♭ and A♭. intro 4 · A 8 · B 8 → A */
-const TI_I = 'Bb Gb Ab Bb';
-const TI_A = 'Bb Eb F C Bb Eb F Bb';
-const TI_B = 'Gm Eb Bb F Gb Ab Bb F';
-const tiI = '@rTptS o4 f12 f12 f12 @rTpt b-4 r8 @rTptS b-8 @rTpt o5 d4 | o5 d-2 c4 o4 b-4 | @rTptS o4 a-12 b-12 o5 c12 @rTpt e-4 r8 @rTptS c8 @rTpt o4 a-4 | o4 b-2. r4';
-const tiA = '@rTpt o4 f4. b-8 b-4 o5 c8 d8 | o5 e-4. d8 c4 o4 b-4 | o5 c4. o4 b-8 a4 f4 | o4 g2. r4 |' +
-  'o4 f4. b-8 b-4 o5 d8 f8 | o5 g4. f8 e-4 d4 | o5 c4 o4 a8 b-8 o5 c4 o4 a4 | o4 b-2 r4 o5 c8 c+8';
-const tiB = '@rTpt o5 d2 o4 b-4 o5 d4 | o5 e-2. g4 | o5 f2 d4 o4 b-4 | o5 c2. r4 |' +
-  '@rRip o5 d-2 @rTpt o4 b-4 g-4 | o5 e-2 c4 o4 a-4 | o4 b-4 o5 c4 d4 e-4 | o5 f2 @rTptS f12 f12 f12 @rTpt f4';
-const [tiI1, tiI2] = strings(TI_I, 6, 55, 72), [tiV1, tiV2] = strings(TI_A + ' ' + TI_B, 6, 55, 72);
+   horns under it, a broad second strain that turns through G♭ and A♭, and the theme again with everyone in: the horns
+   answer the trumpet, the strings run up into it and drive in eighths, the bass walks with a kick under it.
+   intro 4 · A 8 · B 8 · A' 8 → A */
+const TI_I = 'Bb Gb Ab Bb', TI_A = 'Bb Eb F C Bb Eb F Bb', TI_B = 'Gm Eb Bb F Gb Ab Bb F';
+const tiI = 'v14 @rTptS o4 f12 f12 f12 @rTpt !b-4 r8 @rTptS b-8 @rTpt o5 d4 | o5 "d-2 c4 o4 b-4 | @rTptS o4 a-12 b-12 o5 c12 @rTpt !e-4 r8 @rTptS c8 @rTpt o4 a-4 | o4 b-2. r4';
+const tiA0 = 'v14 @rTpt o4 f4. b-8 !b-4 o5 c8 d8 | o5 e-4. d8 c4 o4 b-4 | o5 c4. o4 b-8 a4 f4 | o4 g2. r4 |' +
+  'o4 f4. b-8 b-4 o5 d8 f8 | o5 g4. f8 e-4 d4 | o5 c4 o4 a8 b-8 o5 c4 o4 a4 |';
+const tiA = tiA0 + ' o4 b-2 r4 @rTptS o5 c8 c+8', tiA2 = tiA0 + ' o4 b-2. r4';
+const tiB = 'v14 @rTpt o5 d2 o4 b-4 o5 d4 | o5 *e-2. g4 | o5 f2 d4 o4 b-4 | o5 c2. r4 |' +
+  '@rRip o5 d-2 @rTpt o4 b-4 g-4 | o5 e-2 c4 o4 a-4 | o4 b-4 o5 c4 d4 e-4 | o5 !f2 @rTptS f12 f12 f12 @rTpt f4';
+const tiK = kits([[[DR('k:f............... c:f............... T:........b.c.....'), DR('T:e.......c...d...'), DR('T:d.....bbcd..'), DR('s:56789abcdeeef... c:..............f. k:..............f.')], 6], 'L',
+  [eight('k:d.......a....... s:..4.c.45..4.c.46 c:f...............', 'k:d.......a....... s:..4.c.45..4.c.46', 'k:d.......a....... s:..4.c.45..8.abde', null, 'k:d.......d....... s:..4.c...9abcdeff'), 6],
+  [eight('k:d.......9....... s:........c....... c:f...............', 'k:d.......9....... s:........c....... r:7.5.7.5.7.5.7.5.', 'k:d.......9....... s:........c...a.b. r:7.5.7.5.7.5.....', null, 'k:d............... s:....c........... u:........c.b..... t:............c.b.'), 6],
+  [eight('k:d.....8.a....... s:..5.c.56..5.c.57 c:f............... m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..5.c.57 m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..9.bcde m:4343434343434343', null, 'k:d.......d....... s:..5.c...9abcdeff c:..............f.'), 6]]);
+const tiRun = runInto(70, BB_S, 6, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
+const [tiI1, tiI2] = strings(TI_I, 6, 55, 72), [tiA1, tiA2v] = strings(TI_A, 6, 55, 72), [tiB1, tiB2] = strings(TI_B, 6, 55, 72);
 const title = {
   t16: 6,
-  P1: 'v14 ' + tiI + ' L ' + tiA + ' ' + tiB,
-  P2: '@rHorn v10 ' + harm(tiI, TI_I, 6) + ' L ' + harm(tiA + ' ' + tiB, TI_A + ' ' + TI_B, 6),
-  V1: '@rStr v8 ' + tiI1 + ' L ' + tiV1,
-  V2: '@rStr v7 ' + tiI2 + ' L ' + tiV2,
-  S: '@rBoneX v12 ' + gen(TI_I, '1.......1...1...', 46) + ' L @rBone v10 ' + gen(TI_A, '1-------5-------', 46) + gen(TI_B, '1---------------', 46),
-  T: '@tbass q4 ' + gen(TI_I, '1.......1...1...', 34) + ' L ' + gen(TI_A, '1...5...1...5...', 34) + gen(TI_B, '1...5...3...5...', 34),
-  drums: 'c4 r2 T8 T8 | T2 T4 T4 | T4 r4 T12 T12 T12 T4 | S16 s16 s16 s16 S16 s16 s16 s16 s16 s16 s16 s16 S8 c8 | L' +
-    '[c4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | T4 s8 s16 s16 k4 s8 S8]2 |' +
-    'c4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | T4 s8 s16 s16 k4 s8 S8 |' +
-    'c4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | T8 T8 T8 T8 S16 s16 s16 s16 S8 c8',
+  P1: play(tiI, { t16: 6, chart: TI_I, sc: BB_S, orn: 0 }) + ' L ' + play(tiA, { t16: 6, chart: TI_A, sc: BB_S, orn: 1 }) + play(tiB, { t16: 6, chart: TI_B, sc: BB_S, orn: 1 }) + play(tiA2, { t16: 6, chart: TI_A, sc: BB_S, orn: 2 }),
+  P2: hornsOn(tiI, TI_I, 6, BB_S, 10) + ' L ' + hornsOn(tiA, TI_A, 6, BB_S, 10) + hornsOn(tiB, TI_B, 6, BB_S, 10) + answers(tiA2, TI_A, 6, { lo: 58, hi: 70, v: 9 }),
+  V1: '@rStr v8 ' + tiI1 + ' L ' + tiA1 + ' ' + overlay('@rStr v8 ' + tiB1, 6, tiRun) + ' ' + mml(broken(TI_A, 6, 58, 77, '0.1.2.3.2.1.2.3.', 7), BARS(8, 6), 96),
+  V2: '@rStr v7 ' + tiI2 + ' L ' + tiA2v + ' ' + tiB2 + ' @rStr v6 ' + strings(TI_A, 6, 50, 64)[1],
+  S: '@rBoneX v12 ' + gen(TI_I, '1.......1...1...', 46) + ' L @rBone v10 ' + gen(TI_A, '1-------5-------', 46) + gen(TI_B.split(' ').slice(0, 6).join(' '), '1---------------', 46) + ' @rBoneF v10 ' + gen('Bb F', '1---------------', 46) +
+    ' @rBoneX v11 ' + gen(TI_A, '1..1..1.5...1...', 46),
+  T: '@tbass q4 ' + gen(TI_I, '1.......1...1...', 34) + ' L @rBass q5 ' + walk(TI_A, '1...5...1...5.a.', 34, BB_S) + walk(TI_B, '1...5...3...5.s.', 34, BB_S) +
+    kickBass('@rBass q5 ' + walk(TI_A, '1.1.5.1.1.5.8.a.', 34, BB_S), 6, kicksIn(tiK, BARS(20, 6), BARS(28, 6))),
+  N: tiK.N, D: tiK.D,
 };
 
 /* STAGE START — the call to the oars: a tongued triplet run and a rip to the top (B♭, 2 bars) */
 const ST_C = 'Bb Bb';
-const stMel = '@rTptS o4 f24 f24 f24 b-8 o5 d8 @rTpt f4. @rTptS o4 b-12 o5 d12 f12 | @rRip o5 b-2 r2';
+const stMel = 'v14 @rTptS o4 f24 f24 f24 !b-8 o5 d8 @rTpt !f4. @rTptS o4 b-12 o5 d12 f12 | @rRip o5 "b-2 r2';
 const [stV1, stV2] = strings(ST_C, 6, 58, 74);
 const start = {
   t16: 6, loop: false,
-  P1: 'v14 ' + stMel,
-  P2: '@rHornS v11 ' + harm(stMel, ST_C, 6),
+  P1: play(stMel, { t16: 6, chart: ST_C, sc: BB_S, orn: 0 }),
+  P2: play('@rHornS v11 ' + harm(strip(stMel), ST_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
   V1: '@rStr v9 ' + stV1, V2: '@rStr v8 ' + stV2,
-  S: '@rBoneX v12 o3 d4 r8 d8 e-4 f4 | o3 d2 r2',
+  S: '@rBoneX v12 o3 d4 r8 d8 e-4 f4 | @rBone v11 o3 d2 r2',
   T: '@rTimp o2 b-4 r8 b-8 o3 e-4 f4 | o2 b-4 r2.',
-  drums: 'S24 s24 s24 S8 S8 c4. S12 S12 S12 | c4 T4 r2',
+  drums: 'v7 S24 v9 s24 v11 s24 v15 S8 S8 c4. v10 S12 v12 S12 v15 S12 | c4 T4 r2',
 };
 
 /* STAGE 1 — "Emerald Run" (D mixolydian, 150 bpm). Off into the green: a dotted, striding trumpet over the C-natural of
-   the mixolydian (I–♭VII–IV), log drums and a shaker under the band; the second strain opens out in B minor.
-   intro 2 · A 8 · B 8 → A */
-const E1_I = 'D C';
-const E1_A = 'D C G D D C G A';
-const E1_B = 'Bm G D A Bm G Em A';
-const e1A = '@rTpt o5 a8. a16 o6 d4 o5 b8. a16 f+4 | o5 g8. g16 o6 c4 o5 b8. g16 e4 | o5 d8. e16 g8. a16 b4 a8 g8 | o5 a2. r4 |' +
-  'o5 a8. a16 o6 d4 f+8. e16 d4 | o6 e8. d16 c4 o5 g8. e16 g4 | o5 b8. a16 g8. b16 o6 d4 c8 o5 b8 | o5 a2 r8 a8 b8 o6 c+8';
-const e1B = '@rTpt o6 d4. c+8 o5 b4 f+4 | o5 g4. a8 b4 o6 d4 | o6 f+4. e8 d4 o5 a4 | o5 e2. r4 |' +
-  'o6 d4. c+8 o5 b4 o6 d4 | o6 g4. f+8 e4 d4 | o5 e4 g4 b4 a8 g8 | o5 a2 r8 a8 b8 o6 c+8';
-const [e1V1, e1V2] = strings(E1_A + ' ' + E1_B, 6, 57, 74);
-const [e1C1, e1C2] = chug(E1_I, 6, 57, 74, 'x-.x-.x-x-.x-.x-');
+   the mixolydian (I–♭VII–IV), log drums and a shaker under the band; the second strain opens out in B minor; then the
+   tune again with the strings chugging, the horns answering and a bass drum in the logs.  intro 2 · A 8 · B 8 · A' 8 */
+const E1_I = 'D C', E1_A = 'D C G D D C G A', E1_B = 'Bm G D A Bm G Em A';
+const e1A0 = 'v14 @rTpt o5 a8. a16 o6 !d4 o5 b8. a16 f+4 | o5 g8. g16 o6 !c4 o5 b8. g16 e4 | o5 d8. e16 g8. a16 b4 a8 g8 | o5 a2. r4 |' +
+  'o5 a8. a16 o6 !d4 f+8. e16 d4 | o6 e8. d16 c4 o5 g8. e16 g4 | o5 b8. a16 g8. b16 o6 d4 c8 o5 b8 |';
+const e1A = e1A0 + ' o5 a2 r8 @rTptS a8 b8 o6 c+8', e1A2 = e1A0 + ' o5 a2. r4';
+const e1B = 'v14 @rTpt o6 d4. c+8 o5 b4 f+4 | o5 g4. a8 b4 o6 d4 | o6 f+4. e8 d4 o5 a4 | o5 *e2. r4 |' +
+  'o6 d4. c+8 o5 b4 o6 d4 | o6 %g4. f+8 e4 d4 | o5 e4 g4 b4 a8 g8 | o5 a2 r8 @rTptS a8 b8 o6 c+8';
+const E1G = 'T:c.......b....... u:..98........a... t:....a.....98.... s:......b.......c. m:6.36.36.6.36.36.';
+const E1K = 'k:c.....9.c....... u:..98........a... t:..........98.... s:....c.......c... m:6363636363636363';
+const e1K = kits([[[DR(E1G), DR('T:c.......b....... u:..98............ t:....a........... s:......b.....bcde m:6.36.36.6.......')], 6], 'L',
+  [eight(E1G + ' c:f...............', E1G, 'T:c.......b....... u:..98........a... t:....a.....98.... s:......b.....bcd. m:6.36.36.6.36....', null, 'T:c.......b....... u:........cbca.... t:............cbca s:......b......... m:6.36.36.........'), 6],
+  [eight('T:c.......c....... s:....b.......b... t:..........8..... m:6.36.36.6.36.36. c:f...............', 'T:c.......c....... s:....b.......b... t:..........8..... m:6.36.36.6.36.36.', 'T:c.......c....... s:....b.......b.cd t:..........8..... m:6.36.36.6.36.36.', null, 'T:c.c.c.c......... s:........9abcde.f c:...............f'), 6],
+  [eight(E1K.replace('m:', 'c:f............... m:'), E1K, E1K.replace('s:....c.......c...', 's:....c.......cdef'), null, 'k:c.......c....... u:....cbca........ t:........cbca.... s:............dfff'), 6]]);
+const e1Run = runInto(74, D_MIX, 8, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
+const [e1C1, e1C2] = chug(E1_I, 6, 57, 74, 'x-.x-.x-x-.x-.x-'), [e1D1, e1D2] = chug(E1_A, 6, 57, 74, 'x-.x-.x-x-.x-.x-');
 const st1 = {
   t16: 6,
-  P1: rest(2) + ' L v14 ' + e1A + ' ' + e1B,
-  P2: rest(2) + ' L @rHorn v10 ' + harm(e1A + ' ' + e1B, E1_A + ' ' + E1_B, 6),
-  V1: '@rSpic v8 ' + e1C1 + ' L @rStr v7 ' + e1V1,
-  V2: '@rSpic v7 ' + e1C2 + ' L @rStr v6 ' + e1V2,
-  S: '@rBone v9 ' + gen(E1_I, '1-------1-------', 50) + ' L ' + gen(E1_A, '1-------5-------', 50) + gen(E1_B, '1-----------5---', 50),
-  T: '@tbass q5 ' + gen(E1_I, '1.....5.1.....5.', 38) + ' L ' + gen(E1_A + ' ' + E1_B, '1.....5.1.....5.', 38),
-  drums: '[T+h8 u16 u16 t+h8 s+h8 T+h8 t16 t16 u+h8 s+h8]2 | L c+T8 u16 u16 t+h8 s+h8 T+h8 t16 t16 u+h8 s+h8 | ' +
-    '[T+h8 u16 u16 t+h8 s+h8 T+h8 t16 t16 u+h8 s+h8]6 | T+h8 u16 u16 t+h8 s+h8 T8 s16 s16 S8 S8 |' +
-    'c+T8 u16 u16 t+h8 s+h8 T+h8 t16 t16 u+h8 s+h8 | [T+h8 u16 u16 t+h8 s+h8 T+h8 t16 t16 u+h8 s+h8]6 | T8 T8 s16 s16 s16 s16 S8 S8 S8 c8',
+  P1: rest(2) + ' L ' + play(e1A, { t16: 6, chart: E1_A, sc: D_MIX, orn: 1 }) + play(e1B, { t16: 6, chart: E1_B, sc: D_MIX, orn: 1 }) + play(e1A2, { t16: 6, chart: E1_A, sc: D_MIX, orn: 2 }),
+  P2: rest(2) + ' L ' + hornsOn(e1A, E1_A, 6, D_MIX, 10) + hornsOn(e1B, E1_B, 6, D_MIX, 10) + answers(e1A2, E1_A, 6, { lo: 57, hi: 69, v: 9 }),
+  V1: '@rSpic v8 ' + e1C1 + ' L @rStr v7 ' + strings(E1_A, 6, 57, 74)[0] + ' ' + overlay('@rStr v7 ' + strings(E1_B, 6, 57, 74)[0], 6, e1Run) + ' @rSpic v8 ' + e1D1,
+  V2: '@rSpic v7 ' + e1C2 + ' L @rStr v6 ' + strings(E1_A, 6, 57, 74)[1] + ' ' + strings(E1_B, 6, 57, 74)[1] + ' @rSpic v7 ' + e1D2,
+  S: '@rBone v9 ' + gen(E1_I, '1-------1-------', 50) + ' L ' + gen(E1_A, '1-------5-------', 50) + gen(E1_B, '1-----------5---', 50) + ' @rBoneX v10 ' + gen(E1_A, '1..1..1.1..1..1.', 50),
+  T: '@rBass q5 ' + gen(E1_I, '1.....5.1.....5.', 38) + ' L ' + walk(E1_A, '1.....5.1.....a.', 38, D_MIX) + walk(E1_B, '1.....5.1...5.s.', 38, D_MIX) +
+    kickBass('@rBass q5 ' + walk(E1_A, '1.....5.1.8.5.a.', 38, D_MIX), 6, kicksIn(e1K, BARS(18, 6), BARS(26, 6))),
+  N: e1K.N, D: e1K.D,
 };
 
 /* STAGE 2 — "Croc Bayou" (G minor, 112 bpm). On tiptoe through the reeds: a walking bass that creeps up by half steps,
-   a tongued trumpet with a chromatic lean, rimshots; the second strain holds its breath over tremolo strings.
-   A 8 · B 8 */
-const C2_A = 'Gm Gm Cm D7 Gm Gm Eb D7';
-const C2_B = 'Eb Eb Cm Cm Gm Gm D7 D7';
-const c2A = '@rTptS o4 g8 r8 b-8 r8 a8 r8 b-8 o5 d8 | o5 c+8 d8 r4 o4 b-8 a8 g4 | o5 e-8 r8 g8 r8 f+8 r8 g8 o6 c8 | o5 b-8 a8 r4 f+4 r4 |' +
-  'o4 g8 r8 b-8 r8 o5 d8 r8 e-8 d8 | @rTpt o5 g4. f8 e-8 d8 c+8 d8 | @rTptS o5 e-8 r8 g8 r8 @rTpt b-4 g4 | o5 a4 f+4 d4 r4';
-const c2B = '@rTpt o5 b-2. a-8 g8 | o5 g2 e-2 | o5 c2. d8 e-8 | o5 g2 r2 | o5 d2. c8 o4 b-8 | o5 g2 f4 d4 | o5 f+2. e8 f+8 | o5 a2 r2';
-const [c2V1, c2V2] = strings(C2_B, 8, 55, 70);
+   a tongued trumpet with a chromatic lean, rimshots; the second strain holds its breath over tremolo strings; then the
+   creep again with the strings ticking in sixteenths and the horns answering.  A 8 · B 8 · A' 8 */
+const C2_A = 'Gm Gm Cm D7 Gm Gm Eb D7', C2_B = 'Eb Eb Cm Cm Gm Gm D7 D7';
+const c2A = 'v14 @rTptS o4 !g8 r8 b-8 r8 a8 r8 b-8 o5 d8 | o5 %c+8 d8 r4 o4 b-8 a8 g4 | o5 !e-8 r8 g8 r8 f+8 r8 g8 o6 c8 | o5 b-8 a8 r4 f+4 r4 |' +
+  'o4 !g8 r8 b-8 r8 o5 d8 r8 e-8 d8 | @rTpt o5 g4. f8 e-8 d8 c+8 d8 | @rTptS o5 !e-8 r8 g8 r8 @rTpt b-4 g4 | o5 a4 f+4 d4 r4';
+const c2B = 'v13 @rTptL o5 b-2. a-8 g8 | o5 g2 e-2 | o5 c2. d8 e-8 | o5 /g2 r2 | o5 d2. c8 o4 b-8 | o5 g2 f4 d4 | o5 *f+2. e8 f+8 | o5 a2 r2';
+const C2G = 'k:c.......a.a..... x:....c.......c... h:..4...4...4...4.';
+const C2T = 'T:c.......c....... x:......b.....a.a.';
+const C2M = 'k:c.......a.a..... x:....c.......c... h:..4...4...4...4. m:.2.2.2.2.2.2.2.2';
+const c2K = kits(['L', [eight(C2G, C2G, C2G, null, 'k:c............... x:....c.......c.b. h:..4...4......... T:........b.b.....'), 8],
+  [eight(C2T + ' c:c...............', C2T, 'T:c.......c.c..... x:......b......... s:............c.d.', null, 'T:c.c.c.c......... s:........9abcd.e.'), 8],
+  [eight(C2M + ' o:a...............', C2M, C2M, null, 'k:c............... x:....c.......c.b. T:........b.b..... s:............9.c.'), 8]]);
+const c2Walk = 'o2 g4 a4 b-4 b4 | o3 d4 c4 o2 b-4 b4 | o3 c4 d4 e-4 e4 | o3 d4 c4 o2 b-4 a4 | o2 g4 a4 b-4 b4 | o2 g4 a4 b-4 o3 d4 | o3 e-4 d4 c4 o2 b-4 | o2 a4 f+4 d4 a4';
 const st2 = {
   t16: 8,
-  P1: 'L v14 ' + c2A + ' ' + c2B,
-  P2: 'L @rHornS v9 ' + harm(c2A, C2_A, 8) + ' @rHorn v9 ' + harm(c2B, C2_B, 8),
-  V1: 'L @rSpic v8 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[0] + ' @rStr v7 ' + c2V1,
-  V2: 'L @rSpic v7 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[1] + ' @rStr v6 ' + c2V2,
-  S: 'L @rBone v7 ' + gen(C2_A, '1---------------', 43) + ' @rBone v9 ' + gen(C2_B, '1-------5-------', 43),
-  T: 'L @tbass q4 o2 g4 a4 b-4 b4 | o3 d4 c4 o2 b-4 b4 | o3 c4 d4 e-4 e4 | o3 d4 c4 o2 b-4 a4 |' +
-    'o2 g4 a4 b-4 b4 | o2 g4 a4 b-4 o3 d4 | o3 e-4 d4 c4 o2 b-4 | o2 a4 f+4 d4 a4 | @tbass q7 ' + gen(C2_B, '1.......5.......', 31),
-  drums: 'L [k8 g8 x8 g8 k8 k8 x8 g8]7 k8 g8 x8 g8 T8 T8 x8 x8 | [T4 r8 x8 T4 x8 x8]3 T4 r8 x8 T8 T8 S8 S8 | [T4 r8 x8 T4 x8 x8]3 T8 T8 T8 T8 S16 s16 s16 s16 S8 S8',
+  P1: 'L ' + play(c2A, { t16: 8, chart: C2_A, sc: G_MIN, orn: 1 }) + play(c2B, { t16: 8, chart: C2_B, sc: G_MIN, orn: 1, legato: true }) + play(c2A, { t16: 8, chart: C2_A, sc: G_MIN, orn: 2 }),
+  P2: 'L ' + play('@rHornS v9 ' + harm(strip(c2A), C2_A, 8), { t16: 8, sc: G_MIN, orn: 0 }) + hornsOn(c2B, C2_B, 8, G_MIN, 9) + answers(c2A, C2_A, 8, { lo: 55, hi: 67, v: 8 }),
+  V1: 'L @rSpic v8 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[0] + ' @rStrSw v7 ' + strings(C2_B, 8, 55, 70)[0] + ' ' + mml(broken(C2_A, 8, 55, 74, '0123210.0123210.', 6), BARS(8, 8), 128),
+  V2: 'L @rSpic v7 ' + chug(C2_A, 8, 55, 70, '..x...x...x...x.')[1] + ' @rStr v6 ' + strings(C2_B, 8, 55, 70)[1] + ' @rSpic v7 ' + chug(C2_A, 8, 50, 64, '..x...x...x...x.')[1],
+  S: 'L @rBone v7 ' + gen(C2_A, '1---------------', 43) + ' @rBone v9 ' + gen(C2_B, '1-------5-------', 43) + ' @rBoneX v9 ' + gen(C2_A, '..1...1...1...1.', 43),
+  T: 'L @rBass q4 ' + c2Walk + ' q7 ' + gen(C2_B, '1.......5.......', 31) + ' ' + kickBass('@rBass q4 ' + c2Walk, 8, kicksIn(c2K, BARS(16, 8), BARS(24, 8))),
+  N: c2K.N, D: c2K.D,
 };
 
 /* STAGE 3 — "Thunder Gorge" (E minor, 180 bpm). The chase down the canyon: the strings chug in eighths, the trumpet
-   strides in long syncopated notes over the major V, the timpani gallop. intro 2 · A 8 · B 8 → A */
-const G3_I = 'Em Em';
-const G3_A = 'Em Em C D Em Em C B';
-const G3_B = 'Am Am Em Em C D B B';
-const g3A = '@rTpt o5 e4. b8 r8 b8 o6 e4 | o6 d4. o5 b8 g4 a4 | o5 g4. a8 g4 e4 | o5 f+2. r4 |' +
-  'o5 e4. b8 r8 b8 o6 e4 | @rRip o6 g4. @rTpt f+8 e4 d4 | o6 e4. d8 c4 o5 g4 | o5 f+2 d+4 o4 b4';
-const g3B = '@rTpt o5 a2 o6 c4 e4 | o6 e4. d8 c4 o5 a4 | o5 g2 b4 o6 e4 | o5 b2. r4 |' +
-  'o6 c2 o5 g4 e4 | o5 f+4. g8 a4 d4 | o5 b2 a4 f+4 | o5 d+2 r8 o4 b8 o5 c+8 d+8';
-const [g3I1, g3I2] = chug(G3_I, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3C1, g3C2] = chug(G3_A + ' ' + G3_B, 5, 55, 71, 'x-x-x-x-x-x-x-x-');
+   strides in long syncopated notes over the major V, a drum kit drives with the triangle kick under it; the second
+   strain rides the bell; the last time round the hats run in sixteenths.  intro 2 · A 8 · B 8 · A' 8 */
+const G3_I = 'Em Em', G3_A = 'Em Em C D Em Em C B', G3_B = 'Am Am Em Em C D B B';
+const g3A = 'v14 @rTpt o5 !e4. b8 r8 b8 o6 e4 | o6 d4. o5 b8 g4 a4 | o5 g4. a8 g4 e4 | o5 f+2. r4 |' +
+  'o5 !e4. b8 r8 b8 o6 e4 | @rRip o6 g4. @rTpt f+8 e4 d4 | o6 e4. d8 c4 o5 g4 | o5 f+2 d+4 o4 b4';
+const g3B = 'v14 @rTpt o5 a2 o6 c4 e4 | o6 e4. d8 c4 o5 a4 | o5 g2 b4 o6 e4 | o5 *b2. r4 |' +
+  'o6 c2 o5 g4 e4 | o5 f+4. g8 a4 d4 | o5 b2 a4 f+4 | o5 d+2 r8 @rTptS o4 b8 o5 c+8 d+8';
+const G3G = 'k:c.....9.c....... s:....c..4....c... h:8.6.8.6.8.6.8.6.';
+const G3H = 'k:c.....9.c.9..... s:....c..4....c..5 h:8486848684868486';
+const g3K = kits([[[DR('T:c.....b.b....... s:..89c.....89c.b.'), DR('T:c.c.c.c......... s:........9abcd.e.')], 5], 'L',
+  [eight(G3G + ' c:f...............', G3G, 'k:c.....9.c....... s:....c..4..9.cde. h:8.6.8.6.8.6.....', null, 'k:c............... s:....c........... u:........cbca.... t:............dcba'), 5],
+  [eight('k:c.......c.9..... s:....c.......c... c:f...............', 'k:c.......c.9..... s:....c.......c... r:9.6.9.6.9.6.9.6.', 'k:c.......c.9..... s:....c.......c.de r:9.6.9.6.9.6.....', null, 'k:c.c.c.c......... s:........9abcdeff'), 5],
+  [eight(G3H.replace('h:', 'c:f............... h:'), G3H, 'k:c.....9.c.9..... s:....c..4..9.cdef h:848684868486....', null, 'k:c.......c....... s:....c........... u:........cbca.... t:............dcba c:...............f'), 5]]);
+const [g3I1, g3I2] = chug(G3_I, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3C1, g3C2] = chug(G3_A + ' ' + G3_B, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3D1, g3D2] = chug(G3_A, 5, 55, 71, 'x-xxx-xxx-xxx-xx');
+const g3Bass = (ch, pat) => '@rBass q5 ' + gen(ch, pat, 28);
 const st3 = {
   t16: 5,
-  P1: rest(2) + ' L v14 ' + g3A + ' ' + g3B,
-  P2: rest(2) + ' L @rHorn v10 ' + harm(g3A + ' ' + g3B, G3_A + ' ' + G3_B, 5),
-  V1: '@rSpic v8 ' + g3I1 + ' L ' + g3C1,
-  V2: '@rSpic v7 ' + g3I2 + ' L ' + g3C2,
-  S: '@rBone v10 ' + gen(G3_I, '1-------1---5---', 40) + ' L ' + gen(G3_A + ' ' + G3_B, '1-------5---1---', 40),
-  T: '@tbass q5 ' + gen(G3_I, '1.1.1.1.1.1.5.8.', 28) + ' L ' + gen(G3_A + ' ' + G3_B, '1.1.1.1.1.1.5.8.', 28),
-  drums: 'T8 s16 s16 s8 T8 T8 s16 s16 s8 s8 | T8 T8 T8 T8 S16 s16 s16 s16 S8 S8 | L' +
-    '[c+T8 s16 s16 s8 T8 T8 s16 s16 s8 s8 | [T8 s16 s16 s8 T8 T8 s16 s16 s8 s8]2 | T8 s16 s16 s8 T8 T8 T8 S8 S8]4',
+  P1: rest(2) + ' L ' + play(g3A, { t16: 5, chart: G3_A, sc: E_MIN, orn: 1 }) + play(g3B, { t16: 5, chart: G3_B, sc: E_MIN, orn: 1 }) + play(g3A, { t16: 5, chart: G3_A, sc: E_MIN, orn: 2 }),
+  P2: rest(2) + ' L ' + hornsOn(g3A, G3_A, 5, E_MIN, 10) + hornsOn(g3B, G3_B, 5, E_MIN, 10) + answers(g3A, G3_A, 5, { lo: 55, hi: 67, v: 9 }),
+  V1: '@rSpic v8 ' + g3I1 + ' L ' + g3C1 + ' @rSpic v8 ' + g3D1,
+  V2: '@rSpic v7 ' + g3I2 + ' L ' + g3C2 + ' @rSpic v7 ' + g3D2,
+  S: '@rBone v10 ' + gen(G3_I, '1-------1---5---', 40) + ' L ' + gen(G3_A + ' ' + G3_B, '1-------5---1---', 40) + ' @rBoneX v11 ' + gen(G3_A, '1..1..1.1..1..5.', 40),
+  T: g3Bass(G3_I, '1.1.1.1.1.1.5.8.') + ' L ' + kickBass(g3Bass(G3_A, '1.1.1.1.1.1.5.8.'), 5, kicksIn(g3K, BARS(2, 5), BARS(10, 5))) + ' ' +
+    kickBass(g3Bass(G3_B, '1.1.1.1.1.1.5.8.'), 5, kicksIn(g3K, BARS(10, 5), BARS(18, 5))) + ' ' + kickBass('@rBass q5 ' + walk(G3_A, '1.1.8.1.1.8.5.a.', 28, E_MIN), 5, kicksIn(g3K, BARS(18, 5), BARS(26, 5))),
+  N: g3K.N, D: g3K.D,
 };
 
 /* STAGE 4 — "Darkwater Cave" (C minor, 100 bpm). A horn call that climbs by fourths into the dark, the strings
-   trembling low, a heartbeat on the timpani; the middle drifts through A♭ and D♭ (the Neapolitan). A 8 · B 8 */
-const K4_A = 'Cm Db Cm Db Cm Ab Fm G';
-const K4_B = 'Ab Ab Fm Fm Db Db G G';
-const k4A = '@rTpt o4 g4. o5 c8 c2 | o5 d-4. c8 o4 a-2 | o4 g4. o5 c8 e-2 | o5 f2 e-4 d-4 | o5 c1 | o5 e-2. c4 | o5 a-2 f4 c4 | o4 b1';
-const k4B = '@rTpt o5 c4. e-8 a-2 | o5 e-2. c4 | o5 f4. a-8 o6 c2 | o5 a-2. f4 | o5 f4. a-8 o6 d-2 | o6 c2. o5 a-4 | o5 g4. b8 o6 d2 | o5 b2 a-4 g4';
-const [k4V1, k4V2] = strings(K4_A + ' ' + K4_B, 9, 48, 65);
+   trembling low, a heartbeat on the timpani, water dripping on the ride bell; the middle drifts through A♭ and D♭ (the
+   Neapolitan); the last time the call comes back off the cave walls (an echo a dotted eighth behind).  A 8 · B 8 · A' 8 */
+const K4_A = 'Cm Db Cm Db Cm Ab Fm G', K4_B = 'Ab Ab Fm Fm Db Db G G';
+const k4A = 'v11 @rTptL o4 g4. o5 c8 c2 | o5 d-4. c8 o4 a-2 | o4 g4. o5 c8 e-2 | o5 f2 e-4 d-4 | o5 c1 | o5 e-2. c4 | o5 a-2 f4 c4 | o4 b1';
+const k4B = 'v12 @rTptL o5 c4. e-8 a-2 | o5 e-2. c4 | o5 f4. a-8 o6 c2 | o5 a-2. f4 | o5 f4. a-8 o6 d-2 | o6 c2. o5 a-4 | o5 g4. b8 o6 d2 | o5 "b2 a-4 g4';
+const K4G = ['x:......9......... t:..............7. r:....3.......3...', 'x:......9......... u:..........7..... T:............a... r:..3.......3.....'];
+const k4K = kits(['L', [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i])), 9],
+  [[DR('T:c.......9....... x:......9......... t:............8...'), DR('T:c.......9....... x:......9......... u:..........8..... t:............8...'), DR('T:c.......9....... x:......9......... t:............8...'), DR('T:c.......9....... x:......9......... u:..........8...7. t:............8...'),
+    DR('T:c.......9....... x:......9......... t:............8...'), DR('T:c.......9....... x:......9......... u:..........8...7. t:............8...'), DR('T:c.......9....... x:......9......... t:............8...'), DR('T:c.c.c.c......... z:........c....... c:............f...')], 9],
+  [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i] + ' m:2.2.2.2.2.2.2.2.')), 9]]);
+const [k4V1, k4V2] = strings(K4_A + ' ' + K4_B, 9, 48, 65), [k4W1, k4W2] = strings(K4_A, 9, 48, 65);
+const k4A2 = play(k4A, { t16: 9, chart: K4_A, sc: C_MIN, orn: 2, legato: true });
 const st4 = {
   t16: 9,
-  P1: 'L v11 ' + k4A + ' ' + k4B,
-  P2: 'L @rHorn v8 ' + harm(k4A + ' ' + k4B, K4_A + ' ' + K4_B, 9),
-  V1: 'L @rStr v7 ' + k4V1, V2: 'L @rStr v6 ' + k4V2,
-  S: 'L @rBone v7 ' + gen(K4_A + ' ' + K4_B, '1---------------', 36),
-  T: 'L @rTimp ' + gen(K4_A + ' ' + K4_B, '1.1.........1.1.', 36),
-  drums: 'L [r4 r8 x8 r4 r8 t8 | r4 r8 x8 r8 u8 T8 r8]4 | [T4 r8 x8 r4 t8 r8 | T4 r8 x8 r8 u8 t8 u8]3 T4 r8 x8 r4 t8 r8 | T8 T8 T8 T8 Z4 c4',
+  P1: 'L ' + play(k4A, { t16: 9, chart: K4_A, sc: C_MIN, orn: 1, legato: true }) + play(k4B, { t16: 9, chart: K4_B, sc: C_MIN, orn: 1, legato: true }) + k4A2,
+  P2: 'L ' + hornsOn(k4A + ' ' + k4B, K4_A + ' ' + K4_B, 9, C_MIN, 8) + ' ' + echoOf(k4A2, 9, 27, 5, BARS(8, 9)),
+  V1: 'L @rStr v7 ' + k4V1 + ' @rStrSw v7 ' + k4W1, V2: 'L @rStr v6 ' + k4V2 + ' @rStrSw v6 ' + k4W2,
+  S: 'L @rBone v7 ' + gen(K4_A + ' ' + K4_B + ' ' + K4_A, '1---------------', 36),
+  T: 'L @rTimp ' + gen(K4_A + ' ' + K4_B + ' ' + K4_A, '1.1.........1.1.', 36),
+  N: k4K.N, D: k4K.D,
 };
 
 /* STAGE 5 — "Maelstrom" (A minor, 12/8). The storm at the river's mouth in a rolling compound time: the strings swirl
-   in triplets round and round, the trumpet sings a long-short line, the Neapolitan B♭ darkens the sky. A 8 · B 8 */
-const M5_A = 'Am F Am F Dm Bb E E';
-const M5_B = 'F G Am Am Dm E Am E';
-const m5A = '@rTpt o5 e6 a12 a4 g6 e12 c4 | o5 f6 a12 o6 c4 o5 a6 f12 c4 | o5 e6 a12 o6 c4 e6 d12 c4 | o6 c2. r4 |' +
-  'o5 d6 f12 a4 o6 d6 c12 o5 a4 | o5 b-6 o6 d12 f4 d6 c12 o5 b-4 | o5 g+2. b4 | o5 b6 a12 g+4 e2';
-const m5B = '@rRip o6 c2 @rTpt o5 a4 f4 | o5 g6 b12 o6 d4 o5 b2 | o6 c6 o5 b12 a4 e2 | o5 a2. r4 |' +
-  'o5 f6 a12 o6 d4 f4 e4 | o6 e2. d4 | o6 c4 o5 b4 a4 e4 | o5 g+2. e4';
+   in triplets round and round, the trumpet sings a long-short line, the Neapolitan B♭ darkens the sky; the last time
+   the horns answer in triplets and a shaker hisses through every beat.  A 8 · B 8 · A' 8 */
+const M5_A = 'Am F Am F Dm Bb E E', M5_B = 'F G Am Am Dm E Am E';
+const m5A = 'v14 @rTpt o5 !e6 a12 a4 g6 e12 c4 | o5 f6 a12 o6 c4 o5 a6 f12 c4 | o5 e6 a12 o6 !c4 e6 d12 c4 | o6 c2. r4 |' +
+  'o5 d6 f12 a4 o6 d6 c12 o5 a4 | o5 b-6 o6 d12 f4 d6 c12 o5 b-4 | o5 *g+2. b4 | o5 b6 a12 g+4 e2';
+const m5B = 'v14 @rRip o6 c2 @rTpt o5 a4 f4 | o5 g6 b12 o6 d4 o5 b2 | o6 c6 o5 b12 a4 e2 | o5 a2. r4 |' +
+  'o5 f6 a12 o6 d4 f4 e4 | o6 "e2. d4 | o6 c4 o5 b4 a4 e4 | o5 g+2. e4';
+const M5U = 'K:c.....b.a... s:...c.....c.. h:.75.75.7..75', M5S = M5U + ' m:.43.43.43.43';
+const M5F1 = 'K:c........... h:.75.75...... s:...c.....abc T:......bbc...', M5F2 = 'T:cbcbcb...... s:......9abcd. c:...........f';
+const m5half = (u, f) => [DR(u.replace('K:', 'c:f........... K:')), DR(u), DR(u), DR(f)];
+const m5K = kits(['L', [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5S, M5F1).concat(m5half(M5S, M5F2)), 6]]);
+const M5 = M5_A + ' ' + M5_B;
 const st5 = {
   t16: 6,
-  P1: 'L v14 ' + m5A + ' ' + m5B,
-  P2: 'L @rHorn v10 ' + harm(m5A + ' ' + m5B, M5_A + ' ' + M5_B, 6),
-  V1: 'L @rSpic v8 ' + swirl(M5_A + ' ' + M5_B, 6, 62, 76, A_MIN),
-  V2: 'L @rStr v6 ' + strings(M5_A + ' ' + M5_B, 6, 50, 64)[1],
-  S: 'L @rBone v10 ' + gen(M5_A + ' ' + M5_B, '1-------5-------', 45),
-  T: 'L @tbass q6 ' + gen(M5_A + ' ' + M5_B, '1---1---5---1---', 33),
-  drums: (() => { const U = 'K12 h12 h12 s12 h12 h12 K12 h12 K12 s12 h12 h12', F1 = 'K12 h12 h12 s12 h12 h12 T12 T12 T12 S12 S12 S12', F2 = 'T12 T12 T12 T12 T12 T12 S12 S12 S12 S12 S12 c12';
-    const half = f => 'c+' + U + ' | ' + U + ' | ' + U + ' | ' + f + ' | '; return 'L ' + half(F1) + half(F2) + half(F1) + half(F2); })(),
+  P1: 'L ' + play(m5A, { t16: 6, chart: M5_A, sc: A_MIN, orn: 1 }) + play(m5B, { t16: 6, chart: M5_B, sc: A_MIN, orn: 1 }) + play(m5A, { t16: 6, chart: M5_A, sc: A_MIN, orn: 2 }),
+  P2: 'L ' + hornsOn(m5A + ' ' + m5B, M5, 6, A_MIN, 10) + answers(m5A, M5_A, 6, { lo: 57, hi: 69, v: 9 }),
+  V1: 'L @rSpic v8 ' + swirl(M5 + ' ' + M5_A, 6, 62, 76, A_MIN),
+  V2: 'L @rStr v6 ' + strings(M5, 6, 50, 64)[1] + ' @rStrSw v6 ' + strings(M5_A, 6, 50, 64)[1],
+  S: 'L @rBone v10 ' + gen(M5 + ' ' + M5_A, '1-------5-------', 45),
+  T: 'L ' + kickBass('@rBass q6 ' + gen(M5 + ' ' + M5_A, '1---1---5---1---', 33), 6, m5K.kicks),
+  N: m5K.N, D: m5K.D,
 };
 
 /* BOSS — "King Snapper" (D minor, 180 bpm). The low brass grinds an ostinato, the timpani answer, the trumpet fights
-   its way up; the second strain turns to B♭ and C (♭VI, ♭VII) for the counterattack. A 8 · B 8 */
-const BS_A = 'Dm Dm Bb A Dm Dm Gm A';
-const BS_B = 'Bb C Dm Dm Gm A Dm A';
-const bsA = '@rTpt o5 d4 r8 d8 f4 a4 | o5 g4. f8 e8 f8 d4 | o5 f4 r8 f8 b-4 o6 d4 | @rRip o6 c+2. r4 |' +
-  '@rTpt o6 d4 r8 d8 c4 o5 a4 | o5 b-4. a8 g8 a8 f4 | o5 g4 b-4 o6 d4 o5 b-4 | o5 a2 e4 c+4';
-const bsB = '@rTpt o6 d2 o5 b-4 f4 | o6 e2 c4 o5 g4 | o6 f2 d4 o5 a4 | o6 d2. r4 | o6 d4. c8 o5 b-4 g4 | o5 a4. b-8 a4 e4 | o5 f4 a4 o6 d4 f4 | o6 e2 c+4 o5 a4';
-const [bsV1, bsV2] = strings(BS_A + ' ' + BS_B, 5, 57, 72);
+   its way up; the second strain turns to B♭ and C (♭VI, ♭VII) for the counterattack; the last time the bass drum
+   doubles and the hats run.  A 8 · B 8 · A' 8 */
+const BS_A = 'Dm Dm Bb A Dm Dm Gm A', BS_B = 'Bb C Dm Dm Gm A Dm A';
+const bsA = 'v14 @rTpt o5 !d4 r8 d8 f4 a4 | o5 g4. f8 e8 f8 d4 | o5 !f4 r8 f8 b-4 o6 d4 | @rRip o6 "c+2. r4 |' +
+  '@rTpt o6 !d4 r8 d8 c4 o5 a4 | o5 b-4. a8 g8 a8 f4 | o5 g4 b-4 o6 d4 o5 b-4 | o5 a2 e4 c+4';
+const bsB = 'v14 @rTpt o6 d2 o5 b-4 f4 | o6 e2 c4 o5 g4 | o6 f2 d4 o5 a4 | o6 d2. r4 | o6 d4. c8 o5 b-4 g4 | o5 a4. b-8 a4 e4 | o5 f4 a4 o6 d4 f4 | o6 *e2 c+4 o5 a4';
+const BSG = 'K:f.......c.b..... B:....f.......f... T:..............c. h:8.5.8.5.8.5.8.5.';
+const BSF = 'K:f.......c....... T:..c...c...c..... B:....f.......dcf.';
+const BSH = 'K:f.....c.c.b..... B:....f.......f... T:..............c. h:8585858585858585';
+const bsK = kits(['L', [eight(BSG + ' c:f...............', BSG, BSF, null, BSF), 5], [eight(BSG + ' c:f...............', BSG, BSF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
+  [eight(BSH.replace('h:', 'c:f............... h:'), BSH, BSF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
+const bsBass = ch => '@rBass q4 ' + gen(ch, '1.1.1.1.1.1.1.1.', 26);
 const boss = {
   t16: 5,
-  P1: 'L v14 ' + bsA + ' ' + bsB,
-  P2: 'L @rHorn v10 ' + harm(bsA + ' ' + bsB, BS_A + ' ' + BS_B, 5),
-  V1: 'L @rStr v7 ' + bsV1, V2: 'L @rStr v6 ' + bsV2,
-  S: 'L @rBoneX v11 ' + gen(BS_A + ' ' + BS_B, '1.1.8.1.5.1.3.5.', 38),
-  T: 'L @tbass q4 ' + gen(BS_A + ' ' + BS_B, '1.1.1.1.1.1.1.1.', 26),
-  drums: 'L [c+K8 r8 B8 r8 K8 K8 B8 T8 | [K8 r8 B8 r8 K8 K8 B8 T8]2 | K8 T8 B8 T8 K8 T8 B16 B16 B8]4',
+  P1: 'L ' + play(bsA, { t16: 5, chart: BS_A, sc: D_MIN, orn: 1 }) + play(bsB, { t16: 5, chart: BS_B, sc: D_MIN, orn: 1 }) + play(bsA, { t16: 5, chart: BS_A, sc: D_MIN, orn: 2 }),
+  P2: 'L ' + hornsOn(bsA + ' ' + bsB, BS_A + ' ' + BS_B, 5, D_MIN, 10) + answers(bsA, BS_A, 5, { lo: 57, hi: 69, v: 9 }),
+  V1: 'L @rStr v7 ' + strings(BS_A + ' ' + BS_B, 5, 57, 72)[0] + ' @rSpic v8 ' + chug(BS_A, 5, 57, 72, 'x-x-xxx-x-x-xxx-')[0],
+  V2: 'L @rStr v6 ' + strings(BS_A + ' ' + BS_B, 5, 57, 72)[1] + ' @rSpic v7 ' + chug(BS_A, 5, 57, 72, 'x-x-xxx-x-x-xxx-')[1],
+  S: 'L @rBoneX v11 ' + gen(BS_A + ' ' + BS_B + ' ' + BS_A, '1.1.8.1.5.1.3.5.', 38),
+  T: 'L ' + kickBass(bsBass(BS_A + ' ' + BS_B + ' ' + BS_A), 5, bsK.kicks),
+  N: bsK.N, D: bsK.D,
 };
 
 /* FINAL BOSS — "Whiskerjaw" (F minor, 180 bpm). The lord of the maelstrom: the major V and the G♭ of the Neapolitan
-   pull the harmony round like the whirlpool, the strings tremble, the brass stabs. A 8 · B 8 */
-const WJ_A = 'Fm Db Fm Db Bbm C Fm C';
-const WJ_B = 'Db Eb Fm Fm Gb Gb C C';
-const wjA = '@rTpt o5 c4 r8 c8 f4 a-4 | o5 a-4. f8 d-2 | o5 c4 r8 c8 f4 o6 c4 | @rRip o6 d-2. r4 |' +
+   pull the harmony round like the whirlpool, the strings tremble, the brass stabs; the last time the strings saw in
+   sixteenths and the horns answer.  A 8 · B 8 · A' 8 */
+const WJ_A = 'Fm Db Fm Db Bbm C Fm C', WJ_B = 'Db Eb Fm Fm Gb Gb C C';
+const wjA = 'v14 @rTpt o5 !c4 r8 c8 f4 a-4 | o5 a-4. f8 d-2 | o5 !c4 r8 c8 f4 o6 c4 | @rRip o6 "d-2. r4 |' +
   '@rTpt o5 b-4. o6 c8 d-4 f4 | o6 e2 c4 o5 g4 | o5 a-4. g8 f4 c4 | o5 e2 g4 b-4';
-const wjB = '@rTpt o5 f2 a-4 o6 d-4 | o6 e-2 o5 b-4 g4 | o6 c2. o5 a-4 | o5 f2. r4 | o6 d-2 o5 b-4 g-4 | o5 b-2. d-4 | o5 c2 e4 g4 | o5 b-2 g4 e4';
-const [wjV1, wjV2] = strings(WJ_A + ' ' + WJ_B, 5, 56, 72);
+const wjB = 'v14 @rTpt o5 f2 a-4 o6 d-4 | o6 e-2 o5 b-4 g4 | o6 c2. o5 a-4 | o5 f2. r4 | o6 d-2 o5 b-4 g-4 | o5 *b-2. d-4 | o5 c2 e4 g4 | o5 b-2 g4 e4';
+const WJG = 'K:f.......cb...... B:....f.......f... h:..8...8...8..... T:..............c.';
+const WJF = 'K:f.......c....... T:..c...c...c..... B:....f.......dcf.';
+const WJH = 'K:f.....c.cb...... B:....f.......f... h:8585858585858585 T:..............c.';
+const wjK = kits(['L', [eight(WJG + ' c:f...............', WJG, WJF, null, WJF), 5], [eight(WJG + ' c:f...............', WJG, WJF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
+  [eight(WJH.replace('h:', 'c:f............... h:'), WJH, WJF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
 const boss2 = {
   t16: 5,
-  P1: 'L v14 ' + wjA + ' ' + wjB,
-  P2: 'L @rHorn v10 ' + harm(wjA + ' ' + wjB, WJ_A + ' ' + WJ_B, 5),
-  V1: 'L @rStr v7 ' + wjV1, V2: 'L @rStr v6 ' + wjV2,
-  S: 'L @rBoneX v11 ' + gen(WJ_A + ' ' + WJ_B, '1.1.8.1.5.1.8.5.', 41),
-  T: 'L @tbass q4 ' + gen(WJ_A + ' ' + WJ_B, '1.1.1.1.1.1.8.1.', 29),
-  drums: 'L [c+K8 h8 B8 h8 K16 K16 h8 B8 T8 | [K8 h8 B8 h8 K16 K16 h8 B8 T8]2 | K8 T8 B8 T8 K16 K16 T8 B16 B16 B8]4',
+  P1: 'L ' + play(wjA, { t16: 5, chart: WJ_A, sc: F_MIN, orn: 1 }) + play(wjB, { t16: 5, chart: WJ_B, sc: F_MIN, orn: 1 }) + play(wjA, { t16: 5, chart: WJ_A, sc: F_MIN, orn: 2 }),
+  P2: 'L ' + hornsOn(wjA + ' ' + wjB, WJ_A + ' ' + WJ_B, 5, F_MIN, 10) + answers(wjA, WJ_A, 5, { lo: 56, hi: 68, v: 9 }),
+  V1: 'L @rStr v7 ' + strings(WJ_A + ' ' + WJ_B, 5, 56, 72)[0] + ' @rSpic v8 ' + chug(WJ_A, 5, 56, 72, 'xxxxxxxxxxxxxxxx')[0],
+  V2: 'L @rStr v6 ' + strings(WJ_A + ' ' + WJ_B, 5, 56, 72)[1] + ' @rStr v6 ' + strings(WJ_A, 5, 50, 64)[1],
+  S: 'L @rBoneX v11 ' + gen(WJ_A + ' ' + WJ_B + ' ' + WJ_A, '1.1.8.1.5.1.8.5.', 41),
+  T: 'L ' + kickBass('@rBass q4 ' + gen(WJ_A + ' ' + WJ_B + ' ' + WJ_A, '1.1.1.1.1.1.8.1.', 29), 5, wjK.kicks),
+  N: wjK.N, D: wjK.D,
 };
 
-/* STORY — "The Legend of the Idol" (B♭ major, 100 bpm). The theme slowly on the trumpet, as an old tale is told,
-   over the strings and soft timpani. 8 bars */
+/* STORY — "The Legend of the Idol" (B♭ major, 100 bpm). The theme slowly on the trumpet, legato, as an old tale is
+   told, over the strings and soft timpani; the horns echo it from far off. 8 bars */
 const SY = 'Bb Gm Eb Bb Gb Eb F F';
-const syP = '@rTpt o4 f4. b-8 b-4 o5 c8 d8 | o5 d2 o4 b-4 g4 | o5 e-4. d8 c4 o4 b-4 | o4 f2. r4 | o5 d-4. c8 o4 b-4 g-4 | o4 g2 b-4 o5 e-4 | o5 c4. d8 c4 o4 a4 | o5 c2. r4';
-const [syV1, syV2] = strings(SY, 9, 53, 70);
+const syP = 'v11 @rTptL o4 f4. b-8 b-4 o5 c8 d8 | o5 d2 o4 b-4 g4 | o5 e-4. d8 c4 o4 b-4 | o4 f2. r4 | o5 d-4. c8 o4 b-4 g-4 | o4 g2 b-4 o5 %e-4 | o5 c4. d8 c4 o4 a4 | o5 "c2. r4';
+const syK = kits(['L', [rep(7, DR('T:a............... t:..............7.')).concat([DR('T:a.....889... t:.........8..')]), 9]]);
+const syPlay = play(syP, { t16: 9, chart: SY, sc: BB_S, orn: 1, legato: true });
 const story = {
   t16: 9,
-  P1: 'L v11 ' + syP,
-  P2: 'L @rHorn v7 ' + harm(syP, SY, 9),
-  V1: 'L @rStr v6 ' + syV1, V2: 'L @rStr v5 ' + syV2,
+  P1: 'L ' + syPlay,
+  P2: 'L ' + echoOf(syPlay.replace(/@rTptL/g, '@rHorn'), 9, 36, 6, BARS(8, 9)),
+  V1: 'L @rStrSw v6 ' + strings(SY, 9, 53, 70)[0], V2: 'L @rStr v5 ' + strings(SY, 9, 53, 70)[1],
   S: 'L @rBone v6 ' + gen(SY, '1---------------', 46),
   T: 'L @tbass q8 ' + gen(SY, '1-------5-------', 34),
-  drums: 'L [T4 r4 r4 r8 t8]7 T4 r4 T12 T12 T12 t4',
+  N: syK.N, D: syK.D,
 };
 
 /* RIVER CLEAR — the theme's fanfare: a tongued triplet, the flat-six to the flat-seven, a rip to the top (B♭, 3 bars) */
 const CL_C = 'Bb Gb|Ab Bb';
-const clMel = '@rTptS o4 f12 b-12 o5 d12 @rTpt f4 @rTptS d8. f16 @rTpt b-4 | @rTptS o5 b-8 a-8 g-8 a-8 @rTpt b-4 o6 c4 | @rRip o6 d2. r4';
+const clMel = 'v14 @rTptS o4 f12 b-12 o5 d12 @rTpt !f4 @rTptS d8. f16 @rTpt !b-4 | @rTptS o5 b-8 a-8 g-8 a-8 @rTpt b-4 o6 c4 | @rRip o6 "d2. r4';
 const [clV1, clV2] = strings(CL_C, 6, 58, 74);
 const clear = {
   t16: 6, loop: false,
-  P1: 'v14 ' + clMel,
-  P2: '@rHornS v11 ' + harm(clMel, CL_C, 6),
+  P1: play(clMel, { t16: 6, chart: CL_C, sc: BB_S, orn: 0 }),
+  P2: play('@rHornS v11 ' + harm(strip(clMel), CL_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
   V1: '@rStr v9 ' + clV1, V2: '@rStr v8 ' + clV2,
   S: '@rBoneX v12 ' + gen(CL_C, '1...1...1...1...', 46),
-  T: '@rTimp o2 b-4 r4 o3 f4 r4 | o2 g-4 r4 a-4 r4 | o2 b-4 r2.',
-  drums: 'S24 s24 s24 s24 s24 s24 c4 r8 S16 S16 S4 | c4 r4 T4 T4 | c2 r2',
+  T: '@rTimp o2 b-4 r4 o3 f4 r4 | o2 g-4 r4 a-4 r4 | [@rTimpR o2 b-32]16 @rTimp o2 b-4 r4',
+  drums: 'v7 S24 v8 s24 v9 s24 v10 s24 v12 s24 v14 s24 v15 c4 r8 S16 S16 S4 | c4 r4 T4 T4 | v9 S32 v10 S32 v11 S32 v12 S32 v13 S32 v14 S32 v15 S32 S32 c2 r4',
 };
 
-/* MISS — the raft comes apart: the trumpet slips down by half steps and sags (2 bars) */
+/* MISS — the raft comes apart: the trumpet slips down by half steps and falls away (2 bars) */
 const miss = {
   t16: 6, loop: false,
-  P1: 'v13 @rTpt o5 e-4 d4 d-4 c4 | @rFall o4 b-2 r2',
-  P2: '@rHorn v9 o5 c4 o4 b4 b-4 a4 | o4 g2 r2',
+  P1: play('v13 @rTpt o5 e-4 d4 d-4 c4 | o4 /b-2 r2', { t16: 6, sc: BB_S, orn: 0 }),
+  P2: play('@rHorn v9 o5 c4 o4 b4 b-4 a4 | o4 g2 r2', { t16: 6, sc: BB_S, orn: 0 }),
   S: '@rBone v9 o3 a-4 g4 g-4 f4 | o3 e-2 r2',
   T: '@rTimp o2 a-4 g4 g-4 f4 | o2 e-4 r2.',
-  drums: 'r2 r4 T8 t8 | T4 r4 r2',
+  drums: 'r2 r4 v10 T8 t8 | v15 T4 r4 r2',
 };
 
 /* CONTINUE? — the strings tremble on A minor and its dark neighbour, the timpani count (A minor, 2 bars) */
 const cont = {
   t16: 8,
-  P1: 'L @rHorn v9 o4 e2. f4 | o4 e1',
-  V1: 'L @rStr v8 o5 c1 | o4 b1',
+  P1: 'L ' + play('@rHorn v9 o4 e2. f4 | o4 /e1', { t16: 8, sc: A_MIN, orn: 0 }),
+  V1: 'L @rStrSw v8 o5 c1 | o4 b1',
   V2: 'L @rStr v7 o4 a1 | o4 g+1',
   T: 'L @rTimp o2 a4 a4 a4 a4 | o2 e4 e4 e4 e4',
-  drums: 'L x4 r4 x4 r4 | x4 r4 x8 x8 r4',
+  drums: 'L v12 x4 r4 v9 x4 r4 | v12 x4 r4 v9 x8 v11 x8 r4',
 };
 
 /* GAME OVER — a brass chorale in B♭ minor: the minor iv sinks to the tonic (2 bars) */
 const GO_C = 'Ebm Bbm';
-const goMel = '@rTpt o5 g-2 f4 e-4 | o5 d-1';
+const goMel = 'v12 @rTptL o5 g-2 f4 e-4 | o5 d-1';
 const [goV1, goV2] = strings(GO_C, 8, 53, 68);
 const over = {
   t16: 8, loop: false,
-  P1: 'v12 ' + goMel,
-  P2: '@rHorn v9 ' + harm(goMel, GO_C, 8),
+  P1: play(goMel, { t16: 8, chart: GO_C, sc: [10, 0, 1, 3, 5, 6, 8], orn: 0, legato: true }),
+  P2: play('@rHorn v9 ' + harm(strip(goMel), GO_C, 8), { t16: 8, sc: [10, 0, 1, 3, 5, 6, 8], orn: 0, legato: true }),
   V1: '@rStrP v8 ' + goV1, V2: '@rStrP v7 ' + goV2,
   S: '@rBone v9 o3 e-2 g-2 | o3 b-1',
-  T: '@rTimp o2 e-4 r4 e-8 e-8 e-4 | o2 b-4 r2.',
-  drums: 'T4 r4 T8 T8 T4 | Z2 c2',
+  T: '@rTimp o2 e-4 r4 e-8 e-8 e-4 | [@rTimpR o2 b-32]16 r2',
+  drums: 'v12 T4 r4 v9 T8 v11 T8 v13 T4 | Z2 v15 c2',
 };
 
-/* NAME ENTRY — the theme's second strain on the flute, the strings held (B♭ major, 112 bpm, 8 bars) */
+/* NAME ENTRY — the theme's second strain on the flute, legato, the strings held (B♭ major, 112 bpm, 8 bars) */
 const EN = 'Gm Eb Bb F Gb Ab Bb F';
-const enP = '@rFlute v10 o5 d2 o4 b-4 o5 d4 | o5 e-2. g4 | o5 f2 d4 o4 b-4 | o5 c2. r4 | o5 d-2 o4 b-4 g-4 | o5 e-2 c4 o4 a-4 | o4 b-4 o5 c4 d4 e-4 | o5 f2. r4';
-const [enV1, enV2] = strings(EN, 8, 55, 70);
+const enP = '@rFlute v10 o5 d2 o4 b-4 o5 d4 | o5 *e-2. g4 | o5 f2 d4 o4 b-4 | o5 c2. r4 | o5 d-2 o4 b-4 g-4 | o5 e-2 c4 o4 a-4 | o4 b-4 o5 c4 d4 e-4 | o5 f2. r4';
+const enDr = kits(['L', [[0, 0, 0, 1, 0, 0, 0, 1].map(i => DR(['T:a............... x:........9.......', 'T:a.......8.8..... x:....6...9.......'][i])), 8]]);
 const entry = {
   t16: 8,
-  P1: 'L ' + enP,
-  P2: 'L @rHorn v6 ' + harm(enP, EN, 8),
-  V1: 'L @rStrP v7 ' + enV1, V2: 'L @rStrP v6 ' + enV2,
+  P1: 'L ' + play(enP, { t16: 8, chart: EN, sc: BB_S, orn: 1, legato: true }),
+  P2: 'L ' + play('@rHorn v6 ' + harm(strip(enP), EN, 8), { t16: 8, sc: BB_S, orn: 0, legato: true }),
+  V1: 'L @rStrP v7 ' + strings(EN, 8, 55, 70)[0], V2: 'L @rStrP v6 ' + strings(EN, 8, 55, 70)[1],
   T: 'L @tbass q6 ' + gen(EN, '1.......5.......', 34),
-  drums: 'L [T4 r4 x4 r4]7 T4 r4 T8 T8 x4',
+  N: enDr.N, D: enDr.D,
 };
 
-/* ALL CLEAR — the theme with everyone, ending high on the trumpet over a held B♭ (5 bars) */
+/* ALL CLEAR — the theme with everyone, ending high on the trumpet with a shake over a held B♭ and a timpani roll (5 bars) */
 const AC = 'Bb Eb F7 Bb Bb';
-const acMel = '@rTpt o4 f4. b-8 b-4 o5 c8 d8 | o5 e-4. d8 c4 o4 b-4 | o5 c4 o4 a8 b-8 o5 c4 e-4 | @rRip o5 d1 | @rTpt o5 f1';
+const acMel = 'v14 @rTpt o4 f4. b-8 !b-4 o5 c8 d8 | o5 e-4. d8 c4 o4 b-4 | o5 c4 o4 a8 b-8 o5 c4 !e-4 | @rRip o5 d1 | @rTpt o5 "f1';
 const [acV1, acV2] = strings(AC, 6, 57, 74);
 const allclear = {
   t16: 6, loop: false,
-  P1: 'v14 ' + acMel,
-  P2: '@rHorn v10 ' + harm(acMel, AC, 6),
+  P1: play(acMel, { t16: 6, chart: AC, sc: BB_S, orn: 1 }),
+  P2: hornsOn(acMel, AC, 6, BB_S, 10),
   V1: '@rStr v8 ' + acV1, V2: '@rStr v7 ' + acV2,
-  S: '@rBone v10 ' + gen(AC, '1-------5-------', 46),
-  T: '@tbass q4 ' + gen('Bb Eb F7 Bb', '1...5...1...5...', 34) + ' @rTimp o2 b-12 b-12 b-12 b-12 b-12 b-12 b-12 b-12 b-12 b-4',
-  drums: 'c4 s8 s16 s16 T4 s16 s16 s8 | k4 s8 s16 s16 T4 s16 s16 s8 | T4 s8 s16 s16 k4 s8 S8 | c4 r4 T12 T12 T12 S16 s16 s16 s16 | c1',
+  S: '@rBone v10 ' + gen('Bb Eb F7 Bb', '1-------5-------', 46) + ' @rBoneF v10 o3 b-1',
+  T: '@tbass q4 ' + gen('Bb Eb F7 Bb', '1...5...1...5...', 34) + ' [@rTimpR o2 b-32]30 @rTimp o2 b-16',
+  drums: 'c4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 k4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 T4 v9 s8 v7 s16 s16 v15 k4 v10 s8 v15 S8 | c4 r4 T12 T12 T12 v9 S16 v11 s16 v13 s16 v15 s16 | c1',
 };
 
 /* ---------------- sound effects (lengths in frames) ---------------- */
