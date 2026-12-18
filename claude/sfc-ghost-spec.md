@@ -430,21 +430,32 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   loads as before. Checked against the browser's canvas frame by frame (/tmp: Playwright + the wasm core): identical but
   for a few dots of the cube's squash sampling and the band's soft edge.
 
-## 27. The dark stages (src/beam.s DkSwap / DarkFix / MathRegs; こあ 2026-12-18「ステージ6などの暗いステージを暗くすることはできませんか？」)
+## 27. The dark stages (src/beam.s DkSwap / DarkFix / DkGrey / MathRegs; こあ 2026-12-18「ステージ6などの暗いステージを暗くすることはできませんか？」, then「もう少しアーケードの感じに寄せられませんか」「敵やオブジェクトがはっきり見えて暗くなってる意味があまりない」)
 
 - Stages 6 (the tunnel) and 15 (the attic), st_flags 1: the browser's drawDark (black at 0.86 with soft holes) as the
-  colour math. MathRegs (StageLoad, the pause's end) sets CGWSEL $20 (no math inside the colour window = window 1)
-  and CGADSUB $A7 (the fixed colour subtracted from BG1-3 and the backdrop; the sprites keep their colours, as the
-  browser's holes round ghosts, shots and batteries would show them). The fixed colour is DK_G (16 of 31) on the
-  world's lines and 0 on the HUD's.
-- Window 1 holds the holes, one span a line: the flashlight's cone as BeamBuild makes it, the cart's headlamp (a disc
-  r 22 round the cart's middle, 14 up) and the wedge it throws ahead (the browser's nearest, 70 long). On a line where
-  they meet, the span takes both in. The hard edges are the SFC's (no soft rim).
+  colour math. Outside the holes the fixed colour DK_G (4 of 31) is subtracted and the result halved (CGADSUB DK_AD
+  $F7: BG1-3, the backdrop and OBJ palettes 4-7). Halving stands in for the browser's multiply: the walls stay faintly
+  there (subtracting 16 unhalved made them flat black), and ghosts, tickets, batteries and sparks (OBJ palettes 4-7)
+  sink into the dark with the rest, about half bright as in the browser, where each ghost only has a faint glow hole.
+  Stella, the cart and her arm are OBJ palettes 0-3, which the colour math never touches (always lit, as the browser's
+  headlamp hole round her). Measured: the world's mean luminance on stage 6 / 15 is ~4 / ~6-9 in the browser, ~2-4 /
+  ~6 now.
+- Channel 6 writes the math per line on a dark stage's play (hd6_want / hd6_show 3: mode 3, CGADSUB ×2 and COLDATA ×2,
+  hdma.s; DarkFix builds the 4 entries: the HUD's lines 0-15 and 215-223 no math, so the halving leaves them alone;
+  CardHdma keeps hd6_want 3 while dk_sw is on). MathRegs leaves CGADSUB $A7 for the frames channel 6 does not write it
+  (a stage card: COLDATA 0, nothing taken off).
+- CGWSEL $20: no math inside window 1, which holds the holes, one span a line: the flashlight's cone as BeamBuild makes
+  it, the cart's headlamp (a disc r 22 round the cart's middle, 14 up) and the wedge it throws ahead (the browser's
+  nearest, 70 long). On a line where they meet, the span takes both in. The hard edges are the SFC's (no soft rim).
 - How: DkSwap has BeamBuild write its window table in the colour table's place, then DarkFix copies its entries back
   into the window table's place with the headlamp's band (46 lines) as one repeat block. The cone's repeat block moves
-  by MVN; the band is widened in bytes when it is all on screen across. Then the colour table is three runs. Not during
-  a stage card (channel 6 is the caption's scroll then) nor the CONTINUE? / GAME OVER scenes (SceneStart sets $10 / $37
-  back).
-- The attic's lightning (game.js atticFlash, frame % 420) thins the dark: DK_FLASH (3 / 11 / 7 for the alpha 0.1 / 0.6
-  / 0.35). The pause keeps the dark: the fixed colour subtracted and halved with the rest (CGADSUB $FF).
-- Cost: the stage 15 run (NODIE, 2400 frames) 2 → 6 late frames, stage 6 1 → 2.
+  by MVN; the band is widened in bytes when it is all on screen across. Not during a stage card (channel 6 is the
+  caption's scroll then) nor the CONTINUE? / GAME OVER scenes (SceneStart sets $10 / $37 back).
+- The warning lamps by the broken rails (the browser opens a glow hole round a lamp in its lit half): LampDraw (things.s,
+  CODE1) puts the lit head over the dimmed world's lamp as a sprite in the cart's palette 2: the checkpoint's knob tile
+  (a disc r 2 of index 3, a glint of 6) is 'p' / '7' there; pack.js throws if the cart's palette stops matching.
+- The attic's lightning (game.js atticFlash, frame % 420) thins the dark per frame (DK_FLASH, words of CGADSUB | COLDATA):
+  atticFlash 3 (black at 0.1) no math, 2 (0.35) DK_G taken off unhalved ($B7), 1 (0.6) halved only.
+- The pause keeps it darker than the rest: (colour − DK_PS 12) / 2 over the whole screen (CGADSUB $FF).
+- Cost (#6950): the stage 15 run (NODIE, 2400 frames) 2 → 6 late frames, stage 6 1 → 2. The per-line math changed
+  only what the colour table holds (4 entries for 3) and LampDraw a few cycles a lamp.

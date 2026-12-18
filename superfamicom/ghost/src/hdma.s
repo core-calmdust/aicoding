@@ -93,8 +93,16 @@ HdmaSwap:
   lda #<WH0
   sta $4351
   lda hd6_show                ; channel 6: the flashlight's colour, or BG2's scroll (a stage card's caption, the tally)
-  beq @c6
-  lda #$03
+  bne :+
+  jmp @c6
+: cmp #3
+  bne :+
+  lda #$03                    ; (3: a dark stage's colour math per line, CGADSUB ×2 and COLDATA ×2: beam.s DarkFix)
+  sta $4360
+  lda #<CGADSUB
+  sta $4361
+  jmp @on
+: lda #$03
   sta $4360
   lda #<BG2HOFS
   sta $4361
