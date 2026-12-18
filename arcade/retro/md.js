@@ -15,7 +15,7 @@
     x.md_init(1);                                      // ABGR words = RGBA bytes
     if (rom.length > 0x800000) throw new Error('ROM is larger than 8 MiB');
     new Uint8Array(x.memory.buffer).set(rom, x.md_rom_buffer());
-    if (!x.md_load(rom.length, 0)) throw new Error('not a Mega Drive ROM');
+    if (!x.md_load(rom.length, 0)) throw new Error('not an MD ROM');
     x.md_set_six_button(0, opts && opts.six ? 1 : 0); x.md_set_six_button(1, 0);
     // no output low-pass (md_set_audio_filter stays off): it only made the sound smaller and duller (こあ「丸ないほうがいいかも」).
     // The fizz is fixed at its sources in the core instead — see md/README.md

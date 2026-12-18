@@ -62,7 +62,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/pettantan-md.webp?v=3', cast: 'images/box/pettantan-fc-cast.webp?v=2', logo: { ja: 'images/box/pettantan-logo-ja.webp?v=3', en: 'images/box/pettantan-logo-en.webp?v=3' }, y: 0.46 },
     cart: { color: '#2a2a31', ink: '#3b8cff' }, shots: ['images/pettantan-md-1.webp?v=1', 'images/pettantan-md-2.webp?v=1', 'images/pettantan-md-3.webp?v=1', 'images/pettantan-md-4.webp?v=1', 'images/pettantan-md-5.webp?v=1'],
     arcade: '../../bitbox/?g=mochi', tags: ['mochi', 'dango', 'yokai', 'tsukimi', '団子', '妖怪'],
-    spec: 'MEGA DRIVE · 3-button pad · SRAM',
+    spec: 'MD · 3-button pad · SRAM',
     // touch: the halves of the screen (left: a lever with nothing drawn, right: jump), the buttons see-through (app.js half)
     touchHalf: true,
     // the ROM's mark for the lever: 1 at a ladder or a pole, where up / down turn more readily (app.js readNear; the
@@ -118,7 +118,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/ghost-ng.webp?v=2', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#4a2c8c' },
     cart: { color: '#bdb9c6', ink: '#9b8cd8' }, shots: ['images/ghost-sfc-1.webp?v=2', 'images/ghost-sfc-2.webp?v=1', 'images/ghost-sfc-3.webp?v=1', 'images/ghost-sfc-4.webp?v=1', 'images/ghost-sfc-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'スーファミ', 'super famicom', 'snes'],
-    spec: 'SUPER FAMICOM · LoROM FastROM · Battery RAM',
+    spec: 'SFC · LoROM FastROM · Battery RAM',
     // B jumps, Y (and A) the flashlight, as the ROM reads them (src/play.s PAD_JUMP / PAD_LIGHT)
     pad: [['y', 'light'], ['b', 'jump']], small: [['sel', 'select'], ['st', 'start']], lbl: { a: 'light' },
   },
@@ -131,7 +131,7 @@ window.RETRO_GAMES = [
     box: { key: 'images/box/ghost-ng.webp?v=2', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#e8541c' },
     cart: { color: '#e9e6ee', ink: '#ff7a1a' }, shots: ['images/ghost-pce-1.webp?v=1', 'images/ghost-pce-2.webp?v=1', 'images/ghost-pce-3.webp?v=2', 'images/ghost-pce-4.webp?v=3', 'images/ghost-pce-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'PCエンジン', 'pc engine', 'turbografx', 'hucard'],
-    spec: 'PC ENGINE · HuCARD (SF2 mapper) · backup RAM',
+    spec: 'PCE · HuCARD (SF2 mapper) · backup RAM',
     // I jumps, II the flashlight (src/play.c, as the arcade original's jump / light); on a pad like the arcade original: A B
     // jump, X Y (and RB / RT) light, as the NEOGEO GHOST TRAIN; the keyboard is already the arcade's: Z jumps, X lights
     pad: [['ii', 'light'], ['i', 'jump']], small: [['sel', 'select'], ['st', 'run']],
