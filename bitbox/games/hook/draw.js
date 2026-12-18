@@ -427,18 +427,21 @@ Object.assign(G, {
   },
   // a burning tower in the night behind the title: the skyline, the tower, flames in its windows, the ladder rising
   titleScene(f) {
-    const def = { skin: 'spire', nb: true };
+    const def = { skin: 'spire', nb: true }, GY = 272;   // GY: the street line
     SC.sky(def, 0, f, 0, SH);
     const g = D.g;
-    for (let i = 0; i < 11; i++) g.drawImage(SC.floorTile('brick', i % SC.VARS), FAC, 260 - (i + 1) * 32);
+    for (let i = 0; i < 11; i++) g.drawImage(SC.floorTile('brick', i % SC.VARS), FAC, GY - 32 - (i + 1) * 32);
     const sootP = SC.soot();
     for (let i = 0; i < 11; i++) for (let c = 0; c < 5; c++) {
-      const x = 66 + c * 36, y = 260 - (i + 1) * 32 + 6, k = hsh(i, c), v = Math.floor(hsh(i * 3, c) * 12);
+      const x = 66 + c * 36, y = GY - 32 - (i + 1) * 32 + 6, k = hsh(i, c), v = Math.floor(hsh(i * 3, c) * 12);
       if (k < 0.3) { g.drawImage(sootP, x - 4, y - 24); g.drawImage(SC.winPic('brick', 'fire', v, ((f >> 2) + c) & 1), x, y); g.save(); g.beginPath(); g.rect(x + 1, y + 1, 20, 18); g.clip(); SC.flame(x, y + 19, 22, 20, f, i * 5 + c, 0.8); g.restore(); }
       else g.drawImage(SC.winPic('brick', k < 0.45 ? 'lit' : 'dark', v), x, y);
     }
-    for (let i = 0; i < 11; i++) for (let c = 0; c < 5; c++) if (hsh(i, c) < 0.18) SC.flame(66 + c * 36 - 3, 260 - (i + 1) * 32 + 27, 28, 24, f, i * 5 + c + 9, 0.9);
-    SC.corner('brick', 0, 260);
+    for (let i = 0; i < 11; i++) for (let c = 0; c < 5; c++) if (hsh(i, c) < 0.18) SC.flame(66 + c * 36 - 3, GY - 32 - (i + 1) * 32 + 27, 28, 24, f, i * 5 + c + 9, 0.9);
+    SC.corner('brick', 0, GY);
+    // the building stands on the street: its ground floor and entrance, the pavement and the kerb (the high scores' box
+    // covers the road below)
+    SC.street(GY, f); SC.lobby('brick', GY, f, 'ELM COURT');
     // the ladder from the bottom left, the bucket near the top, the water arcing into a window
     const bx = 150 + Math.round(Math.sin(f / 70) * 8), by = 150;
     for (let s = 0; s < 1; s += 0.006) { const x = Math.round(10 + (bx - 19) * s), y = Math.round(330 - (330 - by) * s); D.px(x - 3, y, '8'); D.px(x + 3, y + 1, '9'); if (Math.round(s * 166) % 3 === 0) line(x - 2, y, x + 2, y + 1, '9'); }
