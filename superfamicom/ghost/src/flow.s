@@ -165,6 +165,34 @@ GameStage:
 @hud: jsl HudUpdate
   VMARK 7
   jsl TallyPrio
+.ifdef CFT
+  A8
+  lda f:$002137
+  lda f:$00213F
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  sta f:$7FE000
+.endif
+  lda card_on                ; (the card whole: what is behind it gives way on a full line)
+  beq :+
+  jsl CardFit
+:
+.ifdef CFT
+  A8
+  lda f:$002137
+  lda f:$00213F
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  sta f:$7FE002
+.endif
   jsl OamEnd
   VMARK 8
   jsl CardTick
@@ -205,7 +233,20 @@ GameStage:
   beq :+
   lda #LD_SHED_T
   sta f:ld_shed
-: inc frame
+:
+.ifdef CFT
+  A8
+  lda f:$002137
+  lda f:$00213F
+  lda f:$00213D
+  xba
+  lda f:$00213D
+  and #1
+  xba
+  A16
+  sta f:$7FE004
+.endif
+  inc frame
   jsl WaitFrame
   lda nmi_count
   sta f:ld_nmi

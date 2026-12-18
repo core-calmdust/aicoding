@@ -282,9 +282,7 @@ GamePause:
   SFX SFX_PAUSE
   lda #1
   jsl SndPause
-  jsl PauseShow              ; (the word PAUSE: pause.s)
-  lda #$07
-  sta sh_inidisp
+  jsl PauseShow              ; (the word PAUSE: pause.s; the picture dimmed by the colour math there, the word not)
   lda pad
   sta pad_old
 @w: lda #1                    ; (NMI shows the same frame again, at this brightness)

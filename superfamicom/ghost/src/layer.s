@@ -166,6 +166,21 @@ LayerInit:
   ldx ll
   rtl
 
+; AhDropAll: every layer's column ahead out again, before the boss's lap moves the columns' records under them (one
+; left part in came back over a column of other cells: こあ 2026-12-18「ラスボス倒したらしばらく停止しました」)
+AhDropAll:
+  .a16
+  .i16
+  ldx #0
+: stx ll
+  jsr AhDrop
+  ldx ll
+  inx
+  inx
+  cpx #6
+  bne :-
+  rtl
+
 ; RwInval: RowWin's per map column numbers forgotten (a new world, or its columns' records moved: the boss's lap)
 RwInval:
   .a16
@@ -392,11 +407,13 @@ AhCells:
   ldx ll
   lda f:ah_k,x
   beq @cell
-  sta t0                     ; (past the cells done)
+  sta t0                     ; (past the cells done; never below none: a stale count ran it through 64K cells)
   lda cn
   sec
   sbc t0
-  sta cn
+  bcs :+
+  lda #0
+: sta cn
   lda t0
   asl
   adc t0

@@ -14,12 +14,79 @@ dbg_inv = DBG+10             ; 1 = no misses (flow.s Die, the auto jump)
 dbg_bgm = DBG+12
 dbg_sfx = DBG+14
 dbg_row = DBG+16
+dbg_in = DBG+18              ; 1 = in the debug mode (DbgHook leaves it to the page itself)
 DB_ROWS = 9
 DB_Y0 = 44                   ; the first row's top, 16 apart
 DB_XL = 40                   ; the labels' x, the values'
 DB_XV = 152
 
 .segment "CODE1"
+
+; DbgHook (sys.s WaitFrame, every frame, A16 I16): SELECT + R anywhere → the debug mode (こあ 2026-12-18「デバッグ
+; メニューへはいつでも行けるように」). The title keeps its own check (story.s StPlay: it puts the language back)
+DbgHook:
+  lda pad
+  and #PAD_SELECT|PAD_R
+  cmp #PAD_SELECT|PAD_R
+  bne @r
+  lda pad_new
+  and #PAD_SELECT|PAD_R
+  beq @r
+  lda f:dbg_in
+  bne @r
+  lda f:st_on                ; (the title: its own)
+  beq :+
+  lda f:st_fl
+  bit #SF_TITLE
+  bne @r
+: jml DebugAny
+@r: rtl
+
+; DebugAny: from wherever the frame was (the stack dropped): the sound and the screen off, the page; then the title
+; (EXIT / A) or the game (START GAME)
+DebugAny:
+  AI16
+  ldx #$1FFF
+  txs
+  jsl SndStop
+  jsr DbOff
+  lda #1
+  sta f:dbg_in
+  jsl DebugMenu
+  pha
+  lda #0
+  sta f:dbg_in
+  pla
+  cmp #0
+  beq :+
+  jsr DbOff
+  jml GameStart
+: MUS MUS_TITLE
+  lda #0
+  sta f:mn_ph
+  jml StoryAttract
+
+; DbOff: as story.s StOff (the screen off, the video and HDMA set up anew, nothing queued)
+DbOff:
+  .a16
+  .i16
+  jsl ScreenOff
+  lda #0
+  sta f:st_on
+  A8
+  sta f:PS_ON
+  A16
+  jsl VideoInit
+  jsl HdmaInit
+  jsl OamClear
+  stz vq_n
+  stz vq_bytes
+  stz cg_n
+  stz sh_bg1h
+  stz sh_bg1v
+  stz sh_bg2h
+  stz sh_bg2v
+  rts
 
 ; DebugMenu (the title, SELECT + R) → A: 0 back to the title, 1 START GAME (dbg_go set)
 DebugMenu:
