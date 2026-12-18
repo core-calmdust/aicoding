@@ -404,6 +404,14 @@ BossStep:
 : stz bo_wait
   MUS MUS_BOSS               ; (after a miss: the cart past bossX again)
 : inc bo_t
+.ifdef BOSS_KILL
+  lda bo_t                   ; (a test build: the boss falls BOSS_KILL frames into the fight)
+  cmp #BOSS_KILL
+  bne :+
+  jsr BossDie
+  rtl
+:
+.endif
   lda bo_hit
   beq :+
   dec bo_hit
