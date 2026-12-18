@@ -35,7 +35,11 @@ BITBOX ARCADE のゲームを家庭用ゲーム機の本物の ROM にした「�
 ## ダウンロードは ZIP（2026-12-19 こあ2「ROMデータはZIPにして、パッケージ・カセットの画像、簡単なクレジットテキストみたいなのを入れてください」）
 
 - 「ROMをダウンロード（ZIP）」（詳細とプレイ画面のメニュー、`a[data-zip]`）を押すと `zip.js` がブラウザで ZIP を作る：`<id>/` に ROM・`CREDITS.txt`（日英：機種・型番・公開日・ROM・遊び方・制作（CALMDUST / Archetypes Inc.）・原作・© 2026 Archetypes Inc. · © 2026 CALMDUST）・`images/box.png`（少し回した箱）・`box-front.png`・`box-back.png`・`cart.png`（PCE は `card.png`）。ROM はその場で取るので常に最新。失敗したら ROM だけを落とす。
-- 画像は `tools/retro-packshots.js` がポータルの描画そのものを透明背景で撮り、`images/pack/<id>-<ja|en>-<種類>.webp` に置く（ja 以外の言語は en）。ZIP では PNG にする。箱・カセット・新作を変えたら撮り直して `zip.js` の `PACK_V` を上げる。
+- 画像は `tools/retro-packshots.js` がポータルの描画そのものを透明背景で撮り、`images/pack/<id>-<ja|en>-<種類>.webp` に置く（ja 以外の言語は en）。ZIP では PNG にする。高解像度（こあ2「添付のボックス画像は高解像度で欲しいです」「カセットも」）：4倍で撮る（16-BIT の箱で約1400×2000、カセットは幅約3000）。箱・カセット・新作を変えたら撮り直して `zip.js` の `PACK_V` を上げる。
+
+## カセットの BiTBOX 印（2026-12-19 こあ2「カセットのBiTBOXロゴ、グラデとかを入れずにオリジナルのデザインのままにして欲しい」）
+
+- カセットの BiTBOX はロゴの字そのまま（images/bitbox-word[-ink].svg ＋キューブ）。クロームのグラデや別の書体で書かない（AES の帯 aesBand も）。
 
 ## 並び順メニュー・ヒーローのカセット（2026-12-19 こあ2）
 
