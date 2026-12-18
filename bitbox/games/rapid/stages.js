@@ -208,10 +208,11 @@ const tut = [];
    ×1.27; the first stretch from the dock a second more). こあ2 2026-12-15「時間制限があまり機能してない（ゆるい）ので、
    ある程度飛ばさないと時間制限に弾かれる調整の方がいい」: at ×1.65 the carried-over time made the clock harmless after
    the first bell. Now (the real game, an MPC bot with the enemies): paddling on all the way leaves 9–18 s at the end
-   (the least on the way 4–6 s), easing off a quarter of the time leaves 0–4 s at the tightest, half the time is the flood. */
-STAGE1.cps = [1500, 3000, 4500]; STAGE1.tl = [18, 13, 15, 14];
-STAGE2.cps = [1600, 3150, 4450]; STAGE2.tl = [20, 16, 15, 19];
-STAGE3.cps = [1270, 2680, 3930]; STAGE3.tl = [13, 11, 10, 11];
+   (the least on the way 4–6 s), easing off a quarter of the time leaves 0–4 s at the tightest, half the time is the flood.
+   こあ2 2026-12-19「特に序盤ステージは時間制限がきついかも（2、3秒程度緩めるだけで良い）」: rivers 1 and 2 have 3 s more, river 3 2 s. */
+STAGE1.cps = [1500, 3000, 4500]; STAGE1.tl = [19, 14, 16, 14];
+STAGE2.cps = [1600, 3150, 4450]; STAGE2.tl = [21, 17, 16, 19];
+STAGE3.cps = [1270, 2680, 3930]; STAGE3.tl = [14, 12, 10, 11];
 STAGE4.cps = [1520, 3050, 4580]; STAGE4.tl = [20, 17, 15, 16];
 STAGE5.cps = [1260, 2520, 3780]; STAGE5.tl = [15, 13, 14, 14];
 
