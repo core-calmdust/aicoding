@@ -21,7 +21,7 @@ const KEY_W = 960, KEY_H = 1280;          // the size every front painting is dr
 // package at one scale, so the consoles' boxes keep their true sizes against each other
 const TILE_MIN = () => (window.innerWidth <= 600 ? 0 : 340), TILE_GAP = () => (window.innerWidth <= 600 ? 18 : 26);
 // how far the cartridge hangs past the box's slot on a tile (lobby.css .slot .ct right), to centre and size the pair
-const OVER = { neogeo: 0.24, pce: 0.06 };
+const OVER = { neogeo: 0.3, pce: 0.06 };
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let api = null;                           // { T, esc, lang(), titleOf, avail, checkRom }
 const $ = (id) => document.getElementById(id);

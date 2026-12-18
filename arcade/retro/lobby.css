@@ -82,7 +82,7 @@ body.lobby .brand span{color:var(--ink);font-weight:600}
 .slot.s-neogeo .turn{transform:translateY(-6px) rotateY(20deg) rotateX(-3deg)}
 .slot .bx .fr{box-shadow:0 0 0 .5px rgba(0,0,0,.25)}
 .rack .slot .ct{position:absolute;z-index:3;right:calc(var(--ov) * -100%);bottom:-6px;width:62%;transform:rotate(-5deg);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 8px 7px rgba(29,20,12,.35))}
-.rack .slot.s-md .ct{width:64%}.rack .slot.s-nes .ct{width:54%}.rack .slot.s-pce .ct{width:30%}.rack .slot.s-neogeo .ct{width:48%;bottom:-8px}.rack .slot.s-sfc .ct{width:60%}
+.rack .slot.s-md .ct{width:64%}.rack .slot.s-nes .ct{width:54%}.rack .slot.s-pce .ct{width:30%}.rack .slot.s-neogeo .ct{width:44%;bottom:-10px}.rack .slot.s-sfc .ct{width:60%}
 .slot .ct svg{display:block;width:100%;height:auto}
 .slot .pool{position:absolute;left:-14%;right:-14%;bottom:-12px;height:28px;border-radius:50%;background:radial-gradient(closest-side,rgba(29,20,12,.32),transparent);pointer-events:none;transition:opacity .3s}
 .slot:hover .turn,.slot:has(.pk:focus-visible) .turn{transform:translateY(-10px) rotateY(7deg) rotateX(-2deg)}
@@ -191,7 +191,7 @@ html[dir=rtl] .rd-info{padding:50px 18px 34px 44px}
   .rd-turn{position:relative;top:-70px}
   .rd-cart{bottom:150px}
   .s-nes .rd-turn{top:-96px}.s-nes .rd-cart{bottom:170px}
-  .s-neogeo .rd-turn{top:-76px}.s-neogeo .rd-cart{bottom:134px}
+  .s-neogeo .rd-turn{top:-60px}.s-neogeo .rd-cart{bottom:96px;right:3%;width:34%}
   .s-pce .rd-turn{top:-50px}.s-pce .rd-cart{bottom:236px}
   .rd-spot{bottom:120px}
 }
