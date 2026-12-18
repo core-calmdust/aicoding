@@ -323,7 +323,11 @@ html[lang=ja] .rt-b[data-tab=all] .tl,html[lang^=zh] .rt-b[data-tab=all] .tl,htm
 .s-neogeo .bk-ic span{background:linear-gradient(160deg,#2a2730,#050406);box-shadow:inset 0 0 0 calc(var(--u) * .3) #e8b84a;color:#f2d68a}
 .s-neogeo .bk-d{color:#f0e2c4;font-size:calc(var(--u) * 2.3 * var(--fs,1))}
 .s-neogeo .bk-lg{width:80%}
-.s-neogeo .bk-sh{top:39%;height:27%}
+.s-neogeo .bk-sh{top:36%;height:27%}
+.s-neogeo .bk-pts{top:64.6%;row-gap:calc(var(--u) * 1)}.s-neogeo .bk-pts li{line-height:1.28}
+.s-neogeo .bk-nt{left:5%;right:5%;bottom:16.9%;padding:calc(var(--u) * .9) calc(var(--u) * 1.8);box-sizing:border-box;border:calc(var(--u) * .25) solid rgba(232,184,74,.55);border-radius:calc(var(--u) * .5);font-size:calc(var(--u) * 1.4 * var(--fs,1));line-height:1.4;color:rgba(240,226,196,.72)}
+.s-neogeo .bk-nt b{color:#f2d68a;margin-right:calc(var(--u) * .8)}
+.s-neogeo .bk-ft{bottom:5.6%}
 
 /* cartridge text (inside the SVG) */
 .cart .emb{font:900 9px 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:2px}
@@ -445,6 +449,39 @@ html[dir=rtl] .rd-info{padding:46px 20px 34px 40px}
 .s-sfc .sp-c{background:#0b0a10}
 .s-sfc .sp-r{background:linear-gradient(180deg,transparent 20%,#fff 20% 32%,transparent 32% 60%,rgba(255,255,255,.5) 60% 72%,transparent 72%)}
 .s-sfc .bk-top{background:var(--bc)}
+/* the SFC back (portal.js sfcBack, こあ 2026-12-19「SFC裏面パッケージを豪華に」): the colour band, the painting across the
+   head with the title, the story panel, four framed shots over their numbered points, the notice, the foot band */
+.s-sfc .bk-in.sbk{background:radial-gradient(circle at 1px 1px,rgba(190,170,255,.09) 1px,transparent 1.4px) 0 0/calc(var(--u) * 2.4) calc(var(--u) * 2.4),radial-gradient(90% 40% at 50% 55%,#2a1a5c,transparent 75%),linear-gradient(180deg,#120c2a,#0a0718)}
+.sb-hd{left:0;right:0;top:0;height:6.4%;display:flex;align-items:center;justify-content:space-between;padding:0 calc(var(--u) * 5);box-sizing:border-box;background:var(--bc);color:#fff;z-index:2;box-shadow:0 calc(var(--u) * .5) 0 rgba(255,255,255,.18)}
+.sb-wm{display:flex;align-items:center;gap:calc(var(--u) * 1.4)}
+.sb-wm .cube{width:calc(var(--u) * 4.4);height:auto}.sb-wm .bw{height:calc(var(--u) * 3.4)}
+.sb-wm i{font:800 normal calc(var(--u) * 2.1)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.2em;opacity:.9}
+.sb-tab{font:900 calc(var(--u) * 2.8)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.1em;padding:calc(var(--u) * 1) calc(var(--u) * 1.8);background:#0b0a10;box-shadow:0 0 0 calc(var(--u) * .35) rgba(255,255,255,.35)}
+.sb-hero{left:0;right:0;top:6.4%;height:16.5%;overflow:hidden}
+.sb-hero .ka{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:.8}
+.sb-fd{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,7,24,.15),rgba(10,7,24,.05) 45%,#0f0a24 98%)}
+.sb-lg{position:absolute;left:12%;width:76%;height:auto;top:calc(var(--u) * 3);filter:drop-shadow(0 calc(var(--u) * .6) calc(var(--u) * 1) rgba(0,0,0,.7))}
+.sb-st{left:5%;right:5%;top:23.6%;padding:calc(var(--u) * 2.4) calc(var(--u) * 3) calc(var(--u) * 1.8);box-sizing:border-box;border:calc(var(--u) * .4) solid #b9a8ff;border-radius:calc(var(--u) * 1.6);background:linear-gradient(180deg,rgba(74,44,140,.5),rgba(20,12,46,.7));box-shadow:inset 0 0 0 calc(var(--u) * .6) rgba(10,7,24,.6),0 0 0 calc(var(--u) * .25) rgba(185,168,255,.3)}
+.sb-tg{position:absolute;left:calc(var(--u) * 4);top:calc(var(--u) * -2);padding:calc(var(--u) * .7) calc(var(--u) * 2);background:var(--bc);border:calc(var(--u) * .35) solid #b9a8ff;border-radius:calc(var(--u) * 3);font:900 calc(var(--u) * 2)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:.22em;color:#fff}
+.sb-st p{margin:0;font-weight:600;font-size:calc(var(--u) * 2.45 * var(--fs,1));line-height:1.45;color:#e6dfff}
+.sb-gr{left:9%;right:9%;top:33%;margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u) * 1.8) calc(var(--u) * 4)}
+.sb-gr li{display:flex;flex-direction:column;gap:calc(var(--u) * 1.1);min-width:0}
+.sb-im{position:relative;display:block;aspect-ratio:8/7;background:#000;box-shadow:0 0 0 calc(var(--u) * .55) #efeaff,0 0 0 calc(var(--u) * .9) #4a2c8c,0 calc(var(--u) * 1.2) calc(var(--u) * 2) rgba(0,0,0,.7)}
+.sb-im img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.sb-im b{position:absolute;left:calc(var(--u) * -1.6);top:calc(var(--u) * -1.6);width:calc(var(--u) * 5);height:calc(var(--u) * 5);border-radius:50%;display:grid;place-items:center;font:900 calc(var(--u) * 2.8)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;color:#fff;background:radial-gradient(circle at 38% 32%,#c9b8ff,#7a5ae0 55%,#3a2280);box-shadow:0 0 0 calc(var(--u) * .4) #fff,0 calc(var(--u) * .5) calc(var(--u) * .8) rgba(0,0,0,.6)}
+.sb-gr p{margin:0;min-height:2.7em;font-weight:700;font-size:calc(var(--u) * 2.1);line-height:1.3;color:#f2eeff}
+.sb-nt{left:5%;right:5%;bottom:12.8%;padding:calc(var(--u) * 1.2) calc(var(--u) * 2);box-sizing:border-box;border:calc(var(--u) * .25) solid rgba(255,255,255,.4);border-radius:calc(var(--u) * .6);color:rgba(255,255,255,.75)}
+.sb-nt b{display:block;font:800 calc(var(--u) * 1.75)/1.2 system-ui,sans-serif;margin-bottom:calc(var(--u) * .5)}
+.sb-nt p{margin:0;font-size:calc(var(--u) * 1.45);line-height:1.4}
+.sb-ft{left:0;right:0;bottom:0;height:11.5%;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u) * 2);padding:0 calc(var(--u) * 5);box-sizing:border-box;background:var(--bc);box-shadow:0 calc(var(--u) * -.5) 0 rgba(255,255,255,.18)}
+.sb-ic{display:flex;gap:calc(var(--u) * 1.2);align-items:center}
+.sb-ic span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(var(--u) * 8);height:calc(var(--u) * 8);border-radius:calc(var(--u) * 1);background:#0b0a10;color:#fff;box-shadow:inset 0 0 0 calc(var(--u) * .3) rgba(255,255,255,.55);line-height:.9}
+.sb-ic b{font:900 calc(var(--u) * 3.2)/1 'Arial Black','Helvetica Neue',Arial,sans-serif;letter-spacing:-.04em}
+.sb-ic i{font:800 normal calc(var(--u) * 1.2)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.08em;margin-top:calc(var(--u) * .6)}
+.sb-ic .bu svg{width:calc(var(--u) * 4.4);height:auto}
+.sb-ic span.g{display:none}
+.sb-co{display:flex;flex-direction:column;gap:calc(var(--u) * .6);margin-right:auto;color:rgba(255,255,255,.9);font:400 normal calc(var(--u) * 1.7)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:.03em}
+.sb-ft .bk-bar{flex:none;padding:calc(var(--u) * .8) calc(var(--u) * 1.2)}.sb-ft .bk-bar i{width:calc(var(--u) * 17);height:calc(var(--u) * 5.6)}
 
 /* PCE / TG16 — the card's jewel case (portal.js huFront): the black hinge strip down the left, clear plastic round the
    insert, the insert all painting (the title over it, our mark at the top left, the small print at the foot) */
