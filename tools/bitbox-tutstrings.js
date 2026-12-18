@@ -22,6 +22,7 @@ const BASE = process.env.BB_BASE || 'http://localhost:8765';
       for (const o of ls.options) {
         ls.value = o.value; ls.dispatchEvent(new Event('change')); r[o.value] = [];
         for (let i = 0; i < n; i++) { G.S.tut.i = i; const k = G.tutInfo().key, t = G.tutStr(k + 't'); r[o.value].push(G.tutStr(k)); if (t !== k + 't') r[o.value].push(t); }   // (+ a touch screen's own line, <key>t)
+        for (const L of (G.TUT || [])) for (const k of [L.keyP, L.keyT]) if (k) r[o.value].push(G.tutStr(k));   // (+ the lines a game keeps per device: TUT keyP / keyT, HOOK & LADDER)
       }
       return r;
     });

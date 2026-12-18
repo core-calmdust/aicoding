@@ -84,7 +84,10 @@ body.nocrt #disp{filter:none}
 /* half-touch buttons: see-through, so they keep out of the way of the game (こあ2 2026-12-15「ボタンは半透明で目立たない感じに」) */
 #pad.half .pb,#pad.half.over .pb,#pad.half.ghost .pb{opacity:.3}
 #pad.half .pb.on,#pad.half.over .pb.on,#pad.half.ghost .pb.on{opacity:.55}
-body.lsp .dpad.aim small{display:none}   /* sideways there is no room under the stick (the ? panel names it) */
+body.lsp .dpad.aim small{display:none}
+/* a twin game's own button (game.twinB: HOOK & LADDER's hook) beside the aim stick: a little see-through, like the sticks at rest */
+#pad.twinB .pbB{opacity:.6;margin-bottom:26px}
+#pad.twinB .pbB.on{opacity:.85}   /* sideways there is no room under the stick (the ? panel names it) */
 /* the tutorial line for scripts the arcade font can't spell: the in-game box, laid over the top of the screen */
 #startHint small{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.03em;color:#66646f;text-align:center;animation:none}
 #startHint{position:absolute;left:50%;transform:translateX(-50%);z-index:4;padding:7px 18px 8px;border-radius:18px;background:radial-gradient(rgba(29,20,12,.085) 1.1px,transparent 1.5px) 0 0/14px 14px,#ffffff;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 12px 26px rgba(0,0,0,.45);color:#1d140c;font-size:17px;font-weight:700;letter-spacing:.06em;pointer-events:none;white-space:nowrap}

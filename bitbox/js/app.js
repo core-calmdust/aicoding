@@ -40,7 +40,7 @@ function applyLang(cab = true) {
   dirtyScr = true;
   // the story is drawn in Japanese for 'ja'; the printed cards and the stills of every game in the row follow the language
   for (const g of BB.GAMES) { g.lang = lang; const c = cabOf(g); if (c) c.lang = lang; }
-  BB.TF.setLang(lang, 8);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
+  BB.TF.setLang(lang, 9);   // the tutorial lines' dot letters (js/tutfont/<lang>.js; keep the number in step with the files)
   if (cab && window.Cab && Cab.ok) { stills(); Cab.redraw(); }
   $('padA').dataset.t = PADL.a; $('padB').dataset.t = PADL.b; $('padAim').dataset.t = PADL.aim || PADL.b;
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -487,6 +487,7 @@ function artFor(e) {
   return (ARTS[e.id] = {
     id: e.id, aspect: tate ? 'tate' : 'yoko', screenCanvas: still,
     alpha: e.pre ? 'pre' : e.alpha ? 'alpha' : false,
+    twin: !!e.twin,   // games.js twin: a twin-stick cabinet (two levers and one button: cabinet3d.js)
     gun: !!e.gun,   // games.js gun: a gun cabinet (the blaster in its holster, one big button: cabinet3d.js)   // games.js pre / alpha: the PRE-ALPHA / ALPHA mark on its cabinet (js/alpha.js)
     no: Math.max(1, (window.BB_LIST || []).findIndex(x => x.id === e.id) + 1), title: e.title,   // the collector's plate on the side
     // is the art complete? (Cab paints a cabinet's sheets once, when this says so: all the game's scripts are in (adopt)
@@ -1133,13 +1134,15 @@ function twinCheck() {
   // lever), its arrows and knob showing the way held, so a first-timer sees there is a lever (こあ2 2026-12-15「ゲーム開始時に
   // 操作レバーが無いのが初見の人からすると違和感ありあり」; guideSet). The twin's left half stays bare (こあ2「レバーなし」)
   // twin: both sticks drawn (see-through at rest, under the finger while held: levAt), the right half aims (azone)
-  pB.hidden = on; $('dpad').hidden = false; dpad.classList.toggle('guide', half || on); apad.classList.toggle('guide', on); az.hidden = !on; mz.classList.toggle('lev', on);
+  // (a twin game with twinB keeps B as a button beside the aim half: HOOK & LADDER's hook, こあ2 2026-12-18)
+  const keepB = on && !!game.twinB;
+  pB.hidden = on && !keepB; $('dpad').hidden = false; dpad.classList.toggle('guide', half || on); apad.classList.toggle('guide', on); az.hidden = !on; mz.classList.toggle('lev', on);
   if (flip) { $('dpad').hidden = true; pB.hidden = true; }   // a flipper game: the halves are the flippers, nothing drawn over them
-  if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('half', half);
+  if (!half) guideSet(null); pA.hidden = mzOn && !showA; pd.classList.toggle('twin', on); pd.classList.toggle('twinB', keepB); pd.classList.toggle('half', half);
   if (!on) apClear(); if (!mzOn) mzClear(); if (!half) jzClear();
   if (mzOn && dpId !== null) { dpId = null; dpClear(); }
   if (pA.hidden) { IN.up('a', 4); pA.classList.remove('on'); }
-  if (on) { IN.up('b', 4); pB.classList.remove('on'); }
+  if (on && !keepB) { IN.up('b', 4); pB.classList.remove('on'); }
   placePad();
 }
 // tap the cabinet / screen to start (attract)

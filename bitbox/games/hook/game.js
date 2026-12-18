@@ -1,7 +1,9 @@
 /* HOOK & LADDER — a rescue on a burning tower, on a TATE screen. claude/bitbox-hook-spec.md.
    RUBY rides the bucket at the top of LADDER 9's ladder. Up / down runs the ladder out and in (the screen follows her up
    the building), left / right swings it — the longer the ladder, the more it sways and the longer the sway rings on.
-   Holding A sprays water (the lever aims the nozzle); B throws the hook onto the wall and holds the ladder still (and,
+   A twin-stick game (こあ2 2026-12-18「ツインスティック向けのゲームに統一」): the second stick (a pad's right stick, the
+   arrow keys or the mouse, the right half of a phone's screen) sprays water the way it is pushed while the lever keeps
+   moving the ladder; a button (B, or any: A, the shoulders) throws the hook onto the wall and holds the ladder still (and,
    beside a standpipe, fills the tank). People at the windows climb aboard when the bucket stops in front of them and slide
    down the chute along the ladder; one who panics jumps, and must be caught in the bucket.
    The bosses live in bosses.js, the scenery (sky, city, facades, flames) in scenery.js. */
@@ -19,6 +21,9 @@ const PVX = 30, PVY = 30;                              // the turntable on the t
 
 /* ---------------- tuning ---------------- */
 const LIVES_MAX = 5;
+// the building's hold (stages.js struct, seconds at the base rate) times this (+0.004 a stage) (こあ2 2026-12-18「時間制限は現状あってないような
+// 感じなので厳しい方がいい」): a stage now has to be climbed with purpose
+const STRUCT_K = 0.5;
 const EXT_UP = 1, EXT_DN = 2;                           // the ladder runs out / in (px a frame): whole dots, so the tower scrolls
                                                        // one dot every frame (koa2 2026-12-12: 0.75 scrolled 1,1,1,0 and looked like a low frame rate)
 const SWING_ACC = 0.11, SWING_MAX = 1.35;              // the bucket's left / right command
@@ -26,7 +31,9 @@ const SPRAY_N = 2, SPRAY_V = 4.1, GRAV = 0.1;          // droplets a frame, thei
 const WATER_USE = 0.42, PUMP = 0.1, PIPE = 1.25;       // the tank: per frame of spraying, the truck's pump, a standpipe
 const DRY_OK = 20;                                       // a tank run dry sprays again from this much water
 const DOUSE = 0.028;                                   // fire one droplet takes off a window
-const HEAT_ROAR = 0.75, HEAT_BURN = 0.28, COOL = 0.35;
+// heat (こあ2 2026-12-18「ヒートも序盤あまり機能してない」): the flames reach past their window (HEAT_REACH, more when they roar), it
+// builds faster, and it only starts to cool off a little while after the bucket has left the flames (COOL_WAIT)
+const HEAT_ROAR = 1.05, HEAT_BURN = 0.5, COOL = 0.26, COOL_WAIT = 40, HEAT_REACH = 7;
 const BOARD_T = 26, SLIDE_T = 96;
 const WASD = { l: 'KeyA', r: 'KeyD', u: 'KeyW', d: 'KeyS' };
 const WOB = 84;                                          // frames a loose thing shakes before it comes away
@@ -58,11 +65,12 @@ const BOSSNAME = { beast: 'BLAZE BEAST', inferno: 'INFERNO' };
 
 /* ---------------- TRAINING (the lessons are played on the academy's practice tower) ---------------- */
 const TUT = [
-  { key: 'hTut1', goal: 'climb', n: 1 },    // run the ladder up to the marked floor
-  { key: 'hTut2', goal: 'douse', n: 3 },    // put out three windows
+  // key: a keyboard and mouse, keyP: a pad, keyT: a touch screen (the twin stick is a different thing on each)
+  { key: 'hTut1', keyP: 'hTut1P', keyT: 'hTut1T', goal: 'climb', n: 1 },    // run the ladder up to the marked floor
+  { key: 'hTut2', keyP: 'hTut2P', keyT: 'hTut2T', goal: 'douse', n: 3 },    // spray with the second stick while the ladder moves: three windows on three floors
   { key: 'hTut3', goal: 'save', n: 2 },     // stop in front of the people
   { key: 'hTut4', goal: 'catch', n: 2 },    // catch the jumpers
-  { key: 'hTut5', goal: 'hook', n: 1 },     // hook beside the standpipe and fill the tank
+  { key: 'hTut5', keyP: 'hTut5P', keyT: 'hTut5T', goal: 'hook', n: 1 },     // hook beside the standpipe and fill the tank
   { key: 'hTut6', goal: 'bug', n: 2 },      // knock the firebugs off their ropes
 ];
 
@@ -108,12 +116,13 @@ const JA = {
     smoke: ['熱くて通れない', '下の火を消そう'],
     lift: ['外壁を上り下りする', 'すきを見て通りぬけよう'],
   },
+  // { k: keyboard and mouse, p: pad, t: touch } or one pair for all
   tut: [
-    ['↑で はしごを伸ばして', '光る階まで 上ろう'],
-    ['{J}を押したまま レバーで狙い', '放水！ 窓の火を3つ消そう'],
+    { k: ['WASDで はしごを操作', 'Wで伸ばして 光る階へ'], p: ['左スティックで はしご操作', '上で伸ばして 光る階へ'], t: ['左半分で はしごを操作', '上へなぞって 光る階へ'] },
+    { k: ['矢印キーかマウスで放水！', '動きながら 火を3つ消そう'], p: ['右スティックの向きに放水！', '動きながら 火を3つ消そう'], t: ['右半分をなぞった向きに放水', '動きながら 火を3つ消そう'] },
     ['人のいる窓の前で止まると', '乗り移って 下へ降りる。2人'],
     ['飛び降りた人を', 'バスケットで受け止めて！2人'],
-    ['赤いバルブの横で{F}', 'フックを掛けて 水を補給'],
+    { k: ['赤いバルブの横で{F}', 'フックを掛けて 水を補給'], p: ['赤いバルブの横でLBかRB', 'フックを掛けて 水を補給'], t: ['赤いバルブの横でBボタン', 'フックを掛けて 水を補給'] },
     ['ロープの放火魔に水を当てて', '落とそう！2人'],
   ],
   op: [
@@ -129,6 +138,26 @@ const JA = {
 };
 /* /JA */
 
+/* ---------------- the mouse as the second stick (a PC) ----------------
+   Held down over the screen, it sprays toward the pointer; the game draws a sight where it points while it is over the
+   screen (and hides the system pointer there). Read outside the seeded state, like the keys. */
+const MOUSE = { x: 0, y: 0, down: false, t: -1e9, live: 0, on() { return performance.now() - this.t < 3000 && performance.now() - this.live < 200; } };
+(function () {
+  const el = () => document.getElementById('disp');
+  const at = e => {
+    const d = el(); if (!d || document.body.classList.contains('rot')) return false;
+    const r = d.getBoundingClientRect(); if (!r.width) return false;
+    MOUSE.x = (e.clientX - r.left) / r.width * SW; MOUSE.y = (e.clientY - r.top) / r.height * SH;
+    return MOUSE.x > -8 && MOUSE.x < SW + 8 && MOUSE.y > -8 && MOUSE.y < SH + 8;
+  };
+  const live = () => performance.now() - MOUSE.live < 200;
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !live()) return; if (at(e)) { MOUSE.t = performance.now(); IN.last = 'key'; } });
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || !live()) return; const d = el(); if (d && d.contains(e.target) && at(e)) { MOUSE.down = true; MOUSE.t = performance.now(); } });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') MOUSE.down = false; });
+  addEventListener('blur', () => { MOUSE.down = false; });
+  setInterval(() => { const d = el(); if (!d) return; const h = live() && MOUSE.on(); if ((d.style.cursor === 'none') !== h) d.style.cursor = h ? 'none' : ''; }, 100);
+})();
+
 const G = {
   id: RECKEY, name: 'HOOK & LADDER', screen: 'tate', w: SW, h: SH, color: '#ff4d6d',
   S: null, music: window.HookMusic,
@@ -143,10 +172,14 @@ const G = {
   restore(S) { this.S = S; S.mode = 'ready'; S.t = 0; },
   resumeSong(S) { return this.def().music; },
   saveLabel(S) { return 'STAGE ' + (S.stage + 1) + ' / ' + this.floorOf(S.P.y) + 'F'; },
-  padLabels: { a: 'hSpray', b: 'hHook' },
+  padLabels: { a: 'hHook', b: 'hHook', aim: 'hSpray' },
+  // twin stick on a phone (app.js twinCheck): the left half moves the ladder, the right half sprays, B (twinB) hooks
+  twinTouch() { const m = this.S && this.S.mode; return m === 'play' || m === 'ready' || m === 'dying' || m === 'intro' || m === 'clear'; },
+  twinB: true,
+  padR: 'a', padL: 'b',   // the shoulders hook too (LB / LT, RB / RT, R3): the right thumb is on the stick
   howKeys(touch) {
-    return touch ? [['✚ ↑↓', 'hExtL'], ['✚ ←→', 'hSwingL'], ['A + ✚', 'hSprayL'], ['B', 'hHookL']]
-      : [['↑ ↓ / W S', 'hExtL'], ['← → / A D', 'hSwingL'], ['Z / Space + ← → ↑ ↓', 'hSprayL'], ['X / Shift', 'hHookL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+    return touch ? [['☝ L', 'hMoveT'], ['☝ R', 'hSprayT'], ['B', 'hHookL']]
+      : [['W A S D / L-STICK', 'hMoveL'], ['← → ↑ ↓ / 🖱 / R-STICK', 'hSprayL'], ['X / Z / Space / LB RB', 'hHookL'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
   tutNote: 'hTutNote',
   logoAt: [120, 84],
@@ -164,7 +197,10 @@ const G = {
   dbg: {
     stages() { return STAGES.map(s => s.name); }, rounds: 9, hold: { lives: 'lives', time: 'P.water' }, timeWord: 'INFINITE WATER',
     jump(i, o) { const S = this.S; S.tut = null; S.stage = i; if (o.round) S.round = o.round; this.loadStage(); },
-    extra: [{ l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); } }],
+    extra: [{ l: 'PUT OUT ALL FIRES', run() { for (const w of this.S.win || []) if (w.fire > 0) { w.fire = 0; w.done = 1; } } },
+      { l: 'SAVE EVERYONE', run() { const S = this.S; for (const w of S.win || []) if (w.vic && w.vic.st === 'wait') { w.vic.st = 'gone'; S.saved++; } for (const g of S.gonds || []) if (g.vic && g.vic.st === 'wait') { g.vic.st = 'gone'; S.saved++; } } },
+      { l: 'TO THE ROOF', run() { const S = this.S; if (S.P) { S.P.y = this.roofY() - 40; S.P.hook = 0; } } },
+      { l: 'ENDING', run(o) { this.newGame(o.mode); const S = this.S; S.stage = STAGES.length - 1; this.loadStage(); S.mode = 'ending'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('ending'); } }],
   },
   newGame(gm) {
     gm = gm === 'arcade' || gm === 'easy' ? gm : 'normal';
@@ -218,8 +254,8 @@ const G = {
     if (!S.tut) S.trig.push({ k: 'deb', f: 3, done: 0 });   // things fall from the third floor on, every stage
     this.buildLoose();
     S.wins = S.win.length; S.roofN = def.roof || 0; S.roofSaved = 0;
-    S.struct = 100; S.drain = def.struct ? 100 / (def.struct * 60) : 0;
-    S.P = { x: 120, sx: 0, vx: 0, u: 0, y: STREET + 8, hook: 0, hookT: 0, aim: [0.6, -0.8], spray: 0, heat: 0, water: 100, inv: 0, emptyT: 0 };
+    S.struct = 100; S.drain = def.struct ? 100 / (def.struct * (STRUCT_K + 0.004 * (S.stage || 0)) * 60) * (S.gm === 'easy' ? 0.75 : 1) : 0;   // (the tall late towers a little more; EASY lasts longer)
+    S.P = { x: 120, sx: 0, vx: 0, u: 0, y: STREET + 8, hook: 0, hookT: 0, aim: [0.6, -0.8], spray: 0, heat: 0, water: 100, inv: 0, emptyT: 0, coolT: 0 };
     S.cam = 0; S.camT = 0;
     S.frame = S.frame || 0; S.mode = 'intro'; S.t = 0;
     if (!S.tut) { Chip.stop(); Chip.play('start'); }
@@ -263,20 +299,24 @@ const G = {
     if (S.tut) { if (live) this.stepTut(); return; }
     if (!live) return;
     // the building gives way, faster the more of it burns
-    if (!S.boss) { S.struct -= S.drain * (0.55 + 1.6 * this.burnFrac()); if (S.struct <= 0) { S.struct = 0; return this.die('struct'); } }
+    if (!S.boss) { S.struct -= S.drain * (0.75 + 1.9 * this.burnFrac()); if (S.struct <= 0) { S.struct = 0; return this.die('struct'); } }
     if (S.roofNag && S.P.y < this.roofY() - 40) S.roofNag = 0;
     if (S.P.heat >= 100) return this.die('heat');
     if (S.strikes >= 3) return this.die('strike');
     // the roof: the stage is won (or the boss comes)
     if (!S.boss && S.P.y >= this.roofY() - 6) {
       // everyone at the windows first: the roof waits until nobody is left inside
-      if (this.waiting()) { if (!S.roofNag) { S.roofNag = 1; Chip.sfx('warn'); this.pop('SAVE EVERYONE FIRST!', 120, S.P.y + 50, 'p', 110); } return; }
+      // and every fire out (こあ2 2026-12-18「全部鎮火した方がいいかも」): the fires left are pointed at from the screen's edges (drawWorld)
+      const wt = this.waiting(), bn = this.burning();
+      if (wt || bn) { if (!S.roofNag) { S.roofNag = 1; Chip.sfx('warn'); this.pop(wt ? 'SAVE EVERYONE FIRST!' : 'PUT OUT EVERY FIRE!', 120, S.P.y + 50, 'p', 110); } return; }
       if (this.def().boss && !S.bossDone && this.startBoss) return this.startBoss();
       return this.clear();
     }
   },
   burningNear(f) { let n = 0; for (const w of this.S.win) if (w.fire > 0.3 && Math.abs(w.f - f) <= 1) n++; return n; },
   waiting() { let n = 0; for (const w of this.S.win) if (w.vic && w.vic.st === 'wait') n++; for (const g of this.S.gonds || []) if (g.vic && g.vic.st === 'wait') n++; return n; },
+  // the windows still burning (the roof waits for them all to be out)
+  burning() { let n = 0; for (const w of this.S.win) if (w.fire > 0) n++; return n; },
   burnFrac() { const S = this.S; let n = 0; for (const w of S.win) if (w.fire > 0.3) n++; return n / Math.max(1, S.wins); },
 
   /* ---------------- the ladder and the bucket ---------------- */
@@ -290,15 +330,20 @@ const G = {
     if (S.gonds) for (const g of S.gonds) if (b.x1 > g.x0 && b.x0 < g.x1 && b.y1 > g.y && b.y0 < g.y + GOND_H) return g;
     return null;
   },
-  // the second stick: the pad's right stick (any angle), or the arrow keys while WASD is the lever (8 ways)
+  // the second stick (twin stick, こあ2 2026-12-18「ツインスティック向けに統一」): where the water goes, null when it is let go.
+  // A phone's right half (IN.aim2, app.js), a pad's right stick (any angle), the arrow keys (8 ways) or the mouse held
+  // down over the screen (toward the pointer, from the nozzle). The arrows never move the ladder (WASD does)
   twinAim() {
+    if (IN.aim2 != null) return [Math.cos(IN.aim2), Math.sin(IN.aim2)];
     const st = IN.stick2; if (st) { const n = Math.hypot(st[0], st[1]); return [st[0] / n, st[1] / n]; }
-    if (!this.kbTwin()) return null;
     const c = IN.codes, ax = (c.ArrowRight ? 1 : 0) - (c.ArrowLeft ? 1 : 0), ay = (c.ArrowDown ? 1 : 0) - (c.ArrowUp ? 1 : 0);
-    if (!ax && !ay) return null; const n = Math.hypot(ax, ay); return [ax / n, ay / n];
+    if (ax || ay) { const n = Math.hypot(ax, ay); return [ax / n, ay / n]; }
+    if (MOUSE.down && MOUSE.on()) { const P = this.S.P, dx = MOUSE.x - (P.x + P.sx), dy = MOUSE.y - this.sy(P.y + 15); if (dx * dx + dy * dy > 16) { const n = Math.hypot(dx, dy); return [dx / n, dy / n]; } return P.aim.slice(); }
+    return null;
   },
-  // a keyboard player who moves with WASD: from then on (for ten seconds after the last WASD key) the arrows aim
-  kbTwin() { const S = this.S, c = IN.codes; if (c.KeyW || c.KeyA || c.KeyS || c.KeyD) S.wasdT = S.frame; return S.wasdT != null && S.frame - S.wasdT < 600; },
+  // the lever: the pad's (left stick, d-pad), the touch screen's left half, and the keys other than the arrows (WASD,
+  // or what the key config gave the lever)
+  lever(d) { if (this.S.lockMove) return false; if (IN.held[d] & ~1) return true; const c = IN.codes; for (const k in c) if (c[k] === d && k.indexOf('Arrow') !== 0) return true; return false; },
   // the bucket already caught in something (a gondola that came down on it, a respawn): any way out is allowed
   // stuck: what overlaps now; a move is let through only if it overlaps less (never deeper through a balcony)
   stuck(b) { const o = this.hitObs(this.bucketBox()); if (!o) return false; const ov = (bb) => { const x = Math.min(bb.x1, o.x1) - Math.max(bb.x0, o.x0), y = Math.min(bb.y1, o.y1 != null ? o.y1 : o.y + GOND_H) - Math.max(bb.y0, o.y0 != null ? o.y0 : o.y); return x > 0 && y > 0 ? x * y : 0; }; return ov(b) < ov(this.bucketBox()); },
@@ -306,13 +351,15 @@ const G = {
   stepPlayer() {
     const S = this.S, P = S.P;
     if (P.inv > 0) P.inv--;
-    // twin stick (koa2 2026-12-12「アケ版はツインスティックでも遊べるように」): a pad's right stick, or on a keyboard the arrow keys
-    // while moving with WASD, aim the nozzle and spray, and the ladder still moves (left stick / WASD). A + lever stays as it was.
-    const tw = S.tut && S.tut.i < 1 ? null : this.twinAim(), kbTw = this.kbTwin();
-    const mv = d => kbTw ? !!(IN.held[d] & ~1) || !!IN.codes[WASD[d]] : IN.h(d);
-    const sprayHeld = (IN.h('a') || !!tw) && !S.lockSpray;
-    // the hook: B throws it onto the wall (only in front of the building), B again (or moving) lets go
-    if (IN.p('b')) {
+    MOUSE.live = performance.now();
+    // the twin stick: the lever moves the ladder, the second stick sprays (twinAim). The ladder still moves while spraying
+    const tw = this.twinAim(), mv = d => this.lever(d);
+    const sprayHeld = !!tw && !S.lockSpray;
+    const now = (mv('l') ? 1 : 0) | (mv('r') ? 2 : 0) | (mv('u') ? 4 : 0) | (mv('d') ? 8 : 0), fresh = now & ~(P.mv || 0); P.mv = now;
+    // the hook: B — or any button (A, the shoulders: the right thumb is on the stick) — throws it onto the wall (only in front
+    // of the building); a button again or a fresh push of the lever lets go. A on a phone is the aim half's double tap
+    // (app.js), which is not the hook: there B is the button
+    if (IN.p('b') || (IN.p('a') && !(IN.held.a & 4))) {
       if (P.hook) { P.hook = 0; Chip.sfx('unhook'); }
       else if (P.x + P.sx > FAC + 10) {
         // the bucket stays where it hangs: the swing folds into its position (koa2 2026-12-12: hooking on with the bucket swung
@@ -320,28 +367,15 @@ const G = {
         P.x = clamp(P.x + P.sx, 16, 226); P.sx = 0; P.vx = 0;
         P.hook = 1; P.hookT = 0; P.hx = P.x; Chip.sfx('hook'); if (S.tut && S.tut.i === 4) S.tut.hooked = 1; }
       else { Chip.sfx('clink'); this.pop('NO WALL', P.x + P.sx, P.y + 30, '8', 30); }
-    }
-    if (P.hook && !sprayHeld && (IN.p('l') || IN.p('r') || IN.p('u') || IN.p('d'))) { P.hook = 0; Chip.sfx('unhook'); }
-    if (P.hook && tw && (mv('l') || mv('r') || mv('u') || mv('d'))) { P.hook = 0; Chip.sfx('unhook'); }
+    } else if (P.hook && fresh) { P.hook = 0; Chip.sfx('unhook'); }
     if (P.hook) P.hookT++;
-    let u = 0;
-    if (tw) {
-      P.aim = tw;
-      if (!P.hook) {
-        const want = ((mv('r') ? 1 : 0) - (mv('l') ? 1 : 0)) * SWING_MAX;
-        P.u += clamp(want - P.u, -SWING_ACC, SWING_ACC);
-        if (mv('u')) this.extend(EXT_UP); else if (mv('d')) this.extend(-EXT_DN);
-      } else P.u = 0;
-    } else if (sprayHeld) {
-      // the nozzle: the lever aims it (8 ways); with the lever let go it keeps its last aim
-      const ax = (IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0), ay = (IN.h('d') ? 1 : 0) - (IN.h('u') ? 1 : 0);
-      if (ax || ay) { const n = Math.hypot(ax, ay); P.aim = [ax / n, ay / n]; }
-      P.u *= 0.8;
-    } else if (!P.hook) {
-      const want = ((IN.h('r') ? 1 : 0) - (IN.h('l') ? 1 : 0)) * SWING_MAX;
-      P.u += clamp(want - P.u, -SWING_ACC, SWING_ACC);
-      if (IN.h('u')) this.extend(EXT_UP);
-      else if (IN.h('d')) this.extend(-EXT_DN);
+    if (tw) P.aim = tw;
+    if (!P.hook) {
+      // cats aboard make the bucket heavier (こあ2 2026-12-18「猫を抱えると少し重くなるとかいいかも」): it answers the lever slower,
+      // swings a little less far, and sways longer (stepSway)
+      const cat = S.catRide || 0, want = ((mv('r') ? 1 : 0) - (mv('l') ? 1 : 0)) * SWING_MAX * (1 - 0.14 * cat);
+      P.u += clamp(want - P.u, -SWING_ACC * (1 - 0.28 * cat), SWING_ACC * (1 - 0.28 * cat));
+      if (mv('u')) this.extend(EXT_UP); else if (mv('d')) this.extend(-EXT_DN);
     } else P.u = 0;
     // the commanded position moves; the tip lags behind it on a long ladder (and swings past when it stops)
     const du = P.u;
@@ -375,8 +409,8 @@ const G = {
     this.stepSway(1);
     // heat: the flames near the bucket; it cools away from them
     const hot = this.heatAt(P.x + P.sx, P.y);
-    if (hot > 0 && P.inv <= 0) { P.heat = Math.min(100, P.heat + hot * (S.gm === 'easy' ? 0.7 : 1) * (S.tut ? 0.4 : 1)); if (S.frame % 12 === 0) Chip.sfx('sizzle'); }
-    else P.heat = Math.max(0, P.heat - COOL - (P.spray && P.aim[1] < -0.5 ? 0.3 : 0));
+    if (hot > 0 && P.inv <= 0) { P.heat = Math.min(100, P.heat + hot * (S.gm === 'easy' ? 0.7 : 1) * (S.tut ? 0.4 : 1)); P.coolT = 0; if (S.frame % 12 === 0) Chip.sfx('sizzle'); }
+    else if (++P.coolT > COOL_WAIT || (P.spray && P.aim[1] < -0.5)) P.heat = Math.max(0, P.heat - COOL - (P.spray && P.aim[1] < -0.5 ? 0.35 : 0));   // (spraying overhead cools at once)
   },
   // the bucket runs up / down the building, unless something overhangs it
   extend(d) {
@@ -391,7 +425,7 @@ const G = {
     const S = this.S, P = S.P, m = this.limp();
     if (P.hook) { P.sx *= 0.75; P.vx *= 0.5; if (Math.abs(P.sx) < 0.2) P.sx = 0; return; }
     // a spring that weakens with the ladder's length; little damping high up, so the sway rings on
-    const k = 0.05 * (1 - m * 0.82), c = 0.14 * (1 - m * 0.75);
+    const cat = S.catRide || 0, k = 0.05 * (1 - m * 0.82) * (1 - 0.16 * cat), c = 0.14 * (1 - m * 0.75) * (1 - 0.2 * cat);
     let f = -k * P.sx - c * P.vx;
     const wnd = this.windAt(P.y);
     if (wnd) f += wnd * (0.012 + 0.01 * Math.sin(S.frame / 50)) * (0.4 + m);
@@ -409,7 +443,7 @@ const G = {
     for (const w of S.win) {
       if (w.fire < 0.3) continue;
       const base = this.winBase(w), wx = WX(w.c), roar = w.fire > 0.7;
-      const r = roar ? { x0: wx - 9, x1: wx + WW + 9, y0: base + WY0 - 2, y1: base + WY0 + WH + 12 } : { x0: wx - 2, x1: wx + WW + 2, y0: base + WY0, y1: base + WY0 + WH };
+      const e = HEAT_REACH, r = roar ? { x0: wx - 9 - e, x1: wx + WW + 9 + e, y0: base + WY0 - 2 - e, y1: base + WY0 + WH + 12 + e } : { x0: wx - 2 - e, x1: wx + WW + 2 + e, y0: base + WY0 - e, y1: base + WY0 + WH + e };
       if (b.x1 > r.x0 && b.x0 < r.x1 && b.y1 > r.y0 && b.y0 < r.y1) h += roar ? HEAT_ROAR * w.fire : HEAT_BURN;
     }
     return h;
@@ -432,11 +466,11 @@ const G = {
       if (w.fire > 0) {
         if (live) w.fire = Math.min(1, w.fire + (0.00025 + 0.0006 * w.fire) * r);
         // it spreads: upward most, sideways, rarely down; only near the bucket's floors (what is far away waits)
-        if (live && w.fire > 0.55 && Math.abs(this.winBase(w) - S.P.y) < FH * 9 && rng(S) < 0.0011 * w.fire * r) {
+        if (live && w.fire > 0.55 && !w.done && Math.abs(this.winBase(w) - S.P.y) < FH * 9 && rng(S) < 0.0011 * w.fire * r) {
           const d = rng(S), [df, dc] = d < 0.45 ? [1, 0] : d < 0.7 ? [0, -1] : d < 0.95 ? [0, 1] : [-1, 0];
           const n = this.winAt(w.f + df, w.c + dc);
           // never a wall of fire: a floor and its neighbours hold at most five burning windows between them
-          if (n && n.k !== 'x' && n.fire === 0 && n.wet <= 0 && !n.vic && !n.bd && this.burningNear(n.f) < 5) n.fire = 0.2;
+          if (n && n.k !== 'x' && n.fire === 0 && !n.done && n.wet <= 0 && !n.vic && !n.bd && this.burningNear(n.f) < 5) n.fire = 0.2;
         }
       }
       if (w.vic && w.fire > 0) w.fire = Math.max(0, w.fire - 0.002);   // a trapped room never goes up itself: the flames come from beside it
@@ -447,7 +481,9 @@ const G = {
     w.fire = Math.max(0, w.fire - n); if (w.fire < 0.06) w.fire = 0;   // the last embers go with the steam
     if (was > 0 && S.frame % 3 === 0) S.steam.push({ x: WX(w.c) + 4 + rng(S) * 14, y: this.winBase(w) + WY0 + 10 + rng(S) * 8, t: 0, r: 2 });
     if (was > 0 && w.fire === 0) {
-      w.wet = 900; S.out++;
+      // a room put out stays out: it never catches again, from a neighbour or a firebug (こあ2 2026-12-18「延焼は消えたところからは
+      // 起こらないように」) — so putting every fire out (the roof wants it) is a job that gets done
+      w.wet = 900; w.done = 1; S.out++;
       const pts = was > 0.7 ? 200 : 100; this.addScore(pts, WX(w.c) + 11, this.winBase(w) + 30, 'x');
       Chip.sfx('douse'); for (let i = 0; i < 6; i++) S.steam.push({ x: WX(w.c) + 2 + i * 3, y: this.winBase(w) + WY0 + 4 + rng(S) * 12, t: -i * 3, r: 3 });
       if (S.tut && S.tut.i === 1) S.tut.cnt++;
@@ -550,7 +586,7 @@ const G = {
         // he swings out from the wall and lets himself down, lighting the windows he passes
         g.y += g.vy * (S.tut ? 0.6 : 1); g.x = g.rx + Math.sin(g.t / 40) * 30;
         const f = Math.floor((g.y - STREET) / FH), w = this.winAt(f, Math.round((g.x - 77) / 36));
-        if (w && w.k !== 'x' && !w.vic && !w.bd && w.fire === 0 && w.wet <= 0 && g.t % 30 === 0 && rng(S) < 0.6) { w.fire = 0.35; Chip.sfx('ignite'); }
+        if (w && w.k !== 'x' && !w.vic && !w.bd && !w.done && w.fire === 0 && w.wet <= 0 && g.t % 30 === 0 && rng(S) < 0.6) { w.fire = 0.35; Chip.sfx('ignite'); }
         // later stages: a firebomb at the bucket
         if (this.def().bombs && !S.tut && --g.bomb <= 0) { g.bomb = 180; const dx = P.x + P.sx - g.x, dy = P.y + 12 - g.y; S.bombs.push({ x: g.x, y: g.y + 6, vx: clamp(dx / 60, -2, 2), vy: dy / 60 + 1.8, t: 0 }); Chip.sfx('throw'); }
         if (g.y < STREET + FH + 4) { g.st = 'away'; }
@@ -645,7 +681,7 @@ const G = {
         const g = w.gas;
         let near = w.fire; for (const [df, dc] of [[0, -1], [0, 1], [-1, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n) near = Math.max(near, n.fire); }
         if (g.st === 'ok' && near > 0.6 && this.onScreen(cy, -10)) { g.st = 'arm'; g.t = 0; g.cool = 0; Chip.sfx('hiss'); }
-        else if (g.st === 'arm') { g.t++; if (g.t > 170) { g.st = 'gone'; this.burst(cx, cy, 2); Chip.sfx('boom'); S.shake = 16; if (P.inv <= 0 && Math.hypot(bx - cx, P.y + 10 - cy) < 48) { P.heat += 40; P.vx += Math.sign(bx - cx || 1) * 2.2; S.flash = 8; } for (const [df, dc] of [[0, -1], [0, 1], [1, 0], [0, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n && n.k !== 'x' && !n.vic) n.fire = Math.max(n.fire, 0.65); } } }
+        else if (g.st === 'arm') { g.t++; if (g.t > 170) { g.st = 'gone'; this.burst(cx, cy, 2); Chip.sfx('boom'); S.shake = 16; if (P.inv <= 0 && Math.hypot(bx - cx, P.y + 10 - cy) < 48) { P.heat += 40; P.vx += Math.sign(bx - cx || 1) * 2.2; S.flash = 8; } for (const [df, dc] of [[0, -1], [0, 1], [1, 0], [0, 0]]) { const n = this.winAt(w.f + df, w.c + dc); if (n && n.k !== 'x' && !n.vic && !n.done) n.fire = Math.max(n.fire, 0.65); } } }
       }
     }
   },
@@ -784,7 +820,7 @@ const G = {
     // each lesson starts the bucket low on the practice tower, below what the lesson is about
     Object.assign(S.P, { x: L.goal === 'hook' ? 90 : 110, sx: 0, vx: 0, u: 0, y: L.goal === 'climb' ? STREET + 8 : STREET + (L.goal === 'save' ? 2 : 3) * FH, inv: 0 });
     if (L.goal === 'climb') tu.mark = 4;
-    if (L.goal === 'douse') { for (const [f, c] of [[4, 1], [5, 2], [5, 3]]) this.winAt(f, c).fire = 0.5; }
+    if (L.goal === 'douse') { for (const [f, c] of [[4, 1], [6, 3], [8, 2]]) this.winAt(f, c).fire = 0.5; }   // on three floors: spray while the ladder climbs
     if (L.goal === 'save') { this.winAt(4, 0).vic = { p: 0, t: 0, tint: 1, st: 'wait' }; this.winAt(5, 3).vic = { p: 0, t: 0, tint: 4, st: 'wait' }; }
     if (L.goal === 'catch') { this.winAt(6, 2).vic = { p: 0.3, t: 0, tint: 2, st: 'wait', jumper: 1 }; tu.next = [[6, 4], [6, 0]]; }
     if (L.goal === 'hook') { S.P.water = 15; S.pipes.push({ x: WX(2) + WW + 7, y: STREET + 4 * FH + 12, f: 4 }); }
@@ -810,8 +846,9 @@ const G = {
   tutLines() {
     const S = this.S; if (!S || !S.tut || !this.tutStr) return null;
     const keys = this.tutKeys ? this.tutKeys() : { J: 'Z', F: 'X' };
-    if (this.ja()) return { ja: 1, l: JA.tut[S.tut.i].map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) };
-    const raw = this.tutStr(TUT[S.tut.i].key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
+    const dev = keys.touch ? 't' : IN.last === 'pad' ? 'p' : 'k', L = TUT[S.tut.i];
+    if (this.ja()) { const j = JA.tut[S.tut.i]; return { ja: 1, l: (Array.isArray(j) ? j : j[dev]).map(l => l.replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F)) }; }
+    const raw = this.tutStr(dev === 't' && L.keyT || dev === 'p' && L.keyP || L.key).replace(/\{J\}/g, keys.J).replace(/\{F\}/g, keys.F), s = raw.toUpperCase();
     // letters the arcade font lacks (hangul, hanzi, devanagari, arabic): the hall's dot letters (js/tutfont.js, { u: 1, l })
     for (const ch of s) if (ch !== ' ' && !BB.FONT[ch]) return BB.TF.lines(raw, 216);
     const out = []; let cur = '';
@@ -833,7 +870,7 @@ const G = {
     }
   },
 };
-G.TINTS = TINTS; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.NW = NW; G.STAGES = STAGES; G.TRAIN = TRAIN;
+G.TINTS = TINTS; G.MOUSE = MOUSE; G.OPENING = OPENING; G.ENDING = ENDING; G.JA = JA; G.TUT = TUT; G.BOSSNAME = BOSSNAME; G.NW = NW; G.STAGES = STAGES; G.TRAIN = TRAIN;
 BB.add(G);
 window.HookGame = G;
 })();

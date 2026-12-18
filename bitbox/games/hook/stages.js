@@ -739,7 +739,7 @@ add({ n: 30, name: 'SKYLINE SPIRE', sub: 'TOWER OF GLASS', skin: 'spire', music:
 
 /* TRAINING: a low practice tower at the fire academy; the lessons set their own fires and people */
 const TRAIN = { n: 0, name: 'FIRE ACADEMY', sub: 'TRAINING TOWER', skin: 'brick', music: 'train', struct: 0, rate: 0, roof: 0,
-  rows: ['.....', '.....', '.....', '.....', '.....', '.....'] };
+  rows: ['.....', '.....', '.....', '.....', '.....', '.....', '.....', '.....', '.....'] };   // (9 floors: the spraying lesson's fires sit on three of them)
 
 window.HookStages = ST;
 window.HookTrain = TRAIN;
