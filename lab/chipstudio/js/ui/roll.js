@@ -35,21 +35,30 @@ class Roll {
       v: { get: () => this.zy, min: () => 6, max: () => 32, reset: () => { this.setZy(13); },
         set: v => this.setZy(v) }
     });
-    // the loop always goes on: a drawing that throws once must not leave the roll blank and dead (the error is shown
-    // in the console and the next change draws again)
-    // in the console and drawn on the roll). A canvas whose GPU memory the browser took back (a lost context: blank,
-    // every drawing ignored) is drawn again when it comes back, and made anew if it does not.
-    const loop = () => {
-      requestAnimationFrame(loop);
+    // [12-18 こあ「M4 Pro でも GPU を食っている」] a frame only when there is something to draw: a change sets dirty
+    // (the setter asks for the frame), a play position report sets posDirty (drawPos: the play line's strips only).
+    // A loop asked for on every frame of the display made the page lay out and commit its layers 60–120 times a second
+    // while nothing moved. A drawing that throws once does not leave the roll blank and dead (the error is shown in the
+    // console and drawn on the roll; the next change draws again). A canvas whose GPU memory the browser took back (a
+    // lost context: blank, every drawing ignored) is drawn again when it comes back, and made anew if it does not:
+    // looked at once a second while idle (lost), every frame while it stays lost.
+    this.loopF = () => {
+      this.raf = 0;
       const ar = this.app.arr, ag = ar && ar.g;
-      if ([this.g, this.lg, ag].some(g => g && g.isContextLost && g.isContextLost())) { if (++this.lost > 45) { this.renew(); if (ar) ar.renew(); } return; }
-      this.lost = 0;
-      if (!this.dirty) return; this.dirty = false;
-      try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('BIT8YTE roll:', e); this.drawErr(e); }
+      if ([this.g, this.lg, ag].some(g => g && g.isContextLost && g.isContextLost())) { this.wasLost = true; if (++this.lost > 45) { this.renew(); if (ar) ar.renew(); } else this.kick(); return; }
+      this.lost = 0; if (this.wasLost) { this.wasLost = false; this._dirty = true; }
+      if (this._dirty) { this._dirty = false; this.posDirty = false; try { this.draw(); this.fails = 0; } catch (e) { this.fails = (this.fails || 0) + 1; if (this.fails <= 3) console.error('BIT8YTE roll:', e); this.drawErr(e); } }
+      else if (this.posDirty) { this.posDirty = false; try { this.drawPos(); } catch (e) { console.error('BIT8YTE roll:', e); this._dirty = true; this.kick(); } }
     };
-    this.lost = 0;
-    requestAnimationFrame(loop);
+    this.lost = 0; this.ph = {};
+    setInterval(() => { const ar = this.app.arr, ag = ar && ar.g; if ([this.g, this.lg, ag].some(g => g && g.isContextLost && g.isContextLost())) this.kick(); }, 1000);
+    this.kick();
   }
+  get dirty() { return !!this._dirty; }
+  set dirty(v) { this._dirty = !!v; if (v) this.kick(); }
+  // the play position moved (App.onPos): the next frame moves the play lines
+  posMoved() { this.posDirty = true; this.kick(); }
+  kick() { if (!this.raf && this.loopF) this.raf = requestAnimationFrame(this.loopF); }
   get S() { return this.app.S; }
   // new canvases in place of ones whose context is lost (the listeners and the contexts go with them)
   renew() {
@@ -79,7 +88,7 @@ class Roll {
   }
   // draw at once (a resize clears the canvases: waiting for the next frame would show them blank, a flicker while a
   // divider is dragged). ResizeObserver runs before the paint, so this lands in the same frame.
-  drawNow() { if (!this.app.trk || !this.app.panel) { this.dirty = true; return; } this.dirty = false; try { this.draw(); } catch (e) { console.error('BIT8YTE roll:', e); this.drawErr(e); } }
+  drawNow() { if (!this.app.trk || !this.app.panel) { this.dirty = true; return; } this._dirty = false; this.posDirty = false; try { this.draw(); } catch (e) { console.error('BIT8YTE roll:', e); this.drawErr(e); } }
   /* ---------- rows ---------- */
   kind() { return this.app.chan().kind; }
   rows() {
@@ -180,10 +189,48 @@ class Roll {
   draw() {
     const A = this.app, v = A.S.view;
     if (A.tagBegin) A.tagBegin();
-    if (v === 'tracker' && A.trk) A.trk.draw(); else if (v === 'roll') { this.drawRoll(); this.drawLane(); }
-    if (A.arr) A.arr.draw();
+    if (v === 'tracker' && A.trk) A.trk.draw(); else if (v === 'roll') { this.drawRoll(); this.drawLane(); this.phSet('roll'); this.phSet('lane'); }
+    if (A.arr) { A.arr.draw(); this.phSet('arr'); }
     if (A.insp) A.insp.sync();   // (the inspector's region and notes follow the picks and the edits)
     if (A.tagEnd) A.tagEnd();
+  }
+  /* [12-18 こあ「GPU を食っている」] a frame in which only the play position moved: each canvas is not drawn whole again
+     (three canvases the size of the screen, 30 times a second, at the display's pixel ratio), only the strips the play
+     line left and reached (the roll's keyboard column too when the lit key changed), each by the same drawing code under
+     a clip, so what is seen is just what a whole drawing gives. A canvas whose view changed since its last whole
+     drawing (scrolled by follow, zoomed, resized, another channel) is drawn whole. The tracker is drawn whole. */
+  phOf(k) {
+    const A = this.app, d = devicePixelRatio || 1, pos = A.playPos(), ar = A.arr;
+    if (k === 'roll') return { sig: [this.cv._w, this.cv._h, d, this.sx, this.zx, this.sy, this.zy, this.drumZy(), this.kw(), A.S.ch, A.S.view].join(), x: pos == null ? null : this.tx(pos), lit: A.litPitch() };
+    if (k === 'lane') return { sig: [this.lane._w, this.lane._h, d, this.sx, this.zx, A.S.ch, A.S.view, A.laneK()].join(), x: pos == null ? null : this.tx(pos) };
+    // (the arrangement also shows the editor's span, on the current channel's row: the roll's or the tracker's scroll)
+    const TK = A.S.view === 'tracker' && A.trk;
+    return { sig: [ar.cv._w, ar.cv._h, d, ar.sx, ar.zx, ar.sy, ar.mini ? 1 : 0, ar.hw, ar.fit ? 1 : 0, A.S.view, A.S.ch, TK ? TK.top + ':' + TK.visRows() : this.sx + ':' + this.zx + ':' + this.cv._w].join(), x: pos == null || pos < 0 ? null : ar.tx(pos) };
+  }
+  // where each canvas's play line was last drawn (its drawing writes it, whoever asked for the drawing)
+  phDrawn(k) { return k === 'roll' ? this.phR : k === 'lane' ? this.phL : this.app.arr.phX; }
+  phSet(k) { this.ph[k] = this.phOf(k); }
+  drawPos() {
+    const A = this.app, v = A.S.view;
+    if (A.tagBegin) A.tagBegin();
+    if (v === 'tracker' && A.trk) A.trk.draw();
+    else if (v === 'roll') { this.posPart('roll', this.cv, this.g, () => this.drawRoll()); this.posPart('lane', this.lane, this.lg, () => this.drawLane()); }
+    if (A.arr) this.posPart('arr', A.arr.cv, A.arr.g, st => { A.arr.strip = st; try { A.arr.draw(); } finally { A.arr.strip = false; } });
+    if (A.tagEnd) A.tagEnd();
+  }
+  posPart(k, cv, g, fn) {
+    const P = this.ph[k], N = this.phOf(k);
+    if (!P || P.sig !== N.sig) { fn(false); this.ph[k] = N; return; }
+    const X = [], PAD = 8, was = this.phDrawn(k);   // (the roll's line is 1.5 px wide with a 10 px mark in the ruler)
+    if (was !== N.x) { if (was != null) X.push([was - PAD, 2 * PAD]); if (N.x != null) X.push([N.x - PAD, 2 * PAD]); }
+    if (k === 'roll' && this.phLit !== N.lit) X.push([0, this.kw()]);
+    if (!X.length) return;
+    // device pixel columns, the overlapping ones merged: each drawn under a clip of one whole-pixel rectangle (a clip of
+    // two rectangles at once is a mask, whose edges come out a shade apart from a whole drawing's)
+    const d = devicePixelRatio || 1, C = X.map(([x, w]) => [Math.max(0, Math.floor(x * d)), Math.min(cv.width, Math.ceil((x + w) * d))]).filter(c => c[1] > c[0]).sort((p, q) => p[0] - q[0]), M = [];
+    for (const c of C) { const l = M[M.length - 1]; if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else M.push(c.slice()); }
+    for (const [a, b] of M) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(a, 0, b - a, cv.height); g.clip(); try { fn(true); } finally { g.restore(); } }
+    this.ph[k] = N;
   }
   drawRoll() {
     if (![this.sx, this.zx, this.sy, this.zy].every(v => isFinite(v))) this.clampScroll();
@@ -342,10 +389,11 @@ class Roll {
       if (on) { g.beginPath(); const yh = RULER + 2; if (sd === 'a') { g.moveTo(x, yh); g.lineTo(x + 7, yh); g.lineTo(x, yh + 9); } else { g.moveTo(x, yh); g.lineTo(x - 7, yh); g.lineTo(x, yh + 9); } g.fill(); }
       if (on && DE) A.arr.edgeTag(DE, ...A.arr.edgeSpan(DE), this.cv, x, RULER + 12);
     }
+    this.phR = pos == null ? null : this.tx(pos);   // (where the play line is drawn: drawPos clears it from there)
     if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= this.kw() && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
     // keyboard
     g.fillStyle = '#0a0d12'; g.fillRect(0, RULER, this.kw(), H - RULER);
-    const lit = this.app.litPitch();
+    const lit = this.app.litPitch(); this.phLit = lit;
     if (R.n === 128) { g.fillStyle = '#d9dee6'; g.fillRect(0, RULER, this.kw() - 1, H - RULER); }
     for (let r = r0; r <= r1; r++) {
       const y = this.ry(r), p = R.pitch(r);
@@ -469,7 +517,7 @@ class Roll {
       const ym = Math.max((y0 + y1) / 2, Math.min(y1 - 8, 44));   // (below the lane's mode buttons)
       if (y1 - y0 > 13 && ym > 36) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 12), 12, ym); }
     });
-    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    const pos = this.app.playPos(); this.phL = pos == null ? null : this.tx(pos); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
     if (this.drag && this.drag.type === 'vel' && this.drag.rel) { const D = this.drag, x = this.tx(D.held.t), y = vy(D.held.v); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = D.held.v + ((D.dv || 0) ? '  (' + (D.dv > 0 ? '+' : '') + D.dv + ')' : ''), lx = Math.min(W - 100, x + 8), ly = Math.max(18, y - 4), tw = g.measureText(tx).width; g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 15, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
@@ -498,7 +546,7 @@ class Roll {
     const lm = this.lane.parentElement.querySelector('.lmode'), cb = lm ? lm.offsetTop + lm.offsetHeight + 8 : 40;   // (under the picker and its settings, the CC field)
     for (const v of marks) { const y = V.y(v); if (y < cb) continue; g.fillStyle = v === Lk.main ? '#d6dde7' : '#6f7b8c'; g.fillText(this.ae.label(V, v), LANEW - 6, Math.max(7, Math.min(H - 7, y))); }
     g.textAlign = 'left';
-    const pos = this.app.playPos(); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    const pos = this.app.playPos(); this.phL = pos == null ? null : this.tx(pos); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
   }
   autoDown(e) {
     const x = e.offsetX, y = e.offsetY, S = this.S; if (x < LANEW) return;
