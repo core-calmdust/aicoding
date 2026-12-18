@@ -813,10 +813,10 @@ EmptyRun:
   rts
 
 ; ---- the dark stages (st_flags 1: the tunnel, the attic; game.js drawDark) ----
-; The world's lines darkened by the colour math (MathRegs: the fixed colour taken off BG1-3 and the backdrop, not the
-; sprites) outside window 1, which holds the holes: the flashlight's cone as BeamBuild made it, the cart's headlamp (a
-; disc round the cart, r 22) and the wedge it throws ahead (the browser's nearest, 70 long). One span a line: where
-; they meet on a line the span takes both. The HUD's lines take nothing off.
+; The world's lines darkened by the colour math (DkGrey: the fixed colour taken off BG1-3, the backdrop and OBJ
+; palettes 4-7, halved) outside window 1, which holds the holes: the flashlight's cone as BeamBuild made it and the
+; light round the cart (a disc r 22; no wedge ahead). One span a line: where they meet on a line the span takes both.
+; The HUD's lines take nothing off.
 .segment "CODE1"
 DK_TOP = 16
 DK_END = 215
@@ -843,10 +843,10 @@ MathRegs:
   rtl
 
 ; DarkFix (BeamEnd, A16 I16; X, Y the tables' ends): on a dark stage's play, window 1's table made again with the
-; headlamp's band (DK_BL/BR: the disc round the cart, r 22, and its wedge, one span a line, widened to take in the
-; cone's) as one repeat block, the rest of BeamBuild's entries as they were; built in the colour table's place, moved
+; headlamp's band (DK_BL/BR: the disc round the cart, r 22, one span a line, widened to take in the cone's; no wedge
+; ahead: こあ 2026-12-19「前方ライトは無しにして自機周辺だけ明るく」) as one repeat block, the rest of BeamBuild's entries as they were; built in the colour table's place, moved
 ; back. The colour: nothing on the HUD's lines, the dark on the world's.
-DK_BH = 46                   ; the band's lines: c_sy − 36 …
+DK_BH = 45                   ; the band's lines: c_sy − 36 …
 DkSwap:
   .a16
   .i16
@@ -1036,7 +1036,7 @@ DarkFix:
   lda c_sx                   ; all of it on screen across: bytes
   cmp #22
   bmi @slow
-  cmp #256-86
+  cmp #256-22
   bpl @slow
   A8
 @fl: lda f:DK_BL,x
@@ -1205,8 +1205,8 @@ DkGrey:
 @n: lda #DK_N
   rts
 
-DK_BL: .byte 0,<-6,<-9,<-11,<-12,<-13,<-15,<-16,<-16,<-17,<-18,<-19,<-19,<-20,<-20,<-20,<-21,<-21,<-21,<-21,<-21,<-21,<-22,<-21,<-21,<-21,<-21,<-21,<-21,<-20,<-20,<-20,<-19,<-19,<-18,<-17,<-16,<-16,<-15,<-13,<-12,<-11,<-9,<-6,0,83
-DK_BR: .byte 0,6,9,11,12,13,15,16,16,17,18,19,19,20,20,20,21,21,21,21,21,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86,86
+DK_BL: .byte 0,<-6,<-9,<-11,<-12,<-13,<-15,<-16,<-16,<-17,<-18,<-19,<-19,<-20,<-20,<-20,<-21,<-21,<-21,<-21,<-21,<-21,<-22,<-21,<-21,<-21,<-21,<-21,<-21,<-20,<-20,<-20,<-19,<-19,<-18,<-17,<-16,<-16,<-15,<-13,<-12,<-11,<-9,<-6,0
+DK_BR: .byte 0,6,9,11,12,13,15,16,16,17,18,19,19,20,20,20,21,21,21,21,21,21,22,21,21,21,21,21,21,20,20,20,19,19,18,17,16,16,15,13,12,11,9,6,0
 DK_N = DK_AD<<8|$E0|DK_G       ; the dark
 DK_F3 = $00E0                ; (atticFlash 3: the browser's black at 0.1: no math)
 DK_F2 = $B7E0|DK_G           ; (2, at 0.35: the fixed colour taken off, not halved)
