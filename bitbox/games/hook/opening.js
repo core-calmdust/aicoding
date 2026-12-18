@@ -48,13 +48,27 @@ function rim(c, dx, dy, col, a) {
   tg.globalCompositeOperation = 'destination-out'; tg.drawImage(c, -dx, -dy);
   with_(c.getContext('2d'), 'source-atop', a, () => c.getContext('2d').drawImage(t, 0, 0));
 }
-// a fine grain over a finished painting, like the tooth of the paper
+// finish a painting as dots (こあ2 2026-12-18「640だとイラスト感が出過ぎるので240x320でもいいかも」): every colour is
+// rounded to a coarse step through a 4×4 ordered dither, so soft shading turns into the dithered bands of a 240×320
+// picture, and edges are hard (no see-through fringe). amt and seed are kept for a faint grain on top.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function grain(c, amt, seed) {
-  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 22;
   for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) {
-    if (!d[i + 3]) continue;
-    const n = (hsh(x, y, seed) - 0.5) * amt + (((x + y) & 1) ? 0.6 : -0.6);
-    d[i] = Math.max(0, Math.min(255, d[i] + n)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 1.1));
+    if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+    d[i + 3] = 255;
+    const th = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * ST + (hsh(x, y, seed) - 0.5) * amt * 0.4;
+    for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, Math.round((d[i + k] + th) / ST) * ST));
+  }
+  g.putImageData(im, 0, 0);
+}
+// the whole frame to dots: the same rounding as grain() (an opaque picture, no noise)
+function dots(c) {
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, ST = 22, w = c.width;
+  const T = BAYER.map(b => (b / 16 - 0.47) * ST);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const th = T[((p / w | 0) & 3) * 4 + (p % w & 3)];
+    d[i] = Math.round((d[i] + th) / ST) * ST; d[i + 1] = Math.round((d[i + 1] + th) / ST) * ST; d[i + 2] = Math.round((d[i + 2] + th) / ST) * ST; d[i + 3] = 255;
   }
   g.putImageData(im, 0, 0);
 }
@@ -67,6 +81,7 @@ function fig(key, w, h, fn, post) {
     if (post) post(big, S);
     const half = mk(w * 2, h * 2), hg = half.getContext('2d'); hg.imageSmoothingEnabled = true; hg.imageSmoothingQuality = 'high'; hg.drawImage(big, 0, 0, w * 2, h * 2);
     const c = mk(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(half, 0, 0, w, h);
+    grain(c, 0, 0);
     return c;
   })());
 }
@@ -957,6 +972,7 @@ function draw(sc, t, f) {
   g.drawImage(vignette(), 0, 0);
   // fade in from black at the start of each picture
   if (t < 16) { g.fillStyle = `rgba(0,0,0,${1 - t / 16})`; g.fillRect(0, 0, LW, LH); }
+  dots(lo);   // the lights, the flames and the fades drawn this frame become dots too
   const out = D.g, s = out.imageSmoothingEnabled; out.imageSmoothingEnabled = false; out.drawImage(lo, 0, 0, W, H); out.imageSmoothingEnabled = s;
 }
 const WARM = [citySky, cityClouds, cityFar, cityNear, lampGlow, mist, vignette,

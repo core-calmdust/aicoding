@@ -29,7 +29,34 @@ function strip(key, w, h, fn) {
   fn(g, w, h); D.use(prev); return (CACHE[key] = c);
 }
 // a painted picture, made once
-function painted(key, w, h, fn) { if (CACHE[key]) return CACHE[key]; const S = P.surf(w, h); fn(S); return (CACHE[key] = S.canvas()); }
+function painted(key, w, h, fn) { if (CACHE[key]) return CACHE[key]; const S = P.surf(w, h); fn(S); if (SOFT.test(key)) soften(S, /^(nb|mid|far)/.test(key) ? 0.8 : 1); return (CACHE[key] = S.canvas()); }
+// the scenery is set back so what plays stands out (こあ2 2026-12-18「背景が少し強すぎて目がチカチカするので、少しぼんやり
+// した感じにして人物、鉢植え、主人公などが目立つように」): the wall, its windows, the ground floor and the buildings behind
+// are softened once as they are painted — a slight blur, less contrast, a little darker and greyer. What the player
+// must read (the people, the pots and the other loose things, the balconies, the standpipes, the breakers, the fire)
+// keeps its full contrast.
+const SOFT = /^(fl|cn|w|lb|nb|mid|far)/;
+function soften(S, k) {
+  const { w, h, d } = S, src = Uint32Array.from(d);
+  let n = 0, mr = 0, mg = 0, mb = 0;
+  for (let i = 0; i < d.length; i++) { const c = src[i]; if ((c >>> 24) < 200) continue; mr += c & 255; mg += (c >>> 8) & 255; mb += (c >>> 16) & 255; n++; }
+  if (!n) return; mr /= n; mg /= n; mb /= n;
+  const CON = 1 - 0.4 * k, DIM = 1 - 0.14 * k, GREY = 0.2 * k, BL = 0.6 * k;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, c = src[i], a = c >>> 24; if (a < 200) continue;
+    let r = 0, g = 0, b = 0, m = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      const q = src[yy * w + xx]; if ((q >>> 24) < 200) continue; const wt = dx || dy ? 1 : 4;
+      r += (q & 255) * wt; g += ((q >>> 8) & 255) * wt; b += ((q >>> 16) & 255) * wt; m += wt;
+    }
+    r = (c & 255) * (1 - BL) + (r / m) * BL; g = ((c >>> 8) & 255) * (1 - BL) + (g / m) * BL; b = ((c >>> 16) & 255) * (1 - BL) + (b / m) * BL;
+    r = mr + (r - mr) * CON; g = mg + (g - mg) * CON; b = mb + (b - mb) * CON;
+    const l = r * 0.3 + g * 0.59 + b * 0.11; r += (l - r) * GREY; g += (l - g) * GREY; b += (l - b) * GREY;
+    r = Math.max(0, Math.min(255, r * DIM)); g = Math.max(0, Math.min(255, g * DIM)); b = Math.max(0, Math.min(255, b * DIM));
+    d[i] = (a << 24 | (b & 255) << 16 | (g & 255) << 8 | (r & 255)) >>> 0;
+  }
+}
 function vgrad(w, h, cols, stops) {
   return strip('g' + w + 'x' + h + cols.join('') + (stops || []).join(','), w, h, g => {
     const im = g.createImageData(w, h), d = im.data, st = stops || cols.map((_, i) => i / (cols.length - 1));
