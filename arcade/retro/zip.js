@@ -64,12 +64,12 @@ function credits(g, S, files) {
     '■ このZIPについて', list(true), '',
     `  機種       ${ja[g.sys + 'Sys'] || S.tab}`, `  型番       ${g.code}`, `  公開日     ${g.released || '—'}`, `  ROM        ${rom}`, '',
     '■ あそびかた', `  ブラウザでそのまま：${play}`, `  ${ja.dlNote.replace(/^.*?。/, '')}`, '',
-    '■ クレジット', '  制作　CALMDUST', arc ? `  原作　BITBOX ARCADE「${tJ}」 ${arc}` : null, `  BITBOX のロゴは Tilt Warp（SIL Open Font License 1.1）をもとにしています。`, '',
+    '■ クレジット', '  制作　CALMDUST / Archetypes Inc.', arc ? `  原作　BITBOX ARCADE「${tJ}」 ${arc}` : null, `  BITBOX のロゴは Tilt Warp（SIL Open Font License 1.1）をもとにしています。`, '',
     line, '',
     '■ About this ZIP', list(false), '',
     `  Console    ${en[g.sys + 'Sys'] || S.tab}`, `  Code       ${g.code}`, `  Released   ${g.released || '—'}`, `  ROM        ${rom}`, '',
     '■ How to play', `  Right in the browser: ${play}`, `  ${en.dlNote.replace(/^.*?\. /, '')}`, '',
-    '■ Credits', '  Made by CALMDUST', arc ? `  Original: BITBOX ARCADE "${tE}" ${arc}` : null, '  The BITBOX logo is based on Tilt Warp (SIL Open Font License 1.1).', '',
+    '■ Credits', '  Made by CALMDUST / Archetypes Inc.', arc ? `  Original: BITBOX ARCADE "${tE}" ${arc}` : null, '  The BITBOX logo is based on Tilt Warp (SIL Open Font License 1.1).', '',
     line, `© ${y} Archetypes Inc. · © ${y} CALMDUST`, `BITBOX CONSOLE · ${site}`, '',
   ].filter((x) => x !== null).join('\r\n');
 }
