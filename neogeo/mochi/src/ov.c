@@ -79,7 +79,7 @@ static void draw_card(void) {
       if (ch == ' ' || j <= 0) continue;
       if (j > 14) j = 14;
       f = ch == 'S' ? F_CD_G_S : ch == 'T' ? F_CD_G_T : ch == 'A' ? F_CD_G_A : ch == 'G' ? F_CD_G_G : ch == 'E' ? F_CD_G_E : F_CD_G_1 + (ch - '1');
-      spr_frame_clip(f, CD_X0 + i * 24, by + CD_DROP[j], x0, x1);
+      spr_frame_clip(f, CD_LX[S.stage][i < 5 ? i : 5], by + CD_DROP[j], x0, x1);   /* (set as the arcade's, kerned: tools/ngart3.js) */
     }
     if (S.round > 1 && hw == 148) { char b[12] = "ROUND "; game_num(S.round, b + 6, 1); spr_text(b, 160, CD_Y0 + 18 - 16, TP_e_, 1, 1, 0); }
     spr_frame(CD_PAPER[ja][S.stage][hw], 0, 0, 0);

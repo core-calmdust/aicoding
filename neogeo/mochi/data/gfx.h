@@ -4045,7 +4045,7 @@ extern const u16 CD_PAPER[2][5][149];   /* [ja][stage][hw]: the paper (with its 
 #define CD_BAND_BOT_EN 176
 #define CD_BAND_BOT_JA 192
 #define CD_Y0 58
-#define CD_X0 78
+extern const s16 CD_LX[5][6];   /* [stage]: S T A G E and the number, the letters' x */
 extern const s8 CD_DROP[15];
 extern const u8 CD_DIM[151];
 extern const u16 CD_QRV[10], CD_QW[10];   /* stage*2 + ja */

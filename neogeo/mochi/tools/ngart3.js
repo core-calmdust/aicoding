@@ -162,9 +162,12 @@ module.exports = function (X) {
   C.h += 'extern const u16 CD_PAPER[2][5][149];   /* [ja][stage][hw]: the paper (with its fibres) unrolled to half-width hw */\n';
   def('CD_BAND_TOP', CD_Y0 + 4 - 16); def('CD_BAND_BOT_EN', CD_Y1.en - 4 - 16); def('CD_BAND_BOT_JA', CD_Y1.ja - 4 - 16); def('CD_Y0', CD_Y0);
   // the lettering: each letter drops in on its own (K.big with fx)
-  const sty = { s: 3, fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 }, pad = K.pad(sty);
+  // (set as the arcade's: kern, the word centred as STAGE 2 so S T A G E stay put; CD_LX: each stage's letters' x)
+  const sty = { s: 3, kern: 9, kernSp: 18, ref: 'STAGE 2', fill: ['p', 'p', 'q', 'q', 'q', 'r', 'r'], hi: 't', ol: 'f', ol2: 'D', sh: 'E', sd: 2 }, pad = K.pad(sty);
   for (const ch of 'STAGE12345') { const cv = K.glyph(ch, sty); const im = img(cv.width, cv.height); for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) im.px[y][x] = cv.get(x, y); frame('cd_g_' + ch, im, -pad, -pad); }
-  def('CD_X0', Math.round(160 - K.w('STAGE 1', sty) / 2));
+  { const lx = [0, 1, 2, 3, 4].map(st => { const str = 'STAGE ' + (st + 1), xs = K.kx(str, sty), x0 = Math.round(160 - K.w(str, sty) / 2) - xs.l;   // (as K.big lays it out with a: 'c')
+      return [0, 1, 2, 3, 4, 6].map(i => x0 + xs[i]); });
+    C.c += `const s16 CD_LX[5][6] = {${lx.map(r => '{' + r.join(',') + '}').join(',')}};\n`; C.h += 'extern const s16 CD_LX[5][6];   /* [stage]: S T A G E and the number, the letters\' x */\n'; }
   C.c += `const s8 CD_DROP[15] = {${Array.from({ length: 15 }, (_, j) => Math.round(-(1 - K.bounce(j / 14)) * 18)).join(',')}};\n`; C.h += 'extern const s8 CD_DROP[15];\n';
   // the seal (by is the lettering's top: frames drawn for by = 0), the ribbon, the king's word, his signature
   const BY = 100, CB = 30 - BY;   // frames of things placed from the lettering's top (by): drawn by the C code at y = by - 30

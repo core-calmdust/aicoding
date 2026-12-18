@@ -86,7 +86,7 @@ const C = {
   w(str, o) {
     str = String(str).toUpperCase(); const s = o.s || 1, n = str.length;
     if (o.kern == null) return n ? n * 8 * s - s + (o.sp || 0) * (n - 1) : 0;
-    const xs = C.kx(str, o); return n ? xs.r - xs.l : 0;
+    const xs = C.kx(o.ref ? String(o.ref).toUpperCase() : str, o); return n ? xs.r - xs.l : 0;
   },
   // a letter's ink in the 7×7 font, row by row: [first column, last column] (null for an empty row), kept
   ink(ch) {
@@ -102,6 +102,8 @@ const C = {
   // down too (the outlines are drawn round the bodies, so a diagonal near-touch counts), instead of every letter on the
   // same 8-dot pitch (that leaves T, 1 and I, whose ink is not in the middle of their cell, looking pushed to one side).
   // A space is o.kernSp px of paper between the ink either side of it (default: 2 × kern). Returns each letter's x.
+  // o.ref: centre (w, big) as if the word were o.ref, so a word that differs only in its last letter (STAGE 1 … STAGE 5)
+  // keeps the same letters in the same places (and the ports' pictures, made once, still fit).
   kx(str, o) {
     const s = o.s || 1, k = o.kern, ks = o.kernSp == null ? k * 2 : o.kernSp, xs = []; let x = 0, prev = null, gap = 0;
     for (let i = 0; i < str.length; i++) {
@@ -136,9 +138,9 @@ const C = {
   big(str, x, y, o) {
     str = String(str).toUpperCase(); const s = o.s || 1, w = C.w(str, o), pad = C.pad(o), g = D.g;
     let x0 = Math.round(o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w : x);
-    const n = str.length, xs = o.kern == null ? null : C.kx(str, o), xb = x0;
+    const n = str.length, xs = o.kern == null ? null : C.kx(str, o), xb = x0 - (xs && o.ref ? C.kx(String(o.ref).toUpperCase(), o).l : xs ? xs.l : 0);
     for (let i = 0; i < n; i++) {
-      if (xs) x0 = xb + xs[i] - xs.l;
+      if (xs) x0 = xb + xs[i];
       const ch = str[i], fx = o.fx ? o.fx(i, n, ch) || {} : {};
       if (ch !== ' ' && !fx.hide) {
         const cv = C.glyph(ch, fx.c || o);
