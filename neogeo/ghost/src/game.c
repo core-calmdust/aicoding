@@ -699,7 +699,7 @@ static void step_dying(void) {
       if (S.cont) { S.mode = M_CONTINUE; S.t = 0; S.cs = 0; snd_stop(); return; }
       game_over(); return;
     }
-    spawn_at(S.cp); S.mode = M_INTRO; S.t = S.hasBoss && S.boss.dead ? 100 : 60; snd_play(SONG_START);
+    spawn_at(S.cp); S.mode = M_INTRO; S.t = S.hasBoss && S.boss.dead ? 100 : 60; snd_play(SONG_AGAIN);   /* (game.js: 'again' ends inside the READY) */
   }
 }
 u8 all_tk(void) { return !S.tut && !S.bonusRun && L->tkMax && S.tickets >= L->tkMax; }
@@ -783,7 +783,7 @@ void game_step(void) {
   }
   S.frame++;
   step_fx();
-  if (S.mode == M_INTRO) { step_cam(); if (S.t > 130 + nw_extra()) { S.mode = M_PLAY; S.t = 0; if (!S.tut) snd_play(SONG_OF(L->music)); } return; }
+  if (S.mode == M_INTRO) { step_cam(); if (S.t > 130 + nw_extra()) { S.mode = M_PLAY; S.t = 0; if (!S.tut && !(S.hasBoss && S.boss.dead)) snd_play(SONG_OF(L->music)); } return; }   /* (the boss gone: the jingle rings on into the clear's) */
   if (S.mode == M_DYING) { step_dying(); return; }
   if (S.mode == M_CLEAR) { step_clear(); return; }
   step_play();

@@ -1195,7 +1195,7 @@ const G = {
     if (S.mode === 'gameover') { if (S.t > (S.fin ? 900 : 300) || (S.t > (S.fin ? 150 : 60) && (IN.p('a') || IN.p('st')))) this.afterGame(); return; }
     S.frame++;
     this.stepFx();
-    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130 + this.nwE()) { S.mode = 'play'; S.t = 0; if (!S.tut) Chip.play(this.def().music); } return; }
+    if (S.mode === 'intro') { this.stepCam(); if (S.t > 130 + this.nwE()) { S.mode = 'play'; S.t = 0; if (!S.tut && !(S.boss && S.boss.dead)) Chip.play(this.def().music); } return; }   // (the boss gone: the station is a second away, the jingle rings on into the clear's)
     if (S.mode === 'dying') return this.stepDying();
     if (S.mode === 'clear') return this.stepClear();
     this.stepPlay();
@@ -1856,7 +1856,7 @@ const G = {
         if (S.cont > 0) { S.mode = 'continue'; S.t = 0; S.cs = 0; Chip.stop(); return; }
         return this.gameOver();
       }
-      this.spawnAt(S.cp); S.mode = 'intro'; S.t = S.boss && S.boss.dead ? 100 : 60; Chip.play('start');   // (after the boss: a short READY)
+      this.spawnAt(S.cp); S.mode = 'intro'; S.t = S.boss && S.boss.dead ? 100 : 60; Chip.play('again');   // (after the boss: a short READY; 'again': the start jingle's ending alone, which ends inside the READY)
     }
   },
   gameOver() { const S = this.S; S.mode = 'gameover'; S.t = 0; Chip.stop(); Chip.play('over'); },
@@ -1865,7 +1865,7 @@ const G = {
     if (IN.p('l') || IN.p('r')) { S.cs ^= 1; Chip.sfx('move'); }
     if (S.t % 60 === 1) Chip.sfx('tick');
     if (IN.p('a') || IN.p('st')) {
-      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = EXT1; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('start'); return; }
+      if (S.cs === 0) { S.cont--; S.conts++; S.lives = S.lv0 || 3; S.score = 0; S.nextLife = EXT1; Chip.sfx('coin'); this.spawnAt(S.cp); S.mode = 'intro'; S.t = 60; Chip.play('again'); return; }
       return this.gameOver();
     }
     if (IN.p('b') || S.t > 600) this.gameOver();
