@@ -42,7 +42,9 @@ function course(st, put) {
   // the cart's start and checkpoints (physics.js newCart): rail and x
   const under = x => rails.filter(q => q.x0 <= x && q.x1 > x + 24).sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0))[0];
   const spawn = x0 => { let x = x0, r = under(x); if (!r) { r = under(x - 64) || rails[0]; x = Math.max(r.x0, Math.min(x, r.x1 - 40)); } x = Math.max(r.x0, x); return [rails.indexOf(r), Math.round(x)]; };
-  const sp = [-200].concat(st.cps).map(spawn);
+  // (a boss stage: one more, the straight just before the station past every lap, where a miss after the boss fell
+  // starts again: game.js spawnAt; src/flow.s SpawnAt)
+  const sp = [-200].concat(st.cps, st.boss && st.lap ? [st.goal ? st.goal - 90 : st.bossX + 5 * st.lap + 16] : []).map(spawn);
   const spb = Buffer.alloc(1 + sp.length * 4); spb[0] = sp.length; sp.forEach(([r, x], i) => { spb.writeUInt16LE(r, 1 + i * 4); spb.writeUInt16LE(s16(x), 3 + i * 4); });
   // checkpoints: x and the rail y under it (for the pole)
   const railBelow = (x, y) => { let by = 1e9; for (const r of rails) { if (x < r.x0 || x >= r.x1) continue; const ry = at(r, x).y; if (ry >= y - 1 && ry < by) by = ry; } return by < 1e9 ? by : null; };
