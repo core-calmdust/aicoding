@@ -3,6 +3,7 @@
    The screens between stages (card, clear, continue, game over, the end) are in screens.js. Attached to HookGame. */
 (function () {
 'use strict';
+const SP = window.HookPix.spr;
 const { D } = BB;
 const G = window.HookGame, SC = window.HookScenery;
 
@@ -10,12 +11,32 @@ const { ell, disc, line, clamp, hsh, SW, SH, PT, PB, PH, STREET, FH, FAC, WX, WW
 const TINTS = G.TINTS;
 
 Object.assign(G, {
+  // the board is 480×640 (the opening is painted at that size, opening.js); everything else is drawn at 240×320 into a
+  // picture of that size and laid on the screen with every dot doubled. While it draws, the game says it is 240×320
+  // (the shared helpers — mode select, the name entry's clock — size themselves by it)
   draw(ctx) {
+    const S = this.S, OP = window.HookOpening;
+    if (S.mode === 'opening') return this.drawOpening(ctx);
+    const lo = this._lo || (this._lo = BB.cv(SW, SH)), lg = lo.getContext('2d'), w = this.w, h = this.h;
+    this.w = SW; this.h = SH;
+    try { this.drawLow(lg); } finally { this.w = w; this.h = h; }
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lo, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.imageSmoothingEnabled = sm;
+    if (OP && S.mode !== 'opening' && (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay')) OP.warm(2);   // the opening comes after the attract pages
+  },
+  drawOpening(ctx) {
+    const S = this.S, OP = window.HookOpening, pg = G.OPENING[Math.min(S.sp, G.OPENING.length - 1)];
+    D.use(ctx); D.clear('0');
+    OP.warm(8); OP.draw(pg.sc, S.t, S.frame);
+    // the text box under it, at 240×320 doubled
+    BB.lowUI(ctx, ctx.canvas.width / SW, () => this.storyText(), true);
+  },
+  drawLow(ctx) {
     const S = this.S; D.use(ctx);
     if (S.mode === 'title' || S.mode === 'cast' || S.mode === 'scores' || S.mode === 'howplay') return this.drawAttract();
     if (S.mode === 'entry') return this.drawEntry();
     if (S.mode === 'select') return this.drawSelect();
-    if (S.mode === 'opening' || S.mode === 'ending') return this.drawStory();
+    if (S.mode === 'ending') return this.drawStory();
     D.clear('0');
     const sh = S.shake ? [(Math.random() * 4 - 2) | 0, (Math.random() * 4 - 2) | 0] : [0, 0];
     ctx.save(); ctx.translate(sh[0], sh[1]);
@@ -27,7 +48,7 @@ Object.assign(G, {
     if (S.tut) this.drawTutCap();
     // the mouse's sight (a PC's second stick): where the water goes while the button is held
     const M = G.PTR; if (M && M.on() && (S.mode === 'play' || S.mode === 'ready')) { const x = Math.round(M.x), y = Math.round(M.y), c = M.down ? 'x' : '6'; for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) { D.rect(x + dx - 1, y + dy - 1, w + 2, h + 2, '0'); } for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) D.rect(x + dx, y + dy, w, h, c); D.px(x, y, c); }
-    if (S.mode === 'intro') this.drawIntro();
+    if (S.mode === 'intro') { this.warmArt(); this.drawIntro(); }
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + (this.def().lv > 1 ? ' RETURNS' : ' AWAKES'), 120, 166, 'p', { a: 'c' }); }
     if (S.mode === 'dying' && S.t > 30) this.banner(S.why === 'struct' ? 'COLLAPSE!' : S.why === 'strike' ? 'TOO MANY LOST' : S.why === 'crush' ? 'LOOK OUT!' : 'TOO HOT!', 'p');
@@ -36,21 +57,38 @@ Object.assign(G, {
     else if (S.mode === 'gameover') this.drawOver();
     if (S.mode === 'continue') this.drawContinue();
   },
+  // paint what this stage's tower will need while its card is up, a few milliseconds a frame (so no frame of the play
+  // waits for a picture to be painted)
+  warmArt() {
+    const def = this.def(), key = def.n + def.skin;
+    if (this._warmKey !== key) {
+      this._warmKey = key; const sk = def.skin, J = this._warm = [];
+      for (let v = 0; v < SC.VARS; v++) J.push(() => SC.floorTile(sk, v));
+      J.push(() => SC.warmCommon(sk));
+      J.push(() => { SC.roofPic(sk); SC.parapet(sk); SC.soot(); SC.bucket(0); SC.bucket(1); SC.standpipe(); for (let i = 0; i < 3; i++) SC.glow(i + 1); });
+      for (const k of ['dark', 'lit', 'smoke', 'char', 'board']) J.push(() => { for (let v = 0; v < 12; v++) SC.winPic(sk, k, v); });
+      J.push(() => { for (let v = 0; v < 12; v++) for (let fr = 0; fr < 2; fr++) SC.winPic(sk, 'fire', v, fr); });
+      for (let h = 2; h <= 24; h++) J.push(() => window.HookPix.warmFlames([[WW, h], [WW + 6, h], [3, Math.min(h, 6)]]));
+      for (const o of this.S.obs) if (o.k === 'bal') J.push(() => { SC.balcony(Math.round(o.x1 - o.x0)); SC.railPic(Math.round(o.x1 - o.x0)); });
+    }
+    const t0 = performance.now(), J = this._warm;
+    while (J.length && performance.now() - t0 < 5) J.shift()();
+  },
   banner(txt, c, dy) { const w = D.tw(txt, 2) + 20, y = 140 + (dy || 0); D.rect(120 - w / 2, y, w, 26, '0'); D.frame(120 - w / 2, y, w, 26, c); D.text(txt, 120, y + 6, c, { a: 'c', s: 2 }); },
 
   /* ---------------- the world ---------------- */
   drawWorld() {
     const S = this.S, def = this.def(), f = S.frame, cam = S.cam, N = this.floors(), roof = this.roofY();
     SC.sky(def, cam, f, PT, PB);
-    // the tower: from the street to the roof, only the floors on the screen
+    // the tower: from the street to the roof, only the floors on the screen (each floor one of the skin's variants)
     const f0 = Math.max(0, Math.floor((cam - STREET) / FH) - 1), f1 = Math.min(N - 1, Math.ceil((cam + PH - STREET) / FH) + 1);
-    const tile = SC.floorTile(def.skin);
-    for (let fl = Math.max(1, f0); fl <= f1; fl++) D.g.drawImage(tile, FAC, Math.round(this.sy(STREET + (fl + 1) * FH)));
+    for (let fl = Math.max(1, f0); fl <= f1; fl++) D.g.drawImage(SC.floorTile(def.skin, Math.floor(hsh(fl, def.n * 3) * SC.VARS)), FAC, Math.round(this.sy(STREET + (fl + 1) * FH)));
     if (f0 === 0) SC.lobby(def.skin, Math.round(this.sy(STREET)), f, def.name);
-    SC.corner(def.skin, Math.max(PT, Math.round(this.sy(roof))), Math.min(PB, Math.round(this.sy(STREET))));
-    // the glow of the fires on the wall, then the rooms, then the flames that come out of them
-    const vis = S.win.filter(w => w.f >= f0 && w.f <= f1);
-    for (const w of vis) if (w.fire > 0.3) { const lv = w.fire > 0.85 ? 3 : w.fire > 0.6 ? 2 : 1, gl = SC.glow(lv); D.g.drawImage(gl, WX(w.c) + 11 - 32, Math.round(this.sy(this.winBase(w) + WY0 + WH / 2)) - 30); }
+    SC.corner(def.skin, Math.max(PT, Math.round(this.sy(roof))), Math.round(this.sy(STREET)));
+    // the glow of the fires on the wall and the soot they leave over their windows, then the rooms, then the flames
+    const vis = S.win.filter(w => w.f >= f0 && w.f <= f1), soot = SC.soot();
+    for (const w of vis) if (w.fire > 0.3 || w.done) D.g.drawImage(soot, WX(w.c) - 4, Math.round(this.sy(this.winBase(w) + WY0 + WH)) - 24);
+    for (const w of vis) if (w.fire > 0.3) { const lv = w.fire > 0.85 ? 3 : w.fire > 0.6 ? 2 : 1, gl = SC.glow(lv); D.g.drawImage(gl, WX(w.c) + 11 - 36, Math.round(this.sy(this.winBase(w) + WY0 + WH / 2)) - 34); }
     for (const w of vis) this.drawWindow(w, f);
     for (const o of S.obs) this.drawObs(o, f);
     this.drawLoose(f);
@@ -65,7 +103,7 @@ Object.assign(G, {
     for (const g of S.bugs) this.drawBug(g, f);
     for (const m of S.bombs) { const x = Math.round(m.x), y = Math.round(this.sy(m.y)); D.rect(x - 1, y - 2, 3, 4, 'i'); D.px(x, y - 3, (f >> 1) & 1 ? 'l' : 'n'); D.px(x, y - 4, 'o'); }
     for (const d of S.deb) this.drawDebris(d, f);
-    for (const fl of S.fall) { const x = Math.round(fl.x), y = Math.round(this.sy(fl.y + 14)); D.spr((fl.t >> 3) & 1 ? 'fallA' : 'fallB', x, y, { tint: TINTS[fl.tint] }); }
+    for (const fl of S.fall) { const x = Math.round(fl.x), y = Math.round(this.sy(fl.y + 14)); SP((fl.t >> 3) & 1 ? 'fallA' : 'fallB', x, y, { tint: TINTS[fl.tint] }); }
     // the ladder, the people sliding down it, the bucket and RUBY, the water
     this.drawLadder(f);
     this.drawBucket(f);
@@ -107,21 +145,21 @@ Object.assign(G, {
     const S = this.S, x = WX(w.c), base = this.winBase(w), y = Math.round(this.sy(base + WY0 + WH)), h = WH;
     if (y > PB || y + h < PT) return;
     const g = D.g;
-    if (w.k === 'x') { D.rect(x, y, WW, h, 'f'); for (let i = 0; i < 4; i++) D.rect(x, y + 2 + i * 5, WW, 3, 'd'); return; }
+    const sk = this.def().skin, v = Math.floor(hsh(w.f * 7 + w.c, 31) * 12);
+    if (w.k === 'x') { g.drawImage(SC.winPic(sk, 'board', v), x, y); return; }
     if (w.fire > 0.3) {
-      // the room on fire: the deep red inside, flames from the floor, the frame black with soot
+      // the room on fire: the back wall glowing (it flickers), the furniture black against it, flames from the floor
       const k = w.fire;
-      D.rect(x, y, WW, h, 'r'); D.rect(x, y + 4, WW, h - 4, ((f >> 2) + w.c) & 1 ? 'q' : 'r');
-      SC.flame(x, y + h, WW, h + 2, f, w.f * 7 + w.c, 0.55 + k * 0.45);
-      D.frame(x - 1, y - 1, WW + 2, h + 2, '0');
+      g.drawImage(SC.winPic(sk, 'fire', v, ((f >> 2) + w.c) & 1), x, y);
+      g.save(); g.beginPath(); g.rect(x + 1, y + 1, WW - 2, h - 1); g.clip(); SC.flame(x, y + h, WW, h + 2, f, w.f * 7 + w.c, 0.55 + k * 0.45); g.restore();
     } else {
-      if (w.k === 'o') { D.rect(x, y, WW, h, 'm'); D.rect(x, y, WW, 3, 'n'); D.rect(x + 2, y + 3, 5, h - 3, 'n'); D.rect(x + WW - 7, y + 3, 5, h - 3, 'n'); D.rect(x + 9, y + 5, 4, 3, 'l'); }
-      else { D.rect(x, y, WW, h, '1'); D.rect(x, y, WW, 2, '2'); D.px(x + 3, y + 4, '3'); D.px(x + 4, y + 3, '3'); D.px(x + WW - 6, y + h - 6, '2'); }
+      const lit = w.k === 'o' || (w.vic && w.vic.st === 'wait') || (w.cat && w.cat.st === 'wait');
+      g.drawImage(SC.winPic(sk, w.done ? 'char' : w.vic && w.vic.st === 'wait' && w.vic.p > 0.4 ? 'smoke' : lit ? 'lit' : 'dark', v), x, y);
       if (w.vic && w.vic.st === 'wait') {
         const v = w.vic, smoke = v.p > 0.4;
-        D.rect(x, y, WW, h, smoke ? 'H' : 'n'); if (smoke) SC.dfill(x, y, WW, h, '9', 3 + v.p * 8);
+        if (smoke) SC.dfill(x + 1, y + 1, WW - 2, h - 2, '9', 1 + v.p * 6);
         const pan = v.p > 0.75, spr = pan ? 'vicP' : ((v.t >> (v.p > 0.4 ? 2 : 3)) & 1 ? 'vicA' : 'vicB');
-        g.save(); g.beginPath(); g.rect(x, y, WW, h); g.clip(); D.spr(spr, x + 5 + (pan ? Math.round(Math.sin(f) * 1) : 0), y + h - 12, { tint: TINTS[v.tint] }); g.restore();
+        g.save(); g.beginPath(); g.rect(x + 1, y + 1, WW - 2, h - 2); g.clip(); SP(spr, x + 5 + (pan ? Math.round(Math.sin(f) * 1) : 0), y + h - 12, { tint: TINTS[v.tint] }); g.restore();
         // HELP! and the panic bar over the window
         if ((v.t >> 5) % 3 !== 2 || v.p > 0.6) { const c = v.p > 0.75 ? ((f >> 2) & 1 ? 'p' : '7') : 'l'; D.text('HELP!', x + 11, y - 10, c, { a: 'c' }); }
         D.rect(x, y - 2, WW, 2, '0'); D.rect(x, y - 2, Math.round(WW * v.p), 2, v.p > 0.75 ? 'p' : v.p > 0.4 ? 'n' : 'm');
@@ -151,21 +189,21 @@ Object.assign(G, {
     const y0 = Math.round(this.sy(o.y1)), y1 = Math.round(this.sy(o.y0)), x0 = Math.round(o.x0), w = Math.round(o.x1 - o.x0);
     if (y1 < PT - 4 || y0 > PB + 4) return;
     if (o.k === 'bal') {
-      // a balcony: the slab, the railing above it, its shadow
-      D.rect(x0, y0, w, y1 - y0, '8'); D.rect(x0, y0, w, 1, '7'); D.rect(x0, y1 - 1, w, 1, '9'); D.rect(x0, y1, w, 2, '0');
-      if (!o.loose || o.loose.st === 'set') this.railing(x0, y0, w, 0, 0);
-      else if (o.loose.st === 'gone') { D.rect(x0, y0 - 3, 1, 3, '9'); D.rect(x0 + w - 1, y0 - 2, 1, 2, '9'); }   // broken stubs
+      // a balcony: the slab, the railing above it (painted), its shadow; broken stubs once the railing fell
+      if (!o.loose || o.loose.st === 'set') D.g.drawImage(SC.balcony(w), x0, y0 - 9);
+      else { D.g.drawImage(SC.balcony(w), 0, 9, w, 9, x0, y0, w, 9); if (o.loose.st === 'gone') { D.rect(x0, y0 - 3, 1, 3, '9'); D.rect(x0 + w - 1, y0 - 2, 1, 2, '9'); } }
     } else if (o.k === 'ac') {
       if (o.loose && o.loose.st !== 'set') return;
-      D.rect(x0, y0, w, y1 - y0, '8'); D.frame(x0, y0, w, y1 - y0, '9'); for (let i = 2; i < w - 2; i += 2) D.rect(x0 + i, y0 + 2, 1, y1 - y0 - 4, '9'); disc(x0 + w - 5, y0 + (y1 - y0) / 2, 2, ((f >> 2) & 1) ? '9' : '2');
+      D.g.drawImage(SC.acPic(w, y1 - y0, (f >> 2) % 3), x0, y0);
     } else if (o.k === 'neon') {
       // a neon sign hung out from the wall: a dark box, its letters lit in turn (flickering when the fire is near)
       const cols = [['p', 't'], ['x', 'y'], ['l', 'm']][o.hue], txt = ['HOTEL', 'SALE', 'OPEN', 'BAR'][o.hue % 4];
-      D.rect(x0, y0, w, y1 - y0, '1'); D.frame(x0, y0, w, y1 - y0, '9'); D.rect(x0 - 3, y0 + 3, 3, 2, '9'); D.rect(x0 - 3, y1 - 5, 3, 2, '9');
+      D.g.drawImage(SC.neonBox(w, y1 - y0), x0 - 4, y0);
       for (let i = 0; i < txt.length; i++) { const lit = this.S.power !== 0 && ((f >> 4) + i) % (txt.length + 2) < txt.length; if (lit || (this.S.power !== 0 && f % 37 < 2)) D.text(txt[i], x0 + w / 2, y0 + 4 + i * 10, lit ? cols[0] : cols[1], { a: 'c', sh: false }); }
     }
   },
   railing(x0, y0, w, dx, tilt) {
+    if (!tilt) { if (!dx) return; D.g.drawImage(SC.railPic(w), x0 + dx, y0 - 9); return; }
     const yy = i => Math.round(y0 - 9 + tilt * (i / w));
     for (let i = 0; i < w; i++) D.px(x0 + dx + i, yy(i), '9');
     for (let x = 0; x < w; x += 4) D.rect(x0 + dx + x, yy(x), 1, 9, '9');
@@ -178,10 +216,8 @@ Object.assign(G, {
       const y = Math.round(this.sy(L.y)); if (y < PT - 20 || y > PB + 20) continue;
       const wob = L.st === 'wob', k = wob ? L.t / WOB_T : 0, jx = wob ? (((f / 3) | 0) & 1 ? 1 : -1) * (1 + Math.round(k * 2)) : 0, x = Math.round(L.x) + jx;
       if (L.k === 'pot') {
-        const c = [['o', 'q', 'n'], ['C', 'i', 'D'], ['7', '8', '7']][L.col], lean = wob ? Math.round(k * 2) : 0;
-        D.rect(x - 4 + lean, y - 3, 8, 6, c[0]); D.rect(x - 5 + lean, y - 4, 10, 2, c[1]); D.rect(x - 3 + lean, y + 3, 6, 1, '0'); D.rect(x - 3 + lean, y - 2, 1, 4, c[2]);
-        D.rect(x - 2 + lean * 2, y - 9, 1, 5, 'h'); D.rect(x + 1 + lean * 2, y - 10, 1, 6, 'h'); D.px(x - 3 + lean * 2, y - 8, 'g'); D.px(x + 2 + lean * 2, y - 9, 'g'); D.px(x + lean * 2, y - 11, 'g');
-        if (L.col === 1) { D.px(x - 2 + lean * 2, y - 10, 'p'); D.px(x + 1 + lean * 2, y - 11, 't'); }
+        const lean = wob ? Math.round(k * 2) : 0;
+        D.g.drawImage(SC.potPic(L.col), x - 6 + lean, y - 11);
       } else if (L.k === 'rail') { const o = L.o, x0 = Math.round(o.x0), w = Math.round(o.x1 - o.x0); this.railing(x0, Math.round(this.sy(o.y1)), w, jx, k * 6); }
       else if (L.k === 'ac' && !L.o) {
         // a window unit on two brackets; shaking loose, one bracket gives first
@@ -197,45 +233,32 @@ Object.assign(G, {
   drawPipe(p, f) {
     const x = Math.round(p.x), y = Math.round(this.sy(p.y));
     if (y < PT - 10 || y > PB + 10) return;
-    D.rect(x - 1, y - 2, 3, 16, 'q'); D.rect(x - 4, y - 4, 9, 4, 'p'); D.rect(x - 3, y - 5, 7, 1, 'p'); D.rect(x - 1, y - 7, 3, 3, 'q');
-    D.px(x, y - 3, '7');
+    D.g.drawImage(SC.standpipe(), x - 5, y - 7);
     if (p.on) { D.rect(x - 6, y - 1, 3, 3, 'x'); D.px(x - 7, y, '7'); }
     else if (!this.S.tut || this.S.tut.i === 4) { if ((f >> 4) & 1) D.text('H2O', x, y + 16, 'x', { a: 'c', sh: false }); }
   },
   drawRoof(f) {
     const S = this.S, def = this.def(), y = Math.round(this.sy(this.roofY()));
     if (y < PT - 80 || y > PB + 10) return;
-    // the parapet
-    D.rect(FAC, y - 6, SW - FAC, 6, def.skin === 'spire' ? '9' : 'F'); D.rect(FAC, y - 6, SW - FAC, 1, def.skin === 'spire' ? '8' : 'E'); D.rect(FAC, y, SW - FAC, 2, '0');
-    // what stands on the roof
+    // what stands on the roof (behind), the parapet over the roof line; the spire's helipad lights, the beacon
+    D.g.drawImage(SC.roofPic(def.skin), FAC, y - 74);
+    D.g.drawImage(SC.parapet(def.skin), FAC, y - 6);
     if (def.skin === 'spire') {
-      // the helipad
-      D.rect(FAC + 20, y - 10, 150, 4, '2'); D.rect(FAC + 20, y - 10, 150, 1, '8'); D.text('H', FAC + 95, y - 9, 'l', { a: 'c', sh: false });
-      for (let i = 0; i < 6; i++) D.px(FAC + 24 + i * 28, y - 11, (f >> 3) + i & 1 ? 'p' : 'q');
-      D.rect(212, y - 70, 3, 64, '9'); for (let i = 0; i < 6; i++) line(212, y - 70 + i * 10, 220, y - 66 + i * 10, '9'); if ((f >> 4) & 1) D.rect(211, y - 74, 5, 3, 'p');
-    } else {
-      // a water tank on legs, a stair house
-      const tx = 190; D.rect(tx - 12, y - 36, 24, 20, 'd'); for (let i = 0; i < 4; i++) D.rect(tx - 12, y - 33 + i * 5, 24, 1, 'f'); ell(tx, y - 38, 13, 3, 'e'); line(tx - 10, y - 16, tx - 12, y - 6, '9'); line(tx + 10, y - 16, tx + 12, y - 6, '9'); line(tx - 10, y - 16, tx + 12, y - 6, '9');
-      D.rect(80, y - 22, 30, 16, def.skin === 'lab' ? '2' : 'f'); D.rect(78, y - 24, 34, 3, '9'); D.rect(90, y - 18, 8, 12, '1');
-    }
+      for (let i = 0; i < 6; i++) D.px(FAC + 24 + i * 28, y - 16, (f >> 3) + i & 1 ? 'p' : 'q');
+      if ((f >> 4) & 1) D.rect(FAC + 149, y - 72, 5, 3, 'p');
+    } else if ((f >> 5) & 1) D.px(FAC + 40, y - 29, 'l');
     // the people waiting on the roof, waving (they come down the chute when the bucket arrives)
     const left = S.roofN - (S.roofSaved || 0);
-    for (let i = 0; i < left; i++) D.spr((f >> 3) + i & 1 ? 'vicA' : 'vicB', 120 + i * 16, y - 18, { tint: TINTS[(i * 3 + 1) % TINTS.length] });
+    for (let i = 0; i < left; i++) SP((f >> 3) + i & 1 ? 'vicA' : 'vicB', 120 + i * 16, y - 18, { tint: TINTS[(i * 3 + 1) % TINTS.length] });
   },
   // the street, the truck (the turntable at PVX, PVY), the chief at the controls
   drawStreet(f) {
     const S = this.S, y = Math.round(this.sy(STREET));
     SC.street(y, f);
-    // LADDER 9: the cab on the left, the turntable over the rear wheels, the lights turning
+    // LADDER 9: the cab on the left, the turntable over the rear wheels, the outriggers down, the lights turning
     const by = y - 4;
-    D.rect(2, by - 14, 60, 12, 'q'); D.rect(2, by - 14, 60, 1, 'p'); D.rect(2, by - 7, 60, 2, '7'); D.text('9', 44, by - 13, '7', { sh: false });
-    D.rect(4, by - 24, 16, 11, 'q'); D.rect(6, by - 22, 11, 6, 'x'); D.rect(6, by - 22, 11, 1, '6'); D.rect(4, by - 24, 16, 1, 'p');
-    D.rect(4, by - 27, 14, 3, (f >> 3) & 1 ? 'p' : '7'); D.rect(8, by - 27, 4, 3, (f >> 3) & 1 ? '7' : 'x');
-    if ((f >> 3) & 1) SC.dfill(0, by - 40, 30, 20, 'p', 2);
-    for (const wx of [12, 48]) { disc(wx, by - 1, 4, '0'); disc(wx, by - 1, 2, '9'); }
-    D.rect(PVX - 6, by - 20, 12, 6, '9'); D.rect(PVX - 5, by - 21, 10, 1, '8'); D.rect(PVX - 2, by - 24, 4, 4, '8');
-    D.rect(22, by - 16, 40, 2, '8');   // the ladder's bed
-    D.spr('chief', 66, by - 12);
+    SC.truck(y, f);
+    SP('chief', 66, by - 12);
   },
   // the ladder: a curve from the turntable to the bucket (it bows when the bucket swings out), two rails and the rungs,
   // the fly sections marked; the rescue chute's people on it
@@ -244,22 +267,35 @@ Object.assign(G, {
     return [u * u * x0 + 2 * u * s * cx + s * s * x2, u * u * y0 + 2 * u * s * cy + s * s * y2];
   },
   drawLadder(f) {
-    const S = this.S, P = S.P, L = Math.hypot(P.x - 9 - PVX, P.y + 2 - PVY), n = Math.max(8, Math.round(L / 3));
-    let prev = null;
-    for (let i = 0; i <= n; i++) {
-      const s = i / n, [wx, wy] = this.ladderPt(s), x = wx, y = this.sy(wy);
-      if (prev && !(y > PB + 6 && prev[1] > PB + 6) && !(y < PT - 6 && prev[1] < PT - 6)) {
-        const dx = x - prev[0], dy = y - prev[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * 3, ny = dx / d * 3;
-        const sec = Math.floor(s * L / 150) & 1, c1 = sec ? '6' : '8';
-        line(Math.round(prev[0] + nx), Math.round(prev[1] + ny), Math.round(x + nx), Math.round(y + ny), c1);
-        line(Math.round(prev[0] - nx), Math.round(prev[1] - ny), Math.round(x - nx), Math.round(y - ny), c1);
-        line(Math.round(prev[0] + nx * 0.4), Math.round(prev[1] + ny * 0.4 + 1), Math.round(x + nx * 0.4), Math.round(y + ny * 0.4 + 1), '9');
-        if (i % 2 === 0) line(Math.round(x + nx), Math.round(y + ny), Math.round(x - nx), Math.round(y - ny), '9');
-        if (Math.abs((s * L) % 150) < 3) { D.rect(Math.round(x - 3), Math.round(y), 7, 2, 'q'); }
-      }
-      prev = [x, y];
+    // painted dot by dot into one picture a frame (a buffer the size of the play area; only the part the ladder covered
+    // last frame and covers now is cleared and put back), then stamped once: the rails lit on their upper edge, the rungs,
+    // the fly sections in two shades of steel, the red marks where they meet, the water main along the bed
+    const S = this.S, P = S.P, L = Math.hypot(P.x - 9 - PVX, P.y + 2 - PVY), n = Math.max(8, Math.ceil(L * 1.3));
+    const B = this._lb || (this._lb = (() => { const cv = BB.cv(SW, PH), g = cv.getContext('2d'), im = g.createImageData(SW, PH); return { cv, g, im, d: new Uint32Array(im.data.buffer), bb: null }; })());
+    const d = B.d, HP = window.HookPix, col = (r, i) => HP.c(r, i);
+    const K = [[col('steel', 0), col('steel', 2), col('steel', 4), col('steel', 3)], [col('alu', 1), col('alu', 3), col('alu', 5), col('alu', 4)]], RED = col('red', 2), RED2 = col('red', 4), MAIN = col('dark', 3), MAIN2 = col('dark', 5);
+    if (B.bb) { const [ax, ay, bx2, by2] = B.bb; for (let y = ay; y <= by2; y++) d.fill(0, y * SW + ax, y * SW + bx2 + 1); }
+    let x0 = SW, y0 = PH, x1 = -1, y1 = -1;
+    const put = (x, y, c) => { x = Math.round(x); y = Math.round(y) - PT; if (x < 0 || y < 0 || x >= SW || y >= PH) return; d[y * SW + x] = c; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+    let prev = this.ladderPt(0), acc = 0, lastRung = -9;
+    for (let i = 1; i <= n; i++) {
+      const s = i / n, cur = this.ladderPt(s), dx = cur[0] - prev[0], dy = cur[1] - prev[1], dl = Math.hypot(dx, dy) || 1;
+      acc += dl; const x = cur[0], y = this.sy(cur[1]);
+      if (y < PT - 8 || y > PB + 8) { prev = cur; continue; }
+      const nx = -dy / dl, ny = dx / dl, k = K[Math.floor(acc / 150) & 1];   // the normal on the screen (y flipped)
+      // the water main under the bed, the two rails (2 dots each: the lit edge and the shade)
+      put(x - nx * 0.5, y + ny * 0.5 + 1, MAIN); put(x - nx * 0.5, y + ny * 0.5 + 2, MAIN2);
+      put(x + nx * 3.4, y - ny * 3.4, k[0]); put(x + nx * 2.4, y - ny * 2.4, k[2]);
+      put(x - nx * 2.6, y + ny * 2.6, k[1]); put(x - nx * 3.6, y + ny * 3.6, k[2]);
+      if (acc - lastRung >= 3) { lastRung = acc; for (let t = -2; t <= 2; t++) put(x + nx * t * 0.8, y - ny * t * 0.8, t === 2 ? k[1] : k[3]); }
+      if (Math.abs(acc % 150) < 2.2 && acc > 10) for (let t = -4; t <= 4; t++) put(x + nx * t * 0.95, y - ny * t * 0.95, t < 0 ? RED2 : RED);
+      prev = cur;
     }
-    for (const r of S.riders) { const [wx, wy] = this.ladderPt(1 - r.s), y = this.sy(wy); if (y > PT - 10 && y < PB + 10) D.spr('slide', Math.round(wx - 10), Math.round(y - 8), { tint: TINTS[r.tint] }); }
+    // put back the union of the last box and this one
+    const nb = x1 >= 0 ? [x0, y0, x1, y1] : null, ob = B.bb, u = nb && ob ? [Math.min(nb[0], ob[0]), Math.min(nb[1], ob[1]), Math.max(nb[2], ob[2]), Math.max(nb[3], ob[3])] : nb || ob;
+    if (u) { B.g.putImageData(B.im, 0, 0, u[0], u[1], u[2] - u[0] + 1, u[3] - u[1] + 1); if (nb) D.g.drawImage(B.cv, nb[0], nb[1], nb[2] - nb[0] + 1, nb[3] - nb[1] + 1, nb[0], nb[1] + PT, nb[2] - nb[0] + 1, nb[3] - nb[1] + 1); }
+    B.bb = nb;
+    for (const r of S.riders) { const [wx, wy] = this.ladderPt(1 - r.s), y = this.sy(wy); if (y > PT - 10 && y < PB + 10) SP('slide', Math.round(wx - 10), Math.round(y - 8), { tint: TINTS[r.tint] }); }
   },
   drawBucket(f) {
     const S = this.S, P = S.P, bx = Math.round(P.x + P.sx), by = Math.round(this.sy(P.y));
@@ -267,15 +303,15 @@ Object.assign(G, {
     if (S.mode === 'continue' || S.mode === 'gameover') return;   // the screens' story shows Ruby there
     if (P.inv > 0 && (P.inv >> 2) & 1 && S.mode === 'play') return;
     // someone climbing aboard: over the rail
-    if (S.board) { const k = S.board.t / 26, x = Math.round(S.board.x + (bx - S.board.x) * k - 6), y = Math.round(this.sy(S.board.y + 14 * (1 - k)) - 6); D.spr('vicA', x, y, { tint: TINTS[S.board.tint] }); }
+    if (S.board) { const k = S.board.t / 26, x = Math.round(S.board.x + (bx - S.board.x) * k - 6), y = Math.round(this.sy(S.board.y + 14 * (1 - k)) - 6); SP('vicA', x, y, { tint: TINTS[S.board.tint] }); }
     if (this.drawCatRide) this.drawCatRide(bx, by, f);
-    D.spr(P.spray ? 'rubyS' : 'ruby', bx - 7, by - 29, { flip: P.spray ? P.aim[0] < 0 : P.u < -0.2 });
+    SP(P.spray ? 'rubyS' : 'ruby', bx - 7, by - 29, { flip: P.spray ? P.aim[0] < 0 : P.u < -0.2 });
     // the bucket: a red box with a white band and the company number, the rail on top, the nozzle on the rail
     const hot = P.heat > 60 && (f >> 2) & 1;
-    D.rect(bx - 12, by - 14, 24, 13, hot ? 'o' : 'q'); D.rect(bx - 12, by - 14, 24, 1, 'p'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.text('9', bx, by - 9, 'q', { a: 'c', sh: false });
-    D.rect(bx - 12, by - 2, 24, 2, '1'); D.rect(bx - 13, by - 17, 26, 1, '8'); D.rect(bx - 13, by - 17, 1, 4, '8'); D.rect(bx + 12, by - 17, 1, 4, '8');
-    const ax = P.spray ? P.aim[0] : 0.7, ay = P.spray ? P.aim[1] : -0.7;
-    D.rect(bx - 1, by - 18, 3, 3, '9'); line(bx, by - 17, Math.round(bx + ax * 8), Math.round(by - 17 + ay * 8), 'E', 2);
+    D.g.drawImage(SC.bucket(hot ? 1 : 0), bx - 14, by - 18);
+    // the monitor nozzle on the rail, turned the way she sprays: a brass barrel, its tip lit
+    const ax = P.spray ? P.aim[0] : 0.7, ay = P.spray ? P.aim[1] : -0.7, tx = Math.round(bx + ax * 8), ty = Math.round(by - 17 + ay * 8);
+    D.rect(bx - 2, by - 19, 5, 3, '9'); D.rect(bx - 1, by - 19, 3, 1, '8'); line(bx, by - 17, tx, ty, 'F', 3); line(bx, by - 18, tx, ty - 1, 'm'); D.rect(tx - 1, ty - 1, 3, 3, 'E'); D.px(tx, ty - 1, '7');
     // the hook in the wall
     if (P.hook) { const hx = bx + 15, hy = by - 22; line(bx + 12, by - 15, hx, hy, '8'); D.rect(hx - 1, hy - 3, 3, 3, '7'); D.px(hx - 2, hy - 1, '7'); D.px(hx + 2, hy - 1, '7'); }
     // the heat: smoke off the bucket
@@ -284,8 +320,8 @@ Object.assign(G, {
   drawBug(g, f) {
     const x = Math.round(g.x), y = Math.round(this.sy(g.y + 14));
     if (g.st === 'rope') { D.rect(g.rx, PT, 1, y - PT + 2, 'E'); line(g.rx, Math.max(PT, y - 40), x + 5, y + 1, 'E'); }
-    if (g.st === 'fall') { D.spr('bugX', x - 6, y, { flip: g.vx < 0 }); return; }
-    D.spr(g.hit ? 'bugX' : (f >> 3) & 1 ? 'bug' : 'bugF', x - 6, y, { flip: g.x > g.rx });
+    if (g.st === 'fall') { SP('bugX', x - 6, y, { flip: g.vx < 0 }); return; }
+    SP(g.hit ? 'bugX' : (f >> 3) & 1 ? 'bug' : 'bugF', x - 6, y, { flip: g.x > g.rx });
     if (g.st === 'rope') SC.flame(x + (g.x > g.rx ? 6 : -6) + 0, y + 11, 3, 6, f, 77, 0.8);
   },
   // what falls: drawn large, outlined in black and trailing speed lines, so it reads against the wall (a hit costs a life)
@@ -313,7 +349,12 @@ Object.assign(G, {
     const S = this.S, g = D.g, c = this._dk || (this._dk = document.createElement('canvas')); c.width = SW; c.height = PH;
     const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.fillStyle = BB.PAL['0']; x.fillRect(0, 0, SW, PH);
     x.globalCompositeOperation = 'destination-out';
-    const hole = (cx, cy, r) => { cy -= PT; x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, r, 0, 6.3); x.fill(); x.globalAlpha = 0.5; for (let yy = -r - 8; yy <= r + 8; yy += 2) for (let xx = -r - 8; xx <= r + 8; xx += 2) { const d = Math.hypot(xx, yy); if (d > r && d < r + 8 && ((xx + yy) / 2 & 1)) x.fillRect(cx + xx, cy + yy, 2, 2); } x.globalAlpha = 1; };
+    const HS = this._hs || (this._hs = {}), hole = (cx, cy, r) => {
+      // a stamp per radius: the clear middle and a dithered rim 8 dots wide (made once)
+      r = Math.max(4, Math.round(r)); let st = HS[r];
+      if (!st) { const n = (r + 9) * 2; st = HS[r] = BB.cv(n, n); const sg = st.getContext('2d'); sg.fillStyle = '#000'; sg.beginPath(); sg.arc(n / 2, n / 2, r, 0, 6.3); sg.fill(); sg.globalAlpha = 0.5; for (let yy = -r - 8; yy <= r + 8; yy += 2) for (let xx = -r - 8; xx <= r + 8; xx += 2) { const dd = Math.hypot(xx, yy); if (dd > r && dd < r + 8 && ((xx + yy) / 2 & 1)) sg.fillRect(n / 2 + xx, n / 2 + yy, 2, 2); } }
+      x.drawImage(st, Math.round(cx - st.width / 2), Math.round(cy - PT - st.height / 2));
+    };
     hole(S.P.x + S.P.sx, this.sy(S.P.y + 10), 40 + Math.sin(f / 9) * 2);
     for (const w of S.win) if (w.fire > 0.3) { const y = this.sy(this.winBase(w) + WY0 + 10); if (y > PT - 40 && y < PB + 40) hole(WX(w.c) + 11, y, 16 + w.fire * 14); }
     for (const w of S.win) if (w.vic && w.vic.st === 'wait') { const y = this.sy(this.winBase(w) + WY0 + 10); if (y > PT - 20 && y < PB + 20) hole(WX(w.c) + 11, y - 4, 14); }
@@ -375,7 +416,7 @@ Object.assign(G, {
       D.text('NORMAL ' + D.num(this.hi('normal')), 120, 282, 'n', { a: 'c' });
       D.text('ARCADE ' + D.num(this.hi('arcade')), 120, 292, 'p', { a: 'c' });
       D.text(BB.coinTxt(), 236, 308, '9', { a: 'r', sh: false });
-      D.text('© 2026 CALMDUST', 120, 306, '8', { a: 'c' });
+      D.text('© 2026 CALMDUST', 4, 308, '8');
     } else if (S.mode === 'howplay') this.drawHowPlay(t, f);
     else if (S.mode === 'cast') this.drawCast(t, f);
     else {
@@ -387,25 +428,26 @@ Object.assign(G, {
   },
   // a burning tower in the night behind the title: the skyline, the tower, flames in its windows, the ladder rising
   titleScene(f) {
-    const def = { skin: 'spire' };
+    const def = { skin: 'spire', nb: true };
     SC.sky(def, 0, f, 0, SH);
-    const tile = SC.floorTile('brick'), g = D.g;
-    for (let i = 0; i < 11; i++) g.drawImage(tile, FAC, 260 - (i + 1) * 32);
+    const g = D.g;
+    for (let i = 0; i < 11; i++) g.drawImage(SC.floorTile('brick', i % SC.VARS), FAC, 260 - (i + 1) * 32);
+    const sootP = SC.soot();
     for (let i = 0; i < 11; i++) for (let c = 0; c < 5; c++) {
-      const x = 66 + c * 36, y = 260 - (i + 1) * 32 + 6, k = hsh(i, c);
-      if (k < 0.3) { D.rect(x, y, 22, 19, 'r'); SC.flame(x, y + 19, 22, 20, f, i * 5 + c, 0.8); }
-      else if (k < 0.45) { D.rect(x, y, 22, 19, 'm'); D.rect(x, y, 22, 3, 'n'); } else D.rect(x, y, 22, 19, '1');
+      const x = 66 + c * 36, y = 260 - (i + 1) * 32 + 6, k = hsh(i, c), v = Math.floor(hsh(i * 3, c) * 12);
+      if (k < 0.3) { g.drawImage(sootP, x - 4, y - 24); g.drawImage(SC.winPic('brick', 'fire', v, ((f >> 2) + c) & 1), x, y); g.save(); g.beginPath(); g.rect(x + 1, y + 1, 20, 18); g.clip(); SC.flame(x, y + 19, 22, 20, f, i * 5 + c, 0.8); g.restore(); }
+      else g.drawImage(SC.winPic('brick', k < 0.45 ? 'lit' : 'dark', v), x, y);
     }
     for (let i = 0; i < 11; i++) for (let c = 0; c < 5; c++) if (hsh(i, c) < 0.18) SC.flame(66 + c * 36 - 3, 260 - (i + 1) * 32 + 27, 28, 24, f, i * 5 + c + 9, 0.9);
     SC.corner('brick', 0, 260);
     // the ladder from the bottom left, the bucket near the top, the water arcing into a window
-    const bx = 150 + Math.sin(f / 70) * 8, by = 150;
-    for (let s = 0; s < 1; s += 0.01) { const x = 10 + (bx - 19) * s, y = 330 - (330 - by) * s; D.px(x - 2, y, '8'); D.px(x + 2, y + 1, '8'); if (Math.round(s * 100) % 4 === 0) line(x - 2, y, x + 2, y + 1, '9'); }
-    D.spr('rubyS', bx - 6, by - 26); D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.rect(bx - 13, by - 17, 26, 1, '8');
+    const bx = 150 + Math.round(Math.sin(f / 70) * 8), by = 150;
+    for (let s = 0; s < 1; s += 0.006) { const x = Math.round(10 + (bx - 19) * s), y = Math.round(330 - (330 - by) * s); D.px(x - 3, y, '8'); D.px(x + 3, y + 1, '9'); if (Math.round(s * 166) % 3 === 0) line(x - 2, y, x + 2, y + 1, '9'); }
+    SP('rubyS', bx - 7, by - 29); g.drawImage(SC.bucket(0), bx - 14, by - 18);
     for (let i = 0; i < 26; i++) { const k = ((i * 4 + f * 2) % 100) / 100, x = bx + 8 + k * 60, y = by - 16 - k * 70 + k * k * 50; D.rect(x, y, 2, 2, i & 1 ? 'x' : '7'); }
   },
   menuBg(f) {
-    SC.sky({ skin: 'brick' }, 0, f, 0, SH);
+    SC.sky({ skin: 'brick', nb: false }, 0, f, 0, SH);
     BBCard.dim(SW, SH, '0', 6);
   },
   drawHowPlay(t, f) {
@@ -421,13 +463,13 @@ Object.assign(G, {
     // the burning window (floor 3, column 1) and the man at floor 4 column 3, the jumper from floor 5
     const fx = x0 + 20 + 10 + 36, fy = y0 + h - 3 * 32 - 8 + 6;
     if (fire > 0) { D.rect(fx, fy, 22, 19, 'r'); SC.flame(fx, fy + 19, 22, 20, f, 3, 0.5 + fire * 0.5); }
-    if (k < 330) D.spr((f >> 3) & 1 ? 'vicA' : 'vicB', vx + 5, vy + 7, { tint: TINTS[1] });
+    if (k < 330) SP((f >> 3) & 1 ? 'vicA' : 'vicB', vx + 5, vy + 7, { tint: TINTS[1] });
     const by = k < 100 ? y0 + h - 10 - k * 0.9 : k < 330 ? y0 + h - 100 - Math.min(1, Math.max(0, (k - 230) / 60)) * 24 : y0 + h - 124 + Math.min(20, (k - 330) * 0.3);
     const bx = k < 230 ? x0 + 60 : k < 290 ? x0 + 60 + (k - 230) / 60 * (vx + 11 - x0 - 60) : k < 420 ? vx + 11 : vx + 11 - Math.min(40, (k - 420) * 1.2);
     for (let s = 0; s < 1; s += 0.02) { const x = x0 + 4 + (bx - 9 - x0 - 4) * s, y = y0 + h + 30 - (y0 + h + 30 - by) * s; D.px(x - 2, y, '8'); D.px(x + 2, y, '8'); }
-    D.spr(k > 120 && k < 200 ? 'rubyS' : 'ruby', bx - 6, by - 26); D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.rect(bx - 13, by - 17, 26, 1, '8');
+    SP(k > 120 && k < 200 ? 'rubyS' : 'ruby', bx - 6, by - 26); D.rect(bx - 12, by - 14, 24, 13, 'q'); D.rect(bx - 12, by - 8, 24, 3, '7'); D.rect(bx - 13, by - 17, 26, 1, '8');
     if (k > 120 && k < 210) for (let i = 0; i < 14; i++) { const q = ((i * 7 + f * 3) % 50) / 50, x = bx - 4 - q * (bx - fx - 8), y = by - 18 - q * 40 + q * q * 30; D.rect(x, y, 2, 2, i & 1 ? 'x' : '7'); }
-    if (k >= 440 && k < 600) { const jy = y0 + 30 + Math.min(1, (k - 440) / 70) ** 2 * (by - y0 - 50); if (k < 520) D.spr((f >> 3) & 1 ? 'fallA' : 'fallB', bx - 6, jy - 14, { tint: TINTS[4] }); else if (k < 600) D.text('NICE CATCH!', bx, by - 50, 'l', { a: 'c' }); }
+    if (k >= 440 && k < 600) { const jy = y0 + 30 + Math.min(1, (k - 440) / 70) ** 2 * (by - y0 - 50); if (k < 520) SP((f >> 3) & 1 ? 'fallA' : 'fallB', bx - 6, jy - 14, { tint: TINTS[4] }); else if (k < 600) D.text('NICE CATCH!', bx, by - 50, 'l', { a: 'c' }); }
     g.restore();
     const cap = k < 100 ? ['LEFT LEVER:', 'RUN THE LADDER OUT'] : k < 220 ? ['RIGHT LEVER:', 'SPRAY THAT WAY'] : k < 420 ? ['STOP AT THE WINDOW:', 'THEY CLIMB ABOARD'] : ['ONE JUMPS!', 'CATCH THEM IN THE BUCKET'];
     D.text(cap[0], 120, 244, 'n', { a: 'c' }); D.text(cap[1], 120, 256, '7', { a: 'c' });
@@ -445,7 +487,7 @@ Object.assign(G, {
       if (t < 16 + i * 22) return; const y = 34 + i * 34;
       if (r[0] === 'fire') { D.rect(18, y - 2, 22, 19, 'r'); SC.flame(18, y + 17, 22, 18, f, 4, 0.9); }
       else if (r[0] === 'bd') { D.rect(18, y - 2, 22, 19, '0'); D.frame(17, y - 3, 24, 21, (f >> 3) & 1 ? 'n' : 'q'); SC.puff(28, y + 6, 4, '2', 0.3); }
-      else D.spr(r[0], 23, y - 2, { tint: r[0] === 'vicA' || r[0] === 'fallA' ? TINTS[i] : null });
+      else SP(r[0], 23, y - 2, { tint: r[0] === 'vicA' || r[0] === 'fallA' ? TINTS[i] : null });
       D.text(r[1], 52, y, r[3] == null ? 'p' : 'n'); D.text(r[2], 52, y + 10, '8'); if (r[3] != null) D.text(String(r[3]), 232, y + 5, '7', { a: 'r' });
     });
   },
@@ -469,14 +511,18 @@ Object.assign(G, {
     D.text('SCORE ' + D.num(S.score), 120, 114, 'n', { a: 'c' });
     for (let i = 0; i < 3; i++) { const x = 96 + i * 20, on = i === S.ni; D.text(S.name[i], x, 150, on && (t >> 3) & 1 ? 'm' : '7', { s: 2 }); D.rect(x, 168, 14, 2, on ? 'm' : '9'); }
     D.text('UP/DOWN SELECT', 120, 200, '8', { a: 'c' }); D.text('A NEXT   B BACK', 120, 212, '8', { a: 'c' }); D.text('START = DONE', 120, 224, '8', { a: 'c' });
-    D.spr('ruby', 114, 250);
+    SP('ruby', 114, 250);
     BBSel.entryClock(this);   // the 20 s to enter it (js/modesel.js)
   },
   /* ---- story ---- */
   drawStory() {
     const S = this.S, pages = S.mode === 'opening' ? G.OPENING : G.ENDING, pi = Math.min(S.sp, pages.length - 1), pg = pages[pi], t = S.t;
     D.clear('0');
-    if (S.mode === 'opening') this.openArt(pg.sc, t, S.frame); else this.storyPic(pg.sc, t, S.frame);
+    this.storyPic(pg.sc, t, S.frame);
+    this.storyText();
+  },
+  storyText() {
+    const S = this.S, pages = S.mode === 'opening' ? G.OPENING : G.ENDING, pi = Math.min(S.sp, pages.length - 1), pg = pages[pi], t = S.t;
     D.rect(0, 216, SW, 104, '0'); D.rect(0, 216, SW, 1, 'p');
     let shown = Math.floor(t * 0.8);
     if (this.ja()) {
@@ -485,92 +531,12 @@ Object.assign(G, {
     } else pg.l.forEach((l, i) => { const s = l.slice(0, Math.max(0, shown)); shown -= l.length; D.text(s, 120, 232 + i * 16, '7', { a: 'c' }); });
     if ((t >> 4) & 1) D.text('A NEXT  START SKIP', 236, 310, '9', { a: 'r', sh: false });
   },
-  /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに（全ゲーム）」, bitbox-spec §2):
-     city: the camera sinks from the moon down the Spire to the street; the windows go dark one by one; in the alley a tall
-       thin shadow in a red top hat creeps up and looks up at the tower (HEH HEH...). match: in the dark his gloved hand
-       strikes a match on the box (SKRITCH!), the flame flares up, grows eyes and a grin, and the firebugs pour out of it and
-       buzz off up out of frame (BZZZ) while he laughs, lit from below. station: the alarm bell (CLANG CLANG) and the beacon,
-       the doors roll up on LADDER 9, Ruby slides down the pole, grabs the bucket, the chief points — GO! GO! — and the truck
-       rolls out with Ruby on the back. */
-  matchstick(mx, my, f, lit) {
-    // the villain's silhouette: long black coat, red top hat, a pale face with a grin
-    D.rect(mx - 4, my - 30, 9, 22, '1'); D.rect(mx - 5, my - 10, 4, 10, '1'); D.rect(mx + 2, my - 10, 4, 10, '1'); D.rect(mx - 7, my - 28, 3, 14, '1'); D.rect(mx + 5, my - 28, 3, 14, '1');
-    D.rect(mx - 3, my - 38, 7, 8, lit ? 'b' : '2'); D.px(mx - 1, my - 35, '0'); D.px(mx + 2, my - 35, '0'); D.rect(mx - 1, my - 32, 4, 1, (f >> 3) & 1 ? '0' : 'q');
-    D.rect(mx - 4, my - 46, 9, 8, 'q'); D.rect(mx - 6, my - 39, 13, 2, 'q'); D.rect(mx - 4, my - 41, 9, 1, '1');
-  },
-  openArt(sc, t, f) {
-    const g = D.g, C = window.BBCard;
-    g.save(); g.beginPath(); g.rect(0, 0, SW, 216); g.clip();
-    if (sc === 'city') {
-      const H = 400, cam = C.inn(C.k(t, 0, 160)) * (H - 216);
-      g.save(); g.translate(0, -Math.round(cam));
-      SC.sky({ skin: 'brick' }, 0, f, 0, H);
-      disc(60, 40, 16, 'D'); disc(55, 37, 14, 'E'); disc(66, 46, 3, 'E');
-      // the Spire: a tall tower on the right, its windows going dark one by one
-      D.rect(150, 70, 70, H - 70, '1'); D.rect(170, 40, 30, 30, '1'); D.rect(183, 14, 4, 26, '1'); D.rect(182, 12, 6, 3, 'q'); C.alpha(C.pulse(f, 32, 0), () => D.rect(182, 12, 6, 3, 'p'));
-      let n = 0; for (let y = 80; y < H - 40; y += 16) for (let x = 156; x < 214; x += 12) { n++; const on = hsh(x, y) < 0.45 && t < 60 + (n * 7) % 180; D.rect(x, y, 7, 9, on ? ((x + y) % 3 ? 'm' : 'l') : '2'); }
-      // the low roofs and the street at the bottom
-      for (let i = 0; i < 6; i++) { const x = i * 26 - 6, h = 60 + (i * 23) % 40; D.rect(x, H - h, 24, h, '2'); D.rect(x, H - h, 24, 2, '3'); }
-      D.rect(0, H - 20, SW, 20, '1'); D.rect(0, H - 20, SW, 1, '3');
-      // a lamp post's pool of light, and Matchstick creeping along under it
-      D.rect(110, H - 70, 2, 50, '9'); D.rect(104, H - 72, 14, 3, '9'); g.save(); g.globalAlpha = 0.18; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(111, H - 69); g.lineTo(84, H - 20); g.lineTo(138, H - 20); g.closePath(); g.fill(); g.restore();
-      if (t > 150) { const k = C.k(t, 150, 260), mx = Math.round(-10 + k * 120), stop = k >= 1; this.matchstick(mx, H - 20 - (stop ? 0 : Math.abs(Math.sin(t / 16 * Math.PI)) * 2), f, mx > 90 && mx < 132); if (!stop) C.alpha(C.k(t, 150, 162) * C.pulse(t, 32, 0.35), () => D.text('TIP TOE', mx, H - 76 + C.bob(t, 32, 1), '8', { a: 'c', sh: '0' })); if (stop && t < 400) { D.rect(mx - 1, H - 58, 3, 2, 'q'); C.pop('HEH HEH...', mx + 4, H - 78 + C.bob(t, 30, 1), 'q', t - 260, Math.max(1, 400 - 260), { sh: '0' }); } }
-      g.restore();
-    } else if (sc === 'match') {
-      D.rect(0, 0, SW, 216, '0');
-      // the matchbox and the gloved hand dragging the match along it (20–40), then the flame
-      const strike = C.inn(C.k(t, 20, 40)), lit = t >= 40, k = lit ? Math.min(1, (t - 40) / 60) : 0, mx = Math.round(70 + strike * 50), my = 150;
-      if (lit) { g.save(); g.globalAlpha = 0.12 + 0.1 * k; disc(mx + 34, my - 10, 40 + k * 40, 'n'); g.restore(); }
-      D.rect(40, 160, 90, 26, 'q'); D.rect(40, 160, 90, 3, 'p'); D.rect(44, 168, 82, 4, 'F'); D.text('FIRE', 85, 176, 'l', { a: 'c', sh: false });
-      D.rect(mx, my - 4, 34, 4, 'F'); D.rect(mx, my - 4, 34, 1, 'E'); disc(mx + 34, my - 2, 4, 'q');
-      D.rect(mx - 22, my - 10, 24, 14, '2'); D.rect(mx - 24, my - 12, 10, 18, '2'); D.rect(mx - 4, my - 6, 6, 4, '3');
-      if (t >= 36 && t < 52) { C.spark(mx + 34, my - 2, 6, 'l', 'n'); } if (t >= 36 && t < 64) C.pop('SKRITCH!', mx + 30, my - 36, 'l', t - 36, 28, { s: 2, rise: 6 });
-      if (lit) {
-        SC.flame(mx + 22, my - 2, 26, 30 + k * 50, f, 5, 1);
-        if (t > 90) { const fy = my - 30 - k * 14; D.rect(mx + 28, fy, 4, 4, '0'); D.rect(mx + 38, fy, 4, 4, '0'); D.px(mx + 29, fy + 1, 'l'); D.px(mx + 39, fy + 1, 'l'); D.rect(mx + 29, fy + 9, 12, 2, '0'); D.px(mx + 28, fy + 8, '0'); D.px(mx + 41, fy + 8, '0'); }
-      }
-      // the firebugs pour out of the flame and buzz off upwards
-      for (let i = 0; i < 10; i++) { const t0 = 120 + i * 9; if (t < t0) continue; const a = t - t0, x = mx + 34 + Math.sin(a / 7 + i) * (10 + a * 0.4) + (i - 5) * a * 0.15, y = my - 40 - a * 1.1; if (y > -20) D.spr('bug', x - 6, y, { flip: Math.cos(a / 7 + i) > 0 }); }
-      if (t > 130 && t < 260) C.alpha(C.fa(t, 130, 260, 12) * C.pulse(t, 16, 0.5), () => D.text('BZZZZ', 190 + Math.sin(t * 0.9) * 2, 60 + Math.cos(t * 0.7), 'n', { a: 'c', sh: '0' }));
-      // Matchstick, lit from below, laughing
-      if (t > 150) { const k2 = C.out(C.k(t, 150, 180)); g.save(); g.globalAlpha = k2; this.matchstick(196, 150, f, true); g.restore(); if (t > 180) C.pop('HA HA HA!', 196, 90 + C.bob(t, 10, 1), 'q', (t - 180) % 60, 50, { sh: '0' }); }
-    } else {
-      // station: the bell and the beacon, the doors rolling up, Ruby down the pole, the bucket, GO! GO!, the truck out
-      D.rect(0, 0, SW, 216, '1'); D.rect(10, 20, 220, 196, 'e'); for (let y = 24; y < 216; y += 6) D.rect(10, y, 220, 1, 'f');
-      D.text('LADDER 9', 120, 34, 'm', { a: 'c', s: 2 });
-      const ring = t < 150, out = Math.max(0, t - 260), tx = 50 + out * out * 0.012 + out * 0.4;
-      // inside the bay
-      D.rect(30, 60, 180, 156, '0');
-      // the pole on the left and Ruby sliding down it (40–80), running to the truck (80–110), on the back step
-      D.rect(44, 60, 3, 156, 'E');
-      const rk = C.inn(C.k(t, 56, 90));
-      // the truck
-      if (tx < 300) {
-        const ty = 200, x = Math.round(tx);
-        D.rect(x, ty - 30, 140, 26, 'q'); D.rect(x, ty - 30, 140, 2, 'p'); D.rect(x, ty - 16, 140, 3, '7'); D.rect(x + 100, ty - 48, 40, 20, 'q'); D.rect(x + 106, ty - 44, 26, 10, 'x');
-        D.rect(x + 10, ty - 36, 84, 3, '8'); for (let k = 0; k < 84; k += 8) D.rect(x + 10 + k, ty - 38, 2, 5, '8');
-        disc(x + 30, ty, 9, '0'); disc(x + 120, ty, 9, '0'); disc(x + 30, ty, 4, '9'); disc(x + 120, ty, 4, '9');
-        if (t > 60) { g.save(); g.globalAlpha = 0.3; g.fillStyle = BB.PAL.l; g.beginPath(); g.moveTo(x + 140, ty - 20); g.lineTo(x + 240, ty - 40); g.lineTo(x + 240, ty + 6); g.closePath(); g.fill(); g.restore(); }
-        this.beacon(x + 120, ty - 52, t, 0);
-        if (t >= 110) D.spr('ruby', x + 2, ty - 46 + (out ? C.bob(t, 16, 1) : 0));
-        if (out) C.alpha(C.pulse(t, 32, 0.3), () => D.text('WEE-OO', x + 120, ty - 72 + C.bob(t, 32, 1), 'p', { a: 'c', sh: '0' }));
-      }
-      if (t < 90) { if (t > 50) D.spr('slide', 38, 60 + rk * 116); if (t > 56 && t < 84) C.pop('WHEEE', 70, 94 + rk * 60, '7', t - 56, 28, {}); } else if (t < 110) D.spr('ruby', 38 + (t - 90) * 0.9, 176 - Math.abs(Math.sin((t - 90) / 10 * Math.PI)) * 2);
-      if (t > 92 && t < 140) { D.rect(56, 166, 10, 10, '8'); D.rect(57, 167, 8, 2, '6'); if (t < 118) C.pop('BUCKET!', 60, 154, 'l', t - 92, 26, { rise: 4 }); }
-      // the chief points: GO! GO!
-      if (t > 140) { D.spr('chief', 54, 176); if (t < 300) C.pop('GO! GO!', 62, 164, 'l', (t - 140) % 40, Math.min(36, 300 - t + (t - 140) % 40), { squash: 1 }); }
-      // the door rolling up over the bay (it is up by 60)
-      const up = Math.min(156, t * 2.6); for (let y = 60; y < 216 - up; y += 6) { D.rect(30, y, 180, 5, '8'); D.rect(30, y + 5, 180, 1, '9'); }
-      this.bell(120, 12, 8, t, ring);
-      if (ring) { C.pop('CLANG', 70, 14, 'l', t % 16, 16, { sh: '0' }); C.pop('CLANG', 170, 14, 'l', (t + 8) % 16, 16, { sh: '0' }); }
-    }
-    g.restore();
-  },
+  /* ---- the opening is painted at 480×640 in opening.js (drawOpening); the ending's pictures: ---- */
   storyPic(sc, t, f) {
     const g = D.g;
     g.save(); g.beginPath(); g.rect(0, 0, SW, 216); g.clip();
     if (sc === 'city' || sc === 'dawn') {
-      SC.sky({ skin: sc === 'dawn' ? 'spire' : 'brick' }, 0, f, 0, 216);
+      SC.sky({ skin: sc === 'dawn' ? 'spire' : 'brick', nb: false }, 0, f, 0, 216);
       if (sc === 'dawn') { g.drawImage(SC.vgrad(SW, 216, ['1', 'H', 'u', 't', 'n', 'm'], [0, 0.3, 0.55, 0.75, 0.9, 1]), 0, 0); disc(120, 216, 30, 'l'); }
       // a tower on the right; a window lights, then the first flame
       D.rect(150, 40, 70, 176, sc === 'dawn' ? 'A' : '1'); for (let y = 48; y < 216; y += 16) for (let x = 156; x < 214; x += 12) D.rect(x, y, 7, 9, sc === 'dawn' ? 'z' : (hsh(x, y) < 0.15 ? 'm' : '2'));
@@ -582,7 +548,7 @@ Object.assign(G, {
       D.rect(60, 150, 70, 10, 'F'); D.rect(60, 150, 70, 2, 'E'); disc(130, 155, 7, 'q'); disc(130, 154, 5, 'p');
       D.rect(40, 146, 26, 20, '2'); D.rect(42, 144, 20, 4, '2');
       if (t > 30) { SC.flame(118, 150, 26, 60, f, 5, k); if (t > 120) { D.rect(124, 120, 4, 3, '0'); D.rect(134, 120, 4, 3, '0'); D.rect(126, 130, 10, 2, '0'); D.px(126, 129, '0'); D.px(135, 129, '0'); } }
-      for (let i = 0; i < 5; i++) { const x = 30 + i * 40, y = 40 + (i % 2) * 20; if (t > 160 + i * 10) { D.spr('bug', x, y, { flip: i & 1 }); } }
+      for (let i = 0; i < 5; i++) { const x = 30 + i * 40, y = 40 + (i % 2) * 20; if (t > 160 + i * 10) { SP('bug', x, y, { flip: i & 1 }); } }
     } else if (sc === 'station') {
       // LADDER 9's quarters: the doors roll up, the truck's lights, the bell
       D.rect(0, 0, SW, 216, '1'); D.rect(10, 20, 220, 196, 'e'); for (let y = 24; y < 216; y += 6) D.rect(10, y, 220, 1, 'f');
@@ -594,7 +560,7 @@ Object.assign(G, {
       g.drawImage(SC.vgrad(SW, 216, ['H', 'u', 't', 'n', 'm', 'l'], [0, 0.25, 0.5, 0.7, 0.85, 1]), 0, 0);
       D.rect(0, 170, SW, 46, '2'); for (let x = 0; x < SW; x += 30) D.rect(x, 140 - (x % 60) / 2, 26, 30 + (x % 60) / 2, '3');
       if (sc === 'heli') { const x = 120 + Math.sin(t / 50) * 20, y = 70; ell(x, y, 22, 9, 'q'); D.rect(x + 18, y - 3, 30, 4, 'q'); D.rect(x - 30, y - 14, 60, 2, '9'); D.rect(x - 10, y - 4, 14, 7, 'x'); D.rect(x - 14, y + 9, 30, 2, '9'); }
-      else { const x = Math.min(160, -60 + t * 0.9); D.rect(x, 160, 70, 14, 'q'); D.rect(x + 50, 148, 20, 14, 'q'); D.rect(x + 54, 151, 12, 6, 'x'); D.rect(x, 166, 70, 2, '7'); disc(x + 14, 175, 5, '0'); disc(x + 58, 175, 5, '0'); D.spr('ruby', x + 20, 146); }
+      else { const x = Math.min(160, -60 + t * 0.9); D.rect(x, 160, 70, 14, 'q'); D.rect(x + 50, 148, 20, 14, 'q'); D.rect(x + 54, 151, 12, 6, 'x'); D.rect(x, 166, 70, 2, '7'); disc(x + 14, 175, 5, '0'); disc(x + 58, 175, 5, '0'); SP('ruby', x + 20, 146); }
     }
     g.restore();
   },

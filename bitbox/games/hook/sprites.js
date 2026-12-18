@@ -1,9 +1,18 @@
-/* HOOK & LADDER — the people (BITBOX palette characters, '.' clear). Buildings, flames, the truck, the ladder and the
-   bucket are drawn by game.js with palette fills; only the people are sprites. Faces right; the game flips them.
-   Colour placeholders a game.js tint fills in per person: 'X' shirt, 'Y' shirt shade, 'Z' hair. */
+/* HOOK & LADDER — the people. One letter a dot ('.' clear), one letter a material: HookPix (pix.js) shades each from the
+   light, upper left, in its own ramp of colours and inks the '0' line (こあ2 2026-12-18「メタスラレベルまで書き込んで」).
+   Faces right; the game flips them. Colour placeholders a tint fills in per person: 'X' shirt, 'Y' its stripes,
+   'Z' hair. The palette letters keep their colours' meaning: 'b' skin, '7' white, '8' steel, '1' '2' dark cloth, ... */
 (function () {
 'use strict';
-BB.defSprites({
+const P = window.HookPix, PL = P.pal;
+// the materials of the palette letters the sprites use (a ramp and its step), and the ones that keep their colour
+const MATS = {
+  b: ['skin', 1], a: ['skin', 0], '7': ['stone', 0], E: ['stone', 2], '8': ['steel', 2], '9': ['steel', 4], '1': ['dark', 4], '2': ['dark', 3],
+  F: ['wood', 3], f: ['wood', 4], d: ['wood', 2], p: ['red', 1], q: ['red', 2], s: ['red', 0], m: ['gold', 1], n: PL('n'), o: PL('o'), l: PL('l'),
+  // Ruby's own
+  R: ['red', 1], D: ['red', 3], B: ['red', 3], W: ['stone', 0], H: ['hair', 1], S: ['skin', 1], e: P.hex('#2a1626'), C: ['coat', 2], Y: ['gold', 1], G: ['dark', 2], N: ['gold', 2],
+};
+const DEF = {
   // RUBY in the bucket: helmet (red, white front shield), the orange ponytail behind, tan turnout coat with reflective bands
   ruby: [
     '.....00000....',
@@ -199,5 +208,50 @@ BB.defSprites({
     '..0FF..FF0..',
     '..000..000..',
   ],
-});
+};
+// Ruby, drawn again: the helmet's shine and its white front shield, the ponytail swinging out behind, the turnout coat
+// with its reflective band (the bucket hides her from the waist down)
+DEF.ruby = [
+  '....00000.....',
+  '...0RRRRR0....',
+  '..0RRRRRRWW0..',
+  '..0RRRRRRWW0..',
+  '.0RRRRRRRRRR0.',
+  '0BBBBBBBBBBBB0',
+  '0HH0SSSSSSS0..',
+  '0HHH0SSSeSS0..',
+  '.0HH0SSSSSSS0.',
+  '..0H00SSSSS0..',
+  '...00SSSSS0...',
+  '..0CCCYCCCC0..',
+  '.0CCCCYCCCCC0.',
+  '.0YYYYYYYYYY0.',
+  '.0CCCCCCCCCC0.',
+];
+DEF.rubyS = [
+  '....00000.....',
+  '...0RRRRR0....',
+  '..0RRRRRRWW0..',
+  '..0RRRRRRWW0..',
+  '.0RRRRRRRRRR0.',
+  '0BBBBBBBBBBBB0',
+  '0HH0SSSSSSS0..',
+  '0HHH0SSSeSS0..',
+  '.0HH0SSSSSSS0.',
+  '..0H00SSSS000.',
+  '...00SSSS0GG0.',
+  '..0CCCYCC00G0.',
+  '.0CCCCYCCCC00.',
+  '.0YYYYYYYYYY0.',
+  '.0CCCCCCCCCC0.',
+];
+const HI = { ruby: [[4, 2, PL('7')], [5, 1, P.c('red', 0)]], rubyS: [[4, 2, PL('7')], [5, 1, P.c('red', 0)]] };
+for (const k in DEF) P.sprite(k, DEF[k], MATS, HI[k]);
+// the cats (four coats), sitting, seen through the glass: the tail swings in two frames
+const CAT = [
+  ['.0...0....', '.00000....', '0bbbbb0...', '0e0b0e0...', '0bbbbb0...', '.0bbb0....', '0bbbbb0...', '0bbbbb00..', '0b0b0b0b0.', '.00.0.000.'],
+  ['.0...0....', '.00000....', '0bbbbb0...', '0e0b0e0...', '0bbbbb0...', '.0bbb0....', '0bbbbb0.0.', '0bbbbb0b0.', '0b0b0b00..', '.00.0.00..'],
+];
+const COATS = [['gold', 2], ['steel', 3], ['stone', 0], ['dark', 3]];
+COATS.forEach((m, i) => CAT.forEach((rows, k) => P.sprite('cat' + i + k, rows, Object.assign({}, MATS, { b: m, e: PL(i === 3 ? 'm' : 'h') }))));
 })();
