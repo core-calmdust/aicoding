@@ -445,10 +445,11 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   CardHdma keeps hd6_want 3 while dk_sw is on). MathRegs leaves CGADSUB $A7 for the frames channel 6 does not write it
   (a stage card: COLDATA 0, nothing taken off).
 - CGWSEL $20: no math inside window 1, which holds the holes, one span a line: the flashlight's cone as BeamBuild makes
-  it, the cart's headlamp (a disc r 22 round the cart's middle, 14 up) and the wedge it throws ahead (the browser's
-  nearest, 70 long). On a line where they meet, the span takes both in. The hard edges are the SFC's (no soft rim).
+  it and the light round the cart (a disc r 22 round the cart's middle, 14 up). No wedge ahead of the cart (こあ
+  2026-12-19「前方ライトは無しにして自機周辺だけ明るくしてください」; it was the browser's nearest, 70 long). On a line
+  where they meet, the span takes both in. The hard edges are the SFC's (no soft rim).
 - How: DkSwap has BeamBuild write its window table in the colour table's place, then DarkFix copies its entries back
-  into the window table's place with the headlamp's band (46 lines) as one repeat block. The cone's repeat block moves
+  into the window table's place with the headlamp's band (45 lines) as one repeat block. The cone's repeat block moves
   by MVN; the band is widened in bytes when it is all on screen across. Not during a stage card (channel 6 is the
   caption's scroll then) nor the CONTINUE? / GAME OVER scenes (SceneStart sets $10 / $37 back).
 - The warning lamps by the broken rails (the browser opens a glow hole round a lamp in its lit half): LampDraw (things.s,
