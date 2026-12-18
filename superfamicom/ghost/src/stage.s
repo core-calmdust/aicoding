@@ -212,12 +212,7 @@ StageLoad:
   jsl VramZero
   ; the flashlight's colour math (VideoInit's): the tally's channel 5 leaves its last CGWSEL / CGADSUB behind (こあ
   ; 2026-12-17「2面はライトもつかなくなってしまった」)
-  A8
-  lda #$10
-  sta CGWSEL
-  lda #$37
-  sta CGADSUB
-  A16
+  jsl MathRegs               ; (a dark stage: its own)
   ; layer 0: world (BG1), slots from stack 0 then 1
   ldx #0
   lda #VR_MAP1

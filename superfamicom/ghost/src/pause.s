@@ -404,18 +404,25 @@ PsHdma:
   dec a
   bne @bk
   stz CGWSEL
+  lda f:mr_cg                ; (a dark stage: its dark kept, halved with the rest)
+  cmp #$20
+  beq :+
   lda #$7F
   sta CGADSUB
   lda #$E0
-  sta COLDATA
+  bra :++
+: lda #$FF
+  sta CGADSUB
+  lda #$E0|DK_G
+: sta COLDATA
   lda hdma_on
   and #$9F
   ora #$01
   sta HDMAEN
   rtl
-@bk: lda #$10
+@bk: lda f:mr_cg
   sta CGWSEL
-  lda #$37
+  lda f:mr_ad
   sta CGADSUB
   lda #0
   sta f:PS_ON
