@@ -90,9 +90,9 @@ window.RETRO_GAMES = [
     test: true,
   },
   {
-    // PRE-ALPHA (こあ 2026-12-16「登録すればOKの段階であれば登録してください」「Pre-Alphaで」): on the shelf with the PRE-ALPHA
-    // mark (pre: true, portal.js); the ROM is built from the browser version's own drawing (neogeo/ghost/, claude/neogeo-ghost-spec.md)
-    id: 'ghost-ng', sys: 'neogeo', series: 'ghost', rom: '../../neogeo/ghost/ghosttrain.neo', file: 'ghosttrain.neo', pre: true,
+    // on the shelf since 2026-12-16 (PRE-ALPHA until こあ 2026-12-18「ネオジオ版とSFC版のゴーストトレインはPre Alphaを外してOK」);
+    // the ROM is built from the browser version's own drawing (neogeo/ghost/, claude/neogeo-ghost-spec.md)
+    id: 'ghost-ng', sys: 'neogeo', series: 'ghost', rom: '../../neogeo/ghost/ghosttrain.neo', file: 'ghosttrain.neo',
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-16', code: 'BBC-N002', mbit: 155,
     box: { key: 'images/box/ghost-ng.webp?v=1', sleeve: 'images/box/ghost-ng-case.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
@@ -110,9 +110,9 @@ window.RETRO_GAMES = [
     test: true,
   },
   {
-    // PRE-ALPHA (こあ 2026-12-17 card「PRE-ALPHA で棚に出す」): the whole game plays through (superfamicom/ghost/,
-    // claude/sfc-ghost-spec.md); the box's painting is the series' (tools/retro-boxart-ghost.html)
-    id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc', pre: true,
+    // on the shelf since 2026-12-17 (PRE-ALPHA until こあ 2026-12-18「…SFC版のゴーストトレインはPre Alphaを外してOK」): the whole
+    // game plays through (superfamicom/ghost/, claude/sfc-ghost-spec.md); the box's painting is the series' (tools/retro-boxart-ghost.html)
+    id: 'ghost-sfc', sys: 'sfc', series: 'ghost', rom: '../../superfamicom/ghost/ghosttrain.sfc', file: 'ghosttrain.sfc',
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-17', code: 'BBC-S001', mbit: 32,
     box: { key: 'images/box/ghost-ng.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42, band: '#4a2c8c' },
