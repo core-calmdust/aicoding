@@ -453,6 +453,9 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   into the window table's place with the headlamp's band (45 lines) as one repeat block. The cone's repeat block moves
   by MVN; the band is widened in bytes when it is all on screen across. Not during a stage card (channel 6 is the
   caption's scroll then) nor the CONTINUE? / GAME OVER scenes (SceneStart sets $10 / $37 back).
+- The ghosts on a dark stage are loaded from SPR_GHOSTS_PAL_DK (pack.js: their palettes at 0.8; play.s SprLoad,
+  card.s CardPal0 pick it by st_flags 1), so they sink further into the dark than the walls and rails (こあ 2026-12-19
+  「暗い面：敵はもう少し暗くて良いです」). In the light they are 0.8 of their colours.
 - The warning lamps by the broken rails (the browser opens a glow hole round a lamp in its lit half): LampDraw (things.s,
   CODE1) puts the lit head over the dimmed world's lamp as a sprite in the cart's palette 2: the checkpoint's knob tile
   (a disc r 2 of index 3, a glint of 6) is 'p' / '7' there; pack.js throws if the cart's palette stops matching.

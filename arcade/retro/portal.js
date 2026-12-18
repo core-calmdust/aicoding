@@ -10,22 +10,24 @@
    ファミコン、メガドラのカセットと形状は同じに」「外箱も当時の感じを」「メガドラはこういう感じのカセット」＝日本の
    メガドライブのカセットの写真): FC / NES a printed card box (paper grain, a
    little faded, worn edges), MD / GEN a plastic case with the printed sleeve under clear film.
-   Search + sort are built in and show by themselves once the catalogue is big enough (TOOLS_MIN; ?tools=1 forces them).
+   Search + sort are always on the library's bar (since 2026-12-18; before, they waited for 8 titles).
    app.js calls RetroPortal.init(api) on the lobby and RetroPortal.render() when the language changes.            */
 (function () {
 'use strict';
 const SYS = window.RETRO_SYSTEMS.filter((s) => !s.dev || /[?&]dev=1/.test(location.search)), GAMES = window.RETRO_GAMES.filter((g) => !g.dev || /[?&]dev=1/.test(location.search));
 const SYSBY = Object.fromEntries(SYS.map((s) => [s.id, s]));
 const KEY_W = 960, KEY_H = 1280;          // the size every front painting is drawn at (tools/retro-boxart.html)
-const GAP = () => (window.innerWidth <= 560 ? 16 : 40);   // px between slots on a shelf (portal.css .row gap)
-const TOOLS_MIN = 8;                      // search + sort appear when there are this many titles
+// the library's tiles (lobby.css .rack): the narrowest a column may be, and the gap between them; every tile shows its
+// package at one scale, so the consoles' boxes keep their true sizes against each other
+const TILE_MIN = () => (window.innerWidth <= 600 ? 0 : 340), TILE_GAP = () => (window.innerWidth <= 600 ? 18 : 26);
+// how far the cartridge hangs past the box's slot on a tile (lobby.css .slot .ct right), to centre and size the pair
+const OVER = { neogeo: 0.3, pce: 0.06 };
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let api = null;                           // { T, esc, lang(), titleOf, avail, checkRom }
 const $ = (id) => document.getElementById(id);
 const T = (k) => api.T(k);
 const esc = (s) => api.esc(s);
 const fmt = (k, o) => T(k).replace(/\{(\w+)\}/g, (m, n) => (n in o ? o[n] : m));
-const params = new URLSearchParams(location.search);
 const st = { tab: LS.get('retro-tab', 'all'), q: '', sort: LS.get('retro-sort', '') };
 if (st.tab !== 'all' && !SYSBY[st.tab]) st.tab = 'all';
 let uid = 0;
@@ -406,80 +408,99 @@ function aesBadge(id, gold, cube) {
 }
 const CUBE_IN = CUBE.replace('<svg class="cube" viewBox="0 0 24 26" aria-hidden="true">', '').replace('</svg>', '');
 
-/* ---------------- the rack ---------------- */
-function scale(inner) {   // px per box unit: the boxes keep their true relative sizes; phones get two to a shelf
-  const W = window.innerWidth, maxW = Math.max(...SYS.map((s) => s.box.w)) + 26;
-  if (W < 640) return Math.min(1, (inner / 2 - GAP() - 2) / maxW);
-  return W < 1100 ? 1.25 : 1.5;
+/* ---------------- the library (こあ2 2026-12-18「AC版の一覧と同じレベルの、ロゴのカラーテーマを継承したしっかりしたUIに変更して、
+   カセット・ボックスはより大きくみられるように。ドット絵的な文字は廃して、ポータルとして完成度が高いサイトに」) ----------------
+   A grid of white tiles with the logo's ink rim, as BITBOX ARCADE's game list (bitbox/js/library.js): on each, the package
+   stands big in a little photo studio in its console's colour (the box turned to show its spine, the cartridge leant in
+   front), then the console chip, the title, the facts and ▶ play / details. The hero above carries the logo, the lead,
+   the counts and a fan of one cartridge per console. */
+let cols = 1;
+function metrics(inner) {   // columns and px per box unit: the widest package pair fills its tile, the same scale on every tile
+  const min = TILE_MIN(), gap = TILE_GAP();
+  cols = min ? Math.max(1, Math.floor((inner + gap) / (min + gap))) : 1;
+  const colW = (inner - gap * (cols - 1)) / cols;
+  const shown = SYS.filter((S) => GAMES.some((g) => g.sys === S.id)), L = shown.length ? shown : SYS;
+  const gw = Math.max(...L.map((S) => (S.box.w + 26) * (1 + (OVER[S.id] || 0.12)))), gh = Math.max(...L.map((S) => S.box.h));
+  const k = Math.min((colW - (cols > 1 ? 44 : 34)) / gw, cols > 1 ? 1.9 : 1.75, (window.innerHeight * 0.62) / gh);
+  return { k, gh };
 }
-function slotHTML(g, k) {
-  // the package is the button that opens the showcase; ▶ PLAY sits under the name (こあ 2026-12-12「あそぶボタンはこの画面にも直接」)
-  const S = SYSBY[g.sys], ok = api.avail[g.rom];
-  const play = S.emu ? `<a class="rbtn go sp" href="?g=${g.id}" data-play="${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : '';
-  return `<div class="slot s-${g.sys}" data-id="${g.id}" style="--sc:${S.color};--sw:${((S.box.w + 26) * k).toFixed(0)}px">
-    <button class="pk" aria-label="${esc(titleOf(g))} — ${esc(S.tab)}"><span class="pkg"><span class="turn">${boxHTML(g, k)}</span><span class="ct">${cartSVG(g)}</span><span class="pool"></span></span></button>
-    <span class="cap"><span class="chip">${esc(S.tab)}</span>${g.pre ? '<span class="pre">PRE-ALPHA</span>' : ''}<span class="nm">${esc(titleOf(g))}</span>${ok === false ? `<span class="soon">${esc(T('notReady'))}</span>` : ''}${play}</span></div>`;
+const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
+function newest() { return GAMES.reduce((m, g) => ((g.released || '') > m ? g.released : m), ''); }
+function slotHTML(g, k, gh) {
+  // the package is the button that opens the showcase; ▶ play sits beside the details button (こあ 2026-12-12「あそぶボタンはこの画面にも直接」)
+  const S = SYSBY[g.sys], ok = api.avail[g.rom], isNew = g.released && g.released === newest();
+  const play = S.emu ? `<a class="rbtn go sp" href="?g=${g.id}" data-play="${g.id}" aria-disabled="${ok === false}">${PLAY_SVG}${esc(T('play'))}</a>` : '';
+  const facts = [T('g_' + g.genre), fmt('players', { n: g.players }), g.mbit + ' Mbit'].map(esc).join('<i>·</i>');
+  return `<article class="slot s-${g.sys}" data-id="${g.id}" style="--sc:${S.color};--sw:${((S.box.w + 26) * k).toFixed(0)}px;--ov:${OVER[S.id] || 0.12};--sh:${((cols > 1 ? gh : S.box.h + (S.id === 'neogeo' ? 6 : 0)) * k).toFixed(0)}px">
+    <button class="pk" aria-label="${esc(titleOf(g))} — ${esc(S.tab)}"><span class="studio"><i class="sweep"></i>${isNew ? '<b class="nw">NEW</b>' : ''}</span><span class="pkg"><span class="turn">${boxHTML(g, k)}</span><span class="ct">${cartSVG(g)}</span><span class="pool"></span></span></button>
+    <div class="cap"><div class="ctop"><span class="chip">${esc(S.tab)}</span>${S.bits ? `<span class="bits">${S.bits}-BIT</span>` : ''}${g.pre ? '<span class="pre">PRE-ALPHA</span>' : ''}<span class="cd">${esc(g.code)}</span></div>
+      <h3 class="nm">${esc(titleOf(g))}</h3><p class="facts">${facts}</p>${ok === false ? `<p class="soon">${esc(T('notReady'))}</p>` : ''}
+      <div class="acts">${play}<button class="rbtn more" data-more="${g.id}">${esc(T('details'))}</button></div></div></article>`;
+}
+function renderHero() {
+  const nSys = new Set(GAMES.map((g) => g.sys)).size;
+  $('rstats').innerHTML = `<span class="st t">${esc(fmt('titles', { n: GAMES.length }))}</span><span class="st s">${esc(fmt('systems', { n: nSys }))}</span>`;
+  // a fan of cartridges, one for each console on the shelves (its first title), in the consoles' order
+  const one = SYS.map((S) => GAMES.find((g) => g.sys === S.id)).filter(Boolean);
+  // fanned out like a hand of cards: the middle ones a little higher, each tipped away from the centre
+  $('rfan').innerHTML = one.map((g, i) => {
+    const t = one.length > 1 ? i / (one.length - 1) : 0.5, c = 1 - Math.abs(2 * t - 1), tf = `rotate(${((t - 0.5) * 26).toFixed(1)}deg)`;
+    return `<button class="fc-c s-${g.sys}" data-go="${g.id}" tabindex="-1" style="left:${(1 + t * 57).toFixed(1)}%;bottom:${(6 + c * 24).toFixed(1)}%;z-index:${i + 1};--tf:${tf};transform:${tf}">${cartSVG(g)}</button>`;
+  }).join('');
 }
 function renderTabs() {
   const n = (id) => GAMES.filter((g) => id === 'all' || g.sys === id).length;
-  const tabs = [{ id: 'all', tab: T('all'), color: '#cfc6ff' }, ...SYS];
+  const tabs = [{ id: 'all', tab: T('all'), color: '#1d140c' }, ...SYS];
   $('rtabs').innerHTML = tabs.map((s) => `<button role="tab" class="rt-b${st.tab === s.id ? ' on' : ''}" data-tab="${s.id}" aria-selected="${st.tab === s.id}" style="--sc:${s.color}">
-    <i class="led"></i><span class="tl">${esc(s.tab)}</span>${s.id !== 'all' && s.bits ? `<small>${s.bits}-BIT</small>` : ''}<b>${n(s.id)}</b></button>`).join('');
+    ${s.id !== 'all' ? '<i class="led"></i>' : ''}<span class="tl">${esc(s.tab)}</span><b>${n(s.id)}</b></button>`).join('');
 }
 function renderTools() {
-  const show = GAMES.length >= TOOLS_MIN || params.has('tools');
-  const el = $('rtools'); el.hidden = !show; if (!show) return;
-  const s = st.sort || (st.tab === 'all' ? 'sys' : 'new');
+  // search and sort are always on hand (a portal; before 2026-12-18 they waited for 8 titles)
+  const el = $('rtools'), s = st.sort || (st.tab === 'all' ? 'sys' : 'new');
   el.innerHTML = `<label class="rs"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="rq" type="search" value="${esc(st.q)}" placeholder="${esc(T('searchPh'))}" aria-label="${esc(T('search'))}"></label>
-    <label class="ro"><span>${esc(T('sort'))}</span><select id="rsort">${['new', 'title', 'sys'].map((v) => `<option value="${v}"${v === s ? ' selected' : ''}>${esc(T('s_' + v))}</option>`).join('')}</select></label>`;
+    <label class="ro"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg><select id="rsort" aria-label="${esc(T('sort'))}">${['new', 'title', 'sys'].map((v) => `<option value="${v}"${v === s ? ' selected' : ''}>${esc(T('s_' + v))}</option>`).join('')}</select></label>`;
   $('rq').addEventListener('input', (e) => { st.q = e.target.value; renderRack(); });
   $('rsort').addEventListener('change', (e) => { st.sort = e.target.value; LS.set('retro-sort', st.sort); renderRack(); });
 }
-let rows = [];
 function renderRack() {
   const L = query(), R = $('rack');
   R.className = 'rack t-' + st.tab;
-  R.style.setProperty('--rc', st.tab === 'all' ? '#8f7bff' : SYSBY[st.tab].color);
   if (!L.length) {
     const S = SYSBY[st.tab], empty = S && !GAMES.some((g) => g.sys === S.id);
-    R.innerHTML = `<div class="shelf"><div class="row empty"><div class="ghost" style="--sc:${S ? S.color : '#8f7bff'}"><span>${esc(empty ? 'COMING SOON' : '—')}</span></div><p>${esc(empty ? T('soonShelf') : T('none'))}</p></div><div class="plank"></div></div>`;
-    rows = []; return;
+    R.innerHTML = `<div class="empty"><div class="ghost" style="--sc:${S ? S.color : '#ffd23f'}"><span>${esc(empty ? 'COMING SOON' : '—')}</span></div><p>${esc(empty ? T('soonShelf') : T('none'))}</p></div>`;
+    return;
   }
-  // rows of the rack: as many slots as fit the width, a plank under each row
-  const inner = Math.min(R.clientWidth || window.innerWidth, 1260) - 8, k = scale(inner);
-  const wOf = (g) => (SYSBY[g.sys].box.w + 26) * k + GAP();
-  rows = []; let cur = [], used = 0;
-  for (const g of L) { const w = wOf(g); if (cur.length && used + w > inner) { rows.push(cur); cur = []; used = 0; } cur.push(g); used += w; }
-  if (cur.length) rows.push(cur);
-  R.innerHTML = rows.map((r) => `<div class="shelf"><div class="row">${r.map((g) => slotHTML(g, k)).join('')}</div><div class="plank"></div></div>`).join('');
+  const inner = Math.min(R.clientWidth || window.innerWidth, 1320), { k, gh } = metrics(inner);
+  R.style.setProperty('--cols', cols);
+  R.innerHTML = L.map((g) => slotHTML(g, k, gh)).join('');
   if (lastId) { const b = R.querySelector(`.slot[data-id="${lastId}"]`); if (b) { b.classList.add('was'); requestAnimationFrame(() => { b.scrollIntoView({ block: 'center' }); b.querySelector('.pk').focus({ preventScroll: true }); }); } }
 }
 function render() {
   document.querySelectorAll('#lobby [data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
-  renderTabs(); renderTools(); renderRack();
+  renderHero(); renderTabs(); renderTools(); renderRack();
   if (cur) openDetail(cur, true);
 }
 
 /* ---------------- the showcase (detail) ---------------- */
 let cur = null, ang = 24, drag = null, histOpen = false;
 function detailHTML(g) {
-  const S = SYSBY[g.sys], ok = api.avail[g.rom], k = window.innerWidth <= 860 ? Math.min((window.innerWidth - 130) / S.box.w, (window.innerHeight * 0.44 - 60) / S.box.h) : Math.min(S.box.w > S.box.h ? 2.9 : 2.1, (window.innerHeight - 240) / S.box.h, 500 / S.box.w);   // landscape boxes (FC) by width
+  const S = SYSBY[g.sys], ok = api.avail[g.rom], k = window.innerWidth <= 860 ? Math.min((window.innerWidth - 130) / S.box.w, (window.innerHeight * 0.44 - 60) / S.box.h) : Math.min(S.box.w > S.box.h ? 3.1 : 2.4, (window.innerHeight - 250) / S.box.h, 540 / S.box.w);   // landscape boxes (FC) by width
   const others = GAMES.filter((o) => o.series === g.series && o.id !== g.id && SYSBY[o.sys]).sort((a, b) => SYS.indexOf(SYSBY[a.sys]) - SYS.indexOf(SYSBY[b.sys]));
   const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>';
   const row = (l, v) => `<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`;
   const rel = g.released ? new Date(g.released + 'T00:00:00').toLocaleDateString(api.lang(), { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
   return `<div class="rd-card s-${g.sys}" style="--sc:${S.color}" role="dialog" aria-modal="true" aria-labelledby="rdT">
     <button class="rd-x" id="rdX" aria-label="${esc(T('close'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="rd-stage" id="rdStage"><div class="rd-spot"></div>
+    <div class="rd-stage" id="rdStage"><i class="sweep"></i><div class="rd-spot"></div>
       <div class="rd-turn" id="rdTurn" style="--ry:${ang}deg">${boxHTML(g, k, 'big')}</div>
       <div class="rd-cart">${cartSVG(g)}</div>
       <div class="rd-flip"><button data-a="24" class="on">${esc(T('front'))}</button><button data-a="204">${esc(T('back2'))}</button></div>
       <p class="rd-hint">${esc(T(matchMedia('(pointer: coarse)').matches ? 'turnT' : 'turnM'))}</p></div>
     <div class="rd-info">
-      <div class="rd-chip"><i class="led"></i>${esc(S.tab)}${S.bits ? `<small>${S.bits}-BIT</small>` : ''}</div>
+      <div class="rd-tags"><span class="rd-chip">${esc(S.tab)}</span>${S.bits ? `<span class="rd-bits">${S.bits}-BIT</span>` : ''}<span class="rd-gen">${esc(T('g_' + g.genre))}</span><span class="rd-cd">${esc(g.code)}</span></div>
       <h2 id="rdT">${esc(titleOf(g))}</h2>${g.pre ? `<p class="rd-pre"><b>PRE-ALPHA</b><span>${esc(T('preNote'))}</span></p>` : ''}
       <p class="rd-d">${esc(T('d_' + g.series))}</p>
-      <div class="rd-acts">${S.emu ? `<a class="rbtn go" href="?g=${g.id}" aria-disabled="${ok === false}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>${esc(T('play'))}</a>` : ''}
+      <div class="rd-acts">${S.emu ? `<a class="rbtn go" href="?g=${g.id}" aria-disabled="${ok === false}">${PLAY_SVG}${esc(T('play'))}</a>` : ''}
         <a class="rbtn" href="${g.rom}" download="${g.file}" aria-disabled="${ok !== true}">${DL}${esc(T('dl'))}</a></div>
       ${ok === false ? `<p class="rd-soon">${esc(T('notReady'))}</p>` : ''}
       <p class="rd-note">${esc(T('dlNote'))}</p>
@@ -551,16 +572,15 @@ function bind() {
   });
   $('rack').addEventListener('click', (e) => {
     const a = e.target.closest('[data-play]'); if (a) { try { sessionStorage.setItem('retro-last', a.dataset.play); } catch (er) {} return; }
+    const m = e.target.closest('[data-more]'); if (m) { openDetail(m.dataset.more); return; }
     const b = e.target.closest('.pk'); if (b) openDetail(b.closest('.slot').dataset.id);
   });
-  $('rack').addEventListener('keydown', (e) => {   // arrow keys walk the rack
-    const p = e.target.closest('.pk'); if (!p) return; const b = p.closest('.slot');
-    const pos = rows.map((r) => r.map((g) => g.id)); let ri = pos.findIndex((r) => r.includes(b.dataset.id)), ci = pos[ri].indexOf(b.dataset.id);
-    if (e.key === 'ArrowRight') ci++; else if (e.key === 'ArrowLeft') ci--; else if (e.key === 'ArrowDown') ri++; else if (e.key === 'ArrowUp') ri--; else return;
-    e.preventDefault(); if (ri < 0 || ri >= pos.length) return;
-    if (ci < 0 && ri > 0 && e.key === 'ArrowLeft') { ri--; ci = pos[ri].length - 1; } else if (ci >= pos[ri].length && e.key === 'ArrowRight' && ri < pos.length - 1) { ri++; ci = 0; }
-    ci = Math.max(0, Math.min(pos[ri].length - 1, ci));
-    const n = $('rack').querySelector(`.slot[data-id="${pos[ri][ci]}"] .pk`); if (n) n.focus();
+  $('rfan').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) openDetail(b.dataset.go); });
+  $('rack').addEventListener('keydown', (e) => {   // arrow keys walk the grid: along it left / right, up and down a column
+    const p = e.target.closest('.pk'); if (!p) return;
+    const L = [...$('rack').querySelectorAll('.slot .pk')], i = L.indexOf(p);
+    const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key]; if (!d) return;
+    e.preventDefault(); const n = L[i + d]; if (n) n.focus();
   });
   window.addEventListener('keydown', (e) => {
     if (!cur) return;

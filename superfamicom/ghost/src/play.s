@@ -42,10 +42,16 @@ SprLoad:
   ldx #.loword(SPR_ARM_PAL)
   ldy #32
   jsl DmaCgram
-  lda #^SPR_GHOSTS_PAL
+  lda #^SPR_GHOSTS_PAL       ; (a dark stage: the ghosts' darker copy, pack.js)
   sta t7
-  lda #192
   ldx #.loword(SPR_GHOSTS_PAL)
+  lda st_flags
+  and #1
+  beq :+
+  lda #^SPR_GHOSTS_PAL_DK
+  sta t7
+  ldx #.loword(SPR_GHOSTS_PAL_DK)
+: lda #192
   ldy #64
   jsl DmaCgram
   lda #^MISC_PAL

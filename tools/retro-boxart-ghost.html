@@ -24,7 +24,7 @@ function pic(g, k, cx, cy, h, o = {}) {
 // is drawn at w × H and the rows 0..cut of it returned
 function poster(w, cut) {
   const H = Math.round(cut / 0.625), c = document.createElement('canvas'); c.width = w; c.height = H;
-  C.side(c.getContext('2d'), w, H, 'L', null);
+  C.side(c.getContext('2d'), w, H, 'L', null, { noTitle: true });   // no lettering to peek out under the cut
   return { c, cut: Math.round(H * 0.625) };
 }
 // the painting: the poster on top, the ground below it — the manor on its hill under the moonlit mist, the tents, a
