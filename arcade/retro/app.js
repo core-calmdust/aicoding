@@ -874,7 +874,7 @@ function ovBack() { if (ovKind === 'pause') resume(); else if (ovKind === 'help'
 function ovGo() { const it = ovItems[ovSel]; if (!it) return; if (it.href) { const a = document.querySelector(`#ov [data-i="${ovSel}"]`); if (a) a.click(); return; } it.go(); }
 function ovClose() { padQuiet = true; ovKind = null; ovItems = []; $('ov').hidden = true; $('ov').innerHTML = ''; showHint(); }
 function ovRefresh() { if (ovKind === 'title') titleCard(); else if (ovKind === 'pause') pauseCard(); else if (ovKind === 'help') helpCard(true); }
-const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}">${DL}${esc(it.label)}</a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
+const mi = (it, i, extra) => it.href ? `<a class="mi dl" data-k="${it.k}" data-i="${i}" href="${it.href}" download="${it.file}"${it.zip ? ` data-zip="${it.zip}"` : ''}>${DL}<span class="zl">${esc(it.label)}</span></a>` : `<button class="mi" data-k="${it.k}" data-i="${i}">${esc(it.label)}${extra || ''}</button>`;
 function keyRows() {
   const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
   const sw = zxSwap(), kk = (s) => k(s.split(' ').map((x) => sw && x === 'Z' ? 'X' : sw && x === 'X' ? 'Z' : x).join(' '));   // keyboard letters (games.js keys)
@@ -906,7 +906,7 @@ function titleCard(err) {
   if (au) items.push({ k: 'auto', label: GameSave.tx('autoGo', lang), sub: GameSave.when(au.at, lang), go: () => boot(au), def: true });
   if (sv) items.push({ k: 'cont', label: GameSave.tx('resume', lang), sub: GameSave.when(sv.at, lang), go: () => boot(sv), def: !items.length });
   items.push({ k: 'new', label: T('start'), go: () => boot(null), def: !items.length });
-  items.push({ k: 'dl', label: T('dl'), href: game.rom, file: game.file });
+  items.push({ k: 'dl', label: T('dl'), href: game.rom, file: game.file, zip: game.id });
   const ready = romBytes != null;
   const html = `<h2>${esc(titleOf(game))}</h2><p class="sys2">${esc(T(game.sys + 'Sys'))}</p>` +
     (err ? `<p class="err">${esc(err)}</p>` : '') +

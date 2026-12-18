@@ -141,3 +141,7 @@ body.rot #pad{padding-left:max(16px,env(safe-area-inset-top));padding-right:max(
 #pad .dpad.guide.act{opacity:.5}
 #pad.half .pb{opacity:.3}
 #pad.half .pb.on{opacity:.55}
+.card .mi.dl.busy{cursor:progress;opacity:.85}
+.card .mi.dl.busy svg{animation:zNod .8s ease-in-out infinite}
+@keyframes zNod{50%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.card .mi.dl.busy svg{animation:none}}

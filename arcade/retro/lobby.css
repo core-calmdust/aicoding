@@ -60,8 +60,30 @@ body.lobby .brand span{color:var(--ink);font-weight:600}
 .rtools svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .rtools input{width:170px;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;outline:none}
 .rtools input::placeholder{color:#a3a2ad;font-weight:500}
-.rtools select{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;outline:none;cursor:pointer}
-.rtools .rs:focus-within,.rtools .ro:focus-within{outline:3px solid var(--cy);outline-offset:1px}
+.rtools .rs:focus-within{outline:3px solid var(--cy);outline-offset:1px}
+/* the sort menu (portal.js sortMenu): a pill that opens a card of the orders, the picked one inked with the cube's yellow tick */
+.rtools .ro{position:relative;padding:0}
+.ro-b{display:flex;align-items:center;gap:8px;height:100%;padding:0 12px 0 14px;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ro-b .cv{width:16px;height:16px;transition:transform .18s}
+.ro.open .ro-b .cv{transform:rotate(180deg)}
+.ro-b:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+@media (hover:hover){.ro-b:hover{background:rgba(29,20,12,.05)}}
+.ro-m{position:absolute;z-index:20;top:calc(100% + 10px);inset-inline-end:-2.5px;min-width:calc(100% + 5px);margin:0;padding:6px;list-style:none;border-radius:18px;background:#fff;border:2.5px solid var(--ink);box-shadow:0 5px 0 var(--ink);
+  transform-origin:top right;animation:roIn .16s cubic-bezier(.3,1.4,.6,1)}
+[dir=rtl] .ro-m{transform-origin:top left}
+@keyframes roIn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.ro-m li{display:flex;align-items:center;gap:10px;padding:9px 12px 9px 10px;border-radius:12px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;outline:none}
+.ro-m li .ro-i{width:10px;height:10px;flex:none;border-radius:3px;box-shadow:0 0 0 1.5px var(--ink);background:#fff}
+.ro-m li span{flex:1}
+.ro-m li .ck{width:17px;height:17px;flex:none;visibility:hidden;stroke:var(--ink);stroke-width:3}
+.ro-m li.hi{background:var(--paper)}
+.ro-m li:focus-visible{box-shadow:inset 0 0 0 2.5px var(--cy)}
+.ro-m li[aria-selected=true]{background:var(--ink);color:#fff}
+.ro-m li[aria-selected=true] .ro-i{background:var(--ye);box-shadow:0 0 0 1.5px #fff}
+.ro-m li[aria-selected=true] .ck{visibility:visible;stroke:var(--ye)}
+.ro-m li:nth-child(1) .ro-i{background:var(--pk)}.ro-m li:nth-child(2) .ro-i{background:var(--cy)}.ro-m li:nth-child(3) .ro-i{background:var(--ye)}
+.ro-m li[aria-selected=true] .ro-i{box-shadow:0 0 0 1.5px #fff}
+@media (prefers-reduced-motion:reduce){.ro-m{animation:none}.ro-b .cv{transition:none}}
 
 /* ---------- the tiles ---------- */
 .rack{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:30px 26px;align-items:start}
@@ -245,3 +267,9 @@ body.lobby .pop .row{color:var(--ink);font-weight:600}body.lobby .pop .row:hover
 body.lobby .pop .tg i{background:#d6d3dc}body.lobby .pop .tg[aria-pressed=true] i{background:var(--cy)}
 body.lobby .pop select{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:3px 6px}
 body.lobby kbd{color:var(--ink);border-color:var(--ink);background:var(--paper)}
+
+/* the ZIP being made (zip.js): the arrow nods until the file is handed over */
+.rbtn.busy{cursor:progress;background:#fff7da}
+.rbtn.busy svg,.mi.dl.busy svg{animation:zNod .8s ease-in-out infinite}
+@keyframes zNod{50%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){.rbtn.busy svg,.mi.dl.busy svg{animation:none}}
