@@ -606,9 +606,13 @@ const G = {
   // conditioners (from stage 7), and the glass of a roaring window. Above the bucket, on the screen, one of them starts to
   // shake (dust trickles, it creaks) for WOB frames, then it comes away and falls. Nothing falls from off the screen.
   // Balconies, signs and air conditioners further down stop what falls past them: they are cover.
+  // the pots still on the sills of windows where someone now waits come away (the lessons put people in later)
+  clearSill() { const S = this.S; if (S.loose) S.loose = S.loose.filter(L => L.k !== 'pot' || L.st !== 'set' || !(L.w.vic || L.w.cat)); },
   buildLoose() {
     const S = this.S, N = this.floors(); S.loose = [];
-    for (const w of S.win) if (w.f >= 3 && w.k !== 'x' && !w.bd && hsh(w.f * 7 + S.stage, w.c + 11) < 0.22)
+    // no pot on the sill of a window where someone (or the cat) is waiting: it would hide them (こあ2 2026-12-18「人物が
+    // 花瓶に隠れてわかりづらいのが理不尽」)
+    for (const w of S.win) if (w.f >= 3 && w.k !== 'x' && !w.bd && !w.vic && !w.cat && hsh(w.f * 7 + S.stage, w.c + 11) < 0.22)
       S.loose.push({ k: 'pot', x: WX(w.c) + 11, y: this.winBase(w) + WY0 + 4, w, st: 'set', t: 0, col: Math.floor(hsh(w.c, w.f) * 3) });
     // from stage 7: window air conditioners on brackets under the sills (in nobody's way until they come down)
     else if (S.stage >= 6 && w.f >= 3 && w.k !== 'x' && hsh(w.f * 5 + S.stage, w.c + 29) < 0.1) S.loose.push({ k: 'ac', x: WX(w.c) + 11, y: this.winBase(w) + WY0 - 5, w, st: 'set', t: 0 });
@@ -821,8 +825,8 @@ const G = {
     Object.assign(S.P, { x: L.goal === 'hook' ? 90 : 110, sx: 0, vx: 0, u: 0, y: L.goal === 'climb' ? STREET + 8 : STREET + (L.goal === 'save' ? 2 : 3) * FH, inv: 0 });
     if (L.goal === 'climb') tu.mark = 4;
     if (L.goal === 'douse') { for (const [f, c] of [[4, 1], [6, 3], [8, 2]]) this.winAt(f, c).fire = 0.5; }   // on three floors: spray while the ladder climbs
-    if (L.goal === 'save') { this.winAt(4, 0).vic = { p: 0, t: 0, tint: 1, st: 'wait' }; this.winAt(5, 3).vic = { p: 0, t: 0, tint: 4, st: 'wait' }; }
-    if (L.goal === 'catch') { this.winAt(6, 2).vic = { p: 0.3, t: 0, tint: 2, st: 'wait', jumper: 1 }; tu.next = [[6, 4], [6, 0]]; }
+    if (L.goal === 'save') { this.winAt(4, 0).vic = { p: 0, t: 0, tint: 1, st: 'wait' }; this.winAt(5, 3).vic = { p: 0, t: 0, tint: 4, st: 'wait' }; this.clearSill(); }
+    if (L.goal === 'catch') { this.winAt(6, 2).vic = { p: 0.3, t: 0, tint: 2, st: 'wait', jumper: 1 }; this.clearSill(); tu.next = [[6, 4], [6, 0]]; }
     if (L.goal === 'hook') { S.P.water = 15; S.pipes.push({ x: WX(2) + WW + 7, y: STREET + 4 * FH + 12, f: 4 }); }
     if (L.goal === 'bug') { tu.bugs = 0; }
     if (this.onTut) this.onTut();
@@ -831,7 +835,7 @@ const G = {
     const S = this.S, tu = S.tut, L = TUT[tu.i], P = S.P;
     tu.wave++;
     if (L.goal === 'climb' && P.y >= STREET + tu.mark * FH && !tu.cnt) tu.cnt = 1;
-    if (L.goal === 'catch' && !S.fall.length && !this.S.win.some(w => w.vic && w.vic.st === 'wait') && tu.next && tu.next.length && tu.cnt < 2) { const [f, c] = tu.next.shift(); this.winAt(f, c).vic = { p: 0.2, t: 0, tint: 5, st: 'wait', jumper: 1 }; }
+    if (L.goal === 'catch' && !S.fall.length && !this.S.win.some(w => w.vic && w.vic.st === 'wait') && tu.next && tu.next.length && tu.cnt < 2) { const [f, c] = tu.next.shift(); this.winAt(f, c).vic = { p: 0.2, t: 0, tint: 5, st: 'wait', jumper: 1 }; this.clearSill(); }
     if (L.goal === 'hook' && tu.filled && !tu.cnt) tu.cnt = 1;
     if (L.goal === 'bug' && S.bugs.filter(g => g.st === 'rope').length < 1 && tu.cnt + S.bugs.filter(g => g.st === 'rope').length < 2 && tu.wave % 60 === 0) { const x = tu.bugs++ % 2 ? 100 : 180; S.bugs.push({ x, rx: x, y: STREET + 7 * FH, vy: -0.3, st: 'rope', hp: 0, t: 0, bomb: 1e9 }); }
     if (!tu.ok && tu.cnt >= L.n) { tu.ok = 1; tu.okT = 0; Chip.sfx('ok'); if (this.onTut) this.onTut(); }
