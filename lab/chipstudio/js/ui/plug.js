@@ -172,6 +172,15 @@ const Plugs = {
     if (this.app && this.app.mix && this.app.mix.fxSlots) this.app.mix.fxSlots();
     return W;
   },
+  /* [12-18 こあ「オンオフの判定エリアが狭い、左側をクリックしたらオンオフ」] a slot's power: its whole left part (the
+     dot and round it, LED_W css px), lit on hover. Wired on a slot button: hit(e) says whether a click is there */
+  LED_W: 26,
+  ledZone(b) {
+    const at = e => { const r = b.getBoundingClientRect(), z = r.width / (b.offsetWidth || r.width || 1); return e.clientX - r.left < this.LED_W * z; };
+    b.addEventListener('pointermove', e => b.classList.toggle('lh', at(e)));
+    b.addEventListener('pointerleave', () => b.classList.remove('lh'));
+    return at;
+  },
   // a small menu under an element (closes on a click elsewhere)
   menu(m, at) {
     document.querySelectorAll('.pwmenu').forEach(x => x.remove());

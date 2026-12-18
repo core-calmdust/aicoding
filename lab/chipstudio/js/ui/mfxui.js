@@ -46,9 +46,10 @@ function slots() {
     const b = h('button', 'mxfs'); b.dataset.k = k; b.style.setProperty('--fc', ACC[k]);
     const led = h('i', 'l'); b.append(led, h('span', '', k === 'eq' ? 'EQ' : k === 'comp' ? 'COMP' : 'LIMIT'), h('em', '', ''));
     b.title = T('mfxSlotH');
+    const hit = P.ledZone(b);
     b.onclick = e => {
       const p = FX(k);
-      if (p && e.target === led) { change(k, q => { q.on = !q.on; }); return; }
+      if (p && hit(e)) { change(k, q => { q.on = !q.on; }); return; }
       if (!p) insert(k);
       open(k);
     };
