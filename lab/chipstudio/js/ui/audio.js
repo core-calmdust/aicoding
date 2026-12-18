@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const V = window.CS_V || 1, ME = document.currentScript ? document.currentScript.src : location.href;
-const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/wasm.js', 'js/core/mfx.js', 'js/core/render.js', 'js/core/par.js', 'js/worklet.js'];
+const CORE = ['js/core/blip.js', 'js/core/apu.js', 'js/core/vrc6.js', 'js/core/vrc7.js', 'js/core/fds.js', 'js/core/mmc5.js', 'js/core/n163.js', 'js/core/s5b.js', 'js/core/gb.js', 'js/core/pce.js', 'js/core/msx.js', 'js/core/fm4.js', 'js/core/sn76489.js', 'js/core/pcm.js', 'js/core/md.js', 'js/core/opn.js', 'js/core/x68k.js', 'js/core/sid.js', 'js/core/spc.js', 'js/core/paula.js', 'js/core/bubble.js', 'js/core/psx.js', 'js/core/engine.js', 'js/core/b8core.js', 'js/core/b8mfx.js', 'js/core/wasm.js', 'js/core/mfx.js', 'js/core/render.js', 'js/core/par.js', 'js/worklet.js'];
 /* [12-17 こあ「ブラウザ版のレイテンシーは調整できないですか」] the context's latencyHint, kept between visits: the
    browser's presets (low / balanced / stable) or a target in seconds. The floor is the browser's and the OS's own */
 const LAT = ['interactive', 'balanced', 'playback', '0.005', '0.01', '0.02', '0.04', '0.08'];
@@ -36,7 +36,7 @@ const Audio = {
       node.connect(this.ctx.destination);
       node.port.onmessage = e => {
         const d = e.data;
-        if (d.type === 'pos') { this.last = d; if (d.fx && d.fx.want) this.kernel(d.fx.want); if (this.onPos) this.onPos(d); }
+        if (d.type === 'pos') { this.last = d; if (d.fx && d.fx.want) this.kernel(d.fx.want); if (this.onPos) this.onPos(d); if (window.Plugs && window.Plugs.heard) window.Plugs.heard(d); }
         else if (d.type === 'end' && this.onEnd) this.onEnd(d); else if (d.type === 'engine') this.engine = d.wasm ? 'wasm' : 'js';
         else if (d.type === 'parinfo') { this.ahead = Math.min(150, Math.round(d.tgt * 128 / this.ctx.sampleRate * 1000)); try { localStorage.setItem('chipstudio-ahead', this.ahead); } catch (x) {} if (this.onPar) this.onPar(); }
         else if (d.type === 'parlost') this.parFail(d.why);
@@ -97,7 +97,7 @@ const Audio = {
   parThreads() { return Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); },
   parInit() {
     if (this.par || !this.node || !this.parWant()) return;
-    const n = this.parThreads(), sab = CS().parMem(n), V2 = V, scripts = CORE.filter(f => !/worklet\.js/.test(f)).map(f => new URL(f + '?v=' + V2, location.href).href);
+    const n = this.parThreads(), sab = CS().parMem(n), V2 = V, scripts = CORE.filter(f => !/worklet\.js|b8mfx/.test(f)).map(f => new URL(f + '?v=' + V2, location.href).href);
     const X = this.par = { n, sab, ws: [], ports: [], ready: false, wasm: 0 };
     let left = n; const to = setTimeout(() => { if (this.par === X && !X.ready) this.parFail('the helpers did not start'); }, 20000);
     for (let i = 0; i < n; i++) {
@@ -141,7 +141,7 @@ const Audio = {
     if (!this.pw) {
       try {
         this.pw = new Worker(new URL('prep.js?v=' + V, ME).href);
-        this.pw.postMessage({ type: 'init', scripts: CORE.filter(f => !/b8core|wasm\.js|worklet\.js/.test(f)).map(f => new URL(f + '?v=' + V, location.href).href) });
+        this.pw.postMessage({ type: 'init', scripts: CORE.filter(f => !/b8core|b8mfx|wasm\.js|worklet\.js/.test(f)).map(f => new URL(f + '?v=' + V, location.href).href) });
         this.pw.onerror = () => { this.noPrep = true; this.release(null); };
         this.pw.onmessage = e => { if (this.pend && e.data.id === this.pend.id) this.release(e.data.c); };
       } catch (e) { this.noPrep = true; return false; }

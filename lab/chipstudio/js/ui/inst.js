@@ -963,7 +963,9 @@ class Panel {
     const zoneName = v => { const I = P.insts[sel[0].i]; if (!I) return ''; const L = I.layers[CS.layerOf(I, v)]; return L.name || ''; };
     vz.textContent = zoneName(+vr.value);
     vr.oninput = () => { vl.textContent = vr.value; vz.textContent = zoneName(+vr.value); sel.forEach(n => { n.v = +vr.value; }); this.app.touched(); };
-    vr.onpointerdown = () => this.app.begin(); vr.onchange = () => this.app.commit();
+    vr.onpointerdown = e => { this.app.begin(); if (e.altKey && e.button === 0) { e.preventDefault(); vr.value = 100; vr.oninput(); this.app.commit(); } }; vr.onchange = () => this.app.commit();
+    // [12-18 こあ] a double-click (on the slider or its number): type the velocity in (0–127)
+    if (this.app.insp) { const ed = e => { e.preventDefault(); this.app.insp.slEdit(vl, { get: () => +vr.value, min: 0, max: 127, set: v => { this.app.begin(); vr.value = v; vr.oninput(); this.app.commit(); } }); }; vr.ondblclick = ed; vl.ondblclick = ed; vl.title = T('numEdH'); }
     vw.append(h('span', '', T('vel')), vr, vl, vz); B.append(vw);
     const isel = h('select'), cur = same(n => n.i); P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== cur) return; const o = h('option', '', I.name); o.value = k; isel.append(o); });
     isel.value = cur; isel.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.i = +isel.value; }));

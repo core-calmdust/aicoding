@@ -69,7 +69,7 @@ const JA = {
     spider: ['ダングラー', '糸でおりてくるクモ。', '下を通るときは気をつけて！'] },
   more: '他にもまだ見ぬおばけが…！？',
   bonus: 'ライトが切れる前につかまえろ！',
-  keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard Z/X, touch and pads A/B/X)
+  keys: 'ＺＸＡＢ',   // {J}/{F} in the lesson lines become these (keyboard X/Z, touch and pads A/B/X)
   cast: { STELLA: 'ステラ', FUWARIN: 'フワリン', POPCORN: 'ポップコーン', BOLTON: 'ボルトン', PEEKABOO: 'ピーカブー', BALLOON: 'バルーン', 'MR. MIDNIGHT': 'ミスター・ミッドナイト' },
   tut: [
     ['→で加速、←でブレーキ。', '駅までトロッコで走ろう！'],
@@ -1105,8 +1105,11 @@ const G = {
   },
   howKeys(touch) {
     return touch ? [['✚ ← →', 'gSpeed'], ['✚ ↑ ↓', 'gAim'], ['A', 'jump'], ['B', 'gLight']]
-      : [['← → / A D', 'gSpeed'], ['↑ ↓ / W S', 'gAim'], ['Z / Space', 'jump'], ['X / Shift', 'gLight'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
+      : [['← → / A D', 'gSpeed'], ['↑ ↓ / W S', 'gAim'], ['X / Space', 'jump'], ['Z / Shift', 'gLight'], ['Enter / P / Esc', 'kPause'], ['F', 'kFull']];
   },
+  // keyboard: X jumps, Z lights (こあ 2026-12-18「キーボードはZでライト、Xでジャンプ＝逆の方が遊びやすい」); Space still jumps,
+  // Shift / C still light; the pads stay A B jump, X Y light
+  keys: { KeyX: 'a', KeyZ: 'b' },
   S: null, L: null, bgs: {},
   boot() { this.S = this.attractState(); },
   attractState() { return { mode: 'title', t: 0 }; },
@@ -1438,7 +1441,7 @@ const G = {
         if (b.x < S.cam.x - 30 || b.y > S.cam.y + PH + 30) b.gone = 1;
         continue;
       }
-      if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 10 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? (this.easy() ? 3 : 8) : 4)) {   /* (a ball takes 8 frames of light since 12-15: lighting them costs time at his face) */ b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
+      if (on && this.inBeam(b.x, b.y, b.k === 'ball' ? 10 : 5)) { b.cap = (b.cap || 0) + 1; if (b.cap >= (b.k === 'ball' ? (this.easy() ? 3 : 6) : 4)) {   /* (a ball takes 6 frames of light (8 on 12-15, eased 12-18): lighting them costs time at his face) */ b.gone = 1; this.addScore(50, b.x, b.y - 8); this.sparks(b.x, b.y, 6, b.k === 'ball' ? 'm' : 'B'); Chip.sfx('fizz'); continue; } }
       // (12-15, stronger 4F boss) a juggling ball that reaches the rail unlit does not drop through it: it bounces back along
       // the rail towards the cart in low hops, so it must still be lit, or jumped
       if (b.k === 'ball' && b.vy > 0 && b.t > 0) { const rb = Ph.railBelow(this.L, b.x, b.y - 10); if (rb && b.y >= rb.y - 4 && b.y - b.vy <= rb.y + 2) { b.y = rb.y - 4; b.hop = (b.hop || 0) + 1; b.lx = null; b.vy = -1.7; b.vx = -0.7; b.g = 0.12; Chip.sfx('boing'); } }
@@ -1457,7 +1460,7 @@ const G = {
       : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
-      ? { k: 'ring', st: 'enter', t: 0, hp: this.bossHp(250, 180), max: this.bossHp(250, 180), sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
+      ? { k: 'ring', st: 'enter', t: 0, hp: this.bossHp(210, 150), max: this.bossHp(210, 150), sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'enter', t: 0, hp: 3, max: 3, core: this.bossHp(120, 120), coreMax: this.bossHp(120, 120), wx: S.cam.x - 140, sx: -140, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
@@ -1507,6 +1510,8 @@ const G = {
       // (こあ 2026-12-13「だいぶ緩くなったので、もう少し強化しても良い」) two throws every round of tricks (EASY: one until
       // he is angry), popcorn every round (five kernels when angry), and a shorter look at his face
       const hard = !this.easy();
+      // (こあ 2026-12-18「難易度をもう少し下げる」) eased on every platform: HP 210 (EASY 150), the hat stays up 88 frames
+      // (angry 72, EASY 116), a ball breaks after 6 frames of light.
       // (こあ 2026-12-15「4ボスは弱くなりすぎてるので強化」) HP 250, a shorter look at his face, three balls in the second
       // throw, and when angry a third throw whose balls come down while his hat is up (light his face or the balls?)
       if (B.t === 40 - WIND || ((fast || hard) && B.t === (fast ? 92 : 125) - WIND) || (fast && hard && B.t === 145 - WIND)) { B.wind = WIND; B.nth = B.t < 60 ? 0 : B.t < 130 ? 1 : 2; Chip.sfx('hat'); }
@@ -1530,7 +1535,7 @@ const G = {
       // hat raised: his face is the weak point
       if (this.inBeam(wx, wy + 18, 12)) { B.hp -= this.easy() ? 1.2 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(wx + (rng(S) * 20 - 10), wy + 18, 2, 'l'); }
       if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
-      if (B.t > (this.easy() ? 110 : fast ? 64 : 78)) { B.st = 'closed'; B.t = 0; B.cyc++; }
+      if (B.t > (this.easy() ? 116 : fast ? 72 : 88)) { B.st = 'closed'; B.t = 0; B.cyc++; }
     }
   },
   /* THUNDERHEAD (the 3F boss, stage 12 of the 16-stage run): a storm cloud with a face that rides the sky over the
@@ -1784,7 +1789,7 @@ const G = {
   // letter is in it (English, Indonesian…); null leaves it to the page's caption (accents, other scripts)
   tutLines() {
     const S = this.S; if (!S || !S.tut || S.mode === 'clear') return null;
-    const k = (this.tutKeys && this.tutKeys()) || { J: 'Z', F: 'X' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
+    const k = (this.tutKeys && this.tutKeys()) || { J: 'X', F: 'Z' }, sub = s => s.replace(/\{J\}/g, k.J).replace(/\{F\}/g, k.F);
     if (this.ja()) { const fw = c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0), sj = s => s.replace(/\{J\}/g, fw(k.J)).replace(/\{F\}/g, fw(k.F)); return { ja: 1, l: JA.tut[S.tut.i].map(sj) }; }
     const t = this.tutStr && this.tutStr(ST.TUT[S.tut.i].key); if (!t) return null;
     const u = sub(t).replace(/[\u2018\u2019]/g, "'").toUpperCase();

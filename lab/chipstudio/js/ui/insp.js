@@ -15,6 +15,10 @@ const $ = s => document.querySelector(s);
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const FOLD_KEY = 'chipstudio-insp';
 const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+// a typed value: the first number in it (a typographic minus as '-'), or null
+const numIn = s => { const m = String(s).replace(/[−–]/g, '-').replace(/,/g, '.').match(/[-+]?\d*\.?\d+/); return m ? parseFloat(m[0]) : null; };
+// a value as shown, for the box: its unit and the typographic minus taken away
+const unitless = s => String(s).replace(/[−–]/g, '-').replace(/\s*[^\d.+\-#A-Za-z]+$/, '').replace(/\s+[a-zA-Z%¢]+$/, '').trim();
 let NID = 1; const IDS = new WeakMap(); const nid = n => { let k = IDS.get(n); if (!k) { k = NID++; IDS.set(n, k); } return k; };
 class Insp {
   constructor(app) {
@@ -43,8 +47,11 @@ class Insp {
   /* [12-17 こあ「Logic の設定ボックスのように、設定なしは右側に何も出さない、上下ドラッグで数値、右端に上下マーク」]
      a value field: the value at the right (blank while it is the default), the up / down mark at the right end (a click
      on its top half: one more, its bottom half: one less); a drag up or down sets it (Ctrl / ⌘: finer), the wheel steps
-     it, a double-click puts the default back. o: { val (null: mixed), min, max, def, fmt, blank (false: show the
-     default too), title, start(), set(v, live), end(), off, px } */
+     it, Alt (⌥)+click puts the default back. [12-18 こあ「ダブルクリックしたら数値入力」] a double-click opens a box
+     to type the value in (Enter / Tab / a click elsewhere: set it, Esc: leave it; ↑ ↓ in the box: one more / less).
+     o: { val (null: mixed), min, max, def, fmt, blank (false: show the default too), title, start(), set(v, live), end(),
+     off, px, text(v) (what the box starts with; else fmt without its unit), parse(s, now) (the value typed: a number,
+     or null when it means nothing; else the first number in it) } */
   num(o) {
     const w = h('div', 'inum' + (o.off ? ' off' : '')), v = h('b', 'inv', ''), ud = h('i', 'iud', '<svg viewBox="0 0 8 12"><path d="M1 4.5L4 1.5 7 4.5M1 7.5L4 10.5 7 7.5"/></svg>');
     w.append(v, ud); if (o.title) w.title = o.title;
@@ -53,10 +60,43 @@ class Insp {
     const clamp = x => Math.max(o.min, Math.min(o.max, Math.round(x)));
     const once = x => { const nv = clamp(x); if (nv === cur) return; o.start(); cur = nv; o.set(cur); o.end(); show(); };
     const from = () => (cur == null ? o.def : cur);
-    w.ondblclick = () => once(o.def);
-    w.onwheel = e => { e.preventDefault(); once(from() + (e.deltaY < 0 ? 1 : -1)); };
+    // the box to type in (over the value, the up / down mark left where it is)
+    let box = null;
+    const edit = () => {
+      if (box || w.classList.contains('off')) return;
+      if (o.click) { const mm = document.querySelector('#menu'); if (mm) mm.hidden = true; }   // (the list a click opened)
+      const inp = box = h('input', 'inin'); inp.type = 'text'; inp.spellcheck = false; inp.autocomplete = 'off';
+      inp.value = cur == null ? '' : o.text ? o.text(cur) : unitless(o.fmt(cur));
+      w.classList.add('ed'); v.hidden = true; w.insertBefore(inp, ud); inp.focus(); inp.select(); this.held++;
+      let done = false;
+      const fin = ok => {
+        if (done) return; done = true; box = null; this.held = Math.max(0, this.held - 1);
+        const s = inp.value.trim(); inp.remove(); v.hidden = false; w.classList.remove('ed');
+        if (ok && s) { const x = o.parse ? o.parse(s, from()) : numIn(s); if (x != null && isFinite(x)) once(x); }
+        show();
+      };
+      inp.onkeydown = ev => {
+        ev.stopPropagation();
+        if (ev.key === 'Enter') { ev.preventDefault(); fin(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); fin(false); }
+        else if (ev.key === 'Tab') { ev.preventDefault(); const all = [...this.el.querySelectorAll('.inum:not(.off)')], i = all.indexOf(w), nx = all[i + (ev.shiftKey ? -1 : 1)]; fin(true); if (nx && nx.isConnected && nx.edit) nx.edit(); }
+        else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+          ev.preventDefault(); const x0 = inp.value.trim() ? (o.parse ? o.parse(inp.value, from()) : numIn(inp.value)) : from();
+          const nv = clamp((x0 != null && isFinite(x0) ? x0 : from()) + (ev.key === 'ArrowUp' ? 1 : -1)); inp.value = o.text ? o.text(nv) : unitless(o.fmt(nv)); inp.select();
+        }
+      };
+      inp.onkeyup = inp.onkeypress = ev => ev.stopPropagation();
+      inp.onblur = () => fin(true);
+      inp.onpointerdown = ev => ev.stopPropagation(); inp.onclick = inp.ondblclick = ev => ev.stopPropagation();
+      inp.onwheel = ev => ev.stopPropagation();
+    };
+    w.edit = edit;
+    w.ondblclick = e => { if (ud.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); edit(); };
+    w.onwheel = e => { if (box) return; e.preventDefault(); once(from() + (e.deltaY < 0 ? 1 : -1)); };
     w.onpointerdown = e => {
-      if (e.button !== 0) return; e.preventDefault(); w.setPointerCapture(e.pointerId);
+      if (e.button !== 0 || box) return; e.preventDefault();
+      if (e.altKey && !ud.contains(e.target)) { once(o.def); return; }   // (Alt+click: the default, as Logic's ⌥-click)
+      w.setPointerCapture(e.pointerId);
       const x0 = e.clientX, y0 = e.clientY, base = from(), px = o.px || 6, onUd = ud.contains(e.target), r = ud.getBoundingClientRect(); let moved = false, began = false;
       w.onpointermove = ev => {
         const dy = y0 - ev.clientY + (ev.clientX - x0) * 0.25; if (!moved && Math.abs(dy) < 3) return; moved = true; w.classList.add('held');
@@ -137,7 +177,10 @@ class Insp {
       const sw = h('input'); sw.type = 'range'; sw.min = 50; sw.max = 75; sw.value = o.sw; sw.className = 'irng';
       const swv = h('b', 'irv', o.sw <= 50 ? T('qOff') : o.sw + '%');
       sw.oninput = () => { swv.textContent = +sw.value <= 50 ? T('qOff') : sw.value + '%'; A.qSet({ sw: +sw.value }); };
-      sw.ondblclick = () => { sw.value = 50; sw.oninput(); };
+      // a double-click (on the slider or its number): type the value in (50 or "off": none); Alt+click: none
+      const swEd = () => this.slEdit(swv, { get: () => +sw.value, min: 50, max: 75, text: v => String(v), parse: t => (/^(off|なし|-|0)$/i.test(t.trim()) || t.trim() === T('qOff') ? 50 : numIn(t)), set: v => { sw.value = v; sw.oninput(); } });
+      sw.ondblclick = swv.ondblclick = e => { e.preventDefault(); swEd(); };
+      sw.addEventListener('pointerdown', e => { if (e.altKey && e.button === 0) { e.preventDefault(); sw.value = 50; sw.oninput(); } });
       const sr = this.row(B, T('qSw'), sw, swv); sr.title = T('qSwH');
       if (qz) { qz.watch(qr); qz.watch(sr); }
     }
@@ -146,9 +189,9 @@ class Insp {
     const can = k => list.length && list.some(x => CS.rpCan(x.ch, k));
     const L = CS.RP_LIM;
     this.row(B, T('rTr'), this.num({ val: all('tr'), min: -L.tr, max: L.tr, def: 0, px: 8, fmt: v => (v ? sg(v) : '0'), title: T('rTrH'), off: !can('tr'), ...this.gest('tr') }));
-    this.row(B, T('rFt'), this.num({ val: all('ft'), min: -L.ft, max: L.ft, def: 0, px: 6, fmt: v => (v ? sg(Math.round(v * 6.25)) : '0') + ' ¢', title: T('rFtH'), off: !can('ft'), ...this.gest('ft') }));
+    this.row(B, T('rFt'), this.num({ val: all('ft'), min: -L.ft, max: L.ft, def: 0, px: 6, fmt: v => (v ? sg(Math.round(v * 6.25)) : '0') + ' ¢', text: v => String(Math.round(v * 6.25)), parse: t => { const c = numIn(t); return c == null ? null : Math.round(c / 6.25); }, title: T('rFtH'), off: !can('ft'), ...this.gest('ft') }));
     const ms = v => Math.round(v * 1000 / (CS.FPS || 60));
-    this.row(B, T('rDl'), this.num({ val: all('dl'), min: -L.dl, max: L.dl, def: 0, px: 6, fmt: v => (v ? sg(v) : '0') + ' f', title: T('rDlH') + (all('dl') ? '\n' + sg(ms(all('dl'))) + ' ms' : ''), off: off, ...this.gest('dl') }));
+    this.row(B, T('rDl'), this.num({ val: all('dl'), min: -L.dl, max: L.dl, def: 0, px: 6, fmt: v => (v ? sg(v) : '0') + ' f', text: v => String(v), parse: t => { const x = numIn(t); return x == null ? null : /ms\s*$/i.test(t) ? Math.round(x * (CS.FPS || 60) / 1000) : Math.round(x); }, title: T('rDlH') + (all('dl') ? '\n' + sg(ms(all('dl'))) + ' ms' : ''), off: off, ...this.gest('dl') }));
   }
   // a parameter's drag / click on every region picked: one undo step (a region made only to hold the parameters goes
   // again when they are all back to 0: CS.arr.rpSet)
@@ -218,6 +261,8 @@ class Insp {
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     let base = null;
     this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
+      // typed: a name as shown (C#4, Db4, a drum's, a noise's #A or A), ±n semitones from where they are, or a number
+      text: v => A.rowName(lo + v), parse: (t, now) => { const p = this.pitchIn(t, lim); return p.rel != null ? now + p.rel : p.abs != null ? p.abs - lo : null; },
       start: () => { base = sel.map(n => n.p); A.begin(); }, set: v => { sel.forEach((n, i) => { n.p = base[i] + v; }); A.touched(); },
       end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
     // where
@@ -226,6 +271,37 @@ class Insp {
     // and every setting of the notes (the side panel's note editor, here: inst.js renderNote)
     const nb = h('div', 'inote'); B.append(nb); A.panel.renderNote(nb);
     nb.querySelectorAll('.nf>span:first-child, .nvel>span').forEach(x => { x.title = x.textContent; });
+  }
+  // a pitch typed in the note card: { abs } (a row) or { rel } (semitones from where the notes are) or {}
+  pitchIn(t, lim) {
+    const A = this.app, s = String(t).trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/[−–]/g, '-'), U = x => x.toUpperCase().replace(/\s+/g, '');
+    if (/^[+-]\d+$/.test(s)) return { rel: parseInt(s, 10) };
+    const want = U(s), names = []; for (let p = 0; p <= lim; p++) names.push(U(A.rowName(p)));
+    let i = names.indexOf(want); if (i >= 0) return { abs: i };
+    i = names.findIndex(n => n.replace(/^#/, '') === want.replace(/^#/, '')); if (i >= 0) return { abs: i };
+    const fl = /^([A-G])B(-?\d+)$/.exec(want);   // a flat: the natural one below
+    if (fl) { i = names.indexOf(fl[1] + fl[2]); if (i > 0) return { abs: i - 1 }; }
+    if (/^\d+$/.test(s)) return { abs: +s };
+    return {};
+  }
+  /* [12-18 こあ「スライダーもダブルクリックで数値入力」] a slider's number (lab) becomes a box to type in: Enter / a click
+     elsewhere sets it, Esc leaves it. o: { get(), min, max, set(v), text(v), parse(s) } */
+  slEdit(lab, o) {
+    if (lab.querySelector('input')) return;
+    const inp = h('input', 'inin slin'); inp.type = 'text'; inp.spellcheck = false; inp.autocomplete = 'off';
+    inp.value = o.text ? o.text(o.get()) : String(o.get()); const was = lab.textContent; lab.textContent = ''; lab.append(inp); lab.classList.add('ed'); inp.focus(); inp.select(); this.held++;
+    let done = false;
+    const fin = ok => {
+      if (done) return; done = true; this.held = Math.max(0, this.held - 1); const s = inp.value.trim(); inp.remove(); lab.classList.remove('ed'); lab.textContent = was;
+      if (ok && s) { const x = o.parse ? o.parse(s) : numIn(s); if (x != null && isFinite(x)) { const nv = Math.max(o.min, Math.min(o.max, Math.round(x))); if (nv !== o.get()) o.set(nv); } }
+    };
+    inp.onkeydown = ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Enter') { ev.preventDefault(); fin(true); } else if (ev.key === 'Escape') { ev.preventDefault(); fin(false); }
+      else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); const x = (o.parse ? o.parse(inp.value) : numIn(inp.value)); const nv = Math.max(o.min, Math.min(o.max, Math.round((x != null && isFinite(x) ? x : o.get()) + (ev.key === 'ArrowUp' ? 1 : -1)))); inp.value = String(nv); inp.select(); }
+    };
+    inp.onkeyup = inp.onkeypress = ev => ev.stopPropagation();
+    inp.onblur = () => fin(true); inp.onpointerdown = inp.onclick = inp.ondblclick = ev => ev.stopPropagation();
   }
   /* ---------- the settings ---------- */
   opts(fill) { const B = this.op.body; B.innerHTML = ''; fill(B); }

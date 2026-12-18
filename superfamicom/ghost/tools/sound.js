@@ -23,12 +23,15 @@ global.window = global;
 require(path.join(ROOT, 'bitbox/js/chip.js'));
 require(path.join(ROOT, 'bitbox/games/ghost/music.js'));
 const M = window.GhostMusic, Chip = window.Chip;
-Chip.defineBank(M.insts); Chip.addSongs(M.songs); Chip.addSfx(M.sfx);
+// (the BITBOX sound logo, bitbox/js/bootsnd.js: its instruments join the bank, its tune is the song 'bblogo': src/boot.s)
+const BOOT = require(path.join(ROOT, 'bitbox/js/bootsnd.js'));
+Chip.defineBank(M.insts.concat(BOOT.insts.filter(i => !M.insts.some(j => j.name === i.name)))); Chip.addSongs(M.songs); Chip.addSfx(M.sfx);
+Chip.addSongs({ bblogo: BOOT.song });
 global.AudioWorkletProcessor = class { constructor() { this.port = { postMessage() {}, onmessage: null }; } };
 global.registerProcessor = (n, c) => { global.ChipW = c; }; global.sampleRate = 48000;
 require(path.join(ROOT, 'bitbox/js/chip-worklet.js'));
 
-const SONGS = ['st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'ending', 'story', 'start', 'clear', 'title', 'miss', 'over', 'entry'];
+const SONGS = ['st1', 'st2', 'st3', 'st4', 'st5', 'boss', 'ending', 'story', 'start', 'clear', 'title', 'miss', 'over', 'entry', 'bblogo'];
 const SFXN = ['jump', 'land', 'clack', 'clack2', 'fork', 'click', 'dud', 'hum', 'low', 'freeze', 'catch0', 'catch1', 'catch2', 'catch3', 'catch4',
   'battery', 'item', 'cp', 'tier', 'oneup', 'boing', 'fizz', 'toss', 'cape', 'hat', 'bosshit', 'bossdie', 'roar', 'spit', 'chomp', 'thud', 'creak',
   'glass', 'scream', 'fall', 'tally', 'move', 'select', 'coin', 'pause', 'tick'];

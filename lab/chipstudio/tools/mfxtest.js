@@ -1,4 +1,5 @@
-/* BIT8YTE — the master effects' checks (js/core/mfx.js): node lab/chipstudio/tools/mfxtest.js [--quick]
+/* BIT8YTE — the master effects' checks (js/core/mfx.js): node lab/chipstudio/tools/mfxtest.js [--quick] [--js]
+   (the chains are the WebAssembly ones, b8mfx.js, unless --js: the scripts')
    - the oversamplers: a sine back out equal to the input delayed (no loss in the passband), the stopband
    - the EQ, natural: every band's digital magnitude against its analog prototype, 20 Hz - 20 kHz, at 44.1 / 48 / 96 kHz
    - the EQ, linear phase: its impulse response symmetric, its magnitude the analog one, its latency
@@ -8,7 +9,8 @@
    - the chain: every insert bypassed = the input delayed by the latency; the loudness meter on the EBU test tones */
 'use strict';
 const path = require('path');
-global.CS = {}; require(path.join(__dirname, '../js/core/mfx.js'));
+global.CS = {}; if (!process.argv.includes('--js')) { require(path.join(__dirname, '../js/core/b8mfx.js')); require(path.join(__dirname, '../js/core/wasm.js')); }
+require(path.join(__dirname, '../js/core/mfx.js'));
 const quick = process.argv.includes('--quick');
 let bad = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad++; };
 const dB = x => 20 * Math.log10(Math.max(1e-30, x));

@@ -166,6 +166,10 @@ HdmaSwap:
   stz th_fla+1
   lda #$10
   sta CGWSEL
-@on: lda hdma_on
+@on: lda f:PS_ON               ; the pause (pause.s PsHdma)
+  beq @o2
+  jsl PsHdma
+  rts
+@o2: lda hdma_on
   sta HDMAEN
   rts

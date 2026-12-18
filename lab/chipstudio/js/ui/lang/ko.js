@@ -1,5 +1,6 @@
 /* BIT8YTE — 한국어 (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('ko', {
+"numEdH": "더블클릭하여 값 입력",
 "k_end": "곡 끝으로",
 "k_playSel": "선택 위치부터 재생",
 "k_secPrev": "이전 섹션",

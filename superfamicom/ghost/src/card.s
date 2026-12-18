@@ -256,6 +256,15 @@ CardStart:
   iny
   lda [cm],y
   and #$FF
+  pha                        ; (bits 2-4: a wide group's rows — card_gc's high byte, for CardFit's bands)
+  and #$1C
+  lsr
+  lsr
+  xba
+  ora card_gc,x
+  sta card_gc,x
+  pla
+  and #3
   sta card_gd,x
   iny
   inx
@@ -303,6 +312,7 @@ CardStart:
   ldx #0                     ; word index
   ldy #0                     ; group × 2
 @pg: lda card_gc,y
+  and #$FF
   sta t1
   stz t2                     ; x
   stz t3                     ; y
@@ -894,6 +904,7 @@ CardDraw:
   ldx #0                     ; OAM offset (oam_n is 0 here)
   stz cq_nx8
   stz cq_g
+  stz t7                     ; (the wide groups' bands, for CardFit)
 @g: ldy cq_g
   lda card_gd,y
   cmp #2
@@ -916,7 +927,29 @@ CardDraw:
   adc card_gx,y
   sta cq_x0
 @gk: lda cl_n,y
-  beq @ng
+  bne :+
+  jmp @ng
+: lda card_gc,y              ; (a wide group shown: its rows' band, for CardFit)
+  xba
+  and #$FF
+  beq @gw
+  dec a
+  asl
+  asl
+  asl
+  asl
+  clc
+  adc cq_ry
+  phx
+  ldx t7
+  sta f:card_b1,x
+  lda cq_ry
+  sta f:card_b0,x
+  inx
+  inx
+  stx t7
+  plx
+@gw: lda cl_n,y
   sta cq_k
   tya
   asl
@@ -948,6 +981,7 @@ CardDraw:
   adc #16
   cmp #224+16
   bcs @nx
+
   lda cc_t,y
   sta oam+2,x
   A8
@@ -989,6 +1023,9 @@ CardDraw:
   lsr
   lsr
   sta oam_n
+  sta f:card_nspr            ; (CardFit: these first)
+  lda t7
+  sta f:card_nb
   txa
   lsr
   lsr
@@ -1536,3 +1573,125 @@ CapHdma:
   adc #5
   tax
   rts
+
+; ---- CardFit: the board and the ticket whole. The PPU fetches at most 34 sprite tiles a line and, past that, leaves
+; out the tiles of the sprites first in OAM: the card's (the ticket's lower half went missing where the cart and the
+; ghosts ran behind it, こあ 2026-12-18). A wide group (the board, the ticket, the NEW plate: tools/cards.js) takes 24
+; and more of them a line, so the sprites after the card's on its rows are hidden while it shows (behind it anyway, or
+; beside it for a moment). CardDraw gives the rows (card_b0 / card_b1: the top and bottom rows' y, card_nb × 2).
+; (Counting each line's tiles took the card's frames past their time.) ----
+card_nspr = $7FDFF0          ; the card's sprites this frame (first in OAM; bank $7F's spare block, after PC_G)
+card_nb = $7FDFF2
+card_b0 = $7FDFF4            ; 3 words
+card_b1 = $7FDFFA            ; 3 words
+.segment "CODE1"
+.macro CF_PAIR li, hi, lj, hj ; (bands i, j overlapping or touching, both there: j into i, j emptied)
+.local cx
+  lda lj
+  cmp hj
+  bpl cx
+  lda li
+  cmp hi
+  bpl cx
+  lda hi
+  cmp lj
+  bmi cx
+  lda hj
+  cmp li
+  bmi cx
+  lda lj
+  cmp li
+  bpl :+
+  sta li
+: lda hj
+  cmp hi
+  bmi :+
+  sta hi
+: stz lj
+  stz hj
+cx:
+.endmacro
+
+CardFit:
+  AI16
+  lda f:card_nb
+  bne :+
+  rtl
+: stz t3                     ; the bands as sprite tops b0 − 15 … b1 + 16 (end out) in t1/t2, t3/t4, t5/t6; none: 0…0
+  stz t4
+  stz t5
+  stz t6
+  lda f:card_b0
+  sec
+  sbc #15
+  sta t1
+  lda f:card_b1
+  clc
+  adc #16
+  sta t2
+  lda f:card_nb
+  cmp #4
+  bcc @mg
+  lda f:card_b0+2
+  sec
+  sbc #15
+  sta t3
+  lda f:card_b1+2
+  clc
+  adc #16
+  sta t4
+  lda f:card_nb
+  cmp #6
+  bcc @mg
+  lda f:card_b0+4
+  sec
+  sbc #15
+  sta t5
+  lda f:card_b1+4
+  clc
+  adc #16
+  sta t6
+@mg: CF_PAIR t1, t2, t3, t4  ; overlapping bands as one (most cards: one run, one test a sprite) — two passes
+  CF_PAIR t1, t2, t5, t6
+  CF_PAIR t3, t4, t5, t6
+  CF_PAIR t1, t2, t3, t4
+  CF_PAIR t1, t2, t5, t6
+  CF_PAIR t3, t4, t5, t6
+  lda f:oam_n
+  asl
+  asl
+  sta t7
+  lda f:card_nspr
+  asl
+  asl
+  tax
+@s: cpx t7
+  bcs @d
+  lda f:oam+1,x              ; its top (224 on: over the top, as − 32 …)
+  and #$FF
+  cmp #224
+  bcc :+
+  ora #$FF00
+: cmp t1
+  bmi @a
+  cmp t2
+  bmi @h
+@a: cmp t3
+  bmi @b
+  cmp t4
+  bmi @h
+@b: cmp t5
+  bmi @n
+  cmp t6
+  bpl @n
+@h: A8
+  lda #240
+  sta f:oam+1,x
+  A16
+@n: inx
+  inx
+  inx
+  inx
+  bra @s
+@d: rtl
+.segment "CODE"

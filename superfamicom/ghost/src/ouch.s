@@ -37,6 +37,9 @@ OuchDraw:
   sta f:ou_y0
   lda #$FFFF
   sta f:ou_f
+  lda bo_on                  ; (a boss on: the spare pieces of those tiles it had, back — こあ 2026-12-18 MR. MIDNIGHT)
+  beq :+
+  jsl BossOuchL
 : lda #$FFFF                 ; (the cart's and Stella's tiles are taken)
   sta f_stella
   sta f_cart

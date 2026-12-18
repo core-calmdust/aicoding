@@ -1,5 +1,6 @@
 /* BIT8YTE — Español (js/ui/i18n.js T.add; missing words fall back to English) */
 T.add('es', {
+"numEdH": "Doble clic para escribir un valor",
 "k_end": "Al final de la canción",
 "k_playSel": "Reproducir desde la selección",
 "k_secPrev": "Sección anterior",

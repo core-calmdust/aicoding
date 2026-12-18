@@ -18,7 +18,7 @@ void ring_balls(void) {
     seen = 1;
     if (++b->t <= 0) continue;                            /* still in his hand */
     s16 bx = PX(b->x), by = PX(b->y);
-    if (on && in_beam(bx, by, 10) && ++b->cap >= (easy() ? 3 : 8)) { b->k = 0; add_score(50, b->x, b->y - V(8), HC_7); sparks(b->x, b->y, 6, HC_M); sfx(SFX_FIZZ); continue; }
+    if (on && in_beam(bx, by, 10) && ++b->cap >= (easy() ? 3 : 6)) { b->k = 0; add_score(50, b->x, b->y - V(8), HC_7); sparks(b->x, b->y, 6, HC_M); sfx(SFX_FIZZ); continue; }
     /* (one that reaches the rail unlit bounces back along it towards the cart in low hops) */
     if (b->vy > 0) {
       s16 ry = rb(bx, by - 10);

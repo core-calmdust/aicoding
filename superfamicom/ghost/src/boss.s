@@ -650,7 +650,7 @@ BossStart:
   jsl PopAddL
   rts
 ; hit points (game.js bossStart, NORMAL), ×16
-B_HP: .word 250*16, 360*16, 400*16, 120*16
+B_HP: .word 210*16, 360*16, 400*16, 120*16
 
 
 ; WorldShift: A = dx (signed; the browser's shiftWorld): the cart, the camera and everything in the world move by dx,
@@ -658,6 +658,9 @@ B_HP: .word 250*16, 360*16, 400*16, 120*16
 WorldShift:
   .a16
   .i16
+  pha
+  jsl AhDropAll              ; (the columns coming in ahead: out first, under their old records)
+  pla
   sta t6
   ; the cart (whole pixels in c_x+1, sign in c_x+3) and the camera
   clc
@@ -1196,13 +1199,13 @@ RingStep:
   beq :+
   bpl :++
 : jmp BossDie
-: ldx #78
+: ldx #88                   ; (2026-12-18 eased: 78 / 64 / 110 → 88 / 72 / 116)
   lda bq2
   beq :+
-  ldx #64
+  ldx #72
 : lda f:d_hard
   bne :+
-  ldx #110                   ; (EASY: a longer look at his face)
+  ldx #116                   ; (EASY: a longer look at his face)
 : txa
   cmp bo_t
   bcs :+
@@ -3251,6 +3254,112 @@ CacheInit:
   adc #256
   sta bo_pt                  ; the pose table's
   rts
+
+; BossOuch (ouch.s, a miss's close-up beginning while a boss is on): the picture takes Stella's, the cart's and the
+; arm's tiles (0-95), whose spare pieces the boss had (CacheInit): they are taken back — off the free list, the small
+; pieces in them out of VRAM, the body's cells in them emptied and queued again (they come back in other slots when
+; there are any). The stage's load after the miss makes the cache anew.
+OU_TILES = 96
+BossOuchL:
+  AI16
+  ; the free list: only the slots past OU_TILES
+  ldy #0
+  ldx #0
+@f: cpx bo_nfree
+  bcs @fd
+  lda f:sl_free,x
+  phx
+  tax
+  lda f:sl_tile,x
+  cmp #OU_TILES
+  txa
+  plx
+  bcc :+
+  phx
+  tyx
+  sta f:sl_free,x
+  plx
+  iny
+  iny
+: inx
+  inx
+  bra @f
+@fd: sty bo_nfree
+  ; the small pieces
+  ldx #0
+@s: cpx bo_nsm
+  bcs @sd
+  lda f:sm_list,x
+  asl
+  phx
+  tax
+  lda f:pc_slot,x
+  dec a
+  dec a
+  phx
+  tax
+  lda f:sl_tile,x
+  plx
+  cmp #OU_TILES
+  bcs @sk
+  lda #0
+  sta f:pc_slot,x
+  sta f:pc_attr,x
+  plx
+  phx                        ; (off the list: the last one in its place)
+  ldy bo_nsm
+  dey
+  dey
+  sty bo_nsm
+  tyx
+  lda f:sm_list,x
+  plx
+  sta f:sm_list,x
+  bra @s
+@sk: plx
+  inx
+  inx
+  bra @s
+@sd: ; the body's cells
+  ldx #0
+@c: cpx bo_nc
+  bcs @cd
+  lda f:bc_slot,x
+  cmp #$FFFF
+  beq @cn
+  phx
+  tax
+  lda f:sl_tile,x
+  plx
+  cmp #OU_TILES
+  bcs @cn
+  lda #$FFFF
+  sta f:bc_slot,x
+  sta f:bc_have,x
+  lda #0
+  sta f:bc_tile,x
+  lda #1
+  sta f:bo_vd
+  lda f:bc_q,x
+  bne @cn
+  lda f:bc_want,x
+  cmp #$FFFF
+  beq @cn
+  lda #1
+  sta f:bc_q,x
+  txa
+  ldy bo_nq
+  phx
+  tyx
+  sta f:bo_q,x
+  plx
+  iny
+  iny
+  sty bo_nq
+@cn: inx
+  inx
+  bra @c
+@cd: rtl
 
 ; SlotPop: X = a free slot × 2 (carry clear), carry set: none
 SlotPop:

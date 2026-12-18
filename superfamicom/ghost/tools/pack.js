@@ -490,6 +490,7 @@ function bossText(k) {
 // the mode select: the park's ticket booth (tools/extract-select.js → build/select/, tools/select.js; src/select.s)
 { const SL = require('./select'); const r = SL.encode(rom); console.log('select', JSON.stringify(r)); }
 // the sound CPU's RAM image: driver, waves, drums, songs and effects (tools/sound.js, src/spc/driver.spc; src/snd.s)
+{ console.log('boot', JSON.stringify(require('./boot').encode(rom))); }
 { const SD = require('./sound').writeOut(); rom.sym('SPC_IMG', rom.putBig(SD.img)); rom.sym('SPC_LEN', SD.img.length); console.log('sound', JSON.stringify(SD.stat)); }
 // --- (last, so its frames go into the banks' free tails) the miss's close-up (tools/ouch.js → src/ouch.s): the cart and Stella's ouch picture growing, in her palettes (0, 1) and the cart's (2)
 { if (stellaPals.length !== 2) throw new Error('ouch: Stella in two palettes'); const r = SP.packGroup(require('./ouch').frames(), { pals: [...stellaPals, ...cartPals], maxPieces: 24 }); const fa = r.frames.map(f => rom.put(f));

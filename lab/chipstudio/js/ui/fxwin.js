@@ -76,9 +76,12 @@ function echoWin() {
   // the footer: the sound RAM (the samples, the echo, the program) of 64 KB
   const ram = h('div', 'pram'), bar = h('div', 'bar'), key = h('div', 'k'); ram.append(bar, key); const loopN = h('span', 'pnote', '');
   const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'SOUND RAM'), ram, h('span', 'sp'), loopN);
-  let irC = null, irK = '';
+  let irC = null, irK = '', drK = '';
   const draw = () => {
     const e = E(), k = JSON.stringify(e);
+    // [12-18] nothing in it moves: drawn when the settings or the sizes change only
+    const dk = k + '|' + [ir, fr, ...tc.map(c => c[0])].map(c => c.clientWidth + 'x' + c.clientHeight).join() + '|' + devicePixelRatio + '|' + ((ir.closest('.pw') || {}).style || {}).zoom;
+    if (dk === drK) return; drK = dk;
     // the impulse response (up to 2 s, the envelope per pixel in dB)
     let g = ir.fit(), W = ir.W, H = ir.H; if (!W) return;
     const N = 64000; if (k !== irK) { irK = k; irC = echoIR(e, N); }
@@ -169,7 +172,11 @@ function revWin() {
   const bot = h('div', 'prow'); bot.append(ty, ret); body.append(bot);
   const ram = h('div', 'pram'), bar = h('div', 'bar'), key = h('div', 'k'); ram.append(bar, key); const info = h('span', 'pnote', '');
   const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'SOUND RAM'), ram, h('span', 'sp'), info);
+  let drK = '';
   const draw = () => {
+    // [12-18] nothing in it moves: drawn when the settings or the size change only
+    const dk = JSON.stringify(E()) + '|' + ir.clientWidth + 'x' + ir.clientHeight + '|' + devicePixelRatio + '|' + ((ir.closest('.pw') || {}).style || {}).zoom;
+    if (dk === drK) return; drK = dk;
     const e = E(), I = spuIR(e.type), g = ir.fit(), W = ir.W, H = ir.H; if (!W) return;
     g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, H);
     const yd = d => clamp(10 + (-d) / 66 * (H - 26), 10, H - 16);

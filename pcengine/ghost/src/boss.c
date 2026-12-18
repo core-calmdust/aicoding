@@ -59,7 +59,7 @@ void boss_begin(void) {
     BS.hp = BS.max = 3; BS.sx = -V(140); BS.sy = 0; BS.mn_wo = 255; BS.mn_open = 0; BS.mn_fn = 0; BS.mn_pose = BP_MANOR_W2;
     BS.mn_my = (s16)((PX(C.y) - PX(cam_y) - 92) << 6); *mn_wc(0) = *mn_wc(1) = *mn_wc(2) = 0;
   }
-  else BS.hp = BS.max = boss_hp(250, 180);
+  else BS.hp = BS.max = boss_hp(210, 150);   /* (2026-12-18 eased from 250 / 180) */
 #ifdef BOSSHP   /* (a test build: his strength, tenths) */
   BS.hp = BOSSHP;
 #endif
