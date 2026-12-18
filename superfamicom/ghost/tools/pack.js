@@ -274,6 +274,9 @@ for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   if (g === 'cart' && (r.palKeys[0][MIX.idx7('m') - 1] !== 'p' || r.palKeys[0][MIX.idx7('7') - 1] !== '7')) throw new Error('the cart\'s palette: the knob tile in it is no longer the lit warning lamp (things.s LampDraw)');
   const pb = Buffer.alloc(32 * r.pal.length); r.pal.forEach((p, i) => p.forEach((c, j) => pb.writeUInt16LE(c, i * 32 + (j + 1) * 2)));
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
+  // the dark stages' ghosts (src/play.s, card.s: st_flags 1): their colours at GH_DK, so that with the dark's colour
+  // math (beam.s DkGrey) they sink further into it (こあ 2026-12-19「暗い面：敵はもう少し暗くて良いです」)
+  if (g === 'ghosts') { const GH_DK = 0.8, db = Buffer.alloc(pb.length); for (let i = 0; i < pb.length; i += 2) { const v = pb.readUInt16LE(i), ch = [v & 31, (v >> 5) & 31, (v >> 10) & 31].map(c => Math.round(c * GH_DK)); db.writeUInt16LE(ch[0] | ch[1] << 5 | ch[2] << 10, i); } rom.sym('SPR_GHOSTS_PAL_DK', rom.put(db)); }
   const fa = r.frames.map(f => rom.put(f));
   rom.sym('SPR_' + G, rom.put(Buffer.concat(fa.map(w24))));
   if (g !== 'ghosts') { if (r.maxPieces > 8) throw new Error(g + ' frame over 8 pieces'); rom.sym(G + '_MAXP', r.maxPieces); }   // (boss.s CacheInit lends the rest)
