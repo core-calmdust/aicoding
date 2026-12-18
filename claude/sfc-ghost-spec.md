@@ -392,3 +392,25 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   when drawn, SmallFree frees only as many slots as the missing pieces want, CacheInit clears pc_slot / pc_attr 16
   words a turn. All stages 111 → 91 late frames (stage 11 20 → 10, stage 8 19 → 13; still left: KING CUCKOO's cog
   aim making the cart's path at once after the loop's rewind, and the boss's first frames).
+
+## 26. The BITBOX boot logo (src/boot.s, tools/boot.js; こあ 2026-12-18「bitboxロゴが入ってないのでなんとか入らないか」)
+
+- The maker's logo and sound logo as the ROM starts (claude/bitbox-spec.md §1 起動ロゴ, bitbox/js/bootlogo.js): the
+  same 166 frames, after the reset's loads (sys.s `jml BootLogo`, then StoryTitle). Any of A B X Y START skips it after
+  its first 6 frames. Only at power-on / reset (GAME OVER goes back to the title). STORY_TEST / STAGE_TEST builds skip it.
+- The dots: bootart.js size L (194×57) at the browser's place for 256×224 (X0 31, Y0 84). tools/boot.js (from pack.js)
+  makes the tiles, palettes and every move's numbers (the fall, the pill's width, the dot's bounce, the dust, the warm-up
+  box, the band's slant, the stars), so boot.s only looks them up.
+- The pill: BG1 holds it whole, BG2 its right cap (the last 31 dots). While it grows, window 1 keeps BG1's left part and
+  window 2 the cap after it; the landing's squash (t 44-47) is BG1/BG2's VOFS a line (HDMA channels 1 and 3, pointed at
+  BG1VOFS / BG2VOFS for the logo only). A BG's line L shows its row L + 1 + VOFS (one line above a sprite's y).
+- The cube (7 squashes), the letters, the i's dot, the dust and the stars are sprites (8×8 / 32×32, OBSEL $23); the
+  trail is the cube in two darkened palettes (the browser's '3' at 45% / 22%). The letters flash white in OBJ palette 5.
+- Light: the tube warming up adds the fixed colour to the backdrop inside a box (window 1 a line, HDMA channel 5); the
+  band of light adds (4, 5, 10) to BG1 / BG2 / OBJ palettes 4-7 inside a slanted window (the browser's lit '1' exactly;
+  white stays white). The flash (t 96-98) loads the lit palette into BG 0 and OBJ 4. The fade is INIDISP 15/11/8/4/0.
+- The jingle is song MUS_BBLOGO, the arcade's bootsnd.js through the same converter (tools/sound.js; its instruments
+  join the bank). Change bootsnd.js → pack again.
+- On leaving, every register it used is set back to 0 and VRAM / CGRAM / OAM cleared (the reset's state), so the title
+  loads as before. Checked against the browser's canvas frame by frame (/tmp: Playwright + the wasm core): identical but
+  for a few dots of the cube's squash sampling and the band's soft edge.

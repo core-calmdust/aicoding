@@ -119,7 +119,7 @@ FastReset:
 .ifdef STAGE_TEST
   jml GameStart
 .else
-  jml StoryTitle             ; the title (story.s)
+  jml BootLogo               ; the BITBOX logo, then the title (boot.s, story.s)
 .endif
 
 Zero: .word 0

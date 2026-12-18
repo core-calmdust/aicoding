@@ -41,3 +41,4 @@
 .include "pause.s"
 .include "debug.s"
 .include "ouch.s"
+.include "boot.s"
