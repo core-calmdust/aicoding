@@ -362,6 +362,14 @@ the card's length + 19 frames (+60 after a miss), as the browser's 130 + E.
   was taken and get a tenth of the most back (THE MANOR: a broken window stays broken, a whole one's light 75 → − 8,
   at bay the eye a tenth); ARCADE starts full (THE MANOR three windows, no light, the eye whole). A continue keeps the
   boss as it was (BossSnapL / BossKeepL; a fallen boss stays fallen). boss.s BossHeal.
+- A miss (or a continue) after the boss fell starts again on the straight just before the station (goal − 90, the
+  browser's spawnAt): pack.js gives a boss stage one more spawn (tools/course.js, the last one), flow.s SpawnAfterBossL
+  picks it when bo_on = B_DEAD; the waves start from its x. Before, the cart went back to the checkpoint before the boss
+  and rode every boss lap again with nobody there (~80 s; こあ 2026-12-18「ステージ8：ボス戦後に落ちてミスしたら永久ループ
+  突入」, all four bosses). Check: `DEFS="-D STAGE_TEST=n -D BOSS_KILL=60"` (the boss falls 60 frames into the fight)
+  and tools/bossmiss.c (STAGE CLEAR ~310 frames after the miss on stages 4, 8, 12, 16).
+- GameStart clears what a screen left over when the debug mode starts a game from wherever it was (flow.s GameClearL:
+  tut_on, tut_ban, tl_on, card_on, card_rst): from a lesson the game had gone on as TUTORIAL with no stage card.
 - Stage 2's bandstand: its dome one green, its inside one dark (the dome's bulbs and the lattice's dither made a
   mosaic of BG3's palettes; こあ「モザイクになるようであれば一色の方がまだいい」); the helter-skelter's glow dots off.
 

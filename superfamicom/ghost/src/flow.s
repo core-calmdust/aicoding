@@ -68,6 +68,7 @@ GameStart:
   sta f:sc_on
   sta f:sc_rd
   sta f:sc_dk
+  jsl GameClearL
   stz score
   stz score+2
   lda #$0000                 ; first extra life at 50000, then every 200000 (BCD; bitbox-ghost-spec §7)
@@ -344,7 +345,10 @@ SpawnAt:
   .i16
   stz it_i0
   jsl ThingsClear
+  lda cp_x
+  sta ab_x
   lda cpi
+  jsl SpawnAfterBossL
   jsl CartSpawn
   jsl BossRespawn
   jsl EnReset                ; (the hazards gone, none waiting)
@@ -367,7 +371,7 @@ SpawnAt:
   inc a
   inc a
   tay
-  lda cp_x
+  lda ab_x
   clc
   adc #260
   sta t0
@@ -392,6 +396,50 @@ SpawnAt:
   sta bat
 : jsl CamSnap
   rts
+
+.segment "CODE3"
+; GameClearL (GameStart): the debug mode starts a game from wherever the last frame was: a lesson, the tally, a card
+; had gone on into the new game (a lesson's TUTORIAL and no card; こあ 2026-12-18)
+GameClearL:
+  AI16
+  lda #0
+  sta f:tut_on
+  sta f:tut_ban
+  stz tl_on
+  stz card_on
+  stz card_rst
+  rtl
+; SpawnAfterBossL: A = the spawn number (cpi) → the one to use. A miss (or a continue) after the boss fell starts again
+; on the straight just before the station, past every lap (the stage's last spawn, tools/course.js; game.js spawnAt):
+; the laps all look alike, so riding them again with no boss reads as an endless loop (こあ 2026-12-13, and 2026-12-18
+; 「ステージ8：ボス戦後に落ちてミスしたら永久ループ突入」). ab_x: the spawn's x (the waves start from it)
+SpawnAfterBossL:
+  .a16
+  .i16
+  pha
+  lda st_lap
+  beq @k
+  lda bo_on
+  cmp #B_DEAD
+  bne @k
+  pla
+  lda [spawns_p]
+  and #$FF
+  dec a
+  pha
+  asl
+  asl
+  inc a
+  inc a
+  inc a
+  tay
+  lda [spawns_p],y
+  sta ab_x
+@k: pla
+  rtl
+.segment "BSS"
+ab_x: .res 2
+.segment "CODE"
 
 ; ---- the intro: the camera settles, the card (130 frames) ----
 StepIntro:

@@ -53,8 +53,11 @@ def uglyph(c):
 # drawn at the letters' height, not as the 7x7 arcade font (こあ2 2026-12-13, a common rule: in a Japanese line the arrows and
 # the key letters are as big as the kana; the same for every language here). Arrows full width in DotGothic16, ASCII half.
 KEYS = set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!?.,:;/-+%&()\'"') | set('←→↑↓')
+# ja: the key letters and numbers full width (こあ2 2026-12-19「Aとか数字を2バイトもじにしてほしい」): js/tutfont.js turns a
+# Japanese line's ASCII letters and digits into Ａ-Ｚ ａ-ｚ ０-９, so all of them are kept whatever the lines say
+ZEN = set(chr(0xFEE0 + ord(c)) for c in '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz')
 def glyphs(lang, src):
-    chars = sorted(set(c for s in of(lang) for c in s if ord(c) > 127 and c not in G7) | KEYS)
+    chars = sorted(set(c for s in of(lang) for c in s if ord(c) > 127 and c not in G7) | KEYS | (ZEN if lang == 'ja' else set()))
     g, miss = {}, []
     for c in chars:
         if src == 'dg' and ord(c) in cmap: g[c] = jp.glyph_hex(c, cmap) + ('|8' if c.isascii() else '')
