@@ -12,6 +12,7 @@ pink — "BiTBOX", the bit in the box.
 Writes
   bitbox/logo.svg                        the mark (hall header, every cabinet's speaker panel and bezel, CONSOLE header)
   arcade/retro/images/console-word.svg   CONSOLE in the same capitals, flat white, set beside the mark
+  arcade/retro/images/console-word-ink.svg  the same in ink (the portal's light hero)
   arcade/retro/images/bitbox-word.svg    BiTBOX alone, white with the pink dot (the MD box's band, the cartridge labels)
   arcade/retro/images/bitbox-word-ink.svg  the same in ink (the FC box's oval mark)
   images/icons/bitbox.svg                top-page icon, BITBOX ARCADE (violet)
@@ -140,9 +141,10 @@ def logo_svg():
     b, W, H = badge(m, m, C)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W + 2 * m:.0f} {H + 2 * m:.0f}" width="{W + 2 * m:.0f}" height="{H + 2 * m:.0f}">{b}</svg>', W + 2 * m, H + 2 * m
 
-def console_svg():
-    """CONSOLE in the mark's capitals, flat white (it stands on the dark header beside the mark)"""
-    C = 40; t, w = caps('CONSOLE', 1, C + 1, C, fill=WHITE)
+def console_svg(fill=WHITE):
+    """CONSOLE in the mark's capitals, flat white (it stands on the dark header beside the mark); in ink for the portal's
+    light hero (console-word-ink.svg)"""
+    C = 40; t, w = caps('CONSOLE', 1, C + 1, C, fill=fill)
     W, H = w + 2, C + 3
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}">{t}</svg>', W, H
 
@@ -260,6 +262,7 @@ if __name__ == '__main__':
         print(json.dumps(boot_parts(float(sys.argv[2])))); sys.exit()
     s, W, H = logo_svg(); write('bitbox/logo.svg', s); print('logo', round(W), round(H))
     cs, cw, ch = console_svg(); write('arcade/retro/images/console-word.svg', cs); print('console', round(cw), round(ch))
+    write('arcade/retro/images/console-word-ink.svg', console_svg(INK)[0])
     ws, ww, wh = word_svg(); write('arcade/retro/images/bitbox-word.svg', ws); print('word', round(ww, 1), round(wh, 1))
     write('arcade/retro/images/bitbox-word-ink.svg', word_svg(INK)[0])
     write('images/icons/bitbox.svg', icon_arcade())
