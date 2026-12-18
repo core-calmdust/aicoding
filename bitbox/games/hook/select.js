@@ -10,6 +10,7 @@
    Loaded after draw.js / screens.js (their Object.assign would otherwise put the old select screen back). */
 (function () {
 'use strict';
+const SP = window.HookPix.spr;
 const { D } = BB, K = BBCard, SL = BBSel;
 const G = window.HookGame; if (!G) return;
 const { line, hsh, SW, SH } = G._h;
@@ -57,7 +58,7 @@ function block(x, y0, nf, nc, burn, f, skin) {
 // the truck's ladder rising from the bottom left to the bucket at (bx, by), Ruby in it
 function ladder(x0, y0, bx, by, spray, t, tx, ty) {
   for (let s = 0; s <= 1; s += 0.025) { const x = x0 + (bx - 6 - x0) * s, y = y0 - (y0 - by) * s; D.px(x - 1, y, '8'); D.px(x + 1, y + 1, '8'); if (Math.round(s * 40) % 3 === 0) D.px(x, y, '9'); }
-  D.spr(spray ? 'rubyS' : 'ruby', bx - 6, by - 24); D.rect(bx - 10, by - 12, 20, 11, 'q'); D.rect(bx - 10, by - 7, 20, 2, '7'); D.rect(bx - 11, by - 14, 22, 1, '8');
+  SP(spray ? 'rubyS' : 'ruby', bx - 6, by - 24); D.rect(bx - 10, by - 12, 20, 11, 'q'); D.rect(bx - 10, by - 7, 20, 2, '7'); D.rect(bx - 11, by - 14, 22, 1, '8');
   if (spray) for (let i = 0; i < 12; i++) { const q = ((i * 9 + t * 3) % 60) / 60, x = bx + 6 + (tx - bx - 6) * q, y = by - 16 + (ty - by + 16) * q - Math.sin(q * Math.PI) * 10; D.rect(x, y, 2, 2, i & 1 ? 'x' : '7'); }
 }
 
@@ -73,19 +74,19 @@ function scene(i, t, f) {
     const b = block(x0 + 104, gy, 3, 4, (r, c) => (r === 1 && c === 1 ? (Math.sin(t / 40) > -0.2 ? 1 : 0) : 0), f);
     SC.puff(x0 + 128, gy - 40 - (t % 60) * 0.3, 4 + (t % 60) / 15, '3', 0.4);
     ladder(x0 + 14, gy + 6, x0 + 92 + Math.sin(t / 50) * 3, gy - 22, true, t, x0 + 126, gy - 24);
-    D.spr((f >> 4) & 1 ? 'vicA' : 'vicB', x0 + 104 + 5 + 3 * 14 - 1, gy - 2 * 14 - 2, { tint: TINTS[2] });
+    SP((f >> 4) & 1 ? 'vicA' : 'vicB', x0 + 104 + 5 + 3 * 14 - 1, gy - 2 * 14 - 2, { tint: TINTS[2] });
   } else if (i === 1) {
     // NORMAL: a tower, flames on three floors, someone waving at the top; the ladder climbs
     const b = block(x0 + 96, gy, 6, 5, (r, c) => ((r === 1 && c === 3) || (r === 3 && c === 1) || (r === 4 && c === 4) ? 1 + ((f >> 4) + r & 1) * 0.6 : 0), f);
     const up = 0.5 + 0.5 * Math.sin(t / 60), by = gy - 26 - up * 40;
     ladder(x0 + 14, gy + 6, x0 + 84, by, up < 0.6, t, x0 + 96 + 5 + 14 + 4, gy - 2 * 14 + 2);
-    D.spr((f >> 3) & 1 ? 'vicA' : 'vicB', x0 + 96 + 5 + 2 * 14 - 2, gy - 6 * 14 - 4, { tint: TINTS[3] });
+    SP((f >> 3) & 1 ? 'vicA' : 'vicB', x0 + 96 + 5 + 2 * 14 - 2, gy - 6 * 14 - 4, { tint: TINTS[3] });
     if ((t >> 4) & 1) D.text('HELP!', x0 + 96 + 2 * 14 + 2, gy - 6 * 14 - 14, '7', { a: 'c', sh: '0' });
   } else if (i === 2) {
     // ARCADE: a tall tower roaring, glass coming down, a firebug on his rope at the roof
     const b = block(x0 + 92, gy + 4, 7, 6, (r, c) => (hsh(r, c + 2) < 0.45 ? 1 + hsh(r + 9, c) : 0), f);
     for (let k = 0; k < 6; k++) { const q = ((t * 1.4 + k * 31) % 90) / 90, x = x0 + 96 + hsh(k, 1) * 80 + q * 8, y = b.top + 10 + q * q * (gy - b.top - 10); D.rect(x, y, 2, 2, k & 1 ? 'x' : '6'); D.px(x + 1, y - 1, '7'); }
-    const ry = b.top + 14 + Math.sin(t / 25) * 6; line(x0 + 140, b.top - 10, x0 + 140, ry, 'E'); D.spr((t >> 4) & 1 ? 'bug' : 'bugF', x0 + 134, ry);
+    const ry = b.top + 14 + Math.sin(t / 25) * 6; line(x0 + 140, b.top - 10, x0 + 140, ry, 'E'); SP((t >> 4) & 1 ? 'bug' : 'bugF', x0 + 134, ry);
     ladder(x0 + 14, gy + 6, x0 + 82 + Math.sin(t / 30) * 4, gy - 48 + Math.sin(t / 22) * 6, true, t, x0 + 104, gy - 4 * 14);
     for (let k = 0; k < 4; k++) K.dith(x0, y0 + k * 6, WW, 6, 'r', 8 - k * 2);
   } else {
@@ -93,7 +94,7 @@ function scene(i, t, f) {
     const b = block(x0 + 112, gy, 5, 3, () => 0, f, 'drill');
     SC.puff(x0 + 112 + 5 + 14 + 4, gy - 3 * 14 - 6 - (t % 80) * 0.2, 5, '8', 0.35);
     const dx = x0 + 112 + 5 + 14, dy = gy - 3 * 14; D.rect(dx + 1, dy + 1, 6, 8, 'F'); D.rect(dx + 2, dy - 2, 4, 4, 'm'); D.px(dx + 3, dy - 1, '0');
-    D.spr('chief', x0 + 54, gy - 16);
+    SP('chief', x0 + 54, gy - 16);
     if ((t % 60) < 20) { D.text('PHWEET!', x0 + 60, gy - 30, '7', { a: 'c', sh: '0' }); for (let k = 0; k < 3; k++) D.px(x0 + 70 + k * 3, gy - 12 - k, 'x'); }
     // cones on the yard
     for (let k = 0; k < 3; k++) { const cx = x0 + 18 + k * 18; D.rect(cx, gy - 5, 5, 5, 'n'); D.rect(cx + 1, gy - 7, 3, 2, 'n'); D.rect(cx, gy - 3, 5, 1, '7'); }
@@ -114,7 +115,7 @@ function bayWindow(t) {
 
 // Ruby on the pole (hands on the brass, the friction sparks when she slides)
 function rubyPole(y, moving, t) {
-  D.spr('ruby', POLE - 9, Math.round(y) - 6, { flip: true });
+  SP('ruby', POLE - 9, Math.round(y) - 6, { flip: true });
   D.rect(POLE - 2, Math.round(y) + 3, 4, 2, 'b');
   if (moving) for (let k = 0; k < 3; k++) D.px(POLE + (k - 1) * 3, Math.round(y) + 12 + ((t + k * 2) % 5), k & 1 ? 'l' : 'n');
 }

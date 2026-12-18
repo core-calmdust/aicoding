@@ -55,11 +55,42 @@ function ghostLogo(g, w, h) {
   const t = 'MIDNIGHT COASTER'; g.font = `400 ${h * 0.12}px 'GT Dela', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.save(); g.translate(w / 2, h * 0.42 + sz * 0.95 + h * 0.08); g.letterSpacing = (h * 0.02) + 'px'; g.strokeStyle = '#1e1030'; g.lineWidth = h * 0.045; g.strokeText(t, 0, 0); g.fillStyle = '#ffd23f'; g.fillText(t, 0, 0); g.restore();
 }
+// the cast cut out for the back of the 16- and 24-bit boxes (box.cast, こあ 2026-12-19「ゴーストネオジオ版の背面パッケージも
+// 豪華に」): the moon with Mr. Midnight rising behind it, Stella's cart racing across the front throwing its beam, the
+// ghosts scattering round them, on a transparent sheet whose glow fades out well inside the edges
+function ghostCast(g, w, h) {
+  const mx = w * 0.56, my = h * 0.44, mr = h * 0.34;
+  { const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d');
+    K.glow(q, mx, my, mr * 1.6, 'rgba(170,255,210,.5)', 0.9);
+    q.globalCompositeOperation = 'destination-in'; const f = q.createRadialGradient(mx, my, mr, mx, my, Math.min(my, h - my, w - mx) * 0.98);
+    f.addColorStop(0, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = f; q.fillRect(0, 0, w, h); g.drawImage(c, 0, 0); }
+  { const gl = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr); gl.addColorStop(0, '#fbfff2'); gl.addColorStop(1, '#cfe8c8');
+    g.fillStyle = gl; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+    g.fillStyle = 'rgba(150,190,150,.35)'; for (const [a, b, c] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.12], [-0.05, 0.38, 0.1], [0.35, -0.35, 0.07]]) { g.beginPath(); g.arc(mx + a * mr, my + b * mr, c * mr, 0, 7); g.fill(); } }
+  g.save(); g.strokeStyle = 'rgba(126,240,160,.75)'; g.lineWidth = w * 0.006; g.beginPath(); g.arc(mx, my, mr * 1.08, 0, 7); g.stroke(); g.restore();
+  // Mr. Midnight looming out of the moon, clipped at its foot so he rises from behind the track
+  pic(g, 'ring', mx + mr * 0.12, my - mr * 0.02, mr * 1.75, { shadow: 'rgba(20,0,40,.5)' });
+  // the ghosts round the moon, the cart's beam reaching one of them
+  pic(g, 'sheety', w * 0.17, h * 0.26, h * 0.26, { rot: -0.15, shadow: 'rgba(20,0,40,.4)' });
+  pic(g, 'peek', w * 0.9, h * 0.2, h * 0.2, { rot: 0.12, shadow: 'rgba(20,0,40,.4)' });
+  pic(g, 'bal', w * 0.93, h * 0.58, h * 0.24, { rot: 0.1, shadow: 'rgba(20,0,40,.4)' });
+  pic(g, 'pop', w * 0.07, h * 0.6, h * 0.17, { rot: -0.2, shadow: 'rgba(20,0,40,.4)' });
+  pic(g, 'imp', w * 0.33, h * 0.09, h * 0.15, { rot: 0.18, shadow: 'rgba(20,0,40,.4)' });
+  { // the beam from the cart up-left to the sheet ghost
+    g.save(); const bx = w * 0.315, by = h * 0.64, tx = w * 0.17, ty = h * 0.28, a = Math.atan2(ty - by, tx - bx), L = Math.hypot(tx - bx, ty - by);
+    g.translate(bx, by); g.rotate(a); const bg = g.createLinearGradient(0, 0, L, 0); bg.addColorStop(0, 'rgba(255,250,210,.85)'); bg.addColorStop(1, 'rgba(255,250,210,0)');
+    g.fillStyle = bg; g.beginPath(); g.moveTo(0, -h * 0.015); g.lineTo(L * 1.05, -h * 0.11); g.lineTo(L * 1.05, h * 0.11); g.lineTo(0, h * 0.015); g.fill(); g.restore(); }
+  // the rail the cart rides, then the cart
+  g.save(); g.strokeStyle = '#3a2470'; g.lineWidth = h * 0.022; g.lineCap = 'round'; g.beginPath(); g.moveTo(w * 0.12, h * 0.93); g.quadraticCurveTo(w * 0.5, h * 0.78, w * 0.9, h * 0.9); g.stroke();
+  g.strokeStyle = '#ffd23f'; g.lineWidth = h * 0.008; g.stroke(); g.restore();
+  pic(g, 'ride', w * 0.43, h * 0.72, h * 0.42, { flip: true, rot: 0.06, shadow: 'rgba(20,0,40,.55)' });   // facing left, her torch on the sheet ghost
+}
 const ONLY = new URLSearchParams(location.search).get('only');
 C.onReady = () => {
   const want = (n) => !ONLY || n.startsWith(ONLY);
   if (want('ghost-ng') && !/case/.test(ONLY || '')) mk('ghost-ng', 960, 1280, ghostNG);
   if (want('ghost-ng-case')) mk('ghost-ng-case', 960, 1170, ghostNGCase);
+  if (want('ghost-cast')) mk('ghost-cast', 1000, 760, ghostCast);
   if (want('ghost-logo')) mk('ghost-logo', 1100, 420, ghostLogo);
   window.DONE = Object.keys(OUT);
 };

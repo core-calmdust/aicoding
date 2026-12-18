@@ -80,11 +80,12 @@ function boxHTML(g, k, cls = '') {
   const sh = (g.shots && g.shots.length ? g.shots : [g.box.key]), pick = (i) => sh[Math.min(i, sh.length - 1)];
   const pts = [1, 2, 3, 4].map((i) => { const k = 'p' + i + '_' + g.series, c = T(k); return c && c !== k ? `<li><b>${i}</b><span>${esc(c)}</span></li>` : ''; }).join('');
   const im = (src, c) => `<span class="${c}"><img src="${src}" alt="" draggable="false" loading="lazy"></span>`;
-  const back = `<div class="bk-in"><div class="bk-top">${CUBE}${WORD}<i>CONSOLE SERIES</i><span class="bk-tab">${plat}</span></div>
+  const back = b.form === 'sfc' ? sfcBack(g, S, logo, sh) : `<div class="bk-in"><div class="bk-top">${CUBE}${WORD}<i>CONSOLE SERIES</i><span class="bk-tab">${plat}</span></div>
     <div class="bk-hd"><img class="bk-lg" src="${logo}" alt="" draggable="false" loading="lazy"><p class="bk-d" style="--fs:${pitchSize(T('d_' + g.series), 150)}">${esc(T('d_' + g.series))}</p></div>
     ${g.box.cast ? `<img class="bk-cast" src="${g.box.cast}" alt="" draggable="false" loading="lazy">` : ''}
     <div class="bk-sh">${im(pick(3), 'bk-big')}${im(pick(1), 'bk-sm a')}${im(pick(4), 'bk-sm b')}</div>
     <ol class="bk-pts">${pts}</ol>
+    ${g.sys === 'neogeo' ? `<div class="bk-nt" style="--fs:${pitchSize(T('cn1') + T('cn2'), 90)}"><b>${esc(T('cnT'))}</b> ${esc(T('cn1'))} ${esc(T('cn2'))}</div>` : ''}
     <div class="bk-ft"><div class="bk-ic"><span><b>${g.players}</b><i>PLAYER</i></span><span><b>${g.mbit}</b><i>MEGA</i></span><span class="g">${esc(T('g_' + g.genre))}</span></div>
       <div class="bk-bar"><i></i><span>${esc(g.code)}</span></div></div>
     <span class="bk-co">${CUBE}BITBOX · © 2026 CALMDUST</span></div>`;
@@ -107,6 +108,25 @@ function sfcFront(g, t, logo) {
   return `<div class="sf-hd"><span class="sf-wm">${WORD}<i>CONSOLE SERIES</i></span><span class="sf-bd">${CUBE}<i>BITBOX</i></span></div>
     <div class="sf-art"><img class="ka" src="${g.box.key}" alt="" draggable="false" decoding="async"><img class="lg" src="${logo}" alt="${t}" draggable="false" decoding="async"></div>
     <div class="sf-ft"><span class="sf-l"><i>© 2026 Archetypes Inc.</i><i>© 2026 CALMDUST</i><b>${esc(g.code)}</b></span><span class="sf-r"><b>${esc(T('g_' + g.genre))}</b><i>BATTERY BACKUP</i></span></div><i class="gl"></i>`;
+}
+
+// the back of the slim Super Famicom box (こあ 2026-12-19「SFC裏面パッケージを豪華にしてください」), laid out as the period's
+// Japanese packages printed it for a tall box: the front's colour band with our series mark, the painting across the head
+// with the title over it, the story in a framed panel, four screen shots each over its numbered selling point, then the
+// cartridge notice in small print and, in the colour band at the foot, the spec badges, the copyright lines and the
+// barcode sticker. The marks are ours (the BITBOX word and cube), never a maker's.
+function sfcBack(g, S, logo, sh) {
+  const pick = (i) => sh[Math.min(i, sh.length - 1)], d = T('d_' + g.series);
+  const cells = [[0, 1], [1, 2], [2, 3], [4, 4]].map(([si, i]) => { const k = 'p' + i + '_' + g.series, c = T(k);
+    return `<li><span class="sb-im"><img src="${pick(si)}" alt="" draggable="false" loading="lazy"><b>${i}</b></span><p>${c && c !== k ? esc(c) : ''}</p></li>`; }).join('');
+  return `<div class="bk-in sbk"><div class="sb-hd"><span class="sb-wm">${CUBE}${WORD}<i>CONSOLE SERIES</i></span><span class="sb-tab">${esc(S.tab)}</span></div>
+    <div class="sb-hero"><img class="ka" src="${g.box.key}" alt="" draggable="false" loading="lazy"><i class="sb-fd"></i><img class="sb-lg" src="${logo}" alt="" draggable="false" loading="lazy"></div>
+    <div class="sb-st"><span class="sb-tg">STORY</span><p style="--fs:${pitchSize(d, 130)}">${esc(d)}</p></div>
+    <ol class="sb-gr">${cells}</ol>
+    <div class="sb-nt"><b>${esc(T('cnT'))}</b><p>${esc(T('cn1'))} ${esc(T('cn2'))}</p></div>
+    <div class="sb-ft"><div class="sb-ic"><span><b>${g.players}</b><i>PLAYER</i></span><span><b>${g.mbit}</b><i>MEGA</i></span><span class="bu"><svg viewBox="0 0 20 12" aria-hidden="true"><rect x=".8" y="1.6" width="16" height="8.8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="17.2" y="4.2" width="2" height="3.6" fill="currentColor"/><rect x="2.8" y="3.6" width="8" height="4.8" fill="currentColor"/></svg><i>BACKUP</i></span><span class="g">${esc(T('g_' + g.genre))}</span></div>
+      <div class="sb-co"><i>© 2026 Archetypes Inc.</i><i>© 2026 CALMDUST</i></div>
+      <div class="bk-bar"><i></i><span>${esc(g.code)}</span></div></div></div>`;
 }
 
 // the PC Engine card's case as sold in Japan, as in こあ's photo (2026-12-17「パッケージはCDケースと同じ」): a clear
@@ -283,12 +303,12 @@ function cartSVG(g) {
   }
   if (S.cart === 'sfc') {
     // the Super Famicom shell as sold in Japan, traced from こあ's photos (2026-12-17「スーファミのカートリッジ（表裏）と箱
-    // はこんな感じです」; shape and build only, no maker marks): a light grey body 200 × 150, a little wider than tall,
-    // two seams running top to bottom (24 and 164) that part the side bands from the middle, the label sunk into the
-    // upper half and set left of centre (12–172 × 9–80), the edge slots cut into the bands beside it (a few on the
-    // left, six on the right where the band is wider), the lower middle panel with the long ridged finger grip in three
-    // parts, and the two screws low in the bands
-    const W = 200, H = 150, L = { x: 12, y: 9, w: 160, h: 71 }, s1 = 24, s2 = 164, gy = 99, gh = 14, gx0 = 40, gx1 = 148;
+    // はこんな感じです」, 2026-12-19「スーファミのカセットのデザインは左右対称です」 with five carts laid flat; shape and build
+    // only, no maker marks): a light grey body 200 × 150, a little wider than tall, and mirror-symmetric about its middle —
+    // two seams running top to bottom (32 and 168) that part the side bands from the middle, the label sunk into the upper
+    // half and centred (20–180 × 9–80), five edge slots cut into each band beside it, the lower middle panel with the long
+    // ridged finger grip in three equal parts centred under the label, and the two screws low in the bands
+    const W = 200, H = 150, L = { x: 20, y: 9, w: 160, h: 71 }, s1 = 32, s2 = W - 32, gy = 89, gh = 13, gx0 = 44, gx1 = W - 44;
     const body = `M4 0H${W - 4}Q${W} 0 ${W} 4V${H - 5}Q${W} ${H} ${W - 5} ${H}H5Q0 ${H} 0 ${H - 5}V4Q0 0 4 0Z`;
     // the slots cut into an edge: dark grooves, lit on their lower lip
     const slots = (x0, x1, y0, n, gap) => Array.from({ length: n }, (_, i) => { const y = y0 + i * gap;
@@ -303,14 +323,14 @@ function cartSVG(g) {
         <path d="M${s1} ${L.y + L.h + 3.4}H${s2}" stroke="#000" stroke-opacity=".16" stroke-width=".9"/><path d="M${s1} ${L.y + L.h + 4.4}H${s2}" stroke="#fff" stroke-opacity=".4" stroke-width=".6"/>
         ${seam(s1, 0, L.y - 2)}${seam(s2, 0, L.y - 2)}${seam(s1, L.y + L.h + 2, H)}${seam(s2, L.y + L.h + 2, H)}
         <path d="M0 2.4H${W}" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/><path d="M${s1 + 1} 1.4H${s2}" stroke="#000" stroke-opacity=".12" stroke-width="1"/>
-        ${slots(-1, 6, 16, 4, 6)}${slots(W - 8, W + 1, 22, 6, 6)}
+        ${slots(-1, 6.5, 12, 5, 6)}${slots(W - 6.5, W + 1, 12, 5, 6)}
         <rect x="${gx0}" y="${gy}" width="${gx1 - gx0}" height="${gh}" rx="${gh / 2}" fill="#000" fill-opacity=".2"/>
         <rect x="${gx0 + 1.4}" y="${gy + 1.4}" width="${gx1 - gx0 - 2.8}" height="${gh - 2.4}" rx="${(gh - 2.4) / 2}" fill="#000" fill-opacity=".08"/>
         ${gripR}
         <rect x="${gx0 + third}" y="${gy + 1.6}" width="${third}" height="${gh - 3}" fill="#fff" fill-opacity=".07"/>
         <path d="M${gx0 + third} ${gy + 1.8}V${gy + gh - 1.6}M${gx0 + 2 * third} ${gy + 1.8}V${gy + gh - 1.6}" stroke="#000" stroke-opacity=".18" stroke-width=".7"/>
         <path d="M${gx0 + gh / 2} ${gy + gh + .5}H${gx1 - gh / 2}" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/>
-        ${screw(12, 136)}${screw(182, 136)}
+        ${screw(10, 140)}${screw(W - 10, 140)}
         <path d="M0 ${H - .8}H${W}" stroke="#000" stroke-opacity=".25" stroke-width="1.6"/>
         <rect x="${L.x - 2.4}" y="${L.y - 2.4}" width="${L.w + 4.8}" height="${L.h + 4.8}" rx="7" fill="#000" fill-opacity=".12"/>
         <path d="M${L.x - 2} ${L.y + L.h + 2.4}H${L.x + L.w + 2}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>

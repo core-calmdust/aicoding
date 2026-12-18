@@ -96,7 +96,7 @@ window.RETRO_GAMES = [
     id: 'ghost-ng', sys: 'neogeo', series: 'ghost', rom: '../../neogeo/ghost/ghosttrain.neo', file: 'ghosttrain.neo',
     title: { ja: 'ゴーストトレイン', en: 'GHOST TRAIN' }, sortKey: { ja: 'ごーすとれいん' },
     genre: 'action', players: 1, released: '2026-12-16', code: 'BBC-N002', mbit: 155,
-    box: { key: 'images/box/ghost-ng.webp?v=1', sleeve: 'images/box/ghost-ng-case.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
+    box: { key: 'images/box/ghost-ng.webp?v=1', sleeve: 'images/box/ghost-ng-case.webp?v=1', cast: 'images/box/ghost-cast.webp?v=1', logo: { ja: 'images/box/ghost-logo.webp?v=1', en: 'images/box/ghost-logo.webp?v=1' }, y: 0.42 },
     cart: { color: '#17151a', ink: '#e8b84a' }, shots: ['images/ghost-ng-1.webp?v=1', 'images/ghost-ng-2.webp?v=1', 'images/ghost-ng-3.webp?v=1', 'images/ghost-ng-4.webp?v=1', 'images/ghost-ng-5.webp?v=1'],
     arcade: '../../bitbox/?g=ghost', tags: ['ghost', 'train', 'coaster', 'flashlight', 'おばけ', 'ゴースト', 'neo geo', 'ネオジオ'],
     spec: 'NEOGEO AES · .neo (P · S · M · V · C) · memory card · CALMDUST BIOS',
