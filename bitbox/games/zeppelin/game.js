@@ -338,6 +338,7 @@ const G = {
   // the round (こあ 2026-12-12「周回してもボスや敵の弾幕パターンはあまり変わらない？それを入れた方がはっきり難易度上昇を感じる」):
   // from the second round the patterns themselves change — enemies return fire as they fall, more guns join — not only the pace
   loopN() { const S = this.S; return S.tut ? 1 : this.dRound(); },
+  bossLock() { const S = this.S, B = S.boss; return B && B.st === 'fight' && S.mode === 'play' && B.lock > 0 ? B.lock : 0; },
   fireMul() { const S = this.S; return (S.gm === 'arcade' ? 0.85 * (S.round >= 2 ? ARC_R2[0] : 1) : 1) / (1 + 0.18 * this.lv()) * STAGE_FIRE[S.stage] * (this.loopN() >= 2 ? LOOP_FIRE[S.stage] : 1) * (S.spot > 0 ? 0.5 : 1) * this.rkMul([1, 1.05, 1.12]) * [1, 1.06, 1.12][this.arcEase()] / (0.4 + 0.6 * this.arcQ()) / BB.rk(S, 0.09); },   // the rank: fewer guns, a little more time between their shots (bosses.js pRank)   // a longer wait between shots early on
   // a hit costs more on NORMAL and ARCADE: the way between the bosses should be tense too (こあ「被弾に大きなダメージがあると良いかも」)
   dmgMul() { const S = this.S; return S.tut ? 1 : S.gm === 'easy' ? 1 : S.gm === 'arcade' ? 1.4 : 1.3; },
@@ -1036,7 +1037,12 @@ const G = {
     const camR = S.cam; this.camR = camR; S.cam = Math.floor(camR);
     try { this.drawScene(); } finally { S.cam = camR; }
     // spotted: the screen edge pulses red while the armada has the ship in its sights
-    if (S.spot > 0 && ((S.frame >> 2) & 1 || S.spot > 160)) { const c = S.spot > 60 ? 'p' : 'q'; D.rect(0, 0, SW, 2, c); D.rect(0, PH - 2, SW, 2, c); D.rect(0, 0, 2, PH, c); D.rect(SW - 2, 0, 2, PH, c); }
+    const lock = this.bossLock();   // a boss's searchlight has locked on (HIVE MOTHER): the same red edge, quickening
+    if (lock > 0 && ((S.frame >> (lock < 24 ? 1 : 2)) & 1)) { D.rect(0, 0, SW, 2, 'p'); D.rect(0, PH - 2, SW, 2, 'p'); D.rect(0, 0, 2, PH, 'p'); D.rect(SW - 2, 0, 2, PH, 'p'); }
+    else if (S.spot > 0 && ((S.frame >> 2) & 1 || S.spot > 160)) { const c = S.spot > 60 ? 'p' : 'q'; D.rect(0, 0, SW, 2, c); D.rect(0, PH - 2, SW, 2, c); D.rect(0, 0, 2, PH, c); D.rect(SW - 2, 0, 2, PH, c); }
+    // …and a sight closes round the ship as the guns come to bear (corner brackets, from wide to tight)
+    if (lock > 0) { const P = S.P, k = lock / (S.boss.lock0 || 54), w = Math.round(32 + 22 * k), h = Math.round(16 + 14 * k), c = (S.frame >> 1) & 1 ? 'p' : 'l', x = Math.round(P.x), y = Math.round(P.y);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { D.rect(sx < 0 ? x - w : x + w - 5, y + sy * h, 6, 1, c); D.rect(x + sx * w, sy < 0 ? y - h : y + h - 5, 1, 6, c); } }
     // the mouse sight (twin-stick on a PC)
     if (TWIN.mode === 'mouse' && S.mode === 'play') { const x = Math.round(TWIN.mx), y = Math.round(TWIN.my), c = (S.frame >> 3) & 1 ? 'l' : 'm'; ring(x, y, 5, '0'); ring(x, y, 4, c); D.rect(x - 8, y, 3, 1, c); D.rect(x + 6, y, 3, 1, c); D.rect(x, y - 8, 1, 3, c); D.rect(x, y + 6, 1, 3, c); }
     ctx.restore();
@@ -1427,10 +1433,12 @@ const G = {
     }
     D.text('1UP', 8, 0, 'p'); for (let i = 0; i < Math.min(5, S.lives - 1); i++) D.spr('life', 36 + i * 16, 0);
     D.text(D.num(S.score), 8, 8, '7');
-    if (!(S.spot > 0) && ((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
+    const lock = this.bossLock();
+    if (lock > 0) { if ((S.frame >> 2) & 1) D.text('LOCKED ON', 160, 0, 'p', { a: 'c' }); D.text('BREAK THE BEAM', 160, 8, '7', { a: 'c' }); }
+    else if (S.spot > 0) { D.text('SPOTTED', 160, 0, 'p', { a: 'c' }); if ((S.frame >> 3) & 1) D.text('FIRE x2', 160, 8, 'p', { a: 'c' }); }
+    else if (((S.frame - (S.stageF || 0)) / 180 | 0) % 2 === 0) { D.text('STAGE ' + (S.round > 1 ? S.round + '-' : '') + (S.stage + 1), 160, 0, 'm', { a: 'c' }); D.text(def.name, 160, 8, '7', { a: 'c' }); }
     else { D.text('HI-SCORE', 160, 0, 'n', { a: 'c' }); D.text(D.num(Math.max(S.score, this.hi())), 160, 8, '7', { a: 'c' }); }
     D.text(S.gm === 'arcade' ? 'ARCADE' : S.gm === 'easy' ? 'EASY' : 'NORMAL', 312, 0, '9', { a: 'r', sh: false });
-    if (S.spot > 0 && (S.frame >> 3) & 1) D.text('SPOTTED FIRE x2', 160, 8, 'p', { a: 'c' });
   },
   drawGauges() {
     const S = this.S, y = OY + PH, f = S.frame;
