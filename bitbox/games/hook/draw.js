@@ -25,6 +25,8 @@ Object.assign(G, {
     ctx.restore();
     this.drawHud();
     if (S.tut) this.drawTutCap();
+    // the mouse's sight (a PC's second stick): where the water goes while the button is held
+    const M = G.MOUSE; if (M && M.on() && (S.mode === 'play' || S.mode === 'ready')) { const x = Math.round(M.x), y = Math.round(M.y), c = M.down ? 'x' : '6'; for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) { D.rect(x + dx - 1, y + dy - 1, w + 2, h + 2, '0'); } for (const [dx, dy, w, h] of [[-7, 0, 4, 1], [4, 0, 4, 1], [0, -7, 1, 4], [0, 4, 1, 4]]) D.rect(x + dx, y + dy, w, h, c); D.px(x, y, c); }
     if (S.mode === 'intro') this.drawIntro();
     if (S.mode === 'ready' && !S.tut && (S.t >> 3) % 4 !== 3) this.banner('READY!', 'm');
     if (S.warnT > 0 && (S.warnT >> 3) & 1) { this.banner('WARNING!', 'p', -10); D.text(G.BOSSNAME[this.def().boss] + (this.def().lv > 1 ? ' RETURNS' : ' AWAKES'), 120, 166, 'p', { a: 'c' }); }
@@ -86,6 +88,15 @@ Object.assign(G, {
       D.text('HELP', x, up ? ay + 6 : ay - 10, 'l', { a: 'c' });
     }
     if (this.drawGondHelp) this.drawGondHelp(f);
+    // the fires off the screen, once the roof is waiting for them or only a few are left: a flame arrow at the edge
+    const bn = this.burning();
+    if (bn && (S.roofNag || bn <= 3) && (f >> 4) % 4 !== 3) for (const w of S.win) {
+      if (w.fire <= 0) continue;
+      const y = this.sy(this.winBase(w) + WY0 + 10), x = WX(w.c) + 11; if (y > PT + 4 && y < PB - 4) continue;
+      const up = y <= PT + 4, ay = up ? PT + 3 : PB - 12, c = (f >> 2) & 1 ? 'n' : 'o';
+      for (let i = 0; i < 4; i++) D.rect(x - i, up ? ay + i : ay + 8 - i, 1 + i * 2, 1, c);
+      D.rect(x - 2, up ? ay + 6 : ay - 6, 5, 4, 'o'); D.rect(x - 1, up ? ay + 5 : ay - 7, 3, 2, 'n'); D.px(x, up ? ay + 4 : ay - 8, 'l');
+    }
     // the wind: streaks across
     const wnd = this.windAt(S.P.y);
     if (wnd) for (let i = 0; i < 10; i++) { const y = PT + 20 + ((i * 47 + (f >> 1)) % 260), x = wnd > 0 ? ((i * 89 + f * 4) % 300) - 30 : SW - ((i * 89 + f * 4) % 300) + 30; D.rect(x, y, 14, 1, '6'); D.rect(x + (wnd > 0 ? 14 : -4), y, 4, 1, '4'); }
@@ -322,7 +333,10 @@ Object.assign(G, {
     // the building's strength: a bar across the top (red and blinking when it is almost gone)
     if (!S.tut) {
       const k = S.boss ? 1 : S.struct / 100, c = k > 0.5 ? 'h' : k > 0.25 ? 'm' : (f >> 3) & 1 ? 'p' : 'q';
-      D.rect(16, 11, 222, 3, '2'); D.rect(16, 11, Math.round(222 * k), 3, c);
+      D.rect(16, 11, 190, 3, '2'); D.rect(16, 11, Math.round(190 * k), 3, c);
+      // the fires still burning (the roof wants them all out): a flame and the count, white when it is done
+      const bn = this.burning(); D.rect(213, 8, 3, 5, bn ? 'o' : '9'); D.rect(212, 10, 5, 4, bn ? 'n' : '9'); D.px(214, 7, bn ? 'l' : '9'); D.rect(213, 12, 3, 2, bn ? 'l' : '8');
+      D.text(String(Math.min(99, bn)).padStart(2, '0'), 219, 8, bn ? ((S.roofNag && (f >> 3) & 1) ? 'p' : 'n') : 'C', { sh: false });
       D.rect(2, 10, 9, 5, '8'); D.rect(3, 8, 7, 2, '8'); D.rect(5, 7, 3, 1, '8'); D.rect(5, 12, 2, 3, '0');
     }
     const y = PB + 4;
@@ -415,9 +429,9 @@ Object.assign(G, {
     if (k > 120 && k < 210) for (let i = 0; i < 14; i++) { const q = ((i * 7 + f * 3) % 50) / 50, x = bx - 4 - q * (bx - fx - 8), y = by - 18 - q * 40 + q * q * 30; D.rect(x, y, 2, 2, i & 1 ? 'x' : '7'); }
     if (k >= 440 && k < 600) { const jy = y0 + 30 + Math.min(1, (k - 440) / 70) ** 2 * (by - y0 - 50); if (k < 520) D.spr((f >> 3) & 1 ? 'fallA' : 'fallB', bx - 6, jy - 14, { tint: TINTS[4] }); else if (k < 600) D.text('NICE CATCH!', bx, by - 50, 'l', { a: 'c' }); }
     g.restore();
-    const cap = k < 100 ? ['UP / DOWN:', 'RUN THE LADDER OUT'] : k < 220 ? ['HOLD A + LEVER:', 'SPRAY THE FLAMES'] : k < 420 ? ['STOP AT THE WINDOW:', 'THEY CLIMB ABOARD'] : ['ONE JUMPS!', 'CATCH THEM IN THE BUCKET'];
+    const cap = k < 100 ? ['LEFT LEVER:', 'RUN THE LADDER OUT'] : k < 220 ? ['RIGHT LEVER:', 'SPRAY THAT WAY'] : k < 420 ? ['STOP AT THE WINDOW:', 'THEY CLIMB ABOARD'] : ['ONE JUMPS!', 'CATCH THEM IN THE BUCKET'];
     D.text(cap[0], 120, 244, 'n', { a: 'c' }); D.text(cap[1], 120, 256, '7', { a: 'c' });
-    D.text('B: HOOK ON - THE LADDER', 120, 276, '8', { a: 'c' }); D.text('STOPS SWAYING. BY A RED', 120, 286, '8', { a: 'c' }); D.text('VALVE, IT FILLS THE TANK.', 120, 296, '8', { a: 'c' });
+    D.text('B: HOOK ON - THE LADDER', 120, 276, '8', { a: 'c' });   // (twin stick: こあ2 2026-12-18) D.text('STOPS SWAYING. BY A RED', 120, 286, '8', { a: 'c' }); D.text('VALVE, IT FILLS THE TANK.', 120, 296, '8', { a: 'c' });
   },
   drawCast(t, f) {
     this.menuBg(f);

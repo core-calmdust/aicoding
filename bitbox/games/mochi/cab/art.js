@@ -257,10 +257,10 @@ function crow() {
   return svg(120, 90, `${shaded('M16 50C24 30 50 20 74 26C86 18 100 20 104 30L118 36L104 42C100 56 84 66 64 66C44 66 26 62 16 50Z', '#2b2a5c', '#1b1a40', 'M10 56L120 56L120 90L10 90Z')}<path d="M104 30L118 36L104 42Z" fill="#ffcf3a" ${sw(3)}/><circle cx="94" cy="32" r="3.4" fill="#fff"/><circle cx="95" cy="32" r="1.8" fill="${OL}"/><path d="M40 40C56 30 70 34 78 44" fill="none" stroke="#4b4a8c" stroke-width="3"/>`);
 }
 /* a lever (ball top) and a button, as drawn on the "how to play" diagram */
-function lever() {
+function lever(c1, c2) {   // (the ball's colours: red by default; HOOK & LADDER's twin levers are white and brass)
   return svg(100, 130, `<ellipse cx="50" cy="112" rx="40" ry="12" fill="#1a1530" ${sw(3)}/><ellipse cx="50" cy="108" rx="22" ry="7" fill="#3a3560" ${sw(2.5)}/>
     <rect x="45" y="52" width="10" height="56" fill="#c8ccdc" ${sw(3)}/><rect x="47" y="54" width="3" height="52" fill="#fff" opacity=".7"/>
-    ${shaded('M50 12C66 12 76 24 76 38C76 52 66 62 50 62C34 62 24 52 24 38C24 24 34 12 50 12Z', '#ff3b5c', '#c81e3a', 'M56 0L90 0L90 70L40 70Z', { hi: 'M32 32C34 24 40 18 48 18C42 22 38 28 38 34Z', hiA: 0.9 })}`);
+    ${shaded('M50 12C66 12 76 24 76 38C76 52 66 62 50 62C34 62 24 52 24 38C24 24 34 12 50 12Z', c1 || '#ff3b5c', c2 || '#c81e3a', 'M56 0L90 0L90 70L40 70Z', { hi: 'M32 32C34 24 40 18 48 18C42 22 38 28 38 34Z', hiA: 0.9 })}`);
 }
 function button(c, c2) {
   return svg(100, 70, `<ellipse cx="50" cy="44" rx="44" ry="20" fill="#1a1530" ${sw(3)}/><path d="M14 36V42C14 52 30 60 50 60C70 60 86 52 86 42V36" fill="${c2}" ${sw(3)}/><ellipse cx="50" cy="34" rx="36" ry="16" fill="${c}" ${sw(3)}/><ellipse cx="42" cy="30" rx="16" ry="6" fill="#fff" opacity=".55"/>`);

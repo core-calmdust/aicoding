@@ -64,7 +64,7 @@ const THEMES = {
   tatan: { body: '#1e6b45', trim: '#ffcf3a', ink: '#0b2016', ball: '#ffcf3a' },    // bamboo green, moon gold
   zeppelin: { body: '#6a1a26', trim: '#e8b448', ink: '#1a0a10', ball: '#e8b448' },  // oxblood hull, brass fittings
   rapid: { body: '#127a6a', trim: '#ff8a2a', ink: '#06241e', ball: '#ff8a2a' },     // jungle-river teal, sunset orange
-  hook: { body: '#d61f1f', trim: '#f2c14e', ink: '#1a0a0a', ball: '#f4f2ea' },       // fire-engine red, gold-leaf lettering, white helmet
+  hook: { body: '#d61f1f', trim: '#f2c14e', ink: '#1a0a0a', ball: '#f4f2ea', ball2: '#f2c14e' },       // fire-engine red, gold-leaf lettering, white helmet (the left lever), a brass nozzle (the right)
   wreck: { body: '#4a4e5c', trim: '#ffc21a', ink: '#15141c', ball: '#ffc21a' },   // poured-concrete grey, hazard yellow
   flare: { body: '#2a1e48', trim: '#ff7a1a', ink: '#0b0614', ball: '#ffd23f' },    // basalt violet of the shaft, flare orange, a yellow spark
   convoy: { body: '#e0642a', trim: '#d8dce8', ink: '#2a0e0a', ball: '#ffc83a' },    // desert-sunset orange, chrome trim, gold crown
@@ -536,7 +536,10 @@ function build(main, lod = 0) {
   // a gun cabinet (games.js gun: SNOWBALL FRONT): the toy blaster lies in its holster where the lever would stand, its
   // trigger is A; the one big button on the right is B, START between them
   const GUN = !!art.gun;
-  const L = art.layoutPanel || (GUN ? { stick: [-1.3, -0.12], a: null, b: [1.45, 0.04], start: [0.05, -0.42] } : { stick: [-2.05, 0.05], a: [1.2, 0.14], b: [1.85, -0.1], start: [-0.1, -0.42] });
+  // a twin-stick cabinet (games.js twin: HOOK & LADDER, こあ2 2026-12-18「ツインスティック向けに統一」): two levers, the left
+  // moves and the right aims (stick2, its ball the colour TM.ball2), one button (B) just inside the right lever, START
+  const TWIN = !!art.twin;
+  const L = art.layoutPanel || (TWIN ? { stick: [-1.95, 0.05], stick2: [1.75, 0.05], a: null, b: [0.72, 0.22], start: [-0.3, -0.42] } : GUN ? { stick: [-1.3, -0.12], a: null, b: [1.45, 0.04], start: [0.05, -0.42] } : { stick: [-2.05, 0.05], a: [1.2, 0.14], b: [1.85, -0.1], start: [-0.1, -0.42] });
   const cpTex = canvasTex(Math.round(2048 * Q), Math.round(2048 * Q * cpLen / bw), (g, w, h) => { if (art.panel) art.panel(g, w, h, Object.assign({ bw, len: cpLen }, L)); }, { lod: LOD_SMALL });
   const cp = new THREE.Group(); cp.rotation.x = cpAng; cp.position.set(0, (bot + C.cpTop) / 2, (C.cpz + C.cpBack) / 2); cab.add(cp);
   const cpSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, cpLen), [ink, ink, mat({ map: cpTex, roughness: 0.38, envMapIntensity: 0.7 }), ink, ink, ink]);
@@ -557,6 +560,7 @@ function build(main, lod = 0) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(17.5 * MM, 28, 16), mat({ color: TM.ball || 0xe8203f, roughness: 0.16, envMapIntensity: 1.2 })); ball.position.y = 46.5 * MM;
   stick.add(washer, shaft, ball); Cab._stick = stick;
   if (!GUN) onPanel(L.stick[0], L.stick[1], stick);
+  if (L.stick2) { const s2 = stick.clone(); s2.children[2] = s2.children[2].clone(); s2.children[2].material = mat({ color: TM.ball2 || 0x22b8e8, roughness: 0.16, envMapIntensity: 1.2 }); onPanel(L.stick2[0], L.stick2[1], s2); }
   else {
     // the blaster (mm, its own frame: barrel along -z, its top +y), laid on its side in a black moulded cradle, the
     // cable running from the butt of the grip into the panel
