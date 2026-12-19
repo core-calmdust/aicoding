@@ -67,5 +67,8 @@ function win() {
     sync, tick: draw, resized: () => { drK = ''; draw(); }, onClose: () => setTimeout(() => { const M = A().mix; if (M && M.outUpd) M.outUpd(); }, 0),
   };
 }
-window.OUTUI = { open, change, cur, name };
+// [12-19 こあ: 起動時に「Cannot read properties of null (reading 'P')」] the mixer's slot is drawn before any window has opened
+// (Plugs.app unset): it binds the app here first
+const bind = a => { if (a) app0 = a; };
+window.OUTUI = { open, change, cur, name, bind };
 })();
