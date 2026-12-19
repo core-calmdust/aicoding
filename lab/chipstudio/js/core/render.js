@@ -366,7 +366,7 @@ class Renderer {
       if (!o.k) return; const s = D && D[o.k + sfx], d = this.dacs[i];
       if (s) {
         const C = CS.dacCoefs(s, o.k, this.sr, i, hw), fresh = !d;
-        const x = d || (this.dacs[i] = new CS.DacFx(i * 7919 + 17)); x.set(C); x.on = true;
+        const x = d || (this.dacs[i] = new CS.DacFx(i * 7919 + 17)); x.set(C); x.on = true; x.fast = !!this.dacF;
         if (fresh) { x.gT = x.gC = o.c ? o.c.g : 1; this.busB = undefined; }
         if (W) W.dac(i, C, true, fresh, x.gC);
       } else if (d) { d.on = false; if (W) W.dac(i, null, false, false); }
@@ -425,6 +425,8 @@ class Renderer {
     }
     if (this.seqOnly) { this.seqRun(n); out.fill(0, off, off + n); if (outR) outR.fill(0, off, off + n); return; }
     const len = n / this.blip.f, W = this.w; this.settling(n);
+    // the DAC models' noise lets go fast while the song is stopped (dac.js fast)
+    const fast = !this.seq.playing; if (fast !== this.dacF) { this.dacF = fast; for (const d of this.dacs) if (d) d.fast = fast; if (W && W.dacFast) W.dacFast(fast); }
     while (this.nextFrame < len) {
       const t = this.nextFrame, w = this.seq.frame([]);
       if (W) for (let i = 0; i < w.length; i += 2) W.write(w[i], w[i + 1], t);

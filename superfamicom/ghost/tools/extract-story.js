@@ -179,9 +179,10 @@ function sfcLines(l) {
     const D = BB.D, c = document.createElement('canvas'); c.width = 256; c.height = 224; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     const enc = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; const u = new Uint8Array(d.buffer); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { w: c.width, h: c.height, b64: btoa(s) }; };
     const old = D.use(x); const o = {};
-    x.clearRect(0, 0, 256, 224); D.text('PUSH START', 88, 112, 'm'); o.start = enc(c);
-    x.clearRect(0, 0, 256, 224); D.text('HI-SCORE ', 64, 128, 'x'); o.hi = enc(c);
-    x.clearRect(0, 0, 256, 224); for (let d = 0; d < 10; d++) D.text(String(d), d * 16, 128, 'x'); o.digits = enc(c);
+    // (on BG3's rows 17 and 14: tools/story.js TT_START / TT_HI)
+    x.clearRect(0, 0, 256, 224); D.text('PUSH START', 88, 136, 'm'); o.start = enc(c);
+    x.clearRect(0, 0, 256, 224); D.text('HI-SCORE ', 64, 112, 'x'); o.hi = enc(c);
+    x.clearRect(0, 0, 256, 224); for (let d = 0; d < 10; d++) D.text(String(d), d * 16, 112, 'x'); o.digits = enc(c);
     x.clearRect(0, 0, 256, 224); D.text('© 2026 CALMDUST', 64, 216, '8'); o.copy = enc(c);
     D.use(old); return o;
   });

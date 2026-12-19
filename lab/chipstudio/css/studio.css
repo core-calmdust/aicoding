@@ -1726,3 +1726,6 @@ select.spop-on{border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transpare
 #tracks .chip .fold{margin:0;width:calc(20px*var(--fz,1));height:calc(20px*var(--fz,1))}
 #tracks .chip::before{width:17px;height:17px}
 #tracks .chip .bsb,#tracks .chip.inu .bsb{left:calc(5px + 20px*var(--fz,1) + 6px)}
+/* [12-19 こあ] "enlarge the picked track" beside the arrangement's follow (arrange.js bigBtn) */
+.arrbig{position:absolute;left:calc(var(--trk,200px) - 82px);top:4px;z-index:4;width:35px!important;height:35px!important;padding:0!important;border-radius:8px!important;display:flex;align-items:center;justify-content:center}
+.arrbig svg{width:17px!important;height:17px!important;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.arrbig[hidden]{display:none}

@@ -106,7 +106,7 @@ int mach_slot_has_filter(Mach *M, int i);
 void mach_slot_filter(Mach *M, int i, float *B, int n, double sr);
 /* ---------------- the buses' DAC models (dac.c, dac.js) ---------------- */
 #define DAC_NC 64
-typedef struct Dac { double C[DAC_NC]; double S[2][9]; uint32_t rng[2]; double hc[6], hs[6]; double mixC, gC, gT; int on; } Dac;
+typedef struct Dac { double C[DAC_NC]; double S[2][9]; uint32_t rng[2]; double hc[6], hs[6]; double mixC, gC, gT; int on, fast; } Dac;
 void dac_init(Dac *d, int seed);
 void dac_run(Dac *d, float *A, float *B, int n);
 void mach_filter(Mach *M, float *T, int n, int side, double sr);

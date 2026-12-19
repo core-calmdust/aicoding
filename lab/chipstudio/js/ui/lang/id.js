@@ -1082,5 +1082,6 @@ T.add('id', {
 "ccLearnH": "Pelajari: tekan, lalu gerakkan kenop atau fader (atau roda bend) di perangkat MIDI untuk memberi CC itu ke garis ini (Esc membatalkan)",
 "ccLearnGo": "Gerakkan kenop MIDI untuk {k} (Esc membatalkan)",
 "ccCommon": "CC umum",
-"ccAll": "Semua CC (0–119)"
+"ccAll": "Semua CC (0–119)",
+"arrBig": "Perbesar hanya trek yang dipilih (seret tepi bawahnya untuk tinggi, klik ganda untuk mengatur ulang)"
 });

@@ -35,7 +35,7 @@ static double noise(Dac *d, int sd) {
 void dac_run(Dac *d, float *A, float *B, int n) {
   const double *C = d->C; double mT = d->on ? C[2] : 0, m0 = d->mixC, g0 = d->gC, gT = d->gT;
   double inv = C[0], FS = C[1], og = C[3], dcA = C[4], t = C[5], hr = C[7], hpA = C[8], k = C[9], bb = C[10], tb = C[11], kn = C[12], lp = C[13];
-  double b0 = C[14], b1 = C[15], b2 = C[16], a1 = C[17], a2 = C[18], xt = C[19], hiss = C[20], hum = C[21], atk = C[23], rel = C[24], gk = C[25];
+  double b0 = C[14], b1 = C[15], b2 = C[16], a1 = C[17], a2 = C[18], xt = C[19], hiss = C[20], hum = C[21], atk = C[23], rel = d->fast ? m_pow(C[24], 15) : C[24], gk = C[25];   /* (stopped: 0.1 s, dac.js) */
   int H = (int)C[22];
   for (int i = 0; i < n; i++) {
     double u = (double)(i + 1) / n, mix = m0 + (mT - m0) * u, g = g0 + (gT - g0) * u;

@@ -1082,5 +1082,6 @@ T.add('tr', {
 "ccLearnH": "Öğren: basın, sonra MIDI cihazınızda bir düğme ya da fader (veya bend tekerleği) oynatın; o CC bu çizgiye atanır (Esc iptal)",
 "ccLearnGo": "{k} için MIDI düğmesini oynatın (Esc iptal)",
 "ccCommon": "Sık kullanılan CC’ler",
-"ccAll": "Tüm CC’ler (0–119)"
+"ccAll": "Tüm CC’ler (0–119)",
+"arrBig": "Yalnızca seçili parçayı büyüt (yükseklik için alt kenarını sürükleyin, sıfırlamak için çift tıklayın)"
 });

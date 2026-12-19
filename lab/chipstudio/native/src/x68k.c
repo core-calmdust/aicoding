@@ -30,13 +30,15 @@ void pcm8_write(Pcm8 *c, int r, int v) {
   }
 }
 double pcm8_step(Pcm8 *c) {
-  double s = 0;
+  double s = 0; int any = 0;
   for (int k = 0; k < 8; k++) {
     P8Ch *C = &c->ch[k]; if (!C->on) continue;
     int i = toi32(C->pos); if (i >= C->d->len) { C->on = 0; pcm_unref(C->d); C->d = 0; continue; }
-    if (!(c->mute >> k & 1)) s += (double)C->d->d.f[i] * C->vol / 15;
+    if (!(c->mute >> k & 1)) { s += (double)C->d->d.f[i] * C->vol / 15; any = 1; }
     C->pos += C->inc;
   }
+  /* no channel playing: the chip stopped, started again from its reset (x68k.js: no idle hum of the ADPCM) */
+  if (!any) { c->st.v = c->dst.v = -2; c->st.i = c->dst.i = 0; c->nib = 0; c->out = 0; return 0; }
   c->nib = okiEnc(&c->st, (int)js_round(js_max(-1, js_min(1, s)) * 2047));
   c->out = okiDec(&c->dst, c->nib) / 2048.0;
   return c->out;
