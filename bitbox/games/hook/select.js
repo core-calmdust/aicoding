@@ -145,7 +145,7 @@ SL.install(G, {
     gg.restore();
     D.rect(WX + WW / 2 - 1, WY, 2, WH, 'E');
     // ---- the sign on its chains, the bell ringing when the choice changes (and hard on GO)
-    const sw = 150, sh = 34, sx = (SW - sw) / 2 + 10, drop = K.bounce(K.k(t, 0, 24)), sy = Math.round(10 - (1 - drop) * 60);
+    const sw = 150, sh = 34, sx = (SW - sw) / 2 - 3, drop = K.bounce(K.k(t, 0, 24)), sy = Math.round(10 - (1 - drop) * 60);
     const rang = st.since < 22 || (go && gf < 40);
     g.chain(sx + 22, 0, sy); g.chain(sx + sw - 22, 0, sy);
     g.enamel(sx, sy, sw, sh);

@@ -158,7 +158,7 @@ void new_game(u8 gm) {
   S.round = STAGETEST / 10;   /* test builds: STAGETEST=rs starts round r, stage s+1 (story.c) */
 #endif
   scr_story_enter();
-  snd_stop(); snd_play(MU_PALACE);
+  snd_stop(); snd_play(MU_OP1);   /* the opening's first phrase (story.c starts each panel's) */
 }
 void start_tutorial(void) {
   S.stage = 0; S.round = 1; S.score = 0; S.lives = 3; S.nextLife = 1000000000UL; S.gm = GM_NORMAL; S.cont = 0; S.conts = 0; S.frame = 0;

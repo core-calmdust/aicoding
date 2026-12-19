@@ -77,5 +77,20 @@ window.BB_I18N = {
   add['id'].pReset = 'Reset';
   add['hi'].pReset = 'रीसेट';
   add['ar'].pReset = 'إعادة التشغيل';
+  // what full screen shows (こあ2 2026-12-19): the cabinet and the bar round the screen, or the screen as big as it goes
+  Object.assign(add['ja'], { fsView: 'フルスクリーンの表示', fsUi: 'UIあり', fsMax: '画面最大' });
+  Object.assign(add['en'], { fsView: 'Full screen view', fsUi: 'With UI', fsMax: 'Max screen' });
+  Object.assign(add['zh'], { fsView: '全屏显示', fsUi: '显示界面', fsMax: '画面最大' });
+  Object.assign(add['zh-TW'], { fsView: '全螢幕顯示', fsUi: '顯示介面', fsMax: '畫面最大' });
+  Object.assign(add['ko'], { fsView: '전체 화면 표시', fsUi: 'UI 표시', fsMax: '화면 최대' });
+  Object.assign(add['es'], { fsView: 'Pantalla completa', fsUi: 'Con interfaz', fsMax: 'Máxima' });
+  Object.assign(add['fr'], { fsView: 'Plein écran', fsUi: 'Avec interface', fsMax: 'Écran max' });
+  Object.assign(add['pt'], { fsView: 'Tela cheia', fsUi: 'Com interface', fsMax: 'Tela máxima' });
+  Object.assign(add['de'], { fsView: 'Vollbild', fsUi: 'Mit UI', fsMax: 'Maximal' });
+  Object.assign(add['ru'], { fsView: 'Полный экран', fsUi: 'С интерфейсом', fsMax: 'Макс. экран' });
+  Object.assign(add['tr'], { fsView: 'Tam ekran', fsUi: 'Arayüzlü', fsMax: 'En büyük' });
+  Object.assign(add['id'], { fsView: 'Layar penuh', fsUi: 'Dengan UI', fsMax: 'Layar maks' });
+  Object.assign(add['hi'], { fsView: 'फ़ुल स्क्रीन दृश्य', fsUi: 'UI के साथ', fsMax: 'अधिकतम स्क्रीन' });
+  Object.assign(add['ar'], { fsView: 'عرض ملء الشاشة', fsUi: 'مع الواجهة', fsMax: 'أكبر شاشة' });
   for (const l in add) W.BB_I18N[l] = Object.assign(W.BB_I18N[l] || {}, add[l]);
 })(window);

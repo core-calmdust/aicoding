@@ -50,6 +50,7 @@ MUS_BONUS  = 11
 MUS_ENTRY  = 12
 MUS_ALLCLEAR = 13
 MUS_LOGO   = 14         ; the BITBOX sound logo (src/boot.s)
+MUS_OP1    = 15         ; the opening's song, a 4-bar phrase a panel (MUS_OP1 + panel: tools/build-music.js op1..op4)
 MUS_TEMPO_UP = 1
 MUSB0      = 10         ; the first music bank (16 KB banks 10-12)
 

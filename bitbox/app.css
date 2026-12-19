@@ -26,11 +26,30 @@ body.attract #btnPause{display:none}
 .pop .tg[aria-pressed=true] i{background:#22b8e8}.pop .tg[aria-pressed=true] i::after{left:20px;background:#ffd23f}
 .pop .row .ar{width:9px;height:9px;flex:none;border:solid #1d140c;border-width:2.4px 2.4px 0 0;transform:rotate(45deg);margin-right:6px}
 html[dir=rtl] .pop .row .ar{transform:rotate(-135deg)}
+/* a choice of two (the full screen's look: UI shown / the game's screen as big as it goes, こあ2 2026-12-19) */
+.pop .seg{cursor:default;flex-wrap:wrap;row-gap:8px}.pop .seg:hover{background:none}
+.pop .sg{display:inline-flex;flex:none;margin-left:auto;border:2px solid #1d140c;border-radius:12px;overflow:hidden;background:#ffffff}
+.pop .sg button{border:0;margin:0;padding:5px 11px;font:inherit;font-size:13px;font-weight:700;color:#1d140c;background:none;cursor:pointer;white-space:nowrap}
+.pop .sg button+button{border-left:2px solid #1d140c}
+html[dir=rtl] .pop .sg button+button{border-left:0;border-right:2px solid #1d140c}
+.pop .sg button:hover{background:rgba(29,20,12,.07)}
+.pop .sg button[aria-checked=true]{background:#22b8e8;color:#ffffff}
 #hall{position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 body.nocur,body.nocur *{cursor:none!important}   /* the pointer hidden over the screen and in full screen (app.js curCheck) */
 @media (hover:hover) and (pointer:fine){body.hall #gl{cursor:grab}body.hall.orbiting #gl{cursor:grabbing}}
 #scr{position:absolute;overflow:hidden;background:#000;z-index:2}
+/* full screen, the game's screen as big as it goes (app.js fsMaxSync): the cabinet fades to black round the screen once the
+   camera has come up to it, and the bar slides away (back while the mouse is at the top, as on BITBOX CONSOLE) */
+#fsCover{position:absolute;inset:0;background:#000;z-index:1;opacity:0;pointer-events:none;transition:opacity .35s ease-out}
+body.fsmax #fsCover{opacity:1}
+body.fsmax #scr .crt{border-radius:0}
+#top{transition:transform .2s}
+body.fsmax.fstop:not(.showtop) #top{transform:translateY(-100%)}
+/* (the start line lies over the screen's foot there: it shows a few seconds, and again with the bar) */
+body.fsmax.fstop #startHint{animation:fsHint .5s 4s both}
+body.fsmax.fstop.showtop #startHint{animation:none}
+@keyframes fsHint{to{opacity:0}}
 #disp{display:block;width:100%;height:100%;image-rendering:auto}
 #scr .crt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px rgba(0,0,0,.5),inset 0 0 8px rgba(0,0,0,.6);border-radius:3px}
 body.nocrt #scr .crt{box-shadow:inset 0 0 6px rgba(0,0,0,.5)}

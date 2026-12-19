@@ -8,7 +8,7 @@ typedef struct { const u8 *data; u16 ch[3]; u8 pri; } SndSfx;
 typedef struct { u8 algfb; u8 op[4][6]; u8 car, lfo; } FmPatch;
 extern const u8 SND_SEQ[];
 extern const SndInst SND_INST[];
-#define N_SONGS 14
+#define N_SONGS 18
 extern const SndSong SND_SONG[];
 #define N_SFXS 46
 extern const SndSfx SND_SFX[];

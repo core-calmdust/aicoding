@@ -43,6 +43,9 @@ const OPENING = [
   { sc: 'deal', l: ['...UNLESS YOU COLLECT MY DEBTS.', 'THE YOKAI BELOW WHO COULDN\'T PAY -', 'I ROLLED THEIR SOULS INTO DANGO.'] },
   { sc: 'sign', l: ['BRING BACK EVERY LAST ONE.', 'MY BAILIFF KUROBANE WILL WATCH.', 'NOW... SIGN HERE.'] },
 ];
+// the opening's panels run on its song (music.js opening, こあ2 2026-12-19「OP曲をOP中に終わるような感じの構成に」): 4 bars
+// (384 frames) each, the same in every language, so the song's close lands as the last panel turns (the ports keep it too)
+const OP_T = 384;
 const EC_LIM = 10 * 60;   // the contract: 10 s to serve or tear it up (こあ 2026-12-16)
 const ENDING = { sc: 'throne', l: ['MOCHI KING: HA! THE DEBT IS PAID...', 'ALMOST. ONE SOUL IS STILL MISSING.', 'SERVE ME FOREVER - OR TEAR IT UP?'] };
 const ENDS = {
@@ -544,7 +547,7 @@ const G = {
     const r = BB.load(); r.plays = r.plays || {}; r.plays[RECKEY] = (r.plays[RECKEY] || 0) + 1; r.gm = r.gm || {}; r.gm[RECKEY] = gm; BB.save(r);
     const S = { mode: 'intro', t: 0, stage: 0, round: 1, score: 0, lives: 3, nextLife: 20000, seed: (Math.random() * 2 ** 32) >>> 0, sid: Date.now(), gm, cont: gm === 'easy' ? 2 : this.contStock(), conts: 0 }; BB.dipRun(S, this.id);   // the operator's DIP settings (core.js)
     this.S = S; this.loadStage(true);
-    S.mode = 'opening'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('palace');
+    S.mode = 'opening'; S.t = 0; S.sp = 0; S.opF = 0; S.typed = 0; Chip.stop(); Chip.play('opening');
   },
   loadStage(fresh) {
     const S = this.S, def = this.def();
@@ -1637,8 +1640,18 @@ const G = {
     const S = this.S, pn = this.storyPanel(), full = this.storyLines(pn).join('').length * 2 + 20, a = IN.p('a');
     if (S.mode === 'opening') {
       if (IN.p('st') && S.t > 10) { this.toFirstStage(); return; }
-      if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) this.toFirstStage(); return; }
-      if (a && S.t < full) S.t = full;
+      // each panel is one 4-bar phrase of its song (music.js opening): it turns as the phrase ends, so the song closes with
+      // the last panel. S.opF is where the song is; when A has hurried a panel (its text, or the panel itself), the song
+      // jumps to the next panel's phrase, to stay with the pictures
+      // A while the lines type out shows them whole (S.typed) and leaves the pictures running on with the song
+      S.opF = (S.opF || 0) + 1;
+      const end = (S.sp + 1) * OP_T;
+      if ((a && (S.t > full || S.typed)) || S.opF >= end) {
+        S.sp++; S.t = 0; S.typed = 0; if (S.sp === 3) Chip.sfx('door'); if (S.sp >= OPENING.length) { this.toFirstStage(); return; }
+        if (S.opF < end) { S.opF = S.sp * OP_T; Chip.play('opening', { at: S.opF }); }
+        return;
+      }
+      if (a && S.t < full) S.typed = 1;
       if (S.sp === 3 && S.t === 120) { Chip.sfx('stamp'); S.shake = 8; }   // the paw stamp
       if (S.shake > 0) S.shake--;
       return;
@@ -1662,7 +1675,7 @@ const G = {
       else this.startBonus();                                                         // torn: pay it all again
     }
   },
-  toFirstStage() { const S = this.S; S.mode = 'intro'; S.t = 0; S.sp = 0; Chip.stop(); Chip.play('start'); },
+  toFirstStage() { const S = this.S; S.mode = 'intro'; S.t = 0; S.sp = 0; S.typed = 0; Chip.stop(); Chip.play('start'); },
   /* ---- the opening, played out (こあ2 2026-12-12「オープニングのアニメーションをもっとリッチに」): Tsukimi tiptoes through the moon
      palace to the king's own mochi and bites it; the hall goes red and the king crashes down on her; his debtors' souls float
      up as dango over the village below; the contract unrolls, Kurobane holds the ink, and her paw comes down on it ---- */
@@ -1805,7 +1818,7 @@ const G = {
     g.restore();
     // the text box, typed out
     D.rect(8, 170, 304, 60, '0'); D.frame(8, 170, 304, 60, sc === 'bite' ? '5' : 'q');
-    let n = Math.floor(t / 2); const jp = this.ja(), lines = this.storyLines(pn);
+    let n = S.typed ? 1e9 : Math.floor(t / 2); const jp = this.ja(), lines = this.storyLines(pn);   // (S.typed: A showed the opening's lines whole)
     lines.forEach((ln, i) => {
       const v = [...ln].slice(0, Math.max(0, n)).join(''); n -= [...ln].length; if (!v) return;
       const c = i === 0 && /[:：]/.test(ln) ? 'p' : '7';

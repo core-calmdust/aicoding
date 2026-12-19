@@ -60,13 +60,14 @@ static void st_clock(u16 f) {
   if (fw) cv_rect(&ck, x + 3, y + bh - 3, fw, 1, last ? PC('q') : PC('n'));
   cv_flush(&ck);
 }
+static u8 op_typed;   /* the opening: B showed this panel's lines whole (game.js S.typed) */
 void scr_story_enter(void) {
   story_scene_enter();
   SL.key = 0;
   /* (the opening's box starts at row 19, where its pictures end: the rows above are theirs; see op_load) */
   if (S.mode == M_OPENING) cv_init(&tb, VR_PLANEA, 0, 19, 40, 9, 1, big_ram, 1);
   else cv_init(&tb, VR_PLANEA, 0, 15, 40, 13, 1, big_ram, 1);
-  sc_shown = 0xFF;
+  sc_shown = 0xFF; op_typed = 0;
 }
 static void to_first_stage(void) {
   S.sp = 0; S.stage = 0;
@@ -82,8 +83,10 @@ void scr_story_step(void) {
   u16 full = full_len(); u8 a = !!(pad_p & (B_B | B_C));
   if (S.mode == M_OPENING) {
     if ((pad_p & B_ST) && S.t > 10) { to_first_stage(); return; }
-    if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp == 3) snd_sfx(SFX_DOOR); if (S.sp >= 4) to_first_stage(); return; }
-    if (a && S.t < full) S.t = full;
+    /* each panel plays its own 4-bar phrase of the opening's song (MU_OP1 + panel, tools/opslice.js) and turns as the
+       phrase ends, so the song closes with the last panel (game.js OP_T); B turns it early, into the next phrase */
+    if ((a && (S.t > full || op_typed)) || (S.t > 8 && !snd_playing()) || S.t > 500) { S.sp++; S.t = 0; op_typed = 0; if (S.sp == 3) snd_sfx(SFX_DOOR); if (S.sp >= 4) { to_first_stage(); return; } snd_play(MU_OP1 + S.sp); return; }
+    if (a && S.t < full) op_typed = 1;   /* B while the lines type out shows them whole; the pictures run on with the song */
     if (S.sp == 3 && S.t == 120) { snd_sfx(SFX_STAMP); S.shake = 8; }   /* the paw stamped on the contract */
     if (S.shake) S.shake--;
     return;
@@ -119,7 +122,7 @@ void scr_story_draw(void) {
   }
   story_scene_draw(sc, t);
   /* type the lines out */
-  n = t / 2;
+  n = S.mode == M_OPENING && op_typed ? 0x7FFF : t / 2;
   for (i = 0; i < 3; i++) {
     const u16 *l = line(i); s16 len = SL.len[i], want = n < 0 ? 0 : n > len ? len : n;
     n -= len;

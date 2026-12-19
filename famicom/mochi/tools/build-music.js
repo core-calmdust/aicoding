@@ -16,10 +16,11 @@ const M = window.MochiMusic, C = window.Chip;
 // the BITBOX boot jingle (bitbox/js/bootsnd.js: the sound logo under the BITBOX mark as the ROM starts, src/boot.s), song 'logo'
 { const B = require(path.join(ROOT, 'bitbox/js/bootsnd.js')); for (const i of B.insts) if (!M.insts.some(j => j.name === i.name)) M.insts.push(i); M.songs.logo = B.song; }
 C.defineBank(M.insts); C.addSongs(M.songs); C.addSfx(M.sfx);
+require(path.join(ROOT, 'megadrive/mochi/tools/opslice.js'))(C, M);   // the opening's song as its four panels' phrases, op1..op4
 const GEN = path.join(__dirname, '../src/gen');
 
 // ---- songs in the order of sound.s's MUS_* numbers, effects in the order of SFX_* ----
-const SONGS = ['title', 'start', 'st1', 'shrine', 'st2', 'st3', 'palace', 'miss', 'clear', 'over', 'bonus', 'entry', 'allclear', 'logo'];
+const SONGS = ['title', 'start', 'st1', 'shrine', 'st2', 'st3', 'palace', 'miss', 'clear', 'over', 'bonus', 'entry', 'allclear', 'logo', 'op1', 'op2', 'op3', 'op4'];
 const SFX = ['jump', 'land', 'spring', 'climb', 'oneup', 'tick', 'bonk', 'fan', 'item', 'door', 'warn', 'moon', 'kick', 'stun', 'throw', 'die', 'move', 'select', 'coin']
   .concat(Array.from({ length: 12 }, (_, i) => 'dango' + i)).concat(['pause'])
   .concat(['stamp', 'bead', 'scroll'])

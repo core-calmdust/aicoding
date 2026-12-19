@@ -56,11 +56,11 @@ ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setIte
 // run-ahead is on from the start (こあ2 2026-12-15, like CONSOLE's): a setting saved before then (no aheadV) kept the old
 // default's off with the others, so its ahead is dropped once; a choice made after that is kept
 const rec = BB.load(); const SET0 = Object.assign({}, rec.set || {}); if (!SET0.aheadV) delete SET0.ahead;
-const SET = Object.assign({ snd: true, crt: true, glow: true, ahead: true }, SET0, { aheadV: 1 });
+const SET = Object.assign({ snd: true, crt: true, glow: true, ahead: true, fsMax: false }, SET0, { aheadV: 1 });
 function saveSet() { const r = BB.load(); r.set = SET; BB.save(r); }
 function applySet() {
   dirtyScr = true;
-  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optCrt').setAttribute('aria-pressed', SET.crt); $('optGlow').setAttribute('aria-pressed', SET.glow); $('optAhead').setAttribute('aria-pressed', SET.ahead);
+  $('optSnd').setAttribute('aria-pressed', SET.snd); $('optFull').hidden = !canFull(); $('optFsv').hidden = !canFull(); for (const b of $('optFsv').querySelectorAll('button')) b.setAttribute('aria-checked', (b.dataset.v === 'max') === !!SET.fsMax); $('optCrt').setAttribute('aria-pressed', SET.crt); $('optGlow').setAttribute('aria-pressed', SET.glow); $('optAhead').setAttribute('aria-pressed', SET.ahead);
   document.body.classList.toggle('nocrt', !SET.crt); demoMute = null; vol();
 }
 $('btnOpt').onclick = e => { e.stopPropagation(); $('optPop').hidden = !$('optPop').hidden; };
@@ -70,6 +70,10 @@ $('optCrt').onclick = () => { SET.crt = !SET.crt; saveSet(); applySet(); };
 $('optGlow').onclick = () => { SET.glow = !SET.glow; saveSet(); applySet(); };
 $('optAhead').onclick = () => { SET.ahead = !SET.ahead; saveSet(); applySet(); };
 $('optFull').onclick = () => toggleFull();
+// what full screen shows (こあ2 2026-12-19「フルスクリーン時にUIを表示するか、ゲーム画面の最大表示（今のSFCとかと同じような拡大
+// スタイル）にするかを歯車で選べるように」): ui = the cabinet, its cards and the bar round the screen, as before; max = the screen
+// alone, as big as the window takes it, on black (fsMaxSync). Chosen any time; it shows once in full screen in front of the screen
+for (const b of $('optFsv').querySelectorAll('button')) b.onclick = () => { const v = b.dataset.v === 'max'; if (v === !!SET.fsMax) return; SET.fsMax = v; saveSet(); applySet(); relayout(); };
 $('optTest').onclick = () => { $('optPop').hidden = true; enterTest(); };
 // the key / pad config from the settings too (in a run it pauses first, and comes back to the pause menu)
 $('optKeys').onclick = () => { $('optPop').hidden = true; if (ovKind || svc) return; const inRun = game.playing() && !(game.noPauseMenu || ['gameover', 'entry', 'ending']).includes(game.S.mode); showKeys(inRun ? () => pauseMenu() : null); };
@@ -269,6 +273,11 @@ const PAD_DP = w => Math.max(120, Math.min(150, w * 0.34)), PAD_T = w => PAD_DP(
 // where the screen goes: { cx, cy, h } in CSS px
 function layout(w, h, dims) {
   const portrait = h > w;
+  if (fsMax() && !isTouch()) {
+    // full screen, the screen as big as it goes (as BITBOX CONSOLE's player: 8 px kept round it, the bar slid away)
+    const m = 8, sh = Math.min(h - 2 * m, (w - 2 * m) / AR);
+    return { cx: w / 2, cy: h / 2, h: sh };
+  }
   if (portrait && AR < 1) {
     // an upright (tate) game held upright (こあ 2026-12-12「縦型ゲームはもう少しゲーム画面を大きく、コントローラとはあまり被さない程度で」):
     // the screen takes all the height the stick and A/B leave free (PAD_T below it), just under the header, as wide as
@@ -293,6 +302,17 @@ function layout(w, h, dims) {
   const avail = h - HDR - 10, sh = Math.min(avail * 0.92, (w * 0.64) / AR);   // leave the bezel art visible beside the screen
   return { cx: w / 2, cy: HDR + avail / 2, h: sh };
 }
+// full screen with the screen as big as it goes: in front of the screen (not in the hall, nor with the game list up). A touch
+// screen keeps its own layouts (they already give the screen all the room the pad leaves) and its bar (the pause and the
+// settings have no key there); only the cabinet round the screen goes dark
+const fsMax = () => !!SET.fsMax && isFull() && view === 'play' && !libOn;
+function fsMaxSync() {
+  const on = fsMax() && !(has3d && Cab.busy()), b = document.body;   // (the cabinet fades out once the camera is up to the screen, back in as it leaves)
+  b.classList.toggle('fsmax', on); b.classList.toggle('fstop', on && !isTouch());
+  if (!on) b.classList.remove('showtop');
+}
+// the bar comes back while the mouse is at the top of the window, or its settings are open
+addEventListener('mousemove', e => { if (document.body.classList.contains('fstop')) document.body.classList.toggle('showtop', e.clientY < 56 || !$('optPop').hidden); }, { passive: true });
 let rect = null;
 const SCR_MAX = 1.3e6;   // the most dots the screen canvas is given (320×240 at 4×: 1280×960)
 let nFull = 1;           // the n the screen would have had without SCR_MAX (the scanlines keep its look)
@@ -317,7 +337,7 @@ function placeScreen() {
   disp.style.imageRendering = r / n > 1.34 ? 'pixelated' : '';
   if (disp.width !== game.w * n || disp.height !== game.h * n) { disp.width = game.w * n; disp.height = game.h * n; }
   buildScan(); dirtyScr = true;
-  placePad();
+  placePad(); fsMaxSync();
 }
 function padSize(w, h) { const dp = Math.max(104, Math.min(156, h * 0.42)); return { dp, pbs: Math.min(78, dp * 0.52) }; }
 // the header's icons in two columns at the sides while playing sideways on a touch screen (lsp); otherwise the bar
@@ -563,7 +583,7 @@ function setView(v, instant) {
   document.body.classList.toggle('hall', view === 'show');
   if (has3d) { Cab.view(v, layout, instant); $('scr').hidden = true; }
   else { $('scr').hidden = false; placeScreen(); }
-  placePad(); hint(); tutCap();
+  placePad(); fsMaxSync(); hint(); tutCap();
 }
 function hint() {
   const el = $('startHint');
@@ -1406,7 +1426,7 @@ function loop(now) {
     Cab.frame(now);
     const busy = Cab.busy();
     if (wasBusy && !busy && view === 'play') { placeScreen(); present(); $('scr').hidden = false; if (wantOP) { wantOP = false; if (boot) boot.go(); else if (!game.playing() && !Chip.cur) Chip.play('title'); } }
-    if (!wasBusy && busy) $('scr').hidden = true;
+    if (!wasBusy && busy) { $('scr').hidden = true; fsMaxSync(); }
     wasBusy = busy;
   }
 }

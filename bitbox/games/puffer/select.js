@@ -88,8 +88,8 @@ SL.install(G, {
     gg.drawImage(back(), 0, 0);
     // ---- title
     const tk = K.back(K.k(t, 0, 16));
-    gg.save(); gg.translate(104, 16); gg.scale(tk, tk); gg.translate(-104, -16);
-    K.big('SELECT MODE', 104, 8, LOGO(2));   // (left of the clock in the top right corner)
+    gg.save(); gg.translate(100, 16); gg.scale(tk, tk); gg.translate(-100, -16);
+    K.big('SELECT MODE', 100, 8, LOGO(2));   // (left of the clock in the top right corner)
     gg.restore();
     // ---- the porthole: brass rim, the dive inside (a wipe of bubbles when the choice changes)
     SL.box(BX - 4, BY - 4, BW + 8, BH + 8, 'n', 'l', 'o', '1');
