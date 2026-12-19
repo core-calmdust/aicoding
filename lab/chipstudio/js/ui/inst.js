@@ -7,6 +7,16 @@
    FDS / N163 waves drawn by hand and the FDS modulator, the 5B's tone / noise / envelope. */
 (function () {
 'use strict';
+/* [12-19 こあ「プラグイン窓は各音源のテーマに沿ったデザインに」] the colours a canvas draws in (its "screen"), read from
+   the CSS around it, so a themed window (css/instthemes.css: a green LCD, a phosphor CRT, a blue BASIC screen) draws
+   its graphs in its own glass: --scr (the ground), --scr-ink (the r,g,b of the grid and hairlines, drawn with alpha),
+   --scr-fg / --scr-fg2 (the trace; else --acc / --acc2), --scr-tx / --scr-mu (the labels), --scr-row, --scr-hi, --scr-bar (the data's colour in place of the instrument's, on a one-ink glass). Unset:
+   the editor's own dark glass, as before. */
+function scrPal(el) {
+  const cs = getComputedStyle(el), v = (k, d) => cs.getPropertyValue(k).trim() || d, ink = v('--scr-ink', '255,255,255');
+  return { bg: v('--scr', '#0b0f15'), a: x => 'rgba(' + ink + ',' + x + ')', fg: v('--scr-fg', '') || v('--acc', ''), fg2: v('--scr-fg2', '') || v('--acc2', ''),
+    tx: v('--scr-tx', '#e6edf5'), mu: v('--scr-mu', '#6f7b8c'), row: v('--scr-row', '#121822'), hi: v('--scr-hi', '#fff'), bar: v('--scr-bar', '') };
+}
 const { shade, rgba } = window.CSColor;
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const MACROS = [['vol', 'm_vol', 64], ['arp', 'm_arp', 72], ['pit', 'm_pit', 60], ['duty', 'm_duty', 44]];
@@ -165,7 +175,7 @@ class Panel {
   // switch, an LED button. A drag is one undo step (begin on press, commit on release).
   knob(o) {
     const w = h('div', 'knob'), S = 34, R = 13, a0 = -135, a1 = 135;
-    w.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><circle class="kb" cx="17" cy="17" r="${R}"/><path class="kt"/><path class="ka"/><line class="kp" x1="17" y1="17" x2="17" y2="6"/></svg>`;
+    w.innerHTML = `<svg viewBox="0 0 ${S} ${S}"><circle class="kb" cx="17" cy="17" r="${R}"/><path class="kt"/><path class="ka"/><circle class="kc" cx="17" cy="17" r="8.5"/><line class="kp" x1="17" y1="17" x2="17" y2="6"/></svg>`;
     const val = h('span', 'kv'), lab = h('span', 'kl', o.label), tx = h('span', 'ktx'); tx.append(val, lab); w.append(tx); w.title = o.title || o.label;
     let v = o.val;
     const arc = (from, to) => { const p = a => [17 + R * Math.sin(a * Math.PI / 180), 17 - R * Math.cos(a * Math.PI / 180)], [x0, y0] = p(from), [x1, y1] = p(to); return `M${x0.toFixed(2)},${y0.toFixed(2)} A${R},${R} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`; };
@@ -284,7 +294,7 @@ class Panel {
   }
   drawSpark(cv, m, key, kind) {
     const g = this.fit(cv, () => this.drawSpark(cv, m, key, kind)), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
-    if (!m) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(2, H / 2, W - 4, 1); return; }
+    if (!m) { g.fillStyle = this.Q.a(.12); g.fillRect(2, H / 2, W - 4, 1); return; }
     const [lo, hi] = this.range(key, kind, m), n = m.v.length, sw = Math.min(4, (W - 2) / Math.max(n, 1));
     g.fillStyle = I.color;
     for (let i = 0; i < n && i * sw < W; i++) { const y = 1 + (hi - m.v[i]) / (hi - lo || 1) * (H - 2), y0 = lo < 0 ? 1 + hi / (hi - lo) * (H - 2) : H - 1; g.fillRect(1 + i * sw, Math.min(y, y0), Math.max(1, sw - 0.5), Math.max(1, Math.abs(y0 - y))); }
@@ -309,6 +319,7 @@ class Panel {
     const d = devicePixelRatio || 1, r = cv.getBoundingClientRect(); const mw = Math.round(r.width), mh = Math.round(r.height), w = Math.max(8, mw), hh = Math.max(4, mh);
     if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; cv._d = d; cv._m = mw + 'x' + mh;
     if (re) { cv._re = re; if (!cv._ro) { cv._ro = true; this.watch(cv); } }
+    this.Q = scrPal(cv);
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
   }
   watch(cv) {
@@ -331,25 +342,25 @@ class Panel {
   }
   drawGraph(G) {
     const g = this.fit(G.cv, () => this.drawGraph(G)), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
-    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const [lo, hi] = rng, vy = v => 2 + (hi - v) / (hi - lo) * (gh - 4);
     // zero line / grid
-    g.fillStyle = 'rgba(255,255,255,.06)'; for (let v = lo; v <= hi; v += (hi - lo) / 4) g.fillRect(0, Math.round(vy(v)), W, 1);
-    if (lo < 0) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, Math.round(vy(0)), W, 1); }
-    if (!m) { g.fillStyle = '#5c6878'; g.font = '600 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('none') + ' — ' + T('drawHint'), 8, gh / 2); }
-    const col = I.color;
+    g.fillStyle = this.Q.a(.06); for (let v = lo; v <= hi; v += (hi - lo) / 4) g.fillRect(0, Math.round(vy(v)), W, 1);
+    if (lo < 0) { g.fillStyle = this.Q.a(.18); g.fillRect(0, Math.round(vy(0)), W, 1); }
+    if (!m) { g.fillStyle = this.Q.mu; g.font = '600 14.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle'; g.fillText(T('none') + ' — ' + T('drawHint'), 8, gh / 2); }
+    const col = this.Q.bar || I.color;
     for (let i = 0; i < n; i++) {
       const v = m.v[i], x = 2 + i * sw, y = vy(v), y0 = lo < 0 ? vy(0) : gh - 2;
       const inLoop = m.loop >= 0 && i >= m.loop && (m.rel < 0 || i < m.rel || m.loop >= m.rel), rel = m.rel >= 0 && i >= m.rel;
       g.fillStyle = rel ? shade(col, -0.45) : inLoop ? shade(col, 0.25) : col;
       g.fillRect(x, Math.min(y, y0), Math.max(1, sw - 1), Math.max(1.5, Math.abs(y0 - y)));
-      if (sw >= 11 && G.key !== 'vol') { g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
+      if (sw >= 11 && G.key !== 'vol') { g.fillStyle = this.Q.a(.6); g.font = '600 9px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic'; }
     }
     // loop / release lanes under the bars: upper = loop, lower = release (a flag at the step, the span after it)
     const lh = (H - gh) / 2, lane = (y, set, at, end, c, name, hint) => {
-      g.fillStyle = '#121822'; g.fillRect(0, y, W, lh - 1);
+      g.fillStyle = this.Q.row; g.fillRect(0, y, W, lh - 1);
       g.font = '700 9.5px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
-      if (!set) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillText(hint, 6, y + lh / 2); return; }
+      if (!set) { g.fillStyle = this.Q.a(.28); g.fillText(hint, 6, y + lh / 2); return; }
       const x = 2 + at * sw, w = Math.max(sw, (end - at) * sw - 1);
       g.fillStyle = c + '38'; g.fillRect(x, y + 1, w, lh - 3);
       g.fillStyle = c; g.fillRect(x, y + 1, 3, lh - 3); g.fillRect(x, 0, 1, gh);
@@ -358,7 +369,7 @@ class Panel {
     };
     lane(gh, m && m.loop >= 0, m ? m.loop : 0, m && m.rel > m.loop ? m.rel : n, '#5ee0c0', T('macLoop'), T('macLoopH'));
     lane(gh + lh, m && m.rel >= 0, m ? m.rel : 0, n, '#ff9d6b', T('macRel'), T('macRelH'));
-    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(2 + n * sw, 0, sw - 1, gh);
+    g.fillStyle = this.Q.a(.05); g.fillRect(2 + n * sw, 0, sw - 1, gh);
   }
   bindGraph(G) {
     const cv = G.cv; let drag = null;
@@ -678,24 +689,24 @@ class Panel {
   }
   // a sample as the chip holds it (SPU-ADPCM decoded): the whole sound, its loop shaded
   drawVag(cv, Vk) {
-    const g = this.fit(cv, () => this.drawVag(cv, Vk)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
-    const n = Vk.blocks * 28, x = CS.vag.decode(Vk, n), col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
-    if (Vk.loopB >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = Vk.loopB * 28 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    const g = this.fit(cv, () => this.drawVag(cv, Vk)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
+    const n = Vk.blocks * 28, x = CS.vag.decode(Vk, n), col = this.Q.fg || '#7fd7ff';
+    if (Vk.loopB >= 0) { g.fillStyle = this.Q.a(.06); const a = Vk.loopB * 28 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = this.Q.a(.3); g.fillRect(a, 0, 1, H); }
     g.strokeStyle = col; g.beginPath();
     for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1; i++) { const v = x[i] / 32768; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
     g.stroke();
   }
   // the SPU's envelope as a picture (the chip's own steps): held for the attack and decay and a while, then let go
   drawPsxEnv(cv, P) {
-    const g = this.fit(cv, () => this.drawPsxEnv(cv, P)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawPsxEnv(cv, P)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const t = CS.psxMs(P), lim = 4000, hold = Math.min(lim, (isFinite(t.a) ? t.a : lim) + (isFinite(t.d) ? t.d : 0) + 350), rel = Math.min(lim, isFinite(t.r) ? t.r + 60 : lim);
     const every = Math.max(1, Math.round((hold + rel) * 44.1 / 400)), pts = CS.psxCurve(P, Math.round(hold * 44.1), Math.round(rel * 44.1), every), kx = Math.round(hold * 44.1 / every);
     const sx = (W - 8) / pts.length, y = v => H - 4 - (H - 9) * v / 0x7FFF;
-    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#9db4ff';
+    const col = this.Q.fg || '#9db4ff';
     g.beginPath(); g.moveTo(4, H - 4); pts.forEach((v, i) => g.lineTo(4 + i * sx, y(v))); g.lineTo(4 + pts.length * sx, H - 4); g.closePath();
     const gr = g.createLinearGradient(0, 5, 0, H - 4); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(4 + i * sx, y(v)) : g.moveTo(4, y(v)))); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(4 + kx * sx, 5, 1, H - 9);
+    g.fillStyle = this.Q.a(.18); g.fillRect(4 + kx * sx, 5, 1, H - 9);
   }
   /* Paula's channel (paula.js): the sample (or a kit: the note picks it), as the chip holds it (signed bytes), where it
      reaches on the keyboard; no envelope of its own (the volume macro is one) */
@@ -720,25 +731,25 @@ class Panel {
     return m;
   }
   drawPaula(cv, P) {
-    const g = this.fit(cv, () => this.drawPaula(cv, P)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
-    const n = P.len, x = P.d, col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
-    if (P.ls >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = P.ls / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    const g = this.fit(cv, () => this.drawPaula(cv, P)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
+    const n = P.len, x = P.d, col = this.Q.fg || '#7fd7ff';
+    if (P.ls >= 0) { g.fillStyle = this.Q.a(.06); const a = P.ls / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = this.Q.a(.3); g.fillRect(a, 0, 1, H); }
     g.strokeStyle = col; g.beginPath();
     for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1 && i < n; i++) { const v = x[i] / 128; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
     g.stroke();
   }
   // a sample as the chip holds it (BRR decoded): the whole sound, its loop shaded
   drawBrr(cv, Bk) {
-    const g = this.fit(cv, () => this.drawBrr(cv, Bk)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
-    const n = Bk.blocks * 16, x = CS.brr.decode(Bk, n), col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#7fd7ff';
-    if (Bk.loopB >= 0) { g.fillStyle = 'rgba(255,255,255,.06)'; const a = Bk.loopB * 16 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(a, 0, 1, H); }
+    const g = this.fit(cv, () => this.drawBrr(cv, Bk)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
+    const n = Bk.blocks * 16, x = CS.brr.decode(Bk, n), col = this.Q.fg || '#7fd7ff';
+    if (Bk.loopB >= 0) { g.fillStyle = this.Q.a(.06); const a = Bk.loopB * 16 / n * W; g.fillRect(a, 0, W - a, H); g.fillStyle = this.Q.a(.3); g.fillRect(a, 0, 1, H); }
     g.strokeStyle = col; g.beginPath();
     for (let px = 0; px < W; px++) { const i0 = Math.floor(px / W * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / W * n)); let lo = 0, hi = 0; for (let i = i0; i < i1; i++) { const v = x[i] / 32768; if (v < lo) lo = v; if (v > hi) hi = v; } g.moveTo(px + 0.5, H / 2 - hi * H * 0.46); g.lineTo(px + 0.5, H / 2 - lo * H * 0.46 + 1); }
     g.stroke();
   }
   // the S-DSP's envelope as the chip runs it (its steps and rates), held for a while, then the release
   drawSpcEnv(cv, S) {
-    const g = this.fit(cv, () => this.drawSpcEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawSpcEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const R = CS.SDSP_ENV_RATE, pts = []; let e = 0, t = 0, mode = 0; const dt = 32;   // (32 samples a point: 1 ms)
     const run = (until, rel) => {
       while (t < until) {
@@ -755,31 +766,31 @@ class Panel {
     };
     const hold = 32000 * Math.min(3, Math.max(0.35, S.adsr ? 64 * (R[S.a * 2 + 1] || 0) / 32000 + 0.5 : 0.4)); run(hold, false); const kx = pts.length; run(hold + 32000 * (S.rel ? 1.6 : 0.05), true);
     const sx = (W - 8) / pts.length, y = v => H - 4 - (H - 9) * v / 0x7FF;
-    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    const col = this.Q.fg || '#b68cff';
     g.beginPath(); g.moveTo(4, H - 4); pts.forEach((v, i) => g.lineTo(4 + i * sx, y(v))); g.lineTo(4 + pts.length * sx, H - 4); g.closePath();
     const gr = g.createLinearGradient(0, 5, 0, H - 4); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach((v, i) => (i ? g.lineTo(4 + i * sx, y(v)) : g.moveTo(4, y(v)))); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(4 + kx * sx, 5, 1, H - 9);
+    g.fillStyle = this.Q.a(.18); g.fillRect(4 + kx * sx, 5, 1, H - 9);
   }
   // the SID's envelope as a picture: the attack (straight), the decay to the sustain level and the release (both curved)
   drawSidEnv(cv, S) {
-    const g = this.fit(cv, () => this.drawSidEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawSidEnv(cv, S)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const R = CS.SID_RATE, sec = r => R[r] * 256 / CS.SID_CLOCK, ta = sec(S.a), td = sec(S.d) * 3, tr = sec(S.r) * 3, hold = 0.25 * Math.max(0.15, ta + td);
     const tot = ta + Math.min(td, 4) + hold + Math.min(tr, 4), sx = (W - 8) / tot, yTop = 5, yBot = H - 4, ys = yTop + (yBot - yTop) * (1 - S.s / 15);
     const pts = [[4, yBot], [4 + ta * sx, yTop]]; let x = 4 + ta * sx;
     for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(td, 4) * u * sx, ys + (yTop - ys) * Math.exp(-4 * u)]); }
     x += Math.min(td, 4) * sx; pts.push([x + hold * sx, ys]); x += hold * sx; const kx = x;
     for (let k = 1; k <= 16; k++) { const u = k / 16; pts.push([x + Math.min(tr, 4) * u * sx, yBot + (ys - yBot) * Math.exp(-4 * u)]); }
-    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    const col = this.Q.fg || '#b68cff';
     g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineTo(pts[pts.length - 1][0], yBot); g.closePath();
     const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(kx, yTop, 1, yBot - yTop);   // the gate let go
+    g.fillStyle = this.Q.a(.18); g.fillRect(kx, yTop, 1, yBot - yTop);   // the gate let go
   }
   // a four-operator envelope: attack (AR), decay to SL (DR), the slope while held (SR), release (RR); a modulator's at
   // its depth (TL), a carrier's at full height
   drawEnv4(cv, o, isC) {
-    const g = this.fit(cv, () => this.drawEnv4(cv, o, isC)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawEnv4(cv, o, isC)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const t = (r, k) => (r <= 0 ? 1.6 : Math.min(1.6, k * Math.pow(2, -r / 4)));   // seconds-ish, longer for slower rates
     const yTop = 5, yBot = H - 4, top = yTop + (isC ? 0 : (yBot - yTop) * Math.min(1, o.tl / 64)), ys = top + (yBot - top) * Math.min(1, o.sl / 15);
     const parts = [t(o.ar, 6) * 0.6, t(o.dr, 8), 0.7, t(o.rr * 2 + 1, 8)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -789,15 +800,15 @@ class Panel {
     x += parts[1] * sx; pts.push([x, o.ar ? (o.dr ? ys : top) : yBot]);
     x += parts[2] * sx; const y3 = o.ar ? pts[2][1] + (yBot - pts[2][1]) * fallSus : yBot; pts.push([x, y3]);
     x += parts[3] * sx; pts.push([x, yBot]);
-    const col = getComputedStyle(this.edBox).getPropertyValue(isC ? '--acc' : '--acc2').trim() || (isC ? '#b68cff' : '#4fd6ff');
+    const col = (isC ? this.Q.fg : this.Q.fg2) || (isC ? '#b68cff' : '#4fd6ff');
     g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath();
     const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(pts[3][0], yTop, 1, yBot - yTop);   // the key-off point
+    g.fillStyle = this.Q.a(.18); g.fillRect(pts[3][0], yTop, 1, yBot - yTop);   // the key-off point
   }
   // an operator's envelope as a picture: attack up, decay to the sustain level, a held stretch (if sustained), release
   drawAdsr(cv, op) {
-    const g = this.fit(cv, () => this.drawAdsr(cv, op)), W = cv._w, H = cv._h; g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawAdsr(cv, op)), W = cv._w, H = cv._h; g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const tm = r => r === 0 ? 1 : 0.06 + (15 - r) / 15;   // longer for slower rates (0 = never)
     const ar = op.ar.get(), dr = op.dr.get(), sl = op.sl.get(), rr = op.rr.get(), sus = op.eg.get();
     const parts = [tm(ar) * (ar === 0 ? 1.2 : 1), tm(dr), sus ? 0.6 : 0.25, tm(rr)], tot = parts.reduce((a, b) => a + b, 0), sx = (W - 8) / tot;
@@ -807,11 +818,11 @@ class Panel {
     x += parts[1] * sx; pts.push([x, ar === 0 ? yBot : dr === 0 ? yTop : ys]);
     x += parts[2] * sx; pts.push([x, ar === 0 ? yBot : sus ? pts[2][1] : Math.min(yBot, pts[2][1] + (yBot - pts[2][1]) * 0.35)]);
     x += parts[3] * sx; pts.push([x, rr === 0 && sus ? pts[3][1] : yBot]);
-    const col = getComputedStyle(this.edBox).getPropertyValue('--acc').trim() || '#b68cff';
+    const col = this.Q.fg || '#b68cff';
     g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.lineTo(pts[pts.length - 1][0], yBot); g.closePath();
     const gr = g.createLinearGradient(0, yTop, 0, yBot); gr.addColorStop(0, col + '66'); gr.addColorStop(1, col + '08'); g.fillStyle = gr; g.fill();
     g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.stroke(); g.lineWidth = 1;
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(pts[3][0], yTop, 1, yBot - yTop);   // the key-off point
+    g.fillStyle = this.Q.a(.18); g.fillRect(pts[3][0], yTop, 1, yBot - yTop);   // the key-off point
   }
   // FDS / N163: the wave as an LCD you draw on, the zone's waves as tabs, shapes to start from; the FDS modulator
   waveModule(B, kind, L) {
@@ -869,26 +880,26 @@ class Panel {
   }
   drawWave(G) {
     const g = this.fit(G.cv, () => this.drawWave(G)), W = G.cv._w, H = G.cv._h, a = G.arr(), n = a.length, I = this.inst();
-    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const sw = (W - 4) / n;
     if (G.mod) {   // the modulator's steps: 0 +1 +2 +4 reset -4 -2 -1, drawn as bars from the middle, and the counter they walk
       const D = [0, 1, 2, 4, 0, -4, -2, -1], mid = H / 2;
-      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(0, Math.round(mid), W, 1);
+      g.fillStyle = this.Q.a(.14); g.fillRect(0, Math.round(mid), W, 1);
       let c = 0; const path = [];
       for (let i = 0; i < n; i++) {
         const v = a[i] & 7, x = 2 + i * sw, y = mid - D[v] * (H / 2 - 4) / 4;
-        g.fillStyle = v === 4 ? '#ff9d6b' : I.color; g.fillRect(x, Math.min(y, mid), Math.max(1, sw - 1), Math.max(1.5, Math.abs(mid - y)));
+        g.fillStyle = v === 4 ? '#ff9d6b' : this.Q.bar || I.color; g.fillRect(x, Math.min(y, mid), Math.max(1, sw - 1), Math.max(1.5, Math.abs(mid - y)));
         c = v === 4 ? 0 : c + D[v]; path.push([x + sw / 2, c]);
       }
       const mx = Math.max(4, ...path.map(p => Math.abs(p[1])));
-      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2; g.beginPath(); path.forEach(([x, c2], i) => { const y = mid - c2 / mx * (H / 2 - 3); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+      g.strokeStyle = this.Q.a(.7); g.lineWidth = 1.2; g.beginPath(); path.forEach(([x, c2], i) => { const y = mid - c2 / mx * (H / 2 - 3); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
       return;
     }
-    g.fillStyle = 'rgba(255,255,255,.06)'; for (let k = 1; k < 4; k++) g.fillRect(0, Math.round(k * H / 4), W, 1);
+    g.fillStyle = this.Q.a(.06); for (let k = 1; k < 4; k++) g.fillRect(0, Math.round(k * H / 4), W, 1);
     // a signed wave (the SCC's) stands on its zero line, the others on the floor
     const y0 = G.signed ? 2 + (1 - 128 / G.top) * (H - 4) : H - 2;
-    if (G.signed) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, Math.round(y0), W, 1); }
-    for (let i = 0; i < n; i++) { const v = a[i], x = 2 + i * sw, y = 2 + (1 - v / G.top) * (H - 4); g.fillStyle = I.color; g.fillRect(x, Math.min(y, y0), Math.max(1, sw - (sw > 4 ? 1 : 0)), Math.max(1, Math.abs(y0 - y))); }
+    if (G.signed) { g.fillStyle = this.Q.a(.22); g.fillRect(0, Math.round(y0), W, 1); }
+    for (let i = 0; i < n; i++) { const v = a[i], x = 2 + i * sw, y = 2 + (1 - v / G.top) * (H - 4); g.fillStyle = this.Q.bar || I.color; g.fillRect(x, Math.min(y, y0), Math.max(1, sw - (sw > 4 ? 1 : 0)), Math.max(1, Math.abs(y0 - y))); }
   }
   bindWave(G) {
     const cv = G.cv; let last = null;
@@ -905,35 +916,35 @@ class Panel {
   /* ---------- velocity zones ---------- */
   drawZones() {
     const cv = this.zones; if (!cv) return; const g = this.fit(cv, () => { if (this.zones === cv) this.drawZones(); }), I = this.inst(), W = cv._w, H = cv._h;
-    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const xv = v => 6 + v / 127 * (W - 12);
     const Ls = I.layers, nl = Ls.length;
     Ls.forEach((L, k) => {
       const a = L.from, b = k + 1 < nl ? Ls[k + 1].from : 128, sh = nl > 1 ? -0.35 + 0.7 * k / (nl - 1) : 0;
       const x0 = xv(a), x1 = xv(b);
-      g.fillStyle = k === this.S.layer ? shade(I.color, sh) : rgba(I.color, 0.28 + 0.15 * k / Math.max(1, nl - 1));
+      const zc = this.Q.bar || I.color; g.fillStyle = k === this.S.layer ? shade(zc, sh) : rgba(zc, 0.28 + 0.15 * k / Math.max(1, nl - 1));
       g.fillRect(x0, 6, x1 - x0 - 1, H - 22);
-      g.fillStyle = k === this.S.layer ? '#0b0f15' : '#dfe6ef'; g.font = '700 14px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
+      g.fillStyle = k === this.S.layer ? (this.Q.bar ? this.Q.bg : '#0b0f15') : this.Q.tx; g.font = '700 14px Outfit, "Zen Kaku Gothic New", system-ui'; g.textBaseline = 'middle';
       if (x1 - x0 > 26) g.fillText((L.name || '#' + (k + 1)).slice(0, Math.floor((x1 - x0) / 7)), x0 + 5, 6 + (H - 22) / 2);
-      if (k > 0) { g.fillStyle = '#fff'; g.fillRect(x0 - 1.5, 2, 3, H - 14); }
+      if (k > 0) { g.fillStyle = this.Q.hi; g.fillRect(x0 - 1.5, 2, 3, H - 14); }
     });
     // an instrument being dragged over the map: the zone it would land in, and the velocity it would split at
     if (this.dropV != null) {
       let k = 0; for (let i = 0; i < nl; i++) if (this.dropV >= Ls[i].from) k = i;
       const x0 = xv(Ls[k].from), x1 = xv(k + 1 < nl ? Ls[k + 1].from : 128), x = xv(this.dropV);
-      g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(x0 + 1, 7, x1 - x0 - 3, H - 24); g.setLineDash([]);
+      g.strokeStyle = this.Q.hi; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(x0 + 1, 7, x1 - x0 - 3, H - 24); g.setLineDash([]);
       g.fillStyle = '#5ee0c0'; g.fillRect(x - 1, 2, 2, H - 14); g.lineWidth = 1;
     }
     // the velocity → volume curve of the selected zone
     this.drawCurve(g);
-    g.fillStyle = '#6f7b8c'; g.font = '600 10.5px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic';
+    g.fillStyle = this.Q.mu; g.font = '600 10.5px JetBrains Mono, monospace'; g.textBaseline = 'alphabetic';
     for (const v of [0, 32, 64, 96, 127]) { if (Ls.some((L, k) => k > 0 && Math.abs(L.from - v) < 12)) continue; g.fillText(String(v), Math.min(W - 18, xv(v) - 4), H - 3); }
-    for (let k = 1; k < nl; k++) { g.fillStyle = '#e6edf5'; g.fillText(String(Ls[k].from), xv(Ls[k].from) - 6, H - 3); }
+    for (let k = 1; k < nl; k++) { g.fillStyle = this.Q.tx; g.fillText(String(Ls[k].from), xv(Ls[k].from) - 6, H - 3); }
   }
   drawCurve(g) {
     const cv = this.zones; if (!cv) return; g = g || this.fit(cv); const I = this.inst(), L = this.layer(); if (L.velVol === false) return;
     const W = cv._w, H = cv._h, xv = v => 6 + v / 127 * (W - 12);
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2; g.beginPath();
+    g.strokeStyle = this.Q.a(.55); g.lineWidth = 1.2; g.beginPath();
     for (let v = 0; v <= 127; v += 3) { const y = 6 + (H - 22) * (1 - CS.velVol(v, L.curve || 1) / 15); if (v) g.lineTo(xv(v), y); else g.moveTo(xv(v), y); }
     g.stroke(); g.lineWidth = 1;
     if (!g._full) {}
@@ -1137,12 +1148,12 @@ class Panel {
     B.append(m);
   }
   drawTaps(cv, E, t16) {
-    const g = this.fit(cv, () => this.drawTaps(cv, E, t16)), W = cv._w, H = cv._h, acc = getComputedStyle(this.fxBox).getPropertyValue('--acc').trim() || '#5ee0c0';
-    g.fillStyle = '#0b0f15'; g.fillRect(0, 0, W, H);
+    const g = this.fit(cv, () => this.drawTaps(cv, E, t16)), W = cv._w, H = cv._h, acc = this.Q.fg || '#5ee0c0';
+    g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const span = Math.max((E.delay || 1) * ((E.taps || 1) + 1), t16 * 8), x = t => 6 + t / span * (W - 12), fade = (E.fade != null ? E.fade : 45) / 100;
-    g.fillStyle = 'rgba(255,255,255,.07)'; for (let t = 0; t <= span; t += t16 * 4) g.fillRect(Math.round(x(t)), 0, 1, H);
+    g.fillStyle = this.Q.a(.07); for (let t = 0; t <= span; t += t16 * 4) g.fillRect(Math.round(x(t)), 0, 1, H);
     const bar = (t, lv, c) => { const hh = (H - 8) * lv; g.fillStyle = c; g.fillRect(Math.round(x(t)) - 2, H - 4 - hh, 4, hh); };
-    bar(0, 1, 'rgba(255,255,255,.55)');
+    bar(0, 1, this.Q.a(.55));
     for (let k = 1; k <= (E.taps || 1); k++) bar((E.delay || 1) * k, Math.pow(fade, k), acc);
   }
 }
