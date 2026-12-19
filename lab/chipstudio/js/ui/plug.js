@@ -111,7 +111,7 @@ const Plugs = {
       zoom(z) { W.z = z; el.style.zoom = z; sz.textContent = Math.round(z * 100) + '%'; W.fit(); self.poke(); },
       // a new scale with the window's top-left corner staying where it is on the screen
       scale(z) { const r = el.getBoundingClientRect(); W.z = z; el.style.zoom = z; el.style.left = r.left / z + 'px'; el.style.top = r.top / z + 'px'; sz.textContent = Math.round(z * 100) + '%'; },
-      redraw() { if (o.resized) o.resized(W); else W.sync(); self.poke(); },
+      redraw() { if (F && o.scaleGrip) W.fsize(W.fw, W.fh); if (o.resized) o.resized(W); else W.sync(); self.poke(); },
       fit() { const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight; let x = r.left, y = r.top; x = clamp(x, 8 - r.width + 120, vw - 120); y = clamp(y, 4, vh - 44); if (x !== r.left || y !== r.top) { el.style.left = x / (W.z || 1) + 'px'; el.style.top = y / (W.z || 1) + 'px'; } },
     };
     this.wins[o.id] = W;
@@ -119,7 +119,7 @@ const Plugs = {
        its width and its body's height (its contents laid out again, a bigger waveform), not its scale */
     const F = o.free, fmax = () => [Math.max(F.minW, innerWidth / (W.z || 1) - 24), Math.max(F.minH, innerHeight / (W.z || 1) - 90)];
     W.fsize = (w, hh) => { const [mw, mh] = fmax(); W.fw = Math.round(clamp(w, F.minW, mw)); W.fh = Math.round(clamp(hh, F.minH, mh)); el.style.width = W.fw + 'px'; bd.style.height = W.fh + 'px'; };
-    if (F) { const s0 = store()[o.id] || {}; el.classList.add('free'); W.fsize(s0.fw || F.w, s0.fh || F.h); gr.title = T('plugGripSz'); }
+    if (F) { const s0 = store()[o.id] || {}; el.classList.add('free'); W.fsize(o.scaleGrip ? F.w : s0.fw || F.w, s0.fh || F.h); if (!o.scaleGrip) gr.title = T('plugGripSz'); }
     // where it was (else cascaded from the middle), its size
     const s = store()[o.id] || {}, z = s.z >= ZMIN && s.z <= ZMAX ? s.z : 1;
     W.zoom(z);
@@ -149,7 +149,9 @@ const Plugs = {
     // the corner: drag to scale (the pointer's move along the window's diagonal; near 100 % it snaps), double-click: 100 %
     gr.onpointerdown = e => {
       if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); W.raise(); gr.setPointerCapture(e.pointerId);
-      if (F) {   // (a free window: the corner follows the pointer)
+      /* [12-19 こあ「プラグインインストのサイズを変更したときに拡大縮小されず」] o.scaleGrip: a free window (its height
+         fitted to its contents by its owner) whose corner scales it as the others' do */
+      if (F && !o.scaleGrip) {   // (a free window: the corner follows the pointer)
         const zz = W.z || 1, w0 = W.fw, h0 = W.fh, x0 = e.clientX, y0 = e.clientY; let nw = w0, nh = h0, raf = 0; el.classList.add('rs');
         const apply = () => { raf = 0; W.fsize(nw, nh); W.redraw(); };
         gr.onpointermove = ev => { nw = w0 + (ev.clientX - x0) / zz; nh = h0 + (ev.clientY - y0) / zz; if (!raf) raf = requestAnimationFrame(apply); };
@@ -166,7 +168,7 @@ const Plugs = {
       };
       gr.onpointerup = gr.onpointercancel = () => { gr.onpointermove = gr.onpointerup = gr.onpointercancel = null; if (raf) { cancelAnimationFrame(raf); apply(); } el.classList.remove('rs'); W.fit(); keep(o.id, { z: W.z, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); W.redraw(); };
     };
-    gr.ondblclick = () => { if (F) { W.fsize(F.w, F.h); W.fit(); keep(o.id, { fw: W.fw, fh: W.fh }); W.redraw(); return; } W.scale(1); W.fit(); keep(o.id, { z: 1, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); W.redraw(); };
+    gr.ondblclick = () => { if (F && !o.scaleGrip) { W.fsize(F.w, F.h); W.fit(); keep(o.id, { fw: W.fw, fh: W.fh }); W.redraw(); return; } W.scale(1); W.fit(); keep(o.id, { z: 1, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); W.redraw(); };
     un.onclick = () => this.app.undo(); re.onclick = () => this.app.redo();
     if (o.power) pw.onclick = () => { o.power.set(!o.power.get()); W.sync(); }; else pw.disabled = true;
     // presets

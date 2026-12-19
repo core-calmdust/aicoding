@@ -210,7 +210,7 @@ class DacFx {
     this.C = new Float64Array(NC); this.S = [new Float64Array(9), new Float64Array(9)];
     this.rng = new Uint32Array([0x9E3779B9 ^ (seed | 0), 0x85EBCA6B ^ (seed | 0)]); if (!this.rng[0]) this.rng[0] = 1; if (!this.rng[1]) this.rng[1] = 1;
     this.hc = new Float64Array(6); this.hs = new Float64Array(6); this.hc.fill(1);   // the hum's harmonics (cos, sin)
-    this.mixC = 0; this.gC = 1; this.gT = 1; this.on = false;
+    this.mixC = 0; this.gC = 1; this.gT = 1; this.on = false; this.fast = false;
   }
   set(C) { this.C.set(C); }
   // one side's sample: the converter, the circuit, the noise (the hum is added by the caller)
@@ -238,7 +238,11 @@ class DacFx {
   run(A, B, n) {
     const C = this.C, mT = this.on ? C[2] : 0, m0 = this.mixC, g0 = this.gC, gT = this.gT;
     const inv = C[0], FS = C[1], og = C[3], dcA = C[4], t = C[5], hr = C[7], hpA = C[8], k = C[9], bb = C[10], tb = C[11], kn = C[12], lp = C[13];
-    const b0 = C[14], b1 = C[15], b2 = C[16], a1 = C[17], a2 = C[18], xt = C[19], hiss = C[20], hum = C[21], H = C[22], atk = C[23], rel = C[24], gk = C[25];
+    const b0 = C[14], b1 = C[15], b2 = C[16], a1 = C[17], a2 = C[18], xt = C[19], hiss = C[20], hum = C[21], H = C[22], atk = C[23], gk = C[25];
+    /* [12-19 こあ「再生停止中にも DAC が機能してる？微弱の信号が出てる」] the noise's gate lets go in 1.5 s while a song
+       plays (the hiss stays through its rests) and in 0.1 s when it is stopped (fast: the renderer's), so the hiss and
+       the hum end with the last sound instead of seconds after it */
+    const rel = this.fast ? Math.pow(C[24], 15) : C[24];
     const hc = this.hc, hs = this.hs;
     for (let i = 0; i < n; i++) {
       const u = (i + 1) / n, mix = m0 + (mT - m0) * u, g = g0 + (gT - g0) * u;

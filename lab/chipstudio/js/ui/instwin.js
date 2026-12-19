@@ -219,9 +219,9 @@ function open(A, chId) {
     power: { get: () => !app.S.mute.has(chId), set: on => { if (on) app.S.mute.delete(chId); else app.S.mute.add(chId); app.sendMute(); app.refreshTracks(); } },
     get: () => CS.clone(app.P.insts[X.own.inst] || {}),
     set: v => { const I = app.P.insts[X.own.inst]; if (!I) return; app.editProj(() => { for (const k of Object.keys(I)) delete I[k]; Object.assign(I, v); }); },
-    free: { w: 1120, h: 700, minW: 760, minH: 420 },
+    free: { w: 1120, h: 700, minW: 760, minH: 420 }, scaleGrip: true,   // (the corner scales it: the height is its contents', fitH)
     valid: () => CS.channels(app.P).some(c => c.id === chId),
-    sync: () => sync1(X), resized: () => redraw(X),
+    sync: () => sync1(X), resized: () => { redraw(X); fitH(X); },
     onClose: () => { X.view.hear(null); wins.delete(chId); upd(); } });
   Object.assign(X, { el: w.el, w });
   wins.set(chId, X); head(X);
