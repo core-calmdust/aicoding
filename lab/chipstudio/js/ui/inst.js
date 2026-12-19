@@ -209,6 +209,8 @@ class Panel {
     svg.addEventListener('wheel', e => { e.preventDefault(); begin(); set(v + (e.deltaY < 0 ? 1 : -1) * (o.step || 1) * (e.shiftKey ? 1 : Math.max(1, Math.round((o.max - o.min) / 40)))); end(); }, { passive: false });
     svg.addEventListener('dblclick', () => { if (o.def == null) return; begin(); set(o.def); end(); if (o.after) o.after(); });
     if (o.cls) w.classList.add(o.cls);
+    // (the plugin window's own controls drive a knob's value through this: the envelope pads, instpro.js)
+    w.api = { o, get: () => v, begin, set, end: () => { end(); if (o.after) o.after(); } };
     if (o.pk) { w.dataset.pk = o.pk; w._show = nv => { if (nv === v) return; v = nv; show(); }; w._own = () => o.val; }
     show(); return w;
   }

@@ -415,3 +415,65 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .iwkeys>i em{font:700 calc(9px*var(--fz,1)) var(--mono);font-style:normal;color:#5d6878;margin-bottom:3px;pointer-events:none}
 .iwkeys>i.wk.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,var(--pa)) 55%,#fff),color-mix(in srgb,var(--acc,var(--pa)) 80%,#fff))}
 .iwkeys>i.bk.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,var(--pa)) 80%,#000),var(--acc,var(--pa)))}
+
+/* [12-19 こあ「もっと単体のプラグインとして。ADSR をグラフィカルに操作。最高峰のインストプラグイン」] the window's own
+   controls (instpro.js): the envelope pads, the window's knobs, the FMs across the width */
+.iwgrid.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.iwgrid.wide .iwT{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.envpad{position:relative;margin:2px 0 4px}
+.envpad canvas{display:block;width:100%;height:calc(128px*var(--fz,1));border-radius:7px;cursor:ns-resize;touch-action:none;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 26%,rgba(255,255,255,.06)),inset 0 8px 18px rgba(0,0,0,.35)}
+.envpad .eplb{display:grid;grid-template-columns:repeat(var(--n),1fr);margin-top:4px}
+.envpad .eplb span{text-align:center;font:700 calc(11.5px*var(--fz,1)) var(--mono);letter-spacing:.08em;color:color-mix(in srgb,var(--acc) 55%,#c9d2dd)}
+.envpad .eplb span.out{color:#c9d2dd}
+.mod.haspad>.envpad canvas{height:calc(150px*var(--fz,1))}
+.ops4 .op.haspad .envpad canvas{height:calc(140px*var(--fz,1))}
+/* the knob: a cap in a ring of ticks */
+.pw[data-id^="inst"] .knob.pk{min-width:54px;gap:2px}
+.pw[data-id^="inst"] .knob.pk.h{flex-direction:column;gap:2px}
+.pw[data-id^="inst"] .knob.pk.h .ktx{align-items:center}
+.pw[data-id^="inst"] .knob.pk svg{width:calc(46px*var(--fz,1));height:calc(46px*var(--fz,1));overflow:visible}
+.pw[data-id^="inst"] .knob.pk.xs svg{width:calc(40px*var(--fz,1));height:calc(40px*var(--fz,1))}
+.pw[data-id^="inst"] .knob.pk .ktk line{stroke:rgba(255,255,255,.22);stroke-width:.8;stroke-linecap:round}
+.pw[data-id^="inst"] .knob.pk .kb{stroke:rgba(0,0,0,.6);stroke-width:.8;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.55))}
+.pw[data-id^="inst"] .knob.pk .kt{stroke:rgba(255,255,255,.07);stroke-width:2.6;stroke-linecap:round}
+.pw[data-id^="inst"] .knob.pk .ka{stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--acc) 70%,transparent))}
+.pw[data-id^="inst"] .knob.pk .kp{stroke:#f2f5f9;stroke-width:1.9;stroke-linecap:round}
+.pw[data-id^="inst"] .knob.pk svg:hover .kb{stroke:color-mix(in srgb,var(--acc) 60%,transparent)}
+.pw[data-id^="inst"] .knob.pk .kv{font:600 calc(12.5px*var(--fz,1)) var(--mono);color:#e9eef5;background:rgba(0,0,0,.32);border-radius:4px;padding:0 5px;margin-top:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.pw[data-id^="inst"] .knob.pk .kl{font:700 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.1em;color:color-mix(in srgb,var(--acc) 50%,#aeb8c5);margin-top:2px;text-transform:uppercase}
+:lang(ja) .pw[data-id^="inst"] .knob.pk .kl{letter-spacing:.02em}
+.pw[data-id^="inst"] .krow{gap:8px 14px}
+/* the switches: lit pills */
+.pw[data-id^="inst"] .led{border-radius:999px;background:linear-gradient(#141a22,#0d1218);border-color:rgba(255,255,255,.09);padding:0 10px 0 8px}
+.pw[data-id^="inst"] .led.on{background:linear-gradient(color-mix(in srgb,var(--acc) 22%,#141a22),color-mix(in srgb,var(--acc) 10%,#0d1218));border-color:color-mix(in srgb,var(--acc) 55%,transparent);color:#fff}
+/* the FM: the algorithms large, the operators in their colours */
+.pw[data-id^="inst"] .seg.algs .sg{gap:6px;background:none;border:0}
+.pw[data-id^="inst"] .seg.algs .sg button{border:1px solid rgba(255,255,255,.07);border-radius:8px;background:rgba(0,0,0,.22);padding:6px 4px 3px}
+.pw[data-id^="inst"] .seg.algs .sg button.on{border-color:color-mix(in srgb,var(--acc) 60%,transparent);background:color-mix(in srgb,var(--acc) 12%,rgba(0,0,0,.22));box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),0 0 14px color-mix(in srgb,var(--acc) 18%,transparent)}
+.pw[data-id^="inst"] .seg.algs svg.alg{height:calc(34px*var(--fz,1))}
+.pw[data-id^="inst"] svg.alg .cr{fill:var(--oc)}
+.pw[data-id^="inst"] svg.alg .md{fill:#0c1118;stroke:var(--oc);stroke-width:1.2}
+.pw[data-id^="inst"] .seg.algs button:not(.on) svg.alg rect{opacity:.6}
+.pw[data-id^="inst"] .ops4 .op{padding:8px 9px 9px}
+.pw[data-id^="inst"] .ops4 .oph{margin-bottom:6px}
+.pw[data-id^="inst"] .ops4 .oph .opn{font:700 calc(15px*var(--fz,1)) var(--mono);letter-spacing:.08em}
+.pw[data-id^="inst"] .op .krow.iwopc{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 4px;margin-top:6px}
+.pw[data-id^="inst"] .op .krow.iwopc .knob{min-width:44px}
+.pw[data-id^="inst"] .op .krow.iwopc .led,.pw[data-id^="inst"] .op .krow.iwopc select{align-self:center}
+.pw[data-id^="inst"] .fmtop{display:flex;align-items:center;gap:14px}
+.pw[data-id^="inst"] .fmtop .seg.algs{flex:1;min-width:0}
+.pw[data-id^="inst"] .fmtop>.krow{margin:0;flex:none;flex-wrap:nowrap}
+.pw[data-id^="inst"] .ssgl{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.pw[data-id^="inst"] .ssgl span{font:700 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.08em;color:color-mix(in srgb,var(--acc) 50%,#aeb8c5)}
+.pw[data-id^="inst"] .op .oph{display:flex;align-items:center;gap:6px}
+.pw[data-id^="inst"] .op .oph .opr{margin-left:auto}
+.pw[data-id^="inst"] .op .opsw{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pw[data-id^="inst"] .ops4 .op .opsw{margin-left:6px}
+.pw[data-id^="inst"] .op .opsw .led{height:calc(21px*var(--fz,1));padding:0 7px 0 6px;font-size:calc(11px*var(--fz,1));gap:4px}
+.pw[data-id^="inst"] .op .opsw .led i{width:6px;height:6px}
+.pw[data-id^="inst"] .op .krow.iwopc{flex-wrap:nowrap;align-items:center}
+.pw[data-id^="inst"] .op .krow.iwopc{justify-content:flex-start;gap:6px 14px}
+.fltpad canvas{display:block;width:100%;height:calc(120px*var(--fz,1));border-radius:7px;cursor:crosshair;touch-action:none;margin:8px 0 2px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 26%,rgba(255,255,255,.06)),inset 0 8px 18px rgba(0,0,0,.35)}
+.pw[data-id^="inst"] .mac canvas.graph{height:calc(160px*var(--fz,1))!important}
