@@ -37,6 +37,8 @@ const MOTIF = {
   hito: '<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M14 84C30 22 62 18 78 54S124 98 150 30" stroke-width="7"/><path d="M150 30 172 14" stroke-width="3" stroke-dasharray="1 9"/></g><g><circle cx="14" cy="84" r="8"/><circle cx="46" cy="33" r="5"/><circle cx="78" cy="54" r="5"/><circle cx="116" cy="80" r="5"/><circle cx="150" cy="30" r="8"/></g>',
   hashi: '<g stroke="#000" stroke-linecap="round" fill="none"><path d="M40 24H112M40 32H112" stroke-width="4"/><path d="M28 40V84" stroke-width="4"/><path d="M128 40V72M136 40V72" stroke-width="4"/><path d="M44 96H118" stroke-width="4"/></g><g fill="none" stroke="#000" stroke-width="5"><circle cx="28" cy="28" r="12"/><circle cx="132" cy="28" r="12"/><circle cx="28" cy="96" r="12"/><circle cx="132" cy="86" r="12"/></g>',
   zeroone: (() => { const D = ['010110', '101001', '011010', '100101']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 26, Y = 6 + y * 26; s += d === '1' ? `<rect x="${X}" y="${Y}" width="20" height="20" rx="5"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="16.4" height="16.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
+  // まぜまぜポーション: three bottles with layers of potion, one corked
+  potion: '<g fill="none" stroke="#000" stroke-width="4" stroke-linejoin="round"><path d="M26 14h16M28 14v10c-8 3-12 9-12 16v52a6 6 0 0 0 6 6h24a6 6 0 0 0 6-6V40c0-7-4-13-12-16V14"/><path d="M80 30h16M82 30v8c-7 3-10 8-10 14v40a6 6 0 0 0 6 6h20a6 6 0 0 0 6-6V52c0-6-3-11-10-14v-8"/><path d="M132 22h16M134 22v10c-8 3-12 9-12 16v44a6 6 0 0 0 6 6h24a6 6 0 0 0 6-6V48c0-7-4-13-12-16V22"/></g><g><path d="M16 70h36v22a6 6 0 0 1-6 6H22a6 6 0 0 1-6-6z"/><path d="M16 52h36v10H16z"/><path d="M72 76h34v16a6 6 0 0 1-6 6H78a6 6 0 0 1-6-6z"/><path d="M122 56h36v36a6 6 0 0 1-6 6h-24a6 6 0 0 1-6-6z"/><rect x="131" y="10" width="18" height="12" rx="3"/></g>',
   // パールめぐり: a loop of cord through the grid, white pearls on its straights and black pearls on its corners
   pearl: '<path d="M24 20H96V56H156V96H60V72H24Z" fill="none" stroke="#000" stroke-width="5" stroke-linejoin="round"/><g fill="#fff" stroke="#000" stroke-width="4"><circle cx="60" cy="20" r="9"/><circle cx="126" cy="56" r="9"/><circle cx="108" cy="96" r="9"/><circle cx="24" cy="46" r="9"/></g><g><circle cx="96" cy="20" r="10"/><circle cx="156" cy="96" r="10"/><circle cx="60" cy="72" r="10"/></g>',
   // ほしぬいキルト: stitched patches, a seam and stars
@@ -300,6 +302,10 @@ const S7 = {
     const c = x + 5.2, f = v => v.toFixed(1); return d === '1' ? `<path fill="currentColor" fill-rule="evenodd" d="M${f(x + 3)} ${y}h4.4a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-4.4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM${f(c + 1.3)} ${f(y + 3)}V${f(y + 12)}H${f(c - 1.1)}V${f(y + 6)}L${f(c - 3)} ${f(y + 7)}V${f(y + 4.8)}L${f(c - .6)} ${f(y + 3)}Z"/>`
       : `<rect x="${x + .9}" y="${y + .9}" width="8.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="${x + 5.2}" y="${y + 11.6}" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="11" fill="currentColor">0</text>`; }).join('')
     + (n === 7 ? '<path d="M12 11 13.5 4l4 4 2.5-5 2.5 5 4-4 1.5 7Z" fill="currentColor"/>' : '')),
+  // まぜまぜポーション: a bottle filling a layer a day; the seventh full, corked, under a star
+  potion: [1, 2, 3, 4, 5, 6, 7].map(n => { const lv = Math.min(4, Math.ceil(n * 4 / 7)); let g = `<path d="M16 6h8M17 6v5c-4 2-6 4.5-6 8v13a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V19c0-3.5-2-6-6-8V6" ${SW} stroke-width="2.2" stroke-linejoin="round"/>`;
+    for (let k = 0; k < lv; k++) g += `<rect x="12.4" y="${28.6 - k * 4.6}" width="15.2" height="3.8" rx="${k ? 0 : 1.6}" fill="currentColor" opacity="${(.55 + k * .15).toFixed(2)}"/>`;
+    return g + (n === 7 ? '<rect x="15.5" y="2" width="9" height="5.4" rx="1.5" fill="currentColor"/><path d="M33 4l1.1 2.4 2.6.3-1.9 1.8.5 2.6-2.3-1.3-2.3 1.3.5-2.6-1.9-1.8 2.6-.3z" fill="currentColor"/>' : ''); }),
   // パールめぐり: a ring of cord gathering a pearl each day; the seventh a full necklace under a crown
   pearl: [1, 2, 3, 4, 5, 6, 7].map(n => { const cy = n === 7 ? 23 : 20, r = n === 7 ? 11 : 13; let g = `<circle cx="20" cy="${cy}" r="${r}" ${SW} stroke-width="2"/>`;
     for (let i = 0; i < 6; i++) { const a = (i / 6 - .25) * Math.PI * 2, x = (20 + r * Math.cos(a)).toFixed(1), y = (cy + r * Math.sin(a)).toFixed(1);
@@ -359,17 +365,18 @@ const INK = {
   gallery: ['#d9822b', '#c0563a', '#4f7fa8', '#5f9a4a', '#8a5fc0', '#a8834f', '#e0a41c'],
   camp: ['#4e8a3a', '#6f9a3a', '#e0702e', '#3f8a6a', '#9a6a3c', '#2f6e8a', '#e0a41c'],
   pearl: ['#a8545f', '#c27a5a', '#6f8f86', '#4f6fa0', '#9a5f8f', '#b0866a', '#e0a41c'],
+  potion: ['#a05cc9', '#e0483e', '#2f9e5c', '#3b5bd3', '#f08c27', '#22b3ab', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', gallery: 'dots', camp: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', potion: 'dots', gallery: 'dots', camp: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', gallery: 'gallery', camp: 'camp', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', potion: 'potion', gallery: 'gallery', camp: 'camp', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 
 /* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
    実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯

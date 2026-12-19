@@ -1636,6 +1636,41 @@
       g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
       return g;
     },
+    potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
+      // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
+      // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
+      // glass, the layers short cylinders, the tray one rounded block with a low rail)
+      const TT = T(), g = new TT.Group();
+      let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const oak = M({ map: canvasTex('ptnOak', 512, 256, (c, W, H) => { c.fillStyle = '#b5814c'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '108,62,28' : '255,226,180'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 3, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 4; k++) { c.strokeStyle = 'rgba(100,55,24,.2)'; c.lineWidth = 2; c.beginPath(); c.ellipse(rnd() * W, rnd() * H, 30, 6, 0, 0, 7); c.stroke(); } }), roughness: .5, clearcoat: .3, clearcoatRoughness: .5, bump: false });
+      const TW = 7.4, TD = 2.6;
+      g.add(mesh(RT(TW, .34, TD, .14, 2, 3), oak, 0, .17, 0));
+      [-1, 1].forEach(s => g.add(mesh(RT(TW - .1, .28, .16, .07, 2, 2), oak, 0, .34 + .14, s * (TD / 2 - .14))));   // the low rails, front and back
+      const glass = M({ color: 0xf2f7ff, roughness: .05, transparent: true, opacity: .3, depthWrite: false, clearcoat: 1, clearcoatRoughness: .05, bump: false });
+      const rimM = M({ color: 0xffffff, roughness: .1, transparent: true, opacity: .6, bump: false });
+      const corkM = M({ map: canvasTex('ptnCork', 64, 64, (c, W) => { c.fillStyle = '#c68b4c'; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 260; k++) { c.fillStyle = rnd() < .5 ? 'rgba(90,50,20,.35)' : 'rgba(255,220,170,.3)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } }), roughness: .85, bumpScale: .01 });
+      const POT = [0xd8413a, 0xf0c03a, 0x4aa2e6, 0x5fae6a, 0x8b4fd2], LM = {};
+      const liq = k => LM[k] || (LM[k] = M({ color: POT[k], roughness: .2, emissive: POT[k], emissiveIntensity: .1, bump: false }));
+      const R = .42, LH = .4, CAP = 4, BH = CAP * LH + .16;
+      const glassG = share(new TT.LatheGeometry([[0, 0], [R * .9, 0], [R, .06], [R, BH], [R * .9, BH + .14], [R * .5, BH + .3], [R * .46, BH + .52], [R * .54, BH + .56], [R * .5, BH + .62]].map(([r, y]) => new TT.Vector2(r, y)), 18));
+      const layerG = share(new TT.CylinderGeometry(R * .88, R * .88, LH, 16)), corkG = share(new TT.CylinderGeometry(R * .44, R * .38, .36, 14)), rimG = share(new TT.TorusGeometry(R * .52, .035, 6, 20));
+      const bottle = (layers, corked, x, z) => { const b = new TT.Group();
+        layers.forEach((k, i) => b.add(mesh(layerG, liq(k), 0, .08 + i * LH + LH / 2, 0)));
+        const gl = mesh(glassG, glass); gl.castShadow = false; b.add(gl);
+        const rm = mesh(rimG, rimM, 0, BH + .58, 0); rm.rotation.x = Math.PI / 2; rm.castShadow = false; b.add(rm);
+        if (corked) b.add(mesh(corkG, corkM, 0, BH + .7, 0));
+        b.position.set(x, .34, z); b.rotation.y = rnd() * 6.28; return b; };
+      const SET = [[[0, 0, 0, 0], 1], [[1, 1, 1, 1], 1], [[3, 4, 3], 0], [[2, 2, 2, 2], 1], [[], 0]];
+      SET.forEach(([L, c], i) => g.add(bottle(L, c, (i - 2) * 1.34, (i % 2 ? .12 : -.1))));
+      // the spare cork lying on its side, and two drops spilt on the table (violet and sage)
+      const sc = mesh(corkG, corkM, TW / 2 + .5, R * .4, .7); sc.rotation.set(0, .6, Math.PI / 2); g.add(sc);
+      const dropG = share(new TT.SphereGeometry(.16, 12, 8));
+      [[4, TW / 2 + .9, -.5, 1], [3, TW / 2 + .45, -.95, .7]].forEach(([k, x, z, s]) => { const d = mesh(dropG, liq(k), x, .03, z); d.scale.set(s * 1.3, .28, s); g.add(d); });
+      return g;
+    },
     gallery() {   // ともしびギャラリー (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 gallery floor on a walnut tray —
       // honey parquet cells, plaster wall blocks with cream tops (the numbered ones carry a brass plate with the count), the puzzle nearly
       // solved: seven brass oil lamps lit, their floor glowing warm along the rows and columns they light, the last lamp lifting off over
