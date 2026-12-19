@@ -361,6 +361,7 @@
     sumcross: () => fromIcon('sumcross'),
     quilt: () => fromIcon('quilt'),
     gallery: () => fromIcon('gallery'),
+    potion: () => fromIcon('potion'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
       // the loop behind it (the icon's cord is one tube round the whole patch, so the piece is built here)
       const g = new T.Group(), P = pearlKit(), R = .66;
@@ -1298,6 +1299,37 @@
       const led = (x, z, lit) => { g.add(at(mesh(new T.CylinderGeometry(.15, .15, .04, 24), ring), x, .02, z)); const l = mesh(new T.CylinderGeometry(.1, .12, .08, 24), lit ? on : off); l.castShadow = false; g.add(at(l, x, .06, z)); };
       const E = 1.74; [-1, 0, 1].forEach(v => { led(E, v * K, v !== 0); led(v * K, E, v !== 1); });
       g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
+      return g;
+    },
+    potion() {   // まぜまぜポーション (2026-12-20): a short oak shelf board with two corked bottles already sorted (one colour each), a mixed
+      // bottle of three layers, and a big round-bellied potion bottle tipping over them, its top colour pouring in a thin stream
+      const g = new T.Group();
+      const oak = C(0xb07a45, { roughness: .62 }), cork = C(0xc68b4c, { roughness: .8 });
+      const glass = M({ color: 0xf4f9ff, roughness: .06, metalness: 0, transparent: true, opacity: .32, depthWrite: false });
+      const rim = C(0xffffff, { roughness: .1, transparent: true, opacity: .55 });
+      const POT = [0xe0483e, 0xf3cb37, 0x4aa6ea, 0x2f9e5c, 0x8b4fd2];
+      const liquid = hex => C(hex, { roughness: .18, emissive: hex, emissiveIntensity: .12 });
+      // a straight bottle: layers (bottom first), each .2 tall, under a glass sleeve; corked when sorted
+      const bottle = (layers, corked, cap = 4) => { const b = new T.Group(), R = .17, H = cap * .2 + .12;
+        layers.forEach((c, k) => b.add(at(mesh(new T.CylinderGeometry(R * .86, R * .86, .2, 28), liquid(POT[c])), 0, .06 + k * .2 + .1, 0)));
+        b.add(at(mesh(new T.LatheGeometry([[0, 0], [R, 0], [R, H], [R * .55, H + .1], [R * .5, H + .2], [R * .56, H + .23], [R * .5, H + .26]].map(([r, y]) => new T.Vector2(r, y)), 32), glass), 0, 0, 0));
+        b.add(at(mesh(new T.TorusGeometry(R * .54, .018, 8, 28), rim), 0, H + .23, 0, Math.PI / 2, 0, 0));
+        if (corked) b.add(at(mesh(new T.CylinderGeometry(R * .46, R * .42, .16, 20), cork), 0, H + .3, 0));
+        return b; };
+      // the shelf: a thick plank, its front edge rounded
+      g.add(at(rbox(2.6, .26, 1.1, .1, oak), 0, 0, 0));
+      g.add(at(bottle([0, 0, 0, 0], true), -.8, .26, -.12));
+      g.add(at(bottle([3, 3, 3, 3], true), -.28, .26, .18));
+      g.add(at(bottle([2, 1], false), .42, .26, -.05));
+      // the hero: a round flask of three layers tipping towards the mixed bottle, a stream of its top colour
+      const fl = new T.Group();
+      fl.add(at(mesh(new T.SphereGeometry(.32, 24, 16, 0, Math.PI * 2, Math.PI * .42, Math.PI * .58), liquid(POT[1])), 0, .32, 0));
+      fl.add(at(mesh(new T.CylinderGeometry(.27, .3, .14, 24), liquid(POT[4])), 0, .42, 0));
+      fl.add(at(mesh(new T.SphereGeometry(.345, 28, 20), glass), 0, .34, 0));
+      fl.add(at(mesh(new T.CylinderGeometry(.11, .13, .34, 20, 1, true), glass), 0, .78, 0));
+      fl.add(at(mesh(new T.TorusGeometry(.12, .02, 8, 24), rim), 0, .95, 0, Math.PI / 2, 0, 0));
+      g.add(HERO(at(fl, .95, 1.25, .1, 0, 0, .95)));
+      const st = mesh(new T.CylinderGeometry(.035, .03, .62, 10), liquid(POT[4])); g.add(at(st, .5, 1.02, .08, 0, 0, .25));
       return g;
     },
     gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
@@ -3003,7 +3035,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {

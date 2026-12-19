@@ -35,7 +35,10 @@ function slotsUpd() {
   for (const b of slotsEl.children) { const k = b.dataset.k, p = FX(k); b.classList.toggle('ins', !!p); b.classList.toggle('on', !!(p && p.on)); b.classList.toggle('open', P.isOpen('mfx-' + k)); b.querySelector('em').textContent = p ? (p.on ? 'ON' : 'BYP') : ''; }
 }
 function insert(k) {
-  const a = A(); a.begin('all'); a.P.mfx = a.P.mfx || {}; a.P.mfx[k] = CS.mfxNorm(k, k === 'lim' ? {} : {}); a.commit(); a.save(); sendNow(); slotsUpd();
+  // (a new COMP starts on its EASY page's middle-of-the-road setting: AMOUNT 30, the same gentle hold on any song)
+  const a = A(); a.begin('all'); a.P.mfx = a.P.mfx || {}; const o = a.P.mfx[k] = CS.mfxNorm(k, k === 'comp' ? { easy: EZ } : {});
+  if (k === 'comp') o.p.forEach(c => easyApply(c, o.easy));
+  a.commit(); a.save(); sendNow(); slotsUpd();
 }
 function remove(k) {
   P.close('mfx-' + k); const a = A(); a.begin('all'); if (a.P.mfx) { delete a.P.mfx[k]; if (!Object.keys(a.P.mfx).length) delete a.P.mfx; } a.commit(); a.save(); sendNow(); slotsUpd();
@@ -360,87 +363,258 @@ function eqWin() {
 const CPP = (n, p, x, g) => ({ n, g, v: Object.assign({ p: [Object.assign({}, CS.MFX_CP, p), Object.assign({}, CS.MFX_CP, (x && x.p1) || p)] }, x ? Object.assign({}, x, { p1: undefined }) : {}) });
 const COMP_PRESETS = [
   CPP('Init', {}, null, 'Basic'),
-  CPP('Master Glue', { thr: -20, ratio: 1.6, att: 30, rel: 300, knee: 8, gain: 1.5, hpf: 60 }, null, 'Mastering'),
+  CPP('Master Glue', { thr: -20, ratio: 1.6, att: 30, rel: 300, knee: 8, gain: 1.5, hpf: 60, rms: 20, qtR: 1.3, mem: 25, tov: 30 }, null, 'Mastering'),
   CPP('Gentle 2:1', { thr: -18, ratio: 2, att: 25, rel: 400, knee: 6, gain: 1 }, null, 'Mastering'),
-  CPP('Transparent Leveler', { thr: -26, ratio: 1.5, att: 80, rel: 1200, knee: 12, relax: 40, curve: 80, gain: 2 }, null, 'Mastering'),
-  CPP('Warm Glue (Hygge)', { thr: -16, ratio: 2, att: 30, rel: 350, knee: 8, hygge: true, gain: 1 }, null, 'Mastering'),
-  CPP('Bass Friendly', { thr: -20, ratio: 2, att: 30, rel: 300, knee: 8, hpf: 120, gain: 1 }, null, 'Mastering'),
-  CPP('Chip Tamer (dip 3k)', { thr: -20, ratio: 2.5, att: 15, rel: 250, knee: 6, emT: 'dip', emF: 3000, emG: 6, gain: 1.5 }, null, 'Chiptune'),
+  CPP('Transparent Leveler', { thr: -26, ratio: 1.5, att: 80, rel: 1200, knee: 12, relax: 40, curve: 80, gain: 2, rms: 60, e2: 50, e2t: 1500, mem: 50 }, { gm: true }, 'Mastering'),
+  CPP('Smooth Program (RMS)', { thr: -22, ratio: 1.8, att: 40, rel: 500, knee: 10, gain: 1.5, rms: 70, ldR: 0.7, qtR: 1.4, mem: 40, e2: 30 }, null, 'Mastering'),
+  CPP('Three-Band Detector', { thr: -20, ratio: 2, att: 25, rel: 300, knee: 8, gain: 1.5, mb: true, x1: 150, x2: 3500, bw: [60, 100, 110], br: [70, 20, 0], bx: [0.6, 1, 1.5] }, null, 'Mastering'),
+  CPP('Warm Glue (Hygge)', { thr: -16, ratio: 2, att: 30, rel: 350, knee: 8, chr: 'hygge', gain: 1 }, null, 'Mastering'),
+  CPP('Tube Bus', { thr: -18, ratio: 2, att: 35, rel: 400, knee: 10, chr: 'tube', drv: 55, rms: 50, gain: 1 }, null, 'Character'),
+  CPP('Bass Friendly', { thr: -20, ratio: 2, att: 30, rel: 300, knee: 8, hpf: 120, gain: 1 }, { lnk: 100 }, 'Mastering'),
+  CPP('Upward Detail', { thr: -14, ratio: 1.5, att: 20, rel: 300, knee: 8, rms: 40, up: 6, uthr: -42, urat: 1.6 }, null, 'Mastering'),
+  CPP('Chip Tamer (dip 3k)', { thr: -20, ratio: 2.5, att: 15, rel: 250, knee: 6, emT: 'dip', emF: 3000, emG: 6, gain: 1.5, tov: 40 }, null, 'Chiptune'),
   CPP('Square Lead Control', { thr: -22, ratio: 3, att: 8, rel: 180, knee: 4, emT: 'emph', emF: 2500, emG: 6, gain: 2 }, null, 'Chiptune'),
-  CPP('Punchy Drums', { thr: -22, ratio: 4, att: 40, rel: 120, knee: 4, gain: 3 }, null, 'Character'),
-  CPP('Parallel Smash', { thr: -36, ratio: 8, att: 5, rel: 80, knee: 3, mix: 35, gain: 6 }, null, 'Character'),
-  CPP('Fast Peak Catch', { thr: -10, ratio: 6, att: 2, rel: 60, knee: 2 }, null, 'Character'),
+  CPP('Pulse Bass Safe', { thr: -20, ratio: 2.5, att: 20, rel: 250, knee: 6, gain: 1.5, mb: true, x1: 120, x2: 4000, bw: [55, 100, 100], br: [80, 20, 0], bx: [0.5, 1, 1.3] }, null, 'Chiptune'),
+  CPP('Punchy Drums', { thr: -22, ratio: 4, att: 40, rel: 120, knee: 4, gain: 3, tov: -60, tpk: 5 }, null, 'Character'),
+  CPP('Parallel Smash', { thr: -36, ratio: 8, att: 5, rel: 80, knee: 3, mix: 35, gain: 6, chr: 'diode', drv: 60 }, null, 'Character'),
+  CPP('Fast Peak Catch', { thr: -10, ratio: 6, att: 2, rel: 60, knee: 2, tov: 80 }, { look: 2 }, 'Character'),
+  CPP('Bright Air', { thr: -20, ratio: 2, att: 25, rel: 250, knee: 8, chr: 'bright', drv: 45, gain: 1 }, null, 'Character'),
   CPP('M/S Width Control', { thr: -20, ratio: 2, att: 25, rel: 300, knee: 6 }, { mode: 'ms', link: false, p1: { thr: -26, ratio: 3, att: 15, rel: 250, knee: 6 } }, 'M/S · L/R'),
-  CPP('Dual Mono Glue', { thr: -20, ratio: 1.8, att: 30, rel: 300, knee: 8 }, { mode: 'lr', link: true }, 'M/S · L/R'),
+  CPP('Dual Mono Glue', { thr: -20, ratio: 1.8, att: 30, rel: 300, knee: 8 }, { mode: 'lr', link: true, lnk: 50, lmax: 3 }, 'M/S · L/R'),
 ];
+/* [12-19 こあ2「どれもお願いします」（最高峰のマスタリングコンプと比べて足りないもの）] the styles: how the detector, the timing and
+   the colour behave, as one choice; the dynamics (threshold, ratio, attack, release, knee), the side chain's filter and
+   the make-up are kept */
+const CSD = { rms: 0, hold: 0, e2: 0, e2t: 600, e2s: 0, ldA: 1, ldR: 1, qtA: 1, qtR: 1, ldX: 6, mem: 0, tov: 0, tpk: 6, mb: false, x1: 200, x2: 3000, bw: [100, 100, 100], br: [0, 0, 0], bx: [1, 1, 1], up: 0, uthr: -40, urat: 1.5, chr: 'off', drv: 50, pre: false };
+const CST = (n, g, v) => ({ n, g, v: Object.assign({}, CSD, v) });
+const COMP_STYLES = [
+  CST('Clean', 'Basic', {}),
+  CST('Transparent', 'Mastering', { rms: 30, e2: 40, e2t: 900, mem: 30, tov: 40 }),
+  CST('Program', 'Mastering', { rms: 50, ldR: 0.7, qtR: 1.4, mem: 40, e2: 30 }),
+  CST('Bus Glue', 'Mastering', { rms: 20, ldA: 0.8, qtR: 1.3, mem: 25, tov: 30 }),
+  CST('Smooth RMS', 'Mastering', { rms: 100, e2s: 8, mem: 20 }),
+  CST('Leveler', 'Mastering', { rms: 80, hold: 30, e2: 60, e2t: 2500, mem: 60 }),
+  CST('Bass Safe', 'Mastering', { mb: true, x1: 120, x2: 4000, bw: [55, 100, 100], br: [80, 20, 0], bx: [0.5, 1, 1.3] }),
+  CST('Upward Detail', 'Mastering', { rms: 40, up: 6, uthr: -42, urat: 1.6 }),
+  CST('Opto', 'Vintage', { rms: 60, ldR: 0.5, qtR: 2.5, mem: 70, e2: 50, e2t: 1800 }),
+  CST('Vari-Mu', 'Vintage', { rms: 70, ldA: 0.7, ldR: 0.8, qtR: 1.5, e2: 40, chr: 'tube', drv: 40 }),
+  CST('FET', 'Vintage', { ldA: 2, ldR: 1.6, qtR: 0.8, tov: -30, chr: 'diode', drv: 45 }),
+  CST('Punch', 'Character', { tov: -70, tpk: 5, ldR: 1.4, qtR: 0.8 }),
+  CST('Tight Low', 'Character', { mb: true, x1: 160, x2: 2500, bw: [130, 100, 80], br: [60, 20, 0], bx: [0.6, 1, 1.6] }),
+  CST('Bright', 'Character', { rms: 30, chr: 'bright', drv: 45, tov: 30 }),
+  CST('Chip Tamer', 'Chiptune', { mb: true, x1: 250, x2: 2500, bw: [80, 110, 140], br: [40, 0, 0], bx: [0.7, 1.2, 2], tov: 40 }),
+];
+const styleOf = c => { const eq = (a, b) => (Array.isArray(a) ? a.every((x, i) => Math.abs(x - b[i]) < 1e-6) : typeof a === 'number' ? Math.abs(a - b) < 1e-6 : a === b); for (const s of COMP_STYLES) if (Object.keys(CSD).every(f => eq(s.v[f], c[f]))) return s.n; return null; };
+/* [12-19 こあ2「Tone〜のプラグインは音は良いが初心者にはハードルが高すぎる。設計思想を理解した上でツマミ類をワンノブ化、使いやすさを追求」]
+   the EASY page: four knobs that set everything else (as a mastering engineer would turn the many together).
+   AMOUNT: how much, the same on any song (the threshold follows the music's loudness: AUTO THR; the ratio, the knee,
+   the memory and the make-up with it). SPEED: slow and gentle ↔ fast and tight (attack and release together).
+   FEEL: punch (the transients let through) ↔ smooth (RMS, transients caught, a second slow envelope). COLOUR: the
+   character's drive, in the colour chosen under it. The knobs keep where they were left (proj.mfx.comp.easy) */
+const EZ = { amt: 30, spd: 50, feel: 0, col: 0, ct: 'tube' };
+const easyApply = (c, e) => {
+  const a = e.amt / 100, s = e.spd / 100, f = e.feel / 100;
+  c.athr = true; c.auto = false;
+  c.ratio = +(1.2 * Math.pow(5 / 1.2, a)).toFixed(2); c.thr = +(-6 - 18 * a).toFixed(1); c.knee = +(12 - 6 * a).toFixed(1);
+  c.att = +(60 * Math.pow(3 / 60, s)).toPrecision(3); c.rel = +(900 * Math.pow(80 / 900, s)).toPrecision(3);
+  c.mem = Math.round(30 * a);
+  if (f >= 0) { c.rms = Math.round(70 * f); c.e2 = Math.round(40 * f); c.e2t = 1200; c.tov = Math.round(40 * f); }
+  else { c.rms = 0; c.e2 = 0; c.e2t = 600; c.tov = Math.round(80 * f); }
+  c.chr = e.col > 0.5 ? e.ct : 'off'; c.hygge = c.chr === 'hygge'; c.drv = e.col > 0.5 ? Math.round(e.col) : 50;
+  // (the make-up: half of what a loud moment is turned down; with AUTO THR the music's mean sits near −20 at the detector, its loud moments near −10)
+  c.gain = +(0.5 * CS.mfxCompGR(c, -10)).toFixed(1);
+};
+const OSL = { 1: 0, 2: 127, 4: 137, 8: 140 };   // (the oversamplers' latency, mfx.js MFX_OS)
 function compWin() {
   const k = 'comp', body = h('div', 'pcmp');
   const hist = P.canvas('pdisp hist'), tf = P.canvas('pdisp tf'), mIn = P.canvas('pmeter'), mOut = P.canvas('pmeter');
-  const HN = 300, H = { i: new Float32Array(HN).fill(-120), o: new Float32Array(HN).fill(-120), g0: new Float32Array(HN), g1: new Float32Array(HN), n: 0, last: null };
+  const HN = 300, H = { i: new Float32Array(HN).fill(-120), o: new Float32Array(HN).fill(-120), g0: new Float32Array(HN), g1: new Float32Array(HN), n: 0, last: null, gr: [0, 0] };
   const BI = [P.ballistics(), P.ballistics()], BO = [P.ballistics(), P.ballistics()], BG = [P.ballistics(40), P.ballistics(40)];
+  // the reduction meter's ballistics (TRUE GR: as it is, VU: 300 ms both ways, PPM: 10 ms up, 12 dB a second down)
+  const BP = [P.ballistics(12), P.ballistics(12)], VU = [0, 1].map(() => ({ v: 0, pk: 0, pt: 0, cl: false }));
   const p = () => FX(k);
   const dual = () => p().mode !== 'st' && !p().link;
   const names = () => (p().mode === 'ms' ? ['MID', 'SIDE'] : p().mode === 'lr' ? ['LEFT', 'RIGHT'] : ['STEREO', '']);
-  // every per-channel control edits the set chosen at the workflow bar's right (two sets), else both at once
-  let adv = 0; const J = () => (dual() ? adv : 0);
+  // every per-channel control edits the set chosen at the page bar's right (two sets), else both at once
+  let adv = 0; const J = () => (dual() ? adv : 0); const c0 = () => p().p[J()];
   const ak = o => kk(k, Object.assign({}, o, { ak: o.f ? () => 'comp.p' + J() + '.' + o.f : null, at: q => o.at(q.p[J()]), put: (q, v) => { o.put(q.p[J()], v); if (!dual()) o.put(q.p[1], v); } }));
   const aset = fn => change(k, q => { fn(q.p[J()]); if (!dual()) fn(q.p[1]); });
-  const al = o => P.led(Object.assign({ get: () => !!o.at(p().p[J()]), set: v => aset(c => o.put(c, v)) }, o));
+  const al = o => P.led(Object.assign({ get: () => !!o.at(c0()), set: v => aset(c => o.put(c, v)) }, o));
+  const arr = (f, j, v) => c => { c[f] = c[f].slice(); c[f][j] = v; };
   // input → the curve and the history → output
-  const kTh = ak({ f: 'thr', label: 'THRESHOLD', size: 'xl', min: -60, max: 0, def: -18, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.thr, put: (c, v) => { c.thr = v; } });
+  const kTh = ak({ f: 'thr', label: 'THRESHOLD', size: 'xl', min: -60, max: 0, def: -18, step: 0.1, fmt: v => (c0() && c0().athr ? 'AUTO ' + P.fmtDb(v, 1) : P.fmtDb(v, 1) + ' dB'), at: c => c.thr, put: (c, v) => { c.thr = v; } });
   const kMk = ak({ f: 'gain', label: 'MAKEUP', size: 'l', min: -20, max: 20, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.gain, put: (c, v) => { c.gain = v; } });
   const lAu = al({ label: 'AUTO', title: T('mfxAutoH'), at: c => c.auto, put: (c, v) => { c.auto = v; } });
+  const lGm = ld(k, { label: 'MATCH', title: T('mfxCgmH'), at: q => q.gm, put: (q, v) => { q.gm = v; } });
+  const aur = h('div', 'prow pcaut'); aur.append(lAu, lGm);
   const kMx = ak({ f: 'mix', label: 'DRY / WET', size: 'm', min: 0, max: 100, def: 100, step: 1, fmt: v => Math.round(v) + '%', at: c => c.mix, put: (c, v) => { c.mix = v; } });
   const stage = h('div', 'pstage');
   const disp = h('div', 'prow pdual'); disp.append(P.screen(tf), P.screen(hist));
-  stage.append(P.rail('INPUT', kTh, mIn), disp, P.rail('OUTPUT', kMk, lAu, kMx, mOut)); body.append(stage);
-  // the workflow: the dynamics, the character, the side chain, the channels
+  stage.append(P.rail('INPUT', kTh, mIn), disp, P.rail('OUTPUT', kMk, aur, kMx, mOut)); body.append(stage);
+  // ---- page 1, the main controls: the dynamics, the character, the side chain, the channels
   const pane = (...kids) => { const d = h('div', 'pfg'); d.append(...kids.filter(x => !x.classList.contains('pdv'))); return d; };
+  const pane3 = (...kids) => { const d = pane(...kids); d.classList.add('pfg3'); return d; };
   const kRa = ak({ f: 'ratio', label: 'RATIO', size: 'l', min: 1, max: 20, def: 2, map: 'log', fmt: v => v.toFixed(v < 10 ? 2 : 1) + ' : 1', at: c => c.ratio, put: (c, v) => { c.ratio = +v.toFixed(2); } });
   const kAt = ak({ f: 'att', label: 'ATTACK', size: 'l', min: 0, max: 250, def: 25, map: 'pow', k: 3, fmt: fmtMs, at: c => c.att, put: (c, v) => { c.att = +v.toPrecision(3); } });
   const kRe = ak({ f: 'rel', label: 'RELEASE', size: 'l', min: 5, max: 2500, def: 400, map: 'log', fmt: fmtMs, at: c => c.rel, put: (c, v) => { c.rel = +v.toPrecision(3); } });
   const kKn = ak({ f: 'knee', label: 'KNEE', size: 'l', min: 0, max: 24, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.knee, put: (c, v) => { c.knee = v; } });
   const kRx = ak({ f: 'relax', label: 'RELAX', size: 'l', min: 0, max: 100, def: 0, step: 1, fmt: v => Math.round(v) + '%', at: c => c.relax, put: (c, v) => { c.relax = v; } });
-  const kCv = ak({ f: 'curve', label: 'RELEASE CURVE', size: 'l', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 1 ? 'LINEAR' : v > 99 ? 'LOG' : Math.round(v) + '%'), at: c => c.curve, put: (c, v) => { c.curve = v; } });
+  const kCv = ak({ f: 'curve', label: 'REL. CURVE', size: 'l', min: 0, max: 100, def: 50, step: 1, fmt: v => (v < 1 ? 'LINEAR' : v > 99 ? 'LOG' : Math.round(v) + '%'), at: c => c.curve, put: (c, v) => { c.curve = v; } });
   const kGl = ak({ f: 'grl', label: 'GR LIMIT', size: 'l', min: 0, max: 30, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: c => c.grl, put: (c, v) => { c.grl = v < 0.05 ? 0 : v; } });
-  const lHy = al({ label: 'HYGGE', title: T('mfxHyggeH'), at: c => c.hygge, put: (c, v) => { c.hygge = v; } }); lHy.classList.add('big');
+  const CHR = [['off', 'OFF'], ['hygge', 'HYGGE'], ['tube', 'TUBE'], ['diode', 'DIODE'], ['bright', 'BRIGHT']];
+  const sCh = P.seg({ cls: 'v', items: CHR.map(([v, l]) => [v, l, T(v === 'hygge' ? 'mfxHyggeH' : 'mfxChr_' + v)]), get: () => c0().chr, set: v => aset(c => { c.chr = v; c.hygge = v === 'hygge'; }) });
+  const noChr = () => c0().chr === 'off';
+  const kDr = ak({ label: 'DRIVE', size: 'l', min: 0, max: 100, def: 50, step: 1, title: T('mfxDrvH'), fmt: v => Math.round(v) + '%', at: c => c.drv, put: (c, v) => { c.drv = Math.round(v); }, dis: noChr });
+  const lPre = al({ label: 'PRE', title: T('mfxPreH'), at: c => c.pre, put: (c, v) => { c.pre = v; }, dis: noChr });
+  const chc = h('div', 'pcol pcchr'); chc.append(h('span', 'plbl', 'COLOUR'), sCh);
+  const drc = h('div', 'pcol pcdrv'); drc.append(kDr, lPre);
   const kHp = ak({ f: 'hpf', label: 'HIGH-PASS', size: 'l', min: 0, max: 500, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: c => c.hpf, put: (c, v) => { c.hpf = v < 1 ? 0 : Math.round(v); } });
-  const sEm = P.seg({ cls: 'v', items: [['off', 'OFF'], ['emph', 'EMPHASIS'], ['dip', 'DIP'], ['lp', 'LOW-PASS']], get: () => p().p[J()].emT, set: v => aset(c => { c.emT = v; }) });
-  const kEf = ak({ f: 'emF', label: 'FREQUENCY', size: 'l', min: 100, max: 16000, def: 2500, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: c => c.emF, put: (c, v) => { c.emF = Math.round(v); }, dis: () => p().p[J()].emT === 'off' });
-  const kEg = ak({ f: 'emG', label: 'AMOUNT', size: 'l', min: 0, max: 18, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.emG, put: (c, v) => { c.emG = v; }, dis: () => { const t = p().p[J()].emT; return t === 'off' || t === 'lp'; } });
+  const sEm = P.seg({ cls: 'v', items: [['off', 'OFF'], ['emph', 'EMPHASIS'], ['dip', 'DIP'], ['lp', 'LOW-PASS']], get: () => c0().emT, set: v => aset(c => { c.emT = v; }) });
+  const kEf = ak({ f: 'emF', label: 'FREQUENCY', size: 'l', min: 100, max: 16000, def: 2500, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: c => c.emF, put: (c, v) => { c.emF = Math.round(v); }, dis: () => c0().emT === 'off' });
+  const kEg = ak({ f: 'emG', label: 'AMOUNT', size: 'l', min: 0, max: 18, def: 6, step: 0.1, fmt: v => v.toFixed(1) + ' dB', at: c => c.emG, put: (c, v) => { c.emG = v; }, dis: () => { const t = c0().emT; return t === 'off' || t === 'lp'; } });
   const lS = ld(k, { label: 'LISTEN', title: T('mfxSclH'), at: q => q.scl, put: (q, v) => { q.scl = v; } }); lS.style.setProperty('--lc', '#ff8d80');
-  const sM = sg(k, { cls: 'big', items: [['st', 'STEREO', T('mfxStH')], ['lr', 'L / R', T('mfxLrH')], ['ms', 'M / S', T('mfxMsH')]], at: q => q.mode, put: (q, v) => { q.mode = v; } });
-  const lL = ld(k, { label: 'LINK', title: T('mfxLinkH'), at: q => q.link, put: (q, v) => { q.link = v; if (v) q.p[1] = Object.assign({}, q.p[0]); }, dis: () => p().mode === 'st' });
+  // (a new mode starts at its own link: the stereo one wholly linked, the two-channel ones each on its own)
+  const sM = sg(k, { cls: 'big', items: [['st', 'STEREO', T('mfxStH')], ['lr', 'L / R', T('mfxLrH')], ['ms', 'M / S', T('mfxMsH')]], at: q => q.mode, put: (q, v) => { if (q.mode !== v) q.lnk = v === 'st' ? 100 : 0; q.mode = v; } });
+  const lL = ld(k, { label: 'SAME SETTINGS', title: T('mfxLinkH'), at: q => q.link, put: (q, v) => { q.link = v; if (v) q.p[1] = JSON.parse(JSON.stringify(q.p[0])); }, dis: () => p().mode === 'st' });
   const lSo = al({ label: 'SOLO', title: T('mfxSoloH'), at: c => c.solo, put: (c, v) => { c.solo = v; }, dis: () => p().mode === 'st' });
+  const kLk = kk(k, { label: 'LINK', size: 'l', min: 0, max: 100, def: 100, step: 1, title: T('mfxLnkH'), fmt: v => Math.round(v) + '%', at: q => q.lnk, put: (q, v) => { q.lnk = Math.round(v); } });
+  const kLm = kk(k, { label: 'LINK LIMIT', size: 'l', min: 0, max: 24, def: 0, step: 0.1, title: T('mfxLmaxH'), fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: q => q.lmax, put: (q, v) => { q.lmax = v < 0.05 ? 0 : +v.toFixed(1); }, dis: () => p().lnk >= 100 });
   const fld = (lab, el) => { const c = h('div', 'pfld'); c.append(h('span', 'plbl', lab), el); return c; };
   const mNote = h('div', 'pnote');
   const emc = h('div', 'pcol'); emc.style.gap = '4px'; emc.append(h('span', 'plbl', 'FILTER'), sEm);
-  const stc = h('div', 'pcol'); stc.style.gap = '10px'; const stl = h('div', 'prow'); stl.style.cssText = 'gap:6px;align-items:center'; stl.append(lL, lSo); stc.append(fld('MODE', sM), stl);
+  const stc = h('div', 'pcol'); stc.style.gap = '10px'; const stl = h('div', 'prow'); stl.style.cssText = 'gap:6px;align-items:center'; stl.append(lL, lSo);
+  const stk = h('div', 'prow pclk'); stk.append(kLk, kLm);
+  stc.append(fld('MODE', sM), stk, stl);
+  const chrSum = c => [c.relax ? 'RELAX ' + Math.round(c.relax) + '%' : '', c.grl ? 'LIMIT ' + c.grl.toFixed(1) : '', c.chr !== 'off' ? c.chr.toUpperCase() + (c.pre ? ' PRE' : '') : ''].filter(Boolean).join(' · ') || 'CLEAN';
   const fl = P.flow('comp', [
-    { id: 'dyn', label: 'DYNAMICS', body: pane(kRa, kAt, kRe, kKn), sum: () => { const c = p().p[J()]; return c.ratio.toFixed(1) + ':1 · ' + fmtMs(c.att) + ' / ' + fmtMs(c.rel); } },
-    { id: 'chr', label: 'CHARACTER', body: pane(kRx, kCv, kGl, h('i', 'pdv'), lHy), sum: () => { const c = p().p[J()]; return [c.relax ? 'RELAX ' + Math.round(c.relax) + '%' : '', c.grl ? 'LIMIT ' + c.grl.toFixed(1) : '', c.hygge ? 'HYGGE' : ''].filter(Boolean).join(' · ') || 'CLEAN'; } },
-    { id: 'sc', label: 'SIDE CHAIN', body: pane(kHp, h('i', 'pdv'), emc, kEf, kEg, h('i', 'pdv'), lS), sum: () => { const c = p().p[J()]; return (c.hpf ? 'HP ' + c.hpf + ' Hz' : 'FULL RANGE') + (c.emT !== 'off' ? ' · ' + { emph: 'EMPH', dip: 'DIP', lp: 'LP' }[c.emT] : ''); } },
-    { id: 'st', label: 'CHANNELS', wide: true, body: (() => { const d = h('div', 'pcol'); d.style.gap = '10px'; d.append(stc, mNote); return d; })(), sum: () => ({ st: 'STEREO LINKED', lr: 'L / R', ms: 'MID / SIDE' }[p().mode] + (p().mode !== 'st' && p().link ? ' · LINK' : '')) },
+    { id: 'dyn', label: 'DYNAMICS', body: pane(kRa, kAt, kRe, kKn), sum: () => { const c = c0(); return c.ratio.toFixed(1) + ':1 · ' + fmtMs(c.att) + ' / ' + fmtMs(c.rel); } },
+    { id: 'chr', label: 'CHARACTER', fx: 1.5, body: pane3(kRx, kCv, kGl, chc, drc), sum: () => chrSum(c0()) },
+    { id: 'sc', label: 'SIDE CHAIN', body: pane(kHp, h('i', 'pdv'), emc, kEf, kEg, h('i', 'pdv'), lS), sum: () => { const c = c0(); return (c.hpf ? 'HP ' + c.hpf + ' Hz' : 'FULL RANGE') + (c.emT !== 'off' ? ' · ' + { emph: 'EMPH', dip: 'DIP', lp: 'LP' }[c.emT] : '') + (c.sce.some(b => b.on) ? ' · EQ' : ''); } },
+    { id: 'st', label: 'CHANNELS', fx: 1.5, body: (() => { const d = h('div', 'pcol'); d.style.gap = '10px'; d.append(stc, mNote); return d; })(), sum: () => ({ st: 'STEREO', lr: 'L / R', ms: 'MID / SIDE' }[p().mode] + ' · LINK ' + p().lnk + '%' + (p().lmax > 0 && p().lnk < 100 ? ' ≤' + p().lmax.toFixed(1) : '')) },
   ]);
-  // two sets: which one the controls edit
+  // ---- page 2, the detector: what it listens to (peak or RMS, held, ahead, three bands) and how fast it moves
+  const nomb = () => !c0().mb;
+  const kRm = ak({ label: 'PEAK ↔ RMS', size: 'l', min: 0, max: 100, def: 0, step: 1, title: T('mfxRmsH'), fmt: v => (v < 0.5 ? 'PEAK' : v > 99.5 ? 'RMS' : Math.round(v) + '%'), at: c => c.rms, put: (c, v) => { c.rms = Math.round(v); } });
+  const kHo = ak({ label: 'HOLD', size: 'l', min: 0, max: 200, def: 0, map: 'pow', k: 2, title: T('mfxHoldH'), fmt: v => (v < 0.05 ? 'OFF' : fmtMs(v)), at: c => c.hold, put: (c, v) => { c.hold = v < 0.05 ? 0 : +v.toPrecision(3); } });
+  const kLa = kk(k, { label: 'LOOK-AHEAD', size: 'l', min: 0, max: 20, def: 0, map: 'pow', k: 2, title: T('mfxLookH'), fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' ms'), at: q => q.look, put: (q, v) => { q.look = v < 0.05 ? 0 : +v.toFixed(1); } });
+  const lAt = al({ label: 'AUTO THR', title: T('mfxAthrH'), at: c => c.athr, put: (c, v) => { c.athr = v; } });
+  const lMb = al({ label: '3 BANDS', title: T('mfxMbH'), at: c => c.mb, put: (c, v) => { c.mb = v; } });
+  const dlc = h('div', 'pcol pcled'); dlc.append(lAt, lMb);
+  const kX1 = ak({ label: 'LOW | MID', size: 'm', min: 40, max: 1000, def: 200, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: c => c.x1, put: (c, v) => { c.x1 = Math.round(v); if (c.x2 < c.x1 * 2) c.x2 = Math.min(12000, c.x1 * 2); }, dis: nomb });
+  const kX2 = ak({ label: 'MID | HIGH', size: 'm', min: 1000, max: 12000, def: 3000, map: 'log', fmt: v => fmtHzS(v) + 'Hz', at: c => c.x2, put: (c, v) => { c.x2 = Math.max(Math.round(v), c.x1 * 2); }, dis: nomb });
+  const bgr = h('div', 'pcbg'); bgr.append(h('i'), h('span', 'plbl', 'LOW'), h('span', 'plbl', 'MID'), h('span', 'plbl', 'HIGH'));
+  const bks = [];
+  for (const [f, lab, o] of [['bw', 'WEIGHT', { min: 0, max: 200, def: 100, step: 1, fmt: v => Math.round(v) + '%' }], ['br', 'RMS', { min: 0, max: 100, def: 0, step: 1, fmt: v => (v < 0.5 ? 'PEAK' : Math.round(v) + '%') }], ['bx', 'SPEED', { min: 0.1, max: 10, def: 1, bip: 1, map: 'log', fmt: v => '×' + v.toFixed(v < 1 ? 2 : 1) }]]) {
+    bgr.append(h('span', 'plbl', lab));
+    for (let j = 0; j < 3; j++) { const kb = ak(Object.assign({ label: '', size: 's', title: T('mfxBand_' + f), at: c => c[f][j], put: (c, v) => arr(f, j, f === 'bx' ? +v.toFixed(2) : Math.round(v))(c), dis: nomb }, o)); bks.push(kb); bgr.append(kb); }
+  }
+  const bnd = h('div', 'prow pcbands'); const bxr = h('div', 'pcol pcx'); bxr.append(kX1, kX2); bnd.append(bxr, bgr);
+  const tm = (f, label, t) => ak({ label, size: 'l', min: 0.25, max: 4, def: 1, bip: 1, map: 'log', title: T(t), fmt: v => (Math.abs(v - 1) < 0.005 ? '×1' : '×' + v.toFixed(2)), at: c => c[f], put: (c, v) => { c[f] = Math.abs(v - 1) < 0.02 ? 1 : +v.toFixed(2); } });
+  const kLA = tm('ldA', 'LOUD ATTACK', 'mfxLqH'), kLR = tm('ldR', 'LOUD RELEASE', 'mfxLqH'), kQA = tm('qtA', 'QUIET ATTACK', 'mfxLqH'), kQR = tm('qtR', 'QUIET RELEASE', 'mfxLqH');
+  const kLX = ak({ label: 'LOUD FROM', size: 'l', min: 0, max: 24, def: 6, step: 0.1, title: T('mfxLdxH'), fmt: v => v.toFixed(1) + ' dB', at: c => c.ldX, put: (c, v) => { c.ldX = +v.toFixed(1); } });
+  const kMe = ak({ label: 'MEMORY', size: 'l', min: 0, max: 100, def: 0, step: 1, title: T('mfxMemH'), fmt: v => (v < 0.5 ? 'OFF' : Math.round(v) + '%'), at: c => c.mem, put: (c, v) => { c.mem = Math.round(v); } });
+  const xs = v => (Math.abs(v - 1) < 0.005 ? '' : '×' + v.toFixed(2));
+  const fl2 = P.flow('comp2', [
+    { id: 'det', label: 'DETECTOR', body: pane(kRm, kHo, kLa, dlc), sum: () => { const c = c0(); return [c.rms < 1 ? 'PEAK' : c.rms > 99 ? 'RMS' : 'RMS ' + c.rms + '%', c.hold ? 'HOLD ' + fmtMs(c.hold) : '', p().look ? 'AHEAD ' + p().look + ' ms' : '', c.athr ? 'AUTO' : ''].filter(Boolean).join(' · '); } },
+    { id: 'bands', label: 'BANDS', fx: 1.7, body: bnd, sum: () => { const c = c0(); return c.mb ? fmtHzS(c.x1) + ' · ' + fmtHzS(c.x2) : 'OFF · FULL RANGE'; } },
+    { id: 'tim', label: 'TIMING', fx: 1.25, body: pane3(kLA, kLR, kLX, kQA, kQR, kMe), sum: () => { const c = c0(); return [xs(c.ldA) || xs(c.ldR) ? 'LOUD ' + (xs(c.ldA) || '×1') + '/' + (xs(c.ldR) || '×1') : '', xs(c.qtA) || xs(c.qtR) ? 'QUIET ' + (xs(c.qtA) || '×1') + '/' + (xs(c.qtR) || '×1') : '', c.mem ? 'MEM ' + c.mem + '%' : ''].filter(Boolean).join(' · ') || 'AS SET'; } },
+  ], 4);
+  // ---- page 3, the shape of the reduction: transients, the second envelope, upward compression, the side chain's EQ
+  const kTo = ak({ label: 'TRANSIENTS', size: 'l', min: -100, max: 100, def: 0, bip: 0, step: 1, title: T('mfxTovH'), fmt: v => (Math.abs(v) < 0.5 ? 'OFF' : (v > 0 ? 'CATCH ' : 'PASS ') + Math.round(Math.abs(v)) + '%'), at: c => c.tov, put: (c, v) => { c.tov = Math.abs(v) < 0.5 ? 0 : Math.round(v); } });
+  const kTp = ak({ label: 'SENSITIVITY', size: 'l', min: 0, max: 24, def: 6, step: 0.1, title: T('mfxTpkH'), fmt: v => v.toFixed(1) + ' dB', at: c => c.tpk, put: (c, v) => { c.tpk = +v.toFixed(1); }, dis: () => !c0().tov });
+  const kE2 = ak({ label: '2ND ENV', size: 'l', min: 0, max: 100, def: 0, step: 1, title: T('mfxE2H'), fmt: v => (v < 0.5 ? 'OFF' : Math.round(v) + '%'), at: c => c.e2, put: (c, v) => { c.e2 = Math.round(v); } });
+  const kE2t = ak({ label: '2ND RELEASE', size: 'l', min: 0, max: 5000, def: 600, map: 'pow', k: 2, title: T('mfxE2H'), fmt: v => '+' + fmtMs(v), at: c => c.e2t, put: (c, v) => { c.e2t = +v.toPrecision(3); }, dis: () => !c0().e2 });
+  const kSm = ak({ label: 'SMOOTH', size: 'l', min: 0, max: 100, def: 0, map: 'pow', k: 2, title: T('mfxSmH'), fmt: v => (v < 0.05 ? 'OFF' : fmtMs(v)), at: c => c.e2s, put: (c, v) => { c.e2s = v < 0.05 ? 0 : +v.toPrecision(3); } });
+  const noUp = () => !(c0().up > 0);
+  const kUp = ak({ label: 'RANGE', size: 'l', min: 0, max: 24, def: 0, step: 0.1, title: T('mfxUpH'), fmt: v => (v < 0.05 ? 'OFF' : '+' + v.toFixed(1) + ' dB'), at: c => c.up, put: (c, v) => { c.up = v < 0.05 ? 0 : +v.toFixed(1); } });
+  const kUt = ak({ label: 'BELOW', size: 'l', min: -80, max: 0, def: -40, step: 0.1, title: T('mfxUpH'), fmt: v => P.fmtDb(v, 1) + ' dB', at: c => c.uthr, put: (c, v) => { c.uthr = +v.toFixed(1); }, dis: noUp });
+  const kUr = ak({ label: 'RATIO', size: 'l', min: 1, max: 4, def: 1.5, map: 'log', title: T('mfxUpH'), fmt: v => '1 : ' + v.toFixed(2), at: c => c.urat, put: (c, v) => { c.urat = +v.toFixed(2); }, dis: noUp });
+  // the side chain's EQ: four bands on a small curve, one edited at a time
+  let sb = 0; const scb = () => c0().sce[sb];
+  const scv = P.canvas('pdisp sce'), scs = P.screen(scv); scs.classList.add('pcsce');
+  const sMod = (q, fn) => { for (const i of dual() ? [J()] : [0, 1]) { const c = q.p[i]; c.sce = c.sce.map((b, j) => (j === sb ? Object.assign({}, b, fn(b)) : b)); } };
+  const sput = fn => change(k, q => sMod(q, fn));
+  const sBn = P.seg({ items: [0, 1, 2, 3].map(j => [j, String(j + 1)]), get: () => sb, set: v => { sb = v; upd(); } });
+  const lSb = P.led({ label: 'ON', get: () => scb().on, set: v => sput(() => ({ on: v })) });
+  const sTy = P.seg({ items: [['hp', 'HP'], ['ls', 'LS'], ['pk', 'BELL'], ['hs', 'HS'], ['lp', 'LP']], get: () => scb().t, set: v => sput(() => ({ t: v, on: true })) });
+  const sOff = () => !scb().on;
+  const kSf = kk(k, { label: 'FREQ', size: 'm', min: 20, max: 20000, def: 1000, map: 'log', fmt: v => fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz'), at: () => scb().f, put: (q, v) => sMod(q, () => ({ f: Math.round(v) })), dis: sOff });
+  const kSg = kk(k, { label: 'GAIN', size: 'm', min: -18, max: 18, def: 0, bip: 0, step: 0.1, fmt: v => P.fmtDb(v, 1) + ' dB', at: () => scb().g, put: (q, v) => sMod(q, () => ({ g: +v.toFixed(1) })), dis: () => sOff() || scb().t === 'hp' || scb().t === 'lp' });
+  const kSq = kk(k, { label: 'Q', size: 'm', min: 0.1, max: 10, def: 0.7, map: 'log', fmt: v => v.toFixed(2), at: () => scb().q, put: (q, v) => sMod(q, () => ({ q: +v.toFixed(2) })), dis: sOff });
+  const scr1 = h('div', 'prow pcsr'); scr1.append(sBn, lSb);
+  const scr2 = h('div', 'prow pcsr'); scr2.append(kSf, kSg, kSq);
+  const sce = h('div', 'pcol pcscd'); sce.append(scs, scr1, sTy, scr2);
+  const fl3 = P.flow('comp3', [
+    { id: 'env', label: 'ENVELOPE', fx: 1.25, body: pane3(kTo, kE2, kSm, kTp, kE2t), sum: () => { const c = c0(); return [c.tov ? (c.tov > 0 ? 'CATCH ' : 'PASS ') + Math.abs(c.tov) + '%' : '', c.e2 ? '2ND ' + c.e2 + '%' : '', c.e2s ? 'SMOOTH ' + fmtMs(c.e2s) : ''].filter(Boolean).join(' · ') || 'ONE ENVELOPE'; } },
+    { id: 'up', label: 'UPWARD', body: pane(kUp, kUt, kUr), sum: () => { const c = c0(); return c.up > 0 ? '+' + c.up.toFixed(1) + ' dB < ' + c.uthr.toFixed(0) : 'OFF'; } },
+    { id: 'sce', label: 'SIDE-CHAIN EQ', fx: 1.6, body: sce, sum: () => { const n = c0().sce.filter(b => b.on).length; return n ? n + ' BAND' + (n > 1 ? 'S' : '') : 'FLAT'; } },
+  ], 7);
+  // ---- page 0, EASY: four knobs over everything
+  const ez = () => p().easy || EZ;
+  const eset = (f, v, ph) => change(k, q => { q.easy = Object.assign({}, ez(), { [f]: v }); for (const i of dual() ? [J()] : [0, 1]) easyApply(q.p[i], q.easy); }, ph);
+  const ek = (f, label, o) => P.knob(Object.assign({ label, size: 'xl', get: () => ez()[f], set: (v, ph) => { if (ph === 'start') return P.edit('all', null, 'start'); eset(f, v, ph); }, step: 1 }, o));
+  const eAm = ek('amt', '\u00a0', { min: 0, max: 100, def: 30, fmt: v => Math.round(v) + '%', title: T('mfxEzAmt') });
+  const eSp = ek('spd', '\u00a0', { min: 0, max: 100, def: 50, fmt: v => (v < 34 ? 'SLOW ' : v > 66 ? 'FAST ' : '') + Math.round(v) + '%', title: T('mfxEzSpd') });
+  const eFe = ek('feel', 'PUNCH ↔ SMOOTH', { min: -100, max: 100, def: 0, bip: 0, fmt: v => (Math.abs(v) < 0.5 ? 'NEUTRAL' : (v < 0 ? 'PUNCH ' : 'SMOOTH ') + Math.round(Math.abs(v)) + '%'), title: T('mfxEzFeel') });
+  const eCo = ek('col', '\u00a0', { min: 0, max: 100, def: 0, fmt: v => (v < 0.5 ? 'CLEAN' : Math.round(v) + '%'), title: T('mfxEzCol') });
+  const eCt = P.seg({ items: [['tube', 'TUBE'], ['hygge', 'HYGGE'], ['diode', 'DIODE'], ['bright', 'BRIGHT']].map(([v, l]) => [v, l, T(v === 'hygge' ? 'mfxHyggeH' : 'mfxChr_' + v)]), get: () => ez().ct, set: v => eset('ct', v) });
+  const ecard = (kb, note, ...more) => { const d = h('div', 'pcol pcez'); d.append(kb, h('div', 'pnote', note), ...more); return d; };
+  const ESUM = { amt: () => { const c = c0(); return c.ratio.toFixed(1) + ':1 · ' + (c.athr ? 'AUTO THR' : P.fmtDb(c.thr, 0) + ' dB'); }, spd: () => { const c = c0(); return fmtMs(c.att) + ' / ' + fmtMs(c.rel); }, feel: () => { const c = c0(); return c.tov < 0 ? 'PASS ' + -c.tov + '%' : c.rms ? 'RMS ' + c.rms + '%' : 'PEAK'; }, col: () => { const c = c0(); return c.chr === 'off' ? 'CLEAN' : c.chr.toUpperCase() + ' ' + c.drv + '%'; } };
+  const fl0 = P.flow('comp0', [
+    { id: 'amt', label: 'AMOUNT', body: ecard(eAm, T('mfxEzAmt')), sum: ESUM.amt },
+    { id: 'spd', label: 'SPEED', body: ecard(eSp, T('mfxEzSpd')), sum: ESUM.spd },
+    { id: 'feel', label: 'FEEL', body: ecard(eFe, T('mfxEzFeel')), sum: ESUM.feel },
+    { id: 'col', label: 'COLOUR', body: ecard(eCo, T('mfxEzCol'), eCt), sum: ESUM.col },
+  ], ['◢', '»', '∿', '◐']);
+  fl.hidden = fl2.hidden = fl3.hidden = true;
+  // the page bar: the pages, the style, which set the controls edit (two sets)
+  // (a fresh insert, or one last turned on the EASY page, opens there; one already set by hand on MAIN)
+  const fresh0 = q => JSON.stringify(q.p) === JSON.stringify(CS.mfxNorm('comp', {}).p);
+  let page = p().easy || fresh0(p()) ? 0 : 1; const FLS = [fl0, fl, fl2, fl3]; FLS.forEach((f, i) => { f.hidden = i !== page; });
+  const pg = P.seg({ items: [[0, 'EASY'], [1, 'MAIN'], [2, 'DETECTOR'], [3, 'SHAPE']], get: () => page, set: v => { page = v; FLS.forEach((f, i) => { f.hidden = i !== page; }); upd(); } }); pg.title = T('mfxPageH');
+  const styB = h('button', 'pcsty'); styB.title = T('mfxStyleH');
+  styB.onclick = () => {
+    const m = h('div', 'pwmenu'); m.style.setProperty('--pa', ACC.comp); const cur = styleOf(c0()); let g = null;
+    for (const s of COMP_STYLES) { if (s.g !== g) { g = s.g; m.append(h('div', 'pwmg', g)); } const b = h('button', s.n === cur ? 'on' : '', s.n); b.onclick = () => { m.remove(); aset(c => { for (const f in s.v) c[f] = Array.isArray(s.v[f]) ? s.v[f].slice() : s.v[f]; c.hygge = c.chr === 'hygge'; }); }; m.append(b); }
+    P.menu(m, styB);
+  };
   const tab = P.seg({ items: [[0, 'A'], [1, 'B']], get: () => adv, set: v => { adv = v; upd(); } });
-  fl.extra.append(h('span', 'plbl', 'EDIT'), tab);
-  body.append(fl);
-  const sQ = sg(k, { items: [[1, 'NORMAL'], [2, 'HIGH ×2'], [4, 'ULTRA ×4']], at: q => q.q, put: (q, v) => { q.q = v; } }); sQ.title = T('mfxQH');
+  const edw = h('div', 'prow pcedw'); edw.append(h('span', 'plbl', 'EDIT'), tab);
+  const bar = h('div', 'pcbar'); bar.append(pg, h('span', 'sp'), h('span', 'plbl', 'STYLE'), styB, edw);
+  body.append(bar, fl0, fl, fl2, fl3);
+  const sQ = sg(k, { items: [[1, 'NORMAL'], [2, 'HIGH ×2'], [4, 'ULTRA ×4'], [8, 'MAX ×8']], at: q => q.q, put: (q, v) => { q.q = v; } }); sQ.title = T('mfxQH');
+  const sMt = sg(k, { items: [['true', 'TRUE GR'], ['vu', 'VU'], ['ppm', 'PPM']], at: q => q.mtr, put: (q, v) => { q.mtr = v; } }); sMt.title = T('mfxMtrH');
   const lat = h('b', '', '');
-  const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'QUALITY'), sQ, h('span', 'sp'), h('span', '', 'LATENCY'), lat);
-  const ctl = [kTh, kMk, lAu, kMx, kRa, kAt, kRe, kKn, kRx, kCv, kGl, lHy, kHp, sEm, kEf, kEg, lS, sM, lL, lSo, sQ, tab];
+  const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'QUALITY'), sQ, h('span', 'sp'), h('span', '', 'GR METER'), sMt, h('span', 'sp'), h('span', '', 'LATENCY'), lat);
+  const ctl = [kTh, kMk, lAu, lGm, kMx, kRa, kAt, kRe, kKn, kRx, kCv, kGl, sCh, kDr, lPre, kHp, sEm, kEf, kEg, lS, sM, lL, lSo, kLk, kLm, kRm, kHo, kLa, lAt, lMb, kX1, kX2, ...bks, kLA, kLR, kQA, kQR, kLX, kMe,
+    kTo, kTp, kE2, kE2t, kSm, kUp, kUt, kUr, sBn, lSb, sTy, kSf, kSg, kSq, sQ, sMt, tab, pg, eAm, eSp, eFe, eCo, eCt];
   function upd() {
-    const d = dual(), N = names(); fl.extra.hidden = !d; if (!d) adv = 0;
+    const d = dual(), N = names(); edw.hidden = !d; if (!d) adv = 0;
     tab.children[0].textContent = d ? N[0] : 'A'; tab.children[1].textContent = d ? N[1] : 'B';
     body.style.setProperty('--cc', J() ? '#ffd08a' : ACC.comp);
     for (const c of ctl) c.upd();
-    lSo.hidden = p().mode === 'st'; fl.upd();
+    lSo.hidden = p().mode === 'st'; for (const f of FLS) f.upd();
+    styB.textContent = (styleOf(c0()) || 'CUSTOM').toUpperCase();
     const mt = { st: T('mfxStH'), lr: T('mfxLrH'), ms: T('mfxMsH') }[p().mode]; if (mNote.textContent !== mt) mNote.textContent = mt;
-    const sr = SR(), q = p().q, L = q === 1 ? 0 : q === 2 ? 127 : 137; lat.textContent = (L / sr * 1000).toFixed(2) + ' ms (' + L + ')';
+    const sr = SR(), q = p(), L = OSL[q.q] + Math.round(q.look / 1000 * sr); lat.textContent = (L / sr * 1000).toFixed(2) + ' ms (' + L + ')';
   }
-  // ---- drawing: the history (in, out, reduction), the static curve, the meters
+  // ---- drawing: the history (in, out, reduction), the static curve, the side chain's EQ, the meters
   const dbY = (db, h0) => (1 - P.mY(db, -60)) * h0;
+  const outOf = (c, x) => x - CS.mfxCompGR(c, x) + CS.mfxCompUp(c, x) + CS.mfxCompMk(c);
+  const drawSce = () => {
+    const g = scv.fit(), W = scv.W, Hh = scv.H; if (!W) return;
+    const c = c0(), key = W + 'x' + Hh + ':' + scv.width + ':' + JSON.stringify(c.sce) + sb;
+    if (H.sk === key) return; H.sk = key;
+    g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, Hh);
+    const fx = f => Math.log(f / 20) / Math.log(1000) * W, yy = d => Hh / 2 - d / 20 * (Hh / 2 - 4);
+    for (const f of [100, 1000, 10000]) { const x = Math.round(fx(f)) + 0.5; g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(0, Math.round(Hh / 2) + 0.5); g.lineTo(W, Math.round(Hh / 2) + 0.5); g.stroke();
+    const fs = 48000, cs = c.sce.map(b => (b.on ? [CS.MFX_rbj(b.t, b.f, fs, b.q, b.g)] : null));
+    g.beginPath();
+    for (let i = 0; i <= W; i += 2) { const f = 20 * Math.pow(1000, i / W); let d = 0; for (const C of cs) if (C) d += CS.mfxCoefDb(C, f, fs); const y = clamp(yy(d), 1, Hh - 1); if (i) g.lineTo(i, y); else g.moveTo(i, y); }
+    g.save(); g.strokeStyle = ACC.comp; g.lineWidth = 1.6; g.shadowColor = ACC.comp; g.shadowBlur = 5; g.stroke(); g.restore();
+    c.sce.forEach((b, j) => { if (!b.on && j !== sb) return; const x = fx(b.f), y = clamp(yy(b.t === 'hp' || b.t === 'lp' ? 0 : b.g), 5, Hh - 5); g.beginPath(); g.arc(x, y, j === sb ? 5 : 3.5, 0, 7); g.fillStyle = j === sb ? (b.on ? '#fff' : 'rgba(255,255,255,.35)') : 'rgba(255,181,71,.7)'; g.fill(); if (j === sb) { g.fillStyle = '#080a0e'; g.font = '700 7px Outfit, sans-serif'; g.textAlign = 'center'; g.fillText(String(j + 1), x, y + 2.5); g.textAlign = 'left'; } });
+  };
   const draw = t => {
     const q = p(); if (!q) return;
     const L = fxNow(), dt = H.t0 ? Math.min(0.1, (t - H.t0) / 1000) : 0; H.t0 = t;
@@ -448,10 +622,12 @@ function compWin() {
     if (L && L !== H.last) {
       H.last = L; const io = L.fx.io && L.fx.io.comp, gr = L.fx.comp || [0, 0];
       const ii = io ? Math.max(io[0], io[1]) : -120, oo = io ? Math.max(io[2], io[3]) : -120;
-      H.n = (H.n + 1) % HN; H.i[H.n] = ii; H.o[H.n] = oo; H.g0[H.n] = gr[0]; H.g1[H.n] = gr[1];
-      if (io) { BI[0].feed(io[0], t); BI[1].feed(io[1], t); BO[0].feed(io[2], t); BO[1].feed(io[3], t); } BG[0].feed(gr[0], t); BG[1].feed(gr[1], t);
+      H.n = (H.n + 1) % HN; H.i[H.n] = ii; H.o[H.n] = oo; H.g0[H.n] = gr[0]; H.g1[H.n] = gr[1]; H.gr = gr;
+      if (io) { BI[0].feed(io[0], t); BI[1].feed(io[1], t); BO[0].feed(io[2], t); BO[1].feed(io[3], t); } BG[0].feed(gr[0], t); BG[1].feed(gr[1], t); BP[0].feed(gr[0], t); BP[1].feed(gr[1], t);
     }
-    for (const b of [...BI, ...BO, ...BG]) b.step(dt, t);
+    for (const b of [...BI, ...BO, ...BG, ...BP]) b.step(dt, t);
+    VU.forEach((b, j) => { b.v += (Math.max(0, H.gr[j] || 0) - b.v) * (1 - Math.exp(-dt / 0.3)); if (b.v > b.pk) { b.pk = b.v; b.pt = t; } else if (t - b.pt > 1600) b.pk = Math.max(b.v, b.pk - 30 * dt); });
+    if (page === 3) drawSce();
     // history
     /* [12-19 こあ「マスタリングプラグイン周りも減らせる負荷は減らしたい」] the history moves one step a report (30 a
        second): drawn again only then, or when the settings or the size change, not on each frame between */
@@ -468,17 +644,20 @@ function compWin() {
     };
     area(H.i, 'rgba(140,152,170,.16)', 'rgba(170,182,200,.28)');
     const og = g.createLinearGradient(0, 0, 0, Hh); og.addColorStop(0, 'rgba(255,181,71,.42)'); og.addColorStop(1, 'rgba(255,181,71,.05)'); area(H.o, og, 'rgba(255,200,120,.65)');
-    // the threshold(s)
+    // the threshold(s), and the upward one
     const thr = [q.p[0].thr, dual() ? q.p[1].thr : null];
-    thr.forEach((T0, j) => { if (T0 == null) return; const y = Math.round(dbY(T0, Hh)) + 0.5; g.save(); g.setLineDash([4, 4]); g.strokeStyle = j ? 'rgba(255,208,138,.55)' : 'rgba(255,181,71,.6)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.restore(); g.fillStyle = j ? '#ffd08a' : ACC.comp; g.font = '700 9px Outfit, sans-serif'; g.fillText('THR ' + P.fmtDb(T0, 1), W - 64, y - 3); });
-    // the reduction from the top (×4 scale: 15 dB the whole height's quarter)
+    thr.forEach((T0, j) => { if (T0 == null) return; if (q.p[j].athr) { g.fillStyle = j ? '#ffd08a' : ACC.comp; g.font = '700 9px Outfit, sans-serif'; g.fillText('THR AUTO', W - 64, 24 + 12 * j); return; }   // (it follows the music: no fixed line)
+      const y = Math.round(dbY(T0, Hh)) + 0.5; g.save(); g.setLineDash([4, 4]); g.strokeStyle = j ? 'rgba(255,208,138,.55)' : 'rgba(255,181,71,.6)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.restore(); g.fillStyle = j ? '#ffd08a' : ACC.comp; g.font = '700 9px Outfit, sans-serif'; g.fillText('THR ' + P.fmtDb(T0, 1), W - 64, y - 3); });
+    if (q.p[0].up > 0) { const y = Math.round(dbY(q.p[0].uthr, Hh)) + 0.5; g.save(); g.setLineDash([2, 4]); g.strokeStyle = 'rgba(120,220,160,.55)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.restore(); g.fillStyle = '#7cdca0'; g.font = '700 9px Outfit, sans-serif'; g.fillText('UP ' + P.fmtDb(q.p[0].uthr, 0), W - 64, y - 3); }
+    // the reduction from the top (×4 scale: 15 dB the whole height's quarter); the upward lift from the same line, in green
     const gy = d => Math.min(Hh, d / 24 * Hh);
     [[H.g0, '#ff6a5c'], [dual() ? H.g1 : null, '#ff9ce0']].forEach(([arr, col]) => {
       if (!arr) return; g.beginPath(); g.moveTo(W, 0);
-      for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, gy(arr[j])); }
+      for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN; g.lineTo(W - i / (HN - 1) * W, gy(Math.max(0, arr[j]))); }
       g.lineTo(0, 0); g.closePath(); g.fillStyle = col + '30'; g.fill();
-      g.beginPath(); for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN, x = W - i / (HN - 1) * W, y = gy(arr[j]); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
+      g.beginPath(); for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN, x = W - i / (HN - 1) * W, y = gy(Math.max(0, arr[j])); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = col; g.lineWidth = 1.6; g.stroke();
     });
+    if (q.p[0].up > 0 || q.p[1].up > 0) { g.beginPath(); for (let i = 0; i < HN; i++) { const j = (H.n - i + HN) % HN, x = W - i / (HN - 1) * W, y = gy(Math.max(0, -Math.min(H.g0[j], dual() ? H.g1[j] : 0))); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.strokeStyle = '#7cdca0'; g.lineWidth = 1.4; g.stroke(); }
     g.fillStyle = 'rgba(255,120,110,.65)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('GAIN REDUCTION', 6, 12);
     g.textAlign = 'right'; g.font = '600 9px "JetBrains Mono", monospace'; for (const d of [3, 6, 12]) { const y = gy(d); g.fillStyle = 'rgba(255,120,110,.18)'; g.fillRect(W - 26, Math.round(y), 26, 1); g.fillStyle = 'rgba(255,140,130,.55)'; g.fillText('−' + d, W - 4, y - 2); } g.textAlign = 'left';
     }
@@ -494,19 +673,20 @@ function compWin() {
       for (let d = -60; d <= 6; d += 12) { g.strokeStyle = d === 0 ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(sx(d) + 0.5, 0); g.lineTo(sx(d) + 0.5, S); g.moveTo(0, sy(d) + 0.5); g.lineTo(S, sy(d) + 0.5); g.stroke(); }
       g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(sx(-60), sy(-60)); g.lineTo(sx(6), sy(6)); g.stroke(); g.setLineDash([]);
       [[q.p[0], ACC.comp], [dual() ? q.p[1] : null, '#ffd08a']].forEach(([c, col]) => {
-        if (!c) return; const mk = CS.mfxCompMk(c);
-        g.beginPath(); for (let i = 0; i <= 132; i++) { const x = -60 + i / 2, y = x - CS.mfxCompGR(c, x) + mk; if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
+        if (!c) return;
+        g.beginPath(); for (let i = 0; i <= 132; i++) { const x = -60 + i / 2, y = outOf(c, x); if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
         g.save(); g.shadowColor = col; g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.restore();
       });
-      g.fillStyle = 'rgba(200,210,222,.35)'; g.font = '700 8.5px Outfit, sans-serif'; g.fillText('IN →', S - 30, S - 6); g.save(); g.translate(10, 34); g.rotate(-Math.PI / 2); g.fillText('OUT →', 0, 0); g.restore();
+      g.fillStyle = 'rgba(200,210,222,.35)'; g.font = '700 8.5px Outfit, sans-serif'; g.fillText('IN →', S - 30, S - 6); if (q.p[0].athr) { g.fillStyle = ACC.comp; g.fillText('AUTO THR · RELATIVE TO THE MUSIC', 22, 14); } g.save(); g.translate(10, 34); g.rotate(-Math.PI / 2); g.fillText('OUT →', 0, 0); g.restore();
       })(g2);
     }
     if (S && H.tl.width) g.drawImage(H.tl, 0, 0, S, S);
-    const lv = Math.max(BI[0].v, BI[1].v); if (lv > -60) { const c = q.p[0], y = lv - CS.mfxCompGR(c, lv) + CS.mfxCompMk(c); g.beginPath(); g.arc(sx(lv), sy(y), 4.5, 0, 7); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0; }
-    // the meters: in L R, GR, out L R
-    meters(mIn, [['IN', BI, '#9aa6b6']]); meters(mOut, [['GR', BG, '#ff6a5c', true], ['OUT', BO, ACC.comp]]);
+    const lv = Math.max(BI[0].v, BI[1].v); if (lv > -60 && !q.p[0].athr) {   // (with AUTO THR the curve is relative to the music's level: no dot at the absolute one)
+     const y = outOf(q.p[0], lv); g.beginPath(); g.arc(sx(lv), sy(y), 4.5, 0, 7); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0; }
+    // the meters: in L R, GR (in the chosen ballistics), out L R
+    meters(mIn, [['IN', BI, '#9aa6b6']]); meters(mOut, [[q.mtr === 'vu' ? 'VU' : q.mtr === 'ppm' ? 'PPM' : 'GR', q.mtr === 'vu' ? VU : q.mtr === 'ppm' ? BP : BG, '#ff6a5c', true], ['OUT', BO, ACC.comp]]);
   };
-  return frame(k, { w: 960, kind: 'BIT8YTE · MASTERING COMPRESSOR', body, foot, presets: COMP_PRESETS, help: T('mfxCompH'), sync: upd, tick: draw });
+  return frame(k, { w: 980, kind: 'BIT8YTE · MASTERING COMPRESSOR', body, foot, presets: COMP_PRESETS, help: T('mfxCompH'), sync: upd, tick: draw });
 }
 // a set of vertical meters: [label, [ballistics ×2], colour, reduction (from the top, never above it)]; LED segments
 // with a dB scale between the pairs, the peak held, the number under each pair
@@ -702,5 +882,5 @@ function limWin() {
   return frame(k, { w: 1000, kind: 'BIT8YTE · MASTERING LIMITER', body, foot, presets: LIM_PRESETS, help: T('mfxLimH'), sync: upd, tick: draw });
 }
 
-window.MFXUI = { slots, slotsUpd, open, insert, remove, ACC };
+window.MFXUI = { slots, slotsUpd, open, insert, remove, ACC, easyApply };
 })();

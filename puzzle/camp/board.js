@@ -68,7 +68,12 @@ function drawTree(g, T, x, y, c, R, o) {
   if (!(r > .4)) return;
   g.save();
   g.fillStyle = dk ? 'rgba(0,8,4,.38)' : 'rgba(40,50,20,.24)'; g.beginPath(); g.ellipse(x + r * .22, y + r * .32, r * .95, r * .78, 0, 0, 7); g.fill();
-  if (o.mini) { g.fillStyle = rgb(C.leaf[1]); g.beginPath(); g.arc(x, y - r * .05, r * .82, 0, 7); g.fill(); g.fillStyle = rgb(C.leaf[2], .8); g.beginPath(); g.arc(x - r * .25, y - r * .3, r * .38, 0, 7); g.fill(); g.restore(); return; }
+  if (o.mini) {   // (a small board: three blobs of leaves on a shadow, still a little tree rather than a dot)
+    if (T.snow) { [[.95, .1, .62], [.7, -.32, .5]].forEach(([w, dy, h], k) => { g.fillStyle = rgb(C.leaf[k]); g.beginPath(); g.moveTo(x, y + r * (dy - h)); g.lineTo(x + r * w * .8, y + r * (dy + .32)); g.lineTo(x - r * w * .8, y + r * (dy + .32)); g.closePath(); g.fill(); });
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x, y - r * .82); g.lineTo(x + r * .2, y - r * .5); g.lineTo(x - r * .2, y - r * .5); g.closePath(); g.fill(); g.restore(); return; }
+    g.fillStyle = rgb(C.leaf[0]); [[-.36, .14, .5], [.36, .14, .5]].forEach(([dx, dy, k]) => { g.beginPath(); g.arc(x + r * dx, y + r * dy, r * k, 0, 7); g.fill(); });
+    g.fillStyle = rgb(C.leaf[1]); [[-.3, .06, .42], [.3, .06, .42], [0, -.24, .55]].forEach(([dx, dy, k]) => { g.beginPath(); g.arc(x + r * dx, y + r * dy, r * k, 0, 7); g.fill(); });
+    g.fillStyle = rgb(C.leaf[2], .85); g.beginPath(); g.arc(x - r * .18, y - r * .4, r * .22, 0, 7); g.fill(); g.restore(); return; }
   g.fillStyle = rgb(C.trunk); rrect(g, x - r * .1, y + r * .25, r * .2, r * .5, r * .06); g.fill();
   if (T.snow) {
     const rot = R() * 6.28, layers = 3;
