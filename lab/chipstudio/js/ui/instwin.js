@@ -50,9 +50,25 @@ function render() {
   requestAnimationFrame(() => { if (view.zones) view.drawZones(); if (view.graphs) for (const G of view.graphs) view.drawGraph(G); });
 }
 // the title: the channel (its part name) and the instrument, in the chip's colour
+/* [12-19 こあ「プラグイン窓はデザイン性をすごく高く、編集してて楽しい感じに。各音源のテーマに沿ったデザインで、共通した
+   感じじゃなくて良い」] the window dressed as the machine the channel's chip sits in (css/instthemes.css, data-th): its
+   plastic or metal, its knobs, the glass its graphs are drawn on, and a faceplate across the top with the chip's name.
+   The Famicom's cartridge chips (VRC6, VRC7, N163, 5B) wear a cartridge, the FDS its disk; the rest their machine's. */
+const TH_CHIP = { VRC6: 'cart', VRC7: 'cart', N163: 'cart', '5B': 'cart', FDS: 'fds' };
+const TH_HW = { fc: 'fc', gb: 'gb', pce: 'pce', msx: 'msx', md: 'md', sms: 'sms', pc88: 'pc88', pc98: 'pc98', aes: 'aes', x68k: 'x68k', c64: 'c64', sfc: 'sfc', bubble: 'pcb', amiga: 'amiga', ps1: 'ps1' };
+const themeOf = ch => (ch && (TH_CHIP[ch.chip] || TH_HW[ch.hw])) || '';
+function plate(ch) {
+  let P = W.body.querySelector('.ithp');
+  if (!P) { P = h('div', 'ithp', '<i class="ithd"></i><span class="ithn"><b></b><small></small></span><span class="ithx"><i></i><i></i><i></i><i></i></span>'); W.body.prepend(P); }
+  P.querySelector('b').textContent = ch ? ch.chip : '';
+  P.querySelector('small').textContent = ch ? CS.kindLabel(ch) + ' · ' + CS.trackName(app.song(), ch) : '';
+}
 function look() {
-  if (!W) return; const A = app, ch = A.chan(), I = view && view.inst(), acc = ch ? A.chipColor(ch.chip) : '#5ee0c0';
+  if (!W) return; const A = app, ch = A.chan(), I = view && view.inst(), acc = ch ? A.chipColor(ch.chip) : '#5ee0c0', th = themeOf(ch);
   W.el.style.setProperty('--pa', acc);
+  W.el.classList.toggle('ith', !!th); if (th) W.el.dataset.th = th; else delete W.el.dataset.th;
+  if (ch) W.el.dataset.chip = ch.chip; else delete W.el.dataset.chip;
+  if (th) plate(ch); else { const P = W.body.querySelector('.ithp'); if (P) P.remove(); }
   const b = W.el.querySelector('.pwnm b'), s = W.el.querySelector('.pwnm small');
   if (b) b.textContent = I ? I.name : 'INSTRUMENT';
   if (s) s.textContent = 'BIT8YTE · ' + (ch ? CS.trackName(A.song(), ch) + ' · ' + CS.kindLabel(ch) : '');

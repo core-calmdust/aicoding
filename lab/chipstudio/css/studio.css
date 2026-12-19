@@ -215,6 +215,7 @@ canvas.wave.mod{height:64px;margin-top:6px}
 .knob .kt{stroke:rgba(255,255,255,.1);stroke-width:3;fill:none}
 .knob .ka{stroke:var(--acc);stroke-width:3;fill:none;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--acc) 60%,transparent))}
 .knob .kp{stroke:#e6ebf2;stroke-width:2}
+.knob .kc{display:none}
 .knob svg:hover .kb{stroke:rgba(255,255,255,.3)}
 .knob .kv{font:600 calc(14px*var(--fz,1)) var(--mono);color:var(--tx);margin-top:1px;line-height:1.2;white-space:nowrap}
 .knob .kl{font-size:calc(13px*var(--fz,1));color:var(--mu);line-height:1.2;text-align:center;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
@@ -1678,3 +1679,37 @@ select.spop-on{border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transpare
 #tracks .chip .fold:disabled{border-color:rgba(255,255,255,.1);background:none}
 #tracks .chip .bsb{left:calc(6px + 20px*var(--fz,1) + 6px)}
 #tracks .chip.inu .bsb{left:calc(16px + 20px*var(--fz,1) + 6px)}
+
+/* [12-19 こあ「こっち側（右）のタブ：デザイン性を左側の各種ボックスと共通できる部分があると思うのである程度揃えて」]
+   the right panel in the inspector's language: the same ground, the same machined cards (dark rim, faint top light),
+   every heading a header band lit faintly in its colour with a glowing LED and a hairline of the colour along its
+   foot — the library's, the instrument's modules', the echo's — and the labels in the inspector's quiet grey */
+#side{background:linear-gradient(180deg,#10151d,#0d1118);gap:7px;padding:7px 7px 14px}
+#side>.box{background:linear-gradient(180deg,#171d27,#131820 60px,#121720);border:1px solid rgba(255,255,255,.07);border-radius:10px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05)}
+/* the library: its heading a band like a card's */
+#side .instlist{padding:0 8px 8px;overflow:hidden;--acc:var(--ac)}
+#side .instlist>.bh{position:relative;margin:0 -8px 8px;padding:0 6px 0 10px;min-height:calc(40px*var(--fz,1));border-bottom:1px solid rgba(0,0,0,.45);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 10%,#1a212b),color-mix(in srgb,var(--acc) 3%,#141a22))}
+#side .instlist>.bh::after,#side .mhd::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--acc) 28%,transparent) 55%,transparent)}
+#side .instlist>.bh>b{display:flex;align-items:center;gap:8px;font:700 calc(13.5px*var(--fz,1)) var(--ui);letter-spacing:.1em;color:#d5dce6;text-transform:none}
+:lang(ja) #side .instlist>.bh>b,:lang(ja) #side .mhd>b{letter-spacing:.02em}
+/* the LED (the inspector's): a lit centre, the colour around it, a soft glow */
+#side .instlist>.bh>b::before,#side .mhd>b::before{content:'';width:7px;height:7px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 38% 34%,#fff 0 14%,color-mix(in srgb,var(--acc) 85%,#fff) 30%,var(--acc) 62%,color-mix(in srgb,var(--acc) 60%,#000) 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 7px color-mix(in srgb,var(--acc) 75%,transparent),0 0 2px var(--acc)}
+/* the instrument's modules: each heading a band across the card, as the inspector's cards are headed */
+#side .insted .mod{padding:0 9px 9px;border-bottom:0}
+#side .insted .mod+.mod{border-top:1px solid rgba(0,0,0,.35)}
+#side .mhd{position:relative;margin:0 -9px 8px;padding:0 6px 0 10px;min-height:calc(32px*var(--fz,1));border-bottom:1px solid rgba(0,0,0,.45);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 7%,#192029),color-mix(in srgb,var(--acc) 2%,#151a22))}
+#side .mhd>b{font:700 calc(12.5px*var(--fz,1)) var(--ui);letter-spacing:.1em;color:#d5dce6;gap:8px;text-transform:none}
+#side .mod.dim .mhd>b{color:#8794a6}
+/* rows inside a module on the inspector's hairlines, its labels in the inspector's grey */
+#side .insted .krow.arp{border-top:1px solid rgba(255,255,255,.05);padding-top:7px;margin-top:7px}
+#side .knob .kl,#side .seg .sl,#side .krow>.kl{color:#8794a6}
+#side .fxbox .devhd{padding:0 6px 0 10px;min-height:calc(40px*var(--fz,1))}
+#side .fxbox .fxn{font:700 calc(13.5px*var(--fz,1)) var(--ui);letter-spacing:.1em;color:#d5dce6}
+#side .instlist>.bh{gap:4px;padding-right:5px}
+#side .instlist>.bh .ibg .ib{width:27px}#side .instlist>.bh .ibg .ib.ilib{width:31px}

@@ -1,0 +1,421 @@
+/* BIT8YTE — the instrument window dressed as its chip's machine ([12-19 こあ「プラグイン窓はデザイン性をすごく高くして、
+   編集してて楽しい感じに。各音源のテーマに沿ったデザインで、共通した感じじゃなくて良い」]). js/ui/instwin.js puts
+   .ith and data-th (the theme) and data-chip on the window, and the faceplate (.ithp) at the top of its body.
+   Each theme sets the variables below (the base maps the editor's parts onto them) and then its own touches: its
+   faceplate, its knobs, its labels, its glass. The canvases read --scr… (inst.js scrPal). */
+
+/* ---------- the base: the editor's parts on the theme's variables ---------- */
+.pw.ith{--t-bg:#14181f;--t-hd:#1b2029;--t-hdtx:#e4e6ea;--t-hdmu:#8c96a4;--t-bd:rgba(255,255,255,.08);
+  --t-pn:transparent;--t-pnb:var(--line);--t-ctl:#0c1118;--t-ctlb:var(--line2);--t-lbl:var(--mu);--t-lblf:var(--ui);
+  --t-kb:#0c1118;--t-kbs:rgba(255,255,255,.16);--t-kt:rgba(255,255,255,.1);--t-kp:#e6ebf2;--t-kc:transparent;
+  --t-scrb:rgba(255,255,255,.06);--t-ft:var(--mono);--t-r:13px;--t-pr:10px;
+  background:var(--t-bg);border-color:var(--t-bd);border-radius:var(--t-r);color:var(--tx)}
+.pw.ith,.pw.ith .insted{--acc:var(--t-acc,var(--pa))!important;--acc2:var(--t-acc2,#4fd6ff)!important}
+.pw.ith .pwh{background:var(--t-hd);color:var(--t-hdtx)}
+.pw.ith .pwh::after{display:none}
+.pw.ith .pwnm b{color:var(--t-hdtx)}
+.pw.ith .pwnm small{color:var(--t-hdmu)}
+.pw.ith .pwh .pwib,.pw.ith .pwh .pwsz,.pw.ith .pwh .pwx{color:var(--t-hdtx)}
+.pw.ith .pwb::before{display:none}
+.pw.ith .iwed{background:var(--t-pn);border:1px solid var(--t-pnb);border-radius:var(--t-pr);box-shadow:none}
+.pw.ith .iwed .devhd{background:transparent;border-bottom:1px solid var(--t-pnb);border-radius:var(--t-pr) var(--t-pr) 0 0}
+.pw.ith .iwed .devhd::after{display:none}
+.pw.ith .iwL{border-right-color:var(--t-pnb)}
+.pw.ith .iwgrid .mod{border-bottom-color:var(--t-pnb)}
+.pw.ith .mhd>b{color:var(--t-lbl);font-family:var(--t-lblf)}
+.pw.ith .knob .kb{fill:var(--t-kb);stroke:var(--t-kbs)}
+.pw.ith .knob .kt{stroke:var(--t-kt)}
+.pw.ith .knob .kp{stroke:var(--t-kp)}
+.pw.ith .knob .kc{display:block;fill:var(--t-kc);stroke:none}
+.pw.ith .knob .kl,.pw.ith .seg .sl{color:var(--mu)}
+.pw.ith .led,.pw.ith .mtab,.pw.ith .sg{background:var(--t-ctl);border-color:var(--t-ctlb)}
+.pw.ith .mtab.on{background:color-mix(in srgb,var(--acc) 16%,var(--t-ctl))}
+.pw.ith .tb,.pw.ith .ib{border-color:var(--t-ctlb)}
+.pw.ith select,.pw.ith input.lnIn,.pw.ith input.mtx{background:var(--t-ctl);border-color:var(--t-ctlb);color:var(--tx)}
+.pw.ith .devhd .nmIn{color:var(--tx)}
+.pw.ith .devhd .nmIn:hover,.pw.ith .devhd .nmIn:focus{background:var(--t-ctl);border-color:var(--t-ctlb)}
+.pw.ith .op{background:var(--t-op,rgba(0,0,0,.18));border-color:var(--t-pnb)}
+.pw.ith canvas.graph,.pw.ith canvas.zones,.pw.ith canvas.adsr,.pw.ith canvas.wave,.pw.ith canvas.pdisp{box-shadow:0 0 0 1px var(--t-scrb),inset 0 0 0 1px var(--t-scrb)}
+.pw.ith .iwsmp{background:var(--t-deck,#0e1218);border-color:var(--t-pnb);border-radius:var(--t-pr)}
+.pw.ith .iwnone{color:var(--mu)}
+
+/* the faceplate: the chip's name across the top, in the machine's own lettering */
+.ithp{flex:none;position:relative;display:flex;align-items:center;gap:12px;height:calc(50px*var(--fz,1));padding:0 16px;border-radius:var(--t-pr);overflow:hidden}
+.ithp .ithd{flex:none;width:10px;height:10px;border-radius:50%;background:var(--acc,var(--pa));box-shadow:0 0 8px var(--pa)}
+.ithn{display:flex;align-items:baseline;gap:12px;min-width:0;position:relative;z-index:1}
+.ithn b{font:700 calc(22px*var(--fz,1))/1 var(--t-ft);letter-spacing:.06em;white-space:nowrap}
+.ithn small{font:600 calc(11px*var(--fz,1))/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;opacity:.75;overflow:hidden;text-overflow:ellipsis}
+.ithx{margin-left:auto;display:flex;gap:6px;align-items:center;position:relative;z-index:1}
+.ithx i{display:none}
+
+/* ======================================================================================================================
+   FC — the console: cream plastic, the deep red and the gold, the controller's ribs
+   ====================================================================================================================== */
+.pw[data-th=fc]{--t-bg:linear-gradient(180deg,#efe8d8,#e6dcc7);--t-hd:linear-gradient(180deg,#9a2229,#7d1a20);--t-hdtx:#f4e4b8;--t-hdmu:#e2b86a;--t-bd:#5e1318;
+  --t-pn:#f6f0e2;--t-pnb:#d6c8ab;--t-ctl:#fffaf0;--t-ctlb:#cdbd9d;--t-lbl:#fff4de;--t-lblf:'Press Start 2P',var(--mono);
+  --t-kb:#8e1f26;--t-kbs:#5a1015;--t-kt:rgba(90,16,21,.18);--t-kp:#fbeccc;--t-kc:#a52a31;--t-ft:'Press Start 2P',var(--mono);--t-r:8px;--t-pr:6px;
+  --tx:#3a1a14;--mu:#8a6c5a;--line:rgba(94,19,24,.14);--line2:rgba(94,19,24,.28);--t-acc:#c8323a;--t-acc2:#d99a2b;--t-op:#efe6d2;--t-deck:#2a1416;
+  --scr:#1a0d0e;--scr-ink:255,214,190;--scr-fg:#ff6d5a;--scr-fg2:#f0b45a;--scr-tx:#ffe9d6;--scr-mu:#b8877a;--scr-row:#24120f;--t-scrb:#5e1318}
+.pw[data-th=fc] .pwnm b{font-family:'Press Start 2P',var(--mono);font-size:calc(11px*var(--fz,1));letter-spacing:.08em}
+.pw[data-th=fc] .ithp{background:linear-gradient(180deg,#2a1414,#1c0d0d);box-shadow:inset 0 0 0 2px #c9a24e,inset 0 0 0 4px #2a1414,inset 0 0 0 5px rgba(201,162,78,.5)}
+.pw[data-th=fc] .ithn b{color:#e9c46a;font-size:calc(17px*var(--fz,1));text-shadow:2px 2px 0 #6e1418}
+.pw[data-th=fc] .ithn small{color:#f4e4b8}
+.pw[data-th=fc] .ithd{background:#ff3b30;box-shadow:0 0 0 2px #2a1414,0 0 10px #ff3b30}
+.pw[data-th=fc] .ithx{gap:5px}
+.pw[data-th=fc] .ithx i{display:block;width:calc(70px*var(--fz,1));height:4px;border-radius:2px;background:#0d0606;box-shadow:inset 0 1px 0 rgba(0,0,0,.6),0 1px 0 rgba(233,196,106,.25)}
+.pw[data-th=fc] .ithx{flex-direction:column;gap:5px}
+.pw[data-th=fc] .mhd>b{background:#8e1f26;padding:5px 8px 4px;border-radius:3px;font-size:calc(8.5px*var(--fz,1));letter-spacing:.06em;box-shadow:0 2px 0 #5a1015}
+.pw[data-th=fc] .mhd>b::before{background:#e9c46a;box-shadow:none;border-radius:0}
+.pw[data-th=fc] .knob .ka{stroke:#d99a2b;filter:none}
+.pw[data-th=fc] .knob svg{filter:drop-shadow(0 2px 0 rgba(90,16,21,.35))}
+.pw[data-th=fc] .led.on i,.pw[data-th=fc] .ithd{background:#ff3b30}
+.pw[data-th=fc] .sg button.on{background:#8e1f26;color:#fbeccc;box-shadow:none}
+.pw[data-th=fc] .mtab.on{border-color:#8e1f26;background:#f3dccb}
+.pw[data-th=fc] .devhd .kind{background:#8e1f26;color:#f4e4b8;border-color:#5a1015}
+
+/* ======================================================================================================================
+   CART — the cartridge chips (VRC6, VRC7, N163, 5B): ribbed black plastic, a printed label in the chip's colour
+   ====================================================================================================================== */
+.pw[data-th=cart]{--t-bg:repeating-linear-gradient(90deg,#1d1d20 0 3px,#18181b 3px 6px);--t-hd:linear-gradient(180deg,#26262a,#1a1a1d);--t-hdtx:#f2f2f2;--t-hdmu:var(--pa);--t-bd:#000;
+  --t-pn:linear-gradient(180deg,#232327,#1c1c20);--t-pnb:rgba(255,255,255,.07);--t-ctl:#121215;--t-ctlb:rgba(255,255,255,.12);--t-lbl:#f0f0f0;--t-lblf:'Rajdhani',var(--ui);
+  --t-kb:#0c0c0e;--t-kbs:#3a3a40;--t-kt:rgba(255,255,255,.08);--t-kp:#fff;--t-kc:#1c1c20;--t-ft:'Rajdhani',var(--ui);--t-r:10px;--t-pr:8px;
+  --tx:#ececec;--mu:#9a9aa2;--t-acc:var(--pa);--t-op:rgba(0,0,0,.25);--t-deck:#101013;
+  --scr:#0a0a0c;--scr-ink:255,255,255;--scr-row:#141417}
+.pw[data-th=cart] .ithp{background:
+  repeating-linear-gradient(-45deg,rgba(0,0,0,.08) 0 10px,transparent 10px 20px),
+  linear-gradient(100deg,var(--pa),color-mix(in srgb,var(--pa) 55%,#fff) 70%,var(--pa));
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 2px 0 rgba(0,0,0,.5);margin:0 22px}
+.pw[data-th=cart] .ithp::before,.pw[data-th=cart] .ithp::after{content:'';position:absolute;top:8px;bottom:8px;width:4px;border-radius:2px;background:rgba(0,0,0,.18)}
+.pw[data-th=cart] .ithp::before{right:110px}.pw[data-th=cart] .ithp::after{right:96px}
+.pw[data-th=cart] .ithn b{color:#111;font-size:calc(30px*var(--fz,1));font-style:italic;font-weight:700;letter-spacing:.02em}
+.pw[data-th=cart] .ithn small{color:#111;opacity:.7}
+.pw[data-th=cart] .ithd{background:#111;box-shadow:inset 0 0 0 2px var(--pa),0 0 0 2px #111;width:14px;height:14px}
+.pw[data-th=cart] .ithx i{display:block;width:6px;height:28px;border-radius:2px;background:linear-gradient(180deg,#d8b25a,#9a7a2e);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.pw[data-th=cart] .ithx{margin-right:12px;gap:3px}
+.pw[data-th=cart] .mhd>b{font-size:calc(16px*var(--fz,1));letter-spacing:.12em;font-weight:700}
+.pw[data-th=cart] .mhd>b::before{width:14px;height:4px;border-radius:1px}
+.pw[data-th=cart] .knob .kb{stroke-dasharray:1.2 1.4;stroke-width:2.2}
+.pw[data-th=cart] .knob .kc{fill:#222226;stroke:#38383e;stroke-width:.7}
+.pw[data-th=cart] .iwed{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 3px 10px rgba(0,0,0,.5)}
+
+/* ======================================================================================================================
+   FDS — the disk: matte black with the yellow, a steel shutter for the glass
+   ====================================================================================================================== */
+.pw[data-th=fds]{--t-bg:#111;--t-hd:#f3c217;--t-hdtx:#111;--t-hdmu:#4a3a00;--t-bd:#000;
+  --t-pn:#191919;--t-pnb:#2c2c2c;--t-ctl:#0d0d0d;--t-ctlb:#3a3a3a;--t-lbl:#111;--t-lblf:'Rajdhani',var(--ui);
+  --t-kb:#0b0b0b;--t-kbs:#f3c217;--t-kt:rgba(243,194,23,.15);--t-kp:#f3c217;--t-kc:#1a1a1a;--t-ft:'Rajdhani',var(--ui);--t-r:4px;--t-pr:3px;
+  --tx:#f1f1f1;--mu:#a0a0a0;--t-acc:#f3c217;--t-acc2:#4fd6ff;--t-op:#141414;--t-deck:#0c0c0c;
+  --scr:#16181b;--scr-ink:210,220,230;--scr-fg:#f3c217;--scr-tx:#eef2f6;--scr-mu:#8a939c;--scr-row:#1d2024;--t-scrb:#8c939b}
+.pw[data-th=fds] .pwh .pwib,.pw[data-th=fds] .pwh .pwsz,.pw[data-th=fds] .pwh .pwx{border-color:rgba(0,0,0,.25)}
+.pw[data-th=fds] .ithp{background:linear-gradient(180deg,#c9cfd6,#9aa2ab 50%,#b9c0c8);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 #6b737c}
+.pw[data-th=fds] .ithp::before{content:'';position:absolute;left:38%;top:9px;bottom:9px;width:22%;border-radius:2px;background:#2a2d31;box-shadow:inset 0 2px 4px #000,0 1px 0 rgba(255,255,255,.6)}
+.pw[data-th=fds] .ithp::after{content:'A';position:absolute;right:16px;top:50%;transform:translateY(-50%);width:28px;height:28px;display:grid;place-items:center;font:700 calc(18px*var(--fz,1)) 'Rajdhani',var(--ui);color:#111;background:#f3c217;border-radius:4px;box-shadow:0 0 0 2px #111}
+.pw[data-th=fds] .ithn b{color:#15181b;font-size:calc(28px*var(--fz,1));letter-spacing:.1em}
+.pw[data-th=fds] .ithn small{color:#2a2f35}
+.pw[data-th=fds] .ithd{background:#d01f1f;box-shadow:0 0 0 2px #111,0 0 8px #ff3030}
+.pw[data-th=fds] .mhd>b{background:#f3c217;padding:3px 10px 2px 8px;font-size:calc(15px*var(--fz,1));letter-spacing:.1em;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.pw[data-th=fds] .mhd>b::before{background:#111;box-shadow:none;border-radius:50%}
+.pw[data-th=fds] .knob .ka{filter:none}
+.pw[data-th=fds] .knob .kb{stroke-width:1.5}
+.pw[data-th=fds] .sg button.on{background:#f3c217;color:#111;box-shadow:none}
+
+/* ======================================================================================================================
+   GB — the handheld: warm grey plastic, the pea-green LCD, the magenta buttons, the navy italic lettering
+   ====================================================================================================================== */
+.pw[data-th=gb]{--t-bg:linear-gradient(180deg,#cfcbc4,#c3beb6);--t-hd:#bdb8af;--t-hdtx:#262a6b;--t-hdmu:#5a5e8f;--t-bd:#8f8a82;
+  --t-pn:#d8d4cd;--t-pnb:#b2ada4;--t-ctl:#e3e0da;--t-ctlb:#a49e94;--t-lbl:#262a6b;--t-lblf:var(--ui);
+  --t-kb:#9c1c52;--t-kbs:#6c1038;--t-kt:rgba(38,42,107,.14);--t-kp:#f4e8ee;--t-kc:#b02762;--t-ft:'Press Start 2P',var(--mono);--t-r:12px 12px 40px 12px;--t-pr:8px;
+  --tx:#23264f;--mu:#6b6a78;--line:rgba(35,38,79,.12);--line2:rgba(35,38,79,.25);--t-acc:#9c1c52;--t-acc2:#3d4a9e;--t-op:#cfcac2;--t-deck:#3e4252;
+  --scr:#9bbc0f;--scr-ink:15,56,15;--scr-fg:#0f380f;--scr-fg2:#306230;--scr-tx:#0f380f;--scr-mu:#306230;--scr-row:#8bac0f;--scr-hi:#0f380f;--scr-bar:#306230;--t-scrb:#4a4f5c}
+.pw[data-th=gb] .pwnm b{font-style:italic}
+.pw[data-th=gb] .ithp{background:#4a4f5c;border-radius:8px 8px 8px 8px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+.pw[data-th=gb] .ithp::before{content:'';position:absolute;left:14px;right:14px;top:7px;height:2px;background:linear-gradient(90deg,#7a2a5c 0 30%,transparent 30% 32%,#26286c 32% 60%,transparent 60%)}
+.pw[data-th=gb] .ithn b{color:#9bbc0f;font-size:calc(14px*var(--fz,1));text-shadow:0 0 6px rgba(155,188,15,.5);padding-left:6px}
+.pw[data-th=gb] .ithn small{color:#b8c0d0;font-style:italic}
+.pw[data-th=gb] .ithd{background:#ff2d2d;box-shadow:0 0 6px #ff2d2d}
+.pw[data-th=gb] .ithx{gap:10px;margin-right:4px}
+.pw[data-th=gb] .ithx i{display:block;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c23a74,#8c1a4a);box-shadow:0 2px 0 #5a0f30}
+.pw[data-th=gb] .ithx i:nth-child(n+3){display:none}
+.pw[data-th=gb] .mhd>b{font-style:italic;font-weight:700;font-size:calc(15px*var(--fz,1));letter-spacing:.06em}
+.pw[data-th=gb] .mhd>b::before{background:#9c1c52;box-shadow:none;border-radius:50%;width:8px;height:8px}
+.pw[data-th=gb] .knob .ka{stroke:#262a6b;filter:none}
+.pw[data-th=gb] .knob svg{filter:drop-shadow(0 2px 0 rgba(90,15,48,.45))}
+.pw[data-th=gb] canvas.graph,.pw[data-th=gb] canvas.zones,.pw[data-th=gb] canvas.adsr,.pw[data-th=gb] canvas.wave{box-shadow:0 0 0 4px #4a4f5c,0 0 0 5px #2b2f39}
+.pw[data-th=gb] .sg button.on{background:#262a6b;color:#fff;box-shadow:none}
+.pw[data-th=gb] .iwed{box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.pw[data-th=gb] .pwb::after{content:'';position:absolute;right:14px;bottom:10px;width:70px;height:50px;pointer-events:none;
+  background:repeating-linear-gradient(-60deg,transparent 0 9px,rgba(60,56,50,.38) 9px 13px);-webkit-mask:linear-gradient(-60deg,#000 60%,transparent 61%);mask:linear-gradient(-60deg,#000 60%,transparent 61%);opacity:.8}
+
+/* ======================================================================================================================
+   PCE — the small white box: white, the orange, a slate stripe; rounded lettering
+   ====================================================================================================================== */
+.pw[data-th=pce]{--t-bg:#f3f3f0;--t-hd:linear-gradient(180deg,#fafaf8,#ececea);--t-hdtx:#2c3440;--t-hdmu:#ff6a00;--t-bd:#c8c8c2;
+  --t-pn:#fff;--t-pnb:#dcdcd6;--t-ctl:#f6f6f3;--t-ctlb:#cfcfc8;--t-lbl:#ff6a00;--t-lblf:'Fredoka',var(--ui);
+  --t-kb:#fff;--t-kbs:#b8b8b0;--t-kt:rgba(44,52,64,.12);--t-kp:#2c3440;--t-kc:#f1f1ee;--t-ft:'Fredoka',var(--ui);--t-r:16px;--t-pr:12px;
+  --tx:#2c3440;--mu:#7b828c;--line:rgba(44,52,64,.1);--line2:rgba(44,52,64,.2);--t-acc:#ff6a00;--t-acc2:#2f8fd8;--t-op:#f7f7f4;--t-deck:#2c3440;
+  --scr:#1d2531;--scr-ink:200,215,235;--scr-fg:#ff8a2a;--scr-fg2:#5ab4ff;--scr-tx:#f3f6fa;--scr-mu:#8693a5;--scr-row:#242e3c;--t-scrb:#2c3440}
+.pw[data-th=pce] .ithp{background:linear-gradient(180deg,#2c3440,#222933);border-radius:12px}
+.pw[data-th=pce] .ithp::before{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,#ff6a00,#ffa030)}
+.pw[data-th=pce] .ithn b{color:#fff;font-size:calc(26px*var(--fz,1));font-weight:700;letter-spacing:.02em}
+.pw[data-th=pce] .ithn small{color:#ffb070}
+.pw[data-th=pce] .ithd{background:#ff6a00;box-shadow:0 0 10px #ff6a00}
+.pw[data-th=pce] .ithx i{display:block;width:34px;height:20px;border-radius:4px;background:#3a4452;box-shadow:inset 0 0 0 1px #4d5868}
+.pw[data-th=pce] .ithx i:nth-child(n+3){display:none}
+.pw[data-th=pce] .mhd>b{font-size:calc(16px*var(--fz,1));letter-spacing:.04em;font-weight:600}
+.pw[data-th=pce] .mhd>b::before{border-radius:50%;width:9px;height:9px;box-shadow:none}
+.pw[data-th=pce] .knob .ka{filter:none}
+.pw[data-th=pce] .knob svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.25))}
+.pw[data-th=pce] .knob .kc{fill:url(#none);fill:#fafaf8;stroke:#e2e2dc;stroke-width:.6;display:block}
+.pw[data-th=pce] .sg button.on{background:#ff6a00;color:#fff;box-shadow:none}
+.pw[data-th=pce] .iwed{box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+/* ======================================================================================================================
+   MSX — the home computer: black, grey keycaps for labels, the blue screen with the white text
+   ====================================================================================================================== */
+.pw[data-th=msx]{--t-bg:linear-gradient(180deg,#202022,#151517);--t-hd:#0e0e10;--t-hdtx:#e8e8e8;--t-hdmu:#9a9aa6;--t-bd:#000;
+  --t-pn:#1b1b1e;--t-pnb:#2e2e33;--t-ctl:#111114;--t-ctlb:#3a3a40;--t-lbl:#1b1b1e;--t-lblf:var(--mono);
+  --t-kb:#c9c9cf;--t-kbs:#8a8a92;--t-kt:rgba(255,255,255,.1);--t-kp:#1b1b1e;--t-kc:#e4e4e8;--t-ft:var(--mono);--t-r:6px;--t-pr:4px;
+  --tx:#ececec;--mu:#9b9ba5;--t-acc:var(--pa);--t-op:#141417;--t-deck:#0f0f12;
+  --scr:#3b3fd6;--scr-ink:255,255,255;--scr-fg:#fff;--scr-fg2:#9fe3ff;--scr-tx:#fff;--scr-mu:#c8caff;--scr-row:#4448e0;--scr-hi:#fff;--t-scrb:#000}
+.pw[data-th=msx] .ithp{background:#3b3fd6;box-shadow:inset 0 0 0 6px #6c70ff;border-radius:4px}
+.pw[data-th=msx] .ithn b{color:#fff;font-size:calc(22px*var(--fz,1));letter-spacing:.04em}
+.pw[data-th=msx] .ithn b::after{content:'_';margin-left:3px;animation:msxc 1s steps(1) infinite}
+@keyframes msxc{50%{opacity:0}}
+.pw[data-th=msx] .ithn small{color:#d0d2ff;opacity:1}
+.pw[data-th=msx] .ithd{background:#fff;border-radius:0;width:8px;height:12px;box-shadow:none}
+.pw[data-th=msx] .ithx{gap:3px}
+.pw[data-th=msx] .ithx i{display:block;width:40px;height:18px;border-radius:3px;background:linear-gradient(180deg,#5a5a62,#3c3c42);box-shadow:0 2px 0 #1a1a1e,inset 0 1px 0 rgba(255,255,255,.2)}
+.pw[data-th=msx] .mhd>b{background:linear-gradient(180deg,#d8d8dd,#b5b5bc);padding:3px 9px;border-radius:4px;box-shadow:0 3px 0 #6c6c74,inset 0 1px 0 #fff;font-size:calc(13px*var(--fz,1));font-weight:700;letter-spacing:.04em;margin-bottom:3px}
+.pw[data-th=msx] .mhd>b::before{background:var(--pa);box-shadow:none}
+.pw[data-th=msx] .knob .kb{stroke-width:1.2}
+.pw[data-th=msx] .knob .ka{filter:none}
+.pw[data-th=msx] .knob svg{filter:drop-shadow(0 2px 0 #000)}
+
+/* ======================================================================================================================
+   MD — the 16-bit black: gloss black, the red, the ring around the slot; slanted lettering
+   ====================================================================================================================== */
+.pw[data-th=md]{--t-bg:radial-gradient(140% 80% at 70% -10%,#2a2a2e,#0f0f11 60%);--t-hd:linear-gradient(180deg,#1c1c1f,#0d0d0f);--t-hdtx:#f0f0f0;--t-hdmu:#e2231a;--t-bd:#000;
+  --t-pn:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));--t-pnb:rgba(255,255,255,.08);--t-ctl:#0a0a0b;--t-ctlb:rgba(255,255,255,.13);--t-lbl:#e7e7e7;--t-lblf:'Rajdhani',var(--ui);
+  --t-kb:#141416;--t-kbs:#3d3d44;--t-kt:rgba(255,255,255,.07);--t-kp:#e2231a;--t-kc:#1d1d21;--t-ft:'Rajdhani',var(--ui);--t-r:10px;--t-pr:8px;
+  --tx:#ededed;--mu:#9898a0;--t-acc:#e2231a;--t-acc2:#4fa3ff;--t-op:rgba(0,0,0,.3);--t-deck:#0a0a0b;
+  --scr:#07080a;--scr-ink:255,255,255;--scr-fg:#ff4a3a;--scr-fg2:#4fa3ff;--scr-row:#0e0f12;--t-scrb:#26262b}
+.pw[data-th=md] .ithp{background:#0b0b0c;box-shadow:inset 0 0 0 1px #26262b}
+.pw[data-th=md] .ithp::before{content:'';position:absolute;right:-60px;top:50%;width:260px;height:260px;transform:translateY(-50%);border-radius:50%;
+  background:repeating-radial-gradient(circle,transparent 0 9px,rgba(255,255,255,.06) 9px 10px)}
+.pw[data-th=md] .ithn b{color:#fff;font-size:calc(30px*var(--fz,1));font-style:italic;font-weight:700;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff 40%,#9b9ba4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.pw[data-th=md] .ithn small{color:#e2231a;opacity:1;font-style:italic}
+.pw[data-th=md] .ithd{background:#e2231a;box-shadow:0 0 10px #ff3b30,0 0 0 2px #000}
+.pw[data-th=md] .ithx{margin-right:70px}
+.pw[data-th=md] .ithx i{display:block;width:3px;height:22px;background:#e2231a;transform:skewX(-20deg)}
+.pw[data-th=md] .ithx i:nth-child(2){opacity:.7}.pw[data-th=md] .ithx i:nth-child(3){opacity:.45}.pw[data-th=md] .ithx i:nth-child(4){opacity:.25}
+.pw[data-th=md] .mhd>b{font-style:italic;font-size:calc(16px*var(--fz,1));letter-spacing:.14em;font-weight:700}
+.pw[data-th=md] .mhd>b::before{width:12px;height:3px;border-radius:0;transform:skewX(-20deg);box-shadow:0 0 6px #e2231a}
+.pw[data-th=md] .knob .kb{stroke-dasharray:.9 1.1;stroke-width:2.4}
+.pw[data-th=md] .knob .kc{fill:radial-gradient(#333,#111);fill:#202024;stroke:#333;stroke-width:.6}
+.pw[data-th=md] .knob .ka{stroke:#e2231a}
+.pw[data-th=md] .op{background:linear-gradient(180deg,#151518,#0e0e10)}
+.pw[data-th=md] .sg button.on{background:rgba(226,35,26,.2);box-shadow:inset 0 -2px 0 #e2231a}
+
+/* ======================================================================================================================
+   SMS — the 8-bit black: black and red, the grid
+   ====================================================================================================================== */
+.pw[data-th=sms]{--t-bg:linear-gradient(180deg,#151515,#0c0c0c);--t-hd:#0c0c0c;--t-hdtx:#fff;--t-hdmu:#ff2a2a;--t-bd:#000;
+  --t-pn:#121212;--t-pnb:#2b2b2b;--t-ctl:#0a0a0a;--t-ctlb:#333;--t-lbl:#fff;--t-lblf:'Rajdhani',var(--ui);
+  --t-kb:#0a0a0a;--t-kbs:#ff2a2a;--t-kt:rgba(255,42,42,.15);--t-kp:#fff;--t-kc:#161616;--t-ft:'Rajdhani',var(--ui);--t-r:4px;--t-pr:2px;
+  --tx:#f2f2f2;--mu:#999;--t-acc:#ff2a2a;--t-deck:#0a0a0a;
+  --scr:#050505;--scr-ink:255,255,255;--scr-fg:#ff3d3d;--scr-row:#0f0f0f;--t-scrb:#2b2b2b}
+.pw[data-th=sms] .pwb{background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/14px 14px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/14px 14px}
+.pw[data-th=sms] .ithp{background:#0a0a0a;border-top:4px solid #e01818;border-radius:0}
+.pw[data-th=sms] .ithn b{color:#fff;font-size:calc(28px*var(--fz,1));font-weight:700;letter-spacing:.12em}
+.pw[data-th=sms] .ithn small{color:#ff5a5a;opacity:1}
+.pw[data-th=sms] .ithd{background:#ff2a2a;border-radius:2px}
+.pw[data-th=sms] .ithx i{display:block;width:16px;height:16px;border:2px solid #3a3a3a}
+.pw[data-th=sms] .mhd>b{background:#e01818;color:#fff;padding:2px 10px;font-size:calc(14px*var(--fz,1));letter-spacing:.16em}
+.pw[data-th=sms] .mhd>b::before{background:#fff;box-shadow:none;border-radius:0}
+.pw[data-th=sms] .knob .ka{stroke:#ff2a2a;filter:none}
+.pw[data-th=sms] .sg button.on{background:#e01818;color:#fff;box-shadow:none}
+
+/* ======================================================================================================================
+   PC88 / PC98 — the office machines: beige cases; the 88 draws on a green phosphor tube, the 98 on its dark navy
+   ====================================================================================================================== */
+.pw[data-th=pc88],.pw[data-th=pc98]{--t-bg:linear-gradient(180deg,#e2dccb,#d4cdb9);--t-hd:linear-gradient(180deg,#ebe6d8,#d8d1bf);--t-hdtx:#33302a;--t-hdmu:#7a7262;--t-bd:#a39b86;
+  --t-pn:#ece7da;--t-pnb:#c2baa5;--t-ctl:#f6f3ea;--t-ctlb:#b9b09a;--t-lbl:#4a463c;--t-lblf:var(--mono);
+  --t-kb:#d9d3c3;--t-kbs:#9d957f;--t-kt:rgba(60,55,45,.14);--t-kp:#3b372f;--t-kc:#e8e3d5;--t-ft:var(--mono);--t-r:5px;--t-pr:3px;
+  --tx:#2e2b25;--mu:#7a7364;--line:rgba(60,55,45,.12);--line2:rgba(60,55,45,.24);--t-acc:#3d7a3d;--t-op:#e3dccb;--t-deck:#24221d;
+  --scr:#031a0a;--scr-ink:80,255,140;--scr-fg:#4dff88;--scr-fg2:#b4ffcc;--scr-tx:#7dffa8;--scr-mu:#2fa05a;--scr-row:#06240f;--scr-hi:#b4ffcc;--scr-bar:#2fd866;--t-scrb:#2a2820}
+.pw[data-th=pc98]{--scr-bar:initial;--t-acc:#2f6fb5;--scr:#0b1030;--scr-ink:140,200,255;--scr-fg:#5fd0ff;--scr-fg2:#ff7ad0;--scr-tx:#dfeaff;--scr-mu:#6f8ac8;--scr-row:#111840;--scr-hi:#fff}
+.pw[data-th=pc88] .ithp,.pw[data-th=pc98] .ithp{background:var(--scr);box-shadow:inset 0 0 0 3px #2a2820,inset 0 0 22px rgba(0,0,0,.8);border-radius:10px}
+.pw[data-th=pc88] .ithp::after,.pw[data-th=pc98] .ithp::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+.pw[data-th=pc88] .ithn b,.pw[data-th=pc98] .ithn b{color:var(--scr-fg);text-shadow:0 0 8px var(--scr-fg);font-size:calc(22px*var(--fz,1))}
+.pw[data-th=pc88] .ithn small,.pw[data-th=pc98] .ithn small{color:var(--scr-mu);opacity:1}
+.pw[data-th=pc88] .ithd,.pw[data-th=pc98] .ithd{background:#38e04a;box-shadow:0 0 6px #38e04a}
+.pw[data-th=pc88] .ithx,.pw[data-th=pc98] .ithx{gap:4px}
+.pw[data-th=pc88] .ithx i,.pw[data-th=pc98] .ithx i{display:block;width:44px;height:8px;border-radius:1px;background:#1a1914;box-shadow:inset 0 1px 2px #000}
+.pw[data-th=pc88] .ithx i:nth-child(n+3),.pw[data-th=pc98] .ithx i:nth-child(n+3){display:none}
+.pw[data-th=pc88] .mhd>b,.pw[data-th=pc98] .mhd>b{font-size:calc(13px*var(--fz,1));letter-spacing:.12em;border-bottom:2px solid currentColor;padding-bottom:2px}
+.pw[data-th=pc88] .mhd>b::before,.pw[data-th=pc98] .mhd>b::before{display:none}
+.pw[data-th=pc88] .knob .ka,.pw[data-th=pc98] .knob .ka{filter:none}
+.pw[data-th=pc88] .knob svg,.pw[data-th=pc98] .knob svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.3))}
+.pw[data-th=pc88] .sg button.on,.pw[data-th=pc98] .sg button.on{background:#3b372f;color:#f4efe2;box-shadow:none}
+.pw[data-th=pc88] canvas.graph,.pw[data-th=pc88] canvas.zones,.pw[data-th=pc88] canvas.adsr,.pw[data-th=pc98] canvas.graph,.pw[data-th=pc98] canvas.zones,.pw[data-th=pc98] canvas.adsr{box-shadow:0 0 0 3px #2a2820;border-radius:8px}
+
+/* ======================================================================================================================
+   AES — the gold cartridge giant: black with the gold foil
+   ====================================================================================================================== */
+.pw[data-th=aes]{--t-bg:linear-gradient(180deg,#141210,#0b0a09);--t-hd:linear-gradient(180deg,#1c1915,#0f0d0b);--t-hdtx:#f3d995;--t-hdmu:#b8964a;--t-bd:#000;
+  --t-pn:linear-gradient(180deg,#1a1714,#121010);--t-pnb:rgba(214,176,92,.2);--t-ctl:#0c0b0a;--t-ctlb:rgba(214,176,92,.28);--t-lbl:#e6c773;--t-lblf:'Rajdhani',var(--ui);
+  --t-kb:#0e0d0c;--t-kbs:#d6b05c;--t-kt:rgba(214,176,92,.14);--t-kp:#f3d995;--t-kc:#1a1714;--t-ft:'Rajdhani',var(--ui);--t-r:6px;--t-pr:4px;
+  --tx:#f1ead8;--mu:#a49a82;--t-acc:#e6b94a;--t-acc2:#ff5a8a;--t-op:rgba(0,0,0,.35);--t-deck:#0c0b0a;
+  --scr:#0a0807;--scr-ink:243,217,149;--scr-fg:#f0c24e;--scr-fg2:#ff5a8a;--scr-tx:#f7e8c2;--scr-mu:#9e8a5c;--scr-row:#14110d;--t-scrb:rgba(214,176,92,.3)}
+.pw[data-th=aes] .ithp{background:linear-gradient(110deg,#8a6a24,#f6dc8c 30%,#b88f38 52%,#f9e3a0 74%,#94722a);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.4)}
+.pw[data-th=aes] .ithn b{color:#2a1d05;font-size:calc(30px*var(--fz,1));font-weight:700;letter-spacing:.14em;text-shadow:0 1px 0 rgba(255,240,200,.7)}
+.pw[data-th=aes] .ithn small{color:#3a2a0a}
+.pw[data-th=aes] .ithd{background:#2a1d05;box-shadow:inset 0 0 0 2px #f6dc8c}
+.pw[data-th=aes] .ithx i{display:block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7d8,#b88f38);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.pw[data-th=aes] .mhd>b{font-size:calc(16px*var(--fz,1));letter-spacing:.18em;font-weight:700}
+.pw[data-th=aes] .mhd>b::before{transform:rotate(45deg);border-radius:0;background:#e6b94a;box-shadow:0 0 6px #e6b94a}
+.pw[data-th=aes] .knob .ka{stroke:#f0c24e}
+.pw[data-th=aes] .knob .kb{stroke-width:1.4}
+.pw[data-th=aes] .sg button.on{background:rgba(230,185,74,.18);box-shadow:inset 0 -2px 0 #e6b94a}
+
+/* ======================================================================================================================
+   X68K — the twin towers: dark titanium, the vertical slats, machined aluminium knobs, the red power lamp
+   ====================================================================================================================== */
+.pw[data-th=x68k]{--t-bg:linear-gradient(180deg,#2b2d31,#222428);--t-hd:repeating-linear-gradient(90deg,#26282c 0 5px,#1c1e21 5px 7px);--t-hdtx:#e9ebee;--t-hdmu:#9aa0a8;--t-bd:#0b0c0d;
+  --t-pn:linear-gradient(180deg,#303236,#2a2c30);--t-pnb:#3e4146;--t-ctl:#1c1e21;--t-ctlb:#474a50;--t-lbl:#c9cdd3;--t-lblf:'Jura',var(--ui);
+  --t-kb:#b8bcc3;--t-kbs:#e3e6ea;--t-kt:rgba(255,255,255,.08);--t-kp:#1e2023;--t-kc:#cfd2d7;--t-ft:'Jura',var(--ui);--t-r:3px;--t-pr:2px;
+  --tx:#eceef1;--mu:#a2a7ae;--t-acc:var(--pa);--t-op:rgba(0,0,0,.18);--t-deck:#1a1b1e;
+  --scr:#101113;--scr-ink:255,255,255;--scr-row:#17181b;--t-scrb:#45484e}
+.pw[data-th=x68k] .ithp{background:repeating-linear-gradient(90deg,#1b1c1f 0 6px,#2d2f33 6px 8px);box-shadow:inset 0 0 0 1px #45484e}
+.pw[data-th=x68k] .ithn{background:#2a2c30;padding:7px 12px;border-radius:2px;box-shadow:0 0 0 1px #45484e}
+.pw[data-th=x68k] .ithn b{color:#f2f3f5;font-size:calc(21px*var(--fz,1));font-weight:700;letter-spacing:.2em}
+.pw[data-th=x68k] .ithn small{color:#9aa0a8}
+.pw[data-th=x68k] .ithd{background:#ff2b2b;box-shadow:0 0 8px #ff2b2b,0 0 0 2px #111;border-radius:2px;width:12px;height:6px}
+.pw[data-th=x68k] .ithx{background:#2a2c30;padding:6px 8px;box-shadow:0 0 0 1px #45484e;gap:5px}
+.pw[data-th=x68k] .ithx i{display:block;width:6px;height:6px;border-radius:50%;background:#3cff6a;box-shadow:0 0 5px #3cff6a}
+.pw[data-th=x68k] .ithx i:nth-child(2){background:#ffb02b;box-shadow:0 0 5px #ffb02b}.pw[data-th=x68k] .ithx i:nth-child(n+3){background:#3a3d42;box-shadow:none}
+.pw[data-th=x68k] .mhd>b{font-size:calc(14px*var(--fz,1));letter-spacing:.2em;font-weight:700}
+.pw[data-th=x68k] .mhd>b::before{border-radius:1px;width:10px;height:2px}
+.pw[data-th=x68k] .knob .kb{stroke-width:1.6;stroke-dasharray:.6 .8}
+.pw[data-th=x68k] .knob .kc{fill:#e3e6ea;stroke:#9aa0a8;stroke-width:.6}
+.pw[data-th=x68k] .knob svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+
+/* ======================================================================================================================
+   C64 — the breadbin: brown-beige, the rainbow stripe, dark brown keys, the blue screen with its light blue border
+   ====================================================================================================================== */
+.pw[data-th=c64]{--t-bg:linear-gradient(180deg,#bfb398,#ad9f82);--t-hd:linear-gradient(180deg,#c8bca2,#b3a689);--t-hdtx:#3b2c22;--t-hdmu:#6d5a48;--t-bd:#6e604a;
+  --t-pn:#cbc0a8;--t-pnb:#9e9076;--t-ctl:#d7cdb7;--t-ctlb:#93856b;--t-lbl:#e9dfcc;--t-lblf:var(--mono);
+  --t-kb:#4a372b;--t-kbs:#2c1f17;--t-kt:rgba(59,44,34,.15);--t-kp:#efe5d0;--t-kc:#5a4535;--t-ft:var(--mono);--t-r:8px;--t-pr:5px;
+  --tx:#33261d;--mu:#6e5c4a;--line:rgba(59,44,34,.14);--line2:rgba(59,44,34,.28);--t-acc:#4b3fae;--t-acc2:#a35a2a;--t-op:#c2b69c;--t-deck:#352879;
+  --scr:#352879;--scr-ink:160,150,240;--scr-fg:#a8a0ff;--scr-fg2:#9ae29b;--scr-tx:#cfcaff;--scr-mu:#8a80dc;--scr-row:#3c2f86;--scr-hi:#fff;--t-scrb:#6c5eb5}
+.pw[data-th=c64] .ithp{background:#4a372b;box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
+.pw[data-th=c64] .ithp::after{content:'';position:absolute;right:28px;top:-10px;bottom:-10px;width:120px;transform:skewX(-30deg);
+  background:linear-gradient(90deg,#e8463a 0 20%,#f28b2b 20% 40%,#f4cf3a 40% 60%,#5fb34a 60% 80%,#3b7fd1 80%)}
+.pw[data-th=c64] .ithn b{color:#efe5d0;font-size:calc(22px*var(--fz,1));letter-spacing:.14em}
+.pw[data-th=c64] .ithn small{color:#c8b89c}
+.pw[data-th=c64] .ithd{background:#ff3a2a;box-shadow:0 0 6px #ff3a2a}
+.pw[data-th=c64] .mhd>b{background:#4a372b;padding:3px 9px;border-radius:3px;font-size:calc(12.5px*var(--fz,1));letter-spacing:.1em;text-transform:uppercase;box-shadow:0 3px 0 #2c1f17}
+.pw[data-th=c64] .mhd>b::before{background:#f4cf3a;box-shadow:none;border-radius:0}
+.pw[data-th=c64] .knob .ka{stroke:#4b3fae;filter:none}
+.pw[data-th=c64] .knob svg{filter:drop-shadow(0 2px 0 #2c1f17)}
+.pw[data-th=c64] .sg button.on{background:#4a372b;color:#efe5d0;box-shadow:none}
+.pw[data-th=c64] canvas.graph,.pw[data-th=c64] canvas.zones,.pw[data-th=c64] canvas.adsr,.pw[data-th=c64] canvas.wave{box-shadow:0 0 0 5px #6c5eb5;border-radius:2px}
+
+/* ======================================================================================================================
+   SFC — the 16-bit grey: light grey, the four coloured buttons, lavender sliders, rounded
+   ====================================================================================================================== */
+.pw[data-th=sfc]{--t-bg:linear-gradient(180deg,#dcdce2,#cdcdd5);--t-hd:linear-gradient(180deg,#e6e6eb,#d3d3da);--t-hdtx:#3b3a52;--t-hdmu:#6a6890;--t-bd:#9c9cab;
+  --t-pn:#e8e8ee;--t-pnb:#bdbdca;--t-ctl:#f3f3f7;--t-ctlb:#b4b4c4;--t-lbl:#4f4a8a;--t-lblf:'Fredoka',var(--ui);
+  --t-kb:#8f88c9;--t-kbs:#625ca0;--t-kt:rgba(79,74,138,.15);--t-kp:#fff;--t-kc:#a59ed8;--t-ft:'Fredoka',var(--ui);--t-r:22px;--t-pr:14px;
+  --tx:#2f2e45;--mu:#6e6d85;--line:rgba(47,46,69,.11);--line2:rgba(47,46,69,.22);--t-acc:#5d55b0;--t-acc2:#2aa36a;--t-op:#dedee6;--t-deck:#2d2c40;
+  --scr:#22213a;--scr-ink:200,195,255;--scr-fg:#a69eff;--scr-fg2:#5fe0a0;--scr-tx:#eceaff;--scr-mu:#8a86b8;--scr-row:#2a2945;--t-scrb:#55547a}
+.pw[data-th=sfc] .ithp{background:linear-gradient(180deg,#5a5878,#45435f);border-radius:25px;margin:0 6px}
+.pw[data-th=sfc] .ithn b{color:#fff;font-size:calc(26px*var(--fz,1));font-weight:700}
+.pw[data-th=sfc] .ithn small{color:#cfcbff}
+.pw[data-th=sfc] .ithd{background:#ff3b3b;box-shadow:0 0 8px #ff3b3b}
+.pw[data-th=sfc] .ithx{display:grid;grid-template-columns:repeat(3,14px);grid-template-rows:repeat(3,10px);gap:0;margin-right:6px}
+.pw[data-th=sfc] .ithx i{display:block;width:14px;height:14px;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.pw[data-th=sfc] .ithx i:nth-child(1){grid-area:1/2;background:#3a7ee0}
+.pw[data-th=sfc] .ithx i:nth-child(2){grid-area:2/3;background:#e03a3a}
+.pw[data-th=sfc] .ithx i:nth-child(3){grid-area:3/2;background:#f0c020}
+.pw[data-th=sfc] .ithx i:nth-child(4){grid-area:2/1;background:#2aa84a}
+.pw[data-th=sfc] .mhd>b{font-size:calc(16px*var(--fz,1));letter-spacing:.03em;font-weight:600}
+.pw[data-th=sfc] .mhd>b::before{border-radius:50%;width:9px;height:9px;box-shadow:none}
+.pw[data-th=sfc] .knob .ka{stroke:#4f4a8a;filter:none}
+.pw[data-th=sfc] .knob svg{filter:drop-shadow(0 2px 0 rgba(60,55,110,.35))}
+.pw[data-th=sfc] .sg button.on{background:#5d55b0;color:#fff;box-shadow:none}
+.pw[data-th=sfc] .tb,.pw[data-th=sfc] .led,.pw[data-th=sfc] .sg,.pw[data-th=sfc] select{border-radius:14px}
+
+/* ======================================================================================================================
+   AMIGA — the workbench: the blue, white, black and orange; bevelled panels, striped title bars, a topaz-ish mono
+   ====================================================================================================================== */
+.pw[data-th=amiga]{--t-bg:#0055aa;--t-hd:#fff;--t-hdtx:#0055aa;--t-hdmu:#000;--t-bd:#000;
+  --t-pn:#0055aa;--t-pnb:#000;--t-ctl:#004488;--t-ctlb:#fff;--t-lbl:#0055aa;--t-lblf:var(--mono);
+  --t-kb:#fff;--t-kbs:#000;--t-kt:rgba(0,0,0,.35);--t-kp:#000;--t-kc:#fff;--t-ft:var(--mono);--t-r:0;--t-pr:0;
+  --tx:#fff;--mu:#cfe0ff;--line:rgba(0,0,0,.6);--line2:#fff;--t-acc:#ff8800;--t-acc2:#fff;--t-op:#004c99;--t-deck:#003f80;
+  --scr:#000;--scr-ink:255,255,255;--scr-fg:#ff8800;--scr-fg2:#fff;--scr-tx:#fff;--scr-mu:#9ab8e8;--scr-row:#0a1a33;--t-scrb:#fff}
+.pw[data-th=amiga] .pwh{background:repeating-linear-gradient(180deg,#fff 0 3px,#0055aa 3px 5px);box-shadow:inset 0 0 0 2px #fff}
+.pw[data-th=amiga] .pwnm{background:#fff;padding:3px 8px}
+.pw[data-th=amiga] .pwh .pwib,.pw[data-th=amiga] .pwh .pwsz,.pw[data-th=amiga] .pwh .pwx{background:#fff;border-radius:0;border-color:#000}
+.pw[data-th=amiga] .iwed,.pw[data-th=amiga] .iwsmp{box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #000;border:0}
+.pw[data-th=amiga] .ithp{background:#fff;box-shadow:inset 2px 2px 0 #fff,inset -2px -2px 0 #000}
+.pw[data-th=amiga] .ithp::after{content:'';position:absolute;right:12px;top:10px;width:110px;bottom:10px;background:repeating-linear-gradient(180deg,#0055aa 0 2px,transparent 2px 5px)}
+.pw[data-th=amiga] .ithn b{color:#0055aa;font-size:calc(22px*var(--fz,1));letter-spacing:.04em}
+.pw[data-th=amiga] .ithn small{color:#000;opacity:1}
+.pw[data-th=amiga] .ithd{background:#ff8800;border-radius:0;box-shadow:0 0 0 2px #000}
+.pw[data-th=amiga] .mhd>b{background:#fff;padding:2px 8px;font-size:calc(13px*var(--fz,1));letter-spacing:.04em;box-shadow:2px 2px 0 #000}
+.pw[data-th=amiga] .mhd>b::before{background:#ff8800;box-shadow:none;border-radius:0}
+.pw[data-th=amiga] .knob .ka{stroke:#ff8800;filter:none}
+.pw[data-th=amiga] .knob .kb{stroke-width:1.5}
+.pw[data-th=amiga] .tb,.pw[data-th=amiga] .led,.pw[data-th=amiga] .sg,.pw[data-th=amiga] select,.pw[data-th=amiga] .mtab,.pw[data-th=amiga] input{border-radius:0;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #000}
+.pw[data-th=amiga] .sg button.on{background:#ff8800;color:#000;box-shadow:none}
+.pw[data-th=amiga] canvas{border-radius:0!important}
+
+/* ======================================================================================================================
+   PS1 — the grey disc player: light grey, the black lid with its disc sheen, four coloured dots, a fine geometric face
+   ====================================================================================================================== */
+.pw[data-th=ps1]{--t-bg:linear-gradient(180deg,#c9cbce,#b9bbbf);--t-hd:linear-gradient(180deg,#d3d5d8,#c1c3c7);--t-hdtx:#2b2e34;--t-hdmu:#5d636c;--t-bd:#8d9096;
+  --t-pn:#d6d8db;--t-pnb:#a9acb1;--t-ctl:#e3e5e7;--t-ctlb:#9fa3a9;--t-lbl:#3a3f47;--t-lblf:'Jura',var(--ui);
+  --t-kb:#3b3f46;--t-kbs:#24272c;--t-kt:rgba(43,46,52,.15);--t-kp:#e8eaee;--t-kc:#474b53;--t-ft:'Jura',var(--ui);--t-r:6px;--t-pr:4px;
+  --tx:#23262b;--mu:#5f646c;--line:rgba(35,38,43,.12);--line2:rgba(35,38,43,.24);--t-acc:#3a63c8;--t-acc2:#2aa58a;--t-op:#cdd0d3;--t-deck:#1d1f23;
+  --scr:#16181c;--scr-ink:190,205,235;--scr-fg:#8fb0ff;--scr-fg2:#5fe0c0;--scr-tx:#e8eef8;--scr-mu:#7d889b;--scr-row:#1d2026;--t-scrb:#3b3f46}
+.pw[data-th=ps1] .ithp{background:radial-gradient(120% 220% at 85% 50%,#3a3e46 0 8%,#15171b 8.5% 9%,#2a2d33 9.5% 30%,#1a1c20 31%,#24272c 60%,#16181c);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.pw[data-th=ps1] .ithp::after{content:'';position:absolute;inset:0;background:conic-gradient(from 200deg at 85% 50%,transparent 0 20deg,rgba(255,255,255,.07) 40deg,transparent 70deg,transparent 200deg,rgba(255,255,255,.05) 230deg,transparent 260deg)}
+.pw[data-th=ps1] .ithn b{color:#eef1f6;font-size:calc(24px*var(--fz,1));font-weight:700;letter-spacing:.18em}
+.pw[data-th=ps1] .ithn small{color:#9aa3b2}
+.pw[data-th=ps1] .ithd{background:#41e08a;box-shadow:0 0 8px #41e08a}
+.pw[data-th=ps1] .ithx{margin-right:110px;gap:7px}
+.pw[data-th=ps1] .ithx i{display:block;width:9px;height:9px;border-radius:50%}
+.pw[data-th=ps1] .ithx i:nth-child(1){background:#36c48a}.pw[data-th=ps1] .ithx i:nth-child(2){background:#e5484d}.pw[data-th=ps1] .ithx i:nth-child(3){background:#4f7ef0}.pw[data-th=ps1] .ithx i:nth-child(4){background:#e070b8}
+.pw[data-th=ps1] .mhd>b{font-size:calc(14px*var(--fz,1));letter-spacing:.2em;font-weight:700}
+.pw[data-th=ps1] .mhd>b::before{width:10px;height:1px;border-radius:0;box-shadow:none;background:#3a3f47}
+.pw[data-th=ps1] .knob .ka{stroke:#3a63c8;filter:none}
+.pw[data-th=ps1] .knob svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.pw[data-th=ps1] .sg button.on{background:#3b3f46;color:#fff;box-shadow:none}
+
+/* ======================================================================================================================
+   PCB — the arcade board (AY-3-8910, K005289): solder-mask green, gold traces, white silkscreen, black chips
+   ====================================================================================================================== */
+.pw[data-th=pcb]{--t-bg:
+  linear-gradient(90deg,transparent 0 30%,rgba(214,176,92,.16) 30% calc(30% + 2px),transparent 0) 0 0/100% 100%,
+  repeating-linear-gradient(0deg,transparent 0 46px,rgba(214,176,92,.12) 46px 48px),
+  radial-gradient(circle,rgba(0,0,0,.25) 1.5px,transparent 2px) 0 0/22px 22px,
+  linear-gradient(180deg,#0f4a32,#0b3d29);
+  --t-hd:linear-gradient(180deg,#0d3b28,#0a3020);--t-hdtx:#f2f2ea;--t-hdmu:#d6b05c;--t-bd:#062016;
+  --t-pn:rgba(6,32,22,.72);--t-pnb:rgba(214,176,92,.35);--t-ctl:#082a1c;--t-ctlb:rgba(242,242,234,.3);--t-lbl:#f2f2ea;--t-lblf:var(--mono);
+  --t-kb:#111;--t-kbs:#d6b05c;--t-kt:rgba(242,242,234,.12);--t-kp:#f2f2ea;--t-kc:#1b1b1b;--t-ft:var(--mono);--t-r:4px;--t-pr:3px;
+  --tx:#f2f2ea;--mu:#a8c6b4;--line:rgba(214,176,92,.22);--line2:rgba(242,242,234,.3);--t-acc:var(--pa);--t-op:rgba(0,0,0,.25);--t-deck:#061a12;
+  --scr:#050d09;--scr-ink:120,255,180;--scr-row:#0a1610;--t-scrb:#d6b05c}
+.pw[data-th=pcb] .ithp{background:#141414;box-shadow:inset 0 0 0 1px #2c2c2c;margin:0 20px;border-radius:2px;overflow:visible}
+.pw[data-th=pcb] .ithp::before,.pw[data-th=pcb] .ithp::after{content:'';position:absolute;left:10px;right:10px;height:8px;
+  background:repeating-linear-gradient(90deg,#c9c9c9 0 6px,transparent 6px 14px)}
+.pw[data-th=pcb] .ithp::before{top:-8px}.pw[data-th=pcb] .ithp::after{bottom:-8px}
+.pw[data-th=pcb] .ithn b{color:#e9e9e9;font-size:calc(22px*var(--fz,1));letter-spacing:.1em}
+.pw[data-th=pcb] .ithn small{color:#8a8a8a}
+.pw[data-th=pcb] .ithd{width:12px;height:12px;background:#222;box-shadow:inset 0 0 0 2px #3a3a3a;border-radius:50%}
+.pw[data-th=pcb] .ithx i{display:block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#0b3d29 35%,#d6b05c 38% 70%,transparent 72%)}
+.pw[data-th=pcb] .mhd>b{font-size:calc(13px*var(--fz,1));letter-spacing:.14em;text-transform:uppercase;border:1px solid #f2f2ea;padding:2px 8px}
+.pw[data-th=pcb] .mhd>b::before{display:none}
+.pw[data-th=pcb] .knob .ka{filter:none}
+.pw[data-th=pcb] .iwed{backdrop-filter:blur(2px)}
