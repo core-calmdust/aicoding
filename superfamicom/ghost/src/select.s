@@ -1119,15 +1119,20 @@ SlClock:
   bcc :+
   lda #1
   sta f:sl_i4
-: ; the bar: round(20 f / 1200) = (f + 30) / 60, in its colour
+: ; the bar: round(SL_BARW f / SL_TIME) (BBSel.clock's), in its colour
   lda f:sl_i0
   beq @nb
-  clc
-  adc #30
+  sta t0
+  ldx #SL_BARW
+  lda #SL_TIME/2
+: clc
+  adc t0
+  dex
+  bne :-
   ldx #0
-: cmp #60
+: cmp #SL_TIME
   bcc :+
-  sbc #60
+  sbc #SL_TIME
   inx
   bra :-
 : txa

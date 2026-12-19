@@ -14,7 +14,7 @@ const OUT = path.join(__dirname, '../build/select');
 const SX = 32, SY = 8, SW = 256, SH = 224;
 // the ride loops: frames recorded per mode (the browser's ride repeats roughly; the SFC plays this many and starts again)
 const RIDE_T = 480, GO_T = 53;
-const CKX = 226, CKY = 172;   // the time's clock (small) on the SFC screen
+const CKX = 215, CKY = 172;   // the time's clock (small) on the SFC screen
 
 const XF = {
   'games/ghost/select.js': (s) => {
@@ -191,12 +191,12 @@ if (require.main === module) (async () => {
       out.cont = [...Array(10).keys()].map(dg => pic(() => D.text(String(dg), lx + 122 + D.tw('CONTINUE x'), ly, 'D', { sh: '1' })));
       // the tutorial's NEW! (flashing 'l' / 'm') and CLEARED!
       out.nw = [['NEW!', 'l'], ['NEW!', 'm'], ['CLEARED!', 'C']].map(([s, c]) => pic(() => D.text(s, 160, ly, c, { a: 'c', sh: '1' })));
-      // the clock (BBSel.clock, small): at the SFC's x 226, y 172
-      const CX = CKX + SX, CY = CKY + SY, bw = 26, bh = 20, ccx = CX + 14;
+      // the clock (BBSel.clock, small: 37 × 21, the two digits with room round them): at the SFC's x 215, y 172
+      const CX = CKX + SX, CY = CKY + SY, bw = 37, bh = 21, ccx = CX + 19;
       out.ckBox = pic(() => BBSel.box(CX, CY, bw, bh, '0', '3', '1', '1'));
       out.ckL = {}; out.ckR = {};
-      for (const c of ['m', 'p']) { out.ckL[c] = [...Array(10).keys()].map(dg => pic(() => D.text(dg + ' ', ccx, CY + 2, c, { a: 'c', s: 2, sh: '1' })));
-        out.ckR[c] = [...Array(10).keys()].map(dg => pic(() => D.text(' ' + dg, ccx, CY + 2, c, { a: 'c', s: 2, sh: '1' }))); }
+      for (const c of ['m', 'p']) { out.ckL[c] = [...Array(10).keys()].map(dg => pic(() => D.text(dg + ' ', ccx, CY + 3, c, { a: 'c', s: 2, sh: '1' })));
+        out.ckR[c] = [...Array(10).keys()].map(dg => pic(() => D.text(' ' + dg, ccx, CY + 3, c, { a: 'c', s: 2, sh: '1' }))); }
       out.ck = { x: CKX, y: CKY, bx: CKX + 3, by: CKY + bh - 3, bw: bw - 6 };
       D.use(fake);
     } finally { Object.assign(G, { storyCart: saved.storyCart, conductor: saved.conductor, storyBeam: saved.storyBeam }); delete G.__lamp; delete G.__cpart; D.spr = saved.spr; D.text = saved.text; K.spark = saved.spark; D.use(real); }
