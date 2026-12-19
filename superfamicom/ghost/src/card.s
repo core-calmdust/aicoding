@@ -360,7 +360,7 @@ CardStart:
   beq @nc
   jsr CapLoad
 @nc:
-  jsl PlateText              ; (the NEW ghost plate's words: jp.s)
+  jsl PlBgLoad               ; (the NEW ghost plate on BG2: plate.s)
   ; frame 0's pieces now
   lda #1
   sta card_fb
@@ -491,27 +491,10 @@ CapLoad:
   jsl DmaCgram
   rts
 
-; (a plate's piece with its words: jp.s PlateComp, in bank $7E → t3, t7)
-CaComp:
-  and #$7FFF
-  pei (t4)
-  pei (t5)
-  jsl PlateComp
-  pla
-  sta t5
-  pla
-  sta t4
-  stx t3
-  lda #$7E
-  sta t7
-  rts
-
 ; CardApply: frame card_t's record: pieces to upload, cells to change
 CardApply:
   .a16
   .i16
-  lda #0
-  sta f:jp_cb                ; (jp.s PlateComp's buffers)
   ldy #72
   lda [cm],y
   sta t0
@@ -544,11 +527,7 @@ CardApply:
   iny
   iny
   phy
-  cmp #$8000
-  bcc @blk
-  jsr CaComp
-  bra @put
-@blk: pha
+  pha
   xba
   and #$FF
   clc
@@ -561,7 +540,7 @@ CardApply:
   clc
   adc #$8000
   sta t3
-@put: lda #$80
+  lda #$80
   sta t6
   lda t4
   jsr ObjVA
@@ -725,8 +704,8 @@ CardStep:
   iny
   lda [cm],y
   sta card_dx
-  ; the plate's group's motion (a word a frame after the T records: the chains first, then the plate) and, at its
-  ; frame, palette 5 for the plate (the chains', the peeking ghost's and the conductor's are gone by then: cards.js)
+  ; the NEW! tag's group's motion (a word a frame after the T records; its box on BG2 follows it: plate.s) and, at its
+  ; frame, palette 5 for the tag (the conductor's colours' places; the chains' and the peeking ghost's kept: cards.js)
   lda card_T
   asl
   adc card_T
@@ -807,13 +786,14 @@ CardPal0:
 CardEnd2:
   .a16
   .i16
-  ; the caption's map rows cleared, its slots back on the stack
+  ; the caption's map rows cleared, its slots back on the stack (and the plate's: plate.s)
   ldx #0
 : stz card_tmp,x
   inx
   inx
   cpx #64
   bne :-
+  jsl PlBgEnd
   lda #^card_tmp
   sta t7
   lda #$80
@@ -1279,8 +1259,11 @@ CapHdma:
   bcc @plain
   cmp card_coff
   bcc @cap
-@plain:                      ; no caption: BG2's own scroll all the way
-  ldx hd_set
+@plain:                      ; no caption: BG2's own scroll all the way (or the NEW! plate's band: plate.s)
+  jsl PlHdma
+  bcc :+
+  rtl
+: ldx hd_set
   lda #1
   ldy #0
   jsr @s6
@@ -1585,7 +1568,7 @@ CapHdma:
 
 ; ---- CardFit: the board and the ticket whole. The PPU fetches at most 34 sprite tiles a line and, past that, leaves
 ; out the tiles of the sprites first in OAM: the card's (the ticket's lower half went missing where the cart and the
-; ghosts ran behind it, こあ 2026-12-18). A wide group (the board, the ticket, the NEW plate: tools/cards.js) takes 24
+; ghosts ran behind it, こあ 2026-12-18). A wide group (the board, the ticket: tools/cards.js; the NEW! plate's band on BG2 too) takes 24
 ; and more of them a line, so the sprites after the card's on its rows are hidden while it shows (behind it anyway, or
 ; beside it for a moment). CardDraw gives the rows (card_b0 / card_b1: the top and bottom rows' y, card_nb × 2).
 ; (Counting each line's tiles took the card's frames past their time.) ----
@@ -1623,7 +1606,23 @@ cx:
 
 CardFit:
   AI16
+  lda f:pl_vis               ; (the NEW! plate's band on BG2: plate.s; the game's sprites are under it in the browser)
+  beq @pv
   lda f:card_nb
+  cmp #6
+  bcs @pv
+  tax
+  lda f:pl_b0
+  sta f:card_b0,x
+  lda f:pl_b1
+  sec
+  sbc #16
+  sta f:card_b1,x
+  inx
+  inx
+  txa
+  sta f:card_nb
+@pv: lda f:card_nb
   bne :+
   rtl
 : stz t3                     ; the bands as sprite tops b0 − 15 … b1 + 16 (end out) in t1/t2, t3/t4, t5/t6; none: 0…0

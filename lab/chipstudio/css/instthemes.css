@@ -1,0 +1,144 @@
+/* BIT8YTE — the instrument window with a touch of its chip's machine ([12-19 こあ「プラグイン窓は各音源のテーマに沿った
+   デザインに」→「やりすぎかも。音源のテーマ性＋BIT8YTE の洗練されたビジュアルデザインを併せ持った感じに」]).
+   The window stays BIT8YTE's own (the dark machined panel, its controls); the machine shows in a few places only:
+   the faceplate across the top (the chip's name in the machine's lettering, a small motif of it at the right), the
+   colour of the LEDs, arcs and switches, the knobs' caps, and the tint of the glass the graphs are drawn on.
+   js/ui/instwin.js puts .ith, data-th and data-chip on the window and the faceplate (.ithp) at the top of its body.
+   The canvases read --scr… (inst.js scrPal). */
+
+/* ---------- the base: BIT8YTE's panel; the theme's colour, caps and glass ---------- */
+.pw.ith{--t-ft:var(--ui);--t-fts:calc(22px*var(--fz,1));--t-fw:700;--t-fst:normal;--t-fls:.06em}
+.pw.ith,.pw.ith .insted{--acc:var(--t-acc,var(--pa))!important;--acc2:var(--t-acc2,#4fd6ff)!important}
+.pw.ith .pwh::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 70%,transparent) 18%,color-mix(in srgb,var(--acc) 30%,transparent) 60%,transparent)}
+.pw.ith .knob .kc{display:block;fill:var(--t-kc,color-mix(in srgb,var(--acc) 16%,#1a2029));stroke:rgba(255,255,255,.06);stroke-width:.6}
+.pw.ith .knob .kp{stroke:var(--t-kp,#e6ebf2)}
+.pw.ith .mhd>b::before{border-radius:50%;width:7px;height:7px;
+  background:radial-gradient(circle at 38% 34%,#fff 0 14%,color-mix(in srgb,var(--acc) 85%,#fff) 30%,var(--acc) 62%,color-mix(in srgb,var(--acc) 60%,#000) 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 7px color-mix(in srgb,var(--acc) 75%,transparent)}
+.pw.ith canvas.graph,.pw.ith canvas.zones,.pw.ith canvas.adsr,.pw.ith canvas.wave,.pw.ith canvas.pdisp{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 0 0 1px rgba(0,0,0,.4)}
+
+/* the faceplate: a dark glass plate lit faintly in the colour, the chip's name in the machine's lettering, its motif */
+.ithp{flex:none;position:relative;display:flex;align-items:center;gap:12px;height:calc(48px*var(--fz,1));padding:0 14px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 12%,#1a212b),color-mix(in srgb,var(--acc) 3%,#11161d));
+  border:1px solid rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.ithp::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--acc) 28%,transparent) 55%,transparent)}
+.ithp .ithd{flex:none;width:8px;height:8px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fff 0 14%,color-mix(in srgb,var(--acc) 85%,#fff) 30%,var(--acc) 62%,color-mix(in srgb,var(--acc) 60%,#000) 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 8px color-mix(in srgb,var(--acc) 75%,transparent)}
+.ithn{display:flex;align-items:baseline;gap:12px;min-width:0;position:relative;z-index:1}
+.ithn b{font:var(--t-fst) var(--t-fw) var(--t-fts)/1 var(--t-ft);letter-spacing:var(--t-fls);white-space:nowrap;color:#eef2f7}
+.ithn small{font:600 calc(10.5px*var(--fz,1))/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb,var(--acc) 60%,#8c96a4);overflow:hidden;text-overflow:ellipsis}
+.ithx{margin-left:auto;display:flex;gap:6px;align-items:center;position:relative;z-index:1}
+.ithx i{display:none}
+
+/* ---------- FC (2A03, MMC5): the red and the gold, the controller's ribs, dot lettering ---------- */
+.pw[data-th=fc]{--t-acc:#e5484f;--t-acc2:#e9c46a;--t-ft:'Press Start 2P',var(--mono);--t-fts:calc(15px*var(--fz,1));--t-fw:400;--t-fls:.04em}
+.pw[data-th=fc] .ithn b{color:#f1d58a}
+.pw[data-th=fc] .ithx{flex-direction:column;gap:4px}
+.pw[data-th=fc] .ithx i{display:block;width:64px;height:3px;border-radius:2px;background:rgba(0,0,0,.55);box-shadow:0 1px 0 rgba(233,196,106,.18)}
+
+/* ---------- CART (VRC6, VRC7, N163, 5B): the cartridge's label in the chip's colour, gold contacts ---------- */
+.pw[data-th=cart]{--t-ft:'Rajdhani',var(--ui);--t-fts:calc(27px*var(--fz,1));--t-fst:italic;--t-fls:.02em}
+.pw[data-th=cart] .ithp::before{content:'';position:absolute;left:0;top:0;bottom:0;width:150px;pointer-events:none;
+  background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--acc) 10%,transparent) 0 6px,transparent 6px 12px);-webkit-mask:linear-gradient(90deg,#000,transparent);mask:linear-gradient(90deg,#000,transparent)}
+.pw[data-th=cart] .ithx{gap:3px}
+.pw[data-th=cart] .ithx i{display:block;width:5px;height:20px;border-radius:1.5px;background:linear-gradient(180deg,#d8b25a,#8a6c28);opacity:.75}
+
+/* ---------- FDS: the yellow, the disk's side letter ---------- */
+.pw[data-th=fds]{--t-acc:#f3c217;--t-ft:'Rajdhani',var(--ui);--t-fts:calc(26px*var(--fz,1));--t-fls:.1em}
+.pw[data-th=fds] .ithx i:first-child{display:grid;place-items:center;width:24px;height:24px;border-radius:4px;background:#f3c217;font:700 calc(15px*var(--fz,1)) 'Rajdhani',var(--ui);font-style:normal;color:#111}
+.pw[data-th=fds] .ithx i:first-child::before{content:'A'}
+
+/* ---------- GB: the pea green on dark glass (an LCD at night), the magenta buttons, dot lettering ---------- */
+.pw[data-th=gb]{--t-acc:#a7c932;--t-acc2:#d04a86;--t-ft:'Press Start 2P',var(--mono);--t-fts:calc(14px*var(--fz,1));--t-fw:400;
+  --scr:#141c0c;--scr-ink:167,201,50;--scr-fg:#a7c932;--scr-tx:#d8eb9a;--scr-mu:#6e8a2c;--scr-row:#19230f;--scr-bar:#8fb02a;--scr-hi:#d8eb9a}
+.pw[data-th=gb] .ithn b{color:#b9d64a;text-shadow:0 0 8px rgba(167,201,50,.35)}
+.pw[data-th=gb] .ithx{gap:8px}
+.pw[data-th=gb] .ithx i{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d04a86,#7e1846);box-shadow:0 1px 0 rgba(0,0,0,.6)}
+.pw[data-th=gb] .ithx i:nth-child(n+3){display:none}
+
+/* ---------- PCE: the orange, rounded lettering ---------- */
+.pw[data-th=pce]{--t-acc:#ff7a1a;--t-acc2:#4aa8ff;--t-ft:'Fredoka',var(--ui);--t-fts:calc(24px*var(--fz,1));--t-fls:.01em}
+.pw[data-th=pce] .ithx i{display:block;width:26px;height:14px;border-radius:3px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.pw[data-th=pce] .ithx i:nth-child(n+3){display:none}
+
+/* ---------- MSX: the blue screen (deep), white letters, the cursor ---------- */
+.pw[data-th=msx]{--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));
+  --scr:#10123d;--scr-ink:170,175,255;--scr-tx:#eef0ff;--scr-mu:#7c80c8;--scr-row:#151848}
+.pw[data-th=msx] .ithn b::after{content:'_';margin-left:3px;color:var(--acc);animation:msxc 1s steps(1) infinite}
+@keyframes msxc{50%{opacity:0}}
+.pw[data-th=msx] .ithx{gap:3px}
+.pw[data-th=msx] .ithx i{display:block;width:26px;height:14px;border-radius:3px;background:linear-gradient(180deg,#3b4049,#262a31);box-shadow:0 2px 0 #0b0d10,inset 0 1px 0 rgba(255,255,255,.12)}
+
+/* ---------- MD: the red, the ring round the slot, slanted lettering ---------- */
+.pw[data-th=md]{--t-acc:#ff3b30;--t-acc2:#4fa3ff;--t-ft:'Rajdhani',var(--ui);--t-fts:calc(28px*var(--fz,1));--t-fst:italic;--t-fls:.04em}
+.pw[data-th=md] .ithp::before{content:'';position:absolute;right:-50px;top:50%;width:200px;height:200px;transform:translateY(-50%);border-radius:50%;pointer-events:none;
+  background:repeating-radial-gradient(circle,transparent 0 8px,rgba(255,255,255,.045) 8px 9px)}
+.pw[data-th=md] .ithx{margin-right:60px;gap:4px}
+.pw[data-th=md] .ithx i{display:block;width:3px;height:18px;background:var(--acc);transform:skewX(-20deg)}
+.pw[data-th=md] .ithx i:nth-child(2){opacity:.65}.pw[data-th=md] .ithx i:nth-child(3){opacity:.4}.pw[data-th=md] .ithx i:nth-child(4){opacity:.2}
+
+/* ---------- SMS: the red, the grid ---------- */
+.pw[data-th=sms]{--t-acc:#ff3a3a;--t-ft:'Rajdhani',var(--ui);--t-fts:calc(26px*var(--fz,1));--t-fls:.12em}
+.pw[data-th=sms] .ithp::before{content:'';position:absolute;right:0;top:0;bottom:0;width:220px;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/10px 10px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/10px 10px;
+  -webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000)}
+
+/* ---------- PC-88: the green phosphor; PC-98: the navy screen ---------- */
+.pw[data-th=pc88]{--t-acc:#4dff88;--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));
+  --scr:#04140a;--scr-ink:80,255,140;--scr-fg:#4dff88;--scr-fg2:#b4ffcc;--scr-tx:#8dffb2;--scr-mu:#2a8a4e;--scr-row:#061c0e;--scr-bar:#2fd866;--scr-hi:#b4ffcc}
+.pw[data-th=pc98]{--t-acc:#5fd0ff;--t-acc2:#ff7ad0;--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));
+  --scr:#0a0f2a;--scr-ink:140,200,255;--scr-tx:#dfeaff;--scr-mu:#6f8ac8;--scr-row:#0f1538}
+.pw[data-th=pc88] .ithn b,.pw[data-th=pc98] .ithn b{color:var(--acc);text-shadow:0 0 8px color-mix(in srgb,var(--acc) 50%,transparent)}
+.pw[data-th=pc88] .ithp::before,.pw[data-th=pc98] .ithp::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+.pw[data-th=pc88] .ithx i,.pw[data-th=pc98] .ithx i{display:block;width:40px;height:6px;border-radius:1px;background:rgba(0,0,0,.5);box-shadow:inset 0 1px 1px #000,0 1px 0 rgba(255,255,255,.05)}
+.pw[data-th=pc88] .ithx i:nth-child(n+3),.pw[data-th=pc98] .ithx i:nth-child(n+3){display:none}
+
+/* ---------- AES: the gold ---------- */
+.pw[data-th=aes]{--t-acc:#e6b94a;--t-acc2:#ff5a8a;--t-ft:'Rajdhani',var(--ui);--t-fts:calc(27px*var(--fz,1));--t-fls:.14em;--t-kp:#f3d995}
+.pw[data-th=aes] .ithn b{background:linear-gradient(180deg,#fff3c8,#d9ac48 60%,#a8812e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.pw[data-th=aes] .ithx i{display:block;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7d8,#b88f38);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+
+/* ---------- X68K: titanium slats, machined aluminium caps, the lamps ---------- */
+.pw[data-th=x68k]{--t-ft:'Jura',var(--ui);--t-fts:calc(21px*var(--fz,1));--t-fls:.2em;--t-kc:#a9aeb6;--t-kp:#1e2023}
+.pw[data-th=x68k] .ithp::before{content:'';position:absolute;right:0;top:0;bottom:0;width:240px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 5px,transparent 5px 7px);-webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%)}
+.pw[data-th=x68k] .ithx{gap:5px;padding:5px 7px;border-radius:3px;background:rgba(0,0,0,.45)}
+.pw[data-th=x68k] .ithx i{display:block;width:5px;height:5px;border-radius:50%;background:#3cff6a;box-shadow:0 0 5px #3cff6a}
+.pw[data-th=x68k] .ithx i:nth-child(2){background:#ffb02b;box-shadow:0 0 5px #ffb02b}.pw[data-th=x68k] .ithx i:nth-child(n+3){background:#3a3d42;box-shadow:none}
+.pw[data-th=x68k] .knob .kc{stroke:#e3e6ea;stroke-width:.5}
+
+/* ---------- C64: the deep blue screen, the rainbow ---------- */
+.pw[data-th=c64]{--t-acc:#8f86f0;--t-acc2:#9ae29b;--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));--t-fls:.14em;
+  --scr:#17123f;--scr-ink:160,150,240;--scr-tx:#cfcaff;--scr-mu:#7a70c8;--scr-row:#1c1649}
+.pw[data-th=c64] .ithp::before{content:'';position:absolute;right:26px;top:-10px;bottom:-10px;width:70px;transform:skewX(-30deg);pointer-events:none;opacity:.85;
+  background:linear-gradient(90deg,#e8463a 0 20%,#f28b2b 20% 40%,#f4cf3a 40% 60%,#5fb34a 60% 80%,#3b7fd1 80%)}
+
+/* ---------- SFC: lavender, the four coloured buttons, rounded lettering ---------- */
+.pw[data-th=sfc]{--t-acc:#9d94ff;--t-acc2:#5fe0a0;--t-ft:'Fredoka',var(--ui);--t-fts:calc(24px*var(--fz,1));--t-fls:.01em}
+.pw[data-th=sfc] .ithx{display:grid;grid-template-columns:repeat(3,10px);grid-template-rows:repeat(3,7px);gap:0;margin-right:4px}
+.pw[data-th=sfc] .ithx i{display:block;width:10px;height:10px;border-radius:50%;box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.pw[data-th=sfc] .ithx i:nth-child(1){grid-area:1/2;background:#3a7ee0}.pw[data-th=sfc] .ithx i:nth-child(2){grid-area:2/3;background:#e03a3a}
+.pw[data-th=sfc] .ithx i:nth-child(3){grid-area:3/2;background:#f0c020}.pw[data-th=sfc] .ithx i:nth-child(4){grid-area:2/1;background:#2aa84a}
+
+/* ---------- AMIGA: the orange and the workbench blue, the striped drag bar ---------- */
+.pw[data-th=amiga]{--t-acc:#ff8a1a;--t-acc2:#5a9cff;--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));
+  --scr:#061a3a;--scr-ink:150,190,255;--scr-tx:#e8f0ff;--scr-mu:#6f8fc8;--scr-row:#0a2148}
+.pw[data-th=amiga] .ithp::before{content:'';position:absolute;right:14px;top:14px;bottom:14px;width:120px;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(90,156,255,.55) 0 2px,transparent 2px 5px)}
+.pw[data-th=amiga] .ithd{border-radius:1px}
+
+/* ---------- PS1: the disc's sheen, the four coloured dots, a fine geometric face ---------- */
+.pw[data-th=ps1]{--t-acc:#8fb0ff;--t-acc2:#5fe0c0;--t-ft:'Jura',var(--ui);--t-fts:calc(22px*var(--fz,1));--t-fls:.18em}
+.pw[data-th=ps1] .ithp::before{content:'';position:absolute;right:-40px;top:50%;width:180px;height:180px;transform:translateY(-50%);border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(255,255,255,.02),rgba(160,190,255,.09) 40deg,rgba(255,255,255,.02) 90deg,rgba(255,180,230,.07) 200deg,rgba(255,255,255,.02) 260deg,rgba(160,255,220,.06) 320deg,rgba(255,255,255,.02));
+  -webkit-mask:radial-gradient(circle,transparent 0 12%,#000 13% 70%,transparent 71%);mask:radial-gradient(circle,transparent 0 12%,#000 13% 70%,transparent 71%)}
+.pw[data-th=ps1] .ithx{margin-right:96px;gap:6px}
+.pw[data-th=ps1] .ithx i{display:block;width:7px;height:7px;border-radius:50%}
+.pw[data-th=ps1] .ithx i:nth-child(1){background:#36c48a}.pw[data-th=ps1] .ithx i:nth-child(2){background:#e5484d}.pw[data-th=ps1] .ithx i:nth-child(3){background:#4f7ef0}.pw[data-th=ps1] .ithx i:nth-child(4){background:#e070b8}
+
+/* ---------- PCB (AY-3-8910, K005289): the chip on its board — legs along the plate, gold pads ---------- */
+.pw[data-th=pcb]{--t-ft:var(--mono);--t-fts:calc(21px*var(--fz,1));--t-fls:.1em}
+.pw[data-th=pcb] .ithp::before{content:'';position:absolute;left:12px;right:12px;top:0;height:4px;pointer-events:none;background:repeating-linear-gradient(90deg,rgba(200,200,200,.35) 0 5px,transparent 5px 12px)}
+.pw[data-th=pcb] .ithx i{display:block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#11161d 35%,#c9a24e 38% 68%,transparent 70%);opacity:.85}

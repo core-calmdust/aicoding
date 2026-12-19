@@ -136,6 +136,7 @@ const palBuf = (pals, n) => Buffer.concat(pals.map(p => { const b = Buffer.alloc
 const WSHARE = [0, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]; let shW = null;
 const sharedWorld = (s) => (shW || (shW = L.cutLayers(WSHARE.map(i => { const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + i + '.json'))); return L.readImg('world' + i, st.world.w, st.world.h); }), { bpp: 4, npal: 1, ncol: 15 })))[WSHARE.indexOf(s)];
 const NSTG = 27, list = only || [...Array(NSTG).keys()];   // (16: the bonus stage GHOST PARADE; 17-26: the tutorial's lessons)
+const MID_PALS = [];
 const stageHdr = [], lampHdr = [];
 for (const s of list) {
   const st = JSON.parse(fs.readFileSync(path.join(L.ART, 'stage' + s + '.json')));
@@ -260,6 +261,7 @@ for (const s of list) {
   rom.sym(P + 'BG3TILES', bg3.tiles.tiles.length);
   const skyU = new Set(); for (const c of skyL.cols) for (const e of c) skyU.add(e[1]);
   bg3Fits(bg3.cols); console.log('  bg3 sky+far at most', bg3Fits.both); if (s >= 17 && bg3Fits.both >= require('./tut').CAP_SLOT) throw new Error('lesson ' + s + ': BG3 slots over the caption\'s'); console.log('  window: world', winMax(world.cols, 34, false), 'mid', winMax(mid.cols, 34, !longMid), 'far', winMax(farL.cols, 34, true), 'sky', skyU.size);
+  MID_PALS[s] = mid.pals.length;   // (the stage card's NEW! plate takes BG palette 7: src/plate.s)
   console.log('stage', s, th, 'world', world.tiles.tiles.length, 'mid', mid.tiles.tiles.length, 'bg3', bg3.tiles.tiles.length, 'pal', world.pals.length, mid.pals.length, bg3.pals.length);
 }
 // the stage table
@@ -467,7 +469,7 @@ function bossText(k) {
   rom.sym('BOSS_FLASH', rom.put(flash)); }
 // the stage cards (tools/extract-cards.js → build/cards, tools/cards.js): a movie per stage, fresh and after a miss
 // (that one from the card's frame 60, as the game does), and their pieces (128 bytes each, piece n at bank + n / 256)
-{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(NSTG * 2 * 3), jaTab = Buffer.alloc(NSTG * 2 * 3), plTab = Buffer.alloc(NSTG * 2 * 3);
+{ const CD = require('./cards'), v8 = require('v8'), store = { map: new Map(), blocks: [] }, tab = Buffer.alloc(NSTG * 2 * 3), jaTab = Buffer.alloc(NSTG * 2 * 3), plRec = [], plPool = { tiles: [], key: new Map() };
   let nm = 0;
   for (const s of list) for (const again of [0, 1]) {
     const f = path.join(B, 'cards', `intro${s}_${again}.bin`); if (!fs.existsSync(f)) continue;
@@ -475,14 +477,21 @@ function bossText(k) {
     const m = CD.buildIntro(cap, store, { slots: again ? 98 : 106, budget: 18, pre: true, t0: again ? 60 : 0 });
     m.capT = m.cap && cap.q ? CD.captionTiles(cap.q) : null;
     tab.writeUIntLE(rom.put(CD.encode(m)), (s * 2 + again) * 3, 3); nm++;
-    // the NEW ghost plate's words (src/jp.s PlateText)
-    if (m.pl) { plTab.writeUIntLE(rom.put(CD.plateRecord(m.pl)), (s * 2 + again) * 3, 3); console.log('plate', s, m.pl.entries.length, 'composed pieces'); }
+    // the NEW ghost plate (src/plate.s: its box on BG2, the words drawn in by the ROM)
+    if (m.pl && MID_PALS[s] > 4) throw new Error('card ' + s + ': the mid takes BG palette 7, the NEW! plate\'s');
+    if (m.pl) { const r = CD.plateRecord(m.pl, plPool); plRec.push([s * 2 + again, r]);
+      console.log('plate', s, again, 'BG2 rows', m.pl.box.nr, 'record', r.length, 'words drawn into', m.pl.box.nComp.en, m.pl.box.nComp.ja, 'pool', plPool.tiles.length); }
     // its caption in Japanese (src/jp.s CapJa): again, the bonus stage's, the stage's
     const JP = require('./jp'), jl = !m.capT ? null : again ? JP.JA.again : s === 16 ? JP.JA.bonus : s < 16 ? JP.JA.intro[s] : null;
     if (jl) { if (JP.units(jl) > 32) throw new Error('card ' + s + ': the Japanese caption over 32 units'); jaTab.writeUIntLE(rom.put(JP.enc(jl)), (s * 2 + again) * 3, 3); }
   }
   rom.sym('CARD_JA', rom.put(jaTab));
-  rom.sym('CARD_PL', rom.put(plTab));
+  // (the plates in a code bank's free room, not the data banks': build/plate.bin, src/plate.s PL_DATA: the pool's
+  // offset (word), per stage × 2 + again its record's (words, 0 none), the pool (32 bytes a tile), the records)
+  { const tab = Buffer.alloc(2 + NSTG * 4), pool = Buffer.concat(plPool.tiles); tab.writeUInt16LE(tab.length, 0);
+    let o = tab.length + pool.length; for (const [i, r] of plRec) { tab.writeUInt16LE(o, 2 + i * 2); o += r.length; }
+    const bin = Buffer.concat([tab, pool, ...plRec.map(e => e[1])]); if (bin.length > 0x4000) throw new Error('plates over 16 KB: ' + bin.length);
+    fs.writeFileSync(path.join(B, 'plate.bin'), bin); console.log('plates', bin.length, 'bytes (CODE3)'); }
   rom.sym('CARD_INTRO', rom.put(tab));
   rom.sym('CARD_BLK', store.blocks.length ? rom.putBig(Buffer.concat(store.blocks)) : 0);
   console.log('cards', nm, 'movies,', store.blocks.length, 'pieces'); }

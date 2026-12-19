@@ -65,7 +65,11 @@ class Mixer {
     const box = h('div', 'mxs');
     let grp = null, chip = null; const multi = CS.isMulti(P); this.buses = {};
     const close = () => { if (grp) grp.row.append(this.busStrip(grp.bk, grp.ids, grp.pn)); };
+    /* [12-19 こあ「選んだ音源だけボタン：ミキサー部でも独立したスイッチに、フォーカスが当たっているトラックの音源セットだけ
+       ミキサーに表示」] S.mixSame: only the strips of the edited channel's chip (its bus; a stacked 2nd chip apart) */
+    const fc = A.chan(), only = S.mixSame && fc ? CS.busKey(fc) : null;
     for (const c of CS.channels(P)) {
+      if (only && CS.busKey(c) !== only) continue;
       const key = c.hw + c.copy + c.chip;
       if (key !== chip) { close(); chip = key; grp = h('div', 'mxg'); grp.style.setProperty('--c', A.chipColor(c.chip)); const hd = h('div', 'mxh', (T('chipName')[c.chip] || c.chip) + (c.copy > 1 ? '\u00B2' : '')); if (multi) hd.title = T('hwName')[c.hw]; grp.append(hd); const row = h('div', 'mxr'); grp.append(row); grp.row = row; grp.bk = CS.busKey(c); grp.ids = []; grp.pn = false; box.append(grp); }
       grp.row.append(this.strip(c)); grp.ids.push(c.id); if (CS.panKind(c) || multi || CS.hwPans(c.hw)) grp.pn = true;
@@ -93,6 +97,7 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
+    st.append(this.instSlot(c));   // [12-19] the instrument slot (instwin.js), as a DAW's instrument plugin on its channel
     if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c), A));   // (under the bus's DAC slot: the faders line up)
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
@@ -112,6 +117,24 @@ class Mixer {
     fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
+  /* [12-19 こあ「ミキサーにインストプラグインを入れてるような感じで、そこをクリックすると出る」] a channel's instrument slot:
+     its instrument (the one being edited on the picked channel, else the one its notes use most) with its colour; a click
+     picks the channel and opens the instrument's plugin window (instwin.js) */
+  instOf(c) {
+    const A = this.app, P = A.P; if (c.kind === 'dpcm') return null;
+    if (c.id === A.S.ch) { const I = P.insts[A.S.inst]; if (I && CS.instFits(I, c.kind)) return I; }
+    const tr = A.song().tracks[c.id], n = {}; if (tr) for (const x of tr.notes) if (CS.instFits(P.insts[x.i], c.kind)) n[x.i] = (n[x.i] || 0) + 1;
+    const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k != null ? P.insts[+k] : null;
+  }
+  instSlot(c) {
+    const A = this.app, I = this.instOf(c), b = h('button', 'mxfs mxis' + (I ? ' ins' : '')), sw = h('i', 'sw'), nm = h('span', '', '');
+    b.dataset.ch = c.id; b.style.setProperty('--fc', A.chipColor(c.chip));
+    if (I) { sw.style.background = I.color; nm.textContent = I.name; b.title = T('iwSlotH') + '\n' + I.name; } else { nm.textContent = c.kind === 'dpcm' ? 'DPCM' : '—'; b.title = T('iwSlotH'); b.disabled = c.kind === 'dpcm'; }
+    b.append(sw, nm);
+    if (window.StudioInstWin && window.StudioInstWin.isOpen() && c.id === A.S.ch) b.classList.add('open');
+    b.onclick = () => { if (window.StudioInstWin) window.StudioInstWin.open(A, c.id); };
+    return b;
+  }
   /* a chip's bus (12-16 こあ「音源ごとにバストラック」): at the right of its channels, the chip's whole output — a fader
      in dB (song.bus, CS.busVal: 0 … CS.BUS_MAX %, 100 = 0 dB, double-click for 0 dB, the wheel by 5 %), its meter
      (the loudest of its channels, times the fader) and M / S for the whole chip (S.busMute / busSolo, as the channels'
@@ -121,6 +144,7 @@ class Mixer {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
+    st.append(h('div', 'mxisp'));   // (the channels' instrument slots' place: the faders line up)
     if (window.DACUI && DACUI.has(k)) st.append(DACUI.slot(k, A));   // (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default
     if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
     const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
@@ -190,21 +214,22 @@ class Mixer {
      fixed OUTPUT slot, as the buses' DAC slots: the machine's line out (render.js STAGES: its high-pass, low-pass) on the
      whole mix, off (flat) by default. The dot switches it, a click or a right-click lists the hardware's stages. */
   outSlot() {
-    const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', '');
-    b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
-    const st = () => CS.HW[CS.hwOf(A.P)].stages.filter(k => k !== 'flat'), on = () => !!(A.P.out && A.P.out.on), k = () => { const o = A.P.out, L = st(); return o && L.indexOf(o.k) >= 0 ? o.k : L[0]; };
-    const name = x => { const t = T('st_' + x); return t === 'st_' + x ? x.toUpperCase() : t; };
-    b.upd = () => { b.classList.toggle('ins', true); b.classList.toggle('on', on()); nm.textContent = on() ? name(k()) : 'FLAT'; b.title = T('outSlotH') + '\n' + (on() ? name(k()) : T('st_flat')); };
+    const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', ''), U = window.OUTUI;
+    U.bind(A); b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
     const P = window.Plugs, hit = P && P.ledZone ? P.ledZone(b) : () => false;
+    b.upd = () => { const v = U.cur(); b.classList.toggle('ins', true); b.classList.toggle('on', v.on); b.classList.toggle('open', !!(P && P.isOpen('out')));
+      const t = v.on ? U.name(v.k) + (v.a < 1 ? ' ' + Math.round(v.a * 100) + '%' : '') : 'FLAT'; if (nm.textContent !== t) nm.textContent = t; b.title = T('outSlotH') + '\n' + (v.on ? t : T('st_flat')); };
+    // [12-19 こあ「DAC のようにウインドウを開いて、かかり具合を調整」] the dot: on / off; a click: the OUT window; a right-click: the menu
     const menu = () => {
-      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', '#5ee0c0');
+      const m = h('div', 'pwmenu'); m.style.setProperty('--pa', '#5ee0c0'); const v = U.cur();
       const it = (lab, fn, cls) => { const x = h('button', cls || '', ''); x.textContent = lab; x.onclick = () => { m.remove(); fn(); }; m.append(x); return x; };
-      it(T('st_flat'), () => A.setOut(o => { o.on = false; }), !on() ? 'on' : '');
+      it(T('mfxOpen'), () => U.open(A));
+      it(T('st_flat'), () => U.change(o => { o.on = false; }), !v.on ? 'on' : '');
       m.append(h('hr'));
-      for (const x of st()) it(name(x), () => A.setOut(o => { o.on = true; o.k = x; }), on() && k() === x ? 'on' : '');
-      if (P && P.menu) P.menu(m, b); else { document.body.append(m); }
+      for (const x of CS.HW[CS.hwOf(A.P)].stages.filter(k => k !== 'flat')) it(U.name(x), () => U.change(o => { o.on = true; o.k = x; }), v.on && v.k === x ? 'on' : '');
+      P.menu(m, b);
     };
-    b.onclick = e => { if (hit(e)) { A.setOut(o => { o.on = !o.on; o.k = k(); }); return; } menu(); };
+    b.onclick = e => { if (hit(e)) { U.change(o => { o.on = !o.on; }); return; } U.open(A); b.upd(); };
     b.oncontextmenu = e => { e.preventDefault(); menu(); };
     this.outUpd = () => { if (b.isConnected) b.upd(); };
     b.upd(); return b;

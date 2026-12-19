@@ -25,6 +25,13 @@ const STAGES = { fc: [37, 0, 14000], nes: [90, 440, 14000], flat: [5, 0, 20000],
   // the PS1's line out (its DAC's own filter near the top of the band)
   ps1: [10, 0, 20000] };
 CS.STAGES = STAGES;
+// a stage key ("fc", "fc@0.6") → { k, a, tail }; a stage's corners at amount a (flat's at 0, its own at 1)
+CS.stageSplit = key => { const m = /^(.*)@([\d.]+)$/.exec(String(key || '')); if (!m) return { k: key, a: 1, tail: '' }; const a = Math.max(0, Math.min(1, +m[2])); return { k: m[1], a, tail: a < 1 ? '@' + a : '' }; };
+CS.stageAt = (k, a) => {
+  const s = STAGES[k] || STAGES.fc, f = STAGES.flat; if (a == null || a >= 1 || k === 'flat') return s;
+  const lg = (x, y) => Math.exp(Math.log(x) * (1 - a) + Math.log(y) * a);
+  return [lg(f[0], s[0]), s[1] ? (lg(1, s[1]) < 2 ? 0 : lg(1, s[1])) : 0, lg(f[2], s[2])];
+};
 /* the other hardware: each a stereo chip at its own clock (writes come timed in Famicom CPU cycles and are scaled),
    stepped into a left and a right Blip. ids: its channels in the order of the chip's mute bits */
 CS.MACHINES = {
@@ -161,9 +168,13 @@ class Renderer {
   }
   // the engine's memory given back now (it is also when the renderer is collected)
   free() { if (this.w) { this.w.free(); this.w = null; } if (this.subs) for (const r of this.subs) r.free(); }
+  /* k: a stage's name, with "@amount" (0 – 1) when the master's OUT window sets how much of it is heard
+     ([12-19 こあ「DAC のようにウインドウを開いて、かかり具合（比率）を調整」]): its corners move from flat's toward its
+     own on a log scale (CS.stageAt), so 0 is flat and 1 the machine's line out */
   setStage(k) {
-    if (this.subs) { this.stage = k; for (const r of this.subs) r.setStage(k === 'flat' ? 'flat' : CS.HW[r.hw].stages[0]); return; }   // a stack: each unit's own stage, or all flat
-    const s = STAGES[k] || STAGES.fc; this.stage = k;
+    const at = CS.stageSplit(k);
+    if (this.subs) { this.stage = k; for (const r of this.subs) r.setStage(at.k === 'flat' ? 'flat' : CS.HW[r.hw].stages[0] + at.tail); return; }   // a stack: each unit's own stage, or all flat
+    const s = CS.stageAt(at.k, at.a); this.stage = k; this.stageB = at.k;
     const sr = this.sr; this.h1 = 1 / (1 + 2 * Math.PI * s[0] / sr); this.h2 = s[1] ? 1 / (1 + 2 * Math.PI * s[1] / sr) : 0;
     this.lpA = 1 - Math.exp(-2 * Math.PI * s[2] / sr);
     /* each side's filter state: made once, kept when the stage changes ([12-18 こあ「起動時にブツ音」] made new it dropped
@@ -212,7 +223,7 @@ class Renderer {
         if (this.muteSet) this.setMute(this.muteSet);
       } else { this.mach = null; this.sbs = null; this.dacs = []; this.dacK = ''; }
       if (this.w) { this.w.hw(this.mach ? hw : 'fc', this.stereo, this.hwG); this.wPcm = null; if (this.muteSet) this.setMute(this.muteSet); }
-      if (CS.HW[hw].stages.indexOf(this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
+      if (CS.HW[hw].stages.indexOf(this.stageB || this.stage) < 0) this.setStage(CS.HW[hw].stages[0]);
     }
     this.master = this.master0 = CS.masterOf(proj) / 100;
     const was = this.chips; this.chips = Object.assign({}, proj.chips || {}); this.seq.setChips(this.chips, proj);
