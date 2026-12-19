@@ -82,7 +82,7 @@ typedef struct { u8 n, i, stars; u8 row[8]; u16 cnt[8]; u32 pts[8]; } Tally;
 typedef struct {
   u8 mode, gm, stage, round, lives, cont, conts, lit, chain, why, cpi, sp, sel, cs, fin, dead;
   u8 tchain, shake, flash, bonusRun, bonusOut, miss, tickets, caught, caught0, uniq, wi, cogQ, shellQ, pack;
-  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK, tkFx, paused;
+  u8 tut, tut_i, tut_ok, tut_c, tut_bat, tierK, tkFx, paused, pkW;
   s16 t, litT, tchainT, cogQt, shellQt, tut_okT;
   u16 frame, stageF, tPlay, tierF, tkF;
   u32 score, nextLife, seed, tierP;
