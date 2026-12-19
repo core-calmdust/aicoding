@@ -130,12 +130,20 @@ const Plugs = {
     hd.onpointerdown = e => {
       if (e.button !== 0 || e.target.closest('button,select,input')) return;
       e.preventDefault(); W.raise(); hd.setPointerCapture(e.pointerId); const zz = W.z || 1, x0 = e.clientX, y0 = e.clientY, l0 = parseFloat(el.style.left), t0 = parseFloat(el.style.top);
-      el.classList.add('mv');
-      hd.onpointermove = ev => { el.style.left = l0 + (ev.clientX - x0) / zz + 'px'; el.style.top = Math.max(4 / zz, t0 + (ev.clientY - y0) / zz) + 'px'; };
-      hd.onpointerup = hd.onpointercancel = () => { hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; el.classList.remove('mv'); W.fit(); keep(o.id, { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }); };
+      /* [12-19 こあ「プラグインウィンドウをドラッグで移動したりすると CPU 負荷がかなりかかってる」] the move as a transform
+         on the window's own layer (.mv: will-change), once a frame: the page is not laid out nor the window painted again
+         for every pointer event (left / top had the whole window and its shadow repainted each time); left / top at
+         the end */
+      el.classList.add('mv'); let dx = 0, dy = 0, raf = 0;
+      const put = () => { raf = 0; el.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)'; };
+      hd.onpointermove = ev => { dx = (ev.clientX - x0) / zz; dy = Math.max(4 / zz - t0, (ev.clientY - y0) / zz); if (!raf) raf = requestAnimationFrame(put); };
+      hd.onpointerup = hd.onpointercancel = () => {
+        hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; if (raf) cancelAnimationFrame(raf); raf = 0;
+        el.style.transform = ''; el.style.left = l0 + dx + 'px'; el.style.top = t0 + dy + 'px'; el.classList.remove('mv'); W.fit(); keep(o.id, { x: parseFloat(el.style.left), y: parseFloat(el.style.top) });
+      };
     };
     el.addEventListener('pointerdown', () => W.raise(), true);
-    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointerleave', 'pointerout', 'wheel', 'input', 'change', 'keydown', 'click', 'dblclick']) el.addEventListener(ev, () => self.poke(), { capture: true, passive: true });
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointerleave', 'pointerout', 'wheel', 'input', 'change', 'keydown', 'click', 'dblclick']) el.addEventListener(ev, () => { if (!el.classList.contains('mv') && !el.classList.contains('rs')) self.poke(); }, { capture: true, passive: true });   // (not while it is moved or sized: nothing in it changes)
     cl.onclick = () => W.close();
     sz.onclick = () => { const L = [0.8, 1, 1.25], z2 = L.find(v => v > W.z + 0.001) || L[0]; W.scale(z2); W.fit(); keep(o.id, { z: z2 }); W.redraw(); };
     // the corner: drag to scale (the pointer's move along the window's diagonal; near 100 % it snaps), double-click: 100 %
