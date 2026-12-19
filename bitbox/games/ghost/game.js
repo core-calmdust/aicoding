@@ -3642,23 +3642,13 @@ const G = {
     D.text('A / START = GO', 160, 212, '8', { a: 'c' });
   },
   nightBack(t) { for (let i = 0; i < 60; i++) { const x = (i * 97 + 13) % 320, y = (i * 61 + 7) % 240; if (((t >> 4) + i) % 7) D.px(x, y, i % 3 ? '2' : '4'); } },
-  // dot-art copy of the printed logo (as ぺったんたん！ does): the cabinet's own logo() drawn small, then every pixel
-  // snapped to the palette (no blending: half-covered edge pixels are dropped or kept whole)
+  // dot-art copy of the printed logo (as ぺったんたん！ does): the cabinet's own logo() drawn small and snapped to the
+  // palette by BB.snapLogo (drawn 4× big, each dot the majority colour: no stray edge dots)
   dotLogo() {
     const CA = window.GHOST_CAB;
     if (this._dl) return this._dl;
     if (!CA || !CA.logo || !CA.ready) return null;
-    const W = 250, H = 100, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    CA.logo(g, W / 2, 46, 214, 40, true);
-    const im = g.getImageData(0, 0, W, H), d = im.data, pal = [...'17ghiBClmnoe8'].map(k => BB.RGB[k]);
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
-      const a = d[i + 3] / 255, r = d[i] / a, gg = d[i + 1] / a, b = d[i + 2] / a; let best = 0, bd = 1e9;
-      pal.forEach((q, j) => { const e = (q[0] - r) ** 2 * 0.3 + (q[1] - gg) ** 2 * 0.59 + (q[2] - b) ** 2 * 0.11; if (e < bd) { bd = e; best = j; } });
-      d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2]; d[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    return (this._dl = c);
+    return (this._dl = BB.snapLogo(g => CA.logo(g, 125, 46, 214, 40, true), 250, 100, '17ghiBClmnoe8'));
   },
   // the logo: the printed one in dots (once the cabinet's fonts are in); before that big letters with a ghostly wobble
   logo(cx, y) {

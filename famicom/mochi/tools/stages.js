@@ -143,6 +143,10 @@ const BONUS = {
     [56, 44, 68, 100, 132, 156, 180, 212],
     [40, 116, 148],
   ],
+  // from round 2 each row sways (arcade: BONUS.sway; こあ2 2026-12-19「2周目以降のボーナスステージ：団子が動くように（周回増えると
+  // 早くなる）」): row i moves by dir[i] * amp[i] * sin(phase), phase as the arcade's. The arcade's swings scaled to 256 px and
+  // kept on the screen (the edge dango: 20 / 244); every dango reachable (claude/mochi-famicom-spec.md)
+  sway: { amp: [16, 8, 18, 22, 35], dir: [1, -1, 1, -1, 1], inc: [0, 0, 256, 341, 410, 512] },
 };
 // TUTORIAL (arcade: stages.js TUT; こあ 2026-12-12「ファミコン版：チュートリアルステージはつけれないですか」): the ten lessons,
 // rebuilt for 32 columns. goal: dango (take them all), hop (jump over the tanuki), kick (kick the stunned wisp away),

@@ -242,3 +242,6 @@ NEOGEO 用に作り直したもの。成果物は `neogeo/mochi/pettantan.neo`�
 - 再現：各レッスンは load_stage の先頭（game.c の `#ifdef NG_DIP` の ht_lesson）で seed を `0x50594E00+レッスン`、frame を 0 にし、入力はゲームのフレームごとに1歩（処理落ちがあってもずれない）。入力は `data/howto.txt`（「lesson N」の下に「フレーム数 ボタン」、U D L R・J＝ジャンプ・F＝うちわ）→ `tools/howto.js`（build.sh が実行）→ `data/htpad.c`（128バイト）。
 - 入力の作り方：`HTREC=1 OUT=/tmp/rec.neo sh build.sh` の試験版は1レッスンだけを RAM（ht_buf）の入力で動かす。`node tools/howto-rec.js /tmp/rec.neo build/rom.elf [レッスン "入力"]`（V=1 で位置を表示）。引数なしで howto.txt の全レッスンが時間内に OK になるかを確かめる。ゲームの動き・レッスンの形を変えたら、これで全部 OK か確かめて直す。
 - ネーム入力（src/screens.c）：20秒の時限制（こあ 2026-12-16、アーケードの BBSel.entryTick と同じ）。時計はモード選択の ms_clock（select.c）を共用、残り5秒で SFX_TICK、0で今の名前のまま確定。見出し m_entry（ngart3.js）は時計と重ならないよう y 38。
+
+## 12. 動く団子（こあ2 2026-12-19「2周目以降のボーナスステージ：団子が動くように（周回増えると早くなる）」）
+- アーケード版 BONUS.sway と同じ：2周目のボーナス面から団子が段ごとに左右へ揺れ、周回で速くなる。処理はメガドラ版と共有の game.c（step_bonus・bonus_dx、megadrive-mochi-spec.md §1 のボーナス面）、src/draw.c は団子を bonus_dx(i) の位置に描くだけ。絵（S/C/V ROM）は変えていないので、ビルドは今の .neo から S・C・V を切り出して SROM/CROM/VROM で渡せば ngart.js を回さずに済む。

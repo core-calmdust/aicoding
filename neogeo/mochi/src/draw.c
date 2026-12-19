@@ -330,7 +330,7 @@ static void draw_bonus_sprites(void) {
     if (S.mode == M_BEND && S.b_res == 2) f = F_PY_OUCH;
     if (!(S.mode == M_BEND && S.b_res == 2 && PX(P->y) - 16 > 203 - 8)) spr_frame(f, PX(P->x) - 8, PX(P->y) - 16, P->face < 0 ? SF_H : 0);
   }
-  for (i = 0; i < N_BONUS_DANGO; i++) if (!S.b_got[i]) { u8 bob = ISIN((u8)((S.frame + i * 9) * 745 >> 8)) > 9830 ? 1 : 0; spr_frame(F_DANGO_P, BONUS_DANGO[i][0] - 4, BONUS_DANGO[i][1] - 16 + bob, 0); }
+  for (i = 0; i < N_BONUS_DANGO; i++) if (!S.b_got[i]) { u8 bob = ISIN((u8)((S.frame + i * 9) * 745 >> 8)) > 9830 ? 1 : 0; spr_frame(F_DANGO_P, bonus_dx(i) - 4, BONUS_DANGO[i][1] - 16 + bob, 0); }
   for (i = 0; i < 3; i++) {
     s32 d = S.pad_d[i]; s16 di = (s16)((d + (d >= 0 ? 128 : -128)) / 256);
     if (di < -4) di = -4; if (di > 8) di = 8;
