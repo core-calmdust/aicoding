@@ -43,24 +43,25 @@ const ITEM_PTS = { tk: 10, candy: 500, apple: 1000 };
 const RECKEY = 'ghost';
 const OPENING = [
   // why Stella rides (こあ 2026-12-16「ステラがお化けを戻す動機が弱い」): it is her grandpa's park, and the ghosts ran off with its lights
+  // (こあ2 2026-12-19: the ghosts meant no harm, they were jolted awake and only startled: the ending's second panel answers it)
   { sc: 'park', l: ['MIDNIGHT AT MOONLIGHT LAND,', "THE PARK STELLA'S GRANDPA BUILT.", 'IT HAS BEEN DARK FOR YEARS...'] },
-  { sc: 'train', l: ['TONIGHT MR. MIDNIGHT WOKE THE', 'OLD GHOST TRAIN, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
+  { sc: 'train', l: ['MR. MIDNIGHT JOLTED THE GHOST', 'TRAIN AWAKE, AND ITS GHOSTS', "RAN OFF WITH THE PARK'S LIGHTS!"] },
   { sc: 'lumi', l: ["STELLA TOOK GRANDPA'S FLASHLIGHT.", '"I\'LL BRING EVERY GHOST HOME,', 'AND LIGHT UP HIS PARK AGAIN!"'] },
 ];
 // THE END closes as its song ('fin', 768 frames, its last chord gone by ~795) does
 const FIN_T = 800;
 const ENDING = [
   { sc: 'lights', l: ['THE MANOR FELL WITH A SIGH.', 'ONE BY ONE, THE LIGHTS OF', "GRANDPA'S PARK CAME BACK ON."] },
-  { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY ONLY WANTED TO RIDE.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
+  { sc: 'party', l: ['THE GHOSTS WERE NEVER BAD.', 'THEY JUST GOT A LITTLE SPOOKED.', 'SEE YOU AGAIN AT MIDNIGHT!'] },
 ];
 /* JA */
 // the Japanese lines (game.lang === 'ja'): drawn in the 16×16 glyphs of jpfont.js (tools/bitbox-jpfont.py ghost keeps only these characters)
 const JA = {
   park: ['真夜中のムーンライトランド。', 'ステラのおじいちゃんが作った', '遊園地は、もう何年も真っ暗…'],
-  train: ['ミスター・ミッドナイトのしわざで', 'おばけ列車が目をさまし、', 'おばけは明かりを持ってどこかへ！'],
+  train: ['ミスター・ミッドナイトが', 'おばけ列車をたたき起こした！', 'おばけ達は明かりを持ってどこかへ！'],
   lumi: ['おじいちゃんのライトをにぎって', 'ステラはトロッコに飛びのる。', '「明かり、かえしてもらうからね！」'],
   lights: ['屋敷は大きなため息をひとつ。', 'おじいちゃんの遊園地に明かりが', 'ひとつ、またひとつともっていく。'],
-  party: ['おばけたちに悪気はなくて、', 'ただ乗り物に乗りたかっただけ。', 'また真夜中に会おうね！'],
+  party: ['おばけ達に悪気はなくて、', 'ただびっくりしちゃっただけ。', 'また真夜中に会おうね！'],
   intro: ['出発進行！全部つかまえろ！', 'ぐるぐる回るよ、どこまでも！', '見えるものが本物とはかぎらない…', 'ショーはつづくよ！',
     '水の中で何かが動いた…', 'ライトを消すな！', '一秒もむだにできない！', '真夜中の鐘が鳴る！',
     'ここは高いぞ、しっかりつかまれ！', '星の中を走りぬけろ！', '今夜は花火にうってつけ！', '嵐がやってくる！',
