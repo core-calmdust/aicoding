@@ -1350,7 +1350,8 @@ async function boot() {
   renderHome(); show('home');
   // first visit of the day: the old book's notice or the welcome gift, then the stamp card (not when a link opens a puzzle)
   const q0 = new URLSearchParams(location.search);
-  if (M && !q0.get('stage') && !q0.get('daily')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
+  if (M && q0.get('skinp') && M.previewSkin) M.previewSkin(q0.get('skinp'));   // (?skinp=<skin id>: try a skin on for a check, nothing saved)
+  if (M && !q0.get('stage') && !q0.get('daily') && !q0.get('skinp')) { M.migNote() || M.welcomeGift(); M.loginCheck(); }
   // ?stage=L-S / ?daily=e opens straight into a puzzle (links from the portal and the tests)
   const q = new URLSearchParams(location.search);
   if (q.get('stage')) { const [l, s] = q.get('stage').split('-').map(n => +n - 1); if (STAGES.levels[l] && STAGES.levels[l].s[s]) play(l, s); }
