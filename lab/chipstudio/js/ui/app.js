@@ -871,7 +871,8 @@ class App {
     if (this.recFrom != null && this.playAt >= this.recFrom) this.recFrom = null;   // the count-in is over: what is played is written from here
     const st = d.st && d.st[this.S.ch]; this.lit = st && st[2] && st[0] > 0 ? Math.round(st[1]) : null;
     this.autoRec.tick(); this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.posUI(); this.meter.pre(d.pre || d.pk);
-    if (this.S.follow) { const R = this.roll, vis = (R.cv._w - 72) / R.zx; if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
+    if (this.S.follow && this.S.view === 'roll') { const R = this.roll, vis = (R.cv._w - 72) / R.zx;   // (a roll not shown is not scrolled: hidden, it is 10 px wide, so it scrolled at every report and the arrangement was drawn whole each time)
+      if (this.playAt < R.sx || this.playAt > R.sx + vis * 0.92) { R.sx = Math.max(-R.preT(), this.playAt - vis * 0.08); R.clampScroll(); } }
     if (this.S.followA && this.arr) this.arr.follow(this.playAt);
     this.roll.posMoved();   // (the play lines only: a view that scrolled with follow is drawn whole, roll.js drawPos)
   }
