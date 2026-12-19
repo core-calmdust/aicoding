@@ -626,7 +626,7 @@ static double lufs(double e) { return e > 0 ? -0.691 + 10 * m_log10(e) : -1.0 / 
 static double loud_int(Loud *L) { if (!L->ng) return -1.0 / 0.0; double s = 0; for (int i = 0; i < L->ng; i++) s += L->gates[i]; double rel = s / L->ng * 0.1, t = 0; int c = 0; for (int i = 0; i < L->ng; i++) if (L->gates[i] > rel) { t += L->gates[i]; c++; } return c ? lufs(t / c) : -1.0 / 0.0; }
 
 /* ---------------- the chain ---------------- */
-typedef struct Mod { int k, on, lat; double w, io[4]; Dl2 dry; void *m; } Mod;
+typedef struct Mod { int k, on, lat, idle, warm; double w, io[4]; Dl2 dry; void *m; } Mod;
 typedef struct Chain { double sr, xf, inPk[2], met[16]; int nm, lat, cap; Mod mods[3]; Loud loud; v2 *a, *da; float *io; } Chain;
 /* a chain: eq 0 none, 1 natural, 2 linear phase; comp 0 none or its oversampling; lim 0 none or its oversampling */
 B8_EXPORT(mfx_new) Chain *mfx_new(double sr, int eq, int comp, int lim) {
@@ -675,7 +675,7 @@ B8_EXPORT(mfx_lim_set) void mfx_lim_set(Chain *c, double gain, double out, int t
   lim_set(x->m, &p, fresh);
 }
 B8_EXPORT(mfx_reset) void mfx_reset(Chain *c) {
-  for (int i = 0; i < c->nm; i++) { Mod *x = &c->mods[i]; if (x->k == 0) eq_reset(x->m); else if (x->k == 1) comp_reset(x->m); else lim_reset(x->m); dl2_reset(&x->dry); x->w = x->on ? 1 : 0; }
+  for (int i = 0; i < c->nm; i++) { Mod *x = &c->mods[i]; if (x->k == 0) eq_reset(x->m); else if (x->k == 1) comp_reset(x->m); else lim_reset(x->m); dl2_reset(&x->dry); x->w = x->on ? 1 : 0; x->idle = 0; x->warm = 0; }
   loud_reset(&c->loud);
 }
 B8_EXPORT(mfx_reset_loud) void mfx_reset_loud(Chain *c) { loud_reset(&c->loud); }
@@ -694,11 +694,22 @@ B8_EXPORT(mfx_process) void mfx_process(Chain *c, int n, int stereo, int taps) {
     for (int o = 0; o < 4; o += 2) {
       if (o == 2) {
         double t = x->on ? 1 : 0;
+        /* bypassed and faded out: the insert rests (the dry alone); on again: reset, run unheard for its latency + 50 ms,
+           then the crossfade (as the script's MasterChain.process) */
+        if (t == 0 && x->w == 0) { x->idle = 1; x->warm = 0; for (int i = 0; i < n; i++) ab[i] = dd[i]; }
+        else if (x->idle) { x->idle = 0; if (x->k == 0) eq_reset(x->m); else if (x->k == 1) comp_reset(x->m); else lim_reset(x->m); x->warm = x->lat + (int)m_floor(c->sr * 0.05); }
+        if (x->idle) { }
+        else if (x->warm > 0) {
+          if (x->k == 0) { EQ *e = x->m; if (e->lin) eq_conv(e, ab, n); else eq_nat(e, ab, n); } else if (x->k == 1) comp_run(x->m, ab, n); else lim_run(x->m, ab, n);
+          for (int i = 0; i < n; i++) ab[i] = dd[i];
+          x->warm = x->warm > n ? x->warm - n : 0;
+        } else {
         if (x->k == 0) { EQ *e = x->m; if (e->lin) eq_conv(e, ab, n); else eq_nat(e, ab, n); } else if (x->k == 1) comp_run(x->m, ab, n); else lim_run(x->m, ab, n);
         if (!(x->w == t && t == 1)) {
           double w = x->w, k = c->xf;
           for (int i = 0; i < n; i++) { w += (t - w) * k; if (m_fabs(t - w) < 1e-5) w = t; double s = m_sin(w * PI / 2), co = m_cos(w * PI / 2); ab[i] = ab[i] * S2(s) + dd[i] * S2(co); }
           x->w = w;
+        }
         }
       }
       double p = x->io[o], q = x->io[o + 1];
