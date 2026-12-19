@@ -1175,7 +1175,7 @@ const G = {
     S.C = Ph.newCart(L, x); S.C.inv = 90;
     S.cam = { x: S.C.x - CARTX, y: Math.max(0, Math.min(L.H - PH, S.C.y - 140)) }; S.wrapX = 0;
     S.gh = []; S.fx = []; S.pops = []; S.shots = []; S.flash = 0; S.shake = 0;
-    S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0;
+    S.wi = 0; while (S.wi < L.waves.length && L.waves[S.wi][0] < x + 260) S.wi++; S.cogQ = 0; S.shellQ = 0; S.pkW = 0;
     S.aim = AIM.n; S.lit = 0; S.chain = 0; S.litT = 0; S.bat = Math.max(S.bat, 60); S.tchain = 0; S.tchainT = 0; S.dead = 0;
     if (S.boss && !S.boss.dead) this.bossReset();
   },
@@ -1247,7 +1247,14 @@ const G = {
     // stage hazards waiting for a fair moment: a cog rolled down the rail (CLOCKWORK HALL), a firework shell (FIREWORK PIER)
     if (S.cogQ > 0) { const c = this.cogLaunch(); if (c) { S.shots.push(c); S.cogQ--; S.cogQt = 0; Chip.sfx('toss'); } else if (++S.cogQt > 240) S.cogQ = 0; }
     if (S.shellQ > 0) { const c = this.shellLaunch(); if (c) { S.shots.push(c); S.shellQ--; S.shellQt = 0; Chip.sfx('spit'); } else if (++S.shellQt > 240) S.shellQ = 0; }
-    if (S.gm === 'arcade' && !S.boss && !S.bonusRun && S.frame % 420 === 210 && C.x < (L.goal || 1e9) - 400) this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]);
+    // ARCADE's extra peekaboo, every 420 frames. Near a BIG JUMP (from 520 px before its lip to 260 px past it) it waits:
+    // it homes in and meets the cart about 200 px on, which would be on the run-up or in the air, where the lamp can't
+    // reach a ghost coming down from straight above (and let go at the lip + 120 it piled onto the Bolton past the landing) (こあ 2026-12-19, tools/bitbox-ghost-bigjump.js)
+    if (S.gm === 'arcade' && !S.boss && !S.bonusRun) {
+      if (S.frame % 420 === 210) S.pkW = 1;
+      if (S.pkW && C.x >= (L.goal || 1e9) - 400) S.pkW = 0;
+      if (S.pkW && !(L.gaps || []).some(g => g.big && C.x > g.x - 520 && C.x < g.x + 260)) { S.pkW = 0; this.spawnWave([0, 'peek', S.cam.y + 40 + (rng(S) * 80 | 0)]); }
+    }
     // the boss
     if (L.boss && !S.boss && C.x >= L.bossX) this.bossStart();
     if (S.boss) this.stepBoss();

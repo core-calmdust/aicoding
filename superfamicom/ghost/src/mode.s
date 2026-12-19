@@ -19,6 +19,7 @@ SV = DIF+32                  ; the ghosts' speeds × spd() (SV_* below)
 KCAP = DIF+96                ; per kind its capture time × 2 × capMul() (ghost.s K_CAP2)
 d_hard = DIF+22              ; 0 EASY, 1 the others (the bosses' extra tricks: game.js hard = !easy())
 d_bout = DIF+24              ; the bonus stage: frames since OUT OF POWER! (0: not yet)
+d_apk = DIF+26               ; ARCADE: a peekaboo waiting to come out (1), away from a BIG JUMP (game.js S.pkW)
 EZ = DIF+128                 ; the lights' needs that EASY halves (EZ_* below; NORMAL / EASY)
 EZ_COG = 0                   ; a cog (stage 7's, KING CUCKOO's): 6 / 3 frames
 EZ_EMB = 2                   ; an ember (stage 11): 3 / 2
@@ -170,6 +171,7 @@ DifInit:
   lda #0
   sta f:d_at
   sta f:d_bout
+  sta f:d_apk
   ; the speeds and the capture times
   ldy #0
 @sv: tyx
@@ -371,11 +373,13 @@ ArcWaveL:
   AI16
   lda f:gm
   cmp #GM_ARCADE
-  bne @no2
+  bne @x
   lda stage                  ; (not in the bonus stage)
   cmp #16
-  bcs @no2
-  lda st_flags
+  bcc :+
+@x: clc
+  rtl
+: lda st_flags
   and #2                     ; (a boss stage: not once the boss is about)
   beq :+
   lda f:bo_on
@@ -387,15 +391,23 @@ ArcWaveL:
   lda #0
 : sta f:d_at
   cmp #210
-  bne @no
+  bne :+
+  lda #1
+  sta f:d_apk
+: lda f:d_apk                ; one waiting?
+  beq @no
   lda st_goal
   beq :+
   sec
   sbc #400
   cmp c_x+1
-  bmi @no
-  beq @no
-: lda #GK_PEEK
+  bmi @drop
+  beq @drop
+: jsr NearBig                ; near a BIG JUMP: it waits (meeting the cart on the run-up or in the air)
+  bcs @no
+  lda #0
+  sta f:d_apk
+  lda #GK_PEEK
   sta f:d_wave+2
   jsl Rand16L
   and #$7F
@@ -413,6 +425,54 @@ ArcWaveL:
   sta f:d_wave+8
   sec
   rtl
-@no2:
+@drop: lda #0
+  sta f:d_apk
 @no: clc
   rtl
+
+; NearBig: carry set when the cart is from 320 px before a BIG JUMP's sign to 460 past it (= 520 px before the gap's lip
+; to 260 past it: game.js S.pkW).
+; The signs' list follows the checkpoints, the lamps and the gaps in cps_p (things.s DashDraw).
+NearBig:
+  .a16
+  .i16
+  lda [cps_p]                ; skip the checkpoints, the lamps and the gaps
+  and #$FF
+  asl
+  asl
+  inc a
+  tay
+  ldx #2
+@sk: lda [cps_p],y
+  and #$FF
+  asl
+  asl
+  sta t0
+  tya
+  sec                        ; (+ 1)
+  adc t0
+  tay
+  dex
+  bne @sk
+  lda [cps_p],y
+  and #$FF
+  beq @f
+  tax
+  iny
+@l: lda c_x+1
+  sec
+  sbc [cps_p],y
+  clc
+  adc #320
+  cmp #780                   ; (unsigned: −320 < cart − sign < 460)
+  bcc @t
+  iny
+  iny
+  iny
+  iny
+  dex
+  bne @l
+@f: clc
+  rts
+@t: sec
+  rts
