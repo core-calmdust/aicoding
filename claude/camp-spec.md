@@ -36,5 +36,5 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/camp/ ／ 2026-12-20 に **
 
 ## 大百科
 - shared/atlas.js（GAMES・統計・名前の同期、alpha）、shared/atlas-account.js（同期の合わせ方）、shared/axbook.js（帯の模様・ログインのスタンプ・色）、atlas/gamelist-i18n.js、atlas/i18n.js（about・hist）、atlas/stamps.js（europe）、atlas/gamelist.js（SHOTS、atlas/shots/camp.webp は盤だけ）、トップ index.html（images/camp.webp・images/icons/camp.svg）、shared/gamedir.js・404.html、workers/atlas-share の PAGES。
-- 大百科の 3D アート（images/atlas/camp.webp・p-camp.webp）と簡易3D盤（table3d.js）は WebGL のブラウザで描く必要があり、まだない。ないあいだはトップのアイコン（images/icons/camp.svg）が使われる。Historia（物語ページ）もまだない。
+- 大百科の 3D アート：images/atlas/camp.webp・p-camp.webp（atlas/icons3d.js の camp、草原の3×3と降りてくる青いテント）。簡易3D盤は atlas/table3d.js の camp（6×6の草原と丸太の柵）。描き方：`npm i @sparticuz/chromium puppeteer-core` を /tmp に入れ、リポジトリを `python3 -m http.server` で配って atlas/tools/icons.html?id=camp&s=1280（コマは &kind=piece）を開き window.SHOT を保存、atlas/tools/icon-post.py で320×320に。Historia（物語ページ）はまだない。
 - 画像の作り直し：/tmp に @napi-rs/canvas を入れ、board.js の `thumb` を node で描いて images/camp.webp（1200×900、題字つき）と atlas/shots/camp.webp（520×390、盤だけ）を作った。
