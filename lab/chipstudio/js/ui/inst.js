@@ -300,6 +300,7 @@ class Panel {
   }
   drawSpark(cv, m, key, kind) {
     const g = this.fit(cv, () => this.drawSpark(cv, m, key, kind)), W = cv._w, H = cv._h, I = this.inst(); g.clearRect(0, 0, W, H);
+    if (!I) return;   // (a canvas left from an instrument since gone: redrawn by a resize before the panel is)
     if (!m) { g.fillStyle = this.Q.a(.12); g.fillRect(2, H / 2, W - 4, 1); return; }
     const [lo, hi] = this.range(key, kind, m), n = m.v.length, sw = Math.min(4, (W - 2) / Math.max(n, 1));
     g.fillStyle = I.color;
@@ -326,7 +327,9 @@ class Panel {
     if (cv.width !== w * d || cv.height !== hh * d) { cv.width = w * d; cv.height = hh * d; } cv._w = w; cv._h = hh; cv._d = d; cv._m = mw + 'x' + mh;
     if (re) { cv._re = re; if (!cv._ro) { cv._ro = true; this.watch(cv); } }
     this.Q = scrPal(cv);
-    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g;
+    const g = cv.getContext('2d'); if (cv.width !== cv._lw) { cv._lw = cv.width; cv._cr = null; }
+    if (window.PlugH && PlugH.rclip) PlugH.rclip(cv, g, d, d, w, hh); else g.setTransform(d, 0, 0, d, 0, 0);   // (rounded in the drawing where the CSS asks: --cr)
+    return g;
   }
   watch(cv) {
     const stale = c => { if (!c.isConnected || !c._re) return false; const r = c.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) !== c._m || (devicePixelRatio || 1) !== c._d; };
@@ -347,6 +350,7 @@ class Panel {
     return { m, n, W, H, gh, sw, marks, rng: this.range(G.key, G.kind, m) };
   }
   drawGraph(G) {
+    if (!this.inst() || !this.layer()) return;   // (likewise)
     const g = this.fit(G.cv, () => this.drawGraph(G)), I = this.inst(), gm = this.geo(G), { m, n, W, H, gh, sw, rng } = gm;
     g.fillStyle = this.Q.bg; g.fillRect(0, 0, W, H);
     const [lo, hi] = rng, vy = v => 2 + (hi - v) / (hi - lo) * (gh - 4);

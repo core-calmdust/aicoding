@@ -170,9 +170,18 @@ function eqWin() {
     g.beginPath(); for (let i = 0; i <= N; i++) { const y = clamp(SY(S[i]), -2, cv.H + 2); if (i) g.lineTo(i / N * cv.W, y); else g.moveTo(0, y); } g.strokeStyle = line; g.lineWidth = 1; g.stroke();
   };
   const path = (g, a, N) => { g.beginPath(); for (let i = 0; i <= N; i++) { const y = Y(a[i]); if (i) g.lineTo(i / N * cv.W, y); else g.moveTo(0, y); } };
-  const draw = () => {
-    if (!FX(k)) return;
-    const g = cv.fit(), W = cv.W, H = cv.H; if (!W) return;
+  /* [12-19 こあ「マスタリングプラグイン周りも減らせる負荷は減らしたい」] what moves on every frame is the spectra (and the
+     readout): the grid under them and the curves, the labels and the nodes over them are drawn once into a picture of
+     their own (again when the EQ, the size, the range or the band in hand changes), and each frame puts the two down
+     around the spectra: the glow of the whole curve (a blur) was the frame's dearest part */
+  const layer = (id, key, W, H, fn) => {
+    const bw = cv.width, bh = cv.height; let L = V[id];
+    if (!L) { L = V[id] = document.createElement('canvas'); L.key = null; }
+    if (L.width !== bw || L.height !== bh) { L.width = bw; L.height = bh; L.key = null; }
+    if (L.key !== key) { const c = L.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bw, bh); c.setTransform(bw / W, 0, 0, bh / H, 0, 0); fn(c); L.key = key; }
+    return L;
+  };
+  const under = (g, W, H) => {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0c1016'); bg.addColorStop(1, '#080a0e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     // the grid: decades and their 2 / 5, the dB lines
     g.lineWidth = 1;
@@ -182,15 +191,11 @@ function eqWin() {
     }
     const st = V.R <= 6 ? 1 : V.R <= 12 ? 3 : 6;
     for (let d = -V.R; d <= V.R + 1e-9; d += st) { const y = Math.round(Y(d)) + 0.5; g.strokeStyle = d === 0 ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.035)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-    // the spectra
-    const au = A().audio;
-    if (V.an !== 'off' && au && au.node) {
-      if (V.an === 'both') { V.specIn = spec(au.analyser('in'), V.specIn); if (V.specIn) drawSpec(g, V.specIn, 'rgba(120,135,155,.10)', 'rgba(150,165,185,.22)'); }
-      V.specEq = spec(au.analyser('eq'), V.specEq);
-      if (V.specEq) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(79,214,255,.30)'); gr.addColorStop(1, 'rgba(79,214,255,.02)'); drawSpec(g, V.specEq, gr, 'rgba(120,225,255,.45)'); }
-    }
+  };
+  const overL = (g, W, H) => {
+    const eq = FX(k), st = V.R <= 6 ? 1 : V.R <= 12 ? 3 : 6;
     // the curves: each band (the selected one filled), then the whole
-    const C = curves(), N = C.N, eq = FX(k);
+    const C = curves(), N = C.N;
     eq.bands.forEach((b, i) => {
       if (!b.on) return; const a = C.per[i], col = BC[i];
       if (i === V.sel || i === V.hov || i === V.drag) {
@@ -222,6 +227,20 @@ function eqWin() {
       g.fillStyle = b.on ? '#0a0d12' : col; g.font = '700 10px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.fillText(String(i + 1), x, y + 3.5); g.textAlign = 'left';
       if (b.ch !== 'st') { g.font = '700 8.5px Outfit, sans-serif'; g.fillStyle = col; g.fillText(b.ch === 'm' ? 'M' : 'S', x + 10, y - 8); }
     }
+  };
+  const draw = () => {
+    if (!FX(k)) return;
+    const g = cv.fit(), W = cv.W, H = cv.H; if (!W) return;
+    const eq = FX(k), sk = W + 'x' + H + ':' + cv.width + ':' + V.R + ':' + (document.fonts ? document.fonts.status : '');
+    g.drawImage(layer('lU', sk, W, H, c => under(c, W, H)), 0, 0, W, H);
+    // the spectra
+    const au = A().audio;
+    if (V.an !== 'off' && au && au.node) {
+      if (V.an === 'both') { V.specIn = spec(au.analyser('in'), V.specIn); if (V.specIn) drawSpec(g, V.specIn, 'rgba(120,135,155,.10)', 'rgba(150,165,185,.22)'); }
+      V.specEq = spec(au.analyser('eq'), V.specEq);
+      if (V.specEq) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(79,214,255,.30)'); gr.addColorStop(1, 'rgba(79,214,255,.02)'); drawSpec(g, V.specEq, gr, 'rgba(120,225,255,.45)'); }
+    }
+    g.drawImage(layer('lO', sk + JSON.stringify(eq) + ':' + V.sel + ':' + V.hov + ':' + V.drag, W, H, c => overL(c, W, H)), 0, 0, W, H);
     // the readout of the band under the pointer (or being moved)
     const ri = V.drag >= 0 ? V.drag : V.hov;
     if (ri >= 0) {
@@ -425,6 +444,7 @@ function compWin() {
   const draw = t => {
     const q = p(); if (!q) return;
     const L = fxNow(), dt = H.t0 ? Math.min(0.1, (t - H.t0) / 1000) : 0; H.t0 = t;
+    const fresh = !!(L && L !== H.last);
     if (L && L !== H.last) {
       H.last = L; const io = L.fx.io && L.fx.io.comp, gr = L.fx.comp || [0, 0];
       const ii = io ? Math.max(io[0], io[1]) : -120, oo = io ? Math.max(io[2], io[3]) : -120;
@@ -433,7 +453,11 @@ function compWin() {
     }
     for (const b of [...BI, ...BO, ...BG]) b.step(dt, t);
     // history
+    /* [12-19 こあ「マスタリングプラグイン周りも減らせる負荷は減らしたい」] the history moves one step a report (30 a
+       second): drawn again only then, or when the settings or the size change, not on each frame between */
     let g = hist.fit(); const W = hist.W, Hh = hist.H; if (!W) return;
+    const hk = W + 'x' + Hh + ':' + hist.width + ':' + JSON.stringify(q);
+    if (fresh || H.hk !== hk) { H.hk = hk;
     g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, Hh);
     for (const d of [-6, -12, -18, -24, -36, -48]) { const y = Math.round(dbY(d, Hh)) + 0.5; g.strokeStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = 'rgba(200,210,222,.3)'; g.font = '600 9.5px "JetBrains Mono", monospace'; g.fillText(String(d), 4, y - 2); }
     const area = (arr, fill, line) => {
@@ -457,18 +481,28 @@ function compWin() {
     });
     g.fillStyle = 'rgba(255,120,110,.65)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('GAIN REDUCTION', 6, 12);
     g.textAlign = 'right'; g.font = '600 9px "JetBrains Mono", monospace'; for (const d of [3, 6, 12]) { const y = gy(d); g.fillStyle = 'rgba(255,120,110,.18)'; g.fillRect(W - 26, Math.round(y), 26, 1); g.fillStyle = 'rgba(255,140,130,.55)'; g.fillText('−' + d, W - 4, y - 2); } g.textAlign = 'left';
+    }
     // the static curve, with the level now on it
+    // (the static curve's grid and curves: a picture of their own, again only when the settings or the size change)
     g = tf.fit(); const S = tf.W, sy = d => (1 - (d + 60) / 66) * S, sx = d => (d + 60) / 66 * S;
-    g.fillStyle = '#080a0e'; g.fillRect(0, 0, S, S);
-    for (let d = -60; d <= 6; d += 12) { g.strokeStyle = d === 0 ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(sx(d) + 0.5, 0); g.lineTo(sx(d) + 0.5, S); g.moveTo(0, sy(d) + 0.5); g.lineTo(S, sy(d) + 0.5); g.stroke(); }
-    g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(sx(-60), sy(-60)); g.lineTo(sx(6), sy(6)); g.stroke(); g.setLineDash([]);
-    [[q.p[0], ACC.comp], [dual() ? q.p[1] : null, '#ffd08a']].forEach(([c, col]) => {
-      if (!c) return; const mk = CS.mfxCompMk(c);
-      g.beginPath(); for (let i = 0; i <= 132; i++) { const x = -60 + i / 2, y = x - CS.mfxCompGR(c, x) + mk; if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
-      g.save(); g.shadowColor = col; g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.restore();
-    });
+    const tk = S + ':' + tf.width + ':' + JSON.stringify(q.p) + dual() + ':' + (document.fonts ? document.fonts.status : '');
+    if (!H.tl) H.tl = document.createElement('canvas');
+    if (S && tf.width && (H.tl.width !== tf.width || H.tl.height !== tf.height || H.tk !== tk)) {
+      H.tk = tk; H.tl.width = tf.width; H.tl.height = tf.height; const g2 = H.tl.getContext('2d'); g2.setTransform(tf.width / S, 0, 0, tf.height / S, 0, 0);
+      (g => {
+      g.fillStyle = '#080a0e'; g.fillRect(0, 0, S, S);
+      for (let d = -60; d <= 6; d += 12) { g.strokeStyle = d === 0 ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(sx(d) + 0.5, 0); g.lineTo(sx(d) + 0.5, S); g.moveTo(0, sy(d) + 0.5); g.lineTo(S, sy(d) + 0.5); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(sx(-60), sy(-60)); g.lineTo(sx(6), sy(6)); g.stroke(); g.setLineDash([]);
+      [[q.p[0], ACC.comp], [dual() ? q.p[1] : null, '#ffd08a']].forEach(([c, col]) => {
+        if (!c) return; const mk = CS.mfxCompMk(c);
+        g.beginPath(); for (let i = 0; i <= 132; i++) { const x = -60 + i / 2, y = x - CS.mfxCompGR(c, x) + mk; if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
+        g.save(); g.shadowColor = col; g.shadowBlur = 6; g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.restore();
+      });
+      g.fillStyle = 'rgba(200,210,222,.35)'; g.font = '700 8.5px Outfit, sans-serif'; g.fillText('IN →', S - 30, S - 6); g.save(); g.translate(10, 34); g.rotate(-Math.PI / 2); g.fillText('OUT →', 0, 0); g.restore();
+      })(g2);
+    }
+    if (S && H.tl.width) g.drawImage(H.tl, 0, 0, S, S);
     const lv = Math.max(BI[0].v, BI[1].v); if (lv > -60) { const c = q.p[0], y = lv - CS.mfxCompGR(c, lv) + CS.mfxCompMk(c); g.beginPath(); g.arc(sx(lv), sy(y), 4.5, 0, 7); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0; }
-    g.fillStyle = 'rgba(200,210,222,.35)'; g.font = '700 8.5px Outfit, sans-serif'; g.fillText('IN →', S - 30, S - 6); g.save(); g.translate(10, 34); g.rotate(-Math.PI / 2); g.fillText('OUT →', 0, 0); g.restore();
     // the meters: in L R, GR, out L R
     meters(mIn, [['IN', BI, '#9aa6b6']]); meters(mOut, [['GR', BG, '#ff6a5c', true], ['OUT', BO, ACC.comp]]);
   };
@@ -496,7 +530,7 @@ function meters(cv, groups) {
         if (b.pk > -60) { const py = bot - P.mY(b.pk, -60) * span; g.fillStyle = b.pk > 0 ? '#ff5f5f' : '#e6ebf2'; g.fillRect(x, py - 1, bw, 1.5); }
       }
       // the segments: a dark line every 3 px
-      g.fillStyle = 'rgba(7,9,12,.7)'; for (let y = top + 2; y < bot; y += 3) g.fillRect(x, y, bw, 1);
+      g.fillStyle = 'rgba(7,9,12,.7)'; g.beginPath(); for (let y = top + 2; y < bot; y += 3) g.rect(x, y, bw, 1); g.fill();   // (one fill for all)
     });
     // the scale at the pair's right
     g.font = '600 7.5px "JetBrains Mono", monospace'; g.textAlign = 'left'; g.fillStyle = 'rgba(200,210,222,.32)';
@@ -593,6 +627,7 @@ function limWin() {
   const draw = t => {
     const q = p(); if (!q) return;
     const Lr = fxNow(), dt = Hs.t0 ? Math.min(0.1, (t - Hs.t0) / 1000) : 0; Hs.t0 = t;
+    const fresh = !!(Lr && Lr !== Hs.last);
     if (Lr && Lr !== Hs.last) {
       Hs.last = Lr; const io = Lr.fx.io && Lr.fx.io.lim, m = Lr.fx.lim || { s: 0, f: 0, c: 0 };
       Hs.n = (Hs.n + 1) % HN; Hs.o[Hs.n] = io ? Math.max(io[2], io[3]) : -120; Hs.s[Hs.n] = m.s; Hs.f[Hs.n] = m.f; Hs.c[Hs.n] = m.c;
@@ -602,7 +637,10 @@ function limWin() {
     for (const b of [...BI, ...BO, ...BS, ...BF, ...BG]) b.step(dt, t);
     meters(mIn, [['IN', BI, '#9aa6b6']]); meters(mOut, [['GR', BG, '#ff5f7e', true], ['OUT', BO, '#96c8ff']]);
     // history: the output's level (as a waveform's envelope, mirrored) and the reduction from the top
+    // (the history moves one step a report: drawn again only then, or when the settings or the size change)
     let g = hist.fit(); const W = hist.W, H = hist.H; if (!W) return;
+    const hk = W + 'x' + H + ':' + hist.width + ':' + q.out + ':' + q.tp + ':' + (document.fonts ? document.fonts.status : '');
+    if (fresh || Hs.hk !== hk) { Hs.hk = hk;
     g.fillStyle = '#080a0e'; g.fillRect(0, 0, W, H);
     const cy = H * 0.62, amp = H * 0.36, ly = db => P.mY(db, -48) * amp;
     g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, cy + 0.5); g.lineTo(W, cy + 0.5); g.stroke();
@@ -621,6 +659,7 @@ function limWin() {
     red(Hs.s, null, '#c2253f', 'cc'); red(Hs.f, Hs.s, '#ff5f7e', 'ee');
     for (let i = 0; i < HN; i++) { const j = (Hs.n - i + HN) % HN; if (Hs.c[j] > 0.05) { const x = W - i / (HN - 1) * W; g.fillStyle = '#ffd43b'; g.fillRect(x - 1, 0, 2, 4 + Math.min(10, Hs.c[j] * 4)); } }
     g.fillStyle = 'rgba(255,140,160,.7)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('SLOW', 6, 12); g.fillStyle = '#ff9db0'; g.fillText('FAST', 40, 12); g.fillStyle = '#ffd43b'; g.fillText('CLIP', 74, 12);
+    }
     // the bands strip
     g = bands.fit(); const BW = bands.W, BH = bands.H; if (BW) {
     g.fillStyle = '#080a0e'; g.fillRect(0, 0, BW, BH);
@@ -632,17 +671,26 @@ function limWin() {
       const sy = v => clamp((6 - v) / 96 * BH, 0, BH);
       g.beginPath(); g.moveTo(0, BH); for (let i = 0; i <= N; i++) g.lineTo(i / N * BW, sy(spec[i])); g.lineTo(BW, BH); g.closePath(); g.fillStyle = 'rgba(255,95,126,.14)'; g.fill();
     }
-    const xs = [0, X(q.x1), X(q.x2), BW], cols = ['#ff8a5c', '#ff5f7e', '#c77dff'];
-    for (let b = 0; b < 3; b++) {
-      const x0 = xs[b], x1 = xs[b + 1], cx = (x0 + x1) / 2;
-      g.fillStyle = cols[b] + '12'; g.fillRect(x0, 0, x1 - x0, BH);
-      g.textAlign = 'center'; g.fillStyle = cols[b]; g.font = '700 8.5px Outfit, sans-serif'; g.fillText(['LOW', 'MID', 'HIGH'][b] + ' LOOK-AHEAD', cx, 13);
-      g.font = '600 14px "JetBrains Mono", monospace'; g.fillStyle = '#eef2f6'; g.fillText(q.la[b].toFixed(2) + ' ms', cx, 34);
-      g.font = '700 8.5px Outfit, sans-serif'; g.fillStyle = 'rgba(200,210,222,.5)'; g.fillText('TRANSIENT', cx, BH / 2 + 16); g.font = '600 12px "JetBrains Mono", monospace'; g.fillStyle = '#c9d2dc'; g.fillText(q.lt[b].toFixed(2) + ' ms', cx, BH / 2 + 32);
-      g.textAlign = 'left';
+    // (the bands' tints, crossovers and numbers: a picture of their own over the spectrum, again only when they change)
+    const bk = BW + 'x' + BH + ':' + bands.width + ':' + q.x1 + ':' + q.x2 + ':' + q.la.join() + ':' + q.lt.join() + ':' + (document.fonts ? document.fonts.status : '');
+    if (!Hs.bl) Hs.bl = document.createElement('canvas');
+    if (Hs.bl.width !== bands.width || Hs.bl.height !== bands.height || Hs.bk !== bk) {
+      Hs.bk = bk; Hs.bl.width = bands.width; Hs.bl.height = bands.height; const g2 = Hs.bl.getContext('2d'); g2.setTransform(bands.width / BW, 0, 0, bands.height / BH, 0, 0);
+      (g => {
+      const xs = [0, X(q.x1), X(q.x2), BW], cols = ['#ff8a5c', '#ff5f7e', '#c77dff'];
+      for (let b = 0; b < 3; b++) {
+        const x0 = xs[b], x1 = xs[b + 1], cx = (x0 + x1) / 2;
+        g.fillStyle = cols[b] + '12'; g.fillRect(x0, 0, x1 - x0, BH);
+        g.textAlign = 'center'; g.fillStyle = cols[b]; g.font = '700 8.5px Outfit, sans-serif'; g.fillText(['LOW', 'MID', 'HIGH'][b] + ' LOOK-AHEAD', cx, 13);
+        g.font = '600 14px "JetBrains Mono", monospace'; g.fillStyle = '#eef2f6'; g.fillText(q.la[b].toFixed(2) + ' ms', cx, 34);
+        g.font = '700 8.5px Outfit, sans-serif'; g.fillStyle = 'rgba(200,210,222,.5)'; g.fillText('TRANSIENT', cx, BH / 2 + 16); g.font = '600 12px "JetBrains Mono", monospace'; g.fillStyle = '#c9d2dc'; g.fillText(q.lt[b].toFixed(2) + ' ms', cx, BH / 2 + 32);
+        g.textAlign = 'left';
+      }
+      for (const [x, f] of [[X(q.x1), q.x1], [X(q.x2), q.x2]]) { g.fillStyle = '#eef2f6'; g.fillRect(Math.round(x) - 1, 0, 2, BH); g.font = '600 9.5px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(238,242,246,.75)'; g.fillText(fmtHzS(f), x + 4, BH - 5); }
+      g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, BH / 2 + 0.5); g.lineTo(BW, BH / 2 + 0.5); g.stroke();
+      })(g2);
     }
-    for (const [x, f] of [[X(q.x1), q.x1], [X(q.x2), q.x2]]) { g.fillStyle = '#eef2f6'; g.fillRect(Math.round(x) - 1, 0, 2, BH); g.font = '600 9.5px "JetBrains Mono", monospace'; g.fillStyle = 'rgba(238,242,246,.75)'; g.fillText(fmtHzS(f), x + 4, BH - 5); }
-    g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, BH / 2 + 0.5); g.lineTo(BW, BH / 2 + 0.5); g.stroke();
+    if (Hs.bl.width && Hs.bl.height) g.drawImage(Hs.bl, 0, 0, BW, BH);
     }
     // loudness numbers (written only when they change)
     if (loud) {

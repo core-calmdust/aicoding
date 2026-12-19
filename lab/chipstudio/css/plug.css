@@ -516,3 +516,22 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .iwsh small{font:600 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--acc) 62%,#8b95a3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .pw[data-id^="inst"] .mod.iwc>.mhd>b{display:none}
 .pw[data-id^="inst"] .iwed canvas.zones{height:calc(92px*var(--fz,1));border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,rgba(255,255,255,.05)),inset 0 8px 18px rgba(0,0,0,.35)}
+/* [12-19 こあ「再生時の負荷が上がってる？」「マスタリングプラグイン周りも減らせる負荷は減らしたい」] the windows clip by their
+   own edges, not by a rounded overflow: a rounded clip around a canvas (each canvas is a layer of its own) is a mask that
+   the compositor draws again on every frame anything under the window moves (the play line), about a third of a
+   frame's GPU time with one window open. The window's rounding is the background's, the head's and the last part's;
+   the body keeps a plain rectangular clip (cheap) */
+.pw{overflow:visible}
+.pw>.pwh{border-radius:12px 12px 0 0}
+.pw>.pwb{overflow:hidden}
+.pw>.pwb:last-child::before{border-radius:0 0 12px 12px}
+.pw>.pwf:last-child{border-radius:0 0 12px 12px}
+.iwgrid .mod.iwc{overflow:visible}
+.iwgrid .mod.iwc>.mhd{border-radius:8px 8px 0 0}
+/* (the windows' canvases square to the compositor: their rounding is drawn, --cr, js/ui/plug.js PlugH.rclip) */
+.pw canvas.pdisp,.pscr .pdisp{--cr:9;border-radius:0!important;box-shadow:none!important;background:none!important}
+.pw .envpad canvas,.pw canvas.graph{--cr:7;border-radius:0!important;box-shadow:none!important;background:none!important}
+.pw .iwed canvas.zones{--cr:8;border-radius:0!important;box-shadow:none!important;background:none!important}
+/* (the knobs' rows over the whole card, js/ui/instpro.js dress: --kn even columns) */
+.pw[data-id^="inst"] .krow.kspr,.pw[data-id^="inst"] .op .krow.iwopc.kspr{display:grid;grid-template-columns:repeat(var(--kn),minmax(0,1fr));justify-items:center;align-items:end;gap:8px 6px}
+.pw[data-id^="inst"] .krow.kspr>.knob{min-width:0}
