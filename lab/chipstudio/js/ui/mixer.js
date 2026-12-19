@@ -105,7 +105,7 @@ class Mixer {
     if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c), A));   // (under the bus's DAC slot: the faders line up)
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
-    const show = v => { st.classList.toggle('auto', this.auto(c.id)); const b = (toY(v) * 100).toFixed(2) + '%', t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; if (knob.style.bottom !== b) knob.style.bottom = b; if (num.textContent !== t) num.textContent = t; st.classList.toggle('off', v <= 0); };
+    const show = v => { st.classList.toggle('auto', this.auto(c.id)); const b = toY(v), t = this.onOff(c) ? (v > 0 ? 'ON' : 'OFF') : Math.round(v) + '%'; this.kpos(knob, fd, b); if (num.textContent !== t) num.textContent = t; st.classList.toggle('off', v <= 0); };
     show(this.val(c.id));
     this.strips[c.id] = { st, meter, show }; if (!this.minis) this.minis = {};
     // dragging: one undo step for the whole move, the sound follows as it goes
@@ -162,7 +162,7 @@ class Mixer {
     const MX = CS.BUS_MAX, toYb = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYb = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = k;   // (learn: the fader picks the bus track's line)
     const val = () => this.busV(k);
-    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), k)); knob.style.bottom = (toYb(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), k)); this.kpos(knob, fd, toYb(v)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0 || this.busSilent(k)); };
     show(val());
     const set = (v, live) => { const sg = A.song(); if (this.busTrim(k, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) { if (sg.bus) { delete sg.bus[k]; if (!Object.keys(sg.bus).length) delete sg.bus; } } else (sg.bus || (sg.bus = {}))[k] = v; show(v); A.sendSong(); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYb(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
@@ -199,7 +199,7 @@ class Mixer {
     const MX = CS.MASTER_MAX, toYm = v => (v <= 100 ? v / 100 * (2 / 3) : 2 / 3 + (v - 100) / (MX - 100) / 3), fromYm = y => (y <= 2 / 3 ? y / (2 / 3) * 100 : 100 + (y - 2 / 3) * 3 * (MX - 100));
     fd.dataset.lk = 'bus'; fd.dataset.bus = CS.BUS_M;
     const val = () => this.busV(CS.BUS_M);
-    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), CS.BUS_M)); knob.style.bottom = (toYm(v) * 100).toFixed(2) + '%'; num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
+    const show = v => { st.classList.toggle('auto', !!CS.busPts(A.song(), CS.BUS_M)); this.kpos(knob, fd, toYm(v)); num.textContent = CS.masterDb(v); st.classList.toggle('off', v <= 0); };
     show(val());
     const set = (v, live) => { if (this.busTrim(CS.BUS_M, v)) { show(val()); A.sendSong(); if (!live) A.save(); return; } if (v === 100) delete A.P.master; else A.P.master = v; A.audio.post({ type: 'master', v }); show(v); if (!live) A.save(); };
     const at = e => { const r = fd.getBoundingClientRect(); let v = Math.round(fromYm(Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height)))); if (Math.abs(v - 100) <= 2) v = 100; return v; };
@@ -339,6 +339,16 @@ class Mixer {
     return box;
   }
   refresh() { for (const id in this.strips) this.strips[id].show(this.val(id)); for (const k in this.buses || {}) this.buses[k].show(this.buses[k].val()); }
+  /* [12-19 こあ「B8 の負荷、削れるところがあるか」] a fader's knob at y (0 … 1 up its track): written only when it lands on
+     another device pixel. A knob that moves makes the page work out its layers again (~15 ms with the mixer's strips),
+     and a volume line moves the knob in steps far finer than a pixel at every report */
+  kpos(knob, fd, y) {
+    if (!this.fro && window.ResizeObserver) this.fro = new ResizeObserver(es => { for (const e of es) e.target._fh = e.contentRect.height; });
+    if (this.fro && !fd._fo) { fd._fo = true; this.fro.observe(fd); }
+    const H = fd._fh, d = devicePixelRatio || 1;
+    if (H > 0) { const px = Math.round(y * H * d); if (knob._px === px && knob._fh === H) return; knob._px = px; knob._fh = H; }
+    const b = (y * 100).toFixed(2) + '%'; if (knob.style.bottom !== b) knob.style.bottom = b;
+  }
   // the faders of channels with a volume line follow it (to the play position, playing or not); a channel whose line
   // was just taken away goes back to its own level. Only a changed value touches the page.
   follow() {

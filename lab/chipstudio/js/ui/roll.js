@@ -18,11 +18,78 @@ const isBlack = p => [1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12);
 const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const f = v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); return `rgb(${f(r)},${f(g)},${f(b)})`; };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 window.CSColor = { shade, rgba };
+/* [12-19 こあ「B8 の負荷、削れるところがあるか」] the play lines are thin elements over the canvases, not drawn in them. A
+   canvas that changes is handed to the compositor whole (a new picture of the screen's size, three of them, 30 times a
+   second), even when only a strip of it was drawn again; and an element moved from the page's script (a transform
+   written at each frame) makes the page work out its layers again at each frame (~4 ms here). So while the song plays
+   the line runs as an animation of the compositor's own (Web Animations, transform, linear: the play position moves at
+   the frame rate, so a view's x moves at zx · FPS px/s), started again only when it strays a pixel from where the
+   position says (a jump, a loop, a scroll, a zoom); the page's layers then stay as they are from frame to frame. Each
+   line sits in a box that clips it to its canvas's area (right of the keys / the list, under the ruler); the colour,
+   width and span are the ones the canvas drew. Nothing is written to the page while nothing changed. */
+class PlayLine {
+  /* kind: 'r' the roll's (1.5 px stroke at x + .5, its mark in the ruler), 'l' the lane's (1 px at x + .5, 70 %), 'a' the
+     arrangement's (1.5 px from x). The line is drawn once into a small canvas (a strip 14 px wide, one device pixel
+     high, stretched down the span) by the very calls the big canvas made, so it looks as it did, at any pixel ratio */
+  constructor(cv, kind) {
+    const b = this.box = document.createElement('i'), e = this.el = document.createElement('i'), l = this.cl = document.createElement('canvas');
+    b.className = 'phc'; e.className = 'phl'; b.setAttribute('aria-hidden', 'true'); e.append(l); b.append(e); cv.after(b);
+    if (kind === 'r') { this.cm = document.createElement('canvas'); this.cm.className = 'phm'; e.append(this.cm); }
+    this.kind = kind; this.dpr = 0; this.bk = ''; this.lk = ''; this.an = null; this.on = null;
+  }
+  paint() {
+    const d = devicePixelRatio || 1; if (d === this.dpr) return; this.dpr = d;
+    const W = PlayLine.W, r = PlayLine.R, l = this.cl, k = this.kind;
+    l.width = Math.round(W * d); l.height = 1; l.style.width = W + 'px';
+    const g = l.getContext('2d'); g.setTransform(d, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, 1);
+    if (k === 'a') { g.fillStyle = '#5ee0c0'; g.fillRect(r, 0, 1.5, 1); }
+    else { g.strokeStyle = k === 'r' ? '#5ee0c0' : 'rgba(94,224,192,.7)'; g.lineWidth = k === 'r' ? 1.5 : 1; g.beginPath(); g.moveTo(r + .5, -1); g.lineTo(r + .5, 2); g.stroke(); }
+    const m = this.cm; if (m) {
+      m.width = Math.round(W * d); m.height = Math.round(10 * d); m.style.width = W + 'px'; m.style.height = '10px';
+      const h = m.getContext('2d'); h.setTransform(d, 0, 0, d, 0, 0); h.fillStyle = '#5ee0c0'; h.beginPath(); h.moveTo(r - 5, 0); h.lineTo(r + 5, 0); h.lineTo(r, 9); h.fill();
+    }
+  }
+  /* on: shown; B: the clip box [x0, y0, x1, y1] in the canvas's CSS px; x: where the line stands now (the x the canvas
+     drew it from: tx of the position, rounded while standing), y0 … y1 its span (the mark sits at 13 px, over the
+     roll's ruler); v: px per ms while the song plays (0: standing) */
+  set(on, B, x, y0, y1, v) {
+    const b = this.box, e = this.el; if (!b.isConnected) return;
+    if (on !== this.on) { this.on = on; b.style.visibility = on ? '' : 'hidden'; }
+    if (!on) { this.halt(); return; }
+    this.paint();
+    const bk = B.join(); if (bk !== this.bk) { this.bk = bk; Object.assign(b.style, { left: B[0] + 'px', top: B[1] + 'px', width: Math.max(0, B[2] - B[0]) + 'px', height: Math.max(0, B[3] - B[1]) + 'px' }); this.halt(); }
+    const lk = (y0 - B[1]) + ' ' + (y1 - y0); if (lk !== this.lk) { this.lk = lk; Object.assign(this.cl.style, { top: (y0 - B[1]) + 'px', height: Math.max(0, y1 - y0) + 'px' }); if (this.cm) this.cm.style.top = (13 - B[1]) + 'px'; }
+    let lx = x - PlayLine.R - B[0]; const now = performance.now(), A = this.an;
+    if (v > 0 && typeof e.animate === 'function') {
+      // (running where it should be: the reports reach the page some ms early or late, so the place they give wanders
+      // by that much; the animation keeps the steady pace and is started again only past it, at a jump, a scroll, a zoom)
+      // A.e: the reports' mean offset from it; past a pixel it starts again from the mean, not from one report
+      let x0 = lx;
+      if (A && A.v === v) {
+        const pr = A.x + v * (now - A.t), err = pr - lx;
+        if (Math.abs(err) < 1.5 + v * 40) { A.e = A.n ? A.e * 0.8 + err * 0.2 : err; A.n++; if (A.n < 8 || Math.abs(A.e) < 1 + v * 10) return; x0 = pr - A.e; }
+      }
+      lx = x0; this.halt(true);
+      // (in steps of a device pixel at most 30 a second, as the reports came: the compositor makes a frame only when one is
+      // taken; each step's place is the one its middle reaches, so the line is no later than the position on average)
+      const D = Math.max(200, Math.min(20000, (B[2] - x) / v + 250)), n = Math.max(1, Math.round(Math.min(v * D * (devicePixelRatio || 1), D / 33.3))), h = n > 1 ? v * D / n / 2 : 0;
+      try { const an = e.animate([{ transform: 'translateX(' + (lx + h).toFixed(2) + 'px)' }, { transform: 'translateX(' + (lx + h + v * D).toFixed(2) + 'px)' }], { duration: D, easing: n > 1 ? 'steps(' + n + ', jump-none)' : 'linear', fill: 'forwards' }); this.an = { a: an, x: lx, t: now, v, e: 0, n: 0 }; }
+      catch (err) { this.an = null; this.still(lx); }
+      return;
+    }
+    this.halt(); this.still(lx);
+  }
+  still(lx) { const t = 'translateX(' + lx.toFixed(2) + 'px)'; if (this.st !== t) { this.st = t; this.el.style.transform = t; } }
+  halt(keep) { if (this.an) { try { this.an.a.cancel(); } catch (e) {} this.an = null; if (!keep) this.st = null; } }
+}
+PlayLine.W = 14; PlayLine.R = 6;   // (the strip's width, the line's x in it)
+window.CSPlayLine = PlayLine;
 
 class Roll {
   constructor(app, cv, lane) {
     this.app = app; this.cv = cv; this.lane = lane;
     this.g = cv.getContext('2d'); this.lg = lane.getContext('2d');
+    this.plR = new PlayLine(cv, 'r'); this.plL = new PlayLine(lane, 'l');
     this.zx = 4; this.zy = 13; this.sx = 0; this.sy = 40; this.drag = null; this.hover = null; this.dirty = true; this.ae = new window.StudioAutoEdit(app);
     this.bind();
     new ResizeObserver(() => this.resize()).observe(cv.parentElement);
@@ -208,21 +275,31 @@ class Roll {
     return { sig: [ar.cv._w, ar.cv._h, d, ar.sx, ar.zx, ar.sy, ar.mini ? 1 : 0, ar.hw, ar.fit ? 1 : 0, A.S.view, A.S.ch, TK ? TK.top + ':' + TK.visRows() : this.sx + ':' + this.zx + ':' + this.cv._w].join(), x: pos == null || pos < 0 ? null : ar.tx(pos) };
   }
   // where each canvas's play line was last drawn (its drawing writes it, whoever asked for the drawing)
-  phDrawn(k) { return k === 'roll' ? this.phR : k === 'lane' ? this.phL : this.app.arr.phX; }
   phSet(k) { this.ph[k] = this.phOf(k); }
+  // the play lines (PlayLine): where a whole drawing put them (the roll's 1.5 px stroke at x + .5 from the ruler down,
+  // with its mark in the ruler; the lane's 1 px one over all of it), from the play position and the view now
+  // (playing: the position now, moved on from the last report as livePos does; standing: the play line's place)
+  linePos() { const A = this.app, p = A.playPos(); if (!A.playing || p == null) return p; if (p >= 0) return A.livePos(); return p + Math.max(0, Math.min(0.1, (performance.now() - A.posStamp) / 1000)) * CS.FPS; }
+  lineV(zx) { return this.app.playing ? zx * CS.FPS / 1000 : 0; }
+  // (standing: on the whole pixel the canvas drew it at; running: where the position is)
+  lineX(x) { return this.app.playing ? x : Math.round(x); }
+  placeR() { const pos = this.linePos(), c = this.cv, k = this.kw(), x = pos == null ? 0 : this.lineX(this.tx(pos)); this.plR.set(pos != null && c._w > k, [k, 13, c._w, c._h], x, RULER, c._h, this.lineV(this.zx)); }
+  placeL() { const pos = this.linePos(), c = this.lane, x = pos == null ? 0 : this.lineX(this.tx(pos)); this.plL.set(pos != null && c._w > LANEW, [LANEW, 0, c._w, c._h], x, 0, c._h, this.lineV(this.zx)); }
+  placeAll() { const A = this.app; if (A.S.view === 'roll') { this.placeR(); this.placeL(); } if (A.arr && A.arr.placePh) A.arr.placePh(); }
   drawPos() {
     const A = this.app, v = A.S.view;
     if (A.tagBegin) A.tagBegin();
     if (v === 'tracker' && A.trk) A.trk.draw();
     else if (v === 'roll') { this.posPart('roll', this.cv, this.g, () => this.drawRoll()); this.posPart('lane', this.lane, this.lg, () => this.drawLane()); }
     if (A.arr) this.posPart('arr', A.arr.cv, A.arr.g, st => { A.arr.strip = st; try { A.arr.draw(); } finally { A.arr.strip = false; } });
+    this.placeAll();
     if (A.tagEnd) A.tagEnd();
   }
   posPart(k, cv, g, fn) {
     const P = this.ph[k], N = this.phOf(k);
     if (!P || P.sig !== N.sig) { fn(false); this.ph[k] = N; return; }
-    const X = [], PAD = 8, was = this.phDrawn(k);   // (the roll's line is 1.5 px wide with a 10 px mark in the ruler)
-    if (was !== N.x) { if (was != null) X.push([was - PAD, 2 * PAD]); if (N.x != null) X.push([N.x - PAD, 2 * PAD]); }
+    // (the play line itself is an element: placeAll moves it; only the roll's keyboard column is drawn, when the lit key changed)
+    const X = [];
     if (k === 'roll' && this.phLit !== N.lit) X.push([0, this.kw()]);
     if (!X.length) return;
     // device pixel columns, the overlapping ones merged: each drawn under a clip of one whole-pixel rectangle (a clip of
@@ -389,8 +466,7 @@ class Roll {
       if (on) { g.beginPath(); const yh = RULER + 2; if (sd === 'a') { g.moveTo(x, yh); g.lineTo(x + 7, yh); g.lineTo(x, yh + 9); } else { g.moveTo(x, yh); g.lineTo(x - 7, yh); g.lineTo(x, yh + 9); } g.fill(); }
       if (on && DE) A.arr.edgeTag(DE, ...A.arr.edgeSpan(DE), this.cv, x, RULER + 12);
     }
-    this.phR = pos == null ? null : this.tx(pos);   // (where the play line is drawn: drawPos clears it from there)
-    if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= this.kw() && x <= W) { g.strokeStyle = '#5ee0c0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, RULER); g.lineTo(x, H); g.stroke(); g.lineWidth = 1; } }
+    this.placeR();   // (the play line: an element over the canvas, PlayLine)
     // keyboard
     g.fillStyle = '#0a0d12'; g.fillRect(0, RULER, this.kw(), H - RULER);
     const lit = this.app.litPitch(); this.phLit = lit;
@@ -421,7 +497,7 @@ class Roll {
     for (const c of tch) { const x = this.tx(tm.at(c.at)); if (x < this.kw() || x > W) continue; g.fillStyle = '#ffb84d'; g.fillRect(Math.round(x), 2, 1.5, 10); g.font = '600 12px Outfit, system-ui'; g.fillText(c.groove ? c.groove.join(' ') : c.t16 + 'f', x + 4, 6); g.font = '600 14px Outfit, system-ui'; }
     if (song.loop >= 0) { const xl = this.tx(song.loop); if (xl >= this.kw() - 8) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl + 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl, 12, 1.5, 12); } }
     { const xl = this.tx(song.len); if (xl >= this.kw() - 8 && xl < W + 8) { g.fillStyle = '#ff7a6b'; g.beginPath(); g.moveTo(xl, 14); g.lineTo(xl - 9, 19); g.lineTo(xl, 24); g.fill(); g.fillRect(xl - 1.5, 12, 1.5, 12); } }
-    if (pos != null) { const x = this.tx(pos); if (x >= this.kw()) { g.fillStyle = '#5ee0c0'; g.beginPath(); g.moveTo(x - 5, 13); g.lineTo(x + 5, 13); g.lineTo(x, 22); g.fill(); } }
+    // (the play position's mark in the ruler: the play line's own, PlayLine .phr::before)
     g.fillStyle = '#10151d'; g.fillRect(0, 0, this.kw(), RULER);
     g.fillStyle = this.app.chipColor(ch.chip); g.font = '700 14.5px Outfit, system-ui'; g.fillText(fitText(g, CS.trackName(song, ch), this.kw() - 12), 8, RULER / 2);
   }
@@ -517,7 +593,7 @@ class Roll {
       const ym = Math.max((y0 + y1) / 2, Math.min(y1 - 8, 44));   // (below the lane's mode buttons)
       if (y1 - y0 > 13 && ym > 36) { g.fillStyle = '#b8c2d0'; g.fillText((L.name || '').slice(0, 12), 12, ym); }
     });
-    const pos = this.app.playPos(); this.phL = pos == null ? null : this.tx(pos); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    this.placeL();
     if (this.drag && this.drag.type === 'vel' && this.drag.rel) { const D = this.drag, x = this.tx(D.held.t), y = vy(D.held.v); g.font = '600 12px "JetBrains Mono", monospace'; g.textBaseline = 'bottom'; const tx = D.held.v + ((D.dv || 0) ? '  (' + (D.dv > 0 ? '+' : '') + D.dv + ')' : ''), lx = Math.min(W - 100, x + 8), ly = Math.max(18, y - 4), tw = g.measureText(tx).width; g.fillStyle = 'rgba(10,13,18,.85)'; g.fillRect(lx - 3, ly - 15, tw + 6, 17); g.fillStyle = '#fff'; g.fillText(tx, lx, ly); }
     if (this.drag && this.drag.type === 'vel' && this.drag.line) { const D = this.drag; g.strokeStyle = '#5ee0c0'; g.beginPath(); g.moveTo(D.x0, D.y0); g.lineTo(D.x1, D.y1); g.stroke(); }
   }
@@ -546,7 +622,7 @@ class Roll {
     const lm = this.lane.parentElement.querySelector('.lmode'), cb = lm ? lm.offsetTop + lm.offsetHeight + 8 : 40;   // (under the picker and its settings, the CC field)
     for (const v of marks) { const y = V.y(v); if (y < cb) continue; g.fillStyle = v === Lk.main ? '#d6dde7' : '#6f7b8c'; g.fillText(this.ae.label(V, v), LANEW - 6, Math.max(7, Math.min(H - 7, y))); }
     g.textAlign = 'left';
-    const pos = this.app.playPos(); this.phL = pos == null ? null : this.tx(pos); if (pos != null) { const x = Math.round(this.tx(pos)) + .5; if (x >= LANEW) { g.strokeStyle = 'rgba(94,224,192,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    this.placeL();
   }
   autoDown(e) {
     const x = e.offsetX, y = e.offsetY, S = this.S; if (x < LANEW) return;

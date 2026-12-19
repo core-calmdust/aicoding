@@ -1636,6 +1636,78 @@
       g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
       return g;
     },
+    camp() {   // もりのキャンプ場 (2026-12-20, the simple showcase, like its icon in icons3d.js): a 6×6 meadow in a log fence — mown grass
+      // in two tones, round trees, and the puzzle solved: a canvas tent beside every tree (orange, blue, yellow, red), none touching;
+      // a spare tent and a coil of guy rope on the table. (~4k triangles: low spheres, the tents extruded triangles)
+      const TT = T(), g = new TT.Group();
+      let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const N = 6, U = 1.05, half = N * U / 2, B = ['..ATTA', 'A.....', 'T...A.', '.AT.TT', 'T....A', 'A..AT.'];
+      const grass = k => M({ map: canvasTex('cmpG' + k, 128, 128, (c, W, H) => { c.fillStyle = k ? '#9fcb6a' : '#8cbd5a'; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 46; i++) { c.strokeStyle = rnd() < .5 ? 'rgba(60,110,30,.32)' : 'rgba(225,248,175,.32)'; c.lineWidth = 2; const x = rnd() * W, y = rnd() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3 + rnd() * 4, y - 6 - rnd() * 5); c.stroke(); } }), roughness: .9, bump: false });
+      const GM = [grass(0), grass(1)], logM = M({ color: 0x8a5a32, roughness: .75, bump: false }), endM = M({ color: 0xc89a6a, roughness: .8, bump: false });
+      g.add(mesh(RT(N * U + .7, .3, N * U + .7, .16, 2, 3), logM, 0, .15, 0));
+      const tileG = share(RT(U - .05, .14, U - .05, .06, 2, 2));
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) g.add(mesh(tileG, GM[(i + j) % 2], -half + (j + .5) * U, .3 + .07, -half + (i + .5) * U));
+      // the log fence: four rails and a post at each corner and halfway
+      [-1, 1].forEach(s => { const r1 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, 0, .5, s * (half + .2)); r1.rotation.z = Math.PI / 2; g.add(r1);
+        const r2 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, s * (half + .2), .5, 0); r2.rotation.x = Math.PI / 2; g.add(r2); });
+      const postG = share(new TT.CylinderGeometry(.16, .16, .5, 12)), capG = share(new TT.CircleGeometry(.16, 12));
+      [-1, 0, 1].forEach(a => [-1, 0, 1].forEach(b => { if (!a && !b) return; const x = a * (half + .2), z = b * (half + .2);
+        g.add(mesh(postG, logM, x, .55, z)); const cp = mesh(capG, endM, x, .801, z); cp.rotation.x = -Math.PI / 2; g.add(cp); }));
+      const top = .44, leafD = M({ color: 0x2f7a30, roughness: .65, bump: false }), leafL = M({ color: 0x4e9e3c, roughness: .6, bump: false }), trunkM = M({ color: 0x7a4c28, roughness: .85, bump: false });
+      const sph = share(new TT.SphereGeometry(1, 12, 9)), trG = share(new TT.CylinderGeometry(.07, .09, .3, 8));
+      const tree = (x, z) => { const t = new TT.Group(); t.add(mesh(trG, trunkM, 0, .15, 0));
+        [[-.17, .36, .05, .2, leafD], [.17, .36, -.04, .2, leafD], [0, .4, .16, .19, leafD], [0, .55, -.02, .25, leafL]].forEach(([a, y, b, r, m]) => { const s2 = mesh(sph, m, a, y, b); s2.scale.setScalar(r); t.add(s2); });
+        t.position.set(x, top, z); t.rotation.y = rnd() * 6.28; t.scale.setScalar(1.3); return t; };
+      const tentSh = new TT.Shape(); tentSh.moveTo(-.33, 0); tentSh.lineTo(.33, 0); tentSh.lineTo(0, .5); tentSh.closePath();
+      const tentG = share(new TT.ExtrudeGeometry(tentSh, { depth: .56, bevelEnabled: false })); tentG.translate(0, 0, -.28);
+      const doorSh = new TT.Shape(); doorSh.moveTo(-.12, 0); doorSh.lineTo(.12, 0); doorSh.lineTo(0, .32); doorSh.closePath(); const doorG = share(new TT.ShapeGeometry(doorSh));
+      const COL = [[0xf39a48, 0x7a3a18], [0x4fa3c8, 0x1f4b62], [0xf2c14a, 0x7a5a12], [0xe5654e, 0x6a2418]], TM = COL.map(([a, b]) => [M({ color: a, roughness: .65, bump: false }), M({ color: b, roughness: .75, bump: false })]);
+      const tent = (x, y, z, k, ry) => { const t = new TT.Group(); t.add(mesh(tentG, TM[k][0])); const d = mesh(doorG, TM[k][1], 0, .005, .285); d.castShadow = false; t.add(d);
+        t.position.set(x, y, z); t.rotation.y = ry; t.scale.setScalar(1.25); return t; };
+      let nt = 0;
+      B.forEach((row, i) => [...row].forEach((ch, j) => { const x = -half + (j + .5) * U, z = -half + (i + .5) * U;
+        if (ch === 'T') g.add(tree(x, z)); else if (ch === 'A') g.add(tent(x, top, z, nt++ % 4, (rnd() - .5) * .5)); }));
+      // the spare tent and a coil of rope on the table, in front
+      g.add(tent(half + 1.1, 0, .9, 1, .7));
+      const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
+      return g;
+    },
+    potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
+      // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
+      // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
+      // glass, the layers short cylinders, the tray one rounded block with a low rail)
+      const TT = T(), g = new TT.Group();
+      let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const oak = M({ map: canvasTex('ptnOak', 512, 256, (c, W, H) => { c.fillStyle = '#b5814c'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '108,62,28' : '255,226,180'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .05) * 3, W, 1 + rnd() * 2); }
+        for (let k = 0; k < 4; k++) { c.strokeStyle = 'rgba(100,55,24,.2)'; c.lineWidth = 2; c.beginPath(); c.ellipse(rnd() * W, rnd() * H, 30, 6, 0, 0, 7); c.stroke(); } }), roughness: .5, clearcoat: .3, clearcoatRoughness: .5, bump: false });
+      const TW = 7.4, TD = 2.6;
+      g.add(mesh(RT(TW, .34, TD, .14, 2, 3), oak, 0, .17, 0));
+      [-1, 1].forEach(s => g.add(mesh(RT(TW - .1, .28, .16, .07, 2, 2), oak, 0, .34 + .14, s * (TD / 2 - .14))));   // the low rails, front and back
+      const glass = M({ color: 0xf2f7ff, roughness: .05, transparent: true, opacity: .3, depthWrite: false, clearcoat: 1, clearcoatRoughness: .05, bump: false });
+      const rimM = M({ color: 0xffffff, roughness: .1, transparent: true, opacity: .6, bump: false });
+      const corkM = M({ map: canvasTex('ptnCork', 64, 64, (c, W) => { c.fillStyle = '#c68b4c'; c.fillRect(0, 0, W, W);
+        for (let k = 0; k < 260; k++) { c.fillStyle = rnd() < .5 ? 'rgba(90,50,20,.35)' : 'rgba(255,220,170,.3)'; c.fillRect(rnd() * W, rnd() * W, 1 + rnd() * 2, 1 + rnd() * 2); } }), roughness: .85, bumpScale: .01 });
+      const POT = [0xd8413a, 0xf0c03a, 0x4aa2e6, 0x5fae6a, 0x8b4fd2], LM = {};
+      const liq = k => LM[k] || (LM[k] = M({ color: POT[k], roughness: .2, emissive: POT[k], emissiveIntensity: .1, bump: false }));
+      const R = .42, LH = .4, CAP = 4, BH = CAP * LH + .16;
+      const glassG = share(new TT.LatheGeometry([[0, 0], [R * .9, 0], [R, .06], [R, BH], [R * .9, BH + .14], [R * .5, BH + .3], [R * .46, BH + .52], [R * .54, BH + .56], [R * .5, BH + .62]].map(([r, y]) => new TT.Vector2(r, y)), 18));
+      const layerG = share(new TT.CylinderGeometry(R * .88, R * .88, LH, 16)), corkG = share(new TT.CylinderGeometry(R * .44, R * .38, .36, 14)), rimG = share(new TT.TorusGeometry(R * .52, .035, 6, 20));
+      const bottle = (layers, corked, x, z) => { const b = new TT.Group();
+        layers.forEach((k, i) => b.add(mesh(layerG, liq(k), 0, .08 + i * LH + LH / 2, 0)));
+        const gl = mesh(glassG, glass); gl.castShadow = false; b.add(gl);
+        const rm = mesh(rimG, rimM, 0, BH + .58, 0); rm.rotation.x = Math.PI / 2; rm.castShadow = false; b.add(rm);
+        if (corked) b.add(mesh(corkG, corkM, 0, BH + .7, 0));
+        b.position.set(x, .34, z); b.rotation.y = rnd() * 6.28; return b; };
+      const SET = [[[0, 0, 0, 0], 1], [[1, 1, 1, 1], 1], [[3, 4, 3], 0], [[2, 2, 2, 2], 1], [[], 0]];
+      SET.forEach(([L, c], i) => g.add(bottle(L, c, (i - 2) * 1.34, (i % 2 ? .12 : -.1))));
+      // the spare cork lying on its side, and two drops spilt on the table (violet and sage)
+      const sc = mesh(corkG, corkM, TW / 2 + .5, R * .4, .7); sc.rotation.set(0, .6, Math.PI / 2); g.add(sc);
+      const dropG = share(new TT.SphereGeometry(.16, 12, 8));
+      [[4, TW / 2 + .9, -.5, 1], [3, TW / 2 + .45, -.95, .7]].forEach(([k, x, z, s]) => { const d = mesh(dropG, liq(k), x, .03, z); d.scale.set(s * 1.3, .28, s); g.add(d); });
+      return g;
+    },
     gallery() {   // ともしびギャラリー (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 gallery floor on a walnut tray —
       // honey parquet cells, plaster wall blocks with cream tops (the numbered ones carry a brass plate with the count), the puzzle nearly
       // solved: seven brass oil lamps lit, their floor glowing warm along the rows and columns they light, the last lamp lifting off over

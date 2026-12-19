@@ -218,7 +218,17 @@ class ChipStudio extends AudioWorkletProcessor {
       this.audTail = Object.keys(this.aud.seq.live).length ? sampleRate / 2 : this.audTail - n;
     }
     const F = this.fx;
-    if (F) {   // the inserts, the master (and its automation, from the song's renderer), the post-fader peak
+    /* [12-19 こあ「B8 の負荷、削れるところがあるか」] the inserts rest while nothing comes to them: once their input has been
+       silent (below −120 dB, under 16-bit's least step by 30 dB; a stopped song's tail can hang at −128 dB for the helpers' 6 s) for their latency and 3.5 s (the EQ's ringing, the compressor's and the limiter's release
+       and the loudness meter's windows all run out on silence first), each block is silence as it is, not worked
+       through EQ, compressor and limiter (with its oversampling) to come out silent. The first sound wakes them as they
+       were left; a play starts them clean (reset). Only here, the live output: an export works every sample. */
+    let fxRest = false;
+    if (F) { let m = 0; for (let i = 0; i < n; i++) { const a = L[i] < 0 ? -L[i] : L[i], b = R[i] < 0 ? -R[i] : R[i]; if (a > m) m = a; if (b > m) m = b; } this.fxQ = m < 1e-6 ? (this.fxQ | 0) + n : 0; fxRest = this.fxQ > (F.lat | 0) + 3.5 * sampleRate; }
+    if (fxRest) {
+      L.fill(0, 0, n); R.fill(0, 0, n);
+      const t = outputs[1]; if (t && t[0]) { t[0].fill(0); if (t[1]) t[1].fill(0); }
+    } else if (F) {   // the inserts, the master (and its automation, from the song's renderer), the post-fader peak
       if (F.taps[0].length < n) F.taps = [new Float32Array(n), new Float32Array(n)];
       const C = this.r.seq.song; globalThis.CS.mfxAutoRun(F, this.fxM, C && C.mfxA, P ? P.tk : this.r.seq.tick, this.fxS);   // (the rings' song: its block's end, as the one thread's)
       globalThis.CS.fxOut(F, L, R, n, P ? P.master : this.r.master, this.fpk);
@@ -247,6 +257,14 @@ class ChipStudio extends AudioWorkletProcessor {
       const pre = F ? [this.fpk[0] * this.g, this.fpk[1] * this.g] : [p0 * this.g, p1 * this.g];
       const fx = F ? F.meters() : null; if (fx) fx.want = F.wantKernel();
       const tick = Q ? (Q.stopReq ? Q.tkStop : this.pre ? this.vtick() : Q.tk) : this.pre ? this.vtick() : s.tick, playing = Q ? !Q.stopReq && (!Q.started || Q.playing) : s.playing;
+      /* [12-19] stopped and silent for 4 s (the page's meters have fallen to nothing by then): no report but one a second,
+         until something sounds or moves again. 30 reports a second of silence kept the page drawing frames while idle */
+      const Q6 = 1e-6;   // (below −120 dB: silence, as for the inserts)
+      let still = !(playing || this.pre || this.endIn > 0 || this.pkL > Q6 || this.pkR > Q6 || p0 > Q6 || p1 > Q6 || pre[0] > Q6 || pre[1] > Q6 || (fx && fx.want));
+      if (still) for (let i = 0; i < 512; i++) if (sc[i] > Q6 || sc[i] < -Q6) { still = false; break; }
+      if (still) for (const id in st) if (st[id][0]) { still = false; break; }
+      this.qr = still ? (this.qr | 0) + 1 : 0;
+      if (this.qr > 120 && this.qr % 30) { this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0; this.fpk[0] = this.fpk[1] = 0; this.ppk[0] = this.ppk[1] = kp[0] = kp[1] = 0; return true; }
       this.port.postMessage({ type: 'pos', sid: this.sid, tick: this.late(tick), playing: playing || !!this.pre || this.endIn > 0, st, scope: sc, pk: [this.pkL, this.pkR], pre, fx, par: this.par ? { n: this.par.n, tgt: this.tgt, under: this.under, on: !!Q } : null }, [sc.buffer]);
       this.pkL = this.pkR = 0; this.r.peak[0] = this.r.peak[1] = this.mon.peak[0] = this.mon.peak[1] = 0; this.fpk[0] = this.fpk[1] = 0; this.ppk[0] = this.ppk[1] = kp[0] = kp[1] = 0;
     }

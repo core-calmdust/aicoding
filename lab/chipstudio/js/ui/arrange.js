@@ -67,6 +67,11 @@ class Arrange {
     this.resize();
   }
   get S() { return this.app.S; }
+  // the play line where a whole drawing put it: 1.5 px from the rounded x, in the rows' area (right of the list, under the ruler, sections and tempo)
+  placePh() {
+    const P = this.pl || (this.pl = new window.CSPlayLine(this.cv, 'a')), R = this.app.roll, pos = R.linePos(), c = this.cv, top = this.top();
+    P.set(pos != null && pos >= 0 && c._w > HEAD && c._h > top, [HEAD, top, c._w, c._h], pos == null ? 0 : R.lineX(this.tx(pos)), top, c._h, R.lineV(this.zx));
+  }
   get mini() { return this.cv.parentElement.classList.contains('mini') || this.cv._h < 56; }
   renew() { const n = this.cv.cloneNode(false); this.cv.replaceWith(n); this.cv = n; this.g = n.getContext('2d'); this.bind(); this.resize(); }
   resize() {
@@ -554,8 +559,7 @@ class Arrange {
     // the loop playback's range (while it is on), the loop point and the play position
     { const C = A.cycF(); if (C && !mini) { const xa = this.tx(C[0]), xb = this.tx(C[1]); g.fillStyle = 'rgba(255,205,80,.04)'; g.fillRect(xa, top, xb - xa, H - top); g.fillStyle = 'rgba(255,205,80,.42)'; g.fillRect(Math.round(xa), top, 1, H - top); g.fillRect(Math.round(xb) - 1, top, 1, H - top); } }
     if (song.loop >= 0) { const x = this.tx(song.loop); g.fillStyle = 'rgba(94,224,192,.45)'; g.fillRect(Math.round(x), top, 1.5, H - top); }
-    const pos = A.playPos(); this.phX = pos != null && pos >= 0 ? this.tx(pos) : null;   // (where the play line is drawn: roll.js drawPos clears it from there)
-    if (pos != null && pos >= 0) { g.fillStyle = '#5ee0c0'; g.fillRect(Math.round(this.tx(pos)), 0, 1.5, H); }
+    this.placePh();   // (the play line: an element over the canvas, roll.js PlayLine)
     g.restore();
     if (!mini) { this.drawSecs(g, W, SS, xe); this.drawFlags(g, W); this.drawTempo(g, W); }
     if (DN && DN.type === 'cyc' && !mini) { const C = A.cycF(true); if (C) A.cycTag(this.cv, Math.max(HEAD, Math.min(W, this.tx(C[DN.k === 'a' ? 0 : 1]))), RULER - 4); }
