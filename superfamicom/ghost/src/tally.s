@@ -3338,3 +3338,10 @@ CwAdd:
   inx
   stx cw_n2
   rts
+
+.segment "CODE1"
+; the STAGE CLEAR / PARADE OVER signs' tiles (tools/tally.js → build/signt.bin: one list for both signs), here in a
+; code bank's free room: the kerned letters (game.js CARD_KERN) made them 12 KB, more than the data banks had left
+TL_SIGNT: .incbin "signt.bin"
+TL_SIGNT2 = TL_SIGNT
+.segment "CODE"

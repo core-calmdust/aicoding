@@ -44,7 +44,9 @@ const CHARS = [' '].concat(Object.keys(G7).filter(c => c.length === 1 && G7[c].l
 
 function build(cap) {
   const out = {};
-  // ---- the sign (and the bonus stage's: PARADE OVER)
+  // ---- the sign (and the bonus stage's: PARADE OVER). The two keep one list of tiles (their frames and bulbs are
+  // alike; TL_SIGNT2 is TL_SIGNT: encode), which the kerned letters made worth it (STAGE CLEAR 227, PARADE OVER 209)
+  const sharedTiles = new Tiles();
   // (the slots: what the busiest frame needs and as little room to load ahead as still keeps every frame to 12 uploads,
   // so that what is left of area B goes to the glyph pool (encode: it needs 90). The kerned STAGE CLEAR (game.js
   // CARD_KERN) needs 92 at its busiest frame and fits in 93; the font's 8-dot pitch needed 89 and was given 97)
@@ -56,7 +58,7 @@ function build(cap) {
   const inC = new Map(); cls.forEach((c, i) => c.px.forEach(p => inC.set(p, i)));
   const P6 = cls.map((c, i) => '#' + i).concat(P6FIX); if (P6.length > 12) throw new Error('palette 6 over 12');
   const P7s = P7.slice(); P7s[P7SWAP.idx - 1] = P7SWAP.key;
-  const signTiles = new Tiles(), need = [];
+  const signTiles = sharedTiles, need = [];
   for (const f of fr) {
     const cells = new Map();
     for (let i = 0; i < w * h; i++) { if (!f[i]) continue; const X = sx + i % w, Y = i / w | 0, ck = (Y >> 3) * 32 + (X >> 3);
@@ -244,6 +246,10 @@ function encode(o, rom) {
   if (baseSlots.length > 96 || signSlots.length > 112 || sprSlots.length > 32 || glyphPool.length > 128) throw new Error('header tables too small');
   parts.TL_HDR = Buffer.concat(H);
   if (parts.TL_HDR.length !== 1712) throw new Error('TL_HDR ' + parts.TL_HDR.length);
+  // the signs' tiles (one list for both: build) go in a code bank's free room, not the data banks (which the kerned
+  // letters' 12 KB of tiles would overrun): build/signt.bin, src/tally.s TL_SIGNT (and TL_SIGNT2, the same)
+  if (o.sign2 && o.sign2.tiles !== S.tiles) throw new Error('the two signs should share their tiles');
+  fs.writeFileSync(path.join(__dirname, '../build/signt.bin'), parts.TL_SIGNT); delete parts.TL_SIGNT; delete parts.TL_SIGNT2;
   for (const k in parts) rom.sym(k, rom.put(parts[k]));
   return { sprSlots: sprSlots.length, baseSlots: baseSlots.length, signSlots: signSlots.length, glyphPool: glyphPool.length, bytes: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.length])) };
 }

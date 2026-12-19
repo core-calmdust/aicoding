@@ -142,11 +142,12 @@ function pageRecorder() {
 // it is drawn; patches: [function name, [from, to] …] put into the browser's source before it runs (the layer marks).
 function pageScreens() {
   const GT = window.__GT, G = BBX.game, D = BB.D, K = BBCard, ST = window.GhostStages;
-  // the title's language line (the NEOGEO's own: left/right turns it, src/front.c), in the story's glyphs; the two kana
+  // the title's language line (the NEOGEO's own: left/right turns it, src/front.c), in the story's glyphs, under PUSH START
+  // (y 170: PUSH START is at 146 since こあ2 2026-12-19「PUSH STARTの位置は下の方がいいかも」); the two kana
   // the browser's lines don't use, from the same font (DotGothic16, SIL OFL 1.1, (c) 2020 The DotGothic16 Project
   // Authors; tools/bitbox-jpfont.py glyph_hex)
   const langLine = l => { Object.assign(GhostJP.g, { '\u307b': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000', '\u3054': '0000000800243ff200080000000000000000000020004000400030080ff00000' });
-    const was = G.lang; G.lang = 'ja'; G.jtext(l === 'ja' ? '\u2190 \u306b\u307b\u3093\u3054 \u2192' : '\u2190 ENGLISH \u2192', 160, 156, '8', { a: 'c' }); G.lang = was; };
+    const was = G.lang; G.lang = 'ja'; G.jtext(l === 'ja' ? '\u2190 \u306b\u307b\u3093\u3054 \u2192' : '\u2190 ENGLISH \u2192', 160, 170, '8', { a: 'c' }); G.lang = was; };
   return {
     // the stage card: the sign on chains, the ticket (its own layer: it slides), the conductor, the line under it
     // (every screen) the conductor: one picture at his place
