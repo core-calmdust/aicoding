@@ -104,7 +104,7 @@ SL.install(G, { clockAt: 'l',
     gg.globalAlpha = 0.22; gg.drawImage(wall, 0, -off); gg.drawImage(wall, 0, H - off); gg.globalAlpha = 1;
     // ---- title
     const tk = K.out(K.k(t, 0, 16));
-    K.big('SELECT MODE', SW / 2, 8 - Math.round((1 - tk) * 30), Object.assign(A.FLAME(2), { a: 'c', fx: i => ({ dy: Math.round(Math.sin(t / 9 + i) * 0.6) }) }));
+    K.big('SELECT MODE', SW / 2 + 19, 8 - Math.round((1 - tk) * 30), Object.assign(A.FLAME(2), { a: 'c', fx: i => ({ dy: Math.round(Math.sin(t / 9 + i) * 0.6) }) }));
     // ---- the gap and the dive
     gg.save(); gg.beginPath(); gg.rect(BX, BY, BW, BH); gg.clip();
     dive(PREV[sel], t, g);

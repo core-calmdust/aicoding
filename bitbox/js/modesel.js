@@ -124,11 +124,11 @@ const SEL = {
   clock(W, S, o) {
     if ((S.go && !S.selForced) || S.selFixed || !S.selLim) return;
     const f = Math.max(0, S.selLim - (S.selClk || 0)), sec = Math.ceil(f / 60), last = sec <= 5, small = W < 300 || (o && o.clockSmall);
-    const bw = small ? 26 : 37, bh = small ? 20 : 30, x = o && o.clockAt === 'l' ? 3 : W - bw - 4, y = small ? 3 : 4, cx = x + Math.floor(bw / 2) + 1;
+    const bw = 37, bh = small ? 21 : 30, x = o && o.clockAt === 'l' ? 3 : W - bw - 4, y = small ? 3 : 4, cx = x + Math.floor(bw / 2) + 1;
     const sh = last && f > 0 && f % 60 > 50 ? 1 : 0;
     SEL.box(x, y, bw, bh, '0', '3', '1', '1');
     if (!small) D.text('TIME', cx, y + 3, last ? 'p' : '6', { a: 'c', sh: false });
-    D.text(String(sec).padStart(2, '0'), cx + sh, y + (small ? 2 : 12), last ? 'p' : 'm', { a: 'c', s: 2, sh: '1' });
+    D.text(String(sec).padStart(2, '0'), cx + sh, y + (small ? 3 : 12), last ? 'p' : 'm', { a: 'c', s: 2, sh: '1' });
     if (f > 0) D.rect(x + 3, y + bh - 3, Math.round((bw - 6) * f / S.selLim), 1, last ? 'q' : 'n');
   },
   // the name entry's time (こあ 2026-12-16「名前のクレジットを入れるのも20秒の時限制に」): 20 s on the same clock as the
