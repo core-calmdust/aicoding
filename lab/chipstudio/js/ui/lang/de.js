@@ -1082,5 +1082,6 @@ T.add('de', {
 "ccLearnH": "Lernen: drücken, dann einen Regler oder Fader (oder das Bend-Rad) am MIDI-Gerät bewegen, um diesen CC dieser Linie zuzuweisen (Esc bricht ab)",
 "ccLearnGo": "Bewege den MIDI-Regler für {k} (Esc bricht ab)",
 "ccCommon": "Häufige CCs",
-"ccAll": "Alle CCs (0–119)"
+"ccAll": "Alle CCs (0–119)",
+"arrBig": "Nur die gewählte Spur vergrößern (Höhe: ihre Unterkante ziehen, Doppelklick setzt zurück)"
 });

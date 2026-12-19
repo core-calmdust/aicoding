@@ -1082,5 +1082,6 @@ T.add('es', {
 "ccLearnH": "Aprender: púlsalo y mueve un mando o fader (o la rueda de bend) de tu dispositivo MIDI para asignar ese CC a esta línea (Esc cancela)",
 "ccLearnGo": "Mueve el mando MIDI para {k} (Esc cancela)",
 "ccCommon": "CC habituales",
-"ccAll": "Todos los CC (0–119)"
+"ccAll": "Todos los CC (0–119)",
+"arrBig": "Agrandar solo la pista seleccionada (arrastra su borde inferior para la altura, doble clic para restablecer)"
 });
