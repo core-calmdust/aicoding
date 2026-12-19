@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- まぜまぜポーション: an alchemist's violet tile — a round-bellied glass bottle of three potion layers, a cork, a wooden shelf and a stray drop -->
+  <defs>
+    <linearGradient id="pt-bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#b678dc"/><stop offset="1" stop-color="#7e42ad"/></linearGradient>
+    <linearGradient id="pt-wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d09a62"/><stop offset="1" stop-color="#8f5c31"/></linearGradient>
+    <linearGradient id="pt-gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="pt-l1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7d70"/><stop offset=".5" stop-color="#e0483e"/><stop offset="1" stop-color="#a92c25"/></linearGradient>
+    <linearGradient id="pt-l2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#f3cb37"/><stop offset="1" stop-color="#c49618"/></linearGradient>
+    <linearGradient id="pt-l3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".5" stop-color="#4aa6ea"/><stop offset="1" stop-color="#2a73b5"/></linearGradient>
+    <linearGradient id="pt-ck" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2b07a"/><stop offset=".5" stop-color="#c68b4c"/><stop offset="1" stop-color="#8f5c2c"/></linearGradient>
+    <clipPath id="pt-in"><path d="M42 30v6c-9 4-14 11-14 20v14c0 5 4 9 9 9h22c5 0 9-4 9-9V56c0-9-5-16-14-20v-6z"/></clipPath>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#pt-bg)"/>
+  <circle cx="22" cy="22" r="18" fill="#fff" opacity=".08"/>
+  <rect x="12" y="78" width="72" height="8" rx="3" fill="url(#pt-wd)"/>
+  <path d="M12 80h72" stroke="#fff3dc" stroke-opacity=".45" stroke-width="1"/>
+  <ellipse cx="48" cy="79" rx="22" ry="2.6" fill="#3a1f0e" opacity=".3"/>
+  <g clip-path="url(#pt-in)">
+    <rect x="26" y="40" width="44" height="40" fill="#fff" opacity=".25"/>
+    <rect x="26" y="66" width="44" height="14" fill="url(#pt-l1)"/>
+    <rect x="26" y="55" width="44" height="11" fill="url(#pt-l2)"/>
+    <rect x="26" y="45" width="44" height="10" fill="url(#pt-l3)"/>
+    <ellipse cx="48" cy="45" rx="17" ry="2.4" fill="#cfeaff" opacity=".9"/>
+    <circle cx="40" cy="70" r="1.8" fill="#fff" opacity=".5"/><circle cx="55" cy="60" r="1.4" fill="#fff" opacity=".5"/><circle cx="46" cy="50" r="1.2" fill="#fff" opacity=".55"/>
+  </g>
+  <path d="M42 30v6c-9 4-14 11-14 20v14c0 5 4 9 9 9h22c5 0 9-4 9-9V56c0-9-5-16-14-20v-6z" fill="url(#pt-gl)" fill-opacity=".35" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M42 30v6c-9 4-14 11-14 20v14c0 5 4 9 9 9h22c5 0 9-4 9-9V56c0-9-5-16-14-20v-6z" fill="none" stroke="#4a2366" stroke-opacity=".55" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M33 54c0-5 3-9 7-11" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="40" y="22" width="16" height="10" rx="3" fill="url(#pt-ck)" stroke="#6e4420" stroke-width="1"/>
+  <path d="M40.5 29h15" stroke="#6e4420" stroke-opacity=".4"/>
+  <path d="M74 20c3 4 4.6 6.5 4.6 8.6a4.6 4.6 0 0 1-9.2 0c0-2.1 1.6-4.6 4.6-8.6z" fill="#7fe0c8" stroke="#fff" stroke-width="1.6"/>
+  <path d="M70 36l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-2 2.8-.4z" fill="#ffe08a"/>
+</svg>

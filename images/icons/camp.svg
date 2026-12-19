@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- もりのキャンプ場: a meadow tile in a log fence — a round tree, the orange tent pitched beside it, a second tree and tent, and a pencil cross between them -->
+  <defs>
+    <linearGradient id="cp-bg" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#f1f6e4"/><stop offset="1" stop-color="#dfe9c8"/></linearGradient>
+    <linearGradient id="cp-gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9cf74"/><stop offset="1" stop-color="#86b95a"/></linearGradient>
+    <radialGradient id="cp-lf" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#6fbf54"/><stop offset=".65" stop-color="#3f8f3a"/><stop offset="1" stop-color="#2c6b2a"/></radialGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#cp-bg)"/>
+  <g transform="translate(13 13)">
+    <rect width="70" height="70" rx="8" fill="#8a5a32"/>
+    <rect x="4" y="4" width="62" height="62" rx="5" fill="url(#cp-gr)"/>
+    <g stroke="#6f9e48" stroke-width="1" opacity=".55"><path d="M35 4v62M4 35h62"/></g>
+    <g stroke="#9fc56c" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M9 12l5-1M44 52l6-1M12 58l4-1M50 14l5-1"/></g>
+    <g fill="#7a4c28"><circle cx="4" cy="4" r="3.2"/><circle cx="66" cy="4" r="3.2"/><circle cx="4" cy="66" r="3.2"/><circle cx="66" cy="66" r="3.2"/><circle cx="35" cy="4" r="2.6"/><circle cx="35" cy="66" r="2.6"/><circle cx="4" cy="35" r="2.6"/><circle cx="66" cy="35" r="2.6"/></g>
+    <!-- tree, top left, and its tent to the right -->
+    <ellipse cx="20" cy="30" rx="11" ry="2.6" fill="#2f5e24" opacity=".22"/>
+    <rect x="18.2" y="23" width="3.6" height="7" rx="1" fill="#7a4c28"/><circle cx="15" cy="21" r="6.4" fill="#2f7a30"/><circle cx="25" cy="21" r="6.4" fill="#2f7a30"/><circle cx="20" cy="16" r="7.6" fill="url(#cp-lf)"/><circle cx="15" cy="20.4" r="5.4" fill="url(#cp-lf)"/><circle cx="25" cy="20.4" r="5.4" fill="url(#cp-lf)"/><circle cx="17" cy="13" r="2.6" fill="#9ad874" opacity=".6"/>
+    <path d="M50 8.5 61 30H39Z" fill="#f39a48"/><path d="M50 8.5 61 30H50Z" fill="#e0702e"/><path d="M50 17l4.6 13h-9.2Z" fill="#7a3a18"/>
+    <path d="M50 8.5V3.5l5 1.6-5 1.6" fill="#e5533f" stroke="#7a4c28" stroke-width=".8" stroke-linejoin="round"/>
+    <path d="M39 30h22" stroke="#5c3a1e" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+    <!-- tree, bottom right, and its blue tent below-left -->
+    <ellipse cx="51" cy="61" rx="11" ry="2.6" fill="#2f5e24" opacity=".22"/>
+    <rect x="49.2" y="54" width="3.6" height="7" rx="1" fill="#7a4c28"/><circle cx="46" cy="52" r="6.4" fill="#2f7a30"/><circle cx="56" cy="52" r="6.4" fill="#2f7a30"/><circle cx="51" cy="47" r="7.6" fill="url(#cp-lf)"/><circle cx="46" cy="51.4" r="5.4" fill="url(#cp-lf)"/><circle cx="56" cy="51.4" r="5.4" fill="url(#cp-lf)"/><circle cx="48" cy="44" r="2.6" fill="#9ad874" opacity=".6"/>
+    <path d="M20 41 30 61H10Z" fill="#5aa7c8"/><path d="M20 41 30 61H20Z" fill="#3f86a8"/><path d="M20 49l4.2 12h-8.4Z" fill="#1f4b62"/>
+    <path d="M10 61h20" stroke="#5c3a1e" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+  </g>
+</svg>

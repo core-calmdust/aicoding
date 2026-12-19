@@ -14,6 +14,7 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'mines': 'puzzle/mines',
   'quilt': 'puzzle/quilt',
   'pearl': 'puzzle/pearl',
+  'potion': 'puzzle/potion',
   'zeroone': 'puzzle/zeroone',
   'sumcross': 'puzzle/sumcross',
   'neonmirror': 'puzzle/neonmirror',
@@ -85,10 +86,12 @@ window.GameDir = (function (M) { return function (id) { return Object.prototype.
   'peg': 'puzzle/peg',
   'domino': 'card/domino',
   'gallery': 'puzzle/gallery',
+  'hotaru': 'puzzle/hotaru',
   'chess': 'board/chess',
   'checkers': 'board/checkers',
   'tafl': 'board/tafl',
   'reversi': 'board/reversi',
   'shogi': 'board/shogi',
+  'camp': 'puzzle/camp',
   /*MOVED-END*/
 });

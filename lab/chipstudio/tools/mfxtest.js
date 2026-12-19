@@ -18,7 +18,7 @@ let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7ff
 
 // ---- oversamplers
 console.log('oversampling');
-for (const Q of [2, 4, 8]) {
+for (const Q of [2, 4, 8, 16, 32]) {
   const os = new CS.MFX_OS(Q), sr = 48000, N = 8192, f = 15000, x = new Float64Array(N), y = new Float64Array(N);
   for (let i = 0; i < N; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * f * i / sr);
   for (let o = 0; o < N; o += 128) { const u = os.up(x.subarray(o, o + 128), 128); const v = new Float64Array(u.subarray(0, 128 * Q)); os.down(v, 128, y.subarray(o, o + 128)); }
@@ -107,6 +107,25 @@ for (const q of [1, 2, 4]) {
     const want = lvl > -18 ? -18 + (lvl + 18) / 4 : lvl, got = dB(pk); rows.push(`${lvl}→${got.toFixed(2)}`); worst = Math.max(worst, Math.abs(got - want));
   }
   ok(worst < 0.3, `4:1 at −18 dB (hard knee): ${rows.join(', ')} (worst ${worst.toFixed(2)} dB off the curve)`);
+}
+
+{ // the full compressor (look-ahead, link, the extended detector): transparent at 1:1, the same static curve, the upward lift, gain match
+  const sr = 48000, tone = (lvl, N) => { const a = Math.pow(10, lvl / 20), L = new Float32Array(N), R = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = R[i] = a * Math.sin(2 * Math.PI * 1000 * i / sr); return [L, R]; };
+  const run = (o, L, R) => { const ch = new CS.MasterChain(sr, { eq: null, comp: CS.mfxNorm('comp', o), lim: null }); for (let k = 0; k < L.length; k += 128) ch.process(L.subarray(k, k + 128), R.subarray(k, k + 128), 128); return ch; };
+  const pkEnd = (L, n) => { let m = 0; for (let i = L.length - n; i < L.length; i++) m = Math.max(m, Math.abs(L[i])); return dB(m); };
+  { const N = 24000, L = new Float32Array(N), R = new Float32Array(N), x = new Float32Array(N), y = new Float32Array(N);
+    for (let i = 0; i < N; i++) { L[i] = x[i] = 0.3 * Math.sin(i * 0.031) + 0.1 * (rnd() - 0.5); R[i] = y[i] = 0.2 * Math.cos(i * 0.017) + 0.1 * (rnd() - 0.5); }
+    const o = { q: 1, look: 10, lnk: 60, p: [{ ratio: 1, thr: -30, rms: 50, hold: 5 }] }, ch = run(o, L, R), D = ch.lat;
+    let e = 0, s = 0; for (let i = 3000; i < N; i++) { e += (L[i] - x[i - D]) ** 2 + (R[i] - y[i - D]) ** 2; s += x[i - D] ** 2 + y[i - D] ** 2; }
+    ok(CS.mfxCompFull(CS.mfxNorm('comp', o), sr) && D === 480 && 10 * Math.log10(e / s) < -200, `full, look-ahead 10 ms, 1:1: latency ${D}, null ${(10 * Math.log10(e / s)).toFixed(1)} dB`); }
+  { let worst = 0; const rows = [];
+    for (const lvl of [-40, -18, -6]) { const [L, R] = tone(lvl, 48000); run({ q: 2, lnk: 99, p: [{ thr: -18, ratio: 4, knee: 0, att: 5, rel: 50, curve: 100 }] }, L, R);
+      const want = lvl > -18 ? -18 + (lvl + 18) / 4 : lvl, got = pkEnd(L, 4800); rows.push(`${lvl}→${got.toFixed(2)}`); worst = Math.max(worst, Math.abs(got - want)); }
+    ok(worst < 0.3, `full, 4:1 at −18 dB: ${rows.join(', ')} (worst ${worst.toFixed(2)} dB)`); }
+  { const [L, R] = tone(-55, 96000); run({ q: 1, p: [{ ratio: 1, thr: 0, up: 12, uthr: -40, urat: 2, rel: 50 }] }, L, R); const got = pkEnd(L, 4800);
+    ok(Math.abs(got - (-47.5)) < 0.6, `upward 2:1 under −40 dB: −55 → ${got.toFixed(2)} dB (curve −47.5)`); }
+  { const [L, R] = tone(-6, 96000); run({ q: 1, gm: true, p: [{ thr: -30, ratio: 4, knee: 0, att: 5, rel: 50 }] }, L, R); const got = pkEnd(L, 4800);
+    ok(Math.abs(got - (-6)) < 0.5, `gain match: −6 dB through 4:1 at −30 → ${got.toFixed(2)} dB`); }
 }
 
 // ---- limiter

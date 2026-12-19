@@ -41,11 +41,25 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const EQB = (t, f, x) => Object.assign({ t, on: false, f, g: 0, q: t === 'pk' ? 1 : 0.71, s: 24, ch: 'st' }, x || {});
 const DEF = {
   eq: { on: true, ph: 'nat', out: 0, bands: [EQB('hp', 30), EQB('ls', 90), EQB('pk', 250), EQB('pk', 900), EQB('pk', 3000), EQB('pk', 7000), EQB('hs', 11000), EQB('lp', 20000)] },
-  comp: { on: true, mode: 'st', link: true, q: 2, scl: false, p: null },
-  lim: { on: true, gain: 0, out: -1, tp: true, os: 4, rel: 300, auto: 60, bal: 50, clip: 0, fa: 0, ca: 0, x1: 220, x2: 3000, la: [6, 1.5, 0.5], lt: [2, 0.4, 0.15], tThr: 6, tBoost: 0, tFast: 0, tClip: 0, gm: false, delta: false },
+  comp: { on: true, mode: 'st', link: true, q: 2, scl: false, look: 0, lnk: null, lmax: 0, gm: false, mtr: 'true', easy: null, p: null },
+  lim: { on: true, gain: 0, out: -1, tp: true, os: 4, rel: 300, auto: 60, bal: 50, clip: 0, fa: 0, ca: 0, x1: 220, x2: 3000, la: [6, 1.5, 0.5], lt: [2, 0.4, 0.15], tThr: 6, tBoost: 0, tFast: 0, tClip: 0, gm: false, delta: false,
+    lkT: 100, lkR: 100, llo: true, rCv: 100, rHold: 0, tDur: 12, tSoft: 0, tHp: 0, tLsn: false, dith: 'tpdf', tgt: -14, easy: null },
 };
-const CP = { thr: -18, ratio: 2, att: 25, rel: 400, knee: 6, gain: 0, auto: false, mix: 100, hpf: 0, emT: 'off', emF: 2500, emG: 6, relax: 0, grl: 0, curve: 50, hygge: false, solo: false };
-DEF.comp.p = [Object.assign({}, CP), Object.assign({}, CP)];
+/* a parameter set. [12-20 こあ「どれもお願いします」: Unisum's Edit Style and the rest] after the first row: the
+   detector (rms: peak → RMS; hold), the program-dependent timing (e2 / e2t / e2s: a slower second envelope, its added
+   time, a smoothing of the result; ldA ldR qtA qtR: the attack and release ×, above / below ldX dB of reduction; mem:
+   the optical memory; tov / tpk: the transients' override and how far over the body a transient must be), the
+   three-band detector (mb, x1 x2, bw weights %, br RMS %, bx speed ×), upward compression (up: its range, uthr, urat),
+   the auto threshold (athr), the character (chr off / hygge / tube / diode / bright, drv, pre) and four more side
+   chain bands (sce: { on, t pk / ls / hs / lp / hp, f, g, q }) */
+const deepC = o => JSON.parse(JSON.stringify(o));
+const SCB = (t, f) => ({ on: false, t, f, g: 0, q: 1 });
+const CP = { thr: -18, ratio: 2, att: 25, rel: 400, knee: 6, gain: 0, auto: false, mix: 100, hpf: 0, emT: 'off', emF: 2500, emG: 6, relax: 0, grl: 0, curve: 50, hygge: false, solo: false,
+  rms: 0, hold: 0, e2: 0, e2t: 600, e2s: 0, ldA: 1, ldR: 1, qtA: 1, qtR: 1, ldX: 6, mem: 0, tov: 0, tpk: 6,
+  mb: false, x1: 200, x2: 3000, bw: [100, 100, 100], br: [0, 0, 0], bx: [1, 1, 1], up: 0, uthr: -40, urat: 1.5, athr: false, chr: 'off', drv: 50, pre: false,
+  sce: [SCB('pk', 120), SCB('pk', 800), SCB('pk', 4000), SCB('hs', 9000)] };
+CS.MFX_SCB = SCB;
+DEF.comp.p = [deepC(CP), deepC(CP)];
 CS.MFX_DEF = DEF; CS.MFX_CP = CP;
 CS.MFX_BT = ['hp', 'ls', 'pk', 'hs', 'lp'];
 CS.MFX_SLOPES = [6, 12, 18, 24, 36, 48];
@@ -60,16 +74,42 @@ function norm(k, p) {
     const B = Array.isArray(p && p.bands) ? p.bands : D.bands;
     o.bands = D.bands.map((d, i) => { const b = Object.assign(deep(d), B[i] || {}); b.t = CS.MFX_BT.includes(b.t) ? b.t : d.t; b.on = !!b.on; b.f = num(b.f, d.f, 10, 30000); b.g = num(b.g, 0, -30, 30); b.q = num(b.q, d.q, 0.1, 30); b.s = CS.MFX_SLOPES.includes(+b.s) ? +b.s : 24; b.ch = ['st', 'm', 's'].includes(b.ch) ? b.ch : 'st'; return b; });
   } else if (k === 'comp') {
-    o.mode = ['st', 'lr', 'ms'].includes(o.mode) ? o.mode : 'st'; o.link = o.link !== false; o.q = [1, 2, 4].includes(+o.q) ? +o.q : 2; o.scl = !!o.scl;
+    o.mode = ['st', 'lr', 'ms'].includes(o.mode) ? o.mode : 'st'; o.link = o.link !== false; o.q = [1, 2, 4, 8].includes(+o.q) ? +o.q : 2; o.scl = !!o.scl;
+    // (the channel link: 100 % on a stereo set, none on two sets, as the compressor was before it had the knob)
+    o.look = num(o.look, 0, 0, 20); o.lnk = o.lnk == null || o.lnk === '' ? (o.mode === 'st' ? 100 : 0) : num(o.lnk, o.mode === 'st' ? 100 : 0, 0, 100); o.lmax = num(o.lmax, 0, 0, 24); o.gm = !!o.gm; o.mtr = ['true', 'vu', 'ppm'].includes(o.mtr) ? o.mtr : 'true';
+    // (the EASY page's macros, mfxui.js compEasy: where its knobs were last left; the sound reads only what they set)
+    { const e = o.easy; o.easy = e && typeof e === 'object' ? { amt: num(e.amt, 30, 0, 100), spd: num(e.spd, 50, 0, 100), feel: num(e.feel, 0, -100, 100), col: num(e.col, 0, 0, 100), ct: ['tube', 'hygge', 'diode', 'bright'].includes(e.ct) ? e.ct : 'tube' } : null; }
     const P = Array.isArray(p && p.p) ? p.p : [];
-    o.p = [0, 1].map(i => { const c = Object.assign({}, CP, P[i] || P[0] || {}); c.thr = num(c.thr, CP.thr, -60, 0); c.ratio = num(c.ratio, 2, 1, 20); c.att = num(c.att, 25, 0, 250); c.rel = num(c.rel, 400, 5, 2500); c.knee = num(c.knee, 6, 0, 24); c.gain = num(c.gain, 0, -20, 20); c.auto = !!c.auto; c.mix = num(c.mix, 100, 0, 100); c.hpf = num(c.hpf, 0, 0, 500); c.emT = ['off', 'emph', 'dip', 'lp'].includes(c.emT) ? c.emT : 'off'; c.emF = num(c.emF, 2500, 100, 16000); c.emG = num(c.emG, 6, 0, 18); c.relax = num(c.relax, 0, 0, 100); c.grl = num(c.grl, 0, 0, 30); c.curve = num(c.curve, 50, 0, 100); c.hygge = !!c.hygge; c.solo = !!c.solo; return c; });
+    o.p = [0, 1].map(i => {
+      const s = P[i] || P[0] || {}, c = Object.assign(deepC(CP), s); c.thr = num(c.thr, CP.thr, -60, 0); c.ratio = num(c.ratio, 2, 1, 20); c.att = num(c.att, 25, 0, 250); c.rel = num(c.rel, 400, 5, 2500); c.knee = num(c.knee, 6, 0, 24); c.gain = num(c.gain, 0, -20, 20); c.auto = !!c.auto; c.mix = num(c.mix, 100, 0, 100); c.hpf = num(c.hpf, 0, 0, 500); c.emT = ['off', 'emph', 'dip', 'lp'].includes(c.emT) ? c.emT : 'off'; c.emF = num(c.emF, 2500, 100, 16000); c.emG = num(c.emG, 6, 0, 18); c.relax = num(c.relax, 0, 0, 100); c.grl = num(c.grl, 0, 0, 30); c.curve = num(c.curve, 50, 0, 100); c.solo = !!c.solo;
+      // the character: HYGGE (a switch before) is one of them now
+      c.chr = ['off', 'hygge', 'tube', 'diode', 'bright'].includes(s.chr) ? s.chr : s.hygge ? 'hygge' : 'off'; c.hygge = c.chr === 'hygge'; c.drv = num(c.drv, 50, 0, 100); c.pre = !!c.pre;
+      c.rms = num(c.rms, 0, 0, 100); c.hold = num(c.hold, 0, 0, 200); c.e2 = num(c.e2, 0, 0, 100); c.e2t = num(c.e2t, 600, 0, 5000); c.e2s = num(c.e2s, 0, 0, 100);
+      for (const f of ['ldA', 'ldR', 'qtA', 'qtR']) c[f] = num(c[f], 1, 0.25, 4);
+      c.ldX = num(c.ldX, 6, 0, 24); c.mem = num(c.mem, 0, 0, 100); c.tov = num(c.tov, 0, -100, 100); c.tpk = num(c.tpk, 6, 0, 24);
+      c.mb = !!c.mb; c.x1 = num(c.x1, 200, 40, 1000); c.x2 = num(c.x2, 3000, 1000, 12000); if (c.x2 < c.x1 * 2) c.x2 = Math.min(12000, c.x1 * 2);
+      const ar = (a, d, lo, hi) => [0, 1, 2].map(j => num(Array.isArray(a) ? a[j] : d, d, lo, hi));
+      c.bw = ar(s.bw, 100, 0, 200); c.br = ar(s.br, 0, 0, 100); c.bx = ar(s.bx, 1, 0.1, 10);
+      c.up = num(c.up, 0, 0, 24); c.uthr = num(c.uthr, -40, -80, 0); c.urat = num(c.urat, 1.5, 1, 4); c.athr = !!c.athr;
+      const E = Array.isArray(s.sce) ? s.sce : [];
+      c.sce = CP.sce.map((d, j) => { const b = Object.assign({}, d, E[j] || {}); b.on = !!b.on; b.t = ['pk', 'ls', 'hs', 'lp', 'hp'].includes(b.t) ? b.t : d.t; b.f = num(b.f, d.f, 20, 20000); b.g = num(b.g, 0, -18, 18); b.q = num(b.q, 1, 0.1, 10); return b; });
+      return c;
+    });
   } else {
-    o.gain = num(o.gain, 0, 0, 24); o.out = num(o.out, -1, -12, 0); o.tp = o.tp !== false; o.os = [1, 2, 4, 8].includes(+o.os) ? +o.os : 4;
+    o.gain = num(o.gain, 0, 0, 24); o.out = num(o.out, -1, -12, 0); o.tp = o.tp !== false; o.os = [1, 2, 4, 8, 16, 32].includes(+o.os) ? +o.os : 4;
     o.rel = num(o.rel, 300, 10, 8000); o.auto = num(o.auto, 60, 0, 100); o.bal = num(o.bal, 50, 0, 100); o.clip = num(o.clip, 0, 0, 6);
     o.fa = num(o.fa, 0, 0, 2000); o.ca = num(o.ca, 0, 0, 8000); o.x1 = num(o.x1, 220, 40, 1200); o.x2 = num(o.x2, 3000, 800, 12000); if (o.x2 < o.x1 * 1.5) o.x2 = o.x1 * 1.5;
     const L = Array.isArray(o.la) ? o.la : D.la, T = Array.isArray(o.lt) ? o.lt : D.lt;
     o.la = [0, 1, 2].map(i => num(L[i], D.la[i], 0, 10)); o.lt = [0, 1, 2].map(i => num(T[i], D.lt[i], 0, 10));
     o.tThr = num(o.tThr, 6, 0, 24); o.tBoost = num(o.tBoost, 0, 0, 100); o.tFast = num(o.tFast, 0, 0, 100); o.tClip = num(o.tClip, 0, 0, 100); o.gm = !!o.gm; o.delta = !!o.delta;
+    /* [12-19 こあ2「Uni-L などの Tone Projects 製品が優れている」] the stereo link of the fast (transient) stage and of
+       the slow (release) stage on their own, the lows kept linked, the release's curve and soft hold, the transient
+       detector's duration, softening and filter, listening to the transients, the dither for fixed-point export, the
+       loudness target, the EASY page's macros */
+    o.lkT = num(o.lkT, 100, 0, 100); o.lkR = num(o.lkR, 100, 0, 100); o.llo = o.llo !== false; o.rCv = num(o.rCv, 100, 0, 100); o.rHold = num(o.rHold, 0, 0, 200);
+    o.tDur = num(o.tDur, 12, 2, 60); o.tSoft = num(o.tSoft, 0, 0, 100); o.tHp = num(o.tHp, 0, 0, 2000); o.tLsn = !!o.tLsn;
+    o.dith = ['off', 'tpdf', 'ns1', 'ns2'].includes(o.dith) ? o.dith : 'tpdf'; o.tgt = num(o.tgt, -14, -30, -5);
+    { const e = o.easy; o.easy = e && typeof e === 'object' ? { loud: num(e.loud, 0, 0, 24), sty: num(e.sty, 30, 0, 100), pun: num(e.pun, 50, 0, 100), ceil: [-1, -0.5, -0.3, -0.1].includes(+e.ceil) ? +e.ceil : -1 } : null; }
   }
   return o;
 }
@@ -148,7 +188,7 @@ function halfband(N, beta) {
   for (let k = 0; k < N; k++) if (k !== c && h[k]) h[k] *= 0.5 / s;
   return h;
 }
-const HB = [halfband(255, 11), halfband(41, 10), halfband(25, 10)];   // 2× (20.9 kHz passband at 44.1 k), 4×, 8×
+const HB = [halfband(255, 11), halfband(41, 10), halfband(25, 10), halfband(33, 10), halfband(33, 10)];   // 2× (20.9 kHz passband at 44.1 k), 4×, 8×, 16×, 32× (each a whole number of samples late)
 /* one 2× stage of an oversampler, one channel: up (n → 2n, gain 2) and down (2n → n). Linear phase; the up and the
    down of a stage together delay by (N − 1) / 2 samples at the lower rate */
 class Up2 {
@@ -208,9 +248,9 @@ class Down2 {
 // an oversampler, one channel, by Q (1, 2, 4 or 8): up(x, n) gives the Q·n samples, down(u, n) the n back
 class OS {
   constructor(Q) {
-    this.Q = Q; const S = Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0;
+    this.Q = Q; const S = Q >= 32 ? 5 : Q >= 16 ? 4 : Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0;
     this.u = []; this.d = []; for (let s = 0; s < S; s++) { this.u.push(new Up2(HB[s])); this.d.push(new Down2(HB[s])); }
-    this.lat = 0; for (let s = 0; s < S; s++) this.lat += (HB[s].length - 1) / Math.pow(2, s + 1);   // (whole samples: 127, 10, 3)
+    this.lat = 0; for (let s = 0; s < S; s++) this.lat += (HB[s].length - 1) / Math.pow(2, s + 1);   // (whole samples: 127, 10, 3, 2, 1)
     this.t1 = new Float64Array(0); this.t2 = new Float64Array(0);
   }
   reset() { for (const x of this.u) x.reset(); for (const x of this.d) x.reset(); }
@@ -246,9 +286,15 @@ function rbj(t, f, fs, Q, gdb) {
   let b0, b1, b2, a0, a1, a2;
   if (t === 'lp') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
   else if (t === 'hp') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else if (t === 'ls' || t === 'hs') {   // (the shelves: the cookbook's, Q as the slope's)
+    const sA = 2 * Math.sqrt(A) * al, u = t === 'ls' ? 1 : -1;
+    b0 = A * ((A + 1) - u * (A - 1) * cw + sA); b1 = u * 2 * A * ((A - 1) - u * (A + 1) * cw); b2 = A * ((A + 1) - u * (A - 1) * cw - sA);
+    a0 = (A + 1) + u * (A - 1) * cw + sA; a1 = -u * 2 * ((A - 1) + u * (A + 1) * cw); a2 = (A + 1) + u * (A - 1) * cw - sA;
+  }
   else { b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A; }
   return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
 }
+CS.MFX_rbj = rbj;
 function lp1(f, fs) { return 1 - Math.exp(-2 * PI * f / fs); }
 
 /* ---------------- the EQ's analog prototypes and their digital forms ---------------- */
@@ -541,17 +587,49 @@ class CompSide {   // one parameter set's side chain filters and its detector st
   constructor() { this.hp = new BQ(); this.em = new BQ(); this.hp2 = new BQ(); this.em2 = new BQ(); this.y1 = 0; this.y = 0; this.lf = 0; this.dc = 0; this.lf2 = 0; this.dc2 = 0; this.gr = 0; }
   reset() { for (const f of [this.hp, this.em, this.hp2, this.em2]) f.reset(); this.y1 = this.y = this.lf = this.dc = this.lf2 = this.dc2 = 0; }
 }
+/* [12-20] the full compressor (MasterComp.full): one channel's side chain (its filters, the RMS, the three bands) and
+   its character's states */
+class CompCh {
+  constructor() { this.hp = new BQ(); this.em = new BQ(); this.sc = [new BQ(), new BQ(), new BQ(), new BQ()]; this.lo = new BQ(); this.hi = new BQ(); this.reset(); }
+  reset() { for (const f of [this.hp, this.em, this.lo, this.hi, ...this.sc]) f.reset(); this.ms = 0; this.b0 = this.b1 = this.b2 = 0; this.lf = 0; this.dc = 0; this.bl = 0; this.sp = 0; }
+}
+// one detector's state (the reduction, its hold, the second envelope, the smoothing, the memory, the transients, the auto threshold)
+class CompDet {
+  constructor() { this.reset(); }
+  reset() { this.y1 = 0; this.y = 0; this.hc = 0; this.z1 = 0; this.z = 0; this.sm = 0; this.M = 0; this.eF = 0; this.eS = 0; this.L = 0; this.off = 0; this.G = 0; this.n = 0; }
+}
+const SPN = 32, SPS = 8;   // the timing tables: speed 2^((k − 32) / 8), k 0 … 64 (1/16 … 16 ×)
+// a timing table's value at a speed (log2): between its points
+function spAt(T, l) { let u = SPN + l * SPS; if (u <= 0) return T[0]; if (u >= 2 * SPN) return T[2 * SPN]; const i = Math.floor(u), f = u - i; return T[i] + f * (T[i + 1] - T[i]); }
+CS.MFX_spAt = spAt;
+// the static curve with upward compression (gain in dB: positive a reduction, negative a lift)
+function upGR(c, x, xg) {   // xg: the gate's level (a held peak, so the lift does not drop at each zero crossing)
+  if (!(c.up > 0)) return 0; let u = staticGR(-x, -c.uthr, c.urat, 6); u = softMin(u, c.up, 2);
+  if (xg < -70) u *= clamp((xg + 90) / 20, 0, 1);   // (no lift for the silence)
+  return u;
+}
+// the full compressor runs when anything past the first one's settings is in use (else the same samples as before)
+const compExt = c => c.rms > 0 || c.hold > 0 || c.e2 > 0 || c.e2s > 0 || c.ldA !== 1 || c.ldR !== 1 || c.qtA !== 1 || c.qtR !== 1 || c.mem > 0 || c.tov !== 0 || c.mb || c.up > 0 || c.athr ||
+  (c.chr !== 'off' && c.chr !== 'hygge') || (c.chr === 'hygge' && c.drv !== 50) || c.pre || c.sce.some(b => b.on);
+const compLook = (p, sr) => Math.round((p.look || 0) / 1000 * sr);
+const compFull = (p, sr) => compLook(p, sr) > 0 || p.gm || p.lnk !== (p.mode === 'st' ? 100 : 0) || p.lmax > 0 || compExt(p.p[0]) || (p.mode !== 'st' && compExt(p.p[1]));
+CS.mfxCompFull = compFull;
 class MasterComp {
   constructor(sr, p) {
     this.sr = sr; this.Q = p.q; this.fs = sr * p.q; this.os = [new OS(p.q), new OS(p.q)]; this.lat = this.os[0].lat;
+    // the look-ahead: the sound waits D samples (a whole number at the outer rate) for its side chain
+    this.D = compLook(p, sr); this.lat += this.D; this.dl = [new Delay(this.D * p.q), new Delay(this.D * p.q)];
     this.side = [new CompSide(), new CompSide()]; this.gr = [0, 0]; this.k = [{}, {}];
+    this.ch = [new CompCh(), new CompCh()]; this.dt = [new CompDet(), new CompDet()]; this.gi = 0; this.go = 0;
     this.tA = new Float64Array(0); this.tB = new Float64Array(0); this.set(p);
   }
-  reset() { for (const o of this.os) o.reset(); for (const s of this.side) s.reset(); }
+  reset() { for (const o of this.os) o.reset(); for (const s of this.side) s.reset(); for (const x of [...this.ch, ...this.dt, ...this.dl]) x.reset(); this.gi = this.go = 0; }
   set(p) {
     this.p = p; const fs = this.fs;
+    this.full = compFull(p, this.sr);
+    this.lnk = p.lnk / 100; this.lmax = p.lmax;
     [0, 1].forEach(i => {
-      const c = p.p[p.link || p.mode === 'st' ? 0 : i], K = this.k[i], S = this.side[i];
+      const c = p.p[p.link || p.mode === 'st' ? 0 : i], K = this.k[i], S = this.side[i], C = this.ch[i];
       K.thr = c.thr; K.R = c.ratio; K.W = c.knee; K.mix = c.mix / 100; K.relax = c.relax / 100; K.grl = c.grl; K.cv = c.curve / 100; K.hy = c.hygge; K.solo = c.solo;
       K.aA = c.att > 0 ? Math.exp(-1 / (c.att / 1000 * fs)) : 0; K.aR = Math.exp(-1 / (c.rel / 1000 * fs));
       K.dR = 10 / (2.302585 * c.rel / 1000 * fs);   // the linear release: 10 dB in the time the exponential takes to fall to 10 %
@@ -560,7 +638,29 @@ class MasterComp {
       const hp = c.hpf > 0 ? rbj('hp', c.hpf, fs, 0.7071) : null, em = c.emT === 'emph' ? rbj('pk', c.emF, fs, 0.9, c.emG) : c.emT === 'dip' ? rbj('pk', c.emF, fs, 0.9, -c.emG) : c.emT === 'lp' ? rbj('lp', c.emF, fs, 0.7071) : null;
       K.hp = !!hp; K.em = !!em; if (hp) { S.hp.c = hp; S.hp2.c = hp; } if (em) { S.em.c = em; S.em2.c = em; }
       K.kLF = lp1(140, fs); K.kDC = lp1(6, fs);
+      // ---- the full compressor's own
+      K.up = c.up > 0; K.gcu = K.up ? ((x, xg) => gc(x) - upGR(c, x, xg)) : gc; K.kGt = Math.exp(-1 / (0.2 * fs));
+      K.rms = c.rms / 100; K.kMS = 1 - Math.exp(-1 / (0.012 * fs)); K.hold = Math.round(c.hold / 1000 * fs);
+      // the timing tables (the attack's coefficient, the release's and its linear step, at each speed)
+      const TA = new Float64Array(2 * SPN + 1), TR = new Float64Array(2 * SPN + 1), TD = new Float64Array(2 * SPN + 1);
+      for (let j = 0; j <= 2 * SPN; j++) { const v = Math.pow(2, (j - SPN) / SPS), at = c.att / v, rl = c.rel / v; TA[j] = at > 0 ? Math.exp(-1 / (at / 1000 * fs)) : 0; TR[j] = Math.exp(-1 / (rl / 1000 * fs)); TD[j] = 10 / (2.302585 * rl / 1000 * fs); }
+      K.TA = TA; K.TR = TR; K.TD = TD;
+      const r2 = c.rel + c.e2t; K.e2 = c.e2 / 100; K.aR2 = Math.exp(-1 / (r2 / 1000 * fs)); K.dR2 = 10 / (2.302585 * r2 / 1000 * fs); K.kSm = c.e2s > 0 ? 1 - Math.exp(-1 / (c.e2s / 1000 * fs)) : 1;
+      K.lqA = Math.log2(c.qtA); K.llA = Math.log2(c.ldA); K.lqR = Math.log2(c.qtR); K.llR = Math.log2(c.ldR); K.ldX = c.ldX; K.lq = c.ldA !== 1 || c.ldR !== 1 || c.qtA !== 1 || c.qtR !== 1;
+      K.mem = c.mem / 100; K.kM = 1 - Math.exp(-1 / (1.5 * fs));
+      K.tov = c.tov / 100; K.tpk = c.tpk; K.kTf = 1 - Math.exp(-1 / (0.0005 * fs)); K.kTr = Math.exp(-1 / (0.03 * fs)); K.kTs = 1 - Math.exp(-1 / (0.04 * fs)); K.kTq = Math.exp(-1 / (0.25 * fs));
+      K.athr = c.athr; K.kL = 1 - Math.exp(-1 / (3 * fs));
+      K.mb = c.mb; if (c.mb) { C.lo.c = rbj('lp', c.x1, fs, 0.7071); C.hi.c = rbj('hp', c.x2, fs, 0.7071); }
+      K.bw = c.bw.map(v => v / 100); K.br = c.br.map(v => v / 100); K.bl = c.bx.map(v => Math.log2(v));
+      K.sc = c.sce.map((b, j) => { if (!b.on) return null; const q = rbj(b.t, b.f, fs, b.q, b.g); C.sc[j].c = q; return q; }).filter(Boolean).length ? c.sce.map(b => b.on) : null;
+      K.chr = ['off', 'hygge', 'tube', 'diode', 'bright'].indexOf(c.chr); K.d = c.drv / 50; K.pre = c.pre;
+      K.h1 = 0.3 * K.d; K.h2 = 0.05 * K.d; K.h3 = 0.012 * K.d;
+      K.tk = 0.5 + 1.5 * K.d; K.tb = Math.tanh(K.tk * 0.25); K.tn = 1 / (K.tk * (1 - K.tb * K.tb));   // (the tube: tanh about a bias, its slope at 0 made 1)
+      K.dk = 0.6 * K.d; K.bk = 1 + 1.5 * K.d; K.b2 = 0.08 * K.d; K.kB = lp1(3000, fs);
     });
+    // the side chain's filters (one channel's own set: a stereo set filters both channels alike)
+    for (const i of [0, 1]) { const K = this.k[p.mode === 'st' ? 0 : i], C = this.ch[i], S = this.side[p.mode === 'st' ? 0 : i]; if (K.hp) C.hp.c = S.hp.c; if (K.em) C.em.c = S.em.c; if (p.mode === 'st' && i === 1) { C.lo.c = this.ch[0].lo.c; C.hi.c = this.ch[0].hi.c; for (let j = 0; j < 4; j++) C.sc[j].c = this.ch[0].sc[j].c; } }
+    this.kG = 1 - Math.exp(-1 / (1.0 * this.sr));
   }
   // the tube and the transformer (HYGGE): the low end rounds off a little (odd), a touch of the second harmonic
   hyg(x, S, K, k) {
@@ -578,7 +678,58 @@ class MasterComp {
     else { const e = K.aR * y1 + (1 - K.aR) * g, l = Math.max(g, y1 - K.dR); y1 = Math.max(g, K.cv * e + (1 - K.cv) * l); }
     S.y1 = y1; S.y = K.aA * S.y + (1 - K.aA) * y1; return S.y;
   }
+  /* ---- the full compressor ---- */
+  // the character, one channel (C its states): HYGGE as above at drive 50 %, a biased tube, a diode, the highs' bright edge
+  chr(x, C, K) {
+    let q;
+    if (K.chr === 1) { const lf = C.lf += K.kLF * (x - C.lf), t = x + K.h1 * (Math.tanh(lf * 1.5) / 1.5 - lf); q = t + K.h2 * t * t - K.h3 * t * t * t; }
+    else if (K.chr === 2) q = (Math.tanh(K.tk * (x + 0.25)) - K.tb) * K.tn;
+    else if (K.chr === 3) { const u = K.dk * x; q = x / Math.sqrt(1 + u * u); }
+    else { const lo = C.bl += K.kB * (x - C.bl), hi = x - lo; q = lo + Math.tanh(K.bk * hi) / K.bk + K.b2 * hi * hi; }
+    C.dc += K.kDC * (q - C.dc); return q - C.dc;
+  }
+  // one channel's side chain: the filters, then its level (peak, RMS, or the three bands); C.sp the bands' speed (log2)
+  lvl(x, C, K) {
+    let s = x; if (K.hp) s = C.hp.run(s); if (K.em) s = C.em.run(s);
+    if (K.sc) for (let j = 0; j < 4; j++) if (K.sc[j]) s = C.sc[j].run(s);
+    if (!K.mb) { let a = s < 0 ? -s : s; if (K.rms > 0) { C.ms += K.kMS * (s * s - C.ms); a += K.rms * (Math.sqrt(2 * C.ms) - a); } C.sp = 0; C.s = s; return a; }
+    const lo = C.lo.run(s), hi = C.hi.run(s), mi = s - lo - hi, w = K.bw, r = K.br, k = K.kMS;
+    C.b0 += k * (lo * lo - C.b0); C.b1 += k * (mi * mi - C.b1); C.b2 += k * (hi * hi - C.b2);
+    const p0 = lo < 0 ? -lo : lo, p1 = mi < 0 ? -mi : mi, p2 = hi < 0 ? -hi : hi;
+    const l0 = w[0] * (p0 + r[0] * (Math.sqrt(2 * C.b0) - p0)), l1 = w[1] * (p1 + r[1] * (Math.sqrt(2 * C.b1) - p1)), l2 = w[2] * (p2 + r[2] * (Math.sqrt(2 * C.b2) - p2));
+    const e0 = l0 * l0, e1 = l1 * l1, e2 = l2 * l2, e = e0 + e1 + e2;
+    C.sp = e > 1e-30 ? (e0 * K.bl[0] + e1 * K.bl[1] + e2 * K.bl[2]) / e : 0; C.s = s;
+    return Math.sqrt(e);
+  }
+  // one detector: the level (a) to a reduction, with the timing's modifiers (sp: the bands' speed, log2)
+  det2(D, K, a, sp) {
+    let x = dB(a);
+    if (K.athr) { if (a > 1e-5) D.n++; D.L += (D.n > 0 && 1 / D.n > K.kL ? 1 / D.n : K.kL) * (a * a - D.L);   // (from the first sound the mean of all so far, then 3 s: no burst at the start)
+      const r = 10 * Math.log10(2 * D.L + 1e-30); if (r > -60) D.off = clamp(r + 20, -30, 30); x -= D.off; }
+    let xg = x; if (K.up) { D.G = a > D.G ? a : D.G * K.kGt; xg = dB(D.G); }
+    const g = K.gcu(x, xg);
+    let lA = sp, lR = sp;
+    if (K.lq) { const u = clamp((D.y1 - K.ldX) / 6 + 0.5, 0, 1); lA += K.lqA + u * (K.llA - K.lqA); lR += K.lqR + u * (K.llR - K.lqR); }
+    if (K.mem > 0) { D.M += K.kM * (D.y1 - D.M); const u = clamp(D.M / 8, 0, 1) * K.mem; lA -= u; lR -= 1.585 * u; }
+    if (K.tov !== 0) {
+      D.eF = a > D.eF ? D.eF + (a - D.eF) * K.kTf : D.eF * K.kTr; D.eS = a > D.eS ? D.eS + (a - D.eS) * K.kTs : D.eS * K.kTq;
+      if (D.eF > 1e-6) { const v = clamp((dB(D.eF) - dB(D.eS + 1e-9) - K.tpk) / 6, 0, 1) * K.tov; lA += 2 * v; lR += 2 * v; }
+    }
+    const aA = lA === 0 ? K.aA : spAt(K.TA, lA), aR = lR === 0 ? K.aR : spAt(K.TR, lR), dR = lR === 0 ? K.dR : spAt(K.TD, lR);   // (at the set speed: the set coefficients, the tables' middle)
+    let y1 = D.y1;
+    if (g >= y1) { y1 = g; D.hc = K.hold; }
+    else if (D.hc > 0) D.hc--;
+    else { const e = aR * y1 + (1 - aR) * g, l = Math.max(g, y1 - dR); y1 = Math.max(g, K.cv * e + (1 - K.cv) * l); }
+    D.y1 = y1; D.y = aA * D.y + (1 - aA) * y1; let o = D.y;
+    if (K.e2 > 0) {
+      let z1 = D.z1; if (g >= z1) z1 = g; else { const e = K.aR2 * z1 + (1 - K.aR2) * g, l = Math.max(g, z1 - K.dR2); z1 = Math.max(g, K.cv * e + (1 - K.cv) * l); }
+      D.z1 = z1; D.z = aA * D.z + (1 - aA) * z1; o += K.e2 * (D.z - o);
+    }
+    if (K.kSm < 1) { D.sm += K.kSm * (o - D.sm); o = D.sm; }
+    return o;
+  }
   process(L, R, n) {
+    if (this.full) return this.processFull(L, R, n);
     const p = this.p, mode = p.mode, Q = this.Q, a = this.os[0].up(L, n), b = this.os[1].up(R, n), m = n * Q;
     if (this.tA.length < m) { this.tA = new Float64Array(m); this.tB = new Float64Array(m); }
     const A = this.tA, B = this.tB, K0 = this.k[0], K1 = this.k[1], S0 = this.side[0], S1 = this.side[1], scl = p.scl;
@@ -607,8 +758,49 @@ class MasterComp {
     this.gr[0] = gr0; this.gr[1] = gr1;
     this.os[0].down(A, n, L); this.os[1].down(B, n, R);
   }
+  /* the full compressor: per channel side chains (filters, RMS or three bands), the look-ahead, the channel link (and
+     its limit), the timing's modifiers, upward compression, the auto threshold, the character before or after the
+     gain, the gain match */
+  processFull(L, R, n) {
+    const p = this.p, mode = p.mode, Q = this.Q, m = n * Q, gm = p.gm;
+    if (gm) { let e = this.gi; const k = this.kG; for (let i = 0; i < n; i++) e += k * (L[i] * L[i] + R[i] * R[i] - e); this.gi = e; }
+    const a = this.os[0].up(L, n), b = this.os[1].up(R, n);
+    if (this.tA.length < m) { this.tA = new Float64Array(m); this.tB = new Float64Array(m); }
+    const A = this.tA, B = this.tB, K0 = this.k[0], K1 = this.k[1], C0 = this.ch[0], C1 = this.ch[1], D0 = this.dt[0], D1 = this.dt[1], scl = p.scl;
+    const st = mode === 'st', Kb = st ? K0 : K1, one = st && this.lnk === 1, lk = this.lnk, lmax = this.lmax, dl0 = this.dl[0], dl1 = this.dl[1];
+    let gr0 = this.gr[0], gr1 = this.gr[1];
+    for (let i = 0; i < m; i++) {
+      let x0 = a[i], x1 = b[i];
+      if (mode === 'ms') { const M = (x0 + x1) * 0.5, S = (x0 - x1) * 0.5; x0 = M; x1 = S; }
+      const v0 = this.lvl(x0, C0, K0), v1 = this.lvl(x1, C1, Kb);
+      let y0, y1;
+      if (one) { const c = v1 > v0; y0 = y1 = this.det2(D0, K0, c ? v1 : v0, c ? C1.sp : C0.sp); }
+      else {
+        y0 = this.det2(D0, K0, v0, C0.sp); y1 = this.det2(D1, Kb, v1, C1.sp);
+        if (lk > 0 || lmax > 0) { const mx = y0 > y1 ? y0 : y1; y0 += lk * (mx - y0); y1 += lk * (mx - y1); if (lmax > 0) { if (y0 < mx - lmax) y0 = mx - lmax; if (y1 < mx - lmax) y1 = mx - lmax; } }
+      }
+      if (y0 > gr0) gr0 = y0; if (y1 > gr1) gr1 = y1;
+      const d0 = dl0.put(x0), d1 = dl1.put(x1);
+      if (scl) { x0 = C0.s; x1 = C1.s; }
+      else {
+        const g0 = lin(K0.mk - y0), g1 = lin(Kb.mk - y1);
+        let w0, w1;
+        if (K0.chr > 0 && K0.pre) w0 = this.chr(d0, C0, K0) * g0; else { w0 = d0 * g0; if (K0.chr > 0) w0 = this.chr(w0, C0, K0); }
+        if (Kb.chr > 0 && Kb.pre) w1 = this.chr(d1, C1, Kb) * g1; else { w1 = d1 * g1; if (Kb.chr > 0) w1 = this.chr(w1, C1, Kb); }
+        x0 = d0 + K0.mix * (w0 - d0); x1 = d1 + Kb.mix * (w1 - d1);
+        if (!st) { if (K0.solo && !K1.solo) x1 = mode === 'ms' ? 0 : x0; else if (K1.solo && !K0.solo) x0 = mode === 'ms' ? 0 : x1; }
+      }
+      if (mode === 'ms') { A[i] = x0 + x1; B[i] = x0 - x1; } else { A[i] = x0; B[i] = x1; }
+    }
+    this.gr[0] = gr0; this.gr[1] = gr1;
+    this.os[0].down(A, n, L); this.os[1].down(B, n, R);
+    // the gain match (listening): the output brought to the input's loudness (both over about a second)
+    if (gm) { let e = this.go; const k = this.kG, gi = this.gi; for (let i = 0; i < n; i++) { e += k * (L[i] * L[i] + R[i] * R[i] - e); const g = e > 1e-12 ? clamp(Math.sqrt(gi / e), 0.1, 10) : 1; L[i] *= g; R[i] *= g; } this.go = e; }
+  }
   meters() { const g = this.gr.slice(); this.gr[0] = this.gr[1] = 0; return g; }
 }
+// the compressor's static curve with upward compression (dB: positive a reduction, negative a lift), for the display
+CS.mfxCompUp = (c, x) => upGR(c, x, x);
 
 /* ---------------- limiter ---------------- */
 /* true-peak detection: the points between samples by polyphase interpolation (windowed sinc). The meters and the
@@ -720,9 +912,15 @@ class MasterLim {
     this.reqDl = new Delay(TPD);
     this.tA = new Float64Array(0); this.tB = new Float64Array(0);
     this.m = { s: 0, f: 0, c: 0, inp: [0, 0], out: [0, 0] };
+    // the full limiter's own (processFull): each side's readings and release, the fast stage's need delayed for each, the transients' listen
+    this.F = { pv: [0, 0], pvF: [0, 0], rm: [0, 0], rf: [0, 0], rs: [0, 0], hc: [0, 0], ts: 0 };
+    this.rqD = [new Delay(TPD), new Delay(TPD)]; this.trDl = new Delay(this.lat); this.tTr = new Float64Array(0);
     this.set(p, true);
   }
-  reset() { this.set(this.p, true); for (const o of this.os) o.reset(); for (const a of [this.tpS, this.tpF, this.tpZ, this.aS, this.aF, this.aFl, this.aZ, this.dIn, this.wDel2]) for (const x of a) x.reset(); this.reqDl.reset(); this.pv = this.pvF = this.pvZ = 0; }
+  reset() {
+    this.set(this.p, true); for (const o of this.os) o.reset(); for (const a of [this.tpS, this.tpF, this.tpZ, this.aS, this.aF, this.aFl, this.aZ, this.dIn, this.wDel2, this.rqD]) for (const x of a) x.reset(); this.reqDl.reset(); this.trDl.reset(); this.pv = this.pvF = this.pvZ = 0;
+    const F = this.F; F.pv.fill(0); F.pvF.fill(0); F.rm.fill(0); F.rf.fill(0); F.rs.fill(0); F.hc.fill(0); F.ts = 0;
+  }
   set(p, fresh) {
     const sr = this.sr, old = this.p; this.p = p;
     this.gIn = lin(p.gain); this.C = lin(p.out); this.lnC = Math.log(this.C); for (const t of this.tpZ) t.near = this.C * 0.7;
@@ -739,13 +937,21 @@ class MasterLim {
     if (fresh || this.fkey !== key) {
       const v = this.fc ? this.fc.map(c => -c.r) : null; this.fkey = key;
       this.fc = [0, 1, 2, 3, 4, 5].map(i => { const L = Math.min(this.Df + 1, ms(i < 3 ? p.la[i] : p.lt[i - 3])); return new LA(L, rs(Math.max(2, 3 * L / sr * 1000)), this.Df, v ? v[i] : 0); });
+      const v2 = this.fc2 ? this.fc2.map(c => -c.r) : v;   // (the right side's six: the full limiter's)
+      this.fc2 = [0, 1, 2, 3, 4, 5].map(i => { const L = Math.min(this.Df + 1, ms(i < 3 ? p.la[i] : p.lt[i - 3])); return new LA(L, rs(Math.max(2, 3 * L / sr * 1000)), this.Df, v2 ? v2[i] : 0); });
     }
-    if (fresh) { this.sc = new LA(this.Ls, 0, this.Ls - 1); this.zc = new LA(this.Lz, rs(8), this.Lz - 1); this.rm = this.rf = this.rs = 0; this.eF = this.eS = 0; }
-    this.tAt = 1 - Math.exp(-1 / (0.0003 * sr)); this.tRf = Math.exp(-1 / (0.012 * sr)); this.tSa = 1 - Math.exp(-1 / (0.02 * sr)); this.tSr = Math.exp(-1 / (0.15 * sr));
+    if (fresh) { this.sc = new LA(this.Ls, 0, this.Ls - 1); this.sc2 = new LA(this.Ls, 0, this.Ls - 1); this.zc = new LA(this.Lz, rs(8), this.Lz - 1); this.rm = this.rf = this.rs = 0; this.eF = this.eS = 0; }
+    // the full limiter: any of the link, the release's shape, the transients' softening, filter or listen moved from where it was
+    this.full = p.lkT < 100 || p.lkR < 100 || p.rCv < 100 || p.rHold > 0 || p.tSoft > 0 || p.tHp > 0 || p.tLsn;
+    this.kT = p.lkT / 100; this.kR = p.lkR / 100; this.cv = p.rCv / 100; this.dRl = 10 * LN10_20 / (p.rel / 1000 * sr); this.Hd = Math.round(p.rHold / 1000 * sr); this.aHold = rs(p.rel * 8);
+    this.kSo = p.tSoft > 0 ? 1 - Math.exp(-1 / (p.tSoft / 2 / 1000 * sr)) : 1;
+    if (fresh || !old || old.tHp !== p.tHp) this.th = p.tHp > 0 ? [new BQ(rbj('hp', p.tHp, sr, 0.7071)), new BQ(rbj('hp', p.tHp, sr, 0.7071))] : null;
+    this.tAt = 1 - Math.exp(-1 / (0.0003 * sr)); this.tRf = Math.exp(-1 / (p.tDur / 1000 * sr)); this.tSa = 1 - Math.exp(-1 / (0.02 * sr)); this.tSr = Math.exp(-1 / (0.15 * sr));
     this.eAt = 1 - Math.exp(-1 / (0.0002 * sr)); this.eRl = Math.exp(-1 / (0.006 * sr));
     this.boost = 1 + p.tBoost / 25;
   }
   process(L, R, n) {
+    if (this.full) return this.processFull(L, R, n);
     const p = this.p, sr = this.sr, C = this.C, lnC = this.lnC, M = this.m;
     if (this.tA.length < n) { this.tA = new Float64Array(n); this.tB = new Float64Array(n); }
     const A = this.tA, B = this.tB;
@@ -797,6 +1003,84 @@ class MasterLim {
       if (this.fa) { const l0 = this.aFl[0].put(lo0), l1 = this.aFl[1].put(lo1); A[i] = l0 + (d0 - l0) * ef; B[i] = l1 + (d1 - l1) * ef; }
       else { A[i] = d0 * ef; B[i] = d1 * ef; }
     }
+    this.tail(L, R, n, null);
+  }
+  /* the full limiter (Uni-L's link and release): each side read on its own and its slow stage's demand mixed with the
+     linked one by the release link, its fast stage's need by the transient link (the low band's linked, Linked Lows);
+     the release shaped (exponential ↔ linear in dB, a soft hold), the transients' detector filtered and softened */
+  processFull(L, R, n) {
+    const p = this.p, lnC = this.lnC, M = this.m, F = this.F, kR = this.kR, kT = this.kT, cv = this.cv, shp = cv < 1 || this.Hd > 0;
+    if (this.tA.length < n) { this.tA = new Float64Array(n); this.tB = new Float64Array(n); }
+    if (this.tTr.length < n) this.tTr = new Float64Array(n);
+    const A = this.tA, B = this.tB, TR = this.tTr, SC = [this.sc, this.sc2], FC = [this.fc, this.fc2], V = this.V || (this.V = new Float64Array(10));
+    const yv = V.subarray(0, 2), lov = V.subarray(2, 4), nd = V.subarray(4, 6), fv = V.subarray(6, 8), r = V.subarray(8, 10);   // (no arrays made a sample)
+    for (let i = 0; i < n; i++) {
+      const x0 = L[i] * this.gIn, x1 = R[i] * this.gIn;
+      // --- detection: each side's level (true peak, or the sample), the bands, the transients
+      const t0 = this.tpS[0].run(x0), t1 = this.tpS[1].run(x1);
+      let l0 = p.tp ? t0 : Math.abs(this.tpS[0].b[this.tpS[0].i + TPD]), l1 = p.tp ? t1 : Math.abs(this.tpS[1].b[this.tpS[1].i + TPD]);
+      const i0 = l0, i1 = l1; if (F.pv[0] > l0) l0 = F.pv[0]; if (F.pv[1] > l1) l1 = F.pv[1]; F.pv[0] = i0; F.pv[1] = i1;
+      const lvL = Math.max(l0, l1);
+      const mono = (x0 + x1) * 0.5, lo = this.xo[0][1].run(this.xo[0][0].run(mono)), lm = this.xo[1][1].run(this.xo[1][0].run(mono)), E = this.env, eAt = this.eAt, eRl = this.eRl;
+      const b0 = Math.abs(lo), b1 = Math.abs(lm - lo), b2 = Math.abs(mono - lm);
+      E[0] = b0 > E[0] ? E[0] + (b0 - E[0]) * eAt : E[0] * eRl; E[1] = b1 > E[1] ? E[1] + (b1 - E[1]) * eAt : E[1] * eRl; E[2] = b2 > E[2] ? E[2] + (b2 - E[2]) * eAt : E[2] * eRl;
+      const tot = E[0] + E[1] + E[2];
+      const h0 = this.th ? this.th[0].run(x0) : x0, h1 = this.th ? this.th[1].run(x1) : x1, am = Math.max(Math.abs(h0), Math.abs(h1));
+      this.eF = am > this.eF ? this.eF + (am - this.eF) * this.tAt : this.eF * this.tRf;
+      this.eS = am > this.eS ? this.eS + (am - this.eS) * this.tSa : this.eS * this.tSr;
+      let tr = 0; if (this.eF > 1e-6) { const d = (dB(this.eF) - dB(this.eS + 1e-9) - p.tThr) / 6 * this.boost; tr = clamp(d, 0, 1); }
+      if (this.kSo < 1) { F.ts += this.kSo * (tr - F.ts); tr = F.ts; }
+      TR[i] = tr;
+      const w0 = tot > 1e-9 ? E[0] / tot : 0, w1 = tot > 1e-9 ? E[1] / tot : 1, w2 = tot > 1e-9 ? E[2] / tot : 0;
+      const T0 = lnC + (this.clipDb + tr * this.tClipDb) * LN10_20;
+      const Ts = T0 + (this.balDb + tr * this.tFastDb) * LN10_20;
+      // --- the slow stage, each side: its demand (linked by the release link), its release, its computer
+      const dL = lvL > 0 ? Math.max(0, Math.log(lvL) - Ts) : 0;
+      const wd0 = this.wDel2[0].put(w0), wd1 = this.wDel2[1].put(w1), wd2 = this.wDel2[2].put(w2), trd = this.wDel2[3].put(tr), T0d = lnC + (this.clipDb + trd * this.tClipDb) * LN10_20;
+      for (let c = 0; c < 2; c++) {
+        const lc = c ? l1 : l0, dO = lc > 0 ? Math.max(0, Math.log(lc) - Ts) : 0, dmd = kR === 1 ? dL : kR * dL + (1 - kR) * dO;
+        let rm = F.rm[c];
+        if (!shp) rm = Math.max(dmd, rm * this.aRel);
+        else if (dmd >= rm) { rm = dmd; F.hc[c] = this.Hd; }
+        else if (F.hc[c] > 0) { F.hc[c]--; rm = Math.max(dmd, rm * this.aHold); }
+        else { const e = rm * this.aRel, l = Math.max(0, rm - this.dRl); rm = Math.max(dmd, cv * e + (1 - cv) * l); }
+        F.rm[c] = rm; F.rf[c] = Math.max(dmd, F.rf[c] * this.aFr);
+        F.rs[c] = dmd > F.rs[c] ? F.rs[c] + (dmd - F.rs[c]) * this.cAtk : F.rs[c] * this.aSlow;
+        const rel = rm * (1 - this.auto) + Math.max(F.rf[c], F.rs[c]) * this.auto;
+        const gS = SC[c].run(-Math.max(dmd, rel));
+        if (-gS > M.s) M.s = -gS;
+        yv[c] = this.aS[c].put(c ? x1 : x0) * Math.exp(gS);
+      }
+      // --- the fast stage, each side: its need, linked by the transient link (the low band's linked, Linked Lows)
+      let rL;
+      if (this.fa) {
+        const T = Math.exp(T0d);
+        for (let c = 0; c < 2; c++) { lov[c] = this.fa[c][1].run(this.fa[c][0].run(yv[c])); nd[c] = limNeed(yv[c], lov[c], T); this.tpF[c].run(yv[c]); }
+        rL = this.reqDl.put(Math.log(Math.max(1e-9, Math.min(nd[0], nd[1]))));
+        r[0] = this.rqD[0].put(Math.log(Math.max(1e-9, nd[0]))); r[1] = this.rqD[1].put(Math.log(Math.max(1e-9, nd[1])));
+      } else {
+        for (let c = 0; c < 2; c++) { const t = this.tpF[c].run(yv[c]); let f = p.tp ? t : Math.abs(this.tpF[c].b[this.tpF[c].i + TPD]); const fI = f; if (F.pvF[c] > f) f = F.pvF[c]; F.pvF[c] = fI; fv[c] = f; }
+        const fl = Math.max(fv[0], fv[1]); rL = fl > 0 ? Math.min(0, T0d - Math.log(fl)) : 0;
+        r[0] = fv[0] > 0 ? Math.min(0, T0d - Math.log(fv[0])) : 0; r[1] = fv[1] > 0 ? Math.min(0, T0d - Math.log(fv[1])) : 0;
+      }
+      const td = trd; let gmx = 0;
+      for (let c = 0; c < 2; c++) {
+        const req = kT === 1 ? rL : kT * rL + (1 - kT) * r[c], rl = p.llo ? rL : req, fc = FC[c];
+        const r0 = req * (1 - td), r1 = req * td, q0 = rl * (1 - td), q1 = rl * td;
+        let gF = 0;
+        gF += fc[0].run(q0 * wd0); gF += fc[3].run(q1 * wd0); gF += fc[1].run(r0 * wd1); gF += fc[4].run(r1 * wd1); gF += fc[2].run(r0 * wd2); gF += fc[5].run(r1 * wd2);
+        if (-gF > gmx) gmx = -gF;
+        const ef = Math.exp(gF), d = this.aF[c].put(yv[c]);
+        let o; if (this.fa) { const l = this.aFl[c].put(lov[c]); o = l + (d - l) * ef; } else o = d * ef;
+        if (c) B[i] = o; else A[i] = o;
+      }
+      if (gmx > M.f) M.f = gmx;
+    }
+    this.tail(L, R, n, TR);
+  }
+  // the clipper, the safety stage, the ceiling, gain match, delta, the transients' listen (TR: their amount, the full limiter's)
+  tail(L, R, n, TR) {
+    const p = this.p, C = this.C, M = this.m, A = this.tA, B = this.tB, lsn = TR && p.tLsn;
     // --- the clipper, oversampled; its distortion kept above Clip Above when that is set
     const Q = this.osQ, ua = this.os[0].up(A, n), ub = this.os[1].up(B, n), m = n * Q, kw = Math.min(3, this.clipDb + this.tClipDb), a = C * lin(-kw), span = C - a;
     let cm = M.c;
@@ -823,6 +1107,8 @@ class MasterLim {
       o0 = clamp(o0, -C, C); o1 = clamp(o1, -C, C);
       const i0_ = this.dIn[0].put(L[i] * this.gIn), i1_ = this.dIn[1].put(R[i] * this.gIn);
       if (p.delta) { o0 = i0_ - o0; o1 = i1_ - o1; }
+      // (TRANSIENT LISTEN: the input as the detector marks it, at the output's time and the input's level)
+      if (TR) { const t = this.trDl.put(TR[i]); if (lsn) { const u = t / this.gIn; L[i] = i0_ * u; R[i] = i1_ * u; continue; } }
       L[i] = o0 * gm; R[i] = o1 * gm;
     }
   }
@@ -865,7 +1151,7 @@ CS.MFX_Loud = Loud;
 const ORDER = ['eq', 'comp', 'lim'];
 const MK = { eq: MasterEQ, comp: MasterComp, lim: MasterLim };
 // what makes a new chain (a fade out and in): which inserts there are, and what changes an insert's latency
-const shape = m => ORDER.map(k => (m[k] ? k + (k === 'eq' ? m[k].ph : k === 'comp' ? m[k].q : m[k].os) : '-')).join();
+const shape = m => ORDER.map(k => (m[k] ? k + (k === 'eq' ? m[k].ph : k === 'comp' ? m[k].q + '/' + m[k].look : m[k].os) : '-')).join();
 class MasterChain {
   /* sr; m: CS.mfxOf(proj); opt.inline: the linear-phase EQ's kernel made here (exports), else it comes by setKernel */
   constructor(sr, m, opt) {
@@ -948,7 +1234,7 @@ function useW(opt) {
     const hn = HB.reduce((a, h) => a + h.length, 0), tn = 3 * (TP4_M.e.length + TPF_M.e.length), p = X.b8_malloc(8 * (hn + tn)), H = new Float64Array(X.memory.buffer, p, hn + tn);
     let o = 0; for (const h of HB) { H.set(h, o); o += h.length; }
     for (const M of [TP4_M, TPF_M]) for (const a of [M.e, M.q, M.c]) { H.set(a, o); o += a.length; }
-    X.mfx_tab(p, HB[0].length, HB[1].length, HB[2].length, p + 8 * hn, TP4_M.e.length, TPF_M.e.length); X.b8_mfree(p); wTab = 1;
+    X.mfx_tab(p, HB[0].length, HB[1].length, HB[2].length, HB[3].length, HB[4].length, p + 8 * hn, TP4_M.e.length, TPF_M.e.length); X.b8_mfree(p); wTab = 1;
   }
   return wTab > 0;
 }
@@ -956,7 +1242,7 @@ const wGone = typeof FinalizationRegistry !== 'undefined' ? new FinalizationRegi
 class WChain {
   constructor(sr, m, opt) {
     const X = this.X = CS.WM.X; this.sr = sr; this.opt = opt || {}; this.key = shape(m); this.m = m; this.taps = null; this.wasm = true;
-    this.p = X.mfx_new(sr, m.eq ? (m.eq.ph === 'lin' ? 2 : 1) : 0, m.comp ? m.comp.q : 0, m.lim ? m.lim.os : 0);
+    this.p = X.mfx_new(sr, m.eq ? (m.eq.ph === 'lin' ? 2 : 1) : 0, m.comp ? m.comp.q : 0, m.lim ? m.lim.os : 0, m.comp ? compLook(m.comp, sr) : 0);
     this.lat = X.mfx_lat(this.p); this.kk = null; this.want = null; this.cap = 0;
     if (wGone) wGone.register(this, this.p, this);
     this.set(m, true);
@@ -977,9 +1263,18 @@ class WChain {
       const q = c.p[c.link || c.mode === 'st' ? 0 : i];
       X.mfx_comp_set(X.mfx_comp(P), i, c.mode === 'st' ? 0 : c.mode === 'lr' ? 1 : 2, c.scl ? 1 : 0, q.thr, q.ratio, q.knee, q.mix, q.relax, q.grl, q.curve, q.hygge ? 1 : 0, q.solo ? 1 : 0,
         q.att, q.rel, q.gain, q.auto ? 1 : 0, q.hpf, ['off', 'emph', 'dip', 'lp'].indexOf(q.emT), q.emF, q.emG);
+      const v = this.cv || (this.cv = new Float64Array(53)), U = ['lp', 'hp', 'pk', 'ls', 'hs'];
+      // (the full compressor's settings, in mfx_comp_set2's order: 0 … 19, the bands' weights, RMS and speeds at 20, 23, 26, the side chain bands at 29, the character at 49)
+      v.set([q.up, q.uthr, q.urat, q.rms, q.hold, q.e2, q.e2t, q.e2s, q.ldA, q.ldR, q.qtA, q.qtR, q.ldX, q.mem, q.tov, q.tpk, q.athr ? 1 : 0, q.mb ? 1 : 0, q.x1, q.x2]);
+      v.set(q.bw, 20); v.set(q.br, 23); v.set(q.bx, 26);
+      q.sce.forEach((b, j) => v.set([b.on ? 1 : 0, U.indexOf(b.t), b.f, b.g, b.q], 29 + 5 * j));
+      v[49] = ['off', 'hygge', 'tube', 'diode', 'bright'].indexOf(q.chr); v[50] = q.drv; v[51] = q.pre ? 1 : 0;
+      const pv = X.b8_malloc(8 * 53); new Float64Array(X.memory.buffer, pv, 53).set(v); X.mfx_comp_set2(X.mfx_comp(P), i, pv); X.b8_mfree(pv);
     }
+    if (c) X.mfx_comp_ins(X.mfx_comp(P), compFull(c, this.sr) ? 1 : 0, c.lnk, c.lmax, c.gm ? 1 : 0);
     const l = m.lim;
-    if (l) X.mfx_lim_set(P, l.gain, l.out, l.tp ? 1 : 0, l.rel, l.auto, l.bal, l.clip, l.fa, l.ca, l.x1, l.x2, l.la[0], l.la[1], l.la[2], l.lt[0], l.lt[1], l.lt[2], l.tThr, l.tBoost, l.tFast, l.tClip, l.gm ? 1 : 0, l.delta ? 1 : 0, first);
+    if (l) X.mfx_lim_set(P, l.gain, l.out, l.tp ? 1 : 0, l.rel, l.auto, l.bal, l.clip, l.fa, l.ca, l.x1, l.x2, l.la[0], l.la[1], l.la[2], l.lt[0], l.lt[1], l.lt[2], l.tThr, l.tBoost, l.tFast, l.tClip, l.gm ? 1 : 0, l.delta ? 1 : 0, first,
+      l.lkT, l.lkR, l.llo ? 1 : 0, l.rCv, l.rHold, l.tDur, l.tSoft, l.tHp, l.tLsn ? 1 : 0);
   }
   setKernel(k) {
     if (!this.m.eq || this.m.eq.ph !== 'lin' || !k || k.key !== this.want) return;

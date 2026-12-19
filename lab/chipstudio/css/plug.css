@@ -189,6 +189,41 @@
 .pdual{flex:1;gap:8px;min-width:0}
 .pdual>.pscr:first-child{flex:none;width:352px}
 .pcmp{--cc:#ffb547}
+/* [12-19 こあ2] the compressor's pages (MAIN · DETECTOR · SHAPE), the style, the new controls */
+.pcbar{display:flex;align-items:center;gap:8px;margin-bottom:calc(-8px*var(--fz,1))}
+.pcbar .sp{flex:1}
+.pcsty{height:24px;min-width:calc(128px*var(--fz,1));padding:0 26px 0 11px;border-radius:7px;border:1px solid color-mix(in srgb,var(--pa) 35%,rgba(255,255,255,.08));background:#0f1318 no-repeat right 9px center/9px 6px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6'%3E%3Cpath d='M1 1l3.5 3.5L8 1' fill='none' stroke='%23ffb547' stroke-width='1.6'/%3E%3C/svg%3E");color:var(--pa);font:700 calc(10px*var(--fz,1)) var(--ui);letter-spacing:.12em;text-align:left;cursor:pointer}
+.pcsty:hover{background-color:#151a21}
+.pcedw{gap:6px;align-items:center;margin-left:8px}
+.pcedw[hidden]{display:none}
+.pcaut{gap:4px;justify-content:center}
+.pcaut .pled{padding:0 6px 0 5px;gap:4px;font-size:calc(9px*var(--fz,1));letter-spacing:.06em}
+.pcchr{gap:4px;align-items:flex-start}
+.pcchr .pseg.v button{min-width:74px}
+.pcdrv{align-items:center;gap:8px}
+.pcled{gap:8px;align-self:center}
+.pclk{gap:14px;align-items:flex-start}
+.pcmp .pflowr{min-height:calc(311px*var(--fz,1))}
+.pcbands{gap:14px;align-items:center}
+.pcez{align-items:center;gap:12px;text-align:center;padding-top:calc(6px*var(--fz,1))}
+.pcez .pnote{max-width:calc(200px*var(--fz,1));line-height:1.45}
+.pcez .pseg button{padding:0 6px}
+.pseg.v.pos2{display:grid;grid-template-columns:1fr 1fr}
+.pezlu{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:8px;background:#0b0e13;border:1px solid rgba(255,255,255,.06)}
+.pezlu b{font:700 calc(15px*var(--fz,1)) var(--mono);color:#dfe6ef}
+.pezlu small{font:600 calc(9px*var(--fz,1)) var(--ui);color:#7d8898;letter-spacing:.12em}
+.pezlu.ok b{color:#7cdca0}
+.pbtn.warn{color:#ff8d80;border-color:rgba(255,141,128,.5)}
+.plim .pflowr{min-height:calc(300px*var(--fz,1))}
+.pcx{gap:14px;flex:none;align-items:center}
+.pcbg{flex:1}
+.pcbg{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px 6px;align-items:center;justify-items:center}
+.pcbg>.plbl:nth-child(4n+1){justify-self:end}
+.pcscd{gap:8px}
+.pcsce{height:calc(84px*var(--fz,1));flex:none}
+.pcsr{gap:10px;align-items:center;justify-content:space-between}
+.pcscd>.pseg{align-self:stretch}
+.pcscd>.pseg button{flex:1}
 /* the limiter */
 .plim .pmain>.pscr{height:236px;flex:none}
 .plim .pstep .pscr{flex:1;min-height:150px}

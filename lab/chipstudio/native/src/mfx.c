@@ -53,15 +53,15 @@ static inline v2 mac2(const Taps *P, const v2 *b, int i) {
   v2 s = S2(0); for (int k = 0; k < P->T; k++) s += S2(P->t[k]) * b[i + P->o[k]]; return s;
 }
 typedef struct HBT { int N; Taps up[2], dn; double c; int co; } HBT;   /* a half-band filter's Up2 / Down2 forms */
-static HBT HB[3]; static int hbN[3];
+static HBT HB[5]; static int hbN[5];
 typedef struct TPT { int T, Hh; double *e, *q, *c; } TPT;   /* a true-peak reader's mirrored filters (mfx.js tpMirror) */
 static TPT TP4, TPF;
 static int tabOK = 0;
-/* the half-band filters (2×, 4×, 8×: lengths n0 n1 n2, taps one after another at h) and the true-peak readers' halves
-   (the 4-point one's e q c, Hh4 each, then the fine one's, Hhf each) */
-B8_EXPORT(mfx_tab) void mfx_tab(const double *h, int n0, int n1, int n2, const double *tp, int hh4, int hhf) {
-  int N[3] = { n0, n1, n2 };
-  for (int s = 0; s < 3; s++) {
+/* the half-band filters (2×, 4×, 8×, 16×, 32×: lengths n0 … n4, taps one after another at h) and the true-peak readers'
+   halves (the 4-point one's e q c, Hh4 each, then the fine one's, Hhf each) */
+B8_EXPORT(mfx_tab) void mfx_tab(const double *h, int n0, int n1, int n2, int n3, int n4, const double *tp, int hh4, int hhf) {
+  int N[5] = { n0, n1, n2, n3, n4 };
+  for (int s = 0; s < 5; s++) {
     HBT *B = &HB[s]; int n = N[s]; B->N = n; hbN[s] = n;
     double *t = b8_alloc(sizeof(double) * n); int *o = b8_alloc(sizeof(int) * n);
     for (int p = 0; p < 2; p++) { int T = 0; for (int k = p; k < n; k += 2) if (h[k]) { t[T] = 2 * h[k]; o[T] = (k - p) / 2; T++; } fold(&B->up[p], t, o, T, 1); }
@@ -100,9 +100,9 @@ static void down2_run(Down2 *d, const v2 *x, int n, v2 *y) {
   }
 }
 /* an oversampler by Q (1, 2, 4, 8), both sides */
-typedef struct OS { int Q, S, lat, cap; Up2 u[3]; Down2 d[3]; v2 *t1, *t2; } OS;
+typedef struct OS { int Q, S, lat, cap; Up2 u[5]; Down2 d[5]; v2 *t1, *t2; } OS;
 static void os_init(OS *o, int Q) {
-  o->Q = Q; o->S = Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0; o->lat = 0;
+  o->Q = Q; o->S = Q >= 32 ? 5 : Q >= 16 ? 4 : Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0; o->lat = 0;
   for (int s = 0; s < o->S; s++) { up2_init(&o->u[s], s); down2_init(&o->d[s], s); o->lat += (hbN[s] - 1) / (1 << (s + 1)); }
   o->t1 = o->t2 = 0; o->cap = 0;
 }
@@ -138,12 +138,17 @@ static inline void bq_id(BQ *q) { q->c[0] = 1; q->c[1] = q->c[2] = q->c[3] = q->
 static inline double bq_run(BQ *q, double x) { const double *c = q->c; double y = c[0] * x + q->z1; q->z1 = c[1] * x - c[3] * y + q->z2; q->z2 = c[2] * x - c[4] * y; return y; }
 typedef struct BQ2 { v2 z1, z2; } BQ2;
 static inline v2 bq2_run(const double *cc, BQ2 *q, v2 x) { v2 c0 = S2(cc[0]), c1 = S2(cc[1]), c2 = S2(cc[2]), c3 = S2(cc[3]), c4 = S2(cc[4]); v2 y = c0 * x + q->z1; q->z1 = c1 * x - c3 * y + q->z2; q->z2 = c2 * x - c4 * y; return y; }
-/* RBJ bilinear biquads (mfx.js rbj): t 0 lp, 1 hp, 2 peak */
+/* RBJ bilinear biquads (mfx.js rbj): t 0 lp, 1 hp, 2 peak, 3 low shelf, 4 high shelf */
 static void rbj(double *o, int t, double f, double fs, double Q, double gdb) {
   double w = 2 * PI * clampd(f, 1, fs * 0.49) / fs, cw = m_cos(w), sw = m_sin(w), al = sw / (2 * Q), A = m_pow(10, gdb / 40);
   double b0, b1, b2, a0, a1, a2;
   if (t == 0) { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
   else if (t == 1) { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; a0 = 1 + al; a1 = -2 * cw; a2 = 1 - al; }
+  else if (t == 3 || t == 4) {   /* the shelves (3 low, 4 high: mfx.js rbj 'ls' 'hs') */
+    double sA = 2 * m_sqrt(A) * al, u = t == 3 ? 1 : -1;
+    b0 = A * ((A + 1) - u * (A - 1) * cw + sA); b1 = u * 2 * A * ((A - 1) - u * (A + 1) * cw); b2 = A * ((A + 1) - u * (A - 1) * cw - sA);
+    a0 = (A + 1) + u * (A - 1) * cw + sA; a1 = -u * 2 * ((A - 1) + u * (A + 1) * cw); a2 = (A + 1) + u * (A - 1) * cw - sA;
+  }
   else { b0 = 1 + al * A; b1 = -2 * cw; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cw; a2 = 1 - al / A; }
   o[0] = b0 / a0; o[1] = b1 / a0; o[2] = b2 / a0; o[3] = a1 / a0; o[4] = a2 / a0;
 }
@@ -312,17 +317,45 @@ static void eq_conv(EQ *e, v2 *x, int n) {
 /* ---------------- compressor ---------------- */
 static double staticGR(double x, double T, double R, double W) { double d = x - T, s = 1 - 1 / R; if (2 * d < -W) return 0; if (W > 0 && 2 * m_fabs(d) <= W) { double u = d + W / 2; return s * u * u / (2 * W); } return s * d; }
 static double softMin(double a, double b, double k) { if (a <= b - k / 2) return a; if (a >= b + k / 2) return b; double u = a - b + k / 2; return a - u * u / (2 * k); }
-typedef struct CK { double thr, R, W, mix, relax, grl, cv, aA, aR, dR, mk, kLF, kDC, r100; int hy, solo, hp, em; } CK;
+#define SPN 32
+#define SPS 8
+typedef struct CK {
+  double thr, R, W, mix, relax, grl, cv, aA, aR, dR, mk, kLF, kDC, r100; int hy, solo, hp, em;
+  /* the full compressor's (mfx.js MasterComp.set) */
+  int up, hold, lq, athr, mb, chr, pre, scAny, sc[4];
+  double uthr, urat, upr, kGt, rms, kMS, e2, aR2, dR2, kSm, lqA, llA, lqR, llR, ldX, mem, kM, tov, tpk, kTf, kTr, kTs, kTq, kL;
+  double bw[3], br[3], bl[3], d, h1, h2, h3, tk, tb, tn, dk, bk, b2, kB;
+  double TA[2 * SPN + 1], TR[2 * SPN + 1], TD[2 * SPN + 1];
+} CK;
 typedef struct CSide { BQ hp, em, hp2, em2; double y1, y, lf, dc, lf2, dc2; } CSide;
-typedef struct Comp { double sr, fs; int Q, mode, scl, lat, cap; OS os; CSide side[2]; CK k[2]; double gr[2]; v2 *tA; } Comp;
+/* the full compressor: one channel's side chain and character (mfx.js CompCh), one detector (CompDet) */
+typedef struct CCh { BQ hp, em, sc[4], lo, hi; double ms, b0, b1, b2, lf, dc, bl, sp, s; } CCh;
+typedef struct CDet { double y1, y, z1, z, sm, M, eF, eS, L, off, G, n; int hc; } CDet;
+typedef struct Comp { double sr, fs; int Q, mode, scl, lat, cap, full, gm, D; double lnk, lmax, gi, go, kG; OS os; CSide side[2]; CK k[2]; CCh ch[2]; CDet dt[2]; Dl dl[2]; double gr[2]; v2 *tA; } Comp;
 static inline double comp_gc(const CK *K, double x) { double g = staticGR(x, K->thr, K->R, K->W); if (K->r100 != 0) g = g / (1 + K->r100 * g / 10); if (K->grl > 0) g = softMin(g, K->grl, 2); return g; }
-static Comp *comp_new(double sr, int q) {
-  Comp *c = b8_alloc(sizeof(Comp)); c->sr = sr; c->Q = q; c->fs = sr * q; os_init(&c->os, q); c->lat = c->os.lat;
-  for (int i = 0; i < 2; i++) { bq_id(&c->side[i].hp); bq_id(&c->side[i].em); bq_id(&c->side[i].hp2); bq_id(&c->side[i].em2); }
+/* the static curve with upward compression (mfx.js upGR, K.gcu) */
+static inline double comp_gcu(const CK *K, double x, double xg) {
+  double g = comp_gc(K, x); if (!K->up) return g;
+  double u = staticGR(-x, -K->uthr, K->urat, 6); u = softMin(u, K->upr, 2);
+  if (xg < -70) u *= clampd((xg + 90) / 20, 0, 1);
+  return g - u;
+}
+static void cch_reset(CCh *C) { BQ *f[9] = { &C->hp, &C->em, &C->lo, &C->hi, &C->sc[0], &C->sc[1], &C->sc[2], &C->sc[3], 0 }; for (int j = 0; f[j]; j++) f[j]->z1 = f[j]->z2 = 0; C->ms = C->b0 = C->b1 = C->b2 = C->lf = C->dc = C->bl = C->sp = C->s = 0; }
+static void cdet_reset(CDet *D) { memset(D, 0, sizeof *D); }
+static Comp *comp_new(double sr, int q, int D) {
+  Comp *c = b8_alloc(sizeof(Comp)); memset(c, 0, sizeof(Comp)); c->sr = sr; c->Q = q; c->fs = sr * q; os_init(&c->os, q); c->lat = c->os.lat;
+  c->D = D; c->lat += D; dl_init(&c->dl[0], D * q); dl_init(&c->dl[1], D * q); c->lnk = 1;
+  for (int i = 0; i < 2; i++) {
+    bq_id(&c->side[i].hp); bq_id(&c->side[i].em); bq_id(&c->side[i].hp2); bq_id(&c->side[i].em2);
+    CCh *C = &c->ch[i]; bq_id(&C->hp); bq_id(&C->em); bq_id(&C->lo); bq_id(&C->hi); for (int j = 0; j < 4; j++) bq_id(&C->sc[j]);
+  }
   return c;
 }
-static void comp_free(Comp *c) { os_free(&c->os); b8_free(c->tA); b8_free(c); }
-static void comp_reset(Comp *c) { os_reset(&c->os); for (int i = 0; i < 2; i++) { CSide *S = &c->side[i]; S->hp.z1 = S->hp.z2 = S->em.z1 = S->em.z2 = S->hp2.z1 = S->hp2.z2 = S->em2.z1 = S->em2.z2 = 0; S->y1 = S->y = S->lf = S->dc = S->lf2 = S->dc2 = 0; } }
+static void comp_free(Comp *c) { os_free(&c->os); b8_free(c->dl[0].b); b8_free(c->dl[1].b); b8_free(c->tA); b8_free(c); }
+static void comp_reset(Comp *c) {
+  os_reset(&c->os); for (int i = 0; i < 2; i++) { CSide *S = &c->side[i]; S->hp.z1 = S->hp.z2 = S->em.z1 = S->em.z2 = S->hp2.z1 = S->hp2.z2 = S->em2.z1 = S->em2.z2 = 0; S->y1 = S->y = S->lf = S->dc = S->lf2 = S->dc2 = 0; cch_reset(&c->ch[i]); cdet_reset(&c->dt[i]); dl_reset(&c->dl[i]); }
+  c->gi = c->go = 0;
+}
 /* one side's parameter set (mfx.js MasterComp.set, i: 0 / 1; emT 0 off, 1 emph, 2 dip, 3 lp) */
 B8_EXPORT(mfx_comp_set) void mfx_comp_set(Comp *C, int i, int mode, int scl, double thr, double ratio, double knee, double mix, double relax, double grl, double curve, int hygge, int solo,
   double att, double rel, double gain, int autoG, double hpf, int emT, double emF, double emG) {
@@ -335,6 +368,40 @@ B8_EXPORT(mfx_comp_set) void mfx_comp_set(Comp *C, int i, int mode, int scl, dou
   K->hp = hpf > 0; if (K->hp) { rbj(c, 1, hpf, fs, 0.7071, 0); for (int k = 0; k < 5; k++) S->hp.c[k] = S->hp2.c[k] = c[k]; }
   K->em = emT != 0; if (K->em) { if (emT == 1) rbj(c, 2, emF, fs, 0.9, emG); else if (emT == 2) rbj(c, 2, emF, fs, 0.9, -emG); else rbj(c, 0, emF, fs, 0.7071, 0); for (int k = 0; k < 5; k++) S->em.c[k] = S->em2.c[k] = c[k]; }
   K->kLF = lp1(140, fs); K->kDC = lp1(6, fs);
+  /* (the timing tables need att and rel: made here, the rest in mfx_comp_set2) */
+  for (int j = 0; j <= 2 * SPN; j++) { double v = m_pow(2, (double)(j - SPN) / SPS), at = att / v, rl = rel / v; K->TA[j] = at > 0 ? m_exp(-1 / (at / 1000 * fs)) : 0; K->TR[j] = m_exp(-1 / (rl / 1000 * fs)); K->TD[j] = 10 / (2.302585 * rl / 1000 * fs); }
+  K->aR2 = rel;   /* (kept until mfx_comp_set2 adds the second envelope's time) */
+}
+/* the full compressor's settings of one side (mfx.js MasterComp.set), v in the order mfx.js WChain writes them */
+B8_EXPORT(mfx_comp_set2) void mfx_comp_set2(Comp *C, int i, const double *v) {
+  double fs = C->fs; CK *K = &C->k[i]; CCh *H = &C->ch[i]; double rel = K->aR2;
+  K->up = v[0] > 0; K->upr = v[0]; K->uthr = v[1]; K->urat = v[2];
+  K->rms = v[3] / 100; K->kMS = 1 - m_exp(-1 / (0.012 * fs)); K->hold = (int)js_round(v[4] / 1000 * fs);
+  double r2 = rel + v[6]; K->e2 = v[5] / 100; K->aR2 = m_exp(-1 / (r2 / 1000 * fs)); K->dR2 = 10 / (2.302585 * r2 / 1000 * fs); K->kSm = v[7] > 0 ? 1 - m_exp(-1 / (v[7] / 1000 * fs)) : 1;
+  K->lqA = m_log2(v[10]); K->llA = m_log2(v[8]); K->lqR = m_log2(v[11]); K->llR = m_log2(v[9]); K->ldX = v[12]; K->lq = v[8] != 1 || v[9] != 1 || v[10] != 1 || v[11] != 1;
+  K->mem = v[13] / 100; K->kM = 1 - m_exp(-1 / (1.5 * fs));
+  K->tov = v[14] / 100; K->tpk = v[15]; K->kTf = 1 - m_exp(-1 / (0.0005 * fs)); K->kTr = m_exp(-1 / (0.03 * fs)); K->kTs = 1 - m_exp(-1 / (0.04 * fs)); K->kTq = m_exp(-1 / (0.25 * fs));
+  K->athr = v[16] != 0; K->kL = 1 - m_exp(-1 / (3 * fs)); K->kGt = m_exp(-1 / (0.2 * fs));
+  K->mb = v[17] != 0; double c[5];
+  if (K->mb) { rbj(c, 0, v[18], fs, 0.7071, 0); for (int k = 0; k < 5; k++) H->lo.c[k] = c[k]; rbj(c, 1, v[19], fs, 0.7071, 0); for (int k = 0; k < 5; k++) H->hi.c[k] = c[k]; }
+  for (int j = 0; j < 3; j++) { K->bw[j] = v[20 + j] / 100; K->br[j] = v[23 + j] / 100; K->bl[j] = m_log2(v[26 + j]); }
+  K->scAny = 0;
+  for (int j = 0; j < 4; j++) { const double *b = v + 29 + 5 * j; K->sc[j] = b[0] != 0; if (K->sc[j]) { rbj(c, (int)b[1], b[2], fs, b[4], b[3]); for (int k = 0; k < 5; k++) H->sc[j].c[k] = c[k]; K->scAny = 1; } }
+  K->chr = (int)v[49]; K->d = v[50] / 50; K->pre = v[51] != 0;
+  K->h1 = 0.3 * K->d; K->h2 = 0.05 * K->d; K->h3 = 0.012 * K->d;
+  K->tk = 0.5 + 1.5 * K->d; K->tb = m_tanh(K->tk * 0.25); K->tn = 1 / (K->tk * (1 - K->tb * K->tb));
+  K->dk = 0.6 * K->d; K->bk = 1 + 1.5 * K->d; K->b2 = 0.08 * K->d; K->kB = lp1(3000, fs);
+}
+/* the insert's own: whether the full compressor runs, the channel link and its limit, the gain match; and, a stereo
+   set, the second channel's side chain filters as the first's (mfx.js MasterComp.set's last loop) */
+B8_EXPORT(mfx_comp_ins) void mfx_comp_ins(Comp *C, int full, double lnk, double lmax, int gm) {
+  C->full = full; C->lnk = lnk / 100; C->lmax = lmax; C->gm = gm; C->kG = 1 - m_exp(-1 / (1.0 * C->sr));
+  for (int i = 0; i < 2; i++) {
+    const CK *K = &C->k[C->mode == 0 ? 0 : i]; CCh *H = &C->ch[i]; const CSide *S = &C->side[C->mode == 0 ? 0 : i];
+    if (K->hp) for (int k = 0; k < 5; k++) H->hp.c[k] = S->hp.c[k];
+    if (K->em) for (int k = 0; k < 5; k++) H->em.c[k] = S->em.c[k];
+    if (C->mode == 0 && i == 1) { for (int k = 0; k < 5; k++) { H->lo.c[k] = C->ch[0].lo.c[k]; H->hi.c[k] = C->ch[0].hi.c[k]; for (int j = 0; j < 4; j++) H->sc[j].c[k] = C->ch[0].sc[j].c[k]; } }
+  }
 }
 static inline double comp_hyg(double x, CSide *S, const CK *K, int k) {
   double *lfp = k ? &S->lf2 : &S->lf, *dcp = k ? &S->dc2 : &S->dc;
@@ -349,7 +416,86 @@ static inline double comp_det(CSide *S, const CK *K, double a) {
   else { double e = K->aR * y1 + (1 - K->aR) * g, l = jmax(g, y1 - K->dR); y1 = jmax(g, K->cv * e + (1 - K->cv) * l); }
   S->y1 = y1; S->y = K->aA * S->y + (1 - K->aA) * y1; return S->y;
 }
+/* ---- the full compressor (mfx.js MasterComp.chr / lvl / det2 / processFull) ---- */
+static inline double sp_at(const double *T, double l) { double u = SPN + l * SPS; if (u <= 0) return T[0]; if (u >= 2 * SPN) return T[2 * SPN]; double i = m_floor(u), f = u - i; int j = (int)i; return T[j] + f * (T[j + 1] - T[j]); }
+static inline double comp_chr(double x, CCh *C, const CK *K) {
+  double q;
+  if (K->chr == 1) { double lf = C->lf += K->kLF * (x - C->lf), t = x + K->h1 * (m_tanh(lf * 1.5) / 1.5 - lf); q = t + K->h2 * t * t - K->h3 * t * t * t; }
+  else if (K->chr == 2) q = (m_tanh(K->tk * (x + 0.25)) - K->tb) * K->tn;
+  else if (K->chr == 3) { double u = K->dk * x; q = x / m_sqrt(1 + u * u); }
+  else { double lo = C->bl += K->kB * (x - C->bl), hi = x - lo; q = lo + m_tanh(K->bk * hi) / K->bk + K->b2 * hi * hi; }
+  C->dc += K->kDC * (q - C->dc); return q - C->dc;
+}
+static inline double comp_lvl(double x, CCh *C, const CK *K) {
+  double s = x; if (K->hp) s = bq_run(&C->hp, s); if (K->em) s = bq_run(&C->em, s);
+  if (K->scAny) for (int j = 0; j < 4; j++) if (K->sc[j]) s = bq_run(&C->sc[j], s);
+  if (!K->mb) { double a = s < 0 ? -s : s; if (K->rms > 0) { C->ms += K->kMS * (s * s - C->ms); a += K->rms * (m_sqrt(2 * C->ms) - a); } C->sp = 0; C->s = s; return a; }
+  double lo = bq_run(&C->lo, s), hi = bq_run(&C->hi, s), mi = s - lo - hi, k = K->kMS; const double *w = K->bw, *r = K->br;
+  C->b0 += k * (lo * lo - C->b0); C->b1 += k * (mi * mi - C->b1); C->b2 += k * (hi * hi - C->b2);
+  double p0 = lo < 0 ? -lo : lo, p1 = mi < 0 ? -mi : mi, p2 = hi < 0 ? -hi : hi;
+  double l0 = w[0] * (p0 + r[0] * (m_sqrt(2 * C->b0) - p0)), l1 = w[1] * (p1 + r[1] * (m_sqrt(2 * C->b1) - p1)), l2 = w[2] * (p2 + r[2] * (m_sqrt(2 * C->b2) - p2));
+  double e0 = l0 * l0, e1 = l1 * l1, e2 = l2 * l2, e = e0 + e1 + e2;
+  C->sp = e > 1e-30 ? (e0 * K->bl[0] + e1 * K->bl[1] + e2 * K->bl[2]) / e : 0; C->s = s;
+  return m_sqrt(e);
+}
+static inline double comp_det2(CDet *D, const CK *K, double a, double sp) {
+  double x = dBv(a);
+  if (K->athr) { if (a > 1e-5) D->n++; D->L += (D->n > 0 && 1.0 / D->n > K->kL ? 1.0 / D->n : K->kL) * (a * a - D->L); double r = 10 * m_log10(2 * D->L + 1e-30); if (r > -60) D->off = clampd(r + 20, -30, 30); x -= D->off; }
+  double xg = x; if (K->up) { D->G = a > D->G ? a : D->G * K->kGt; xg = dBv(D->G); }
+  double g = comp_gcu(K, x, xg), lA = sp, lR = sp;
+  if (K->lq) { double u = clampd((D->y1 - K->ldX) / 6 + 0.5, 0, 1); lA += K->lqA + u * (K->llA - K->lqA); lR += K->lqR + u * (K->llR - K->lqR); }
+  if (K->mem > 0) { D->M += K->kM * (D->y1 - D->M); double u = clampd(D->M / 8, 0, 1) * K->mem; lA -= u; lR -= 1.585 * u; }
+  if (K->tov != 0) {
+    D->eF = a > D->eF ? D->eF + (a - D->eF) * K->kTf : D->eF * K->kTr; D->eS = a > D->eS ? D->eS + (a - D->eS) * K->kTs : D->eS * K->kTq;
+    if (D->eF > 1e-6) { double v = clampd((dBv(D->eF) - dBv(D->eS + 1e-9) - K->tpk) / 6, 0, 1) * K->tov; lA += 2 * v; lR += 2 * v; }
+  }
+  double aA = lA == 0 ? K->aA : sp_at(K->TA, lA), aR = lR == 0 ? K->aR : sp_at(K->TR, lR), dR = lR == 0 ? K->dR : sp_at(K->TD, lR), y1 = D->y1;
+  if (g >= y1) { y1 = g; D->hc = K->hold; }
+  else if (D->hc > 0) D->hc--;
+  else { double e = aR * y1 + (1 - aR) * g, l = jmax(g, y1 - dR); y1 = jmax(g, K->cv * e + (1 - K->cv) * l); }
+  D->y1 = y1; D->y = aA * D->y + (1 - aA) * y1; double o = D->y;
+  if (K->e2 > 0) {
+    double z1 = D->z1; if (g >= z1) z1 = g; else { double e = K->aR2 * z1 + (1 - K->aR2) * g, l = jmax(g, z1 - K->dR2); z1 = jmax(g, K->cv * e + (1 - K->cv) * l); }
+    D->z1 = z1; D->z = aA * D->z + (1 - aA) * z1; o += K->e2 * (D->z - o);
+  }
+  if (K->kSm < 1) { D->sm += K->kSm * (o - D->sm); o = D->sm; }
+  return o;
+}
+static void comp_full(Comp *C, v2 *x, int n) {
+  int mode = C->mode, m = n * C->Q, gm = C->gm;
+  if (gm) { double e = C->gi, k = C->kG; for (int i = 0; i < n; i++) e += k * (x[i][0] * x[i][0] + x[i][1] * x[i][1] - e); C->gi = e; }
+  v2 *ab = os_up(&C->os, x, n);
+  if (C->cap < m) { b8_free(C->tA); C->cap = m; C->tA = b8_alloc(sizeof(v2) * m); }
+  v2 *O = C->tA; CK *K0 = &C->k[0], *K1 = &C->k[1]; CCh *C0 = &C->ch[0], *C1 = &C->ch[1]; CDet *D0 = &C->dt[0], *D1 = &C->dt[1]; int scl = C->scl;
+  int st = mode == 0; const CK *Kb = st ? K0 : K1; int one = st && C->lnk == 1; double lk = C->lnk, lmax = C->lmax;
+  double gr0 = C->gr[0], gr1 = C->gr[1];
+  for (int i = 0; i < m; i++) {
+    double x0 = ab[i][0], x1 = ab[i][1];
+    if (mode == 2) { double M = (x0 + x1) * 0.5, S = (x0 - x1) * 0.5; x0 = M; x1 = S; }
+    double v0 = comp_lvl(x0, C0, K0), v1 = comp_lvl(x1, C1, Kb), y0, y1;
+    if (one) { int c = v1 > v0; y0 = y1 = comp_det2(D0, K0, c ? v1 : v0, c ? C1->sp : C0->sp); }
+    else {
+      y0 = comp_det2(D0, K0, v0, C0->sp); y1 = comp_det2(D1, Kb, v1, C1->sp);
+      if (lk > 0 || lmax > 0) { double mx = y0 > y1 ? y0 : y1; y0 += lk * (mx - y0); y1 += lk * (mx - y1); if (lmax > 0) { if (y0 < mx - lmax) y0 = mx - lmax; if (y1 < mx - lmax) y1 = mx - lmax; } }
+    }
+    if (y0 > gr0) gr0 = y0; if (y1 > gr1) gr1 = y1;
+    double d0 = dl_put(&C->dl[0], x0), d1 = dl_put(&C->dl[1], x1);
+    if (scl) { x0 = C0->s; x1 = C1->s; }
+    else {
+      double g0 = lin(K0->mk - y0), g1 = lin(Kb->mk - y1), w0, w1;
+      if (K0->chr > 0 && K0->pre) w0 = comp_chr(d0, C0, K0) * g0; else { w0 = d0 * g0; if (K0->chr > 0) w0 = comp_chr(w0, C0, K0); }
+      if (Kb->chr > 0 && Kb->pre) w1 = comp_chr(d1, C1, Kb) * g1; else { w1 = d1 * g1; if (Kb->chr > 0) w1 = comp_chr(w1, C1, Kb); }
+      x0 = d0 + K0->mix * (w0 - d0); x1 = d1 + Kb->mix * (w1 - d1);
+      if (!st) { if (K0->solo && !K1->solo) x1 = mode == 2 ? 0 : x0; else if (K1->solo && !K0->solo) x0 = mode == 2 ? 0 : x1; }
+    }
+    if (mode == 2) O[i] = V2(x0 + x1, x0 - x1); else O[i] = V2(x0, x1);
+  }
+  C->gr[0] = gr0; C->gr[1] = gr1;
+  os_down(&C->os, O, n, x);
+  if (gm) { double e = C->go, k = C->kG, gi = C->gi; for (int i = 0; i < n; i++) { e += k * (x[i][0] * x[i][0] + x[i][1] * x[i][1] - e); double g = e > 1e-12 ? clampd(m_sqrt(gi / e), 0.1, 10) : 1; x[i] = V2(x[i][0] * g, x[i][1] * g); } C->go = e; }
+}
 static void comp_run(Comp *C, v2 *x, int n) {
+  if (C->full) { comp_full(C, x, n); return; }
   int mode = C->mode, m = n * C->Q; v2 *ab = os_up(&C->os, x, n);
   if (C->cap < m) { b8_free(C->tA); C->cap = m; C->tA = b8_alloc(sizeof(v2) * m); }
   v2 *O = C->tA; CK *K0 = &C->k[0], *K1 = &C->k[1]; CSide *S0 = &C->side[0], *S1 = &C->side[1]; int scl = C->scl;
@@ -450,13 +596,16 @@ static void la_block(LA *a, const double *in, double *out, int n) {
   a->qh = qh; a->qt = qt; a->i1 = i1; a->i2 = i2; a->k = k; a->dl.i = di; a->r = r; a->s1 = s1; a->s2 = s2; a->n = nn;
 }
 static inline double limNeed(double y, double l, double T) { double s = y + 0 >= 0 ? 1 : -1, h = y - l; if (m_fabs(y) <= T || h == 0) return 1; return clampd((s * T - l) / h, 0, 1); }
-typedef struct LimP { double gain, out, rel, aut, bal, clip, fa, ca, x1, x2, la[3], lt[3], tThr, tBoost, tFast, tClip; int tp, gm, delta; } LimP;
+typedef struct LimP { double gain, out, rel, aut, bal, clip, fa, ca, x1, x2, la[3], lt[3], tThr, tBoost, tFast, tClip; int tp, gm, delta; double lkT, lkR, rCv, rHold, tDur, tSoft, tHp; int llo, tLsn; } LimP;
 typedef struct Lim {
   double sr; int Ls, Df, Lz, osQ, dS, dF, dZ, lat, has, hasXo, cap; LimP p;
   OS os; TP2 tpS, tpF, tpZ; Dl2 aS, aF, aFl, aZ, dIn; Dl wDel2[4], reqDl; double pv, pvF, pvZ;
   double gIn, C, lnC, Cz, lnCz, clipDb, balDb, tFastDb, tClipDb, aRel, aFr, aSlow, cAtk, autoA, tAt, tRf, tSa, tSr, eAt, eRl, boost;
   BQ xo[2][2], fab[2][2], cab[2]; int hasFa, hasCa; double env[3]; LA *fc[6], *sc, *zc; double rm, rf, rs, eF, eS;
   double ms_, mf_, mc_; v2 *tA; double *wk;
+  /* the full limiter (mfx.js processFull): the right side's computers, each side's readings and release, the need
+     delayed for each, the transients' listen, softening and filter */
+  int full, Hd, hasTh; LA *fc2[6], *sc2; Dl rqD[2], trDl; BQ th[2]; double kT, kR, cv, dRl, aHold, kSo, Fpv[2], FpvF[2], Frm[2], Frf[2], Frs[2], Fhc[2], Fts;
 } Lim;
 static Lim *lim_new(double sr, int os) {
   Lim *l = b8_alloc(sizeof(Lim)); l->sr = sr;
@@ -468,12 +617,14 @@ static Lim *lim_new(double sr, int os) {
   l->dS = dS; l->dF = dF; l->dZ = dZ; l->lat = dS + dF + l->os.lat + dZ;
   dl2_init(&l->aS, dS); dl2_init(&l->aF, dF); dl2_init(&l->aFl, dF); dl2_init(&l->aZ, dZ); dl2_init(&l->dIn, l->lat);
   for (int i = 0; i < 4; i++) dl_init(&l->wDel2[i], dS); dl_init(&l->reqDl, TPD);
+  dl_init(&l->rqD[0], TPD); dl_init(&l->rqD[1], TPD); dl_init(&l->trDl, l->lat);
   return l;
 }
 static void lim_free(Lim *l) {
   os_free(&l->os); b8_free(l->tpS.b); b8_free(l->tpF.b); b8_free(l->tpZ.b);
   b8_free(l->aS.b); b8_free(l->aF.b); b8_free(l->aFl.b); b8_free(l->aZ.b); b8_free(l->dIn.b); for (int i = 0; i < 4; i++) b8_free(l->wDel2[i].b); b8_free(l->reqDl.b);
-  for (int i = 0; i < 6; i++) la_free(l->fc[i]); la_free(l->sc); la_free(l->zc); b8_free(l->tA); b8_free(l->wk); b8_free(l);
+  for (int i = 0; i < 6; i++) { la_free(l->fc[i]); la_free(l->fc2[i]); } la_free(l->sc); la_free(l->sc2); la_free(l->zc); b8_free(l->tA); b8_free(l->wk);
+  b8_free(l->rqD[0].b); b8_free(l->rqD[1].b); b8_free(l->trDl.b); b8_free(l);
 }
 static inline double rsx(double x, double sr) { return m_exp(-1 / (x / 1000 * sr)); }
 static void bqset(BQ *q, int t, double f, double fs) { rbj(q->c, t, f, fs, 0.7071, 0); q->z1 = q->z2 = 0; }
@@ -493,9 +644,18 @@ static void lim_set(Lim *l, const LimP *p, int fresh) {
       double ms = jmax(1, js_round((i < 3 ? p->la[i] : p->lt[i - 3]) / 1000 * sr) + 1); int L = (int)jmin(l->Df + 1, ms);
       LA *a = la_new(L, rsx(jmax(2, 3.0 * L / sr * 1000), sr), l->Df, v[i]); la_free(l->fc[i]); l->fc[i] = a;
     }
+    double v2_[6]; int h2 = l->fc2[0] != 0; for (int i = 0; i < 6; i++) v2_[i] = h2 ? -l->fc2[i]->r : v[i];
+    for (int i = 0; i < 6; i++) {
+      double ms = jmax(1, js_round((i < 3 ? p->la[i] : p->lt[i - 3]) / 1000 * sr) + 1); int L = (int)jmin(l->Df + 1, ms);
+      LA *a = la_new(L, rsx(jmax(2, 3.0 * L / sr * 1000), sr), l->Df, v2_[i]); la_free(l->fc2[i]); l->fc2[i] = a;
+    }
   }
-  if (fresh) { la_free(l->sc); la_free(l->zc); l->sc = la_new(l->Ls, 0, l->Ls - 1, 0); l->zc = la_new(l->Lz, rsx(8, sr), l->Lz - 1, 0); l->rm = l->rf = l->rs = 0; l->eF = l->eS = 0; }
-  l->tAt = 1 - m_exp(-1 / (0.0003 * sr)); l->tRf = m_exp(-1 / (0.012 * sr)); l->tSa = 1 - m_exp(-1 / (0.02 * sr)); l->tSr = m_exp(-1 / (0.15 * sr));
+  if (fresh) { la_free(l->sc); la_free(l->sc2); la_free(l->zc); l->sc = la_new(l->Ls, 0, l->Ls - 1, 0); l->sc2 = la_new(l->Ls, 0, l->Ls - 1, 0); l->zc = la_new(l->Lz, rsx(8, sr), l->Lz - 1, 0); l->rm = l->rf = l->rs = 0; l->eF = l->eS = 0; }
+  l->full = p->lkT < 100 || p->lkR < 100 || p->rCv < 100 || p->rHold > 0 || p->tSoft > 0 || p->tHp > 0 || p->tLsn;
+  l->kT = p->lkT / 100; l->kR = p->lkR / 100; l->cv = p->rCv / 100; l->dRl = 10 * LN10_20 / (p->rel / 1000 * sr); l->Hd = (int)js_round(p->rHold / 1000 * sr); l->aHold = rsx(p->rel * 8, sr);
+  l->kSo = p->tSoft > 0 ? 1 - m_exp(-1 / (p->tSoft / 2 / 1000 * sr)) : 1;
+  if (fresh || !had || old.tHp != p->tHp) { l->hasTh = p->tHp > 0; if (l->hasTh) { bqset(&l->th[0], 1, p->tHp, sr); bqset(&l->th[1], 1, p->tHp, sr); } }
+  l->tAt = 1 - m_exp(-1 / (0.0003 * sr)); l->tRf = m_exp(-1 / (p->tDur / 1000 * sr)); l->tSa = 1 - m_exp(-1 / (0.02 * sr)); l->tSr = m_exp(-1 / (0.15 * sr));
   l->eAt = 1 - m_exp(-1 / (0.0002 * sr)); l->eRl = m_exp(-1 / (0.006 * sr));
   l->boost = 1 + p->tBoost / 25;
 }
@@ -503,14 +663,20 @@ static void lim_reset(Lim *l) {
   LimP p = l->p; lim_set(l, &p, 1); os_reset(&l->os); tp_reset(&l->tpS); tp_reset(&l->tpF); tp_reset(&l->tpZ);
   dl2_reset(&l->aS); dl2_reset(&l->aF); dl2_reset(&l->aFl); dl2_reset(&l->aZ); dl2_reset(&l->dIn); for (int i = 0; i < 4; i++) dl_reset(&l->wDel2[i]);
   dl_reset(&l->reqDl); l->pv = l->pvF = l->pvZ = 0;
+  dl_reset(&l->rqD[0]); dl_reset(&l->rqD[1]); dl_reset(&l->trDl);
+  for (int c = 0; c < 2; c++) l->Fpv[c] = l->FpvF[c] = l->Frm[c] = l->Frf[c] = l->Frs[c] = l->Fhc[c] = 0; l->Fts = 0;
 }
 /* the limiter's block, in stages (the same steps as mfx.js MasterLim.process, sample by sample, regrouped): the gain
    computers do not feed back into what they read, so each runs over the whole block in a tight loop (la_block, its
    state in registers) between the stages that make their inputs and use their outputs; every value is the script's */
+static void lim_tail(Lim *l, v2 *x, int n, const double *TR);
+static void lim_full(Lim *l, v2 *x, int n);
 static void lim_run(Lim *l, v2 *x, int n) {
-  const LimP *p = &l->p; double C = l->C, lnC = l->lnC;
-  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 13); }
-  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n; double *W = l->wk, *SC = W, *WD0 = W + n, *WD1 = W + 2 * n, *WD2 = W + 3 * n, *TRD = W + 4 * n, *FI = W + 5 * n, *ZI = W + 11 * n, *RQ = W + 12 * n;
+  const LimP *p = &l->p; double lnC = l->lnC;
+  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 24); }
+  if (l->full) { lim_full(l, x, n); return; }
+  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 24); }
+  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n; double *W = l->wk, *SC = W, *WD0 = W + n, *WD1 = W + 2 * n, *WD2 = W + 3 * n, *TRD = W + 4 * n, *FI = W + 5 * n, *RQ = W + 12 * n;
   v2 gI = S2(l->gIn);
   /* detection: the level, the bands, the transients; the slow stage's demand (its computer's input) */
   for (int i = 0; i < n; i++) {
@@ -564,6 +730,14 @@ static void lim_run(Lim *l, v2 *x, int n) {
     if (l->hasFa) { v2 ll = dl2_put(&l->aFl, LO[i]); A[i] = ll + (dd - ll) * S2(ef); }
     else A[i] = dd * S2(ef);
   }
+  lim_tail(l, x, n, 0);
+  (void)RQ;
+}
+/* the clipper, the safety stage, the ceiling, gain match, delta, the transients' listen (TR: their amount, the full
+   limiter's; mfx.js MasterLim.tail). A: the fast stage's output, DI: the input delayed (l->tA's layout) */
+static void lim_tail(Lim *l, v2 *x, int n, const double *TR) {
+  const LimP *p = &l->p; double C = l->C; int lsn = TR && p->tLsn;
+  v2 *A = l->tA, *Y = A + n, *DI = Y + 3 * n; double *ZI = l->wk + 11 * n;
   /* the clipper, oversampled; its distortion kept above Clip Above when that is set */
   int Q = l->osQ, m = n * Q; v2 *U = os_up(&l->os, A, n); double kw = jmin(3, l->clipDb + l->tClipDb), a = C * lin(-kw), span = C - a;
   double cm = l->mc_;
@@ -591,9 +765,92 @@ static void lim_run(Lim *l, v2 *x, int n) {
     v2 o = Y[i] * S2(gZ); double o0 = clampd(o[0], -C, C), o1 = clampd(o[1], -C, C);
     v2 ii = DI[i];
     if (p->delta) { o0 = ii[0] - o0; o1 = ii[1] - o1; }
+    if (TR) { double t = dl_put(&l->trDl, TR[i]); if (lsn) { double u = t / l->gIn; x[i] = V2(ii[0] * u, ii[1] * u); continue; } }
     x[i] = V2(o0 * gm, o1 * gm);
   }
-  (void)RQ;
+}
+
+/* the full limiter (mfx.js MasterLim.processFull, the same steps regrouped in stages as lim_run): each side's slow
+   stage linked by kR, its fast stage by kT (the low band's linked, Linked Lows), the release shaped, the transients'
+   detector filtered and softened, their amount kept for the listen */
+static void lim_full(Lim *l, v2 *x, int n) {
+  const LimP *p = &l->p; double lnC = l->lnC, kR = l->kR, kT = l->kT, cv = l->cv; int shp = cv < 1 || l->Hd > 0;
+  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n;
+  double *W = l->wk, *S0 = W, *S1 = W + n, *WD0 = W + 2 * n, *WD1 = W + 3 * n, *WD2 = W + 4 * n, *TRD = W + 5 * n, *TR = W + 6 * n, *FI = W + 12 * n;
+  v2 gI = S2(l->gIn);
+  for (int i = 0; i < n; i++) {
+    v2 xx = x[i] * gI; double x0 = xx[0], x1 = xx[1];
+    v2 t = tp_run(&l->tpS, xx);
+    double l0 = p->tp ? t[0] : m_fabs(l->tpS.b[l->tpS.i + TPD][0]), l1 = p->tp ? t[1] : m_fabs(l->tpS.b[l->tpS.i + TPD][1]);
+    double i0 = l0, i1 = l1; if (l->Fpv[0] > l0) l0 = l->Fpv[0]; if (l->Fpv[1] > l1) l1 = l->Fpv[1]; l->Fpv[0] = i0; l->Fpv[1] = i1;
+    double lvL = jmax(l0, l1);
+    double mono = (x0 + x1) * 0.5, lo = bq_run(&l->xo[0][1], bq_run(&l->xo[0][0], mono)), lm = bq_run(&l->xo[1][1], bq_run(&l->xo[1][0], mono)), *E = l->env, eAt = l->eAt, eRl = l->eRl;
+    double b0 = m_fabs(lo), b1 = m_fabs(lm - lo), b2 = m_fabs(mono - lm);
+    E[0] = b0 > E[0] ? E[0] + (b0 - E[0]) * eAt : E[0] * eRl; E[1] = b1 > E[1] ? E[1] + (b1 - E[1]) * eAt : E[1] * eRl; E[2] = b2 > E[2] ? E[2] + (b2 - E[2]) * eAt : E[2] * eRl;
+    double tot = E[0] + E[1] + E[2];
+    double h0 = l->hasTh ? bq_run(&l->th[0], x0) : x0, h1 = l->hasTh ? bq_run(&l->th[1], x1) : x1, am = jmax(m_fabs(h0), m_fabs(h1));
+    l->eF = am > l->eF ? l->eF + (am - l->eF) * l->tAt : l->eF * l->tRf;
+    l->eS = am > l->eS ? l->eS + (am - l->eS) * l->tSa : l->eS * l->tSr;
+    double tr = 0; if (l->eF > 1e-6) { double d = (dBv(l->eF) - dBv(l->eS + 1e-9) - p->tThr) / 6 * l->boost; tr = clampd(d, 0, 1); }
+    if (l->kSo < 1) { l->Fts += l->kSo * (tr - l->Fts); tr = l->Fts; }
+    TR[i] = tr;
+    double w0 = tot > 1e-9 ? E[0] / tot : 0, w1 = tot > 1e-9 ? E[1] / tot : 1, w2 = tot > 1e-9 ? E[2] / tot : 0;
+    double T0 = lnC + (l->clipDb + tr * l->tClipDb) * LN10_20;
+    double Ts = T0 + (l->balDb + tr * l->tFastDb) * LN10_20;
+    double dL = lvL > 0 ? jmax(0, m_log(lvL) - Ts) : 0;
+    WD0[i] = dl_put(&l->wDel2[0], w0); WD1[i] = dl_put(&l->wDel2[1], w1); WD2[i] = dl_put(&l->wDel2[2], w2); TRD[i] = dl_put(&l->wDel2[3], tr);
+    for (int c = 0; c < 2; c++) {
+      double lc = c ? l1 : l0, dO = lc > 0 ? jmax(0, m_log(lc) - Ts) : 0, dmd = kR == 1 ? dL : kR * dL + (1 - kR) * dO;
+      double rm = l->Frm[c];
+      if (!shp) rm = jmax(dmd, rm * l->aRel);
+      else if (dmd >= rm) { rm = dmd; l->Fhc[c] = l->Hd; }
+      else if (l->Fhc[c] > 0) { l->Fhc[c]--; rm = jmax(dmd, rm * l->aHold); }
+      else { double e = rm * l->aRel, ll = jmax(0, rm - l->dRl); rm = jmax(dmd, cv * e + (1 - cv) * ll); }
+      l->Frm[c] = rm; l->Frf[c] = jmax(dmd, l->Frf[c] * l->aFr);
+      l->Frs[c] = dmd > l->Frs[c] ? l->Frs[c] + (dmd - l->Frs[c]) * l->cAtk : l->Frs[c] * l->aSlow;
+      double rel = rm * (1 - l->autoA) + jmax(l->Frf[c], l->Frs[c]) * l->autoA;
+      (c ? S1 : S0)[i] = -jmax(dmd, rel);
+    }
+    YR[i] = dl2_put(&l->aS, xx); DI[i] = dl2_put(&l->dIn, xx);
+  }
+  la_block(l->sc, S0, S0, n); la_block(l->sc2, S1, S1, n);
+  for (int i = 0; i < n; i++) {
+    double g0 = S0[i], g1 = S1[i], T0d = lnC + (l->clipDb + TRD[i] * l->tClipDb) * LN10_20;
+    if (-g0 > l->ms_) l->ms_ = -g0; if (-g1 > l->ms_) l->ms_ = -g1;
+    v2 y = YR[i] * V2(m_exp(g0), m_exp(g1)); Y[i] = y;
+    double rL, r[2];
+    if (l->hasFa) {
+      double T = m_exp(T0d), lo0 = bq_run(&l->fab[0][1], bq_run(&l->fab[0][0], y[0])), lo1 = bq_run(&l->fab[1][1], bq_run(&l->fab[1][0], y[1]));
+      LO[i] = V2(lo0, lo1); double n0 = limNeed(y[0], lo0, T), n1 = limNeed(y[1], lo1, T); tp_run(&l->tpF, y);
+      rL = dl_put(&l->reqDl, m_log(jmax(1e-9, jmin(n0, n1))));
+      r[0] = dl_put(&l->rqD[0], m_log(jmax(1e-9, n0))); r[1] = dl_put(&l->rqD[1], m_log(jmax(1e-9, n1)));
+    } else {
+      v2 f = tp_run(&l->tpF, y); double fv[2];
+      for (int c = 0; c < 2; c++) { double ff = p->tp ? f[c] : m_fabs(l->tpF.b[l->tpF.i + TPD][c]); double fI = ff; if (l->FpvF[c] > ff) ff = l->FpvF[c]; l->FpvF[c] = fI; fv[c] = ff; }
+      double fl = jmax(fv[0], fv[1]); rL = fl > 0 ? jmin(0, T0d - m_log(fl)) : 0;
+      r[0] = fv[0] > 0 ? jmin(0, T0d - m_log(fv[0])) : 0; r[1] = fv[1] > 0 ? jmin(0, T0d - m_log(fv[1])) : 0;
+    }
+    double td = TRD[i];
+    for (int c = 0; c < 2; c++) {
+      double req = kT == 1 ? rL : kT * rL + (1 - kT) * r[c], rl = p->llo ? rL : req;
+      double r0 = req * (1 - td), r1 = req * td, q0 = rl * (1 - td), q1 = rl * td, *F = FI + 6 * c * n;
+      F[i] = q0 * WD0[i]; F[3 * n + i] = q1 * WD0[i]; F[n + i] = r0 * WD1[i]; F[4 * n + i] = r1 * WD1[i]; F[2 * n + i] = r0 * WD2[i]; F[5 * n + i] = r1 * WD2[i];
+    }
+  }
+  for (int k = 0; k < 6; k++) { la_block(l->fc[k], FI + k * n, FI + k * n, n); la_block(l->fc2[k], FI + (6 + k) * n, FI + (6 + k) * n, n); }
+  for (int i = 0; i < n; i++) {
+    double gmx = 0, ef[2];
+    for (int c = 0; c < 2; c++) {
+      const double *F = FI + 6 * c * n; double gF = 0;
+      gF += F[i]; gF += F[3 * n + i]; gF += F[n + i]; gF += F[4 * n + i]; gF += F[2 * n + i]; gF += F[5 * n + i];
+      if (-gF > gmx) gmx = -gF; ef[c] = m_exp(gF);
+    }
+    if (gmx > l->mf_) l->mf_ = gmx;
+    v2 dd = dl2_put(&l->aF, Y[i]), e = V2(ef[0], ef[1]);
+    if (l->hasFa) { v2 ll = dl2_put(&l->aFl, LO[i]); A[i] = ll + (dd - ll) * e; }
+    else A[i] = dd * e;
+  }
+  lim_tail(l, x, n, TR);
 }
 
 /* ---------------- loudness (ITU-R BS.1770-4 / EBU R128) and true peak ---------------- */
@@ -629,11 +886,11 @@ static double loud_int(Loud *L) { if (!L->ng) return -1.0 / 0.0; double s = 0; f
 typedef struct Mod { int k, on, lat, idle, warm; double w, io[4]; Dl2 dry; void *m; } Mod;
 typedef struct Chain { double sr, xf, inPk[2], met[16]; int nm, lat, cap; Mod mods[3]; Loud loud; v2 *a, *da; float *io; } Chain;
 /* a chain: eq 0 none, 1 natural, 2 linear phase; comp 0 none or its oversampling; lim 0 none or its oversampling */
-B8_EXPORT(mfx_new) Chain *mfx_new(double sr, int eq, int comp, int lim) {
+B8_EXPORT(mfx_new) Chain *mfx_new(double sr, int eq, int comp, int lim, int clook) {
   if (!tabOK) return 0;
   Chain *c = b8_alloc(sizeof(Chain)); c->sr = sr;
   if (eq) { Mod *x = &c->mods[c->nm++]; x->k = 0; x->m = eq_new(sr, eq == 2); x->lat = ((EQ *)x->m)->lat; }
-  if (comp) { Mod *x = &c->mods[c->nm++]; x->k = 1; x->m = comp_new(sr, comp); x->lat = ((Comp *)x->m)->lat; }
+  if (comp) { Mod *x = &c->mods[c->nm++]; x->k = 1; x->m = comp_new(sr, comp, clook); x->lat = ((Comp *)x->m)->lat; }
   if (lim) { Mod *x = &c->mods[c->nm++]; x->k = 2; x->m = lim_new(sr, lim); x->lat = ((Lim *)x->m)->lat; }
   for (int i = 0; i < c->nm; i++) { dl2_init(&c->mods[i].dry, c->mods[i].lat); c->lat += c->mods[i].lat; }
   loud_init(&c->loud, sr); loud_reset(&c->loud);
@@ -669,9 +926,10 @@ B8_EXPORT(mfx_eq_kernel) void mfx_eq_kernel(Chain *c, const float *M, const floa
   e->kern = k; e->hasKern = 1;
 }
 B8_EXPORT(mfx_lim_set) void mfx_lim_set(Chain *c, double gain, double out, int tp, double rel, double aut, double bal, double clip, double fa, double ca, double x1, double x2,
-  double la0, double la1, double la2, double lt0, double lt1, double lt2, double tThr, double tBoost, double tFast, double tClip, int gm, int delta, int fresh) {
+  double la0, double la1, double la2, double lt0, double lt1, double lt2, double tThr, double tBoost, double tFast, double tClip, int gm, int delta, int fresh,
+  double lkT, double lkR, int llo, double rCv, double rHold, double tDur, double tSoft, double tHp, int tLsn) {
   Mod *x = modOf(c, 2); if (!x) return;
-  LimP p = { gain, out, rel, aut, bal, clip, fa, ca, x1, x2, { la0, la1, la2 }, { lt0, lt1, lt2 }, tThr, tBoost, tFast, tClip, tp, gm, delta };
+  LimP p = { gain, out, rel, aut, bal, clip, fa, ca, x1, x2, { la0, la1, la2 }, { lt0, lt1, lt2 }, tThr, tBoost, tFast, tClip, tp, gm, delta, lkT, lkR, rCv, rHold, tDur, tSoft, tHp, llo, tLsn };
   lim_set(x->m, &p, fresh);
 }
 B8_EXPORT(mfx_reset) void mfx_reset(Chain *c) {
