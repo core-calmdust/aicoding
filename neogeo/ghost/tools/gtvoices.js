@@ -53,6 +53,10 @@ const BOOT = { bb_fall: ['square', 2], bb_thump: ['bass', 0], bb_tb: ['bass', 0]
   bb_up: ['lead', 0], bb_ld: ['lead', 0], bb_vh: ['flute', 2], bb_fw: ['chord', 4] };   // the BITBOX boot jingle (bitbox/js/bootsnd.js)
 function voiceOf(name) {
   if (BOOT[name]) return BOOT[name];
+  if (name === 'leadZ') return ['leadZ', 0];   // (the ending's fading close: the voices below CARRIERS)
+  if (name === 'fw_Mz') return ['chordZ', 4];
+  if (name === 'vpadZ') return ['padZ', 2];
+  if (name === 'vechoZ') return ['fluteZ', 2];
   // GHOST TRAIN's own instruments: the calliope and the organs on the organ, the music box and the bells on the bell,
   // the theremin and the whistle on the flute (its vibrato and glides come from the stream), the short bass on the bass
   if (name === 'calli' || name === 'organ' || name === 'organL' || name === 'worg') return ['organ', 0];
@@ -73,6 +77,14 @@ function voiceOf(name) {
   return ['soft', 4];
 }
 const CARRIERS = { 0: [3], 1: [3], 2: [3], 3: [3], 4: [1, 3], 5: [1, 2, 3], 6: [1, 2, 3], 7: [0, 1, 2, 3] };
+// the ending's close ('fin': bitbox/games/ghost/music.js leadZ, vechoZ, fw_Mz, vpadZ): the browser fades those notes
+// with its volume envelope, which FM does not follow, so here the voices themselves die away: the same patches with the
+// carriers' first decay (D1R) set to FADE_DR all the way down (D1L 15), the held final chord gone within its beat and a
+// half as the scene closes (the patches' own D1R / D1L hold the note near full: the second decay never started)
+const FADE_DR = 9;
+const fadeOf = v => Object.assign({}, v, { ops: v.ops.map((o, k) => CARRIERS[v.alg].includes(k) ? o.map((x, i) => i === 4 ? Math.max(x, FADE_DR) : i === 6 ? 15 : x) : o.slice()) });
+Object.assign(V, { leadZ: fadeOf(V.lead), chordZ: fadeOf(V.chord), padZ: fadeOf(V.pad), fluteZ: fadeOf(V.flute) });
+Object.assign(VLV, { leadZ: VLV.lead, chordZ: VLV.chord, padZ: VLV.pad, fluteZ: VLV.flute });
 // sections (8 bars each, counted from the loop point; the intro before it takes the first): who plays the melody (P1),
 // the accompaniment (P2) and the VRC6 counter-voice (V2) — null keeps the browser instrument's own voice
 const SECTIONS = {};   // GHOST TRAIN: every part keeps its browser instrument's voice
@@ -98,6 +110,7 @@ const AUTO = {   // the 4/4 songs (the waltzes, title and story, keep one sound)
   boss:   [2, 3],
   entry:  [1],
   ending: [1, 2],
+  fin:    [1],     // (the ending's tune closing: its 8 bars as the ending's first section)
 };
 const L_ = 0x80, R_ = 0x40;
 // one section's spec per FM channel: ramp [from, to] over the section (modulator level, 0.75 dB steps, + darker) or

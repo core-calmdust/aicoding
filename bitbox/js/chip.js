@@ -188,10 +188,11 @@ function compileSong(def, bank) {
   // key changes: [fromBar, toBar, semitones] shift every pitched note that starts in those bars (not noise or samples),
   // so a section can jump to a new key without rewriting its parts
   if (def.keys) { const bar = 16 * ctx.t16; ch.forEach((c, k) => { if (!c || k === 3 || k === 4) return; for (const n of c) for (const [b0, b1, st] of def.keys) if (n.t >= b0 * bar && n.t < b1 * bar) { n.p += st; break; } }); }
-  for (const e of def.echo || []) { // [to, from, delayTicks, volDrop, transpose?]
+  for (const e of def.echo || []) { // [to, from, delayTicks, volDrop, transpose?, inst?, { srcInst: echoInst }?]
     const to = CH.indexOf(e[0]), from = CH.indexOf(e[1]); if (!ch[from]) continue;
-    const L = def.len || len;
-    const copy = ch[from].map(n => Object.assign({}, n, { t: n.t + e[2], vol: Math.max(1, n.vol - e[3]), p: n.p + (e[4] || 0), inst: e[5] ? bank.idx(e[5]) : n.inst }))
+    const L = def.len || len, swap = {};   // (e[6]: the notes of these instruments echo on their own, e.g. a fading close)
+    for (const k in e[6] || {}) swap[bank.idx(k)] = bank.idx(e[6][k]);
+    const copy = ch[from].map(n => Object.assign({}, n, { t: n.t + e[2], vol: Math.max(1, n.vol - e[3]), p: n.p + (e[4] || 0), inst: swap[n.inst] != null ? swap[n.inst] : e[5] ? bank.idx(e[5]) : n.inst }))
       .filter(n => n.t < L);
     ch[to] = (ch[to] || []).concat(copy).sort((a, b) => a.t - b.t);
   }

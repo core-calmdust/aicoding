@@ -46,7 +46,7 @@ const BAND0 = 192, BAND1 = 208, STRIP = 224, BLACK = 206;   // the title's track
 const K15 = (k) => C.c15(...SP.PAL[k]);
 // THE END (claude/sfc-ghost-spec.md §19): played END_T frames; the movie's frames from END_L0 repeat each END_P
 // (captured END_L0 + END_P + 1: the last is END_L0's look again, so the runs from it go on to END_L0 + 1)
-const END_T = 900, END_L0 = 148, END_P = 32, END_SLOTS = 107;   // (slots 108-127: the fireworks, 4 a burst)
+const END_T = 800, END_L0 = 148, END_P = 32, END_SLOTS = 107;   // (slots 108-127: the fireworks, 4 a burst)
 // the sign's bulbs by class k (extract-story.js): cross, centre; on when (k + (t >> 2)) % 3 ≠ 0
 const BULB_MK = ['A', 'G', 'B', 'H', 'E', 'a'];
 const bulbCol = (m, chase) => { const on = ((m >> 1) + chase) % 3 !== 0; return (m & 1) ? (on ? 'D' : 'd') : (on ? 'l' : 'd'); };
