@@ -1673,7 +1673,7 @@
       const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
       return g;
     },
-    potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
+    potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak tray in a wizard's potion study, two candles burning at its ends, holding five glass
       // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
       // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
       // glass, the layers short cylinders, the tray one rounded block with a low rail)
@@ -1702,6 +1702,9 @@
         b.position.set(x, .34, z); b.rotation.y = rnd() * 6.28; return b; };
       const SET = [[[0, 0, 0, 0], 1], [[1, 1, 1, 1], 1], [[3, 4, 3], 0], [[2, 2, 2, 2], 1], [[], 0]];
       SET.forEach(([L, c], i) => g.add(bottle(L, c, (i - 2) * 1.34, (i % 2 ? .12 : -.1))));
+      // (2026-12-20 the magic study) a beeswax candle burning at each end of the tray
+      [-1, 1].forEach(sx => { const x = sx * (TW / 2 - .36), wx = mesh(new TT.CylinderGeometry(.15, .16, .7, 14), M({ color: 0xf3e2b6, roughness: .6, bump: false }), x, .34 + .35, 0); g.add(wx);
+        const fl = mesh(new TT.SphereGeometry(.07, 10, 8), M({ color: 0xffd86a, emissive: 0xffa21e, emissiveIntensity: 2.4, bump: false }), x, .34 + .8, 0); fl.scale.set(.8, 1.8, .8); fl.castShadow = false; g.add(fl); });
       // the spare cork lying on its side, and two drops spilt on the table (violet and sage)
       const sc = mesh(corkG, corkM, TW / 2 + .5, R * .4, .7); sc.rotation.set(0, .6, Math.PI / 2); g.add(sc);
       const dropG = share(new TT.SphereGeometry(.16, 12, 8));
