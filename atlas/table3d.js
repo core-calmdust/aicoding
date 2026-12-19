@@ -1690,6 +1690,45 @@
       pic.position.set(BW / 2 + .5, .8, -1.1); pic.rotation.set(-.32, -Math.PI / 2 + .25, 0); g.add(pic);
       return g;
     },
+    hotaru() {   // ほたるのよる (2026-12-20, the simple showcase, like its icon in icons3d.js): a 5×5 night meadow in a cedar tray — mossy
+      // turf cells with a paper-cut leaf on each, the puzzle nearly done: three fireflies still glowing on their leaves (one more tap on the
+      // centre-right leaf puts out the last cross), the others asleep, and one firefly lifting off over the corner with its lantern lit
+      const TT = T(), g = new TT.Group(), N = 5, U = 1.2, half = N * U / 2;
+      const LIT = ['00000', '00010', '00111', '00010', '00000'];
+      let sd = 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const cedar = M({ map: canvasTex('htCedar', 512, 512, (c, W, H) => { c.fillStyle = '#7a4e2e'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '45,25,12' : '200,150,100'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .04) * 5, W, 1 + rnd() * 2); } }), roughness: .5, bump: false });
+      const BW = N * U + .9; g.add(mesh(RT(BW, .5, BW, .24, 2, 4, 1), cedar, 0, .25, 0));
+      g.add(mesh(new TT.BoxGeometry(N * U + .1, .06, N * U + .1), M({ color: 0x1a2a1e, roughness: .95 }), 0, .53, 0));
+      const H0 = .56;
+      const turfM = k => M({ map: canvasTex('htTurf' + k, 128, 128, (c, W) => { c.fillStyle = k ? '#3f6136' : '#2b4530'; c.fillRect(0, 0, W, W);
+        for (let q = 0; q < 160; q++) { c.fillStyle = `rgba(${rnd() < .5 ? '20,40,20' : k ? '150,190,90' : '90,130,80'},${(.1 + rnd() * .2).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2 + rnd() * 3, 2 + rnd() * 3); } }),
+        roughness: .92, emissive: k ? 0x2a3e0e : 0x000000, emissiveIntensity: k ? .45 : 0, bump: false });
+      const TF = [turfM(0), turfM(1)], turfGeo = RT(U - .08, .12, U - .08, .05, 1, 2);
+      const leafS = new TT.Shape(); leafS.moveTo(-.44, 0); leafS.bezierCurveTo(-.24, -.3, .24, -.3, .44, 0); leafS.bezierCurveTo(.24, .3, -.24, .3, -.44, 0);
+      const leafG = new TT.ExtrudeGeometry(leafS, { depth: .03, bevelEnabled: false, curveSegments: 6 }); leafG.rotateX(-Math.PI / 2);
+      const LF = [M({ color: 0x4a6c3c, roughness: .7, bump: false }), M({ color: 0x86b24e, roughness: .65, emissive: 0x3e5e12, emissiveIntensity: .6, bump: false })];
+      const veinG = new TT.BoxGeometry(.7, .012, .022), veinM = M({ color: 0x2c4a22, roughness: .8, bump: false });
+      const glowM = M({ color: 0xfff59a, emissive: 0xf4e64a, emissiveIntensity: 2.2, roughness: .3, bump: false }), dimM = M({ color: 0x8a8456, roughness: .6, bump: false });
+      const haloM = M({ color: 0xf7f08a, emissive: 0xe8e050, emissiveIntensity: 1.1, transparent: true, opacity: .3, roughness: 1, bump: false });
+      const bodyM = M({ color: 0x2a2622, roughness: .45, bump: false }), headM = M({ color: 0xd8604a, roughness: .45, bump: false }), wingM = M({ color: 0x3a332c, roughness: .35, transparent: true, opacity: .8, bump: false });
+      const bodyG = new TT.SphereGeometry(.12, 10, 7), headG = new TT.SphereGeometry(.07, 8, 6), lanG = new TT.SphereGeometry(.1, 10, 7), haloG = new TT.SphereGeometry(.3, 12, 8), wingG = new TT.SphereGeometry(.13, 8, 5);
+      const fly = (s, lit) => { const f = new TT.Group();
+        const b = mesh(bodyG, bodyM, 0, 0, -.04); b.scale.set(.75, .7, 1.4); f.add(b); f.add(mesh(headG, headM, 0, .02, -.22));
+        const l = mesh(lanG, lit ? glowM : dimM, 0, -.01, .17); l.scale.set(.85, .8, 1.15); f.add(l);
+        if (lit) { const h = mesh(haloG, haloM, 0, 0, .14); h.castShadow = false; f.add(h); }
+        [-1, 1].forEach(k => { const w = mesh(wingG, wingM, k * .09, .09, -.02); w.scale.set(.55, .12, 1.45); w.rotation.set(0, k * .32, k * .25); f.add(w); });
+        f.scale.setScalar(s); return f; };
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i), on = +LIT[i][j], a = ((i * 5 + j) * 37 % 60 - 30) * Math.PI / 180;
+        g.add(mesh(turfGeo, TF[on], x, H0 + .06, z));
+        const lf = mesh(leafG, LF[on], x, H0 + .13, z); lf.rotation.y = a; g.add(lf);
+        const v = mesh(veinG, veinM, x, H0 + .165, z); v.rotation.y = a; v.castShadow = false; g.add(v);
+        if (on) { const f = fly(1.1, true); f.position.set(x, H0 + .26, z); f.rotation.y = rnd() * 6; g.add(f); }
+        else if ((i * 3 + j) % 4 === 0) { const f = fly(.85, false); f.position.set(x + .1, H0 + .23, z - .05); f.rotation.y = rnd() * 6; g.add(f); } }
+      const hero = fly(2.4, true); hero.position.set(cx(0) - .1, H0 + 1.6, cz(N - 1) + .05); hero.rotation.set(.22, .7, -.12); g.add(hero);
+      return g;
+    },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue
       // blocks cut by a cream diagonal (across sums upper right, down sums lower left), cream cells with the digits written in red pencil, the
       // grid nearly solved: one cell still empty with its 5 lifting off the board, the red pencil and a white eraser laid beside it

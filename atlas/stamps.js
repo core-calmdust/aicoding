@@ -14,7 +14,7 @@
     asia: ['carrom', 'chaturaji', 'chess', 'gallery', 'gbmj', 'go', 'golf', 'gomoku', 'guandan', 'hanafuda', 'hashi', 'icereversi', 'jailbreak', 'janggi', 'ludo', 'mines', 'molereversi', 'neonmirror', 'nobiru', 'pearl', 'riichi', 'samegame', 'shanghai', 'shogi', 'slither', 'speedsudoku', 'vanished', 'xiangqi'],
     europe: ['agon', 'baccarat', 'blackhole', 'blackjack', 'checkers', 'diamond', 'domino', 'dots', 'foxgeese', 'hex', 'hitofude', 'latrunculi', 'peg', 'quilt', 'reversi', 'solitaire', 'sudoku', 'tafl', 'ugolki', 'zeroone'],
     mea: ['alquerque', 'backgammon', 'fanorona', 'hitblow', 'mancala', 'morris', 'senet', 'ur'],
-    americas: ['amazons', 'botao', 'breakthrough', 'bridge', 'connect4', 'crokinole', 'cube4', 'hearts', 'hockey', 'konane', 'liarsdice', 'mathcross', 'patolli', 'poker', 'sumcross', 'uttt'],
+    americas: ['amazons', 'botao', 'breakthrough', 'bridge', 'connect4', 'crokinole', 'cube4', 'hearts', 'hockey', 'hotaru', 'konane', 'liarsdice', 'mathcross', 'patolli', 'poker', 'sumcross', 'uttt'],
   };
   const ORDER = ['asia', 'europe', 'mea', 'americas'];
   const COL = { asia: '#e8584a', europe: '#4a6ad8', mea: '#d8823c', americas: '#26a8b0' };

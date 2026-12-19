@@ -204,6 +204,8 @@
 .dg .gl.th{stroke-width:2.6}
 .in .dg .gl,.dg.mini .gl{animation:hsDraw .9s var(--d,0ms) cubic-bezier(.5,0,.3,1) forwards}
 .dg .cl{opacity:0}
+.dg .ff{opacity:0}
+.in .dg .ff,.dg.mini .ff{animation:hsFade .35s var(--a,0ms) both,hsBlink .4s var(--b,9999s) forwards}
 .in .dg .cl{animation:hsFade .5s var(--d,0ms) both}
 .dg .pc{transform-box:fill-box;transform-origin:center;opacity:0}
 .in .dg .pc{animation:hsDrop .55s var(--d,0ms) cubic-bezier(.3,1.6,.5,1) both}
