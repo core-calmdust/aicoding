@@ -53,15 +53,15 @@ static inline v2 mac2(const Taps *P, const v2 *b, int i) {
   v2 s = S2(0); for (int k = 0; k < P->T; k++) s += S2(P->t[k]) * b[i + P->o[k]]; return s;
 }
 typedef struct HBT { int N; Taps up[2], dn; double c; int co; } HBT;   /* a half-band filter's Up2 / Down2 forms */
-static HBT HB[3]; static int hbN[3];
+static HBT HB[5]; static int hbN[5];
 typedef struct TPT { int T, Hh; double *e, *q, *c; } TPT;   /* a true-peak reader's mirrored filters (mfx.js tpMirror) */
 static TPT TP4, TPF;
 static int tabOK = 0;
-/* the half-band filters (2×, 4×, 8×: lengths n0 n1 n2, taps one after another at h) and the true-peak readers' halves
-   (the 4-point one's e q c, Hh4 each, then the fine one's, Hhf each) */
-B8_EXPORT(mfx_tab) void mfx_tab(const double *h, int n0, int n1, int n2, const double *tp, int hh4, int hhf) {
-  int N[3] = { n0, n1, n2 };
-  for (int s = 0; s < 3; s++) {
+/* the half-band filters (2×, 4×, 8×, 16×, 32×: lengths n0 … n4, taps one after another at h) and the true-peak readers'
+   halves (the 4-point one's e q c, Hh4 each, then the fine one's, Hhf each) */
+B8_EXPORT(mfx_tab) void mfx_tab(const double *h, int n0, int n1, int n2, int n3, int n4, const double *tp, int hh4, int hhf) {
+  int N[5] = { n0, n1, n2, n3, n4 };
+  for (int s = 0; s < 5; s++) {
     HBT *B = &HB[s]; int n = N[s]; B->N = n; hbN[s] = n;
     double *t = b8_alloc(sizeof(double) * n); int *o = b8_alloc(sizeof(int) * n);
     for (int p = 0; p < 2; p++) { int T = 0; for (int k = p; k < n; k += 2) if (h[k]) { t[T] = 2 * h[k]; o[T] = (k - p) / 2; T++; } fold(&B->up[p], t, o, T, 1); }
@@ -100,9 +100,9 @@ static void down2_run(Down2 *d, const v2 *x, int n, v2 *y) {
   }
 }
 /* an oversampler by Q (1, 2, 4, 8), both sides */
-typedef struct OS { int Q, S, lat, cap; Up2 u[3]; Down2 d[3]; v2 *t1, *t2; } OS;
+typedef struct OS { int Q, S, lat, cap; Up2 u[5]; Down2 d[5]; v2 *t1, *t2; } OS;
 static void os_init(OS *o, int Q) {
-  o->Q = Q; o->S = Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0; o->lat = 0;
+  o->Q = Q; o->S = Q >= 32 ? 5 : Q >= 16 ? 4 : Q >= 8 ? 3 : Q >= 4 ? 2 : Q >= 2 ? 1 : 0; o->lat = 0;
   for (int s = 0; s < o->S; s++) { up2_init(&o->u[s], s); down2_init(&o->d[s], s); o->lat += (hbN[s] - 1) / (1 << (s + 1)); }
   o->t1 = o->t2 = 0; o->cap = 0;
 }
@@ -596,13 +596,16 @@ static void la_block(LA *a, const double *in, double *out, int n) {
   a->qh = qh; a->qt = qt; a->i1 = i1; a->i2 = i2; a->k = k; a->dl.i = di; a->r = r; a->s1 = s1; a->s2 = s2; a->n = nn;
 }
 static inline double limNeed(double y, double l, double T) { double s = y + 0 >= 0 ? 1 : -1, h = y - l; if (m_fabs(y) <= T || h == 0) return 1; return clampd((s * T - l) / h, 0, 1); }
-typedef struct LimP { double gain, out, rel, aut, bal, clip, fa, ca, x1, x2, la[3], lt[3], tThr, tBoost, tFast, tClip; int tp, gm, delta; } LimP;
+typedef struct LimP { double gain, out, rel, aut, bal, clip, fa, ca, x1, x2, la[3], lt[3], tThr, tBoost, tFast, tClip; int tp, gm, delta; double lkT, lkR, rCv, rHold, tDur, tSoft, tHp; int llo, tLsn; } LimP;
 typedef struct Lim {
   double sr; int Ls, Df, Lz, osQ, dS, dF, dZ, lat, has, hasXo, cap; LimP p;
   OS os; TP2 tpS, tpF, tpZ; Dl2 aS, aF, aFl, aZ, dIn; Dl wDel2[4], reqDl; double pv, pvF, pvZ;
   double gIn, C, lnC, Cz, lnCz, clipDb, balDb, tFastDb, tClipDb, aRel, aFr, aSlow, cAtk, autoA, tAt, tRf, tSa, tSr, eAt, eRl, boost;
   BQ xo[2][2], fab[2][2], cab[2]; int hasFa, hasCa; double env[3]; LA *fc[6], *sc, *zc; double rm, rf, rs, eF, eS;
   double ms_, mf_, mc_; v2 *tA; double *wk;
+  /* the full limiter (mfx.js processFull): the right side's computers, each side's readings and release, the need
+     delayed for each, the transients' listen, softening and filter */
+  int full, Hd, hasTh; LA *fc2[6], *sc2; Dl rqD[2], trDl; BQ th[2]; double kT, kR, cv, dRl, aHold, kSo, Fpv[2], FpvF[2], Frm[2], Frf[2], Frs[2], Fhc[2], Fts;
 } Lim;
 static Lim *lim_new(double sr, int os) {
   Lim *l = b8_alloc(sizeof(Lim)); l->sr = sr;
@@ -614,12 +617,14 @@ static Lim *lim_new(double sr, int os) {
   l->dS = dS; l->dF = dF; l->dZ = dZ; l->lat = dS + dF + l->os.lat + dZ;
   dl2_init(&l->aS, dS); dl2_init(&l->aF, dF); dl2_init(&l->aFl, dF); dl2_init(&l->aZ, dZ); dl2_init(&l->dIn, l->lat);
   for (int i = 0; i < 4; i++) dl_init(&l->wDel2[i], dS); dl_init(&l->reqDl, TPD);
+  dl_init(&l->rqD[0], TPD); dl_init(&l->rqD[1], TPD); dl_init(&l->trDl, l->lat);
   return l;
 }
 static void lim_free(Lim *l) {
   os_free(&l->os); b8_free(l->tpS.b); b8_free(l->tpF.b); b8_free(l->tpZ.b);
   b8_free(l->aS.b); b8_free(l->aF.b); b8_free(l->aFl.b); b8_free(l->aZ.b); b8_free(l->dIn.b); for (int i = 0; i < 4; i++) b8_free(l->wDel2[i].b); b8_free(l->reqDl.b);
-  for (int i = 0; i < 6; i++) la_free(l->fc[i]); la_free(l->sc); la_free(l->zc); b8_free(l->tA); b8_free(l->wk); b8_free(l);
+  for (int i = 0; i < 6; i++) { la_free(l->fc[i]); la_free(l->fc2[i]); } la_free(l->sc); la_free(l->sc2); la_free(l->zc); b8_free(l->tA); b8_free(l->wk);
+  b8_free(l->rqD[0].b); b8_free(l->rqD[1].b); b8_free(l->trDl.b); b8_free(l);
 }
 static inline double rsx(double x, double sr) { return m_exp(-1 / (x / 1000 * sr)); }
 static void bqset(BQ *q, int t, double f, double fs) { rbj(q->c, t, f, fs, 0.7071, 0); q->z1 = q->z2 = 0; }
@@ -639,9 +644,18 @@ static void lim_set(Lim *l, const LimP *p, int fresh) {
       double ms = jmax(1, js_round((i < 3 ? p->la[i] : p->lt[i - 3]) / 1000 * sr) + 1); int L = (int)jmin(l->Df + 1, ms);
       LA *a = la_new(L, rsx(jmax(2, 3.0 * L / sr * 1000), sr), l->Df, v[i]); la_free(l->fc[i]); l->fc[i] = a;
     }
+    double v2_[6]; int h2 = l->fc2[0] != 0; for (int i = 0; i < 6; i++) v2_[i] = h2 ? -l->fc2[i]->r : v[i];
+    for (int i = 0; i < 6; i++) {
+      double ms = jmax(1, js_round((i < 3 ? p->la[i] : p->lt[i - 3]) / 1000 * sr) + 1); int L = (int)jmin(l->Df + 1, ms);
+      LA *a = la_new(L, rsx(jmax(2, 3.0 * L / sr * 1000), sr), l->Df, v2_[i]); la_free(l->fc2[i]); l->fc2[i] = a;
+    }
   }
-  if (fresh) { la_free(l->sc); la_free(l->zc); l->sc = la_new(l->Ls, 0, l->Ls - 1, 0); l->zc = la_new(l->Lz, rsx(8, sr), l->Lz - 1, 0); l->rm = l->rf = l->rs = 0; l->eF = l->eS = 0; }
-  l->tAt = 1 - m_exp(-1 / (0.0003 * sr)); l->tRf = m_exp(-1 / (0.012 * sr)); l->tSa = 1 - m_exp(-1 / (0.02 * sr)); l->tSr = m_exp(-1 / (0.15 * sr));
+  if (fresh) { la_free(l->sc); la_free(l->sc2); la_free(l->zc); l->sc = la_new(l->Ls, 0, l->Ls - 1, 0); l->sc2 = la_new(l->Ls, 0, l->Ls - 1, 0); l->zc = la_new(l->Lz, rsx(8, sr), l->Lz - 1, 0); l->rm = l->rf = l->rs = 0; l->eF = l->eS = 0; }
+  l->full = p->lkT < 100 || p->lkR < 100 || p->rCv < 100 || p->rHold > 0 || p->tSoft > 0 || p->tHp > 0 || p->tLsn;
+  l->kT = p->lkT / 100; l->kR = p->lkR / 100; l->cv = p->rCv / 100; l->dRl = 10 * LN10_20 / (p->rel / 1000 * sr); l->Hd = (int)js_round(p->rHold / 1000 * sr); l->aHold = rsx(p->rel * 8, sr);
+  l->kSo = p->tSoft > 0 ? 1 - m_exp(-1 / (p->tSoft / 2 / 1000 * sr)) : 1;
+  if (fresh || !had || old.tHp != p->tHp) { l->hasTh = p->tHp > 0; if (l->hasTh) { bqset(&l->th[0], 1, p->tHp, sr); bqset(&l->th[1], 1, p->tHp, sr); } }
+  l->tAt = 1 - m_exp(-1 / (0.0003 * sr)); l->tRf = m_exp(-1 / (p->tDur / 1000 * sr)); l->tSa = 1 - m_exp(-1 / (0.02 * sr)); l->tSr = m_exp(-1 / (0.15 * sr));
   l->eAt = 1 - m_exp(-1 / (0.0002 * sr)); l->eRl = m_exp(-1 / (0.006 * sr));
   l->boost = 1 + p->tBoost / 25;
 }
@@ -649,14 +663,20 @@ static void lim_reset(Lim *l) {
   LimP p = l->p; lim_set(l, &p, 1); os_reset(&l->os); tp_reset(&l->tpS); tp_reset(&l->tpF); tp_reset(&l->tpZ);
   dl2_reset(&l->aS); dl2_reset(&l->aF); dl2_reset(&l->aFl); dl2_reset(&l->aZ); dl2_reset(&l->dIn); for (int i = 0; i < 4; i++) dl_reset(&l->wDel2[i]);
   dl_reset(&l->reqDl); l->pv = l->pvF = l->pvZ = 0;
+  dl_reset(&l->rqD[0]); dl_reset(&l->rqD[1]); dl_reset(&l->trDl);
+  for (int c = 0; c < 2; c++) l->Fpv[c] = l->FpvF[c] = l->Frm[c] = l->Frf[c] = l->Frs[c] = l->Fhc[c] = 0; l->Fts = 0;
 }
 /* the limiter's block, in stages (the same steps as mfx.js MasterLim.process, sample by sample, regrouped): the gain
    computers do not feed back into what they read, so each runs over the whole block in a tight loop (la_block, its
    state in registers) between the stages that make their inputs and use their outputs; every value is the script's */
+static void lim_tail(Lim *l, v2 *x, int n, const double *TR);
+static void lim_full(Lim *l, v2 *x, int n);
 static void lim_run(Lim *l, v2 *x, int n) {
-  const LimP *p = &l->p; double C = l->C, lnC = l->lnC;
-  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 13); }
-  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n; double *W = l->wk, *SC = W, *WD0 = W + n, *WD1 = W + 2 * n, *WD2 = W + 3 * n, *TRD = W + 4 * n, *FI = W + 5 * n, *ZI = W + 11 * n, *RQ = W + 12 * n;
+  const LimP *p = &l->p; double lnC = l->lnC;
+  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 24); }
+  if (l->full) { lim_full(l, x, n); return; }
+  if (l->cap < n) { b8_free(l->tA); b8_free(l->wk); l->cap = n; l->tA = b8_alloc(sizeof(v2) * n * 5); l->wk = b8_alloc(sizeof(double) * n * 24); }
+  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n; double *W = l->wk, *SC = W, *WD0 = W + n, *WD1 = W + 2 * n, *WD2 = W + 3 * n, *TRD = W + 4 * n, *FI = W + 5 * n, *RQ = W + 12 * n;
   v2 gI = S2(l->gIn);
   /* detection: the level, the bands, the transients; the slow stage's demand (its computer's input) */
   for (int i = 0; i < n; i++) {
@@ -710,6 +730,14 @@ static void lim_run(Lim *l, v2 *x, int n) {
     if (l->hasFa) { v2 ll = dl2_put(&l->aFl, LO[i]); A[i] = ll + (dd - ll) * S2(ef); }
     else A[i] = dd * S2(ef);
   }
+  lim_tail(l, x, n, 0);
+  (void)RQ;
+}
+/* the clipper, the safety stage, the ceiling, gain match, delta, the transients' listen (TR: their amount, the full
+   limiter's; mfx.js MasterLim.tail). A: the fast stage's output, DI: the input delayed (l->tA's layout) */
+static void lim_tail(Lim *l, v2 *x, int n, const double *TR) {
+  const LimP *p = &l->p; double C = l->C; int lsn = TR && p->tLsn;
+  v2 *A = l->tA, *Y = A + n, *DI = Y + 3 * n; double *ZI = l->wk + 11 * n;
   /* the clipper, oversampled; its distortion kept above Clip Above when that is set */
   int Q = l->osQ, m = n * Q; v2 *U = os_up(&l->os, A, n); double kw = jmin(3, l->clipDb + l->tClipDb), a = C * lin(-kw), span = C - a;
   double cm = l->mc_;
@@ -737,9 +765,92 @@ static void lim_run(Lim *l, v2 *x, int n) {
     v2 o = Y[i] * S2(gZ); double o0 = clampd(o[0], -C, C), o1 = clampd(o[1], -C, C);
     v2 ii = DI[i];
     if (p->delta) { o0 = ii[0] - o0; o1 = ii[1] - o1; }
+    if (TR) { double t = dl_put(&l->trDl, TR[i]); if (lsn) { double u = t / l->gIn; x[i] = V2(ii[0] * u, ii[1] * u); continue; } }
     x[i] = V2(o0 * gm, o1 * gm);
   }
-  (void)RQ;
+}
+
+/* the full limiter (mfx.js MasterLim.processFull, the same steps regrouped in stages as lim_run): each side's slow
+   stage linked by kR, its fast stage by kT (the low band's linked, Linked Lows), the release shaped, the transients'
+   detector filtered and softened, their amount kept for the listen */
+static void lim_full(Lim *l, v2 *x, int n) {
+  const LimP *p = &l->p; double lnC = l->lnC, kR = l->kR, kT = l->kT, cv = l->cv; int shp = cv < 1 || l->Hd > 0;
+  v2 *A = l->tA, *Y = A + n, *LO = Y + n, *YR = LO + n, *DI = YR + n;
+  double *W = l->wk, *S0 = W, *S1 = W + n, *WD0 = W + 2 * n, *WD1 = W + 3 * n, *WD2 = W + 4 * n, *TRD = W + 5 * n, *TR = W + 6 * n, *FI = W + 12 * n;
+  v2 gI = S2(l->gIn);
+  for (int i = 0; i < n; i++) {
+    v2 xx = x[i] * gI; double x0 = xx[0], x1 = xx[1];
+    v2 t = tp_run(&l->tpS, xx);
+    double l0 = p->tp ? t[0] : m_fabs(l->tpS.b[l->tpS.i + TPD][0]), l1 = p->tp ? t[1] : m_fabs(l->tpS.b[l->tpS.i + TPD][1]);
+    double i0 = l0, i1 = l1; if (l->Fpv[0] > l0) l0 = l->Fpv[0]; if (l->Fpv[1] > l1) l1 = l->Fpv[1]; l->Fpv[0] = i0; l->Fpv[1] = i1;
+    double lvL = jmax(l0, l1);
+    double mono = (x0 + x1) * 0.5, lo = bq_run(&l->xo[0][1], bq_run(&l->xo[0][0], mono)), lm = bq_run(&l->xo[1][1], bq_run(&l->xo[1][0], mono)), *E = l->env, eAt = l->eAt, eRl = l->eRl;
+    double b0 = m_fabs(lo), b1 = m_fabs(lm - lo), b2 = m_fabs(mono - lm);
+    E[0] = b0 > E[0] ? E[0] + (b0 - E[0]) * eAt : E[0] * eRl; E[1] = b1 > E[1] ? E[1] + (b1 - E[1]) * eAt : E[1] * eRl; E[2] = b2 > E[2] ? E[2] + (b2 - E[2]) * eAt : E[2] * eRl;
+    double tot = E[0] + E[1] + E[2];
+    double h0 = l->hasTh ? bq_run(&l->th[0], x0) : x0, h1 = l->hasTh ? bq_run(&l->th[1], x1) : x1, am = jmax(m_fabs(h0), m_fabs(h1));
+    l->eF = am > l->eF ? l->eF + (am - l->eF) * l->tAt : l->eF * l->tRf;
+    l->eS = am > l->eS ? l->eS + (am - l->eS) * l->tSa : l->eS * l->tSr;
+    double tr = 0; if (l->eF > 1e-6) { double d = (dBv(l->eF) - dBv(l->eS + 1e-9) - p->tThr) / 6 * l->boost; tr = clampd(d, 0, 1); }
+    if (l->kSo < 1) { l->Fts += l->kSo * (tr - l->Fts); tr = l->Fts; }
+    TR[i] = tr;
+    double w0 = tot > 1e-9 ? E[0] / tot : 0, w1 = tot > 1e-9 ? E[1] / tot : 1, w2 = tot > 1e-9 ? E[2] / tot : 0;
+    double T0 = lnC + (l->clipDb + tr * l->tClipDb) * LN10_20;
+    double Ts = T0 + (l->balDb + tr * l->tFastDb) * LN10_20;
+    double dL = lvL > 0 ? jmax(0, m_log(lvL) - Ts) : 0;
+    WD0[i] = dl_put(&l->wDel2[0], w0); WD1[i] = dl_put(&l->wDel2[1], w1); WD2[i] = dl_put(&l->wDel2[2], w2); TRD[i] = dl_put(&l->wDel2[3], tr);
+    for (int c = 0; c < 2; c++) {
+      double lc = c ? l1 : l0, dO = lc > 0 ? jmax(0, m_log(lc) - Ts) : 0, dmd = kR == 1 ? dL : kR * dL + (1 - kR) * dO;
+      double rm = l->Frm[c];
+      if (!shp) rm = jmax(dmd, rm * l->aRel);
+      else if (dmd >= rm) { rm = dmd; l->Fhc[c] = l->Hd; }
+      else if (l->Fhc[c] > 0) { l->Fhc[c]--; rm = jmax(dmd, rm * l->aHold); }
+      else { double e = rm * l->aRel, ll = jmax(0, rm - l->dRl); rm = jmax(dmd, cv * e + (1 - cv) * ll); }
+      l->Frm[c] = rm; l->Frf[c] = jmax(dmd, l->Frf[c] * l->aFr);
+      l->Frs[c] = dmd > l->Frs[c] ? l->Frs[c] + (dmd - l->Frs[c]) * l->cAtk : l->Frs[c] * l->aSlow;
+      double rel = rm * (1 - l->autoA) + jmax(l->Frf[c], l->Frs[c]) * l->autoA;
+      (c ? S1 : S0)[i] = -jmax(dmd, rel);
+    }
+    YR[i] = dl2_put(&l->aS, xx); DI[i] = dl2_put(&l->dIn, xx);
+  }
+  la_block(l->sc, S0, S0, n); la_block(l->sc2, S1, S1, n);
+  for (int i = 0; i < n; i++) {
+    double g0 = S0[i], g1 = S1[i], T0d = lnC + (l->clipDb + TRD[i] * l->tClipDb) * LN10_20;
+    if (-g0 > l->ms_) l->ms_ = -g0; if (-g1 > l->ms_) l->ms_ = -g1;
+    v2 y = YR[i] * V2(m_exp(g0), m_exp(g1)); Y[i] = y;
+    double rL, r[2];
+    if (l->hasFa) {
+      double T = m_exp(T0d), lo0 = bq_run(&l->fab[0][1], bq_run(&l->fab[0][0], y[0])), lo1 = bq_run(&l->fab[1][1], bq_run(&l->fab[1][0], y[1]));
+      LO[i] = V2(lo0, lo1); double n0 = limNeed(y[0], lo0, T), n1 = limNeed(y[1], lo1, T); tp_run(&l->tpF, y);
+      rL = dl_put(&l->reqDl, m_log(jmax(1e-9, jmin(n0, n1))));
+      r[0] = dl_put(&l->rqD[0], m_log(jmax(1e-9, n0))); r[1] = dl_put(&l->rqD[1], m_log(jmax(1e-9, n1)));
+    } else {
+      v2 f = tp_run(&l->tpF, y); double fv[2];
+      for (int c = 0; c < 2; c++) { double ff = p->tp ? f[c] : m_fabs(l->tpF.b[l->tpF.i + TPD][c]); double fI = ff; if (l->FpvF[c] > ff) ff = l->FpvF[c]; l->FpvF[c] = fI; fv[c] = ff; }
+      double fl = jmax(fv[0], fv[1]); rL = fl > 0 ? jmin(0, T0d - m_log(fl)) : 0;
+      r[0] = fv[0] > 0 ? jmin(0, T0d - m_log(fv[0])) : 0; r[1] = fv[1] > 0 ? jmin(0, T0d - m_log(fv[1])) : 0;
+    }
+    double td = TRD[i];
+    for (int c = 0; c < 2; c++) {
+      double req = kT == 1 ? rL : kT * rL + (1 - kT) * r[c], rl = p->llo ? rL : req;
+      double r0 = req * (1 - td), r1 = req * td, q0 = rl * (1 - td), q1 = rl * td, *F = FI + 6 * c * n;
+      F[i] = q0 * WD0[i]; F[3 * n + i] = q1 * WD0[i]; F[n + i] = r0 * WD1[i]; F[4 * n + i] = r1 * WD1[i]; F[2 * n + i] = r0 * WD2[i]; F[5 * n + i] = r1 * WD2[i];
+    }
+  }
+  for (int k = 0; k < 6; k++) { la_block(l->fc[k], FI + k * n, FI + k * n, n); la_block(l->fc2[k], FI + (6 + k) * n, FI + (6 + k) * n, n); }
+  for (int i = 0; i < n; i++) {
+    double gmx = 0, ef[2];
+    for (int c = 0; c < 2; c++) {
+      const double *F = FI + 6 * c * n; double gF = 0;
+      gF += F[i]; gF += F[3 * n + i]; gF += F[n + i]; gF += F[4 * n + i]; gF += F[2 * n + i]; gF += F[5 * n + i];
+      if (-gF > gmx) gmx = -gF; ef[c] = m_exp(gF);
+    }
+    if (gmx > l->mf_) l->mf_ = gmx;
+    v2 dd = dl2_put(&l->aF, Y[i]), e = V2(ef[0], ef[1]);
+    if (l->hasFa) { v2 ll = dl2_put(&l->aFl, LO[i]); A[i] = ll + (dd - ll) * e; }
+    else A[i] = dd * e;
+  }
+  lim_tail(l, x, n, TR);
 }
 
 /* ---------------- loudness (ITU-R BS.1770-4 / EBU R128) and true peak ---------------- */
@@ -815,9 +926,10 @@ B8_EXPORT(mfx_eq_kernel) void mfx_eq_kernel(Chain *c, const float *M, const floa
   e->kern = k; e->hasKern = 1;
 }
 B8_EXPORT(mfx_lim_set) void mfx_lim_set(Chain *c, double gain, double out, int tp, double rel, double aut, double bal, double clip, double fa, double ca, double x1, double x2,
-  double la0, double la1, double la2, double lt0, double lt1, double lt2, double tThr, double tBoost, double tFast, double tClip, int gm, int delta, int fresh) {
+  double la0, double la1, double la2, double lt0, double lt1, double lt2, double tThr, double tBoost, double tFast, double tClip, int gm, int delta, int fresh,
+  double lkT, double lkR, int llo, double rCv, double rHold, double tDur, double tSoft, double tHp, int tLsn) {
   Mod *x = modOf(c, 2); if (!x) return;
-  LimP p = { gain, out, rel, aut, bal, clip, fa, ca, x1, x2, { la0, la1, la2 }, { lt0, lt1, lt2 }, tThr, tBoost, tFast, tClip, tp, gm, delta };
+  LimP p = { gain, out, rel, aut, bal, clip, fa, ca, x1, x2, { la0, la1, la2 }, { lt0, lt1, lt2 }, tThr, tBoost, tFast, tClip, tp, gm, delta, lkT, lkR, rCv, rHold, tDur, tSoft, tHp, llo, tLsn };
   lim_set(x->m, &p, fresh);
 }
 B8_EXPORT(mfx_reset) void mfx_reset(Chain *c) {

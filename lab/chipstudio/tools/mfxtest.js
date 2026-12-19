@@ -18,7 +18,7 @@ let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7ff
 
 // ---- oversamplers
 console.log('oversampling');
-for (const Q of [2, 4, 8]) {
+for (const Q of [2, 4, 8, 16, 32]) {
   const os = new CS.MFX_OS(Q), sr = 48000, N = 8192, f = 15000, x = new Float64Array(N), y = new Float64Array(N);
   for (let i = 0; i < N; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * f * i / sr);
   for (let o = 0; o < N; o += 128) { const u = os.up(x.subarray(o, o + 128), 128); const v = new Float64Array(u.subarray(0, 128 * Q)); os.down(v, 128, y.subarray(o, o + 128)); }
