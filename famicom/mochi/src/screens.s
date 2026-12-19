@@ -751,7 +751,7 @@ scores_step:
 st_pic_ja: .byte PIC_ST_BITE_JA, PIC_ST_KING_JA, PIC_ST_DEAL_JA, PIC_ST_SIGN_JA, PIC_ST_THRONE_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR_JA, PIC_ST_THRONE2_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR2_JA, PIC_ST_THRONE3_JA, PIC_ST_SERVE_JA, PIC_ST_TEAR3_JA
 st_pic_en: .byte PIC_ST_BITE_EN, PIC_ST_KING_EN, PIC_ST_DEAL_EN, PIC_ST_SIGN_EN, PIC_ST_THRONE_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR_EN, PIC_ST_THRONE2_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR2_EN, PIC_ST_THRONE3_EN, PIC_ST_SERVE_EN, PIC_ST_TEAR3_EN
 opening_enter:
-  lda #MUS_PALACE
+  lda #MUS_OP1             ; the opening's first phrase (the panels start the rest)
   jsr mus_play
   lda #SC_BITE
 story_enter:               ; A = scene
@@ -870,12 +870,13 @@ story_step:
   sta st_shake
 : jsr story_typing        ; C = typed out
   bcc @r
-  ; A after it's typed out, or 200 frames: the next panel
+  ; A after it's typed out, or as its phrase of the opening's song ends (each panel plays its own 4 bars, MUS_OP1 +
+  ; panel: the song closes with the last panel, game.js OP_T): the next panel, and its phrase
   lda pad_new
   and #BTN_A
   bne @next
-  jsr past_full_200
-  bcc @r
+  lda snd_mon
+  bne @r
 @next:
   ldx st_sc
   inx
@@ -883,6 +884,10 @@ story_step:
   bne @far9460
   jmp to_first_stage
 @far9460:
+  txa
+  clc
+  adc #MUS_OP1
+  jsr mus_play
   cpx #SC_SIGN
   bne :+
   lda #SFX_DOOR
@@ -969,9 +974,6 @@ story_typing:
 : clc
   rts
 ; carry set when g_t > full + n
-past_full_200:
-  lda #200
-  bne past_full
 past_full_30:
   lda #30
   bne past_full

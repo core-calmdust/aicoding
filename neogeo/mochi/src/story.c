@@ -15,7 +15,8 @@ static u16 full_len(void) { return (u16)(NG_RV[line_rv(0)].n + NG_RV[line_rv(1)]
 #define EC_T (10 * 60)   /* the contract: 10 s to serve or tear it up */
 void ms_clock(u16 f, u16 lim);
 static u8 st_sc = 0xFF; static u16 st_look;
-void scr_story_enter(void) { full_screen(); screen_kind = SK_STORY; st_sc = 0xFF; }
+static u8 op_typed;   /* the opening: B showed this panel's lines whole (game.js S.typed) */
+void scr_story_enter(void) { full_screen(); screen_kind = SK_STORY; st_sc = 0xFF; op_typed = 0; }
 static void to_first_stage(void) {
   S.sp = 0; S.stage = 0;
 #ifdef STAGETEST
@@ -26,12 +27,16 @@ static void to_first_stage(void) {
 #endif
   snd_stop(); load_stage(1);
 }
+#define OP_NG_T 379
 void scr_story_step(void) {
   u16 full = full_len(); u8 a = !!(pad_p & (B_B | B_C));
   if (S.mode == M_OPENING) {
     if ((pad_p & B_ST) && S.t > 10) { to_first_stage(); return; }
-    if ((a && S.t > full) || S.t > full + 200) { S.sp++; S.t = 0; if (S.sp == 3) snd_sfx(SFX_DOOR); if (S.sp >= 4) to_first_stage(); return; }
-    if (a && S.t < full) S.t = full;
+    /* each panel plays its own 4-bar phrase of the opening's song (MU_OP1 + panel, megadrive/mochi/tools/opslice.js) and
+       turns as it ends, so the song closes with the last panel (game.js OP_T). The phrase is 384 ticks of the Z80's 60 Hz
+       timer: 379 of these 59.19 Hz frames. B turns a panel early, into the next phrase */
+    if ((a && (S.t > full || op_typed)) || S.t >= OP_NG_T) { S.sp++; S.t = 0; op_typed = 0; if (S.sp == 3) snd_sfx(SFX_DOOR); if (S.sp >= 4) { to_first_stage(); return; } snd_play(MU_OP1 + S.sp); return; }
+    if (a && S.t < full) op_typed = 1;   /* B while the lines type out shows them whole; the pictures run on with the song */
     if (S.sp == 3 && S.t == 120) { snd_sfx(SFX_STAMP); S.shake = 8; }   /* the paw stamped on the contract */
     if (S.shake) S.shake--;
     return;
@@ -126,7 +131,7 @@ void scr_story_draw(void) {
     spr_frame(F_ST_CHBOX, 0, 0, 0);
   }
   if (S.mode == M_ESERVE && t > full) spr_frame(F_ST_BADEND, 0, 0, 0);
-  n = t / 2;
+  n = S.mode == M_OPENING && op_typed ? 0x7FFF : t / 2;
   { u16 c0 = spr_count();   /* (the lines take more columns as they type: the box behind them keeps its place) */
     for (i = 0; i < 3; i++) { u16 rv = line_rv(i); s16 len = NG_RV[rv].n, want = n < 0 ? 0 : n > len ? len : n; n -= len; spr_reveal(rv, want, 0, 0); }
     spr_pad(c0 + ST_LINE_COLS); }

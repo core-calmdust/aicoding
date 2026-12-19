@@ -30,7 +30,11 @@ typedef struct { const s16 *ops; const char *name; u8 theme, music; u16 bonus, t
 #define MU_ENTRY 11
 #define MU_ALLCLEAR 12
 #define MU_LOGO 13
-#define N_MUS 14
+#define MU_OP1 14
+#define MU_OP2 15
+#define MU_OP3 16
+#define MU_OP4 17
+#define N_MUS 18
 enum { GOAL_NONE, GOAL_DANGO, GOAL_HOP, GOAL_KICK, GOAL_MOON };
 extern const StageDef STAGE_DEFS[];
 extern const s16 BONUS_PADS[3][2];

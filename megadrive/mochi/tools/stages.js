@@ -6,7 +6,7 @@ const A = load();
 const KIND = { solid: 1, undefined: 2, convL: 6, convR: 7, sticky: 8, blink: 9 };
 const EN = { wisp: 0, tanuki: 1, oni: 2, crow: 3, daruma: 4, kasa: 5 };
 const THEMES = ['bamboo', 'shrine', 'workshop', 'castle', 'moon', 'night'];
-const MUS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear', 'logo'];   // logo: the BITBOX boot jingle (bitbox/js/bootsnd.js)
+const MUS = ['title', 'start', 'st1', 'st2', 'st3', 'shrine', 'palace', 'bonus', 'clear', 'miss', 'over', 'entry', 'allclear', 'logo', 'op1', 'op2', 'op3', 'op4'];   // logo: the BITBOX boot jingle (bitbox/js/bootsnd.js)
 const GOAL = { undefined: 0, dango: 1, hop: 2, kick: 3, moon: 4 };
 function ops(def) {
   const o = [def.start[0], def.start[1], def.perch[0], def.perch[1]];
