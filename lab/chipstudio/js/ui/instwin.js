@@ -39,6 +39,8 @@ function makeView(A, X) {
   Object.defineProperty(V, 'S', { get: () => S });
   Object.defineProperty(V, 'samples', { get: () => A.panel.samples });
   V.chan = () => CS.chan(X.ch) || A.chan();
+  // the window's own knobs (instpro.js: larger, ticks and a cap)
+  V.knob = function (o) { return window.StudioInstPro.dressKnob(window.StudioPanel.prototype.knob.call(this, o)); };
   // a note on the window's channel with the window's instrument (vel: where on the key), let go with p null
   V.hear = (p, on, vel) => {
     if (p == null || !on) { A.audio.post({ type: 'live', ch: X.ch, ev: null }); return; }
@@ -106,16 +108,22 @@ function render(X) {
   const I = X.view.inst();
   if (!ch || !I || ch.kind === 'dpcm' || !CS.instFits(I, ch.kind)) { body.append(h('div', 'iwnone', T('iwNone'))); look(X); return; }
   X.view.renderEditor();
+  window.StudioInstPro.dress(X.view, X.view.edBox, ch);
   const E = X.view.edBox, hd = E.querySelector('.devhd'), mods = [...E.querySelectorAll(':scope > .mod')];
   const grid = h('div', 'iwgrid'), L = h('div', 'iwL'), R = h('div', 'iwR');
   const voice = mods.slice(1, -1), side = [mods[0], mods[mods.length - 1]].filter((m, i, a) => m && a.indexOf(m) === i && !voice.includes(m));
-  if (voice.length) { L.append(...voice); grid.append(L, R); } else { grid.classList.add('one'); grid.append(R); }
-  R.append(...side);
+  // the FMs: the operators across the whole width, the map and the macros side by side under them
+  const wide = (ch.kind === 'fm4' || ch.kind === 'fm') && voice.length && side.length === 2;
+  if (wide) { const top = h('div', 'iwT'); top.append(...voice); grid.classList.add('wide'); L.append(side[0]); R.append(side[1]); grid.append(top, L, R); }
+  else {
+    if (voice.length) { L.append(...voice); grid.append(L, R); } else { grid.classList.add('one'); grid.append(R); }
+    R.append(...side);
+  }
   E.innerHTML = ''; if (hd) { pick(X, hd); E.append(hd); } E.append(grid);
-  paint(L, R, E);
+  if (wide) { paint(grid.firstChild, h('div'), E); paint(h('div'), L, E); paint(h('div'), R, E); } else paint(L, R, E);
   body.append(E);
   // the columns evened: the right's last cards move left while that shortens the taller column
-  if (voice.length) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }
+  if (voice.length && !wide) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }
   // the sampler (the sample players): the library and the sample, in the window
   if (SMP[ch.kind]) {
     const box = h('div', 'iwsmp smpw'); body.append(box);
@@ -183,8 +191,8 @@ function fitH(X) {
   const w = X.w;
   requestAnimationFrame(() => {
     if (wins.get(X.ch) !== X) return; const z = w.z || 1, top = X.body.getBoundingClientRect().top, kids = [...X.sc.children]; if (!kids.length) return;
-    const need = Math.ceil((Math.max(...kids.map(k => k.getBoundingClientRect().bottom)) - top) / z) + X.kb.offsetHeight + 34, t = need < w.fh ? need : Math.min(need, Math.max(w.fh, 700));
-    if (Math.abs(t - w.fh) > 4) { w.fsize(w.fw, t); w.fit(); } redraw(X);
+    const need = Math.ceil((Math.max(...kids.map(k => k.getBoundingClientRect().bottom)) - top) / z) + X.kb.offsetHeight + 34, t = need < w.fh ? need : Math.min(need, Math.max(w.fh, innerHeight - 24));
+    if (Math.abs(t - w.fh) > 4) { w.fsize(w.fw, t); w.fit(); const r = w.el.getBoundingClientRect(); if (r.bottom > innerHeight - 8) w.el.style.top = Math.max(8, innerHeight - 8 - r.height) / z + 'px'; } redraw(X);
   });
 }
 // the slots and the side panel's button show which channels have a window open
