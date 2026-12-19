@@ -1636,6 +1636,43 @@
       g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
       return g;
     },
+    camp() {   // もりのキャンプ場 (2026-12-20, the simple showcase, like its icon in icons3d.js): a 6×6 meadow in a log fence — mown grass
+      // in two tones, round trees, and the puzzle solved: a canvas tent beside every tree (orange, blue, yellow, red), none touching;
+      // a spare tent and a coil of guy rope on the table. (~4k triangles: low spheres, the tents extruded triangles)
+      const TT = T(), g = new TT.Group();
+      let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const N = 6, U = 1.05, half = N * U / 2, B = ['..ATTA', 'A.....', 'T...A.', '.AT.TT', 'T....A', 'A..AT.'];
+      const grass = k => M({ map: canvasTex('cmpG' + k, 128, 128, (c, W, H) => { c.fillStyle = k ? '#9fcb6a' : '#8cbd5a'; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 46; i++) { c.strokeStyle = rnd() < .5 ? 'rgba(60,110,30,.32)' : 'rgba(225,248,175,.32)'; c.lineWidth = 2; const x = rnd() * W, y = rnd() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3 + rnd() * 4, y - 6 - rnd() * 5); c.stroke(); } }), roughness: .9, bump: false });
+      const GM = [grass(0), grass(1)], logM = M({ color: 0x8a5a32, roughness: .75, bump: false }), endM = M({ color: 0xc89a6a, roughness: .8, bump: false });
+      g.add(mesh(RT(N * U + .7, .3, N * U + .7, .16, 2, 3), logM, 0, .15, 0));
+      const tileG = share(RT(U - .05, .14, U - .05, .06, 2, 2));
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) g.add(mesh(tileG, GM[(i + j) % 2], -half + (j + .5) * U, .3 + .07, -half + (i + .5) * U));
+      // the log fence: four rails and a post at each corner and halfway
+      [-1, 1].forEach(s => { const r1 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, 0, .5, s * (half + .2)); r1.rotation.z = Math.PI / 2; g.add(r1);
+        const r2 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, s * (half + .2), .5, 0); r2.rotation.x = Math.PI / 2; g.add(r2); });
+      const postG = share(new TT.CylinderGeometry(.16, .16, .5, 12)), capG = share(new TT.CircleGeometry(.16, 12));
+      [-1, 0, 1].forEach(a => [-1, 0, 1].forEach(b => { if (!a && !b) return; const x = a * (half + .2), z = b * (half + .2);
+        g.add(mesh(postG, logM, x, .55, z)); const cp = mesh(capG, endM, x, .801, z); cp.rotation.x = -Math.PI / 2; g.add(cp); }));
+      const top = .44, leafD = M({ color: 0x2f7a30, roughness: .65, bump: false }), leafL = M({ color: 0x4e9e3c, roughness: .6, bump: false }), trunkM = M({ color: 0x7a4c28, roughness: .85, bump: false });
+      const sph = share(new TT.SphereGeometry(1, 12, 9)), trG = share(new TT.CylinderGeometry(.07, .09, .3, 8));
+      const tree = (x, z) => { const t = new TT.Group(); t.add(mesh(trG, trunkM, 0, .15, 0));
+        [[-.17, .36, .05, .2, leafD], [.17, .36, -.04, .2, leafD], [0, .4, .16, .19, leafD], [0, .55, -.02, .25, leafL]].forEach(([a, y, b, r, m]) => { const s2 = mesh(sph, m, a, y, b); s2.scale.setScalar(r); t.add(s2); });
+        t.position.set(x, top, z); t.rotation.y = rnd() * 6.28; t.scale.setScalar(1.3); return t; };
+      const tentSh = new TT.Shape(); tentSh.moveTo(-.33, 0); tentSh.lineTo(.33, 0); tentSh.lineTo(0, .5); tentSh.closePath();
+      const tentG = share(new TT.ExtrudeGeometry(tentSh, { depth: .56, bevelEnabled: false })); tentG.translate(0, 0, -.28);
+      const doorSh = new TT.Shape(); doorSh.moveTo(-.12, 0); doorSh.lineTo(.12, 0); doorSh.lineTo(0, .32); doorSh.closePath(); const doorG = share(new TT.ShapeGeometry(doorSh));
+      const COL = [[0xf39a48, 0x7a3a18], [0x4fa3c8, 0x1f4b62], [0xf2c14a, 0x7a5a12], [0xe5654e, 0x6a2418]], TM = COL.map(([a, b]) => [M({ color: a, roughness: .65, bump: false }), M({ color: b, roughness: .75, bump: false })]);
+      const tent = (x, y, z, k, ry) => { const t = new TT.Group(); t.add(mesh(tentG, TM[k][0])); const d = mesh(doorG, TM[k][1], 0, .005, .285); d.castShadow = false; t.add(d);
+        t.position.set(x, y, z); t.rotation.y = ry; t.scale.setScalar(1.25); return t; };
+      let nt = 0;
+      B.forEach((row, i) => [...row].forEach((ch, j) => { const x = -half + (j + .5) * U, z = -half + (i + .5) * U;
+        if (ch === 'T') g.add(tree(x, z)); else if (ch === 'A') g.add(tent(x, top, z, nt++ % 4, (rnd() - .5) * .5)); }));
+      // the spare tent and a coil of rope on the table, in front
+      g.add(tent(half + 1.1, 0, .9, 1, .7));
+      const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
+      return g;
+    },
     potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
       // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
       // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
