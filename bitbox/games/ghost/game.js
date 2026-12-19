@@ -3654,7 +3654,41 @@ const G = {
     const CA = window.GHOST_CAB;
     if (this._dl) return this._dl;
     if (!CA || !CA.logo || !CA.ready) return null;
-    return (this._dl = BB.snapLogo(g => CA.logo(g, 125, 46, 214, 40, true), 250, 100, '17ghiBClmnoe8'));
+    const dl = BB.snapLogo(g => CA.logo(g, 125, 46, 214, 40, true, { noTrack: true }), 250, 112, '17ghiBClmnoe8');
+    this.dotTrack(dl, CA.logo.track, 125, 46);
+    return (this._dl = dl);
+  },
+  // the track under TRAIN laid dot by dot (snapping the printed one left the ties ragged): two steel rails on brown ties,
+  // every tie the same shape, the rails stepping a dot where the logo's tilt says; over the letters' shadow, under their
+  // white rims, with an ink edge and drop shadow as the letters have (こあ2 2026-12-19「白い部分は不要」「線路っぽく」)
+  dotTrack(c, T, cx, cy) {
+    if (!T) return;
+    const W = c.width, H = c.height, g = c.getContext('2d'), im = g.getImageData(0, 0, W, H), d = im.data;
+    const ca = Math.cos(T.a), sa = Math.sin(T.a), at = (lx, ly) => [cx + lx * ca - ly * sa, cy + lx * sa + ly * ca];
+    const tr = new Array(W * H).fill(null), put = (x, y, k) => { if (x >= 0 && y >= 0 && x < W && y < H) tr[y * W + x] = k; };
+    const [ax] = at(T.x0, T.rf), [bx] = at(T.x1, T.rf), X0 = Math.round(ax), X1 = Math.round(bx);
+    const gap = Math.max(7, Math.round(T.rn - T.rf));   // far rail to near rail, in dots
+    const yf = x => Math.round(cy + (x - cx) * Math.tan(T.a) + T.rf / ca);   // the far rail's top dot at column x
+    // ties: 5 dots across at the far rail widening to 7 at the near one, 2 dark rows for the front edge
+    T.ties.forEach(lx => { const [tx] = at(lx, T.rf), x = Math.round(tx), y0 = yf(x);
+      for (let y = y0 - 2; y <= y0 + gap + 4; y++) { const f = y > y0 + gap + 2, h = f || y > y0 + gap / 2 ? 3 : 2; for (let u = -h; u <= h; u++) put(x + u, y, f ? 'e' : 'd'); } });
+    // rails: far one 2 dots (shine, steel), near one 3 (shine, steel, foot)
+    for (let x = X0; x <= X1; x++) { const y = yf(x); put(x, y, '6'); put(x, y + 1, '8'); put(x, y + gap, '6'); put(x, y + gap + 1, '8'); put(x, y + gap + 2, '9'); }
+    // the ink: an edge round every dot of it, then the drop shadow 1 right, 3 down
+    const edge = tr.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (tr[y * W + x]) continue; let n = false;
+      for (let v = -1; v <= 1 && !n; v++) for (let u = -1; u <= 1; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < W && Y < H && tr[Y * W + X]) { n = true; break; } }
+      if (n) edge[y * W + x] = '1'; }
+    const all = edge.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y - 3) * W + (x - 1); if (!all[y * W + x] && y >= 3 && x >= 1 && edge[s]) all[y * W + x] = '1'; }
+    // lay it where the logo is empty or ink; keep an ink dot between the rails and the letters' white rims
+    const ink = BB.RGB['1'], isInk = o => d[o + 3] && d[o] === ink[0] && d[o + 1] === ink[1] && d[o + 2] === ink[2];
+    const logoAt = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = y * W + x, o = i * 4; return d[o + 3] && !isInk(o); };
+    const out = all.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, o = i * 4; if (!out[i] || (d[o + 3] && !isInk(o))) { out[i] = null; continue; }
+      if (out[i] !== '1' && (logoAt(x - 1, y) || logoAt(x + 1, y) || logoAt(x, y - 1) || logoAt(x, y + 1))) out[i] = '1'; }
+    for (let i = 0; i < W * H; i++) { const k = out[i]; if (!k) continue; const q = BB.RGB[k], o = i * 4; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 255; }
+    g.putImageData(im, 0, 0);
   },
   // the logo: the printed one in dots (once the cabinet's fonts are in); before that big letters with a ghostly wobble
   logo(cx, y) {
