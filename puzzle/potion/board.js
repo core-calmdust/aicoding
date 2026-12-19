@@ -122,8 +122,8 @@ function decorate(g, T, W, H, L, seed) {
     for (let k = 0; k < 4; k++) { const h = u * (.5 + R() * .7), w = u * (.16 + R() * .1), t = (k - 1.5) * .28 + (side ? -.1 : .1);
       g.save(); g.translate(bx + (k - 1.5) * u * .22, by); g.rotate(t); const cg = g.createLinearGradient(-w, 0, w, 0); cg.addColorStop(0, 'rgba(210,250,245,.9)'); cg.addColorStop(1, 'rgba(90,170,165,.85)');
       g.fillStyle = cg; g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w, -h * .75); g.lineTo(0, -h); g.lineTo(w, -h * .75); g.lineTo(w, 0); g.closePath(); g.fill(); g.restore(); } }
-  if (T.deco === 'candle' && top > u * 1.2) {   // a parchment note pinned at the top left, with a star sigil
-    const pw = u * 1.25, ph = u * .9, px = u * .5, py = u * .3; g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate(-.06);
+  if (T.deco === 'candle' && top > u * 1.2) {   // a parchment note pinned at the top right (the scene's chip sits at the left), with a star sigil
+    const pw = u * 1.25, ph = u * .9, px = W - pw - u * .5, py = u * .3; g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate(-.06);
     const pg = g.createLinearGradient(0, -ph / 2, 0, ph / 2); pg.addColorStop(0, '#f6e7c4'); pg.addColorStop(1, '#e2cb98'); g.fillStyle = pg; rr(g, -pw / 2, -ph / 2, pw, ph, u * .06); g.fill();
     g.strokeStyle = 'rgba(110,80,40,.55)'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-pw * .38, -ph * .2 + k * ph * .18); g.lineTo(pw * (.1 + R() * .25), -ph * .2 + k * ph * .18); g.stroke(); }
     g.fillStyle = '#a0452f'; g.beginPath(); g.arc(0, -ph * .42, u * .06, 0, 7); g.fill(); g.fillStyle = 'rgba(120,70,140,.7)'; twinkle(g, pw * .3, ph * .18, u * .14, 1); g.restore();
@@ -294,7 +294,7 @@ function create(cv, opts) {
       if (k.x > u * .9) candle(wg, T, k.x - u * .5, k.y - L.G.H * .35, u * .9);
       if (W - (k.x + k.w) > u * .9 && (i === L.planks.length - 1 || T.deco === 'candle')) candle(wg, T, k.x + k.w + u * .5, k.y - L.G.H * .35, u * .9); });
     if (L && !opts.plain && L.planks[0].x <= L.u * .9) { const u = L.u, room = L.planks[0].y - L.G.H - u * .3;   // no room beside the planks: two sconces high in the corners
-      if (room > u * 2) { const cy = Math.min(room - u * .75, u * 1.6); if (T.deco !== 'candle') candle(wg, T, u * .8, cy, u * .8); if (T.deco !== 'moon') candle(wg, T, W - u * .8, cy, u * .8); } }
+      if (room > u * 2.25) { const cy = Math.min(room - u * .75, u * 1.6); candle(wg, T, u * .8, cy, u * .8); if (T.deco !== 'moon' && T.deco !== 'candle') candle(wg, T, W - u * .8, cy, u * .8); } }
   }
   const isFull = i => st && PE.fullOf(P, st.b[i]);
   function draw() {
