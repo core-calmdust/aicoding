@@ -1707,26 +1707,26 @@
         roughness: .92, emissive: k ? 0x2a3e0e : 0x000000, emissiveIntensity: k ? .45 : 0, bump: false });
       const TF = [turfM(0), turfM(1)], turfGeo = RT(U - .08, .12, U - .08, .05, 1, 2);
       const leafS = new TT.Shape(); leafS.moveTo(-.44, 0); leafS.bezierCurveTo(-.24, -.3, .24, -.3, .44, 0); leafS.bezierCurveTo(.24, .3, -.24, .3, -.44, 0);
-      const leafG = new TT.ExtrudeGeometry(leafS, { depth: .03, bevelEnabled: false, curveSegments: 6 }); leafG.rotateX(-Math.PI / 2);
+      const leafG = new TT.ExtrudeGeometry(leafS, { depth: .03, bevelEnabled: false, curveSegments: 5 }); leafG.rotateX(-Math.PI / 2);
       const LF = [M({ color: 0x4a6c3c, roughness: .7, bump: false }), M({ color: 0x86b24e, roughness: .65, emissive: 0x3e5e12, emissiveIntensity: .6, bump: false })];
       const veinG = new TT.BoxGeometry(.7, .012, .022), veinM = M({ color: 0x2c4a22, roughness: .8, bump: false });
-      const glowM = M({ color: 0xfff59a, emissive: 0xf4e64a, emissiveIntensity: 2.2, roughness: .3, bump: false }), dimM = M({ color: 0x8a8456, roughness: .6, bump: false });
-      const haloM = M({ color: 0xf7f08a, emissive: 0xe8e050, emissiveIntensity: 1.1, transparent: true, opacity: .3, roughness: 1, bump: false });
+      const glowM = M({ color: 0xd6ec3a, emissive: 0xb0d010, emissiveIntensity: .75, roughness: .35, bump: false }), dimM = M({ color: 0x8a8456, roughness: .6, bump: false });
+      const haloM = M({ color: 0xc8e040, emissive: 0xa8c818, emissiveIntensity: .6, transparent: true, opacity: .3, roughness: 1, depthWrite: false, bump: false });
       const bodyM = M({ color: 0x2a2622, roughness: .45, bump: false }), headM = M({ color: 0xd8604a, roughness: .45, bump: false }), wingM = M({ color: 0x3a332c, roughness: .35, transparent: true, opacity: .8, bump: false });
-      const bodyG = new TT.SphereGeometry(.12, 10, 7), headG = new TT.SphereGeometry(.07, 8, 6), lanG = new TT.SphereGeometry(.1, 10, 7), haloG = new TT.SphereGeometry(.3, 12, 8), wingG = new TT.SphereGeometry(.13, 8, 5);
+      const bodyG = new TT.SphereGeometry(.1, 8, 6), headG = new TT.SphereGeometry(.065, 6, 5), lanG = new TT.SphereGeometry(.15, 10, 7), haloG = new TT.SphereGeometry(.22, 10, 6), wingG = new TT.SphereGeometry(.12, 8, 5);
       const fly = (s, lit) => { const f = new TT.Group();
-        const b = mesh(bodyG, bodyM, 0, 0, -.04); b.scale.set(.75, .7, 1.4); f.add(b); f.add(mesh(headG, headM, 0, .02, -.22));
-        const l = mesh(lanG, lit ? glowM : dimM, 0, -.01, .17); l.scale.set(.85, .8, 1.15); f.add(l);
-        if (lit) { const h = mesh(haloG, haloM, 0, 0, .14); h.castShadow = false; f.add(h); }
-        [-1, 1].forEach(k => { const w = mesh(wingG, wingM, k * .09, .09, -.02); w.scale.set(.55, .12, 1.45); w.rotation.set(0, k * .32, k * .25); f.add(w); });
+        const b = mesh(bodyG, bodyM, 0, .02, -.08); b.scale.set(.8, .7, 1.2); f.add(b); f.add(mesh(headG, headM, 0, .03, -.22));
+        const l = mesh(lanG, lit ? glowM : dimM, 0, 0, .13); l.scale.set(.9, .85, 1.15); f.add(l);
+        if (lit) { const h = mesh(haloG, haloM, 0, 0, .13); h.castShadow = false; f.add(h); }
+        [-1, 1].forEach(k => { const w = mesh(wingG, wingM, k * .085, .1, -.05); w.scale.set(.55, .1, 1.4); w.rotation.set(0, k * .3, k * .28); f.add(w); });
         f.scale.setScalar(s); return f; };
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i), on = +LIT[i][j], a = ((i * 5 + j) * 37 % 60 - 30) * Math.PI / 180;
         g.add(mesh(turfGeo, TF[on], x, H0 + .06, z));
         const lf = mesh(leafG, LF[on], x, H0 + .13, z); lf.rotation.y = a; g.add(lf);
         const v = mesh(veinG, veinM, x, H0 + .165, z); v.rotation.y = a; v.castShadow = false; g.add(v);
         if (on) { const f = fly(1.1, true); f.position.set(x, H0 + .26, z); f.rotation.y = rnd() * 6; g.add(f); }
-        else if ((i * 3 + j) % 4 === 0) { const f = fly(.85, false); f.position.set(x + .1, H0 + .23, z - .05); f.rotation.y = rnd() * 6; g.add(f); } }
-      const hero = fly(2.4, true); hero.position.set(cx(0) - .1, H0 + 1.6, cz(N - 1) + .05); hero.rotation.set(.22, .7, -.12); g.add(hero);
+      }
+      const hero = fly(2.4, true); hero.position.set(cx(0) - .2, H0 + 2.2, cz(N - 1) + .2); hero.rotation.set(.22, .7, -.12); g.add(hero);
       return g;
     },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue

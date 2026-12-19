@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- ほたるのよる: a corner of the night meadow — mossy squares with a paper-cut leaf on each, a cross of them lit (one tap's worth) with
+       fireflies glowing on them, the corners asleep; the big firefly in the middle with its lantern bright -->
+  <defs>
+    <linearGradient id="ht-bg" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#2c4636"/><stop offset="1" stop-color="#14221c"/></linearGradient>
+    <radialGradient id="ht-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".95"/><stop offset=".5" stop-color="#d8ec5a" stop-opacity=".45"/><stop offset="1" stop-color="#c8e040" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#ht-bg)"/>
+  <g transform="translate(13 13)">
+    <rect width="70" height="70" rx="7" fill="#6b4a2e"/><rect x="1.5" y="1.5" width="67" height="67" rx="6" fill="#16241b"/>
+    <rect x="2" y="2" width="20" height="20" rx="3" fill="#22382a"/>
+    <g transform="translate(12 12) rotate(-25)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#3f6438"/><path d="M-7 0H7" stroke="#253f22" stroke-width=".9"/></g>
+    <rect x="25" y="2" width="20" height="20" rx="3" fill="#3f6136"/>
+    <g transform="translate(35 12) rotate(15)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#a8cf5a"/><path d="M-7 0H7" stroke="#6e8e2e" stroke-width=".9"/></g>
+    <rect x="48" y="2" width="20" height="20" rx="3" fill="#22382a"/>
+    <g transform="translate(58 12) rotate(-10)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#3f6438"/><path d="M-7 0H7" stroke="#253f22" stroke-width=".9"/></g>
+    <rect x="2" y="25" width="20" height="20" rx="3" fill="#3f6136"/>
+    <g transform="translate(12 35) rotate(20)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#a8cf5a"/><path d="M-7 0H7" stroke="#6e8e2e" stroke-width=".9"/></g>
+    <rect x="25" y="25" width="20" height="20" rx="3" fill="#3f6136"/>
+    <g transform="translate(35 35) rotate(-20)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#a8cf5a"/><path d="M-7 0H7" stroke="#6e8e2e" stroke-width=".9"/></g>
+    <rect x="48" y="25" width="20" height="20" rx="3" fill="#3f6136"/>
+    <g transform="translate(58 35) rotate(10)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#a8cf5a"/><path d="M-7 0H7" stroke="#6e8e2e" stroke-width=".9"/></g>
+    <rect x="2" y="48" width="20" height="20" rx="3" fill="#22382a"/>
+    <g transform="translate(12 58) rotate(25)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#3f6438"/><path d="M-7 0H7" stroke="#253f22" stroke-width=".9"/></g>
+    <rect x="25" y="48" width="20" height="20" rx="3" fill="#3f6136"/>
+    <g transform="translate(35 58) rotate(-15)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#a8cf5a"/><path d="M-7 0H7" stroke="#6e8e2e" stroke-width=".9"/></g>
+    <rect x="48" y="48" width="20" height="20" rx="3" fill="#22382a"/>
+    <g transform="translate(58 58) rotate(5)"><path d="M-8.4 0C-4.6-6 4.6-6 8.4 0C4.6 6-4.6 6-8.4 0Z" fill="#3f6438"/><path d="M-7 0H7" stroke="#253f22" stroke-width=".9"/></g>
+    <circle cx="35" cy="12" r="9" fill="url(#ht-glow)"/><ellipse cx="35" cy="13" rx="2.2" ry="2.8" fill="#fbffc8"/>
+    <circle cx="12" cy="35" r="9" fill="url(#ht-glow)"/><ellipse cx="12" cy="36" rx="2.2" ry="2.8" fill="#fbffc8"/>
+    <circle cx="58" cy="35" r="9" fill="url(#ht-glow)"/><ellipse cx="58" cy="36" rx="2.2" ry="2.8" fill="#fbffc8"/>
+    <circle cx="35" cy="58" r="9" fill="url(#ht-glow)"/><ellipse cx="35" cy="59" rx="2.2" ry="2.8" fill="#fbffc8"/>
+    <!-- the big firefly over the centre leaf -->
+    <circle cx="35" cy="37" r="17" fill="url(#ht-glow)"/>
+    <ellipse cx="35" cy="40.5" rx="5.6" ry="6.4" fill="#f6ffb8"/><ellipse cx="35" cy="41" rx="3.4" ry="4" fill="#ffffff" opacity=".8"/>
+    <path d="M35 34.5c-3.6 0-5.4-3.2-5.4-6.2 0-1.8 2.4-3.4 5.4-3.4s5.4 1.6 5.4 3.4c0 3-1.8 6.2-5.4 6.2Z" fill="#2e2824"/>
+    <path d="M34.6 32.5C30 31 26.2 33.6 25.6 37.6c4.2.6 7.8-1.6 9-5.1ZM35.4 32.5C40 31 43.8 33.6 44.4 37.6c-4.2.6-7.8-1.6-9-5.1Z" fill="#4a3e32" opacity=".9"/>
+    <circle cx="35" cy="24.6" r="2.6" fill="#e0603e"/>
+  </g>
+</svg>

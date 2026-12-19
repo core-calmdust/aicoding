@@ -1321,34 +1321,31 @@
       g.add(HERO(at(lamp(), K + .02, .72, K - .02, .14, .3, -.1)));
       return g;
     },
-    hotaru() {   // ほたるのよる (2026-12-20): a 3×3 corner of the night meadow — mossy turf cells in a wooden tray, a paper-cut leaf on
-      // each, fireflies glowing on the lit leaves (a cross of light, the puzzle's move), the others asleep in the dark; a big firefly hovers
-      // over the corner with its lantern lit
+    hotaru() {   // ほたるのよる (2026-12-20): a 3×3 corner of the night meadow — mossy turf cells, a paper-cut leaf on each, a cross
+      // of them lit (one tap's worth) with a firefly glowing on each lit leaf, the corners asleep in the dark; a big firefly lifts off over
+      // the right corner with its lantern bright
       const g = new T.Group(), K = .94;
-      const turf = C(0x2f4a30, { roughness: .9 }), turfLit = C(0x3e5e34, { roughness: .85, emissive: 0x24380e, emissiveIntensity: .5 });
-      const leafS = new T.Shape(); leafS.moveTo(-.36, 0); leafS.bezierCurveTo(-.2, -.24, .2, -.24, .36, 0); leafS.bezierCurveTo(.2, .24, -.2, .24, -.36, 0);
+      const turf = C(0x23382a, { roughness: .9 }), turfLit = C(0x40602e, { roughness: .85, emissive: 0x3a5a10, emissiveIntensity: .55 });
+      const leafS = new T.Shape(); leafS.moveTo(-.38, 0); leafS.bezierCurveTo(-.2, -.26, .2, -.26, .38, 0); leafS.bezierCurveTo(.2, .26, -.2, .26, -.38, 0);
       const leafG = new T.ExtrudeGeometry(leafS, { depth: .02, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 12 }); leafG.rotateX(-Math.PI / 2);
-      const leafM = on => C(on ? 0x7fae4a : 0x46693a, { roughness: .7, emissive: on ? 0x3a5a10 : 0x000000, emissiveIntensity: on ? .55 : 0 });
-      const vein = C(0x2c4a22, { roughness: .8 });
-      const glowM = C(0xfff59a, { emissive: 0xf4e64a, emissiveIntensity: 2.2, roughness: .3 }), haloM = C(0xf7f08a, { emissive: 0xe8e050, emissiveIntensity: 1.2, transparent: true, opacity: .32, roughness: 1 });
-      const bodyM = C(0x2a2622, { roughness: .45 }), headM = C(0xd8604a, { roughness: .45 }), wingM = C(0x3a332c, { roughness: .35, transparent: true, opacity: .8 });
-      const fly = (s, lit) => { const f = new T.Group();
-        const b = mesh(new T.SphereGeometry(.12, 18, 12), bodyM); b.scale.set(.75, .7, 1.4); f.add(at(b, 0, 0, -.04));
-        f.add(at(mesh(new T.SphereGeometry(.07, 14, 10), headM), 0, .02, -.22));
-        const lan = mesh(new T.SphereGeometry(.1, 18, 12), lit ? glowM : C(0x8a8456, { roughness: .6 })); lan.scale.set(.85, .8, 1.15); f.add(at(lan, 0, -.01, .17));
-        if (lit) f.add(at(mesh(new T.SphereGeometry(.3, 20, 14), haloM), 0, 0, .14));
-        [-1, 1].forEach(sd => { const w = mesh(new T.SphereGeometry(.13, 14, 8), wingM); w.scale.set(.55, .12, 1.45); f.add(at(w, sd * .09, .09, -.02, 0, sd * .32, sd * .25)); });
+      const leafM = on => C(on ? 0xa8cf5a : 0x3c5c36, { roughness: .7, emissive: on ? 0x6a8a18 : 0x000000, emissiveIntensity: on ? .6 : 0 });
+      const vein = on => C(on ? 0x5e7e2a : 0x23391f, { roughness: .8 });
+      const glowM = C(0xd6ec3a, { emissive: 0xb0d010, emissiveIntensity: .75, roughness: .35 }), haloM = C(0xc8e040, { emissive: 0xa8c818, emissiveIntensity: .6, transparent: true, opacity: .3, roughness: 1, depthWrite: false });
+      const bodyM = C(0x2c2622, { roughness: .45 }), headM = C(0xe0603e, { roughness: .45 }), wingM = C(0x4a3e30, { roughness: .35, transparent: true, opacity: .85 });
+      const fly = (s) => { const f = new T.Group();
+        const b = mesh(new T.SphereGeometry(.1, 18, 12), bodyM); b.scale.set(.8, .7, 1.2); f.add(at(b, 0, .02, -.08));
+        f.add(at(mesh(new T.SphereGeometry(.065, 14, 10), headM), 0, .03, -.22));
+        const lan = mesh(new T.SphereGeometry(.15, 20, 14), glowM); lan.scale.set(.9, .85, 1.15); f.add(at(lan, 0, 0, .13));
+        const halo = mesh(new T.SphereGeometry(.22, 22, 14), haloM); halo.userData.fx = 1; halo.castShadow = false; f.add(at(halo, 0, 0, .13));
+        [-1, 1].forEach(sd => { const w = mesh(new T.SphereGeometry(.12, 24, 14), wingM); w.scale.set(.55, .1, 1.4); f.add(at(w, sd * .085, .1, -.05, 0, sd * .3, sd * .28)); });
         f.scale.setScalar(s); return f; };
-      // the cross of light: the centre and its four neighbours lit (one tap's worth), the corners asleep
       const LIT = [0, 1, 0, 1, 1, 1, 0, 1, 0];
-      g.add(rbox(3 * K + .3, .18, 3 * K + .3, .12, M({ map: softWood('ichtTray', '#8a5a36', '#5a3820'), roughness: .5 }), true));
-      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, on = LIT[i];
-        g.add(at(rbox(.86, .14, .86, .1, on ? turfLit : turf), x, .18, z));
-        const lf = mesh(leafG, leafM(on)); g.add(at(lf, x, .34, z, 0, ((i * 37) % 60 - 30) * Math.PI / 180, 0));
-        g.add(at(mesh(new T.BoxGeometry(.56, .012, .02), vein), x, .385, z, 0, ((i * 37) % 60 - 30) * Math.PI / 180, 0));
-        if (on) g.add(at(fly(.9, true), x, .46, z, 0, i * .9, 0)); else if (i !== 2) g.add(at(fly(.75, false), x + .08, .42, z, 0, i * 1.3, 0)); }
-      // the hero: a big firefly lifting off over the dark corner, its lantern bright
-      g.add(HERO(at(fly(2.1, true), K + .02, .95, -K + .02, .25, .6, -.12)));
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, on = LIT[i], a = ((i * 37) % 60 - 30) * Math.PI / 180;
+        g.add(at(rbox(.86, .16, .86, .1, on ? turfLit : turf), x, 0, z));
+        g.add(at(mesh(leafG, leafM(on)), x, .17, z, 0, a, 0));
+        g.add(at(mesh(new T.BoxGeometry(.6, .012, .022), vein(on)), x, .215, z, 0, a, 0));
+        if (on && i !== 4) g.add(at(fly(1.15), x, .31, z, 0, i * .9, 0)); }
+      g.add(HERO(at(fly(2.2), K + .02, .78, K - .02, .2, .5, -.1)));
       return g;
     },
     quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =
@@ -3034,7 +3031,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], hotaru: [0x24321f, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], hotaru: [0x4a3322, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
