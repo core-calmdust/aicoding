@@ -40,6 +40,7 @@ function makeView(A, X) {
   Object.defineProperty(V, 'samples', { get: () => A.panel.samples });
   V.chan = () => CS.chan(X.ch) || A.chan();
   // the window's own knobs (instpro.js: larger, ticks and a cap)
+  window.StudioInstPro.install(V);
   V.knob = function (o) { return window.StudioInstPro.dressKnob(window.StudioPanel.prototype.knob.call(this, o)); };
   // a note on the window's channel with the window's instrument (vel: where on the key), let go with p null
   V.hear = (p, on, vel) => {
@@ -121,6 +122,7 @@ function render(X) {
   }
   E.innerHTML = ''; E.append(grid);   // (the instrument's name, list and audition are in the title bar: head())
   if (wide) { paint(grid.firstChild, h('div'), E); paint(h('div'), L, E); paint(h('div'), R, E); } else paint(L, R, E);
+  window.StudioInstPro.heads(X.view, E, ch.kind);
   body.append(E);
   // the columns evened: the right's last cards move left while that shortens the taller column
   if (voice.length && !wide) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }

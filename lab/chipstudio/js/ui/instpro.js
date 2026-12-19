@@ -255,5 +255,104 @@ function dress(V, E, ch) {
     op.append(one);
   }
 }
-window.StudioInstPro = { dress, dressKnob, fm4Times, opllTimes };
+/* ---------- the sections' heads: a number in the signal's order, the name in English, a line of what it is set to
+   ([12-19 こあ「FM音源〜みたいなところも英語にして、こういう感じのデザイン性高いものに」: the master's effects' steps,
+   plug.js flow) ---------- */
+const pct = v => Math.round(v) + '%';
+function sectionOf(V, title, m, kind) {
+  const L = V.layer() || {}, I = V.inst() || {}, is = k => { try { return title === T(k); } catch (e) { return false; } };
+  if (is('layers')) { const n = I.layers ? I.layers.length : 1; return ['ARTICULATION', n + (n > 1 ? ' ZONES' : ' ZONE') + ' · ' + (L.velVol === false ? 'VEL → VOL OFF' : 'CURVE ' + (L.curve || 1).toFixed(2))]; }
+  if (is('macros')) { const on = [['vol', 'VOL'], ['arp', 'ARP'], ['pit', 'PITCH'], ['duty', kind === 'fm4' ? 'BRIGHT' : kind === 'fm' ? 'PATCH' : 'DUTY']].filter(([k]) => L[k]).map(([k, n]) => n + ' ' + L[k].v.length); return ['MACROS', on.join(' · ') || 'NONE']; }
+  if (is('fm4')) { const F = L.fm || {}; return ['FM · 4 OPERATORS', 'ALG ' + (F.alg | 0) + ' · FB ' + (F.fb | 0) + (F.lfo ? ' · LFO ' + F.lfo : '')]; }
+  if (is('opllPatch') || is('vrc7Patch')) { const pt = L.patch != null ? L.patch : 1, nms = CS.fmNames ? CS.fmNames(CS.hwFor(V.proj(), 'fm', V.chan())) : null; return ['FM · 2 OPERATORS', (pt ? 'ROM ' + pt + (nms && nms[pt] ? ' ' + String(nms[pt]).toUpperCase() : '') : 'CUSTOM') + (L.sus ? ' · SUS' : '')]; }
+  if (is('voice')) { if (kind === 'noise') return ['VOICE', L.mode ? 'SHORT NOISE' : 'LONG NOISE']; const vp = kind === 'vpulse', d = Math.min(vp ? 7 : 3, L.d != null ? L.d : 2); return ['VOICE', 'DUTY ' + (vp ? (d + 1) + '/16' : ['12.5%', '25%', '50%', '75%'][d])]; }
+  if (title === 'SID') { const S = L.sid || {}, w = ['TRI', 'SAW', 'PULSE', 'NOISE'].filter((x, i) => (S.w | 0) & (1 << i)); return ['VOICE', (w.join('+') || 'SILENT') + (S.ring ? ' · RING' : '') + (S.sync ? ' · SYNC' : '') + (S.w & 4 ? ' · PW ' + pct((S.pw | 0) / 40.95) : '')]; }
+  if (is('sidFlt')) { const S = L.sid || {}; return ['FILTER', S.flt ? ['LP', 'BP', 'HP'].filter((x, i) => (S.fmode | 0) & (1 << i)).join('+') + ' · ' + Math.round(30 + (S.fc | 0) * 5.8) + ' Hz · RES ' + (S.res | 0) : 'BYPASS']; }
+  if (is('spcSmp')) { const S = L.spc || {}, lib = CS.pcmOf(V.proj()), e = lib[S.smp]; return ['SAMPLE', S.noi ? 'NOISE' : (S.kit ? 'KIT · ' : '') + (e ? String(e.name || 'PCM ' + S.smp).toUpperCase() : 'NONE')]; }
+  if (is('spcEnv')) { const S = L.spc || {}; return ['ENVELOPE', kind === 'vag' ? 'ADSR' : S.adsr ? 'ADSR' : 'GAIN ' + pct((S.gain | 0) / 1.27)]; }
+  if (is('waves')) { const n = (L.waves && L.waves.length) || 1; return ['WAVETABLE', n + (n > 1 ? ' WAVES' : ' WAVE')]; }
+  if (is('fdsMod')) return ['MODULATOR', 'FREQUENCY MOD'];
+  if (title === 'SSG' || title === 'PSG' || title === '5B') { const md = L.ay != null ? L.ay : 1; return [title, ['TONE', 'NOISE', 'ENV'].filter((x, i) => md & (1 << i)).join(' + ') || 'OFF']; }
+  if (is('chordArp')) return ['ARPEGGIO', (L.cspd || 1) + 'f'];
+  if (m.querySelector('.rhy')) return ['DRUMS', CS.drumKeys ? CS.drumKeys(kind).length + ' VOICES' : ''];
+  return [/^[\x20-\x7e]+$/.test(title) ? title.toUpperCase() : 'VOICE', ''];
+}
+function heads(V, E, kind) {
+  // the window speaks the plugin's language: the operators' roles, the arpeggio's row, the macros' tabs in English
+  const tr = (k, en) => { try { return [T(k), en]; } catch (e) { return [k, en]; } };
+  const EN = new Map([tr('m_vol', 'VOLUME'), tr('m_arp', 'ARPEGGIO'), tr('m_pit', 'PITCH'), tr('m_duty', 'DUTY'), tr('m_mode', 'MODE'), tr('m_patch', 'PATCH'), tr('m_bright', 'BRIGHTNESS'), tr('m_wave', 'WAVE'), tr('m_mix', 'MIX'),
+    tr('fm4Car', 'CARRIER'), tr('fm4Mod', 'MOD'), tr('fmMod', 'MODULATOR'), tr('fmCar', 'CARRIER'), tr('chordArp', 'CHORD ARP'), tr('chordSpd', 'SPEED'), tr('curve', 'CURVE')]);
+  for (const e of E.querySelectorAll('.mtab > span, .op .opr, .op .opn, .krow.arp > .rl, .knob .kl')) { const t = EN.get(e.textContent); if (t) e.textContent = t; }
+  let n = 0;
+  for (const m of E.querySelectorAll('.mod.iwc')) {
+    const hd = m.querySelector(':scope > .mhd'), b = hd && hd.querySelector(':scope > b'); if (!b) continue;
+    const [lab, sum] = sectionOf(V, b.textContent, m, kind), nb = h('span', 'iwsh');
+    nb.append(h('i', '', String(++n)), h('span', '', '')); nb.lastChild.append(h('b', '', lab), h('small', '', sum));
+    nb.title = b.textContent; b.replaceWith(nb);
+  }
+}
+
+/* ---------- the articulation map, drawn for the window: the velocity as a rising wedge, each zone a lit plate on it
+   (the picked one glowing, its name and its range), the splits as handles, the picked zone's velocity → volume curve
+   ([12-19 こあ「アーティキュレーションマップとかのデザインも見た目をよりカッコ良く」]). The x of a velocity is the side
+   panel's (6 + v / 127 × (W − 12)): its dragging (inst.js bindZones) stays as it is ---------- */
+const rgbOf = c => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); const n = m ? parseInt(m[1], 16) : 0x5ee0c0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgba = (c, a) => 'rgba(' + rgbOf(c).join(',') + ',' + a + ')';
+function rr(g, x, y, w, hh, r) { r = Math.max(0, Math.min(r, w / 2, hh / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawZonesPro() {
+  const cv = this.zones; if (!cv) return; const g = this.fit(cv, () => { if (this.zones === cv) this.drawZones(); }), I = this.inst(), W = cv._w, H = cv._h, Q = this.Q;
+  if (!I) return;
+  const xv = v => 6 + v / 127 * (W - 12), top = 7, bot = H - 19, Ls = I.layers, nl = Ls.length, col = I.color || '#5ee0c0', acc = getComputedStyle(cv).getPropertyValue('--acc').trim() || col;
+  g.clearRect(0, 0, W, H); g.fillStyle = Q.bg; g.fillRect(0, 0, W, H);
+  // the grid: every 16
+  for (let v = 0; v <= 128; v += 16) { g.fillStyle = Q.a(v % 64 ? 0.035 : 0.07); g.fillRect(Math.round(xv(Math.min(127, v))), top, 1, bot - top); }
+  // the velocity: a wedge rising to the right
+  const wedge = () => { g.beginPath(); g.moveTo(xv(0), bot); g.lineTo(xv(127), top + 2); g.lineTo(xv(127), bot); g.closePath(); };
+  wedge(); g.fillStyle = Q.a(0.035); g.fill();
+  Ls.forEach((L, k) => {
+    const a = L.from, b = k + 1 < nl ? Ls[k + 1].from : 128, x0 = xv(a) + 1.5, x1 = xv(Math.min(127, b - (k + 1 < nl ? 0 : 0))) - 1.5, sel = k === this.S.layer, w = Math.max(2, x1 - x0);
+    g.save(); rr(g, x0, top, w, bot - top, 6); g.clip();
+    const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, rgba(col, sel ? 0.42 : 0.16)); gr.addColorStop(1, rgba(col, sel ? 0.1 : 0.04)); g.fillStyle = gr; g.fillRect(x0, top, w, bot - top);
+    wedge(); const wg = g.createLinearGradient(0, top, 0, bot); wg.addColorStop(0, rgba(col, sel ? 0.75 : 0.3)); wg.addColorStop(1, rgba(col, sel ? 0.25 : 0.08)); g.fillStyle = wg; g.fill();
+    if (sel) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x0, top, w, 1.5); }
+    g.restore();
+    rr(g, x0 + 0.5, top + 0.5, w - 1, bot - top - 1, 6); g.lineWidth = sel ? 1.6 : 1; g.strokeStyle = sel ? rgba(col, 0.95) : rgba(col, 0.32); if (sel) { g.shadowColor = rgba(col, 0.6); g.shadowBlur = 10; } g.stroke(); g.shadowBlur = 0; g.lineWidth = 1;
+    // the zone's name and its range
+    if (w > 34) {
+      g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+      g.font = '700 ' + (sel ? 13 : 12) + 'px Outfit, "Zen Kaku Gothic New", system-ui'; g.fillStyle = sel ? '#fff' : Q.tx;
+      const nm = L.name || 'Zone ' + (k + 1); let t = nm; while (t.length > 1 && g.measureText(t).width > w - 14) t = t.slice(0, -1); g.fillText(t === nm ? t : t + '…', x0 + 8, top + 18);
+      if (w > 60) { g.font = '600 10px ui-monospace, "JetBrains Mono", monospace'; g.fillStyle = sel ? rgba(col, 1) : Q.mu; g.fillText(a + '–' + (b - 1), x0 + 8, top + 32); }
+    }
+  });
+  // the picked zone's velocity → volume
+  const L = this.layer();
+  if (L && L.velVol !== false) {
+    const a = L.from, k = this.S.layer, b = k + 1 < nl ? Ls[k + 1].from : 128, y = v => bot - 3 - (bot - top - 8) * CS.velVol(v, L.curve || 1) / 15;
+    const path = (v0, v1) => { g.beginPath(); for (let v = v0; v <= v1; v++) (v === v0 ? g.moveTo(xv(v), y(v)) : g.lineTo(xv(v), y(v))); };
+    g.setLineDash([2, 3]); g.strokeStyle = Q.a(0.28); path(0, 127); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#fff'; g.lineWidth = 1.8; g.shadowColor = rgba(col, 0.9); g.shadowBlur = 6; path(a, Math.min(127, b - 1)); g.stroke(); g.shadowBlur = 0; g.lineWidth = 1;
+  }
+  // the splits: handles with their velocity
+  for (let k = 1; k < nl; k++) {
+    const x = xv(Ls[k].from); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x - 2.5, top - 2, 5, bot - top + 4); g.fillStyle = '#eef3f8'; g.fillRect(x - 1, top - 2, 2, bot - top + 4);
+    rr(g, x - 4, (top + bot) / 2 - 9, 8, 18, 3); g.fillStyle = '#eef3f8'; g.fill(); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x - 1.5, (top + bot) / 2 - 4, 1, 8); g.fillRect(x + 0.5, (top + bot) / 2 - 4, 1, 8);
+  }
+  // an instrument being dragged over: where it would land
+  if (this.dropV != null) {
+    let k = 0; for (let i = 0; i < nl; i++) if (this.dropV >= Ls[i].from) k = i;
+    const x0 = xv(Ls[k].from), x1 = xv(k + 1 < nl ? Ls[k + 1].from : 128), x = xv(this.dropV);
+    g.strokeStyle = '#fff'; g.lineWidth = 2; g.setLineDash([4, 3]); rr(g, x0 + 2, top + 1, x1 - x0 - 4, bot - top - 2, 6); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+    g.fillStyle = acc; g.fillRect(x - 1, top - 3, 2, bot - top + 6);
+  }
+  // the scale
+  g.font = '600 10px ui-monospace, "JetBrains Mono", monospace'; g.textBaseline = 'alphabetic';
+  const marks = [0, 32, 64, 96, 127].filter(v => !Ls.some((L2, k) => k > 0 && Math.abs(L2.from - v) < 10));
+  for (const v of marks) { g.fillStyle = Q.mu; g.textAlign = v === 0 ? 'left' : v === 127 ? 'right' : 'center'; g.fillText(String(v), xv(v), H - 4); }
+  for (let k = 1; k < nl; k++) { g.fillStyle = '#eef3f8'; g.textAlign = 'center'; g.fillText(String(Ls[k].from), xv(Ls[k].from), H - 4); }
+  g.textAlign = 'left';
+}
+function install(V) { V.drawZones = drawZonesPro; V.drawCurve = function () { this.drawZones(); }; }
+
+window.StudioInstPro = { dress, dressKnob, heads, install, fm4Times, opllTimes };
 })();
