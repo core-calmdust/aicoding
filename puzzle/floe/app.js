@@ -213,6 +213,7 @@ const SKIN_VARS = ['--bar', '--bar2', '--acc', '--acc2', '--soft', '--bg', '--ca
 function skinVars(I) {
   let h = 232;
   if (I && I.page) { const [, C0, h0] = hexOklch(I.page); if (C0 >= .02) h = Math.round(h0); }
+  { const m = /[?&]dbg.*[?&]hue=(\d+)/.exec(location.search); if (m) h = +m[1]; }   // DBG
   const o = (L, C, hh = h) => `oklch(${L} ${C} ${Math.round(hh) % 360})`;
   return { '--bar': o(.62, .085), '--bar2': o(.54, .085), '--acc': o(.6, .1), '--acc2': o(.68, .12, 55), '--soft': o(.955, .022), '--bg': o(.968, .014), '--card': o(.997, .004), '--board': o(.985, .01), '--line': o(.905, .02), '--mute': o(.52, .03) };
 }
