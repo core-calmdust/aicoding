@@ -509,3 +509,15 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .pw[data-th=c64] .ithp.inhd::before{right:10px;width:44px}
 .pw[data-th=ps1] .ithp.inhd .ithx{margin-right:18px}
 .pw[data-th=ps1] .ithp.inhd::before{right:-70px;width:110px;height:110px}
+/* [12-19 こあ「FM音源〜みたいなところも英語にして、デザイン性高く」] the sections' heads as the effects' steps: a numbered
+   disc, the name in English, what it is set to */
+.pw[data-id^="inst"] .iwgrid .mod.iwc>.mhd{min-height:calc(46px*var(--fz,1));margin-bottom:10px;padding:0 10px 0 10px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008));border-bottom:1px solid rgba(0,0,0,.45)}
+.pw[data-id^="inst"] .iwgrid .mod.iwc>.mhd::before{display:none}
+.iwsh{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.iwsh>i{flex:none;font-style:normal;width:calc(24px*var(--fz,1));height:calc(24px*var(--fz,1));border-radius:50%;display:grid;place-items:center;font:700 calc(11.5px*var(--fz,1)) var(--mono);color:#14100a;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 55%,#fff),var(--acc) 60%,color-mix(in srgb,var(--acc) 70%,#000));box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+.iwsh>span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.iwsh b{font:700 calc(12px*var(--fz,1)) var(--ui);letter-spacing:.2em;color:#eef2f6;white-space:nowrap}
+.iwsh small{font:600 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--acc) 62%,#8b95a3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pw[data-id^="inst"] .mod.iwc>.mhd>b{display:none}
+.pw[data-id^="inst"] .iwed canvas.zones{height:calc(92px*var(--fz,1));border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,rgba(255,255,255,.05)),inset 0 8px 18px rgba(0,0,0,.35)}
