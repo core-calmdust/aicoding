@@ -66,7 +66,7 @@ function stagesOf(kind, chip) {
   const time = (lab, key) => ({ bar: (v, V, o) => barT(key ? key(V)[lab] : parseT(o.fmt ? o.fmt(v) : v)), text: (v, V, o) => { const t = key ? key(V)[lab] : parseT(o.fmt ? o.fmt(v) : v); return key ? fmtT(t) : String(o.fmt ? o.fmt(v) : v); } });
   const db = (max, step) => ({ bar: v => 1 - v / max, text: v => (v ? '−' + (v * step).toFixed(step % 1 ? 1 : 0) + 'dB' : '0dB') });
   const own = f => ({ bar: f, text: (v, V, o) => String(o.fmt ? o.fmt(v) : v) });
-  const holdT = (lab, key) => { const b = time(lab, key); return { bar: b.bar, text: (v, V, o) => { const s = b.text(v, V, o); return s === '∞' ? T('spcHold') : s; } }; };
+  const holdT = (lab, key) => { const b = time(lab, key); return { bar: b.bar, text: (v, V, o) => { const s = b.text(v, V, o); return s === '∞' ? 'HOLD' : s; } }; };
   if (kind === 'fm4') { const k = V => fm4Times(V, chip); return { AR: ['atk', time('AR', k)], DR: ['dec', time('DR', k)], SL: ['lvl', db(15, 3)], SR: ['sr', holdT('SR', k)], RR: ['rel', time('RR', k)], TL: ['out', db(127, 0.75)] }; }
   if (kind === 'fm') return { AR: ['atk', time('AR', opllTimes)], DR: ['dec', time('DR', opllTimes)], SL: ['lvl', db(15, 3)], RR: ['rel', time('RR', opllTimes)], TL: ['out', db(63, 0.75)] };
   if (kind === 'sid') return { A: ['atk', time('A')], D: ['dec', time('D')], S: ['lvl', { bar: v => v / 15, text: v => Math.round(v / 15 * 100) + '%' }], R: ['rel', time('R')] };
@@ -198,17 +198,11 @@ function filterPad(V, cut, res, mode) {
 }
 
 /* ---------- the window's knob ---------- */
-let kid = 0;
+/* [12-19 こあ「つまみは添付画像スタイルの方がかっこいい」(a flat ring with the value written inside)] the window's knob:
+   no cap — a thin ring, the value's arc on it and a dot where it stands, the value in the middle, the name above */
 function dressKnob(w) {
-  const svg = w.querySelector('svg'); if (!svg || svg.querySelector('.ktk')) return w;
-  const id = 'kcap' + (++kid), defs = document.createElementNS(NS, 'defs');
-  defs.innerHTML = `<radialGradient id="${id}" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#3a4452"/><stop offset=".55" stop-color="#1b222c"/><stop offset="1" stop-color="#0d1218"/></radialGradient>`;
-  const tk = document.createElementNS(NS, 'g'); tk.setAttribute('class', 'ktk');
-  for (let i = 0; i <= 10; i++) { const a = (-135 + 27 * i) * Math.PI / 180, l = document.createElementNS(NS, 'line'), r1 = i % 5 ? 15.6 : 15.1; l.setAttribute('x1', (17 + r1 * Math.sin(a)).toFixed(2)); l.setAttribute('y1', (17 - r1 * Math.cos(a)).toFixed(2)); l.setAttribute('x2', (17 + 16.8 * Math.sin(a)).toFixed(2)); l.setAttribute('y2', (17 - 16.8 * Math.cos(a)).toFixed(2)); tk.append(l); }
-  svg.prepend(defs, tk);
-  const kb = svg.querySelector('.kb'); kb.setAttribute('r', '10.2'); kb.setAttribute('fill', `url(#${id})`);
-  const kp = svg.querySelector('.kp'); kp.setAttribute('y2', '9.2'); kp.setAttribute('y1', '13');
-  svg.setAttribute('viewBox', '-0.5 -0.5 35 35');
+  const svg = w.querySelector('svg'); if (!svg || w.classList.contains('pk')) return w;
+  const kp = svg.querySelector('.kp'); kp.setAttribute('x1', '17'); kp.setAttribute('x2', '17'); kp.setAttribute('y1', '4'); kp.setAttribute('y2', '4');   // (the pointer as a dot on the ring)
   w.classList.add('pk');
   return w;
 }

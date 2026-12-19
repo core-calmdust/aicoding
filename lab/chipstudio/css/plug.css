@@ -5,7 +5,7 @@
   box-shadow:0 28px 70px rgba(0,0,0,.62),0 6px 18px rgba(0,0,0,.4),0 0 0 1px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
   user-select:none;-webkit-user-select:none;overflow:hidden;--pa:#5ee0c0;--pm:#7d8898;--pl:rgba(255,255,255,.07)}
 .pw.top{box-shadow:0 34px 90px rgba(0,0,0,.7),0 8px 22px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.55),0 0 0 1px color-mix(in srgb,var(--pa) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.07)}
-.pw.mv{cursor:grabbing}
+.pw.mv{cursor:grabbing;will-change:transform}
 .pw.fl{animation:pwfl .5s ease}
 @keyframes pwfl{0%{box-shadow:0 0 0 2px var(--pa),0 28px 70px rgba(0,0,0,.6)}100%{}}
 .pw button{font:inherit;color:inherit;cursor:pointer}
@@ -427,21 +427,20 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .envpad .eplb span.out{color:#c9d2dd}
 .mod.haspad>.envpad canvas{height:calc(150px*var(--fz,1))}
 .ops4 .op.haspad .envpad canvas{height:calc(140px*var(--fz,1))}
-/* the knob: a cap in a ring of ticks */
-.pw[data-id^="inst"] .knob.pk{min-width:54px;gap:2px}
-.pw[data-id^="inst"] .knob.pk.h{flex-direction:column;gap:2px}
-.pw[data-id^="inst"] .knob.pk.h .ktx{align-items:center}
-.pw[data-id^="inst"] .knob.pk svg{width:calc(46px*var(--fz,1));height:calc(46px*var(--fz,1));overflow:visible}
-.pw[data-id^="inst"] .knob.pk.xs svg{width:calc(40px*var(--fz,1));height:calc(40px*var(--fz,1))}
-.pw[data-id^="inst"] .knob.pk .ktk line{stroke:rgba(255,255,255,.22);stroke-width:.8;stroke-linecap:round}
-.pw[data-id^="inst"] .knob.pk .kb{stroke:rgba(0,0,0,.6);stroke-width:.8;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.55))}
-.pw[data-id^="inst"] .knob.pk .kt{stroke:rgba(255,255,255,.07);stroke-width:2.6;stroke-linecap:round}
-.pw[data-id^="inst"] .knob.pk .ka{stroke-width:2.6;stroke-linecap:round;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--acc) 70%,transparent))}
-.pw[data-id^="inst"] .knob.pk .kp{stroke:#f2f5f9;stroke-width:1.9;stroke-linecap:round}
-.pw[data-id^="inst"] .knob.pk svg:hover .kb{stroke:color-mix(in srgb,var(--acc) 60%,transparent)}
-.pw[data-id^="inst"] .knob.pk .kv{font:600 calc(12.5px*var(--fz,1)) var(--mono);color:#e9eef5;background:rgba(0,0,0,.32);border-radius:4px;padding:0 5px;margin-top:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.pw[data-id^="inst"] .knob.pk .kl{font:700 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.1em;color:color-mix(in srgb,var(--acc) 50%,#aeb8c5);margin-top:2px;text-transform:uppercase}
+/* the knob: a flat ring, the value inside, the name above */
+.pw[data-id^="inst"] .knob.pk{display:grid;grid-template-columns:auto;justify-items:center;align-items:center;min-width:52px;row-gap:3px}
+.pw[data-id^="inst"] .knob.pk .ktx{display:contents}
+.pw[data-id^="inst"] .knob.pk .kl{grid-row:1;grid-column:1;font:700 calc(10.5px*var(--fz,1)) var(--mono);letter-spacing:.1em;color:color-mix(in srgb,var(--acc) 50%,#aeb8c5);text-transform:uppercase;margin:0;max-width:72px}
 :lang(ja) .pw[data-id^="inst"] .knob.pk .kl{letter-spacing:.02em}
+.pw[data-id^="inst"] .knob.pk svg{grid-row:2;grid-column:1;width:calc(44px*var(--fz,1));height:calc(44px*var(--fz,1));overflow:visible}
+.pw[data-id^="inst"] .knob.pk.xs svg{width:calc(40px*var(--fz,1));height:calc(40px*var(--fz,1))}
+.pw[data-id^="inst"] .knob.pk .kv{grid-row:2;grid-column:1;pointer-events:none;font:600 calc(11px*var(--fz,1)) var(--mono);color:#e9eef5;background:none;padding:0;margin:0;box-shadow:none;letter-spacing:-.02em;max-width:calc(40px*var(--fz,1));overflow:hidden;text-overflow:clip;text-align:center}
+.pw[data-id^="inst"] .knob.pk .kb{fill:rgba(0,0,0,.18);stroke:none}
+.pw[data-id^="inst"] .knob.pk .kc{display:none!important}
+.pw[data-id^="inst"] .knob.pk .kt{stroke:rgba(255,255,255,.13);stroke-width:1.5;stroke-linecap:round}
+.pw[data-id^="inst"] .knob.pk .ka{stroke-width:1.8;stroke-linecap:round;filter:drop-shadow(0 0 2.5px color-mix(in srgb,var(--acc) 70%,transparent))}
+.pw[data-id^="inst"] .knob.pk .kp{stroke:var(--acc);stroke-width:4.2;stroke-linecap:round;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--acc) 80%,transparent))}
+.pw[data-id^="inst"] .knob.pk svg:hover .kt{stroke:rgba(255,255,255,.25)}
 .pw[data-id^="inst"] .krow{gap:8px 14px}
 /* the switches: lit pills */
 .pw[data-id^="inst"] .led{border-radius:999px;background:linear-gradient(#141a22,#0d1218);border-color:rgba(255,255,255,.09);padding:0 10px 0 8px}
@@ -496,10 +495,6 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .pw[data-id^="inst"] .iwau svg{width:13px;height:13px;fill:currentColor;stroke:none}
 /* the chord arpeggio: one slim row */
 .pw[data-id^="inst"] .krow.arp{margin-top:8px;padding-top:8px;gap:10px}
-.pw[data-id^="inst"] .krow.arp .knob.pk{flex-direction:row;min-width:0;gap:6px}
-.pw[data-id^="inst"] .krow.arp .knob.pk svg{width:calc(30px*var(--fz,1));height:calc(30px*var(--fz,1))}
-.pw[data-id^="inst"] .krow.arp .knob.pk .ktx{align-items:flex-start}
-.pw[data-id^="inst"] .krow.arp .knob.pk .kl{margin-top:0}
 .pw[data-id^="inst"] .krow.arp .rl{font:700 calc(11px*var(--fz,1)) var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--acc) 50%,#aeb8c5)}
 .pw[data-id^="inst"] .iwgrid .mod.iwc>.mhd{min-height:calc(28px*var(--fz,1));margin-bottom:8px}
 .pw[data-id^="inst"] .iwgrid.wide{align-items:stretch}
