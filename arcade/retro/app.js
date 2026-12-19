@@ -24,7 +24,7 @@ ls.addEventListener('change', () => { lang = ls.value; try { localStorage.setIte
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = T(e.dataset.t); });
-  if (game) { $('ttl').innerHTML = esc(titleOf(game)) + '<small>' + esc(T(game.sys)) + '</small>'; document.title = titleOf(game) + ' — ' + T(game.sys); buildPad(); }
+  if (game) { { const S = (window.RETRO_SYSTEMS || []).find((x) => x.id === game.sys); $('ttl').innerHTML = '<span class="tn">' + esc(titleOf(game)) + '</span><small' + (S ? ` style="--sc:${S.color}"` : '') + '>' + esc(S ? S.tab : T(game.sys)) + '</small>'; } document.title = titleOf(game) + ' — ' + T(game.sys); buildPad(); }
   else { document.title = 'BITBOX CONSOLE — ' + T('lobbyT'); RetroPortal.render(); }
   if (ovKind) ovRefresh();
   showHint();

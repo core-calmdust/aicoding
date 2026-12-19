@@ -8,11 +8,22 @@ body.lobby{--ink:#1d140c;--paper:#eef0f5;--pk:#ff3d6e;--cy:#22b8e8;--ye:#ffd23f;
   color:var(--ink);background:radial-gradient(circle at 1px 1px,rgba(29,20,12,.09) 1.2px,transparent 1.8px) 0 0/16px 16px,#eff1f5;height:auto;min-height:100%}
 html:has(body.lobby){background:#eff1f5}
 
-/* ---------- the header, in the library's colours (as body.lib on BITBOX ARCADE) ---------- */
-body.lobby #top{background:rgba(255,255,255,.96);border-bottom:2.5px solid var(--ink);color:var(--ink)}
-body.lobby #top .home,body.lobby #top .hb{border:2px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 2px 0 var(--ink)}
-body.lobby #top .hb:hover,body.lobby #top .home:hover{background:#ffe9a8}
-body.lobby .brand span{color:var(--ink);font-weight:600}
+/* ---------- the header, in the library's colours (as body.lib on BITBOX ARCADE) — the portal and the play screen alike
+   (こあ2 2026-12-19「プレイ中の画面上が旧ポータルのデザインなので現在のものに合わせて欲しい」). Not when the screen is
+   held sideways (body.lsp): there the header is only icons floating at the screen's sides (app.css). ---------- */
+body:not(.lsp) #top{--ink:#1d140c;--pk:#ff3d6e;--cy:#22b8e8;--ye:#ffd23f;background:rgba(255,255,255,.96);border-bottom:2.5px solid var(--ink);color:var(--ink);gap:8px}
+body:not(.lsp) #top .home,body:not(.lsp) #top .hb{border:2px solid var(--ink);background:#fff;color:var(--ink);box-shadow:0 2px 0 var(--ink);border-radius:11px}
+body:not(.lsp) #top .hb:hover,body:not(.lsp) #top .home:hover{background:#ffe9a8}
+body:not(.lsp) #top .hb:active,body:not(.lsp) #top .home:active{transform:translateY(2px);box-shadow:none}
+body:not(.lsp) #top #btnRot[aria-pressed="true"]{background:var(--ye);color:var(--ink);border-color:var(--ink)}
+#top .brand span{color:#1d140c;font-family:'Fredoka',var(--ui);font-weight:700;font-size:13px;letter-spacing:.16em}
+#top .brand i{font-family:'Fredoka',var(--ui);font-weight:700;font-size:10px;letter-spacing:.08em;line-height:1;padding:3px 7px 2px;border-radius:999px;background:#ff3d6e;color:#fff;border:2px solid #1d140c}
+/* the title being played: the name in the library's letters, its console as the chip the tabs use */
+body:not(.lsp) #top .ttl{display:flex;align-items:center;gap:8px;border-left:2px solid rgba(29,20,12,.18);color:var(--ink);font-family:'Fredoka',var(--ui);font-weight:700;font-size:15px;letter-spacing:.02em}
+body:not(.lsp) #top .ttl:empty{display:none}
+#top .ttl .tn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#top .ttl small{flex:none;display:inline-flex;align-items:center;gap:5px;margin:0;padding:2px 9px 1px;border-radius:999px;border:2px solid #1d140c;background:#fff;color:#1d140c;font-family:'Fredoka',var(--ui);font-weight:700;font-size:11.5px;letter-spacing:.05em;direction:ltr}
+#top .ttl small::before{content:'';width:9px;height:9px;border-radius:3px;background:var(--sc,#ffd23f);box-shadow:0 0 0 1.5px #1d140c}
 
 /* ---------- the page ---------- */
 #lobby{max-width:1360px;margin:0 auto;padding:calc(var(--hdr) + 20px) max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
@@ -262,14 +273,17 @@ html[dir=rtl] .rd-info{padding:50px 18px 34px 44px}
 }
 @media (prefers-reduced-motion:reduce){.slot,.slot .turn,.slot .ct,.rd-turn.anim,.rd-card,.fc-c{transition:none}.rd-cart,.slot.was .turn{animation:none}}
 /* the options pop-up over the library, in its colours */
-body.lobby .pop{background:#fff;color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink),0 16px 30px rgba(29,20,12,.25)}
-body.lobby .pop .row{color:var(--ink);font-weight:600}body.lobby .pop .row:hover{background:rgba(29,20,12,.07)}
-body.lobby .pop .tg i{background:#d6d3dc}body.lobby .pop .tg[aria-pressed=true] i{background:var(--cy)}
-body.lobby .pop select{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;padding:3px 6px}
-body.lobby kbd{color:var(--ink);border-color:var(--ink);background:var(--paper)}
+/* the options panel: white card, ink rim — on the portal and the play screen */
+#top .pop{background:#fff;color:#1d140c;border:2.5px solid #1d140c;box-shadow:0 4px 0 #1d140c,0 16px 30px rgba(29,20,12,.25)}
+#top .pop .row{color:#1d140c;font-weight:600}#top .pop .row:hover{background:rgba(29,20,12,.07)}
+#top .pop .tg i{background:#d6d3dc}#top .pop .tg[aria-pressed=true] i{background:#22b8e8}
+#top .pop select{font:inherit;font-weight:600;color:#1d140c;background:#fff;border:2px solid #1d140c;border-radius:8px;padding:3px 6px}
+#top .pop kbd{color:#1d140c;border-color:#1d140c;background:#eef0f5}
 
 /* the ZIP being made (zip.js): the arrow nods until the file is handed over */
 .rbtn.busy{cursor:progress;background:#fff7da}
 .rbtn.busy svg,.mi.dl.busy svg{animation:zNod .8s ease-in-out infinite}
 @keyframes zNod{50%{transform:translateY(3px)}}
 @media (prefers-reduced-motion:reduce){.rbtn.busy svg,.mi.dl.busy svg{animation:none}}
+/* a phone held upright: the logo and the buttons take the bar; the title is on the title card and the pause menu */
+@media (max-width:600px){body:not(.lsp) #top .ttl{display:none}}
