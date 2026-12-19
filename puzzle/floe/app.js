@@ -4,6 +4,10 @@
    so a stage's ★★★ is the fewest shoves, not a time; the record keeps the best time and the fewest shoves.) */
 (function () {
 'use strict';
+if (/[?&]dbg/.test(location.search)) { const out = m => { let p = document.getElementById('dbgOut'); if (!p) { p = document.createElement('pre'); p.id = 'dbgOut'; p.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;background:#300;color:#fff;font:11px monospace;margin:0;padding:4px;white-space:pre-wrap'; document.body.appendChild(p); } p.textContent += m + '\n'; };
+  window.addEventListener('error', e => out('ERR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno));
+  window.addEventListener('unhandledrejection', e => out('REJ ' + (e.reason && (e.reason.stack || e.reason))));
+  const ce = console.error; console.error = (...a) => { out('CE ' + a.map(x => x && x.stack || String(x)).join(' ')); ce.apply(console, a); }; }   // DBG
 const HE = window.FloeEngine, HB = window.FloeBoard, SND = window.FloeSound, I = window.FLOE_I18N;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
