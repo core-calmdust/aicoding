@@ -230,7 +230,11 @@ function accomp(chart, pats, o) {
         k += m - 1; st += m - 1; continue;
       }
       if (c === '.' || c === '-') { if (c === '.' || lastP == null) out += ' r16'; else out += ' ^16'; continue; }
-      const v = voicing(TL[s0 + k], base); put(o.inst || 'acc', v[Math.min(v.length - 1, +c)], 1, vAt(bar, st));
+      const v = voicing(TL[s0 + k], base), q = (o.leadP || [])[s0 + k];
+      let i = Math.min(v.length - 1, +c);
+      // an appoggiatura in the tune keeps its sting: the arpeggio steps off the tone it leans on (a half step below it)
+      if (q != null && ((q - v[i]) % 12 + 12) % 12 === 1) i = i > 0 ? i - 1 : i + 1;
+      put(o.inst || 'acc', v[i], 1, vAt(bar, st));
     }
   }
   return out;
@@ -364,6 +368,24 @@ for (const q in ARPS) {
   ins('vca_' + q, Object.assign(sus([14, 12, 10, 9, 8, 7, 6, 5], [3, 2, 1, 0]), { arp: ARPS[q], arpLoop: 0, duty: [1] }));
   ins('vcp_' + q, Object.assign(sus([10, 9, 9, 8, 8, 8, 7, 7, 7, 7, 6], [4, 3, 2, 1, 0]), { arp: ARPS[q], arpLoop: 0, duty: [3] }));
 }
+// (2026-12-19⑤, こあ2「全体的にスカって聞こえるので、アルペジエーターをうまく活用して表情を」「ベースを連打だけではなくフレージングを」)
+// the backing chords spread over two octaves and walk up and back down, two frames a tone: rs_ struck (stabs, held chords),
+// rw_ pumping (each retrigger swells back in); rSawG the saw bass with an octave flick on every attack, played as a line;
+// rCtr the counter-melody's voice (a VRC6 pulse that swells in, thins as it holds, a slow vibrato); vacc / vans the written-out
+// arpeggio and its answering line on the second pulse
+const WIDE = { M: [0, 7, 12, 16, 19, 24], m: [0, 7, 12, 15, 19, 24], '7': [0, 7, 10, 16, 19, 22], m7: [0, 7, 10, 15, 19, 22], maj7: [0, 7, 11, 16, 19, 23], sus4: [0, 7, 12, 17, 19, 24], dim: [0, 6, 12, 15, 18, 24], '6': [0, 7, 9, 16, 19, 21], add9: [0, 7, 14, 16, 19, 26], '5': [0, 7, 12, 19, 24, 31] };
+const upDown = a => a.concat(a.slice(1, -1).reverse()), frames2 = (a, k) => a.flatMap(x => Array(k).fill(x));
+for (const q in WIDE) {
+  const ud = frames2(upDown(WIDE[q]), 2);
+  ins('rs_' + q, Object.assign(sus([14, 13, 12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 8, 7], [5, 3, 2, 1, 0]), { arp: ud, arpLoop: 0, duty: [3, 3, 2] }));
+  ins('rw_' + q, Object.assign(sus([2, 4, 6, 8, 9, 10, 11, 11, 11, 10, 10, 10, 10, 9], [5, 3, 2, 1, 0]), { arp: ud, arpLoop: 0, duty: [3, 3, 2, 2] }));
+}
+ins('rSawG', Object.assign(sus([15, 15, 14, 14, 13, 13, 13, 12, 12, 12, 12, 11], [7, 4, 1, 0]), { arp: [12, 0, 0], arpLoop: 2 }));
+const CTR_VIB = [1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1, 1, 1];
+ins('rCtr', Object.assign(sus([7, 10, 12, 13, 13, 12, 12, 12, 11, 11, 11, 11, 11, 10, 10, 10, 10, 10, 9], [6, 4, 2, 1, 0]),
+  { duty: [3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2], dutyLoop: 16, pit: Array(16).fill(0).concat(CTR_VIB), pitLoop: 16 }));
+ins('rCtrS', { vol: [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], duty: [3, 3, 2] });
+ins('rEcho', Object.assign(sus([9, 10, 9, 9, 8, 8, 8, 7], [5, 3, 1, 0]), { duty: [3] }));
 
 /* ---- the arranger's tools ---- */
 // frames → MML lengths that add up to them exactly (whole / L must come out whole): "4 ^16"
@@ -609,7 +631,7 @@ function overlay(src, t16, adds) {
 }
 // the bass with approach notes: like gen(), plus 'a' = a half step below or above the next chord's root (whichever is
 // nearer), 's' = the scale step leading to it, 'o' = the octave below
-function walk(chart, pats, base, sc) {
+function walk(chart, pats, base, sc, leadP) {
   const B = bars(chart); let out = '';
   const rootAt = (bi, i) => { const cs = B[bi]; return cs[Math.min(cs.length - 1, Math.floor(i * cs.length / 16))]; };
   B.forEach((cs, bi) => {
@@ -626,6 +648,9 @@ function walk(chart, pats, base, sc) {
       else if (c === 'o') midi = root - 12;
       else midi = { 1: root, 3: root + ch.iv[1], 5: root + ch.iv[2], 8: root + 12, 6: root + ch.iv[2] - 12, 7: root + (ch.iv[3] != null ? ch.iv[3] : 10) }[c];
       if (midi == null) throw new Error('walk char ' + c);
+      // where the tune leans a half step onto this tone, the bass takes the root (or the fifth) and lets it ring
+      const leans = p => leadP && Array.from({ length: n }, (_, k) => leadP[bi * 16 + i + k]).some(q => q != null && ((q - p) % 12 + 12) % 12 === 1);
+      if (leans(midi)) midi = [root, root + ch.iv[2], root + 12].find(p => !leans(p)) ?? midi;
       out += ` =${midi} ${lenTok(n)}`; i += n;
     }
   });
@@ -724,40 +749,80 @@ function echoOf(src, t16, delay, dv, total, inst) {
   const out = evs(src, t16).ev.map(e => Object.assign({}, e, { t: e.t + delay, v: clampV(e.v - dv), inst: inst || e.inst })).filter(e => e.t < total).map(e => Object.assign(e, { d: Math.min(e.d, total - e.t) }));
   return mml(out, total, 16 * t16);
 }
-/* the band (2026-12-19③, こあ2「空間をなくすくらいアルペジオなどでアレンジを詰めまくったり、音色を多数切り替えて表情をつける」):
-   every section filled from top to bottom —
-     P1 the tune, a colour per note, runs across its rests       P2 its echo (A), a 12.5% harmony (B), the tune in thirds (A')
-     V1 chip chords (the close triad a tone a frame): stabs in a rhythm (A, A'), held (B)
-     V2 a pluck running the chord within an octave in sixteenths (eighths in B), or the song's own figure
-     S  the saw bass, an octave over        T  the triangle bass walking in octaves, with the triangle kick under the bass drum
-   (2026-12-19④, こあ2「アルペジオの使い方とかオーケストラを意識しすぎ…もっとチップチューンとして」: no strings, brass or
-   timpani any more — chip voices, close-triad arpeggios, a saw bass)
-   o = { t16, sc, secs: ['L' | { kind: 'A' | 'B' | 'A2', mel, chart, kicks?, runTo? }], arpBase, brkLo, boneBase, bassBase,
-         bass: { A, B, A2 } patterns, arp / brk / bone: per-kind pattern overrides, v2: (sec) => MML for V2 instead, legatoB, echo } */
+/* the band (2026-12-19⑤). こあ2: ③「空間をなくすくらいアルペジオなどでアレンジを詰めまくったり、音色を多数切り替えて表情」
+   ④「オーケストラを意識しすぎ…もっとチップチューンとして」 ⑤「全体的にスカって聞こえるので、アルペジエーターをうまく活用して
+   表情を（ツェッペリンのアレンジはそこが上手くできてました）」「ベースを連打だけではなくフレージングを」. Every section:
+     P1 the tune, a colour per note (play tim), runs across its rests
+     P2 a written-out arpeggio over a two-octave voicing in sixteenths, louder on the beat and over an 8-bar arc; where the
+        tune rests or holds it drops the arpeggio for an answering line (accomp)
+     V1 the two-octave fast-arpeggio chords (2 frames a tone, up and back down) in a rhythm: stabs (A), held (B), pumping (A')
+     V2 the tune's echo (A), a counter-melody that moves where the tune rests and holds where it is busy (B, A')
+     S  the saw bass as a line: chord tones, octave leaps, passing and approach notes, two-bar phrases
+     T  the triangle holding the roots under it, with the triangle kick under the bass drum
+   o = { t16, sc, secs: ['L' | { kind, mel, chart, kicks? }], accBase, wideBase, sawBase, bassBase, ctr: { lo, hi },
+         acc / wide / saw / tri: per-kind pattern overrides, legatoB, echo } */
 function band(o) {
   const t16 = o.t16, whole = 16 * t16, out = { P1: '', P2: '', V1: '', V2: '', S: '', T: '' };
+  const ACC = { A: ['0123454321012345', '0213243502132435'], B: ['0-2-4-3-1-3-5-3-', '0-2-4-5-4-3-2-1-'], A2: ['0123454321012345', '5432101234543210', '0123432101234543', '5432123454321012'] };
+  const WIDEP = { A: ['F..F..F.F..F..F.', 'F..F..F.F..F.F.F'], B: ['F-------F-------', 'F-------F---F---'], A2: ['F-F-F-F-F-F-F-F-', 'F-F-F-F-F-F-F---'] };
+  const SAW = { A: ['1--1--5-8--5--3-', '1--1--5-8-7-5-s-'], B: ['1---5---8---5-3-', '1---8---5---3-a-'], A2: ['1-8-1-5-8-5-3-5-', '1-8-1-5-8-5-3-a-'] };
+  const TRI = { A: ['1-------1-------'], B: ['1---------------'], A2: ['1-------1---1---'] };
   for (const s of o.secs) {
     if (s === 'L') { for (const k in out) out[k] += ' L'; continue; }
-    const len = bars(s.chart).length * whole, kind = s.kind;
+    const len = bars(s.chart).length * whole, steps = len / t16, kind = s.kind, plain = strip(s.mel);
     const p1 = play(s.mel, { t16, sc: o.sc, chart: s.chart, orn: kind === 'A2' ? 2 : 1, legato: kind === 'B' && !!o.legatoB, tim: true, fill: true });
     out.P1 += ' ' + p1;
-    // P2: the tune's echo (A), a harmony line in 12.5% (B), the tune in thirds with its own colours (A')
-    out.P2 += ' ' + (kind === 'A' ? echoOf(p1, t16, o.echo || 3 * t16, 5, len) : kind === 'B' ? hornsOn(s.mel, s.chart, t16, o.sc, 9)
-      : play('@rTpt v10 ' + harm(strip(s.mel), s.chart, t16), { t16, sc: o.sc, chart: s.chart, orn: 0, tim: true }));
-    const ap = ((o.arp || {})[kind]) || { A: '1.11.11.1.11.1.1', B: '1-------1-------', A2: '1.111.111.111.11' }[kind];
-    out.V1 += ` v${kind === 'B' ? 9 : 11} ` + arps(s.chart, ap, o.arpBase, /-{4}/.test(ap) ? 'vcp' : 'vca');
-    if (o.v2) out.V2 += ' ' + o.v2(s);
-    else {
-      const bp = ((o.brk || {})[kind]) || { A: '0121012101210121', B: '0.1.2.1.0.1.2.1.', A2: '0123012301230123' }[kind];
-      out.V2 += ' ' + mml(broken(s.chart, t16, o.brkLo, o.brkLo + 12, bp, kind === 'B' ? 6 : 7), len, whole);
-    }
-    const bone = ((o.bone || {})[kind]) || { A: '1..1..1.1..1..1.', B: '1-------1-------', A2: '1.1.1.1.1.1.1.1.' }[kind];
-    out.S += (kind === 'B' ? ' @rBone v9 ' : ' @rBoneX v11 ') + gen(s.chart, bone, o.boneBase);
-    const bass = '@rBass q5 ' + walk(s.chart, o.bass[kind], o.bassBase, o.sc);
+    const mask = leadMask(plain, t16, steps), leadP = [];
+    for (const e of Chip_.compileLine(plain, { t16, macros: {}, instIdx: () => 0 }).ev) for (let k = Math.round(e.t / t16); k < Math.round((e.t + e.d) / t16) && k < steps; k++) leadP[k] = e.p;
+    const pk = (m, d) => ((m || {})[kind]) || d[kind];
+    out.P2 += ' ' + (o.p2 ? o.p2(s) : accomp(s.chart, pk(o.acc, ACC), { base: o.accBase, vol: kind === 'B' ? 7 : 8, mask, leadP, scale: o.sc, inst: 'acc', ansInst: 'ans' }));
+    out.V1 += ` v${kind === 'B' ? 9 : 10} ` + arps(s.chart, pk(o.wide, WIDEP), o.wideBase, kind === 'A2' ? 'rw' : 'rs');
+    out.V2 += ' ' + (kind === 'A' ? echoOf(p1, t16, o.echo || 3 * t16, 5, len, 'rEcho') : '@rCtr ' + counter(s.chart, mask, 0, Object.assign({ v: 11, leadP, scale: o.sc, motion: kind === 'B' ? 0.7 : 0.85 }, o.ctr || {})));
+    const saw = pk(o.saw, SAW), tri = pk(o.tri, TRI);
+    out.S += ' @rSawG v13 ' + walk(s.chart, saw, o.sawBase, o.sc, leadP);
+    const bass = '@rBass ' + walk(s.chart, tri, o.bassBase, o.sc);
     out.T += ' ' + (s.kicks && s.kicks.length ? kickBass(bass, t16, s.kicks) : bass);
   }
   return out;
 }
+function counter(chart, mask, off, o) {
+  const TL = timeline(chart), n = TL.length, lo = o.lo || 55, hi = o.hi || 72, v = o.v || 11, LP = o.leadP || [];
+  const tonesOf = (ch, which) => { const r = ch.pc, out = []; for (const iv of which.map(w => ch.iv[w]).filter(x => x != null)) for (let p = lo; p <= hi; p++) if (((p - r - iv) % 12 + 12) % 12 === 0) out.push(p); return out; };
+  const byNear = (arr, x) => [...arr].sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  // never a half step (or major seventh) against the lead while both sound
+  const clear = (p, st, len) => { for (let k = 0; k < len; k++) { const q = LP[off + st + k]; if (q != null) { const iv = ((q - p) % 12 + 12) % 12; if (iv === 1 || iv === 11) return false; } } return true; };
+  const pick = (cands, st, len) => cands.find(p => clear(p, st, len));
+  let prev = Math.round((lo + hi) / 2), out = '', inst = '', run = 0, lastP = null;
+  const put = (ins, p, len, vv) => {
+    if (p === lastP && len < 8 && run + len <= 16) { out += ' ^' + lenTok(len).replace(/ \^/g, ' ^').replace(/\^\^/g, '^'); run += len; prev = p; return; }
+    if (ins !== inst) { out += ' @' + ins; inst = ins; } out += ` v${Math.max(1, Math.min(15, vv))} =${p} ${lenTok(len)}`; prev = p; lastP = p; run = len; };
+  const rest = len => { out += ' r' + lenTok(len).replace(/ \^/g, ' r').replace(/\^/g, ''); lastP = null; };
+  const SC = o.scale, inSc = p => !SC || SC.includes(((p % 12) + 12) % 12);
+  const rubs = (ch, q) => !ch.iv.some(x => (ch.pc + x - q) % 12 === 0) && ch.iv.some(x => (ch.pc + x + 1 - q) % 12 === 0);
+  const leanTo = (ch, goal, dir) => { let p = goal - dir; if (rubs(ch, p)) while (!inSc(p)) p -= dir; return p; };   // the half step, or the scale tone where the half step rubs
+  for (let s0 = 0; s0 < n; s0 += 8) {
+    const ch = TL[s0], nx = TL[Math.min(n - 1, s0 + 8)], bar = Math.floor(s0 / 16), half = (s0 % 16) / 8;
+    let busy = 0; for (let k = 0; k < 8; k++) if (mask[off + s0 + k] === 2) busy++;
+    const guides = tonesOf(ch, [1, 3]).length ? tonesOf(ch, [1, 3]) : tonesOf(ch, [1, 2]), all = tonesOf(ch, [0, 1, 2, 3]);
+    const vb = v + arc8[bar % 8] - 1;
+    const move = busy < 3 && (o.motion == null || ((bar * 2 + half) * 0.618) % 1 < o.motion);
+    if (!move) { const g = pick(byNear(guides, prev).concat(byNear(all, prev)), s0, 8); if (g == null) rest(8); else put('rCtr', g, 8, vb); continue; }
+    // the figure: a chord tone, two more stepping toward the goal, then the lean into it
+    const g = pick(byNear(guides, prev).concat(byNear(all, prev)), s0, 2) ?? byNear(all, prev)[0];
+    const goals = tonesOf(nx, [1, 3]).length ? tonesOf(nx, [1, 3]) : tonesOf(nx, [0, 1]);
+    const goal = byNear(goals, g + (g > (lo + hi) / 2 ? -3 : 3))[0], dir = goal >= g ? 1 : -1, ct = all.sort((a, b) => a - b);
+    const path = [g]; for (let k = 0; k < 2; k++) { const last = path[path.length - 1], nxp = dir > 0 ? ct.find(p => p > last) : [...ct].reverse().find(p => p < last); path.push(nxp == null ? last : nxp); }
+    const shape = (bar + half) % 3;   // three rhythms so the figures do not tick like a clock
+    const lens = shape === 0 ? [2, 2, 2, 2] : shape === 1 ? [3, 1, 2, 2] : [4, 2, 2], notes = shape === 2 ? [path[0], path[2]] : [path[0], path[1], path[2]];
+    const leanSt = s0 + 6, lean0 = nx === ch ? path[2] : leanTo(ch, goal, dir > 0 ? 1 : -1);
+    const lean = clear(lean0, leanSt, 2) ? lean0 : pick(byNear(ct, lean0), leanSt, 2);
+    let st = 0;
+    notes.forEach((p, i) => { const L = lens[i], q = clear(p, s0 + st, L) ? p : pick(byNear(ct, p), s0 + st, L); if (q == null) rest(L); else put(i === 0 || L >= 2 && i !== 1 ? 'rCtr' : 'rCtrS', q, L, vb + (i === 0 ? 1 : 0)); st += L; });
+    if (lean == null) rest(2); else put('rCtr', lean, 2, vb);
+  }
+  return out;
+}
+
 
 const BB_S = [10, 0, 2, 3, 5, 7, 9], D_MIX = [2, 4, 6, 7, 9, 11, 0], G_MIN = [7, 9, 10, 0, 2, 3, 5, 6], E_MIN = [4, 6, 7, 9, 11, 0, 2, 3];
 const A_MIN = [9, 11, 0, 2, 4, 5, 7, 8], D_MIN = [2, 4, 5, 7, 9, 10, 0, 1], F_MIN = [5, 7, 8, 10, 0, 1, 3, 4], C_MIN = [0, 2, 3, 5, 7, 8, 10, 11];
@@ -790,15 +855,14 @@ const tiK = kits([[[DR('k:f............... c:f............... T:........b.c.....
   [eight('k:d.....8.a....... s:..5.c.56..5.c.57 c:f............... m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..5.c.57 m:4343434343434343', 'k:d.....8.a....... s:..5.c.56..9.bcde m:4343434343434343', null, 'k:d.......d....... s:..5.c...9abcdeff c:..............f.'), 6]]);
 const tiRun = runInto(70, BB_S, 6, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
 const [tiI1, tiI2] = strings(TI_I, 6, 55, 72), [tiA1, tiA2v] = strings(TI_A, 6, 55, 72), [tiB1, tiB2] = strings(TI_B, 6, 55, 72);
-const tiB_ = band({ t16: 6, sc: BB_S, arpBase: 58, brkLo: 62, boneBase: 46, bassBase: 34, hornLo: 58,
-  bass: { A: '1.8.1.8.5.8.1.a.', B: '1.8.5.8.3.8.5.s.', A2: '181858581818585a' },
+const tiB_ = band({ t16: 6, sc: BB_S, accBase: 50, wideBase: 53, sawBase: 46, bassBase: 34,
   secs: ['L', { kind: 'A', mel: tiA, chart: TI_A, kicks: kicksIn(tiK, BARS(4, 6), BARS(12, 6)) }, { kind: 'B', mel: tiB, chart: TI_B, kicks: kicksIn(tiK, BARS(12, 6), BARS(20, 6)) },
     { kind: 'A2', mel: tiA2, chart: TI_A, kicks: kicksIn(tiK, BARS(20, 6), BARS(28, 6)) }] });
 const title = {
   t16: 6,
   P1: play(tiI, { t16: 6, chart: TI_I, sc: BB_S, orn: 0, tim: true, fill: true }) + tiB_.P1,
-  P2: hornsOn(tiI, TI_I, 6, BB_S, 10) + tiB_.P2,
-  V1: ' v11 ' + arps(TI_I, '1.....1.1.1.1...', 58, 'vfa') + tiB_.V1,
+  P2: accomp(TI_I, ['0.....0.0.0.0...', '0.....0.0.0.0...', '0.....3.2.1.0...', '0123454321012345'], { base: 50, vol: 8, scale: BB_S, inst: 'acc' }) + tiB_.P2,
+  V1: ' v11 ' + arps(TI_I, '1.....1.1.1.1...', 53, 'rs') + tiB_.V1,
   V2: mml(broken(TI_I, 6, 62, 74, '0121012101210121', 7), BARS(4, 6), 96) + tiB_.V2,
   S: '@rBoneX v12 ' + gen(TI_I, '1.......1...1...', 46) + tiB_.S,
   T: '@tbass q4 ' + gen(TI_I, '1.......1...1...', 34) + tiB_.T,
@@ -813,7 +877,7 @@ const start = {
   t16: 6, loop: false,
   P1: play(stMel, { t16: 6, chart: ST_C, sc: BB_S, orn: 0 }),
   P2: play('@rHornS v11 ' + harm(strip(stMel), ST_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
-  V1: ' v11 ' + arps(ST_C, '1.1.1...1.......', 58, 'vfa'), V2: mml(broken(ST_C, 6, 58, 82, '0123456765432100', 7), BARS(2, 6), 96),
+  V1: ' v11 ' + arps(ST_C, '1.1.1...1.......', 53, 'rs'), V2: mml(broken(ST_C, 6, 58, 82, '0123456765432100', 7), BARS(2, 6), 96),
   S: '@rBoneX v12 o3 d4 r8 d8 e-4 f4 | @rBone v11 o3 d2 r2',
   T: '@rTimp o2 b-4 r8 b-8 o3 e-4 f4 | o2 b-4 r2.',
   drums: 'v7 S24 v9 s24 v11 s24 v15 S8 S8 c4. v10 S12 v12 S12 v15 S12 | c4 T4 r2',
@@ -836,14 +900,14 @@ const e1K = kits([[[DR(E1G), DR('T:c.......b....... u:..98............ t:....a..
   [eight(E1K.replace('m:', 'c:f............... m:'), E1K, E1K.replace('s:....c.......c...', 's:....c.......cdef'), null, 'k:c.......c....... u:....cbca........ t:........cbca.... s:............dfff'), 6]]);
 const e1Run = runInto(74, D_MIX, 8, 24).map(n => Object.assign(n, { t: n.t + BARS(8, 6) - 24 }));
 const [e1C1, e1C2] = chug(E1_I, 6, 57, 74, 'x-.x-.x-x-.x-.x-'), [e1D1, e1D2] = chug(E1_A, 6, 57, 74, 'x-.x-.x-x-.x-.x-');
-const e1B_ = band({ t16: 6, sc: D_MIX, arpBase: 57, brkLo: 62, boneBase: 50, bassBase: 38, hornLo: 57,
-  bass: { A: '1.8.5.8.1.8.5.a.', B: '1.8.5.8.1.8.5.s.', A2: '181858581818585a' },
+const e1B_ = band({ t16: 6, sc: D_MIX, accBase: 50, wideBase: 55, sawBase: 50, bassBase: 38,
+  saw: { A: ['1--1--5-8--5--3-', '1--1--5-8-5-3-s-'] },
   secs: ['L', { kind: 'A', mel: e1A, chart: E1_A }, { kind: 'B', mel: e1B, chart: E1_B }, { kind: 'A2', mel: e1A2, chart: E1_A, kicks: kicksIn(e1K, BARS(18, 6), BARS(26, 6)) }] });
 const st1 = {
   t16: 6,
   P1: rest(2) + e1B_.P1,
   P2: rest(2) + e1B_.P2,
-  V1: ' v11 ' + arps(E1_I, '1..1..1.1..1..1.', 57, 'vfa') + e1B_.V1,
+  V1: ' v11 ' + arps(E1_I, '1..1..1.1..1..1.', 52, 'rs') + e1B_.V1,
   V2: '@rSpic v8 ' + e1C1 + e1B_.V2,
   S: '@rBone v9 ' + gen(E1_I, '1-------1-------', 50) + e1B_.S,
   T: '@rBass q5 ' + gen(E1_I, '1.....5.1.....5.', 38) + e1B_.T,
@@ -864,8 +928,8 @@ const c2K = kits(['L', [eight(C2G, C2G, C2G, null, 'k:c............... x:....c..
   [eight(C2T + ' c:c...............', C2T, 'T:c.......c.c..... x:......b......... s:............c.d.', null, 'T:c.c.c.c......... s:........9abcd.e.'), 8],
   [eight(C2M + ' o:a...............', C2M, C2M, null, 'k:c............... x:....c.......c.b. T:........b.b..... s:............9.c.'), 8]]);
 const c2Walk = 'o2 g4 a4 b-4 b4 | o3 d4 c4 o2 b-4 b4 | o3 c4 d4 e-4 e4 | o3 d4 c4 o2 b-4 a4 | o2 g4 a4 b-4 b4 | o2 g4 a4 b-4 o3 d4 | o3 e-4 d4 c4 o2 b-4 | o2 a4 f+4 d4 a4';
-const c2B_ = band({ t16: 8, sc: G_MIN, arpBase: 55, brkLo: 58, boneBase: 43, bassBase: 31, hornLo: 55, legatoB: true,
-  bass: { A: '1...3...5...a...', B: '1.......5.......', A2: '1.8.3.8.5.8.a.8.' }, arp: { A: '..1...1...1...1.', A2: '..1.1.1...1.1.11' },
+const c2B_ = band({ t16: 8, sc: G_MIN, accBase: 50, wideBase: 55, sawBase: 43, bassBase: 31, legatoB: true,
+  saw: { A: ['1---3---5---a---', '8---7---5---a---'], B: ['1-------5---3---', '1-------8---a---'], A2: ['1-8-3-8-5-8-a-8-', '1-5-3-5-8-5-a-5-'] }, wide: { A: ['..F...F...F...F.', '..F...F...F.F.F.'] },
   secs: ['L', { kind: 'A', mel: c2A, chart: C2_A, kicks: kicksIn(c2K, 0, BARS(8, 8)) }, { kind: 'B', mel: c2B, chart: C2_B }, { kind: 'A2', mel: c2A, chart: C2_A, kicks: kicksIn(c2K, BARS(16, 8), BARS(24, 8)) }] });
 const st2 = { t16: 8, P1: c2B_.P1, P2: c2B_.P2, V1: c2B_.V1, V2: c2B_.V2, S: c2B_.S, T: c2B_.T, N: c2K.N, D: c2K.D };
 
@@ -885,13 +949,13 @@ const g3K = kits([[[DR('T:c.....b.b....... s:..89c.....89c.b.'), DR('T:c.c.c.c..
   [eight(G3H.replace('h:', 'c:f............... h:'), G3H, 'k:c.....9.c.9..... s:....c..4..9.cdef h:848684868486....', null, 'k:c.......c....... s:....c........... u:........cbca.... t:............dcba c:...............f'), 5]]);
 const [g3I1, g3I2] = chug(G3_I, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3C1, g3C2] = chug(G3_A + ' ' + G3_B, 5, 55, 71, 'x-x-x-x-x-x-x-x-'), [g3D1, g3D2] = chug(G3_A, 5, 55, 71, 'x-xxx-xxx-xxx-xx');
 const g3Bass = (ch, pat) => '@rBass q5 ' + gen(ch, pat, 28);
-const g3B_ = band({ t16: 5, sc: E_MIN, arpBase: 55, brkLo: 59, boneBase: 40, bassBase: 28, hornLo: 55,
-  bass: { A: '1.1.8.1.1.1.5.8.', B: '1.1.8.1.1.1.5.8.', A2: '1.1.8.1.1.8.5.a.' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
+const g3B_ = band({ t16: 5, sc: E_MIN, accBase: 50, wideBase: 52, sawBase: 40, bassBase: 28,
+  saw: { A: ['1-18-15-18-15-3a', '1-18-15-18-17-5s'], B: ['1-5-8-5-1-5-8-5-', '3-5-8-5-1-5-8-a-'], A2: ['1-18-15-18-17-5a', '1-18-15-18-15-3s'] },
   secs: ['L', { kind: 'A', mel: g3A, chart: G3_A, kicks: kicksIn(g3K, BARS(2, 5), BARS(10, 5)) }, { kind: 'B', mel: g3B, chart: G3_B, kicks: kicksIn(g3K, BARS(10, 5), BARS(18, 5)) }, { kind: 'A2', mel: g3A, chart: G3_A, kicks: kicksIn(g3K, BARS(18, 5), BARS(26, 5)) }] });
 const st3 = {
   t16: 5,
   P1: rest(2) + g3B_.P1, P2: rest(2) + g3B_.P2,
-  V1: ' v11 ' + arps(G3_I, '1.1.1.1.1.1.1.1.', 55, 'vfa') + g3B_.V1,
+  V1: ' v11 ' + arps(G3_I, '1.1.1.1.1.1.1.1.', 50, 'rs') + g3B_.V1,
   V2: '@rSpic v8 ' + g3I1 + g3B_.V2,
   S: '@rBone v10 ' + gen(G3_I, '1-------1---5---', 40) + g3B_.S,
   T: g3Bass(G3_I, '1.1.1.1.1.1.5.8.') + g3B_.T,
@@ -911,8 +975,8 @@ const k4K = kits(['L', [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i])), 9],
   [[0, 1, 0, 1, 0, 1, 0, 1].map(i => DR(K4G[i] + ' m:2.2.2.2.2.2.2.2.')), 9]]);
 const [k4V1, k4V2] = strings(K4_A + ' ' + K4_B, 9, 48, 65), [k4W1, k4W2] = strings(K4_A, 9, 48, 65);
 const k4A2 = play(k4A, { t16: 9, chart: K4_A, sc: C_MIN, orn: 2, legato: true });
-const k4B_ = band({ t16: 9, sc: C_MIN, arpBase: 55, brkLo: 55, boneBase: 48, bassBase: 36, hornLo: 55, legatoB: true, echo: 27,
-  bass: { A: '1.......5.......', B: '1.......5.......', A2: '1.......5.......' }, arp: { A: '1-------1-------', B: '1-------1-------', A2: '1-------1-------' },
+const k4B_ = band({ t16: 9, sc: C_MIN, accBase: 48, wideBase: 52, sawBase: 36, bassBase: 36, legatoB: true, echo: 27,
+  saw: { A: ['1-------5---8---', '1-------5-----a-'], B: ['1-----5-8-------', '3-------5-----s-'], A2: ['1---5---8---5---', '1---5---8---7-a-'] }, wide: { A: ['F-------F-------'], A2: ['F---F---F---F---'] },
   secs: ['L', { kind: 'A', mel: k4A, chart: K4_A }, { kind: 'B', mel: k4B, chart: K4_B }, { kind: 'A2', mel: k4A, chart: K4_A }] });
 const st4 = {
   t16: 9,
@@ -935,9 +999,9 @@ const M5F1 = 'K:c........... h:.75.75...... s:...c.....abc T:......bbc...', M5F2
 const m5half = (u, f) => [DR(u.replace('K:', 'c:f........... K:')), DR(u), DR(u), DR(f)];
 const m5K = kits(['L', [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5U, M5F1).concat(m5half(M5U, M5F2)), 6], [m5half(M5S, M5F1).concat(m5half(M5S, M5F2)), 6]]);
 const M5 = M5_A + ' ' + M5_B;
-const m5B_ = band({ t16: 6, sc: A_MIN, arpBase: 57, brkLo: 50, boneBase: 45, bassBase: 33, hornLo: 57,
-  bass: { A: '1---1---5---1---', B: '1---1---5---1---', A2: '1---8---5---8---' }, arp: { A: '1-------1-------', B: '1-------1-------', A2: '1-------1-------' },
-  v2: s => '@rSpic v8 ' + swirl(s.chart, 6, 62, 76, A_MIN),
+const m5B_ = band({ t16: 6, sc: A_MIN, accBase: 50, wideBase: 52, sawBase: 45, bassBase: 33,
+  saw: { A: ['1---5---8---5---', '1---5---8---3-a-'], B: ['1---5---8---5---', '3---5---1-----a-'], A2: ['1---8---5---8---', '1---5---8---7-a-'] },
+  wide: { A: ['F-------F-------'], B: ['F-------F-------'], A2: ['F---F---F---F---'] }, p2: s => '@acc v8 ' + swirl(s.chart, 6, 62, 76, A_MIN),
   secs: ['L', { kind: 'A', mel: m5A, chart: M5_A, kicks: kicksIn(m5K, 0, BARS(8, 6)) }, { kind: 'B', mel: m5B, chart: M5_B, kicks: kicksIn(m5K, BARS(8, 6), BARS(16, 6)) }, { kind: 'A2', mel: m5A, chart: M5_A, kicks: kicksIn(m5K, BARS(16, 6), BARS(24, 6)) }] });
 const st5 = { t16: 6, P1: m5B_.P1, P2: m5B_.P2, V1: m5B_.V1, V2: m5B_.V2, S: m5B_.S, T: m5B_.T, N: m5K.N, D: m5K.D };
 
@@ -954,9 +1018,8 @@ const BSH = 'K:f.....c.c.b..... B:....f.......f... T:..............c. h:85858585
 const bsK = kits(['L', [eight(BSG + ' c:f...............', BSG, BSF, null, BSF), 5], [eight(BSG + ' c:f...............', BSG, BSF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
   [eight(BSH.replace('h:', 'c:f............... h:'), BSH, BSF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
 const bsBass = ch => '@rBass q4 ' + gen(ch, '1.1.1.1.1.1.1.1.', 26);
-const bsB_ = band({ t16: 5, sc: D_MIN, arpBase: 57, brkLo: 62, boneBase: 38, bassBase: 26, hornLo: 57,
-  bass: { A: '1.1.1.1.1.1.1.1.', B: '1.1.8.1.1.1.8.1.', A2: '1181118111811181' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
-  bone: { A: '1.1.8.1.5.1.3.5.', B: '1.1.8.1.5.1.3.5.', A2: '1.1.8.1.5.1.3.5.' },
+const bsB_ = band({ t16: 5, sc: D_MIN, accBase: 50, wideBase: 50, sawBase: 38, bassBase: 26,
+  saw: { A: ['1-1-8-1-5-1-3-5-', '1-1-8-1-5-1-3-a-'], B: ['1---5-8-1---5-3-', '1---5-8-7-5-3-a-'], A2: ['1-8-1-5-8-5-3-5-', '1-8-1-5-8-7-5-a-'] },
   secs: ['L', { kind: 'A', mel: bsA, chart: BS_A, kicks: kicksIn(bsK, 0, BARS(8, 5)) }, { kind: 'B', mel: bsB, chart: BS_B, kicks: kicksIn(bsK, BARS(8, 5), BARS(16, 5)) }, { kind: 'A2', mel: bsA, chart: BS_A, kicks: kicksIn(bsK, BARS(16, 5), BARS(24, 5)) }] });
 const boss = { t16: 5, P1: bsB_.P1, P2: bsB_.P2, V1: bsB_.V1, V2: bsB_.V2, S: bsB_.S, T: bsB_.T, N: bsK.N, D: bsK.D };
 
@@ -972,9 +1035,8 @@ const WJF = 'K:f.......c....... T:..c...c...c..... B:....f.......dcf.';
 const WJH = 'K:f.....c.cb...... B:....f.......f... h:8585858585858585 T:..............c.';
 const wjK = kits(['L', [eight(WJG + ' c:f...............', WJG, WJF, null, WJF), 5], [eight(WJG + ' c:f...............', WJG, WJF, null, 'K:f.......c....... B:....f...dcbcdeff'), 5],
   [eight(WJH.replace('h:', 'c:f............... h:'), WJH, WJF, null, 'K:f.......c....... u:....cbca........ t:........cbca.... B:............ff.f c:...............f'), 5]]);
-const wjB_ = band({ t16: 5, sc: F_MIN, arpBase: 56, brkLo: 60, boneBase: 41, bassBase: 29, hornLo: 56,
-  bass: { A: '1.1.1.1.1.1.8.1.', B: '1.1.8.1.1.1.8.1.', A2: '1181118111811881' }, arp: { A: '1.11.11.1.11.1.1', B: '1.1.1.1.1.1.1.1.', A2: '1111111111111111' },
-  bone: { A: '1.1.8.1.5.1.8.5.', B: '1.1.8.1.5.1.8.5.', A2: '1.1.8.1.5.1.8.5.' },
+const wjB_ = band({ t16: 5, sc: F_MIN, accBase: 50, wideBase: 53, sawBase: 41, bassBase: 29,
+  saw: { A: ['1-1-8-1-5-1-8-5-', '1-1-8-1-5-1-8-a-'], B: ['1---5-8-1---5-3-', '1---5-8-7-5-3-a-'], A2: ['1-8-1-5-8-5-3-5-', '1-8-1-5-8-7-5-a-'] },
   secs: ['L', { kind: 'A', mel: wjA, chart: WJ_A, kicks: kicksIn(wjK, 0, BARS(8, 5)) }, { kind: 'B', mel: wjB, chart: WJ_B, kicks: kicksIn(wjK, BARS(8, 5), BARS(16, 5)) }, { kind: 'A2', mel: wjA, chart: WJ_A, kicks: kicksIn(wjK, BARS(16, 5), BARS(24, 5)) }] });
 const boss2 = { t16: 5, P1: wjB_.P1, P2: wjB_.P2, V1: wjB_.V1, V2: wjB_.V2, S: wjB_.S, T: wjB_.T, N: wjK.N, D: wjK.D };
 
@@ -988,7 +1050,7 @@ const story = {
   t16: 9,
   P1: 'L ' + syPlay,
   P2: 'L ' + echoOf(syPlay.replace(/@rTptL/g, '@rHorn'), 9, 36, 6, BARS(8, 9)),
-  V1: 'L v8 ' + arps(SY, '1-------1-------', 55, 'vfp'), V2: 'L ' + mml(broken(SY, 9, 50, 74, '0.2.4.6.5.4.2.1.', 5), BARS(8, 9), 144),
+  V1: 'L v8 ' + arps(SY, '1-------1-------', 50, 'rs'), V2: 'L ' + mml(broken(SY, 9, 50, 74, '0.2.4.6.5.4.2.1.', 5), BARS(8, 9), 144),
   S: 'L @rBone v6 ' + gen(SY, '1---------------', 46),
   T: 'L @tbass q8 ' + gen(SY, '1-------5-------', 34),
   N: syK.N, D: syK.D,
@@ -1002,7 +1064,7 @@ const clear = {
   t16: 6, loop: false,
   P1: play(clMel, { t16: 6, chart: CL_C, sc: BB_S, orn: 0 }),
   P2: play('@rHornS v11 ' + harm(strip(clMel), CL_C, 6), { t16: 6, sc: BB_S, orn: 0 }),
-  V1: ' v11 ' + arps(CL_C, '1.1.1.1.1.1.1.1.', 58, 'vfa'), V2: mml(broken(CL_C, 6, 58, 82, '0123456765432101', 7), BARS(3, 6), 96),
+  V1: ' v11 ' + arps(CL_C, '1.1.1.1.1.1.1.1.', 53, 'rs'), V2: mml(broken(CL_C, 6, 58, 82, '0123456765432101', 7), BARS(3, 6), 96),
   S: '@rBoneX v12 ' + gen(CL_C, '1...1...1...1...', 46),
   T: '@rTimp o2 b-4 r4 o3 f4 r4 | o2 g-4 r4 a-4 r4 | [@rTimpR o2 b-32]16 @rTimp o2 b-4 r4',
   drums: 'v7 S24 v8 s24 v9 s24 v10 s24 v12 s24 v14 s24 v15 c4 r8 S16 S16 S4 | c4 r4 T4 T4 | v9 S32 v10 S32 v11 S32 v12 S32 v13 S32 v14 S32 v15 S32 S32 c2 r4',
@@ -1050,7 +1112,7 @@ const entry = {
   t16: 8,
   P1: 'L ' + play(enP, { t16: 8, chart: EN, sc: BB_S, orn: 1, legato: true }),
   P2: 'L ' + play('@rHorn v6 ' + harm(strip(enP), EN, 8), { t16: 8, sc: BB_S, orn: 0, legato: true }),
-  V1: 'L v8 ' + arps(EN, '1-------1-------', 55, 'vfp'), V2: 'L ' + mml(broken(EN, 8, 50, 74, '0.2.4.2.0.2.4.2.', 5), BARS(8, 8), 128),
+  V1: 'L v8 ' + arps(EN, '1-------1-------', 50, 'rs'), V2: 'L ' + mml(broken(EN, 8, 50, 74, '0.2.4.2.0.2.4.2.', 5), BARS(8, 8), 128),
   T: 'L @tbass q6 ' + gen(EN, '1.......5.......', 34),
   N: enDr.N, D: enDr.D,
 };
@@ -1063,7 +1125,7 @@ const allclear = {
   t16: 6, loop: false,
   P1: play(acMel, { t16: 6, chart: AC, sc: BB_S, orn: 1 }),
   P2: hornsOn(acMel, AC, 6, BB_S, 10),
-  V1: ' v11 ' + arps('Bb Eb F7 Bb', '1.11.11.1.11.1.1', 57, 'vfa') + ' v10 ' + arps('Bb', '1---------------', 57, 'vfp'), V2: mml(broken(AC, 6, 57, 81, '0123456765432101', 7), BARS(5, 6), 96),
+  V1: ' v11 ' + arps('Bb Eb F7 Bb', '1.11.11.1.11.1.1', 52, 'rs') + ' v10 ' + arps('Bb', '1---------------', 52, 'rs'), V2: mml(broken(AC, 6, 57, 81, '0123456765432101', 7), BARS(5, 6), 96),
   S: '@rBone v10 ' + gen('Bb Eb F7 Bb', '1-------5-------', 46) + ' @rBoneF v10 o3 b-1',
   T: '@tbass q4 ' + gen('Bb Eb F7 Bb', '1...5...1...5...', 34) + ' [@rTimpR o2 b-32]30 @rTimp o2 b-16',
   drums: 'c4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 k4 v9 s8 v7 s16 s16 v13 T4 v7 s16 s16 v10 s8 | v15 T4 v9 s8 v7 s16 s16 v15 k4 v10 s8 v15 S8 | c4 r4 T12 T12 T12 v9 S16 v11 s16 v13 s16 v15 s16 | c1',
