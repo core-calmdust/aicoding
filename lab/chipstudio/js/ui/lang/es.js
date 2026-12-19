@@ -959,6 +959,7 @@ T.add('es', {
 "instUsedH": "Usado en la canción",
 "instNoHit": "Ningún instrumento coincide",
 "instHear": "Clic para escuchar",
+"outSlotH": "Etapa de salida: la salida de línea de la máquina (paso alto y bajo) en toda la mezcla. Plana por defecto. El punto la activa, un clic elige la máquina",
 "fz": "Tamaño del texto",
 "fzL": ["Pequeño", "Más pequeño", "Mediano", "Más grande", "Grande"],
 "inspRegN": "{n} regiones",

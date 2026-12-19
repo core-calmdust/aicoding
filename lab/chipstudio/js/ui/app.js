@@ -24,7 +24,7 @@ const DB = {
 class App {
   constructor() {
     this.P = CS.newProject();
-    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, followA: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'fc', recQ: true, fold: {}, view: 'roll' };
+    this.S = { song: 0, ch: 'P1', inst: 0, layer: 0, sel: new Set(), toolL: 'select', snap: '16', vel: 100, len: 6, ghost: true, follow: true, followA: true, mute: new Set(), solo: new Set(), pos: 0, stage: 'flat', recQ: true, fold: {}, view: 'roll' };
     this.undoS = []; this.redoS = []; this.playing = false; this.playAt = 0; this.lit = null; this.clip = null;
     this.audio = window.StudioAudio;
     this.audio.onPos = d => this.onPos(d); this.audio.onEnd = d => { if (d.sid !== this.sid) return; this.playing = false; if (this.autoRec) this.autoRec.stopped(); this.ui(); };
@@ -108,7 +108,12 @@ class App {
   // what the sound needs of the project: its hardware, chips and samples
   sndProj() { return { hw: CS.hwOf(this.P), chips: this.P.chips, units: this.P.units, samples: this.P.samples, pcm: this.P.pcm, master: this.P.master, declick: this.P.declick, mfx: this.P.mfx }; }   // (pcm: the MD's DAC and the ADPCM machines' samples)
   // the output stage, one the project's hardware has (a GB project has no Famicom stage)
-  fitStage() { const st = CS.HW[CS.hwOf(this.P)].stages; if (st.indexOf(this.S.stage) < 0) { this.S.stage = st[0]; this.audio.post({ type: 'stage', k: this.S.stage }); } }
+  /* [12-19 こあ「各トラックに DAC をつけたので出力はデフォルトをフラットに」「マスターでかかるならマスター向けのプラグインに」]
+     the machine's output stage (its line out's filters) is the master's fixed OUTPUT slot (mixer.js outSlot): the
+     project's proj.out = { on, k } (k: one of the hardware's stages), off by default = flat. The soft knee is always there. */
+  stageOf(p) { const st = CS.HW[CS.hwOf(p)].stages, o = p.out; return o && o.on ? (st.indexOf(o.k) >= 0 && o.k !== 'flat' ? o.k : st[0]) : 'flat'; }
+  fitStage() { const k = this.stageOf(this.P); if (k !== this.S.stage) { this.S.stage = k; this.audio.post({ type: 'stage', k }); } if (this.mix && this.mix.outUpd) this.mix.outUpd(); }
+  setOut(fn) { this.begin('all'); const st = CS.HW[CS.hwOf(this.P)].stages, o = Object.assign({ on: false, k: st[0] }, this.P.out); fn(o); if (!o.on && o.k === st[0]) delete this.P.out; else this.P.out = o; this.commit(); this.fitStage(); this.save(); }
   playPos() { return this.playing ? this.playAt : this.S.pos; }
   litPitch() { return this.lit; }
   // a length from frame t, as bars.beats.16ths (and +frames): 0.1.0 is a beat
@@ -190,7 +195,7 @@ class App {
   }
   undo() { const u = this.undoS.pop(); if (!u) return; this.put(u.scope, u.song, u.before); this.redoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
   redo() { const u = this.redoS.pop(); if (!u) return; this.put(u.scope, u.song, u.after); this.undoS.push(u); this.S.song = Math.min(u.song, this.P.songs.length - 1); this.afterHistory(); }
-  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; if (!this.instFits(this.S.inst)) this.pickUsedInst(); this.audio.post({ type: 'project', proj: this.sndProj() }); this.refreshAll(); this.changed(); }
+  afterHistory() { this.S.sel.clear(); if (this.S.inst >= this.P.insts.length) this.S.inst = 0; if (!this.instFits(this.S.inst)) this.pickUsedInst(); this.audio.post({ type: 'project', proj: this.sndProj() }); this.fitStage(); this.refreshAll(); this.changed(); }
   editProj(fn, scope) { this.begin(scope || 'all'); fn(); this.commit(); this.panel.refresh(); this.refreshTracks(); this.roll.dirty = true; }
   editNotes(fn) { this.begin(); fn(); this.commit(); this.panel.refresh(['note']); this.roll.dirty = true; }
   beginInst() { this.begin('insts'); }
@@ -641,7 +646,7 @@ class App {
     if (this.playing) this.stop();
     const p = this.audio.setLatency(k);
     this.meter.rejoin();
-    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage });
+    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: (this.S.stage = this.stageOf(this.P)) });
     this.audio.post({ type: 'metro', on: this.S.metro }); this.sendMute(); this.sendSong();
     if (was) this.play(Math.max(0, Math.round(at)));
     return p;
@@ -1415,8 +1420,6 @@ class App {
       gr.oninput = () => { S.ghostA = gr.value / 100; ga.querySelector('em').textContent = gr.value + '%'; try { localStorage.setItem('chipstudio-ghostA', S.ghostA); } catch (e) {} this.roll.dirty = true; };
       gi.onchange = () => { S.ghost = gi.checked; ga.classList.toggle('off', !S.ghost); this.roll.dirty = true; };
       const rq = h('label', 'ck ghost'); const rqi = h('input'); rqi.type = 'checkbox'; rqi.checked = S.recQ; rq.append(rqi, h('span', '', T('recQ'))); rqi.onchange = () => { S.recQ = rqi.checked; };
-      const stg = h('label', 'sel stg'); const ss = h('select'); for (const k of CS.HW[CS.hwOf(this.P)].stages) { const o = h('option', '', T('st_' + k)); o.value = k; ss.append(o); } ss.value = S.stage; ss.onchange = () => { S.stage = ss.value; this.audio.post({ type: 'stage', k: ss.value }); };
-      stg.append(h('span', '', T('stage')), ss);
       // the declick (proj.declick, on unless false): each chip's DC centred and short fades at stop / jump (render.js setDeclick)
       const dk = h('label', 'ck ghost'); const dki = h('input'); dki.type = 'checkbox'; dki.checked = this.P.declick !== false; dk.title = T('declickH'); dk.append(dki, h('span', '', T('declick')));
       dki.onchange = () => { this.begin('all'); if (dki.checked) delete this.P.declick; else this.P.declick = false; this.audio.post({ type: 'project', proj: this.sndProj() }); this.commit(); this.save(); };
@@ -1450,7 +1453,7 @@ class App {
       };
       A.onPar = () => { if (pm.isConnected) pshow(); };
       pshow(); clearInterval(this.parT); this.parT = setInterval(() => { if (!pm.isConnected) { clearInterval(this.parT); return; } pshow(); }, 1000);
-      B.append(gh, ga, rq, dk, mw, stg, lt, lm, pc, pm);
+      B.append(gh, ga, rq, dk, mw, lt, lm, pc, pm);
     });
   }
   inspTrack() { if (this.insp) this.insp.track(); }
@@ -1622,11 +1625,16 @@ class App {
   }
   dialog(title, body, buttons) {
     const D = $('#dlg'), C = D.querySelector('.card'); C.innerHTML = ''; C.className = 'card';
-    C.append(h('h3', '', title), body);
+    const hd = h('h3', '', title); C.append(hd, body);
+    // [12-19 こあ「閉じるボタンじゃなくてばつボタン型に」] every dialog closes with × at its top right: a 閉じる button
+    // leaves the bar for it (what it did, the × does), and the × does what 取り消し does where there is one
+    const L = buttons || [[T('close')]], quit = L.find(b => b[0] === T('close')) || L.find(b => b[0] === T('cancel'));
+    const shut = () => { if (quit && quit[1] && quit[1]() === false) return; D.hidden = true; };
+    const x = h('button', 'dlgx', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('close'); x.setAttribute('aria-label', T('close')); x.onclick = shut; hd.append(x);
     const bar = h('div', 'btns');
-    for (const [lab, fn, primary] of buttons || [[T('close')]]) { const b = h('button', 'tb' + (primary ? ' go' : ''), lab); b.onclick = () => { if (fn && fn() === false) return; D.hidden = true; }; bar.append(b); }
-    C.append(bar); D.hidden = false;
-    D.onclick = e => { if (e.target === D) D.hidden = true; };
+    for (const [lab, fn, primary] of L) { if (lab === T('close')) continue; const b = h('button', 'tb' + (primary ? ' go' : ''), lab); b.onclick = () => { if (fn && fn() === false) return; D.hidden = true; }; bar.append(b); }
+    if (bar.childNodes.length) C.append(bar); D.hidden = false;
+    D.onclick = e => { if (e.target === D) shut(); };
     return C;
   }
   // the studio's own confirm / alert: a small card above any dialog (never the browser's box).
@@ -2231,7 +2239,7 @@ class App {
     this.ensureAudio(); if (this.playing) this.stop(); if (this.demoPrev) this.demoStop(true);
     const p = d._p || (d._p = d.make()), s = p.songs[0], hw = CS.hwOf(p);
     this.audio.post({ type: 'project', proj: { hw, chips: p.chips, units: p.units, samples: p.samples, pcm: p.pcm, master: p.master } });
-    this.audio.post({ type: 'stage', k: CS.HW[hw].stages[0] }); this.audio.post({ type: 'mute', ids: [] });
+    this.audio.post({ type: 'stage', k: this.stageOf(p) }); this.audio.post({ type: 'mute', ids: [] });
     this.audio.last = null; const sid = this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'play', sid, song: CS.compile(p, s), at: 0, pre: 0, beats: null, metro: false });
     this.demoPrev = d; this.demoRow = row; row.classList.add('play');
     const bar = row.querySelector('.dprog'), t0 = performance.now(), len = s.len, loop = s.loop;
@@ -2248,7 +2256,7 @@ class App {
     if (!this.demoPrev) return; this.demoPrev = null; if (this.demoRow) { this.demoRow.classList.remove('play'); this.demoRow = null; }
     this.sid = (this.sid | 0) + 1; this.audio.post({ type: 'stop', sid: this.sid });
     if (keep) return;
-    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: this.S.stage }); this.sendMute(); this.sendSong();
+    this.audio.post({ type: 'project', proj: this.sndProj() }); this.audio.post({ type: 'stage', k: (this.S.stage = this.stageOf(this.P)) }); this.sendMute(); this.sendSong();
   }
   /* [12-16 こあ] the WAV's rate (44.1 / 48 / 96 kHz) and depth (16-bit dithered, 24-bit, 32-bit float), kept between visits */
   wavExport() {

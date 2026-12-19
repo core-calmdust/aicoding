@@ -10,6 +10,8 @@
 
 static s8 sin_step(u16 a, u8 n) { return (s8)FRND(FMULI(fsinx(a), n)); }   /* round(sin a · n) */
 
+#define STORM_OPEN 48
+#define STORM_OPEN_EASY 64   /* THUNDERHEAD: frames the heart is bare after each call (game.js STORM_OPEN) */
 enum { BS_ENTER, BS_CLOSED, BS_OPEN, BS_DRIFT, BS_CHARGE, BS_SWING, BS_CHIME, BS_WIN, BS_DOOR };
 #define B (&S.boss)
 static struct { Cart c[3]; u8 i, on, done; u16 f0; } SJ;   /* THUNDERHEAD's look ahead (below) */
@@ -28,7 +30,7 @@ void boss_start(void) {
   u8 e = easy();
   S.hasBoss = 1; memset(B, 0, sizeof *B); B->k = L->boss; B->st = BS_ENTER;
   switch (L->boss) {
-  case BS_STORM: B->hp = B->max = FXI(e ? 280 : boss_hp(400)); B->sx = FXI(380); B->sy = FXI(20); break;
+  case BS_STORM: B->hp = B->max = FXI(e ? 280 : boss_hp(400)); B->sx = FXI(380); B->sy = FXI(20); B->open = 0; break;
   case BS_CLOCK: B->hp = B->max = FXI(e ? 260 : boss_hp(360)); B->sx = FXI(360); B->sy = FXI(30); break;
   case BS_RING: B->hp = B->max = FXI(e ? 150 : boss_hp(210)); B->sx = FXI(360); B->sy = FXI(50); break;
   default: B->hp = B->max = FXI(3); B->core = B->coreMax = FXI(e ? 120 : boss_hp(120)); B->wx = S.camx - FXI(140); B->sx = -FXI(140);
@@ -57,7 +59,7 @@ void boss_reset(void) {
   }
   if (B->k == BS_MANOR) { B->wo = -1; B->open = 0; }
   B->thr = 0; SJ.on = 0;
-  if (B->k != BS_MANOR) { B->st = BS_ENTER; B->t = 0; B->sx = FXI(360); B->nstk = 0; }
+  if (B->k != BS_MANOR) { B->st = BS_ENTER; B->t = 0; B->sx = FXI(360); B->nstk = 0; if (B->k == BS_STORM) B->open = 0; }
   else { B->st = B->hp > 0 ? BS_WIN : BS_DOOR; B->t = 0; B->sx = FXI(360); B->fpend = 0; B->fw = 0; }
   B->waitLap = 1;
 }
@@ -251,16 +253,18 @@ static void step_storm(void) {
   if (B->st == BS_DRIFT) {
     if (B->t > (fa ? 45 : 70)) { B->st = BS_CHARGE; B->t = 0; B->n = fa && hard ? 4 : 3; B->callT = -99; snd_sfx(SFX_HAT); }
   } else if (B->st == BS_CHARGE) {
+    /* the heart is bare only STORM_OPEN frames after each bolt it calls (game.js, こあ 2026-12-19) */
     hx = S.camx + B->sx; hy = S.camy + B->sy + FXI(30);
-    if (in_beam(hx, hy, FXI(10))) hit_on(hx + fmul(rngf(), FXI(14)) - FXI(7), hy, 0, FX(1.4));
+    if (B->open > 0) B->open--;
+    if (B->open > 0 && in_beam(hx, hy, FXI(10))) hit_on(hx + fmul(rngf(), FXI(14)) - FXI(7), hy, 0, FX(1.4));
     if (B->hp <= 0) { B->nstk = 0; boss_die(hx, hy); return; }
     if (B->n > 0) {
       u8 near = 0; for (i = 0; i < B->nstk; i++) if (B->stk[i].t > 45) near = 1;
       if (B->t > 20 && B->t - B->callT > 50 && !near) {
-        if (sj_ready() && storm_call(fa && !(B->n & 1) && !B->nstk)) { B->n--; B->callT = B->t; snd_sfx(SFX_SPIT); }
+        if (sj_ready() && storm_call(fa && !(B->n & 1) && !B->nstk)) { B->n--; B->callT = B->t; B->open = easy() ? STORM_OPEN_EASY : STORM_OPEN; snd_sfx(SFX_SPIT); }
       } else if (!SJ.on) sj_begin();   /* (begin the next look ahead while waiting) */
     }
-    if (B->t > 150 && !B->nstk && (B->n == 0 || B->t > 340)) { B->st = BS_DRIFT; B->t = 0; B->cyc++; }
+    if (B->t > 150 && !B->nstk && (B->n == 0 || B->t > 340)) { B->st = BS_DRIFT; B->t = 0; B->cyc++; B->open = 0; }
   }
 }
 
@@ -520,7 +524,7 @@ static void draw_storm(void) {
   u16 b = spr_count();
   ck_fl ^= 1; ck_i = 0; wc_n = 0;
   if (!B->dead) boss_bar(2, B->hp, B->max);
-  if (!B->dead && !B->hit && ch) light_it(x - 16, y + 30, B->cyc < 2 ? 12 : 99);
+  if (!B->dead && !B->hit && ch && B->open > 6) light_it(x - 16, y + 30, B->cyc < 2 ? 12 : 99);
   spr_hold(1, b); b = spr_count();
   /* the strikes: a bolt, or the mark counting down to it */
   for (i = 0; i < B->nstk; i++) {
@@ -555,8 +559,8 @@ static void draw_storm(void) {
   }
   spr_hold(2, b); b = spr_count();
   if (fade_hide()) return;
-  /* the heart in the rent */
-  if (ch || B->dead) {
+  /* the heart in the rent: bared after each call, blinking as it closes over the last 8 frames */
+  if (B->dead || (ch && B->open > 0 && (B->open > 8 || (f & 2)))) {
     s16 s = fsin((u16)(f * PER(5)));
     spr_frame(F_TH_HSP + (s16)(udiv32_16(mulu16((u16)f, 7276), 10000) & 7), x, y + 30, 0);
     spr_frame(F_TH_HEART + (fl ? 2 : ((f >> 2) & 1)), x, y + 30, 0);

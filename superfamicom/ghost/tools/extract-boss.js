@@ -25,8 +25,10 @@ const XF = {
     // stays in the body (__hglow), its core is a small picture at a set colour and turn (__hk, __ha)
     rep("fill(g, '3'); for (let i = 0; i < 40; i++) {", "if (window.__rain) { fill(g, '3'); for (let i = 0; i < 40; i++) {");
     rep("g.fillRect(rx - ((ry - y) >> 3), ry, 1, 4); }", "g.fillRect(rx - ((ry - y) >> 3), ry, 1, 4); } }");
-    rep("if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5); disc(g, hx, hy, 10, '1');",
-      "if (window.__hglow && (ch || B.dead)) glow(g, x, y + 30, 30 + Math.sin(f / 5) * 3, 'm', 0.5); if (window.__heart) { const hx = x, hy = y + 30, k = window.__hk; disc(g, hx, hy, 10, '1');");
+    // (the heart is bared a moment at each call since 2026-12-19, B.open / op: taken out here whole, as before)
+    rep("const op = B.dead ? 1 : ", "const op = window.__heart ? 1 : B.dead ? 1 : ");
+    rep("if (op > 0) { const hx = x, hy = y + 30, k = (f >> 2) & 1, r = Math.max(2, Math.round(9 * op)); glow(g, hx, hy, (30 + Math.sin(f / 5) * 3) * op, 'm', 0.5); disc(g, hx, hy, r + 1, '1');",
+      "if (window.__hglow && (ch || B.dead)) glow(g, x, y + 30, 30 + Math.sin(f / 5) * 3, 'm', 0.5); if (window.__heart) { const hx = x, hy = y + 30, k = window.__hk, r = 9; disc(g, hx, hy, r + 1, '1');");
     rep("for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11", "for (let i = 0; i < 4; i++) { const a = window.__ha + i * 1.57; line(g, hx + Math.cos(a) * 11");
     // THE MANOR: the house taken apart (__mx): no fade (PalFade), the roof's sway from outside (__wob), the rooster on
     // the vane (__sw: null leaves it out), the smoke, the window's blink (__blink), the door's inside (__mdoor) and the

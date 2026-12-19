@@ -1662,3 +1662,9 @@ select.spop-on{border-color:color-mix(in srgb,var(--acc,var(--ac)) 60%,transpare
 .instlist .irow:hover .ipl,.instlist .irow.on .ipl{opacity:1}
 .instlist .irow .ipl:hover{background:color-mix(in srgb,var(--ic) 28%,#0c1016)}
 .instlist .iempty{padding:10px;text-align:center;font-size:calc(13px*var(--fz,1));color:#6f7a89}
+
+/* [12-19 こあ「閉じるボタンじゃなくてばつボタン型に」] the dialogs' × at the top right (the title's row, kept at the right end) */
+.dlg h3 .dlgx{order:99;margin-left:auto;flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:9px;border:1px solid transparent;background:transparent;color:#8b97a8;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.dlg h3 .dlgx svg{width:18px;height:18px;stroke-width:2.2}
+.dlg h3 .dlgx:hover{background:rgba(255,110,100,.14);border-color:rgba(255,110,100,.3);color:#ff9d92}
+.dlg h3 .dlgx:focus-visible{outline:0;border-color:var(--ac)}
