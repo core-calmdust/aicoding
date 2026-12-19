@@ -168,7 +168,7 @@ function logo(g, cx, cy, maxW, size, two, o) {
   // the track under TRAIN, seen a little from above: two steel rails on wooden ties, the letters riding on it
   // (こあ2 2026-12-19「線路になってるのはなんと無くわかるのですが白い部分は不要」「線路っぽくしてください」: no white strip)
   // o.noTrack leaves it out: the screen's dot copy lays its own, dot by dot, from logo.track (game.js dotTrack)
-  const tl = at.filter(a => a.line === 1), x0 = tl[0].x - sz * 0.62, x1 = tl[tl.length - 1].x + sz * 0.62, rf = (two ? sz * 0.6 : 0) + sz * 0.5, rn = rf + sz * 0.24, ties = [];   // far rail, near rail (wider: nearer)
+  const tl = at.filter(a => a.line === 1), x0 = tl[0].x - sz * 0.62, x1 = tl[tl.length - 1].x + sz * 0.62, rf = (two ? sz * 0.6 : 0) + sz * 0.46, rn = rf + sz * 0.24, ties = [];   // far rail, near rail (wider: nearer)
   for (let x = x0 + sz * 0.14; x < x1 - sz * 0.08; x += sz * 0.32) ties.push(x);
   logo.track = { x0, x1, rf, rn, ties, a: -0.03, sz };
   const track = () => {
