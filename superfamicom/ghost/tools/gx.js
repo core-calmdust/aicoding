@@ -13,6 +13,11 @@ function ghostPals() { return SP.packGroup(SP.load('ghosts')).palKeys; }
 // reaches palettes 4-7: the balloon's body, the portrait, the hand, the cog)
 const ARM_PAL = [...'1m8n9l', ...'uwpsFfrBC'];
 
+// a dark stage's palettes 4-7: palette 4 with 'E' → 'u' (the dark balloon's pink: the ghosts on a dark stage never use
+// 'E', checked here and in pack.js)
+const DK_SWAP = ['E', 'u'];
+function DK_PALS() { const g = ghostPals(), a = g[0].slice(), i = a.indexOf(DK_SWAP[0]); if (i < 0) throw new Error('gx: no ' + DK_SWAP[0] + ' in palette 4'); a[i] = DK_SWAP[1]; return [a, g[1], MI.PAL6, MI.PAL7]; }
+
 // plain pictures: { k, px: { 'x,y': key } } about the actor's origin
 const P = (k, f) => { const px = {}; f((x, y, w, h, c) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) px[xx + ',' + yy] = c; }); return { k, px }; };
 function plain() {
@@ -73,11 +78,15 @@ const DYN = /^(cog\|cog|hand\|h|splash\|rip)\d/;
 const KN = { peek: 3, bal: 4, splash: 5, comet: 6, frame: 7, spider: 8, cog: 9, shell: 10, hand: 11 };
 // → { kinds: { k: { tiles: [Buffer 32], frames: [{ name, buf }] } }, pals }
 function extras() {
-  const pals = ghostPals().concat([MI.PAL6, MI.PAL7, ARM_PAL]), all = SP.load('gx').concat(plain());
+  const pals0 = ghostPals().concat([MI.PAL6, MI.PAL7, ARM_PAL]), all = SP.load('gx').concat(plain());
+  // a dark stage's balloon (unlit): drawn in palettes 4-7 only, the ones the dark's colour math reaches (palette 3 stays
+  // bright: its 'u' and 'w' glowed in the dark). Palette 4's 'E' (only the sitter's, which no dark stage has) is 'u' on
+  // a dark stage (pack.js SPR_GHOSTS_PAL_DK); frames 'dk0'-'dk7' after the 16 'top' ones
+  for (const f of SP.load('gx')) { const m = /^bal\|top(\d)0$/.exec(f.k); if (m) all.push(Object.assign({}, f, { k: 'bal|dk' + m[1], pals: DK_PALS() })); }
   const nearest = (k, pl) => { const c = SP.PAL[k]; let best = pl[0], bd = 1e9; for (const q of pl) { const p = SP.PAL[q], d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (d < bd) { bd = d; best = q; } } return best; };
   const kinds = {};
   for (const f of all) {
-    const [kn, name] = f.k.split('|'), K0 = kinds[kn] || (kinds[kn] = { tiles: [], keys: new Map(), frames: [] });
+    const pals = f.pals || pals0, [kn, name] = f.k.split('|'), K0 = kinds[kn] || (kinds[kn] = { tiles: [], keys: new Map(), frames: [] });
     const dyn = DYN.test(f.k), K = dyn ? { tiles: [], keys: new Map() } : K0;
     const pix = pixels(f); if (SNAP[kn]) for (const [p, k] of pix) pix.set(p, nearest(k, SNAP[kn]));
     if (!pix.size) { K0.frames.push({ name, buf: Buffer.from([0, 0]) }); continue; }
@@ -99,6 +108,7 @@ function extras() {
       while (left.size) {
         let pi = -1, n = 0; pals.forEach((pl, i) => { const c = [...left].filter(k => pl.includes(k)).length; if (c > n) { n = c; pi = i; } });
         if (pi < 0) { // colours in no palette: snapped into the palette of the tile's main part
+          if (f.pals) throw new Error('gx ' + f.k + ': colours ' + [...left] + ' in none of its palettes');
           const into = parts.length ? parts[0].pi : 0; for (const k of left) { const s = nearest(k, pals[into]); console.log('gx: ' + f.k + ' colour ' + k + ' → ' + s); for (const [p, q] of cols) if (q === k) cols.set(p, s); parts.length ? parts[0].ks.add(s) : parts.push({ pi: into, ks: new Set([s]) }); }
           break; }
         const ks = new Set([...left].filter(k => pals[pi].includes(k))); parts.push({ pi, ks }); for (const k of ks) left.delete(k);
@@ -121,7 +131,14 @@ function extras() {
     if (dyn && K.tiles.length > 16) throw new Error('gx ' + f.k + ': over 16 tiles');
   }
   for (const k in kinds) if (kinds[k].tiles.length > 255) throw new Error('gx ' + k + ': ' + kinds[k].tiles.length + ' tiles');
-  return { kinds, pals, KN };
+  return { kinds, pals: pals0, KN };
 }
-module.exports = { ghostPals, extras, KN, HAND_H, ARM_PAL };
+// does any face (tools/sprites.js 'ghosts') or extra of these kinds use colour key? (KN's names; 'bal' for the balloon)
+function usesKey(ks, key) {
+  const of = k => ks.includes(k.split(/[|_\d]/)[0]);
+  for (const f of SP.load('ghosts')) if (of(f.k) && [...pixels(f).values()].includes(key)) return f.k;
+  for (const f of SP.load('gx').concat(plain())) if (of(f.k) && [...pixels(f).values()].includes(key)) return f.k;
+  return null;
+}
+module.exports = { ghostPals, extras, KN, HAND_H, ARM_PAL, DK_SWAP, usesKey };
 if (require.main === module) { const r = extras(); for (const k in r.kinds) { const K = r.kinds[k]; console.log(k, 'tiles', K.tiles.length, 'dyn tiles max', Math.max(0, ...K.frames.map(f => f.tiles ? f.tiles.length : 0)), 'frames', K.frames.length, 'sprites max', Math.max(...K.frames.map(f => f.buf[0]))); } }

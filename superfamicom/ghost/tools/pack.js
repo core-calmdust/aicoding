@@ -276,7 +276,14 @@ for (const g of ['stella', 'cart', 'arm', 'ghosts']) {
   rom.sym('SPR_' + G + '_PAL', rom.put(pb));
   // the dark stages' ghosts (src/play.s, card.s: st_flags 1): their colours at GH_DK, so that with the dark's colour
   // math (beam.s DkGrey) they sink further into it (こあ 2026-12-19「暗い面：敵はもう少し暗くて良いです」)
-  if (g === 'ghosts') { const GH_DK = 0.8, db = Buffer.alloc(pb.length); for (let i = 0; i < pb.length; i += 2) { const v = pb.readUInt16LE(i), ch = [v & 31, (v >> 5) & 31, (v >> 10) & 31].map(c => Math.round(c * GH_DK)); db.writeUInt16LE(ch[0] | ch[1] << 5 | ch[2] << 10, i); } rom.sym('SPR_GHOSTS_PAL_DK', rom.put(db)); }
+  // Palette 4's 'E' (the sitter's only) is the balloon's 'u' there: an unlit balloon is drawn in palettes 4-7 on a
+  // dark stage (gx.js 'bal|dk', enemy.s EnBack), not in the bright palette 3 (こあ 2026-12-19「ピンクの風船だけ暗さが弱い」)
+  if (g === 'ghosts') { const GH_DK = 0.8, db = Buffer.alloc(pb.length), [ko, kn] = GX.DK_SWAP, si = r.palKeys[0].indexOf(ko);
+    if (si < 0) throw new Error('dark stages: no ' + ko + ' in the ghosts\' palette 4');
+    const dkk = new Set(); for (const fn of fs.readdirSync(L.ART).filter(n => /^stage\d+\.json$/.test(n))) { const st = JSON.parse(fs.readFileSync(path.join(L.ART, fn))); if (st.dark) for (const w of st.waves) dkk.add(w[1] === 'balloon' ? 'bal' : w[1]); }
+    const by = GX.usesKey([...dkk], ko); if (by) throw new Error('dark stages: ' + by + ' uses ' + ko + ', the dark balloon\'s slot');
+    const pd = Buffer.from(pb); pd.writeUInt16LE(C.c15(...SP.PAL[kn]), (si + 1) * 2);
+    for (let i = 0; i < pd.length; i += 2) { const v = pd.readUInt16LE(i), ch = [v & 31, (v >> 5) & 31, (v >> 10) & 31].map(c => Math.round(c * GH_DK)); db.writeUInt16LE(ch[0] | ch[1] << 5 | ch[2] << 10, i); } rom.sym('SPR_GHOSTS_PAL_DK', rom.put(db)); }
   const fa = r.frames.map(f => rom.put(f));
   rom.sym('SPR_' + G, rom.put(Buffer.concat(fa.map(w24))));
   if (g !== 'ghosts') { if (r.maxPieces > 8) throw new Error(g + ' frame over 8 pieces'); rom.sym(G + '_MAXP', r.maxPieces); }   // (boss.s CacheInit lends the rest)
