@@ -38,6 +38,7 @@
 .include "tut.s"
 .include "lamps.s"
 .include "jp.s"
+.include "plate.s"
 .include "pause.s"
 .include "debug.s"
 .include "ouch.s"
