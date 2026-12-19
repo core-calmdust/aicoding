@@ -295,6 +295,7 @@ class Panel {
     tx.onchange = () => this.app.editProj(() => { L[key] = fromText(tx.value); });
     box.append(tx); mm.append(box);
     const G = { key, cv, kind, tx, len }; this.graphs = [G]; this.bindGraph(G);
+    if (!this.isWin && window.StudioInstPro) window.StudioInstPro.sideHeads(this, B);   // (the map's and the macros' heads as the window's)
     requestAnimationFrame(() => { this.drawZones(); this.drawGraph(G); });
   }
   drawSpark(cv, m, key, kind) {

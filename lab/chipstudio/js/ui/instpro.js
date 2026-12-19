@@ -322,7 +322,7 @@ function drawZonesPro() {
       g.textBaseline = 'alphabetic'; g.textAlign = 'left';
       g.font = '700 ' + (sel ? 13 : 12) + 'px Outfit, "Zen Kaku Gothic New", system-ui'; g.fillStyle = sel ? '#fff' : Q.tx;
       const nm = L.name || 'Zone ' + (k + 1); let t = nm; while (t.length > 1 && g.measureText(t).width > w - 14) t = t.slice(0, -1); g.fillText(t === nm ? t : t + '…', x0 + 8, top + 18);
-      if (w > 60) { g.font = '600 10px ui-monospace, "JetBrains Mono", monospace'; g.fillStyle = sel ? rgba(col, 1) : Q.mu; g.fillText(a + '–' + (b - 1), x0 + 8, top + 32); }
+      if (w > 60 && bot - top > 44) { g.font = '600 10px ui-monospace, "JetBrains Mono", monospace'; g.fillStyle = sel ? rgba(col, 1) : Q.mu; g.fillText(a + '–' + (b - 1), x0 + 8, top + 32); }
     }
   });
   // the picked zone's velocity → volume
@@ -353,6 +353,21 @@ function drawZonesPro() {
   g.textAlign = 'left';
 }
 function install(V) { V.drawZones = drawZonesPro; V.drawCurve = function () { this.drawZones(); }; }
+// [12-19 こあ「アーティキュレーションマップやマクロのデザイン性→右側にも移植」] the side panel draws its map the same way
+// and heads its cards in English with their summary as the window does (the LED kept, no number: the side panel's cards)
+if (window.StudioPanel) { window.StudioPanel.prototype.drawZones = drawZonesPro; window.StudioPanel.prototype.drawCurve = function () { this.drawZones(); }; }
+function sideHeads(V, B) {
+  const kind = (V.chan() || {}).kind;
+  for (const hd of B.querySelectorAll(':scope > .mod > .mhd')) {
+    const b = hd.querySelector(':scope > b'); if (!b || b.classList.contains('sdsh')) continue;
+    const t = b.textContent;
+    const [lab, sum] = sectionOf(V, t, hd.parentNode, kind);
+    b.classList.add('sdsh'); b.title = t; b.textContent = lab; b.append(h('small', '', sum));
+  }
+  const EN = new Map([['m_vol', 'VOLUME'], ['m_arp', 'ARPEGGIO'], ['m_pit', 'PITCH'], ['m_duty', 'DUTY'], ['m_mode', 'MODE'], ['m_patch', 'PATCH'], ['m_bright', 'BRIGHTNESS'], ['m_wave', 'WAVE'], ['m_mix', 'MIX']].map(([k, e]) => [T(k), e]));
+  EN.set(T('fm4Car'), 'CAR'); EN.set(T('fm4Mod'), 'MOD');   // (short: four operators side by side in the narrow panel)
+  for (const e of B.querySelectorAll('.mtab > span, .op .opr')) { const x = EN.get(e.textContent); if (x) e.textContent = x; }
+}
 
-window.StudioInstPro = { dress, dressKnob, heads, install, fm4Times, opllTimes };
+window.StudioInstPro = { dress, dressKnob, heads, install, sideHeads, fm4Times, opllTimes };
 })();
