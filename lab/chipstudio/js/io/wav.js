@@ -19,7 +19,7 @@ function render(proj, song, opts) {
   // stereo hardware (its channels panned) is written as two channels, the Famicom as one
   const sides = r.stereo ? r.renderSong2(C, span(C) / CS.FPS) : [r.renderSong(C, span(C) / CS.FPS)];
   if (r.free) r.free();
-  return encode(sides, sr, opts.bits, C);
+  return encode(sides, sr, opts.bits, C, dithOf(proj));
 }
 // the blocks an export renders in: the master's inserts' delay first (Renderer.prime), then the song, 1024 at a time
 function blocks(lat, N) { const B = []; for (let left = lat; left > 0; left -= 1024) B.push(Math.min(1024, left)); const p = B.length; for (let i = 0; i < N; i += 1024) B.push(Math.min(1024, N - i)); return { B, p }; }
@@ -48,7 +48,7 @@ function part(proj, song, opts, own, first) {
   return { units: U, master: M, tick: K };
 }
 function mix(proj, song, opts, res) {
-  const one = res.find(x => x.whole); if (one) return encode(one.whole, opts.sr || 44100, opts.bits, CS.compile(proj, song));
+  const one = res.find(x => x.whole); if (one) return encode(one.whole, opts.sr || 44100, opts.bits, CS.compile(proj, song), dithOf(proj));
   const sr = opts.sr || 44100, C = CS.compile(proj, song), N = Math.round(span(C) / CS.FPS * sr);
   const fm = CS.mfxHas && CS.mfxHas(proj) ? CS.mfxOf(proj) : null, F = fm ? new CS.MasterChain(sr, fm, { inline: true }) : null, fs = { key: '' }, { B, p } = blocks(F ? F.lat : 0, N);
   const U = []; for (const x of res) for (const k in x.units) U[k] = x.units[k];
@@ -63,9 +63,15 @@ function mix(proj, song, opts, res) {
     if (j >= p) { L.set(oL.subarray(0, n), w); R.set(oR.subarray(0, n), w); w += n; }
     o += n;
   });
-  return encode([L, R], sr, opts.bits, C);
+  return encode([L, R], sr, opts.bits, C, dithOf(proj));
 }
-function encode(sides, sr, bits0, C) {
+/* [12-19 こあ2「どれもお願いします」: the limiter's dither] the master LIMIT (inserted and on) chooses how the export
+   is made fixed-point: OFF rounds, TPDF is the triangular dither at 16-bit (24-bit rounds, as before), NS1 / NS2 add
+   noise shaping at either depth (error feedback: the dither's noise moved up where the ear hears least; at 44.1 / 48 kHz
+   Wannamaker's 3-tap F-weighted and Lipshitz's 9-tap E-weighted filters, above that 2nd / 3rd order toward Nyquist) */
+function dithOf(proj) { const l = proj && proj.mfx && proj.mfx.lim; return l && l.on !== false && ['off', 'tpdf', 'ns1', 'ns2'].includes(l.dith) ? l.dith : 'tpdf'; }
+const NS = { ns1: [1.623, -0.982, 0.109], ns2: [2.412, -3.370, 3.937, -4.174, 3.353, -2.205, 1.281, -0.569, 0.0847] }, NSH = { ns1: [2, -1], ns2: [3, -3, 1] };
+function encode(sides, sr, bits0, C, dith) {
   const g = Math.min(...sides.map(x => finish(x, sr, C))), k = sides.length;
   const bits = [16, 24, 32].includes(bits0) ? bits0 : 16, fl = bits === 32, by = bits / 8, n = sides[0].length, data = n * by * k;
   const hd = fl ? 58 : 44, b = new DataView(new ArrayBuffer(hd + data)), ws = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
@@ -75,13 +81,22 @@ function encode(sides, sr, bits0, C) {
   ws(hd - 8, 'data'); b.setUint32(hd - 4, data, true);
   // 16-bit: triangular dither (two uniform draws, ±1 LSB) so quiet tails fade into noise, not into stepped distortion
   let seed = 0x1234567; const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+  const D = dith || 'tpdf', H = D === 'ns1' || D === 'ns2' ? (sr <= 50000 ? NS : NSH)[D] : null, E = H ? sides.map(() => new Float64Array(H.length)) : null;
+  const full = bits === 24 ? 8388607 : 32767, lo = -full - 1;
   for (let i = 0, o = hd; i < n; i++) for (let j = 0; j < k; j++, o += by) {
     const v = sides[j][i] * g;
-    if (fl) b.setFloat32(o, v, true);
-    else if (bits === 24) { const q = Math.max(-8388608, Math.min(8388607, Math.round(v * 8388607))); b.setUint8(o, q & 255); b.setUint8(o + 1, (q >> 8) & 255); b.setUint8(o + 2, (q >> 16) & 255); }
-    else b.setInt16(o, Math.max(-32768, Math.min(32767, Math.round(v * 32767 + rnd() - rnd()))), true);
+    if (fl) { b.setFloat32(o, v, true); continue; }
+    let q;
+    if (H) {   // (shaped: the error of the samples before fed back through the filter, then TPDF and round)
+      const e = E[j]; let y = v * full; for (let t = 0; t < H.length; t++) y -= H[t] * e[t];
+      const r = Math.round(y + rnd() - rnd()); q = Math.max(lo, Math.min(full, r));
+      for (let t = H.length - 1; t > 0; t--) e[t] = e[t - 1]; e[0] = Math.max(-4, Math.min(4, q - y));   // (bounded: a clipped sample does not ring the loop)
+    } else if (D === 'tpdf' && bits === 16) q = Math.max(lo, Math.min(full, Math.round(v * full + rnd() - rnd())));
+    else q = Math.max(lo, Math.min(full, Math.round(v * full)));
+    if (bits === 24) { b.setUint8(o, q & 255); b.setUint8(o + 1, (q >> 8) & 255); b.setUint8(o + 2, (q >> 16) & 255); }
+    else b.setInt16(o, q, true);
   }
   return new Uint8Array(b.buffer);
 }
-CS.wav = { render, span, finish, part, mix, encode };
+CS.wav = { render, span, finish, part, mix, encode, dithOf };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

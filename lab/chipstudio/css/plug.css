@@ -206,6 +206,13 @@
 .pcez{align-items:center;gap:12px;text-align:center;padding-top:calc(6px*var(--fz,1))}
 .pcez .pnote{max-width:calc(200px*var(--fz,1));line-height:1.45}
 .pcez .pseg button{padding:0 6px}
+.pseg.v.pos2{display:grid;grid-template-columns:1fr 1fr}
+.pezlu{display:flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:8px;background:#0b0e13;border:1px solid rgba(255,255,255,.06)}
+.pezlu b{font:700 calc(15px*var(--fz,1)) var(--mono);color:#dfe6ef}
+.pezlu small{font:600 calc(9px*var(--fz,1)) var(--ui);color:#7d8898;letter-spacing:.12em}
+.pezlu.ok b{color:#7cdca0}
+.pbtn.warn{color:#ff8d80;border-color:rgba(255,141,128,.5)}
+.plim .pflowr{min-height:calc(300px*var(--fz,1))}
 .pcx{gap:14px;flex:none;align-items:center}
 .pcbg{flex:1}
 .pcbg{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:4px 6px;align-items:center;justify-items:center}
