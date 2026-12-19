@@ -19,7 +19,7 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/hotaru/ ／ 2026-12-20 ALPH
 - ヒント：次に押す葉を光らせ、理由の文を出す。2回押すと元に戻る葉は「×2」。
 
 ## ステージ（stages.json、tools/gen.js）
-- 20 LEVEL × 80 STAGE ＝ 1600（3×3〜8×8）。LEVEL 1 の最初の5面は教える面。景色は10面ごとに 小川・田んぼ・竹林・月夜・あじさい・夜明け（board.js SC_ORDER）。
+- 20 LEVEL × 80 STAGE ＝ 1600（3×3〜9×9）。LEVEL 1 の最初の5面は教える面で、そのあとは盤と最短の手数が LEVEL ごとに上がる（LEVEL 2 で5×5・3〜5手、LEVEL 10 で7×7・9〜13手、LEVEL 20 で9×9・24手〜）。景色は10面ごとに 小川・田んぼ・竹林・月夜・あじさい・夜明け（board.js SC_ORDER）。
 - 変わり種 5ルール × 80問 ＝ 400問（variants.json）。各ルールの最初に、そのルールだけを教える小さな盤（app.js VTUT）。
 - 日替わり：やさしい・ふつう・むずかしい × 366日（daily.json）。2026-12-21 から一部の日が変わり種（engine.js DVAR_PLAN、daily-var.json）。
 - 検査：`node puzzle/hotaru/tools/test.js`（解けること・最短の手数・重複なし・手筋・14言語）。
