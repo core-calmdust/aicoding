@@ -210,6 +210,8 @@ on a quiet stretch and 40 % with 12 ghosts, a checkpoint and sparks on screen; n
 
 Follow the browser game (bitbox-ghost-spec.md). Extra lives at 50000, 250000, 500000, 750000 and 1000000, then no more (BCD in `LifeCheck`).
 
+THUNDERHEAD's heart is bare only for STORM_OPEN = 48 frames (EASY 64) after each bolt it calls (storm.s th_op = ck_tt, as game.js B.open; こあ 2026-12-19「攻撃できる時間が長すぎる」). The pointer shows while th_op > 6; the heart blinks over its last 8 frames.
+
 ## 8. Flow
 
 `StageBegin` (forced blank): load the stage, sprites, ghosts, items, HUD, the camera, then `ObjBackup` and

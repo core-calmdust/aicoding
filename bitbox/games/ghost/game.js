@@ -18,6 +18,7 @@ const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // round 2 at about 1.2 million) → 50000, 250000, 500000, 750000, 1000000 and no more
 const EXT1 = 50000, EXTN = 250000, EXTLAST = 1000000;
 const TK_ALL = 5000;
+const STORM_OPEN = 48, STORM_OPEN_EASY = 64;   // THUNDERHEAD: frames its heart is bare after each bolt it calls (stepStorm)
 const BOSS_HEAL = 0.1;   // a miss in a boss fight: NORMAL/EASY heal the boss this much of its full HP, ARCADE heals it whole (bossReset)
 const TIME_OVER = 100;   // per second over the stage's par, taken back at the station (capped by what the tally adds)   // ALL TICKETS: every ticket one ride can take on the stage (stages.js L.tkMax), paid at the station
 const tierN = (L, i) => Math.max(1, Math.ceil(L.total * GTIERS[i][0] - 1e-9));   // ghosts needed for tier i on this stage
@@ -1457,7 +1458,7 @@ const G = {
   bossStart() {
     const S = this.S, L = this.L;
     S.boss = L.boss === 'storm'
-      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(400, 280), max: this.bossHp(400, 280), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [] }
+      ? { k: 'storm', st: 'enter', t: 0, hp: this.bossHp(400, 280), max: this.bossHp(400, 280), sx: 380, sy: 20, lap: true, hit: 0, cyc: 0, strikes: [], open: 0, op0: 1 }
       : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
@@ -1475,7 +1476,7 @@ const G = {
     else if (B.k !== 'manor') B.hp = Math.min(B.max, B.hp + B.max * H);
     else { B.core = Math.min(B.coreMax, B.core + B.coreMax * H); B.wcap = B.wcap.map((c, i) => B.win[i] ? Math.max(0, c - 75 * H) : c); }
     if (B.k === 'manor') { B.wo = -1; B.open = 0; }
-    if (B.k === 'ring' || B.k === 'clock' || B.k === 'storm') { B.st = 'enter'; B.t = 0; B.sx = 360; B.strikes = []; }
+    if (B.k === 'ring' || B.k === 'clock' || B.k === 'storm') { B.st = 'enter'; B.t = 0; B.sx = 360; B.strikes = []; B.open = 0; }
     else { B.st = B.hp > 0 ? 'win' : 'door'; B.t = 0; B.sx = 360; B.fpend = 0; B.fw = 0; }
     B.waitLap = true;
   },
@@ -1561,9 +1562,12 @@ const G = {
     if (B.st === 'drift') {
       if (B.t > (fast ? 45 : 70)) { B.st = 'charge'; B.t = 0; B.n = fast && hard ? 4 : 3; B.callT = -99; Chip.sfx('hat'); }
     } else if (B.st === 'charge') {
-      // the heart glows through the cloud: light it
+      // the heart glows through the cloud for a moment each time it calls a bolt (STORM_OPEN frames): light it then
+      // (こあ 2026-12-19「攻撃できる時間が長すぎて当て続ける＋1ミスで倒せてしまう」: it was bare the whole charge, ~80% of
+      // the fight, and fell in about two charges)
       const h = this.stormHeart(B);
-      if (this.inBeam(h.x, h.y, 10)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(h.x + (rng(S) * 14 - 7), h.y, 2, 'l'); }
+      if (B.open > 0) B.open--;
+      if (B.open > 0 && this.inBeam(h.x, h.y, 10)) { B.hp -= this.easy() ? 1.4 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(h.x + (rng(S) * 14 - 7), h.y, 2, 'l'); }
       if (B.hp <= 0) { B.strikes = []; return this.bossDie(B, h.x, h.y); }
       // call the strikes, one at a time, each when it can be dodged fairly
       // (the next may be called while one is still to fall, once that one is close: its bolt is kept off the way out
@@ -1571,9 +1575,9 @@ const G = {
       // and one where braking would, so the way through is to hold the pace.
       if (B.n > 0 && B.t > 20 && B.t - B.callT > 50 && !B.strikes.some(k => k.t > 45)) {
         const ks = this.stormCall(fast && B.n % 2 === 0 && !B.strikes.length);
-        if (ks) { B.strikes.push(...ks); B.n--; B.callT = B.t; Chip.sfx('spit'); }
+        if (ks) { B.strikes.push(...ks); B.n--; B.callT = B.t; B.open = B.op0 = this.easy() ? STORM_OPEN_EASY : STORM_OPEN; Chip.sfx('spit'); }
       }
-      if (B.t > 150 && !B.strikes.length && (B.n === 0 || B.t > 340)) { B.st = 'drift'; B.t = 0; B.cyc++; }
+      if (B.t > 150 && !B.strikes.length && (B.n === 0 || B.t > 340)) { B.st = 'drift'; B.t = 0; B.cyc++; B.open = 0; }
     }
   },
   // where to strike: the spot where the cart would be T frames on at its present pace, so it has to change pace; only
@@ -2795,7 +2799,7 @@ const G = {
       if (B.dead) g.globalAlpha = Math.max(0, 1 - B.t2 / 90);
       this.drawThunder(g, Math.round(B.sx), Math.round(B.sy), B, fl);
       g.globalAlpha = 1;
-      if (!B.dead && !B.hit && B.st === 'charge' && (S.frame >> 3) & 1 && S.mode === 'play') {
+      if (!B.dead && !B.hit && B.st === 'charge' && B.open > 6 && (S.frame >> 3) & 1 && S.mode === 'play') {
         const h = this.stormHeart(B), tx = Math.round(h.x - S.cam.x) - 16, ty = Math.round(h.y - S.cam.y);
         fill(g, '1'); g.beginPath(); g.moveTo(tx + 1, ty); g.lineTo(tx - 9, ty - 7); g.lineTo(tx - 9, ty + 7); g.fill();
         fill(g, 'm'); g.beginPath(); g.moveTo(tx - 1, ty); g.lineTo(tx - 8, ty - 5); g.lineTo(tx - 8, ty + 5); g.fill();
@@ -2917,8 +2921,10 @@ const G = {
     if (ch) { glow(g, x, my + 5, 14, 'n', 0.55 + 0.15 * Math.sin(f / 3)); haze(g, x, my + 5, 18, 5, 'l', 0.6); }
     for (let i = -3; i <= 3; i++) { const tx = x + i * 4, ty = my + 1 + Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty], [tx + 2, ty], [tx, ty + 3]], fl ? '7' : '6'); }
     for (let i = -2; i <= 2; i++) { const tx = x + i * 5 + 2, ty = my + 7 + mo - Math.round(Math.abs(i) * 0.6); poly(g, [[tx - 2, ty + 1], [tx + 2, ty + 1], [tx, ty - 2]], fl ? '7' : '5'); }
-    // the heart in a rent of the cloud while it charges
-    if (ch || B.dead) { const hx = x, hy = y + 30, k = (f >> 2) & 1; glow(g, hx, hy, 30 + Math.sin(f / 5) * 3, 'm', 0.5); disc(g, hx, hy, 10, '1'); disc(g, hx, hy, 9, fl ? '7' : k ? 'l' : 'm'); disc(g, hx - 2, hy - 2, 4, '7'); for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
+    // the heart in a rent of the cloud, bared a moment each time it calls a bolt (B.open): it swells out over 5 frames
+    // and shrinks back over the last 8; between calls only the snarl glows
+    const op = B.dead ? 1 : B.open > 0 ? Math.min(1, B.open / 8, (B.op0 - B.open + 1) / 5) : 0;
+    if (op > 0) { const hx = x, hy = y + 30, k = (f >> 2) & 1, r = Math.max(2, Math.round(9 * op)); glow(g, hx, hy, (30 + Math.sin(f / 5) * 3) * op, 'm', 0.5); disc(g, hx, hy, r + 1, '1'); disc(g, hx, hy, r, fl ? '7' : k ? 'l' : 'm'); if (r > 5) disc(g, hx - 2, hy - 2, Math.round(4 * op), '7'); if (op > 0.6) for (let i = 0; i < 4; i++) { const a = f / 7 + i * 1.57; line(g, hx + Math.cos(a) * 11, hy + Math.sin(a) * 11, hx + Math.cos(a + 0.4) * 17, hy + Math.sin(a + 0.4) * 17, 'l'); } }
     // the strikes
     for (const k of B.strikes) {
       const sx = Math.round(k.x - cxo), sy = Math.round(k.y - cyo);

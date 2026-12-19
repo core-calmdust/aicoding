@@ -599,7 +599,8 @@ static void step_play(void) {
   want = JOY_U ? AIM_U : JOY_D ? AIM_D : AIM_N;
 #ifdef AUTOAIM
   { fx ox, oy, bd = FXI(160); lamp(&ox, &oy); for (i = 0; i < S.ngh; i++) { Ghost *g = &S.gh[i]; fx dx = g->x - ox, dy = g->y - oy;   /* (a test bot: the light on the nearest ghost ahead) */
-      if (g->gone || g->st == GS_CAUGHT || dx < 0 || dx > bd) continue; bd = dx; want = (s16)atan2b(dy, dx); } }
+      if (g->gone || g->st == GS_CAUGHT || dx < 0 || dx > bd) continue; bd = dx; want = (s16)atan2b(dy, dx); }
+    if (S.hasBoss && !S.boss.dead && S.boss.k == BS_STORM && S.boss.st == 4 /* BS_CHARGE */) want = (s16)atan2b(S.camy + S.boss.sy + FXI(30) - oy, S.camx + S.boss.sx - ox); }   /* (THUNDERHEAD's heart while it charges) */
 #endif
   d = want - S.aim;
   if (d > ANG(0.12)) d = ANG(0.12); if (d < -ANG(0.12)) d = -ANG(0.12); S.aim += d;
