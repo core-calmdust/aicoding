@@ -36,8 +36,8 @@ function slotsUpd() {
 }
 function insert(k) {
   // (a new COMP starts on its EASY page's middle-of-the-road setting: AMOUNT 30, the same gentle hold on any song)
-  const a = A(); a.begin('all'); a.P.mfx = a.P.mfx || {}; const o = a.P.mfx[k] = CS.mfxNorm(k, k === 'comp' ? { easy: EZ } : {});
-  if (k === 'comp') o.p.forEach(c => easyApply(c, o.easy));
+  const a = A(); a.begin('all'); a.P.mfx = a.P.mfx || {}; const o = a.P.mfx[k] = CS.mfxNorm(k, k === 'comp' ? { easy: EZ } : k === 'lim' ? { easy: LEZ } : {});
+  if (k === 'comp') o.p.forEach(c => easyApply(c, o.easy)); else if (k === 'lim') limEasy(o, o.easy);
   a.commit(); a.save(); sendNow(); slotsUpd();
 }
 function remove(k) {
@@ -724,6 +724,18 @@ function meters(cv, groups) {
 }
 
 /* ---------------- MASTER LIMIT ---------------- */
+/* [12-19 こあ2「ワンノブ化、使いやすさを追求」] the LIMIT's EASY page: LOUDNESS (the gain, with the loudness it gives
+   and a target to match), STYLE (clean and open ↔ dense and loud: the release, how much the fast stage and the clipper
+   take), PUNCH (how much of the transients is kept: their sensitivity, boost, the fast stage and the clipper for them),
+   CEILING (the true-peak ceiling for where it goes). The knobs keep where they were left (proj.mfx.lim.easy) */
+const LEZ = { loud: 0, sty: 30, pun: 50, ceil: -1 };
+const limEasy = (q, e) => {
+  const s = e.sty / 100, u = e.pun / 100;
+  q.gain = +(+e.loud).toFixed(1); q.out = e.ceil; q.tp = true;
+  q.rel = +(600 * Math.pow(80 / 600, s)).toPrecision(3); q.auto = Math.round(80 - 30 * s); q.bal = Math.round(60 - 30 * s);
+  q.clip = s > 0.5 ? +((s - 0.5) * 6).toFixed(1) : 0;
+  q.tThr = +(8 - 5 * u).toFixed(1); q.tBoost = Math.round(60 * u); q.tFast = Math.round(60 * u); q.tClip = q.clip > 0 ? Math.round(50 * u) : 0;
+};
 const LMP = (n, v, g) => ({ n, g, v });
 const LIM_PRESETS = [
   LMP('Init', {}, 'Basic'),
@@ -765,7 +777,7 @@ function limWin() {
   const kCl = kk(k, { ak: 'clip', label: 'CLIPPER', size: 'l', min: 0, max: 6, def: 0, step: 0.1, fmt: v => (v < 0.05 ? 'OFF' : v.toFixed(1) + ' dB'), at: q => q.clip, put: (q, v) => { q.clip = v < 0.05 ? 0 : v; } });
   const kCa = kk(k, { ak: 'ca', label: 'CLIP ABOVE', size: 'l', min: 0, max: 8000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : fmtHzS(v) + (v < 1000 ? ' Hz' : 'Hz')), at: q => q.ca, put: (q, v) => { q.ca = v < 1 ? 0 : Math.round(v); }, title: T('mfxCaH') });
   const kFa = kk(k, { ak: 'fa', label: 'FAST ABOVE', size: 'l', min: 0, max: 2000, def: 0, map: 'pow', k: 2, fmt: v => (v < 1 ? 'OFF' : Math.round(v) + ' Hz'), at: q => q.fa, put: (q, v) => { q.fa = v < 1 ? 0 : Math.round(v); }, title: T('mfxFaH') });
-  const sOs = sg(k, { cls: 'v', items: [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×']], at: q => q.os, put: (q, v) => { q.os = v; } }); sOs.title = T('mfxOsH');
+  const sOs = sg(k, { cls: 'v pos2', items: [[1, '1×'], [2, '2×'], [4, '4×'], [8, '8×'], [16, '16×'], [32, '32×']], at: q => q.os, put: (q, v) => { q.os = v; } }); sOs.title = T('mfxOsH');
   const osc = h('div', 'pcol'); osc.style.gap = '4px'; osc.append(h('span', 'plbl', 'OVERSAMPLING'), sOs);
   const bandsPane = h('div', 'pcol'); bandsPane.style.cssText = 'flex:1;gap:6px'; bandsPane.append(P.screen(bands));
   const fl = P.flow('lim', [
@@ -774,15 +786,58 @@ function limWin() {
     { id: 'la', label: 'LOOK-AHEAD', wide: true, body: bandsPane, sum: () => { const q = p(); return q.la.map(v => v.toFixed(1)).join(' / ') + ' ms'; } },
     { id: 'clip', label: 'CLIP & FILTER', body: pane(kCl, kCa, h('i', 'pdv'), kFa, h('i', 'pdv'), osc), sum: () => { const q = p(); return (q.clip ? 'CLIP ' + q.clip.toFixed(1) + ' dB' : 'NO CLIP') + ' · ' + q.os + '×'; } },
   ]);
-  body.append(fl);
+  // ---- EASY: four controls over everything
+  const ez = () => p().easy || LEZ;
+  const eset = (f, v, ph) => change(k, q => { q.easy = Object.assign({}, ez(), { [f]: v }); limEasy(q, q.easy); }, ph);
+  const ek = (f, label, o) => P.knob(Object.assign({ label, size: 'xl', get: () => ez()[f], set: (v, ph) => { if (ph === 'start') return P.edit('all', null, 'start'); eset(f, v, ph); } }, o));
+  const eLo = ek('loud', '\u00a0', { min: 0, max: 24, def: 0, step: 0.1, fmt: v => '+' + v.toFixed(1) + ' dB', title: T('mfxEzLoud') });
+  const eSt = ek('sty', 'CLEAN ↔ DENSE', { min: 0, max: 100, def: 30, step: 1, fmt: v => Math.round(v) + '%', title: T('mfxEzSty') });
+  const ePu = ek('pun', '\u00a0', { min: 0, max: 100, def: 50, step: 1, fmt: v => Math.round(v) + '%', title: T('mfxEzPun') });
+  const eCe = P.seg({ cls: 'v', items: [[-1, '−1.0 dBTP'], [-0.5, '−0.5 dBTP'], [-0.3, '−0.3 dBTP'], [-0.1, '−0.1 dBTP']], get: () => ez().ceil, set: v => eset('ceil', v) });
+  const eLu = h('div', 'pezlu'), eLuN = h('b', '', '—'); eLu.append(h('span', 'plbl', 'INTEGRATED'), eLuN, h('small', '', 'LUFS'));
+  const sTg = sg(k, { items: [[-23, '−23'], [-16, '−16'], [-14, '−14'], [-11, '−11'], [-9, '−9']], at: q => q.tgt, put: (q, v) => { q.tgt = v; } }); sTg.title = T('mfxTgtH');
+  const bTg = h('button', 'pbtn', 'MATCH'); bTg.title = T('mfxMatchH');
+  bTg.onclick = () => { const I = loud && loud.i; if (!(I > -70)) { bTg.classList.add('warn'); setTimeout(() => bTg.classList.remove('warn'), 900); return; } const v = clamp(Math.round((ez().loud + p().tgt - I) * 10) / 10, 0, 24); eset('loud', v); A().audio.post({ type: 'mfx', mfx: A().P.mfx, resetLoud: true }); };
+  const tgr = h('div', 'prow pcsr'); tgr.append(sTg, bTg);
+  const ecard = (kb, note, ...more) => { const d = h('div', 'pcol pcez'); d.append(kb, ...more, h('div', 'pnote', note)); return d; };
+  const fl0 = P.flow('lim0', [
+    { id: 'loud', label: 'LOUDNESS', fx: 1.35, body: ecard(eLo, T('mfxEzLoud'), eLu, tgr), sum: () => '+' + p().gain.toFixed(1) + ' dB · TARGET ' + p().tgt + ' LUFS' },
+    { id: 'sty', label: 'STYLE', body: ecard(eSt, T('mfxEzSty')), sum: () => { const q = p(); return fmtMs(q.rel) + (q.clip ? ' · CLIP ' + q.clip.toFixed(1) : ''); } },
+    { id: 'pun', label: 'PUNCH', body: ecard(ePu, T('mfxEzPun')), sum: () => { const q = p(); return 'SENS ' + q.tThr.toFixed(1) + ' · BOOST ' + q.tBoost + '%'; } },
+    { id: 'ceil', label: 'CEILING', body: ecard(eCe, T('mfxEzCeil')), sum: () => { const q = p(); return P.fmtDb(q.out, 1) + (q.tp ? ' dBTP' : ' dB'); } },
+  ], ['◢', '»', '∿', '◐']);
+  // ---- ADVANCED: the stereo link, the release's shape, the transients' detector, the dither
+  const kLT = kk(k, { label: 'TRANSIENTS', size: 'l', min: 0, max: 100, def: 100, step: 1, title: T('mfxLkTH'), fmt: v => Math.round(v) + '%', at: q => q.lkT, put: (q, v) => { q.lkT = Math.round(v); } });
+  const kLR = kk(k, { label: 'RELEASE', size: 'l', min: 0, max: 100, def: 100, step: 1, title: T('mfxLkRH'), fmt: v => Math.round(v) + '%', at: q => q.lkR, put: (q, v) => { q.lkR = Math.round(v); } });
+  const lLo = ld(k, { label: 'LINKED LOWS', title: T('mfxLloH'), at: q => q.llo, put: (q, v) => { q.llo = v; }, dis: () => p().lkT >= 100 });
+  const kRC = kk(k, { label: 'CURVE', size: 'l', min: 0, max: 100, def: 100, step: 1, title: T('mfxRcvH'), fmt: v => (v < 0.5 ? 'LINEAR' : v > 99.5 ? 'EXP' : Math.round(v) + '%'), at: q => q.rCv, put: (q, v) => { q.rCv = Math.round(v); } });
+  const kRH = kk(k, { label: 'SOFT HOLD', size: 'l', min: 0, max: 200, def: 0, map: 'pow', k: 2, title: T('mfxRhH'), fmt: v => (v < 0.5 ? 'OFF' : fmtMs(v)), at: q => q.rHold, put: (q, v) => { q.rHold = v < 0.5 ? 0 : Math.round(v); } });
+  const kTD = kk(k, { label: 'DURATION', size: 'l', min: 2, max: 60, def: 12, map: 'log', title: T('mfxTdurH'), fmt: fmtMs, at: q => q.tDur, put: (q, v) => { q.tDur = +v.toPrecision(3); } });
+  const kTS = kk(k, { label: 'SOFTEN', size: 'l', min: 0, max: 100, def: 0, step: 1, title: T('mfxTsoH'), fmt: v => (v < 0.5 ? 'OFF' : Math.round(v) + '%'), at: q => q.tSoft, put: (q, v) => { q.tSoft = Math.round(v); } });
+  const kTH = kk(k, { label: 'DETECT ABOVE', size: 'l', min: 0, max: 2000, def: 0, map: 'pow', k: 2, title: T('mfxThpH'), fmt: v => (v < 1 ? 'FULL' : Math.round(v) + ' Hz'), at: q => q.tHp, put: (q, v) => { q.tHp = v < 1 ? 0 : Math.round(v); } });
+  const lTL = ld(k, { label: 'FOCUS', title: T('mfxTlsH'), at: q => q.tLsn, put: (q, v) => { q.tLsn = v; } }); lTL.style.setProperty('--lc', '#ff8d80');
+  const sDi = sg(k, { cls: 'v', items: [['off', 'OFF'], ['tpdf', 'TPDF'], ['ns1', 'SHAPED'], ['ns2', 'ULTRA SHAPED']], at: q => q.dith, put: (q, v) => { q.dith = v; } }); sDi.title = T('mfxDithH');
+  const dic = h('div', 'pcol pcez'); dic.append(sDi, h('div', 'pnote', T('mfxDithH')));
+  const ledc = (...x) => { const d = h('div', 'pcol pcled'); d.append(...x); return d; };
+  const fl2 = P.flow('lim2', [
+    { id: 'lnk', label: 'STEREO LINK', body: (() => { const d = h('div', 'pcol pcez'), r = h('div', 'prow pcx'); r.append(kLT, kLR); d.append(r, lLo); return d; })(), sum: () => { const q = p(); return q.lkT >= 100 && q.lkR >= 100 ? 'LINKED' : 'TR ' + q.lkT + '% · REL ' + q.lkR + '%'; } },
+    { id: 'rsh', label: 'RELEASE SHAPE', body: pane(kRC, kRH), sum: () => { const q = p(); return (q.rCv >= 100 ? 'EXP' : q.rCv <= 0 ? 'LINEAR' : 'CURVE ' + q.rCv + '%') + (q.rHold ? ' · HOLD ' + fmtMs(q.rHold) : ''); } },
+    { id: 'tdet', label: 'TRANSIENT DETECTOR', fx: 1.3, body: pane(kTD, kTS, kTH, ledc(lTL)), sum: () => { const q = p(); return fmtMs(q.tDur) + (q.tSoft ? ' · SOFT ' + q.tSoft + '%' : '') + (q.tHp ? ' · > ' + q.tHp + ' Hz' : ''); } },
+    { id: 'dith', label: 'DITHER', body: dic, sum: () => ({ off: 'OFF', tpdf: 'TPDF', ns1: 'SHAPED', ns2: 'ULTRA SHAPED' }[p().dith]) },
+  ], 4);
+  const fresh0 = q => { const d = CS.mfxNorm('lim', {}); return ['gain', 'rel', 'auto', 'bal', 'clip', 'tThr', 'tBoost', 'tFast', 'tClip', 'out'].every(f => d[f] === q[f]); };
+  let page = p().easy || fresh0(p()) ? 0 : 1; const FLS = [fl0, fl, fl2]; FLS.forEach((f, i) => { f.hidden = i !== page; });
+  const pg = P.seg({ items: [[0, 'EASY'], [1, 'MAIN'], [2, 'ADVANCED']], get: () => page, set: v => { page = v; FLS.forEach((f, i) => { f.hidden = i !== page; }); upd(); } }); pg.title = T('mfxPageLH');
+  const bar = h('div', 'pcbar'); bar.append(pg);
+  body.append(bar, fl0, fl, fl2);
   const lD = ld(k, { label: 'DELTA', title: T('mfxDeltaH'), at: q => q.delta, put: (q, v) => { q.delta = v; } }); lD.style.setProperty('--lc', '#ff8d80');
   const lG = ld(k, { label: 'GAIN MATCH', title: T('mfxGmH'), at: q => q.gm, put: (q, v) => { q.gm = v; } });
   const lat = h('b', '', '');
   const foot = h('div', ''); foot.style.display = 'contents'; foot.append(h('span', '', 'LISTEN'), lD, lG, h('span', 'sp'), h('span', '', 'LATENCY'), lat);
-  const ctl = [kGn, kOt, lTp, kRl, kAu, kBl, kCl, kTt, kTb, kTf, kTc, kFa, kCa, sOs, lD, lG];
+  const ctl = [kGn, kOt, lTp, kRl, kAu, kBl, kCl, kTt, kTb, kTf, kTc, kFa, kCa, sOs, lD, lG, eLo, eSt, ePu, eCe, sTg, kLT, kLR, lLo, kRC, kRH, kTD, kTS, kTH, lTL, sDi, pg];
   const upd = () => {
-    for (const c of ctl) c.upd(); fl.upd();
-    const q = p(), sr = SR(), Ls = Math.round(0.005 * sr), Df = Math.round(0.01 * sr), os = { 1: 0, 2: 127, 4: 137, 8: 140 }[q.os], Lz = Math.round(0.001 * sr);
+    for (const c of ctl) c.upd(); for (const f of FLS) f.upd();
+    const q = p(), sr = SR(), Ls = Math.round(0.005 * sr), Df = Math.round(0.01 * sr), os = { 1: 0, 2: 127, 4: 137, 8: 140, 16: 142, 32: 143 }[q.os], Lz = Math.round(0.001 * sr);
     const lt = (8 + Ls - 1) + (8 + Df) + os + (96 + Lz - 1); lat.textContent = (lt / sr * 1000).toFixed(1) + ' ms';
   };
   // the bands strip: the spectrum of the output, the crossovers (dragged), each band's look-ahead (drag up / down; Alt: its transient time)
@@ -837,6 +892,10 @@ function limWin() {
       g.closePath(); g.fillStyle = col + fillA; g.fill();
     };
     red(Hs.s, null, '#c2253f', 'cc'); red(Hs.f, Hs.s, '#ff5f7e', 'ee');
+    // the deepest reduction in each sixth of the history, as a number at its place (Uni-L's peak labels)
+    g.font = '700 9px "JetBrains Mono", monospace'; g.textAlign = 'center';
+    for (let c = 0; c < 6; c++) { let bi = -1, bv = 0.3; for (let i = Math.round(c * HN / 6); i < Math.round((c + 1) * HN / 6); i++) { const j = (Hs.n - i + HN) % HN, v = Hs.s[j] + Hs.f[j]; if (v > bv) { bv = v; bi = i; } } if (bi < 0) continue; const x = clamp(W - bi / (HN - 1) * W, 16, W - 16), y = gy(bv) + 11; g.fillStyle = 'rgba(8,10,14,.75)'; g.fillRect(x - 15, y - 9, 30, 12); g.fillStyle = '#ffb3c0'; g.fillText('−' + bv.toFixed(1), x, y); }
+    g.textAlign = 'left';
     for (let i = 0; i < HN; i++) { const j = (Hs.n - i + HN) % HN; if (Hs.c[j] > 0.05) { const x = W - i / (HN - 1) * W; g.fillStyle = '#ffd43b'; g.fillRect(x - 1, 0, 2, 4 + Math.min(10, Hs.c[j] * 4)); } }
     g.fillStyle = 'rgba(255,140,160,.7)'; g.font = '700 9px Outfit, sans-serif'; g.fillText('SLOW', 6, 12); g.fillStyle = '#ff9db0'; g.fillText('FAST', 40, 12); g.fillStyle = '#ffd43b'; g.fillText('CLIP', 74, 12);
     }
@@ -876,7 +935,8 @@ function limWin() {
     if (loud) {
       const f = v => (v > -70 ? v.toFixed(1) : '—'), set = (el, s) => { if (el.textContent !== s) el.textContent = s; };
       set(nI, f(loud.i)); set(nS, f(loud.s)); set(nM, f(loud.m)); set(nT, tpMax > -120 ? P.fmtDb(tpMax, 1) : '—'); nT.parentNode.classList.toggle('warn', tpMax > q.out + 0.05);
-      set(nR, (BS[0].pk + BF[0].pk > 0.05 ? '−' + (BS[0].v + BF[0].v).toFixed(1) : '0.0'));
+      set(nR, (BS[0].pk + BF[0].pk > 0.05 ? '−' + (BS[0].v + BF[0].v).toFixed(1) : '0.0')); set(eLuN, f(loud.i));
+      eLu.classList.toggle('ok', loud.i > -70 && Math.abs(loud.i - q.tgt) < 0.6);
     }
   };
   return frame(k, { w: 1000, kind: 'BIT8YTE · MASTERING LIMITER', body, foot, presets: LIM_PRESETS, help: T('mfxLimH'), sync: upd, tick: draw });

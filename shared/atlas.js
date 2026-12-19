@@ -105,6 +105,8 @@
       name: N('パールめぐり', 'Pearl Circuit', '珍珠环游', '진주 한 바퀴', 'Ronda de perlas', 'La ronde des perles', 'Ciranda de pérolas', 'Perlenrunde', 'मोतियों का घेरा', 'طوق اللؤلؤ', 'Жемчужный круг', '珍珠環遊', 'Lingkar Mutiara', 'İnci Halkası') },
     { id: 'potion', cat: 'puzzle', store: ['aicoding-potion'], href: 'puzzle/potion/', color: '#a05cc9', alpha: true, released: '2026-12-20', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-20: 色の薬をびんからびんへそそいで1本1色にそろえるパズル（ウォーターソート型、名前と見た目は独自）。最短手数で★3。2D専用。claude/potion-spec.md) */
       name: N('まぜまぜポーション', 'Potion Mix-Up', '混混药水', '뒤죽박죽 포션', 'Pociones revueltas', 'Potions en pagaille', 'Poções misturadas', 'Trank-Wirrwarr', 'मिली-जुली औषधियाँ', 'جرعات مختلطة', 'Перепутанные зелья', '混混藥水', 'Ramuan Campur Aduk', 'Karışık İksirler') },
+    { id: 'hotaru', cat: 'puzzle', store: ['aicoding-hotaru'], href: 'puzzle/hotaru/', color: '#b8c43a', alpha: true, released: '2026-12-20', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-20: 葉っぱをタップするとほたるの光が十字に入れかわり、全部消せばクリアのパズル（ライツアウト型、名前は独自）。2D専用。claude/hotaru-spec.md) */
+      name: N('ほたるのよる', 'Firefly Night', '萤火之夜', '반딧불이의 밤', 'Noche de luciérnagas', 'Nuit des lucioles', 'Noite de vaga-lumes', 'Glühwürmchennacht', 'जुगनुओं की रात', 'ليلة اليراعات', 'Ночь светлячков', '螢火之夜', 'Malam Kunang-Kunang', 'Ateş Böceği Gecesi') },
     { id: 'sumcross', cat: 'puzzle', store: ['aicoding-sumcross'], href: 'puzzle/sumcross/', color: '#d0543d', alpha: true, released: '2026-12-11', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2020 },   /* (2026-12-11: たて・よこの合計に合うよう1〜9をうめる論理パズル（カックロ型、名前は独自）。2D専用。claude/sumcross-spec.md) */
       name: N('サムクロス', 'Sum Cross', '加总十字', '합계 크로스', 'Sumas cruzadas', 'Sum Cross', 'Soma Cruzada', 'Summenkreuz', 'जोड़ क्रॉस', 'تقاطع المجاميع', 'Sum Cross', '加總十字', 'Sum Cross', 'Sum Cross') },
     { id: 'camp', cat: 'puzzle', store: ['aicoding-camp'], href: 'puzzle/camp/', color: '#4e8a3a', alpha: true, released: '2026-12-20', tags: ['daily', 'puzzles', 'variants', 'netrank', 'mobile'], total: { pz: 2000 },   /* (2026-12-20: どの木のとなりにもテントを1つ張り、行・列の数とテントどうしが接しないきまりを守る論理パズル（テンツ型、名前は独自）。2D専用。claude/camp-spec.md) */
@@ -330,6 +332,8 @@
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-quilt-daily'), ru: rules('quilt') }; },
     gallery: () => { const D = J('aicoding-gallery') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-gallery-daily'), ru: rules('gallery') }; },
+    hotaru: () => { const D = J('aicoding-hotaru') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
+      return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-hotaru-daily'), ru: rules('hotaru') }; },
     pearl: () => { const D = J('aicoding-pearl') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
       return { pz: v.filter(x => x && x.s > 0).length, st: v.reduce((a, x) => a + ((x && x.s) || 0), 0), pzMax: 2000, dl: daily('aicoding-pearl-daily'), ru: rules('pearl') }; },
     potion: () => { const D = J('aicoding-potion') || {}, v = Object.values(D.st || {}).concat(Object.values(D.vst || {}));   // st: 'L-S' → { s, t } (20 × 80), vst: 変わり種 '<rule>-<n>' (5 × 80)
@@ -710,6 +714,7 @@
     const qt = signedIn() ? J('aicoding-quilt') : null; if (qt && typeof qt === 'object' && qt.name !== n12) { qt.name = n12; lsSet('aicoding-quilt', JSON.stringify(qt)); }
     // ともしびギャラリー (2026-12-11, as ほしぞら): signed out, the name set in the game stays
     const ga = signedIn() ? J('aicoding-gallery') : null; if (ga && typeof ga === 'object' && ga.name !== n12) { ga.name = n12; lsSet('aicoding-gallery', JSON.stringify(ga)); }
+    const ht = signedIn() ? J('aicoding-hotaru') : null; if (ht && typeof ht === 'object' && ht.name !== n12) { ht.name = n12; lsSet('aicoding-hotaru', JSON.stringify(ht)); }
     const pr = signedIn() ? J('aicoding-pearl') : null; if (pr && typeof pr === 'object' && pr.name !== n12) { pr.name = n12; lsSet('aicoding-pearl', JSON.stringify(pr)); }
     const pt = signedIn() ? J('aicoding-potion') : null; if (pt && typeof pt === 'object' && pt.name !== n12) { pt.name = n12; lsSet('aicoding-potion', JSON.stringify(pt)); }
     // サムクロス (2026-12-11, as ほしぞら): signed out, the name set in the game stays
