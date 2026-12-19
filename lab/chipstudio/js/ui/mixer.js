@@ -215,7 +215,7 @@ class Mixer {
      whole mix, off (flat) by default. The dot switches it, a click or a right-click lists the hardware's stages. */
   outSlot() {
     const A = this.app, b = h('button', 'mxfs mxdac mxout'), led = h('i', 'l'), nm = h('em', '', ''), U = window.OUTUI;
-    b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
+    U.bind(A); b.append(led, h('span', '', 'OUT'), nm); b.title = T('outSlotH'); b.style.setProperty('--fc', '#5ee0c0');
     const P = window.Plugs, hit = P && P.ledZone ? P.ledZone(b) : () => false;
     b.upd = () => { const v = U.cur(); b.classList.toggle('ins', true); b.classList.toggle('on', v.on); b.classList.toggle('open', !!(P && P.isOpen('out')));
       const t = v.on ? U.name(v.k) + (v.a < 1 ? ' ' + Math.round(v.a * 100) + '%' : '') : 'FLAT'; if (nm.textContent !== t) nm.textContent = t; b.title = T('outSlotH') + '\n' + (v.on ? t : T('st_flat')); };
