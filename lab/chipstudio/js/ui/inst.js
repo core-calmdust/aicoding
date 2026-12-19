@@ -62,17 +62,46 @@ class Panel {
     // the preset library (js/core/presets.js): categories, search, audition, added as a copy
     const lib = h('button', 'ib', '<svg viewBox="0 0 24 24"><path d="M4 5h4v14H4zM10 5h4v14h-4z"/><path d="M16.5 5.6l3.8-1 3.2 13.6-3.8 1z" transform="translate(-2 0)"/></svg>'); lib.title = T('presetLib');
     lib.onclick = () => { if (fam) this.presetDialog(fam); };
-    const sp = h('span', 'sp'); hd.append(sp, lib, add, dup, del, fin, fout); B.append(hd);
+    // [12-19 こあ「サウンドライブラリのデザイン性を高めて使いやすく」] the tools in three groups: the library (lit, the way
+    // in to new sounds), make / copy / remove, the .fti files in and out
+    lib.classList.add('ilib'); const grp = (...bs) => { const g = h('span', 'ibg'); g.append(...bs); return g; };
+    const sp = h('span', 'sp'); hd.append(sp, grp(lib), grp(add, dup, del), grp(fin, fout)); B.append(hd);
+    // which instruments the song plays (a lit mark on their rows)
+    const used = new Set(); for (const s of P.songs) for (const id in s.tracks) for (const n of s.tracks[id].notes) used.add(n.i);
+    const fits = []; P.insts.forEach((I, k) => { if (CS.instFits(I, kind)) fits.push(k); });
+    // a search over the names, once the list is long (kept while the panel is redrawn)
+    const q = (this.ifind || '').trim().toLowerCase();
+    if (fits.length > 6 || q) {
+      const fb = h('label', 'ifind'); fb.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+      const fi = h('input'); fi.type = 'search'; fi.placeholder = T('instFind'); fi.value = this.ifind || ''; fi.spellcheck = false;
+      fi.oninput = () => { this.ifind = fi.value; const v = fi.value.trim().toLowerCase(); let n = 0; for (const r of B.querySelectorAll('.irow')) { const hit = !v || r.dataset.nm.includes(v); r.hidden = !hit; n += hit; } const e = B.querySelector('.iempty.nohit'); if (e) e.hidden = n > 0; };
+      fi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { fi.value = ''; fi.oninput(); fi.blur(); } };
+      fi.onkeyup = fi.onkeypress = e => e.stopPropagation();
+      const ct = h('em', 'ifc', String(fits.length)); fb.append(fi, ct); B.append(fb);
+    }
     const ul = h('div', 'ilist');
     let shown = 0;
     P.insts.forEach((I, k) => {
       if (!CS.instFits(I, kind)) return; shown++;
-      const row = h('div', 'irow' + (k === this.S.inst ? ' on' : ''));
+      const row = h('div', 'irow' + (k === this.S.inst ? ' on' : '') + (used.has(k) ? ' used' : ''));
+      row.style.setProperty('--ic', I.color); row.dataset.nm = String(I.name).toLowerCase(); if (q && !row.dataset.nm.includes(q)) row.hidden = true;
       const sw = h('i', 'sw'); sw.style.background = I.color; sw.title = 'color';
       sw.onclick = e => { e.stopPropagation(); this.app.editProj(() => { const j = CS.COLORS.indexOf(I.color); I.color = CS.COLORS[(j + 1) % CS.COLORS.length]; }); };
-      const nm = h('span', 'nm'); nm.textContent = I.name;
-      const lc = h('em', '', String(I.layers.length)); lc.title = T('layers');
-      row.append(sw, nm, lc);
+      const nm = h('span', 'nm'); nm.textContent = I.name; nm.title = T('inspRename');
+      // a double-click on the name renames it in place
+      nm.ondblclick = e => {
+        e.stopPropagation(); const inp = h('input', 'irn'); inp.value = I.name; inp.maxLength = 24; inp.spellcheck = false; nm.textContent = ''; nm.append(inp); inp.focus(); inp.select();
+        let done = false; const fin2 = ok => { if (done) return; done = true; const v = inp.value.trim(); if (ok && v && v !== I.name) this.app.editProj(() => { I.name = v; }); else nm.textContent = I.name; };
+        inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin2(true); else if (ev.key === 'Escape') fin2(false); };
+        inp.onkeyup = inp.onkeypress = ev => ev.stopPropagation(); inp.onblur = () => fin2(true); inp.onclick = inp.ondblclick = ev => ev.stopPropagation();
+      };
+      // the shape of its sound: the first zone's volume macro as a small envelope
+      const sv = this.instSpark(I);
+      const lc = h('em', 'ilc' + (I.layers.length > 1 ? '' : ' one'), I.layers.length > 1 ? String(I.layers.length) : ''); lc.title = T('layers') + ' ' + I.layers.length;
+      const um = h('i', 'ium'); if (used.has(k)) um.title = T('instUsedH');
+      const pl = h('button', 'ipl', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); pl.title = T('instHear');
+      pl.onclick = e => { e.stopPropagation(); this.app.auditionLayer(k, this.app.velLayer(k)); };
+      row.append(sw, nm, sv, lc, um, pl);
       row.onclick = () => { this.S.inst = k; this.S.layer = this.app.velLayer(k); this.app.instPicked(); };
       // dragged onto the articulation map: its sound goes into a zone of the instrument being edited (dropOnZones)
       row.draggable = true; row.title = T('layDragHint');
@@ -81,9 +110,23 @@ class Panel {
       ul.append(row);
     });
     if (!shown) ul.append(h('div', 'iempty', T('noInstFam')));
+    else { const nh = h('div', 'iempty nohit', T('instNoHit')); nh.hidden = !q || [...ul.querySelectorAll('.irow')].some(r => !r.hidden); ul.append(nh); }
     B.append(ul);
     const grip = h('div', 'split h'); Object.assign(grip.dataset, { var: '--ilist', dir: '1', min: '60', max: '720', def: '190' }); B.append(grip); if (window.StudioSplit) window.StudioSplit.hook(grip);
     const cur = ul.querySelector('.on'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  }
+  // an instrument's volume macro (its first zone, up to the release) as a small envelope: a filled line in its colour
+  instSpark(I) {
+    const L = I.layers && I.layers[0], m = L && L.vol, sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sv.setAttribute('class', 'isp'); sv.setAttribute('viewBox', '0 0 48 16'); sv.setAttribute('preserveAspectRatio', 'none');
+    let v = m && m.v && m.v.length ? m.v.slice(0, 24) : [15]; if (v.length === 1) v = [v[0], v[0]];
+    const lp = m && m.loop >= 0 && m.loop < v.length ? m.loop : -1, mx = 15, n = v.length;
+    // a macro that holds (no loop, ends above 0) or loops: drawn on to the right edge as it keeps sounding
+    const pts = v.map((y, i) => [i / (n - 1) * (lp >= 0 || y > 0 && i === n - 1 ? 40 : 48), 15 - Math.max(0, Math.min(mx, y)) / mx * 13]);
+    if (lp >= 0 || v[n - 1] > 0) pts.push([48, pts[pts.length - 1][1]]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    sv.innerHTML = '<path class="isa" d="' + d + ' L48 16 L0 16 Z"/><path class="isl" d="' + d + '"/>';
+    return sv;
   }
   ftiIn(bytes, fname) {
     const kind = this.app.chan().kind, P = this.proj(); let r;
@@ -967,7 +1010,7 @@ class Panel {
     // [12-18 こあ] a double-click (on the slider or its number): type the velocity in (0–127)
     if (this.app.insp) { const ed = e => { e.preventDefault(); this.app.insp.slEdit(vl, { get: () => +vr.value, min: 0, max: 127, set: v => { this.app.begin(); vr.value = v; vr.oninput(); this.app.commit(); } }); }; vr.ondblclick = ed; vl.ondblclick = ed; vl.title = T('numEdH'); }
     vw.append(h('span', '', T('vel')), vr, vl, vz); B.append(vw);
-    const isel = h('select'), cur = same(n => n.i); P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== cur) return; const o = h('option', '', I.name); o.value = k; isel.append(o); });
+    const isel = h('select'), cur = same(n => n.i); P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== cur) return; const o = h('option', '', I.name); o.value = k; o.dataset.c = I.color; isel.append(o); });
     isel.value = cur; isel.onchange = () => this.app.editNotes(() => sel.forEach(n => { n.i = +isel.value; }));
     if (ch.kind !== 'dpcm') field(T('inst'), isel);
     if (one) { field(T('dur') + ' (' + T('frames') + ')', num(one.d, 1, 9999, (n, v) => { n.d = v; }, { def: one.d, blank: false, px: 4 })); }
@@ -1061,7 +1104,7 @@ class Panel {
     const ss = h('select'); for (const c of srcs) { const n = (song.tracks[c.id] || { notes: [] }).notes.length; const o = h('option', '', CS.trackName(song, c) + (n ? '' : ' · ' + T('empty'))); o.value = c.id; ss.append(o); }
     ss.value = E.src; ss.onchange = () => ed(() => { E.src = ss.value; });
     const ls = h('label', 'nf'); ls.append(h('span', '', T('echoSrc')), ss);
-    const is = h('select'); { const o = h('option', '', T('echoSame')); o.value = -1; is.append(o); } this.proj().insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== E.inst) return; const o = h('option', '', I.name); o.value = k; is.append(o); });
+    const is = h('select'); { const o = h('option', '', T('echoSame')); o.value = -1; is.append(o); } this.proj().insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind) && k !== E.inst) return; const o = h('option', '', I.name); o.dataset.c = I.color; o.value = k; is.append(o); });
     is.value = E.inst != null ? E.inst : -1; is.onchange = () => ed(() => { E.inst = +is.value; });
     const li = h('label', 'nf'); li.append(h('span', '', T('inst')), is);
     const g2 = h('div', 'ngrid'); g2.append(ls, li); m.append(g2);

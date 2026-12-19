@@ -998,12 +998,24 @@ class App {
     m.append(h('hr'));
     const lr = h('label', 'row lang'); const ls = h('select'); for (const l of T.langs) { const o = h('option', '', T.names[l]); o.value = l; ls.append(o); } ls.value = T.lang();
     ls.onchange = () => { m.hidden = true; this.setLang(ls.value); }; lr.append(h('span', '', T('lang')), ls); m.append(lr);
+    // [12-19 こあ「言語の下に文字のサイズを選べるスライダー（現在の設定を中として）」] five steps, the middle one as it was;
+    // every size in the page's CSS is calc(…px * var(--fz)), so only the words grow (the layout's widths stay)
+    { const FZ = App.FZ, fr = h('label', 'row fzr'), fs = h('input'), fl = h('em', 'fzv'), cur = App.fzIdx();
+      fs.type = 'range'; fs.min = 0; fs.max = FZ.length - 1; fs.step = 1; fs.value = cur; fs.style.setProperty('--pct', (cur / (FZ.length - 1) * 100) + '%');
+      const lab = i => { const L = T('fzL'); return Array.isArray(L) ? L[i] : Math.round(FZ[i] * 100) + '%'; }; fl.textContent = lab(cur);
+      fs.oninput = () => { const i = +fs.value; fs.style.setProperty('--pct', (i / (FZ.length - 1) * 100) + '%'); fl.textContent = lab(i); App.fzSet(FZ[i]); };
+      fs.onchange = () => { dispatchEvent(new Event('resize')); };
+      const ticks = h('span', 'fzt'); for (let i = 0; i < FZ.length; i++) ticks.append(h('i'));
+      const sw = h('span', 'fzs'); sw.append(fs, ticks);
+      fr.append(h('span', '', T('fz')), sw, fl); m.append(fr); }
     item('help', () => this.help());
     m.append(h('hr'));
     item('backHome', () => { location.href = '../../'; });
     m.hidden = false; const r = btn.getBoundingClientRect(), w = m.getBoundingClientRect().width;
     m.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   }
+  static fzIdx() { const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fz')) || 1; let k = 0; App.FZ.forEach((v, i) => { if (Math.abs(v - z) < Math.abs(App.FZ[k] - z)) k = i; }); return k; }
+  static fzSet(z) { document.documentElement.style.setProperty('--fz', z); try { if (z === 1) localStorage.removeItem('chipstudio-fz'); else localStorage.setItem('chipstudio-fz', z); } catch (e) {} }
   // the instrument panel on the right shown or folded away (as dragging its divider right down does)
   sideFold(on) { window.StudioSplit.toggle($('#sideSplit'), on); this.ui(); dispatchEvent(new Event('resize')); }
   /* ---------- the LCD: where the song is, its tempo and bars ---------- */
@@ -2462,6 +2474,7 @@ class App {
     const C = $('#dlg').querySelector('.card'); C.classList.add('keydlg'); const hq = h('i', 'hq', '?'); hq.title = T('keysH'); C.querySelector('h3').append(hq);
   }
 }
+App.FZ = [0.86, 0.93, 1, 1.08, 1.16];
 // the key dialog's icons (24 × 24, drawn with the page's stroke): its groups, and the search / add / back marks
 const KEY_ICON = {
   all: '<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>',
