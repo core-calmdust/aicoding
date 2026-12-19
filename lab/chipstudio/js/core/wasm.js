@@ -80,6 +80,6 @@ function make(b64, imp, done) {
 }
 if (CS.B8CORE) CS.wasmReady = make(CS.B8CORE, IMP, ready);
 // the master's inserts: their functions of the real line, and the EQ bands' coefficients asked of the script (mfx.js CS.mfxCoefs)
-const IMPM = { m: { sin: M.sin, cos: M.cos, tan: M.tan, exp: M.exp, log: M.log, log10: M.log10, pow: M.pow, tanh: M.tanh, mfxc: (t, f, g, q, s, fs, dst) => CS.mfxCoefs(t, f, g, q, s, fs, dst) } };
+const IMPM = { m: { sin: M.sin, cos: M.cos, tan: M.tan, exp: M.exp, log: M.log, log10: M.log10, log2: M.log2, pow: M.pow, tanh: M.tanh, mfxc: (t, f, g, q, s, fs, dst) => CS.mfxCoefs(t, f, g, q, s, fs, dst) } };
 if (CS.B8MFX) CS.wasmMfxReady = make(CS.B8MFX, IMPM, inst => { CS.WM = { X: inst.exports }; });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
