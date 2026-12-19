@@ -97,6 +97,7 @@ class Mixer {
     m.onclick = () => { S.mute.has(c.id) ? S.mute.delete(c.id) : S.mute.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     so.onclick = e => { if (e.altKey) { const only = S.solo.size === 1 && S.solo.has(c.id); S.solo.clear(); if (!only) S.solo.add(c.id); } else S.solo.has(c.id) ? S.solo.delete(c.id) : S.solo.add(c.id); A.sendMute(); A.refreshTracks(); this.build(); };
     btns.append(m, so);
+    st.append(this.instSlot(c));   // [12-19] the instrument slot (instwin.js), as a DAW's instrument plugin on its channel
     if (window.DACUI && DACUI.has(CS.busKey(c))) st.append(DACUI.gap(CS.busKey(c), A));   // (under the bus's DAC slot: the faders line up)
     if (CS.panKind(c)) st.append(this.pan(c)); else if (CS.isMulti(A.P) || CS.hwPans(c.hw)) st.append(this.monoPan(c));   // a stack's mono machine, a stereo machine's mono chip (the MD's PSG …): the knob's place kept, so the faders line up   // the panner above the fader, as on a desk
     st.append(body, num, btns, nm);   // [12-16 こあ] the name at the foot, as a desk's scribble strip
@@ -116,6 +117,24 @@ class Mixer {
     fd.onwheel = e => { if (!this.wheel(e)) return; e.preventDefault(); const v0 = this.val(c.id), d = e.deltaY < 0 ? 1 : -1; const v = this.onOff(c) ? (d > 0 ? UNITY : 0) : Math.max(0, Math.min(CS.MIX_MAX, Math.round((v0 + 5 * d) / 5) * 5)); if (v === v0) return; this.grab(); set(v); this.drop(c.id); A.refreshTracks(); };
     return st;
   }
+  /* [12-19 こあ「ミキサーにインストプラグインを入れてるような感じで、そこをクリックすると出る」] a channel's instrument slot:
+     its instrument (the one being edited on the picked channel, else the one its notes use most) with its colour; a click
+     picks the channel and opens the instrument's plugin window (instwin.js) */
+  instOf(c) {
+    const A = this.app, P = A.P; if (c.kind === 'dpcm') return null;
+    if (c.id === A.S.ch) { const I = P.insts[A.S.inst]; if (I && CS.instFits(I, c.kind)) return I; }
+    const tr = A.song().tracks[c.id], n = {}; if (tr) for (const x of tr.notes) if (CS.instFits(P.insts[x.i], c.kind)) n[x.i] = (n[x.i] || 0) + 1;
+    const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k != null ? P.insts[+k] : null;
+  }
+  instSlot(c) {
+    const A = this.app, I = this.instOf(c), b = h('button', 'mxfs mxis' + (I ? ' ins' : '')), sw = h('i', 'sw'), nm = h('span', '', '');
+    b.dataset.ch = c.id; b.style.setProperty('--fc', A.chipColor(c.chip));
+    if (I) { sw.style.background = I.color; nm.textContent = I.name; b.title = T('iwSlotH') + '\n' + I.name; } else { nm.textContent = c.kind === 'dpcm' ? 'DPCM' : '—'; b.title = T('iwSlotH'); b.disabled = c.kind === 'dpcm'; }
+    b.append(sw, nm);
+    if (window.StudioInstWin && window.StudioInstWin.isOpen() && c.id === A.S.ch) b.classList.add('open');
+    b.onclick = () => { if (window.StudioInstWin) window.StudioInstWin.open(A, c.id); };
+    return b;
+  }
   /* a chip's bus (12-16 こあ「音源ごとにバストラック」): at the right of its channels, the chip's whole output — a fader
      in dB (song.bus, CS.busVal: 0 … CS.BUS_MAX %, 100 = 0 dB, double-click for 0 dB, the wheel by 5 %), its meter
      (the loudest of its channels, times the fader) and M / S for the whole chip (S.busMute / busSolo, as the channels'
@@ -125,6 +144,7 @@ class Mixer {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
+    st.append(h('div', 'mxisp'));   // (the channels' instrument slots' place: the faders line up)
     if (window.DACUI && DACUI.has(k)) st.append(DACUI.slot(k, A));   // (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default
     if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
     const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());

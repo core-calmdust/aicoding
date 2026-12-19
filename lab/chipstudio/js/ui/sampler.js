@@ -228,5 +228,6 @@ const Win = {
   },
   look(W) { const K = KIND[this.smp.kind]; W.el.style.setProperty('--pa', K.acc); const s = W.el.querySelector('.pwnm small'); if (s) s.textContent = 'BIT8YTE · ' + K.hw + ' ' + K.chip; },
 };
+Win.Sampler = Sampler;
 window.StudioSampler = Win;
 })();
