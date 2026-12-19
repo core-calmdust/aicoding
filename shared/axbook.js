@@ -59,6 +59,12 @@ const MOTIF = {
       else if (d === '^') s += `<path d="M${cx} ${Y + 4}L${cx + 10} ${Y + 22}H${cx - 10}Z"/><path d="M${cx} ${Y + 11}L${cx + 3.4} ${Y + 22}H${cx - 3.4}Z" fill="#fff"/>`;
       else if (d === 'x') s += `<path d="M${X + 8} ${Y + 8}L${X + 18} ${Y + 18}M${X + 18} ${Y + 8}L${X + 8} ${Y + 18}" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>`; }));
     return s + '</g>'; })(),
+  // ほたるのよる: a corner of the meadow — leaves in rows, the fireflies glowing on some (a dot in rings), the others asleep
+  hotaru: (() => { const D = ['10110', '01011', '11010', '00101']; let s = '';
+    D.forEach((r, y) => [...r].forEach((d, x) => { const cx = 26 + x * 32, cy = 16 + y * 27, a = (x * 37 + y * 53) % 60 - 30;
+      s += `<path d="M-11 0C-6-8 6-8 11 0C6 8-6 8-11 0Z" transform="translate(${cx} ${cy}) rotate(${a})" fill="none" stroke="#000" stroke-width="2.2"/><path d="M-9 0H9" transform="translate(${cx} ${cy}) rotate(${a})" stroke="#000" stroke-width="1.2" opacity=".6"/>`;
+      s += d === '1' ? `<circle cx="${cx}" cy="${cy}" r="3.6"/><circle cx="${cx}" cy="${cy}" r="7.5" fill="none" stroke="#000" stroke-width="1.4" opacity=".55"/>` : `<circle cx="${cx}" cy="${cy}" r="2" opacity=".5"/>`;
+    })); return s; })(),
   // サムクロス: a corner of the grid — clue blocks cut by the diagonal, the white cells as outlines
   sumcross: (() => { const D = ['KKKKKK', 'KWWKKW', 'KWWWWW', 'KKWWKW']; let s = ''; D.forEach((r, y) => [...r].forEach((d, x) => { const X = 10 + x * 27, Y = 4 + y * 27;
     s += d === 'K' ? `<path d="M${X + 5} ${Y}h17v17Z"/><path d="M${X} ${Y + 5}v17h17Z"/>` : `<rect x="${X + 1.8}" y="${Y + 1.8}" width="18.4" height="18.4" rx="4" fill="none" stroke="#000" stroke-width="3.6"/>`; })); return '<g>' + s + '</g>'; })(),
@@ -322,6 +328,10 @@ const S7 = {
   camp: [1, 2, 3, 4, 5, 6].map(n => `<path d="M20 12 30 31H10Z" ${SW}/><path d="M20 19 23.4 31h-6.8Z" fill="currentColor"/><path d="M6 33h28" ${SW} stroke-width="2"/>`
     + [[5, 21], [35, 21], [5, 10], [35, 10], [12, 5], [28, 5]].slice(0, n).map(([x, y]) => `<path d="M${x} ${y - 4.5}l3.4 6.2h-1.9l2.4 4h-7.8l2.4-4h-1.9Z" fill="currentColor"/>`).join(''))
     .concat(['<path d="M14 11 24 28H4Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 18l3 10h-6Z" fill="currentColor"/><path d="M31 21c-3.4 2.4-3.6 5.2-1.4 7.4-3.8-.4-5.2-4.6-2-7.8.4 1.6 1.4 2 2 1.6-.4-1.6.4-3.2 1.4-1.2Z" fill="currentColor"/><path d="M25 31.5h10M26.5 29.5l7 4M33.5 29.5l-7 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 34h34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M13 8.5 14.5 2l4 3.6L20 1l1.5 4.6 4-3.6 1.5 6.5Z" fill="currentColor"/>']),
+  // ほたるのよる: a leaf with one more firefly glowing over it each day; the seventh a lit firefly under a crown
+  hotaru: [1, 2, 3, 4, 5, 6].map(n => `<path d="M7 31C9 19 19 11 33 9C32 23 22 31 7 31Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 28C16 22 22 17 29 13" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>`
+    + [...Array(n)].map((_, k) => { const a = Math.PI * (1.15 + k * .17), x = (22 + Math.cos(a) * 14).toFixed(1), y = (22 + Math.sin(a) * 14).toFixed(1); return `<circle cx="${x}" cy="${y}" r="2.6" fill="currentColor"/>`; }).join(''))
+    .concat(['<circle cx="20" cy="25" r="11" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><ellipse cx="20" cy="27" rx="4.4" ry="3.6" fill="currentColor"/><path d="M15.5 24.5C15 19 17 16 20 16s5 3 4.5 8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="20" cy="17.5" r="2.4" fill="currentColor"/><path d="M12 11 13.5 4.5l4 4 2.5-5 2.5 5 4-4 1.5 6.5Z" fill="currentColor"/>']),
   // サムクロス: the day's digit in a white cell, a clue corner cut by the diagonal; the seventh a whole clue block under a crown
   sumcross: [1, 2, 3, 4, 5, 6].map(n => `<rect x="5" y="5" width="30" height="30" rx="6" ${SW}/><path d="M9 9h8l-8 8Z" fill="currentColor"/><text x="22" y="29" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="19" fill="currentColor">${n}</text>`)
     .concat([`<rect x="5" y="10" width="30" height="26" rx="6" ${SW}/><path d="M7.5 12.5 32.5 33.5" ${SW} stroke-width="2"/><text x="27" y="22" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">15</text><text x="13" y="32.5" text-anchor="middle" font-family="Jost,sans-serif" font-weight="800" font-size="10" fill="currentColor">7</text><path d="M12 9 13.5 3l4 3.5 2.5-4.5 2.5 4.5 4-3.5 1.5 6Z" fill="currentColor"/>`]),
@@ -364,19 +374,20 @@ const INK = {
   quilt: ['#c98712', '#d9603b', '#5b8a5a', '#3e6aa8', '#c0587a', '#8a6bb5', '#e0a41c'],
   gallery: ['#d9822b', '#c0563a', '#4f7fa8', '#5f9a4a', '#8a5fc0', '#a8834f', '#e0a41c'],
   camp: ['#4e8a3a', '#6f9a3a', '#e0702e', '#3f8a6a', '#9a6a3c', '#2f6e8a', '#e0a41c'],
+  hotaru: ['#9aae2a', '#5f9a4a', '#2f9c8a', '#3d86c6', '#8a5fc0', '#c98712', '#e0a41c'],
   pearl: ['#a8545f', '#c27a5a', '#6f8f86', '#4f6fa0', '#9a5f8f', '#b0866a', '#e0a41c'],
   potion: ['#a05cc9', '#e0483e', '#2f9e5c', '#3b5bd3', '#f08c27', '#22b3ab', '#e0a41c'],
   bars: ['#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#5f584d', '#d39612'],
 };
 // how the days are linked: the game's own line
-const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', potion: 'dots', gallery: 'dots', camp: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
+const LINK = { hito: 'line', hashi: 'bridge', quilt: 'dash', pearl: 'dots', potion: 'dots', gallery: 'dots', hotaru: 'dots', camp: 'dash', zeroone: 'dots', sumcross: 'plus', loop: 'dash', hive: 'dots', void: 'stars', cross: 'plus', sudoku: 'dash', pop: 'zig', bars: 'none' };
 function stamps(o) {
   const th = S7[o.theme] ? o.theme : 'hito', S = S7[th], C = INK[th], k = o.k;
   const cell = (c, i) => { const st = i < k ? 'done' : i === k ? (o.done ? 'done now' : 'now') : 'later';
     return `<div class="sbc ${st}${i === 6 ? ' sb7' : ''}" style="--sbi:${C[i]}"><small>${o.label(i)}</small><span class="sbm"><svg viewBox="0 0 40 40" aria-hidden="true">${S[i]}</svg></span><span class="sbv">${o.COIN}<b class="num">${o.fmtN(c)}</b></span>${i < 6 && i !== 3 ? `<i class="sbl sbl-${LINK[th]}${i < k ? ' on' : ''}"></i>` : ''}</div>`; };
   return `<div class="sbk sbk-${th}" style="--mo:${motifUrl(MO[th] || th)}"><svg class="sbf" aria-hidden="true"><filter id="sbkInk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 1 1 1 0 1 1 1 1 1 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>${o.days.map(cell).join('')}</div>`;
 }
-const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', potion: 'potion', gallery: 'gallery', camp: 'camp', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
+const MO = { hito: 'hito', hashi: 'hashi', quilt: 'quilt', pearl: 'pearl', potion: 'potion', gallery: 'gallery', hotaru: 'hotaru', camp: 'camp', zeroone: 'zeroone', sumcross: 'sumcross', loop: 'loop', hive: 'hive', void: 'void', cross: 'cross', sudoku: 'sudoku', pop: 'pop', bars: 'bars' };
 
 /* ランキング（2026-12-11 ユーザー「ポータルのランキングボックスが他と比べると貧弱なので、デザイン性が高い物にしてください」）
    実績と同じ2ペイン：左に見出し・タブ（色タイル＋自分の順位）・「あなた」の札（名前がまだなら参加の欄）、右に選んだタブの帯
