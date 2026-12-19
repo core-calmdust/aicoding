@@ -21,29 +21,113 @@ const COLORS = ['#e0483e', '#f08c27', '#f3cb37', '#8cc63f', '#2f9e5c', '#22b3ab'
 /* the scenes: the shelf's mood, changing every ten stages. wall / wall2: the plaster; wood / wood2: the planks; glass: the bottles'
    highlight; bg: the page round the board; dark: a dark wall */
 const SCENES = {
-  oak:    { bg: '#f4ead8', wall: '#efe0c4', wall2: '#e2cca7', wood: '#ad7a46', wood2: '#6f4524', glass: '#f6fbff', name: 'oak' },
-  moss:   { bg: '#ebf0e2', wall: '#dde7cc', wall2: '#c7d6ad', wood: '#8f6c40', wood2: '#5a4122', glass: '#f4fff6', name: 'moss' },
-  dusk:   { bg: '#ece6f3', wall: '#ddd2ea', wall2: '#c6b6dc', wood: '#86604a', wood2: '#553826', glass: '#fbf8ff', name: 'dusk' },
-  night:  { bg: '#e2e6f0', wall: '#2d3754', wall2: '#1f2740', wood: '#7a5638', wood2: '#46301c', glass: '#e8f0ff', dark: 1, name: 'night' },
-  copper: { bg: '#f6e9df', wall: '#efd8c6', wall2: '#dfbca2', wood: '#9e5c35', wood2: '#62361d', glass: '#fff9f4', name: 'copper' },
-  sea:    { bg: '#e3f0ef', wall: '#d2e6e3', wall2: '#b4d2cd', wood: '#8c6a47', wood2: '#57402a', glass: '#f2fffd', name: 'sea' },
+  oak:    { bg: '#f2e8d8', wall: '#dccbaa', wall2: '#bba486', wood: '#8f5d36', wood2: '#57351b', glass: '#f6fbff', ink: '#8a6a3c', deco: 'candle', name: 'oak' },
+  moss:   { bg: '#e8efdd', wall: '#cdd8ba', wall2: '#a7b98f', wood: '#86643c', wood2: '#553f22', glass: '#f4fff6', ink: '#6c7f4a', deco: 'herb', name: 'moss' },
+  dusk:   { bg: '#ebe4f3', wall: '#d2c5e4', wall2: '#ad9acb', wood: '#7c5a48', wood2: '#4f3426', glass: '#fbf8ff', ink: '#7d63a8', deco: 'star', name: 'dusk' },
+  night:  { bg: '#e2e6f0', wall: '#2e3756', wall2: '#1d2339', wood: '#7a5638', wood2: '#46301c', glass: '#e8f0ff', ink: '#a9c2ff', deco: 'moon', dark: 1, name: 'night' },
+  copper: { bg: '#f5e5d8', wall: '#e1b898', wall2: '#bf8761', wood: '#8a4d2b', wood2: '#58301a', glass: '#fff9f4', ink: '#a65a2a', deco: 'flame', brick: 1, name: 'copper' },
+  sea:    { bg: '#e1efed', wall: '#c2ddd9', wall2: '#90bdb6', wood: '#7b6347', wood2: '#4e3c29', glass: '#f2fffd', ink: '#3f8f88', deco: 'crystal', name: 'sea' },
 };
 const SC_ORDER = ['oak', 'moss', 'dusk', 'night', 'copper', 'sea'];
 const sceneOf = g => SC_ORDER[Math.floor((g | 0) / 10) % SC_ORDER.length];
 const colOf = {}; for (const k in SCENES) { colOf[k] = {}; for (const c in SCENES[k]) { const v = SCENES[k][c]; if (typeof v === 'string' && v[0] === '#') colOf[k][c] = hex(v); } }
 
-// ------------------------------------------------------------------ the plaster: a soft hand-trowelled grain (one tile per scene)
+// ------------------------------------------------------------------ the wall: hand-laid stone blocks (bricks at the furnace), one tile per scene
+// (2026-12-20 user: a more magical theme — a wizard's potion study: stone walls, candles, a faint magic circle, sparkling potions)
 const _tile = {};
 function plasterTile(T) {
   if (_tile[T.name]) return _tile[T.name];
   if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'), R = prng(91 + T.name.length * 7);
-  const a = hex(T.wall), b = hex(T.wall2);
-  g.fillStyle = T.wall; g.fillRect(0, 0, 160, 160);
-  for (let i = 0; i < 60; i++) { const x = R() * 160, y = R() * 160, r = 14 + R() * 40; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgb(mix(a, b, .2 + R() * .5), .35)); gr.addColorStop(1, rgb(a, 0));
-    g.fillStyle = gr; for (const dx of [-160, 0, 160]) for (const dy of [-160, 0, 160]) { g.save(); g.translate(dx, dy); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); } }
-  for (let i = 0; i < 900; i++) { const v = R(); g.fillStyle = v < .5 ? `rgba(255,255,255,${.05 + R() * .08})` : `rgba(60,40,20,${.03 + R() * .05})`; g.fillRect(R() * 160, R() * 160, 1, 1); }
+  const TW = 320, TH = 240, c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'), R = prng(91 + T.name.length * 7);
+  const a = hex(T.wall), b = hex(T.wall2), mort = T.dark ? [20, 25, 42] : mix(b, [80, 58, 36], .22);
+  g.fillStyle = rgb(mort, 1); g.fillRect(0, 0, TW, TH);
+  const RH = T.brick ? [24, 24, 24, 24, 24, 24, 24, 24, 24, 24] : [52, 44, 58, 40, 46];   // (rows add up to TH: the tile repeats down too)
+  let y = 0;
+  RH.forEach((rowH, r) => {
+    let x = -(T.brick ? (r % 2) * 26 : R() * 50);
+    while (x < TW) { const w = T.brick ? 52 : 46 + R() * 64, col = mix(a, b, .1 + R() * .45), gap = T.brick ? 2 : 2.6, jy = T.brick ? 0 : (R() - .5) * 3;
+      for (const dx of [0, -TW, TW]) { const gr = g.createLinearGradient(0, y, 0, y + rowH); gr.addColorStop(0, rgb(mix(col, [255, 255, 255], T.dark ? .04 : .1))); gr.addColorStop(1, rgb(mix(col, [0, 0, 0], .06)));
+        g.fillStyle = gr; rr(g, x + dx + gap, y + gap + jy, w - gap * 2, rowH - gap * 2, T.brick ? 3 : 7 + R() * 6); g.fill(); }
+      x += w; }
+    y += rowH;
+  });
+  for (let i = 0; i < 1400; i++) { const v = R(); g.fillStyle = v < .5 ? `rgba(255,255,255,${.04 + R() * .07})` : `rgba(60,40,20,${.03 + R() * .06})`; g.fillRect(R() * TW, R() * TH, 1 + (R() < .1), 1); }
+  if (T.deco === 'herb') for (let i = 0; i < 26; i++) { const x = R() * TW, y = R() * TH, r = 3 + R() * 7; g.fillStyle = `rgba(92,130,60,${.14 + R() * .16})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   return (_tile[T.name] = c);
+}
+// the faint magic circle drawn on the wall behind the bottles: two rings, an eight-pointed star, ticks and little made-up sigils
+function magicCircle(g, T, cx, cy, R0, seed) {
+  const R = prng(seed), ink = hex(T.ink);
+  g.save(); g.translate(cx, cy); g.lineCap = 'round';
+  if (T.dark) { const gl = g.createRadialGradient(0, 0, 0, 0, 0, R0 * 1.1); gl.addColorStop(0, 'rgba(150,180,255,.10)'); gl.addColorStop(1, 'rgba(150,180,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, R0 * 1.1, 0, 7); g.fill(); }
+  g.strokeStyle = rgb(ink, T.dark ? .34 : .2); g.lineWidth = Math.max(1, R0 * .012);
+  g.beginPath(); g.arc(0, 0, R0, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, R0 * .86, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, R0 * .5, 0, 7); g.stroke();
+  for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2, l = i % 6 ? .9 : .87; g.beginPath(); g.moveTo(Math.cos(t) * R0 * .86, Math.sin(t) * R0 * .86); g.lineTo(Math.cos(t) * R0 * l * 1.05, Math.sin(t) * R0 * l * 1.05); g.stroke(); }
+  for (const off of [0, Math.PI / 4]) { g.beginPath(); for (let k = 0; k < 4; k++) { const t = off + k * Math.PI / 2; const x = Math.cos(t) * R0 * .84, y = Math.sin(t) * R0 * .84; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.stroke(); }
+  // sigils between the rings: tiny strokes of circles, crosses and arcs (no real alphabet)
+  for (let i = 0; i < 16; i++) { const t = (i + .5) / 16 * Math.PI * 2, x = Math.cos(t) * R0 * .93, y = Math.sin(t) * R0 * .93, s = R0 * .035;
+    g.save(); g.translate(x, y); g.rotate(t + Math.PI / 2); g.beginPath(); const k = R() * 4 | 0;
+    if (k === 0) { g.arc(0, 0, s * .6, 0, 7); g.moveTo(0, -s); g.lineTo(0, s); }
+    else if (k === 1) { g.moveTo(-s, s * .6); g.lineTo(0, -s); g.lineTo(s, s * .6); g.moveTo(-s * .5, 0); g.lineTo(s * .5, 0); }
+    else if (k === 2) { g.arc(0, s * .3, s * .7, Math.PI, 0); g.moveTo(0, s * .3); g.lineTo(0, s); }
+    else { g.moveTo(-s, -s * .5); g.lineTo(s, s * .5); g.moveTo(-s, s * .5); g.lineTo(s, -s * .5); }
+    g.stroke(); g.restore(); }
+  g.fillStyle = rgb(ink, T.dark ? .45 : .3); for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4 + Math.PI / 8; g.beginPath(); g.arc(Math.cos(t) * R0 * .5, Math.sin(t) * R0 * .5, R0 * .018, 0, 7); g.fill(); }
+  g.restore();
+}
+// a beeswax candle in an iron sconce on the wall: wax with drips, the wick, a flame and its warm light
+function candle(g, T, x, y, u) {
+  const w = u * .34, h = u * 1.05, glow = g.createRadialGradient(x, y - h - u * .2, 0, x, y - h - u * .2, u * 2.4);
+  glow.addColorStop(0, T.dark ? 'rgba(255,200,110,.42)' : 'rgba(255,214,140,.38)'); glow.addColorStop(1, 'rgba(255,200,110,0)');
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = glow; g.fillRect(x - u * 2.5, y - h - u * 2.6, u * 5, u * 5); g.restore();
+  g.strokeStyle = T.dark ? '#141a28' : '#3d2c1e'; g.lineWidth = Math.max(1.4, u * .07); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x - w * .9, y); g.lineTo(x + w * .9, y); g.moveTo(x, y); g.quadraticCurveTo(x, y + u * .5, x - u * .35, y + u * .55); g.stroke();
+  const wg = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); wg.addColorStop(0, '#fff3d2'); wg.addColorStop(.6, '#f3dfae'); wg.addColorStop(1, '#cfb07a');
+  g.fillStyle = wg; rr(g, x - w / 2, y - h, w, h, w * .18); g.fill();
+  g.fillStyle = '#fff7e0'; g.beginPath(); g.ellipse(x - w * .2, y - h + u * .12, w * .12, u * .14, 0, 0, 7); g.fill();
+  g.strokeStyle = '#3a2a1a'; g.lineWidth = Math.max(1, u * .03); g.beginPath(); g.moveTo(x, y - h); g.lineTo(x, y - h - u * .1); g.stroke();
+  const fy = y - h - u * .1, fl = g.createRadialGradient(x, fy - u * .12, 0, x, fy - u * .12, u * .26); fl.addColorStop(0, '#fffbe8'); fl.addColorStop(.45, '#ffd36a'); fl.addColorStop(1, 'rgba(255,140,40,0)');
+  g.fillStyle = fl; g.beginPath(); g.moveTo(x, fy - u * .42); g.quadraticCurveTo(x + u * .14, fy - u * .1, x, fy + u * .02); g.quadraticCurveTo(x - u * .14, fy - u * .1, x, fy - u * .42); g.fill();
+}
+function twinkle(g, x, y, s, a) { g.save(); g.globalAlpha = a; g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill(); g.restore(); }
+// the scene's own props, round the edges of the wall (where no bottle stands)
+function decorate(g, T, W, H, L, seed) {
+  const R = prng(seed), u = L.u, top = L.planks.length ? L.planks[0].y - L.G.H - u * .4 : H * .2;
+  if (T.deco === 'herb') {   // bundles of dried herbs hanging from the top edge
+    for (const fx of [.24, .41, .59, .76]) { const x = W * fx, l = u * (.5 + R() * .5); g.strokeStyle = 'rgba(90,70,40,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, l); g.stroke();
+      for (let k = 0; k < 7; k++) { const t = -1.1 + k * .37; g.fillStyle = `rgba(${90 + R() * 40 | 0},${125 + R() * 30 | 0},${60 + R() * 20 | 0},.75)`; g.save(); g.translate(x, l); g.rotate(t * .5); g.beginPath(); g.ellipse(0, u * .32, u * .07, u * .26, 0, 0, 7); g.fill(); g.restore(); }
+      g.fillStyle = '#b48a4a'; g.fillRect(x - u * .08, l - u * .04, u * .16, u * .08); }
+  }
+  if (T.deco === 'star' || T.deco === 'moon') { g.fillStyle = T.dark ? 'rgba(230,236,255,.9)' : 'rgba(255,255,255,.85)';
+    for (let i = 0; i < 18; i++) { const x = R() * W, y = R() * Math.max(u, top * .9); twinkle(g, x, y, u * (.05 + R() * .08), .4 + R() * .5); } }
+  if (T.deco === 'moon' && top > u * 1.1) {   // an arched window with a crescent moon, and an owl on the sill
+    const ww = u * 1.3, wh = Math.min(top - u * .2, u * 1.7), wx = W - ww - u * .5, wy = u * .25;
+    g.fillStyle = '#121833'; rr(g, wx, wy + ww / 2, ww, wh - ww / 2, 2); g.fill(); g.beginPath(); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.fill();
+    g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(wx + ww * .62, wy + ww * .55, ww * .22, 0, 7); g.fill(); g.fillStyle = '#121833'; g.beginPath(); g.arc(wx + ww * .72, wy + ww * .48, ww * .2, 0, 7); g.fill();
+    g.strokeStyle = '#5a4430'; g.lineWidth = Math.max(2, u * .08); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh * .55); g.lineTo(wx + ww, wy + wh * .55); g.stroke();
+    g.beginPath(); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.lineTo(wx, wy + wh); g.closePath(); g.stroke();
+    g.fillStyle = '#6b4a2c'; g.fillRect(wx - u * .12, wy + wh, ww + u * .24, u * .1);
+    const ox = wx + ww * .25, oy = wy + wh, os = u * .3; g.fillStyle = '#8a6a48'; g.beginPath(); g.ellipse(ox, oy - os, os * .7, os, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(ox - os * .6, oy - os * 1.6); g.lineTo(ox - os * .35, oy - os * 2.05); g.lineTo(ox - os * .1, oy - os * 1.7); g.moveTo(ox + os * .6, oy - os * 1.6); g.lineTo(ox + os * .35, oy - os * 2.05); g.lineTo(ox + os * .1, oy - os * 1.7); g.fill();
+    g.fillStyle = '#d9c7a5'; g.beginPath(); g.ellipse(ox, oy - os * .7, os * .42, os * .6, 0, 0, 7); g.fill();
+    for (const ex of [-.27, .27]) { g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(ox + ex * os, oy - os * 1.45, os * .22, 0, 7); g.fill(); g.fillStyle = '#2a1d10'; g.beginPath(); g.arc(ox + ex * os, oy - os * 1.45, os * .1, 0, 7); g.fill(); }
+    g.fillStyle = '#e0a43a'; g.beginPath(); g.moveTo(ox - os * .08, oy - os * 1.25); g.lineTo(ox + os * .08, oy - os * 1.25); g.lineTo(ox, oy - os * 1.08); g.fill();
+  }
+  if (T.deco === 'flame') {   // the furnace's warm glow rising from the bottom
+    const fg = g.createLinearGradient(0, H, 0, H * .55); fg.addColorStop(0, 'rgba(255,140,50,.28)'); fg.addColorStop(1, 'rgba(255,140,50,0)'); g.fillStyle = fg; g.fillRect(0, H * .55, W, H * .45);
+    g.fillStyle = 'rgba(255,190,90,.8)'; for (let i = 0; i < 14; i++) twinkle(g, R() * W, H * (.6 + R() * .38), u * (.03 + R() * .04), .3 + R() * .5);
+  }
+  if (T.deco === 'crystal') for (const side of [0, 1]) {   // crystal clusters in the bottom corners
+    const bx = side ? W - u * .6 : u * .6, by = H - u * .1;
+    for (let k = 0; k < 4; k++) { const h = u * (.5 + R() * .7), w = u * (.16 + R() * .1), t = (k - 1.5) * .28 + (side ? -.1 : .1);
+      g.save(); g.translate(bx + (k - 1.5) * u * .22, by); g.rotate(t); const cg = g.createLinearGradient(-w, 0, w, 0); cg.addColorStop(0, 'rgba(210,250,245,.9)'); cg.addColorStop(1, 'rgba(90,170,165,.85)');
+      g.fillStyle = cg; g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w, -h * .75); g.lineTo(0, -h); g.lineTo(w, -h * .75); g.lineTo(w, 0); g.closePath(); g.fill(); g.restore(); } }
+  if (T.deco === 'candle' && top > u * 1.2) {   // a parchment note pinned at the top right (the scene's chip sits at the left), with a star sigil
+    const pw = u * 1.25, ph = u * .9, px = W - pw - u * .5, py = u * .3; g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate(-.06);
+    const pg = g.createLinearGradient(0, -ph / 2, 0, ph / 2); pg.addColorStop(0, '#f6e7c4'); pg.addColorStop(1, '#e2cb98'); g.fillStyle = pg; rr(g, -pw / 2, -ph / 2, pw, ph, u * .06); g.fill();
+    g.strokeStyle = 'rgba(110,80,40,.55)'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-pw * .38, -ph * .2 + k * ph * .18); g.lineTo(pw * (.1 + R() * .25), -ph * .2 + k * ph * .18); g.stroke(); }
+    g.fillStyle = '#a0452f'; g.beginPath(); g.arc(0, -ph * .42, u * .06, 0, 7); g.fill(); g.fillStyle = 'rgba(120,70,140,.7)'; twinkle(g, pw * .3, ph * .18, u * .14, 1); g.restore();
+  }
 }
 // a plank: grain lines, a lighter top edge, a shadow under it on the wall
 function plank(g, T, x, y, w, h, seed) {
@@ -109,6 +193,8 @@ function drawBottle(g, T, x, y, G, a, o) {
   if (levels + ext > .01) { const top0 = base - (levels + ext) * lh, sh = g.createLinearGradient(-G.bw / 2, 0, G.bw / 2, 0);
     sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.22, 'rgba(255,255,255,.16)'); sh.addColorStop(.36, 'rgba(255,255,255,0)'); sh.addColorStop(.8, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(40,10,0,.22)');
     g.fillStyle = sh; g.fillRect(-G.bw / 2, top0, G.bw, base - top0 + 2); }
+  if (levels > .01) { const R = prng(((o.seed || 0) * 977 + 13) | 0); g.fillStyle = 'rgba(255,255,255,.75)';   // the potion's sparkle
+    for (let i = 0; i < Math.min(4, Math.ceil(levels)); i++) { const by = base - (.25 + R() * .6) * levels * lh, bx = (R() - .5) * G.bw * .55; twinkle(g, bx, by, G.u * (.05 + R() * .05), .45 + R() * .4); } }
   if (a.length && !o.mini) { const R = prng((a.length * 31 + a[0] * 7 + (o.seed || 0) * 131) | 0); g.fillStyle = 'rgba(255,255,255,.32)';
     for (let i = 0; i < Math.min(6, a.length * 1.5); i++) { const by = base - R() * levels * lh, bx = (R() - .5) * G.bw * .6; g.beginPath(); g.arc(bx, by, G.u * (.025 + R() * .03), 0, 7); g.fill(); } }
   g.restore();
@@ -124,10 +210,12 @@ function drawBottle(g, T, x, y, G, a, o) {
     const cg = g.createLinearGradient(-cw / 2, 0, cw / 2, 0); cg.addColorStop(0, '#dcaa6e'); cg.addColorStop(.5, '#c68b4c'); cg.addColorStop(1, '#93602f');
     g.save(); g.globalAlpha = Math.min(1, o.full * 1.5); g.fillStyle = cg; rr(g, -cw / 2, yt - ch + G.lip * .7 - drop, cw, ch, G.u * .06); g.fill();
     g.fillStyle = 'rgba(80,45,15,.35)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-cw * .3 + i * cw * .15, yt - ch * .5 + G.lip * .7 - drop + (i % 2) * ch * .2, G.u * .018, 0, 7); g.fill(); }
+    { const sy = yt - ch + G.lip * .7 - drop; g.fillStyle = '#9c2b35'; g.beginPath(); g.ellipse(0, sy + ch * .12, cw * .58, ch * .26, 0, 0, 7); g.fill();   // the wax seal over the cork, a drip down the neck
+      g.beginPath(); g.ellipse(cw * .32, sy + ch * .5, cw * .1, ch * .34, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,190,190,.4)'; g.beginPath(); g.ellipse(-cw * .18, sy + ch * .04, cw * .16, ch * .08, 0, 0, 7); g.fill(); }
     if (a.length) { const c = COLORS[(a[0] - 1) % COLORS.length], ly = -G.body * .42, lw = G.bw * .62, lhh = G.u * .34;
       g.rotate(-.04); g.fillStyle = '#f7efdc'; g.strokeStyle = 'rgba(120,90,50,.55)'; g.lineWidth = 1;
       rr(g, -lw / 2, ly - lhh / 2, lw, lhh, G.u * .05); g.fill(); g.stroke();
-      g.fillStyle = rgb(c); g.beginPath(); g.moveTo(0, ly - lhh * .32); g.quadraticCurveTo(lhh * .26, ly, 0, ly + lhh * .26); g.quadraticCurveTo(-lhh * .26, ly, 0, ly - lhh * .32); g.fill(); }
+      g.fillStyle = rgb(c); twinkle(g, 0, ly, lhh * .36, 1); g.fillStyle = 'rgba(110,80,40,.5)'; g.fillRect(-lw * .38, ly + lhh * .26, lw * .76, 1); }
     g.restore();
   }
   if (o.glow) { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(0, -G.body * .5, 0, 0, -G.body * .5, G.body * .8); gr.addColorStop(0, `rgba(255,236,180,${.4 * o.glow})`); gr.addColorStop(1, 'rgba(255,236,180,0)'); g.fillStyle = gr; g.fillRect(-G.body, -G.body * 1.4, G.body * 2, G.body * 1.6); g.restore(); }
@@ -200,7 +288,13 @@ function create(cv, opts) {
     wg.fillStyle = lg; wg.fillRect(0, 0, W, H);
     const vg = wg.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .35, W / 2, H * .45, Math.max(W, H) * .8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, T.dark ? 'rgba(0,0,0,.35)' : 'rgba(90,60,30,.16)');
     wg.fillStyle = vg; wg.fillRect(0, 0, W, H);
+    if (L && !opts.plain) { const top = L.planks[0].y - L.G.H, bot = L.planks[L.planks.length - 1].y; magicCircle(wg, T, W / 2, (top + bot) / 2, Math.min(W * .48, (bot - top) * .62 + L.u), 7); decorate(wg, T, W, H, L, 31); }
     if (L) L.planks.forEach((k, i) => plank(wg, T, k.x, k.y, k.w, k.h, 77 + i * 13));
+    if (L && !opts.plain) L.planks.forEach((k, i) => { const u = L.u;   // candles in iron sconces beside the planks, where there is room
+      if (k.x > u * .9) candle(wg, T, k.x - u * .5, k.y - L.G.H * .35, u * .9);
+      if (W - (k.x + k.w) > u * .9 && (i === L.planks.length - 1 || T.deco === 'candle')) candle(wg, T, k.x + k.w + u * .5, k.y - L.G.H * .35, u * .9); });
+    if (L && !opts.plain && L.planks[0].x <= L.u * .9) { const u = L.u, room = L.planks[0].y - L.G.H - u * .3;   // no room beside the planks: two sconces high in the corners
+      if (room > u * 2.25) { const cy = Math.min(room - u * .75, u * 1.6); candle(wg, T, u * .8, cy, u * .8); if (T.deco !== 'moon' && T.deco !== 'candle') candle(wg, T, W - u * .8, cy, u * .8); } }
   }
   const isFull = i => st && PE.fullOf(P, st.b[i]);
   function draw() {

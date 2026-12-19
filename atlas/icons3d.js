@@ -361,7 +361,19 @@
     sumcross: () => fromIcon('sumcross'),
     quilt: () => fromIcon('quilt'),
     gallery: () => fromIcon('gallery'),
-    potion: () => fromIcon('potion'),
+    potion: () => {   // まぜまぜポーション (2026-12-20): a round flask of violet potion, corked under red wax, a gold band on its neck, two sparkles
+      const g = new T.Group(), glass = M({ color: 0xe6f0fb, roughness: .04, transparent: true, opacity: .38, depthWrite: false, side: T.DoubleSide });
+      const vi = C(0x8b4fd2, { roughness: .18, emissive: 0x8b4fd2, emissiveIntensity: .16 });
+      g.add(at(mesh(new T.SphereGeometry(.47, 32, 20, 0, Math.PI * 2, Math.PI * .38, Math.PI * .62), vi), 0, .5, 0));
+      const lid = mesh(new T.CircleGeometry(Math.sin(Math.PI * .38) * .47, 32), vi); g.add(at(lid, 0, .5 + Math.cos(Math.PI * .38) * .47, 0, -Math.PI / 2, 0, 0));
+      const bl = mesh(new T.SphereGeometry(.52, 32, 22), glass); bl.castShadow = false; g.add(at(bl, 0, .52, 0));
+      const nk = mesh(new T.CylinderGeometry(.15, .18, .42, 22, 1, true), glass); nk.castShadow = false; g.add(at(nk, 0, 1.18, 0));
+      g.add(at(mesh(new T.TorusGeometry(.16, .03, 8, 24), C(0xffffff, { roughness: .08, transparent: true, opacity: .75 })), 0, 1.39, 0, Math.PI / 2, 0, 0));
+      g.add(at(mesh(new T.CylinderGeometry(.15, .12, .26, 18), C(0xc68b4c, { roughness: .85 })), 0, 1.5, 0));
+      const sw = mesh(new T.SphereGeometry(.19, 20, 10, 0, Math.PI * 2, 0, Math.PI * .5), C(0x9c2b35, { roughness: .45 })); sw.scale.y = .55; g.add(at(sw, 0, 1.62, 0));   // red wax over the cork
+      g.add(at(mesh(new T.TorusGeometry(.17, .025, 8, 24), C(0xd9a640, { roughness: .3, metalness: .7 })), 0, 1.02, 0, Math.PI / 2, 0, 0));   // a gold band round the neck
+      const spk = C(0xfff1b8, { emissive: 0xffd970, emissiveIntensity: 1.4 }); [[.42, 1.25, .1, .08], [-.4, .95, .25, .06]].forEach(([x, y, z, r]) => { const o = mesh(new T.OctahedronGeometry(r, 0), spk); o.scale.y = 1.6; o.castShadow = false; g.add(at(o, x, y, z)); });
+      return at(g, 0, 0, 0, 0, 0, .12); },
     camp: () => fromIcon('camp'),
     hotaru: () => fromIcon('hotaru'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
@@ -1303,35 +1315,51 @@
       g.add(HERO(at(tile(1, true), K + .02, .86, -.02, .16, .12, -.1)));
       return g;
     },
-    potion() {   // まぜまぜポーション (2026-12-20): a short oak shelf board with two corked bottles already sorted (one colour each), a mixed
-      // bottle of three layers, and a big round-bellied potion bottle tipping over them, its top colour pouring in a thin stream
-      const g = new T.Group();
-      const oak = C(0xb07a45, { roughness: .62 }), cork = C(0xc68b4c, { roughness: .8 });
-      const glass = M({ color: 0xf4f9ff, roughness: .06, metalness: 0, transparent: true, opacity: .32, depthWrite: false });
-      const rim = C(0xffffff, { roughness: .1, transparent: true, opacity: .55 });
-      const POT = [0xe0483e, 0xf3cb37, 0x4aa6ea, 0x2f9e5c, 0x8b4fd2];
-      const liquid = hex => C(hex, { roughness: .18, emissive: hex, emissiveIntensity: .12 });
-      // a straight bottle: layers (bottom first), each .2 tall, under a glass sleeve; corked when sorted
-      const bottle = (layers, corked, cap = 4) => { const b = new T.Group(), R = .17, H = cap * .2 + .12;
-        layers.forEach((c, k) => b.add(at(mesh(new T.CylinderGeometry(R * .86, R * .86, .2, 28), liquid(POT[c])), 0, .06 + k * .2 + .1, 0)));
-        b.add(at(mesh(new T.LatheGeometry([[0, 0], [R, 0], [R, H], [R * .55, H + .1], [R * .5, H + .2], [R * .56, H + .23], [R * .5, H + .26]].map(([r, y]) => new T.Vector2(r, y)), 32), glass), 0, 0, 0));
-        b.add(at(mesh(new T.TorusGeometry(R * .54, .018, 8, 28), rim), 0, H + .23, 0, Math.PI / 2, 0, 0));
-        if (corked) b.add(at(mesh(new T.CylinderGeometry(R * .46, R * .42, .16, 20), cork), 0, H + .3, 0));
+    potion() {   // まぜまぜポーション (2026-12-20, the magic potion study): a dark oak tray with a gold magic circle drawn on it, four glass
+      // bottles two by two — at the back two already sorted (ruby, sky blue: one colour, corked under red wax, a parchment tag), at the left
+      // one still mixed (honey, violet), at the front one with a single honey layer — a beeswax candle burning at the left corner, and a
+      // fifth bottle tipping over the front one from the right, its violet pouring in a thin stream (the hero), sparkles round it
+      const g = new T.Group(), R = .44, LH = .27, CAP = 4, BH = CAP * LH + .1, Y0 = .3;
+      const oak = M({ map: softWood('icptn2', '#a8703f', '#5e3a1c'), roughness: .5 });
+      g.add(rbox(3.3, Y0, 3.3, .2, oak));
+      const circ = M({ map: X.canvasTex('icptnCircle', 512, 512, (c, W) => { c.clearRect(0, 0, W, W); c.translate(W / 2, W / 2); c.strokeStyle = '#f2cc6a'; c.lineCap = 'round';
+        c.lineWidth = 7; c.beginPath(); c.arc(0, 0, W * .46, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, W * .4, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, W * .22, 0, 7); c.stroke();
+        for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2; c.lineWidth = i % 4 ? 2.5 : 4; c.beginPath(); c.moveTo(Math.cos(t) * W * .4, Math.sin(t) * W * .4); c.lineTo(Math.cos(t) * W * (i % 4 ? .43 : .455), Math.sin(t) * W * (i % 4 ? .43 : .455)); c.stroke(); }
+        c.lineWidth = 4; for (const off of [0, Math.PI / 4]) { c.beginPath(); for (let k = 0; k < 4; k++) { const t = off + k * Math.PI / 2; k ? c.lineTo(Math.cos(t) * W * .4, Math.sin(t) * W * .4) : c.moveTo(Math.cos(t) * W * .4, Math.sin(t) * W * .4); } c.closePath(); c.stroke(); } }),
+        transparent: true, roughness: .35, metalness: .6, emissive: 0x8a5a10, emissiveIntensity: .35, bump: false });
+      const cm = mesh(new T.PlaneGeometry(3.0, 3.0), circ); cm.rotation.x = -Math.PI / 2; cm.position.y = Y0 + .004; cm.castShadow = false; g.add(cm);
+      const glass = M({ color: 0xe6f0fb, roughness: .04, transparent: true, opacity: .4, depthWrite: false, side: T.DoubleSide });
+      const rimM = C(0xffffff, { roughness: .08, transparent: true, opacity: .8 }), corkM = C(0xc68b4c, { roughness: .85 }), wax = C(0x9c2b35, { roughness: .45 }), paper = C(0xf2e2bd, { roughness: .8 });
+      const POT = { r: 0xd8413a, b: 0x3f8fdc, y: 0xf0bd36, v: 0x8b4fd2 };
+      const liq = k => C(POT[k], { roughness: .2, emissive: POT[k], emissiveIntensity: .2 });
+      const prof = [[0, 0], [R * .9, 0], [R, .07], [R, BH], [R * .92, BH + .1], [R * .58, BH + .26], [R * .5, BH + .42], [R * .58, BH + .45], [R * .54, BH + .5]];
+      const glassG = new T.LatheGeometry(prof.map(([r, y]) => new T.Vector2(r, y)), 32), layerG = new T.CylinderGeometry(R * .87, R * .87, LH, 28);
+      const bottle = (layers, corked) => { const b = new T.Group();
+        layers.forEach((k, i) => b.add(at(mesh(layerG, liq(k)), 0, .06 + i * LH + LH / 2, 0)));
+        const gl = mesh(glassG, glass); gl.castShadow = false; b.add(gl);
+        b.add(at(mesh(new T.TorusGeometry(R * .55, .03, 8, 28), rimM), 0, BH + .46, 0, Math.PI / 2, 0, 0));
+        if (corked) { b.add(at(mesh(new T.CylinderGeometry(R * .5, R * .44, .26, 20), corkM), 0, BH + .56, 0));
+          const s = mesh(new T.SphereGeometry(R * .56, 20, 10, 0, Math.PI * 2, 0, Math.PI * .5), wax); s.scale.y = .5; b.add(at(s, 0, BH + .68, 0));
+          b.add(at(mesh(new T.BoxGeometry(R * .9, .3, .02), paper), 0, .55, R + .012, 0, 0, .05)); }
         return b; };
-      // the shelf: a thick plank, its front edge rounded
-      g.add(at(rbox(2.6, .26, 1.1, .1, oak), 0, 0, 0));
-      g.add(at(bottle([0, 0, 0, 0], true), -.8, .26, -.12));
-      g.add(at(bottle([3, 3, 3, 3], true), -.28, .26, .18));
-      g.add(at(bottle([2, 1], false), .42, .26, -.05));
-      // the hero: a round flask of three layers tipping towards the mixed bottle, a stream of its top colour
-      const fl = new T.Group();
-      fl.add(at(mesh(new T.SphereGeometry(.32, 24, 16, 0, Math.PI * 2, Math.PI * .42, Math.PI * .58), liquid(POT[1])), 0, .32, 0));
-      fl.add(at(mesh(new T.CylinderGeometry(.27, .3, .14, 24), liquid(POT[4])), 0, .42, 0));
-      fl.add(at(mesh(new T.SphereGeometry(.345, 28, 20), glass), 0, .34, 0));
-      fl.add(at(mesh(new T.CylinderGeometry(.11, .13, .34, 20, 1, true), glass), 0, .78, 0));
-      fl.add(at(mesh(new T.TorusGeometry(.12, .02, 8, 24), rim), 0, .95, 0, Math.PI / 2, 0, 0));
-      g.add(HERO(at(fl, .95, 1.25, .1, 0, 0, .95)));
-      const st = mesh(new T.CylinderGeometry(.035, .03, .62, 10), liquid(POT[4])); g.add(at(st, .5, 1.02, .08, 0, 0, .25));
+      const P = .8;
+      g.add(at(bottle(['r', 'r', 'r', 'r'], true), -P, Y0, -P, 0, Math.PI / 4, 0));
+      g.add(at(bottle(['b', 'b', 'b', 'b'], true), P, Y0, -P, 0, Math.PI / 4, 0));
+      g.add(at(bottle(['y', 'v', 'y', 'v'], false), -P, Y0, P));
+      g.add(at(bottle(['y'], false), P, Y0, P));
+      // the candle at the left corner of the diamond (local −x +z): wax, a drip, the flame
+      const cd = new T.Group(); cd.add(at(mesh(new T.CylinderGeometry(.14, .15, .62, 20), C(0xf3e2b6, { roughness: .6 })), 0, .31, 0));
+      cd.add(at(mesh(new T.CylinderGeometry(.2, .22, .06, 20), C(0x8a6a40, { roughness: .4, metalness: .5 })), 0, .03, 0));
+      const fl = mesh(new T.SphereGeometry(.07, 14, 10), C(0xffd86a, { emissive: 0xffa21e, emissiveIntensity: 2.4 })); fl.scale.set(.8, 1.8, .8); fl.castShadow = false; cd.add(at(fl, 0, .74, 0));
+      g.add(at(cd, -1.38, Y0, 1.38 - 2.76 + 1.95));
+      // the hero: a bottle tipped mouth-down over the front one, its body up to the right (local +x +z = the screen's right in the diamond view)
+      const top = Y0 + BH + .5, hb = bottle(['v', 'v'], false); hb.position.y = -(BH + .5);
+      const piv = new T.Group(); piv.add(hb); piv.position.set(P + .02, top + .5, P - .02);
+      piv.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-.85, -.55, -.85).normalize()); piv.scale.setScalar(.82);
+      g.add(HERO(piv));
+      g.add(at(mesh(new T.CylinderGeometry(.045, .04, .5, 10), liq('v')), P, top + .25, P));
+      const spk = C(0xfff1b8, { emissive: 0xffd970, emissiveIntensity: 1.4 });
+      [[P + .5, top + .25, P + .35, .09], [P - .45, top + .55, P + .2, .07], [P + .15, top - .15, P + .7, .06]].forEach(([x, y, z, s]) => { const o = mesh(new T.OctahedronGeometry(s, 0), spk); o.scale.y = 1.6; o.castShadow = false; g.add(at(o, x, y, z)); });
       return g;
     },
     camp() {   // もりのキャンプ場 (2026-12-20): a 3×3 corner of the meadow in its log fence — grass tiles with mowing stripes, two round
