@@ -1625,11 +1625,16 @@ class App {
   }
   dialog(title, body, buttons) {
     const D = $('#dlg'), C = D.querySelector('.card'); C.innerHTML = ''; C.className = 'card';
-    C.append(h('h3', '', title), body);
+    const hd = h('h3', '', title); C.append(hd, body);
+    // [12-19 こあ「閉じるボタンじゃなくてばつボタン型に」] every dialog closes with × at its top right: a 閉じる button
+    // leaves the bar for it (what it did, the × does), and the × does what 取り消し does where there is one
+    const L = buttons || [[T('close')]], quit = L.find(b => b[0] === T('close')) || L.find(b => b[0] === T('cancel'));
+    const shut = () => { if (quit && quit[1] && quit[1]() === false) return; D.hidden = true; };
+    const x = h('button', 'dlgx', '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'); x.title = T('close'); x.setAttribute('aria-label', T('close')); x.onclick = shut; hd.append(x);
     const bar = h('div', 'btns');
-    for (const [lab, fn, primary] of buttons || [[T('close')]]) { const b = h('button', 'tb' + (primary ? ' go' : ''), lab); b.onclick = () => { if (fn && fn() === false) return; D.hidden = true; }; bar.append(b); }
-    C.append(bar); D.hidden = false;
-    D.onclick = e => { if (e.target === D) D.hidden = true; };
+    for (const [lab, fn, primary] of L) { if (lab === T('close')) continue; const b = h('button', 'tb' + (primary ? ' go' : ''), lab); b.onclick = () => { if (fn && fn() === false) return; D.hidden = true; }; bar.append(b); }
+    if (bar.childNodes.length) C.append(bar); D.hidden = false;
+    D.onclick = e => { if (e.target === D) shut(); };
     return C;
   }
   // the studio's own confirm / alert: a small card above any dialog (never the browser's box).
