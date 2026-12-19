@@ -1636,6 +1636,43 @@
       g.add(pearl('w', O + .75, PR * .94, 1.5), pearl('b', O + 1.05, PR * .99, 2.25));   // the loose two, on the table
       return g;
     },
+    camp() {   // もりのキャンプ場 (2026-12-20, the simple showcase, like its icon in icons3d.js): a 6×6 meadow in a log fence — mown grass
+      // in two tones, round trees, and the puzzle solved: a canvas tent beside every tree (orange, blue, yellow, red), none touching;
+      // a spare tent and a coil of guy rope on the table. (~4k triangles: low spheres, the tents extruded triangles)
+      const TT = T(), g = new TT.Group();
+      let sd = 31; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const N = 6, U = 1.05, half = N * U / 2, B = ['..ATTA', 'A.....', 'T...A.', '.AT.TT', 'T....A', 'A..AT.'];
+      const grass = k => M({ map: canvasTex('cmpG' + k, 128, 128, (c, W, H) => { c.fillStyle = k ? '#9fcb6a' : '#8cbd5a'; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 46; i++) { c.strokeStyle = rnd() < .5 ? 'rgba(60,110,30,.32)' : 'rgba(225,248,175,.32)'; c.lineWidth = 2; const x = rnd() * W, y = rnd() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3 + rnd() * 4, y - 6 - rnd() * 5); c.stroke(); } }), roughness: .9, bump: false });
+      const GM = [grass(0), grass(1)], logM = M({ color: 0x8a5a32, roughness: .75, bump: false }), endM = M({ color: 0xc89a6a, roughness: .8, bump: false });
+      g.add(mesh(RT(N * U + .7, .3, N * U + .7, .16, 2, 3), logM, 0, .15, 0));
+      const tileG = share(RT(U - .05, .14, U - .05, .06, 2, 2));
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) g.add(mesh(tileG, GM[(i + j) % 2], -half + (j + .5) * U, .3 + .07, -half + (i + .5) * U));
+      // the log fence: four rails and a post at each corner and halfway
+      [-1, 1].forEach(s => { const r1 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, 0, .5, s * (half + .2)); r1.rotation.z = Math.PI / 2; g.add(r1);
+        const r2 = mesh(share(new TT.CylinderGeometry(.11, .11, N * U + .5, 10)), logM, s * (half + .2), .5, 0); r2.rotation.x = Math.PI / 2; g.add(r2); });
+      const postG = share(new TT.CylinderGeometry(.16, .16, .5, 12)), capG = share(new TT.CircleGeometry(.16, 12));
+      [-1, 0, 1].forEach(a => [-1, 0, 1].forEach(b => { if (!a && !b) return; const x = a * (half + .2), z = b * (half + .2);
+        g.add(mesh(postG, logM, x, .55, z)); const cp = mesh(capG, endM, x, .801, z); cp.rotation.x = -Math.PI / 2; g.add(cp); }));
+      const top = .44, leafD = M({ color: 0x2f7a30, roughness: .65, bump: false }), leafL = M({ color: 0x4e9e3c, roughness: .6, bump: false }), trunkM = M({ color: 0x7a4c28, roughness: .85, bump: false });
+      const sph = share(new TT.SphereGeometry(1, 12, 9)), trG = share(new TT.CylinderGeometry(.07, .09, .3, 8));
+      const tree = (x, z) => { const t = new TT.Group(); t.add(mesh(trG, trunkM, 0, .15, 0));
+        [[-.17, .36, .05, .2, leafD], [.17, .36, -.04, .2, leafD], [0, .4, .16, .19, leafD], [0, .55, -.02, .25, leafL]].forEach(([a, y, b, r, m]) => { const s2 = mesh(sph, m, a, y, b); s2.scale.setScalar(r); t.add(s2); });
+        t.position.set(x, top, z); t.rotation.y = rnd() * 6.28; t.scale.setScalar(1.3); return t; };
+      const tentSh = new TT.Shape(); tentSh.moveTo(-.33, 0); tentSh.lineTo(.33, 0); tentSh.lineTo(0, .5); tentSh.closePath();
+      const tentG = share(new TT.ExtrudeGeometry(tentSh, { depth: .56, bevelEnabled: false })); tentG.translate(0, 0, -.28);
+      const doorSh = new TT.Shape(); doorSh.moveTo(-.12, 0); doorSh.lineTo(.12, 0); doorSh.lineTo(0, .32); doorSh.closePath(); const doorG = share(new TT.ShapeGeometry(doorSh));
+      const COL = [[0xf39a48, 0x7a3a18], [0x4fa3c8, 0x1f4b62], [0xf2c14a, 0x7a5a12], [0xe5654e, 0x6a2418]], TM = COL.map(([a, b]) => [M({ color: a, roughness: .65, bump: false }), M({ color: b, roughness: .75, bump: false })]);
+      const tent = (x, y, z, k, ry) => { const t = new TT.Group(); t.add(mesh(tentG, TM[k][0])); const d = mesh(doorG, TM[k][1], 0, .005, .285); d.castShadow = false; t.add(d);
+        t.position.set(x, y, z); t.rotation.y = ry; t.scale.setScalar(1.25); return t; };
+      let nt = 0;
+      B.forEach((row, i) => [...row].forEach((ch, j) => { const x = -half + (j + .5) * U, z = -half + (i + .5) * U;
+        if (ch === 'T') g.add(tree(x, z)); else if (ch === 'A') g.add(tent(x, top, z, nt++ % 4, (rnd() - .5) * .5)); }));
+      // the spare tent and a coil of rope on the table, in front
+      g.add(tent(half + 1.1, 0, .9, 1, .7));
+      const rope = mesh(share(new TT.TorusGeometry(.32, .05, 6, 20)), M({ color: 0xd9c39a, roughness: .9, bump: false }), half + 1.05, .05, -.5); rope.rotation.x = Math.PI / 2; g.add(rope);
+      return g;
+    },
     potion() {   // まぜまぜポーション (2026-12-20, the simple showcase, like its icon in icons3d.js): an oak apothecary tray holding five glass
       // bottles in a row — three already sorted and corked (ruby, honey gold, sky blue: four layers of one colour), one still mixed
       // (sage, violet, sage) and one empty — with a spare cork and two spilt drops on the table beside it. (~4k triangles: lathed
@@ -1723,6 +1760,45 @@
         c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(W * .72, H * .3, 18, 0, 7); c.fill(); }), roughness: .7, bump: false });
       const pic = new TT.Group(); pic.add(mesh(new TT.BoxGeometry(1.5, 1.15, .1), frameM)); const cv = mesh(new TT.PlaneGeometry(1.24, .9), art, 0, 0, .056); cv.castShadow = false; pic.add(cv);
       pic.position.set(BW / 2 + .5, .8, -1.1); pic.rotation.set(-.32, -Math.PI / 2 + .25, 0); g.add(pic);
+      return g;
+    },
+    hotaru() {   // ほたるのよる (2026-12-20, the simple showcase, like its icon in icons3d.js): a 5×5 night meadow in a cedar tray — mossy
+      // turf cells with a paper-cut leaf on each, the puzzle nearly done: three fireflies still glowing on their leaves (one more tap on the
+      // centre-right leaf puts out the last cross), the others asleep, and one firefly lifting off over the corner with its lantern lit
+      const TT = T(), g = new TT.Group(), N = 5, U = 1.2, half = N * U / 2;
+      const LIT = ['00000', '00010', '00111', '00010', '00000'];
+      let sd = 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const cx = j => -half + (j + .5) * U, cz = i => -half + (i + .5) * U;
+      const cedar = M({ map: canvasTex('htCedar', 512, 512, (c, W, H) => { c.fillStyle = '#7a4e2e'; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < H; y += 3) { c.fillStyle = `rgba(${rnd() < .5 ? '45,25,12' : '200,150,100'},${(.05 + rnd() * .1).toFixed(3)})`; c.fillRect(0, y + Math.sin(y * .04) * 5, W, 1 + rnd() * 2); } }), roughness: .5, bump: false });
+      const BW = N * U + .9; g.add(mesh(RT(BW, .5, BW, .24, 2, 4, 1), cedar, 0, .25, 0));
+      g.add(mesh(new TT.BoxGeometry(N * U + .1, .06, N * U + .1), M({ color: 0x1a2a1e, roughness: .95 }), 0, .53, 0));
+      const H0 = .56;
+      const turfM = k => M({ map: canvasTex('htTurf' + k, 128, 128, (c, W) => { c.fillStyle = k ? '#3f6136' : '#2b4530'; c.fillRect(0, 0, W, W);
+        for (let q = 0; q < 160; q++) { c.fillStyle = `rgba(${rnd() < .5 ? '20,40,20' : k ? '150,190,90' : '90,130,80'},${(.1 + rnd() * .2).toFixed(3)})`; c.fillRect(rnd() * W, rnd() * W, 2 + rnd() * 3, 2 + rnd() * 3); } }),
+        roughness: .92, emissive: k ? 0x2a3e0e : 0x000000, emissiveIntensity: k ? .45 : 0, bump: false });
+      const TF = [turfM(0), turfM(1)], turfGeo = RT(U - .08, .12, U - .08, .05, 1, 2);
+      const leafS = new TT.Shape(); leafS.moveTo(-.44, 0); leafS.bezierCurveTo(-.24, -.3, .24, -.3, .44, 0); leafS.bezierCurveTo(.24, .3, -.24, .3, -.44, 0);
+      const leafG = new TT.ExtrudeGeometry(leafS, { depth: .03, bevelEnabled: false, curveSegments: 5 }); leafG.rotateX(-Math.PI / 2);
+      const LF = [M({ color: 0x4a6c3c, roughness: .7, bump: false }), M({ color: 0x86b24e, roughness: .65, emissive: 0x3e5e12, emissiveIntensity: .6, bump: false })];
+      const veinG = new TT.BoxGeometry(.7, .012, .022), veinM = M({ color: 0x2c4a22, roughness: .8, bump: false });
+      const glowM = M({ color: 0xd6ec3a, emissive: 0xb0d010, emissiveIntensity: .75, roughness: .35, bump: false }), dimM = M({ color: 0x8a8456, roughness: .6, bump: false });
+      const haloM = M({ color: 0xc8e040, emissive: 0xa8c818, emissiveIntensity: .6, transparent: true, opacity: .3, roughness: 1, depthWrite: false, bump: false });
+      const bodyM = M({ color: 0x2a2622, roughness: .45, bump: false }), headM = M({ color: 0xd8604a, roughness: .45, bump: false }), wingM = M({ color: 0x3a332c, roughness: .35, transparent: true, opacity: .8, bump: false });
+      const bodyG = new TT.SphereGeometry(.1, 8, 6), headG = new TT.SphereGeometry(.065, 6, 5), lanG = new TT.SphereGeometry(.15, 10, 7), haloG = new TT.SphereGeometry(.22, 10, 6), wingG = new TT.SphereGeometry(.12, 8, 5);
+      const fly = (s, lit) => { const f = new TT.Group();
+        const b = mesh(bodyG, bodyM, 0, .02, -.08); b.scale.set(.8, .7, 1.2); f.add(b); f.add(mesh(headG, headM, 0, .03, -.22));
+        const l = mesh(lanG, lit ? glowM : dimM, 0, 0, .13); l.scale.set(.9, .85, 1.15); f.add(l);
+        if (lit) { const h = mesh(haloG, haloM, 0, 0, .13); h.castShadow = false; f.add(h); }
+        [-1, 1].forEach(k => { const w = mesh(wingG, wingM, k * .085, .1, -.05); w.scale.set(.55, .1, 1.4); w.rotation.set(0, k * .3, k * .28); f.add(w); });
+        f.scale.setScalar(s); return f; };
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = cx(j), z = cz(i), on = +LIT[i][j], a = ((i * 5 + j) * 37 % 60 - 30) * Math.PI / 180;
+        g.add(mesh(turfGeo, TF[on], x, H0 + .06, z));
+        const lf = mesh(leafG, LF[on], x, H0 + .13, z); lf.rotation.y = a; g.add(lf);
+        const v = mesh(veinG, veinM, x, H0 + .165, z); v.rotation.y = a; v.castShadow = false; g.add(v);
+        if (on) { const f = fly(1.1, true); f.position.set(x, H0 + .26, z); f.rotation.y = rnd() * 6; g.add(f); }
+      }
+      const hero = fly(2.4, true); hero.position.set(cx(0) - .2, H0 + 2.2, cz(N - 1) + .2); hero.rotation.set(.22, .7, -.12); g.add(hero);
       return g;
     },
     sumcross() {   // サムクロス (2026-12-11, the simple showcase, like its icon in icons3d.js): a 6×6 sum-cross board on an oak tray — slate clue

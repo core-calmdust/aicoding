@@ -362,6 +362,8 @@
     quilt: () => fromIcon('quilt'),
     gallery: () => fromIcon('gallery'),
     potion: () => fromIcon('potion'),
+    camp: () => fromIcon('camp'),
+    hotaru: () => fromIcon('hotaru'),
     pearl: () => {   // パールめぐり (2026-12-11): a big white pearl threaded on a short loop of the twisted gold cord, a little black pearl on
       // the loop behind it (the icon's cord is one tube round the whole patch, so the piece is built here)
       const g = new T.Group(), P = pearlKit(), R = .66;
@@ -1332,6 +1334,35 @@
       const st = mesh(new T.CylinderGeometry(.035, .03, .62, 10), liquid(POT[4])); g.add(at(st, .5, 1.02, .08, 0, 0, .25));
       return g;
     },
+    camp() {   // もりのキャンプ場 (2026-12-20): a 3×3 corner of the meadow in its log fence — grass tiles with mowing stripes, two round
+      // trees, an orange tent pitched beside the first, a pencil × on a cell that can't take one, and a blue tent coming down beside the second
+      const g = new T.Group(), K = .92;
+      const grass = on => M({ map: X.canvasTex('iccmp-g' + on, 128, 128, (c, W, H) => { c.fillStyle = on ? '#9fcb6a' : '#8cbd5a'; c.fillRect(0, 0, W, H);
+        let sd = on ? 5 : 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+        for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? 'rgba(255,255,220,.12)' : 'rgba(40,80,20,.08)'; c.fillRect(0, k * H / 4, W, H / 4); }
+        for (let k = 0; k < 40; k++) { c.strokeStyle = r() < .5 ? 'rgba(60,110,30,.35)' : 'rgba(220,245,170,.35)'; c.lineWidth = 2; const x = r() * W, y = r() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 3 + r() * 4, y - 6 - r() * 5); c.stroke(); } }), roughness: .85 });
+      const wood = C(0x8a5a32, { roughness: .7 }), leafD = C(0x2f7a30, { roughness: .6 }), leafL = C(0x4e9e3c, { roughness: .55 }), trunk = C(0x7a4c28, { roughness: .8 });
+      const tree = () => { const t = new T.Group(); t.add(at(mesh(new T.CylinderGeometry(.07, .09, .3, 12), trunk), 0, .15, 0));
+        [[-.17, .36, .05, .2], [.17, .36, -.04, .2], [0, .4, .16, .19], [0, .55, -.02, .25]].forEach(([x, y, z, r], k) => t.add(at(mesh(new T.SphereGeometry(r, 20, 14), k === 3 ? leafL : leafD), x, y, z)));
+        return t; };
+      const tent = (a, b) => { const t = new T.Group(), sh = new T.Shape(); sh.moveTo(-.3, 0); sh.lineTo(.3, 0); sh.lineTo(0, .46); sh.closePath();
+        const ge = new T.ExtrudeGeometry(sh, { depth: .5, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2 }); ge.translate(0, 0, -.25);
+        t.add(mesh(ge, C(a, { roughness: .6 })));
+        const dr = new T.Shape(); dr.moveTo(-.11, 0); dr.lineTo(.11, 0); dr.lineTo(0, .3); dr.closePath();
+        t.add(at(mesh(new T.ShapeGeometry(dr), C(b, { roughness: .7 })), 0, .005, .275));
+        t.add(at(mesh(new T.CylinderGeometry(.012, .012, .2, 6), wood), 0, .56, .2));
+        t.add(at(mesh(new T.ConeGeometry(.05, .12, 3), C(0xe5533f, { roughness: .6 })), .05, .62, .2, 0, 0, -Math.PI / 2));
+        return t; };
+      g.add(rbox(3 * K + .3, .16, 3 * K + .3, .12, wood, true));
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K;
+        g.add(at(rbox(K - .05, .12, K - .05, .06, grass(i % 2), true), x, .16, z)); }
+      const top = .28;
+      g.add(at(tree(), -K, top, -K)); g.add(at(tent(0xf39a48, 0x7a3a18), 0, top, -K, 0, .15, 0));
+      g.add(at(tree(), K, top, K));
+      const pen = C(0x4a5a34, { roughness: .8 }); [1, -1].forEach(s => g.add(at(mesh(new T.BoxGeometry(.46, .03, .06), pen), -K, top + .02, K, 0, s * Math.PI / 4, 0)));
+      g.add(HERO(at(tent(0x4fa3c8, 0x1f4b62), 0, top + .7, K, .12, -.3, .08)));
+      return g;
+    },
     gallery() {   // ともしびギャラリー (2026-12-11): a 3×3 corner of the gallery floor — honey parquet cells, a plaster wall block with a
       // brass "1" plate, a brass oil lamp already lit (its row and column glowing warm), and a second lamp coming down into the dark corner
       const g = new T.Group(), K = .94;
@@ -1350,6 +1381,33 @@
         if (i === 4) { g.add(at(wallB(), x, 0, z)); continue; }
         g.add(at(floor(LIT[i]), x, 0, z)); if (i === 0) g.add(at(HERO(lamp(), 2), x, .16, z)); }
       g.add(HERO(at(lamp(), K + .02, .72, K - .02, .14, .3, -.1)));
+      return g;
+    },
+    hotaru() {   // ほたるのよる (2026-12-20): a 3×3 corner of the night meadow — mossy turf cells, a paper-cut leaf on each, a cross
+      // of them lit (one tap's worth) with a firefly glowing on each lit leaf, the corners asleep in the dark; a big firefly lifts off over
+      // the right corner with its lantern bright
+      const g = new T.Group(), K = .94;
+      const turf = C(0x23382a, { roughness: .9 }), turfLit = C(0x40602e, { roughness: .85, emissive: 0x3a5a10, emissiveIntensity: .55 });
+      const leafS = new T.Shape(); leafS.moveTo(-.38, 0); leafS.bezierCurveTo(-.2, -.26, .2, -.26, .38, 0); leafS.bezierCurveTo(.2, .26, -.2, .26, -.38, 0);
+      const leafG = new T.ExtrudeGeometry(leafS, { depth: .02, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 12 }); leafG.rotateX(-Math.PI / 2);
+      const leafM = on => C(on ? 0xa8cf5a : 0x3c5c36, { roughness: .7, emissive: on ? 0x6a8a18 : 0x000000, emissiveIntensity: on ? .6 : 0 });
+      const vein = on => C(on ? 0x5e7e2a : 0x23391f, { roughness: .8 });
+      const glowM = C(0xd6ec3a, { emissive: 0xb0d010, emissiveIntensity: .75, roughness: .35 }), haloM = C(0xc8e040, { emissive: 0xa8c818, emissiveIntensity: .6, transparent: true, opacity: .3, roughness: 1, depthWrite: false });
+      const bodyM = C(0x2c2622, { roughness: .45 }), headM = C(0xe0603e, { roughness: .45 }), wingM = C(0x4a3e30, { roughness: .35, transparent: true, opacity: .85 });
+      const fly = (s) => { const f = new T.Group();
+        const b = mesh(new T.SphereGeometry(.1, 18, 12), bodyM); b.scale.set(.8, .7, 1.2); f.add(at(b, 0, .02, -.08));
+        f.add(at(mesh(new T.SphereGeometry(.065, 14, 10), headM), 0, .03, -.22));
+        const lan = mesh(new T.SphereGeometry(.15, 20, 14), glowM); lan.scale.set(.9, .85, 1.15); f.add(at(lan, 0, 0, .13));
+        const halo = mesh(new T.SphereGeometry(.22, 22, 14), haloM); halo.userData.fx = 1; halo.castShadow = false; f.add(at(halo, 0, 0, .13));
+        [-1, 1].forEach(sd => { const w = mesh(new T.SphereGeometry(.12, 24, 14), wingM); w.scale.set(.55, .1, 1.4); f.add(at(w, sd * .085, .1, -.05, 0, sd * .3, sd * .28)); });
+        f.scale.setScalar(s); return f; };
+      const LIT = [0, 1, 0, 1, 1, 1, 0, 1, 0];
+      for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * K, z = ((i / 3 | 0) - 1) * K, on = LIT[i], a = ((i * 37) % 60 - 30) * Math.PI / 180;
+        g.add(at(rbox(.86, .16, .86, .1, on ? turfLit : turf), x, 0, z));
+        g.add(at(mesh(leafG, leafM(on)), x, .17, z, 0, a, 0));
+        g.add(at(mesh(new T.BoxGeometry(.6, .012, .022), vein(on)), x, .215, z, 0, a, 0));
+        if (on && i !== 4) g.add(at(fly(1.15), x, .31, z, 0, i * .9, 0)); }
+      g.add(HERO(at(fly(2.2), K + .02, .78, K - .02, .2, .5, -.1)));
       return g;
     },
     quilt() {   // ほしぞらパッチワーク (2026-12-11): a 4×4 corner of a hand-sewn quilt — puffy patches of printed cotton (four fabrics =
@@ -3035,7 +3093,7 @@
   };
 
   // post-process: pieces onto the thick base; scenes without a board get a square plinth
-  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
+  const PLINTH = { vanished: [0x2b3142, 3.9], blackhole: [0x3a2d6e, 3.9], neonmirror: [0x3a1d50, 3.9], random: [0x9a7cff, 3.9], connect4: [0x1f5ed9, 5.2], mancala: [0xb37540, 4.6], sudoku: [0xf4efe6, 3.9], speedsudoku: [0xfff0e2, 3.9], gallery: [0x3b2a22, 3.9], hotaru: [0x4a3322, 3.9], mathcross: [0xf4ecdc, 3.9], samegame: [0xf2eadb, 3.9], jailbreak: [0x3a3f4a, 3.9], hitofude: [0x1b5a44, 3.9], slither: [0xeef1ee, 3.9], mines: [0x8a6440, 3.9], nobiru: [0x41618f, 3.9], hashi: [0xf4e3b8, 3.9], sumcross: [0xf2e4cc, 3.9], quilt: [0xead7bd, 3.9], zeroone: [0x283b3e, 3.9], pearl: [0xf1ddd5, 3.9], potion: [0xeadcf2, 3.9], solitaire: [0x22704a, 3.9], poker: [0x1f1f24, 3.9], baccarat: [0x3d0f1a, 3.9], guandan: [0x7a1620, 3.9], bridge: [0x3b2266, 3.9], hanafuda: [0x17435a, 3.9], hearts: [0x10295f, 3.9], liarsdice: [0x5a3420, 3.9], blackjack: [0x0b3a3a, 3.9] };
   const FIX = {};
   Object.keys(ICONS).forEach(id => {
     FIX[id] = () => {
