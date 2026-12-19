@@ -1082,5 +1082,6 @@ T.add('zh-TW', {
 "ccLearnH": "學習：按下後轉動 MIDI 裝置的旋鈕、推桿（或彎音輪），該 CC 即指定給這條線（Esc 取消）",
 "ccLearnGo": "請轉動要指定給 {k} 的 MIDI 旋鈕（Esc 取消）",
 "ccCommon": "常用 CC",
-"ccAll": "全部 CC（0–119）"
+"ccAll": "全部 CC（0–119）",
+"arrBig": "只放大選取的音軌（拖曳其下緣調整高度，按兩下復原）"
 });

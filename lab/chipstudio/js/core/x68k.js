@@ -70,13 +70,17 @@ class PCM8 {
   }
   // one sample at 15.625 kHz: the channels added, the sum to the chip as ADPCM (this.nib) and as the chip plays it
   step() {
-    let s = 0;
+    let s = 0, any = false;
     for (let k = 0; k < 8; k++) {
       const C = this.ch[k]; if (!C.on) continue;
       const i = C.pos | 0; if (i >= C.d.length) { C.on = false; C.d = null; continue; }
-      if (!(this.mute >> k & 1)) s += C.d[i] * C.vol / 15;
+      if (!(this.mute >> k & 1)) { s += C.d[i] * C.vol / 15; any = true; }
       C.pos += C.inc;
     }
+    /* [12-19 こあ「再生停止中にも微弱の信号が出てる」] no channel playing: the driver stops the chip (as the machine's does)
+       and the next sample starts it again from its reset; fed silence it would put out the ADPCM's idle hum, a step up
+       and down around zero (about −77 dBFS) for as long as the page is open */
+    if (!any) { this.st.v = this.dst.v = -2; this.st.i = this.dst.i = 0; this.nib = 0; this.out = 0; return 0; }
     this.nib = okiEnc(this.st, Math.round(Math.max(-1, Math.min(1, s)) * 2047));
     this.out = okiDec(this.dst, this.nib) / 2048;
     return this.out;

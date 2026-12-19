@@ -51,6 +51,7 @@ function ready(inst) {
       X.core_dac(this.p, i, q, on ? 1 : 0, fresh ? 1 : 0, g0 == null ? 1 : g0); if (q) X.b8_mfree(q);
     }
     dacGain(i, g) { X.core_dac_gain(this.p, i, g); }
+    dacFast(f) { if (X.core_dac_fast) X.core_dac_fast(this.p, f ? 1 : 0); }   // (the song stopped: the noise lets go fast)
     dacIsDone(i) { return !!X.core_dac_done(this.p, i); }
     dacOff(i) { X.core_dac_off(this.p, i); }
     n163mux(m) { X.core_n163mux(this.p, m ? 1 : 0); }

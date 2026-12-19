@@ -14,7 +14,7 @@ typedef struct Core {
   /* each bus slot its own buffers (render.js fcB / sbs): the Famicom's expansions' (slots 1, 2, 4, 5, 6), a machine's
      slots after its first (whose buffers are blipL / blipR); and the slots' DAC models (dac.c) */
   Blip fcb[7]; Blip mb[4][2]; int mbOn[4][2]; Blip *sb[4][2]; int nsb, sbMono;
-  Dac *dac[7]; float *slA, *slB;
+  Dac *dac[7]; int dacFast; float *slA, *slB;
 } Core;
 
 B8_EXPORT(core_new) Core *core_new(double sr, int block) {
@@ -199,11 +199,12 @@ B8_EXPORT(core_render) void core_render(Core *c, double len, int n, int wantR) {
    new one (fresh) starts from the chip's gain g0 at a ratio of 0. core_dac_done: faded out (then core_dac_off) */
 B8_EXPORT(core_dac) void core_dac(Core *c, int i, const double *C, int on, int fresh, double g0) {
   if (i < 0 || i > 6) return; Dac *d = c->dac[i];
-  if (!d) { if (!on) return; d = c->dac[i] = (Dac *)b8_alloc(sizeof(Dac)); dac_init(d, i * 7919 + 17); fresh = 1; }
+  if (!d) { if (!on) return; d = c->dac[i] = (Dac *)b8_alloc(sizeof(Dac)); dac_init(d, i * 7919 + 17); d->fast = c->dacFast; fresh = 1; }
   if (C) memcpy(d->C, C, sizeof d->C);
   d->on = on;
   if (fresh) d->gT = d->gC = g0;
 }
+B8_EXPORT(core_dac_fast) void core_dac_fast(Core *c, int f) { c->dacFast = f; for (int i = 0; i < 7; i++) if (c->dac[i]) c->dac[i]->fast = f; }
 B8_EXPORT(core_dac_gain) void core_dac_gain(Core *c, int i, double g) { if (i >= 0 && i < 7 && c->dac[i]) c->dac[i]->gT = g; }
 B8_EXPORT(core_dac_done) int core_dac_done(Core *c, int i) { Dac *d = i >= 0 && i < 7 ? c->dac[i] : 0; return d ? (!d->on && d->mixC == 0) : 1; }
 B8_EXPORT(core_dac_off) void core_dac_off(Core *c, int i) { if (i >= 0 && i < 7 && c->dac[i]) { b8_free(c->dac[i]); c->dac[i] = 0; } }

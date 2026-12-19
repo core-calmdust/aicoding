@@ -861,7 +861,10 @@ class App {
   onPos(d) {
     // [12-17 こあ「再生時にメーターが動かないことがある」] a report the worklet made before it took this play (or stop)
     // still said "stopped" and stopped the page while the song played on: only this play's reports count
-    if (!this.playing || d.sid !== this.sid) return;
+    // [12-19 こあ「メーターが上がったままになる（再生停止中）」] stopped, the reports still move the meters (what the keys
+    // play, the chips' tails falling to nothing): they were only read during a play and stood where the play left them
+    if (!this.playing) { this.meters(d.st, d.pre || d.pk); this.drawScope(d.scope); this.meter.pre(d.pre || d.pk); return; }
+    if (d.sid !== this.sid) return;
     if (!d.playing) { this.playing = false; this.autoRec.stopped(); this.ui(); return; }
     const lat = this.audio.ctx ? (this.audio.ctx.outputLatency || this.audio.ctx.baseLatency || 0) : 0;
     const pt = d.tick - 1 - lat * CS.FPS; this.playAt = d.tick < 0 ? pt : Math.max(0, pt); this.posStamp = performance.now();
