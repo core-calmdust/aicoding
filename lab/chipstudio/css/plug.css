@@ -341,3 +341,6 @@ body.learn .pw [data-mk] svg{cursor:crosshair}
 .poutc b{font:700 calc(15px*var(--fz,1)) var(--mono);color:var(--pa)}
 .poutc em{font:500 calc(10px*var(--fz,1)) var(--mono);font-style:normal;color:#6d7786}
 .pw.byp .poutc b{color:#8b95a3}
+/* [12-19 こあ「DAC プラグインの上セクションと下セクションの間が詰まって見える」] a plugin's body: its displays and its
+   control sections stacked with room between them (each window's own wrapper was a plain block: no gap) */
+.pecho,.peq,.pcmp,.plim,.pdac,.pout{display:flex;flex-direction:column;gap:calc(16px*var(--fz,1))}
