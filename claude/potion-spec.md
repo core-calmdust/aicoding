@@ -36,12 +36,13 @@ URL: https://core-calmdust.github.io/aicoding/puzzle/potion/ ／ 2026-12-20 ALPH
 - はじめに・そそぎ方・同じ色の上へ・手筋4つ（まとめる・あきびん・ならべかえ・さきよみ）・おわり。どの盤も解けて、手筋のページはその手筋が要る盤。例の盤はスマホでカード幅いっぱい。
 
 ## 見た目（board.js）
-- しっくいの壁に木の棚（鉄の金具）、ガラスびんに光沢と泡、そろうとコルクとラベル。そそぐときはびんが傾いて細い流れが落ちる（設定「すばやく」で短く）。
-- 6つの場面：オーク・こけ・夕ぐれ・夜・あかがね・海。色は14色。
+- 2026-12-20 ユーザー「魔術っぽいテーマの方がハマる」：魔法の薬学の研究室（オリジナルの世界観。特定の作品の名前・紋章・人物・書体は使わない）。
+- 石積みの壁（かまどはれんが）にうっすら光る魔法陣、壁のろうそく（棚の横か上の角、場所があるとき）、薬の中のきらめき、そろうとコルクに赤いろうの封と星のお札。そそぐときはびんが傾いて細い流れが落ちる（設定「すばやく」で短く）。
+- 6つの場面：ろうそくの書斎（羊皮紙のメモ）・薬草の温室（つるした薬草）・たそがれの塔（星）・月夜の工房（月の窓とふくろう）・錬金のかまど（火の粉）・水晶のどうくつ（水晶）。キーは oak・moss・dusk・night・copper・sea のまま。色は14色。
 
 ## 検査（tools）
 - `node tools/test.js --fast`：全問が解けて最短手数が合うこと・ルールコースの盤。`node tools/fun.js`：面白さの下限。
 
 ## 大百科
-- 3Dアイコン：atlas/icons3d.js `ICONS.potion`（オークの棚、そろった2本、まざった1本、傾けてそそぐ丸フラスコ）と `PIECES.potion`、ショーケース：atlas/table3d.js `MODELS.potion`（オークのトレイに5本）。images/atlas/potion.webp・p-potion.webp は atlas/tools/icons.html で作る。
+- 3Dアイコン：atlas/icons3d.js `ICONS.potion`（金の魔法陣を描いたトレイにびん4本、ろうそく、傾けてそそぐびん）と `PIECES.potion`（赤いろうの封の丸フラスコ）、ショーケース：atlas/table3d.js `MODELS.potion`（トレイに5本、両端にろうそく）。images/atlas/potion.webp・p-potion.webp は atlas/tools/icons.html と同じ場面（?three=128 の形）を headless-gl で描き、icon-post.py で仕上げた。
 - 一覧の SS は atlas/shots/potion.webp（棚と盤だけ）。トップのアイコン・SS は images/icons/potion.svg・images/potion.webp。
