@@ -209,6 +209,8 @@ class Panel {
     svg.addEventListener('wheel', e => { e.preventDefault(); begin(); set(v + (e.deltaY < 0 ? 1 : -1) * (o.step || 1) * (e.shiftKey ? 1 : Math.max(1, Math.round((o.max - o.min) / 40)))); end(); }, { passive: false });
     svg.addEventListener('dblclick', () => { if (o.def == null) return; begin(); set(o.def); end(); if (o.after) o.after(); });
     if (o.cls) w.classList.add(o.cls);
+    // (the plugin window's own controls drive a knob's value through this: the envelope pads, instpro.js)
+    w.api = { o, get: () => v, begin, set, end: () => { end(); if (o.after) o.after(); } };
     if (o.pk) { w.dataset.pk = o.pk; w._show = nv => { if (nv === v) return; v = nv; show(); }; w._own = () => o.val; }
     show(); return w;
   }
@@ -293,6 +295,7 @@ class Panel {
     tx.onchange = () => this.app.editProj(() => { L[key] = fromText(tx.value); });
     box.append(tx); mm.append(box);
     const G = { key, cv, kind, tx, len }; this.graphs = [G]; this.bindGraph(G);
+    if (!this.isWin && window.StudioInstPro) window.StudioInstPro.sideHeads(this, B);   // (the map's and the macros' heads as the window's)
     requestAnimationFrame(() => { this.drawZones(); this.drawGraph(G); });
   }
   drawSpark(cv, m, key, kind) {

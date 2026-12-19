@@ -100,8 +100,8 @@ SL.install(G, {
     gg.drawImage(back(), 0, 0);
     // ---- title
     const tk = K.back(K.k(t, 0, 16));
-    gg.save(); gg.translate(SW / 2, 16); gg.scale(tk, tk); gg.translate(-SW / 2, -16);
-    K.big('SELECT MODE', SW / 2, 8, LOGO(2));
+    gg.save(); gg.translate(SW / 2 - 14, 16); gg.scale(tk, tk); gg.translate(-(SW / 2 - 14), -16);
+    K.big('SELECT MODE', SW / 2 - 14, 8, LOGO(2));   // (left of the clock in the top right corner)
     gg.restore();
     // ---- the blueprint board on its easel legs: the job drawn on (a wipe from the left when the choice changes)
     D.rect(BX - 3, BY - 3, BW + 6, BH + 6, '1'); D.rect(BX - 2, BY - 2, BW + 4, BH + 4, 'E');

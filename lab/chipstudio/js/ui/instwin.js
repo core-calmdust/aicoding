@@ -39,6 +39,9 @@ function makeView(A, X) {
   Object.defineProperty(V, 'S', { get: () => S });
   Object.defineProperty(V, 'samples', { get: () => A.panel.samples });
   V.chan = () => CS.chan(X.ch) || A.chan();
+  // the window's own knobs (instpro.js: larger, ticks and a cap)
+  window.StudioInstPro.install(V);
+  V.knob = function (o) { return window.StudioInstPro.dressKnob(window.StudioPanel.prototype.knob.call(this, o)); };
   // a note on the window's channel with the window's instrument (vel: where on the key), let go with p null
   V.hear = (p, on, vel) => {
     if (p == null || !on) { A.audio.post({ type: 'live', ch: X.ch, ev: null }); return; }
@@ -106,16 +109,23 @@ function render(X) {
   const I = X.view.inst();
   if (!ch || !I || ch.kind === 'dpcm' || !CS.instFits(I, ch.kind)) { body.append(h('div', 'iwnone', T('iwNone'))); look(X); return; }
   X.view.renderEditor();
+  window.StudioInstPro.dress(X.view, X.view.edBox, ch);
   const E = X.view.edBox, hd = E.querySelector('.devhd'), mods = [...E.querySelectorAll(':scope > .mod')];
   const grid = h('div', 'iwgrid'), L = h('div', 'iwL'), R = h('div', 'iwR');
   const voice = mods.slice(1, -1), side = [mods[0], mods[mods.length - 1]].filter((m, i, a) => m && a.indexOf(m) === i && !voice.includes(m));
-  if (voice.length) { L.append(...voice); grid.append(L, R); } else { grid.classList.add('one'); grid.append(R); }
-  R.append(...side);
-  E.innerHTML = ''; if (hd) { pick(X, hd); E.append(hd); } E.append(grid);
-  paint(L, R, E);
+  // the FMs: the operators across the whole width, the map and the macros side by side under them
+  const wide = (ch.kind === 'fm4' || ch.kind === 'fm') && voice.length && side.length === 2;
+  if (wide) { const top = h('div', 'iwT'); top.append(...voice); grid.classList.add('wide'); L.append(side[0]); R.append(side[1]); grid.append(top, L, R); }
+  else {
+    if (voice.length) { L.append(...voice); grid.append(L, R); } else { grid.classList.add('one'); grid.append(R); }
+    R.append(...side);
+  }
+  E.innerHTML = ''; E.append(grid);   // (the instrument's name, list and audition are in the title bar: head())
+  if (wide) { paint(grid.firstChild, h('div'), E); paint(h('div'), L, E); paint(h('div'), R, E); } else paint(L, R, E);
+  window.StudioInstPro.heads(X.view, E, ch.kind);
   body.append(E);
   // the columns evened: the right's last cards move left while that shortens the taller column
-  if (voice.length) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }
+  if (voice.length && !wide) for (;;) { const m = R.lastElementChild; if (!m || R.children.length < 2) break; const a = L.offsetHeight, b = R.offsetHeight, d = m.offsetHeight + 8; if (!(a + d < b)) break; L.append(m); }
   // the sampler (the sample players): the library and the sample, in the window
   if (SMP[ch.kind]) {
     const box = h('div', 'iwsmp smpw'); body.append(box);
@@ -128,12 +138,50 @@ function render(X) {
 }
 function redraw(X) { const V = X.view; if (V.zones) V.drawZones(); if (V.graphs) for (const G of V.graphs) V.drawGraph(G); if (X.smp) X.smp.drawWave(); X.kb.draw(); }
 // the instrument the window edits: a list of the channel's family by the name
-function pick(X, hd) {
-  const A = app, ch = CS.chan(X.ch), s = h('select', 'iwpick'); s.title = T('iwPick');
-  A.P.insts.forEach((I, k) => { if (!CS.instFits(I, ch.kind)) return; const o = h('option', '', ''); o.textContent = I.name; o.value = k; s.append(o); });
-  s.value = String(X.own.inst);
-  s.onchange = () => { X.own.inst = +s.value; X.own.layer = CS.layerOf(A.P.insts[X.own.inst], A.S.vel); if (X.ch === A.S.ch) { A.S.inst = X.own.inst; A.S.layer = X.own.layer; A.panel.refresh(['list', 'ed']); } else render(X); };
-  const nm = hd.querySelector('.nmIn'); if (nm) nm.after(s); else hd.append(s);
+/* [12-19 こあ「ヘッダ部分などスペースが余計、プリセットのレイアウトに無駄。最低でもプラグイン（MASTER COMP）レベルまで洗練」]
+   the title bar as the effects' (plug.js): power (the track's mute), the chip's plate, the instrument's name (double-click:
+   rename) over the track and the chip, the instruments as the presets (◂ the list ▸, the library at the end), A / B of the
+   instrument, audition, undo / redo, size, help, close */
+const fits = X => { const ch = CS.chan(X.ch); return ch ? app.P.insts.map((I, k) => [I, k]).filter(([I]) => CS.instFits(I, ch.kind)) : []; };
+function choose(X, k) {
+  const A = app; if (k == null || k === X.own.inst || !A.P.insts[k]) return;
+  X.own.inst = k; X.own.layer = CS.layerOf(A.P.insts[k], A.S.vel); X.w.ab.A = X.w.ab.B = null;
+  if (X.ch === A.S.ch) { A.S.inst = k; A.S.layer = X.own.layer; A.panel.refresh(['list', 'ed']); }
+  render(X);
+}
+function head(X) {
+  const A = app, hd = X.el.querySelector('.pwh'), nm = hd.querySelector('.pwnm');
+  // the instruments: ◂ ▸ step through the channel's family, the middle opens the list
+  const pk = h('div', 'pwpr iwpk'), pp = h('button', 'pwib', '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'), pn = h('button', 'pwib', '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'), pl = h('button', 'pwpl');
+  pp.title = T('plugPrev'); pn.title = T('plugNext'); pl.title = T('iwPick'); pl.append(h('i', 'sw'), h('span', '', ''), h('i', '', '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>'));
+  const step = d => { const L = fits(X), i = L.findIndex(([, k]) => k === X.own.inst); if (L.length) choose(X, L[((i < 0 ? 0 : i) + d + L.length) % L.length][1]); };
+  pp.onclick = () => step(-1); pn.onclick = () => step(1);
+  pl.onclick = () => {
+    const m = h('div', 'pwmenu iwmenu'); m.style.setProperty('--pa', X.el.style.getPropertyValue('--pa'));
+    for (const [I, k] of fits(X)) { const b = h('button', k === X.own.inst ? 'on' : ''), sw = h('i', 'sw'); sw.style.background = I.color; b.append(sw, h('span', '', '')); b.lastChild.textContent = I.name; b.onclick = () => { m.remove(); choose(X, k); }; m.append(b); }
+    const fam = CS.famOf((CS.chan(X.ch) || {}).kind);
+    if (fam) { const lb = h('button', 'lib', '<svg viewBox="0 0 24 24"><path d="M4 5h4v14H4zM10 5h4v14h-4z"/><path d="M14.5 5.6l3.8-1 3.2 13.6-3.8 1z"/></svg>'); lb.append(h('span', '', T('presetLib'))); lb.onclick = () => { m.remove(); X.view.presetDialog(fam); }; m.append(lb); }
+    window.Plugs.menu(m, pl);
+  };
+  pk.append(pp, pl, pn);
+  const ab = hd.querySelector('.pwab'); ab.before(pk);
+  // audition (the instrument as the side panel's ▶ plays it)
+  const au = h('button', 'pwib iwau', '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>'); au.title = T('play');
+  au.onclick = () => {   // (as the side panel's: the layer's middle velocity, a pitch for the kind)
+    const I = X.view.inst(); if (!I) return; const li = Math.min(X.own.layer, I.layers.length - 1), L = I.layers[li], hi = li + 1 < I.layers.length ? I.layers[li + 1].from - 1 : 127, k = (CS.chan(X.ch) || {}).kind;
+    X.view.hear(k === 'noise' || k === 'opllr' ? 4 : k === 'opnar' ? 5 : k === 'tri' ? 57 : 72, true, Math.round(((L.from || 0) + hi) / 2)); clearTimeout(X.auT); X.auT = setTimeout(() => X.view.hear(null), 600);
+  };
+  ab.after(au);
+  // the name: double-click to rename the instrument
+  const b = nm.querySelector('b'); b.title = T('instName');
+  // (on the title bar: its drag captures the pointer, so the double-click comes to the bar; where it falls says if on the name)
+  hd.addEventListener('dblclick', e => {
+    const r = b.getBoundingClientRect(); if (!b.isConnected || e.clientX < r.left - 4 || e.clientX > r.right + 4 || e.clientY < r.top - 4 || e.clientY > r.bottom + 4) return;
+    e.stopPropagation(); const I = X.view.inst(); if (!I) return; const inp = h('input', 'iwren'); inp.value = I.name; b.replaceWith(inp); inp.focus(); inp.select();
+    let done = false; const fin = ok => { if (done || !inp.isConnected) return; done = true; inp.replaceWith(b); const v = inp.value.trim().slice(0, 24); if (ok && v && v !== I.name) A.editProj(() => { I.name = v; }); };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') fin(true); else if (ev.key === 'Escape') fin(false); ev.stopPropagation(); }; inp.onblur = () => fin(true);
+  });
+  X.pk = pl;
 }
 
 /* ---------- the faceplate and the title: the chip's machine ([12-19 こあ「音源のテーマ性＋BIT8YTE の洗練」]) ---------- */
@@ -141,20 +189,20 @@ const TH_CHIP = { VRC6: 'cart', VRC7: 'cart', N163: 'cart', '5B': 'cart', FDS: '
 const TH_HW = { fc: 'fc', gb: 'gb', pce: 'pce', msx: 'msx', md: 'md', sms: 'sms', pc88: 'pc88', pc98: 'pc98', aes: 'aes', x68k: 'x68k', c64: 'c64', sfc: 'sfc', bubble: 'pcb', amiga: 'amiga', ps1: 'ps1' };
 const themeOf = ch => (ch && (TH_CHIP[ch.chip] || TH_HW[ch.hw])) || '';
 function plate(X, ch) {
-  let P = X.body.querySelector('.ithp');
-  if (!P) { P = h('div', 'ithp', '<i class="ithd"></i><span class="ithn"><b></b><small></small></span><span class="ithx"><i></i><i></i><i></i><i></i></span>'); X.body.prepend(P); }
+  let P = X.el.querySelector('.pwh .ithp');
+  if (!P) { P = h('div', 'ithp inhd', '<i class="ithd"></i><span class="ithn"><b></b></span><span class="ithx"><i></i><i></i><i></i><i></i></span>'); X.el.querySelector('.pwh .pwnm').before(P); }
   P.querySelector('b').textContent = ch ? ch.chip : '';
-  P.querySelector('small').textContent = ch ? CS.kindLabel(ch) + ' · ' + CS.trackName(app.song(), ch) : '';
 }
 function look(X) {
   const A = app, ch = CS.chan(X.ch), I = X.view.inst(), acc = ch ? A.chipColor(ch.chip) : '#5ee0c0', th = themeOf(ch);
   X.el.style.setProperty('--pa', acc);
   X.el.classList.toggle('ith', !!th); if (th) X.el.dataset.th = th; else delete X.el.dataset.th;
   if (ch) X.el.dataset.chip = ch.chip; else delete X.el.dataset.chip;
-  if (th) plate(X, ch); else { const P = X.body.querySelector('.ithp'); if (P) P.remove(); }
+  if (th) plate(X, ch); else { const P = X.el.querySelector('.pwh .ithp'); if (P) P.remove(); }
   const b = X.el.querySelector('.pwnm b'), s = X.el.querySelector('.pwnm small');
-  if (b) b.textContent = ch ? CS.trackName(A.song(), ch) : 'INSTRUMENT';
-  if (s) s.textContent = 'BIT8YTE · ' + (ch ? ch.short + ' · ' + CS.kindLabel(ch) : '') + (I ? ' · ' + I.name : '');
+  if (b) b.textContent = I ? I.name : 'INSTRUMENT';
+  if (s) s.textContent = (ch ? CS.trackName(A.song(), ch) + ' · ' + (th ? '' : ch.chip + ' · ') + CS.kindLabel(ch) : '') + ' · BIT8YTE';
+  if (X.pk) { X.pk.children[1].textContent = I ? I.name : '—'; X.pk.firstChild.style.background = I ? I.color : 'transparent'; }
 }
 
 function open(A, chId) {
@@ -168,12 +216,15 @@ function open(A, chId) {
   const body = h('div', 'iwb'), sc = h('div', 'iwsc'); X.kb = keyboard(X); body.append(sc, X.kb);
   Object.assign(X, { body, sc });
   const w = P.win({ id: X.id, name: 'INSTRUMENT', kind: 'BIT8YTE', acc: '#5ee0c0', w: 1120, body, help: T('iwH'),
+    power: { get: () => !app.S.mute.has(chId), set: on => { if (on) app.S.mute.delete(chId); else app.S.mute.add(chId); app.sendMute(); app.refreshTracks(); } },
+    get: () => CS.clone(app.P.insts[X.own.inst] || {}),
+    set: v => { const I = app.P.insts[X.own.inst]; if (!I) return; app.editProj(() => { for (const k of Object.keys(I)) delete I[k]; Object.assign(I, v); }); },
     free: { w: 1120, h: 700, minW: 760, minH: 420 },
     valid: () => CS.channels(app.P).some(c => c.id === chId),
     sync: () => sync1(X), resized: () => redraw(X),
     onClose: () => { X.view.hear(null); wins.delete(chId); upd(); } });
   Object.assign(X, { el: w.el, w });
-  wins.set(chId, X);
+  wins.set(chId, X); head(X);
   render(X); upd(); fitH(X);
   return w;
 }
@@ -183,8 +234,8 @@ function fitH(X) {
   const w = X.w;
   requestAnimationFrame(() => {
     if (wins.get(X.ch) !== X) return; const z = w.z || 1, top = X.body.getBoundingClientRect().top, kids = [...X.sc.children]; if (!kids.length) return;
-    const need = Math.ceil((Math.max(...kids.map(k => k.getBoundingClientRect().bottom)) - top) / z) + X.kb.offsetHeight + 34, t = need < w.fh ? need : Math.min(need, Math.max(w.fh, 700));
-    if (Math.abs(t - w.fh) > 4) { w.fsize(w.fw, t); w.fit(); } redraw(X);
+    const need = Math.ceil((Math.max(...kids.map(k => k.getBoundingClientRect().bottom)) - top) / z) + X.kb.offsetHeight + 34, t = need < w.fh ? need : Math.min(need, Math.max(w.fh, innerHeight - 24));
+    if (Math.abs(t - w.fh) > 4) { w.fsize(w.fw, t); w.fit(); const r = w.el.getBoundingClientRect(); if (r.bottom > innerHeight - 8) w.el.style.top = Math.max(8, innerHeight - 8 - r.height) / z + 'px'; } redraw(X);
   });
 }
 // the slots and the side panel's button show which channels have a window open

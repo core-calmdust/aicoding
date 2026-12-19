@@ -73,7 +73,7 @@ SL.install(G, { clockSmall: 1,
     D.clear('0'); g.waterBg(t);
     // ---- title
     const tk = K.out(K.k(t, 0, 16));
-    K.big('SELECT MODE', 190, 6 - Math.round((1 - tk) * 30), { s: 2, fill: ['x', 'x', 'y', 'y', 'z'], hi: '7', ol: 'A', ol2: '0', a: 'c' });
+    K.big('SELECT MODE', 186, 6 - Math.round((1 - tk) * 30), { s: 2, fill: ['x', 'x', 'y', 'y', 'z'], hi: '7', ol: 'A', ol2: '0', a: 'c' });
     // ---- the water column and the sub at the chosen depth
     column(t, go);
     {

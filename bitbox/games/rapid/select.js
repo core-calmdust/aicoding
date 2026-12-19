@@ -82,10 +82,10 @@ SL.install(G, {
     const t = st.t, go = st.go, gf = st.gf, gg = D.g, rows = st.rows, sel = st.sel, row = rows[sel];
     g.riverBG(t + 300, 9);
     // ---- the sign on its ropes
-    const sw = 168, sh = 30, sx = (SW - sw) / 2, sy = Math.round(4 - (1 - K.bounce(K.k(t, 0, 24))) * 40), sway = Math.round(Math.sin(t / 30) * 1);
+    const sw = 168, sh = 30, sx = (SW - sw) / 2 - 10, sy = Math.round(4 - (1 - K.bounce(K.k(t, 0, 24))) * 40), sway = Math.round(Math.sin(t / 30) * 1);
     for (const rx of [sx + 20, sx + sw - 22]) g.rope(rx, -2, rx + sway, sy + 2);
     g.plank(sx + sway, sy, sw, sh, 9); g.lash(sx + 20 + sway, sy, sh); g.lash(sx + sw - 22 + sway, sy, sh);
-    K.big('SELECT MODE', SW / 2 + sway, sy + 8, sty(WATER, { s: 2, a: 'c', sp: -2 }));
+    K.big('SELECT MODE', sx + sw / 2 + sway, sy + 8, sty(WATER, { s: 2, a: 'c', sp: -2 }));
     // ---- the map, the route, the lens
     g.parchment(MX, MY, MW, MH, MW * K.out(K.k(t, 4, 22)));
     if (t > 22) {
