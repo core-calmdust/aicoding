@@ -1440,3 +1440,78 @@ body.learn .mxf[data-lk="vol"],body.learn .mxf[data-lk="bus"],body.learn [data-l
 /* the arrangement's follow button: the icon alone (こあ 12-18「言葉は不要です」) */
 .arrfol{left:calc(var(--trk,200px) - 41px)!important;width:35px!important;padding:0!important}
 .arrfol svg{width:17px!important;height:17px!important}
+
+/* [12-19 こあ「ヘッダ部分などグラフィック的により洗練された感じに」] the inspector's cards (and the instrument's face)
+   in the plugin windows' language: a machined card with a dark rim, a header lit faintly in its colour from above,
+   a glowing LED, a hairline of the colour along the header's foot (in place of the bar along the top, which the
+   rounded corners cut into crescents), "none" as a quiet tag, the chip as a stamped badge */
+#insp{background:linear-gradient(180deg,#10151d,#0d1118);gap:7px;padding:7px 7px 10px}
+.isec{background:linear-gradient(180deg,#171d27,#131820 60px,#121720);border:1px solid rgba(255,255,255,.07);border-radius:10px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.45),0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05)}
+.isec .ishd{position:relative;min-height:30px;padding:0 6px 0 9px;gap:7px;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.45);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 10%,#1a212b),color-mix(in srgb,var(--acc) 3%,#141a22));transition:background .15s}
+.isec .ishd::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--acc) 28%,transparent) 55%,transparent)}
+.isec .ishd:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 15%,#1d2530),color-mix(in srgb,var(--acc) 5%,#161c25))}
+.isec.fold .ishd{border-bottom-color:transparent}
+.isec.fold .ishd::after{opacity:.35}
+.isec .ishd>b{font:700 12.5px var(--ui);letter-spacing:.1em;color:#d5dce6;gap:8px}
+:lang(ja) .isec .ishd>b{letter-spacing:.02em}
+/* the LED: a lit centre, the colour around it, a soft glow; unlit while nothing is picked */
+.isec .ishd>b::before{width:7px;height:7px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 38% 34%,#fff 0 14%,color-mix(in srgb,var(--acc) 85%,#fff) 30%,var(--acc) 62%,color-mix(in srgb,var(--acc) 60%,#000) 100%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 7px color-mix(in srgb,var(--acc) 75%,transparent),0 0 2px var(--acc)}
+.isec.idle .ishd>b::before{background:radial-gradient(circle at 38% 34%,#5b6573,#2a313b 70%);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.isec.idle .ishd{background:linear-gradient(180deg,#1a2029,#151a22)}
+.isec.idle .ishd::after{background:linear-gradient(90deg,rgba(255,255,255,.1),transparent 70%)}
+/* what the card is on: the colour in the mono face; "none" a quiet tag */
+.isec .isub{font:700 12px var(--mono);letter-spacing:.02em;color:color-mix(in srgb,var(--acc) 82%,#fff)}
+.isec.idle .isub{flex:none;font:600 10.5px var(--ui);letter-spacing:.08em;color:#6f7a89;padding:2px 7px;border-radius:20px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+:lang(ja) .isec.idle .isub{letter-spacing:0}
+.isec .isub small.irb{margin-left:6px;font:600 10.5px var(--mono);color:#7d8898}
+.isec .icv{width:20px;height:20px;border-radius:5px;color:#7d8898;transition:transform .15s,color .12s,background .12s}
+.isec .ishd:hover .icv{color:#dfe6ef;background:rgba(255,255,255,.06)}
+.isec .ibd{padding:6px 9px 8px}
+.isec .ibd:empty{display:none}
+/* the track's header: the chip stamped as a badge (its IC mark, its colour), a fine rule, the part */
+.itk .ishd>b{flex:none;gap:5px;height:20px;padding:0 7px 0 5px;border-radius:5px;font:800 11px var(--mono);letter-spacing:.1em;color:color-mix(in srgb,var(--acc) 80%,#fff);
+  background:color-mix(in srgb,var(--acc) 13%,#0c1016);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 38%,transparent),0 1px 0 rgba(255,255,255,.04)}
+.itk .ishd>b::before{width:12px;height:12px;border-radius:0;box-shadow:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='2.5' width='8' height='11' rx='1.6' fill='%23fff'/%3E%3Cg stroke='%23fff' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M1.5 5.5h2M1.5 8h2M1.5 10.5h2M12.5 5.5h2M12.5 8h2M12.5 10.5h2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='2.5' width='8' height='11' rx='1.6' fill='%23fff'/%3E%3Cg stroke='%23fff' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M1.5 5.5h2M1.5 8h2M1.5 10.5h2M12.5 5.5h2M12.5 8h2M12.5 10.5h2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.itk .isub{display:flex;align-items:center;font:700 13.5px var(--ui);letter-spacing:.02em;color:#eef2f7;padding-left:9px;position:relative}
+.itk .isub::before{content:'';position:absolute;left:1px;top:3px;bottom:3px;width:1px;margin:0;background:rgba(255,255,255,.12)}
+.itk .isub .kg{opacity:1;margin-right:6px;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--c) 55%,transparent))}
+.itk .isub .itkc{display:grid;place-items:center;width:16px;height:16px;margin-left:3px;color:#7d8898;flex:none}
+.itk .isub .itkc svg{width:12px;height:12px;stroke-width:2.4}
+.itk .ibd{padding:6px 8px 7px}
+/* the rows: quieter labels, the katakana set close */
+.ir>.il,.inote .nf>span:first-child,.inote .nvel>span{color:#8794a6}
+/* (Zen Kaku Gothic New has no proportional kana: the labels set a touch closer by hand) */
+:lang(ja) #insp .ir>.il,:lang(ja) #insp .inote .nf>span:first-child,:lang(ja) #insp .inote .nvel>span,:lang(ja) #insp .ck>span,:lang(ja) #insp .sel>span{letter-spacing:-.03em}
+.isec .ibd .ir:hover>.il{color:#b9c3d0}
+/* the inspector's check boxes: small machined squares, the colour and a tick when on */
+#insp input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:14px;height:14px;margin:0;border-radius:4px;cursor:pointer;
+  background:#0b0f15;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);display:grid;place-items:center;transition:background .12s,border-color .12s}
+#insp input[type=checkbox]:hover{border-color:rgba(255,255,255,.35)}
+#insp input[type=checkbox]:checked{background:var(--acc,var(--ac));border-color:transparent;box-shadow:0 0 6px color-mix(in srgb,var(--acc,var(--ac)) 40%,transparent)}
+#insp input[type=checkbox]:checked::after{content:'';width:8px;height:8px;background:#0b0f15;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2l2.3 2.3 4.7-5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2l2.3 2.3 4.7-5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#insp input[type=checkbox]:indeterminate{background:color-mix(in srgb,var(--acc,var(--ac)) 45%,#0b0f15);border-color:transparent}
+#insp input[type=checkbox]:indeterminate::after{content:'';width:7px;height:2px;border-radius:1px;background:#0b0f15}
+.ick.off{opacity:.38}
+/* the settings' pickers fit the card (the latency's ran past its edge) */
+.isec .ibd .sel.stg{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:4px 1px}
+.isec .ibd .sel.stg select{width:100%;max-width:none;min-width:0;height:24px;border-radius:6px;background:#0c1118;border-color:rgba(255,255,255,.12)}
+.isec .ibd .ck.ghost{gap:8px;color:#aab4c2}
+.isec .ibd .ck.ghost:hover{color:#dfe6ef}
+.isel{height:24px;border-radius:6px;border-color:rgba(255,255,255,.12)}
+.iq{height:24px;min-width:24px;border-radius:6px}
+/* the instrument's face (the right panel), in the same language as the inspector's headers */
+.devhd{position:relative;box-shadow:none;border-bottom:1px solid rgba(0,0,0,.45);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 11%,#1a212b),color-mix(in srgb,var(--acc) 3%,#141a22))}
+.devhd::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 75%,transparent),color-mix(in srgb,var(--acc) 28%,transparent) 55%,transparent)}
+.devhd .sw.big{box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 10px color-mix(in srgb,var(--ic,var(--acc)) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.devhd .kind{background:color-mix(in srgb,var(--acc) 12%,#0c1016);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
