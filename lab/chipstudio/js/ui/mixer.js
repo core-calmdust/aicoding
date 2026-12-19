@@ -148,8 +148,10 @@ class Mixer {
     const A = this.app, S = A.S, st = h('div', 'mxc mxbus'), nm = h('b', 'mxn', 'BUS'), body = h('div', 'mxb'), meter = h('i', 'mxm');
     const fd = h('div', 'mxf'), knob = h('i', 'mxk'), num = h('em', 'mxv'), btns = h('div', 'mxbt');
     fd.append(h('i', 'mxt'), h('i', 'mxu'), knob); body.append(meter, fd); st.title = T('busH'); num.title = T('mixReset');
-    st.append(h('div', 'mxisp'));   // (the channels' instrument slots' place: the faders line up)
-    if (window.DACUI && DACUI.has(k)) st.append(DACUI.slot(k, A));   // (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default
+    /* (12-18) the bus's DAC model (dacui.js): a fixed slot, off by default, at the top where the channels have their
+       instrument slots ([12-19 こあ「バスのプラグイン位置が下がってる」]: first, not under a gap of that height); the gap
+       (the channels' second slot's place) after it, so the faders and their scales line up with the channels' */
+    st.append(window.DACUI && DACUI.has(k) ? DACUI.slot(k, A) : h('div', 'mxisp'), h('div', 'mxisp'));
     if (pn) st.append(h('div', 'mxpn mono bsig', '<svg viewBox="0 0 40 40" width="40" height="40"><text x="20" y="28" text-anchor="middle">\u03A3</text></svg><em>SUM</em>'));   // (the panners' place: the faders line up)
     const bm = S.busMute || (S.busMute = new Set()), bs = S.busSolo || (S.busSolo = new Set());
     const m = h('button', 'ms' + (bm.has(k) ? ' on' : ''), 'M'), so = h('button', 'ms so' + (bs.has(k) ? ' on' : ''), 'S'); m.title = T('busMute'); so.title = T('busSolo');
