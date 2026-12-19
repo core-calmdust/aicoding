@@ -12,26 +12,26 @@ const key = J => [J.n, J.b, J.k || '+', J.q || 2].join('|');
 const SEEN = new Set();
 // g: group (入門 a, 初級 b, 中級 c, 上級 d, 達人 e); sizes (n, its share); k: taps; T: the technique wanted; r: the level's techniques
 const LV = [
-  { g: 'a', r: 'f', sz: [[3, .1], [4, .34], [5, .56]], k: [1, 3], T: [1, 1] },
-  { g: 'a', r: 'f', sz: [[5, .5], [6, .5]], k: [2, 4], T: [1, 1] },
-  { g: 'a', r: 'fd', sz: [[4, .3], [5, .7]], k: [2, 5], T: [2, 2] },
-  { g: 'a', r: 'fd', sz: [[5, .5], [6, .5]], k: [3, 6], T: [2, 2] },
-  { g: 'b', r: 'fd', sz: [[6, 1]], k: [4, 7], T: [1, 2], D: [4, 99] },
-  { g: 'b', r: 'fd', sz: [[7, 1]], k: [4, 7], T: [1, 2] },
-  { g: 'b', r: 'fdc', sz: [[4, .4], [5, .6]], k: [3, 6], T: [3, 3] },
-  { g: 'b', r: 'fdc', sz: [[5, 1]], k: [5, 8], T: [3, 3] },
-  { g: 'c', r: 'fdc', sz: [[6, 1]], k: [6, 9], T: [3, 3] },
+  { g: 'a', r: 'f', sz: [[4, .4], [5, .6]], k: [2, 4], T: [1, 1] },
+  { g: 'a', r: 'f', sz: [[5, .5], [6, .5]], k: [3, 5], T: [1, 1] },
+  { g: 'a', r: 'fd', sz: [[5, 1]], k: [3, 6], T: [2, 2] },
+  { g: 'a', r: 'fd', sz: [[6, 1]], k: [4, 7], T: [2, 2] },
+  { g: 'b', r: 'fd', sz: [[6, 1]], k: [5, 8], T: [1, 2], D: [4, 99] },
+  { g: 'b', r: 'fd', sz: [[7, 1]], k: [6, 9], T: [1, 2] },
+  { g: 'b', r: 'fdc', sz: [[5, .4], [6, .6]], k: [5, 8], T: [3, 3] },
+  { g: 'b', r: 'fdc', sz: [[6, 1]], k: [6, 9], T: [3, 3] },
   { g: 'c', r: 'fdc', sz: [[6, 1]], k: [8, 11], T: [3, 3] },
-  { g: 'c', r: 'fdc', sz: [[7, 1]], k: [8, 12], T: [3, 3] },
-  { g: 'c', r: 'fdc', sz: [[7, 1]], k: [10, 14], T: [3, 3] },
-  { g: 'd', r: 'fdct', sz: [[6, 1]], k: [6, 9], T: [4, 4] },
+  { g: 'c', r: 'fdc', sz: [[7, 1]], k: [9, 13], T: [3, 3] },
+  { g: 'c', r: 'fdc', sz: [[7, 1]], k: [11, 15], T: [3, 3] },
+  { g: 'c', r: 'fdc', sz: [[8, 1]], k: [12, 16], T: [3, 3] },
   { g: 'd', r: 'fdct', sz: [[6, 1]], k: [8, 12], T: [4, 4] },
-  { g: 'd', r: 'fdct', sz: [[7, 1]], k: [8, 12], T: [4, 4] },
-  { g: 'd', r: 'fdct', sz: [[7, 1]], k: [11, 15], T: [4, 4] },
-  { g: 'e', r: 'fdct', sz: [[7, 1]], k: [14, 18], T: [4, 4] },
-  { g: 'e', r: 'fdct', sz: [[8, 1]], k: [12, 16], T: [4, 4] },
-  { g: 'e', r: 'fdct', sz: [[8, 1]], k: [16, 22], T: [4, 4] },
-  { g: 'e', r: 'fdct', sz: [[8, 1]], k: [20, 28], T: [4, 4] },
+  { g: 'd', r: 'fdct', sz: [[7, 1]], k: [10, 14], T: [4, 4] },
+  { g: 'd', r: 'fdct', sz: [[7, 1]], k: [13, 17], T: [4, 4] },
+  { g: 'd', r: 'fdct', sz: [[8, 1]], k: [14, 19], T: [4, 4] },
+  { g: 'e', r: 'fdct', sz: [[8, 1]], k: [17, 22], T: [4, 4] },
+  { g: 'e', r: 'fdct', sz: [[8, 1]], k: [20, 26], T: [4, 4] },
+  { g: 'e', r: 'fdct', sz: [[9, 1]], k: [22, 30], T: [4, 4] },
+  { g: 'e', r: 'fdct', sz: [[9, 1]], k: [28, 36], T: [4, 4] },
 ];
 // LEVEL 1's first five: one cross in the middle, at a corner, at an edge, two apart (corners), two apart (an edge and a corner) (3 × 3)
 const TEACH = ['010111010', '110100000', '111010000', '110101011', '111011011'];
@@ -69,7 +69,7 @@ function stages() {
   const levels = LV.map((L, l) => {
     const want = l === 0 ? 75 : 80, per = [];
     L.sz.forEach(([n, sh], z) => { const c = Math.round(want * sh) - (z === L.sz.length - 1 ? 0 : 0); const cfg = { n, k: L.k, T: L.T, D: L.D, minQ: l < 2 ? 0 : 35, maxKer: 8 };
-      const P = pool(cfg, Math.max(c * 3, c + 10), 'hotaru-st:1:' + l + ':' + n); if (P.length < c) throw new Error(`L${l + 1} n${n}: ${P.length}/${c}`); per.push(...choose(P, c)); });
+      const P = pool(cfg, Math.max(c * 3, c + 10), 'hotaru-st:2:' + l + ':' + n); if (P.length < c) throw new Error(`L${l + 1} n${n}: ${P.length}/${c}`); per.push(...choose(P, c)); });
     while (per.length > want) per.pop();
     let s = reorder(per);
     if (l === 0) s = TEACH.map(b => { const J = { n: 3, b }, P = E.parse(J), S = E.solveFrom(P), T = E.tech(P, S), M = E.metrics(P, S, T); return { n: 3, b, m: S.w, d: M.D, kk: E.TNAME[T] }; }).concat(s);
