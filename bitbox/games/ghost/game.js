@@ -3674,13 +3674,16 @@ const G = {
       for (let y = y0 - 2; y <= y0 + gap + 4; y++) { const f = y > y0 + gap + 2, h = f || y > y0 + gap / 2 ? 3 : 2; for (let u = -h; u <= h; u++) put(x + u, y, f ? 'e' : 'd'); } });
     // rails: far one 2 dots (shine, steel), near one 3 (shine, steel, foot)
     for (let x = X0; x <= X1; x++) { const y = yf(x); put(x, y, '6'); put(x, y + 1, '8'); put(x, y + gap, '6'); put(x, y + gap + 1, '8'); put(x, y + gap + 2, '9'); }
-    // the ink: an edge round every dot of it, then the drop shadow 1 right, 3 down
+    // the ink: an edge round every dot of it, then the drop shadow 1 right, 2 down
     const edge = tr.slice();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (tr[y * W + x]) continue; let n = false;
       for (let v = -1; v <= 1 && !n; v++) for (let u = -1; u <= 1; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < W && Y < H && tr[Y * W + X]) { n = true; break; } }
       if (n) edge[y * W + x] = '1'; }
+    // the bed under the ties filled with ink, from rail end to rail end: the track is one dark band (and on the ports the
+    // big wheel turning behind the logo does not show through between the ties: a new picture of the band every step)
+    for (let x = X0 - 1; x <= X1 + 1; x++) { const y0 = yf(x); for (let y = y0 - 3; y <= y0 + gap + 5; y++) if (x >= 0 && y >= 0 && x < W && y < H && !edge[y * W + x]) edge[y * W + x] = '1'; }
     const all = edge.slice();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y - 3) * W + (x - 1); if (!all[y * W + x] && y >= 3 && x >= 1 && edge[s]) all[y * W + x] = '1'; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y - 2) * W + (x - 1); if (!all[y * W + x] && y >= 2 && x >= 1 && edge[s]) all[y * W + x] = '1'; }
     // lay it where the logo is empty or ink; keep an ink dot between the rails and the letters' white rims
     const ink = BB.RGB['1'], isInk = o => d[o + 3] && d[o] === ink[0] && d[o + 1] === ink[1] && d[o + 2] === ink[2];
     const logoAt = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = y * W + x, o = i * 4; return d[o + 3] && !isInk(o); };
