@@ -98,7 +98,9 @@ function pageRecorder() {
       const st = r.c || o, sk = JSON.stringify(st, (k, v) => k === 'fx' || k === 'a' ? undefined : v); let si = styles.get(sk); if (si == null) { si = styles.size; styles.set(sk, si); }
       const m = cur.g.getTransform(), [ox, oy] = cur === base ? [OX, OY] : [OX - cur.sx, OY - cur.sy];
       if (cur === base) cut();
-      (cur === base ? ents : cur.pend).push([2, si, Math.round(x0 + i * (8 * s + (o.sp || 0)) + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
+      // (where K.big puts letter i: on the font's 8-dot pitch, or where o.kern sets it)
+      const lx = o.kern == null ? x0 + i * (8 * s + (o.sp || 0)) : x0 - (o.ref ? K.kx(String(o.ref).toUpperCase(), o).l : K.kx(str, o).l) + K.kx(str, o)[i];
+      (cur === base ? ents : cur.pend).push([2, si, Math.round(lx + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
     }
     return ret;
   };
@@ -395,7 +397,7 @@ function pageScreens() {
         // (the screen is 16 px shorter: the copyright keeps to the bottom (oy -12), the logo comes 4 px down so its top stays on)
         ["this.logo(160, 22);", "this.logo(160, 26);"],
         // (PUSH START / INSERT COIN every frame: src/svc.c blinks it, quicker while a credit is asked for)
-        ["if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });", "D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });"],
+        ["if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 146, 'm', { a: 'c' });", "D.text(BB.startTxt(), 160, 146, 'm', { a: 'c' });"],
       ]]],
       setup(v) { G.S = G.attractState(); },
       draw(v, t) { if (v.lang) { langLine(v.lang); return; } G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },

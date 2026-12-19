@@ -34,6 +34,9 @@
 //           20-27), then per letter k (1..total) a 16-bit offset (from the panel's start) of its step: n (u8),
 //           n × (cell u8 = row × 32 + col in the box, entry u16)
 const fs = require('fs'), path = require('path'), v8 = require('v8');
+// the title's lines on BG3 (src/story.s TT_HI / TT_START; tools/extract-story.js draws them on these rows): the HI-SCORE
+// under the logo, PUSH START lower down (こあ2 2026-12-19「PUSH STARTの位置は下の方がいいかも」)
+const TT_HI = 14, TT_START = 17;
 const LZ = require('./lz'), S = require('./scene'), SC = require('./scenecap'), SP = require('./sprpack'), C = require('./conv'), BM = require('./beam'), L = require('./layers');
 const B = path.join(__dirname, '../build/story');
 const load = (n) => v8.deserialize(fs.readFileSync(path.join(B, n + '.bin')));
@@ -236,11 +239,11 @@ function encode(rom) {
     } else if (sc.name === 'title') {
       // the title's lines: PUSH START (on / off by the ROM), HI-SCORE, the digits (the ROM writes them), ©
       const t = P.pics.ttext, put = (k, row) => { const p = picOf(t[k]); const o = []; for (let c = 0; c < 32; c++) { const b = block(p, c, row); if (b) o.push([row * 32 + c, tEnt(b)]); } return o; };
-      sc.row14 = map3.slice(14 * 32, 15 * 32); sc.start = put('start', 14); for (const [cell, e] of put('hi', 16)) map3[cell] = e;
+      sc.row14 = map3.slice(TT_START * 32, (TT_START + 1) * 32); sc.start = put('start', TT_START); for (const [cell, e] of put('hi', TT_HI)) map3[cell] = e;
       // the foot (rows 26-27) per language: © on the left, the language switch on the right (src/story.s StLang)
       sc.langRows = Buffer.alloc(2 * 128); const m0 = map3.slice(); sc.langPics.forEach((p, l) => { for (let r = 26; r < 28; r++) for (let c = 0; c < 32; c++) { const b = block(p, c, r), e = b ? tEnt(b) : m0[r * 32 + c];
         sc.langRows.writeUInt16LE(e, l * 128 + (r - 26) * 64 + c * 2); if (l === 0) map3[r * 32 + c] = e; } });
-      sc.digits = put('digits', 16).filter((_, i) => true).map(([cell, e]) => e);   // (digit d at column 2d)
+      sc.digits = put('digits', TT_HI).filter((_, i) => true).map(([cell, e]) => e);   // (digit d at column 2d)
       if (sc.digits.length !== 10) throw new Error('title digits: ' + sc.digits.length);
       for (const [cell, e] of sc.start) map3[cell] = e;
     }

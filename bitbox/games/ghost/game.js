@@ -11,6 +11,13 @@ BB.defSprites(window.GhostSprites);
 // ghost-count tiers: [share of the stage's ghosts caught, the bonus that tier adds at the station]. ★5 is every ghost of
 // the stage (こあ 2026-12-15「各ステージおばけを全部倒したら星5」→「全ステージそのスタイルで」); a ghost counts once,
 // however often it is caught again after a miss, and the boss's own ghosts and ARCADE's extra peekaboos are not in it
+// the bulb letters on the STAGE n and STAGE CLEAR signs are set by eye (こあ2 2026-12-19「STAGEとステージクリア時の文字をカーニング」):
+// one bulb of dark between the letters' bodies (the font's own gap, now the same for every pair) and five across a
+// space, in place of the 8-dot pitch that left STAGE 1 with a hole before the T and a wide gap before the 1, and CLEAR
+// with the L far from the C. (Two bulbs read airy, and cost the SFC's STAGE CLEAR 15 more tiles than its VRAM has.)
+// STAGE n is centred as if every digit were a 2 (o.ref), so the letters of STAGE stand still from stage to stage and the
+// NEOGEO's stage cards keep sharing their pictures (tools/ngscr.js)
+const CARD_KERN = (s, txt) => { const o = { kern: s, kernSp: 5 * s }; if (txt && /^STAGE [\d-]+$/.test(txt)) o.ref = txt.replace(/\d/g, '2'); return o; };
 const GTIERS = [[0.2, 1000], [0.4, 2000], [0.6, 3000], [0.8, 4000], [1, 5000]];
 // extends: 50000, then every 200000 — 200000, 400000, … (こあ 2026-12-16「エクステンドがボーナスが増えたのもあって増えすぎ」「10万エブリも増やしすぎ」;
 // a good round 1 scores about 630000, so 4 lives at most, was 7 with 20000 · 100000 every 100000)
@@ -3212,7 +3219,7 @@ const G = {
     if (t > 110 + E) return;
     const out = K.inn(K.k(t, 94 + E, 110 + E)), drop = K.out(K.k(t, 0, 18));
     const head = S.bonusRun ? 'BONUS STAGE' : 'STAGE ' + K.num(S);
-    const lit = { s: 3, bulb: 2.8, fill: ['l'], hi: 'D', ol: 'n' }, dim = { s: 3, bulb: 2.8, fill: ['e'], ol: 'f' }, hot = { s: 3, bulb: 2.8, fill: ['D'], ol: 'l' };
+    const lit = Object.assign({ s: 3, bulb: 2.8, fill: ['l'], hi: 'D', ol: 'n' }, CARD_KERN(3, head)), dim = { s: 3, bulb: 2.8, fill: ['e'], ol: 'f' }, hot = { s: 3, bulb: 2.8, fill: ['D'], ol: 'l' };
     const tw = K.w(head, lit), pw = tw + 40, px = 160 - (pw >> 1), ph = 44;
     const py = Math.round(62 - (1 - drop) * 110 - out * 120 + (drop < 1 ? 0 : K.swing(t - 18, 40, 30) * 1.5));
     // chains up to the top of the screen
@@ -3327,7 +3334,7 @@ const G = {
   // a bulb sign: a red board with bulbs chasing round its edge and the word in bulb letters. o: { s, on0 (letters light one by
   // one from this frame), lit/dim/hot (the bulb styles), dead(i) (letter i is out), chains }; returns the board's box
   bulbSign(txt, py, t, o) {
-    const K = BBCard, s = o.s || 3, lit = o.lit || { s, bulb: s - 0.2, fill: ['l'], hi: 'D', ol: 'n' }, dim = o.dim || { s, bulb: s - 0.2, fill: ['e'], ol: 'f' }, hot = o.hot || { s, bulb: s - 0.2, fill: ['D'], ol: 'l' };
+    const K = BBCard, s = o.s || 3, lit = Object.assign(o.lit || { s, bulb: s - 0.2, fill: ['l'], hi: 'D', ol: 'n' }, o.kern ? CARD_KERN(s) : null), dim = o.dim || { s, bulb: s - 0.2, fill: ['e'], ol: 'f' }, hot = o.hot || { s, bulb: s - 0.2, fill: ['D'], ol: 'l' };
     const tw = K.w(txt, lit), pw = tw + (o.padX || 40), px = 160 - (pw >> 1), ph = 14 + 7 * s + (o.padY || 9);
     py = Math.round(py);
     if (o.chains !== false) for (const cx of [px + 18, px + pw - 19]) for (let y = py - 2; y > PY - 8; y -= 4) { D.rect(cx - 1, y - 3, 3, 3, '9'); D.px(cx, y - 2, '1'); }
@@ -3351,6 +3358,10 @@ const G = {
     for (const [cx, cy] of [[tx, ty], [tx + tw - 1, ty], [tx, ty + th - 1], [tx + tw - 1, ty + th - 1]]) K.disc(cx, cy, 3, o.bg || '1');
     if (stub) { const sx = tx + stub; for (let y = ty + 3; y < ty + th - 3; y += 3) D.px(sx, y, 'F'); K.disc(sx, ty - 1, 3, o.bg || '1'); K.disc(sx, ty + th, 3, o.bg || '1'); }
   },
+  // the STAGE CLEAR / PARADE OVER sign's options: the letters kerned (CARD_KERN), and both boards 206 wide as they were
+  // before the kerning, so the two signs are the same size (the SFC keeps one box for both and lays the tally out under
+  // it: tools/tally.js)
+  clearSign(head) { return { s: 2, on0: 44, padX: 206 - BBCard.w(head, Object.assign({ s: 2 }, CARD_KERN(2))), kern: true }; },
   // STAGE CLEAR: the sign drops in on its chains and lights letter by letter, then the ride's ticket slides up and the
   // station's conductor punches a hole for every line of the tally as it is added; NO MISS / PERFECT is a red rubber stamp
   drawClear() {
@@ -3359,7 +3370,7 @@ const G = {
     K.dim(SW, SH, '1', Math.min(9, (t - 24) / 2), PY, PY + PH);
     const drop = K.out(K.k(t, 30, 48)), sy = Math.round(26 - (1 - drop) * 90 + (drop < 1 ? 0 : K.swing(t - 48, 40, 30) * 1.5));
     const head = S.bonusRun ? 'PARADE OVER' : 'STAGE CLEAR';
-    const sg = this.bulbSign(head, sy, t, { s: 2, on0: 44, padX: 32 });
+    const sg = this.bulbSign(head, sy, t, this.clearSign(head));
     if (t > 46) { const k = K.out(K.k(t, 46, 60)); D.spr((t >> 4) & 1 ? 'sheet1' : 'sheet0', sg.px - 14 + Math.round((1 - k) * 18), sg.py + 6 + Math.round(Math.sin(t / 9) * 2)); }
     if (t > 52) for (let i = 0; i < 6; i++) { const ph = (t + i * 17) % 50; if (ph < 14) { const r = K.rnd(i * 31 + ((t + i * 17) / 50 | 0)); K.spark(sg.px + r() * sg.pw, sg.py - 4 + r() * (sg.ph + 8), ph < 7 ? 2 : 1, 'l', 'm'); } }
     if (t < 70) return;
@@ -3681,8 +3692,9 @@ const G = {
       for (let i = 0; i < 3; i++) { const gx = (kx + 60 + i * 26) % 420 - 50, gy = 170 + Math.sin(t / 15 + i) * 8; D.spr((t >> 3) & 1 ? 'sheet1' : 'sheet0', gx, gy - i * 10); }
       if (!this.dotLogo()) R(g, 40, 14, 240, 84, '0');
       this.logo(160, 22);
-      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });
-      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 138, 'x', { a: 'c' });
+      // the best scores under the logo and PUSH START further down, over the midway (こあ2 2026-12-19「PUSH STARTの位置は下の方がいいかも」)
+      D.text('NORMAL ' + D.num(this.hi('normal')) + '  ARCADE ' + D.num(this.hi('arcade')), 160, 122, 'x', { a: 'c' });
+      if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 146, 'm', { a: 'c' });
       D.text('© 2026 CALMDUST', 160, 226, '8', { a: 'c' });
       D.text(BB.coinTxt(), 312, 226, '9', { a: 'r', sh: false });
     } else if (S.mode === 'cast') {

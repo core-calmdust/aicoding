@@ -45,7 +45,11 @@ const CHARS = [' '].concat(Object.keys(G7).filter(c => c.length === 1 && G7[c].l
 function build(cap) {
   const out = {};
   // ---- the sign (and the bonus stage's: PARADE OVER)
-  const signOf = (B, signFr) => {
+  // (the slots: what the busiest frame needs and as little room to load ahead as still keeps every frame to 12 uploads,
+  // so that what is left of area B goes to the glyph pool (encode: it needs 90). The kerned STAGE CLEAR (game.js
+  // CARD_KERN) needs 92 at its busiest frame and fits in 93; the font's 8-dot pitch needed 89 and was given 97)
+  const signOf = (B, signFr) => { for (let extra = 0; ; extra++) { try { return signOf1(B, signFr, extra); } catch (e) { if (extra >= 32 || !/uploads at|out of slots/.test(e.message)) throw e; } } };
+  const signOf1 = (B, signFr, extra) => {
   const  w = B.x1 - B.x, h = B.y1 - B.y, sx = B.x + SX, F0 = 30;   // (before 30 the sign is above the screen)
   const fr = signFr.slice(F0 - 24).map(b => keys(b, w, h));
   const cls = CD.animClasses(fr, w, h, 8); if (cls.length > 9) throw new Error('sign classes ' + cls.length);
@@ -65,7 +69,7 @@ function build(cap) {
     need.push(m);
   }
   // VRAM: SIGN_SLOTS slots, ≤ SIGN_UP uploads a frame (the first frame: all it needs), look-ahead eviction
-  const T = need.length, NS = Math.max(...need.map(m => new Set([...m.values()].map(v => v >> 1)).size)) + 8, UP = 12;
+  const T = need.length, NS = Math.max(...need.map(m => new Set([...m.values()].map(v => v >> 1)).size)) + extra, UP = 12;
   const tid = v => v >> 1;
   const firstUse = new Map(); need.forEach((m, t) => { for (const v of m.values()) if (!firstUse.has(tid(v))) firstUse.set(tid(v), t); });
   const nextUse = (id, t) => { for (let u = t; u < T; u++) for (const v of need[u].values()) if (tid(v) === id) return u; return 1e9; };
@@ -74,10 +78,10 @@ function build(cap) {
   for (let t = 0; t < T; t++) {
     const want = new Set([...need[t].values()].map(tid));
     const ups = [];
-    const evict = () => { let best = null, bu = -1; for (const [id] of slotOf) { if (want.has(id)) continue; const u = nextUse(id, t); if (u > bu) { bu = u; best = id; } } if (best == null) return false; free.push(slotOf.get(best)); slotOf.delete(best); return true; };
+    const evict = lim => { let best = null, bu = -1; for (const [id] of slotOf) { if (want.has(id)) continue; const u = nextUse(id, t); if (u > bu) { bu = u; best = id; } } if (best == null || (lim != null && bu <= lim)) return false; free.push(slotOf.get(best)); slotOf.delete(best); return true; };
     for (const id of want) if (!slotOf.has(id)) { if (!free.length && !evict()) throw new Error('sign: out of slots at ' + t); const sl = free.pop(); slotOf.set(id, sl); ups.push([sl, id]); }
     if (t && ups.length > UP) throw new Error('sign: ' + ups.length + ' uploads at ' + t);
-    for (let u = t + 1; u < Math.min(T, t + 30) && ups.length < UP; u++) for (const v of need[u].values()) { const id = tid(v); if (ups.length >= UP) break; if (slotOf.has(id)) continue; if (!free.length && !evict()) break; const sl = free.pop(); slotOf.set(id, sl); ups.push([sl, id]); }
+    for (let u = t + 1; u < Math.min(T, t + 30) && ups.length < UP; u++) for (const v of need[u].values()) { const id = tid(v); if (ups.length >= UP) break; if (slotOf.has(id)) continue; if (!free.length && !evict(u)) break; const sl = free.pop(); slotOf.set(id, sl); ups.push([sl, id]); }
     maxRes = Math.max(maxRes, slotOf.size);
     const ch = [], seen = new Set();
     for (const [ck, v] of need[t]) { seen.add(ck); const val = ((slotOf.get(tid(v)) + 1) << 1) | (v & 1); if (cellVal.get(ck) !== val) { cellVal.set(ck, val); ch.push([ck, val]); } }
