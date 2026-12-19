@@ -22,7 +22,9 @@ class Samples {
   amg() { const c = this.app.chan(); return !!c && c.kind === 'paula'; }
   spu() { const c = this.app.chan(); return !!c && c.kind === 'vag'; }
   adpcm() { const c = this.app.chan(); return !!(c && c.pcm); }   // (the OPN family's ADPCM: 4-bit, each note its level)
-  list() { return CS.smpOf(this.proj(), this.app.chan()); }
+  // [12-19] the library shown: the PCM one for the sample players (the S-DSP, Paula and the SPU are not PCM channels to
+  // CS.smpOf, which gave them the DPCM list: the 試聴, ↑ ↓ and delete of their library found nothing or the wrong sample)
+  list() { const P = this.proj(); return this.pcm() ? (P.pcm || (P.pcm = [])) : CS.smpOf(P, this.app.chan()); }
   render() {
     if (this.pcm()) return this.renderPcm();
     const B = this.el, P = this.proj(), S = P.samples || (P.samples = []); B.innerHTML = '';
@@ -83,22 +85,22 @@ class Samples {
   }
   edit(fn) { this.app.editProj(fn, 'all'); this.app.sendChips(); this.render(); }
   // the sample on the DPCM channel, as a note would play it
-  audition(k) {
-    const A = this.app;
+  audition(k, note) {
+    const A = this.app, at = r => (note != null ? note : Math.round(r));   // (note: the sampler's keys play it at a pitch)
     if (this.amg()) {   // Paula: the sample at its root, through the chip
       const e = this.list()[k], Pk = e && CS.paulaOf(e); if (!Pk) return;
       const I = { kind: 'paula', name: e.name, layers: [CS.layer({ spc: Object.assign({}, CS.SPC_DEF, { smp: k, kit: 0 }), vol: CS.mac([15]) })] };
-      A.audition(I, Math.round(Pk.root), Math.min(4000, Pk.ls >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
+      A.audition(I, at(Pk.root), Math.min(4000, Pk.ls >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
     }
     if (this.spu()) {   // the SPU: the sample at its root, through the chip (no reverb)
       const e = this.list()[k], Vk = e && CS.vagOf(e); if (!Vk) return;
       const I = { kind: 'vag', name: e.name, layers: [CS.layer({ spc: Object.assign({}, CS.SPC_DEF, { smp: k, kit: 0, echo: 0 }), psx: Object.assign({}, CS.PSX_DEF, { rr: 8 }), vol: CS.mac([15]) })] };
-      A.audition(I, Math.round(Vk.root), Math.min(4000, Vk.loopB >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
+      A.audition(I, at(Vk.root), Math.min(4000, Vk.loopB >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
     }
     if (this.sfc()) {   // the S-DSP: the sample at its root, through the chip (no echo)
       const e = this.list()[k], Bk = e && CS.brrOf(e); if (!Bk) return;
       const I = { kind: 'brr', name: e.name, layers: [CS.layer({ spc: Object.assign({}, CS.SPC_DEF, { smp: k, kit: 0, echo: 0, rel: 0 }), vol: CS.mac([15]) })] };
-      A.audition(I, Math.round(Bk.root), Math.min(4000, Bk.loopB >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
+      A.audition(I, at(Bk.root), Math.min(4000, Bk.loopB >= 0 ? 1200 : CS.pcmSecs(e) * 1000 + 60)); return;
     }
     if (A.chan().kind !== 'dpcm') return; const sm = this.list()[k]; if (!sm) return; A.preview(k, true);
     const ms = this.pcm() ? CS.pcmSecs(sm) * 1000 : (sm.data || []).length * 8 / CS.dmc.RATES[sm.rate != null ? sm.rate : 15] * 1000;
@@ -134,23 +136,9 @@ class Samples {
     const hd = h('div', 'bh'); hd.append(h('b', '', T('pcmLib')));
     const sfc = this.sfc(), amg = this.amg(), spu = this.spu(), q = h('i', 'hq', '?'); q.title = T(spu ? 'psxLibH' : amg ? 'amgLibH' : sfc ? 'pcmLibSH' : this.adpcm() ? (this.app.chan().pcm === 'p' ? 'pcmLibXH' : 'pcmLibAH') : 'pcmLibH'); hd.append(q);
     const ib = (ico, title, fn, dis) => { const b = h('button', 'ib', ICON[ico]); b.title = title; b.onclick = fn; b.disabled = !!dis; return b; };
-    if (sfc) { const bk = h('button', 'tb sm', T('spcBack')); bk.title = T('spcBackH'); bk.onclick = () => { const pn = this.app.panel; pn.smpOpen = false; pn.refresh(); }; hd.append(bk); }
     hd.append(h('span', 'sp'), ib('kit', T('pcmKitAdd'), () => this.addKit()), ib('add', T('smpImport'), () => this.pickFile()), ib('up', T('smpUp'), () => this.move(-1), this.sel <= 0), ib('dn', T('smpDn'), () => this.move(1), this.sel >= S.length - 1), ib('del', T('smpDel'), () => this.remove(), !S.length));
     B.append(hd);
-    if (amg) {   // the chip RAM: the samples the song's instruments use (the A500's 512 KB)
-      const n = CS.amigaRam(P), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, n / CS.AMIGA_CHIP * 100) + '%'; mem.append(bar);
-      const mt = h('em', 'smt', T('amgRam', { kb: (n / 1024).toFixed(1) })); mt.title = T('amgRamH'); if (n > CS.AMIGA_CHIP) { mt.classList.add('warn'); mem.classList.add('warn'); }
-      B.append(mem, mt);
-    } else if (spu) {   // the sound RAM: the samples the song's notes use (their copies for high notes too), the reverb's work area (512 KB)
-      const R = CS.psxRam(P, this.app.song()), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, R.all / CS.SPU_RAM * 100) + '%'; mem.append(bar);
-      const mt = h('em', 'smt', T('psxRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), rev: (R.rev / 1024).toFixed(0) })); mt.title = T('psxRamH'); if (R.all > CS.SPU_RAM) { mt.classList.add('warn'); mem.classList.add('warn'); }
-      B.append(mem, mt);
-    } else if (sfc) {   // the sound RAM: the samples the song's instruments use, the echo's delay, the program (64 KB)
-      const R = CS.sfcRam(P, this.app.song()), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, R.all / CS.SPC_RAM * 100) + '%'; mem.append(bar);
-      const mt = h('em', 'smt', T('spcRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), echo: (R.echo / 1024).toFixed(0) })); mt.title = T('spcRamH'); if (R.all > CS.SPC_RAM) { mt.classList.add('warn'); mem.classList.add('warn'); }
-      B.append(mem, mt);
-    } else { let bytes = 0, secs = 0; for (const e of S) { const n = CS.pcmFloat(e).length; bytes += n; secs += n / (e.sr || 22050); }
-      B.append(h('em', 'smt', T('pcmMem', { kb: (bytes / 1024).toFixed(1), s: secs.toFixed(1) }))); }
+    B.append(...this.memBar());
     const usedS = spu ? new Set(CS.psxUsed(P)) : amg ? new Set(CS.amigaUsed(P)) : sfc ? new Set(CS.sfcUsed(P)) : null;
     if (!S.length) { B.append(h('p', 'hint', T('pcmNone'))); return; }
     const ul = h('div', 'slist');
@@ -198,6 +186,24 @@ class Samples {
     const acts = h('div', 'nacts'); acts.append(pb, h('em', 'note', (CS.pcmSecs(e) * 1000).toFixed(0) + ' ms')); ed.append(acts);
     B.append(ed);
     requestAnimationFrame(() => { const x = CS.pcmFloat(e), g = e.g != null ? e.g : 1, d = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) d[i] = Math.max(0, Math.min(127, Math.round(64 + x[i] * g * 63))); this.wave(cv, d); });
+  }
+  // the memory the library takes: the chip's sound RAM (its bar and its numbers), else the PCM's size and length
+  memBar() {
+    const P = this.proj(), S = this.list(), sfc = this.sfc(), amg = this.amg(), spu = this.spu();
+    if (amg) {   // the chip RAM: the samples the song's instruments use (the A500's 512 KB)
+      const n = CS.amigaRam(P), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, n / CS.AMIGA_CHIP * 100) + '%'; mem.append(bar);
+      const mt = h('em', 'smt', T('amgRam', { kb: (n / 1024).toFixed(1) })); mt.title = T('amgRamH'); if (n > CS.AMIGA_CHIP) { mt.classList.add('warn'); mem.classList.add('warn'); }
+      return [mem, mt];
+    } else if (spu) {   // the sound RAM: the samples the song's notes use (their copies for high notes too), the reverb's work area (512 KB)
+      const R = CS.psxRam(P, this.app.song()), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, R.all / CS.SPU_RAM * 100) + '%'; mem.append(bar);
+      const mt = h('em', 'smt', T('psxRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), rev: (R.rev / 1024).toFixed(0) })); mt.title = T('psxRamH'); if (R.all > CS.SPU_RAM) { mt.classList.add('warn'); mem.classList.add('warn'); }
+      return [mem, mt];
+    } else if (sfc) {   // the sound RAM: the samples the song's instruments use, the echo's delay, the program (64 KB)
+      const R = CS.sfcRam(P, this.app.song()), mem = h('div', 'smem'); const bar = h('i'); bar.style.width = Math.min(100, R.all / CS.SPC_RAM * 100) + '%'; mem.append(bar);
+      const mt = h('em', 'smt', T('spcRam', { kb: (R.all / 1024).toFixed(1), smp: (R.smp / 1024).toFixed(1), echo: (R.echo / 1024).toFixed(0) })); mt.title = T('spcRamH'); if (R.all > CS.SPC_RAM) { mt.classList.add('warn'); mem.classList.add('warn'); }
+      return [mem, mt];
+    } else { let bytes = 0, secs = 0; for (const e of S) { const n = CS.pcmFloat(e).length; bytes += n; secs += n / (e.sr || 22050); }
+      return [h('em', 'smt', T('pcmMem', { kb: (bytes / 1024).toFixed(1), s: secs.toFixed(1) }))]; }
   }
   // the built-in kit (the sounds it does not have yet) at the end of the library
   addKit() {

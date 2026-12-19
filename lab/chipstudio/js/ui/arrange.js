@@ -19,7 +19,7 @@ let HEAD = 200; const RULER = 20, SECT = 23, TEMPO0 = 24, TEMPO_MIN = 18, TEMPO_
 // the horizontal zoom: in to ZMAX pixels a frame, out to 1/ZOUT of the whole song across (the song fitting is a step on
 // the way, where it settles)
 const ZMAX = 16, ZOUT = 4;
-const RMIN = 24, RMAX = 480, LANE_H = 46, AKMIN = 84, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
+const RMIN = 24, RMAX = 480, LANE_H = 46, AKMIN = 84, AKFIT = 112, HMIN = 140, HMAX = 420;   // the rows' least height (the list's rows hold their controls), the list's width
 // a colour for each row (the channels told apart, as an arrangement's tracks) and for each section
 const ROWC = ['#e8604c', '#f0983c', '#e3c043', '#82c55a', '#3fbba3', '#4ba5e2', '#7f78ea', '#c06bd9', '#e3679f', '#b9895a', '#5cc7d8', '#a3b84b'];
 CS.regColor = c => { const i = CS.CHX.findIndex(x => x.id === c.id); return ROWC[Math.max(0, i) % ROWC.length]; };   // a channel's region colour (the mixer's name plate wears it too)
@@ -97,10 +97,18 @@ class Arrange {
   akSave() { try { localStorage.setItem('chipstudio-trak', JSON.stringify({ l: this.akr, x: this.akx })); } catch (e) {} }
   akDone(id) { this._lc = null; this.akSave(); this.ae.sel.clear(); this.ae.hover = null; this.ae.V = null; this.trow = null; this.clamp(); this.pickerUI(); this.draw(); this.app.roll.dirty = true; }
   // the header's toggle: closed lanes open again; none yet: one with the first line the channel has (else volume)
+  /* [12-19 こあ「幅が狭い時、オートメーションボタンをクリックした場合は適切な幅にする」] opened on a low row: the row grows to
+     hold its header (name, fader) and a lane's worth under it (AKFIT); closed again: back to the height it had */
   laneToggle(id) {
-    if (this.lanes(id).length) this.akx[id] = 1;
+    const r = this.rows().findIndex(c => c.id === id), bh = this.rh(), was = this.lanes(id).length;
+    if (was) this.akx[id] = 1;
     else { delete this.akx[id]; if (!this.lanes(id).length) { const has = this.laneKeys(id).find(k => this.app.hasLine(id, k)); this.akr[id] = [has || this.laneKeys(id)[0]].filter(Boolean); } }
+    const G = this.akGrow || (this.akGrow = {});
+    if (!was && r >= 0 && !this.mini && Math.round(bh * (this.fk[id] || 1)) < AKFIT) { G[id] = this.fk[id] || 0; this.fk[id] = Math.round(AKFIT / bh * 1000 + 1) / 1000; }
+    else if (was && id in G) { const f = this.fk[id]; if (f && Math.abs(f * bh - AKFIT) < 3) { if (G[id]) this.fk[id] = G[id]; else delete this.fk[id]; } delete G[id]; }
+    try { localStorage.setItem('chipstudio-trh', JSON.stringify(this.fk)); } catch (e) {}
     this.akDone(id);
+    if (!was && r >= 0 && !this.mini) { this.showRow(r); this.draw(); }
   }
   // + on lane i: one more under it, with the next line not shown yet
   laneAdd(id, i) {
