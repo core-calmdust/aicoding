@@ -816,6 +816,8 @@ FurnLaunch:
   bcs @no
   lda #4
   sta sh_k,x
+  lda #0
+  sta f:ck_lp,x              ; (no picture drawn whole yet: MnShotDraw)
   lda bq2
   sta sh_c,x
   lda #.loword(-MN_THROW)
@@ -1402,7 +1404,11 @@ MnShotDraw:
   and #1
   clc
   adc #MN_OB
-  jmp ShPose
+  pha                        ; (its other blink when this one is not in VRAM yet)
+  eor #1
+  tay
+  pla
+  jmp ShPoseOr
 @f:
   lda sh_t,x
   bpl :+
@@ -1429,7 +1435,11 @@ MnShotDraw:
   clc
   adc bq6
   adc #MN_LM
-  jsr ShPose
+  pha                        ; (its other blink when this one is not in VRAM yet)
+  eor #1
+  tay
+  pla
+  jsr ShPoseOr
   plx
 @p:
   ; the piece: lit (every other 2 frames), down (upright, its bump), or turning in the air (0.25 a frame a chair,
@@ -1497,9 +1507,57 @@ MnShotDraw:
   adc #8
   sta bq8
 @d: phx
+  ; (こあ 2026-12-19「16ボスの投げてくる攻撃がチカチカ」: its 8 turns, lit and down, take turns in the boss's VRAM
+  ; slots, and a picture not in yet was drawn in part or not at all. Drawn whole or not at all: if not whole, its
+  ; pieces are taken back and the last picture drawn whole stands in, at the same place.)
+  lda oam_n
+  pha
+  stz bo_mc
   lda bq8
   jsr ShPose
-  plx
+  pla
+  sta t4                     ; (where its pieces start)
+  lda 1,s
+  tax
+  lda bo_mc
+  bne :+
+  lda bq8
+  sta f:ck_lp,x              ; (THE MANOR has no cogs: their per-shot word, here the last picture drawn whole)
+  bra @w
+: lda t4                     ; (taken back)
+  cmp oam_n
+  beq :++
+  asl
+  asl
+  tay
+  lda #$E000
+: sta oam,y
+  iny
+  iny
+  iny
+  iny
+  inc t4
+  ldx t4
+  cpx oam_n
+  bne :-
+  lda 1,s
+  tax
+: 
+.ifdef MISSDBG
+  lda f:$7FE810,x            ; (a test build: frames a piece stood in / was not drawn at all)
+  inc a
+  sta f:$7FE810,x
+  lda f:ck_lp,x
+  bne :+
+  lda f:$7FE820,x
+  inc a
+  sta f:$7FE820,x
+:
+.endif
+  lda f:ck_lp,x
+  beq @w
+  jsr ShPose
+@w: plx
   ; its lit bar (14 wide) over it: 7 × cap / need
   lda sh_cap,x
   beq @r

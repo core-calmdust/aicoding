@@ -1464,7 +1464,7 @@ const G = {
       : L.boss === 'clock'
       ? { k: 'clock', st: 'enter', t: 0, hp: this.bossHp(360, 260), max: this.bossHp(360, 260), sx: 360, sy: 30, lap: true, hit: 0, cyc: 0, pa: 0, pv: 0 }
       : L.boss === 'ring'
-      ? { k: 'ring', st: 'enter', t: 0, hp: this.bossHp(210, 150), max: this.bossHp(210, 150), sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
+      ? { k: 'ring', st: 'enter', t: 0, hp: this.bossHp(210, 120), max: this.bossHp(210, 120), sx: 360, sy: 50, lap: true, hit: 0, cyc: 0 }
       : { k: 'manor', st: 'enter', t: 0, hp: 3, max: 3, core: this.bossHp(120, 120), coreMax: this.bossHp(120, 120), wx: S.cam.x - 140, sx: -140, sy: 0, lap: true, hit: 0, win: [1, 1, 1], wo: -1, wcap: [0, 0, 0], open: 0, fn: 0 };
     Chip.stop(); Chip.play('boss'); Chip.sfx('roar');
     S.pops.push({ x: S.cam.x + 160, y: S.cam.y + 70, t: 120, n: L.boss === 'ring' ? 'MR. MIDNIGHT!' : L.boss === 'clock' ? 'KING CUCKOO!' : L.boss === 'storm' ? 'THUNDERHEAD!' : 'THE MANOR AWAKES!', c: 'p' });
@@ -1516,11 +1516,13 @@ const G = {
       const hard = !this.easy();
       // (こあ 2026-12-18「難易度をもう少し下げる」) eased on every platform: HP 210 (EASY 150), the hat stays up 88 frames
       // (angry 72, EASY 116), a ball breaks after 6 frames of light.
+      // (こあ 2026-12-19「イージーモードはもう少し難易度抑えた方がいい」) EASY on every platform: HP 120, the hat up 130
+      // frames, and never more than two balls a throw (angry too).
       // (こあ 2026-12-15「4ボスは弱くなりすぎてるので強化」) HP 250, a shorter look at his face, three balls in the second
       // throw, and when angry a third throw whose balls come down while his hat is up (light his face or the balls?)
       if (B.t === 40 - WIND || ((fast || hard) && B.t === (fast ? 92 : 125) - WIND) || (fast && hard && B.t === 145 - WIND)) { B.wind = WIND; B.nth = B.t < 60 ? 0 : B.t < 130 ? 1 : 2; Chip.sfx('hat'); }
       if (B.wind > 0 && --B.wind === 0) {
-        const n = fast || (hard && B.nth >= 1) ? 3 : 2, path = this.cartPath(200); let thrown = 0;
+        const n = hard && (fast || B.nth >= 1) ? 3 : 2, path = this.cartPath(200); let thrown = 0;
         for (let i = 0; i < n; i++) {
           // the first ball comes down on the front of the cart, the others a little and well ahead of it: all of them
           // in front of the lamp, where the light can reach them (a ball dropping behind the cart could not be lit)
@@ -1539,7 +1541,7 @@ const G = {
       // hat raised: his face is the weak point
       if (this.inBeam(wx, wy + 18, 12)) { B.hp -= this.easy() ? 1.2 : 1; B.hit = 4; if (S.frame % 6 === 0) Chip.sfx('bosshit'); if (S.frame % 4 === 0) this.sparks(wx + (rng(S) * 20 - 10), wy + 18, 2, 'l'); }
       if (B.hp <= 0) return this.bossDie(B, wx, wy + 18);
-      if (B.t > (this.easy() ? 116 : fast ? 72 : 88)) { B.st = 'closed'; B.t = 0; B.cyc++; }
+      if (B.t > (this.easy() ? 130 : fast ? 72 : 88)) { B.st = 'closed'; B.t = 0; B.cyc++; }
     }
   },
   /* THUNDERHEAD (the 3F boss, stage 12 of the 16-stage run): a storm cloud with a face that rides the sky over the
@@ -3138,7 +3140,11 @@ const G = {
     // (the wind-up before a throw: faster, higher, glowing)
     const wind = B.wind > 0;
     if (wind && !B.dead) { const ex = x - 32, ey = y - 6 - ((f >> 2) & 1); disc(g, ex, ey, 7, '1'); disc(g, ex, ey, 6, (f >> 2) & 1 ? 'q' : 'p'); R(g, ex - 1, ey - 4, 3, 5, '7'); R(g, ex - 1, ey + 2, 3, 2, '7'); }
-    if (!open && !B.dead && !this.S.shots.some(b => b.k === 'ball')) for (let k = 0; k < 3; k++) {
+    // (こあ 2026-12-19「弾が消えることがある」) a ball still waiting its turn to be thrown (t < 0) stays in his hand: it
+    // used to be drawn nowhere until it flew, so the second and third balls blinked out for 24 / 48 frames
+    const bs = B.dead ? [] : this.S.shots.filter(b => b.k === 'ball');
+    if (!B.dead) for (let k = 0; k < 3; k++) {
+      if (bs.length ? !bs.some(b => b.c === 'pmx'[k] && b.t < 0) : open) continue;
       const a = f / (wind ? 3 : 7) + k * 2.09, bx = x - 32 + Math.cos(a) * (wind ? 9 : 7), by = y + (wind ? 20 : 28) + Math.sin(a) * (wind ? 16 : 12);
       if (wind) { disc(g, bx, by, 5, (f >> 1) & 1 ? 'l' : 'm'); }
       disc(g, bx, by, 3, '1'); disc(g, bx, by, 2, 'pmx'[k]); R(g, bx - 1, by - 1, 1, 1, '7');
