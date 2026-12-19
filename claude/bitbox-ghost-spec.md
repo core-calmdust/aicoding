@@ -111,6 +111,8 @@ BITBOX ARCADE の1本。共通の決まり（画面・色・フォント・音�
 - 右カード：ミスター・ミッドナイト（帽子を上げた時だけ顔を照らせる）・おばけたちと点数（ピーカブーは光の中でしか見えない）・さわるとミス・得点表（×2の連鎖・チケット100/綿あめ500/リンゴあめ1000・エクステンド）・おばけ屋敷「まだ帰りたくなーい！」。
 - 印刷フォントは mochi と同じ書体の、このゲームの文字だけのサブセット（`python3 tools/bitbox-cabfont.py <Dela.ttf> <MPLUSRounded.ttf> ghost`）。
 - ゲーム内タイトルのロゴは印刷物の logo() を小さく描いてパレットに寄せたドット絵（game.js dotLogo、フォントが来るまでは前のドット文字ロゴ）。
+- タイトルの文字の並び（2026-12-19 こあ2「PUSH STARTの位置は下の方がいいかも」）：ロゴのすぐ下にハイスコアの行（y122）、PUSH START はその下の遊園地の上（y146）。SFC は BG3 の14行目にハイスコア・17行目に PUSH START（src/story.s TT_HI / TT_START、tools/story.js）、NEOGEO はブラウザの位置から取る（ngscr.js title、画面が16px短いので12px上）。
+- 電球の看板の字詰め（2026-12-19 こあ2「STAGEとステージクリア時の文字をカーニング」）：STAGE n・BONUS STAGE・STAGE CLEAR・PARADE OVER の電球文字を BBCard.big の kern で、字と字の線の間を電球1つぶん・空白を5つぶんにそろえる（game.js CARD_KERN）。STAGE n は数字を全部 2 にした語（ref）で中央に置き、STAGE の5文字は面が変わっても動かない（NEOGEO のカードが面どうしで絵を共有できる）。STAGE CLEAR と PARADE OVER の看板は前と同じ幅206（clearSign）。電球2つぶんは間延びし、SFC の STAGE CLEAR の看板が1フレームに要るタイルが104枚になって VRAM（看板の枠は97まで：残りはタリーの文字）に入らなかった。1つぶんで92枚、看板の枠93（tools/tally.js は12枚/フレームの転送で収まる最小の枠を選ぶ）。
 
 ## 12. チュートリアル（ぺったんたん！と同じ形）
 

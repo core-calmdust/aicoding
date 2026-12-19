@@ -54,7 +54,7 @@ async function captureIntro(page, o) {
     K.swing = () => 0;
     // (the bonus stage's BONUS STAGE is 301 px wide at the browser's size 3: on the SFC's 256 it is drawn at size 2,
     // the board sized to it and the letters lowered to its middle)
-    const w0 = K.w, big0 = K.big, sm = st => st && st.s === 3 ? Object.assign({}, st, { s: 2, bulb: st.bulb ? st.bulb * 2 / 3 : st.bulb }) : st;
+    const w0 = K.w, big0 = K.big, sm = st => st && st.s === 3 ? Object.assign({}, st, { s: 2, bulb: st.bulb ? st.bulb * 2 / 3 : st.bulb }, st.kern != null ? { kern: st.kern * 2 / 3, kernSp: st.kernSp * 2 / 3 } : null) : st;
     if (bonus) { K.w = (str, st) => w0.call(K, str, str === 'BONUS STAGE' ? sm(st) : st);
       K.big = function (str, x, y, st) { if (str !== 'BONUS STAGE') return big0.apply(this, arguments); const f = st.fx; return big0.call(this, str, x, y + 4, Object.assign(sm(st), { fx: f && ((i, n, ch) => { const r = f(i, n, ch); return r && r.c ? Object.assign({}, r, { c: sm(r.c) }) : r; }) })); }; }
     const frames = {}; for (const n of NAMES) frames[n] = [];

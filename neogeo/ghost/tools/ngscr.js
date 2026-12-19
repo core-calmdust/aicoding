@@ -98,7 +98,9 @@ function pageRecorder() {
       const st = r.c || o, sk = JSON.stringify(st, (k, v) => k === 'fx' || k === 'a' ? undefined : v); let si = styles.get(sk); if (si == null) { si = styles.size; styles.set(sk, si); }
       const m = cur.g.getTransform(), [ox, oy] = cur === base ? [OX, OY] : [OX - cur.sx, OY - cur.sy];
       if (cur === base) cut();
-      (cur === base ? ents : cur.pend).push([2, si, Math.round(x0 + i * (8 * s + (o.sp || 0)) + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
+      // (where K.big puts letter i: on the font's 8-dot pitch, or where o.kern sets it)
+      const lx = o.kern == null ? x0 + i * (8 * s + (o.sp || 0)) : x0 - (o.ref ? K.kx(String(o.ref).toUpperCase(), o).l : K.kx(str, o).l) + K.kx(str, o)[i];
+      (cur === base ? ents : cur.pend).push([2, si, Math.round(lx + (r.dx || 0) - pad + m.e - ox), Math.round(y + (r.dy || 0) - pad + m.f - oy)]);
     }
     return ret;
   };
@@ -140,11 +142,12 @@ function pageRecorder() {
 // it is drawn; patches: [function name, [from, to] …] put into the browser's source before it runs (the layer marks).
 function pageScreens() {
   const GT = window.__GT, G = BBX.game, D = BB.D, K = BBCard, ST = window.GhostStages;
-  // the title's language line (the NEOGEO's own: left/right turns it, src/front.c), in the story's glyphs; the two kana
+  // the title's language line (the NEOGEO's own: left/right turns it, src/front.c), in the story's glyphs, under PUSH START
+  // (y 170: PUSH START is at 146 since こあ2 2026-12-19「PUSH STARTの位置は下の方がいいかも」); the two kana
   // the browser's lines don't use, from the same font (DotGothic16, SIL OFL 1.1, (c) 2020 The DotGothic16 Project
   // Authors; tools/bitbox-jpfont.py glyph_hex)
   const langLine = l => { Object.assign(GhostJP.g, { '\u307b': '00000000100017fe20102010201027fe20102010201023f02410241c23e20000', '\u3054': '0000000800243ff200080000000000000000000020004000400030080ff00000' });
-    const was = G.lang; G.lang = 'ja'; G.jtext(l === 'ja' ? '\u2190 \u306b\u307b\u3093\u3054 \u2192' : '\u2190 ENGLISH \u2192', 160, 156, '8', { a: 'c' }); G.lang = was; };
+    const was = G.lang; G.lang = 'ja'; G.jtext(l === 'ja' ? '\u2190 \u306b\u307b\u3093\u3054 \u2192' : '\u2190 ENGLISH \u2192', 160, 170, '8', { a: 'c' }); G.lang = was; };
   return {
     // the stage card: the sign on chains, the ticket (its own layer: it slides), the conductor, the line under it
     // (every screen) the conductor: one picture at his place
@@ -395,7 +398,7 @@ function pageScreens() {
         // (the screen is 16 px shorter: the copyright keeps to the bottom (oy -12), the logo comes 4 px down so its top stays on)
         ["this.logo(160, 22);", "this.logo(160, 26);"],
         // (PUSH START / INSERT COIN every frame: src/svc.c blinks it, quicker while a credit is asked for)
-        ["if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });", "D.text(BB.startTxt(), 160, 120, 'm', { a: 'c' });"],
+        ["if ((t >> 5) % 2 === 0) D.text(BB.startTxt(), 160, 146, 'm', { a: 'c' });", "D.text(BB.startTxt(), 160, 146, 'm', { a: 'c' });"],
       ]]],
       setup(v) { G.S = G.attractState(); },
       draw(v, t) { if (v.lang) { langLine(v.lang); return; } G.S.mode = 'title'; G.S.t = t; G.drawAttract(); },

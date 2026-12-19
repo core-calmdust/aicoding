@@ -31,11 +31,11 @@ async function capture(page, o) {
       const fake = new Proxy({}, { get(_, k) { const v = g[k]; if (typeof v !== 'function') return v; return (...a) => { if (k === 'fillRect' && lineOf() === ln.chain) return; return g[k](...a); }; }, set(_, k, v) { g[k] = v; return true; } });
       D.use(fake);
       const sgs = []; let box = null;
-      for (let t = 24; t < o.T; t++) { g.clearRect(0, 0, W, H); const sg = G.bulbSign(o.head, 26, t, { s: 2, on0: 44, padX: 32 }); res.sg = sg; sgs.push(null);
+      for (let t = 24; t < o.T; t++) { g.clearRect(0, 0, W, H); const sg = G.bulbSign(o.head, 26, t, G.clearSign(o.head)); res.sg = sg; sgs.push(null);
         const b = bbox(); if (b) box = box ? { x: Math.min(box.x, b.x), y: Math.min(box.y, b.y), x1: Math.max(box.x1, b.x + b.w), y1: Math.max(box.y1, b.y + b.h) } : { x: b.x, y: b.y, x1: b.x + b.w, y1: b.y + b.h }; }
       res.signBox = box;
       res.sign = [];
-      for (let t = 24; t < o.T; t++) { g.clearRect(0, 0, W, H); G.bulbSign(o.head, 26, t, { s: 2, on0: 44, padX: 32 }); res.sign.push(grab(box.x, box.y, box.x1 - box.x, box.y1 - box.y).b64); }
+      for (let t = 24; t < o.T; t++) { g.clearRect(0, 0, W, H); G.bulbSign(o.head, 26, t, G.clearSign(o.head)); res.sign.push(grab(box.x, box.y, box.x1 - box.x, box.y1 - box.y).b64); }
       D.use(g);
       // the sign's motion and what moves with it (game.js drawClear's formulas)
       res.sy = []; res.sheetX = []; res.sheetY = []; res.sheetF = []; res.sparks = []; res.rise = []; res.condK = [];

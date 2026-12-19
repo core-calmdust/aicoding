@@ -390,7 +390,7 @@ extern const ScVar SCV_INTRO[130];
 #define SCV_INTRO_S15AJ 127
 #define SCV_INTRO_S15ARJ 128
 #define SCV_INTRO_BONUSJ 129
-extern const u16 SCG_INTRO[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_INTRO[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_CLEAR[11];
 #define SCV_CLEAR_N3 0
 #define SCV_CLEAR_N4 1
@@ -403,14 +403,14 @@ extern const ScVar SCV_CLEAR[11];
 #define SCV_CLEAR_N7S 8
 #define SCV_CLEAR_B1 9
 #define SCV_CLEAR_B2S 10
-extern const u16 SCG_CLEAR[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_CLEAR[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_CONTINUE[2];
 #define SCV_CONTINUE_CS0 0
 #define SCV_CONTINUE_CS1 1
-extern const u16 SCG_CONTINUE[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_CONTINUE[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_OVER[1];
 #define SCV_OVER_OVER 0
-extern const u16 SCG_OVER[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_OVER[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_TUTCAP[101];
 #define SCV_TUTCAP_L0_00 0
 #define SCV_TUTCAP_L0_01 1
@@ -513,7 +513,7 @@ extern const ScVar SCV_TUTCAP[101];
 #define SCV_TUTCAP_L9_01J 98
 #define SCV_TUTCAP_L9_10J 99
 #define SCV_TUTCAP_L9_11J 100
-extern const u16 SCG_TUTCAP[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_TUTCAP[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 typedef struct { const char *s; u8 st; u16 pic; s16 dx, dy; } ScWord;   /* a word in a style (SCS_*), its picture at (dx, dy) from its left top */
 extern const ScWord SC_WORD[59];
 #define SC_NWORD 59
@@ -558,7 +558,7 @@ extern const ScVar SCV_STORY[10];
 #define SCV_STORY_O2J 7
 #define SCV_STORY_E0J 8
 #define SCV_STORY_E1J 9
-extern const u16 SCG_STORY[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_STORY[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_MAP[88];
 #define SCV_MAP_BG 0
 #define SCV_MAP_TITLE 1
@@ -648,15 +648,15 @@ extern const ScVar SCV_MAP[88];
 #define SCV_MAP_NAME13 85
 #define SCV_MAP_NAME14 86
 #define SCV_MAP_NAME15 87
-extern const u16 SCG_MAP[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_MAP[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_ENTRY[3];
 #define SCV_ENTRY_N0 0
 #define SCV_ENTRY_N1 1
 #define SCV_ENTRY_N2 2
-extern const u16 SCG_ENTRY[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_ENTRY[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_THEEND[1];
 #define SCV_THEEND_END 0
-extern const u16 SCG_THEEND[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_THEEND[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_SEL[30];
 #define SCV_SEL_BG 0
 #define SCV_SEL_SIGN 1
@@ -688,21 +688,21 @@ extern const ScVar SCV_SEL[30];
 #define SCV_SEL_PLATE3D 27
 #define SCV_SEL_HINT 28
 #define SCV_SEL_CLOCK 29
-extern const u16 SCG_SEL[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_SEL[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_TITLE[3];
 #define SCV_TITLE_TITLE 0
 #define SCV_TITLE_LJA 1
 #define SCV_TITLE_LEN 2
-extern const u16 SCG_TITLE[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_TITLE[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_CAST[2];
 #define SCV_CAST_CAST 0
 #define SCV_CAST_CASTJ 1
-extern const u16 SCG_CAST[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_CAST[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScVar SCV_SCORES[3];
 #define SCV_SCORES_NORMAL 0
 #define SCV_SCORES_ARCADE 1
 #define SCV_SCORES_EASY 2
-extern const u16 SCG_SCORES[3][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
+extern const u16 SCG_SCORES[4][10][3];   /* the letters 0-9 in each style: picture, dx, dy */
 extern const ScWord FB_WORD[212];
 #define FB_NWORD 212
 extern const s16 FB_PAIR_19[256][3];

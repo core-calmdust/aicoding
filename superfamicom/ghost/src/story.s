@@ -78,7 +78,11 @@ st_wc = STR+146              ; the moving cells (24-bit: BG1 map words)
 st_obj = STR+256             ; the movie's sprites now: x (s16), y (u8), tile & attributes (5 × 128)
 st_row = STR+1024            ; a BG3 map row (64)
 st_hib = STR+1088            ; OAM's high table being made (32)
-st_r16 = STR+1120            ; BG3's map row 16 as loaded (64: the title's HI-SCORE row; the map is packed)
+st_r16 = STR+1120            ; BG3's map row TT_HI as loaded (64: the title's HI-SCORE row; the map is packed)
+; the title's lines on BG3 (tools/story.js: the same rows): the HI-SCORE under the logo, PUSH START lower down, over the
+; midway (こあ2 2026-12-19「PUSH STARTの位置は下の方がいいかも」; it was row 14, the HI-SCORE row 16)
+TT_HI = 14
+TT_START = 17
 st_swi = STR+1184            ; THE END: the sweep's step (0-16: letter 0-6 hot, then none)
 st_swc = STR+1186            ; frames to its next step
 st_tkx = STR+1188            ; the ticket's x on screen
@@ -406,7 +410,7 @@ StLoad:
   ldx #9
   jsr StLzH
   phb
-  ldx #.loword(LZBUF)+16*64
+  ldx #.loword(LZBUF)+TT_HI*64
   ldy #.loword(st_r16)
   lda #63
   mvn #^LZBUF, #^st_r16
@@ -699,7 +703,7 @@ StLangP:
   lda #VS_M3+26*32
   rts
 
-; the title's HI-SCORE: row 16 of BG3's map with hi_score's digits from column 17 (no leading zeros)
+; the title's HI-SCORE: row TT_HI of BG3's map with hi_score's digits from column 17 (no leading zeros)
 StHiScore:
   .a16
   .i16
@@ -742,7 +746,7 @@ StHiScore:
   sta t7
   ldx #.loword(st_row)
   ldy #64
-  lda #VS_M3+16*32
+  lda #VS_M3+TT_HI*32
   jsl DmaVram
   rts
 ; A = digit k (0 the lowest) of hi_score (BCD) → A, flags by it. Keeps Y.
@@ -1352,7 +1356,7 @@ StTitle:
   clc
   adc f:sy_h+53
   tax
-  lda #VS_M3+14*32
+  lda #VS_M3+TT_START*32
   ldy #64
   jsl VqPush
 @mv: lda f:st_t
