@@ -260,14 +260,16 @@ class Insp {
     // pitch: moved together (drag, wheel, − +)
     let lo = 127, hi = 0; for (const n of sel) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
     let base = null;
-    this.row(B, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
+    // [12-19 こあ] the pitch and where, as a readout at the top of the card (the settings below it)
+    const ro = h('div', 'irdo'); B.append(ro);
+    this.row(ro, T('nPitch'), this.num({ val: 0, min: -lo, max: lim - hi, def: 0, px: 9, blank: false, fmt: v => (lo === hi ? A.rowName(lo + v) : A.rowName(lo + v) + '–' + A.rowName(hi + v)),
       // typed: a name as shown (C#4, Db4, a drum's, a noise's #A or A), ±n semitones from where they are, or a number
       text: v => A.rowName(lo + v), parse: (t, now) => { const p = this.pitchIn(t, lim); return p.rel != null ? now + p.rel : p.abs != null ? p.abs - lo : null; },
       start: () => { base = sel.map(n => n.p); A.begin(); }, set: v => { sel.forEach((n, i) => { n.p = base[i] + v; }); A.touched(); },
       end: () => { A.commit(); A.panel.refresh(['note']); A.roll.dirty = true; } }));
     // where
     let t0 = Infinity, t1 = 0; for (const n of sel) { t0 = Math.min(t0, n.t); t1 = Math.max(t1, n.t); }
-    this.row(B, T('nPos'), h('span', 'itx', A.fmtPos(t0) + (t1 > t0 ? ' – ' + A.fmtPos(t1) : '')));
+    this.row(ro, T('nPos'), h('span', 'itx', A.fmtPos(t0) + (t1 > t0 ? ' – ' + A.fmtPos(t1) : '')));
     // and every setting of the notes (the side panel's note editor, here: inst.js renderNote)
     const nb = h('div', 'inote'); B.append(nb); A.panel.renderNote(nb);
     nb.querySelectorAll('.nf>span:first-child, .nvel>span').forEach(x => { x.title = x.textContent; });
